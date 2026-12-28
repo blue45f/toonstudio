@@ -44,7 +44,7 @@ import { StudioVrmGarmentRegionPicker } from "./StudioVrmGarmentRegionPicker";
 import { StudioVrmWebcamGround } from "./StudioVrmWebcamGround";
 
 import { StudioVrmViewportPropAttachments } from "./StudioVrmViewportPropAttachments";
-import { useStudioVrmGripIntent, useStudioVrmGripLocks } from "./use-studio-vrm-grip-intent";
+import { useStudioVrmGripIntent, useStudioVrmGripLocks, useStudioVrmPropAttachmentIntent } from "./use-studio-vrm-grip-intent";
 import { useStudioVrmPoserFrameText } from "./studio-vrm-poser-frame-i18n";
 import type { StudioVrmPoserHost } from "./StudioVrmPoserHost";
 import type { StudioVrmTexturePaintPanelSettings } from "./StudioVrmTexturePaintPanel";
@@ -205,6 +205,7 @@ export function StudioVrmPoserViewport({ h, presentation = "poser", framingPoseI
   const idleGripPoseId = idleAnimation || ikConstraints.some((constraint: StudioVrmIkConstraint) => constraint.enabled) ? undefined : h.activePoseId;
   const contactLocks = useStudioVrmGripLocks(lockedPoseBones, h.autoGripFingerOverrides);
   const gripIntent = useStudioVrmGripIntent(gripDisabled ? null : vrm, vrmPropItems, effectivePropRigMetrics, contactLocks, idleGripPoseId, proportionRigRevision);
+  const attachmentIntent = useStudioVrmPropAttachmentIntent(vrm, vrmPropItems, effectivePropRigMetrics, proportionRigRevision);
   const captureActive = Boolean(isCapturing || isThumbnailCapturing || isSharingPose || broadcastPreviewActive);
   const workbench = stillPreview && presentation === "shaper" && status === "ready" && Boolean(vrm)
     && !texturePaintModeSelected && !h.webcamLoading;
@@ -519,6 +520,7 @@ export function StudioVrmPoserViewport({ h, presentation = "poser", framingPoseI
                     <StudioVrmViewportPropAttachments
                       vrm={vrm}
                       instances={vrmPropItems}
+                      attachmentIntent={attachmentIntent}
                       onAttachmentStatus={h.onLinkedCutPropStatus}
                       capturePaused={isCapturing}
                       metrics={effectivePropRigMetrics}

@@ -39,3 +39,14 @@ export function useStudioVrmGripIntent(
 }
 
 export type StudioVrmGripFrameIntent = NonNullable<ReturnType<typeof useStudioVrmGripIntent>>;
+
+/** 그립을 끈 소품과 마지막 소품을 놓는 경우도 새 Canvas 장착 상태를 확인한다. */
+export function useStudioVrmPropAttachmentIntent(
+  vrm: VRM | null, items: readonly PropInstance[], metrics: VrmPropRigMetrics, rigRevision: number | undefined,
+) {
+  const intent = useMemo(() => vrm ? {
+    ...createStudioVrmGripIntent(vrm), items, metrics, rigRevision,
+  } : undefined, [vrm, items, metrics, rigRevision]);
+  useLayoutEffect(() => intent?.publish(), [intent]);
+  return intent;
+}
