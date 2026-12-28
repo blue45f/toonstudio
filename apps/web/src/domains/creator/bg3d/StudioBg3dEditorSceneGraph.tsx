@@ -1,4 +1,6 @@
 "use no memo";
+import { createRef } from "react";
+import type { Group } from "three";
 import type { StudioBg3dEditorHostBag } from "./studio-bg3d-editor-host-bag";
 import { StudioBg3dObjectClipboardPreview } from "./StudioBg3dObjectClipboardPreview";
 // React Compiler 옵트아웃: 가변 호스트 백(h) 을 렌더마다 재대입해 공유하는 추출 패턴이라,
@@ -197,6 +199,7 @@ export function bindStudioBg3dEditorSceneGraph(h: StudioBg3dEditorHostBag) {
     ? findStageAlley(h, renderedBackgroundSettings) : undefined;
   const showContacts = !lineArtPreview && immersiveStagePlan?.mode !== "immersive-ar"
     && !sceneBaseDocument.output.objectScope && sceneBaseDocument.render.shadows && sceneBaseDocument.lighting.key.castsShadow;
+  const selectedCharacterGroup = createRef<Group>();
   const sharedCharacterSceneContent = (
     <StudioBg3dSharedCharacterSceneContent
       key={h.castLeadGeneration}
@@ -206,6 +209,7 @@ export function bindStudioBg3dEditorSceneGraph(h: StudioBg3dEditorHostBag) {
       groundingResults={sharedCharacterGroundings}
       surfaceRevision={sharedCharacterGroundSurfaceRevision}
       selectedElementId={editingPlacement ? effectiveSelectedSharedCharacterElementId : null}
+      selectedGroupRef={selectedCharacterGroup}
       onSelect={(elementId: string) => {
         if (!editingPlacement) return;
         setSelectedSharedCharacterElementId(elementId);
@@ -524,6 +528,7 @@ export function bindStudioBg3dEditorSceneGraph(h: StudioBg3dEditorHostBag) {
         effectiveSelectedSharedCharacter ? (
         <StudioBg3dSharedCharacterGizmoBridge
           character={effectiveSelectedSharedCharacter}
+          selectedGroupRef={selectedCharacterGroup}
           mode={transformMode}
           space={transformSpace}
           translationSnap={
