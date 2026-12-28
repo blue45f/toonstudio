@@ -72,6 +72,37 @@ function castDraft(count = 1) {
 }
 
 describe("원고 인물과 장면을 함께 복구하는 미적용 초안", () => {
+  it.each(["인물만 편집", "마지막 가구 삭제"])("%s 후 기본 구도와 빈 바닥을 유지하고 적용한 초안은 되살리지 않는다", action => {
+    const { session, props, host } = castDraft();
+    const incoming = { ...session, enteringElementId: "actor-0" };
+    const page = { ...props, sharedSceneSession: incoming, unappliedDraftOwnerKey: "owner-page",
+      floorPropDraftId: "stage-prop-school-desk" };
+    const key = studioBg3dUnappliedDraftScopeKey(page);
+    const active = { ...host, ...page, sharedCharacters: incoming.characters, openedUnappliedDraft: null };
+    if (action === "마지막 가구 삭제") {
+      const { host: modelHost, model } = prepareModelDraft(false);
+      expect(persistStudioBg3dUnappliedDraftFromHost({ ...active, customModels: [model],
+        attachmentByStorageModelIdRef: modelHost.attachmentByStorageModelIdRef })).toBe("saved");
+      expect(readStudioBg3dUnappliedDraft(key)?.document.nodes).toHaveLength(1);
+    }
+    const opened = readStudioBg3dUnappliedDraft(key);
+    const sceneBaseDocument = action === "인물만 편집" ? host.sceneBaseDocument : { ...host.sceneBaseDocument,
+      background: { ...host.sceneBaseDocument.background, mode: "color" as const, color: "#234567" } };
+    const empty = { ...active, sceneBaseDocument, openedUnappliedDraft: opened };
+    expect(persistStudioBg3dUnappliedDraftFromHost(empty)).toBe("saved");
+    const next = { ...page, sharedStageSessionScopeKey: "another-window" };
+    const restored = resolveStudioBg3dPropsWithUnappliedDraft(next).restoredDraft;
+    expect(restored?.cast?.changes).toEqual([]);
+    expect(restored?.document.nodes).toEqual([]);
+    expect(restored?.document.background.color).toBe(sceneBaseDocument.background.color);
+    expect(persistStudioBg3dUnappliedDraftFromHost({ ...empty, openedUnappliedDraft: restored, sharedCharacters: [] })).toBe("blocked");
+    expect(readStudioBg3dUnappliedDraft(key)).toBe(restored);
+    expect(resolveStudioBg3dPropsWithUnappliedDraft({ ...next, unappliedDraftOwnerKey: "other-page" }).restoredDraft).toBeNull();
+    clearStudioBg3dUnappliedDraft(key, restored);
+    expect(persistStudioBg3dUnappliedDraftFromHost({ ...empty, openedUnappliedDraft: restored })).toBe("blocked");
+    expect(resolveStudioBg3dPropsWithUnappliedDraft(next).restoredDraft).toBeNull();
+  });
+
   it("가구만 옮기고 닫은 장면을 같은 인물의 새 창에서 한 번 복원하고 다음 편집도 같은 초안에 남긴다", () => {
     const { session, props, host, moved } = castDraft();
     const { host: modelHost, model, attachment } = prepareModelDraft(false);

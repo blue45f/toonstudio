@@ -308,7 +308,8 @@ export function persistStudioBg3dUnappliedDraftFromHost(
   // 인물과 카메라가 그대로여도 가구를 옮긴 초안은 같은 주연에게만 돌아가야 한다.
   const cast = captureCast(scope, host.sharedCharacters ?? [], hasFraming || Boolean(host.floorPropDraftId));
   if (cast === null) return "blocked";
-  if (!primitives.length && !customModels.length && !lineArtPreview && !cast?.changes.length && !hasFraming) {
+  // 인물만 편집했거나 마지막 가구를 지운 초안은 빈 바닥도 편집 결과다. 다시 열 때 자동으로 채우지 않는다.
+  if (!host.floorPropDraftId && !primitives.length && !customModels.length && !lineArtPreview && !cast?.changes.length && !hasFraming) {
     clearStudioBg3dUnappliedDraft(scopeKey);
     return "saved";
   }
