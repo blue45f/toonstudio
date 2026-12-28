@@ -1,6 +1,31 @@
 import type { StudioBg3dCompositionGuideMode } from "./studio-bg3d-composition-guide";
 import { resolveStudioBg3dCaptureFrame, type StudioBg3dCaptureFrame } from "./studio-bg3d-capture-frame-geometry";
 
+/** 구도선 표시 여부와 관계없이 실제로 저장되는 범위를 알려 준다. */
+export function StudioBg3dCaptureFrameOverlay({ frame, label }: {
+  frame: StudioBg3dCaptureFrame;
+  label?: string;
+}) {
+  const exact = frame.fit === "exact";
+  return (
+    <div className="pointer-events-none absolute inset-0 z-20" aria-hidden="true">
+      <div
+        className={`absolute border border-dashed ${exact ? "border-accent/30" : "border-accent/75"}`}
+        style={{
+          left: frame.x, top: frame.y, width: frame.width, height: frame.height,
+          boxShadow: exact ? undefined : "0 0 0 9999px oklch(0.16 0 0 / 0.5)",
+        }}
+      />
+      {!exact && label && (
+        <span className="absolute rounded-md bg-panel/95 px-1.5 py-0.5 text-xs font-semibold text-fg-2 shadow-sm"
+          style={{ left: frame.x + 4, top: frame.y + 4 }}>
+          {label}
+        </span>
+      )}
+    </div>
+  );
+}
+
 export interface StudioBg3dCompositionOverlayProps {
   readonly mode: StudioBg3dCompositionGuideMode;
   readonly className?: string;

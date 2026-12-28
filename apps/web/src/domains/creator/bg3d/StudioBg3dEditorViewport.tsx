@@ -15,7 +15,7 @@ import * as R from "./studio-bg3d-editor-runtime-bindings";
 import { readStudioBg3dEditorBindings } from "./studio-bg3d-editor-bindings";
 import { CaptureBridge } from "./StudioBg3dCaptureBridge";
 import { StudioBg3dCanvasErrorBoundary } from "./StudioBg3dCanvasErrorBoundary";
-import { StudioBg3dCompositionOverlay } from "./StudioBg3dCompositionOverlay";
+import { StudioBg3dCaptureFrameOverlay, StudioBg3dCompositionOverlay } from "./StudioBg3dCompositionOverlay";
 import { StudioStageFramingTraceFrame } from "./StudioStageFramingTrace";
 import { frozenStatus5Text } from "../status-i18n/studio-viewport-chrome-status-i18n";
 import { StudioBg3dEngineRecoveryActions } from "./StudioBg3dEngineRecoveryActions";
@@ -337,45 +337,13 @@ export function StudioBg3dEditorViewport({ h, simplified = false, onOpenProSuite
                       ? modelRenderer.domElement : null} />
                 ) : null}
 
-                {!immersiveSceneActive
-                && !effectiveIsQuadView
-                && !isCapturing
-                && viewportBoxSize
-                && ltCaptureSafeFrame ? (
-                  <div className="pointer-events-none absolute inset-0 z-20" aria-hidden="true">
-                    <div
-                      className={cx(
-                        "absolute border border-dashed",
-                        ltCaptureSafeFrame.fit === "exact"
-                          ? "border-accent/30"
-                          : "border-accent/75"
-                      )}
-                      style={{
-                        left: `${ltCaptureSafeFrame.x}px`,
-                        top: `${ltCaptureSafeFrame.y}px`,
-                        width: `${ltCaptureSafeFrame.width}px`,
-                        height: `${ltCaptureSafeFrame.height}px`,
-                        ...(ltCaptureSafeFrame.fit === "exact"
-                          ? {}
-                          : { boxShadow: "0 0 0 9999px oklch(0.16 0 0 / 0.5)" }),
-                      }}
-                    />
-                    {fixedFrame || ltCaptureSafeFrame.fit === "exact" ? null : (
-                      <span
-                        className="absolute rounded-md bg-panel/95 px-1.5 py-0.5 text-xs font-semibold text-fg-2 shadow-sm"
-                        style={{
-                          left: `${ltCaptureSafeFrame.x + 4}px`,
-                          top: `${ltCaptureSafeFrame.y + 4}px`,
-                        }}
-                      >
-                        {ltCaptureAspectLabel}
-                      </span>
+                {!immersiveSceneActive && !effectiveIsQuadView && !isCapturing && viewportBoxSize && ltCaptureSafeFrame ? (
+                  <>
+                    <StudioBg3dCaptureFrameOverlay frame={ltCaptureSafeFrame} label={fixedFrame ? undefined : ltCaptureAspectLabel} />
+                    {!h.hideCompositionGuides && (
+                      <StudioBg3dCompositionOverlay mode={compositionGuideMode} viewportSize={viewportBoxSize} captureFrame={ltCaptureSafeFrame} />
                     )}
-                  </div>
-                ) : null}
-
-                {!immersiveSceneActive && !effectiveIsQuadView && !isCapturing && !h.hideCompositionGuides && viewportBoxSize && ltCaptureSafeFrame ? (
-                  <StudioBg3dCompositionOverlay mode={compositionGuideMode} viewportSize={viewportBoxSize} captureFrame={ltCaptureSafeFrame} />
+                  </>
                 ) : null}
 
                 {!simplified && !placementActive && (selectedIds.size === 1 || h.customModels.length === 3) ? (

@@ -3,7 +3,31 @@ import { describe, expect, it } from "vitest";
 
 import { STUDIO_BG3D_COMPOSITION_GUIDE_MODES } from "./studio-bg3d-composition-guide";
 import { resolveStudioBg3dCaptureFrame } from "./studio-bg3d-capture-frame-geometry";
-import { StudioBg3dCompositionOverlay } from "./StudioBg3dCompositionOverlay";
+import { StudioBg3dCaptureFrameOverlay, StudioBg3dCompositionOverlay } from "./StudioBg3dCompositionOverlay";
+
+describe("출력 범위 표시", () => {
+  it("가로 작업 화면에서 세로로 잘릴 때만 가림막과 비율 이름을 함께 그린다", () => {
+    const frame = resolveStudioBg3dCaptureFrame({ viewportWidth: 1200, viewportHeight: 800, aspectRatio: 9 / 16 });
+    if (!frame) throw new Error("촬영 범위 없음");
+    const crop = renderToStaticMarkup(<StudioBg3dCaptureFrameOverlay frame={frame} label="세로" />);
+    expect(crop).toContain("left:375px");
+    expect(crop).toContain("width:450px");
+    expect(crop).toContain("box-shadow");
+    expect(crop).toContain(">세로<");
+    const fixed = renderToStaticMarkup(<StudioBg3dCaptureFrameOverlay frame={frame} />);
+    expect(fixed).toContain("box-shadow");
+    expect(fixed).not.toContain("<span");
+  });
+
+  it("화면과 출력이 일치하면 가장자리만 표시한다", () => {
+    const frame = resolveStudioBg3dCaptureFrame({ viewportWidth: 450, viewportHeight: 800, aspectRatio: 9 / 16 });
+    if (!frame) throw new Error("촬영 범위 없음");
+    const html = renderToStaticMarkup(<StudioBg3dCaptureFrameOverlay frame={frame} label="세로" />);
+    expect(html).toContain("width:450px");
+    expect(html).not.toContain("box-shadow");
+    expect(html).not.toContain("<span");
+  });
+});
 
 describe("StudioBg3dCompositionOverlay", () => {
   it("renders null when mode is none", () => {
