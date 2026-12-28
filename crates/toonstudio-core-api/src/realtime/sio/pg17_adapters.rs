@@ -22,11 +22,15 @@ use crate::pg_rw::studio_project_graph::world_and_sessions::SELECT_WORK_MEMBER_R
 use crate::pg_rw::studio_project_graph::{resolve_collaboration_access, CollaborationRole};
 use crate::pg_rw::{PgRwError, PgRwPool};
 use crate::realtime::sio::lock_leases::{LiveLockStore, LockStoreError};
-use crate::realtime::sio::project_space::{ProjectSpaceGrant, PROJECT_SPACE_ACCESS_CACHE_MS};
+use crate::realtime::sio::packet::{SioPacket, SioPacketKind};
+use crate::realtime::sio::project_space::{
+    is_project_space_event, is_project_space_reauth_event, parse_subject, ProjectSpaceGrant,
+    PROJECT_SPACE_ACCESS_CACHE_MS,
+};
 use crate::realtime::sio::room_types::{
     ack_err, has_control_char, utf16_len, ParticipantCapabilities, ParticipantRole, MAX_WORK_ID_LEN,
 };
-use crate::realtime::sio::server::RealtimeHub;
+use crate::realtime::sio::server::{HubInner, RealtimeHub};
 
 /// PG17 `0006`+`0017` `creator_work_live_lock*` 영속 잠금 저장소 어댑터.
 pub struct Pg17LiveLockStore {
@@ -331,6 +335,130 @@ pub(super) fn evaluate_pre_join_auth(
             }
         }
         _ => PreJoinAuthOutcome::NotNeeded,
+    }
+}
+
+pub(super) fn prepare_pre_join_auth(
+    hub: &RealtimeHub,
+    eio_sid: &str,
+    nsp: &str,
+    pkt: &SioPacket,
+) -> Option<PreJoinAuthOutcome> {
+    if !matches!(pkt.kind, SioPacketKind::Event | SioPacketKind::BinaryEvent) {
+        return None;
+    }
+    let (ev, args) = pkt.event_name_and_args()?;
+    let is_join = matches!(ev, "studio:join" | "studio:project-space:join");
+    let is_space_reauth = is_project_space_reauth_event(ev);
+    if !is_join && !is_space_reauth {
+        return None;
+    }
+    let payload = args.first().cloned().unwrap_or(Value::Null);
+    let now_ms = unix_timestamp_ms();
+    let project_id = if is_space_reauth {
+        Some(parse_subject(payload.get("subject"))?)
+    } else {
+        None
+    };
+    let ctx = {
+        let guard = hub.inner.lock().ok()?;
+        let authorizer = guard.room_authorizer.clone()?;
+        let conn_id = guard
+            .eio_sessions
+            .get(eio_sid)
+            .and_then(|s| s.nsp_connections.get(nsp))
+            .cloned()?;
+        let conn = guard.connections.get(&conn_id)?;
+        if let Some(pid) = project_id.as_deref() {
+            if !guard
+                .project_spaces
+                .needs_reauthorization(&conn_id, &conn.user_id, pid, now_ms)
+            {
+                return None;
+            }
+        }
+        JoinAuthContext {
+            conn_id,
+            user_id: conn.user_id.clone(),
+            session_version: conn.session_version,
+            session_expires_at_ms: conn.session_expires_at_ms,
+            authorizer,
+        }
+    };
+    let auth_ev = if is_space_reauth {
+        "studio:project-space:join"
+    } else {
+        ev
+    };
+    Some(evaluate_pre_join_auth(ctx, auth_ev, &payload, now_ms))
+}
+
+pub(super) fn apply_pre_join_auth_locked(
+    guard: &mut HubInner,
+    conn_id: &str,
+    event_name: &str,
+    payload: &Value,
+    outcome: PreJoinAuthOutcome,
+) -> Result<(), Value> {
+    let now_ms = unix_timestamp_ms();
+    match outcome {
+        PreJoinAuthOutcome::NotNeeded => Ok(()),
+        PreJoinAuthOutcome::Denied(err_ack) => {
+            if is_project_space_event(event_name) {
+                if let Some(pid) = parse_subject(payload.get("subject")) {
+                    guard.project_spaces.revoke_grant(conn_id, &pid);
+                }
+            }
+            Err(err_ack)
+        }
+        PreJoinAuthOutcome::WorkAuthorized {
+            conn_id: expected_id,
+            user_id,
+            session_version,
+            grant,
+        } => {
+            let valid = guard.connections.get_mut(conn_id).is_some_and(|c| {
+                let ok = c.connection_id == expected_id
+                    && c.user_id == user_id
+                    && c.session_version == Some(session_version)
+                    && c.session_expires_at_ms.is_some_and(|exp| exp > now_ms);
+                if ok {
+                    c.meta.role = grant.role;
+                    c.meta.capabilities = grant.capabilities;
+                }
+                ok
+            });
+            if valid {
+                Ok(())
+            } else {
+                Err(ack_err("forbidden", "이 작업실에 참가할 권한이 없어요."))
+            }
+        }
+        PreJoinAuthOutcome::ProjectSpaceAuthorized {
+            conn_id: expected_id,
+            user_id,
+            session_version,
+            grant,
+        } => {
+            let valid = guard.connections.get(conn_id).is_some_and(|c| {
+                c.connection_id == expected_id
+                    && c.user_id == user_id
+                    && c.session_version == Some(session_version)
+                    && c.session_expires_at_ms.is_some_and(|exp| exp > now_ms)
+            });
+            if !valid {
+                guard.project_spaces.revoke_grant(conn_id, &grant.project_id);
+                return Err(ack_err("forbidden", "프로젝트 공간에 참가할 수 없어요."));
+            }
+            if event_name == "studio:project-space:join" {
+                guard.project_spaces.grant(grant);
+                Ok(())
+            } else if guard.project_spaces.refresh_grant(grant, now_ms) {
+                Ok(())
+            } else {
+                Err(ack_err("forbidden", "프로젝트 공간에 참가할 수 없어요."))
+            }
+        }
     }
 }
 
