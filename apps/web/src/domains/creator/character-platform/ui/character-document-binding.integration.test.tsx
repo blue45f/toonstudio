@@ -198,7 +198,7 @@ describe("상위 V3 authority와 Shaper의 단일 편집 이력", () => {
       await settle(action);
       panel.rerender(inspector());
     };
-    const click = (name: string) => fireEvent.click(screen.getByRole("button", { name, exact: true }));
+    const click = (name: string) => fireEvent.click(screen.getByRole("button", { name }));
     const color = (name: string, value: string) => {
       const field = screen.getByRole("textbox", { name: name + " 색 HEX 값" });
       fireEvent.change(field, { target: { value } });
