@@ -247,4 +247,27 @@ describe("Studio BG3D shadow-boundary collection", () => {
     geometry.dispose();
     mesh.material.dispose();
   });
+
+  it("isolates scratch matrices and bounds across nested siblings and consecutive calls", () => {
+    const unitBounds: StudioBg3dShadowBounds = { min: [-0.5, -0.5, -0.5], max: [0.5, 0.5, 0.5] };
+    const first = collectStudioBg3dShadowSceneBounds([
+      { id: "pA", position: [10, 0, 0], rotation: [0, 0, 0], scale: [1, 1, 1], localBounds: unitBounds },
+      { id: "cA", parentId: "pA", position: [5, 0, 0], rotation: [0, 0, 0], scale: [1, 1, 1], localBounds: unitBounds },
+      { id: "pB", position: [-20, 0, 0], rotation: [0, 0, 0], scale: [1, 1, 1], localBounds: unitBounds },
+      { id: "cB", parentId: "pB", position: [-5, 0, 0], rotation: [0, 0, 0], scale: [1, 1, 1], localBounds: unitBounds },
+      { id: "bad", position: [Number.NaN, 0, 0], rotation: [0, 0, 0], scale: [1, 1, 1], localBounds: unitBounds },
+    ]);
+    expect(first.includedEntityCount).toBe(4);
+    expect(first.rejectedEntityCount).toBe(1);
+    expect(first.bounds?.min[0]).toBeCloseTo(-25.5, 12);
+    expect(first.bounds?.max[0]).toBeCloseTo(15.5, 12);
+
+    const second = collectStudioBg3dShadowSceneBounds([
+      { id: "solo", position: [2, 1, -3], rotation: [0, 0, 0], scale: [1, 1, 1], localBounds: unitBounds },
+    ]);
+    expect(second.includedEntityCount).toBe(1);
+    expect(second.rejectedEntityCount).toBe(0);
+    expect(second.bounds?.min).toEqual([1.5, 0.5, -3.5]);
+    expect(second.bounds?.max).toEqual([2.5, 1.5, -2.5]);
+  });
 });

@@ -148,7 +148,11 @@ function isPositiveSafeInteger(value: unknown): value is number {
 
 function sequenceToNumbers(value: unknown): number[] | null {
   if (Array.isArray(value)) return [...value] as number[];
-  if (value instanceof Float32Array || value instanceof Uint32Array) return Array.from(value);
+  if (value instanceof Float32Array || value instanceof Uint32Array) {
+    const out = new Array<number>(value.length);
+    for (let i = 0; i < value.length; i += 1) out[i] = value[i]!;
+    return out;
+  }
   return null;
 }
 

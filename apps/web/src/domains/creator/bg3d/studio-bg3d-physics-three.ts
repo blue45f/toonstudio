@@ -19,6 +19,11 @@ import type {
 
 const MAX_WORLD_COORDINATE = 10_000;
 const MIN_COLLIDER_HALF_EXTENT = 0.001;
+const _physicsBox = new THREE.Box3();
+const _physicsCenter = new THREE.Vector3();
+const _physicsSize = new THREE.Vector3();
+const _physicsEuler = new THREE.Euler(0, 0, 0, "XYZ");
+const _physicsQuat = new THREE.Quaternion();
 
 /**
  * Marks the retained WebXR content root whose direct children still use canonical BG3D world
@@ -46,10 +51,10 @@ export function measureStudioBg3dPhysicsModelLocalBounds(
   root: THREE.Object3D,
 ): StudioBg3dPhysicsModelLocalBounds | null {
   root.updateWorldMatrix(true, true);
-  const box = new THREE.Box3().setFromObject(root);
-  if (box.isEmpty()) return null;
-  const center = box.getCenter(new THREE.Vector3());
-  const size = box.getSize(new THREE.Vector3());
+  _physicsBox.setFromObject(root);
+  if (_physicsBox.isEmpty()) return null;
+  const center = _physicsBox.getCenter(_physicsCenter);
+  const size = _physicsBox.getSize(_physicsSize);
   const values = [center.x, center.y, center.z, size.x, size.y, size.z];
   if (
     values.some((component) => !Number.isFinite(component)) ||
@@ -177,9 +182,8 @@ export function createStudioBg3dPhysicsInitialPoses(
     if (!matrix) return null;
     const decomposed = decomposeStudioBg3dThreeLocalMatrix(matrix);
     if (!decomposed) return null;
-    const rotation = new THREE.Quaternion().setFromEuler(
-      new THREE.Euler(...decomposed.rotation, "XYZ"),
-    );
+    _physicsEuler.set(decomposed.rotation[0], decomposed.rotation[1], decomposed.rotation[2], "XYZ");
+    const rotation = _physicsQuat.setFromEuler(_physicsEuler);
     const [x, y, z] = decomposed.position;
     if (
       [x, y, z, rotation.x, rotation.y, rotation.z, rotation.w]

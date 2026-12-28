@@ -175,10 +175,12 @@ export function measureStudioVrmHeadSurface(vrm: VRM): StudioVrmHeadSurface | nu
   const inverseFacing = facing.clone().invert();
   const inverseHead = head.matrixWorld.clone().invert();
   const headDescendants = new Set<THREE.Object3D>();
-  rawHead.traverse((object) => { headDescendants.add(object); });
   const meshes: THREE.SkinnedMesh[] = [];
   let vertexCount = 0;
   vrm.scene.traverse((object) => {
+    if (object === rawHead || (object.parent && headDescendants.has(object.parent))) {
+      headDescendants.add(object);
+    }
     const mesh = object as THREE.SkinnedMesh;
     if (!mesh.isSkinnedMesh || !mesh.visible || isCustomAttachmentMesh(mesh)) return;
     const geometry = mesh.geometry;
@@ -186,10 +188,15 @@ export function measureStudioVrmHeadSurface(vrm: VRM): StudioVrmHeadSurface | nu
     meshes.push(mesh);
     vertexCount += geometry.getAttribute("position").count;
   });
+  if (headDescendants.size === 0) {
+    rawHead.traverse((object) => { headDescendants.add(object); });
+  }
   const stride = Math.max(1, Math.ceil(vertexCount / SAMPLE_BUDGET));
   const points: THREE.Vector3[] = [];
   const skinPoints: THREE.Vector3[] = [];
   const hairPoints: THREE.Vector3[] = [];
+  const toHead = new THREE.Matrix4();
+  const vertexScratch = new THREE.Vector3();
   let visited = 0;
   for (const mesh of meshes) {
     if (visited >= SAMPLE_BUDGET) break;
@@ -204,7 +211,7 @@ export function measureStudioVrmHeadSurface(vrm: VRM): StudioVrmHeadSurface | nu
     const hair = getStudioVrmHeadSurfaceMembership(mesh, "hair");
     const allSkin = skin.count === position.count;
     const allHair = hair.count === position.count;
-    const toHead = inverseHead.clone().multiply(mesh.matrixWorld);
+    toHead.multiplyMatrices(inverseHead, mesh.matrixWorld);
     for (let index = 0; index < position.count && visited < SAMPLE_BUDGET; index += stride) {
       visited++;
       let influence = 0;
@@ -212,10 +219,11 @@ export function measureStudioVrmHeadSurface(vrm: VRM): StudioVrmHeadSurface | nu
         if (eligible[indices.getComponent(index, component)]) influence += weights.getComponent(index, component);
       }
       if (influence < 0.5) continue;
-      const point = mesh.getVertexPosition(index, new THREE.Vector3()).applyMatrix4(toHead).applyQuaternion(inverseFacing);
-      if (![point.x, point.y, point.z].every(Number.isFinite)) continue;
+      mesh.getVertexPosition(index, vertexScratch).applyMatrix4(toHead).applyQuaternion(inverseFacing);
+      if (!Number.isFinite(vertexScratch.x) || !Number.isFinite(vertexScratch.y) || !Number.isFinite(vertexScratch.z)) continue;
       // Discard neck, hanging hair and remote head-weighted decorations.
-      if (point.y <= 0.004 || point.y > 0.48 || Math.abs(point.x) > 0.30 || Math.abs(point.z) > 0.30) continue;
+      if (vertexScratch.y <= 0.004 || vertexScratch.y > 0.48 || Math.abs(vertexScratch.x) > 0.30 || Math.abs(vertexScratch.z) > 0.30) continue;
+      const point = vertexScratch.clone();
       points.push(point);
       // 모자 여유 높이에는 헤어를 포함하고, 안경이 닿는 콧등 깊이는 얼굴 표면에서만 잰다.
       if (allSkin || skin.membership?.[index]) skinPoints.push(point);
@@ -246,8 +254,9 @@ export function measureStudioVrmHeadSurface(vrm: VRM): StudioVrmHeadSurface | nu
   if (faceBand.length < 16) return null;
   const front = quantile(faceBand.map((point) => point.z), 0.96) + 0.004;
   if (front < 0.01 || front > 0.25) return null;
-  const worldScale = head.getWorldScale(new THREE.Vector3());
-  const local = new THREE.Vector3(0, eyeY, front).applyQuaternion(facing);
+  const worldScale = head.getWorldScale(vertexScratch);
+  const worldScaleX = Math.abs(worldScale.x);
+  const local = vertexScratch.set(0, eyeY, front).applyQuaternion(facing);
   const faceSocket: VrmPropFaceSocket = {
     position: local.toArray() as Vec3,
     rotationQuaternion: [facing.x, facing.y, facing.z, facing.w],
@@ -255,8 +264,8 @@ export function measureStudioVrmHeadSurface(vrm: VRM): StudioVrmHeadSurface | nu
     source: "measured", surfaceMeasured: true, surfaceCrownHeight: top,
     ...(points.some((point) => point.y > top + 0.015) ? { hairClearanceRequired: true } : {}),
   };
-  const beretRimLift = nativeHairRimLift("beret", hairPoints, faceSocket, width, Math.abs(worldScale.x));
-  const beanieRimLift = nativeHairRimLift("beanie", hairPoints, faceSocket, width, Math.abs(worldScale.x));
+  const beretRimLift = nativeHairRimLift("beret", hairPoints, faceSocket, width, worldScaleX);
+  const beanieRimLift = nativeHairRimLift("beanie", hairPoints, faceSocket, width, worldScaleX);
   const beanieRimDepth = nativeBeanieDepth(hairPoints, top, width);
   const rearSurfaceDepth = nativeRearSurfaceDepth(points, eyeY, top, width);
   const skinRadii = nativeTempleRadii(skinPoints, eyeY, top, width);
@@ -264,8 +273,8 @@ export function measureStudioVrmHeadSurface(vrm: VRM): StudioVrmHeadSurface | nu
   const templeSurfaceRadius = Math.max(skinRadii.left, hairRadii.left);
   const rightTempleSurfaceRadius = Math.max(skinRadii.right, hairRadii.right);
   return {
-    head: width * Math.abs(worldScale.x),
-    eyeDistance: eyeDistance * Math.abs(worldScale.x),
+    head: width * worldScaleX,
+    eyeDistance: eyeDistance * worldScaleX,
     eyeDistanceSource,
     faceSocket: {
       ...faceSocket,

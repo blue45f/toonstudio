@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import {
   createStudioWave3JsFallbackRuntime,
@@ -98,7 +98,7 @@ describe("Wave-3 Pure-Safe Rust WASM64 확장 스위트 지연 래퍼 & 0-diff �
         expect(String(input)).toBe(STUDIO_WASM64_WAVE3_URL);
         return new Response(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer, {
           status: 200,
-          headers: { "content-type": "application/wasm" },
+          headers: { "content-type": "application/wasm", "content-length": String(bytes.byteLength) },
         });
       },
     });
@@ -322,6 +322,52 @@ describe("Wave-3 Pure-Safe Rust WASM64 확장 스위트 지연 래퍼 & 0-diff �
       expect(stats.totalAllocations).toBe(stats.totalFrees);
     } finally {
       rt.dispose();
+    }
+  });
+
+  it("WASM 로드 시 instantiateStreaming을 우선 사용하고 MIME 불일치·거부 시 arrayBuffer 폴백으로 복구한다", async () => {
+    const bytes = readExtendedSuiteBytes();
+    const copyBuf = () => bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer;
+    const origStreaming = WebAssembly.instantiateStreaming;
+    const streamSpy = vi.spyOn(WebAssembly, "instantiateStreaming");
+    try {
+      const rtStream = await loadStudioWave3Runtime({
+        allowJsFallback: false,
+        fetchFn: async () => new Response(copyBuf(), {
+          status: 200,
+          headers: { "content-type": "application/wasm", "content-length": String(bytes.byteLength) },
+        }),
+      });
+      expect(streamSpy).toHaveBeenCalledTimes(1);
+      expect(rtStream.getMetadata().wasmByteLength).toBe(bytes.byteLength);
+      rtStream.dispose();
+
+      streamSpy.mockClear();
+      const rtMimeFallback = await loadStudioWave3Runtime({
+        allowJsFallback: false,
+        fetchFn: async () => new Response(copyBuf(), {
+          status: 200,
+          headers: { "content-type": "application/octet-stream" },
+        }),
+      });
+      expect(streamSpy).not.toHaveBeenCalled();
+      expect(rtMimeFallback.getMetadata().wasmByteLength).toBe(bytes.byteLength);
+      rtMimeFallback.dispose();
+
+      streamSpy.mockRejectedValueOnce(new TypeError("streaming rejected"));
+      const rtErrFallback = await loadStudioWave3Runtime({
+        allowJsFallback: false,
+        fetchFn: async () => new Response(copyBuf(), {
+          status: 200,
+          headers: { "content-type": "application/wasm" },
+        }),
+      });
+      expect(streamSpy).toHaveBeenCalledTimes(1);
+      expect(rtErrFallback.getMetadata().wasmByteLength).toBe(bytes.byteLength);
+      rtErrFallback.dispose();
+    } finally {
+      streamSpy.mockRestore();
+      WebAssembly.instantiateStreaming = origStreaming;
     }
   });
 

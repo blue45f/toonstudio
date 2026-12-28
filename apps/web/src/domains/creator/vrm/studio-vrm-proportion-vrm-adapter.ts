@@ -101,25 +101,35 @@ export function rebuildStudioVrmNormalizedHumanoid(vrm: VRM): boolean {
   }
 }
 
+const _propScratchMatrix = new THREE.Matrix4();
+const _propScratchVec = new THREE.Vector3();
+
 function rootLocalBounds(root: THREE.Object3D): THREE.Box3 | null {
   root.updateMatrixWorld(true);
   const worldBounds = new THREE.Box3().setFromObject(root);
   if (worldBounds.isEmpty()) return null;
-  const inverse = root.matrixWorld.clone().invert();
+  const inverse = _propScratchMatrix.copy(root.matrixWorld).invert();
   const localBounds = new THREE.Box3();
-  for (const x of [worldBounds.min.x, worldBounds.max.x]) {
-    for (const y of [worldBounds.min.y, worldBounds.max.y]) {
-      for (const z of [worldBounds.min.z, worldBounds.max.z]) {
-        localBounds.expandByPoint(new THREE.Vector3(x, y, z).applyMatrix4(inverse));
+  for (let ix = 0; ix < 2; ix += 1) {
+    const x = ix === 0 ? worldBounds.min.x : worldBounds.max.x;
+    for (let iy = 0; iy < 2; iy += 1) {
+      const y = iy === 0 ? worldBounds.min.y : worldBounds.max.y;
+      for (let iz = 0; iz < 2; iz += 1) {
+        const z = iz === 0 ? worldBounds.min.z : worldBounds.max.z;
+        localBounds.expandByPoint(_propScratchVec.set(x, y, z).applyMatrix4(inverse));
       }
     }
   }
   return localBounds.isEmpty() ? null : localBounds;
 }
 
-function rootLocalBonePoint(root: THREE.Object3D, bone: THREE.Object3D | null) {
+function rootLocalBonePoint(
+  root: THREE.Object3D,
+  bone: THREE.Object3D | null,
+  target = new THREE.Vector3(),
+) {
   if (!bone) return null;
-  return root.worldToLocal(bone.getWorldPosition(new THREE.Vector3()));
+  return root.worldToLocal(bone.getWorldPosition(target));
 }
 
 /**
@@ -146,17 +156,20 @@ export function measureStudioVrmProportionHeadLength(
     : leftEye ?? rightEye;
 
   const bounds = rootLocalBounds(root);
-  let modelHeight = bounds?.getSize(new THREE.Vector3()).y ?? 0;
+  let modelHeight = bounds?.getSize(_propScratchVec).y ?? 0;
   let fallbackSource: StudioVrmProportionHeadMeasurementSource = "mesh-bounds-estimate";
   if (!(modelHeight > 0) || !Number.isFinite(modelHeight)) {
-    const points: THREE.Vector3[] = [];
+    const boneBounds = new THREE.Box3();
+    let boneCount = 0;
     for (const bone of Object.values(humanoid.rawHumanBones)) {
-      const point = rootLocalBonePoint(root, bone?.node ?? null);
-      if (point) points.push(point);
+      const point = rootLocalBonePoint(root, bone?.node ?? null, _propScratchVec);
+      if (point) {
+        boneBounds.expandByPoint(point);
+        boneCount += 1;
+      }
     }
-    if (points.length > 1) {
-      const boneBounds = new THREE.Box3().setFromPoints(points);
-      modelHeight = boneBounds.getSize(new THREE.Vector3()).y;
+    if (boneCount > 1) {
+      modelHeight = boneBounds.getSize(_propScratchVec).y;
       fallbackSource = "bone-bounds-estimate";
     }
   }
@@ -396,7 +409,7 @@ function colliderBodyShapeRegions(vrm: VRM): (collider: THREE.Object3D, shape: C
   const joints: Partial<Record<StudioHumanoidBoneName, readonly [number, number, number]>> = {};
   for (const name of STUDIO_HUMANOID_BONE_NAMES) {
     const node = lookup(name);
-    if (node) joints[name] = vrm.scene.worldToLocal(node.getWorldPosition(new THREE.Vector3())).toArray();
+    if (node) joints[name] = rootLocalBonePoint(vrm.scene, node, _propScratchVec)!.toArray();
   }
   const layout = resolveStudioVrmBodyShapeLayout(joints);
   return (collider, shape) => {
