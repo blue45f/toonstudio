@@ -622,3 +622,28 @@ fn studio_project_graph_never_falls_through_to_in_memory_in_pg17_runtime() {
     assert_eq!(core_err.body["code"], "DATABASE_UNAVAILABLE");
     assert_eq!(core_err.body["capability"], "studio-project-graph");
 }
+
+#[test]
+fn health_live_responds_immediately_while_realtime_hub_mutex_is_held() {
+    use std::sync::{mpsc, Arc};
+    let state = Arc::new(test_state(None));
+    let held = state.realtime_hub.inner.lock().unwrap();
+    let state_bg = Arc::clone(&state);
+    let (tx, rx) = mpsc::channel();
+    let handle = std::thread::spawn(move || {
+        let req = make_req(HttpMethod::Get, "/api/health/live", &[]);
+        let ctx = RequestContext {
+            request_id: "req-health-live".into(),
+            auth_user: None,
+            auth_source: None,
+        };
+        let status = route_native_request(&req, &ctx, None, None, None, &state_bg, true)
+            .ok()
+            .flatten()
+            .map(|r| r.status);
+        let _ = tx.send(status);
+    });
+    assert_eq!(rx.recv_timeout(std::time::Duration::from_millis(500)), Ok(Some(200)));
+    drop(held);
+    handle.join().unwrap();
+}
