@@ -229,7 +229,7 @@ function buildFallbackScenarioPlan(scriptText: string, sceneCountHint: number | 
     imagePrompt: snippet,
     dialogue: `내레이션: ${snippet}`,
   }));
-  return { scenes };
+  return { characterDescription: "", scenes };
 }
 
 function buildSceneDrafts(
