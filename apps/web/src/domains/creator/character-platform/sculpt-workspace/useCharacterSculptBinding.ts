@@ -275,7 +275,7 @@ export function useCharacterShaperBinding(
   const modelName = readString(h.displayModelName) ?? readString(h.modelName) ?? "";
   const wardrobeMetricsReady = Boolean(h.wardrobeMetrics);
   const originalHairMeshCount = typeof h.detectedOriginalHairCount === "number" ? h.detectedOriginalHairCount : 0;
-  const surfacePaintReady = readString(h.texturePaintDisabledReason) === null;
+  const surfacePaintReady = h.texturePaintModelReady === true;
 
   const profile = useMemo<CharacterCapabilityProfile>(() => {
     if (!vrm || status !== "ready") {
