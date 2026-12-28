@@ -20,7 +20,7 @@ import {
   serializeStudioBg3dSceneDocument,
   type StudioBg3dSceneDocument,
 } from "../bg3d/studio-bg3d-scene-document";
-import { collectStudioPublishPackageCreditsText } from "../cuttoon-edit/studio-host-publish-continuity-helpers";
+import { collectStudioPublishPackageCreditsText } from "../cuttoon-edit/studio-host-publish-continuity-runtime";
 import { createStudioCommunityAssetCredit } from "../workspace/community-asset-license";
 import {
   createStudioOriginalFreeAssetRecord,
