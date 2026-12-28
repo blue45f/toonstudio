@@ -13,6 +13,11 @@ import {
   resolveAssetOriginLanePlan,
   validateExternalAssetOrigin,
 } from "./asset-origin-lanes";
+import {
+  createBoundedTtlKeySet,
+  MAX_MISSING_MEDIA_VARIANT_KEYS,
+  MISSING_MEDIA_VARIANT_TTL_MS,
+} from "./r2-edge-cache";
 
 import { createCloudflareStaticGateway, type CloudflareStaticEnv, type R2ObjectBodyBinding } from "./index";
 
@@ -402,5 +407,163 @@ describe("5-Lane distributed asset gateway integration", () => {
     );
     expect(staticImg.status).toBe(200);
     expect(staticImg.headers.get(ASSET_LANE_HEADER)).toBe("static-assets");
+  });
+});
+
+describe("tryNegotiatedR2MediaImage negative caching", () => {
+  it("skips repeated .avif/.webp R2 misses on browser requests, honors HEAD/RELEASE_SHA/TTL, and does not cache R2 errors", async () => {
+    let currentTime = Date.parse("2026-12-28T09:00:00Z");
+    const cache = createMemoryEdgeCache();
+    let failAvifOnce = false;
+    let avifUploaded = false;
+    const get = vi.fn(async (key: string) => {
+      if (key === "brand/neg-card.avif") {
+        if (failAvifOnce) {
+          failAvifOnce = false;
+          throw new Error("transient R2 outage");
+        }
+        return avifUploaded ? r2Object("brand-avif") : null;
+      }
+      if (key === "brand/neg-card.png") return r2Object("brand-png");
+      return null;
+    });
+    const head = vi.fn(async (key: string) => {
+      if (key === "brand/neg-card.png") {
+        return { size: 9, httpEtag: '"r2-etag"', writeHttpMetadata() {} };
+      }
+      return null;
+    });
+    const gateway = createCloudflareStaticGateway({
+      fetch: vi.fn<typeof fetch>(),
+      cache,
+      now: () => currentTime,
+    });
+    const env = baseEnv({
+      LARGE_ASSETS: { get, head },
+      RELEASE_SHA: "a".repeat(40),
+    });
+    const browserHeaders = { accept: "image/avif,image/webp,*/*" };
+
+    const first = await gateway(new Request("https://www.toonstudio.cloud/brand/neg-card.png", { headers: browserHeaders }), env);
+    expect(first.status).toBe(200);
+    expect(await first.text()).toBe("brand-png");
+    expect(get.mock.calls.map(([key]) => key)).toEqual([
+      "brand/neg-card.avif",
+      "brand/neg-card.webp",
+      "brand/neg-card.png",
+    ]);
+
+    // Second browser request hits edge-cache for base .png and skips both .avif/.webp R2 misses (0 R2 ops).
+    get.mockClear();
+    head.mockClear();
+    const second = await gateway(new Request("https://www.toonstudio.cloud/brand/neg-card.png", { headers: browserHeaders }), env);
+    expect(second.status).toBe(200);
+    expect(await second.text()).toBe("brand-png");
+    expect(second.headers.get("x-toonstudio-edge-cache")).toBe("HIT");
+    expect(second.headers.get("x-toonstudio-large-asset-source")).toBe("edge-cache");
+    expect(get).not.toHaveBeenCalled();
+    expect(head).not.toHaveBeenCalled();
+
+    // HEAD also skips negative-cached .avif/.webp variants.
+    const headRes = await gateway(
+      new Request("https://www.toonstudio.cloud/brand/neg-card.png", { method: "HEAD", headers: browserHeaders }),
+      env,
+    );
+    expect(headRes.status).toBe(200);
+    expect(headRes.headers.get("x-toonstudio-edge-cache")).toBe("HIT");
+    expect(get).not.toHaveBeenCalled();
+    expect(head).not.toHaveBeenCalled();
+
+    // New RELEASE_SHA bypasses the prior release's negative cache immediately.
+    const nextEnv = baseEnv({ LARGE_ASSETS: { get, head }, RELEASE_SHA: "c".repeat(40) });
+    failAvifOnce = true;
+    const afterRelease = await gateway(
+      new Request("https://www.toonstudio.cloud/brand/neg-card.png", { headers: browserHeaders }),
+      nextEnv,
+    );
+    expect(afterRelease.status).toBe(200);
+    expect(get.mock.calls.map(([key]) => key)).toContain("brand/neg-card.avif");
+
+    // Transient R2 error on .avif must NOT poison negative cache; next request retries .avif and finds it.
+    get.mockClear();
+    avifUploaded = true;
+    const afterTransientError = await gateway(
+      new Request("https://www.toonstudio.cloud/brand/neg-card.png", { headers: browserHeaders }),
+      nextEnv,
+    );
+    expect(afterTransientError.status).toBe(200);
+    expect(await afterTransientError.text()).toBe("brand-avif");
+    expect(get).toHaveBeenCalledWith("brand/neg-card.avif", undefined);
+
+    // Back on the first RELEASE_SHA, entries expire after MISSING_MEDIA_VARIANT_TTL_MS and re-probe R2.
+    get.mockClear();
+    currentTime += MISSING_MEDIA_VARIANT_TTL_MS + 1;
+    const afterTtl = await gateway(
+      new Request("https://www.toonstudio.cloud/brand/neg-card.png", { headers: browserHeaders }),
+      env,
+    );
+    expect(afterTtl.status).toBe(200);
+    expect(await afterTtl.text()).toBe("brand-avif");
+    expect(get).toHaveBeenCalledWith("brand/neg-card.avif", undefined);
+  });
+
+  it("shares negative cache cleanly across external-lane fallback path and bounds entries with LRU eviction", async () => {
+    let currentTime = 1_000;
+    const set = createBoundedTtlKeySet({
+      maxEntries: MAX_MISSING_MEDIA_VARIANT_KEYS,
+      ttlMs: MISSING_MEDIA_VARIANT_TTL_MS,
+      now: () => currentTime,
+    });
+    for (let i = 0; i < MAX_MISSING_MEDIA_VARIANT_KEYS; i += 1) {
+      set.mark(`sha:img-${i}.avif`);
+    }
+    expect(set.size).toBe(MAX_MISSING_MEDIA_VARIANT_KEYS);
+    // Promote img-0 via has(), then insert one extra entry so img-1 (coldest) is evicted.
+    expect(set.has("sha:img-0.avif")).toBe(true);
+    set.mark("sha:img-overflow.avif");
+    expect(set.size).toBe(MAX_MISSING_MEDIA_VARIANT_KEYS);
+    expect(set.has("sha:img-0.avif")).toBe(true);
+    expect(set.has("sha:img-1.avif")).toBe(false);
+    expect(set.has("sha:img-overflow.avif")).toBe(true);
+
+    // Expired entries are purged before evicting live entries.
+    currentTime += MISSING_MEDIA_VARIANT_TTL_MS + 1;
+    set.mark("sha:img-fresh.avif");
+    expect(set.size).toBe(1);
+    expect(set.has("sha:img-fresh.avif")).toBe(true);
+
+    // External lane 403 fallback to R2 also benefits from negative caching.
+    const cache = createMemoryEdgeCache();
+    const get = vi.fn(async (key: string) => (key === "assets/virtual-studio/style-packs-v5/card.png" ? r2Object("r2-png") : null));
+    const fetchSpy = vi.fn<typeof fetch>(async () => new Response("denied", { status: 403 }));
+    const gateway = createCloudflareStaticGateway({ fetch: fetchSpy, cache });
+    const env = baseEnv({
+      LARGE_ASSETS: { get, head: vi.fn(async () => null) },
+      IMAGEKIT_ASSET_ORIGIN: "https://ik.example.test",
+    });
+    const reqInit = { headers: { accept: "image/avif,image/webp,*/*" } };
+
+    expect((await gateway(new Request("https://www.toonstudio.cloud/assets/virtual-studio/style-packs-v5/card.png", reqInit), env)).status).toBe(200);
+    expect(get.mock.calls.map(([key]) => key)).toEqual([
+      "assets/virtual-studio/style-packs-v5/card.avif",
+      "assets/virtual-studio/style-packs-v5/card.webp",
+      "assets/virtual-studio/style-packs-v5/card.png",
+    ]);
+
+    get.mockClear();
+    const hit = await gateway(new Request("https://www.toonstudio.cloud/assets/virtual-studio/style-packs-v5/card.png", reqInit), env);
+    expect(hit.status).toBe(200);
+    expect(hit.headers.get("x-toonstudio-edge-cache")).toBe("HIT");
+    expect(get).not.toHaveBeenCalled();
+
+    // Separate gateway instance has its own isolated negative cache.
+    const isolatedGet = vi.fn(async (key: string) => (key === "assets/virtual-studio/style-packs-v5/card.avif" ? r2Object("r2-avif") : null));
+    const isolatedGateway = createCloudflareStaticGateway({ fetch: fetchSpy });
+    const isolatedRes = await isolatedGateway(
+      new Request("https://www.toonstudio.cloud/assets/virtual-studio/style-packs-v5/card.png", reqInit),
+      baseEnv({ LARGE_ASSETS: { get: isolatedGet, head: vi.fn(async () => null) } }),
+    );
+    expect(await isolatedRes.text()).toBe("r2-avif");
+    expect(isolatedGet).toHaveBeenCalledWith("assets/virtual-studio/style-packs-v5/card.avif", undefined);
   });
 });

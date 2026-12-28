@@ -36,6 +36,8 @@ const MAX_COALESCED_R2_BYTES = 4 * 1024 * 1024;
 const MAX_R2_INFLIGHT_ENTRIES = 64;
 const MAX_MISSING_BROTLI_KEYS = 256;
 const MISSING_BROTLI_TTL_MS = 5 * 60 * 1000;
+export const MAX_MISSING_MEDIA_VARIANT_KEYS = 2_048;
+export const MISSING_MEDIA_VARIANT_TTL_MS = 5 * 60 * 1000;
 const RELEASE_SHA_PATTERN = /^[a-f0-9]{40}$/u;
 const CONTENT_ADDRESSED_BROTLI_KEY_PATTERN =
   /^(?:assets\/studio\/wasm-cas\/[a-f0-9]{64}\.wasm|assets\/studio\/bundle-v2\/[a-f0-9]{64}\.glb)$/u;
@@ -60,42 +62,76 @@ type R2CoalescedEntry =
     }
   | { readonly kind: "stream-too-large" };
 
-const r2InFlight = new Map<string, Promise<R2CoalescedEntry | null>>();
-const missingBrotliKeys = new Map<string, number>();
+export interface BoundedTtlKeySet {
+  has(key: string, now?: number): boolean;
+  mark(key: string, now?: number): void;
+  clear(): void;
+  readonly size: number;
+}
 
-function missingBrotliCacheKey(key: string, releaseSha?: string): string {
+export function createBoundedTtlKeySet(options: {
+  readonly maxEntries: number;
+  readonly ttlMs: number;
+  readonly now?: () => number;
+}): BoundedTtlKeySet {
+  const { maxEntries, ttlMs, now = () => Date.now() } = options;
+  const entries = new Map<string, number>();
+  return {
+    has(key: string, currentNow = now()): boolean {
+      const expiresAt = entries.get(key);
+      if (expiresAt === undefined) return false;
+      if (currentNow >= expiresAt) {
+        entries.delete(key);
+        return false;
+      }
+      entries.delete(key);
+      entries.set(key, expiresAt);
+      return true;
+    },
+    mark(key: string, currentNow = now()): void {
+      if (entries.has(key)) {
+        entries.delete(key);
+      } else if (entries.size >= maxEntries) {
+        for (const [entryKey, expiresAt] of entries) {
+          if (currentNow >= expiresAt) entries.delete(entryKey);
+        }
+        while (entries.size >= maxEntries) {
+          const oldest = entries.keys().next().value;
+          if (oldest === undefined) break;
+          entries.delete(oldest);
+        }
+      }
+      entries.set(key, currentNow + ttlMs);
+    },
+    clear(): void {
+      entries.clear();
+    },
+    get size(): number {
+      return entries.size;
+    },
+  };
+}
+
+export function createMissingMediaVariantCache(now?: () => number): BoundedTtlKeySet {
+  return createBoundedTtlKeySet({
+    maxEntries: MAX_MISSING_MEDIA_VARIANT_KEYS,
+    ttlMs: MISSING_MEDIA_VARIANT_TTL_MS,
+    now,
+  });
+}
+
+export function formatMissingAssetCacheKey(key: string, releaseSha?: string): string {
   const namespace = typeof releaseSha === "string" && RELEASE_SHA_PATTERN.test(releaseSha)
     ? releaseSha
     : "unversioned";
-  return `${namespace}:${key}.br`;
+  return `${namespace}:${key}`;
 }
 
-function hasMissingBrotliKey(cacheKey: string, now = Date.now()): boolean {
-  const expiresAt = missingBrotliKeys.get(cacheKey);
-  if (expiresAt === undefined) return false;
-  if (now >= expiresAt) {
-    missingBrotliKeys.delete(cacheKey);
-    return false;
-  }
-  return true;
-}
-
-function markMissingBrotliKey(cacheKey: string, now = Date.now()): void {
-  if (missingBrotliKeys.has(cacheKey)) {
-    missingBrotliKeys.set(cacheKey, now + MISSING_BROTLI_TTL_MS);
-    return;
-  }
-  if (missingBrotliKeys.size >= MAX_MISSING_BROTLI_KEYS) {
-    for (const [entryKey, expiresAt] of missingBrotliKeys) {
-      if (now >= expiresAt) missingBrotliKeys.delete(entryKey);
-    }
-  }
-  if (missingBrotliKeys.size >= MAX_MISSING_BROTLI_KEYS) {
-    const oldest = missingBrotliKeys.keys().next().value;
-    if (oldest !== undefined) missingBrotliKeys.delete(oldest);
-  }
-  missingBrotliKeys.set(cacheKey, now + MISSING_BROTLI_TTL_MS);
-}
+const r2InFlight = new Map<string, Promise<R2CoalescedEntry | null>>();
+const missingBrotliKeys = createBoundedTtlKeySet({
+  maxEntries: MAX_MISSING_BROTLI_KEYS,
+  ttlMs: MISSING_BROTLI_TTL_MS,
+});
 
 function isValidPartialRange(
   range: { readonly offset: number; readonly length: number },
@@ -320,8 +356,8 @@ async function matchR2EdgeCache(
     const init: ResponseInit = isBrotliVariant
       ? ({ status: responseStatus, statusText: cached.statusText, headers, encodeBody: "manual" } as ResponseInit)
       : { status: responseStatus, statusText: cached.statusText, headers };
-    const secured = decorators.withSecurityHeaders(new Response(isHead ? null : cached.body, init));
-    return isBrotliVariant ? withManualBodyEncoding(secured) : secured;
+    // decorators.withSecurityHeaders already preserves encodeBody: "manual" when content-encoding is set.
+    return decorators.withSecurityHeaders(new Response(isHead ? null : cached.body, init));
   } catch {
     return null;
   }
@@ -360,7 +396,9 @@ function buildCoalescedR2Response(
   const init: ResponseInit = entry.isBrotli
     ? ({ status, headers, encodeBody: "manual" } as ResponseInit)
     : { status, headers };
-  const secured = decorators.withSecurityHeaders(new Response(entry.body.slice(0), init));
+  // Per Fetch spec (Node undici and workerd), new Response(ArrayBuffer) copies bytes without
+  // detaching or mutating entry.body, so skipping .slice(0) avoids an extra JS heap copy.
+  const secured = decorators.withSecurityHeaders(new Response(entry.body, init));
   return entry.isBrotli ? withManualBodyEncoding(secured) : secured;
 }
 
@@ -378,12 +416,12 @@ async function readPrecompressedBrotliObject(
   const method = request.method.toUpperCase();
   const hasIfNoneMatch = request.headers.has("if-none-match");
   const brKey = `${key}.br`;
-  const negativeCacheKey = missingBrotliCacheKey(key, env.RELEASE_SHA);
+  const negativeCacheKey = formatMissingAssetCacheKey(brKey, env.RELEASE_SHA);
   const rememberMissing = CONTENT_ADDRESSED_BROTLI_KEY_PATTERN.test(key);
   if (method === "HEAD" || (method === "GET" && hasIfNoneMatch && typeof env.LARGE_ASSETS.head === "function")) {
     const brMeta = await env.LARGE_ASSETS.head(brKey);
     if (!brMeta) {
-      if (rememberMissing) markMissingBrotliKey(negativeCacheKey);
+      if (rememberMissing) missingBrotliKeys.mark(negativeCacheKey);
       return null;
     }
     const { headers, brotliEtag } = buildBrotliHeaders(brMeta, descriptor);
@@ -429,7 +467,7 @@ async function readPrecompressedBrotliObject(
   try {
     const brObject = await env.LARGE_ASSETS.get(brKey);
     if (!brObject) {
-      if (rememberMissing) markMissingBrotliKey(negativeCacheKey);
+      if (rememberMissing) missingBrotliKeys.mark(negativeCacheKey);
       resolveFlight?.(null);
       return null;
     }
@@ -449,10 +487,11 @@ async function readPrecompressedBrotliObject(
         body: bodyBuffer,
         isBrotli: true,
       };
-      const cacheCopy = buildCoalescedR2Response(entry, decorators);
+      const clientResponse = buildCoalescedR2Response(entry, decorators);
+      const cacheCopy = clientResponse.clone();
       await scheduleEdgeCacheWrite(ctx, edgeCache.put(brotliCacheKey, cacheCopy));
       resolveFlight?.(entry);
-      return buildCoalescedR2Response(entry, decorators);
+      return clientResponse;
     }
 
     resolveFlight?.({ kind: "stream-too-large" });
@@ -506,8 +545,8 @@ export async function readR2ObjectResponse(
     && !hasRange
     && acceptsBrotli(request.headers.get("accept-encoding"))
   );
-  const negativeCacheKey = missingBrotliCacheKey(key, env.RELEASE_SHA);
-  const skipMissingBrotli = CONTENT_ADDRESSED_BROTLI_KEY_PATTERN.test(key) && hasMissingBrotliKey(negativeCacheKey);
+  const negativeCacheKey = formatMissingAssetCacheKey(`${key}.br`, env.RELEASE_SHA);
+  const skipMissingBrotli = CONTENT_ADDRESSED_BROTLI_KEY_PATTERN.test(key) && missingBrotliKeys.has(negativeCacheKey);
   const effectiveUrl = (canReadEdgeCache || canCacheRangeSlice) ? (parsedUrl ?? new URL(request.url)) : undefined;
   const brotliCacheKey = canReadEdgeCache && wantsBrotli && !skipMissingBrotli
     ? buildR2EdgeCacheKey(request, `${key}.manual-br`, env.RELEASE_SHA, effectiveUrl)
