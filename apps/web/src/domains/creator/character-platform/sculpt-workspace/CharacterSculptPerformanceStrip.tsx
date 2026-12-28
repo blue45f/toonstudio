@@ -50,16 +50,17 @@ function PerformanceStripItem({
   const reasonId = useId();
   const tile = useCharacterPerformanceTile(entry, handSide);
   const faceRender = useCharacterFaceThumbnail(entry, thumbRef, !tile.pending && !tile.style);
+  const description = tile.standIn?.detail ?? faceRender.fallbackReason;
   return (
     <button
       type="button"
       data-character-performance-entry={entry.id}
-      data-character-performance-source={tile.style ? "example" : faceRender.url ? "actor" : "diagram"}
+      data-character-performance-source={tile.standIn ? "stand-in" : tile.style ? "example" : faceRender.url ? "actor" : "diagram"}
       aria-pressed={selected}
-      aria-label={entry.slot === "expression" ? entry.label : undefined}
-      aria-describedby={faceRender.fallbackReason ? reasonId : undefined}
+      aria-label={entry.slot === "expression" || tile.standIn ? entry.label : undefined}
+      aria-describedby={description ? reasonId : undefined}
       disabled={disabled}
-      title={faceRender.fallbackReason ? `${title} · ${faceRender.fallbackReason}` : title}
+      title={description ? `${title} · ${description}` : title}
       onClick={onSelect}
     >
       <span ref={thumbRef} className="relative block size-[50px] shrink-0 overflow-hidden rounded-lg bg-canvas/70">
@@ -78,7 +79,8 @@ function PerformanceStripItem({
         )}
       </span>
       <span className="character-performance-strip__label">{entry.label}</span>
-      {faceRender.fallbackReason && <span className="sr-only" id={reasonId}>{faceRender.fallbackReason}</span>}
+      {tile.standIn && <span className="w-full break-keep text-xs font-semibold leading-tight text-fg [overflow-wrap:anywhere]">{tile.standIn.label}</span>}
+      {description && <span className="sr-only" id={reasonId}>{description}</span>}
       {selected ? <Check size={12} aria-hidden className="character-performance-strip__check" /> : null}
     </button>
   );

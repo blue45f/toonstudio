@@ -6,8 +6,10 @@ import { ExpressionActor } from "./character-expression-actor";
 import { CharacterHairPreviewView } from "./character-hair-thumbnail-source";
 import { CHARACTER_HAIR_SHEETS, characterHairView } from "./character-hair-sheets";
 import { CharacterSlotCard } from "./CharacterSlotCard";
+import { CharacterPresetSample } from "./CharacterPerformanceTile";
 import { PerformanceGalleryModel, performanceGalleryModel } from "./character-performance-gallery";
-import { CHARACTER_PERFORMANCE_SHEETS, PERFORMANCE_SHEETS_REVISION } from "./character-performance-sheets";
+import { CHARACTER_PERFORMANCE_SHEETS, characterPerformanceStem, PERFORMANCE_GALLERY_MODELS, PERFORMANCE_SHEETS_REVISION } from "./character-performance-sheets";
+import { CHARACTER_POSE_STAND_INS } from "./character-pose-stand-ins";
 import { listCharacterSlotEntries } from "./character-sculpt-catalog";
 
 import type { CharacterHandSide, CharacterSlotEntry } from "./character-sculpt-contract";
@@ -61,6 +63,70 @@ describe("작업실 기본 모델의 포즈·표정·손 미리보기", () => {
       expect(new Set<string>(ids).size).toBe(columns * rows);
       expect([...ids].sort()).toEqual(listCharacterSlotEntries(slot).map(entry => entry.id).sort());
     }
+  });
+
+  it("루미 대체 목록은 촬영한 다른 모델의 전신 포즈만 가리킨다", () => {
+    const models = PERFORMANCE_GALLERY_MODELS.map(characterPerformanceStem);
+    const ids = new Set<string>(CHARACTER_PERFORMANCE_SHEETS.pose.ids);
+    for (const [stem, examples] of Object.entries(CHARACTER_POSE_STAND_INS)) {
+      expect(models).toContain(stem);
+      expect(stem).not.toBe("sample-vrm");
+      expect(new Set(examples).size).toBe(examples.length);
+      expect(examples.every(id => ids.has(id))).toBe(true);
+    }
+  });
+
+  it("사진이 준비된 대체 칸에만 루미와 적용 대상을 안내하고 선택한 인물 사진이 오면 안내를 지운다", () => {
+    const meditation = poses.find(entry => entry.id === "pose:xp_meditate");
+    const chair = poses.find(entry => entry.id === "pose:xp_chair_sit");
+    if (!meditation || !chair) throw new Error("명상과 의자 앉기 카드가 필요합니다.");
+    const { container, rerender } = render(cards("shion", [meditation, chair]));
+    const example = '[data-character-slot-card-kind="stand-in"]';
+    expect(container.querySelector(example)).toBeNull();
+    expect(requested.map(image => image.src)).toEqual([
+      `/assets/3d/characters/thumbnails/performance/shion-pose.webp?v=${PERFORMANCE_SHEETS_REVISION}`,
+    ]);
+    act(() => requested[0].onload?.());
+    const caption = container.querySelector(example);
+    const button = caption?.closest("button");
+    expect(caption?.textContent).toBe("루미 예시");
+    expect(button?.dataset.characterSlotCard).toBe(meditation.id);
+    expect(button?.textContent).toContain("선택한 인물에 적용");
+    expect(button?.textContent).not.toContain("기본 모델 예시");
+    const detail = document.getElementById(button?.getAttribute("aria-describedby") ?? "");
+    expect(detail?.textContent).toContain("포즈는 선택한 인물에게 적용돼요.");
+    expect(container.querySelector('[data-character-slot-card-kind="example"]')?.closest("button")?.dataset.characterSlotCard).toBe(chair.id);
+    rerender(cards("shion", [meditation], true));
+    expect(container.querySelector(example)).toBeTruthy();
+    capture.url = "blob:selected-actor";
+    rerender(cards("shion", [meditation], true));
+    expect(container.querySelector("img")?.getAttribute("src")).toBe(capture.url);
+    expect(container.querySelector(example)).toBeNull();
+    expect(container.textContent).not.toContain("루미");
+    expect(container.querySelector("button")?.getAttribute("title")).not.toContain("루미");
+    expect(container.querySelector("button")?.hasAttribute("aria-describedby")).toBe(false);
+    expect(requested).toHaveLength(1);
+
+    rerender(cards("fumi", [meditation]));
+    act(() => requested[1].onload?.());
+    expect(container.querySelector(example)).toBeNull();
+    expect(container.querySelector('[data-character-slot-card-kind="example"]')).toBeTruthy();
+  });
+
+  it("추천과 상세 보기에서도 사진 바깥에 루미를 표시하고 같은 시트를 공유한다", () => {
+    const seated = poses.find(entry => entry.id === "pose:xp_sad_sit");
+    if (!seated) throw new Error("앉은 자세 카드가 필요합니다.");
+    const { container } = render(<PerformanceGalleryModel.Provider value="kage">
+      {[36, 64].map(size => <CharacterPresetSample key={size} entry={seated} size={size} selected={false} />)}
+    </PerformanceGalleryModel.Provider>);
+    expect(requested).toHaveLength(1);
+    act(() => requested[0].onload?.());
+    expect(container.querySelectorAll(tile)).toHaveLength(2);
+    for (const image of container.querySelectorAll(tile)) {
+      expect(image.getAttribute("aria-label")).toContain("루미");
+      expect(image.textContent).toBe("");
+    }
+    expect(container.textContent).toBe("루미 예시루미 예시");
   });
 
   it("같은 이름의 사용자 파일이나 다른 모델에는 예시를 씌우지 않는다", () => {

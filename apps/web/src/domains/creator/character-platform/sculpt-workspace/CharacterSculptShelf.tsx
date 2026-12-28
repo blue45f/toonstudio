@@ -636,7 +636,7 @@ function FeaturedCharacterSlotCard({
     title={availability.reason ?? display?.hint ?? entry.hint} data-character-shaper-featured={entry.id}
     {...interaction}
     className={cn("flex min-h-11 shrink-0 items-center gap-2 rounded-xl border py-1 pl-1 pr-3 text-left text-xs font-semibold", STUDIO_FOCUS_RING, selected ? "border-accent bg-accent-soft text-fg" : "border-line bg-card text-fg-2 hover:bg-raised hover:text-fg", unavailable && "cursor-not-allowed opacity-55")}>
-    <span className="grid size-9 shrink-0 place-items-center overflow-hidden rounded-lg bg-canvas/70"><CharacterPresetSample entry={display ? { ...entry, label: display.label } : entry} handSide={handSide} size={36} selected={selected} /></span>
+    <span className="grid shrink-0 place-items-center overflow-hidden rounded-lg bg-canvas/70"><CharacterPresetSample entry={display ? { ...entry, label: display.label } : entry} handSide={handSide} size={36} selected={selected} /></span>
     <span className={cn("max-w-[7.5rem]", display ? "break-keep [overflow-wrap:anywhere]" : "truncate")}>{display?.label ?? entry.label}</span>
   </button>;
 }

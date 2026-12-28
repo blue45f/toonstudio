@@ -68,6 +68,7 @@ export function CharacterSlotCard({
   onKeyNavigate,
 }: CharacterSlotCardProps) {
   const detailId = useId();
+  const exampleId = useId();
   const previewRef = useRef<HTMLSpanElement>(null);
   const capturedThumbnail = useCharacterRuntimeThumbnail(entry.id);
   const tile = useCharacterPerformanceTile(entry, handSide, selected);
@@ -80,6 +81,7 @@ export function CharacterSlotCard({
   const runtimeThumbnail = selected && !closeUp && !faceRender.url ? capturedThumbnail : null;
   const kind = runtimeThumbnail ? "runtime" : hairRender ? "hair-render" : tile.style
     ? entry.slot === "hair" ? "hair-example" : "example" : faceRender.url ? "face-render" : "diagram";
+  const standIn = kind === "example" ? tile.standIn : null;
   const kindLabel = KIND_BADGE[kind].label;
   const kindTitle = kind === "diagram" && faceRender.fallbackReason
     ? `${KIND_BADGE.diagram.title} ${faceRender.fallbackReason}` : KIND_BADGE[kind].title;
@@ -87,6 +89,7 @@ export function CharacterSlotCard({
   const unavailable = temporarilyLocked || availability.status === "unavailable";
   const showBadge = availability.status !== "available";
   const title = badge.detail ? `${display.label} · ${badge.label} — ${badge.detail}` : `${display.label} · ${display.hint}`;
+  const describedBy = [badge.detail && detailId, standIn && exampleId].filter(Boolean).join(" ");
 
   const interaction = useCharacterPresetInteraction({
     entry, unavailable, onCommit, onHover, onFocus, onPreviewStart, onPreviewEnd,
@@ -107,9 +110,10 @@ export function CharacterSlotCard({
       type="button"
       aria-pressed={selected}
       aria-disabled={unavailable || undefined}
-      aria-describedby={badge.detail ? detailId : undefined}
+      aria-label={standIn ? display.label : undefined}
+      aria-describedby={describedBy || undefined}
       tabIndex={tabIndex}
-      title={title}
+      title={standIn ? `${title} · ${standIn.detail}` : title}
       data-character-slot-card={entry.id}
       data-character-slot-card-compact={compact || undefined}
       data-character-slot-card-availability={availability.status}
@@ -162,12 +166,12 @@ export function CharacterSlotCard({
         ) : (
           <CharacterSlotPreview handSide={handSide} hairDiagramOnly spec={entry.preview} selected={selected} className="h-full w-full" title={display.label} />
         )}
-        <span data-character-slot-card-kind={kind}
+        {!standIn && <span data-character-slot-card-kind={kind}
           title={kindTitle}
           className="absolute bottom-1.5 left-1.5 inline-flex items-center gap-1 rounded-full border border-line/70 bg-panel/85 px-1.5 py-0.5 text-xs font-semibold text-fg-2 opacity-85 transition-opacity group-hover:opacity-100">
           {kind === "diagram" ? <PencilRuler size={9} aria-hidden /> : <Image size={9} aria-hidden />}
           <span data-character-slot-card-kind-label="true">{kindLabel}</span>
-        </span>
+        </span>}
         {previewed ? (
           <span className="absolute left-1.5 top-1.5 inline-flex items-center gap-1 rounded-full border border-accent/60 bg-panel/90 px-1.5 py-0.5 text-xs font-bold text-accent">
             <Eye size={10} aria-hidden />
@@ -197,7 +201,15 @@ export function CharacterSlotCard({
       </span>
       <span className={cn("flex min-w-0 flex-col gap-0.5 px-2.5 py-1.5", unavailable && "opacity-70")}>
         <span className="break-words text-[0.8rem] font-semibold leading-tight text-fg">{display.label}</span>
-        <span data-character-slot-card-hint="true" className="line-clamp-1 text-xs leading-snug text-fg-3">{display.hint}</span>
+        {standIn ? (
+          <span className="flex flex-wrap items-baseline gap-x-1 break-keep text-xs leading-snug text-fg-2 [overflow-wrap:anywhere]">
+            <span data-character-slot-card-kind="stand-in" className="font-semibold text-fg">{standIn.label}</span>
+            <span>{standIn.target}</span>
+            <span className="sr-only" id={exampleId}>{standIn.detail}</span>
+          </span>
+        ) : (
+          <span data-character-slot-card-hint="true" className="line-clamp-1 text-xs leading-snug text-fg-3">{display.hint}</span>
+        )}
         {badge.detail ? (
           <span
             id={detailId}

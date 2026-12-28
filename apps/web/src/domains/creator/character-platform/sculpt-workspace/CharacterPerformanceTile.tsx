@@ -50,10 +50,20 @@ export function CharacterPresetSample({ entry, selected, size, handSide }: {
   readonly handSide?: CharacterHandSide;
 }) {
   const tile = useCharacterPerformanceTile(entry, handSide, selected);
-  if (entry.slot === "expression" && !tile.pending && !tile.style) {
-    return <ExpressionSample entry={entry} size={size} selected={selected} />;
-  }
-  return tile.style
-    ? <CharacterPerformanceTile id={entry.id} label={entry.label} style={tile.style} />
-    : <CharacterSlotPreview hairDiagramOnly={tile.pending} spec={entry.preview} size={size} handSide={handSide} selected={selected} title={entry.label} />;
+  return (
+    <span className="grid place-items-center" title={tile.standIn?.detail}>
+      <span className="block overflow-hidden" style={{ width: size, height: size }}>
+        {tile.style ? (
+          <CharacterPerformanceTile id={entry.id} label={tile.standIn ? `${entry.label} · ${tile.standIn.detail}` : entry.label} style={tile.style} />
+        ) : entry.slot === "expression" && !tile.pending ? (
+          <ExpressionSample entry={entry} size={size} selected={selected} />
+        ) : (
+          <CharacterSlotPreview hairDiagramOnly={tile.pending} spec={entry.preview} size={size} handSide={handSide} selected={selected} title={entry.label} />
+        )}
+      </span>
+      {tile.standIn && (
+        <span aria-hidden className="break-keep px-1 text-xs font-semibold leading-snug text-fg">{tile.standIn.label}</span>
+      )}
+    </span>
+  );
 }
