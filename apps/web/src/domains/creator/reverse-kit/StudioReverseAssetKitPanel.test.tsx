@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import type { StudioAsyncKeyValueStore } from "../workspace/local-database";
@@ -86,6 +86,7 @@ describe("StudioReverseAssetKitPanel", () => {
     fireEvent.click(screen.getByTestId("reverse-kit-extract-canvas"));
     await waitFor(() => expect(segmentPoint).toHaveBeenCalledTimes(1));
     expect(await screen.findByRole("button", { name: "스탬프로 저장" })).toBeTruthy();
+    await waitFor(() => expect(screen.getByRole("button", { name: "스탬프로 저장" })).toHaveProperty("disabled", false));
 
     fireEvent.click(screen.getByRole("button", { name: "스탬프로 저장" }));
     await waitFor(() => expect(onStampSaved).toHaveBeenCalledTimes(1));
@@ -109,6 +110,53 @@ describe("StudioReverseAssetKitPanel", () => {
 
     fireEvent.click(screen.getByTestId("export-rights-gate-ack-checkbox"));
     expect(downloadBtn.disabled).toBe(false);
+  });
+
+  it("저장소 A의 늦은 소재 저장 완료를 새로 열린 B 목록이나 콜백에 적용하지 않는다", async () => {
+    const stampA = makeKvStore(), stampB = makeKvStore();
+    const serialA = createSerialAssetTestStore(), serialB = createSerialAssetTestStore();
+    const locationStore = makeKvStore(), poseStore = makeKvStore();
+    const onStampSaved = vi.fn();
+    const pendingWrite = Promise.withResolvers<void>();
+    const commit = serialA.kvCompareAndSet;
+    const delayedCommit = vi.spyOn(serialA, "kvCompareAndSet").mockImplementation(async (...args) => {
+      await pendingWrite.promise;
+      return commit(...args);
+    });
+    const panel = (stampStore: StudioAsyncKeyValueStore, serialStore: typeof serialA) =>
+      <StudioReverseAssetKitPanel initialSourceDataUrl={PNG_1PX} stampStore={stampStore} serialStore={serialStore}
+        locationStore={locationStore} poseStore={poseStore} onStampSaved={onStampSaved} extractDeps={{
+          decodeImageRgba: async () => ({ width: 1, height: 1, rgba: Uint8ClampedArray.from([255, 0, 0, 255]) }),
+          segmentPoint: async () => ({ width: 1, height: 1, mask: Uint8Array.from([255]), score: 1, executionProvider: "wasm" }),
+          encodeRgbaToPng: async () => ({
+            bytes: Uint8Array.from(atob(PNG_1PX.split(",")[1]!), char => char.charCodeAt(0)),
+            dataUrl: PNG_1PX,
+          }),
+        }} />;
+    const view = render(panel(stampA, serialA));
+    fireEvent.click(screen.getByRole("checkbox"));
+    fireEvent.click(screen.getByTestId("reverse-kit-extract-canvas"));
+    const save = await screen.findByRole("button", { name: "스탬프로 저장" });
+    await waitFor(() => expect(save).toHaveProperty("disabled", false));
+    fireEvent.click(save);
+    await waitFor(() => expect(delayedCommit).toHaveBeenCalledTimes(1));
+    expect(await listExtractedPropStamps(stampA)).toHaveLength(1);
+    expect(await listSerialReverseAssetMetadata("serial-prop", serialA)).toHaveLength(0);
+
+    view.rerender(panel(stampB, serialB));
+    await waitFor(() => expect(screen.getByRole("button", { name: "스탬프로 저장" })).toHaveProperty("disabled", false));
+    fireEvent.click(screen.getByRole("tab", { name: "인계 키트 ZIP" }));
+    const count = () => screen.getByText("스탬프 · 포즈").parentElement?.textContent;
+    expect(count()).toContain("0 · 0");
+
+    await act(async () => { pendingWrite.resolve(); });
+    await waitFor(async () => expect(await listSerialReverseAssetMetadata("serial-prop", serialA)).toHaveLength(1));
+    expect(await listExtractedPropStamps(stampA)).toHaveLength(1);
+    expect(await listExtractedPropStamps(stampB)).toHaveLength(0);
+    expect(await listSerialReverseAssetMetadata(undefined, serialB)).toHaveLength(0);
+    expect(count()).toContain("0 · 0");
+    expect(onStampSaved).not.toHaveBeenCalled();
+    expect(screen.queryByText(/스탬프를 내 추출 스탬프함에 저장했어요/)).toBeNull();
   });
 
   it("부분 저장 후 다시 열면 등록 누락을 알리고 기존 스탬프만으로 복구한다", async () => {
@@ -186,6 +234,7 @@ describe("StudioReverseAssetKitPanel", () => {
     fireEvent.change(screen.getByLabelText("장소 이름"), { target: { value: "학교 옥상" } });
     fireEvent.change(screen.getByLabelText("등장 회차"), { target: { value: "1, 4" } });
     fireEvent.change(screen.getByLabelText("조명 메모"), { target: { value: "노을 역광" } });
+    await waitFor(() => expect(screen.getByRole("button", { name: "장소 저장" })).toHaveProperty("disabled", false));
     fireEvent.click(screen.getByRole("button", { name: "장소 저장" }));
     const list = screen.getByRole("list", { name: "반복 로케이션 목록" });
     expect(await within(list).findByText(/학교 옥상/)).toBeTruthy();
