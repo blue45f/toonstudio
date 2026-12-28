@@ -44,6 +44,7 @@ describe("PublishingEmptyArt", () => {
     expect(img?.className).toContain("outline-1");
     expect(img?.className).toContain("-outline-offset-1");
     expect(img?.className).toContain("[[data-theme=light]_&]:outline-black/10");
+    expect(img?.className).toContain("[[data-theme=dark]_&]:outline-white/10");
 
     fireEvent.error(img as HTMLImageElement);
     expect(first.container.querySelector("img")).toBeNull();

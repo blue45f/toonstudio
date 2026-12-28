@@ -41,6 +41,7 @@ describe("LearningHomeCards", () => {
     expect(img?.className).toContain("object-cover");
     expect(img?.className).toContain("outline-1");
     expect(img?.className).toContain("[[data-theme=light]_&]:outline-black/10");
+    expect(img?.className).toContain("[[data-theme=dark]_&]:outline-white/10");
 
     const viewLink = screen.getByRole("link", { name: /경로 보기/u });
     expect(viewLink.className).toContain("min-h-11");

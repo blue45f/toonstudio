@@ -288,7 +288,14 @@ describe("CreateGalleryPage", () => {
   it("작가는 시리즈 탭에서 연재 시작 마법사를 열고 나중에 하기로 돌아올 수 있다", async () => {
     useApp.setState({ userId: "me" });
     renderGallery("/showcase?tab=series");
-    fireEvent.click(await screen.findByRole("button", { name: "연재 시작 마법사" }));
+    await screen.findByText("아직 연재 시리즈가 없어요.");
+    // 로그인 상태 빈 시리즈 탭에서는 상단 SeriesCreateEntry에만 출판 삽화가 1회 렌더된다(이중 노출 방지).
+    expect(
+      document.querySelectorAll('img[src="/brand/atelier-editorial/atelier-spot-empty-publish.webp"]'),
+    ).toHaveLength(1);
+    expect(document.querySelector('[data-gallery-empty-state="series"] img')).toBeNull();
+
+    fireEvent.click(screen.getByRole("button", { name: "연재 시작 마법사" }));
     expect(await screen.findByTestId("series-launch-wizard")).toBeTruthy();
 
     fireEvent.click(screen.getByRole("button", { name: "나중에 하기" }));

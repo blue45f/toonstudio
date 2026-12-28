@@ -126,7 +126,7 @@ function IllustratedEmptyState({ title, description, onResetFilters, pictured = 
               onLoad={(event) => {
                 if (event.currentTarget.naturalWidth === 0) setPicturedFailed(true);
               }}
-              className="aspect-square w-full object-cover outline-1 -outline-offset-1 outline-black/10 dark:outline-white/10 [[data-theme=light]_&]:outline-black/10"
+              className="aspect-square w-full object-cover outline-1 -outline-offset-1 outline-black/10 dark:outline-white/10 [[data-theme=light]_&]:outline-black/10 [[data-theme=dark]_&]:outline-white/10"
             />
           </span>
         )
@@ -329,9 +329,11 @@ function SeriesTab({ sort }: { sort: WorkSort }) {
           data-gallery-empty-state="series"
           className="rounded-2xl border border-line bg-panel px-6 py-8 text-center"
         >
-          <div className="mx-auto mb-4 max-w-[18rem]">
-            <PublishingEmptyArt kind="publish" />
-          </div>
+          {userId ? null : (
+            <div className="mx-auto mb-4 max-w-[18rem]">
+              <PublishingEmptyArt kind="publish" />
+            </div>
+          )}
           <h2 className="m-0 text-base font-semibold text-fg [word-break:keep-all]">
             {bt("아직 연재 시리즈가 없어요.", "No series yet.")}
           </h2>
