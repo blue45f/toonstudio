@@ -4,6 +4,7 @@ import { resolve } from "node:path";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter, useLocation, useNavigate } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { setStudioUiExperienceLevel } from "@/shared/lib/studio-ui-experience-level";
 import { CommunityPage } from "./CommunityPage";
 
 // 레이아웃 경계 테스트: 실제 API/E2E 검증이 아니다.
@@ -37,8 +38,7 @@ function ViewProbe() {
 }
 function page(entry = "/community?view=all") { return render(<MemoryRouter initialEntries={[entry]}><CommunityPage /><ViewProbe /></MemoryRouter>); }
 function disclosure(label:string): HTMLDetailsElement {
-  const summary = screen.getByText(label, {selector:"summary"});
-  const details = summary.closest("details");
+  const details = screen.getByText(label).closest("details");
   if (!details) throw new Error("details 누락");
   return details;
 }
@@ -47,7 +47,11 @@ function menuItem(name:string) { return screen.getByRole("menuitem",{name}); }
 /** 구역 고르기는 켜짐 상태가 있는 항목이라 menuitemcheckbox다. */
 function sectionItem(name:string) { return screen.getByRole("menuitemcheckbox",{name}); }
 function precedes(first:Element, second:Element) { return Boolean(first.compareDocumentPosition(second) & Node.DOCUMENT_POSITION_FOLLOWING); }
-beforeEach(() => {i18n.locale = "ko";});
+beforeEach(() => {
+  i18n.locale = "ko";
+  localStorage.clear();
+  setStudioUiExperienceLevel("simple");
+});
 afterEach(cleanup);
 
 describe("CommunityPage 대화 우선 배치", () => {
@@ -65,20 +69,27 @@ describe("CommunityPage 대화 우선 배치", () => {
     expect(screen.getByRole("alert").textContent).toBe("테스트 전용 API 오류");
     expect(screen.getByRole("button",{name:"다시 시도"})).toBeTruthy();
   });
-  it("제목·글쓰기·세 갈래 그림이 피드보다 앞에 있고 리그·홍보는 피드 뒤에 접지 않고 놓인다", () => {
+  it("제목·범위 탭·피드가 상단에 오고 보조 갈래 접기와 리그·홍보가 피드 뒤에 놓이며 채움 강조 CTA는 하나만 유지한다", () => {
     const { container } = page();
     const feed = screen.getByTestId("fan-cafe-boundary");
     expect(container.querySelector('[data-spectrum-domain="collab"]')).not.toBeNull();
     const heading = screen.getByRole("heading",{level:1,name:"커뮤니티"});
     expect((heading.textContent ?? "").length).toBeLessThanOrEqual(10);
+    const tabs = screen.getByTestId("community-scope-tabs");
+    const auxDisclosure = screen.getByTestId("community-auxiliary-disclosure") as HTMLDetailsElement;
     const doors = screen.getByRole("group",{name:"커뮤니티 갈래"});
-    expect(precedes(heading, doors)).toBe(true);
-    expect(precedes(doors, feed)).toBe(true);
+    expect(precedes(heading, tabs)).toBe(true);
+    expect(precedes(tabs, feed)).toBe(true);
+    expect(precedes(feed, auxDisclosure)).toBe(true);
+    expect(auxDisclosure.open).toBe(false);
+    expect(auxDisclosure.className).not.toContain("community-layout-disclosure");
+    expect(auxDisclosure.querySelector("summary svg")?.getAttribute("class")).toContain("group-open/community-disclosure:rotate-180");
     // 세 장은 장면 그림을 품은 링크다.
     expect(doors.querySelectorAll("a.picture-tile")).toHaveLength(3);
     expect(doors.querySelectorAll(".picture-tile__art")).toHaveLength(3);
     // 채운 단추는 글쓰기 하나뿐이다.
     expect(container.querySelectorAll(".scene-action:not([data-tone='line'])").length).toBe(1);
+    expect(container.querySelectorAll("details details")).toHaveLength(0);
     for (const name of ["승격 리그 · 활동","작품 홍보 · 예고편"]) {
       const section = screen.getByRole("heading",{name});
       expect(section.closest("details")).toBeNull();

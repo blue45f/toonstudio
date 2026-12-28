@@ -14,10 +14,14 @@ import type { FanCafePost } from "@/shared/lib/types";
 
 import { COMMUNITY_SCOPE_LABEL } from "@/shared/lib/community-ui";
 import { withCsrfProtection } from "@/shared/lib/csrf";
+import { isAllowedImageDataUrl } from "@/shared/lib/image-attach";
 import { useApp } from "@/shared/lib/store";
 import { toast } from "@/shared/lib/toast-store";
 import { cn, relativeDate } from "@/shared/lib/utils";
 import Link from "@/shared/navigation/router-link";
+
+const MEDIA_HAIRLINE_CLASS =
+  "outline-1 -outline-offset-1 outline-black/10 dark:outline-white/10 [[data-theme=light]_&]:outline-black/10 [[data-theme=dark]_&]:outline-white/10 [[data-design-theme=contrast]_&]:outline-line-strong forced-colors:outline-[CanvasText]";
 
 export default function FanPostCard({
   post,
@@ -64,20 +68,25 @@ export default function FanPostCard({
     post.replies ? countReplies(post.replies) : null,
   );
   const displayReplyCount = loadedCount ?? post.replyCount;
+  const hasValidArt = Boolean(post.images?.some(isAllowedImageDataUrl));
 
   if (authorHidden) return null;
   return (
-    <article className="ink-frame group rounded-xl border border-line bg-card/75 p-4 transition-colors duration-150 hover:bg-card motion-reduce:transition-none sm:p-5">
+    <article className="ink-frame group rounded-xl border border-line bg-card/75 p-4 [word-break:keep-all] transition-colors duration-150 hover:bg-card motion-reduce:transition-none sm:p-5">
       <header className="mb-3 flex items-start gap-3">
         <span
           aria-hidden="true"
-          className="grid size-9 shrink-0 place-items-center rounded-full border border-line bg-raised text-xs font-semibold text-fg"
+          data-testid="fan-post-card-avatar"
+          className={cn(
+            "grid size-9 shrink-0 place-items-center rounded-full bg-raised text-xs font-semibold text-fg",
+            MEDIA_HAIRLINE_CLASS,
+          )}
         >
           {post.author.name.charAt(0)}
         </span>
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2 text-xs text-fg-3">
-            <span className="rounded-md border border-accent/35 bg-accent-soft px-1.5 py-0.5 font-medium text-accent">
+            <span className="rounded-md bg-accent-soft px-1.5 py-0.5 font-medium text-accent [word-break:keep-all]">
               {KIND_LABEL[post.kind]}
             </span>
             {compact ? (
@@ -85,12 +94,14 @@ export default function FanPostCard({
                 {COMMUNITY_SCOPE_LABEL[post.scope]} · {post.targetLabel}
               </span>
             ) : null}
-            <span>{relativeDate(post.createdAt)}</span>
+            <time dateTime={post.createdAt} className="tabular-nums">
+              {relativeDate(post.createdAt)}
+            </time>
           </div>
-          <h3 className="mt-1 line-clamp-2 [overflow-wrap:anywhere] text-sm font-semibold leading-snug text-fg">
+          <h3 className="mt-1 line-clamp-2 [overflow-wrap:anywhere] text-sm font-semibold leading-snug text-fg [word-break:keep-all]">
             <Link
               href={`/community/post/${encodeURIComponent(post.id)}`}
-              className="rounded-sm transition-colors duration-150 hover:text-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent motion-reduce:transition-none"
+              className="inline-flex min-h-11 items-center rounded-sm [word-break:keep-all] transition-colors duration-150 hover:text-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent motion-reduce:transition-none"
             >
               {post.title}
             </Link>
@@ -104,21 +115,31 @@ export default function FanPostCard({
             disabled={deleting}
             aria-label="내 글 삭제"
             title="삭제"
-            className="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-lg p-1.5 text-fg-3 transition-colors duration-150 hover:bg-raised hover:text-bad focus-visible:opacity-100 disabled:opacity-40 motion-reduce:transition-none md:opacity-0 md:group-hover:opacity-100"
+            className="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-lg p-1.5 text-fg-3 transition-colors duration-150 hover:bg-raised hover:text-bad focus-visible:opacity-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:opacity-40 motion-reduce:transition-none md:opacity-0 md:group-hover:opacity-100"
           >
             <Trash2 size={15} />
           </button>
         ) : null}
       </header>
 
-      <FanPostCardArt title={post.title} images={post.images} />
+      {hasValidArt ? (
+        <div
+          data-testid="fan-post-card-thumbnail"
+          className={cn(
+            "mb-3 overflow-hidden rounded-xl [&>figure]:mb-0 [&>figure]:border-0",
+            MEDIA_HAIRLINE_CLASS,
+          )}
+        >
+          <FanPostCardArt title={post.title} images={post.images} />
+        </div>
+      ) : null}
       <p className="whitespace-pre-wrap break-words text-sm leading-relaxed text-fg-2">{post.text}</p>
       <CommunityPostAttachments post={post} />
 
       {post.tags.length > 0 ? (
         <div className="mt-3 flex flex-wrap gap-1.5">
           {post.tags.map((tag) => (
-            <span key={tag} className="rounded-md border border-line bg-raised/55 px-1.5 py-0.5 text-xs text-fg-3">
+            <span key={tag} className="rounded-md bg-raised/65 px-2 py-0.5 text-xs text-fg-2 [word-break:keep-all]">
               #{tag}
             </span>
           ))}
@@ -132,7 +153,7 @@ export default function FanPostCard({
             aria-expanded={open}
             onClick={() => setOpen((current) => !current)}
             className={cn(
-              "inline-flex min-h-11 items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-medium tabular-nums transition-colors duration-150 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent motion-reduce:transition-none",
+              "inline-flex min-h-11 items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-medium tabular-nums [word-break:keep-all] transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent motion-reduce:transition-none",
               open
                 ? "border-accent/45 bg-accent-soft text-accent"
                 : "border-line bg-panel text-fg-2 hover:bg-raised hover:text-fg",
@@ -142,7 +163,7 @@ export default function FanPostCard({
             댓글 {displayReplyCount}
           </button>
           {loadedCount !== null && displayReplyCount > 0 ? (
-            <span className="text-xs tabular-nums text-fg-3">대화 {displayReplyCount}개</span>
+            <span className="text-xs tabular-nums text-fg-3 [word-break:keep-all]">대화 {displayReplyCount}개</span>
           ) : null}
         </div>
         <div className="mt-2"><MemberBlockButton userId={post.author.id} name={post.author.name} /></div>

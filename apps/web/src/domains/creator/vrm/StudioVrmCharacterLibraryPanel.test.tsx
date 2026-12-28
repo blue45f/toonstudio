@@ -499,6 +499,163 @@ describe("StudioVrmCharacterLibraryPanel", () => {
     expect(deleteButton.className).toContain("size-9");
     expect(deleteButton.className).toContain("pointer-coarse:size-11");
   });
+
+  it("enforces 44px touch targets, explicit reduced-motion transitions, keep-all copy, and flattened disclosures", () => {
+    const alicia = createEntry("alicia", "아리시아", "sample", {
+      licenseNotice: {
+        label: "니코니 솔리드 라이선스",
+        summary: "Alicia Solid · © DWANGO Co., Ltd.",
+        licenseUrl: "https://3d.nicovideo.jp/alicia/rule.html",
+      },
+    });
+    const uploaded = createEntry("uploaded", "업로드 모델", "sqlite-opfs", {
+      byteSize: 2_621_440,
+      licenseAuthority: inspectStudioVrmLicenseAuthority({
+        extensions: {
+          VRMC_vrm: {
+            specVersion: "1.0",
+            meta: {
+              name: "검증 모델",
+              authors: ["Creator"],
+              licenseUrl: STUDIO_VRM_1_PUBLIC_LICENSE_URL,
+              allowRedistribution: true,
+            },
+          },
+        },
+      }),
+    });
+    const view = renderPanel({
+      entries: [alicia, uploaded],
+      recentCharacterIds: [uploaded.id],
+      activeModelId: alicia.id,
+    });
+
+    // Studio3dLocalLimitNotice and Rights BOM disclosures remain intact.
+    const localLimitNotice = screen.getByTestId("studio-3d-local-limit-notice");
+    expect(localLimitNotice).toBeTruthy();
+    expect(localLimitNotice.parentElement?.className).toContain("tabular-nums");
+    const licenseDetails = view.container.querySelector("[data-studio-vrm-license-authority]");
+    expect(licenseDetails).toBeTruthy();
+    const bundledNoticeDetails = view.container.querySelector('[data-studio-vrm-bundled-license-notice="alicia"]');
+    expect(bundledNoticeDetails).toBeTruthy();
+
+    // License document links inside disclosures also meet 44px touch targets and reduced-motion guards.
+    for (const disclosure of [licenseDetails, bundledNoticeDetails]) {
+      const docLink = disclosure?.querySelector("a");
+      expect(docLink).toBeTruthy();
+      expect(docLink?.className).toContain("min-h-11");
+      expect(docLink?.className).toContain("motion-reduce:transition-none");
+      expect(docLink?.className).toContain("[word-break:keep-all]");
+    }
+
+    // External resource links (VRoid Hub, Booth, vroid.com/studio) use 44px touch targets without nested borders.
+    const externalHrefs = [
+      "https://hub.vroid.com",
+      "https://booth.pm/ko/search/VRM?max_price=0",
+      "https://vroid.com/studio",
+    ];
+    for (const href of externalHrefs) {
+      const link = view.container.querySelector(`a[href="${href}"]`);
+      expect(link, `missing external link ${href}`).toBeTruthy();
+      expect(link?.className).toContain("min-h-11");
+      expect(link?.className).not.toContain("py-1.5");
+      expect(link?.className).toContain("motion-reduce:transition-none");
+      expect(link?.className).toContain("[word-break:keep-all]");
+      expect(link?.className).not.toMatch(/(?:^|\s)border(?:\s|$)/u);
+    }
+
+    // Recent filter button and card select buttons carry explicit transitions, reduced-motion guard, and keep-all.
+    const recentButton = screen.getByRole("button", { name: "업로드 모델" });
+    expect(recentButton.className).toContain("min-h-11");
+    expect(recentButton.className).toContain("motion-reduce:transition-none");
+    expect(recentButton.className).toContain("[word-break:keep-all]");
+    expect(recentButton.className).toContain("focus-visible:outline");
+
+    const cardSelectButton = screen.getByRole("button", { name: "업로드 모델 선택" });
+    expect(cardSelectButton.className).toContain("min-h-[6.25rem]");
+    expect(cardSelectButton.className).toContain("motion-reduce:transition-none");
+    expect(cardSelectButton.className).toContain("[word-break:keep-all]");
+
+    // Zero nested <details>, zero nested bordered boxes inside <details>, zero transition-all / backdrop-blur.
+    expect(view.container.querySelectorAll("details details")).toHaveLength(0);
+    for (const details of Array.from(view.container.querySelectorAll("details"))) {
+      const summary = details.querySelector(":scope > summary");
+      expect(summary?.className).toContain("min-h-11");
+      expect(summary?.className).toContain("motion-reduce:transition-none");
+      const chevron = summary?.querySelector("svg:last-child");
+      const chevronClass = chevron?.getAttribute("class") ?? "";
+      expect(chevronClass).toMatch(/group-open\/[a-z-]+:rotate-180/u);
+      expect(chevronClass).toContain("motion-reduce:transition-none");
+      for (const descendant of Array.from(details.querySelectorAll("*"))) {
+        const cls = descendant.getAttribute("class") ?? "";
+        expect(cls).not.toMatch(/(?:^|\s)border(?:\s|$)/u);
+      }
+    }
+
+    for (const node of Array.from(view.container.querySelectorAll("*"))) {
+      const cls = node.getAttribute("class") ?? "";
+      expect(cls).not.toContain("transition-all");
+      expect(cls).not.toContain("backdrop-blur");
+    }
+  });
+
+  it("renders 1px inset hairline preview frames, tabular-nums counts/sizes, and zero Hangul in English locale", () => {
+    const uploaded = createEntry("uploaded-en", "Uploaded Model", "sqlite-opfs", {
+      byteSize: 2_621_440,
+      licenseAuthority: inspectStudioVrmLicenseAuthority({
+        extensions: {
+          VRMC_vrm: {
+            specVersion: "1.0",
+            meta: {
+              name: "Uploaded Model",
+              authors: ["Creator"],
+              licenseUrl: STUDIO_VRM_1_PUBLIC_LICENSE_URL,
+              allowRedistribution: false,
+            },
+          },
+        },
+      }),
+    });
+    const entries = [
+      uploaded,
+      ...Array.from({ length: 13 }, (_, index) =>
+        createEntry(`extra-${index + 1}`, `Extra ${index + 1}`, "sqlite-opfs", { byteSize: 512_000 }),
+      ),
+    ];
+
+    const view = renderPanel({
+      entries,
+      recentCharacterIds: [uploaded.id],
+      activeModelId: "",
+    });
+
+    // Preview frames use the theme-guarded 1px inset hairline without double card borders.
+    const frames = Array.from(view.container.querySelectorAll("[data-preview-ready]"));
+    expect(frames.length).toBeGreaterThan(0);
+    for (const frame of frames) {
+      expect(frame.className).toContain("outline-1");
+      expect(frame.className).toContain("-outline-offset-1");
+      expect(frame.className).toContain("outline-black/10");
+      expect(frame.className).toContain("dark:outline-white/10");
+      expect(frame.className).toContain("[[data-theme=light]_&]:outline-black/10");
+      expect(frame.className).toContain("[[data-theme=dark]_&]:outline-white/10");
+      expect(frame.parentElement?.className).not.toContain("border-line");
+    }
+
+    // Counts and byte sizes share tabular-nums.
+    expect(screen.getByText("표시 12/14명").className).toContain("tabular-nums");
+    const sizeLabel = screen.getByText("2.5 MB");
+    expect(sizeLabel.className).toContain("tabular-nums");
+    expect(screen.getByRole("button", { name: /캐릭터 2명 더 보기/ }).className).toContain("tabular-nums");
+
+    // Switching to English must keep all visible copy free of Hangul.
+    act(() => {
+      useI18n.setState({ lang: "en" });
+    });
+    expect(screen.getByText("Showing 12 of 14").className).toContain("tabular-nums");
+    expect(screen.getByText("2.5 MB").className).toContain("tabular-nums");
+    expect(view.container.textContent).not.toMatch(/[가-힣]/u);
+  });
 });
 
 function viewBusyState() {

@@ -7,6 +7,8 @@ import { cleanup, fireEvent, render, screen, within } from "@testing-library/rea
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { hangulOnScreen, showStudioIn } from "../__fixtures__/studio-english-screen.test-support";
+import { StudioBrushSizePresetGrid } from "../StudioBrushSizePresetGrid";
 import { STUDIO_ALL_BRUSH_CATALOG_ITEMS } from "./studio-brush-catalog";
 import { StudioBrushLibrarySheet } from "./StudioBrushLibrarySheet";
 import { StudioDrawOptionsBar } from "./StudioDrawOptionsBar";
@@ -1094,6 +1096,194 @@ describe("StudioDrawOptionsBar", () => {
     expect(advancedRow?.textContent).toContain("테두리 선명도");
     const symmetryGroup = container.querySelector<HTMLDetailsElement>('[data-testid="draw-advanced-group-symmetry"]');
     expect(symmetryGroup?.textContent).toContain("부드러운 선 · 실크");
+  });
+
+  it("크기·불투명도·보정 프리셋 칩에 44px 터치 영역, 고정폭 수치, 촉각 반응을 적용하고 모션 축소 시 진동을 생략한다", () => {
+    const originalVibrateDescriptor = Object.getOwnPropertyDescriptor(navigator, "vibrate");
+    const originalMatchMedia = window.matchMedia;
+    const setReducedMotion = (reduced: boolean) => {
+      window.matchMedia = vi.fn().mockImplementation((query: string) => ({
+        matches: query === "(prefers-reduced-motion: reduce)" ? reduced : false,
+        media: query,
+        onchange: null,
+        addEventListener: vi.fn(),
+        removeEventListener: vi.fn(),
+        addListener: vi.fn(),
+        removeListener: vi.fn(),
+        dispatchEvent: vi.fn(),
+      })) as unknown as typeof window.matchMedia;
+    };
+    const vibrate = vi.fn().mockReturnValue(true);
+    Object.defineProperty(navigator, "vibrate", {
+      configurable: true,
+      writable: true,
+      value: vibrate,
+    });
+
+    try {
+      setReducedMotion(false);
+      const onStrokeWidthChange = vi.fn();
+      const onOpacityChange = vi.fn();
+      const onStabilizerChange = vi.fn();
+      const onCycleStabilizer = vi.fn();
+
+      const { container } = render(
+        <StudioDrawOptionsBar
+          drawMode="pen"
+          brushId="pen"
+          strokeWidth={12}
+          brushOpacity={0.8}
+          stabilizer={5}
+          postCorrection={3}
+          color="#112233"
+          quickShapeActive={false}
+          onSelectBrush={vi.fn()}
+          onStrokeWidthChange={onStrokeWidthChange}
+          onOpacityChange={onOpacityChange}
+          onStabilizerChange={onStabilizerChange}
+          onCycleStabilizer={onCycleStabilizer}
+          onPostCorrectionChange={vi.fn()}
+          onColorChange={vi.fn()}
+          onToggleQuickShape={vi.fn()}
+        />
+      );
+
+      // 크기 미리보기는 불필요한 contents 래퍼 없이 직접 컨테이너 쿼리 속성을 가진다.
+      const sizePreview = container.querySelector('[data-studio-draw-size-preview="true"]');
+      expect(sizePreview?.getAttribute("data-studio-size-preview")).toBe("true");
+
+      // 기본 바 보정 순환 칩: 44px, 고정폭 2ch 수치, 촉각 진동.
+      const primaryStabilizer = container.querySelector<HTMLButtonElement>(
+        '[data-studio-core-draw-control="stabilizer"]'
+      );
+      expect(primaryStabilizer).not.toBeNull();
+      expect(primaryStabilizer?.className).toContain("min-h-11");
+      expect(primaryStabilizer?.className).toContain("min-w-11");
+      expect(primaryStabilizer?.className).toContain("motion-safe:enabled:active:scale-[0.98]");
+      expect(primaryStabilizer?.className).toContain("motion-reduce:transform-none");
+      expect(primaryStabilizer?.querySelector(".tabular-nums")?.className).toContain("min-w-[2ch]");
+      fireEvent.click(primaryStabilizer!);
+      expect(onCycleStabilizer).toHaveBeenCalledOnce();
+      expect(vibrate).toHaveBeenCalledWith(8);
+
+      openAdvanced();
+      const presetGroups = [
+        screen.getByRole("group", { name: "브러시 크기 프리셋" }),
+        screen.getByRole("group", { name: "브러시 불투명도 프리셋" }),
+        screen.getByRole("group", { name: "손떨림 보정 강도 프리셋" }),
+      ];
+      for (const group of presetGroups) {
+        const chips = within(group).getAllByRole("button");
+        expect(chips.length).toBeGreaterThan(0);
+        for (const chip of chips) {
+          expect(chip.className).toContain("min-h-11");
+          expect(chip.className).toContain("min-w-11");
+          expect(chip.className).toContain("tabular-nums");
+          expect(chip.className).toContain("transition-[background-color,border-color,color,scale]");
+          expect(chip.className).toContain("motion-safe:enabled:active:scale-[0.98]");
+          expect(chip.className).toContain("motion-reduce:transition-none");
+          expect(chip.className).toContain("motion-reduce:transform-none");
+          expect(chip.className).not.toContain("transition-all");
+          expect(chip.className).not.toContain("backdrop-blur");
+        }
+      }
+
+      vibrate.mockClear();
+      fireEvent.click(screen.getByRole("button", { name: "브러시 크기 M 12픽셀" }));
+      fireEvent.click(screen.getByRole("button", { name: "브러시 불투명도 60%" }));
+      fireEvent.click(screen.getByRole("button", { name: "손떨림 보정 정밀 8" }));
+      expect(onStrokeWidthChange).toHaveBeenCalledWith(12);
+      expect(onOpacityChange).toHaveBeenCalledWith(0.6);
+      expect(onStabilizerChange).toHaveBeenCalledWith(8);
+      expect(vibrate).toHaveBeenCalledTimes(3);
+
+      // prefers-reduced-motion: reduce 활성화 시 진동은 생략하고 값 반영만 유지한다.
+      setReducedMotion(true);
+      vibrate.mockClear();
+      fireEvent.click(screen.getByRole("button", { name: "브러시 크기 S 6픽셀" }));
+      fireEvent.click(screen.getByRole("button", { name: "브러시 불투명도 40%" }));
+      fireEvent.click(screen.getByRole("button", { name: "손떨림 보정 스케치 2" }));
+      expect(onStrokeWidthChange).toHaveBeenCalledWith(6);
+      expect(onOpacityChange).toHaveBeenCalledWith(0.4);
+      expect(onStabilizerChange).toHaveBeenCalledWith(2);
+      expect(vibrate).not.toHaveBeenCalled();
+    } finally {
+      window.matchMedia = originalMatchMedia;
+      if (originalVibrateDescriptor) {
+        Object.defineProperty(navigator, "vibrate", originalVibrateDescriptor);
+      } else {
+        Reflect.deleteProperty(navigator, "vibrate");
+      }
+    }
+  });
+
+  it("StudioBrushSizePresetGrid는 44px 촉각 칩과 고정폭 수치를 유지하고 영어 화면에서 한글을 노출하지 않는다", () => {
+    const originalVibrateDescriptor = Object.getOwnPropertyDescriptor(navigator, "vibrate");
+    const originalMatchMedia = window.matchMedia;
+    const setReducedMotion = (reduced: boolean) => {
+      window.matchMedia = vi.fn().mockImplementation((query: string) => ({
+        matches: query === "(prefers-reduced-motion: reduce)" ? reduced : false,
+        media: query,
+        onchange: null,
+        addEventListener: vi.fn(),
+        removeEventListener: vi.fn(),
+        addListener: vi.fn(),
+        removeListener: vi.fn(),
+        dispatchEvent: vi.fn(),
+      })) as unknown as typeof window.matchMedia;
+    };
+    const vibrate = vi.fn().mockReturnValue(true);
+    Object.defineProperty(navigator, "vibrate", {
+      configurable: true,
+      writable: true,
+      value: vibrate,
+    });
+
+    try {
+      setReducedMotion(false);
+      showStudioIn("en");
+      const onCommit = vi.fn();
+      const { container } = render(
+        <StudioBrushSizePresetGrid activeSize={15} recentSizes={[13, 27]} onCommit={onCommit} />
+      );
+      fireEvent.click(screen.getByText("More sizes"));
+      expect(hangulOnScreen(container)).toEqual([]);
+
+      const buttons = screen.getAllByRole("button");
+      expect(buttons.length).toBeGreaterThanOrEqual(13);
+      for (const button of buttons) {
+        expect(button.className).toContain("min-h-11");
+        expect(button.className).toContain("min-w-11");
+        expect(button.className).toContain("tabular-nums");
+        expect(button.className).toContain("transition-[background-color,border-color,color,scale]");
+        expect(button.className).toContain("motion-safe:enabled:active:scale-[0.98]");
+        expect(button.className).toContain("motion-reduce:transition-none");
+        expect(button.className).toContain("motion-reduce:transform-none");
+        expect(button.className).not.toContain("transition-all");
+        expect(button.className).not.toContain("backdrop-blur");
+      }
+
+      fireEvent.click(screen.getByRole("button", { name: "Brush size 50px" }));
+      fireEvent.click(screen.getByRole("button", { name: "Recent brush size 13px" }));
+      expect(onCommit).toHaveBeenNthCalledWith(1, 50);
+      expect(onCommit).toHaveBeenNthCalledWith(2, 13);
+      expect(vibrate).toHaveBeenCalledTimes(2);
+      expect(vibrate).toHaveBeenLastCalledWith(8);
+
+      setReducedMotion(true);
+      vibrate.mockClear();
+      fireEvent.click(screen.getByRole("button", { name: "Brush size 5px" }));
+      expect(onCommit).toHaveBeenLastCalledWith(5);
+      expect(vibrate).not.toHaveBeenCalled();
+    } finally {
+      showStudioIn("ko");
+      window.matchMedia = originalMatchMedia;
+      if (originalVibrateDescriptor) {
+        Object.defineProperty(navigator, "vibrate", originalVibrateDescriptor);
+      } else {
+        Reflect.deleteProperty(navigator, "vibrate");
+      }
+    }
   });
 });
 

@@ -1,5 +1,7 @@
 import { Shapes } from "lucide-react";
 
+import { COLLAB_MEDIA_HAIRLINE_FRAME } from "./collaboration-ui";
+
 import { PictureTile } from "@/shared/components/scene/PictureTile";
 import { jobArt } from "@/shared/lib/job-art";
 
@@ -18,9 +20,24 @@ export function JobTile({ job, label, selected, onSelect }: {
       label={label}
       selected={selected}
       onSelect={onSelect}
+      className="min-h-11 transition-[color,opacity,transform] duration-150 motion-reduce:transition-none [word-break:keep-all]"
       art={src
-        ? <img src={src} alt="" width={480} height={480} loading="lazy" decoding="async" />
-        : <span className="grid h-full place-items-center text-fg-2"><Shapes size={32} aria-hidden="true" /></span>}
+        ? (
+          <img
+            src={src}
+            alt=""
+            width={480}
+            height={480}
+            loading="lazy"
+            decoding="async"
+            className={`size-full object-cover ${COLLAB_MEDIA_HAIRLINE_FRAME}`}
+          />
+        )
+        : (
+          <span className={`grid h-full w-full place-items-center text-fg-2 ${COLLAB_MEDIA_HAIRLINE_FRAME}`}>
+            <Shapes size={32} aria-hidden="true" />
+          </span>
+        )}
     />
   );
 }
