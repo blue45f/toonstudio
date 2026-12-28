@@ -387,7 +387,7 @@ async function abortable(promise, signal) {
   finally { signal.removeEventListener("abort", rejectAbort); }
 }
 
-async function readDownload(response, artifact, signal) {
+async function readDownload(response, artifact, signal, acceptEncoding) {
   const contentEncoding = (response.headers.get("content-encoding") ?? "").trim().toLowerCase();
   const length = response.headers.get("content-length");
   if (contentEncoding === "" || contentEncoding === "identity") {
@@ -416,7 +416,7 @@ async function readDownload(response, artifact, signal) {
     }
   } finally { reader.releaseLock(); }
   if (received !== artifact.byteLength) {
-    throw new WasmDownloadTruncatedError(`Studio WASM 준비 실패: 다운로드 바이트 크기가 부족합니다: ${artifact.path}`);
+    throw new WasmDownloadTruncatedError(`Studio WASM 준비 실패: 다운로드 바이트 크기가 부족합니다: ${artifact.path} (received=${received}, expected=${artifact.byteLength}, requested=${acceptEncoding}, encoding=${contentEncoding || "identity"})`);
   }
   verifyBytes(bytes, artifact);
   return bytes;
@@ -437,7 +437,7 @@ function waitForRetry(delayMs, signal) {
   });
 }
 
-async function downloadArtifactOnce(artifact, storage, fetchImpl, timeoutMs, parentSignal) {
+async function downloadArtifactOnce(artifact, storage, fetchImpl, timeoutMs, parentSignal, acceptEncoding) {
   if (parentSignal?.aborted) throw parentSignal.reason;
   const casUrl = new URL(`${storage.pathPrefix}/${artifact.sha256}.wasm`, storage.origin);
   if (casUrl.origin !== CAS_ORIGIN || casUrl.username || casUrl.password || casUrl.hash) {
@@ -452,7 +452,7 @@ async function downloadArtifactOnce(artifact, storage, fetchImpl, timeoutMs, par
       redirect: "manual",
       signal: controller.signal,
       credentials: "omit",
-      headers: { "accept-encoding": "br" },
+      headers: { "accept-encoding": acceptEncoding },
     }), controller.signal);
     if (response.status >= 300 && response.status < 400) {
       if (response.body) await abortable(response.body.cancel().catch(() => {}), controller.signal);
@@ -463,7 +463,7 @@ async function downloadArtifactOnce(artifact, storage, fetchImpl, timeoutMs, par
       if (RETRYABLE_DOWNLOAD_STATUSES.has(response.status)) failRetryableHttp(response.status, artifact.path);
       fail(`R2 CAS 다운로드 HTTP ${response.status}: ${artifact.path}`);
     }
-    return await readDownload(response, artifact, controller.signal);
+    return await readDownload(response, artifact, controller.signal, acceptEncoding);
   } finally {
     clearTimeout(timer);
     parentSignal?.removeEventListener("abort", onParentAbort);
@@ -472,15 +472,18 @@ async function downloadArtifactOnce(artifact, storage, fetchImpl, timeoutMs, par
 }
 
 async function downloadArtifact(artifact, storage, fetchImpl, timeoutMs, parentSignal) {
+  let acceptEncoding = "br";
   for (let attempt = 0; attempt < MAX_DOWNLOAD_ATTEMPTS; attempt += 1) {
     if (parentSignal?.aborted) throw parentSignal.reason;
     try {
-      return await downloadArtifactOnce(artifact, storage, fetchImpl, timeoutMs, parentSignal);
+      return await downloadArtifactOnce(artifact, storage, fetchImpl, timeoutMs, parentSignal, acceptEncoding);
     } catch (error) {
       if (parentSignal?.aborted) throw error;
       const retryable = error instanceof WasmDownloadTimeoutError || error instanceof WasmDownloadTruncatedError
         || Boolean(error?.retryableHttpStatus) || isRetryableTransportError(error);
       if (!retryable || attempt === MAX_DOWNLOAD_ATTEMPTS - 1) throw error;
+      // Retry the same immutable artifact without compression after a clean premature EOF.
+      if (error instanceof WasmDownloadTruncatedError) acceptEncoding = "identity";
       await waitForRetry(retryDelayMs(attempt, timeoutMs), parentSignal);
     }
   }
