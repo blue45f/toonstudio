@@ -22,6 +22,9 @@ pub mod brush_hotpath_ffi;
 pub mod brush_hotpath_kernels;
 pub mod geometry_and_crc;
 pub mod panel_projection;
+pub mod physics_particle_ffi;
+pub mod physics_particle_kernel;
+mod physics_particle_math;
 mod scratch_pool;
 mod simd_ops;
 mod slab_arena;
@@ -41,6 +44,18 @@ pub use brush_hotpath_kernels::{
 };
 pub use geometry_and_crc::{aabb_overlap_sweep, crc32_ieee_slice, eval_catmull_rom_batch};
 pub use panel_projection::{panel_ink_projection, PANEL_TRANSPARENT_ALPHA};
+pub use physics_particle_ffi::{
+    wasm_workflow_physics_particle_step_batch, PHYSICS_CONFIG_F64_LEN, PHYSICS_CONFIG_U32_LEN,
+    PHYSICS_GLOBAL_CHAOS_OUT_LEN,
+};
+pub use physics_particle_kernel::{
+    deterministic_signed, deterministic_unit, mix32, sample_flow_height, sample_flow_vector,
+    simulate_physics_particle_batch, spring_edge_count, spring_edge_endpoints,
+    PhysicsExpressionConfig, PhysicsExpressionSource, PhysicsFlowField, PhysicsParticleConfig,
+    PhysicsParticleMode, PhysicsSpringTopology, MAX_PHYSICS_FLOW_CELLS, MAX_PHYSICS_PARTICLES,
+    PHYSICS_CONNECTOR_F32_STRIDE, PHYSICS_FLAG_INIT_SPAWN_STATE, PHYSICS_FLAG_USE_FLOW_FIELD,
+    PHYSICS_POINT_OUTPUT_F32_STRIDE, PHYSICS_STATE_LANE_COUNT, PHYSICS_STATION_STRIDE,
+};
 
 /// FFI ABI 버전 번호.
 pub const WORKFLOW_KERNELS_ABI_VERSION: u32 = 1;
@@ -644,5 +659,7 @@ pub mod wasm_ffi {
     }
 }
 
+#[cfg(test)]
+mod physics_particle_tests;
 #[cfg(test)]
 mod tests;

@@ -278,3 +278,161 @@ pub unsafe extern "C" fn wasm_fast_km16_mix_batch_f64(
         Err(err) => map_kernel_error(err),
     }
 }
+
+/// Applies vivid watercolor edge pigment pooling in-place using a 2-row alpha ring scratch buffer.
+///
+/// Returns `vivid_edge_pixel_count` (`>= 0`) or negative `FFI_ERR_*`.
+/// If `out_contrast_ptr` is non-null, writes `edge_to_interior_contrast_ratio`.
+///
+/// # Safety
+/// Caller must ensure `rgba_ptr` points to `width * height * 4` valid writable bytes, and
+/// `out_contrast_ptr` (when non-null) is 4-byte aligned and does not overlap `rgba_ptr`.
+#[no_mangle]
+#[allow(clippy::too_many_arguments)]
+pub unsafe extern "C" fn wasm_vivid_watercolor_edge_rgba_inplace(
+    rgba_ptr: *mut u8,
+    width: u32,
+    height: u32,
+    strength01: f32,
+    chroma_boost01: f32,
+    interior_clarify01: f32,
+    out_contrast_ptr: *mut f32,
+) -> i32 {
+    if rgba_ptr.is_null() {
+        return FFI_ERR_NULL_OR_ALIAS;
+    }
+    if !out_contrast_ptr.is_null()
+        && !(out_contrast_ptr as usize).is_multiple_of(mem::align_of::<f32>())
+    {
+        return FFI_ERR_NULL_OR_ALIAS;
+    }
+    let Some(pixels) = (width as usize).checked_mul(height as usize) else {
+        return FFI_ERR_INVALID_DIMENSIONS;
+    };
+    if pixels == 0 {
+        return FFI_ERR_INVALID_DIMENSIONS;
+    }
+    let Some(byte_len) = pixels.checked_mul(4) else {
+        return FFI_ERR_INVALID_DIMENSIONS;
+    };
+    if !ffi_range_valid(rgba_ptr as usize, byte_len) {
+        return FFI_ERR_OUT_OF_BOUNDS;
+    }
+    if !out_contrast_ptr.is_null() {
+        let stat_bytes = mem::size_of::<f32>();
+        if !ffi_range_valid(out_contrast_ptr as usize, stat_bytes) {
+            return FFI_ERR_OUT_OF_BOUNDS;
+        }
+        if ranges_overlap(rgba_ptr as usize, byte_len, out_contrast_ptr as usize, stat_bytes) {
+            return FFI_ERR_NULL_OR_ALIAS;
+        }
+    }
+    let rgba = unsafe { slice::from_raw_parts_mut(rgba_ptr, byte_len) };
+    match crate::vivid_watercolor_edge_rgba_inplace(
+        rgba,
+        width as usize,
+        height as usize,
+        strength01,
+        chroma_boost01,
+        interior_clarify01,
+    ) {
+        Ok(stats) => {
+            if !out_contrast_ptr.is_null() {
+                unsafe {
+                    *out_contrast_ptr = stats.edge_to_interior_contrast_ratio;
+                }
+            }
+            count_to_i32(stats.vivid_edge_pixel_count)
+        }
+        Err(err) => map_kernel_error(err),
+    }
+}
+
+#[cfg(test)]
+mod watercolor_ffi_tests {
+    use super::*;
+    use crate::FFI_ERR_INVALID_DIMENSIONS;
+
+    #[test]
+    fn validates_pointers_alignment_overlap_and_runs_in_place() {
+        let mut buf = [0_u8; 5 * 3 * 4];
+        let mut contrast = -1.0_f32;
+        unsafe {
+            assert_eq!(
+                wasm_vivid_watercolor_edge_rgba_inplace(
+                    core::ptr::null_mut(),
+                    5,
+                    3,
+                    0.8,
+                    0.35,
+                    0.22,
+                    &mut contrast
+                ),
+                FFI_ERR_NULL_OR_ALIAS
+            );
+            assert_eq!(
+                wasm_vivid_watercolor_edge_rgba_inplace(
+                    buf.as_mut_ptr(),
+                    0,
+                    3,
+                    0.8,
+                    0.35,
+                    0.22,
+                    &mut contrast
+                ),
+                FFI_ERR_INVALID_DIMENSIONS
+            );
+            let unaligned = buf.as_mut_ptr().add(1).cast::<f32>();
+            assert_eq!(
+                wasm_vivid_watercolor_edge_rgba_inplace(
+                    buf.as_mut_ptr(),
+                    5,
+                    3,
+                    0.8,
+                    0.35,
+                    0.22,
+                    unaligned
+                ),
+                FFI_ERR_NULL_OR_ALIAS
+            );
+            let overlapping = buf.as_mut_ptr().cast::<f32>();
+            assert_eq!(
+                wasm_vivid_watercolor_edge_rgba_inplace(
+                    buf.as_mut_ptr(),
+                    5,
+                    3,
+                    0.8,
+                    0.35,
+                    0.22,
+                    overlapping
+                ),
+                FFI_ERR_NULL_OR_ALIAS
+            );
+            assert_eq!(
+                wasm_vivid_watercolor_edge_rgba_inplace(
+                    buf.as_mut_ptr(),
+                    5,
+                    3,
+                    0.8,
+                    0.35,
+                    0.22,
+                    core::ptr::null_mut()
+                ),
+                0
+            );
+            assert_eq!(
+                wasm_vivid_watercolor_edge_rgba_inplace(
+                    buf.as_mut_ptr(),
+                    5,
+                    3,
+                    0.8,
+                    0.35,
+                    0.22,
+                    &mut contrast
+                ),
+                0
+            );
+            assert_eq!(contrast, 1.0);
+        }
+    }
+}

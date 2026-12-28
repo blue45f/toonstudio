@@ -34,6 +34,7 @@ pub mod simd_compositor;
 mod simd_drawing_hotpath;
 mod supergap_drawing_ffi;
 pub mod supergap_drawing_kernels;
+pub mod watercolor_relief_simd;
 pub use codec_and_qa_kernels::{
     crc32_ieee_u8, png_unfilter_scanlines_u8, tile_ssd_inpaint_match_rgba, ycbcr_ssim_windowed_f32,
 };
@@ -79,6 +80,9 @@ pub use simd_compositor::{
 pub use supergap_drawing_kernels::{
     halftone_rot_screen_u8, kuwahara_ink_smooth_rgba, polyline_intersect_erase_spans_f32,
     rgba_to_cmyk_gcr_u8,
+};
+pub use watercolor_relief_simd::{
+    vivid_watercolor_edge_rgba_inplace, VividWatercolorEdgeStats,
 };
 
 /// FFI ABI 버전 번호.
