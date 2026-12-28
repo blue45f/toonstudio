@@ -8,9 +8,15 @@ import { planStudioStoryboard, type StudioStoryBeat, type StudioStoryBeatKind } 
 export type StudioStorySourceKind = "web-novel" | "webtoon-script" | "original";
 export type StudioStoryChapterStatus = "draft" | "review" | "locked";
 
+export const MAX_STORY_CHAPTERS = 100;
+
 export interface StudioStoryChapter {
   readonly id: string;
   readonly episodeId?: string;
+  /** 제목을 고쳐도 이어서 쓸 번호와 함께 짠 회차, 목표 분량은 유지한다. */
+  readonly episodeNumber?: number;
+  readonly sequenceId?: string;
+  readonly targetCutCount?: number;
   readonly title: string;
   readonly body: string;
   readonly status: StudioStoryChapterStatus;
@@ -66,9 +72,32 @@ function compact(value: string, max = 500): string {
 }
 
 function sentences(paragraph: string): string[] {
-  // Keep a closing quote attached to the terminator so dialogue detection retains paired quotes.
-  const matched = paragraph.match(/[^.!?。！？\n]+[.!?。！？]?[”"」』]?/gu) ?? [];
-  return matched.map((item) => compact(item, 700)).filter(Boolean);
+  // 여러 문장부호와 닫는 따옴표까지 남기고, 긴 지문의 뒷부분은 다음 컷으로 넘긴다.
+  const pairs: Readonly<Record<string, string>> = { '"': '"', "“": "”", "「": "」", "『": "』" };
+  const parts: string[] = [];
+  let closing = "", pending = false, start = 0;
+  for (let i = 0; i < paragraph.length; i++) {
+    const char = paragraph.charAt(i);
+    const punctuation = /[.!?。！？]/u.test(char);
+    if (pending && !punctuation) {
+      parts.push(paragraph.slice(start, i));
+      start = i;
+      pending = false;
+    }
+    if (closing) {
+      if (char === closing) {
+        closing = "";
+        pending = /[.!?。！？]/u.test(paragraph.charAt(i - 1));
+      }
+    } else if (pairs[char]) closing = pairs[char] ?? "";
+    else pending = punctuation || char === "\n";
+  }
+  parts.push(paragraph.slice(start));
+  return parts.flatMap(item => item.replace(/\s+/gu, " ").trim().match(/.{1,700}/gu) ?? []);
+}
+
+export function incompleteStoryPlan(plan: StudioStoryAdaptationPlan) {
+  return plan.warnings.some(code => ["source-truncated", "scene-limit-reached", "beat-limit-reached"].includes(code));
 }
 
 function dialogueFrom(text: string): string {
@@ -109,17 +138,19 @@ export function buildStudioStoryAdaptationPlan(sourceText: string): StudioStoryA
   const sourceScenes = readStudioStorySceneSources(bounded).scenes;
   const beats: StudioStoryBeat[] = [];
   const scenes: StudioStoryAdaptationScene[] = [];
+  let omitted = false;
 
   sourceScenes.slice(0, MAX_SCENES).forEach(({ heading, text: paragraph }, sceneIndex) => {
     if (!paragraph && heading) { warnings.push("empty-scene"); return; }
-    if (beats.length >= MAX_STORY_PANELS) return;
+    if (beats.length >= MAX_STORY_PANELS) { omitted = true; return; }
     const sceneId = `adaptation-scene-${sceneIndex + 1}`;
     const parts = sentences(paragraph);
     const sourceParts = parts.length > 0 ? parts : [compact(paragraph, 700)];
     const beatIds: string[] = [];
 
     sourceParts.forEach((text, partIndex) => {
-      if (beats.length >= MAX_STORY_PANELS || !text) return;
+      if (!text) return;
+      if (beats.length >= MAX_STORY_PANELS) { omitted = true; return; }
       const id = `adaptation-beat-${beats.length + 1}`;
       beatIds.push(id);
       beats.push(Object.freeze({
@@ -146,7 +177,7 @@ export function buildStudioStoryAdaptationPlan(sourceText: string): StudioStoryA
   });
 
   if (sourceScenes.length > MAX_SCENES) warnings.push("scene-limit-reached");
-  if (beats.length >= MAX_STORY_PANELS) warnings.push("beat-limit-reached");
+  if (omitted) warnings.push("beat-limit-reached");
   if (beats.length === 0) warnings.push("no-beats");
 
   const storyboard = beats.length > 0 ? planStudioStoryboard(beats) : null;

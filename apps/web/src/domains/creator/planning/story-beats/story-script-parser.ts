@@ -59,9 +59,10 @@ export function readStoryScriptLines(source: string) {
   let quote: string | null = null;
   for (const line of source.split("\n")) {
     const end = offset + line.length;
-    const next = nextScriptQuote(line, quote);
+    const content = quote ? line : STORY_CUT_MARKER.exec(line.trim())?.[5] ?? line;
+    const next = nextScriptQuote(content, quote);
     if (!next || end === source.length) {
-      const dialogue = Boolean(quote || next || readDialogue(line.trim()));
+      const dialogue = Boolean(quote || next || readDialogue(content.trim()));
       lines.push({ start, text: source.slice(start, end), dialogue });
       start = end + 1;
     }

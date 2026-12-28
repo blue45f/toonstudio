@@ -28,6 +28,7 @@ import {
   readStudioProjectPlanning,
   saveStudioEpisodePlan,
 } from "./studio-planning-store";
+import { appendStudioEpisodeDraft } from "./studio-episode-continuation";
 import { MAIN_PLOTLINE_ID, type PlotlineCard } from "./studio-plotline-timeline";
 import {
   DEFAULT_CONCORDANCE_EPISODE_AUTHOR_ID,
@@ -340,6 +341,29 @@ describe("StudioProjectStoryPlanning 9대 뷰 라우팅 및 상단 스위처", (
 });
 
 describe("4대 신규 마운트 보드의 프로젝트 스토리 상태 양방향 연결", () => {
+  it("다른 탭에서 추가한 세 화를 보존하고 최신 기획에서만 카드 이동을 다시 적용한다", async () => {
+    const projectId = "timeline-shared-plans";
+    seedRichProject(projectId);
+    renderPlanning(projectId, "timeline");
+    const move = { name: "편지 발견 다음 화로 이동" };
+    const button = await screen.findByRole("button", move, { timeout: 15_000 });
+    const current = ensureStudioProjectPlanning(localStorage, projectId);
+    const source = current.plans[1];
+    if (!source) throw new Error("두 번째 기획이 필요합니다.");
+    const added = appendStudioEpisodeDraft(localStorage, current, source, [3, 4, 5].map(episodeNumber => ({
+      episodeNumber, title: `${episodeNumber}화`, body: `서연이 ${episodeNumber}번째 편지를 읽는다.`, targetCutCount: 3,
+    })));
+    if (!added) throw new Error("다른 탭의 세 화를 저장하지 못했습니다.");
+    fireEvent.click(button);
+    expect(screen.getByText(/다른 곳에서 회차 기획이 바뀌었어요/u)).toBeTruthy();
+    expect(readStudioProjectPlanning(localStorage, projectId)).toEqual(added.planning);
+    fireEvent.click(screen.getByRole("button", move));
+    const saved = readStudioProjectPlanning(localStorage, projectId);
+    expect(saved?.plans[1]?.turningPoints).toEqual(["추격 시작", "편지 발견"]);
+    expect(saved?.plans.slice(2)).toEqual(added.planning.plans.slice(2));
+    expect(saved?.season).toEqual(added.planning.season);
+  });
+
   it("플롯라인 타임라인에서 카드 이동·템플릿 적용이 studio-planning-store turningPoints에 반영되고 회차 선택으로 이동한다", async () => {
     const projectId = "proj-timeline";
     seedRichProject(projectId);

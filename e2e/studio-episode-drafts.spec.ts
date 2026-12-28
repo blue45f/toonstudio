@@ -1,11 +1,12 @@
 import { buffer } from "node:stream/consumers";
 
-import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type BrowserContext, type Page, type TestInfo } from "@playwright/test";
 
 import { createDefaultStudioProjectFeatureSuite, studioProjectFeatureSuiteStorageKey } from "../apps/web/src/domains/creator/project/project-feature-suite-store";
 import { studioOfflinePreviewCapabilities } from "../scripts/lib/studio-offline-preview-fixture.mjs";
 import { openStudioMainMenu } from "../scripts/lib/studio-shell-interactions";
+
+import { checkPage, checkEpisodeSequence, checkSeasonSequence, closeNotice } from "./studio-episode-workflows";
 
 import type { CreatorAnalyticsResponse } from "../apps/web/src/domains/creator/analytics/types";
 import type { StudioProjectRecord } from "../apps/web/src/domains/creator/project-graph/studio-project-graph-contract";
@@ -35,36 +36,7 @@ test.beforeEach(async ({ context }) => {
   await context.route("**/api/studio-ai/status", route => route.fulfill({ json: { configured: false, provider: "none", providers: [], capabilities: [], requiresAuth: true } }));
 });
 
-test.afterEach(({ context }) => {
-  expect(issues.get(context)).toEqual([]);
-});
-
-async function closeNotice(page: Page) {
-  const notice = page.getByRole("button", { name: "알림 닫기" });
-  if (await notice.isVisible()) await notice.click();
-}
-
-async function checkPage(page: Page, info: TestInfo, name: string, selector: string) {
-  await closeNotice(page);
-  const surface = page.locator(selector);
-  await expect(surface).toBeVisible();
-  // 회차를 다시 열면 표지의 srcset 선택과 로딩이 대본보다 늦게 끝날 수 있다.
-  const pendingImages = () => page.locator("img:visible").evaluateAll(images => images.flatMap((img, i) =>
-    img instanceof HTMLImageElement && (!img.complete || !img.naturalWidth || !img.naturalHeight) ? [img.alt || i] : []));
-  await expect.poll(pendingImages, { timeout: 10_000 }).toEqual([]);
-  expect(await page.evaluate(() => Math.max(0, document.documentElement.scrollWidth - innerWidth))).toBe(0);
-  // 도구 창이 열리는 동안에는 크기 변환이 적용되므로 실제로 44px에 도달하는지 기다린다.
-  const tooSmall = () => surface.locator("button:visible, input:visible, textarea:visible, select:visible, summary:visible")
-    .evaluateAll(controls => controls.flatMap(control => {
-      const { width, height } = control.getBoundingClientRect();
-      return width >= 44 && height >= 44 ? [] : [[control.getAttribute("aria-label") ?? control.textContent, width, height]];
-    }));
-  await expect.poll(tooSmall, { timeout: 3_000 }).toEqual([]);
-  const audit = await new AxeBuilder({ page }).include(selector)
-    .withRules(["color-contrast", "button-name", "label", "aria-valid-attr-value", "aria-required-attr"]).analyze();
-  expect(audit.violations.map(v => [v.id, v.nodes.map(node => node.failureSummary)])).toEqual([]);
-  await info.attach(name, { body: await page.screenshot({ path: info.outputPath(`${name}.png`) }), contentType: "image/png" });
-}
+test.afterEach(({ context }) => { expect(issues.get(context)).toEqual([]); });
 
 interface ManuscriptElement {
   id: string;
@@ -156,12 +128,19 @@ for (const viewport of viewports) {
   const mobile = viewport.width < 600;
   test.describe(`회차 편집 ${viewport.width}px`, () => {
     test.use({ viewport, isMobile: mobile, hasTouch: mobile, locale: "ko-KR", serviceWorkers: "block" });
-    test("이전 화를 보존하고 새 대본과 컷 계획을 따로 편집한다", { tag: "@episode-draft" }, async ({ page, context }, info) => {
+    test.beforeEach(async ({ context }, info) => {
+      if (!info.tags.includes("@episode-draft")) return;
       // 새 탭을 포함해 기기 초안이 AI 요청을 보내면 프록시로 전달하기 전에 막고 실패시킨다.
       await context.route(url => url.pathname === "/api/studio-ai/chat", route => {
         issues.get(context)?.push("기기 미리보기에서 AI 요청 발생");
         return route.fulfill({ status: 403 });
       });
+    });
+    test("다섯 화의 대본과 컷 수를 저장하고 추가한 컷만 취소한다", { tag: "@episode-draft" },
+      async ({ page }, info) => checkEpisodeSequence(page, info));
+    test("시즌 기획 세 편을 내 대본에 목표 컷 수와 함께 가져온다", { tag: "@episode-draft" },
+      async ({ page }, info) => checkSeasonSequence(page, info));
+    test("이전 화를 보존하고 새 대본과 컷 계획을 따로 편집한다", { tag: "@episode-draft" }, async ({ page }, info) => {
       await page.goto("/studio/p/episode-script/story?view=script&uiMode=focus", { waitUntil: "domcontentloaded" });
       const editor = page.getByRole("region", { name: "내 대본" });
       const script = editor.getByRole("textbox", { name: "대본", exact: true });

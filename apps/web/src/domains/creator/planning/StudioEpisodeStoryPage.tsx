@@ -35,9 +35,13 @@ import {
 } from "./studio-plot-development";
 
 import { episodeContinuationSource, episodeDisplayTitle, episodeSynopsisDraft } from "./studio-episode-continuation";
-import type { StoryDraft } from "./story-continuation";
+import type { EpisodeSequenceDraft, StoryDraft } from "./story-continuation";
+import { MAX_STORY_CHAPTERS } from "./story-adaptation";
+import { MAX_STORY_PANELS } from "./story-panel-count";
+import { useEpisodeTarget, useSynopsisFields } from "./use-synopsis-fields";
 
 const LazyNextEpisodeDraft = lazy(() => import("./StudioNextEpisodeDraft").then(m => ({ default: m.StudioNextEpisodeDraft })));
+const LazyEpisodeSequence = lazy(() => import("./StudioEpisodeSequence").then(m => ({ default: m.StudioEpisodeSequence })));
 
 const LazyPlotrStoryAtelierWorkbench = lazy(() =>
   import("./story-beats/StoryBeatStoryAtelierWorkbench").then((m) => ({
@@ -65,7 +69,7 @@ export interface StudioEpisodeStoryPageProps {
   readonly selectedEpisodeId?: string | null;
   readonly onSelectEpisode?: (episodeId: string) => void;
   readonly onSavePlan: (plan: EpisodePlanWithSynopsis) => boolean | void;
-  readonly onAppendEpisode?: (source: EpisodePlanWithSynopsis, next: StoryDraft) => boolean;
+  readonly onAppendEpisode?: (source: EpisodePlanWithSynopsis, next: StoryDraft | readonly EpisodeSequenceDraft[]) => boolean;
   readonly storyboardHrefForEpisode?: (episodeId: string) => string | null;
   readonly bible?: StudioStoryBible | null;
   readonly lore?: StudioWorldLore | null;
@@ -115,12 +119,14 @@ export function StudioEpisodeStoryPage({
   }, [atelierOpenSignal]);
   const [genreSkeletonOpen, setGenreSkeletonOpen] = useState(false);
   const [sceneSettingRefMounted, setSceneSettingRefMounted] = useState(false);
-  const selectedId = selectedEpisodeId !== undefined ? selectedEpisodeId : internalSelectedId;
+  const [sequenceSource, setSequenceSource] = useState<EpisodePlanWithSynopsis | null>(null);
+  const pinned = sequenceSource?.projectId === season.projectId && sequenceSource.seasonId === season.seasonId ? sequenceSource : null;
+  const selectedId = pinned?.episodeId ?? (selectedEpisodeId !== undefined ? selectedEpisodeId : internalSelectedId);
   const selectEpisode = (episodeId: string) => {
     setInternalSelectedId(episodeId);
     onSelectEpisode?.(episodeId);
   };
-  const selected = scopedPlans.find((plan) => plan.episodeId === selectedId) ?? null;
+  const selected = scopedPlans.find((plan) => plan.episodeId === selectedId) ?? pinned;
   const filledCount = arc.episodes.filter((ep) => !ep.needsSynopsis).length;
 
   return (
@@ -216,6 +222,7 @@ export function StudioEpisodeStoryPage({
               ))}
             </ol>
           )}
+          {pinned && <p role="status" className="text-sm text-fg-2">여러 화 미리 짜기를 저장하거나 닫으면 다른 회차로 이동할 수 있어요.</p>}
           <ol aria-label="회차 목록" className="space-y-1.5">
             {arc.episodes.map((card) => {
               const isSelected = card.episodeId === selectedId;
@@ -231,6 +238,7 @@ export function StudioEpisodeStoryPage({
                   <button
                     type="button"
                     aria-current={isSelected ? "true" : undefined}
+                    disabled={Boolean(pinned)}
                     onClick={() => selectEpisode(card.episodeId)}
                     className="flex min-h-11 w-full items-center justify-between gap-2 rounded-lg text-left text-sm font-semibold text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
                   >
@@ -267,6 +275,7 @@ export function StudioEpisodeStoryPage({
               genre={genre}
               onSavePlan={onSavePlan}
               onAppendEpisode={onAppendEpisode}
+              onSequenceChange={setSequenceSource}
               storyboardHref={storyboardHrefForEpisode?.(selected.episodeId) ?? null}
             />
             <details
@@ -313,41 +322,6 @@ export function StudioEpisodeStoryPage({
   );
 }
 
-// 입력한 칸만 따로 보관한다. 다른 도구에서 저장한 값은 손대지 않은 칸에 바로 반영한다.
-function useSynopsisFields(plan: EpisodePlanWithSynopsis) {
-  const saved = useMemo(() => ({
-    goal: plan.goal ?? "", synopsis: plan.synopsis ?? "",
-    emotionFrom: plan.emotionalArc?.from ?? "", emotionTo: plan.emotionalArc?.to ?? "",
-    keyEvents: plan.turningPoints.join("\n"), cliffhanger: plan.cliffhanger, openingHook: plan.openingHook,
-  }), [plan]);
-  type Field = keyof typeof saved;
-  const [pending, setPending] = useState<ReadonlyMap<Field, { base: string; value: string }>>(() => new Map());
-  useEffect(() => {
-    setPending(previous => {
-      const next = new Map(previous);
-      for (const [key, edit] of previous) if (edit.value === saved[key]) next.delete(key);
-      return next.size === previous.size ? previous : next;
-    });
-  }, [saved]);
-
-  function field(key: Field) {
-    const change = (value: string) => setPending(previous => {
-      const next = new Map(previous);
-      if (value === saved[key]) next.delete(key);
-      else next.set(key, { base: previous.get(key)?.base ?? saved[key], value });
-      return next;
-    });
-    return [pending.get(key)?.value ?? saved[key], change] as const;
-  }
-  const conflicts = [...pending].filter(([key, edit]) => saved[key] !== edit.base && saved[key] !== edit.value);
-  function acknowledgeChanges() {
-    const next = new Map(pending);
-    for (const [key, edit] of conflicts) next.set(key, { ...edit, base: saved[key] });
-    setPending(next);
-  }
-  return { field, saved, conflicts, acknowledgeChanges };
-}
-
 function EpisodeSynopsisEditor({
   plan,
   season,
@@ -355,7 +329,7 @@ function EpisodeSynopsisEditor({
   beats,
   genre,
   onSavePlan,
-  onAppendEpisode,
+  onAppendEpisode, onSequenceChange,
   storyboardHref,
 }: {
   readonly plan: EpisodePlanWithSynopsis;
@@ -365,11 +339,14 @@ function EpisodeSynopsisEditor({
   readonly genre?: string;
   readonly onSavePlan: (plan: EpisodePlanWithSynopsis) => boolean | void;
   readonly onAppendEpisode?: StudioEpisodeStoryPageProps["onAppendEpisode"];
+  readonly onSequenceChange: (plan: EpisodePlanWithSynopsis | null) => void;
   readonly storyboardHref: string | null;
 }) {
   const bt = useBilingual("StudioEpisodeStoryPage.handoff");
   const lang = useI18n((state) => state.lang);
   const { field, saved, conflicts, acknowledgeChanges } = useSynopsisFields(plan);
+  const [title, setTitle] = field("title");
+  const [target, setTarget] = field("targetCutCount");
   const [goal, setGoal] = field("goal");
   const [synopsis, setSynopsis] = field("synopsis");
   const [emotionFrom, setEmotionFrom] = field("emotionFrom");
@@ -381,7 +358,7 @@ function EpisodeSynopsisEditor({
   const [dismissedIds, setDismissedIds] = useState<readonly string[]>([]);
   const [pendingSeed, setPendingSeed] = useState("");
   const [speaking, setSpeaking] = useState(false);
-  const [continuing, setContinuing] = useState(false);
+  const [continuing, setContinuing] = useState<"single" | "sequence" | null>(null);
 
   useEffect(() => () => {
     if (canUseSpeechSynthesis()) {
@@ -394,7 +371,11 @@ function EpisodeSynopsisEditor({
   const pointsChanged = keyEvents !== saved.keyEvents
     && (currentPoints.length !== plan.turningPoints.length || currentPoints.some((point, index) => point !== plan.turningPoints[index]));
   const emotionChanged = emotionFrom !== saved.emotionFrom || emotionTo !== saved.emotionTo;
+  const targetChange = useEpisodeTarget(synopsis, target, saved.targetCutCount);
+  const cannotSave = conflicts.length > 0 || !targetChange;
   const edits = {
+    ...targetChange,
+    ...(title !== saved.title && { title }),
     ...(goal !== saved.goal && { goal }),
     ...(synopsis !== saved.synopsis && { synopsis }),
     ...(emotionChanged && { emotionalArc: { ...plan.emotionalArc, from: emotionFrom, to: emotionTo } }),
@@ -407,7 +388,7 @@ function EpisodeSynopsisEditor({
   const hints = synopsisHints(draft);
   const card = episodeStoryCard(draft);
   const saveDraft = (): boolean => {
-    if (conflicts.length) return false;
+    if (cannotSave) return false;
     try {
       const success = onSavePlan(draft) !== false;
       if (success && keyEvents !== saved.keyEvents) setKeyEvents(draft.turningPoints.join("\n"));
@@ -476,8 +457,9 @@ function EpisodeSynopsisEditor({
     openingHook.trim() || goal.trim() || synopsis.trim() || keyEvents.trim() || cliffhanger.trim(),
   );
 
-  const canExtend = !conflicts.length && season.status === "draft" && (!dirty || plan.status === "draft");
+  const canExtend = plans.includes(plan) && !cannotSave && season.status === "draft" && (!dirty || plan.status === "draft");
   const labels = {
+    title: bt("기획 제목", "Plan title"), targetCutCount: bt("이번 화 목표 컷 수", "Target panels for this episode"),
     goal: bt("이번 화의 목표", "Episode goal"), synopsis: bt("줄거리", "Synopsis"),
     emotionFrom: bt("시작할 때", "Initial feeling"), emotionTo: bt("끝날 때", "Final feeling"),
     keyEvents: bt("핵심 사건", "Key events"), cliffhanger: bt("마무리 훅", "Cliffhanger"), openingHook: bt("도입부 훅", "Opening hook"),
@@ -494,16 +476,32 @@ function EpisodeSynopsisEditor({
       </button>
     </div>}
     {onAppendEpisode && <div className="min-w-0">
-      <button type="button" aria-expanded={continuing} disabled={!canExtend && !continuing}
+      <div className="flex flex-wrap gap-2">
+      <button type="button" aria-expanded={continuing === "single"} disabled={continuing === "sequence" || (!canExtend && !continuing)}
         className="inline-flex min-h-11 items-center rounded-lg border border-line-strong bg-card px-3.5 text-sm font-semibold text-fg disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-        onClick={() => setContinuing(open => !open)}>
+        onClick={() => setContinuing(open => open ? null : "single")}>
         {bt("다음 화 초안 만들기", "Draft next episode")}
       </button>
-      {!canExtend && !conflicts.length && <p className="mt-2 text-sm text-fg-2">{bt("시즌이 초안 상태여야 해요. 확정한 회차는 내용을 바꾸지 않고 이어 쓸 수 있어요.", "The season must be a draft. Leave finalized episodes unchanged to continue from them.")}</p>}
-      {continuing && <Suspense fallback={<p role="status">{bt("초안 도구를 여는 중…", "Opening draft tools…")}</p>}>
+      {!continuing && <button type="button" disabled={!canExtend} onClick={() => { onSequenceChange(plan); setContinuing("sequence"); }}
+        className="inline-flex min-h-11 items-center rounded-lg border border-line-strong bg-card px-3.5 text-sm font-semibold text-fg disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-accent">
+        {bt("여러 화 미리 짜기", "Plan several episodes")}
+      </button>}
+      </div>
+      {!canExtend && !cannotSave && <p className="mt-2 text-sm text-fg-2">{bt("시즌이 초안 상태여야 해요. 확정한 회차는 내용을 바꾸지 않고 이어 쓸 수 있어요.", "The season must be a draft. Leave finalized episodes unchanged to continue from them.")}</p>}
+      {continuing === "sequence" && <Suspense fallback={<p role="status">{bt("전개 도구를 여는 중…", "Opening the episode planner…")}</p>}>
+        <LazyEpisodeSequence projectId={season.projectId} sourceId={plan.episodeId} available={MAX_STORY_CHAPTERS}
+          source={episodeContinuationSource(season, plans, draft)} season={{ saveCurrent: dirty, original: plan, season, plans }}
+          canAppend={canExtend} onCancel={() => { onSequenceChange(null); setContinuing(null); }} onCreate={rows => {
+            if (!canExtend || !onAppendEpisode(draft, rows)) return false;
+            onSequenceChange(null);
+            setContinuing(null);
+            return true;
+          }} />
+      </Suspense>}
+      {continuing === "single" && <Suspense fallback={<p role="status">{bt("초안 도구를 여는 중…", "Opening draft tools…")}</p>}>
         <LazyNextEpisodeDraft source={episodeContinuationSource(season, plans, draft)}
           synopsis={{ format: episodeSynopsisDraft, saveCurrent: dirty, canAppend: canExtend }}
-          onCreate={next => canExtend && onAppendEpisode(draft, next)} onCancel={() => setContinuing(false)} />
+          onCreate={next => canExtend && onAppendEpisode(draft, next)} onCancel={() => setContinuing(null)} />
       </Suspense>}
     </div>}
     <form
@@ -557,6 +555,21 @@ function EpisodeSynopsisEditor({
         </section>
       ) : null}
 
+      <div className="grid min-w-0 gap-3 sm:grid-cols-[minmax(0,1fr)_10rem]">
+        <label className="min-w-0 text-xs font-semibold text-fg-2">{labels.title}
+          <input maxLength={240} value={title} readOnly={plan.status !== "draft"} className={INPUT_CLASS}
+            onChange={event => setTitle(event.target.value)} />
+        </label>
+        <label className="min-w-0 text-xs font-semibold text-fg-2">{labels.targetCutCount}
+          <input type="number" inputMode="numeric" min={1} step={1} max={MAX_STORY_PANELS} className={INPUT_CLASS}
+            value={target} readOnly={plan.status !== "draft"} aria-invalid={!targetChange}
+            placeholder={bt("미정", "Not set")} onChange={event => setTarget(event.target.value)} />
+        </label>
+        {!targetChange && <p role="alert" className="text-sm text-fg sm:col-span-2">
+          {bt(`장면마다 한 컷 이상 남겨야 해요. 장면 수와 대본 길이를 확인하고 1~${MAX_STORY_PANELS}컷을 입력하세요.`,
+            `Keep at least one panel per scene. Check the script and enter 1–${MAX_STORY_PANELS} panels.`)}
+        </p>}
+      </div>
       <StudioEpisodeOpeningHandoff
         season={season}
         plans={plans}
@@ -663,7 +676,7 @@ function EpisodeSynopsisEditor({
           <div className="flex flex-wrap items-center gap-2.5">
             <button
               type="submit"
-              disabled={conflicts.length > 0}
+              disabled={cannotSave}
               className="inline-flex min-h-11 items-center rounded-lg bg-accent px-5 text-sm font-semibold text-on-accent transition-opacity hover:opacity-90 [word-break:keep-all] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
             >
               저장
@@ -671,7 +684,7 @@ function EpisodeSynopsisEditor({
             {storyboardHref ? (
               <Link
                 href={storyboardHref}
-                aria-disabled={conflicts.length > 0}
+                aria-disabled={cannotSave}
                 onClick={(event) => {
                   if (!saveDraft()) event.preventDefault();
                 }}

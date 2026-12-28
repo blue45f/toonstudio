@@ -43,6 +43,7 @@ function storyLivingSpecStorageKey(projectId: string): string {
 export interface FreshIdeasPlanningUndoToken {
   readonly projectId: string;
   readonly previousPlan: EpisodePlanWithSynopsis | null;
+  readonly appliedPlan?: EpisodePlanWithSynopsis;
   readonly arcChanges?: {
     readonly plans: readonly {
       readonly before: EpisodePlanWithSynopsis | null;
@@ -148,7 +149,7 @@ export function applyFreshIdeasSeedToProjectPlanning(options: {
       logline: targetPlan.logline.trim() || patch.logline,
       turningPoints: mergedTurningPoints,
     };
-    nextPlanning = saveStudioEpisodePlan(storage, projectId, updatedPlan, eventTarget);
+    nextPlanning = saveStudioEpisodePlan(storage, projectId, updatedPlan, eventTarget, currentPlanning ?? undefined);
   }
 
   const beatsToAppend: readonly StudioStoryBeat[] = payload.cutSeed.cuts.map((cut, idx) => ({
@@ -187,6 +188,7 @@ export function applyFreshIdeasSeedToProjectPlanning(options: {
     undoToken: {
       projectId,
       previousPlan: targetPlan,
+      appliedPlan: nextPlanning?.plans.find(plan => plan.episodeId === targetPlan?.episodeId),
       addedBeatIds,
       livingSpecKey: livingSpecResult.key,
       previousLivingSpecRaw: livingSpecResult.previousRaw,
@@ -209,6 +211,7 @@ export function applyThreeCutPacketToProjectBeats(options: {
     currentPlanning?.plans[0] ??
     null;
 
+  let nextPlanning = currentPlanning;
   const previousPlan: EpisodePlanWithSynopsis | null = targetPlan
     ? { ...targetPlan, turningPoints: [...targetPlan.turningPoints] }
     : null;
@@ -220,7 +223,7 @@ export function applyThreeCutPacketToProjectBeats(options: {
     const nextSynopsis = targetPlan.synopsis?.trim()
       ? `${targetPlan.synopsis.trim()}\n\n${packet.scriptText}`
       : packet.scriptText;
-    saveStudioEpisodePlan(
+    nextPlanning = saveStudioEpisodePlan(
       storage,
       projectId,
       {
@@ -229,6 +232,7 @@ export function applyThreeCutPacketToProjectBeats(options: {
         synopsis: nextSynopsis,
       },
       eventTarget,
+      currentPlanning ?? undefined,
     );
   }
 
@@ -259,6 +263,7 @@ export function applyThreeCutPacketToProjectBeats(options: {
   return {
     projectId,
     previousPlan,
+    appliedPlan: nextPlanning?.plans.find(plan => plan.episodeId === targetPlan?.episodeId),
     addedBeatIds,
     livingSpecKey: storyLivingSpecStorageKey(projectId),
     previousLivingSpecRaw: null,
@@ -495,7 +500,11 @@ export function undoFreshIdeasPlanningApply(
       },
     }, eventTarget);
   } else if (token.previousPlan) {
-    nextPlanning = saveStudioEpisodePlan(storage, token.projectId, token.previousPlan, eventTarget);
+    // 시드를 반영한 뒤 현재 화와 다음 여러 화를 함께 저장했다면 이전 내용으로 덮지 않는다.
+    const before = token.previousPlan;
+    const current = nextPlanning?.plans.find(plan => plan.episodeId === before.episodeId);
+    if (!nextPlanning || !current || JSON.stringify(current) !== JSON.stringify(token.appliedPlan)) return null;
+    nextPlanning = saveStudioEpisodePlan(storage, token.projectId, { ...before, revision: current.revision }, eventTarget, nextPlanning);
   }
   if (token.addedBeatIds.length > 0) {
     const removeSet = new Set(token.addedBeatIds);

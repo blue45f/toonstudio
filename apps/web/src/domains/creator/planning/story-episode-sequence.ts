@@ -1,0 +1,188 @@
+import { resolveJosa } from "@/shared/lib/resolve-josa";
+import { buildStudioStoryAdaptationPlan, incompleteStoryPlan, MAX_STORY_CHAPTERS, type StudioStoryAdaptationPlan } from "./story-adaptation";
+import {
+  readLastStoryScene, recentScript, storyEnding, type EpisodeSequenceDraft, type StoryContinuationSource,
+  type StoryDirection, type StoryDraft,
+} from "./story-continuation";
+import { minimumPanelCount, previewStoryPanelCount } from "./story-panel-count";
+import { sequenceTurn, storyThread } from "./story-sequence-scenes";
+import { readStudioStorySceneSources } from "./studio-story-scene-source";
+
+export interface EpisodeSequenceInput {
+  readonly source: StoryContinuationSource;
+  readonly count: number;
+  readonly direction: StoryDirection;
+  readonly lead: string;
+  readonly events: string;
+  readonly finale: string;
+  readonly ko: boolean;
+  readonly defaultPanels?: number;
+  readonly planned?: ReadonlyMap<number, StoryDraft>;
+}
+
+export interface SequenceEntry {
+  readonly draft: StoryDraft;
+  readonly number: number;
+  readonly count: string;
+  readonly analysis: StudioStoryAdaptationPlan;
+  readonly summary: string;
+  readonly eventLine?: { start: number; end: number };
+  readonly linkedOpening?: string;
+}
+
+/** 빈 줄은 해당 화를 기기에 맡긴다는 뜻이다. 끝의 빈 줄은 입력 개수에 넣지 않는다. */
+export function sequenceEvents(text: string) {
+  return text.trimEnd().split(/\r\n?|\n/u).map(line => line.trim());
+}
+
+function reviewScript(body: string) {
+  const analysis = buildStudioStoryAdaptationPlan(body);
+  const source = readStudioStorySceneSources(body);
+  const scenes = source.scenes.filter(scene => scene.text);
+  const turn = scenes[Math.floor(scenes.length / 2)]?.text.split("\n")[0] ?? "";
+  // 세 장면 대본의 두 번째 장면 첫 줄만 별도로 편집한다. 줄을 비워도 다음 대사가 올라오지 않는다.
+  const second = source.headings[1];
+  if (second && source.headings.length === 3 && source.headings.every((heading, i) => heading.number === i + 1)
+    && !body.includes("\r") && body[second.end] === "\n") {
+    const start = second.end + 1;
+    const end = body.indexOf("\n", start);
+    const line = body.slice(start, end);
+    if (end >= start && end < (source.headings[2]?.start ?? 0)) {
+      return { analysis, summary: line || turn, eventLine: { start, end } };
+    }
+  }
+  return { analysis, summary: turn, eventLine: undefined };
+}
+
+function closing(body: string) {
+  return storyEnding({ body, title: "", number: 1, synopsis: "", logline: "" }, true);
+}
+
+function writeEpisode(
+  input: EpisodeSequenceInput, index: number, opening: string, lead: string, place: string, event: string,
+  thread: ReturnType<typeof storyThread>,
+) {
+  const { source, ko, direction, count } = input;
+  const number = source.number + index;
+  const finale = index === count - 1 ? input.finale.trim() : "";
+  const [title, action, dialogue, hook] = sequenceTurn(thread, direction, index, count, ko);
+  const subject = ko ? resolveJosa`${lead || "주인공"}은(는)` : lead || "The lead";
+  const reactions = ko ? [
+    "잠시 숨을 고르고 고개를 든다.", "눈앞의 광경을 놓치지 않으려 발걸음을 늦춘다.",
+    "무심코 뻗었던 손을 거둔다.", "짧게 숨을 들이쉬고 주위를 살핀다.", "한 걸음 앞으로 나선다.",
+  ] : [
+    "takes a breath and looks up.", "slows down to take it all in.", "pulls back an outstretched hand.",
+    "inhales and glances around.", "steps forward.",
+  ];
+  const reaction = `${subject} ${reactions[index % reactions.length]}`;
+  const scene = (n: number, label: string, ...lines: string[]) =>
+    [`${ko ? "장면" : "Scene"} ${n} — ${label}`, ...lines.filter(Boolean)].join("\n");
+  const key = event || action;
+  const spoken = lead ? `${lead}: ${dialogue}` : dialogue;
+  const last = finale || hook;
+  const first = opening === key || opening === last ? "" : opening;
+  const eventText = Array.from(event);
+  const sub = event ? eventText.slice(0, 36).join("") + (eventText.length > 36 ? "…" : "") : title;
+  const middle = [key === last ? "" : key, [last, key].includes(dialogue) || [last, key].includes(spoken) ? "" : spoken];
+  // 짧은 형식은 처음부터 장면 수를 맞춘다. 작가가 쓴 대본의 장면 경계는 합치지 않는다.
+  const body = input.defaultPanels === 1 ? scene(1, place, first, reaction, ...middle, last)
+    : input.defaultPanels === 2 ? [scene(1, place, first, reaction), scene(2, title, ...middle, last)].join("\n\n")
+    : [
+      scene(1, place, first, reaction), scene(2, title, ...middle),
+      scene(3, ko ? "마지막 순간" : "Final moment", last),
+    ].join("\n\n");
+  return {
+    draft: { title: ko ? `${number}화 · ${sub}` : `Episode ${number} · ${sub}`, body },
+    linkedOpening: index > 0 && first ? first : undefined,
+  };
+}
+
+/** 한 편을 쓸 때마다 앞 화의 실제 마지막 대목을 읽는다. 선택한 기획은 새로 쓰지 않는다. */
+export function draftEpisodeSequence(input: EpisodeSequenceInput): SequenceEntry[] {
+  const { source, count, planned, ko } = input;
+  if (!Number.isSafeInteger(count) || count < 1 || count > MAX_STORY_CHAPTERS || source.number < 1
+    || !Number.isSafeInteger(source.number) || !Number.isSafeInteger(source.number + count - 1)) return [];
+  const events = sequenceEvents(input.events);
+  if (events.length > count) return [];
+  let opening = storyEnding(source, true);
+  const guided = Boolean(input.events.trim() || input.finale.trim() || planned?.size);
+  if (!opening && !events.some(Boolean) && !input.finale.trim() && !planned?.size) return [];
+  const { speaker, location } = readLastStoryScene(source.body);
+  const lead = input.lead.trim() || speaker || "";
+  const place = location || (ko ? "그 자리" : "Same place");
+  const thread = storyThread(input.direction, ko, guided, [
+    source.nextOpening ?? "", location ?? "", opening, recentScript(source.body, 700), source.synopsis.slice(-300), source.logline,
+  ]);
+  const rows: SequenceEntry[] = [];
+  for (let i = 0; i < count; i++) {
+    const number = source.number + i;
+    const plan = planned?.get(number);
+    const event = events[i] ?? "";
+    if (plan && (event || (i === count - 1 && input.finale.trim()))) return [];
+    const { draft, linkedOpening } = plan ? { draft: plan, linkedOpening: undefined }
+      : writeEpisode(input, i, opening, lead, place, event, thread);
+    const result = reviewScript(draft.body);
+    const saved = plan?.targetCutCount;
+    const target = saved !== undefined && Number.isSafeInteger(saved) && saved > 0 ? saved : input.defaultPanels;
+    const summary = !plan && input.defaultPanels === 1 && event ? event : result.summary;
+    rows.push({ number, draft, ...result, summary, count: String(target ?? result.analysis.beats.length), linkedOpening });
+    opening = closing(draft.body);
+  }
+  return rows;
+}
+
+export function replaceSequenceEvent(row: SequenceEntry, text: string) {
+  const { eventLine, draft } = row;
+  if (!eventLine || draft.episodeId) return draft.body;
+  return draft.body.slice(0, eventLine.start) + text + draft.body.slice(eventLine.end);
+}
+
+/** 도입을 직접 수정했거나 기획에서 가져온 회차는 이어 쓰기 대상에서 뺀다. */
+export function editSequenceEntry(
+  rows: readonly SequenceEntry[], index: number, patch: { title?: string; body?: string; count?: string },
+): readonly SequenceEntry[] {
+  const row = rows[index];
+  if (!row) return rows;
+  const next = [...rows];
+  const { body, title, count } = patch;
+  const draft = { ...row.draft, title: title ?? row.draft.title, body: body ?? row.draft.body };
+  next[index] = { ...row, draft, count: count ?? row.count };
+  if (body === undefined || body === row.draft.body) return next;
+  // 편집한 대본은 이후에 앞 화를 다시 바꿔도 한 글자도 손대지 않는다.
+  next[index] = { ...row, draft, count: count ?? row.count, ...reviewScript(body), linkedOpening: undefined };
+  const following = rows[index + 1];
+  if (following?.linkedOpening) {
+    const opening = closing(body);
+    if (opening && opening !== following.linkedOpening) {
+      const lines = following.draft.body.split("\n");
+      if (lines[1] === following.linkedOpening) {
+        lines[1] = opening;
+        const updated = lines.join("\n");
+        next[index + 1] = { ...following, draft: { ...following.draft, body: updated }, ...reviewScript(updated), linkedOpening: opening };
+      }
+    }
+  }
+  return next;
+}
+
+export function sequencePanelPreview(row: SequenceEntry, ko: boolean) {
+  return previewStoryPanelCount(row.analysis.beats, Number(row.count), ko);
+}
+
+export function sequenceEntryIssue(row: SequenceEntry, ko: boolean) {
+  if (!row.draft.title.trim() || row.draft.title.length > 240) return ko ? "제목을 확인하세요." : "Check the title.";
+  if (!row.draft.body.trim() || row.draft.body.length > 120_000 || !row.analysis.beats.length) {
+    return ko ? "장면에 대사나 지문을 적어 주세요." : "Add dialogue or action to the script.";
+  }
+  if (incompleteStoryPlan(row.analysis)) return ko ? "64장면 또는 원본 180컷을 넘었어요. 대본을 나눠 주세요." : "Split the script into at most 64 scenes and 180 source panels.";
+  if (!sequencePanelPreview(row, ko)) {
+    const min = minimumPanelCount(row.analysis.beats);
+    return ko ? `목표 컷 수를 확인하세요. 최소 ${min}컷이 필요해요.` : `Check the target. At least ${min} panels are needed.`;
+  }
+  return "";
+}
+
+export function reviewedEpisodes(rows: readonly SequenceEntry[], ko: boolean): EpisodeSequenceDraft[] | null {
+  if (!rows.length || rows.some(row => sequenceEntryIssue(row, ko))) return null;
+  return rows.map(({ number, draft, count }) => ({ ...draft, episodeNumber: number, targetCutCount: Number(count) }));
+}

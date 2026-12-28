@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import {
   STUDIO_PROJECT_FEATURE_SUITE_UPDATED_EVENT,
   ensureStudioProjectFeatureSuite,
+  readStudioProjectFeatureSuite,
   studioProjectFeatureSuiteStorageKey,
   updateStudioProjectFeatureSuite,
   type StudioProjectFeatureSuiteState,
@@ -71,7 +72,15 @@ export function useStudioProjectFeatureSuite(
     };
     const handleStorage = (event: StorageEvent) => {
       if (event.storageArea !== window.localStorage) return;
-      if (matchesStudioProjectStorageEvent(event.key, projectStorageKey)) reload();
+      if (!matchesStudioProjectStorageEvent(event.key, projectStorageKey)) return;
+      try {
+        const next = readStudioProjectFeatureSuite(window.localStorage, projectId);
+        if (!next) { setError(storageError(locale)); return; }
+        setState(next);
+        setError(null);
+      } catch {
+        setError(storageError(locale));
+      }
     };
 
     window.addEventListener(STUDIO_PROJECT_FEATURE_SUITE_UPDATED_EVENT, handleUpdate);
@@ -80,11 +89,15 @@ export function useStudioProjectFeatureSuite(
       window.removeEventListener(STUDIO_PROJECT_FEATURE_SUITE_UPDATED_EVENT, handleUpdate);
       window.removeEventListener("storage", handleStorage);
     };
-  }, [projectId, reload]);
+  }, [projectId, locale, reload]);
 
   const update = useCallback((updater: StudioProjectFeatureSuiteUpdater) => {
     if (typeof window === "undefined" || !projectId.trim()) return null;
     try {
+      if (window.localStorage.getItem(studioProjectFeatureSuiteStorageKey(projectId)) === null) {
+        setError(storageError(locale));
+        return null;
+      }
       const next = updateStudioProjectFeatureSuite(
         window.localStorage,
         projectId,

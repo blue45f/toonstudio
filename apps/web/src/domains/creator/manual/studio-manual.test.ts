@@ -182,6 +182,10 @@ describe("Studio user manual content", () => {
     expect(step("episode-flow", "next-episode", 5)).toContain("회차 순서대로 추가");
     expect(step("episode-flow", "next-episode", 6)).toContain("컷 연결 취소");
     expect(step("episode-flow", "next-episode", 7)).toContain("대본만 삭제");
+    expect(searchManual("여러 화 미리 짜기")[0]?.id).toBe("episode-flow");
+    expect(step("episode-flow", "episode-sequence", 0)).toContain("한 화 기본 컷 수");
+    expect(step("episode-flow", "episode-sequence", 3)).toContain("기획이 하나인 회차 모두 선택");
+    expect(step("episode-flow", "episode-sequence", 4)).toContain("여러 화 컷 추가 취소");
     const cutTools = step("getting-started", "page-cut-count", 0);
     expect(cutTools).toContain("모든 도구 보기");
     expect(cutTools).toContain("컷·말풍선");
@@ -190,7 +194,7 @@ describe("Studio user manual content", () => {
   });
 
   it("documents 2026-12-07 WASM64 brushes, filters, layer tools, unified 3D props, AI DNA, and zero-credit workflow", () => {
-    expect(MANUAL_UPDATED).toBe("2026-12-26");
+    expect(MANUAL_UPDATED).toBe("2026-12-29");
     expect(searchManual("WASM64").map((article) => article.id)).toContain("brushes");
     expect(searchManual("감산 혼색").map((article) => article.id)).toContain("brushes");
     expect(searchManual("임파스토").map((article) => article.id)).toContain("brushes");

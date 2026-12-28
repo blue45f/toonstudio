@@ -35,7 +35,8 @@ import type { EpisodePlanWithSynopsis } from "./studio-episode-synopsis";
 import { buildFactConcordance, loadFactConcordanceSideData, saveFactConcordanceSideData, type FactCheckVerdict, type FactConcordanceSideData } from "./studio-fact-concordance";
 import { STUDIO_FORESHADOW_UPDATED_EVENT, deriveForeshadowDigest, ensureStudioForeshadowLedger, readStudioForeshadowLedger, saveStudioForeshadowSeed, saveStudioForeshadowStatus, type ForeshadowSeed, type ForeshadowStatus, type StudioForeshadowLedgerState } from "./studio-foreshadow-ledger";
 import { currentPlanningEpisodeId } from "./studio-planning-current-episode";
-import { STUDIO_PLANNING_UPDATED_EVENT, ensureStudioProjectPlanning, readStudioProjectPlanning, saveStudioEpisodePlan, writeStudioProjectPlanning, type StudioProjectPlanningState } from "./studio-planning-store";
+import { useProjectPlanning } from "./use-project-planning";
+import { readStudioProjectPlanning, saveStudioEpisodePlan, writeStudioProjectPlanning, type StudioProjectPlanningState } from "./studio-planning-store";
 import { defaultPlotlineTracks, type PlotlineCard } from "./studio-plotline-timeline";
 import { buildReaderReactionQuoteCard, pickReaderReactionMemoTarget } from "./studio-reader-reaction-quote";
 import {
@@ -99,23 +100,6 @@ function safeLoad<T>(reader: () => T): T | null {
   } catch {
     return null;
   }
-}
-
-function useProjectPlanning(projectId: string) {
-  const [planning, setPlanning] = useState<StudioProjectPlanningState | null>(() =>
-    safeLoad(() => ensureStudioProjectPlanning(window.localStorage, projectId)),
-  );
-  useEffect(() => {
-    setPlanning(safeLoad(() => ensureStudioProjectPlanning(window.localStorage, projectId)));
-    const onUpdated = (event: Event) => {
-      if (!(event instanceof CustomEvent)) return;
-      const next = readStudioProjectPlanning(window.localStorage, projectId);
-      if (next) setPlanning(next);
-    };
-    window.addEventListener(STUDIO_PLANNING_UPDATED_EVENT, onUpdated);
-    return () => window.removeEventListener(STUDIO_PLANNING_UPDATED_EVENT, onUpdated);
-  }, [projectId]);
-  return [planning, setPlanning] as const;
 }
 
 function useProjectStorySource(projectId: string) {
@@ -591,6 +575,8 @@ function TimelineSurface({
   readonly onCardsStateChange: (next: readonly PlotlineCard[]) => void;
   readonly onOpenEpisode: (episodeId: string) => void;
 }) {
+  const t = useBilingual("StudioProjectStoryPlanning.timeline");
+  const [saveError, setSaveError] = useState("");
   const [planning, setPlanning] = useProjectPlanning(projectId);
   const [source] = useProjectStorySource(projectId);
   const [lore] = useProjectWorldLore(projectId);
@@ -602,18 +588,27 @@ function TimelineSurface({
   if (!planning) return null;
 
   const handleCardsChange = (nextCards: readonly PlotlineCard[]) => {
-    onCardsStateChange(nextCards);
     const nextPlanning = applyPlotlineCardsToPlanningState(planning, nextCards);
-    if (!nextPlanning) return;
+    if (!nextPlanning) { onCardsStateChange(nextCards); return; }
     try {
+      const latest = readStudioProjectPlanning(window.localStorage, projectId);
+      if (!latest || JSON.stringify(latest) !== JSON.stringify(planning)) {
+        if (latest) setPlanning(latest);
+        setSaveError(t("다른 곳에서 회차 기획이 바뀌었어요. 최신 내용을 확인하고 다시 옮겨 주세요.", "Episode plans changed elsewhere. Review them and try again."));
+        return;
+      }
       setPlanning(writeStudioProjectPlanning(window.localStorage, nextPlanning, window));
+      setSaveError("");
+      onCardsStateChange(nextCards);
     } catch {
-      // 저장 실패 시에도 현재 타임라인 카드 배치는 유지한다.
+      onCardsStateChange(nextCards);
+      setSaveError(t("카드 배치를 저장하지 못했어요. 이 화면에만 남아 있어요.", "Card positions were not saved. They remain on this screen."));
     }
   };
 
   return (
     <div className="space-y-6">
+      {saveError && <p role="alert" className="text-sm text-bad">{saveError}</p>}
       <LazyPlotlineTimeline season={planning.season} plans={planning.plans} tracks={tracks} cards={reconciledCards} characters={characters} locations={locations} onCardsChange={handleCardsChange} onSelectEpisode={onOpenEpisode} />
       <LazyPlotlineMatrixPanel projectId={projectId} season={planning.season} plans={planning.plans} tracks={tracks} cards={reconciledCards} characters={characters} onOpenEpisode={onOpenEpisode} />
       {lore ? (

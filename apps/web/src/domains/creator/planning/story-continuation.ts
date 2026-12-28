@@ -13,6 +13,8 @@ export interface StoryContinuationSource {
 }
 export interface StoryDraft {
   readonly episodeId?: string;
+  readonly episodeNumber?: number;
+  readonly targetCutCount?: number;
   readonly title: string;
   readonly body: string;
 }
@@ -25,8 +27,14 @@ export interface StoryContinuationInput {
   readonly ko: boolean;
 }
 
-export function nextChapterNumber(chapters: readonly { title: string }[]): number {
-  return chapters.reduce((next, { title }) => {
+export interface EpisodeSequenceDraft extends StoryDraft {
+  readonly episodeNumber: number;
+  readonly targetCutCount: number;
+}
+
+export function nextChapterNumber(chapters: readonly { title: string; episodeNumber?: number }[]): number {
+  return chapters.reduce((next, { title, episodeNumber }) => {
+    if (episodeNumber !== undefined && Number.isSafeInteger(episodeNumber) && episodeNumber > 0) return Math.max(next, episodeNumber + 1);
     const match = /^(?:(?:제\s*)?(\d{1,5})\s*화|(?:chapter|episode|ep\.?)\s*(\d{1,5})\b)/iu.exec(title.trim());
     return match ? Math.max(next, Number(match[1] ?? match[2]) + 1) : next;
   }, chapters.length + 1);
@@ -91,12 +99,12 @@ function continuationLines(body: string): string[] {
   return lines.filter(line => !PRODUCTION_NOTE.test(line));
 }
 
-function recentScript(body: string, length: number): string {
+export function recentScript(body: string, length: number): string {
   return continuationLines(body).join("\n").trimEnd().slice(-length);
 }
 
 /** 빠른 콘티와 ‘내 이야기’에서 온 대본의 마지막 줄은 효과음이나 대사 후보일 수 있다. */
-export function storyEnding(source: StoryContinuationSource): string {
+export function storyEnding(source: StoryContinuationSource, wholeLine = false): string {
   if (source.nextOpening?.trim()) return compact(source.nextOpening);
   const lines = continuationLines(source.body);
   for (let i = lines.length - 1; i >= 0; i--) {
@@ -112,6 +120,7 @@ export function storyEnding(source: StoryContinuationSource): string {
       const prefix = named ? content.slice(0, -named.text.length).replace(/\s+/gu, " ") : "";
       return tail(content, 180, prefix + quote);
     }
+    if (wholeLine) return tail(content, 180);
     const lastSentence = content.split(/(?<=[.!?。！？])\s+/u).at(-1);
     return tail(lastSentence || content, 180);
   }

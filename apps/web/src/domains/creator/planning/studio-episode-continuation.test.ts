@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { appendStudioEpisodeDraft, episodeContinuationSource, episodeDisplayTitle, episodeSynopsisDraft, scriptFromEpisodePlan } from "./studio-episode-continuation";
+import { appendStudioEpisodeDraft, episodeContinuationSource, episodeDisplayTitle, episodeSynopsisDraft, readPlannedScripts, scriptFromEpisodePlan } from "./studio-episode-continuation";
 import { ensureStudioProjectPlanning, readStudioProjectPlanning, writeStudioProjectPlanning } from "./studio-planning-store";
 
 const project = "episode-planning";
@@ -8,6 +8,57 @@ const draft = { title: "2화 · 돌아오는 소리", body: "무전기가 울린
 beforeEach(() => localStorage.clear());
 
 describe("다음 화 줄거리 기획", () => {
+  it("현재 화 수정과 세 편을 한 번만 쓰고 한 컷짜리 대본과 대사 형식을 그대로 불러온다", () => {
+    const current = ensureStudioProjectPlanning(localStorage, project);
+    const original = current.plans[0];
+    if (!original) throw new Error("첫 기획이 필요합니다.");
+    const source = { ...original, synopsis: "주파수가 달라졌다." };
+    const drafts = [
+      { title: "한 컷", body: "도착했다. 앞을 본다. 문이 열린다.", episodeNumber: 2, targetCutCount: 1 },
+      { title: "소리", body: "장면 1 — 골목\n7컷: 서연: “지금\n어디야?”\n\n장면 2 — 골목 끝\n유리: “여기.”", episodeNumber: 3, targetCutCount: 2 },
+      { ...draft, episodeNumber: 4, targetCutCount: 40 },
+    ];
+    const storage = {
+      getItem: (key: string) => localStorage.getItem(key), removeItem: (key: string) => localStorage.removeItem(key),
+      setItem: vi.fn((key: string, value: string) => localStorage.setItem(key, value)),
+    };
+    const saved = appendStudioEpisodeDraft(storage, current, source, drafts);
+    if (!saved) throw new Error("세 편을 저장하지 못했어요.");
+    expect(storage.setItem).toHaveBeenCalledOnce();
+    expect(saved.planning.season.revision).toBe(current.season.revision + 1);
+    expect(saved.planning.plans[0]).toEqual({ ...source, revision: original.revision + 1 });
+    expect(saved.planning.plans[2]?.openingHook).toBe("7컷: 서연: “지금\n어디야?”");
+    expect(saved.episodeId).toBe(saved.planning.plans.at(-1)?.episodeId);
+    expect(readPlannedScripts(project, 2, true, 3).map(({ script, plan }) => ({
+      title: script.title, body: script.body, episodeNumber: plan.episodeNumber, targetCutCount: plan.targetCutCount,
+    }))).toEqual(drafts);
+    expect(appendStudioEpisodeDraft(storage, current, source, drafts)).toBeNull();
+    expect(storage.setItem).toHaveBeenCalledOnce();
+  });
+
+  it("중간 화의 분량이나 번호가 틀리면 현재 화 수정도 쓰지 않는다", () => {
+    const current = ensureStudioProjectPlanning(localStorage, project);
+    const original = current.plans[0];
+    if (!original) throw new Error("첫 기획이 필요합니다.");
+    const source = { ...original, synopsis: "안전하게 남길 내용" };
+    const first = { ...draft, episodeNumber: 2, targetCutCount: 5 };
+    const second = { ...draft, episodeNumber: 3, targetCutCount: 8 };
+    const cases = [{ episodeNumber: 2 }, { episodeNumber: 5 }, { targetCutCount: 1 }, { targetCutCount: 1.5 },
+      { targetCutCount: 181 }, { title: "" }, { body: "장면 1 — 빈 장면" }, { episodeId: "existing" }];
+    for (const patch of cases) {
+      expect(appendStudioEpisodeDraft(localStorage, current, source, [first, { ...second, ...patch }])).toBeNull();
+    }
+    expect(readStudioProjectPlanning(localStorage, project)).toEqual(current);
+  });
+
+  it("뒷문이 열리는 것과 문이 열리는 것을 다른 사건으로 구분한다", () => {
+    const plan = ensureStudioProjectPlanning(localStorage, project).plans[0];
+    if (!plan) throw new Error("첫 기획이 필요합니다.");
+    const body = scriptFromEpisodePlan({ ...plan, synopsis: "뒷문이 열린다.", turningPoints: ["문이 열린다."] }, true)?.body;
+    expect(body).toContain("뒷문이 열린다.");
+    expect(body).toMatch(/\n문이 열린다\./u);
+  });
+
   it("목록과 대본에 회차 번호를 한 번만 붙이고 작가가 적어 둔 부제도 유지한다", () => {
     const label = (title: string) => episodeDisplayTitle({ episodeNumber: 2, title });
     expect(label("2화")).toBe("2화");

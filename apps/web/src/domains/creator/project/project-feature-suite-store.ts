@@ -54,8 +54,18 @@ function record(value: unknown): Record<string, unknown> | null {
     : null;
 }
 
-function arrayOr<T>(value: unknown, fallback: readonly T[]): readonly T[] {
-  return Array.isArray(value) ? value as readonly T[] : fallback;
+function hasReadablePanels(value: unknown): value is readonly StudioStoryBeat[] {
+  if (!Array.isArray(value)) return false;
+  const ids = new Set<string>();
+  for (const item of value) {
+    const beat = record(item);
+    if (!beat || typeof beat.id !== "string" || !beat.id.trim() || ids.has(beat.id)
+      || typeof beat.sceneId !== "string" || !Number.isSafeInteger(beat.order)
+      || typeof beat.summary !== "string" || typeof beat.dialogue !== "string"
+      || !Array.isArray(beat.characterIds)) return false;
+    ids.add(beat.id);
+  }
+  return true;
 }
 
 export function studioProjectFeatureSuiteStorageKey(projectId: string): string {
@@ -119,7 +129,7 @@ export function readStudioProjectFeatureSuite(
   if (!raw) return null;
   try {
     const parsed = record(JSON.parse(raw));
-    if (!parsed || parsed.schemaVersion !== 1 || parsed.projectId !== id) return null;
+    if (!parsed || parsed.schemaVersion !== 1 || parsed.projectId !== id || !hasReadablePanels(parsed.storyBeats)) return null;
     const defaults = createDefaultStudioProjectFeatureSuite(id);
     const design = record(parsed.design);
     // 아는 칸만 옮긴다. 예전 화면이 저장해 둔 예시 말풍선·3D 방·독자 기록은 다음 저장 때 사라진다.
@@ -129,7 +139,7 @@ export function readStudioProjectFeatureSuite(
       updatedAt: typeof parsed.updatedAt === "string" && Number.isFinite(Date.parse(parsed.updatedAt))
         ? parsed.updatedAt
         : defaults.updatedAt,
-      storyBeats: arrayOr<StudioStoryBeat>(parsed.storyBeats, defaults.storyBeats),
+      storyBeats: parsed.storyBeats,
       design: {
         template: record(design?.template)
           ? design?.template as unknown as StudioTemplateDefinition
@@ -169,6 +179,9 @@ export function ensureStudioProjectFeatureSuite(
 ): StudioProjectFeatureSuiteState {
   const current = readStudioProjectFeatureSuite(storage, projectId);
   if (current) return current;
+  if (storage.getItem(studioProjectFeatureSuiteStorageKey(projectId)) !== null) {
+    throw new Error("저장한 컷 계획을 읽지 못해 새 계획을 만들지 않았어요.");
+  }
   const initial = createDefaultStudioProjectFeatureSuite(projectId);
   return writeStudioProjectFeatureSuite(storage, initial);
 }
@@ -180,8 +193,12 @@ export function updateStudioProjectFeatureSuite(
   target?: StudioProjectFeatureSuiteEventTarget,
 ): StudioProjectFeatureSuiteState {
   const id = normalizedProjectId(projectId);
-  const current = ensureStudioProjectFeatureSuite(storage, id);
+  const key = studioProjectFeatureSuiteStorageKey(id);
+  const before = storage.getItem(key);
+  const current = before === null ? createDefaultStudioProjectFeatureSuite(id) : readStudioProjectFeatureSuite(storage, id);
+  if (!current) throw new Error("기존 컷 계획을 확인할 수 없어요.");
   const updated = updater(current);
+  if (storage.getItem(key) !== before) throw new Error("편집 중에 컷 계획이 바뀌었어요.");
   if (updated.projectId !== id) {
     throw new Error("A feature-suite update cannot change project identity.");
   }

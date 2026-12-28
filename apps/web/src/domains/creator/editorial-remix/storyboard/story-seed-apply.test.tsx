@@ -15,6 +15,7 @@ import {
   handoffFreshIdeasScriptToEditor,
   undoFreshIdeasPlanningApply,
 } from "../../planning/story-seed-planning-apply-bridge";
+import { appendStudioEpisodeDraft } from "../../planning/studio-episode-continuation";
 import { StudioProjectStoryPlanning } from "../../planning/StudioProjectStoryPlanning";
 import {
   ensureStudioProjectPlanning,
@@ -109,6 +110,35 @@ describe("Fresh Ideas quality inspector, hybrid seed export, and non-destructive
     fireEvent.click(screen.getByTestId("fresh-ideas-export-hybrid-seed-btn"));
     await waitFor(() => expect(onExportStorySeed).toHaveBeenCalledTimes(1));
     expect(onExportStorySeed.mock.calls[0]?.[0]?.lensLabelKo).toContain("+");
+  });
+
+  it("현재 화를 고쳐 다음 세 화와 함께 저장한 뒤에는 이전 시드로 기획과 컷을 되돌리지 않는다", () => {
+    const storage = window.localStorage;
+    const projectId = "seed-episode-sequence";
+    const first = ensureStudioProjectPlanning(storage, projectId).plans[0];
+    const bundle = ingestFreshIdeasSources([{
+      id: "library", title: "봉인된 서고", kind: "article", content: "서연이 침수 도서관에서 봉인된 서고의 열쇠를 발견한다.",
+    }]);
+    const lenses = generateFiveOrthogonalLenses(bundle, deconstructFreshIdeasThesis(bundle));
+    const lens = lenses[0];
+    if (!first || !lens) throw new Error("첫 화와 아이디어가 필요해요.");
+    const { nextPlanning, undoToken } = applyFreshIdeasSeedToProjectPlanning({
+      storage, projectId, episodeId: first.episodeId,
+      payload: buildFreshIdeasStorySeedPayload({
+        sourceTitle: first.title, lens, lenses, targetPersonaKo: bundle.targetPersonaKo, register: "haeyo", preservedUrls: [],
+      }),
+    });
+    const applied = nextPlanning?.plans[0];
+    if (!nextPlanning || !applied) throw new Error("시드를 반영하지 못했어요.");
+    const edited = { ...applied, synopsis: "열쇠를 다시 숨긴다.", readerReactionMemo: "도입부 유지" };
+    const saved = appendStudioEpisodeDraft(storage, nextPlanning, edited, [2, 3, 4].map(episodeNumber => ({
+      episodeNumber, title: `${episodeNumber}화`, body: `서연이 ${episodeNumber}번째 문을 연다.`, targetCutCount: 5,
+    })));
+    if (!saved) throw new Error("다음 세 화를 저장하지 못했어요.");
+    const suite = readStudioProjectFeatureSuite(storage, projectId);
+    expect(undoFreshIdeasPlanningApply(storage, undoToken)).toBeNull();
+    expect(readStudioProjectPlanning(storage, projectId)).toEqual(saved.planning);
+    expect(readStudioProjectFeatureSuite(storage, projectId)).toEqual(suite);
   });
 
   it("applies Fresh Ideas seeds & 4-cut packets non-destructively to episode plans, living spec proposals, and storyBeats with 1-click Undo", () => {
