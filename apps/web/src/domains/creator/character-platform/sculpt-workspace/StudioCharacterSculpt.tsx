@@ -30,6 +30,7 @@ import { useCharacterPlatformWorkbench } from "../ui/use-character-platform-work
 import { CharacterPlatformWorkbench } from "../ui/CharacterPlatformWorkbench";
 import { STUDIO_FOCUS_RING } from "../../studio-panel-ui";
 import { isStudioFloorPropEntry, studioFloorPropId } from "../../contracts/studio-floor-prop";
+import { inspectStudioShared3dCharacterCompatibility } from "../../workspace/studio-3d-character-compatibility-inspection";
 import { StudioSurfaceErrorBoundary } from "../../workspace/StudioSurfaceErrorBoundary";
 import { CharacterGraphicsGate } from "./CharacterGraphicsGate";
 import { linkStudioVrmCapturedScene } from "../../vrm/studio-vrm-captured-scene";
@@ -65,6 +66,7 @@ import { useStudioCharacterAssets } from "./use-studio-character-assets";
 import { useCharacterShaperBinding } from "./useCharacterSculptBinding";
 
 import type { CharacterShaperOutputTarget } from "./character-sculpt-ui-contract";
+import type { StudioVrmSceneDocument } from "../../contracts/studio-vrm-scene-document";
 import type { StudioVrmPoserProps } from "../../vrm/StudioVrmPoserTypes";
 import type { VrmLibraryEntry } from "../../vrm/vrm-library";
 import type { RefObject } from "react";
@@ -73,6 +75,26 @@ import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
 
 export type { StudioVrmPoserProps } from "../../vrm/StudioVrmPoserTypes";
+
+function furniturePlacementIssue(scene: StudioVrmSceneDocument, bt: ReturnType<typeof useBilingual>) {
+  const { previewOmissions } = inspectStudioShared3dCharacterCompatibility(scene);
+  if (!previewOmissions.length) return null;
+  const actions = previewOmissions.map(({ code }) => {
+    switch (code) {
+      case "mannequin-material": return bt("‘중립 데생 인형 보기’를 꺼 주세요.", "Turn off Neutral drawing mannequin view.");
+      case "physics": return bt("흔들림 물리에서 ‘물리 초기화’를 눌러 주세요.", "Reset hair and clothing physics.");
+      case "rig-constraints": return bt("실시간 IK 고정점을 해제해 주세요.", "Release the live IK pins.");
+      case "props": return bt("착용하거나 손에 든 소품을 확인하고 해제해 주세요.", "Check and remove equipped or held props.");
+      case "scene-props": return bt("인물 편집기에 배치한 장면 소품을 빼 주세요.", "Remove scene props from the character editor.");
+      case "wardrobe": return bt("옷장 레이어 변경을 되돌려 주세요.", "Undo the wardrobe layer changes.");
+      case "costume": return bt("의상 조립 변경을 되돌려 주세요.", "Undo the costume changes.");
+      case "avatar-forge": return bt("아바타 조형 변경을 되돌려 주세요.", "Undo the avatar sculpting changes.");
+      case "surface-paint": return bt("표면 채색 변경을 되돌려 주세요.", "Undo the surface paint changes.");
+    }
+  });
+  return [bt("가구와 함께 배치할 수 없어 원고를 변경하지 않았어요. 고급 편집에서 설정을 확인해 주세요.",
+    "The character can’t be placed with furniture yet. The page is unchanged. Check Advanced editing."), ...actions].join(" ");
+}
 
 const RETURN_BUTTON_CLASS = cn(
   "inline-flex min-h-11 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl border border-accent/55 bg-panel/95 px-3 text-[0.75rem] font-semibold text-accent shadow-sm [word-break:keep-all]",
@@ -380,7 +402,10 @@ function StudioCharacterShaperSurface({ outputTarget = "canvas", onInsertLtLayer
     && typeof h.handleInsertForBackground === "function"
     ? (entryId: string) => {
       if (!isStudioFloorPropEntry(entryId) || h.vrmPropItems.some(({ propId }: { propId: string }) => studioFloorPropId(propId) === entryId)) return;
-      void h.handleInsertForBackground((src: string) => onOpenBackground(src, undefined, undefined, entryId));
+      void h.handleInsertForBackground(
+        src => onOpenBackground(src, undefined, undefined, entryId),
+        scene => furniturePlacementIssue(scene, bt),
+      );
     }
     : undefined;
   const variantHost = {

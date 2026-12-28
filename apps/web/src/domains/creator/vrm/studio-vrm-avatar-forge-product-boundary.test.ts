@@ -101,7 +101,7 @@ describe("Avatar Forge v4 product integration boundary", () => {
     expect(character).toMatch(/const stageCast = cast && !destination \? groundSeatedStageLead\(cast, h\.vrm\?\.scene\) : undefined;\s*return h\.handleInsertForBackground/u);
     expect(place).toContain("if (stageCast) onOpenBackground(src, undefined, stageCast);");
     expect(place).toContain("else onOpenBackground(src, destination);");
-    expect(bindings).toMatch(/handleInsertForBackground:.*=> handleInsertFrame\(undefined, onAccepted\)/u);
+    expect(bindings).toMatch(/handleInsertForBackground:.*=>\s*handleInsertFrame\(undefined, onAccepted, checkScene\)/u);
   });
 
   it("fails capture closed on stale or unrecoverable proportion authority", () => {

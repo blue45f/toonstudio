@@ -654,6 +654,34 @@ it("소품 준비부터 원고 수락까지 실행 취소·다시 실행을 막�
   }
 });
 
+it("가구와 함께 배치할 수 없으면 캡처와 원고 저장 전에 멈추고 다음 일반 전송은 허용한다", async () => {
+  const view = await attachmentViewport([]);
+  const h = view.host, next = vi.fn();
+  const pixels = vi.spyOn(raster, "captureStudioVrmRgba").mockReturnValue(new Uint8ClampedArray(4));
+  const png = vi.spyOn(raster, "encodeStudioVrmCapturePngDataUrl").mockResolvedValue("data:image/png;base64,AAAA");
+  try {
+    const state = await view.commit();
+    state.advance(16);
+    act(() => h().setMannequinMode(true));
+    await act(async () => { await h().handleInsertForBackground(next, scene => scene.appearance.mannequin ? "마네킹 해제" : null); });
+    await act(async () => { await vi.waitFor(() => expect(h().captureOperationRef.current).toBeNull()); });
+    expect(h().error).toBe("마네킹 해제");
+    expect(h().mannequinMode).toBe(true);
+    expect(h().isCapturing).toBe(false);
+    expect(view.onInsert).not.toHaveBeenCalled();
+    expect(next).not.toHaveBeenCalled();
+    expect(pixels).not.toHaveBeenCalled();
+    await act(async () => { await h().handleInsertForBackground(next); });
+    await act(async () => { await vi.waitFor(() => expect(next).toHaveBeenCalledOnce()); });
+    expect(view.onInsert).toHaveBeenCalledOnce();
+    expect(pixels).toHaveBeenCalledOnce();
+  } finally {
+    pixels.mockRestore();
+    png.mockRestore();
+    await view.close();
+  }
+});
+
 it("취소한 캡처의 대기가 뒤늦게 끝나도 새 삽입의 대기 안내와 잠금을 유지한다", async () => {
   const phone = delayProp();
   const view = await attachmentViewport([prop("smartphone")]);

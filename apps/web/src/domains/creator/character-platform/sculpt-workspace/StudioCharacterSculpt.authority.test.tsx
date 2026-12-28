@@ -5,6 +5,7 @@ import { Group } from "three";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { createAvatarForgeState } from "../../vrm/studio-vrm-avatar-forge";
+import { createDefaultStudioVrmSceneDocument, normalizeStudioVrmSceneDocument } from "../../contracts/studio-vrm-scene-document";
 import { serializeFullVrmState, type FullVrmState } from "../../vrm/studio-vrm-poser-utils";
 import { DEFAULT_VRM_PROP_RIG_METRICS, type VrmPropMetricBone, type VrmPropRigMetrics } from "../../vrm/studio-vrm-prop-rig";
 import { createPropInstance, serializeVrmProps, type PropInstance } from "../../vrm/studio-vrm-props";
@@ -19,7 +20,7 @@ import type { StudioVrmPoserHost } from "../../vrm/StudioVrmPoserHost";
 const observed = vi.hoisted(() => ({ binding: null as CharacterShaperBinding | null, workbench: null as CharacterPlatformWorkbenchState | null,
   host: null as CharacterOutputHost | null, loadAdvanced: vi.fn((_name: string) => true), error: vi.fn(),
   handModel: null as "right" | "both" | null, initialItems: [] as PropInstance[],
-  requestStage: vi.fn((_accept: (src: string) => void) => undefined), hasLibrary: false, idleAnimation: false,
+  requestStage: vi.fn<StudioVrmPoserHost["handleInsertForBackground"]>(), hasLibrary: false, idleAnimation: false,
   advancedPropEdit: vi.fn(), applyHandPosePreset: vi.fn(), setFingerEdits: vi.fn(),
   rows: new Map<string, string>(), documentLoads: 0, locks: [] as string[][] }));
 
@@ -131,7 +132,22 @@ it.each(["기본", "고급"])("%s 편집에서 저장이 승인된 뒤에만 가
   expect(onOpenBackground).not.toHaveBeenCalled();
   expect(host.vrmPropItems).toEqual([]);
   expect(observed.advancedPropEdit).not.toHaveBeenCalled();
-  observed.requestStage.mock.calls[0]![0]("저장한 인물");
+  const [accept, check] = observed.requestStage.mock.calls[0] ?? [];
+  if (!accept || !check) throw new Error("저장 전 가구 호환성 검사 누락");
+  const scene = createDefaultStudioVrmSceneDocument();
+  const blocked = check({ ...scene, appearance: { ...scene.appearance, mannequin: true },
+    physics: { ...scene.physics, windStrength: 0.5 } });
+  expect(blocked).toContain("원고를 변경하지 않았어요");
+  expect(blocked).toContain("중립 데생 인형 보기");
+  expect(blocked).toContain("물리 초기화");
+  expect(check({ ...scene, sceneProps: [{ id: "chair" }] })).toContain("장면 소품");
+  expect(onOpenBackground).not.toHaveBeenCalled();
+  const mug = createPropInstance("mug", "held-mug");
+  if (!mug) throw new Error("손에 든 머그컵 누락");
+  const supported = normalizeStudioVrmSceneDocument({ ...scene, props: serializeVrmProps([mug]) });
+  expect(supported.props).toMatchObject({ items: [{ uid: mug.uid }] });
+  expect(check(supported)).toBeNull();
+  accept("저장한 인물");
   expect(onOpenBackground).toHaveBeenCalledWith("저장한 인물", undefined, undefined, "stage-prop-school-desk");
 });
 
