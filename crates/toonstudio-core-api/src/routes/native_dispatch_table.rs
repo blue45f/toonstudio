@@ -96,16 +96,10 @@ pub(super) fn route_native_request(
             }
             Ok(None)
         }
-        Some("health") => health::handle(
-            req,
-            &state.config,
-            db,
-            pg_read,
-            state.pg_rw.as_deref(),
-            &state.rust_db_backend,
-            rust_db_auth,
-            state.trusted_upstream_outbound.as_ref(),
-        ),
+        Some("health") => {
+            let load = state.realtime_hub.crdt_node_load_snapshot(crate::crypto::unix_timestamp_ms());
+            health::handle_with_crdt_load(req, &state.config, db, pg_read, state.pg_rw.as_deref(), &state.rust_db_backend, rust_db_auth, state.trusted_upstream_outbound.as_ref(), Some(&load))
+        }
         Some("auth") => {
             if path.starts_with("/api/auth/sso/") {
                 if state.config.is_pg17_domain_enabled("organization-sso") {
