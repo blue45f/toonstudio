@@ -73,6 +73,7 @@ function CharacterShaperShelfContent({
   const searchId = useId();
   const filtersId = useId();
   const garmentHintId = useId();
+  const garmentWarningId = useId();
   const [filtersOpen, setFiltersOpen] = useState(false);
   const searchRef = useRef<HTMLInputElement>(null);
   const filterRef = useRef<HTMLButtonElement>(null);
@@ -140,6 +141,7 @@ function CharacterShaperShelfContent({
   });
   const filtering = query.trim().length > 0 || tag !== null || collection !== "all" || onlyAvailable;
   const visible = slot === "pose" ? arrangeCharacterPoseShelf(matches, poseGroup, filtering) : matches;
+  const showGarmentWarning = hasExperimentalGarments && visible.some(entry => entry.apply.kind === "wardrobe");
   const singlePose = phone && slot === "pose" && visible.length === 1;
   const roles = binding.roleLooks;
   const hasRoles = Boolean(roles) && (slot === "face-shape" || slot === "body" || slot === "hair" || hasExperimentalGarments);
@@ -559,8 +561,8 @@ function CharacterShaperShelfContent({
             </div>
           </section>
         ) : null}
-        {phone && hasExperimentalGarments && visible.some(entry => entry.apply.kind === "wardrobe") ? (
-          <p data-character-outfit-warning="" className="px-2 pt-1 text-xs font-semibold text-warn">
+        {showGarmentWarning ? (
+          <p id={garmentWarningId} data-character-outfit-warning="" className="px-3 pt-1 text-xs font-semibold leading-relaxed text-warn break-keep">
             {bt("실험 의상 · 원고 적용 전 형태 확인", "Experimental outfits · Check the fit before applying")}
           </p>
         ) : null}
@@ -569,7 +571,7 @@ function CharacterShaperShelfContent({
           : visible.length === 0 ? <div className="p-3"><StudioEmptyState icon={<Search size={18} aria-hidden />} title={emptyTitle}
             description={collection === "favorites" ? "모두에서 카드 아래 별을 눌러 추가하거나 다른 필터를 해제해 보세요." : "다른 검색어를 입력하거나 필터를 해제해 보세요."}
             action={<button type="button" onClick={clearFilters} className={cn("inline-flex min-h-11 items-center rounded-lg border border-line bg-card px-3 text-[0.75rem] font-semibold text-fg-2 hover:bg-raised hover:text-fg", STUDIO_FOCUS_RING)}>검색·필터 지우기</button>} /></div>
-          : <div ref={gridRef} role="group" aria-label={`${slotLabel} 프리셋`} data-character-shaper-grid="true" data-character-shaper-grid-columns={columns} className={cn("grid items-start gap-2 p-3", columns === 3 ? "grid-cols-3" : "grid-cols-2")}>
+          : <div ref={gridRef} role="group" aria-label={`${slotLabel} 프리셋`} aria-describedby={showGarmentWarning ? garmentWarningId : undefined} data-character-shaper-grid="true" data-character-shaper-grid-columns={columns} className={cn("grid items-start gap-2 p-3", columns === 3 ? "grid-cols-3" : "grid-cols-2")}>
             {visible.map((entry, index) => {
               const isFavorite = favoriteSet.has(entry.id);
               const clip = clipCopy(entry);
@@ -578,7 +580,6 @@ function CharacterShaperShelfContent({
                 : clip?.action("{clip} 즐겨찾기 추가", "Add {clip} to favorites");
               return (
                 <div key={entry.id} data-character-single-pose={singlePose || undefined} className="group/card relative min-w-0">
-                  {!phone && entry.apply.kind === "wardrobe" ? <p className="mb-1 text-xs font-semibold text-warn">실험 의상 · 원고 적용 전 형태 확인</p> : null}
                   <CharacterSlotCard handSide={binding.handSide} entry={entry} display={clip} availability={presentAvailability(entry)} selected={isCharacterEntrySelected(binding.recipe, entry)}
                     temporarilyLocked={comparingHands} previewed={binding.previewEntryId === entry.id} compact={compact}
                     tabIndex={index === rovingIndex ? 0 : -1} onCommit={commitEntry} onHover={onHoverEntry}
