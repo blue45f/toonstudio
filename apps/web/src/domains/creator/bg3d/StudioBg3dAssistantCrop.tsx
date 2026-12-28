@@ -101,8 +101,8 @@ export function StudioBg3dAssistantCrop({
     }
     const subjects = actors.length === 1 ? resolveStageCast(h) : null;
     const current = readFraming();
-    const anchor = current && current.actorKeys[0] === actors[0]?.key && current.aspectRatio === aspectRatio
-      ? current.portrait?.anchor : undefined;
+    const anchor = current?.actorKeys.length === 1 && current.actorKeys[0] === actors[0]?.key && current.aspectRatio === aspectRatio
+      ? current.anchor : undefined;
     const shot = subjects?.pair.length === 1 && subjects.pair[0]?.key === actors[0]?.key
       ? resolveStageCameraShot(h, subjects, "figure", anchor) : null;
     const camera = shot ? shot.camera : fitStageCast(h, actors);
@@ -112,7 +112,7 @@ export function StudioBg3dAssistantCrop({
     }
     const next: StageActorFraming | undefined = shot ? {
       choice: "figure", actorKeys: actors.map(actor => actor.key), aspectRatio,
-      portrait: { anchor, view: shot.camera }, review: readPortraitReview(shot, h.readLocationAlignment),
+      anchor, view: shot.camera, review: readPortraitReview(shot, h.readLocationAlignment),
     } : undefined;
     onApplied(next);
     setNotice(next?.review ? null : { framing: next, text: bt("지금 보이는 인물을 전신으로 담았어요.", "Framed the full cast in view.") });
@@ -124,7 +124,7 @@ export function StudioBg3dAssistantCrop({
       setNotice({ framing: pending, text: live ? unavailable : changed });
       return;
     }
-    const shot = resolveStageCameraShot(h, live, pending.choice, pending.portrait?.anchor);
+    const shot = resolveStageCameraShot(h, live, pending.choice, pending.anchor);
     if (!shot) {
       setNotice({ framing: pending, text: bt("인물이 보이도록 배치를 확인하고 다시 시도해 주세요.", "Check that the actors are visible and try again.") });
       return;
@@ -134,8 +134,7 @@ export function StudioBg3dAssistantCrop({
       return;
     }
     const next = {
-      ...pending, aspectRatio, review: readPortraitReview(shot, h.readLocationAlignment),
-      ...(pending.portrait && { portrait: { ...pending.portrait, view: shot.camera } }),
+      ...pending, aspectRatio, view: shot.camera, review: readPortraitReview(shot, h.readLocationAlignment),
     };
     onApplied(next);
     setNotice({ framing: next, text: shot.usedFullBodyFallback

@@ -2,6 +2,7 @@
 import { describe, expect, it, vi } from "vitest";
 import type { BgPrimitive } from "../studio-background-3d-primitives";
 import type { BgCustomModelInstance } from "../workspace/background-3d-model";
+import type { StudioBg3dCutCopy } from "../workspace/shared-3d-insert-contract";
 import { appendStageDialogueSequence, type StageDialogueSequence } from "./studio-stage-dialogue-sequence";
 import { attachStudioBg3dEditorShotHost } from "./studio-bg3d-editor-shot-host";
 import type { StudioBg3dShotBatchExportRunContext } from "./studio-bg3d-shot-batch-export-run";
@@ -11,6 +12,11 @@ import { createStudioBg3dCaptureBackgroundSnapshot } from "./studio-bg3d-capture
 import { adaptStudioBg3dRuntimeToDocument } from "./studio-bg3d-scene-runtime";
 import type { StudioBg3dHistorySnapshot } from "./studio-bg3d-editor-derivations";
 import type { StudioBg3dEditorHostBag } from "./studio-bg3d-editor-host-bag";
+
+function copyDestination(previewAspectRatio: number | null): StudioBg3dCutCopy {
+  const page = { id: "page", canvasW: 720, canvasH: 1280, bg: "#fff", bgGrad: null, groups: [], elements: [] };
+  return { source: { page, bundleId: "backdrop" }, frameId: null, previewAspectRatio };
+}
 
 function fixture() {
   const primitives: BgPrimitive[] = [{ id: "hidden-box", kind: "box", position: [0, 0, 0], rotation: [0, 0, 0],
@@ -80,6 +86,21 @@ describe("저장한 구도의 카메라와 삽입 비율", () => {
     },
   );
 
+  it.each([9 / 16, null])("복사 도중 불러온 비율 %s을 원본에 기록하지 않는다", ratio => {
+    const { host, recall, document, commitHistory } = setup();
+    const cutCopy = copyDestination(1);
+    const setCutCopy = vi.fn();
+    Object.assign(host, { cutCopy, setCutCopy });
+    expect(recall(25, Number.NaN)).toBe(false);
+    expect(setCutCopy).not.toHaveBeenCalled();
+    expect(recall(25, ratio)).toBe(true);
+    expect(setCutCopy).toHaveBeenCalledExactlyOnceWith({ ...cutCopy, previewAspectRatio: ratio });
+    const [, , after, before] = commitHistory.mock.calls[0];
+    expect(after.camera.fovDegrees).toBe(25);
+    expect(before.document.output).toEqual(document.output);
+    expect(after.output).toEqual(document.output);
+  });
+
   it("비율 미지정은 현재 삽입 비율을 유지하며 손상된 비율은 카메라까지 거절한다", () => {
     const { document, recall, commitHistory, setters } = setup();
     expect(recall(18, Number.NaN)).toBe(false);
@@ -91,10 +112,11 @@ describe("저장한 구도의 카메라와 삽입 비율", () => {
 });
 
 describe("세 구도가 하나인 대화 컷", () => {
-  function setup() {
+  function setup(originalRatio?: number) {
     const f = fixture();
     const document = {
-      ...f.document, shots: [{ id: "prior", name: "기존 구도", camera: f.document.camera }], activeShotId: "prior",
+      ...f.document, output: { ...f.document.output, exportAspectRatio: originalRatio },
+      shots: [{ id: "prior", name: "기존 구도", camera: f.document.camera }], activeShotId: "prior",
     };
     const host = Object.assign(f.host, {
       sceneBaseDocument: document, captureInFlightRef: { current: false }, cameraLensGestureBeforeViewRef: { current: null },
@@ -108,16 +130,21 @@ describe("세 구도가 하나인 대화 컷", () => {
     return { ...f, document, host, sequence, run: () => Reflect.apply(save, host, [sequence]) as unknown };
   }
 
-  it("편집기 포트가 도우미의 구도 PNG와 정밀 편집의 고급 출력을 서로 다른 요청으로 연결한다", async () => {
-    const { host, commitHistory, setters, document, sequence } = setup();
+  it("현재 파일만 복사할 컷 비율로 촬영하고 구도 PNG와 고급 출력에는 저장한 비율을 유지한다", async () => {
+    const { host, commitHistory, setters, document, sequence } = setup(9 / 16);
     const scene = appendStageDialogueSequence(document, sequence);
     if (!scene?.shots) throw new Error("대화 컷을 만들지 못했습니다.");
     const ids = scene.shots.slice(1).map(shot => shot.id);
     const render = vi.fn((context: StudioBg3dShotBatchExportRunContext) => async () => {
-      expect(context.readCurrentCanonicalSceneForShot()?.shots?.length).toBe(4);
+      const source = context.readCurrentCanonicalSceneForShot();
+      expect(source?.shots?.length).toBe(context.currentSceneFile ? 1 : 4);
+      expect(source?.output.exportAspectRatio).toBe(context.currentSceneFile ? 16 / 9 : 9 / 16);
+      if (context.currentSceneFile) expect(source?.shots?.[0].output?.exportAspectRatio).toBe(16 / 9);
     });
     Object.assign(host, {
       createStudioBg3dShotBatchExportRunner: render,
+      open: true, operation: "update", cutCopy: copyDestination(16 / 9),
+      pendingInitialCameraRef: { current: null }, shotBatchAbortRef: { current: null },
       sceneBaseDocument: scene, shotBatchSelectedIds: ["prior"], selectedShotBatchPasses: ["depth"],
       shotBatchIncludeLayeredPsd: true, shotBatchIncludeContactSheet: true, shotBatchExportHeight: 640,
       recoveryScope: { durability: "memory", authUserId: "guest", workId: "test", pageId: "page", elementId: "scene" },
@@ -125,10 +152,12 @@ describe("세 구도가 하나인 대화 컷", () => {
     attachStudioBg3dEditorShotHost(host as unknown as StudioBg3dEditorHostBag);
     const quick = host.exportMarkedFramingAsZip;
     const advanced = host.exportSavedShotsAsZip;
-    if (typeof quick !== "function" || typeof advanced !== "function") throw new Error("컷 내보내기 연결이 필요합니다.");
+    const current = host.exportCurrentSceneFile;
+    if (typeof quick !== "function" || typeof advanced !== "function" || typeof current !== "function") throw new Error("컷 내보내기 연결이 필요합니다.");
     await Reflect.apply(quick, host, [ids]);
     await Reflect.apply(advanced, host, []);
-    expect(render).toHaveBeenCalledTimes(2);
+    await Reflect.apply(current, host, ["beauty", new AbortController().signal]);
+    expect(render).toHaveBeenCalledTimes(3);
     expect(render.mock.calls[0][0]).toMatchObject({ shotBatchSelectedIds: ["prior"], selectedShotBatchPasses: ["depth"],
       shotBatchIncludeLayeredPsd: true, shotBatchIncludeContactSheet: true, shotBatchExportHeight: 640 });
     expect(render.mock.calls[1][0]).toMatchObject({ shotBatchSelectedIds: ids, selectedShotBatchPasses: ["beauty"],
@@ -136,6 +165,23 @@ describe("세 구도가 하나인 대화 컷", () => {
     expect(commitHistory).not.toHaveBeenCalled();
     expect(setters.setSceneBaseDocument).not.toHaveBeenCalled();
     expect(setters.setSelectedIds).not.toHaveBeenCalled();
+  });
+
+  it.each([16 / 9, null])("복사할 컷의 비율 %s은 현재 구도와 대화 세 컷에만 기록한다", ratio => {
+    const { host, run, commitHistory, document } = setup(9 / 16);
+    host.cutCopy = copyDestination(ratio);
+    const capture = host.captureCurrentFraming;
+    if (typeof capture !== "function") throw new Error("현재 구도 저장이 연결되지 않았습니다.");
+    Reflect.apply(capture, host, []);
+    expect(run()).toBe(true);
+    expect(commitHistory).toHaveBeenCalledTimes(2);
+    for (const [index, [, , after, before]] of commitHistory.mock.calls.entries()) {
+      expect(before.document.output.exportAspectRatio).toBe(9 / 16);
+      expect(after.output).toEqual(document.output);
+      expect(after.shots?.[0]).toEqual(before.document.shots?.[0]);
+      expect(after.shots?.slice(1).map(shot => shot.output?.exportAspectRatio))
+        .toEqual(index === 0 ? [ratio] : [ratio, ratio, ratio]);
+    }
   });
 
   it("카메라만 세 개 넣고 기존 활성 컷과 보고 있는 화면을 유지한다", () => {

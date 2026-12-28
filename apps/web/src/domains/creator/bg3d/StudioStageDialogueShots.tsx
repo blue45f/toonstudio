@@ -7,7 +7,7 @@ import { STUDIO_FOCUS_RING } from "../studio-panel-ui";
 import type { StudioBg3dSceneAssistantHost } from "./studio-bg3d-assistant-host";
 import {
   resolveStageCameraShot, resolveStageCast, resolveStageDialogueSequence,
-  readPortraitReview, stageActorsReversed, type StagePortraitReview, type StageActorShot, type StageCameraHost,
+  readPortraitReview, stageActorsReversed, stageFramingAspectRatio, type StagePortraitReview, type StageActorShot, type StageCameraHost,
 } from "./studio-bg3d-camera-composition";
 import type { FitStudioBg3dCameraToBoundsInput } from "./studio-bg3d-camera-framing";
 import { STUDIO_BG3D_SCENE_DOCUMENT_MAX_SHOTS, type StudioBg3dCameraSettings } from "./studio-bg3d-scene-document";
@@ -22,10 +22,8 @@ export interface StageActorFraming {
   readonly actorKeys: readonly string[];
   readonly aspectRatio: number | null;
   readonly review?: StagePortraitReview;
-  readonly portrait?: {
-    readonly anchor?: FitStudioBg3dCameraToBoundsInput["subjectAnchor"];
-    readonly view: StudioBg3dCameraSettings;
-  };
+  readonly view: StudioBg3dCameraSettings;
+  readonly anchor?: FitStudioBg3dCameraToBoundsInput["subjectAnchor"];
 }
 
 type Props = {
@@ -124,10 +122,10 @@ export function StudioStageDialogueShots({ h, busy, onApplied, dialoguePair, rea
   const roomForSequence = (h.savedShots?.length ?? 0) + 3 <= STUDIO_BG3D_SCENE_DOCUMENT_MAX_SHOTS;
   const readPortrait = () => {
     const shot = solo ? readFraming?.() : undefined;
-    return shot?.portrait && shot.actorKeys[0] === a.key ? shot : undefined;
+    return shot?.actorKeys.length === 1 && shot.actorKeys[0] === a.key ? shot : undefined;
   };
   const activePortrait = (shot?: StageActorFraming) =>
-    shot && shot.aspectRatio === (h.sceneBaseDocument?.output?.exportAspectRatio ?? null) ? shot.portrait : undefined;
+    shot && shot.aspectRatio === stageFramingAspectRatio(h) ? shot : undefined;
   const portrait = readPortrait();
   const active = activePortrait(portrait);
   const selectedAnchor = active && (active.anchor ?? (!active.view.lensShift?.[0] ? "center" : undefined));
@@ -183,9 +181,9 @@ export function StudioStageDialogueShots({ h, busy, onApplied, dialoguePair, rea
       : null);
     dialoguePair?.remember();
     onApplied({
-      ...(solo && { portrait: { anchor, view: shot.camera } }),
+      view: shot.camera, anchor,
       choice, actorKeys: subjects.pair.map(actor => actor.key), review: readPortraitReview(shot, h.readLocationAlignment),
-      aspectRatio: h.sceneBaseDocument?.output?.exportAspectRatio ?? null,
+      aspectRatio: stageFramingAspectRatio(h),
     });
   };
 

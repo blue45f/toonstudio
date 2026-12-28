@@ -21,8 +21,9 @@ export function useStageCameraChoice(h: Host, scope: string) {
     if (typeof choice === "string") return setMemory({ scope, choices: choice });
     setMemory(previous => {
       const { choices } = previous;
-      const recent = choice.portrait && previous.scope === scope && typeof choices !== "string"
-        && choices[0]?.portrait && choices[0].actorKeys[0] === choice.actorKeys[0]
+      const recent = previous.scope === scope && typeof choices !== "string"
+        && choices[0]?.actorKeys.length === choice.actorKeys.length
+        && choices[0].actorKeys.every((key, index) => key === choice.actorKeys[index])
         ? choices.slice(0, STUDIO_BG3D_CAMERA_HISTORY_CAPACITY - 1) : [];
       return { scope, choices: [choice, ...recent] };
     });
@@ -30,10 +31,9 @@ export function useStageCameraChoice(h: Host, scope: string) {
   const choices = memory.scope === scope ? memory.choices : "";
   const readFraming = useCallback(() => {
     if (typeof choices === "string") return;
-    if (!choices[0]?.portrait) return choices[0];
     const viewport = h.viewportApiRef?.current;
     const view = viewport?.readView?.() ?? viewport?.readFramingState?.()?.view ?? h.sceneBaseDocument?.camera;
-    return view && choices.find(item => item.portrait && sameStudioBg3dNavigationView(view, item.portrait.view, 1e-4));
+    return view && choices.find(item => sameStudioBg3dNavigationView(view, item.view, 1e-4));
   }, [choices, h]);
   return { readFraming, setCameraChoice, preset: typeof choices === "string" ? choices : "" };
 }

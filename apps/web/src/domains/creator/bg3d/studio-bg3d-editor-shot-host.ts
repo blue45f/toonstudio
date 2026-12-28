@@ -151,20 +151,25 @@ export function attachStudioBg3dEditorShotHost(h: StudioBg3dEditorHostBag) {
     exportAspectRatio?: number | null,
   ): boolean {
     if (cameraLensInteractionLocked()) return false;
+    const copy = h.cutCopy;
     const output = studioBg3dFramingOutput(sceneBaseDocument.output, exportAspectRatio);
     if (!output) return false;
     finishCameraLensGesture();
     const liveView = viewportApiRef.current?.readView() ?? sceneBaseDocument.camera;
     const nextDocument = canonicalSceneDocument({
       ...sceneBaseDocument,
-      output,
+      output: copy ? sceneBaseDocument.output : output,
       camera: constrainStudioBg3dPerspectiveCameraForEdit({ ...liveView, ...patch(liveView) }),
     });
     if (!nextDocument) {
       setError("카메라 렌즈 설정을 장면 원본에 안전하게 적용하지 못했어요.");
       return false;
     }
-    return commitCameraLensView(liveView, nextDocument, sceneBaseDocument.output);
+    if (!commitCameraLensView(liveView, nextDocument, sceneBaseDocument.output)) return false;
+    if (copy && exportAspectRatio !== undefined && copy.previewAspectRatio !== exportAspectRatio) {
+      h.setCutCopy({ ...copy, previewAspectRatio: exportAspectRatio });
+    }
+    return true;
   }
   h.updateCameraLens = updateCameraLens;
   const perspectiveLock = createStudioBg3dPerspectiveLockCommands({
@@ -282,6 +287,18 @@ export function attachStudioBg3dEditorShotHost(h: StudioBg3dEditorHostBag) {
     return true;
   }
   h.commitAppliedShot = commitAppliedShot;
+  // 다른 컷의 미리보기 비율은 이번에 추가한 구도에만 기록한다. 원본과 기존 구도는 그대로 둔다.
+  function withDestinationRatio(before: StudioBg3dSceneDocument, after: StudioBg3dSceneDocument | null) {
+    const ratio = h.cutCopy?.previewAspectRatio;
+    if (!after || ratio === undefined || ratio === (before.output.exportAspectRatio ?? null)) return after;
+    if (!studioBg3dFramingOutput(before.output, ratio)) return null;
+    const first = before.shots?.length ?? 0;
+    return canonicalSceneDocument({
+      ...after,
+      shots: after.shots?.map((shot, index) => index < first ? shot
+        : { ...shot, output: { ...shot.output, exportAspectRatio: ratio } }),
+    });
+  }
   function captureCurrentShot(scope: "scene" | "camera") {
     if (cameraLensInteractionLocked() || h.immersiveSceneActive) return;
     const currentDocument = readCurrentCanonicalSceneForShot();
@@ -292,10 +309,10 @@ export function attachStudioBg3dEditorShotHost(h: StudioBg3dEditorHostBag) {
       return;
     }
     const name = scope === "camera" ? `구도 ${shotCount + 1}` : shotNameDraft.trim() || `컷 ${shotCount + 1}`;
-    const captured = captureStudioBg3dShot(currentDocument, {
+    const captured = withDestinationRatio(currentDocument, captureStudioBg3dShot(currentDocument, {
       id: createStudioBg3dShotId(currentDocument.shots),
       name,
-    }, scope);
+    }, scope));
     if (!captured) {
       setError("컷 이름 또는 장면 데이터가 저장 한도를 벗어나 현재 구도를 기록하지 못했어요.");
       return;
@@ -323,7 +340,7 @@ export function attachStudioBg3dEditorShotHost(h: StudioBg3dEditorHostBag) {
       || h.placementSession?.phase === "preview" || cameraLensGestureBeforeViewRef.current) return false;
     const before = readCurrentCanonicalSceneForShot();
     if (!before) return false;
-    const after = appendStageDialogueSequence(before, sequence);
+    const after = withDestinationRatio(before, appendStageDialogueSequence(before, sequence));
     if (!after) {
       setError("대화 구도를 저장하지 못했어요. 컷 목록과 장면 용량을 확인해 주세요.");
       return false;
@@ -476,7 +493,15 @@ export function attachStudioBg3dEditorShotHost(h: StudioBg3dEditorHostBag) {
   h.exportSavedShotsAsZip = createStudioBg3dShotBatchExportRunner(batch);
   h.framingExportIssue = framingExportIssue(batch);
   h.exportMarkedFramingAsZip = createStageFramingExport(batch, createStudioBg3dShotBatchExportRunner);
-  h.exportCurrentSceneFile = createStageShotFileExport(batch, createStudioBg3dShotBatchExportRunner, h.operation,
+  const readFileScene = () => {
+    const source = readCurrentCanonicalSceneForShot();
+    if (!source) return null;
+    const output = studioBg3dFramingOutput(source.output, h.cutCopy?.previewAspectRatio);
+    if (!output) setError("고른 컷의 비율을 확인하고 다시 선택해 주세요.");
+    return output && { ...source, output };
+  };
+  h.exportCurrentSceneFile = createStageShotFileExport({ ...batch, readCurrentCanonicalSceneForShot: readFileScene },
+    createStudioBg3dShotBatchExportRunner, h.operation,
     () => !h.open || h.insertBlocked || h.isTransforming || h.placementActive || h.immersiveSceneActive
       || h.immersiveTransitionActive || h.physicsInteractionLocked || cameraLensInteractionLocked()
       || Boolean(h.sharedStageUpdateBlockedReason || h.sixPassLtInsertUnavailableReason || h.objectClipboard?.busy

@@ -32,7 +32,11 @@ function actor(id: string, name: string, x: number) {
   joint("leftHand", -0.68, 2);
   const tip = joint("leftIndexDistal", -0.83, 2.13);
   rememberStagePortraitRig(root, { getRawBoneNode: key => bones.get(key) ?? null });
-  return { root, head, tip, bones, model: { id, modelId: "actor", name, position: [x, 0, 0] as const } };
+  const model = {
+    id, modelId: "actor", name, position: [x, 0, 0] as const,
+    rotation: [0, 0, 0] as const, scale: [1, 1, 1] as const,
+  };
+  return { root, head, tip, bones, model };
 }
 
 const step = (name: string) => fireEvent.click(within(screen.getByRole("navigation", { name: "장면 제작 단계" }))
@@ -348,8 +352,43 @@ describe("인물 구도와 작화의 공용 삽입 비율", () => {
     expect(anchorButton("오른쪽").getAttribute("aria-pressed")).toBe("true");
   });
 
-  it("수동으로 카메라를 돌리면 문서에 남은 촬영 정보로 덮어쓰지 않는다", () => {
-    const { shoot, move, view, commit, refresh } = setup();
+  it.each([false, true])("대화 구도를 취소한 뒤 실제 카메라에 맞춰 다시 담는다. 다시 실행 %s", redo => {
+    const { shoot, lead, partner, commit, visible, refresh } = setup(true);
+    shoot();
+    click("정우 가슴 위로 담기");
+    click("장면 실행 취소");
+    refresh();
+    if (redo) click("장면 다시 실행");
+    step("4. 작화 적용");
+    crop("9-16");
+    expect(screen.getByText(redo ? "정우 · 가슴 위" : "민아 · 정우")).toBeTruthy();
+    expect(commit).toHaveBeenCalledTimes(2);
+    apply();
+    expect(visible(partner.head)).toBe(true);
+    expect(visible(lead.head)).toBe(!redo);
+    expect(refit()).toBeNull();
+  });
+
+  it("세 명 중 상대역만 바꾼 뒤 이전 구도를 취소해도 다른 배우의 촬영 정보를 쓰지 않는다", () => {
+    const { shoot, models, objects, ready, refresh } = setup(true);
+    shoot();
+    const third = actor("third", "다은", 2.5);
+    models.push(third.model);
+    objects.set(third.model.id, third.root);
+    ready.add(third.model.id);
+    refresh();
+    const picker = screen.getByRole("combobox", { name: "두 번째 대화 인물" });
+    const next = within(picker).getByRole("option", { name: "다은" }).getAttribute("value");
+    fireEvent.change(picker, { target: { value: next } });
+    click("다은 가슴 위로 담기");
+    click("장면 실행 취소");
+    crop("9-16");
+    expect(refit()).toBeNull();
+    expect(picker).toHaveProperty("value", next);
+  });
+
+  it.each([false, true])("수동으로 카메라를 돌리면 이전 촬영 정보로 덮어쓰지 않는다. 두 명 %s", pair => {
+    const { shoot, move, view, commit, refresh } = setup(pair);
     shoot();
     crop("9-16");
     const manual = { ...view(), position: [3, 2, 4] as const };

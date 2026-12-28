@@ -8,6 +8,7 @@ import * as R from "./studio-bg3d-editor-runtime-bindings";
 import { createStudioBg3dCaptureDocumentEnvironmentFingerprint } from "./studio-bg3d-capture-document-environment";
 import { assertStudioBg3dCaptureEnvironmentCurrent } from "./studio-bg3d-capture-environment-receipt";
 import { captureStudioBg3dRasterSettled } from "./studio-bg3d-capture-submission";
+import { studioBg3dFramingOutput } from "./studio-bg3d-shot-aspect-authoring";
 import {
   canCloseTemporaryStudioDraft, hasTemporaryStudioModels, persistTemporaryStudioModels, SESSION_MODEL_STORAGE_NOTICE,
 } from "./studio-bg3d-session-model-storage";
@@ -148,12 +149,17 @@ export function attachStudioBg3dEditorCaptureHost(h: StudioBg3dEditorHostBag) {
       transparent: transparentInsert,
     });
     const currentView = viewportApiRef.current?.readView() ?? sceneBaseDocument.camera;
+    const output = studioBg3dFramingOutput(sceneBaseDocument.output, h.cutCopy?.previewAspectRatio);
+    if (!output) {
+      setError("고른 컷의 비율을 확인하고 다시 선택해 주세요.");
+      return;
+    }
     const currentBaseDocument: StudioBg3dSceneDocument = {
       ...sceneBaseDocument,
       camera: currentView,
       background: backgroundSnapshot.background,
       output: {
-        ...sceneBaseDocument.output,
+        ...output,
         transparentBackground: backgroundSnapshot.transparent,
       },
     };

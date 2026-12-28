@@ -751,7 +751,10 @@ describe("저장한 구도 표시와 순환", () => {
       dialogue: { actorKeys, subject: "first", firstOnLeft: true } };
     const choose = vi.fn(), request = vi.fn();
     const { h, onApplied } = setup([first, shot], { cast, choose, selection: undefined, keys: undefined, remember: vi.fn() });
-    Object.assign(h, castHost, { framingPreviews: { images: [], request, remove: vi.fn() } });
+    Object.assign(h, castHost, {
+      viewportApiRef: { current: { readFramingState: () => ({ view: defaults.camera, viewportAspect: 1 }) } },
+      framingPreviews: { images: [], request, remove: vi.fn() },
+    });
     fireEvent.click(marks());
     fireEvent.click(cards()[1]);
     fireEvent.click(marks());
@@ -765,6 +768,7 @@ describe("저장한 구도 표시와 순환", () => {
     expect(choose).toHaveBeenCalledExactlyOnceWith(actorKeys);
     expect(onApplied).toHaveBeenCalledExactlyOnceWith({
       choice: "speakerB", actorKeys: cast.pair.map(actor => actor.key), aspectRatio: 9 / 16,
+      view: { ...defaults.camera, fovDegrees: 30 },
     });
     models[1].id = "replacement";
     fireEvent.click(previous());
