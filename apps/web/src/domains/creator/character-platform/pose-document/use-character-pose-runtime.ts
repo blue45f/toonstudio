@@ -191,6 +191,7 @@ export function useCharacterPoseRuntime({ h, authoring, selectedRegions }: {
       const solved = solveCharacterPoseRuntimeV3({ source: runtime,
         pose: {
           ...captured, bones: { ...characterPoseFingerBones(previous), ...captured.bones },
+          ...(previous.presetHands ? { presetHands: previous.presetHands } : {}),
           contacts: previous.contacts, fixedControllers: previous.fixedControllers, effectors,
         },
         selectedRegions, preserveFootPlant,

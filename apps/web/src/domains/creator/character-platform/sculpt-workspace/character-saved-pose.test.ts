@@ -84,6 +84,17 @@ describe("기본 캐릭터 작업실에서 내 포즈 적용", () => {
     expect(locked.authority.getSnapshot().document.pose.bones.leftHand).toEqual(locked.before.pose.bones.leftHand);
   });
 
+  it("저장한 왼손을 적용하면 오른손만 다음 포즈를 따라가고 한 번에 되돌린다", () => {
+    const { authority, before, h, saved } = fixture();
+    authority.replaceDocument({ ...before, pose: { ...before.pose, presetHands: ["left", "right"] } });
+    const owner = { authority, snapshot: authority.getSnapshot(), hydrated: true, dispatch: authority.dispatch.bind(authority) };
+    expect(applyCharacterSavedPose(vrmPoserHostFixture(h), owner, [], saved, "left-hand", "인사", 50))
+      .toEqual({ ok: true, skipped: 0 });
+    expect(authority.getSnapshot().document.pose.presetHands).toEqual(["right"]);
+    expect(authority.undo()).toBe(true);
+    expect(authority.getSnapshot().document.pose.presetHands).toEqual(["left", "right"]);
+  });
+
   it("왼손만 고르면 손목과 손가락을 한 명령으로 적용하고 나머지 관절·표정·위치는 지킨다", () => {
     const f = fixture();
     const original = structuredClone(f.saved);
