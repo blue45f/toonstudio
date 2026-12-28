@@ -795,3 +795,48 @@ test("accept-encoding: br 응답의 압축 전송과 비정상 헤더·크기를
     assert.equal(existsSync(join(bad.root, bad.manifest.artifacts[0].path)), false);
   }
 });
+
+function packedFixture(t) {
+  const f = fixture(t);
+  const [target, ...others] = f.manifest.artifacts;
+  for (const sibling of others) f.install(sibling);
+  const raw = Buffer.concat([f.bytes.get(target.assetName), ...Array(128).fill(Buffer.from([0, 2, 1, 97]))]);
+  target.byteLength = raw.length;
+  target.sha256 = sha256(raw);
+  f.save();
+  return { root: f.root, file: join(f.root, target.path), raw };
+}
+
+test("전송 해제 후 한 겹 남은 Brotli 본문도 고정된 원본과 일치해야 설치한다", async (t) => {
+  for (const headers of [{ "content-encoding": "br" }, {}]) {
+    const { root, file, raw } = packedFixture(t);
+    const packed = brotliCompressSync(raw);
+    assert.ok(packed.length < raw.length);
+    let calls = 0;
+    await materializeStudioWasm({ root, timeoutMs: 80, fetchImpl: async () => {
+      calls += 1;
+      return new Response(packed, { headers });
+    } });
+    assert.equal(calls, 1);
+    assert.deepEqual(readFileSync(file), raw);
+  }
+});
+
+test("남은 Brotli 본문의 후행 바이트·출력 초과·중복 압축·해시 불일치를 거부한다", async (t) => {
+  for (const kind of ["trailing", "overflow", "nested", "digest"]) {
+    const { root, file, raw } = packedFixture(t);
+    const packed = brotliCompressSync(raw);
+    const changed = Buffer.from(raw);
+    changed[changed.length - 1] ^= 1;
+    const body = {
+      trailing: Buffer.concat([packed, Buffer.of(1)]),
+      overflow: brotliCompressSync(Buffer.concat([raw, Buffer.of(0)])),
+      nested: brotliCompressSync(packed),
+      digest: brotliCompressSync(changed),
+    }[kind];
+    await assert.rejects(materializeStudioWasm({
+      root, timeoutMs: 80, fetchImpl: async () => new Response(body, { headers: { "content-encoding": "br" } }),
+    }), kind === "digest" ? /SHA-256/u : /크기|Brotli/u);
+    assert.equal(existsSync(file), false);
+  }
+});

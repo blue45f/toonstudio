@@ -6,11 +6,13 @@ import {
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { isDeepStrictEqual } from "node:util";
+import { brotliDecompressSync } from "node:zlib";
 
 import { collectVelloBuildSource, velloSha256 } from "./vello-artifact-contract.mjs";
 
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
 const MANIFEST_PATH = "config/studio-wasm-artifacts.json";
+const WASM_HEADER = Buffer.from([0, 97, 115, 109, 1, 0, 0, 0]);
 const DOWNLOAD_TIMEOUT_MS = 30_000;
 const DOWNLOAD_CONCURRENCY = 4;
 const MAX_DOWNLOAD_CONCURRENCY = 16;
@@ -366,7 +368,7 @@ function readManifest(root) {
 
 function verifyBytes(bytes, artifact) {
   if (bytes.length !== artifact.byteLength || velloSha256(bytes) !== artifact.sha256) fail(`바이트 크기 또는 SHA-256 불일치: ${artifact.path}`);
-  if (!bytes.subarray(0, 8).equals(Buffer.from([0, 97, 115, 109, 1, 0, 0, 0]))) fail(`WASM 헤더가 올바르지 않습니다: ${artifact.path}`);
+  if (!bytes.subarray(0, WASM_HEADER.length).equals(WASM_HEADER)) fail(`WASM 헤더가 올바르지 않습니다: ${artifact.path}`);
 }
 
 function verifyExisting(root, artifact) {
@@ -385,6 +387,23 @@ async function abortable(promise, signal) {
   if (signal.aborted) rejectAbort();
   try { return await Promise.race([promise, aborted]); }
   finally { signal.removeEventListener("abort", rejectAbort); }
+}
+
+// 일부 CAS 응답은 fetch가 전송 압축을 풀고도 본문 자체에 Brotli 압축이 한 겹 남는다.
+// 짧게 도착한 일반 WASM은 기존 재시도 경로로 보내고, 추가 압축 해제는 한 번만 허용한다.
+function unpackShortBody(body, artifact) {
+  if (body.length === 0 || body.subarray(0, 4).equals(WASM_HEADER.subarray(0, 4))) return null;
+  let decoded;
+  try {
+    decoded = brotliDecompressSync(body, { maxOutputLength: artifact.byteLength, info: true });
+  } catch (error) {
+    if (error.code === "ERR_BUFFER_TOO_LARGE") fail(`Brotli 다운로드 크기 상한을 초과했습니다: ${artifact.path}`);
+    // 끊긴 바이트열은 Brotli 스트림으로 읽을 수 없으므로 전송을 다시 시도한다.
+    return null;
+  }
+  if (decoded.engine.bytesWritten !== body.length) fail(`Brotli 본문 뒤에 추가 바이트가 있습니다: ${artifact.path}`);
+  verifyBytes(decoded.buffer, artifact);
+  return decoded.buffer;
 }
 
 async function readDownload(response, artifact, signal, acceptEncoding) {
@@ -416,6 +435,8 @@ async function readDownload(response, artifact, signal, acceptEncoding) {
     }
   } finally { reader.releaseLock(); }
   if (received !== artifact.byteLength) {
+    const unpacked = unpackShortBody(bytes.subarray(0, received), artifact);
+    if (unpacked) return unpacked;
     throw new WasmDownloadTruncatedError(`Studio WASM 준비 실패: 다운로드 바이트 크기가 부족합니다: ${artifact.path} (received=${received}, expected=${artifact.byteLength}, requested=${acceptEncoding}, encoding=${contentEncoding || "identity"})`);
   }
   verifyBytes(bytes, artifact);
