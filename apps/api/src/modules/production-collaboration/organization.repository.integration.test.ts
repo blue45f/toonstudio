@@ -9,7 +9,9 @@ import { OrganizationCommandSchema, OrganizationCreateSchema, OrganizationInvite
 
 const url = process.env.TEST_DATABASE_URL;
 const schema = `creco_org_${randomUUID().replaceAll("-", "")}`;
-const migration = (name: string): string => readFileSync(new URL(`../../platform/database/migrations/${name}`, import.meta.url), "utf8").replaceAll("public.", `"${schema}".`);
+const migration = (name: string): string => readFileSync(new URL(`../../platform/database/migrations/${name}`, import.meta.url), "utf8")
+  .replaceAll("public.", `"${schema}".`)
+  .replaceAll("search_path = public,", `search_path = "${schema}",`);
 const create = (name: string) => ({ name, kind: "studio" as const, description: "", mutationId: randomUUID() });
 const versioned = (expectedRevision: number) => ({ expectedRevision, mutationId: randomUUID() });
 describe.skipIf(!url)("organization server contract actual Postgres", () => {
