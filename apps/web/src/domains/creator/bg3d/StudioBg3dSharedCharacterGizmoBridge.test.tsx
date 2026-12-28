@@ -86,6 +86,17 @@ function makeCharacter(
   return character!;
 }
 
+function previewRemoteDrag(elementId: string, sequence: number) {
+  act(() => {
+    dispatchRemoteStudioSpatialPose({
+      kind: "gizmo-transform", actorId: 47, sequence,
+      position: { x: 4, y: 1, z: 1 },
+      quaternion: { x: 0, y: 1, z: 0, w: 0 },
+      scalarParam: computeStudioSpatialEntityTag16(elementId),
+    });
+  });
+}
+
 async function mountCast() {
   const canvas = document.createElement("canvas"), scene = new Scene(), root = createRoot(canvas);
   const noop = () => undefined;
@@ -130,7 +141,7 @@ async function mountCast() {
     if (!object) throw new Error(`장면에 ${name} 없음`);
     return object.getWorldPosition(new Vector3()).toArray();
   }
-  return { friend, render, position, commit, dragging, unmount: () => act(async () => { root.unmount(); }) };
+  return { canvas, friend, render, position, commit, dragging, unmount: () => act(async () => { root.unmount(); }) };
 }
 
 afterEach(() => {
@@ -199,6 +210,66 @@ describe("StudioBg3dSharedCharacterGizmoBridge", () => {
       expect(next.object.position.toArray()).toEqual([-1, 0, 3]);
       expect(cast.dragging.mock.calls).toEqual([[true], [false]]);
     } finally { await cast.unmount(); }
+  });
+
+  it.each(["translate", "rotate"] as const)("원격 미리보기 다음에 %s 손잡이를 누르면 확정된 좌표에서 시작한다", async mode => {
+    const cast = await mountCast();
+    const lead = makeCharacter({ position: [1, 0.5, -2], rotationY: 0.25 });
+    try {
+      const controls = await cast.render(lead, mode);
+      previewRemoteDrag(lead.elementId, 1);
+      expect(controls.object.position.x).toBe(4);
+      act(() => { controls.onMouseDown?.(); controls.onMouseUp?.(); });
+      expect(cast.commit).not.toHaveBeenCalled();
+      expect(controls.object.position.toArray()).toEqual([1, 0.5, -2]);
+      expect(controls.object.rotation.y).toBe(0.25);
+
+      previewRemoteDrag(lead.elementId, 2);
+      expect(controls.object.position.x).toBe(4);
+      // TransformControls는 mouseDown 콜백 전에 시작값부터 읽는다.
+      act(() => { cast.canvas.dispatchEvent(new Event("pointerdown")); });
+      expect(controls.object.position.toArray()).toEqual([1, 0.5, -2]);
+      expect(controls.object.rotation.y).toBe(0.25);
+      act(() => {
+        controls.onMouseDown?.();
+        if (mode === "rotate") controls.object.rotation.y += 0.5;
+        else controls.object.position.x += 0.5;
+        controls.onChange?.();
+        controls.onMouseUp?.();
+      });
+      expect(cast.commit).toHaveBeenCalledTimes(1);
+      expect(cast.commit.mock.calls[0]?.[0].transform).toEqual(mode === "rotate"
+        ? { position: [1, 0.5, -2], rotationY: 0.75 }
+        : { position: [1.5, 0.5, -2], rotationY: 0.25 });
+    } finally { await cast.unmount(); }
+  });
+
+  it("확정 좌표를 보내지 않고 공동 편집을 취소하면 미리보기가 사라지고 다음 드래그는 남는다", async () => {
+    const cast = await mountCast();
+    const lead = makeCharacter({ position: [1, 0.5, -2], rotationY: 0.25 });
+    try {
+      const controls = await cast.render(lead, "translate");
+      vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+      previewRemoteDrag(lead.elementId, 1);
+      expect(controls.object.position.x).toBe(4);
+      act(() => { vi.advanceTimersByTime(2_100); });
+      expect(controls.object.position.toArray()).toEqual([1, 0.5, -2]);
+      expect(controls.object.rotation.y).toBe(0.25);
+      expect(cast.commit).not.toHaveBeenCalled();
+      previewRemoteDrag(lead.elementId, 2);
+      act(() => {
+        controls.onMouseDown?.();
+        controls.object.position.x += 0.5;
+        controls.onChange?.();
+        vi.advanceTimersByTime(2_100);
+      });
+      expect(controls.object.position.x).toBe(1.5);
+      act(() => controls.onMouseUp?.());
+      expect(cast.commit).toHaveBeenCalledTimes(1);
+    } finally {
+      vi.useRealTimers();
+      await cast.unmount();
+    }
   });
 
   it("취소·거절·다른 인물 선택 시 실제 인물과 접지 그림자를 복원하고 늦은 손 떼기를 무시한다", async () => {

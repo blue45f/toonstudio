@@ -103,16 +103,6 @@ export function StudioBg3dSharedCharacterGizmoBridge({
   // 공유 캐릭터는 위치(X/Y/Z)와 수평 바라보는 방향(rotationY)만 스테이지 오버라이드로 저장한다.
   const effectiveMode: "translate" | "rotate" = mode === "rotate" ? "rotate" : "translate";
 
-  const { publishDragPose, cancelRemotePreview } = useStudioBg3dLiveGizmoPoseSync({
-    entityKey: character.elementId,
-    placementHash: character.placementHash,
-    proxyObject,
-    draggingRef,
-    invalidate,
-    enabled: syncEnabled,
-    localActorId,
-  });
-
   const [worldX, worldY, worldZ] = world.position;
   const worldYaw = world.rotation[1];
   const controlKey = `${character.runtimeKey}:${character.placementHash}:${effectiveMode}`;
@@ -141,6 +131,26 @@ export function StudioBg3dSharedCharacterGizmoBridge({
     proxyObject.updateMatrixWorld(true);
   }, [proxyObject, worldX, worldY, worldZ, worldYaw]);
 
+  const { publishDragPose, cancelRemotePreview } = useStudioBg3dLiveGizmoPoseSync({
+    entityKey: character.elementId,
+    placementHash: character.placementHash,
+    proxyObject,
+    draggingRef,
+    invalidate,
+    enabled: syncEnabled,
+    localActorId,
+    onRemotePreviewEnd: resetProxy,
+  });
+
+  // TransformControls는 mouseDown을 알리기 전에 프록시 좌표를 복사한다.
+  // 그보다 앞선 캡처 단계에서 공동 편집자의 미확정 좌표를 걷어 낸다.
+  const input = useThree(state => state.events.connected || state.gl.domElement);
+  useLayoutEffect(() => {
+    if (!syncEnabled || !input) return;
+    input.addEventListener("pointerdown", cancelRemotePreview, true);
+    return () => input.removeEventListener("pointerdown", cancelRemotePreview, true);
+  }, [cancelRemotePreview, input, syncEnabled]);
+
   useLayoutEffect(() => {
     if (!syncEnabled) return;
     resetProxy();
@@ -162,6 +172,11 @@ export function StudioBg3dSharedCharacterGizmoBridge({
     if (!proxyObject || activeDrag.current?.key !== controlKey) return;
     const transform = readTransform(proxyObject, character.stageTransform, effectiveMode);
     releaseDrag();
+    const before = character.stageTransform;
+    if (transform.rotationY === before.rotationY && transform.position.every((v, i) => v === before.position[i])) {
+      resetProxy();
+      return;
+    }
     const result = onCommitTransform({
       elementId: character.elementId,
       expectedRuntimeKey: character.runtimeKey,
