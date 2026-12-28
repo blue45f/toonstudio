@@ -31,43 +31,46 @@ export function CharacterHandItems({ hands, items, disabled, changeHandItem }: {
     });
     const blocked = held.length > 1 || Boolean(held[0]?.rig?.secondary?.enabled);
     const current = held[0] ? paintedVrmPropOriginalId(held[0].propId) : null;
-    return { side, hand, held, blocked, current };
+    const autoGrip = held.length === 1 && held[0].rig?.autoFingerPose;
+    return { side, hand, held, blocked, current, autoGrip };
   });
   const conflict = bt("양손에 걸치거나 겹친 소품은 고급 편집에서 바꿔 주세요.", "Use advanced editing for two-handed or overlapping items.");
   return (
     <InspectorSection title={bt("손 소품", "Hand items")}>
-      {rows.map(({ side, hand, held, blocked, current }) => (
-        <div key={side} role="group" aria-label={hand + " " + bt("소품", "hand items")} className="space-y-1">
-          <p role="status" aria-atomic="true" className="text-xs font-semibold leading-relaxed text-fg [word-break:keep-all] [overflow-wrap:anywhere]">
-            {hand} · {held.length ? held.map(item => handPropLabel(item.propId, bt)).join(", ") : bt("빈손", "Empty")}
-            {held.length === 1 && held[0].rig?.autoFingerPose ? <span className="text-fg-2"> · {bt("자동 그립", "Auto grip")}</span> : null}
+      {rows.map(({ side, hand, held, blocked, current, autoGrip }) => (
+        <div key={side} role="group" aria-label={hand + " " + bt("소품", "hand items")}
+          className="grid min-w-0 grid-cols-[minmax(0,1.2fr)_minmax(44px,1fr)_minmax(44px,1.55fr)_minmax(44px,1.1fr)] gap-1 text-xs [word-break:keep-all] [overflow-wrap:anywhere]">
+          <p role="status" aria-atomic="true" className="relative flex min-w-0 flex-col justify-center font-medium leading-tight text-fg-2">
+            <strong className="font-bold text-fg">{hand}</strong>
+            {/* 선택 버튼에 이름이 보이는 경우에도 상태 변경은 손과 소품을 함께 읽어 준다. */}
+            <span className={autoGrip && (current === "pencil" || current === "smartphone") ? "sr-only" : undefined}>
+              <span className="sr-only"> · </span>{held.length ? held.map(item => handPropLabel(item.propId, bt)).join(", ") : bt("빈손", "Empty")}
+            </span>
+            {autoGrip ? <span><span className="sr-only"> · </span>{bt("자동 그립", "Auto grip")}</span> : null}
           </p>
-          <div className="flex flex-wrap gap-1">
-            {(["pencil", "smartphone", null] as const).map(item => {
-              const label = item ? handPropLabel(item, bt) : bt("놓기", "Release");
-              const name = item
-                ? bt("{hand} {item} 쥐기", "Hold {item} in {hand} hand").replace("{hand}", hand).replace("{item}", label)
-                : bt("{hand} 소품 놓기", "Release item in {hand} hand").replace("{hand}", hand);
-              const selected = current === item;
-              return (
-                <button key={item ?? "release"} type="button" aria-label={name} aria-pressed={item ? selected : undefined}
-                  disabled={disabled || blocked} aria-disabled={selected || undefined}
-                  onClick={() => {
-                    if (disabled || blocked || selected) return;
-                    const result = changeHandItem(side, item);
-                    setError(result === "applied" || result === "unchanged" ? null : { side, reason: result, items });
-                  }}
-                  className={cn("min-h-11 min-w-11 rounded-lg border px-1 py-1 text-xs font-semibold [word-break:keep-all] [overflow-wrap:anywhere] disabled:cursor-not-allowed",
-                    item === "smartphone" ? "flex-[1.5_1_5.25rem]" : "flex-[1_1_3rem]",
-                    selected && item ? "border-accent/55 bg-accent-soft text-fg" : "border-line bg-card text-fg-2",
-                    selected ? "cursor-default" : "enabled:hover:bg-raised", STUDIO_FOCUS_RING)}>
-                  {label}
-                </button>
-              );
-            })}
-          </div>
+          {(["pencil", "smartphone", null] as const).map(item => {
+            const label = item ? handPropLabel(item, bt) : bt("놓기", "Release");
+            const name = item
+              ? bt("{hand} {item} 쥐기", "Hold {item} in {hand} hand").replace("{hand}", hand).replace("{item}", label)
+              : bt("{hand} 소품 놓기", "Release item in {hand} hand").replace("{hand}", hand);
+            const selected = current === item;
+            return (
+              <button key={item ?? "release"} type="button" aria-label={name} aria-pressed={item ? selected : undefined}
+                disabled={disabled || blocked} aria-disabled={selected || undefined}
+                onClick={() => {
+                  if (disabled || blocked || selected) return;
+                  const result = changeHandItem(side, item);
+                  setError(result === "applied" || result === "unchanged" ? null : { side, reason: result, items });
+                }}
+                className={cn("min-h-11 min-w-[44px] whitespace-normal rounded-lg border px-0.5 py-1 text-xs font-semibold leading-tight [word-break:keep-all] [overflow-wrap:anywhere] disabled:cursor-not-allowed",
+                  selected && item ? "border-accent bg-scrim text-on-scrim [--color-disabled-fg:var(--color-on-scrim)]" : "border-line bg-card text-fg",
+                  selected ? "cursor-default" : "enabled:hover:bg-raised", STUDIO_FOCUS_RING)}>
+                {label}
+              </button>
+            );
+          })}
           {!disabled && !blocked && error?.side === side && error.items === items ? (
-            <p role="alert" className="text-xs leading-relaxed text-fg [word-break:keep-all]">
+            <p role="alert" className="col-span-full leading-relaxed text-fg">
               {hand} · {error.reason === "blocked" ? conflict : error.reason === "busy"
                 ? bt("작업이 끝나면 다시 시도해 주세요.", "Try again when the current task finishes.")
                 : bt("이 손은 자동 그립을 지원하지 않아요.", "This hand doesn’t support auto grip.")}
@@ -76,7 +79,7 @@ export function CharacterHandItems({ hands, items, disabled, changeHandItem }: {
         </div>
       ))}
       {rows.some(row => row.blocked) ? <p className="text-xs leading-relaxed text-fg-2 [word-break:keep-all]">{conflict}</p> : null}
-      {rows.some(row => !row.blocked && row.held[0]?.rig?.autoFingerPose) ? (
+      {rows.some(row => !row.blocked && row.autoGrip) ? (
         <p className="text-xs leading-relaxed text-fg-2 [word-break:keep-all]">
           {bt("자동 그립이 손 모양보다 우선해요. 놓으면 원래 손 모양이 보여요.", "Auto grip overrides hand poses. Release the item to see the original pose.")}
         </p>

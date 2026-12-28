@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -12,7 +12,10 @@ import { CharacterHandPoseControls } from "./CharacterHandPoseControls";
 
 import type { CharacterOutputHost } from "./character-sculpt-ui-contract";
 
-afterEach(cleanup);
+import { useI18n } from "@/shared/lib/i18n";
+
+const originalLanguage = useI18n.getState().lang;
+afterEach(() => { cleanup(); useI18n.setState({ lang: originalLanguage }); });
 
 const index = ["leftIndexProximal", "leftIndexIntermediate", "leftIndexDistal"];
 const thumb = ["leftThumbMetacarpal", "leftThumbProximal", "leftThumbDistal"];
@@ -48,6 +51,7 @@ function show({ held = [] as string[], fixed = [] as string[], missing = [] as s
 
 const key = (name: string) => screen.getByRole("button", { name });
 const slider = (name: string) => screen.getByRole("slider", { name });
+const handStatus = (name: string) => within(screen.getByRole("group", { name })).getByRole("status");
 
 function handItem(id: string, bone: "leftHand" | "rightHand") {
   const item = createPropInstance(id, id + bone);
@@ -67,7 +71,9 @@ describe("손 포즈에서 소품 쥐기", () => {
     const mug = handItem("mug", "leftHand");
     mug.rig.autoFingerPose = false;
     show({}, { change, items: [mug, handItem("smartphone", "rightHand")], side: "left" });
-    expect(screen.getByText("왼손 · 머그컵")).toBeTruthy();
+    const status = handStatus("왼손 소품");
+    expect(status.textContent).toBe("왼손 · 머그컵");
+    expect(within(status).getByText("머그컵").closest(".sr-only")).toBeNull();
     expect(screen.queryByRole("group", { name: "오른손 소품" })).toBeNull();
     expect(screen.queryByText(/자동 그립이 손 모양보다/)).toBeNull();
     fireEvent.click(key("왼손 스마트폰 쥐기"));
@@ -82,7 +88,8 @@ describe("손 포즈에서 소품 쥐기", () => {
     const hands = [{ side: "left", hand: "왼손" }, { side: "right", hand: "오른손" }] as const;
     const panel = (items: PropInstance[]) => <CharacterHandItems hands={hands} items={items} changeHandItem={change} disabled={false} />;
     const view = render(panel([gloves, phone]));
-    expect(screen.getByText("왼손 · 빈손")).toBeTruthy();
+    expect(handStatus("왼손 소품").textContent).toBe("왼손 · 빈손");
+    expect(within(handStatus("왼손 소품")).getByText("빈손").closest(".sr-only")).toBeNull();
     expect(key("오른손 스마트폰 쥐기").getAttribute("aria-pressed")).toBe("true");
     expect(screen.getByText(/자동 그립이 손 모양보다/)).toBeTruthy();
     fireEvent.click(key("오른손 스마트폰 쥐기"));
@@ -99,12 +106,49 @@ describe("손 포즈에서 소품 쥐기", () => {
     expect(change.mock.calls).toEqual([["left", "pencil"], ["right", null]]);
   });
 
+  it("두 손의 이름과 세 버튼이 각각 같은 행에 남고 자동 그립 상태는 소품까지 함께 읽는다", () => {
+    show({}, { change: vi.fn<ChangeItem>(), items: [handItem("pencil", "leftHand"), handItem("smartphone", "rightHand")] });
+    for (const [hand, item] of [["왼손", "연필"], ["오른손", "스마트폰"]]) {
+      const row = screen.getByRole("group", { name: hand + " 소품" });
+      const status = within(row).getByRole("status");
+      const controls = within(row).getAllByRole("button");
+      expect(row.classList.contains("grid")).toBe(true);
+      expect(Array.from(row.children)).toEqual([status, ...controls]);
+      expect(controls.map(button => button.textContent)).toEqual(["연필", "스마트폰", "놓기"]);
+      expect(status.getAttribute("aria-atomic")).toBe("true");
+      expect(status.textContent).toBe(hand + " · " + item + " · 자동 그립");
+      expect(within(status).getByText(hand).closest(".sr-only")).toBeNull();
+      expect(within(status).getByText("자동 그립").closest(".sr-only")).toBeNull();
+      const selected = within(row).getByRole("button", { pressed: true });
+      expect(selected.textContent).toBe(item);
+      expect(selected.getAttribute("aria-disabled")).toBe("true");
+      expect(selected.classList.contains("bg-scrim")).toBe(true);
+      expect(selected.classList.contains("text-on-scrim")).toBe(true);
+    }
+  });
+
+  it("영어에서도 양손·자동 그립·빈손을 구분하고 오른손에 연필을 쥔다", () => {
+    useI18n.setState({ lang: "en" });
+    const change = vi.fn<ChangeItem>().mockReturnValue("applied");
+    show({}, { change, items: [handItem("smartphone", "leftHand")] });
+    expect(handStatus("Left hand items").textContent).toBe("Left · Smartphone · Auto grip");
+    expect(handStatus("Right hand items").textContent).toBe("Right · Empty");
+    expect(key("Hold Smartphone in Left hand").getAttribute("aria-pressed")).toBe("true");
+    expect(key("Release item in Right hand").getAttribute("aria-disabled")).toBe("true");
+    fireEvent.click(key("Hold Pencil in Right hand"));
+    expect(change).toHaveBeenCalledExactlyOnceWith("right", "pencil");
+  });
+
   it("보조 손 영향도가 0이어도 양손으로 든 책을 보호한다", () => {
     const change = vi.fn<ChangeItem>().mockReturnValue("applied");
     const book = handItem("book", "leftHand");
     if (!book.rig.secondary) throw new Error("책의 보조 손 누락");
     book.rig.secondary.influence = 0;
     show({}, { change, items: [book] });
+    for (const hand of ["왼손", "오른손"]) {
+      const status = handStatus(hand + " 소품");
+      expect(within(status).getByText("책").closest(".sr-only")).toBeNull();
+    }
     expect(key("왼손 소품 놓기").hasAttribute("disabled")).toBe(true);
     expect(key("오른손 연필 쥐기").hasAttribute("disabled")).toBe(true);
     expect(screen.getByText(/겹친 소품은 고급 편집/)).toBeTruthy();
@@ -113,6 +157,7 @@ describe("손 포즈에서 소품 쥐기", () => {
   it("소품이 겹친 손만 차단한다", () => {
     const change = vi.fn<ChangeItem>().mockReturnValue("applied");
     show({}, { change, items: [handItem("pencil", "rightHand"), handItem("mug", "rightHand")] });
+    expect(handStatus("오른손 소품").textContent).toBe("오른손 · 연필, 머그컵");
     fireEvent.click(key("오른손 소품 놓기"));
     fireEvent.click(key("왼손 연필 쥐기"));
     expect(change).toHaveBeenCalledExactlyOnceWith("left", "pencil");
@@ -133,6 +178,7 @@ describe("손 포즈에서 소품 쥐기", () => {
       fireEvent.click(key("오른손 연필 쥐기"));
       expect(screen.getByRole("alert").textContent).toContain("오른손");
       expect(screen.getByRole("alert").textContent).toContain(reason);
+      expect(screen.getByRole("alert").classList.contains("col-span-full")).toBe(true);
     }
     fireEvent.click(key("오른손 연필 쥐기"));
     expect(screen.queryByRole("alert")).toBeNull();
