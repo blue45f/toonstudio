@@ -67,7 +67,7 @@ export function shapeStudioVrmBlazerSleeveCap(
     // 가슴·위팔이 반씩 섞이는 단면이 뒤쪽 삼각근을 파고들지 않게 한다.
     const cap = 1 - THREE.MathUtils.smoothstep(t, 0, 0.30);
     centers[i]!.copy(joint).lerp(elbow, t).addScaledVector(inset, cap);
-    radii[i]! *= 0.54 + 0.46 * THREE.MathUtils.smoothstep(t, 0, 0.17);
+    radii[i]! *= 0.48 + 0.52 * THREE.MathUtils.smoothstep(t, 0, 0.16);
     chestWeights.push(0.84 * cap);
   }
   return chestWeights;
