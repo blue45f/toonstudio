@@ -2,6 +2,7 @@
 import { createRef } from "react";
 import type { Group } from "three";
 import type { StudioBg3dEditorHostBag } from "./studio-bg3d-editor-host-bag";
+import { gizmoDragSpaceIds, sceneObjectPreviewRestoreRef } from "./studio-bg3d-scene-object-preview";
 import { StudioBg3dObjectClipboardPreview } from "./StudioBg3dObjectClipboardPreview";
 // React Compiler 옵트아웃: 가변 호스트 백(h) 을 렌더마다 재대입해 공유하는 추출 패턴이라,
 // 컴파일러가 h 참조 동일성만 보고 JSX/계산을 캐시하면 첫 렌더에서 UI 가 영구 동결된다
@@ -62,21 +63,6 @@ function getDraggingEntityIdsRef(objectsRef: object): { current: ReadonlySet<str
   }
   return ref;
 }
-const cancelAndRestoreRefByObjects = new WeakMap<
-  object,
-  { current: ((entityIds?: Iterable<string>) => void) | null }
->();
-function getCancelAndRestoreRef(
-  objectsRef: object,
-): { current: ((entityIds?: Iterable<string>) => void) | null } {
-  let ref = cancelAndRestoreRefByObjects.get(objectsRef);
-  if (!ref) {
-    ref = { current: null };
-    cancelAndRestoreRefByObjects.set(objectsRef, ref);
-  }
-  return ref;
-}
-
 export function bindStudioBg3dEditorSceneGraph(h: StudioBg3dEditorHostBag) {
   const {
     OrbitControls, PerspectiveCamera, Fragment, getSkyPreset,
@@ -111,7 +97,7 @@ export function bindStudioBg3dEditorSceneGraph(h: StudioBg3dEditorHostBag) {
     && isWholeStudioBg3dSet(selectedIds, primitives);
   const selectForEditing = editingPlacement ? selectSceneEntity : ignoreSelection;
   const draggingEntityIdsRef = getDraggingEntityIdsRef(primitiveObjectsRef);
-  const cancelAndRestoreSelectedRef = getCancelAndRestoreRef(primitiveObjectsRef);
+  const cancelAndRestoreSelectedRef = sceneObjectPreviewRestoreRef(primitiveObjectsRef);
   const renderSceneEntity = (id: string): React.ReactNode => {
     if (batchedNodeIds.has(id)) return null;
     const children = (sceneHierarchy.childrenByParent.get(id) ?? []).map(renderSceneEntity);
@@ -386,7 +372,7 @@ export function bindStudioBg3dEditorSceneGraph(h: StudioBg3dEditorHostBag) {
           {(() => {
             const targetObject = primitiveObjectsRef.current.get(firstSelectedId);
             if (!targetObject) return null;
-            const dragSelection = () => new Set(selectedIds).add(firstSelectedId);
+            const dragSelection = () => gizmoDragSpaceIds(firstSelectedId, selectedIds, sceneHierarchy.parentById);
             const gizmoAxes = R.resolveStudioBg3dGizmoAxes(snapSettings);
             const translationSnap =
               snapSettings.enabled && snapSettings.translateAxes !== "none" && snapSettings.translateStep > 0
@@ -422,8 +408,8 @@ export function bindStudioBg3dEditorSceneGraph(h: StudioBg3dEditorHostBag) {
                   }}
                   onMouseDown={() => {
                     const activeDragIds = dragSelection();
-                    draggingEntityIdsRef.current = activeDragIds;
                     cancelAndRestoreSelectedRef.current?.(activeDragIds);
+                    draggingEntityIdsRef.current = activeDragIds;
                     if (h.mainOrbitControlsRef?.current) h.mainOrbitControlsRef.current.enabled = false;
                     setIsTransforming(true);
                     if (!h.gizmoDragBeforeHistoryRef) {

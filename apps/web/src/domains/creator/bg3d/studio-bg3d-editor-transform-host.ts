@@ -1,5 +1,6 @@
 "use no memo";
 import type { StudioBg3dEditorHostBag } from "./studio-bg3d-editor-host-bag";
+import { restoreSceneObjectPreviews } from "./studio-bg3d-scene-object-preview";
 // React Compiler 옵트아웃: 가변 호스트 백(h) 을 렌더마다 재대입해 공유하는 추출 패턴이라,
 // 컴파일러가 h 참조 동일성만 보고 JSX/계산을 캐시하면 첫 렌더에서 UI 가 영구 동결된다
 // (탭 전환 등 커밋된 상태 변경이 화면에 반영되지 않음).
@@ -410,6 +411,8 @@ export function attachStudioBg3dEditorTransformHost(h: StudioBg3dEditorHostBag) 
     const targets = selectedIdsRef.current;
     if (!targets.size) return { status: "empty" };
     const live = physicsRuntimeSourceRef.current;
+    // 받침대와 바닥도 접지 높이에 영향을 준다.
+    restoreSceneObjectPreviews(primitiveObjectsRef);
     const tabletopSupports = stageTabletopContacts(h, live.customModels, live.primitives, targets);
     if (typeof tabletopSupports === "string") return { status: "unavailable" };
     const plan = planStudioBg3dGroundSelection({
@@ -548,6 +551,7 @@ export function attachStudioBg3dEditorTransformHost(h: StudioBg3dEditorHostBag) 
       return;
     }
 
+    restoreSceneObjectPreviews(primitiveObjectsRef);
     const nextLocalPosition = resolveStudioBg3dThreeCenterGroundLocalPosition(object);
     if (!nextLocalPosition) {
       setError(frozenStatus6Text("studio.frozenStatus6.transform.geometryBoundsInvalid", "선택한 객체의 지오메트리 경계가 올바르지 않아 원점 정렬을 취소했어요."));
@@ -645,6 +649,7 @@ export function attachStudioBg3dEditorTransformHost(h: StudioBg3dEditorHostBag) 
   h.commitCameraViewCommand = commitCameraViewCommand;
   h.commitStageDialogueFrame = request => {
     if (!canEditRig() || stageTransformBlocked() || h.cameraFrameLocked || h.sharedCharacters?.length) return false;
+    restoreSceneObjectPreviews(primitiveObjectsRef);
     const frame = viewportApiRef.current?.readFramingState();
     const plan = frame && planStageDialogueFrame(h, request, frame, h.engineRuntime?.plan?.backend);
     return Boolean(frame && plan && commitCameraViewCommand(frame.view, plan.view, plan));
@@ -691,6 +696,7 @@ export function attachStudioBg3dEditorTransformHost(h: StudioBg3dEditorHostBag) 
       setError(h.focusSelectionDisabledReason ?? frozenStatus6Text("studio.frozenStatus6.transform.fitAfterCapture", "3D 장면 캡처가 끝난 뒤 화면 맞춤을 사용해 주세요."));
       return;
     }
+    restoreSceneObjectPreviews(primitiveObjectsRef);
     const bounds = readStudioBg3dSelectionBounds(h.focusSelectionIds, (id: string) => (
       readStudioBg3dObjectWorldBounds(primitiveObjectsRef.current.get(id), { visibleOnly: true })
     ));

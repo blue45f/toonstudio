@@ -12,6 +12,8 @@ import {
   type StudioSpatialPosePublishInput,
 } from "../live/studio-live-spatial-pose-bridge";
 import { computeStudioSpatialEntityTag16 } from "../live/studio-live-spatial-pose-interpolator";
+import { gizmoDragSpaceIds } from "./studio-bg3d-scene-object-preview";
+import { calculateStudioBg3dThreeWorldDeltaTransform } from "./studio-bg3d-three-hierarchy";
 import sceneGraphSource from "./StudioBg3dEditorSceneGraph.tsx?raw";
 import {
   computeStudioBg3dSceneObjectTag16,
@@ -93,6 +95,53 @@ afterEach(() => {
 });
 
 describe("useStudioBg3dLiveSceneObjectGizmoSync", () => {
+  it("상위 개체의 원격 미리보기가 만료돼도 다른 선택과 함께 움직인 자식은 실제 이동량만 반영한다", () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    const { chair, box, dragging, result, unmount } = mountObjectPreviews();
+    try {
+      const child = new Group(), parent = new Group();
+      box.add(parent);
+      parent.add(child);
+      child.position.x = 1;
+      const selection = new Set(["chair", "child"]);
+      const parents = new Map([["child", "parent"], ["parent", "box"]]);
+      const protectedIds = gizmoDragSpaceIds("chair", selection, parents);
+
+      receiveObject("box", 1, 5);
+      expect(box.position.x).toBe(5);
+      act(() => result.current.cancelAndRestoreEntities(protectedIds));
+      protectedIds.forEach(id => dragging.add(id));
+      chair.updateWorldMatrix(true, false);
+      child.updateWorldMatrix(true, false);
+      const driver = chair.matrixWorld.clone();
+      const target = child.matrixWorld.clone();
+      expect(box.position.x).toBe(-1);
+      expect(selection).toEqual(new Set(["chair", "child"]));
+
+      receiveObject("box", 2, 9);
+      expect(box.position.x).toBe(-1);
+      act(() => { vi.advanceTimersByTime(2_100); });
+      chair.position.x += 1;
+      chair.updateWorldMatrix(true, false);
+      parent.updateWorldMatrix(true, false);
+      const moved = calculateStudioBg3dThreeWorldDeltaTransform({
+        initialDriverWorldMatrix: driver, currentDriverWorldMatrix: chair.matrixWorld,
+        initialTargetWorldMatrix: target, targetParentWorldMatrix: parent.matrixWorld,
+      });
+      expect(moved?.position).toEqual([2, 0, 0]);
+      dragging.clear();
+      receiveObject("box", 3, 4);
+      expect(box.position.x).toBe(4);
+    } finally {
+      unmount();
+    }
+  });
+
+  it("첫 개체가 선택과 다르거나 상위 개체가 중복돼도 각 좌표계를 한 번만 고정한다", () => {
+    const parents = new Map([["a", "root"], ["b", "root"], ["root", "a"]]);
+    expect(gizmoDragSpaceIds("a", new Set(["b"]), parents)).toEqual(new Set(["a", "b", "root"]));
+  });
+
   it("함께 움직이던 소품 중 수신이 끊긴 것만 마지막 유효한 위치를 받은 지 2초 뒤 복원한다", () => {
     vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
     const { chair, box, unmount } = mountObjectPreviews();
