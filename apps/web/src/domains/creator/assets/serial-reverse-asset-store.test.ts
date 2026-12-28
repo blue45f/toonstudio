@@ -147,6 +147,23 @@ describe("serial-reverse-asset-store", () => {
     expect(peekSerialReverseAssetMetadata("asset-b")?.name).toBe("소품");
   });
 
+  it("복구 CAS 경합에서 이미 등록된 동일 소재의 편집 메타데이터를 보존하고 충돌 소재는 거절한다", async () => {
+    const store = createSerialAssetTestStore();
+    const original = { assetId: "recover", contentHash: ASSET_HASH, name: "소품", role: "serial-prop" as const, sourceRights: validRights() };
+    const edited = { ...original, name: "편집 이름", episode: "3화", tags: ["편집"], now: () => 123 };
+    const competing = vi.fn(async (namespace: string, key: string, expected: string | null, next: string | null) => {
+      await saveSerialReverseAssetMetadata(edited, store);
+      return store.kvCompareAndSet(namespace, key, expected, next);
+    });
+    const recovered = await saveSerialReverseAssetMetadata(original, { kvGet: store.kvGet, kvCompareAndSet: competing }, { insertOnly: true });
+    expect(competing).toHaveBeenCalledTimes(1);
+    expect(recovered).toMatchObject({ name: "편집 이름", episode: "3화", tags: ["편집"], savedAt: 123 });
+    const before = await store.get(SERIAL_ASSET_PROVENANCE_CATALOG_KEY);
+    await expect(saveSerialReverseAssetMetadata({ ...original, contentHash: `sha256:${"c".repeat(64)}` }, store, { insertOnly: true }))
+      .rejects.toMatchObject({ code: "catalog-identity-conflict" });
+    expect(await store.get(SERIAL_ASSET_PROVENANCE_CATALOG_KEY)).toBe(before);
+  });
+
   it("경합 한도 소진이나 저장 오류는 기존 카탈로그와 캐시를 바꾸지 않는다", async () => {
     const store = createSerialAssetTestStore();
     const first = { assetId: "existing", contentHash: ASSET_HASH, name: "주인공", role: "serial-fg" as const, sourceRights: validRights() };

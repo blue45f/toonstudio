@@ -523,21 +523,45 @@ export async function saveExtractedPropStamp(
     JSON.stringify({ revision: REVERSE_EXTRACTED_STAMPS_REVISION, records: next }),
   );
   if (options.syncSerialStore !== false && result.role === "serial-prop") {
-    await saveSerialReverseAssetMetadata(
-      {
-        assetId: result.stampId,
-        contentHash: result.contentHash,
-        name: result.name,
-        role: "serial-prop",
-        tags: ["slimsam-stamp"],
-        palette: result.palette.map((swatch) => swatch.hex),
-        sourceRights: result.sourceRights,
-        now: () => result.savedAt,
-      },
-      options.serialStore,
-    );
+    await saveSerialReverseAssetMetadata(extractedSerialPropInput(result), options.serialStore);
   }
   return result;
+}
+
+/** Restore only an absent sidecar for a locally retained, byte-verified prop stamp. */
+export async function recoverExtractedSerialPropMetadata(
+  stampId: string,
+  contentHash: string,
+  options: { readonly store?: StudioAsyncKeyValueStore; readonly serialStore?: SerialReverseAssetWriteDatabase } = {},
+) {
+  const stamp = (await listExtractedPropStamps(options.store)).find(
+    item => item.stampId === stampId && item.contentHash === contentHash && item.role === "serial-prop",
+  );
+  if (!stamp || stamp.stampId !== `prop-${stamp.contentHash.slice(7, 23)}`) {
+    throw new PropExtractorError("invalid-source", "등록하려는 로컬 스탬프의 원본을 확인하지 못했어요.");
+  }
+  validateSourceDimensions(stamp.width, stamp.height);
+  const match = SUPPORTED_DATA_URL_RE.exec(stamp.dataUrl);
+  if (!match) throw new PropExtractorError("invalid-source", "저장된 이미지 형식을 확인하지 못했어요.");
+  const binary = atob(match[2]!);
+  const bytes = Uint8Array.from(binary, char => char.charCodeAt(0));
+  if (await sha256PrefixedBytes(bytes) !== stamp.contentHash) {
+    throw new PropExtractorError("invalid-source", "저장된 이미지와 원본 해시가 달라 등록하지 않았어요.");
+  }
+  return saveSerialReverseAssetMetadata(extractedSerialPropInput(stamp), options.serialStore, { insertOnly: true });
+}
+
+function extractedSerialPropInput(result: ExtractedPropResult) {
+  return {
+    assetId: result.stampId,
+    contentHash: result.contentHash,
+    name: result.name,
+    role: "serial-prop" as const,
+    tags: ["slimsam-stamp"],
+    palette: result.palette.map((swatch) => swatch.hex),
+    sourceRights: result.sourceRights,
+    now: () => result.savedAt,
+  };
 }
 
 export async function deleteExtractedPropStamp(
