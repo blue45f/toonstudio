@@ -16,6 +16,7 @@ import {
   type WalSchedulerTickResult,
 } from "../runtime-resilience/sqlite-opfs-wal-scrubber";
 import { diagnoseStorageQuota } from "../storage/studio-opfs-self-heal-engine";
+import { forgetClosedStudioLocalDatabaseGeneration, publishStudioLocalDatabaseReadyGeneration } from "./local-database-readiness";
 
 export interface StudioLocalDatabaseHealthSnapshot {
   readonly quotaGrade: ReturnType<typeof diagnoseStorageQuota>["grade"];
@@ -116,10 +117,18 @@ export function acquireStudioLocalDatabase(
     return sharedClosing.then(() => acquireStudioLocalDatabase(openDatabase));
   }
   sharedDatabaseUsesProductWorker = openDatabase === undefined;
-  sharedDatabase = Promise.resolve().then(
+  const opening = Promise.resolve().then(
     openDatabase ?? openStudioLocalDatabaseProductWorker,
   );
-  return sharedDatabase;
+  sharedDatabase = opening;
+  void opening.then(database => {
+    if (sharedDatabase !== opening) return;
+    publishStudioLocalDatabaseReadyGeneration(Object.freeze({
+      database,
+      isCurrent: () => sharedDatabase === opening,
+    }));
+  }, () => undefined);
+  return opening;
 }
 
 /** 명시적 재시도만 사용한다. 소유권 경합으로 실패한 동일 세대만 해제하며 새 연결은 열지 않는다. */
@@ -178,6 +187,7 @@ export async function closeStudioLocalDatabaseRuntime(
   if (sharedClosing) return sharedClosing;
   const database = sharedDatabase;
   sharedDatabase = null;
+  forgetClosedStudioLocalDatabaseGeneration();
   const usesProductWorker = sharedDatabaseUsesProductWorker;
   sharedDatabaseUsesProductWorker = false;
   const closing = (async () => {
