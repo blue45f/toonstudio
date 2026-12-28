@@ -1,3 +1,4 @@
+import type { StoryworldProject } from "../studio-storyworld-causality";
 import { SPEECH_REGISTER_LABELS } from "../../writing-polish/dialogue-voice-cadence-guard";
 import {
   CLIFFHANGER_LABELS,
@@ -6,8 +7,9 @@ import {
   type ReverseWorldviewReport,
 } from "./reverse-analysis-types";
 import { ReverseRelationGraphSvg } from "./ReverseRelationGraphSvg";
+import { StudioReverseContinuityGuardPanel } from "./StudioReverseContinuityGuardPanel";
 
-export type AnalysisTabId = "relations" | "timeline" | "voice" | "directing";
+export type AnalysisTabId = "relations" | "timeline" | "voice" | "directing" | "guardrail";
 
 export function BasisBadge({ basis }: { readonly basis: EvidenceBasis }) {
   return (
@@ -26,10 +28,15 @@ export function BasisBadge({ basis }: { readonly basis: EvidenceBasis }) {
 export function ReverseWorldviewReportTabs({
   activeTab,
   report,
+  project,
 }: {
   readonly activeTab: AnalysisTabId;
   readonly report: ReverseWorldviewReport;
+  readonly project?: StoryworldProject;
 }) {
+  if (activeTab === "guardrail") {
+    return <StudioReverseContinuityGuardPanel project={project} report={report} />;
+  }
   if (activeTab === "relations") {
     return (
       <div className="space-y-4">
