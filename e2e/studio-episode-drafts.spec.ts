@@ -715,6 +715,12 @@ for (const viewport of viewports) {
       const bounds = await tools.boundingBox();
       expect(bounds?.width).toBeGreaterThanOrEqual(44);
       expect(bounds?.height).toBeGreaterThanOrEqual(44);
+      // 밝은 테마와 어두운 테마 사이에서 글자와 배경이 같은 밝기를 지나지 않아야 한다.
+      const animated = await tools.evaluate((button) => {
+        const style = getComputedStyle(button);
+        return style.transitionDuration === "0s" ? [] : style.transitionProperty.split(", ");
+      });
+      expect(animated.filter((property) => ["all", "color", "background", "background-color"].includes(property))).toEqual([]);
       const start = await archive(page);
       const existing = start[0]!.elements.filter(e => e.type === "frame").length;
       const expanded = await changePanelCount(page, mobile, existing + 4, info);
