@@ -11,7 +11,7 @@ use crate::pg_rw::PgRwPool;
 use crate::security_middleware::{ApiError, EDGE_ORIGIN_AUTH_HEADER};
 use crate::storage::CoreStorage;
 
-pub const MIGRATED_RUST_MODULES: [(&str, &str); 62] = [
+pub const MIGRATED_RUST_MODULES: [(&str, &str); 64] = [
     ("health", "/api/health/*"),
     ("auth", "/api/auth/*, /api/webhooks/{kakao,naver}/unlink"),
     ("organization-sso", "/api/auth/sso/*, /api/production/organizations/:id/sso/*"),
@@ -104,6 +104,11 @@ pub const MIGRATED_RUST_MODULES: [(&str, &str); 62] = [
         "/api/education/{lti,lti-platforms,institutions/:id/lti-platforms,submissions/:id/lti-score}",
     ),
     ("production-collaboration", "/api/production/*"),
+    (
+        "studio-project-persistence",
+        "/api/studio/projects/*, /api/studio/shared-projects",
+    ),
+    ("studio-scenario-node", "/api/studio-ai/scenario-node/*"),
 ];
 
 pub const REMAINING_NEST_MODULES: [(&str, &str); 0] = [];
@@ -392,7 +397,15 @@ fn capabilities(config: &ServerConfig, ready: bool) -> Value {
     })
 }
 
-const ZERO_DB_NATIVE_DOMAINS: &[&str] = &["legal", "learning", "creator-resources"];
+// `catalog`(파일+pg_read 조회)과 `studio-music`(외부 Redis 세션 제어)은 PG17 직접 R/W·무DB 어느 쪽도 아니므로
+// `partial_pg17`은 계속 true로 유지한다(yrs CRDT·내구성 영수증·다중 인스턴스 pub/sub도 미완료).
+const ZERO_DB_NATIVE_DOMAINS: &[&str] = &[
+    "legal",
+    "learning",
+    "creator-resources",
+    "health",
+    "research",
+];
 
 fn migration_ledger_response(
     config: &ServerConfig,
@@ -428,8 +441,9 @@ fn migration_ledger_response(
             } else if rust_db_backend == "pg17-direct" {
                 match *name {
                     "legal" => "static",
-                    "learning" | "creator-resources" => "external-api-stateless",
+                    "learning" | "creator-resources" | "research" => "external-api-stateless",
                     "health" => "pg-ping-probe",
+                    "catalog" => "catalog-file-pg-read",
                     "studio-music" => "external-redis-pg-session",
                     _ => "in-memory-non-authoritative",
                 }
@@ -508,7 +522,7 @@ mod tests {
         assert_eq!(body["runtimeMode"], "mixed");
         assert_eq!(body["pg17DirectEnabled"], true);
         assert_eq!(body["pg17DirectDomains"], json!(["business-inquiry"]));
-        assert_eq!(body["migratedCount"], 62);
+        assert_eq!(body["migratedCount"], 64);
         let modules = body["migratedModules"].as_array().unwrap();
         let biz = modules
             .iter()
@@ -547,6 +561,22 @@ mod tests {
         assert_eq!(learning["storageBackend"], "external-api-stateless");
         let music = modules.iter().find(|m| m["module"] == "studio-music").unwrap();
         assert_eq!(music["storageBackend"], "external-redis-pg-session");
+        let research = modules.iter().find(|m| m["module"] == "research").unwrap();
+        assert_eq!(research["storageBackend"], "external-api-stateless");
+        let catalog = modules.iter().find(|m| m["module"] == "catalog").unwrap();
+        assert_eq!(catalog["storageBackend"], "catalog-file-pg-read");
+        let spp = modules
+            .iter()
+            .find(|m| m["module"] == "studio-project-persistence")
+            .unwrap();
+        assert_eq!(spp["pg17Direct"], true);
+        assert_eq!(spp["storageBackend"], "pg17-direct");
+        let scenario = modules
+            .iter()
+            .find(|m| m["module"] == "studio-scenario-node")
+            .unwrap();
+        assert_eq!(scenario["pg17Direct"], true);
+        assert_eq!(scenario["storageBackend"], "pg17-direct");
         let biz = modules
             .iter()
             .find(|m| m["module"] == "business-inquiry")

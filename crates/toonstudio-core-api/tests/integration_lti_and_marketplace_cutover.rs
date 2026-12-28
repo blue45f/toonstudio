@@ -165,7 +165,7 @@ fn full_62_module_inventory_and_standalone_capabilities_authority() {
         .expect("controller inventory");
     assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
     let routes: Vec<Value> = serde_json::from_slice(&out.stdout).expect("inventory json");
-    assert_eq!(MIGRATED_RUST_MODULES.len(), 62);
+    assert_eq!(MIGRATED_RUST_MODULES.len(), 64);
     assert!(REMAINING_NEST_MODULES.is_empty());
 
     let lti_rows: Vec<_> = routes.iter().filter(|r| r["module"] == "education-lti").collect();
@@ -197,7 +197,7 @@ fn full_62_module_inventory_and_standalone_capabilities_authority() {
     assert_eq!(cj["capabilities"]["realtimeCollaboration"], json!("available"));
     assert_eq!(cj["capabilities"]["publishing"], json!("available"));
     let ledger = c.send("GET", "/api/health/migration-ledger", &[], &[]).json();
-    assert_eq!(ledger["migratedCount"], json!(62));
+    assert_eq!(ledger["migratedCount"], json!(64));
     assert_eq!(ledger["remainingCount"], json!(0));
     handle.shutdown();
     let _ = fs::remove_dir_all(&dir);

@@ -277,7 +277,7 @@ pub(in crate::routes) fn grant_fortune_use(
     mode: &str,
     now_ms: u64,
 ) -> Result<(), ApiError> {
-    if state.uses_pg17_direct("membership-wallet") {
+    if state.config.is_pg17_domain_enabled("membership-wallet") {
         let Some(uid) = ctx
             .auth_user
             .as_ref()

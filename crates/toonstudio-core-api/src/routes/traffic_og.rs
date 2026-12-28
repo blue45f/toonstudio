@@ -71,7 +71,7 @@ pub fn handle(
 }
 
 fn handle_traffic_kind(kind: pg_traffic::TrafficEventKind, req: &HttpRequest, state: &CoreState, rust_db_auth: bool) -> Result<Option<HttpResponse>, ApiError> {
-    if state.uses_pg17_direct("traffic-analytics") {
+    if state.uses_pg17_direct("traffic-analytics") || state.config.is_pg17_domain_enabled("traffic-analytics") {
         let pool = state.pg_rw.as_deref().ok_or_else(|| database_unavailable_503("traffic-analytics"))?;
         return record_traffic_pg17(kind, req, &state.config, pool).map(Some);
     }
@@ -479,5 +479,17 @@ mod tests {
             .expect("expected 503");
         assert_eq!((db_err.status, db_err.body["code"].as_str()), (503, Some("DATABASE_UNAVAILABLE")));
         assert!(!db_err.body.to_string().contains("hiddenPw"));
+
+        let mut pg_cfg = ServerConfig::from_env_map(|_| None).unwrap();
+        pg_cfg.rust_pg17_domains.insert("traffic-analytics".into());
+        let no_pool_state = CoreState::with_storage(
+            pg_cfg,
+            std::sync::Arc::new(crate::storage::InMemoryStorage::new()),
+            "pg17-direct",
+        );
+        let missing = handle_with_state(&valid_pv, &no_pool_state, true)
+            .err()
+            .expect("must fail closed 503 when pg_rw absent");
+        assert_eq!((missing.status, missing.body["code"].as_str(), missing.body["capability"].as_str()), (503, Some("DATABASE_UNAVAILABLE"), Some("traffic-analytics")));
     }
 }

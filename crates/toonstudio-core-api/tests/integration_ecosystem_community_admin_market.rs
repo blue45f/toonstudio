@@ -102,7 +102,7 @@ fn four_migrated_domains_and_two_remaining_modules_match_inventory_authority() {
         String::from_utf8_lossy(&out.stderr)
     );
     let routes: Vec<Value> = serde_json::from_slice(&out.stdout).expect("inventory json");
-    assert_eq!(MIGRATED_RUST_MODULES.len(), 62);
+    assert_eq!(MIGRATED_RUST_MODULES.len(), 64);
     assert_eq!(REMAINING_NEST_MODULES.len(), 0);
 
     for name in [

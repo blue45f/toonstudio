@@ -341,6 +341,12 @@ fn match_pg17_route<'a>(req: &'a HttpRequest) -> Option<RouteAction<'a>> {
 
 pub fn handle_with_state(req: &HttpRequest, ctx: &RequestContext, state: &CoreState) -> Result<Option<HttpResponse>, ApiError> {
     if !state.uses_pg17_direct("promotion") {
+        if state.config.is_pg17_domain_enabled("promotion") {
+            if match_pg17_route(req).is_none() {
+                return Ok(None);
+            }
+            return Err(database_unavailable_503("promotion"));
+        }
         return handle(req, ctx, state);
     }
     let Some(action) = match_pg17_route(req) else { return Ok(None); };
@@ -661,5 +667,13 @@ mod tests {
         assert_eq!(err.status, 503);
         assert_eq!(err.body["code"], "DATABASE_UNAVAILABLE");
         assert!(!err.body.to_string().contains("hiddenPw"));
+
+        let mut pg_cfg = ServerConfig::from_env_map(|_| None).unwrap();
+        pg_cfg.rust_pg17_domains.insert("promotion".into());
+        let no_pool_state = CoreState::with_storage(pg_cfg, Arc::new(InMemoryStorage::new()), "pg17-direct");
+        assert!(handle_with_state(&make_req(HttpMethod::Get, "/api/promotions/unknown", json!({})), &anon_ctx, &no_pool_state).unwrap().is_none());
+        let missing = handle_with_state(&make_req(HttpMethod::Get, "/api/promotions/posts", json!({})), &anon_ctx, &no_pool_state)
+            .err().expect("must fail closed 503 when pg_rw absent");
+        assert_eq!((missing.status, missing.body["code"].as_str(), missing.body["capability"].as_str()), (503, Some("DATABASE_UNAVAILABLE"), Some("promotion")));
     }
 }
