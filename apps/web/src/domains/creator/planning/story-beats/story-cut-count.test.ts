@@ -17,6 +17,20 @@ const cuts = parseScriptToPlotrCuts({ script: rawScript, format: "webtoon", inpu
 const doc = { ...createEmptyPlotrDocument("cut-count"), rawScript, cuts };
 
 describe("글 콘티 컷 수 조절", () => {
+  it("마지막 한 컷과 이어 그린 그림 묶음은 반응을 더해도 끝에 둔다", () => {
+    const original = storyProductionDocument();
+    const single = { ...original, cuts: [original.cuts[0]!] };
+    const chain = insertStoryContinuation(single, single.cuts[0]!.id, "마지막 그림자", "follow").document;
+    for (const before of [single, chain]) {
+      const expanded = planStoryCutCount(before, 5, true);
+      if (!expanded) throw new Error("마지막 장면을 늘릴 수 없습니다.");
+      expect(expanded.cuts.slice(-before.cuts.length).map(cut => cut.id)).toEqual(before.cuts.map(cut => cut.id));
+      expect(expanded.cuts.flatMap(cut => cut.dialogues)).toEqual(before.cuts.flatMap(cut => cut.dialogues));
+      const restored = planStoryCutCount({ ...before, cuts: expanded.cuts }, before.cuts.length, true);
+      expect(restored?.cuts.map(cut => cut.id)).toEqual(before.cuts.map(cut => cut.id));
+    }
+  });
+
   it("앞에 번호를 적은 1컷: 표기와 기존 형식을 같이 읽고 대사 속 번호는 유지한다", () => {
     expect(cuts.map(cut => cut.scriptNumber)).toEqual([1, 2, 3, 4, 5]);
     expect(cuts[2]?.dialogues[0]?.text).toContain("4컷: 시작");

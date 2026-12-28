@@ -4,19 +4,20 @@ import { buttonClass } from "@/shared/components/ui/button-utils";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { useI18n } from "@/shared/lib/i18n";
 import { StudioPanelCountInput } from "./StudioPanelCountInput";
-import { joinedPanelNumbers, MAX_STORY_PANELS, minimumPanelCount, panelNumberRanges, previewStoryPanelCount, replaceChapterPanels, type StoryPanelPreview } from "./story-panel-count";
+import { joinedPanelNumbers, MAX_STORY_PANELS, minimumPanelCount, panelNumberRanges, previewStoryPanelCount, replaceChapterPanels, selectChapterPanels, type StoryPanelPreview } from "./story-panel-count";
 import type { StudioStoryBeat } from "./storyboard-planner";
 
-export function StudioStoryPanelCount({ inputRef, beats, count, onChange, preview, label }: {
+export function StudioStoryPanelCount({ inputRef, beats, count, onChange, preview, label, segments }: {
   readonly inputRef?: Ref<HTMLInputElement>;
   readonly beats: readonly StudioStoryBeat[];
   readonly count: string;
   readonly onChange: (value: string) => void;
   readonly preview: StoryPanelPreview | null;
   readonly label: string;
+  readonly segments?: ReadonlyMap<string, number>;
 }) {
   const bt = useBilingual("StudioStoryPanelCount");
-  const min = minimumPanelCount(beats);
+  const min = minimumPanelCount(beats, segments);
   const max = Math.max(MAX_STORY_PANELS, beats.length);
   const changed = preview && preview.beats.length !== beats.length;
   const removed = preview && panelNumberRanges(preview.removed);
@@ -67,12 +68,13 @@ export function StudioCurrentPanelCount({ beats, chapterId, chapterTitle, onRepl
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [wholeProject, setWholeProject] = useState(false);
-  const chapter = useMemo(() => beats.filter(beat => beat.sourceChapterId === chapterId), [beats, chapterId]);
+  const { beats: chapter, segments } = useMemo(() => selectChapterPanels(beats, chapterId), [beats, chapterId]);
   const chooseScope = chapter.length > 0 && chapter.length !== beats.length;
   const chapterOnly = chooseScope && !wholeProject;
   const selected = chapterOnly ? chapter : beats;
+  const boundaries = chapterOnly ? segments : undefined;
   const target = count ?? String(selected.length);
-  const preview = useMemo(() => previewStoryPanelCount(selected, Number(target), ko), [selected, target, ko]);
+  const preview = useMemo(() => previewStoryPanelCount(selected, Number(target), ko, { segments: boundaries }), [selected, target, ko, boundaries]);
   const canUndo = undo && JSON.stringify(beats) === JSON.stringify(undo.after);
   const replace = (next: readonly StudioStoryBeat[], undoing: boolean) => {
     if (!onReplace(next)) {
@@ -95,8 +97,11 @@ export function StudioCurrentPanelCount({ beats, chapterId, chapterTitle, onRepl
       </select>
     </label>}
     <StudioStoryPanelCount label={bt("현재 계획의 목표 컷 수", "Target panels for the current plan")}
-      beats={selected} count={target} preview={preview}
+      beats={selected} count={target} preview={preview} segments={boundaries}
       onChange={value => { setCount(value); setError(""); setNotice(""); }} />
+    {boundaries && new Set(boundaries.values()).size > 1 && <p className="text-xs leading-relaxed text-fg-2 [word-break:keep-all]">
+      {bt("사이에 다른 컷이 있어요. 대사 순서를 지키기 위해 이어진 컷끼리만 합쳐요.", "Other panels sit between these scenes. Only consecutive panels can be merged so dialogue stays in order.")}
+    </p>}
     <p className="text-xs text-fg-2">{bt("작품의 컷 계획만 바뀌어요. 회차 대본과 그려 둔 원고는 유지돼요.", "Only the project panel plan changes. Scripts and artwork stay intact.")}</p>
     <div className="flex flex-wrap gap-2">
       <button type="button" className={buttonClass({ className: "min-h-11" })} disabled={!preview || selected.length === preview.beats.length}
