@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { createStudioVrmGarmentFitReader } from "./studio-vrm-garment-fit";
-import { selectKnitMetrics } from "./studio-vrm-knit-underlay";
+import { knitUnderlayMetrics, usesKnitUnderlay, wardrobeMetricsBySlot } from "./studio-vrm-knit-underlay";
 
 import type { PoseBoneMap } from "./studio-vrm-poser-utils";
 import type { WardrobeMetrics, WardrobeState } from "./studio-vrm-wardrobe";
@@ -10,13 +10,15 @@ export function useStudioVrmWardrobeFit(
   wardrobeState: WardrobeState, wardrobeAutoHide: boolean, customBones: PoseBoneMap,
 ) {
   const [measuredWardrobe, setWardrobeMetrics] = useState<WardrobeMetrics | null>(null);
-  const topId = wardrobeState.top?.itemId;
-  const outerId = wardrobeState.outer?.itemId;
-  const wardrobeMetrics = useMemo(
-    () => measuredWardrobe && selectKnitMetrics(measuredWardrobe, wardrobeAutoHide, topId, outerId),
-    [measuredWardrobe, wardrobeAutoHide, topId, outerId],
+  // 같은 리그에서 스웨터와 가디건을 번갈아 입어도 니트용 단면은 하나만 유지한다.
+  const knit = useMemo(() => measuredWardrobe && knitUnderlayMetrics(measuredWardrobe), [measuredWardrobe]);
+  const wardrobeMetrics = usesKnitUnderlay(wardrobeAutoHide, wardrobeState.top?.itemId, wardrobeState.outer?.itemId)
+    ? knit : measuredWardrobe;
+  const wardrobeSlotMetrics = useMemo(
+    () => measuredWardrobe && wardrobeMetrics && wardrobeMetricsBySlot(measuredWardrobe, wardrobeMetrics),
+    [measuredWardrobe, wardrobeMetrics],
   );
   const [readGarmentFit] = useState(createStudioVrmGarmentFitReader);
   const wardrobeFitReport = readGarmentFit(wardrobeState, wardrobeMetrics, customBones);
-  return { wardrobeMetrics, setWardrobeMetrics, wardrobeFitReport };
+  return { wardrobeMetrics, wardrobeSlotMetrics, setWardrobeMetrics, wardrobeFitReport };
 }

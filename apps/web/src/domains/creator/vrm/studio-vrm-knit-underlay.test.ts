@@ -1,11 +1,17 @@
+// @vitest-environment jsdom
 import { VRMUtils } from "@pixiv/three-vrm";
+import { act, renderHook } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
 import { buildBodySilhouette, type BodySilhouetteSample } from "./studio-vrm-body-silhouette";
 import { loadBundledCharacter } from "./studio-vrm-bundled-character.test-fixture";
 import { measureKnitUnderlay, selectKnitMetrics } from "./studio-vrm-knit-underlay";
-import { buildGarmentParts, FALLBACK_WARDROBE_METRICS, measuredTorsoClearanceM } from "./studio-vrm-wardrobe";
+import {
+  applyWardrobeItemSelection, applyWardrobeSet, buildGarmentParts, FALLBACK_WARDROBE_METRICS,
+  measuredTorsoClearanceM, selectableWardrobeSetById, type WardrobeState,
+} from "./studio-vrm-wardrobe";
 import { measureStudioVrmWardrobeMetrics } from "./StudioVrmWardrobePropsProjection";
+import { useStudioVrmWardrobeFit } from "./useStudioVrmWardrobeFit";
 
 function samples(halfWidth: number, halfDepth: number, offset = 0) {
   const result: BodySilhouetteSample[] = [];
@@ -30,6 +36,8 @@ describe("원래 상의가 가슴 표면을 대신하는 리그의 니트", () =
       const fitted = selectKnitMetrics(raw, true, "sweater", undefined);
       expect(fitted.torso).toBeDefined();
       expect(fitted.torso).toBe(raw.knitUnderlay);
+      expect(fitted.originalTorso).toBe(raw.torso);
+      expect(raw.originalTorso).toBeUndefined();
       const halfWidth = (item: typeof raw) => {
         const shape = buildGarmentParts("sweater", item, 1.4)[0].shape;
         if (shape.kind !== "lathe") throw new Error("몸판 단면이 없습니다.");
@@ -48,6 +56,53 @@ describe("원래 상의가 가슴 표면을 대신하는 리그의 니트", () =
       expect(JSON.stringify(raw)).toBe(before);
     } finally {
       VRMUtils.deepDispose(vrm.scene);
+    }
+  });
+
+  it("겨울 니트의 원본 표시와 겹옷을 바꿔도 롱스커트와 부츠는 같은 리그의 실측과 품을 유지한다", () => {
+    const winter = selectableWardrobeSetById("winter");
+    const torso = buildBodySilhouette(samples(0.2, 0.15));
+    const knitUnderlay = buildBodySilhouette(samples(0.12, 0.09));
+    if (!winter || !torso || !knitUnderlay) throw new Error("니트 실측과 착장을 준비하지 못했습니다.");
+    const measured = { ...FALLBACK_WARDROBE_METRICS, torso, knitUnderlay };
+    const sweater = applyWardrobeSet(winter);
+    const layered = applyWardrobeItemSelection(sweater, "outer", "cardigan");
+    const outerOnly = applyWardrobeItemSelection(layered, "top", null);
+    const hook = renderHook(
+      ({ state, hide }: { state: WardrobeState; hide: boolean }) => useStudioVrmWardrobeFit(state, hide, {}),
+      { initialProps: { state: sweater, hide: false } },
+    );
+    try {
+      expect(hook.result.current.wardrobeSlotMetrics).toBeNull();
+      act(() => hook.result.current.setWardrobeMetrics(measured));
+      const baseline = hook.result.current.wardrobeFitReport.slots;
+      expect(baseline.bottom?.itemId).toBe("longskirt");
+      expect(baseline.shoes?.itemId).toBe("boots");
+      hook.rerender({ state: sweater, hide: true });
+      const knit = hook.result.current.wardrobeSlotMetrics?.top;
+      expect(knit?.torso).toBe(knitUnderlay);
+      for (const [state, hide, upper] of [
+        [sweater, true, knit], [outerOnly, true, knit], [layered, true, measured],
+        [sweater, false, measured], [sweater, true, knit],
+      ] as const) {
+        hook.rerender({ state, hide });
+        const { wardrobeSlotMetrics: metrics, wardrobeFitReport: report } = hook.result.current;
+        expect(metrics?.top).toBe(upper);
+        expect(metrics?.outer).toBe(upper);
+        expect(metrics?.bottom).toBe(measured);
+        expect(metrics?.shoes).toBe(measured);
+        expect(report.slots.bottom).toEqual(baseline.bottom);
+        expect(report.slots.shoes).toEqual(baseline.shoes);
+      }
+      const resized = { ...measured, hipW: measured.hipW * 1.1 };
+      act(() => hook.result.current.setWardrobeMetrics(resized));
+      expect(hook.result.current.wardrobeSlotMetrics?.bottom).toBe(resized);
+      expect(hook.result.current.wardrobeSlotMetrics?.shoes).toBe(resized);
+      expect(hook.result.current.wardrobeSlotMetrics?.top).not.toBe(knit);
+      act(() => hook.result.current.setWardrobeMetrics(null));
+      expect(hook.result.current.wardrobeSlotMetrics).toBeNull();
+    } finally {
+      hook.unmount();
     }
   });
 

@@ -1,6 +1,6 @@
 import { buildBodySilhouette, type BodySilhouette, type BodySilhouetteSample } from "./studio-vrm-body-silhouette";
 
-import type { WardrobeMetrics } from "./studio-vrm-wardrobe";
+import type { WardrobeMetrics, WardrobeSlot } from "./studio-vrm-wardrobe";
 
 /**
  * 원본 상의가 가슴 피부를 대신하는 리그가 있다. 상의를 숨긴 후 그 품에 새 소매 여유를 또 더하면
@@ -43,11 +43,25 @@ export function measureKnitUnderlay(
   return rings.every((ring, i) => ring === dressed.rings[i]) ? undefined : { ...dressed, rings };
 }
 
-/** 실측값은 교체하지 않고, 원래 옷을 숨기면서 한 겹만 입힐 때 사용할 단면을 고른다. */
+/** 원래 옷을 숨기면서 니트 한 겹만 입힐 때 보조 단면을 쓴다. */
+export function usesKnitUnderlay(autoHide: boolean, top: string | undefined, outer: string | undefined): boolean {
+  return autoHide && ((top === "sweater" && !outer) || (outer === "cardigan" && !top));
+}
+
+export function knitUnderlayMetrics(raw: WardrobeMetrics): WardrobeMetrics {
+  if (!raw.knitUnderlay || raw.knitUnderlay === raw.torso) return raw;
+  return { ...raw, originalTorso: raw.torso, torso: raw.knitUnderlay };
+}
+
 export function selectKnitMetrics(
   raw: WardrobeMetrics, autoHide: boolean, top: string | undefined, outer: string | undefined,
 ): WardrobeMetrics {
-  const single = (top === "sweater" && !outer) || (outer === "cardigan" && !top);
-  if (!autoHide || !single || !raw.knitUnderlay) return raw;
-  return { ...raw, torso: raw.knitUnderlay };
+  return usesKnitUnderlay(autoHide, top, outer) ? knitUnderlayMetrics(raw) : raw;
+}
+
+/** 니트의 품이 바뀌어도 치마의 물리 계산과 신발 메시가 같은 실측을 계속 참조한다. */
+export function wardrobeMetricsBySlot(
+  measured: WardrobeMetrics, upper: WardrobeMetrics,
+): Readonly<Record<WardrobeSlot, WardrobeMetrics>> {
+  return { top: upper, outer: upper, bottom: measured, shoes: measured };
 }

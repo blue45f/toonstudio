@@ -215,6 +215,7 @@ function garmentFitSignature(
         // every joint distance yet give a top a different reference radius, so a cached report
         // keyed on the skeleton alone would survive a measurement it no longer describes.
         torso: bodySilhouetteSignature(metrics.torso),
+        ...(metrics.originalTorso !== undefined ? { waist: bodySilhouetteSignature(metrics.originalTorso) } : {}),
         // 팔다리도 같은 이유다: 뼈 길이가 같아도 둘레 실측이 달라지면 소매·바짓단 여유가 달라지므로,
         // 이전 실측으로 만든 리포트가 체형·모프 재측정 뒤에도 살아남으면 안 된다.
         limbs: limbProfilesSignature(metrics.limbs),
@@ -326,11 +327,13 @@ function evaluateGarmentFit(
     };
   }
 
+  const lower = metrics.originalTorso === undefined ? metrics : { ...metrics, torso: metrics.originalTorso };
   const candidates = WARDROBE_SLOTS.flatMap((slot) => {
     const equip = wardrobe[slot];
     const item = equip ? wardrobeItemById(equip.itemId) : undefined;
     if (!equip || !item || item.slot !== slot) return [];
-    const radius = referenceRadiusM(slot, metrics);
+    const dimensions = slot === "top" || slot === "outer" ? metrics : lower;
+    const radius = referenceRadiusM(slot, dimensions);
     // 단독 니트는 소매가 몸판 여유 일부를 맡지만, 안팎으로 겹치는 옷이 있으면 몸판을 더 넓게 뜬다.
     const adjacent = item.id === "cardigan" ? wardrobe.top?.itemId
       : item.id === "sweater" ? wardrobe.outer?.itemId : undefined;
@@ -340,7 +343,7 @@ function evaluateGarmentFit(
       if (current !== undefined) return current;
       const previous = previousCuts?.get(key);
       const clearance = previous !== undefined
-        ? previous : measuredTorsoClearanceM(item.id, metrics, fit, adjacent);
+        ? previous : measuredTorsoClearanceM(item.id, dimensions, fit, adjacent);
       cuts.set(key, clearance);
       return clearance;
     };

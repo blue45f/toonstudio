@@ -10,6 +10,7 @@ import { fixtureDocument } from "../character-platform/project/character-project
 import { CHARACTER_ROLE_LOOKS } from "../character-platform/sculpt-workspace/character-role-looks";
 import { AVATAR_FORGE_VERSION, serializeAvatarForgeState } from "../vrm/studio-vrm-avatar-forge";
 import { inspectStudioVrmGarmentFit } from "../vrm/studio-vrm-garment-fit";
+import { wardrobeMetricsBySlot } from "../vrm/studio-vrm-knit-underlay";
 import { createStudioVrmLinkedAppearanceReadinessPlan } from "../vrm/studio-vrm-linked-appearance-readiness-plan";
 import { DEFAULT_VRM_PROP_RIG_METRICS, resolvePropAttachment } from "../vrm/studio-vrm-prop-rig";
 import { createPropInstance, propDefById, serializeVrmProps, type PropInstance } from "../vrm/studio-vrm-props";
@@ -590,7 +591,7 @@ describe("Shared Stage linked VRM appearance runtime", () => {
         preparedIdentityKey: "stale-preparation",
         rigRevision: 7,
         receipt: { ok: true, applyGeneration: 7, modelGeneration: "test-model-generation" },
-        wardrobe: { state: {}, fit: null, metrics: FALLBACK_WARDROBE_METRICS },
+        wardrobe: { state: {}, fit: null, slotMetrics: wardrobeMetricsBySlot(FALLBACK_WARDROBE_METRICS, FALLBACK_WARDROBE_METRICS) },
         propRigMetrics: DEFAULT_VRM_PROP_RIG_METRICS,
       },
     }));

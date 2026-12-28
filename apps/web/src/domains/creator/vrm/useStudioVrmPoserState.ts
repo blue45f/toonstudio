@@ -456,8 +456,7 @@ export function useStudioVrmPoserState({
   const [propRigMetrics, setPropRigMetrics] = useState<VrmPropRigMetrics>(DEFAULT_VRM_PROP_RIG_METRICS);
   const effectivePropRigMetrics = useMemo(() => scaleVrmPropRigMetrics(propRigMetrics, bodyScale), [propRigMetrics, bodyScale]);
   const [wardrobeAutoHide, setWardrobeAutoHide] = useState(true);
-  const { wardrobeMetrics, setWardrobeMetrics, wardrobeFitReport } =
-    useStudioVrmWardrobeFit(wardrobeState, wardrobeAutoHide, customBones);
+  const wardrobeFit = useStudioVrmWardrobeFit(wardrobeState, wardrobeAutoHide, customBones);
   const wardrobeAuthoredIdentity = JSON.stringify(serializeWardrobe(wardrobeState, { autoHideOriginal: wardrobeAutoHide }) ?? null);
   const wardrobeInteractionLocked = isCapturing || broadcastPreviewActive;
 
@@ -852,8 +851,7 @@ export function useStudioVrmPoserState({
     setSelectedCostumeKey,
     wardrobeState,
     setWardrobeState,
-    wardrobeMetrics,
-    setWardrobeMetrics,
+    ...wardrobeFit,
     wardrobeSurfaceReceipts,
     setWardrobeSurfaceReceipts,
     propRigMetrics,
@@ -861,7 +859,6 @@ export function useStudioVrmPoserState({
     effectivePropRigMetrics,
     wardrobeAutoHide,
     setWardrobeAutoHide,
-    wardrobeFitReport,
     wardrobeAuthoredIdentity,
     wardrobeInteractionLocked,
     vrmPhysics,

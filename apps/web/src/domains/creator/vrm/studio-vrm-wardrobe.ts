@@ -254,6 +254,8 @@ export interface WardrobeMetrics {
   torso: BodySilhouette | null;
   /** 원본 상의가 피부를 대신하는 모델에서 단독 니트를 재단할 때만 쓰는 보조 단면. */
   readonly knitUnderlay?: BodySilhouette;
+  /** 니트를 별도로 맞출 때도 하의의 기준이 되는 원래 허리선. */
+  readonly originalTorso?: BodySilhouette | null;
   /** 원고의 관절 회전에서 재단에 쓸 팔다리 방향을 복원한다. */
   readonly poseRig?: StudioVrmGarmentPoseRig;
   /**
@@ -342,6 +344,7 @@ export function sanitizeWardrobeMetrics(raw: Partial<WardrobeMetrics> | null | u
     upperLeg: sanitizeSide(raw.upperLeg, f.upperLeg),
     lowerLeg: sanitizeSide(raw.lowerLeg, f.lowerLeg),
     torso: sanitizeBodySilhouette(raw.torso),
+    ...(raw.originalTorso !== undefined ? { originalTorso: sanitizeBodySilhouette(raw.originalTorso) } : {}),
     limbs: sanitizeLimbProfiles(raw.limbs),
   };
 }

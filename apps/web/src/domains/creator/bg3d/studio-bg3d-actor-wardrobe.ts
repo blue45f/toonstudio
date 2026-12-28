@@ -1,5 +1,5 @@
 import { createStudioVrmGarmentFitReader, type StudioVrmGarmentFitReport } from "../vrm/studio-vrm-garment-fit";
-import { selectKnitMetrics } from "../vrm/studio-vrm-knit-underlay";
+import { selectKnitMetrics, wardrobeMetricsBySlot } from "../vrm/studio-vrm-knit-underlay";
 import { restoreStudioVrmBakedPose } from "../vrm/studio-vrm-pose-bake";
 
 import type { WardrobeMetrics, WardrobeState } from "../vrm/studio-vrm-wardrobe";
@@ -7,7 +7,7 @@ import type { StudioShared3dCharacterSource } from "../workspace/shared-3d-scene
 
 export interface StudioBg3dActorWardrobe {
   readonly state: WardrobeState;
-  readonly metrics: WardrobeMetrics;
+  readonly slotMetrics: ReturnType<typeof wardrobeMetricsBySlot>;
   readonly fit: StudioVrmGarmentFitReport | null;
 }
 
@@ -18,7 +18,7 @@ export function createStudioBg3dActorWardrobeReader() {
     const projection = source.compatibility.appearanceProjection;
     const state: WardrobeState = {};
     if (projection.wardrobe.status !== "supported" || projection.handProps.status === "unsupported") {
-      return { state, metrics: measured, fit: null };
+      return { state, slotMetrics: wardrobeMetricsBySlot(measured, measured), fit: null };
     }
     for (const { slot, itemId, color, fit, fitMode, fabricId, regions } of projection.wardrobe.slots) {
       state[slot] = { itemId, color, fit, fitMode, fabricId, ...(regions ? { regions } : {}) };
@@ -27,6 +27,6 @@ export function createStudioBg3dActorWardrobeReader() {
     // 저장된 XYZ 회전을 작업실의 조작 축으로 복원한다. 손목과 손가락은 품을 결정하지 않는다.
     const { leftHand: _left, rightHand: _right, ...body } = source.scene.pose.bones;
     const metrics = selectKnitMetrics(measured, projection.wardrobe.autoHideOriginal, state.top?.itemId, state.outer?.itemId);
-    return { state, metrics, fit: readFit(state, metrics, restoreStudioVrmBakedPose(body)) };
+    return { state, slotMetrics: wardrobeMetricsBySlot(measured, metrics), fit: readFit(state, metrics, restoreStudioVrmBakedPose(body)) };
   };
 }

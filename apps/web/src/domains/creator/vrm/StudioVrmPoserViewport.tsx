@@ -154,7 +154,7 @@ export function StudioVrmPoserViewport({ h, presentation = "poser", framingPoseI
     propAttachments,
     vrmPropItems,
     wardrobeState,
-    wardrobeMetrics,
+    wardrobeSlotMetrics,
     effectivePropRigMetrics,
     wardrobeFitReport,
     physicsPreview,
@@ -543,7 +543,7 @@ export function StudioVrmPoserViewport({ h, presentation = "poser", framingPoseI
                       yOffset={customYOffset} floorHeight={h.rigFloorHeight} capturePaused={isCapturing}
                     />
                   ) : null}
-                  {vrm && wardrobeMetrics
+                  {vrm && wardrobeSlotMetrics
                     ? WARDROBE_SLOTS.map((slot) => {
                         const equip = wardrobeState[slot];
                         const fit = wardrobeFitReport.slots[slot];
@@ -553,7 +553,7 @@ export function StudioVrmPoserViewport({ h, presentation = "poser", framingPoseI
                             vrm={vrm}
                             slot={slot}
                             equip={equip}
-                            metrics={wardrobeMetrics}
+                            metrics={wardrobeSlotMetrics[slot]}
                             effectiveFit={fit?.effectiveFit ?? equip.fit}
                             outfit={wardrobeFitReport.slots}
                             capturePaused={isCapturing}

@@ -65,8 +65,11 @@ it("원래 상의를 가리거나 다시 보이고 여러 겹을 입혀도 장�
       const placed = read(source, raw);
       const shown = hook.result.current;
       expect(placed.state).toEqual(state);
-      expect(placed.metrics.torso).toBe(underlay ? raw.knitUnderlay : original);
-      expect(placed.metrics.torso).toBe(shown.wardrobeMetrics?.torso);
+      expect(placed.slotMetrics.top.torso).toBe(underlay ? raw.knitUnderlay : original);
+      expect(placed.slotMetrics.top.torso).toBe(shown.wardrobeMetrics?.torso);
+      expect(placed.slotMetrics.outer).toBe(placed.slotMetrics.top);
+      expect(placed.slotMetrics.bottom).toBe(raw);
+      expect(placed.slotMetrics.shoes).toBe(raw);
       expect(placed.fit).toEqual(shown.wardrobeFitReport);
       expect(raw.torso).toBe(original);
     }
