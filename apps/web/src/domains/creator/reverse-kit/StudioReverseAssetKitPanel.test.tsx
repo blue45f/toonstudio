@@ -142,7 +142,15 @@ describe("StudioReverseAssetKitPanel", () => {
     view.rerender(panel(otherLocal, otherSerial));
     expect(screen.queryByRole("button", { name: "연재 소재 등록 복구" })).toBeNull();
     expect(await listSerialReverseAssetMetadata(undefined, otherSerial)).toHaveLength(0);
+    // 원래 저장소로 곧바로 돌아와도 이전 조회로 복구하거나 내보낼 수 없어야 한다.
+    const read = Promise.withResolvers<string | null>();
+    const original = await stampStore.get(REVERSE_EXTRACTED_STAMPS_KEY);
+    const get = vi.spyOn(stampStore, "get").mockReturnValueOnce(read.promise);
     view.rerender(panel(stampStore, serialStore));
+    expect(get).toHaveBeenCalledWith(REVERSE_EXTRACTED_STAMPS_KEY);
+    expect(screen.queryByRole("button", { name: "연재 소재 등록 복구" })).toBeNull();
+    expect(screen.getByTestId("reverse-kit-download-zip")).toHaveProperty("disabled", true);
+    read.resolve(original);
     const pending = await screen.findByTestId("serial-prop-registration-pending");
     expect(pending.textContent).toContain("복구 소품 — 등록 기록 없음");
     expect(screen.getByTestId("reverse-kit-download-zip")).toHaveProperty("disabled", true);
@@ -152,6 +160,8 @@ describe("StudioReverseAssetKitPanel", () => {
     expect(receipts).toMatchObject([{ assetId: result.stampId, contentHash: result.contentHash, name: result.name,
       episode: "", tags: ["slimsam-stamp"], sourceRights: result.sourceRights, savedAt: result.savedAt }]);
     expect(await listExtractedPropStamps(stampStore)).toHaveLength(1);
+    expect(await stampStore.get(REVERSE_EXTRACTED_STAMPS_KEY)).toBe(original);
+    expect(await listSerialReverseAssetMetadata(undefined, otherSerial)).toHaveLength(0);
     expect(onStampSaved).not.toHaveBeenCalled();
     expect(screen.getByTestId("reverse-kit-download-zip")).toHaveProperty("disabled", true);
     const damaged = JSON.parse((await stampStore.get(REVERSE_EXTRACTED_STAMPS_KEY))!);
