@@ -95,6 +95,9 @@ export function planCharacterPoseAuthoringInput(input: CharacterPoseAuthoringInp
   }
   const planned: CharacterPoseDocumentV3 = {
     ...input.previous, root: fingerOnly && input.yOffset === undefined ? input.previous.root : captured.root, bones,
+    ...(input.previous.presetHands ? {
+      presetHands: input.previous.presetHands.filter(side => !plan.appliedFingerBones.some(name => name.startsWith(side))),
+    } : {}),
     poseId: captured.poseId, generationId: captured.generationId, source: input.kind,
     confidence: { ...input.previous.confidence, overall: input.confidence ?? input.previous.confidence.overall },
     sourceWarnings: [
