@@ -139,7 +139,7 @@ vi.mock("./workspace/chrome-tool-buttons", () => ({
 vi.mock("./studio-page-lazy-ui", async () => ({
   StudioColorPopoverContent: (await import("./StudioColorPopover")).StudioColorPopover,
   StudioBrushLibraryPanel: () => null,
-  StudioBrushStudio: () => null,
+  StudioBrushStudio: () => <div data-testid="brush-studio-contents" />,
   StudioShapePickerGrid: () => null,
   StudioUnifiedBrushPicker: () => (
     <section data-studio-unified-brush-picker="mobile">
@@ -330,6 +330,19 @@ afterEach(() => {
   vi.clearAllMocks();
 });
 describe("StudioMobileEditingDock", () => {
+  it("브러시 설정은 처음 열 때 불러오고 시트를 닫아도 편집 상태를 유지한다", () => {
+    const props = createProps({ isMobile: true, drawMode: "pen" });
+    const view = render(<StudioMobileEditingDock {...props} />);
+    expect(screen.queryByTestId("brush-studio-contents")).toBeNull();
+    expect(loadStudioBrushStudio).not.toHaveBeenCalled();
+    view.rerender(<StudioMobileEditingDock {...props} mobileSheet="draw" />);
+    const contents = screen.getByTestId("brush-studio-contents");
+    view.rerender(<StudioMobileEditingDock {...props} />);
+    expect(screen.getByTestId("brush-studio-contents")).toBe(contents);
+    view.rerender(<StudioMobileEditingDock {...props} mobileSheet="draw" />);
+    expect(screen.getByTestId("brush-studio-contents")).toBe(contents);
+  });
+
   it("does not mount mobile dock chrome on a desktop surface", () => {
     const view = render(<StudioMobileEditingDock {...createProps()} />);
     expect(view.container.innerHTML).toBe("");

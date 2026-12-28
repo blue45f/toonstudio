@@ -564,6 +564,11 @@ export const StudioMobileEditingDock = memo(function StudioMobileEditingDock({
     : 0;
   const drawSettingsOpen = mobileSheet === "draw";
   const drawSettingsVisible = drawSettingsOpen && !brushCatalogOpen;
+  // 원고를 보는 동안 숨은 브러시 편집기를 불러오지 않는다. 한 번 연 뒤에는 편집 중인 값을 보존한다.
+  const [brushEditorOpened, setBrushEditorOpened] = useState(false);
+  useEffect(() => {
+    if (isMobile && drawSettingsOpen) setBrushEditorOpened(true);
+  }, [isMobile, drawSettingsOpen]);
   const selectionModeActive = tool === "select" && !advancedFillActive;
   const penModeActive = tool === "draw" && drawMode === "pen";
   const pixelModeActive = tool === "draw" && drawMode === "pixel";
@@ -1235,18 +1240,13 @@ export const StudioMobileEditingDock = memo(function StudioMobileEditingDock({
                   onPreserveCornersChange={setPreserveCorners}
                 />
                 <Suspense fallback={<div className="skeleton skeleton-group h-48 rounded-xl" aria-hidden />}>
-                  <StudioBrushStudio
+                  {drawSettingsOpen || brushEditorOpened ? <StudioBrushStudio
                     density="touch"
                     brushId={brush}
                     strokeWidth={strokeWidth}
                     color={color}
                     currentSnapshot={currentBrushSnapshot}
-                    savedBrushBaseline={
-                      activeSavedBrushId
-                        ? savedBrushes.find((candidate) => candidate.id === activeSavedBrushId)
-                          ?? null
-                        : null
-                    }
+                    savedBrushBaseline={activeSavedBrushId ? savedBrushes.find(({ id }) => id === activeSavedBrushId) ?? null : null}
                     settings={brushDynamics}
                     onSettingsChange={setBrushDynamics}
                     onSelectDynamicsPreset={applyDynamicsPreset}
@@ -1267,7 +1267,7 @@ export const StudioMobileEditingDock = memo(function StudioMobileEditingDock({
                     onRestoreDefaults={applyBrushDefaultRestoreTransaction}
                     onEngineProgramsChange={onBrushEngineProgramsChange}
                     onBeforeOpen={() => setQuickStartOpen(false)}
-                  />
+                  /> : null}
                 </Suspense>
               </>
             ) : null}
