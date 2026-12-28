@@ -51,6 +51,7 @@ export default function BranchingCloudAndCausalBar({
   const client = useMemo(() => createBranchingCloudClient(fetchImpl), [fetchImpl]);
 
   const [graphId, setGraphId] = useState(DEFAULT_GRAPH_ID);
+  const [loadedGraphId, setLoadedGraphId] = useState<string | null>(null);
   const [visibility, setVisibility] = useState<BranchingGraphVisibility>("private");
   const [revision, setRevision] = useState(0);
   const [cloudBusy, setCloudBusy] = useState(false);
@@ -75,24 +76,39 @@ export default function BranchingCloudAndCausalBar({
         ? t("branchingCuttoon.server.visibilityUnlisted")
         : t("branchingCuttoon.server.visibilityPrivate");
 
+  const handleGraphIdChange = (nextGraphId: string): void => {
+    setGraphId(nextGraphId);
+    const trimmedNext = nextGraphId.trim();
+    if (loadedGraphId !== null && trimmedNext !== loadedGraphId) {
+      setRevision(0);
+      setLoadedGraphId(null);
+      setConflictLatest(null);
+    } else if (conflictLatest !== null && trimmedNext !== conflictLatest.graphId) {
+      setRevision(0);
+      setConflictLatest(null);
+    }
+  };
+
   const saveToServer = async (expectedRevisionOverride?: number): Promise<void> => {
     const cleanId = graphId.trim();
     if (!cleanId) {
       setCloudNotice({ tone: "warn", text: t("branchingCuttoon.server.invalid") });
       return;
     }
+    const expectedRevision = expectedRevisionOverride ?? (loadedGraphId === cleanId ? revision : 0);
     setCloudBusy(true);
     setConflictLatest(null);
     const result = await client.saveGraph({
       graphId: cleanId,
       title: graph.title.trim() || cleanId,
-      expectedRevision: expectedRevisionOverride ?? revision,
+      expectedRevision,
       visibility,
       graph: fromCuttoonGraph(graph),
     });
     setCloudBusy(false);
 
     if (result.ok) {
+      setLoadedGraphId(result.data.graphId);
       setRevision(result.data.revision);
       setVisibility(result.data.visibility);
       setCloudNotice({
@@ -153,6 +169,7 @@ export default function BranchingCloudAndCausalBar({
 
     if (result.ok) {
       onApplyGraph(toCuttoonGraph(result.data.graph));
+      setLoadedGraphId(result.data.graphId);
       setRevision(result.data.revision);
       setVisibility(result.data.visibility);
       setCloudNotice({
@@ -237,7 +254,7 @@ export default function BranchingCloudAndCausalBar({
               type="text"
               data-testid="branching-cloud-graph-id"
               value={graphId}
-              onChange={(event) => setGraphId(event.target.value)}
+              onChange={(event) => handleGraphIdChange(event.target.value)}
               className={BC_INPUT}
             />
           </label>
@@ -308,6 +325,7 @@ export default function BranchingCloudAndCausalBar({
                 data-testid="branching-cloud-use-server"
                 onClick={() => {
                   onApplyGraph(toCuttoonGraph(conflictLatest.graph));
+                  setLoadedGraphId(conflictLatest.graphId);
                   setRevision(conflictLatest.revision);
                   setVisibility(conflictLatest.visibility);
                   setConflictLatest(null);

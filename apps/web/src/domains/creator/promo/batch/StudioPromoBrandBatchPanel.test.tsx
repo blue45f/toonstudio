@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { unzipSync } from "fflate";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { emptyPromoProject, type PromoProject } from "../promo-model";
@@ -118,5 +119,47 @@ describe("StudioPromoBrandBatchPanel", () => {
 
     fireEvent.click(screen.getByTestId("export-rights-gate-ack-checkbox"));
     expect(downloadBtn.hasAttribute("disabled")).toBe(false);
+  });
+
+  it("외부 영상 툴 인계 ZIP 다운로드 시 프로젝트 컷 키프레임과 생성된 애니매틱 바이트를 실제 ZIP에 포함한다", async () => {
+    const capturedBlobs: Blob[] = [];
+    vi.spyOn(URL, "createObjectURL").mockImplementation((obj: Blob | MediaSource) => {
+      if (obj instanceof Blob) capturedBlobs.push(obj);
+      return "blob:handoff-zip";
+    });
+    vi.spyOn(URL, "revokeObjectURL").mockImplementation(() => undefined);
+    const clickSpy = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => undefined);
+
+    const fakeAnimaticBytes = new Uint8Array([0x1a, 0x45, 0xdf, 0xa3, 0x01, 0x02]);
+    const generateAnimatic = vi.fn(async () => ({
+      fileName: "preview-animatic.webm",
+      bytes: fakeAnimaticBytes,
+      mimeType: "video/webm",
+    }));
+
+    render(
+      <StudioPromoBrandBatchPanel
+        project={sampleProject()}
+        loadBrands={async () => ({ brands: [], warningKo: null })}
+        generateAnimatic={generateAnimatic}
+      />,
+    );
+
+    fireEvent.click(screen.getByTestId("promo-batch-tab-handoff"));
+    const panel = screen.getByRole("tabpanel", { name: "외부 영상 툴 인계 ZIP" });
+    expect(within(panel).getByText("animatic/keyframes/c1.png")).toBeTruthy();
+
+    fireEvent.click(screen.getByTestId("promo-handoff-zip-btn"));
+    await waitFor(() => {
+      expect(capturedBlobs).toHaveLength(1);
+    });
+    expect(generateAnimatic).toHaveBeenCalledTimes(1);
+    expect(clickSpy).toHaveBeenCalledTimes(1);
+
+    const zipBytes = new Uint8Array(await capturedBlobs[0]!.arrayBuffer());
+    const unzipped = unzipSync(zipBytes);
+    expect(new TextDecoder().decode(unzipped["animatic/keyframes/c1.png"])).toBe("hello");
+    expect(unzipped["animatic/preview-animatic.webm"]).toEqual(fakeAnimaticBytes);
+    expect(unzipped["timeline/project-handoff.json"]).toBeTruthy();
   });
 });

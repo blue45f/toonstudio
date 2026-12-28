@@ -4,6 +4,7 @@ import { Download, Film, Package, RotateCcw, Square } from "lucide-react";
 import { collectDocumentRightsAssets } from "../../export/studio-document-rights-collector";
 import { evaluateExportRightsGate, type ExportRightsGateAsset, type ExportRightsGateMode } from "../../export/studio-export-rights-gate";
 import { StudioExportRightsGateNotice } from "../../export/StudioExportRightsGateNotice";
+import { exportPromoFrames } from "../promo-frame-export";
 import { downloadPromoBlob } from "../promo-media";
 import { promoTranslationLocales, readPromoTranslationBundle, type PromoTranslationBundle } from "../promo-translation-drafts";
 import { uint8ToZipBlob } from "./promo-batch-zip";
@@ -13,7 +14,12 @@ import {
   PROMO_BRAND_BATCH_RATIOS, runPromoBrandBatchQueue,
   type PromoBrandBatchBrandOption, type PromoBrandBatchEncodeHook, type PromoBrandBatchJob,
 } from "./promo-brand-batch-queue";
-import { buildVideoHandoffPackageFiles, buildVideoHandoffPackageZip } from "./video-handoff-package-bundler";
+import {
+  buildVideoHandoffPackageFiles,
+  buildVideoHandoffPackageZip,
+  extractProjectKeyframeAssets,
+  type VideoHandoffAnimaticAsset,
+} from "./video-handoff-package-bundler";
 
 import type { PromoProject, PromoRatio } from "../promo-model";
 
@@ -26,13 +32,15 @@ export interface StudioPromoBrandBatchPanelProps {
   readonly project: PromoProject;
   readonly disabled?: boolean;
   readonly rightsAssets?: readonly ExportRightsGateAsset[];
+  readonly animaticAsset?: VideoHandoffAnimaticAsset | null;
+  readonly generateAnimatic?: (project: PromoProject, signal: AbortSignal) => Promise<VideoHandoffAnimaticAsset | null>;
   readonly onStatusMessage?: (message: string) => void;
   readonly loadBrands?: () => Promise<{ readonly brands: PromoBrandBatchBrandOption[]; readonly warningKo: string | null }>;
   readonly encodeJob?: PromoBrandBatchEncodeHook;
 }
 
 export function StudioPromoBrandBatchPanel({
-  project, disabled = false, rightsAssets = [], onStatusMessage, loadBrands, encodeJob,
+  project, disabled = false, rightsAssets = [], animaticAsset = null, generateAnimatic, onStatusMessage, loadBrands, encodeJob,
 }: StudioPromoBrandBatchPanelProps) {
   const idPrefix = useId();
   const [tab, setTab] = useState<PanelTab>("batch");
@@ -49,6 +57,7 @@ export function StudioPromoBrandBatchPanel({
   const [previsSceneId, setPrevisSceneId] = useState("");
   const [previsGlbName, setPrevisGlbName] = useState("");
   const [jobs, setJobs] = useState<readonly PromoBrandBatchJob[]>([]);
+  const [generatedAnimatic, setGeneratedAnimatic] = useState<VideoHandoffAnimaticAsset | null>(null);
   const [running, setRunning] = useState(false);
   const [packing, setPacking] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -92,6 +101,28 @@ export function StudioPromoBrandBatchPanel({
   const failedCount = jobs.filter((j) => j.status === "failed").length;
   const busy = disabled || running || packing;
 
+  useEffect(() => {
+    setGeneratedAnimatic(null);
+  }, [project]);
+
+  const projectKeyframes = useMemo(() => extractProjectKeyframeAssets(project), [project]);
+
+  const batchJobAnimatic = useMemo<VideoHandoffAnimaticAsset | null>(() => {
+    const withVideo = jobs.filter(
+      (job) => job.status === "done" && job.result?.videoBytes && job.result.videoBytes.byteLength > 0,
+    );
+    const chosen = withVideo.find((job) => job.ratio === project.ratio) ?? withVideo[0];
+    if (!chosen?.result?.videoBytes) return null;
+    const ext = chosen.result.videoExtension ?? "webm";
+    return {
+      fileName: `animatic-${chosen.slug}.${ext}`,
+      bytes: chosen.result.videoBytes,
+      mimeType: chosen.result.mimeType,
+    };
+  }, [jobs, project.ratio]);
+
+  const effectiveAnimatic = animaticAsset ?? generatedAnimatic ?? batchJobAnimatic;
+
   const previsRef = useMemo(
     () => (previsSceneId.trim() || previsGlbName.trim() ? { sceneId: previsSceneId.trim() || undefined, glbFileName: previsGlbName.trim() || undefined } : null),
     [previsGlbName, previsSceneId],
@@ -100,10 +131,10 @@ export function StudioPromoBrandBatchPanel({
   const handoffPreviewFiles = useMemo(() => {
     if (!project.panels.length) return [];
     return buildVideoHandoffPackageFiles(project, {
-      locales: chosenLocales, translationBundle, previsRef, rightsMode,
+      locales: chosenLocales, translationBundle, keyframes: projectKeyframes, animatic: effectiveAnimatic, previsRef, rightsMode,
       rightsAssets: effectiveRightsAssets, thirdPartyAttributionNotes: rightsNotes, personalBackupAcknowledged,
     }).fileList;
-  }, [chosenLocales, effectiveRightsAssets, personalBackupAcknowledged, previsRef, project, rightsMode, rightsNotes, translationBundle]);
+  }, [chosenLocales, effectiveAnimatic, effectiveRightsAssets, personalBackupAcknowledged, previsRef, project, projectKeyframes, rightsMode, rightsNotes, translationBundle]);
 
   const toggleSet = <T extends string>(setter: (fn: (prev: ReadonlySet<T>) => ReadonlySet<T>) => void, value: T) => {
     setter((prev) => { const next = new Set(prev); if (next.has(value)) next.delete(value); else next.add(value); return next; });
@@ -156,17 +187,50 @@ export function StudioPromoBrandBatchPanel({
   };
 
   const handleDownloadHandoffZip = async () => {
+    const controller = new AbortController();
+    abortRef.current = controller;
     setPacking(true); setError(null);
     try {
+      let animaticToBundle = effectiveAnimatic;
+      if (!animaticToBundle) {
+        if (generateAnimatic) {
+          animaticToBundle = await generateAnimatic(project, controller.signal);
+          if (animaticToBundle) setGeneratedAnimatic(animaticToBundle);
+        } else if (
+          typeof VideoEncoder !== "undefined"
+          && typeof VideoFrame !== "undefined"
+          && typeof document !== "undefined"
+          && !document.hidden
+        ) {
+          try {
+            const renderedBlob = await exportPromoFrames(project, {
+              signal: controller.signal,
+              onProgress: () => undefined,
+              shortSide: 720,
+            });
+            if (renderedBlob && renderedBlob.size > 0) {
+              const bytes = new Uint8Array(await renderedBlob.arrayBuffer());
+              animaticToBundle = {
+                fileName: renderedBlob.type.includes("mp4") ? "animatic.mp4" : "animatic.webm",
+                bytes,
+                mimeType: renderedBlob.type || "video/webm",
+              };
+              setGeneratedAnimatic(animaticToBundle);
+            }
+          } catch {
+            // 브라우저 인코더가 미지원·실패하더라도 원본 키프레임과 타임라인 인계는 유지한다.
+          }
+        }
+      }
       const packed = await buildVideoHandoffPackageZip(project, {
-        locales: chosenLocales, translationBundle, previsRef, rightsMode,
+        locales: chosenLocales, translationBundle, keyframes: projectKeyframes, animatic: animaticToBundle, previsRef, rightsMode,
         rightsAssets: effectiveRightsAssets, thirdPartyAttributionNotes: rightsNotes, personalBackupAcknowledged, enforceRightsGate: true,
       });
       downloadPromoBlob(uint8ToZipBlob(packed.zipBytes), packed.fileName);
       const msg = `외부 영상 툴 인계 ZIP(${packed.fileList.length}개 파일)을 저장했어요.`;
       setNotice(msg); onStatusMessage?.(msg);
     } catch (reason) { setError(reason instanceof Error ? reason.message : "인계 ZIP을 만들지 못했어요."); }
-    finally { setPacking(false); }
+    finally { abortRef.current = null; setPacking(false); }
   };
 
   const overallPercent = jobs.length ? Math.round(jobs.reduce((sum, j) => sum + (j.status === "done" ? 100 : j.progress), 0) / jobs.length) : 0;

@@ -5,6 +5,7 @@ import { emptyPromoProject, type PromoProject } from "../promo-model";
 import {
   applyBrandAndLocaleToPromoProject,
   buildPromoBrandBatchZipBytes,
+  createPromoSceneSlideFrameFactory,
   loadBrandBatchOptions,
   planPromoBrandBatchJobs,
   projectDefaultBrandOption,
@@ -249,5 +250,129 @@ describe("promo-brand-batch-queue", () => {
     expect(out[0]?.status).toBe("done");
     expect(["webcodecs", "mediarecorder-fallback", "storyboard-json-fallback"]).toContain(out[0]?.result?.backend);
     expect(out[0]?.result?.srt).toContain("안녕");
+  });
+
+  it("WebCodecs가 활성화된 환경에서는 씬 슬라이드 캔버스에서 VideoFrame을 만들고 finally에서 close()를 보장한다", async () => {
+    const project = sampleProject();
+    const createdFrames: Array<{ readonly closedCount: number; readonly timestamp: number }> = [];
+    const encodedFrames: unknown[] = [];
+
+    const origDocument = globalThis.document;
+    const origVideoFrame = (globalThis as Record<string, unknown>).VideoFrame;
+    const origVideoEncoder = (globalThis as Record<string, unknown>).VideoEncoder;
+
+    const fakeCtx = {
+      save: vi.fn(),
+      restore: vi.fn(),
+      createLinearGradient: vi.fn(() => ({ addColorStop: vi.fn() })),
+      fillRect: vi.fn(),
+      fillText: vi.fn(),
+      measureText: vi.fn(() => ({ width: 20 })),
+      beginPath: vi.fn(),
+      rect: vi.fn(),
+      clip: vi.fn(),
+      moveTo: vi.fn(),
+      lineTo: vi.fn(),
+      stroke: vi.fn(),
+      arc: vi.fn(),
+      fill: vi.fn(),
+      drawImage: vi.fn(),
+      getContextAttributes: vi.fn(() => ({ alpha: false })),
+      fillStyle: "",
+      strokeStyle: "",
+      font: "",
+      textAlign: "center",
+      textBaseline: "middle",
+      shadowColor: "",
+      shadowBlur: 0,
+      shadowOffsetX: 0,
+      shadowOffsetY: 0,
+      globalAlpha: 1,
+      lineWidth: 1,
+      direction: "ltr",
+      canvas: null as unknown,
+    };
+    const fakeCanvas = {
+      width: 0,
+      height: 0,
+      getContext: vi.fn(() => fakeCtx),
+    };
+    fakeCtx.canvas = fakeCanvas;
+
+    class MockVideoFrame {
+      readonly source: unknown;
+      readonly timestamp: number;
+      closedCount = 0;
+      constructor(source: unknown, init: { readonly timestamp: number }) {
+        this.source = source;
+        this.timestamp = init.timestamp;
+        createdFrames.push(this);
+      }
+      close() {
+        this.closedCount += 1;
+      }
+    }
+
+    class MockVideoEncoder {
+      static async isConfigSupported() {
+        return { supported: true };
+      }
+      private readonly outputCb: (chunk: { readonly byteLength: number }) => void;
+      constructor(init: { readonly output: (chunk: { readonly byteLength: number }) => void }) {
+        this.outputCb = init.output;
+      }
+      configure() { /* no-op */ }
+      encode(frame: unknown) {
+        encodedFrames.push(frame);
+        this.outputCb({ byteLength: 512 });
+      }
+      async flush() { /* no-op */ }
+      close() { /* no-op */ }
+    }
+
+    Object.defineProperty(globalThis, "document", {
+      configurable: true,
+      value: { createElement: vi.fn(() => fakeCanvas) },
+    });
+    Object.defineProperty(globalThis, "VideoFrame", { configurable: true, value: MockVideoFrame });
+    Object.defineProperty(globalThis, "VideoEncoder", { configurable: true, value: MockVideoEncoder });
+
+    try {
+      const jobs = planPromoBrandBatchJobs({
+        brands: [brandOption("k1", "WebCodecsBrand")],
+        locales: ["ko"],
+        ratios: ["9:16"],
+      });
+      const out = await runPromoBrandBatchQueue(jobs, project, { maxSimulatedFrames: 3 });
+      expect(out[0]?.status).toBe("done");
+      expect(out[0]?.result?.backend).toBe("webcodecs");
+      expect(createdFrames).toHaveLength(3);
+      expect(encodedFrames).toHaveLength(3);
+      expect(encodedFrames.every((frame) => frame instanceof MockVideoFrame)).toBe(true);
+      expect(createdFrames.every((frame) => frame.closedCount === 1)).toBe(true);
+      expect(fakeCtx.fillRect).toHaveBeenCalled();
+      expect(fakeCanvas.width).toBe(0);
+      expect(fakeCanvas.height).toBe(0);
+
+      // 직접 팩토리를 호출하고 호출자가 close를 생략해도 dispose()가 close()를 1회 보장한다.
+      const before = createdFrames.length;
+      const factory = await createPromoSceneSlideFrameFactory({
+        project,
+        width: 360,
+        height: 640,
+        sampleFrameCount: 2,
+        signal: new AbortController().signal,
+      });
+      const unclosed = factory.createFrame(0, 0);
+      expect(unclosed).toBeInstanceOf(MockVideoFrame);
+      factory.dispose();
+      expect(createdFrames[before]?.closedCount).toBe(1);
+    } finally {
+      Object.defineProperty(globalThis, "document", { configurable: true, value: origDocument });
+      if (origVideoFrame === undefined) Reflect.deleteProperty(globalThis, "VideoFrame");
+      else Object.defineProperty(globalThis, "VideoFrame", { configurable: true, value: origVideoFrame });
+      if (origVideoEncoder === undefined) Reflect.deleteProperty(globalThis, "VideoEncoder");
+      else Object.defineProperty(globalThis, "VideoEncoder", { configurable: true, value: origVideoEncoder });
+    }
   });
 });

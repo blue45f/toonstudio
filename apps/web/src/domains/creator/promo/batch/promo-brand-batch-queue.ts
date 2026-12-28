@@ -19,9 +19,10 @@ import {
 } from "../../export/studio-export-rights-gate";
 import { resolveBrandKitPalette, type BrandKitLogo } from "../../workspace/brand-kit";
 import { getProductStudioBrandKitSqliteRepository, type StudioBrandKitSqliteRepository } from "../../workspace/brand-kit-sqlite-repository";
+import { drawPromoFrame, loadPromoImages, releasePromoTextCache, type PromoImages } from "../promo-canvas";
 import { localizePromoProject, planPromoLocale } from "../promo-locale-batch";
 import {
-  PROMO_DEFAULT_PRESENTATION, PROMO_FPS, promoSrt, promoTimeline, promoVtt,
+  PROMO_DEFAULT_PRESENTATION, PROMO_FPS, promoFrameCount, promoSrt, promoTimeline, promoVtt,
   type PromoMotion, type PromoProject, type PromoRatio,
 } from "../promo-model";
 import { createFallbackTextMeasurer, packPromoBatchZip } from "./promo-batch-zip";
@@ -255,6 +256,125 @@ export function applyBrandAndLocaleToPromoProject(
   };
 }
 
+interface VideoFrameConstructorLike {
+  new (
+    source: HTMLCanvasElement,
+    init: { readonly timestamp: number; readonly duration?: number },
+  ): { close(): void };
+}
+
+export interface PromoSceneSlideFrameFactory {
+  readonly createFrame: (frameIndex: number, timestampUs: number) => { close(): void };
+  readonly dispose: () => void;
+}
+
+/**
+ * WebCodecs 인코딩 시 실제 씬 슬라이드를 캔버스에 렌더링해 VideoFrame을 생성한다.
+ * VideoFrame·2D 캔버스가 없는 headless/jsdom 환경은 안전 폴백하며, 생성된 프레임은 dispose()에서 close()를 보장한다.
+ */
+export async function createPromoSceneSlideFrameFactory(params: {
+  readonly project: PromoProject;
+  readonly width: number;
+  readonly height: number;
+  readonly sampleFrameCount: number;
+  readonly signal: AbortSignal;
+}): Promise<PromoSceneSlideFrameFactory> {
+  const VideoFrameCtor = (globalThis as { readonly VideoFrame?: VideoFrameConstructorLike }).VideoFrame;
+  const canvas: HTMLCanvasElement | null =
+    typeof document !== "undefined" && typeof document.createElement === "function"
+      ? document.createElement("canvas")
+      : null;
+  let ctx: CanvasRenderingContext2D | null = null;
+  if (canvas) {
+    canvas.width = params.width;
+    canvas.height = params.height;
+    try {
+      ctx = canvas.getContext("2d", { alpha: false });
+    } catch {
+      ctx = null;
+    }
+  }
+
+  let images: PromoImages = new Map();
+  if (ctx && typeof Image !== "undefined") {
+    try {
+      images = await loadPromoImages(params.project, params.signal);
+    } catch (error) {
+      if (params.signal.aborted || (error instanceof Error && error.name === "AbortError")) throw error;
+      images = new Map();
+    }
+  }
+
+  const totalTimelineFrames = Math.max(1, promoFrameCount(params.project));
+  const sampleCount = Math.max(1, params.sampleFrameCount);
+  const frameDurationUs = Math.round(1_000_000 / PROMO_FPS);
+  const openFrames = new Set<() => void>();
+
+  const createFrame = (frameIndex: number, timestampUs: number): { close(): void } => {
+    if (ctx && canvas) {
+      const mappedFrame =
+        sampleCount <= 1
+          ? 0
+          : Math.min(
+              totalTimelineFrames - 1,
+              Math.round((frameIndex / (sampleCount - 1)) * (totalTimelineFrames - 1)),
+            );
+      drawPromoFrame(ctx, params.project, images, mappedFrame, params.width, params.height);
+    }
+
+    if (typeof VideoFrameCtor === "function" && canvas) {
+      try {
+        const frame = new VideoFrameCtor(canvas, {
+          timestamp: timestampUs,
+          duration: frameDurationUs,
+        });
+        let closed = false;
+        const rawClose = frame.close.bind(frame);
+        const closeOnce = () => {
+          if (closed) return;
+          closed = true;
+          openFrames.delete(closeOnce);
+          try {
+            rawClose();
+          } catch {
+            // 이미 닫힌 프레임은 무시한다.
+          }
+        };
+        openFrames.add(closeOnce);
+        try {
+          Object.defineProperty(frame, "close", {
+            configurable: true,
+            value: closeOnce,
+          });
+        } catch {
+          // 비가변 플랫폼 객체라면 원본 close를 유지하고 dispose()에서 한 번 더 안전 정리한다.
+        }
+        return frame;
+      } catch {
+        // 테스트·헤드리스 환경에서 VideoFrame 생성이 불가하면 아래 안전 폴백을 사용한다.
+      }
+    }
+
+    return { close: () => undefined };
+  };
+
+  const dispose = (): void => {
+    for (const closeFrame of [...openFrames]) {
+      closeFrame();
+    }
+    openFrames.clear();
+    if (ctx) {
+      releasePromoTextCache(ctx);
+    }
+    if (canvas) {
+      canvas.width = 0;
+      canvas.height = 0;
+    }
+  };
+
+  return { createFrame, dispose };
+}
+
 async function defaultEncodeBatchJob(
   job: PromoBrandBatchJob,
   localizedProject: PromoProject,
@@ -266,11 +386,32 @@ async function defaultEncodeBatchJob(
   const codec = options.preferredCodec ?? "h264";
   const negotiated = await negotiateWebCodecsVideoConfig({ width: job.width, height: job.height, fps: PROMO_FPS, preferredCodec: codec });
   const cutsPanels = toCutsPanels(localizedProject);
-  const cutsResult = await exportCutsMovingWebtoon(
-    cutsPanels,
-    { targetDurationSec: localizedProject.seconds, width: job.width, height: job.height, fps: PROMO_FPS, preferredCodec: codec },
-    { signal, maxSimulatedFrames: options.maxSimulatedFrames ?? cutsPanels.length * 3, onProgress: (p) => onProgress(Math.min(90, p.percent)) },
-  );
+  const maxSimulatedFrames = options.maxSimulatedFrames ?? cutsPanels.length * 3;
+  const frameFactory =
+    negotiated.backend === "webcodecs"
+      ? await createPromoSceneSlideFrameFactory({
+          project: localizedProject,
+          width: job.width,
+          height: job.height,
+          sampleFrameCount: maxSimulatedFrames,
+          signal,
+        })
+      : null;
+  let cutsResult;
+  try {
+    cutsResult = await exportCutsMovingWebtoon(
+      cutsPanels,
+      { targetDurationSec: localizedProject.seconds, width: job.width, height: job.height, fps: PROMO_FPS, preferredCodec: codec },
+      {
+        signal,
+        maxSimulatedFrames,
+        ...(frameFactory ? { createFrame: frameFactory.createFrame } : {}),
+        onProgress: (p) => onProgress(Math.min(90, p.percent)),
+      },
+    );
+  } finally {
+    frameFactory?.dispose();
+  }
   const jobWarnings = [...warnings];
   let backend: PromoBrandBatchBackend = cutsResult.backend;
   let mimeType = cutsResult.mimeType;

@@ -2,6 +2,8 @@
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import type { StudioAsset } from "../assets/asset-library";
+import type { SerialReverseAssetMetadata } from "../assets/serial-reverse-asset-store";
 import {
   defaultCutBgmCue,
   defaultCutDirection,
@@ -10,11 +12,22 @@ import {
 
 import { MotionBookWorkspaceModal } from "./MotionBookWorkspaceModal";
 
-const listSerialReverseAssetMetadataMock = vi.fn(async () => []);
+const listSerialReverseAssetMetadataMock = vi.fn<() => Promise<readonly SerialReverseAssetMetadata[]>>(
+  async () => [],
+);
+const listAssetsMock = vi.fn<() => Promise<StudioAsset[]>>(async () => []);
 
 vi.mock("../assets/serial-reverse-asset-store", () => ({
   listSerialReverseAssetMetadata: () => listSerialReverseAssetMetadataMock(),
 }));
+
+vi.mock("../assets/asset-library", async () => {
+  const actual = await vi.importActual<typeof import("../assets/asset-library")>("../assets/asset-library");
+  return {
+    ...actual,
+    listAssets: () => listAssetsMock(),
+  };
+});
 
 function makeEpisode(): MotionEpisode {
   return {
@@ -96,5 +109,79 @@ describe("MotionBookWorkspaceModal", () => {
     trigger.remove();
 
     expect(() => unmount()).not.toThrow();
+  });
+
+  it("listAssets()에서 assetId 및 contentHash로 실제 dataUrl 이미지를 찾아 2.5D 패럴랙스 층에 렌더링한다", async () => {
+    const bgHash = `sha256:${"a".repeat(64)}` as const;
+    const fgHash = `sha256:${"b".repeat(64)}` as const;
+    const bgDataUrl = "data:image/png;base64,QkdfSU1BR0U=";
+    const fgDataUrl = "data:image/png;base64,RkdfSU1BR0U=";
+    const confirmedRights = {
+      schemaVersion: 1 as const,
+      basis: "own-work" as const,
+      confirmed: true as const,
+      confirmedAt: "2026-12-28T00:00:00.000Z",
+      source: {
+        fileName: "episode-1.png",
+        mimeType: "image/png" as const,
+        byteLength: 128,
+        sha256: "a".repeat(64),
+      },
+    };
+
+    listSerialReverseAssetMetadataMock.mockResolvedValueOnce([
+      {
+        assetId: "serial-bg-direct",
+        contentHash: bgHash,
+        name: "노을 옥상 배경",
+        role: "serial-bg",
+        episode: "1화",
+        tags: [],
+        palette: ["#1e293b"],
+        sourceRights: confirmedRights,
+        savedAt: 200,
+      },
+      {
+        assetId: "serial-fg-by-hash",
+        contentHash: fgHash,
+        name: "주인공 스탠딩",
+        role: "serial-fg",
+        episode: "1화",
+        tags: [],
+        palette: ["#cbd5e1"],
+        sourceRights: confirmedRights,
+        savedAt: 100,
+      },
+    ]);
+    listAssetsMock.mockResolvedValueOnce([
+      {
+        id: "serial-bg-direct",
+        name: "노을 옥상 배경",
+        dataUrl: bgDataUrl,
+        width: 800,
+        height: 1200,
+        createdAt: 200,
+      },
+      {
+        id: "different-local-id",
+        name: "주인공 원본",
+        dataUrl: fgDataUrl,
+        contentHash: fgHash,
+        width: 500,
+        height: 900,
+        createdAt: 100,
+      },
+    ]);
+
+    render(<MotionBookWorkspaceModal episode={makeEpisode()} onClose={vi.fn()} />);
+    fireEvent.click(screen.getByRole("button", { name: "역자산 2.5D" }));
+
+    await waitFor(() => {
+      const stage = screen.getByTestId("parallax-live-stage");
+      const bgImg = stage.querySelector('[data-plane="bg-sky"] img') as HTMLImageElement | null;
+      const fgImg = stage.querySelector('[data-plane="character"] img') as HTMLImageElement | null;
+      expect(bgImg?.getAttribute("src")).toBe(bgDataUrl);
+      expect(fgImg?.getAttribute("src")).toBe(fgDataUrl);
+    });
   });
 });

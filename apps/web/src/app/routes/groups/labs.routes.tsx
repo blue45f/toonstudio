@@ -11,6 +11,14 @@ const InteractivePictureBookReader = lazyRetry(
   "InteractivePictureBookReader",
 );
 
+const PublicBranchingWebtoonReader = lazyRetry(
+  () =>
+    import("@/domains/creator/branching-reader/PublicBranchingWebtoonReader").then((module) => ({
+      default: module.PublicBranchingWebtoonReader,
+    })),
+  "PublicBranchingWebtoonReader",
+);
+
 /**
  * Labs·experimental 독립 화면의 경로. 주 내비게이션과 색인에서 빼 둔 실험 화면이라 창작 묶음과 따로 둔다.
  * 배열 순서가 매칭 우선순위를 정하므로 app-routes.tsx 에서 `/studio/*` 와일드카드를 가진 creatorRoutes 보다 앞에 합친다.
@@ -25,4 +33,7 @@ export const labsRoutes = defineAppRoutes([
 
   // 인터랙티브 그림책 공개 독자 리더(비인증 GET /studio-branching/public/:graphId 소비).
   { id: "labs-picture-book-reader", path: "/read/picture-book/:graphId", element: <InteractivePictureBookReader /> },
+
+  // 공개 분기형 웹툰·2.5D 세로 스크롤 리더(비인증 GET /studio-branching/public/:graphId 또는 ?preview=local).
+  { id: "labs-branching-reader", path: "/read/branching/:graphId", element: <PublicBranchingWebtoonReader /> },
 ]);

@@ -9,6 +9,7 @@ import {
   buildScreenplayFountain,
   buildVideoHandoffPackageFiles,
   buildVideoHandoffPackageZip,
+  extractProjectKeyframeAssets,
 } from "./video-handoff-package-bundler";
 
 import type { PromoTranslationBundle } from "../promo-translation-drafts";
@@ -132,5 +133,16 @@ describe("video-handoff-package-bundler", () => {
     });
     expect(backupZip.rightsGate.decision).toBe("require-override");
     expect(backupZip.rightsGate.canExport).toBe(true);
+  });
+
+  it("extractProjectKeyframeAssets가 PNG·JPEG·WebP 컷 이미지를 실제 바이트와 확장자로 추출한다", () => {
+    const project = sampleProject();
+    project.panels[1] = { ...project.panels[1]!, src: "data:image/webp;base64,V0VCUA==" };
+    const keyframes = extractProjectKeyframeAssets(project);
+    expect(keyframes).toHaveLength(2);
+    expect(keyframes[0]).toMatchObject({ panelId: "cut-1", extension: "png" });
+    expect(new TextDecoder().decode(keyframes[0]!.pngBytes)).toBe("hello");
+    expect(keyframes[1]).toMatchObject({ panelId: "cut-2", extension: "webp" });
+    expect(new TextDecoder().decode(keyframes[1]!.pngBytes)).toBe("WEBP");
   });
 });
