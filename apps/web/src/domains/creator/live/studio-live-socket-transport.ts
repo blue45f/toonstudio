@@ -33,6 +33,7 @@ import {
   defaultCreateSocket,
   defaultRandomId,
   defaultSetTimeout,
+  resolveStudioWebTransportRoutingEnv,
   runtimeSocketEndpoint,
   type StudioLiveSocketLike,
 } from "./studio-live-socket-connection-factory";
@@ -510,6 +511,12 @@ export function createStudioServerLiveTransportFactory(
   const realtimeOrigin = resolveStudioCloudflareRealtimeOrigin(
     import.meta.env.VITE_STUDIO_REALTIME_ORIGIN,
   );
+  const webTransportRouting = resolveStudioWebTransportRoutingEnv({
+    VITE_STUDIO_WEBTRANSPORT_ORIGIN:
+      import.meta.env.VITE_STUDIO_WEBTRANSPORT_ORIGIN,
+    VITE_STUDIO_WEBTRANSPORT_DATAGRAMS:
+      import.meta.env.VITE_STUDIO_WEBTRANSPORT_DATAGRAMS,
+  });
   const {
     socketEndpoint: _socketEndpoint,
     createLocalTransport: _createLocalTransport,
@@ -541,6 +548,7 @@ export function createStudioServerLiveTransportFactory(
     applyStudioRealtimePurposeRouting(primaryFactory, {
       realtimeOrigin: import.meta.env.VITE_STUDIO_REALTIME_ORIGIN,
       providerId: import.meta.env.VITE_STUDIO_REALTIME_PROVIDER_ID,
+      ...webTransportRouting,
     }),
     {
       enabled: import.meta.env.VITE_STUDIO_LIVE_P2P_ENABLED !== "false",
@@ -557,6 +565,7 @@ export function createStudioServerLiveTransportFactory(
       {
         realtimeOrigin: import.meta.env.VITE_STUDIO_REALTIME_ORIGIN,
         providerId: import.meta.env.VITE_STUDIO_REALTIME_PROVIDER_ID,
+        ...webTransportRouting,
       },
     );
     if (jamFactory === createStudioLiveSignalingServerTransportFactory) {
