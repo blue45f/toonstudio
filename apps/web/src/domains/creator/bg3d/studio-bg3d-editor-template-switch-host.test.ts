@@ -1,13 +1,20 @@
 import { describe, expect, it, vi } from "vitest";
 
-import type { BgCustomModelInstance } from "../workspace/background-3d-model";
+import { createBgCustomModelInstance, type BgCustomModelInstance } from "../workspace/background-3d-model";
 import { createPrimitive, type BgPrimitive } from "../studio-background-3d-primitives";
 import { BG_SCENE_TEMPLATES, instantiateSceneTemplate } from "../workspace/background-3d-scene-templates";
 import { attachStudioBg3dEditorTemplateSwitchHost } from "./studio-bg3d-editor-template-switch-host";
 import { createStudioBg3dHistorySnapshot, type StudioBg3dHistorySnapshot } from "./studio-bg3d-editor-derivations";
+import { getStudioBg3dEnvironmentAsset } from "./studio-bg3d-environment-catalog";
 import { commitStudioBg3dHistoryTransition, stepStudioBg3dCommandHistory, type StudioBg3dHistoryCommandRefs } from "./studio-bg3d-history-command-adapter";
 import type { StudioBg3dPhysicsPhase } from "./studio-bg3d-physics-ui";
-import { DEFAULT_STUDIO_BG3D_SCENE_DOCUMENT, normalizeStudioBg3dSceneDocument, type StudioBg3dSceneDocument } from "./studio-bg3d-scene-document";
+import {
+  DEFAULT_STUDIO_BG3D_SCENE_DOCUMENT, normalizeStudioBg3dSceneDocument, parseStudioBg3dSceneDocument,
+  type StudioBg3dModelAttachment, type StudioBg3dSceneDocument,
+} from "./studio-bg3d-scene-document";
+import { adaptStudioBg3dRuntimeToDocument, hydrateStudioBg3dDocumentToRuntime } from "./studio-bg3d-scene-runtime";
+import { studioStageBackdrop } from "./studio-stage-sky";
+import { webtoonStageModel } from "./studio-stage-webtoon-scenes";
 import type { StudioBg3dCanonicalDocumentMutation, StudioBg3dCanonicalDocumentSnapshot } from "./useStudioBg3dCanonicalDocumentState";
 
 // Match the real host: module exports are NOT copied into its state bag.
@@ -25,6 +32,9 @@ function createHost() {
     open: true, modelRenderer: {} as object | null, isRestoringScene: false,
     physicsPhaseRef: { current: "idle" as StudioBg3dPhysicsPhase },
     physicsRuntimeSourceRef: live,
+    attachmentByStorageModelIdRef: { current: new Map<string, StudioBg3dModelAttachment>() },
+    storageModelIdByAttachmentIdRef: { current: new Map<string, string>() },
+    genericModelClassifications: new Map<string, "character" | "prop">(),
     generateId: vi.fn(() => `template-test-${++seed}`),
     setSelectedIds: vi.fn<(ids: Set<string>) => void>(),
     setError: vi.fn<(error: string | null) => void>(),
@@ -50,6 +60,46 @@ function createHost() {
   };
   attachStudioBg3dEditorTemplateSwitchHost(host);
   return { host, live, history };
+}
+
+function cafeScene(profile: "desktop" | "mobile") {
+  const context = createHost();
+  const { host, live } = context;
+  const files = host.attachmentByStorageModelIdRef.current;
+  const storage = host.storageModelIdByAttachmentIdRef.current;
+  function add(name: "coffeehouse" | "eunha" | "linden-stool" | "user") {
+    const entry = name === "user" ? null : webtoonStageModel(name, profile);
+    const model = createBgCustomModelInstance("stored-" + name, files.size);
+    model.name = name === "user" ? "창가의 카페" : "내가 붙인 이름";
+    const classification = name === "eunha" ? "character" : "prop";
+    const file: StudioBg3dModelAttachment = {
+      id: "file-" + name, name: name + ".glb", source: "local-library", mime: "model/gltf-binary",
+      hash: "sha256:" + (entry?.sha256 ?? "a".repeat(64)), byteSize: entry?.byteLength ?? 256,
+      rights: { status: entry ? "licensed" : "owned", commercialUse: true, attributionRequired: false,
+        ...(entry && { licenseName: entry.rightsLicenseTier }) },
+      generic3dWorkflow: { version: 1, classification, sourceFormat: "glb" },
+    };
+    files.set(model.modelId, file);
+    storage.set(file.id, model.modelId);
+    host.genericModelClassifications.set(model.modelId, classification);
+    return model;
+  }
+  const cafe = add("coffeehouse"), actor = add("eunha"), stool = add("linden-stool"), user = add("user");
+  actor.locked = true;
+  user.parentId = actor.id;
+  const customModels = [cafe, actor, stool, user];
+  const save = () => adaptStudioBg3dRuntimeToDocument({
+    ...live.current, baseDocument: live.current.document, attachmentByStorageModelId: files,
+  });
+  live.current = { ...live.current, customModels, document: {
+    ...live.current.document, background: {
+      ...live.current.document.background, ...studioStageBackdrop("sage", "room"), stageScenery: "room",
+    },
+  } };
+  const stored = save();
+  expect(stored.diagnostics).toEqual([]);
+  live.current = { ...live.current, document: stored.document };
+  return { ...context, cafe, actor, stool, user, files, storage, save };
 }
 
 describe("BG3D template insertion through the actual command host", () => {
@@ -146,4 +196,87 @@ describe("BG3D template insertion through the actual command host", () => {
     expect(host.commitImmediateHistoryTransition).toHaveBeenCalledOnce();
     expect(host.setError).toHaveBeenLastCalledWith(expect.stringContaining("외부 오브젝트"));
   });
+
+  it("교실 벽 하나가 잠겨 있으면 템플릿 전체와 선택, 이력을 유지한다", () => {
+    const { host, live } = createHost();
+    expect(host.addSceneTemplate("classroom")).toBe(true);
+    live.current.primitives[1].locked = true;
+    const before = live.current;
+    expect(host.addSceneTemplate(BG_SCENE_TEMPLATES[1].id)).toBe(false);
+    expect(live.current).toBe(before);
+    expect(host.setError).toHaveBeenLastCalledWith(expect.stringContaining("잠금"));
+    expect(host.commitImmediateHistoryTransition).toHaveBeenCalledOnce();
+    expect(host.setSelectedIds).toHaveBeenCalledOnce();
+  });
+
+  it.each(["desktop", "mobile"] as const)("%s 카페만 교실로 바꾸고 저장·재개방과 한 번의 취소·재실행을 지원한다", profile => {
+    const { host, live, history, cafe, actor, stool, user, files, storage, save } = cafeScene(profile);
+    const before = createStudioBg3dHistorySnapshot(live.current);
+    const original = files.get(cafe.modelId);
+    expect(host.addSceneTemplate("classroom")).toBe(true);
+    const after = createStudioBg3dHistorySnapshot(live.current);
+    expect(after.customModels).toEqual([actor, stool, user]);
+    expect(after.document.nodes.some(node => node.id === cafe.id)).toBe(false);
+    expect(after.document.background).toEqual(DEFAULT_STUDIO_BG3D_SCENE_DOCUMENT.background);
+    expect(after.primitives).toHaveLength(111);
+    const stored = save();
+    expect(stored.diagnostics).toEqual([]);
+    const document = parseStudioBg3dSceneDocument(stored.serialized);
+    if (!document) throw new Error("교실 장면을 다시 열 수 없어요.");
+    expect(document.attachments.map(item => item.id)).not.toContain(original?.id);
+    const restored = hydrateStudioBg3dDocumentToRuntime({ document, storageModelIdByAttachmentId: storage });
+    expect(restored.ok).toBe(true);
+    expect(restored.customModels.map(model => model.id)).toEqual([actor.id, stool.id, user.id]);
+    expect(restored.customModels[0].locked).toBe(true);
+    expect(restored.customModels[2].parentId).toBe(actor.id);
+    expect(host.commitImmediateHistoryTransition).toHaveBeenCalledOnce();
+    expect(stepStudioBg3dCommandHistory(history, "undo")?.state).toEqual(before);
+    expect(files.get(cafe.modelId)).toBe(original);
+    expect(storage.get(original?.id ?? "")).toBe(cafe.modelId);
+    expect(stepStudioBg3dCommandHistory(history, "redo")?.state).toEqual(after);
+  });
+
+  it("기본 제공 카페를 교실로 바꿔도 직접 조정한 안개는 유지한다", () => {
+    const { host, live } = createHost();
+    const asset = getStudioBg3dEnvironmentAsset("ts-bg3d-hero-v1-kr_atelier_cafe_interior-desktop");
+    if (!asset) throw new Error("기본 제공 카페가 없어요.");
+    const cafe = createBgCustomModelInstance(asset.id, 0);
+    host.attachmentByStorageModelIdRef.current.set(asset.id, {
+      id: "cafe", name: asset.fileName, mime: "model/gltf-binary", source: "bundled",
+      hash: asset.sha256, byteSize: asset.byteSize,
+      rights: { status: "owned", commercialUse: true, attributionRequired: false },
+    });
+    host.storageModelIdByAttachmentIdRef.current.set("cafe", asset.id);
+    const background = { ...live.current.document.background, fogNear: 12, fogFar: 42 };
+    live.current = { ...live.current, customModels: [cafe], document: { ...live.current.document, background } };
+    expect(host.addSceneTemplate("classroom")).toBe(true);
+    expect(live.current.customModels).toEqual([]);
+    expect(live.current.document.background).toEqual(background);
+  });
+
+  it.each(["잠금", "다른 배경", "연결 복제", "부모", "사진", "용량", "첨부", "분류", "원본 누락", "원본 불일치"] as const)(
+    "카페를 안전하게 교체할 수 없으면 아무것도 변경하지 않는다 (%s)", reason => {
+      const { host, live, cafe, actor, files, storage } = cafeScene("desktop");
+      const file = files.get(cafe.modelId);
+      if (!file) throw new Error("카페 원본이 없어요.");
+      if (reason === "잠금") cafe.locked = true;
+      if (reason === "다른 배경") live.current.customModels.push({ ...cafe, id: "another-cafe" });
+      if (reason === "연결 복제") actor.linkedSourceId = cafe.id;
+      if (reason === "부모") actor.parentId = cafe.id;
+      if (reason === "사진") live.current = { ...live.current, document: { ...live.current.document,
+        shots: [{ id: "shot", name: "첫 장면", nodeVisibility: [{ nodeId: cafe.id, visible: true }] }],
+      } };
+      if (reason === "용량") files.set(cafe.modelId, { ...file, byteSize: file.byteSize + 1 });
+      if (reason === "원본 누락") files.delete(cafe.modelId);
+      if (reason === "원본 불일치") files.set(cafe.modelId, { ...file, hash: `sha256:${"f".repeat(64)}` });
+      if (reason === "첨부") storage.delete(file.id);
+      if (reason === "분류") host.genericModelClassifications.set(cafe.modelId, "character");
+      const before = live.current;
+      expect(host.addSceneTemplate("classroom")).toBe(false);
+      expect(live.current).toBe(before);
+      expect(host.commitImmediateHistoryTransition).not.toHaveBeenCalled();
+      expect(host.replaceCanonicalDocumentState).not.toHaveBeenCalled();
+      expect(host.setSelectedIds).not.toHaveBeenCalled();
+    },
+  );
 });
