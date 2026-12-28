@@ -318,7 +318,13 @@ describe("Onpod 사후 검증과 실패 증거 보존", () => {
     assert.ok(gateStep.run.includes("effective_deploy_api_onpod=true"));
 
     const smokeStep = workflow.jobs["release-summary"].steps.find((s) => s.id === "post_smoke");
-    assert.ok(smokeStep.run.includes("%-rust-standalone"));
+    assert.ok(!smokeStep.run.includes("%-rust-standalone"));
+    const prevStandalone = `${"c".repeat(40)}-rust-standalone`;
+    const standaloneArgs = execFileSync("bash", ["-c", smokeStep.run.replace("node scripts/verify-production-post-deploy-smoke.mjs", "printf '%s\\n'")], {
+      env: { ...process.env, PREV_WORKER_VERSION: "", PREV_API_IMAGE: `ghcr.io/blue45f/toonspectrum-core-api:${prevStandalone}` },
+      encoding: "utf8",
+    });
+    assert.ok(standaloneArgs.trim().split("\n").includes(prevStandalone));
   });
 
   test("rust-pg17-runtime은 기본값 runtime을 유지하고 -rust-pg17 태그·fail-closed 게이트·Node 빌드 생략을 적용한다", () => {
@@ -464,6 +470,17 @@ describe("Onpod 사후 검증과 실패 증거 보존", () => {
     assert.equal(buildPushStep.with?.tags, "${{ env.IMAGE_NAME }}:${{ env.IMAGE_TAG }}");
 
     const smokeStep = workflow.jobs["release-summary"].steps.find((s) => s.id === "post_smoke");
-    assert.ok(smokeStep.run.includes("%-rust-pg17"));
+    assert.ok(!smokeStep.run.includes("%-rust-pg17"));
+    const prevPg17 = `${"c".repeat(40)}-rust-pg17`;
+    const pg17Args = execFileSync("bash", ["-c", smokeStep.run.replace("node scripts/verify-production-post-deploy-smoke.mjs", "printf '%s\\n'")], {
+      env: { ...process.env, PREV_WORKER_VERSION: "", PREV_API_IMAGE: `ghcr.io/blue45f/toonspectrum-core-api:${prevPg17}` },
+      encoding: "utf8",
+    });
+    assert.ok(pg17Args.trim().split("\n").includes(prevPg17));
+    const unknownArgs = execFileSync("bash", ["-c", smokeStep.run.replace("node scripts/verify-production-post-deploy-smoke.mjs", "printf '%s\\n'")], {
+      env: { ...process.env, PREV_WORKER_VERSION: "", PREV_API_IMAGE: `ghcr.io/blue45f/toonspectrum-core-api:${"c".repeat(40)}-unknown` },
+      encoding: "utf8",
+    });
+    assert.ok(!unknownArgs.includes("--prev-api-sha"));
   });
 });

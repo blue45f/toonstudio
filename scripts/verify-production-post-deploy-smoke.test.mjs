@@ -424,6 +424,21 @@ describe("verify-production-post-deploy-smoke", () => {
       assert.doesNotMatch(serialized, /--attach-db/iu);
     });
 
+    test("rust-standalone·rust-pg17 런타임 접미사를 포함한 이전 API 이미지 태그를 보존한다", () => {
+      for (const suffix of ["-rust-standalone", "-rust-pg17"]) {
+        const tagged = `${PREV_API_SHA}${suffix}`;
+        const parsed = parsePostDeploySmokeArgs(["--prev-api-sha", tagged]);
+        assert.equal(parsed.prevApiSha, tagged);
+
+        const guidance = buildSafeRollbackGuidance({ prevApiSha: tagged });
+        assert.equal(guidance.hasExactApiSha, true);
+        assert.equal(
+          guidance.apiCommand,
+          `onpod app update toonstudio-api --image ghcr.io/blue45f/toonspectrum-core-api:${tagged}`,
+        );
+      }
+    });
+
     test("컷오버 이전 Render Worker 버전(70517470), 잘못된 SHA, 퇴역 원점, 셸 주입 입력을 거부한다", () => {
       assert.throws(
         () => parsePostDeploySmokeArgs(["--prev-worker-version", "70517470-1234-5678-9abc-def012345678"]),
@@ -435,6 +450,14 @@ describe("verify-production-post-deploy-smoke", () => {
       );
       assert.throws(
         () => parsePostDeploySmokeArgs(["--prev-api-sha", "not-a-sha"]),
+        SmokeUsageError,
+      );
+      assert.throws(
+        () => parsePostDeploySmokeArgs(["--prev-api-sha", `${PREV_API_SHA}-unknown`]),
+        SmokeUsageError,
+      );
+      assert.throws(
+        () => parsePostDeploySmokeArgs(["--prev-api-sha", `${PREV_API_SHA}-rust-pg17-extra`]),
         SmokeUsageError,
       );
       assert.throws(

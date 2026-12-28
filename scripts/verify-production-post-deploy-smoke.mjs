@@ -33,7 +33,7 @@ const RETRYABLE_HTTP_STATUSES = new Set([502, 503, 504]);
 const RETIRED_HOST_SUFFIXES = Object.freeze(["onrender.com", "vercel.app", "neon.tech"]);
 const PRE_CUTOVER_WORKER_PREFIX = "70517470";
 const WORKER_VERSION_PATTERN = /^[0-9a-f][0-9a-f-]{7,63}(?:@(?:100|[1-9]\d?))?$/iu;
-const SHA40_PATTERN = /^[0-9a-f]{40}$/u;
+const API_IMAGE_TAG_PATTERN = /^[0-9a-f]{40}(?:-(?:rust-standalone|rust-pg17))?$/u;
 const ACCEPTED_COEP_VALUES = new Set(["credentialless", "require-corp"]);
 const FORBIDDEN_ROLLBACK_PATTERN = /(?:\bonpod\s+app\s+rollback\b|--attach-db\b|--env(?:-file)?\b)/iu;
 
@@ -102,8 +102,8 @@ export function validatePreviousApiSha(raw) {
   if (raw === null || raw === undefined || raw === "") return null;
   if (typeof raw !== "string") throw new SmokeUsageError("--prev-api-sha 값이 문자열이 아닙니다.");
   const trimmed = raw.trim();
-  if (!SHA40_PATTERN.test(trimmed)) {
-    throw new SmokeUsageError("--prev-api-sha는 소문자 40자리 16진수 Git SHA여야 합니다.");
+  if (!API_IMAGE_TAG_PATTERN.test(trimmed)) {
+    throw new SmokeUsageError("--prev-api-sha는 소문자 40자리 16진수 Git SHA(선택적 -rust-standalone 또는 -rust-pg17 접미사 포함)여야 합니다.");
   }
   return trimmed;
 }
@@ -189,7 +189,7 @@ export function buildSafeRollbackGuidance({
 
   const notes = ["서울 onpod는 기존 DB 비밀번호와 런타임 환경변수를 보존하는 이미지 지정 교체만 사용합니다."];
   if (!safeVersion) notes.push("`--prev-worker-version`이 미지정되어 자리표시자를 출력했습니다. 컷오버 이후 정상 Worker 버전 ID로 치환해 실행하세요.");
-  if (!safeApiSha) notes.push("`--prev-api-sha`가 미지정되어 자리표시자를 출력했습니다. 직전 정상 40자리 Git SHA로 치환해 실행하세요.");
+  if (!safeApiSha) notes.push("`--prev-api-sha`가 미지정되어 자리표시자를 출력했습니다. 직전 정상 40자리 Git SHA(필요 시 -rust-standalone 또는 -rust-pg17 접미사 포함)로 치환해 실행하세요.");
 
   return Object.freeze({
     workerCommand,
@@ -601,7 +601,7 @@ const USAGE_TEXT = [
   `  --web-url <https-origin>              운영 웹 원점 (기본: ${DEFAULT_WEB_URL})`,
   `  --api-url <https-origin>              운영 API 원점 (기본: ${DEFAULT_API_URL})`,
   "  --prev-worker-version <version-id>    직전 정상 Cloudflare Worker 버전 ID",
-  "  --prev-api-sha <40-hex-sha>           직전 정상 Core API 40자리 Git SHA",
+  "  --prev-api-sha <40-hex-sha[-suffix]>  직전 정상 Core API 이미지 태그(40자리 SHA, 선택적 -rust-standalone/-rust-pg17)",
   "  --timeout-ms <ms>                     요청별 제한 시간(1000~120000, 기본 15000)",
   "  --retries <n>                         API 502/503/504 재시도 횟수(0~12, 기본 0)",
   "  --retry-delay-ms <ms>                 재시도 대기 시간(0~30000, 기본 2000)",
