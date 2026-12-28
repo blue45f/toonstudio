@@ -398,7 +398,7 @@ fn capabilities(config: &ServerConfig, ready: bool) -> Value {
 }
 
 // `catalog`(파일+pg_read 조회)과 `studio-music`(외부 Redis 세션 제어)은 PG17 직접 R/W·무DB 어느 쪽도 아니므로
-// `partial_pg17`은 계속 true로 유지한다(yrs CRDT·내구성 영수증·다중 인스턴스 pub/sub도 미완료).
+// `partial_pg17`은 계속 true로 유지한다(다중 인스턴스 pub/sub 등은 미완료; 순수 Rust Yjs v1 CRDT·PG17 영속 저장소는 연결됨).
 const ZERO_DB_NATIVE_DOMAINS: &[&str] = &[
     "legal",
     "learning",

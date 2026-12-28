@@ -9,6 +9,7 @@ pub mod gesture_preview;
 pub mod lock_leases;
 pub mod packet;
 pub mod pg17_adapters;
+pub mod pg17_crdt_store;
 mod pg_pubsub_bridge;
 pub mod project_space;
 pub mod room_types;
