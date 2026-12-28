@@ -122,4 +122,26 @@ describe("DiscoverRecentShelf", () => {
     expect(screen.queryByRole("status")).toBeNull();
   });
 
+  it("표지가 없는 최근 작품 썸네일에 중복 제목·배지를 넣지 않고 동심 곡률·1px 헤어라인·150ms 감속 가드를 적용한다", () => {
+    mocks.recentlyViewed = ["no-cover"];
+    state({ data: { items: [{ ...title("no-cover"), title: "달빛 기행", genres: ["판타지"], coverImage: undefined }] } });
+    const { container } = renderShelf();
+    const link = screen.getByRole("link", { name: /달빛 기행.*작품으로 돌아가기/u });
+    expect(link.className).toContain("rounded-[0.875rem]");
+    expect(link.className).toContain("duration-150");
+    expect(link.className).toContain("motion-reduce:transition-none");
+    expect(link.className).not.toContain("transition-all");
+
+    const art = container.querySelector<HTMLElement>(".discover-recent-art");
+    expect(art).not.toBeNull();
+    expect(art?.className).toContain("rounded-lg");
+    expect(art?.className).toContain("outline-1");
+    expect(art?.className).toContain("-outline-offset-1");
+    expect(art?.className).toContain("outline-black/10");
+    expect(art?.className).toContain("dark:outline-white/10");
+    expect(art?.textContent?.trim()).toBe("");
+    expect(art?.querySelector('img[data-cover-fallback="true"]')).not.toBeNull();
+    expect((link.textContent ?? "").split("달빛 기행").length - 1).toBe(1);
+  });
+
 });

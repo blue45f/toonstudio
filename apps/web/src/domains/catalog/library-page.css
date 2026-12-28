@@ -1,9 +1,30 @@
+/* 개인 서재(/library) — 동심 곡률·1px 썸네일 안쪽 테두리·44px 상단 필터·1화면 1채움 강조 버튼 규율 */
+.library-page-layout {
+  --library-thumb-outline: oklch(0 0 0 / 0.1);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .library-page-layout {
+    --library-thumb-outline: oklch(1 0 0 / 0.1);
+  }
+}
+
+:root[data-theme="dark"] .library-page-layout {
+  --library-thumb-outline: oklch(1 0 0 / 0.1);
+}
+
+:root[data-design-theme="contrast"] .library-page-layout {
+  --library-thumb-outline: var(--color-line-strong);
+}
+
 /* 로그인 전 저장 위치 표식. 도식은 더보기의 저장 위치에서 연다. */
 .library-head__mark {
   display: inline-grid;
   place-items: center;
   inline-size: 2.75rem;
   block-size: 2.75rem;
+  min-inline-size: 2.75rem;
+  min-block-size: 2.75rem;
   border: 1px solid var(--color-line);
   border-radius: 999px;
   background: transparent;
@@ -18,11 +39,150 @@
   animation: library-storage-in var(--motion-base) var(--ease-out);
 }
 
+/* 상단 필터·액션 터치 영역(>=44px), 한글 어절 줄바꿈, 고정폭 숫자, 150ms 절제된 촉각 반응 */
+.library-page-layout :is(
+  .more-menu__trigger,
+  [data-slot="tabs-trigger"],
+  [data-slot="empty-state"] > a,
+  .scene-action,
+  [data-library-more-recent] > summary,
+  [data-library-more-shelf] > summary
+) {
+  min-block-size: 2.75rem;
+  min-inline-size: 2.75rem;
+  word-break: keep-all;
+  font-variant-numeric: tabular-nums;
+  transition-property: background-color, border-color, color, transform;
+  transition-duration: 150ms;
+  transition-timing-function: var(--ease-out-expo, cubic-bezier(0.16, 1, 0.3, 1));
+}
+
+/* 1화면 1채움 강조 버튼: 이어 보기 1차 CTA가 있으면 빈 서재 보조 CTA·정렬 세그먼트는 테두리·표면 강조로 정리한다. */
+.library-page-layout:has([data-library-primary-cta="true"]) [data-slot="empty-state"] > a {
+  border: 1px solid var(--color-line-strong);
+  background-color: var(--color-card);
+  color: var(--color-fg);
+}
+
+.library-page-layout:has([data-library-primary-cta="true"]) [data-slot="empty-state"] > a:hover {
+  border-color: var(--color-accent);
+  background-color: var(--color-raised);
+  color: var(--color-accent);
+}
+
+.library-page-layout:has([data-library-primary-cta="true"])
+  [data-slot="tabs-list"][data-variant="segmented"]
+  [data-slot="tabs-trigger"][aria-selected="true"],
+:root[data-design-theme]
+  .library-page-layout:has([data-library-primary-cta="true"])
+  [data-slot="tabs-list"][data-variant="segmented"]
+  [data-slot="tabs-trigger"][aria-selected="true"] {
+  border: 1px solid var(--color-line-strong);
+  background-color: var(--color-raised);
+  color: var(--color-fg);
+}
+
+/* 모든 서재 썸네일 카드: 동심 곡률 + 1px 안쪽 헤어라인 + 150ms 호버/포커스 반응 */
+.library-page-layout .scene-head__scene .scene-panel__frame {
+  outline: 1px solid var(--library-thumb-outline);
+  outline-offset: -1px;
+}
+
+.library-page-layout [data-slot="empty-state"] > img {
+  border: 0;
+  border-radius: 1rem;
+  outline: 1px solid var(--library-thumb-outline);
+  outline-offset: -1px;
+}
+
+.library-page-layout article > div:first-child {
+  border-radius: 1rem;
+  padding: 0.25rem;
+  transition-property: border-color, box-shadow;
+  transition-duration: 150ms;
+  transition-timing-function: ease-out;
+}
+
+.library-page-layout article > div:first-child > div:first-child {
+  border-radius: 0.75rem;
+  outline: 1px solid var(--library-thumb-outline);
+  outline-offset: -1px;
+  transition-property: transform;
+  transition-duration: 150ms;
+  transition-timing-function: var(--ease-out-expo, cubic-bezier(0.16, 1, 0.3, 1));
+}
+
+.library-page-layout :is([data-library-recent-primary-list], [data-library-more-recent]) a {
+  border-radius: 0.75rem;
+  padding: 0.25rem;
+  transition-property: background-color, transform, color;
+  transition-duration: 150ms;
+  transition-timing-function: var(--ease-out-expo, cubic-bezier(0.16, 1, 0.3, 1));
+}
+
+.library-page-layout :is([data-library-recent-primary-list], [data-library-more-recent]) a > span:first-child {
+  border: 0;
+  border-radius: 0.5rem;
+  outline: 1px solid var(--library-thumb-outline);
+  outline-offset: -1px;
+}
+
+.library-page-layout a.atelier-chromatic-card {
+  border-radius: 1rem;
+  padding: 0.5rem;
+  transition-property: transform, border-color, background-color;
+  transition-duration: 150ms;
+  transition-timing-function: var(--ease-out-expo, cubic-bezier(0.16, 1, 0.3, 1));
+}
+
+.library-page-layout a.atelier-chromatic-card > span:first-child {
+  border: 0;
+  border-radius: 0.5rem;
+  outline: 1px solid var(--library-thumb-outline);
+  outline-offset: -1px;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .library-page-layout :is([data-library-recent-primary-list], [data-library-more-recent]) a:hover {
+    background-color: var(--color-raised);
+    transform: translateY(-2px);
+  }
+}
+
+.library-page-layout :is([data-library-recent-primary-list], [data-library-more-recent]) a:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
 @keyframes library-storage-in {
   from { opacity: 0; transform: translateY(-4px); }
   to { opacity: 1; transform: none; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .library-head__storage { animation: none; }
+  .library-head__storage {
+    animation: none;
+  }
+  .library-page-layout :is(
+    .more-menu__trigger,
+    [data-slot="tabs-trigger"],
+    [data-slot="empty-state"] > a,
+    .scene-action,
+    [data-library-more-recent] > summary,
+    [data-library-more-shelf] > summary,
+    article > div:first-child,
+    article > div:first-child > div:first-child,
+    [data-library-recent-primary-list] a,
+    [data-library-more-recent] a,
+    a.atelier-chromatic-card
+  ) {
+    transition: none;
+    transform: none;
+  }
+}
+
+@media (forced-colors: active) {
+  .library-page-layout {
+    --library-thumb-outline: CanvasText;
+  }
 }
