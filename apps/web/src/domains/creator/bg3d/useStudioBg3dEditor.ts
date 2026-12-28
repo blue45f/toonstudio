@@ -4,6 +4,7 @@ import type { StudioBg3dCanonicalDocumentSnapshot } from "./useStudioBg3dCanonic
 import { canFrameIncomingCast } from "./studio-stage-linked-cast";
 import { captureStudioBg3dOpeningCamera } from "./studio-bg3d-opening-camera";
 import { captureStageTemplateSwitch } from "./studio-bg3d-template-switch-plan";
+import { trackAssistantStageImport } from "./studio-bg3d-assistant-host";
 import { canDressIncomingStageCast, readUneditedStudioStageView, type StudioStageImportCameraContext, type StudioStageImportSession } from "./studio-bg3d-stage-import";
 import { useStudioBg3dOutputScope } from "./useStudioBg3dOutputScope";
 import { useStudioBg3dObjectClipboard } from "./useStudioBg3dObjectClipboard";
@@ -172,6 +173,7 @@ export function useStudioBg3dEditor(props: StudioBackground3DProps) {
     stageDownloadRef.current?.controller.abort();
     stageDownloadRef.current = null;
   }, [currentDraftOpenKey, props.cutDocumentKey, props.cutWorkId, effectiveEditorProps.initialScene, props.initialDataUrl]);
+  h.trackStageImport = insert => trackAssistantStageImport(stageDownloadRef, insert);
   h.beginStageImport = (): StudioStageImportSession | null => {
     const session = h.modalAssetSessionRef.current;
     if (!session || !h.open || h.isRestoringScene || !h.isModalAssetSessionCurrent(session)) return null;

@@ -2,10 +2,10 @@
 // 호스트 객체의 참조를 유지한 채 값이 바뀌면 도우미와 공용 뷰포트를 함께 갱신한다.
 
 import { useMediaQuery } from "@/shared/hooks/use-media-query";
-import type { StudioStagePreviewSurface } from "./StudioStageScenePreview"; import { useStagePreviewClosed } from "./use-stage-preview-closed";
+import type { StudioStagePreviewSurface } from "./StudioStageScenePreview";
+import { useStagePreviewClosed } from "./use-stage-preview-closed";
 import { ArrowLeft, ArrowRight, CircleUserRound, ImagePlus, Loader2, LockKeyhole, LockKeyholeOpen, Redo2, Undo2, Upload, UserPlus } from "lucide-react";
-import { lazy, Suspense, useContext, useEffect, useLayoutEffect, useReducer, useRef, useState } from "react";
-import type { ReactNode } from "react";
+import { lazy, Suspense, useContext, useEffect, useLayoutEffect, useReducer, useRef, useState, type ReactNode } from "react";
 import { StudioGeneratedModelContext } from "../ai/studio-generated-3d-product-bridge";
 
 import { StudioScene3dBg3dCutPanel } from "../scene-3d/core-runtime/StudioScene3dBg3dCutPanel";
@@ -283,7 +283,7 @@ export function StudioBg3dSceneAssistantWorkspace({
   const outputStyle = studioBg3dAssistantSceneStyle(h);
   const [proLabOpen, setProLabOpen] = useState(false);
   const [placementError, setPlacementError] = useState<string | null>(null);
-  const placementRequest = useRef<{ reveal: boolean } | null>(null);
+  const placementRequest = useRef<{ reveal: boolean; cancel?: () => void } | null>(null);
   const foldedInsert = useRef<{ previous: typeof h.error; reveal: boolean } | null>(null);
   const panelAlert = useRef<HTMLDivElement>(null);
   const hydratedRef = useRef(false);
@@ -333,7 +333,12 @@ export function StudioBg3dSceneAssistantWorkspace({
   const { scope } = framingSelection;
   useLayoutEffect(() => {
     setPlacementError(null);
-    return () => { placementRequest.current = null; foldedInsert.current = null; };
+    return () => {
+      const request = placementRequest.current;
+      placementRequest.current = null;
+      foldedInsert.current = null;
+      if (request) { request.cancel?.(); setPreparingModel(null); }
+    };
   }, [modalOpen, step, goal, scope]);
   // 접은 채 적용한 요청만 처리한다. 시트가 비율 선택란을 복원한 뒤 오류에 초점을 둔다.
   useLayoutEffect(() => {
@@ -383,15 +388,11 @@ export function StudioBg3dSceneAssistantWorkspace({
   const assistantAssets = ((h.modelLibrary ?? []) as readonly AssistantAsset[])
     .filter((entry) => classifyAssistantAsset(entry, h.genericModelClassifications) === goal);
 
-  const changeStep = (next: StudioBg3dAssistantStep) => {
-    if (next === "finish" && placementActive) return;
-    if (studioBg3dAssistantStepIndex(next) > 0 && !hasScene) {
-      setStep("choose");
-      setSheetState("full");
-      return;
-    }
-    setStep(next);
-    setSheetState(next === "choose" ? "full" : "half");
+  const changeStep = (next: StudioBg3dAssistantStep | null) => {
+    if (!next || (next === "finish" && placementActive)) return;
+    const target = hasScene ? next : "choose";
+    setStep(target);
+    setSheetState(target === "choose" ? "full" : "half");
   };
 
   const replaceWithScene = (preset: StudioBg3dSceneChoice) => {
@@ -418,6 +419,7 @@ export function StudioBg3dSceneAssistantWorkspace({
 
   const addAsset = async (asset: AssistantAsset) => {
     if (busy || !asset.canUse) return;
+    placementRequest.current = null;
     setPlacementError(null);
     setPreparingModel(asset.name);
     try {
@@ -453,13 +455,7 @@ export function StudioBg3dSceneAssistantWorkspace({
       else void h.handleInsert();
       return;
     }
-    const next = nextStudioBg3dAssistantStep(step);
-    if (next) changeStep(next);
-  };
-
-  const goBack = () => {
-    const previous = previousStudioBg3dAssistantStep(step);
-    if (previous) changeStep(previous);
+    changeStep(nextStudioBg3dAssistantStep(step));
   };
 
   const returnToChoose = (nextGoal: StudioBg3dAssistantGoal) => {
@@ -481,7 +477,7 @@ export function StudioBg3dSceneAssistantWorkspace({
   const canSpawnStageCatalog = typeof h.importMarketplaceModelFiles === "function" || typeof h.addComposite === "function";
   const spawnCast = async (label: string, insert: () => Promise<boolean>, autoFrame = true, errorMessage?: string) => {
     if (busy) return;
-    const request = { reveal: Boolean(preview && narrow && sheetState === "peek") };
+    const request: NonNullable<typeof placementRequest.current> = { reveal: Boolean(preview && narrow && sheetState === "peek") };
     placementRequest.current = request;
     const fail = (message: string) => {
       if (placementRequest.current !== request) return;
@@ -491,7 +487,9 @@ export function StudioBg3dSceneAssistantWorkspace({
     setPlacementError(null);
     setPreparingModel(label);
     try {
-      const placed = await insert();
+      const task = h.trackStageImport?.(insert);
+      if (task) request.cancel = task.cancel;
+      const placed = await (task?.pending ?? insert());
       if (placementRequest.current !== request) return;
       if (!placed) return fail(errorMessage ?? bt(
         "배치하지 못했어요. 연결 상태와 저장 공간을 확인하고 다시 시도해 주세요.",
@@ -502,7 +500,8 @@ export function StudioBg3dSceneAssistantWorkspace({
     } catch {
       fail(bt("모델을 불러오지 못했어요. 연결 상태를 확인하고 다시 시도해 주세요.", "Couldn’t load the model. Check your connection and try again."));
     } finally {
-      setPreparingModel(null);
+      delete request.cancel;
+      if (placementRequest.current === request) setPreparingModel(null);
     }
   };
   const addPair = () => {
@@ -781,7 +780,7 @@ export function StudioBg3dSceneAssistantWorkspace({
           && <footer className="scene-assistant__footer"><div ref={setStartSlot} className="contents" /></footer> : <footer className="scene-assistant__footer">
           <div className="scene-assistant__footer-secondary">
             {step !== "choose" && (
-              <button type="button" onClick={goBack}>
+              <button type="button" onClick={() => changeStep(previousStudioBg3dAssistantStep(step))}>
                 <ArrowLeft size={15} aria-hidden /> {step === "frame" ? bt("배치로 돌아가기", "Back to placement") : "이전"}
               </button>
             )}
