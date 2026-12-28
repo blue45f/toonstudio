@@ -49,6 +49,8 @@ export const { textNow: poserNotice } = defineStudioVrmTexts("studio.vrmPoserNot
   savedProportionsUnsupported: "이 VRM에서는 저장된 관절 비율을 안전하게 재생할 수 없어 복원을 중단했어요.",
   savedBodyKept: "저장된 체형을 안전하게 복원하지 못해 직전 상태를 유지했어요.",
   // 원고에 추가
+  insertPreparingProps: "소품을 준비하고 있어요…",
+  insertSceneChanged: "소품을 준비하는 동안 장면이 바뀌어 이미지를 추가하지 않았어요. 현재 장면으로 다시 추가해 주세요.",
   propUnavailable: "소품을 화면에 장착하지 못했어요. 소품을 다시 장착한 뒤 시도해 주세요.",
   propTimedOut: "소품 준비 시간이 초과됐어요. 화면에 소품이 보이면 다시 시도해 주세요.",
   clothUnsettled: "{slot} 천 물리를 최신 포즈에 맞추지 못했어요. 다시 시도해 주세요.",
@@ -112,6 +114,8 @@ export const { textNow: poserNotice } = defineStudioVrmTexts("studio.vrmPoserNot
   viewUnrestored: "What was on screen before could not be brought back while restoring the body shape. Load the character again.",
   savedProportionsUnsupported: "Restoring stopped because the saved proportions cannot be applied safely to this VRM.",
   savedBodyKept: "The saved body shape could not be restored safely, so the previous state was kept.",
+  insertPreparingProps: "Preparing props…",
+  insertSceneChanged: "The scene changed while the props were being prepared. Try inserting the current scene again.",
   propUnavailable: "A prop could not be attached in the viewport. Reattach it and try again.",
   propTimedOut: "Preparing the props timed out. Try again once the props are visible in the viewport.",
   clothUnsettled: "{slot}: the cloth physics could not catch up with the latest pose. Try again.",

@@ -7,6 +7,7 @@ import { useCallback, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
 import { getStudioVrmQualityTier } from "./studio-vrm-gpu-capability";
 import { frozenStatus5Text } from "../status-i18n/studio-viewport-chrome-status-i18n";
+import { frozenStatus6Text } from "../status-i18n/studio-runtime-ops-status-i18n";
 import { buildStudioVrmJointLimitProximityMap } from "./studio-vrm-joint-limit-proximity";
 import { studioVrmPoseBalanceSignature, type StudioVrmPoseBalanceReport } from "./studio-vrm-pose-balance";
 import { useStudioVrmPoseBalanceText } from "./studio-vrm-pose-balance-i18n";
@@ -227,6 +228,8 @@ export function StudioVrmPoserViewport({ h, presentation = "poser", framingPoseI
   const gpuTier = getStudioVrmQualityTier();
   const frameless = broadcastPreviewActive || presentation === "shaper";
   const hints = useStudioVrmViewportHints(turntable);
+  const captureLockReason = h.insertPreparationMessage ?? (isCapturing
+    ? frozenStatus6Text("studio.frozenStatus6.shaper.capturing", "캡처가 끝난 뒤에 다시 적용할 수 있어요.") : undefined);
   // 해부학 한계 근접 판정(표시 전용) — 관절 한계가 켜져 있을 때만 계산해 핸들 경고로 전달한다.
   const jointLimitProximity = useMemo(
     () => (jointLimitsEnabled
@@ -628,9 +631,9 @@ export function StudioVrmPoserViewport({ h, presentation = "poser", framingPoseI
                       <StudioToolHintTarget
                         hint={hints.undo}
                         disabled={!viewportCanUndo}
-                        unavailableReason={texturePaintStrokeActive
+                        unavailableReason={captureLockReason ?? (texturePaintStrokeActive
                           ? frozenStatus5Text("studio.frozenStatus5.vrmViewport.undoPaintLocked", "표면 페인트 획을 마친 뒤 실행 취소할 수 있어요.")
-                          : !viewportCanUndo ? frozenStatus5Text("studio.frozenStatus5.vrmViewport.undoUnavailable", "되돌릴 캐릭터 변경이 없어요.") : undefined}
+                          : !viewportCanUndo ? frozenStatus5Text("studio.frozenStatus5.vrmViewport.undoUnavailable", "되돌릴 캐릭터 변경이 없어요.") : undefined)}
                         preferredSide="right"
                       >
                         <button
@@ -646,9 +649,9 @@ export function StudioVrmPoserViewport({ h, presentation = "poser", framingPoseI
                       <StudioToolHintTarget
                         hint={hints.redo}
                         disabled={!viewportCanRedo}
-                        unavailableReason={texturePaintStrokeActive
+                        unavailableReason={captureLockReason ?? (texturePaintStrokeActive
                           ? frozenStatus5Text("studio.frozenStatus5.vrmViewport.redoPaintLocked", "표면 페인트 획을 마친 뒤 다시 실행할 수 있어요.")
-                          : !viewportCanRedo ? frozenStatus5Text("studio.frozenStatus5.vrmViewport.redoUnavailable", "다시 적용할 캐릭터 변경이 없어요.") : undefined}
+                          : !viewportCanRedo ? frozenStatus5Text("studio.frozenStatus5.vrmViewport.redoUnavailable", "다시 적용할 캐릭터 변경이 없어요.") : undefined)}
                         preferredSide="right"
                       >
                         <button

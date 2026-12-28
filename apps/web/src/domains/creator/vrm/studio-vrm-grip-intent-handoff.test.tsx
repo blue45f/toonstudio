@@ -15,6 +15,7 @@ import { poserNotice } from "./studio-vrm-poser-notice-i18n";
 import { acquireStudioVrmPropAsset } from "./studio-vrm-prop-asset-runtime";
 import { projectStudioVrmPropArmLocks, studioVrmPropArmLocks } from "./studio-vrm-prop-arm-locks";
 import { buildVrmPoseDataUrlMetadata } from "./studio-vrm-poser-utils";
+import * as raster from "./studio-vrm-raster-capture";
 import { createDefaultStudioVrmSceneDocument, type StudioVrmIkConstraint } from "./studio-vrm-scene-document";
 import { DEFAULT_VRM_PROP_RIG_METRICS, type AutoGripFingerOverrides, type VrmPropRigMetrics } from "./studio-vrm-prop-rig";
 import { createPropInstance, type PropInstance } from "./studio-vrm-props";
@@ -372,15 +373,15 @@ async function attachmentViewport(initialProps: readonly PropInstance[]) {
   const onInsert = vi.fn(), onClose = vi.fn(), resumeOrbit = vi.fn(), report = vi.fn();
   const vrmRef = { current: model };
   const captureRef = { current: { gl, scene, camera } };
-  const viewportApiRef = { current: { pauseOrbit: () => resumeOrbit } };
+  const viewportApiRef = { current: { pauseOrbit: () => resumeOrbit, readCamera: () => createDefaultStudioVrmSceneDocument().camera } };
   const solver = vi.spyOn(contactPasses, "createStudioVrmGripContactPasses").mockReturnValue([]);
   const dom = renderHook((items: readonly PropInstance[]) => {
     const state = useStudioVrmPoserState({ open: false, onClose, onInsert });
-    const runtime = useStudioVrmPoserRuntimeA(poserTestHost(state));
+    const poser = useStudioVrmPoserRuntimeA(poserTestHost({ ...state, vrmPropItems: items }));
+    const runtime = useStudioVrmPoserRuntimeB(useStudioVrmPoserIk(poser));
     const host = useStudioVrmPoserRuntimeE(poserTestHost({
-      ...runtime, vrm: model, vrmRef, vrmPropItems: items, captureRef, viewportApiRef,
+      ...runtime, vrm: model, vrmRef, captureRef, viewportApiRef,
       avatarForgeFaceCaptureIsReady: () => true, readVrmCaptureCameraIdentity: () => "camera",
-      captureVisualAuthorityRef: { current: { identity: "hand" } },
     }));
     const grip = useStudioVrmGripIntent(model, items, metrics, locked, undefined, 0);
     const attachment = useStudioVrmPropAttachmentIntent(model, items, metrics, 0);
@@ -496,7 +497,49 @@ it("양손의 손끝이 먼저 맞아도 마지막 GLB가 실제 손 위치를 �
   }
 });
 
-it("파일을 불러올 수 없으면 일반 원고 삽입을 중단하고 카메라·페인트·의상 잠금을 푼다", async () => {
+it("소품 준비부터 원고 수락까지 실행 취소·다시 실행을 막고 장착을 마친 뒤에만 화면을 정지한다", async () => {
+  const phone = delayProp();
+  const view = await attachmentViewport([prop("smartphone")]);
+  const h = view.host;
+  const accepted = Promise.withResolvers<boolean>();
+  view.onInsert.mockReturnValue(accepted.promise);
+  const pixels = vi.spyOn(raster, "captureStudioVrmRgba").mockReturnValue(new Uint8ClampedArray(4));
+  const png = vi.spyOn(raster, "encodeStudioVrmCapturePngDataUrl").mockResolvedValue("data:image/png;base64,AAAA");
+  try {
+    const state = await view.commit();
+    state.advance(16);
+    act(() => { h().setCanUndo(true); h().setCanRedo(true); });
+    expect(h().viewportCanUndo).toBe(true);
+    expect(h().viewportCanRedo).toBe(true);
+    act(() => h().handleInsert());
+    expect(h().insertPreparationMessage).toBe(poserNotice("insertPreparingProps"));
+    expect(h().isCapturing).toBe(false);
+    expect(h().viewportCanUndo).toBe(false);
+    expect(h().viewportCanRedo).toBe(false);
+    await act(async () => { phone.resolve(); });
+    expect(pixels).not.toHaveBeenCalled();
+    await act(async () => { state.advance(32); });
+    expect(h().insertPreparationMessage).toBeNull();
+    expect(h().isCapturing).toBe(true);
+    expect(h().viewportCanUndo).toBe(false);
+    expect(h().viewportCanRedo).toBe(false);
+    await act(async () => { await vi.waitFor(() => expect(view.onInsert).toHaveBeenCalledOnce()); });
+    expect(view.onInsert.mock.calls[0]?.[0]).toMatchObject({ scene: { props: { items: [{ uid: "smartphone" }] } } });
+    expect(pixels).toHaveBeenCalledOnce();
+    await act(async () => { accepted.resolve(true); });
+    expect(h().isCapturing).toBe(false);
+    expect(h().viewportCanUndo).toBe(true);
+    expect(h().viewportCanRedo).toBe(true);
+    expect(h().captureOperationRef.current).toBeNull();
+    expect(view.resumeOrbit).toHaveBeenCalledOnce();
+  } finally {
+    pixels.mockRestore();
+    png.mockRestore();
+    await view.close();
+  }
+});
+
+it("취소한 캡처의 대기가 뒤늦게 끝나도 새 삽입의 대기 안내와 잠금을 유지한다", async () => {
   const phone = delayProp();
   const view = await attachmentViewport([prop("smartphone")]);
   const h = view.host;
@@ -504,7 +547,59 @@ it("파일을 불러올 수 없으면 일반 원고 삽입을 중단하고 카�
     const state = await view.commit();
     state.advance(16);
     act(() => h().handleInsert());
+    await act(async () => {
+      h().cancelPendingInsertCapture();
+      h().handleInsert();
+    });
+    expect(h().insertPreparationMessage).toBe(poserNotice("insertPreparingProps"));
     expect(h().captureOperationRef.current).toBe("insert");
+    expect(h().texturePaintMutationBlockedRef.current).toBe(true);
+    await act(async () => { h().cancelPendingInsertCapture(); });
+    expect(h().insertPreparationMessage).toBeNull();
+    expect(h().captureOperationRef.current).toBeNull();
+    expect(h().texturePaintMutationBlockedRef.current).toBe(false);
+    await act(async () => { phone.resolve(); });
+    state.advance(32);
+    expect(view.onInsert).not.toHaveBeenCalled();
+  } finally {
+    await view.close();
+  }
+});
+
+it("소품을 기다리는 동안 외부에서 배경을 바꾸면 원고에 이전 장면을 넣지 않고 재시도를 안내한다", async () => {
+  const phone = delayProp();
+  const view = await attachmentViewport([prop("smartphone")]);
+  const h = view.host;
+  try {
+    const state = await view.commit();
+    state.advance(16);
+    act(() => h().handleInsert());
+    act(() => h().setTransparentBackground(!h().transparentBackground));
+    await act(async () => { phone.resolve(); });
+    await act(async () => { state.advance(32); });
+    expect(h().error).toBe(poserNotice("insertSceneChanged"));
+    expect(h().insertPreparationMessage).toBeNull();
+    expect(h().captureOperationRef.current).toBeNull();
+    expect(h().insertCaptureFrameRef.current).toBeNull();
+    expect(view.onInsert).not.toHaveBeenCalled();
+  } finally {
+    await view.close();
+  }
+});
+
+it("파일을 불러올 수 없으면 일반 원고 삽입을 중단하고 카메라·페인트·의상 잠금을 푼다", async () => {
+  const phone = delayProp();
+  const view = await attachmentViewport([prop("smartphone")]);
+  const h = view.host;
+  try {
+    const state = await view.commit();
+    state.advance(16);
+    act(() => { h().setCanUndo(true); h().setCanRedo(true); });
+    act(() => h().handleInsert());
+    expect(h().captureOperationRef.current).toBe("insert");
+    expect(h().insertPreparationMessage).toBe(poserNotice("insertPreparingProps"));
+    expect(h().viewportCanUndo).toBe(false);
+    expect(h().viewportCanRedo).toBe(false);
     expect(h().texturePaintMutationBlockedRef.current).toBe(true);
     expect(h().wardrobeMutationBlockedRef.current).toBe(true);
     expect(h().isCapturing).toBe(false);
@@ -512,6 +607,9 @@ it("파일을 불러올 수 없으면 일반 원고 삽입을 중단하고 카�
     await act(async () => { phone.reject(new Error("404")); });
     expect(view.report).toHaveBeenCalledWith("smartphone", "smartphone", "unavailable", "asset-load-failed");
     expect(h().error).toBe(poserNotice("propUnavailable"));
+    expect(h().insertPreparationMessage).toBeNull();
+    expect(h().viewportCanUndo).toBe(true);
+    expect(h().viewportCanRedo).toBe(true);
     expect(h().captureOperationRef.current).toBeNull();
     expect(h().texturePaintMutationBlockedRef.current).toBe(false);
     expect(h().wardrobeMutationBlockedRef.current).toBe(false);

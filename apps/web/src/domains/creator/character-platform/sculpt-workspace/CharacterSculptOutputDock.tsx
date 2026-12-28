@@ -185,7 +185,7 @@ export function CharacterShaperOutputDock({
     return () => window.clearTimeout(timer);
   }, [notice]);
 
-  const capturing = Boolean(h.isCapturing || h.isSharingPose || h.isThumbnailCapturing || placing);
+  const capturing = Boolean(h.insertPreparationMessage || h.isCapturing || h.isSharingPose || h.isThumbnailCapturing || placing);
   const modelReady = h.status === "ready";
   const transparent = Boolean(h.transparentBackground);
   const insertBackgroundColor: string =
@@ -575,7 +575,7 @@ export function CharacterShaperOutputDock({
     </div>
   );
 
-  const statusLine = progress ?? notice?.text ?? (placing
+  const statusLine = h.insertPreparationMessage ?? progress ?? notice?.text ?? (placing
     ? bt("현재 캐릭터를 배경에 배치하고 있어요…", "Placing the character in the background…")
     : auditionActive && !binding.compareActive && !binding.previewEntryId?.startsWith(CHARACTER_GROOM_PREVIEW_PREFIX)
       ? `후보 미리보기 중 · 클릭해 확정하거나 Esc로 취소한 뒤 ${fileTarget ? "저장할" : "원고에 적용할"} 수 있어요.`
@@ -678,6 +678,7 @@ export function CharacterShaperOutputDock({
             type="button"
             disabled={exportBlocked}
             data-character-dock-action="insert"
+            aria-busy={Boolean(h.insertPreparationMessage || h.isCapturing)}
             aria-label={insertLabel}
             aria-describedby={statusLine && !showSheet ? statusId : undefined}
             title={binding.compareActive ? bt("비교를 마친 뒤 원고에 적용할 수 있어요.", "Finish comparing before applying to the page.")

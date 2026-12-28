@@ -289,9 +289,11 @@ export function StudioVrmPoserDialog({ h }: { h: StudioVrmPoserHost }) {
               /> : <button
                 type="button"
                 className={cx(CONTROL_BUTTON, "min-w-36 border-accent/60 bg-accent text-on-accent hover:bg-accent/90")}
+                aria-busy={isCapturing || Boolean(h.insertPreparationMessage)}
                 disabled={
                   !vrm
                   || status === "loading"
+                  || Boolean(h.insertPreparationMessage)
                   || isCapturing
                   || isSharingPose
                   || isThumbnailCapturing
@@ -308,9 +310,10 @@ export function StudioVrmPoserDialog({ h }: { h: StudioVrmPoserHost }) {
                 }
                 onClick={handleInsert}
               >
-                {isCapturing ? <Loader2 className="animate-spin motion-reduce:animate-none" size={14} aria-hidden /> : <ImagePlus size={14} aria-hidden />}
-                {frame.text("insert")}
+                {isCapturing || h.insertPreparationMessage ? <Loader2 className="animate-spin motion-reduce:animate-none" size={14} aria-hidden /> : <ImagePlus size={14} aria-hidden />}
+                {h.insertPreparationMessage ?? frame.text("insert")}
               </button>}
+              <span role="status" className="sr-only">{h.insertPreparationMessage}</span>
             </footer>
           </aside>
         </div>
