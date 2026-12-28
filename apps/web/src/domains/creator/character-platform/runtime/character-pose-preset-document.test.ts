@@ -9,7 +9,7 @@ import { captureCharacterPoseRuntimeV3 } from "../pose-document/character-pose-r
 import { createAuthoringPoseVrm } from "./__fixtures__/character-authoring-vrm";
 import { validateCharacterPoseDocumentV3 } from "../pose-document/character-pose";
 import { planCharacterPoseAuthoringInput } from "./character-pose-authoring-input";
-import { resolveCharacterPosePresetDocument } from "./character-pose-preset-document";
+import { characterPosePresetHands, resolveCharacterPosePresetDocument } from "./character-pose-preset-document";
 
 function fixture() {
   const scene = new Group();
@@ -140,6 +140,29 @@ describe("VRM 포즈 preset의 문서 선계산", () => {
     const free = resolveCharacterPosePresetDocument(source, "xp_thumbs_up", saved, true);
     expect(free.bones.leftIndexProximal).not.toEqual(pose.bones.leftIndexProximal);
     expect(free.bones.rightIndexDistal).toBeDefined();
+  });
+
+  it("한 관절을 직접 고친 손도 다시 연결할 수 있고 잠금·소품·컷 전용 값·손가락 없는 모델은 보호한다", () => {
+    const source = createAuthoringPoseVrm();
+    const before = captureCharacterPoseRuntimeV3({ source, poseId: "standing", generationId: 1 });
+    const manual = planCharacterPoseAuthoringInput({
+      source, previous: before, kind: "manual", bones: {}, fingers: { leftIndexIntermediate: [0, 0, 0.57] },
+    });
+    const context = { cutFingers: { rightIndexDistal: [0, 0, 0.48] }, matchHands: ["left", "right"] } as const;
+    expect(characterPosePresetHands(source, manual, context).manualHands).toEqual([{ side: "left", blocked: false }]);
+    const automatic = resolveCharacterPosePresetDocument(source, "xp_double_v", manual, false, context);
+    expect(automatic.presetHands).toEqual(["left"]);
+    expect(automatic.bones.leftIndexIntermediate).not.toEqual(manual.bones.leftIndexIntermediate);
+    expect(automatic.bones.rightIndexDistal).toBeUndefined();
+    for (const guard of [{ lockedBones: ["leftIndexDistal"] }, { lockedBones: ["leftHand"] }, { heldHands: ["left"] }] as const) {
+      const protectedPose = resolveCharacterPosePresetDocument(source, "xp_double_v", manual, false, { ...context, ...guard });
+      expect(protectedPose.presetHands ?? []).toEqual([]);
+      expect(protectedPose.bones.leftIndexIntermediate).toEqual(manual.bones.leftIndexIntermediate);
+      expect(protectedPose.bones.leftMiddleIntermediate).toBeUndefined();
+    }
+    const unsupported = characterPosePresetHands(fixture(), manual, { ...context, selectedHands: ["left"] });
+    expect(unsupported.manualHands).toEqual([]);
+    expect(unsupported.presetHands).toEqual([]);
   });
 
   it("손목 위치가 고정된 채 팔 전체가 움직이는 프리셋을 적용하지 않는다", () => {

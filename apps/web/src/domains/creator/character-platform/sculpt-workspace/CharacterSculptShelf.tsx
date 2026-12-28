@@ -18,6 +18,7 @@ import {
   type StudioGen3dVisualStyleId,
 } from "./character-gen3d-mcp-bridge";
 import { CharacterPresetSample } from "./CharacterPerformanceTile";
+import { CharacterPoseHandOptions } from "./CharacterPoseHandOptions";
 import { useCharacterShaperMaterialSettings } from "./character-sculpt-session-settings";
 import {
   CHARACTER_HAND_SIDE_OPTIONS,
@@ -493,6 +494,12 @@ function CharacterShaperShelfContent({
           </div>
         ) : null}
         </div>
+        {slot === "pose" ? (
+          <CharacterPoseHandOptions binding={binding} onBeforeToggle={() => {
+            clearAuditionTimer();
+            activeAuditionRef.current = null;
+          }} />
+        ) : null}
         {slot === "hand-pose" && !phone ? (
           <div data-character-hand-options="" role="group" aria-label="적용할 손" className="mx-3 mt-2 grid grid-cols-3 gap-1 rounded-xl border border-line bg-card p-1">
             {CHARACTER_HAND_SIDE_OPTIONS.map((option) => <button key={option.value} type="button" disabled={lockReason !== null}

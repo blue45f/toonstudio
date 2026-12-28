@@ -170,6 +170,33 @@ describe("CharacterShaperShelf discovery integration", () => {
     expect(cards()).toHaveLength(items.length);
   });
 
+  it("휴대폰에서 필터를 열지 않고 수동 손만 선택하고 예약된 포즈 미리보기를 취소한다", () => {
+    const preview = vi.fn();
+    const toggle = vi.fn();
+    const pose: CharacterSlotEntry = { ...entry("pose:xp_wave_greeting", "인사", "accessory"), slot: "pose",
+      apply: { kind: "pose", presetId: "xp_wave_greeting" }, order: 104 };
+    const p = props({ compact: true, phone: true, slot: "pose", binding: binding({
+      preview, catalog: { ...binding().catalog, entries: [pose] }, poseHands: {
+        choices: [{ side: "left", keep: true, blocked: false }], toggle,
+      },
+    }) });
+    render(<CharacterShaperShelf {...p} />);
+    const left = screen.getByRole("button", { name: "왼손 유지", pressed: true });
+    expect(left.tabIndex).toBe(0);
+    expect(left.classList.contains("min-h-11")).toBe(true);
+    expect(left.classList.contains("min-w-11")).toBe(true);
+    expect(screen.queryByRole("button", { name: "오른손 유지" })).toBeNull();
+    const card = cards()[0];
+    if (!card) throw new Error("포즈 카드가 없습니다.");
+    fireEvent.pointerEnter(card, { pointerType: "mouse" });
+    fireEvent.pointerMove(card, { pointerType: "mouse", buttons: 0 });
+    fireEvent.click(left);
+    advance(180);
+    expect(toggle).toHaveBeenCalledWith("left");
+    expect(preview).not.toHaveBeenCalled();
+    expect(p.onCommitEntry).not.toHaveBeenCalled();
+  });
+
   it.each(["grid", "featured"] as const)("%s에서 미리보기 예약을 취소하고 클릭 순간의 수정키를 보낸다", (kind) => {
     const preview = vi.fn();
     const p = props({ binding: binding({ preview, recipe: { ...recipe, slots: { ...recipe.slots, accessory: [] } } }) });

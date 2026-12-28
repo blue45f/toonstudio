@@ -26,32 +26,46 @@ type Hand = "left" | "right";
 interface PresetHandContext {
   readonly lockedBones?: readonly string[];
   readonly selectedHands?: readonly Hand[];
+  readonly heldHands?: readonly Hand[];
+  readonly matchHands?: readonly Hand[];
   readonly cutFingers?: FingerRotationMap;
   readonly currentFingers?: FingerRotationMap;
 }
 
 const handOf = (bone: string) => bone.startsWith("left") ? "left" : "right";
 
-/** 포즈가 채운 손은 다음 포즈로 교체하고, 잠시 잠근 동안에는 출처와 모양을 모두 유지한다. */
-function choosePresetHands(
-  previous: CharacterPoseDocumentV3, source: VRM, locked: ReadonlySet<string>, context: PresetHandContext,
+/** 선반과 실제 적용에서 같은 기준으로 손을 구분한다. 잠긴 동안에는 출처와 모양을 모두 유지한다. */
+export function characterPosePresetHands(
+  source: VRM, previous: CharacterPoseDocumentV3, context: PresetHandContext,
 ) {
+  const locked = new Set([...(context.lockedBones ?? []),
+    ...previous.fixedControllers.filter(controller => controller.lockRotation).map(controller => controller.bone)]);
   const saved = characterPoseFingerBones(previous);
   const keep = new Set<Hand>();
   const presetHands: Hand[] = [];
+  const manualHands: { side: Hand; blocked: boolean }[] = [];
   for (const side of ["left", "right"] as const) {
     const wasPreset = previous.presetHands?.includes(side) ?? false;
     const fingers = POSER_FINGER_BONES.filter(name => name.startsWith(side) && source.humanoid.getNormalizedBoneNode(name));
-    if (!fingers.length || context.selectedHands?.includes(side)
-      || (!wasPreset && fingers.some(name => saved[name] || context.cutFingers?.[name]))) {
+    if (!fingers.length) {
       keep.add(side);
       continue;
     }
-    const pinned = locked.has(`${side}Hand`) || fingers.some(name => locked.has(name));
-    if (pinned) keep.add(side);
-    if (!pinned || wasPreset) presetHands.push(side);
+    const belongs = (bone: string) => bone === `${side}Hand` || fingers.some(name => name === bone);
+    const manual = context.selectedHands?.includes(side) || (!wasPreset && fingers.some(name => saved[name]));
+    const blocked = Boolean(context.heldHands?.includes(side) || [...locked].some(belongs)
+      || previous.fixedControllers.some(pin => pin.lockPosition && belongs(pin.bone))
+      || previous.effectors.some(pin => pin.pinned && belongs(pin.bone))
+      || previous.contacts.some(contact => contact.weight > 0 && belongs(contact.bone)
+        && (contact.kind === "prop" || contact.mode === "hard-pin" || contact.mode === "support"))
+      || (!wasPreset && fingers.some(name => !saved[name] && context.cutFingers?.[name])));
+    if (manual) manualHands.push({ side, blocked });
+    if (blocked || (manual && !context.matchHands?.includes(side))) {
+      keep.add(side);
+      if (wasPreset && !manual) presetHands.push(side);
+    } else presetHands.push(side);
   }
-  return { saved, keep, presetHands };
+  return { saved, keep, presetHands, manualHands, locked };
 }
 
 /** 원본 VRM은 읽기만 하고 메시 없는 rest 뼈대에서 기존 방향·Euler 실행기를 재사용한다. */
@@ -68,9 +82,7 @@ export function resolveCharacterPosePresetDocument(
   // 방향 목표와 Euler 회전을 함께 뒤집은 뒤 현재 체형의 격리 뼈대에서 한 번만 푼다.
   const turned = retargetStudioVrmPresetPose(source, mirror ? mirrorStudioVrmPoseBones(preset.bones, "all") : preset.bones);
   if (!source) throw new Error("현재 VRM 뼈대에서 포즈를 계산하지 못했어요.");
-  const locked = new Set([...(context.lockedBones ?? []),
-    ...previous.fixedControllers.filter(controller => controller.lockRotation).map(controller => controller.bone)]);
-  const { saved, keep, presetHands } = choosePresetHands(previous, source, locked, context);
+  const { saved, keep, presetHands, locked } = characterPosePresetHands(source, previous, context);
   const fingerEdits = resolveStudioVrmPresetFingers(source, preset, { mirrored: mirror, keptHands: keep });
   if (keep.size) {
     const held = projectCharacterFingerAuthoringEdits(source, previous, {

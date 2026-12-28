@@ -7,6 +7,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { vrmPoserHostFixture } from "../runtime/__fixtures__/vrm-poser-host.test-fixture";
 import { CharacterPoseIntensityControl } from "../sculpt-workspace/CharacterPoseIntensityControl";
+import { CharacterPoseHandOptions } from "../sculpt-workspace/CharacterPoseHandOptions";
 import { findCharacterSlotEntry } from "../sculpt-workspace/character-sculpt-catalog";
 import { createEmptyCharacterRecipe } from "../sculpt-workspace/character-sculpt-recipe";
 import { useCharacterShaperBinding } from "../sculpt-workspace/useCharacterSculptBinding";
@@ -69,8 +70,11 @@ async function fixture(poseId = "wave", pinLeft = true, vrm = createAuthoringPos
   function Controls() {
     const latest = useEditing();
     useImperativeHandle(controller, () => latest);
-    return <CharacterPoseIntensityControl h={latest.h} binding={latest.binding}
-      locked={latest.projection.pending || Boolean(latest.binding.busyReason)} />;
+    return <>
+      <CharacterPoseIntensityControl h={latest.h} binding={latest.binding}
+        locked={latest.projection.pending || Boolean(latest.binding.busyReason)} />
+      <CharacterPoseHandOptions binding={latest.binding} />
+    </>;
   }
   render(<Controls />);
   const get = () => {
@@ -140,6 +144,93 @@ describe("원고 포즈 강도", () => {
     const free = new Quaternion(...reopened.pose.bones.leftIndexIntermediate);
     expect(free.angleTo(new Quaternion(...next.bones.leftIndexIntermediate))).toBeGreaterThan(0.1);
   }, 30_000);
+
+  it("유지를 끈 손만 다음 전신 카드에 맞추고 미리보기·반전·한 단계 실행 취소에 손과 자세를 함께 담는다", async () => {
+    const { get, ready, initial, vrm } = await fixture("xp_double_v", false, createAuthoringPoseVrm(), false);
+    const current = () => get().authoring.snapshot.document;
+    const left = () => screen.getByRole("button", { name: "왼손 유지" });
+    const fist = findCharacterSlotEntry("hand-pose:fist");
+    const thumb = findCharacterSlotEntry("pose:xp_thumbs_up");
+    const victory = findCharacterSlotEntry("pose:xp_double_v");
+    if (!fist || !thumb || !victory) throw new Error("손·포즈 카드가 필요합니다.");
+    expect(screen.queryByRole("group", { name: "포즈를 바꿀 때 유지할 손" })).toBeNull();
+    act(() => { expect(get().binding.commit(fist).ok).toBe(true); });
+    await ready();
+    const manual = current();
+    expect(manual.recipe.handPose.left?.entryId).toBe(fist.id);
+    expect(manual.recipe.handPose.right?.entryId).toBe(fist.id);
+    expect(left().getAttribute("aria-pressed")).toBe("true");
+    act(() => { expect(get().binding.preview?.(thumb).ok).toBe(true); });
+    await ready();
+    expect(get().authoring.snapshot.previewDocument?.recipe.handPose).toEqual(manual.recipe.handPose);
+    fireEvent.click(left());
+    await ready();
+    expect(get().authoring.snapshot.previewDocument).toBeNull();
+    expect(current()).toBe(manual);
+    expect(left().getAttribute("aria-pressed")).toBe("false");
+    expect(screen.getByRole("button", { name: "오른손 유지" }).getAttribute("aria-pressed")).toBe("true");
+    expect(get().binding.history.length).toBe(1);
+
+    act(() => get().binding.poseEditor?.commit(60, "강도"));
+    await ready();
+    expect(current().recipe.handPose).toEqual(manual.recipe.handPose);
+    expect(left().getAttribute("aria-pressed")).toBe("false");
+    act(() => { expect(get().binding.commitEntries?.([victory], "조합").ok).toBe(true); });
+    await ready();
+    const before = current();
+    const history = get().binding.history.length;
+    expect(before.recipe.handPose).toEqual(manual.recipe.handPose);
+    expect(characterPoseFingerBones(before.pose)).toEqual(characterPoseFingerBones(manual.pose));
+    act(() => { expect(get().binding.preview?.(thumb).ok).toBe(true); });
+    await ready();
+    const candidate = get().authoring.snapshot.previewDocument;
+    expect(candidate?.pose.presetHands).toEqual(["left"]);
+    expect(candidate?.recipe.handPose).toEqual({ right: manual.recipe.handPose.right });
+    expect(candidate?.pose.bones.rightIndexIntermediate).toEqual(before.pose.bones.rightIndexIntermediate);
+    act(() => get().binding.cancelPreview?.());
+    await ready();
+    expect(current()).toBe(before);
+    expect(get().binding.history.length).toBe(history);
+    expect(left().getAttribute("aria-pressed")).toBe("false");
+    act(() => { expect(get().binding.preview?.(thumb).ok).toBe(true); });
+    await ready();
+    act(() => { expect(get().binding.commitPreview?.(thumb, { mirrorPose: true }).ok).toBe(true); });
+    await ready();
+    const mirrored = current();
+    const expected = resolveCharacterPosePresetDocument(vrm, "xp_thumbs_up", initial.pose, true);
+    expect(mirrored.pose.bones.leftIndexIntermediate).toEqual(expected.bones.leftIndexIntermediate);
+    expect(mirrored.pose.bones.leftIndexIntermediate).not.toEqual(candidate?.pose.bones.leftIndexIntermediate);
+    expect(mirrored.pose.bones.rightIndexIntermediate).toEqual(before.pose.bones.rightIndexIntermediate);
+    expect(mirrored.recipe.handPose).toEqual({ right: manual.recipe.handPose.right });
+    expect(mirrored.pose.presetHands).toEqual(["left"]);
+    expect(get().binding.history.length).toBe(history + 1);
+    expect(screen.queryByRole("button", { name: "왼손 유지" })).toBeNull();
+    act(() => get().binding.undo());
+    await ready();
+    expect(current().pose).toEqual(before.pose);
+    expect(current().recipe.handPose).toEqual(before.recipe.handPose);
+    expect(left().getAttribute("aria-pressed")).toBe("true");
+    act(() => get().binding.redo());
+    await ready();
+    expect(current().pose).toEqual(mirrored.pose);
+    expect(current().recipe.handPose).toEqual(mirrored.recipe.handPose);
+    const reopened = parseCharacterDocumentV3(JSON.parse(serializeCharacterDocumentV3(current())));
+    expect(reopened.pose.presetHands).toEqual(["left"]);
+    expect(reopened.recipe.handPose).toEqual(mirrored.recipe.handPose);
+  });
+
+  it("카드 없이 직접 고친 손도 표시하고 잠금과 같은 문서의 새 세션을 구분한다", async () => {
+    const { get, ready } = await fixture();
+    const before = get().authoring.snapshot.document;
+    const right = () => screen.getByRole("button", { name: "오른손 유지" });
+    expect(screen.getByRole("button", { name: "왼손 유지" }).hasAttribute("disabled")).toBe(true);
+    fireEvent.click(right());
+    expect(right().getAttribute("aria-pressed")).toBe("false");
+    act(() => get().authoring.authority.replaceDocument(before));
+    await ready();
+    expect(right().getAttribute("aria-pressed")).toBe("true");
+    expect(get().binding.history.length).toBe(0);
+  });
 
   it("방향을 쓴 손인사를 여러 번 조절해도 원래 자세에서 보간하고 손과 잠금을 유지한다", async () => {
     const { get, ready, initial, vrm } = await fixture();

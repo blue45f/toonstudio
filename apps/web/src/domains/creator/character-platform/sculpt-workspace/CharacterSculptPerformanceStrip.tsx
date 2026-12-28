@@ -11,6 +11,7 @@ import { ExpressionActor } from "./character-expression-actor";
 import { commitCharacterPresetClick } from "./character-preset-click";
 import { CHARACTER_POSE_GROUPS } from "./character-sculpt-catalog";
 import { CharacterPerformanceTile } from "./CharacterPerformanceTile";
+import { CharacterPoseHandOptions } from "./CharacterPoseHandOptions";
 import { PerformanceGalleryModel, useCharacterPerformanceTile } from "./character-performance-gallery";
 import { useCharacterFaceThumbnail } from "./character-face-thumbnail-source";
 import {
@@ -156,6 +157,7 @@ export function CharacterShaperPerformanceStrip({ binding, onCommitEntry }: {
         </div>
         {tab === "pose" ? (
           <div role="group" aria-label={bt("포즈 묶음", "Pose groups")} className="character-performance-strip__filters">
+            <CharacterPoseHandOptions binding={binding} inline />
             {poseFilters.map((filter) => (
               <button
                 key={filter.id}
