@@ -2,8 +2,8 @@ import { POSER_FINGER_BONES } from "../../studio-pose-presets";
 import { isStudioHumanoidBoneName } from "../../vrm/humanoid-bones";
 import { createRestingHand } from "../../vrm/studio-vrm-hand-poses";
 import { createStudioVrmPoseEvaluationRig } from "../../vrm/studio-vrm-pose-evaluation-rig";
-import { mirrorStudioVrmFingerRotations, mirrorStudioVrmPoseBones } from "../../vrm/studio-vrm-pose-editing";
-import { extractStudioVrmFingerRotations, findPoseById, mergeStudioVrmFingerRotationsIntoBones } from "../../vrm/studio-vrm-poser-helpers";
+import { mirrorStudioVrmPoseBones } from "../../vrm/studio-vrm-pose-editing";
+import { findPoseById, mergeStudioVrmFingerRotationsIntoBones, resolveStudioVrmPresetFingers } from "../../vrm/studio-vrm-poser-helpers";
 import { applyPoseToVrm, stripFingerBones, type FingerRotationMap } from "../../vrm/studio-vrm-poser-utils";
 import { fitStudioVrmPresetToBody, retargetStudioVrmPresetPose } from "../../vrm/studio-vrm-preset-retarget";
 import {
@@ -71,8 +71,7 @@ export function resolveCharacterPosePresetDocument(
   const locked = new Set([...(context.lockedBones ?? []),
     ...previous.fixedControllers.filter(controller => controller.lockRotation).map(controller => controller.bone)]);
   const { saved, keep, presetHands } = choosePresetHands(previous, source, locked, context);
-  const authored = extractStudioVrmFingerRotations(preset.bones, presetId);
-  const fingerEdits = mirror ? mirrorStudioVrmFingerRotations(authored, "all") : authored;
+  const fingerEdits = resolveStudioVrmPresetFingers(source, preset, { mirrored: mirror, keptHands: keep });
   if (keep.size) {
     const held = projectCharacterFingerAuthoringEdits(source, previous, {
       ...createRestingHand("left"), ...createRestingHand("right"), ...context.cutFingers, ...context.currentFingers,
