@@ -19,6 +19,7 @@ import {
 export const AGENT_ASSEMBLED_PAGE_HANDOFF_KEY = "toonstudio:agent-assembled-page";
 
 const REVERSE_WORLDVIEW_SNAPSHOT_KEYS = [
+  "toonstudio:reverse-worldview-report:default",
   "toonstudio:reverse-worldview-snapshot",
   "toonstudio:reverse-worldview:latest",
   "toonstudio:reverse-worldview-report",
@@ -176,6 +177,18 @@ async function loadDefaultPosePresets(): Promise<readonly UserPosePresetRecord[]
   }
 }
 
+async function loadDefaultAssets(): Promise<readonly StudioAsset[]> {
+  try {
+    const mod = await import("../../assets/asset-library");
+    if (typeof mod.listAssetsReadOnly === "function") {
+      return await mod.listAssetsReadOnly();
+    }
+    return await mod.listAssets();
+  } catch {
+    return [];
+  }
+}
+
 async function loadDefaultSerialMetadata(): Promise<{
   readonly records: readonly SerialReverseAssetMetadata[];
   readonly peek: (idOrHash: string) => SerialReverseAssetMetadata | null;
@@ -193,7 +206,7 @@ async function loadLocalStoryboardContext(deps: StoryboardStepContextDeps = {}) 
   const [locations, posePresets, assets, serialBundle] = await Promise.all([
     deps.listLocations ? deps.listLocations().catch(() => [] as const) : loadDefaultLocations(),
     deps.listPosePresets ? deps.listPosePresets().catch(() => [] as const) : loadDefaultPosePresets(),
-    deps.listAssets ? deps.listAssets().catch(() => [] as const) : Promise.resolve([] as readonly StudioAsset[]),
+    deps.listAssets ? deps.listAssets().catch(() => [] as const) : loadDefaultAssets(),
     deps.listSerialMetadata
       ? deps.listSerialMetadata()
           .then((records) => ({ records, peek: () => null as SerialReverseAssetMetadata | null }))

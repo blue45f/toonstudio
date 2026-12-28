@@ -252,6 +252,7 @@ export function StudioAgentLoopDrawer({
   const handleReset = () => {
     abortRef.current?.abort();
     setBusyStepId(null);
+    setRollbackState(null);
     setHandoffNoticeKo(null);
     setPlan(buildInitialPlan());
   };
@@ -281,8 +282,16 @@ export function StudioAgentLoopDrawer({
 
   const handleRollbackAssembledPage = () => {
     if (!rollbackState) return;
-    if (rollbackState.target === "canvas" && onCommitAssembledPage) {
-      onCommitAssembledPage(rollbackState.previousPageSnapshot);
+    if (rollbackState.target === "canvas") {
+      if (activePage?.id !== rollbackState.previousPageSnapshot.id) {
+        setHandoffNoticeKo("조립한 페이지가 아닌 다른 페이지가 열려 있어요. 조립한 페이지로 이동한 뒤 되돌려 주세요.");
+        return;
+      }
+      if (onCommitAssembledPage) {
+        onCommitAssembledPage(rollbackState.previousPageSnapshot);
+      } else {
+        stageAssembledPageInSessionStorage(rollbackState.previousPageSnapshot, { restored: true });
+      }
     } else {
       stageAssembledPageInSessionStorage(rollbackState.previousPageSnapshot, { restored: true });
     }

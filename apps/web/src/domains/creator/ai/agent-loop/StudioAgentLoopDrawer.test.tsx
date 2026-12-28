@@ -297,6 +297,7 @@ describe("StudioAgentLoopDrawer", () => {
           contextDeps: {
             listLocations: async () => [location],
             listPosePresets: async () => [pose],
+            listAssets: async () => [],
             listSerialMetadata: async () => [serialMeta],
             loadWorldviewCharacters: () => [{ name: "유나", dominantRegister: "해요체" }],
           },
@@ -399,6 +400,7 @@ describe("StudioAgentLoopDrawer", () => {
         storyboardContext={{
           listLocations: async () => [],
           listPosePresets: async () => [],
+          listAssets: async () => [],
           listSerialMetadata: async () => [],
           loadWorldviewCharacters: () => [],
         }}
@@ -428,5 +430,70 @@ describe("StudioAgentLoopDrawer", () => {
     const restoredPayload = JSON.parse(restoredRaw!) as { page: PageState; restored?: boolean };
     expect(restoredPayload.restored).toBe(true);
     expect(restoredPayload.page).toEqual(basePage);
+  });
+
+  it("다른 페이지로 이동한 상태에서 캔버스 되돌리기를 누르면 차단 안내만 띄우고 rollbackState를 유지하며, 다시 계획 시 초기화한다", async () => {
+    const page1: PageState = {
+      id: "page-a",
+      name: "1화 1쪽",
+      bg: "#ffffff",
+      bgGrad: null,
+      canvasW: 720,
+      canvasH: 1080,
+      elements: [],
+    };
+    const page2: PageState = {
+      id: "page-b",
+      name: "1화 2쪽",
+      bg: "#ffffff",
+      bgGrad: null,
+      canvasW: 720,
+      canvasH: 1080,
+      elements: [],
+    };
+    const onCommitAssembledPage = vi.fn<(page: PageState) => void>();
+    const receiptStore = createReceiptStore();
+    const onClose = vi.fn();
+
+    const makeProps = (activePage: PageState) => ({
+      prompt: "1컷\n서준: 출발하자.",
+      activeTool: "dialogue" as const,
+      imageConfigured: false,
+      textConfigured: false,
+      connectionLabel: "기기 안",
+      connectionOk: true,
+      activePage,
+      onCommitAssembledPage,
+      storyboardContext: {
+        listLocations: async () => [],
+        listPosePresets: async () => [],
+        listAssets: async () => [],
+        listSerialMetadata: async () => [],
+        loadWorldviewCharacters: () => [],
+      },
+      receiptStore,
+      onClose,
+    });
+
+    const { rerender } = render(<StudioAgentLoopDrawer {...makeProps(page1)} />);
+    const drawer = screen.getByTestId("studio-agent-loop-drawer");
+
+    fireEvent.click(within(drawer).getByTestId("studio-agent-add-storyboard-button"));
+    const assembleRow = drawer.querySelector<HTMLElement>('[data-step-tool="studio.local.assemble_storyboard_cuts"]')!;
+    fireEvent.click(within(assembleRow).getByRole("button", { name: "미리보기" }));
+    await within(assembleRow).findByTestId("studio-draft-to-canvas-preview-card");
+    fireEvent.click(within(assembleRow).getByRole("button", { name: "실행" }));
+    await waitFor(() => expect(onCommitAssembledPage).toHaveBeenCalledTimes(1));
+
+    // 다른 페이지(page-b)로 전환한 뒤 되돌리기 시도 → 커밋 차단 + 안내 + rollbackState 유지
+    rerender(<StudioAgentLoopDrawer {...makeProps(page2)} />);
+    fireEvent.click(within(drawer).getByTestId("studio-agent-rollback-storyboard-button"));
+    expect(onCommitAssembledPage).toHaveBeenCalledTimes(1);
+    expect(drawer.textContent).toContain("조립한 페이지가 아닌 다른 페이지가 열려 있어요");
+    expect(within(drawer).getByTestId("studio-agent-rollback-storyboard-button")).toBeTruthy();
+
+    // 다시 계획 클릭 → rollbackState가 초기화되어 배너가 사라진다
+    fireEvent.click(within(drawer).getByRole("button", { name: /다시 계획/u }));
+    expect(within(drawer).queryByTestId("studio-agent-rollback-storyboard-button")).toBeNull();
   });
 });
