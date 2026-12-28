@@ -214,6 +214,18 @@ for (const [width, height] of [[1440, 900], [375, 812]] as const) {
           await activate(switchPlace);
           const room = editor.getByRole("region", { name: "장면 프리셋" }).getByRole("button", { name: /창가 교실/u });
           await room.scrollIntoViewIfNeeded();
+          await expect(room).toBeInViewport({ ratio: 0.98 });
+          const clipped = await editor.locator(".scene-assistant__scene-card").evaluateAll(cards =>
+            cards.filter(card => {
+              const box = card.getBoundingClientRect();
+              return Array.from(card.querySelectorAll("strong, small, .scene-assistant__badge")).some(label => {
+                const rect = label.getBoundingClientRect();
+                return rect.width === 0 || rect.height === 0 || rect.top < box.top || rect.bottom > box.bottom
+                  || rect.left < box.left || rect.right > box.right;
+              });
+            }).map(card => card.textContent));
+          expect(clipped).toEqual([]);
+          await page.screenshot({ path: info.outputPath("classroom-choice.png") });
           await checkStageAssistantLayout(page, info, "classroom-choice");
           const [question] = await Promise.all([
             page.waitForEvent("dialog", { timeout: PREPARE }).then(async prompt => {
