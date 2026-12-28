@@ -33,6 +33,70 @@ use crate::realtime::ws::handshake::base64_std_encode;
 use crate::routes::CoreState;
 use crate::storage::InMemoryStorage;
 
+#[test]
+fn namespace_registration_is_not_blocked_by_full_publish_queue() {
+    use super::{next_active_event, record_namespace, ActiveLoopEvent, PubSubCommand};
+    use std::collections::BTreeSet;
+    use std::time::Duration;
+    use tokio::sync::{mpsc, Notify};
+
+    let runtime = tokio::runtime::Builder::new_current_thread()
+        .enable_time()
+        .build()
+        .expect("test runtime");
+    runtime.block_on(async {
+        let mut tracker = ListenerStatusTracker::new(
+            STUDIO_LIVE_POSTGRES_LISTENER_RECONNECT_GRACE_MS,
+        )
+        .expect("tracker");
+        tracker.mark_active();
+        let status = Mutex::new(tracker);
+        let shutdown = Notify::new();
+        let changed = Notify::new();
+        let desired = Mutex::new(BTreeSet::new());
+        let (_notif_tx, mut notif_rx) = mpsc::channel(1);
+        let (command_tx, mut command_rx) = mpsc::channel(1);
+        let envelope = ClusterEnvelope::room_broadcast(
+            "/studio-live",
+            "rust_node_a",
+            RoomBroadcastPayload {
+                room_key: "work:w1".into(),
+                except_conn_id: None,
+                target_conn_ids: None,
+                binary_room_only: false,
+                work_id: None,
+                sio_text: r#"2/studio-live,["studio:chat:message",{"text":"test"}]"#.into(),
+                binary_base64: None,
+            },
+        );
+        assert!(command_tx.try_send(PubSubCommand::Publish(envelope)).is_ok());
+        assert_eq!(command_tx.capacity(), 0);
+
+        record_namespace(&desired, &changed, "one".into());
+        record_namespace(&desired, &changed, "two".into());
+        assert_eq!(
+            *desired.lock().unwrap(),
+            BTreeSet::from(["one".to_string(), "two".to_string()])
+        );
+        let event = tokio::time::timeout(
+            Duration::from_secs(1),
+            next_active_event(&status, &shutdown, &changed, &mut notif_rx, &mut command_rx),
+        )
+        .await
+        .expect("namespace reconciliation must not wait on the publish queue");
+        assert!(matches!(event, ActiveLoopEvent::NamespacesChanged));
+        record_namespace(&desired, &changed, "one".into());
+
+        let event = tokio::time::timeout(
+            Duration::from_secs(1),
+            next_active_event(&status, &shutdown, &changed, &mut notif_rx, &mut command_rx),
+        )
+        .await
+        .expect("the original publication must remain available");
+        assert!(matches!(event, ActiveLoopEvent::Cmd(Some(PubSubCommand::Publish(_)))));
+    });
+}
+
 fn cfg_from_pairs(pairs: &[(&str, &str)]) -> Result<ServerConfig, crate::config::ConfigError> {
     ServerConfig::from_env_map(|k| {
         pairs

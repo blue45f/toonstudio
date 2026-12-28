@@ -48,7 +48,6 @@ const BIND_RPC_TIMEOUT_MS: u64 = 1_500;
 
 enum PubSubCommand {
     Publish(ClusterEnvelope),
-    AddNamespace(String),
 }
 
 struct ActiveListenerHandle {
@@ -65,6 +64,7 @@ pub struct StudioLivePgPubSub {
     pending_bind_queries: Arc<Mutex<HashMap<String, SyncSender<AcousticCoreBinding>>>>,
     command_tx: mpsc::Sender<PubSubCommand>,
     shutdown_notify: Arc<Notify>,
+    namespace_notify: Arc<Notify>,
     runtime: Mutex<Option<Runtime>>,
     worker_handles: Mutex<Vec<tokio::task::JoinHandle<()>>>,
 }
@@ -98,16 +98,7 @@ impl StudioLivePgPubSub {
         let Ok(channel) = channel_for_namespace(&self.channel_prefix, namespace) else {
             return;
         };
-        let is_new = self
-            .channels
-            .lock()
-            .map(|mut set| set.insert(channel.clone()))
-            .unwrap_or(false);
-        if is_new {
-            let _ = self
-                .command_tx
-                .try_send(PubSubCommand::AddNamespace(channel));
-        }
+        record_namespace(&self.channels, &self.namespace_notify, channel);
     }
 
     pub fn query_remote_acoustic_binding(
@@ -269,6 +260,7 @@ impl StudioLivePgPubSub {
         let pending_bind_queries = Arc::new(Mutex::new(HashMap::new()));
         let (command_tx, command_rx) = mpsc::channel(OUTBOX_CAPACITY);
         let shutdown_notify = Arc::new(Notify::new());
+        let namespace_notify = Arc::new(Notify::new());
         let node_id = format!("rust_{}", random_uuid_v4());
 
         let pubsub = Arc::new(Self {
@@ -280,6 +272,7 @@ impl StudioLivePgPubSub {
             pending_bind_queries: Arc::clone(&pending_bind_queries),
             command_tx: command_tx.clone(),
             shutdown_notify: Arc::clone(&shutdown_notify),
+            namespace_notify: Arc::clone(&namespace_notify),
             runtime: Mutex::new(Some(runtime)),
             worker_handles: Mutex::new(Vec::new()),
         });
@@ -299,6 +292,7 @@ impl StudioLivePgPubSub {
             reconnect_delay: Duration::from_millis(STUDIO_LIVE_POSTGRES_RECONNECT_DELAY_MS),
             redaction_dsn: cfg.dsn.clone(),
             shutdown_notify: Arc::clone(&shutdown_notify),
+            namespace_notify: Arc::clone(&namespace_notify),
             command_tx,
             hub_weak,
         };
@@ -329,6 +323,14 @@ impl StudioLivePgPubSub {
             }
         }
         Ok(pubsub)
+    }
+}
+
+// Keep registration independent of the bounded publish queue. Notify coalesces
+// changes; the desired set is authoritative on initial reconciliation and reconnect.
+fn record_namespace(channels: &Mutex<BTreeSet<String>>, notify: &Notify, channel: String) {
+    if channels.lock().map(|mut set| set.insert(channel)).unwrap_or(false) {
+        notify.notify_one();
     }
 }
 
@@ -425,12 +427,14 @@ struct ListenerLoopContext {
     reconnect_delay: Duration,
     redaction_dsn: String,
     shutdown_notify: Arc<Notify>,
+    namespace_notify: Arc<Notify>,
     command_tx: mpsc::Sender<PubSubCommand>,
     hub_weak: Weak<RealtimeHub>,
 }
 
 enum ActiveLoopEvent {
     Shutdown,
+    NamespacesChanged,
     Notif(Option<Notification>),
     Cmd(Option<PubSubCommand>),
 }
@@ -438,16 +442,21 @@ enum ActiveLoopEvent {
 async fn next_active_event(
     status: &Mutex<ListenerStatusTracker>,
     shutdown: &Notify,
+    namespace_notify: &Notify,
     notif_rx: &mut mpsc::Receiver<Notification>,
     command_rx: &mut mpsc::Receiver<PubSubCommand>,
 ) -> ActiveLoopEvent {
     let mut notified = pin!(shutdown.notified());
+    let mut changed = pin!(namespace_notify.notified());
     poll_fn(|cx| {
         if is_closed(status) {
             return Poll::Ready(ActiveLoopEvent::Shutdown);
         }
         if notified.as_mut().poll(cx).is_ready() || is_closed(status) {
             return Poll::Ready(ActiveLoopEvent::Shutdown);
+        }
+        if changed.as_mut().poll(cx).is_ready() {
+            return Poll::Ready(ActiveLoopEvent::NamespacesChanged);
         }
         if let Poll::Ready(n) = notif_rx.poll_recv(cx) {
             return Poll::Ready(ActiveLoopEvent::Notif(n));
@@ -493,8 +502,14 @@ async fn run_listener_and_command_loop(
         }
         if let Some((handle, mut rx)) = active.take() {
             loop {
-                match next_active_event(&ctx.status, &ctx.shutdown_notify, &mut rx, &mut command_rx)
-                    .await
+                match next_active_event(
+                    &ctx.status,
+                    &ctx.shutdown_notify,
+                    &ctx.namespace_notify,
+                    &mut rx,
+                    &mut command_rx,
+                )
+                .await
                 {
                     ActiveLoopEvent::Shutdown => {
                         let _ = tokio::time::timeout(
@@ -525,12 +540,21 @@ async fn run_listener_and_command_loop(
                     ActiveLoopEvent::Cmd(Some(PubSubCommand::Publish(env))) => {
                         let _ = publish_envelope(&ctx, &env).await;
                     }
-                    ActiveLoopEvent::Cmd(Some(PubSubCommand::AddNamespace(ch))) => {
-                        let sql = format!("LISTEN {}", quote_pg_ident(&ch));
-                        if tokio::time::timeout(ctx.query_timeout, handle.client.batch_execute(&sql))
-                            .await
-                            .is_err()
-                        {
+                    ActiveLoopEvent::NamespacesChanged => {
+                        let desired = ctx.channels.lock().ok().map(|c| c.clone());
+                        let result = match desired {
+                            Some(channels) => {
+                                subscribe_channels(
+                                    &handle.client,
+                                    &channels,
+                                    ctx.query_timeout,
+                                    &ctx.redaction_dsn,
+                                )
+                                .await
+                            }
+                            None => Err("listener channel set poisoned".to_string()),
+                        };
+                        if result.is_err() {
                             handle.driver_task.abort();
                             mark_disconnected(&ctx.status);
                             break;
