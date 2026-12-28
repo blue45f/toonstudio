@@ -98,7 +98,7 @@ function writeEpisode(
   const middle = [key === last ? "" : key, [last, key].includes(dialogue) || [last, key].includes(spoken) ? "" : spoken];
   // 짧은 형식은 처음부터 장면 수를 맞춘다. 작가가 쓴 대본의 장면 경계는 합치지 않는다.
   const body = input.defaultPanels === 1 ? scene(1, place, first, reaction, ...middle, last)
-    : input.defaultPanels === 2 ? [scene(1, place, first, reaction), scene(2, title, ...middle, last)].join("\n\n")
+    : input.defaultPanels === 2 ? [scene(1, place, first, reaction), scene(2, place, ...middle, last)].join("\n\n")
     : [
       scene(1, place, first, reaction), scene(2, title, ...middle),
       scene(3, ko ? "마지막 순간" : "Final moment", last),

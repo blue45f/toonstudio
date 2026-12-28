@@ -208,8 +208,8 @@ export function StudioEpisodeSequence({ source, sourceId, projectId, available, 
   };
   const edit = (patch: { title?: string; body?: string; count?: string }) => {
     if (!review) return;
-    const changed = editSequenceEntry(rows, index, patch);
-    setReview({ ...review, rows: hidden ? [...changed, ...review.rows.slice(count)] : changed, edited: true });
+    // 표시 범위 밖의 다음 회차도 아직 손대지 않은 도입이라면 연결한다.
+    setReview({ ...review, rows: editSequenceEntry(review.rows, index, patch), edited: true });
     setError("");
     setDiscard(null);
   };

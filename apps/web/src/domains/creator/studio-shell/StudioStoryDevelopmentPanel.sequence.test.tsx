@@ -164,6 +164,48 @@ describe("여러 화 미리 짜기", () => {
     expect(saved[5]).toMatchObject({ body: "긴급 신호가 들어온다.", targetCutCount: 1 });
   });
 
+  it("두 컷짜리 초안의 편수를 늘려도 사건 제목이 실제 장소로 바뀌지 않는다", async () => {
+    show();
+    await open();
+    fill("한 화 기본 컷 수", "2");
+    preview();
+    fireEvent.click(button("4화 편집"));
+    const previous = script().value;
+    const previousTitle = screen.getByLabelText<HTMLInputElement>("초안 제목").value;
+    fireEvent.click(screen.getByText("편수 조절"));
+    fill("전체 편수", "5");
+    fireEvent.click(button("편수 적용"));
+    expect(script().value).toBe(previous);
+    expect(screen.getByLabelText<HTMLInputElement>("초안 제목").value).toBe(previousTitle);
+    fireEvent.click(button("5화 편집"));
+    expect(script().value).toMatch(/^장면 1 — 승강장\n/u);
+    expect(script().value).toContain("장면 2 — 승강장");
+    expect(screen.getByText("5편 · 총 10컷")).toBeTruthy();
+    expect(stored()).toEqual(initial);
+  });
+
+  it("편수를 줄인 뒤 결말을 수정하면 숨겨 둔 미편집 도입만 갱신하고 손댄 대본은 지킨다", async () => {
+    show();
+    await open();
+    fill("한 화 기본 컷 수", "6");
+    preview();
+    fireEvent.click(button("4화 편집"));
+    const manual = "장면 1 — 작가가 고른 장소\n지우: “직접 고친 도입이야.”";
+    fill("회차별 대본", manual);
+    fireEvent.click(button("2화 편집"));
+    fireEvent.click(screen.getByText("편수 조절"));
+    fill("전체 편수", "1");
+    fireEvent.click(button("편수 적용"));
+    const newEnding = "지우: “숨겨 둔 회차도 이어 가자.”";
+    fill("회차별 대본", script().value + "\n" + newEnding);
+    fireEvent.click(button("3편으로 복원"));
+    fireEvent.click(button("3화 편집"));
+    expect(script().value.split("\n")[1]).toBe(newEnding);
+    fireEvent.click(button("4화 편집"));
+    expect(script().value).toBe(manual);
+    expect(stored()).toEqual(initial);
+  });
+
   it("줄여서 저장할 때 잠시 뺀 화의 변경은 무시하고 저장에 실패하면 다시 복원할 수 있다", async () => {
     const state = ensureStudioProjectPlanning(localStorage, projectId);
     const source = state.plans[0];
