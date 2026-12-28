@@ -85,7 +85,7 @@ describe("EasyComicStudioPage (쉬운 웹툰 제작실)", async () => {
     expect(dialogue.value).toBe(text);
     expect(screen.getByTestId("easy-comic-dialogue-overflow-1")).toBeTruthy();
     openMenu("더보기", "내보내기");
-    expect(screen.getByTestId("easy-comic-export-dialogue-overflow")).toBeTruthy();
+    expect(await screen.findByTestId("easy-comic-export-dialogue-overflow")).toBeTruthy();
     expect((screen.getByRole("button", { name: "PNG 저장" }) as HTMLButtonElement).disabled).toBe(true);
     expect((screen.getByRole("button", { name: "PDF 저장" }) as HTMLButtonElement).disabled).toBe(true);
     expect((screen.getByRole("button", { name: "그룹 보드" }) as HTMLButtonElement).disabled).toBe(true);
