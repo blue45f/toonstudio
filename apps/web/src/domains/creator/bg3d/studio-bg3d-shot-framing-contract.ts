@@ -1,6 +1,11 @@
 /** 기존 복구 계획은 필드 누락을 유지하고, 새 계획은 컷별 안전 프레임을 명시한다. */
+export const STUDIO_STAGE_SHOT_FRAMING_PROFILE = "stage-camera-per-shot";
 export const STUDIO_BG3D_SHOT_FRAMING_PROFILE = "safe-frame-per-shot-v1";
-export type StudioBg3dShotFramingProfile = typeof STUDIO_BG3D_SHOT_FRAMING_PROFILE;
+export type StudioBg3dShotFramingProfile = typeof STUDIO_BG3D_SHOT_FRAMING_PROFILE | typeof STUDIO_STAGE_SHOT_FRAMING_PROFILE;
+
+export function isStudioBg3dShotFramingProfile(value: unknown): value is StudioBg3dShotFramingProfile {
+  return value === STUDIO_BG3D_SHOT_FRAMING_PROFILE || value === STUDIO_STAGE_SHOT_FRAMING_PROFILE;
+}
 
 export interface StudioBg3dShotFramingOwner {
   readonly framingProfileId?: StudioBg3dShotFramingProfile;
@@ -17,11 +22,11 @@ export function isStudioBg3dFrozenShotAspect(value: unknown): value is number | 
 export function hasValidStudioBg3dShotFraming(owner: StudioBg3dShotFramingOwner, capture: StudioBg3dShotFramingCapture): boolean {
   const hasAspect = Object.prototype.hasOwnProperty.call(capture, "exportAspectRatio");
   return owner.framingProfileId === undefined ? !hasAspect
-    : owner.framingProfileId === STUDIO_BG3D_SHOT_FRAMING_PROFILE && hasAspect && isStudioBg3dFrozenShotAspect(capture.exportAspectRatio);
+    : isStudioBg3dShotFramingProfile(owner.framingProfileId) && hasAspect && isStudioBg3dFrozenShotAspect(capture.exportAspectRatio);
 }
 
 export function resolveStudioBg3dFrozenShotAspect(owner: StudioBg3dShotFramingOwner, capture: StudioBg3dShotFramingCapture): number | null | undefined {
-  return owner.framingProfileId === STUDIO_BG3D_SHOT_FRAMING_PROFILE ? capture.exportAspectRatio : owner.exportAspectRatio;
+  return isStudioBg3dShotFramingProfile(owner.framingProfileId) ? capture.exportAspectRatio : owner.exportAspectRatio;
 }
 
 export function copyStudioBg3dShotAspect(capture: StudioBg3dShotFramingCapture): StudioBg3dShotFramingCapture {

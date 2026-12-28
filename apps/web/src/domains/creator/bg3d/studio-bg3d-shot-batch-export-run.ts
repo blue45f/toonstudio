@@ -5,7 +5,7 @@ import {
   creditedStageShotArchivePngs, creditedStageShotArchivePsds, creditedStageShotFile, stageShotFileReceipt, stageShotPsdHeight,
   type StageShotFileAction, type StageShotFileFormat, type StageShotFileReceipt,
 } from "./studio-stage-shot-file";
-import { STUDIO_BG3D_SHOT_FRAMING_PROFILE } from "./studio-bg3d-shot-framing-contract";
+import { STUDIO_BG3D_SHOT_FRAMING_PROFILE, STUDIO_STAGE_SHOT_FRAMING_PROFILE } from "./studio-bg3d-shot-framing-contract";
 import { createStudioBg3dShotBatchSceneOwner, type StudioBg3dShotBatchSceneOwnerPorts } from "./studio-bg3d-shot-batch-scene-owner";
 import type { CaptureState } from "./StudioBackground3DTypes";
 
@@ -82,6 +82,7 @@ import { resolveBg3dShotBatchArchiveErrorFromCause } from "../status-i18n/studio
 /** 표시한 구도의 별도 렌더 타깃을 사용할 때만 편집 화면 갱신을 잠시 멈춘다. */
 export interface StudioBg3dShotBatchProgress {
   readonly markedFraming?: boolean;
+  readonly viewportAspectRatio?: number | null;
   readonly sceneFile?: StageShotFileAction;
   readonly stage: "render" | "contact" | "archive";
   readonly completed: number;
@@ -242,7 +243,9 @@ export function createStudioBg3dShotBatchExportRunner(
     if (!ownership) { setError("현재 편집 세션을 확인한 뒤 컷 배치를 다시 실행해 주세요."); return; }
     const setShotBatchProgress = (value: StudioBg3dShotBatchProgress | null) => {
       if (!ownership.isSceneCurrent()) return;
-      writeShotBatchProgress(value && ctx.markedFramingExport ? { ...value, markedFraming: true } : value);
+      writeShotBatchProgress(value && ctx.markedFramingExport ? {
+        ...value, markedFraming: true, viewportAspectRatio: originalSceneBaseDocument.output.exportAspectRatio ?? null,
+      } : value);
     };
     let ownedBackground: StudioBg3dCaptureBackgroundSnapshot | null = null;
     shotBatchAbortRef.current = controller;
@@ -457,7 +460,8 @@ export function createStudioBg3dShotBatchExportRunner(
             deviceProfile: captureQuality.profile,
             textureScale: captureQuality.textureScale,
             lodBias: captureQuality.lodBias,
-            framingProfileId: STUDIO_BG3D_SHOT_FRAMING_PROFILE,
+            framingProfileId: ctx.markedFramingExport && !ctx.currentSceneFile
+              ? STUDIO_STAGE_SHOT_FRAMING_PROFILE : STUDIO_BG3D_SHOT_FRAMING_PROFILE,
             ltPipelineId: planningAdapter.createTiledCapture ? studioBg3dTilePipelineId(captureQuality.maxRenderPixels) : STUDIO_BG3D_SHOT_BATCH_LT_PIPELINE_V1,
             pngEncodingId: planningAdapter.createTiledCapture ? STUDIO_BG3D_TILED_PNG_PROFILE : STUDIO_BG3D_SHOT_BATCH_PNG_ENCODING_V1,
             psdEncodingId: STUDIO_BG3D_SHOT_BATCH_PSD_ENCODING_V1,

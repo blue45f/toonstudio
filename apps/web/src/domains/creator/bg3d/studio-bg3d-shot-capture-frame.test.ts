@@ -1,3 +1,4 @@
+import { STUDIO_STAGE_SHOT_FRAMING_PROFILE } from "./studio-bg3d-shot-framing-contract";
 import { OrthographicCamera, PerspectiveCamera, Vector3 } from "three";
 import { describe, expect, it, vi } from "vitest";
 import { resolveStudioBg3dCaptureFrame } from "./studio-bg3d-capture-frame-geometry";
@@ -53,6 +54,40 @@ describe("배치 캡처의 실제 카메라 프레임", () => {
       expect(camera.projectionMatrix.equals(original)).toBe(true);
       expect(camera.view).toEqual(originalView);
     }
+  });
+
+  it.each(["perspective", "orthographic"] as const)("%s는 세로 화면에서도 가로 구도를 원래 세로 화각으로 촬영하고 복원한다", async kind => {
+    const owner = { ...FRAMING_OWNER, framingProfileId: STUDIO_STAGE_SHOT_FRAMING_PROFILE, sourceWidth: 900, sourceHeight: 1600 };
+    const camera = cameraFor(kind), wide = cameraFor(kind);
+    if (camera instanceof PerspectiveCamera) camera.aspect = 9 / 16;
+    else { camera.left = -9 / 16; camera.right = 9 / 16; }
+    camera.updateProjectionMatrix();
+    const portrait = camera.projectionMatrix.clone(), lens = { ...camera.view };
+    const render = async () => {
+      const frozen = snapshotStudioBg3dCaptureCamera(camera);
+      const tile = createStudioBg3dTileCamera(frozen, { x: 640, y: 0, width: 640, height: 720, fullWidth: 1280, fullHeight: 720 });
+      for (const point of points) {
+        const desired = point.clone().project(wide);
+        const actual = point.clone().project(camera), tiled = point.clone().project(tile);
+        expect(actual.x).toBeCloseTo(desired.x, 10);
+        expect(actual.y).toBeCloseTo(desired.y, 10);
+        expect((tiled.x + 1) / 2).toBeCloseTo(desired.x, 10);
+        expect(tiled.y).toBeCloseTo(desired.y, 10);
+      }
+    };
+    const input = { owner, capture: captureSpec(16 / 9), camera };
+    await withStudioBg3dShotCaptureFrame(input, render);
+    expect(camera.projectionMatrix.equals(portrait)).toBe(true);
+    const aborted = new DOMException("중단", "AbortError");
+    await expect(withStudioBg3dShotCaptureFrame(input, async () => { await render(); throw aborted; })).rejects.toBe(aborted);
+    expect(camera.projectionMatrix.equals(portrait)).toBe(true);
+    expect(camera.view).toEqual(lens);
+    await withStudioBg3dShotCaptureFrame({ ...input, capture: captureSpec(null) }, async () => {
+      expect(camera.projectionMatrix.equals(portrait)).toBe(true);
+    });
+    const submit = vi.fn(async () => true);
+    await expect(withStudioBg3dShotCaptureFrame({ ...input, camera: null }, submit)).rejects.toThrow("실제 카메라");
+    expect(submit).not.toHaveBeenCalled();
   });
 
   it.each(["Error", "AbortError", "TimeoutError"])("%s 이후 원래 렌즈·확대·뷰 창을 복원한다", async name => {

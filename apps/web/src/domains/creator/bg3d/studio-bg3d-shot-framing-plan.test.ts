@@ -1,3 +1,4 @@
+import { STUDIO_STAGE_SHOT_FRAMING_PROFILE } from "./studio-bg3d-shot-framing-contract";
 import { describe, expect, it } from "vitest";
 import { createStudioBg3dShotBatchPlan, hydrateStudioBg3dShotBatchPlan, isStudioBg3dShotBatchPlan } from "./studio-bg3d-shot-batch-plan";
 import { createStudioBg3dShotBatchPublicRenderPlan, isStudioBg3dShotBatchPublicRenderPlan,
@@ -37,6 +38,24 @@ describe("컷별 안전 프레임 배치 계획", () => {
     const forged = { ...publicPlan, shots: publicPlan.shots.map(shot => ({ ...shot, capture: { ...shot.capture, exportAspectRatio: 1.000001 } })) };
     expect(isStudioBg3dShotBatchPublicRenderPlan(forged)).toBe(true);
     expect(await verifyStudioBg3dShotBatchPublicRenderDigest(forged)).toBe(false);
+  });
+
+  it("같은 장면도 편집창 중앙을 자르는 컷과 촬영 비율로 펼친 구도를 섞어 복구하지 않는다", async () => {
+    const doc = shotAspectDocument([16 / 9, 9 / 16, null]);
+    const source = shotAspectPlanInput(doc, { ...FRAMING_OWNER, framingProfileId: STUDIO_STAGE_SHOT_FRAMING_PROFILE });
+    const stage = await validPlan(source), crop = await validPlan(shotAspectPlanInput(doc));
+    expect(stage.resumeKey).not.toBe(crop.resumeKey);
+    expect(stage.shots.map(s => s.capture)).toEqual(crop.shots.map(s => s.capture));
+    expect(await hydrateStudioBg3dShotBatchPlan(JSON.parse(JSON.stringify(stage)))).toEqual(stage);
+    const plan = await projectStudioBg3dShotBatchPlanForPublicArchive(stage, {
+      appProfileId: STUDIO_BG3D_SHOT_BATCH_APP_IMPLEMENTATION_PROFILE_V1, sourceRevision: source.sourceRevision,
+    });
+    expect(plan.captureProfile.framingProfileId).toBe(STUDIO_STAGE_SHOT_FRAMING_PROFILE);
+    expect(isStudioBg3dShotBatchPublicRenderPlan(plan)).toBe(true);
+    expect(await verifyStudioBg3dShotBatchPublicRenderDigest(plan)).toBe(true);
+    expect(await verifyStudioBg3dShotBatchPublicRenderDigest({
+      ...plan, captureProfile: { ...plan.captureProfile, framingProfileId: FRAMING_OWNER.framingProfileId },
+    })).toBe(false);
   });
 
   it("새 프로필의 누락·왜곡 비율과 알 수 없는 프로필을 거부한다", async () => {

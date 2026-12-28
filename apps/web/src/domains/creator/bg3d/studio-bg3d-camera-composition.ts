@@ -163,9 +163,11 @@ function initialCamera() {
 }
 
 /** 촬영 안전 프레임을 기준으로 담는다. 명시적인 화면 맞춤(null)도 원본보다 우선한다. */
-export function stageFramingAspectRatio(h: Pick<Host, "sceneBaseDocument" | "cutCopy">) {
-  return h.cutCopy?.previewAspectRatio === undefined
-    ? h.sceneBaseDocument?.output?.exportAspectRatio ?? null : h.cutCopy.previewAspectRatio;
+export function stageFramingAspectRatio(
+  h: Pick<Host, "sceneBaseDocument" | "cutCopy">,
+  sceneAspect: number | null = h.sceneBaseDocument?.output?.exportAspectRatio ?? null,
+) {
+  return h.cutCopy?.previewAspectRatio === undefined ? sceneAspect : h.cutCopy.previewAspectRatio;
 }
 
 export function readStageCameraComposition(h: Host, subjectAnchor?: FitStudioBg3dCameraToBoundsInput["subjectAnchor"]) {

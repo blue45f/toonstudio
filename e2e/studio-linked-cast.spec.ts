@@ -9,7 +9,7 @@ import { selectStudioLayerThroughNavigator } from "../scripts/lib/studio-shell-i
 import { waitForStudioPageRestored } from "./helpers/studio-editor-restore-readiness";
 import { GREETING_POSE, readLinkedScene, readStageSnapshot } from "./helpers/studio-linked-stage";
 import { verifyStageArtwork, withRestoredStageArchive } from "./helpers/studio-stage-artwork";
-import { changedArea, checkStageAssistantLayout, checkStagePanelEdges, createStudioStageJourney, frameSample, PREPARE, renderedStageSample, waitForStageAssistant } from "./helpers/studio-stage-journey";
+import { changedArea, checkStageAssistantLayout, checkStagePanelEdges, createStudioStageJourney, frameSample, PREPARE, renderedStageSample, settledStageFrame, stageFrame, waitForStageAssistant } from "./helpers/studio-stage-journey";
 
 /** 지면에 손가락을 댄 동안은 발점만 미리 보이고, 놓으면 하나의 이력이 생긴다. */
 async function exerciseFloorPlacement(page: Page, info: TestInfo, mobile: boolean, assistant: Locator, actor: Locator,
@@ -409,8 +409,11 @@ for (const [width, height] of [[1440, 900], [375, 812]] as const) {
         await activate(frames.getByTestId("stage-framing-next"));
         await expect(ratio).toHaveValue("16-9");
         await expect(shots.last()).toHaveAttribute("aria-current", "true");
+        const canvas = assistant.getByTestId("studio-bg3d-viewport").locator("canvas:visible").first();
+        const wideFrame = await settledStageFrame(canvas, { timeout: PREPARE });
         await activate(frames.getByTestId("stage-framing-previous"));
         await expect(ratio).toHaveValue("9-16");
+        const tallFrame = await settledStageFrame(canvas, { previous: wideFrame.full, timeout: PREPARE });
         const zip = assistant.getByTestId("stage-framing-export");
         await expect(zip).toBeEnabled({ timeout: PREPARE });
         await shots.first().evaluate(button => button.scrollIntoView({ block: "center", behavior: "instant" }));
@@ -438,6 +441,11 @@ for (const [width, height] of [[1440, 900], [375, 812]] as const) {
           const width = png.readUInt32BE(16), height = png.readUInt32BE(20);
           expect(height).toBeGreaterThanOrEqual(720);
           expect(Math.abs(width - height * aspect)).toBeLessThanOrEqual(1);
+          // 비율이 맞더라도 앞 컷의 카메라를 자르면 상반신 구도에서 얼굴이 잘린다.
+          const shown = name === "001" ? tallFrame : wideFrame;
+          const output = stageFrame(png);
+          expect(changedArea(shown.full, output.full), name + "번 컷의 배경과 인물 배치").toBeLessThan(0.24);
+          expect(changedArea(shown.center, output.center), name + "번 컷의 인물 크기").toBeLessThan(0.2);
         }
         await expect(ratio).toHaveValue("9-16");
         await activate(assistant.getByRole("button", { name: "4. 작화 적용" }));
