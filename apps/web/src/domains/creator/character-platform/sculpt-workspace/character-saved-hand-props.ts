@@ -7,7 +7,12 @@ import { inspectVrmPropsDocumentForProjection, propDefById, VRM_PROPS_VERSION, t
 import type { CharacterAuthoringSessionEdit } from "../application/character-authoring-authority";
 import type { StudioVrmPoserHost } from "../../vrm/StudioVrmPoserHost";
 
-type PropView = { session: object; items: PropInstance[] };
+export type HandPropView = { current: { session: object; items: PropInstance[] } };
+
+/** 보조 손의 영향력이 0이어도 사용자가 켜 둔 양손 장착 설정을 해제하지 않는다. */
+export function handHasTwoHandedItem(items: readonly PropInstance[], hand: PropHandBone): boolean {
+  return items.some(item => item.rig?.secondary?.enabled && (item.bone === hand || item.rig.secondary.bone === hand));
+}
 
 /** 고급 편집에서 따로 바꾼 손은 이후의 취소·다시 실행에서도 건드리지 않는다. */
 function replaceHeld(items: PropInstance[], from: readonly PropInstance[], snapshot: readonly PropInstance[], hands: readonly PropHandBone[]) {
@@ -28,28 +33,43 @@ function replaceHeld(items: PropInstance[], from: readonly PropInstance[], snaps
 
 /** 손 소품은 컷에 속한다. 전체 변형 복원과 같은 이력에 넣고 원본 캐릭터에는 쓰지 않는다. */
 export function prepareSavedHandProps(
-  host: StudioVrmPoserHost, raw: unknown, live: { current: PropView }, session: object,
+  host: StudioVrmPoserHost, raw: unknown, live: HandPropView, session: object,
 ): CharacterAuthoringSessionEdit | false | undefined {
-  if (live.current.session !== session || live.current.items !== host.vrmPropItems) return false;
   const saved = inspectVrmPropsDocumentForProjection(raw);
   if (saved.status !== "ready" || (saved.sourceVersion !== "absent" && saved.sourceVersion !== VRM_PROPS_VERSION)) return false;
+  return prepareHandPropEdit(host, saved.document.items, live, session);
+}
+
+/** 손 포즈 화면에서는 지정한 손 하나만, 전체 변형에서는 저장본과 다른 손만 교체한다. */
+export function prepareHandPropEdit(
+  host: StudioVrmPoserHost, target: readonly PropInstance[], live: HandPropView, session: object, pickedHand?: PropHandBone,
+): CharacterAuthoringSessionEdit | false | undefined {
+  if (live.current.session !== session || live.current.items !== host.vrmPropItems) return false;
   const { setVrmPropItems, setSelectedVrmPropUid, effectivePropRigMetrics: metrics } = host;
   const current = host.vrmPropItems ?? [];
-  const hands = saved.document.items.filter(holdingHand);
+  const hands = target.filter(holdingHand);
   let owned = (["leftHand", "rightHand"] as const).filter(hand => !jsonStructuresEqual(heldOn(current, hand), heldOn(hands, hand)));
   if (!owned.length) return;
+  if (pickedHand && (owned.length !== 1 || owned[0] !== pickedHand || handHasTwoHandedItem(current, pickedHand))) return false;
   if (typeof setVrmPropItems !== "function" || typeof setSelectedVrmPropUid !== "function") return false;
   const occupied = new Set(current.filter(item => !holdingHand(item)).map(item => item.uid));
   for (const item of hands) {
     const hand = holdingHand(item);
-    if (!hand || occupied.has(item.uid) || !metrics?.boneWorldPositions?.[hand]) return false;
+    if (!hand || occupied.has(item.uid)) return false;
+    occupied.add(item.uid);
+    if (pickedHand && hand !== pickedHand) continue;
+    if (!metrics?.boneWorldPositions?.[hand]) return false;
     if (item.rig?.autoFingerPose && inspectAutoGripReadiness(item, hands, propDefById, metrics).kind !== "ready") return false;
   }
   const selected = host.selectedVrmPropUid ?? null;
-  const target = saved.document.items;
+  const picked = pickedHand && heldOn(hands, pickedHand)[0]?.uid;
   const restore = (from: readonly PropInstance[], to: readonly PropInstance[], undo = false) => {
     if (live.current.session !== session || !owned.length) return;
     const before = live.current.items;
+    if (pickedHand && handHasTwoHandedItem(before, pickedHand)) {
+      owned = [];
+      return;
+    }
     const change = replaceHeld(before, from, to, owned);
     owned = change.owned;
     if (!owned.length) return;
@@ -58,6 +78,10 @@ export function prepareSavedHandProps(
     live.current.items = after;
     setVrmPropItems((items: PropInstance[]) => items === before ? after : replaceHeld(items, from, to, change.owned).items);
     setSelectedVrmPropUid((uid: string | null) => {
+      if (picked && uid === (undo ? picked : selected)) {
+        const next = undo ? selected : picked;
+        if (!next || after.some(item => item.uid === next)) return next;
+      }
       if (uid) return before.some(item => item.uid === uid) ? restoredPropSelection(before, uid, after) : uid;
       // 빈손을 불러오며 사라졌던 선택만 복원한다. 사용자가 따로 해제한 선택은 그대로 둔다.
       if (undo && selected && !restoredPropSelection(current, selected, before)

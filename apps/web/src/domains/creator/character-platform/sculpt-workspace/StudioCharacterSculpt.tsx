@@ -48,6 +48,7 @@ import { canOrbitCharacterWithLeftMouse } from "./character-sculpt-camera-runtim
 import { applyCharacterSavedPose, type ApplyCharacterSavedPose } from "./character-saved-pose";
 import { applySavedAppearance, createCharacterVariantRequests, type RecallSavedAppearance } from "./character-saved-appearance";
 import { prepareSavedHandProps } from "./character-saved-hand-props";
+import { useCharacterHandItemCommand } from "./character-hand-item-command";
 import { characterForgeMaterialKey, syncCharacterShaperMaterials } from "./character-sculpt-material-sync";
 import {
   captureCharacterTone, DEFAULT_TOON_MATERIAL_SETTINGS, type ToonMaterialSettings,
@@ -360,6 +361,8 @@ function StudioCharacterShaperSurface({ outputTarget = "canvas", onInsertLtLayer
   useLayoutEffect(() => {
     variantProps.current = { session: variantSession, items: h.vrmPropItems };
   }, [variantSession, h.vrmPropItems]);
+  const changeHandItem = useCharacterHandItemCommand(inputHost, controller.authoring, binding, variantProps, variantRequests,
+    open && !advanced && !linkedCutCapture);
   const recallAppearance: RecallSavedAppearance = (name, source, scope) => {
     if (!open || advanced || linkedCutCapture || projectFile.busyReason || variantRequests.pending) return "busy";
     const label = scope === "hair" ? bt("저장한 헤어 적용", "Apply saved hair")
@@ -369,6 +372,7 @@ function StudioCharacterShaperSurface({ outputTarget = "canvas", onInsertLtLayer
   };
   const variantHost = {
     ...inputHost,
+    changeHandItem,
     variantRequests,
     recallAppearance,
     appearanceSaving: controller.authoring.persistenceStatus === "saving",

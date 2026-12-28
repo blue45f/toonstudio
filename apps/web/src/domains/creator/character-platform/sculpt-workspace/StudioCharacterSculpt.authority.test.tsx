@@ -10,28 +10,38 @@ import { DEFAULT_VRM_PROP_RIG_METRICS, type VrmPropMetricBone, type VrmPropRigMe
 import { createPropInstance, serializeVrmProps, type PropInstance } from "../../vrm/studio-vrm-props";
 import { CharacterShaperSavedVariants } from "./CharacterSculptSavedVariants";
 import { StudioCharacterShaper } from "./StudioCharacterSculpt";
+import { findCharacterSlotEntry } from "./character-sculpt-catalog";
 import type { CharacterOutputHost, CharacterShaperBinding } from "./character-sculpt-ui-contract";
 import type { CharacterPlatformWorkbenchState } from "../ui/use-character-platform-workbench";
 import type { StudioVrmPoserHost } from "../../vrm/StudioVrmPoserHost";
 
 const observed = vi.hoisted(() => ({ binding: null as CharacterShaperBinding | null, workbench: null as CharacterPlatformWorkbenchState | null,
   host: null as CharacterOutputHost | null, loadAdvanced: vi.fn((_name: string) => true), error: vi.fn(),
+  handModel: false, initialItems: [] as PropInstance[],
+  advancedPropEdit: vi.fn(), applyHandPosePreset: vi.fn(), setFingerEdits: vi.fn(),
   rows: new Map<string, string>(), documentLoads: 0, locks: [] as string[][] }));
 
-function rightHandMetrics(): VrmPropRigMetrics {
-  const points: Partial<Record<VrmPropMetricBone, readonly [number, number, number]>> = {
-    rightLowerArm: [-0.2, 1.1, 0], rightHand: [0, 1.1, 0],
-    rightThumbMetacarpal: [0.005, 1.075, 0.005], rightThumbProximal: [0.03, 1.055, 0.01], rightThumbDistal: [0.055, 1.04, 0.012],
-  };
-  for (const [index, name] of (["Index", "Middle", "Ring", "Little"] as const).entries()) {
-    const y = 1.08 - index * 0.012;
-    points[`right${name}Proximal`] = [0.015, y, 0];
-    points[`right${name}Intermediate`] = [0.045, y, 0];
-    points[`right${name}Distal`] = [0.07, y, 0];
+function handMetrics(): VrmPropRigMetrics {
+  const points: Partial<Record<VrmPropMetricBone, readonly [number, number, number]>> = {};
+  for (const side of ["right", "left"] as const) {
+    if (side === "left" && !observed.handModel) continue;
+    const sign = side === "right" ? 1 : -1;
+    points[`${side}LowerArm`] = [-0.2 * sign, 1.1, 0];
+    points[`${side}Hand`] = [0, 1.1, 0];
+    points[`${side}ThumbMetacarpal`] = [0.005 * sign, 1.075, 0.005];
+    points[`${side}ThumbProximal`] = [0.03 * sign, 1.055, 0.01];
+    points[`${side}ThumbDistal`] = [0.055 * sign, 1.04, 0.012];
+    for (const [index, name] of (["Index", "Middle", "Ring", "Little"] as const).entries()) {
+      const y = 1.08 - index * 0.012;
+      points[`${side}${name}Proximal`] = [0.015 * sign, y, 0];
+      points[`${side}${name}Intermediate`] = [0.045 * sign, y, 0];
+      points[`${side}${name}Distal`] = [0.07 * sign, y, 0];
+    }
   }
   const defaults = DEFAULT_VRM_PROP_RIG_METRICS;
   return { ...defaults, boneWorldPositions: points, missingBones: [],
-    handSockets: { ...defaults.handSockets, rightHand: { ...defaults.handSockets.rightHand, source: "measured" } } };
+    handSockets: { rightHand: { ...defaults.handSockets.rightHand, source: "measured" },
+      leftHand: observed.handModel ? { ...defaults.handSockets.leftHand, source: "measured" } : defaults.handSockets.leftHand } };
 }
 // 3D 지원 검사는 전용 가드 시험에서 다룬다. 이 시험은 지원되는 환경의 실제 편집 계약을 확인한다.
 vi.mock("./character-sculpt-entry", async (importOriginal) => ({
@@ -49,15 +59,19 @@ vi.mock("../../vrm/useStudioVrmPoserController", () => ({ useStudioVrmPoserContr
   const [avatarForgeState, handleAvatarForgeChange] = useState(createAvatarForgeState);
   const dialogRef = useRef<HTMLDivElement>(null);
   const documentLockedBonesRef = useRef<readonly string[]>([]);
-  const vrm = useMemo(() => ({ scene: new Group() }), []);
-  const [vrmPropItems, setVrmPropItems] = useState<PropInstance[]>([]);
+  const vrm = useMemo(() => ({
+    scene: new Group(), humanoid: observed.handModel ? { humanBones: { hips: { node: new Group() } } } : undefined,
+  }), []);
+  const [vrmPropItems, setVrmPropItems] = useState<PropInstance[]>(() => observed.initialItems);
   const [selectedVrmPropUid, setSelectedVrmPropUid] = useState<string | null>(null);
   const [savedFullStates, setSavedFullStates] = useState<Record<string, FullVrmState>>({});
-  const effectivePropRigMetrics = useMemo(rightHandMetrics, []);
+  const effectivePropRigMetrics = useMemo(handMetrics, []);
   const activeModelId = "mounted-authority";
   return { activeModelId, status: "ready", vrm, customColors, setCustomColors, avatarForgeState, handleAvatarForgeChange, dialogRef, documentLockedBonesRef,
     vrmPropItems, setVrmPropItems, selectedVrmPropUid, setSelectedVrmPropUid, effectivePropRigMetrics, savedFullStates, setSavedFullStates,
     handleLoadFullLocal: observed.loadAdvanced, setError: observed.error,
+    applyHandPosePreset: observed.applyHandPosePreset, setFingerEdits: observed.setFingerEdits,
+    addVrmProp: observed.advancedPropEdit, updateVrmProp: observed.advancedPropEdit, removeVrmProp: observed.advancedPropEdit,
     handleSaveFullLocal(characterDocumentV3: string) {
       setSavedFullStates({ 소품: serializeFullVrmState({ modelId: activeModelId, props: serializeVrmProps(vrmPropItems), characterDocumentV3 }) });
       return true;
@@ -85,6 +99,146 @@ afterEach(() => {
   cleanup();
   observed.binding = null; observed.host = null; observed.workbench = null; observed.rows.clear(); observed.documentLoads = 0; observed.locks.length = 0;
   observed.loadAdvanced.mockClear(); observed.error.mockClear();
+  observed.handModel = false; observed.initialItems = [];
+  observed.advancedPropEdit.mockClear(); observed.applyHandPosePreset.mockClear(); observed.setFingerEdits.mockClear();
+});
+
+async function openHandEditor(initialItems: PropInstance[] = []) {
+  observed.handModel = true;
+  observed.initialItems = initialItems;
+  render(<StudioCharacterShaper open onClose={() => undefined} onInsert={() => undefined} />);
+  await waitFor(() => {
+    expect(observed.host?.changeHandItem).toBeTypeOf("function");
+    expect(observed.binding?.busyReason).toBeFalsy();
+  });
+  const authority = observed.workbench?.authoring.authority;
+  if (!authority) throw new Error("캐릭터 원고가 없습니다.");
+  const change = (side: "left" | "right", item: "pencil" | "smartphone" | null, expected = "applied") => {
+    act(() => { expect(observed.host?.changeHandItem?.(side, item)).toBe(expected); });
+  };
+  return { authority, change };
+}
+
+describe("손 포즈에서 소품 쥐기", () => {
+  it("양손 모드에서 지정한 손만 바꾸고 원고·고급 이력과 분리해 선택까지 한 번씩 되돌린다", async () => {
+    // 안경은 원고의 액세서리다. 원고를 연 뒤 호스트에만 추가하면 장식 복원이 먼저 실행된다.
+    const glasses = createPropInstance("glasses", "eyes");
+    if (!glasses) throw new Error("안경을 준비하지 못했습니다.");
+    const { authority, change } = await openHandEditor([glasses]);
+    expect(observed.binding?.handSide).toBe("both");
+    const fist = findCharacterSlotEntry("hand-pose:fist");
+    if (!fist) throw new Error("주먹 카드가 없습니다.");
+    act(() => { expect(observed.binding?.commit(fist).ok).toBe(true); });
+    await waitFor(() => expect(observed.binding?.busyReason).toBeFalsy());
+    act(() => { observed.host?.setSelectedVrmPropUid(glasses.uid); });
+    const { document, historyLength } = authority.getSnapshot();
+    expect(document.recipe.accessories).toHaveLength(1);
+    expect(document.recipe.handPose).toMatchObject({ left: { entryId: fist.id }, right: { entryId: fist.id } });
+    expect(observed.binding?.busyReason).toBeFalsy();
+    change("left", "pencil");
+    const pencil = observed.host?.vrmPropItems[1];
+    expect(pencil).toMatchObject({ propId: "pencil", bone: "leftHand", rig: { autoFingerPose: true, anchorId: "writing-grip" } });
+    expect(observed.host?.selectedVrmPropUid).toBe(pencil?.uid);
+    expect(authority.getSnapshot().historyLength).toBe(historyLength + 1);
+    act(() => { observed.binding?.undo(); });
+    expect(observed.host?.vrmPropItems).toEqual([glasses]);
+    expect(observed.host?.selectedVrmPropUid).toBe(glasses.uid);
+    act(() => { observed.binding?.redo(); });
+    expect(observed.host?.vrmPropItems).toEqual([glasses, pencil]);
+    change("right", "smartphone");
+    const phone = observed.host?.vrmPropItems[2];
+    expect(phone).toMatchObject({ propId: "smartphone", bone: "rightHand", rig: { autoFingerPose: true } });
+    const both = observed.host?.vrmPropItems;
+    act(() => { observed.host?.handleSaveFullLocal(); });
+    expect(observed.host?.savedFullStates.소품?.props).toEqual(serializeVrmProps(both ?? []));
+    change("right", "pencil");
+    expect(observed.host?.vrmPropItems[1]).toBe(pencil);
+    expect(observed.host?.vrmPropItems[2]).toMatchObject({ propId: "pencil", bone: "rightHand" });
+    act(() => { observed.binding?.undo(); });
+    expect(observed.host?.vrmPropItems).toEqual(both);
+    expect(observed.host?.selectedVrmPropUid).toBe(phone?.uid);
+    change("right", null);
+    expect(observed.host?.vrmPropItems).toEqual([glasses, pencil]);
+    expect(observed.host?.selectedVrmPropUid).toBeNull();
+    change("right", null, "unchanged");
+    expect(authority.getSnapshot().historyLength).toBe(historyLength + 3);
+    act(() => { observed.binding?.undo(); });
+    expect(observed.host?.vrmPropItems).toEqual(both);
+    expect(observed.host?.selectedVrmPropUid).toBe(phone?.uid);
+    expect(authority.getSnapshot().document).toBe(document);
+    expect(observed.advancedPropEdit).not.toHaveBeenCalled();
+  });
+
+  it("같은 소품을 다시 골라도 수동 보정을 보존하며 두 손으로 쥔 물건과 겹친 손은 건드리지 않는다", async () => {
+    const { authority, change } = await openHandEditor();
+    const phone = createPropInstance("smartphone", "custom");
+    const book = createPropInstance("book", "book");
+    if (!phone?.rig || !book?.rig?.secondary) throw new Error("스마트폰과 양손 책이 필요합니다.");
+    phone.rig.gripFit = 0.76;
+    phone.rig.autoFingerPose = false;
+    phone.rotationDeg = [3, 15, -7];
+    const manual = [phone];
+    const { historyLength } = authority.getSnapshot();
+    act(() => { observed.host?.setVrmPropItems(manual); });
+    const points = observed.host?.effectivePropRigMetrics.boneWorldPositions;
+    if (!points) throw new Error("손가락 실측값이 없습니다.");
+    delete points.leftIndexIntermediate;
+    change("left", "pencil", "unsupported");
+    change("right", "smartphone", "unchanged");
+    expect(observed.host?.vrmPropItems).toBe(manual);
+    const overlapping = [phone, { ...phone, uid: "second" }];
+    act(() => { observed.host?.setVrmPropItems(overlapping); });
+    change("right", "pencil", "blocked");
+    change("right", null, "blocked");
+    expect(observed.host?.vrmPropItems).toBe(overlapping);
+    book.rig.secondary.influence = 0;
+    const held = [book];
+    act(() => { observed.host?.setVrmPropItems(held); });
+    change("left", "pencil", "blocked");
+    change("right", "smartphone", "blocked");
+    change("right", null, "blocked");
+    expect(observed.host?.vrmPropItems).toBe(held);
+    expect(authority.getSnapshot().historyLength).toBe(historyLength);
+  });
+
+  it("현재 선택·세션 밖의 입력을 거절하고 고급 편집에서 나중에 보정한 소품을 보호한다", async () => {
+    const { authority, change } = await openHandEditor();
+    act(() => { observed.binding?.setHandSide("left"); });
+    change("right", "smartphone", "busy");
+    change("left", "pencil");
+    const previous = observed.host?.changeHandItem;
+    const pencil = observed.host?.vrmPropItems[0];
+    if (!pencil?.rig || !previous) throw new Error("왼손 연필이 필요합니다.");
+    const count = authority.getSnapshot().historyLength;
+    fireEvent.click(screen.getByRole("button", { name: "고급 편집 열기" }));
+    const back = await screen.findByRole("button", { name: "기본 편집으로 돌아가기" });
+    expect(observed.host?.changeHandItem).toBeUndefined();
+    expect(previous("left", null)).toBe("busy");
+    fireEvent.click(back);
+    await waitFor(() => expect(observed.binding?.busyReason).toBeFalsy());
+    expect(authority.getSnapshot().historyLength).toBe(count);
+    act(() => { observed.binding?.undo(); });
+    expect(observed.host?.vrmPropItems).toEqual([]);
+    expect(observed.host?.selectedVrmPropUid).toBeNull();
+    act(() => { observed.binding?.redo(); });
+    expect(observed.host?.vrmPropItems).toEqual([pencil]);
+    expect(observed.host?.selectedVrmPropUid).toBe(pencil.uid);
+
+    const adjusted = [{ ...pencil, rig: { ...pencil.rig, gripFit: 0.81 } }];
+    fireEvent.click(screen.getByRole("button", { name: "고급 편집 열기" }));
+    const afterEdit = await screen.findByRole("button", { name: "기본 편집으로 돌아가기" });
+    act(() => { observed.host?.setVrmPropItems(adjusted); });
+    fireEvent.click(afterEdit);
+    await waitFor(() => expect(observed.binding?.busyReason).toBeFalsy());
+    act(() => { observed.binding?.undo(); });
+    expect(authority.getSnapshot().historyLength).toBe(count - 1);
+    expect(observed.host?.vrmPropItems).toBe(adjusted);
+    expect(observed.host?.selectedVrmPropUid).toBe(pencil.uid);
+    const stale = observed.host?.changeHandItem;
+    act(() => { authority.replaceDocument(authority.getSnapshot().document); });
+    expect(stale?.("left", null)).toBe("busy");
+    expect(authority.getSnapshot().historyLength).toBe(0);
+  });
 });
 
 describe("실제 StudioCharacterShaper의 authority 소유", () => {
