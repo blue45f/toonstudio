@@ -12,7 +12,7 @@ import { triggerTactileTick } from "../studio-shell/studio-tactile-feedback";
 import { cn } from "@/shared/lib/utils";
 
 const PRESET_CHIP_MOTION =
-  "transition-[background-color,border-color,color,transform] duration-150 enabled:active:scale-[0.98] motion-reduce:transition-none motion-reduce:transform-none";
+  "transition-[background-color,border-color,color,scale] duration-150 motion-safe:enabled:active:scale-[0.98] motion-reduce:transition-none motion-reduce:transform-none";
 
 interface StudioDrawPresetChipButtonProps {
   readonly active: boolean;

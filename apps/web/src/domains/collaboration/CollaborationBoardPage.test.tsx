@@ -554,6 +554,32 @@ describe("구인·의뢰 게시판 상태", () => {
     expect(queryRender.container.querySelector("details details")).toBeNull();
   });
 
+  it("협업 도구와 개별 스위트를 접었다 열어도 입력 중인 분업 계획을 보존한다", async () => {
+    list.mockResolvedValue({ items: [], nextCursor: null, hasMore: false, canModerate: false });
+    renderBoard("/collaborate?suite=crew-planner");
+
+    const tools = screen.getByTestId("collab-advanced-tools-disclosure") as HTMLDetailsElement;
+    const summary = tools.querySelector("summary") as HTMLElement;
+    const toggle = screen.getByTestId("collab-suite-jump-crew-planner");
+    const panel = screen.getByTestId("collab-suite-disclosure-crew-planner");
+    const target = () => within(panel).getByRole("spinbutton", { name: /회차 목표 컷 수/u }) as HTMLInputElement;
+    fireEvent.change(target(), { target: { value: "95" } });
+    expect(target().value).toBe("95");
+
+    fireEvent.click(toggle);
+    expect(toggle.getAttribute("aria-expanded")).toBe("false");
+    expect(within(panel).queryByRole("spinbutton", { name: /회차 목표 컷 수/u })).toBeNull();
+    fireEvent.click(toggle);
+    expect(toggle.getAttribute("aria-expanded")).toBe("true");
+    expect(target().value).toBe("95");
+
+    fireEvent.click(summary);
+    await waitFor(() => expect(tools.open).toBe(false));
+    fireEvent.click(summary);
+    await waitFor(() => expect(tools.open).toBe(true));
+    expect(target().value).toBe("95");
+  });
+
   it("공고 카드·비교 행·작업 분야 타일에 1px 썸네일 헤어라인, tabular-nums, 44px 터치 영역을 적용한다", async () => {
     const hairline =
       "outline-1 -outline-offset-1 outline-black/10 dark:outline-white/10 [[data-theme=light]_&]:outline-black/10 [[data-theme=dark]_&]:outline-white/10";

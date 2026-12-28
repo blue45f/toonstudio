@@ -343,17 +343,15 @@ export function CollaborationBoardPage() {
           />
         </button>
         <div id={panelId} hidden={!isOpen} className="collab-suite-disclosure__body">
-          {isOpen ? (
-            suite.id === "crew-planner" ? (
-              <CollaborationCrewDivisionPlanner onSelectRoleFilter={(role) => change("role", role)} />
-            ) : suite.id === "instant-quote" ? (
-              <CollaborationInstantQuoteMatcherSuite onApplyRoleFilter={(role) => change("role", role)} />
-            ) : suite.id === "topic-huddle" ? (
-              <CollaborationTopicSubteamHuddleSuite />
-            ) : (
-              <StudioSecurityRbacPanel />
-            )
-          ) : null}
+          {suite.id === "crew-planner" ? (
+            <CollaborationCrewDivisionPlanner onSelectRoleFilter={(role) => change("role", role)} />
+          ) : suite.id === "instant-quote" ? (
+            <CollaborationInstantQuoteMatcherSuite onApplyRoleFilter={(role) => change("role", role)} />
+          ) : suite.id === "topic-huddle" ? (
+            <CollaborationTopicSubteamHuddleSuite />
+          ) : (
+            <StudioSecurityRbacPanel />
+          )}
         </div>
       </div>
     );

@@ -97,7 +97,7 @@ export function StudioBrushSizePresetGrid({
     .slice(0, STUDIO_BRUSH_SIZE_RECENT_LIMIT);
   const sizeButtonClass = (active: boolean) =>
     cn(
-      "flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-lg border px-1.5 text-xs tabular-nums transition-[background-color,border-color,color,transform] duration-150 enabled:active:scale-[0.98] motion-reduce:transition-none motion-reduce:transform-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent",
+      "flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-lg border px-1.5 text-xs tabular-nums transition-[background-color,border-color,color,scale] duration-150 motion-safe:enabled:active:scale-[0.98] motion-reduce:transition-none motion-reduce:transform-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent",
       active
         ? "border-accent/60 bg-accent-soft/50 font-semibold text-accent"
         : "border-line bg-card text-fg-2 hover:bg-raised"

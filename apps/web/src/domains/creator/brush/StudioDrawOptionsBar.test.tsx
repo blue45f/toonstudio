@@ -1159,7 +1159,7 @@ describe("StudioDrawOptionsBar", () => {
       expect(primaryStabilizer).not.toBeNull();
       expect(primaryStabilizer?.className).toContain("min-h-11");
       expect(primaryStabilizer?.className).toContain("min-w-11");
-      expect(primaryStabilizer?.className).toContain("enabled:active:scale-[0.98]");
+      expect(primaryStabilizer?.className).toContain("motion-safe:enabled:active:scale-[0.98]");
       expect(primaryStabilizer?.className).toContain("motion-reduce:transform-none");
       expect(primaryStabilizer?.querySelector(".tabular-nums")?.className).toContain("min-w-[2ch]");
       fireEvent.click(primaryStabilizer!);
@@ -1179,8 +1179,8 @@ describe("StudioDrawOptionsBar", () => {
           expect(chip.className).toContain("min-h-11");
           expect(chip.className).toContain("min-w-11");
           expect(chip.className).toContain("tabular-nums");
-          expect(chip.className).toContain("transition-[background-color,border-color,color,transform]");
-          expect(chip.className).toContain("enabled:active:scale-[0.98]");
+          expect(chip.className).toContain("transition-[background-color,border-color,color,scale]");
+          expect(chip.className).toContain("motion-safe:enabled:active:scale-[0.98]");
           expect(chip.className).toContain("motion-reduce:transition-none");
           expect(chip.className).toContain("motion-reduce:transform-none");
           expect(chip.className).not.toContain("transition-all");
@@ -1255,8 +1255,8 @@ describe("StudioDrawOptionsBar", () => {
         expect(button.className).toContain("min-h-11");
         expect(button.className).toContain("min-w-11");
         expect(button.className).toContain("tabular-nums");
-        expect(button.className).toContain("transition-[background-color,border-color,color,transform]");
-        expect(button.className).toContain("enabled:active:scale-[0.98]");
+        expect(button.className).toContain("transition-[background-color,border-color,color,scale]");
+        expect(button.className).toContain("motion-safe:enabled:active:scale-[0.98]");
         expect(button.className).toContain("motion-reduce:transition-none");
         expect(button.className).toContain("motion-reduce:transform-none");
         expect(button.className).not.toContain("transition-all");

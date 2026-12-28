@@ -169,7 +169,7 @@ export interface StudioDrawOptionsBarProps {
 }
 
 const TACTILE_BUTTON_MOTION =
-  "transition-[background-color,border-color,color,transform] duration-150 enabled:active:scale-[0.98] motion-reduce:transition-none motion-reduce:transform-none";
+  "transition-[background-color,border-color,color,scale] duration-150 motion-safe:enabled:active:scale-[0.98] motion-reduce:transition-none motion-reduce:transform-none";
 
 export function StudioDrawOptionsBar({
   drawMode,
