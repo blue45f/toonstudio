@@ -4,7 +4,9 @@ import { createPanelImportRights } from "@toonstudio/contracts/panel-import-righ
 import type { AssetMetadataIR } from "@toonstudio/studio-project-model";
 
 import {
+  SERIAL_ASSET_PROVENANCE_KV_NAMESPACE,
   clearSerialReverseAssetCacheForTests,
+  type SerialReverseAssetWriteDatabase,
   saveSerialReverseAssetMetadata,
 } from "../assets/serial-reverse-asset-store";
 import type { StudioWorkflowPackRightsReceipt } from "../assistant/studio-workflow-pack-rights-receipt";
@@ -18,12 +20,23 @@ import {
 
 const SAMPLE_SHA256 = "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef";
 
-function createMemoryKv(): StudioAsyncKeyValueStore {
+function createMemoryKv(): StudioAsyncKeyValueStore & SerialReverseAssetWriteDatabase {
   const data = new Map<string, string>();
   return {
     get: async (key) => data.get(key) ?? null,
     set: async (key, value) => { data.set(key, value); },
     delete: async (key) => { data.delete(key); },
+    kvGet: async (namespace, key) => {
+      expect(namespace).toBe(SERIAL_ASSET_PROVENANCE_KV_NAMESPACE);
+      return data.get(key) ?? null;
+    },
+    kvCompareAndSet: async (namespace, key, expected, next) => {
+      expect(namespace).toBe(SERIAL_ASSET_PROVENANCE_KV_NAMESPACE);
+      if ((data.get(key) ?? null) !== expected) return false;
+      if (next === null) data.delete(key);
+      else data.set(key, next);
+      return true;
+    },
   };
 }
 

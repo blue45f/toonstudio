@@ -42,7 +42,7 @@ const MAX_EPISODE_LENGTH = 48;
 const MAX_TAGS = 20;
 const MAX_PALETTE_COLORS = 6;
 const MAX_CATALOG_WRITE_ATTEMPTS = 4;
-type SerialReverseAssetWriteDatabase = Pick<StudioAtomicKeyValueDatabase, "kvGet" | "kvCompareAndSet">;
+export type SerialReverseAssetWriteDatabase = Pick<StudioAtomicKeyValueDatabase, "kvGet" | "kvCompareAndSet">;
 
 export type SerialReverseAssetRightsMetadata = StudioAssetRightsMetadata & {
   readonly commercialUse: "unknown";

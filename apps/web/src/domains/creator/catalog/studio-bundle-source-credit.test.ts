@@ -6,6 +6,7 @@ import { createPanelImportRights } from "@toonstudio/contracts/panel-import-righ
 import { createAssetRecord } from "../assets/asset-library";
 import { projectStudioAssetRightsUsages } from "../assets/asset-rights-projection";
 import {
+  SERIAL_ASSET_PROVENANCE_KV_NAMESPACE,
   clearSerialReverseAssetCacheForTests,
   saveSerialReverseAssetMetadata,
 } from "../assets/serial-reverse-asset-store";
@@ -202,6 +203,17 @@ describe("번들 렌더의 정식 출처 계약", () => {
       get: async (key: string) => map.get(key) ?? null,
       set: async (key: string, value: string) => { map.set(key, value); },
       delete: async (key: string) => { map.delete(key); },
+      kvGet: async (namespace: string, key: string) => {
+        expect(namespace).toBe(SERIAL_ASSET_PROVENANCE_KV_NAMESPACE);
+        return map.get(key) ?? null;
+      },
+      kvCompareAndSet: async (namespace: string, key: string, expected: string | null, next: string | null) => {
+        expect(namespace).toBe(SERIAL_ASSET_PROVENANCE_KV_NAMESPACE);
+        if ((map.get(key) ?? null) !== expected) return false;
+        if (next === null) map.delete(key);
+        else map.set(key, next);
+        return true;
+      },
     };
     const sourceRights = createPanelImportRights({
       confirmed: true,

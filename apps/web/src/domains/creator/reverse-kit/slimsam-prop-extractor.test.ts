@@ -1,7 +1,11 @@
 import { describe, expect, it, vi } from "vitest";
 
 import { createPanelImportRights } from "../panel-detect/panel-import-rights";
-import { listSerialReverseAssetMetadata } from "../assets/serial-reverse-asset-store";
+import {
+  SERIAL_ASSET_PROVENANCE_KV_NAMESPACE,
+  listSerialReverseAssetMetadata,
+  type SerialReverseAssetWriteDatabase,
+} from "../assets/serial-reverse-asset-store";
 import type { StudioAsyncKeyValueStore } from "../workspace/local-database";
 import {
   PropExtractorError,
@@ -19,12 +23,23 @@ import {
 const VALID_PNG_DATA_URL = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==";
 const SAMPLE_SHA256 = "a".repeat(64);
 
-function makeMemoryStore(): StudioAsyncKeyValueStore {
+function makeMemoryStore(): StudioAsyncKeyValueStore & SerialReverseAssetWriteDatabase {
   const map = new Map<string, string>();
   return {
     async get(key) { return map.get(key) ?? null; },
     async set(key, value) { map.set(key, value); },
     async delete(key) { map.delete(key); },
+    async kvGet(namespace, key) {
+      expect(namespace).toBe(SERIAL_ASSET_PROVENANCE_KV_NAMESPACE);
+      return map.get(key) ?? null;
+    },
+    async kvCompareAndSet(namespace, key, expected, next) {
+      expect(namespace).toBe(SERIAL_ASSET_PROVENANCE_KV_NAMESPACE);
+      if ((map.get(key) ?? null) !== expected) return false;
+      if (next === null) map.delete(key);
+      else map.set(key, next);
+      return true;
+    },
   };
 }
 

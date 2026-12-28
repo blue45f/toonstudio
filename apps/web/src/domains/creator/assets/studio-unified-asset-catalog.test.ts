@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { createPanelImportRights } from "@toonstudio/contracts/panel-import-rights";
 
 import {
+  SERIAL_ASSET_PROVENANCE_KV_NAMESPACE,
   clearSerialReverseAssetCacheForTests,
   saveSerialReverseAssetMetadata,
 } from "./serial-reverse-asset-store";
@@ -230,6 +231,17 @@ describe("Studio unified asset catalog", () => {
       get: async (key: string) => map.get(key) ?? null,
       set: async (key: string, value: string) => { map.set(key, value); },
       delete: async (key: string) => { map.delete(key); },
+      kvGet: async (namespace: string, key: string) => {
+        expect(namespace).toBe(SERIAL_ASSET_PROVENANCE_KV_NAMESPACE);
+        return map.get(key) ?? null;
+      },
+      kvCompareAndSet: async (namespace: string, key: string, expected: string | null, next: string | null) => {
+        expect(namespace).toBe(SERIAL_ASSET_PROVENANCE_KV_NAMESPACE);
+        if ((map.get(key) ?? null) !== expected) return false;
+        if (next === null) map.delete(key);
+        else map.set(key, next);
+        return true;
+      },
     };
     const contentHash = `sha256:${"c".repeat(64)}` as const;
     await saveSerialReverseAssetMetadata({

@@ -21,6 +21,7 @@ import {
 import {
   saveSerialReverseAssetMetadata,
   type SerialReverseAssetRightsInput,
+  type SerialReverseAssetWriteDatabase,
 } from "../assets/serial-reverse-asset-store";
 import { sha256HexPortable } from "../studio-sha256";
 import type { StudioAsyncKeyValueStore } from "../workspace/local-database";
@@ -503,7 +504,7 @@ export async function listExtractedPropStamps(
 
 export async function saveExtractedPropStamp(
   result: ExtractedPropResult,
-  options: { readonly store?: StudioAsyncKeyValueStore; readonly serialStore?: StudioAsyncKeyValueStore; readonly syncSerialStore?: boolean } = {},
+  options: { readonly store?: StudioAsyncKeyValueStore; readonly serialStore?: SerialReverseAssetWriteDatabase; readonly syncSerialStore?: boolean } = {},
 ): Promise<ExtractedPropResult> {
   requireConfirmedSourceRights(result.sourceRights);
   validateSourceImageDataUrl(result.dataUrl);
