@@ -7,7 +7,7 @@ import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { expect, it } from "vitest";
 
 import { buildStudioVrmSkinnedGarment, disposeStudioVrmSkinnedGarment } from "./studio-vrm-skinned-garment";
-import { buildGarmentParts } from "./studio-vrm-wardrobe";
+import { buildGarmentParts, type WardrobeMetrics } from "./studio-vrm-wardrobe";
 import { measureStudioVrmWardrobeMetrics } from "./StudioVrmWardrobePropsProjection";
 
 async function loadFixtureVrm(filename: string): Promise<VRM> {
@@ -25,6 +25,175 @@ async function loadFixtureVrm(filename: string): Promise<VRM> {
   vrm.scene.updateMatrixWorld(true);
   return vrm;
 }
+
+function mountSleeves(vrm: VRM, metrics: WardrobeMetrics, item: string) {
+  const slot = item === "cardigan" ? "outer" : "top";
+  const parts = buildGarmentParts(item, metrics, 1);
+  const materials = parts.map(() => new THREE.MeshBasicMaterial({ side: THREE.DoubleSide }));
+  const { surface } = buildStudioVrmSkinnedGarment({
+    name: "wardrobe:" + slot + ":" + item, root: vrm.scene, parts, materials,
+    resolveBone: name => vrm.humanoid.getRawBoneNode(name),
+  });
+  if (!surface) throw new Error(item + " 소매 메시를 생성하지 못했습니다.");
+  vrm.scene.add(surface.mesh);
+  return {
+    mesh: surface.mesh,
+    sleeveIndex: (bone: string) => parts.findIndex(part => part.bone === bone && part.skinMode === "set-in-sleeve"),
+    dispose() {
+      surface.mesh.removeFromParent();
+      disposeStudioVrmSkinnedGarment(surface);
+      materials.forEach(material => material.dispose());
+    },
+  };
+}
+
+it("루미의 긴팔과 반팔 소매산 법선은 양 끝과 UV 이음매에서도 두 표면 접선에 수직이다", async () => {
+  const vrm = await loadFixtureVrm("sample.vrm");
+  const metrics = measureStudioVrmWardrobeMetrics(vrm);
+  try {
+    for (const item of ["sweater", "cardigan", "tshirt", "dress"]) {
+      const layer = mountSleeves(vrm, metrics, item);
+      try {
+        const { geometry, skeleton } = layer.mesh;
+        const position = geometry.getAttribute("position"), normal = geometry.getAttribute("normal");
+        const weight = geometry.getAttribute("skinWeight"), bone = geometry.getAttribute("skinIndex");
+        const point = (i: number) => new THREE.Vector3().fromBufferAttribute(position, i);
+        const direction = (i: number) => new THREE.Vector3().fromBufferAttribute(normal, i);
+        for (const arm of ["leftUpperArm", "rightUpperArm"] as const) {
+          const upper = vrm.humanoid.getRawBoneNode(arm);
+          const group = geometry.groups.find(g => g.materialIndex === layer.sleeveIndex(arm));
+          if (!upper || !group || !geometry.index) throw new Error(item + " 위팔이 없습니다.");
+          const first = geometry.index.getX(group.start);
+          // 소매산 세 단면과 그 다음 단면. 원피스는 네 번째 단면이 바로 소맷단이다.
+          const last = group.count / (32 * 6);
+          expect(last).toBeGreaterThanOrEqual(3);
+          for (let level = 0; level <= 3; level++) {
+            const start = first + level * 33;
+            const center = new THREE.Vector3();
+            for (let i = 0; i < 32; i++) center.add(point(start + i));
+            center.divideScalar(32);
+            expect(direction(start).distanceTo(direction(start + 32))).toBeLessThan(1e-6);
+            const cap = 1 - THREE.MathUtils.smoothstep(level / 8, 0, 0.3);
+            let error = 0;
+            for (let i = 0; i < 32; i++) {
+              const vertex = start + i, n = direction(vertex);
+              const along = point(level === last ? vertex : vertex + 33).sub(point(level ? vertex - 33 : vertex)).normalize();
+              const around = point(start + (i + 1) % 32).sub(point(start + (i + 31) % 32)).normalize();
+              error = Math.max(error, Math.abs(n.dot(along)), Math.abs(n.dot(around)), Math.abs(n.length() - 1));
+              expect(n.dot(point(vertex).sub(center))).toBeGreaterThan(0);
+              let armWeight = 0;
+              for (let k = 0; k < 4; k++) {
+                if (skeleton.bones[bone.getComponent(vertex, k)] === upper) armWeight += weight.getComponent(vertex, k);
+              }
+              expect(armWeight).toBeCloseTo(1 - 0.84 * cap, 6);
+            }
+            // 월드 높이에서 몇 ㎜ 간격인 점을 Float32로 저장한 뒤 차분한 오차만 허용한다.
+            expect(error, [item, arm, level].join(" ")).toBeLessThan(5e-5);
+          }
+        }
+      } finally {
+        layer.dispose();
+      }
+    }
+  } finally {
+    VRMUtils.deepDispose(vrm.scene);
+  }
+});
+
+// 광선마다 전체 캐릭터를 다시 스키닝하지 않도록 해당 재질의 현재 삼각형만 한 번 읽는다.
+function posedTriangles(mesh: THREE.SkinnedMesh, materialIndex: number) {
+  const { groups, index } = mesh.geometry;
+  const count = index?.count ?? mesh.geometry.getAttribute("position").count;
+  const triangles: THREE.Triangle[] = [];
+  const points: THREE.Vector3[] = [];
+  const point = (offset: number) => {
+    const i = index?.getX(offset) ?? offset;
+    return points[i] ??= mesh.getVertexPosition(i, new THREE.Vector3()).applyMatrix4(mesh.matrixWorld);
+  };
+  for (const group of groups.length ? groups : [{ start: 0, count, materialIndex: 0 }]) {
+    if ((group.materialIndex ?? 0) !== materialIndex) continue;
+    for (let i = group.start; i < group.start + group.count; i += 3) {
+      triangles.push(new THREE.Triangle(point(i), point(i + 1), point(i + 2)));
+    }
+  }
+  return triangles;
+}
+
+function firstRadius(ray: THREE.Ray, triangles: THREE.Triangle[]) {
+  const hit = new THREE.Vector3();
+  let radius = Infinity;
+  for (const { a, b, c } of triangles) {
+    if (ray.intersectTriangle(a, b, c, false, hit)) radius = Math.min(radius, hit.distanceTo(ray.origin));
+  }
+  return radius;
+}
+
+it("루미의 단독 스웨터와 가디건을 같은 자세로 입혀 위팔 네 곳의 16방향 여유를 비교한다", async context => {
+  const vrm = await loadFixtureVrm("sample.vrm");
+  const metrics = measureStudioVrmWardrobeMetrics(vrm);
+  const sweater = mountSleeves(vrm, metrics, "sweater");
+  const cardigan = mountSleeves(vrm, metrics, "cardigan");
+  const report: string[] = [];
+  try {
+    for (const [drop, forward] of [[0, 0], [1.22, 0], [0.12, 1.1], [-0.72, 0]] as const) {
+      for (const side of ["left", "right"] as const) {
+        const arm = vrm.humanoid.getNormalizedBoneNode(side === "left" ? "leftUpperArm" : "rightUpperArm");
+        if (!arm) throw new Error("위팔 관절 누락");
+        const sign = side === "left" ? -1 : 1;
+        arm.rotation.set(0, sign * forward, sign * drop);
+      }
+      // 팔꿈치를 겨냥하는 루미의 어깨 보조 본도 같은 자세에 놓고 잰다.
+      for (let frame = 0; frame < 2; frame++) {
+        vrm.update(0);
+        vrm.scene.updateMatrixWorld(true);
+      }
+      const skin: THREE.Triangle[] = [];
+      vrm.scene.traverse(node => {
+        if (!(node instanceof THREE.SkinnedMesh)) return;
+        const materials: THREE.Material[] = Array.isArray(node.material) ? node.material : [node.material];
+        const index = materials.findIndex(material => material.name === "Body_00_SKIN");
+        if (index >= 0) skin.push(...posedTriangles(node, index));
+      });
+      expect(skin.length).toBeGreaterThan(0);
+      for (const [arm, elbow] of [["leftUpperArm", "leftLowerArm"], ["rightUpperArm", "rightLowerArm"]] as const) {
+        const a = vrm.humanoid.getRawBoneNode(arm)?.getWorldPosition(new THREE.Vector3());
+        const b = vrm.humanoid.getRawBoneNode(elbow)?.getWorldPosition(new THREE.Vector3());
+        if (!a || !b) throw new Error("위팔 측정 축 누락");
+        const axis = b.clone().sub(a).normalize();
+        const armLimit = a.distanceTo(b) * 0.45;
+        const across = new THREE.Vector3(0, 1, 0).cross(axis).normalize();
+        const inner = posedTriangles(sweater.mesh, sweater.sleeveIndex(arm));
+        const outer = posedTriangles(cardigan.mesh, cardigan.sleeveIndex(arm));
+        for (const t of [0.125, 0.2, 0.25, 0.32]) {
+          const label = [arm, drop, forward, t].join(" ");
+          let gap = Infinity, sweaterEase = Infinity, cardiganEase = Infinity, samples = 0;
+          const origin = a.clone().lerp(b, t);
+          for (let i = 0; i < 16; i++) {
+            const ray = new THREE.Ray(origin, across.clone().applyAxisAngle(axis, i * Math.PI / 8));
+            const knit = firstRadius(ray, inner), jacket = firstRadius(ray, outer);
+            expect(Number.isFinite(knit + jacket), label + " 방향 " + i).toBe(true);
+            gap = Math.min(gap, jacket - knit);
+            // 원본 옷 아래 피부가 비어 있으면 먼 몸통의 반대쪽 면을 위팔로 세지 않는다.
+            const body = firstRadius(ray, skin);
+            if (body > armLimit) continue;
+            samples++;
+            sweaterEase = Math.min(sweaterEase, knit - body);
+            cardiganEase = Math.min(cardiganEase, jacket - body);
+          }
+          expect(gap, label).toBeGreaterThan(0);
+          const mm = (value: number) => (value * 1000).toFixed(2);
+          const ease = samples ? mm(sweaterEase) + "/" + mm(cardiganEase) : "피부 표본 없음";
+          report.push(label + " 소매 차이 " + mm(gap) + "㎜, 피부 여유 " + ease + " (" + samples + "/16)");
+        }
+      }
+    }
+    await context.annotate("위팔·내림·전방·길이 비율별 최솟값 (스웨터/가디건, ㎜)\n" + report.join("\n"));
+  } finally {
+    sweater.dispose();
+    cardigan.dispose();
+    VRMUtils.deepDispose(vrm.scene);
+  }
+});
 
 // 재배포가 허용된 CC0 시부를 사용한다. VRoidPreset의 AvatarSample_B는 LICENSES.md에 따라 제외했다.
 it.each(["sample.vrm", "Sendagaya_Shibu.vrm"])("%s에서 팔을 내리면 반팔 소매 전체가 위팔을 따른다", async (filename) => {
