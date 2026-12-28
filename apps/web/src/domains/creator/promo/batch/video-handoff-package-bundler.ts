@@ -33,7 +33,32 @@ export interface VideoHandoffPrevisRef {
   readonly noteKo?: string;
 }
 export interface VideoHandoffAnimaticAsset { readonly fileName: string; readonly bytes: Uint8Array; readonly mimeType?: string }
-export interface VideoHandoffKeyframeAsset { readonly panelId: string; readonly pngBytes: Uint8Array }
+export interface VideoHandoffKeyframeAsset {
+  readonly panelId: string;
+  readonly pngBytes: Uint8Array;
+  readonly extension?: "png" | "jpg" | "webp";
+}
+const KEYFRAME_DATA_URL_RE = /^data:image\/(png|jpeg|webp);base64,([A-Za-z0-9+/]+={0,2})$/u;
+
+/** 프로젝트 컷의 data URL 이미지를 외부 영상 툴 인계용 키프레임 바이트로 디코딩한다. */
+export function extractProjectKeyframeAssets(project: PromoProject): VideoHandoffKeyframeAsset[] {
+  const assets: VideoHandoffKeyframeAsset[] = [];
+  for (const panel of project.panels) {
+    const match = KEYFRAME_DATA_URL_RE.exec(panel.src.trim());
+    if (!match?.[1] || !match[2]) continue;
+    try {
+      const binary = atob(match[2]);
+      const bytes = new Uint8Array(binary.length);
+      for (let i = 0; i < binary.length; i += 1) bytes[i] = binary.charCodeAt(i);
+      if (bytes.byteLength === 0) continue;
+      const extension = match[1] === "jpeg" ? "jpg" : match[1] === "webp" ? "webp" : "png";
+      assets.push({ panelId: panel.id, pngBytes: bytes, extension });
+    } catch {
+      // 손상된 컷 데이터 URL은 건너뛰어 나머지 인계 파일을 보존한다.
+    }
+  }
+  return assets;
+}
 export interface VideoHandoffBundleOptions {
   readonly sourceLocale?: string;
   readonly locales?: readonly string[];
@@ -217,7 +242,10 @@ export function buildVideoHandoffPackageFiles(
     }
   }
   if (options.animatic) files[`animatic/${sanitizePromoFileSegment(options.animatic.fileName, "animatic.webm")}`] = options.animatic.bytes;
-  for (const frame of options.keyframes ?? []) files[`animatic/keyframes/${sanitizePromoFileSegment(frame.panelId, "cut")}.png`] = frame.pngBytes;
+  for (const frame of options.keyframes ?? []) {
+    const ext = frame.extension ?? "png";
+    files[`animatic/keyframes/${sanitizePromoFileSegment(frame.panelId, "cut")}.${ext}`] = frame.pngBytes;
+  }
   if (options.previsRef) files["previs-3d/camera-reference.json"] = JSON.stringify({ schema: "toonstudio.previs-camera-reference", ...options.previsRef, noteKo: options.previsRef.noteKo ?? "원본 3D 재렌더 서버 없이 카메라·파일 참조 정보만 담았어요." }, null, 2);
   files["rights-manifest.json"] = JSON.stringify({ schema: "toonstudio.handoff-rights-manifest", ...rightsGate, honestNoticeKo: PROMO_BRAND_BATCH_HONEST_NOTICE_KO }, null, 2);
   files["README-HANDOFF.txt"] = [
@@ -226,6 +254,8 @@ export function buildVideoHandoffPackageFiles(
     "- shotlist/shotlist.csv, shotlist/shotlist.json",
     "- timeline/markers.edl (CMX 3600), timeline/project-handoff.json",
     "- subtitles/captions.<locale>.srt, .vtt",
+    ...(options.animatic ? [`- animatic/${sanitizePromoFileSegment(options.animatic.fileName, "animatic.webm")}`] : []),
+    ...((options.keyframes?.length ?? 0) > 0 ? [`- animatic/keyframes/* (${options.keyframes!.length}컷 원본 이미지)`] : []),
     ...(options.previsRef ? ["- previs-3d/camera-reference.json"] : []),
     "- rights-manifest.json", "", `권리 점검 판정: ${rightsGate.decision} (${rightsGate.summaryKo})`, "",
   ].join("\n");

@@ -41,6 +41,7 @@ export interface MotionBookSerialAssetInput
   extends Pick<SerialReverseAssetMetadata, "assetId" | "name" | "role" | "contentHash" | "palette"> {
   readonly episode?: string;
   readonly imageUrl?: string;
+  readonly imageDataUrl?: string;
   readonly normalizedBounds?: Rect2D;
   readonly opacity?: number;
 }
@@ -51,6 +52,7 @@ export interface MotionBookResolvedPlaneAsset {
   readonly name: string;
   readonly role: SerialReverseAssetRole;
   readonly imageUrl?: string;
+  readonly imageDataUrl?: string;
   readonly palette: readonly string[];
 }
 
@@ -156,12 +158,13 @@ export function mapSerialAssetsToParallaxLayers(
         asset.opacity,
       ),
     );
+    const resolvedImage = asset.imageDataUrl ?? asset.imageUrl;
     resolvedByPlane[targetPlane] = {
       planeId: targetPlane,
       assetId: asset.assetId,
       name: asset.name,
       role: asset.role,
-      imageUrl: asset.imageUrl,
+      ...(resolvedImage ? { imageUrl: resolvedImage, imageDataUrl: resolvedImage } : {}),
       palette: asset.palette,
     };
   }

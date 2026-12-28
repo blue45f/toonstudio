@@ -20,6 +20,8 @@ export interface EpisodeSource {
   readonly format?: EpisodeSourceFormat;
 }
 
+export type EpisodeSourceInput = EpisodeSource;
+
 export interface AnalysisEvidence {
   readonly episodeNumber: number;
   readonly episodeTitle: string;

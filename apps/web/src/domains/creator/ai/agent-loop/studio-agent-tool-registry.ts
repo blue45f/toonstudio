@@ -33,6 +33,7 @@ export const RISK_CLASS_BADGE_KO: Readonly<Record<StudioAgentToolRiskClass, stri
 export const AGENT_TOOL_NAMES = [
   "studio.local.preflight_check",
   "studio.local.reverse_check",
+  "studio.local.assemble_storyboard_cuts",
   "studio.account.status",
   "studio.account.list_projects",
   "studio.account.list_sessions",
@@ -78,6 +79,20 @@ const LocalPreflightInputSchema = z
 const LocalReverseCheckInputSchema = z
   .object({
     scriptText: z.string().max(12_000),
+    dryRun: dryRunSchema,
+  })
+  .strict();
+
+const LocalAssembleStoryboardCutsInputSchema = z
+  .object({
+    operationId: operationIdSchema,
+    scriptText: z
+      .string()
+      .max(12_000)
+      .refine((value) => value.trim().length > 0, "조립할 장면 대본을 입력해 주세요."),
+    mode: z.enum(["append", "replace"]).default("append"),
+    canvasWidth: z.number().int().min(320).max(4096).optional(),
+    sceneCountHint: z.number().int().min(2).max(10).optional(),
     dryRun: dryRunSchema,
   })
   .strict();
@@ -198,6 +213,21 @@ export const AGENT_TOOL_REGISTRY: Readonly<Record<StudioAgentToolName, StudioAge
       requiresCreditLimit: false,
       mcpContract: false,
       inputSchema: LocalReverseCheckInputSchema,
+    }),
+    "studio.local.assemble_storyboard_cuts": defineTool({
+      name: "studio.local.assemble_storyboard_cuts",
+      labelKo: "초안 → 캔버스 콘티 컷 조립",
+      descriptionKo: "대본·초안을 컷 프레임, 매칭 배경, 포즈 가이드, 말풍선으로 비파괴 조립해요. 미리보기 승인 후 적용하며 원클릭 되돌리기를 지원해요.",
+      targetLabelKo: "현재 페이지 캔버스(기기 안 · ₩0)",
+      riskClass: "local-mutation",
+      scope: "local",
+      mutation: true,
+      requiresDryRun: true,
+      requiresExpectedRevision: false,
+      requiresExternalConsent: false,
+      requiresCreditLimit: false,
+      mcpContract: false,
+      inputSchema: LocalAssembleStoryboardCutsInputSchema,
     }),
     "studio.account.status": defineTool({
       name: "studio.account.status",

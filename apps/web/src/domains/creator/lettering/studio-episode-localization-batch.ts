@@ -100,7 +100,23 @@ export interface EpisodeLocalizationBatchResult<P extends DialogueTranslatePageL
   readonly createdAtIso: string;
 }
 
-export interface EpisodeLocalizationExportBundle { readonly manifestJson: string; readonly pagesByLocaleJson: string; readonly csv: string; readonly xliffByLocale: Readonly<Record<string, string>>; }
+export interface EpisodeLocalizationCompositeImageEntry {
+  readonly pageId: string;
+  readonly pageIndex: number;
+  readonly format: "png" | "webp";
+  readonly mimeType: "image/png" | "image/webp";
+  readonly width: number;
+  readonly height: number;
+  readonly bytes: Uint8Array;
+}
+
+export interface EpisodeLocalizationExportBundle {
+  readonly manifestJson: string;
+  readonly pagesByLocaleJson: string;
+  readonly csv: string;
+  readonly xliffByLocale: Readonly<Record<string, string>>;
+  readonly compositeImagesByLocale?: Readonly<Record<string, readonly EpisodeLocalizationCompositeImageEntry[]>>;
+}
 
 /** korean-ppocrv5-mobile-rec.onnx 사전(한글 11,504 · 영문 52 · 가나 0 · 한자 0)과 세로쓰기(비율 2.5) 건너뛰기 기준을 정직하게 반영. */
 export function describeSourceOcrRouting(sourceLocale: string, verticalWriting: boolean): SourceOcrRoutingGuide {
@@ -373,9 +389,30 @@ const escapeXml = (value: string) =>
 /** 일괄 현지화 결과를 manifest JSON, 언어별 페이지 JSON, CSV, XLIFF 1.2 묶음으로 직렬화한다. */
 export function buildEpisodeLocalizationExportBundle<P extends DialogueTranslatePageLike>(
   result: EpisodeLocalizationBatchResult<P>,
-  options: { readonly includeUtf8Bom?: boolean; readonly originalName?: string } = {},
+  options: {
+    readonly includeUtf8Bom?: boolean;
+    readonly originalName?: string;
+    readonly compositeImagesByLocale?: Readonly<Record<string, readonly EpisodeLocalizationCompositeImageEntry[]>>;
+  } = {},
 ): EpisodeLocalizationExportBundle {
-  const manifestJson = JSON.stringify({ schema: "toonstudio.episode-localization-bundle", version: 1, createdAt: result.createdAtIso, sourceLocale: result.sourceLocale, targetLocales: result.targetLocales, itemCount: result.sourceItems.length, ocrIssues: result.ocrIssues, localeSummaries: result.localeSummaries }, null, 2);
+  const compositeImageCount = options.compositeImagesByLocale
+    ? Object.values(options.compositeImagesByLocale).reduce((sum, list) => sum + list.length, 0)
+    : 0;
+  const manifestJson = JSON.stringify(
+    {
+      schema: "toonstudio.episode-localization-bundle",
+      version: 1,
+      createdAt: result.createdAtIso,
+      sourceLocale: result.sourceLocale,
+      targetLocales: result.targetLocales,
+      itemCount: result.sourceItems.length,
+      ...(compositeImageCount > 0 ? { compositeImageCount } : {}),
+      ocrIssues: result.ocrIssues,
+      localeSummaries: result.localeSummaries,
+    },
+    null,
+    2,
+  );
 
   const pagesByLocaleJson = JSON.stringify(result.pagesByLocale, null, 2);
   const header = ["pageId", "pageIndex", "elementId", "type", "origin", result.sourceLocale, ...result.targetLocales];
@@ -407,13 +444,19 @@ export function buildEpisodeLocalizationExportBundle<P extends DialogueTranslate
       `    <body>`, ...units, `    </body>`, `  </file>`, `</xliff>`,
     ].join("\n");
   }
-  return { manifestJson, pagesByLocaleJson, csv, xliffByLocale };
+  return {
+    manifestJson,
+    pagesByLocaleJson,
+    csv,
+    xliffByLocale,
+    ...(options.compositeImagesByLocale ? { compositeImagesByLocale: options.compositeImagesByLocale } : {}),
+  };
 }
 
 /** 동적 import("fflate")로만 압축 모듈을 불러와 내보내기 묶음을 ZIP 바이트로 만든다. */
 export async function buildEpisodeLocalizationZipBytes(bundle: EpisodeLocalizationExportBundle): Promise<Uint8Array> {
   const { zipSync, strToU8 } = await import("fflate");
-  const entries: Record<string, Uint8Array> = {
+  const entries: Record<string, Uint8Array | [Uint8Array, { level: 0 }]> = {
     "manifest.json": strToU8(bundle.manifestJson),
     "pages-by-locale.json": strToU8(bundle.pagesByLocaleJson),
     "translations.csv": strToU8(bundle.csv),
@@ -421,6 +464,19 @@ export async function buildEpisodeLocalizationZipBytes(bundle: EpisodeLocalizati
   for (const [locale, xml] of Object.entries(bundle.xliffByLocale)) {
     const safeLocale = locale.replace(/[^A-Za-z0-9_-]+/gu, "_").slice(0, 48) || "locale";
     entries[`xliff/${safeLocale}.xlf`] = strToU8(xml);
+  }
+  if (bundle.compositeImagesByLocale) {
+    for (const [locale, images] of Object.entries(bundle.compositeImagesByLocale)) {
+      const safeLocale = locale.replace(/[^A-Za-z0-9_-]+/gu, "_").slice(0, 48) || "locale";
+      images.forEach((img, index) => {
+        const pageNum = String(
+          Number.isInteger(img.pageIndex) && img.pageIndex >= 0 ? img.pageIndex + 1 : index + 1,
+        ).padStart(2, "0");
+        const ext = img.format === "webp" ? "webp" : "png";
+        // PNG/WebP는 이미 압축된 포맷이므로 STORE(level: 0)로 묶어 불필요한 CPU 비용을 막는다.
+        entries[`images/${safeLocale}/page-${pageNum}.${ext}`] = [img.bytes, { level: 0 }];
+      });
+    }
   }
   return zipSync(entries, { level: 6 });
 }

@@ -13,6 +13,12 @@ import {
   type StudioAgentToolTransport,
 } from "./studio-agent-plan-runner";
 import { createStudioAgentReceiptStore, type AgentReceiptDatabase } from "./studio-agent-receipt-store";
+import {
+  appendStoryboardAssemblyStep,
+  extractStoryboardPreview,
+  extractStoryboardResult,
+  readSavedReverseWorldviewCharacters,
+} from "./studio-agent-storyboard-step";
 
 function createInMemoryStore() {
   const map = new Map<string, string>();
@@ -239,6 +245,9 @@ describe("studio-agent-plan-runner", () => {
       signal: new AbortController().signal,
     });
     expect(executed.ok).toBe(true);
+    if (executed.ok) {
+      expect((executed.output as { content?: string }).content).toBe("좋아, 출발하자.");
+    }
     expect(fetchMock).toHaveBeenCalledTimes(1);
     const [, init] = fetchMock.mock.calls[0]!;
     const body = JSON.parse(String(init?.body)) as Record<string, unknown>;
@@ -263,5 +272,109 @@ describe("studio-agent-plan-runner", () => {
     plan = await runner.executeStep(plan, step.id);
     expect(plan.phase).toBe("conflict");
     expect(plan.steps[0]!.verificationStatus).toBe("conflict");
+  });
+
+  it("surfaces generatedText on generate_text step completion while keeping raw text out of receipts", async () => {
+    const { store, map } = createInMemoryStore();
+    const fetchMock = vi.fn<typeof fetch>().mockResolvedValue(
+      new Response(JSON.stringify({ content: "서준: 옥상에서 만나.\n유나: 알겠어요." }), {
+        status: 200,
+        headers: { "Content-Type": "application/json" },
+      }),
+    );
+    const transport = createStudioAgentAccountTransport({ fetchImpl: fetchMock });
+    const runner = createStudioAgentPlanRunner({ transport, receiptStore: store });
+    const step = createAgentPlanStep({
+      toolName: "studio.account.generate_text",
+      args: {
+        presetId: "webtoon-dialogue",
+        language: "ko",
+        values: { scene: "옥상 약속" },
+        maxCredits: 0,
+      },
+    });
+    let plan = createCustomStudioAgentPlan({ prompt: "대사 생성", steps: [step] });
+    plan = await runner.previewStep(plan, step.id);
+    plan = setStepConsent(plan, step.id, true);
+    plan = await runner.executeStep(plan, step.id);
+
+    expect(plan.steps[0]!.status).toBe("verified");
+    expect(plan.steps[0]!.generatedText).toBe("서준: 옥상에서 만나.\n유나: 알겠어요.");
+    const storedReceiptJson = [...map.values()].join("\n");
+    expect(storedReceiptJson).not.toContain("옥상에서 만나");
+  });
+
+  it("gates studio.local.assemble_storyboard_cuts behind dryRun preview and returns nextPage + previousPageSnapshot after approval", async () => {
+    const basePage = {
+      id: "page-runner-1",
+      bg: "#ffffff",
+      bgGrad: null,
+      canvasW: 720,
+      canvasH: 1080,
+      elements: [],
+    };
+    const transport = createStudioAgentAccountTransport({
+      fetchImpl: vi.fn<typeof fetch>(),
+      activePage: basePage,
+      storyboardContext: {
+        listLocations: async () => [],
+        listPosePresets: async () => [],
+        listSerialMetadata: async () => [],
+        loadWorldviewCharacters: () => [],
+      },
+    });
+    const runner = createStudioAgentPlanRunner({ transport });
+    let plan = createCustomStudioAgentPlan({ prompt: "1컷\n서준: 출발하자.", steps: [] });
+    plan = appendStoryboardAssemblyStep(plan, { scriptText: "1컷\n서준: 출발하자.\n\n2컷\n유나: 네!" });
+    const stepId = plan.steps[0]!.id;
+
+    // 미리보기 없이 실행 시 차단
+    const blocked = await runner.executeStep(plan, stepId);
+    expect(blocked.steps[0]!.errorCode).toBe("dry_run_required");
+
+    // dryRun 미리보기
+    plan = await runner.previewStep(plan, stepId);
+    expect(plan.steps[0]!.status).toBe("previewed");
+    expect(extractStoryboardPreview(plan.steps[0]!.dryRunPreview?.previewData)?.addedFrameCount).toBe(2);
+
+    // 명시 승인 실행
+    plan = await runner.executeStep(plan, stepId);
+    expect(plan.steps[0]!.status).toBe("verified");
+    const result = extractStoryboardResult(plan.steps[0]!.resultOutput);
+    expect(result?.addedFrameCount).toBe(2);
+    expect(result?.previousPageSnapshot).toEqual(basePage);
+  });
+
+  it("reads saved reverse-worldview character hints from storage cleanly and falls back safely on corrupt JSON", () => {
+    const kv = new Map<string, string>();
+    const fakeStorage: Storage = {
+      get length() {
+        return kv.size;
+      },
+      clear: () => kv.clear(),
+      getItem: (key) => kv.get(key) ?? null,
+      key: (index) => [...kv.keys()][index] ?? null,
+      removeItem: (key) => {
+        kv.delete(key);
+      },
+      setItem: (key, value) => {
+        kv.set(key, value);
+      },
+    };
+
+    kv.set("toonstudio:reverse-worldview-snapshot", "{not-json");
+    expect(readSavedReverseWorldviewCharacters(fakeStorage)).toEqual([]);
+
+    kv.set(
+      "toonstudio:reverse-worldview-snapshot",
+      JSON.stringify({
+        voiceFingerprints: [{ characterName: "유나", dominantRegister: "해요체" }],
+        characters: [{ name: "서준" }],
+      }),
+    );
+    expect(readSavedReverseWorldviewCharacters(fakeStorage)).toEqual([
+      { name: "유나", dominantRegister: "해요체" },
+      { name: "서준" },
+    ]);
   });
 });

@@ -2,15 +2,20 @@
  * 독자 참여형 분기 플롯 플래너 & 선택 시뮬레이터 탭.
  */
 
-import { AlertTriangle, Check, CheckCircle2, Download, ExternalLink, Plus, RotateCcw, Trash2 } from "lucide-react";
-import type { JSX } from "react";
+import { AlertTriangle, BookOpen, Check, CheckCircle2, Download, ExternalLink, Link2, Plus, RotateCcw, Trash2 } from "lucide-react";
+import { useEffect, useRef, useState, type JSX } from "react";
 
+import { copyText } from "@/shared/lib/copy-text";
 import {
   fromMotionPlot,
   saveMotionPlotHandoff,
   toCuttoonGraph,
 } from "../branching-cuttoon/branching-narrative-adapter";
 import { serializeBranchingCuttoon } from "../branching-cuttoon/model";
+import {
+  sanitizeReaderGraphId,
+  saveLocalBranchingPreviewDraft,
+} from "../branching-reader/branching-reader-storage";
 
 import {
   addCliffhangerChoice,
@@ -40,8 +45,52 @@ export interface MotionBranchingPlotTabProps {
 export function MotionBranchingPlotTab(props: MotionBranchingPlotTabProps): JSX.Element | null {
   const { isKo, episode, branchingGraph, dagValidation, simPath, btnClass } = props;
   const pick = (ko: string, en: string) => (isKo ? ko : en);
+  const [readerLinkCopied, setReaderLinkCopied] = useState(false);
+  const copyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => () => {
+    if (copyTimerRef.current !== null) {
+      clearTimeout(copyTimerRef.current);
+      copyTimerRef.current = null;
+    }
+  }, []);
   const cliffNode = branchingGraph.nodes.find((node) => node.id === branchingGraph.cliffhangerNodeId);
   if (!cliffNode) return null;
+
+  const readerGraphId = sanitizeReaderGraphId(episode.id || branchingGraph.episodeId || "draft-main");
+  const readerPreviewPath = `/read/branching/${encodeURIComponent(readerGraphId)}?preview=local`;
+
+  const savePreviewAndOpenReader = (): void => {
+    const unified = fromMotionPlot(branchingGraph);
+    saveLocalBranchingPreviewDraft(
+      typeof window !== "undefined" ? window.localStorage : null,
+      readerGraphId,
+      unified,
+    );
+    if (typeof window !== "undefined") {
+      window.location.assign(readerPreviewPath);
+    }
+  };
+
+  const savePreviewAndCopyReaderLink = async (): Promise<void> => {
+    const unified = fromMotionPlot(branchingGraph);
+    saveLocalBranchingPreviewDraft(
+      typeof window !== "undefined" ? window.localStorage : null,
+      readerGraphId,
+      unified,
+    );
+    const origin = typeof window !== "undefined" ? window.location.origin : "";
+    const ok = await copyText(`${origin}${readerPreviewPath}`);
+    if (ok) {
+      setReaderLinkCopied(true);
+      if (copyTimerRef.current !== null) {
+        clearTimeout(copyTimerRef.current);
+      }
+      copyTimerRef.current = setTimeout(() => {
+        copyTimerRef.current = null;
+        setReaderLinkCopied(false);
+      }, 2200);
+    }
+  };
 
   const simCurrentId = simPath.at(-1) ?? branchingGraph.rootNodeId;
   const simCurrentNode =
@@ -301,6 +350,26 @@ export function MotionBranchingPlotTab(props: MotionBranchingPlotTabProps): JSX.
               >
                 <Download size={14} aria-hidden="true" />
                 {pick("컷툰 형식 내보내기", "Export Cuttoon JSON")}
+              </button>
+              <button
+                type="button"
+                data-testid="branching-open-public-reader"
+                onClick={savePreviewAndOpenReader}
+                className={`${btnClass} border border-accent/45 bg-accent-soft text-fg hover:border-accent`}
+              >
+                <BookOpen size={14} aria-hidden="true" />
+                {pick("공개 독자 리더 미리보기", "Preview in Reader")}
+              </button>
+              <button
+                type="button"
+                data-testid="branching-copy-reader-link"
+                onClick={() => void savePreviewAndCopyReaderLink()}
+                className={`${btnClass} border border-line bg-card text-fg hover:border-accent/50`}
+              >
+                <Link2 size={14} aria-hidden="true" />
+                {readerLinkCopied
+                  ? pick("리더 링크 복사됨", "Reader Link Copied")
+                  : pick("리더 링크 복사", "Copy Reader Link")}
               </button>
               <button
                 type="button"

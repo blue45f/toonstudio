@@ -183,6 +183,39 @@ export function validateSourceDimensions(width: number, height: number): void {
   }
 }
 
+/**
+ * `object-contain` 미리보기 요소의 클릭 좌표를 실제 원본 이미지 픽셀 좌표로 변환한다.
+ * 레터박스 여백을 클릭하면 `null` 을 돌려줘 가장자리 픽셀 오클램핑을 막는다.
+ */
+export function mapObjectContainClickToSourcePoint(
+  clientX: number,
+  clientY: number,
+  rect: Pick<DOMRectReadOnly, "left" | "top" | "width" | "height">,
+  sourceSize: { readonly width: number; readonly height: number },
+): { readonly x: number; readonly y: number } | null {
+  if (sourceSize.width <= 0 || sourceSize.height <= 0) return null;
+  if (rect.width <= 0 || rect.height <= 0) {
+    return {
+      x: Math.round(sourceSize.width * 0.5),
+      y: Math.round(sourceSize.height * 0.5),
+    };
+  }
+  const scale = Math.min(rect.width / sourceSize.width, rect.height / sourceSize.height);
+  const renderedWidth = sourceSize.width * scale;
+  const renderedHeight = sourceSize.height * scale;
+  const offsetX = (rect.width - renderedWidth) / 2;
+  const offsetY = (rect.height - renderedHeight) / 2;
+  const localX = clientX - rect.left - offsetX;
+  const localY = clientY - rect.top - offsetY;
+  if (localX < 0 || localX > renderedWidth || localY < 0 || localY > renderedHeight) {
+    return null;
+  }
+  return {
+    x: Math.max(0, Math.min(sourceSize.width - 1, Math.round((localX / renderedWidth) * sourceSize.width))),
+    y: Math.max(0, Math.min(sourceSize.height - 1, Math.round((localY / renderedHeight) * sourceSize.height))),
+  };
+}
+
 export function computeMaskBoundingBox(
   mask: Uint8Array,
   width: number,
@@ -523,45 +556,21 @@ export async function saveExtractedPropStamp(
     JSON.stringify({ revision: REVERSE_EXTRACTED_STAMPS_REVISION, records: next }),
   );
   if (options.syncSerialStore !== false && result.role === "serial-prop") {
-    await saveSerialReverseAssetMetadata(extractedSerialPropInput(result), options.serialStore);
+    await saveSerialReverseAssetMetadata(
+      {
+        assetId: result.stampId,
+        contentHash: result.contentHash,
+        name: result.name,
+        role: "serial-prop",
+        tags: ["slimsam-stamp"],
+        palette: result.palette.map((swatch) => swatch.hex),
+        sourceRights: result.sourceRights,
+        now: () => result.savedAt,
+      },
+      options.serialStore,
+    );
   }
   return result;
-}
-
-/** Restore only an absent sidecar for a locally retained, byte-verified prop stamp. */
-export async function recoverExtractedSerialPropMetadata(
-  stampId: string,
-  contentHash: string,
-  options: { readonly store?: StudioAsyncKeyValueStore; readonly serialStore?: SerialReverseAssetWriteDatabase } = {},
-) {
-  const stamp = (await listExtractedPropStamps(options.store)).find(
-    item => item.stampId === stampId && item.contentHash === contentHash && item.role === "serial-prop",
-  );
-  if (!stamp || stamp.stampId !== `prop-${stamp.contentHash.slice(7, 23)}`) {
-    throw new PropExtractorError("invalid-source", "등록하려는 로컬 스탬프의 원본을 확인하지 못했어요.");
-  }
-  validateSourceDimensions(stamp.width, stamp.height);
-  const match = SUPPORTED_DATA_URL_RE.exec(stamp.dataUrl);
-  if (!match) throw new PropExtractorError("invalid-source", "저장된 이미지 형식을 확인하지 못했어요.");
-  const binary = atob(match[2]!);
-  const bytes = Uint8Array.from(binary, char => char.charCodeAt(0));
-  if (await sha256PrefixedBytes(bytes) !== stamp.contentHash) {
-    throw new PropExtractorError("invalid-source", "저장된 이미지와 원본 해시가 달라 등록하지 않았어요.");
-  }
-  return saveSerialReverseAssetMetadata(extractedSerialPropInput(stamp), options.serialStore, { insertOnly: true });
-}
-
-function extractedSerialPropInput(result: ExtractedPropResult) {
-  return {
-    assetId: result.stampId,
-    contentHash: result.contentHash,
-    name: result.name,
-    role: "serial-prop" as const,
-    tags: ["slimsam-stamp"],
-    palette: result.palette.map((swatch) => swatch.hex),
-    sourceRights: result.sourceRights,
-    now: () => result.savedAt,
-  };
 }
 
 export async function deleteExtractedPropStamp(

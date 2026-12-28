@@ -19,9 +19,11 @@ import {
 } from "../../export/studio-export-rights-gate";
 import { resolveBrandKitPalette, type BrandKitLogo } from "../../workspace/brand-kit";
 import { getProductStudioBrandKitSqliteRepository, type StudioBrandKitSqliteRepository } from "../../workspace/brand-kit-sqlite-repository";
+import { drawPromoFrame, loadPromoImages, releasePromoTextCache, type PromoImages } from "../promo-canvas";
+import { exportPromoFrames } from "../promo-frame-export";
 import { localizePromoProject, planPromoLocale } from "../promo-locale-batch";
 import {
-  PROMO_DEFAULT_PRESENTATION, PROMO_FPS, promoSrt, promoTimeline, promoVtt,
+  PROMO_DEFAULT_PRESENTATION, PROMO_FPS, promoFrameCount, promoSrt, promoTimeline, promoVtt,
   type PromoMotion, type PromoProject, type PromoRatio,
 } from "../promo-model";
 import { createFallbackTextMeasurer, packPromoBatchZip } from "./promo-batch-zip";
@@ -103,6 +105,12 @@ export interface PromoBrandBatchRunOptions {
   readonly includeStale?: boolean;
   readonly measurer?: BubbleTextMeasurer;
   readonly preferredCodec?: CutsPreferredCodec;
+  readonly renderWebCodecsVideo?: (
+    project: PromoProject,
+    job: PromoBrandBatchJob,
+    signal: AbortSignal,
+    onProgress: (ratio: number) => void,
+  ) => Promise<Blob | null>;
   readonly recordVideoFallback?: (project: PromoProject, signal: AbortSignal, onProgress: (ratio: number) => void) => Promise<Blob>;
   readonly maxSimulatedFrames?: number;
   readonly encodeJob?: PromoBrandBatchEncodeHook;
@@ -120,6 +128,10 @@ function stableHashHex(value: string): string {
 
 const validHex = (value: string | null | undefined) =>
   typeof value === "string" && HEX_COLOR_RE.test(value) ? value.toLowerCase() : null;
+
+function isAbortError(error: unknown): boolean {
+  return typeof error === "object" && error !== null && "name" in error && (error as { readonly name?: unknown }).name === "AbortError";
+}
 
 function decodeLogoDataUrl(logo: BrandKitLogo | null): PromoBrandBatchJobResult["logoFile"] {
   const match = logo ? DATA_URL_IMAGE_RE.exec(logo.dataUrl) : null;
@@ -255,6 +267,125 @@ export function applyBrandAndLocaleToPromoProject(
   };
 }
 
+interface VideoFrameConstructorLike {
+  new (
+    source: HTMLCanvasElement,
+    init: { readonly timestamp: number; readonly duration?: number },
+  ): { close(): void };
+}
+
+export interface PromoSceneSlideFrameFactory {
+  readonly createFrame: (frameIndex: number, timestampUs: number) => { close(): void };
+  readonly dispose: () => void;
+}
+
+/**
+ * WebCodecs 인코딩 시 실제 씬 슬라이드를 캔버스에 렌더링해 VideoFrame을 생성한다.
+ * VideoFrame·2D 캔버스가 없는 headless/jsdom 환경은 안전 폴백하며, 생성된 프레임은 dispose()에서 close()를 보장한다.
+ */
+export async function createPromoSceneSlideFrameFactory(params: {
+  readonly project: PromoProject;
+  readonly width: number;
+  readonly height: number;
+  readonly sampleFrameCount: number;
+  readonly signal: AbortSignal;
+}): Promise<PromoSceneSlideFrameFactory> {
+  const VideoFrameCtor = (globalThis as { readonly VideoFrame?: VideoFrameConstructorLike }).VideoFrame;
+  const canvas: HTMLCanvasElement | null =
+    typeof document !== "undefined" && typeof document.createElement === "function"
+      ? document.createElement("canvas")
+      : null;
+  let ctx: CanvasRenderingContext2D | null = null;
+  if (canvas) {
+    canvas.width = params.width;
+    canvas.height = params.height;
+    try {
+      ctx = canvas.getContext("2d", { alpha: false });
+    } catch {
+      ctx = null;
+    }
+  }
+
+  let images: PromoImages = new Map();
+  if (ctx && typeof Image !== "undefined") {
+    try {
+      images = await loadPromoImages(params.project, params.signal);
+    } catch (error) {
+      if (params.signal.aborted || (error instanceof Error && error.name === "AbortError")) throw error;
+      images = new Map();
+    }
+  }
+
+  const totalTimelineFrames = Math.max(1, promoFrameCount(params.project));
+  const sampleCount = Math.max(1, params.sampleFrameCount);
+  const frameDurationUs = Math.round(1_000_000 / PROMO_FPS);
+  const openFrames = new Set<() => void>();
+
+  const createFrame = (frameIndex: number, timestampUs: number): { close(): void } => {
+    if (ctx && canvas) {
+      const mappedFrame =
+        sampleCount <= 1
+          ? 0
+          : Math.min(
+              totalTimelineFrames - 1,
+              Math.round((frameIndex / (sampleCount - 1)) * (totalTimelineFrames - 1)),
+            );
+      drawPromoFrame(ctx, params.project, images, mappedFrame, params.width, params.height);
+    }
+
+    if (typeof VideoFrameCtor === "function" && canvas) {
+      try {
+        const frame = new VideoFrameCtor(canvas, {
+          timestamp: timestampUs,
+          duration: frameDurationUs,
+        });
+        let closed = false;
+        const rawClose = frame.close.bind(frame);
+        const closeOnce = () => {
+          if (closed) return;
+          closed = true;
+          openFrames.delete(closeOnce);
+          try {
+            rawClose();
+          } catch {
+            // 이미 닫힌 프레임은 무시한다.
+          }
+        };
+        openFrames.add(closeOnce);
+        try {
+          Object.defineProperty(frame, "close", {
+            configurable: true,
+            value: closeOnce,
+          });
+        } catch {
+          // 비가변 플랫폼 객체라면 원본 close를 유지하고 dispose()에서 한 번 더 안전 정리한다.
+        }
+        return frame;
+      } catch {
+        // 테스트·헤드리스 환경에서 VideoFrame 생성이 불가하면 아래 안전 폴백을 사용한다.
+      }
+    }
+
+    return { close: () => undefined };
+  };
+
+  const dispose = (): void => {
+    for (const closeFrame of [...openFrames]) {
+      closeFrame();
+    }
+    openFrames.clear();
+    if (ctx) {
+      releasePromoTextCache(ctx);
+    }
+    if (canvas) {
+      canvas.width = 0;
+      canvas.height = 0;
+    }
+  };
+
+  return { createFrame, dispose };
+}
+
 async function defaultEncodeBatchJob(
   job: PromoBrandBatchJob,
   localizedProject: PromoProject,
@@ -266,38 +397,98 @@ async function defaultEncodeBatchJob(
   const codec = options.preferredCodec ?? "h264";
   const negotiated = await negotiateWebCodecsVideoConfig({ width: job.width, height: job.height, fps: PROMO_FPS, preferredCodec: codec });
   const cutsPanels = toCutsPanels(localizedProject);
-  const cutsResult = await exportCutsMovingWebtoon(
-    cutsPanels,
-    { targetDurationSec: localizedProject.seconds, width: job.width, height: job.height, fps: PROMO_FPS, preferredCodec: codec },
-    { signal, maxSimulatedFrames: options.maxSimulatedFrames ?? cutsPanels.length * 3, onProgress: (p) => onProgress(Math.min(90, p.percent)) },
-  );
+  const maxSimulatedFrames = options.maxSimulatedFrames ?? cutsPanels.length * 3;
+  const frameFactory =
+    negotiated.backend === "webcodecs"
+      ? await createPromoSceneSlideFrameFactory({
+          project: localizedProject,
+          width: job.width,
+          height: job.height,
+          sampleFrameCount: maxSimulatedFrames,
+          signal,
+        })
+      : null;
+  let cutsResult;
+  try {
+    cutsResult = await exportCutsMovingWebtoon(
+      cutsPanels,
+      { targetDurationSec: localizedProject.seconds, width: job.width, height: job.height, fps: PROMO_FPS, preferredCodec: codec },
+      {
+        signal,
+        maxSimulatedFrames,
+        ...(frameFactory ? { createFrame: frameFactory.createFrame } : {}),
+        onProgress: (p) =>
+          onProgress(negotiated.backend === "webcodecs" ? Math.min(40, Math.round(p.percent * 0.4)) : Math.min(90, p.percent)),
+      },
+    );
+  } finally {
+    frameFactory?.dispose();
+  }
   const jobWarnings = [...warnings];
-  let backend: PromoBrandBatchBackend = cutsResult.backend;
-  let mimeType = cutsResult.mimeType;
+  let backend: PromoBrandBatchBackend = "storyboard-json-fallback";
+  let mimeType = "application/json";
   let totalBytes = cutsResult.totalBytes;
   let videoBytes: Uint8Array | undefined;
   let videoExtension: "webm" | "mp4" | undefined;
-  let summaryKo = cutsResult.summaryKo;
+  let summaryKo = "SRT·VTT·스토리보드 JSON 폴백 패키지로 저장했어요.";
 
-  if (negotiated.backend === "mediarecorder-fallback" && options.recordVideoFallback) {
+  if (negotiated.backend === "webcodecs") {
+    const renderWebCodecsVideo =
+      options.renderWebCodecsVideo ??
+      (async (p: PromoProject, j: PromoBrandBatchJob, s: AbortSignal, prog: (ratio: number) => void) => {
+        if (typeof document === "undefined" || document.hidden) return null;
+        return exportPromoFrames(p, {
+          signal: s,
+          onProgress: prog,
+          shortSide: Math.min(j.width, j.height) >= 1080 ? 1080 : 720,
+        });
+      });
+    try {
+      const blob = await renderWebCodecsVideo(localizedProject, job, signal, (ratio) =>
+        onProgress(Math.min(98, 40 + Math.round(Math.max(0, Math.min(1, ratio)) * 58))),
+      );
+      if (signal.aborted) {
+        throw new DOMException("일괄 제작이 취소됐어요.", "AbortError");
+      }
+      if (blob && blob.size > 0) {
+        videoBytes = new Uint8Array(await blob.arrayBuffer());
+        videoExtension = blob.type.includes("mp4") ? "mp4" : "webm";
+        mimeType = blob.type || "video/webm";
+        totalBytes = videoBytes.byteLength;
+        backend = "webcodecs";
+        summaryKo = `WebCodecs로 ${videoExtension.toUpperCase()} 영상을 저장했어요.`;
+      } else {
+        jobWarnings.push(
+          typeof document !== "undefined" && document.hidden && !options.renderWebCodecsVideo
+            ? "백그라운드 탭에서는 WebCodecs 영상 인코딩을 진행할 수 없어 SRT·VTT·스토리보드 JSON 폴백 패키지로 저장했어요."
+            : "WebCodecs 영상 파일을 생성하지 못해 SRT·VTT·스토리보드 JSON 폴백 패키지로 저장했어요.",
+        );
+      }
+    } catch (error) {
+      if (signal.aborted || isAbortError(error)) throw error;
+      jobWarnings.push(
+        `WebCodecs 영상 인코딩에 실패해 SRT·VTT·스토리보드 JSON 폴백 패키지로 저장했어요: ${error instanceof Error ? error.message : "알 수 없는 오류"}`,
+      );
+    }
+  } else if (negotiated.backend === "mediarecorder-fallback" && options.recordVideoFallback) {
     try {
       const blob = await options.recordVideoFallback(localizedProject, signal, (ratio) => onProgress(Math.min(98, Math.round(ratio * 100))));
-      videoBytes = new Uint8Array(await blob.arrayBuffer());
-      videoExtension = blob.type.includes("mp4") ? "mp4" : "webm";
-      mimeType = blob.type || "video/webm";
-      totalBytes = videoBytes.byteLength;
-      summaryKo = `브라우저 녹화 폴백(${videoExtension.toUpperCase()})으로 저장했어요.`;
+      if (blob && blob.size > 0) {
+        videoBytes = new Uint8Array(await blob.arrayBuffer());
+        videoExtension = blob.type.includes("mp4") ? "mp4" : "webm";
+        mimeType = blob.type || "video/webm";
+        totalBytes = videoBytes.byteLength;
+        backend = "mediarecorder-fallback";
+        summaryKo = `브라우저 녹화 폴백(${videoExtension.toUpperCase()})으로 저장했어요.`;
+      } else {
+        jobWarnings.push("브라우저 영상 녹화 결과가 비어 있어 SRT·VTT·스토리보드 JSON으로 안전 퇴각했어요.");
+      }
     } catch (error) {
-      if (signal.aborted || (error instanceof Error && error.name === "AbortError")) throw error;
-      backend = "storyboard-json-fallback";
-      mimeType = "application/json";
+      if (signal.aborted || isAbortError(error)) throw error;
       jobWarnings.push(`브라우저 영상 녹화에 실패해 SRT·VTT·스토리보드 JSON으로 안전 퇴각했어요: ${error instanceof Error ? error.message : "알 수 없는 오류"}`);
-      summaryKo = "SRT·VTT·스토리보드 JSON 폴백 패키지로 저장했어요.";
     }
-  } else if (negotiated.backend !== "webcodecs") {
-    backend = "storyboard-json-fallback";
+  } else {
     jobWarnings.push("WebCodecs 인코더를 쓸 수 없는 환경이라 SRT·VTT·스토리보드 JSON 패키지를 함께 담았어요.");
-    summaryKo = "SRT·VTT·스토리보드 JSON 폴백 패키지로 저장했어요.";
   }
   const brandOverlayJson = JSON.stringify({
     brandId: job.brand.id, brandName: job.brand.name, sourceKind: job.brand.sourceKind,
@@ -308,7 +499,7 @@ async function defaultEncodeBatchJob(
   const logoFile = decodeLogoDataUrl(job.brand.logo);
   onProgress(100);
   return {
-    backend, codecString: cutsResult.codecString, mimeType, encodedFrames: cutsResult.encodedFrames, totalBytes,
+    backend, codecString: backend === "webcodecs" ? cutsResult.codecString : null, mimeType, encodedFrames: cutsResult.encodedFrames, totalBytes,
     ...(videoBytes ? { videoBytes } : {}), ...(videoExtension ? { videoExtension } : {}),
     projectJson: JSON.stringify(localizedProject, null, 2), srt: promoSrt(localizedProject), vtt: promoVtt(localizedProject),
     storyboardJson: cutsResult.storyboardJson, brandOverlayJson, ...(logoFile ? { logoFile } : {}),
@@ -357,7 +548,7 @@ export async function runPromoBrandBatchQueue(
         jobs[index] = { ...jobs[index]!, status: "done", progress: 100, result, error: undefined };
         emit();
       } catch (error) {
-        if (controller.signal.aborted || (error instanceof Error && error.name === "AbortError")) { cancelRest(index); break; }
+        if (controller.signal.aborted || isAbortError(error)) { cancelRest(index); break; }
         jobs[index] = { ...jobs[index]!, status: "failed", progress: 0, error: error instanceof Error ? error.message : "인코딩 중 알 수 없는 오류가 발생했어요." };
         emit();
       }

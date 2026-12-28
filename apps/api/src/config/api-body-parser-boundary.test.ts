@@ -1,19 +1,28 @@
 import "reflect-metadata";
 import { request as requestHttp } from "node:http";
 import type { AddressInfo } from "node:net";
-import { Body, Controller, Module, Post, type INestApplication } from "@nestjs/common";
+import { Body, Controller, Module, Post, Put, type INestApplication } from "@nestjs/common";
 import { NestFactory } from "@nestjs/core";
 import { MAX_AI_OPERATIONS_BYTES } from "@toonstudio/contracts/ai-operations";
 import { COMMUNITY_PARTICIPATION_MAX_BYTES } from "@toonstudio/contracts/community-participation";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-import { configureApiBodyParserBoundary } from "./api-body-parser-boundary";
+import {
+  configureApiBodyParserBoundary,
+  STUDIO_BRANCHING_HTTP_MAX_BYTES,
+} from "./api-body-parser-boundary";
 
 const execution = vi.fn();
 
 @Controller()
 class BodyParserProbeController {
-  @Post(["admin/ai-operations", "parser-probe", "community/participation", "community/participation/withdraw"])
+  @Post(["admin/ai-operations", "parser-probe", "community/participation", "community/participation/withdraw", "studio-branching/graphs/graph-1"])
   receive(@Body() body: unknown) {
+    execution(body);
+    return { received: true };
+  }
+
+  @Put("studio-branching/graphs/:graphId")
+  saveBranchingGraph(@Body() body: unknown) {
     execution(body);
     return { received: true };
   }
@@ -22,10 +31,17 @@ class BodyParserProbeController {
 @Module({ controllers: [BodyParserProbeController] })
 class BodyParserTestModule {}
 
-function post(base: URL, path: string, chunks: readonly string[], contentLength: boolean, contentType = "application/json") {
+function sendBody(
+  base: URL,
+  method: "POST" | "PUT",
+  path: string,
+  chunks: readonly string[],
+  contentLength: boolean,
+  contentType = "application/json",
+) {
   return new Promise<number>((resolve, reject) => {
     const request = requestHttp({
-      hostname: base.hostname, port: base.port, method: "POST", path,
+      hostname: base.hostname, port: base.port, method, path,
       headers: { "content-type": contentType,
         ...(contentLength ? { "content-length": chunks.reduce((sum, chunk) => sum + Buffer.byteLength(chunk), 0) } : {}) },
     }, (response) => {
@@ -37,6 +53,10 @@ function post(base: URL, path: string, chunks: readonly string[], contentLength:
     for (const chunk of chunks) request.write(chunk);
     request.end();
   });
+}
+
+function post(base: URL, path: string, chunks: readonly string[], contentLength: boolean, contentType = "application/json") {
+  return sendBody(base, "POST", path, chunks, contentLength, contentType);
 }
 
 describe("운영 보드 실제 Nest/Express 본문 한도", () => {
@@ -95,4 +115,22 @@ describe("운영 보드 실제 Nest/Express 본문 한도", () => {
       expect(execution).not.toHaveBeenCalled();
     },
   );
+
+  it.each(["/api/studio-branching/graphs/graph-1", "/API/STUDIO-BRANCHING/GRAPHS/GRAPH-1/"])(
+    "%s 분기 서사 그래프 경로는 파싱 전 본문 한도를 초과하면 413으로 거부한다", async (path) => {
+      const oversized = "{}" + " ".repeat(STUDIO_BRANCHING_HTTP_MAX_BYTES - 1);
+      expect(await sendBody(base, "PUT", path, [oversized], true)).toBe(413);
+      const chunkedText = "가".repeat(Math.ceil(STUDIO_BRANCHING_HTTP_MAX_BYTES / 3));
+      expect(await sendBody(base, "PUT", path, ['{"graph":"', chunkedText, '"}'], false)).toBe(413);
+      expect(await sendBody(base, "PUT", path, ["payload=" + "x".repeat(STUDIO_BRANCHING_HTTP_MAX_BYTES)], true,
+        "application/x-www-form-urlencoded")).toBe(413);
+      expect(execution).not.toHaveBeenCalled();
+    },
+  );
+
+  it("분기 서사 그래프 경로는 정확히 한도인 JSON 본문을 허용한다", async () => {
+    const exact = "{}" + " ".repeat(STUDIO_BRANCHING_HTTP_MAX_BYTES - 2);
+    expect(await sendBody(base, "PUT", "/api/studio-branching/graphs/graph-1", [exact], true)).toBe(200);
+    expect(execution).toHaveBeenCalledWith({});
+  });
 });

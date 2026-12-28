@@ -1,4 +1,5 @@
 import { json, urlencoded } from "express";
+import { BRANCHING_NARRATIVE_MAX_BYTES } from "@toonstudio/contracts";
 import { MAX_AI_OPERATIONS_BYTES } from "@toonstudio/contracts/ai-operations";
 import { COMMUNITY_PARTICIPATION_MAX_BYTES } from "@toonstudio/contracts/community-participation";
 
@@ -15,6 +16,8 @@ import {
 import type { BackendCapabilityPolicy } from "../platform/adapters/backend-capabilities/backend-capability-policy";
 import type { INestApplication } from "@nestjs/common";
 import type { Request, Response } from "express";
+
+export const STUDIO_BRANCHING_HTTP_MAX_BYTES = BRANCHING_NARRATIVE_MAX_BYTES + 65_536;
 
 /**
  * Installs the canonical Express body boundary. A capability worker authenticates and checks the
@@ -47,6 +50,12 @@ export function configureApiBodyParserBoundary(
       "/api/community/participation",
       json({ limit: COMMUNITY_PARTICIPATION_MAX_BYTES, type: ["application/json", gatewayContentType] }),
       urlencoded({ extended: true, limit: COMMUNITY_PARTICIPATION_MAX_BYTES }),
+    );
+    // 인터랙티브 분기 서사 그래프는 1 MiB 본문 + 64 KiB JSON 외피 한도로 파싱 전에 제한한다.
+    app.use(
+      "/api/studio-branching",
+      json({ limit: STUDIO_BRANCHING_HTTP_MAX_BYTES, type: ["application/json", gatewayContentType] }),
+      urlencoded({ extended: true, limit: STUDIO_BRANCHING_HTTP_MAX_BYTES }),
     );
   }
 

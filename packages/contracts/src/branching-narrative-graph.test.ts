@@ -165,4 +165,142 @@ describe("BranchingNarrativeGraph 계약 및 검증기", () => {
     expect(report.issues.some((i) => i.code === "text-invalid-character" && i.severity === "error")).toBe(true);
     expect(report.issues.some((i) => i.code === "loop-back" && i.severity === "warning")).toBe(true);
   });
+
+  it("goto-node 핫스팟(node.hotspots 및 pictureBook.hotspots)을 도달성·막다른 길·엔딩 경로 간선으로 인식한다", () => {
+    const hotspotDriven: BranchingNarrativeGraph = {
+      title: "그림책 탐험",
+      startNodeId: "cover",
+      cuts: [{ id: "k1", caption: "문을 눌러 보세요." }],
+      nodes: [
+        {
+          id: "cover",
+          kind: "start",
+          title: "표지",
+          cutIds: ["k1"],
+          choices: [],
+          hotspots: [
+            {
+              id: "hs-open",
+              xPct: 20,
+              yPct: 20,
+              wPct: 30,
+              hPct: 30,
+              action: "goto-node",
+              targetNodeId: "hall",
+              captionKo: "복도로 이동",
+            },
+          ],
+        },
+        {
+          id: "hall",
+          kind: "scene",
+          title: "복도",
+          cutIds: [],
+          choices: [],
+          pictureBook: {
+            spreadMode: "spread",
+            hotspots: [
+              {
+                id: "hs-end",
+                xPct: 50,
+                yPct: 40,
+                wPct: 25,
+                hPct: 25,
+                action: "goto-node",
+                targetNodeId: "ending-1",
+                captionKo: "결말로 이동",
+              },
+            ],
+          },
+        },
+        {
+          id: "ending-1",
+          kind: "ending",
+          title: "따뜻한 결말",
+          cutIds: [],
+          choices: [],
+        },
+      ],
+    };
+
+    expect(BranchingNarrativeGraphSchema.safeParse(hotspotDriven).success).toBe(true);
+    const report = validateBranchingNarrativeGraph(hotspotDriven);
+    expect(report.valid).toBe(true);
+    expect(report.errorCount).toBe(0);
+    expect(report.stats.reachableNodeCount).toBe(3);
+    expect(report.stats.shortestPathSteps).toBe(2);
+    expect(report.issues.some((i) => i.code === "dead-end")).toBe(false);
+    expect(report.issues.some((i) => i.code === "node-unreachable")).toBe(false);
+    expect(report.issues.some((i) => i.code === "ending-unreachable")).toBe(false);
+  });
+
+  it("이동 액션이 없는 핫스팟만 있는 비엔딩 노드는 여전히 dead-end로 차단하고, goto-node 순환은 loop-back 경고로 감지한다", () => {
+    const deadEndGraph: BranchingNarrativeGraph = {
+      title: "단서만 있는 장면",
+      startNodeId: "start",
+      cuts: [],
+      nodes: [
+        {
+          id: "start",
+          kind: "start",
+          title: "시작",
+          cutIds: [],
+          choices: [],
+          hotspots: [
+            {
+              id: "hs-caption",
+              xPct: 10,
+              yPct: 10,
+              wPct: 20,
+              hPct: 20,
+              action: "show-caption",
+              captionKo: "문고리가 잠겨 있다.",
+            },
+          ],
+        },
+        { id: "end1", kind: "ending", title: "끝", cutIds: [], choices: [] },
+      ],
+    };
+    const deadReport = validateBranchingNarrativeGraph(deadEndGraph);
+    expect(deadReport.valid).toBe(false);
+    expect(deadReport.issues.some((i) => i.code === "dead-end" && i.nodeId === "start")).toBe(true);
+    expect(deadReport.issues.some((i) => i.code === "node-unreachable" && i.nodeId === "end1")).toBe(true);
+
+    const loopHotspotGraph: BranchingNarrativeGraph = {
+      title: "핫스팟 순환",
+      startNodeId: "start",
+      cuts: [],
+      nodes: [
+        {
+          id: "start",
+          kind: "start",
+          title: "시작",
+          cutIds: [],
+          choices: [{ id: "to-mid", label: "이동", targetNodeId: "mid" }],
+        },
+        {
+          id: "mid",
+          kind: "scene",
+          title: "중간",
+          cutIds: [],
+          choices: [{ id: "to-end", label: "엔딩", targetNodeId: "end1" }],
+          hotspots: [
+            {
+              id: "hs-back",
+              xPct: 5,
+              yPct: 5,
+              wPct: 20,
+              hPct: 20,
+              action: "goto-node",
+              targetNodeId: "start",
+            },
+          ],
+        },
+        { id: "end1", kind: "ending", title: "엔딩", cutIds: [], choices: [] },
+      ],
+    };
+    const loopReport = validateBranchingNarrativeGraph(loopHotspotGraph);
+    expect(loopReport.valid).toBe(true);
+    expect(loopReport.issues.some((i) => i.code === "loop-back" && i.nodeId === "mid")).toBe(true);
+  });
 });

@@ -228,6 +228,26 @@ function providerLabel(value: string): string {
   return provider ? STUDIO_3D_PROVIDER_LABELS[provider] : value;
 }
 
+function createSingleFileList(file: File): FileList {
+  if (typeof DataTransfer !== "undefined") {
+    try {
+      const transfer = new DataTransfer();
+      transfer.items.add(file);
+      if (transfer.files.length === 1) return transfer.files;
+    } catch (error) {
+      void error;
+    }
+  }
+  return {
+    0: file,
+    length: 1,
+    item: (index: number) => (index === 0 ? file : null),
+    [Symbol.iterator]: function* iterateFiles() {
+      yield file;
+    },
+  } as unknown as FileList;
+}
+
 export function StudioAi3dGenerationPanel({
   client,
   availableProviders = STUDIO_3D_PROVIDERS,
@@ -244,23 +264,28 @@ export function StudioAi3dGenerationPanel({
   const [draftPrompt, setPrompt] = useState("");
   const [referenceFiles, setFiles] = useState<readonly File[]>(seedFile ? [seedFile] : []);
   const [textureModel, setModelFile] = useState<File | null>(null);
-  const appliedSeedIdRef = useRef<string | null>(seedFile ? seedRequestId : null);
-
-  useEffect(() => {
-    if (!seedFile) return;
-    if (seedRequestId !== null && appliedSeedIdRef.current === seedRequestId) return;
-    appliedSeedIdRef.current = seedRequestId;
-    setMode("image-to-3d");
-    setFiles([seedFile]);
-    setModelFile(null);
-    setError(null);
-  }, [seedFile, seedRequestId]);
   const [preset, setPreset] = useState<Studio3dQualityPreset>("webtoon");
   const [selectedProvider, setProvider] = useState<Studio3dGenerationProviderId>(availableProviders[0] ?? "hyper3d-rodin");
   const provider = availableProviders.includes(selectedProvider) ? selectedProvider : availableProviders[0] ?? selectedProvider;
   const historyOnly = availableProviders.length === 0;
   const usingPhotos = provider === "varco-3d";
   const photos = useStudio3dPhotoInput();
+  const photosRef = useRef(photos);
+  photosRef.current = photos;
+  const appliedSeedRef = useRef<{ readonly file: File; readonly requestId: string | null } | null>(null);
+
+  useEffect(() => {
+    if (!seedFile) return;
+    const prev = appliedSeedRef.current;
+    if (prev && (seedRequestId !== null ? prev.requestId === seedRequestId : prev.file === seedFile)) return;
+    appliedSeedRef.current = { file: seedFile, requestId: seedRequestId };
+    setMode("image-to-3d");
+    setFiles([seedFile]);
+    setModelFile(null);
+    setError(null);
+    photosRef.current.setMode("image-to-3d");
+    photosRef.current.choose("single", createSingleFileList(seedFile));
+  }, [seedFile, seedRequestId]);
   const supportsMode = (item: Studio3dGenerationMode) => studio3dSupportsMode(provider, item, photos.surface);
   const mode = usingPhotos ? photos.multi ? "multiview-to-3d" : "image-to-3d"
     : supportsMode(requestedMode) ? requestedMode : "text-to-3d";
