@@ -9,6 +9,7 @@ import { attachCharacterDrawing } from "../character-platform/document/character
 import { fixtureDocument } from "../character-platform/project/character-project.test-fixture";
 import { CHARACTER_ROLE_LOOKS } from "../character-platform/sculpt-workspace/character-role-looks";
 import { AVATAR_FORGE_VERSION, serializeAvatarForgeState } from "../vrm/studio-vrm-avatar-forge";
+import { inspectStudioVrmGarmentFit } from "../vrm/studio-vrm-garment-fit";
 import { createStudioVrmLinkedAppearanceReadinessPlan } from "../vrm/studio-vrm-linked-appearance-readiness-plan";
 import { DEFAULT_VRM_PROP_RIG_METRICS, resolvePropAttachment } from "../vrm/studio-vrm-prop-rig";
 import { createPropInstance, propDefById, serializeVrmProps, type PropInstance } from "../vrm/studio-vrm-props";
@@ -21,6 +22,7 @@ import {
 import { createStudioShared3dSceneSession, type StudioShared3dCharacterSource } from "../workspace/shared-3d-scene-bridge";
 
 import { StudioBg3dSharedVrmAppearanceRuntime } from "./StudioBg3dSharedVrmAppearanceRuntime";
+import { createStudioBg3dActorWardrobeReader } from "./studio-bg3d-actor-wardrobe";
 
 type AttachmentStatus = (key: string, id: string, status: "ready" | "unavailable" | "detached") => void;
 type RegisterProp = (uid: string, object: THREE.Object3D, follower: THREE.Group | null) => void | (() => void);
@@ -37,7 +39,7 @@ const runtimeMocks = vi.hoisted(() => ({
   pending: new Set<string>(),
   mounts: new Map<string, RegisterProp>(),
   wardrobeCallbacks: new Map<string, AttachmentStatus>(),
-  dress: vi.fn<(slot: string, equip: WardrobeEquip) => void>(),
+  dress: vi.fn<(slot: string, equip: WardrobeEquip, effectiveFit: number) => void>(),
   wardrobeRigRevisions: [] as number[],
   propStatus: "ready" as "ready" | "unavailable",
   wardrobeStatus: "ready" as "ready" | "unavailable",
@@ -95,11 +97,12 @@ vi.mock("../vrm/StudioVrmWardrobePropsProjection", async () => {
     StudioVrmWardrobeAttachment: (props: {
       slot: string;
       equip: WardrobeEquip;
+      effectiveFit: number;
       rigRevision?: number;
       onAttachmentStatus?: AttachmentStatus;
     }) => {
       const { equip, onAttachmentStatus, rigRevision, slot } = props;
-      runtimeMocks.dress(slot, equip);
+      runtimeMocks.dress(slot, equip, props.effectiveFit);
       useLayoutEffect(() => {
         if (rigRevision !== undefined) runtimeMocks.wardrobeRigRevisions.push(rigRevision);
         if (onAttachmentStatus) runtimeMocks.wardrobeCallbacks.set(slot, onAttachmentStatus);
@@ -219,14 +222,15 @@ describe("Shared Stage linked VRM appearance runtime", () => {
     runtimeMocks.wardrobeRigRevisions.length = 0;
     runtimeMocks.propStatus = "ready";
     runtimeMocks.wardrobeStatus = "ready";
-    runtimeMocks.prepare.mockImplementation((_source: StudioShared3dCharacterSource, identityKey: string) => ({
+    const readWardrobe = createStudioBg3dActorWardrobeReader();
+    runtimeMocks.prepare.mockImplementation((source: StudioShared3dCharacterSource, identityKey: string) => ({
       ok: true,
       prepared: {
         identityKey,
         preparedIdentityKey: `${identityKey}:test-model-generation:7`,
         rigRevision: 7,
         receipt: { ok: true, applyGeneration: 7, modelGeneration: "test-model-generation" },
-        wardrobeMetrics: FALLBACK_WARDROBE_METRICS,
+        wardrobe: readWardrobe(source, FALLBACK_WARDROBE_METRICS),
         propRigMetrics: DEFAULT_VRM_PROP_RIG_METRICS,
       },
     }));
@@ -234,7 +238,7 @@ describe("Shared Stage linked VRM appearance runtime", () => {
 
   afterEach(() => cleanup());
 
-  it.each(CHARACTER_ROLE_LOOKS)("$name.ko 원고 재개방 후 배색과 장식을 함께 전달한다", look => {
+  it.each(CHARACTER_ROLE_LOOKS)("$name.ko 원고 재개방 후 팔을 든 자세의 품, 배색과 장식을 함께 전달한다", look => {
     const wardrobe: WardrobeState = {};
     for (const key of ["top", "bottom", "shoes"] as const) {
       const garment = look[key];
@@ -246,9 +250,10 @@ describe("Shared Stage linked VRM appearance runtime", () => {
     if (!item) throw new Error("배역 장식을 찾지 못했어요.");
     item.color = look.accessory.color;
     const base = createStudioVrmSceneDocument();
+    const bones = { leftUpperArm: { rotation: [0, 0, -1.5] as const } };
     const avatarForge = serializeAvatarForgeState({ version: AVATAR_FORGE_VERSION, hair: look.hair, face: look.face });
     const saved = serializeStudioVrmSceneDocument({
-      ...base, props: serializeVrmProps([item]),
+      ...base, pose: { ...base.pose, bones }, props: serializeVrmProps([item]),
       appearance: { ...base.appearance, avatarForge, wardrobe: serializeWardrobe(wardrobe) },
     });
     const scene = saved && parseStudioVrmSceneDocument(saved);
@@ -265,7 +270,12 @@ describe("Shared Stage linked VRM appearance runtime", () => {
     renderRuntime(source);
     expect(runtimeMocks.wardrobeCallbacks.size).toBe(3);
     expect(runtimeMocks.propCallbacks.size).toBe(1);
-    for (const [slot, equip] of Object.entries(wardrobe)) expect(runtimeMocks.dress).toHaveBeenCalledWith(slot, equip);
+    const expected = inspectStudioVrmGarmentFit(wardrobe, FALLBACK_WARDROBE_METRICS, { bones });
+    for (const slot of [look.top.slot, "bottom", "shoes"] as const) {
+      const equip = wardrobe[slot], fit = expected.slots[slot];
+      if (!equip || !fit) throw new Error(`배역 의상 치수가 없습니다. ${slot}`);
+      expect(runtimeMocks.dress).toHaveBeenCalledWith(slot, equip, fit.effectiveFit);
+    }
     expect(runtimeMocks.wear).toHaveBeenCalledWith(item);
   });
 
@@ -580,7 +590,7 @@ describe("Shared Stage linked VRM appearance runtime", () => {
         preparedIdentityKey: "stale-preparation",
         rigRevision: 7,
         receipt: { ok: true, applyGeneration: 7, modelGeneration: "test-model-generation" },
-        wardrobeMetrics: FALLBACK_WARDROBE_METRICS,
+        wardrobe: { state: {}, fit: null, metrics: FALLBACK_WARDROBE_METRICS },
         propRigMetrics: DEFAULT_VRM_PROP_RIG_METRICS,
       },
     }));

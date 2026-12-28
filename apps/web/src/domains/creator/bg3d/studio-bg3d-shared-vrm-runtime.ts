@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { createStudioBg3dActorWardrobeReader, type StudioBg3dActorWardrobe } from "./studio-bg3d-actor-wardrobe";
 import { rememberStagePortraitRig } from "./studio-bg3d-portrait-framing";
 
 import {
@@ -65,7 +66,7 @@ export interface StudioBg3dLinkedVrmPreparedState {
   readonly rigRevision: number;
   readonly receipt: StudioVrmProportionRigReceipt;
   /** Measured after proportion writes and normalized rebuild, before pose/bodyScale. */
-  readonly wardrobeMetrics: WardrobeMetrics;
+  readonly wardrobe: StudioBg3dActorWardrobe;
   /** Measured after proportion writes and normalized rebuild, before pose/bodyScale. */
   readonly propRigMetrics: VrmPropRigMetrics;
 }
@@ -187,6 +188,7 @@ export function createStudioBg3dLinkedVrmRuntimeOwner(
   }
 
   const { runtime } = runtimeResult;
+  const readWardrobe = createStudioBg3dActorWardrobeReader();
   let committedSignature: string | null = null;
   let committedReceipt: StudioVrmProportionRigReceipt | null = null;
   let committedWardrobeMetrics: WardrobeMetrics | null = null;
@@ -207,6 +209,7 @@ export function createStudioBg3dLinkedVrmRuntimeOwner(
   });
 
   const makePrepared = (
+    source: StudioShared3dCharacterSource,
     identityKey: string,
     receipt: StudioVrmProportionRigReceipt,
     wardrobeMetrics: WardrobeMetrics,
@@ -222,7 +225,7 @@ export function createStudioBg3dLinkedVrmRuntimeOwner(
       ]),
       rigRevision: receipt.applyGeneration,
       receipt,
-      wardrobeMetrics,
+      wardrobe: readWardrobe(source, wardrobeMetrics),
       propRigMetrics,
     }),
   });
@@ -278,6 +281,7 @@ export function createStudioBg3dLinkedVrmRuntimeOwner(
         }
         reapplyAuthoredState = applyCurrentState;
         return makePrepared(
+          source,
           identityKey,
           committedReceipt,
           committedWardrobeMetrics,
@@ -328,6 +332,7 @@ export function createStudioBg3dLinkedVrmRuntimeOwner(
         projectHandProps,
       );
       return makePrepared(
+        source,
         identityKey,
         applied,
         measurements.wardrobe,

@@ -14,7 +14,6 @@ import {
   areStudioVrmLinkedExpressionsApplied,
   needsStudioVrmLinkedForgeCheck,
 } from "../vrm/studio-vrm-linked-appearance-check";
-import { inspectStudioVrmGarmentFit } from "../vrm/studio-vrm-garment-fit";
 import { isStudioVrmLinkedHandProp } from "../vrm/studio-vrm-linked-appearance-projection-plan";
 import { createStudioVrmLinkedWornPropCheck } from "../vrm/studio-vrm-linked-appearance-prop-check";
 import {
@@ -95,20 +94,6 @@ function projectionIdentityKey(source: StudioShared3dCharacterSource): string {
     source.placementHash,
     source.compatibility.appearanceProjection.signature,
   ]);
-}
-
-function wardrobeStateFromSource(source: StudioShared3dCharacterSource): WardrobeState {
-  const projection = source.compatibility.appearanceProjection;
-  if (
-    projection.wardrobe.status !== "supported"
-    || projection.handProps.status === "unsupported"
-  ) return {};
-
-  const wardrobe: WardrobeState = {};
-  for (const { slot, itemId, color, fit, fitMode, fabricId, regions } of projection.wardrobe.slots) {
-    wardrobe[slot] = { itemId, color, fit, fitMode, fabricId, ...(regions ? { regions } : {}) };
-  }
-  return wardrobe;
 }
 
 function applyProjectionCostume({
@@ -432,7 +417,6 @@ export function StudioBg3dSharedVrmAppearanceRuntime({
   const projection = source.compatibility.appearanceProjection;
   const fullySupported = projection.wardrobe.status !== "unsupported"
     && projection.handProps.status !== "unsupported";
-  const wardrobeState = fullySupported ? wardrobeStateFromSource(source) : {};
   const registryRef = useRef<AttachmentRegistry>({
     wardrobe: new Map(),
     props: new Map(),
@@ -536,7 +520,7 @@ export function StudioBg3dSharedVrmAppearanceRuntime({
       if (!applyProjectionCostume({
         source: preparedSource,
         costumeMeshes,
-        wardrobeState: fullySupported ? wardrobeStateFromSource(preparedSource) : {},
+        wardrobeState: result.prepared.wardrobe.state,
         includeProjectedWardrobe: false,
       })) {
         baseProjectionRef.current = {
@@ -582,9 +566,7 @@ export function StudioBg3dSharedVrmAppearanceRuntime({
     && activeMountRef.current === prepared
     ? prepared
     : null;
-  const fitReport = preparedForIdentity
-    ? inspectStudioVrmGarmentFit(wardrobeState, preparedForIdentity.wardrobeMetrics)
-    : null;
+  const fitReport = preparedForIdentity?.wardrobe.fit;
   const basePropMetrics = preparedForIdentity?.propRigMetrics;
   const bodyScale = source.scene.appearance.bodyScale;
   const effectivePropRigMetrics = useMemo(() => basePropMetrics
@@ -635,7 +617,7 @@ export function StudioBg3dSharedVrmAppearanceRuntime({
     if (!applyProjectionCostume({
       source,
       costumeMeshes,
-      wardrobeState: fullySupported ? wardrobeStateFromSource(source) : {},
+      wardrobeState: preparedForIdentity.wardrobe.state,
       includeProjectedWardrobe: true,
       costumeCheckRef,
     })) return false;
@@ -743,7 +725,7 @@ export function StudioBg3dSharedVrmAppearanceRuntime({
         && !attachmentsQuarantined
         && projection.wardrobe.status === "supported"
         ? WARDROBE_SLOTS.map((slot) => {
-            const equip = wardrobeState[slot];
+            const equip = preparedForIdentity.wardrobe.state[slot];
             const slotFit = fitReport.slots[slot];
             return equip ? (
               <StudioVrmWardrobeAttachment
@@ -751,7 +733,7 @@ export function StudioBg3dSharedVrmAppearanceRuntime({
                 vrm={vrm}
                 slot={slot}
                 equip={equip}
-                metrics={preparedForIdentity.wardrobeMetrics}
+                metrics={preparedForIdentity.wardrobe.metrics}
                 effectiveFit={slotFit?.effectiveFit ?? equip.fit}
                 outfit={fitReport.slots}
                 rigRevision={preparedForIdentity.rigRevision}

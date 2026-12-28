@@ -3,10 +3,14 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { createStudioShared3dSceneSession } from "../workspace/shared-3d-scene-bridge";
 import { createAvatarForgeState } from "../vrm/studio-vrm-avatar-forge";
+import { inspectStudioVrmGarmentFit } from "../vrm/studio-vrm-garment-fit";
 import { studioVrmPoseControlOrder } from "../vrm/studio-vrm-pose-bake";
 import { createPropInstance, serializeVrmProps } from "../vrm/studio-vrm-props";
+import { createWardrobeEquip, FALLBACK_WARDROBE_METRICS, serializeWardrobe } from "../vrm/studio-vrm-wardrobe";
 import {
   createStudioVrmSceneDocument,
+  parseStudioVrmSceneDocument,
+  serializeStudioVrmSceneDocument,
   STUDIO_VRM_FINGER_BONES,
   type StudioVrmCanonicalData,
 } from "../vrm/studio-vrm-scene-document";
@@ -90,7 +94,7 @@ vi.mock("../vrm/studio-vrm-proportion-fit-transaction", () => ({
     reapplyAuthoredState: () => boolean | void,
   ) => {
     let measured = false;
-    const wardrobe = { height: 1.6 };
+    const wardrobe = FALLBACK_WARDROBE_METRICS;
     const props = { missingBones: [] };
     return {
       reapply: () => {
@@ -226,6 +230,81 @@ describe("Studio BG3D linked VRM proportion owner", () => {
       expect(result.prepared.preparedIdentityKey).toContain("appearance-a");
       expect(result.prepared.rigRevision).toBe(1);
     }
+  });
+
+  it("저장된 팔의 복합 회전으로 작업실과 같은 품을 계산하고 손·카메라만 바뀌면 재단을 재사용한다", () => {
+    const base = createStudioVrmSceneDocument();
+    const sweater = createWardrobeEquip("sweater");
+    if (!sweater) throw new Error("스웨터가 없습니다.");
+    const saved = serializeStudioVrmSceneDocument({
+      ...base, appearance: { ...base.appearance, wardrobe: serializeWardrobe({ top: sweater }) },
+    });
+    const scene = saved && parseStudioVrmSceneDocument(saved);
+    if (!scene) throw new Error("스웨터를 입힌 원고를 복원하지 못했습니다.");
+    const rest = sourceWithScene(scene);
+    const created = createStudioBg3dLinkedVrmRuntimeOwner(runtimeVrm(), rest.modelRuntimeKey);
+    if (!created.ok) throw new Error(created.detail);
+    const prepare = (source: StudioShared3dCharacterSource) => {
+      const result = created.owner.prepare(source, source.runtimeKey);
+      if (!result.ok) throw new Error(result.detail);
+      return result.prepared.wardrobe;
+    };
+
+    const original = prepare(rest);
+    const bones = { leftUpperArm: { rotation: [0.65, 0.85, 0.2] as const } };
+    const raised = sourceWithScene({ ...scene, pose: { ...scene.pose, bones } });
+    const changed = prepare(raised);
+    const controls = runtimeMocks.pose.mock.calls.at(-1)?.[0];
+    if (!controls) throw new Error("장면에서 팔 회전이 누락됐습니다.");
+    const expected = inspectStudioVrmGarmentFit({ top: sweater }, FALLBACK_WARDROBE_METRICS, { bones: controls });
+    const unconverted = inspectStudioVrmGarmentFit({ top: sweater }, FALLBACK_WARDROBE_METRICS, { bones });
+    expect(changed.fit).toEqual(expected);
+    expect(changed.fit?.poseSignature).not.toBe(unconverted.poseSignature);
+    expect(changed.fit?.slots.top?.effectiveFit).toBeGreaterThan(sweater.fit);
+    expect(changed.state.top).toEqual(sweater);
+
+    const reframed = sourceWithScene({ ...raised.scene, camera: { ...raised.scene.camera, fovDegrees: 47 } });
+    expect(reframed.runtimeKey).not.toBe(raised.runtimeKey);
+    expect(prepare(reframed).fit).toBe(changed.fit);
+    const hand = sourceWithScene({
+      ...reframed.scene,
+      pose: {
+        ...reframed.scene.pose,
+        bones: { ...bones, leftHand: { rotation: [0.3, -0.1, 0.5] } },
+        fingerOverrides: { leftIndexProximal: [0, -0.2, -0.67] },
+      },
+    });
+    expect(prepare(hand).fit).toBe(changed.fit);
+    expect(runtimeMocks.pose.mock.calls.at(-1)?.[0].leftHand).toBeDefined();
+    expect(runtimeMocks.fingers.mock.calls.at(-1)?.[1]).toEqual(hand.scene.pose.fingerOverrides);
+    expect(prepare(rest)).toEqual(original);
+    expect(original.fit?.slots.top?.effectiveFit).toBe(sweater.fit);
+    expect(runtimeMocks.applyGeneration).toBe(1);
+    created.owner.dispose();
+  });
+
+  it("자동 보정이 필요한 자세도 직접 맞춘 스웨터 품은 유지한다", () => {
+    const base = createStudioVrmSceneDocument();
+    const sweater = createWardrobeEquip("sweater");
+    if (!sweater) throw new Error("스웨터가 없습니다.");
+    const top = { ...sweater, fitMode: "manual", fit: 0.91 } as const;
+    const saved = serializeStudioVrmSceneDocument({
+      ...base, pose: { ...base.pose, bones: { rightUpperArm: { rotation: [0, 0, 1.5] } } },
+      appearance: { ...base.appearance, wardrobe: serializeWardrobe({ top }) },
+    });
+    const scene = saved && parseStudioVrmSceneDocument(saved);
+    if (!scene) throw new Error("직접 맞춘 스웨터를 복원하지 못했습니다.");
+    const source = sourceWithScene(scene);
+    const created = createStudioBg3dLinkedVrmRuntimeOwner(runtimeVrm(), source.modelRuntimeKey);
+    if (!created.ok) throw new Error(created.detail);
+    const result = created.owner.prepare(source, source.runtimeKey);
+    if (!result.ok) throw new Error(result.detail);
+    const { state, fit } = result.prepared.wardrobe;
+    expect(fit?.slots.top?.suggestedFit).toBeGreaterThan(top.fit);
+    expect(fit?.slots.top?.effectiveFit).toBe(top.fit);
+    expect(state.top).toEqual(top);
+    expect(serializeStudioVrmSceneDocument(source.scene)).toBe(saved);
+    created.owner.dispose();
   });
 
   it("새 장면과 재개방한 장면에서 양팔·손목 복합 회전과 별도 저작한 손가락을 그대로 재생한다", () => {
