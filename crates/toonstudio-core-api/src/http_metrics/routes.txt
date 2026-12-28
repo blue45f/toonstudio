@@ -661,6 +661,7 @@
 /api/production/slices/:sliceId/qa-inspect
 /api/production/slices/:sliceId/stitch
 /api/production/works/:workId/project
+/api/production/works/:workId/worldviews
 /api/production/workspaces
 /api/production/workspaces/:workspaceId
 /api/production/workspaces/:workspaceId/audit
@@ -759,6 +760,9 @@
 /api/studio-ai/scenario-node/upload-comfy-input
 /api/studio-ai/scenario-node/writer-batch
 /api/studio-ai/status
+/api/studio-branching/graphs
+/api/studio-branching/graphs/:graphId
+/api/studio-branching/public/:graphId
 /api/studio-ecosystem/academy/classrooms
 /api/studio-ecosystem/academy/classrooms/:classroomId/submissions
 /api/studio-ecosystem/cafes/:cafeId/posts
