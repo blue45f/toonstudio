@@ -49,6 +49,7 @@ export interface StudioAgentLoopDrawerProps {
   readonly directorApi?: StudioAiComicDirectorApiClient;
   readonly creditBalance?: number | null;
   readonly activePage?: PageState | null;
+  readonly onPrepareActivePage?: (expectedPageId: string | null) => PageState | null;
   readonly onCommitAssembledPage?: (page: PageState, expectedPage: PageState) => boolean | void;
   readonly storyboardContext?: StoryboardStepContextDeps;
   readonly transport?: StudioAgentToolTransport;
@@ -95,6 +96,7 @@ export function StudioAgentLoopDrawer({
   directorApi,
   creditBalance = null,
   activePage = null,
+  onPrepareActivePage,
   onCommitAssembledPage,
   storyboardContext,
   transport: injectedTransport,
@@ -136,6 +138,7 @@ export function StudioAgentLoopDrawer({
   const abortRef = useRef<AbortController | null>(null);
   const activePageRef = useRef<PageState | null>(activePage);
   activePageRef.current = activePage;
+  const preparedActivePageRef = useRef<PageState | null>(null);
 
   const store = injectedReceiptStore ?? studioAgentReceiptStore;
   const transport = useMemo(
@@ -143,7 +146,7 @@ export function StudioAgentLoopDrawer({
       injectedTransport
       ?? createStudioAgentAccountTransport({
         directorApi,
-        getActivePage: () => activePageRef.current,
+        getActivePage: () => preparedActivePageRef.current ?? activePageRef.current,
         storyboardContext,
       }),
     [directorApi, injectedTransport, storyboardContext],
@@ -194,6 +197,9 @@ export function StudioAgentLoopDrawer({
     setBusyStepId(step.id);
     setPlan((current) => ({ ...current, phase: mode === "preview" ? "planning" : "executing" }));
     try {
+      if (mode === "execute" && step.toolName === "studio.local.assemble_storyboard_cuts") {
+        preparedActivePageRef.current = onPrepareActivePage?.(activePageRef.current?.id ?? null) ?? null;
+      }
       const next =
         mode === "preview"
           ? await runner.previewStep(plan, step.id, controller.signal)
@@ -210,9 +216,27 @@ export function StudioAgentLoopDrawer({
           if (onCommitAssembledPage) {
             const committed = onCommitAssembledPage(assembly.nextPage, assembly.previousPageSnapshot);
             if (committed === false) {
-              setHandoffNoticeKo(
-                "현재 캔버스에 콘티를 반영하지 못했어요. 편집 잠금, 열린 페이지 또는 이후 편집 내용을 확인해 주세요.",
-              );
+              const retryMessageKo =
+                "현재 캔버스에 콘티를 반영하지 못했어요. 편집 잠금, 열린 페이지 또는 이후 편집 내용을 확인한 뒤 다시 실행해 주세요.";
+              setPlan((current) => ({
+                ...current,
+                phase: "awaiting-approval",
+                noticeKo: retryMessageKo,
+                steps: current.steps.map((item) =>
+                  item.id === step.id
+                    ? {
+                        ...item,
+                        status: "failed",
+                        verificationStatus: "unverified",
+                        outputDigest: null,
+                        resultOutput: null,
+                        resultSummaryKo: retryMessageKo,
+                        errorCode: "canvas_commit_rejected",
+                      }
+                    : item,
+                ),
+              }));
+              setHandoffNoticeKo(retryMessageKo);
             } else {
               setRollbackState({
                 stepId: step.id,
@@ -245,6 +269,7 @@ export function StudioAgentLoopDrawer({
       }
       void refreshReceiptCount();
     } finally {
+      preparedActivePageRef.current = null;
       if (abortRef.current === controller) abortRef.current = null;
       setBusyStepId(null);
     }

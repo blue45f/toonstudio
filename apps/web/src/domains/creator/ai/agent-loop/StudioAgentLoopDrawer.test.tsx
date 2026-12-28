@@ -542,22 +542,21 @@ describe("StudioAgentLoopDrawer", () => {
     fireEvent.click(within(assembleRow).getByRole("button", { name: "미리보기" }));
     await within(assembleRow).findByTestId("studio-draft-to-canvas-preview-card");
 
-    // 1) 커밋 거절(false) → 롤백 배너 미노출 + 실패 안내
+    // 1) 커밋 거절(false) → 롤백 배너 미노출 + 실패 안내 + 같은 단계 재시도 가능 복원
     fireEvent.click(within(assembleRow).getByRole("button", { name: "실행" }));
     await waitFor(() => expect(onCommitAssembledPage).toHaveBeenCalledTimes(1));
     expect(drawer.textContent).toContain("현재 캔버스에 콘티를 반영하지 못했어요");
+    expect(assembleRow.getAttribute("data-step-status")).toBe("failed");
+    expect(assembleRow.textContent).not.toContain("조립을 완료했어요");
+    expect(within(assembleRow).getByRole<HTMLButtonElement>("button", { name: "실행" }).disabled).toBe(false);
     expect(within(drawer).queryByTestId("studio-agent-rollback-storyboard-button")).toBeNull();
     expect(window.sessionStorage.getItem(AGENT_ASSEMBLED_PAGE_HANDOFF_KEY)).toBeNull();
 
-    // 2) 두 번째 실행 성공(true) 후 되돌리기 거절(false) → 롤백 배너 유지 + 실패 안내
-    fireEvent.click(within(drawer).getByRole("button", { name: /다시 계획/u }));
-    fireEvent.click(within(drawer).getByTestId("studio-agent-add-storyboard-button"));
-    const retryRow = drawer.querySelector<HTMLElement>('[data-step-tool="studio.local.assemble_storyboard_cuts"]')!;
-    fireEvent.click(within(retryRow).getByRole("button", { name: "미리보기" }));
-    await within(retryRow).findByTestId("studio-draft-to-canvas-preview-card");
-    fireEvent.click(within(retryRow).getByRole("button", { name: "실행" }));
+    // 2) 다시 계획 없이 같은 단계에서 바로 재실행 성공(true) 후 되돌리기 거절(false) → 롤백 배너 유지 + 실패 안내
+    fireEvent.click(within(assembleRow).getByRole("button", { name: "실행" }));
     const rollbackBtn = await within(drawer).findByTestId("studio-agent-rollback-storyboard-button");
     expect(onCommitAssembledPage).toHaveBeenCalledTimes(2);
+    expect(assembleRow.getAttribute("data-step-status")).toBe("verified");
 
     fireEvent.click(rollbackBtn);
     expect(onCommitAssembledPage).toHaveBeenCalledTimes(3);

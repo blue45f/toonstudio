@@ -176,6 +176,13 @@ export function StudioAiToolPopoverBody({
   const agentCommitBlockedRef = useRef(agentCommitBlocked);
   agentCommitBlockedRef.current = agentCommitBlocked;
   const assemblyProjectId = liveCanvasBridge?.projectId;
+  const prepareActivePageForAssembly = (expectedPageId: string | null): PageState | null => {
+    const bridge = liveCanvasBridgeRef.current;
+    if (!bridge || bridge.projectId !== assemblyProjectId || agentCommitBlockedRef.current
+      || (expectedPageId && bridge.currentPageId !== expectedPageId)) return null;
+    bridge.settlePendingFill?.();
+    return (bridge.readPages?.() ?? bridge.pages).find((page) => page.id === bridge.currentPageId) ?? null;
+  };
   const commitAssembledPage = (nextPage: PageState, expectedPage: PageState): boolean => {
     const bridge = liveCanvasBridgeRef.current;
     if (!bridge || bridge.projectId !== assemblyProjectId || agentCommitBlockedRef.current
@@ -358,6 +365,7 @@ export function StudioAiToolPopoverBody({
             <StudioAiAssistHub
               className="min-h-0 flex-1"
               activePage={activePage}
+              onPrepareActivePage={prepareActivePageForAssembly}
               onCommitAssembledPage={commitAssembledPage}
               activeTool={aiAssistTool}
               onToolChange={setAiAssistTool}

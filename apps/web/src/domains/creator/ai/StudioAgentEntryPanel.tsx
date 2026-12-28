@@ -32,6 +32,7 @@ export interface StudioAgentEntryPanelProps {
   readonly directorApi?: StudioAiComicDirectorApiClient;
   readonly creditBalance?: number | null;
   readonly activePage?: PageState | null;
+  readonly onPrepareActivePage?: (expectedPageId: string | null) => PageState | null;
   readonly onCommitAssembledPage?: (page: PageState, expectedPage: PageState) => boolean | void;
   readonly connectionLabel?: string;
   readonly connectionOk?: boolean;
@@ -52,6 +53,7 @@ export function StudioAgentEntryPanel({
   directorApi,
   creditBalance = null,
   activePage = null,
+  onPrepareActivePage,
   onCommitAssembledPage,
   connectionLabel = "연결 상태 미확인",
   connectionOk = context.textConfigured || context.imageConfigured,
@@ -180,6 +182,7 @@ export function StudioAgentEntryPanel({
             directorApi={directorApi}
             creditBalance={creditBalance}
             activePage={activePage}
+            onPrepareActivePage={onPrepareActivePage}
             onCommitAssembledPage={onCommitAssembledPage}
             onClose={() => setPlanDrawerOpen(false)}
           />
