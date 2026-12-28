@@ -1,5 +1,6 @@
 import { isStudioBg3dReservedKeyEvent } from "./studio-bg3d-scene-keyboard";
 import { isStudioBg3dViewportControlTarget } from "./studio-bg3d-camera-application";
+import { consumeStudioBg3dReleaseClick } from "./studio-bg3d-viewport-click";
 import type { StudioBg3dDollyZoomController } from "./studio-bg3d-dolly-zoom-controller";
 import type { StudioBg3dDollyPoint } from "./studio-bg3d-dolly-zoom";
 
@@ -39,14 +40,7 @@ export function bindStudioBg3dDollyZoomInput(input: {
   };
   const up = (event: PointerEvent) => {
     const previous = pointer; if (!previous || event.pointerId !== previous.id) return;
-    // 같은 포인터 시퀀스가 만드는 click은 객체 선택에 다시 전달하지 않는다.
-    const click = (next: MouseEvent) => {
-      if (next.detail > 0 && Math.abs(next.clientX - event.clientX) < 2 && Math.abs(next.clientY - event.clientY) < 2
-        && !isStudioBg3dViewportControlTarget(next.target)) stop(next);
-      ownerWindow.removeEventListener("click", click, true);
-    };
-    ownerWindow.addEventListener("click", click, true);
-    ownerWindow.setTimeout(() => ownerWindow.removeEventListener("click", click, true), 0);
+    consumeStudioBg3dReleaseClick(ownerWindow, target, event);
     stop(event); release();
     if (previous.dragging) { controller.move(event.clientY); controller.finish(); }
   };

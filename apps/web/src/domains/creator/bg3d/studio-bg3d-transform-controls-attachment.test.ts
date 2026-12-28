@@ -162,6 +162,63 @@ describe("BG3D gizmo의 실제 Three 객체 연결 수명", () => {
     expect(camera.position.distanceTo(initialCamera)).toBeGreaterThan(0.1);
   });
 
+  it("손잡이에서 손을 놓아 변환을 확정할 때 뒤에 있는 모델을 다시 선택하지 않는다", () => {
+    const canvas = document.createElement("canvas");
+    document.body.append(canvas);
+    disposals.push(() => canvas.remove());
+    const selected = vi.fn();
+    const controls: StudioBg3dInterruptibleTransformControls = {
+      domElement: canvas, axis: "X", dragging: false, reset: vi.fn(),
+      onPointerDown: () => { controls.dragging = true; },
+    };
+    const stop = watchStudioBg3dTransformControlsInterruption(controls);
+    disposals.push(stop);
+    const commit = vi.fn(() => {
+      controls.dragging = false;
+      stop(); // 커밋으로 배치 해시와 손잡이가 바뀌어도 후속 클릭은 같은 동작이다.
+    });
+    canvas.addEventListener("pointerup", commit);
+    canvas.addEventListener("click", selected);
+    const end = { bubbles: true, button: 0, pointerId: 18, clientX: 72, clientY: 59 };
+    canvas.dispatchEvent(new PointerEvent("pointerdown", { ...end, buttons: 1, clientX: 140 }));
+    canvas.dispatchEvent(new PointerEvent("pointerup", end));
+    expect(commit).toHaveBeenCalledOnce();
+    expect(controls.reset).not.toHaveBeenCalled();
+    const click = () => new PointerEvent("click", { ...end, detail: 1, cancelable: true });
+    expect(canvas.dispatchEvent(click())).toBe(false);
+    expect(selected).not.toHaveBeenCalled();
+    canvas.dispatchEvent(click());
+    expect(selected).toHaveBeenCalledOnce();
+  });
+
+  it.each(["keyboard", "toolbar", "offset", "next", "camera", "other"] as const)(
+    "손잡이와 무관한 클릭은 통과시킨다 · %s", kind => {
+      const viewport = document.createElement("div");
+      const target = document.createElement(kind === "toolbar" ? "button" : "canvas");
+      if (kind === "toolbar") target.dataset.bg3dViewportControl = "true";
+      viewport.append(target);
+      document.body.append(viewport);
+      disposals.push(() => viewport.remove());
+      const entered = vi.fn();
+      const controls: StudioBg3dInterruptibleTransformControls = {
+        domElement: viewport, axis: "X", dragging: false, reset: vi.fn(),
+        onPointerDown: () => { controls.dragging = kind !== "camera"; },
+      };
+      disposals.push(watchStudioBg3dTransformControlsInterruption(controls));
+      const end = { bubbles: true, button: 0, pointerId: 3, clientX: 26, clientY: 29 };
+      viewport.dispatchEvent(new PointerEvent("pointerdown", { ...end, buttons: 1 }));
+      viewport.dispatchEvent(new PointerEvent("pointerup", end));
+      controls.dragging = false;
+      if (kind === "next") viewport.dispatchEvent(new PointerEvent("pointerdown", { ...end, buttons: 1 }));
+      target.addEventListener("click", entered);
+      target.dispatchEvent(new PointerEvent("click", {
+        ...end, detail: kind === "keyboard" ? 0 : 1, cancelable: true, clientX: kind === "offset" ? 46 : 26,
+        pointerId: kind === "other" ? 4 : 3,
+      }));
+      expect(entered).toHaveBeenCalledOnce();
+    },
+  );
+
   it("손잡이에 두 번째 손가락이 닿으면 취소하고 양손을 모두 떼기 전에는 재진입하지 않는다", () => {
     const scene = new Scene();
     const target = new Group();
