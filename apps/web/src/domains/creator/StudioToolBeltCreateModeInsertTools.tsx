@@ -8,13 +8,13 @@ import {
 import { memo, Suspense, type ComponentProps } from "react";
 
 import {
-  StudioFloatingToolPopover,
   StudioToolbarCluster,
   studioChromeIconClass,
   STUDIO_ICON_SIZE,
   STUDIO_ICON_STROKE,
   StudioToolbarDivider,
 } from "./workspace/chrome-ui";
+import { StudioFloatingToolPopover } from "./workspace/StudioFloatingToolPopover";
 import { STUDIO_FLOATING_MENU_LAYOUTS } from "./studio-floating-menu-layouts";
 import { writeStudioInsertDragPayload } from "./workspace/insert-drag-writer";
 import { studioToolButtonClass } from "./studio-panel-ui";
