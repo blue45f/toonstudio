@@ -22,6 +22,7 @@ pub mod bundles_and_bindings;
 pub mod collaborators;
 pub mod draft_rooms;
 pub mod production_and_workflow;
+pub(crate) mod production_guards;
 pub mod publishing_and_social;
 pub mod review_links;
 pub mod review_task_completion;

@@ -244,3 +244,112 @@ fn checks_role_coverage_lineage_and_basis_sensitivity() {
     assert!(!is_identity_id("선화 수정 1"));
     assert!(is_identity_id("Env_1:a-b.c"));
 }
+
+#[test]
+fn computes_brief_basis_changed_diffs_and_invalidation_key_without_contract_wrapper() {
+    let mut doc = sample_doc();
+    doc["handoffs"][0]["status"] = json!("ready");
+    doc["handoffs"][0]["createdBy"] = json!("owner");
+    doc["handoffs"][0]["assignedTo"] = json!("recipient");
+    doc["handoffs"][0]["updatedAt"] = json!("2026-09-20T00:00:00.000Z");
+    doc["handoffs"][0]["lockedFields"] = json!(["dialogue", "background"]);
+    doc["handoffs"][0]["mustShow"] = json!(["컷1", "컷2"]);
+    doc["handoffs"][0]["continuityNotes"] = json!(["의상", "조명"]);
+
+    let brief_basis = handoff_brief_basis(&doc, "handoff").expect("brief basis");
+    assert_eq!(brief_basis.as_object().unwrap().len(), 10);
+    assert_eq!(brief_basis["lockedFields"], json!(["background", "dialogue"]));
+    assert_eq!(brief_basis["mustShow"], json!(["컷1", "컷2"]));
+    for excluded in ["status", "createdBy", "assignedTo", "updatedAt"] {
+        assert!(brief_basis.get(excluded).is_none(), "must exclude {excluded}");
+    }
+    assert!(handoff_brief_basis(&doc, "missing").is_none());
+
+    // 표시명·계층 제목·정렬 순서·역할/잠금필드 배열 순서·브리프 메타 변경은 무효화 대상이 아니다.
+    let mut cosmetic = doc.clone();
+    cosmetic["roleAssignments"][0]["displayName"] = json!("새 이름");
+    cosmetic["roleAssignments"][0]["roles"] = json!(["color", "lineart"]);
+    cosmetic["hierarchy"][0]["title"] = json!("새 제목");
+    cosmetic["hierarchy"][0]["order"] = json!(99);
+    cosmetic["handoffs"][0]["status"] = json!("accepted");
+    cosmetic["handoffs"][0]["createdBy"] = json!("other");
+    cosmetic["handoffs"][0]["assignedTo"] = json!("other-2");
+    cosmetic["handoffs"][0]["updatedAt"] = json!("2026-09-21T00:00:00.000Z");
+    cosmetic["handoffs"][0]["lockedFields"] = json!(["background", "dialogue"]);
+    // next에만 새로 추가된 역할/브리프는 기존 봉투를 무효화하지 않는다.
+    cosmetic["roleAssignments"].as_array_mut().unwrap().push(json!({
+        "id": "role-new", "memberId": "u2", "displayName": "신규", "roles": ["color"], "hierarchyNodeId": null
+    }));
+    cosmetic["handoffs"].as_array_mut().unwrap().push(json!({
+        "id": "handoff-new", "hierarchyNodeId": "scene-1", "fromRole": "lineart", "toRole": "color",
+        "scenePurpose": "", "emotionalBeat": "", "mustShow": [], "continuityNotes": [],
+        "lockedFields": [], "acceptanceCriteria": ["B"]
+    }));
+    assert!(handoff_changed_roles(&doc, &cosmetic).is_empty());
+    assert!(handoff_changed_briefs(&doc, &cosmetic).is_empty());
+
+    // 역할 memberId/roles/hierarchyNodeId/조상 pageId/삭제 감지.
+    let mut role_member = doc.clone();
+    role_member["roleAssignments"][0]["memberId"] = json!("other");
+    assert_eq!(handoff_changed_roles(&doc, &role_member), vec!["role"]);
+    assert_eq!(handoff_changed_roles(&role_member, &doc), vec!["role"]);
+
+    let mut role_roles = doc.clone();
+    role_roles["roleAssignments"][0]["roles"] = json!(["lineart"]);
+    assert_eq!(handoff_changed_roles(&doc, &role_roles), vec!["role"]);
+
+    let mut role_page = doc.clone();
+    role_page["hierarchy"][0]["pageId"] = json!("pageB");
+    assert_eq!(handoff_changed_roles(&doc, &role_page), vec!["role"]);
+
+    let mut role_deleted = doc.clone();
+    role_deleted["roleAssignments"] = json!([]);
+    assert_eq!(handoff_changed_roles(&doc, &role_deleted), vec!["role"]);
+
+    // 브리프 내용·순서(mustShow/continuityNotes/acceptanceCriteria)·역할·노드·삭제 감지.
+    let mut brief_purpose = doc.clone();
+    brief_purpose["handoffs"][0]["scenePurpose"] = json!("변경된 목적");
+    assert_eq!(handoff_changed_briefs(&doc, &brief_purpose), vec!["handoff"]);
+
+    let mut brief_must_order = doc.clone();
+    brief_must_order["handoffs"][0]["mustShow"] = json!(["컷2", "컷1"]);
+    assert_eq!(handoff_changed_briefs(&doc, &brief_must_order), vec!["handoff"]);
+
+    let mut brief_locked = doc.clone();
+    brief_locked["handoffs"][0]["lockedFields"] = json!(["dialogue"]);
+    assert_eq!(handoff_changed_briefs(&doc, &brief_locked), vec!["handoff"]);
+
+    let mut brief_criteria = doc.clone();
+    brief_criteria["handoffs"][0]["acceptanceCriteria"] = json!(["B"]);
+    assert_eq!(handoff_changed_briefs(&doc, &brief_criteria), vec!["handoff"]);
+
+    let mut brief_deleted = doc.clone();
+    brief_deleted["handoffs"] = json!([]);
+    assert_eq!(handoff_changed_briefs(&doc, &brief_deleted), vec!["handoff"]);
+
+    // 무효화 영수증 정규 스키마(정확히 5개 키) 및 외곽 contract 없는 멱등 키 검증.
+    let inv = build_handoff_invalidation_receipt("work-1", "env-1", 7);
+    assert_eq!(inv.as_object().unwrap().len(), 5);
+    assert_eq!(
+        inv,
+        json!({
+            "contract": "studio-handoff-envelope-invalidated-v1",
+            "workId": "work-1",
+            "envelopeId": "env-1",
+            "workspaceRevision": 7,
+            "reason": "recipient-or-brief-changed",
+        })
+    );
+    let key = compute_handoff_invalidation_key("actor-1", &inv);
+    let expected = canonical_sha256_pg(&json!({
+        "invalidation": inv,
+        "actorUserId": "actor-1",
+    }));
+    let with_outer_contract = canonical_sha256_pg(&json!({
+        "contract": "studio-handoff-envelope-invalidated-v1",
+        "invalidation": inv,
+        "actorUserId": "actor-1",
+    }));
+    assert_eq!(key, expected);
+    assert_ne!(key, with_outer_contract);
+}
