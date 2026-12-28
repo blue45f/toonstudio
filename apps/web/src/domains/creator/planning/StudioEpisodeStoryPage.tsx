@@ -313,6 +313,41 @@ export function StudioEpisodeStoryPage({
   );
 }
 
+// 입력한 칸만 따로 보관한다. 다른 도구에서 저장한 값은 손대지 않은 칸에 바로 반영한다.
+function useSynopsisFields(plan: EpisodePlanWithSynopsis) {
+  const saved = useMemo(() => ({
+    goal: plan.goal ?? "", synopsis: plan.synopsis ?? "",
+    emotionFrom: plan.emotionalArc?.from ?? "", emotionTo: plan.emotionalArc?.to ?? "",
+    keyEvents: plan.turningPoints.join("\n"), cliffhanger: plan.cliffhanger, openingHook: plan.openingHook,
+  }), [plan]);
+  type Field = keyof typeof saved;
+  const [pending, setPending] = useState<ReadonlyMap<Field, { base: string; value: string }>>(() => new Map());
+  useEffect(() => {
+    setPending(previous => {
+      const next = new Map(previous);
+      for (const [key, edit] of previous) if (edit.value === saved[key]) next.delete(key);
+      return next.size === previous.size ? previous : next;
+    });
+  }, [saved]);
+
+  function field(key: Field) {
+    const change = (value: string) => setPending(previous => {
+      const next = new Map(previous);
+      if (value === saved[key]) next.delete(key);
+      else next.set(key, { base: previous.get(key)?.base ?? saved[key], value });
+      return next;
+    });
+    return [pending.get(key)?.value ?? saved[key], change] as const;
+  }
+  const conflicts = [...pending].filter(([key, edit]) => saved[key] !== edit.base && saved[key] !== edit.value);
+  function acknowledgeChanges() {
+    const next = new Map(pending);
+    for (const [key, edit] of conflicts) next.set(key, { ...edit, base: saved[key] });
+    setPending(next);
+  }
+  return { field, saved, conflicts, acknowledgeChanges };
+}
+
 function EpisodeSynopsisEditor({
   plan,
   season,
@@ -334,13 +369,14 @@ function EpisodeSynopsisEditor({
 }) {
   const bt = useBilingual("StudioEpisodeStoryPage.handoff");
   const lang = useI18n((state) => state.lang);
-  const [goal, setGoal] = useState(plan.goal ?? "");
-  const [synopsis, setSynopsis] = useState(plan.synopsis ?? "");
-  const [emotionFrom, setEmotionFrom] = useState(plan.emotionalArc?.from ?? "");
-  const [emotionTo, setEmotionTo] = useState(plan.emotionalArc?.to ?? "");
-  const [keyEvents, setKeyEvents] = useState(plan.turningPoints.join("\n"));
-  const [cliffhanger, setCliffhanger] = useState(plan.cliffhanger);
-  const [openingHook, setOpeningHook] = useState(plan.openingHook);
+  const { field, saved, conflicts, acknowledgeChanges } = useSynopsisFields(plan);
+  const [goal, setGoal] = field("goal");
+  const [synopsis, setSynopsis] = field("synopsis");
+  const [emotionFrom, setEmotionFrom] = field("emotionFrom");
+  const [emotionTo, setEmotionTo] = field("emotionTo");
+  const [keyEvents, setKeyEvents] = field("keyEvents");
+  const [cliffhanger, setCliffhanger] = field("cliffhanger");
+  const [openingHook, setOpeningHook] = field("openingHook");
   const [saveResult, setSaveResult] = useState<"idle" | "saved" | "failed">("idle");
   const [dismissedIds, setDismissedIds] = useState<readonly string[]>([]);
   const [pendingSeed, setPendingSeed] = useState("");
@@ -353,22 +389,30 @@ function EpisodeSynopsisEditor({
     }
   }, []);
 
-  const draft: EpisodePlanWithSynopsis = {
-    ...plan,
-    goal,
-    synopsis,
-    emotionalArc: { from: emotionFrom, to: emotionTo },
-    turningPoints: keyEvents.split("\n").map((line) => line.trim()).filter(Boolean),
-    cliffhanger,
-    openingHook,
+  // 입력란에 표시한 값만 비교한다. 손대지 않은 사건의 줄바꿈과 선택 항목은 원본에 남긴다.
+  const currentPoints = keyEvents.split("\n").map((line) => line.trim()).filter(Boolean);
+  const pointsChanged = keyEvents !== saved.keyEvents
+    && (currentPoints.length !== plan.turningPoints.length || currentPoints.some((point, index) => point !== plan.turningPoints[index]));
+  const emotionChanged = emotionFrom !== saved.emotionFrom || emotionTo !== saved.emotionTo;
+  const edits = {
+    ...(goal !== saved.goal && { goal }),
+    ...(synopsis !== saved.synopsis && { synopsis }),
+    ...(emotionChanged && { emotionalArc: { ...plan.emotionalArc, from: emotionFrom, to: emotionTo } }),
+    ...(pointsChanged && { turningPoints: currentPoints }),
+    ...(cliffhanger !== plan.cliffhanger && { cliffhanger }),
+    ...(openingHook !== plan.openingHook && { openingHook }),
   };
+  const dirty = Object.keys(edits).length > 0;
+  const draft: EpisodePlanWithSynopsis = dirty ? { ...plan, ...edits } : plan;
   const hints = synopsisHints(draft);
   const card = episodeStoryCard(draft);
   const saveDraft = (): boolean => {
+    if (conflicts.length) return false;
     try {
-      const saved = onSavePlan(draft) !== false;
-      setSaveResult(saved ? "saved" : "failed");
-      return saved;
+      const success = onSavePlan(draft) !== false;
+      if (success && keyEvents !== saved.keyEvents) setKeyEvents(draft.turningPoints.join("\n"));
+      setSaveResult(success ? "saved" : "failed");
+      return success;
     } catch {
       setSaveResult("failed");
       return false;
@@ -405,7 +449,6 @@ function EpisodeSynopsisEditor({
     window.speechSynthesis.speak(utterance);
   };
 
-  const currentPoints = keyEvents.split("\n").map((line) => line.trim()).filter(Boolean);
   const suggestions = suggestNextDevelopments(
     {
       genre,
@@ -433,23 +476,34 @@ function EpisodeSynopsisEditor({
     openingHook.trim() || goal.trim() || synopsis.trim() || keyEvents.trim() || cliffhanger.trim(),
   );
 
-  const dirty = goal !== (plan.goal ?? "") || synopsis !== (plan.synopsis ?? "")
-    || emotionFrom !== (plan.emotionalArc?.from ?? "") || emotionTo !== (plan.emotionalArc?.to ?? "")
-    || JSON.stringify(draft.turningPoints) !== JSON.stringify(plan.turningPoints)
-    || openingHook !== plan.openingHook || cliffhanger !== plan.cliffhanger;
-  const canExtend = season.status === "draft" && (!dirty || plan.status === "draft");
+  const canExtend = !conflicts.length && season.status === "draft" && (!dirty || plan.status === "draft");
+  const labels = {
+    goal: bt("이번 화의 목표", "Episode goal"), synopsis: bt("줄거리", "Synopsis"),
+    emotionFrom: bt("시작할 때", "Initial feeling"), emotionTo: bt("끝날 때", "Final feeling"),
+    keyEvents: bt("핵심 사건", "Key events"), cliffhanger: bt("마무리 훅", "Cliffhanger"), openingHook: bt("도입부 훅", "Opening hook"),
+  };
   return <>
+    {conflicts.length > 0 && <div role="alert" className="min-w-0 space-y-2 rounded-lg border border-line bg-panel p-3 text-sm text-fg [word-break:keep-all]">
+      <p>{bt("같은 항목이 다른 곳에서 바뀌었어요. 아래 저장본과 입력란을 비교해 주세요. 확인 후 저장하면 입력란의 내용이 반영돼요.", "Another tool changed the same fields. Compare the saved text below with your edits. Saving after review will use the text in the form.")}</p>
+      {conflicts.map(([key]) => <div key={key}>
+        <strong>{labels[key]}</strong>
+        <p className="max-h-40 overflow-y-auto whitespace-pre-wrap [overflow-wrap:anywhere]">{saved[key] || bt("비어 있음", "Empty")}</p>
+      </div>)}
+      <button type="button" onClick={acknowledgeChanges} className="min-h-11 rounded-lg border border-line-strong px-3 font-semibold focus-visible:outline-2 focus-visible:outline-accent">
+        {bt("저장본 확인 후 계속 편집", "Review complete, keep editing")}
+      </button>
+    </div>}
     {onAppendEpisode && <div className="min-w-0">
       <button type="button" aria-expanded={continuing} disabled={!canExtend && !continuing}
         className="inline-flex min-h-11 items-center rounded-lg border border-line-strong bg-card px-3.5 text-sm font-semibold text-fg disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
         onClick={() => setContinuing(open => !open)}>
         {bt("다음 화 초안 만들기", "Draft next episode")}
       </button>
-      {!canExtend && <p className="mt-2 text-sm text-fg-2">{bt("시즌이 초안 상태여야 해요. 확정한 회차는 내용을 바꾸지 않고 이어 쓸 수 있어요.", "The season must be a draft. Leave finalized episodes unchanged to continue from them.")}</p>}
+      {!canExtend && !conflicts.length && <p className="mt-2 text-sm text-fg-2">{bt("시즌이 초안 상태여야 해요. 확정한 회차는 내용을 바꾸지 않고 이어 쓸 수 있어요.", "The season must be a draft. Leave finalized episodes unchanged to continue from them.")}</p>}
       {continuing && <Suspense fallback={<p role="status">{bt("초안 도구를 여는 중…", "Opening draft tools…")}</p>}>
         <LazyNextEpisodeDraft source={episodeContinuationSource(season, plans, draft)}
-          synopsis={{ format: episodeSynopsisDraft, saveCurrent: dirty }}
-          onCreate={next => canExtend && onAppendEpisode(dirty ? draft : plan, next)} onCancel={() => setContinuing(false)} />
+          synopsis={{ format: episodeSynopsisDraft, saveCurrent: dirty, canAppend: canExtend }}
+          onCreate={next => canExtend && onAppendEpisode(draft, next)} onCancel={() => setContinuing(false)} />
       </Suspense>}
     </div>}
     <form
@@ -512,7 +566,7 @@ function EpisodeSynopsisEditor({
 
       <div className="grid gap-3 sm:grid-cols-2">
         <label className="block text-xs font-semibold text-fg-2">
-          이번 화의 목표
+          {labels.goal}
           <input
             value={goal}
             onChange={(event) => setGoal(event.target.value)}
@@ -522,7 +576,7 @@ function EpisodeSynopsisEditor({
         </label>
 
         <label className="block text-xs font-semibold text-fg-2">
-          마무리 훅
+          {labels.cliffhanger}
           <input
             value={cliffhanger}
             onChange={(event) => setCliffhanger(event.target.value)}
@@ -533,7 +587,7 @@ function EpisodeSynopsisEditor({
       </div>
 
       <label className="block text-xs font-semibold text-fg-2">
-        줄거리
+        {labels.synopsis}
         <textarea
           value={synopsis}
           onChange={(event) => setSynopsis(event.target.value)}
@@ -556,7 +610,7 @@ function EpisodeSynopsisEditor({
         </div>
         <div className="mt-1.5 grid gap-3 sm:grid-cols-2">
           <label className="block text-xs font-medium text-fg-2">
-            시작할 때
+            {labels.emotionFrom}
             <input
               value={emotionFrom}
               onChange={(event) => setEmotionFrom(event.target.value)}
@@ -565,7 +619,7 @@ function EpisodeSynopsisEditor({
             />
           </label>
           <label className="block text-xs font-medium text-fg-2">
-            끝날 때
+            {labels.emotionTo}
             <input
               value={emotionTo}
               onChange={(event) => setEmotionTo(event.target.value)}
@@ -609,6 +663,7 @@ function EpisodeSynopsisEditor({
           <div className="flex flex-wrap items-center gap-2.5">
             <button
               type="submit"
+              disabled={conflicts.length > 0}
               className="inline-flex min-h-11 items-center rounded-lg bg-accent px-5 text-sm font-semibold text-on-accent transition-opacity hover:opacity-90 [word-break:keep-all] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
             >
               저장
@@ -616,6 +671,7 @@ function EpisodeSynopsisEditor({
             {storyboardHref ? (
               <Link
                 href={storyboardHref}
+                aria-disabled={conflicts.length > 0}
                 onClick={(event) => {
                   if (!saveDraft()) event.preventDefault();
                 }}

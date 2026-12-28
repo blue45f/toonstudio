@@ -528,6 +528,12 @@ export function validateBranchingNarrativeGraph(
       const target = nodeIndexById.get(c.targetNodeId);
       if (target !== undefined) edges.push(target);
     }
+    const hotspots = [...(node.hotspots ?? []), ...(node.pictureBook?.hotspots ?? [])];
+    for (const hs of hotspots) {
+      if (hs.action !== "goto-node" || !hs.targetNodeId) continue;
+      const target = nodeIndexById.get(hs.targetNodeId);
+      if (target !== undefined && !edges.includes(target)) edges.push(target);
+    }
     return edges;
   });
 

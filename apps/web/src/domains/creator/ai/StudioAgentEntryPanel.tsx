@@ -1,6 +1,7 @@
 import { ArrowRight, Compass, ListChecks } from "lucide-react";
 import { Suspense, useState } from "react";
 
+import type { PageState } from "../project/page-state";
 import { checkStudioGenerationPrompt } from "./generation-safety";
 import type { StudioAiAssistToolId } from "./studio-ai-assist-ux";
 import type { StudioAiComicDirectorApiClient } from "./studio-ai-comic-director-api";
@@ -30,6 +31,8 @@ export interface StudioAgentEntryPanelProps {
   readonly activeTool?: StudioAiAssistToolId;
   readonly directorApi?: StudioAiComicDirectorApiClient;
   readonly creditBalance?: number | null;
+  readonly activePage?: PageState | null;
+  readonly onCommitAssembledPage?: (page: PageState) => void;
   readonly connectionLabel?: string;
   readonly connectionOk?: boolean;
   readonly freeImageConfigured?: boolean;
@@ -48,6 +51,8 @@ export function StudioAgentEntryPanel({
   activeTool = "background",
   directorApi,
   creditBalance = null,
+  activePage = null,
+  onCommitAssembledPage,
   connectionLabel = "연결 상태 미확인",
   connectionOk = context.textConfigured || context.imageConfigured,
   freeImageConfigured = false,
@@ -174,6 +179,8 @@ export function StudioAgentEntryPanel({
             connectionOk={connectionOk}
             directorApi={directorApi}
             creditBalance={creditBalance}
+            activePage={activePage}
+            onCommitAssembledPage={onCommitAssembledPage}
             onClose={() => setPlanDrawerOpen(false)}
           />
         </Suspense>

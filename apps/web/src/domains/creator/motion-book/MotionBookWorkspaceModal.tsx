@@ -7,6 +7,11 @@ import type { JSX } from "react";
 import { useEffect, useMemo, useRef, useState } from "react";
 
 import { cn } from "@/shared/lib/utils";
+import {
+  canonicalizeStudioAssetContentHash,
+  listAssets,
+  type StudioAsset,
+} from "../assets/asset-library";
 import { listSerialReverseAssetMetadata } from "../assets/serial-reverse-asset-store";
 import type { MotionEpisode } from "../motion-webtoon/motion-webtoon-model";
 import { MotionBookGuidedReader } from "./MotionBookGuidedReader";
@@ -59,24 +64,51 @@ export function MotionBookWorkspaceModal({
 
   useEffect(() => {
     let active = true;
-    listSerialReverseAssetMetadata()
-      .then((records) => {
+    void Promise.allSettled([listSerialReverseAssetMetadata(), listAssets()]).then(
+      ([recordsResult, assetsResult]) => {
         if (!active) return;
+        if (recordsResult.status === "rejected") {
+          setAssetNotice("로컬 역자산 목록을 불러오지 못해 빈 슬롯으로 열었어요.");
+          return;
+        }
+        const records = recordsResult.value;
+        const assets: readonly StudioAsset[] =
+          assetsResult.status === "fulfilled" ? assetsResult.value : [];
+        if (assetsResult.status === "rejected" && records.length > 0) {
+          setAssetNotice("역자산 원본 이미지를 불러오지 못해 색상 미리보기로 열었어요.");
+        }
+
+        const dataUrlById = new Map<string, string>();
+        const dataUrlByHash = new Map<string, string>();
+        for (const asset of assets) {
+          const dataUrl = asset.dataUrl.trim();
+          if (!dataUrl) continue;
+          if (!dataUrlById.has(asset.id)) dataUrlById.set(asset.id, dataUrl);
+          const canonicalHash = canonicalizeStudioAssetContentHash(asset.contentHash);
+          if (canonicalHash && !dataUrlByHash.has(canonicalHash)) {
+            dataUrlByHash.set(canonicalHash, dataUrl);
+          }
+        }
+
         setSerialAssets(
-          records.map((rec) => ({
-            assetId: rec.assetId,
-            name: rec.name,
-            role: rec.role,
-            contentHash: rec.contentHash,
-            palette: rec.palette,
-            episode: rec.episode,
-          })),
+          records.map((rec) => {
+            const canonicalHash =
+              canonicalizeStudioAssetContentHash(rec.contentHash) ?? rec.contentHash.toLowerCase();
+            const imageDataUrl =
+              dataUrlById.get(rec.assetId) ?? dataUrlByHash.get(canonicalHash);
+            return {
+              assetId: rec.assetId,
+              name: rec.name,
+              role: rec.role,
+              contentHash: rec.contentHash,
+              palette: rec.palette,
+              episode: rec.episode,
+              ...(imageDataUrl ? { imageDataUrl, imageUrl: imageDataUrl } : {}),
+            };
+          }),
         );
-      })
-      .catch(() => {
-        if (!active) return;
-        setAssetNotice("로컬 역자산 목록을 불러오지 못해 빈 슬롯으로 열었어요.");
-      });
+      },
+    );
     return () => {
       active = false;
     };

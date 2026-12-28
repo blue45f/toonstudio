@@ -182,4 +182,40 @@ describe.skipIf(!url)("organization sso server contract actual Postgres", () => 
     const detail = await repository.getProvider(ownerId, orgId, created.id);
     expect(detail.members).toEqual([]);
   });
+
+  it("유료 좌석 상한과 대기 초대 예약이 찬 상태에서 SSO JIT는 고아 사용자·계정을 만들지 않는다", async () => {
+    const created = (await repository.listProviders(ownerId, orgId)).providers[0];
+    await repository.updateProvider(ownerId, orgId, created.id, {
+      kind: "oidc",
+      displayName: "예시 회사 SSO", clientId: CLIENT_ID, allowedDomains: ["example.com"],
+      autoProvision: true, requireSso: false, enabled: true,
+    });
+    await pool.query(
+      `CREATE TABLE IF NOT EXISTS app_setting("key" text PRIMARY KEY, "value" jsonb NOT NULL DEFAULT '{}'::jsonb, "updatedAt" timestamptz)`,
+    );
+    await pool.query(
+      `INSERT INTO app_setting("key","value","updatedAt") VALUES('config','{"billingMode":"paid"}'::jsonb,now())
+       ON CONFLICT ("key") DO UPDATE SET "value"=EXCLUDED."value","updatedAt"=EXCLUDED."updatedAt"`,
+    );
+    await pool.query(
+      `INSERT INTO team_subscription("organizationId","customerKey",status,"tierId","seatCount","monthlyAmountKrw")
+       VALUES($1,$1,'active',NULL,3,9900)
+       ON CONFLICT ("organizationId") DO UPDATE SET status='active',"tierId"=NULL,"seatCount"=3`,
+      [orgId],
+    );
+    await pool.query(
+      `INSERT INTO production_organization_invite(id,organization_id,email,role,token_hash,created_by,expires_at)
+       VALUES($1,$2,'reserved@example.com','manager',$3,$4,now() + interval '1 day')`,
+      [randomUUID(), orgId, "a".repeat(64), ownerId],
+    );
+    const sso = new OrganizationSsoRepository(pool, fakeIdpFetch(idTokenFor({ email: "hijack@example.com", sub: "idp-sub-hijack" })));
+    const loginState = issueSsoState(created.id);
+    await expect(sso.completeLogin(created.id, {
+      code: "code-1", state: loginState, expectedState: loginState,
+      nonce: "nonce-1", codeVerifier: "verifier-1",
+      redirectUri: `https://toonstudio.cloud/api/auth/sso/${created.id}/callback`,
+    })).rejects.toMatchObject({ code: "membership_required" });
+    const orphans = await pool.query(`SELECT id FROM "user" WHERE email='hijack@example.com'`);
+    expect(orphans.rowCount).toBe(0);
+  });
 });

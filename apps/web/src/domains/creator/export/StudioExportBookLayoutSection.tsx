@@ -4,8 +4,9 @@
  * 관례) — 상태·초안 보존·요청 해석·PDF 실행은 StudioExportMenuPanel이 소유한다.
  * 켜면 PDF 내보내기가 단행본 빌더를 타며, 인쇄 스펙보다 우선한다.
  */
+import type { BranchingNarrativeGraph } from "@toonstudio/contracts";
 import { ChevronDown } from "lucide-react";
-import { Suspense, useState, type Dispatch, type SetStateAction } from "react";
+import { Suspense, useCallback, useMemo, useState, type Dispatch, type SetStateAction } from "react";
 
 import { PictureBookSpreadGuideOverlay } from "../picture-book/PictureBookSpreadGuideOverlay";
 import { BOOK_BINDING_PRESETS } from "./studio-book-binding";
@@ -40,6 +41,54 @@ export interface StudioExportBookLayoutSectionProps {
 const BOOK_BTN_BASE =
   "min-h-11 min-w-11 rounded-lg border px-3 text-xs font-semibold [word-break:keep-all] transition-colors duration-150 motion-reduce:transition-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent";
 
+const PICTURE_BOOK_HOTSPOTS_STORAGE_PREFIX = "toonstudio:picture-book-hotspots:";
+
+function pictureBookHotspotsStorageKey(presetId: string): string {
+  return `${PICTURE_BOOK_HOTSPOTS_STORAGE_PREFIX}${presetId}`;
+}
+
+function isStoredPictureBookGraph(value: unknown): value is BranchingNarrativeGraph {
+  if (typeof value !== "object" || value === null || Array.isArray(value)) return false;
+  const candidate = value as Record<string, unknown>;
+  return (
+    typeof candidate.title === "string"
+    && typeof candidate.startNodeId === "string"
+    && Array.isArray(candidate.cuts)
+    && Array.isArray(candidate.nodes)
+    && candidate.nodes.length > 0
+    && candidate.nodes.every(
+      (node) =>
+        typeof node === "object"
+        && node !== null
+        && typeof (node as Record<string, unknown>).id === "string"
+        && typeof (node as Record<string, unknown>).title === "string"
+        && Array.isArray((node as Record<string, unknown>).cutIds)
+        && Array.isArray((node as Record<string, unknown>).choices),
+    )
+  );
+}
+
+function loadStoredPictureBookGraph(presetId: string): BranchingNarrativeGraph | undefined {
+  try {
+    if (typeof window === "undefined" || !window.localStorage) return undefined;
+    const raw = window.localStorage.getItem(pictureBookHotspotsStorageKey(presetId));
+    if (!raw) return undefined;
+    const parsed: unknown = JSON.parse(raw);
+    return isStoredPictureBookGraph(parsed) ? parsed : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+function saveStoredPictureBookGraph(presetId: string, graph: BranchingNarrativeGraph): void {
+  try {
+    if (typeof window === "undefined" || !window.localStorage) return;
+    window.localStorage.setItem(pictureBookHotspotsStorageKey(presetId), JSON.stringify(graph));
+  } catch {
+    // 저장소 용량 초과·접근 제한 환경에서는 현재 편집 세션만 유지한다.
+  }
+}
+
 function mm1(value: number): string {
   return `${Math.round(value * 10) / 10}mm`;
 }
@@ -51,7 +100,21 @@ export function StudioExportBookLayoutSection({
   const bt = useBilingual("studio.exportBookLayout");
   const [showSpreadGuide, setShowSpreadGuide] = useState(false);
   const [hotspotEditorOpen, setHotspotEditorOpen] = useState(false);
+  const [hotspotGraphsByPreset, setHotspotGraphsByPreset] = useState<
+    Readonly<Record<string, BranchingNarrativeGraph>>
+  >({});
   const preset = findBookTrimPreset(bookLayoutSpec.presetId) ?? BOOK_TRIM_PRESETS[0];
+  const activeHotspotGraph = useMemo(
+    () => hotspotGraphsByPreset[preset.id] ?? loadStoredPictureBookGraph(preset.id),
+    [hotspotGraphsByPreset, preset.id],
+  );
+  const handleHotspotGraphChange = useCallback(
+    (nextGraph: BranchingNarrativeGraph) => {
+      saveStoredPictureBookGraph(preset.id, nextGraph);
+      setHotspotGraphsByPreset((current) => ({ ...current, [preset.id]: nextGraph }));
+    },
+    [preset.id],
+  );
   const boxes = computeBookPageBoxes(preset.spec, "single");
   const pixels = bookPagePixelSize(preset.spec, bookLayoutSpec.dpi);
   const pt = (value: number): number => Math.round(value * 100) / 100;
@@ -170,7 +233,13 @@ export function StudioExportBookLayoutSection({
             </p>
             {hotspotEditorOpen ? (
               <Suspense fallback={<p className="py-2 text-xs text-fg-3 [word-break:keep-all]">핫스팟 편집기를 불러오고 있어요…</p>}>
-                <LazyPictureBookHotspotEditor trimPresetId={bookLayoutSpec.presetId} onClose={() => setHotspotEditorOpen(false)} />
+                <LazyPictureBookHotspotEditor
+                  key={preset.id}
+                  trimPresetId={preset.id}
+                  initialGraph={activeHotspotGraph}
+                  onChangeGraph={handleHotspotGraphChange}
+                  onClose={() => setHotspotEditorOpen(false)}
+                />
               </Suspense>
             ) : null}
           </div>

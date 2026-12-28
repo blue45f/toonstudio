@@ -141,4 +141,97 @@ describe("user-pose-preset-store", () => {
       generateId: () => SAMPLE_UUID,
     })).toThrow(/4096/);
   });
+
+  it("extractedPose 메타데이터를 프리셋과 오버레이에 함께 보존하고 정직한 MediaPipe 안내 문구를 제공한다", async () => {
+    expect(REF_POSE_LIMITATION_NOTICE_KO).toContain("MediaPipe");
+    expect(REF_POSE_LIMITATION_NOTICE_KO).toContain("신뢰도");
+
+    const extractedPose = {
+      status: "extracted" as const,
+      overallConfidence: 0.84,
+      quality: "high" as const,
+      lowConfidenceGroups: ["leftLeg" as const],
+      mannequinJoints: {
+        leftUpperArm: [0.3, -0.2, 0.5] as const,
+        rightUpperArm: [-0.1, 0.2, -0.4] as const,
+      },
+      pelvisOffset: [0, 0.02, 0] as const,
+      bones: { leftUpperArm: [0.3, -0.2, 0.5] as const },
+      expressionId: "smile" as const,
+      handGripId: "sword-hilt" as const,
+      appliedJointCount: 10,
+    };
+
+    const store = makeKvStore();
+    const saved = await saveUserPosePreset({
+      id: "pose-extracted",
+      name: "추출 액션 포즈",
+      cameraLensId: "manga-18mm-foreshorten",
+      cameraFovDeg: 64,
+      shotId: "full",
+      jointSolverId: "com-gravity-balance",
+      bodyPresetId: "hero",
+      expressionId: "smile",
+      lightingMoodId: "sunset-backlight",
+      handGripId: "sword-hilt",
+      extractedPose,
+      now: () => 2_000,
+    }, store);
+    expect(saved.extractedPose?.status).toBe("extracted");
+    expect(saved.extractedPose?.handGripId).toBe("sword-hilt");
+    expect(saved.extractedPose?.mannequinJoints.leftUpperArm).toEqual([0.3, -0.2, 0.5]);
+
+    const storage = makeStorage();
+    stageRefPoseOverlay(storage, {
+      name: "추출 오버레이",
+      pngDataUrl: VALID_PNG,
+      width: 128,
+      height: 128,
+      contentHash: SAMPLE_HASH,
+      sourceRights: rights(),
+      extractedPose,
+      now: () => 30_000,
+      generateId: () => SAMPLE_UUID,
+    });
+    const consumed = consumeRefPoseOverlay(storage, SAMPLE_UUID, 30_100);
+    expect(consumed?.extractedPose?.overallConfidence).toBe(0.84);
+    expect(consumed?.extractedPose?.expressionId).toBe("smile");
+    expect(consumed?.extractedPose?.lowConfidenceGroups).toEqual(["leftLeg"]);
+  });
+
+  it("동시 saveUserPosePreset / deleteUserPosePreset 호출이 직렬화되어 갱신이 유실되지 않는다", async () => {
+    const map = new Map<string, string>();
+    const slowStore: StudioAsyncKeyValueStore = {
+      async get(key) {
+        await new Promise((r) => setTimeout(r, 5));
+        return map.get(key) ?? null;
+      },
+      async set(key, value) {
+        await new Promise((r) => setTimeout(r, 5));
+        map.set(key, value);
+      },
+      async delete(key) { map.delete(key); },
+    };
+
+    const base = {
+      cameraLensId: "standard-35mm-dialogue",
+      cameraFovDeg: 42,
+      shotId: "bust",
+      jointSolverId: "com-gravity-balance",
+      bodyPresetId: "neutral",
+      expressionId: "calm",
+      lightingMoodId: "morning-sun",
+      handGripId: "open-hand",
+    };
+
+    await Promise.all([
+      saveUserPosePreset({ ...base, id: "p-1", name: "포즈 1", now: () => 100 }, slowStore),
+      saveUserPosePreset({ ...base, id: "p-2", name: "포즈 2", now: () => 200 }, slowStore),
+      saveUserPosePreset({ ...base, id: "p-3", name: "포즈 3", now: () => 300 }, slowStore),
+      deleteUserPosePreset("p-2", slowStore),
+    ]);
+
+    const remaining = await listUserPosePresets(slowStore);
+    expect(remaining.map((item) => item.id).sort()).toEqual(["p-1", "p-3"]);
+  });
 });

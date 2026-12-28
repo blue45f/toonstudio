@@ -598,6 +598,7 @@ jobs:
             !/apps/web/public/**/*.glb
             !/apps/web/public/**/*.vrm
             !/apps/web/public/assets/3d/
+            /apps/web/public/assets/3d/toonstudio-props/reviewed-v1/manifest.json
             !/apps/web/public/assets/studio/
             /apps/web/public/assets/studio/generated-backgrounds/gpt25-v1/action/gpt25-bg-action-jungle-temple-vertical-depth/background.png
             !/artifacts/

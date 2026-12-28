@@ -150,7 +150,7 @@ fn rejects_yjs_v2_headers_fail_closed() {
         updates: vec![],
     };
     assert_eq!(
-        validate_candidate_against_hydration(&empty_state, &empty_v2, &[]),
+        validate_candidate_against_hydration(&empty_state, &empty_v2, &[], "u-1"),
         Err(CrdtStoreError::InvalidPayload)
     );
     assert_eq!(
@@ -178,7 +178,7 @@ fn deletion_root_monotonicity_blocks_delete_overwrite_and_malformed_mutations() 
     let hydration = hydration_with_snap(base_snap.clone(), vec![]);
 
     // 1. 정상 재전송(동일 client/clock) 및 새 ack 추가 허용
-    assert!(validate_candidate_against_hydration(&hydration, &base_snap, &[]).is_ok());
+    assert!(validate_candidate_against_hydration(&hydration, &base_snap, &[], "u-1").is_ok());
     let add_ack = enc(
         vec![ClientStructBlock {
             client: 20,
@@ -192,7 +192,7 @@ fn deletion_root_monotonicity_blocks_delete_overwrite_and_malformed_mutations() 
         }],
         vec![],
     );
-    assert!(validate_candidate_against_hydration(&hydration, &add_ack, &[]).is_ok());
+    assert!(validate_candidate_against_hydration(&hydration, &add_ack, &[], "u-1").is_ok());
 
     // 2. delete_set 삭제 거부
     let delete_existing = enc(
@@ -200,7 +200,7 @@ fn deletion_root_monotonicity_blocks_delete_overwrite_and_malformed_mutations() 
         vec![(10, vec![DeleteRange { clock: 0, len: 1 }])],
     );
     assert_eq!(
-        validate_candidate_against_hydration(&hydration, &delete_existing, &[]),
+        validate_candidate_against_hydration(&hydration, &delete_existing, &[], "u-1"),
         Err(CrdtStoreError::InvalidPayload)
     );
     assert_eq!(
@@ -220,7 +220,7 @@ fn deletion_root_monotonicity_blocks_delete_overwrite_and_malformed_mutations() 
         vec![],
     );
     assert_eq!(
-        validate_candidate_against_hydration(&hydration, &overwrite_same, &[]),
+        validate_candidate_against_hydration(&hydration, &overwrite_same, &[], "u-1"),
         Err(CrdtStoreError::InvalidPayload)
     );
 
@@ -239,7 +239,7 @@ fn deletion_root_monotonicity_blocks_delete_overwrite_and_malformed_mutations() 
         vec![],
     );
     assert_eq!(
-        validate_candidate_against_hydration(&hydration, &conflicting, &[]),
+        validate_candidate_against_hydration(&hydration, &conflicting, &[], "u-1"),
         Err(CrdtStoreError::InvalidPayload)
     );
 
@@ -255,7 +255,7 @@ fn deletion_root_monotonicity_blocks_delete_overwrite_and_malformed_mutations() 
         vec![],
     );
     assert_eq!(
-        validate_candidate_against_hydration(&hydration, &gc_existing, &[]),
+        validate_candidate_against_hydration(&hydration, &gc_existing, &[], "u-1"),
         Err(CrdtStoreError::InvalidPayload)
     );
 
@@ -277,7 +277,7 @@ fn deletion_root_monotonicity_blocks_delete_overwrite_and_malformed_mutations() 
         vec![],
     );
     assert_eq!(
-        validate_candidate_against_hydration(&hydration, &non_str, &[]),
+        validate_candidate_against_hydration(&hydration, &non_str, &[], "u-1"),
         Err(CrdtStoreError::InvalidPayload)
     );
     let seq_push = enc(
@@ -296,7 +296,7 @@ fn deletion_root_monotonicity_blocks_delete_overwrite_and_malformed_mutations() 
         vec![],
     );
     assert_eq!(
-        validate_candidate_against_hydration(&hydration, &seq_push, &[]),
+        validate_candidate_against_hydration(&hydration, &seq_push, &[], "u-1"),
         Err(CrdtStoreError::InvalidPayload)
     );
     let nested_type = enc(
@@ -313,7 +313,7 @@ fn deletion_root_monotonicity_blocks_delete_overwrite_and_malformed_mutations() 
         vec![],
     );
     assert_eq!(
-        validate_candidate_against_hydration(&hydration, &nested_type, &[]),
+        validate_candidate_against_hydration(&hydration, &nested_type, &[], "u-1"),
         Err(CrdtStoreError::InvalidPayload)
     );
 }
@@ -380,23 +380,26 @@ fn blocks_client_raster_checkpoint_writes_but_allows_retransmission() {
     let hydration = hydration_with_snap(existing_cp.clone(), vec![]);
     // 서버 저장본 체크포인트 로드 및 동일 항목 재전송 허용
     assert!(validate_and_merge_hydration(&hydration).is_ok());
-    assert!(validate_candidate_against_hydration(&hydration, &existing_cp, &[]).is_ok());
+    assert!(validate_candidate_against_hydration(&hydration, &existing_cp, &[], "u-1").is_ok());
 
-    // 일반 래스터 연산 추가 허용
+    // 유효한 정규 래스터 표면·연산 추가 허용
+    let surf_json = r#"{"height":512,"surfaceId":"surf-1","tileSize":256,"version":1,"width":512}"#;
+    let op_json = concat!(
+        r#"{"operation":{"intent":"paint","kernel":"toonstudio-raster-v1","layerId":"l-1","operationId":""#,
+        "550e8400-e29b-41d4-a716-446655440000",
+        r#"","order":{"actorId":"u-1","logicalClock":"1"},"pageId":"p-1","patches":[{"effect":{"blendMode":"source-over","kind":"composite","payload":{"assetId":"a-1","byteLength":100,"height":64,"mediaType":"image/png","scope":"work","sha256":"0000000000000000000000000000000000000000000000000000000000000000","width":64}},"region":{"height":64,"width":64,"x":0,"y":0},"tileX":0,"tileY":0}],"semanticParametersSha256":"1111111111111111111111111111111111111111111111111111111111111111","version":1},"surfaceId":"surf-1"}"#,
+    );
     let raster_op = enc(
         vec![ClientStructBlock {
             client: 20,
-            structs: vec![root_map_item(
-                20,
-                0,
-                "studio-raster-operations",
-                "op-1",
-                any_str(r#"{"id":"op-1"}"#),
-            )],
+            structs: vec![
+                root_map_item(20, 0, "studio-raster-surfaces", "surf-1", any_str(surf_json)),
+                root_map_item(20, 1, "studio-raster-operations", VALID_UUID, any_str(op_json)),
+            ],
         }],
         vec![],
     );
-    assert!(validate_candidate_against_hydration(&hydration, &raster_op, &[]).is_ok());
+    assert!(validate_candidate_against_hydration(&hydration, &raster_op, &[], "u-1").is_ok());
 
     // 클라이언트 신규 체크포인트 추가·덮어쓰기·삭제 모두 거부
     let new_cp = enc(
@@ -413,7 +416,7 @@ fn blocks_client_raster_checkpoint_writes_but_allows_retransmission() {
         vec![],
     );
     assert_eq!(
-        validate_candidate_against_hydration(&hydration, &new_cp, &[]),
+        validate_candidate_against_hydration(&hydration, &new_cp, &[], "u-1"),
         Err(CrdtStoreError::InvalidPayload)
     );
     let overwrite_cp = enc(
@@ -429,12 +432,12 @@ fn blocks_client_raster_checkpoint_writes_but_allows_retransmission() {
         vec![],
     );
     assert_eq!(
-        validate_candidate_against_hydration(&hydration, &overwrite_cp, &[]),
+        validate_candidate_against_hydration(&hydration, &overwrite_cp, &[], "u-1"),
         Err(CrdtStoreError::InvalidPayload)
     );
     let delete_cp = enc(vec![], vec![(10, vec![DeleteRange { clock: 0, len: 1 }])]);
     assert_eq!(
-        validate_candidate_against_hydration(&hydration, &delete_cp, &[]),
+        validate_candidate_against_hydration(&hydration, &delete_cp, &[], "u-1"),
         Err(CrdtStoreError::InvalidPayload)
     );
 }
@@ -575,13 +578,14 @@ fn extracts_and_enforces_reader_capabilities_on_sync_and_apply() {
         updates: vec![],
     };
     assert_eq!(
-        validate_candidate_against_hydration(&empty_state, &authoring_update, &[]),
+        validate_candidate_against_hydration(&empty_state, &authoring_update, &[], "u-1"),
         Err(CrdtStoreError::ReaderUpgradeRequired(expected_authoring.clone()))
     );
     let ok = validate_candidate_against_hydration(
         &empty_state,
         &authoring_update,
         &expected_authoring,
+        "u-1",
     )
     .expect("candidate with all caps");
     assert_eq!(ok.required_reader_capabilities, expected_authoring);

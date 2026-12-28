@@ -7,7 +7,7 @@
 
 import { Eye, EyeOff, Pause, Play, X } from "lucide-react";
 import type { JSX } from "react";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 
 import { cn } from "@/shared/lib/utils";
 import type { SerialReverseAssetRole } from "../assets/serial-reverse-asset-store";
@@ -91,12 +91,32 @@ export function MotionBookParallaxBridge({
     character: initialSlots?.character ?? firstAssetId(serialAssets, "serial-fg"),
     prop: initialSlots?.prop ?? firstAssetId(serialAssets, "serial-prop"),
   }));
+  const userEditedSlotsRef = useRef<Set<ParallaxSlotKey>>(new Set());
   const [aspectTarget, setAspectTarget] = useState<Extract<ReelsAspectTarget, "reels-9x16" | "youtube-16x9">>(initialAspect);
   const [presetId, setPresetId] = useState<MovingtoonCameraPresetId>(initialPreset);
   const [showSafeZone, setShowSafeZone] = useState(true);
   const [playing, setPlaying] = useState(false);
   const [frameIndex, setFrameIndex] = useState(0);
   const [reducedMotion, setReducedMotion] = useState<boolean>(readReducedMotion);
+
+  useEffect(() => {
+    setSlots((prev) => {
+      const nextBg =
+        prev.bg || userEditedSlotsRef.current.has("bg") || initialSlots?.bg !== undefined
+          ? prev.bg
+          : firstAssetId(serialAssets, "serial-bg");
+      const nextCharacter =
+        prev.character || userEditedSlotsRef.current.has("character") || initialSlots?.character !== undefined
+          ? prev.character
+          : firstAssetId(serialAssets, "serial-fg");
+      const nextProp =
+        prev.prop || userEditedSlotsRef.current.has("prop") || initialSlots?.prop !== undefined
+          ? prev.prop
+          : firstAssetId(serialAssets, "serial-prop");
+      if (nextBg === prev.bg && nextCharacter === prev.character && nextProp === prev.prop) return prev;
+      return { bg: nextBg, character: nextCharacter, prop: nextProp };
+    });
+  }, [serialAssets, initialSlots?.bg, initialSlots?.character, initialSlots?.prop]);
 
   const selectedAssets = useMemo(() => {
     const byId = new Map(serialAssets.map((asset) => [asset.assetId, asset]));
@@ -208,9 +228,10 @@ export function MotionBookParallaxBridge({
                 <select
                   id={`mb-slot-${slot.key}`}
                   value={slots[slot.key]}
-                  onChange={(event) =>
-                    setSlots((prev) => ({ ...prev, [slot.key]: event.target.value }))
-                  }
+                  onChange={(event) => {
+                    userEditedSlotsRef.current.add(slot.key);
+                    setSlots((prev) => ({ ...prev, [slot.key]: event.target.value }));
+                  }}
                   className="min-h-11 w-full rounded-lg border border-line bg-canvas px-2.5 text-xs text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
                 >
                   <option value="">선택 안 함</option>
@@ -292,6 +313,7 @@ export function MotionBookParallaxBridge({
           >
             {evaluated.planes.map((plane) => {
               const asset = mappedAssets.resolvedByPlane[plane.planeId];
+              const assetImageSrc = asset?.imageDataUrl ?? asset?.imageUrl;
               const depthProfile = PARALLAX_DEPTH_PLANE_PROFILES[plane.planeId];
               const tint =
                 asset?.palette[0] ??
@@ -315,9 +337,9 @@ export function MotionBookParallaxBridge({
                     filter: plane.blurPx > 0 ? `blur(${plane.blurPx}px)` : undefined,
                   }}
                 >
-                  {asset?.imageUrl ? (
+                  {assetImageSrc && asset ? (
                     <img
-                      src={asset.imageUrl}
+                      src={assetImageSrc}
                       alt={asset.name}
                       className="h-full w-full object-contain"
                       draggable={false}

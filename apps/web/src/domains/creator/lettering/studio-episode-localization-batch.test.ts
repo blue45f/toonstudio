@@ -293,4 +293,57 @@ describe("runEpisodeLocalizationBatch", () => {
     expect(result.localeSummaries[0]?.status).toBe("ok");
     expect(result.sourceLocaleLabel).toBe("일본어");
   });
+
+  it("compositeImagesByLocale가 있으면 images/{locale}/page-01.{ext} 경로로 level 0(STORE) 패키징한다", async () => {
+    const result = await runEpisodeLocalizationBatch({
+      pages: samplePages(),
+      sourceLocale: "ko",
+      targetLocales: ["en", "ja"],
+      measurer: stubMeasurer,
+      translateChunk: async (req) => ({
+        ok: true,
+        data: { translations: req.items.map((it) => ({ id: it.id, text: `${req.targetLocale}:${it.text}` })) },
+      }),
+    });
+
+    const pngBytes = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 1, 2, 3, 4]);
+    const webpBytes = new Uint8Array([0x52, 0x49, 0x46, 0x46, 8, 0, 0, 0, 0x57, 0x45, 0x42, 0x50]);
+
+    const bundle = buildEpisodeLocalizationExportBundle(result, {
+      compositeImagesByLocale: {
+        en: [
+          { pageId: "page-1", pageIndex: 0, format: "png", mimeType: "image/png", width: 720, height: 1280, bytes: pngBytes },
+          { pageId: "page-2", pageIndex: 1, format: "png", mimeType: "image/png", width: 720, height: 1280, bytes: pngBytes },
+        ],
+        ja: [
+          { pageId: "page-1", pageIndex: 0, format: "webp", mimeType: "image/webp", width: 720, height: 1280, bytes: webpBytes },
+        ],
+      },
+    });
+
+    const manifest = JSON.parse(bundle.manifestJson) as { compositeImageCount?: number };
+    expect(manifest.compositeImageCount).toBe(3);
+
+    const zipBytes = await buildEpisodeLocalizationZipBytes(bundle);
+    const unzipped = unzipSync(zipBytes);
+    expect(unzipped["images/en/page-01.png"]).toEqual(pngBytes);
+    expect(unzipped["images/en/page-02.png"]).toEqual(pngBytes);
+    expect(unzipped["images/ja/page-01.webp"]).toEqual(webpBytes);
+
+    // ZIP 로컬 헤더에서 이미지 엔트리의 compression method가 0(STORE)인지 바이트 단위로 검증한다.
+    const view = new DataView(zipBytes.buffer, zipBytes.byteOffset, zipBytes.byteLength);
+    const compressionByName = new Map<string, number>();
+    for (let offset = 0; offset + 30 <= zipBytes.length; ) {
+      if (view.getUint32(offset, true) !== 0x04034b50) break;
+      const method = view.getUint16(offset + 8, true);
+      const compSize = view.getUint32(offset + 18, true);
+      const nameLen = view.getUint16(offset + 26, true);
+      const extraLen = view.getUint16(offset + 28, true);
+      const name = strFromU8(zipBytes.subarray(offset + 30, offset + 30 + nameLen));
+      compressionByName.set(name, method);
+      offset += 30 + nameLen + extraLen + compSize;
+    }
+    expect(compressionByName.get("images/en/page-01.png")).toBe(0);
+    expect(compressionByName.get("images/ja/page-01.webp")).toBe(0);
+  });
 });

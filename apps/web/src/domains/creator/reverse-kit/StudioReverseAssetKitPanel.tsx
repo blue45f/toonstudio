@@ -7,49 +7,58 @@
  * - 권리 미확인·자기 확인 역자산은 트랙 L `StudioExportRightsGateNotice` 로 상업 출고를 차단한다.
  */
 
-import { Download, FolderPlus, Loader2, MapPin, Package, Scissors, Trash2 } from "lucide-react";
-import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ChangeEvent, type MouseEvent, type ReactElement } from "react";
+import { Download, FolderPlus, Layers, Loader2, MapPin, Package, PersonStanding, Scissors } from "lucide-react";
+import { useCallback, useEffect, useId, useMemo, useRef, useState, type ChangeEvent, type MouseEvent, type ReactElement } from "react";
 
-import { listSerialReverseAssetMetadata, type SerialReverseAssetMetadata, type SerialReverseAssetWriteDatabase } from "../assets/serial-reverse-asset-store";
+import {
+  SERIAL_ASSET_PROVENANCE_KV_NAMESPACE,
+  listSerialReverseAssetMetadata,
+  type SerialReverseAssetMetadata,
+  type SerialReverseAssetWriteDatabase,
+} from "../assets/serial-reverse-asset-store";
 import { StudioExportRightsGateNotice } from "../export/StudioExportRightsGateNotice";
-import { StudioSerialPropRegistrationNotice } from "./StudioSerialPropRegistrationNotice";
 import type { ExportRightsAuditStorage, ExportRightsGateMode } from "../export/studio-export-rights-gate";
 import { PANEL_IMPORT_RIGHTS_STATEMENT_KO } from "../panel-detect/panel-import-rights";
-import type { NamedFrequencyEntry } from "../storyworld/reverse-analysis/reverse-analysis-types";
 import type { StudioAsyncKeyValueStore } from "../workspace/local-database";
 import {
-  deleteRecurringLocation,
   listRecurringLocations,
-  persistImportedLocationsFromReverseWorldview,
-  upsertRecurringLocation,
   type RecurringLocationRecord,
+  type RecurringLocationStore,
 } from "./recurring-location-bank-store";
 import {
   buildReverseAssetKitPlan,
   bundleReverseAssetKitZip,
 } from "./reverse-asset-kit-bundler";
 import {
+  extract3dPoseFromCutImage,
+  toExtractedPoseMetadata,
+  type Extract3dPoseFromCutDeps,
+} from "./reverse-cut-pose-extractor";
+import type { EpisodeBatchFactoryDeps } from "./reverse-episode-batch-factory";
+import {
   SLIMSAM_MODEL_APPROX_MB,
   buildConfirmedPanelImportRightsForDataUrl,
   extractPropWithSlimSam,
   listExtractedPropStamps,
+  mapObjectContainClickToSourcePoint,
   saveExtractedPropStamp,
   type ExtractPropDeps,
   type ExtractedPropResult,
   type ExtractedPropRole,
 } from "./slimsam-prop-extractor";
+import { StudioReverseBatchFactoryTab } from "./StudioReverseBatchFactoryTab";
+import { StudioReverseLocationsTab } from "./StudioReverseLocationsTab";
 import {
   REF_POSE_LIMITATION_NOTICE_KO,
   listUserPosePresets,
   stageRefPoseOverlay,
   type UserPosePresetRecord,
+  type UserPosePresetStore,
 } from "./user-pose-preset-store";
 
 import { cn } from "@/shared/lib/utils";
 
-export type ReverseAssetKitTab = "extract" | "locations" | "bundle";
-
-const EMPTY_ASSETS = [] as const;
+export type ReverseAssetKitTab = "extract" | "batch" | "locations" | "bundle";
 
 export interface StudioReverseAssetKitPanelProps {
   readonly initialTab?: ReverseAssetKitTab;
@@ -58,12 +67,32 @@ export interface StudioReverseAssetKitPanelProps {
   readonly initialWorldviewMarkdown?: string;
   readonly onStampSaved?: (stamp: ExtractedPropResult) => void;
   readonly onOpenPoserHref?: (href: string) => void;
+  readonly onOpenBg3dHref?: (href: string) => void;
   readonly extractDeps?: ExtractPropDeps;
+  readonly poseExtractDeps?: Extract3dPoseFromCutDeps;
+  readonly batchDeps?: EpisodeBatchFactoryDeps;
   readonly stampStore?: StudioAsyncKeyValueStore;
-  readonly locationStore?: StudioAsyncKeyValueStore;
-  readonly poseStore?: StudioAsyncKeyValueStore;
-  readonly serialStore?: StudioAsyncKeyValueStore & SerialReverseAssetWriteDatabase;
+  readonly locationStore?: RecurringLocationStore;
+  readonly poseStore?: UserPosePresetStore;
+  readonly serialStore?: SerialReverseAssetWriteDatabase;
   readonly auditStorage?: ExportRightsAuditStorage | null;
+}
+
+function serialWriteDbToKvStore(
+  db: SerialReverseAssetWriteDatabase | undefined,
+): StudioAsyncKeyValueStore | undefined {
+  if (!db) return undefined;
+  return {
+    get: (key) => db.kvGet(SERIAL_ASSET_PROVENANCE_KV_NAMESPACE, key),
+    set: async (key, value) => {
+      const existing = await db.kvGet(SERIAL_ASSET_PROVENANCE_KV_NAMESPACE, key);
+      await db.kvCompareAndSet(SERIAL_ASSET_PROVENANCE_KV_NAMESPACE, key, existing, value);
+    },
+    delete: async (key) => {
+      const existing = await db.kvGet(SERIAL_ASSET_PROVENANCE_KV_NAMESPACE, key);
+      await db.kvCompareAndSet(SERIAL_ASSET_PROVENANCE_KV_NAMESPACE, key, existing, null);
+    },
+  };
 }
 
 const PROGRESS_LABELS: Readonly<Record<string, string>> = Object.freeze({
@@ -79,36 +108,6 @@ function formatBytes(bytes: number): string {
   return `${Math.max(1, Math.round(bytes / 1024))} KB`;
 }
 
-function parseLocationFrequencyJson(raw: string): readonly NamedFrequencyEntry[] {
-  const parsed: unknown = JSON.parse(raw);
-  const candidate = Array.isArray(parsed)
-    ? parsed
-    : typeof parsed === "object" && parsed !== null && Array.isArray((parsed as { locations?: unknown }).locations)
-      ? (parsed as { locations: unknown[] }).locations
-      : null;
-  if (!candidate) {
-    throw new Error("역세계관 locations 배열 또는 JSON 보고서 형식을 붙여 넣어 주세요.");
-  }
-  const entries: NamedFrequencyEntry[] = [];
-  for (const row of candidate) {
-    if (typeof row !== "object" || row === null) continue;
-    const rec = row as Partial<NamedFrequencyEntry>;
-    if (typeof rec.name !== "string" || !rec.name.trim()) continue;
-    entries.push({
-      id: typeof rec.id === "string" ? rec.id : rec.name,
-      name: rec.name,
-      kind: rec.kind === "faction" || rec.kind === "prop" ? rec.kind : "location",
-      count: typeof rec.count === "number" && Number.isFinite(rec.count) ? Math.max(0, Math.floor(rec.count)) : 1,
-      episodeNumbers: Array.isArray(rec.episodeNumbers)
-        ? rec.episodeNumbers.filter((n): n is number => typeof n === "number" && Number.isSafeInteger(n) && n > 0)
-        : [],
-      basis: rec.basis === "measured" ? "measured" : "inferred",
-      evidence: Array.isArray(rec.evidence) ? rec.evidence : [],
-    });
-  }
-  return entries;
-}
-
 export function StudioReverseAssetKitPanel({
   initialTab = "extract",
   initialSourceDataUrl = "",
@@ -116,7 +115,10 @@ export function StudioReverseAssetKitPanel({
   initialWorldviewMarkdown = "",
   onStampSaved,
   onOpenPoserHref,
+  onOpenBg3dHref,
   extractDeps,
+  poseExtractDeps,
+  batchDeps,
   stampStore,
   locationStore,
   poseStore,
@@ -124,6 +126,9 @@ export function StudioReverseAssetKitPanel({
   auditStorage,
 }: StudioReverseAssetKitPanelProps): ReactElement {
   const rightsId = useId();
+  const previewImgRef = useRef<HTMLImageElement | null>(null);
+  const sourceGenerationRef = useRef(0);
+  const activeExtractionRef = useRef<AbortController | null>(null);
   const [tab, setTab] = useState<ReverseAssetKitTab>(initialTab);
   const [status, setStatus] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -136,36 +141,15 @@ export function StudioReverseAssetKitPanel({
   const [propRole, setPropRole] = useState<ExtractedPropRole>("serial-prop");
   const [rightsConfirmed, setRightsConfirmed] = useState(false);
   const [extractBusy, setExtractBusy] = useState(false);
+  const [poseExtractBusy, setPoseExtractBusy] = useState(false);
   const [extractStage, setExtractStage] = useState<string | null>(null);
   const [extracted, setExtracted] = useState<ExtractedPropResult | null>(null);
 
-  // 같은 저장소로 돌아와도 새 조회가 끝나기 전에는 이전 소재를 복구하거나 내보내지 않는다.
-  const stores = useMemo(() => ({ stampStore, locationStore, poseStore, serialStore }),
-    [stampStore, locationStore, poseStore, serialStore]);
-  const activeStores = useRef<typeof stores | null>(null);
-  useLayoutEffect(() => {
-    activeStores.current = stores;
-    return () => { if (activeStores.current === stores) activeStores.current = null; };
-  }, [stores]);
-  const ownsStoreCompletion = () => activeStores.current === stores;
-  const [loadedStores, setLoadedStores] = useState<typeof stores | null>(null);
-  const [savedStamps, setStamps] = useState<readonly ExtractedPropResult[]>([]);
-  const [savedLocations, setLocations] = useState<readonly RecurringLocationRecord[]>([]);
-  const [savedPoses, setPoses] = useState<readonly UserPosePresetRecord[]>([]);
-  const [savedBackgrounds, setSerialBgAssets] = useState<readonly SerialReverseAssetMetadata[]>([]);
-  const storesReady = loadedStores === stores;
-  const stamps = storesReady ? savedStamps : EMPTY_ASSETS;
-  const locations = storesReady ? savedLocations : EMPTY_ASSETS;
-  const poses = storesReady ? savedPoses : EMPTY_ASSETS;
-  const serialBgAssets = storesReady ? savedBackgrounds : EMPTY_ASSETS;
-
-  // 로케이션 뱅크 입력 상태
-  const [locName, setLocName] = useState("");
-  const [locEpisodes, setLocEpisodes] = useState("");
-  const [locLighting, setLocLighting] = useState("");
-  const [locPalette, setLocPalette] = useState("");
-  const [locSceneRef, setLocSceneRef] = useState("");
-  const [locImportJson, setLocImportJson] = useState("");
+  // 공유 저장 데이터(로케이션 · 스탬프 · 포즈 · 역자산 메타)
+  const [stamps, setStamps] = useState<readonly ExtractedPropResult[]>([]);
+  const [locations, setLocations] = useState<readonly RecurringLocationRecord[]>([]);
+  const [poses, setPoses] = useState<readonly UserPosePresetRecord[]>([]);
+  const [serialBgAssets, setSerialBgAssets] = useState<readonly SerialReverseAssetMetadata[]>([]);
 
   // 인계 키트 ZIP 상태
   const [workTitle, setWorkTitle] = useState(initialWorkTitle);
@@ -173,26 +157,24 @@ export function StudioReverseAssetKitPanel({
   const [worldviewMd, setWorldviewMd] = useState(initialWorldviewMarkdown);
   const [bundleMode, setBundleMode] = useState<ExportRightsGateMode>("commercial");
   const [backupAck, setBackupAck] = useState(false);
-  const [bundlingOwner, setBundlingOwner] = useState<typeof stores | null>(null);
-  const bundling = bundlingOwner === stores;
+  const [bundling, setBundling] = useState(false);
+
+  const reloadStores = useCallback(async () => {
+    const [nextStamps, nextLocations, nextPoses, nextBg] = await Promise.all([
+      listExtractedPropStamps(stampStore).catch(() => []),
+      listRecurringLocations(locationStore).catch(() => []),
+      listUserPosePresets(poseStore).catch(() => []),
+      listSerialReverseAssetMetadata("serial-bg", serialWriteDbToKvStore(serialStore)).catch(() => []),
+    ]);
+    setStamps(nextStamps);
+    setLocations(nextLocations);
+    setPoses(nextPoses);
+    setSerialBgAssets(nextBg);
+  }, [locationStore, poseStore, serialStore, stampStore]);
 
   useEffect(() => {
-    let current = true;
-    void Promise.all([
-      listExtractedPropStamps(stores.stampStore).catch(() => []),
-      listRecurringLocations(stores.locationStore).catch(() => []),
-      listUserPosePresets(stores.poseStore).catch(() => []),
-      listSerialReverseAssetMetadata("serial-bg", stores.serialStore).catch(() => []),
-    ]).then(([nextStamps, nextLocations, nextPoses, nextBg]) => {
-      if (!current) return;
-      setLoadedStores(stores);
-      setStamps(nextStamps);
-      setLocations(nextLocations);
-      setPoses(nextPoses);
-      setSerialBgAssets(nextBg);
-    });
-    return () => { current = false; };
-  }, [stores]);
+    void reloadStores();
+  }, [reloadStores]);
 
   const kitInput = useMemo(
     () => ({
@@ -210,45 +192,71 @@ export function StudioReverseAssetKitPanel({
   );
   const kitPlan = useMemo(() => buildReverseAssetKitPlan(kitInput), [kitInput]);
 
+  useEffect(() => () => {
+    sourceGenerationRef.current += 1;
+    activeExtractionRef.current?.abort();
+    activeExtractionRef.current = null;
+  }, []);
+
   async function handleFileChange(event: ChangeEvent<HTMLInputElement>): Promise<void> {
     const file = event.target.files?.[0];
     if (!file) return;
+    const generation = ++sourceGenerationRef.current;
+    activeExtractionRef.current?.abort();
+    activeExtractionRef.current = null;
     setErrorMsg(null);
+    setRightsConfirmed(false);
     setExtracted(null);
+    setSourceDataUrl("");
+    setExtractBusy(false);
+    setPoseExtractBusy(false);
+    setExtractStage(null);
+    setStatus("원본 그림을 불러오고 있어요.");
+    const fail = () => {
+      if (sourceGenerationRef.current !== generation) return;
+      setStatus(null);
+      setErrorMsg("원본 그림을 불러오지 못했어요.");
+    };
     const reader = new FileReader();
+    reader.onerror = fail;
     reader.onload = () => {
+      if (sourceGenerationRef.current !== generation) return;
       const result = typeof reader.result === "string" ? reader.result : "";
-      if (!result) return;
-      setSourceDataUrl(result);
-      setSourceFileName(file.name);
-      if (typeof Image !== "undefined") {
-        const img = new Image();
-        img.onload = () => {
-          if (img.naturalWidth > 0 && img.naturalHeight > 0) {
-            setSourceSize({ width: img.naturalWidth, height: img.naturalHeight });
-          }
-        };
-        img.src = result;
-      }
-      setStatus("원본 그림을 불러왔어요. 권리 확인 후 추출할 물체를 클릭해 주세요.");
+      if (!result || typeof Image === "undefined") { fail(); return; }
+      const img = new Image();
+      img.onerror = fail;
+      img.onload = () => {
+        if (sourceGenerationRef.current !== generation) return;
+        if (img.naturalWidth <= 0 || img.naturalHeight <= 0) { fail(); return; }
+        setSourceDataUrl(result);
+        setSourceFileName(file.name);
+        setSourceSize({ width: img.naturalWidth, height: img.naturalHeight });
+        setStatus("원본 그림을 불러왔어요. 권리 확인 후 추출할 물체를 클릭해 주세요.");
+      };
+      img.src = result;
     };
     reader.readAsDataURL(file);
   }
 
-  async function handleImageClick(event: MouseEvent<HTMLButtonElement>): Promise<void> {
-    if (!sourceDataUrl || extractBusy) return;
+  async function handlePreviewClick(event: MouseEvent<HTMLButtonElement>): Promise<void> {
+    if (!sourceDataUrl || extractBusy || poseExtractBusy || activeExtractionRef.current) return;
     setErrorMsg(null);
     if (!rightsConfirmed) {
       setErrorMsg("직접 권리를 보유하거나 이용 허락을 받은 원고인지 먼저 체크해 주세요.");
       return;
     }
-    const rect = event.currentTarget.getBoundingClientRect();
-    const ratioX = rect.width > 0 ? Math.max(0, Math.min(1, (event.clientX - rect.left) / rect.width)) : 0.5;
-    const ratioY = rect.height > 0 ? Math.max(0, Math.min(1, (event.clientY - rect.top) / rect.height)) : 0.5;
-    const point = {
-      x: Math.round(ratioX * sourceSize.width),
-      y: Math.round(ratioY * sourceSize.height),
-    };
+    const imgRect = previewImgRef.current?.getBoundingClientRect();
+    const btnRect = event.currentTarget.getBoundingClientRect();
+    const activeRect = imgRect && imgRect.width > 0 && imgRect.height > 0 ? imgRect : btnRect;
+    const point = mapObjectContainClickToSourcePoint(event.clientX, event.clientY, activeRect, sourceSize);
+    if (!point) {
+      setStatus("이미지 바깥 여백을 눌렀어요. 그림 안의 물체 위를 눌러 주세요.");
+      return;
+    }
+    const generation = sourceGenerationRef.current;
+    const controller = new AbortController();
+    activeExtractionRef.current = controller;
+    const isCurrent = () => sourceGenerationRef.current === generation && activeExtractionRef.current === controller;
     setExtractBusy(true);
     setExtractStage("validating");
     try {
@@ -260,6 +268,7 @@ export function StudioReverseAssetKitPanel({
         height: sourceSize.height,
         note: "SlimSAM 온디바이스 역추출 자기 확인",
       });
+      if (!isCurrent()) return;
       const result = await extractPropWithSlimSam(
         {
           sourceDataUrl,
@@ -268,31 +277,90 @@ export function StudioReverseAssetKitPanel({
           role: propRole,
           point,
           sourceRights,
-          onProgress: (stage) => setExtractStage(stage),
+          signal: controller.signal,
+          onProgress: (stage) => { if (isCurrent()) setExtractStage(stage); },
         },
         extractDeps,
       );
+      if (!isCurrent()) return;
       setExtracted(result);
       setStatus(PROGRESS_LABELS.done ?? null);
     } catch (cause) {
-      setErrorMsg(cause instanceof Error ? cause.message : "소품을 추출하지 못했어요.");
-      setExtractStage(null);
+      if (isCurrent()) {
+        setErrorMsg(cause instanceof Error ? cause.message : "소품을 추출하지 못했어요.");
+        setExtractStage(null);
+      }
     } finally {
-      setExtractBusy(false);
+      if (isCurrent()) {
+        activeExtractionRef.current = null;
+        setExtractBusy(false);
+      }
+    }
+  }
+
+  async function handleAutoExtract3dPoseToPoser(): Promise<void> {
+    if (poseExtractBusy || extractBusy || activeExtractionRef.current || typeof window === "undefined") return;
+    const targetDataUrl = extracted?.dataUrl ?? sourceDataUrl;
+    if (!targetDataUrl) return;
+    setErrorMsg(null);
+    if (!extracted && !rightsConfirmed) {
+      setErrorMsg("직접 권리를 보유하거나 이용 허락을 받은 원고인지 먼저 체크해 주세요.");
+      return;
+    }
+    const generation = sourceGenerationRef.current;
+    const controller = new AbortController();
+    activeExtractionRef.current = controller;
+    const isCurrent = () => sourceGenerationRef.current === generation && activeExtractionRef.current === controller;
+    setPoseExtractBusy(true);
+    setStatus("기기 안에서 MediaPipe로 3D 포즈·손·표정을 추출하고 있어요…");
+    try {
+      const sourceRights = extracted?.sourceRights ?? await buildConfirmedPanelImportRightsForDataUrl({
+        confirmed: rightsConfirmed,
+        dataUrl: targetDataUrl,
+        fileName: sourceFileName,
+        width: sourceSize.width,
+        height: sourceSize.height,
+        note: "온디바이스 3D 포즈 자동 추출 자기 확인",
+      });
+      if (!isCurrent()) return;
+      const poseResult = await extract3dPoseFromCutImage(
+        { sourceDataUrl: targetDataUrl, sourceRights, signal: controller.signal },
+        poseExtractDeps,
+      );
+      if (!isCurrent()) return;
+      const extractedPose = toExtractedPoseMetadata(poseResult);
+      const staged = stageRefPoseOverlay(window.sessionStorage, {
+        name: extracted?.name ?? (propName.trim() || "자동 추출 포즈"),
+        pngDataUrl: targetDataUrl,
+        width: extracted?.width ?? sourceSize.width,
+        height: extracted?.height ?? sourceSize.height,
+        contentHash: extracted?.contentHash ?? `sha256:${sourceRights.source.sha256}`,
+        sourceRights,
+        extractedPose,
+      });
+      setStatus(poseResult.reasonKo);
+      if (onOpenPoserHref) onOpenPoserHref(staged.href);
+      else window.location.assign(staged.href);
+    } catch (cause) {
+      if (isCurrent()) setErrorMsg(cause instanceof Error ? cause.message : "3D 포즈를 추출하지 못했어요.");
+    } finally {
+      if (isCurrent()) {
+        activeExtractionRef.current = null;
+        setPoseExtractBusy(false);
+      }
     }
   }
 
   async function handleSaveStamp(): Promise<void> {
-    if (!extracted || !storesReady || !ownsStoreCompletion()) return;
+    if (!extracted) return;
     setErrorMsg(null);
     try {
       const saved = await saveExtractedPropStamp(extracted, { store: stampStore, serialStore });
-      if (!ownsStoreCompletion()) return;
       setStamps((prev) => [saved, ...prev.filter((item) => item.stampId !== saved.stampId)]);
       onStampSaved?.(saved);
       setStatus(`"${saved.name}" 스탬프를 내 추출 스탬프함에 저장했어요.`);
     } catch (cause) {
-      if (ownsStoreCompletion()) setErrorMsg(cause instanceof Error ? cause.message : "스탬프를 저장하지 못했어요.");
+      setErrorMsg(cause instanceof Error ? cause.message : "스탬프를 저장하지 못했어요.");
     }
   }
 
@@ -316,66 +384,11 @@ export function StudioReverseAssetKitPanel({
     }
   }
 
-  async function handleAddLocation(): Promise<void> {
-    if (!storesReady || !ownsStoreCompletion()) return;
-    setErrorMsg(null);
-    try {
-      const appearances = locEpisodes
-        .split(/[,\s]+/u)
-        .map((token) => Number.parseInt(token, 10))
-        .filter((n) => Number.isSafeInteger(n) && n > 0);
-      const paletteHex = locPalette
-        .split(/[,\s]+/u)
-        .map((s) => s.trim())
-        .filter(Boolean);
-      const saved = await upsertRecurringLocation(
-        {
-          nameKo: locName,
-          appearances,
-          lightingNote: locLighting,
-          paletteHex,
-          bg3dSceneRef: locSceneRef || undefined,
-        },
-        locationStore,
-      );
-      if (!ownsStoreCompletion()) return;
-      setLocations((prev) => [saved, ...prev.filter((item) => item.locationId !== saved.locationId)]);
-      setLocName("");
-      setLocEpisodes("");
-      setLocLighting("");
-      setLocPalette("");
-      setLocSceneRef("");
-      setStatus(`"${saved.nameKo}" 장소를 로케이션 뱅크에 저장했어요.`);
-    } catch (cause) {
-      if (ownsStoreCompletion()) setErrorMsg(cause instanceof Error ? cause.message : "장소를 저장하지 못했어요.");
-    }
-  }
-
-  async function handleImportLocations(): Promise<void> {
-    if (!storesReady || !ownsStoreCompletion()) return;
-    setErrorMsg(null);
-    try {
-      const entries = parseLocationFrequencyJson(locImportJson);
-      const next = await persistImportedLocationsFromReverseWorldview(entries, {
-        serialBgAssets,
-        store: locationStore,
-      });
-      if (!ownsStoreCompletion()) return;
-      setLocations(next);
-      setLocImportJson("");
-      setStatus(`역세계관 로케이션 ${entries.filter((e) => e.kind === "location").length}건을 병합했어요.`);
-    } catch (cause) {
-      if (ownsStoreCompletion()) setErrorMsg(cause instanceof Error ? cause.message : "로케이션 빈도표를 불러오지 못했어요.");
-    }
-  }
-
   async function handleDownloadBundle(): Promise<void> {
-    if (!storesReady || !ownsStoreCompletion() || bundling || !kitPlan.gate.canExport) return;
     setErrorMsg(null);
-    setBundlingOwner(stores);
+    setBundling(true);
     try {
       const result = await bundleReverseAssetKitZip(kitInput);
-      if (!ownsStoreCompletion()) return;
       const buffer = new ArrayBuffer(result.zipBytes.byteLength);
       new Uint8Array(buffer).set(result.zipBytes);
       const blob = new Blob([buffer], { type: "application/zip" });
@@ -389,9 +402,9 @@ export function StudioReverseAssetKitPanel({
       }
       setStatus(`"${result.fileName}"(${result.fileCount}개 파일 · ${formatBytes(result.totalBytes)})을 만들었어요.`);
     } catch (cause) {
-      if (ownsStoreCompletion()) setErrorMsg(cause instanceof Error ? cause.message : "인계 키트 ZIP을 만들지 못했어요.");
+      setErrorMsg(cause instanceof Error ? cause.message : "인계 키트 ZIP을 만들지 못했어요.");
     } finally {
-      setBundlingOwner(owner => owner === stores ? null : owner);
+      setBundling(false);
     }
   }
 
@@ -401,9 +414,10 @@ export function StudioReverseAssetKitPanel({
       data-testid="studio-reverse-asset-kit-panel"
       className="space-y-3 rounded-xl border border-line bg-panel p-3 text-xs text-fg [word-break:keep-all]"
     >
-      <div role="tablist" aria-label="역자산 키트 메뉴" className="grid grid-cols-3 gap-1 border-b border-line pb-2">
+      <div role="tablist" aria-label="역자산 키트 메뉴" className="grid grid-cols-2 gap-1 border-b border-line pb-2 sm:grid-cols-4">
         {([
           ["extract", "소품 추출", Scissors],
+          ["batch", "회차 일괄 분해", Layers],
           ["locations", "로케이션 뱅크", MapPin],
           ["bundle", "인계 키트 ZIP", Package],
         ] as const).map(([id, label, Icon]) => (
@@ -424,8 +438,6 @@ export function StudioReverseAssetKitPanel({
         ))}
       </div>
 
-      <StudioSerialPropRegistrationNotice stamps={stamps}
-        stampStore={stampStore} serialStore={serialStore} />
       {tab === "extract" ? (
         <div role="tabpanel" aria-label="소품 추출" className="space-y-3">
           <p className="rounded-lg border border-line bg-card px-2.5 py-2 text-xs leading-relaxed text-fg-2">
@@ -451,7 +463,7 @@ export function StudioReverseAssetKitPanel({
           </div>
           <label className="block space-y-1">
             <span className="font-semibold text-fg-2">명장면 이미지(PNG/JPEG/WebP, 4096² 이하)</span>
-            <input type="file" accept="image/png,image/jpeg,image/webp" onChange={(e) => void handleFileChange(e)}
+            <input type="file" accept="image/png,image/jpeg,image/webp" data-testid="reverse-kit-source-file-input" onChange={(e) => void handleFileChange(e)}
               className="min-h-11 w-full rounded-lg border border-line bg-card px-2 py-2 text-xs text-fg-2" />
           </label>
           <label htmlFor={rightsId} className="flex min-h-11 cursor-pointer items-center gap-2 rounded-lg border border-line bg-card px-2.5 py-2 text-xs font-medium text-fg">
@@ -460,22 +472,34 @@ export function StudioReverseAssetKitPanel({
             <span>{PANEL_IMPORT_RIGHTS_STATEMENT_KO}</span>
           </label>
           {sourceDataUrl ? (
-            <button
-              type="button"
-              data-testid="reverse-kit-extract-canvas"
-              disabled={extractBusy}
-              onClick={(e) => void handleImageClick(e)}
-              aria-label="원본 그림에서 추출할 소품 위치 클릭"
-              className="relative block w-full overflow-hidden rounded-lg border border-line bg-card focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-60"
-            >
-              <img src={sourceDataUrl} alt="소품 추출 원본" className="max-h-56 w-full object-contain" />
-              {extractBusy ? (
-                <span role="status" className="absolute inset-0 flex items-center justify-center gap-1.5 bg-panel/85 text-xs font-semibold text-fg">
-                  <Loader2 size={15} className="animate-spin" aria-hidden />
-                  {PROGRESS_LABELS[extractStage ?? "segmenting"]}
-                </span>
-              ) : null}
-            </button>
+            <>
+              <button
+                type="button"
+                data-testid="reverse-kit-extract-canvas"
+                disabled={extractBusy || poseExtractBusy}
+                onClick={(e) => void handlePreviewClick(e)}
+                aria-label="원본 그림에서 추출할 소품 위치 클릭"
+                className="relative block w-full overflow-hidden rounded-lg border border-line bg-card focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-60"
+              >
+                <img ref={previewImgRef} src={sourceDataUrl} alt="소품 추출 원본" className="max-h-56 w-full object-contain" />
+                {extractBusy ? (
+                  <span role="status" className="absolute inset-0 flex items-center justify-center gap-1.5 bg-panel/85 text-xs font-semibold text-fg">
+                    <Loader2 size={15} className="animate-spin" aria-hidden />
+                    {PROGRESS_LABELS[extractStage ?? "segmenting"]}
+                  </span>
+                ) : null}
+              </button>
+              <button
+                type="button"
+                data-testid="reverse-kit-auto-extract-pose"
+                disabled={poseExtractBusy || extractBusy}
+                onClick={() => void handleAutoExtract3dPoseToPoser()}
+                className="inline-flex min-h-11 w-full items-center justify-center gap-1.5 rounded-lg border border-accent/50 bg-accent-soft px-3 text-xs font-semibold text-accent hover:bg-accent hover:text-on-accent disabled:opacity-50"
+              >
+                {poseExtractBusy ? <Loader2 size={14} className="animate-spin" aria-hidden /> : <PersonStanding size={14} aria-hidden />}
+                3D 포즈 자동 추출 → 포저 열기
+              </button>
+            </>
           ) : (
             <p className="rounded-lg border border-dashed border-line px-3 py-4 text-center text-fg-3">
               원고 이미지를 고른 뒤 추출할 소품 위를 한 번 눌러 주세요.
@@ -499,7 +523,7 @@ export function StudioReverseAssetKitPanel({
                 </div>
               </div>
               <div className="flex flex-wrap gap-1.5">
-                <button type="button" onClick={() => void handleSaveStamp()} disabled={!storesReady}
+                <button type="button" onClick={() => void handleSaveStamp()}
                   className="inline-flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-lg bg-accent px-3 text-xs font-bold text-on-accent hover:bg-accent-2">
                   <FolderPlus size={14} aria-hidden />스탬프로 저장
                 </button>
@@ -513,63 +537,28 @@ export function StudioReverseAssetKitPanel({
         </div>
       ) : null}
 
+      {tab === "batch" ? (
+        <StudioReverseBatchFactoryTab
+          serialStore={serialStore}
+          locationStore={locationStore}
+          batchDeps={batchDeps}
+          onBatchSaved={() => void reloadStores()}
+          onOpenBg3dHref={onOpenBg3dHref}
+          onStatusMessage={setStatus}
+          onErrorMessage={setErrorMsg}
+        />
+      ) : null}
+
       {tab === "locations" ? (
-        <div role="tabpanel" aria-label="로케이션 뱅크" className="space-y-3">
-          <div className="grid gap-2 sm:grid-cols-2">
-            <input type="text" value={locName} onChange={(e) => setLocName(e.target.value)} placeholder="장소 이름 (예: 학교 옥상)" aria-label="장소 이름"
-              className="min-h-11 rounded-lg border border-line bg-card px-2.5 text-xs text-fg focus:border-accent focus:outline-none" />
-            <input type="text" value={locEpisodes} onChange={(e) => setLocEpisodes(e.target.value)} placeholder="등장 회차 (예: 1, 3, 7)" aria-label="등장 회차"
-              className="min-h-11 rounded-lg border border-line bg-card px-2.5 text-xs text-fg focus:border-accent focus:outline-none" />
-            <input type="text" value={locLighting} onChange={(e) => setLocLighting(e.target.value)} placeholder="조명 메모 (예: 노을 역광)" aria-label="조명 메모"
-              className="min-h-11 rounded-lg border border-line bg-card px-2.5 text-xs text-fg focus:border-accent focus:outline-none" />
-            <input type="text" value={locPalette} onChange={(e) => setLocPalette(e.target.value)} placeholder="팔레트 (#d97757, #2c3e50)" aria-label="팔레트 색상"
-              className="min-h-11 rounded-lg border border-line bg-card px-2.5 text-xs text-fg focus:border-accent focus:outline-none" />
-          </div>
-          <div className="flex flex-wrap gap-1.5">
-            <input type="text" value={locSceneRef} onChange={(e) => setLocSceneRef(e.target.value)} placeholder="3D 배경 장면 ID(선택)" aria-label="3D 배경 장면 ID"
-              className="min-h-11 min-w-0 flex-1 rounded-lg border border-line bg-card px-2.5 text-xs text-fg focus:border-accent focus:outline-none" />
-            <button type="button" onClick={() => void handleAddLocation()} disabled={!storesReady}
-              className="inline-flex min-h-11 items-center justify-center rounded-lg bg-accent px-3 text-xs font-bold text-on-accent hover:bg-accent-2">
-              장소 저장
-            </button>
-          </div>
-          <div className="space-y-1.5 border-t border-line pt-2.5">
-            <textarea rows={2} value={locImportJson} onChange={(e) => setLocImportJson(e.target.value)}
-              placeholder="역세계관 분석 JSON의 locations 빈도표를 붙여 넣어 가져와요" aria-label="역세계관 로케이션 JSON"
-              className="w-full rounded-lg border border-line bg-card p-2 text-xs text-fg focus:border-accent focus:outline-none" />
-            <button type="button" onClick={() => void handleImportLocations()} disabled={!storesReady || !locImportJson.trim()}
-              className="inline-flex min-h-11 w-full items-center justify-center rounded-lg border border-line bg-card px-3 text-xs font-semibold text-fg hover:bg-raised disabled:opacity-45">
-              역세계관 빈도표 가져오기 (배경 자산 자동 연결)
-            </button>
-          </div>
-          <ul className="divide-y divide-line border-t border-line" aria-label="반복 로케이션 목록">
-            {locations.length === 0 ? (
-              <li className="py-4 text-center text-fg-3">아직 등록된 반복 로케이션이 없어요.</li>
-            ) : locations.map((loc) => (
-              <li key={loc.locationId} className="flex items-start justify-between gap-2 py-2.5">
-                <div className="min-w-0 space-y-1">
-                  <p className="font-bold text-fg">
-                    {loc.nameKo} <span className="font-normal text-fg-3">({loc.basis === "measured" ? "실측" : loc.basis === "inferred" ? "추정" : "직접"} · {loc.appearanceCount}회)</span>
-                  </p>
-                  <p className="text-fg-2">회차: {loc.appearances.join(", ") || "미지정"} · 배경 연결 {loc.bgAssetIds.length}건</p>
-                  {loc.lightingNote ? <p className="text-fg-3">조명: {loc.lightingNote}</p> : null}
-                  <p className="text-fg-3">{loc.sourceRightsSummary}</p>
-                </div>
-                <button type="button" aria-label={`${loc.nameKo} 삭제`} onClick={async () => {
-                  if (!storesReady || !ownsStoreCompletion()) return;
-                  try {
-                    await deleteRecurringLocation(loc.locationId, locationStore);
-                    if (ownsStoreCompletion()) setLocations((prev) => prev.filter((item) => item.locationId !== loc.locationId));
-                  } catch (cause) {
-                    if (ownsStoreCompletion()) setErrorMsg(cause instanceof Error ? cause.message : "장소를 삭제하지 못했어요.");
-                  }
-                }} className="grid size-11 shrink-0 place-items-center rounded-lg border border-line text-fg-2 hover:bg-raised hover:text-bad">
-                  <Trash2 size={14} aria-hidden />
-                </button>
-              </li>
-            ))}
-          </ul>
-        </div>
+        <StudioReverseLocationsTab
+          locations={locations}
+          serialBgAssets={serialBgAssets}
+          locationStore={locationStore}
+          onLocationsChange={setLocations}
+          onOpenBg3dHref={onOpenBg3dHref}
+          onStatusMessage={setStatus}
+          onErrorMessage={setErrorMsg}
+        />
       ) : null}
 
       {tab === "bundle" ? (
@@ -615,7 +604,7 @@ export function StudioReverseAssetKitPanel({
           <button
             type="button"
             data-testid="reverse-kit-download-zip"
-            disabled={!storesReady || !kitPlan.gate.canExport || bundling}
+            disabled={!kitPlan.gate.canExport || bundling}
             onClick={() => void handleDownloadBundle()}
             className="inline-flex min-h-11 w-full items-center justify-center gap-1.5 rounded-lg bg-accent px-3 text-xs font-bold text-on-accent hover:bg-accent-2 disabled:cursor-not-allowed disabled:opacity-45"
           >

@@ -27,7 +27,7 @@ import { productionErrorMessage } from "./production-error-message";
 
 export interface BatchEpisodeCadenceFormProps {
   readonly aggregate: ProductionProjectAggregate;
-  readonly execute: (command: ProductionClientCommand, message: string) => Promise<void>;
+  readonly execute: (command: ProductionClientCommand, message: string) => Promise<boolean | void>;
   readonly canEdit: boolean;
   readonly suggestedDate: Date;
 }
@@ -227,17 +227,21 @@ export function BatchEpisodeCadenceForm({
     );
     setSubmitting(true);
     setError(null);
+    let succeeded = false;
     try {
-      await execute(
+      const result = await execute(
         { type: "batch-upsert-episode-operations", items },
         formatI18nTemplate(bt("회차 {v0}개를 일괄 생성했어요.", "Created {v0} episodes in batch."), { v0: items.length }),
       );
-      const lastNumber = items.at(-1)?.episodePlan?.episodeNumber ?? defaultEpisodeNumber;
-      setStartEpisodeNumber(String(lastNumber + 1));
+      succeeded = result !== false;
     } catch (cause) {
       setError(productionErrorMessage(cause, bt("회차를 일괄 생성하지 못했어요. 입력값을 유지했어요.", "Could not create episodes. Your inputs are preserved.")));
     } finally {
       setSubmitting(false);
+    }
+    if (succeeded) {
+      const lastNumber = items.at(-1)?.episodePlan?.episodeNumber ?? defaultEpisodeNumber;
+      setStartEpisodeNumber(String(lastNumber + 1));
     }
   };
 

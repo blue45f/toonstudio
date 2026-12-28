@@ -12,6 +12,7 @@ import { useI18n } from "@/shared/lib/i18n-core";
 import { BUILTIN_STUDIO_WORKFLOW_PACKS } from "../assistant/studio-workflow-pack";
 import { resolveWorkflowPackRuntimeBindings } from "../assistant/studio-workflow-pack-runtime-bridge";
 import { setLatestWorkflowPackRuntimeBindings } from "../assistant/use-workflow-pack-runtime-consumer";
+import { STUDIO_RASTER_ASSETS } from "../render/studio-raster-assets";
 import type { ImageEl } from "../studio-element-model";
 import type { ExportFormat } from "./studio-export";
 import { resetStudioExportGeometryDraft } from "./studio-export-geometry-draft";
@@ -197,7 +198,7 @@ describe("투고처 원탭 출고 카드와 fail-closed Rights BOM 차단", () =
     fireEvent.click(fixButton);
     expect(onOpenRightsFix).toHaveBeenCalledOnce();
 
-    const downloadButton = screen.getByRole("button", { name: "PNG로 내려받기" });
+    const downloadButton = screen.getByRole("button", { name: "권리 확인 전 저장 불가" });
     expect(downloadButton.hasAttribute("disabled")).toBe(true);
     fireEvent.click(downloadButton);
     expect(onDownload).not.toHaveBeenCalled();
@@ -206,7 +207,7 @@ describe("투고처 원탭 출고 카드와 fail-closed Rights BOM 차단", () =
     const manual = screen.getByTestId("studio-export-manual-controls") as HTMLDetailsElement;
     fireEvent.click(manual.querySelector("summary")!);
     fireEvent.click(within(manual).getByRole("button", { name: "WebP" }));
-    expect(screen.getByRole("button", { name: "WebP로 내려받기" }).hasAttribute("disabled")).toBe(true);
+    expect(screen.getByRole("button", { name: "권리 확인 전 저장 불가" }).hasAttribute("disabled")).toBe(true);
   });
 
   it.each(["/models/unverified.webp", "//example.test/scene.png", "", "data:text/plain,fixture"])(
@@ -215,7 +216,7 @@ describe("투고처 원탭 출고 카드와 fail-closed Rights BOM 차단", () =
       const element = { id: "actor", type: "image" as const, src, x: 0, y: 0, width: 400, height: 400, rotation: 0 };
       render(<StatefulExportPanel dialoguePages={[{ id: "cut", elements: [element] }]} />);
       expect(screen.getByTestId("studio-export-rights-block")).toBeTruthy();
-      expect(screen.getByRole("button", { name: "PNG로 내려받기" }).hasAttribute("disabled")).toBe(true);
+      expect(screen.getByRole("button", { name: "권리 확인 전 저장 불가" }).hasAttribute("disabled")).toBe(true);
     },
   );
 
@@ -265,7 +266,7 @@ describe("투고처 원탭 출고 카드와 fail-closed Rights BOM 차단", () =
     expect(fixLink.getAttribute("href")).toBe("/studio/work/work-77/publish");
     fireEvent.click(fixLink);
     expect(onNavigateToPublish).toHaveBeenCalledWith("/studio/work/work-77/publish");
-    expect(screen.getByRole("button", { name: "PNG로 내려받기" }).hasAttribute("disabled")).toBe(true);
+    expect(screen.getByRole("button", { name: "권리 확인 전 저장 불가" }).hasAttribute("disabled")).toBe(true);
   });
 
   it("로컬 이미지는 저장할 수 있고 권리가 확인되지 않은 AI 레이어만 상업 출고를 막는다", () => {
@@ -316,7 +317,7 @@ describe("투고처 원탭 출고 카드와 fail-closed Rights BOM 차단", () =
                 id: "builtin-1",
                 type: "image",
                 src: "data:image/png;base64,AAAA",
-                builtinRasterAssetId: "paper-grain-01",
+                builtinRasterAssetId: STUDIO_RASTER_ASSETS[0]!.id,
                 x: 0,
                 y: 0,
                 width: 400,
@@ -338,7 +339,7 @@ describe("투고처 원탭 출고 카드와 fail-closed Rights BOM 차단", () =
       />,
     );
     expect(screen.getByTestId("studio-export-rights-block")).toBeTruthy();
-    expect(screen.getByRole("button", { name: "PNG로 내려받기" }).hasAttribute("disabled")).toBe(true);
+    expect(screen.getByRole("button", { name: "권리 확인 전 저장 불가" }).hasAttribute("disabled")).toBe(true);
   });
 
   it("영문 로케일에서는 3종 투고처 카드·직접 고르기·차단 사유에 한글이 남지 않는다", () => {
@@ -467,7 +468,7 @@ describe("투고처 원탭 출고 카드와 fail-closed Rights BOM 차단", () =
         <StatefulExportPanel dialoguePages={[{ id: "p1", elements: [badElement as never] }]} />,
       );
       expect(screen.getByTestId("studio-export-rights-block")).toBeTruthy();
-      expect(screen.getByRole("button", { name: "PNG로 내려받기" }).hasAttribute("disabled")).toBe(true);
+      expect(screen.getByRole("button", { name: "권리 확인 전 저장 불가" }).hasAttribute("disabled")).toBe(true);
       blocked.unmount();
     }
   });
