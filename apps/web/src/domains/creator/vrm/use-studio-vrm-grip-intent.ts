@@ -7,6 +7,7 @@ import { createStudioVrmGripIntent } from "./studio-vrm-grip-settlement";
 import { idleGripClearanceItems } from "./studio-vrm-idle-grip-body-clearance";
 
 import type { AutoGripFingerOverrides, VrmPropRigMetrics } from "./studio-vrm-prop-rig";
+import type { StudioVrmPropArmLocks } from "./studio-vrm-prop-arm-locks";
 import type { PropInstance } from "./studio-vrm-props";
 import type { VRM } from "@pixiv/three-vrm";
 
@@ -26,14 +27,16 @@ export function useStudioVrmGripLocks<T extends string>(locked: readonly T[], gr
 export function useStudioVrmGripIntent(
   vrm: VRM | null, items: readonly PropInstance[], metrics: VrmPropRigMetrics,
   locked: readonly string[], poseId: string | undefined, rigRevision: number | undefined,
+  armLocks: StudioVrmPropArmLocks = null,
 ) {
   const intent = useMemo(() => {
     if (!vrm) return undefined;
-    const eligible = idleGripClearanceItems(items, metrics, poseId);
+    const eligible = idleGripClearanceItems(items, metrics, poseId)
+      .filter(item => armLocks !== "both" && armLocks !== item.bone);
     // 팔을 옮기지 않는 소품도 손가락별 표면 탐색과 완성 프레임 대기가 필요하다.
     if (!eligible.length && !items.some(item => usesDefaultFittedThumbGrip(item, metrics))) return undefined;
     return createGripFrameIntent(vrm, eligible, locked, rigRevision);
-  }, [vrm, items, metrics, locked, poseId, rigRevision]);
+  }, [vrm, items, metrics, locked, poseId, rigRevision, armLocks]);
   useLayoutEffect(() => intent?.publish(), [intent]);
   return intent;
 }

@@ -315,8 +315,8 @@ export function StudioVrmPropAttachment({
     };
   }, [boneNode, instance.propId, instance.rig, instance.uid, object, onAttachmentStatus,
     resolved?.usesSmartRig, loadFailed, waitingForAsset]);
-
-  useEffect(() => {
+  // 주 손의 첫 ready 프레임 전에 직전 보조 IK가 아직 소유한 회전만 돌려놓는다.
+  useLayoutEffect(() => {
     if (!secondaryActive) {
       releaseVrmTwoBoneGripState(secondaryGripState);
       secondaryTargetInitializedRef.current = false;

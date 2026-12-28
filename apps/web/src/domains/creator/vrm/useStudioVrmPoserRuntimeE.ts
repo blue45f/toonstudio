@@ -107,7 +107,7 @@ export function useStudioVrmPoserRuntimeE(h: StudioVrmPoserAfterPoseEdit) {
     lightingTone,
     activeProps,
     propAttachments,
-    vrmPropItems,
+    projectedVrmPropItems: vrmPropItems = h.vrmPropItems,
     costumeState,
     wardrobeState,
     wardrobeAutoHide,

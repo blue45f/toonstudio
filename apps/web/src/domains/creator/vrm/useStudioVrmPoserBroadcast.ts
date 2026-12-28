@@ -114,7 +114,7 @@ export function useStudioVrmPoserBroadcast(h: StudioVrmPoserAfterRuntimeB) {
     sharedPosesStatus,
     sharedPoseSelectionAssetId,
     vrmCreativePersistenceStatus,
-    vrmPropItems,
+    projectedVrmPropItems: vrmPropItems = h.vrmPropItems,
     effectivePropRigMetrics,
     webcamActive,
     webcamLoading,
@@ -668,7 +668,7 @@ export function commitStudioVrmPoseCommand(
     activeModelId, bodyScale, currentPersistentIkSignature,
     persistentIkResolvedSignatureRef, pendingPersistentIkCommandRef, setPersistentIkReconciling,
     fullStateHistoryRef, setCanUndo, setCanRedo, setActivePoseId, setCustomBones, setFingerEdits,
-    vrmPropItems, effectivePropRigMetrics, vrmRef,
+    projectedVrmPropItems: vrmPropItems = h.vrmPropItems, effectivePropRigMetrics, vrmRef,
   } = h;
   h.dismissInfoNotice?.();
   h.setJointHandleStatus("");

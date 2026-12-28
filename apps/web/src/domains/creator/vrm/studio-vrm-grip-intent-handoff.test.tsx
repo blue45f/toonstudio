@@ -13,11 +13,17 @@ import { pendingStudioVrmGripSettlement } from "./studio-vrm-grip-settlement";
 import { poserTestHost } from "./studio-vrm-poser-host.test-fixture";
 import { poserNotice } from "./studio-vrm-poser-notice-i18n";
 import { acquireStudioVrmPropAsset } from "./studio-vrm-prop-asset-runtime";
+import { projectStudioVrmPropArmLocks, studioVrmPropArmLocks } from "./studio-vrm-prop-arm-locks";
+import { buildVrmPoseDataUrlMetadata } from "./studio-vrm-poser-utils";
+import { createDefaultStudioVrmSceneDocument, type StudioVrmIkConstraint } from "./studio-vrm-scene-document";
 import { DEFAULT_VRM_PROP_RIG_METRICS, type AutoGripFingerOverrides, type VrmPropRigMetrics } from "./studio-vrm-prop-rig";
 import { createPropInstance, type PropInstance } from "./studio-vrm-props";
 import { useStudioVrmGripIntent, useStudioVrmGripLocks, useStudioVrmPropAttachmentIntent } from "./use-studio-vrm-grip-intent";
 import { useStudioVrmIdleGripClearance } from "./use-studio-vrm-idle-grip-clearance";
 import { useStudioVrmPoserRuntimeA } from "./useStudioVrmPoserRuntimeA";
+import { useStudioVrmPoserIk } from "./useStudioVrmPoserIk";
+import { useStudioVrmPoserRuntimeB } from "./useStudioVrmPoserRuntimeB";
+import { useStudioVrmPoserBroadcast } from "./useStudioVrmPoserBroadcast";
 import { useStudioVrmPoserRuntimeE } from "./useStudioVrmPoserRuntimeE";
 import { useStudioVrmPoserState } from "./useStudioVrmPoserState";
 
@@ -81,6 +87,101 @@ function prop(id: string) {
   if (!item) throw new Error(`카탈로그에 없는 소품: ${id}`);
   return item;
 }
+
+it("보조 팔의 세 관절과 고정한 손 핀만 지지를 막고, 수동 손가락과 보조 팔은 따로 처리한다", () => {
+  const metrics = measuredHands();
+  const staff = prop("blender_magic_staff");
+  if (!staff.rig?.secondary) throw new Error("지팡이 보조 장착점 누락");
+  staff.rig.autoFingerPose = false;
+  staff.rig.secondary.elbowHint = [0.1, 0.3, 0.4];
+  const items = [staff];
+  const pin: StudioVrmIkConstraint = { effector: "leftHand", enabled: true, locked: true, target: [1, 0, 0], pole: null };
+  const project = (bones: string[], pins: StudioVrmIkConstraint[] = []) =>
+    projectStudioVrmPropArmLocks(items, metrics, studioVrmPropArmLocks(bones, pins));
+  for (const bone of ["leftHand", "leftLowerArm", "leftUpperArm"]) {
+    const projected = project([bone]);
+    expect(projected[0]?.rig).toEqual({ ...staff.rig, secondary: { ...staff.rig.secondary, enabled: false } });
+    expect(staff.rig.secondary.enabled).toBe(true);
+  }
+  expect(project(["rightHand", "leftShoulder", "leftIndexDistal"])).toBe(items);
+  expect(project([], [pin])[0]?.rig?.secondary?.enabled).toBe(false);
+  expect(project([], [{ ...pin, locked: false }])).toBe(items);
+  expect(project([], [{ ...pin, enabled: false }])).toBe(items);
+  expect(project([], [{ ...pin, effector: "leftFoot" }])).toBe(items);
+  staff.rig.secondary.influence = 0;
+  expect(project(["leftHand"])).toBe(items);
+  const occupied = [prop("book"), prop("mug")];
+  expect(projectStudioVrmPropArmLocks(occupied, metrics, "rightHand")).toBe(occupied);
+});
+
+it("양손의 주 소품 중 고정한 팔만 몸에서 떼는 계산을 생략하고 손끝 보정 대기는 유지한다", () => {
+  const model = createAuthoringPoseVrm();
+  const metrics = measuredHands();
+  const items = [prop("book"), prop("mug")];
+  const locks: readonly string[] = [];
+  const dom = renderHook((both: boolean) =>
+    useStudioVrmGripIntent(model, items, metrics, locks, "ni_weight_left", 1, both ? "both" : "leftHand"),
+    { initialProps: false });
+  try {
+    expect(dom.result.current?.eligible.map(item => item.bone)).toEqual(["rightHand"]);
+    dom.rerender(true);
+    expect(dom.result.current?.eligible).toEqual([]);
+  } finally {
+    dom.unmount();
+  }
+});
+
+it("손목을 잠근 컷과 PNG에만 지지를 끄고 원본·실행 취소용 설정과 수동 손가락을 보존한다", () => {
+  const model = createAuthoringPoseVrm();
+  const camera = createDefaultStudioVrmSceneDocument().camera;
+  const props = { open: false, onClose: vi.fn(), onInsert: vi.fn() };
+  const studio = renderHook(() => {
+    const state = useStudioVrmPoserState(props);
+    const poser = useStudioVrmPoserRuntimeA(poserTestHost(state));
+    const runtime = useStudioVrmPoserRuntimeB(useStudioVrmPoserIk(poser));
+    const host = useStudioVrmPoserBroadcast(runtime);
+    return useStudioVrmPoserRuntimeE(poserTestHost({
+      ...host, vrmRef: { current: model }, viewportApiRef: { current: { readCamera: () => camera } },
+    }));
+  });
+  const h = () => studio.result.current;
+  const items = [prop("blender_magic_staff")];
+  const fingers = { leftIndexProximal: [0, 0, -0.3] as const };
+  try {
+    act(() => {
+      h().setPropRigMetrics(measuredHands());
+      h().setVrmPropItems(items);
+      h().setFingerEdits(fingers);
+    });
+    expect(h().autoGripFingerOverrides.leftIndexProximal).toBeDefined();
+    const originalIdentity = h().captureVisualAuthorityIdentity;
+    const originalHistory = h().fullStateHistoryRef.current;
+    act(() => h().setLockedPoseBones(["leftHand"]));
+    expect(h().captureVisualAuthorityIdentity).not.toBe(originalIdentity);
+    expect(h().vrmPropItems).toBe(items);
+    expect(h().captureFullState().props).toMatchObject({ items });
+    expect(h().captureRenderState).toEqual(h().captureFullState());
+    expect(h().fullStateHistoryRef.current).toBe(originalHistory);
+    expect(h().effectiveFingerEdits.leftIndexProximal).toEqual(fingers.leftIndexProximal);
+    expect(h().autoGripFingerOverrides.rightIndexProximal).toBeDefined();
+    const scene = h().createCurrentSceneDocument(512, 512);
+    expect(scene?.props).toMatchObject({ items: [{ rig: { secondary: { enabled: false } } }] });
+    expect(scene?.pose.fingerOverrides).toEqual(fingers);
+    const capture = h().captureVisualAuthorityRef.current;
+    if (!capture) throw new Error("화면 캡처 상태 누락");
+    const png = buildVrmPoseDataUrlMetadata(capture.fullState, "캐릭터");
+    expect(png.vrmProps).toEqual(scene?.props);
+    const projected = h().projectedVrmPropItems;
+    act(() => h().setLockedPoseBones(["leftHand", "leftIndexDistal"]));
+    expect(h().projectedVrmPropItems).toBe(projected);
+    act(() => h().setLockedPoseBones([]));
+    expect(h().projectedVrmPropItems).toBe(items);
+    expect(h().captureVisualAuthorityIdentity).toBe(originalIdentity);
+    expect(h().autoGripFingerOverrides.leftIndexProximal).toBeDefined();
+  } finally {
+    studio.unmount();
+  }
+});
 
 function renderer(canvas: HTMLCanvasElement) {
   const noop = () => undefined;
@@ -307,6 +408,66 @@ async function attachmentViewport(initialProps: readonly PropInstance[]) {
   };
   return { model, report, onInsert, resumeOrbit, commit, close, change: dom.rerender, host: () => dom.result.current.host };
 }
+
+it("지팡이 로드 중 손목을 잠그면 주 손만 준비하고, 잠금 전환마다 보조 IK를 재개하거나 해제한다", async () => {
+  vi.mocked(acquireStudioVrmPropAsset).mockClear();
+  const file = delayProp();
+  const original = [prop("blender_magic_staff")];
+  const locked = projectStudioVrmPropArmLocks(original, measuredHands(), "leftHand");
+  const view = await attachmentViewport(original);
+  try {
+    const arm = (["leftUpperArm", "leftLowerArm", "leftHand"] as const).map(name => {
+      const joint = view.model.humanoid.getNormalizedBoneNode(name);
+      if (!joint) throw new Error(`보조 팔 관절 누락: ${name}`);
+      return joint;
+    });
+    const rotations = () => arm.map(joint => joint.quaternion.toArray());
+    const before = rotations();
+    const first = await view.commit();
+    first.advance(16);
+    const cancelled = expect(pendingStudioVrmGripSettlement(view.model)).rejects.toMatchObject({ name: "AbortError" });
+    view.change(locked);
+    await cancelled;
+    const state = await view.commit();
+    const captured = vi.fn();
+    const done = pendingStudioVrmGripSettlement(view.model)?.then(captured);
+    await act(async () => { file.resolve(); });
+    expect(captured).not.toHaveBeenCalled();
+    state.advance(32);
+    await done;
+    expect(captured).toHaveBeenCalledOnce();
+    expect(view.report).toHaveBeenCalledWith("blender_magic_staff", "blender_magic_staff", "ready");
+    expect(rotations()).toEqual(before);
+
+    view.change(original);
+    const active = await view.commit();
+    active.advance(48);
+    expect(rotations()).not.toEqual(before);
+    view.change(locked);
+    const released = await view.commit();
+    expect(rotations()).toEqual(before);
+    expect(pendingStudioVrmGripSettlement(view.model)).toBeInstanceOf(Promise);
+    released.advance(64);
+    expect(pendingStudioVrmGripSettlement(view.model)).toBeUndefined();
+    expect(rotations()).toEqual(before);
+
+    view.change(original);
+    const again = await view.commit();
+    again.advance(80);
+    const wrist = arm.at(-1);
+    if (!wrist) throw new Error("손목 누락");
+    wrist.rotation.set(0.3, 0.2, -0.1);
+    const edited = wrist.quaternion.clone();
+    view.change(locked);
+    const editedState = await view.commit();
+    editedState.advance(96);
+    expect(wrist.quaternion.toArray()).toEqual(edited.toArray());
+    expect(acquireStudioVrmPropAsset).toHaveBeenCalledOnce();
+  } finally {
+    await view.close();
+  }
+  expect(file.release).toHaveBeenCalledOnce();
+});
 
 it("양손의 손끝이 먼저 맞아도 마지막 GLB가 실제 손 위치를 따라간 프레임에서만 캡처한다", async () => {
   vi.mocked(acquireStudioVrmPropAsset).mockClear();

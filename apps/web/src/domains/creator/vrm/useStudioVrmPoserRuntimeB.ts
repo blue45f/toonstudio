@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useRef } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import {
   resolveStudioVrmPaintRuntimeError,
   resolveStudioVrmPaintRuntimeGuidance,
@@ -34,6 +34,7 @@ import {
   type FingerRotationMap,
   type FullVrmState,
 } from "./studio-vrm-poser-utils";
+import { projectStudioVrmPropArmLocks, studioVrmPropArmLocks, type StudioVrmPropArmLocks } from "./studio-vrm-prop-arm-locks";
 import { serializeVrmProps } from "./studio-vrm-props";
 import { resolveStudioVrmFrameLoop } from "./studio-vrm-render-policy";
 import { useStudioVrmSurfacePaintStatusText } from "./studio-vrm-surface-paint-status-i18n";
@@ -227,9 +228,17 @@ export function useStudioVrmPoserRuntimeB(h: StudioVrmPoserAfterIk) {
       }),
     [vrm, activeModelId, activePoseId, activeExpressionId, customBones, customYOffset, poseTranslations, ikConstraints, bodyRotation, expressionWeights, costumeState, wardrobeState, wardrobeAutoHide, vrmPropItems, activeProps, propAttachments, vrmPhysics, bodyScale, lighting, lightingTone, envVariant, fingerEdits, customColors, materialFx, avatarForgeState]
   );
+  const [documentArmLocks, setDocumentArmLocks] = useState<StudioVrmPropArmLocks>(null);
+  const armLocks = studioVrmPropArmLocks(lockedPoseBones, ikConstraints, documentArmLocks);
+  const projectedVrmPropItems = useMemo(() => projectStudioVrmPropArmLocks(
+    vrmPropItems, h.effectivePropRigMetrics, armLocks,
+  ), [vrmPropItems, h.effectivePropRigMetrics, armLocks]);
+  // 실행 취소와 썸네일의 원본 대조에는 저작 설정을 쓴다. PNG에는 화면과 같은 지지 설정만 기록한다.
   const captureRenderState = captureFullState();
+  const projectedCaptureState = projectedVrmPropItems === vrmPropItems
+    ? captureRenderState : { ...captureRenderState, props: serializeVrmProps(projectedVrmPropItems) };
   const captureVisualAuthorityIdentity = JSON.stringify({
-    fullState: captureRenderState,
+    fullState: projectedCaptureState,
     lightingTone,
     mannequinMode,
     rigJointProfile,
@@ -240,8 +249,8 @@ export function useStudioVrmPoserRuntimeB(h: StudioVrmPoserAfterIk) {
     insertBackgroundColor,
   });
   useLayoutEffect(() => {
-    captureVisualAuthorityRef.current = Object.freeze({ identity: captureVisualAuthorityIdentity, fullState: captureRenderState });
-  }, [captureRenderState, captureVisualAuthorityIdentity, captureVisualAuthorityRef]);
+    captureVisualAuthorityRef.current = Object.freeze({ identity: captureVisualAuthorityIdentity, fullState: projectedCaptureState });
+  }, [projectedCaptureState, captureVisualAuthorityIdentity, captureVisualAuthorityRef]);
 
   // A pointer transaction owns the exact React-side pose/config it started from. Any preset,
   // restore, root/body edit, pin toggle, or lock change invalidates that ownership before a late
@@ -755,6 +764,7 @@ export function useStudioVrmPoserRuntimeB(h: StudioVrmPoserAfterIk) {
   return Object.assign(h, {
     poseHandPolicyRef,
     documentLockedBonesRef,
+    armLocks, setDocumentArmLocks, projectedVrmPropItems,
     pendingFingerHistoryRef,
     captureFullState,
     captureRenderState,

@@ -30,7 +30,7 @@ interface Adjustment {
 }
 
 /** 위치를 고정한 관절은 자신을 움직이는 상위 관절까지 보존한다. */
-function heldBones(pose: Pose, locks: readonly string[]) {
+export function heldCharacterPoseBones(pose: Pose, locks: readonly string[] = []) {
   const held = new Set(locks);
   const holdPosition = (bone: string) => {
     if (isStudioHumanoidBoneName(bone)) {
@@ -132,7 +132,7 @@ export function createCharacterPoseIntensitySession(model: VRM) {
     // 원고 검증 과정에서 객체가 다시 만들어진다. 포즈나 잠금이 달라졌다면 과거의 원본을 쓰지 않는다.
     const current = last?.locks === locks && JSON.stringify(last.applied) === JSON.stringify(pose) ? last : null;
     const original = current?.original ?? pose;
-    const held = heldBones(original, lockedBones);
+    const held = heldCharacterPoseBones(original, lockedBones);
     const percent = current?.percent ?? 100;
     const canTurn = canTurnBody(pose);
     const available = Object.keys(original.bones).some(name => editable(name, held));

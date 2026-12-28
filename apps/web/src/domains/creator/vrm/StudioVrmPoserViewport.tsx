@@ -153,7 +153,7 @@ export function StudioVrmPoserViewport({ h, presentation = "poser", framingPoseI
     lightingTone,
     activeProps,
     propAttachments,
-    vrmPropItems,
+    projectedVrmPropItems: vrmPropItems = h.vrmPropItems,
     wardrobeState,
     wardrobeSlotMetrics,
     effectivePropRigMetrics,
@@ -204,7 +204,8 @@ export function StudioVrmPoserViewport({ h, presentation = "poser", framingPoseI
   const gripDisabled = webcamActive || broadcastPreviewActive || persistentIkReconciling || jointHandleInteracting || isViewportHandIkDragging || texturePaintInteractionEnabled;
   const idleGripPoseId = idleAnimation || ikConstraints.some((constraint: StudioVrmIkConstraint) => constraint.enabled) ? undefined : h.activePoseId;
   const contactLocks = useStudioVrmGripLocks(lockedPoseBones, h.autoGripFingerOverrides);
-  const gripIntent = useStudioVrmGripIntent(gripDisabled ? null : vrm, vrmPropItems, effectivePropRigMetrics, contactLocks, idleGripPoseId, proportionRigRevision);
+  const gripIntent = useStudioVrmGripIntent(gripDisabled ? null : vrm, vrmPropItems, effectivePropRigMetrics,
+    contactLocks, idleGripPoseId, proportionRigRevision, h.armLocks);
   const attachmentIntent = useStudioVrmPropAttachmentIntent(vrm, vrmPropItems, effectivePropRigMetrics, proportionRigRevision);
   const captureActive = Boolean(isCapturing || isThumbnailCapturing || isSharingPose || broadcastPreviewActive);
   const workbench = stillPreview && presentation === "shaper" && status === "ready" && Boolean(vrm)
