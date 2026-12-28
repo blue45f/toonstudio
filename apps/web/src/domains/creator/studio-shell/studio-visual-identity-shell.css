@@ -38,6 +38,11 @@
   box-shadow: inset 0 -1px 0 var(--color-line);
 }
 
+/* 테마가 바뀔 때 글자와 배경의 밝기가 서로 교차하지 않게 한 번에 바꾼다. */
+[data-studio-canvas-focus-bar="true"] button {
+  transition-property: border-color, transform;
+}
+
 /* 상단 메뉴바는 44px 단일 컨텍스트 바 높이와 z-index < 80 계약을 지킨다. */
 /* 전체 화면 3D 배경·캐릭터·브러시 작업실(및 로딩 게이트)이 열린 동안 뒤에 깔린 2D 셸과 부유 크롬의 겹침 노출을 차단한다. */
 body:has(
