@@ -25,10 +25,14 @@ import {
   removeComicPanel,
   renderComicPanelSvg,
   renderComicStripSvg,
+  renderComicStripPngBlob,
+  stageEasyComicMotionSeed,
   switchProjectFormat,
   updateComicCharacter,
   wrapKoreanDialogue,
 } from "./easy-comic-director";
+import { createEasyComicPdfPages } from "./easy-comic-pdf-export";
+import { hasEasyComicDialogueOverflow } from "./easy-comic-svg-renderer";
 
 describe("쉬운 웹툰 제작실 카탈로그 정본", () => {
   it("포맷 4종, 커스터마이즈 캐릭터 6명, 표정 10종, 포즈 10종, 앵글 4종, 배경 8종, 말풍선 5종을 갖춘다", () => {
@@ -161,6 +165,22 @@ describe("스마트 말풍선 자석 꼬리 및 한국어 줄바꿈 (computeSmar
     expect(layout.fullLineCount).toBeLessThanOrEqual(5);
     expect(layout.lines.join("")).toBe(dialogue90);
     expect(layout.lines.at(-1)).toContain("끝");
+  });
+
+  it("preserves multiline dialogue in JSON and preview editing, but rejects incomplete visual outputs", async () => {
+    const base = createStarterEasyComicProject("vertical-scroll");
+    const text = Array.from({ length: 12 }, (_, index) => `줄${index + 1}`).join("\n");
+    const panel = { ...base.panels[0]!, bubble: { ...base.panels[0]!.bubble, style: "speech" as const, text } };
+    const project = { ...base, panels: [panel, ...base.panels.slice(1)] };
+    expect(text.length).toBeLessThanOrEqual(90);
+    expect(hasEasyComicDialogueOverflow(project)).toBe(true);
+    expect(renderComicPanelSvg(panel, project.characters, project.formatId)).toContain("<svg");
+    expect(renderComicPanelSvg(panel, project.characters, project.formatId, 1, { sceneOnly: true })).toContain("<svg");
+    expect(() => renderComicStripSvg(project)).toThrow("대사가 말풍선에 다 들어가지 않아요");
+    await expect(renderComicStripPngBlob(project)).rejects.toThrow("대사가 말풍선에 다 들어가지 않아요");
+    expect(() => createEasyComicPdfPages(project)).toThrow("대사가 말풍선에 다 들어가지 않아요");
+    expect(() => stageEasyComicMotionSeed(project)).toThrow("대사가 말풍선에 다 들어가지 않아요");
+    expect(JSON.parse(exportEasyComicJson(project)).project.panels[0].bubble.text).toBe(text);
   });
 });
 

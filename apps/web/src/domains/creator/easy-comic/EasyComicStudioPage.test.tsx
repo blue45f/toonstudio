@@ -70,6 +70,45 @@ describe("EasyComicStudioPage (쉬운 웹툰 제작실)", async () => {
     expect(screen.getByTestId("easy-comic-status").textContent).toContain("6컷을 자동으로 완성했어요");
   });
 
+  it("warns on overflowing dialogue and blocks visual exports without blocking JSON", async () => {
+    const downloadSpy = vi.spyOn(studioExport, "downloadBlob").mockImplementation(() => undefined);
+    render(
+      <MemoryRouter initialEntries={["/studio/easy-comic"]}>
+        <EasyComicStudioPage storage={testStorage} />
+      </MemoryRouter>,
+    );
+    await screen.findByTestId("easy-comic-panel-1");
+    openCut();
+    const dialogue = screen.getByLabelText("선택한 컷 대사 입력") as HTMLTextAreaElement;
+    const text = Array.from({ length: 12 }, (_, index) => `줄${index + 1}`).join("\n");
+    fireEvent.change(dialogue, { target: { value: text } });
+    expect(dialogue.value).toBe(text);
+    expect(screen.getByTestId("easy-comic-dialogue-overflow-1")).toBeTruthy();
+    openMenu("더보기", "내보내기");
+    expect(screen.getByTestId("easy-comic-export-dialogue-overflow")).toBeTruthy();
+    expect((screen.getByRole("button", { name: "PNG 저장" }) as HTMLButtonElement).disabled).toBe(true);
+    expect((screen.getByRole("button", { name: "PDF 저장" }) as HTMLButtonElement).disabled).toBe(true);
+    expect((screen.getByRole("button", { name: "그룹 보드" }) as HTMLButtonElement).disabled).toBe(true);
+    const motionLink = screen.getByTestId("easy-comic-open-motion-link");
+    expect(motionLink.getAttribute("aria-disabled")).toBe("true");
+    const seedKey = "toonstudio:pending-motion-timeline-seed";
+    const previousSeed = window.sessionStorage.getItem(seedKey);
+    try {
+      window.sessionStorage.setItem(seedKey, "existing synthetic seed");
+      fireEvent.click(motionLink);
+      expect(window.sessionStorage.getItem(seedKey)).toBe("existing synthetic seed");
+      expect(screen.getByTestId("easy-comic-export-dialogue-overflow")).toBeTruthy();
+      expect(downloadSpy).not.toHaveBeenCalled();
+      const json = screen.getByRole("button", { name: "JSON 저장" }) as HTMLButtonElement;
+      expect(json.disabled).toBe(false);
+      fireEvent.click(json);
+      await waitFor(() => expect(downloadSpy).toHaveBeenCalledTimes(1));
+    } finally {
+      if (previousSeed === null) window.sessionStorage.removeItem(seedKey);
+      else window.sessionStorage.setItem(seedKey, previousSeed);
+    }
+  });
+
   it("대사 감정 자동 연출, 화자 전환, 컷 추가·삭제, 전 컷 캐릭터 외형 변경과 JSON 저장이 동작한다", async () => {
     const downloadSpy = vi.spyOn(studioExport, "downloadBlob").mockImplementation(() => undefined);
 
