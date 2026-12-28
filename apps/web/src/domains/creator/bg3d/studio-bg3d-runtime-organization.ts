@@ -17,9 +17,10 @@ import {
 } from "./studio-bg3d-hierarchy";
 import { normalizeStudioBg3dTexturePaint } from "./studio-bg3d-texture-paint";
 import { normalizeStudioBg3dMaterialSlots } from "../contracts/studio-bg3d-material-slots";
+import { normalizeStudioBg3dStagePlacement } from "../contracts/studio-bg3d-scene-document-graph";
 import { cloneStudioBg3dSkpInteractionState, parseStudioBg3dSkpInteractionState, type StudioBg3dSkpInteractionState } from "../contracts/studio-bg3d-skp-interaction-state";
 
-import type { StudioBg3dHandGrip, StudioBg3dNodeOrganization, StudioBg3dTexturePaint } from "./studio-bg3d-scene-document-types";
+import type { StudioBg3dHandGrip, StudioBg3dNodeOrganization, StudioBg3dStagePlacement, StudioBg3dTexturePaint } from "./studio-bg3d-scene-document-types";
 import type { StudioBg3dSurfaceRef } from "./studio-bg3d-scene-surface-types";
 
 function copyHandGrip(grip: StudioBg3dHandGrip): StudioBg3dHandGrip {
@@ -28,6 +29,7 @@ function copyHandGrip(grip: StudioBg3dHandGrip): StudioBg3dHandGrip {
 
 export interface StudioBg3dRuntimeNodeExtras extends StudioBg3dNodeOrganization {
   readonly handGrip?: StudioBg3dHandGrip;
+  readonly stagePlacement?: StudioBg3dStagePlacement;
   readonly linkedSourceId?: string;
   readonly texturePaint?: StudioBg3dTexturePaint;
   readonly skpInteractions?: StudioBg3dSkpInteractionState;
@@ -43,6 +45,7 @@ export function readStudioBg3dRuntimeNodeExtras(value: {
   readonly tags?: unknown;
   readonly componentRef?: unknown;
   readonly modelId?: unknown;
+  readonly stagePlacement?: unknown;
   readonly handGrip?: StudioBg3dHandGrip;
   readonly parentId?: string | null;
   readonly surface?: unknown;
@@ -54,6 +57,7 @@ export function readStudioBg3dRuntimeNodeExtras(value: {
   const tags = normalizeStudioBg3dTags(value.tags, "node", "truncate");
   const componentRef = normalizeStudioBg3dComponentRef(value.componentRef);
   const primitive = typeof value.modelId !== "string";
+  const stagePlacement = primitive ? undefined : normalizeStudioBg3dStagePlacement(value.stagePlacement, value.id);
   const surface = primitive ? normalizeStudioBg3dSurfaceRef(value.surface) : undefined;
   const texturePaint = primitive ? normalizeStudioBg3dTexturePaint(value.texturePaint) : null;
   const materialSlots = primitive ? undefined : normalizeStudioBg3dMaterialSlots(value.materialSlots);
@@ -69,6 +73,7 @@ export function readStudioBg3dRuntimeNodeExtras(value: {
     ...(surface ? { surface } : {}),
     ...(texturePaint ? { texturePaint } : {}),
     ...(materialSlots ? { materialSlots } : {}),
+    ...(stagePlacement ? { stagePlacement } : {}),
     ...(!primitive && value.parentId && value.handGrip ? { handGrip: copyHandGrip(value.handGrip) } : {}),
     ...(skpInteractions ? { skpInteractions } : {}),
     ...(value.billboard === "upright" || value.billboard === "camera" ? { billboard: value.billboard } : {}),
@@ -110,17 +115,21 @@ function copyTexturePaint(paint: StudioBg3dTexturePaint): StudioBg3dTexturePaint
  */
 export function studioBg3dNodeRuntimeExtras(
   node: StudioBg3dNodeOrganization & {
+    readonly id?: string;
     readonly linkedSourceId?: string;
     readonly kind?: string;
+    readonly stagePlacement?: StudioBg3dStagePlacement;
     readonly handGrip?: StudioBg3dHandGrip;
     readonly texturePaint?: StudioBg3dTexturePaint;
     readonly skpInteractions?: StudioBg3dSkpInteractionState;
   },
 ): StudioBg3dRuntimeNodeExtras {
   const primitive = node.kind === "primitive";
+  const stagePlacement = node.kind === "model" ? normalizeStudioBg3dStagePlacement(node.stagePlacement, node.id) : undefined;
   return {
     linkedSourceId: node.linkedSourceId,
     ...studioBg3dNodeOrganizationToRuntime(node),
+    ...(stagePlacement ? { stagePlacement } : {}),
     ...(primitive && node.surface ? { surface: copySurfaceRef(node.surface) } : {}),
     ...(primitive && node.texturePaint ? { texturePaint: copyTexturePaint(node.texturePaint) } : {}),
     ...(node.kind === "model" && node.handGrip ? { handGrip: copyHandGrip(node.handGrip) } : {}),

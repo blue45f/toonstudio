@@ -7,7 +7,7 @@ import {
   type StudioBg3dSceneDocument,
 } from "./studio-bg3d-scene-document";
 import { tryAdaptStudioBg3dRuntimeToDocument } from "./studio-bg3d-scene-runtime";
-import { rejectStageRecast, type StudioStageReplacement } from "./studio-bg3d-selected-model-replacement";
+import { rejectStageRecast, type StudioStageImportReplacement } from "./studio-bg3d-selected-model-replacement";
 import { collectStudioBg3dEffectivelyVisibleEntityIds, readStudioBg3dHiddenTagSet } from "./studio-bg3d-hierarchy";
 import { stageModelContentKey } from "./studio-stage-dialogue-pair";
 import { matchPreviousDrawing, type DrawingHistoryHost } from "./studio-stage-drawing-history";
@@ -37,12 +37,12 @@ function recastDialogue(document: StudioBg3dSceneDocument, previous: string, nex
 /** 저장소가 새 파일을 준비한 뒤, 원고에 새 연결을 공개하기 직전에 한 번만 계산한다. */
 export function planStageRecast(
   ctx: DrawingHistoryHost,
-  replacement: StudioStageReplacement | undefined,
+  replacement: StudioStageImportReplacement | undefined,
   placements: readonly BgCustomModelInstance[],
   attachments: ReadonlyMap<string, StudioBg3dModelAttachment>,
   storageIds: ReadonlyMap<string, string>,
 ) {
-  if (!replacement?.cast) return;
+  if (!replacement || "templateScene" in replacement || !replacement.cast) return;
   const { cast, instanceId, modelId } = replacement;
   const before = ctx.physicsRuntimeSourceRef.current;
   const incoming = placements[0];

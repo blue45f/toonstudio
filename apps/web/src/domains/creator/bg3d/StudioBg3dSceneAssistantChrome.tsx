@@ -244,10 +244,9 @@ export function ScenePresetCard({
       onClick={() => onSelect(preset)}
     >
       <img src={preset.image} alt="" loading="lazy" decoding="async" />
-      <span className="scene-assistant__scene-card-shade" aria-hidden />
       <span className="scene-assistant__scene-card-copy">
-        <span className="scene-assistant__badge">{preset.badge}</span>
         <strong>{preset.title}</strong>
+        <span className="scene-assistant__badge">{preset.badge}</span>
         <small>{preset.description}</small>
       </span>
       {selected ? <span className="scene-assistant__scene-check"><Check size={14} aria-hidden /></span> : null}

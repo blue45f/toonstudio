@@ -1,9 +1,14 @@
 // @vitest-environment jsdom
-import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { readFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 
 import { StudioBg3dSceneAssistantWorkspace } from "./StudioBg3dSceneAssistantWorkspace";
+import { trackAssistantStageImport } from "./studio-bg3d-assistant-host";
 import { createHost } from "./studio-bg3d-assistant-test-host";
+import { allocateStudioBg3dTemplateInstanceNodeIds } from "./studio-bg3d-template-instance";
 import * as spawner from "./studio-stage-actor-spawner";
 
 vi.mock("./StudioBg3dEditorViewport", () => ({ StudioBg3dEditorViewport: () => <div /> }));
@@ -105,4 +110,115 @@ it("도우미를 닫았다 다시 열면 이전 배치 실패가 새 화면을 �
   expect(root.dataset.sheetState).toBe("peek");
   expect(screen.queryByRole("alert")).toBeNull();
   expect(document.activeElement).toBe(handle);
+});
+
+function openClassroom() {
+  const room = allocateStudioBg3dTemplateInstanceNodeIds({
+    sourceKind: "catalog", sourceId: "classroom", insertionOffset: 0, nodeCount: 111,
+    occupiedNodeIds: new Set(), createSeed: () => "classroom",
+  });
+  if (!room) throw new Error("교실을 준비할 수 없습니다.");
+  const download: { current: { controller: AbortController } | null } = { current: null };
+  const pending: Promise<boolean>[] = [];
+  const save = vi.fn<NonNullable<spawner.StudioStageSpawnerHostLike["importMarketplaceModelFiles"]>>();
+  const host = createHost({
+    primitives: room.nodeIds.map(id => ({ id })), deviceQuality: { profile: "mobile" },
+    captureStageTemplateSwitch: (id, models) => id === room.instanceId ? {
+      imports: models,
+      targets: room.nodeIds.map(instanceId => ({ instanceId })),
+      destination: { hash: "sha256:" + models[0].entry.sha256, byteSize: models[0].entry.byteLength },
+      isCurrent: () => true, templateScene: () => null,
+    } : null,
+    trackStageImport: insert => {
+      const task = trackAssistantStageImport(download, insert);
+      pending.push(task.pending);
+      return task;
+    },
+    beginStageImport: () => {
+      const controller = new AbortController();
+      download.current = { controller };
+      return { signal: controller.signal, isCurrent: () => !controller.signal.aborted, allowInitialCamera: false };
+    },
+    importMarketplaceModelFiles: save,
+  });
+  render(<StudioBg3dSceneAssistantWorkspace h={host} onOpenProfessional={vi.fn()} />);
+  fireEvent.click(screen.getByRole("button", { name: /배경 바꾸기/u }));
+  const chooseCoffee = () => {
+    fireEvent.change(screen.getByRole("searchbox", { name: "장면 검색" }), { target: { value: "오후의 커피" } });
+    fireEvent.click(screen.getByTestId("webtoon-stage-add-coffee-break"));
+    expect(screen.getByText("오후의 커피 배치 준비 중…")).toBeTruthy();
+  };
+  return { pending, save, chooseCoffee, root: screen.getByTestId("studio-bg3d-scene-assistant") };
+}
+
+it("다운로드 중 인물 고르기로 옮기면 이전 요청이 늦게 끝나도 다시 고른 같은 카페의 진행 상태를 지킨다", async () => {
+  const responses: ((response: Response) => void)[] = [];
+  const fetchFile = vi.fn<typeof fetch>(() => new Promise<Response>(resolve => { responses.push(resolve); }));
+  vi.stubGlobal("fetch", fetchFile);
+  const { pending, save, chooseCoffee, root } = openClassroom();
+  chooseCoffee();
+  const first = fetchFile.mock.calls[0][1]?.signal;
+  expect(first?.aborted).toBe(false);
+  fireEvent.click(screen.getByRole("button", { name: /인물·포즈/u }));
+  expect(first?.aborted).toBe(true);
+  expect(root.dataset.assistantBusy).toBeUndefined();
+  fireEvent.click(screen.getByRole("button", { name: /배경·구도/u }));
+  chooseCoffee();
+  const second = fetchFile.mock.calls[1][1]?.signal;
+  await act(async () => {
+    responses[0](new Response());
+    await pending[0];
+  });
+  expect(second?.aborted).toBe(false);
+  expect(root.dataset.assistantBusy).toBe("true");
+  expect(screen.getByText("오후의 커피 배치 준비 중…")).toBeTruthy();
+  expect(screen.queryByRole("alert")).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: "2. 배치·포즈" }));
+  expect(second?.aborted).toBe(true);
+  await act(async () => {
+    responses[1](new Response());
+    await pending[1];
+  });
+  expect(save).not.toHaveBeenCalled();
+  expect(root.dataset.step).toBe("arrange");
+});
+
+it("저장 단계에서 배치로 돌아가면 교체 요청의 저장 신호도 취소한다", async () => {
+  const publicDir = join(dirname(fileURLToPath(import.meta.url)), "../../../../public");
+  const fetchFile = vi.fn<typeof fetch>(async input =>
+    new Response(Uint8Array.from(readFileSync(join(publicDir, new URL(String(input), "https://toonstudio.test").pathname)))));
+  vi.stubGlobal("fetch", fetchFile);
+  const { pending, save, chooseCoffee, root } = openClassroom();
+  let finish!: (placed: boolean) => void;
+  save.mockImplementation(() => new Promise<boolean>(resolve => { finish = resolve; }));
+  chooseCoffee();
+  await waitFor(() => expect(save).toHaveBeenCalledOnce(), { timeout: 3_000 });
+  expect(save.mock.calls[0][6]).toHaveProperty("templateScene");
+  const signal = save.mock.calls[0][2];
+  expect(signal).toBe(fetchFile.mock.calls[0][1]?.signal);
+  expect(signal?.aborted).toBe(false);
+  fireEvent.click(screen.getByRole("button", { name: "2. 배치·포즈" }));
+  expect(signal?.aborted).toBe(true);
+  await act(async () => {
+    finish(false);
+    await pending[0];
+  });
+  expect(root.dataset.step).toBe("arrange");
+  expect(root.dataset.assistantBusy).toBeUndefined();
+  expect(screen.queryByRole("alert")).toBeNull();
+});
+
+it("검증에서 거절되거나 다른 세션으로 넘어간 요청은 현재 다운로드를 취소하지 않는다", async () => {
+  const download = { current: { controller: new AbortController() } };
+  const rejected = trackAssistantStageImport(download, async () => false);
+  rejected.cancel();
+  expect(download.current.controller.signal.aborted).toBe(false);
+  const started = trackAssistantStageImport(download, async () => {
+    download.current = { controller: new AbortController() };
+    return true;
+  });
+  download.current = { controller: new AbortController() };
+  started.cancel();
+  expect(download.current.controller.signal.aborted).toBe(false);
+  await Promise.all([rejected.pending, started.pending]);
 });

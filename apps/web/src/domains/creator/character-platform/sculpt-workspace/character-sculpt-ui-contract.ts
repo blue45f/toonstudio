@@ -112,6 +112,11 @@ export interface CharacterShaperPrecisionGesture<T = CharacterShaperPrecisionSte
 }
 
 export interface CharacterShaperBinding {
+  /** 수동으로 조정한 손만 다음 전신 포즈에서 바꿀 수 있다. 선택 자체는 원고에 기록하지 않는다. */
+  readonly poseHands?: {
+    readonly choices: readonly { readonly side: "left" | "right"; readonly keep: boolean; readonly blocked: boolean }[];
+    toggle(side: "left" | "right"): void;
+  };
   readonly poseEditor?: {
     readonly percent: number;
     readonly available: boolean;

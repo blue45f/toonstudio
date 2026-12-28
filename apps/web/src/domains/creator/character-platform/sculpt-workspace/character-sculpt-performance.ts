@@ -39,6 +39,12 @@ export function characterPoseGroupForOrder(order: number): CharacterPoseGroupId 
     ?? null;
 }
 
+function belongsToPoseGroup(entry: CharacterSlotEntry, group: CharacterPoseGroupId) {
+  // 명상은 감정 목록의 순서를 유지하고, 양반다리를 찾는 작가에게는 앉기 목록에서도 보여 준다.
+  return characterPoseGroupForOrder(entry.order) === group
+    || (group === "sitting" && entry.apply.kind === "pose" && entry.apply.presetId === "xp_meditate");
+}
+
 /** 추천 항목을 앞에 두고 카탈로그 순서를 지킨다. 포즈는 추천 또는 한 묶음만 보여 준다. */
 export function listCharacterPerformanceEntries(
   entries: readonly CharacterSlotEntry[],
@@ -50,7 +56,7 @@ export function listCharacterPerformanceEntries(
     ? slotEntries
     : poseFilter === "featured"
       ? slotEntries.filter((entry) => entry.featured)
-      : slotEntries.filter((entry) => characterPoseGroupForOrder(entry.order) === poseFilter);
+      : slotEntries.filter((entry) => belongsToPoseGroup(entry, poseFilter));
   return visible.toSorted((left, right) =>
     Number(Boolean(right.featured)) - Number(Boolean(left.featured)) || left.order - right.order);
 }
@@ -67,7 +73,12 @@ export function arrangeCharacterPoseShelf(
   group: CharacterPoseGroupId | null,
   filtered: boolean,
 ): readonly CharacterSlotEntry[] {
-  if (group) return entries.filter((entry) => characterPoseGroupForOrder(entry.order) === group);
+  if (group) {
+    const grouped = entries.filter((entry) => belongsToPoseGroup(entry, group));
+    // 두 분류를 함께 쓰는 자세는 보조 목록의 끝에 둬 첫 카드와 기존 배열을 지킨다.
+    return group === "sitting" ? grouped.toSorted((a, b) =>
+      Number(characterPoseGroupForOrder(b.order) === group) - Number(characterPoseGroupForOrder(a.order) === group)) : grouped;
+  }
   if (filtered) return entries;
   const first = new Map<string, CharacterSlotEntry>();
   const rest: CharacterSlotEntry[] = [];

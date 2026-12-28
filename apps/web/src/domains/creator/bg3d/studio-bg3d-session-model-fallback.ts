@@ -4,7 +4,7 @@ import { isStudioLocalDatabaseSoftDegradeError } from "../workspace/local-databa
 import { mergeStudioGeneric3dWorkflowMaps } from "../workspace/generic-3d-workflow-metadata";
 import { bindStudioBg3dImageCharacterScale, planStudioBg3dImportBindings, studioBg3dPlacementName } from "./studio-bg3d-import-source-binding";
 
-import { stageImportScene, type StudioStageReplacement } from "./studio-bg3d-selected-model-replacement";
+import { stageImportScene, type StudioStageImportReplacement } from "./studio-bg3d-selected-model-replacement";
 import { planStageRecast } from "./studio-stage-recast";
 import { commitStudioBg3dModelImport, commitWithStageModelBindings, planImportedStageGrip, stageOpeningView, type StudioStageInitialCamera } from "./studio-bg3d-stage-import";
 import type { StudioBg3dModelImportActionsContext } from "./studio-bg3d-editor-model-import-actions";
@@ -79,7 +79,7 @@ export interface SessionFallbackPlacementParams {
   readonly importSignal: AbortSignal;
   readonly plannedPlacements?: StudioBg3dImportPlacements;
   readonly initialCamera?: StudioStageInitialCamera;
-  readonly replacement?: StudioStageReplacement;
+  readonly replacement?: StudioStageImportReplacement;
   readonly placementIsCurrent?: () => boolean;
   readonly plannedSourceFormats: readonly StudioGeneric3dSourceFormat[];
   readonly catalogMount?: StudioBg3dCatalogMount;
@@ -248,7 +248,7 @@ export async function tryPlaceVerifiedSessionMemoryModelsOnStorageDegrade(
     ({ nextAttachmentByStorageId, nextStorageIdByAttachment, assertBindingsCurrent, placements, records }) => {
       if (!isImportCurrent()) throw new StudioBg3dStaleModalOperationError();
       assertBindingsCurrent();
-      const current = stageImportScene(ctx, params.replacement, plannedPlacements, params.placementIsCurrent);
+      const current = stageImportScene(ctx, params.replacement, plannedPlacements, params.placementIsCurrent, records);
       assertNodeBudget(current, placements.length);
       assertStudioBg3dModelAttachmentAdmission({
         models: current.customModels,

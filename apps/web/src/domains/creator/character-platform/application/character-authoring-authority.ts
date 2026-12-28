@@ -595,6 +595,7 @@ export function dispatchCharacterAuthoringCommand(
 
 export class CharacterAuthoringAuthority {
   #document: CharacterDocumentV3;
+  #documentSession = {};
   #undo: HistoryEntry[] = [];
   #redo: HistoryEntry[] = [];
   #preview: PreviewState | null = null;
@@ -633,6 +634,9 @@ export class CharacterAuthoringAuthority {
 
   getSnapshot = (): CharacterAuthoringAuthoritySnapshot => this.#snapshot;
 
+  /** 같은 원고를 다시 열어도 이전 편집 세션의 임시 선택은 이어받지 않는다. */
+  get documentSession(): object { return this.#documentSession; }
+
   replaceDocument(
     document: CharacterDocumentV3,
     options: { readonly clearHistory?: boolean } = {},
@@ -644,6 +648,7 @@ export class CharacterAuthoringAuthority {
     this.#document = validated;
     this.#preview = null;
     if (options.clearHistory !== false) {
+      this.#documentSession = {};
       this.#undo = [];
       this.#redo = [];
     }

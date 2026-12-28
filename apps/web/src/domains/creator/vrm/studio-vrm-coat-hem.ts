@@ -7,13 +7,16 @@ import type { Object3D, SkinnedMesh } from "three";
 // 몸판·장식의 위치, 법선, 삼각형, 관절 번호, 가중치와 실제 본 순서를 함께 검증한다.
 const sceneCoat = "35fbc55cd8f6226dea0f7d3d7c535c3e75c87cda2228755608c136318e043f19";
 const avatarCoat = "c70c2cb58ece3b98dcd0e2738d93cca23646065fe6001fc463d19212f5dd3a86";
+// 트렌치코트는 자락에 장식이 없어 몸판만 확인한다.
+const sceneTrench = "e14f898842c50639a027affc317fd09eda19dbbdf6118dadc0de3c76f2ca4c91";
+const avatarTrench = "f6d42b22dfbf75dc18a60aeb79bd8e7071cb218f51b7aae293882a87dddc92e5";
 
 function skinned(object: Object3D | undefined): object is SkinnedMesh {
   return !!object && "isSkinnedMesh" in object && object.isSkinnedMesh === true;
 }
 
 function piece(root: Object3D, part: string, count: number, hash: ReturnType<typeof createSha256Portable>) {
-  const mesh = root.getObjectByName("TS_HeroGar_imperial-uniform-coat_" + part);
+  const mesh = root.getObjectByName("TS_HeroGar_" + part);
   if (!skinned(mesh)) return;
   const { attributes: { position, normal, skinIndex, skinWeight, tangent }, index, morphAttributes } = mesh.geometry;
   if (!position || !normal || !index || !skinIndex || !skinWeight || tangent
@@ -28,7 +31,47 @@ function piece(root: Object3D, part: string, count: number, hash: ReturnType<typ
   for (const a of [position.array, normal.array, index.array, skinIndex.array, skinWeight.array]) {
     hash.update(new Uint8Array(a.buffer, a.byteOffset, a.byteLength));
   }
-  return { mesh, skinIndex, skinWeight };
+  return { mesh, position, skinIndex, skinWeight };
+}
+
+type Piece = NonNullable<ReturnType<typeof piece>>;
+
+function fade(start: number, end: number, distance: number) {
+  const t = Math.min(1, Math.max(0, (distance - start) / (end - start)));
+  return 1 - t * t * (3 - 2 * t);
+}
+
+// 두 코트 모두 앞이 트였는데도 앞섶 끝이 반대편 다리에 최대 25% 묶여 있다.
+// 안감·겉감·접힌 단을 함께 풀고 원래 같은 쪽 허벅지와 종아리의 비율로 나눈다.
+// 골반은 유지하고 허리와 옆선으로 갈수록 원래 가중치에 부드럽게 이어 붙인다.
+function fitFront({ mesh, position, skinIndex, skinWeight }: Piece) {
+  const side = mesh.skeleton.bones.map(({ name }) => {
+    if (name === "mixamorigLeftUpLeg" || name === "mixamorigLeftLeg") return 1;
+    if (name === "mixamorigRightUpLeg" || name === "mixamorigRightLeg") return -1;
+    return 0;
+  });
+  const fitted = skinWeight.clone();
+  for (let i = 0; i < position.count; i++) {
+    const x = position.getX(i), y = position.getY(i);
+    if (!x || Math.abs(x) >= 0.11 || y >= 0.93 || position.getZ(i) <= 0.11) continue;
+    const panel = Math.sign(x);
+    let own = 0, opposite = 0;
+    for (let k = 0; k < 4; k++) {
+      const leg = side[skinIndex.getComponent(i, k)];
+      if (leg === panel) own += skinWeight.getComponent(i, k);
+      if (leg === -panel) opposite += skinWeight.getComponent(i, k);
+    }
+    if (!own || !opposite) continue;
+    const amount = fade(0.05, 0.11, Math.abs(x)) * fade(0.56, 0.93, y);
+    for (let k = 0; k < 4; k++) {
+      const leg = side[skinIndex.getComponent(i, k)];
+      if (!leg) continue;
+      const scale = leg === panel ? 1 + amount * opposite / own : 1 - amount;
+      fitted.setComponent(i, k, skinWeight.getComponent(i, k) * scale);
+    }
+  }
+  fitted.needsUpdate = true;
+  return fitted;
 }
 
 // 허리 아래의 두 앞섶과 밑단을 따라가는 실제 겉감 정점이다. 양쪽 뒤트임은
@@ -41,20 +84,7 @@ const hem = [
   1612, 1615, 1617, 1619, 1621, 1623, 1625, 1627, 1629, 1631, 1633,
 ] as const;
 
-export function prepareStudioVrmCoatHem(
-  root: Object3D,
-  source: StudioVrmPortraitSource,
-): void {
-  if (studioVrmHeroFile(source) !== "rofan-duke.vrm") return;
-  const hash = createSha256Portable();
-  const main = piece(root, "main", 3258, hash);
-  const trim = piece(root, "trim", 2386, hash);
-  if (!main || !trim || !main.mesh.skeleton || main.mesh.skeleton !== trim.mesh.skeleton
-    || !main.mesh.bindMatrix.equals(trim.mesh.bindMatrix)) return;
-  hash.update(new TextEncoder().encode(main.mesh.skeleton.bones.map(b => b.name).join("\0")));
-  const digest = hash.finalizeHex();
-  if (digest !== sceneCoat && digest !== avatarCoat) return;
-
+function sewTrim(main: Piece, trim: Piece) {
   const fixed = trim.mesh.geometry.clone();
   const { skinIndex, skinWeight } = fixed.attributes;
   if (!skinIndex || !skinWeight || "isInterleavedBufferAttribute" in skinIndex
@@ -87,5 +117,37 @@ export function prepareStudioVrmCoatHem(
   }
   skinIndex.needsUpdate = true;
   skinWeight.needsUpdate = true;
-  trim.mesh.geometry = fixed;
+  return fixed;
+}
+
+export function prepareStudioVrmCoatHem(
+  root: Object3D,
+  source: StudioVrmPortraitSource,
+): void {
+  const file = studioVrmHeroFile(source);
+  if (file !== "rofan-duke.vrm" && file !== "romance-male.vrm") return;
+  const uniform = file === "rofan-duke.vrm";
+  const hash = createSha256Portable();
+  const main = uniform ? piece(root, "imperial-uniform-coat_main", 3258, hash) : piece(root, "trench-coat_main", 4228, hash);
+  if (!main?.mesh.skeleton) return;
+  const trim = uniform ? piece(root, "imperial-uniform-coat_trim", 2386, hash) : undefined;
+  if (uniform && (!trim || main.mesh.skeleton !== trim.mesh.skeleton || !main.mesh.bindMatrix.equals(trim.mesh.bindMatrix))) return;
+  hash.update(new TextEncoder().encode(main.mesh.skeleton.bones.map(b => b.name).join("\0")));
+  const digest = hash.finalizeHex();
+  if (uniform ? digest !== sceneCoat && digest !== avatarCoat : digest !== sceneTrench && digest !== avatarTrench) return;
+
+  const skinWeight = fitFront(main);
+  if (trim) {
+    const fixed = sewTrim({ ...main, skinWeight }, trim);
+    if (!fixed) return;
+    trim.mesh.geometry = fixed;
+  }
+  // 복제본을 만들기 전 원본에서 가중치 버퍼만 교체한다. 몸판 자체를 다른 부위와 공유할 때만 분리한다.
+  const { mesh } = main;
+  let shared = false;
+  root.traverse(other => {
+    if (other !== mesh && "geometry" in other && other.geometry === mesh.geometry) shared = true;
+  });
+  if (shared) mesh.geometry = mesh.geometry.clone();
+  mesh.geometry.setAttribute("skinWeight", skinWeight);
 }

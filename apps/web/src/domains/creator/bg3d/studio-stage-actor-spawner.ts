@@ -1,12 +1,5 @@
-/**
- * 단일 통합 3D 스테이지 액터(VRM 캐릭터·포즈 마네킹·가구 소품·쉘프 프리셋) 실배치 및 2인 구도 정렬 실행기.
- *
- * 1. `.vrm` 바이너리(GLB 2.0 컨테이너)의 `extensionsUsed` 중복 제거 및 `extensionsRequired` 안전 정규화를 수행해
- *    배경과 동일한 Three.js/R3F 씬 그래프(`customModels`)에 스켈레톤·모프 타겟 손실 없이 반입한다.
- * 2. 소재 쉘프(`StudioBg3dAssetShelf`)의 모든 카드 ID를 실제 3D 씬 뮤테이션으로 직결하여 더미 동작을 제거한다.
- * 3. 같은 공간 안의 복수 캐릭터(투샷 대화, 마주 보기 정렬, 신장 미터 스케일링)를 즉시 배치·정렬한다.
- */
-
+/** 무대에 배경·인물·소품을 함께 불러오고 두 사람의 위치와 시선을 맞춘다. */
+import { planWebtoonStageScene, WEBTOON_STAGE_CAST, WEBTOON_STAGE_SCENES, webtoonStageModel } from "./studio-stage-webtoon-scenes";
 import { planStageBackdrop } from "./studio-stage-backdrop-placement";
 import { stageMascotPair } from "./studio-stage-mascot-pair";
 import { fetchBundledStageFile } from "./studio-stage-bundled-records";
@@ -18,25 +11,18 @@ import { stageSoleLift } from "./studio-bg3d-pose-grounding";
 import { measureStageWorkshopHeight } from "./studio-stage-workshop-height";
 import { captureStageCastLayout, placeBundleCast, placeStageCast, readStageCastFrame, type StageCastFrameHint } from "./studio-stage-cast-placement";
 import { isStageSupportModel, stageSupportRooms, stageSupportYAt } from "./studio-stage-support-surface";
-import type { BgViewportApi } from "./studio-bg3d-camera-application";
+import { readStudioBg3dObjectWorldBounds, type BgViewportApi } from "./studio-bg3d-camera-application";
 import { studioBg3dModelRequestUrl } from "./studio-bg3d-model-request-url";
-
+import { isStudioStageCastModel, findStudioStageActorCatalogEntry, type StudioStageActorCatalogEntry } from "./studio-stage-actor-catalog";
 import {
-  isStudioStageCastModel,
-  findStudioStageActorCatalogEntry,
-  type StudioStageActorCatalogEntry,
-} from "./studio-stage-actor-catalog";
-import {
-  STUDIO_BG3D_WEBTOON_ATMOSPHERE_PRESETS,
-  type StudioBg3dWebtoonAtmospherePreset,
-  type StudioBg3dWebtoonAtmospherePresetId,
+  STUDIO_BG3D_WEBTOON_ATMOSPHERE_PRESETS, type StudioBg3dWebtoonAtmospherePreset, type StudioBg3dWebtoonAtmospherePresetId,
 } from "./studio-bg3d-lighting-studio";
-import { captureStudioStageReplacement, type StudioStageReplacement, type StudioStageSettingItem } from "./studio-bg3d-selected-model-replacement";
+import { captureStudioStageReplacement, type StudioStageImportReplacement, type StudioStageSettingItem, type StudioStageTemplateSwitch } from "./studio-bg3d-selected-model-replacement";
 import type { StudioBg3dPoseLayer, StudioBg3dSceneDocument } from "./studio-bg3d-scene-document";
 import { planStageDialogueLayout, planStageDialogueTurn, type StageDialogueSpacing } from "./studio-stage-dialogue-layout";
 import { stageDialogueSeating } from "./studio-stage-dialogue-seating";
 import { captureStageRecast } from "./studio-stage-recast-target";
-import { captureStageImportLayout, placeStageSetBehindCast, resolveStageSceneOffset, type StageImportLayout, type StageImportMark } from "./studio-stage-scene-offset";
+import { captureStageImportLayout, placeStageSetBehindCast, replacementOffset, resolveStageSceneOffset, type StageImportLayout, type StageImportMark } from "./studio-stage-scene-offset";
 import { captureStageSettingFit } from "./studio-stage-setting-fit";
 import { captureStageBackdropReplacement } from "./studio-stage-backdrop-replacement";
 import { findStageCompanion } from "./studio-stage-character-props";
@@ -48,7 +34,6 @@ import {
   hasStagePlacement, resolveStageCast, stageDialoguePlacementIssue,
   type StageDialogueHost, type StageDialogueSelection, type StudioStageModel,
 } from "./studio-stage-dialogue-pair";
-import { readStudioBg3dObjectWorldBounds } from "./studio-bg3d-camera-application";
 import type { Camera, Object3D } from "three";
 import { captureStageActorPlacement, type StudioBg3dPlacementRequestHost } from "./studio-bg3d-placement-request";
 import type { StudioBg3dImportPlacement } from "./studio-bg3d-import-placement";
@@ -88,6 +73,7 @@ export interface StudioStageSpawnerHostLike extends StageDialogueHost, StudioBg3
   } | null;
   readonly selectedModelJoints?: readonly StageJointDescriptorLike[];
   readonly beginStageImport?: () => StudioStageImportSession | null;
+  readonly captureStageTemplateSwitch?: (instanceId: string, models: readonly StageSpawnSpec[]) => StudioStageTemplateSwitch | null;
   readonly importMarketplaceModelFiles?: (
     files: readonly File[],
     rights?: {
@@ -103,7 +89,7 @@ export interface StudioStageSpawnerHostLike extends StageDialogueHost, StudioBg3
     catalogMount?: StudioBg3dCatalogMount,
     placements?: readonly StudioBg3dImportPlacement[],
     initialCamera?: StudioStageInitialCamera,
-    replacement?: StudioStageReplacement,
+    replacement?: StudioStageImportReplacement,
     placementIsCurrent?: () => boolean,
     onPlacementCommitted?: () => void,
   ) => Promise<boolean>;
@@ -147,13 +133,8 @@ export interface StudioStageSpawnerHostLike extends StageDialogueHost, StudioBg3
   readonly [key: string]: unknown;
 }
 
-/**
- * `.vrm` 파일(GLB 2.0 바이너리)을 BG3D 엄격 GLB 검증기와 호환되는 표준 `.glb` 바이트로 정규화한다.
- * 스킨(관절), 모프 타겟(표정), 내장 PNG/JPEG 텍스처는 100% 그대로 보존한다.
- */
-export function normalizeVrmBytesToStageGlb(
-  input: ArrayBuffer | Uint8Array,
-): Uint8Array<ArrayBuffer> {
+/** 스킨·표정·내장 텍스처를 보존하며 VRM을 GLB 검증기가 읽을 수 있게 정규화한다. */
+export function normalizeVrmBytesToStageGlb(input: ArrayBuffer | Uint8Array): Uint8Array<ArrayBuffer> {
   const bytes = input instanceof Uint8Array
     ? new Uint8Array(input.buffer, input.byteOffset, input.byteLength)
     : new Uint8Array(input);
@@ -229,9 +210,7 @@ export function normalizeVrmBytesToStageGlb(
   return output;
 }
 
-/**
- * 사용자가 선택한 로컬 파일 목록에서 `.vrm` 파일을 자동으로 스테이지 호환 `.glb` `File`로 변환한다.
- */
+/** 선택한 파일 중 VRM만 GLB로 변환한다. */
 export async function prepareStageModelFilesWithVrmSupport(
   files: readonly File[],
 ): Promise<{ readonly files: readonly File[]; readonly hadVrm: boolean; readonly vrmFiles: ReadonlySet<File> }> {
@@ -382,6 +361,7 @@ export type StageSpawnSpec = {
   readonly initialCamera?: StudioStageInitialCamera;
   /** 새 묶음의 첫 항목에서만 교체 위치의 기준을 지정한다. */
   readonly replaceInstanceId?: string;
+  readonly replaceTemplateInstance?: string;
   /** 배역 교체는 같은 장면 인스턴스 하나에만 적용한다. */
   readonly replaceActorId?: string;
   /** 장소 교체 목록에서 직접 고른 경우에만 사용한다. 원고에는 기록하지 않는다. */
@@ -400,7 +380,9 @@ export function usesStageActorOpeningView(entry: StudioStageActorCatalogEntry) {
   return (entry.kind === "vrm-character" || entry.kind === "rigged-character") && entry.defaultHeightMeters !== null;
 }
 
-export function stagePlacementHint(first: Pick<StageSpawnSpec, "entry" | "fitSetting" | "replaceBackdrop"> | undefined, bt: (ko: string, en: string) => string) {
+export function stagePlacementHint(first: Pick<StageSpawnSpec, "entry" | "fitSetting" | "replaceBackdrop" | "replaceTemplateInstance"> | undefined, bt: (ko: string, en: string) => string) {
+  if (first?.replaceTemplateInstance) return bt("현재 배경을 유지했어요. 배경의 잠금, 연결된 물체와 저장한 구도를 확인해 주세요.",
+    "The current set was kept. Check for locks, linked objects or saved views.");
   if (first?.replaceBackdrop) return bt("배경을 유지했어요. 잠금이나 다른 물체와의 겹침을 확인하고 다시 골라 주세요.",
     "Backdrop unchanged. Check for locks or overlapping objects and try again.");
   if (first?.fitSetting) return bt("배경을 유지했어요. 발판과 인물 가림을 확인하거나 ‘인물에 배경 맞춤’을 꺼 주세요.",
@@ -410,24 +392,36 @@ export function stagePlacementHint(first: Pick<StageSpawnSpec, "entry" | "fitSet
   return undefined;
 }
 
-/** 기존 배경의 바닥 중앙을 기준으로 삼고 새 배경 묶음의 상대 위치는 보존한다. */
-function replacementOffset(host: StudioStageSpawnerHostLike, instanceId: string, first: StageSpawnSpec) {
-  const bounds = readStudioBg3dObjectWorldBounds(host.primitiveObjectsRef?.current.get(instanceId));
-  const point = bounds
-    ? [(bounds.min[0] + bounds.max[0]) / 2, bounds.min[1], (bounds.min[2] + bounds.max[2]) / 2] as const
-    : liveModels(host)?.find(model => model.id === instanceId)?.position;
-  if (!point || !point.every(Number.isFinite)) return null;
-  const [x, y, z] = first.positionOffset ?? [0, 0, 0];
-  return [point[0] - x, point[1] - y, point[2] - z] as const;
+/** 재사용하는 소품을 빼기 전의 장면 카드와 대조한다. 직접 추가한 동일한 원본에는 소속을 붙이지 않는다. */
+function requestedStageScene(items: readonly StageSpawnSpec[]) {
+  const camera = items[0]?.initialCamera;
+  if (!camera || items[0].entry.kind !== "stage-prop" || items.slice(1).some(item => item.initialCamera)) return;
+  const withCast = items.some(item => item.entry.kind !== "stage-prop");
+  return WEBTOON_STAGE_SCENES.find(scene => scene.atmosphere === camera.atmosphere && scene.scenery === camera.scenery
+    && [scene.withCast, scene.setOnly].some(view => view.fovDegrees === camera.fovDegrees
+      && view.position.every((n, i) => n === camera.position[i]) && view.target.every((n, i) => n === camera.target[i]))
+    && (["desktop", "mobile"] as const).some(profile => {
+      const plan = planWebtoonStageScene(scene, profile, withCast);
+      return plan.length === items.length && plan.every(({ entry, positionOffset, rotationYRadians, poseId }, index) => {
+        const item = items[index];
+        const matches = (asset: StudioStageActorCatalogEntry) => asset.id === item.entry.id && asset.sha256 === item.entry.sha256
+          && asset.assetUrl === item.entry.assetUrl && asset.byteLength === item.entry.byteLength
+          && asset.defaultHeightMeters === item.entry.defaultHeightMeters && asset.furnitureHeightMeters === item.entry.furnitureHeightMeters;
+        return item.entry.kind === entry.kind && rotationYRadians === item.rotationYRadians && poseId === item.poseId
+          && positionOffset.every((n, i) => n === item.positionOffset?.[i])
+          && (entry.kind === "stage-prop" ? matches(entry) : WEBTOON_STAGE_CAST.some(name => matches(webtoonStageModel(name, profile))));
+      });
+    }))?.id;
 }
 
 /** 배경과 출연자 전체가 검증돼야 한 번의 가져오기와 한 개의 실행 취소 기록으로 배치한다. */
 export async function importStageActors(
   host: StudioStageSpawnerHostLike,
-  actors: readonly StageSpawnSpec[],
+  requested: readonly StageSpawnSpec[],
   fetchImpl?: typeof fetch,
   placementIsCurrent?: () => boolean,
 ): Promise<boolean> {
+  let actors = requested;
   const first = actors[0];
   const licenseName = first?.entry.rightsLicenseTier;
   const bindPair = stageMascotPair(actors);
@@ -460,7 +454,13 @@ export async function importStageActors(
   if (first.fitSetting !== undefined && !fit) return false;
   const backdrop = first.replaceBackdrop && target ? captureStageBackdropReplacement(host, actors, target) : undefined;
   if (!backdrop && actors.some(item => item.replaceBackdrop !== undefined)) return false;
-  const replacement = backdrop?.replacement ?? fit?.replacement ?? target;
+  const template = first.replaceTemplateInstance === undefined ? undefined
+    : host.captureStageTemplateSwitch?.(first.replaceTemplateInstance, actors);
+  if (actors.slice(1).some(item => item.replaceTemplateInstance !== undefined)
+    || first.replaceTemplateInstance !== undefined && (!template || !host.beginStageImport || placementIsCurrent || target)) return false;
+  const stageSceneId = requestedStageScene(requested);
+  if (template) actors = template.imports;
+  const replacement = template ?? backdrop?.replacement ?? fit?.replacement ?? target;
   const proposedCamera = replacement ? undefined : first.initialCamera;
   // 반려동물을 단독으로 고른 경우에만 발 옆의 빈자리를 찾는다. 묶음 구도와 직접 지정한 좌표를 지킨다.
   const pet = actors.length === 1 && !replacement && !proposedCamera
@@ -484,7 +484,7 @@ export async function importStageActors(
   const staged = planBackdrop ? planBackdrop(readStageImportLayout(host, "set"))
     : proposedCamera?.atmosphere && before.length && !replacement
       ? placeStageSetBehindCast(readStageImportLayout(host, "set"), actors) : backdrop?.models;
-  const offset = staged ? [0, 0, 0] as const : fit ? fit.offset : replacement && !replacement.cast ? replacementOffset(host, replacement.instanceId, first)
+  const offset = staged || template ? [0, 0, 0] as const : fit ? fit.offset : target && !target.cast ? replacementOffset(host, target.instanceId, first)
     : proposedCamera ? resolveStageSceneOffset(host, actors) : [0, 0, 0] as const;
   if (!offset) return false;
   const [dx, dy, dz] = offset;
@@ -527,6 +527,7 @@ export async function importStageActors(
     const heightMeters = gripTarget ? undefined : surfaceHeightMeters ?? entry.defaultHeightMeters ?? entry.furnitureHeightMeters;
     return {
       classification: prop ? "prop" : "character",
+      ...(prop && stageSceneId && { stageSceneId }),
       ...(frameFirstActor && { frameFirstActor: true }),
       ...(mutualGaze && { mutualGaze }),
       ...(heightMeters !== undefined ? { heightMeters } : {}),
@@ -546,7 +547,7 @@ export async function importStageActors(
   const current = pending ? () => pending(true)
     : beside && placementIsCurrent ? () => beside.isCurrent() && placementIsCurrent()
     : beside?.isCurrent ?? placementIsCurrent;
-  const guards: [replacement?: StudioStageReplacement, placementIsCurrent?: () => boolean] = replacement
+  const guards: [replacement?: StudioStageImportReplacement, placementIsCurrent?: () => boolean] = replacement
     ? [replacement] : current ? [undefined, current] : [];
   bindPair?.(files);
   const imported = await host.importMarketplaceModelFiles(files, {
@@ -563,7 +564,7 @@ export async function importStageActors(
   // React 렌더 시점의 정적 배열은 성공 직후에도 이전 값이다. 실시간 목록이 있을 때만 결과를 교차 확인한다.
   const after = liveModels(host);
   if (!after) return !replacement;
-  if (replacement?.cast) {
+  if (replacement && "instanceId" in replacement && replacement.cast) {
     const index = before.findIndex(model => model.id === replacement.instanceId);
     const actor = after[index];
     return before.length === after.length && actor?.id === replacement.instanceId && !!actor.modelId
@@ -571,7 +572,7 @@ export async function importStageActors(
       && host.attachmentByStorageModelIdRef?.current.get(actor.modelId)?.hash === replacement.cast.targetHash;
   }
   if (replacement) {
-    const afterIds = new Set(after.map(item => item.id));
+    const afterIds = new Set((template ? host.physicsRuntimeSourceRef?.current?.primitives ?? [] : after).map(item => item.id));
     if (replacement.targets.some(target => afterIds.has(target.instanceId))) return false;
   }
   const added = after.filter((item) => item.id.trim() && item.modelId?.trim() && !beforeIds.has(item.id));
