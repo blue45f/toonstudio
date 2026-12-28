@@ -9,7 +9,7 @@ import type { StudioBg3dSceneDocument } from "./studio-bg3d-scene-document";
 import { planStudioBg3dSceneEntityRemoval, type StudioBg3dLiveSceneSnapshot } from "./studio-bg3d-scene-removal";
 import { protectedStageReplacementIds, type StudioStageTemplateSwitch } from "./studio-bg3d-selected-model-replacement";
 import { collectStudioBg3dTemplateInstances, parseStudioBg3dTemplateInstanceNodeId } from "./studio-bg3d-template-instance";
-import { captureStageTemplateMembers, type StageTemplateMemberSources } from "./studio-stage-template-members";
+import { captureStageTemplateMembers, matchesStagePlacement, type StageTemplateMemberSources } from "./studio-stage-template-members";
 import { fillStudioStageTemplateBackdrop, fitStudioStageBackdrop, studioLocationSky, type StudioStageSettingSky } from "./studio-stage-setting-backdrop";
 import { WEBTOON_STAGE_SCENES, webtoonStageModel } from "./studio-stage-webtoon-scenes";
 import type { StageSpawnSpec } from "./studio-stage-actor-spawner";
@@ -20,11 +20,17 @@ export type StudioBg3dTemplateSources = Partial<Pick<StudioBg3dEditorHostBag,
 >>;
 
 // 장면의 첫 모델만 장소다. 같은 묶음의 의자·자판기·반려동물은 함께 지우지 않는다.
-const settings = new Map(WEBTOON_STAGE_SCENES.flatMap(scene =>
-  (["desktop", "mobile"] as const).map(profile => {
+// 같은 GLB를 공유하는 장면도 소품 구성·하늘·카메라는 다를 수 있다.
+type StudioSetting = { entry: ReturnType<typeof webtoonStageModel>; scene: typeof WEBTOON_STAGE_SCENES[number] };
+const settings = new Map<string, StudioSetting[]>();
+for (const scene of WEBTOON_STAGE_SCENES) {
+  for (const profile of ["desktop", "mobile"] as const) {
     const entry = webtoonStageModel(scene.members[0].model, profile);
-    return ["sha256:" + entry.sha256, { entry, scene }] as const;
-  })));
+    const hash = "sha256:" + entry.sha256;
+    const candidates = settings.get(hash) ?? [];
+    if (!candidates.some(candidate => candidate.scene.id === scene.id)) settings.set(hash, [...candidates, { entry, scene }]);
+  }
+}
 
 /** 별칭이나 파일명으로 배경을 추측하지 않는다. 검증된 장소가 둘 이상이면 선택을 대신하지 않는다. */
 function currentSetting(live: StudioBg3dLiveSceneSnapshot, host: StudioBg3dTemplateSources) {
@@ -36,12 +42,19 @@ function currentSetting(live: StudioBg3dLiveSceneSnapshot, host: StudioBg3dTempl
     const node = nodes.get(id);
     const saved = node?.kind === "model" ? attachments.get(node.attachmentId) : undefined;
     const file = host.attachmentByStorageModelIdRef?.current.get(modelId);
-    const stage = file && settings.get(file.hash);
+    const candidates = file && settings.get(file.hash);
+    const stage = candidates?.find(item => item.scene.id === model.stagePlacement?.sceneId);
     const asset = file?.source === "bundled" || saved?.source === "bundled" ? getStudioBg3dEnvironmentAsset(modelId) : null;
     const room = asset && asset.id === modelId && getStudioBg3dBundledAssetKind(modelId) === "environment"
       ? studioLocationSky(asset) : undefined;
-    if (saved && (stage || room || settings.has(saved.hash))
+    if (saved && (candidates || room || settings.has(saved.hash))
       && (!file || saved.hash !== file.hash || saved.byteSize !== file.byteSize || saved.source !== file.source)) return null;
+    if (candidates) {
+      // 같은 장소 파일도 소품으로 직접 넣을 수 있다. 자동으로 배치한 원본만 교체한다.
+      if (!model.stagePlacement && !(node?.kind === "model" && node.stagePlacement)) continue;
+      if (!stage || !matchesStagePlacement(model, stage.scene.id)
+        || node && (node.kind !== "model" || !matchesStagePlacement(node, stage.scene.id))) return null;
+    }
     if (!stage && !room) continue;
     if (!file) return null;
     const row = host.modelLibrary?.filter(item => item.id === modelId) ?? [];
@@ -85,16 +98,21 @@ export function captureStageTemplateSwitch(
 ): StudioStageTemplateSwitch | null {
   const host = readHost();
   const first = models[0];
-  const destination = first && settings.get("sha256:" + first.entry.sha256);
-  if (!host || !first?.initialCamera || !destination || destination.entry.kind !== "stage-prop"
-    || first.entry.id !== destination.entry.id || first.entry.byteLength !== destination.entry.byteLength) return null;
+  const candidates = first && settings.get("sha256:" + first.entry.sha256);
+  if (!host || !first?.initialCamera || !candidates) return null;
   const live = host.physicsRuntimeSourceRef.current;
   const groups = collectStudioBg3dTemplateInstances(live.primitives, live.customModels).filter(item => item.sourceKind === "catalog");
   const group = groups[0];
   if (groups.length !== 1 || !group || group.id !== instanceId || group.hasDuplicateOrdinals
     || !studioBg3dAssistantLocationId(live.primitives)) return null;
-  const members = captureStageTemplateMembers(live, host, destination.scene, models);
-  if (!members) return null;
+  const match = candidates.flatMap(destination => {
+    const { entry, scene } = destination;
+    if (entry.kind !== "stage-prop" || first.entry.id !== entry.id || first.entry.byteLength !== entry.byteLength) return [];
+    const members = captureStageTemplateMembers(live, host, scene, models);
+    return members ? [{ destination, members }] : [];
+  });
+  if (match.length !== 1) return null;
+  const [{ destination, members }] = match;
   const selected = [...host.selectedIdsRef.current];
   const castKeys = (source: TemplateImportHost) => JSON.stringify(source.sharedCharacters?.map(actor => [actor.elementId, actor.stageTransform]));
   const cast = castKeys(host);

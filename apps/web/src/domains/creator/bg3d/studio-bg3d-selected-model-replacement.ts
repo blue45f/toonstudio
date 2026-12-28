@@ -277,8 +277,11 @@ export function stageImportScene(
         const actor = entry.kind !== "stage-prop";
         return !item || item.classification !== (actor ? "character" : "prop")
           || item.heightMeters !== (entry.defaultHeightMeters ?? entry.furnitureHeightMeters)
-          || item.rotationYRadians !== rotationYRadians || JSON.stringify(item.position) !== JSON.stringify(positionOffset)
-          || item.poseId !== (actor ? poseId ?? "relaxed-stand" : undefined) || Boolean(item.relaxedPose) !== actor
+          || !Number.isFinite(rotationYRadians) || item.rotationYRadians !== rotationYRadians
+          || !positionOffset || !Array.isArray(item.position) || item.position.length !== 3
+          || positionOffset.some((value, i) => !Number.isFinite(value) || item.position?.[i] !== value)
+          || item.poseId !== (actor ? poseId ?? "relaxed-stand" : undefined) || (item.relaxedPose ?? false) !== actor
+          || item.source || item.guestGazeTarget || item.frameFirstActor || item.mutualGaze || item.relaxedHands
           || item.gripTarget || item.additionalPlacements || item.stageLayout || item.yawOffsetRadians !== undefined
           || records && (record?.contentHash !== "sha256:" + entry.sha256 || record.byteSize !== entry.byteLength);
       })

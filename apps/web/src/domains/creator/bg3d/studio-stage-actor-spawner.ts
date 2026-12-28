@@ -1,12 +1,5 @@
-/**
- * 단일 통합 3D 스테이지 액터(VRM 캐릭터·포즈 마네킹·가구 소품·쉘프 프리셋) 실배치 및 2인 구도 정렬 실행기.
- *
- * 1. `.vrm` 바이너리(GLB 2.0 컨테이너)의 `extensionsUsed` 중복 제거 및 `extensionsRequired` 안전 정규화를 수행해
- *    배경과 동일한 Three.js/R3F 씬 그래프(`customModels`)에 스켈레톤·모프 타겟 손실 없이 반입한다.
- * 2. 소재 쉘프(`StudioBg3dAssetShelf`)의 모든 카드 ID를 실제 3D 씬 뮤테이션으로 직결하여 더미 동작을 제거한다.
- * 3. 같은 공간 안의 복수 캐릭터(투샷 대화, 마주 보기 정렬, 신장 미터 스케일링)를 즉시 배치·정렬한다.
- */
-
+/** 무대에 배경·인물·소품을 함께 불러오고 두 사람의 위치와 시선을 맞춘다. */
+import { planWebtoonStageScene, WEBTOON_STAGE_CAST, WEBTOON_STAGE_SCENES, webtoonStageModel } from "./studio-stage-webtoon-scenes";
 import { planStageBackdrop } from "./studio-stage-backdrop-placement";
 import { stageMascotPair } from "./studio-stage-mascot-pair";
 import { fetchBundledStageFile } from "./studio-stage-bundled-records";
@@ -18,18 +11,11 @@ import { stageSoleLift } from "./studio-bg3d-pose-grounding";
 import { measureStageWorkshopHeight } from "./studio-stage-workshop-height";
 import { captureStageCastLayout, placeBundleCast, placeStageCast, readStageCastFrame, type StageCastFrameHint } from "./studio-stage-cast-placement";
 import { isStageSupportModel, stageSupportRooms, stageSupportYAt } from "./studio-stage-support-surface";
-import type { BgViewportApi } from "./studio-bg3d-camera-application";
+import { readStudioBg3dObjectWorldBounds, type BgViewportApi } from "./studio-bg3d-camera-application";
 import { studioBg3dModelRequestUrl } from "./studio-bg3d-model-request-url";
-
+import { isStudioStageCastModel, findStudioStageActorCatalogEntry, type StudioStageActorCatalogEntry } from "./studio-stage-actor-catalog";
 import {
-  isStudioStageCastModel,
-  findStudioStageActorCatalogEntry,
-  type StudioStageActorCatalogEntry,
-} from "./studio-stage-actor-catalog";
-import {
-  STUDIO_BG3D_WEBTOON_ATMOSPHERE_PRESETS,
-  type StudioBg3dWebtoonAtmospherePreset,
-  type StudioBg3dWebtoonAtmospherePresetId,
+  STUDIO_BG3D_WEBTOON_ATMOSPHERE_PRESETS, type StudioBg3dWebtoonAtmospherePreset, type StudioBg3dWebtoonAtmospherePresetId,
 } from "./studio-bg3d-lighting-studio";
 import { captureStudioStageReplacement, type StudioStageImportReplacement, type StudioStageSettingItem, type StudioStageTemplateSwitch } from "./studio-bg3d-selected-model-replacement";
 import type { StudioBg3dPoseLayer, StudioBg3dSceneDocument } from "./studio-bg3d-scene-document";
@@ -48,7 +34,6 @@ import {
   hasStagePlacement, resolveStageCast, stageDialoguePlacementIssue,
   type StageDialogueHost, type StageDialogueSelection, type StudioStageModel,
 } from "./studio-stage-dialogue-pair";
-import { readStudioBg3dObjectWorldBounds } from "./studio-bg3d-camera-application";
 import type { Camera, Object3D } from "three";
 import { captureStageActorPlacement, type StudioBg3dPlacementRequestHost } from "./studio-bg3d-placement-request";
 import type { StudioBg3dImportPlacement } from "./studio-bg3d-import-placement";
@@ -148,13 +133,8 @@ export interface StudioStageSpawnerHostLike extends StageDialogueHost, StudioBg3
   readonly [key: string]: unknown;
 }
 
-/**
- * `.vrm` 파일(GLB 2.0 바이너리)을 BG3D 엄격 GLB 검증기와 호환되는 표준 `.glb` 바이트로 정규화한다.
- * 스킨(관절), 모프 타겟(표정), 내장 PNG/JPEG 텍스처는 100% 그대로 보존한다.
- */
-export function normalizeVrmBytesToStageGlb(
-  input: ArrayBuffer | Uint8Array,
-): Uint8Array<ArrayBuffer> {
+/** 스킨·표정·내장 텍스처를 보존하며 VRM을 GLB 검증기가 읽을 수 있게 정규화한다. */
+export function normalizeVrmBytesToStageGlb(input: ArrayBuffer | Uint8Array): Uint8Array<ArrayBuffer> {
   const bytes = input instanceof Uint8Array
     ? new Uint8Array(input.buffer, input.byteOffset, input.byteLength)
     : new Uint8Array(input);
@@ -230,9 +210,7 @@ export function normalizeVrmBytesToStageGlb(
   return output;
 }
 
-/**
- * 사용자가 선택한 로컬 파일 목록에서 `.vrm` 파일을 자동으로 스테이지 호환 `.glb` `File`로 변환한다.
- */
+/** 선택한 파일 중 VRM만 GLB로 변환한다. */
 export async function prepareStageModelFilesWithVrmSupport(
   files: readonly File[],
 ): Promise<{ readonly files: readonly File[]; readonly hadVrm: boolean; readonly vrmFiles: ReadonlySet<File> }> {
@@ -414,6 +392,28 @@ export function stagePlacementHint(first: Pick<StageSpawnSpec, "entry" | "fitSet
   return undefined;
 }
 
+/** 재사용하는 소품을 빼기 전의 장면 카드와 대조한다. 직접 추가한 동일한 원본에는 소속을 붙이지 않는다. */
+function requestedStageScene(items: readonly StageSpawnSpec[]) {
+  const camera = items[0]?.initialCamera;
+  if (!camera || items[0].entry.kind !== "stage-prop" || items.slice(1).some(item => item.initialCamera)) return;
+  const withCast = items.some(item => item.entry.kind !== "stage-prop");
+  return WEBTOON_STAGE_SCENES.find(scene => scene.atmosphere === camera.atmosphere && scene.scenery === camera.scenery
+    && [scene.withCast, scene.setOnly].some(view => view.fovDegrees === camera.fovDegrees
+      && view.position.every((n, i) => n === camera.position[i]) && view.target.every((n, i) => n === camera.target[i]))
+    && (["desktop", "mobile"] as const).some(profile => {
+      const plan = planWebtoonStageScene(scene, profile, withCast);
+      return plan.length === items.length && plan.every(({ entry, positionOffset, rotationYRadians, poseId }, index) => {
+        const item = items[index];
+        const matches = (asset: StudioStageActorCatalogEntry) => asset.id === item.entry.id && asset.sha256 === item.entry.sha256
+          && asset.assetUrl === item.entry.assetUrl && asset.byteLength === item.entry.byteLength
+          && asset.defaultHeightMeters === item.entry.defaultHeightMeters && asset.furnitureHeightMeters === item.entry.furnitureHeightMeters;
+        return item.entry.kind === entry.kind && rotationYRadians === item.rotationYRadians && poseId === item.poseId
+          && positionOffset.every((n, i) => n === item.positionOffset?.[i])
+          && (entry.kind === "stage-prop" ? matches(entry) : WEBTOON_STAGE_CAST.some(name => matches(webtoonStageModel(name, profile))));
+      });
+    }))?.id;
+}
+
 /** 배경과 출연자 전체가 검증돼야 한 번의 가져오기와 한 개의 실행 취소 기록으로 배치한다. */
 export async function importStageActors(
   host: StudioStageSpawnerHostLike,
@@ -458,7 +458,7 @@ export async function importStageActors(
     : host.captureStageTemplateSwitch?.(first.replaceTemplateInstance, actors);
   if (actors.slice(1).some(item => item.replaceTemplateInstance !== undefined)
     || first.replaceTemplateInstance !== undefined && (!template || !host.beginStageImport || placementIsCurrent || target)) return false;
-  // 남아 있는 소품은 다시 받지 않는다. 파일·배치·완료 후 개수 확인이 같은 목록을 사용한다.
+  const stageSceneId = requestedStageScene(requested);
   if (template) actors = template.imports;
   const replacement = template ?? backdrop?.replacement ?? fit?.replacement ?? target;
   const proposedCamera = replacement ? undefined : first.initialCamera;
@@ -527,6 +527,7 @@ export async function importStageActors(
     const heightMeters = gripTarget ? undefined : surfaceHeightMeters ?? entry.defaultHeightMeters ?? entry.furnitureHeightMeters;
     return {
       classification: prop ? "prop" : "character",
+      ...(prop && stageSceneId && { stageSceneId }),
       ...(frameFirstActor && { frameFirstActor: true }),
       ...(mutualGaze && { mutualGaze }),
       ...(heightMeters !== undefined ? { heightMeters } : {}),

@@ -73,12 +73,20 @@ function createHost() {
   return { host, live, history };
 }
 
+function asSetting(model: BgCustomModelInstance, sceneId: string): BgCustomModelInstance {
+  return {
+    ...model, stagePlacement: {
+      ownerId: model.id, sceneId, position: [...model.position], rotation: [...model.rotation], scale: [...model.scale],
+    },
+  };
+}
+
 function cafeScene(profile: "desktop" | "mobile") {
   const context = createHost();
   const { host, live } = context;
   const files = host.attachmentByStorageModelIdRef.current;
   const storage = host.storageModelIdByAttachmentIdRef.current;
-  function add(name: "coffeehouse" | "eunha" | "linden-stool" | "user" | "station" | "mint") {
+  function add(name: "coffeehouse" | "eunha" | "linden-stool" | "user" | "station" | "mint" | "riverside-promenade") {
     const entry = name === "user" ? null : webtoonStageModel(name, profile);
     const model = createBgCustomModelInstance("stored-" + name, files.size);
     model.name = name === "user" ? "창가의 카페" : "내가 붙인 이름";
@@ -86,7 +94,7 @@ function cafeScene(profile: "desktop" | "mobile") {
     const file: StudioBg3dModelAttachment = {
       id: "file-" + name, name: name + ".glb", source: "local-library", mime: "model/gltf-binary",
       hash: "sha256:" + (entry?.sha256 ?? "a".repeat(64)), byteSize: entry?.byteLength ?? 256,
-      rights: { status: entry ? "licensed" : "owned", commercialUse: true, attributionRequired: false,
+      rights: { status: !entry ? "owned" : entry.rightsLicenseTier === "CC0-1.0" ? "public-domain" : "licensed", commercialUse: true, attributionRequired: false,
         ...(entry && { licenseName: entry.rightsLicenseTier }) },
       generic3dWorkflow: { version: 1, classification, sourceFormat: "glb" },
     };
@@ -95,7 +103,7 @@ function cafeScene(profile: "desktop" | "mobile") {
     host.genericModelClassifications.set(model.modelId, classification);
     return model;
   }
-  const cafe = add("coffeehouse"), actor = add("eunha"), stool = add("linden-stool"), user = add("user");
+  const cafe = asSetting(add("coffeehouse"), "coffee-break"), actor = add("eunha"), stool = add("linden-stool"), user = add("user");
   actor.locked = true;
   user.parentId = actor.id;
   const customModels = [cafe, actor, stool, user];
@@ -153,13 +161,14 @@ function busClassroom(profile: "desktop" | "mobile", root: Object3D = new Mesh(n
   const { host, live, add, save } = context;
   const scene = WEBTOON_STAGE_SCENES.find(item => item.id === "last-bus");
   if (!scene) throw new Error("정류장 장면이 없습니다.");
-  const station = add("station"), original = add("mint");
+  const station = asSetting(add("station"), scene.id), original = add("mint");
   const machine = planWebtoonStageScene(scene, profile, false)[1];
   const cached = {
     root, normalizationScale: 1, joints: [], runtimeVariant: studioBg3dModelRuntimeVariant("webgl"),
-    record: { id: original.modelId, contentHash: "sha256:" + machine.entry.sha256, byteSize: machine.entry.byteLength },
+    record: { id: original.modelId, contentHash: `sha256:${machine.entry.sha256}` as const, byteSize: machine.entry.byteLength },
   };
-  const mint = placeStudioBg3dImportedModel(original, cached, undefined, placement(machine));
+  const mint = placeStudioBg3dImportedModel(original, cached, undefined, { ...placement(machine), stageSceneId: scene.id });
+  expect(mint.stagePlacement?.ownerId).toBe(mint.id);
   mint.name = "내 자판기";
   mint.locked = true;
   live.current = { ...live.current, customModels: [station, mint] };
@@ -257,7 +266,7 @@ describe("교실에서 이전 정류장으로 돌아가기", () => {
       if (reason === "이동") mint.position[0] += 0.5;
       if (reason === "크기") mint.scale[1] *= 2;
       if (reason === "회전") mint.rotation[1] += 0.5;
-      if (reason === "원본") cached.record.contentHash = "sha256:" + "f".repeat(64);
+      if (reason === "원본") cached.record.contentHash = `sha256:${"f".repeat(64)}`;
       if (reason === "저장본") live.current = { ...live.current, document: {
         ...live.current.document,
         attachments: live.current.document.attachments.map(file => ({ ...file, hash: "sha256:" + "f".repeat(64) })),
@@ -364,7 +373,9 @@ describe("절차 교실에서 검증된 카페로 교체", () => {
 
 describe("BG3D template insertion through the actual command host", () => {
   it.each(["desktop", "mobile"] as const)("%s 교실을 교체해도 직접 추가한 카페 소품은 원본과 함께 남긴다", profile => {
-    const { host, live, save, storage, history, cafe, prop } = classroomScene(profile);
+    const { host, live, save, storage, history, cafe: original, prop } = classroomScene(profile);
+    const { stagePlacement, ...cafe } = original;
+    expect(stagePlacement?.ownerId).toBe(cafe.id);
     cafe.name = "창가의 카페";
     cafe.position = [4, 0, -1];
     live.current = { ...live.current, customModels: [...live.current.customModels, cafe] };
@@ -488,6 +499,61 @@ describe("BG3D template insertion through the actual command host", () => {
     expect(host.setSelectedIds).toHaveBeenCalledOnce();
   });
 
+  it.each(["desktop", "mobile"] as const)("%s 같은 강변 원본을 쓰는 두 장면의 소품과 하늘을 구분한다", profile => {
+    for (const sceneId of ["river-friends", "cherry-river"]) {
+      const { host, live, actor, stool, user, add, save } = cafeScene(profile);
+      const scene = WEBTOON_STAGE_SCENES.find(item => item.id === sceneId);
+      if (!scene) throw new Error("강변 장면이 없습니다.");
+      const river = asSetting(add("riverside-promenade"), scene.id);
+      const sky = studioStageBackdrop(scene.atmosphere, scene.scenery);
+      live.current = { ...live.current, customModels: [river, actor, stool, user], document: {
+        ...live.current.document, background: { ...live.current.document.background, ...sky, stageScenery: scene.scenery },
+      } };
+      live.current = { ...live.current, document: save().document };
+      expect(host.addSceneTemplate("classroom")).toBe(true);
+      expect(live.current.customModels).toEqual([actor, stool, user]);
+      const wall = live.current.primitives[0];
+      const group = parseStudioBg3dTemplateInstanceNodeId(wall.id);
+      if (!group) throw new Error("교실이 없습니다.");
+      const source = importSource(host, wall);
+      const request = planWebtoonStageScene(scene, profile, false).map((item, i) =>
+        i === 0 ? { ...item, replaceTemplateInstance: group.instanceId } : item);
+      const result = captureStageTemplateSwitch(() => source, group.instanceId, request);
+      expect(result?.imports.map(item => item.entry.id)).toEqual(request.map(item => item.entry.id));
+      expect(result?.templateScene(live.current)?.document.background).toMatchObject(sky);
+    }
+  });
+
+  it.each(["desktop", "mobile"] as const)("%s 자동 배경과 원본이 같은 소품도 교실 전환·복원 뒤 제자리에 둔다", profile => {
+    for (const autoPlaced of [false, true]) {
+      const { host, live, history, cafe, actor, stool, user, files, storage, save } = cafeScene(profile);
+      const { stagePlacement, ...manual } = cafe;
+      expect(stagePlacement?.sceneId).toBe("coffee-break");
+      const prop: BgCustomModelInstance = {
+        ...manual, id: autoPlaced ? "placed-near-window" : cafe.id, position: [4, 0, -1], scale: [0.4, 0.4, 0.4],
+      };
+      const retained = [prop, actor, stool, user];
+      live.current = { ...live.current, customModels: autoPlaced ? [cafe, ...retained] : retained };
+      live.current = { ...live.current, document: save().document };
+      const before = createStudioBg3dHistorySnapshot(live.current);
+      expect(host.addSceneTemplate("classroom")).toBe(true);
+      const after = createStudioBg3dHistorySnapshot(live.current);
+      expect(after.primitives).toHaveLength(111);
+      expect(after.customModels).toEqual(retained);
+      const stored = save();
+      expect(stored.diagnostics).toEqual([]);
+      const document = parseStudioBg3dSceneDocument(stored.serialized);
+      if (!document) throw new Error("소품이 포함된 교실을 열 수 없어요.");
+      expect(document.attachments.map(item => item.id)).toContain(files.get(cafe.modelId)?.id);
+      const reopened = hydrateStudioBg3dDocumentToRuntime({ document, storageModelIdByAttachmentId: storage });
+      expect(reopened.ok).toBe(true);
+      expect(reopened.customModels[0]).toMatchObject({ id: prop.id, modelId: prop.modelId, position: prop.position, scale: prop.scale });
+      expect(reopened.customModels[0].stagePlacement).toBeUndefined();
+      expect(stepStudioBg3dCommandHistory(history, "undo")?.state).toEqual(before);
+      expect(stepStudioBg3dCommandHistory(history, "redo")?.state).toEqual(after);
+    }
+  });
+
   it.each(["desktop", "mobile"] as const)("%s 카페만 교실로 바꾸고 저장·재개방과 한 번의 취소·재실행을 지원한다", profile => {
     const { host, live, history, cafe, actor, stool, user, files, storage, save } = cafeScene(profile);
     const before = createStudioBg3dHistorySnapshot(live.current);
@@ -533,12 +599,14 @@ describe("BG3D template insertion through the actual command host", () => {
     expect(live.current.document.background).toEqual(background);
   });
 
-  it.each(["잠금", "다른 배경", "연결 복제", "부모", "사진", "용량", "첨부", "분류", "원본 누락", "원본 불일치"] as const)(
+  it.each(["잠금", "다른 배경", "위치 변경", "잘못된 장면", "연결 복제", "부모", "사진", "용량", "첨부", "분류", "원본 누락", "원본 불일치"] as const)(
     "카페를 안전하게 교체할 수 없으면 아무것도 변경하지 않는다 (%s)", reason => {
       const { host, live, cafe, actor, files, storage } = cafeScene("desktop");
       const file = files.get(cafe.modelId);
       if (!file) throw new Error("카페 원본이 없어요.");
       if (reason === "잠금") cafe.locked = true;
+      if (reason === "위치 변경") cafe.position = [2, 0, 0];
+      if (reason === "잘못된 장면") live.current.customModels[0] = asSetting(cafe, "last-bus");
       if (reason === "다른 배경") live.current.customModels.push({ ...cafe, id: "another-cafe" });
       if (reason === "연결 복제") actor.linkedSourceId = cafe.id;
       if (reason === "부모") actor.parentId = cafe.id;
