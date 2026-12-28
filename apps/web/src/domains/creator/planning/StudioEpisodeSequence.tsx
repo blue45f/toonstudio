@@ -102,6 +102,7 @@ export function StudioEpisodeSequence({ source, sourceId, projectId, available, 
   const currentOwner = () => owner.actorId === getAuthUserId() && owner.authRevision === getAuthSessionRevision();
   const [scope] = useState(() => sequenceScope(projectId, sourceId, Boolean(season)));
   const [resumed, setResumed] = useState(() => interruptedSequence(scope));
+  const [inputStart, setInputStart] = useState(resumed?.inputStart ?? source.number);
   const [quantity, setQuantity] = useState(resumed?.quantity ?? String(Math.min(3, available)));
   const [panels, setPanels] = useState(resumed?.panels ?? "");
   const [direction, setDirection] = useState<StoryDirection>(() => resumed?.direction ?? suggestStoryDirection(source));
@@ -113,10 +114,16 @@ export function StudioEpisodeSequence({ source, sourceId, projectId, available, 
   const [index, setIndex] = useState(resumed?.index ?? 0);
   const editor = useRef<HTMLHeadingElement>(null);
   const hasInput = Boolean(lead || events || finale || panels || selected.size);
-  const clearDraft = useDraftRecovery({ scope, quantity, panels, direction, lead, events, finale, selected, review, index },
-    currentOwner() && Boolean(review?.edited || hasInput));
   const [error, setError] = useState("");
   const [discard, setDiscard] = useState<"close" | "restart" | "tail" | null>(null);
+  const shifted = hasInput && inputStart !== source.number;
+  const noteInput = () => {
+    if (!hasInput) setInputStart(source.number);
+    setDiscard(null);
+    setError("");
+  };
+  const clearDraft = useDraftRecovery({ scope, inputStart, quantity, panels, direction, lead, events, finale, selected, review, index },
+    currentOwner() && Boolean(review?.edited || hasInput));
   const count = Number(quantity);
   const countOk = Number.isSafeInteger(count) && count >= 1 && count <= available;
   const panelsOk = !panels || (Number.isSafeInteger(Number(panels)) && Number(panels) > 0 && Number(panels) <= MAX_STORY_PANELS);
@@ -125,9 +132,10 @@ export function StudioEpisodeSequence({ source, sourceId, projectId, available, 
   const last = source.number + count - 1;
   const snapshot = useMemo(() => JSON.stringify([projectId, source, ko, season]), [projectId, source, ko, season]);
   const stale = Boolean(review && (review.snapshot !== snapshot || !countOk));
-  const fromSeason = Boolean(season);
-  const candidates = useMemo(() => fromSeason ? [] : readPlannedScripts(projectId, source.number, ko, available),
-    [fromSeason, projectId, source.number, ko, available]);
+  // 다른 탭에서 후보가 바뀌어도 설정으로 돌아오면 새 목록을 읽는다.
+  const pickingPlans = !season && !review;
+  const candidates = useMemo(() => pickingPlans ? readPlannedScripts(projectId, source.number, ko, available) : [],
+    [pickingPlans, projectId, source.number, ko, available]);
   const groups = useMemo(() => {
     const map = new Map<number, PlanChoice[]>();
     if (countOk) for (const item of candidates) {
@@ -142,6 +150,8 @@ export function StudioEpisodeSequence({ source, sourceId, projectId, available, 
   const conflict = originals.find(({ plan }) => ideas[plan.episodeNumber - source.number] || (plan.episodeNumber === last && finale.trim()));
   const problem = !available ? t("이 작품의 대본 목록이 가득 찼어요. 쓰던 내용을 복사해 두세요.", "The chapter list is full. Copy your draft before closing.")
     : !countOk ? t(`1~${available} 사이의 회차 수를 입력해 주세요.`, `Enter a whole number from 1 to ${available}.`)
+    : shifted ? t(`입력할 때는 ${inputStart}화부터였어요. 지금은 ${source.number}화부터 이어져요. 새 번호에 맞춰 쓸까요?`,
+      `The first episode changed from ${inputStart} to ${source.number}. Use the new numbers for your notes?`)
     : !panelsOk ? t(`한 화당 1~${MAX_STORY_PANELS}컷을 입력하거나 비워 두세요.`, `Leave blank or enter 1–${MAX_STORY_PANELS} panels.`)
     : ideas.length > count ? t(`사건이 ${ideas.length}화까지 있어요. 회차 수를 늘리거나 줄을 합쳐 주세요.`, `You have ${ideas.length} lines. Increase the count or combine lines.`)
     : missing ? t(`${missing[0]}화에 선택한 기획을 찾을 수 없어요. 선택을 해제하거나 기획을 다시 골라 주세요.`,
@@ -265,7 +275,7 @@ export function StudioEpisodeSequence({ source, sourceId, projectId, available, 
           ? t("버리고 닫기", "Discard and close") : t("버리고 다시 설정", "Discard and reset")}</button>
       </div>
     </div>}
-    {!review || !current ? <div className="space-y-4" onChange={() => { setDiscard(null); setError(""); }}>
+    {!review || !current ? <div className="space-y-4" onChange={noteInput}>
       <p className="text-sm leading-6 text-fg-2">
         {t(`‘${source.title}’에서 이어서 목록 끝에 추가해요. 이 기기에서만 미리 짜고, 저장할 때까지 원고는 바뀌지 않아요.`,
           `Continue from “${source.title}” at the end of the list. Drafts stay on this device. Nothing changes until you save.`)}
@@ -315,9 +325,19 @@ export function StudioEpisodeSequence({ source, sourceId, projectId, available, 
         <input className={field} value={finale} maxLength={1200} placeholder={t("마지막 대사나 지문이 정해졌다면 적어 주세요.", "Optional final dialogue or action")}
           onChange={event => setFinale(event.target.value)} />
       </label>
-      {groups.size > 0 && <PlanPicker groups={groups} selected={selected} onSelect={setSelected} />}
+      {!shifted && groups.size > 0 && <PlanPicker groups={groups} selected={selected} onSelect={choices => {
+        noteInput();
+        setSelected(choices);
+      }} />}
       {problem && <p role="status" className="text-sm text-fg">{problem}</p>}
-      {missing && <button type="button" className={choice} onClick={() => {
+      {shifted && countOk && <button type="button" className={choice} onClick={() => {
+        setInputStart(source.number);
+        setSelected(new Map());
+        setDiscard(null);
+        setError("");
+      }}>{selected.size ? t(`기획 선택을 풀고 ${source.number}화부터 시작`, `Clear plan choices and start at episode ${source.number}`)
+        : t(`${source.number}화부터 시작`, `Start at episode ${source.number}`)}</button>}
+      {!shifted && missing && <button type="button" className={choice} onClick={() => {
         const next = new Map(selected);
         next.delete(missing[0]);
         setSelected(next);

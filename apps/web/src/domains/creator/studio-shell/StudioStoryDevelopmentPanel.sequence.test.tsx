@@ -117,6 +117,51 @@ describe("여러 화 미리 짜기", () => {
     expect((await open()).textContent).toContain("6~8화");
   });
 
+  it("입력 중 기준 번호를 바꾸면 다시 열어도 사건을 보존하고 새 시작 번호를 확인받는다", async () => {
+    const page = show();
+    fill("회차 상태", "draft");
+    await open();
+    const events = "첫차를 놓쳤다.\n달려오는 사람.\n다시 멈추는 열차.";
+    fill("회차별 사건", events);
+    fill("회차 제목", "8화 · 첫차");
+    expect(button("전개와 대본 미리보기").disabled).toBe(true);
+    expect(screen.getByText(/입력할 때는 2화부터/u)).toBeTruthy();
+    page.unmount();
+    show();
+    await open();
+    expect(button("전개와 대본 미리보기").disabled).toBe(true);
+    expect(screen.getByLabelText<HTMLTextAreaElement>("회차별 사건").value).toBe(events);
+    fireEvent.click(button("9화부터 시작"));
+    preview();
+    expect(script().value).toContain("첫차를 놓쳤다.");
+    fireEvent.click(button("대본 3편 추가"));
+    expect(stored().chapters.slice(1).map(item => item.episodeNumber)).toEqual([9, 10, 11]);
+    expect(stored().chapters[0]).toMatchObject({ ...original, title: "8화 · 첫차", status: "draft" });
+  });
+
+  it("기준 번호가 바뀌어도 예전 번호의 기획을 새 화로 옮기지 않는다", async () => {
+    const state = ensureStudioProjectPlanning(localStorage, projectId);
+    const source = state.plans[0];
+    if (!source) throw new Error("첫 기획이 필요합니다.");
+    const second = { ...source, id: "two", episodeId: "episode-two", episodeNumber: 2, synopsis: "2화에서만 쓸 사건" };
+    writeStudioProjectPlanning(localStorage, { ...state, plans: [source, second] });
+    show();
+    fill("회차 상태", "draft");
+    await open();
+    fireEvent.click(button("기획이 하나인 회차 모두 선택"));
+    fill("회차 제목", "7화");
+    expect(button("전개와 대본 미리보기").disabled).toBe(true);
+    fill("회차 제목", original.title);
+    expect(screen.getByRole<HTMLSelectElement>("combobox", { name: "2화 기획" }).value).toBe(second.episodeId);
+    fill("회차 제목", "7화");
+    fireEvent.click(button("기획 선택을 풀고 8화부터 시작"));
+    preview();
+    expect(script().value).not.toContain(second.synopsis);
+    fireEvent.click(button("대본 3편 추가"));
+    expect(stored().chapters[1]?.episodeNumber).toBe(8);
+    expect(stored().chapters[1]?.episodeId).toBeUndefined();
+  });
+
   it("3→5→2편으로 바꿔도 수정한 화를 복원하고 새로 늘린 대본만 결말 뒤에 붙인다", async () => {
     const view = show();
     await open();
@@ -363,6 +408,15 @@ describe("여러 화 미리 짜기", () => {
     fireEvent.click(button("대본 3편 추가"));
     expect(screen.getByText(/가져온 기획이 바뀌었어요/u)).toBeTruthy();
     expect(stored()).toEqual(initial);
+    fireEvent.click(button("다시 설정"));
+    const choices = screen.getByRole<HTMLSelectElement>("combobox", { name: "2화 기획" });
+    expect(choices.options.length).toBe(3);
+    fireEvent.change(choices, { target: { value: second.episodeId } });
+    preview();
+    expect(script().value).toContain("두 번째 후보");
+    fireEvent.click(button("대본 3편 추가"));
+    expect(stored().chapters[1]?.episodeId).toBe(second.episodeId);
+    expect(stored().chapters[0]).toEqual(original);
   });
 
   it("다른 탭에서 원고가 바뀌어도 미리보기와 전체 복사 대상은 남긴다", async () => {
