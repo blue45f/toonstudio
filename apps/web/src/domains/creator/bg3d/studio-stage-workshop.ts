@@ -75,6 +75,7 @@ export const WORKSHOP_SEAT = createStageDisplayModel(
 export const WORKSHOP_ASSETS = Object.freeze([mentor.asset, curator.asset, keeper.asset, WORKSHOP_BACKDROP.asset, WORKSHOP_SEAT.asset]);
 export const WORKSHOP_CAST = Object.freeze([mentor.entry, curator.entry, keeper.entry]);
 export const CERAMIC_WORKSHOP = WORKSHOP_BACKDROP.entry;
+const workshopSky = { atmosphere: "apricot", scenery: "room" } as const;
 
 /** 발밑을 기준으로 배치한다. 가구 깊이를 포함해도 두 인물이 선반에 닿지 않는다. */
 const greeting: readonly StageSpawnSpec[] = [
@@ -82,7 +83,7 @@ const greeting: readonly StageSpawnSpec[] = [
     entry: CERAMIC_WORKSHOP, positionOffset: [0, 0, -1.02],
     initialCamera: {
       position: [0.55, 1.51, 3.63], target: [0, 1.06, 0], fovDegrees: 37,
-      atmosphere: "apricot", scenery: "room",
+      ...workshopSky,
       castGuide: [-0.73117, 0.71812, 0.96851, -0.85454, -0.03832, -0.27802],
     },
   },
@@ -91,5 +92,6 @@ const greeting: readonly StageSpawnSpec[] = [
 ];
 
 export const WORKSHOP_SCENE = Object.freeze({
+  id: "workshop-greeting", ...workshopSky,
   models: Object.freeze(greeting), thumbnailUrl: `${directory}/workshop-greeting.png`,
 });

@@ -253,7 +253,7 @@ export function createStudioBg3dModelImportActions(
     onPlacementCommitted?: () => void,
   ): Promise<boolean> {
     if (rawFiles.length === 0 || signal?.aborted || isSceneEditBlocked?.() || isMaterialBackendCurrent?.() === false
-      || (replacement?.cast && placementSessionRef.current.phase === "preview")) return false;
+      || ((requestedPlacements || replacement?.cast) && placementSessionRef.current.phase === "preview")) return false;
     if (placementSessionRef.current.phase === "preview") cancelCustomModelPlacement();
     const session = modalAssetSessionRef.current;
     if (!session || !isModalAssetSessionCurrent(session)) return false;

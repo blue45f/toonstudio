@@ -99,6 +99,18 @@ function harness(profile: "desktop" | "mobile" = "desktop") {
 }
 
 describe("보관함에 저장된 웹툰 인물과 모찌의 AI 표기", () => {
+  it("두 인물 파일이 도착하기 전에 시작한 다른 배치를 취소하지 않는다", async () => {
+    const { ctx, run } = harness();
+    const preview = { phase: "preview", placement: { yawDegrees: 30, scaleFactor: 1.2 } };
+    ctx.placementSessionRef.current = preview;
+    await expect(run()).resolves.toBe(false);
+    expect(ctx.placementSessionRef.current).toBe(preview);
+    expect(ctx.cancelCustomModelPlacement).not.toHaveBeenCalled();
+    expect(ctx.commitImmediateHistoryTransition).not.toHaveBeenCalled();
+    expect(storage.importVerified).not.toHaveBeenCalled();
+    expect(ctx.setIsUploadingModel).not.toHaveBeenCalled();
+  });
+
   it.each(["desktop", "mobile"] as const)("%s 원본 저장 직후 취소해도 서윤의 표기만 확정하고 배치·알림을 중단한다", async profile => {
     const { ctx, run, lead } = harness(profile);
     await expect(run()).resolves.toBe(false);

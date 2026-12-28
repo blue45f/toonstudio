@@ -38,6 +38,7 @@ import { buildStageActingHandOverrides } from "./studio-stage-acting-hand";
 import type { StudioStageInitialCamera } from "./studio-bg3d-stage-import";
 import { placeStageImport, projectStageFloorSize, type StageImportLayout } from "./studio-stage-scene-offset";
 import { WEBTOON_STAGE_SCENES, webtoonStageModel } from "./studio-stage-webtoon-scenes";
+import { CERAMIC_WORKSHOP, WORKSHOP_SCENE } from "./studio-stage-workshop";
 
 interface AdditionalPropPlacement {
   readonly position: readonly [number, number, number];
@@ -127,7 +128,9 @@ export function snapshotStudioBg3dImportPlacements(
     if (placement?.stageSceneId !== undefined && (formats[index] !== "glb" || placement.classification !== "prop"
       || placement.source || placement.stageLayout || placement.gripTarget || placement.additionalPlacements
       || placement.relaxedPose || placement.poseId || !validPosition(placement.position)
-      || !WEBTOON_STAGE_SCENES.some(scene => scene.id === placement.stageSceneId))) {
+      || (placement.stageSceneId === WORKSHOP_SCENE.id
+        ? placements.length !== WORKSHOP_SCENE.models.length || pairCount !== 2
+        : !WEBTOON_STAGE_SCENES.some(scene => scene.id === placement.stageSceneId)))) {
       throw new StudioBg3dModelMetricPolicyError();
     }
     if (placement?.mutualGaze !== undefined && (placement.mutualGaze !== true || pairCount !== 2
@@ -342,7 +345,8 @@ function recordStageProp(model: BgCustomModelInstance, placement: StudioBg3dImpo
     const entry = webtoonStageModel(member.model, profile);
     return entry.kind === "stage-prop" && cached.record?.contentHash === "sha256:" + entry.sha256;
   }));
-  if (!matches) return model;
+  const workshop = sceneId === WORKSHOP_SCENE.id && cached.record.contentHash === "sha256:" + CERAMIC_WORKSHOP.sha256;
+  if (!matches && !workshop) return model;
   // 배경 방향과 소품의 원래 각도를 합치면 ±π를 넘을 수 있다. 저장·복원과 같은 범위로 두 좌표를 맞춘다.
   const rotation = normalizedRotation(model.rotation);
   const stagePlacement = {
