@@ -46,6 +46,8 @@ describe("출력 객체 범위의 정본·컷·실행 취소", () => {
     expect(stepStudioBg3dCommandHistory(f.refs, "redo")?.state.document).toEqual(f.live.current.document);
     f.change(); expect(f.commitHistory).toHaveBeenCalledOnce();
     f.change("all"); expect(f.live.current.document.output.objectScope).toBeNull(); expect(f.commitHistory).toHaveBeenCalledTimes(2);
+    expect(stepStudioBg3dCommandHistory(f.refs, "undo")?.state.document.output.objectScope).toEqual(scope);
+    expect(stepStudioBg3dCommandHistory(f.refs, "redo")?.state.document.output.objectScope).toBeNull();
   });
 
   it("새 컷은 전체/선택 범위를 명시하며 이전 컷의 누락 필드는 현재 범위를 상속한다", () => {

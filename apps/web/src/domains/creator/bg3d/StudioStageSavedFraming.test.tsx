@@ -494,17 +494,23 @@ describe("표시한 구도 PNG 저장", () => {
     expect(exportButton().hasAttribute("disabled")).toBe(false);
   });
 
-  it("구도가 한 장일 때도 저장하고 취소 뒤 같은 표시로 다시 요청한다", async () => {
+  it("구도가 한 장일 때도 저장하며 촬영 중에는 객체 범위를 잠그고 취소 뒤 같은 표시로 다시 요청한다", async () => {
     let settle: ((value: StageFramingExportOutcome) => void) | undefined;
     const exportMarkedFramingAsZip = save().mockImplementationOnce(() => new Promise(resolve => { settle = resolve; }));
-    const { refresh } = setup([first], undefined, { exportMarkedFramingAsZip });
+    const change = vi.fn();
+    const { refresh } = setup([first], undefined, { exportMarkedFramingAsZip, outputScope: {
+      settings: { mode: "excluded", nodeIds: ["actor", "prop"] }, selectedCount: 0, missingCount: 0, disabled: false, error: null, change,
+    } });
     expect(screen.queryByTestId("stage-framing-next")).toBeNull();
     mark(0);
+    const reset = () => screen.getByRole<HTMLButtonElement>("button", { name: "전체 객체로 변경" });
+    expect(screen.getByRole("button", { name: /PNG 저장 \(ZIP\)/u, description: /객체 2개와 하위 객체를 빼고/u })).toBe(exportButton());
     expect(screen.queryByRole("checkbox", { name: "컷 모아보기 PNG 포함" })).toBeNull();
     act(() => exportButton().focus());
     fireEvent.click(exportButton());
     fireEvent.click(exportButton());
     expect(exportButton().hasAttribute("disabled")).toBe(true);
+    expect(reset().disabled).toBe(true);
     expect(exportMarkedFramingAsZip).toHaveBeenCalledTimes(1);
     refresh(true);
     refresh();
@@ -514,6 +520,9 @@ describe("표시한 구도 PNG 저장", () => {
     await act(async () => { fireEvent.click(exportButton()); });
     expect(exportMarkedFramingAsZip).toHaveBeenCalledTimes(2);
     expect(cards()[0].dataset.framingNumber).toBe("001");
+    expect(change).not.toHaveBeenCalled();
+    fireEvent.click(reset());
+    expect(change).toHaveBeenCalledExactlyOnceWith("all");
   });
 
   it("표시 뒤 순서 변경·원고 교체·모델 준비 중에는 잘못된 파일을 만들지 않는다", () => {

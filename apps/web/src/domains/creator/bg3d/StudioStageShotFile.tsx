@@ -8,14 +8,14 @@ import { STAGE_FRAMING_EXPORT_HEIGHT, type StageFramingExportPort } from "./stud
 import { stageShotCastReady, STAGE_SHOT_PSD_HEIGHT,
   type StageShotFileFormat, type StageShotFileOutcome, type StageShotFilePort } from "./studio-stage-shot-file";
 import type { StudioStageCharacterCaptureHost } from "./StudioStageCharacterCapture";
+import { StageOutputScopeNotice, type StageOutputHost } from "./StudioStageOutputScopeNotice";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
 import { copyText } from "@/shared/lib/copy-text";
 
-type ShotFileHost = StageShotFilePort & StageFramingExportPort & StudioStageCharacterCaptureHost & {
+type ShotFileHost = StageShotFilePort & StageFramingExportPort & StudioStageCharacterCaptureHost & StageOutputHost & {
   readonly error?: string | null;
   readonly transparentInsert?: boolean;
-  readonly isBatchRenderingShots?: boolean;
 };
 type FileStatus = StageShotFileOutcome | "pending" | "cancelling" | "idle";
 type Translate = (ko: string, en: string) => string;
@@ -112,14 +112,16 @@ export function StudioStageShotFile({ h, disabled }: { readonly h: ShotFileHost;
     : bt("작화 스타일에 따라 색·선·톤을 나눠요. 인물과 배경은 같은 레이어에 담겨요.",
       "Layers follow the style’s colors, lines and tones. Characters and scenery share layers.");
   const linked = h.sharedCharacters?.length ?? 0;
-  const cast = linked ? h.includeSharedCharactersInCapture ? bt(`원고 인물 ${linked}명 포함`, `Linked characters included (${linked})`)
+  const describedBy = h.outputScope?.settings ? `${id}-scope ${id}-hint` : `${id}-hint`;
+  const cast = linked && !h.outputScope?.settings ? h.includeSharedCharactersInCapture ? bt(`원고 인물 ${linked}명 포함`, `Linked characters included (${linked})`)
     : bt("원고 인물 제외", "Page characters excluded") : "";
   return (
     <section className="grid min-w-0 grid-cols-1 gap-1.5 [word-break:keep-all]" aria-labelledby={id}>
       <h4 id={id} className="text-sm font-semibold text-fg">{bt("현재 장면을 파일로 저장", "Save current scene to a file")}</h4>
+      <StageOutputScopeNotice h={h} id={`${id}-scope`} disabled={pending || disabled} trigger={submit} />
       <div className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto] gap-2">
         <select aria-label={bt("장면 파일 형식", "Scene file format")} data-testid="stage-shot-file-format"
-          aria-describedby={`${id}-hint`} value={format} disabled={pending || blocked}
+          aria-describedby={describedBy} value={format} disabled={pending || blocked}
           className={cn("min-h-11 min-w-0 rounded-lg border border-line bg-panel px-2 text-xs font-medium text-fg", STUDIO_FOCUS_RING)}
           onChange={event => {
             const value = event.currentTarget.value;
@@ -131,7 +133,7 @@ export function StudioStageShotFile({ h, disabled }: { readonly h: ShotFileHost;
           <option value="psd">{bt("레이어 PSD", "Layered PSD")}</option>
         </select>
         <button type="button" ref={submit} data-testid="stage-shot-file-save" data-file-status={typeof status === "object" ? "requested" : status}
-          aria-describedby={`${id}-hint`} disabled={headerOwnsCancel || (!pending && blocked)}
+          aria-describedby={describedBy} disabled={headerOwnsCancel || (!pending && blocked)}
           aria-disabled={status === "cancelling" || undefined} onClick={pending ? cancel : () => void save()}
           className={cn("inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-lg border border-line bg-card px-3 text-xs font-semibold text-fg hover:bg-raised disabled:cursor-not-allowed disabled:text-fg-2", STUDIO_FOCUS_RING)}>
           {pending && !headerOwnsCancel ? <X size={16} aria-hidden /> : <Download size={16} aria-hidden />}

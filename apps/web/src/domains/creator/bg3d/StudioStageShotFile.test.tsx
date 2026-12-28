@@ -3,6 +3,9 @@ import { act, cleanup, fireEvent, render, screen } from "@testing-library/react"
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { StudioStageShotFile } from "./StudioStageShotFile";
+import { readAssistantHostSnapshot } from "./studio-bg3d-assistant-host";
+import { createHost } from "./studio-bg3d-assistant-test-host";
+import type { StudioBg3dOutputScopePorts } from "./useStudioBg3dOutputScope";
 import type { StageShotFileOutcome, StageShotFilePort } from "./studio-stage-shot-file";
 import { deferredCapture } from "./studio-bg3d-capture-submission.test-fixture";
 
@@ -17,8 +20,84 @@ const saveFile = () => vi.fn<NonNullable<StageShotFilePort["exportCurrentSceneFi
 const picker = () => screen.getByRole("combobox", { name: "장면 파일 형식" });
 const save = () => screen.getByRole("button", { name: "파일 저장" });
 const cancel = () => screen.getByRole("button", { name: "저장 취소" });
+const resetScope = () => screen.getByRole<HTMLButtonElement>("button", { name: "전체 객체로 변경" });
 
 describe("적용 단계의 장면 파일 저장", () => {
+  it("제한된 범위를 저장 전에 알리고 전체로 변경한 뒤에도 파일 형식과 실행 취소를 유지한다", async () => {
+    const change = vi.fn();
+    const outputScope: StudioBg3dOutputScopePorts = {
+      settings: { mode: "selected", nodeIds: ["cafe"] }, selectedCount: 0, missingCount: 0, disabled: false, error: null, change,
+    };
+    const host = { exportCurrentSceneFile: saveFile(), sharedCharacters: [{ elementId: "actor", label: "서연" }],
+      sharedCharacterCaptureElementIds: ["actor"], includeSharedCharactersInCapture: true };
+    const panel = (scope: StudioBg3dOutputScopePorts) => <StudioStageShotFile h={{ ...host, outputScope: scope }} disabled={false} />;
+    const all = { ...outputScope, settings: null };
+    const view = render(panel(all));
+    expect(screen.queryByRole("button", { name: "전체 객체로 변경" })).toBeNull();
+    view.rerender(panel(outputScope));
+    fireEvent.change(picker(), { target: { value: "psd" } });
+    expect(screen.getByRole("button", { name: "파일 저장", description: /객체 1개와 하위 객체만 저장해요.*인물이나 소품/u })).toBeTruthy();
+    expect(screen.getByRole("status").textContent).not.toContain("원고 인물 1명 포함");
+    expect(change).not.toHaveBeenCalled();
+    act(() => resetScope().focus());
+    fireEvent.click(resetScope());
+    expect(change).toHaveBeenCalledExactlyOnceWith("all");
+    expect(host.exportCurrentSceneFile).not.toHaveBeenCalled();
+    view.rerender(panel(all));
+    expect(document.activeElement).toBe(save());
+    expect(screen.getByRole("status").textContent).toContain("원고 인물 1명 포함");
+    expect(screen.queryByText(/인물이나 소품이 빠질/u)).toBeNull();
+    expect(readAssistantHostSnapshot(createHost({ outputScope: all }))).not.toBe(readAssistantHostSnapshot(createHost({ outputScope })));
+    view.rerender(panel(outputScope));
+    expect(resetScope().disabled).toBe(false);
+    await act(async () => { fireEvent.click(save()); });
+    expect(host.exportCurrentSceneFile).toHaveBeenCalledExactlyOnceWith("psd", expect.any(AbortSignal));
+    expect(change).toHaveBeenCalledTimes(1);
+  });
+
+  it("출력만 막힌 동안에도 객체 제한을 해제할 수 있지만 편집 잠금은 지킨다", () => {
+    const change = vi.fn();
+    const outputScope: StudioBg3dOutputScopePorts = {
+      settings: { mode: "excluded", nodeIds: ["desk"] }, selectedCount: 0, missingCount: 1, disabled: false, error: null, change,
+    };
+    const h = { outputScope, exportCurrentSceneFile: saveFile(), shotBatchBlockedReason: "장면의 객체를 확인해 주세요." };
+    const view = render(<StudioStageShotFile h={h} disabled={true} />);
+    expect(resetScope().disabled).toBe(true);
+    view.rerender(<StudioStageShotFile h={h} disabled={false} />);
+    expect(save().hasAttribute("disabled")).toBe(true);
+    expect(resetScope().disabled).toBe(false);
+    fireEvent.click(resetScope());
+    expect(change).toHaveBeenCalledExactlyOnceWith("all");
+    expect(h.exportCurrentSceneFile).not.toHaveBeenCalled();
+  });
+
+  it("객체가 사라진 경우와 변경 실패를 안내하고 촬영 중에는 출력 범위를 바꾸지 않는다", async () => {
+    const task = deferredCapture<StageShotFileOutcome>();
+    const change = vi.fn();
+    const outputScope: StudioBg3dOutputScopePorts = {
+      settings: { mode: "excluded", nodeIds: ["prop"] }, selectedCount: 0, missingCount: 1, disabled: true, error: "장면이 변경됐어요.", change,
+    };
+    const captureInFlightRef = { current: false };
+    const h = { outputScope, captureInFlightRef, exportCurrentSceneFile: saveFile().mockReturnValueOnce(task.promise) };
+    const view = render(<StudioStageShotFile h={h} disabled={false} />);
+    expect(screen.getByRole("alert").textContent).toBe(outputScope.error);
+    expect(screen.getByText(/지정한 객체 일부가 장면에 없어요/u)).toBeTruthy();
+    expect(resetScope().disabled).toBe(true);
+    h.outputScope = { ...outputScope, disabled: false, missingCount: 0, error: null };
+    view.rerender(<StudioStageShotFile h={h} disabled={false} />);
+    expect(resetScope().disabled).toBe(false);
+    captureInFlightRef.current = true;
+    fireEvent.click(resetScope());
+    captureInFlightRef.current = false;
+    fireEvent.click(save());
+    expect(resetScope().disabled).toBe(true);
+    fireEvent.click(cancel());
+    expect(resetScope().disabled).toBe(true);
+    await act(async () => { task.resolve("cancelled"); await task.promise; });
+    expect(resetScope().disabled).toBe(false);
+    expect(change).not.toHaveBeenCalled();
+  });
+
   it("저장된 파일의 모델 출처를 직접 복사하고 다음 출력에서는 초기화한다", async () => {
     const credit = "Synthetic model by Author · CC BY 4.0";
     const exportCurrentSceneFile = saveFile().mockResolvedValueOnce({ ...receipt, credit });
