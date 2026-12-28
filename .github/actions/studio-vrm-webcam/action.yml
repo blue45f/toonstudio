@@ -1,0 +1,29 @@
+name: Studio VRM webcam lifecycle
+description: Verify synthetic webcam lifecycle across three browser engines
+runs:
+  using: composite
+  steps:
+    - name: Restore shared browser cache
+      id: playwright-cache
+      uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+      with:
+        path: ~/.cache/ms-playwright
+        key: ${{ runner.os }}-${{ runner.arch }}-drawing-three-engines-${{ hashFiles('pnpm-lock.yaml') }}
+    - name: Install three browsers
+      if: steps.playwright-cache.outputs.cache-hit != 'true'
+      run: pnpm exec playwright install chromium firefox webkit
+      shell: bash
+    - name: Install browser dependencies
+      run: pnpm exec playwright install-deps chromium firefox webkit
+      shell: bash
+    - name: Synthetic camera lifecycle and joint locks
+      env:
+        STUDIO_WEBCAM_Y4M: ""
+      run: pnpm exec playwright test --config config/playwright/playwright.studio-webcam.config.ts --project=chromium --project=firefox --project=webkit --grep-invert @soak
+      shell: bash
+    - name: Save shared browser cache after validation
+      if: github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.playwright-cache.outputs.cache-hit != 'true'
+      uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+      with:
+        path: ~/.cache/ms-playwright
+        key: ${{ steps.playwright-cache.outputs.cache-primary-key }}
