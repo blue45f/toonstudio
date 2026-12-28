@@ -39,7 +39,7 @@ for (const [width, height] of [[1440, 900], [375, 812]] as const) {
           expect(new Set(rows).size).toBe(1);
         }
         await checkStagePanelEdges(assistant);
-        await controls.getByRole("group").evaluate(node => node.scrollIntoView({ block: "center" }));
+        await controls.getByRole("group", { name: "하늘과 반사광", exact: true }).evaluate(node => node.scrollIntoView({ block: "center" }));
         await checkStageAssistantLayout(page, info, "lighting-gallery");
         await page.screenshot({ path: info.outputPath("lighting-gallery.png") });
         const start = await settledStageFrame(canvas, { timeout: PREPARE });
