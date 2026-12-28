@@ -10,6 +10,12 @@ import {
   DIRTY_TILE_COMPOSITE_FRAG_GLSL,
   DIRTY_TILE_VERTEX_GLSL,
 } from "./shaders/dirty-tile-composite.glsl";
+import {
+  DirtyTileBufferPool,
+  computeDirtyRowSpans,
+  resolveGpuBufferConstants,
+  type DispatchReleaseOutcome,
+} from "./dirty-tile-buffer-pool";
 import { ShaderPipelineOpfsCache } from "./shader-pipeline-opfs-cache";
 
 export const DIRTY_FRAME_TARGET_HZ = 120 as const;
@@ -311,7 +317,9 @@ export class WebGpuDirtyTileBackend implements DirtyTileCompositorBackend {
   public readonly kind = "webgpu" as const;
   private readonly device: GPUDevice;
   private readonly pipeline: GPUComputePipeline;
+  private readonly bufferPool: DirtyTileBufferPool;
   private readonly onLostListeners = new Set<(reason: string) => void>();
+  private inFlight: Promise<void> = Promise.resolve();
   private epoch = 1;
   private lost = false;
   private disposed = false;
@@ -320,11 +328,13 @@ export class WebGpuDirtyTileBackend implements DirtyTileCompositorBackend {
   private constructor(device: GPUDevice, pipeline: GPUComputePipeline) {
     this.device = device;
     this.pipeline = pipeline;
+    this.bufferPool = new DirtyTileBufferPool(device, pipeline);
     if (device.lost) {
       void device.lost.then((info) => {
         if (this.disposed) return;
         this.lost = true;
         this.epoch += 1;
+        this.bufferPool.destroyAll();
         const reason = typeof info?.message === "string" && info.message ? info.message : "device-lost";
         for (const fn of this.onLostListeners) fn(reason);
       });
@@ -377,8 +387,25 @@ export class WebGpuDirtyTileBackend implements DirtyTileCompositorBackend {
     const disjointTiles = normalizeDisjointDirtyTiles(request.dirtyTiles, request.width, request.height);
     if (disjointTiles.length === 0) return 0;
 
+    // Serialize dispatches so pooled buffers and cached bind group never race across concurrent calls.
+    const run = this.inFlight.then(() => this.runCompositeDispatch(request, disjointTiles));
+    this.inFlight = run.then(
+      () => undefined,
+      () => undefined,
+    );
+    return run;
+  }
+
+  private async runCompositeDispatch(
+    request: DirtyTileCompositorRequest,
+    disjointTiles: readonly DirtyTileRect[],
+  ): Promise<number> {
+    if (this.disposed || this.lost) {
+      throw new Error("WebGPU compositor device lost or disposed");
+    }
     const pixelBytes = request.width * request.height * 4;
     const tileBufferBytes = Math.max(16, disjointTiles.length * 16);
+    const rowPlan = computeDirtyRowSpans(disjointTiles, request.width, request.height);
     const uniformData = new Uint32Array([
       request.width >>> 0,
       request.height >>> 0,
@@ -394,75 +421,34 @@ export class WebGpuDirtyTileBackend implements DirtyTileCompositorBackend {
       tileData[i * 4 + 3] = t.height >>> 0;
     }
 
-    const globalGpu = globalThis as unknown as {
-      readonly GPUBufferUsage?: {
-        readonly MAP_READ: number;
-        readonly COPY_SRC: number;
-        readonly COPY_DST: number;
-        readonly UNIFORM: number;
-        readonly STORAGE: number;
-      };
-      readonly GPUMapMode?: { readonly READ: number };
-    };
-    const gpuBuf = {
-      MAP_READ: globalGpu.GPUBufferUsage?.MAP_READ ?? 0x0001,
-      COPY_SRC: globalGpu.GPUBufferUsage?.COPY_SRC ?? 0x0004,
-      COPY_DST: globalGpu.GPUBufferUsage?.COPY_DST ?? 0x0008,
-      UNIFORM: globalGpu.GPUBufferUsage?.UNIFORM ?? 0x0040,
-      STORAGE: globalGpu.GPUBufferUsage?.STORAGE ?? 0x0080,
-    };
-    const gpuMapRead = globalGpu.GPUMapMode?.READ ?? 0x0001;
-
-    const uniformBuf = this.device.createBuffer({
-      size: 16,
-      usage: gpuBuf.UNIFORM | gpuBuf.COPY_DST,
-    });
-    const tilesBuf = this.device.createBuffer({
-      size: tileBufferBytes,
-      usage: gpuBuf.STORAGE | gpuBuf.COPY_DST,
-    });
-    const srcBuf = this.device.createBuffer({
-      size: pixelBytes,
-      usage: gpuBuf.STORAGE | gpuBuf.COPY_DST,
-    });
-    const dstBuf = this.device.createBuffer({
-      size: pixelBytes,
-      usage: gpuBuf.STORAGE | gpuBuf.COPY_DST | gpuBuf.COPY_SRC,
-    });
-    const readbackBuf = this.device.createBuffer({
-      size: pixelBytes,
-      usage: gpuBuf.MAP_READ | gpuBuf.COPY_DST,
-    });
+    const gpu = resolveGpuBufferConstants();
+    const buffers = this.bufferPool.acquireAll(tileBufferBytes, pixelBytes, rowPlan.totalReadbackBytes);
+    let submitCompleted = false;
+    let outcome: DispatchReleaseOutcome = "ok";
 
     try {
-      this.device.queue.writeBuffer(uniformBuf, 0, uniformData);
-      this.device.queue.writeBuffer(tilesBuf, 0, tileData);
-      this.device.queue.writeBuffer(
-        srcBuf,
-        0,
-        request.srcRgba.buffer as ArrayBuffer,
-        request.srcRgba.byteOffset,
-        pixelBytes,
-      );
-      this.device.queue.writeBuffer(
-        dstBuf,
-        0,
-        request.dstRgba.buffer as ArrayBuffer,
-        request.dstRgba.byteOffset,
-        pixelBytes,
-      );
+      this.device.queue.writeBuffer(buffers.uniform.buffer, 0, uniformData);
+      this.device.queue.writeBuffer(buffers.tiles.buffer, 0, tileData);
+      for (const span of rowPlan.spans) {
+        this.device.queue.writeBuffer(
+          buffers.src.buffer,
+          span.srcOffsetBytes,
+          request.srcRgba.buffer as ArrayBuffer,
+          request.srcRgba.byteOffset + span.srcOffsetBytes,
+          span.byteLength,
+        );
+        this.device.queue.writeBuffer(
+          buffers.dst.buffer,
+          span.srcOffsetBytes,
+          request.dstRgba.buffer as ArrayBuffer,
+          request.dstRgba.byteOffset + span.srcOffsetBytes,
+          span.byteLength,
+        );
+      }
 
       const maxDimX = disjointTiles.reduce((m, t) => Math.max(m, t.width), 1);
       const maxDimY = disjointTiles.reduce((m, t) => Math.max(m, t.height), 1);
-      const bindGroup = this.device.createBindGroup({
-        layout: this.pipeline.getBindGroupLayout(0),
-        entries: [
-          { binding: 0, resource: { buffer: uniformBuf } },
-          { binding: 1, resource: { buffer: tilesBuf } },
-          { binding: 2, resource: { buffer: srcBuf } },
-          { binding: 3, resource: { buffer: dstBuf } },
-        ],
-      });
+      const bindGroup = this.bufferPool.getOrCreateBindGroup(buffers);
 
       const encoder = this.device.createCommandEncoder();
       const pass = encoder.beginComputePass();
@@ -470,21 +456,43 @@ export class WebGpuDirtyTileBackend implements DirtyTileCompositorBackend {
       pass.setBindGroup(0, bindGroup);
       pass.dispatchWorkgroups(Math.ceil(maxDimX / 8), Math.ceil(maxDimY / 8), disjointTiles.length);
       pass.end();
-      encoder.copyBufferToBuffer(dstBuf, 0, readbackBuf, 0, pixelBytes);
+      for (const span of rowPlan.spans) {
+        encoder.copyBufferToBuffer(
+          buffers.dst.buffer,
+          span.srcOffsetBytes,
+          buffers.readback.buffer,
+          span.readbackOffsetBytes,
+          span.byteLength,
+        );
+      }
       this.device.queue.submit([encoder.finish()]);
+      submitCompleted = true;
 
-      await readbackBuf.mapAsync(gpuMapRead);
-      const mapped = new Uint8Array(readbackBuf.getMappedRange());
-      request.dstRgba.set(mapped.subarray(0, pixelBytes), 0);
-      readbackBuf.unmap();
+      await buffers.readback.buffer.mapAsync(gpu.MAP_MODE_READ, 0, rowPlan.totalReadbackBytes);
+      if (buffers.readback.destroyed || this.disposed || this.lost) {
+        throw new Error("WebGPU compositor device lost or disposed");
+      }
+      buffers.readback.mapped = true;
+      const mapped = new Uint8Array(buffers.readback.buffer.getMappedRange(0, rowPlan.totalReadbackBytes));
+      for (const span of rowPlan.spans) {
+        request.dstRgba.set(
+          mapped.subarray(span.readbackOffsetBytes, span.readbackOffsetBytes + span.byteLength),
+          span.srcOffsetBytes,
+        );
+      }
+      buffers.readback.buffer.unmap();
+      buffers.readback.mapped = false;
       this.dispatches += 1;
       return disjointTiles.reduce((sum, t) => sum + t.width * t.height, 0);
+    } catch (err) {
+      outcome = submitCompleted ? "readback-error" : "submit-error";
+      throw err;
     } finally {
-      uniformBuf.destroy();
-      tilesBuf.destroy();
-      srcBuf.destroy();
-      dstBuf.destroy();
-      readbackBuf.destroy();
+      if (buffers.readback.mapped && !buffers.readback.destroyed) {
+        buffers.readback.buffer.unmap();
+        buffers.readback.mapped = false;
+      }
+      this.bufferPool.releaseAll(buffers, this.disposed || this.lost ? "submit-error" : outcome);
     }
   }
 
@@ -494,6 +502,7 @@ export class WebGpuDirtyTileBackend implements DirtyTileCompositorBackend {
 
   public dispose(): void {
     this.disposed = true;
+    this.bufferPool.destroyAll();
     this.onLostListeners.clear();
   }
 }

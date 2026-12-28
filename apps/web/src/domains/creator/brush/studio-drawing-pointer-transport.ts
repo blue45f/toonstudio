@@ -55,7 +55,10 @@ export interface StudioDrawingPointerFinishRequest {
 export interface StudioDrawingPointerTransportPorts {
   readonly getLastAuthoritativePointer: () => PointerEvent | null;
   readonly onAuthoritativeMove: (pointerEvent: PointerEvent) => void;
-  /** Pen-only, preview-only low-latency signal. It must never mutate durable stroke geometry. */
+  /**
+   * Preview-only low-latency signal. Pen attaches by default; touch/mouse opt in via
+   * `enableHighFreqPointerRawUpdate`. It must never mutate durable stroke geometry.
+   */
   readonly onRawPreviewMove: (pointerEvent: PointerEvent) => void;
   readonly onDiscard: () => void;
   readonly onFinish: (
@@ -67,6 +70,12 @@ export interface StudioDrawingPointerTransportPorts {
 export interface StudioDrawingPointerTransportEnvironment {
   readonly documentTarget?: StudioDrawingPointerVisibilityTarget | null;
   readonly windowTarget?: StudioDrawingPointerEventTarget | null;
+  /**
+   * Opt-in `pointerrawupdate` preview listener for active `touch` and `mouse` contacts.
+   * Defaults to `false` so pen-only high-frequency capture stays the default contract and
+   * touch/mouse avoid unnecessary main-thread traffic unless explicitly enabled.
+   */
+  readonly enableHighFreqPointerRawUpdate?: boolean;
 }
 
 export interface StartStudioDrawingPointerTransportInput {
@@ -117,6 +126,23 @@ const EMPTY_PORTS: StudioDrawingPointerTransportPorts = {
 
 /** A session with no end signal and no samples past this quiet window is treated as dead. */
 const STALE_STROKE_TAKEOVER_MS = 2000;
+
+function isExactSessionRawPointerEvent(
+  session: StudioStrokePointerSession,
+  event: PointerEvent
+): boolean {
+  return isStudioStrokePointerEvent(session, event)
+    && event.pointerType === session.pointerType;
+}
+
+function shouldAttachRawPreviewListener(
+  pointerType: StudioStrokePointerSession["pointerType"],
+  enableHighFreqPointerRawUpdate: boolean
+): boolean {
+  if (pointerType === "pen") return true;
+  if (!enableHighFreqPointerRawUpdate) return false;
+  return pointerType === "touch" || pointerType === "mouse";
+}
 
 function hasPointerCaptureSetter(value: unknown): value is StudioDrawingPointerCaptureTarget {
   if (!value || (typeof value !== "object" && typeof value !== "function")) return false;
@@ -381,14 +407,13 @@ export class StudioDrawingPointerTransportController {
         this.noteDeliveryAfterTerminalClaim();
         return;
       }
+      if (!isExactSessionRawPointerEvent(session, pointerEvent)) return;
       const claim = claimStudioStrokeMoveTransport(session, pointerEvent, "pointerrawupdate");
       this.session = claim.session;
       // Pointer Events guarantees rawupdate before its corresponding processed move. Keep this
       // channel visual-only: the later pointermove/coalesced batch remains the sole ink authority.
-      if (isStudioStrokePointerEvent(session, pointerEvent)) {
-        this.diagnostics.rawPreviewDeliveries += 1;
-        this.ports.onRawPreviewMove(pointerEvent);
-      }
+      this.diagnostics.rawPreviewDeliveries += 1;
+      this.ports.onRawPreviewMove(pointerEvent);
     };
     const onGlobalEnd: EventListener = (event) => {
       const pointerEvent = event as PointerEvent;
@@ -456,9 +481,15 @@ export class StudioDrawingPointerTransportController {
       if (windowTarget) {
         // Capture phase makes processed pointermove/coalesced samples authoritative before Konva.
         add(windowTarget, "pointermove", onGlobalMove, true);
-        // The high-rate listener exists only for an active pen contact and is removed on release.
-        // Mouse/touch keep the ordinary processed path, avoiding unnecessary main-thread traffic.
-        if (startedSession.pointerType === "pen") {
+        // The high-rate listener exists only for the active contact and is removed on release.
+        // Pen stays enabled by default; touch/mouse opt in via enableHighFreqPointerRawUpdate so
+        // default sessions avoid extra main-thread traffic while preserving the preview-only path.
+        if (
+          shouldAttachRawPreviewListener(
+            startedSession.pointerType,
+            this.environment.enableHighFreqPointerRawUpdate === true
+          )
+        ) {
           add(windowTarget, "pointerrawupdate", onGlobalRawPreviewMove, true);
         }
         add(windowTarget, "pointerup", onGlobalEnd, true);
