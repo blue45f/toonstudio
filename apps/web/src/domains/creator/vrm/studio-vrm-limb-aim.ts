@@ -18,7 +18,7 @@ export const LIMB_BONE_ORDER = [
 ] as const satisfies readonly VRMHumanBoneName[];
 type LimbBoneName = (typeof LIMB_BONE_ORDER)[number];
 
-const LIMB_CHILD_BONE: Record<LimbBoneName, VRMHumanBoneName> = {
+export const LIMB_CHILD_BONE: Record<LimbBoneName, VRMHumanBoneName> = {
   leftUpperArm: "leftLowerArm",
   rightUpperArm: "rightLowerArm",
   leftLowerArm: "leftHand",

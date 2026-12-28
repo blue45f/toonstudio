@@ -27,6 +27,7 @@ import {
 } from "./studio-vrm-limb-profile";
 
 import type { CostumeSlot, CostumeState } from "./studio-vrm-costume";
+import type { StudioVrmGarmentPoseRig } from "./studio-vrm-garment-directions";
 
 export const VRM_WARDROBE_VERSION = 2 as const;
 export const LEGACY_VRM_WARDROBE_VERSION = 1 as const;
@@ -253,6 +254,8 @@ export interface WardrobeMetrics {
   torso: BodySilhouette | null;
   /** 원본 상의가 피부를 대신하는 모델에서 단독 니트를 재단할 때만 쓰는 보조 단면. */
   readonly knitUnderlay?: BodySilhouette;
+  /** 원고의 관절 회전에서 재단에 쓸 팔다리 방향을 복원한다. */
+  readonly poseRig?: StudioVrmGarmentPoseRig;
   /**
    * 스킨 메시에서 실측한 팔다리 세그먼트별 둘레(반경 프로파일). 있으면 소매·바짓단·부츠 샤프트가
    * 뼈 길이 비례식이 아니라 실측 반경 위에 여유분을 얹어 재단된다. 측정 실패·부분 리그에서는

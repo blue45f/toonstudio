@@ -4,7 +4,10 @@ import { act, renderHook } from "@testing-library/react";
 import { expect, it } from "vitest";
 
 import { loadBundledCharacter } from "../vrm/studio-vrm-bundled-character.test-fixture";
-import { restoreStudioVrmBakedPose } from "../vrm/studio-vrm-pose-bake";
+import { createStudioVrmCapturedScene } from "../vrm/studio-vrm-captured-scene";
+import { inspectStudioVrmGarmentFit } from "../vrm/studio-vrm-garment-fit";
+import { applyPoserVisualState, POSE_PRESETS } from "../vrm/studio-vrm-poser-utils";
+import { bakeStudioVrmRuntimePose, restoreStudioVrmBakedPose } from "../vrm/studio-vrm-pose-bake";
 import {
   createStudioVrmSceneDocument,
   parseStudioVrmSceneDocument,
@@ -71,6 +74,46 @@ it("원래 상의를 가리거나 다시 보이고 여러 겹을 입혀도 장�
     expect(hook.result.current.wardrobeMetrics).toBeNull();
   } finally {
     hook.unmount();
+    VRMUtils.deepDispose(vrm.scene);
+  }
+});
+
+it.each(["sample.vrm", "AliciaSolid.vrm"])("%s에서 자세의 방향을 원고용 회전으로 저장해도 같은 품과 동작 여유가 남는다", async (file) => {
+  const vrm = await loadBundledCharacter(file);
+  try {
+    const base = createStudioVrmSceneDocument(file === "sample.vrm"
+      ? { source: "bundled", id: "sample-vrm", name: "루미" }
+      : { source: "bundled", id: "alicia", name: "아리시아" });
+    const measured = measureStudioVrmWardrobeMetrics(vrm);
+    // 편집기에서 다른 각도로 돌려둔 인물도 품을 결정할 때는 장면의 배치와 무관하게 정면을 쓴다.
+    vrm.scene.rotation.y += 0.78;
+    const read = createStudioBg3dActorWardrobeReader();
+    const state = { top: equip("shirt"), bottom: equip("pants") };
+    for (const id of ["default", "think", "cheer", "sit", "run", "present"]) {
+      const preset = POSE_PRESETS.find((pose) => pose.id === id)!;
+      applyPoserVisualState(vrm, { bones: preset.bones });
+      const before = inspectStudioVrmGarmentFit(state, measured, { bones: preset.bones });
+      const baked = bakeStudioVrmRuntimePose(vrm)!;
+      const bones = Object.fromEntries(Object.entries(baked.bones).map(([name, bone]) => [name, { rotation: bone.rotation! }]));
+      const captured = createStudioVrmCapturedScene({
+        ...base, pose: { ...base.pose, bones },
+        appearance: { ...base.appearance, wardrobe: serializeWardrobe(state, { autoHideOriginal: true }) },
+      }, base.presetSelection);
+      const stored = captured && serializeStudioVrmSceneDocument(captured);
+      const scene = stored && parseStudioVrmSceneDocument(stored);
+      if (!scene) throw new Error(`${id} 자세를 원고에서 복원하지 못했습니다.`);
+      const [source] = createStudioShared3dSceneSession([{
+        elementId: "model", scene, stageTransform: { position: [2, 0, -1], rotationY: Math.PI / 2 },
+      }]).characters;
+      if (!source) throw new Error("옷을 입힌 인물을 찾을 수 없습니다.");
+      const placed = read(source, measured).fit;
+      if (id === "default") expect(before.slots.top?.poseAllowanceM).toBeLessThan(0.001);
+      if (id === "cheer") expect(before.slots.top?.poseAllowanceM).toBeGreaterThan(0.01);
+      expect(placed?.slots, id).toEqual(before.slots);
+      expect(placed?.poseSignature, id).toBe(before.poseSignature);
+      expect(placed?.issues, id).toEqual(before.issues);
+    }
+  } finally {
     VRMUtils.deepDispose(vrm.scene);
   }
 });

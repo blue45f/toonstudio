@@ -38,6 +38,7 @@ import {
   type StudioVrmSkinnedGarmentReceipt,
 } from "./studio-vrm-skinned-garment";
 import { useStudioVrmBackpackStraps } from "./useStudioVrmBackpackStraps";
+import { measureStudioVrmGarmentPoseRig } from "./studio-vrm-garment-directions";
 import { paintStudioVrmGarmentSeams } from "./studio-vrm-garment-seams";
 import { useStudioVrmWardrobeHair } from "./useStudioVrmWardrobeHair";
 import type { StudioVrmGarmentFitReport } from "./studio-vrm-garment-fit";
@@ -578,9 +579,8 @@ export function measureStudioVrmWardrobeMetrics(vrm: VRM): WardrobeMetrics {
     // 함께 다시 재어지고, 새 metrics 객체가 워드로브 재생성(첨부 useMemo)을 그대로 트리거한다.
     limbs: measureLimbProfiles(vrm, { upperArm, lowerArm, upperLeg, lowerLeg }),
   });
-  return torso?.knitUnderlay ? { ...measured, knitUnderlay: torso.knitUnderlay } : measured;
+  return { ...measured, poseRig: measureStudioVrmGarmentPoseRig(vrm), knitUnderlay: torso?.knitUnderlay };
 }
-
 
 function createGarmentWeaveTexture(fabricId: WardrobeEquip["fabricId"]): THREE.DataTexture | null {
   return createStudioVrmGarmentWeaveNormalTexture(fabricId);

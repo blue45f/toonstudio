@@ -3,6 +3,7 @@ import {
   sampleBodySilhouette,
   type BodySilhouette,
 } from "./studio-vrm-body-silhouette";
+import { studioVrmGarmentDirections } from "./studio-vrm-garment-directions";
 import { limbProfilesSignature } from "./studio-vrm-limb-profile";
 import {
   inspectStudioVrmGarmentPoseEnvelope,
@@ -174,13 +175,18 @@ function hashSignature(value: string): string {
   return (hash >>> 0).toString(16).padStart(8, "0");
 }
 
+function garmentPose(bones: PoseBoneMap | null | undefined, metrics: WardrobeMetrics | null | undefined) {
+  const pose = metrics?.poseRig && bones ? studioVrmGarmentDirections(bones, metrics.poseRig) : bones;
+  return inspectStudioVrmGarmentPoseEnvelope(pose);
+}
+
 export function buildStudioVrmGarmentFitInputSignature(
   wardrobe: WardrobeState,
   metricsRaw: WardrobeMetrics | null | undefined,
   poseBones?: PoseBoneMap | null,
 ): string {
   const metrics = metricsRaw ? sanitizeWardrobeMetrics(metricsRaw) : null;
-  return garmentFitSignature(wardrobe, metrics, inspectStudioVrmGarmentPoseEnvelope(poseBones).signature);
+  return garmentFitSignature(wardrobe, metrics, garmentPose(poseBones, metricsRaw).signature);
 }
 
 function garmentFitSignature(
@@ -303,7 +309,7 @@ function evaluateGarmentFit(
   cuts: MeasuredCuts = new Map(),
   previousCuts?: MeasuredCuts,
 ): StudioVrmGarmentFitReport {
-  const poseEnvelope = inspectStudioVrmGarmentPoseEnvelope(bones);
+  const poseEnvelope = garmentPose(bones, metricsRaw);
   const metrics = metricsRaw ? sanitizeWardrobeMetrics(metricsRaw) : null;
   const signature = garmentFitSignature(wardrobe, metrics, poseEnvelope.signature);
   if (!metrics) {
