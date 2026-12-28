@@ -70,20 +70,23 @@ export function prepareSavedCharacterEdit(
     && !jsonStructuresEqual(before[field], after[field]));
   if (!owned.length && !items) return;
 
-  // 첫 자동 기록보다 일찍 복원하는 경우에만, 원고가 승인한 명령 직전의 화면을 원본으로 남긴다.
-  // 같은 모델을 다시 열어도 초기화된 이력은 다른 객체다.
-  const emptyHistory = h.fullStateHistoryRef?.current.index === -1 ? h.fullStateHistoryRef.current : null;
+  const historyRef = h.fullStateHistoryRef;
+  const generation = historyRef?.current.generation;
+  let firstApply = true;
   const change = (from: Stage, to: Stage, undo: boolean) => {
     const view = live.current;
-    if (view.session !== session) return;
     const host = view.host;
-    if (!undo && emptyHistory && host.fullStateHistoryRef.current === emptyHistory
+    const history = host.fullStateHistoryRef?.current;
+    if (view.session !== session || host.fullStateHistoryRef !== historyRef || history?.generation !== generation) return;
+    // 다음 변형을 열면 직전 화면의 자동 기록이 취소된다. 처음 적용할 때만 그 화면을 이력에 남긴다.
+    if (firstApply && !undo && history && (history.index === -1 || host.pendingStageCaptureRef.current === host.captureFullState)
       && host.vrm && host.vrmRef.current === host.vrm && host.installedModelId === host.activeModelId
       && !host.pendingPersistentIkCommandRef.current && !host.persistentIkReconciling && host.persistentIkCaptureIsReady()) {
       const original = cloneJsonCompatibleValue(host.captureRenderState);
       if (original.fingerOverrides) host.poseHandPolicyRef.current?.recordSnapshot(original.fingerOverrides);
-      host.fullStateHistoryRef.current = appendStudioVrmFullStateHistory(emptyHistory, original, emptyHistory.generation, host.activeModelId);
+      historyRef.current = appendStudioVrmFullStateHistory(history, original, history.generation, host.activeModelId);
     }
+    firstApply = false;
     if (undo) items?.undo(); else items?.apply();
     // 바뀐 뒤 별도로 조절한 조명이나 소품은 더 이상 이 명령이 되돌리지 않는다.
     owned = owned.filter(field => jsonStructuresEqual(view.stage[field], from[field]));

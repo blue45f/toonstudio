@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { act } from "@testing-library/react";
-import { expect, it } from "vitest";
+import { expect, it, vi } from "vitest";
 
 import { openStudio } from "../../vrm/studio-vrm-pose-history.test-fixture";
 import { createPropInstance, serializeVrmProps } from "../../vrm/studio-vrm-props";
@@ -62,8 +62,10 @@ it("기본 편집의 전체 변형은 손과 조명·배경·장면 소품을 �
   act(() => { owner.undo(); });
   check({ ...initial, materialFx: manual });
   refresh();
+  const beforeRedo = h().fullStateHistoryRef.current;
   act(() => { owner.redo(); });
   check({ ...target, materialFx: manual });
+  expect(h().fullStateHistoryRef.current).toBe(beforeRedo);
 }, 40_000);
 
 it("고급 편집에서도 장면을 완성한 뒤 원래 조명과 손을 한 번에 복원한다", async () => {
@@ -85,6 +87,12 @@ it("검증하지 못한 장면과 지난 편집 세션은 인물과 소품을 �
   ];
   for (const state of invalid) expect(prepareSavedCharacterEdit(h(), state, live, session)).toBe(false);
   expect(prepareSavedCharacterEdit(h(), target, live, {})).toBe(false);
+  const edit = prepareSavedCharacterEdit(h(), target, live, session);
+  if (!edit) throw new Error("전체 변형을 준비하지 못했습니다.");
+  act(() => h().resetFullStateHistory());
+  const history = h().fullStateHistoryRef.current;
+  act(() => edit.apply());
+  expect(h().fullStateHistoryRef.current).toBe(history);
   check(initial);
 }, 40_000);
 
@@ -97,6 +105,32 @@ it("전체 변형 직후 자동 기록을 기다리지 않고 실행 취소·다
   check(initial);
   await redo();
   check(target);
+}, 40_000);
+
+it("자동 기록 전에 연달아 변형을 열어도 직전의 손 소품과 조명을 한 단계씩 되돌리고 다시 실행한다", async () => {
+  const { h, initial, target, restore, check, undo, redo } = await workspace(true);
+  // 두 번째 변형이 시작 화면과 같아도 중간에 연 변형은 별도 명령이다.
+  vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+  try {
+    await restore();
+    check(target);
+    await restore(initial);
+    check(initial);
+    expect(h().canUndo).toBe(true);
+    act(() => h().doUndo());
+    check(target);
+  } finally {
+    vi.useRealTimers();
+  }
+  await undo();
+  check(initial);
+  expect(h().canUndo).toBe(false);
+  await redo();
+  check(target);
+  await redo();
+  check(initial);
+  expect(h().canRedo).toBe(false);
+  expect(h().fullStateHistoryRef.current.entries).toHaveLength(3);
 }, 40_000);
 
 it("새 장면의 첫 자동 기록 전에 전체 변형을 열면 이전 장면 대신 새 원본과 결과만 이력에 남긴다", async () => {
