@@ -58,9 +58,14 @@ for (const [workflow, jobId, timeout, runner = "ubuntu-24.04"] of [
     if (workflow !== "feedback-community-validation") assert.doesNotMatch(read(workflow), /continue-on-error/u);
   });
 }
-test("KMAS는 Chromium 시스템 의존성을 설치하고 실제 경로 검사를 실행한다", () => {
+test("KMAS는 Chromium 캐시 적중 시 install-deps, 미적중 시 전체 설치를 실행하고 실제 경로 검사를 유지한다", () => {
   const steps = parse(read("kmas-reference-library")).jobs.references.steps;
-  const install = steps.findIndex((step) => step.run === "pnpm exec playwright install --with-deps chromium");
+  const install = steps.findIndex(
+    (step) => typeof step.run === "string"
+      && step.run.includes("steps.playwright-cache.outputs.cache-hit")
+      && step.run.includes("pnpm exec playwright install-deps chromium")
+      && step.run.includes("pnpm exec playwright install --with-deps chromium"),
+  );
   const browser = steps.findIndex((step) => step.run === "pnpm exec playwright test --config config/playwright/playwright.references.config.ts");
   assert(install >= 0 && install < browser);
   assert.equal(steps[install].if, undefined);
