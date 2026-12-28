@@ -38,6 +38,14 @@ export function useStudioCharacterAssets(h: StudioVrmPoserHost, authoring: Chara
   const pending = useRef(false);
   const listVersion = useRef(0);
   const bound = useRef<StudioCharacterAsset | null>(null);
+  // 소품은 컷의 장착 정보다. 같은 모델을 다시 설치하지 않고 원고만 바꿀 때도 인물별로 분리한다.
+  const attachments = useRef(new Map<string, Pick<StudioVrmPoserHost, "vrmPropItems" | "selectedVrmPropUid">>());
+  useLayoutEffect(() => { attachments.current.clear(); }, [open, h.vrm, h.initialScene]);
+  useLayoutEffect(() => {
+    if (open && activeId && authoring.hydrated) {
+      attachments.current.set(activeId, { vrmPropItems: h.vrmPropItems, selectedVrmPropUid: h.selectedVrmPropUid });
+    }
+  }, [open, activeId, authoring.hydrated, h.vrmPropItems, h.selectedVrmPropUid, h.vrm, h.initialScene]);
   const library: readonly VrmLibraryEntry[] = h.libraryEntries ?? [];
   const model = library.find(entry => entry.id === h.activeModelId);
 
@@ -108,6 +116,12 @@ export function useStudioCharacterAssets(h: StudioVrmPoserHost, authoring: Chara
       if (!document || document.model.assetId !== target.id) throw new Error(bt("저장한 캐릭터 문서를 확인할 수 없어요.", "The saved character document could not be verified."));
       if (owner.current !== authoring.authority) return false;
       if (target.id !== model?.id) h.loadModelFromLibraryEntry(target);
+      else if (asset.documentId !== activeId) {
+        const prior = attachments.current.get(asset.documentId);
+        h.resetFullStateHistory();
+        h.setVrmPropItems(prior?.vrmPropItems ?? []);
+        h.setSelectedVrmPropUid(prior?.selectedVrmPropUid ?? null);
+      }
       select(asset);
       return true;
     } catch (cause) {
