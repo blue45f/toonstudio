@@ -251,6 +251,8 @@ export interface WardrobeMetrics {
    * 여유분을 얹어 재단된다. 측정 실패·부분 리그에서는 null이고 재단은 골격 폴백을 쓴다.
    */
   torso: BodySilhouette | null;
+  /** 원본 상의가 피부를 대신하는 모델에서 단독 니트를 재단할 때만 쓰는 보조 단면. */
+  readonly knitUnderlay?: BodySilhouette;
   /**
    * 스킨 메시에서 실측한 팔다리 세그먼트별 둘레(반경 프로파일). 있으면 소매·바짓단·부츠 샤프트가
    * 뼈 길이 비례식이 아니라 실측 반경 위에 여유분을 얹어 재단된다. 측정 실패·부분 리그에서는
@@ -783,7 +785,7 @@ export type GarmentShape =
       profile: readonly { radius: number; y: number; depth?: number; centerX?: number; centerZ?: number }[];
       /** 깃까지 이어 짠 옷에서 품과 배색의 기준이 되는 몸판 윗선. */
       bodyTopY?: number;
-      /** 민소매 어깨끈의 위치를 정하는 두 위팔 관절 사이 거리. */
+      /** 민소매 어깨끈과 니트 소매선의 위치를 정하는 두 위팔 관절 사이 거리. */
       shoulderSpan?: number;
       segments?: number;
       detail?: GarmentPanelDetail;
@@ -1391,7 +1393,8 @@ export function buildGarmentParts(
       const measured = m.limbs?.[s].lowerArm;
       const wrist = measured ? fittedLimbCuffRadius(measured, radius, coverage, cut.clearanceM * limbEaseFactor * f)
         : Math.min(radius, Math.max(0.022, m.lowerArm[s].len * 0.116) + limbClearance);
-      const cuff = robe ? radius * 1.41 : wrist;
+      // 로브는 팔의 실제 둘레를 잰 쪽만 소매를 덜 벌려 손을 보인다. 골격으로 추정한 소매는 넓은 종 모양을 유지한다.
+      const cuff = robe ? radius * (measured ? 1.41 : 1.7) : wrist;
       parts.push(limbSleeve(lower, m.lowerArm[s], { coverage, r: radius, flare: cuff / radius, roughness }));
       if (robe || steel) parts.push({
         bone: lower, shape: { kind: "torus", r: cuff, tube: 0.0055 }, align: m.lowerArm[s].axis,

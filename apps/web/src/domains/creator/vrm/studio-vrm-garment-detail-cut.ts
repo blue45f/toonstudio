@@ -104,7 +104,8 @@ export function drapeKnitArmhole(
     const t = (ring.y - hips) / height;
     if (t < 0.44) continue;
     const rise = 0.86 + (t - 0.42) * 0.74;
-    const taper = 1 - (t - 0.675) * 0.56;
+    // 소매가 감싸는 위팔 쪽은 겨드랑이 폭을 그대로 늘리지 않고 쇄골 쪽으로 조금씩 더 좁힌다.
+    const taper = 1 - (t - 0.675) * 0.56 - 1.62 * Math.max(0, t - 0.74) ** 2;
     const radius = sleeve * Math.min(0.98, rise, taper);
     if (ring.radius >= radius) continue;
     ring.depth *= ring.radius / radius;
@@ -172,14 +173,14 @@ export function sweaterPanels(shell: GarmentPart, m: WardrobeMetrics, layered: b
   const w = m.shoulderW;
   const zScale = shell.squash?.[2] ?? 1;
   const shoulder = Math.max(top.radius + Math.abs(top.centerX ?? 0), w * 0.613);
-  const radius = Math.max(chest.radius, shoulder, w * 0.716);
+  const rounded = !layered && m.torso?.rings.some(section => section.outerEllipse);
+  const radius = Math.max(chest.radius, shoulder, w * (rounded ? 0.664 : 0.716));
   const chestDepth = chest.radius * (chest.depth ?? 1) / radius;
   const depth = Math.min(w * 0.41, Math.max(w * 0.35, top.radius * (top.depth ?? 1) * zScale));
   const centerZ = Math.max(-w * 0.04, Math.min(w * 0.04, top.centerZ ?? 0));
   const centerY = shell.offset[0] * m.up[0] + shell.offset[1] * m.up[1] + shell.offset[2] * m.up[2];
   const neck = m.spineToNeck - centerY;
   const rise = m.spineToNeck * 0.09;
-  const rounded = !layered && m.torso?.rings.some(section => section.outerEllipse);
   const ring = (y: number, x: number, z: number, shift = 0) =>
     m.torso ? { y, radius: x, depth: z / (x * zScale), centerZ: shift } : { y, radius: x };
   const knit: GarmentPart = {
@@ -187,13 +188,28 @@ export function sweaterPanels(shell: GarmentPart, m: WardrobeMetrics, layered: b
     // 골반부터 가슴까지의 스킨 구간은 그대로 두고 나머지 깃은 가슴을 따라간다.
     skinJointRange: [bottom.y, top.y],
     shape: {
-      ...shell.shape, bodyTopY: top.y,
+      ...shell.shape, bodyTopY: top.y, ...(rounded ? { shoulderSpan: w } : {}),
       profile: [
         ...profile.slice(0, -2),
         m.torso ? { ...chest, radius, depth: chestDepth } : chest,
+        ...(rounded && radius > shoulder ? [1 / 3, 2 / 3].map(t => {
+          const width = radius + (shoulder - radius) * t * (0.42 + 0.58 * t);
+          return ring(
+            chest.y + (top.y - chest.y) * t, width,
+            radius * chestDepth * zScale * (1 - t) + depth * t,
+            (chest.centerZ ?? 0) * (1 - t) + centerZ * t,
+          );
+        }) : []),
         ring(top.y, shoulder, depth, centerZ),
-        ring((top.y + neck) / 2, shoulder * (rounded ? 0.91 : 0.97), depth * 0.92, centerZ * 0.6),
-        ring(neck, shoulder * (rounded ? 0.744 : 0.946), depth * 0.82, centerZ * 0.3),
+        ...(rounded ? [
+          ring(top.y * 0.75 + neck * 0.25, shoulder * 0.983, depth * 0.96, centerZ * 0.8),
+          ring((top.y + neck) / 2, shoulder * 0.956, depth * 0.92, centerZ * 0.6),
+          ring(top.y * 0.25 + neck * 0.75, shoulder * 0.912, depth * 0.875, centerZ * 0.45),
+          ring(neck, shoulder * 0.846, depth * 0.82, centerZ * 0.3),
+        ] : [
+          ring((top.y + neck) / 2, shoulder * 0.97, depth * 0.92, centerZ * 0.6),
+          ring(neck, shoulder * 0.946, depth * 0.82, centerZ * 0.3),
+        ]),
         ring(neck + rise * 0.16, w * 0.42, w * 0.28),
         ring(neck + rise * 0.29, w * 0.33, w * 0.268),
         ring(neck + rise * 0.4, w * 0.28, w * 0.262),

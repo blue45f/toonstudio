@@ -5,14 +5,14 @@ import { bodySilhouetteSignature, buildBodySilhouette } from "./studio-vrm-body-
 import { studioVrmGarmentPartMatrix } from "./studio-vrm-garment-part-frame";
 import { buildGarmentParts } from "./studio-vrm-wardrobe";
 import { buildStudioVrmGarmentGeometry } from "./studio-vrm-skinned-garment";
+import { isStudioAuthoredAttachment } from "./studio-vrm-authored-attachment";
+import { measureStudioVrmWardrobeMetrics } from "./StudioVrmWardrobePropsProjection";
 import {
-  isStudioAuthoredAttachment,
   buildTorsoMeasureFrame,
-  measureStudioVrmWardrobeMetrics,
   pickDominantSkinInfluence,
   projectTorsoSample,
   torsoVertexStride,
-} from "./StudioVrmWardrobePropsProjection";
+} from "./studio-vrm-wardrobe-surface";
 
 import type { BodySilhouetteSample } from "./studio-vrm-body-silhouette";
 import type { VRM, VRMHumanBoneName } from "@pixiv/three-vrm";

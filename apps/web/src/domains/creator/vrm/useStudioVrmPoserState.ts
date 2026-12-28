@@ -35,12 +35,12 @@ import type {
 import type {
   StudioVrmCostumeMeshEntry,
 } from "./studio-vrm-costume-runtime";
+import { useStudioVrmWardrobeFit } from "./useStudioVrmWardrobeFit";
 import {
   createStudioVrmCreativeSqliteRepository,
   type StudioVrmCreativeSqliteRepository,
 } from "./studio-vrm-creative-sqlite-repository";
 import {
-  createStudioVrmGarmentFitReader,
   type StudioVrmGarmentEvaluationReceipt,
 } from "./studio-vrm-garment-fit";
 import {
@@ -127,7 +127,6 @@ import {
 } from "./studio-vrm-tracking-quality";
 import {
   serializeWardrobe,
-  type WardrobeMetrics,
   type WardrobeSlot,
   type WardrobeState,
 } from "./studio-vrm-wardrobe";
@@ -452,14 +451,13 @@ export function useStudioVrmPoserState({
   const [selectedCostumeKey, setSelectedCostumeKey] = useState<string | null>(null);
   // 실장착 워드로브(studio-vrm-wardrobe) — 슬롯별 장착 + 모델 실측 치수.
   const [wardrobeState, setWardrobeState] = useState<WardrobeState>({});
-  const [wardrobeMetrics, setWardrobeMetrics] = useState<WardrobeMetrics | null>(null);
   const [wardrobeSurfaceReceipts, setWardrobeSurfaceReceipts] =
     useState<Partial<Record<WardrobeSlot, StudioVrmWardrobeSurfaceReceipt>>>({});
   const [propRigMetrics, setPropRigMetrics] = useState<VrmPropRigMetrics>(DEFAULT_VRM_PROP_RIG_METRICS);
   const effectivePropRigMetrics = useMemo(() => scaleVrmPropRigMetrics(propRigMetrics, bodyScale), [propRigMetrics, bodyScale]);
   const [wardrobeAutoHide, setWardrobeAutoHide] = useState(true);
-  const [readGarmentFit] = useState(createStudioVrmGarmentFitReader);
-  const wardrobeFitReport = readGarmentFit(wardrobeState, wardrobeMetrics, customBones);
+  const { wardrobeMetrics, setWardrobeMetrics, wardrobeFitReport } =
+    useStudioVrmWardrobeFit(wardrobeState, wardrobeAutoHide, customBones);
   const wardrobeAuthoredIdentity = JSON.stringify(serializeWardrobe(wardrobeState, { autoHideOriginal: wardrobeAutoHide }) ?? null);
   const wardrobeInteractionLocked = isCapturing || broadcastPreviewActive;
 

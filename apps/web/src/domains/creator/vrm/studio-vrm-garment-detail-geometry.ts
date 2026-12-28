@@ -331,9 +331,26 @@ export function buildGarmentDetail(shape: GarmentShell, detail: GarmentPanelDeta
         }, side < 0);
       }
       break;
-    case "knit-hem":
+    case "knit-hem": {
       band(0, 0.072, 0.7);
+      // 단독 스웨터의 배색선은 소매부터 목 옆까지 이어진다. 시보리와 같은 소매 재질로 함께 그린다.
+      const { shoulderSpan: shoulder, bodyTopY } = shape;
+      if (!shoulder || bodyTopY === undefined) break;
+      const collar = shape.profile.find(p => p.y > bodyTopY && p.radius <= shoulder * 0.42);
+      if (!collar) break;
+      const start = 0.64;
+      const end = (collar.y - bottom) / height;
+      const course = rows(start, end, 14);
+      for (const side of sides) {
+        grid(course.length - 1, 24, (i, u) => {
+          const t = course[i]!;
+          const span = 0.04 + 0.94 * ((t - start) / (end - start)) ** 0.72;
+          const angle = side * (Math.PI / 2 + (2 * u - 1) * span);
+          return surface(t, angle, lift * (0.85 + 0.22 * Math.sin(Math.PI * u)));
+        }, side < 0, (i, u) => [(course[i]! - start) / (end - start), u]);
+      }
       break;
+    }
     case "zip-tape":
     case "zip-teeth": {
       const zipper = detail === "zip-teeth";
@@ -356,8 +373,9 @@ export function buildGarmentDetail(shape: GarmentShell, detail: GarmentPanelDeta
       });
       break;
     case "rib-lines":
-      for (const [base, size] of [[0.585, 0.016], [0.631, 0.037], [0.698, 0.012]] as const) {
-        grid(3, 64, (i, u) => surface(base + 0.035 * Math.abs(Math.sin(turn * u)) + size * i / 3, turn * u, lift));
+      // 배색선은 양쪽 소매 아래로 통과한다. 중심에서는 각지지 않게 이어 준다.
+      for (const [base, size] of [[0.585, 0.008], [0.603, 0.019]] as const) {
+        grid(3, 64, (i, u) => surface(base + 0.014 * Math.sin(turn * u) ** 2 + size * i / 3, turn * u, lift));
       }
       break;
     case "seat-inset": {
