@@ -1106,6 +1106,8 @@ apps/web/src/domains/creator/panel-detect/ui/panel-import-copy.test.ts
 apps/web/src/domains/creator/panel-detect/ui/panel-import-i18n-contract.test.ts
 apps/web/src/domains/creator/panel-detect/ui/panel-import-styles.test.ts
 apps/web/src/domains/creator/panel-detect/ui/panel-import-translation-privacy.test.tsx
+apps/web/src/domains/creator/planning/StudioEpisodeStoryPage.opening.test.tsx
+apps/web/src/domains/creator/planning/StudioProjectStoryPlanning.handoff.test.tsx
 apps/web/src/domains/creator/planning/story-beats/StoryBeatStoryAtelierWorkbench.test.tsx
 apps/web/src/domains/creator/planning/story-beats/StoryScriptHelperControls.test.tsx
 apps/web/src/domains/creator/planning/story-beats/StorySheetImageExport.test.tsx
@@ -1125,6 +1127,8 @@ apps/web/src/domains/creator/planning/story-continuation.test.ts
 apps/web/src/domains/creator/planning/story-panel-count.test.ts
 apps/web/src/domains/creator/planning/studio-cut-insert-search.test.ts
 apps/web/src/domains/creator/planning/studio-episode-continuation.test.ts
+apps/web/src/domains/creator/planning/studio-episode-document-handoff.test.ts
+apps/web/src/domains/creator/planning/studio-planning-connection.test.ts
 apps/web/src/domains/creator/presentation-ooxml/pptx-ooxml/ooxml-pptx.test.tsx
 apps/web/src/domains/creator/production-hub
 apps/web/src/domains/creator/production-hub/ProductionContractReview.test.tsx
