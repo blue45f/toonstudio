@@ -52,7 +52,7 @@ describe("인물과 장면 소품 배치", () => {
       const choose = scene().getByRole("button", { name: label });
       fireEvent.click(choose);
       expect(choose.getAttribute("aria-pressed")).toBe("true");
-      expect(scene().getByText("인물을 원고에 저장해요. 같은 인물과 가구로 작업한 초안이 있으면 이어서 열어요.")).toBeTruthy();
+      expect(scene().getByText("인물을 원고에 저장해요. 이 탭에 같은 인물과 가구의 초안이 있으면 이어서 열어요. 가구는 장면을 원고에 적용해야 저장돼요.")).toBeTruthy();
       expect(onPlaceWithProp).not.toHaveBeenCalled();
       const confirm = scene().getByRole("button", { name: "저장하고 장면에 놓기" });
       fireEvent.click(confirm);

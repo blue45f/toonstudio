@@ -6,6 +6,7 @@ import { studioFloorPropId } from "../../contracts/studio-floor-prop";
 import { STUDIO_FOCUS_RING } from "../../studio-panel-ui";
 import { acquireStudioVrmPropAsset } from "../../vrm/studio-vrm-prop-asset-runtime";
 import { handPropLabel } from "../../vrm/studio-vrm-prop-hands";
+import { studioFurnitureSaveNotice } from "../../vrm/studio-vrm-scene-objects";
 import { isStudioVrmPropSelectable } from "../../vrm/studio-vrm-prop-quality-policy";
 import { propDefById, type PropInstance } from "../../vrm/studio-vrm-props";
 import {
@@ -150,7 +151,7 @@ export default function CharacterFurniturePlacement({ items, onPlace }: {
         <FurniturePreview key={selected.id} item={selected} label={label} />
         <p id={description} className="leading-relaxed text-fg-2">
           <strong className="text-fg">{label}</strong>
-          {" · "}{bt("인물을 원고에 저장해요. 같은 인물과 가구로 작업한 초안이 있으면 이어서 열어요.", "Save the character to the manuscript and open the scene. Resume a draft with this character and furniture if available.")}
+          {" · "}{studioFurnitureSaveNotice(bt)}
         </p>
         <button type="button" ref={confirm} aria-describedby={description}
           className={cn("min-h-11 min-w-11 rounded-xl bg-accent px-2 py-1 font-bold text-on-accent hover:bg-accent-hover", STUDIO_FOCUS_RING)}

@@ -10,7 +10,7 @@ import { useStudioVrmBilingual } from "./studio-vrm-i18n";
 import { handPropLabel } from "./studio-vrm-prop-hands";
 import { isStudioVrmPropSelectable } from "./studio-vrm-prop-quality-policy";
 import { PROP_CATEGORY_LABELS, VRM_PROPS, type PropCategory, type PropDef, type PropInstance } from "./studio-vrm-props";
-import { isStudioSceneOnlyProp } from "./studio-vrm-scene-objects";
+import { isStudioSceneOnlyProp, studioFurnitureSaveNotice } from "./studio-vrm-scene-objects";
 import { CatalogButton } from "./StudioVrmPropHands";
 
 import { isImeKeyboardEvent } from "@/shared/lib/palette-ime-guard";
@@ -91,7 +91,7 @@ function ConfirmScenePlacement({ selection, label, onCancel, onPlace }: {
       className="mt-2 space-y-2 rounded-lg border border-accent/50 bg-accent-soft p-2 text-fg">
       <p id={description} className="leading-relaxed">
         <strong className="block">{label}</strong>
-        {bt("인물을 원고에 저장해요. 같은 인물과 가구로 작업한 초안이 있으면 이어서 열어요.", "Save the character to the manuscript and open the scene. Resume a draft with this character and furniture if available.")}
+        {studioFurnitureSaveNotice(bt)}
       </p>
       <div className="flex flex-wrap gap-1.5">
         <button type="button" ref={cancel} onClick={close} onKeyDown={escape} aria-describedby={description}

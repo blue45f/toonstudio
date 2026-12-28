@@ -110,7 +110,7 @@ describe("포즈 다듬기 옆의 가구 배치", () => {
       const confirm = button(submit);
       const description = document.getElementById(confirm.getAttribute("aria-describedby") ?? "");
       expect(description?.textContent).toContain(name);
-      expect(description?.textContent).toContain("인물을 원고에 저장해요. 같은 인물과 가구로 작업한 초안이 있으면 이어서 열어요.");
+      expect(description?.textContent).toContain("인물을 원고에 저장해요. 이 탭에 같은 인물과 가구의 초안이 있으면 이어서 열어요. 가구는 장면을 원고에 적용해야 저장돼요.");
       fireEvent.click(confirm);
       fireEvent.click(confirm);
       expect(place).toHaveBeenCalledExactlyOnceWith(entry);
