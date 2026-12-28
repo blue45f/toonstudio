@@ -1,5 +1,5 @@
 import { ArrowRight, ChevronDown } from "lucide-react";
-import type { CSSProperties } from "react";
+import { useState, type CSSProperties } from "react";
 import { Link } from "react-router-dom";
 
 import { LESSONS } from "./learning-content";
@@ -28,6 +28,7 @@ import "./learning-library-cards.css";
 
 const lessonUrl = (id: string) => `/learn/lessons/${encodeURIComponent(id)}`;
 const pathUrl = (id: string) => `/learn/paths/${encodeURIComponent(id)}`;
+const LEARN_START_DESK_ART_SRC = "/brand/atelier-editorial/home-daylight-desk.webp";
 
 type InkVarStyle = CSSProperties & {
   "--ink-i"?: number;
@@ -63,10 +64,10 @@ export function LessonLibraryCard({
             {STATUS_LABELS[state]}
           </span>
         </div>
-        <h3>
+        <h3 className="[word-break:keep-all]">
           <Link to={lessonUrl(lesson.id)}>{lesson.title}</Link>
         </h3>
-        <div className="learn-card-outcome">
+        <div className="learn-card-outcome [word-break:keep-all]">
           <strong>{bt("완성할 것", "You’ll make")}</strong>
           <span>{meta.outcome}</span>
         </div>
@@ -104,7 +105,7 @@ export function LessonLibraryCard({
         </details>
         <div className="learn-card-bottom">
           <Link
-            className="ink-arrow"
+            className="ink-arrow min-h-11 [word-break:keep-all]"
             to={lessonUrl(lesson.id)}
             aria-label={`${lesson.title} ${state === "completed" ? "복습" : state === "in-progress" ? "계속 학습" : "시작"}`}
           >
@@ -156,7 +157,7 @@ export function SkillCard({
   return (
     <article className="learn-skill-card ink-frame">
       <div>
-        <h3>
+        <h3 className="[word-break:keep-all]">
           <SkillIcon size={16} aria-hidden="true" className="learn-skill-icon" />
           {skill.label}
         </h3>
@@ -164,7 +165,7 @@ export function SkillCard({
           {skill.completed}/{skill.total}
         </strong>
       </div>
-      <p>{skill.description}</p>
+      <p className="[word-break:keep-all]">{skill.description}</p>
       <progress
         className="sr-only"
         value={skill.completed}
@@ -184,19 +185,19 @@ export function SkillCard({
         ) : null}
       </div>
       {nextLesson ? (
-        <p className="learn-skill-next">
+        <p className="learn-skill-next [word-break:keep-all]">
           <span>다음에 추천</span>
-          <Link className="ink-arrow" to={lessonUrl(nextLesson.id)}>
+          <Link className="ink-arrow min-h-11" to={lessonUrl(nextLesson.id)}>
             {nextLesson.title}
             <ArrowRight size={14} aria-hidden="true" />
           </Link>
         </p>
       ) : (
-        <p className="learn-skill-next">
+        <p className="learn-skill-next [word-break:keep-all]">
           <span>이 역량의 모든 강좌를 완료했어요</span>
         </p>
       )}
-      <button type="button" onClick={() => onBrowse(skill.id)}>
+      <button type="button" className="min-h-11 [word-break:keep-all]" onClick={() => onBrowse(skill.id)}>
         {skill.label} 강좌 보기
       </button>
     </article>
@@ -215,6 +216,7 @@ export function PathCard({
 }) {
   const pathIndex = LEARNING_PATHS.indexOf(path);
   const stats = getPathStats(path, store.progress);
+  const [startArtFailed, setStartArtFailed] = useState(false);
   const stepCount = Math.max(path.lessonIds.length, 2);
   const svgWidth = 220;
   const startX = 10;
@@ -232,23 +234,40 @@ export function PathCard({
       style={learningPathTintStyle(path.id)}
     >
       <div className="learn-path-card-top">
-        <span className="learn-path-index">
+        <span className="learn-path-index tabular-nums">
           {String(pathIndex + 1).padStart(2, "0")}
         </span>
         {recommended && (
-          <span className="learn-recommended-label">내 추천 경로</span>
+          <span className="learn-recommended-label [word-break:keep-all]">내 추천 경로</span>
         )}
         {stats.percent === 100 && (
-          <span className="learn-status learn-status-completed">완료한 경로</span>
+          <span className="learn-status learn-status-completed [word-break:keep-all]">완료한 경로</span>
         )}
       </div>
-      <p className="learn-eyebrow">
+      {recommended && !startArtFailed ? (
+        <div className="mb-3" data-learn-path-start-art="true">
+          <img
+            src={LEARN_START_DESK_ART_SRC}
+            alt=""
+            width={1280}
+            height={720}
+            loading="lazy"
+            decoding="async"
+            onError={() => setStartArtFailed(true)}
+            onLoad={(event) => {
+              if (event.currentTarget.naturalWidth === 0) setStartArtFailed(true);
+            }}
+            className="aspect-video w-full rounded-xl object-cover outline-1 -outline-offset-1 outline-black/10 dark:outline-white/10 [[data-theme=light]_&]:outline-black/10 [[data-theme=dark]_&]:outline-white/10"
+          />
+        </div>
+      ) : null}
+      <p className="learn-eyebrow tabular-nums [word-break:keep-all]">
         {LEVEL_LABELS[path.level]} · {path.lessonIds.length}개 강좌
       </p>
-      <h3>
+      <h3 className="[word-break:keep-all]">
         <Link to={pathUrl(path.id)}>{path.title}</Link>
       </h3>
-      <p>{path.summary}</p>
+      <p className="line-clamp-2 [word-break:keep-all]">{path.summary}</p>
 
       <svg
         className="learn-path-step-track"
@@ -293,9 +312,9 @@ export function PathCard({
         })}
       </svg>
 
-      <div className="learn-path-outcome">
+      <div className="learn-path-outcome [word-break:keep-all]">
         <strong>경로 결과물</strong>
-        <span>{path.outcome}</span>
+        <span className="line-clamp-2">{path.outcome}</span>
       </div>
       <div className="learn-path-progress">
         <div className="tabular-nums">
@@ -324,7 +343,7 @@ export function PathCard({
             ? ` · 남은 ${stats.remainingMinutes}분`
             : ""}
         </span>
-        <Link className="ink-arrow" to={pathUrl(path.id)}>
+        <Link className="ink-arrow min-h-11 [word-break:keep-all]" to={pathUrl(path.id)}>
           경로 보기
           <ArrowRight size={15} aria-hidden="true" />
         </Link>

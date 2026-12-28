@@ -279,7 +279,7 @@ const WARMUP_CHIP_CLASS = cn(
   "pointer-events-none fixed left-4 z-[90] flex w-max items-center gap-2.5 border border-line bg-panel text-sm text-fg-2 shadow-md",
   "bottom-[calc(max(1rem,var(--immersive-dock-clearance,0px),calc(var(--studio-mobile-dock-measured-height,0px)+0.75rem))+env(safe-area-inset-bottom))] max-w-[min(24rem,calc(100vw-2rem))] rounded-2xl px-4 py-2",
   "max-md:bottom-[max(var(--site-float-base),calc(var(--immersive-dock-clearance,0px)+env(safe-area-inset-bottom)),calc(var(--studio-mobile-dock-measured-height,0px)+0.75rem+env(safe-area-inset-bottom)))] max-md:left-3 max-md:max-w-[calc(100vw-0.75rem-max(0.75rem,var(--site-float-column)))] max-md:rounded-[1.25rem] max-md:px-3",
-  "max-sm:top-[calc(max(var(--site-header-height,3.75rem),var(--layout-workspace-topbar,4rem))+0.5rem+env(safe-area-inset-top))] max-sm:right-3 max-sm:bottom-auto max-sm:left-auto max-sm:max-w-[calc(100vw-1.5rem)] max-sm:rounded-full max-sm:px-3 max-sm:py-1.5 max-sm:text-xs",
+  "max-sm:top-[calc(max(var(--site-header-height,3.75rem),var(--layout-workspace-topbar,4rem))+0.25rem+env(safe-area-inset-top))] max-sm:right-2 max-sm:bottom-auto max-sm:left-auto max-sm:max-w-[min(11rem,calc(100vw-12.5rem))] max-sm:gap-1.5 max-sm:rounded-full max-sm:px-2 max-sm:py-1 max-sm:text-[11px] max-sm:leading-4 max-sm:tracking-tight",
 );
 
 /**
@@ -309,7 +309,7 @@ function ServiceWarmupNotice({ immersive }: { readonly immersive: boolean }) {
         aria-hidden="true"
         className="size-1.5 shrink-0 rounded-full bg-fg-3/70"
       />
-      <span className="min-w-0 break-keep [word-break:keep-all]">
+      <span className="min-w-0 break-keep [word-break:keep-all] max-sm:truncate">
         <strong className="font-normal text-fg-2">{bt("온라인 기능을 연결하는 중이에요.", "Connecting online features.")}</strong>{" "}
         <span className="sr-only">{bt("탐색과 로컬 작업은 지금 바로 할 수 있어요.", "You can browse and work locally right now.")}</span>
       </span>

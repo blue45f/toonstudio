@@ -11,18 +11,29 @@ import {
   AlignStartVertical,
   AlignVerticalSpaceAround,
   ArrowDown,
+  ArrowDownLeft,
+  ArrowDownRight,
   ArrowUp,
+  ArrowUpLeft,
+  ArrowUpRight,
   BringToFront,
   Check,
   CopyPlus,
+  EyeOff,
+  ListOrdered,
   MessageSquareText,
   PenLine,
   SlidersHorizontal,
   Trash2,
   type LucideIcon,
 } from "lucide-react";
-import { memo, useEffect, useRef, useState } from "react";
+import { memo, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
+
+import {
+  getStudioFocusQuickControlsSnapshot,
+  subscribeStudioFocusQuickControls,
+} from "../studio-shell/studio-focus-quick-controls-bridge";
 
 import {
   planStudioSelectionContextBarPlacement,
@@ -48,14 +59,41 @@ export type StudioSelectionAlignMode =
 export type StudioSelectionReorderDirection = "front" | "back" | "forward" | "backward";
 export type StudioSelectionKind = "object" | "bubble" | "stroke";
 type StudioBubbleInlineTextAlign = "left" | "center" | "right";
+export type StudioBubbleTailCorner =
+  | "top-left"
+  | "top-right"
+  | "bottom-left"
+  | "bottom-right"
+  | "none";
 
 export interface StudioBubbleInlineState {
   readonly text: string;
   readonly fontSize: number;
   readonly textAlign: StudioBubbleInlineTextAlign;
+  readonly tail?: "left" | "right" | "none";
+  readonly tailDirection?: "top" | "bottom" | "left" | "right";
+  readonly tailXRatio?: number;
+  readonly tailSupported?: boolean;
 }
 
-export type StudioBubbleInlinePatch = Partial<StudioBubbleInlineState>;
+export type StudioBubbleInlinePatch = Partial<Omit<StudioBubbleInlineState, "tailSupported">>;
+
+function resolveStudioBubbleTailCorner(
+  state: Pick<StudioBubbleInlineState, "tail" | "tailDirection" | "tailXRatio">,
+): StudioBubbleTailCorner {
+  if (state.tail === "none") return "none";
+  const tail = state.tail ?? "left";
+  const direction = state.tailDirection ?? "bottom";
+  const rawRatio = typeof state.tailXRatio === "number" && Number.isFinite(state.tailXRatio)
+    ? state.tailXRatio
+    : 0.35;
+  if (direction === "left" || direction === "right") {
+    return `${rawRatio < 0.5 ? "top" : "bottom"}-${direction}`;
+  }
+  const effectiveX = tail === "right" ? 1 - rawRatio : rawRatio;
+  const horizontal = effectiveX > 0.5 || (effectiveX === 0.5 && tail === "right") ? "right" : "left";
+  return `${direction}-${horizontal}`;
+}
 
 export interface StudioSelectionContextBarHandlers {
   /**
@@ -71,6 +109,9 @@ export interface StudioSelectionContextBarHandlers {
   /** Optional inline speech-bubble state and mutation hook for in-place editing. */
   bubbleInlineState?: StudioBubbleInlineState;
   onChangeBubbleInline?: (patch: StudioBubbleInlinePatch) => void;
+  /** Optional reading-order overlay toggle for inspecting 1 -> 2 -> 3 bubble gaze flow. */
+  bubbleReadingOrderOpen?: boolean;
+  onToggleBubbleReadingOrder?: () => void;
   /** Optional contextual action when a drawn stroke is selected. */
   onAdjustStroke?: () => void;
   /** Selection bounding box in client coordinates, or null when unavailable. */
@@ -182,6 +223,20 @@ const BUBBLE_ALIGN_CHIPS: readonly {
   { value: "right", ko: "오른쪽", en: "Right", Icon: AlignRight },
 ]);
 
+const BUBBLE_TAIL_CHIPS: readonly {
+  readonly corner: StudioBubbleTailCorner;
+  readonly ko: string;
+  readonly en: string;
+  readonly Icon: LucideIcon;
+  readonly patch: Pick<StudioBubbleInlinePatch, "tail" | "tailDirection" | "tailXRatio">;
+}[] = Object.freeze([
+  { corner: "top-left", ko: "좌상", en: "Top left", Icon: ArrowUpLeft, patch: { tail: "left", tailDirection: "top", tailXRatio: 0.35 } },
+  { corner: "top-right", ko: "우상", en: "Top right", Icon: ArrowUpRight, patch: { tail: "right", tailDirection: "top", tailXRatio: 0.35 } },
+  { corner: "bottom-left", ko: "좌하", en: "Bottom left", Icon: ArrowDownLeft, patch: { tail: "left", tailDirection: "bottom", tailXRatio: 0.35 } },
+  { corner: "bottom-right", ko: "우하", en: "Bottom right", Icon: ArrowDownRight, patch: { tail: "right", tailDirection: "bottom", tailXRatio: 0.35 } },
+  { corner: "none", ko: "꼬리 숨김", en: "Hide tail", Icon: EyeOff, patch: { tail: "none" } },
+]);
+
 function viewportRect(): StudioSurfaceRect {
   const visual = globalThis.visualViewport;
   return {
@@ -217,10 +272,19 @@ export const StudioSelectionContextBar = memo(function StudioSelectionContextBar
   const barRef = useRef<HTMLDivElement | null>(null);
   const bubbleInputRef = useRef<HTMLInputElement | null>(null);
   const schedulePositionRef = useRef<(() => void) | null>(null);
+  const stableHandlersRef = useRef(stableHandlers);
+  stableHandlersRef.current = stableHandlers;
   const [bubbleEditorOpen, setBubbleEditorOpen] = useState(false);
+  const quickOwner = useSyncExternalStore(
+    subscribeStudioFocusQuickControls,
+    getStudioFocusQuickControlsSnapshot,
+    getStudioFocusQuickControlsSnapshot,
+  );
   const multiple = selectionCount > 1;
   const hasInlineBubble = selectionKind === "bubble" && Boolean(stableHandlers.onChangeBubbleInline && stableHandlers.bubbleInlineState);
   const showBubbleEditor = hasInlineBubble && bubbleEditorOpen;
+  const readingOrderOpen = stableHandlers.bubbleReadingOrderOpen ?? quickOwner?.bubbleReadingOrderOpen ?? false;
+  const onToggleReadingOrder = stableHandlers.onToggleBubbleReadingOrder ?? quickOwner?.onToggleBubbleReadingOrder;
 
   useEffect(() => {
     if (!visible || !hasInlineBubble) setBubbleEditorOpen(false);
@@ -254,8 +318,8 @@ export const StudioSelectionContextBar = memo(function StudioSelectionContextBar
     const paint = () => {
       frame = 0;
       if (disposed) return;
-      const selection = stableHandlers.getSelectionRect();
-      const canvasRect = stableHandlers.getCanvasRect();
+      const selection = stableHandlersRef.current.getSelectionRect();
+      const canvasRect = stableHandlersRef.current.getCanvasRect();
       if (!selection || !canvasRect || node.offsetWidth === 0) {
         hide();
         return;
@@ -318,11 +382,11 @@ export const StudioSelectionContextBar = memo(function StudioSelectionContextBar
       globalThis.visualViewport?.removeEventListener("resize", schedule);
       globalThis.visualViewport?.removeEventListener("scroll", schedule);
     };
-  }, [visible, multiple, compactCoreOnly, selectionKind, stableHandlers]);
+  }, [visible, multiple, compactCoreOnly, selectionKind]);
 
   useEffect(() => {
     if (visible) schedulePositionRef.current?.();
-  }, [visible, showBubbleEditor]);
+  }, [visible, showBubbleEditor, stableHandlers]);
 
   if (!visible || typeof globalThis.document === "undefined") return null;
 
@@ -355,6 +419,8 @@ export const StudioSelectionContextBar = memo(function StudioSelectionContextBar
 
   const showAlignRow = multiple && !compactCoreOnly;
   const activeBubble = stableHandlers.bubbleInlineState;
+  const activeTailCorner = activeBubble ? resolveStudioBubbleTailCorner(activeBubble) : "bottom-left";
+  const tailControlDisabled = readOnly || activeBubble?.tailSupported === false;
   const nearestBubbleSize = activeBubble
     ? BUBBLE_SIZE_CHIPS.reduce((best, item) =>
         Math.abs(item.value - activeBubble.fontSize) < Math.abs(best.value - activeBubble.fontSize) ? item : best,
@@ -525,6 +591,56 @@ export const StudioSelectionContextBar = memo(function StudioSelectionContextBar
                 );
               })}
             </div>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <div
+              role="group"
+              aria-label={bt("꼬리 방향", "Tail direction")}
+              className="flex flex-wrap items-center gap-0.5 rounded-xl bg-raised p-0.5"
+            >
+              {BUBBLE_TAIL_CHIPS.map((chip) => {
+                const active = activeTailCorner === chip.corner;
+                const label = bt(chip.ko, chip.en);
+                return (
+                  <button
+                    key={chip.corner}
+                    type="button"
+                    data-studio-bubble-tail-corner={chip.corner}
+                    disabled={tailControlDisabled}
+                    aria-pressed={active}
+                    title={label}
+                    onPointerDown={(event) => event.stopPropagation()}
+                    onClick={(event) => {
+                      event.stopPropagation();
+                      stableHandlers.onChangeBubbleInline?.(chip.patch);
+                    }}
+                    className={chipButtonClass(active)}
+                  >
+                    <chip.Icon size={14} aria-hidden="true" />
+                    <span>{label}</span>
+                  </button>
+                );
+              })}
+            </div>
+            {onToggleReadingOrder ? (
+              <button
+                type="button"
+                data-studio-bubble-reading-order-toggle="true"
+                aria-pressed={readingOrderOpen}
+                onPointerDown={(event) => event.stopPropagation()}
+                onClick={(event) => {
+                  event.stopPropagation();
+                  onToggleReadingOrder();
+                }}
+                className={cn(
+                  chipButtonClass(readingOrderOpen),
+                  !readingOrderOpen && "border border-line bg-raised",
+                )}
+              >
+                <ListOrdered size={14} aria-hidden="true" />
+                <span>{bt("시선 순서 1→2→3", "Reading order 1→2→3")}</span>
+              </button>
+            ) : null}
           </div>
         </div>
       ) : null}

@@ -76,4 +76,21 @@ describe("게시 전에 원고 파일 받기", () => {
     fireEvent.click(screen.getByRole("button"));
     expect(state.reload).toHaveBeenCalledTimes(1);
   });
+
+  it("이 기기에서 작업 중인 작품이 없으면 콘티 내장 아이콘과 새 작품 시작 버튼을 보여 준다", () => {
+    state.guest = true;
+    const saved = state.projects;
+    state.projects = [];
+    try {
+      render(<Picker />);
+      const empty = document.querySelector('[data-export-project-empty="true"]');
+      expect(empty?.querySelector("img")).toBeNull();
+      expect(empty?.querySelector('[data-publishing-empty-art-fallback="storyboard"]')?.getAttribute("aria-hidden")).toBe("true");
+      const startLink = screen.getByRole("link", { name: "새 작품 시작하기" });
+      expect(startLink.getAttribute("href")).toBe("/create");
+      expect(startLink.className).toContain("min-h-11");
+    } finally {
+      state.projects = saved;
+    }
+  });
 });
