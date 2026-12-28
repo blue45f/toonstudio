@@ -7,6 +7,7 @@ import { dirname, join } from "node:path";
 
 import {
   DEFAULT_BUILD_META_RETRY_DELAYS_MS,
+  DEFAULT_STALE_BUILD_META_RETRY_DELAYS_MS,
   DEFAULT_CONCURRENCY,
   auditLiveRelease,
   buildLocalRelease,
@@ -444,6 +445,46 @@ test("build-meta.json 전파 지연 재시도는 readLiveLayout 및 canonical HI
     assert.deepEqual(sleepCalls, [15, 25]);
     assert.ok(convergedCanonical.checks.every(({ ok }) => ok === true));
     assert.ok(convergedCanonical.checks.some((c) => c.path === "/.vite/build-meta.json" && c.mode === "canonical" && c.edgeCache === "HIT" && c.ok === true && c.propagationRetries === 2));
+  } finally { await fixture.close(); }
+});
+
+test("기본 이전 build-meta 전파 예산만 120초로 확장하고 기존 검증을 유지한다", async () => {
+  assert.equal(DEFAULT_STALE_BUILD_META_RETRY_DELAYS_MS.reduce((sum, delay) => sum + delay, 0), 120_000);
+  assert.deepEqual(DEFAULT_STALE_BUILD_META_RETRY_DELAYS_MS.slice(0, 4), DEFAULT_BUILD_META_RETRY_DELAYS_MS);
+  const fixture = await createDeployment();
+  try {
+    const options = await capturedTransition(fixture);
+    for (const canonical of [false, true]) {
+      const sleepCalls = [];
+      let reads = 0;
+      fixture.state.fault = ({ url, response }) => {
+        if (url.pathname !== "/.vite/build-meta.json" || Boolean(url.search) === canonical) return false;
+        if (++reads > 5) return false;
+        response.writeHead(200, { "content-type": "application/json", "cache-control": "no-cache", "cf-cache-status": canonical ? "HIT" : "MISS" });
+        response.end(fixture.versions.a.get("/.vite/build-meta.json"));
+        return true;
+      };
+      const result = await verifyWebReleaseTransition({
+        ...options,
+        preview: false,
+        sleepImpl: async (ms) => { sleepCalls.push(ms); },
+      });
+      assert.equal(result.ok, true, result.error ?? "");
+      assert.deepEqual(sleepCalls, DEFAULT_STALE_BUILD_META_RETRY_DELAYS_MS.slice(0, 5));
+      assert.ok(result.checks.every(({ ok }) => ok === true));
+      assert.ok(result.checks.some((c) => c.path === "/.vite/build-meta.json" && c.mode === (canonical ? "canonical" : "revalidated") && c.propagationRetries === 5));
+    }
+    const sidecarSleepCalls = [];
+    fixture.state.fault = ({ url, response }) => {
+      if (url.pathname !== "/sw.js" || !url.search) return false;
+      response.writeHead(200, { "content-type": "application/javascript", "cache-control": "no-cache" });
+      response.end(fixture.versions.a.get("/sw.js"));
+      return true;
+    };
+    const staleSidecar = await verifyWebReleaseTransition({ ...options, preview: false,
+      sleepImpl: async (ms) => { sidecarSleepCalls.push(ms); } });
+    assert.equal(staleSidecar.ok, false);
+    assert.deepEqual(sidecarSleepCalls, DEFAULT_BUILD_META_RETRY_DELAYS_MS);
   } finally { await fixture.close(); }
 });
 
