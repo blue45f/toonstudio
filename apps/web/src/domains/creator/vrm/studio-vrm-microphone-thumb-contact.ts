@@ -195,9 +195,10 @@ export function createFittedDigitContactPass(
   const pencil = propId === "pencil";
   const microphone = propId === "mic" && resolved.anchor.id === "palm-grip";
   const thumbOnly = digit === "Thumb" && (mug || resolved.anchor.id === "palm-grip");
+  // 손목은 접촉 위치를 재는 기준이다. 실제로 회전시킬 손가락 세 마디 중 하나가 잠겼을 때만 건너뛴다.
   if (resolved.bone !== handName || !(book || phone || pencil || microphone || thumbOnly) || !resolved.usesSmartRig
     || !Number.isFinite(handSize) || handSize <= 0 || !Number.isFinite(resolved.scale) || resolved.scale <= 0
-    || locked.includes(handName) || names.some(name => locked.includes(name))) return null;
+    || names.some(name => locked.includes(name))) return null;
   const hand = vrm.humanoid?.getNormalizedBoneNode(handName);
   const bones = names.map(name => vrm.humanoid?.getNormalizedBoneNode(name));
   if (!hand || bones.some(bone => !bone)) return null;

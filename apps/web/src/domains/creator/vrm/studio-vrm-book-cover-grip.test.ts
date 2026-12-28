@@ -117,9 +117,9 @@ describe("원본 양장본과 스키닝된 손가락의 접촉", () => {
     } };
     applyFingerRotations(vrm, createAutoGripFingerOverrides([item], propDefById, metrics));
     correctVrmHangingHandPalmTwist(vrm);
-    const passes = createStudioVrmGripContactPasses(vrm, [item], metrics, []);
+    const passes = createStudioVrmGripContactPasses(vrm, [item], metrics, [item.bone]);
     expect(passes).toHaveLength(5);
-    expect(createStudioVrmGripContactPasses(vrm, [item], metrics, [`${side}IndexDistal`])).toHaveLength(4);
+    expect(createStudioVrmGripContactPasses(vrm, [item], metrics, [item.bone, `${side}IndexDistal`])).toHaveLength(4);
     expect(createStudioVrmGripContactPasses(vrm, [{ ...item, rig: { ...item.rig, mode: "custom" } }], metrics, [])).toHaveLength(0);
     passes.forEach(pass => pass.run());
     vrm.humanoid.update();

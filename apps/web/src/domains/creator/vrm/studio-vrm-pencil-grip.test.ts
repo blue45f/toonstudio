@@ -83,6 +83,35 @@ function skinContacts(vrm: VRM, side: "left" | "right", fit: ResolvedPropAttachm
 }
 
 describe("연필을 쥔 손", () => {
+  it("팔이 흔들려도 손목과 잠근 검지는 그대로 두고 엄지와 중지만 보정한다", async () => {
+    const vrm = await load("sample");
+    const metrics = measureVrmPropRigMetrics(vrm);
+    const item = createPropInstance("pencil", "writing");
+    const arm = vrm.humanoid.getNormalizedBoneNode("rightLowerArm");
+    const wrist = vrm.humanoid.getNormalizedBoneNode("rightHand");
+    if (!item || !arm || !wrist) throw new Error("연필과 팔·손목 관절이 필요합니다.");
+    applyFingerRotations(vrm, createAutoGripFingerOverrides([item], propDefById, metrics));
+    const index = (["rightIndexProximal", "rightIndexIntermediate", "rightIndexDistal"] as const).map(name => {
+      const bone = vrm.humanoid.getNormalizedBoneNode(name);
+      if (!bone) throw new Error(name);
+      return bone;
+    });
+    const locked = [wrist, ...index].map(node => ({ node, rotation: node.quaternion.clone() }));
+    const passes = createStudioVrmGripContactPasses(vrm, [item], metrics, ["rightHand", "rightIndexDistal"]);
+    expect(passes).toHaveLength(2);
+    const rest = arm.quaternion.clone();
+    const start = wrist.getWorldQuaternion(new THREE.Quaternion());
+    for (let frame = 0; frame < 12; frame++) {
+      arm.quaternion.copy(rest);
+      arm.rotateZ(Math.sin(frame * Math.PI / 6) * 0.3);
+      for (const pass of passes) pass.run();
+      if (frame === 3) expect(wrist.getWorldQuaternion(new THREE.Quaternion()).angleTo(start)).toBeGreaterThan(0.1);
+      for (const { node, rotation } of locked) expect(node.quaternion.equals(rotation)).toBe(true);
+    }
+    for (const pass of passes) pass.release();
+    for (const { node, rotation } of locked) expect(node.quaternion.equals(rotation)).toBe(true);
+  });
+
   const grips = [
     "sample", "AliciaSolid", "Sendagaya_Shino",
     ...["academy-female", "academy-female-blazer", "academy-male", "action-hunter", "chibi-mascot", "rofan-duke",
@@ -102,9 +131,9 @@ describe("연필을 쥔 손", () => {
     applyPoseToVrm(vrm, stripFingerBones(pose.bones), 0, undefined, { skipPalmCorrect: true });
     applyFingerRotations(vrm, createAutoGripFingerOverrides(pair, propDefById, metrics));
     correctVrmHangingHandPalmTwist(vrm);
-    const passes = createStudioVrmGripContactPasses(vrm, pair, metrics, []);
+    const passes = createStudioVrmGripContactPasses(vrm, pair, metrics, ["rightHand"]);
     expect(passes).toHaveLength(6);
-    expect(createStudioVrmGripContactPasses(vrm, pair, metrics, ["rightHand", "leftMiddleDistal"])).toHaveLength(2);
+    expect(createStudioVrmGripContactPasses(vrm, pair, metrics, ["rightHand", "leftMiddleDistal"])).toHaveLength(5);
     for (const pass of passes) pass.run();
     vrm.update(0);
     vrm.scene.updateMatrixWorld(true);
