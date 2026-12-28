@@ -638,6 +638,29 @@ test("다운로드는 최대 동시 실행 수 4로 제한되고 실패 시 진�
   assert.ok(absent(abortedFixture));
 });
 
+test("다운로드가 undefined로 거부되어도 이미 받은 형제 파일은 게시하지 않는다", async (t) => {
+  const f = fixture(t);
+  let calls = 0;
+  let rejected = false;
+  try {
+    await materializeStudioWasm({
+      root: f.root,
+      concurrency: 1,
+      fetchImpl: async (url, options) => {
+        calls += 1;
+        if (calls === 2) return Promise.reject(undefined);
+        return f.fetchImpl(url, options);
+      },
+    });
+  } catch (error) {
+    rejected = true;
+    assert.equal(error, undefined);
+  }
+  assert.equal(rejected, true);
+  assert.equal(calls, 2);
+  assert.ok(absent(f));
+});
+
 test("accept-encoding: br 응답의 압축 전송과 비정상 헤더·크기를 정확히 검증한다", async (t) => {
   const f = fixture(t);
   const artifact = f.manifest.artifacts[0];

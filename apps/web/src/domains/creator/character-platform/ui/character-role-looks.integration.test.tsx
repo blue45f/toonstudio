@@ -16,6 +16,7 @@ import { listWardrobeItemRegions } from "../../vrm/studio-vrm-wardrobe-regions";
 import { serializeCharacterDocumentV3, validateCharacterDocumentV3 } from "../document/character-document-document";
 import { vrmPoserHostFixture } from "../runtime/__fixtures__/vrm-poser-host.test-fixture";
 import { readCharacterAccessoryItems } from "../sculpt-workspace/character-accessory-settings";
+import { findCharacterSlotEntry } from "../sculpt-workspace/character-sculpt-catalog";
 import { CHARACTER_ROLE_LOOKS } from "../sculpt-workspace/character-role-looks";
 import { CharacterRoleLooks } from "../sculpt-workspace/CharacterRoleLooks";
 import { CharacterShaperShelf } from "../sculpt-workspace/CharacterSculptShelf";
@@ -90,7 +91,7 @@ function useFixture({ ready = true, iris = false, items = [], costume, wardrobe 
   });
   const runtime = useCharacterShaperBinding(host, { runtimeOnly: true });
   const { authoring, binding, hostRuntime } = useCharacterPlatformWorkbench(host, runtime, { documentAuthority: true });
-  return { host, binding, hostRuntime, document: authoring.snapshot.document, hydrated: authoring.hydrated };
+  return { host, binding, hostRuntime, authoring, document: authoring.snapshot.document, hydrated: authoring.hydrated };
 }
 
 async function fixture(options: Parameters<typeof useFixture>[0] = {}) {
@@ -105,13 +106,78 @@ async function fixture(options: Parameters<typeof useFixture>[0] = {}) {
     });
   };
   await settle();
-  return { state, settle };
+  return { state, settle, unmount: hook.unmount };
 }
 
 beforeEach(() => database.clear());
 afterEach(cleanup);
 
 describe("배역에 맞춰 옷과 외형을 함께 바꾸기", () => {
+  it("다른 상의를 미리 보고 취소하거나 적용 후 되돌려도 겉옷 아래 셔츠와 두 옷의 맞춤이 남는다", async () => {
+    const { state, settle } = await fixture();
+    const card = findCharacterSlotEntry("top:tshirt");
+    if (!card) throw new Error("티셔츠 카드 누락");
+    await settle(() => { expect(state().binding.commitWardrobeLayer?.("top", { itemId: "shirt" }, "셔츠").ok).toBe(true); });
+    await settle(() => { expect(state().binding.commitWardrobeLayer?.("outer", { itemId: "cardigan" }, "가디건").ok).toBe(true); });
+    await settle(() => { expect(state().binding.commitWardrobeLayer?.("top", { color: "#476891" }, "안쪽 색").ok).toBe(true); });
+    await settle(() => { expect(state().binding.commitWardrobeLayer?.("top", { fit: 1.09 }, "안쪽 품").ok).toBe(true); });
+    await settle(() => { expect(state().binding.commitWardrobeLayer?.("outer", { fit: 1.18 }, "겉옷 품").ok).toBe(true); });
+    const before = state().host.wardrobeState;
+    const count = state().binding.history.length;
+    expect(before).toMatchObject({ top: { itemId: "shirt", color: "#476891", fit: 1.09 }, outer: { itemId: "cardigan", fit: 1.18 } });
+    await settle(() => { expect(state().binding.preview?.(card).ok).toBe(true); });
+    expect(state().host.wardrobeState.top?.itemId).toBe("tshirt");
+    expect(state().host.wardrobeState.outer).toBeUndefined();
+    await settle(() => state().binding.cancelPreview?.());
+    expect(state().host.wardrobeState).toEqual(before);
+    expect(state().binding.history.length).toBe(count);
+    await settle(() => { expect(state().binding.commit(card).ok).toBe(true); });
+    const after = state().host.wardrobeState;
+    expect(after.top?.itemId).toBe("tshirt");
+    await settle(() => state().binding.undo());
+    expect(state().host.wardrobeState).toEqual(before);
+    await settle(() => state().binding.redo());
+    expect(state().host.wardrobeState).toEqual(after);
+  });
+
+  it("저장한 배역을 빈 작업실에서 다시 열면 이너 색·품과 원단·부위 색을 복원한다", async () => {
+    const { state, settle, unmount } = await fixture({ wardrobe: {
+      outer: { itemId: "cardigan", color: "#253851", fitMode: "manual", fit: 1.16, fabricId: "wool" },
+    } });
+    const florist = CHARACTER_ROLE_LOOKS[0];
+    await settle(() => { expect(state().binding.roleLooks?.apply(florist, florist.name.ko)).toBe(true); });
+    await settle(() => { expect(state().binding.commitWardrobeLayer?.("top", { itemId: "shirt" }, "셔츠").ok).toBe(true); });
+    await settle(() => { expect(state().binding.commitWardrobeLayer?.("top", { color: "#aabbcc" }, "셔츠 색").ok).toBe(true); });
+    await settle(() => { expect(state().binding.commitWardrobeLayer?.("top", { fit: 1.04 }, "셔츠 품").ok).toBe(true); });
+    const before = state().host.wardrobeState;
+    expect(before.outer).toMatchObject({ fit: 1.16, fitMode: "manual", fabricId: "wool", regions: florist.top.regions });
+    expect(before.top).toMatchObject({ itemId: "shirt", color: "#aabbcc", fit: 1.04 });
+    await act(async () => { expect(await state().authoring.saveNow()).toBe(true); });
+    unmount();
+    const opened = await fixture();
+    expect(opened.state().host.wardrobeState).toEqual(before);
+    await opened.settle(() => { expect(opened.state().binding.commitWardrobeLayer?.("outer", { itemId: null }, "겉옷 벗기").ok).toBe(true); });
+    expect(opened.state().host.wardrobeState.top).toEqual(before.top);
+    await opened.settle(() => opened.state().binding.undo());
+    expect(opened.state().host.wardrobeState).toEqual(before);
+  });
+
+  it("상의와 하의를 벗으면 저장 전 지정한 모델 원본 색이 돌아온다", async () => {
+    const { state, settle, unmount } = await fixture();
+    await settle(() => state().binding.commitColor("top", "#467292"));
+    await settle(() => state().binding.commitColor("bottom", "#886622"));
+    await settle(() => { expect(state().binding.commitWardrobeLayer?.("top", { itemId: "shirt" }, "상의").ok).toBe(true); });
+    await settle(() => { expect(state().binding.commitWardrobeLayer?.("bottom", { itemId: "jeans" }, "하의").ok).toBe(true); });
+    await act(async () => { expect(await state().authoring.saveNow()).toBe(true); });
+    unmount();
+    const opened = await fixture();
+    await opened.settle(() => { expect(opened.state().binding.commitWardrobeLayer?.("top", { itemId: null }, "상의 벗기").ok).toBe(true); });
+    await opened.settle(() => { expect(opened.state().binding.commitWardrobeLayer?.("bottom", { itemId: null }, "하의 벗기").ok).toBe(true); });
+    expect(opened.state().host.customColors).toMatchObject({ tops: "#467292", bottoms: "#886622" });
+    expect(opened.state().document.look.colors).toMatchObject({ top: "#467292", bottom: "#886622" });
+    expect(opened.state().host.wardrobeState).toEqual({});
+  });
+
   it.each(CHARACTER_ROLE_LOOKS)("$name.ko 적용이 계속 진행되면 이전 단계의 시간 초과로 배치를 막지 않는다", async look => {
     const updates: Array<() => void> = [];
     const { state } = await fixture({ deferForge: update => updates.push(update) });

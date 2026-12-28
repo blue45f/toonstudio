@@ -1,4 +1,5 @@
 import { CHARACTER_BODY_LAYER } from "./character-document-body";
+import { characterWardrobeFromCards, projectCharacterGarmentLook } from "./character-garment-look-plan";
 import { mergeAvatarForgeHair } from "../../vrm/studio-vrm-hair-sections";
 import { Euler, Quaternion } from "three";
 
@@ -108,7 +109,8 @@ export function characterDocumentHair(document: CharacterDocumentV3): AvatarForg
     ...(document.look.colors.hairTip ? { tipColor: document.look.colors.hairTip } : {}) } }).hair;
 }
 
-export function characterDocumentSnapshot(document: CharacterDocumentV3, profile: CharacterCapabilityProfile, handSide: CharacterHandSide): CharacterHostSnapshot {
+export function characterDocumentSnapshot(document: CharacterDocumentV3, profile: CharacterCapabilityProfile, handSide: CharacterHandSide):
+  CharacterHostSnapshot & { readonly wardrobe: WardrobeState } {
   let snapshot = emptySnapshot(handSide);
   for (const selection of [...Object.values(document.recipe.slots), ...document.recipe.accessories]) {
     const entry = CHARACTER_SLOT_CATALOG.entries.find((item) => item.id === selection?.entryId);
@@ -130,19 +132,22 @@ export function characterDocumentSnapshot(document: CharacterDocumentV3, profile
   }
   const hair = characterDocumentHair(document);
   const colors = document.look.colors;
-  const wardrobe = { ...snapshot.wardrobe };
+  const wardrobe = characterWardrobeFromCards(snapshot.wardrobe, document.look.garments);
   for (const [target, slots] of [["top", ["outer", "top"]], ["bottom", ["bottom"]], ["shoes", ["shoes"]]] as const) {
     const slot = slots.find((key) => wardrobe[key]);
     const item = slot ? wardrobe[slot] : undefined;
     const color = colors[target];
     if (slot && item && color) wardrobe[slot] = { ...item, color };
   }
+  const originals = document.look.garments?.slots;
+  const tops = wardrobe.outer ? originals?.outer?.originalColor : wardrobe.top ? originals?.top?.originalColor : colors.top;
+  const bottoms = wardrobe.bottom ? originals?.bottom?.originalColor : colors.bottom;
   return { ...snapshot, wardrobe, hairStyle: hair.style, hairBangStyle: hair.bangStyle, hairReplaceOriginal: hair.replaceOriginal,
     hairBaseColor: hair.baseColor, hairTipColor: hair.tipColor, hairSectionTints: characterHairSectionTints(hair), irisColor: colors.iris ?? null,
     ...(document.look.eyeHighlight ? { eyeHighlight: document.look.eyeHighlight } : {}),
     activePoseId: document.pose.source === "preset" ? document.pose.poseId : null,
     expressionWeights: document.expression.weights, activeExpressionId: document.expression.activeEntryId,
-    customColors: Object.fromEntries([["body", colors.skin], ["hair", colors.hairBase], ["tops", colors.top], ["bottoms", colors.bottom]].filter((pair): pair is [string, string] => typeof pair[1] === "string")) };
+    customColors: Object.fromEntries([["body", colors.skin], ["hair", colors.hairBase], ["tops", tops], ["bottoms", bottoms]].filter((pair): pair is [string, string] => typeof pair[1] === "string")) };
 }
 
 export function characterDocumentRecipe(document: CharacterDocumentV3, handSide: CharacterHandSide): CharacterRecipe {
@@ -278,10 +283,15 @@ export function planCharacterDocumentSteps(document: CharacterDocumentV3, profil
     if (recipe.colors[key] !== beforeRecipe.colors[key]) nextColors[key] = recipe.colors[key];
   }
   Object.assign(nextColors, colors);
+  // 의상 카드를 고르면 바뀐 옷의 부위와 맞춤만 비운다. 취소 시에는 이전 문서가 이너까지 복원한다.
+  const garments = snapshot.wardrobe === before.wardrobe ? document.look.garments : projectCharacterGarmentLook(
+    characterWardrobeFromCards(snapshot.wardrobe, document.look.garments, false),
+    { regions: document.look.garments?.costume }, before.customColors,
+  );
   return validateCharacterDocumentV3({ ...document, recipe: { ...document.recipe, slots, accessories, handPose },
     expression: expression ?? (steps.some((step) => step.kind === "expression-floor" || step.kind === "expression-preset") ? projected.expression : document.expression), pose,
     deformation: { layers: [...document.deformation.layers.filter((layer) => !replacedLayers.has(layer.layerId)),
-      ...projected.deformation.layers.filter((layer) => replacedLayers.has(layer.layerId))] }, look: { ...document.look, colors: nextColors } });
+      ...projected.deformation.layers.filter((layer) => replacedLayers.has(layer.layerId))] }, look: { ...document.look, colors: nextColors, garments } });
 }
 
 export function characterSelectionWithoutOverrides(selection: CharacterSlotSelectionV2): CharacterSlotSelectionV2 {

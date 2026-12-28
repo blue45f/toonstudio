@@ -489,6 +489,7 @@ async function downloadArtifacts(missing, storage, fetchImpl, timeoutMs, concurr
   const results = new Array(missing.length);
   const batchController = new AbortController();
   let nextIndex = 0;
+  let failed = false;
   let firstError;
   const workerCount = Math.min(concurrency, missing.length);
   const worker = async () => {
@@ -501,14 +502,17 @@ async function downloadArtifacts(missing, storage, fetchImpl, timeoutMs, concurr
         const bytes = await downloadArtifact(artifact, storage, fetchImpl, timeoutMs, batchController.signal);
         results[index] = { artifact, bytes };
       } catch (error) {
-        if (firstError === undefined) firstError = error;
-        batchController.abort(firstError);
+        if (!failed) {
+          failed = true;
+          firstError = error;
+          batchController.abort(firstError);
+        }
         break;
       }
     }
   };
   await Promise.all(Array.from({ length: workerCount }, () => worker()));
-  if (firstError !== undefined) throw firstError;
+  if (failed) throw firstError;
   return results;
 }
 

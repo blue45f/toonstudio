@@ -320,4 +320,150 @@ describe("Onpod 사후 검증과 실패 증거 보존", () => {
     const smokeStep = workflow.jobs["release-summary"].steps.find((s) => s.id === "post_smoke");
     assert.ok(smokeStep.run.includes("%-rust-standalone"));
   });
+
+  test("rust-pg17-runtime은 기본값 runtime을 유지하고 -rust-pg17 태그·fail-closed 게이트·Node 빌드 생략을 적용한다", () => {
+    const workflow = parse(readFileSync(join(ROOT, ".github/workflows/cloud-production-deploy.yml"), "utf8"));
+    const targetInput = workflow.on.workflow_dispatch.inputs.api_docker_target;
+    assert.equal(targetInput.type, "choice");
+    assert.equal(targetInput.default, "runtime");
+    assert.deepEqual(targetInput.options, [
+      "runtime",
+      "rust-standalone-runtime",
+      "rust-pg17-runtime",
+    ]);
+
+    for (const jobId of [
+      "cloudflare-web",
+      "deploy-cloudflare-apex",
+      "build-api-container",
+      "deploy-onpod-api",
+    ]) {
+      const jobEnv = workflow.jobs[jobId].env;
+      assert.equal(jobEnv?.API_DOCKER_TARGET, "${{ inputs.api_docker_target || 'runtime' }}");
+      assert.ok(jobEnv?.IMAGE_TAG?.includes("inputs.api_docker_target == 'rust-standalone-runtime'"));
+      assert.ok(jobEnv?.IMAGE_TAG?.includes("format('{0}-rust-standalone'"));
+      assert.ok(jobEnv?.IMAGE_TAG?.includes("inputs.api_docker_target == 'rust-pg17-runtime'"));
+      assert.ok(jobEnv?.IMAGE_TAG?.includes("format('{0}-rust-pg17'"));
+    }
+
+    const gateStep = workflow.jobs["verify-release-gate"].steps.find((s) => s.id === "gate");
+    assert.equal(
+      gateStep.env?.ONPOD_RUST_PG17_CUTOVER_READY,
+      "${{ vars.ONPOD_RUST_PG17_CUTOVER_READY }}",
+    );
+    const pg17GateBlock = gateStep.run.match(
+      /^if \[\[ "\$API_DOCKER_TARGET" == "rust-pg17-runtime"[\s\S]*?\nfi$/mu,
+    )?.[0];
+    assert.ok(pg17GateBlock, "verify-release-gate에 rust-pg17-runtime 컷오버 게이트가 필요합니다");
+    assert.ok(pg17GateBlock.includes("ONPOD_RUST_PG17_CUTOVER_READY"));
+    assert.ok(pg17GateBlock.includes("effective_deploy_api_onpod=true"));
+    assert.ok(pg17GateBlock.includes("rust-pg17-runtime 운영 교체 차단"));
+
+    const tempDir = mkdtempSync(join(tmpdir(), "toonstudio-pg17-gate-"));
+    try {
+      const runGate = ({ target, ready, deployFlag, outputLine = "" }) => {
+        const outputPath = join(tempDir, "github_output");
+        writeFileSync(outputPath, outputLine);
+        try {
+          execFileSync("bash", ["-euo", "pipefail", "-c", pg17GateBlock], {
+            env: {
+              PATH: process.env.PATH,
+              API_DOCKER_TARGET: target,
+              ONPOD_RUST_PG17_CUTOVER_READY: ready,
+              DEPLOY_API_ONPOD: deployFlag,
+              GITHUB_OUTPUT: outputPath,
+            },
+            stdio: "pipe",
+          });
+          return 0;
+        } catch (error) {
+          return error.status ?? 1;
+        }
+      };
+      assert.notEqual(
+        runGate({ target: "rust-pg17-runtime", ready: "", deployFlag: "true" }),
+        0,
+      );
+      assert.notEqual(
+        runGate({
+          target: "rust-pg17-runtime",
+          ready: "false",
+          deployFlag: "false",
+          outputLine: "effective_deploy_api_onpod=true\n",
+        }),
+        0,
+      );
+      assert.equal(
+        runGate({
+          target: "rust-pg17-runtime",
+          ready: "",
+          deployFlag: "false",
+          outputLine: "effective_build_api_image=true\neffective_deploy_api_onpod=false\n",
+        }),
+        0,
+      );
+      assert.equal(
+        runGate({
+          target: "rust-pg17-runtime",
+          ready: "true",
+          deployFlag: "true",
+          outputLine: "effective_deploy_api_onpod=true\n",
+        }),
+        0,
+      );
+    } finally {
+      rmSync(tempDir, { recursive: true, force: true });
+    }
+
+    const deploySteps = workflow.jobs["deploy-onpod-api"].steps;
+    const deployBlockStep = deploySteps.find(
+      (step) => step.env?.ONPOD_RUST_PG17_CUTOVER_READY === "${{ vars.ONPOD_RUST_PG17_CUTOVER_READY }}",
+    );
+    assert.ok(deployBlockStep, "deploy-onpod-api에 rust-pg17-runtime 차단 단계가 필요합니다");
+    assert.equal(deployBlockStep.if, "${{ inputs.api_docker_target == 'rust-pg17-runtime' }}");
+    const runDeployBlock = (ready) => {
+      try {
+        execFileSync("bash", ["-euo", "pipefail", "-c", deployBlockStep.run], {
+          env: { PATH: process.env.PATH, ONPOD_RUST_PG17_CUTOVER_READY: ready },
+          stdio: "pipe",
+        });
+        return 0;
+      } catch (error) {
+        return error.status ?? 1;
+      }
+    };
+    assert.notEqual(runDeployBlock(""), 0);
+    assert.notEqual(runDeployBlock("false"), 0);
+    assert.equal(runDeployBlock("true"), 0);
+
+    const buildSteps = workflow.jobs["build-api-container"].steps;
+    for (const step of buildSteps.filter((entry) =>
+      entry.uses?.startsWith("pnpm/action-setup@")
+      || entry.uses?.startsWith("actions/setup-node@")
+      || entry.id === "api-package-cache"
+      || entry.name === "Install and build verified API runtime"
+      || entry.name === "Save api-package-cache after successful validation"
+    )) {
+      assert.ok(
+        step.if?.includes("env.API_DOCKER_TARGET != 'rust-standalone-runtime'"),
+        `${step.name ?? step.uses}에서 rust-standalone-runtime 생략 조건 누락`,
+      );
+      assert.ok(
+        step.if?.includes("env.API_DOCKER_TARGET != 'rust-pg17-runtime'"),
+        `${step.name ?? step.uses}에서 rust-pg17-runtime 생략 조건 누락`,
+      );
+    }
+    const assembleStep = buildSteps.find((step) => step.name === "Assemble production-only image context");
+    assert.ok(
+      assembleStep.run.includes(
+        'if [[ "$API_DOCKER_TARGET" != "rust-standalone-runtime" && "$API_DOCKER_TARGET" != "rust-pg17-runtime" ]]; then',
+      ),
+    );
+    const buildPushStep = buildSteps.find((step) => step.uses?.startsWith("docker/build-push-action@"));
+    assert.equal(buildPushStep.with?.target, "${{ env.API_DOCKER_TARGET }}");
+    assert.equal(buildPushStep.with?.tags, "${{ env.IMAGE_NAME }}:${{ env.IMAGE_TAG }}");
+
+    const smokeStep = workflow.jobs["release-summary"].steps.find((s) => s.id === "post_smoke");
+    assert.ok(smokeStep.run.includes("%-rust-pg17"));
+  });
 });

@@ -1,5 +1,8 @@
 import { isStudioBg3dShotBatchNumberInRange, isStudioBg3dShotBatchIntegerInRange } from "./studio-bg3d-shot-batch-limits";
-import { isStudioBg3dShotFramingProfile, copyStudioBg3dShotAspect, freezeStudioBg3dShotFramingOwner, hasValidStudioBg3dShotFraming, isStudioBg3dFrozenShotAspect, resolveStudioBg3dFrozenShotAspect, type StudioBg3dShotFramingProfile } from "./studio-bg3d-shot-framing-contract";
+import {
+  STUDIO_STAGE_AUTO_FRAMING_PROFILE, isStudioBg3dShotFramingProfile, copyStudioBg3dShotAspect, freezeStudioBg3dShotFramingOwner,
+  hasValidStudioBg3dShotFraming, isStudioBg3dFrozenShotAspect, resolveStudioBg3dFrozenShotAspect, type StudioBg3dShotFramingProfile,
+} from "./studio-bg3d-shot-framing-contract";
 import { isStudioBg3dTilePipelineId, STUDIO_BG3D_TILED_PNG_PROFILE } from "./studio-bg3d-tiled-batch-policy";
 import { STUDIO_BG3D_TILED_OUTPUT_MAX_PIXELS } from "./studio-bg3d-tile-plan";
 /**
@@ -108,10 +111,7 @@ export interface StudioBg3dShotBatchCaptureOwner {
   /** Source framebuffer sampled when every output size was frozen. */
   readonly sourceWidth: number;
   readonly sourceHeight: number;
-  /**
-   * Optional document panel aspect (width/height). When set, every shot freezes the same
-   * composition regardless of the live 3D panel viewport — matching LT insert capture.
-   */
+  /** 자동 구도 전용 프로필에서는 화면 맞춤 비율이다. 다른 프로필에서는 모든 컷에 적용할 문서 비율이다. */
   readonly exportAspectRatio?: number;
   readonly maxPixels: number;
   readonly maxEdge: number;
@@ -845,9 +845,9 @@ export async function createStudioBg3dShotBatchPlan(
       ? applied.output.exportHeight
       : exportHeight;
     if (!hasValidStudioBg3dShotFraming(options.capture.owner, capture)) return failure("invalid-capture", "aspectMismatch");
-    const exportAspectRatio =
-      options.capture.owner.exportAspectRatio ??
-      applied.output.exportAspectRatio ?? null;
+    const exportAspectRatio = options.capture.owner.framingProfileId === STUDIO_STAGE_AUTO_FRAMING_PROFILE
+      ? applied.output.exportAspectRatio ?? null
+      : options.capture.owner.exportAspectRatio ?? applied.output.exportAspectRatio ?? null;
     if (options.capture.owner.framingProfileId !== undefined && capture.exportAspectRatio !== exportAspectRatio) return failure("invalid-capture", "aspectMismatch");
     if (
       options.capture.owner.framingProfileId === undefined && options.capture.owner.exportAspectRatio === undefined &&
@@ -863,7 +863,7 @@ export async function createStudioBg3dShotBatchPlan(
       requestedHeight,
       maxPixels: options.capture.owner.maxPixels,
       maxEdge: options.capture.owner.maxEdge,
-      exportAspectRatio,
+      exportAspectRatio: exportAspectRatio ?? options.capture.owner.exportAspectRatio,
     });
     if (!resolvedSize ||
       capture.width !== resolvedSize.width ||

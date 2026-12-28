@@ -83,6 +83,7 @@ describe("Studio VRM asset runtime ownership boundary", () => {
       ["blazer-surface", ["../studio-sha256", "./studio-vrm-portrait-source"]],
       ["shoulder-surface", ["../studio-sha256", "./studio-vrm-authoring-positions", "./studio-vrm-portrait-source"]],
       ["coat-hem", ["../studio-sha256", "./studio-vrm-portrait-source"]],
+      ["pleat-fold", ["three", "../studio-sha256", "./studio-vrm-portrait-source"]],
       ["dress-trim", ["../studio-sha256", "./studio-vrm-portrait-source"]],
       ["under-skirt", ["./studio-vrm-portrait-source"]],
       ["garment-sides", ["./studio-vrm-portrait-source"]],
@@ -115,6 +116,7 @@ describe("Studio VRM asset runtime ownership boundary", () => {
       // 라이선스 게이트는 메타데이터·정책 모듈만 잇는 리프다(에디터를 되끌지 않는다).
       // 이 경계가 지키려는 것은 위의 `not.toContain("./StudioVrmPoser")` 쪽이다.
       "./studio-vrm-license-product-gate",
+      "./studio-vrm-pleat-fold",
       "./studio-vrm-portrait-surface",
       "./studio-vrm-portrait-source",
       "./studio-vrm-expression-contours",

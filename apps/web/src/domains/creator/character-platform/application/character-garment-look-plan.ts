@@ -1,24 +1,27 @@
 /**
  * 캐릭터 문서 V3 `look.garments`(G09)와 편집기 장착 상태 사이의 투영 · 적용 계획. 순수 함수다.
  *
- * - 투영: 입힌 옷의 영역 값(`WardrobeEquip.regions`)과 원본 의상 영역(`CostumeState.regions`)을 문서로 옮긴다.
+ * - 투영: 카드에 없는 이너·품·원단·원본 색과 옷의 영역 값을 문서로 옮긴다.
  * - 적용: 문서 값을 편집기에 되돌릴 때 바뀌는 슬롯만 패치한다. 문서의 영역 값은 그 슬롯에 **같은 옷**을 입었을
  *   때만 적용한다(다른 옷이면 영역 구성이 다르다). 문서에 없는 슬롯의 영역 값은 지운다 — 되돌리기 · 가져오기가
  *   이전 값을 남기지 않게 한다.
  */
 import {
   characterGarmentLookKey,
+  normalizeGarmentHex,
   sanitizeCharacterGarmentLook,
   sanitizeCostumeRegionStyles,
   sanitizeGarmentRegionStyles,
   type CharacterGarmentLookV3,
+  type CharacterGarmentSlot,
   type GarmentRegionStyles,
 } from "../../contracts/character-document/character-garment-look";
 import {
-  applyWardrobeItemSelection, wardrobeItemById, WARDROBE_FIT_MAX, WARDROBE_FIT_MIN, WARDROBE_SLOTS,
+  applyWardrobeItemSelection, createWardrobeEquip, wardrobeFabricById, wardrobeItemById,
+  WARDROBE_FIT_MAX, WARDROBE_FIT_MIN, WARDROBE_SLOTS,
 } from "../../vrm/studio-vrm-wardrobe";
 
-import type { CharacterApplyStep } from "../sculpt-workspace/character-sculpt-contract";
+import type { CharacterApplyStep, CharacterHostSnapshot } from "../sculpt-workspace/character-sculpt-contract";
 
 import type { CostumeState } from "../../vrm/studio-vrm-costume";
 import type { WardrobeSlot, WardrobeState } from "../../vrm/studio-vrm-wardrobe";
@@ -28,8 +31,10 @@ export type CharacterWardrobeChange =
   | { readonly color: string }
   | { readonly fit: number };
 
-/** 원고의 상의 카드는 바깥 옷을 가리키며 안에 입은 옷과 품은 장면의 옷장에 함께 남긴다. */
-export function planCharacterWardrobeChange(before: WardrobeState, slot: WardrobeSlot, edit: CharacterWardrobeChange) {
+/** 원고의 상의 카드는 바깥 옷을 가리킨다. 마지막 옷을 벗으면 가려진 원본 색을 다시 표시한다. */
+export function planCharacterWardrobeChange(
+  before: WardrobeState, slot: WardrobeSlot, edit: CharacterWardrobeChange, originals: CharacterHostSnapshot["customColors"] = {},
+) {
   const current = before[slot];
   let layers: WardrobeState;
   if ("itemId" in edit) {
@@ -66,22 +71,77 @@ export function planCharacterWardrobeChange(before: WardrobeState, slot: Wardrob
       if (previous) steps.push({ kind: "wardrobe-equip", slot: oldSlot, itemId: null });
       if (next) steps.push({ kind: "wardrobe-equip", slot: nextSlot, itemId: next.itemId, color: next.color });
     }
-    if (previous?.color !== next?.color || previous?.itemId !== next?.itemId) colors[key] = next?.color ?? null;
+    if (previous?.color !== next?.color || previous?.itemId !== next?.itemId) {
+      colors[key] = next?.color ?? normalizeGarmentHex(key === "top" ? originals.tops : key === "bottom" ? originals.bottoms : null);
+    }
   }
   return { layers, steps, colors };
 }
 
 export function projectCharacterGarmentLook(
   wardrobe: WardrobeState | null | undefined,
-  costume: CostumeState | null | undefined,
+  costume: Partial<CostumeState> | null | undefined,
+  originals: CharacterHostSnapshot["customColors"] = {},
 ): CharacterGarmentLookV3 | undefined {
-  const slots: Record<string, { itemId: string; regions: GarmentRegionStyles }> = {};
+  const slots: Partial<Record<WardrobeSlot, CharacterGarmentSlot>> = {};
   for (const slot of WARDROBE_SLOTS) {
     const equip = wardrobe?.[slot];
-    const regions = sanitizeGarmentRegionStyles(equip?.regions);
-    if (equip && regions) slots[slot] = { itemId: equip.itemId, regions };
+    if (!equip) continue;
+    const { itemId, color, fit, fitMode, fabricId, regions } = equip;
+    const inner = slot === "top" && wardrobe?.outer;
+    const originalColor = slot === "bottom" ? originals.bottoms : slot === "shoes" || inner ? undefined : originals.tops;
+    const tailored = fit !== 1 || fitMode !== "auto" || fabricId !== wardrobeItemById(itemId)?.defaultFabricId;
+    if (regions || inner || originalColor || tailored) slots[slot] = {
+      itemId, regions: regions ?? {}, ...(inner ? { innerColor: color } : {}), ...(originalColor ? { originalColor } : {}),
+      ...(tailored ? { tailoring: { fit, fitMode, fabricId } } : {}),
+    };
   }
   return sanitizeCharacterGarmentLook({ slots, costume: costume?.regions ?? {} });
+}
+
+/** 대표 카드로 먼저 옷을 고른 뒤, 그 옷에 저장한 맞춤과 겉옷 아래의 상의를 복원한다. */
+export function characterWardrobeFromCards(
+  cards: CharacterHostSnapshot["wardrobe"], look: CharacterGarmentLookV3 | undefined, restoreInner = true,
+): WardrobeState {
+  const layers: WardrobeState = {};
+  for (const slot of WARDROBE_SLOTS) {
+    const saved = look?.slots[slot];
+    const inner = restoreInner && slot === "top" && cards.outer && saved?.innerColor;
+    const worn = cards[slot] ?? (inner && saved ? { itemId: saved.itemId, color: inner } : undefined);
+    if (!worn) continue;
+    const def = wardrobeItemById(worn.itemId);
+    const base = createWardrobeEquip(worn.itemId);
+    if (!base || def?.slot !== slot || (inner && (def.catalogStatus !== "selectable" || (worn.itemId === "dress" && cards.bottom)))) continue;
+    const detail = saved?.itemId === worn.itemId ? saved : undefined;
+    const sizing = detail?.tailoring;
+    const fabric = sizing && wardrobeFabricById(sizing.fabricId);
+    layers[slot] = {
+      ...base, color: worn.color,
+      ...(sizing && fabric ? { fit: sizing.fit, fitMode: sizing.fitMode, fabricId: fabric.id } : {}),
+      ...(detail && Object.keys(detail.regions).length ? { regions: detail.regions } : {}),
+    };
+  }
+  return layers;
+}
+
+/** 대표 카드가 일치해도 안쪽 상의나 품은 다를 수 있다. 알 수 없는 다른 옷에는 손대지 않는다. */
+export function planCharacterWardrobeRestore(current: WardrobeState, desired: WardrobeState): WardrobeState | null {
+  const next = { ...current };
+  let changed = false;
+  for (const slot of WARDROBE_SLOTS) {
+    const worn = current[slot], target = desired[slot];
+    const inner = slot === "top" && desired.outer && desired.outer.itemId === current.outer?.itemId;
+    if (!inner && worn?.itemId !== target?.itemId) continue;
+    if (!target) {
+      if (worn && inner) { delete next[slot]; changed = true; }
+      continue;
+    }
+    if (worn?.itemId === target.itemId && worn.color === target.color && worn.fit === target.fit
+      && worn.fitMode === target.fitMode && worn.fabricId === target.fabricId) continue;
+    next[slot] = target;
+    changed = true;
+  }
+  return changed ? next : null;
 }
 
 export interface CharacterGarmentLookApplyPlan {
@@ -102,7 +162,7 @@ export function planCharacterGarmentLookApply(
     const equip = wardrobe?.[slot];
     if (!equip) continue;
     const entry = look?.slots[slot];
-    const desired = entry && entry.itemId === equip.itemId ? entry.regions : undefined;
+    const desired = entry && entry.itemId === equip.itemId ? sanitizeGarmentRegionStyles(entry.regions) : undefined;
     const current = sanitizeGarmentRegionStyles(equip.regions);
     if (characterGarmentLookKey(desired ? { slots: { [slot]: { itemId: equip.itemId, regions: desired } }, costume: {} } : undefined)
       === characterGarmentLookKey(current ? { slots: { [slot]: { itemId: equip.itemId, regions: current } }, costume: {} } : undefined)) continue;

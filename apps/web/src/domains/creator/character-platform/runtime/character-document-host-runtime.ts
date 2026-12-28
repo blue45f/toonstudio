@@ -9,7 +9,7 @@ import { characterAccessoriesMatch, validateCharacterAccessorySteps } from "../s
 import type { CharacterShaperRuntimeBinding } from "../sculpt-workspace/useCharacterSculptBinding";
 import { createAvatarForgeState, sanitizeAvatarForgeState } from "../../vrm/studio-vrm-avatar-forge";
 import { characterGarmentLookKey } from "../../contracts/character-document/character-garment-look";
-import { planCharacterGarmentLookApply } from "../application/character-garment-look-plan";
+import { planCharacterGarmentLookApply, planCharacterWardrobeRestore } from "../application/character-garment-look-plan";
 
 import type { CharacterShaperBinding } from "../sculpt-workspace/character-sculpt-ui-contract";
 import type { StudioVrmPoserHost } from "../../vrm/StudioVrmPoserHost";
@@ -180,8 +180,23 @@ export function applyCharacterDocumentToHost(input: {
     // 호스트의 React state가 반영된 후 다음 파츠를 계획한다. 한 flush에서
     // 여러 forge 쓰기를 실행하면 마지막 파츠가 앞선 파츠를 덮어쓸 수 있다.
     if (calls.length > 0) { calls[0]?.(); return { ok: true, pending: true, reason: null }; }
-    // 의상 부위 색 · 무늬(G09)는 옷 · 팔레트가 모두 맞은 뒤 마지막에, 바뀐 슬롯만 바로 적용한다.
-    const garments = planCharacterGarmentLookApply(target.look.garments, h.wardrobeState, h.costumeState);
+    // 대표 카드의 옷과 팔레트가 맞은 뒤 이너·품·원단과 원본 옷의 색까지 같은 원고에서 복원한다.
+    const layers = planCharacterWardrobeRestore(h.wardrobeState ?? {}, displayed.wardrobe);
+    const native = { ...h.customColors };
+    let changed = false;
+    for (const key of ["tops", "bottoms"] as const) {
+      const worn = key === "tops" ? displayed.wardrobe.outer ?? displayed.wardrobe.top : displayed.wardrobe.bottom;
+      const original = displayed.customColors[key];
+      if (!worn || native[key] === original) continue;
+      if (original) native[key] = original;
+      else delete native[key];
+      changed = true;
+    }
+    if (layers && !h.setWardrobeState) throw new Error("겹쳐 입은 옷을 복원할 수 없어요.");
+    if (changed && !h.setCustomColors) throw new Error("원본 의상 색을 복원할 수 없어요.");
+    if (layers) h.setWardrobeState?.(layers);
+    if (changed) h.setCustomColors?.(native);
+    const garments = planCharacterGarmentLookApply(target.look.garments, layers ?? h.wardrobeState, h.costumeState);
     for (const patch of garments.wardrobe) h.updateWardrobeEquip?.(patch.slot, { regions: patch.regions });
     if (garments.costume && typeof h.updateCostume === "function") h.updateCostume(garments.costume);
     return { ok: true, pending: false, reason: null };

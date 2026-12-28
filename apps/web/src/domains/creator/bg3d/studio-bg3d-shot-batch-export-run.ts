@@ -1,7 +1,7 @@
 import { flushSync } from "react-dom";
 import { captureStudioBg3dFramedBatchShot } from "./studio-bg3d-framed-batch-capture";
 import { stageShotFileReceipt, type StageShotFileAction, type StageShotFileFormat, type StageShotFileReceipt } from "./studio-stage-shot-file";
-import { planStudioBg3dBatchCapture } from "./studio-bg3d-shot-batch-capture-plan";
+import { assertStageFramingViewport, planStudioBg3dBatchCapture } from "./studio-bg3d-shot-batch-capture-plan";
 import { createStudioBg3dShotBatchFile } from "./studio-bg3d-shot-batch-output-file";
 import { createStudioBg3dShotBatchSceneOwner, type StudioBg3dShotBatchSceneOwnerPorts } from "./studio-bg3d-shot-batch-scene-owner";
 import type { CaptureState } from "./StudioBackground3DTypes";
@@ -107,6 +107,7 @@ export interface StudioBg3dShotBatchExportRunContext extends StudioBg3dShotBatch
   readonly shotBatchIncludeLayeredPsd: boolean;
   readonly shotBatchSelectedIds: readonly string[];
   readonly markedFramingExport?: boolean;
+  readonly readStageAutomaticAspect?: () => number | null | undefined;
   readonly currentSceneFile?: StageShotFileFormat;
   readonly sceneFileCancelled?: () => boolean;
   readonly setCaptureBackgroundSnapshot: Dispatch<SetStateAction<StudioBg3dCaptureBackgroundSnapshot | null>>;
@@ -300,6 +301,7 @@ export function createStudioBg3dShotBatchExportRunner(
       return;
     }
     let recoveryAccessRevoked = false;
+    let batchPlan: StudioBg3dShotBatchPlan;
     const assertRecoveryAccess = async () => {
       ownership.assertCurrent();
       let allowed = false;
@@ -311,7 +313,10 @@ export function createStudioBg3dShotBatchExportRunner(
         }
       }
       ownership.assertCurrent();
-      if (allowed) return assertCastCurrent();
+      if (allowed) {
+        assertStageFramingViewport(batchPlan?.captureOwner, ctx.readStageAutomaticAspect);
+        return assertCastCurrent();
+      }
       if (!controller.signal.aborted) recoveryAccessRevoked = true;
       controller.abort();
       throw Object.assign(new Error("컷 배치 복구 접근 권한이 변경됐어요."), {
@@ -328,7 +333,6 @@ export function createStudioBg3dShotBatchExportRunner(
       setLineArtPreview(false);
     });
 
-    let batchPlan: StudioBg3dShotBatchPlan;
     let recoverySession: StudioBg3dShotBatchRecoverySession;
     let provisionalRecoverySession: StudioBg3dShotBatchRecoverySession | null = null;
     let planningViewportApi: BgViewportApi;
@@ -524,12 +528,8 @@ export function createStudioBg3dShotBatchExportRunner(
             const sourceSize = await getStudioBg3dCaptureSourceSize(captureAdapter);
             ownership.assertCurrent();
             const captureOwnerMismatches = [
-              captureAdapter.backend === batchPlan.captureOwner.backend
-                ? null
-                : `backend ${captureAdapter.backend}`,
-              captureAdapter.engineId === batchPlan.captureOwner.engineId
-                ? null
-                : `engine ${captureAdapter.engineId}`,
+              captureAdapter.backend === batchPlan.captureOwner.backend ? null : `backend ${captureAdapter.backend}`,
+              captureAdapter.engineId === batchPlan.captureOwner.engineId ? null : `engine ${captureAdapter.engineId}`,
               captureAdapter.engineVersion === batchPlan.captureOwner.engineRevision
                 ? null
                 : `engine revision ${captureAdapter.engineVersion}`,
@@ -573,6 +573,7 @@ export function createStudioBg3dShotBatchExportRunner(
                     || shotBatchAuthorizationEpochRef.current !== authorizationEpoch) throw Object.assign(new Error("Tiled capture owner changed."), { name: "AbortError" });
                   const currentSize = await getStudioBg3dCaptureSourceSize(captureAdapter);
                   ownership.assertSceneCurrent();
+                  assertStageFramingViewport(batchPlan.captureOwner, ctx.readStageAutomaticAspect);
                   if (!componentActiveRef.current || controller.signal.aborted || captureRef.current.adapter !== captureAdapter
                     || viewportApiRef.current !== appliedViewportApi || shotBatchAbortRef.current !== controller
                     || shotBatchAuthorizationEpochRef.current !== authorizationEpoch) throw Object.assign(new Error("Tiled capture owner changed during source-size validation."), { name: "AbortError" });
@@ -583,6 +584,7 @@ export function createStudioBg3dShotBatchExportRunner(
                 total: batchPlan.shots.length, label: `${shot.shotName} · 타일 ${completed}/${total}` }),
             });
             ownership.assertCurrent();
+            assertStageFramingViewport(batchPlan.captureOwner, ctx.readStageAutomaticAspect);
             captured = framed.captured; tiledArtifacts = framed.tiledArtifacts;
           } catch (cause) {
             if (

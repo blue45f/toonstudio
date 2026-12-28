@@ -13,6 +13,7 @@ import {
   WARDROBE_FIT_MIN,
   WARDROBE_SLOTS,
   measuredTorsoClearanceM,
+  resolveWardrobeLayerFit,
   sanitizeWardrobeMetrics,
   wardrobeItemById,
   type WardrobeGarmentRegion,
@@ -352,11 +353,16 @@ function evaluateGarmentFit(
     }
   }
 
+  // 겉옷의 자동 맞춤이 끝난 뒤에만 안옷의 품을 제한한다. 벗으면 원래 품과 권장값이 그대로 남는다.
+  const chosenFit = (candidate: (typeof candidates)[number]) =>
+    candidate.equip.fitMode === "auto" ? candidate.suggestedFit : candidate.equip.fit;
+  const outerLayer = candidates.find(candidate => candidate.slot === "outer");
+  const outerFit = outerLayer && chosenFit(outerLayer);
   const slots: StudioVrmGarmentFitReport["slots"] = {};
   for (const candidate of candidates) {
-    const effectiveFit = candidate.equip.fitMode === "auto"
-      ? candidate.suggestedFit
-      : candidate.equip.fit;
+    const effectiveFit = candidate.slot === "top"
+      ? resolveWardrobeLayerFit(metrics, chosenFit(candidate), outerFit)
+      : chosenFit(candidate);
     const estimatedBodyClearanceM = candidate.clearanceAt(effectiveFit);
     slots[candidate.slot] = {
       slot: candidate.slot,

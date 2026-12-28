@@ -1,4 +1,4 @@
-import { STUDIO_STAGE_SHOT_FRAMING_PROFILE } from "./studio-bg3d-shot-framing-contract";
+import { STUDIO_STAGE_AUTO_FRAMING_PROFILE, STUDIO_STAGE_SHOT_FRAMING_PROFILE } from "./studio-bg3d-shot-framing-contract";
 import { describe, expect, it } from "vitest";
 import { createStudioBg3dShotBatchPlan, hydrateStudioBg3dShotBatchPlan, isStudioBg3dShotBatchPlan } from "./studio-bg3d-shot-batch-plan";
 import { createStudioBg3dShotBatchPublicRenderPlan, isStudioBg3dShotBatchPublicRenderPlan,
@@ -55,6 +55,32 @@ describe("컷별 안전 프레임 배치 계획", () => {
     expect(await verifyStudioBg3dShotBatchPublicRenderDigest(plan)).toBe(true);
     expect(await verifyStudioBg3dShotBatchPublicRenderDigest({
       ...plan, captureProfile: { ...plan.captureProfile, framingProfileId: FRAMING_OWNER.framingProfileId },
+    })).toBe(false);
+  });
+
+  it("자동 구도의 바깥 비율만 달라져도 같은 크기의 이전 픽셀은 복구하지 않는다", async () => {
+    const doc = shotAspectDocument([9 / 16, null, undefined]);
+    const source = shotAspectPlanInput(doc, { ...FRAMING_OWNER, framingProfileId: STUDIO_STAGE_SHOT_FRAMING_PROFILE });
+    const withViewport = (aspect: number) => validPlan({ ...source, capture: {
+      owner: { ...source.capture.owner, framingProfileId: STUDIO_STAGE_AUTO_FRAMING_PROFILE, exportAspectRatio: aspect },
+      shots: source.capture.shots.map(shot => shot.exportAspectRatio === null ? { ...shot, width: Math.round(640 * aspect) } : shot),
+    } });
+    const plan = await withViewport(4 / 3), resized = await withViewport(4 / 3 + 0.000001);
+    expect(plan.shots.map(shot => [shot.capture.exportAspectRatio, shot.capture.width]))
+      .toEqual([[9 / 16, 360], [null, 853], [16 / 9, 1138]]);
+    expect(plan.shots).toEqual(resized.shots);
+    expect(plan.resumeKey).not.toBe(resized.resumeKey);
+    expect((await withViewport(16 / 9)).resumeKey).not.toBe((await validPlan(source)).resumeKey);
+    expect(await hydrateStudioBg3dShotBatchPlan(JSON.parse(JSON.stringify(plan)))).toEqual(plan);
+    const { exportAspectRatio: _aspect, ...missing } = plan.captureOwner;
+    expect(isStudioBg3dShotBatchPlan({ ...plan, captureOwner: missing })).toBe(false);
+    const manifest = await projectStudioBg3dShotBatchPlanForPublicArchive(plan, {
+      appProfileId: STUDIO_BG3D_SHOT_BATCH_APP_IMPLEMENTATION_PROFILE_V1, sourceRevision: source.sourceRevision,
+    });
+    expect(isStudioBg3dShotBatchPublicRenderPlan(manifest)).toBe(true);
+    expect(await verifyStudioBg3dShotBatchPublicRenderDigest(manifest)).toBe(true);
+    expect(await verifyStudioBg3dShotBatchPublicRenderDigest({
+      ...manifest, captureProfile: { ...manifest.captureProfile, exportAspectRatio: 4 / 3 + 0.000001 },
     })).toBe(false);
   });
 

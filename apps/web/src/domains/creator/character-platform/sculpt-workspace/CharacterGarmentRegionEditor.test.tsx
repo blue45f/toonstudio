@@ -56,8 +56,20 @@ describe("G09 부위별 색 · 무늬 편집기", () => {
     expect(h.updateWardrobeEquip).toHaveBeenCalledWith("top", { regions: { collar: { color: "#c0ffee" } } });
   });
 
-  it("같은 색 영역 함께 바꾸기 · 무늬 고르기", () => {
+  it("셔츠 몸판과 소매의 색을 함께 바꿔도 배색한 깃과 단추는 유지한다", () => {
     const h = host(shirt());
+    render(<CharacterGarmentRegionEditor h={h} wardrobeSlots={["top"]} costumeSlots={[]} locked={false} />);
+    fireEvent.click(screen.getByRole("checkbox", { name: "같은 색 영역 함께 바꾸기" }));
+    const hex = screen.getByRole("textbox", { name: "몸판 부위 HEX 값" });
+    fireEvent.change(hex, { target: { value: "#7a1f2b" } });
+    fireEvent.keyDown(hex, { key: "Enter" });
+    expect(h.updateWardrobeEquip).toHaveBeenLastCalledWith("top", {
+      regions: { body: { color: "#7a1f2b" }, sleeve: { color: "#7a1f2b" } },
+    });
+  });
+
+  it("같은 색 영역 함께 바꾸기 · 무늬 고르기", () => {
+    const h = host({ top: { ...shirt().top!, regions: { collar: { color: "#2b3a5e" } } } });
     render(<CharacterGarmentRegionEditor h={h} wardrobeSlots={["top"]} costumeSlots={[]} locked={false} />);
     fireEvent.click(screen.getByRole("checkbox", { name: "같은 색 영역 함께 바꾸기" }));
     const hex = screen.getByRole("textbox", { name: "몸판 부위 HEX 값" });

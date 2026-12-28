@@ -15,6 +15,7 @@ import { resolveStudioBg3dDeviceQuality } from "./studio-bg3d-device-quality";
 import { encodeStudioBg3dShotPngInWorker } from "./studio-bg3d-shot-png-worker-client";
 import type { StudioBg3dCaptureAdapter } from "./studio-bg3d-capture-adapter";
 import type { StageFramingPhotoRequest } from "./studio-stage-framing-photos";
+import { readStageAutomaticAspect } from "./studio-stage-framing-viewport";
 import { resolveStageCast } from "./studio-stage-dialogue-pair";
 import type { StudioBg3dShotThumbnail } from "./studio-bg3d-shot-thumbnail-cache";
 import type { StudioBg3dShot } from "./studio-bg3d-scene-document";
@@ -38,9 +39,14 @@ function deferred() {
   return { resolve, promise };
 }
 
-function setup(webgpu = false) {
+function setup(webgpu = false, automaticAspectRatio?: number) {
   const f = createShotThumbnailFixture(), p = f.ports;
-  const scene = f.original, live = p.readCapture(), viewport = p.readViewport();
+  const original = f.original.document;
+  const scene = automaticAspectRatio === undefined ? f.original : p.replaceScene({ document: {
+    ...original, output: { ...original.output, exportAspectRatio: 9 / 16 },
+    shots: original.shots?.map(shot => shot.id === "portrait" ? { ...shot, output: { exportAspectRatio: null } } : shot),
+  } });
+  const live = p.readCapture(), viewport = p.readViewport();
   if (!live.camera || !live.adapter || !viewport || !scene.document.shots) throw new Error("편집 장면을 준비하지 못했어요.");
   const camera = live.camera, shots = scene.document.shots;
   if (webgpu) camera.coordinateSystem = WebGPUCoordinateSystem;
@@ -53,7 +59,7 @@ function setup(webgpu = false) {
     ready: Promise.resolve(true), isApplied: () => true,
   });
   cleanups.push(() => publication.dispose());
-  const track = { width: 800, height: 450 };
+  const track = { width: automaticAspectRatio ? 450 : 800, height: automaticAspectRatio ? 800 : 450, automaticAspectRatio };
   const photos: { camera: Camera; point: Vector3; width: number; height: number }[] = [];
   const submitted = vi.fn(async () => {});
   const dispose = vi.fn();
@@ -102,7 +108,7 @@ function setup(webgpu = false) {
 }
 
 describe("편집 화면과 독립된 구도 사진", () => {
-  it.each([false, true])("WebGPU 사용 %s · 다른 크롭과 투영으로 촬영해도 원고, 라이브 카메라와 완료 사진을 유지한다", async webgpu => {
+  it.each([false, true])("WebGPU 사용 %s · 저장한 비율의 전체 화각으로 촬영하고 원고, 라이브 카메라와 완료 사진을 유지한다", async webgpu => {
     const s = setup(webgpu);
     const before = JSON.stringify(s.scene), projection = s.camera.projectionMatrix.clone(), window = s.f.readCamera().view;
     const job = s.job();
@@ -114,12 +120,12 @@ describe("편집 화면과 독립된 구도 사진", () => {
       expect(result.camera).not.toBe(s.camera);
       expect(result.camera.coordinateSystem).toBe(s.camera.coordinateSystem);
       const target = { ...s.scene.document.camera, ...s.shots[i].camera };
-      const reference = target.projection === "orthographic" ? new OrthographicCamera() : new PerspectiveCamera(45, 16 / 9);
+      const reference = target.projection === "orthographic" ? new OrthographicCamera() : new PerspectiveCamera(45, result.width / result.height);
       reference.coordinateSystem = s.camera.coordinateSystem;
-      expect(applyStudioBg3dViewToThreeCamera(reference, null, target, s.track)).toBe(true);
-      const point = new Vector3(0.35, 0.8, -0.2).project(reference), aspect = result.width / result.height;
-      expect(result.point.x).toBeCloseTo(point.x * Math.max(1, (16 / 9) / aspect), 10);
-      expect(result.point.y).toBeCloseTo(point.y * Math.max(1, aspect / (16 / 9)), 10);
+      expect(applyStudioBg3dViewToThreeCamera(reference, null, target, result)).toBe(true);
+      const point = new Vector3(0.35, 0.8, -0.2).project(reference);
+      expect(result.point.x).toBeCloseTo(point.x, 10);
+      expect(result.point.y).toBeCloseTo(point.y, 10);
     }
     expect(s.hook.result.current.images.map(image => image.shotId)).toEqual(s.shots.map(shot => stageFramingPreviewKey(shot)));
     expect(s.setCapturing.mock.calls).toEqual([[true], [false]]);
@@ -134,6 +140,33 @@ describe("편집 화면과 독립된 구도 사진", () => {
     expect(s.submitted).toHaveBeenCalledTimes(2);
     s.hook.unmount();
     expect(s.revoke).toHaveBeenCalledTimes(2);
+  });
+
+  it("모바일의 고정 트랙을 풀면 아래 시트와 여백을 뺀 영역만 화면 맞춤에 쓴다", () => {
+    const frame = document.createElement("div"), track = document.createElement("div");
+    frame.append(track);
+    document.body.append(frame);
+    cleanups.push(() => frame.remove());
+    frame.style.padding = "8px 8px 104px";
+    vi.spyOn(frame, "getBoundingClientRect").mockReturnValue(new DOMRect(0, 0, 375, 812));
+    expect(readStageAutomaticAspect(track)).toBeUndefined();
+    frame.dataset.stageFixedFrame = "true";
+    expect(readStageAutomaticAspect(track)).toBeCloseTo(359 / 700, 10);
+    frame.style.paddingBottom = "810px";
+    expect(readStageAutomaticAspect(track)).toBeNull();
+  });
+
+  it("세로 트랙에서도 화면 맞춤은 바깥 비율을 쓰고 고정 구도는 자기 비율을 유지한다", async () => {
+    const s = setup(false, 4 / 3);
+    await act(async () => { expect(await s.start()).toBe(2); });
+    expect(s.photos.map(p => [p.width, p.height])).toEqual([[256, 192], [256, 128]]);
+    const target = { ...s.scene.document.camera, ...s.shots[0].camera };
+    const reference = new PerspectiveCamera(45, 4 / 3);
+    expect(applyStudioBg3dViewToThreeCamera(reference, null, target, { width: 800, height: 600 })).toBe(true);
+    const point = new Vector3(0.35, 0.8, -0.2).project(reference);
+    expect(s.photos[0].point.x).toBeCloseTo(point.x, 10);
+    expect(s.photos[0].point.y).toBeCloseTo(point.y, 10);
+    expect(s.shots[0].output?.exportAspectRatio).toBeNull();
   });
 
   it("다시 찍기로 지정한 한 장만 교체하고 늦은 요청으로 새 사진을 덮어쓰지 않는다", async () => {
@@ -200,9 +233,9 @@ describe("편집 화면과 독립된 구도 사진", () => {
     expect(s.submitted).toHaveBeenCalledTimes(3);
   });
 
-  it.each(["scene", "session", "adapter", "track", "cast", "environment", "viewport", "readiness"] as const)(
+  it.each(["scene", "session", "adapter", "track", "automatic", "cast", "environment", "viewport", "readiness"] as const)(
     "%s 변경 뒤에 도착한 GPU 결과를 버리고 새 소유자의 상태는 건드리지 않는다", async reason => {
-      const s = setup(), gate = deferred(), started = deferred();
+      const s = setup(false, reason === "automatic" ? 4 / 3 : undefined), gate = deferred(), started = deferred();
       s.submitted.mockImplementationOnce(() => { started.resolve(); return gate.promise; });
       const pending = s.start();
       await started.promise;
@@ -210,6 +243,7 @@ describe("편집 화면과 독립된 구도 사진", () => {
       if (reason === "session") s.input.sessionRef.current = { epoch: 2 };
       if (reason === "adapter") s.input.captureRef.current = { ...s.input.captureRef.current };
       if (reason === "track") s.track.height += 5;
+      if (reason === "automatic") s.track.automaticAspectRatio = 1;
       if (reason === "cast") s.f.changeAuthority();
       if (reason === "environment") s.publication.dispose();
       if (reason === "viewport") s.input.viewportRef.current.applyView({ ...s.f.readView(), fovDegrees: 57 });

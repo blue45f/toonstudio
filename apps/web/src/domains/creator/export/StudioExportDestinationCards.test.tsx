@@ -12,6 +12,7 @@ import { useI18n } from "@/shared/lib/i18n-core";
 import { BUILTIN_STUDIO_WORKFLOW_PACKS } from "../assistant/studio-workflow-pack";
 import { resolveWorkflowPackRuntimeBindings } from "../assistant/studio-workflow-pack-runtime-bridge";
 import { setLatestWorkflowPackRuntimeBindings } from "../assistant/use-workflow-pack-runtime-consumer";
+import type { ImageEl } from "../studio-element-model";
 import type { ExportFormat } from "./studio-export";
 import { resetStudioExportGeometryDraft } from "./studio-export-geometry-draft";
 import { resetStudioPdfPrintSpecDraft } from "./studio-export-print-spec";
@@ -267,48 +268,41 @@ describe("투고처 원탭 출고 카드와 fail-closed Rights BOM 차단", () =
     expect(screen.getByRole("button", { name: "PNG로 내려받기" }).hasAttribute("disabled")).toBe(true);
   });
 
-  it("작가가 가져온 로컬 데이터 이미지와 스튜디오 내부 AI 레이어는 외부 소재 오탐 없이 출고를 유지한다", () => {
-    render(
-      <StatefulExportPanel
-        dialoguePages={[
-          {
-            id: "p1",
-            elements: [
-              {
-                id: "local-upload-1",
-                type: "image",
-                src: "data:image/png;base64,AAAA",
-                x: 0,
-                y: 0,
-                width: 400,
-                height: 400,
-                rotation: 0,
-              } as never,
-              {
-                id: "studio-ai-1",
-                type: "image",
-                src: "data:image/png;base64,BBBB",
-                x: 0,
-                y: 0,
-                width: 400,
-                height: 400,
-                rotation: 0,
-                aiProvenance: {
-                  action: "generated",
-                  provider: "cloudflare",
-                  model: "test-lineart",
-                  transport: "server",
-                  promptVersion: 1,
-                },
-              } as never,
-            ],
-          },
-        ]}
-      />,
-    );
+  it("로컬 이미지는 저장할 수 있고 권리가 확인되지 않은 AI 레이어만 상업 출고를 막는다", () => {
+    const localImage: ImageEl = {
+      id: "local-upload-1",
+      type: "image",
+      src: "data:image/png;base64,AAAA",
+      x: 0,
+      y: 0,
+      width: 400,
+      height: 400,
+      rotation: 0,
+    };
+    const aiImage: ImageEl = {
+      ...localImage,
+      id: "studio-ai-1",
+      src: "data:image/png;base64,BBBB",
+      aiProvenance: {
+        action: "generated",
+        provider: "cloudflare",
+        model: "test-lineart",
+        transport: "server",
+        promptVersion: 1,
+      },
+    };
 
+    const { rerender } = render(
+      <StatefulExportPanel dialoguePages={[{ id: "p1", elements: [localImage] }]} />,
+    );
     expect(screen.queryByTestId("studio-export-rights-block")).toBeNull();
     expect(screen.getByRole("button", { name: "PNG로 내려받기" }).hasAttribute("disabled")).toBe(false);
+
+    rerender(<StatefulExportPanel dialoguePages={[{ id: "p1", elements: [localImage, aiImage] }]} />);
+    const blocked = screen.getByRole("list", { name: "출고 차단 소재 목록" });
+    expect(within(blocked).getAllByRole("listitem")).toHaveLength(1);
+    expect(blocked.textContent).toContain(aiImage.id);
+    expect(screen.getByRole("button", { name: "권리 확인 전 저장 불가" }).hasAttribute("disabled")).toBe(true);
   });
 
   it("상업 승인된 내장 소재와 명시적 미확인 자산 배열을 정확히 판정한다", () => {

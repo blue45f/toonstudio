@@ -1,6 +1,7 @@
 // 3D 배경 커스텀 모델의 리그 제어 — 관절 포즈 컨트롤러와 모프 컨트롤러.
 import * as THREE from "three";
 
+import { studioVrmPleatBoneParent } from "../vrm/studio-vrm-pleat-fold";
 import { bakeStudioBg3dRigPoseLayer } from "./studio-bg3d-rig-pose-bake";
 import { isStudioBg3dThreeAnalyticIkMatrixSupported } from "./studio-bg3d-three-hierarchy";
 import { readStageArmContact, stageSleeveTurn, type StageArmClearance, type StageSleeveTurn } from "./studio-stage-arm-contact";
@@ -151,8 +152,9 @@ function collectStudioBg3dThreeJointBindings(root: THREE.Object3D): StudioBg3dTh
       const key = `skin-${skinIndex}:joint-${jointIndex}`;
       const canonicalKey = canonicalKeyByBone.get(bone) ?? key;
       canonicalKeyByBone.set(bone, canonicalKey);
-      const parentIndex = bone.parent instanceof THREE.Bone
-        ? indexByBone.get(bone.parent) ?? null
+      const parent = studioVrmPleatBoneParent(bone);
+      const parentIndex = parent instanceof THREE.Bone
+        ? indexByBone.get(parent) ?? null
         : null;
       const modelLocal = jointWorld.set(0, 0, 0);
       let restWorldRotation: StudioBg3dThreeJointDescriptor["restWorldRotation"];
@@ -218,7 +220,7 @@ export function isStudioBg3dThreeTwoBoneIkChainSupported(input: {
     !upper || !middle || !end ||
     upper.descriptor.skinIndex !== middle.descriptor.skinIndex ||
     upper.descriptor.skinIndex !== end.descriptor.skinIndex ||
-    middle.bone.parent !== upper.bone || end.bone.parent !== middle.bone ||
+    studioVrmPleatBoneParent(middle.bone) !== upper.bone || studioVrmPleatBoneParent(end.bone) !== middle.bone ||
     !isStudioBg3dThreeAnalyticIkMatrixSupported(input.instanceWorldMatrix)
   ) return false;
 
@@ -430,7 +432,7 @@ export function createStudioBg3dThreePoseController(
         !upper || !middle || !end ||
         upper.descriptor.skinIndex !== middle.descriptor.skinIndex ||
         upper.descriptor.skinIndex !== end.descriptor.skinIndex ||
-        middle.bone.parent !== upper.bone || end.bone.parent !== middle.bone ||
+        studioVrmPleatBoneParent(middle.bone) !== upper.bone || studioVrmPleatBoneParent(end.bone) !== middle.bone ||
         claimedIkBones.has(upper.bone) || claimedIkBones.has(middle.bone) ||
         claimedIkBones.has(end.bone) ||
         !supportsAnalyticIk([root, upper.bone, middle.bone, end.bone])

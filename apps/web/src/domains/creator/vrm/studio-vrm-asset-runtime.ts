@@ -9,6 +9,7 @@ import {
   inspectStudioVrmLicenseAuthority,
   type StudioVrmLicenseAuthority,
 } from "./studio-vrm-license-product-gate";
+import { prepareStudioVrmPleatFold } from "./studio-vrm-pleat-fold";
 import { prepareStudioVrmPortraitSurface } from "./studio-vrm-portrait-surface";
 import { identifyStudioVrmAttachment } from "./studio-vrm-portrait-source";
 import { prepareStudioVrmBoneGaze, prepareStudioVrmExpressionContours } from "./studio-vrm-expression-contours";
@@ -353,7 +354,9 @@ async function loadResolvedVrm(
       loadedVrm,
       (gltf.parser as unknown as { readonly json?: unknown }).json,
     );
-    prepareStudioVrmPortraitSurface(loadedVrm.scene, contentHash ? { contentHash } : { bundledUrl: url });
+    const source = contentHash ? { contentHash } : { bundledUrl: url };
+    prepareStudioVrmPortraitSurface(loadedVrm.scene, source);
+    prepareStudioVrmPleatFold(loadedVrm.scene, source, loadedVrm.springBoneManager);
     if (!prepareStudioVrmExpressionContours(loadedVrm)) prepareStudioVrmBoneGaze(loadedVrm);
     if (loadedVrm.meta.metaVersion === "0") VRMUtils.rotateVRM0(loadedVrm);
     return loadedVrm;
