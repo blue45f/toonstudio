@@ -70,3 +70,29 @@ export function shapeStudioVrmBlazerSleeveCap(
   }
   return chestWeights;
 }
+
+/** 소매산이 넓어지는 실제 기울기를 반영한다. 양쪽 UV 끝점은 같은 이웃을 써 이음매를 남기지 않는다. */
+export function alignStudioVrmSleeveCapNormals(
+  { positions, normals }: { positions: readonly number[]; normals: number[] },
+  start: number, stride: number, capRings: number,
+): void {
+  const last = (positions.length / 3 - start) / stride - 1;
+  const segments = stride - 1;
+  const around = new THREE.Vector3(), along = new THREE.Vector3(), previous = new THREE.Vector3();
+  const outward = new THREE.Vector3();
+  // 마지막으로 벌어진 구간의 양 끝까지 고친다. 짧은 소매의 끝단에서는 한쪽 차분을 쓴다.
+  for (let ring = 0; ring <= Math.min(capRings, last); ring++) {
+    const first = start + ring * stride;
+    for (let column = 0; column < segments; column++) {
+      const vertex = first + column;
+      around.fromArray(positions, (first + (column + 1) % segments) * 3)
+        .sub(previous.fromArray(positions, (first + (column + segments - 1) % segments) * 3));
+      along.fromArray(positions, (ring === last ? vertex : vertex + stride) * 3)
+        .sub(previous.fromArray(positions, (ring === 0 ? vertex : vertex - stride) * 3));
+      const normal = around.cross(along);
+      // 비정상 리그에서 단면이 접히거나 무너지면 기존 바깥 방향을 보존한다.
+      if (normal.dot(outward.fromArray(normals, vertex * 3)) > 0) normal.normalize().toArray(normals, vertex * 3);
+    }
+    normals.copyWithin((first + segments) * 3, first * 3, first * 3 + 3);
+  }
+}

@@ -10,12 +10,12 @@ use serde_json::{json, Value};
 use super::pg17_ext_comments;
 use super::pg17_shared::{
     clean_json_resp, collapsed_segments, kw, load_work_access_pg17, map_pg_rw_err,
-    parse_json_no_store, parse_query_i64, private_no_store_json, require_actor_403,
-    require_pg_pool, sanitize_creator_json, with_no_store_err,
+    map_production_save_err, parse_json_no_store, parse_query_i64, private_no_store_json,
+    require_actor_403, require_pg_pool, sanitize_creator_json, with_no_store_err,
 };
 use super::production::{
-    capabilities_json, empty_personal_kit_doc, empty_production_doc,
-    protected_production_operation, validate_personal_kit_doc, validate_production_document,
+    capabilities_json, empty_personal_kit_doc, empty_production_doc, validate_personal_kit_doc,
+    validate_production_document,
 };
 use super::review_links::{parse_feedback_anchor, project_work_pages, validate_review_token};
 use super::{collab_ops, is_opaque_id};
@@ -358,18 +358,13 @@ fn save_workspace(
         .ok_or_else(|| with_no_store_err(ApiError::bad_request("document가 필요해요.")))?;
     validate_production_document(work_id, &doc).map_err(with_no_store_err)?;
     let now_iso = format_iso8601_utc(unix_timestamp_ms());
-    if !work.access.manage_members {
-        let current = pg_prod::get_production_workspace(pool, actor, work_id)
-            .map_err(map_pg_rw_err)?
-            .and_then(|r| r.get("document").cloned())
-            .unwrap_or_else(|| empty_production_doc(work_id, &work.title, &now_iso));
-        if let Some(msg) = protected_production_operation(&current, &doc) {
-            return Err(with_no_store_err(ApiError::forbidden(msg)));
-        }
-    }
     let saved = pg_prod::save_production_workspace(pool, actor, work_id, base_rev, doc.clone())
-        .map_err(map_pg_rw_err)?;
+        .map_err(map_production_save_err)?;
     let next_rev = saved.get("revision").and_then(Value::as_i64).unwrap_or(1);
+    let caps = saved
+        .get("capabilities")
+        .cloned()
+        .unwrap_or_else(|| capabilities_json(work.access));
     if let Some(d_obj) = doc.as_object_mut() {
         d_obj.insert("revision".into(), json!(next_rev));
         d_obj.insert("scopeKey".into(), json!(format!("work:{work_id}")));
@@ -388,7 +383,7 @@ fn save_workspace(
             "workId": work_id,
             "revision": next_rev,
             "updatedAt": saved.get("updatedAt"),
-            "capabilities": capabilities_json(work.access),
+            "capabilities": caps,
             "document": doc,
         }),
     ))

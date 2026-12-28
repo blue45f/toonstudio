@@ -5,6 +5,7 @@ import {
   useCallback,
   useEffect,
   useId,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -68,7 +69,7 @@ import { studioSaveIntentScopeKey } from "./workspace/durable-save-intent";
 import { useStudioReliabilityStatus } from "./workspace/use-studio-reliability-status";
 
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
-import { useEditorStatusSlot, useServiceStatusSlot } from "@/shared/lib/modal-status-slot";
+import { registerEditorSummaryNotice, useEditorStatusSlot, useServiceStatusSlot } from "@/shared/lib/modal-status-slot";
 import { cn } from "@/shared/lib/utils";
 
 export type { StudioDraftSaveCenterProps };
@@ -529,6 +530,8 @@ export function StudioDraftSaveCenter({
         : saving
           ? bt("서버에 저장 중", "Saving to server")
           : null;
+  const attentionSummaryTarget = criticalSaveLabel && editorStatusSlot ? editorStatusSlot.summary : null;
+  useLayoutEffect(() => (attentionSummaryTarget ? registerEditorSummaryNotice(attentionSummaryTarget, "draft-save-attention") : undefined), [attentionSummaryTarget]);
   const recordMetrics = <StudioDraftSaveRecordMetrics checkpointCount={checkpointCount} serverRevision={serverRevision} serverRevisionLoading={serverRevisionLoading} serverRevisionCount={serverRevisions.length} lastServerSaveAt={lastServerSaveAt} loadingLabel={frozenStatus4Text("studio.frozenStatus4.draft.revisionsLoading", "버전 기록 불러오는 중")} />;
   const recordExplanation = <p className="mt-3 text-xs leading-relaxed text-fg-3">             같은 탭의 저장 예약과 다시 연 뒤 확인할 기기 기록은 서로 달라요. 저장 대기 기록이 있다고 원고 저장이 끝난 것은 아니에요. 원고 복구 상태와 기기 저장 상태를 확인하고 프로젝트 백업을 보관해 주세요. 충돌하면 자동으로 덮어쓰지 않고 ‘버전 비교·복원’으로 넘어가요.           </p>;
   const protectionInfo = (

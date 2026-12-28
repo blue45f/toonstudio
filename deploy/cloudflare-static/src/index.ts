@@ -62,6 +62,7 @@ import {
   resolvePublicReadTimeoutMs,
   UpstreamExhaustedError,
 } from "./public-read-circuit-breaker";
+import { createMissingMediaVariantCache } from "./r2-edge-cache";
 import { serveStaticNavigation } from "./static-navigation";
 import { isTurboRemoteCachePath, serveTurboRemoteCache } from "./turbo-remote-cache";
 
@@ -482,6 +483,7 @@ export function createCloudflareStaticGateway(
     cache: runtime.cache,
     now: runtime.now,
   });
+  const missingMediaVariantCache = createMissingMediaVariantCache(runtime.now);
   async function fetchRequest(
     request: Request,
     requestUrl: URL,
@@ -553,6 +555,7 @@ export function createCloudflareStaticGateway(
         decorators: R2_DECORATORS,
         edgeCache: edgeCacheStore,
         ctx,
+        missingMediaVariantCache,
       });
       if (assetResponse) return assetResponse;
     }

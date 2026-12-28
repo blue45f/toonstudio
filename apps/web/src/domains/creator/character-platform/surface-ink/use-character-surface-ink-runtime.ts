@@ -174,6 +174,10 @@ export function useCharacterSurfaceInkRuntime({
   const document = authoringDocument ?? localDocument;
   const strokeCount = useMemo(() => document.layers.reduce((total, layer) => total + layer.strokes.length, 0), [document]);
   const hasInk = strokeCount > 0;
+  // 편집 잠금은 입력만 막는다. 미리보기 종료 때 재투영을 기다리던 획이 있으면 다시 확인한다.
+  const needsReprojection = useMemo(() => document.layers.some((layer) =>
+    layer.strokes.some((stroke) => stroke.status !== "valid")), [document]);
+  const canUpgradeInk = controlled && authoringEditable && needsReprojection;
   const inkStorageKey = nonEmptyInkKey(storageKey) ?? nonEmptyInkKey(documentId) ?? modelKey;
   const [loadedStorageKey, setLoadedStorageKey] = useState<string | null>(null);
   const [style, setStyleState] = useState<CharacterSurfaceInkStyle>(DEFAULT_STYLE);
@@ -266,7 +270,7 @@ export function useCharacterSurfaceInkRuntime({
         setDocument(reconciled);
         return;
       }
-      if (controlled && authoringEditable && reconciled !== document && onPresetInkReconciledRef.current) {
+      if (canUpgradeInk && reconciled !== document && onPresetInkReconciledRef.current) {
         const upgraded = upgradeReconciledPresetInk(document, reconciled);
         if (upgraded !== document) {
           onPresetInkReconciledRef.current(upgraded);
@@ -289,7 +293,7 @@ export function useCharacterSurfaceInkRuntime({
       modelRoot?.removeEventListener("removed", clearGroup);
       clearGroup();
     };
-  }, [authoringEditable, controlled, document, hasInk, h.captureRef, h.captureSceneGeneration, h.status, h.texturePaintInvalidateRef, h.vrm, ready, modelKey, revisionKey]);
+  }, [canUpgradeInk, controlled, document, hasInk, h.captureRef, h.captureSceneGeneration, h.status, h.texturePaintInvalidateRef, h.vrm, ready, modelKey, revisionKey]);
 
   // 세션 외곽선 색이 바뀌면 「외곽선 색 따라가기」 리본의 색만 제자리에서 바꾼다(다시 짓지 않는다). 툰 재질 동기화가
   // 같은 변경으로 원본 메시 외곽선 색을 다음 프레임에 바꾸므로, 한 프레임 뒤에 한 번 더 맞춘다.

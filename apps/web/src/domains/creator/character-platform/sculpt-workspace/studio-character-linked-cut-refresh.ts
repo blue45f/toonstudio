@@ -81,6 +81,27 @@ export function planStudioCharacterCutRefresh(
   return { pageId: page.id, documentId, revision, targets, skipped };
 }
 
+/** 촬영 결과의 재사용과 실제 반영에 같은 원본·구도·픽셀 검사를 적용한다. */
+export function resolveStudioCharacterCutCapture(
+  target: StudioCharacterCutRefreshTarget, result: StudioVrmPoserInsertResult, source = target.scene,
+) {
+  if (source.characterDocumentId !== result.scene.characterDocumentId
+    || serializeStudioVrmSceneDocument(source) !== target.sceneFingerprint
+    || (source.characterDrawing && !result.scene.characterDrawing)
+    || !linkedCutContextMatches(source, result.scene)) return null;
+  const size = readLinkedCutPngSize(result.pngDataUrl);
+  if (!size || size.width !== target.pixelWidth || size.height !== target.pixelHeight
+    || result.width !== size.width || result.height !== size.height) return null;
+  // 가닥과 펜선을 전부 지운 경우도 새 픽셀과 같은 원고 상태로 남긴다.
+  const { characterDrawing: _previous, ...cut } = source;
+  const scene = {
+    ...cut, appearance: result.scene.appearance, props: result.scene.props,
+    ...(Object.hasOwn(result.scene, "characterDrawing") ? { characterDrawing: result.scene.characterDrawing } : {}),
+  };
+  const fingerprint = serializeStudioVrmSceneDocument(scene);
+  return fingerprint ? { scene, fingerprint } : null;
+}
+
 /** 최신 페이지의 원본과 캡처 당시 상태가 일치하는 컷만 한 실행 취소 단위로 반영한다. */
 export function applyStudioCharacterCutRefresh(
   page: PageState, plan: StudioCharacterCutRefreshPlan,
@@ -101,24 +122,10 @@ export function applyStudioCharacterCutRefresh(
     const result = results.get(layer.id);
     if (!target || !result || layer.type !== "image" || !layer.vrmScene || reserved.has(layer.id) || isSealedImage(layer)
       || isEffectivelyLocked(layer, page.groups ?? []) || layer.src !== target.src
-      || layer.vrmScene.characterDocumentId !== plan.documentId || result.scene.characterDocumentId !== plan.documentId
-      || layerFingerprint(layer) !== target.layerFingerprint
-      || serializeStudioVrmSceneDocument(layer.vrmScene) !== target.sceneFingerprint
-      || (layer.vrmScene.characterDrawing && !result.scene.characterDrawing)
-      || !linkedCutContextMatches(layer.vrmScene, result.scene)) return layer;
-
-    const size = readLinkedCutPngSize(result.pngDataUrl);
-    if (!size || size.width !== target.pixelWidth || size.height !== target.pixelHeight
-      || result.width !== size.width || result.height !== size.height) return layer;
-    // 가닥과 펜선을 전부 지운 경우도 새 픽셀과 같은 원고 상태로 남긴다.
-    const { characterDrawing: _previous, ...cut } = layer.vrmScene;
-    const scene = {
-      ...cut, appearance: result.scene.appearance, props: result.scene.props,
-      ...(Object.hasOwn(result.scene, "characterDrawing") ? { characterDrawing: result.scene.characterDrawing } : {}),
-    };
-    const capturedScene = serializeStudioVrmSceneDocument(scene);
-    if (!capturedScene || (layer.src === result.pngDataUrl && capturedScene === target.sceneFingerprint)) return layer;
-    const patch = { src: result.pngDataUrl, vrmScene: scene };
+      || layer.vrmScene.characterDocumentId !== plan.documentId || layerFingerprint(layer) !== target.layerFingerprint) return layer;
+    const captured = resolveStudioCharacterCutCapture(target, result, layer.vrmScene);
+    if (!captured || (layer.src === result.pngDataUrl && captured.fingerprint === target.sceneFingerprint)) return layer;
+    const patch = { src: result.pngDataUrl, vrmScene: captured.scene };
     if (studioWorkAssetSourceReplacementReason(layer, patch) || studioLinked3dPassSourceReplacementReason(layer, patch)) return layer;
     updated++;
     return applyStudioBundleSourcePatch(layer, patch);

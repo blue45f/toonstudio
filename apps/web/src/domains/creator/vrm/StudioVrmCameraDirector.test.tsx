@@ -391,7 +391,7 @@ describe("원고 구도를 보존하는 캐릭터 부위 확인", () => {
     expect(frame()).toEqual(original);
   });
 
-  it("다른 각도와 손을 연달아 보고 회전·확대해도 처음의 렌즈·회전·궤도 범위를 그대로 복구한다", () => {
+  it("얼굴·손·의상을 연달아 보고 회전·확대해도 처음의 렌즈·회전·궤도 범위를 그대로 복구한다", () => {
     const { camera, controls, detail, cut, cutCameraRef, attached, frame } = connectDetail();
     camera.position.x += 0.4;
     controls.target.x -= 0.1;
@@ -402,7 +402,10 @@ describe("원고 구도를 보존하는 캐릭터 부위 확인", () => {
     const limits = [controls.minDistance, controls.maxDistance, camera.near, camera.far];
     const snapshot = attached.readCamera();
     const returned = vi.fn();
-    for (const id of ["closeup", "hairFront", "hairProfile", "hairBack", "inspectLeftHand", "inspectRightHand"] as const) {
+    for (const id of [
+      "closeup", "hairFront", "hairProfile", "hairBack", "inspectLeftHand", "inspectRightHand",
+      "inspectTorso", "inspectTorsoBack", "inspectLowerBody", "inspectFeet",
+    ] as const) {
       const before = frame();
       expect(detail.inspect(id, returned)).toBe(true);
       expect(detail.active).toBe(true);

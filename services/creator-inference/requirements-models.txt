@@ -25,6 +25,6 @@ imageio[ffmpeg]>=2.38.2,<3
 opencv-python-headless>=5.1.0.95,<6
 omegaconf==2.4.0
 einops>=0.8.2,<1
-trimesh>=5.2.4,<6
+trimesh>=5.2.6,<6
 # Optional opaque-image removal: pip install 'rembg[cpu]>=2,<3'
 # TripoSR also needs a reviewed, SHA-pinned torchmcubes build (see README).

@@ -41,6 +41,7 @@ import { useCharacterPoseRuntime } from "../pose-document/use-character-pose-run
 import { useCharacterRenderExtras } from "../runtime/use-character-render-extras";
 import { useCharacterDocumentBinding, type CharacterPoseHandSources } from "./use-character-document-binding";
 import { characterDocumentCompatibilityView, characterRecipeWithHairCut } from "../application/character-sculpt-document-plan";
+import { characterSurfaceInkProjectionKey } from "../application/character-authoring-sections";
 import { projectCharacterGarmentLook } from "../application/character-garment-look-plan";
 import { characterGarmentLookKey } from "../../contracts/character-document/character-garment-look";
 import { characterEyeHighlightLookKey } from "../../contracts/character-document/character-eye-highlight";
@@ -412,7 +413,7 @@ export function useCharacterPlatformWorkbench(
     h,
     modelKey: modelId,
     storageKey: documentV3.documentId,
-    revisionKey: JSON.stringify([documentV3.recipe, documentV3.deformation]),
+    revisionKey: characterSurfaceInkProjectionKey(documentV3),
     authoringDocument: documentV3.surfaceInk,
     readAuthoringSnapshot: authoring.authority.getSnapshot,
     authoringReady: authoring.hydrated,

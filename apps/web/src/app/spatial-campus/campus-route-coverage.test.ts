@@ -45,6 +45,12 @@ describe("campus route authority coverage", () => {
     expect(campusBinding("creator-studio-mcp", "/studio/mcp"))
       .toEqual({ routeId: "creator-studio-mcp", districtId: "academy", surface: "room", private: true });
   });
+  it("classifies the public picture-book reader as a library reader", () => {
+    expect(routes.find(route => route.id === "labs-picture-book-reader"))
+      .toEqual({ id: "labs-picture-book-reader", path: "/read/picture-book/:graphId" });
+    expect(campusBinding("labs-picture-book-reader", "/read/picture-book/visual-audit"))
+      .toEqual({ routeId: "labs-picture-book-reader", districtId: "library", surface: "room", private: false });
+  });
   it("keeps story tools private and the community participation route public", () => {
     expect(campusBinding("creator-story-tools", "/studio/story-tools"))
       .toEqual({ routeId: "creator-story-tools", districtId: "atelier", surface: "room", private: true });

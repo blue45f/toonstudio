@@ -11,7 +11,7 @@ import {
   type BranchingNarrativeNode,
   type BranchingNarrativePictureBook,
   type BranchingNarrativeSpreadMode,
-} from "@toonstudio/contracts";
+} from "@toonstudio/contracts/branching-narrative-graph";
 import { z } from "zod";
 
 import { PICTURE_BOOK_EPUB_COMPAT_NOTICE } from "../export/studio-book-layout-model";

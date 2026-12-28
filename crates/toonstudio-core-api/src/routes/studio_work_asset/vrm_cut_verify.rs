@@ -72,6 +72,59 @@ fn is_valid_page_id(raw: &str) -> bool {
             .all(|c| c.is_ascii_alphanumeric() || matches!(c, b'.' | b'_' | b':' | b'@' | b'/' | b'-'))
 }
 
+fn format_js_number(f: f64) -> String {
+    if f == 0.0 {
+        return "0".to_string();
+    }
+    let mut out = String::new();
+    let abs = if f.is_sign_negative() {
+        out.push('-');
+        -f
+    } else {
+        f
+    };
+    let sci = format!("{abs:e}");
+    let (mantissa, exp_str) = sci.split_once('e').unwrap_or((&sci, "0"));
+    let exp: i32 = exp_str.parse().unwrap_or(0);
+    let raw_digits: String = mantissa.chars().filter(|c| c.is_ascii_digit()).collect();
+    let digits = raw_digits.trim_end_matches('0');
+    let k = digits.len() as i32;
+    let n = exp + 1;
+    // Match ECMAScript Number::toString(10): fixed for -6 < n <= 21, exponential otherwise.
+    if k <= n && n <= 21 {
+        out.push_str(digits);
+        for _ in 0..(n - k) {
+            out.push('0');
+        }
+    } else if n > 0 && n <= 21 {
+        let split = n as usize;
+        out.push_str(&digits[..split]);
+        out.push('.');
+        out.push_str(&digits[split..]);
+    } else if n > -6 && n <= 0 {
+        out.push_str("0.");
+        for _ in 0..(-n) {
+            out.push('0');
+        }
+        out.push_str(digits);
+    } else {
+        let exp_out = n - 1;
+        if k == 1 {
+            out.push_str(digits);
+        } else {
+            out.push_str(&digits[..1]);
+            out.push('.');
+            out.push_str(&digits[1..]);
+        }
+        out.push('e');
+        if exp_out >= 0 {
+            out.push('+');
+        }
+        out.push_str(&exp_out.to_string());
+    }
+    out
+}
+
 fn canonical_cut_value(val: &Value, out: &mut String) -> Result<(), &'static str> {
     match val {
         Value::Null => out.push('n'),
@@ -86,11 +139,7 @@ fn canonical_cut_value(val: &Value, out: &mut String) -> Result<(), &'static str
                 .filter(|v| v.is_finite())
                 .ok_or("장면에 유효하지 않은 수치가 있어요.")?;
             out.push_str("d:");
-            if f == 0.0 {
-                out.push('0');
-            } else {
-                out.push_str(&serde_json::to_string(n).map_err(|_| "장면 직렬화 실패")?);
-            }
+            out.push_str(&format_js_number(f));
         }
         Value::Array(arr) => {
             out.push_str("a:[");

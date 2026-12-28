@@ -91,6 +91,25 @@ pub(crate) fn require_pg_pool(state: &CoreState) -> Result<&PgRwPool, ApiError> 
         .ok_or_else(|| with_no_store_err(database_unavailable_503(CREATOR_DOMAIN)))
 }
 
+pub(crate) fn map_production_save_err(err: PgRwError) -> ApiError {
+    if let PgRwError::Conflict { code: Some(ref c), ref message, .. } = err {
+        if c == crate::pg_rw::creator::production_guards::REVIEW_REF_INVALID_CODE
+            || c == crate::pg_rw::creator::production_guards::REVIEW_ASSIGNEES_INVALID_CODE
+        {
+            return with_no_store_err(ApiError::new(
+                400,
+                json!({
+                    "statusCode": 400,
+                    "error": "Bad Request",
+                    "code": c,
+                    "message": message,
+                }),
+            ));
+        }
+    }
+    map_pg_rw_err(err)
+}
+
 pub(crate) fn map_pg_rw_err(err: PgRwError) -> ApiError {
     let mapped = match err {
         PgRwError::Unauthorized(m) => ApiError::unauthorized(None, &m),

@@ -9,7 +9,7 @@
 //  - 부착 본은 VRM 필수 humanoid 본만 사용(spine/hips/팔다리/발) — chest·neck 등 옵셔널 본 미의존.
 
 import { sanitizeGarmentRegionStyles, withoutGarmentImagePatterns, type GarmentColorRegionId, type GarmentRegionStyles } from "../contracts/character-document/character-garment-look";
-import { cardiganPanels, coveredShirtPanels, everydayPanels, hoodedJacketPanels, shirtPanels, sweaterPanels, tailoredOuterPanels, trouserPanels, type GarmentPanelDetail } from "./studio-vrm-garment-detail-cut";
+import { cardiganPanels, coveredShirtPanels, drapeKnitArmhole, everydayPanels, joinSleeveCap, hoodedJacketPanels, shirtPanels, sweaterPanels, tailoredOuterPanels, trouserPanels, type GarmentPanelDetail } from "./studio-vrm-garment-detail-cut";
 import { cutStudioVrmBlazerPanels } from "./studio-vrm-blazer-cut";
 import { cutStudioVrmShoe } from "./studio-vrm-shoe-last";
 import { declareGarmentColorRegions } from "./studio-vrm-wardrobe-region-declarations";
@@ -922,7 +922,7 @@ function limbSleeve(
  * 없을 때만 반경 배율로 쓰이고, 실측 재단에서 rMul은 여유분 배율(품)이 된다. */
 function torsoShell(
   cut: GarmentCut,
-  opts: { setInSleeves?: boolean; shoulder?: "crew" | "jacket" | "tank"; bottomExt?: number; topExt?: number; rMul?: number; flare?: number; color?: string; roughness?: number; metalness?: number }
+  opts: { setInSleeves?: boolean; knit?: boolean; shoulder?: "crew" | "jacket" | "tank"; bottomExt?: number; topExt?: number; rMul?: number; flare?: number; color?: string; roughness?: number; metalness?: number }
 ): GarmentPart {
   const m = cut.m;
   const bottomY = -m.hipsToSpine * (opts.bottomExt ?? 2.4);
@@ -951,18 +951,14 @@ function torsoShell(
       const sample = sampleBodySilhouette(silhouette, t);
       const ring = latheRing(sample, clearance);
       if (opts.setInSleeves && sample.outerEllipse && t > 0.44) {
-        // 겨드랑이의 사선은 소매산과 몸판이 함께 감싼다. 두 겹의 품이 한곳에 몰리면
-        // 팔을 내렸을 때 진동이 어깨보다 튀어나온다. 앞뒤 깊이와 실측 반폭은 보존한다.
-        const inset = Math.min(1, (t - 0.44) / 0.15, Math.max(0, (0.86 - t) / 0.13));
-        const width = Math.max(sample.outerEllipse[0] + clearance * 0.87, m.shoulderW * 0.56 + clearance);
-        const radius = ring.radius - inset * Math.max(0, ring.radius - width);
-        ring.depth *= ring.radius / radius;
-        ring.radius = radius;
+        joinSleeveCap(ring, sample.outerEllipse[0], t, m.shoulderW, clearance, !!opts.knit);
       }
       return { ...ring, y: y - centerY };
     });
+    const measured = silhouette.rings.some(ring => ring.outerEllipse);
+    if (opts.knit && measured) drapeKnitArmhole(profile, -m.hipsToSpine - centerY, m.shoulderW);
     // 쇄골 양끝과 목둘레는 팔을 제외한 몸통 단면만으로 덮이지 않는다.
-    if (opts.shoulder && silhouette.rings.some(ring => ring.outerEllipse)) {
+    if (opts.shoulder && measured) {
       const w = m.shoulderW;
       const outer = opts.shoulder === "jacket";
       const rise = outer ? 0.035 : 0.015;
@@ -1429,11 +1425,12 @@ export function buildGarmentParts(
       const shell = torsoShell(cut, {
         rMul: (jacket ? (m.torso ? 1.18 : 1.2) : cardigan ? 1.18 : 1.07) * f,
         shoulder: jacket || cardigan ? "jacket" : undefined,
+        knit: !jacket && !adjacent,
         setInSleeves: true, bottomExt: cardigan ? 2.85 : hem, topExt: m.torso ? 0.97 : 0.92,
         flare: jacket ? 1 : undefined, roughness: jacket ? 0.85 : cardigan ? 0.92 : 0.95,
       });
       if (cardigan) parts.push(...cardiganPanels(shell, Boolean(adjacent)));
-      else if (def.id === "sweater") parts.push(...coveredShirtPanels(sweaterPanels(shell, m), under?.itemId));
+      else if (def.id === "sweater") parts.push(...coveredShirtPanels(sweaterPanels(shell, m, Boolean(under)), under?.itemId));
       else if (m.torso) parts.push(...hoodedJacketPanels(shell));
       else parts.push(shell);
 

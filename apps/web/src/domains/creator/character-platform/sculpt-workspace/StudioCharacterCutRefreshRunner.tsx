@@ -4,7 +4,9 @@ import { createPortal } from "react-dom";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { getCharacterDocumentV3Repository } from "../document/character-document-repository";
 import { StudioSurfaceErrorBoundary } from "../../workspace/StudioSurfaceErrorBoundary";
-import { applyStudioCharacterCutRefresh, planStudioCharacterCutRefresh } from "./studio-character-linked-cut-refresh";
+import {
+  applyStudioCharacterCutRefresh, planStudioCharacterCutRefresh, resolveStudioCharacterCutCapture,
+} from "./studio-character-linked-cut-refresh";
 
 import type { StudioVrmPoserInsertResult } from "../../scene-3d/studio-3d-insert-contract";
 import type { StudioCuttoonEditorViewSession } from "../../studio-cuttoon-editor/StudioCuttoonEditorViewSession";
@@ -115,12 +117,31 @@ export default function StudioCharacterCutRefreshRunner({ request, session, onCl
       if (!document) throw new Error(t("이 기기에서 캐릭터 원본을 찾지 못했어요.", "The source character is unavailable on this device."));
       const plan = planStudioCharacterCutRefresh(request.page, request.documentId, document.revision);
       matching = plan.skipped + plan.targets.length;
+      // 이 요청의 캐릭터와 revision은 고정이다. 전체 장면과 포즈 정보까지 포함한 PNG를 따로 비교해 큰 문자열 복제를 피한다.
+      const completed = new Map<string, Map<string, StudioVrmPoserInsertResult>>();
       for (const [index, target] of plan.targets.entries()) {
         if (!writablePage(latest.current.session, request)) throw new Error(moved);
+        const sameScene = completed.get(target.sceneFingerprint);
+        const previous = sameScene?.get(target.src);
+        if (previous && previous.width === target.pixelWidth && previous.height === target.pixelHeight
+          && (previous.displayWidth === undefined || previous.displayWidth === target.scene.render.width)
+          && (previous.displayHeight === undefined || previous.displayHeight === target.scene.render.height)) {
+          results.set(target.elementId, { ...previous, scene: structuredClone(previous.scene) });
+          continue;
+        }
         const captured = await capture(target, plan.revision, index + 1, plan.targets.length);
         if (signal.aborted) return;
-        if ("result" in captured) results.set(target.elementId, captured.result);
-        else failures.push({ elementId: target.elementId, reason: captured.reason });
+        if ("reason" in captured) {
+          failures.push({ elementId: target.elementId, reason: captured.reason });
+          continue;
+        }
+        const { result } = captured;
+        results.set(target.elementId, result);
+        if (resolveStudioCharacterCutCapture(target, result)) {
+          const sources = sameScene ?? new Map<string, StudioVrmPoserInsertResult>();
+          sources.set(target.src, result);
+          if (!sameScene) completed.set(target.sceneFingerprint, sources);
+        }
       }
       setJob(null);
       const currentCharacter = await repository.load(request.documentId);

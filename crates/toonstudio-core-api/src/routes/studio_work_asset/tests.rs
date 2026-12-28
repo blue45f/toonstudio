@@ -557,3 +557,43 @@ fn vrm_cut_prepare_rejects_bad_scene_and_accepts_minimal_bundled_cut() {
     let wrong_work = prepare_work_vrm_cut_upload("other-work", anchor_id, &meta.to_string(), &scene_part, &comp_part, &[]);
     assert_eq!(wrong_work.expect_err("scope mismatch").status, 400);
 }
+
+#[test]
+fn hash_scene3d_cut_value_matches_js_number_serialization() {
+    let cases: &[(&str, Value, &str)] = &[
+        ("zero", json!(0), "sha256:03fb05088b7a899256e411c3eae901c478a9d2ad499eee6fd8079244b1c37970"),
+        ("neg_zero", json!(-0.0), "sha256:03fb05088b7a899256e411c3eae901c478a9d2ad499eee6fd8079244b1c37970"),
+        ("int", json!(42), "sha256:70256343fd0b85ff3a60a20e6eaeb0971763ff195335722508aa22d5cb5d801e"),
+        ("one_point_zero", json!(1.0), "sha256:16a5ee6ea1e06a369d5e9385ed83ae8e7974573ca3ed74d99cf307569f2dfe5c"),
+        ("hundred", json!(100.0), "sha256:dca898a8f7c0e99a88cd1f5e98af719aa63e2b29cbefc8af10cdfd339cf1bf78"),
+        ("one_half", json!(1.5), "sha256:5ea204df2870a373d8589026295e0408b5b46cfb2fba46282f5ff4d4ceee8739"),
+        ("micro", json!(0.000001), "sha256:648485bcf49b56a8098fe5f5fd633795ebf05db8113e32685e9bec4c71fdb399"),
+        ("sub_micro", json!(1e-7), "sha256:e8359d7994a166bba6665230dcf286e178181f7c2181068f0595edf03aad2df5"),
+        ("micro_123", json!(1.23e-6), "sha256:25293df8e106cc0eb3718caaef5d4bde7d32019e2d37cded75523b56b8b5186e"),
+        ("sub_micro_123", json!(1.23e-7), "sha256:897e5a7073c2ea961c58e9bcffcc223cdebd590c2f781c13e9706669d750a5d8"),
+        ("neg_micro", json!(-0.000001), "sha256:78dc4531818ae5b777dc7798d562a5122babd59ef363d1ebc2be3316625e48aa"),
+        ("neg_sub_micro", json!(-1e-7), "sha256:5c16df1291de77739611b72c6db4972d4f9c394c3d83d1ad15321c862fae9b58"),
+        ("e20", json!(1e20), "sha256:24f02462b330a3c226a0b71cc807ba5ab6a5ac7e545ae8906079a4e44a6feeeb"),
+        ("e21", json!(1e21), "sha256:57afcd31a917453e11e10f61b82d5911ba0539dd9f4c5a552f44f88a95c29b1b"),
+        ("neg_e21", json!(-1e21), "sha256:4ede82819a0dd7ad184fe877f2036b760bdd80c114dcfebde2b098eb9b21eebe"),
+        ("e20_123", json!(1.23e20), "sha256:9062934895843f955fb2d8112a1cf016622dd7a50a37b30ad01ba4d8f280f8e2"),
+        ("e21_123", json!(1.23e21), "sha256:575f92c5a91cb54c277fb7ecb8523afc62afd40a36371d9702617ead54229ad3"),
+        ("sum_01_02", json!(0.1 + 0.2), "sha256:d5210e46fb5a164e61190a0bf7268a11a4119e85bb91edde95bdcf2913e3d709"),
+        ("min_subnormal", json!(5e-324), "sha256:318437821dfce9a0b7213d648bb805795ce230e0a16b2d428b3511bd63526577"),
+        ("max_val", json!(f64::MAX), "sha256:f677f016276e21adeb71285287e76ff51369aff21a9364511f60dda6462b9b5d"),
+    ];
+    for (label, value, expected) in cases {
+        let actual = hash_scene3d_cut_value(value).expect("hash");
+        assert_eq!(actual, *expected, "mismatch for {label}");
+    }
+    let composite = json!({
+        "pos": [0.000001, -0.0, 1e-7],
+        "scale": 1e21,
+        "rot": 1.23e-6,
+        "exact": 1e20,
+    });
+    assert_eq!(
+        hash_scene3d_cut_value(&composite).expect("composite hash"),
+        "sha256:eaf749539594a1a3e584c4f5c5799f54758fbecb65279261d54ed5969b2b6c8c"
+    );
+}

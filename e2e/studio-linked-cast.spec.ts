@@ -445,6 +445,14 @@ for (const [width, height] of [[1440, 900], [375, 812]] as const) {
         const shots = frames.getByRole("button", { name: /구도 불러오기$/u });
         const portrait = assistant.getByTestId("stage-portrait-shots");
         await expect(save).toBeEnabled({ timeout: PREPARE });
+        await ratio.selectOption({ label: "화면 맞춤" });
+        // 고정 비율에서 화면 맞춤 컷을 다시 촬영할 때도 가이드의 바깥선까지 포함하지 않는다.
+        const canvas = assistant.getByTestId("studio-bg3d-viewport").locator("canvas:visible").first();
+        await expect.poll(() => canvas.evaluate(node => {
+          const frame = node.closest('[data-testid="studio-bg3d-viewport"]')?.getBoundingClientRect();
+          const area = node.getBoundingClientRect();
+          return frame ? Math.max(Math.abs(frame.width - area.width), Math.abs(frame.height - area.height)) : Infinity;
+        })).toBeLessThan(0.5);
         for (const [preset, shot] of [["9-16", /전신 담기$/u], ["16-9", /상반신 담기$/u]] as const) {
           await ratio.selectOption(preset);
           await expect(ratio).toHaveValue(preset);
@@ -476,7 +484,6 @@ for (const [width, height] of [[1440, 900], [375, 812]] as const) {
         await activate(frames.getByTestId("stage-framing-next"));
         await expect(ratio).toHaveValue("16-9");
         await expect(shots.last()).toHaveAttribute("aria-current", "true");
-        const canvas = assistant.getByTestId("studio-bg3d-viewport").locator("canvas:visible").first();
         const wideFrame = await settledStageFrame(canvas, { timeout: PREPARE });
         await activate(frames.getByTestId("stage-framing-previous"));
         await expect(ratio).toHaveValue("9-16");

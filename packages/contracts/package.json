@@ -257,6 +257,11 @@
       "import": "./src/studio-raster-asset-contract.ts",
       "default": "./src/studio-raster-asset-contract.ts"
     },
+    "./branching-narrative-graph": {
+      "types": "./src/branching-narrative-graph.ts",
+      "import": "./src/branching-narrative-graph.ts",
+      "default": "./src/branching-narrative-graph.ts"
+    },
     "./panel-import-rights": {
       "types": "./src/panel-import-rights.ts",
       "import": "./src/panel-import-rights.ts",

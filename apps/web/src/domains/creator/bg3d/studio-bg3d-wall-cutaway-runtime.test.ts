@@ -1,6 +1,7 @@
-import { Group, Mesh, MeshStandardMaterial, Texture } from "three";
+import { BoxGeometry, Group, Mesh, MeshStandardMaterial, Raycaster, Texture, Vector3 } from "three";
 import { describe, expect, it, vi } from "vitest";
 
+import { createStageActorRaycast } from "./studio-bg3d-actor-picking";
 import {
   applyShadowPreservingWallCutaway,
   BG3D_CUTAWAY_NODE_NAMES,
@@ -12,6 +13,122 @@ import {
   type Bg3dCutawayMaterialLike,
   type Bg3dCutawayObjectLike,
 } from "./studio-bg3d-wall-cutaway-runtime";
+
+describe("가려진 벽 너머의 인물과 소품 선택", () => {
+  const room = { center: [0, 1.5, 0] as const, size: [6, 3, 6] as const };
+  const camera = { position: [0, 1.5, 6] as const, target: [0, 1.5, 0] as const };
+
+  function scene() {
+    const root = new Group(), wall = new Group(), actor = new Group(), hips = new Group();
+    wall.name = "BG_Wall_South";
+    const panel = new Mesh(new BoxGeometry(6, 3, 0.1), new MeshStandardMaterial());
+    panel.position.set(0, 1.5, 3);
+    wall.add(panel);
+    hips.position.y = 1.5;
+    actor.add(hips);
+    actor.raycast = createStageActorRaycast(bone => bone === "hips" ? hips : null);
+    const prop = new Mesh(new BoxGeometry(0.1, 0.1, 0.1), new MeshStandardMaterial());
+    prop.position.set(0.55, 1.5, 0);
+    root.add(wall, actor, prop);
+    const ray = new Raycaster(new Vector3(...camera.position), new Vector3(0, 0, -1));
+    ray.layers.enableAll();
+    const pick = (x = 0) => {
+      root.updateMatrixWorld(true);
+      ray.ray.origin.x = x;
+      return ray.intersectObject(root)[0]?.object;
+    };
+    const dispose = () => {
+      for (const mesh of [panel, prop]) {
+        mesh.geometry.dispose();
+        mesh.material.dispose();
+      }
+    };
+    return { root, wall, panel, actor, prop, pick, dispose };
+  }
+
+  it.each(["shadow-preserving-material", "shadow-only-layer", "visibility-only"] as const)(
+    "%s 방식에서 앞벽 아래의 메시를 통과하고 벽을 다시 보이면 원래 선택 순서를 복구한다", renderMode => {
+      const { root, panel, actor, prop, pick, dispose } = scene();
+      const runtime = createBg3dWallCutawayRuntime(root, indexBg3dCutawayTargets(root));
+      try {
+        expect(pick()).toBe(panel);
+        expect(Object.hasOwn(panel, "raycast")).toBe(false);
+        for (let frame = 0; frame < 2; frame++) {
+          expect(runtime.update(camera, room, { renderMode }).evaluation.hiddenWalls).toContain("south");
+          expect(pick()).toBe(actor);
+          expect(pick(0.55)).toBe(prop);
+        }
+        runtime.update(camera, room, { lockedVisibleWalls: ["south"] });
+        expect(pick()).toBe(panel);
+        expect(Object.hasOwn(panel, "raycast")).toBe(false);
+      } finally { runtime.restoreAll(); dispose(); }
+    },
+  );
+
+  it.each([true, false])("미리보기와 출력이 겹치면 마지막 해제 때 기존 선택 함수를 복원한다 (미리보기 먼저 %s)", previewFirst => {
+    const { root, panel, actor, pick, dispose } = scene();
+    const material = panel.material;
+    const custom = vi.fn(panel.raycast.bind(panel));
+    panel.raycast = custom;
+    const preview = createBg3dWallCutawayRuntime(root);
+    preview.update(camera, room);
+    const disposeShadow = vi.spyOn(panel.material, "dispose");
+    const output = createBg3dWallCutawayRuntime(root);
+    const [first, last] = previewFirst ? [preview, output] : [output, preview];
+    try {
+      output.update(camera, room, { renderMode: "shadow-only-layer" });
+      first.restoreAll();
+      first.restoreAll();
+      expect(panel.layers.mask).toBe(previewFirst ? 1 << 2 : 1);
+      expect(panel.castShadow).toBe(true);
+      expect(pick()).toBe(actor);
+      expect(custom).not.toHaveBeenCalled();
+      last.restoreAll();
+      expect(panel.raycast).toBe(custom);
+      expect(panel.layers.mask).toBe(1);
+      expect(panel.material).toBe(material);
+      expect(panel.castShadow).toBe(false);
+      expect(disposeShadow).toHaveBeenCalledTimes(1);
+      expect(pick()).toBe(panel);
+      expect(custom).toHaveBeenCalledTimes(1);
+    } finally { preview.restoreAll(); output.restoreAll(); dispose(); }
+  });
+
+  it.each([true, false])("숨김 중 교체한 선택 함수를 보존한다 (다음 프레임 처리 %s)", renderAgain => {
+    const { root, panel, actor, pick, dispose } = scene();
+    const runtime = createBg3dWallCutawayRuntime(root);
+    const next = vi.fn(panel.raycast.bind(panel));
+    try {
+      runtime.update(camera, room);
+      panel.raycast = next;
+      if (renderAgain) {
+        runtime.update(camera, room);
+        expect(pick()).toBe(actor);
+        expect(next).not.toHaveBeenCalled();
+      }
+      runtime.restoreAll();
+      expect(panel.raycast).toBe(next);
+      expect(pick()).toBe(panel);
+    } finally { runtime.restoreAll(); dispose(); }
+  });
+
+  it("다시 색인할 때 분리된 벽을 복구하고 교체한 벽에만 숨김을 적용한다", () => {
+    const { root, wall, panel, actor, pick, dispose } = scene();
+    const replacement = panel.clone();
+    try {
+      applyShadowPreservingWallCutaway(root, camera, room);
+      wall.remove(panel).add(replacement);
+      applyShadowPreservingWallCutaway(root, camera, room);
+      const disposeShadow = vi.spyOn(replacement.material, "dispose");
+      expect(Object.hasOwn(panel, "raycast")).toBe(false);
+      expect(panel.material.colorWrite).toBe(true);
+      expect(pick()).toBe(actor);
+      applyShadowPreservingWallCutaway(root, camera, room, { enabled: false });
+      expect(pick()).toBe(replacement);
+      expect(disposeShadow).toHaveBeenCalledTimes(1);
+    } finally { dispose(); }
+  });
+});
 
 it("경계가 제공된 경우 형상이 다른 장식과 잘못된 상자를 위치만으로 숨기지 않는다", () => {
   const room = { center: [0, 1.5, 0] as const, size: [6, 3, 6] as const };

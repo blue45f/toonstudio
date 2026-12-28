@@ -21,7 +21,26 @@ describe("Studio AI on-demand codec boundary", () => {
     const planning = readFileSync(new URL("./studio-comic-draft-planning.ts", import.meta.url), "utf8");
     expect(planning).not.toMatch(/import\s*\{[^}]*\}\s*from\s*["']\.\.\/workspace\/scenario-scenes["']/u);
     expect(planning).toContain('import("../workspace/scenario-scenes")');
-    expect(planning.indexOf('if (script.kind === "structured")')).toBeLessThan(planning.indexOf("await loadOptionalStudioAiCodec"));
+    const nextStart = planning.indexOf("if (isNextScene)");
+    const fullStart = planning.indexOf("if (!session.storyText.trim())", nextStart);
+    expect(nextStart).toBeGreaterThanOrEqual(0);
+    expect(fullStart).toBeGreaterThan(nextStart);
+    const nextScene = planning.slice(nextStart, fullStart);
+    const fullScript = planning.slice(fullStart);
+    const nextLoad = nextScene.indexOf("await loadOptionalStudioAiCodec");
+    const fullLoad = fullScript.indexOf("await loadOptionalStudioAiCodec");
+    expect(nextLoad).toBeGreaterThan(0);
+    expect(fullLoad).toBeGreaterThan(0);
+    for (const guard of ["if (session.scenes.length === 0)", "if (remaining <= 0)", "if (sceneCountHint !== undefined", "if (context.length > 12_000)"]) {
+      expect(nextScene.indexOf(guard)).toBeGreaterThanOrEqual(0);
+      expect(nextScene.indexOf(guard)).toBeLessThan(nextLoad);
+    }
+    for (const guard of ["if (!session.storyText.trim())", "if (session.storyText.length > 12_000)", 'if (script.kind === "invalid")', 'if (script.kind === "structured")', "if (context.length > 12_000)"]) {
+      expect(fullScript.indexOf(guard)).toBeGreaterThanOrEqual(0);
+      expect(fullScript.indexOf(guard)).toBeLessThan(fullLoad);
+    }
+    expect(fullScript.slice(fullScript.indexOf('if (script.kind === "structured")'), fullLoad))
+      .toContain('return { kind: "authored-script"');
   });
   it("keeps scenario planning validation ahead of its optional prompt codec", () => {
     const generateScenario = functionSource(

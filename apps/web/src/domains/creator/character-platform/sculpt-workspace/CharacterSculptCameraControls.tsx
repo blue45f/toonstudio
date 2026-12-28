@@ -83,7 +83,8 @@ export function CharacterShaperCameraControls({ h, compact, slot, frontLight, de
   const groomPreview = detail?.groomPreview;
   const compactDetail = detail?.compactDetail;
   const disabled = cameraLocked || h.status !== "ready" || Boolean(detail?.locked && (detail.presetId || compactDetail));
-  const slotPresets = groomPreview ? GROOM_VIEWS : slot ? SLOT_CAMERA_PRESETS[slot] : undefined;
+  const outfit = detail?.outfitViews;
+  const slotPresets = groomPreview ? GROOM_VIEWS : outfit ?? (slot ? SLOT_CAMERA_PRESETS[slot] : undefined);
   const faceComparison = Boolean(!groomPreview && detail?.presetId && (detail.region === "face" || detail.region === "hair"));
   const hairFirst = detail?.inspectingStageCharacter && detail.region === "hair";
   const faceAngles = faceComparison && detail ? <CharacterFaceAngles view={detail} /> : null;
@@ -95,7 +96,8 @@ export function CharacterShaperCameraControls({ h, compact, slot, frontLight, de
     if (row.current) row.current.scrollLeft = 0;
     if (quick.current) quick.current.scrollLeft = 0;
   }, [slotPresets, faceComparison]);
-  const presets = (slotPresets ?? CHARACTER_SHAPER_CAMERA_PRESET_IDS)
+  const quickIds = outfit ? [...outfit, "fullBody"] : slotPresets ?? CHARACTER_SHAPER_CAMERA_PRESET_IDS;
+  const presets = quickIds
     .filter(id => !faceComparison || id !== "closeup")
     .map((id) => CAMERA_PRESETS.find((preset) => preset.id === id) ?? null)
     .filter((preset): preset is (typeof CAMERA_PRESETS)[number] => preset !== null);
@@ -106,7 +108,7 @@ export function CharacterShaperCameraControls({ h, compact, slot, frontLight, de
   );
   const inspectionViews = slotPresets
     ? [...STUDIO_VRM_INSPECTION_VIEWS, ...CAMERA_PRESETS.filter((preset) =>
-        CHARACTER_SHAPER_CAMERA_PRESET_IDS.includes(preset.id) && !slotPresets.includes(preset.id))]
+        CHARACTER_SHAPER_CAMERA_PRESET_IDS.includes(preset.id) && !quickIds.includes(preset.id))]
     : STUDIO_VRM_INSPECTION_VIEWS;
   const pickCamera = (id: string) => {
     if (detail?.handlePreset(id)) return;
@@ -128,6 +130,10 @@ export function CharacterShaperCameraControls({ h, compact, slot, frontLight, de
       case "hairBack": return bt("헤어 후면", "Hair back");
       case "inspectLeftHand": return bt("왼손 확대", "Left hand");
       case "inspectRightHand": return bt("오른손 확대", "Right hand");
+      case "inspectTorso": return bt("상의·겉옷 앞면 확대", "Zoom in on the front of the top or jacket");
+      case "inspectTorsoBack": return bt("상의·겉옷 뒷면 확대", "Zoom in on the back of the top or jacket");
+      case "inspectLowerBody": return bt("하의 확대", "Zoom in on bottoms");
+      case "inspectFeet": return bt("신발 확대", "Zoom in on shoes");
       default: return preset.label;
     }
   };
@@ -135,6 +141,10 @@ export function CharacterShaperCameraControls({ h, compact, slot, frontLight, de
     switch (id) {
       case "inspectLeftHand": return bt("왼손", "Left");
       case "inspectRightHand": return bt("오른손", "Right");
+      case "inspectTorso": return bt("앞면", "Front");
+      case "inspectTorsoBack": return bt("뒷면", "Back");
+      case "inspectLowerBody": return bt("하의", "Bottoms");
+      case "inspectFeet": return bt("신발", "Shoes");
       case "hairFront": return bt("정면", "Front");
       case "hairProfile": return bt("측면", "Side");
       case "hairBack": return bt("후면", "Back");
@@ -167,6 +177,7 @@ export function CharacterShaperCameraControls({ h, compact, slot, frontLight, de
           : "absolute left-2 top-2 z-20 max-w-[calc(100%-4rem)] flex-wrap rounded-2xl border border-line/70 bg-panel/90 px-2 py-1 shadow-sm",
       )}
     >
+      {outfit && detail ? <CharacterDetailViewButton view={detail} /> : null}
       <div
         ref={quick}
         role="group"
@@ -185,7 +196,7 @@ export function CharacterShaperCameraControls({ h, compact, slot, frontLight, de
             aria-label={compactDetail && preset.id !== "fullBody" ? cameraLabel(preset) : undefined}
             aria-describedby={handHint(preset.id) ? `${handHintId}-${preset.id}` : undefined}
             disabled={disabled}
-            title={handHint(preset.id) ?? `카메라: ${preset.label}`}
+            title={handHint(preset.id) ?? (outfit ? cameraLabel(preset) : `카메라: ${preset.label}`)}
             onClick={() => pickCamera(preset.id)}
             className={cn(
               "inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center whitespace-nowrap rounded-full px-3 text-xs font-semibold [word-break:keep-all] transition-colors motion-reduce:transition-none",
@@ -205,7 +216,7 @@ export function CharacterShaperCameraControls({ h, compact, slot, frontLight, de
         const hint = handHint(id);
         return hint ? <span key={id} hidden id={`${handHintId}-${id}`}>{hint}</span> : null;
       })}
-      {detail ? <CharacterDetailViewButton view={detail} /> : null}
+      {!outfit && detail ? <CharacterDetailViewButton view={detail} /> : null}
       <button
         type="button"
         data-testid="shaper-front-light-toggle"

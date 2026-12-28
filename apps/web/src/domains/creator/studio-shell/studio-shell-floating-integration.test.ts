@@ -54,6 +54,10 @@ describe("studio shell floating integration", () => {
     const routeCss = source("../../shared/styles/studio-route.css");
     const huddle = source("live/huddle/StudioP2pHuddleLauncher.tsx");
     const manager = source("studio-shell/StudioShellFloatingLayoutManager.tsx");
+    const editorView = source("studio-cuttoon-editor/StudioCuttoonEditorView.tsx");
+    expect(editorView).toContain("{s.saveSyncStore ? (\n          <Suspense fallback={null}>\n            <StudioSaveStatusChromeMount");
+    expect(saveCenter).toContain("const attentionSummaryTarget = criticalSaveLabel && editorStatusSlot ? editorStatusSlot.summary : null;");
+    expect(saveCenter).toContain('registerEditorSummaryNotice(attentionSummaryTarget, "draft-save-attention")');
     expect(saveCenter).toContain("var(--studio-canvas-bottom-inset,7rem)+4.25rem");
     expect(offline).toContain('const shouldShowPanel = connectivity.mode !== "online"');
     expect(offline).toContain("if (!shouldShowPanel && !editor) return null;");

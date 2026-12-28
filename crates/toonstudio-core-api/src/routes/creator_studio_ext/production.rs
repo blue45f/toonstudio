@@ -12,6 +12,7 @@ use super::{
     is_opaque_id, load_work_access, parse_json_body, private_no_store_json,
     require_auth_forbidden, WorkAccess,
 };
+use crate::pg_rw::creator::production_guards::protected_production_operation;
 use crate::routes::json_size_limit::json_within_byte_limit;
 use crate::crypto::{format_iso8601_utc, parse_iso8601_ms, unix_timestamp_ms};
 use crate::http_types::{HttpRequest, HttpResponse};
@@ -275,6 +276,17 @@ pub(super) fn validate_production_document(work_id: &str, doc: &Value) -> Result
             }
         }
     }
+    let versions = obj
+        .get("versions")
+        .and_then(Value::as_array)
+        .ok_or_else(|| ApiError::bad_request("제작 운영 문서 배열 필드를 확인해 주세요."))?;
+    for version in versions {
+        if let Some(v_tasks) = version.get("tasks").and_then(Value::as_array) {
+            for task in v_tasks {
+                validate_review_ref_work_id(work_id, task)?;
+            }
+        }
+    }
     if !json_within_byte_limit(doc, MAX_PRODUCTION_BYTES) {
         return Err(ApiError::bad_request(
             "제작 운영 문서가 크기 제한을 초과했어요.",
@@ -283,103 +295,21 @@ pub(super) fn validate_production_document(work_id: &str, doc: &Value) -> Result
     Ok(())
 }
 
-pub(super) fn protected_production_operation(current: &Value, next: &Value) -> Option<&'static str> {
-    if current.get("roleAssignments") != next.get("roleAssignments")
-        || current.get("members") != next.get("members")
-    {
-        return Some("제작 역할과 팀 범위를 변경할 권한이 없어요.");
-    }
-    let cur_tasks: HashMap<&str, &str> = current
-        .get("tasks")
-        .and_then(Value::as_array)
-        .map(|arr| {
-            arr.iter()
-                .filter_map(|t| Some((t.get("id")?.as_str()?, t.get("stage")?.as_str()?)))
-                .collect()
-        })
-        .unwrap_or_default();
-    let mut next_ids = HashSet::new();
-    for t in next
-        .get("tasks")
-        .and_then(Value::as_array)
-        .into_iter()
-        .flatten()
-    {
-        if let (Some(id), Some(stage)) = (
-            t.get("id").and_then(Value::as_str),
-            t.get("stage").and_then(Value::as_str),
-        ) {
-            next_ids.insert(id);
-            let prev = cur_tasks.get(id).copied();
-            if prev == Some(stage) {
-                continue;
-            }
-            if prev == Some("publishing") || stage == "publishing" {
-                return Some("게시 준비 단계를 변경할 권한이 없어요.");
-            }
-            if prev == Some("approved") || stage == "approved" {
-                return Some("승인 단계 또는 승인 필수 검수를 변경할 권한이 없어요.");
-            }
+fn validate_review_ref_work_id(work_id: &str, task: &Value) -> Result<(), ApiError> {
+    if let Some(rr) = task.get("reviewRef") {
+        if rr.pointer("/subject/workId").and_then(Value::as_str) != Some(work_id) {
+            return Err(ApiError::new(
+                400,
+                json!({
+                    "statusCode": 400,
+                    "error": "Bad Request",
+                    "code": "studio_production_review_reference_invalid",
+                    "message": "검수 의견의 작품과 고정 버전을 확인할 수 없어요. 검수 기록을 다시 확인해 주세요.",
+                }),
+            ));
         }
     }
-    for (id, stage) in cur_tasks {
-        if !next_ids.contains(id) {
-            if stage == "publishing" {
-                return Some("게시 준비 단계를 변경할 권한이 없어요.");
-            }
-            if stage == "approved" {
-                return Some("승인 단계 또는 승인 필수 검수를 변경할 권한이 없어요.");
-            }
-        }
-    }
-    let cur_reviews: HashMap<&str, (bool, &str)> = current
-        .get("reviews")
-        .and_then(Value::as_array)
-        .map(|arr| {
-            arr.iter()
-                .filter_map(|r| {
-                    Some((
-                        r.get("id")?.as_str()?,
-                        (
-                            r.get("approvalRequired")?.as_bool()?,
-                            r.get("status")?.as_str()?,
-                        ),
-                    ))
-                })
-                .collect()
-        })
-        .unwrap_or_default();
-    let mut next_rev_ids = HashSet::new();
-    for r in next
-        .get("reviews")
-        .and_then(Value::as_array)
-        .into_iter()
-        .flatten()
-    {
-        if let (Some(id), Some(req), Some(st)) = (
-            r.get("id").and_then(Value::as_str),
-            r.get("approvalRequired").and_then(Value::as_bool),
-            r.get("status").and_then(Value::as_str),
-        ) {
-            next_rev_ids.insert(id);
-            let changed = match cur_reviews.get(id) {
-                None => req && st == "resolved",
-                Some(&(prev_req, prev_st)) => {
-                    (prev_st != st || prev_req != req) && (prev_req || req)
-                }
-            };
-            if changed {
-                return Some("승인 단계 또는 승인 필수 검수를 변경할 권한이 없어요.");
-            }
-        }
-    }
-    if cur_reviews
-        .iter()
-        .any(|(id, (req, _))| *req && !next_rev_ids.contains(id))
-    {
-        return Some("승인 단계 또는 승인 필수 검수를 변경할 권한이 없어요.");
-    }
-    None
+    Ok(())
 }
 
 pub(super) fn save_workspace(
