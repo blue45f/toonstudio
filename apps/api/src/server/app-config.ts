@@ -119,6 +119,8 @@ function sanitize(patch: Partial<AppConfig>): Partial<AppConfig> {
 
 export type AppConfigQueryable = Pick<PoolClient, "query">;
 
+const MISSING_SCHEMA_PG_CODES = new Set(["42P01", "42703", "3F000"]);
+
 async function readAppConfigFromQueryable(
   queryable: AppConfigQueryable,
 ): Promise<AppConfig> {
@@ -146,16 +148,20 @@ async function readAppConfigFromQueryable(
         ? (value as Partial<AppConfig>)
         : {};
     return { ...DEFAULTS, ...sanitize(raw) };
-  } catch {
+  } catch (error: unknown) {
     if (savepointActive) {
       try {
         await queryable.query("ROLLBACK TO SAVEPOINT sp_app_config");
         await queryable.query("RELEASE SAVEPOINT sp_app_config");
       } catch {
-        // 트랜잭션이 이미 종료되었거나 연결이 끊긴 경우 기본값으로 안전 폴백.
+        // 트랜잭션이 이미 종료되었거나 연결이 끊긴 경우 정리 오류는 무시한다.
       }
     }
-    return { ...DEFAULTS };
+    const code = (error as { code?: string })?.code;
+    if (typeof code === "string" && MISSING_SCHEMA_PG_CODES.has(code)) {
+      return { ...DEFAULTS };
+    }
+    throw error;
   }
 }
 

@@ -678,7 +678,7 @@ export class OrganizationSsoRepository {
           [provider.organization_id, userId, role],
         );
         await client.query(
-          `UPDATE production_organization_invite SET accepted_at=now() WHERE organization_id=$1 AND lower(email)=lower($2) AND accepted_at IS NULL`,
+          `UPDATE production_organization_invite SET accepted_at=now() WHERE organization_id=$1 AND lower(email)=lower($2) AND accepted_at IS NULL AND revoked_at IS NULL AND expires_at>now()`,
           [provider.organization_id, identity.email],
         );
         await client.query(
