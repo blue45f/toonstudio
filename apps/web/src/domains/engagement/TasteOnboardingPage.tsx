@@ -3,7 +3,7 @@ import { PageExtra } from "@/shared/components/scene/PageExtras";
 import { SiteDisclosure } from "@/domains/legal/public/site-disclosure";
 import { SceneAction } from "@/shared/components/scene/SceneAction";
 import { SceneHead } from "@/shared/components/scene/SceneHead";
-import { apiFetch } from "@/platform/api";
+import { publicCatalogFetch } from "@/platform/api";
 import { ArrowLeft, ArrowRight, Download, RotateCcw, Search, ShieldCheck, Wand2 } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
@@ -133,7 +133,7 @@ export function TasteOnboardingPage() {
   useEffect(() => {
     const controller = new AbortController();
     setLoading(true);
-    void apiFetch("/api/titles?sort=popular&limit=12", { signal: controller.signal })
+    void publicCatalogFetch("/api/titles?sort=popular&limit=12", { signal: controller.signal })
       .then(async (response) => {
         if (!response.ok) throw new Error("popular titles unavailable");
         const payload = await response.json() as { items?: Title[] };

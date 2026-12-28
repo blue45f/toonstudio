@@ -1351,6 +1351,27 @@ test("full-suite health probes cannot race the target database's NOLOGIN bootstr
   assert.ok(bootstrap.includes("ALTER ROLE %I NOLOGIN"));
 });
 
+test("Chromium caches follow the installed browser manifest without skipping runtime installation", () => {
+  const character = readFileSync(new URL("../.github/workflows/character-merge-validation.yml", import.meta.url), "utf8");
+  const key = "key: ${{ runner.os }}-${{ runner.arch }}-playwright-v2-${{ hashFiles('node_modules/.pnpm/playwright-core@*/node_modules/playwright-core/browsers.json') != '' && hashFiles('node_modules/.pnpm/playwright-core@*/node_modules/playwright-core/browsers.json', 'node_modules/.pnpm/playwright-core@*/node_modules/playwright-core/package.json') || hashFiles('pnpm-lock.yaml') }}";
+  const core = job("a11y");
+  const characterJobs = character.slice(character.indexOf("\njobs:\n") + 7).split(/(?=^ {2}[a-z][a-z0-9-]*:\n)/mu);
+  const browserJobs = [core, ...["character-merge-validation", "eight-cut-task", "character-hand-visual"].map(name => {
+    const block = characterJobs.find(entry => entry.startsWith(`  ${name}:\n`));
+    assert.ok(block, `missing character browser job: ${name}`);
+    return block;
+  })];
+  for (const block of browserJobs) {
+    assert.equal(block.split(key).length - 1, 2);
+    const installed = block.indexOf("pnpm install --frozen-lockfile --prefer-offline");
+    const cache = block.indexOf(key);
+    assert.ok(installed >= 0 && installed < cache);
+    assert.ok(block.indexOf("pnpm exec playwright install --with-deps chromium", cache) > cache);
+    assert.doesNotMatch(block.slice(cache, block.indexOf("pnpm exec playwright install --with-deps chromium", cache)), /restore-keys:/u);
+  }
+  assert.match(core, /pnpm exec playwright install chromium\n\s+pnpm exec playwright install-deps chromium/u);
+});
+
 test("제작 보드의 실제 브라우저 검증과 증거가 필수 접근성 lane에 연결된다", () => {
   const a11y = job("a11y");
   assert.match(a11y, /^ {4}name: Core accessibility smoke \(\$\{\{ matrix\.lane \}\}\)$/mu);

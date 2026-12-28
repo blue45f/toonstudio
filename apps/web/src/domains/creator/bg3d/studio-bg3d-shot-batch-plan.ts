@@ -1,3 +1,4 @@
+import { cloneJsonCompatibleValue } from "../../../shared/lib/json-clone";
 import { isStudioBg3dShotBatchNumberInRange, isStudioBg3dShotBatchIntegerInRange } from "./studio-bg3d-shot-batch-limits";
 import {
   STUDIO_STAGE_AUTO_FRAMING_PROFILE, isStudioBg3dShotFramingProfile, copyStudioBg3dShotAspect, freezeStudioBg3dShotFramingOwner,
@@ -718,11 +719,7 @@ export async function hydrateStudioBg3dShotBatchPlan(
   value: unknown,
 ): Promise<StudioBg3dShotBatchPlan | null> {
   let snapshot: unknown;
-  try {
-    snapshot = JSON.parse(JSON.stringify(value)) as unknown;
-  } catch {
-    return null;
-  }
+  try { snapshot = cloneJsonCompatibleValue(value); } catch { return null; }
   if (!isStudioBg3dShotBatchPlan(snapshot)) return null;
   const canonical = copyCanonicalPlan(snapshot);
   const [scopeDigest, planDigest] = await Promise.all([

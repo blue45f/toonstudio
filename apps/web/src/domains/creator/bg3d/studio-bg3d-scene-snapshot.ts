@@ -1,3 +1,4 @@
+import { cloneJsonCompatibleValue } from "../../../shared/lib/json-clone";
 import {
   cloneBgCustomModelInstances,
   type BgCustomModelInstance,
@@ -60,7 +61,7 @@ function nextBg3dSnapshotId(): string {
 }
 
 function deepCloneJsonFrozen<T>(value: T): T {
-  const cloned = JSON.parse(JSON.stringify(value)) as T;
+  const cloned = cloneJsonCompatibleValue(value);
   return deepFreeze(cloned);
 }
 
@@ -246,18 +247,10 @@ export function planStudioBg3dSceneSnapshotRestore(input: {
       ...restCurrent,
       nodes: [],
       attachments: [],
-      camera: JSON.parse(
-        JSON.stringify(snapshot.camera),
-      ) as StudioBg3dCameraSettings,
-      lighting: JSON.parse(
-        JSON.stringify(snapshot.lighting),
-      ) as StudioBg3dLightingSettings,
-      background: JSON.parse(
-        JSON.stringify(snapshot.background),
-      ) as StudioBg3dBackgroundSettings,
-      render: JSON.parse(
-        JSON.stringify(snapshot.render),
-      ) as StudioBg3dRenderSettings,
+      camera: cloneJsonCompatibleValue(snapshot.camera) as StudioBg3dCameraSettings,
+      lighting: cloneJsonCompatibleValue(snapshot.lighting) as StudioBg3dLightingSettings,
+      background: cloneJsonCompatibleValue(snapshot.background) as StudioBg3dBackgroundSettings,
+      render: cloneJsonCompatibleValue(snapshot.render) as StudioBg3dRenderSettings,
       ...(nextMeta ? { meta: nextMeta } : {}),
     });
   } catch {

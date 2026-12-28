@@ -8,6 +8,7 @@ import { describe, expect, it } from "vitest";
 
 import { POSER_FINGER_BONES, pickNaturalIdlePose } from "../studio-pose-presets";
 import { createStudioVrmGripContactPasses } from "./StudioVrmGripContactRefine";
+import { readStudioVrmGripUnskinnedPosition } from "./studio-vrm-microphone-thumb-contact";
 import { extractStudioVrmFingerRotations } from "./studio-vrm-poser-helpers";
 import { applyFingerRotations, applyPoseToVrm, correctVrmHangingHandPalmTwist, stripFingerBones } from "./studio-vrm-poser-utils";
 import { equipHandProp, moveHandProp } from "./studio-vrm-prop-hands";
@@ -161,6 +162,33 @@ function micPadDistances(
 }
 
 describe("VRM prop grip contact", () => {
+  it("samples morphed contact vertices before applying skin weights once", () => {
+    const geometry = new THREE.BufferGeometry();
+    geometry.setAttribute("position", new THREE.Float32BufferAttribute([1, 0, 0], 3));
+    geometry.setAttribute("skinIndex", new THREE.Uint16BufferAttribute([0, 0, 0, 0], 4));
+    geometry.setAttribute("skinWeight", new THREE.Float32BufferAttribute([1, 0, 0, 0], 4));
+    geometry.morphAttributes.position = [new THREE.Float32BufferAttribute([0.5, 0, 0], 3)];
+    geometry.morphTargetsRelative = true;
+    const material = new THREE.MeshBasicMaterial();
+    const mesh = new THREE.SkinnedMesh(geometry, material);
+    const bone = new THREE.Bone();
+    mesh.add(bone);
+    const skeleton = new THREE.Skeleton([bone]);
+    mesh.bind(skeleton);
+    try {
+      mesh.morphTargetInfluences![0] = 1;
+      bone.position.x = 2;
+      mesh.updateMatrixWorld(true);
+      const base = readStudioVrmGripUnskinnedPosition(mesh, 0, new THREE.Vector3());
+      expect(base.toArray()).toEqual([1.5, 0, 0]);
+      expect(mesh.getVertexPosition(0, new THREE.Vector3()).toArray()).toEqual([3.5, 0, 0]);
+    } finally {
+      skeleton.dispose();
+      geometry.dispose();
+      material.dispose();
+    }
+  });
+
   it.each([["sample", "sample-vrm"], ["Sendagaya_Shibu", "shion"]])("%s의 마이크 손잡이에 양손의 모든 손가락이 닿는다", async (file, model) => {
     const vrm = await load(`apps/web/public/vrm/${file}.vrm`);
     vrm.update(0);

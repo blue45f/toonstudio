@@ -87,11 +87,11 @@ pub(crate) fn handle_screen_set_locked(
                 "shareId": share.share_id,
             })],
         );
-        RealtimeHub::queue_room_except(guard, &members, None, stop_ev, outgoing);
+        RealtimeHub::queue_room_broadcast(guard, &room_key, &members, None, stop_ev, outgoing);
     }
     let presence_ev =
         SioPacket::event(&nsp, None, "studio:presence:update", vec![safe_participant.clone()]);
-    RealtimeHub::queue_room_except(guard, &members, None, presence_ev, outgoing);
+    RealtimeHub::queue_room_broadcast(guard, &room_key, &members, None, presence_ev, outgoing);
     ack_ok(json!({ "participant": safe_participant }))
 }
 
@@ -143,7 +143,7 @@ pub(crate) fn handle_screen_announce_locked(
     };
     let members = room_members(guard, &room_key);
     let presence_ev = SioPacket::event(&nsp, None, "studio:presence:update", vec![safe_participant]);
-    RealtimeHub::queue_room_except(guard, &members, None, presence_ev, outgoing);
+    RealtimeHub::queue_room_broadcast(guard, &room_key, &members, None, presence_ev, outgoing);
     if let Some(prev) = previous_share.filter(|s| s.share_id != share_id) {
         let stop_ev = SioPacket::event(
             &nsp,
@@ -155,7 +155,7 @@ pub(crate) fn handle_screen_announce_locked(
                 "shareId": prev.share_id,
             })],
         );
-        RealtimeHub::queue_room_except(guard, &members, None, stop_ev, outgoing);
+        RealtimeHub::queue_room_broadcast(guard, &room_key, &members, None, stop_ev, outgoing);
     }
     let announce_ev = SioPacket::event(
         &nsp,
@@ -168,7 +168,7 @@ pub(crate) fn handle_screen_announce_locked(
             "label": label,
         })],
     );
-    RealtimeHub::queue_room_except(guard, &members, None, announce_ev, outgoing);
+    RealtimeHub::queue_room_broadcast(guard, &room_key, &members, None, announce_ev, outgoing);
     ack_ok(json!({ "delivered": true }))
 }
 
@@ -220,7 +220,7 @@ pub(crate) fn handle_screen_request_locked(
             "shareId": share_id,
         })],
     );
-    RealtimeHub::queue_room_except(guard, &[target_id], None, ev, outgoing);
+    RealtimeHub::queue_targets_broadcast(guard, &room_key_for_work(&work_id), &[target_id], None, ev, outgoing);
     ack_ok(json!({ "delivered": true }))
 }
 
@@ -277,7 +277,7 @@ pub(crate) fn handle_screen_access_locked(
             "decision": decision,
         })],
     );
-    RealtimeHub::queue_room_except(guard, &[target_id], None, ev, outgoing);
+    RealtimeHub::queue_targets_broadcast(guard, &room_key_for_work(&work_id), &[target_id], None, ev, outgoing);
     ack_ok(json!({ "delivered": true }))
 }
 
@@ -342,7 +342,7 @@ pub(crate) fn handle_screen_stop_locked(
     };
     let members = room_members(guard, &room_key);
     let presence_ev = SioPacket::event(&nsp, None, "studio:presence:update", vec![safe_participant]);
-    RealtimeHub::queue_room_except(guard, &members, None, presence_ev, outgoing);
+    RealtimeHub::queue_room_broadcast(guard, &room_key, &members, None, presence_ev, outgoing);
     if should_notify {
         let stop_ev = SioPacket::event(
             &nsp,
@@ -354,7 +354,7 @@ pub(crate) fn handle_screen_stop_locked(
                 "shareId": share_id,
             })],
         );
-        RealtimeHub::queue_room_except(guard, &members, None, stop_ev, outgoing);
+        RealtimeHub::queue_room_broadcast(guard, &room_key, &members, None, stop_ev, outgoing);
     }
     ack_ok(json!({ "delivered": true }))
 }

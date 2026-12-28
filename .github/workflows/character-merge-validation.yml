@@ -93,7 +93,7 @@ jobs:
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         with:
           path: ~/.cache/ms-playwright
-          key: ${{ runner.os }}-${{ runner.arch }}-playwright-${{ hashFiles('pnpm-lock.yaml') }}
+          key: ${{ runner.os }}-${{ runner.arch }}-playwright-v2-${{ hashFiles('node_modules/.pnpm/playwright-core@*/node_modules/playwright-core/browsers.json') != '' && hashFiles('node_modules/.pnpm/playwright-core@*/node_modules/playwright-core/browsers.json', 'node_modules/.pnpm/playwright-core@*/node_modules/playwright-core/package.json') || hashFiles('pnpm-lock.yaml') }}
       - name: 실제 VRM으로 연결된 컷의 프레임과 픽셀 검증
         if: steps.linked-cuts.outputs.run == 'true'
         env:
@@ -107,7 +107,7 @@ jobs:
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         with:
           path: ~/.cache/ms-playwright
-          key: ${{ runner.os }}-${{ runner.arch }}-playwright-${{ hashFiles('pnpm-lock.yaml') }}
+          key: ${{ runner.os }}-${{ runner.arch }}-playwright-v2-${{ hashFiles('node_modules/.pnpm/playwright-core@*/node_modules/playwright-core/browsers.json') != '' && hashFiles('node_modules/.pnpm/playwright-core@*/node_modules/playwright-core/browsers.json', 'node_modules/.pnpm/playwright-core@*/node_modules/playwright-core/package.json') || hashFiles('pnpm-lock.yaml') }}
       - name: 연결된 컷 픽셀 측정과 렌더 이미지 저장
         if: always() && steps.linked-cuts.outputs.run == 'true'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
@@ -221,13 +221,20 @@ jobs:
         with:
           node-version: 24
           cache: pnpm
+      - name: Install workspace before computing the browser cache key
+        if: steps.scope.outputs.run == 'true'
+        env:
+          STUDIO_EIGHT_CUT_TASK: "1"
+          PLAYWRIGHT_CHANNEL: ""
+          NODE_OPTIONS: --max-old-space-size=3072
+        run: pnpm install --frozen-lockfile --prefer-offline
       - name: Restore Playwright browser cache
         if: steps.scope.outputs.run == 'true'
         id: playwright-cache
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         with:
           path: ~/.cache/ms-playwright
-          key: ${{ runner.os }}-${{ runner.arch }}-playwright-${{ hashFiles('pnpm-lock.yaml') }}
+          key: ${{ runner.os }}-${{ runner.arch }}-playwright-v2-${{ hashFiles('node_modules/.pnpm/playwright-core@*/node_modules/playwright-core/browsers.json') != '' && hashFiles('node_modules/.pnpm/playwright-core@*/node_modules/playwright-core/browsers.json', 'node_modules/.pnpm/playwright-core@*/node_modules/playwright-core/package.json') || hashFiles('pnpm-lock.yaml') }}
       - name: Run the authored character task in normal Studio
         if: steps.scope.outputs.run == 'true'
         env:
@@ -235,7 +242,6 @@ jobs:
           PLAYWRIGHT_CHANNEL: ""
           NODE_OPTIONS: --max-old-space-size=3072
         run: |
-          pnpm install --frozen-lockfile --prefer-offline
           pnpm exec playwright install --with-deps chromium
           pnpm exec playwright test e2e/studio-drawing-character-selection.spec.ts --grep '같은 등장인물 여덟 컷' --workers=1
       - name: Save Playwright browser cache on main
@@ -243,7 +249,7 @@ jobs:
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         with:
           path: ~/.cache/ms-playwright
-          key: ${{ runner.os }}-${{ runner.arch }}-playwright-${{ hashFiles('pnpm-lock.yaml') }}
+          key: ${{ runner.os }}-${{ runner.arch }}-playwright-v2-${{ hashFiles('node_modules/.pnpm/playwright-core@*/node_modules/playwright-core/browsers.json') != '' && hashFiles('node_modules/.pnpm/playwright-core@*/node_modules/playwright-core/browsers.json', 'node_modules/.pnpm/playwright-core@*/node_modules/playwright-core/package.json') || hashFiles('pnpm-lock.yaml') }}
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         if: always() && steps.scope.outputs.run == 'true'
         with:
@@ -370,7 +376,7 @@ jobs:
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         with:
           path: ~/.cache/ms-playwright
-          key: ${{ runner.os }}-${{ runner.arch }}-playwright-${{ hashFiles('pnpm-lock.yaml') }}
+          key: ${{ runner.os }}-${{ runner.arch }}-playwright-v2-${{ hashFiles('node_modules/.pnpm/playwright-core@*/node_modules/playwright-core/browsers.json') != '' && hashFiles('node_modules/.pnpm/playwright-core@*/node_modules/playwright-core/browsers.json', 'node_modules/.pnpm/playwright-core@*/node_modules/playwright-core/package.json') || hashFiles('pnpm-lock.yaml') }}
       - name: Install Chromium runtime
         run: pnpm exec playwright install --with-deps chromium
       - name: Save Playwright browser cache on main
@@ -378,7 +384,7 @@ jobs:
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         with:
           path: ~/.cache/ms-playwright
-          key: ${{ runner.os }}-${{ runner.arch }}-playwright-${{ hashFiles('pnpm-lock.yaml') }}
+          key: ${{ runner.os }}-${{ runner.arch }}-playwright-v2-${{ hashFiles('node_modules/.pnpm/playwright-core@*/node_modules/playwright-core/browsers.json') != '' && hashFiles('node_modules/.pnpm/playwright-core@*/node_modules/playwright-core/browsers.json', 'node_modules/.pnpm/playwright-core@*/node_modules/playwright-core/package.json') || hashFiles('pnpm-lock.yaml') }}
       - name: Render enlarged idle-hand and prop-contact evidence
         run: pnpm exec tsx scripts/verify-vrm-hand-visual-audit.mts
       - name: Upload hand visual evidence

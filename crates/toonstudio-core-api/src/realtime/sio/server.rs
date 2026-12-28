@@ -86,6 +86,7 @@ pub(crate) struct HubInner {
     pub(crate) crdt_wire: CrdtWireState,
     pub(crate) lock_leases: LockLeaseState,
     pub(crate) room_authorizer: Option<Arc<dyn RoomAuthorizer>>,
+    pub(crate) pg_pubsub: Option<Arc<crate::realtime::pg_pubsub::StudioLivePgPubSub>>,
     next_actor_seed: u32,
 }
 
@@ -298,6 +299,7 @@ impl RealtimeHub {
             sess.nsp_connections
                 .insert(nsp.to_string(), conn_id.clone());
         }
+        if let Some(ps) = guard.pg_pubsub.as_ref() { ps.ensure_namespace(nsp); }
         let ok_pkt = SioPacket::connect(nsp, Some(json!({ "sid": conn_id })));
         outgoing.push((
             sess_sink,
@@ -432,7 +434,7 @@ impl RealtimeHub {
                 "userName": display_name,
             })],
         );
-        Self::queue_room_except(guard, &peer_ids, Some(conn_id), joined_ev, outgoing);
+        Self::queue_room_broadcast(guard, &room_key, &peer_ids, Some(conn_id), joined_ev, outgoing);
         let crdt_wire_epoch = issue_join_crdt_wire_epoch_locked(guard, conn_id, work_id);
         let (locks, lock_snapshot_rev) =
             lock_snapshot_json_locked(guard, work_id, unix_timestamp_ms());
@@ -481,7 +483,7 @@ impl RealtimeHub {
                 "studio:peer-left",
                 vec![json!({ "workId": work_id, "connectionId": conn_id })],
             );
-            Self::queue_room_except(guard, &members, None, left_ev, outgoing);
+            Self::queue_room_broadcast(guard, &room_key, &members, None, left_ev, outgoing);
             cleanup_crdt_wire_for_work_locked(guard, conn_id, work_id);
             release_connection_locks_locked(guard, conn_id, &nsp, work_id, &members, unix_timestamp_ms(), outgoing);
             cleanup_ephemeral_room_state_locked(guard, conn_id, &nsp, work_id, &members, outgoing);
@@ -552,7 +554,7 @@ impl RealtimeHub {
             },
             vec![json!({ "workId": work_id, "cutId": cut_id, "connectionId": conn_id })],
         );
-        Self::queue_room_except(guard, &members, Some(conn_id), ev, outgoing);
+        Self::queue_room_broadcast(guard, &room_key, &members, Some(conn_id), ev, outgoing);
         json!({ "ok": true, "workId": work_id, "cutId": cut_id, "locked": acquire })
     }
 
@@ -584,7 +586,7 @@ impl RealtimeHub {
             .map(|r| r.members.iter().cloned().collect())
             .unwrap_or_default();
         let ev = SioPacket::event(&nsp, None, event_name, vec![Value::Object(stamped)]);
-        Self::queue_room_except(guard, &members, Some(conn_id), ev, outgoing);
+        Self::queue_room_broadcast(guard, &room_key, &members, Some(conn_id), ev, outgoing);
         json!({ "ok": true })
     }
 
@@ -629,7 +631,7 @@ impl RealtimeHub {
             };
             let stamped = build_stamped_direct_relay_event(&relay, conn_id, &display_name);
             let ev = SioPacket::event(&nsp, None, event_name, vec![stamped]);
-            Self::queue_room_except(guard, &targets, Some(conn_id), ev, outgoing);
+            Self::queue_targets_broadcast(guard, &room_key, &targets, Some(conn_id), ev, outgoing);
             return json!({ "ok": true });
         }
 
@@ -652,7 +654,7 @@ impl RealtimeHub {
         };
         let stamped = build_stamped_signal_event(&sig, conn_id, &display_name);
         let ev = SioPacket::event(&nsp, None, event_name, vec![stamped]);
-        Self::queue_room_except(guard, &targets, Some(conn_id), ev, outgoing);
+        Self::queue_targets_broadcast(guard, &room_key, &targets, Some(conn_id), ev, outgoing);
         json!({ "ok": true })
     }
 
@@ -707,7 +709,7 @@ impl RealtimeHub {
                     "studio:peer-left",
                     vec![json!({ "workId": work_id, "connectionId": conn_id })],
                 );
-                Self::queue_room_except(guard, &members, None, left_ev, outgoing);
+                Self::queue_room_broadcast(guard, &room_key, &members, None, left_ev, outgoing);
                 if room_empty {
                     guard.rooms.remove(&room_key);
                     clear_crdt_receipts_for_empty_room_locked(guard, work_id);

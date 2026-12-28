@@ -288,14 +288,20 @@ describe("카메라 회전과 표면 편집의 포인터 검사", () => {
       if (!(mesh instanceof THREE.Mesh)) throw new Error("광선으로 검사할 메시가 없습니다.");
       // 먼저 클릭해 경계 계산을 마친 뒤 Three가 삼각형 하나당 읽는 정점 세 개를 센다.
       expect(await scene.clickCenter()).toEqual([id]);
+      const read = mesh.getVertexAttribute.bind(mesh);
+      let vertices = 0;
+      mesh.getVertexAttribute = <T extends THREE.Vector2 | THREE.Vector3 | THREE.Vector4>(
+        name: string, index: number, target: T,
+      ): T => {
+        // 교차점의 UV와 법선도 같은 경로로 읽으므로 위치만 센다.
+        if (name === "position") vertices++;
+        read(name, index, target);
+        return target;
+      };
       const drag = () => {
-        const read = vi.spyOn(mesh, "getVertexAttribute");
-        try {
-          for (const x of [49, 50, 51]) scene.pointer("pointermove", 1, x);
-          return read.mock.calls.filter(([attribute]) => attribute === "position").length / 3;
-        } finally {
-          read.mockRestore();
-        }
+        vertices = 0;
+        for (const x of [49, 50, 51]) scene.pointer("pointermove", 1, x);
+        return vertices / 3;
       };
       expect(drag()).toBe(0);
       const onSurfacePreview = vi.fn();

@@ -4,8 +4,9 @@
 //!
 //! ## 영속성 경계 메모
 //! PG17 정본 마이그레이션 `0005`(`creator_work_crdt_update`, `creator_work_crdt_update_receipt`,
-//! `creator_work_crdt_snapshot`) SQL 계층은 `crate::pg_rw::studio_live::crdt_store`에 존재하지만,
-//! 현재 단일 인스턴스 `RealtimeHub` 기본 생성자에는 아직 연결되어 있지 않다.
+//! `creator_work_crdt_snapshot`) 저장소는 `crate::realtime::sio::pg17_crdt_store::Pg17CrdtPersistenceStore`가
+//! 순수 Rust Yjs v1 코덱(`crate::realtime::yjs_protocol_v1`)과 결합해 구현하며, `studio-live` PG17 도메인 활성 시
+//! `CoreState::try_with_storage`에서 `RealtimeHub::set_crdt_store`로 자동 주입된다.
 //! 외부 저장소가 주입되지 않으면(`RealtimeHub::has_durable_crdt_store() == false`) 인메모리
 //! `CrdtRoomState`와 연결 수명 기준 멱등 영수증으로만 동작하며, `edit` 권한이 없거나 검증되지
 //! 않은 `writeContext`가 실린 쓰기 요청은 모두 fail-closed(`forbidden`)로 거절한다.
@@ -541,9 +542,10 @@ fn broadcast_legacy_update_locked(
             json!(applied.required_reader_capabilities),
         );
     }
-    let members = room_members(guard, &room_key_for_work(work_id));
+    let room_key = room_key_for_work(work_id);
+    let members = room_members(guard, &room_key);
     let ev = SioPacket::event(&nsp, None, STUDIO_CRDT_UPDATE_EVENT, vec![Value::Object(remote)]);
-    RealtimeHub::queue_room_except(guard, &members, Some(sender_conn_id), ev, outgoing);
+    RealtimeHub::queue_room_broadcast(guard, &room_key, &members, Some(sender_conn_id), ev, outgoing);
 }
 
 fn broadcast_binary_remote_locked(
@@ -581,7 +583,7 @@ fn broadcast_binary_remote_locked(
         SioPacket {
             kind: SioPacketKind::BinaryEvent,
             attachments: 1,
-            nsp,
+            nsp: nsp.clone(),
             id: None,
             data: Some(json!([STUDIO_CRDT_BINARY_REMOTE_EVENT, Value::Object(remote)])),
         }
@@ -591,6 +593,16 @@ fn broadcast_binary_remote_locked(
     let head_ws = Bytes::from(encode_server_frame(OpCode::Text, head_eio.as_bytes()));
     let bin_ws = Bytes::from(encode_server_frame(OpCode::Binary, &envelope));
     let shared_bin = Bytes::from(envelope);
+    RealtimeHub::publish_binary_room_broadcast(
+        guard,
+        &room_key_for_work(work_id),
+        &nsp,
+        Some(sender_conn_id),
+        true,
+        Some(work_id),
+        &relay_header,
+        &shared_bin,
+    );
     for pid in targets {
         if pid == sender_conn_id {
             continue;

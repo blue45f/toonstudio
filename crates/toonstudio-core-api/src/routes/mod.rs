@@ -296,9 +296,24 @@ impl CoreState {
                             pool,
                         )),
                     ));
+                    hub.set_crdt_store(Arc::new(
+                        crate::realtime::sio::pg17_crdt_store::Pg17CrdtPersistenceStore::new(
+                            Arc::clone(pool),
+                        ),
+                    ));
                 }
             }
-            Arc::new(hub)
+            let hub = Arc::new(hub);
+            if let crate::config::StudioLiveClusterAdapterConfig::Postgres(ref pg_cfg) =
+                config.studio_live_cluster_adapter
+            {
+                let pubsub = crate::realtime::pg_pubsub::StudioLivePgPubSub::connect_and_start(
+                    pg_cfg,
+                    Arc::downgrade(&hub),
+                )?;
+                hub.attach_pg_pubsub(pubsub);
+            }
+            hub
         };
         let state = Self {
             journal: domain_store::Journal::new(&config)?,
@@ -411,6 +426,7 @@ impl CoreState {
     }
 
     pub fn shutdown_background_streams(&self) {
+        self.realtime_hub.shutdown_pg_pubsub();
         self.studio_ecosystem_runtime.shutdown();
     }
 

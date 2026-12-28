@@ -539,3 +539,7 @@ export function planStudioAngledNibStrokeLocalCoverageIncremental(
   }
   return builder.plan(sourcePoints, strokeWidthInput, angleRadiansInput, pressureInput);
 }
+
+export function clearStudioAngledNibCoverageIncrementalCache(): void {
+  INCREMENTAL_ANGLED_NIB_CACHE.clear();
+}

@@ -288,8 +288,23 @@ fn multi_instance_config_and_acoustic_error_mapping_fail_closed() {
     })
     .expect("mem cfg");
     assert!(!mem_cfg.studio_live_multi_instance);
-    let multi_cfg = ServerConfig::from_env_map(|k| {
+    let missing_url_err = ServerConfig::from_env_map(|k| {
         if k == "STUDIO_LIVE_CLUSTER_ADAPTER" { Some("postgres".into()) } else { None }
+    })
+    .unwrap_err();
+    assert_eq!(missing_url_err.code(), "INVALID_STUDIO_LIVE_ADAPTER");
+
+    let listener = std::net::TcpListener::bind("127.0.0.1:0").expect("bind");
+    let closed_port = listener.local_addr().expect("addr").port();
+    drop(listener);
+    let closed_dsn = format!(
+        "{}://app:{}@127.0.0.1:{closed_port}/toonstudio",
+        "postgres", "secretPw"
+    );
+    let multi_cfg = ServerConfig::from_env_map(|k| match k {
+        "STUDIO_LIVE_CLUSTER_ADAPTER" => Some("postgres".into()),
+        "STUDIO_LIVE_POSTGRES_URL" => Some(closed_dsn.clone()),
+        _ => None,
     })
     .expect("multi cfg");
     assert!(multi_cfg.studio_live_multi_instance);
@@ -302,12 +317,24 @@ fn multi_instance_config_and_acoustic_error_mapping_fail_closed() {
     assert_eq!(missing.body["code"], json!("studio_acoustic_binding"));
     assert_eq!(err_cc(&missing), Some(CACHE_PRIVATE_NO_STORE));
 
-    let multi_state = CoreState::new(multi_cfg);
-    let multi_err = ensure_single_instance(&multi_state).expect_err("multi-instance must 503");
+    let init_err = CoreState::try_with_storage(
+        multi_cfg.clone(),
+        Arc::new(crate::storage::InMemoryStorage::new()),
+        "test",
+    )
+    .err()
+    .expect("unreachable postgres pubsub must fail closed at startup");
+    assert!(!init_err.contains("secretPw"));
+
+    let mut unattached_state = CoreState::new(mem_cfg);
+    unattached_state.config.studio_live_cluster_adapter = multi_cfg.studio_live_cluster_adapter;
+    unattached_state.config.studio_live_multi_instance = true;
+    assert!(!unattached_state.realtime_hub.is_pg_pubsub_ready());
+    let multi_err = ensure_single_instance(&unattached_state).expect_err("multi-instance must 503");
     assert_eq!(multi_err.status, 503);
     assert_eq!(multi_err.body["code"], json!("studio_acoustic_binding_unavailable"));
     assert_eq!(err_cc(&multi_err), Some(CACHE_PRIVATE_NO_STORE));
-    let multi_bind = verify_live_binding(&multi_state, "w1", "u1", 1, "sio_any", "tab-1")
+    let multi_bind = verify_live_binding(&unattached_state, "w1", "u1", 1, "sio_any", "tab-1")
         .expect_err("multi-instance bind must 503");
     assert_eq!(multi_bind.status, 503);
     assert_eq!(multi_bind.body["code"], json!("studio_acoustic_binding_unavailable"));

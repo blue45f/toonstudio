@@ -143,6 +143,7 @@ pub(crate) fn cleanup_ephemeral_room_state_locked(
         guard,
         conn_id,
         nsp,
+        work_id,
         &display_name,
         stopped_share,
         left_voice,
@@ -170,6 +171,7 @@ pub(crate) fn emit_disconnect_ephemeral_cleanup_locked(
         guard,
         conn_id,
         nsp,
+        work_id,
         display_name,
         share_for_work,
         voice_for_work,
@@ -183,12 +185,14 @@ fn emit_cleanup_ephemeral_events(
     guard: &HubInner,
     conn_id: &str,
     nsp: &str,
+    work_id: &str,
     display_name: &str,
     stopped_share: Option<ActiveScreenShare>,
     left_voice: Option<VoiceMembership>,
     members: &[String],
     outgoing: &mut Vec<(ClientSink, Vec<OutboundFrame>)>,
 ) {
+    let room_key = room_key_for_work(work_id);
     if let Some(voice) = left_voice {
         let ev = SioPacket::event(
             nsp,
@@ -200,7 +204,7 @@ fn emit_cleanup_ephemeral_events(
                 "reason": "removed",
             })],
         );
-        RealtimeHub::queue_room_except(guard, members, Some(conn_id), ev, outgoing);
+        RealtimeHub::queue_room_broadcast(guard, &room_key, members, Some(conn_id), ev, outgoing);
     }
     if let Some(share) = stopped_share {
         let ev = SioPacket::event(
@@ -213,7 +217,7 @@ fn emit_cleanup_ephemeral_events(
                 "shareId": share.share_id,
             })],
         );
-        RealtimeHub::queue_room_except(guard, members, Some(conn_id), ev, outgoing);
+        RealtimeHub::queue_room_broadcast(guard, &room_key, members, Some(conn_id), ev, outgoing);
     }
 }
 
@@ -268,7 +272,7 @@ fn handle_chat_send_locked(
             "sentAt": sent_at,
         })],
     );
-    RealtimeHub::queue_room_except(guard, &members, Some(conn_id), ev, outgoing);
+    RealtimeHub::queue_room_broadcast(guard, &room_key, &members, Some(conn_id), ev, outgoing);
     ack_ok(json!({ "delivered": true, "sentAt": sent_at }))
 }
 
@@ -349,13 +353,14 @@ fn handle_voice_join_locked(
                     "reason": "capacity",
                 })],
             );
-            RealtimeHub::queue_room_except(guard, &members, None, leave_ev, outgoing);
+            RealtimeHub::queue_room_broadcast(guard, &room_key, &members, None, leave_ev, outgoing);
         }
         return ack_err("rate_limited", "음성 대화 정원은 최대 6명이에요.");
     }
 
     if let Some(prev) = current_voice.filter(|v| v.call_id != call_id || v.work_id != work_id) {
-        let prev_members = room_members(guard, &room_key_for_work(&prev.work_id));
+        let prev_room_key = room_key_for_work(&prev.work_id);
+        let prev_members = room_members(guard, &prev_room_key);
         let leave_ev = SioPacket::event(
             &nsp,
             None,
@@ -366,7 +371,7 @@ fn handle_voice_join_locked(
                 "reason": "switched",
             })],
         );
-        RealtimeHub::queue_room_except(guard, &prev_members, None, leave_ev, outgoing);
+        RealtimeHub::queue_room_broadcast(guard, &prev_room_key, &prev_members, None, leave_ev, outgoing);
     }
 
     let membership = VoiceMembership {
@@ -396,7 +401,7 @@ fn handle_voice_join_locked(
             "muted": muted,
         })],
     );
-    RealtimeHub::queue_room_except(guard, &members, Some(conn_id), join_ev, outgoing);
+    RealtimeHub::queue_room_broadcast(guard, &room_key, &members, Some(conn_id), join_ev, outgoing);
 
     let snapshot_ev = SioPacket::event(
         &nsp,
@@ -467,7 +472,7 @@ fn handle_voice_state_locked(
     };
     let members = room_members(guard, &room_key);
     let state_ev = SioPacket::event(&nsp, None, "studio:voice:state", vec![member_json.clone()]);
-    RealtimeHub::queue_room_except(guard, &members, Some(conn_id), state_ev, outgoing);
+    RealtimeHub::queue_room_broadcast(guard, &room_key, &members, Some(conn_id), state_ev, outgoing);
     ack_ok(json!({ "member": member_json }))
 }
 
@@ -522,7 +527,7 @@ fn handle_voice_leave_locked(
             "reason": "left",
         })],
     );
-    RealtimeHub::queue_room_except(guard, &members, None, leave_ev, outgoing);
+    RealtimeHub::queue_room_broadcast(guard, &room_key, &members, None, leave_ev, outgoing);
     ack_ok(json!({ "left": true }))
 }
 

@@ -14,7 +14,7 @@ const mocks = vi.hoisted(() => ({
   apiFetch: vi.fn(),
 }));
 
-vi.mock("@/platform/api", () => ({ apiFetch: mocks.apiFetch }));
+vi.mock("@/platform/api", () => ({ apiFetch: mocks.apiFetch, publicCatalogFetch: mocks.apiFetch }));
 vi.mock("@/shared/lib/i18n-bilingual-copy", () => ({
   useBilingual: () => (ko: string) => ko,
   useBilingualI18nRevision: () => undefined,

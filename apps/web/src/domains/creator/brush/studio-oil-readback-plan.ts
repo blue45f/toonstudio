@@ -18,13 +18,14 @@ export function studioOilDeviceBounds(
   transform: StudioOilAffineTransform,
   canvasWidth: number,
   canvasHeight: number,
+  startIndex = 0,
 ): StudioOilDeviceRect | null {
-  if (points.length === 0) return null;
-  let minX = points[0]!.x;
-  let minY = points[0]!.y;
+  if (startIndex >= points.length) return null;
+  let minX = points[startIndex]!.x;
+  let minY = points[startIndex]!.y;
   let maxX = minX;
   let maxY = minY;
-  for (let i = 1; i < points.length; i += 1) {
+  for (let i = startIndex + 1; i < points.length; i += 1) {
     const point = points[i]!;
     if (point.x < minX) minX = point.x;
     else if (point.x > maxX) maxX = point.x;
