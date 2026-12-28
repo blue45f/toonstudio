@@ -14,7 +14,6 @@ import {
   RotateCcw,
   Sliders,
   Compass,
-  Trash2,
   Layers,
 } from "lucide-react";
 import * as THREE from "three";
@@ -68,6 +67,8 @@ import { createStudioVrmPropActions } from "./studio-vrm-prop-actions";
 import {
   StudioVrmPropPanel,
 } from "./StudioVrmPropPanel";
+import { StudioVrmSavedStateList } from "./StudioVrmSavedStateList";
+import { useStudioVrmPropInspection } from "./useStudioVrmPropInspection";
 
 import type { StudioVrmCostumeMeshEntry } from "./studio-vrm-costume-runtime";
 import type { LightingParams, VrmMaterialFx  } from "./studio-vrm-poser-utils";
@@ -101,7 +102,6 @@ export function StudioVrmPoserPanelBodyC({ h }: { h: StudioVrmPoserHost }) {
     setInsertBackgroundColor,
     fullStateName,
     setFullStateName,
-    savedFullStates,
     materialFx,
     setMaterialFx,
     isSharingPose,
@@ -129,8 +129,6 @@ export function StudioVrmPoserPanelBodyC({ h }: { h: StudioVrmPoserHost }) {
     handleCopyFullState,
     handlePasteFullState,
     handleSaveFullLocal,
-    handleDeleteFullLocal,
-    handleLoadFullLocal,
     applyLightingQuickPreset,
     updateFingerCurl,
     applyHandPosePreset,
@@ -143,6 +141,7 @@ export function StudioVrmPoserPanelBodyC({ h }: { h: StudioVrmPoserHost }) {
     handleMotionClipSelect,
   } = h;
   const { addVrmProp, updateVrmProp, removeVrmProp, clearVrmProps } = createStudioVrmPropActions(h);
+  const propInspection = useStudioVrmPropInspection(h);
   const handBusy = !vrm || webcamActive || isCapturing || isSharingPose || isThumbnailCapturing;
   const handAccess = (side: "left" | "right", finger: StudioVrmFingerName) =>
     studioVrmFingerAccess(vrm?.humanoid, side, finger, h.lockedPoseBones, h.documentLockedBonesRef?.current);
@@ -358,30 +357,7 @@ export function StudioVrmPoserPanelBodyC({ h }: { h: StudioVrmPoserHost }) {
                       <button type="button" onClick={handleCopyFullState} className="flex-1 rounded-lg border border-line bg-card px-2 py-1 text-xs font-medium text-fg-2 transition-colors hover:bg-raised hover:text-fg">{text("copy")}</button>
                       <button type="button" onClick={handlePasteFullState} className="flex-1 rounded-lg border border-line bg-card px-2 py-1 text-xs font-medium text-fg-2 transition-colors hover:bg-raised hover:text-fg">{text("paste")}</button>
                     </div>
-                    {Object.keys(savedFullStates).length > 0 && (
-                      <div className="flex flex-wrap gap-1.5 pt-0.5">
-                        {Object.keys(savedFullStates).map((name) => (
-                          <span key={name} className="inline-flex items-center rounded-lg border border-line bg-card">
-                            <button
-                              type="button"
-                              onClick={() => handleLoadFullLocal(name)}
-                              className="px-2 py-0.5 text-xs font-medium text-fg-2 transition-colors hover:bg-raised hover:text-fg"
-                            >
-                              {name}
-                            </button>
-                            <button
-                              type="button"
-                              disabled={vrmCreativeReadOnly}
-                              onClick={() => handleDeleteFullLocal(name)}
-                              className="grid size-7 place-items-center border-l border-line text-fg-3 hover:text-bad disabled:opacity-45"
-                              aria-label={text("deleteState", { name })}
-                            >
-                              <Trash2 size={11} aria-hidden />
-                            </button>
-                          </span>
-                        ))}
-                      </div>
-                    )}
+                    <StudioVrmSavedStateList h={h} />
                   </div>
                 </div>
               </details>
@@ -555,7 +531,8 @@ export function StudioVrmPoserPanelBodyC({ h }: { h: StudioVrmPoserHost }) {
                   onAdd={addVrmProp}
                   onUpdate={updateVrmProp}
                   onRemove={removeVrmProp}
-                  onInspect={(item) => setActiveCameraId(resolveStudioVrmPropInspectionPreset(item.bone))}
+                  inspection={propInspection.state}
+                  onInspect={(item) => propInspection.inspect(resolveStudioVrmPropInspectionPreset(item.bone))}
                   onClear={clearVrmProps}
                 />
               </div>

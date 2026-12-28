@@ -1,4 +1,4 @@
-import { ChevronDown, Compass, RotateCcw, ScanSearch, Search, Trash2 } from "lucide-react";
+import { ChevronDown, Compass, RotateCcw, ScanSearch, Search, Trash2, Undo2 } from "lucide-react";
 import { useEffect, useId, useRef, useState, type KeyboardEvent, type RefObject } from "react";
 
 import { STUDIO_FOCUS_RING } from "../studio-panel-ui";
@@ -37,6 +37,7 @@ import {
   type PropRigV2,
   type Vec3,
 } from "./studio-vrm-props";
+import type { StudioVrmPropInspectionState } from "./useStudioVrmPropInspection";
 
 import { formatJosaTemplate } from "@/shared/lib/resolve-josa";
 import { cn } from "@/shared/lib/utils";
@@ -53,7 +54,7 @@ export interface StudioVrmPropPanelProps {
   readonly onUpdate: (uid: string, patch: Partial<PropInstance>) => void | boolean;
   readonly onRemove: (uid: string) => void | boolean;
   readonly onClear: () => void | boolean;
-  /** Moves the viewport to a socket-aware close-up without changing the prop itself. */
+  readonly inspection?: StudioVrmPropInspectionState;
   readonly onInspect?: (item: PropInstance) => void;
 }
 
@@ -228,6 +229,7 @@ interface SelectedEditorProps {
   readonly rigMetrics: VrmPropRigMetrics;
   readonly onUpdate: (uid: string, patch: Partial<PropInstance>) => void | boolean;
   readonly onStatus: (message: string) => void;
+  readonly inspection?: StudioVrmPropInspectionState;
   readonly onInspect?: () => void;
 }
 
@@ -240,15 +242,15 @@ function SelectedEditor({
   editorId,
   item,
   rigMetrics,
-  onUpdate,
-  onStatus,
-  onInspect,
+  onUpdate, onStatus, onInspect, inspection,
 }: SelectedEditorProps) {
   const qualityNotice = useStudioVrmPropQualityNotice(item.propId);
   const editorTitleId = useId();
   const sectionBaseId = useId();
   const bt = useStudioVrmBilingual("StudioVrmPropEditor");
   const name = clip?.label ?? handPropLabel(item.propId, bt);
+  const InspectIcon = inspection?.active ? Undo2 : ScanSearch;
+  const inspectLabel = inspection?.active ? bt("원래 구도로 돌아가기", "Return to original view") : bt("부착부 확대 확인", "Inspect placement");
   const secondaryBoneSelectId = useId();
   const [transformSection, setTransformSection] = useState<TransformSection>("position");
   const rig = item.rig;
@@ -392,21 +394,19 @@ function SelectedEditor({
         </span>
       </div>
 
-      {onInspect ? (
-        <button
-          type="button"
-          disabled={disabled}
-          aria-label={bt("{name} 부착부 확대 확인", "Inspect placement of {name}").replace("{name}", name)}
-          className={cn(
-            "mt-3 inline-flex min-h-11 w-full items-center justify-center gap-1.5 rounded-lg border border-accent/35 bg-accent-soft/45 px-3 text-xs font-bold text-fg transition-colors hover:border-accent/60 hover:bg-accent-soft disabled:cursor-not-allowed disabled:opacity-45",
-            STUDIO_FOCUS_RING
-          )}
-          onClick={onInspect}
-        >
-          <ScanSearch size={15} aria-hidden />
-          {bt("부착부 확대 확인", "Inspect placement")}
+      {onInspect && (
+        <button type="button" onClick={onInspect} disabled={disabled || inspection?.locked}
+          aria-label={inspection?.active ? inspectLabel : bt("{name} 부착부 확대 확인", "Inspect placement of {name}").replace("{name}", name)}
+          className={cn("mt-3 inline-flex min-h-11 w-full min-w-11 items-center justify-center gap-1.5 rounded-lg border px-2 py-1 text-xs font-bold [word-break:keep-all] [overflow-wrap:anywhere] disabled:cursor-not-allowed",
+            inspection?.active ? "border-accent bg-scrim text-on-scrim [--color-disabled-fg:var(--color-on-scrim)]"
+              : "border-accent/35 bg-accent-soft/45 text-fg enabled:hover:bg-accent-soft", STUDIO_FOCUS_RING)}>
+          <InspectIcon size={15} className="shrink-0" aria-hidden />
+          {inspectLabel}
         </button>
-      ) : null}
+      )}
+      {inspection?.failed && <p role="alert" className="mt-1 text-xs leading-relaxed text-fg [word-break:keep-all]">
+        {bt("손 위치를 확인하지 못했어요. 구도를 유지했어요.", "Could not locate the hand. The view is unchanged.")}
+      </p>}
 
       <div
         role="note"
@@ -747,12 +747,8 @@ export function StudioVrmPropPanel({
   rigMetrics,
   items,
   selectedUid,
-  onSelect,
-  onAdd,
-  onUpdate,
-  onRemove,
-  onClear,
-  onInspect,
+  onSelect, onAdd, onUpdate, onRemove, onClear,
+  onInspect, inspection,
 }: StudioVrmPropPanelProps) {
   const bt = useStudioVrmBilingual("StudioVrmPropPanel");
   const clipCopy = (id: string) => studioVrmHairClipCopy(id, bt);
@@ -1051,7 +1047,7 @@ export function StudioVrmPropPanel({
                       <span className="flex min-w-0 flex-wrap items-center justify-between gap-1.5">
                         <span className="text-xs font-bold break-keep [overflow-wrap:anywhere]">
                           {clip?.label ?? handPropLabel(item.propId, bt)}
-                        </span>
+                        </span>{" "}
                         <span className="shrink-0 text-xs font-normal text-fg-3">
                           {boneLabel(item.bone, bt)} · {item.rig ? bt("스마트 소켓", "Smart socket") : bt("기존 부착", "Manual")}
                         </span>
@@ -1082,6 +1078,7 @@ export function StudioVrmPropPanel({
                       editorId={selectedEditorId}
                       onUpdate={onUpdate}
                       onStatus={setStatusMessage}
+                      inspection={inspection}
                       onInspect={onInspect ? () => onInspect(item) : undefined}
                     />
                   ) : null}
