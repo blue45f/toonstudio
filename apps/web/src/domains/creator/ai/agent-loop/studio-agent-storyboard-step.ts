@@ -8,6 +8,7 @@ import {
   type AssembleStoryboardCanvasResult,
   type StoryboardAssemblyMode,
   type StoryboardCutPreview,
+  type StoryboardScenarioCodec,
   type StoryboardWorldviewCharacterHint,
 } from "../storyboard-canvas-assembler";
 import {
@@ -202,8 +203,16 @@ async function loadDefaultSerialMetadata(): Promise<{
   }
 }
 
+async function loadDefaultScenarioCodec(): Promise<StoryboardScenarioCodec | undefined> {
+  try {
+    return await import("../../workspace/scenario-scenes");
+  } catch {
+    return undefined;
+  }
+}
+
 async function loadLocalStoryboardContext(deps: StoryboardStepContextDeps = {}) {
-  const [locations, posePresets, assets, serialBundle] = await Promise.all([
+  const [locations, posePresets, assets, serialBundle, scenarioCodec] = await Promise.all([
     deps.listLocations ? deps.listLocations().catch(() => [] as const) : loadDefaultLocations(),
     deps.listPosePresets ? deps.listPosePresets().catch(() => [] as const) : loadDefaultPosePresets(),
     deps.listAssets ? deps.listAssets().catch(() => [] as const) : loadDefaultAssets(),
@@ -212,6 +221,7 @@ async function loadLocalStoryboardContext(deps: StoryboardStepContextDeps = {}) 
           .then((records) => ({ records, peek: () => null as SerialReverseAssetMetadata | null }))
           .catch(() => ({ records: [] as const, peek: () => null as SerialReverseAssetMetadata | null }))
       : loadDefaultSerialMetadata(),
+    loadDefaultScenarioCodec(),
   ]);
 
   const byKey = new Map<string, SerialReverseAssetMetadata>();
@@ -236,6 +246,7 @@ async function loadLocalStoryboardContext(deps: StoryboardStepContextDeps = {}) 
     assets,
     serialMetadataLookup,
     worldviewCharacters,
+    scenarioCodec,
     idFactory: deps.idFactory,
   };
 }
@@ -281,6 +292,7 @@ export async function executeLocalStoryboardAssemblyStep(input: {
     assets: context.assets,
     serialMetadataLookup: context.serialMetadataLookup,
     worldviewCharacters: context.worldviewCharacters,
+    scenarioCodec: context.scenarioCodec,
     idFactory: context.idFactory,
   });
 

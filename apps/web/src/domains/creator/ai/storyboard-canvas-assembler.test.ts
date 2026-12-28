@@ -276,12 +276,14 @@ describe("assembleStoryboardCanvas", () => {
     }
   });
 
-  it("순수 산문 텍스트도 buildLocalScenarioScenesPlan을 재사용해 결정적으로 컷을 조립한다", () => {
+  it("순수 산문 텍스트도 buildLocalScenarioScenesPlan을 재사용해 결정적으로 컷을 조립한다", async () => {
+    const scenarioCodec = await import("../workspace/scenario-scenes");
     const result = assembleStoryboardCanvas({
       scriptText: "밤늦은 학교 교실에서 주인공이 낡은 열쇠를 발견하고 수상한 발소리를 듣는다.",
       basePage: makeBasePage(),
       mode: "append",
       sceneCountHint: 3,
+      scenarioCodec,
       idFactory: sequentialIds("prose"),
     });
 

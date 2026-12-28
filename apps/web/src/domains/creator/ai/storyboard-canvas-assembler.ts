@@ -13,12 +13,13 @@ import { parseDialogueScript } from "../studio-dialogue";
 import type { El, FrameEl } from "../studio-element-model";
 import { SCENARIO_BEAT_LABELS, type ScenarioBeatType } from "../studio-story-beats";
 import { layoutScenarioPanels, type ScenarioSceneInput } from "../workspace/scenario-layout";
-import {
-  buildLocalScenarioScenesPlan,
-  parseScenarioScenesResponse,
-  type ScenarioSceneDraft,
-} from "../workspace/scenario-scenes";
+import type { ScenarioSceneDraft, ScenarioScenesPlan } from "../workspace/scenario-scenes";
 import { uid } from "../workspace/studio-id";
+
+export type StoryboardScenarioCodec = Pick<
+  typeof import("../workspace/scenario-scenes"),
+  "buildLocalScenarioScenesPlan" | "parseScenarioScenesResponse"
+>;
 
 export type StoryboardAssemblyMode = "append" | "replace";
 
@@ -38,6 +39,7 @@ export interface AssembleStoryboardCanvasInput {
   readonly assets?: readonly StudioAsset[];
   readonly serialMetadataLookup?: (idOrHash: string) => SerialReverseAssetMetadata | null;
   readonly worldviewCharacters?: readonly StoryboardWorldviewCharacterHint[];
+  readonly scenarioCodec?: StoryboardScenarioCodec;
   readonly idFactory?: () => string;
 }
 
@@ -218,13 +220,26 @@ function extractExplicitScriptCuts(scriptText: string): readonly ParsedExplicitC
   });
 }
 
+function buildFallbackScenarioPlan(scriptText: string, sceneCountHint: number | undefined): ScenarioScenesPlan {
+  const count = Math.max(1, Math.min(8, Math.round(sceneCountHint ?? 3)));
+  const snippet = scriptText.replace(/\s+/gu, " ").trim().slice(0, 120) || "장면 초안";
+  const scenes: ScenarioSceneDraft[] = Array.from({ length: count }, (_, index) => ({
+    beatType: BEAT_SEQUENCE[index % BEAT_SEQUENCE.length] ?? "transition",
+    summary: `${index + 1}컷: ${snippet}`,
+    imagePrompt: snippet,
+    dialogue: `내레이션: ${snippet}`,
+  }));
+  return { scenes };
+}
+
 function buildSceneDrafts(
   scriptText: string,
   sceneCountHint: number | undefined,
   worldviewCharacters: readonly StoryboardWorldviewCharacterHint[] | undefined,
+  scenarioCodec?: StoryboardScenarioCodec,
 ): readonly { readonly draft: ScenarioSceneDraft; readonly rawText: string }[] {
-  const parsedJson = parseScenarioScenesResponse(scriptText);
-  if (parsedJson.ok) {
+  const parsedJson = scenarioCodec?.parseScenarioScenesResponse(scriptText);
+  if (parsedJson?.ok) {
     return parsedJson.data.scenes.map((draft) => ({
       draft,
       rawText: [draft.continuity?.location, draft.summary, draft.imagePrompt, draft.dialogue]
@@ -236,7 +251,9 @@ function buildSceneDrafts(
   const characterContext = buildCharacterContext(worldviewCharacters);
   const explicitCuts = extractExplicitScriptCuts(scriptText);
   const effectiveHint = sceneCountHint ?? (explicitCuts.length >= 2 ? explicitCuts.length : undefined);
-  const localPlan = buildLocalScenarioScenesPlan(scriptText, effectiveHint, characterContext);
+  const localPlan = scenarioCodec
+    ? scenarioCodec.buildLocalScenarioScenesPlan(scriptText, effectiveHint, characterContext)
+    : buildFallbackScenarioPlan(scriptText, effectiveHint);
 
   if (explicitCuts.length > 0) {
     return explicitCuts.map((cut, index) => {
@@ -525,7 +542,12 @@ export function assembleStoryboardCanvas(
     (element): element is FrameEl => element.type === "frame",
   );
 
-  const builtDrafts = buildSceneDrafts(input.scriptText, input.sceneCountHint, worldviewCharacters);
+  const builtDrafts = buildSceneDrafts(
+    input.scriptText,
+    input.sceneCountHint,
+    worldviewCharacters,
+    input.scenarioCodec,
+  );
   const sceneInputs: ScenarioSceneInput[] = builtDrafts.map(({ draft }) => ({
     beatType: draft.beatType,
     summary: draft.summary,
