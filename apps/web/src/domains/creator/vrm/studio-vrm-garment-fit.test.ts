@@ -323,6 +323,23 @@ describe("실측 몸에서의 여유분 모델", () => {
     expect(top.fit).toBe(1.4);
   });
 
+  it("니트 한 벌과 두 겹을 오가면 같은 품에서도 실제 진동 여유를 다시 잰다", () => {
+    const read = createStudioVrmGarmentFitReader();
+    const top = equip("sweater", { fit: 1, fitMode: "manual" });
+    const outer = equip("cardigan", { fit: 1, fitMode: "manual" });
+    for (const [slot, item, adjacent] of [["top", top, outer.itemId], ["outer", outer, top.itemId]] as const) {
+      const single: WardrobeState = { [slot]: item };
+      const before = read(single, BROAD_METRICS, {});
+      const pair = read({ top, outer }, BROAD_METRICS, {});
+      expect(pair).toEqual(inspectStudioVrmGarmentFit({ top, outer }, BROAD_METRICS));
+      const clearance = measuredTorsoClearanceM(item.itemId, BROAD_METRICS, item.fit, adjacent);
+      if (clearance === null) throw new Error("두 겹의 재단 여유를 잴 수 없습니다.");
+      expect(pair.slots[slot]?.estimatedBodyClearanceM).toBeCloseTo(clearance, 6);
+      expect(pair.slots[slot]!.estimatedBodyClearanceM).toBeGreaterThan(before.slots[slot]!.estimatedBodyClearanceM);
+      expect(read(single, BROAD_METRICS, {})).toEqual(before);
+    }
+  });
+
   it("겉옷을 자동 맞춤하면 사용자가 입력한 품 대신 보정한 품까지 상의를 펼친다", () => {
     const report = inspectStudioVrmGarmentFit({
       top: equip("shirt", { fit: 1.4, fitMode: "manual" }),

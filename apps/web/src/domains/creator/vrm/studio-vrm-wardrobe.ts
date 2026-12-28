@@ -1203,16 +1203,21 @@ export function measuredTorsoClearanceM(
   itemId: string,
   metricsRaw: WardrobeMetrics,
   fit = 1,
+  adjacentItemId?: string,
 ): number | null {
   const m = sanitizeWardrobeMetrics(metricsRaw);
   const silhouette = m.torso;
   if (!silhouette) return null;
-  const parts = buildGarmentParts(itemId, m, fit);
+  // 함께 입는 옷에 맞춰 진동을 재단한다. 안옷 품 제한은 겉옷의 보정값이 정해진 뒤에만 건다.
+  const adjacent = adjacentItemId ? { itemId: adjacentItemId, effectiveFit: fit } : undefined;
+  const parts = buildGarmentParts(itemId, m, fit, adjacent);
   let narrowest = Infinity;
 
   for (const part of parts) {
-    if (part.shape.kind !== "lathe" || (part.shape.detail && part.shape.detail !== "tank-body")) continue;
-    // 민소매는 진동을 판 몸판이 실측 단면이다. 덧댄 장식과 골격 기준 파츠는 빼고 잰다.
+    if (part.shape.kind !== "lathe") continue;
+    // 가디건의 열린 앞판과 민소매의 진동은 몸판 자체다. 그 위에 덧댄 장식은 빼고 잰다.
+    const detail = part.shape.detail;
+    if (detail && detail !== "tank-body" && detail !== "knit-body") continue;
     const measuredShell = part.bone === "spine"
       && part.shape.profile.some((ring) => ring.depth !== undefined);
     const measuredDrape = part.bone === "hips" && part.skinMode === "lower-body-drape";

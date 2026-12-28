@@ -236,8 +236,8 @@ export function inspectStudioVrmGarmentFit(
   return evaluateGarmentFit(wardrobe, metricsRaw, options.bones, measuredTorsoClearanceM);
 }
 
-type MeasureClearance = (id: string, metrics: WardrobeMetrics, fit: number) => number | null;
-type MeasuredCuts = Map<string, { fit: number; clearance: number | null }>;
+type MeasureClearance = typeof measuredTorsoClearanceM;
+type MeasuredCuts = Map<string, { fit: number; adjacent: string | undefined; clearance: number | null }>;
 
 /** 편집기 한 곳의 직전 보고서와 장착 중인 옷의 재단 치수만 보관한다. */
 export function createStudioVrmGarmentFitReader() {
@@ -256,11 +256,12 @@ export function createStudioVrmGarmentFitReader() {
     })]);
     const sameBody = previous?.measurements === measurements ? previous : undefined;
     if (sameBody?.inputs === inputs) return sameBody.report;
-    // 자세는 동작 여유와 겹침 판정만 바꾼다. 입고 있는 옷의 실제 재단은 치수·아이템·품에만 의존한다.
+    // 자세가 바뀌면 동작 여유는 다시 계산한다. 재단은 체형·옷·품과 진동을 공유할 옷이 같을 때만 재사용한다.
     const cuts: MeasuredCuts = new Map();
-    const report = evaluateGarmentFit(wardrobe, metrics, bones, (id, body, fit) => {
+    const report = evaluateGarmentFit(wardrobe, metrics, bones, (id, body, fit, adjacent) => {
       const cached = sameBody?.cuts.get(id);
-      const cut = cached?.fit === fit ? cached : { fit, clearance: measuredTorsoClearanceM(id, body, fit) };
+      const cut = cached?.fit === fit && cached.adjacent === adjacent
+        ? cached : { fit, adjacent, clearance: measuredTorsoClearanceM(id, body, fit, adjacent) };
       cuts.set(id, cut);
       return cut.clearance;
     });
@@ -301,7 +302,10 @@ function evaluateGarmentFit(
     // 그래서 fit 한 칸이 벌어 주는 폭은 반경 배율이 아니라 여유분 배율이다. 공식을 여기서 다시
     // 쓰는 대신 재단이 실제로 남긴 여유를 재서, 두 모델이 다시 어긋나지 않게 한다. 실측 여유는
     // fit에 정비례하므로(여유분 × 아이템 배율 × fit) 한 번 재면 나머지 fit은 나눗셈으로 얻는다.
-    const measured = measure(equip.itemId, metrics, equip.fit);
+    // 단독 니트는 소매가 몸판 여유 일부를 맡지만, 안팎으로 겹치는 옷이 있으면 몸판을 더 넓게 뜬다.
+    const adjacent = item.id === "cardigan" ? wardrobe.top?.itemId
+      : item.id === "sweater" ? wardrobe.outer?.itemId : undefined;
+    const measured = measure(equip.itemId, metrics, equip.fit, adjacent);
     const perFitStepM = measured === null
       ? radius
       : Math.max(EPSILON_M, measured / Math.max(EPSILON_M, equip.fit));
