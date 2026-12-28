@@ -112,7 +112,7 @@ struct ChatRoom {
 pub struct ProjectSpaceRegistry {
     grants: HashMap<String, HashMap<String, ProjectSpaceGrant>>,
     sessions: HashMap<String, ProjectSpaceSession>,
-    rooms: HashMap<String, BTreeSet<String>>,
+    pub(super) rooms: HashMap<String, BTreeSet<String>>,
     identity_claims: HashMap<(String, String), IdentityClaim>,
     chats: HashMap<String, ChatRoom>,
 }
@@ -402,7 +402,7 @@ fn handle_peer_locked(
             "payload": peer_payload,
         })],
     );
-    RealtimeHub::queue_room_except(guard, &members, Some(conn_id), ev, outgoing);
+    RealtimeHub::queue_room_broadcast(guard, &session.room_key, &members, Some(conn_id), ev, outgoing);
     ack_ok(json!({ "accepted": true }))
 }
 
@@ -510,7 +510,7 @@ fn handle_chat_locked(
             "message": msg_json,
         })],
     );
-    RealtimeHub::queue_room_except(guard, &members, Some(conn_id), ev, outgoing);
+    RealtimeHub::queue_room_broadcast(guard, &session.room_key, &members, Some(conn_id), ev, outgoing);
     ack_ok(msg_json)
 }
 

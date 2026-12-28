@@ -86,7 +86,7 @@ impl RealtimeHub {
                 SioPacket {
                     kind: SioPacketKind::BinaryEvent,
                     attachments: 1,
-                    nsp,
+                    nsp: nsp.clone(),
                     id: None,
                     data: Some(json!([
                         event_name,
@@ -104,6 +104,16 @@ impl RealtimeHub {
             let head_ws = Bytes::from(encode_server_frame(OpCode::Text, head_eio.as_bytes()));
             let bin_ws = Bytes::from(encode_server_frame(OpCode::Binary, &raw_bytes));
             let shared_bin = Bytes::from(raw_bytes);
+            RealtimeHub::publish_binary_room_broadcast(
+                guard,
+                &room_key,
+                &nsp,
+                Some(conn_id),
+                false,
+                None,
+                &relay_header,
+                &shared_bin,
+            );
             for pid in &members {
                 if pid == conn_id {
                     continue;
