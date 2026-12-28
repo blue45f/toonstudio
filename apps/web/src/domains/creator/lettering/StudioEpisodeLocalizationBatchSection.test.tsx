@@ -83,7 +83,7 @@ describe("StudioEpisodeLocalizationBatchSection", () => {
   });
 
   it("일괄 현지화 실행 후 QA 요약을 보여 주고 캔버스 반영과 CSV/JSON/XLIFF/ZIP 다운로드를 수행한다", async () => {
-    const onCommitPages = vi.fn(() => true);
+    const onCommitPages = vi.fn<(pages: PageState[]) => boolean>(() => true);
     const onSwitchLocale = vi.fn();
     const createObjectUrl = vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:test");
     vi.spyOn(URL, "revokeObjectURL").mockImplementation(() => undefined);
@@ -99,9 +99,9 @@ describe("StudioEpisodeLocalizationBatchSection", () => {
       },
     }));
 
-    render(
+    const panel = (pages: PageState[]) => (
       <StudioEpisodeLocalizationBatchSection
-        pages={makePages()}
+        pages={pages}
         configured
         activeLocale="source"
         glossary=""
@@ -109,8 +109,9 @@ describe("StudioEpisodeLocalizationBatchSection", () => {
         onCommitPages={onCommitPages}
         onSwitchLocale={onSwitchLocale}
         translateChunk={translateChunk}
-      />,
+      />
     );
+    const { rerender } = render(panel(makePages()));
 
     fireEvent.click(screen.getByRole("button", { name: "일괄 현지화 실행" }));
 
@@ -122,10 +123,19 @@ describe("StudioEpisodeLocalizationBatchSection", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "전체 번역 캔버스에 반영" }));
     expect(onCommitPages).toHaveBeenCalledTimes(1);
+    rerender(panel(onCommitPages.mock.calls[0]![0]));
 
     fireEvent.click(screen.getByRole("button", { name: "일본어 캔버스 반영" }));
     expect(onCommitPages).toHaveBeenCalledTimes(2);
     expect(onSwitchLocale).toHaveBeenCalledWith("ja");
+    rerender(panel(onCommitPages.mock.calls[1]![0]));
+
+    fireEvent.click(screen.getByRole("button", { name: "영어 캔버스 반영" }));
+    expect(onCommitPages).toHaveBeenCalledTimes(3);
+    expect(onSwitchLocale).toHaveBeenCalledWith("en");
+    rerender(panel(onCommitPages.mock.calls[2]![0].map((page) => ({ ...page, name: "변경한 페이지" }))));
+    fireEvent.click(screen.getByRole("button", { name: "일본어 캔버스 반영" }));
+    expect(onCommitPages).toHaveBeenCalledTimes(3);
 
     fireEvent.click(screen.getByRole("button", { name: "JSON" }));
     fireEvent.click(screen.getByRole("button", { name: "CSV" }));
@@ -171,7 +181,7 @@ describe("StudioEpisodeLocalizationBatchSection", () => {
   });
 
   it.each([false, true])("취소 전 완료된 번역은 같은 원고에만 반영한다 (changed=%s)", async (changed) => {
-    const onCommitPages = vi.fn(() => true);
+    const onCommitPages = vi.fn<(pages: PageState[]) => boolean>(() => true);
     const onSwitchLocale = vi.fn();
     let finish!: () => void;
     const pending = new Promise<void>((resolve) => { finish = resolve; });
@@ -194,6 +204,7 @@ describe("StudioEpisodeLocalizationBatchSection", () => {
     await screen.findByText("영어 · 부분 완료");
     if (changed) rerender(panel(initialPages.map((page) => ({ ...page, name: "변경한 페이지" }))));
     fireEvent.click(screen.getByRole("button", { name: "전체 번역 캔버스에 반영" }));
+    if (!changed) rerender(panel(onCommitPages.mock.calls[0]![0]));
     fireEvent.click(screen.getByRole("button", { name: "영어 캔버스 반영" }));
     expect(onCommitPages).toHaveBeenCalledTimes(changed ? 0 : 2);
     expect(onSwitchLocale).toHaveBeenCalledTimes(changed ? 0 : 1);

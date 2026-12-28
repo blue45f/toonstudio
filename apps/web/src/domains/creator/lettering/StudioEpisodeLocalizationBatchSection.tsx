@@ -265,6 +265,7 @@ export function StudioEpisodeLocalizationBatchSection({
       return;
     }
     const committed = onCommitPages(result.pages as PageState[]);
+    if (committed) resultBasePages.current = result.pages;
     const nonCanvas = result.sourceItems.filter((it) => !it.canCommitToCanvas).length;
     setNotice(
       committed
@@ -284,6 +285,7 @@ export function StudioEpisodeLocalizationBatchSection({
     const nextPages = result.pagesByLocale[locale];
     if (!nextPages) return;
     if (onCommitPages(nextPages as PageState[])) {
+      resultBasePages.current = nextPages;
       onSwitchLocale?.(locale);
       setNotice(`${localeLabel(locale)} 레이아웃과 번역을 캔버스에 반영했어요.`);
     } else {
