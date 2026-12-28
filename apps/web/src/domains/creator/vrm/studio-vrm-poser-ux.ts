@@ -3,6 +3,8 @@
  * No DOM/Three imports; safe for unit tests and localStorage round-trips.
  */
 
+import { studioPoseSearchTerms } from "../studio-pose-search";
+
 export const STUDIO_VRM_RECENT_POSES_KEY = "toonstudio-studio-vrm-recent-poses:v1";
 export const STUDIO_VRM_RECENT_CHARACTERS_KEY = "toonstudio-studio-vrm-recent-characters:v1";
 export const STUDIO_VRM_RECENT_MAX = 12;
@@ -168,6 +170,7 @@ function matchesAny(blob: string, keywords: readonly string[]): boolean {
 }
 
 export function classifyStudioVrmPoseBucket(item: StudioVrmPoseListItem): Exclude<StudioVrmPoseBucketId, "all" | "recent"> {
+  if (item.id === "xp_meditate") return "sit";
   const blob = textBlob(item);
   if (matchesAny(blob, ACTION_KEYWORDS)) return "action";
   if (matchesAny(blob, SIT_KEYWORDS)) return "sit";
@@ -201,7 +204,13 @@ export function filterStudioVrmPosesByQuery(
 ): StudioVrmPoseListItem[] {
   const q = query.trim().toLowerCase();
   if (!q) return [...items];
-  return items.filter((item) => textBlob(item).includes(q));
+  const normalized = q.normalize("NFKC");
+  if (!/[가-힣]/u.test(normalized)) return items.filter((item) => textBlob(item).includes(q));
+  const words = normalized.split(/\s+/u);
+  return items.filter((item) => {
+    const fields = [item.id, ...studioPoseSearchTerms(item)].map(field => field.normalize("NFKC").toLowerCase());
+    return words.every(word => fields.some(field => field.includes(word)));
+  });
 }
 
 export function normalizeStudioVrmRecentState(raw: unknown): StudioVrmRecentState {
