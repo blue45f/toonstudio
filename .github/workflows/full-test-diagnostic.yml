@@ -206,9 +206,14 @@ jobs:
   focused-validation:
     needs: select
     if: ${{ contains(fromJSON(needs.select.outputs.jobs), 'toonstudio-session-goals') }}
-    name: focused validation
+    name: focused validation${{ strategy.job-total > 1 && format(' ({0}/{1})', matrix.shard, strategy.job-total) || '' }}
     runs-on: ubuntu-24.04
     timeout-minutes: ${{ github.event_name == 'pull_request' && 40 || 24 }}
+    # 큰 PR만 병렬로 실행한다. 각 샤드는 같은 변경 목록을 읽고 Vitest가 연관 테스트를 나눈다.
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: ${{ fromJSON(github.event_name == 'pull_request' && github.event.pull_request.changed_files >= 100 && '[1,2,3,4]' || '[1]') }}
     env:
       ELECTRON_SKIP_BINARY_DOWNLOAD: "1"
       CI: "true"
@@ -661,6 +666,7 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile --prefer-offline
       - name: Restore focused lint cache
+        if: matrix.shard == 1
         id: analysis-cache
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         with:
@@ -669,6 +675,7 @@ jobs:
           restore-keys: |
             toonstudio-session-eslint-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('pnpm-lock.yaml', 'eslint.config.mjs') }}-
       - name: Verify planned feature ownership and UI reachability
+        if: matrix.shard == 1
         run: node scripts/verify-toonstudio-session-goals.mjs
       - name: PR 기준 커밋 존재 확인
         if: github.event_name == 'pull_request'
@@ -693,7 +700,7 @@ jobs:
             'scripts/**/*.mjs' \
             'scripts/**/*.mts' > "$RUNNER_TEMP/toonstudio-related-files"
       - name: Lint changed ToonStudio sources
-        if: github.event_name == 'pull_request'
+        if: github.event_name == 'pull_request' && matrix.shard == 1
         shell: bash
         run: |
           set -euo pipefail
@@ -726,6 +733,7 @@ jobs:
           # 등록 VRM 전체의 digest 계약을 포함한 기존 related 범위를 유지한다.
           # vrm-library.test.ts의 파일 크기 검사는 기존처럼 Full pnpm test에서 실행한다.
           pnpm exec vitest related "${files[@]}" --run --pool=forks --maxWorkers=2 \
+            --shard="${{ matrix.shard }}/${{ strategy.job-total }}" \
             --exclude '**/vrm-library.test.ts'
       - name: Run manual focused smoke suite
         if: github.event_name == 'workflow_dispatch'
