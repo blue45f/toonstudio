@@ -20,6 +20,7 @@
  */
 import { Box3, Mesh, Raycaster, SkinnedMesh, Vector2, Vector3 } from "three";
 
+import { readStudioVrmMorphedPosition } from "../../vrm/studio-vrm-morphed-position";
 import { studioVrmAuthoringIndex } from "../../vrm/studio-vrm-blazer-surface";
 import { characterSurfaceInkWidthFactor } from "../../contracts/character-document/character-surface-ink";
 
@@ -95,7 +96,7 @@ function posedVertexReader(mesh: Mesh): (vertex: number, target: Vector3) => Vec
   const skeleton: Skeleton | undefined = mesh instanceof SkinnedMesh ? mesh.skeleton : undefined;
   const skinned = skeleton !== undefined && mesh.geometry.hasAttribute("skinIndex") && mesh.geometry.hasAttribute("skinWeight");
   if (skinned) return (vertex, target) => mesh.getVertexPosition(vertex, target);
-  return (vertex, target) => Mesh.prototype.getVertexPosition.call(mesh, vertex, target);
+  return (vertex, target) => readStudioVrmMorphedPosition(mesh, vertex, target);
 }
 
 /** 포즈 지문: 모프 영향값, 스킨 메시면 바인드 행렬 · 본 월드 행렬 · 본 역행렬. 같으면 포즈 위치도 같다. */

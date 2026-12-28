@@ -13,6 +13,7 @@ import {
 } from "three";
 
 import { createSha256Portable } from "../../studio-sha256";
+import { readStudioVrmMorphedPosition } from "../../vrm/studio-vrm-morphed-position";
 import { studioVrmAuthoringIndex } from "../../vrm/studio-vrm-blazer-surface";
 import { studioVrmAuthoringPositionRows } from "../../vrm/studio-vrm-authoring-positions";
 import { resolveStudioVrmAdaptiveFaceSourceGeometry } from "../../vrm/studio-vrm-adaptive-face-deformer";
@@ -154,7 +155,7 @@ export function characterSurfaceTriangle(mesh: Mesh, faceIndex: number, applyMor
     if (!coordinates.every(Number.isFinite)) return null;
     // Ribbon의 SkinnedMesh가 관절 변형을 담당하므로 morph만 먼저 적용한다.
     const vertex = applyMorph
-      ? Mesh.prototype.getVertexPosition.call(mesh, index, new Vector3())
+      ? readStudioVrmMorphedPosition(mesh, index, new Vector3())
       : new Vector3(position.getX(index), position.getY(index), position.getZ(index));
     if (![vertex.x, vertex.y, vertex.z].every(Number.isFinite)) return null;
     positions.push([vertex.x, vertex.y, vertex.z]);

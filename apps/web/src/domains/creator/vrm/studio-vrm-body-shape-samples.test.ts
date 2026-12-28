@@ -1,10 +1,11 @@
 import { readFileSync } from "node:fs";
 
 import { VRMLoaderPlugin, VRMUtils, type VRM } from "@pixiv/three-vrm";
-import { Mesh, SkinnedMesh, Vector3 } from "three";
+import { SkinnedMesh, Vector3 } from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { describe, expect, it } from "vitest";
 
+import { readStudioVrmMorphedPosition } from "./studio-vrm-morphed-position";
 import {
   resolveBodyMatrixTo21Sliders,
   toStudioVrmProportions,
@@ -79,7 +80,7 @@ describe.each([
     const expressionMesh = meshes.find((mesh) => (mesh.morphTargetInfluences?.length ?? 0) > 0);
     if (expressionMesh) expressionMesh.morphTargetInfluences![0] = 0.3;
     const morphed = () => meshes.map((mesh) => Array.from({ length: mesh.geometry.getAttribute("position").count }, (_unused, index) =>
-      Mesh.prototype.getVertexPosition.call(mesh, index, new Vector3()).toArray()));
+      readStudioVrmMorphedPosition(mesh, index, new Vector3()).toArray()));
     const morphedBase = morphed();
     const base = worldPositions(vrm, meshes);
     // 리그 수명주기는 모델 루트 TRS 를 비웠다가 저작 자세 재적용에서 되돌린다(앱은 rotateVRM0 의 반 바퀴도 되돌린다).

@@ -1,5 +1,6 @@
-import { Euler, MathUtils, Matrix4, Mesh, Quaternion, Vector3 } from "three";
+import { Euler, MathUtils, Matrix4, Quaternion, Vector3 } from "three";
 
+import { readStudioVrmMorphedPosition } from "./studio-vrm-morphed-position";
 import { phoneSurfaceDistance } from "./studio-vrm-phone-grip";
 import { bookCoverDistance } from "./studio-vrm-book-cover-grip";
 import {
@@ -130,8 +131,7 @@ function* digitSkin(vrm: VRM, names: VRMHumanBoneName[], frames: Object3D[], fir
     const { mesh, vertex, frameIndices } = selected[Math.floor(n * selected.length / count)]!;
     const indices = mesh.geometry.getAttribute("skinIndex");
     const weights = mesh.geometry.getAttribute("skinWeight");
-    // Mesh.getVertexPosition samples the morph target before SkinnedMesh applies bind weights.
-    Mesh.prototype.getVertexPosition.call(mesh, vertex, base).applyMatrix4(mesh.bindMatrix);
+    readStudioVrmMorphedPosition(mesh, vertex, base).applyMatrix4(mesh.bindMatrix);
     const influences: Influence[] = [];
     let terminalWeight = 0;
     for (let j = 0; j < 4; j++) {
