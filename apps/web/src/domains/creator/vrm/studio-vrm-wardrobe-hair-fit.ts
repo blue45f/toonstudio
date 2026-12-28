@@ -1,6 +1,7 @@
 import { MathUtils, Matrix4, SkinnedMesh, Vector3, type BufferGeometry } from "three";
 
 import { isStudioVrmCustomPart, STUDIO_VRM_CUSTOM_PART_MATERIAL_KEY } from "./studio-vrm-authored-attachment";
+import { rememberStudioVrmAuthoringPositions, studioVrmAuthoringPositionRows } from "./studio-vrm-authoring-positions";
 import { classifyMeshName } from "./studio-vrm-costume";
 import type { StudioVrmGarmentSlotFit } from "./studio-vrm-garment-fit";
 import { buildGarmentParts, type WardrobeMetrics } from "./studio-vrm-wardrobe";
@@ -99,11 +100,21 @@ function drape(
     for (let i = curve.length - 2; i >= 0; i--) curve[i] = Math.max(curve[i] ?? 0, (curve[i + 1] ?? 0) - fall);
   }
   const result = geometry.clone();
-  const targets = [result.getAttribute("position")];
+  const fitted = result.getAttribute("position");
+  const targets = [fitted];
+  // 앞머리 보정 전 위치도 이어받아 펜선은 원본을 식별하고, 실제 획은 옷에 맞춘 정점을 따라가게 한다.
+  const previous = studioVrmAuthoringPositionRows(geometry);
+  const rows: number[] = [];
+  let row = 0;
   // 상대 모프는 기준점과 함께 움직인다. 절대 모프는 같은 이동량을 직접 더해야 한다.
   if (!result.morphTargetsRelative) targets.push(...(result.morphAttributes.position ?? []));
   const axis = new Vector3().setFromMatrixColumn(frame.clone().invert(), 2);
   for (let i = 0; i < position.count; i++) {
+    const preserved = previous?.[row] === i;
+    if (previous && preserved) {
+      rows.push(i, previous[row + 1]!, previous[row + 2]!, previous[row + 3]!);
+      row += 4;
+    }
     const { x, y, z } = point.fromBufferAttribute(position, i).applyMatrix4(frame);
     const h = y / height;
     if (h <= -0.18 || h >= 1.16) continue;
@@ -116,10 +127,12 @@ function drape(
     const index = Math.floor(level);
     const shift = Math.sign(z) * weight * lerp(curve[index] ?? 0, curve[index + 1] ?? 0, level - index);
     if (!shift) continue;
+    if (!preserved) rows.push(i, position.getX(i), position.getY(i), position.getZ(i));
     for (const target of targets) {
       target.setXYZ(i, target.getX(i) + shift * axis.x, target.getY(i) + shift * axis.y, target.getZ(i) + shift * axis.z);
     }
   }
+  rememberStudioVrmAuthoringPositions(fitted, new Float32Array(rows));
   result.computeBoundingBox();
   result.computeBoundingSphere();
   return result;
@@ -148,7 +161,8 @@ export function fitStudioVrmWardrobeHair(vrm: VRM, metrics: WardrobeMetrics, war
       || !source.morphTargetsRelative && !(a.array instanceof Float32Array))) return;
     const size = [...Object.values(source.attributes), ...Object.values(source.morphAttributes).flat(), source.index]
       .reduce((total, a) => total + (a?.array.byteLength ?? 0), 0);
-    if (size > bytes) return;
+    // 정점당 최대 한 행의 펜선 기준 좌표까지 사본 예산 안에 둔다.
+    if (size + position.count * 4 * Float32Array.BYTES_PER_ELEMENT > bytes) return;
     const index = mesh.skeleton.bones.findIndex(bone => bone === spine);
     const inverse = mesh.skeleton.boneInverses[index];
     if (!inverse) return;
@@ -158,7 +172,7 @@ export function fitStudioVrmWardrobeHair(vrm: VRM, metrics: WardrobeMetrics, war
     remaining -= position.count;
     const fitted = drape(source, frame, metrics, surface);
     if (!fitted) return;
-    bytes -= size;
+    bytes -= size + (studioVrmAuthoringPositionRows(fitted)?.byteLength ?? 0);
     const { boundingBox, boundingSphere } = mesh;
     mesh.geometry = fitted;
     // 이미 만들어진 경계만 현재 자세로 갱신한다. 원본의 경계 객체는 해제할 때 그대로 돌려준다.

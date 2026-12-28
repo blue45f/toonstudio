@@ -21,6 +21,7 @@ import {
   listWardrobeItemRegions,
   resetWardrobeRegion,
   resolveGarmentPartColor,
+  resolveGarmentPartPattern,
   wardrobeRegionColor,
   wardrobeRegionColors,
 } from "./studio-vrm-wardrobe-regions";
@@ -97,6 +98,26 @@ describe("G09 의상 색 영역 선언", () => {
 
   it("영역마다 한국어 이름이 있다", () => {
     for (const region of GARMENT_COLOR_REGION_IDS) expect(GARMENT_REGION_LABELS[region].length).toBeGreaterThan(0);
+  });
+
+  it("실측 탱크톱의 끈 색과 무늬는 어깨끈에만 적용하고 목둘레와 안감은 보존한다", () => {
+    const tank = { top: equip("tank") };
+    const collared = applyWardrobeRegionStyle(tank, { slot: "top", region: "collar" }, { color: "#335577" });
+    const styled = applyWardrobeRegionStyle(collared, { slot: "top", region: "strap" }, {
+      color: "#c14433",
+      pattern: { kind: "tartan", colors: ["#142536"], scale: 1, rotation: 0, offset: [0, 0], projection: "auto", density: 0.5 },
+    });
+    const top = parseWardrobeDocument(serializeWardrobe(styled)).slots.top;
+    if (!top) throw new Error("탱크톱을 복원하지 못했습니다.");
+    const parts = buildGarmentParts(top.itemId, MEASURED);
+    const appearance = (detail: string) => {
+      const part = parts.find(p => p.shape.kind === "lathe" && p.shape.detail === detail);
+      if (!part || !part.colorRegion) throw new Error(detail);
+      return [GARMENT_REGION_LABELS[part.colorRegion], resolveGarmentPartColor(top, part), resolveGarmentPartPattern(top, part)?.kind];
+    };
+    expect(appearance("shoulder-straps")).toEqual(["끈", "#c14433", "tartan"]);
+    expect(appearance("scoop-binding")).toEqual(["깃", "#335577", undefined]);
+    expect(appearance("armhole-inset")).toEqual(["몸판", "#364660", undefined]);
   });
 });
 
