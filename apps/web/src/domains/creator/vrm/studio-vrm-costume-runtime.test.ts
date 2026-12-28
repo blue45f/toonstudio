@@ -11,7 +11,7 @@ import {
 } from "./studio-vrm-costume-runtime";
 import { harmonizeStudioVrmPropObject } from "./studio-vrm-custom-part-harmonizer";
 import { readStudioVrmPoserImplementationSource } from "./studio-vrm-poser-implementation-source";
-import { applyWardrobeSet, mergeWardrobeCostumeVisibility, WARDROBE_SETS } from "./studio-vrm-wardrobe";
+import { applyWardrobeSet, createWardrobeEquip, mergeWardrobeCostumeVisibility, WARDROBE_SETS } from "./studio-vrm-wardrobe";
 
 import type { VRM } from "@pixiv/three-vrm";
 
@@ -87,6 +87,42 @@ function mountProp(bone: THREE.Object3D, rootName: string | null, propId: string
 }
 
 describe("Studio VRM baked costume runtime", () => {
+  it("목폴라를 입으면 개별 목 장식만 가리고 탈의하면 직접 숨긴 상태와 배색을 복원한다", () => {
+    const scene = new THREE.Group();
+    const cloth = "F00_001_01_AccessoryNeck_01_CLOTH";
+    const neck = namedMesh("Bodybaked_5", cloth), hat = namedMesh("Hat", "Accessory_Hat");
+    const mixed = namedMesh("Mixed", cloth), pin = namedMesh("Ornament", "AccessoryNeck_01_METAL");
+    const withOutline = new THREE.MeshStandardMaterial({ name: cloth + " (Outline)" });
+    neck.material = [neck.material, withOutline].flat();
+    mixed.material = [mixed.material, new THREE.MeshStandardMaterial({ name: "AccessoryEars" })].flat();
+    scene.add(neck, hat, mixed, pin);
+    try {
+      const entries = collectStudioVrmCostumeMeshes(createVrm(scene));
+      expect(entries.filter(entry => entry.neckwear).map(entry => entry.key)).toEqual(["Bodybaked_5"]);
+      const sweater = createWardrobeEquip("sweater"), shirt = createWardrobeEquip("shirt");
+      if (!sweater || !shirt) throw new Error("상의 프리셋 누락");
+      const authored = { hidden: ["Hat"], recolor: { Bodybaked_5: "#936a33" } };
+      const covered = mergeWardrobeCostumeVisibility(authored, { top: sweater }, entries, true);
+      expect(covered.hidden).toEqual(["Hat", "Bodybaked_5"]);
+      expect(mergeWardrobeCostumeVisibility(authored, { top: sweater }, entries, false)).toEqual(authored);
+      expect(mergeWardrobeCostumeVisibility(authored, { top: shirt }, entries, true)).toEqual(authored);
+      applyStudioVrmCostumeState(entries, covered);
+      expect(neck.visible).toBe(false);
+      expect(mixed.visible && pin.visible).toBe(true);
+      const restored = mergeWardrobeCostumeVisibility(authored, {}, entries, true);
+      applyStudioVrmCostumeState(entries, restored);
+      expect(neck.visible).toBe(true);
+      expect(hat.visible).toBe(false);
+      expect(restored.recolor).toEqual({ Bodybaked_5: "#936a33" });
+      expect(authored.hidden).toEqual(["Hat"]);
+    } finally {
+      for (const node of [neck, hat, mixed, pin]) {
+        node.geometry.dispose();
+        for (const mat of Array.isArray(node.material) ? node.material : [node.material]) mat.dispose();
+      }
+    }
+  });
+
   it("keeps authored materials on load, then isolates once at the first recolor", () => {
     const scene = new THREE.Group();
     const geometry = new THREE.BoxGeometry();

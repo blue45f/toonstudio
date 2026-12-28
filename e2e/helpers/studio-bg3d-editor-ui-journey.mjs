@@ -2,10 +2,16 @@ import { expect } from "@playwright/test";
 
 export const BG3D_DIALOG = '[data-testid="studio-bg3d-dialog"]';
 export const BG3D_VIEWPORT = '[data-testid="studio-bg3d-viewport"]';
+/** @typedef {import("@playwright/test").Locator} Locator */
+/** @typedef {import("@playwright/test").Page} Page */
+
+/** @param {Locator} root @param {string} name */
 const button = (root, name) => root.getByRole("button", { name, exact: true }).filter({ visible: true });
 
+const groups = { templates: "장면 만들기", shapes: "장면 만들기", models: "장면 만들기", view: "구도·작화", lt: "구도·작화", layers: "장면 레이어" };
+
+/** @param {Locator} dialog @param {keyof typeof groups} name */
 export async function selectBg3dUiTask(dialog, name) {
-  const groups = { templates: "장면 만들기", shapes: "장면 만들기", models: "장면 만들기", view: "구도·작화", lt: "구도·작화", layers: "장면 레이어" };
   if (!Object.hasOwn(groups, name)) throw new Error(`알 수 없는 배경 작업 탭: ${name}`);
   const advanced = dialog.getByTestId("unified-stage-open-full-pro-tabs").filter({ visible: true });
   if (await advanced.count()) {
@@ -22,12 +28,14 @@ export async function selectBg3dUiTask(dialog, name) {
   await expect(tab).toHaveAttribute("aria-selected", "true");
 }
 
+/** @param {Locator} dialog */
 export async function openBg3dUiCamera(dialog) {
   await selectBg3dUiTask(dialog, "view");
   const tab = dialog.locator("#bg3d-view-tab-camera").filter({ visible: true });
   if (await tab.getAttribute("aria-selected") !== "true") await tab.click();
 }
 
+/** @param {Page} page @param {string | URL} baseUrl */
 export async function openBg3dUiEditor(page, baseUrl, route = "/studio/bg3d") {
   await page.goto(new URL(route, baseUrl).href, { waitUntil: "domcontentloaded", timeout: 300_000 });
   const dialog = page.locator(BG3D_DIALOG).filter({ visible: true });
@@ -48,11 +56,13 @@ export async function openBg3dUiEditor(page, baseUrl, route = "/studio/bg3d") {
   return dialog;
 }
 
+/** @param {Locator} details */
 export async function openBg3dUiDetails(details) {
   await expect(details).toBeVisible({ timeout: 30_000 });
   if (await details.getAttribute("open") === null) await details.locator(":scope > summary").click();
 }
 
+/** @param {Locator} dialog */
 export async function addBg3dUiPrimitive(dialog) {
   await selectBg3dUiTask(dialog, "shapes");
   await button(dialog, "상자 추가").click();
@@ -61,7 +71,10 @@ export async function addBg3dUiPrimitive(dialog) {
   return viewport.getAttribute("data-studio-bg3d-viewport-selected-ids");
 }
 
-/** 테스트 자체가 만든 픽셀을 실제 file input에 전달한다. 제품의 import·CAS·GLB 코드는 모의하지 않는다. */
+/** 테스트 자체가 만든 픽셀을 실제 file input에 전달한다. 제품의 import·CAS·GLB 코드는 모의하지 않는다.
+ * @param {Page} page
+ * @param {Locator} dialog
+ */
 export async function importBg3dUiImageCharacter(page, dialog) {
   await selectBg3dUiTask(dialog, "models");
   const rights = dialog.locator("details").filter({ has: page.locator('[role="radiogroup"][aria-label="가져올 3D 모델 이용 권리"]') }).filter({ visible: true });
@@ -90,6 +103,7 @@ export async function importBg3dUiImageCharacter(page, dialog) {
     selectedIds: await dialog.getByTestId("studio-bg3d-viewport").getAttribute("data-studio-bg3d-viewport-selected-ids") };
 }
 
+/** @param {Locator} dialog */
 export async function exerciseBg3dUiPersonalMaterials(dialog) {
   const panel = dialog.getByRole("region", { name: "모델 재질", exact: true });
   await button(panel, "목록에서 추출").click();
@@ -117,6 +131,7 @@ export async function exerciseBg3dUiPersonalMaterials(dialog) {
   return { savedName: await saved.getByLabel("저장 재질 이름", { exact: true }).inputValue(), entries: await saved.count() };
 }
 
+/** @param {Locator} dialog */
 export async function exerciseBg3dUiEffects(dialog) {
   await openBg3dUiCamera(dialog);
   const effects = dialog.getByTestId("bg3d-render-effects-panel");
@@ -132,6 +147,7 @@ export async function exerciseBg3dUiEffects(dialog) {
   return { focusDistance: await focus.inputValue(), saturation: await saturation.inputValue() };
 }
 
+/** @param {Locator} dialog */
 export async function exerciseBg3dUiSections(dialog) {
   await openBg3dUiCamera(dialog);
   const sections = dialog.getByTestId("bg3d-section-panel");

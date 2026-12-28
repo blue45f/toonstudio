@@ -598,3 +598,75 @@ it("홈 필터는 서버 쿼리와 전체 목록 계속 보기 링크를 홈의 
   expect(screen.getByRole("link", { name: "전체 목록에서 계속 보기" }).getAttribute("href"))
     .toBe("/market/browse?kind=3d-preset&commercial=true");
 });
+
+it("상단 1-클릭 상업 이용 가능만 토글 칩은 실제 라이선스 필터·URL·탐색 CTA와 연동하고 단일 강조 CTA 원칙을 지킨다", () => {
+  useResources.mockReturnValue(
+    marketPage({
+      items: [
+        { ...cachedRecord, id: "commercial-cc0", kind: "3d-asset", license: "cc0-1.0", containsAi: false },
+        { ...cachedRecord, id: "non-commercial", kind: "brush", license: "cc-by-nc-4.0", containsAi: false },
+        { ...cachedRecord, id: "commercial-std", kind: "brush", license: "toonstudio-standard", containsAi: true },
+      ],
+    }),
+  );
+
+  render(
+    <MemoryRouter initialEntries={["/market"]}>
+      <HistoryControls />
+      <MarketHomePage />
+    </MemoryRouter>,
+  );
+
+  const toggle = screen.getByRole("button", { name: "상업 이용 가능만" });
+  expect(toggle.getAttribute("aria-pressed")).toBe("false");
+  expect(toggle.className).toContain("min-h-11");
+  expect(toggle.className).toContain("[word-break:keep-all]");
+  expect(screen.getByTestId("resource-non-commercial")).toBeTruthy();
+
+  fireEvent.click(toggle);
+  expect(toggle.getAttribute("aria-pressed")).toBe("true");
+  expect(toggle.className.split(/\s+/u)).not.toContain("bg-accent");
+  expect(screen.getByLabelText("현재 주소").textContent).toBe("/market?rights=commercial");
+  expect(useResources).toHaveBeenLastCalledWith(expect.objectContaining({ commercial: true, sort: "newest" }));
+  expect(screen.getByTestId("resource-commercial-cc0")).toBeTruthy();
+  expect(screen.getByTestId("resource-commercial-std")).toBeTruthy();
+  expect(screen.queryByTestId("resource-non-commercial")).toBeNull();
+  expect(screen.getByTestId("market-primary-cta").getAttribute("href")).toBe("/market/browse?commercial=true");
+  expect(screen.getByTestId("market-ranking-transparency-note").textContent).toContain("스폰서 순위 개입 없음");
+
+  fireEvent.click(toggle);
+  expect(toggle.getAttribute("aria-pressed")).toBe("false");
+  expect(screen.getByLabelText("현재 주소").textContent).toBe("/market");
+  expect(screen.getByTestId("resource-non-commercial")).toBeTruthy();
+  expect(screen.getByTestId("market-primary-cta").getAttribute("href")).toBe("/market/browse");
+});
+
+it("빈 상태와 대기 상태에서는 상단 전체 소재 둘러보기만 채움 강조하고 무료 소재 쓰기는 1px 외곽선 보조 버튼으로 둔다", () => {
+  useResources.mockReturnValue(marketPage());
+  const { container, unmount } = render(<MemoryRouter initialEntries={["/market"]}><MarketHomePage /></MemoryRouter>);
+
+  const primaryCta = screen.getByTestId("market-primary-cta");
+  const freeMaterialsLink = screen.getByRole("link", { name: "무료 소재 쓰기" });
+  expect(primaryCta.className.split(/\s+/u)).toContain("bg-accent");
+  expect(primaryCta.className.split(/\s+/u)).toContain("text-on-accent");
+  expect(freeMaterialsLink.getAttribute("href")).toBe("/studio/assets?view=essentials");
+  expect(freeMaterialsLink.className.split(/\s+/u)).not.toContain("bg-accent");
+  expect(freeMaterialsLink.className.split(/\s+/u)).toContain("border");
+  expect(freeMaterialsLink.className.split(/\s+/u)).toContain("border-line-strong");
+  expect(freeMaterialsLink.className).toContain("min-h-11");
+  expect(freeMaterialsLink.className).toContain("[word-break:keep-all]");
+
+  const solidAccentActions = [...container.querySelectorAll("a, button")].filter((node) => {
+    if (node.closest("details:not([open])")) return false;
+    const classes = node.className.split(/\s+/u);
+    return classes.includes("bg-accent") && classes.includes("text-on-accent");
+  });
+  expect(solidAccentActions).toEqual([primaryCta]);
+
+  unmount();
+  useResources.mockReturnValue(marketPage({ loading: true }));
+  render(<MemoryRouter initialEntries={["/market"]}><MarketHomePage /></MemoryRouter>);
+  const loadingFreeLink = screen.getByRole("link", { name: "무료 소재 쓰기" });
+  expect(loadingFreeLink.className.split(/\s+/u)).not.toContain("bg-accent");
+  expect(loadingFreeLink.className.split(/\s+/u)).toContain("border-line-strong");
+});

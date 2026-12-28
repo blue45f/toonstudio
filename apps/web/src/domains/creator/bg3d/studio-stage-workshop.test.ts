@@ -85,11 +85,11 @@ describe("공방의 배포 원본과 검수 기록", () => {
   it("인물 세 명, 선반, 대화 장면에 서로 다른 800×510 미리보기를 연결한다", async () => {
     // 같은 크기의 카드끼리 파일만 바뀌어도 잘못된 배역을 고를 수 있다.
     const thumbnails = new Map([
-      [POTTERY_MENTOR.id, "e4fad923e410b6f2fef8a8b23022178e2871de1f56ec8002025aca7652a4b5ec"],
+      [POTTERY_MENTOR.id, "8a2cbbadf992da19f94a1ee3fa3a865ca22d35bebeeab50b1e527312ef614dcb"],
       [GALLERY_CURATOR.id, "07c26198e5eaf6e1bf07c074f78505a7195d62837eecd2651e74cafc8bac0fcd"],
       [STAR_ATLAS_KEEPER.id, "8848b5da2c3b4db7b74b01656c6a43f8e37030643826b6883ee270b15a1443b3"],
       [CERAMIC_SHELVES.id, "92333ed5b2df480ccda00a36800d7691dc93fc0397a207abab1fd791d3c5f251"],
-      ["workshop-greeting", "15f0ac82704895443943e91d737abe780dea1f86135e1c9578593cdee4c78493"],
+      ["workshop-greeting", "eb0da7764d4f0cc69d2e26cae954231960cd30ad11e69c754501f3019ab18542"],
     ]);
     const cards = [...WORKSHOP_CAST, CERAMIC_WORKSHOP, WORKSHOP_SCENE];
     expect([...WORKSHOP_CAST, CERAMIC_WORKSHOP].map(item => item.id)).toEqual(originals.map(item => item.id));

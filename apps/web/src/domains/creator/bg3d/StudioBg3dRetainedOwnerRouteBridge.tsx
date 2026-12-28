@@ -105,11 +105,11 @@ export function StudioBg3dRetainedOwnerRouteBridge({
   );
 
   useLayoutEffect(() => {
+    if (generationRef.current !== 0) return;
     if (typeof window !== "undefined") {
       (globalThis as Record<symbol, boolean>)[BG3D_RETAINED_OWNER_NEEDED_KEY] = true;
       window.dispatchEvent(new Event("toonstudio:bg3d-retained-owner-needed"));
     }
-    if (generationRef.current !== 0) return;
     const generation = publishStudioBg3dRetainedOwnerLease({
       element: elementRef.current,
       logicalOpen: openRef.current,

@@ -1,0 +1,133 @@
+{
+  "title": "Studio Stool",
+  "creator": "blue45f",
+  "platform": "VARCO 3D",
+  "license": "CC BY 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+  "assetPage": "https://3d.varco.ai/myAssets/ed9ef79b-4f5a-48fd-a00c-0dc388edd65a",
+  "origin": "original-procedural-with-cc-by-reference",
+  "changes": "VARCO 3D의 시안을 참고해 툰스튜디오에서 구조와 치수, 재질을 직접 설계했다. 정점 색과 재질을 한 메시로 묶고 압축했다.",
+  "source": {
+    "format": "toonstudio-uncompressed-glb",
+    "bytes": 692264,
+    "sha256": "sha256:950b52281f714cda2c6a250ba806cb14d33b61394f7bfaf0b769e4b17079c755"
+  },
+  "asset": {
+    "id": "caster-wheel-bench",
+    "sha256": "sha256:b527c7d685f7a7d90982988bfac4b2c859d0873d47644b3eeaaf48e89c167fb3",
+    "bytes": 403712,
+    "bounds": [
+      0.357611,
+      0.445,
+      0.356358
+    ]
+  },
+  "checks": {
+    "Blender": {
+      "triangles": 26840,
+      "direction": 0,
+      "degenerate": 0,
+      "materialCount": 1,
+      "textures": [
+        [
+          768,
+          96
+        ],
+        [
+          768,
+          96
+        ]
+      ],
+      "hasVertexColors": true,
+      "hash": "b527c7d685f7a7d90982988bfac4b2c859d0873d47644b3eeaaf48e89c167fb3",
+      "source": "decoded-meshopt",
+      "version": "4.3.2",
+      "meshCount": 1,
+      "uvSets": 1,
+      "groundMeters": 0.0,
+      "openEdges": 0,
+      "nonManifoldEdges": 0,
+      "bounds": [
+        0.357611,
+        0.445,
+        0.356358
+      ],
+      "decodedSha256": "sha256:5b6519825dbf35a2fb43722df1d7cc6e535a432cfca64d897b4c3cbc20380026"
+    },
+    "glTF Validator": {
+      "file": {
+        "errors": 0,
+        "warnings": 0
+      },
+      "decoded": {
+        "errors": 0,
+        "warnings": 0
+      }
+    },
+    "glbforge mobile-hero": {
+      "version": "0.4.0",
+      "fileBytes": 403712,
+      "score": 100,
+      "passed": true,
+      "triangles": 26840,
+      "vertices": 13736,
+      "drawCalls": 1,
+      "topology": {
+        "boundaryEdges": 0,
+        "nonManifoldEdges": 0,
+        "degenerateTriangles": 0,
+        "duplicateVertexPositions": 0,
+        "redundantVertices": 0,
+        "uniquePositions": 13736
+      },
+      "textures": [
+        {
+          "width": 768,
+          "height": 96,
+          "mimeType": "image/png",
+          "bytes": 9828
+        },
+        {
+          "width": 768,
+          "height": 96,
+          "mimeType": "image/png",
+          "bytes": 24739
+        }
+      ],
+      "findings": []
+    },
+    "glbforge desktop-hero": {
+      "version": "0.4.0",
+      "fileBytes": 403712,
+      "score": 100,
+      "passed": true,
+      "triangles": 26840,
+      "vertices": 13736,
+      "drawCalls": 1,
+      "topology": {
+        "boundaryEdges": 0,
+        "nonManifoldEdges": 0,
+        "degenerateTriangles": 0,
+        "duplicateVertexPositions": 0,
+        "redundantVertices": 0,
+        "uniquePositions": 13736
+      },
+      "textures": [
+        {
+          "width": 768,
+          "height": 96,
+          "mimeType": "image/png",
+          "bytes": 9828
+        },
+        {
+          "width": 768,
+          "height": 96,
+          "mimeType": "image/png",
+          "bytes": 24739
+        }
+      ],
+      "findings": []
+    }
+  },
+  "checkedAt": "2026-12-27T11:20:02.458Z"
+}

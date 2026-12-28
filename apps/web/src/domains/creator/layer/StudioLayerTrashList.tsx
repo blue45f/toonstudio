@@ -70,7 +70,7 @@ export function StudioLayerMaintenancePanel({
   return (
     <details data-testid="layer-navigator-maintenance-details" className="mt-1.5 rounded-lg border border-line/60 bg-card/60">
       <summary className={cn("flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 rounded-lg px-2.5 text-xs font-semibold text-fg-2 select-none hover:bg-raised [word-break:keep-all]", focusRing)}>
-        <span>{bt("빠른 정리 · 휴지통", "Clean up · trash")} ({emptyCount}/{entries.length})</span>
+        <span className="tabular-nums">{bt("빠른 정리 · 휴지통", "Clean up · trash")} ({emptyCount}/{entries.length})</span>
         {soloActive ? <span className="rounded bg-accent-soft/50 px-1.5 py-0.5 text-xs text-accent">{bt("이 레이어만 보기 중", "Solo on")}</span> : null}
       </summary>
       <div className="space-y-1.5 border-t border-line/50 p-2 text-xs">

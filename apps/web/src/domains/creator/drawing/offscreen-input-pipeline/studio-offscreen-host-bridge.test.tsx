@@ -286,6 +286,67 @@ describe("오프스크린 워커 종료 수명주기", () => {
       expect(Reflect.get(bridge, reference)).toBeNull();
     }
   });
+
+  it("새 획 시작마다 DOMRect 캐시를 갱신하고 이동 중에는 스크롤·리사이즈 때만 다시 측정한다", () => {
+    vi.stubGlobal("SharedArrayBuffer", undefined);
+    const canvas = document.createElement("canvas");
+    canvas.width = 200;
+    canvas.height = 200;
+    let rectTop = 20;
+    let rectReads = 0;
+    Object.defineProperty(canvas, "getBoundingClientRect", {
+      value: () => {
+        rectReads += 1;
+        return { left: 10, top: rectTop, width: 200, height: 200 };
+      },
+    });
+    const bridge = new StudioExtremeOffscreenHostBridge({ canvas });
+    bridges.push(bridge);
+    const worker = ControlledWorker.latest();
+
+    const dispatchPointer = (type: "pointerdown" | "pointermove" | "pointerup", clientX: number, clientY: number) => {
+      const event = new MouseEvent(type, { button: 0, clientX, clientY });
+      Object.defineProperties(event, { pointerId: { value: 1 }, pointerType: { value: "pen" }, pressure: { value: 0.6 } });
+      canvas.dispatchEvent(event);
+    };
+    const lastSample = () => {
+      const command = worker.commands.findLast((item) => item.type === "fallback-pointer");
+      if (!command || command.type !== "fallback-pointer") throw new Error("포인터 명령이 없습니다.");
+      return command.sample;
+    };
+
+    // 첫 획: move·up 동안 캐시된 DOMRect를 재사용한다.
+    dispatchPointer("pointerdown", 30, 40);
+    expect(lastSample()).toMatchObject({ offsetX: 20, offsetY: 20 });
+    dispatchPointer("pointermove", 32, 45);
+    expect(lastSample()).toMatchObject({ offsetX: 22, offsetY: 25 });
+    dispatchPointer("pointerup", 32, 50);
+    expect(lastSample()).toMatchObject({ offsetX: 22, offsetY: 30 });
+    expect(rectReads).toBe(1);
+
+    // 캔버스 크기·스크롤·window resize 변화 없이 위치만 80px 내려가도 다음 획 시작 좌표가 정확해야 한다.
+    rectTop = 100;
+    dispatchPointer("pointerdown", 30, 120);
+    expect(lastSample()).toMatchObject({ offsetX: 20, offsetY: 20 });
+    expect(rectReads).toBe(2);
+    dispatchPointer("pointermove", 34, 125);
+    expect(lastSample()).toMatchObject({ offsetX: 24, offsetY: 25 });
+    expect(rectReads).toBe(2);
+
+    // 획 도중 스크롤이 발생하면 캐시가 무효화되어 다음 이동에서 새 위치를 반영한다.
+    rectTop = 140;
+    window.dispatchEvent(new Event("scroll"));
+    dispatchPointer("pointermove", 34, 165);
+    expect(lastSample()).toMatchObject({ offsetX: 24, offsetY: 25 });
+    expect(rectReads).toBe(3);
+
+    // 획 도중 캔버스 해상도가 바뀌면 스케일 비율도 갱신한다.
+    canvas.width = 400;
+    dispatchPointer("pointermove", 30, 165);
+    expect(lastSample()).toMatchObject({ offsetX: 40, offsetY: 25 });
+    expect(rectReads).toBe(4);
+    dispatchPointer("pointerup", 30, 165);
+  });
 });
 
 describe("진단 패널의 워커 취소 처리", () => {

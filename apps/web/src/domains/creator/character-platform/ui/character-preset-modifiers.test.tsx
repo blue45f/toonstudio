@@ -44,7 +44,7 @@ async function fixture() {
     get: async () => null, set: async () => {}, delete: async () => {},
   }) });
   const host = vrmPoserHostFixture({ activeModelId: "sample", status: "ready", vrm, handlePoseSelect: vi.fn(), handleMirrorPose: vi.fn(),
-    setCustomBones: vi.fn(), setCustomYOffset: vi.fn(), setPoseTranslations: vi.fn(), setActivePoseId: vi.fn() });
+    setCustomBones: vi.fn(), setFingerEdits: vi.fn(), setCustomYOffset: vi.fn(), setPoseTranslations: vi.fn(), setActivePoseId: vi.fn() });
   const hook = renderHook(() => {
     const authoring = useCharacterAuthoringAuthority(initial, "preset-input", { repository, autosave: false, synchronizeProjection: false });
     const runtime = useCharacterShaperBinding(host);
@@ -144,6 +144,10 @@ describe("작업실 프리셋 반전과 시선 이력", () => {
     expect(host.setCustomBones).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({
       leftUpperArm: { direction: expect.objectContaining({ sideX: 0.54, y: 0.46 }) },
     }));
+    expect(host.setFingerEdits).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({
+      leftIndexProximal: expect.any(Array),
+    }));
+    expect(host.setCustomBones).not.toHaveBeenCalledWith(expect.objectContaining({ leftIndexProximal: expect.anything() }));
     expect(current().runtime.history.length).toBe(1);
   });
 });

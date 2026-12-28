@@ -1,0 +1,149 @@
+{
+  "title": "Hanok Tea Room",
+  "creator": "blue45f",
+  "platform": "VARCO 3D",
+  "license": "CC BY 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+  "assetPage": "https://3d.varco.ai/myAssets/2131a1a8-21e7-49a4-9d81-ffd970a8c867",
+  "origin": "original-procedural-with-cc-by-reference",
+  "changes": "VARCO 3D의 시안을 참고해 툰스튜디오에서 구조와 치수, 재질을 직접 설계했다. 정점 색과 재질을 한 메시로 묶고 압축했다.",
+  "source": {
+    "format": "toonstudio-uncompressed-glb",
+    "bytes": 1499044,
+    "sha256": "sha256:d05691a3d30496da37b455caae77e69be2befb7dacc32a4a0a8f981b606f82ba"
+  },
+  "asset": {
+    "id": "teahouse-porch",
+    "sha256": "sha256:d4fe292c1372c47e3792a3158e797252434c5d27d5adf76f05dfc1ae44cee1ba",
+    "bytes": 861412,
+    "bounds": [
+      5.458984,
+      3.504,
+      1.624286
+    ]
+  },
+  "checks": {
+    "Blender": {
+      "triangles": 31406,
+      "direction": 0,
+      "degenerate": 0,
+      "materialCount": 1,
+      "textures": [
+        [
+          768,
+          192
+        ],
+        [
+          768,
+          192
+        ],
+        [
+          768,
+          192
+        ]
+      ],
+      "hasVertexColors": true,
+      "hash": "d4fe292c1372c47e3792a3158e797252434c5d27d5adf76f05dfc1ae44cee1ba",
+      "source": "decoded-meshopt",
+      "version": "4.3.2",
+      "meshCount": 1,
+      "uvSets": 1,
+      "groundMeters": 0.0,
+      "openEdges": 0,
+      "nonManifoldEdges": 0,
+      "bounds": [
+        5.458984,
+        3.504,
+        1.624286
+      ],
+      "decodedSha256": "sha256:44769a4175ce3b924915861f235aa4b2053c09da592b9c06a507713079b3f954"
+    },
+    "glTF Validator": {
+      "file": {
+        "errors": 0,
+        "warnings": 0
+      },
+      "decoded": {
+        "errors": 0,
+        "warnings": 0
+      }
+    },
+    "glbforge mobile-hero": {
+      "version": "0.4.0",
+      "fileBytes": 861412,
+      "score": 100,
+      "passed": true,
+      "triangles": 31406,
+      "vertices": 34486,
+      "drawCalls": 1,
+      "topology": {
+        "boundaryEdges": 0,
+        "nonManifoldEdges": 0,
+        "degenerateTriangles": 0,
+        "duplicateVertexPositions": 17603,
+        "redundantVertices": 0,
+        "uniquePositions": 16883
+      },
+      "textures": [
+        {
+          "width": 768,
+          "height": 192,
+          "mimeType": "image/png",
+          "bytes": 19293
+        },
+        {
+          "width": 768,
+          "height": 192,
+          "mimeType": "image/png",
+          "bytes": 47059
+        },
+        {
+          "width": 768,
+          "height": 192,
+          "mimeType": "image/png",
+          "bytes": 397
+        }
+      ],
+      "findings": []
+    },
+    "glbforge desktop-hero": {
+      "version": "0.4.0",
+      "fileBytes": 861412,
+      "score": 100,
+      "passed": true,
+      "triangles": 31406,
+      "vertices": 34486,
+      "drawCalls": 1,
+      "topology": {
+        "boundaryEdges": 0,
+        "nonManifoldEdges": 0,
+        "degenerateTriangles": 0,
+        "duplicateVertexPositions": 17603,
+        "redundantVertices": 0,
+        "uniquePositions": 16883
+      },
+      "textures": [
+        {
+          "width": 768,
+          "height": 192,
+          "mimeType": "image/png",
+          "bytes": 19293
+        },
+        {
+          "width": 768,
+          "height": 192,
+          "mimeType": "image/png",
+          "bytes": 47059
+        },
+        {
+          "width": 768,
+          "height": 192,
+          "mimeType": "image/png",
+          "bytes": 397
+        }
+      ],
+      "findings": []
+    }
+  },
+  "checkedAt": "2026-12-27T11:54:31.241Z"
+}

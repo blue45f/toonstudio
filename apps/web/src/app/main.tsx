@@ -73,6 +73,9 @@ function bootApplication(): void {
   installStaticCatalog();
   loadStudioBg3dMagicProductionProofFromExplicitDiagnosticQuery();
   initializePwaInstallCapture();
+  void import("../domains/creator/public/studio-paper-comfort-tone")
+    .then((module) => { module.restoreStudioPaperComfortTone(); })
+    .catch(() => {});
   // 작품 표지와 본문에 명조가 필요한 화면에서만 첫 글꼴을 준비한다.
   ensureSerifWebFontForRoute(globalThis.location.pathname);
 

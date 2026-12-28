@@ -63,6 +63,8 @@ export interface CharacterPoseDocumentV3 {
     readonly rotation: CharacterQuaternion;
   };
   readonly bones: Readonly<Record<string, CharacterQuaternion>>;
+  /** 전신 포즈가 정한 손. 직접 조형한 손은 다음 프리셋에서도 유지한다. */
+  readonly presetHands?: readonly ("left" | "right")[];
   readonly confidence: {
     readonly overall: number;
     readonly regions: Readonly<Partial<Record<CharacterPoseRegion, number>>>;
@@ -160,6 +162,11 @@ export function validateCharacterPoseDocumentV3(
     throw new CharacterPoseV3Error("CHARACTER_POSE_VERSION_UNSUPPORTED", "지원하지 않는 Pose 문서 버전이에요.");
   }
   assertId(input.poseId, "poseId");
+  const { presetHands } = input;
+  if (presetHands !== undefined && (!Array.isArray(presetHands) || presetHands.length > 2
+    || new Set(presetHands).size !== presetHands.length || Array.from(presetHands).some(side => side !== "left" && side !== "right"))) {
+    throw new CharacterPoseV3Error("CHARACTER_POSE_HANDS_INVALID", "포즈에 맞출 손을 확인해 주세요.");
+  }
   if (!Number.isSafeInteger(input.generationId) || input.generationId < 0) {
     throw new CharacterPoseV3Error("CHARACTER_POSE_GENERATION_INVALID", "Pose generationId가 올바르지 않아요.");
   }
@@ -246,6 +253,7 @@ export function validateCharacterPoseDocumentV3(
       rotation: freezeQuaternion(input.root.rotation),
     }),
     bones: freezeBones(input.bones),
+    ...(presetHands ? { presetHands: Object.freeze([...presetHands]) } : {}),
     confidence: Object.freeze({
       overall: input.confidence.overall,
       regions: Object.freeze({ ...input.confidence.regions }),

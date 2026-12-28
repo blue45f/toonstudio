@@ -142,13 +142,15 @@ export function bindStudioBg3dEditorSceneGraph(h: StudioBg3dEditorHostBag) {
     }
     const instance = customModelById.get(id);
     if (!instance) return null;
+    const entry = R.readStudioBg3dModelCacheEntry(modelRootCacheRef.current, instance.modelId, h.engineRuntime?.plan?.backend);
     return (
       <BgCustomModelMesh
         key={id}
         instance={instance}
-        cachedRoot={R.readStudioBg3dModelCacheEntry(modelRootCacheRef.current, instance.modelId, h.engineRuntime?.plan?.backend)?.root}
+        cachedRoot={entry?.root}
+        contentHash={entry?.record.contentHash}
         materialRendering={h.materialEditor?.rendering}
-        animations={R.readStudioBg3dModelCacheEntry(modelRootCacheRef.current, instance.modelId, h.engineRuntime?.plan?.backend)?.animations ?? EMPTY_THREE_ANIMATION_CLIPS}
+        animations={entry?.animations ?? EMPTY_THREE_ANIMATION_CLIPS}
         selected={editingPlacement && selectedIds.has(id)}
         capturing={isCapturing}
         lineArt={lineArtPreview}

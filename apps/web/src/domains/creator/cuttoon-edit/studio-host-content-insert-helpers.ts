@@ -217,7 +217,7 @@ export function runStudioInsertClip({
     const copied = { ...shifted, id: newIds[index] ?? e.id, groupId, hidden: false, locked: false };
     return copyStudioSmartShapeSnapshot(shifted, followStudioElementLinks(copied, idMap, false));
   });
-  const insertedElements = remapStudioBg3dLtCopiedBundles(remapStudioAutoColorLayerPairCopies(newEls, idMap), masterEditMode);
+  const insertedElements = remapStudioBg3dLtCopiedBundles(remapStudioAutoColorLayerPairCopies(newEls, idMap), masterEditMode, idMap);
   const clipGroups = masterEditMode
     ? []
     : missingLayerGroupIds(insertedElements, groups).map((groupId, index) =>

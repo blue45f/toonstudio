@@ -120,8 +120,9 @@ export function StudioLayerNavigatorBatchBar({
       className="flex max-w-full flex-wrap items-center gap-1 border-t border-line/70 bg-accent-soft/20 px-2 py-1.5"
     >
       <span
+        data-studio-layer-batch-count="true"
         className={cn(
-          "min-w-0 truncate px-1 text-xs font-bold",
+          "min-w-0 truncate px-1 text-xs font-bold tabular-nums",
           outsideSelectionCount > 0 ? "text-warning" : "text-accent"
         )}
         title={

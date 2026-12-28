@@ -7,6 +7,7 @@ import { BLENDER_PROP_GLTF_URLS } from "../../apps/web/src/domains/creator/vrm/s
 import { openStudioAllTools } from "../../scripts/lib/studio-bg3d-ui-interactions";
 import { selectStudioLayerThroughNavigator } from "../../scripts/lib/studio-shell-interactions";
 
+import { waitForStudioCanvasTools } from "./studio-canvas-entry";
 import { revealStudioClarityMenuTrigger } from "./studio-clarity-menu";
 
 import type { StudioVrmSceneDocument } from "../../apps/web/src/domains/creator/contracts/studio-vrm-scene-document-schema";
@@ -232,7 +233,9 @@ export async function runStudioEightCutTask(page: Page, info: TestInfo) {
   page.setDefaultTimeout(120_000);
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/studio/draft/eight-cut-task?language=ko", { waitUntil: "domcontentloaded" });
-  await expect(page.locator("[data-studio-canvas-viewport]").first()).toHaveAttribute("data-studio-canvas-input-state", "ready", { timeout: 180000 });
+  const canvas = page.locator("[data-studio-canvas-viewport]").first();
+  await waitForStudioCanvasTools(page, canvas, 180_000);
+  await expect(canvas).toHaveAttribute("data-studio-canvas-input-state", "ready", { timeout: 180_000 });
   const glassesUrl = BLENDER_PROP_GLTF_URLS.glasses;
   const glasses = await page.request.get(new URL(glassesUrl, page.url()).href);
   expect(glasses.ok(), "The public Studio glasses GLB must be served").toBe(true);

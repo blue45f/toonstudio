@@ -6,7 +6,26 @@ const EMPTY_LIBRARY = { ratings: {}, reads: {}, subscriptions: {}, reviews: {}, 
 export const BG3D_UI_AUTH_MODE = process.env.STUDIO_BG3D_UI_AUTH ?? "guest";
 if (!["guest", "fixture"].includes(BG3D_UI_AUTH_MODE)) throw new Error("화면 검증 인증 모드는 guest 또는 fixture여야 해요.");
 
-/** 실제 API에 쓰지 않는 로컬 화면 검사다. 알려지지 않은 API는 성공 응답으로 덮지 않는다. */
+/**
+ * @typedef {import("@playwright/test").Page} Page
+ * @typedef {{text: string, location: ReturnType<import("@playwright/test").ConsoleMessage["location"]>}} ConsoleEntry
+ * @typedef {{
+ *   pageErrors: string[],
+ *   consoleErrors: ConsoleEntry[],
+ *   consoleWarnings: ConsoleEntry[],
+ *   failedRequests: {url: string, method: string, failure: string | undefined}[],
+ *   httpErrors: {url: string, status: number}[],
+ *   mockedApi: {method: string, path: string, status: number}[]
+ * }} EditorDiagnostics
+ */
+
+/**
+ * 실제 API에 쓰지 않는 로컬 화면 검사다. 알려지지 않은 API는 성공 응답으로 덮지 않는다.
+ * @param {Page} page
+ * @param {string} origin
+ * @param {EditorDiagnostics} diagnostics
+ * @param {{localDraftOnly?: boolean}} [options]
+ */
 export async function prepareBg3dEditorUiEnvironment(page, origin, diagnostics, { localDraftOnly = false } = {}) {
   const actor = BG3D_UI_AUTH_MODE === "fixture" ? ACTOR : null;
   const capabilitiesReport = {
@@ -63,7 +82,9 @@ export async function prepareBg3dEditorUiEnvironment(page, origin, diagnostics, 
   });
 }
 
+/** @param {Page} page */
 export function attachBg3dEditorUiDiagnostics(page) {
+  /** @type {EditorDiagnostics} */
   const result = { pageErrors: [], consoleErrors: [], consoleWarnings: [], failedRequests: [], httpErrors: [], mockedApi: [] };
   page.on("pageerror", error => result.pageErrors.push(error.message));
   page.on("console", message => {
@@ -76,9 +97,13 @@ export function attachBg3dEditorUiDiagnostics(page) {
   return result;
 }
 
-/** API fixture 오류도 원문을 남긴다. 실제 자산/모듈 오류와 로컬 서비스 한계를 분리할 뿐 지우지 않는다. */
+/**
+ * API fixture 오류도 원문을 남긴다. 실제 자산/모듈 오류와 로컬 서비스 한계를 분리할 뿐 지우지 않는다.
+ * @param {EditorDiagnostics} diagnostics
+ */
 export function summarizeBg3dEditorUiDiagnostics(diagnostics) {
   const unavailable = new Set(diagnostics.mockedApi.filter(item => item.status >= 400).map(item => item.path));
+  /** @param {string} url */
   const isMock = url => { try { return unavailable.has(new URL(url).pathname); } catch { return false; } };
   return {
     pageErrors: diagnostics.pageErrors.length,

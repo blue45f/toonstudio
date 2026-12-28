@@ -73,6 +73,7 @@ import type {
   StudioBg3dSceneNode,
   StudioBg3dShot,
   StudioBg3dShotNodeVisibilityOverride,
+  StudioBg3dStagePlacement,
   StudioBg3dTransform,
   StudioBg3dTwoBoneIkConstraint,
 } from "../bg3d/studio-bg3d-scene-document-types";
@@ -198,6 +199,20 @@ function normalizeTransform(value: unknown): StudioBg3dTransform {
     rotation: normalizedRotation(candidate.rotation),
     scale: normalizedScale(candidate.scale),
   };
+}
+
+/** 자동으로 교체할 모델을 판별하는 근거라 누락된 값이나 범위를 벗어난 좌표를 추정하지 않는다. */
+export function normalizeStudioBg3dStagePlacement(value: unknown, ownerId: string | undefined): StudioBg3dStagePlacement | undefined {
+  if (!isRecord(value) || !ownerId || value.ownerId !== ownerId || !normalizedId(ownerId)
+    || typeof value.sceneId !== "string" || !/^[a-z0-9-]{1,64}$/u.test(value.sceneId)) return;
+  const position = normalizedVec3(value.position, [0, 0, 0], -MAX_WORLD_COORDINATE, MAX_WORLD_COORDINATE);
+  // 범위를 먼저 확인한 뒤 모델과 같은 각도로 정규화한다. π와 -π는 같은 방향이다.
+  const rotation = normalizedVec3(value.rotation, [0, 0, 0], -Math.PI, Math.PI);
+  const scale = normalizedScale(value.scale);
+  const unchanged = (raw: unknown, checked: readonly number[]) =>
+    Array.isArray(raw) && raw.length === 3 && checked.every((n, i) => n === raw[i]);
+  if (!unchanged(value.position, position) || !unchanged(value.rotation, rotation) || !unchanged(value.scale, scale)) return;
+  return { ownerId, sceneId: value.sceneId, position, rotation: normalizedRotation(rotation), scale };
 }
 
 export function normalizeMaterialOverride(value: unknown, allowUv = true): StudioBg3dMaterialOverride | null {
@@ -419,6 +434,7 @@ function normalizeNode(
   if (value.kind === "model") {
     const attachmentId = normalizedId(value.attachmentId);
     if (!attachmentId || !attachmentIds.has(attachmentId)) return null;
+    const stagePlacement = normalizeStudioBg3dStagePlacement(value.stagePlacement, id);
     const handGrip = normalizeHandGrip(value.handGrip, base.parentId);
     const skpInteractions = parseStudioBg3dSkpInteractionState(value.skpInteractions);
     if (skpInteractions === null) throw new TypeError("SKP 구성요소 조작 상태가 올바르지 않아요.");
@@ -435,6 +451,7 @@ function normalizeNode(
       ...base,
       kind: "model",
       attachmentId,
+      ...(stagePlacement ? { stagePlacement } : {}),
       ...(handGrip ? { handGrip } : {}),
       ...(skpInteractions ? { skpInteractions } : {}),
       ...(materialOverride ? { materialOverride } : {}),

@@ -350,4 +350,26 @@ describe("필터 주소와 저장 목표의 우선순위", () => {
     expect(marks()).toEqual(["브러시 해제", "상업 허용 해제"]);
     expectItems(["by-brush", "legacy-brush"]);
   });
+
+  it("상단 1-클릭 상업 이용 가능만 토글은 종류 필터와 표식을 양방향 동기화하고 ?commercial=true 딥링크도 복원한다", () => {
+    renderMarket(["/market?section=buy&preset=brush-2d"]);
+    const toggle = screen.getByRole("button", { name: "상업 이용 가능만" });
+    expect(toggle.getAttribute("aria-pressed")).toBe("false");
+    expectItems(["by-brush", "nc-brush", "legacy-brush"]);
+
+    fireEvent.click(toggle);
+    expect(toggle.getAttribute("aria-pressed")).toBe("true");
+    expect(screen.getByLabelText("필터 검증 주소").textContent).toBe("?section=buy&preset=brush-2d&rights=commercial");
+    expect(marks()).toEqual(["브러시 해제", "상업 허용 해제"]);
+    expectItems(["by-brush", "legacy-brush"]);
+
+    fireEvent.click(screen.getByRole("button", { name: "상업 허용 해제" }));
+    expect(toggle.getAttribute("aria-pressed")).toBe("false");
+    expectItems(["by-brush", "nc-brush", "legacy-brush"]);
+
+    cleanup();
+    renderMarket(["/market?section=buy&commercial=true"]);
+    expect(screen.getByRole("button", { name: "상업 이용 가능만" }).getAttribute("aria-pressed")).toBe("true");
+    expectItems(["cc0-bg", "by-brush", "standard-bg", "legacy-brush"]);
+  });
 });

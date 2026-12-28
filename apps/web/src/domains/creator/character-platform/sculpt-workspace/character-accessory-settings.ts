@@ -80,7 +80,9 @@ function createCharacterProp(step: PropStep) {
   if (!item || (step.color && (item.color === null || !/^#[0-9a-f]{6}$/iu.test(step.color)))) {
     throw new Error("현재 착용할 수 없는 소품 또는 색상이에요.");
   }
-  return step.color ? { ...item, color: step.color } : item;
+  const placed = step.color ? { ...item, color: step.color } : item;
+  if (step.clipSide === undefined) return placed;
+  return { ...placed, ...accessoryPatch(placed, { kind: "clip-side", side: step.clipSide }) };
 }
 
 function replaceOccupiedClips(selections: Selection[], placed: PropInstance): Selection[] {

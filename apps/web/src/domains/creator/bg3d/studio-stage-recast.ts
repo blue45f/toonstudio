@@ -7,7 +7,7 @@ import {
   type StudioBg3dSceneDocument,
 } from "./studio-bg3d-scene-document";
 import { tryAdaptStudioBg3dRuntimeToDocument } from "./studio-bg3d-scene-runtime";
-import { rejectStageRecast, type StudioStageReplacement } from "./studio-bg3d-selected-model-replacement";
+import { rejectStageRecast, type StudioStageImportReplacement } from "./studio-bg3d-selected-model-replacement";
 import { collectStudioBg3dEffectivelyVisibleEntityIds, readStudioBg3dHiddenTagSet } from "./studio-bg3d-hierarchy";
 import { stageModelContentKey } from "./studio-stage-dialogue-pair";
 import { matchPreviousDrawing, type DrawingHistoryHost } from "./studio-stage-drawing-history";
@@ -15,13 +15,11 @@ import { planStagePoseWithProps } from "./studio-stage-hand-prop";
 import { dressStageDrawing, recastStageActor } from "./studio-stage-recast-anchor";
 import { transferStageRecastExpression } from "./studio-stage-recast-expression";
 import { recastStageHighFive } from "./studio-stage-recast-high-five";
+import { stageCafeFixtureKind } from "./studio-stage-seat-fixtures";
 import { stageLiveSelectionIssue } from "./studio-stage-selection";
 import { fitStageRecastSeat, restoreStageSeatPose } from "./studio-stage-recast-seat";
 import { readStageRecastNames, readStageRecastRoot, stageRecastActor } from "./studio-stage-recast-target";
 import { webtoonStageModel } from "./studio-stage-webtoon-scenes";
-
-const stoolHashes = new Set(["sha256:" + webtoonStageModel("linden-stool", "desktop").sha256,
-  "sha256:" + webtoonStageModel("linden-stool", "mobile").sha256]);
 
 /** 명시적으로 교체한 자리와 원본이 모두 일치하는 컷만 잇는다. 카메라와 발화자 순서는 유지한다. */
 function recastDialogue(document: StudioBg3dSceneDocument, previous: string, next: string): StudioBg3dSceneDocument {
@@ -39,12 +37,12 @@ function recastDialogue(document: StudioBg3dSceneDocument, previous: string, nex
 /** 저장소가 새 파일을 준비한 뒤, 원고에 새 연결을 공개하기 직전에 한 번만 계산한다. */
 export function planStageRecast(
   ctx: DrawingHistoryHost,
-  replacement: StudioStageReplacement | undefined,
+  replacement: StudioStageImportReplacement | undefined,
   placements: readonly BgCustomModelInstance[],
   attachments: ReadonlyMap<string, StudioBg3dModelAttachment>,
   storageIds: ReadonlyMap<string, string>,
 ) {
-  if (!replacement?.cast) return;
+  if (!replacement || "templateScene" in replacement || !replacement.cast) return;
   const { cast, instanceId, modelId } = replacement;
   const before = ctx.physicsRuntimeSourceRef.current;
   const incoming = placements[0];
@@ -77,8 +75,9 @@ export function planStageRecast(
   const partner = cast.highFivePartner;
   const stools = names.drawing || partner ? [] : before.customModels.flatMap(model => {
     const hash = attachments.get(model.modelId)?.hash;
-    return hash && stoolHashes.has(hash) && visible.has(model.id)
-      ? [{ model, root: rootOf(model.modelId, hash, false) }] : [];
+    const kind = stageCafeFixtureKind(hash);
+    return hash && kind && kind !== "linden-tea" && visible.has(model.id)
+      ? [{ model, kind, root: rootOf(model.modelId, hash, false) }] : [];
   });
   const plan = planStagePoseWithProps({
     physicsRuntimeSourceRef: ctx.physicsRuntimeSourceRef, modelRootCacheRef: ctx.modelRootCacheRef,

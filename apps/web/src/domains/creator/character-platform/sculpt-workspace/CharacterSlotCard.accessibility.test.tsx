@@ -149,8 +149,13 @@ describe("CharacterSlotCard touch and keyboard accessibility", () => {
     expect(button.dataset.characterSlotCardPreviewed).toBe("true");
     expect(screen.getByText("3D 미리보기")).toBeTruthy();
 
-    fireEvent.pointerEnter(button);
-    expect(start).toHaveBeenCalledWith(entry);
+    fireEvent.pointerEnter(button, { pointerType: "mouse" });
+    expect(start).not.toHaveBeenCalled();
+    fireEvent.pointerMove(button, { pointerType: "mouse", buttons: 1 });
+    expect(start).not.toHaveBeenCalled();
+    fireEvent.pointerMove(button, { pointerType: "mouse", buttons: 0 });
+    fireEvent.pointerMove(button, { pointerType: "mouse", buttons: 0 });
+    expect(start).toHaveBeenCalledExactlyOnceWith(entry);
     fireEvent.pointerLeave(button);
     expect(end).toHaveBeenCalledWith(entry.id);
 

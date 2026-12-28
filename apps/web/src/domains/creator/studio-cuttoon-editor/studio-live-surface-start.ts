@@ -5,6 +5,7 @@
 import { flushSync } from "react-dom";
 import { isStudioBrushEraseStroke } from "../brush/studio-brush-erase-stroke";
 import type { DrawEl } from "../studio-element-model";
+import { cloneDrawingInputSettingsSnapshot } from "./studio-drawing-input-snapshot";
 import type { StudioLiveSurfaceAdmission } from "./studio-live-surface-admission";
 
 // The host is a mutable runtime bag by design; keep the dynamic seam isolated to this adapter.
@@ -161,7 +162,7 @@ export function bindStudioDrawLiveSurfaces(h: StudioLiveSurfaceHost) {
     });
     const deferSelectedSurface = (): boolean => {
       if (pinnedMedia) return false;
-      const inputSettings = structuredClone(drawingInputSettingsRef.current);
+      const inputSettings = cloneDrawingInputSettingsSnapshot(drawingInputSettingsRef.current);
       const capturedScope = {
         ...pendingStrokeAdmissionScopeRef.current,
         pageId: currentPageIdRef.current,

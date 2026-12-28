@@ -90,6 +90,19 @@ export const STAGE_INDEX_POINT = {
   curl01: 0.9, spread01: 0, thumbOpposition01: 0.72, keepIndexExtended: true,
 } as const satisfies Gesture;
 
+const gripStart = 0.78;
+// 굽힘 보정 구간에서는 벌림이 최솟값에 갇힐 수 있다. 보정이 끝나기 전에 중립과 모은 손에서 각각 역산한다.
+const closingGrip = {
+  curl01: MathUtils.lerp(gripStart, STAGE_INDEX_POINT.curl01, 2 / 3),
+  spread01: 0, thumbOpposition01: STAGE_INDEX_POINT.thumbOpposition01,
+};
+// 검지를 편 손은 엄지가 중지에 닿는 위치를 지나면 맞섬에 따른 기울기도 달라진다.
+const closingPoint = { ...closingGrip, keepIndexExtended: true, thumbOpposition01: 0.65 };
+const gripFitStarts: readonly Gesture[] = [
+  closingGrip, { ...closingGrip, spread01: -0.3 },
+  closingPoint, { ...closingPoint, spread01: -0.3 }, { ...closingPoint, thumbOpposition01: 1 },
+];
+
 export const STAGE_FLAT_HAND = {
   gesture: "flat", curl01: 0, spread01: 0.36, thumbOpposition01: 0,
 } as const satisfies Gesture;
@@ -149,6 +162,7 @@ function flatFinger(
 function fingerTarget(
   spec: Gesture, digit: typeof digits[number], part: 0 | 1 | 2,
   basis: Palm, source: Vector3, az: number, pitch: number, pressure: number, thumb: ReturnType<typeof thumbMotion>,
+  numberedFist = false,
 ) {
   // 음수 벌림의 끝 구간에서만 원본 모델의 벌어진 손끝을 정렬한다. 주먹·파지 기준각은 유지한다.
   const gather = MathUtils.clamp((-spec.spread01 - 0.15) / 0.15, 0, 1);
@@ -188,10 +202,12 @@ function fingerTarget(
   const spread = spec.spread01 * 14 * digit.spread * (1 - amount * 0.82);
   const relax = gather * (1 - amount);
   const close = MathUtils.degToRad(gatheredFlex[part] + digit.flex);
+  // 번호형 손은 검지 끝이 엄지 뿌리에 먼저 닿는다. 접촉 후 첫 마디가 더 꺾이는 양을 3도 줄인다.
+  const relief = numberedFist && digit.name === "index" && part === 0 ? 4 : contactDegrees[part];
   return turn(basis,
     MathUtils.lerp(az * (1 - amount) + MathUtils.degToRad(spread), MathUtils.degToRad(digit.spread * 4.5), relax),
     MathUtils.lerp(MathUtils.lerp(pitch, close, relax), MathUtils.degToRad(flex), amount)
-      - MathUtils.degToRad(contactDegrees[part] * pressure));
+      - MathUtils.degToRad(relief * pressure));
 }
 
 export function hasStageHeroHandRig(joints: readonly StageJointDescriptorLike[]) {
@@ -267,12 +283,15 @@ function fitNumberedFist(segments: readonly Segment[], wrist: RestJoint, basis: 
     mix(a[0], b[0], c[0]), mix(a[1], b[1], c[1]), mix(a[2], b[2], c[2]),
     mix(a[3], b[3], c[3]), mix(a[4], b[4], c[4]),
   ];
-  const lift = 1 - 7 * length;
+  // 엄지가 긴 손에서는 검지의 가운데 마디를 덜 접고 끝마디를 말아 엄지 뿌리의 살을 피한다.
+  const lift = 1 - 9 * length;
   const turns = {
-    index: fit([0, -2, -3, -4, 0], [0, 0, 0, 0, 0], [-5, 2 + 2 * depth, 5 + 4 * depth, 7 + 7 * depth, 4]),
+    index: fit([0, -2, -3, -4, 0], [0, -5 - 4 * length, -5 - 13 * length, 5 + 11 * length, 0],
+      [-5, 4 * depth, 5 + 4 * depth, 7 + 7 * depth, 4]),
     middle: fit([0, 1, 2, 3, 0], [0, lift, lift, lift, 0], [0, 3 + 3 * depth, 10 + 7 * depth, 17 + 10 * depth, 0]),
     ring: fit([2, 5, 12, 17, -2], [1, 8 - 4 * length, 18 - 9 * length, 23 - 13 * length, -1], [8, 16, 26, 31, -10]),
-    pinky: fit([19, 17, 37, 55, -20], [6, 4, 8, 13, -2], [3, 7, 15, 20, -1]),
+    // 손바닥에 파고들지 않게 소지 뿌리는 덜 굽히면서 약지 쪽으로 기울인다.
+    pinky: fit([25 + 12 * far, 14, 39, 61, -12], [8, 4, 8, 13, -2], [5 + 6 * depth, 7, 15, 20, -3]),
   };
   const measured = reach >= 1.27 && reach <= 1.74 && thumbLength >= 0.38 && thumbLength <= 0.6;
   for (const segment of segments) {
@@ -299,7 +318,7 @@ function fitNumberedFist(segments: readonly Segment[], wrist: RestJoint, basis: 
   return [
     aim([54, 61, 58], [56, 13 + 14 * length, 81 - 3 * length], [56, 48, 68]),
     aim([64, -25, 73], [90 - 11 * length, -10 + 2 * length, 40 + 17 * length], [66, -12, 75]),
-    aim([48, -68, -34 - 17 * far], [53, -62, -98 + 79 * length], [65, -70, -15]),
+    aim([48 - 6 * far, -68 - 6 * far, -34 - 29 * far], [53, -62, -98 + 79 * length], [65, -70, -15]),
   ];
 }
 
@@ -340,10 +359,12 @@ export function prepareNumberedHand(joints: readonly StageJointDescriptorLike[],
   const forearm = side === "left" ? "LeftForeArm" : "RightForeArm";
   const measured = joints.length === 53 && joints.some(joint => joint.name === "Root")
     && joints.some(joint => joint.name === "Spine2") && joints.some(joint => joint.name === forearm && joint.key === wrist.parentKey);
-  const fist = (measured && fitNumberedFist(segments, wrist, basis)) || foldedThumb(segments, "index");
+  const fitted = measured ? fitNumberedFist(segments, wrist, basis) : null;
+  const fist = fitted ?? foldedThumb(segments, "index");
   const point = foldedThumb(segments, "middle");
   return {
     pose: fingerSolver(segments, null, fist, point),
+    fitStarts: fitted ? gripFitStarts : undefined,
     thumbKeys: segments.filter(s => s.digit.name === "thumb").map(s => s.key),
   };
 }
@@ -451,7 +472,7 @@ function fingerSolver(segments: readonly Segment[], contact: Quaternion[] | null
     // 휴대폰·펜을 잡는 중간 각도에서는 엄지를 닫지 않는다. 검지를 펴면 중지에 닿도록 한다.
     const reference = spec.keepIndexExtended ? STAGE_INDEX_POINT : STAGE_CLOSED_FIST;
     const limit = reference.thumbOpposition01;
-    const amount = grip ? MathUtils.smoothstep(spec.curl01, 0.78, reference.curl01)
+    const amount = grip ? MathUtils.smoothstep(spec.curl01, gripStart, reference.curl01)
       * MathUtils.smoothstep(spec.thumbOpposition01, 0, limit) : 0;
     const result = new Array<FingerTurn>(segments.length);
     let parent = new Quaternion();
@@ -460,10 +481,11 @@ function fingerSolver(segments: readonly Segment[], contact: Quaternion[] | null
       if (part === 0) parent.identity();
       // 손바닥 기준의 누적 굽힘에서 부모가 이미 회전한 양을 빼고 이 마디의 기준축으로 바꾼다.
       const values = digit.name === "ring" || digit.name === "pinky" ? curled : spec;
-      const target = fingerTarget(values, digit, part, basis, source, az, pitch, pressure, thumb);
+      const numberedFist = Boolean(segment.fistCorrection && !spec.keepIndexExtended);
+      const target = fingerTarget(values, digit, part, basis, source, az, pitch, pressure, thumb, numberedFist);
       const correction = spec.keepIndexExtended ? segment.gripCorrection : segment.fistCorrection ?? segment.gripCorrection;
-      if (correction && spec.curl01 > 0.78) {
-        const closing = MathUtils.smoothstep(spec.curl01, 0.78, STAGE_INDEX_POINT.curl01);
+      if (correction && spec.curl01 > gripStart) {
+        const closing = MathUtils.smoothstep(spec.curl01, gripStart, STAGE_INDEX_POINT.curl01);
         target.premultiply(new Quaternion().slerp(correction, closing));
       }
       if (victory && digit.name === "thumb" && contact) {

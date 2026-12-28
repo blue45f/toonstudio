@@ -46,6 +46,7 @@ import { getStudioObjectSelectShape, pressStartsStudioLasso } from "../selection
 import { currentSelectionIds } from "../workspace/group-selection";
 import type { DrawEl } from "../studio-element-model";
 import type { StudioKonvaEventLike } from "../canvas/studio-stage-handle-types";
+import { cloneStudioAdvancedRuler } from "./studio-drawing-input-snapshot";
 import { planStudioStageDownStrokeInterruption } from "./studio-cuttoon-stroke-interruption-guard";
 import {
   buildStudioDownDrawBackdropBoundaryInput,
@@ -260,7 +261,7 @@ export function bindStudioCuttoonStagePointersDownDraw(
         vanishingPoints: vanishingPoints.map((point: { x: number; y: number }) => ({ ...point })),
         isometricActive: !strokeAdvancedRuler && isometricGridActive,
         isometricAngleDeg,
-        advancedRuler: strokeAdvancedRuler ? structuredClone(strokeAdvancedRuler) : null,
+        advancedRuler: strokeAdvancedRuler ? cloneStudioAdvancedRuler(strokeAdvancedRuler) : null,
       };
       if (selected) setSelectedId(null);
 

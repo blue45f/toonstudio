@@ -1,9 +1,15 @@
-import { BookmarkCheck, Cloud, History, RotateCcw, Trash2 } from "lucide-react";
+import { BookmarkCheck, Cloud, GitCompareArrows, History, RotateCcw, Trash2 } from "lucide-react";
 import { useEffect, useId, useRef } from "react";
 
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cx } from "@/shared/lib/cx";
 
+import {
+  CHECKPOINT_PREVIEW_H,
+  CHECKPOINT_PREVIEW_W,
+  extractCheckpointVisualPreview,
+  type CheckpointVisualPreview,
+} from "../checkpoint/checkpoint-visual-compare";
 import type { StudioCheckpoint } from "../studio-checkpoints";
 import type { StudioSessionResumeState } from "./studio-session-resume";
 
@@ -28,6 +34,7 @@ interface StudioHistoryFilmstripBarProps {
   readonly selectedCheckpointId: string | null;
   readonly onSelectCheckpointId: (id: string | null) => void;
   readonly onRestoreCheckpoint: (checkpoint: StudioCheckpoint) => void;
+  readonly onCompareCheckpoint?: (checkpoint: StudioCheckpoint) => void;
   readonly serverRevisions: readonly StudioFilmstripServerRevision[];
   readonly serverCurrentRevision?: number;
   readonly selectedServerRevisionNumber: number | null;
@@ -44,85 +51,8 @@ interface StudioHistoryFilmstripBarProps {
   readonly onClearResume: () => void;
 }
 
-interface MiniShape {
-  readonly kind: "frame" | "bubble" | "text" | "media" | "stroke" | "lines";
-  readonly x: number;
-  readonly y: number;
-  readonly w: number;
-  readonly h: number;
-  readonly points?: string;
-}
-
-interface MiniPreviewData {
-  readonly bg: string;
-  readonly pageCount: number;
-  readonly shapes: readonly MiniShape[];
-}
-
-const SAFE_BG_RE = /^(?:#(?:[0-9a-fA-F]{3,4}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})|(?:oklch|rgb|hsl)a?\([^)]+\))$/u;
-const FRAME_W = 44;
-const FRAME_H = 56;
-const MAX_SHAPES = 18;
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
-}
-
-function finiteNumber(value: unknown, fallback: number): number {
-  return typeof value === "number" && Number.isFinite(value) ? value : fallback;
-}
-
 function clamp(value: number, min: number, max: number): number {
   return Math.min(max, Math.max(min, value));
-}
-
-function extractMiniPreview(payload: unknown): MiniPreviewData {
-  const empty: MiniPreviewData = { bg: "var(--color-canvas)", pageCount: 0, shapes: [] };
-  if (!isRecord(payload) || !Array.isArray(payload.pagesList)) return empty;
-  const pages = payload.pagesList.filter(isRecord);
-  if (pages.length === 0) return empty;
-  const preferredId = typeof payload.currentPageId === "string" ? payload.currentPageId : "";
-  const page = pages.find((candidate) => candidate.id === preferredId) ?? pages[0]!;
-  const rawBg = typeof page.bg === "string" ? page.bg.trim() : "";
-  const bg = SAFE_BG_RE.test(rawBg) ? rawBg : "var(--color-canvas)";
-  const canvasW = Math.max(100, finiteNumber(page.canvasW, 800));
-  const canvasH = Math.max(100, finiteNumber(page.canvasH, 1200));
-  const scaleX = FRAME_W / canvasW;
-  const scaleY = FRAME_H / canvasH;
-  const elements = Array.isArray(page.elements) ? page.elements.filter(isRecord) : [];
-  const shapes: MiniShape[] = [];
-
-  for (const element of elements.slice(0, MAX_SHAPES)) {
-    const type = typeof element.type === "string" ? element.type : "";
-    const x = clamp(finiteNumber(element.x, 0) * scaleX, 1, FRAME_W - 3);
-    const y = clamp(finiteNumber(element.y, 0) * scaleY, 1, FRAME_H - 3);
-    const rawW = finiteNumber(element.width, type === "text" ? canvasW * 0.5 : canvasW * 0.28);
-    const rawH = finiteNumber(element.height, type === "text" ? canvasH * 0.08 : canvasH * 0.16);
-    const w = clamp(rawW * scaleX, 4, FRAME_W - x);
-    const h = clamp(rawH * scaleY, 3, FRAME_H - y);
-
-    if (type === "draw" && Array.isArray(element.points) && element.points.length >= 4) {
-      const pairs: string[] = [];
-      const totalPairs = Math.floor(element.points.length / 2);
-      const stride = Math.max(1, Math.ceil(totalPairs / 12));
-      for (let pairIndex = 0; pairIndex < totalPairs; pairIndex += stride) {
-        const px = clamp(finiteNumber(element.points[pairIndex * 2], 0) * scaleX, 1, FRAME_W - 1);
-        const py = clamp(finiteNumber(element.points[pairIndex * 2 + 1], 0) * scaleY, 1, FRAME_H - 1);
-        pairs.push(`${px.toFixed(1)},${py.toFixed(1)}`);
-      }
-      if (pairs.length >= 2) {
-        shapes.push({ kind: "stroke", x, y, w, h, points: pairs.join(" ") });
-        continue;
-      }
-    }
-    if (type === "frame") shapes.push({ kind: "frame", x, y, w, h });
-    else if (type === "bubble") shapes.push({ kind: "bubble", x, y, w, h });
-    else if (type === "text") shapes.push({ kind: "text", x, y, w, h });
-    else if (type === "focusLines" || type === "speedLines") shapes.push({ kind: "lines", x, y, w, h });
-    else shapes.push({ kind: "media", x, y, w, h });
-  }
-
-  return { bg, pageCount: pages.length, shapes };
 }
 
 function formatShortTime(value: string): string {
@@ -132,10 +62,10 @@ function formatShortTime(value: string): string {
   return `${String(date.getHours()).padStart(2, "0")}:${String(date.getMinutes()).padStart(2, "0")}`;
 }
 
-function MiniFrameSvg({ preview }: { readonly preview: MiniPreviewData }) {
+function MiniFrameSvg({ preview }: { readonly preview: CheckpointVisualPreview }) {
   return (
     <svg
-      viewBox={`0 0 ${FRAME_W} ${FRAME_H}`}
+      viewBox={`0 0 ${CHECKPOINT_PREVIEW_W} ${CHECKPOINT_PREVIEW_H}`}
       aria-hidden="true"
       className="h-14 w-11 shrink-0 rounded-md ring-1 ring-line/80"
       style={{ backgroundColor: preview.bg }}
@@ -144,8 +74,8 @@ function MiniFrameSvg({ preview }: { readonly preview: MiniPreviewData }) {
         <>
           <rect x="6" y="7" width="32" height="42" rx="3" fill="var(--color-panel)" opacity="0.45" stroke="var(--color-line-strong)" strokeWidth="1" strokeDasharray="3 2" />
           <text
-            x={FRAME_W / 2}
-            y={FRAME_H / 2 + 4}
+            x={CHECKPOINT_PREVIEW_W / 2}
+            y={CHECKPOINT_PREVIEW_H / 2 + 4}
             textAnchor="middle"
             fontSize="12"
             fontWeight="700"
@@ -255,6 +185,7 @@ export function StudioHistoryFilmstripBar({
   selectedCheckpointId,
   onSelectCheckpointId,
   onRestoreCheckpoint,
+  onCompareCheckpoint,
   serverRevisions,
   serverCurrentRevision,
   selectedServerRevisionNumber,
@@ -506,29 +437,43 @@ export function StudioHistoryFilmstripBar({
               const selected = index === localSelectedIndex;
               const isLatest = index === localFrames.length - 1;
               return (
-                <button
-                  key={frame.id}
-                  ref={selected ? activeTileRef : undefined}
-                  type="button"
-                  disabled={interactionLocked}
-                  aria-pressed={selected}
-                  onClick={() => selectLocalByIndex(index)}
-                  onKeyDown={handleLocalKeyDown}
-                  className={cx(
-                    "flex min-h-11 w-20 shrink-0 flex-col items-center gap-1 rounded-lg px-1.5 py-1.5 text-center transition-colors motion-reduce:transition-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
-                    selected
-                      ? "bg-accent-soft/45 text-fg ring-2 ring-accent"
-                      : "bg-panel text-fg-2 hover:bg-raised hover:text-fg",
-                  )}
-                >
-                  <MiniFrameSvg preview={extractMiniPreview(frame.payload)} />
-                  <span className="w-full truncate text-xs font-semibold tabular-nums">
-                    {isLatest ? bt("최신", "Latest") : `#${index + 1}`}
-                  </span>
-                  <span className="w-full truncate text-xs tabular-nums text-fg-3">
-                    {formatShortTime(frame.createdAt)}
-                  </span>
-                </button>
+                <div key={frame.id} className="flex w-20 shrink-0 flex-col gap-1">
+                  <button
+                    ref={selected ? activeTileRef : undefined}
+                    type="button"
+                    disabled={interactionLocked}
+                    aria-pressed={selected}
+                    onClick={() => selectLocalByIndex(index)}
+                    onKeyDown={handleLocalKeyDown}
+                    className={cx(
+                      "flex min-h-11 w-full flex-col items-center gap-1 rounded-lg px-1.5 py-1.5 text-center transition-colors motion-reduce:transition-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
+                      selected
+                        ? "bg-accent-soft/45 text-fg ring-2 ring-accent"
+                        : "bg-panel text-fg-2 hover:bg-raised hover:text-fg",
+                    )}
+                  >
+                    <MiniFrameSvg preview={extractCheckpointVisualPreview(frame.payload)} />
+                    <span className="w-full truncate text-xs font-semibold tabular-nums">
+                      {isLatest ? bt("최신", "Latest") : `#${index + 1}`}
+                    </span>
+                    <span className="w-full truncate text-xs tabular-nums text-fg-3">
+                      {formatShortTime(frame.createdAt)}
+                    </span>
+                  </button>
+                  {localFrames.length >= 2 && onCompareCheckpoint ? (
+                    <button
+                      type="button"
+                      disabled={interactionLocked}
+                      data-testid={`filmstrip-compare-${frame.id}`}
+                      aria-label={`${frame.name} 시각 비교`}
+                      onClick={() => onCompareCheckpoint(frame)}
+                      className="inline-flex min-h-11 w-full items-center justify-center gap-1 rounded-lg bg-panel px-1.5 text-xs font-semibold text-fg-2 transition-colors hover:bg-raised hover:text-fg disabled:cursor-not-allowed disabled:opacity-45 motion-reduce:transition-none [word-break:keep-all] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                    >
+                      <GitCompareArrows size={12} aria-hidden="true" />
+                      <span>{bt("비교", "Compare")}</span>
+                    </button>
+                  ) : null}
+                </div>
               );
             })}
           </div>

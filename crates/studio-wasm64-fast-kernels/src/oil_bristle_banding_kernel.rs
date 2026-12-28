@@ -103,15 +103,35 @@ pub fn oil_wet_into_wet_envelope_f32(
         return Err(FastKernelError::InvalidParameter);
     }
     let w = wetness.clamp(0.0, 1.0);
-    for i in 0..n {
-        let load = (loads[i] / OIL_FIXED_MAX_LOAD).clamp(0.0, 1.0);
-        let p = pressures[i].clamp(0.0, 1.0);
-        let deposit = (load * (0.45 + 0.55 * p) * (1.0 - 0.25 * w)).clamp(0.0, 1.0);
-        let pickup = (w * (0.35 + 0.65 * p) * (1.0 - 0.50 * load)).clamp(0.0, 1.0);
-        out_deposit[i] = deposit;
-        out_pickup[i] = pickup;
+    #[cfg(all(
+        any(target_arch = "wasm32", target_arch = "wasm64"),
+        target_feature = "simd128"
+    ))]
+    {
+        crate::simd_drawing_hotpath::wasm_simd::oil_wet_into_wet_envelope_simd(
+            loads,
+            pressures,
+            w,
+            &mut out_deposit[..n],
+            &mut out_pickup[..n],
+        );
+        return Ok(n);
     }
-    Ok(n)
+    #[cfg(not(all(
+        any(target_arch = "wasm32", target_arch = "wasm64"),
+        target_feature = "simd128"
+    )))]
+    {
+        for i in 0..n {
+            let load = (loads[i] / OIL_FIXED_MAX_LOAD).clamp(0.0, 1.0);
+            let p = pressures[i].clamp(0.0, 1.0);
+            let deposit = (load * (0.45 + 0.55 * p) * (1.0 - 0.25 * w)).clamp(0.0, 1.0);
+            let pickup = (w * (0.35 + 0.65 * p) * (1.0 - 0.50 * load)).clamp(0.0, 1.0);
+            out_deposit[i] = deposit;
+            out_pickup[i] = pickup;
+        }
+        Ok(n)
+    }
 }
 
 #[cfg(test)]

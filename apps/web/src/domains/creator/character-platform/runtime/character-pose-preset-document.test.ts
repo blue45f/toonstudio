@@ -7,7 +7,9 @@ import { findPoseById } from "../../vrm/studio-vrm-poser-helpers";
 import { applyPoseToVrm } from "../../vrm/studio-vrm-poser-utils";
 import { captureCharacterPoseRuntimeV3 } from "../pose-document/character-pose-runtime-adapter";
 import { createAuthoringPoseVrm } from "./__fixtures__/character-authoring-vrm";
-import { resolveCharacterPosePresetDocument } from "./character-pose-preset-document";
+import { validateCharacterPoseDocumentV3 } from "../pose-document/character-pose";
+import { planCharacterPoseAuthoringInput } from "./character-pose-authoring-input";
+import { characterPosePresetHands, resolveCharacterPosePresetDocument } from "./character-pose-preset-document";
 
 function fixture() {
   const scene = new Group();
@@ -96,6 +98,87 @@ describe("VRM 포즈 preset의 문서 선계산", () => {
         new Quaternion(...rotation).angleTo(new Quaternion(...turned[bone]!)) > 0.001 ? [`${id} ${bone}`] : []);
     });
     expect(different).toEqual([]);
+  });
+
+  it("새 포즈마다 양손을 바꾸고 직접 고친 쪽은 다음 포즈에서도 유지한다", () => {
+    const source = createAuthoringPoseVrm();
+    const before = captureCharacterPoseRuntimeV3({ source, poseId: "standing", generationId: 1 });
+    const thumb = resolveCharacterPosePresetDocument(source, "xp_thumbs_up", before);
+    expect(thumb.presetHands).toEqual(["left", "right"]);
+    expect(Object.isFrozen(thumb.presetHands)).toBe(true);
+    const both = resolveCharacterPosePresetDocument(source, "xp_double_v", thumb);
+    expect(both.bones.rightIndexIntermediate).toBeDefined();
+    expect(both.bones.rightIndexIntermediate).not.toEqual(thumb.bones.rightIndexIntermediate);
+    const manual = planCharacterPoseAuthoringInput({
+      source, previous: both, kind: "manual", bones: {}, fingers: { leftIndexDistal: [0, 0, 0.38] },
+    });
+    expect(manual.presetHands).toEqual(["right"]);
+    const heart = resolveCharacterPosePresetDocument(source, "xp_finger_heart", manual);
+    expect(heart.bones.leftIndexDistal).toEqual(manual.bones.leftIndexDistal);
+    expect(heart.bones.leftMiddleIntermediate).toEqual(manual.bones.leftMiddleIntermediate);
+    expect(heart.bones.rightIndexIntermediate).not.toEqual(manual.bones.rightIndexIntermediate);
+    const reflected = resolveCharacterPosePresetDocument(source, "xp_thumbs_up", before, true);
+    expect(reflected.bones.leftIndexIntermediate).not.toEqual(thumb.bones.leftIndexIntermediate);
+    expect(reflected.bones.rightIndexIntermediate).not.toEqual(thumb.bones.rightIndexIntermediate);
+    expect(captureCharacterPoseRuntimeV3({ source, poseId: "standing", generationId: 1 })).toEqual(before);
+  });
+
+  it("컷에서 불러온 손·직접 고른 손 카드·잠긴 손가락을 자동 포즈로 덮지 않는다", () => {
+    const source = createAuthoringPoseVrm();
+    const previous = captureCharacterPoseRuntimeV3({ source, poseId: "standing", generationId: 2 });
+    const pose = resolveCharacterPosePresetDocument(source, "xp_double_v", previous, false, {
+      cutFingers: { rightIndexDistal: [0, 0, 0.4] },
+    });
+    expect(pose.presetHands).toEqual(["left"]);
+    expect(pose.bones.rightIndexDistal).toBeUndefined();
+    expect(pose.bones.leftIndexDistal).toBeDefined();
+    const saved = resolveCharacterPosePresetDocument(source, "xp_thumbs_up", pose, true, {
+      selectedHands: ["right"], lockedBones: ["leftIndexProximal"],
+    });
+    expect(saved.bones.rightIndexDistal).toBeUndefined();
+    expect(saved.bones.leftIndexProximal).toEqual(pose.bones.leftIndexProximal);
+    const free = resolveCharacterPosePresetDocument(source, "xp_thumbs_up", saved, true);
+    expect(free.bones.leftIndexProximal).not.toEqual(pose.bones.leftIndexProximal);
+    expect(free.bones.rightIndexDistal).toBeDefined();
+  });
+
+  it("한 관절을 직접 고친 손도 다시 연결할 수 있고 잠금·소품·컷 전용 값·손가락 없는 모델은 보호한다", () => {
+    const source = createAuthoringPoseVrm();
+    const before = captureCharacterPoseRuntimeV3({ source, poseId: "standing", generationId: 1 });
+    const manual = planCharacterPoseAuthoringInput({
+      source, previous: before, kind: "manual", bones: {}, fingers: { leftIndexIntermediate: [0, 0, 0.57] },
+    });
+    const context = { cutFingers: { rightIndexDistal: [0, 0, 0.48] }, matchHands: ["left", "right"] } as const;
+    expect(characterPosePresetHands(source, manual, context).manualHands).toEqual([{ side: "left", blocked: false }]);
+    const automatic = resolveCharacterPosePresetDocument(source, "xp_double_v", manual, false, context);
+    expect(automatic.presetHands).toEqual(["left"]);
+    expect(automatic.bones.leftIndexIntermediate).not.toEqual(manual.bones.leftIndexIntermediate);
+    expect(automatic.bones.rightIndexDistal).toBeUndefined();
+    for (const guard of [{ lockedBones: ["leftIndexDistal"] }, { lockedBones: ["leftHand"] }, { heldHands: ["left"] }] as const) {
+      const protectedPose = resolveCharacterPosePresetDocument(source, "xp_double_v", manual, false, { ...context, ...guard });
+      expect(protectedPose.presetHands ?? []).toEqual([]);
+      expect(protectedPose.bones.leftIndexIntermediate).toEqual(manual.bones.leftIndexIntermediate);
+      expect(protectedPose.bones.leftMiddleIntermediate).toBeUndefined();
+    }
+    const unsupported = characterPosePresetHands(fixture(), manual, { ...context, selectedHands: ["left"] });
+    expect(unsupported.manualHands).toEqual([]);
+    expect(unsupported.presetHands).toEqual([]);
+  });
+
+  it("손목 위치가 고정된 채 팔 전체가 움직이는 프리셋을 적용하지 않는다", () => {
+    const source = createAuthoringPoseVrm();
+    const before = captureCharacterPoseRuntimeV3({ source, poseId: "standing", generationId: 1 });
+    const fixedControllers = [{ id: "lock-hand", bone: "rightHand", lockPosition: true, lockRotation: false }];
+    expect(() => resolveCharacterPosePresetDocument(source, "xp_double_v", { ...before, fixedControllers }))
+      .toThrow("위치 고정");
+    expect(captureCharacterPoseRuntimeV3({ source, poseId: "standing", generationId: 1 })).toEqual(before);
+  });
+
+  it("양손 자동 적용 기록을 검증하고 손으로 지정하지 않은 값은 거절한다", () => {
+    const pose = captureCharacterPoseRuntimeV3({ source: fixture(), poseId: "standing", generationId: 1 });
+    for (const presetHands of [["left", "left"], ["wrist"], "right", null]) {
+      expect(() => validateCharacterPoseDocumentV3(Object.assign({}, pose, { presetHands }))).toThrow("손");
+    }
   });
 
   it("부족한 런타임이나 존재하지 않는 프리셋은 성공 상태를 만들지 않는다", () => {

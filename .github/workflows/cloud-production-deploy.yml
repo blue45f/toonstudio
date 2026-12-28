@@ -582,7 +582,7 @@ jobs:
             /*
             !/apps/web/public/
             !/artifacts/
-            !/data/
+            !/data/*
             /data/catalog/
             !/docs/
             !/tests/

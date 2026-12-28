@@ -148,13 +148,16 @@ const CROP_RULES: Readonly<Record<CharacterFaceRenderKind, CropRule>> = Object.f
     },
   },
   expression: {
-    yawDeg: 10,
-    pitchDeg: 3,
+    yawDeg: 0,
+    pitchDeg: 0,
     frame: (l) => {
-      const { face } = span(l);
+      const { face, eyeToChin } = span(l);
+      // 앞머리를 제외한 눈썹부터 턱까지를 정사각형 안에 담는다. 윙크도 양쪽 눈을 같은 거리에서 본다.
+      const brow = l.eyeCenter[1] + Math.max(l.eyeHalfHeight * 1.95, face * 0.145);
+      const chin = l.chinY - eyeToChin * 0.04;
       return {
-        target: [l.headCenter[0], l.chinY + face * 0.48, l.headCenter[2]],
-        halfWidth: Math.max(face * 0.52, l.headHalfWidth * 1.15),
+        target: [l.eyeCenter[0], (brow + chin) / 2, l.eyeCenter[2]],
+        halfWidth: Math.max(l.eyeHalfWidth * 1.2, (brow - chin) * 0.54, l.headHalfWidth * 0.75),
         depthRadius: l.headHalfWidth * 1.5,
       };
     },
