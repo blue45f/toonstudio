@@ -1,65 +1,23 @@
 import { defineAppRoutes } from "../app-route-definition";
 
 import { withPageBreadcrumb } from "@/app/components/page-breadcrumb";
-import { lazyRetry } from "@/shared/lib/lazy-retry";
+import { lazyPage } from "./lazy-page";
 import { PageIntro } from "@/shared/components/page-intro/PageIntro";
 
-const MarketHomePage = lazyRetry(
-  () => import("@/domains/market/pages/MarketHomePage").then((m) => ({ default: m.MarketHomePage })),
-  "MarketHomePage",
-);
-const MarketBrowsePage = lazyRetry(
-  () => import("@/domains/market/pages/MarketBrowsePage").then((m) => ({ default: m.MarketBrowsePage })),
-  "MarketBrowsePage",
-);
-const MarketFitLabPage = lazyRetry(
-  () => import("@/domains/market/pages/MarketFitLabPage").then((m) => ({ default: m.MarketFitLabPage })),
-  "MarketFitLabPage",
-);
-const MarketResourceDetailPage = lazyRetry(
-  () => import("@/domains/market/pages/MarketResourceDetailPage").then((m) => ({ default: m.MarketResourceDetailPage })),
-  "MarketResourceDetailPage",
-);
-const MarketPublishAuthorityPage = lazyRetry(
-  () => import("@/domains/market/pages/MarketPublishAuthorityPage").then((m) => ({ default: m.MarketPublishAuthorityPage })),
-  "MarketPublishAuthorityPage",
-);
-const MarketOwnedResourcesPage = lazyRetry(
-  () => import("@/domains/market/pages/MarketOwnedResourcesPage").then((m) => ({ default: m.MarketOwnedResourcesPage })),
-  "MarketOwnedResourcesPage",
-);
-const MarketCloudLibraryPage = lazyRetry(
-  () => import("@/domains/market/pages/MarketCloudLibraryPage").then((m) => ({ default: m.MarketCloudLibraryPage })),
-  "MarketCloudLibraryPage",
-);
-const MarketCartPage = lazyRetry(
-  () => import("@/domains/market/pages/MarketCartPage").then((m) => ({ default: m.MarketCartPage })),
-  "MarketCartPage",
-);
-const MarketWishlistPage = lazyRetry(
-  () => import("@/domains/market/pages/MarketWishlistPage").then((m) => ({ default: m.MarketWishlistPage })),
-  "MarketWishlistPage",
-);
-const MarketComparePage = lazyRetry(
-  () => import("@/domains/market/pages/MarketComparePage").then((m) => ({ default: m.MarketComparePage })),
-  "MarketComparePage",
-);
-const MarketCheckoutPage = lazyRetry(
-  () => import("@/domains/market/pages/MarketCheckoutPage").then((m) => ({ default: m.MarketCheckoutPage })),
-  "MarketCheckoutPage",
-);
-const MarketSellerPage = lazyRetry(
-  () => import("@/domains/market/pages/MarketSellerPage").then((m) => ({ default: m.MarketSellerPage })),
-  "MarketSellerPage",
-);
-const MarketCreatorStorefrontPage = lazyRetry(
-  () => import("@/domains/market/pages/MarketCreatorStorefrontPage").then((m) => ({ default: m.MarketCreatorStorefrontPage })),
-  "MarketCreatorStorefrontPage",
-);
-const MarketOrdersPage = lazyRetry(
-  () => import("@/domains/market/pages/MarketOrdersPage").then((m) => ({ default: m.MarketOrdersPage })),
-  "MarketOrdersPage",
-);
+const MarketHomePage = lazyPage(() => import("@/domains/market/pages/MarketHomePage"), "MarketHomePage");
+const MarketBrowsePage = lazyPage(() => import("@/domains/market/pages/MarketBrowsePage"), "MarketBrowsePage");
+const MarketFitLabPage = lazyPage(() => import("@/domains/market/pages/MarketFitLabPage"), "MarketFitLabPage");
+const MarketResourceDetailPage = lazyPage(() => import("@/domains/market/pages/MarketResourceDetailPage"), "MarketResourceDetailPage");
+const MarketPublishAuthorityPage = lazyPage(() => import("@/domains/market/pages/MarketPublishAuthorityPage"), "MarketPublishAuthorityPage");
+const MarketOwnedResourcesPage = lazyPage(() => import("@/domains/market/pages/MarketOwnedResourcesPage"), "MarketOwnedResourcesPage");
+const MarketCloudLibraryPage = lazyPage(() => import("@/domains/market/pages/MarketCloudLibraryPage"), "MarketCloudLibraryPage");
+const MarketCartPage = lazyPage(() => import("@/domains/market/pages/MarketCartPage"), "MarketCartPage");
+const MarketWishlistPage = lazyPage(() => import("@/domains/market/pages/MarketWishlistPage"), "MarketWishlistPage");
+const MarketComparePage = lazyPage(() => import("@/domains/market/pages/MarketComparePage"), "MarketComparePage");
+const MarketCheckoutPage = lazyPage(() => import("@/domains/market/pages/MarketCheckoutPage"), "MarketCheckoutPage");
+const MarketSellerPage = lazyPage(() => import("@/domains/market/pages/MarketSellerPage"), "MarketSellerPage");
+const MarketCreatorStorefrontPage = lazyPage(() => import("@/domains/market/pages/MarketCreatorStorefrontPage"), "MarketCreatorStorefrontPage");
+const MarketOrdersPage = lazyPage(() => import("@/domains/market/pages/MarketOrdersPage"), "MarketOrdersPage");
 
 /**
  * 판매 표면 정본 선언 (S1-5, BLUEPRINT §1.2): 정본은 /market/seller
