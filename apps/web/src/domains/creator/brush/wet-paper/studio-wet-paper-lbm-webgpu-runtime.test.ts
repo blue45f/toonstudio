@@ -1,7 +1,11 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { createWetPaperKernel } from "./studio-wet-paper-kernel";
-import { STUDIO_WET_PAPER_LBM_WGSL_STORAGE_BUFFERS, packStudioWetPaperLbmParams } from "./studio-wet-paper-lbm-wgsl";
+import {
+  STUDIO_WET_PAPER_LBM_WGSL_FIELD_SECTIONS,
+  STUDIO_WET_PAPER_LBM_WGSL_STORAGE_BUFFERS,
+  packStudioWetPaperLbmParams,
+} from "./studio-wet-paper-lbm-wgsl";
 import { StudioWetPaperLbmWebGpuRuntime } from "./studio-wet-paper-lbm-webgpu-runtime";
 import { STUDIO_WET_PAPER_BAKE_PROGRAMS } from "./studio-wet-paper-programs";
 
@@ -127,5 +131,81 @@ describe("StudioWetPaperLbmWebGpuRuntime", () => {
     const other = createWetPaperKernel(STUDIO_WET_PAPER_BAKE_PROGRAMS["chu-tai-dry-brush"]);
     const custom = new StudioWetPaperLbmWebGpuRuntime(device, { width: 40, height: 24, kernel: other });
     expect(new Uint8Array(custom.getUniformBytes())).toEqual(new Uint8Array(packStudioWetPaperLbmParams(40, 24, other)));
+  });
+
+  it("dispatchPilot readback copies fOut, rhoOut, velocity into one Float32Array surviving unmap without ArrayBuffer.prototype.slice", async () => {
+    vi.stubGlobal("GPUBufferUsage", { UNIFORM: 64, STORAGE: 128, COPY_SRC: 4, COPY_DST: 8, MAP_READ: 1 });
+    vi.stubGlobal("GPUMapMode", { READ: 1 });
+    const cells = 64;
+    const totalFloats = (9 + 1 + 2) * cells;
+    let stagingFloats: Float32Array | null = null;
+    const device = {
+      lost: new Promise<GPUDeviceLostInfo>(() => undefined),
+      limits: {
+        maxStorageBuffersPerShaderStage: 8,
+        maxStorageBufferBindingSize: 1_048_576,
+        maxBufferSize: 1_048_576,
+        maxComputeWorkgroupsPerDimension: 65_535,
+      },
+      pushErrorScope: vi.fn(),
+      popErrorScope: vi.fn(async () => null),
+      createShaderModule: vi.fn(() => ({})),
+      createBindGroupLayout: vi.fn(() => ({})),
+      createPipelineLayout: vi.fn(() => ({})),
+      createComputePipelineAsync: vi.fn(async () => ({ getBindGroupLayout: vi.fn(() => ({})) })),
+      createBindGroup: vi.fn(() => ({})),
+      createBuffer: vi.fn((descriptor: GPUBufferDescriptor) => {
+        const storage = new ArrayBuffer(Number(descriptor.size));
+        const isStaging = descriptor.usage === (8 | 1);
+        const floats = new Float32Array(storage);
+        if (isStaging) {
+          floats[0] = 1.25;
+          floats[9 * cells] = 2.5;
+          floats[10 * cells] = 3.75;
+          stagingFloats = floats;
+        }
+        return {
+          size: descriptor.size,
+          mapAsync: vi.fn(async () => undefined),
+          getMappedRange: vi.fn(() => storage),
+          unmap: vi.fn(() => { if (isStaging) floats.fill(-99); }),
+          destroy: vi.fn(),
+        };
+      }),
+      createCommandEncoder: vi.fn(() => ({
+        beginComputePass: vi.fn(() => ({
+          setPipeline: vi.fn(),
+          setBindGroup: vi.fn(),
+          dispatchWorkgroups: vi.fn(),
+          end: vi.fn(),
+        })),
+        copyBufferToBuffer: vi.fn(),
+        finish: vi.fn(() => ({})),
+      })),
+      queue: { submit: vi.fn() },
+    } as unknown as GPUDevice;
+    const sliceSpy = vi.spyOn(ArrayBuffer.prototype, "slice");
+    try {
+      const runtime = new StudioWetPaperLbmWebGpuRuntime(device, { width: 8, height: 8 });
+      expect(await runtime.prepare()).toBe("ready");
+      const out = await runtime.dispatchPilot({
+        fIn: new Float32Array(9 * cells),
+        rhoIn: new Float32Array(cells),
+        fields: new Float32Array(STUDIO_WET_PAPER_LBM_WGSL_FIELD_SECTIONS.total * cells),
+        wall: new Uint32Array(cells),
+      });
+      expect(sliceSpy).not.toHaveBeenCalled();
+      expect(out.fOut.buffer).toBe(out.rhoOut.buffer);
+      expect(out.fOut.buffer).toBe(out.velocity.buffer);
+      expect(out.fOut.buffer.byteLength).toBe(totalFloats * 4);
+      expect(out.fOut.buffer).not.toBe(stagingFloats?.buffer);
+      expect(out.fOut[0]).toBe(1.25);
+      expect(out.rhoOut[0]).toBe(2.5);
+      expect(out.velocity[0]).toBe(3.75);
+      runtime.dispose();
+    } finally {
+      sliceSpy.mockRestore();
+      vi.unstubAllGlobals();
+    }
   });
 });

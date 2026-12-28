@@ -30,6 +30,7 @@ import {
   snapshotStudioPhysicsParticleWorkerRequest,
   snapshotStudioPhysicsParticleWorkerRequestCooperatively,
   snapshotStudioPhysicsParticleWorkerResult,
+  snapshotStudioPhysicsParticleWorkerResultCooperatively,
   STUDIO_PHYSICS_PARTICLE_WORKER_PROTOCOL_VERSION,
   studioPhysicsParticleWorkerRequestTransfers,
   studioPhysicsParticleWorkerResultTransfers,
@@ -422,6 +423,44 @@ describe("Worker transferable safety and zero-copy ownership", () => {
       },
     });
     expect(tampered).toBeNull();
+
+    const adoptedCoop = await snapshotStudioPhysicsParticleWorkerResultCooperatively(
+      { status: "completed", receipt },
+      { assumeExclusiveBufferOwnership: true },
+    );
+    expect(adoptedCoop?.status).toBe("completed");
+    if (adoptedCoop?.status === "completed") {
+      expect(adoptedCoop.receipt.artifact!.path.positions.buffer)
+        .toBe(artifact.path.positions.buffer);
+    }
+
+    const subviewSource = new Float32Array(artifact.emitterStations.length + 2);
+    const subviewStations = subviewSource.subarray(1, 1 + artifact.emitterStations.length);
+    subviewStations.set(artifact.emitterStations);
+    const subviewCoop = await snapshotStudioPhysicsParticleWorkerResultCooperatively(
+      {
+        status: "completed",
+        receipt: {
+          ...receipt,
+          artifact: {
+            ...artifact,
+            emitterStations: subviewStations,
+          },
+        },
+      },
+      { assumeExclusiveBufferOwnership: true },
+    );
+    expect(subviewCoop?.status).toBe("completed");
+    if (subviewCoop?.status === "completed") {
+      expect(subviewCoop.receipt.artifact!.emitterStations.buffer)
+        .not.toBe(subviewSource.buffer);
+    }
+
+    const rejectedCoop = await snapshotStudioPhysicsParticleWorkerResultCooperatively(
+      { status: "rejected", reason: "aborted" },
+      { assumeExclusiveBufferOwnership: true },
+    );
+    expect(rejectedCoop).toEqual({ status: "rejected", reason: "aborted" });
   });
 
   it("never transfers caller-supplied buffers from CRDT raster roots", async () => {

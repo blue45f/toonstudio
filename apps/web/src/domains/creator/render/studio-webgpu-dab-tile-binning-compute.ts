@@ -918,16 +918,15 @@ export class StudioWebGpuDabTileBinningComputeRuntime {
         offsetsReadback.mapAsync(GPU_MAP_READ),
         indicesReadback.mapAsync(GPU_MAP_READ),
       ]);
-      const tileOffsets = new Uint32Array(
-        offsetsReadback.getMappedRange().slice(0),
-      );
-      const dabIndices = plan.referenceCount === 0
-        ? new Uint32Array()
-        : new Uint32Array(
-            indicesReadback
-              .getMappedRange()
-              .slice(0, plan.referenceCount * Uint32Array.BYTES_PER_ELEMENT),
-          );
+      const mappedOffsets = new Uint32Array(offsetsReadback.getMappedRange());
+      const tileOffsets = new Uint32Array(mappedOffsets.length);
+      tileOffsets.set(mappedOffsets);
+      const dabIndices = new Uint32Array(plan.referenceCount);
+      if (plan.referenceCount > 0) {
+        dabIndices.set(
+          new Uint32Array(indicesReadback.getMappedRange(), 0, plan.referenceCount),
+        );
+      }
       return Object.freeze({ tileOffsets, dabIndices });
     } finally {
       try {

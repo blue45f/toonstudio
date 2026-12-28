@@ -257,6 +257,7 @@ export function StudioBrushLabLiveStrokePad({ lang }: { readonly lang: string })
   const demoOnly = useRef(true);
   const [liveDraft, setLiveDraft] = useState<CommittedPadStroke | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const cachedRectRef = useRef<DOMRect | null>(null);
   const preview = useRef<InkPreview | null>(null);
   const visibleSamples = useRef(0);
   const draftFrame = useRef<number | null>(null);
@@ -279,7 +280,9 @@ export function StudioBrushLabLiveStrokePad({ lang }: { readonly lang: string })
     const canvas = canvasRef.current;
     if (!canvas) return undefined;
     let last = DEFAULT_PAD;
+    const invalidateRect = () => { cachedRectRef.current = null; };
     const measure = () => {
+      invalidateRect();
       const w = Math.round(canvas.clientWidth);
       const h = Math.round(canvas.clientHeight);
       if (w <= 0 || h <= 0 || w === last.w && h === last.h) return;
@@ -288,10 +291,16 @@ export function StudioBrushLabLiveStrokePad({ lang }: { readonly lang: string })
       refitDemo.current(last);
     };
     measure();
-    if (typeof ResizeObserver === "undefined") return undefined;
-    const observer = new ResizeObserver(measure);
-    observer.observe(canvas);
-    return () => observer.disconnect();
+    window.addEventListener("resize", invalidateRect, { passive: true });
+    window.addEventListener("scroll", invalidateRect, { passive: true, capture: true });
+    const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(measure);
+    observer?.observe(canvas);
+    return () => {
+      observer?.disconnect();
+      window.removeEventListener("resize", invalidateRect);
+      window.removeEventListener("scroll", invalidateRect, { capture: true });
+      cachedRectRef.current = null;
+    };
   }, []);
 
   const activePtrRef = useRef<{ id: number; pts: number[]; prs: number[]; tMs: number } | null>(null);
@@ -335,6 +344,7 @@ export function StudioBrushLabLiveStrokePad({ lang }: { readonly lang: string })
       /* jsdom fallback */
     }
     const bounds = e.currentTarget.getBoundingClientRect();
+    cachedRectRef.current = bounds;
     const pt = toPadCoords(e, bounds);
     const p = e.pointerType === "pen" && e.pressure > 0 ? e.pressure : 0.42;
     const pts = [pt.x, pt.y];
@@ -348,7 +358,7 @@ export function StudioBrushLabLiveStrokePad({ lang }: { readonly lang: string })
   const handlePointerMove = (e: PointerEvent<HTMLCanvasElement>) => {
     const cur = activePtrRef.current;
     if (!cur || cur.id !== e.pointerId) return;
-    const bounds = e.currentTarget.getBoundingClientRect();
+    const bounds = cachedRectRef.current ?? (cachedRectRef.current = e.currentTarget.getBoundingClientRect());
     const before = cur.prs.length;
     const accept = (sample: globalThis.PointerEvent) => {
       if (sample.pointerId !== cur.id || !Number.isFinite(sample.clientX) || !Number.isFinite(sample.clientY)) return;
@@ -395,6 +405,7 @@ export function StudioBrushLabLiveStrokePad({ lang }: { readonly lang: string })
     const cur = activePtrRef.current;
     if (!cur || cur.id !== e.pointerId) return;
     activePtrRef.current = null;
+    cachedRectRef.current = null;
     cancelDraft();
     preview.current?.end(String(cur.id), cur.id);
     if (e.type !== "pointerup") {
@@ -441,6 +452,7 @@ export function StudioBrushLabLiveStrokePad({ lang }: { readonly lang: string })
           data-testid="brush-lab-live-pad-clear-btn"
           onClick={() => {
             activePtrRef.current = null;
+            cachedRectRef.current = null;
             demoOnly.current = false;
             setLiveDraft(null);
             setStrokes([]);

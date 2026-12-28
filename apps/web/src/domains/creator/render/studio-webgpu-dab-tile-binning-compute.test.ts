@@ -210,4 +210,76 @@ describe("WebGPU dab tile binning compute candidate", () => {
     expect(harness.pipelines).toHaveLength(0);
   });
 
+  it("reads back offsets and exact referenceCount indices surviving unmap without ArrayBuffer.prototype.slice", async () => {
+    vi.stubGlobal("GPUBufferUsage", { MAP_READ: 1, COPY_DST: 8, COPY_SRC: 4, STORAGE: 128, UNIFORM: 64 });
+    vi.stubGlobal("GPUMapMode", { READ: 1 });
+    const mappedBuffers: Uint32Array[] = [];
+    let bufferSeq = 0;
+    const device = {
+      lost: new Promise<GPUDeviceLostInfo>(() => undefined),
+      limits: {
+        maxComputeInvocationsPerWorkgroup: 256,
+        maxComputeWorkgroupSizeX: 256,
+        maxComputeWorkgroupStorageSize: 16_384,
+      },
+      pushErrorScope: vi.fn(),
+      popErrorScope: vi.fn(async () => null),
+      createShaderModule: vi.fn(() => ({} as GPUShaderModule)),
+      createComputePipeline: vi.fn(() => ({ getBindGroupLayout: vi.fn(() => ({})) } as unknown as GPUComputePipeline)),
+      createBindGroup: vi.fn(() => ({} as GPUBindGroup)),
+      createBuffer: vi.fn((descriptor: GPUBufferDescriptor) => {
+        const storage = new ArrayBuffer(Number(descriptor.size));
+        const view = new Uint32Array(storage);
+        const id = bufferSeq;
+        bufferSeq += 1;
+        if (descriptor.label === "Studio dab tile offsets readback") view.set([0, 1, 2, 2, 2]);
+        if (descriptor.label === "Studio dab tile indices readback") view.set([7, 9]);
+        mappedBuffers.push(view);
+        return {
+          id,
+          size: descriptor.size,
+          mapAsync: vi.fn(async () => undefined),
+          getMappedRange: vi.fn(() => storage),
+          unmap: vi.fn(() => { view.fill(0xdead_beef); }),
+          destroy: vi.fn(),
+        };
+      }),
+      createCommandEncoder: vi.fn(() => ({
+        beginComputePass: vi.fn(() => ({
+          setPipeline: vi.fn(),
+          setBindGroup: vi.fn(),
+          dispatchWorkgroups: vi.fn(),
+          end: vi.fn(),
+        })),
+        clearBuffer: vi.fn(),
+        copyBufferToBuffer: vi.fn(),
+        finish: vi.fn(() => ({})),
+      })),
+      queue: { writeBuffer: vi.fn(), submit: vi.fn() },
+      destroy: vi.fn(),
+    } as unknown as GPUDevice;
+    const sliceSpy = vi.spyOn(ArrayBuffer.prototype, "slice");
+    const created = createStudioWebGpuDabTileBinningComputeRuntime({ device });
+    expect(created.status).toBe("ready");
+    if (created.status !== "ready") return;
+    try {
+      const res = await created.runtime.execute(1, {
+        documentWidth: 256,
+        documentHeight: 256,
+        tileSize: 128,
+        dabs: [{ x: 16, y: 16, radius: 4 }, { x: 200, y: 16, radius: 4 }],
+      }, { readback: true });
+      expect(res.status).toBe("completed");
+      expect(sliceSpy).not.toHaveBeenCalled();
+      if (res.status === "completed") {
+        expect([...res.readback!.tileOffsets]).toEqual([0, 1, 2, 2, 2]);
+        expect([...res.readback!.dabIndices]).toEqual([7, 9]);
+        expect(mappedBuffers.every((view) => view.buffer !== res.readback!.tileOffsets.buffer)).toBe(true);
+      }
+    } finally {
+      sliceSpy.mockRestore();
+      created.runtime.dispose();
+      vi.unstubAllGlobals();
+    }
+  });
 });

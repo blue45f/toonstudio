@@ -818,4 +818,50 @@ describe("StudioTileDocWebGpuCompositeConsumer", () => {
     consumer.dispose();
     for (const pooled of pooledBuffers) expect(pooled.destroy).toHaveBeenCalledTimes(1);
   });
+
+  it("readbackRetainedTileForValidation copies bytes surviving unmap without ArrayBuffer.prototype.slice", async () => {
+    const harness = fakeGpuHarness();
+    let stagingBytes: Uint8Array | null = null;
+    const origCreateBuffer = vi.mocked(harness.device.createBuffer);
+    origCreateBuffer.mockImplementation((descriptor: GPUBufferDescriptor) => {
+      const storage = new ArrayBuffer(Number(descriptor.size));
+      const isReadback = String(descriptor.label ?? "").includes("validation readback");
+      const view = new Uint8Array(storage);
+      if (isReadback) {
+        view.set([11, 22, 33, 44], 0);
+        stagingBytes = view;
+      }
+      return {
+        size: descriptor.size,
+        mapAsync: vi.fn(async () => undefined),
+        getMappedRange: vi.fn(() => storage),
+        unmap: vi.fn(() => { if (isReadback) view.fill(0xff); }),
+        destroy: vi.fn(),
+      } as unknown as GPUBuffer;
+    });
+    const origCreateCommandEncoder = vi.mocked(harness.device.createCommandEncoder);
+    const defaultEncoderImpl = origCreateCommandEncoder.getMockImplementation()!;
+    origCreateCommandEncoder.mockImplementation(() => ({
+      ...defaultEncoderImpl(),
+      copyTextureToBuffer: vi.fn(),
+    }) as unknown as GPUCommandEncoder);
+
+    const store = new StudioTiledDocumentStore({ documentWidth: 64, documentHeight: 64, tileSize: 64 });
+    store.writeTile("ink", 0, 0, paint(30));
+    const consumer = new StudioTileDocWebGpuCompositeConsumer({ canvas: harness.canvas, gpu: harness.gpu });
+    const bridge = new StudioTileDocWebGpuBridge({ store, consumer });
+    await bridge.present({ viewport: { x: 0, y: 0, width: 64, height: 64 }, layers: [{ id: "ink" }] });
+
+    const sliceSpy = vi.spyOn(ArrayBuffer.prototype, "slice");
+    try {
+      const readback = await consumer.readbackRetainedTileForValidation("0:0");
+      expect(readback).not.toBeNull();
+      expect(sliceSpy).not.toHaveBeenCalled();
+      expect(readback!.bytes.buffer).not.toBe(stagingBytes?.buffer);
+      expect([...readback!.bytes.slice(0, 4)]).toEqual([11, 22, 33, 44]);
+    } finally {
+      sliceSpy.mockRestore();
+      consumer.dispose();
+    }
+  });
 });

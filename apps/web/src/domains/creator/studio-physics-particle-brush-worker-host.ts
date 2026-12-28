@@ -130,6 +130,7 @@ export function installStudioPhysicsParticleWorkerHost(
     if (disposed) return;
     const message = snapshotStudioPhysicsParticleWorkerInboundMessage(
       event.data,
+      { assumeExclusiveBufferOwnership: true },
     );
     if (message === null) return;
 

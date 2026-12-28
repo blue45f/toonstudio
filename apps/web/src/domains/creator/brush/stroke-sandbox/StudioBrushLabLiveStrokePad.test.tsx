@@ -112,4 +112,31 @@ describe("StudioBrushLabLiveStrokePad", () => {
     expect(screen.getAllByRole("menuitemcheckbox")).toHaveLength(4);
     expect(screen.getByRole("menu").textContent).not.toMatch(/[가-힣]/u);
   });
+
+  it("pointerdown에서 DOMRect를 캐시해 pointermove 중 재측정하지 않고 scroll·종료 시 무효화한다", () => {
+    render(<StudioBrushLabLiveStrokePad lang="ko" />);
+    const canvas = screen.getByTestId("brush-lab-live-pad-canvas");
+    let rectTop = 20;
+    const rectSpy = vi.spyOn(canvas, "getBoundingClientRect").mockImplementation(() => ({
+      x: 0, y: rectTop, left: 0, top: rectTop, right: 320, bottom: rectTop + 160, width: 320, height: 160, toJSON: () => ({}),
+    }));
+
+    fireEvent.pointerDown(canvas, { pointerId: 5, pointerType: "pen", pressure: 0.7, clientX: 40, clientY: 50, timeStamp: 10 });
+    expect(rectSpy).toHaveBeenCalledTimes(1);
+    fireEvent.pointerMove(canvas, { pointerId: 5, pointerType: "pen", pressure: 0.8, clientX: 90, clientY: 70, timeStamp: 20 });
+    fireEvent.pointerMove(canvas, { pointerId: 5, pointerType: "pen", pressure: 0.85, clientX: 140, clientY: 80, timeStamp: 30 });
+    expect(rectSpy).toHaveBeenCalledTimes(1);
+
+    rectTop = 90;
+    window.dispatchEvent(new Event("scroll"));
+    fireEvent.pointerMove(canvas, { pointerId: 5, pointerType: "pen", pressure: 0.9, clientX: 190, clientY: 140, timeStamp: 40 });
+    expect(rectSpy).toHaveBeenCalledTimes(2);
+
+    fireEvent.pointerUp(canvas, { pointerId: 5, pointerType: "pen", pressure: 0.1, clientX: 190, clientY: 140, timeStamp: 50 });
+    fireEvent.pointerDown(canvas, { pointerId: 6, pointerType: "pen", pressure: 0.6, clientX: 50, clientY: 120, timeStamp: 60 });
+    expect(rectSpy).toHaveBeenCalledTimes(3);
+    fireEvent.pointerCancel(canvas, { pointerId: 6 });
+    fireEvent.pointerDown(canvas, { pointerId: 7, pointerType: "pen", pressure: 0.6, clientX: 60, clientY: 120, timeStamp: 70 });
+    expect(rectSpy).toHaveBeenCalledTimes(4);
+  });
 });

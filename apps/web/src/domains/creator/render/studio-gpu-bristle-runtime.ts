@@ -918,10 +918,7 @@ class StudioGpuBristleWebGpuRuntime implements StudioGpuBristleRuntime {
   #grainOriginUv(surface: StudioGpuBristleSurface): readonly [number, number] {
     const plan = this.#grainPlan;
     if (!plan) return [0, 0] as const;
-    return (
-      studioWebGpuR8GrainDabCenterUv(plan.parameters, surface.originX, surface.originY)
-      ?? ([0, 0] as const)
-    );
+    return studioWebGpuR8GrainDabCenterUv(plan.parameters, surface.originX, surface.originY) ?? ([0, 0] as const);
   }
 
   async readBristleState(): Promise<Float32Array | null> {
@@ -945,7 +942,9 @@ class StudioGpuBristleWebGpuRuntime implements StudioGpuBristleRuntime {
     device.queue.submit([encoder.finish()]);
     try {
       await staging.mapAsync(GPUMapMode.READ);
-      const copy = new Float32Array(staging.getMappedRange().slice(0));
+      const mapped = new Float32Array(staging.getMappedRange());
+      const copy = new Float32Array(mapped.length);
+      copy.set(mapped);
       staging.unmap();
       return copy;
     } catch {
