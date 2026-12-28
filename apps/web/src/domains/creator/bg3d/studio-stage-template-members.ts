@@ -3,6 +3,7 @@ import type { Object3D } from "three";
 import { MAX_WORLD_COORDINATE, normalizedRotation } from "../contracts/studio-bg3d-scene-document-primitives";
 import { parseStudioGeneric3dWorkflowMetadata } from "../workspace/generic-3d-workflow-metadata";
 import type { BgCustomModelInstance } from "../workspace/background-3d-model";
+import { readStudioBg3dObjectWorldBounds } from "./studio-bg3d-camera-application";
 import type { StudioBg3dDeviceProfile } from "./studio-bg3d-device-quality";
 import { studioBg3dPositionAtContact } from "./studio-bg3d-import-placement";
 import { readStudioBg3dModelCacheEntry, type StudioBg3dMaterialBackend } from "./studio-bg3d-model-material-variant";
@@ -146,6 +147,7 @@ export function captureStageTemplateMembers(
     const attachments = new Map(live.document.attachments.map(item => [item.id, item]));
     if (nodes.size !== live.document.nodes.length || attachments.size !== live.document.attachments.length) return null;
     const reused = new Map<string, BgCustomModelInstance>();
+    const independent: BgCustomModelInstance[] = [];
     let frame: StageFrame | undefined;
     for (const model of live.customModels) {
       const { id, modelId } = model;
@@ -163,8 +165,7 @@ export function captureStageTemplateMembers(
         continue;
       }
       const prop = props.find(item => item.entry.sha256 === entry?.sha256);
-      // 배경 본체와 겹치거나 한 자리에 후보가 여럿이면 임의로 하나를 고르지 않는다.
-      if (!prop || prop === members[0] || !file || !entry || reused.has(entry.id) || !cached || file.source !== "local-library"
+      if (!prop || !file || !entry || reused.has(entry.id) || !cached || file.source !== "local-library"
         || file.byteSize !== entry.byteLength || file.rights.licenseName !== entry.rightsLicenseTier
         || file.rights.status !== (entry.rightsLicenseTier === "CC0-1.0" ? "public-domain" : "licensed")
         || current.storageModelIdByAttachmentIdRef?.current.get(file.id) !== modelId
@@ -172,10 +173,9 @@ export function captureStageTemplateMembers(
         || parseStudioGeneric3dWorkflowMetadata(file)?.classification !== "prop"
         || cached.record.contentHash !== file.hash || cached.record.byteSize !== file.byteSize
         || rows.length > 1 || rows.some(row => !row.canUse || row.byteSize !== file.byteSize || row.contentHash && row.contentHash !== file.hash)
-        || !matchesStagePlacement(model, scene.id)
         || node && (node.kind !== "model" || node.attachmentId !== file.id || !saved
           || saved.hash !== file.hash || saved.byteSize !== file.byteSize || saved.source !== file.source
-          || !matchesStagePlacement(node, scene.id) || !sameVector(node.transform.position, model.position)
+          || !sameVector(node.transform.position, model.position)
           || !sameVector(node.transform.scale, model.scale)
           || !sameRotation(node.transform.rotation, model.rotation))
         || model.visible === false || model.parentId || model.linkedSourceId || model.handGrip
@@ -184,6 +184,15 @@ export function captureStageTemplateMembers(
         || current.sharedCharacters?.some(actor => actor.elementId === id)) return null;
       const group = current.primitiveObjectsRef?.current.get(id);
       if (group && !stageModelTransformCurrent(model, group)) return null;
+      if (prop === members[0]) {
+        // 같은 건물을 축소해 소품으로 둔 경우에는 실제 영역을 확인하고 독립된 채 남긴다.
+        if (model.stagePlacement || node?.kind === "model" && node.stagePlacement
+          || !readStudioBg3dObjectWorldBounds(group)) return null;
+        independent.push(model);
+        continue;
+      }
+      if (!matchesStagePlacement(model, scene.id)
+        || node?.kind === "model" && !matchesStagePlacement(node, scene.id)) return null;
       const placement = stageFrame(model, prop, cached);
       if (!placement) return null;
       if (frame && (frame.origin.some((v, i) => Math.abs(v - placement.origin[i]) > 1e-6)
@@ -194,6 +203,9 @@ export function captureStageTemplateMembers(
     if (frame && overlapsCast(live, current, props, frame)) return null;
     const imports = members.filter(item => !reused.has(item.entry.id)).map(item => frame ? placeMember(item, frame) : item);
     if (imports.some(item => !item.positionOffset.every(v => Number.isFinite(v) && Math.abs(v) <= MAX_WORLD_COORDINATE))) return null;
+    if (independent.length && resolveStageSceneOffset({
+      customModels: independent, primitiveObjectsRef: current.primitiveObjectsRef,
+    }, imports).some(value => value !== 0)) return null;
     const incoming = imports.filter(item => item.entry.kind !== "stage-prop");
     if (incoming.length && resolveStageSceneOffset({
       customModels: live.customModels, primitiveObjectsRef: current.primitiveObjectsRef,

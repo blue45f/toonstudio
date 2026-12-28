@@ -1,8 +1,8 @@
 import { readFileSync } from "node:fs";
-import { BoxGeometry, Mesh, type Object3D } from "three";
+import { BoxGeometry, Group, Mesh, type Object3D } from "three";
 import { describe, expect, it, vi } from "vitest";
 
-import { createBgCustomModelInstance, type BgCustomModelInstance } from "../workspace/background-3d-model";
+import { createBgCustomModelInstance, duplicateBgCustomModelInstance, type BgCustomModelInstance } from "../workspace/background-3d-model";
 import { createPrimitive, type BgPrimitive } from "../studio-background-3d-primitives";
 import { BG_SCENE_TEMPLATES, instantiateSceneTemplate } from "../workspace/background-3d-scene-templates";
 import { attachStudioBg3dEditorTemplateSwitchHost } from "./studio-bg3d-editor-template-switch-host";
@@ -522,6 +522,54 @@ describe("BG3D template insertion through the actual command host", () => {
       expect(result?.imports.map(item => item.entry.id)).toEqual(request.map(item => item.entry.id));
       expect(result?.templateScene(live.current)?.document.background).toMatchObject(sky);
     }
+  });
+
+  it.each(["desktop", "mobile"] as const)("%s 카페 복제본을 옮겨 둔 원고에서 교실을 원래 카페로 되돌린다", async profile => {
+    const { live, host, save, cafe, actor, stool, user, storage } = cafeScene(profile);
+    const scene = WEBTOON_STAGE_SCENES.find(item => item.id === "coffee-break");
+    if (!scene) throw new Error("카페 장면이 없습니다.");
+    const entry = webtoonStageModel("coffeehouse", profile);
+    const { root, byteLength } = await loadStageMesh(entry.assetUrl);
+    const miniature = duplicateBgCustomModelInstance(cafe);
+    miniature.position = [8, 0, -1.47];
+    miniature.scale = [0.12, 0.12, 0.12];
+    expect(miniature.stagePlacement).toBeUndefined();
+    live.current = { ...live.current, customModels: [...live.current.customModels, miniature] };
+    live.current = { ...live.current, document: save().document };
+    expect(host.addSceneTemplate("classroom")).toBe(true);
+    live.current = { ...live.current, document: save().document };
+    const wall = live.current.primitives[0];
+    const group = parseStudioBg3dTemplateInstanceNodeId(wall.id);
+    if (!group) throw new Error("교실이 없습니다.");
+    const mesh = new Group().add(root.clone());
+    mesh.scale.fromArray(miniature.scale);
+    mesh.rotation.set(...miniature.rotation);
+    mesh.position.fromArray(miniature.position);
+    const source = importSource(host, wall);
+    const cached = { root, runtimeVariant: studioBg3dModelRuntimeVariant("webgl"),
+      record: { contentHash: "sha256:" + entry.sha256, id: cafe.modelId, byteSize: byteLength } };
+    const owner = { ...source, primitiveObjectsRef: { current: new Map([[miniature.id, mesh]]) },
+      modelRootCacheRef: { current: new Map([[studioBg3dModelCacheKey(cafe.modelId, "webgl"), cached]]) } };
+    const models = planWebtoonStageScene(scene, profile, false).map(item => ({ ...item, replaceTemplateInstance: group.instanceId }));
+    const capture = () => captureStageTemplateSwitch(() => owner, group.instanceId, models);
+    const stale = capture();
+    expect(stale?.isCurrent()).toBe(true);
+    mesh.position.x = miniature.position[0] = 0;
+    live.current = { ...live.current, document: save().document };
+    expect(stale?.isCurrent()).toBe(false);
+    expect(capture()).toBeNull();
+    mesh.position.x = miniature.position[0] = 8;
+    live.current = { ...live.current, document: save().document };
+    const plan = capture();
+    if (!plan) throw new Error("복제본과 떨어진 원래 카페로 돌아갈 수 없어요.");
+    const preview = stageImportScene(source, plan, plan.imports.map(placement), undefined, [cached.record]);
+    commitStudioBg3dModelImport(source, preview, [cafe], undefined, live.current);
+    const restored = hydrateStudioBg3dDocumentToRuntime({ document: save().document, storageModelIdByAttachmentId: storage });
+    expect(restored.ok).toBe(true);
+    expect(restored.customModels.map(model => model.id)).toEqual([actor.id, stool.id, user.id, miniature.id, cafe.id]);
+    expect(restored.customModels[3].position).toEqual(miniature.position);
+    expect(restored.customModels[3].stagePlacement).toBeUndefined();
+    expect(restored.customModels[4].stagePlacement?.sceneId).toBe(scene.id);
   });
 
   it.each(["desktop", "mobile"] as const)("%s 자동 배경과 원본이 같은 소품도 교실 전환·복원 뒤 제자리에 둔다", profile => {
