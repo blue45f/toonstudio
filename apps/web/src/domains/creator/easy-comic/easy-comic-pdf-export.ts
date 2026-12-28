@@ -1,7 +1,7 @@
 import type { PdfJpegPage, PdfRenderResult } from "../export/studio-pdf-export";
 import { getEasyComicFormat, type EasyComicProject } from "./easy-comic-catalog";
 import { validateEasyComicProject } from "./easy-comic-project-schema";
-import { renderComicPanelSvg } from "./easy-comic-svg-renderer";
+import { assertEasyComicVisualDialogueFits, renderComicPanelSvg } from "./easy-comic-svg-renderer";
 
 export interface EasyComicPdfPage {
   readonly panelId: string;
@@ -26,6 +26,7 @@ function assertActive(options: EasyComicPdfOptions): void {
 /** 한 컷을 한 페이지로 담아 긴 세로 원고를 종이 한 장 크기로 줄이지 않는다. */
 export function createEasyComicPdfPages(project: EasyComicProject, assetDataUrls: Readonly<Record<string, string>> = {}): readonly EasyComicPdfPage[] {
   const validated = validateEasyComicProject(project);
+  assertEasyComicVisualDialogueFits(validated);
   const format = getEasyComicFormat(validated.formatId);
   return validated.panels.map((panel, index) => ({
     panelId: panel.id, index, width: format.panelWidth * 2, height: format.panelHeight * 2,

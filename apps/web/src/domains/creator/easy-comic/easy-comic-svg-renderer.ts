@@ -18,6 +18,7 @@ import {
   type EasyComicExpressionId,
   type EasyComicFormatId,
   type EasyComicPanel,
+  type EasyComicProject,
   type EasyComicPoseId,
   type EasyComicSpeakerSlot,
 } from "./easy-comic-catalog";
@@ -687,6 +688,22 @@ function renderSpeechBubbleSvg(layout: SmartBubbleLayout, style: EasyComicBubble
       + `</text>`,
   );
   return `<g data-bubble-style="${style}">${parts.join("")}</g>`;
+}
+
+/** True when the current visual layout would omit part of the saved dialogue. */
+export function hasEasyComicDialogueOverflow(project: EasyComicProject): boolean {
+  const { panelWidth, panelHeight } = getEasyComicFormat(project.formatId);
+  return project.panels.some((panel) => {
+    const layout = computeSmartBubbleLayout(panel.bubble, panel.shotAngle, panelWidth, panelHeight);
+    return layout.fullLineCount > layout.lines.length;
+  });
+}
+
+/** Visual export boundaries refuse to discard saved dialogue; previews remain inspectable. */
+export function assertEasyComicVisualDialogueFits(project: EasyComicProject): void {
+  if (hasEasyComicDialogueOverflow(project)) {
+    throw new Error("대사가 말풍선에 다 들어가지 않아요. 줄바꿈을 줄이거나 컷을 나눠 주세요.");
+  }
 }
 
 /** 컷 한 장을 독립된 고해상도 벡터 SVG 문자열로 렌더링한다. */

@@ -26,6 +26,7 @@ import {
   type EasyComicVfxId,
 } from "./easy-comic-vfx";
 import {
+  assertEasyComicVisualDialogueFits,
   clampNumber,
   computeSmartBubbleLayout,
   computeSpeakerMouthAnchor,
@@ -602,6 +603,7 @@ const STRIP_HEADER_H = 54;
 
 /** 모든 컷을 세로 스트립 한 장의 통합 SVG로 조립한다. */
 export function renderComicStripSvg(project: EasyComicProject, assetDataUrls: Readonly<Record<string, string>> = {}): string {
+  assertEasyComicVisualDialogueFits(project);
   const format = getEasyComicFormat(project.formatId);
   const totalWidth = format.panelWidth + STRIP_PAD * 2;
   const totalHeight = STRIP_HEADER_H + project.panels.length * (format.panelHeight + STRIP_GAP) + STRIP_PAD;
