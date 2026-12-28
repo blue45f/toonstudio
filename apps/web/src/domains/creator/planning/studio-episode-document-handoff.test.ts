@@ -80,9 +80,18 @@ describe("기존 문서의 회차 이동 계약", () => {
     const planning = createInitialStudioProjectPlanning(project.id);
     const plan = planning.plans[0];
     if (!plan) throw new Error("회차 기획이 필요합니다.");
-    writeStudioProjectPlanning(localStorage, { ...planning, plans: [plan, { ...plan, id: "다른-기획" }] });
+    const duplicate = { ...planning, plans: [plan, { ...plan, id: "다른-기획" }] };
+    const key = studioPlanningStorageKey(project.id);
+    writeStudioProjectPlanning(localStorage, planning);
+    const before = localStorage.getItem(key);
+    expect(() => writeStudioProjectPlanning(localStorage, duplicate)).toThrow();
+    expect(localStorage.getItem(key)).toBe(before);
+    // 이미 중복된 기획이 저장돼 있어도 첫 회차를 임의로 고르지 않는다.
+    const raw = JSON.stringify(duplicate);
+    localStorage.setItem(key, raw);
     const search = `?episode=${encodeURIComponent(plan.episodeId)}`;
     expect(readStudioEpisodeDocumentHandoff(localStorage, project.id, document.id, search)).toBeNull();
+    expect(localStorage.getItem(key)).toBe(raw);
     writeStudioProjectPlanning(localStorage, planning);
     expect(readStudioEpisodeDocumentHandoff(localStorage, project.id, document.id, `${search}&episode=${encodeURIComponent(plan.episodeId)}`)).toBeNull();
   });

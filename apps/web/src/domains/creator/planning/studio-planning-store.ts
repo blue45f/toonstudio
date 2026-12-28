@@ -50,14 +50,30 @@ function requireProjectId(projectId: string): string {
   return normalized;
 }
 
-function isPlanLike(value: unknown): boolean {
+function isTextList(value: unknown): boolean {
+  return Array.isArray(value) && value.every(item => typeof item === "string");
+}
+
+function isPlanLike(value: unknown): value is Pick<EpisodePlanWithSynopsis, "episodeId" | "projectId"> {
   return isRecord(value)
+    && typeof value.projectId === "string"
     && typeof value.episodeId === "string"
-    && value.episodeId.length > 0
+    && value.episodeId.trim().length > 0
     && typeof value.episodeNumber === "number"
     && Number.isFinite(value.episodeNumber)
     && typeof value.title === "string"
-    && Array.isArray(value.turningPoints);
+    && typeof value.logline === "string"
+    && typeof value.openingHook === "string"
+    && typeof value.coreConflict === "string"
+    && typeof value.cliffhanger === "string"
+    && (value.goal === undefined || typeof value.goal === "string")
+    && (value.synopsis === undefined || typeof value.synopsis === "string")
+    && (value.readerReactionMemo === undefined || typeof value.readerReactionMemo === "string")
+    && (value.emotionalArc === undefined || (isRecord(value.emotionalArc)
+      && typeof value.emotionalArc.from === "string" && typeof value.emotionalArc.to === "string"))
+    && (value.hookDesign === undefined || (isRecord(value.hookDesign)
+      && typeof value.hookDesign.lastSceneQuestion === "string" && typeof value.hookDesign.nextOpening === "string"))
+    && isTextList(value.turningPoints) && isTextList(value.characterRefs) && isTextList(value.locationRefs);
 }
 
 function isSeasonLike(value: unknown, projectId: string): boolean {
@@ -66,9 +82,9 @@ function isSeasonLike(value: unknown, projectId: string): boolean {
     && value.seasonId.length > 0
     && value.projectId === projectId
     && typeof value.title === "string"
-    && Array.isArray(value.episodeOrder)
-    && value.episodeOrder.every((entry) => typeof entry === "string")
-    && Array.isArray(value.plotArc);
+    && typeof value.goal === "string"
+    && isTextList(value.episodeOrder)
+    && isTextList(value.plotArc);
 }
 
 export function parseStudioProjectPlanning(
@@ -84,6 +100,9 @@ export function parseStudioProjectPlanning(
     || !isSeasonLike(value.season, value.projectId)
     || !Array.isArray(value.plans)
     || !value.plans.every(isPlanLike)
+    || value.plans.some(plan => plan.projectId !== value.projectId)
+    // 저장 시 같은 episodeId를 모두 교체하므로 대상이 명확할 때만 기획을 연다.
+    || new Set(value.plans.map(plan => plan.episodeId)).size !== value.plans.length
   ) {
     return null;
   }
@@ -216,6 +235,7 @@ export function saveStudioEpisodePlan(
   expected?: StudioProjectPlanningState,
 ): StudioProjectPlanningState {
   const normalizedProjectId = requireProjectId(projectId);
+  if (plan.projectId !== normalizedProjectId) throw new Error("다른 작품의 회차는 저장하지 않았어요.");
   const current = expected
     ? readStudioProjectPlanning(storage, normalizedProjectId)
     : ensureStudioProjectPlanning(storage, normalizedProjectId);
@@ -224,7 +244,6 @@ export function saveStudioEpisodePlan(
   }
   const saved: EpisodePlanWithSynopsis = Object.freeze({
     ...plan,
-    projectId: normalizedProjectId,
     revision: plan.revision + 1,
   });
   const exists = current.plans.some((entry) => entry.episodeId === plan.episodeId);

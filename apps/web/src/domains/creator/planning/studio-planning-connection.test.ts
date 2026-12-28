@@ -94,6 +94,30 @@ describe("planning surfaces connect to the project story views", () => {
     expect(storage.getItem(key)).toBeNull();
   });
 
+  it("회차 식별자가 겹쳐도 한쪽의 줄거리로 양쪽 원고를 덮어쓰지 않는다", () => {
+    const storage = new MemoryStorage();
+    const key = studioPlanningStorageKey("project-1");
+    const state = createInitialStudioProjectPlanning("project-1");
+    const first = { ...state.plans[0]!, synopsis: "잃어버린 편지" };
+    const second = { ...first, id: "별도 기획", synopsis: "보내지 못한 답장" };
+    const raw = JSON.stringify({ ...state, plans: [first, second] });
+    storage.setItem(key, raw);
+    expect(() => saveStudioEpisodePlan(storage, "project-1", { ...first, synopsis: "고친 줄거리" })).toThrow();
+    expect(storage.getItem(key)).toBe(raw);
+    expect(() => ensureStudioProjectPlanning(storage, "project-1")).toThrow();
+    expect(storage.getItem(key)).toBe(raw);
+  });
+
+  it("다른 작품에서 열린 입력을 같은 식별자의 회차에 저장하지 않는다", () => {
+    const storage = new MemoryStorage();
+    const state = ensureStudioProjectPlanning(storage, "project-1");
+    const plan = { ...state.plans[0]!, projectId: "project-2", synopsis: "다른 작품 줄거리" };
+    expect(() => saveStudioEpisodePlan(storage, "project-1", plan)).toThrow();
+    expect(readStudioProjectPlanning(storage, "project-1")).toEqual(state);
+    expect(() => saveStudioEpisodePlan(storage, "project-3", plan)).toThrow();
+    expect(storage.getItem(studioPlanningStorageKey("project-3"))).toBeNull();
+  });
+
   it.each([
     ["잘린 JSON", '{"schemaVersion":1,"plans":['],
     ["불완전한 회차", JSON.stringify({ ...createInitialStudioProjectPlanning("project-1"), plans: [{}] })],
@@ -107,6 +131,20 @@ describe("planning surfaces connect to the project story views", () => {
     expect(storage.getItem(key)).toBe(raw);
     const plan = createInitialStudioProjectPlanning("project-1").plans[0]!;
     expect(() => saveStudioEpisodePlan(storage, "project-1", plan)).toThrow("기존 회차 기획을 읽지 못해");
+    expect(storage.getItem(key)).toBe(raw);
+  });
+
+  it.each([
+    { projectId: "project-2" }, { openingHook: null }, { turningPoints: [1] },
+    { synopsis: { text: "본문" } }, { hookDesign: { lastSceneQuestion: "무슨 소리지?" } },
+  ])("초안 도구가 읽을 수 없는 회차의 본문을 그대로 둔다 %j", (patch) => {
+    const storage = new MemoryStorage();
+    const state = createInitialStudioProjectPlanning("project-1");
+    const key = studioPlanningStorageKey("project-1");
+    const raw = JSON.stringify({ ...state, plans: [{ ...state.plans[0], ...patch }] });
+    storage.setItem(key, raw);
+    expect(readStudioProjectPlanning(storage, "project-1")).toBeNull();
+    expect(() => ensureStudioProjectPlanning(storage, "project-1")).toThrow();
     expect(storage.getItem(key)).toBe(raw);
   });
 
