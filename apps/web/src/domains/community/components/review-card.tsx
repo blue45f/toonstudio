@@ -14,6 +14,9 @@ import { useApp, useHydrated } from "@/shared/lib/store";
 import { cn, relativeDate } from "@/shared/lib/utils";
 import Link from "@/shared/navigation/router-link";
 
+const MEDIA_HAIRLINE_CLASS =
+  "outline-1 -outline-offset-1 outline-black/10 dark:outline-white/10 [[data-theme=light]_&]:outline-black/10 [[data-theme=dark]_&]:outline-white/10 [[data-design-theme=contrast]_&]:outline-line-strong forced-colors:outline-[CanvasText]";
+
 const PROGRESS_TONE: Record<string, "good" | "accent" | "neutral" | "bad"> = {
   완독: "good",
   정주행중: "accent",
@@ -54,7 +57,11 @@ export function ReviewCard({
   const avatar = (
     <span
       aria-hidden="true"
-      className="grid size-8 shrink-0 place-items-center rounded-full border border-line bg-raised text-xs font-semibold text-fg"
+      data-testid="review-card-avatar"
+      className={cn(
+        "grid size-8 shrink-0 place-items-center rounded-full bg-raised text-xs font-semibold text-fg",
+        MEDIA_HAIRLINE_CLASS,
+      )}
     >
       {review.author.charAt(0)}
     </span>
@@ -64,18 +71,19 @@ export function ReviewCard({
   return (
     <article
       className={cn(
-        "ink-frame flex flex-col gap-3.5 rounded-2xl border border-line bg-card/85 p-5 transition-colors duration-150 hover:bg-card motion-reduce:transition-none",
+        "ink-frame flex flex-col gap-3.5 rounded-2xl border border-line bg-card/85 p-5 [word-break:keep-all] transition-colors duration-150 hover:bg-card motion-reduce:transition-none",
         className,
       )}
     >
       {showTitle && title ? (
         <Link
           href={`/title/${title.slug}`}
-          className="inline-flex w-fit max-w-full items-center gap-2 rounded-lg border border-line/70 bg-panel/65 px-2.5 py-1 text-xs text-fg-2 transition-colors duration-150 hover:border-line-strong hover:text-fg motion-reduce:transition-none"
+          className="inline-flex min-h-11 w-fit max-w-full items-center gap-2 rounded-lg bg-panel/75 px-3 text-xs text-fg-2 [word-break:keep-all] transition-colors duration-150 hover:bg-raised hover:text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent motion-reduce:transition-none"
         >
           <span
             aria-hidden="true"
-            className="size-3.5 shrink-0 rounded-sm border border-line/50"
+            data-testid="review-card-cover-thumb"
+            className={cn("size-4 shrink-0 rounded-sm", MEDIA_HAIRLINE_CLASS)}
             style={{ background: title.cover[0] || "var(--color-raised)" }}
           />
           <span className="truncate font-medium">{title.title}</span>
@@ -97,7 +105,7 @@ export function ReviewCard({
             type="button"
             onClick={() => setRevealed(true)}
             aria-label={t("review.spoilerRevealLabel")}
-            className="absolute inset-0 flex items-center justify-center gap-1.5 rounded-lg bg-card/75 text-xs font-medium text-fg-2 transition-colors duration-150 hover:text-fg motion-reduce:transition-none"
+            className="absolute inset-0 flex min-h-11 items-center justify-center gap-1.5 rounded-lg bg-card/75 text-xs font-medium text-fg-2 [word-break:keep-all] transition-colors duration-150 hover:text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent motion-reduce:transition-none"
           >
             <EyeOff size={14} aria-hidden="true" />
             {t("review.spoilerRevealLabel")}
@@ -107,7 +115,11 @@ export function ReviewCard({
 
       <header className="flex items-center gap-2.5 border-t border-line/70 pt-3">
         {profileHref ? (
-          <Link href={profileHref} className="shrink-0 transition-opacity duration-150 hover:opacity-80 motion-reduce:transition-none">
+          <Link
+            href={profileHref}
+            aria-label={review.author}
+            className="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-full transition-opacity duration-150 hover:opacity-80 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent motion-reduce:transition-none"
+          >
             {avatar}
           </Link>
         ) : (
@@ -118,7 +130,7 @@ export function ReviewCard({
             {profileHref ? (
               <Link
                 href={profileHref}
-                className="truncate text-xs font-medium text-fg transition-colors duration-150 hover:text-accent motion-reduce:transition-none"
+                className="inline-flex min-h-11 items-center truncate text-xs font-medium text-fg [word-break:keep-all] transition-colors duration-150 hover:text-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent motion-reduce:transition-none"
               >
                 {review.author}
               </Link>
@@ -131,7 +143,9 @@ export function ReviewCard({
               </Badge>
             ) : null}
           </div>
-          <span className="text-xs text-fg-3">{relativeDate(review.createdAt)}</span>
+          <time dateTime={review.createdAt} className="block text-xs tabular-nums text-fg-3">
+            {relativeDate(review.createdAt)}
+          </time>
         </div>
         <div className="flex items-center gap-1.5">
           <Stars value={review.rating} size="sm" />
@@ -142,16 +156,17 @@ export function ReviewCard({
       <footer className="flex items-center justify-between gap-2">
         <div className="flex flex-wrap gap-1.5">
           {review.tags.map((tag) => (
-            <span key={tag} className="rounded-md border border-line bg-panel/60 px-1.5 py-0.5 text-xs text-fg-3">
+            <span key={tag} className="rounded-md bg-panel/75 px-2 py-0.5 text-xs text-fg-2 [word-break:keep-all]">
               {tag}
             </span>
           ))}
         </div>
         <button
           type="button"
+          aria-pressed={Boolean(hydrated && liked)}
           onClick={() => toggleLike(review.id)}
           className={cn(
-            "ml-auto flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-lg px-2.5 py-1 text-xs font-medium tabular-nums transition-colors duration-150 motion-reduce:transition-none",
+            "ml-auto flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-lg px-2.5 py-1 text-xs font-medium tabular-nums [word-break:keep-all] transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent motion-reduce:transition-none",
             hydrated && liked ? "text-accent" : "text-fg-3 hover:bg-raised hover:text-fg-2",
           )}
         >
