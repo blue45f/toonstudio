@@ -203,6 +203,7 @@ export class StudioExtremeOffscreenHostBridge {
       if (this.disposed || this.activePointerId !== ev.pointerId) return;
       this.activePointerId = null;
       try { this.canvas.releasePointerCapture(ev.pointerId); } catch { /* ignore */ }
+      this.coalescer.invalidateLayout();
       const s = this.coalescer.sampleSingle(ev, this.canvas, this.viewportX, this.viewportY);
       if (this.sharedZeroCopy) this.producer.onPointerUp(s);
       else this.worker.postMessage({ type: "fallback-pointer", phase: "up", sample: { ...s } } satisfies ExtremeWorkerCommand);
@@ -212,6 +213,7 @@ export class StudioExtremeOffscreenHostBridge {
       if (this.disposed || this.activePointerId !== ev.pointerId) return;
       this.activePointerId = null;
       try { this.canvas.releasePointerCapture(ev.pointerId); } catch { /* ignore */ }
+      this.coalescer.invalidateLayout();
       const s = this.coalescer.sampleSingle(ev, this.canvas, this.viewportX, this.viewportY);
       if (this.sharedZeroCopy) this.producer.onPointerCancel(s);
       else this.worker.postMessage({ type: "fallback-pointer", phase: "cancel", sample: { ...s } } satisfies ExtremeWorkerCommand);
