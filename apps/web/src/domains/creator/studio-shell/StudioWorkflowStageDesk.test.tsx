@@ -278,10 +278,16 @@ describe("스튜디오 4단계 책상 전환기(전체 도구 모드용)", () =>
     const otherTools = screen.getByTestId<HTMLDetailsElement>("studio-stage-desk-other-tools");
     expect(otherTools.open).toBe(false);
     expect(container.querySelectorAll("details details")).toHaveLength(0);
+    expect(
+      container.querySelectorAll("span[aria-label]:not([role]), div[aria-label]:not([role])"),
+    ).toHaveLength(0);
     expect(otherTools.querySelector("summary")?.textContent).toContain("다른 단계 도구");
+    expect(otherTools.querySelector("summary")?.textContent).toContain("접힌 도구 10개");
 
     const foldedBadge = screen.getByTestId("studio-stage-desk-folded-count");
     expect(foldedBadge.textContent).toBe("10");
+    expect(foldedBadge.getAttribute("aria-hidden")).toBe("true");
+    expect(foldedBadge.getAttribute("aria-label")).toBeNull();
     expect(foldedBadge.className).toContain("tabular-nums");
     expect(screen.getByTestId("studio-stage-desk-folded-hint").textContent).toBe("콘티 · 식자 · 내보내기");
 
@@ -354,6 +360,12 @@ describe("스튜디오 4단계 책상 전환기(전체 도구 모드용)", () =>
       expect(document.activeElement).toBe(contiTab);
 
       expect(globalKeyDown).not.toHaveBeenCalled();
+
+      fireEvent.keyDown(contiTab, { key: "ArrowLeft", altKey: true });
+      fireEvent.keyDown(contiTab, { key: "ArrowLeft", metaKey: true });
+      fireEvent.keyDown(contiTab, { key: "ArrowRight", ctrlKey: true });
+      expect(contiTab.getAttribute("aria-selected")).toBe("true");
+      expect(globalKeyDown).toHaveBeenCalledTimes(3);
     } finally {
       window.removeEventListener("keydown", globalKeyDown);
     }

@@ -121,6 +121,7 @@ export function StudioWorkflowStageSwitcher({
     event: KeyboardEvent<HTMLButtonElement>,
     stageId: StudioWorkflowDeskStageId,
   ) => {
+    if (event.altKey || event.ctrlKey || event.metaKey) return;
     const nextStage = resolveNextStudioWorkflowDeskStage(stageId, event.key);
     if (!nextStage) return;
     event.preventDefault();
@@ -417,10 +418,13 @@ export function StudioWorkflowStageSwitcher({
               </span>
               <span
                 data-testid="studio-stage-desk-folded-count"
-                aria-label={bt(`접힌 도구 ${foldedToolCount}개`, `${foldedToolCount} folded tools`)}
+                aria-hidden="true"
                 className="inline-flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full bg-raised px-1.5 text-[11px] font-semibold tabular-nums text-fg-2 ring-1 ring-inset ring-line/70"
               >
                 {foldedToolCount}
+              </span>
+              <span className="sr-only">
+                {bt(`접힌 도구 ${foldedToolCount}개`, `${foldedToolCount} folded tools`)}
               </span>
             </span>
             <span
