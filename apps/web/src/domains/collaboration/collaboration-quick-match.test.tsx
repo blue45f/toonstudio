@@ -9,6 +9,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { CollaborationList } from "@toonstudio/contracts/collaboration";
 
+import { setStudioUiExperienceLevel } from "@/shared/lib/studio-ui-experience-level";
+
 import { CollaborationBoardPage } from "./CollaborationBoardPage";
 import {
   COLLABORATION_ADVANCED_SUITES,
@@ -45,12 +47,14 @@ function renderBoard(initialEntry = "/collaborate") {
 }
 
 beforeEach(() => {
+  setStudioUiExperienceLevel("simple");
   list.mockReset();
   list.mockResolvedValue({ items: [], nextCursor: null, hasMore: false, canModerate: false });
 });
 
 afterEach(() => {
   cleanup();
+  setStudioUiExperienceLevel("simple");
 });
 
 describe("collaboration-quick-match pure model", () => {
@@ -208,24 +212,33 @@ describe("CollaborationQuickMatchStrip + CollaborationBoardPage integration", ()
     expect(screen.queryByTestId("collaboration-quick-match-active-guide")).toBeNull();
   });
 
-  it("하단 협업 도구는 넷을 접어 두고, 구인 광장은 같은 모양의 한 줄 단추로 광장 보기를 연다", () => {
-    renderBoard();
+  it("하단 협업 도구는 단일 깊이 <details>에 접어 두고, 내부 4개 스위트는 중첩 <details> 없이 평탄화하며 구인 광장은 광장 보기를 연다", () => {
+    const { container } = renderBoard();
 
-    // 데이터 5개는 그대로다. 광장만 접힘 상자 대신 보기로 데려가는 단추가 된다.
+    // 데이터 5개는 그대로다. 광장만 펼침 패널 대신 보기로 데려가는 단추가 된다.
     expect(COLLABORATION_ADVANCED_SUITES).toHaveLength(5);
+    const outerDisclosure = screen.getByTestId("collab-advanced-tools-disclosure") as HTMLDetailsElement;
+    expect(outerDisclosure.tagName).toBe("DETAILS");
+    expect(outerDisclosure.open).toBe(false);
+    const countBadge = screen.getByTestId("collab-advanced-tools-count");
+    expect(countBadge.textContent).toBe("5");
+    expect(countBadge.className).toContain("tabular-nums");
+
     const hub = screen.getByTestId("collaboration-advanced-suites-hub");
-    const crewDetails = screen.getByTestId("collab-suite-disclosure-crew-planner") as HTMLDetailsElement;
-    const quoteDetails = screen.getByTestId("collab-suite-disclosure-instant-quote") as HTMLDetailsElement;
-    const huddleDetails = screen.getByTestId("collab-suite-disclosure-topic-huddle") as HTMLDetailsElement;
-    const rbacDetails = screen.getByTestId("collab-suite-disclosure-security-rbac") as HTMLDetailsElement;
-    expect(hub.querySelectorAll("details.collab-suite-disclosure")).toHaveLength(4);
+    const crewPanel = screen.getByTestId("collab-suite-disclosure-crew-planner");
+    const quotePanel = screen.getByTestId("collab-suite-disclosure-instant-quote");
+    const huddlePanel = screen.getByTestId("collab-suite-disclosure-topic-huddle");
+    const rbacPanel = screen.getByTestId("collab-suite-disclosure-security-rbac");
+    expect(hub.querySelectorAll(".collab-suite-disclosure")).toHaveLength(4);
+    expect(hub.querySelectorAll("details")).toHaveLength(0);
+    expect(container.querySelector("details details")).toBeNull();
     expect(screen.queryByTestId("collab-suite-disclosure-recruitment-plaza")).toBeNull();
 
-    expect(crewDetails.open).toBe(false);
-    expect(quoteDetails.open).toBe(false);
-    expect(huddleDetails.open).toBe(false);
-    expect(rbacDetails.open).toBe(false);
-    // 접힌 상자 안에서라도 광장을 미리 마운트하지 않는다.
+    expect(crewPanel.getAttribute("data-open")).toBe("false");
+    expect(quotePanel.getAttribute("data-open")).toBe("false");
+    expect(huddlePanel.getAttribute("data-open")).toBe("false");
+    expect(rbacPanel.getAttribute("data-open")).toBe("false");
+    // 접힌 상태에서도 광장을 미리 마운트하지 않는다.
     expect(screen.queryByTestId("plaza-spatial-floor-canvas")).toBeNull();
 
     // 한 줄 단추는 묶음 안 원래 자리(회차별 대화방과 역할별 권한 사이)에 있다.
@@ -233,14 +246,23 @@ describe("CollaborationQuickMatchStrip + CollaborationBoardPage integration", ()
     expect(plazaRow.tagName).toBe("BUTTON");
     expect(plazaRow.textContent).toContain("구인 광장");
     expect(plazaRow.textContent).toContain("급한 대타와 팀 빈자리 찾기");
-    expect(plazaRow.previousElementSibling).toBe(huddleDetails);
-    expect(plazaRow.nextElementSibling).toBe(rbacDetails);
+    expect(plazaRow.previousElementSibling).toBe(huddlePanel);
+    expect(plazaRow.nextElementSibling).toBe(rbacPanel);
     expect(screen.getAllByTestId("collab-suite-jump-recruitment-plaza")).toHaveLength(1);
 
-    fireEvent.click(screen.getByTestId("collab-suite-jump-instant-quote"));
-    expect(quoteDetails.open).toBe(true);
-    fireEvent.click(screen.getByTestId("collab-suite-jump-security-rbac"));
-    expect(rbacDetails.open).toBe(true);
+    const quoteBtn = screen.getByTestId("collab-suite-jump-instant-quote");
+    const rbacBtn = screen.getByTestId("collab-suite-jump-security-rbac");
+    expect(quoteBtn.getAttribute("aria-expanded")).toBe("false");
+    fireEvent.click(quoteBtn);
+    expect(quoteBtn.getAttribute("aria-expanded")).toBe("true");
+    expect(quotePanel.getAttribute("data-open")).toBe("true");
+    fireEvent.click(rbacBtn);
+    expect(rbacBtn.getAttribute("aria-expanded")).toBe("true");
+    expect(rbacPanel.getAttribute("data-open")).toBe("true");
+    // 모든 스위트를 펼쳐도 중첩 <details>가 생기지 않는다.
+    fireEvent.click(screen.getByTestId("collab-suite-jump-crew-planner"));
+    fireEvent.click(screen.getByTestId("collab-suite-jump-topic-huddle"));
+    expect(container.querySelector("details details")).toBeNull();
 
     fireEvent.click(plazaRow);
     expect(screen.getByTestId("collab-location").textContent).toBe("/collaborate?view=plaza");
@@ -280,7 +302,18 @@ describe("CollaborationQuickMatchStrip + CollaborationBoardPage integration", ()
     expect(shellRule).not.toMatch(/background|border-radius|box-shadow/u);
     expect(shellRule).toContain("border-top");
     const board = readFileSync(resolve(dir, "CollaborationBoardPage.tsx"), "utf8");
+    const ui = readFileSync(resolve(dir, "collaboration-ui.tsx"), "utf8");
+    const jobTile = readFileSync(resolve(dir, "JobTile.tsx"), "utf8");
+    const heroStrip = readFileSync(resolve(dir, "CollaborationVisualHeroStrip.tsx"), "utf8");
+    const marketBar = readFileSync(resolve(dir, "CollaborationMarketVisualBar.tsx"), "utf8");
+    for (const source of [board, ui, jobTile, heroStrip, marketBar]) {
+      expect(source).not.toMatch(/\b(?:transition-all|backdrop-blur)\b/u);
+      expect(source).toContain("motion-reduce:transition-none");
+    }
     expect(board).not.toMatch(/inset_0_2px/u);
+    expect(ui).toContain(
+      "outline-1 -outline-offset-1 outline-black/10 dark:outline-white/10 [[data-theme=light]_&]:outline-black/10 [[data-theme=dark]_&]:outline-white/10",
+    );
     expect(tsx).toContain("min-h-11");
     expect(tsx).toContain("[word-break:keep-all]");
     expect(tsx).toContain("tabular-nums");

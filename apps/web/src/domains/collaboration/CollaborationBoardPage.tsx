@@ -46,6 +46,10 @@ import { SCENE_NARROW } from "@/shared/components/scene/scene-breakpoint";
 import type { SceneId } from "@/shared/components/scene/scene-media";
 import { useMediaQuery } from "@/shared/hooks/use-media-query";
 import { useApp } from "@/shared/lib/store";
+import {
+  useStudioUiExperienceLevel,
+  type StudioUiExperienceLevel,
+} from "@/shared/lib/studio-ui-experience-level";
 import { cn } from "@/shared/lib/utils";
 
 const SCOPE = "domains.collaboration.CollaborationBoardPage";
@@ -109,8 +113,36 @@ const PLAZA_VIEW_ID = "collab-suite-plaza";
 const LIST_ID = "collaboration-list";
 const FILTER_SHEET_ID = "collab-filter-sheet";
 const VIEW_SWITCH_SCROLL_MARGIN = "scroll-mt-3";
+const DISCLOSURE_SUMMARY_CLASS =
+  "flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 rounded-lg px-1 text-sm font-semibold text-fg-2 transition-[color] duration-150 hover:text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent motion-reduce:transition-none [word-break:keep-all] [&::-webkit-details-marker]:hidden";
+const DISCLOSURE_CHEVRON_CLASS =
+  "shrink-0 text-fg-3 transition-transform duration-150 group-open:rotate-180 motion-reduce:transition-none";
+const ADVANCED_SUITE_HUB_ANCHORS = new Set([
+  "collaboration-advanced-suites-hub",
+  "collaboration-advanced-suites-title",
+  "collab-advanced-tools",
+]);
 /** 불러오기가 이 시간 안에 끝나지 않으면 골격을 멈추고 실패 상태로 바꾼다. */
 export const COLLABORATION_LIST_TIMEOUT_MS = 8000;
+
+function resolveTargetedAdvancedSuite(
+  hash: string,
+  params: URLSearchParams,
+): { readonly openHub: boolean; readonly suiteId: CollaborationAdvancedSuiteId | null } {
+  const normalizedHash = hash.replace(/^#/, "").trim().toLowerCase();
+  const requestedParam = (params.get("suite") || params.get("tool") || "").trim().toLowerCase();
+  for (const candidate of [normalizedHash, requestedParam]) {
+    if (!candidate) continue;
+    const matched = COLLABORATION_ADVANCED_SUITES.find(
+      (suite) =>
+        suite.id !== "recruitment-plaza" &&
+        (suite.id.toLowerCase() === candidate || suite.anchorId.toLowerCase() === candidate),
+    );
+    if (matched) return { openHub: true, suiteId: matched.id };
+    if (ADVANCED_SUITE_HUB_ANCHORS.has(candidate)) return { openHub: true, suiteId: null };
+  }
+  return { openHub: false, suiteId: null };
+}
 const FILTER_KEYS = ["role", "payType", "workMode", "status"] as const;
 // 골격의 빛 지나감은 세 번만(약 6.6초) 돌고 멈춘다. 입력 없이 끝없이 도는 움직임을 두지 않는다(그 뒤로도 회색 골격은 불러오는 동안 남는다).
 const SKELETON_STYLE = { "--animate-shimmer": "shimmer 2.2s cubic-bezier(0.4, 0, 0.2, 1) 3" } as CSSProperties;
@@ -137,6 +169,7 @@ function scrollPlazaViewIntoPlace() {
 export function CollaborationBoardPage() {
   const bt = useBilingual(SCOPE);
   useDocumentTitle(bt("구인·의뢰", "Gigs & commissions"));
+  const { level: experienceLevel, isExpert } = useStudioUiExperienceLevel();
   const userId = useApp((state) => state.userId);
   const location = useLocation();
   const [params] = useSearchParams();
@@ -156,13 +189,26 @@ export function CollaborationBoardPage() {
   const filterSheetRef = useRef<HTMLDivElement>(null);
   const filterSheetTitleId = useId();
   const activeFilterCount = FILTER_KEYS.filter((key) => { const value = params.get(key); return Boolean(value && value !== "all"); }).length;
-  const [openSuites, setOpenSuites] = useState<Readonly<Record<CollaborationAdvancedSuiteId, boolean>>>(() => ({
-    "crew-planner": false,
-    "instant-quote": false,
-    "topic-huddle": false,
-    "recruitment-plaza": false,
-    "security-rbac": false,
-  }));
+  const suiteTarget = resolveTargetedAdvancedSuite(location.hash, params);
+  const toolsContextKey = `${experienceLevel}:${suiteTarget.openHub ? "1" : "0"}:${suiteTarget.suiteId ?? ""}`;
+  const [toolsToggleOverride, setToolsToggleOverride] = useState<{
+    readonly contextKey: string;
+    readonly open: boolean;
+  } | null>(null);
+  const advancedToolsOpen =
+    toolsToggleOverride && toolsToggleOverride.contextKey === toolsContextKey
+      ? toolsToggleOverride.open
+      : isExpert || suiteTarget.openHub;
+  const [suiteOverrides, setSuiteOverrides] = useState<{
+    readonly targetId: CollaborationAdvancedSuiteId | null;
+    readonly map: Partial<Readonly<Record<CollaborationAdvancedSuiteId, boolean>>>;
+  }>(() => ({ targetId: suiteTarget.suiteId, map: {} }));
+  const isSuiteOpen = (suiteId: CollaborationAdvancedSuiteId): boolean => {
+    if (suiteOverrides.targetId === suiteTarget.suiteId && typeof suiteOverrides.map[suiteId] === "boolean") {
+      return suiteOverrides.map[suiteId];
+    }
+    return suiteTarget.suiteId === suiteId;
+  };
   const viewLabel = (key: keyof typeof views) => bt(views[key], viewsEn[key]);
   function change(key: string, value: string) {
     const next = new URLSearchParams(params); next.delete("cursor");
@@ -196,7 +242,11 @@ export function CollaborationBoardPage() {
     change("view", "plaza");
   }
   function handleToggleSuite(suiteId: CollaborationAdvancedSuiteId, open: boolean) {
-    setOpenSuites((prev) => (prev[suiteId] === open ? prev : { ...prev, [suiteId]: open }));
+    setSuiteOverrides((prev) => {
+      const baseMap = prev.targetId === suiteTarget.suiteId ? prev.map : {};
+      if (baseMap[suiteId] === open) return prev;
+      return { targetId: suiteTarget.suiteId, map: { ...baseMap, [suiteId]: open } };
+    });
   }
   // 필터 시트 안에서 Escape: 시트를 닫고 초점을 [필터]로 돌려준다.
   useEffect(() => {
@@ -257,35 +307,57 @@ export function CollaborationBoardPage() {
 
   const renderSuiteDisclosure = (
     suite: (typeof COLLABORATION_ADVANCED_SUITES)[number],
-  ) => (
-    <details
-      key={suite.id}
-      id={suite.anchorId}
-      data-testid={`collab-suite-disclosure-${suite.id}`}
-      className="collab-suite-disclosure group"
-      open={openSuites[suite.id]}
-      onToggle={(event) => handleToggleSuite(suite.id, event.currentTarget.open)}
-    >
-      <summary data-testid={`collab-suite-jump-${suite.id}`} className="min-h-11 text-left [word-break:keep-all] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
-        <span className="flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-1">
-          <span className="text-sm font-semibold text-fg">{bt(suite.labelKo, suite.labelEn)}</span>
-          <span className="text-xs font-normal text-fg-3">{bt(suite.summaryKo, suite.summaryEn)}</span>
-        </span>
-        <ChevronDown size={16} aria-hidden="true" className="shrink-0 text-fg-3 transition-transform duration-150 group-open:rotate-180 motion-reduce:transition-none" />
-      </summary>
-      <div className="collab-suite-disclosure__body">
-        {suite.id === "crew-planner" ? (
-          <CollaborationCrewDivisionPlanner onSelectRoleFilter={(role) => change("role", role)} />
-        ) : suite.id === "instant-quote" ? (
-          <CollaborationInstantQuoteMatcherSuite onApplyRoleFilter={(role) => change("role", role)} />
-        ) : suite.id === "topic-huddle" ? (
-          <CollaborationTopicSubteamHuddleSuite />
-        ) : (
-          <StudioSecurityRbacPanel />
-        )}
+  ) => {
+    const isOpen = isSuiteOpen(suite.id);
+    const panelId = `${suite.anchorId}-panel`;
+    return (
+      <div
+        key={suite.id}
+        id={suite.anchorId}
+        data-testid={`collab-suite-disclosure-${suite.id}`}
+        data-open={isOpen ? "true" : "false"}
+        className="collab-suite-disclosure"
+      >
+        <button
+          type="button"
+          data-testid={`collab-suite-jump-${suite.id}`}
+          aria-expanded={isOpen}
+          aria-controls={panelId}
+          onClick={() => handleToggleSuite(suite.id, !isOpen)}
+          className={cn(
+            "flex min-h-11 w-full cursor-pointer items-center justify-between gap-3 px-4 py-3 text-left transition-[background-color,color] duration-150 hover:bg-raised focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent motion-reduce:transition-none [word-break:keep-all]",
+            isOpen ? "rounded-t-xl" : "rounded-xl",
+          )}
+        >
+          <span className="flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-1">
+            <span className="text-sm font-semibold text-fg">{bt(suite.labelKo, suite.labelEn)}</span>
+            <span className="text-xs font-normal text-fg-3">{bt(suite.summaryKo, suite.summaryEn)}</span>
+          </span>
+          <ChevronDown
+            size={16}
+            aria-hidden="true"
+            className={cn(
+              "shrink-0 text-fg-3 transition-transform duration-150 motion-reduce:transition-none",
+              isOpen && "rotate-180",
+            )}
+          />
+        </button>
+        <div id={panelId} hidden={!isOpen} className="collab-suite-disclosure__body">
+          {isOpen ? (
+            suite.id === "crew-planner" ? (
+              <CollaborationCrewDivisionPlanner onSelectRoleFilter={(role) => change("role", role)} />
+            ) : suite.id === "instant-quote" ? (
+              <CollaborationInstantQuoteMatcherSuite onApplyRoleFilter={(role) => change("role", role)} />
+            ) : suite.id === "topic-huddle" ? (
+              <CollaborationTopicSubteamHuddleSuite />
+            ) : (
+              <StudioSecurityRbacPanel />
+            )
+          ) : null}
+        </div>
       </div>
-    </details>
-  );
+    );
+  };
   // 구인 광장 줄: 다른 보기에서는 광장 보기로 데려가는 진입, 광장 보기에서는 "지금 보는 곳" 표시(누르면 보기 전환 줄로 옮긴다).
   const renderPlazaSuiteRow = (
     suite: (typeof COLLABORATION_ADVANCED_SUITES)[number],
@@ -296,7 +368,7 @@ export function CollaborationBoardPage() {
       data-testid={`collab-suite-jump-${suite.id}`}
       aria-current={isPlazaView ? "true" : undefined}
       onClick={handleOpenPlazaView}
-      className="collab-suite-link min-h-11 text-left [word-break:keep-all] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+      className="collab-suite-link min-h-11 text-left transition-[border-color,background-color] duration-150 motion-reduce:transition-none [word-break:keep-all] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
     >
       <span className="flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-1">
         <span className="text-sm font-semibold text-fg">{bt(suite.labelKo, suite.labelEn)}</span>
@@ -307,7 +379,7 @@ export function CollaborationBoardPage() {
         : <ArrowRight size={16} aria-hidden="true" className="shrink-0 text-fg-3" />}
     </button>
   );
-  return <Container size="wide" className="gig-board py-6 sm:py-8">
+  return <Container size="wide" data-ui-experience={experienceLevel} className="gig-board py-6 sm:py-8">
     <SceneHead
       scene={isPlazaView ? "crew" : "pinboard"}
       size="strip"
@@ -344,7 +416,7 @@ export function CollaborationBoardPage() {
         <>
           <form role="search" className="mt-3 flex gap-2" onSubmit={(event) => { event.preventDefault(); change("q", String(new FormData(event.currentTarget).get("q") || "").trim()); }}>
             <div className="relative min-w-0 flex-1"><Search size={16} aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-fg-3" /><input key={params.get("q") || ""} name="q" type="search" aria-label={bt("공고 검색어", "Post search keyword")} maxLength={100} defaultValue={params.get("q") || ""} placeholder={bt("제목·작업 소개 검색", "Search titles and descriptions")} className={cn(collabInput, "peer mt-0 pl-9 pr-11")} />
-              <button className="absolute right-0 top-0 grid size-11 place-items-center rounded-xl text-fg-2 hover:text-fg focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent peer-placeholder-shown:hidden" type="submit" aria-label={bt("검색", "Search")}><ArrowRight size={17} aria-hidden="true" /></button></div>
+              <button className="absolute right-0 top-0 grid size-11 min-h-11 place-items-center rounded-xl text-fg-2 transition-colors duration-150 hover:text-fg focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent motion-reduce:transition-none peer-placeholder-shown:hidden" type="submit" aria-label={bt("검색", "Search")}><ArrowRight size={17} aria-hidden="true" /></button></div>
             {filterInMenu ? null : <button ref={filterButtonRef} type="button" aria-expanded={filtersOpen} aria-controls={FILTER_SHEET_ID} data-testid="collab-filter-toggle" onClick={() => setFiltersOpen((open) => !open)} className={cn(collabButton, "min-h-11 shrink-0 px-3", filtersOpen || activeFilterCount > 0 ? "border-accent" : "")}>
               <SlidersHorizontal size={17} aria-hidden="true" className={activeFilterCount > 0 ? "text-accent" : undefined} />
               <span>{bt("필터", "Filters")}</span>
@@ -354,8 +426,8 @@ export function CollaborationBoardPage() {
           {filtersOpen ? (
             <div id={FILTER_SHEET_ID} role="region" aria-labelledby={filterSheetTitleId} data-testid="collab-filter-sheet" ref={filterSheetRef} tabIndex={-1} className="mt-3 scroll-mt-20 rounded-2xl border border-line bg-panel px-4 pb-4 focus-visible:outline-2 focus-visible:outline-accent max-md:max-h-[65svh] max-md:overflow-y-auto max-md:overscroll-contain">
               <div className="sticky top-0 z-10 -mx-4 mb-2 flex items-center justify-between gap-2 rounded-t-2xl bg-panel py-2 pl-4 pr-2">
-                <h2 id={filterSheetTitleId} className="m-0 text-base font-semibold">{bt("필터", "Filters")}</h2>
-                <button type="button" onClick={closeFilters} className="grid size-11 place-items-center rounded-xl text-fg-2 hover:text-fg focus-visible:outline-2 focus-visible:outline-accent" aria-label={bt("닫기", "Close")}><X size={18} aria-hidden="true" /></button>
+                <h2 id={filterSheetTitleId} className="m-0 text-base font-semibold [word-break:keep-all]">{bt("필터", "Filters")}</h2>
+                <button type="button" onClick={closeFilters} className="grid size-11 min-h-11 place-items-center rounded-xl text-fg-2 transition-colors duration-150 hover:text-fg focus-visible:outline-2 focus-visible:outline-accent motion-reduce:transition-none" aria-label={bt("닫기", "Close")}><X size={18} aria-hidden="true" /></button>
               </div>
               <PictureGrid min={narrow ? "5rem" : "6.5rem"} label={bt("작업 분야로 거르기", "Filter by role")}>
                 {ROLE_FILTER_CHIPS.map((chip) => (
@@ -370,9 +442,9 @@ export function CollaborationBoardPage() {
               </PictureGrid>
               <div className="mt-4 grid grid-cols-1 gap-3 border-t border-line pt-4 sm:grid-cols-3">{([
                 ["payType", "보수 방식", COLLABORATION_PAY], ["workMode", "작업 방식", COLLABORATION_MODES], ["status", "모집 상태", COLLABORATION_STATUS],
-              ] as const).map(([key, label, options]) => <label key={key} className="text-xs font-medium text-fg-2">{bt(label, EN_LABELS[label] ?? label)}<select aria-label={bt(label, EN_LABELS[label] ?? label)} className={collabInput} value={params.get(key) || (key === "status" && view === "all" ? "open" : "all")} onChange={(event) => change(key, event.target.value)}><option value="all">{bt("전체", "All")}</option>{Object.entries(options).map(([value, text]) => <option key={value} value={value}>{bt(String(text), EN_LABELS[String(text)] ?? String(text))}</option>)}</select></label>)}</div>
+              ] as const).map(([key, label, options]) => <label key={key} className="text-xs font-medium text-fg-2 [word-break:keep-all]">{bt(label, EN_LABELS[label] ?? label)}<select aria-label={bt(label, EN_LABELS[label] ?? label)} className={collabInput} value={params.get(key) || (key === "status" && view === "all" ? "open" : "all")} onChange={(event) => change(key, event.target.value)}><option value="all">{bt("전체", "All")}</option>{Object.entries(options).map(([value, text]) => <option key={value} value={value}>{bt(String(text), EN_LABELS[String(text)] ?? String(text))}</option>)}</select></label>)}</div>
               <div className="mt-3 flex justify-end gap-2">
-                <button type="button" onClick={() => setParams(clearCollaborationQuickMatchParams(params))} className="min-h-11 rounded-lg px-2 text-sm text-fg-2 underline underline-offset-4 hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">{bt("필터 초기화", "Reset filters")}</button>
+                <button type="button" onClick={() => setParams(clearCollaborationQuickMatchParams(params))} className="min-h-11 rounded-lg px-2 text-sm text-fg-2 underline underline-offset-4 transition-colors duration-150 hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent motion-reduce:transition-none [word-break:keep-all]">{bt("필터 초기화", "Reset filters")}</button>
               </div>
             </div>
           ) : null}
@@ -387,40 +459,65 @@ export function CollaborationBoardPage() {
         params={params}
         userId={userId}
         compare={compare}
+        experienceLevel={experienceLevel}
+        isExpert={isExpert}
         onCompare={setCompare}
         onNext={(cursor) => { const next = new URLSearchParams(params); next.set("cursor", cursor); setParams(next); }}
         onResetCursor={() => clearSingleFilter("cursor")}
       />
     )}
     <details data-testid="collab-guidelines-disclosure" className="group mt-10 border-t border-line pt-2">
-      <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 rounded-lg px-1 text-sm font-semibold text-fg-2 transition-colors hover:text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent [word-break:keep-all] [&::-webkit-details-marker]:hidden">
+      <summary className={DISCLOSURE_SUMMARY_CLASS}>
         <span className="inline-flex items-center gap-1.5">
           <ShieldCheck size={15} aria-hidden="true" className="shrink-0 text-accent" />
           {bt("안전 약속 · 협업 수칙", "Safety & workflow rules")}
         </span>
-        <ChevronDown size={16} aria-hidden="true" className="shrink-0 text-fg-3 transition-transform duration-150 group-open:rotate-180 motion-reduce:transition-none" />
+        <ChevronDown size={16} aria-hidden="true" className={DISCLOSURE_CHEVRON_CLASS} />
       </summary>
       <div className="space-y-3 pb-1 pt-2">
         <p className="gig-privacy [word-break:keep-all]"><ShieldCheck size={15} aria-hidden="true" />{bt("지원 연락처 비공개 · 보수 조건 명시 · 결제 중개 없음", "Application contacts stay private · pay terms required · no payment brokering")}</p>
         <CollaborationSafety />
       </div>
     </details>
-    <section aria-labelledby="collaboration-advanced-suites-title" data-testid="collaboration-advanced-suites-hub" className="collab-suite-hub mt-10">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 id="collaboration-advanced-suites-title" className="text-lg font-semibold text-fg [word-break:keep-all]">{bt("협업 도구", "Collaboration tools")}</h2>
-        {isPlazaView ? null : <a href={`#${LIST_ID}`} className="collab-qm-jump-btn min-h-11 [word-break:keep-all] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"><ArrowUp size={14} aria-hidden="true" /><span>{bt("공고 목록으로", "Back to posts")}</span></a>}
-      </div>
-      <div className="mt-4 space-y-4">
-        {COLLABORATION_ADVANCED_SUITES.map((suite) => suite.id === "recruitment-plaza" ? renderPlazaSuiteRow(suite) : renderSuiteDisclosure(suite))}
-      </div>
-    </section>
+    <details
+      data-testid="collab-advanced-tools-disclosure"
+      className="group mt-10 border-t border-line pt-2"
+      open={advancedToolsOpen}
+      onToggle={(event) => {
+        const nextOpen = event.currentTarget.open;
+        if (nextOpen === advancedToolsOpen) return;
+        setToolsToggleOverride({ contextKey: toolsContextKey, open: nextOpen });
+      }}
+    >
+      <summary className={DISCLOSURE_SUMMARY_CLASS}>
+        <span className="inline-flex items-center gap-2">
+          <span>{bt("협업 도구", "Collaboration tools")}</span>
+          <span
+            data-testid="collab-advanced-tools-count"
+            className="rounded-full bg-raised px-2 py-0.5 text-xs font-semibold text-fg-2 tabular-nums"
+          >
+            {COLLABORATION_ADVANCED_SUITES.length}
+          </span>
+        </span>
+        <ChevronDown size={16} aria-hidden="true" className={DISCLOSURE_CHEVRON_CLASS} />
+      </summary>
+      <section aria-labelledby="collaboration-advanced-suites-title" data-testid="collaboration-advanced-suites-hub" className="pb-2 pt-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h2 id="collaboration-advanced-suites-title" className="text-base font-semibold text-fg [word-break:keep-all]">{bt("공정·견적·권한 도구", "Crew, quote & access tools")}</h2>
+          {isPlazaView ? null : <a href={`#${LIST_ID}`} className="collab-qm-jump-btn min-h-11 transition-[border-color,background-color,color] duration-150 motion-reduce:transition-none [word-break:keep-all] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"><ArrowUp size={14} aria-hidden="true" /><span>{bt("공고 목록으로", "Back to posts")}</span></a>}
+        </div>
+        <div className="mt-4 space-y-3">
+          {COLLABORATION_ADVANCED_SUITES.map((suite) => suite.id === "recruitment-plaza" ? renderPlazaSuiteRow(suite) : renderSuiteDisclosure(suite))}
+        </div>
+      </section>
+    </details>
     <details data-testid="collab-aux-links-disclosure" className="group mt-10 border-t border-line pt-2">
-      <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 rounded-lg px-1 text-sm font-semibold text-fg-2 transition-colors hover:text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent [word-break:keep-all] [&::-webkit-details-marker]:hidden">
+      <summary className={DISCLOSURE_SUMMARY_CLASS}>
         <span className="inline-flex items-center gap-2">
           <span>{bt("다음 작업 · 관련 이동", "Next steps & related pages")}</span>
           <span className="rounded-full bg-raised px-2 py-0.5 text-xs font-semibold text-fg-2 tabular-nums">5</span>
         </span>
-        <ChevronDown size={16} aria-hidden="true" className="shrink-0 text-fg-3 transition-transform duration-150 group-open:rotate-180 motion-reduce:transition-none" />
+        <ChevronDown size={16} aria-hidden="true" className={DISCLOSURE_CHEVRON_CLASS} />
       </summary>
       <div className="pb-2 pt-3">
         <p className="m-0 text-xs text-fg-3 [word-break:keep-all]">{bt("합의 후 작업실과 연재 관리로 이어집니다.", "Continue in studio and production.")}</p>
@@ -437,9 +534,9 @@ export function CollaborationBoardPage() {
 }
 function TemplateLinks() {
   const bt = useBilingual(SCOPE);
-  return <SiteDisclosure title={bt("작성 예시로 시작", "Start from an example")} icon={PenLine} badge={templates.length} className="w-full text-left">
+  return <SiteDisclosure title={bt("작성 예시로 시작", "Start from an example")} icon={PenLine} badge={<span className="tabular-nums">{templates.length}</span>} className="w-full text-left">
     <div className="flex flex-wrap gap-2">
-      {templates.map((template) => <Link key={template.kind} href={`/collaborate/new?template=${template.kind}`} className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-line bg-panel px-3.5 text-sm font-medium text-fg-2 transition-colors hover:border-accent/60 hover:text-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"><PenLine size={14} aria-hidden="true" />{bt(template.label, template.enLabel)}</Link>)}
+      {templates.map((template) => <Link key={template.kind} href={`/collaborate/new?template=${template.kind}`} className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-line bg-panel px-3.5 text-sm font-medium text-fg-2 transition-[border-color,color] duration-150 hover:border-accent/60 hover:text-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent motion-reduce:transition-none [word-break:keep-all]"><PenLine size={14} aria-hidden="true" />{bt(template.label, template.enLabel)}</Link>)}
     </div>
   </SiteDisclosure>;
 }
@@ -461,6 +558,8 @@ function CollaborationResults({
   params,
   userId,
   compare,
+  experienceLevel,
+  isExpert,
   onCompare,
   onNext,
   onResetCursor,
@@ -468,6 +567,8 @@ function CollaborationResults({
   params: URLSearchParams;
   userId: string | null;
   compare: boolean;
+  experienceLevel: StudioUiExperienceLevel;
+  isExpert: boolean;
   onCompare: (next: boolean) => void;
   onNext: (cursor: string) => void;
   onResetCursor: () => void;
@@ -478,6 +579,14 @@ function CollaborationResults({
   const [refresh, setRefresh] = useState(0); const [busy, setBusy] = useState(false);
   const [loadingMore, setLoadingMore] = useState(false);
   const [soonest, setSoonest] = useState(false);
+  const [statsToggleOverride, setStatsToggleOverride] = useState<{
+    readonly level: StudioUiExperienceLevel;
+    readonly open: boolean;
+  } | null>(null);
+  const statsOpen =
+    statsToggleOverride && statsToggleOverride.level === experienceLevel
+      ? statsToggleOverride.open
+      : isExpert;
   const byDeadline = compare && soonest;
   const listings = data && byDeadline
     ? [...data.items].sort((left, right) => deadlineKey(left) - deadlineKey(right))
@@ -550,29 +659,43 @@ function CollaborationResults({
     </div>}
     {data && <>
       <div className="gig-result-tools">
-        <p role="status" className={data.items.length ? undefined : "sr-only"}>{byDeadline
+        <p role="status" className={cn("tabular-nums [word-break:keep-all]", data.items.length ? undefined : "sr-only")}>{byDeadline
           ? bt(`불러온 공고 ${data.items.length}개 · 모집 마감일순`, `${data.items.length} loaded posts · nearest deadlines first`)
           : bt(`불러온 공고 ${data.items.length}개 · 최신 등록순`, `${data.items.length} loaded posts · newest first`)}</p>
         {data.items.length > 0 && (
           <div role="group" aria-label={bt("공고 표시 방식", "Post layout")}>
-            <button type="button" aria-pressed={!compare} onClick={() => onCompare(false)} className="min-h-11 rounded-lg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
+            <button type="button" aria-pressed={!compare} onClick={() => onCompare(false)} className="min-h-11 rounded-lg transition-colors duration-150 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent motion-reduce:transition-none [word-break:keep-all]">
               <LayoutList size={16} aria-hidden="true" />{bt("요약 보기", "Summaries")}
             </button>
-            <button type="button" aria-pressed={compare} onClick={() => onCompare(true)} className="min-h-11 rounded-lg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
+            <button type="button" aria-pressed={compare} onClick={() => onCompare(true)} className="min-h-11 rounded-lg transition-colors duration-150 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent motion-reduce:transition-none [word-break:keep-all]">
               <Table2 size={16} aria-hidden="true" />{bt("조건 비교", "Compare terms")}
             </button>
           </div>
         )}
         <div className="flex flex-wrap items-center gap-3">
-          {activeCursor ? <button type="button" onClick={onResetCursor} className="inline-flex min-h-11 items-center rounded-lg px-1 text-xs font-semibold text-fg-2 underline underline-offset-4 hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">{bt("처음 목록으로", "Back to first page")}</button> : null}
-          {data.canModerate && <Link href="/collaborate/moderation" className="inline-flex min-h-11 items-center text-accent underline">{bt("신고 검토", "Review reports")}</Link>}
+          {activeCursor ? <button type="button" onClick={onResetCursor} className="inline-flex min-h-11 items-center rounded-lg px-1 text-xs font-semibold text-fg-2 underline underline-offset-4 transition-colors duration-150 hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent motion-reduce:transition-none [word-break:keep-all]">{bt("처음 목록으로", "Back to first page")}</button> : null}
+          {data.canModerate && <Link href="/collaborate/moderation" className="inline-flex min-h-11 items-center text-accent underline transition-colors duration-150 motion-reduce:transition-none [word-break:keep-all]">{bt("신고 검토", "Review reports")}</Link>}
         </div>
       </div>
       {data.items.length > 0 ? (
-        <details data-testid="collab-stats-disclosure" className="group mb-4 border-t border-line pt-2">
-          <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 rounded-lg px-1 text-sm font-semibold text-fg-2 transition-colors hover:text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent [word-break:keep-all] [&::-webkit-details-marker]:hidden">
-            <span>{bt("공고 분포 · 조건 요약", "Listing mix summary")}</span>
-            <ChevronDown size={16} aria-hidden="true" className="shrink-0 text-fg-3 transition-transform duration-150 group-open:rotate-180 motion-reduce:transition-none" />
+        <details
+          data-testid="collab-stats-disclosure"
+          className="group mb-4 border-t border-line pt-2"
+          open={statsOpen}
+          onToggle={(event) => {
+            const nextOpen = event.currentTarget.open;
+            if (nextOpen === statsOpen) return;
+            setStatsToggleOverride({ level: experienceLevel, open: nextOpen });
+          }}
+        >
+          <summary className={DISCLOSURE_SUMMARY_CLASS}>
+            <span className="inline-flex items-center gap-2">
+              <span>{bt("공고 분포 · 조건 요약", "Listing mix summary")}</span>
+              <span className="rounded-full bg-raised px-2 py-0.5 text-xs font-semibold text-fg-2 tabular-nums">
+                {listings.length}
+              </span>
+            </span>
+            <ChevronDown size={16} aria-hidden="true" className={DISCLOSURE_CHEVRON_CLASS} />
           </summary>
           <div className="pt-2">
             <CollaborationMarketVisualBar posts={listings} />
@@ -598,9 +721,9 @@ function CollaborationResults({
               <tr>
                 <th scope="col">{bt("공고 · 작성자", "Post and author")}</th>
                 <th scope="col" aria-sort={byDeadline ? "ascending" : "none"}>
-                  <button type="button" aria-pressed={byDeadline} onClick={() => setSoonest(!soonest)} className="min-h-11 rounded-lg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
+                  <button type="button" aria-pressed={byDeadline} onClick={() => setSoonest(!soonest)} className="min-h-11 rounded-lg transition-colors duration-150 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent motion-reduce:transition-none [word-break:keep-all]">
                     {bt("마감일순", "By deadline")}
-                    <ChevronDown size={15} aria-hidden="true" />
+                    <ChevronDown size={15} aria-hidden="true" className={cn("shrink-0 transition-transform duration-150 motion-reduce:transition-none", byDeadline && "rotate-180")} />
                   </button>
                 </th>
                 <th scope="col">{bt("분야 · 유형", "Role and type")}</th>
