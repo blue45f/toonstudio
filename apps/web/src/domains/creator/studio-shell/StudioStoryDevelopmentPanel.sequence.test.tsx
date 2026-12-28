@@ -338,6 +338,44 @@ describe("여러 화 미리 짜기", () => {
     expect(stored()).toEqual(initial);
   });
 
+  it("목차에서 다른 화의 컷 수만 바꾸고 긴 기획을 줄인 뒤 다시 열어도 번호와 목표를 지킨다", async () => {
+    localStorage.setItem(key, JSON.stringify({ ...initial, chapters: [{ ...original, title: "8화" }] }));
+    show();
+    const region = await open();
+    fill("추가할 회차 수", "7");
+    fill("한 화 기본 컷 수", "10");
+    preview();
+    const first = script().value;
+    const select = () => within(region).getByRole<HTMLSelectElement>("combobox", { name: "편집할 회차" });
+    const target = (n: number) => screen.getByLabelText<HTMLInputElement>(n + "화 목표 컷 수");
+    expect(select().value).toBe("9");
+    fireEvent.change(target(15), { target: { value: "1" } });
+    expect(button("대본 7편 추가").disabled).toBe(true);
+    expect(target(15).getAttribute("aria-invalid")).toBe("true");
+    fireEvent.change(target(15), { target: { value: "16" } });
+    expect(screen.getByText("7편 · 총 76컷")).toBeTruthy();
+    expect(script().value).toBe(first);
+    expect(target(9).value).toBe("10");
+    expect(target(14).value).toBe("10");
+    fireEvent.change(select(), { target: { value: "15" } });
+    expect(button("15화 편집").getAttribute("aria-pressed")).toBe("true");
+    fireEvent.click(button("대본 보기"));
+    expect(document.activeElement?.textContent).toBe("15화 대본 편집");
+    expect(screen.getByLabelText<HTMLInputElement>("이 화의 목표 컷 수").value).toBe("16");
+    fill("이 화의 목표 컷 수", "18");
+    expect(target(15).value).toBe("18");
+    fireEvent.click(screen.getByText("편수 조절"));
+    fill("전체 편수", "5");
+    fireEvent.click(button("편수 적용"));
+    expect(screen.queryByLabelText("편집할 회차")).toBeNull();
+    expect(screen.queryByLabelText("15화 목표 컷 수")).toBeNull();
+    fireEvent.click(button("7편으로 복원"));
+    expect(select().value).toBe("13");
+    expect(target(15).value).toBe("18");
+    fireEvent.click(button("대본 7편 추가"));
+    expect(stored().chapters.slice(1).map(c => c.targetCutCount)).toEqual([10, 10, 10, 10, 10, 10, 18]);
+  });
+
   it("기존 회차와 합해 100편까지만 저장하고 꽉 찬 목록은 유지한다", async () => {
     const chapters = Array.from({ length: 97 }, (_, i) => ({ ...original, id: `chapter-${i + 1}`, title: `${i + 1}화` }));
     localStorage.setItem(key, JSON.stringify({ ...initial, chapters }));

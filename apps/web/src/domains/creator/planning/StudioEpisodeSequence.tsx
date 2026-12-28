@@ -6,7 +6,7 @@ import { useI18n } from "@/shared/lib/i18n";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { useStoryStyleAuth } from "./story-beats/use-story-style-auth";
 import {
-  episodeDisplayTitle, readLastStoryScene, storyEnding, suggestStoryDirection,
+  readLastStoryScene, storyEnding, suggestStoryDirection,
   type EpisodeSequenceDraft, type StoryContinuationSource, type StoryDirection,
 } from "./story-continuation";
 import {
@@ -20,6 +20,7 @@ import { readPlannedScripts } from "./studio-episode-continuation";
 import type { EpisodePlanWithSynopsis } from "./studio-episode-synopsis";
 import { StudioDraftCollection } from "./StudioDraftCollection";
 import { StudioSequenceLength } from "./StudioSequenceLength";
+import { StudioSequenceOutline } from "./StudioSequenceOutline";
 import { StudioStoryPanelCount } from "./StudioStoryPanelCount";
 
 const field = "mt-1 block min-h-11 w-full min-w-0 rounded-lg border border-line-strong bg-panel px-3 py-2 text-base font-normal text-fg focus-visible:outline-2 focus-visible:outline-accent sm:text-sm";
@@ -68,7 +69,8 @@ function PlanPicker({ groups, selected, onSelect }: {
     {singles.length > 0 && <button type="button" className={choice} onClick={() => onSelect(new Map([...selected, ...singles]))}>
       {t("기획이 하나인 회차 모두 선택", "Select all unambiguous plans")}
     </button>}
-    <div className="max-h-60 space-y-2 overflow-y-auto p-1">
+    <div role="group" aria-label={t("가져올 회차", "Episodes to import")}
+      className={`space-y-2 p-1 ${groups.size > 5 ? "max-h-96 overflow-y-auto" : ""}`}>
       {[...groups].map(([number, choices]) => {
         const current = choices.find(choice => choice.plan.episodeId === selected.get(number));
         return <div key={number}>
@@ -85,9 +87,14 @@ function PlanPicker({ groups, selected, onSelect }: {
               </option>)}
             </select>
           </label>
-          {current && <p className="mt-1 max-h-24 overflow-y-auto whitespace-pre-wrap text-xs leading-5 text-fg-2">
-            {current.plan.synopsis?.trim() || current.script.body}
-          </p>}
+          {current && <details key={current.plan.episodeId} className="min-w-0">
+            <summary className="min-h-11 cursor-pointer py-3 text-sm font-semibold leading-5 text-fg-2">
+              {current.script.targetCutCount
+                ? t(`${number}화 대본 확인 · 목표 ${current.script.targetCutCount}컷`, `View episode ${number} · ${current.script.targetCutCount} panels`)
+                : t(`${number}화 대본 확인`, `View episode ${number}`)}
+            </summary>
+            <p className="whitespace-pre-wrap pb-3 text-sm leading-6 text-fg">{current.script.body}</p>
+          </details>}
         </div>;
       })}
     </div>
@@ -179,10 +186,11 @@ export function StudioEpisodeSequence({ source, sourceId, projectId, available, 
   const start = rows[0]?.number ?? source.number;
   const range = t(`${start}~${start + count - 1}화`, `Episodes ${start}–${start + count - 1}`);
 
-  const selectRow = (i: number) => {
+  const selectRow = (i: number, focusEditor = window.innerWidth < 640) => {
+    if (!rows[i]) return;
     setIndex(i);
     setDiscard(null);
-    if (window.innerWidth < 640) {
+    if (focusEditor) {
       editor.current?.focus({ preventScroll: true });
       editor.current?.scrollIntoView?.({ block: "start" });
     }
@@ -216,10 +224,10 @@ export function StudioEpisodeSequence({ source, sourceId, projectId, available, 
     setDiscard(null);
     setError("");
   };
-  const edit = (patch: { title?: string; body?: string; count?: string }) => {
-    if (!review) return;
+  const edit = (patch: { title?: string; body?: string; count?: string }, target = index) => {
+    if (!review || !rows[target]) return;
     // 표시 범위 밖의 다음 회차도 아직 손대지 않은 도입이라면 연결한다.
-    setReview({ ...review, rows: editSequenceEntry(review.rows, index, patch), edited: true });
+    setReview({ ...review, rows: editSequenceEntry(review.rows, target, patch), edited: true });
     setError("");
     setDiscard(null);
   };
@@ -348,23 +356,13 @@ export function StudioEpisodeSequence({ source, sourceId, projectId, available, 
       </button>
     </div> : <>
       <p tabIndex={-1} ref={reveal} className="text-sm leading-6 text-fg-2">
-        {t("회차를 골라 대본과 컷 수를 고치세요. 앞 화의 마지막 장면을 바꾸면 아직 손대지 않은 다음 대본의 첫 줄도 이어져요.",
-          "Choose a script to edit. A new ending updates the opening of the next untouched draft.")}
+        {t("목차에서 컷 수를 바로 고치거나 제목을 눌러 대본을 여세요. 결말을 바꾸면 아직 손대지 않은 다음 화의 첫 줄도 이어져요.",
+          "Change panel counts in the outline or select a title to edit its script. A new ending updates the opening of the next untouched draft.")}
       </p>
       {!stale && <StudioSequenceLength key={count} count={count} maximum={available} retained={review.rows.length}
         start={start} onChange={resize} />}
-      <ol aria-label={t("회차별 전개", "Episode outline")} className="max-h-64 min-w-0 divide-y divide-line overflow-y-auto border-y border-line p-1">
-        {rows.map((row, i) => <li key={row.number}>
-          <button type="button" aria-pressed={i === index} onClick={() => selectRow(i)}
-            aria-label={t(`${row.number}화 편집`, `Edit episode ${row.number}`)}
-            className="grid min-h-11 w-full grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 rounded-md border-s-2 border-transparent px-2 py-2 text-start focus-visible:outline-2 focus-visible:outline-accent aria-pressed:border-accent aria-pressed:bg-accent-soft">
-            <span className="min-w-0 truncate font-semibold">{row.draft.title.trim() ? episodeDisplayTitle({ episodeNumber: row.number, title: row.draft.title }, ko) : t(`${row.number}화 제목 없음`, `Untitled episode ${row.number}`)}</span>
-            <span className="row-span-2 text-sm font-semibold tabular-nums">{issues[i] ? t("확인 필요", "Check")
-              : t(`${Number(row.count)}컷`, `${Number(row.count)} panels`)}</span>
-            <span className="line-clamp-2 text-xs leading-5 text-fg-2">{row.summary}</span>
-          </button>
-        </li>)}
-      </ol>
+      <StudioSequenceOutline rows={rows} index={index} issues={issues} ko={ko} onSelect={selectRow}
+        onCount={(i, count) => edit({ count }, i)} />
       <div className="flex flex-wrap items-center justify-between gap-2 font-semibold">
         <h4 ref={editor} tabIndex={-1} className="scroll-mt-20">{t(`${current.number}화 대본 편집`, `Edit episode ${current.number}`)}</h4>
         <span className="text-xs text-fg-2">{invalid < 0 ? t(`${rows.length}편 · 총 ${total}컷`, `${rows.length} episodes · ${total} panels`)
@@ -401,7 +399,7 @@ export function StudioEpisodeSequence({ source, sourceId, projectId, available, 
       }))} />
       {invalid >= 0 && <div role="alert" className="text-fg">
         {t(`${rows[invalid]?.number}화 · ${issues[invalid]}`, `Episode ${rows[invalid]?.number} · ${issues[invalid]}`)}
-        {invalid !== index && <button type="button" className={quiet} onClick={() => selectRow(invalid)}>{t("해당 화로 이동", "Go to episode")}</button>}
+        {invalid !== index && <button type="button" className={quiet} onClick={() => selectRow(invalid, true)}>{t("해당 화로 이동", "Go to episode")}</button>}
       </div>}
       {stale || !canAppend ? <p role="alert">{t("기준 원고나 저장 상태가 바뀌었어요. 고친 대본을 복사한 뒤 다시 열어 주세요.",
         "The source or save state changed. Copy your edits and reopen the planner.")}</p> :
