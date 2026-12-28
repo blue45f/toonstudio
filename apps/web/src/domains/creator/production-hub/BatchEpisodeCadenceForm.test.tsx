@@ -69,6 +69,9 @@ describe("BatchEpisodeCadenceForm", () => {
     expect(command.items[0]?.episodeId).toBe("episode-3");
     expect(command.items[0]?.episode?.plannedReleaseAt).toBe("2027-01-01T13:00:00.000Z");
     expect(command.items[0]?.tasks.every((task) => task.status === "draft")).toBe(true);
+    await waitFor(() => {
+      expect(screen.getByLabelText("시작 화수")).toHaveProperty("value", "6");
+    });
   });
 
   it("요일을 모두 해제하면 경고를 보여 주고 제출을 막는다", () => {
@@ -89,7 +92,7 @@ describe("BatchEpisodeCadenceForm", () => {
     expect(execute).not.toHaveBeenCalled();
   });
 
-  it("저장 실패 시 오류를 표시하고 입력값을 보존한다", async () => {
+  it("저장 실패 시 오류를 표시하고 시작 화수와 입력값을 보존한다", async () => {
     const execute = vi.fn(async () => {
       throw new Error("네트워크 오류");
     });
@@ -102,9 +105,32 @@ describe("BatchEpisodeCadenceForm", () => {
       />,
     );
 
+    expect(screen.getByLabelText("시작 화수")).toHaveProperty("value", "2");
     fireEvent.change(screen.getByLabelText("제목 규칙"), { target: { value: "연재 {n}화" } });
     fireEvent.click(screen.getByRole("button", { name: "3개 회차 일괄 생성" }));
     expect(await screen.findByRole("alert")).toBeTruthy();
     expect(screen.getByLabelText("제목 규칙")).toHaveProperty("value", "연재 {n}화");
+    expect(screen.getByLabelText("시작 화수")).toHaveProperty("value", "2");
+  });
+
+  it("execute가 false를 반환하면 시작 화수를 올리지 않는다", async () => {
+    const execute = vi.fn(async () => false);
+    render(
+      <BatchEpisodeCadenceForm
+        aggregate={makeAggregate()}
+        execute={execute}
+        canEdit
+        suggestedDate={new Date("2026-12-29T13:00:00.000Z")}
+      />,
+    );
+
+    expect(screen.getByLabelText("시작 화수")).toHaveProperty("value", "2");
+    fireEvent.click(screen.getByRole("button", { name: "3개 회차 일괄 생성" }));
+    await waitFor(() => expect(execute).toHaveBeenCalledTimes(1));
+    await waitFor(() => {
+      expect(screen.getByRole("button", { name: "3개 회차 일괄 생성" })).toHaveProperty("disabled", false);
+    });
+    expect(screen.getByLabelText("시작 화수")).toHaveProperty("value", "2");
+    expect(screen.queryByRole("alert")).toBeNull();
   });
 });

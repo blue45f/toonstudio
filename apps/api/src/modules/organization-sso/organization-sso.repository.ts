@@ -608,10 +608,10 @@ export class OrganizationSsoRepository {
         }
       }
       // 구성원 여부를 먼저 확정한다. 구성원이 아니면 행을 만들지 않고 거절한다.
-      let role: string | null = null;
+      let existingMemberRole: string | null = null;
       const membershipUserId = userId ?? existingUserId;
       if (membershipUserId) {
-        role = (await client.query<{ role: string }>(
+        existingMemberRole = (await client.query<{ role: string }>(
           `SELECT role FROM production_organization_member WHERE organization_id=$1 AND user_id=$2`,
           [provider.organization_id, membershipUserId],
         )).rows[0]?.role ?? null;
@@ -620,7 +620,7 @@ export class OrganizationSsoRepository {
         // 허용 도메인·초대·자동 가입은 조직 관리자가 임의로 만들 수 있어
         // 기존 계정 연결의 근거가 되지 못한다. 이미 이 조직 구성원인
         // 계정만 이메일 일치로 연결하고, 아니면 기존 로그인 뒤 연결을 요구한다.
-        if (!role) {
+        if (!existingMemberRole) {
           throw new OrganizationSsoLoginError(
             "account_link_required",
             "이미 가입된 이메일이에요. 기존 방식으로 로그인한 뒤 조직 초대를 수락해 주세요.",
@@ -628,15 +628,33 @@ export class OrganizationSsoRepository {
         }
         userId = existingUserId;
       }
-      if (!role) {
+      let role: string | null = existingMemberRole;
+      if (existingMemberRole === null) {
         const invite = (await client.query<{ id: string; role: string }>(
-          `SELECT id,role FROM production_organization_invite WHERE organization_id=$1 AND email=$2
+          `SELECT id,role FROM production_organization_invite WHERE organization_id=$1 AND lower(email)=lower($2)
            AND revoked_at IS NULL AND accepted_at IS NULL AND expires_at>now() FOR UPDATE`,
           [provider.organization_id, identity.email],
         )).rows[0];
         if (invite) role = invite.role;
+        if (!role && provider.auto_provision) role = "member";
+        if (!role) {
+          throw new OrganizationSsoLoginError("membership_required", "이 조직의 구성원이 아니에요. 조직 관리자에게 초대를 요청해 주세요.");
+        }
+        // 좌석 상한과 다른 이메일의 유효 대기 초대를 user·account 생성 전에 확인해 고아 행을 남기지 않는다.
+        const memberCount = (await client.query<{ count: number }>(
+          `SELECT count(*)::int count FROM production_organization_member WHERE organization_id=$1`,
+          [provider.organization_id],
+        )).rows[0].count;
+        const otherPendingInvites = (await client.query<{ count: number }>(
+          `SELECT count(*)::int count FROM production_organization_invite WHERE organization_id=$1 AND lower(email)<>lower($2)
+           AND revoked_at IS NULL AND accepted_at IS NULL AND expires_at>now()`,
+          [provider.organization_id, identity.email],
+        )).rows[0].count;
+        const limit = await resolveOrganizationMemberLimit(client, provider.organization_id);
+        if (memberCount + otherPendingInvites >= limit) {
+          throw new OrganizationSsoLoginError("membership_required", "조직 구성원 한도에 도달했어요. 조직 관리자에게 문의해 주세요.");
+        }
       }
-      if (!role && provider.auto_provision) role = "member";
       if (!role) {
         throw new OrganizationSsoLoginError("membership_required", "이 조직의 구성원이 아니에요. 조직 관리자에게 초대를 요청해 주세요.");
       }
@@ -654,25 +672,13 @@ export class OrganizationSsoRepository {
          ON CONFLICT DO NOTHING`,
         [userId, ssoAccountProvider(provider.id), identity.sub],
       );
-      const member = (await client.query<{ role: string }>(
-        `SELECT role FROM production_organization_member WHERE organization_id=$1 AND user_id=$2`,
-        [provider.organization_id, userId],
-      )).rows[0];
-      if (!member) {
-        const count = (await client.query<{ count: number }>(
-          `SELECT count(*)::int count FROM production_organization_member WHERE organization_id=$1`,
-          [provider.organization_id],
-        )).rows[0].count;
-        const limit = await resolveOrganizationMemberLimit(client, provider.organization_id);
-        if (count >= limit) {
-          throw new OrganizationSsoLoginError("membership_required", "조직 구성원 한도에 도달했어요. 조직 관리자에게 문의해 주세요.");
-        }
+      if (existingMemberRole === null) {
         await client.query(
           `INSERT INTO production_organization_member(organization_id,user_id,role) VALUES($1,$2,$3)`,
           [provider.organization_id, userId, role],
         );
         await client.query(
-          `UPDATE production_organization_invite SET accepted_at=now() WHERE organization_id=$1 AND email=$2 AND accepted_at IS NULL`,
+          `UPDATE production_organization_invite SET accepted_at=now() WHERE organization_id=$1 AND lower(email)=lower($2) AND accepted_at IS NULL`,
           [provider.organization_id, identity.email],
         );
         await client.query(
@@ -693,7 +699,7 @@ export class OrganizationSsoRepository {
         sessionVersion: session.sessionVersion,
         isNewAccount,
         organizationId: provider.organization_id,
-        role: member?.role ?? role,
+        role: existingMemberRole ?? role,
       };
     }, true);
   }

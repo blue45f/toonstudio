@@ -22,6 +22,8 @@ interface StudioExportPrimaryActionBarProps {
   readonly isExporting: boolean;
   /** 다른 내보내기가 돌고 있으면 중복 저장을 막는다. */
   readonly locked: boolean;
+  /** 문서 전체 상업 출고 권리 차단 상태(개인 백업 명시 확인이 통과되면 내려받기를 연다). */
+  readonly commercialRightsLocked?: boolean;
   readonly buttonRef: RefObject<HTMLButtonElement | null>;
   readonly onDownload: () => void;
   /** 선택적 권리 차단 게이트 판정 결과(전달 시 block / 미확인 override 상태에서 저장 버튼 차단). */
@@ -42,6 +44,7 @@ export function StudioExportPrimaryActionBar({
   activePage,
   isExporting,
   locked,
+  commercialRightsLocked = false,
   buttonRef,
   onDownload,
   rightsGate,
@@ -62,13 +65,36 @@ export function StudioExportPrimaryActionBar({
     explicitPersonalBackupAcknowledged: personalBackupAcknowledged,
     onExplicitPersonalBackupAcknowledgeChange: onPersonalBackupAcknowledgeChange,
   });
-  const effectiveGate = resolvedRights.gate;
   const effectiveAck = resolvedRights.personalBackupAcknowledged;
+  const personalBackupUnlocked =
+    resolvedRights.canSwitchMode
+    && resolvedRights.mode === "personal-backup"
+    && effectiveAck;
+  const commercialBlockActive = commercialRightsLocked && !personalBackupUnlocked;
+  const fallbackCommercialGate = useMemo<ExportRightsGateResult | null>(() => {
+    if (!commercialBlockActive || (resolvedRights.gate && resolvedRights.gate.decision !== "allow")) {
+      return null;
+    }
+    return {
+      mode: "commercial",
+      decision: "block",
+      canExport: false,
+      overrideRequired: false,
+      overrideSatisfied: false,
+      metadataStatus: "restricted",
+      checkedAssetCount: 0,
+      blockedItems: [],
+      summaryKo: "상업 출고 불가·미확인 소재가 있어 저장을 막았어요. 권리 증빙을 확인하거나 검증된 CC0 소재로 교체해 주세요.",
+      acknowledgementLabelKo: null,
+      emptyNoticeKo: null,
+    };
+  }, [commercialBlockActive, resolvedRights.gate]);
+  const effectiveGate = fallbackCommercialGate ?? resolvedRights.gate;
   const gateBlocked = effectiveGate
     ? effectiveGate.decision === "block"
       || (effectiveGate.decision === "require-override" && !effectiveAck)
     : false;
-  const effectiveLocked = locked || gateBlocked;
+  const effectiveLocked = locked || gateBlocked || commercialBlockActive;
   const hasGateDescription = Boolean(
     effectiveGate
       && (effectiveGate.decision === "block"

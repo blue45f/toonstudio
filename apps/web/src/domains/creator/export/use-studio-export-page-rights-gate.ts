@@ -1,5 +1,6 @@
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 
+import { loadSerialReverseAssetCache } from "../assets/serial-reverse-asset-store";
 import type { PageState } from "../project/page-state";
 import type { El } from "../studio-element-model";
 import type { StudioExportPreviewPageLike } from "./studio-export-composite-preview";
@@ -65,15 +66,35 @@ export function useStudioExportPageRightsGate({
   onExplicitPersonalBackupAcknowledgeChange,
 }: UseStudioExportPageRightsGateInput): UseStudioExportPageRightsGateState {
   const isExplicit = explicitGate !== undefined;
+  const [serialCacheVersion, setSerialCacheVersion] = useState(0);
+  const hasActivePageElements = !isExplicit && Boolean(activePage?.elements.length);
+
+  useEffect(() => {
+    if (!hasActivePageElements) return;
+    let cancelled = false;
+    void loadSerialReverseAssetCache()
+      .then(() => {
+        if (!cancelled) {
+          setSerialCacheVersion((version) => version + 1);
+        }
+      })
+      .catch(() => {
+        // 콜드 세션에서 로컬 KV를 열지 못해도 동기 페이지 요소 수집을 그대로 유지한다.
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [hasActivePageElements, activePage?.id]);
 
   const collectedAssets = useMemo(() => {
     if (isExplicit || !activePage || activePage.elements.length === 0) {
       return [];
     }
+    void serialCacheVersion;
     return collectDocumentRightsAssets({
       pages: [toRightsInspectionPage(activePage)],
     }).assets;
-  }, [isExplicit, activePage]);
+  }, [isExplicit, activePage, serialCacheVersion]);
 
   const commercialCheck = useMemo(() => {
     if (isExplicit || collectedAssets.length === 0) return null;
@@ -87,8 +108,10 @@ export function useStudioExportPageRightsGate({
   const blockedSignature = useMemo(() => {
     if (!hasAutoRestrictions || !commercialCheck) return "";
     const pageKey = activePage?.id ?? "";
-    const assetIds = commercialCheck.blockedItems.map((item) => item.assetId).join(",");
-    return `${pageKey}|${assetIds}`;
+    const blockedKeys = commercialCheck.blockedItems
+      .map((item) => `${item.assetId}:${item.licenseCode}`)
+      .join(",");
+    return `${pageKey}|${blockedKeys}`;
   }, [hasAutoRestrictions, commercialCheck, activePage?.id]);
 
   const [selection, setSelection] = useState<AutoModeSelectionState>({
@@ -134,12 +157,15 @@ export function useStudioExportPageRightsGate({
     });
   }, [hasAutoRestrictions, commercialCheck, activeMode, collectedAssets, activeAcknowledged]);
 
+  const effectiveGate = isExplicit ? (explicitGate ?? null) : autoGate;
+  const effectiveAck = isExplicit ? explicitPersonalBackupAcknowledged : activeAcknowledged;
+
   const recordOverrideAuditIfNeeded = useCallback(() => {
-    if (isExplicit || !autoGate) return;
-    if (autoGate.decision === "require-override" && activeAcknowledged) {
-      recordExportRightsOverrideAudit(autoGate);
+    if (!effectiveGate) return;
+    if (effectiveGate.decision === "require-override" && effectiveAck) {
+      recordExportRightsOverrideAudit(effectiveGate);
     }
-  }, [isExplicit, autoGate, activeAcknowledged]);
+  }, [effectiveGate, effectiveAck]);
 
   if (isExplicit) {
     return {

@@ -37,6 +37,7 @@ function checkbox(name: string | RegExp): HTMLInputElement {
 
 afterEach(() => {
   cleanup();
+  window.localStorage.clear();
 });
 
 describe("StudioExportBookLayoutSection — 책 구성", () => {
@@ -132,5 +133,45 @@ describe("StudioExportBookLayoutSection — 책 구성", () => {
 
     fireEvent.click(screen.getByTestId("export-book-open-hotspot-editor"));
     expect(await screen.findByTestId("picture-book-hotspot-editor")).toBeTruthy();
+  });
+
+  it("그림책 핫스팟 편집 내용을 프리셋별 localStorage에 저장하고 닫았다 열거나 재마운트해도 유지한다", async () => {
+    const view = render(<Harness initial={{ ...DEFAULT_STUDIO_BOOK_LAYOUT_SPEC, enabled: true, presetId: "square-210" }} />);
+
+    fireEvent.click(screen.getByTestId("export-book-open-hotspot-editor"));
+    expect(await screen.findByTestId("picture-book-hotspot-editor")).toBeTruthy();
+
+    // 새 핫스팟을 추가하고 자막 대체 텍스트를 수정한다.
+    fireEvent.click(screen.getByRole("button", { name: "핫스팟 추가" }));
+    expect(screen.getByTestId("hotspot-box-hs-2")).toBeTruthy();
+    fireEvent.change(screen.getByLabelText("자막 대체 텍스트"), {
+      target: { value: "창문 너머 별빛이 반짝여요." },
+    });
+
+    const rawStored = window.localStorage.getItem("toonstudio:picture-book-hotspots:square-210");
+    expect(rawStored).toContain("창문 너머 별빛이 반짝여요.");
+
+    // 핫스팟 편집기를 닫았다 다시 열어도 수정한 핫스팟이 유지된다.
+    fireEvent.click(screen.getByRole("button", { name: "핫스팟 편집기 닫기" }));
+    expect(screen.queryByTestId("picture-book-hotspot-editor")).toBeNull();
+    fireEvent.click(screen.getByTestId("export-book-open-hotspot-editor"));
+    expect(await screen.findByTestId("hotspot-box-hs-2")).toBeTruthy();
+    fireEvent.click(screen.getByTestId("hotspot-box-hs-2"));
+    expect((screen.getByLabelText("자막 대체 텍스트") as HTMLInputElement).value).toBe("창문 너머 별빛이 반짝여요.");
+
+    // 컴포넌트 전체를 언마운트했다가 다시 마운트해도 localStorage에서 복원된다.
+    view.unmount();
+    render(<Harness initial={{ ...DEFAULT_STUDIO_BOOK_LAYOUT_SPEC, enabled: true, presetId: "square-210" }} />);
+    fireEvent.click(screen.getByTestId("export-book-open-hotspot-editor"));
+    expect(await screen.findByTestId("hotspot-box-hs-2")).toBeTruthy();
+  });
+
+  it("localStorage의 그림책 핫스팟 JSON이 손상되었어도 기본 그래프로 안전하게 폴백한다", async () => {
+    window.localStorage.setItem("toonstudio:picture-book-hotspots:square-210", "{corrupt-json");
+    render(<Harness initial={{ ...DEFAULT_STUDIO_BOOK_LAYOUT_SPEC, enabled: true, presetId: "square-210" }} />);
+
+    fireEvent.click(screen.getByTestId("export-book-open-hotspot-editor"));
+    expect(await screen.findByTestId("picture-book-hotspot-editor")).toBeTruthy();
+    expect(screen.getByTestId("hotspot-box-hs-door")).toBeTruthy();
   });
 });

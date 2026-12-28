@@ -54,7 +54,7 @@ export async function resolveOrganizationMemberLimitDetail(
   organizationId: string,
   options: ResolveOrganizationMemberLimitOptions = {},
 ): Promise<OrganizationMemberLimitResolution> {
-  const billingMode = options.billingMode ?? (await getAppConfig()).billingMode;
+  const billingMode = options.billingMode ?? (await getAppConfig(client)).billingMode;
   const result = await client.query<TeamSubscriptionSeatRow>(
     `SELECT status, "tierId", "seatCount"
      FROM team_subscription

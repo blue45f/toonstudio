@@ -1810,7 +1810,7 @@ export function StudioExportMenuPanel({
         {renderAdditionalExports?.(packageContext)}
       </StudioExportSection>
       </StudioExportBasicOptions>
-      {onDownloadCurrentPage ? <StudioExportPrimaryActionBar exportFormat={exportFormat} exportTransparent={exportTransparent} activePage={activePreviewPage} isExporting={isExporting} locked={packageContext.busy || rightsGate.blocked} buttonRef={downloadRef} onDownload={selectedPreset && inferStudioExportDestination({ exportPresetId, exportFormat, geometryPresetId, geometryDpi }) === "webtoon" ? () => void runPresetSliceExport(pageCount > 1 ? "all" : "current", "fresh") : onDownloadCurrentPage} /> : null}
+      {onDownloadCurrentPage ? <StudioExportPrimaryActionBar exportFormat={exportFormat} exportTransparent={exportTransparent} activePage={activePreviewPage} isExporting={isExporting} locked={packageContext.busy} commercialRightsLocked={rightsGate.blocked} buttonRef={downloadRef} onDownload={selectedPreset && inferStudioExportDestination({ exportPresetId, exportFormat, geometryPresetId, geometryDpi }) === "webtoon" ? () => void runPresetSliceExport(pageCount > 1 ? "all" : "current", "fresh") : onDownloadCurrentPage} /> : null}
     </div>
   );
 }
