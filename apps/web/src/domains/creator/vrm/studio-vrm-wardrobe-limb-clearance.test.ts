@@ -54,17 +54,19 @@ function sleeveRadius(parts: readonly GarmentPart[], bone: string): number {
 }
 
 describe("워드로브 부위별 실측 클리어런스", () => {
-  it("한쪽 아래팔만 잰 로브는 그쪽 손이 보이고 양쪽 소맷단에 금색 테가 맞는다", () => {
-    const limbs = measuredLimbs({ lowerArm: 0.043 });
+  it.each(["left", "right"] as const)("%s 쪽만 재도 로브 양쪽의 벌어짐 비율과 소맷단 테가 맞는다", (side) => {
+    const limbs = measuredLimbs({ lowerArm: 0.063 });
+    const missing = side === "left" ? "right" : "left";
     const parts = buildGarmentParts("robe", {
-      ...FALLBACK_WARDROBE_METRICS, limbs: { ...limbs, right: { ...limbs.right, lowerArm: null } },
+      ...FALLBACK_WARDROBE_METRICS, limbs: { ...limbs, [missing]: { ...limbs[missing], lowerArm: null } },
     });
-    for (const [bone, ratio] of [["leftLowerArm", 1.41], ["rightLowerArm", 1.7]] as const) {
+    expect(sleeveRadius(parts, `${side}LowerArm`)).toBeGreaterThan(sleeveRadius(parts, `${missing}LowerArm`));
+    for (const bone of ["leftLowerArm", "rightLowerArm"]) {
       const sleeve = parts.find(p => p.bone === bone && p.shape.kind === "cylinder")?.shape;
       const trim = parts.find(p => p.bone === bone && p.shape.kind === "torus")?.shape;
       if (sleeve?.kind !== "cylinder" || trim?.kind !== "torus") throw new Error("소매와 금색 테가 모두 필요합니다.");
       const end = Math.max(sleeve.rTop, sleeve.rBottom);
-      expect(end / sleeveRadius(parts, bone)).toBeCloseTo(ratio, 5);
+      expect(end / sleeveRadius(parts, bone)).toBeCloseTo(1.41, 5);
       expect(trim.r).toBeCloseTo(end, 5);
     }
   });

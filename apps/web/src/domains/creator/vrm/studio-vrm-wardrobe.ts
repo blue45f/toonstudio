@@ -1302,8 +1302,7 @@ export function buildGarmentParts(
       const measured = m.limbs?.[s].lowerArm;
       const wrist = measured ? fittedLimbCuffRadius(measured, radius, coverage, cut.clearanceM * limbEaseFactor * f)
         : Math.min(radius, Math.max(0.022, m.lowerArm[s].len * 0.116) + limbClearance);
-      // 로브는 팔의 실제 둘레를 잰 쪽만 소매를 덜 벌려 손을 보인다. 골격으로 추정한 소매는 넓은 종 모양을 유지한다.
-      const cuff = robe ? radius * (measured ? 1.41 : 1.7) : wrist;
+      const cuff = robe ? radius * 1.41 : wrist;
       parts.push(limbSleeve(lower, m.lowerArm[s], { coverage, r: radius, flare: cuff / radius, roughness }));
       if (robe || steel) parts.push({
         bone: lower, shape: { kind: "torus", r: cuff, tube: 0.0055 }, align: m.lowerArm[s].axis,
