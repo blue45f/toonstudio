@@ -433,7 +433,7 @@
     "fuse.js": "7.5.0",
     "google-auth-library": "^11.4.1",
     "harfbuzzjs": "1.6.4",
-    "html-to-image": "^1.11.13",
+    "html-to-image": "^2.3.7",
     "image-js": "^1.7.1",
     "js-base64": "^3.9.11",
     "konva": "^10.14.0",
