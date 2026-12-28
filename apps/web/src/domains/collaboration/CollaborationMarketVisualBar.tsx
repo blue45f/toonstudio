@@ -165,7 +165,7 @@ export function CollaborationMarketVisualBar({
     <div
       data-testid="collaboration-market-visual-bar"
       aria-label={bt("공고 구성 및 협업 조건 분포 시각화", "Listing mix and collaboration terms visual")}
-      className={cn("mb-4 rounded-2xl border border-line bg-card/85 p-3.5 sm:p-4", className)}
+      className={cn("mb-4 rounded-2xl border border-line bg-card p-3.5 sm:p-4 [word-break:keep-all]", className)}
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex flex-wrap items-center gap-2 text-xs">
@@ -197,7 +197,7 @@ export function CollaborationMarketVisualBar({
             data-testid="collaboration-market-audio-btn"
             aria-pressed={speaking}
             onClick={handleAudioPulse}
-            className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-line bg-panel px-3 py-1.5 text-xs font-semibold text-fg-2 transition-colors hover:border-accent hover:text-fg focus-visible:outline-2 focus-visible:outline-accent motion-reduce:transition-none"
+            className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-line bg-panel px-3 py-1.5 text-xs font-semibold text-fg-2 transition-[border-color,color,background-color] duration-150 hover:border-accent hover:text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent motion-reduce:transition-none [word-break:keep-all]"
           >
             <Volume2 size={14} aria-hidden="true" />
             {speaking ? bt("브리핑 정지", "Stop brief") : bt("공고 요약 듣기", "Listen mix")}
@@ -233,7 +233,7 @@ export function CollaborationMarketVisualBar({
           <li key={seg.id} className="inline-flex items-center gap-1.5 tabular-nums">
             <span aria-hidden="true" className={cn("size-2 rounded-full", seg.dot)} />
             <span>{seg.label}</span>
-            <strong className="text-fg">{seg.count}</strong>
+            <strong className="font-semibold text-fg tabular-nums">{seg.count}</strong>
           </li>
         ))}
       </ul>

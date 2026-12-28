@@ -1,6 +1,8 @@
 import { Headphones, Play, X } from "lucide-react";
 import { useState } from "react";
 
+import { COLLAB_MEDIA_HAIRLINE_FRAME } from "./collaboration-ui";
+
 import {
   GEMINI_ULTRA_STUDIO_CRAFT_8,
   STUDIO_CRAFT_AUDIOVISUAL_PRESETS_6,
@@ -62,7 +64,7 @@ const COLLAB_AUDIO_GUIDES: readonly {
 ];
 
 const AUDIO_BTN_BASE =
-  "inline-flex min-h-11 min-w-11 cursor-pointer items-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-semibold transition-colors duration-150 motion-reduce:transition-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent [word-break:keep-all]";
+  "inline-flex min-h-11 min-w-11 cursor-pointer items-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-semibold transition-[background-color,border-color,color] duration-150 motion-reduce:transition-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent [word-break:keep-all]";
 
 export function CollaborationVisualHeroStrip({
   variant = "board",
@@ -209,7 +211,7 @@ export function CollaborationVisualHeroStrip({
         disclosureCount={3}
       >
         <div className="grid items-center gap-3 sm:grid-cols-[minmax(0,220px)_minmax(0,1fr)]">
-          <div className="overflow-hidden rounded-lg border border-line bg-card">
+          <div className={`overflow-hidden rounded-lg bg-card ${COLLAB_MEDIA_HAIRLINE_FRAME}`}>
             <img
               src={COLLAB_CRAFT_ART.src}
               alt={pick(COLLAB_CRAFT_ART.titleKo, COLLAB_CRAFT_ART.titleEn)}
@@ -261,7 +263,7 @@ export function CollaborationVisualHeroStrip({
               <span className="font-semibold text-fg">
                 {pick(activeGuide.titleKo, activeGuide.titleEn)}
               </span>
-              <span className="rounded-md border border-line bg-card px-2 py-0.5 font-mono text-[11px] text-accent tabular-nums">
+              <span className="rounded-md bg-raised px-2 py-0.5 font-mono text-[11px] text-accent tabular-nums">
                 {pick(activeGuide.badgeKo, activeGuide.badgeEn)}
               </span>
             </div>
