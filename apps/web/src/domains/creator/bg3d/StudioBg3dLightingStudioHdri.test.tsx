@@ -49,7 +49,7 @@ function renderStudio(overrideLighting?: StudioBg3dLightingSettings) {
     onLinkHdriWeatherPreset,
   };
   const view = render(<StudioBg3dLightingStudio {...props} />);
-  return { view, onUpdateLighting, onUpdateExposure, onCommitLightingHistory, onApplyHdriSunTime, onLinkHdriWeatherPreset };
+  return { view, props, onUpdateLighting, onUpdateExposure, onCommitLightingHistory, onApplyHdriSunTime, onLinkHdriWeatherPreset };
 }
 
 describe("StudioBg3dLightingStudio HDRI gallery", () => {
@@ -216,6 +216,82 @@ describe("StudioBg3dLightingStudio HDRI gallery", () => {
         useAsBackground: false,
       },
     });
+  });
+
+  it("환경 네 가지를 인물 미리보기와 이름으로 보여 주고 이미지 오류가 나도 선택할 수 있다", () => {
+    const { onUpdateLighting, onCommitLightingHistory } = renderStudio({
+      ...daylight.lighting,
+      environment: { source: "procedural", assetId: null, intensity: 0.7, rotationDegrees: 42, useAsBackground: true },
+    });
+    screen.getByTestId("bg3d-lighting-studio").setAttribute("open", "");
+    const section = within(screen.getByTestId("bg3d-hdri-environment-controls"));
+    expect(section.queryByTestId("bg3d-hdri-portrait-intensity")).toBeNull();
+    expect(section.getAllByRole("button")).toHaveLength(4);
+    for (const asset of [null, ...STUDIO_BG3D_HDRI_ENVIRONMENT_ASSETS]) {
+      const id = asset?.id ?? "procedural";
+      const card = section.getByTestId(`bg3d-hdri-map-${id}`);
+      expect(card.textContent).toBe(asset?.labelKo ?? "장면 하늘");
+      expect(card.getAttribute("aria-pressed")).toBe(String(asset === null));
+      const image = card.querySelector("img");
+      if (!image) throw new Error(`${id} 인물 미리보기가 없습니다.`);
+      const url = "/assets/3d/toonstudio-props/workshop/gallery-runner.png";
+      expect(image.getAttribute("src")).toBe(url);
+      expect(image.getAttribute("alt")).toBe("");
+      expect(image.getAttribute("loading")).toBe("lazy");
+      expect(image.style.filter).toContain("contrast");
+      const file = readFileSync(resolve(PUBLIC_ROOT, url.slice(1)));
+      expect(file.toString("ascii", 1, 4)).toBe("PNG");
+      expect([file.readUInt32BE(16), file.readUInt32BE(20)]).toEqual([800, 510]);
+      card.focus();
+      expect(document.activeElement).toBe(card);
+      fireEvent.error(image);
+      expect(card.querySelector("img")).toBeNull();
+    }
+    fireEvent.click(section.getByTestId("bg3d-hdri-map-procedural"));
+    expect(onCommitLightingHistory).not.toHaveBeenCalled();
+    fireEvent.click(section.getByRole("button", { name: "실내 · 낮 HDRI 환경광 맵 선택" }));
+    expect(onUpdateLighting).toHaveBeenCalledExactlyOnceWith({
+      environment: { source: "hdri", assetId: "combination-room", intensity: 0.7, rotationDegrees: 42, useAsBackground: true },
+    });
+    expect(onCommitLightingHistory).toHaveBeenCalledOnce();
+  });
+
+  it.each([
+    { assetId: "combination-room", intensity: 0.35 },
+    { assetId: "cobblestone-street-night", intensity: 0.25 },
+    { assetId: "konigsallee", intensity: 0.45 },
+  ] as const)("$assetId 인물용 밝기는 요청할 때만 환경광 세기 하나를 바꾸고 이력을 한 번 남긴다", ({ assetId, intensity }) => {
+    const environment = { source: "hdri", assetId, intensity: 1.2, rotationDegrees: 105, useAsBackground: true } as const;
+    const {
+      view, props, onUpdateLighting, onCommitLightingHistory, onUpdateExposure, onApplyHdriSunTime, onLinkHdriWeatherPreset,
+    } = renderStudio({ ...daylight.lighting, environment });
+    screen.getByTestId("bg3d-lighting-studio").setAttribute("open", "");
+    const section = within(screen.getByTestId("bg3d-hdri-environment-controls"));
+    const slider = section.getByLabelText("HDRI 환경광 세기", { selector: "input" });
+    expect(slider.getAttribute("aria-valuetext")).toBe("1.20×");
+    const apply = section.getByRole("button", { name: `인물용 밝기 맞추기 ${intensity.toFixed(2)}×` });
+    view.rerender(<StudioBg3dLightingStudio {...props} disabled />);
+    for (const button of section.getAllByRole("button")) {
+      expect(button.hasAttribute("disabled")).toBe(true);
+      fireEvent.click(button);
+    }
+    expect(onUpdateLighting).not.toHaveBeenCalled();
+    expect(onCommitLightingHistory).not.toHaveBeenCalled();
+
+    view.rerender(<StudioBg3dLightingStudio {...props} />);
+    fireEvent.click(apply);
+    const adjusted = { ...environment, intensity };
+    expect(onUpdateLighting).toHaveBeenCalledExactlyOnceWith({ environment: adjusted });
+    expect(onCommitLightingHistory).toHaveBeenCalledOnce();
+    view.rerender(<StudioBg3dLightingStudio {...props} lighting={{ ...props.lighting, environment: adjusted }} />);
+    expect(slider.getAttribute("aria-valuetext")).toBe(`${intensity.toFixed(2)}×`);
+    expect(apply.hasAttribute("disabled")).toBe(true);
+    fireEvent.click(apply);
+    expect(onUpdateLighting).toHaveBeenCalledOnce();
+    expect(onCommitLightingHistory).toHaveBeenCalledOnce();
+    expect(onUpdateExposure).not.toHaveBeenCalled();
+    expect(onApplyHdriSunTime).not.toHaveBeenCalled();
+    expect(onLinkHdriWeatherPreset).not.toHaveBeenCalled();
   });
 
   it("renders StudioBg3dSceneCompositionPresetPanel with 16 genre packs, Creator Bundle badges, and mounts in StudioBg3dViewPanelContent", () => {

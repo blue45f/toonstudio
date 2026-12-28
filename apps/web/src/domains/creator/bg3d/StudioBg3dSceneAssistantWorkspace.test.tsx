@@ -948,3 +948,24 @@ describe("StudioBg3dSceneAssistantWorkspace", () => {
     }
   });
 });
+
+it("간편 구도에서 거리 조명을 적용해도 인물 배치와 하늘은 바꾸지 않는다", () => {
+  const scene = DEFAULT_STUDIO_BG3D_SCENE_DOCUMENT;
+  const current = { assetId: null, source: "procedural" as const, rotationDegrees: 35, intensity: 1.1, useAsBackground: false };
+  const host = createHost({
+    primitives: [{ id: "street" }],
+    sceneBaseDocument: { ...scene, lighting: { ...scene.lighting, environment: current } },
+    updateLightingSettings: vi.fn(), updateBackgroundSettings: vi.fn(), finishLtDocumentGesture: vi.fn(),
+  });
+  render(<StudioBg3dSceneAssistantWorkspace h={host} onOpenProfessional={vi.fn()} />);
+  fireEvent.click(screen.getByRole("button", { name: "3. 구도 잡기" }));
+  fireEvent.click(screen.getByTestId("bg3d-hdri-map-cobblestone-street-night"));
+  const chosen = { ...current, source: "hdri" as const, assetId: "cobblestone-street-night" as const };
+  expect(host.updateLightingSettings).toHaveBeenCalledExactlyOnceWith({ environment: chosen });
+  expect(host.finishLtDocumentGesture).toHaveBeenCalledOnce();
+  expect(host.updateBackgroundSettings).not.toHaveBeenCalled();
+  expect(host.applyCameraPreset).not.toHaveBeenCalled();
+  expect(host.setTransformMode).not.toHaveBeenCalled();
+  const next = { ...scene, lighting: { ...scene.lighting, environment: chosen } };
+  expect(readAssistantHostSnapshot({ ...host, sceneBaseDocument: next })).not.toBe(readAssistantHostSnapshot(host));
+});

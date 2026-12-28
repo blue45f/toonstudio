@@ -9,7 +9,8 @@ type DirectionFit = Pick<StudioBg3dDirectionalShadowFit, "position" | "target">;
 type Vec3 = readonly [number, number, number];
 
 export interface StageLightHost extends StageDialogueHost, Pick<StudioBg3dSceneAssistantHost,
-  "sceneBaseDocument" | "viewportApiRef" | "primitiveObjectsRef" | "immersiveSceneActive"> {
+  "sceneBaseDocument" | "viewportApiRef" | "primitiveObjectsRef" | "immersiveSceneActive"
+  | "updateLightingSettings" | "finishLtDocumentGesture" | "physicsInteractionLocked"> {
   readonly keyShadowFit?: DirectionFit;
   readonly fillShadowFit?: DirectionFit;
   readonly cameraNavigation?: Pick<StudioBg3dCameraNavigation, "readLiveView">;

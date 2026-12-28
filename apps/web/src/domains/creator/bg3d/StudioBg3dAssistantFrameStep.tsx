@@ -10,6 +10,7 @@ import {
   type StudioBg3dWebtoonAtmospherePreset,
   type StudioBg3dWebtoonAtmospherePresetId,
 } from "./studio-bg3d-lighting-studio";
+import { StudioStageReflectionLighting } from "./StudioBg3dHdriEnvironmentControls";
 import { StudioStageLightingPlan } from "./StudioStageLightingPlan";
 import type { StageLightHost } from "./studio-stage-light-plan";
 import { STUDIO_BG3D_ASSISTANT_CAMERA_PRESETS } from "./studio-bg3d-scene-assistant";
@@ -167,6 +168,8 @@ export function StudioBg3dAssistantFrameStep({
           )}
         </section>
       ) : null}
+
+      {lightingHost && <StudioStageReflectionLighting h={lightingHost} busy={busy} />}
 
       <section className="scene-assistant__camera-tune" aria-label="카메라 간단 조정">
         <div><strong>거리 미세 조정</strong><small>장면을 더 가깝게 또는 넓게 봐요.</small></div>
