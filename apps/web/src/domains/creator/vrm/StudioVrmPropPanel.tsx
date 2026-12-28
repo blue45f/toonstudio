@@ -1,4 +1,4 @@
-import { ChevronDown, Compass, RotateCcw, ScanSearch, Search, Trash2, Undo2 } from "lucide-react";
+import { Compass, RotateCcw, ScanSearch, Trash2, Undo2 } from "lucide-react";
 import { useEffect, useId, useRef, useState, type KeyboardEvent, type RefObject } from "react";
 
 import { STUDIO_FOCUS_RING } from "../studio-panel-ui";
@@ -8,7 +8,8 @@ import { frozenStatus5Text } from "../status-i18n/studio-viewport-chrome-status-
 import { useStudioVrmBilingual } from "./studio-vrm-i18n";
 import { HAIR_CLIP_ANCHORS, primaryPropAnchor } from "./studio-vrm-prop-anchors";
 import { studioVrmHairClipCopy } from "./studio-vrm-hair-clip-copy";
-import { getStudioVrmHairClip } from "./studio-vrm-hair-clips";
+import { StudioVrmPropCatalog, type PendingSceneChoice } from "./StudioVrmPropCatalog";
+import { isStudioSceneOnlyProp } from "./studio-vrm-scene-objects";
 import { availableHand, boneLabel, handPropLabel, heldOn, holdingHand, isHandBone, oppositeHand, type VrmHandReplacement } from "./studio-vrm-prop-hands";
 import { CatalogButton, StudioVrmHandPrompt, StudioVrmPropAttachmentPoint, type PendingHandChoice } from "./StudioVrmPropHands";
 import { PropAxisField, PropScalarField } from "./StudioVrmPropTransformFields";
@@ -21,14 +22,11 @@ import {
   type VrmPropRigMetrics,
 } from "./studio-vrm-prop-rig";
 import {
-  PROP_CATEGORY_LABELS,
-  VRM_PROPS,
   VRM_PROP_GRIP_FIT_MAX,
   VRM_PROP_GRIP_FIT_MIN,
   VRM_PROPS_VERSION,
   propDefById,
   type PropAttachBone,
-  type PropCategory,
   type PropDef,
   type PropGripKind,
   type PropHandBone,
@@ -42,7 +40,9 @@ import type { StudioVrmPropInspectionState } from "./useStudioVrmPropInspection"
 import { formatJosaTemplate } from "@/shared/lib/resolve-josa";
 import { cn } from "@/shared/lib/utils";
 
-const SELECTABLE_PROP_COUNT = VRM_PROPS.filter(({ id }) => isStudioVrmPropSelectable(id)).length;
+function canAttach(id: string) {
+  return isStudioVrmPropSelectable(id) && !isStudioSceneOnlyProp(id);
+}
 
 export interface StudioVrmPropPanelProps {
   readonly vrmReady: boolean;
@@ -56,9 +56,9 @@ export interface StudioVrmPropPanelProps {
   readonly onClear: () => void | boolean;
   readonly inspection?: StudioVrmPropInspectionState;
   readonly onInspect?: (item: PropInstance) => void;
+  readonly onPlaceWithProp?: (entryId: string) => void;
 }
 
-type CatalogCategory = PropCategory | "all";
 type TransformSection = "position" | "rotation" | "appearance";
 
 const RECOMMENDED_PROP_IDS = [
@@ -71,16 +71,6 @@ const RECOMMENDED_PROP_IDS = [
   "backpack",
   "stethoscope",
 ] as const;
-
-const CATALOG_CATEGORIES: readonly {
-  readonly id: CatalogCategory;
-  readonly label: string;
-}[] = [
-  { id: "all", label: "전체" },
-  { id: "hand", label: "손" },
-  { id: "head", label: "머리" },
-  { id: "body", label: "몸" },
-];
 
 const TRANSFORM_SECTIONS: readonly {
   readonly id: TransformSection;
@@ -748,7 +738,7 @@ export function StudioVrmPropPanel({
   items,
   selectedUid,
   onSelect, onAdd, onUpdate, onRemove, onClear,
-  onInspect, inspection,
+  onInspect, inspection, onPlaceWithProp,
 }: StudioVrmPropPanelProps) {
   const bt = useStudioVrmBilingual("StudioVrmPropPanel");
   const clipCopy = (id: string) => studioVrmHairClipCopy(id, bt);
@@ -756,7 +746,6 @@ export function StudioVrmPropPanel({
   const free = availableHand(items, "rightHand");
   const supporting = free && items.some(item => holdingHand(item) && item.rig?.secondary?.enabled && item.rig.secondary.bone === free);
   const headingId = useId();
-  const catalogContentId = useId();
   const selectedEditorId = useId();
   const headingRef = useRef<HTMLHeadingElement>(null);
   const currentItemsHeadingRef = useRef<HTMLHeadingElement>(null);
@@ -765,9 +754,8 @@ export function StudioVrmPropPanel({
   const itemButtonRefs = useRef(new Map<string, HTMLButtonElement>());
   const pendingFocusFrameRef = useRef<number | null>(null);
   const previousSelectedUidRef = useRef(selectedUid);
-  const [query, setQuery] = useState("");
-  const [choice, setChoice] = useState<PendingHandChoice | null>(null);
-  const [category, setCategory] = useState<CatalogCategory>("all");
+  const [activeChoice, setChoice] = useState<PendingHandChoice | PendingSceneChoice | null>(null);
+  if (activeChoice && (!vrmReady || activeChoice.items !== items || ("entryId" in activeChoice && !onPlaceWithProp))) setChoice(null);
   const [recentPropIds, setRecentPropIds] = useState<readonly string[]>(
     RECOMMENDED_PROP_IDS
   );
@@ -775,20 +763,10 @@ export function StudioVrmPropPanel({
   const [statusMessage, setStatusMessage] = useState("");
 
   const quickDefinitions = recentPropIds
-    .filter(isStudioVrmPropSelectable)
+    .filter(canAttach)
     .map((id) => propDefById(id))
     .filter((definition): definition is PropDef => Boolean(definition))
     .slice(0, 8);
-  const normalizedQuery = query.trim().toLocaleLowerCase("ko-KR");
-  const filteredDefinitions = VRM_PROPS.filter((definition) => {
-    if (!isStudioVrmPropSelectable(definition.id)) return false;
-    if (category !== "all" && definition.category !== category) return false;
-    if (!normalizedQuery) return true;
-    const clip = getStudioVrmHairClip(definition.id);
-    const searchText = [definition.label, handPropLabel(definition.id, bt), definition.hint, PROP_CATEGORY_LABELS[definition.category],
-      clip?.labelEn, clip?.hintEn, ...(clip?.keywords ?? [])].join(" ").toLocaleLowerCase("ko-KR");
-    return searchText.includes(normalizedQuery);
-  });
 
   useEffect(() => {
     const previousUid = previousSelectedUidRef.current;
@@ -842,7 +820,7 @@ export function StudioVrmPropPanel({
 
   const retry = bt("관절 보정이 끝나면 다시 시도해 주세요.", "Try again when the pose is ready.");
   function handleAdd(definition: PropDef, replace?: VrmHandReplacement): void {
-    if (!vrmReady || !isStudioVrmPropSelectable(definition.id)) return;
+    if (!vrmReady || !canAttach(definition.id)) return;
     const added = replace ? onAdd(definition.id, replace) : onAdd(definition.id);
     if (added === false) { setStatusMessage(retry); return; }
     setRecentPropIds((current) => [
@@ -857,7 +835,7 @@ export function StudioVrmPropPanel({
       : bt("{name} 추가를 요청했어요.", "Requested {name}.")).replace("{name}", labelOf(definition.id)));
   }
   function choose(definition: PropDef, origin: HTMLButtonElement) {
-    if (!vrmReady) return;
+    if (!vrmReady || !canAttach(definition.id)) return;
     setClearConfirmation(false);
     const bone = definition.defaultBone;
     if (definition.category === "hand" && isHandBone(bone) && !availableHand(items, bone)) {
@@ -1111,119 +1089,21 @@ export function StudioVrmPropPanel({
         </div>
       </div>
 
-      {vrmReady && choice?.items === items && (
-        <StudioVrmHandPrompt active={choice} close={() => setChoice(null)} add={handleAdd} />
+      {activeChoice && "definition" in activeChoice && (
+        <StudioVrmHandPrompt active={activeChoice} close={() => setChoice(null)} add={handleAdd} />
       )}
-      <details className="group mt-4 rounded-xl border border-line bg-panel/45">
-        <summary
-          aria-controls={catalogContentId}
-          className={cn(
-            "flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 rounded-xl px-3 py-2 text-xs font-bold text-fg [&::-webkit-details-marker]:hidden",
-            STUDIO_FOCUS_RING
-          )}
-        >
-          <span className="flex min-w-0 items-center gap-1.5">
-            <Search size={14} className="shrink-0 text-accent" aria-hidden />
-            {bt("전체 소품 찾기", "Find props")}
-          </span>
-          <span className="flex shrink-0 items-center gap-1 text-xs font-normal tabular-nums text-fg-3">
-            {bt("{n}종", "{n}").replace("{n}", String(SELECTABLE_PROP_COUNT))}
-            <ChevronDown
-              size={14}
-              className="transition-transform duration-200 group-open:rotate-180 motion-reduce:transition-none"
-              aria-hidden
-            />
-          </span>
-        </summary>
-
-        <div id={catalogContentId} className="border-t border-line/70 px-3 py-3">
-          <label htmlFor={`${catalogContentId}-search`} className="sr-only">
-            {bt("소품 검색", "Search props")}
-          </label>
-          <div className="relative">
-            <Search
-              size={14}
-              className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-fg-3"
-              aria-hidden
-            />
-            <input
-              id={`${catalogContentId}-search`}
-              type="search"
-              value={query}
-              placeholder={bt("이름·용도 검색", "Name or use")}
-              className={cn(
-                "min-h-11 w-full rounded-lg border border-line bg-card py-2 pl-9 pr-3 text-xs text-fg placeholder:text-fg-3",
-                STUDIO_FOCUS_RING
-              )}
-              onChange={(event) => setQuery(event.target.value)}
-            />
-          </div>
-
-          <div
-            role="group"
-            aria-label={bt("소품 카테고리", "Prop categories")}
-            className="mt-2 grid grid-cols-4 gap-1"
-          >
-            {CATALOG_CATEGORIES.map((option) => {
-              const active = category === option.id;
-              return (
-                <button
-                  key={option.id}
-                  type="button"
-                  aria-pressed={active}
-                  className={cn(
-                    "min-h-11 rounded-lg border px-1 text-xs font-bold",
-                    STUDIO_FOCUS_RING,
-                    active
-                      ? "border-accent/55 bg-accent-soft text-fg"
-                      : "border-line bg-card text-fg-3 hover:bg-raised hover:text-fg"
-                  )}
-                  onClick={() => setCategory(option.id)}
-                >
-                  {bt(option.label, { all: "All", hand: "Hand", head: "Head", body: "Body" }[option.id])}
-                </button>
-              );
-            })}
-          </div>
-
-          <p
-            className="my-2 text-xs font-semibold tabular-nums text-fg-3"
-            role="status"
-            aria-live="polite"
-          >
-            {bt("검색 결과 {n}종", "Results ({n})").replace("{n}", String(filteredDefinitions.length))}
-          </p>
-
-          {filteredDefinitions.length === 0 ? (
-            <div className="rounded-lg border border-dashed border-line px-3 py-5 text-center">
-              <p className="text-xs font-semibold text-fg-2">{frozenStatus5Text("studio.frozenStatus5.vrmProp.searchEmpty", "검색 결과가 없어요.")}</p>
-              <button
-                type="button"
-                className={cn("mt-2 min-h-11 rounded-lg border border-line bg-card px-3 text-xs font-semibold text-fg-2 hover:bg-raised hover:text-fg", STUDIO_FOCUS_RING)}
-                onClick={() => {
-                  setQuery("");
-                  setCategory("all");
-                }}
-              >
-                {bt("검색 초기화", "Clear search")}
-              </button>
-            </div>
-          ) : (
-            <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,7.25rem),1fr))] gap-1.5">
-              {filteredDefinitions.map((definition) => (
-                <CatalogButton
-                  bt={bt}
-                  key={`catalog-${definition.id}`}
-                  clip={clipCopy(definition.id)}
-                  definition={definition}
-                  disabled={!vrmReady}
-                  onAdd={choose}
-                />
-              ))}
-            </div>
-          )}
-        </div>
-      </details>
+      <StudioVrmPropCatalog
+        vrmReady={vrmReady}
+        items={items}
+        emptyMessage={frozenStatus5Text("studio.frozenStatus5.vrmProp.searchEmpty", "검색 결과가 없어요.")}
+        onAdd={choose}
+        onPlaceWithProp={onPlaceWithProp}
+        selection={activeChoice && "entryId" in activeChoice ? activeChoice : null}
+        onSelectionChange={next => {
+          setClearConfirmation(false);
+          setChoice(next);
+        }}
+      />
     </section>
   );
 }

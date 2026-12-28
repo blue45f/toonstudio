@@ -5,7 +5,7 @@ import { planFullStateRestore, serializeFullVrmState } from "./studio-vrm-poser-
 import { createStudioVrmPropActions } from "./studio-vrm-prop-actions";
 import { HAIR_CLIP_ANCHORS } from "./studio-vrm-prop-anchors";
 import { restoredPropSelection } from "./studio-vrm-prop-placement";
-import { createPropInstance, parseVrmProps, serializeVrmProps, type PropInstance } from "./studio-vrm-props";
+import { ORIGINAL_VRM_PROPS, VRM_PROPS, createPropInstance, parseVrmProps, serializeVrmProps, type PropInstance } from "./studio-vrm-props";
 import { createStudioVrmSceneDocument, normalizeStudioVrmSceneDocument } from "./studio-vrm-scene-document";
 import { appendStudioVrmFullStateHistory, createStudioVrmFullStateHistory, stepStudioVrmFullStateHistory } from "./studio-vrm-state-history";
 
@@ -55,6 +55,50 @@ function project(items: PropInstance[]) {
   expect(plan.handProps.props.map(prop => prop.instance)).toEqual(items);
   return plan.signature;
 }
+
+it("장면 소품은 원본과 개선형 모두 인물에 새로 장착되거나 다른 소품을 대체하지 않는다", () => {
+  const book = prop("book", "held");
+  const { host, selected, addVrmProp, updateVrmProp } = editor([book]);
+  host.setSelectedVrmPropUid(book.uid);
+  const recipe = createStudioVrmPropActions(host, "recipe");
+  const sceneIds = new Set([...ORIGINAL_VRM_PROPS, ...VRM_PROPS]
+    .filter(def => def.id.startsWith("blender_") && def.category === "body").map(def => def.id));
+  expect(sceneIds.has("blender_school_desk")).toBe(true);
+  expect(sceneIds.has("blender_hanging_sign_v8")).toBe(true);
+  for (const propId of sceneIds) {
+    expect(addVrmProp(propId), propId).toBe(false);
+    expect(recipe.addVrmProp(propId), propId).toBe(false);
+    expect(updateVrmProp(book.uid, { propId }), propId).toBe(false);
+  }
+  expect(host.vrmPropItems).toEqual([book]);
+  expect(selected()).toBe(book.uid);
+  expect(host.fullStateHistoryRef.current.index).toBe(-1);
+  expect(host.setCanUndo).not.toHaveBeenCalled();
+  expect(host.setCanRedo).not.toHaveBeenCalled();
+});
+
+it.each(["blender_potted_monstera", "blender_ramen_bowl", "blender_school_desk", "blender_robot_pet", "blender_robot_pet_v8"])(
+  "%s의 새 장착은 막고 저장한 소품은 편집·제거·실행 취소할 수 있다",
+  (id) => {
+    const item = prop(id, `saved-${id}`);
+    const restored = parseVrmProps(serializeVrmProps([item])).items;
+    expect(restored).toEqual([item]);
+    const { host, selected, addVrmProp, updateVrmProp, removeVrmProp, step } = editor(restored);
+    host.setSelectedVrmPropUid(item.uid);
+    expect(addVrmProp(id)).toBe(false);
+    expect(host.fullStateHistoryRef.current.index).toBe(-1);
+    expect(selected()).toBe(item.uid);
+    const rig = { ...item.rig, deltaPosition: [0.01, -0.02, 0.03] as const };
+    expect(updateVrmProp(item.uid, { rig })).toBe(true);
+    expect(removeVrmProp(item.uid)).toBe(true);
+    expect(host.vrmPropItems).toEqual([]);
+    expect(selected()).toBeNull();
+    step(-1);
+    expect(host.vrmPropItems).toEqual([{ ...item, rig }]);
+    step(1);
+    expect(host.vrmPropItems).toEqual([]);
+  },
+);
 
 describe("정밀 편집의 머리핀 착용", () => {
   it("빠르게 교체·이동해도 한 번씩 되돌리며 배역의 보정값과 선택을 복원한다", () => {

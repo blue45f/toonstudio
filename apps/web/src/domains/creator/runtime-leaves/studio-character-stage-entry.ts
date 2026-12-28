@@ -10,6 +10,7 @@ import {
 import { resolveExactStudioShared3dCharacterIdentity } from "./studio-shared-3d-character-identity";
 import { studioBg3dLayerEditSource } from "../studio-cuttoon-editor/runtime/studio-bg3d-layer-resume";
 import { isEffectivelyLocked } from "../layer/layers";
+import { isStudioFloorPropEntry } from "../contracts/studio-floor-prop";
 
 import type { StudioBg3dSceneDocument } from "../bg3d/studio-bg3d-scene-document";
 import type { StudioVrmInsertHandler } from "../scene-3d/studio-3d-insert-controller";
@@ -91,6 +92,9 @@ interface StageInput {
 
 interface StageTransfer extends StudioCharacterStageEntry {
   readonly cast?: StudioCharacterStageCast;
+  readonly floorScene?: string;
+  readonly floorProp?: { readonly id: string; readonly scene: Parameters<StudioVrmInsertHandler>[0]["scene"] };
+  readonly floorConsumed?: boolean;
   readonly scope: string;
   readonly target: ReturnType<typeof selectedCharacterStage>;
   readonly elementId?: string;
@@ -116,7 +120,10 @@ export function useStudioCharacterStageEntry(input: StageInput) {
     return () => { liveBackground.current = null; };
   }, [background]);
   const current = useRef<(CharacterEditOwner & { owner: typeof owner }) | null>(null);
-  const accepted = useRef<(StudioCharacterStageEntry & { ticket?: CharacterStageEdit["ticket"] }) | null>(null);
+  const accepted = useRef<(StudioCharacterStageEntry & {
+    ticket?: CharacterStageEdit["ticket"];
+    capturedScene?: Parameters<StudioVrmInsertHandler>[0]["scene"];
+  }) | null>(null);
   const opened = useRef(false);
   useLayoutEffect(() => {
     current.current = { owner, page, authority, scope, enabled, currentPageId, modules: input.modules,
@@ -170,7 +177,8 @@ export function useStudioCharacterStageEntry(input: StageInput) {
     if (enabled && isCurrent() && before?.id === currentPageId) {
       // 승인된 동기 patchEl 자체가 원고 세대를 전진시킨다. 복귀는 적용 직후 받은 티켓으로만 이어 간다.
       const ticket = edit ? current.current?.authority?.capture() : undefined;
-      accepted.current = { pageId: before.id, src: result.pngDataUrl, editedId, previousIds, expectedRuntimeKey, ticket };
+      accepted.current = { pageId: before.id, src: result.pngDataUrl, editedId, previousIds, expectedRuntimeKey, ticket,
+        capturedScene: edit ? undefined : result.scene };
     }
     return true;
   };
@@ -201,19 +209,28 @@ export function useStudioCharacterStageEntry(input: StageInput) {
     open(target);
   };
   const canPlace = !edit && enabled && shaperOpen && !backgroundOpen && Boolean(page && page.id === currentPageId);
-  const onOpenBackground = canPlace ? (src: string, destination?: string, cast?: StudioCharacterStageCast) => {
+  const onOpenBackground = canPlace ? (src: string, destination?: string, cast?: StudioCharacterStageCast, floorPropId?: string) => {
     if (!isCurrent()) return;
-    const receipt = accepted.current;
+    const acceptedEntry = accepted.current;
     accepted.current = null;
     const latest = current.current?.page;
-    if (!receipt || !src || receipt.src !== src || latest?.id !== receipt.pageId) return;
+    if (!acceptedEntry || !src || acceptedEntry.src !== src || latest?.id !== acceptedEntry.pageId) return;
+    const { capturedScene, ...receipt } = acceptedEntry;
     const target = selectedCharacterStage(latest, destination);
     if (destination !== undefined && !target) {
       setFailedScope(scope);
       return;
     }
+    const floorProp = !target && !cast && capturedScene
+      && floorPropId && isStudioFloorPropEntry(floorPropId) ? { id: floorPropId, scene: capturedScene } : undefined;
+    if (floorProp && current.current?.authority?.locked) {
+      setFailedScope(scope);
+      return;
+    }
     opened.current = false;
-    setEntry({ ...receipt, scope, target, cast: target ? undefined : cast, elementId: enteringCharacterId(receipt, latest.id, latest.elements) });
+    // 창마다 가져오기 작업은 분리한다. 초안은 실제로 도착한 인물과 소품으로 따로 찾는다.
+    setEntry({ ...receipt, scope, target, cast: target ? undefined : cast, floorProp,
+      floorScene: floorProp ? crypto.randomUUID() : undefined, elementId: enteringCharacterId(receipt, latest.id, latest.elements) });
     open(target);
   } : undefined;
 
@@ -250,12 +267,39 @@ export function useStudioCharacterStageEntry(input: StageInput) {
   }, [backgroundOpen, edit, editedId, enabled, enteringElementId, entry, failedScope, scope, shaperOpen]);
 
   const destinations = useMemo(() => canPlace ? characterStageDestinations(page) : [], [canPlace, page]);
+  const pending = entry?.floorProp;
+  const floorPropFor = useMemo(() => {
+    if (!pending || !enteringElementId) return;
+    const expected = resolveExactStudioShared3dCharacterIdentity([{
+      id: enteringElementId, type: "image", vrmScene: pending.scene,
+    }], enteringElementId);
+    if (!expected) return;
+    const request = {
+      id: pending.id,
+      onConsumed: () => setEntry(active => active && active.floorProp === pending && !active.floorConsumed
+        ? { ...active, floorConsumed: true } : active),
+    };
+    return (session: StudioShared3dSceneSession) => {
+      const actor = session.characters[0];
+      return session.enteringElementId === enteringElementId && session.characters.length === 1
+        && actor?.elementId === enteringElementId && actor.runtimeKey === expected.runtimeKey
+        && actor.modelRuntimeKey === expected.modelRuntimeKey && actor.sourceHash === expected.sourceHash
+        && !actor.locked && !actor.compatibility.previewOmissions.length
+        && !session.omittedCharacterCount && !session.enteringCast && !session.castBlocked ? request : undefined;
+    };
+  }, [pending, enteringElementId]);
   return {
     editOriginal, returning, finishEdit,
     // 원고가 다른 곳에서 갱신돼도 열어 둔 작업실의 편집 대상이나 저장 키는 바꾸지 않는다.
     editingScene: edit && edit.scope === scope && edit.source.elementId === editedId ? edit.source.scene : undefined,
     destinations, isCurrent, onInsert, onOpenBackground, enteringElementId,
     cast: enteringElementId ? entry?.cast : undefined,
+    floorScene: enteringElementId ? entry?.floorScene : undefined,
+    floorPropProps(session: StudioShared3dSceneSession, canEditSource: boolean) {
+      if (!entry?.floorScene || !enteringElementId) return {};
+      const request = canEditSource && !authority?.locked ? floorPropFor?.(session) : undefined;
+      return { floorPropDraftId: request?.id ?? null, entryFloorProp: entry.floorConsumed ? undefined : request };
+    },
     transferring: Boolean(entry && backgroundOpen),
     isBackgroundCurrent: () => liveBackground.current === background,
     failedDestination: failedScope === scope && !shaperOpen && !backgroundOpen,

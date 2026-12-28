@@ -8,6 +8,7 @@ import { createPortal } from "react-dom";
 import { isStudioBg3dUnappliedDraftEligible } from "./studio-bg3d-draft-session";
 import { StageCharacterEditProvider } from "./StudioStageCharacterEdit";
 import { StudioStageCastArrival } from "./StudioStageCastArrival";
+import { StudioStageFloorPropArrival } from "./StudioStageFloorPropArrival";
 import { StudioBg3dEditorModal } from "./StudioBg3dEditorModal";
 import type { StudioBg3dEditorModalHost } from "./StudioBg3dEditorModal";
 import { useStudioBg3dEditor } from "./useStudioBg3dEditor";
@@ -54,14 +55,22 @@ function StudioBg3dEditorSession(props: StudioBackground3DProps) {
   if (!h) return null;
   h.LazyStudioBg3dAssetLibraryPanel = LazyStudioBg3dAssetLibraryPanel;
   if (typeof document === "undefined") return null;
-  const incoming = props.open && !props.marketplaceModelId && !h.initialScene && isStudioBg3dUnappliedDraftEligible(props)
+  const incoming = props.open && !props.marketplaceModelId && isStudioBg3dUnappliedDraftEligible(props)
     ? props.sharedSceneSession : undefined;
+  const resumeFloorDraft = Boolean(h.initialScene && h.openedUnappliedDraft?.cast && props.floorPropDraftId
+    && props.entryFloorProp?.id === props.floorPropDraftId);
   return createPortal(
     <StageCharacterEditProvider value={{ host: h, edit: props.onEditStageCharacter }}>
       <StudioBg3dEditorModal h={h as unknown as StudioBg3dEditorModalHost}>
-        {incoming?.enteringElementId && (incoming.enteringCast || incoming.castBlocked) && (
+        {!h.initialScene && incoming?.enteringElementId && (incoming.enteringCast || incoming.castBlocked) && (
           <StudioStageCastArrival key={incoming.enteringElementId} host={h}
             cast={incoming.enteringCast} leadId={incoming.enteringElementId} onRetryLead={h.retryCastLead} />
+        )}
+        {incoming?.enteringElementId && props.entryFloorProp && h.unappliedDraftEligible !== false
+          && (!h.initialScene || resumeFloorDraft)
+          && (props.floorPropDraftId === undefined || props.floorPropDraftId === props.entryFloorProp.id) && (
+          <StudioStageFloorPropArrival key={props.sharedStageSessionScopeKey} host={h}
+            request={props.entryFloorProp} resumeDraft={resumeFloorDraft} onRetryLead={h.retryCastLead} />
         )}
       </StudioBg3dEditorModal>
     </StageCharacterEditProvider>,

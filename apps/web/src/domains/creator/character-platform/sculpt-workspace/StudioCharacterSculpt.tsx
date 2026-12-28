@@ -29,6 +29,7 @@ import { useCharacterAuthoringInputs } from "../ui/use-character-authoring-input
 import { useCharacterPlatformWorkbench } from "../ui/use-character-platform-workbench";
 import { CharacterPlatformWorkbench } from "../ui/CharacterPlatformWorkbench";
 import { STUDIO_FOCUS_RING } from "../../studio-panel-ui";
+import { isStudioFloorPropEntry, studioFloorPropId } from "../../contracts/studio-floor-prop";
 import { StudioSurfaceErrorBoundary } from "../../workspace/StudioSurfaceErrorBoundary";
 import { CharacterGraphicsGate } from "./CharacterGraphicsGate";
 import { linkStudioVrmCapturedScene } from "../../vrm/studio-vrm-captured-scene";
@@ -83,7 +84,7 @@ export type StudioCharacterShaperProps = StudioVrmPoserProps & {
   readonly linkedCutCapture?: LinkedCutCaptureRequest;
   readonly stageReturn?: import("../../runtime-leaves/studio-character-stage-edit").CharacterStageReturn;
   readonly stageDestinations?: readonly { readonly id: string; readonly label: string }[];
-  readonly onOpenBackground?: (src: string, destination?: string, cast?: StudioCharacterStageCast) => void;
+  readonly onOpenBackground?: (src: string, destination?: string, cast?: StudioCharacterStageCast, floorPropId?: string) => void;
   readonly onInsertLtLayers?: import("../../lt-convert/studio-lt-raster-output").StudioLtInsertLayers;
   /** Hosts without a Studio document (the character landing) save files instead of inserting. */
   readonly outputTarget?: CharacterShaperOutputTarget;
@@ -370,9 +371,21 @@ function StudioCharacterShaperSurface({ outputTarget = "canvas", onInsertLtLayer
       : bt("저장한 외형 적용", "Apply saved appearance");
     return applySavedAppearance(inputHost, controller.authoring, binding, name, source, label, scope, controller.groom.supported);
   };
+  // 새 장면의 가구를 인물 원고에 장착하지 않는다. 원고가 캡처를 수락한 순간에만 배치 요청을 전달한다.
+  const onPlaceWithProp = onOpenBackground && open && outputTarget === "canvas" && !stageReturn && !linkedCutCapture
+    && !castSetup?.state.enabled && activeModel && h.vrm?.scene && h.status === "ready" && controller.authoring.hydrated
+    && !h.vrmCreativeReadOnly && !binding.busyReason && !binding.compareActive && !binding.previewEntryId
+    && !projectFile.busyReason && !projectFile.review && !variantRequests.pending && !h.webcamActive && !h.idleAnimation
+    && !h.isCapturing && !h.insertPreparationMessage && !h.isSharingPose && !h.isThumbnailCapturing
+    && typeof h.handleInsertForBackground === "function"
+    ? (entryId: string) => {
+      if (!isStudioFloorPropEntry(entryId) || h.vrmPropItems.some(({ propId }: { propId: string }) => studioFloorPropId(propId) === entryId)) return;
+      void h.handleInsertForBackground((src: string) => onOpenBackground(src, undefined, undefined, entryId));
+    }
+    : undefined;
   const variantHost = {
     ...inputHost,
-    changeHandItem,
+    changeHandItem, onPlaceWithProp,
     onLinkedCutPropStatus: linked.onLinkedCutPropStatus,
     propFileFailures: linked.propFileFailures,
     variantRequests,
@@ -474,7 +487,7 @@ function StudioCharacterShaperSurface({ outputTarget = "canvas", onInsertLtLayer
       <CharacterShaperMaterialSyncBridge h={h} onMaterial={onMaterial} interactive={!h.isCapturing} />
       {advanced ? (
         <>
-          <StudioVrmPoserDialog h={{ ...h, ...stageControls, documentLockedBonesRef: inputHost.documentLockedBonesRef,
+          <StudioVrmPoserDialog h={{ ...h, ...stageControls, onPlaceWithProp, documentLockedBonesRef: inputHost.documentLockedBonesRef,
             handleLoadFullLocal: variantHost.handleLoadFullLocal }} />
           {advancedRoot
             ? createPortal(

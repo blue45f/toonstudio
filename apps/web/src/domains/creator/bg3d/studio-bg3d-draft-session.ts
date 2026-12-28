@@ -11,6 +11,7 @@ import { tryAdaptStudioBg3dRuntimeToDocument } from "./studio-bg3d-scene-runtime
 import { studioBg3dSharedStageEditorSessionIdentity } from "./studio-bg3d-shared-stage-editor-session";
 
 import type { BgCustomModelInstance } from "../workspace/background-3d-model";
+import { isStudioFloorPropEntry } from "../contracts/studio-floor-prop";
 import type { BgPrimitive } from "../studio-background-3d-primitives";
 import type {
   STUDIO_SHARED_3D_MAX_CHARACTERS, StudioShared3dCharacterSource, StudioShared3dCharacterStageTransform, StudioShared3dSceneSession,
@@ -26,9 +27,13 @@ const MAX_DRAFT_CHARACTERS: typeof STUDIO_SHARED_3D_MAX_CHARACTERS = 12;
 interface DraftSource {
   readonly sharedStageSessionScopeKey?: string;
   readonly unappliedDraftOwnerKey?: string;
+  readonly floorPropDraftId?: string | null;
+  readonly entryFloorProp?: { readonly id: string };
+  readonly marketplaceModelId?: string | null;
   readonly cutDocumentKey?: string;
   readonly cutWorkId?: string;
   readonly sharedSceneSession?: StudioShared3dSceneSession;
+  readonly draftSourceSession?: StudioShared3dSceneSession;
 }
 
 interface DraftPlacement {
@@ -60,7 +65,19 @@ function normalizeDraftScopeKey(scopeKey: string | null | undefined): string | n
 export function studioBg3dUnappliedDraftScopeKey(source: DraftSource): string | null {
   const stage = normalizeDraftScopeKey(source.sharedStageSessionScopeKey);
   if (!stage) return null;
-  const { unappliedDraftOwnerKey, cutWorkId, cutDocumentKey } = source;
+  const { unappliedDraftOwnerKey, cutWorkId, cutDocumentKey, floorPropDraftId } = source;
+  if (floorPropDraftId !== undefined) {
+    // 창마다 다른 가져오기 번호와 편집 중인 위치는 빼고, 원고에 저장한 주연의 원본을 기준으로 찾는다.
+    const session = source.draftSourceSession ?? source.sharedSceneSession;
+    const actor = session?.characters[0];
+    if (!floorPropDraftId || !isStudioFloorPropEntry(floorPropDraftId) || !normalizeDraftScopeKey(unappliedDraftOwnerKey)
+      || source.marketplaceModelId || (source.entryFloorProp && source.entryFloorProp.id !== floorPropDraftId)
+      || !session || session.characters.length !== 1 || session.enteringCast || session.castBlocked || session.omittedCharacterCount
+      || !actor || actor.elementId !== session.enteringElementId || actor.locked || actor.compatibility.previewOmissions.length
+      || !actor.sourceHash || !actor.modelRuntimeKey || !actor.runtimeKey || !actor.placementHash) return null;
+    return JSON.stringify(["floor-prop", unappliedDraftOwnerKey, cutWorkId, cutDocumentKey, floorPropDraftId,
+      actor.elementId, actor.sourceHash, actor.modelRuntimeKey, actor.runtimeKey, actor.placementHash, actor.stageId]);
+  }
   if (unappliedDraftOwnerKey === undefined && cutWorkId === undefined && cutDocumentKey === undefined) return stage;
   return JSON.stringify([unappliedDraftOwnerKey, cutWorkId, cutDocumentKey, stage]);
 }
@@ -195,9 +212,16 @@ export function resolveStudioBg3dPropsWithUnappliedDraft<T extends DraftSource>(
       restoredDraft: null,
     };
   }
-  const current = readStudioBg3dUnappliedDraft(studioBg3dUnappliedDraftScopeKey(props));
+  const scopeKey = studioBg3dUnappliedDraftScopeKey(props);
+  const current = readStudioBg3dUnappliedDraft(scopeKey);
   const restoredDraft = snapshot === undefined || snapshot === current ? current : null;
   const shared = restoredDraft?.cast ? restoreCast(props, restoredDraft.cast) : undefined;
+  if (props.floorPropDraftId !== undefined) {
+    const lead = props.sharedSceneSession?.characters[0];
+    if (!scopeKey || !lead || !validPlacement(lead) || shared === null || ((current || snapshot) && !restoredDraft?.cast)) {
+      return { effectiveProps: props, unappliedDraftEligible: false, restoredDraft: null };
+    }
+  }
   if (!restoredDraft || shared === null) {
     return {
       effectiveProps: props,
@@ -219,7 +243,6 @@ export function resolveStudioBg3dPropsWithUnappliedDraft<T extends DraftSource>(
 export interface StudioBg3dUnappliedDraftHostSnapshot extends DraftSource {
   readonly unappliedDraftEligible?: boolean;
   readonly openedUnappliedDraft?: StudioBg3dUnappliedDraftEntry | null;
-  readonly draftSourceSession?: StudioShared3dSceneSession;
   readonly sharedCharacters?: readonly StudioShared3dCharacterSource[];
   readonly primitives?: readonly BgPrimitive[];
   readonly customModels?: readonly BgCustomModelInstance[];
@@ -270,6 +293,7 @@ export function persistStudioBg3dUnappliedDraftFromHost(
   const scope = { cutDocumentKey: host.cutDocumentKey, cutWorkId: host.cutWorkId,
     sharedSceneSession: host.draftSourceSession ?? host.sharedSceneSession };
   if ((host.openedUnappliedDraft !== undefined && previous !== host.openedUnappliedDraft)
+    || (host.floorPropDraftId && previous && !previous.cast)
     || (previous?.cast && !restoreCast(scope, previous.cast))) return "blocked";
   if (host.attachmentByStorageModelIdRef && hasTemporaryStudioModels(customModels, host.attachmentByStorageModelIdRef.current)) return "blocked";
   const lineArtPreview = Boolean(host.lineArtPreview);
@@ -281,7 +305,8 @@ export function persistStudioBg3dUnappliedDraftFromHost(
     && !isStillStudioBg3dNavigationView(currentView, DEFAULT_STUDIO_BG3D_SCENE_DOCUMENT.camera)
     && !(opening && isStillStudioBg3dNavigationView(currentView, opening))
   );
-  const cast = captureCast(scope, host.sharedCharacters ?? [], hasFraming);
+  // 인물과 카메라가 그대로여도 가구를 옮긴 초안은 같은 주연에게만 돌아가야 한다.
+  const cast = captureCast(scope, host.sharedCharacters ?? [], hasFraming || Boolean(host.floorPropDraftId));
   if (cast === null) return "blocked";
   if (!primitives.length && !customModels.length && !lineArtPreview && !cast?.changes.length && !hasFraming) {
     clearStudioBg3dUnappliedDraft(scopeKey);

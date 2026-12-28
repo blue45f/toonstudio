@@ -477,9 +477,8 @@ export const StudioThreeDPreviewPanelStack = memo(function StudioThreeDPreviewPa
     targetSharedStageEntry?.characters.length,
   ]);
   const sharedStageSessionScopeKey = JSON.stringify({
-    pageId: activePageId,
-    backgroundBundleId: bg3dTargetBundleId ?? null,
-    operation: bg3dOperation,
+    pageId: activePageId, backgroundBundleId: bg3dTargetBundleId ?? null, operation: bg3dOperation,
+    floorScene: stage.floorScene,
     ...(stage.cast && enteringElementId ? { castLead: enteringElementId, cast: stage.cast, blocked: shared3dSceneSession?.castBlocked } : {}),
   });
 
@@ -507,6 +506,7 @@ export const StudioThreeDPreviewPanelStack = memo(function StudioThreeDPreviewPa
       cutTeamDocument={cutTeamDocument} cutWorkId={cutWorkScope?.authorized ? cutWorkScope.workId : undefined} cutDocumentKey={cutWorkScope && activePageId ? studioTeamCutVrmDocumentScope(cutWorkScope.workId, activePageId) : studioCutVrmDocumentScope(cutDocumentKey, activePageId)}
       onEditStageCharacter={canEditSource ? stage.editOriginal : undefined}
       sharedSceneSession={shared3dSceneSession}
+      {...stage.floorPropProps(shared3dSceneSession, canEditSource)}
       sharedStageResolution={masterEditMode ? undefined : shared3dStageResolution}
       sharedStageSessionScopeKey={sharedStageSessionScopeKey}
       sharedCharactersLinkedToOtherBackgroundCount={sharedCharactersLinkedToOtherBackgroundCount}

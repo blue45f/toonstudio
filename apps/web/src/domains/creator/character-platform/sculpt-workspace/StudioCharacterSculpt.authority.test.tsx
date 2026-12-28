@@ -19,6 +19,7 @@ import type { StudioVrmPoserHost } from "../../vrm/StudioVrmPoserHost";
 const observed = vi.hoisted(() => ({ binding: null as CharacterShaperBinding | null, workbench: null as CharacterPlatformWorkbenchState | null,
   host: null as CharacterOutputHost | null, loadAdvanced: vi.fn((_name: string) => true), error: vi.fn(),
   handModel: null as "right" | "both" | null, initialItems: [] as PropInstance[],
+  requestStage: vi.fn((_accept: (src: string) => void) => undefined), hasLibrary: false, idleAnimation: false,
   advancedPropEdit: vi.fn(), applyHandPosePreset: vi.fn(), setFingerEdits: vi.fn(),
   rows: new Map<string, string>(), documentLoads: 0, locks: [] as string[][] }));
 
@@ -72,6 +73,8 @@ vi.mock("../../vrm/useStudioVrmPoserController", () => ({ useStudioVrmPoserContr
   return { activeModelId, status: "ready", vrm, customColors, setCustomColors, avatarForgeState, handleAvatarForgeChange, dialogRef, documentLockedBonesRef,
     vrmPropItems, setVrmPropItems, selectedVrmPropUid, setSelectedVrmPropUid, effectivePropRigMetrics, savedFullStates, setSavedFullStates,
     transparentBackground, setTransparentBackground,
+    libraryEntries: observed.hasLibrary ? [{ id: activeModelId, source: "sample", name: "원본 인물" }] : [],
+    handleInsertForBackground: observed.requestStage, idleAnimation: observed.idleAnimation,
     handleLoadFullLocal: observed.loadAdvanced, setError: observed.error,
     applyHandPosePreset: observed.applyHandPosePreset, setFingerEdits: observed.setFingerEdits,
     addVrmProp: observed.advancedPropEdit, updateVrmProp: observed.advancedPropEdit,
@@ -108,7 +111,47 @@ afterEach(() => {
   observed.binding = null; observed.host = null; observed.workbench = null; observed.rows.clear(); observed.documentLoads = 0; observed.locks.length = 0;
   observed.loadAdvanced.mockClear(); observed.error.mockClear();
   observed.handModel = null; observed.initialItems = [];
+  observed.requestStage.mockClear(); observed.hasLibrary = false; observed.idleAnimation = false;
   observed.advancedPropEdit.mockClear(); observed.applyHandPosePreset.mockClear(); observed.setFingerEdits.mockClear();
+});
+
+it.each(["기본", "고급"])("%s 편집에서 저장이 승인된 뒤에만 가구를 별도 물체로 보낸다", async mode => {
+  observed.handModel = "both";
+  observed.hasLibrary = true;
+  const onOpenBackground = vi.fn();
+  render(<StudioCharacterShaper open onClose={() => undefined} onInsert={() => undefined} onOpenBackground={onOpenBackground} />);
+  if (mode === "고급") fireEvent.click(await screen.findByRole("button", { name: "고급 편집 열기" }));
+  await waitFor(() => expect(observed.host?.onPlaceWithProp).toBeTypeOf("function"));
+  const host = observed.host;
+  if (!host?.onPlaceWithProp) throw new Error("가구 배치 동작 누락");
+  host.onPlaceWithProp("blender_school_desk");
+  expect(observed.requestStage).not.toHaveBeenCalled();
+  host.onPlaceWithProp("stage-prop-school-desk");
+  expect(observed.requestStage).toHaveBeenCalledTimes(1);
+  expect(onOpenBackground).not.toHaveBeenCalled();
+  expect(host.vrmPropItems).toEqual([]);
+  expect(observed.advancedPropEdit).not.toHaveBeenCalled();
+  observed.requestStage.mock.calls[0]![0]("저장한 인물");
+  expect(onOpenBackground).toHaveBeenCalledWith("저장한 인물", undefined, undefined, "stage-prop-school-desk");
+});
+
+it("대기 동작을 재생하는 동안에는 중간 포즈를 저장하는 가구 배치가 열리지 않는다", async () => {
+  observed.handModel = "both";
+  observed.hasLibrary = true;
+  observed.idleAnimation = true;
+  render(<StudioCharacterShaper open onClose={() => undefined} onInsert={() => undefined} onOpenBackground={vi.fn()} />);
+  await waitFor(() => expect(observed.host?.changeHandItem).toBeTypeOf("function"));
+  expect(observed.host?.onPlaceWithProp).toBeUndefined();
+  expect(observed.requestStage).not.toHaveBeenCalled();
+});
+
+it("파일로 내보내는 독립 작업실에는 원고 배치 요청을 연결하지 않는다", async () => {
+  observed.handModel = "both";
+  observed.hasLibrary = true;
+  render(<StudioCharacterShaper open onClose={() => undefined} onInsert={() => undefined} onOpenBackground={vi.fn()} outputTarget="file" />);
+  await waitFor(() => expect(observed.host?.changeHandItem).toBeTypeOf("function"));
+  expect(observed.host?.onPlaceWithProp).toBeUndefined();
+  expect(observed.requestStage).not.toHaveBeenCalled();
 });
 
 async function openHandEditor(initialItems: PropInstance[] = [], measured: "right" | "both" = "both") {

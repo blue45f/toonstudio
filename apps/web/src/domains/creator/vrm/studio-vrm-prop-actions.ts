@@ -4,6 +4,7 @@ import { equipHandProp, holdingHand, moveHandProp, type VrmHandReplacement } fro
 import { insertStudioVrmProp, updateStudioVrmProp } from "./studio-vrm-prop-placement";
 import { isStudioVrmPropSelectable } from "./studio-vrm-prop-quality-policy";
 import { createPropInstance, serializeVrmProps, type PropInstance } from "./studio-vrm-props";
+import { isStudioSceneOnlyProp } from "./studio-vrm-scene-objects";
 import { commitStudioVrmFullStateHistoryTransaction } from "./studio-vrm-state-history";
 
 import type { StudioVrmPoserHost } from "./StudioVrmPoserHost";
@@ -51,7 +52,7 @@ export function createStudioVrmPropActions(host: PropActionHost, source: "editor
   }
 
   function addVrmProp(propId: string, replace?: VrmHandReplacement) {
-    if (!isStudioVrmPropSelectable(propId)) return false;
+    if (!isStudioVrmPropSelectable(propId) || isStudioSceneOnlyProp(propId)) return false;
     const item = createPropInstance(propId);
     if (!item || (replace && !holdingHand(item))) return false;
     const placed = apply(items => source === "editor" && holdingHand(item)
@@ -63,6 +64,8 @@ export function createStudioVrmPropActions(host: PropActionHost, source: "editor
   function updateVrmProp(uid: string, patch: Partial<PropInstance>) {
     const item = current().find(candidate => candidate.uid === uid);
     if (!item) return false;
+    // 원고에 이미 붙어 있는 가구는 편집할 수 있지만 다른 소품을 가구로 바꿔 장착할 수는 없다.
+    if (patch.propId !== undefined && patch.propId !== item.propId && isStudioSceneOnlyProp(patch.propId)) return false;
     const updated = { ...item, ...patch };
     const moved = item.bone !== updated.bone || hairClipSide(item) !== hairClipSide(updated);
     const switched = item.rig?.anchorId !== updated.rig?.anchorId
