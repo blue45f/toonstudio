@@ -54,6 +54,33 @@ function importButton() {
 }
 
 describe("회차 이야기 화면의 이전 회차 도입부 인계", () => {
+  it("확정 회차에 공백과 줄바꿈을 포함한 사건이 있어도 원문 그대로 다음 화를 시작한다", async () => {
+    const { state, previous } = fixture();
+    const locked = { ...previous, status: "locked" as const, turningPoints: ["  문이 열린다.  ", "해나가 묻는다.\n누구세요?"] };
+    const onAppendEpisode = vi.fn<NonNullable<StudioEpisodeStoryPageProps["onAppendEpisode"]>>(() => true);
+    const onSavePlan = vi.fn();
+    render(page({ season: state.season, plans: [locked], selectedEpisodeId: locked.episodeId, onSavePlan, onAppendEpisode }));
+    const start = screen.getByRole<HTMLButtonElement>("button", { name: "다음 화 초안 만들기" });
+    expect(start.disabled).toBe(false);
+    fireEvent.click(start);
+    fireEvent.click(await screen.findByRole("button", { name: "초안 미리보기" }));
+    const body = screen.getByRole<HTMLTextAreaElement>("textbox", { name: "초안 줄거리" }).value;
+    expect(body.trim()).not.toBe("");
+    fireEvent.click(screen.getByRole("button", { name: "새 회차로 추가" }));
+    expect(onAppendEpisode).toHaveBeenCalledExactlyOnceWith(locked, expect.objectContaining({ body }));
+    expect(onSavePlan).not.toHaveBeenCalled();
+  });
+
+  it("줄거리만 고치면 기존 사건의 줄바꿈과 비어 있던 선택 항목을 그대로 둔다", () => {
+    const { state, previous } = fixture();
+    const source = { ...previous, turningPoints: ["  불이 꺼진다.\n이름이 들린다.  "] };
+    const onSavePlan = vi.fn();
+    render(page({ season: state.season, plans: [source], selectedEpisodeId: source.episodeId, onSavePlan }));
+    fireEvent.change(screen.getByRole("textbox", { name: "줄거리" }), { target: { value: "수정한 한 문장" } });
+    fireEvent.click(screen.getByRole("button", { name: "저장" }));
+    expect(onSavePlan).toHaveBeenCalledExactlyOnceWith({ ...source, synopsis: "수정한 한 문장" });
+  });
+
   it("작품 제목 아래에 이야기와 회차 제목을 순서대로 배치한다", () => {
     const { state, current } = fixture();
     render(<><h1>작품 기획</h1>{page({ season: state.season, plans: state.plans, selectedEpisodeId: current.episodeId, onSavePlan: vi.fn() })}</>);

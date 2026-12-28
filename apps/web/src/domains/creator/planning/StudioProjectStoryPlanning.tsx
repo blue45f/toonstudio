@@ -373,15 +373,17 @@ function EpisodeSynopsisSurface({
     };
   }, [activePlan, planning, bibleCharacters.length, lore, liveTelemetry.cutSummaryLinesKo]);
 
-  if (!planning) return null;
+  if (!planning) return <p role="alert" className="text-sm text-bad [word-break:keep-all]">
+    {t("회차 기획을 열지 못했어요. 기존 내용을 보호하기 위해 새 기획을 저장하지 않았어요.", "Could not open the episode plan. No new plan was saved, so existing data is preserved.")}
+  </p>;
 
-  const handleSavePlan = (plan: EpisodePlanWithSynopsis, failureMessage?: string) => {
+  const handleSavePlan = (plan: EpisodePlanWithSynopsis, failureMessage?: string, expected?: StudioProjectPlanningState) => {
     try {
-      setPlanning(saveStudioEpisodePlan(window.localStorage, projectId, plan, window));
+      setPlanning(saveStudioEpisodePlan(window.localStorage, projectId, plan, window, expected));
       setSaveError(null);
       return true;
     } catch {
-      setSaveError(failureMessage ?? t("회차 기획을 저장하지 못해 원고를 열지 않았어요. 입력은 유지돼요. 저장 공간을 확인하고 다시 저장해 주세요.", "The episode plan could not be saved, so the manuscript was not opened. Your input is kept. Check device storage and save again."));
+      setSaveError(failureMessage ?? t("회차 기획을 저장하지 못해 원고를 열지 않았어요. 입력은 유지돼요. 다른 탭의 변경이나 저장 공간을 확인해 주세요.", "Could not save the plan or open the manuscript. Your edits are still here. Check for changes in other tabs or limited storage."));
       return false;
     }
   };
@@ -429,7 +431,7 @@ function EpisodeSynopsisSurface({
           episodeMetrics={episodeMetrics}
           memoTargetLabel={reactionTarget ? `${reactionTarget.episodeNumber}화` : null}
           savedMemo={reactionTarget?.readerReactionMemo ?? null}
-          onSaveMemo={reactionTarget ? (memo) => handleSavePlan({ ...reactionTarget, readerReactionMemo: memo }) : undefined}
+          onSaveMemo={reactionTarget ? (memo) => handleSavePlan({ ...reactionTarget, readerReactionMemo: memo }, undefined, planning) : undefined}
         />
       </div>
       {targetPlan && (
@@ -459,7 +461,7 @@ function EpisodeSynopsisSurface({
         bible={source?.story.bible ?? null}
         lore={lore}
         loreHubHref={studioProjectSectionHref(projectId, "story", "world")}
-        onSavePlan={handleSavePlan}
+        onSavePlan={plan => handleSavePlan(plan, undefined, planning)}
         onAppendEpisode={(source, draft) => {
           const saved = safeLoad(() => appendStudioEpisodeDraft(window.localStorage, planning, source, draft, window));
           if (!saved) return false;

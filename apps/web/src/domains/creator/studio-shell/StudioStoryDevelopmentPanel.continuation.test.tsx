@@ -61,6 +61,36 @@ describe("내 대본에서 이어 쓰기", () => {
     expect(script().value).toBe(original.body);
   });
 
+  it("다음 화를 취소하거나 저장에 실패해도 원문을 지키고 재시도 뒤 작품과 회차 메타데이터를 보존한다", async () => {
+    const metadata = { authorNotes: ["등대 복선", "외전용"], cover: { crop: [0, 12, 64, 80] } };
+    const first = { ...original, episodeId: "ep-1", annotations: [{ line: 1, text: "수정 금지" }] };
+    const raw = JSON.stringify({ ...initial, metadata, chapters: [first] }, null, 2);
+    localStorage.setItem(key, raw);
+    const view = show();
+    await preview();
+    fireEvent.click(button("취소"));
+    expect(localStorage.getItem(key)).toBe(raw);
+
+    const draft = await preview();
+    const body = draft.value + "\n해나: 여기는 등대야.";
+    fireEvent.change(draft, { target: { value: body } });
+    const write = vi.spyOn(Storage.prototype, "setItem").mockImplementationOnce(() => { throw new Error("quota"); });
+    fireEvent.click(button("새 회차로 추가"));
+    expect(localStorage.getItem(key)).toBe(raw);
+    expect(draft.value).toBe(body);
+    write.mockRestore();
+
+    fireEvent.click(button("새 회차로 추가"));
+    view.unmount();
+    show();
+    expect(script().value).toBe(body);
+    const saved = JSON.parse(localStorage.getItem(key) ?? "null");
+    expect(saved.metadata).toEqual(metadata);
+    expect(saved.chapters).toEqual([first, expect.objectContaining({ body, status: "draft" })]);
+    expect(saved.chapters[1]).not.toHaveProperty("annotations");
+    expect(ai).not.toHaveBeenCalled();
+  });
+
   it("탭에서는 보던 회차를 유지하고 새로 열면 마지막으로 저장한 대본부터 보여 준다", async () => {
     const view = show();
     const body = (await preview()).value;
