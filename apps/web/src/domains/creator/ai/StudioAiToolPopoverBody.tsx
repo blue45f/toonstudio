@@ -175,16 +175,18 @@ export function StudioAiToolPopoverBody({
     || toolBelt.collaborationDocumentLocked;
   const agentCommitBlockedRef = useRef(agentCommitBlocked);
   agentCommitBlockedRef.current = agentCommitBlocked;
-  const commitAssembledPage = liveCanvasBridge
-    ? (nextPage: PageState): boolean => {
-        const bridge = liveCanvasBridgeRef.current;
-        if (!bridge || agentCommitBlockedRef.current || bridge.currentPageId !== nextPage.id) return false;
-        bridge.settlePendingFill?.();
-        const latestPages = bridge.readPages?.() ?? bridge.pages;
-        if (!latestPages.some((page) => page.id === nextPage.id)) return false;
-        return bridge.commitPages(latestPages.map((page) => (page.id === nextPage.id ? nextPage : page)));
-      }
-    : undefined;
+  const assemblyProjectId = liveCanvasBridge?.projectId;
+  const commitAssembledPage = (nextPage: PageState, expectedPage: PageState): boolean => {
+    const bridge = liveCanvasBridgeRef.current;
+    if (!bridge || bridge.projectId !== assemblyProjectId || agentCommitBlockedRef.current
+      || bridge.currentPageId !== nextPage.id || expectedPage.id !== nextPage.id) return false;
+    bridge.settlePendingFill?.();
+    const latestPages = bridge.readPages?.() ?? bridge.pages;
+    const currentPage = latestPages.find((page) => page.id === nextPage.id);
+    // The assembler and rollback hold deep snapshots; never replace intervening edits.
+    if (!currentPage || JSON.stringify(currentPage) !== JSON.stringify(expectedPage)) return false;
+    return bridge.commitPages(latestPages.map((page) => (page.id === nextPage.id ? nextPage : page)));
+  };
 
   const personalTextRoutes = userAiAutomaticExternalConnectionsForCapability("text");
   const personalTextConfigured = personalTextRoutes.length > 0;

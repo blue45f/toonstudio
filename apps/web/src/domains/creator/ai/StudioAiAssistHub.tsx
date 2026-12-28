@@ -92,7 +92,7 @@ export interface StudioAiAssistHubProps {
   /** Active canvas page passed to the step-by-step agent loop for storyboard assembly. */
   activePage?: PageState | null;
   /** Commits an assembled storyboard page directly onto the active canvas document. */
-  onCommitAssembledPage?: (page: PageState) => boolean | void;
+  onCommitAssembledPage?: (page: PageState, expectedPage: PageState) => boolean | void;
   toolPanel: ReactNode;
   className?: string;
 }

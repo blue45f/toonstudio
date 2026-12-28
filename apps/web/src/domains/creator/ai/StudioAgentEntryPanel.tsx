@@ -32,7 +32,7 @@ export interface StudioAgentEntryPanelProps {
   readonly directorApi?: StudioAiComicDirectorApiClient;
   readonly creditBalance?: number | null;
   readonly activePage?: PageState | null;
-  readonly onCommitAssembledPage?: (page: PageState) => boolean | void;
+  readonly onCommitAssembledPage?: (page: PageState, expectedPage: PageState) => boolean | void;
   readonly connectionLabel?: string;
   readonly connectionOk?: boolean;
   readonly freeImageConfigured?: boolean;
