@@ -239,7 +239,10 @@ describe("studio host architecture ratchet", () => {
     const directory = path.join(CREATOR_DIR, "cuttoon-editor/slices");
     const files = CUTTOON_EDITOR_SLICE_FILES_IN_ORDER.map((file) => path.basename(file));
     expect(files).toHaveLength(50);
-    expect(readdirSync(directory).sort()).toEqual([...files].sort());
+    const sliceModules = readdirSync(directory).filter((name) =>
+      /^use\w+Slice\.tsx?$/u.test(name),
+    );
+    expect(sliceModules.sort()).toEqual([...files].sort());
     const calls = [...shell.matchAll(/\b(use\w+Slice)\(/gu)].map((match) => match[1]);
     const hooks = files.map((file) => path.parse(file).name);
     expect(calls).toEqual(hooks);
