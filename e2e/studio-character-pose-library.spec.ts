@@ -3,7 +3,7 @@ import { randomUUID } from "node:crypto";
 import { expect, test } from "@playwright/test";
 
 import { GREETING_POSE } from "./helpers/studio-linked-stage";
-import { checkStageAssistantLayout, createStudioStageJourney, PREPARE } from "./helpers/studio-stage-journey";
+import { changedArea, checkStageAssistantLayout, createStudioStageJourney, PREPARE, settledStageFrame } from "./helpers/studio-stage-journey";
 
 for (const [width, height] of [[1440, 900], [375, 812]] as const) {
   const mobile = width === 375;
@@ -30,6 +30,11 @@ for (const [width, height] of [[1440, 900], [375, 812]] as const) {
         await expect(card(id)).toHaveAttribute("aria-pressed", "true");
         await expect(ready).toBeEnabled({ timeout: PREPARE });
       };
+      const canvas = editor.locator("[data-character-shaper-stage] canvas").first();
+      const sample = async (matchesCenter?: (pixels: number[]) => boolean) => {
+        await expect(ready).toBeEnabled({ timeout: PREPARE });
+        return (await settledStageFrame(canvas, { matchesCenter, timeout: PREPARE })).center;
+      };
       const inspect = async (name: string) => {
         await page.screenshot({ path: info.outputPath(name + ".png") });
         await checkStageAssistantLayout(page, info, name, "character");
@@ -37,7 +42,7 @@ for (const [width, height] of [[1440, 900], [375, 812]] as const) {
       try {
         await prepare(page, "/studio/draft/gestures-" + randomUUID() + "?workspace=draw");
         await openTool(page, "vrm3d");
-        await expect(editor.locator("[data-character-shaper-stage] canvas").first()).toBeVisible({ timeout: PREPARE });
+        await expect(canvas).toBeVisible({ timeout: PREPARE });
         await expect(ready).toBeEnabled({ timeout: PREPARE });
         await activate(editor.locator('[data-character-category="pose"]'));
         await slot("hand-pose");
@@ -57,6 +62,7 @@ for (const [width, height] of [[1440, 900], [375, 812]] as const) {
         else await right.press("Space");
         await expect(left).toHaveAttribute("aria-pressed", "true");
         await expect(right).toHaveAttribute("aria-pressed", "false");
+        const custom = await sample();
         await inspect("hands-custom");
         const query = editor.getByRole("searchbox", { name: "포즈 프리셋 검색" });
         await query.fill("양반다리");
@@ -67,12 +73,19 @@ for (const [width, height] of [[1440, 900], [375, 812]] as const) {
         await apply("pose:xp_finger_heart");
         await expect(left).toHaveAttribute("aria-pressed", "true");
         await expect(right).toHaveCount(0);
+        // 카드 선택은 3D 렌더보다 먼저 바뀐다. 손이 얼굴 옆으로 올라간 뒤의 컷을 기준으로 삼는다.
+        const matched = await sample(frame => changedArea(custom, frame) > 0.02);
+        const compare = async (expected: number[], other: number[]) => {
+          const frame = await sample(pixels => changedArea(expected, pixels) < changedArea(other, pixels));
+          expect(changedArea(expected, frame)).toBeLessThan(changedArea(other, frame));
+        };
         await inspect("hands-matched");
         const undo = editor.getByRole("button", { name: "실행 취소", exact: true });
         const redo = editor.getByRole("button", { name: "다시 실행", exact: true });
         await activate(undo);
         await expect(right).toHaveAttribute("aria-pressed", "true");
         await expect(card("pose:xp_finger_heart")).toHaveAttribute("aria-pressed", "false");
+        await compare(custom, matched);
         await slot("hand-pose");
         await activate(side.getByRole("button", { name: "오른손", exact: true }));
         await expect(card("hand-pose:peace")).toHaveAttribute("aria-pressed", "true");
@@ -83,6 +96,7 @@ for (const [width, height] of [[1440, 900], [375, 812]] as const) {
         await slot("pose");
         await expect(card("pose:xp_finger_heart")).toHaveAttribute("aria-pressed", "true");
         await expect(right).toHaveCount(0);
+        await compare(matched, custom);
         await inspect("hands-restored");
         assertClean();
       } finally {
