@@ -87,6 +87,8 @@ describe("전체 경로의 시각 분류 계약", () => {
     ["/studio/space?place=skyport", "community"],
     ["/studio/p/project-1/space?place=skyport", "community"],
     ["/read/spatial", "backgrounds"],
+    ["/read/picture-book/graph-1", "story"],
+    ["/read/branching/graph-1", "story"],
     ["/admin/users", "system"],
   ])("작업 표면 %s의 %s 분류는 유지하면서 배경 아트를 차단한다", (path, domain) => {
     expect(resolveRouteStageDesign(path)).toMatchObject({ domain, artPlacement: "none" });
