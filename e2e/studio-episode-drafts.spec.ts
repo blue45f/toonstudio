@@ -156,7 +156,12 @@ for (const viewport of viewports) {
   const mobile = viewport.width < 600;
   test.describe(`회차 편집 ${viewport.width}px`, () => {
     test.use({ viewport, isMobile: mobile, hasTouch: mobile, locale: "ko-KR", serviceWorkers: "block" });
-    test("이전 화를 보존하고 새 대본과 컷 계획을 따로 편집한다", { tag: "@episode-draft" }, async ({ page }, info) => {
+    test("이전 화를 보존하고 새 대본과 컷 계획을 따로 편집한다", { tag: "@episode-draft" }, async ({ page, context }, info) => {
+      // 새 탭을 포함해 기기 초안이 AI 요청을 보내면 프록시로 전달하기 전에 막고 실패시킨다.
+      await context.route(url => url.pathname === "/api/studio-ai/chat", route => {
+        issues.get(context)?.push("기기 미리보기에서 AI 요청 발생");
+        return route.fulfill({ status: 403 });
+      });
       await page.goto("/studio/p/episode-script/story?view=script&uiMode=focus", { waitUntil: "domcontentloaded" });
       const editor = page.getByRole("region", { name: "내 대본" });
       const script = editor.getByRole("textbox", { name: "대본", exact: true });
@@ -167,14 +172,16 @@ for (const viewport of viewports) {
       const draft = editor.getByRole("region", { name: "다음 화 초안" });
       await expect(draft.getByRole("textbox", { name: "이번 화 중심인물" })).toHaveAttribute("placeholder", "비워 두면 지우");
       const idea = draft.getByRole("textbox", { name: "다음 화에 담을 일" });
-      await idea.fill("의자 밑에서 낯익은 가방을 발견한다.\n가방 안에는 내일 날짜가 찍힌 기차표가 들어 있다.");
+      await idea.fill("의자 밑 가방 안에는 내일 날짜가 찍힌 기차표가 들어 있다.");
       const ending = draft.getByRole("switch", { name: /마지막 줄로 이번 화 끝내기/u });
+      await expect(ending).not.toBeChecked();
       await ending.click();
       await expect(ending).toBeChecked();
       await expect.poll(() => idea.evaluate(el => el.scrollHeight - el.clientHeight)).toBeLessThanOrEqual(1);
       await draft.evaluate(el => el.scrollIntoView({ block: "center" }));
       await checkPage(page, info, "다음 화 구상", '[aria-label="다음 화 초안"]');
       await draft.getByRole("button", { name: "초안 미리보기" }).click();
+      await expect(draft.getByRole("button", { name: "단서 추적", exact: true })).toHaveAttribute("aria-pressed", "true");
       const body = draft.getByRole("textbox", { name: "초안 대본" });
       await expect(body).toHaveValue(/지우: “잠깐만\. 열차가 벌써 떠났어\?”/u);
       await expect(body).toHaveValue(/가방 안에는 내일 날짜가 찍힌 기차표가 들어 있다\.$/u);

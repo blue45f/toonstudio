@@ -8,7 +8,7 @@ import { readPlannedScripts } from "./studio-episode-continuation";
 import type { EpisodePlanWithSynopsis } from "./studio-episode-synopsis";
 import { buildStudioStoryAdaptationPlan } from "./story-adaptation";
 import {
-  draftStoryContinuation, readLastStoryScene, requestStoryContinuation, storyEnding, suggestStoryDirection,
+  draftStoryContinuation, readLastStoryScene, requestStoryContinuation, storyEnding, storyEventOutline, suggestStoryDirection,
   type StoryContinuationSource, type StoryDirection, type StoryDraft,
 } from "./story-continuation";
 
@@ -87,7 +87,7 @@ export function StudioNextEpisodeDraft({ projectId, source, onCreate, onCancel, 
   };
   const [direction, setDirection] = useState<StoryDirection>(() => suggestStoryDirection(source));
   const [idea, setIdea] = useState("");
-  const [endOnLastEvent, setEndOnLastEvent] = useState(false);
+  const [endingChoice, setEndingChoice] = useState<boolean>();
   const endingLabelId = useId();
   const [lead, setLead] = useState("");
   const [preview, setPreview] = useState<DraftPreview | null>(null);
@@ -95,6 +95,7 @@ export function StudioNextEpisodeDraft({ projectId, source, onCreate, onCancel, 
   const [busy, setBusy] = useState(false);
   const request = useRef<AbortController | null>(null);
   const ending = useMemo(() => storyEnding(source), [source]);
+  const endOnLastEvent = endingChoice ?? storyEventOutline(idea, ending, source.nextOpening).endOnLastEvent;
   const lastSpeaker = useMemo(() => readLastStoryScene(source.body).speaker, [source.body]);
   const input = { source, idea, lead, direction, ko, endOnLastEvent };
   const fingerprint = JSON.stringify(input);
@@ -214,12 +215,12 @@ export function StudioNextEpisodeDraft({ projectId, source, onCreate, onCancel, 
               placeholder={t("예) 해나가 무전기에서 아버지의 목소리를 듣는다. 한 줄에 사건 하나씩 적어 보세요.", "One event per line, e.g. Hana hears her father’s voice on the radio.")}
               onChange={event => {
                 setIdea(event.target.value);
-                if (!event.target.value.trim()) setEndOnLastEvent(false);
+                if (!event.target.value.trim()) setEndingChoice(undefined);
                 setError("");
               }} />
           </label>
           {idea.trim() && <label className="flex min-h-11 cursor-pointer items-center gap-2 font-medium">
-            <Switch aria-labelledby={endingLabelId} checked={endOnLastEvent} onCheckedChange={setEndOnLastEvent} />
+            <Switch aria-labelledby={endingLabelId} checked={endOnLastEvent} onCheckedChange={setEndingChoice} />
             <span id={endingLabelId}>{t("마지막 줄로 이번 화 끝내기", "End this episode on the last line")}
               <span className="ms-1 text-xs text-fg-2">{t("(기기 미리보기)", "(on-device preview)")}</span>
             </span>

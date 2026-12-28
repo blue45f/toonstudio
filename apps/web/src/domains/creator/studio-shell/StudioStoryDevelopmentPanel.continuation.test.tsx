@@ -132,6 +132,30 @@ describe("내 대본에서 이어 쓰기", () => {
     expect(ai).not.toHaveBeenCalled();
   });
 
+  it("여러 사건의 기본 결말을 끈 뒤에는 글을 더 써도 작가의 선택을 지킨다", async () => {
+    show();
+    const region = await open();
+    const typeEvents = (value: string) => fireEvent.change(
+      within(region).getByRole("textbox", { name: /다음 화에 담을 일/u }), { target: { value } },
+    );
+    const first = "흰 봉투를 받는다.";
+    const last = "안에서 열쇠가 떨어진다.";
+    typeEvents(first + "\n\n" + last);
+    const pin = within(region).getByRole("switch", { name: /마지막 줄로 이번 화 끝내기/u });
+    expect(pin.getAttribute("aria-checked")).toBe("true");
+    fireEvent.click(pin);
+    typeEvents(first + "\n봉투를 뒤집는다.\n" + last);
+    expect(pin.getAttribute("aria-checked")).toBe("false");
+    fireEvent.click(button("초안 미리보기"));
+    const draft = screen.getByLabelText<HTMLTextAreaElement>("초안 대본").value;
+    expect(draft).toContain(last);
+    expect(draft.endsWith(last)).toBe(false);
+    fireEvent.click(button("초안 버리고 다시 설정"));
+    typeEvents("");
+    typeEvents(first + "\n" + last);
+    expect(within(region).getByRole("switch").getAttribute("aria-checked")).toBe("true");
+  });
+
   it("기준 대본이 바뀐 뒤에도 방향별 최신 초안을 모두 확인하고 복사한다", async () => {
     const copy = vi.spyOn(clipboard, "copyText").mockResolvedValueOnce(false).mockResolvedValueOnce(true);
     localStorage.setItem(key, JSON.stringify({ ...initial, chapters: [{ ...original, status: "draft" }] }));

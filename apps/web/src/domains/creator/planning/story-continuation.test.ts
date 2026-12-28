@@ -57,6 +57,27 @@ describe("다음 화 대본 초안", () => {
     }
   });
 
+  it("결말 고정을 끄면 사건을 모두 순서대로 쓰고 전개에 맞는 마지막 장면을 제안한다", () => {
+    const lines = idea.split("\n");
+    for (const direction of ["clue", "reversal", "relationship"] as const) {
+      const draft = draftStoryContinuation({ source, direction, idea, ko: true, endOnLastEvent: false });
+      const body = draft?.body ?? "";
+      expect(body.endsWith(lines[1]!)).toBe(false);
+      for (const line of lines) expect(body.split(line)).toHaveLength(2);
+      expect(body.indexOf(lines[0]!)).toBeLessThan(body.indexOf(lines[1]!));
+      expect(body.indexOf(lines[1]!)).toBeLessThan(body.indexOf("장면 3 —"));
+    }
+  });
+
+  it("도입과 같은 한 줄을 마지막에 고정해도 그 문장을 두 번 쓰지 않는다", () => {
+    const nextOpening = "무전기가 다시 울린다.";
+    const draft = draftStoryContinuation({
+      source: { ...source, nextOpening }, direction: "clue", ko: true, idea: nextOpening, endOnLastEvent: true,
+    });
+    expect(draft?.body.endsWith(nextOpening)).toBe(true);
+    expect(draft?.body.split(nextOpening)).toHaveLength(2);
+  });
+
   it("긴 대사는 화자와 인용 부호를 남기고 끝 대목을 글자 단위로 줄인다", () => {
     const line = storyEnding({ ...source, body: `민아: “${"🌊".repeat(199)} 곧 만나.”` });
     expect(Array.from(line)).toHaveLength(180);

@@ -145,13 +145,22 @@ export function readLastStoryScene(body: string) {
   return { speaker, location: null };
 }
 
+/** 도입을 빼고 사건이 두 개 이상 남을 때만 마지막 사건을 기본 결말로 쓴다. */
+export function storyEventOutline(idea: string, ending: string, nextOpening?: string) {
+  const events = idea.split(/\r?\n/u).map(line => line.trim()).filter(Boolean);
+  const repeatsOpening = Boolean(nextOpening?.trim() && events[0] && compact(events[0]) === ending);
+  const openingCount = !ending || repeatsOpening ? 1 : 0;
+  return { events, repeatsOpening, endOnLastEvent: events.length - openingCount > 1 };
+}
+
 export function draftStoryContinuation(input: StoryContinuationInput): StoryDraft | null {
   const { source, direction, idea, ko } = input;
   const ending = storyEnding(source);
-  const events = idea.split(/\r?\n/u).map(line => line.trim()).filter(Boolean);
+  const { events, repeatsOpening, endOnLastEvent } = storyEventOutline(idea, ending, source.nextOpening);
   if (!ending && !events.length) return null;
-  const closing = input.endOnLastEvent ? events.pop() : undefined;
-  if (source.nextOpening?.trim() && events[0] && compact(events[0]) === ending) events.shift();
+  const last = (input.endOnLastEvent ?? endOnLastEvent) ? events.pop() : undefined;
+  const openingMovedToEnd = repeatsOpening && !events.length;
+  if (repeatsOpening) events.shift();
   const { speaker, location } = readLastStoryScene(source.body);
   const lead = input.lead?.trim() || speaker;
   const subject = ko ? resolveJosa`${lead || "주인공"}은(는)` : lead || "The lead";
@@ -159,17 +168,16 @@ export function draftStoryContinuation(input: StoryContinuationInput): StoryDraf
   const scene = (n: number, title: string, ...lines: (string | undefined)[]) =>
     [pick(`장면 ${n} — ${title}`, `Scene ${n} — ${title}`), ...lines].filter(Boolean).join("\n");
   const firstPlace = location || pick("그 자리", "Same place");
-  const opening = source.nextOpening?.trim() ? ending : ending
-    ? pick(`직전 장면이 짧게 스친다. ${ending}`, `A flash of the last scene. ${ending}`)
-    : events.shift();
+  const opening = source.nextOpening?.trim()
+    ? (openingMovedToEnd ? undefined : ending)
+    : ending ? pick(`직전 장면이 짧게 스친다. ${ending}`, `A flash of the last scene. ${ending}`) : events.shift();
   const draft = (title: string, sections: string[]) => ({
     title: pick(`${source.number}화 · ${title}`, `Episode ${source.number} · ${title}`),
     body: sections.join("\n\n"),
   });
 
-  // 작가가 건넨 사건이 있으면 별도의 소품이나 인물을 만들어 넣지 않는다. 마지막 사건은 끝 장면에 둔다.
+  // 작가가 건넨 사건이 있으면 별도의 소품이나 인물을 만들어 넣지 않는다.
   if (idea.trim() || source.nextOpening?.trim() || /남은 흔적|끝내 못 한 말|먼저 온 사람|a trace left behind|what went unsaid|someone got here first/iu.test(source.title)) {
-    const last = closing ?? (events.length > 1 ? events.pop() : undefined);
     const first = events.length > 1 ? events.shift() : undefined;
     const middle = events.join("\n");
     if (direction === "relationship") return draft(pick("잠깐의 망설임", "A moment of hesitation"), [
