@@ -363,7 +363,7 @@ export function StudioReverseAssetKitPanel({
       );
       if (!isCurrent()) return;
       const extractedPose = toExtractedPoseMetadata(poseResult);
-      const staged = stageRefPoseOverlay(window.sessionStorage, {
+      const staged = stageRefPoseOverlay({
         name: extracted?.name ?? (propName.trim() || "자동 추출 포즈"),
         pngDataUrl: targetDataUrl,
         width: extracted?.width ?? sourceSize.width,
@@ -406,7 +406,7 @@ export function StudioReverseAssetKitPanel({
     if (!extracted || typeof window === "undefined") return;
     setErrorMsg(null);
     try {
-      const staged = stageRefPoseOverlay(window.sessionStorage, {
+      const staged = stageRefPoseOverlay({
         name: extracted.name,
         pngDataUrl: extracted.dataUrl,
         width: extracted.width,
