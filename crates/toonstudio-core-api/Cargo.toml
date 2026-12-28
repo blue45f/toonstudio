@@ -29,6 +29,7 @@ serde_json = "1.0.157"
 tokio = { version = "1", default-features = false, features = ["rt-multi-thread", "net", "time", "sync"] }
 tokio-postgres = { version = "0.7", features = ["with-serde_json-1"] }
 tokio-postgres-rustls = { version = "0.14", features = ["ring"] }
+unicode-normalization = "0.1.26"
 url = "2"
 webpki-roots = "1"
 studio-ai-stream-gateway = { path = "../studio-ai-stream-gateway" }

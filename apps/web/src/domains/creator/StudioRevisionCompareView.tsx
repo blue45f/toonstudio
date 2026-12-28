@@ -242,7 +242,7 @@ function VisualSnapshotSvg({
     <svg
       viewBox={`0 0 ${CHECKPOINT_PREVIEW_W} ${CHECKPOINT_PREVIEW_H}`}
       role="img"
-      aria-label={formatI18nTemplate(bt("{label} 컷 미리보기", "{label} panel preview"), { label })}
+      aria-label={formatI18nTemplate(bt("{label} 구조 도식", "{label} layout schematic"), { label })}
       className="h-full w-full"
       style={{ backgroundColor: preview.bg }}
     >
@@ -308,13 +308,16 @@ function StudioVisualCompareSection({
 
   return (
     <section
-      aria-label={bt("스냅샷 시각 비교", "Snapshot visual comparison")}
+      aria-label={bt("스냅샷 구조 비교", "Snapshot layout comparison")}
       data-testid="studio-revision-visual-compare"
       className="space-y-3 rounded-xl border border-line bg-card/30 p-3 [word-break:keep-all]"
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="min-w-0">
-          <h3 className="text-xs font-bold text-fg">{bt("시각 비교", "Visual comparison")}</h3>
+          <h3 className="text-xs font-bold text-fg">{bt("구조 비교", "Layout comparison")}</h3>
+          <p className="mt-0.5 text-xs text-fg-3">
+            {bt("각 저장 시점의 선택된 페이지(없으면 첫 페이지)에서 최대 18개 요소의 배치와 대표 획을 도식으로 표시해요. 실제 작화를 렌더링하거나 모든 페이지를 표시하지는 않아요.", "A schematic shows up to 18 elements and sampled strokes from each checkpoint's selected page (or its first page). It does not render the artwork or show every page.")}
+          </p>
           <p className="mt-0.5 text-xs tabular-nums text-fg-3">
             {formatI18nTemplate(
               bt(
@@ -330,7 +333,7 @@ function StudioVisualCompareSection({
             )}
           </p>
         </div>
-        <div role="radiogroup" aria-label={bt("시각 비교 방식", "Visual comparison mode")} className="inline-flex rounded-xl border border-line bg-panel p-0.5">
+        <div role="radiogroup" aria-label={bt("구조 비교 방식", "Layout comparison mode")} className="inline-flex rounded-xl border border-line bg-panel p-0.5">
           <button
             type="button"
             role="radio"
@@ -406,7 +409,7 @@ function StudioVisualCompareSection({
               step={1}
               value={splitPercent}
               onChange={(event) => setSplitPercent(Number(event.target.value))}
-              aria-label={bt("전후 시각 비교 슬라이더", "Before and after visual comparison slider")}
+              aria-label={bt("전후 구조 비교 슬라이더", "Before and after layout comparison slider")}
               aria-valuetext={formatI18nTemplate(bt("기준 {basePct}% · 선택 {selectedPct}%", "Base {basePct}% · Selected {selectedPct}%"), { basePct: splitPercent, selectedPct: 100 - splitPercent })}
               className="min-h-11 flex-1 cursor-pointer accent-[var(--color-accent)]"
             />
@@ -466,7 +469,7 @@ export function StudioRevisionCompareView({
 
   return (
     <section
-      aria-label={isCheckpointMode ? bt("저장 기록 시각 비교 및 변경 검토", "Checkpoint visual comparison and change review") : resolveJosa`서버 저장 #${targetRevision}(으)로 복원할 때의 변경 검토`}
+      aria-label={isCheckpointMode ? bt("저장 기록 구조 비교 및 변경 검토", "Checkpoint layout comparison and change review") : resolveJosa`서버 저장 #${targetRevision}(으)로 복원할 때의 변경 검토`}
       aria-busy={loading || restoring}
       className="flex min-h-0 flex-1 flex-col"
       data-testid="studio-revision-compare"

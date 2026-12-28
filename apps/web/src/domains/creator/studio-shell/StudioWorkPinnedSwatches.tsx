@@ -36,9 +36,14 @@ export function StudioWorkPinnedSwatches({
     formatI18nTemplate(bt(ko, en), values);
   const workspace = useStudioColorWorkspace();
   const resolvedWorkId = workId ?? workspace?.workId ?? workspace?.ownerKey ?? null;
-  const { colors, sessionOnly, loading, pin, unpin, retry } = useWorkPinnedSwatches(resolvedWorkId);
+  const { workId: paletteWorkId, colors, sessionOnly, loading, confirmedColors, pendingColors, pin, unpin, retry } = useWorkPinnedSwatches(resolvedWorkId);
   const [removeMode, setRemoveMode] = useState(false);
-  const [feedback, setFeedback] = useState<string | null>(null);
+  const [feedback, setFeedback] = useState<{
+    readonly workId: string;
+    readonly text?: string;
+    readonly edit?: { readonly color: string; readonly pinned: boolean };
+  } | null>(null);
+  const showFeedback = (text: string) => setFeedback({ workId: paletteWorkId, text });
 
   const normalizedActive = activeColor ? normalizeHexColor(activeColor) : null;
   const isActivePinned = normalizedActive ? colors.includes(normalizedActive) : false;
@@ -50,27 +55,26 @@ export function StudioWorkPinnedSwatches({
   }, [colors.length, removeMode]);
 
   useEffect(() => {
-    if (sessionOnly) setFeedback(null);
+    if (sessionOnly) setFeedback(previous => previous?.edit ? previous : null);
   }, [sessionOnly]);
 
   const handlePinCurrent = () => {
     if (!normalizedActive || disabled || loading) return;
     const result = pin(normalizedActive);
     if (result.status === "loading") {
-      setFeedback(bt("저장된 고정 색을 불러온 뒤 추가할 수 있어요.", "Wait for pinned inks to finish loading."));
+      showFeedback(bt("저장된 고정 색을 불러온 뒤 추가할 수 있어요.", "Wait for pinned inks to finish loading."));
       return;
     }
     if (result.status === "full") {
-      setFeedback(bt("6색이 모두 고정되어 있어요. 하나를 빼고 추가해 주세요.", "All 6 slots are pinned. Remove one first."));
+      showFeedback(bt("6색이 모두 고정되어 있어요. 하나를 빼고 추가해 주세요.", "All 6 slots are pinned. Remove one first."));
       return;
     }
-    if (sessionOnly) return;
     if (result.status === "added") {
-      setFeedback(say("{hex} 색을 작품 팔레트에 고정했어요.", "Pinned {hex} to this work.", { hex: normalizedActive.toUpperCase() }));
+      setFeedback({ workId: paletteWorkId, edit: { color: normalizedActive, pinned: true } });
       return;
     }
-    if (result.status === "exists") {
-      setFeedback(bt("이미 고정된 색이에요.", "That ink is already pinned."));
+    if (!sessionOnly && result.status === "exists") {
+      showFeedback(bt("이미 고정된 색이에요.", "That ink is already pinned."));
     }
   };
 
@@ -78,18 +82,34 @@ export function StudioWorkPinnedSwatches({
     if (disabled || loading) return;
     if (removeMode) {
       unpin(hex);
-      if (!sessionOnly) {
-        setFeedback(say("{hex} 고정을 뺐어요.", "Unpinned {hex}.", { hex: hex.toUpperCase() }));
-      }
+      setFeedback({ workId: paletteWorkId, edit: { color: hex, pinned: false } });
       return;
     }
     setFeedback(null);
     onPickColor(hex);
   };
 
+  const currentFeedback = feedback?.workId === paletteWorkId ? feedback : null;
+  const requested = currentFeedback?.edit;
+  let editStatus: string | null = null;
+  if (requested && !sessionOnly) {
+    const present = colors.includes(requested.color);
+    const confirmed = confirmedColors.includes(requested.color);
+    if (present === requested.pinned && pendingColors.includes(requested.color)) {
+      editStatus = bt("고정 색 변경을 확인하고 있어요…", "Confirming pinned ink changes…");
+    } else if (present === requested.pinned && confirmed === requested.pinned) {
+      editStatus = requested.pinned
+        ? say("{hex} 색을 작품 팔레트에 고정했어요.", "Pinned {hex} to this work.", { hex: requested.color.toUpperCase() })
+        : say("{hex} 고정을 뺐어요.", "Unpinned {hex}.", { hex: requested.color.toUpperCase() });
+    } else {
+      editStatus = requested.pinned && confirmedColors.length >= MAX_WORK_PINNED_SWATCHES
+        ? bt("6색이 모두 고정되어 있어요. 하나를 빼고 추가해 주세요.", "All 6 slots are pinned. Remove one first.")
+        : bt("고정 색 변경을 확인하지 못했어요.", "Could not confirm the pinned ink change.");
+    }
+  }
   const statusLine = loading
     ? bt("저장된 고정 색을 불러오고 있어요.", "Loading pinned inks...")
-    : (sessionOnly ? null : feedback)
+    : (sessionOnly ? null : editStatus ?? currentFeedback?.text)
       ?? (isFull && !isActivePinned && normalizedActive
         ? bt("6색 가득 참 · 해제 후 추가", "6/6 full · remove one to add")
         : null);
@@ -218,7 +238,7 @@ export function StudioWorkPinnedSwatches({
       </div>
 
       {statusLine ? (
-        <p role={feedback && !loading && !sessionOnly ? "status" : undefined} aria-live="polite" className="text-xs leading-snug text-fg-3 [word-break:keep-all]">
+        <p role={currentFeedback && !loading && !sessionOnly ? "status" : undefined} aria-live="polite" className="text-xs leading-snug text-fg-3 [word-break:keep-all]">
           {statusLine}
         </p>
       ) : null}
@@ -239,7 +259,7 @@ export function StudioWorkPinnedSwatches({
             type="button"
             disabled={disabled}
             onClick={() => {
-              setFeedback(null);
+              setFeedback(previous => previous?.edit ? previous : null);
               retry();
             }}
             className="inline-flex min-h-11 shrink-0 items-center rounded-lg border border-line bg-card px-2.5 text-xs font-semibold text-fg transition-colors duration-150 motion-reduce:transition-none hover:border-accent hover:text-accent disabled:cursor-not-allowed disabled:opacity-45 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent"

@@ -5,7 +5,7 @@ import path from "node:path";
 const { test } = process.env.VITEST ? await import("vitest") : await import("node:test");
 
 import { ROOT } from "./agent-harness.mjs";
-import { checkDynamicImportConsistency } from "./check-dynamic-import-consistency.mjs";
+import { checkDynamicImportConsistency, formatReport } from "./check-dynamic-import-consistency.mjs";
 
 function makeTempWorkspace(setupFn) {
   const dir = mkdtempSync(path.join(tmpdir(), "toonstudio-dyn-import-"));
@@ -131,4 +131,50 @@ test("테스트 지원 코드의 정적 import는 운영 청크의 중복 로딩
   });
   assert.equal(report.ok, true, report.violations.join("\n"));
   assert.deepEqual(report.splitModules, []);
+});
+
+test("혼합 분할은 상한 아래·동일·초과에서 양쪽 경로와 남은 여유를 일관되게 보고한다", (t) => {
+  const dir = makeTempWorkspace((root) => {
+    const app = path.join(root, "apps/web/src/app");
+    writeFileSync(path.join(app, "Heavy.ts"), "export const Heavy = 1;\n", "utf8");
+    writeFileSync(path.join(app, "Other.ts"), "export const Other = 2;\n", "utf8");
+    writeFileSync(path.join(app, "main.tsx"),
+      'export { Heavy } from "./Heavy";\nexport { Other } from "./Other";\nexport const loadOther = () => import("./Other");\n', "utf8");
+    writeFileSync(path.join(app, "z-static.ts"), 'export { Heavy } from "@/app/Heavy";\n', "utf8");
+    writeFileSync(path.join(app, "a-loader.ts"), 'export const loadHeavy = () => import("./Heavy");\n', "utf8");
+    writeFileSync(path.join(app, "types.ts"), 'import type { Heavy } from "./Heavy";\nexport type T = typeof Heavy;\n', "utf8");
+  });
+  (t.onTestFinished ?? t.after.bind(t))(() => rmSync(dir, { recursive: true, force: true }));
+
+  const app = "apps/web/src/app/";
+  const expected = [
+    { module: app + "Heavy.ts", staticImports: [
+      { importer: app + "main.tsx", specifier: "./Heavy" },
+      { importer: app + "z-static.ts", specifier: "@/app/Heavy" },
+    ], dynamicImports: [{ importer: app + "a-loader.ts", specifier: "./Heavy" }] },
+    { module: app + "Other.ts", staticImports: [{ importer: app + "main.tsx", specifier: "./Other" }],
+      dynamicImports: [{ importer: app + "main.tsx", specifier: "./Other" }] },
+  ];
+  for (const [cap, headroom, ok] of [[8, 6, true], [3, 1, true], [2, 0, true], [1, -1, false]]) {
+    const report = checkDynamicImportConsistency({
+      root: dir,
+      baseline: { maxRawLazyCalls: 0, maxRawLazyFiles: 0, maxStaticDynamicSplits: cap },
+    });
+    assert.equal(report.ok, ok);
+    assert.equal(report.metrics.staticDynamicSplits, 2);
+    assert.equal(report.metrics.staticDynamicSplitHeadroom, headroom);
+    assert.deepEqual(report.splitModules, expected.map(item => item.module));
+    assert.deepEqual(report.splitDetails, expected);
+    assert.equal(report.violations.length, ok ? 0 : 1);
+    if (!ok) assert.ok(report.violations[0].includes("정적+동적 동시 import 분할 모듈 상한 초과"));
+    const formatted = formatReport(report);
+    assert.ok(formatted.includes(headroom >= 0 ? `분할 모듈 여유: ${headroom}개` : `분할 모듈 여유: 상한 초과 ${-headroom}개`));
+    if (headroom > 5) {
+      assert.ok(!formatted.includes("정적+동적 분할 후보"));
+    } else {
+      assert.ok(formatted.includes(app + 'z-static.ts → "@/app/Heavy"'));
+      assert.ok(formatted.includes(app + 'a-loader.ts → "./Heavy"'));
+      assert.ok(!formatted.includes(app + "types.ts"));
+    }
+  }
 });

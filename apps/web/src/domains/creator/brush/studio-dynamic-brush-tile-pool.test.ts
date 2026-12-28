@@ -269,6 +269,27 @@ describe("studio-dynamic-brush-tile-pool", () => {
     expect(created[0]!.canvas.height).toBe(1);
   });
 
+  it.each(["missing-context", "render-throws"] as const)("준비 중인 타일 실패(%s)도 즉시 해제하고 대상 픽셀을 변경하지 않는다", (failure) => {
+    const handle = createMockCanvas(260, 260);
+    if (failure === "missing-context") {
+      vi.spyOn(handle.canvas, "getContext").mockReturnValue(null);
+    } else {
+      const context = handle.canvas.getContext("2d")!;
+      vi.spyOn(context, "setTransform").mockImplementation(() => { throw new Error("tile rendering failed"); });
+    }
+    const destination = new RecordingDestination();
+    const factory = (_w: number, _h: number): StudioCoverageSurface => handle.canvas;
+    expect(renderStudioDynamicBrushCoverage(
+      destination,
+      [mark({ x: 30, y: 30, radiusX: 14, radiusY: 14, alpha: 0.9 })],
+      { activeDraft: true, opacity: 1, surfaceFactory: factory },
+    )).toEqual({ status: "unavailable", reason: "surface-render-failed" });
+    expect(destination.draws).toHaveLength(0);
+    expect(destination.globalAlpha).toBe(0.8);
+    expect(handle.canvas.width).toBe(1);
+    expect(handle.canvas.height).toBe(1);
+  });
+
   it("ImageData 인플레이스 후처리와 단일 readback 통합 경로가 기존 3연속 패스와 픽셀 단위로 동일하다", () => {
     const [width, height] = [260, 260];
     const seed = buildSeededTileRgba(width, height);
