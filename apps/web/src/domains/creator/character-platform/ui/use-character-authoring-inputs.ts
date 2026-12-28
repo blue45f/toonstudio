@@ -200,12 +200,10 @@ export function useCharacterAuthoringInputs(
         && !locked.has(name) && current.source.humanoid.getNormalizedBoneNode(name)));
       const hasFingers = Object.keys(fingers).length > 0;
       if (!live && !hasFingers) throw new Error("얼굴이나 몸, 손이 보일 때 고정할 수 있어요.");
-      let bones = live ? { ...previous.bones, ...withoutLockedBones(live.bones, [...locked]) } : previous.bones;
-      if (hasFingers) {
-        bones = planCharacterPoseAuthoringInput({ source: current.source, previous: { ...previous, bones },
-          kind: "manual", bones: {}, fingers, lockedBones: current.host.lockedPoseBones }).bones;
-      }
-      const pose: CharacterDocumentV3["pose"] = { ...previous, root: live?.root ?? previous.root, bones,
+      const base = { ...previous, bones: live ? { ...previous.bones, ...withoutLockedBones(live.bones, [...locked]) } : previous.bones };
+      const posed = hasFingers ? planCharacterPoseAuthoringInput({ source: current.source, previous: base,
+        kind: "manual", bones: {}, fingers, lockedBones: current.host.lockedPoseBones }) : base;
+      const pose: CharacterDocumentV3["pose"] = { ...posed, root: live?.root ?? previous.root,
         source: "webcam", poseId: `webcam:${generationId}`, generationId, solveReceipt: null };
       assertCharacterPoseConstraintAdmission(current.source, previous, pose);
       const expression = current.document.expression;

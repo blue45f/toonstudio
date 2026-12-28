@@ -79,7 +79,11 @@ function mirrorBody(base: CharacterDocumentV3, model: VRM, held: ReadonlySet<str
   const recipe = mirrorHands ? { ...base.recipe, handPose: {
     ...(hands.right ? { left: hands.right } : {}), ...(hands.left ? { right: hands.left } : {}),
   } } : base.recipe;
-  return { bones, recipe };
+  const presetHands = base.pose.presetHands;
+  const mirroredHands = mirrorHands && presetHands
+    ? (["left", "right"] as const).filter(side => presetHands.includes(side === "left" ? "right" : "left"))
+    : presetHands;
+  return { bones, recipe, presetHands: mirroredHands };
 }
 
 function manualPose(pose: Pose, bones: Pose["bones"]): Pose {
@@ -134,7 +138,10 @@ export function createCharacterPoseIntensitySession(model: VRM) {
     const scaledBones = (value: number | "a-pose" | "t-pose" | "reset") => {
       const bones: Record<string, CharacterQuaternion> = { ...original.bones };
       // 방향으로 지정된 팔·다리도 원본과 같은 체형의 분리 뼈대에서 푼 뒤 최단 회전으로 잇는다.
-      if (typeof value === "number" || value === "reset") neutral ??= resolveCharacterPosePresetDocument(model, "default", original);
+      if (typeof value === "number" || value === "reset") {
+        // 보간 기준은 자유 자세에서 구한다. 고정 관절은 아래에서 제외하고, 완성한 자세의 접점을 검사한다.
+        neutral ??= resolveCharacterPosePresetDocument(model, "default", { ...original, fixedControllers: [], contacts: [] });
+      }
       for (const [name, rotation] of Object.entries(original.bones)) {
         if (!editable(name, held)) continue;
         if (typeof value === "number" || value === "reset") {
@@ -164,7 +171,7 @@ export function createCharacterPoseIntensitySession(model: VRM) {
         const scope = value === "mirror-arms" ? "arms" : value === "mirror-legs" ? "legs" : "all";
         const mirrored = mirrorBody(base, model, held, scope);
         recipe = mirrored.recipe;
-        applied = manualPose(pose, mirrored.bones);
+        applied = manualPose(mirrored.presetHands ? { ...pose, presetHands: mirrored.presetHands } : pose, mirrored.bones);
       } else {
         if (!available || value === percent) return base;
         if (typeof value === "number" && (!Number.isInteger(value) || value < 0 || value > 100)) {
