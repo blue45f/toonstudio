@@ -373,10 +373,16 @@ describe("Unslop 크리에이터 크롬 회귀 봉쇄 계약 (T-UX-13)", () => {
     }
     expect(violations).toEqual([]);
 
-    // StudioVrmPoserPanelBodyD는 동결 i18n 사전 폴백에서 선두 경고 이모지를 런타임에 제거해야 한다.
+    // 경고는 접근 가능한 상태 영역의 아이콘과 문자열로 구분하고, 번역 폴백의 선두 경고 글리프는 제거한다.
     const bodyD = readRepoFile("apps/web/src/domains/creator/vrm/StudioVrmPoserPanelBodyD.tsx");
-    expect(bodyD).toContain("\\u26a0");
-    expect(bodyD).toContain(".replace(");
+    const notice = readRepoFile("apps/web/src/domains/creator/vrm/studio-vrm-webcam-notice-i18n.ts");
+    expect(bodyD).toContain('role="status"');
+    expect(bodyD).toContain('role="alert"');
+    expect(bodyD).toMatch(/<AlertTriangle\b[^>]*\baria-hidden\b/u);
+    expect(bodyD).toContain('webcamNotice("denied")');
+    expect(notice).toContain("rawWebcamNotice(...args).replace(");
+    expect(notice).toContain("\\u26a0");
+    expect(notice).not.toMatch(DECORATIVE_UI_EMOJI_PATTERN);
   });
 
   it("정제된 크리에이터 크롬 TSX 74종에서 sub-12px(text-[9px]/text-[10px]/0.6rem~0.625rem)와 font-black이 0건이다", () => {

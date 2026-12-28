@@ -1,7 +1,7 @@
 /** 카메라 상태에 따라 바로 시도할 수 있는 조작을 안내한다. */
 import { defineStudioVrmTexts } from "./studio-vrm-i18n";
 
-export const { textNow: webcamNotice } = defineStudioVrmTexts("studio.vrmWebcamNotice.", {
+const { textNow: rawWebcamNotice } = defineStudioVrmTexts("studio.vrmWebcamNotice.", {
   insecure: "이 연결에서는 카메라를 사용할 수 없어요. 브라우저에서 ToonStudio 공식 사이트를 열어 주세요.",
   unsupported: "이 브라우저에서는 카메라를 사용할 수 없어요. 다른 브라우저에서 열거나 사진으로 포즈를 잡아 주세요.",
   denied: "카메라 사용이 차단됐어요. 브라우저의 사이트 설정에서 카메라 권한을 허용하고 다시 시도해 주세요.",
@@ -26,3 +26,7 @@ export const { textNow: webcamNotice } = defineStudioVrmTexts("studio.vrmWebcamN
   previewUnplayed: "The camera preview couldn’t play. Turn the camera on again.",
   startFailed: "Motion tracking couldn’t start. Try again in a moment.",
 });
+
+/** Keep warning glyphs in the accessible UI icon, not in translated notice text. */
+export const webcamNotice = (...args: Parameters<typeof rawWebcamNotice>) =>
+  rawWebcamNotice(...args).replace(/^\u26a0\uFE0F?\s*/u, "");

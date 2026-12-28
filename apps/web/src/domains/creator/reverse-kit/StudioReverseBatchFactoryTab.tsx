@@ -359,7 +359,7 @@ export function StudioReverseBatchFactoryTab({
                           title={hex}
                         />
                       ))}
-                      <span className="ml-auto font-mono text-[10px] text-fg-3">{cut.dHash.slice(0, 8)}</span>
+                      <span className="ml-auto font-mono text-xs text-fg-3">{cut.dHash.slice(0, 8)}</span>
                     </div>
                   </li>
                 );
