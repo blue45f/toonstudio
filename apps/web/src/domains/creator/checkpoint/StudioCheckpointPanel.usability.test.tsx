@@ -414,7 +414,7 @@ describe("StudioCheckpointPanel · 저장 기록 이해 및 안전한 복구 선
     expect(window.localStorage.getItem("toonstudio-studio-session-resume:local-studio-work")).toBeNull();
   });
 
-  it("필름스트립 스냅샷이 2개 이상이면 각 카드의 비교 버튼으로 나란히·슬라이더 시각 비교를 열고 원클릭 복원한다", () => {
+  it("필름스트립 스냅샷이 2개 이상이면 각 카드의 비교 버튼으로 나란히·슬라이더 구조 비교를 열고 원클릭 복원한다", () => {
     const cpOlder: StudioCheckpoint = {
       id: "cp-old",
       name: "1화 스케치",
@@ -472,18 +472,21 @@ describe("StudioCheckpointPanel · 저장 기록 이해 및 안전한 복구 선
     expect(olderCompareBtn.className).toContain("min-h-11");
     expect(latestCompareBtn.className).toContain("min-h-11");
 
-    // 최신 카드의 비교 버튼을 누르면 직전 스냅샷(cp-old)과 선택 스냅샷(cp-latest)을 시각 비교한다.
+    // 최신 카드의 비교 버튼을 누르면 직전 스냅샷(cp-old)과 선택 스냅샷(cp-latest)을 구조 비교한다.
     fireEvent.click(latestCompareBtn);
     const compareView = screen.getByTestId("studio-revision-compare");
     const visualSection = within(compareView).getByTestId("studio-revision-visual-compare");
     expect(visualSection.textContent).toContain("기준 · 1화 스케치");
     expect(visualSection.textContent).toContain("선택 · 1화 선화 완료");
     expect(visualSection.textContent).toContain("요소 2 → 3");
+    expect(visualSection.textContent).toContain("각 저장 시점의 선택된 페이지(없으면 첫 페이지)에서 최대 18개 요소의 배치와 대표 획을 도식으로 표시해요. 실제 작화를 렌더링하거나 모든 페이지를 표시하지는 않아요.");
+    expect(visualSection.getAttribute("aria-label")).toBe("스냅샷 구조 비교");
+    expect(within(visualSection).getByRole("img", { name: "기준 1화 스케치 구조 도식" })).toBeTruthy();
     expect(within(compareView).getByTestId("studio-revision-visual-side-by-side")).toBeTruthy();
 
     // 슬라이더 모드로 전환하고 위치를 조정한다.
     fireEvent.click(within(visualSection).getByRole("radio", { name: "슬라이더" }));
-    const slider = within(visualSection).getByRole("slider", { name: "전후 시각 비교 슬라이더" }) as HTMLInputElement;
+    const slider = within(visualSection).getByRole("slider", { name: "전후 구조 비교 슬라이더" }) as HTMLInputElement;
     expect(slider.value).toBe("50");
     fireEvent.change(slider, { target: { value: "72" } });
     expect(slider.value).toBe("72");
@@ -493,7 +496,7 @@ describe("StudioCheckpointPanel · 저장 기록 이해 및 안전한 복구 선
     fireEvent.click(within(compareView).getByRole("button", { name: /이 시점 복원/u }));
     expect(props.onRestore).toHaveBeenCalledWith(cpLatest);
 
-    // 로컬 복원이 실패하면 시각 비교 화면을 유지한 채 오류 알림을 표시한다.
+    // 로컬 복원이 실패하면 구조 비교 화면을 유지한 채 오류 알림을 표시한다.
     rerender(<StudioCheckpointPanel {...props} error="복원할 원본 데이터를 읽지 못했어요." />);
     expect(screen.getByTestId("studio-revision-compare")).toBeTruthy();
     expect(screen.getByRole("alert").textContent).toContain("복원할 원본 데이터를 읽지 못했어요.");
@@ -510,7 +513,7 @@ describe("StudioCheckpointPanel · 저장 기록 이해 및 안전한 복구 선
     expect(screen.queryByTestId("filmstrip-compare-cp-latest")).toBeNull();
   });
 
-  it("영어 화면에서 로컬 시각 비교 영역과 호출부 문구를 모두 영어로 표시한다", () => {
+  it("영어 화면에서 로컬 구조 비교 영역과 호출부 문구를 모두 영어로 표시한다", () => {
     const cpOlder: StudioCheckpoint = {
       id: "cp-en-old",
       name: "Ep 1 Sketch",
@@ -531,19 +534,21 @@ describe("StudioCheckpointPanel · 저장 기록 이해 및 안전한 복구 선
 
       const compareView = screen.getByTestId("studio-revision-compare");
       const visualSection = within(compareView).getByTestId("studio-revision-visual-compare");
-      expect(compareView.getAttribute("aria-label")).toBe("Checkpoint visual comparison and change review");
+      expect(compareView.getAttribute("aria-label")).toBe("Checkpoint layout comparison and change review");
       expect(compareView.textContent).toContain("Review changes");
       expect(compareView.textContent).toContain("Base: Ep 1 Sketch ↔ Selected: Ep 1 Ink");
       expect(compareView.textContent).toContain("Restore checkpoint");
       expect(within(compareView).getByRole("button", { name: "Back to checkpoints" })).toBeTruthy();
-      expect(visualSection.getAttribute("aria-label")).toBe("Snapshot visual comparison");
-      expect(visualSection.textContent).toContain("Visual comparison");
+      expect(visualSection.getAttribute("aria-label")).toBe("Snapshot layout comparison");
+      expect(visualSection.textContent).toContain("Layout comparison");
+      expect(visualSection.textContent).toContain("A schematic shows up to 18 elements and sampled strokes from each checkpoint's selected page (or its first page). It does not render the artwork or show every page.");
+      expect(within(visualSection).getByRole("img", { name: "Base Ep 1 Sketch layout schematic" })).toBeTruthy();
       expect(visualSection.textContent).toContain("Base · Ep 1 Sketch");
       expect(visualSection.textContent).toContain("Selected · Ep 1 Ink");
       expect(visualSection.textContent).not.toMatch(/[가-힣]/u);
 
       fireEvent.click(within(visualSection).getByRole("radio", { name: "Slider" }));
-      const slider = within(visualSection).getByRole("slider", { name: "Before and after visual comparison slider" });
+      const slider = within(visualSection).getByRole("slider", { name: "Before and after layout comparison slider" });
       expect(slider.getAttribute("aria-valuetext")).toBe("Base 50% · Selected 50%");
       expect(visualSection.textContent).toContain("Split position");
       expect(visualSection.textContent).not.toMatch(/[가-힣]/u);
@@ -574,7 +579,7 @@ describe("StudioCheckpointPanel · 저장 기록 이해 및 안전한 복구 선
 
       const compareView = screen.getByTestId("studio-revision-compare");
       expect(compareView.textContent).toContain(`Base: ${privateBase} ↔ Selected: ${privateTarget}`);
-      expect(screen.getByRole("tabpanel", { name: `${privateTarget} visual comparison` })).toBeTruthy();
+      expect(screen.getByRole("tabpanel", { name: `${privateTarget} layout comparison` })).toBeTruthy();
 
       const registeredValues = getI18nRuntimeTranslationSourceKeys().flatMap((key) => [
         DICT.ko?.[key] ?? "",
