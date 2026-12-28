@@ -28,6 +28,78 @@ interface PendingEntry extends StudioPendingStrokeAdmissionEntry {
   readonly queuedAt: number;
 }
 
+const CLONE_FALLBACK = Symbol("clone-fallback");
+const STANDARD_TYPED_ARRAY_PROTOS = new Set<object>([
+  Float32Array.prototype,
+  Float64Array.prototype,
+  Uint8Array.prototype,
+  Uint8ClampedArray.prototype,
+  Int8Array.prototype,
+  Int16Array.prototype,
+  Uint16Array.prototype,
+  Int32Array.prototype,
+  Uint32Array.prototype,
+]);
+
+function cloneStrokeValue(value: unknown, seenObjects: Set<object>, seenBuffers: Set<ArrayBufferLike>): unknown {
+  if (value === null || typeof value !== "object") {
+    return typeof value === "function" || typeof value === "symbol" ? CLONE_FALLBACK : value;
+  }
+  if (seenObjects.has(value)) return CLONE_FALLBACK;
+  seenObjects.add(value);
+  const proto: unknown = Object.getPrototypeOf(value);
+  if (Array.isArray(value)) {
+    if (proto !== Array.prototype) return CLONE_FALLBACK;
+    const len = value.length;
+    const out = new Array<unknown>(len);
+    for (let i = 0; i < len; i += 1) {
+      const item: unknown = value[i];
+      if (item === null || typeof item !== "object") {
+        if (typeof item === "function" || typeof item === "symbol") return CLONE_FALLBACK;
+        if (item === undefined && !(i in value)) return CLONE_FALLBACK;
+        out[i] = item;
+      } else {
+        const cloned = cloneStrokeValue(item, seenObjects, seenBuffers);
+        if (cloned === CLONE_FALLBACK) return CLONE_FALLBACK;
+        out[i] = cloned;
+      }
+    }
+    return out;
+  }
+  if (ArrayBuffer.isView(value)) {
+    if (proto === null || !STANDARD_TYPED_ARRAY_PROTOS.has(proto as object)) return CLONE_FALLBACK;
+    if (seenBuffers.has(value.buffer)) return CLONE_FALLBACK;
+    seenBuffers.add(value.buffer);
+    return (value as Float32Array).slice();
+  }
+  if (proto !== Object.prototype) return CLONE_FALLBACK;
+  const record = value as Record<string, unknown>;
+  const keys = Object.keys(record);
+  const out: Record<string, unknown> = {};
+  for (let i = 0; i < keys.length; i += 1) {
+    const key = keys[i]!;
+    const prop = record[key];
+    if (prop === null || typeof prop !== "object") {
+      if (typeof prop === "function" || typeof prop === "symbol") return CLONE_FALLBACK;
+      out[key] = prop;
+    } else {
+      const cloned = cloneStrokeValue(prop, seenObjects, seenBuffers);
+      if (cloned === CLONE_FALLBACK) return CLONE_FALLBACK;
+      out[key] = cloned;
+    }
+  }
+  return out;
+}
+
+/**
+ * DrawEl·TypedArray·평면 객체는 structuredClone 대신 직접 복제해 포인터 종료 비용을 줄인다.
+ * 순환 참조·공유 참조·공유 ArrayBuffer·희소 배열·특수 내장 객체·비허용 타입은 structuredClone으로 그대로 위임한다.
+ */
+function clonePendingStroke(stroke: DrawEl): DrawEl {
+  const cloned = cloneStrokeValue(stroke, new Set<object>(), new Set<ArrayBufferLike>());
+  return cloned === CLONE_FALLBACK ? structuredClone(stroke) : (cloned as DrawEl);
+}
+
 function sameInputScope(original: StudioPendingStrokeScope, current: StudioPendingStrokeScope): boolean {
   return original.documentKey === current.documentKey && original.pageId === current.pageId
     && original.accessGeneration === current.accessGeneration;
@@ -100,7 +172,7 @@ export class StudioPendingStrokeAdmissionQueue {
   complete(stroke: DrawEl, finish?: () => void): boolean {
     const entry = this.entries.find((item) => item.stroke.id === stroke.id);
     if (!entry || this.attemptingId === stroke.id) return false;
-    entry.stroke = structuredClone(stroke);
+    entry.stroke = clonePendingStroke(stroke);
     entry.complete = true;
     entry.finish = finish;
     entry.checkpoint?.(entry.stroke);
@@ -115,7 +187,7 @@ export class StudioPendingStrokeAdmissionQueue {
     this.strokeOrder.delete(strokeId);
     if (entry) {
       entry.settled?.(entry.stroke, false);
-      entry.recover(structuredClone(entry.stroke), reason);
+      entry.recover(clonePendingStroke(entry.stroke), reason);
     }
   }
 
@@ -169,7 +241,7 @@ export class StudioPendingStrokeAdmissionQueue {
     this.strokeOrder.clear();
     for (const entry of this.entries.splice(0)) {
       entry.settled?.(entry.stroke, false);
-      entry.recover(structuredClone(entry.stroke), "편집기가 닫혀 대기 중 원본 입력을 획 복구에 보관했어요.");
+      entry.recover(clonePendingStroke(entry.stroke), "편집기가 닫혀 대기 중 원본 입력을 획 복구에 보관했어요.");
     }
   }
 

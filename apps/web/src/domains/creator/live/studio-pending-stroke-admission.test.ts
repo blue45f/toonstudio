@@ -213,4 +213,55 @@ describe("같은 provider의 입력 준비 대기열", () => {
     expect(calls).toEqual(["checkpoint", "admit", "accepted"]);
   });
 
+  it("직접 복제 경로가 TypedArray·특수 값·공유 참조·순환 참조·비허용 타입에서 structuredClone과 동일하게 격리된다", () => {
+    const weights = new Float32Array([0.25, 0.75, 0.5, 1]);
+    const shared = { tiltEnabled: true, angleDeg: 15, roundness: 0.7 };
+    const sparsePoints: number[] = [1, 2];
+    sparsePoints[4] = 9;
+    const exotic = {
+      ...stroke("typed"),
+      opacity: undefined,
+      points: [-0, Number.NaN, Number.POSITIVE_INFINITY],
+      brushTip: shared,
+      secondaryTip: shared,
+      rawWeights: weights,
+      subA: weights.subarray(0, 2),
+      subB: weights.subarray(2, 4),
+      sparse: sparsePoints,
+      when: new Date(1234),
+      nullProto: Object.assign(Object.create(null) as Record<string, unknown>, { ok: true }),
+    } as unknown as DrawEl;
+    let recovered: Record<string, unknown> | null = null;
+    const queue = new StudioPendingStrokeAdmissionQueue({ currentScope: () => scope, activeStrokeId: () => null });
+    queue.defer({ stroke: exotic, scope, admit: () => false, recover: (saved) => { recovered = saved as unknown as Record<string, unknown>; } });
+    queue.complete(exotic);
+    weights[0] = 99;
+    shared.angleDeg = 88;
+    queue.cancel("typed", "cancel");
+    expect(recovered).not.toBeNull();
+    expect("opacity" in recovered!).toBe(true);
+    expect(Object.is((recovered!.points as number[])[0], -0)).toBe(true);
+    expect(Number.isNaN((recovered!.points as number[])[1])).toBe(true);
+    expect((recovered!.rawWeights as Float32Array)[0]).toBe(0.25);
+    expect((recovered!.rawWeights as Float32Array).buffer).not.toBe(weights.buffer);
+    expect((recovered!.subA as Float32Array).buffer).toBe((recovered!.subB as Float32Array).buffer);
+    expect(recovered!.brushTip).toBe(recovered!.secondaryTip);
+    expect((recovered!.brushTip as { angleDeg: number }).angleDeg).toBe(15);
+    expect(2 in (recovered!.sparse as number[])).toBe(false);
+    expect(recovered!.when).toEqual(new Date(1234));
+    expect(recovered!.nullProto).toEqual({ ok: true });
+    expect(Object.getPrototypeOf(recovered!.nullProto)).toBe(Object.prototype);
+    queue.dispose();
+
+    const isolatedTyped = { ...stroke("fast-typed"), rawWeights: new Float32Array([0.1, 0.2]) } as unknown as DrawEl;
+    let clonedTyped: Record<string, unknown> | null = null;
+    const q2 = new StudioPendingStrokeAdmissionQueue({ currentScope: () => scope, activeStrokeId: () => null });
+    q2.defer({ stroke: isolatedTyped, scope, admit: () => false, recover: (saved) => { clonedTyped = saved as unknown as Record<string, unknown>; } });
+    q2.complete(isolatedTyped);
+    ((isolatedTyped as unknown as Record<string, unknown>).rawWeights as Float32Array)[0] = 5;
+    q2.cancel("fast-typed", "cancel");
+    expect(Array.from(clonedTyped!.rawWeights as Float32Array)).toEqual([Math.fround(0.1), Math.fround(0.2)]);
+    q2.dispose();
+  });
+
 });
