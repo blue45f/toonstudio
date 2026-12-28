@@ -14,6 +14,11 @@ import { StudioColorPopover } from "../StudioColorPopover";
 import { StudioPaletteLibraryPanel, type StudioPaletteLibraryRepository } from "../StudioPaletteLibraryPanel";
 import { MAX_WORK_PINNED_SWATCHES, useWorkPinnedSwatches } from "./studio-work-palette-pins";
 import { StudioWorkPinnedSwatches } from "./StudioWorkPinnedSwatches";
+import type { StudioLocalDatabase } from "../workspace/local-database";
+import {
+  forgetClosedStudioLocalDatabaseGeneration, publishStudioLocalDatabaseReadyGeneration,
+  readStudioLocalDatabaseReadyGeneration, type StudioLocalDatabaseReadyGeneration,
+} from "../workspace/local-database-readiness";
 
 vi.mock("../color/color-palette", () => ({
   extractPalette: vi.fn(async () => ["#cc3322", "#225588", "#e0a526"]),
@@ -48,8 +53,23 @@ const { db, acquireDatabase, retryFailedOpen } = vi.hoisted(() => ({
   acquireDatabase: vi.fn<() => Promise<unknown>>(),
   retryFailedOpen: vi.fn<() => Promise<boolean>>(),
 }));
+let mockReady: StudioLocalDatabaseReadyGeneration | null = null;
+function publishMockReady(database: StudioLocalDatabase): StudioLocalDatabaseReadyGeneration {
+  const generation: StudioLocalDatabaseReadyGeneration = { database, isCurrent: () => mockReady === generation };
+  mockReady = generation;
+  publishStudioLocalDatabaseReadyGeneration(generation);
+  return generation;
+}
+function invalidateMockReady() {
+  mockReady = null;
+  forgetClosedStudioLocalDatabaseGeneration();
+}
 vi.mock("../workspace/local-database-runtime", () => ({
-  acquireStudioLocalDatabase: () => acquireDatabase(),
+  acquireStudioLocalDatabase: async () => {
+    const database = await acquireDatabase() as StudioLocalDatabase;
+    if (!readStudioLocalDatabaseReadyGeneration()) publishMockReady(database);
+    return database;
+  },
   retryFailedStudioLocalDatabaseOpen: () => retryFailedOpen(),
 }));
 
@@ -63,6 +83,7 @@ class TestChannel {
 }
 
 beforeEach(() => {
+  invalidateMockReady();
   window.localStorage.clear();
   vi.stubGlobal("BroadcastChannel", TestChannel);
   rows.clear();
@@ -80,6 +101,7 @@ beforeEach(() => {
 
 afterEach(() => {
   cleanup();
+  invalidateMockReady();
   document.body.replaceChildren();
   showStudioIn("ko");
   vi.unstubAllGlobals();
@@ -429,6 +451,215 @@ describe("StudioWorkPinnedSwatches workspace workId across page switches", () =>
 });
 
 describe("StudioWorkPinnedSwatches shared reuse", () => {
+  it("cached DB-open failure does not poll; one actual new ready generation saves pending edits once", async () => {
+    const key = "ui-ready-generation";
+    acquireDatabase.mockRejectedValue(new Error("lock held"));
+    const { result, unmount } = renderHook(() => useWorkPinnedSwatches(key));
+    await waitFor(() => expect(result.current.sessionOnly).toBe(true));
+    vi.useFakeTimers();
+    try {
+      await act(async () => { result.current.pin("#334455"); });
+      expect(result.current.pendingColors).toEqual(["#334455"]);
+      expect(acquireDatabase).toHaveBeenCalledTimes(2);
+      await act(async () => { await vi.advanceTimersByTimeAsync(60_000); });
+      expect(acquireDatabase).toHaveBeenCalledTimes(2);
+      expect(db.kvCompareAndSet).not.toHaveBeenCalled();
+      // The separately tested runtime has recovered through its authorized reset and new open.
+      acquireDatabase.mockResolvedValue(db);
+      let recovered: StudioLocalDatabaseReadyGeneration | undefined;
+      await act(async () => { recovered = publishMockReady(db as unknown as StudioLocalDatabase); });
+      expect(rows.get(key)).toBe('["#334455"]');
+      expect(result.current.confirmedColors).toEqual(["#334455"]);
+      expect(result.current.sessionOnly).toBe(false);
+      expect(db.kvCompareAndSet).toHaveBeenCalledTimes(1);
+      expect(acquireDatabase).toHaveBeenCalledTimes(2);
+      await act(async () => {
+        if (recovered) publishStudioLocalDatabaseReadyGeneration(recovered);
+        publishStudioLocalDatabaseReadyGeneration({ database: db as unknown as StudioLocalDatabase, isCurrent: () => false });
+      });
+      expect(db.kvCompareAndSet).toHaveBeenCalledTimes(1);
+      unmount();
+
+      invalidateMockReady();
+      acquireDatabase.mockRejectedValue(new Error("lock held"));
+      const closed = renderHook(() => useWorkPinnedSwatches("ui-ready-after-unmount"));
+      await act(async () => { await vi.advanceTimersByTimeAsync(0); });
+      await act(async () => { closed.result.current.pin("#556677"); });
+      expect(closed.result.current.sessionOnly).toBe(true);
+      closed.unmount();
+      await act(async () => { publishMockReady(db as unknown as StudioLocalDatabase); });
+      expect(rows.has("ui-ready-after-unmount")).toBe(false);
+      expect(db.kvCompareAndSet).toHaveBeenCalledTimes(1);
+      const opensBeforeReopen = acquireDatabase.mock.calls.length;
+      const reopened = renderHook(() => useWorkPinnedSwatches("ui-ready-after-unmount"));
+      await act(async () => { await vi.advanceTimersByTimeAsync(0); });
+      expect(rows.get("ui-ready-after-unmount")).toBe('["#556677"]');
+      expect(reopened.result.current.sessionOnly).toBe(false);
+      expect(db.kvCompareAndSet).toHaveBeenCalledTimes(2);
+      expect(acquireDatabase).toHaveBeenCalledTimes(opensBeforeReopen);
+    } finally { vi.useRealTimers(); }
+  });
+
+  it("close during a pending read prevents stale CAS and saves once on the newly ready generation", async () => {
+    const key = "ui-ready-stale-read";
+    const { result } = renderHook(() => useWorkPinnedSwatches(key));
+    await waitFor(() => expect(result.current.loading).toBe(false));
+    let release: (value: string | null) => void = () => undefined;
+    db.kvGet.mockClear();
+    db.kvGet.mockReturnValueOnce(new Promise<string | null>(resolve => { release = resolve; }));
+    act(() => { result.current.pin("#667788"); });
+    await waitFor(() => expect(db.kvGet).toHaveBeenCalledTimes(1));
+    expect(result.current.pendingColors).toEqual(["#667788"]);
+    expect(db.kvCompareAndSet).not.toHaveBeenCalled();
+    invalidateMockReady();
+    const replacement = {
+      kvGet: vi.fn(async (_namespace: string, id: string) => rows.get(id) ?? null),
+      kvCompareAndSet: vi.fn(async (_namespace: string, id: string, expected: string | null, next: string) => {
+        if ((rows.get(id) ?? null) !== expected) return false;
+        rows.set(id, next);
+        return true;
+      }),
+    };
+    await act(async () => { publishMockReady(replacement as unknown as StudioLocalDatabase); });
+    expect(replacement.kvCompareAndSet).not.toHaveBeenCalled();
+    const opensBeforeRecovery = acquireDatabase.mock.calls.length;
+    await act(async () => { release(null); });
+    await waitFor(() => expect(rows.get(key)).toBe('["#667788"]'));
+    expect(db.kvCompareAndSet).not.toHaveBeenCalled();
+    expect(replacement.kvCompareAndSet).toHaveBeenCalledExactlyOnceWith(NAMESPACE, key, null, '["#667788"]');
+    expect(acquireDatabase).toHaveBeenCalledTimes(opensBeforeRecovery);
+    expect(result.current.pendingColors).toEqual([]);
+    expect(result.current.confirmedColors).toEqual(["#667788"]);
+  });
+
+  it("SQLite 쓰기 실패 전에는 성공 대신 확인 중을 표시하고 복구 뒤 한 번의 자동 재시도로 확정한다", async () => {
+    const key = "ui-auto-save-recovery";
+    render(<StudioWorkPinnedSwatches workId={key} activeColor="#225588" onPickColor={vi.fn()} />);
+    const pin = screen.getByRole("button", { name: "#225588 현재 색 고정" });
+    await waitFor(() => expect(pin.hasAttribute("disabled")).toBe(false));
+    vi.useFakeTimers();
+    try {
+      db.kvCompareAndSet.mockRejectedValueOnce(new Error("quota"));
+      fireEvent.click(pin);
+      expect(screen.getByRole("status").textContent).toContain("고정 색 변경을 확인하고 있어요");
+      expect(screen.queryByText(/작품 팔레트에 고정했어요/)).toBeNull();
+      await act(async () => { await vi.advanceTimersByTimeAsync(0); });
+      expect(document.querySelector('[data-studio-pinned-swatches-session-only="true"]')).toBeTruthy();
+      expect(screen.queryByText(/작품 팔레트에 고정했어요/)).toBeNull();
+      expect(rows.has(key)).toBe(false);
+      expect(db.kvCompareAndSet).toHaveBeenCalledTimes(1);
+      await act(async () => { await vi.advanceTimersByTimeAsync(2_000); });
+      expect(rows.get(key)).toBe('["#225588"]');
+      expect(db.kvCompareAndSet).toHaveBeenCalledTimes(2);
+      expect(document.querySelector('[data-studio-pinned-swatches-session-only="true"]')).toBeNull();
+      expect(screen.getByRole("status").textContent).toContain("#225588 색을 작품 팔레트에 고정했어요");
+      await act(async () => { await vi.advanceTimersByTimeAsync(60_000); });
+      expect(db.kvCompareAndSet).toHaveBeenCalledTimes(2);
+
+      db.kvCompareAndSet.mockRejectedValueOnce(new Error("quota"));
+      fireEvent.click(screen.getByRole("button", { name: "해제" }));
+      fireEvent.click(screen.getByRole("button", { name: "고정 색 #225588 해제" }));
+      expect(screen.getByRole("status").textContent).toContain("고정 색 변경을 확인하고 있어요");
+      expect(screen.queryByText(/고정을 뺐어요/)).toBeNull();
+      await act(async () => { await vi.advanceTimersByTimeAsync(0); });
+      expect(document.querySelector('[data-studio-pinned-swatches-session-only="true"]')).toBeTruthy();
+      expect(rows.get(key)).toBe('["#225588"]');
+      await act(async () => { await vi.advanceTimersByTimeAsync(2_000); });
+      expect(rows.get(key)).toBe("[]");
+      expect(db.kvCompareAndSet).toHaveBeenCalledTimes(4);
+      expect(document.querySelector('[data-studio-pinned-swatches-session-only="true"]')).toBeNull();
+      expect(screen.getByRole("status").textContent).toContain("#225588 고정을 뺐어요");
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("자동 재시도는 저장소가 계속 실패해도 세 번으로 끝나고 수동 재시도는 유지한다", async () => {
+    const key = "ui-auto-retry-limited";
+    const { result } = renderHook(() => useWorkPinnedSwatches(key));
+    await waitFor(() => expect(result.current.loading).toBe(false));
+    vi.useFakeTimers();
+    try {
+      db.kvCompareAndSet.mockRejectedValue(new Error("quota"));
+      await act(async () => { result.current.pin("#445566"); });
+      expect(result.current.sessionOnly).toBe(true);
+      expect(result.current.confirmedColors).toEqual([]);
+      expect(result.current.pendingColors).toEqual(["#445566"]);
+      await act(async () => { await vi.advanceTimersByTimeAsync(22_000); });
+      expect(db.kvCompareAndSet).toHaveBeenCalledTimes(4);
+      await act(async () => { await vi.advanceTimersByTimeAsync(60_000); });
+      expect(db.kvCompareAndSet).toHaveBeenCalledTimes(4);
+      expect(result.current.sessionOnly).toBe(true);
+      expect(rows.has(key)).toBe(false);
+      db.kvCompareAndSet.mockImplementation(async (_, id, expected, next) => {
+        if ((rows.get(id) ?? null) !== expected) return false;
+        rows.set(id, next);
+        return true;
+      });
+      await act(async () => { result.current.retry(); });
+      expect(rows.get(key)).toBe('["#445566"]');
+      expect(result.current.sessionOnly).toBe(false);
+      expect(result.current.confirmedColors).toEqual(["#445566"]);
+      expect(result.current.pendingColors).toEqual([]);
+      expect(db.kvCompareAndSet).toHaveBeenCalledTimes(5);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("마지막 구독이 닫히면 자동 타이머를 멈추고 다시 열 때 미저장 편집을 저장한다", async () => {
+    const key = "ui-auto-retry-unmount";
+    const { result, unmount } = renderHook(() => useWorkPinnedSwatches(key));
+    await waitFor(() => expect(result.current.loading).toBe(false));
+    vi.useFakeTimers();
+    try {
+      db.kvCompareAndSet.mockRejectedValueOnce(new Error("quota"));
+      await act(async () => { result.current.pin("#112233"); });
+      expect(result.current.sessionOnly).toBe(true);
+      expect(db.kvCompareAndSet).toHaveBeenCalledTimes(1);
+      unmount();
+      await act(async () => { await vi.advanceTimersByTimeAsync(60_000); });
+      expect(db.kvCompareAndSet).toHaveBeenCalledTimes(1);
+      const reopened = renderHook(() => useWorkPinnedSwatches(key));
+      await act(async () => { await vi.advanceTimersByTimeAsync(0); });
+      expect(rows.get(key)).toBe('["#112233"]');
+      expect(reopened.result.current.sessionOnly).toBe(false);
+      expect(db.kvCompareAndSet).toHaveBeenCalledTimes(2);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("초기 복원 후 다른 탭에서 마지막 칸을 채우면 첫 요청만 성공으로 표시한다", async () => {
+    const key = "ui-fifo-confirmed";
+    const five = ["#101010", "#202020", "#303030", "#404040", "#505050"];
+    render(<>
+      <div data-testid="first-pin"><StudioWorkPinnedSwatches workId={key} activeColor="#aa0000" onPickColor={vi.fn()} /></div>
+      <div data-testid="second-pin"><StudioWorkPinnedSwatches workId={key} activeColor="#bb0000" onPickColor={vi.fn()} /></div>
+    </>);
+    const first = within(screen.getByTestId("first-pin"));
+    const second = within(screen.getByTestId("second-pin"));
+    const firstButton = first.getByRole("button", { name: "#AA0000 현재 색 고정" });
+    const secondButton = second.getByRole("button", { name: "#BB0000 현재 색 고정" });
+    await waitFor(() => expect(firstButton.hasAttribute("disabled")).toBe(false));
+    let release: (value: string) => void = () => undefined;
+    db.kvGet.mockClear();
+    db.kvGet.mockReturnValueOnce(new Promise<string>(resolve => { release = resolve; }));
+    await act(async () => { channels.get(NAMESPACE + ":" + key)?.onmessage?.(new MessageEvent("message", { data: "changed" })); });
+    await waitFor(() => expect(db.kvGet).toHaveBeenCalledTimes(1));
+    fireEvent.click(firstButton);
+    fireEvent.click(secondButton);
+    expect(first.getByRole("status").textContent).toContain("고정 색 변경을 확인하고 있어요");
+    expect(second.getByRole("status").textContent).toContain("고정 색 변경을 확인하고 있어요");
+    rows.set(key, JSON.stringify(five));
+    await act(async () => { release(JSON.stringify(five)); });
+    await waitFor(() => expect(first.getByRole("status").textContent).toContain("#AA0000 색을 작품 팔레트에 고정했어요"));
+    expect(second.getByRole("status").textContent).toContain("6색이 모두 고정되어 있어요");
+    expect(rows.get(key)).toBe(JSON.stringify([...five, "#aa0000"]));
+    expect(db.kvCompareAndSet).toHaveBeenCalledTimes(1);
+    expect(second.queryByRole("button", { name: "고정 색 #BB0000 선택" })).toBeNull();
+  });
+
   it("pins, selects, removes with >=44px targets and zero button title attributes", async () => {
     const onPickColor = vi.fn();
     render(<StudioWorkPinnedSwatches workId="work-ui" activeColor="#225588" onPickColor={onPickColor} />);

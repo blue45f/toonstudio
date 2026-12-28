@@ -19,6 +19,7 @@ import {
   retryFailedStudioLocalDatabaseOpen,
 } from "./local-database-runtime";
 import { requireStudioLocalDatabaseMaintenanceDatabase } from "./local-database-maintenance";
+import { readStudioLocalDatabaseReadyGeneration, subscribeStudioLocalDatabaseReady } from "./local-database-readiness";
 import { attachStudioLocalDatabaseWorkerHost, type StudioLocalDatabaseWorkerScopeLike } from "./local-database-worker-host";
 import type { StudioLocalDatabaseWorkerDatabase } from "./local-database-worker-database";
 import type { StudioLocalDatabaseWorkerLike } from "./local-database-worker-client";
@@ -51,6 +52,61 @@ afterEach(async () => {
 });
 
 describe("studio local database runtime", () => {
+  it("publishes only a successfully opened current generation after explicit recovery", async () => {
+    const listener = vi.fn();
+    const unsubscribe = subscribeStudioLocalDatabaseReady(listener);
+    const failure = new Error("OPFS unavailable");
+    productWorker.acquire.mockRejectedValueOnce(failure);
+    productWorker.close.mockResolvedValue(undefined);
+    try {
+      await expect(acquireStudioLocalDatabase()).rejects.toBe(failure);
+      await expect(acquireStudioLocalDatabase()).rejects.toBe(failure);
+      expect(productWorker.acquire).toHaveBeenCalledOnce();
+      expect(listener).not.toHaveBeenCalled();
+      expect(readStudioLocalDatabaseReadyGeneration()).toBeNull();
+
+      await expect(retryFailedStudioLocalDatabaseOpen()).resolves.toBe(true);
+      const database = { close: vi.fn(async () => undefined) } as unknown as StudioLocalDatabase;
+      productWorker.acquire.mockResolvedValue(database);
+      await expect(acquireStudioLocalDatabase()).resolves.toBe(database);
+      await expect(acquireStudioLocalDatabase()).resolves.toBe(database);
+      expect(productWorker.acquire).toHaveBeenCalledTimes(2);
+      expect(listener).toHaveBeenCalledOnce();
+      const generation = readStudioLocalDatabaseReadyGeneration();
+      expect(generation?.database).toBe(database);
+      expect(listener).toHaveBeenCalledWith(generation);
+      await closeStudioLocalDatabaseRuntime();
+      expect(generation?.isCurrent()).toBe(false);
+      expect(readStudioLocalDatabaseReadyGeneration()).toBeNull();
+      expect(listener).toHaveBeenCalledOnce();
+      unsubscribe();
+      await acquireStudioLocalDatabase();
+      expect(listener).toHaveBeenCalledOnce();
+    } finally { unsubscribe(); }
+  });
+
+  it("does not publish a late successful opening after its generation has been closed", async () => {
+    const listener = vi.fn();
+    const unsubscribe = subscribeStudioLocalDatabaseReady(listener);
+    const pending = deferred<StudioLocalDatabase>();
+    const old = { close: vi.fn(async () => undefined) } as unknown as StudioLocalDatabase;
+    const next = { close: vi.fn(async () => undefined) } as unknown as StudioLocalDatabase;
+    productWorker.acquire.mockReturnValueOnce(pending.promise).mockResolvedValueOnce(next);
+    productWorker.close.mockResolvedValue(undefined);
+    try {
+      const firstOpening = acquireStudioLocalDatabase();
+      const closing = closeStudioLocalDatabaseRuntime();
+      const nextOpening = acquireStudioLocalDatabase();
+      pending.resolve(old);
+      await firstOpening;
+      await closing;
+      await expect(nextOpening).resolves.toBe(next);
+      expect(listener).toHaveBeenCalledOnce();
+      expect(readStudioLocalDatabaseReadyGeneration()?.database).toBe(next);
+    } finally { unsubscribe(); }
+  });
+
+
   it("routes the Window product authority through one lazy DedicatedWorker proxy", async () => {
     const database = { close: vi.fn(async () => undefined) } as unknown as StudioLocalDatabase;
     productWorker.acquire.mockResolvedValue(database);
