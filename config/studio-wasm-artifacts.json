@@ -6,12 +6,12 @@
     "pathPrefix": "/assets/studio/wasm-cas"
   },
   "source": {
-    "sha256": "dbc7dbc4f5c82f62319a540c5051fea031d858bd40bb2d56e6d3708745f57b40",
+    "sha256": "f6b17f4efebfa2fd68eac357e4b38b7febae6eedc69d5972a53bee254409edf3",
     "roots": [
       {
         "path": "crates/Cargo.lock",
         "files": 1,
-        "sha256": "33f2595cd66946b4d4ae4221e9416338c0e13ddf7aed840adbe9874403c53ba5"
+        "sha256": "7c9f9a2fbf82b7f472c38a9a440cd56cc741fd07c145e085942e61b6429c514e"
       },
       {
         "path": "crates/Cargo.toml",
@@ -62,6 +62,16 @@
         "path": "crates/studio-wasm64-fast-kernels/src",
         "files": 38,
         "sha256": "c64f9821d56cd7a1db4f76a2311b29191714bad4177b6ea1450c2e9e8a0841c5"
+      },
+      {
+        "path": "crates/studio-wasm64-scene3d-kernels/Cargo.toml",
+        "files": 1,
+        "sha256": "27eebf9005d37c83e994545167b8dabc5a8bd1b8ccbfe0ba8a1bf07c7c9c5715"
+      },
+      {
+        "path": "crates/studio-wasm64-scene3d-kernels/src",
+        "files": 57,
+        "sha256": "6b42ee5c89e8d80ab6e111c2d00264aefe4fc05ce7feec696ac7d2c5a583683e"
       },
       {
         "path": "crates/studio-wasm64-workflow-kernels/Cargo.toml",
@@ -134,6 +144,11 @@
         "sha256": "83b27d1397046cf8cd3c602ff333ccdb8dc4a694d2362671f21ef65825176493"
       },
       {
+        "path": "scripts/build-wasm64-scene3d-kernels.mjs",
+        "files": 1,
+        "sha256": "bc2ac8d8105eb2ed5b8b5af8a74d19c2a8240f98614ec55e462e399c7fcee5ec"
+      },
+      {
         "path": "scripts/build-wasm64-workflow-kernels.mjs",
         "files": 1,
         "sha256": "f527c58920169c084b8f0391aeea25d4256c61e77cdc7bb5b71d389da9ff6948"
@@ -147,6 +162,11 @@
         "path": "scripts/lib/wasm64-memory64-abi-adapter.mjs",
         "files": 1,
         "sha256": "c386af030a3761b54dd9060362248d11e8acd889cbcad792a495424821d42009"
+      },
+      {
+        "path": "scripts/lib/wasm64-scene3d-kernels-smoke.mjs",
+        "files": 1,
+        "sha256": "fe06f7d9c01f5210560fa77c9b0e0eaf34291b541e70a182e78222890e93cada"
       },
       {
         "path": "scripts/lib/wasm64-slicer-audio-color-smoke.mjs",
@@ -194,6 +214,18 @@
       "assetName": "studio-wasm64-fast-kernels-memory64.wasm",
       "sha256": "28313de6bff769f420a7f4d1dc93f7b7e02630c04977ef863735bc2a43f1b690",
       "byteLength": 160373
+    },
+    {
+      "path": "apps/web/public/wasm/studio-wasm64-scene3d-kernels.wasm",
+      "assetName": "studio-wasm64-scene3d-kernels.wasm",
+      "sha256": "0ae727939395951aba47de401271797d5257686105ebee5e3f260798be6c6089",
+      "byteLength": 194220
+    },
+    {
+      "path": "apps/web/public/wasm/studio-wasm64-scene3d-kernels-memory64.wasm",
+      "assetName": "studio-wasm64-scene3d-kernels-memory64.wasm",
+      "sha256": "bd1fd3df3a36f435cfbb626d53f05d344550c616298f71fe2b77f2550c567c30",
+      "byteLength": 194740
     },
     {
       "path": "apps/web/public/wasm/studio-wasm64-workflow-kernels.wasm",
