@@ -521,7 +521,12 @@ export function createStudioAgentPlanRunner(deps: {
     }
   }
 
-  async function executeStep(plan: StudioAgentPlan, stepId: string, signal?: AbortSignal): Promise<StudioAgentPlan> {
+  async function executeStep(
+    plan: StudioAgentPlan,
+    stepId: string,
+    signal?: AbortSignal,
+    localStoryboard?: { readonly prepare?: () => boolean; readonly commit?: (output: unknown) => boolean },
+  ): Promise<StudioAgentPlan> {
     const step = plan.steps.find((item) => item.id === stepId);
     if (!step) return plan;
     const def = getAgentToolDefinition(step.toolName);
@@ -529,6 +534,17 @@ export function createStudioAgentPlanRunner(deps: {
     const onAbort = () => controller.abort();
     if (signal?.aborted) controller.abort();
     signal?.addEventListener("abort", onAbort, { once: true });
+    const isLocalStoryboard = step.toolName === "studio.local.assemble_storyboard_cuts";
+    const rejectCanvas = async () => {
+      const resultSummaryKo =
+        "현재 캔버스에 콘티를 반영하지 못했어요. 편집 잠금, 열린 페이지 또는 이후 편집 내용을 확인한 뒤 다시 실행해 주세요.";
+      const failed: StudioAgentPlanStep = {
+        ...step, status: "failed", verificationStatus: "unverified", verifiedRevision: null,
+        outputDigest: null, resultOutput: null, resultSummaryKo, errorCode: "canvas_commit_rejected",
+      };
+      await saveReceipt(plan, failed, "failed", { errorCode: "canvas_commit_rejected" });
+      return replaceStep(plan, failed, resultSummaryKo, "awaiting-approval", now);
+    };
 
     try {
       if (controller.signal.aborted) {
@@ -590,6 +606,9 @@ export function createStudioAgentPlanRunner(deps: {
         return replaceStep(plan, blocked, validated.messageKo, undefined, now);
       }
 
+      if (isLocalStoryboard && localStoryboard?.prepare && !localStoryboard.prepare()) {
+        return await rejectCanvas();
+      }
       const response = await transport.invoke({
         toolName: step.toolName,
         args: validated.value,
@@ -684,6 +703,10 @@ export function createStudioAgentPlanRunner(deps: {
         errorCode: null,
         resultSummaryKo,
       };
+      // Only the actual local canvas commit may authorize a verified handoff receipt.
+      if (isLocalStoryboard && localStoryboard?.commit && !localStoryboard.commit(response.output)) {
+        return await rejectCanvas();
+      }
       await saveReceipt(plan, completed, finalStatus, { outputDigest, verifiedRevision, chargedCredits: billing?.chargedCredits ?? null });
       return replaceStep(plan, completed, resultSummaryKo, undefined, now);
     } catch (cause) {
