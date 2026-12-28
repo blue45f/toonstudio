@@ -108,6 +108,24 @@ describe("문서 기반 Shaper apply-plan", () => {
     expect(characterDocumentHair(cleared).length).toBe(1.2);
   });
 
+  it("원본과 함께 보이는 커트도 현재 스타일을 저장하고 원본을 감출 때만 교체 카드를 표시한다", () => {
+    const bob = planCharacterDocumentSteps(document(), profile, "both", [
+      { kind: "forge-hair", hair: { style: "bob", replaceOriginal: false, frontTint: "#554433" } },
+    ]);
+    expect(bob.recipe.slots.hair?.entryId).toBe("hair:bob");
+    expect(characterDocumentRecipe(bob, "both").slots.hair).toBeNull();
+    const changed = planCharacterDocumentSteps(bob, profile, "both", [
+      { kind: "forge-hair", hair: { style: "long", replaceOriginal: false, backPart: "back-wolf" } },
+    ]);
+    const reopened = validateCharacterDocumentV3(JSON.parse(JSON.stringify(changed)));
+    expect(reopened.recipe.slots.hair?.entryId).toBe("hair:long");
+    expect(characterDocumentRecipe(reopened, "both").slots.hair).toBeNull();
+    expect(characterDocumentHair(reopened)).toMatchObject({ style: "long", replaceOriginal: false, backPart: "back-wolf" });
+    const hidden = planCharacterDocumentSteps(reopened, profile, "both", [{ kind: "forge-hair", hair: { replaceOriginal: true } }]);
+    expect(characterDocumentRecipe(hidden, "both").slots.hair).toBe("hair:long");
+    expect(characterDocumentHair(hidden)).toEqual({ ...characterDocumentHair(reopened), replaceOriginal: true });
+  });
+
   it("헤어 부위가 저장과 다시 열기를 거치고, 전체 스타일을 바꾸면 새 커트가 적용된다", () => {
     const custom = planCharacterDocumentSteps(document(), profile, "both", [
       { kind: "forge-hair", hair: { style: "bob", replaceOriginal: true, sidePart: "side-hime", frontTint: "#554433" } },

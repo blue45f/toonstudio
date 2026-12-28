@@ -14,6 +14,7 @@ import { CharacterShaperSessionSettingsProvider } from "../sculpt-workspace/Char
 import { CharacterShaperHairInspector } from "../sculpt-workspace/CharacterSculptHairInspector";
 import { listCharacterSlotEntries } from "../sculpt-workspace/character-sculpt-catalog";
 import { useCharacterShaperBinding } from "../sculpt-workspace/useCharacterSculptBinding";
+import { StudioVrmAvatarForgePanel } from "../../vrm/StudioVrmAvatarForgePanel";
 import { buildAvatarForgeHairParts, createAvatarForgeState } from "../../vrm/studio-vrm-avatar-forge";
 import { applyVrmCustomColors, type PoseBoneMap } from "../../vrm/studio-vrm-poser-utils";
 import { EMPTY_STUDIO_VRM_POSE_TRANSLATIONS } from "../../vrm/studio-vrm-pose-translations";
@@ -203,7 +204,7 @@ async function loadHairModel() {
   return { vrm, material };
 }
 
-function useWorkbench(vrm: VRM) {
+function useWorkbench(vrm: VRM, legacyEditing: boolean) {
   const [customBones, setCustomBones] = useState<PoseBoneMap>({});
   const [customYOffset, setCustomYOffset] = useState(0);
   const [bodyRotation, setBodyRotation] = useState(0);
@@ -220,12 +221,12 @@ function useWorkbench(vrm: VRM) {
     removeVrmProp: (uid: string) => setVrmPropItems(items => items.filter(item => item.uid !== uid)),
   });
   const runtime = useCharacterShaperBinding(h, { runtimeOnly: true });
-  const workbench = useCharacterPlatformWorkbench(h, runtime, { documentAuthority: true });
+  const workbench = useCharacterPlatformWorkbench(h, runtime, { documentAuthority: true, legacyEditing });
   return { h, workbench, binding: workbench.binding };
 }
 
 function renderHairEditor(vrm: VRM) {
-  const hook = renderHook(() => useWorkbench(vrm));
+  const hook = renderHook((advanced: boolean) => useWorkbench(vrm, advanced), { initialProps: false });
   const current = () => hook.result.current;
   const settle = async () => {
     await waitFor(() => expect(current().workbench.authoring.hydrated).toBe(true));
@@ -239,6 +240,82 @@ function renderHairEditor(vrm: VRM) {
     </CharacterShaperSessionSettingsProvider>;
   return { hook, current, settle, inspector };
 }
+
+it("독립 작업실의 헤어 프리셋에도 원본과 함께 표시한 커트와 염색을 저장한다", async () => {
+  const forge = createAvatarForgeState();
+  const h = vrmPoserHostFixture({
+    activeModelId: "overlay-preset", status: "ready", vrm: { scene: new Group() }, detectedOriginalHairCount: 1,
+    avatarForgeState: { ...forge, hair: { ...forge.hair, style: "bob", replaceOriginal: false, frontTint: "#554433" } },
+  });
+  const { result } = renderHook(() => useCharacterPlatformWorkbench(h, useCharacterShaperBinding(h)));
+  await waitFor(() => expect(result.current.authoring.hydrated).toBe(true));
+  expect(result.current.binding.recipe.slots.hair).toBeNull();
+  const name = "원본 위에 단발";
+  await act(async () => { expect(await result.current.saveSlotPreset("hair", name)).toBe(true); });
+  const preset = result.current.presets.find(item => item.name === name);
+  expect(preset?.payload.selections).toMatchObject([{
+    entryId: "hair:bob", overrides: { "hair.replaceOriginal": false, "hair.frontTint": "#554433" },
+  }]);
+});
+
+it("고급 편집에서 원본과 함께 표시한 단발을 기본 편집에서 되돌리고 다시 적용한 뒤 원고를 다시 연다", async () => {
+  const { vrm } = await loadHairModel();
+  let editor = renderHairEditor(vrm);
+  try {
+    const { hook, current, settle } = editor;
+    await settle();
+    const cut = {
+      style: "bob", replaceOriginal: true, baseColor: "#4a302b", tipColor: "#fbcfe8",
+      frontPart: "front-see-through", sidePart: "side-wave", backPart: "back-bob",
+      frontStrandWidth: 94, sideLength: 112, sideTint: "#9d174d", motionDrag: 0.6,
+    } as const;
+    act(() => current().binding.commitHairParams(cut, "시스루 단발"));
+    await settle();
+    hook.rerender(true);
+    await settle();
+    const before = current().h.avatarForgeState.hair;
+    expect(before).toMatchObject(cut);
+    const history = current().binding.history.length;
+    const advanced = render(<StudioVrmAvatarForgePanel state={current().h.avatarForgeState}
+      detectedOriginalHairCount={1} onChange={current().h.handleAvatarForgeChange} />);
+    fireEvent.click(screen.getByRole("tab", { name: "헤어" }));
+    fireEvent.click(screen.getByRole("checkbox", { name: /선택한 헤어로 원본 교체/u }));
+    await settle();
+    advanced.unmount();
+    const overlay = { ...before, replaceOriginal: false };
+    expect(current().workbench.documentV3.recipe.slots.hair).toMatchObject({
+      entryId: "hair:bob", overrides: { "hair.replaceOriginal": false, "hair.sideTint": cut.sideTint },
+    });
+    expect(current().binding.history.length).toBe(history + 1);
+    await act(async () => { expect(await current().workbench.authoring.saveNow()).toBe(true); });
+    hook.rerender(false);
+    await settle();
+    expect(current().binding.recipe.slots.hair).toBeNull();
+    expect(current().h.avatarForgeState.hair).toEqual(overlay);
+    act(() => current().binding.undo());
+    await settle();
+    expect(current().h.avatarForgeState.hair).toEqual(before);
+    act(() => current().binding.redo());
+    await settle();
+    expect(current().h.avatarForgeState.hair).toEqual(overlay);
+    await act(async () => { expect(await current().workbench.authoring.saveNow()).toBe(true); });
+    hook.unmount();
+
+    editor = renderHairEditor(vrm);
+    await editor.settle();
+    expect(editor.current().h.avatarForgeState.hair).toEqual(overlay);
+    expect(editor.current().binding.history.length).toBe(0);
+    expect(buildAvatarForgeHairParts(editor.current().h.avatarForgeState)).toContainEqual(
+      expect.objectContaining({ role: "side", baseColor: cut.sideTint }));
+    render(editor.inspector(true));
+    expect(screen.getByRole("switch", { name: /원본 헤어 감추기/u }).getAttribute("aria-checked")).toBe("false");
+    fireEvent.click(screen.getByText("헤어 팔레트", { selector: "summary" }));
+    expect(screen.getByRole("slider", { name: "끝 색 시작 위치" })).toBeTruthy();
+  } finally {
+    editor.hook.unmount();
+    VRMUtils.deepDispose(vrm.scene);
+  }
+});
 
 it("직접 바꾼 부위의 길이와 가닥 폭만 조절하고 드래그와 부위 초기화를 한 번씩 되돌린다", async () => {
   const { vrm } = await loadHairModel();
