@@ -40,6 +40,35 @@ function documentOf(...layers: readonly CharacterSurfaceInkLayer[]): CharacterSu
 }
 
 describe("3D 펜선 문서 계약 — 색 출처·대칭 짝·식별자", () => {
+  it("직접 검증한 불변 레이어만 다시 쓰고 겉만 동결된 입력은 매번 확인한다", () => {
+    const mutable = { ...anchor, skinWeights: [1, 0, 0, 0] as [number, number, number, number] };
+    const raw = Object.freeze(documentOf(layer("ink", [stroke("line", { anchors: [mutable, anchor] })])));
+    Object.freeze(raw.layers);
+    const first = validateCharacterSurfaceInkDocument(raw);
+    const second = validateCharacterSurfaceInkDocument(first);
+    expect(second).not.toBe(first);
+    expect(second.layers).toBe(first.layers);
+    expect(second.layers).not.toBe(raw.layers);
+    const saved = first.layers[0].strokes[0].anchors[0];
+    expect(Object.isFrozen(saved.skinWeights)).toBe(true);
+    mutable.skinWeights[0] = -1;
+    expect(saved.skinWeights[0]).toBe(1);
+    expect(() => validateCharacterSurfaceInkDocument(raw)).toThrow("표면점");
+    expect(() => validateCharacterSurfaceInkDocument({ ...first, layers: [...first.layers, ...first.layers] })).toThrow("식별자");
+    const reopened: CharacterSurfaceInkDocument = JSON.parse(JSON.stringify(first));
+    expect(validateCharacterSurfaceInkDocument(reopened).layers).not.toBe(first.layers);
+  });
+
+  it("원본 부가 객체가 남은 레이어와 빠진 좌표는 검증을 건너뛰지 않는다", () => {
+    const raw = documentOf(layer("ink", [stroke("line", { metadata: { note: "memo" } })]));
+    const first = validateCharacterSurfaceInkDocument(raw);
+    expect(validateCharacterSurfaceInkDocument(first).layers).not.toBe(first.layers);
+    const sparse = { ...anchor, localNormal: Array<number>(3) };
+    expect(() => validateCharacterSurfaceInkDocument(documentOf(layer("ink", [
+      stroke("line", { anchors: [anchor, sparse] }),
+    ])))).toThrow("표면점");
+  });
+
   it("새 필드가 없는 예전 문서(기본 레이어 하나)는 그대로 읽힌다", () => {
     const legacy = documentOf(layer("default", [stroke("s1"), stroke("s2")]));
     const validated = validateCharacterSurfaceInkDocument(legacy);

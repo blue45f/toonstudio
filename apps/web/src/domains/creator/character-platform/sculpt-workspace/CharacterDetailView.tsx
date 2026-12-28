@@ -14,8 +14,14 @@ export function CharacterDetailViewButton({ view, floating = false }: {
   const bt = useBilingual("CharacterDetailView");
   if (!view.region) return null;
   const active = Boolean(view.presetId);
-  const enter = view.region === "hair" ? bt("헤어 잠깐 확대", "Zoom in on hair temporarily")
-    : view.region === "face" ? bt("얼굴 잠깐 확대", "Zoom in on face temporarily") : bt("손 잠깐 확대", "Zoom in on hand temporarily");
+  const enter = {
+    hair: bt("헤어 잠깐 확대", "Zoom in on hair temporarily"),
+    face: bt("얼굴 잠깐 확대", "Zoom in on face temporarily"),
+    hand: bt("손 잠깐 확대", "Zoom in on hand temporarily"),
+    top: bt("상의·겉옷 잠깐 확대", "Zoom in on tops and outerwear temporarily"),
+    bottom: bt("하의 잠깐 확대", "Zoom in on bottoms temporarily"),
+    shoes: bt("신발 잠깐 확대", "Zoom in on shoes temporarily"),
+  }[view.region];
   const label = active ? bt("원래 구도로 돌아가기", "Return to original view") : enter;
   const Icon = active ? Undo2 : Focus;
   const iconOnly = view.compactDetail && !floating;
@@ -27,7 +33,9 @@ export function CharacterDetailViewButton({ view, floating = false }: {
         STUDIO_FOCUS_RING, floating && "absolute right-20 top-1.5 z-30",
         active ? "border-accent bg-accent text-on-accent" : "border-line bg-card text-fg hover:bg-raised")}>
       <Icon className={iconOnly ? undefined : "hidden min-[361px]:block"} size={iconOnly ? 17 : 14} aria-hidden />
-      {!iconOnly && (active ? bt("원래 구도", "Return") : bt("잠깐 확대", "Zoom in"))}
+      {(!iconOnly || view.outfitViews) && <span data-compact-outfit-label={iconOnly || undefined}>
+        {active ? bt("원래 구도", "Return") : bt("잠깐 확대", "Zoom in")}
+      </span>}
     </button>
   );
 }

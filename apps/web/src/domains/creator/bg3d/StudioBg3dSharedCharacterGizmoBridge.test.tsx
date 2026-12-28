@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
 import { createRoot, extend } from "@react-three/fiber";
 import { act } from "@testing-library/react";
-import { Euler, Group, Quaternion, Scene } from "three";
+import { createRef } from "react";
+import { Euler, Group, Quaternion, Scene, Vector3 } from "three";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import {
@@ -14,9 +15,14 @@ import { computeStudioSpatialEntityTag16 } from "../live/studio-live-spatial-pos
 import { createStudioVrmSceneDocument } from "../vrm/studio-vrm-scene-document";
 import {
   createStudioShared3dSceneSession,
+  parseStudioShared3dCharacterStageTransform,
+  STUDIO_SHARED_3D_CHARACTER_TRANSFORM_RECEIPT_KIND,
+  STUDIO_SHARED_3D_CHARACTER_TRANSFORM_RECEIPT_VERSION,
   type StudioShared3dCharacterSource,
+  type StudioShared3dCharacterTransformCommitHandler,
 } from "../workspace/shared-3d-scene-bridge";
 import { StudioBg3dSharedCharacterGizmoBridge } from "./StudioBg3dSharedCharacterGizmoBridge";
+import { StudioBg3dSharedCharacterSceneContent } from "./StudioBg3dSharedCharacterSceneContent";
 
 extend({ Group });
 
@@ -25,6 +31,7 @@ interface MockTransformControlsProps {
   readonly onChange?: () => void;
   readonly onMouseDown?: () => void;
   readonly onMouseUp?: () => void;
+  readonly onBeforeDragCancel?: () => void;
   readonly onDragCancel?: () => void;
   readonly onDraggingChanged?: (dragging: boolean) => void;
 }
@@ -37,6 +44,18 @@ vi.mock("./StudioBg3dAttachedTransformControls", () => ({
   StudioBg3dAttachedTransformControls: (props: MockTransformControlsProps) => {
     controlsHarness.latest = props;
     return null;
+  },
+}));
+
+vi.mock("./StudioBg3dSharedVrmCharacter", () => ({
+  default: ({ source }: { source: StudioShared3dCharacterSource }) => (
+    <group name={source.elementId} position={source.stageTransform.position} rotation={[0, source.stageTransform.rotationY, 0]} />
+  ),
+}));
+vi.mock("./StudioBg3dSharedCharacterContactShadow", () => ({
+  default: ({ source }: { source: StudioShared3dCharacterSource }) => {
+    const [x, y, z] = source.stageTransform.position;
+    return <group name={`contact:${source.elementId}`} position={[x + 0.25, y, z]} />;
   },
 }));
 
@@ -67,6 +86,53 @@ function makeCharacter(
   return character!;
 }
 
+async function mountCast() {
+  const canvas = document.createElement("canvas"), scene = new Scene(), root = createRoot(canvas);
+  const noop = () => undefined;
+  const gl = {
+    domElement: canvas, render: noop, setSize: noop, setPixelRatio: noop, dispose: noop, forceContextLoss: noop,
+    xr: { addEventListener: noop, removeEventListener: noop, isPresenting: false },
+  };
+  await root.configure({
+    gl, scene, size: { width: 320, height: 180, top: 0, left: 0 }, frameloop: "never", dpr: 1,
+  });
+  const friend = makeCharacter({ elementId: "friend", position: [-2, 0, 1] });
+  const dragging = vi.fn();
+  const commit = vi.fn<StudioShared3dCharacterTransformCommitHandler>(request => {
+    const transform = parseStudioShared3dCharacterStageTransform(request.transform);
+    if (!transform) throw new Error("허용 범위를 벗어난 배치");
+    return {
+      ok: true, changed: true, receipt: {
+        kind: STUDIO_SHARED_3D_CHARACTER_TRANSFORM_RECEIPT_KIND,
+        version: STUDIO_SHARED_3D_CHARACTER_TRANSFORM_RECEIPT_VERSION,
+        elementId: request.elementId, authority: "stage-override", transform,
+        beforeSourceHash: friend.sourceHash, afterSourceHash: friend.sourceHash,
+        beforeRuntimeKey: request.expectedRuntimeKey, afterRuntimeKey: request.expectedRuntimeKey,
+      },
+    };
+  });
+  async function render(lead: StudioShared3dCharacterSource, mode: "translate" | "rotate", selected = lead) {
+    const selectedGroupRef = createRef<Group>();
+    await act(async () => {
+      root.render(<>
+        <StudioBg3dSharedCharacterSceneContent characters={[lead, friend]} selectedElementId={selected.elementId}
+          selectedGroupRef={selectedGroupRef} includeInCapture={false} contactShadows="all" groundingResults={{}}
+          onGrounding={noop} onSelect={noop} onStatus={noop} surfaceRevision="floor" />
+        <StudioBg3dSharedCharacterGizmoBridge character={selected} selectedGroupRef={selectedGroupRef} mode={mode}
+          translationSnap={null} rotationSnap={Math.PI / 12} onDraggingChanged={dragging} onCommitTransform={commit} />
+      </>);
+    });
+    if (!controlsHarness.latest) throw new Error("인물 조작 핸들이 없어요.");
+    return controlsHarness.latest;
+  }
+  function position(name: string) {
+    const object = scene.getObjectByName(name);
+    if (!object) throw new Error(`장면에 ${name} 없음`);
+    return object.getWorldPosition(new Vector3()).toArray();
+  }
+  return { friend, render, position, commit, dragging, unmount: () => act(async () => { root.unmount(); }) };
+}
+
 afterEach(() => {
   controlsHarness.latest = null;
   resetStudioSpatialPoseBridgeForTests();
@@ -74,6 +140,112 @@ afterEach(() => {
 });
 
 describe("StudioBg3dSharedCharacterGizmoBridge", () => {
+  it.each([Math.PI, -Math.PI])("발밑을 중심으로 %s 라디안까지 회전하고 이동한 배치를 다시 연다", async yaw => {
+    const cast = await mountCast();
+    const lead = makeCharacter({ position: [1.123456, 0.250012, -2] });
+    try {
+      const rotate = await cast.render(lead, "rotate");
+      act(() => {
+        rotate.onMouseDown?.();
+        rotate.object.quaternion.setFromAxisAngle(new Vector3(0, 1, 0), yaw);
+        rotate.onChange?.();
+      });
+      const [x, y, z] = lead.stageTransform.position;
+      expect(cast.position(lead.elementId)[0]).toBeCloseTo(x, 8);
+      expect(cast.position(`contact:${lead.elementId}`)[0]).toBeCloseTo(x - 0.25, 8);
+      expect(cast.position("friend")).toEqual([-2, 0, 1]);
+      expect(cast.commit).not.toHaveBeenCalled();
+      act(() => rotate.onMouseUp?.());
+      expect(cast.commit.mock.calls[0]?.[0].transform).toEqual({ position: [x, y, z], rotationY: yaw });
+      const move = await cast.render(makeCharacter({ position: [x, y, z], rotationY: yaw }), "translate");
+      act(() => {
+        move.onMouseDown?.();
+        move.object.position.set(3, y, z);
+        move.onChange?.();
+      });
+      expect(cast.position(lead.elementId)).toEqual([3, y, z]);
+      expect(cast.commit).toHaveBeenCalledTimes(1);
+      act(() => move.onMouseUp?.());
+      expect(cast.commit).toHaveBeenCalledTimes(2);
+      const saved = cast.commit.mock.calls[1]?.[0].transform;
+      expect(saved).toEqual({ position: [3, y, z], rotationY: yaw });
+      const [restored] = createStudioShared3dSceneSession([
+        { elementId: lead.elementId, scene: lead.scene, stageTransform: saved },
+      ]).characters;
+      expect(restored.stageTransform).toEqual(saved);
+      await cast.render(restored, "translate");
+      expect(cast.position(lead.elementId)).toEqual([3, y, z]);
+      expect(lead.stageTransform.rotationY).toBe(0);
+    } finally { await cast.unmount(); }
+  });
+
+  it("같은 배치의 재렌더 중에는 미리보기를 유지하고 외부에서 확정한 새 배치가 오면 이전 드래그를 폐기한다", async () => {
+    const cast = await mountCast();
+    const lead = makeCharacter({ position: [1, 0, 2] });
+    try {
+      const controls = await cast.render(lead, "translate");
+      act(() => {
+        controls.onMouseDown?.();
+        controls.object.position.set(15, 0, -2);
+        controls.onChange?.();
+      });
+      await cast.render(makeCharacter({ position: [1, 0, 2] }), "translate");
+      expect(cast.position(lead.elementId)).toEqual([10, 0, -2]);
+      const updated = makeCharacter({ position: [-1, 0, 3] });
+      const next = await cast.render(updated, "translate");
+      act(() => controls.onMouseUp?.());
+      expect(cast.commit).not.toHaveBeenCalled();
+      expect(cast.position(lead.elementId)).toEqual([-1, 0, 3]);
+      expect(next.object.position.toArray()).toEqual([-1, 0, 3]);
+      expect(cast.dragging.mock.calls).toEqual([[true], [false]]);
+    } finally { await cast.unmount(); }
+  });
+
+  it("취소·거절·다른 인물 선택 시 실제 인물과 접지 그림자를 복원하고 늦은 손 떼기를 무시한다", async () => {
+    const cast = await mountCast();
+    const lead = makeCharacter({ position: [1, 0.5, -2] });
+    try {
+      const controls = await cast.render(lead, "translate");
+      const drag = () => act(() => {
+        controls.onDraggingChanged?.(true);
+        controls.onMouseDown?.();
+        controls.object.position.set(2, 0, 3);
+        controls.onChange?.();
+      });
+      drag();
+      expect(cast.position(lead.elementId)).toEqual([2, 0, 3]);
+      expect(cast.position(`contact:${lead.elementId}`)).toEqual([2.25, 0, 3]);
+      expect(lead.stageTransform.position).toEqual([1, 0.5, -2]);
+      act(() => { controls.onDragCancel?.(); controls.onMouseUp?.(); });
+      expect(cast.commit).not.toHaveBeenCalled();
+      expect(cast.position(lead.elementId)).toEqual([1, 0.5, -2]);
+      expect(cast.position(`contact:${lead.elementId}`)).toEqual([1.25, 0.5, -2]);
+      expect(controls.object.position.toArray()).toEqual([1, 0.5, -2]);
+
+      cast.commit.mockReturnValueOnce({ ok: false, code: "commit-rejected", message: "다른 작업 진행 중" });
+      drag();
+      act(() => controls.onMouseUp?.());
+      expect(cast.position(lead.elementId)).toEqual([1, 0.5, -2]);
+      expect(controls.object.position.toArray()).toEqual([1, 0.5, -2]);
+      drag();
+      const next = await cast.render(lead, "translate", cast.friend);
+      expect(cast.position(lead.elementId)).toEqual([1, 0.5, -2]);
+      expect(cast.dragging).toHaveBeenLastCalledWith(false);
+      act(() => {
+        next.onMouseDown?.();
+        controls.onBeforeDragCancel?.();
+        controls.onDragCancel?.();
+        next.object.position.set(-3, 0, 1);
+        next.onChange?.();
+        controls.onMouseUp?.();
+      });
+      expect(cast.position("friend")).toEqual([-3, 0, 1]);
+      expect(cast.commit).toHaveBeenCalledTimes(1);
+      act(() => next.onDragCancel?.());
+      expect(cast.position("friend")).toEqual([-2, 0, 1]);
+    } finally { await cast.unmount(); }
+  });
+
   it("드래그 중 onChange는 CRDT 커밋 없이 gizmo-transform 포즈만 발행하고, mouseUp에서 1회 권위 커밋한다", async () => {
     const canvas = document.createElement("canvas");
     const scene = new Scene();

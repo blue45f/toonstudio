@@ -8,7 +8,8 @@ import type { VRM } from "@pixiv/three-vrm";
 import type { Camera, Quaternion } from "three";
 
 export type StudioVrmDetailPreset =
-  | "closeup" | "hairFront" | "hairProfile" | "hairBack" | "inspectLeftHand" | "inspectRightHand";
+  | "closeup" | "hairFront" | "hairProfile" | "hairBack" | "inspectLeftHand" | "inspectRightHand"
+  | "inspectTorso" | "inspectTorsoBack" | "inspectLowerBody" | "inspectFeet";
 
 export interface StudioVrmDetailCamera {
   readonly active: boolean;

@@ -454,18 +454,21 @@ describe("CharacterShaperShelf discovery integration", () => {
     expect(cardIds()).toEqual(["top:original"]);
   });
 
-  it("세로 휴대폰에서 동의한 뒤에만 실험 의상을 열고 미리보기나 적용을 시작하지 않는다", () => {
+  it.each([true, false])("필터를 접었을 때 직접 선택해야 실험 의상을 표시하고 옷은 바꾸지 않는다 (휴대폰 %s)", phone => {
     const original: CharacterSlotEntry = { ...entry("top:original", "원본 유지", "accessory"), slot: "top",
       apply: { kind: "costume-original", wardrobeSlot: "top", costumeSlots: ["tops"] } };
     const experimental: CharacterSlotEntry = { ...entry("top:tshirt", "티셔츠", "accessory"), slot: "top",
       apply: { kind: "wardrobe", slot: "top", itemId: "tshirt", color: "#ffffff" } };
     const preview = vi.fn();
-    const p = props({ slot: "top", phone: true, compact: true, columns: 3,
+    const p = props({ slot: "top", phone, compact: true, columns: phone ? 3 : 2,
       binding: binding({ preview, catalog: { ...binding().catalog, entries: [original, experimental] } }) });
     render(<CharacterShaperShelf {...p} />);
     const filters = screen.getByRole("button", { name: "필터" });
     expect(cardIds()).toEqual(["top:original"]);
-    fireEvent.click(screen.getByRole("button", { name: "실험 의상 표시" }));
+    const show = screen.getByRole("button", { name: "실험 의상 표시" });
+    expect(show.textContent).toContain("1");
+    expect(document.getElementById(show.getAttribute("aria-describedby") ?? "")?.textContent).toContain("겹칠 수 있어요");
+    fireEvent.click(show);
     advance(200);
     expect(document.activeElement).toBe(filters);
     expect(cardIds()).toEqual(["top:original", "top:tshirt"]);

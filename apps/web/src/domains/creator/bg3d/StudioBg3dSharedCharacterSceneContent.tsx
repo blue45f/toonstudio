@@ -1,4 +1,5 @@
-import { lazy, Suspense } from "react";
+import { lazy, Suspense, type RefObject } from "react";
+import type { Group } from "three";
 
 import { registerStudioBg3dPreviewCharacterGroup } from "./studio-bg3d-capture-exclusion";
 
@@ -24,6 +25,8 @@ export function StudioBg3dSharedCharacterSceneContent({
   onSelect,
   onStatus,
   selectedElementId,
+  selectedGroupRef,
+  painting,
   surfaceRevision,
 }: {
   characters: readonly StudioShared3dCharacterSource[];
@@ -37,14 +40,29 @@ export function StudioBg3dSharedCharacterSceneContent({
   onSelect: (elementId: string) => void;
   onStatus: (runtimeKey: string, status: StudioShared3dCharacterRuntimeStatus) => void;
   selectedElementId: string | null;
+  selectedGroupRef?: RefObject<Group | null>;
+  painting?: boolean;
   surfaceRevision: string;
 }) {
+  function groupRef(source: StudioShared3dCharacterSource, exclude: boolean) {
+    const register = exclude ? registerStudioBg3dPreviewCharacterGroup : undefined;
+    if (!selectedGroupRef || source.elementId !== selectedElementId) return register;
+    return (group: Group | null) => {
+      if (!group) return;
+      selectedGroupRef.current = group;
+      const release = register?.(group);
+      return () => {
+        release?.();
+        if (selectedGroupRef.current === group) selectedGroupRef.current = null;
+      };
+    };
+  }
   return characters.map((source) => (
     <Suspense key={source.modelRuntimeKey} fallback={null}>
       <group
         ref={!includeInCapture || source.compatibility.previewOmissions.length > 0
-          ? registerStudioBg3dPreviewCharacterGroup
-          : undefined}
+          ? groupRef(source, true)
+          : groupRef(source, false)}
       >
         {(contactShadows === "all" || (contactShadows === "background"
           && onBackground(groundingResults[source.runtimeKey]))) && (
@@ -60,6 +78,7 @@ export function StudioBg3dSharedCharacterSceneContent({
           surfaceRevision={surfaceRevision}
           selected={source.elementId === selectedElementId}
           onSelect={onSelect}
+          painting={painting}
           onStatus={onStatus}
           onGrounding={onGrounding}
         />

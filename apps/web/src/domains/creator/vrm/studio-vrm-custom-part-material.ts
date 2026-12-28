@@ -574,7 +574,12 @@ export function applyStudioVrmGarmentMToonStyle(
   material.outlineColorFactor.copy(deriveStudioVrmHarmonizedOutlineColor(color, profile));
   material.outlineLightingMixFactor = profile.outlineLightingMixFactor;
   material.normalMap = normalMap;
-  const normalAmp = fabricSurface ? clamp(fabric.weaveStrength * 22, 0.15, 0.85) : 0;
+  // 작은 주머니와 테두리의 UV 한 칸에는 몸판 한 벌만큼의 조직이 들어간다.
+  // 굴곡의 진폭을 낮춰 사선에서 원단이 굵은 줄무늬로 보이지 않게 한다.
+  const trim = part?.shape.kind === "lathe" && part.shape.detail;
+  const fine = trim && ["knit-inset", "knit-edge", "knit-pockets", "knit-hem", "knit-piping", "rib-lines",
+    "breast-pocket", "zip-pockets"].includes(trim);
+  const normalAmp = fabricSurface ? clamp(fabric.weaveStrength * 22, 0.15, 0.85) * (fine ? 0.14 : 1) : 0;
   material.normalScale.set(normalAmp, normalAmp);
   material.matcapTexture = nextMatcap;
   if (nextMatcap) {

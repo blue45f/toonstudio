@@ -1,7 +1,8 @@
 import { useThree } from "@react-three/fiber";
-import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
 
+import { createStageActorRaycast, stageActorPaintBarrier } from "./studio-bg3d-actor-picking";
 import { registerStudioBg3dManuscriptActor } from "./studio-bg3d-manuscript-ink";
 import { registerStudioSixPassActor } from "./studio-bg3d-six-pass-cast";
 import { studioShared3dCharacterWorldTransform } from "../workspace/shared-3d-scene-bridge";
@@ -44,6 +45,7 @@ export interface StudioBg3dSharedVrmCharacterProps {
   ) => void;
   readonly selected?: boolean;
   readonly onSelect?: (elementId: string) => void;
+  readonly painting?: boolean;
   readonly onGrounding?: (
     runtimeKey: string,
     result: StudioBg3dSharedCharacterGroundingResult | null,
@@ -282,6 +284,7 @@ export default function StudioBg3dSharedVrmCharacter({
   onStatus,
   selected = false,
   onSelect,
+  painting,
   onGrounding,
 }: StudioBg3dSharedVrmCharacterProps) {
   const threeScene = useThree((state) => state.scene);
@@ -426,22 +429,17 @@ export default function StudioBg3dSharedVrmCharacter({
     return registerStudioBg3dManuscriptActor(asset.vrm, source.scene.model.source);
   }, [asset, paintStatus, source.scene.model.source]);
 
+  const pickActor = useMemo(() => {
+    if (!asset) return undefined;
+    return createStageActorRaycast(name => asset.vrm.humanoid.getRawBoneNode(name));
+  }, [asset]);
+
   if (!asset || paintStatus !== "ready") return null;
   const { vrm } = asset;
   const transform = studioShared3dCharacterWorldTransform(
     source.scene,
     source.stageTransform,
   );
-  const helperPosition = [
-    transform.position[0],
-    transform.position[1] + 1.135 * transform.scale[1],
-    transform.position[2],
-  ] as const;
-  const helperScale = [
-    1.44 * transform.scale[0],
-    2.43 * transform.scale[1],
-    0.96 * transform.scale[2],
-  ] as const;
 
   return (
     <group ref={object => registerStudioSixPassActor(object, source)}>
@@ -458,27 +456,24 @@ export default function StudioBg3dSharedVrmCharacter({
         costumeMeshes={asset.costumeMeshes}
         onStatus={handleAppearanceStatus}
       />
-      {onSelect ? (
-        <mesh
+      {onSelect && pickActor ? (
+        <group
           ref={registerStudioBg3dCaptureExcludedObject}
           userData={{ studioBg3dSharedCharacterSelection: true }}
-          position={helperPosition}
-          rotation={[0, transform.rotation[1], 0]}
-          scale={helperScale}
+          scale={transform.scale}
+          raycast={pickActor}
+          {...(painting ? stageActorPaintBarrier : {})}
           onClick={(event) => {
             event.stopPropagation();
             onSelect(source.elementId);
           }}
-        >
-          <boxGeometry args={[1, 1, 1]} />
-          <meshBasicMaterial colorWrite={false} depthWrite={false} />
-        </mesh>
+        />
       ) : null}
       {onSelect && selected ? (
         <group ref={registerStudioBg3dCaptureExcludedObject} userData={{ studioBg3dSharedCharacterSelection: true }}
           position={[transform.position[0], transform.position[1] + 0.012, transform.position[2]]}
           rotation={[-Math.PI / 2, 0, 0]} scale={transform.scale[0]}>
-          {/* 넓은 선택 영역은 그대로 두고 인물과 손을 가리지 않도록 발밑만 표시한다. */}
+          {/* 선택한 인물과 손을 가리지 않도록 발밑만 표시한다. */}
           <mesh renderOrder={9} raycast={() => null}>
             <ringGeometry args={[0.404, 0.477, 64]} />
             <meshBasicMaterial color={0x183559} opacity={0.84} transparent depthWrite={false} toneMapped={false} />

@@ -20,10 +20,16 @@
   }
 }
 
-/* 손 포즈와 헤어 미리보기는 320px 화면에서도 복귀·세 시점·정면광·세부 설정을 한 줄에 둔다. */
+/* 320px 화면에서도 복귀·부위별 시점·정면광·세부 설정을 한 줄에 둔다. */
+[data-character-shaper-landscape] [data-compact-outfit-label] {
+  display: none;
+}
+@media (max-width: 374px) {
+  [data-compact-outfit-label] { display: none; }
+}
 [data-character-shaper-layout="mobile"] [data-character-shaper-camera-pill-bar][data-detail-camera] {
   display: grid;
-  grid-template-columns: 44px minmax(140px, 1fr) 44px 44px;
+  grid-template-columns: minmax(44px, max-content) minmax(140px, 1fr) 44px 44px;
   gap: 4px;
 }
 [data-character-shaper-layout="mobile"] [data-detail-camera] > [data-character-detail-view] {
@@ -31,7 +37,7 @@
 }
 [data-character-shaper-layout="mobile"] [data-detail-camera] > [role="group"] {
   display: grid;
-  grid-template-columns: repeat(3, minmax(44px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(44px, 1fr));
   gap: 4px;
 }
 [data-character-shaper-layout="mobile"] [data-character-shaper-camera-pill-bar][data-detail-camera] > [role="group"] button {

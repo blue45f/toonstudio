@@ -72,6 +72,7 @@ function CharacterShaperShelfContent({
     entry.apply.kind === "prop" ? studioVrmHairClipCopy(entry.apply.propId, bt) : undefined;
   const searchId = useId();
   const filtersId = useId();
+  const garmentHintId = useId();
   const [filtersOpen, setFiltersOpen] = useState(false);
   const searchRef = useRef<HTMLInputElement>(null);
   const filterRef = useRef<HTMLButtonElement>(null);
@@ -125,6 +126,7 @@ function CharacterShaperShelfContent({
   // Existing saved choices remain inspectable; unreviewed generated clothes require an opt-in.
   const slotEntries = allSlotEntries.filter((entry) => entry.apply.kind !== "wardrobe"
     || showExperimentalGarments || selectedSet.has(entry.id));
+  const hiddenGarments = allSlotEntries.length - slotEntries.length;
   const meta = binding.catalog.slots.find((candidate) => candidate.id === slot);
   const slotLabel = meta?.label ?? slot;
   const tags = useMemo(() => collectShelfTags(slotEntries), [slotEntries]);
@@ -609,12 +611,14 @@ function CharacterShaperShelfContent({
                 </div>
               );
             })}
-            {phone && hasExperimentalGarments && !showDiscoveryTools && !showExperimentalGarments && !filtering ? (
-              <div className="col-span-2 flex flex-col items-start justify-center gap-1 px-1 text-xs text-fg-2 break-keep">
-                <p>{bt("체형과 포즈에 따라 옷이 몸과 겹칠 수 있어요.", "Some clothes may overlap the body in certain poses.")}</p>
-                <button type="button" className={cn(studioSegmentChipClass(false), "min-h-11 px-3", STUDIO_FOCUS_RING)}
+            {hiddenGarments > 0 && !showDiscoveryTools && !filtering ? (
+              <div className="col-span-2 flex min-w-0 flex-col items-start justify-center gap-1 px-1 text-xs text-fg-2 break-keep">
+                <p id={garmentHintId}>{bt("체형과 포즈에 따라 옷이 몸과 겹칠 수 있어요.", "Some clothes may overlap the body in certain poses.")}</p>
+                <button type="button" aria-describedby={garmentHintId}
+                  className={cn(studioSegmentChipClass(false), "min-h-11 max-w-full gap-1.5 px-3", STUDIO_FOCUS_RING)}
                   onClick={() => { filterRef.current?.focus({ preventScroll: true }); toggleExperimentalGarments(); }}>
                   {bt("실험 의상 표시", "Show experimental outfits")}
+                  <span className="tabular-nums" aria-hidden>{hiddenGarments}</span>
                 </button>
               </div>
             ) : null}
