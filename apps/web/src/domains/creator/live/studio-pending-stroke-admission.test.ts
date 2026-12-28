@@ -264,4 +264,23 @@ describe("같은 provider의 입력 준비 대기열", () => {
     q2.dispose();
   });
 
+  it("preserves a solitary typed subview's backing length, byte offset and isolation", () => {
+    const weights = new Float32Array([1, 2, 3, 4]);
+    const partial = weights.subarray(1, 3);
+    const input = { ...stroke("partial-view"), rawWeights: partial } as unknown as DrawEl;
+    let recovered: Record<string, unknown> | null = null;
+    const queue = new StudioPendingStrokeAdmissionQueue({ currentScope: () => scope, activeStrokeId: () => null });
+    queue.defer({ stroke: input, scope, admit: () => false, recover: (saved) => { recovered = saved as unknown as Record<string, unknown>; } });
+    queue.complete(input);
+    weights.fill(99);
+    queue.cancel("partial-view", "cancel");
+    const cloned = recovered!.rawWeights as Float32Array;
+    expect(cloned.byteOffset).toBe(4);
+    expect(cloned.buffer.byteLength).toBe(16);
+    expect(cloned.buffer).not.toBe(weights.buffer);
+    expect(Array.from(cloned)).toEqual([2, 3]);
+    expect(Array.from(new Float32Array(cloned.buffer))).toEqual([1, 2, 3, 4]);
+    queue.dispose();
+  });
+
 });

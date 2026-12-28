@@ -600,15 +600,23 @@ export function collectStudioStrokePointerBatch<T extends StudioPointerEventLike
   const authoritativeSamples: T[] = [];
   let usableCoalescedCount = 0;
   if (rawCoalesced !== null) {
-    for (let i = 0; i < rawCoalesced.length; i += 1) {
-      const candidate = rawCoalesced[i];
-      const identity = inspectRelatedPointerSampleIdentity(session, candidate);
-      if (identity === "unusable") continue;
-      usableCoalescedCount += 1;
-      if (identity === "foreign") continue;
-      authoritativeCandidateCount += 1;
-      currentDelivery.push(identity);
-      authoritativeSamples.push(candidate as T);
+    try {
+      for (let i = 0; i < rawCoalesced.length; i += 1) {
+        const candidate = rawCoalesced[i];
+        const identity = inspectRelatedPointerSampleIdentity(session, candidate);
+        if (identity === "unusable") continue;
+        usableCoalescedCount += 1;
+        if (identity === "foreign") continue;
+        authoritativeCandidateCount += 1;
+        currentDelivery.push(identity);
+        authoritativeSamples.push(candidate as T);
+      }
+    } catch {
+      // A failed list read invalidates the whole related delivery, not only its tail.
+      usableCoalescedCount = 0;
+      authoritativeCandidateCount = 0;
+      currentDelivery.length = 0;
+      authoritativeSamples.length = 0;
     }
   }
   if (usableCoalescedCount === 0) {
@@ -680,26 +688,32 @@ export function collectStudioStrokePointerBatch<T extends StudioPointerEventLike
     if (rawPredicted !== null) {
       let previousPredictedSample = previousSample;
       let previousPredictedIdentity: StudioPointerSampleIdentity | undefined;
-      for (let i = 0; i < rawPredicted.length; i += 1) {
-        const candidate = rawPredicted[i];
-        const identity = inspectRelatedPointerSampleIdentity(session, candidate);
-        if (identity === "unusable" || identity === "foreign") continue;
-        const isDuplicate =
-          (previousPredictedIdentity !== undefined
-            && samePointerSampleIdentity(identity, previousPredictedIdentity))
-          || samePointerSampleIdentity(identity, previousPredictedSample)
-          || includesPointerSampleIdentity(currentDelivery, identity);
-        previousPredictedIdentity = identity;
-        if (isDuplicate) {
-          predictedDuplicateCount += 1;
-          continue;
+      try {
+        for (let i = 0; i < rawPredicted.length; i += 1) {
+          const candidate = rawPredicted[i];
+          const identity = inspectRelatedPointerSampleIdentity(session, candidate);
+          if (identity === "unusable" || identity === "foreign") continue;
+          const isDuplicate =
+            (previousPredictedIdentity !== undefined
+              && samePointerSampleIdentity(identity, previousPredictedIdentity))
+            || samePointerSampleIdentity(identity, previousPredictedSample)
+            || includesPointerSampleIdentity(currentDelivery, identity);
+          previousPredictedIdentity = identity;
+          if (isDuplicate) {
+            predictedDuplicateCount += 1;
+            continue;
+          }
+          if (identity.timeStamp < previousSample.timeStamp) {
+            predictedBehindAuthorityCount += 1;
+            continue;
+          }
+          predicted.push(candidate as T);
+          previousPredictedSample = identity;
         }
-        if (identity.timeStamp < previousSample.timeStamp) {
-          predictedBehindAuthorityCount += 1;
-          continue;
-        }
-        predicted.push(candidate as T);
-        previousPredictedSample = identity;
+      } catch {
+        predicted.length = 0;
+        predictedDuplicateCount = 0;
+        predictedBehindAuthorityCount = 0;
       }
     }
   }

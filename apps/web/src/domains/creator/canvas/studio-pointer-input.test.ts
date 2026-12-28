@@ -684,6 +684,22 @@ describe("studio pointer input", () => {
     ).toEqual([]);
   });
 
+  it("discards an unreadable related list and keeps the current parent sample", () => {
+    const session = beginStudioStrokePointerSession(sample(1))!;
+    const unreadable = (first: ReturnType<typeof sample>) => {
+      const list = [first, first];
+      Object.defineProperty(list, "1", { get: () => { throw new Error("unreadable related entry"); } });
+      return list;
+    };
+    const parent = sample(4, {
+      getCoalescedEvents: () => unreadable(sample(2)),
+      getPredictedEvents: () => unreadable(sample(5)),
+    });
+    const batch = collectStudioStrokePointerBatch(session, parent, { includePredicted: true });
+    expect(batch.authoritative).toEqual([parent]);
+    expect(batch.predicted).toEqual([]);
+  });
+
   it("filters malformed related entries and falls back when every coalesced candidate is unusable", () => {
     const session = beginStudioStrokePointerSession(sample(1))!;
     const foreign = sample(2, { pointerId: 99 });

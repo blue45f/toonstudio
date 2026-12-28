@@ -68,6 +68,8 @@ function cloneStrokeValue(value: unknown, seenObjects: Set<object>, seenBuffers:
   }
   if (ArrayBuffer.isView(value)) {
     if (proto === null || !STANDARD_TYPED_ARRAY_PROTOS.has(proto as object)) return CLONE_FALLBACK;
+    // slice() changes a partial view's byte offset and backing-buffer size.
+    if (value.byteOffset !== 0 || value.byteLength !== value.buffer.byteLength) return CLONE_FALLBACK;
     if (seenBuffers.has(value.buffer)) return CLONE_FALLBACK;
     seenBuffers.add(value.buffer);
     return (value as Float32Array).slice();
