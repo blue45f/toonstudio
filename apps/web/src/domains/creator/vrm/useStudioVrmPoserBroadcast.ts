@@ -64,6 +64,8 @@ import type {
 } from "../character-platform/pose-material";
 import type { StudioVrmPoserAfterRuntimeB } from "./StudioVrmPoserHost";
 
+import { isImeKeyboardEvent } from "@/shared/lib/palette-ime-guard";
+
 export function useStudioVrmPoserBroadcast(h: StudioVrmPoserAfterRuntimeB) {
   const {
     open,
@@ -552,9 +554,13 @@ export function useStudioVrmPoserBroadcast(h: StudioVrmPoserAfterRuntimeB) {
       const topElement = document.elementFromPoint(window.innerWidth / 2, window.innerHeight / 2);
       const dialogIsTopmost = !!dialog && (!topElement || topElement === dialog || dialog.contains(topElement));
       if (e.key === "Escape") {
-        if (e.defaultPrevented || !dialogIsTopmost) return;
+        if (e.defaultPrevented || !dialogIsTopmost || isImeKeyboardEvent(e)) return;
+        // 창의 캡처 리스너보다 안쪽의 교체 선택이나 수치 입력이 먼저 취소되도록 한다.
+        const inner = e.target instanceof Element ? e.target.closest('[data-studio-escape-scope="true"]') : null;
+        if (!broadcastPreviewActive && inner && dialog.contains(inner)) return;
         e.preventDefault();
         e.stopPropagation();
+        if (e.repeat) return;
         if (broadcastPreviewActive) {
           requestBroadcastPreviewExit();
           return;

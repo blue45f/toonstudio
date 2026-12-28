@@ -3,6 +3,7 @@ import { useId, useState } from "react";
 import { STUDIO_FOCUS_RING } from "../studio-panel-ui";
 import { useStudioVrmBilingual } from "./studio-vrm-i18n";
 
+import { isImeKeyboardEvent } from "@/shared/lib/palette-ime-guard";
 import { cn } from "@/shared/lib/utils";
 
 const AXIS_LABELS = ["X", "Y", "Z"] as const;
@@ -73,6 +74,7 @@ function NumericDraftInput({
       data-min={min}
       data-max={max}
       data-step={step}
+      data-studio-escape-scope={draft !== null ? "true" : undefined}
       className={cn(
         "min-h-11 w-full rounded-lg border border-line bg-panel px-1.5 text-right text-xs tabular-nums text-fg disabled:cursor-not-allowed disabled:opacity-45",
         STUDIO_FOCUS_RING
@@ -83,11 +85,13 @@ function NumericDraftInput({
       }}
       onBlur={commit}
       onKeyDown={(event) => {
+        if (isImeKeyboardEvent(event.nativeEvent)) return;
         if (event.key === "Enter") {
           event.preventDefault();
           commit();
-        } else if (event.key === "Escape") {
+        } else if (event.key === "Escape" && draft !== null) {
           event.preventDefault();
+          event.stopPropagation();
           restore();
         }
       }}
