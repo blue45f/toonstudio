@@ -491,6 +491,7 @@ jobs:
         /apps/web/public/assets/3d/environments/authored-v1/
         /apps/web/public/assets/3d/environments/coast-v1/coastal_signal_station.glb
         /apps/web/public/assets/3d/environments/glasshouse-v1/botanical_glasshouse.glb
+        /apps/web/public/assets/3d/environments/refined-v6/hanok_market_courtyard.glb
         /apps/web/public/assets/3d/environments/bundle-v1/theme-packs.*.json
         /apps/web/public/assets/3d/environments/bundle-v1/deploy-index.*.json
         /apps/web/public/vrm/Erika.vrm
