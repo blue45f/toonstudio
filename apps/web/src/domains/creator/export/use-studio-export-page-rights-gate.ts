@@ -87,21 +87,26 @@ function isAssetRestricted(asset: ExportRightsGateAsset): boolean {
   return asset.commercialAllowed === false || asset.verified === false;
 }
 
+function canonicalAssetMergeKey(assetId: string): string {
+  return assetId.replace(/^(?:community|ai-provenance):/u, "");
+}
+
 function mergeAssetsById(
   sources: readonly (readonly ExportRightsGateAsset[])[],
 ): readonly ExportRightsGateAsset[] {
-  const byId = new Map<string, ExportRightsGateAsset>();
+  const byKey = new Map<string, ExportRightsGateAsset>();
   for (const list of sources) {
     for (const asset of list) {
-      const existing = byId.get(asset.assetId);
+      const mergeKey = canonicalAssetMergeKey(asset.assetId);
+      const existing = byKey.get(mergeKey);
       if (!existing) {
-        byId.set(asset.assetId, asset);
+        byKey.set(mergeKey, asset);
       } else if (!isAssetRestricted(existing) && isAssetRestricted(asset)) {
-        byId.set(asset.assetId, asset);
+        byKey.set(mergeKey, asset);
       }
     }
   }
-  return [...byId.values()];
+  return [...byKey.values()];
 }
 
 /**
@@ -158,7 +163,10 @@ export function useStudioExportPageRightsGate({
     };
   }, [hasActivePageElements, activePage?.id, hasKvDependentImage]);
 
-  const isKvHydrating = !isExplicit && hasKvDependentImage && serialCacheStatus === "loading";
+  const isKvHydrating =
+    !isExplicit
+    && hasKvDependentImage
+    && (serialCacheStatus === "loading" || serialCacheStatus === "idle");
 
   const kvLoadingGate = useMemo<ExportRightsGateResult | null>(() => {
     if (!isKvHydrating) return null;

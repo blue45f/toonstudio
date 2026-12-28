@@ -386,6 +386,28 @@ export async function createPromoSceneSlideFrameFactory(params: {
   return { createFrame, dispose };
 }
 
+function resolveMuxedWebCodecsCodecString(
+  mimeType: string,
+  usedDefaultPromoRenderer: boolean,
+  negotiatedCodecString: string | null,
+): string | null {
+  const codecsMatch = /codecs\s*=\s*["']?([^"';,\s]+)/iu.exec(mimeType);
+  if (codecsMatch?.[1]) {
+    return codecsMatch[1];
+  }
+  if (usedDefaultPromoRenderer) {
+    return "vp8";
+  }
+  if (
+    mimeType.toLowerCase().includes("webm")
+    && negotiatedCodecString
+    && /^(?:avc1|hev1|hvc1)\b/iu.test(negotiatedCodecString)
+  ) {
+    return "vp8";
+  }
+  return negotiatedCodecString;
+}
+
 async function defaultEncodeBatchJob(
   job: PromoBrandBatchJob,
   localizedProject: PromoProject,
@@ -427,6 +449,7 @@ async function defaultEncodeBatchJob(
   const jobWarnings = [...warnings];
   let backend: PromoBrandBatchBackend = "storyboard-json-fallback";
   let mimeType = "application/json";
+  let resolvedWebCodecsCodec: string | null = null;
   let totalBytes = cutsResult.totalBytes;
   let videoBytes: Uint8Array | undefined;
   let videoExtension: "webm" | "mp4" | undefined;
@@ -454,6 +477,11 @@ async function defaultEncodeBatchJob(
         videoBytes = new Uint8Array(await blob.arrayBuffer());
         videoExtension = blob.type.includes("mp4") ? "mp4" : "webm";
         mimeType = blob.type || "video/webm";
+        resolvedWebCodecsCodec = resolveMuxedWebCodecsCodecString(
+          mimeType,
+          !options.renderWebCodecsVideo,
+          cutsResult.codecString,
+        );
         totalBytes = videoBytes.byteLength;
         backend = "webcodecs";
         summaryKo = `WebCodecs로 ${videoExtension.toUpperCase()} 영상을 저장했어요.`;
@@ -499,7 +527,7 @@ async function defaultEncodeBatchJob(
   const logoFile = decodeLogoDataUrl(job.brand.logo);
   onProgress(100);
   return {
-    backend, codecString: backend === "webcodecs" ? cutsResult.codecString : null, mimeType, encodedFrames: cutsResult.encodedFrames, totalBytes,
+    backend, codecString: backend === "webcodecs" ? resolvedWebCodecsCodec : null, mimeType, encodedFrames: cutsResult.encodedFrames, totalBytes,
     ...(videoBytes ? { videoBytes } : {}), ...(videoExtension ? { videoExtension } : {}),
     projectJson: JSON.stringify(localizedProject, null, 2), srt: promoSrt(localizedProject), vtt: promoVtt(localizedProject),
     storyboardJson: cutsResult.storyboardJson, brandOverlayJson, ...(logoFile ? { logoFile } : {}),
