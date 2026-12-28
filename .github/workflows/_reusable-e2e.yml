@@ -29,6 +29,8 @@ jobs:
           VITE_CATALOG_SOURCE: static
       - if: inputs.suite == 'studio-editor-client-runtime'
         uses: ./.github/actions/studio-editor-client-runtime
+      - if: inputs.suite == 'studio-vrm-webcam'
+        uses: ./.github/actions/studio-vrm-webcam
       - if: inputs.suite == 'studio-promo-video'
         uses: ./.github/actions/studio-promo-video
         env:
