@@ -154,9 +154,10 @@ export function depositImpastoOilWindow(
     let cb = color[2];
     if (v0 > OIL_EPS && m0 > OIL_EPS) {
       const t = dv / (dv + mixing * m0 + 1e-9);
-      cr = kmMixChannel((win.cr[o] ?? 0) / v0, color[0], t);
-      cg = kmMixChannel((win.cg[o] ?? 0) / v0, color[1], t);
-      cb = kmMixChannel((win.cb[o] ?? 0) / v0, color[2], t);
+      const tt = t < 0 ? 0 : t > 1 ? 1 : t;
+      cr = kmMixChannel((win.cr[o] ?? 0) / v0, color[0], tt);
+      cg = kmMixChannel((win.cg[o] ?? 0) / v0, color[1], tt);
+      cb = kmMixChannel((win.cb[o] ?? 0) / v0, color[2], tt);
     }
     const v1 = v0 + dv;
     win.height[o] = f((win.height[o] ?? 0) + dv);

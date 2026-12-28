@@ -73,14 +73,14 @@ const DAMPING_COMPLEMENT = 1 - STUDIO_OIL_BRISTLE_DAMPING;
 let laneScratchCapacity = 0;
 let laneFadeDenomScratch = new Float64Array(0);
 let laneContactSlopeScratch = new Float64Array(0);
-let laneContactBiasScratch = new Float64Array(0);
+let laneContactEdgeLossScratch = new Float64Array(0);
 
 function ensureLoadDynamicsLaneScratch(laneCount: number): void {
   if (laneScratchCapacity >= laneCount) return;
   laneScratchCapacity = Math.max(32, laneScratchCapacity * 2, laneCount);
   laneFadeDenomScratch = new Float64Array(laneScratchCapacity);
   laneContactSlopeScratch = new Float64Array(laneScratchCapacity);
-  laneContactBiasScratch = new Float64Array(laneScratchCapacity);
+  laneContactEdgeLossScratch = new Float64Array(laneScratchCapacity);
 }
 
 function seriesMatchesStationCount(
@@ -221,12 +221,12 @@ function marchLoadDynamics(
   ensureLoadDynamicsLaneScratch(laneCount);
   const fadeDenom = laneFadeDenomScratch;
   const contactSlope = laneContactSlopeScratch;
-  const contactBias = laneContactBiasScratch;
+  const contactEdgeLoss = laneContactEdgeLossScratch;
   for (let lane = 0; lane < laneCount; lane += 1) {
     const edge = centre > 0 ? Math.abs(lane - centre) / centre : 0;
     fadeDenom[lane] = laneCapacity[lane]! * INK_FADE_FRACTION;
     contactSlope[lane] = 1.08 - edge * 0.55;
-    contactBias[lane] = 0.12 - edge * 0.2;
+    contactEdgeLoss[lane] = edge * 0.2;
   }
   let filmDrive = state.filmDrive;
   let flattenDrive = state.flattenDrive;
@@ -271,7 +271,7 @@ function marchLoadDynamics(
     for (let lane = 0; lane < laneCount; lane += 1) {
       // Outer lanes only touch once the tuft flattens onto them.
       const contact = clamp(
-        flattenDrive * contactSlope[lane]! + contactBias[lane]!,
+        flattenDrive * contactSlope[lane]! + 0.12 - contactEdgeLoss[lane]!,
         0,
         1,
       );
