@@ -527,7 +527,7 @@
     "playwright": "1.66.1",
     "redis": "^6.4.0",
     "rollup-plugin-visualizer": "7.3.0",
-    "secretlint": "^14.1.0",
+    "secretlint": "^15.1.0",
     "tailwindcss": "^4.3.5",
     "three-stdlib": "2.36.1",
     "tsx": "^4.23.16",
