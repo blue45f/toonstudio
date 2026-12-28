@@ -192,7 +192,7 @@ fn concurrent_same_value_ack_convergence_and_retransmission_succeed() {
     // 3. 재연결/재전송: 이미 수렴된 상태에서 패배 항목의 delete_set, Gc, Deleted(1) 재수신 허용
     let after_converged = hydration_with_snap(
         base_snap.clone(),
-        vec![(2, ack_from_10), (3, ack_20_deletes_10)],
+        vec![(2, ack_from_10.clone()), (3, ack_20_deletes_10)],
     );
     assert!(validate_and_merge_hydration(&after_converged).is_ok());
 
@@ -270,7 +270,37 @@ fn concurrent_same_value_ack_convergence_and_retransmission_succeed() {
         ],
         vec![],
     );
-    assert!(validate_and_merge_hydration(&hydration_with_snap(compacted_converged, vec![])).is_ok());
+    let compacted_hydration = hydration_with_snap(compacted_converged, vec![]);
+    assert!(validate_and_merge_hydration(&compacted_hydration).is_ok());
+
+    // 5. 역방향 재전송: Deleted(1) tombstone 저장 뒤 동일 (client, clock)·값의 원본 ack_from_10 재수신 허용
+    assert!(
+        validate_candidate_against_hydration(&compacted_hydration, &ack_from_10, &[], "u-1")
+            .is_ok()
+    );
+    // 단, 동일 tombstone 식별자에 다른 target 값을 실어 보내면 계속 거절
+    let conflicting_replay_of_tombstone = enc(
+        vec![ClientStructBlock {
+            client: 10,
+            structs: vec![root_map_item(
+                10,
+                0,
+                STUDIO_DELETION_ACKS_ROOT,
+                OP_UUID,
+                any_str(OTHER_TARGET),
+            )],
+        }],
+        vec![],
+    );
+    assert_eq!(
+        validate_candidate_against_hydration(
+            &compacted_hydration,
+            &conflicting_replay_of_tombstone,
+            &[],
+            "u-1"
+        ),
+        Err(CrdtStoreError::InvalidPayload)
+    );
 }
 
 #[test]
