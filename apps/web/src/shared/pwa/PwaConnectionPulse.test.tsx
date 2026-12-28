@@ -4,6 +4,7 @@ import { act, cleanup, fireEvent, render, screen } from "@testing-library/react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { PwaConnectionPulse } from "./PwaConnectionPulse";
+import { isPwaOfflinePulseActive } from "./pwa-offline-pulse-state";
 import {
   PWA_OUTBOX_SYNC_EVENT,
   PwaOutboxConflictError,
@@ -42,10 +43,13 @@ describe("PwaConnectionPulse", () => {
     expect(container.innerHTML).toBe("");
   });
 
-  it("초기 상태가 오프라인이면 pill을 보여준다", () => {
+  it("초기 상태가 오프라인이면 pill을 보여주고 오프라인 상태를 구독 채널에 게시한다", () => {
     setOnline(false);
-    render(<PwaConnectionPulse />);
+    const { unmount } = render(<PwaConnectionPulse />);
     expect(screen.getByRole("status").textContent).toBe("오프라인");
+    expect(isPwaOfflinePulseActive()).toBe(true);
+    unmount();
+    expect(isPwaOfflinePulseActive()).toBe(false);
   });
 
   it("offline 이벤트에서 저장 여부를 단정하지 않고 연결 상태만 알린다", () => {

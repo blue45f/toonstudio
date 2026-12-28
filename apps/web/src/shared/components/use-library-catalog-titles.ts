@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 
-import { apiFetch } from "@/platform/api";
+import { publicCatalogFetch } from "@/platform/api";
 import type { Title } from "@/shared/lib/types";
 
 type CatalogLookup = {
@@ -31,8 +31,7 @@ export function useLibraryCatalogTitles(ids: string, hydrated: boolean) {
 
     async function load() {
       try {
-        const response = await apiFetch(`/api/titles?ids=${encodeURIComponent(ids)}`, {
-          cache: "no-store",
+        const response = await publicCatalogFetch(`/api/titles?ids=${encodeURIComponent(ids)}`, {
           signal: controller.signal,
         });
         if (!response.ok) throw new Error("library_catalog_lookup_failed");

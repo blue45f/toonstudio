@@ -22,7 +22,7 @@ import { ScoreBreakdown } from "./score-breakdown";
 import { TitleFilterPanel } from "./title-filter-panel";
 
 const boundary = vi.hoisted(() => ({ fetch: vi.fn() }));
-vi.mock("@/platform/api", async (original) => ({ ...await original<typeof import("@/platform/api")>(), apiFetch: boundary.fetch }));
+vi.mock("@/platform/api", async (original) => ({ ...await original<typeof import("@/platform/api")>(), apiFetch: boundary.fetch, publicCatalogFetch: boundary.fetch }));
 vi.mock("@/shared/seo/use-document-title", () => ({ useJsonLd: vi.fn() }));
 
 const HANGUL = /[가-힣]/u;

@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 
-import { apiFetch } from "@/platform/api";
+import { publicCatalogFetch } from "@/platform/api";
 import { PLATFORMS } from "@/shared/lib/platforms";
 import type { Title } from "@/shared/lib/types";
 import type { ReaderDiaryIntent } from "./public/reader-diary-intent";
@@ -24,7 +24,7 @@ export function useReaderDiaryWork(intent: ReaderDiaryIntent | null) {
     const params = new URLSearchParams({ ids: intent.titleId });
     const load = async () => {
       try {
-        const response = await apiFetch(`/api/titles?${params}`, { cache: "no-store", signal });
+        const response = await publicCatalogFetch(`/api/titles?${params}`, { signal });
         if (signal.aborted) return;
         if (response.status === 404) {
           setLookup({ intent, attempt, status: "missing" });

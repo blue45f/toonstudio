@@ -16,7 +16,7 @@ const mocks = vi.hoisted(() => ({
     adultVerified: false, setAdultVerified: vi.fn(), resetAll: vi.fn(),
   },
 }));
-vi.mock("@/platform/api", () => ({ apiFetch: mocks.apiFetch }));
+vi.mock("@/platform/api", () => ({ apiFetch: mocks.apiFetch, publicCatalogFetch: mocks.apiFetch }));
 vi.mock("@/shared/lib/store", () => ({
   useApp: (selector: (state: typeof mocks.store) => unknown) => selector(mocks.store),
   useHydrated: () => true,

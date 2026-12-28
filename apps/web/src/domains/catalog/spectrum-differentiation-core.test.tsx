@@ -24,6 +24,7 @@ import { DiscoverTagTriggerFinderCard } from "./DiscoverHubEnhancementCards";
 const apiFetchMock = vi.fn();
 vi.mock("@/platform/api", () => ({
   apiFetch: (...args: unknown[]) => apiFetchMock(...args),
+  publicCatalogFetch: (...args: unknown[]) => apiFetchMock(...args),
 }));
 
 vi.mock("@/platform/environment/use-app-config", () => ({

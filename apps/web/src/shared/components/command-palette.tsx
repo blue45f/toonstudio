@@ -1,4 +1,4 @@
-import { apiFetch } from "@/platform/api";
+import { publicCatalogFetch } from "@/platform/api";
 import * as Dialog from "@radix-ui/react-dialog";
 import { playSfx } from "@/shared/fx";
 import { Command } from "cmdk";
@@ -173,7 +173,7 @@ export function CommandPalette({
     if (!open || effectiveQuery || !recentKey) return;
     let alive = true;
     const controller = new AbortController();
-    apiFetch(`/api/titles?ids=${encodeURIComponent(recentKey)}`, { cache: "no-store", signal: controller.signal })
+    publicCatalogFetch(`/api/titles?ids=${encodeURIComponent(recentKey)}`, { signal: controller.signal })
       .then((res) => (res.ok ? res.json() : { items: [] }))
       .then((data: { items?: Title[] }) => {
         if (!alive) return;

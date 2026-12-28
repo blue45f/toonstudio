@@ -5,7 +5,7 @@ import { openTuckedFold, TUCKED_FOLD } from "@/shared/components/scene/tucked-fo
 import { SiteDisclosure } from "@/domains/legal/public/site-disclosure";
 import { SceneHead } from "@/shared/components/scene/SceneHead";
 import { SceneSwitch } from "@/shared/components/scene/SceneSwitch";
-import { apiFetch } from "@/platform/api";
+import { apiFetch, publicCatalogFetch } from "@/platform/api";
 import { observeApiResponse } from "@/platform/api-error";
 import { FortuneObservatory } from "./FortuneObservatory";
 import { FORTUNE_DISCLAIMER, drawFortuneTarotSpread, getCharacters, type TarotSpreadId } from "@toonstudio/contracts/fortune";
@@ -286,7 +286,7 @@ function CharacterFortunePage({ routeTab }: { routeTab?: FortuneTab }) {
   // API 가 유효한 배열을 주면 반영하고, 실패해도 정적 목록이 남아 피커는 계속 동작한다(에러 UI 억제).
   const loadCharacters = () => {
     setCharLoadFailed(false);
-    apiFetch("/api/fortune/characters")
+    publicCatalogFetch("/api/fortune/characters")
       .then((res) => {
         if (!res.ok) throw new Error(`status ${res.status}`);
         return res.json();

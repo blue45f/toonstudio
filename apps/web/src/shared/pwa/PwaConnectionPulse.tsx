@@ -1,5 +1,5 @@
 import { AlertCircle, CheckCircle2, Loader2, WifiOff } from "lucide-react";
-import { lazy, Suspense, useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 
 import {
   translateBilingualValueForActiveLocale,
@@ -14,6 +14,7 @@ import {
   type PwaOutboxSyncReport,
 } from "./pwa-offline-outbox";
 import { getRegisteredPwaSyncHandler } from "./pwa-sync-handler";
+import { setPwaOfflinePulseActive } from "./pwa-offline-pulse-state";
 
 import "./pwa-connection-pulse.css";
 
@@ -22,6 +23,8 @@ const ConflictPanel = lazy(() =>
     default: module.PwaOutboxConflictPanel,
   })),
 );
+
+const useIsomorphicLayoutEffect = typeof window !== "undefined" ? useLayoutEffect : useEffect;
 
 const bi = <TKo, TEn>(ko: TKo, en: TEn): TKo =>
   translateBilingualValueForActiveLocale("pwa-connection-pulse", ko, en);
@@ -170,6 +173,15 @@ export function PwaConnectionPulse() {
     }, SYNCED_TOAST_MS);
     return clearToastTimer;
   }, [clearToastTimer, conflictOpen, state, unresolvedConflicts]);
+
+  useIsomorphicLayoutEffect(() => {
+    if (state.kind !== "offline") {
+      setPwaOfflinePulseActive(false);
+      return undefined;
+    }
+    setPwaOfflinePulseActive(true);
+    return () => setPwaOfflinePulseActive(false);
+  }, [state.kind]);
 
   if (state.kind === "online-hidden") return null;
 

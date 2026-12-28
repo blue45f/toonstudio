@@ -100,6 +100,20 @@ const client = ky.create({
   },
 });
 
+// 비개인화 공개 카탈로그 읽기 클라이언트(쿠키 제외·HTTP/엣지 캐시 허용).
+export const publicCatalogKy = ky.create({
+  baseUrl: resolveBaseUrl(),
+  cache: "default",
+  credentials: "omit",
+  timeout: false,
+  retry: 0,
+  hooks: {
+    afterResponse: [({ request, response }) => {
+      if (response.ok) notifyApiOriginSuccess(new URL(request.url).pathname, response);
+    }],
+  },
+});
+
 const READ_TIMEOUT_MS = 12_000;
 // 재시도 대기(Retry-After 최대 20초)와 재시도 시도(12초)가 총 상한 안에
 // 들어가야 한다. 총 상한이 대기와 같으면 기다린 뒤 재시도가 시작도 못 한다.
@@ -215,52 +229,36 @@ function apiFetchTimeoutError(): DOMException {
   );
 }
 
-/** fetch의 signal·본문 처리 계약을 보존한다. 쿠키·CSRF·세션 처리는 공유하며 재전송하지 않는다. */
-export async function apiFetch(
-  path: string,
-  init: RequestInit = {},
-): Promise<Response> {
-  const requestAuthRevision = getAuthSessionRevision();
+async function runApiFetch(path: string, init: RequestInit, publicOnly: boolean): Promise<Response> {
   const method = (init.method ?? "GET").toUpperCase();
-  const headers = new Headers(init.headers);
-  if (isCsrfProtectedMethod(method)) {
-    headers.set(TOONSPECTRUM_CSRF_HEADER, TOONSPECTRUM_CSRF_HEADER_VALUE);
+  if (publicOnly && method !== "GET" && method !== "HEAD") {
+    throw new TypeError("publicCatalogFetch only supports GET and HEAD requests.");
   }
+  const rev = getAuthSessionRevision();
+  const headers = new Headers(init.headers);
+  if (!publicOnly && isCsrfProtectedMethod(method)) headers.set(TOONSPECTRUM_CSRF_HEADER, TOONSPECTRUM_CSRF_HEADER_VALUE);
   const url = /^https?:\/\//iu.test(path) ? path : apiPath(path);
-  const timeoutController = init.signal ? null : new AbortController();
-  const timeoutId = timeoutController
-    ? globalThis.setTimeout(
-      () => timeoutController.abort(apiFetchTimeoutError()),
-      method === "GET" || method === "HEAD"
-        ? API_FETCH_READ_DEFAULT_TIMEOUT_MS
-        : API_FETCH_DEFAULT_TIMEOUT_MS,
-    )
-    : null;
+  const ac = init.signal ? null : new AbortController();
+  const ms = publicOnly || method === "GET" || method === "HEAD" ? API_FETCH_READ_DEFAULT_TIMEOUT_MS : API_FETCH_DEFAULT_TIMEOUT_MS;
+  const tid = ac ? globalThis.setTimeout(() => ac.abort(apiFetchTimeoutError()), ms) : null;
   try {
-    const response = await fetch(url, {
-      cache: "no-store",
-      credentials: "include",
-      ...init,
-      headers,
-      ...(timeoutController ? { signal: timeoutController.signal } : {}),
-    });
+    const res = await fetch(url, { cache: publicOnly ? "default" : "no-store", credentials: publicOnly ? "omit" : "include", ...init, headers, ...(ac ? { signal: ac.signal } : {}) });
     const pathname = new URL(url, resolveBaseUrl()).pathname;
-    reconcileApiSession(response, pathname, requestAuthRevision);
-    // 2xx 스트리밍 응답(SSE·바이너리 오디오)에서 clone()을 호출하면 미소비 스트림 분기가 메모리에 누적되므로
-    // 오류 응답(!response.ok)일 때만 복제해 진단 이벤트를 발행한다.
-    if (!response.ok && typeof response.clone === "function") {
-      const cloned = response.clone();
-      try {
-        await observeApiResponse(cloned, undefined, { method });
-      } catch {
-        await cloned.body?.cancel().catch(() => {});
-      }
+    if (publicOnly) { if (res.ok) notifyApiOriginSuccess(pathname, res); }
+    else reconcileApiSession(res, pathname, rev);
+    if (!res.ok && typeof res.clone === "function") {
+      const cloned = res.clone();
+      try { await observeApiResponse(cloned, undefined, { method }); }
+      catch { await cloned.body?.cancel().catch(() => {}); }
     }
-    return response;
+    return res;
   } finally {
-    if (timeoutId !== null) globalThis.clearTimeout(timeoutId);
+    if (tid !== null) globalThis.clearTimeout(tid);
   }
 }
+
+export const apiFetch = (path: string, init: RequestInit = {}): Promise<Response> => runApiFetch(path, init, false);
+export const publicCatalogFetch = (path: string, init: RequestInit = {}): Promise<Response> => runApiFetch(path, init, true);
 
 const jsonWriter = (
   method: "post" | "patch" | "put",
@@ -290,6 +288,15 @@ export const api = {
     requestJson<T>(
       client.delete(apiPath(path), writeOptions(options)),
       errorFallback(options, "삭제 요청을 처리하지 못했어요."),
+    ),
+};
+
+export const publicCatalog = {
+  raw: publicCatalogKy,
+  get: <T>(path: string, options?: ApiOptions): Promise<T> =>
+    requestJson<T>(
+      publicCatalogKy.get(apiPath(path), readOptions(options)),
+      errorFallback(options, "데이터를 불러오지 못했어요."),
     ),
 };
 

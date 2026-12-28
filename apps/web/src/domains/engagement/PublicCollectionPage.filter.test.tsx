@@ -18,6 +18,7 @@ const apiMocks = vi.hoisted(() => ({
 
 vi.mock("@/platform/api", () => ({
   apiFetch: (...args: unknown[]) => apiMocks.apiFetch(...args),
+  publicCatalogFetch: (...args: unknown[]) => apiMocks.apiFetch(...args),
 }));
 
 vi.mock("@/shared/components/title-card", () => ({

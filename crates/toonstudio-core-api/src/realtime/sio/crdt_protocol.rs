@@ -541,9 +541,10 @@ fn broadcast_legacy_update_locked(
             json!(applied.required_reader_capabilities),
         );
     }
-    let members = room_members(guard, &room_key_for_work(work_id));
+    let room_key = room_key_for_work(work_id);
+    let members = room_members(guard, &room_key);
     let ev = SioPacket::event(&nsp, None, STUDIO_CRDT_UPDATE_EVENT, vec![Value::Object(remote)]);
-    RealtimeHub::queue_room_except(guard, &members, Some(sender_conn_id), ev, outgoing);
+    RealtimeHub::queue_room_broadcast(guard, &room_key, &members, Some(sender_conn_id), ev, outgoing);
 }
 
 fn broadcast_binary_remote_locked(
@@ -581,7 +582,7 @@ fn broadcast_binary_remote_locked(
         SioPacket {
             kind: SioPacketKind::BinaryEvent,
             attachments: 1,
-            nsp,
+            nsp: nsp.clone(),
             id: None,
             data: Some(json!([STUDIO_CRDT_BINARY_REMOTE_EVENT, Value::Object(remote)])),
         }
@@ -591,6 +592,16 @@ fn broadcast_binary_remote_locked(
     let head_ws = Bytes::from(encode_server_frame(OpCode::Text, head_eio.as_bytes()));
     let bin_ws = Bytes::from(encode_server_frame(OpCode::Binary, &envelope));
     let shared_bin = Bytes::from(envelope);
+    RealtimeHub::publish_binary_room_broadcast(
+        guard,
+        &room_key_for_work(work_id),
+        &nsp,
+        Some(sender_conn_id),
+        true,
+        Some(work_id),
+        &relay_header,
+        &shared_bin,
+    );
     for pid in targets {
         if pid == sender_conn_id {
             continue;

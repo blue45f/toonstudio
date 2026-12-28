@@ -15,7 +15,7 @@ const mocks = vi.hoisted(() => ({
   library: { reads: { harbor: "reading" }, createCollection: vi.fn(), toggleInCollection: vi.fn() },
 }));
 
-vi.mock("@/platform/api", () => ({ apiFetch: mocks.apiFetch }));
+vi.mock("@/platform/api", () => ({ apiFetch: mocks.apiFetch, publicCatalogFetch: mocks.apiFetch }));
 vi.mock("@/shared/catalog/catalog-static-engine", () => ({ handleStaticCatalogRequest: mocks.fallback }));
 vi.mock("@/shared/lib/store", () => ({ useApp: (select: (state: typeof mocks.library) => unknown) => select(mocks.library) }));
 vi.mock("@/shared/lib/copy-text", () => ({ copyText: mocks.copy }));
