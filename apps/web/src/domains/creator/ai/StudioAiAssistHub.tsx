@@ -37,6 +37,7 @@ import { StudioAgentEntryPanel } from "./StudioAgentEntryPanel";
 import { StudioAiProductionLaunchpad } from "./StudioAiProductionLaunchpad";
 import type { StudioAiComicDirectorApiClient } from "./studio-ai-comic-director-api";
 import type { StudioAgentRouteId } from "./studio-agent-entry";
+import type { PageState } from "../project/page-state";
 
 import type { KeyboardEvent as ReactKeyboardEvent, ReactElement, ReactNode } from "react";
 
@@ -88,6 +89,10 @@ export interface StudioAiAssistHubProps {
   directorApi?: StudioAiComicDirectorApiClient;
   /** Optional credit balance hint shown alongside maxCredits cap input. */
   creditBalance?: number | null;
+  /** Active canvas page passed to the step-by-step agent loop for storyboard assembly. */
+  activePage?: PageState | null;
+  /** Commits an assembled storyboard page directly onto the active canvas document. */
+  onCommitAssembledPage?: (page: PageState) => boolean | void;
   toolPanel: ReactNode;
   className?: string;
 }
@@ -113,6 +118,8 @@ export function StudioAiAssistHub({
   onPreloadSuperSuite,
   directorApi,
   creditBalance = null,
+  activePage = null,
+  onCommitAssembledPage,
   toolPanel,
   className,
 }: StudioAiAssistHubProps): ReactElement {
@@ -266,6 +273,8 @@ export function StudioAiAssistHub({
         activeTool={activeTool}
         directorApi={directorApi}
         creditBalance={creditBalance}
+        activePage={activePage}
+        onCommitAssembledPage={onCommitAssembledPage}
         connectionLabel={connectionLabel}
         connectionOk={connectionOk}
         freeImageConfigured={freeImageConfigured}

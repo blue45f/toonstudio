@@ -49,7 +49,7 @@ export interface StudioAgentLoopDrawerProps {
   readonly directorApi?: StudioAiComicDirectorApiClient;
   readonly creditBalance?: number | null;
   readonly activePage?: PageState | null;
-  readonly onCommitAssembledPage?: (page: PageState) => void;
+  readonly onCommitAssembledPage?: (page: PageState) => boolean | void;
   readonly storyboardContext?: StoryboardStepContextDeps;
   readonly transport?: StudioAgentToolTransport;
   readonly receiptStore?: StudioAgentReceiptStore;
@@ -205,16 +205,22 @@ export function StudioAgentLoopDrawer({
             : null;
         if (assembly) {
           if (onCommitAssembledPage) {
-            onCommitAssembledPage(assembly.nextPage);
-            setRollbackState({
-              stepId: step.id,
-              previousPageSnapshot: assembly.previousPageSnapshot,
-              addedFrameCount: assembly.addedFrameCount,
-              target: "canvas",
-            });
-            setHandoffNoticeKo(
-              `콘티 ${assembly.addedFrameCount}컷을 현재 캔버스에 반영했어요. 직전 상태로 바로 되돌릴 수 있어요.`,
-            );
+            const committed = onCommitAssembledPage(assembly.nextPage);
+            if (committed === false) {
+              setHandoffNoticeKo(
+                "현재 캔버스에 콘티를 반영하지 못했어요. 편집 잠금이나 열린 페이지를 확인한 뒤 다시 시도해 주세요.",
+              );
+            } else {
+              setRollbackState({
+                stepId: step.id,
+                previousPageSnapshot: assembly.previousPageSnapshot,
+                addedFrameCount: assembly.addedFrameCount,
+                target: "canvas",
+              });
+              setHandoffNoticeKo(
+                `콘티 ${assembly.addedFrameCount}컷을 현재 캔버스에 반영했어요. 직전 상태로 바로 되돌릴 수 있어요.`,
+              );
+            }
           } else {
             const staged = stageAssembledPageInSessionStorage(assembly.nextPage);
             setRollbackState({
@@ -288,7 +294,13 @@ export function StudioAgentLoopDrawer({
         return;
       }
       if (onCommitAssembledPage) {
-        onCommitAssembledPage(rollbackState.previousPageSnapshot);
+        const restored = onCommitAssembledPage(rollbackState.previousPageSnapshot);
+        if (restored === false) {
+          setHandoffNoticeKo(
+            "직전 페이지 상태로 되돌리지 못했어요. 편집 잠금이나 열린 페이지를 확인한 뒤 다시 시도해 주세요.",
+          );
+          return;
+        }
       } else {
         stageAssembledPageInSessionStorage(rollbackState.previousPageSnapshot, { restored: true });
       }

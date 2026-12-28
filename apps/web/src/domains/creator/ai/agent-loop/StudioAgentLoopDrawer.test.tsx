@@ -497,4 +497,71 @@ describe("StudioAgentLoopDrawer", () => {
     fireEvent.click(within(drawer).getByRole("button", { name: /다시 계획/u }));
     expect(within(drawer).queryByTestId("studio-agent-rollback-storyboard-button")).toBeNull();
   });
+
+  it("onCommitAssembledPage가 false를 반환하면 실행·되돌리기 성공으로 표시하지 않는다", async () => {
+    const basePage: PageState = {
+      id: "page-lock",
+      name: "잠긴 페이지",
+      bg: "#ffffff",
+      bgGrad: null,
+      canvasW: 720,
+      canvasH: 1080,
+      elements: [],
+    };
+    const onCommitAssembledPage = vi.fn<(page: PageState) => boolean>()
+      .mockReturnValueOnce(false)
+      .mockReturnValueOnce(true)
+      .mockReturnValueOnce(false);
+    const receiptStore = createReceiptStore();
+
+    render(
+      <StudioAgentLoopDrawer
+        prompt={"1컷\n민지: 잠깐만!"}
+        activeTool="dialogue"
+        imageConfigured={false}
+        textConfigured={false}
+        connectionLabel="기기 안"
+        connectionOk={true}
+        activePage={basePage}
+        onCommitAssembledPage={onCommitAssembledPage}
+        storyboardContext={{
+          listLocations: async () => [],
+          listPosePresets: async () => [],
+          listAssets: async () => [],
+          listSerialMetadata: async () => [],
+          loadWorldviewCharacters: () => [],
+        }}
+        receiptStore={receiptStore}
+        onClose={vi.fn()}
+      />,
+    );
+
+    const drawer = screen.getByTestId("studio-agent-loop-drawer");
+    fireEvent.click(within(drawer).getByTestId("studio-agent-add-storyboard-button"));
+    const assembleRow = drawer.querySelector<HTMLElement>('[data-step-tool="studio.local.assemble_storyboard_cuts"]')!;
+    fireEvent.click(within(assembleRow).getByRole("button", { name: "미리보기" }));
+    await within(assembleRow).findByTestId("studio-draft-to-canvas-preview-card");
+
+    // 1) 커밋 거절(false) → 롤백 배너 미노출 + 실패 안내
+    fireEvent.click(within(assembleRow).getByRole("button", { name: "실행" }));
+    await waitFor(() => expect(onCommitAssembledPage).toHaveBeenCalledTimes(1));
+    expect(drawer.textContent).toContain("현재 캔버스에 콘티를 반영하지 못했어요");
+    expect(within(drawer).queryByTestId("studio-agent-rollback-storyboard-button")).toBeNull();
+    expect(window.sessionStorage.getItem(AGENT_ASSEMBLED_PAGE_HANDOFF_KEY)).toBeNull();
+
+    // 2) 두 번째 실행 성공(true) 후 되돌리기 거절(false) → 롤백 배너 유지 + 실패 안내
+    fireEvent.click(within(drawer).getByRole("button", { name: /다시 계획/u }));
+    fireEvent.click(within(drawer).getByTestId("studio-agent-add-storyboard-button"));
+    const retryRow = drawer.querySelector<HTMLElement>('[data-step-tool="studio.local.assemble_storyboard_cuts"]')!;
+    fireEvent.click(within(retryRow).getByRole("button", { name: "미리보기" }));
+    await within(retryRow).findByTestId("studio-draft-to-canvas-preview-card");
+    fireEvent.click(within(retryRow).getByRole("button", { name: "실행" }));
+    const rollbackBtn = await within(drawer).findByTestId("studio-agent-rollback-storyboard-button");
+    expect(onCommitAssembledPage).toHaveBeenCalledTimes(2);
+
+    fireEvent.click(rollbackBtn);
+    expect(onCommitAssembledPage).toHaveBeenCalledTimes(3);
+    expect(drawer.textContent).toContain("직전 페이지 상태로 되돌리지 못했어요");
+    expect(within(drawer).getByTestId("studio-agent-rollback-storyboard-button")).toBeTruthy();
+  });
 });
