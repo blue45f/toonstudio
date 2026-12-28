@@ -9,7 +9,7 @@ import type { TitleFilterState } from "@/shared/lib/title-filters";
 import { RankingBoard } from "./ranking-board";
 
 const boundary = vi.hoisted(() => ({ fetch: vi.fn() }));
-vi.mock("@/platform/api", () => ({ apiFetch: boundary.fetch }));
+vi.mock("@/platform/api", () => ({ apiFetch: boundary.fetch, publicCatalogFetch: boundary.fetch }));
 vi.mock("@/shared/seo/use-document-title", () => ({ useJsonLd: vi.fn() }));
 vi.mock("@/shared/lib/store", () => ({ useSavedTitleIds: () => new Set(["one"]) }));
 vi.mock("./ranking-board-signal", () => ({ SignalWorkbench: () => <div>검증용 근거</div> }));

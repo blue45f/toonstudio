@@ -1,6 +1,6 @@
 import { QueryInput } from "@/shared/components/QueryInput";
 import { engagementStatusText } from "./engagement-status-i18n";
-import { apiFetch } from "@/platform/api";
+import { publicCatalogFetch } from "@/platform/api";
 import {
   CheckCircle2,
   Copy,
@@ -55,9 +55,8 @@ async function fetchChunkWithStaticFallback(
 ): Promise<Title[]> {
   const encodedIds = encodeURIComponent(chunk.join(","));
   try {
-    const response = await apiFetch(`/api/titles?ids=${encodedIds}`, {
+    const response = await publicCatalogFetch(`/api/titles?ids=${encodedIds}`, {
       signal,
-      cache: "no-store",
     });
     if (response.ok) {
       const payload = (await response.json()) as { items?: Title[] };
