@@ -127,6 +127,8 @@ export function StudioReverseAssetKitPanel({
 }: StudioReverseAssetKitPanelProps): ReactElement {
   const rightsId = useId();
   const previewImgRef = useRef<HTMLImageElement | null>(null);
+  const sourceGenerationRef = useRef(0);
+  const activeExtractionRef = useRef<AbortController | null>(null);
   const [tab, setTab] = useState<ReverseAssetKitTab>(initialTab);
   const [status, setStatus] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -190,33 +192,54 @@ export function StudioReverseAssetKitPanel({
   );
   const kitPlan = useMemo(() => buildReverseAssetKitPlan(kitInput), [kitInput]);
 
+  useEffect(() => () => {
+    sourceGenerationRef.current += 1;
+    activeExtractionRef.current?.abort();
+    activeExtractionRef.current = null;
+  }, []);
+
   async function handleFileChange(event: ChangeEvent<HTMLInputElement>): Promise<void> {
     const file = event.target.files?.[0];
     if (!file) return;
+    const generation = ++sourceGenerationRef.current;
+    activeExtractionRef.current?.abort();
+    activeExtractionRef.current = null;
     setErrorMsg(null);
+    setRightsConfirmed(false);
     setExtracted(null);
+    setSourceDataUrl("");
+    setExtractBusy(false);
+    setPoseExtractBusy(false);
+    setExtractStage(null);
+    setStatus("원본 그림을 불러오고 있어요.");
+    const fail = () => {
+      if (sourceGenerationRef.current !== generation) return;
+      setStatus(null);
+      setErrorMsg("원본 그림을 불러오지 못했어요.");
+    };
     const reader = new FileReader();
+    reader.onerror = fail;
     reader.onload = () => {
+      if (sourceGenerationRef.current !== generation) return;
       const result = typeof reader.result === "string" ? reader.result : "";
-      if (!result) return;
-      setSourceDataUrl(result);
-      setSourceFileName(file.name);
-      if (typeof Image !== "undefined") {
-        const img = new Image();
-        img.onload = () => {
-          if (img.naturalWidth > 0 && img.naturalHeight > 0) {
-            setSourceSize({ width: img.naturalWidth, height: img.naturalHeight });
-          }
-        };
-        img.src = result;
-      }
-      setStatus("원본 그림을 불러왔어요. 권리 확인 후 추출할 물체를 클릭해 주세요.");
+      if (!result || typeof Image === "undefined") { fail(); return; }
+      const img = new Image();
+      img.onerror = fail;
+      img.onload = () => {
+        if (sourceGenerationRef.current !== generation) return;
+        if (img.naturalWidth <= 0 || img.naturalHeight <= 0) { fail(); return; }
+        setSourceDataUrl(result);
+        setSourceFileName(file.name);
+        setSourceSize({ width: img.naturalWidth, height: img.naturalHeight });
+        setStatus("원본 그림을 불러왔어요. 권리 확인 후 추출할 물체를 클릭해 주세요.");
+      };
+      img.src = result;
     };
     reader.readAsDataURL(file);
   }
 
   async function handlePreviewClick(event: MouseEvent<HTMLButtonElement>): Promise<void> {
-    if (!sourceDataUrl || extractBusy) return;
+    if (!sourceDataUrl || extractBusy || poseExtractBusy || activeExtractionRef.current) return;
     setErrorMsg(null);
     if (!rightsConfirmed) {
       setErrorMsg("직접 권리를 보유하거나 이용 허락을 받은 원고인지 먼저 체크해 주세요.");
@@ -230,6 +253,10 @@ export function StudioReverseAssetKitPanel({
       setStatus("이미지 바깥 여백을 눌렀어요. 그림 안의 물체 위를 눌러 주세요.");
       return;
     }
+    const generation = sourceGenerationRef.current;
+    const controller = new AbortController();
+    activeExtractionRef.current = controller;
+    const isCurrent = () => sourceGenerationRef.current === generation && activeExtractionRef.current === controller;
     setExtractBusy(true);
     setExtractStage("validating");
     try {
@@ -241,6 +268,7 @@ export function StudioReverseAssetKitPanel({
         height: sourceSize.height,
         note: "SlimSAM 온디바이스 역추출 자기 확인",
       });
+      if (!isCurrent()) return;
       const result = await extractPropWithSlimSam(
         {
           sourceDataUrl,
@@ -249,22 +277,29 @@ export function StudioReverseAssetKitPanel({
           role: propRole,
           point,
           sourceRights,
-          onProgress: (stage) => setExtractStage(stage),
+          signal: controller.signal,
+          onProgress: (stage) => { if (isCurrent()) setExtractStage(stage); },
         },
         extractDeps,
       );
+      if (!isCurrent()) return;
       setExtracted(result);
       setStatus(PROGRESS_LABELS.done ?? null);
     } catch (cause) {
-      setErrorMsg(cause instanceof Error ? cause.message : "소품을 추출하지 못했어요.");
-      setExtractStage(null);
+      if (isCurrent()) {
+        setErrorMsg(cause instanceof Error ? cause.message : "소품을 추출하지 못했어요.");
+        setExtractStage(null);
+      }
     } finally {
-      setExtractBusy(false);
+      if (isCurrent()) {
+        activeExtractionRef.current = null;
+        setExtractBusy(false);
+      }
     }
   }
 
   async function handleAutoExtract3dPoseToPoser(): Promise<void> {
-    if (poseExtractBusy || typeof window === "undefined") return;
+    if (poseExtractBusy || extractBusy || activeExtractionRef.current || typeof window === "undefined") return;
     const targetDataUrl = extracted?.dataUrl ?? sourceDataUrl;
     if (!targetDataUrl) return;
     setErrorMsg(null);
@@ -272,6 +307,10 @@ export function StudioReverseAssetKitPanel({
       setErrorMsg("직접 권리를 보유하거나 이용 허락을 받은 원고인지 먼저 체크해 주세요.");
       return;
     }
+    const generation = sourceGenerationRef.current;
+    const controller = new AbortController();
+    activeExtractionRef.current = controller;
+    const isCurrent = () => sourceGenerationRef.current === generation && activeExtractionRef.current === controller;
     setPoseExtractBusy(true);
     setStatus("기기 안에서 MediaPipe로 3D 포즈·손·표정을 추출하고 있어요…");
     try {
@@ -283,10 +322,12 @@ export function StudioReverseAssetKitPanel({
         height: sourceSize.height,
         note: "온디바이스 3D 포즈 자동 추출 자기 확인",
       });
+      if (!isCurrent()) return;
       const poseResult = await extract3dPoseFromCutImage(
-        { sourceDataUrl: targetDataUrl, sourceRights },
+        { sourceDataUrl: targetDataUrl, sourceRights, signal: controller.signal },
         poseExtractDeps,
       );
+      if (!isCurrent()) return;
       const extractedPose = toExtractedPoseMetadata(poseResult);
       const staged = stageRefPoseOverlay(window.sessionStorage, {
         name: extracted?.name ?? (propName.trim() || "자동 추출 포즈"),
@@ -301,9 +342,12 @@ export function StudioReverseAssetKitPanel({
       if (onOpenPoserHref) onOpenPoserHref(staged.href);
       else window.location.assign(staged.href);
     } catch (cause) {
-      setErrorMsg(cause instanceof Error ? cause.message : "3D 포즈를 추출하지 못했어요.");
+      if (isCurrent()) setErrorMsg(cause instanceof Error ? cause.message : "3D 포즈를 추출하지 못했어요.");
     } finally {
-      setPoseExtractBusy(false);
+      if (isCurrent()) {
+        activeExtractionRef.current = null;
+        setPoseExtractBusy(false);
+      }
     }
   }
 
@@ -419,7 +463,7 @@ export function StudioReverseAssetKitPanel({
           </div>
           <label className="block space-y-1">
             <span className="font-semibold text-fg-2">명장면 이미지(PNG/JPEG/WebP, 4096² 이하)</span>
-            <input type="file" accept="image/png,image/jpeg,image/webp" onChange={(e) => void handleFileChange(e)}
+            <input type="file" accept="image/png,image/jpeg,image/webp" data-testid="reverse-kit-source-file-input" onChange={(e) => void handleFileChange(e)}
               className="min-h-11 w-full rounded-lg border border-line bg-card px-2 py-2 text-xs text-fg-2" />
           </label>
           <label htmlFor={rightsId} className="flex min-h-11 cursor-pointer items-center gap-2 rounded-lg border border-line bg-card px-2.5 py-2 text-xs font-medium text-fg">
@@ -432,7 +476,7 @@ export function StudioReverseAssetKitPanel({
               <button
                 type="button"
                 data-testid="reverse-kit-extract-canvas"
-                disabled={extractBusy}
+                disabled={extractBusy || poseExtractBusy}
                 onClick={(e) => void handlePreviewClick(e)}
                 aria-label="원본 그림에서 추출할 소품 위치 클릭"
                 className="relative block w-full overflow-hidden rounded-lg border border-line bg-card focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-60"

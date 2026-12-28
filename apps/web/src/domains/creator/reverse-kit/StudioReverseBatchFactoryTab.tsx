@@ -5,7 +5,7 @@
  */
 
 import { Camera, CheckSquare, FolderPlus, Layers, Loader2 } from "lucide-react";
-import { useId, useState, type ChangeEvent, type ReactElement } from "react";
+import { useEffect, useId, useRef, useState, type ChangeEvent, type ReactElement } from "react";
 
 import type { SerialReverseAssetWriteDatabase } from "../assets/serial-reverse-asset-store";
 import type { PanelDetectSensitivity } from "../panel-detect/panel-detect-types";
@@ -65,11 +65,26 @@ export function StudioReverseBatchFactoryTab({
   const [selectedClusterIds, setSelectedClusterIds] = useState<ReadonlySet<string>>(new Set());
   const [clusterNames, setClusterNames] = useState<Readonly<Record<string, string>>>({});
   const [saving, setSaving] = useState(false);
+  const activeDecompositionRef = useRef<AbortController | null>(null);
+
+  useEffect(() => () => {
+    activeDecompositionRef.current?.abort();
+    activeDecompositionRef.current = null;
+  }, []);
 
   function handleFileSelect(event: ChangeEvent<HTMLInputElement>): void {
+    if (saving) return;
     const picked = event.target.files?.[0] ?? null;
+    activeDecompositionRef.current?.abort();
+    activeDecompositionRef.current = null;
     setFile(picked);
+    setRightsConfirmed(false);
+    setBusy(false);
+    setStage(null);
     setResult(null);
+    setSelectedCutIds(new Set());
+    setSelectedClusterIds(new Set());
+    setClusterNames({});
     onErrorMessage?.(null);
     if (picked) {
       onStatusMessage?.(`"${picked.name}" 회차 파일을 골랐어요. 권리 확인 후 일괄 분해를 눌러 주세요.`);
@@ -77,12 +92,15 @@ export function StudioReverseBatchFactoryTab({
   }
 
   async function handleDecompose(): Promise<void> {
-    if (!file || busy) return;
+    if (!file || busy || saving || activeDecompositionRef.current) return;
     onErrorMessage?.(null);
     if (!rightsConfirmed) {
       onErrorMessage?.("직접 권리를 보유하거나 이용 허락을 받은 회차 원고인지 먼저 체크해 주세요.");
       return;
     }
+    const controller = new AbortController();
+    activeDecompositionRef.current = controller;
+    const isCurrent = () => activeDecompositionRef.current === controller;
     setBusy(true);
     setStage("validating");
     try {
@@ -93,10 +111,12 @@ export function StudioReverseBatchFactoryTab({
           episodeNumber,
           sensitivity,
           maxHammingDistance: DEFAULT_CUT_CLUSTER_HAMMING_THRESHOLD,
-          onProgress: (nextStage) => setStage(nextStage),
+          signal: controller.signal,
+          onProgress: (nextStage) => { if (isCurrent()) setStage(nextStage); },
         },
         batchDeps,
       );
+      if (!isCurrent()) return;
       setResult(decomposed);
       setSelectedCutIds(new Set(decomposed.cuts.map((c) => c.cutId)));
       setSelectedClusterIds(new Set(
@@ -114,10 +134,15 @@ export function StudioReverseBatchFactoryTab({
         `${decomposed.episodeLabel}에서 컷 ${decomposed.cuts.length}개를 분리하고 반복 장소 후보 ${recurringCount}곳을 묶었어요.`,
       );
     } catch (cause) {
-      onErrorMessage?.(cause instanceof Error ? cause.message : "회차 이미지를 분해하지 못했어요.");
-      setStage(null);
+      if (isCurrent()) {
+        onErrorMessage?.(cause instanceof Error ? cause.message : "회차 이미지를 분해하지 못했어요.");
+        setStage(null);
+      }
     } finally {
-      setBusy(false);
+      if (isCurrent()) {
+        activeDecompositionRef.current = null;
+        setBusy(false);
+      }
     }
   }
 
@@ -223,6 +248,7 @@ export function StudioReverseBatchFactoryTab({
           type="file"
           accept="image/png,image/jpeg,image/webp"
           data-testid="reverse-batch-file-input"
+          disabled={saving}
           onChange={handleFileSelect}
           className="min-h-11 w-full rounded-lg border border-line bg-card px-2 py-2 text-xs text-fg-2"
         />

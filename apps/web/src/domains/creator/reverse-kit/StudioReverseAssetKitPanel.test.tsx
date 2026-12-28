@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import type { SerialReverseAssetWriteDatabase } from "../assets/serial-reverse-asset-store";
@@ -124,6 +124,51 @@ describe("StudioReverseAssetKitPanel", () => {
 
     fireEvent.click(screen.getByTestId("export-rights-gate-ack-checkbox"));
     expect(downloadBtn.disabled).toBe(false);
+  });
+
+  it("새 소품 원본을 고르면 권리 확인을 초기화하고 늦게 끝난 이전 추출 결과를 표시하지 않는다", async () => {
+    let finishSegment!: () => void;
+    const pendingSegment = new Promise<void>((resolve) => { finishSegment = resolve; });
+    const segmentPoint = vi.fn(async () => {
+      await pendingSegment;
+      return {
+        width: 2, height: 2,
+        mask: Uint8Array.from([255, 255, 0, 0]),
+        score: 0.91,
+        executionProvider: "wasm",
+      };
+    });
+    render(
+      <StudioReverseAssetKitPanel
+        initialSourceDataUrl={PNG_1PX}
+        stampStore={makeKvStore()}
+        serialStore={makeKvStore()}
+        locationStore={makeKvStore()}
+        poseStore={makeKvStore()}
+        extractDeps={{
+          decodeImageRgba: async () => ({
+            width: 2, height: 2,
+            rgba: new Uint8ClampedArray(16).fill(255),
+          }),
+          segmentPoint,
+          encodeRgbaToPng: async () => ({
+            bytes: Uint8Array.from([137, 80, 78, 71]),
+            dataUrl: PNG_1PX,
+          }),
+        }}
+      />,
+    );
+    fireEvent.click(screen.getByRole("checkbox"));
+    fireEvent.click(screen.getByTestId("reverse-kit-extract-canvas"));
+    await waitFor(() => expect(segmentPoint).toHaveBeenCalledTimes(1));
+    fireEvent.change(screen.getByTestId("reverse-kit-source-file-input"), {
+      target: { files: [new File([new Uint8Array([137, 80, 78, 71])], "next.png", { type: "image/png" })] },
+    });
+    expect((screen.getByRole("checkbox") as HTMLInputElement).checked).toBe(false);
+    await act(async () => { finishSegment(); });
+    expect(screen.queryByRole("button", { name: "스탬프로 저장" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "포저 참고로 보내기" })).toBeNull();
+    expect(segmentPoint).toHaveBeenCalledTimes(1);
   });
 
   it("로케이션 뱅크 탭에서 수동 등록·역세계관 JSON import·삭제가 동작한다", async () => {
@@ -280,6 +325,12 @@ describe("StudioReverseAssetKitPanel", () => {
       warnings: [],
     };
 
+    let finishFirstSource!: () => void;
+    const pendingFirstSource = new Promise<void>((resolve) => { finishFirstSource = resolve; });
+    const loadSource = vi.fn<NonNullable<NonNullable<StudioReverseAssetKitPanelProps["batchDeps"]>["loadSource"]>>()
+      .mockImplementationOnce(async () => { await pendingFirstSource; return fakeSource; })
+      .mockResolvedValue(fakeSource);
+
     render(
       <StudioReverseAssetKitPanel
         initialTab="batch"
@@ -289,7 +340,7 @@ describe("StudioReverseAssetKitPanel", () => {
         locationStore={makeKvStore()}
         poseStore={makeKvStore()}
         batchDeps={{
-          loadSource: async () => fakeSource,
+          loadSource,
           detectPanels: async () => fakeDetect,
           cropCutToPng: async (_r, rect) => ({
             dataUrl: PNG_1PX,
@@ -308,8 +359,20 @@ describe("StudioReverseAssetKitPanel", () => {
     });
     fireEvent.click(screen.getByTestId("reverse-batch-rights-checkbox"));
     fireEvent.click(screen.getByTestId("reverse-batch-decompose-button"));
+    await waitFor(() => expect(loadSource).toHaveBeenCalledTimes(1));
+    fireEvent.change(fileInput, {
+      target: { files: [new File([new Uint8Array([137, 80, 78, 71])], "ep2.png", { type: "image/png" })] },
+    });
+    expect((screen.getByTestId("reverse-batch-rights-checkbox") as HTMLInputElement).checked).toBe(false);
+    await act(async () => { finishFirstSource(); });
+    expect(screen.queryByTestId("reverse-batch-save-button")).toBeNull();
+    fireEvent.click(screen.getByTestId("reverse-batch-decompose-button"));
+    expect(loadSource).toHaveBeenCalledTimes(1);
+    fireEvent.click(screen.getByTestId("reverse-batch-rights-checkbox"));
+    fireEvent.click(screen.getByTestId("reverse-batch-decompose-button"));
 
     expect(await screen.findByTestId("reverse-batch-bg3d-cluster-1")).toBeTruthy();
+    expect(loadSource).toHaveBeenCalledTimes(2);
     fireEvent.click(screen.getByTestId("reverse-batch-bg3d-cluster-1"));
     expect(onOpenBg3dHref).toHaveBeenCalledTimes(1);
     expect(onOpenBg3dHref.mock.calls[0]?.[0]).toMatch(/^\/studio\/bg3d\?refCamera=/u);
