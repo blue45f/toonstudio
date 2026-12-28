@@ -154,6 +154,41 @@ describe("같은 바닥에 반려동물과 독립 소품 배치", () => {
     expect(call[7]?.()).toBe(false);
   });
 
+  it("발차기 중 뜬 발과 무릎만큼 자판기를 피하고 발 아래에는 낮은 가구를 허용한다", () => {
+    const thigh = new Group(), knee = new Group(), foot = new Group(), toe = new Group();
+    thigh.position.set(0.11, 1.1, 0.1);
+    knee.position.set(0.51, 1.14, 0.1);
+    foot.position.set(0.92, 1.12, 0.1);
+    toe.position.set(1.05, 1.14, 0.1);
+    const rig = new Map([["rightUpperLeg", thigh], ["rightLowerLeg", knee], ["rightFoot", foot], ["rightToes", toe]]);
+    const body = new Group().add(...rig.values());
+    rememberStagePortraitRig(body, { getRawBoneNode: name => rig.get(name) ?? null });
+    const h = scene(item("lead", "person", [0, 0, 0], body));
+    const machine = furniture(h), desk = furniture(h, "school-desk");
+    expect(machine.position[0]).toBeLessThan(0);
+    expect(desk.position[0]).toBeCloseTo(desk.size.radiusMeters + 0.35);
+    foot.position.y = 0.61;
+    expect(desk.isCurrent()).toBe(false);
+    expect(machine.isCurrent()).toBe(true);
+  });
+
+  it("기울인 몸과 머리를 보호하고 다운로드 중 상체가 이동하면 위치를 다시 확인한다", () => {
+    const hips = new Group(), neck = new Group(), head = new Group();
+    hips.position.y = 0.93;
+    neck.position.set(0, 1.4, 0);
+    head.position.set(0, 1.57, 0);
+    const body = new Group().add(hips, neck, head);
+    const rig = new Map([["hips", hips], ["neck", neck], ["head", head]]);
+    rememberStagePortraitRig(body, { getRawBoneNode: name => rig.get(name) ?? null });
+    const h = scene(item("lead", "person", [0, 0, 0], body));
+    const before = furniture(h);
+    expect(before.position[0]).toBeGreaterThan(0);
+    neck.position.set(0.35, 1.27, 0);
+    head.position.set(0.46, 1.41, 0);
+    expect(before.isCurrent()).toBe(false);
+    expect(furniture(h).position[0]).toBeLessThan(0);
+  });
+
   it("양팔을 펼친 원고 인물은 자판기를 손끝 밖으로 옮기고 낮은 가구와 반려동물의 자리는 유지한다", () => {
     const joints = new Map<string, Group>();
     for (const side of ["left", "right"]) {

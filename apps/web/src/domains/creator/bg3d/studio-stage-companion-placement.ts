@@ -9,7 +9,7 @@ import { findStageCompanion } from "./studio-stage-character-props";
 import { hasStagePlacement, resolveStageCameraSubjects, type StudioStageModel } from "./studio-stage-dialogue-pair";
 import { stageScreenRight, stageTowardCamera } from "./studio-stage-floor-axis";
 import { stageActorTransformCurrent, stageBodySeat, stageFootHeight, stageModelTransformCurrent } from "./studio-stage-floor-contact";
-import { stageFloorPropArmBounds } from "./studio-stage-floor-prop-clearance";
+import { stageFloorPropBodyBounds } from "./studio-stage-floor-prop-clearance";
 import { readStageFloorSurface, readStageSoleOffsets, stageSurfaceRise } from "./studio-stage-floor-surface";
 import { createStageModelResolver } from "./studio-stage-model-identity";
 import { isStageSupportModel, stageSupportRooms, stageSupportYAt } from "./studio-stage-support-surface";
@@ -152,8 +152,8 @@ function findFloorPlacement(
   if (!lead && !props.length && !scenery.size) return undefined;
   const occupied = props.map(root => new Box3().setFromObject(root));
   if (occupied.some(box => box.isEmpty())) return null;
-  const arms = (body?: Object3D) => furniture && body ? stageFloorPropArmBounds(body) : [];
-  let leadArms: Box3[] = [];
+  const bodyBounds = (body?: Object3D) => furniture && body ? stageFloorPropBodyBounds(body) : [];
+  let leadBounds: Box3[] = [];
   const reserve = (x: number, y: number, z: number, r: number) =>
     occupied.push(new Box3(new Vector3(x - r, y, z - r), new Vector3(x + r, y + 1, z + r)));
   let origin: Point = !lead && scenery.size ? placeStageCast(h, [], false)?.[0]?.position ?? [0, 0, 0] : [0, 0, 0];
@@ -170,11 +170,11 @@ function findFloorPlacement(
     }
     reserve(feet.x, y, feet.z, 0.22);
     if (seat) reserve(seat.center[0], y, seat.center[2], 0.3);
-    const reach = arms(body);
+    const reach = bodyBounds(body);
     occupied.push(...reach);
     if (actor === lead) {
       origin = feet.toArray();
-      leadArms = reach;
+      leadBounds = reach;
     }
   }
   const [x, y, z] = origin;
@@ -211,12 +211,12 @@ function findFloorPlacement(
   for (const span of [step, step + 0.32]) {
     offer(span, 0.1);
     offer(-span, 0.1);
-    // 양팔을 벌린 경우 정면을 가리기 전에 화면 수평축으로 손끝을 지난 자리를 살핀다.
-    if (span === step && leadArms.length) {
+    // 팔다리를 뻗으면 정면을 가리기 전에 화면 수평축으로 손발을 지난 자리를 살핀다.
+    if (span === step && leadBounds.length) {
       for (const sign of [1, -1]) {
         const dx = sign * right.x, dz = sign * right.z;
         let reach = 0;
-        for (const { min, max } of leadArms) {
+        for (const { min, max } of leadBounds) {
           if (min.y > y + heightMeters + 0.025 || max.y < y + 0.04) continue;
           reach = Math.max(reach, dx * ((dx > 0 ? max : min).x - x) + dz * ((dz > 0 ? max : min).z - z));
         }
@@ -239,6 +239,6 @@ function findFloorPlacement(
     rotationYRadians: Math.atan2(front.x, front.z),
     // 다운로드 중 자세가 달라져도 이 자리가 여전히 비어 있으면 배치를 유지한다.
     isCurrent: () => scene.isCurrent() && !actors.some(({ body }) =>
-      arms(body).some(area => overlaps(area, free.box, free.point.x, free.point.z))),
+      bodyBounds(body).some(area => overlaps(area, free.box, free.point.x, free.point.z))),
   };
 }
