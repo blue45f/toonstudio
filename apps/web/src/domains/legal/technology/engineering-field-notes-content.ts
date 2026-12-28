@@ -187,7 +187,7 @@ export const ENGINEERING_IMPLEMENTATION_INVENTORY: EngineeringImplementationInve
   FIELD_DATA?.implementationInventory ?? {
     reviewedAt: "2026-12-23",
     workerEntries: 86,
-    workerClients: 71,
+    workerClients: 70,
     serviceWorkerRuntimeFiles: 9,
     localInferenceRuntimes: Object.freeze(["ONNX Runtime Web", "MediaPipe Tasks Vision"]),
     blenderMcpCommands: 8,
