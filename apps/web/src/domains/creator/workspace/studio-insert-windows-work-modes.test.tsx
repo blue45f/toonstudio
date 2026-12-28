@@ -11,11 +11,13 @@ import type { StudioToolBeltContentProps, StudioToolBeltHintMap } from "../Studi
 import type { StudioMenu } from "./editor-tool-model";
 
 type Children = { children?: ReactNode };
+vi.mock("./StudioFloatingToolPopover", () => ({
+  StudioFloatingToolPopover: ({ children, open, id }: Children & { open: boolean; id: string }) =>
+    open ? <div data-testid={id}>{children}</div> : null,
+}));
 vi.mock("./chrome-ui", () => ({
   StudioToolbarCluster: ({ children }: Children) => <div>{children}</div>,
   StudioToolbarDivider: () => null,
-  StudioFloatingToolPopover: ({ children, open, id }: Children & { open: boolean; id: string }) =>
-    open ? <div data-testid={id}>{children}</div> : null,
   studioChromeIconClass: () => "",
   STUDIO_ICON_SIZE: { toolCompact: 16, subtab: 12 },
   STUDIO_ICON_STROKE: 1.5,

@@ -149,6 +149,14 @@ describe("Studio ToolBelt intent-lazy popover boundary", () => {
     }
   });
 
+  it("기본 도구 모음과 아이콘은 데스크톱 창을 불러오지 않는다", () => {
+    const chrome = read("./chrome-ui.tsx");
+    expect(chrome).not.toMatch(/Studio(?:DesktopFloatingSurface|FloatingToolPopover)/u);
+    for (const source of ["../StudioToolBeltCreateModeGroups.tsx", "../StudioToolBeltCreateModeInsertTools.tsx"]) {
+      expect(read(source)).toContain('from "./workspace/StudioFloatingToolPopover"');
+    }
+  });
+
   it("keeps the six portal roots in ToolBelt while only their children suspend", () => {
     const toolBelt =
       read("../StudioToolBeltContent.tsx") +

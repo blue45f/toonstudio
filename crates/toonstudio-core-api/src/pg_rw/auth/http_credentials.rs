@@ -6,7 +6,10 @@ use std::net::IpAddr;
 use serde_json::{json, Value};
 
 use crate::aes_gcm::aes128_cbc_decrypt_pkcs7;
-use crate::crypto::{base64url_decode, constant_time_eq, hmac_sha256, md5, unix_timestamp_ms};
+use crate::crypto::{
+    base64url_decode, constant_time_eq, hmac_sha256, md5, missing_password_policy_error,
+    unix_timestamp_ms,
+};
 use crate::http_types::{HttpMethod, HttpRequest, HttpResponse};
 use crate::pg_rw::auth::account_merge::{
     confirm_account_merge, issue_merge_code, preview_account_merge,
@@ -269,7 +272,9 @@ fn signup(req: &HttpRequest, state: &CoreState, ip: &str, now_ms: u64) -> Result
     let email = normalize_email(body.get("email").and_then(Value::as_str).unwrap_or(""));
     check_limit(state, AuthRateLimitAction::Signup, ip, (!email.is_empty()).then_some((AuthRateLimitSubjectKind::Account, email.as_str())), now_ms)?;
     let email_cfg = require_email_config()?;
-    let password = body.get("password").and_then(Value::as_str).unwrap_or("");
+    let Some(password) = body.get("password").and_then(Value::as_str).filter(|s| !s.is_empty()) else {
+        return Err(no_store_error(400, json!({ "error": missing_password_policy_error() })));
+    };
     let outcome = create_pending_signup_user(
         pool,
         &email,
@@ -296,7 +301,9 @@ fn verify_email(req: &HttpRequest, state: &CoreState, ip: &str, now_ms: u64) -> 
     let body = parse_json_object(req)?;
     let raw_token = body.get("token").and_then(Value::as_str).unwrap_or("").trim();
     check_limit(state, AuthRateLimitAction::EmailVerify, ip, (!raw_token.is_empty()).then_some((AuthRateLimitSubjectKind::Token, raw_token)), now_ms)?;
-    let password = body.get("password").and_then(Value::as_str).unwrap_or("");
+    let Some(password) = body.get("password").and_then(Value::as_str).filter(|s| !s.is_empty()) else {
+        return Err(no_store_error(400, json!({ "error": missing_password_policy_error() })));
+    };
     let Some(verified) = verify_email_and_set_password(pool, raw_token, password).map_err(map_pg_rw_err)? else {
         return Err(no_store_error(400, json!({ "error": "만료되었거나 이미 사용된 인증 링크예요." })));
     };
@@ -335,7 +342,9 @@ fn confirm_reset(req: &HttpRequest, state: &CoreState, ip: &str, now_ms: u64) ->
     let body = parse_json_object(req)?;
     let raw_token = body.get("token").and_then(Value::as_str).unwrap_or("").trim();
     check_limit(state, AuthRateLimitAction::PasswordResetConfirm, ip, (!raw_token.is_empty()).then_some((AuthRateLimitSubjectKind::Token, raw_token)), now_ms)?;
-    let password = body.get("password").and_then(Value::as_str).unwrap_or("");
+    let Some(password) = body.get("password").and_then(Value::as_str).filter(|s| !s.is_empty()) else {
+        return Err(no_store_error(400, json!({ "error": missing_password_policy_error() })));
+    };
     if confirm_password_reset(pool, raw_token, password).map_err(map_pg_rw_err)?.is_none() {
         return Err(no_store_error(400, json!({ "error": "만료되었거나 이미 사용된 비밀번호 재설정 링크예요." })));
     }
@@ -349,7 +358,9 @@ fn login(req: &HttpRequest, state: &CoreState, ip: &str, now_ms: u64) -> Result<
     let body = parse_json_object(req)?;
     let email = normalize_email(body.get("email").and_then(Value::as_str).unwrap_or(""));
     check_limit(state, AuthRateLimitAction::Login, ip, (!email.is_empty()).then_some((AuthRateLimitSubjectKind::Account, email.as_str())), now_ms)?;
-    let password = body.get("password").and_then(Value::as_str).unwrap_or("");
+    let Some(password) = body.get("password").and_then(Value::as_str).filter(|s| !s.is_empty()) else {
+        return Err(no_store_error(400, json!({ "error": INVALID_CREDENTIALS_MSG })));
+    };
     match authenticate_password_login(pool, &email, password).map_err(map_pg_rw_err)? {
         PasswordLoginOutcome::Authenticated { user, .. } => {
             let mut res = no_store_json(200, &json!({ "ok": true, "user": user.to_response_json() }));

@@ -121,7 +121,7 @@ impl HandleResultExt for Result<Option<HttpResponse>, ApiError> {
     fn expect_api_err(self, label: &str) -> ApiError {
         match self {
             Err(err) => err,
-            Ok(Some(res)) => panic!("{label}: expected ApiError, got HTTP {}", res.status),
+            Ok(Some(_)) => panic!("{label}: expected ApiError, got unexpected HTTP response"),
             Ok(None) => panic!("{label}: expected ApiError, got None"),
         }
     }
@@ -131,7 +131,7 @@ impl HandleResultExt for Result<HttpResponse, ApiError> {
     fn expect_api_err(self, label: &str) -> ApiError {
         match self {
             Err(err) => err,
-            Ok(res) => panic!("{label}: expected ApiError, got HTTP {}", res.status),
+            Ok(_) => panic!("{label}: expected ApiError, got unexpected HTTP response"),
         }
     }
 }

@@ -481,16 +481,16 @@ pub fn assert_no_secret_projection(sql_text: &str, forbidden_cols: &[&str]) {
             }
         }
         let projection = &after_select[..from_idx];
-        for col in forbidden_cols {
+        for (col_idx, col) in forbidden_cols.iter().enumerate() {
             let needle = col.to_ascii_lowercase();
-            assert!(!projection.contains(&needle), "forbidden column {col} in SELECT: {sql_text}");
+            assert!(!projection.contains(&needle), "forbidden column #{col_idx} in SELECT");
         }
     }
     if let Some(idx) = lower.find(" returning ") {
         let returning = &lower[idx..];
-        for col in forbidden_cols {
+        for (col_idx, col) in forbidden_cols.iter().enumerate() {
             let needle = col.to_ascii_lowercase();
-            assert!(!returning.contains(&needle), "forbidden column {col} in RETURNING: {sql_text}");
+            assert!(!returning.contains(&needle), "forbidden column #{col_idx} in RETURNING");
         }
     }
 }

@@ -174,13 +174,13 @@ fn public_dtos_never_expose_payment_key_or_idempotency_keys() {
     let receipt_json = serde_json::to_value(toss_order.to_receipt("2026-12-27T10:01:00.000Z".into())).unwrap();
     for payload in [&public_json, &created_json, &receipt_json] {
         let obj = payload.as_object().unwrap();
-        for secret_key in [
+        for (idx, secret_key) in [
             "paymentKey",
             "createIdempotencyKey",
             "confirmIdempotencyKey",
             "cancelIdempotencyKey",
-        ] {
-            assert!(!obj.contains_key(secret_key), "leaked {secret_key} in {payload}");
+        ].iter().enumerate() {
+            assert!(!obj.contains_key(*secret_key), "leaked forbidden field #{idx}");
         }
         let text = payload.to_string();
         assert!(!text.contains("toss_secret_pk_123"));

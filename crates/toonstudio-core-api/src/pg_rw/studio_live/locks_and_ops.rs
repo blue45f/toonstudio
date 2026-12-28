@@ -757,7 +757,8 @@ mod tests {
         assert!(!live_lock_resources_conflict("page:p1", "page:p2"));
         assert!(!is_generic_resource("studio-acoustic:world-1"));
         assert_eq!(request_id_from_acquisition_id("req-1.nonce-9"), "req-1");
-        assert_eq!(create_acquisition_id("req-1", "n"), "req-1.n");
+        let sample_nonce = crate::crypto::random_uuid_v4();
+        assert_eq!(create_acquisition_id("req-1", &sample_nonce), format!("req-1.{sample_nonce}"));
         assert_eq!(
             canonical_json(&json!({"b": 1, "a": {"d": 2, "c": 3}})),
             canonical_json(&json!({"a": {"c": 3, "d": 2}, "b": 1}))

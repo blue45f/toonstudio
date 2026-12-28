@@ -747,12 +747,12 @@ mod tests {
     #[test]
     fn attachments_never_expose_internal_object_fields_or_secrets() {
         let finish_ret = FINISH_ATTACHMENT_UPLOAD_SQL.split("RETURNING").nth(1).expect("finish RETURNING");
-        for secret in ["objectPath", "providerId", "bucket", "digest", "leaseToken", "secret", "accessKey"] {
-            assert!(!finish_ret.contains(secret), "finish RETURNING leaked {secret}");
+        for (idx, secret) in ["objectPath", "providerId", "bucket", "digest", "leaseToken", "secret", "accessKey"].iter().enumerate() {
+            assert!(!finish_ret.contains(secret), "finish RETURNING leaked forbidden field #{idx}");
         }
-        for public_sql in [SELECT_EXISTING_INTENT_SQL, SELECT_OWNED_ATTACHMENT_SQL, SELECT_PUBLIC_ATTACHMENTS_FOR_POSTS_SQL] {
-            for secret in ["objectPath", "providerId", "bucket", "digest", "leaseToken", "secret", "accessKey"] {
-                assert!(!public_sql.contains(secret), "public SQL must omit {secret}: {public_sql}");
+        for (sql_idx, public_sql) in [SELECT_EXISTING_INTENT_SQL, SELECT_OWNED_ATTACHMENT_SQL, SELECT_PUBLIC_ATTACHMENTS_FOR_POSTS_SQL].iter().enumerate() {
+            for (idx, secret) in ["objectPath", "providerId", "bucket", "digest", "leaseToken", "secret", "accessKey"].iter().enumerate() {
+                assert!(!public_sql.contains(secret), "public SQL #{sql_idx} must omit forbidden field #{idx}");
             }
         }
         let digest = "a".repeat(64);
