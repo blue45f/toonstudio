@@ -21,6 +21,7 @@ import { createPortal } from "react-dom";
 
 import { characterDocumentHair } from "../application/character-sculpt-document-plan";
 import { attachCharacterDrawing } from "../document/character-drawing-snapshot";
+import { withCharacterCutPresetHands } from "../runtime/character-finger-authoring-projection";
 import { characterSurfaceInkSessionOutlineColor } from "../surface-ink/character-surface-ink-outline-color";
 import { matchesCharacterSurfaceInkProjection } from "../surface-ink/character-surface-ink-three-mesh";
 import { CharacterRuntimeThumbnailRecorder } from "../thumbnail/character-runtime-thumbnail-store";
@@ -258,7 +259,8 @@ function StudioCharacterShaperSurface({ outputTarget = "canvas", onInsertLtLayer
           "Check that all hair guides are visible in the hair editor, then try again."));
       }
       const material = materialRef.current;
-      const captured = attachCharacterDrawing(result.scene, document, documentId, {
+      const cut = withCharacterCutPresetHands(result.scene, document, !props.initialScene && !props.initialDataUrl);
+      const captured = attachCharacterDrawing(cut, document, documentId, {
         originalHair, outline: characterSurfaceInkSessionOutlineColor(material), tone: captureCharacterTone(material),
       }, bt);
       if (h.vrm && !matchesCharacterSurfaceInkProjection(h.vrm.scene, document.surfaceInk, document.model.assetId)) {
@@ -278,7 +280,7 @@ function StudioCharacterShaperSurface({ outputTarget = "canvas", onInsertLtLayer
     } };
     return () => { place.current = null; };
   }, [admitOutput, assets, authoring, bt, captureScope, deliver, documentId, groomReady, linkedCutCapture,
-    h.vrm, originalHair, placement, stageReturn]);
+    h.vrm, originalHair, placement, props.initialScene, props.initialDataUrl, stageReturn]);
   // 프로젝트 파일 열기는 다른 모델로 바꿀 수 있으므로 캐릭터 자산 선택을 먼저 푼다(모델 바꾸기와 같은 규칙).
   // 열지 못하면(모델을 찾지 못함 등) 풀었던 선택과 컷 연결을 되돌린다.
   const projectFile = useCharacterProjectFile({ h, controller, onBeforeOpen: () => {

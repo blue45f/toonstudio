@@ -331,7 +331,7 @@ export function useCharacterPlatformWorkbench(
     options.documentAuthority && document.documentId && h.vrm ? new WeakMap() : undefined,
   [options.documentAuthority, document.documentId, h.vrm]);
   const { presetHands, manualHands } = handSources?.get(h.fingerEdits) ?? {};
-  const authoredFingers = useMemo(() => projectCharacterHostFingerBones(h.vrm, h.fingerEdits, manualHands),
+  const authoredFingers = useMemo(() => projectCharacterHostFingerBones(h.vrm, h.fingerEdits, { manualHands }),
     [h.vrm, h.fingerEdits, manualHands]);
   const documentV3Projection = useMemo(() => {
     const migrated = migrateCharacterDocumentV2ToV3(document);
@@ -384,6 +384,7 @@ export function useCharacterPlatformWorkbench(
     sourceFingerprint,
     {
       placementScene: options.placementScene,
+      projectPlacementFingers: (fingers, hands) => projectCharacterHostFingerBones(h.vrm, fingers, { presetHands: hands }),
       modelBaseYaw,
       autosave: !options.readOnlyCapture,
       synchronizeProjection: options.documentAuthority !== true || options.legacyEditing === true,

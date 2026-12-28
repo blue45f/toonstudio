@@ -10,28 +10,36 @@ import type { StudioVrmSceneDocument } from "../../vrm/studio-vrm-scene-document
 import type { CharacterDocumentV3Repository } from "./character-document-repository";
 
 export type CharacterPlacementScene = Pick<StudioVrmSceneDocument, "characterDocumentId"> &
-  Partial<Pick<StudioVrmSceneDocument, "pose" | "expressions" | "characterDrawing">>;
+  Partial<Pick<StudioVrmSceneDocument, "pose" | "expressions" | "characterDrawing" | "presetHands">>;
+
+export type ProjectPlacementFingers = (
+  fingers: StudioVrmSceneDocument["pose"]["fingerOverrides"], hands: NonNullable<StudioVrmSceneDocument["presetHands"]>,
+) => CharacterDocumentV3["pose"]["bones"];
 
 /** A saved cut contains XYZ rotations baked from the rendered VRM. The live editor may still be loading. */
 export function readCharacterPlacementContext(
   projection: CharacterDocumentV3,
   scene: CharacterPlacementScene,
   modelBaseYaw: number,
+  projectFingers?: ProjectPlacementFingers,
 ): CharacterDocumentV3 {
   if (!scene.pose) return projection;
   const shot = scene.pose;
   const bones: Record<string, readonly [number, number, number, number]> = {};
   for (const name of STUDIO_VRM_HUMANOID_BONES) {
     const saved = shot.bones[name];
-    // Fingers use the cut's separately stored authored overrides in the VRM host.
     if (!saved) continue;
     const { x, y, z, w } = new Quaternion().setFromEuler(new Euler(...saved.rotation, "XYZ"));
     bones[name] = [x, y, z, w];
   }
+  // 다른 컷·원본의 자동 손을 물려받지 않는다. 수동 손은 컷의 저작 축 원본만 사용한다.
+  const { presetHands: _previous, ...pose } = projection.pose;
+  const presetHands = scene.characterDocumentId === projection.documentId ? scene.presetHands : undefined;
+  if (presetHands?.length && projectFingers) Object.assign(bones, projectFingers(shot.fingerOverrides, presetHands));
   const yaw = new Quaternion().setFromEuler(new Euler(0, modelBaseYaw + shot.bodyRotationY, 0));
   return {
     ...projection,
-    pose: { ...projection.pose, bones, root: {
+    pose: { ...pose, ...(presetHands?.length ? { presetHands } : {}), bones, root: {
       position: [shot.translations.root[0], shot.yOffset, shot.translations.root[2]],
       rotation: [yaw.x, yaw.y, yaw.z, yaw.w],
     } },

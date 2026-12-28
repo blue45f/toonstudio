@@ -8,6 +8,7 @@ import {
   UNSAFE_REFERENCE_PATTERN,
   containsControlCharacter,
   isStudioVrmCharacterDocumentId,
+  isStudioVrmPresetHands,
   normalizedDataOrNull,
   studioVrmPresetSelection,
 } from "@toonstudio/contracts/studio-vrm-scene-fields";
@@ -721,16 +722,20 @@ function normalizeSurfacePaint(value: unknown): StudioVrmSurfacePaintSettings {
 }
 
 export function normalizeDecodedDocumentFields(value: Record<string, unknown>): StudioVrmSceneDocument {
+  const pose = normalizePose(value.pose);
+  const characterDocumentId = isStudioVrmCharacterDocumentId(value.characterDocumentId) ? value.characterDocumentId : undefined;
   const presetSelection = isRecord(value.presetSelection)
     ? studioVrmPresetSelection(value.presetSelection.poseId, value.presetSelection.expressionId)
     : undefined;
   return {
     kind: STUDIO_VRM_SCENE_DOCUMENT_KIND,
     version: STUDIO_VRM_SCENE_DOCUMENT_VERSION,
-    ...(isStudioVrmCharacterDocumentId(value.characterDocumentId) ? { characterDocumentId: value.characterDocumentId } : {}),
+    ...(characterDocumentId ? { characterDocumentId } : {}),
+    ...(characterDocumentId && isStudioVrmPresetHands(value.presetHands, pose.fingerOverrides)
+      ? { presetHands: [...value.presetHands] } : {}),
     ...(presetSelection ? { presetSelection } : {}),
     model: normalizeModel(value.model),
-    pose: normalizePose(value.pose),
+    pose,
     expressions: normalizeExpressions(value.expressions),
     camera: normalizeCamera(value.camera),
     appearance: normalizeAppearance(value.appearance),
