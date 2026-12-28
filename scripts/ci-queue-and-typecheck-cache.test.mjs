@@ -185,16 +185,24 @@ test("CI a11y 잡은 공유 Playwright Chromium 캐시를 복원하고 main push
   const ci = workflows["ci.yml"];
   const a11y = jobBlock(ci, "a11y");
   const restoreIndex = a11y.indexOf("id: playwright-cache\n        uses: actions/cache/restore@");
+  const browserIndex = a11y.indexOf("pnpm exec playwright install chromium");
   const installDepsIndex = a11y.indexOf("pnpm exec playwright install-deps chromium");
   const installIndex = a11y.indexOf("pnpm exec playwright install --with-deps chromium");
   const saveIndex = a11y.indexOf("name: Save Playwright Chromium cache on main");
-  assert.ok(restoreIndex >= 0 && installDepsIndex > restoreIndex && installIndex > installDepsIndex,
-    "Playwright 캐시 복원 뒤 캐시 적중 시 install-deps, 미적중 시 전체 Chromium 설치를 실행해야 합니다");
+  assert.ok(restoreIndex >= 0 && browserIndex > restoreIndex && installDepsIndex > browserIndex && installIndex > installDepsIndex,
+    "캐시 적중 시 Chromium과 시스템 의존성을 차례로 설치하고, 미적중 시 둘을 함께 설치해야 합니다");
   assert.match(a11y, /steps\.playwright-cache\.outputs\.cache-hit/u);
   assert.ok(saveIndex > installIndex, "Playwright 캐시 저장은 Chromium 설치 뒤에 실행해야 합니다");
   assert.match(a11y, /lane: \[a11y-core, product-ui\]/u);
   assert.match(a11y, /path: ~\/\.cache\/ms-playwright/u);
-  assert.match(a11y, /key: \$\{\{ runner\.os \}\}-\$\{\{ runner\.arch \}\}-playwright-\$\{\{ hashFiles\('pnpm-lock\.yaml'\) \}\}/u);
+  const core = "node_modules/.pnpm/playwright-core@*/node_modules/playwright-core";
+  const manifest = `${core}/browsers.json`;
+  const expectedKey = "${{ runner.os }}-${{ runner.arch }}-playwright-v2-${{ "
+    + `hashFiles('${manifest}') != '' && hashFiles('${manifest}', '${core}/package.json') || hashFiles('pnpm-lock.yaml') }}`;
+  for (const index of [restoreIndex, saveIndex]) {
+    const step = a11y.slice(index).split(/\n {6}- /u, 1)[0];
+    assert.equal(step.match(/^ {10}key: (.+)$/mu)?.[1], expectedKey, "Chromium 복원과 저장에 같은 브라우저 버전 키를 써야 합니다");
+  }
   assert.match(
     a11y,
     /if: github\.event_name == 'push' && github\.ref == 'refs\/heads\/main' && matrix\.lane == 'a11y-core' && steps\.playwright-cache\.outputs\.cache-hit != 'true'\n {8}uses: actions\/cache\/save@[0-9a-f]{40}(?: # v6)?/u,
