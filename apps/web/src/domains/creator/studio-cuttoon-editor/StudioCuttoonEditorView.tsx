@@ -542,7 +542,7 @@ function StudioCuttoonEditorViewContent(s: StudioCuttoonEditorViewSession) {
         )}
       >
         <StudioCuttoonEditorChrome {...s} error={visibleError} />
-        {s.saveSyncStore && !(drawingAppPresentation && !canvasOnlyMode && !mobileImmersive) ? (
+        {s.saveSyncStore ? (
           <Suspense fallback={null}>
             <StudioSaveStatusChromeMount
               store={s.saveSyncStore}

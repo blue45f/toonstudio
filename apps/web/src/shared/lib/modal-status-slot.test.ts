@@ -87,6 +87,10 @@ describe("서비스 알림 자리의 모달 우선순위와 편집기 복귀", (
     document.body.append(header);
 
     try {
+      const releaseRetry = registerEditorSummaryNotice(summary, "draft-save-attention");
+      for (const el of [header, title, button, summary]) {
+        expect(el.getAttribute("data-studio-notice-active")).toBe("true");
+      }
       const releaseService = registerEditorSummaryNotice(summary, "service-status");
       const releaseOffline = registerEditorSummaryNotice(summary, "offline-panel");
       for (const el of [header, title, button, summary]) {
@@ -99,6 +103,11 @@ describe("서비스 알림 자리의 모달 우선순위와 편집기 복귀", (
       }
 
       releaseOffline();
+      for (const el of [header, title, button, summary]) {
+        expect(el.getAttribute("data-studio-notice-active")).toBe("true");
+      }
+
+      releaseRetry();
       for (const el of [header, title, button, summary]) {
         expect(el.getAttribute("data-studio-notice-active")).toBeNull();
       }
