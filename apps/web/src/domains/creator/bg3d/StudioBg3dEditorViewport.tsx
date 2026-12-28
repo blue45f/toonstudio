@@ -95,6 +95,8 @@ export function StudioBg3dEditorViewport({ h, simplified = false, onOpenProSuite
     h.setCompositionGuideMode?.(next.id);
   };
   const sceneIsEmpty = primitives.length === 0 && customModels.length === 0 && sharedCharacters.length === 0;
+  const fixedFrame = simplified && !immersiveSceneActive && !effectiveIsQuadView && !sceneIsEmpty && ltCaptureSafeFrame && !ltCaptureSafeFrame.followsViewport
+    ? { containerType: "size", "--stage-frame-aspect": ltCaptureSafeFrame.aspectRatio } as const : undefined;
   const canPin = !simplified && !immersiveSceneActive && !placementActive && !sceneIsEmpty;
   const turntablePaused = cameraFrameLocked || isCapturing || isTransforming || physicsInteractionLocked || placementActive || measurementActive || immersiveSceneActive;
   const displayHold = bg3dFrameLoop === "demand" ? stageCaptureDisplayHold(h) : null;
@@ -128,7 +130,8 @@ export function StudioBg3dEditorViewport({ h, simplified = false, onOpenProSuite
               )}
             </div>
             {/* Mobile rows need 304+34px; the tablet rail needs 650+62px including padding. */}
-            <div data-bg3d-viewport-frame="true" className="relative mx-auto flex h-full max-h-full min-h-[338px] w-full max-w-[min(92vw,960px)] shrink-0 items-center justify-center p-2 sm:min-h-[712px] sm:p-5 lg:max-h-[calc(100dvh-12rem)] lg:min-h-[420px]">
+            <div data-bg3d-viewport-frame="true" data-stage-fixed-frame={fixedFrame && true} style={fixedFrame}
+              className="relative mx-auto flex h-full max-h-full min-h-[338px] w-full max-w-[min(92vw,960px)] shrink-0 items-center justify-center p-2 sm:min-h-[712px] sm:p-5 lg:max-h-[calc(100dvh-12rem)] lg:min-h-[420px]">
               <div
                 ref={viewportHostRef}
                 tabIndex={-1} role="application" aria-label={h.smartPlacementViewportLabel}
@@ -355,7 +358,7 @@ export function StudioBg3dEditorViewport({ h, simplified = false, onOpenProSuite
                           : { boxShadow: "0 0 0 9999px oklch(0.16 0 0 / 0.5)" }),
                       }}
                     />
-                    {ltCaptureSafeFrame.fit === "exact" ? null : (
+                    {fixedFrame || ltCaptureSafeFrame.fit === "exact" ? null : (
                       <span
                         className="absolute rounded-md bg-panel/95 px-1.5 py-0.5 text-xs font-semibold text-fg-2 shadow-sm"
                         style={{
