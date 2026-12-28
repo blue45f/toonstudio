@@ -52,6 +52,13 @@ export function resolveStudioVrmAnatomicalFingerAuthority(
   }) as FingerRotationMap;
 }
 
+const fingerSet = new Set<string>(STUDIO_VRM_FINGER_BONES);
+
+/** 잠금은 원고에 남긴다. 자동 접촉을 쓰는 동안에만 해당 마디를 렌더용 잠금에서 제외한다. */
+export function resolveStudioVrmGripLocks<T extends string>(locked: readonly T[], grip: AutoGripFingerOverrides): readonly T[] {
+  return locked.filter(name => !fingerSet.has(name) || !isFiniteRotation(grip[name]));
+}
+
 function isFiniteRotation(value: unknown): value is readonly [number, number, number] {
   return Array.isArray(value)
     && value.length >= 3

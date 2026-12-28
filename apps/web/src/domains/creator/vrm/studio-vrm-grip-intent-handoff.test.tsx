@@ -6,9 +6,9 @@ import { Group, Vector2 } from "three";
 import { expect, it, vi } from "vitest";
 
 import { pendingStudioVrmGripSettlement } from "./studio-vrm-grip-settlement";
-import { DEFAULT_VRM_PROP_RIG_METRICS, type VrmPropRigMetrics } from "./studio-vrm-prop-rig";
+import { DEFAULT_VRM_PROP_RIG_METRICS, type AutoGripFingerOverrides, type VrmPropRigMetrics } from "./studio-vrm-prop-rig";
 import { createPropInstance, type PropInstance } from "./studio-vrm-props";
-import { useStudioVrmGripIntent } from "./use-studio-vrm-grip-intent";
+import { useStudioVrmGripIntent, useStudioVrmGripLocks } from "./use-studio-vrm-grip-intent";
 import { useStudioVrmIdleGripClearance } from "./use-studio-vrm-idle-grip-clearance";
 
 import type { VRM } from "@pixiv/three-vrm";
@@ -43,6 +43,26 @@ function measuredHands(): VrmPropRigMetrics {
     },
   };
 }
+
+it("그립이 소유한 마디만 바뀌면 같은 잠금 배열로 접촉 계산을 이어간다", () => {
+  const grip: AutoGripFingerOverrides = {
+    rightIndexDistal: [0, 0, 0],
+    rightMiddleDistal: [0, NaN, 0],
+    rightHand: [0, 0, 0],
+  };
+  const initialProps = { gripping: true, lockTip: false };
+  const { result, rerender } = renderHook(({ gripping, lockTip }: typeof initialProps) => useStudioVrmGripLocks(
+    lockTip ? ["rightHand", "leftIndexDistal", "rightMiddleDistal", "rightIndexDistal"]
+      : ["rightHand", "leftIndexDistal", "rightMiddleDistal"],
+    gripping ? grip : {},
+  ), { initialProps });
+  const first = result.current;
+  rerender({ gripping: true, lockTip: true });
+  expect(result.current).toBe(first);
+  expect(result.current).toEqual(["rightHand", "leftIndexDistal", "rightMiddleDistal"]);
+  rerender({ gripping: false, lockTip: true });
+  expect(result.current).toEqual([...first, "rightIndexDistal"]);
+});
 
 function prop(id: string) {
   const item = createPropInstance(id, id);

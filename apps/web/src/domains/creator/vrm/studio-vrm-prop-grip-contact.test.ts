@@ -7,6 +7,7 @@ import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { describe, expect, it } from "vitest";
 
 import { POSER_FINGER_BONES, pickNaturalIdlePose } from "../studio-pose-presets";
+import { resolveStudioVrmGripLocks } from "./studio-vrm-auto-grip-authority";
 import { createStudioVrmGripContactPasses } from "./studio-vrm-grip-contact-passes";
 import { readStudioVrmGripUnskinnedPosition } from "./studio-vrm-microphone-thumb-contact";
 import { extractStudioVrmFingerRotations } from "./studio-vrm-poser-helpers";
@@ -300,6 +301,46 @@ describe("VRM prop grip contact", () => {
       expect(resolvePropAttachment(def, manual, metrics).socketPosition).toEqual(metrics.handSockets.rightHand.position);
     },
   );
+
+  it("스마트폰을 든 뒤 엄지를 잠가도 보정한 각도를 유지하고 자동 맞춤을 끄면 원래 잠금이 드러난다", async () => {
+    const vrm = await load("apps/web/public/vrm/sample.vrm");
+    vrm.update(0);
+    const metrics = measureVrmPropRigMetrics(vrm);
+    const phone = createPropInstance("smartphone", "fit-lock");
+    if (!phone?.rig) throw new Error("기본 스마트폰이 없습니다.");
+    const items = [{ ...phone, bone: "leftHand" as const }];
+    const grip = createAutoGripFingerOverrides(items, propDefById, metrics);
+    const thumb = ["leftThumbMetacarpal", "leftThumbProximal", "leftThumbDistal"] as const;
+    const locks = ["rightIndexDistal", ...thumb, "spine"] as const;
+    const rotations = () => thumb.map(name => {
+      const node = vrm.humanoid.getNormalizedBoneNode(name);
+      if (!node) throw new Error(name);
+      return node.quaternion.clone();
+    });
+    const pose = pickNaturalIdlePose("sample");
+    applyPoseToVrm(vrm, stripFingerBones(pose.bones), 0, undefined, { skipPalmCorrect: true });
+    const authored: FingerRotationMap = { leftThumbDistal: [0, 0.13, -0.05] };
+    applyFingerRotations(vrm, authored);
+    const free = rotations()[2]!;
+    applyFingerRotations(vrm, grip);
+    correctVrmHangingHandPalmTwist(vrm);
+    const initial = createStudioVrmGripContactPasses(vrm, items, metrics, []);
+    for (const pass of initial) pass.run();
+    const held = rotations();
+
+    // 모델이 바뀌지 않은 채 편집기에서 엄지 잠금을 전환한다.
+    for (const pass of initial) pass.release();
+    const visible = resolveStudioVrmGripLocks(locks, grip);
+    const next = createStudioVrmGripContactPasses(vrm, items, metrics, visible);
+    for (const pass of next) pass.run();
+    rotations().forEach((q, i) => expect(q.angleTo(held[i]!), thumb[i]).toBeLessThan(1e-5));
+    expect(visible).toEqual(["rightIndexDistal", "spine"]);
+
+    for (const pass of next) pass.release();
+    applyFingerRotations(vrm, authored);
+    expect(resolveStudioVrmGripLocks(locks, {})).toEqual(locks);
+    expect(rotations()[2]!.angleTo(free)).toBeLessThan(1e-5);
+  });
 
   it("스마트폰과 머그를 든 인물을 같은 배경에 놓고 다시 열어도 편집기의 손가락 접촉을 유지한다", async () => {
     const { applyStudioBg3dLinkedCharacterState } = await import("../bg3d/studio-bg3d-shared-vrm-runtime");

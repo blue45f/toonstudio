@@ -44,7 +44,7 @@ import { StudioVrmGarmentRegionPicker } from "./StudioVrmGarmentRegionPicker";
 import { StudioVrmWebcamGround } from "./StudioVrmWebcamGround";
 
 import { StudioVrmViewportPropAttachments } from "./StudioVrmViewportPropAttachments";
-import { useStudioVrmGripIntent } from "./use-studio-vrm-grip-intent";
+import { useStudioVrmGripIntent, useStudioVrmGripLocks } from "./use-studio-vrm-grip-intent";
 import { useStudioVrmPoserFrameText } from "./studio-vrm-poser-frame-i18n";
 import type { StudioVrmPoserHost } from "./StudioVrmPoserHost";
 import type { StudioVrmTexturePaintPanelSettings } from "./StudioVrmTexturePaintPanel";
@@ -203,7 +203,8 @@ export function StudioVrmPoserViewport({ h, presentation = "poser", framingPoseI
   } = h;
   const gripDisabled = webcamActive || broadcastPreviewActive || persistentIkReconciling || jointHandleInteracting || isViewportHandIkDragging || texturePaintInteractionEnabled;
   const idleGripPoseId = idleAnimation || ikConstraints.some((constraint: StudioVrmIkConstraint) => constraint.enabled) ? undefined : h.activePoseId;
-  const gripIntent = useStudioVrmGripIntent(vrm, vrmPropItems, effectivePropRigMetrics, lockedPoseBones, gripDisabled ? undefined : idleGripPoseId, proportionRigRevision);
+  const contactLocks = useStudioVrmGripLocks(lockedPoseBones, h.autoGripFingerOverrides);
+  const gripIntent = useStudioVrmGripIntent(vrm, vrmPropItems, effectivePropRigMetrics, contactLocks, gripDisabled ? undefined : idleGripPoseId, proportionRigRevision);
   const captureActive = Boolean(isCapturing || isThumbnailCapturing || isSharingPose || broadcastPreviewActive);
   const workbench = stillPreview && presentation === "shaper" && status === "ready" && Boolean(vrm)
     && !texturePaintModeSelected && !h.webcamLoading;
@@ -422,7 +423,10 @@ export function StudioVrmPoserViewport({ h, presentation = "poser", framingPoseI
                       idleAnimation={idleAnimation}
                       capturePaused={isCapturing}
                       fingerEdits={effectiveFingerEdits}
-                      lockedPoseBones={lockedPoseBones}
+                      authoredFingerEdits={fingerEdits}
+                      authoredLocks={lockedPoseBones}
+                      autoGripFingerOverrides={h.autoGripFingerOverrides}
+                      lockedPoseBones={contactLocks}
                       documentLockedBonesRef={h.documentLockedBonesRef}
                       bodyScale={bodyScale}
                       rigRevision={proportionRigRevision}
@@ -527,7 +531,7 @@ export function StudioVrmPoserViewport({ h, presentation = "poser", framingPoseI
                       items={vrmPropItems}
                       metrics={effectivePropRigMetrics}
                       rigRevision={proportionRigRevision}
-                      lockedBones={lockedPoseBones} capturePaused={isCapturing}
+                      lockedBones={contactLocks} capturePaused={isCapturing}
                       idleGripPoseId={idleGripPoseId} gripIntent={gripIntent}
                       disabled={gripDisabled}
                     />

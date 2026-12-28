@@ -1,9 +1,12 @@
 import { useLayoutEffect, useMemo } from "react";
+import { useShallow } from "zustand/react/shallow";
+
+import { resolveStudioVrmGripLocks } from "./studio-vrm-auto-grip-authority";
 
 import { createStudioVrmGripIntent } from "./studio-vrm-grip-settlement";
 import { idleGripClearanceItems } from "./studio-vrm-idle-grip-body-clearance";
 
-import type { VrmPropRigMetrics } from "./studio-vrm-prop-rig";
+import type { AutoGripFingerOverrides, VrmPropRigMetrics } from "./studio-vrm-prop-rig";
 import type { PropInstance } from "./studio-vrm-props";
 import type { VRM } from "@pixiv/three-vrm";
 
@@ -12,6 +15,12 @@ function createGripFrameIntent(
 ) {
   // 한 장착 세대가 자기 대기자를 소유한다. 같은 VRM이라도 이전 세대의 캡처를 완료할 수 없다.
   return { ...createStudioVrmGripIntent(vrm), eligible, locked, rigRevision };
+}
+
+/** 잠금 결과가 같으면 손끝 보정을 해제하거나 장착을 다시 시작하지 않는다. */
+export function useStudioVrmGripLocks<T extends string>(locked: readonly T[], grip: AutoGripFingerOverrides) {
+  const select = useShallow((names: readonly T[]) => resolveStudioVrmGripLocks(names, grip));
+  return select(locked);
 }
 
 export function useStudioVrmGripIntent(

@@ -3,6 +3,7 @@ import { bakeStudioVrmRuntimePose } from "./studio-vrm-pose-bake";
 import { ZERO_ROTATION, resolveFingerAxes } from "./studio-vrm-poser-utils";
 
 import type { FingerRotationMap, PoseBoneMap, Vec3 } from "./studio-vrm-poser-utils";
+import type { AutoGripFingerOverrides } from "./studio-vrm-prop-rig";
 import type { VRM, VRMHumanBoneName } from "@pixiv/three-vrm";
 import type { Quaternion } from "three";
 
@@ -23,11 +24,13 @@ export function holdStudioVrmFingerRotations(
   vrm: VRM,
   previous: FingerSnapshot | null,
   next: FingerRotationMap,
-  { rigRevision, webcamActive, locked, fixed }: {
+  { rigRevision, webcamActive, locked, fixed, autoGrip, authored }: {
     rigRevision: number;
     webcamActive: boolean;
     locked?: readonly string[];
     fixed?: readonly string[];
+    autoGrip?: AutoGripFingerOverrides;
+    authored?: FingerRotationMap;
   },
 ): FingerSnapshot | null {
   if (webcamActive) return null;
@@ -35,19 +38,25 @@ export function holdStudioVrmFingerRotations(
   const fingers = new Map<VRMHumanBoneName, { angles: Vec3; rotation: Quaternion }>();
   let changed = false;
   for (const name of POSER_FINGER_BONES) {
-    const angles = next[name];
+    const gripping = autoGrip?.[name]?.every(Number.isFinite);
+    const angles = gripping ? authored?.[name] : next[name];
     if (!angles) continue;
+    const before = prior?.get(name);
+    const retained = before && (locked?.includes(name) || fixed?.includes(name))
+      && before.angles.every((angle, i) => Math.abs(angle - angles[i]) < 1e-7) ? before : undefined;
+    // 소품을 쥐는 동안에는 잠금을 화면에 적용하지 않는다. 원래 회전은 잠금과 저작값이 유지된 마디만 보관한다.
+    if (gripping) {
+      if (retained) fingers.set(name, retained);
+      continue;
+    }
     const node = vrm.humanoid.getNormalizedBoneNode(name);
     if (!node) continue;
-    const before = prior?.get(name);
-    // 그립 전환·원고 복원 등에서 직접 바꾼 각도는 새 값으로 교체한다.
-    if (before && (locked?.includes(name) || fixed?.includes(name))
-      && before.angles.every((angle, i) => Math.abs(angle - angles[i]) < 1e-7)) {
-      if (!node.quaternion.equals(before.rotation)) {
-        node.quaternion.copy(before.rotation);
+    if (retained) {
+      if (!node.quaternion.equals(retained.rotation)) {
+        node.quaternion.copy(retained.rotation);
         changed = true;
       }
-      fingers.set(name, before);
+      fingers.set(name, retained);
     } else {
       fingers.set(name, { angles: [...angles], rotation: node.quaternion.clone() });
     }
