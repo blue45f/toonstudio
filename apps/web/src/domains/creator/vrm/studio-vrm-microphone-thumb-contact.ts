@@ -46,6 +46,13 @@ const drawnDigitIndices = new WeakMap<SkinnedMesh, WeakMap<Object3D, {
   skinIndex: object; skinWeight: object; order: object | null;
 }>>();
 
+/** Morph position before skinning; the fitted contact cloud applies each bone weight itself. */
+export function readStudioVrmGripUnskinnedPosition(mesh: SkinnedMesh, vertex: number, target: Vector3): Vector3 {
+  // Three r188 getVertexPosition delegates virtually to SkinnedMesh.getVertexAttribute.
+  Mesh.prototype.getVertexAttribute.call(mesh, "position", vertex, target);
+  return target.applyMatrix4(mesh.bindMatrix);
+}
+
 function* digitSkin(vrm: VRM, names: VRMHumanBoneName[], frames: Object3D[], firstFrame: number, budget = MAX_POINTS): Generator<void, SkinPoint[]> {
   const raw = names.map(name => vrm.humanoid.getRawBoneNode(name));
   if (raw.some(bone => !bone)) return [];
@@ -130,8 +137,7 @@ function* digitSkin(vrm: VRM, names: VRMHumanBoneName[], frames: Object3D[], fir
     const { mesh, vertex, frameIndices } = selected[Math.floor(n * selected.length / count)]!;
     const indices = mesh.geometry.getAttribute("skinIndex");
     const weights = mesh.geometry.getAttribute("skinWeight");
-    // Mesh.getVertexPosition samples the morph target before SkinnedMesh applies bind weights.
-    Mesh.prototype.getVertexPosition.call(mesh, vertex, base).applyMatrix4(mesh.bindMatrix);
+    readStudioVrmGripUnskinnedPosition(mesh, vertex, base);
     const influences: Influence[] = [];
     let terminalWeight = 0;
     for (let j = 0; j < 4; j++) {
