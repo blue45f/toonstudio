@@ -37,6 +37,7 @@ import { CharacterRoleLooks } from "./CharacterRoleLooks";
 import { CharacterSlotCard } from "./CharacterSlotCard";
 import { useCharacterPresetInteraction } from "./useCharacterPresetInteraction";
 import { useCharacterShaperFavorites } from "./useCharacterSculptFavorites";
+import "./character-pose-result.css";
 
 import type { CharacterGenreTag, CharacterSlotAvailability, CharacterSlotEntry } from "./character-sculpt-contract";
 import type { CharacterShelfCollection } from "./character-sculpt-discovery";
@@ -137,6 +138,7 @@ function CharacterShaperShelfContent({
   });
   const filtering = query.trim().length > 0 || tag !== null || collection !== "all" || onlyAvailable;
   const visible = slot === "pose" ? arrangeCharacterPoseShelf(matches, poseGroup, filtering) : matches;
+  const singlePose = phone && slot === "pose" && visible.length === 1;
   const roles = binding.roleLooks;
   const hasRoles = Boolean(roles) && (slot === "face-shape" || slot === "body" || slot === "hair" || hasExperimentalGarments);
   // 배역은 여러 부위를 함께 바꾼다. 한 부위의 즐겨찾기·선택 항목이나 장르 태그 결과에는 섞지 않는다.
@@ -573,7 +575,7 @@ function CharacterShaperShelfContent({
                 ? clip?.action("{clip} 즐겨찾기 해제", "Remove {clip} from favorites")
                 : clip?.action("{clip} 즐겨찾기 추가", "Add {clip} to favorites");
               return (
-                <div key={entry.id} className="group/card relative min-w-0">
+                <div key={entry.id} data-character-single-pose={singlePose || undefined} className="group/card relative min-w-0">
                   {!phone && entry.apply.kind === "wardrobe" ? <p className="mb-1 text-xs font-semibold text-warn">실험 의상 · 원고 적용 전 형태 확인</p> : null}
                   <CharacterSlotCard handSide={binding.handSide} entry={entry} display={clip} availability={presentAvailability(entry)} selected={isCharacterEntrySelected(binding.recipe, entry)}
                     temporarilyLocked={comparingHands} previewed={binding.previewEntryId === entry.id} compact={compact}
