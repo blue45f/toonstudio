@@ -55,6 +55,7 @@ interface MockDockButtonProps {
   readonly onPointerEnter?: import("react").PointerEventHandler<HTMLButtonElement>;
   readonly title?: string;
 }
+const renderMobileBrushEditor = vi.hoisted(() => vi.fn());
 const mobileInspectorPreload = vi.hoisted(() => ({ drawingSurface: vi.fn(), assets: vi.fn() }));
 vi.mock("./inspector/inspector-aside-loader", () => ({ preloadStudioInspectorDrawingSurface: mobileInspectorPreload.drawingSurface }));
 vi.mock("./workspace/tool-belt-lazy-ui", () => ({ preloadStudioAssetToolPopoverBody: mobileInspectorPreload.assets }));
@@ -139,7 +140,10 @@ vi.mock("./workspace/chrome-tool-buttons", () => ({
 vi.mock("./studio-page-lazy-ui", async () => ({
   StudioColorPopoverContent: (await import("./StudioColorPopover")).StudioColorPopover,
   StudioBrushLibraryPanel: () => null,
-  StudioBrushStudio: () => <div data-testid="brush-studio-contents" />,
+  StudioBrushStudio: () => {
+    renderMobileBrushEditor();
+    return <div data-testid="brush-studio-contents" />;
+  },
   StudioShapePickerGrid: () => null,
   StudioUnifiedBrushPicker: () => (
     <section data-studio-unified-brush-picker="mobile">
@@ -337,6 +341,7 @@ describe("StudioMobileEditingDock", () => {
     expect(loadStudioBrushStudio).not.toHaveBeenCalled();
     view.rerender(<StudioMobileEditingDock {...props} mobileSheet="draw" />);
     const contents = screen.getByTestId("brush-studio-contents");
+    expect(renderMobileBrushEditor).toHaveBeenCalledTimes(1);
     view.rerender(<StudioMobileEditingDock {...props} />);
     expect(screen.getByTestId("brush-studio-contents")).toBe(contents);
     view.rerender(<StudioMobileEditingDock {...props} mobileSheet="draw" />);

@@ -337,6 +337,12 @@ export interface StudioMobileEditingDockProps {
   stableHandlers: StudioMobileEditingDockHandlers;
 }
 
+function MobileBrushSettings({ open, children }: { open: boolean; children: ReactNode }) {
+  const [opened, setOpened] = useState(open);
+  if (open && !opened) setOpened(true);
+  return opened ? <Suspense fallback={<div className="skeleton skeleton-group h-48 rounded-xl" aria-hidden />}>{children}</Suspense> : null;
+}
+
 export const StudioMobileEditingDock = memo(function StudioMobileEditingDock({
   touchPreferences,
   activeCatalogBrushId,
@@ -564,18 +570,12 @@ export const StudioMobileEditingDock = memo(function StudioMobileEditingDock({
     : 0;
   const drawSettingsOpen = mobileSheet === "draw";
   const drawSettingsVisible = drawSettingsOpen && !brushCatalogOpen;
-  // 원고를 보는 동안 숨은 브러시 편집기를 불러오지 않는다. 한 번 연 뒤에는 편집 중인 값을 보존한다.
-  const [brushEditorOpened, setBrushEditorOpened] = useState(false);
-  useEffect(() => {
-    if (isMobile && drawSettingsOpen) setBrushEditorOpened(true);
-  }, [isMobile, drawSettingsOpen]);
   const selectionModeActive = tool === "select" && !advancedFillActive;
   const penModeActive = tool === "draw" && drawMode === "pen";
   const pixelModeActive = tool === "draw" && drawMode === "pixel";
   const eraserModeActive = tool === "draw" && drawMode === "eraser";
   const shapeModeActive = tool === "draw" && drawMode === "shape";
-  const eraserPresetActive =
-    drawMode === "eraser" && resolveStudioBrushPresetOperation(brush) === "erase";
+  const eraserPresetActive = drawMode === "eraser" && resolveStudioBrushPresetOperation(brush) === "erase";
   const activeEraserQuickId = studioQuickEraserId(brush);
   const undoUnavailableTitle = collaborationDocumentLocked ? frozenStatus4Text("studio.frozenStatus4.dock.historyLocked", "공동 작업 문서 잠금을 해제한 뒤 편집 기록을 이동할 수 있어요.") : frozenStatus4Text("studio.frozenStatus4.dock.undoEmpty", "아직 되돌릴 편집 기록이 없어요.");
   const redoUnavailableTitle = collaborationDocumentLocked ? frozenStatus4Text("studio.frozenStatus4.dock.historyLocked", "공동 작업 문서 잠금을 해제한 뒤 편집 기록을 이동할 수 있어요.") : frozenStatus4Text("studio.frozenStatus4.dock.redoEmpty", "다시 적용할 편집 기록이 없어요.");
@@ -1239,8 +1239,8 @@ export const StudioMobileEditingDock = memo(function StudioMobileEditingDock({
                   preserveCorners={preserveCorners}
                   onPreserveCornersChange={setPreserveCorners}
                 />
-                <Suspense fallback={<div className="skeleton skeleton-group h-48 rounded-xl" aria-hidden />}>
-                  {drawSettingsOpen || brushEditorOpened ? <StudioBrushStudio
+                <MobileBrushSettings open={drawSettingsOpen}>
+                  <StudioBrushStudio
                     density="touch"
                     brushId={brush}
                     strokeWidth={strokeWidth}
@@ -1267,8 +1267,8 @@ export const StudioMobileEditingDock = memo(function StudioMobileEditingDock({
                     onRestoreDefaults={applyBrushDefaultRestoreTransaction}
                     onEngineProgramsChange={onBrushEngineProgramsChange}
                     onBeforeOpen={() => setQuickStartOpen(false)}
-                  /> : null}
-                </Suspense>
+                  />
+                </MobileBrushSettings>
               </>
             ) : null}
 
