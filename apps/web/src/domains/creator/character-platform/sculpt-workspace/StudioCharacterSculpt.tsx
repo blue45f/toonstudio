@@ -47,6 +47,7 @@ import { CharacterFaceRenderSourceBridge } from "./character-face-render-source"
 import { canOrbitCharacterWithLeftMouse } from "./character-sculpt-camera-runtime";
 import { applyCharacterSavedPose, type ApplyCharacterSavedPose } from "./character-saved-pose";
 import { applySavedAppearance, createCharacterVariantRequests, type RecallSavedAppearance } from "./character-saved-appearance";
+import { prepareSavedHandProps } from "./character-saved-hand-props";
 import { characterForgeMaterialKey, syncCharacterShaperMaterials } from "./character-sculpt-material-sync";
 import {
   captureCharacterTone, DEFAULT_TOON_MATERIAL_SETTINGS, type ToonMaterialSettings,
@@ -354,6 +355,11 @@ function StudioCharacterShaperSurface({ outputTarget = "canvas", onInsertLtLayer
     return applyCharacterSavedPose(inputHost, controller.authoring, binding.profile.expressions, pose, scope, label, percent);
   };
   const [variantRequests] = useState(createCharacterVariantRequests);
+  const variantSession = authoring.documentSession;
+  const variantProps = useRef({ session: variantSession, items: h.vrmPropItems });
+  useLayoutEffect(() => {
+    variantProps.current = { session: variantSession, items: h.vrmPropItems };
+  }, [variantSession, h.vrmPropItems]);
   const recallAppearance: RecallSavedAppearance = (name, source, scope) => {
     if (!open || advanced || linkedCutCapture || projectFile.busyReason || variantRequests.pending) return "busy";
     const label = scope === "hair" ? bt("저장한 헤어 적용", "Apply saved hair")
@@ -397,11 +403,20 @@ function StudioCharacterShaperSurface({ outputTarget = "canvas", onInsertLtLayer
     },
     vrmCreativeReadOnly: inputHost.vrmCreativeReadOnly || !controller.authoring.hydrated,
     handleSaveFullLocal: () => controller.authoring.hydrated && h.handleSaveFullLocal(controller.authoring.exportJson()),
-    handleLoadFullLocal: async (name: string) => {
+    handleLoadFullLocal: (name: string) => {
       const variant = h.savedFullStates?.[name];
+      // 고급 전용 저장본에는 원고가 없다. 고급 편집기의 장면·카메라 복원을 그대로 사용한다.
+      if (advanced && variant && variant.characterDocumentV3 === undefined) return h.handleLoadFullLocal(name);
       if (projectFile.busyReason || !variant || !controller.authoring.hydrated || (variant.modelId && variant.modelId !== h.activeModelId)) return false;
-      if (typeof variant.characterDocumentV3 === "string") {
-        return stageReturn ? rejectSourceChange() : controller.authoring.importJson(variant.characterDocumentV3);
+      if (variant.characterDocumentV3 !== undefined) {
+        if (stageReturn) return rejectSourceChange();
+        if (typeof variant.characterDocumentV3 !== "string" || !open || linkedCutCapture || h.status !== "ready" || !h.vrm || h.vrmCreativeReadOnly
+          || authoring.documentSession !== variantSession
+          || (h.savedFullStatesRef && h.savedFullStatesRef.current[name] !== variant)
+          || (h.vrmRef && h.vrmRef.current !== h.vrm)
+          || (h.activeModelIdRef && h.activeModelIdRef.current !== h.activeModelId)) return false;
+        const edit = prepareSavedHandProps(h, variant.props, variantProps, variantSession);
+        return edit !== false && controller.authoring.importJson(variant.characterDocumentV3, edit);
       }
       if (h.handleLoadFullLocal(name) !== true) return false;
       setAdvanced(true);
@@ -453,7 +468,8 @@ function StudioCharacterShaperSurface({ outputTarget = "canvas", onInsertLtLayer
       <CharacterShaperMaterialSyncBridge h={h} onMaterial={onMaterial} interactive={!h.isCapturing} />
       {advanced ? (
         <>
-          <StudioVrmPoserDialog h={{ ...h, ...stageControls, documentLockedBonesRef: inputHost.documentLockedBonesRef }} />
+          <StudioVrmPoserDialog h={{ ...h, ...stageControls, documentLockedBonesRef: inputHost.documentLockedBonesRef,
+            handleLoadFullLocal: variantHost.handleLoadFullLocal }} />
           {advancedRoot
             ? createPortal(
                 <button

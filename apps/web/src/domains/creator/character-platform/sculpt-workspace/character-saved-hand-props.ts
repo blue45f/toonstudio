@@ -1,0 +1,69 @@
+import { jsonStructuresEqual } from "../../contracts/studio-vrm-scene-document-normalize";
+import { heldOn, holdingHand } from "../../vrm/studio-vrm-prop-hands";
+import { restoredPropSelection } from "../../vrm/studio-vrm-prop-placement";
+import { inspectAutoGripReadiness } from "../../vrm/studio-vrm-prop-rig";
+import { inspectVrmPropsDocumentForProjection, propDefById, VRM_PROPS_VERSION, type PropHandBone, type PropInstance } from "../../vrm/studio-vrm-props";
+
+import type { CharacterAuthoringSessionEdit } from "../application/character-authoring-authority";
+import type { StudioVrmPoserHost } from "../../vrm/StudioVrmPoserHost";
+
+type PropView = { session: object; items: PropInstance[] };
+
+/** 고급 편집에서 따로 바꾼 손은 이후의 취소·다시 실행에서도 건드리지 않는다. */
+function replaceHeld(items: PropInstance[], from: readonly PropInstance[], snapshot: readonly PropInstance[], hands: readonly PropHandBone[]) {
+  const owned = hands.filter(hand => jsonStructuresEqual(heldOn(items, hand), heldOn(from, hand)));
+  if (!owned.length) return { items, owned };
+  const applies = (item: PropInstance) => {
+    const hand = holdingHand(item);
+    return hand && owned.includes(hand);
+  };
+  const next = items.filter(item => !applies(item));
+  snapshot.forEach((item, index) => {
+    if (applies(item)) next.splice(index, 0, item);
+  });
+  // 소품을 다른 손이나 장식으로 옮긴 뒤 같은 UID를 다시 삽입할 수 없다.
+  if (new Set(next.map(item => item.uid)).size !== next.length) return { items, owned: [] };
+  return { items: next, owned };
+}
+
+/** 손 소품은 컷에 속한다. 전체 변형 복원과 같은 이력에 넣고 원본 캐릭터에는 쓰지 않는다. */
+export function prepareSavedHandProps(
+  host: StudioVrmPoserHost, raw: unknown, live: { current: PropView }, session: object,
+): CharacterAuthoringSessionEdit | false | undefined {
+  if (live.current.session !== session || live.current.items !== host.vrmPropItems) return false;
+  const saved = inspectVrmPropsDocumentForProjection(raw);
+  if (saved.status !== "ready" || (saved.sourceVersion !== "absent" && saved.sourceVersion !== VRM_PROPS_VERSION)) return false;
+  const { setVrmPropItems, setSelectedVrmPropUid, effectivePropRigMetrics: metrics } = host;
+  const current = host.vrmPropItems ?? [];
+  const hands = saved.document.items.filter(holdingHand);
+  let owned = (["leftHand", "rightHand"] as const).filter(hand => !jsonStructuresEqual(heldOn(current, hand), heldOn(hands, hand)));
+  if (!owned.length) return;
+  if (typeof setVrmPropItems !== "function" || typeof setSelectedVrmPropUid !== "function") return false;
+  const occupied = new Set(current.filter(item => !holdingHand(item)).map(item => item.uid));
+  for (const item of hands) {
+    const hand = holdingHand(item);
+    if (!hand || occupied.has(item.uid) || !metrics?.boneWorldPositions?.[hand]) return false;
+    if (item.rig?.autoFingerPose && inspectAutoGripReadiness(item, hands, propDefById, metrics).kind !== "ready") return false;
+  }
+  const selected = host.selectedVrmPropUid ?? null;
+  const target = saved.document.items;
+  const restore = (from: readonly PropInstance[], to: readonly PropInstance[], undo = false) => {
+    if (live.current.session !== session || !owned.length) return;
+    const before = live.current.items;
+    const change = replaceHeld(before, from, to, owned);
+    owned = change.owned;
+    if (!owned.length) return;
+    const after = change.items;
+    // 한 렌더에서 연달아 되돌려도 다음 명령이 직전 소품과 선택을 본다.
+    live.current.items = after;
+    setVrmPropItems((items: PropInstance[]) => items === before ? after : replaceHeld(items, from, to, change.owned).items);
+    setSelectedVrmPropUid((uid: string | null) => {
+      if (uid) return before.some(item => item.uid === uid) ? restoredPropSelection(before, uid, after) : uid;
+      // 빈손을 불러오며 사라졌던 선택만 복원한다. 사용자가 따로 해제한 선택은 그대로 둔다.
+      if (undo && selected && !restoredPropSelection(current, selected, before)
+        && after.some(item => item.uid === selected)) return selected;
+      return null;
+    });
+  };
+  return { apply: () => restore(current, target), undo: () => restore(target, current, true) };
+}
