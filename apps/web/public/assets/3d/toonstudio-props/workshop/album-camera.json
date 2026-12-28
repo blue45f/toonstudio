@@ -1,0 +1,149 @@
+{
+  "title": "Brass Film Camera",
+  "creator": "blue45f",
+  "platform": "VARCO 3D",
+  "license": "CC BY 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+  "assetPage": "https://3d.varco.ai/myAssets/f3f19de7-8155-47c2-bdf2-4cfbc91e3067",
+  "origin": "original-procedural-with-cc-by-reference",
+  "changes": "VARCO 3D의 시안을 참고해 툰스튜디오에서 구조와 치수, 재질을 직접 설계했다. 정점 색과 재질을 한 메시로 묶고 압축했다.",
+  "source": {
+    "format": "toonstudio-uncompressed-glb",
+    "bytes": 1264620,
+    "sha256": "sha256:718cfb473b15b40d2b89d050a1a2e433d679f95f260092275bd2f88a17bc1069"
+  },
+  "asset": {
+    "id": "album-camera",
+    "sha256": "sha256:15fb9c4b3bb1dd23ae5e8abdd21d7e44537c1db983cdd52fbe54be5c6a8ceebc",
+    "bytes": 658400,
+    "bounds": [
+      0.164289,
+      0.09,
+      0.086284
+    ]
+  },
+  "checks": {
+    "Blender": {
+      "triangles": 27760,
+      "direction": 0,
+      "degenerate": 0,
+      "materialCount": 1,
+      "textures": [
+        [
+          768,
+          192
+        ],
+        [
+          768,
+          192
+        ],
+        [
+          768,
+          192
+        ]
+      ],
+      "hasVertexColors": true,
+      "hash": "15fb9c4b3bb1dd23ae5e8abdd21d7e44537c1db983cdd52fbe54be5c6a8ceebc",
+      "source": "decoded-meshopt",
+      "version": "4.3.2",
+      "meshCount": 1,
+      "uvSets": 1,
+      "groundMeters": 0.0,
+      "openEdges": 0,
+      "nonManifoldEdges": 0,
+      "bounds": [
+        0.164289,
+        0.09,
+        0.086284
+      ],
+      "decodedSha256": "sha256:55350e8e8f4665d933c2633df982f23a18ceb5a565b70de60b03acef0f21d552"
+    },
+    "glTF Validator": {
+      "file": {
+        "errors": 0,
+        "warnings": 0
+      },
+      "decoded": {
+        "errors": 0,
+        "warnings": 0
+      }
+    },
+    "glbforge mobile-hero": {
+      "version": "0.4.0",
+      "fileBytes": 658400,
+      "score": 100,
+      "passed": true,
+      "triangles": 27760,
+      "vertices": 28914,
+      "drawCalls": 1,
+      "topology": {
+        "boundaryEdges": 0,
+        "nonManifoldEdges": 0,
+        "degenerateTriangles": 0,
+        "duplicateVertexPositions": 14512,
+        "redundantVertices": 0,
+        "uniquePositions": 14402
+      },
+      "textures": [
+        {
+          "width": 768,
+          "height": 192,
+          "mimeType": "image/png",
+          "bytes": 13971
+        },
+        {
+          "width": 768,
+          "height": 192,
+          "mimeType": "image/png",
+          "bytes": 40402
+        },
+        {
+          "width": 768,
+          "height": 192,
+          "mimeType": "image/png",
+          "bytes": 390
+        }
+      ],
+      "findings": []
+    },
+    "glbforge desktop-hero": {
+      "version": "0.4.0",
+      "fileBytes": 658400,
+      "score": 100,
+      "passed": true,
+      "triangles": 27760,
+      "vertices": 28914,
+      "drawCalls": 1,
+      "topology": {
+        "boundaryEdges": 0,
+        "nonManifoldEdges": 0,
+        "degenerateTriangles": 0,
+        "duplicateVertexPositions": 14512,
+        "redundantVertices": 0,
+        "uniquePositions": 14402
+      },
+      "textures": [
+        {
+          "width": 768,
+          "height": 192,
+          "mimeType": "image/png",
+          "bytes": 13971
+        },
+        {
+          "width": 768,
+          "height": 192,
+          "mimeType": "image/png",
+          "bytes": 40402
+        },
+        {
+          "width": 768,
+          "height": 192,
+          "mimeType": "image/png",
+          "bytes": 390
+        }
+      ],
+      "findings": []
+    }
+  },
+  "checkedAt": "2026-12-27T10:50:25.222Z"
+}

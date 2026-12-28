@@ -3,7 +3,7 @@
 // 함께 갱신하려면 `pnpm catalog:update:manual`을 사용한다. 결과는 커밋·재배포 전 반드시 검토한다.
 // 웹툰: 제목·작가·별점·조회·관심·장르·시놉시스·태그·연재요일·연령등급·연재시작연도·표지썸네일 (실수집)
 // 웹소설: 웹툰 원작정보(novelOriginAuthors)로 실제 원작 엔트리+어댑테이션 연결 / 네이버 시리즈 베스트에포트 보강
-import { buildLezhinCoverImage, decodeHtmlEntities, extractRemoteImageUrl, proxiedCoverUrl } from "./crawl-helpers.mjs";
+import { buildLezhinCoverImage, decodeHtmlEntities, extractRemoteImageUrl, hashInt, normalizeCrawledStats, proxiedCoverUrl, synthDist } from "./crawl-helpers.mjs";
 import { crawl as crawlRidi } from "./crawlers/ridi.mjs";
 import { crawl as crawlKakaoPage } from "./crawlers/kakao-page.mjs";
 import { crawl as crawlMunpia } from "./crawlers/munpia.mjs";
@@ -271,24 +271,12 @@ function mapAge(type = "", adult = false) {
   if (/12/.test(s)) return "12";
   return "all";
 }
-function hashInt(s) {
-  let h = 0;
-  for (let i = 0; i < s.length; i++) h = (Math.imul(31, h) + s.charCodeAt(i)) | 0;
-  return Math.abs(h);
-}
 function coverGradient(seed, genres) {
   const base = { 로맨스: 5, 로판: 340, BL: 315, 판타지: 290, 현판: 268, SF: 245, 게임판타지: 222, 미스터리: 205, 스릴러: 195, 공포: 150, 일상: 162, 스포츠: 138, 코미디: 100, 학원: 78, 역사: 62, 드라마: 35, 무협: 22, 액션: 12 };
   const h = base[genres[0]] ?? hashInt(seed) % 360;
   return [`oklch(0.45 0.14 ${h})`, `oklch(0.28 0.1 ${(h + 40) % 360})`];
 }
 const proxied = proxiedCoverUrl;
-function synthDist(avg, count) {
-  // count가 음수/비유한이면 분포가 음수가 돼 집계가 깨짐 → 안전한 양수로 클램프.
-  const c = Number.isFinite(count) && count > 0 ? count : 1000;
-  const w = [1, 2, 3, 4, 5].map((s) => Math.exp(-Math.pow(s - avg, 2) / 0.6));
-  const sum = w.reduce((a, b) => a + b, 0);
-  return w.map((x) => Math.round((x / sum) * c));
-}
 function trendScore(t) {
   let s = 50;
   if (t.new) s += 25;
@@ -425,6 +413,8 @@ async function crawlWebtoons() {
       const updateDays = [...new Set((pub.length ? pub : wd).filter(Boolean))];
       const finished = !!(t.finish || info?.finished);
       const star = typeof t.starScore === "number" ? t.starScore : 0;
+      const hasRealViews = t.viewCount > 0;
+      const hasRealRating = star > 0;
       // 네이버가 viewCount를 0으로 내리므로, 실순위(order=user/DOWNLOAD)에서 조회수를 역산해
       // 인기 순서를 보존한다. rank 1 ≈ 6천만, rank 200 ≈ 약 100만(연재) — 순위 단조감소 곡선.
       const realRank = t._rankUser; // 연재 인기 실순위(있으면 popular 신호로 사용)
@@ -476,7 +466,9 @@ async function crawlWebtoons() {
           popularityRank: realRank ?? undefined, // 네이버 연재 인기 실순위(1=최상위)
         },
         // 조회수가 실수집이 아니라 실순위 역산 추정이면 ≈ 표기(순서는 실제, 숫자는 추정).
-        statsEstimated: t.viewCount > 0 ? undefined : true,
+        // 별점은 starScore 출처를 별도로 보존해 normalizeStats() 이후에도 합성 4.2를 실별점으로 오인하지 않게 한다.
+        statsEstimated: hasRealViews ? undefined : true,
+        ratingEstimated: hasRealRating ? (hasRealViews ? undefined : false) : true,
         featured: false,
         _originAuthors: originAuthors,
       };
@@ -863,31 +855,6 @@ function clean(t) {
   return rest;
 }
 
-// 모든 작품 stats 정규화 — 어떤 경로(네이버 viewCount=0, 시리즈 공식 언더플로, 병합 누락)로
-// 만들어졌든 화면에 "조회 0"이 노출되지 않도록 보정한다. 실제값(views>0)은 그대로 두고,
-// 보정한 작품만 statsEstimated=true 로 표시해 ≈/추정 배지가 정직하게 붙도록 한다.
-const num = (v) => (Number.isFinite(Number(v)) ? Number(v) : 0);
-function normalizeStats(t, idx) {
-  const s = t.stats || (t.stats = {});
-  if (num(s.views) <= 0) {
-    const jitter = hashInt(t.id || t.slug || t.title || String(idx));
-    const ratingAvg = num(s.ratingAvg) > 0 ? num(s.ratingAvg) : 4.0;
-    // 별점·해시 기반 결정적 추정(평점 높을수록 ↑). 50k~약 3.5M 범위.
-    s.views = Math.max(50_000, Math.round((ratingAvg - 2.8) * 900_000 + (jitter % 1_800_000)));
-    t.statsEstimated = true;
-  }
-  if (num(s.likes) <= 0) s.likes = Math.max(50, Math.round(s.views * 0.04));
-  if (num(s.bookmarks) <= 0) s.bookmarks = s.likes;
-  if (num(s.ratingAvg) <= 0) s.ratingAvg = 4.2;
-  if (num(s.ratingCount) <= 0) s.ratingCount = Math.max(50, Math.round(s.likes * 0.3));
-  if (!Array.isArray(s.ratingDist) || s.ratingDist.length !== 5) s.ratingDist = synthDist(s.ratingAvg, s.ratingCount);
-  if (num(s.trendingScore) <= 0) s.trendingScore = Math.max(35, Math.min(99, 90 - (idx % 60)));
-  if (num(s.completionRate) <= 0) s.completionRate = t.status === "completed" ? 88 : 72;
-  if (num(s.bingeIndex) <= 0) s.bingeIndex = Math.min(96, Math.round(60 + s.ratingAvg * 7));
-  if (typeof s.rankDelta !== "number") s.rankDelta = 0;
-  return t;
-}
-
 async function main() {
   const startedAt = new Date().toISOString();
   log(
@@ -1022,7 +989,7 @@ async function main() {
   ];
   pickFeatured(all);
   // 조회수 0 노출 방지: 전 작품 stats 정규화(실제값 보존, 보정분만 추정 표시).
-  all.forEach((t, i) => normalizeStats(t, i));
+  all.forEach((t, i) => normalizeCrawledStats(t, i));
   const estimatedCount = all.filter((t) => t.statsEstimated).length;
   log(`stats 정규화: ${all.length}편 중 보정(추정 표시) ${estimatedCount}편`);
 

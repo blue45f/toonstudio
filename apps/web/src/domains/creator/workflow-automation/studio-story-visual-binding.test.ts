@@ -228,4 +228,51 @@ describe("Studio story visual binding", () => {
       expect.arrayContaining(["partial-comic-binding", "partial-draw-binding"]),
     );
   });
+
+  it("reports missing comic and draw references when visual IDs are attached", () => {
+    const baseIndex = materializeStudioPanelIdentity(
+      createEmptyStudioIdentityIndex("work:episode-1"),
+      {
+        semanticPanelId: "panel-1",
+        writerPanelId: "writer-panel-1",
+        comicPageId: "comic-page-other",
+        comicPanelId: "comic-panel-1",
+        drawPageId: "draw-page-1",
+        frameElementId: "frame-other",
+        createdAt: NOW,
+      },
+    );
+
+    expect(validateStudioPanelBinding(binding(), baseIndex).map((issue) => issue.code)).toEqual([
+      "missing-comic-reference",
+      "missing-draw-reference",
+    ]);
+
+    const writerOnlyIndex = upsertStudioIdentityLink(
+      createEmptyStudioIdentityIndex("work:episode-1"),
+      {
+        semanticId: "panel-1",
+        kind: "panel",
+        references: [{ domain: "writer-room", entityType: "panel", entityId: "writer-panel-1" }],
+        source: "native",
+        confidence: 1,
+        createdAt: NOW,
+      },
+    );
+    expect(validateStudioPanelBinding({
+      ...binding(),
+      comicPageId: null,
+      comicPanelId: null,
+      drawPageId: null,
+      frameElementId: null,
+    }, writerOnlyIndex)).toEqual([]);
+
+    expect(validateStudioPanelBinding({
+      ...binding(),
+      comicPanelId: "invalid id",
+      frameElementId: "",
+    }, baseIndex).map((issue) => issue.code)).toEqual(
+      expect.arrayContaining(["invalid-binding-id", "missing-comic-reference", "missing-draw-reference"]),
+    );
+  });
 });

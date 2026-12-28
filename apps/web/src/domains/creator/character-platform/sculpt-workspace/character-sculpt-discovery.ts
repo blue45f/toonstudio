@@ -35,25 +35,32 @@ function initials(text: string): string {
   }).join("");
 }
 
+/** 프리셋과 배역 검색에 같은 초성·단어 규칙을 적용한다. 검색어는 목록당 한 번만 나눈다. */
+export function createCharacterSearchMatcher(query: string) {
+  const tokens = normalizeCharacterSearch(query.slice(0, 512)).split(" ").filter(Boolean);
+  if (!tokens.length) return null;
+  return (labels: readonly string[]) => {
+    const fields = labels.map(normalizeCharacterSearch);
+    return tokens.every((token) => /^[\u1100-\u1112]+$/u.test(token)
+      ? fields.some((field) => initials(field).includes(token))
+      : fields.some((field) => field.includes(token)));
+  };
+}
+
 /** AND across query words, OR across fields. Preserves the curated catalog order and identities. */
 export function discoverCharacterEntries<T extends CharacterDiscoveryEntry>(
   entries: readonly T[],
   options: CharacterDiscoveryOptions,
 ): readonly T[] {
-  // Bound work from unusually long pasted queries; this is not fuzzy/AI semantic search.
-  const tokens = normalizeCharacterSearch(options.query.slice(0, 512)).split(" ").filter(Boolean);
+  const matches = createCharacterSearchMatcher(options.query);
   return entries.filter((entry) => {
     if (options.tag !== null && !entry.tags.includes(options.tag)) return false;
     if (options.collection === "favorites" && !options.favorites.has(entry.id)) return false;
     if (options.collection === "selected" && !options.selected.has(entry.id)) return false;
     // Unknown capability is not "fully supported". Partial support remains visibly distinct.
     if (options.onlyAvailable && options.availability.get(entry.id) !== "available") return false;
-    if (tokens.length === 0) return true;
-    const fields = [entry.label, entry.labelEn ?? "", entry.hint, ...entry.keywords,
-      ...entry.tags.flatMap((tag) => [tag, options.tagLabels[tag] ?? ""])].map(normalizeCharacterSearch);
-    return tokens.every((token) => /^[\u1100-\u1112]+$/u.test(token)
-      ? fields.some((field) => initials(field).includes(token))
-      : fields.some((field) => field.includes(token)));
+    return !matches || matches([entry.label, entry.labelEn ?? "", entry.hint, ...entry.keywords,
+      ...entry.tags.flatMap((tag) => [tag, options.tagLabels[tag] ?? ""])]);
   });
 }
 

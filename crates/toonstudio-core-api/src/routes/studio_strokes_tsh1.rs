@@ -115,7 +115,7 @@ impl StudioStrokeTsh1Service {
             let t = verify_and_decode_tsht_tombstone_wire(wire_bytes).map_err(str::to_string)?;
             let scoped = Self::scoped_domain_key(room_id, t.material_domain_id);
             {
-                let mut wal = self.wal_store.lock().map_err(|_| "WAL lock".to_string())?;
+                let mut wal = self.wal_store.lock().map_err(|_| "stroke storage unavailable".to_string())?;
                 wal.append_tombstone(
                     &scoped,
                     t.fencing_epoch,
@@ -123,9 +123,9 @@ impl StudioStrokeTsh1Service {
                     t.actor_id,
                     t.stroke_id,
                 )
-                .map_err(|e| e.to_string())?;
+                .map_err(|_| "stroke tombstone rejected".to_string())?;
                 if let Some(p) = self.wal_path.as_deref() {
-                    wal.flush_to_file(p).map_err(|e| e.to_string())?;
+                    wal.flush_to_file(p).map_err(|_| "stroke storage write failed".to_string())?;
                 }
             }
             let ts = HlcTimestamp {
@@ -187,7 +187,7 @@ impl StudioStrokeTsh1Service {
                 sids.push(sid);
             }
             {
-                let mut wal = self.wal_store.lock().map_err(|_| "WAL lock".to_string())?;
+                let mut wal = self.wal_store.lock().map_err(|_| "stroke storage unavailable".to_string())?;
                 let items: Vec<HlcStrokeBatchItem<'_>> = entries
                     .iter()
                     .enumerate()
@@ -198,9 +198,9 @@ impl StudioStrokeTsh1Service {
                         tsh1_frame: e.tsh1_bytes,
                     })
                     .collect();
-                wal.append_tsh1_batch(&items).map_err(|e| e.to_string())?;
+                wal.append_tsh1_batch(&items).map_err(|_| "stroke batch rejected".to_string())?;
                 if let Some(p) = self.wal_path.as_deref() {
-                    wal.flush_to_file(p).map_err(|e| e.to_string())?;
+                    wal.flush_to_file(p).map_err(|_| "stroke storage write failed".to_string())?;
                 }
             }
             if let Ok(mut shard) = self.room_shards[Self::room_shard_index(room_id)].lock() {
@@ -477,7 +477,7 @@ fn post_strokes(
         let mut wal = service
             .wal_store
             .lock()
-            .map_err(|_| internal_wal_err("stroke WAL lock poisoned"))?;
+            .map_err(|_| internal_wal_err("스트로크 저장소를 일시적으로 사용할 수 없어요."))?;
         let batch_refs: Vec<HlcStrokeBatchItem<'_>> = prepared
             .iter()
             .map(|p| HlcStrokeBatchItem {
@@ -527,7 +527,7 @@ fn post_strokes(
     let (state_version, canonical_digest) = {
         let mut shard = service.room_shards[shard_idx]
             .lock()
-            .map_err(|_| internal_wal_err("CRDT room shard lock poisoned"))?;
+            .map_err(|_| internal_wal_err("스트로크 동기화 상태를 일시적으로 사용할 수 없어요."))?;
         let room = shard
             .entry(room_id.clone())
             .or_insert_with(|| CrdtRoomState::new(1));
@@ -604,7 +604,7 @@ fn get_strokes(
     let canonical_digest = {
         let shard = service.room_shards[shard_idx]
             .lock()
-            .map_err(|_| internal_wal_err("CRDT room shard lock poisoned"))?;
+            .map_err(|_| internal_wal_err("스트로크 동기화 상태를 일시적으로 사용할 수 없어요."))?;
         shard
             .get(&room_id)
             .map(|r| r.kernel.canonical_state_digest_fnv1a64())
@@ -615,7 +615,7 @@ fn get_strokes(
     let wal = service
         .wal_store
         .lock()
-        .map_err(|_| internal_wal_err("stroke WAL lock poisoned"))?;
+        .map_err(|_| internal_wal_err("스트로크 저장소를 일시적으로 사용할 수 없어요."))?;
     let active = wal.scan_active_domain_strokes(&scoped_domain);
 
     if format_mode == "json" {
@@ -647,7 +647,8 @@ fn get_strokes(
         })
         .collect();
     let stroke_count = entries.len();
-    let tshb_bytes = encode_tshb_wire_batch(0, &entries).map_err(internal_wal_err)?;
+    let tshb_bytes = encode_tshb_wire_batch(0, &entries)
+        .map_err(|_| internal_wal_err("스트로크 응답을 생성하지 못했어요."))?;
 
     let mut res = HttpResponse::text(200, "application/octet-stream", tshb_bytes);
     res.set_header("Cache-Control", "private, no-store, max-age=0");
@@ -686,7 +687,7 @@ fn delete_stroke_tombstone(
         let mut wal = service
             .wal_store
             .lock()
-            .map_err(|_| internal_wal_err("stroke WAL lock poisoned"))?;
+            .map_err(|_| internal_wal_err("스트로크 저장소를 일시적으로 사용할 수 없어요."))?;
         wal.append_tombstone(
             &scoped_domain,
             fencing_epoch,
@@ -723,7 +724,7 @@ fn delete_stroke_tombstone(
     let canonical_digest = {
         let mut shard = service.room_shards[shard_idx]
             .lock()
-            .map_err(|_| internal_wal_err("CRDT room shard lock poisoned"))?;
+            .map_err(|_| internal_wal_err("스트로크 동기화 상태를 일시적으로 사용할 수 없어요."))?;
         let room = shard
             .entry(room_id.clone())
             .or_insert_with(|| CrdtRoomState::new(1));

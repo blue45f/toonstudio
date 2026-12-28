@@ -360,4 +360,19 @@ describe("설정 검색", () => {
     expect(relatedDisclosure.open).toBe(false);
     expect(container.querySelector("details details")).toBeNull();
   });
+
+  it("화면 탭에 눈보호 캔버스 여백 톤 전환을 연결하고 문서 루트 속성에 즉시 반영한다", () => {
+    renderSettings("/settings?view=display");
+    const toggle = screen.getByTestId("studio-paper-comfort-toggle");
+    const warmRadio = within(toggle).getByRole("radio", { name: "따뜻한 미색" });
+    const nightRadio = within(toggle).getByRole("radio", { name: "야간 저반사" });
+    const defaultRadio = within(toggle).getByRole("radio", { name: "기본" });
+
+    fireEvent.click(warmRadio);
+    expect(document.documentElement.getAttribute("data-studio-paper-comfort")).toBe("warm-paper");
+    fireEvent.click(nightRadio);
+    expect(document.documentElement.getAttribute("data-studio-paper-comfort")).toBe("night-low-glare");
+    fireEvent.click(defaultRadio);
+    expect(document.documentElement.getAttribute("data-studio-paper-comfort")).toBe("default");
+  });
 });

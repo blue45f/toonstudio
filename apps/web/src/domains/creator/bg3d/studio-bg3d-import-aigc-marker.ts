@@ -81,6 +81,7 @@ export async function persistStudioBg3dVerifiedImportAiUse(
   selection: StudioBg3dImportAiUse | ((record: Bg3dVerifiedStoredRecord) => StudioBg3dImportAiUse),
   signal: AbortSignal,
   isCurrent: () => boolean,
+  canNotify?: () => boolean,
 ): Promise<StudioBg3dImportAiUseStatus> {
   if (records.length === 0) return "skipped";
   if (signal.aborted || !isCurrent()) return "cancelled";
@@ -115,8 +116,10 @@ export async function persistStudioBg3dVerifiedImportAiUse(
       if (!isCurrent() || scope.signal.aborted) {
         return mergeImportWriteStatus(status, "cancelled");
       }
-      status = mergeImportWriteStatus(status,
-        await raceStudioBg3dImportSave(persistStudioBg3dImportedAiUse(group, aiUse, { signal: scope.signal }), scope));
+      const write = persistStudioBg3dImportedAiUse(group, aiUse, {
+        signal: scope.signal, ...(canNotify && { isSessionCurrent: isCurrent, canNotify }),
+      });
+      status = mergeImportWriteStatus(status, await raceStudioBg3dImportSave(write, scope));
     }
     return status;
   } catch (cause) {

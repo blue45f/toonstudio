@@ -7,6 +7,7 @@ import {
   useServiceCapabilityState,
 } from "@/platform/service-capability-state";
 
+import { useMediaQuery } from "@/shared/hooks/use-media-query";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { useServiceStatusSlot, type ServiceStatusSlot } from "@/shared/lib/modal-status-slot";
 import { useOverlayClearance } from "@/shared/lib/overlay-clearance";
@@ -267,9 +268,10 @@ export function ServiceDegradedBanner({ immersive = false }: { immersive?: boole
 }
 
 /**
- * 알림 열(왼쪽 아래)의 맨 아래 칸. 넓은 화면은 왼쪽 아래 모서리에, 휴대폰은 하단 탭 위 기준선에 놓고
+ * 알림 열(왼쪽 아래)의 맨 아래 칸. 넓은 화면은 왼쪽 아래 모서리에, 태블릿 폭(640~767px)은 하단 탭 위 기준선에 놓고
  * 오른쪽 조작 열(⚙·음성 안내·맨 위로)을 비켜 폭을 줄인다.
- * 위에 쌓이는 OST·베타 안내는 이 칩이 게시한 높이(useOverlayClearance)만큼 올라가 서로 가리지 않는다.
+ * 좁은 모바일 화면(<640px)에서는 `/studio/new`의 하단 "바로 그리기" 강조 버튼과 하단 탭바를 절대 가리지 않도록
+ * 상단 헤더 아래 우측 안전 영역으로 옮기고 하단 점유 높이(useOverlayClearance)를 올리지 않는다.
  * 칩은 모든 폭에서 한 줄로 유지한다 — 두 번째 문장까지 보이면 칩이 두 줄·넓어져
  * 첫 화면 본문 카드를 덮는 면적이 커지기 때문이다(보조 설명은 화면 읽기 전용으로 남긴다).
  */
@@ -277,18 +279,21 @@ const WARMUP_CHIP_CLASS = cn(
   "pointer-events-none fixed left-4 z-[90] flex w-max items-center gap-2.5 border border-line bg-panel text-sm text-fg-2 shadow-md",
   "bottom-[calc(max(1rem,var(--immersive-dock-clearance,0px),calc(var(--studio-mobile-dock-measured-height,0px)+0.75rem))+env(safe-area-inset-bottom))] max-w-[min(24rem,calc(100vw-2rem))] rounded-2xl px-4 py-2",
   "max-md:bottom-[max(var(--site-float-base),calc(var(--immersive-dock-clearance,0px)+env(safe-area-inset-bottom)),calc(var(--studio-mobile-dock-measured-height,0px)+0.75rem+env(safe-area-inset-bottom)))] max-md:left-3 max-md:max-w-[calc(100vw-0.75rem-max(0.75rem,var(--site-float-column)))] max-md:rounded-[1.25rem] max-md:px-3",
+  "max-sm:top-[calc(max(var(--site-header-height,3.75rem),var(--layout-workspace-topbar,4rem))+0.5rem+env(safe-area-inset-top))] max-sm:right-3 max-sm:bottom-auto max-sm:left-auto max-sm:max-w-[calc(100vw-1.5rem)] max-sm:rounded-full max-sm:px-3 max-sm:py-1.5 max-sm:text-xs",
 );
 
 /**
  * 연결 준비 중임을 알리는 안내.
  * 일반 페이지는 본문 위 일반 문서 흐름(page-inline)에 컴팩트한 상태 점과 한 줄 안내를 배치해
  * `/studio` 등 자체 상단바 우상단 인증 버튼과의 겹침·포인터 가로채기를 원천 차단한다.
- * 몰입 화면에서는 기존 한 줄 칩과 모달 상태 자리를 유지한다.
+ * 몰입 화면에서는 640px 미만 모바일에서 상단 헤더 아래 우측에, 640px 이상에서는 좌하단 한 줄 칩으로 유지한다.
  */
 function ServiceWarmupNotice({ immersive }: { readonly immersive: boolean }) {
   const bt = useBilingual(COPY_SCOPE);
   const chipRef = useRef<HTMLDivElement>(null);
-  useOverlayClearance(chipRef, immersive);
+  const narrowViewport = useMediaQuery("(max-width: 639px)");
+  // 640px 미만에서는 상단 헤더 아래에 놓이므로 하단 플로팅 스택 여백을 밀어 올리지 않는다.
+  useOverlayClearance(chipRef, immersive && !narrowViewport);
   return (
     <div
       ref={chipRef}
@@ -304,7 +309,7 @@ function ServiceWarmupNotice({ immersive }: { readonly immersive: boolean }) {
         aria-hidden="true"
         className="size-1.5 shrink-0 rounded-full bg-fg-3/70"
       />
-      <span className="min-w-0 break-keep">
+      <span className="min-w-0 break-keep [word-break:keep-all]">
         <strong className="font-normal text-fg-2">{bt("온라인 기능을 연결하는 중이에요.", "Connecting online features.")}</strong>{" "}
         <span className="sr-only">{bt("탐색과 로컬 작업은 지금 바로 할 수 있어요.", "You can browse and work locally right now.")}</span>
       </span>

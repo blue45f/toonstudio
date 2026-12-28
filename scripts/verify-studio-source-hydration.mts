@@ -8,6 +8,7 @@ import { pathToFileURL } from "node:url";
 import { chromium, type Browser } from "playwright";
 
 import { DIST_DIR } from "./lib/repo-paths.mjs";
+import { ensureStudioFullTools } from "./lib/studio-drawing-readiness";
 import { findFreePort, spawnVitePreview, stopChildProcess, waitForServer } from "./lib/studio-verify-preview-harness.mjs";
 
 const OUTPUT = process.env.TOONSPECTRUM_VERIFY_DIR ?? join(tmpdir(), "studio-source-hydration");
@@ -107,6 +108,17 @@ async function verifyCase(browser: Browser, origin: string, scenario: RecoveryCa
       }
       await route.fulfill({ status: 404, json: { message: "Private draft is not public" } });
     });
+    await page.route(`**/api/creator/works/${WORK_ID}/scoped-write`, async (route) => {
+      if (scenario === "guest-public") {
+        await route.fulfill({ status: 403, json: { message: "Read-only guest" } });
+        return;
+      }
+      await route.fulfill({ json: {
+        version: 1, workId: WORK_ID, policyVersion: 1,
+        canManage: true, fullEdit: true, scopedWrite: false,
+        targets: [], grants: [], ownedEntities: [],
+      } });
+    });
     await page.route(`**/api/creator/works/${WORK_ID}/team/document`, async (route) => {
       trace("private-source-route");
       sourceRequests += 1;
@@ -161,6 +173,8 @@ async function verifyCase(browser: Browser, origin: string, scenario: RecoveryCa
       }
     }
     if (scenario !== "forbidden" && scenario !== "malformed") {
+      await page.locator('html[data-studio-canvas-focus-mode] [data-studio-editor="true"]').waitFor({ state: "visible", timeout: 60_000 });
+      await ensureStudioFullTools(page, 15_000);
       await page.getByRole("heading", { name: TITLE, exact: true }).waitFor({ timeout: 60_000 });
       assert.equal(await page.getByText("원고를 열지 못했어요", { exact: true }).count(), 0);
       await page.keyboard.press("b");

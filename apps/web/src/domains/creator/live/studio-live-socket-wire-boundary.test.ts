@@ -58,15 +58,17 @@ describe("studio live socket wire ownership boundary", () => {
       moduleImports("./studio-live-socket-transport-crdt.ts"),
     ];
 
-    // 2026-08-21 intentional change: the Socket.IO connection factory (endpoint resolution,
-    // `io(...)` construction, realtime purpose routing, default injectables) moved to
-    // `studio-live-socket-connection-factory.ts`. The boundary still holds — one module owns the
-    // socket.io-client dependency and the transport reaches it only through that module.
+    // The native EIO4/SIO5 WebSocket client lives in `studio-live-native-socket.ts` and the
+    // transport reaches it only through `studio-live-socket-connection-factory.ts` without
+    // pulling `socket.io-client` into the browser runtime graph.
     const connectionFactory = moduleImports(
       "./studio-live-socket-connection-factory.ts",
     );
+    const nativeSocket = moduleImports("./studio-live-native-socket.ts");
 
-    expect(connectionFactory.specifiers).toContain("socket.io-client");
+    expect(connectionFactory.specifiers).not.toContain("socket.io-client");
+    expect(connectionFactory.specifiers).toContain("./studio-live-native-socket");
+    expect(nativeSocket.specifiers).not.toContain("socket.io-client");
     expect(transport.specifiers).toContain("./studio-live-socket-connection-factory");
     for (const mod of family) {
       expect(mod.specifiers).not.toContain("socket.io-client");

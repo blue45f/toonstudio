@@ -1,5 +1,6 @@
 import { clone } from "three/examples/jsm/utils/SkeletonUtils.js";
 
+import { normalizedRotation } from "../contracts/studio-bg3d-scene-document-primitives";
 import { resolveStudio3dUploadLimitPolicy } from "../import-safety/studio-3d-upload-limit-policy";
 import { createBgCustomModelInstance, type BgCustomModelInstance } from "../workspace/background-3d-model";
 import type {
@@ -36,6 +37,7 @@ import { planImportedArmRest } from "./studio-stage-imported-arm-rest";
 import { buildStageActingHandOverrides } from "./studio-stage-acting-hand";
 import type { StudioStageInitialCamera } from "./studio-bg3d-stage-import";
 import { placeStageImport, projectStageFloorSize, type StageImportLayout } from "./studio-stage-scene-offset";
+import { WEBTOON_STAGE_SCENES, webtoonStageModel } from "./studio-stage-webtoon-scenes";
 
 interface AdditionalPropPlacement {
   readonly position: readonly [number, number, number];
@@ -48,6 +50,8 @@ export interface StudioBg3dImportPlacement {
   /** AI 도구에서 받은 모델은 입력 경로를 보존하고 원본 반출 권리는 별도 확인한다. */
   readonly source?: "studio-generated" | "user-file";
   readonly classification?: StudioGeneric3dClassification;
+  /** 장면 카드의 묶음을 확인한 소품에만 전달한다. 실제 소속은 배치가 끝난 인스턴스에 기록한다. */
+  readonly stageSceneId?: string;
   /** 빈 장면에서 단독 배역을 고른 순간 허용된 첫 구도 요청. 원고에는 카메라 결과만 기록한다. */
   readonly frameFirstActor?: true;
   /** 함께 배치하는 두 배역만 상대 눈높이에 맞춘다. 카메라를 고정해도 유지한다. */
@@ -120,6 +124,12 @@ export function snapshotStudioBg3dImportPlacements(
 ): StudioBg3dImportPlacements {
   const pairCount = placements.filter(item => item?.mutualGaze).length;
   return placements.map((placement, index) => {
+    if (placement?.stageSceneId !== undefined && (formats[index] !== "glb" || placement.classification !== "prop"
+      || placement.source || placement.stageLayout || placement.gripTarget || placement.additionalPlacements
+      || placement.relaxedPose || placement.poseId || !validPosition(placement.position)
+      || !WEBTOON_STAGE_SCENES.some(scene => scene.id === placement.stageSceneId))) {
+      throw new StudioBg3dModelMetricPolicyError();
+    }
     if (placement?.mutualGaze !== undefined && (placement.mutualGaze !== true || pairCount !== 2
       || formats[index] !== "glb" || placement.classification !== "character"
       || placement.source || !placement.position || !validPosition(placement.position) || !placement.poseId
@@ -230,6 +240,7 @@ export function planStudioBg3dImportPlacements(
     }
     byFile.set(file, {
       ...(options?.source && { source: options.source }),
+      ...(options?.stageSceneId !== undefined && { stageSceneId: options.stageSceneId }),
       ...(options?.yawOffsetRadians !== undefined && { yawOffsetRadians: options.yawOffsetRadians }),
       ...(options?.frameFirstActor !== undefined && { frameFirstActor: options.frameFirstActor }),
       ...(options?.mutualGaze !== undefined && { mutualGaze: options.mutualGaze }),
@@ -320,6 +331,25 @@ type PlacementCache = Pick<StudioBg3dModelRootCacheEntry, "root" | "normalizatio
   readonly animations?: StudioBg3dModelRootCacheEntry["animations"];
   readonly record?: Pick<StudioBg3dModelRootCacheEntry["record"], "contentHash">;
 };
+
+/** 배치 계획과 실제로 디코딩한 GLB가 같은 장면의 소품일 때만 최초 좌표를 보관한다. */
+function recordStageProp(model: BgCustomModelInstance, placement: StudioBg3dImportPlacement, cached: PlacementCache): BgCustomModelInstance {
+  const { stageSceneId: sceneId } = placement;
+  if (!sceneId || !cached.record || placement.classification !== "prop" || placement.source || placement.stageLayout
+    || placement.additionalPlacements || placement.gripTarget) return model;
+  const scene = WEBTOON_STAGE_SCENES.find(item => item.id === sceneId);
+  const matches = scene?.members.some(member => (["desktop", "mobile"] as const).some(profile => {
+    const entry = webtoonStageModel(member.model, profile);
+    return entry.kind === "stage-prop" && cached.record?.contentHash === "sha256:" + entry.sha256;
+  }));
+  if (!matches) return model;
+  // 배경 방향과 소품의 원래 각도를 합치면 ±π를 넘을 수 있다. 저장·복원과 같은 범위로 두 좌표를 맞춘다.
+  const rotation = normalizedRotation(model.rotation);
+  const stagePlacement = {
+    ownerId: model.id, sceneId, position: [...model.position] as const, rotation, scale: [...model.scale] as const,
+  };
+  return { ...model, rotation: [...rotation], stagePlacement };
+}
 
 /** 한 번 검사한 원본의 경계와 바닥 중심을 공유하되 선택·편집 대상은 각각 새로 만든다. */
 export function createStudioBg3dImportedInstances(
@@ -419,7 +449,7 @@ export function placeStudioBg3dImportedModel(
   const placed: BgCustomModelInstance = {
     ...instance, position, rotation: [0, yaw, 0], scale: copyStudioBg3dMetricInstanceScale([scale, scale, scale]),
   };
-  if (!placement.relaxedPose && !placement.poseId) return placed;
+  if (!placement.relaxedPose && !placement.poseId) return recordStageProp(placed, placement, cached);
   const poseId = placement.poseId ?? "relaxed-stand";
   const preset = STUDIO_STAGE_ACTING_POSE_PRESETS.find(candidate => candidate.id === poseId);
   if (!preset || !cached.joints.length) {

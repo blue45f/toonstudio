@@ -34,7 +34,7 @@ const PERSISTENT_RAIL_TOOLS = [
   IMAGE_RAIL_ENTRY.railLabel,
 ] as const;
 
-/** More uses catalogue names; the exposed rail also preserves its shortcut suffix. */
+/** More uses catalogue names; the exposed rail also preserves its shortcut suffix or active action label. */
 export const OPTIONAL_RAIL_TOOLS = [
   { id: "eyedropper", moreLabel: "색 가져오기", railLabel: "색 가져오기 (I / Alt+클릭)" },
   { id: "bubble", moreLabel: "말풍선", railLabel: "말풍선" },
@@ -89,7 +89,7 @@ export async function assertRailTools(page: Page): Promise<string[]> {
       }
       const exposedLabel = await tool.getAttribute("aria-label") ?? (await tool.innerText()).trim();
       if (exposedLabel !== railLabel) {
-        failures.push(`좌측 레일 추가 도구 라벨 불일치: ${railLabel} / 실제: ${exposedLabel ?? "없음"}`);
+        failures.push(`좌측 레일 추가 도구 라벨 불일치: ${railLabel} / 실제: ${exposedLabel}`);
       }
     } catch (error) {
       failures.push(

@@ -3,6 +3,9 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { useI18n } from "@/shared/lib/i18n";
+import { DICT, getI18nRuntimeTranslationSourceKeys } from "@/shared/lib/i18n-dictionary";
+
 import { STUDIO_CHECKPOINT_LIMIT, type StudioCheckpoint } from "../studio-checkpoints";
 import { parseStudioProjectFile, type StudioProjectFile } from "../project/project-file";
 import { diffStudioProjectRevisions } from "../workspace/revision-diff";
@@ -409,5 +412,177 @@ describe("StudioCheckpointPanel · 저장 기록 이해 및 안전한 복구 선
     );
     expect(screen.getByTestId("studio-session-resume-bar").textContent).toContain("2컷");
     expect(window.localStorage.getItem("toonstudio-studio-session-resume:local-studio-work")).toBeNull();
+  });
+
+  it("필름스트립 스냅샷이 2개 이상이면 각 카드의 비교 버튼으로 나란히·슬라이더 시각 비교를 열고 원클릭 복원한다", () => {
+    const cpOlder: StudioCheckpoint = {
+      id: "cp-old",
+      name: "1화 스케치",
+      createdAt: "2026-11-10T10:00:00.000Z",
+      payload: {
+        version: 2,
+        title: "1화 스케치",
+        currentPageId: "page-1",
+        pagesList: [
+          {
+            id: "page-1",
+            name: "1컷 오프닝",
+            bg: "#ffffff",
+            bgGrad: null,
+            canvasH: 1800,
+            elements: [
+              { id: "el-frame", type: "frame", x: 30, y: 30, width: 640, height: 480 },
+              { id: "el-text", type: "text", text: "초안 대사", x: 60, y: 80, width: 240, height: 60 },
+            ],
+          },
+        ],
+      },
+    };
+    const cpLatest: StudioCheckpoint = {
+      id: "cp-latest",
+      name: "1화 선화 완료",
+      createdAt: "2026-11-10T11:00:00.000Z",
+      payload: {
+        version: 2,
+        title: "1화 선화 완료",
+        currentPageId: "page-1",
+        pagesList: [
+          {
+            id: "page-1",
+            name: "1컷 오프닝",
+            bg: "#ffffff",
+            bgGrad: null,
+            canvasH: 1800,
+            elements: [
+              { id: "el-frame", type: "frame", x: 30, y: 30, width: 640, height: 480 },
+              { id: "el-text", type: "text", text: "수정된 대사", x: 120, y: 80, width: 240, height: 60 },
+              { id: "el-stroke", type: "draw", points: [40, 200, 180, 260, 320, 220] },
+            ],
+          },
+        ],
+      },
+    };
+
+    const props = baseProps({ checkpoints: [cpLatest, cpOlder] });
+    const { rerender } = render(<StudioCheckpointPanel {...props} />);
+
+    const strip = screen.getByTestId("studio-history-filmstrip");
+    const olderCompareBtn = within(strip).getByTestId("filmstrip-compare-cp-old");
+    const latestCompareBtn = within(strip).getByTestId("filmstrip-compare-cp-latest");
+    expect(olderCompareBtn.className).toContain("min-h-11");
+    expect(latestCompareBtn.className).toContain("min-h-11");
+
+    // 최신 카드의 비교 버튼을 누르면 직전 스냅샷(cp-old)과 선택 스냅샷(cp-latest)을 시각 비교한다.
+    fireEvent.click(latestCompareBtn);
+    const compareView = screen.getByTestId("studio-revision-compare");
+    const visualSection = within(compareView).getByTestId("studio-revision-visual-compare");
+    expect(visualSection.textContent).toContain("기준 · 1화 스케치");
+    expect(visualSection.textContent).toContain("선택 · 1화 선화 완료");
+    expect(visualSection.textContent).toContain("요소 2 → 3");
+    expect(within(compareView).getByTestId("studio-revision-visual-side-by-side")).toBeTruthy();
+
+    // 슬라이더 모드로 전환하고 위치를 조정한다.
+    fireEvent.click(within(visualSection).getByRole("radio", { name: "슬라이더" }));
+    const slider = within(visualSection).getByRole("slider", { name: "전후 시각 비교 슬라이더" }) as HTMLInputElement;
+    expect(slider.value).toBe("50");
+    fireEvent.change(slider, { target: { value: "72" } });
+    expect(slider.value).toBe("72");
+    expect(within(visualSection).getByTestId("studio-revision-visual-slider-before").getAttribute("style")).toMatch(/inset\(0(?:px)? 28% 0(?:px)? 0(?:px)?\)/u);
+
+    // 원클릭 복원을 누르면 선택한 체크포인트로 바로 onRestore를 호출한다.
+    fireEvent.click(within(compareView).getByRole("button", { name: /이 시점 복원/u }));
+    expect(props.onRestore).toHaveBeenCalledWith(cpLatest);
+
+    // 로컬 복원이 실패하면 시각 비교 화면을 유지한 채 오류 알림을 표시한다.
+    rerender(<StudioCheckpointPanel {...props} error="복원할 원본 데이터를 읽지 못했어요." />);
+    expect(screen.getByTestId("studio-revision-compare")).toBeTruthy();
+    expect(screen.getByRole("alert").textContent).toContain("복원할 원본 데이터를 읽지 못했어요.");
+    rerender(<StudioCheckpointPanel {...props} />);
+
+    // Esc로 비교 화면만 닫히고 패널 전체는 유지된다.
+    fireEvent.keyDown(window, { key: "Escape" });
+    expect(props.onClose).not.toHaveBeenCalled();
+    expect(screen.queryByTestId("studio-revision-compare")).toBeNull();
+    expect(screen.getByTestId("studio-history-filmstrip")).toBeTruthy();
+
+    // 스냅샷이 1개뿐이면 필름스트립에 비교 버튼이 표시되지 않는다.
+    rerender(<StudioCheckpointPanel {...baseProps({ checkpoints: [cpLatest] })} />);
+    expect(screen.queryByTestId("filmstrip-compare-cp-latest")).toBeNull();
+  });
+
+  it("영어 화면에서 로컬 시각 비교 영역과 호출부 문구를 모두 영어로 표시한다", () => {
+    const cpOlder: StudioCheckpoint = {
+      id: "cp-en-old",
+      name: "Ep 1 Sketch",
+      createdAt: "2026-11-10T10:00:00.000Z",
+      payload: syntheticProject("Ep 1 Sketch", "Old line"),
+    };
+    const cpLatest: StudioCheckpoint = {
+      id: "cp-en-new",
+      name: "Ep 1 Ink",
+      createdAt: "2026-11-10T11:00:00.000Z",
+      payload: syntheticProject("Ep 1 Ink", "New line"),
+    };
+    useI18n.setState({ lang: "en" });
+    try {
+      render(<StudioCheckpointPanel {...baseProps({ checkpoints: [cpLatest, cpOlder] })} />);
+      const strip = screen.getByTestId("studio-history-filmstrip");
+      fireEvent.click(within(strip).getByTestId("filmstrip-compare-cp-en-new"));
+
+      const compareView = screen.getByTestId("studio-revision-compare");
+      const visualSection = within(compareView).getByTestId("studio-revision-visual-compare");
+      expect(compareView.getAttribute("aria-label")).toBe("Checkpoint visual comparison and change review");
+      expect(compareView.textContent).toContain("Review changes");
+      expect(compareView.textContent).toContain("Base: Ep 1 Sketch ↔ Selected: Ep 1 Ink");
+      expect(compareView.textContent).toContain("Restore checkpoint");
+      expect(within(compareView).getByRole("button", { name: "Back to checkpoints" })).toBeTruthy();
+      expect(visualSection.getAttribute("aria-label")).toBe("Snapshot visual comparison");
+      expect(visualSection.textContent).toContain("Visual comparison");
+      expect(visualSection.textContent).toContain("Base · Ep 1 Sketch");
+      expect(visualSection.textContent).toContain("Selected · Ep 1 Ink");
+      expect(visualSection.textContent).not.toMatch(/[가-힣]/u);
+
+      fireEvent.click(within(visualSection).getByRole("radio", { name: "Slider" }));
+      const slider = within(visualSection).getByRole("slider", { name: "Before and after visual comparison slider" });
+      expect(slider.getAttribute("aria-valuetext")).toBe("Base 50% · Selected 50%");
+      expect(visualSection.textContent).toContain("Split position");
+      expect(visualSection.textContent).not.toMatch(/[가-힣]/u);
+    } finally {
+      useI18n.setState({ lang: "ko" });
+    }
+  });
+
+  it("로컬 저장 기록 이름을 전역 번역 원문에 등록하지 않고 플레이스홀더 번역 뒤에만 삽입한다", () => {
+    const privateBase = "PRIVATE_DRAFT_BASE_4257";
+    const privateTarget = "PRIVATE_DRAFT_TARGET_4257";
+    const cpOlder: StudioCheckpoint = {
+      id: "cp-priv-old",
+      name: privateBase,
+      createdAt: "2026-11-10T10:00:00.000Z",
+      payload: syntheticProject(privateBase, "Old line"),
+    };
+    const cpLatest: StudioCheckpoint = {
+      id: "cp-priv-new",
+      name: privateTarget,
+      createdAt: "2026-11-10T11:00:00.000Z",
+      payload: syntheticProject(privateTarget, "New line"),
+    };
+    useI18n.setState({ lang: "en" });
+    try {
+      render(<StudioCheckpointPanel {...baseProps({ checkpoints: [cpLatest, cpOlder] })} />);
+      fireEvent.click(within(screen.getByTestId("studio-history-filmstrip")).getByTestId("filmstrip-compare-cp-priv-new"));
+
+      const compareView = screen.getByTestId("studio-revision-compare");
+      expect(compareView.textContent).toContain(`Base: ${privateBase} ↔ Selected: ${privateTarget}`);
+      expect(screen.getByRole("tabpanel", { name: `${privateTarget} visual comparison` })).toBeTruthy();
+
+      const registeredValues = getI18nRuntimeTranslationSourceKeys().flatMap((key) => [
+        DICT.ko?.[key] ?? "",
+        DICT.en?.[key] ?? "",
+      ]);
+      expect(registeredValues.some((value) => value.includes(privateBase) || value.includes(privateTarget))).toBe(false);
+    } finally {
+      useI18n.setState({ lang: "ko" });
+    }
   });
 });

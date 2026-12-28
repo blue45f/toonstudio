@@ -31,7 +31,7 @@ import type {
 import type { ReadState, Title } from "@/shared/lib/types";
 
 import { withCsrfProtection } from "@/shared/lib/csrf";
-import { statsAreEstimated } from "@/shared/lib/estimate";
+import { ratingIsEstimated } from "@/shared/lib/estimate";
 import { genreColor, spectrumGradient } from "@/shared/lib/genre-color";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { useApp, useHydrated } from "@/shared/lib/store";
@@ -371,7 +371,7 @@ export function LibraryView({
                             <span className="numeral text-sm text-accent">{r.toFixed(1)}</span>
                           </span>
                           <span className="text-xs text-fg-3">
-                            평균 {statsAreEstimated(t) ? "≈" : ""}
+                            평균 {ratingIsEstimated(t) ? "≈" : ""}
                             {t.stats.ratingAvg.toFixed(1)}
                           </span>
                         </div>
@@ -544,7 +544,7 @@ export function LibraryView({
                             <span className="min-w-0 flex-1 truncate text-sm font-medium text-fg group-hover:text-accent">
                               {t.title}
                             </span>
-                            <RatingInline value={t.stats.ratingAvg} estimated={statsAreEstimated(t)} size="xs" />
+                            <RatingInline value={t.stats.ratingAvg} estimated={ratingIsEstimated(t)} size="xs" />
                           </Link>
                         ))}
                       </div>

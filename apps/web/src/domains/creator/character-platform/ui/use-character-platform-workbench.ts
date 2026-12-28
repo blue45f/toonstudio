@@ -46,6 +46,7 @@ import { characterGarmentLookKey } from "../../contracts/character-document/char
 import { characterEyeHighlightLookKey } from "../../contracts/character-document/character-eye-highlight";
 import { useCharacterEyeHighlightRuntime } from "../runtime/use-character-eye-highlight-runtime";
 import { useCharacterDocumentHostRuntime } from "./use-character-document-host-runtime";
+import { projectCharacterHostFingerBones } from "../runtime/character-finger-authoring-projection";
 import { captureCharacterPoseRuntimeV3, readCharacterPoseRuntimeSource, type CharacterPoseRuntimeSource } from "../pose-document/character-pose-runtime-adapter";
 import { isStudioHumanoidBoneName } from "../../vrm/humanoid-bones";
 import { STUDIO_VRM_BASE_ROTATION_Y_KEY } from "../../vrm/studio-vrm-asset-runtime";
@@ -326,6 +327,7 @@ export function useCharacterPlatformWorkbench(
 
   const rawBaseYaw: unknown = h.vrm?.scene?.userData?.[STUDIO_VRM_BASE_ROTATION_Y_KEY];
   const modelBaseYaw = typeof rawBaseYaw === "number" && Number.isFinite(rawBaseYaw) ? rawBaseYaw : 0;
+  const authoredFingers = useMemo(() => projectCharacterHostFingerBones(h.vrm, h.fingerEdits), [h.vrm, h.fingerEdits]);
   const documentV3Projection = useMemo(() => {
     const migrated = migrateCharacterDocumentV2ToV3(document);
     const runtime = readCharacterPoseRuntimeSource(h.vrm);
@@ -350,14 +352,14 @@ export function useCharacterPlatformWorkbench(
             .map(([key, value]) => [`hair.${key}`, value])) } } : {}) } },
       pose: {
         ...migrated.pose,
-        bones: { ...captured.bones, ...quaternionBones(customBones(h.customBones, runtime)) },
+        bones: { ...captured.bones, ...quaternionBones(customBones(h.customBones, runtime)), ...authoredFingers },
         root: {
           position: [translations?.[0] ?? captured.root.position[0], typeof h.customYOffset === "number" && Number.isFinite(h.customYOffset) ? h.customYOffset : captured.root.position[1], translations?.[2] ?? captured.root.position[2]],
           rotation: [rotation[0], rotation[1], rotation[2], rotation[3]],
         },
       },
     });
-  }, [document, h.avatarForgeState, h.vrm, h.customBones, h.customYOffset, h.poseTranslations, h.bodyRotation, modelBaseYaw, h.wardrobeState, h.costumeState, binding.snapshot.eyeHighlight]);
+  }, [document, authoredFingers, h.avatarForgeState, h.vrm, h.customBones, h.customYOffset, h.poseTranslations, h.bodyRotation, modelBaseYaw, h.wardrobeState, h.costumeState, binding.snapshot.eyeHighlight]);
   const sourceFingerprint = useMemo(() => JSON.stringify({
     model: documentV3Projection.model,
     compatibility: documentV3Projection.compatibility,
@@ -381,11 +383,13 @@ export function useCharacterPlatformWorkbench(
       enabled: !options.documentAuthority || (h.status === "ready" && Boolean(h.vrm)),
       initializeDocument: async (initial) => validateCharacterDocumentV3({
         ...initial,
-        surfaceInk: await loadCharacterSurfaceInkDocument(initial.model.assetId),
+        surfaceInk: await loadCharacterSurfaceInkDocument(
+          initial.documentId.trim().length > 0 ? initial.documentId : initial.model.assetId,
+        ),
       }),
     },
   );
-  const documentBinding = useCharacterDocumentBinding(binding, authoring, h);
+  const documentBinding = useCharacterDocumentBinding(binding, authoring, h, options.placementScene?.pose.fingerOverrides);
   const uiBinding = options.documentAuthority ? documentBinding : binding;
   const authorityDocument = characterDocumentCompatibilityView(authoring.snapshot.document);
   const documentV3 = authoring.snapshot.previewDocument ?? authoring.snapshot.document;
@@ -394,6 +398,7 @@ export function useCharacterPlatformWorkbench(
   const surfaceInk = useCharacterSurfaceInkRuntime({
     h,
     modelKey: modelId,
+    storageKey: documentV3.documentId,
     revisionKey: JSON.stringify([documentV3.recipe, documentV3.deformation]),
     authoringDocument: documentV3.surfaceInk,
     readAuthoringSnapshot: authoring.authority.getSnapshot,

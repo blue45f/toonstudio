@@ -3,10 +3,14 @@ import { Euler, MathUtils, Matrix4, Quaternion, Vector3, type Object3D } from "t
 import type { BgCustomModelInstance } from "../workspace/background-3d-model";
 import { normalizeStudioBg3dPoseLayer, type StudioBg3dPoseLayer } from "./studio-bg3d-scene-document";
 import { coneGripShape, coneRadius, StageConeGrip } from "./studio-stage-cone-grip";
-import type { StageGripKind as Kind } from "./studio-stage-grip-shapes";
-import { handAxes, handDigits as digits, projectToHand as project, readStageGripRig, type StageGripRig as Rig } from "./studio-stage-grip-rig";
+import type { StageGripKind } from "./studio-stage-grip-shapes";
+import {
+  aim, basis, expand, handAxes, handDigits as digits, projectToHand as project, readStageGripRig, setJoint, type StageGripRig as Rig,
+} from "./studio-stage-grip-rig";
 import { crossesStagePhoneFace, fitStagePhoneContact } from "./studio-stage-phone-contact";
+import { fitSatchelGrip } from "./studio-stage-satchel-grip";
 
+type Kind = Exclude<StageGripKind, "satchel">;
 type Side = "left" | "right";
 type Axes = { forward: Vector3; across: Vector3; normal: Vector3 };
 type PoseChange = StudioBg3dPoseLayer["joints"][number];
@@ -28,33 +32,8 @@ function handleRadius(height: number) {
   return MathUtils.clamp(bouquetRadius + (height - grips.bouquet.height) * 0.036, 0.028, 0.032);
 }
 
-function basis(forward: Vector3, normal: Vector3) {
-  const x = forward.clone().normalize();
-  const z = x.clone().cross(normal).normalize();
-  if (z.lengthSq() < 0.99) throw new Error("손바닥 방향을 확인할 수 없어요.");
-  return new Quaternion().setFromRotationMatrix(new Matrix4().makeBasis(x, z.clone().cross(x), z));
-}
-
-function aim(previous: Quaternion, from: Vector3, to: Vector3) {
-  const current = from.clone().applyQuaternion(previous).normalize();
-  return new Quaternion().setFromUnitVectors(current, to.clone().normalize()).multiply(previous);
-}
-
-function expand(v: Vector3, axes: Axes) {
-  return axes.forward.clone().multiplyScalar(v.x).addScaledVector(axes.across, v.y).addScaledVector(axes.normal, v.z);
-}
-
 type Arm = Rig[Side];
 type Joint = Arm["wrist"];
-
-/** 현재 몸통의 회전은 유지한다. 손의 절대 방향을 뼈의 기준 회전에 더할 로컬 회전으로 변환한다. */
-function setJoint(changes: PoseChange[], joint: Joint, delta: Quaternion) {
-  const parent = joint.bone.parent;
-  if (!parent) throw new Error("팔과 몸통이 연결되어 있지 않아요.");
-  const local = parent.getWorldQuaternion(new Quaternion()).invert().multiply(delta).multiply(joint.rotation).normalize();
-  joint.bone.quaternion.copy(local);
-  changes.push({ jointKey: joint.key, rotationOffset: joint.local.clone().invert().multiply(local).normalize().toArray() });
-}
 
 function targetArm(changes: PoseChange[], arm: Arm, kind: Kind) {
   const { shoulder, elbow, wrist, sign } = arm;
@@ -687,9 +666,57 @@ function lowerRaisedThumb(
   ]);
 }
 
+function fitUprightGrip(rig: Rig, arm: Arm, scale: number, kept: PoseChange[], kind: Kind) {
+  const changes: PoseChange[] = [];
+  const { hand, axes } = targetArm(changes, arm, kind);
+  const phone = kind === "phone";
+  const shape = grips[kind];
+  const center = arm.palmAnchor.clone();
+  center.x *= shape.reach;
+  center.z += scale * shape.depth;
+  const cone = kind === "cone" ? new StageConeGrip(arm, scale, center) : undefined;
+  const widths = [cone ? 0.011 : 0.015, 0.01, 0.009, 0.009, kind === "bouquet" ? 0.006 : 0.008];
+  const fingers: PoseChange[] = [];
+  let indexTurn = 0;
+  const pose = { enabled: true, weight: 1, joints: [...kept, ...changes] };
+  // 실제로 변형된 손과 소품 표면의 간격으로 손가락마다 감싸는 반경을 보정한다.
+  const passes = cone ? 6 : 4;
+  for (let pass = 0; pass < passes; pass++) {
+    fingers.length = 0;
+    indexTurn = grip(fingers, arm, hand, axes, center, kind, scale, widths, cone);
+    pose.joints = [...kept, ...changes, ...fingers];
+    rig.controller.applyFromRestPose(pose);
+    rig.copy.updateMatrixWorld(true);
+    if (pass === passes - 1) break;
+    const gaps = measureContact(rig, arm, axes, center, scale, kind, undefined, undefined, cone);
+    if (!cone && gaps.every(d => d > -0.0015 && d < 0.004)) break;
+    // 컵이 엄지와 검지의 뿌리에 파고들 때는 손바닥에서 최대 8mm까지 떨어질 수 있다.
+    const palmGap = cone ? cone.adjust(gaps, scale, center) : phone ? gaps[0]
+      : Math.min(gaps[0], Math.max(Math.min(...gaps) + 0.0012, gaps[0] - 0.008));
+    if (palmGap === null) break;
+    center.z -= MathUtils.clamp(palmGap, -0.006, 0.003) * 0.8;
+    widths.forEach((width, i) => {
+      widths[i] = MathUtils.clamp(width - MathUtils.clamp(gaps[i + 1], -0.005, 0.003) * 0.8, cone && i === 0 ? 0.003 : 0.005, 0.022);
+    });
+  }
+  const phoneTurn = new Quaternion();
+  if (kind === "cup" || kind === "phone") pose.joints = refineContact(rig, arm, axes, center, scale, kind, pose.joints, phoneTurn, indexTurn);
+  if (phone) pose.joints = lowerRaisedThumb(rig, arm, axes, center, scale, phoneTurn, pose.joints);
+  const wrist = arm.wrist.bone.getWorldPosition(new Vector3());
+  const tilt = new Quaternion();
+  if (phone) {
+    const screen = new Matrix4().makeBasis(axes.forward.clone().multiplyScalar(arm.sign), axes.across, axes.normal);
+    tilt.multiply(new Quaternion().setFromRotationMatrix(screen)).multiply(phoneTurn);
+  } else if (kind === "bouquet") {
+    tilt.multiply(new Quaternion().setFromUnitVectors(up, axes.across));
+  }
+  const position = wrist.add(expand(center, axes)).addScaledVector(up.clone().applyQuaternion(tilt), -scale * shape.height);
+  return { position, tilt, joints: pose.joints };
+}
+
 /** 피벗이 바닥인 카탈로그 소품을 선택한 손에 맞춘다. 캐시와 원고의 원본은 변경하지 않는다. */
 export function planStageHandPropPose(
-  root: Object3D, actor: BgCustomModelInstance, prop: BgCustomModelInstance, kind: Kind, side: Side, propNormalization = 1,
+  root: Object3D, actor: BgCustomModelInstance, prop: BgCustomModelInstance, kind: StageGripKind, side: Side, propNormalization = 1,
 ): readonly [BgCustomModelInstance, BgCustomModelInstance] | null {
   try {
     const rig = readStageGripRig(root);
@@ -700,61 +727,20 @@ export function planStageHandPropPose(
     const scale = propScale / actorScale;
     if (!(scale >= 0.72 && scale <= 1.35)) return null;
     const kept = actor.pose?.joints.filter(joint => !arm.keys.has(joint.jointKey)) ?? [];
-    const changes: PoseChange[] = [];
     rig.controller.applyFromRestPose({ enabled: true, weight: 1, joints: kept });
-    const { hand, axes } = targetArm(changes, arm, kind);
-    const phone = kind === "phone";
-    const shape = grips[kind];
-    const center = arm.palmAnchor.clone();
-    center.x *= shape.reach;
-    center.z += scale * shape.depth;
-    const cone = kind === "cone" ? new StageConeGrip(arm, scale, center) : undefined;
-    const widths = [cone ? 0.011 : 0.015, 0.01, 0.009, 0.009, kind === "bouquet" ? 0.006 : 0.008];
-    const fingers: PoseChange[] = [];
-    let indexTurn = 0;
-    const pose = { enabled: true, weight: 1, joints: [...kept, ...changes] };
-    // 실제로 변형된 손과 소품 표면의 간격으로 손가락마다 감싸는 반경을 보정한다.
-    const passes = cone ? 6 : 4;
-    for (let pass = 0; pass < passes; pass++) {
-      fingers.length = 0;
-      indexTurn = grip(fingers, arm, hand, axes, center, kind, scale, widths, cone);
-      pose.joints = [...kept, ...changes, ...fingers];
-      rig.controller.applyFromRestPose(pose);
-      rig.copy.updateMatrixWorld(true);
-      if (pass === passes - 1) break;
-      const gaps = measureContact(rig, arm, axes, center, scale, kind, undefined, undefined, cone);
-      if (!cone && gaps.every(d => d > -0.0015 && d < 0.004)) break;
-      // 컵이 엄지와 검지의 뿌리에 파고들 때는 손바닥에서 최대 8mm까지 떨어질 수 있다.
-      const palmGap = cone ? cone.adjust(gaps, scale, center) : phone ? gaps[0]
-        : Math.min(gaps[0], Math.max(Math.min(...gaps) + 0.0012, gaps[0] - 0.008));
-      if (palmGap === null) break;
-      center.z -= MathUtils.clamp(palmGap, -0.006, 0.003) * 0.8;
-      widths.forEach((width, i) => {
-        widths[i] = MathUtils.clamp(width - MathUtils.clamp(gaps[i + 1], -0.005, 0.003) * 0.8, cone && i === 0 ? 0.003 : 0.005, 0.022);
-      });
-    }
-    const phoneTurn = new Quaternion();
-    if (kind === "cup" || kind === "phone") pose.joints = refineContact(rig, arm, axes, center, scale, kind, pose.joints, phoneTurn, indexTurn);
-    if (phone) pose.joints = lowerRaisedThumb(rig, arm, axes, center, scale, phoneTurn, pose.joints);
-    const wrist = arm.wrist.bone.getWorldPosition(new Vector3());
+    const { position, tilt, joints } = kind === "satchel"
+      ? fitSatchelGrip(rig, arm, scale, kept)
+      : fitUprightGrip(rig, arm, scale, kept, kind);
     const yaw = new Quaternion().setFromAxisAngle(up, actor.rotation[1]);
-    const tilt = yaw.clone();
-    if (phone) {
-      const screen = new Matrix4().makeBasis(axes.forward.clone().multiplyScalar(arm.sign), axes.across, axes.normal);
-      tilt.multiply(new Quaternion().setFromRotationMatrix(screen)).multiply(phoneTurn);
-    } else if (kind === "bouquet") {
-      tilt.multiply(new Quaternion().setFromUnitVectors(up, axes.across));
-    }
-    const angles = new Euler().setFromQuaternion(tilt);
-    const position = wrist.add(expand(center, axes)).multiplyScalar(actorScale).applyQuaternion(yaw)
-      .add(new Vector3(...actor.position)).addScaledVector(up.clone().applyQuaternion(tilt), -propScale * shape.height);
+    position.multiplyScalar(actorScale).applyQuaternion(yaw).add(new Vector3(...actor.position));
+    const angles = new Euler().setFromQuaternion(yaw.multiply(tilt));
     const before = actor.pose?.joints.filter(j => arm.keys.has(j.jointKey)) ?? [];
     const next = {
       ...prop, position: position.toArray(), rotation: [angles.x, angles.y, angles.z], handGrip: { side, before },
     } satisfies BgCustomModelInstance;
     // 같은 회전이라도 쿼터니언 부호가 다르면 저장 시 손실로 판정되어 인물이 빠질 수 있다.
-    const canonical = normalizeStudioBg3dPoseLayer({ ...actor.pose, ...pose });
-    if (!canonical || canonical.joints.length !== pose.joints.length
+    const canonical = normalizeStudioBg3dPoseLayer({ ...actor.pose, enabled: true, weight: 1, joints });
+    if (!canonical || canonical.joints.length !== joints.length
       || ![...next.position, ...next.rotation].every(Number.isFinite)) return null;
     return [{ ...actor, pose: canonical }, next];
   } catch {

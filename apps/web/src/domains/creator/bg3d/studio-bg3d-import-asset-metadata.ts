@@ -92,6 +92,9 @@ export interface StudioBg3dImportMetadataDeps {
   readonly signal?: AbortSignal;
   /** 저장소가 응답하지 않을 때 기다리는 한도(ms). 넘으면 failed 로 돌려준다. */
   readonly timeoutMs?: number;
+  /** 검증한 원본이 이미 저장된 페어는 배치 취소와 별개로 같은 편집 세션에서만 기록한다. */
+  readonly isSessionCurrent?: () => boolean;
+  readonly canNotify?: () => boolean;
 }
 
 /** 저장소 응답을 기다리는 기본 한도. 지역 저장소라 정상이면 훨씬 짧게 끝난다(.skp 경로와 같은 값을 쓴다). */
@@ -120,14 +123,16 @@ export async function persistStudioBg3dImportedAiUse(
     const fresh: StudioBg3dAssetMetadata[] = [];
     let existing = 0;
     for (const record of records) {
+      if (deps.isSessionCurrent?.() === false) return "cancelled";
       const metadata = buildStudioBg3dImportedAssetMetadata(record, aiUse, now);
       if (!metadata) return "failed";
       if (await raceStudioBg3dImportSave(store.get(metadata.contentHash, scope.signal), scope)) existing += 1;
       else if (!fresh.some(({ contentHash }) => contentHash === metadata.contentHash)) fresh.push(metadata);
     }
+    if (deps.isSessionCurrent?.() === false) return "cancelled";
     if (fresh.length === 0) return "existing";
     await raceStudioBg3dImportSave(store.put(fresh, scope.signal), scope);
-    notifyStudioBg3dAssetRightsChanged();
+    if (deps.isSessionCurrent?.() !== false && deps.canNotify?.() !== false) notifyStudioBg3dAssetRightsChanged();
     return existing > 0 ? "partial" : "saved";
   } catch (cause) {
     if (cause instanceof StudioBg3dImportSaveInterrupted) return cause.reason === "cancelled" ? "cancelled" : "failed";

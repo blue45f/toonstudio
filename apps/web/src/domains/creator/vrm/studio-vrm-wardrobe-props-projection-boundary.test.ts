@@ -131,9 +131,12 @@ describe("Studio VRM wardrobe/prop projection boundary", () => {
 
     expect(propRuntime).toContain("const VRM_FRAME_PROP_PRIORITY = -2;");
     expect(propRuntime).toContain("new RoundedBoxGeometry(width, height, depth, 5, radius)");
-    expect(propRuntime).toContain("group.scale.setScalar(resolved.scale);");
-    expect(propRuntime).toContain(".multiplyScalar(resolved.scale)");
-    expect(propRuntime).toContain(".applyQuaternion(group.quaternion)");
+    const smartPose = readFileSync(new URL("./studio-vrm-smart-prop-pose.ts", import.meta.url), "utf8");
+    expect(propRuntime).toContain("createStudioVrmSmartPropPose(");
+    expect(propRuntime).toContain("placeSmartProp(group, resolved);");
+    expect(smartPose).toContain("group.scale.setScalar(resolved.scale);");
+    expect(smartPose).toContain(".multiplyScalar(resolved.scale)");
+    expect(smartPose).toContain(".applyQuaternion(group.quaternion)");
     expect(propRuntime).toContain("resolveSecondaryHandConstraint(");
     expect(propRuntime).toContain("metrics.handSockets[secondary.bone]");
     const secondaryIk = sourceBetween(propRuntime, "const applied = applyVrmTwoBoneGrip(", "reportAttachmentStatus(applied");

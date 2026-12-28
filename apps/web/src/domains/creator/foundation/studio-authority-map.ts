@@ -219,11 +219,11 @@ export function validateStudioAuthoritySpecs(
 
   for (const spec of specs) {
     counts.set(spec.domain, (counts.get(spec.domain) ?? 0) + 1);
-    if (spec.kind === "durable-product" && spec.localAuthority === "none") {
+    if (spec.kind === "durable-product" && (spec.localAuthority === "none" || spec.localAuthority === "memory")) {
       issues.push({
         code: "durable-data-without-local-authority",
         domain: spec.domain,
-        message: `${spec.domain} durable data requires a local authority`,
+        message: `${spec.domain} durable data requires a persistent local authority`,
       });
     }
     if (spec.kind === "workflow-record" && spec.remoteAuthority === "none") {

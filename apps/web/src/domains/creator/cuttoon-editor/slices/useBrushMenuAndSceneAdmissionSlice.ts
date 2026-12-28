@@ -538,6 +538,7 @@ export function useBrushMenuAndSceneAdmissionSlice({
     mannequinPoserOpen,
     poserVrmOpen,
     routedSurface: studioRoute.surface,
+    documentRoute: studioRoute.documentWorkspace !== null,
   });
   const admittedBg3dOpen = interactiveThreeDSurfaceAdmission.bg3dOpen;
   const admittedCharacterShaperOpen = interactiveThreeDSurfaceAdmission.characterShaperOpen;

@@ -61,7 +61,7 @@ withPostgres("PostgreSQL review decision and comment serialization", () => {
   });
   async function fixture() {
     const actor = randomUUID(), workId = randomUUID(), projectId = randomUUID(), artifactId = randomUUID();
-    const initialId = randomUUID(), submissionId = randomUUID(), snapshotId = randomUUID(), reviewId = randomUUID();
+    const initialId = randomUUID(), submissionId = randomUUID(), snapshotId = randomUUID(), resolutionId = randomUUID(), reviewId = randomUUID();
     users.push(actor);
     await pool.query('INSERT INTO "user" (id,name) VALUES ($1,$2)', [actor, "Review mutation integration"]);
     const doc = { pagesList: [{ id: "page", elements: [] }] };
@@ -78,7 +78,7 @@ withPostgres("PostgreSQL review decision and comment serialization", () => {
     const client = await pool.connect();
     try {
       await client.query("BEGIN");
-      for (const [id, kind, parent] of [[submissionId, "submission", initialId], [snapshotId, "review-snapshot", submissionId]]) {
+      for (const [id, kind, parent] of [[submissionId, "submission", initialId], [snapshotId, "review-snapshot", submissionId], [resolutionId, "checkpoint", snapshotId]]) {
         await client.query('INSERT INTO studio_revision (id,"artifactId",kind,"rootGraphHash","createdBy","deviceId","createdAt") VALUES ($1,$2,$3,$4,$5,$6,now())',
           [id, artifactId, kind, "a".repeat(64), actor, "test-device"]);
         await client.query('INSERT INTO studio_revision_parent ("revisionId","parentRevisionId",ordinal) VALUES ($1,$2,0)', [id, parent]);
@@ -92,7 +92,7 @@ withPostgres("PostgreSQL review decision and comment serialization", () => {
       id: randomUUID(), body: "Correct the final panel", severity, assigneeIds: [],
       anchor: { kind: "artifact", artifactId, revisionId: snapshotId, scope: { projectId } },
     });
-    return { actor, workId, projectId, artifactId, initialId, snapshotId, reviewId, input };
+    return { actor, workId, projectId, artifactId, initialId, submissionId, resolutionId, snapshotId, reviewId, input };
   }
   it("keeps comment resolution and reopening monotonic against exact stored PostgreSQL time", async () => {
     const f = await fixture(), input = f.input();
@@ -100,7 +100,7 @@ withPostgres("PostgreSQL review decision and comment serialization", () => {
     const ahead = await pool.query<{ updatedAt: string }>(
       `UPDATE studio_review_comment SET "createdAt"=statement_timestamp()+interval '1 minute',
        "updatedAt"=statement_timestamp()+interval '2 minutes' WHERE id=$1 RETURNING "updatedAt"::text`, [input.id]);
-    const resolution = { status: "resolved" as const, resolutionRevisionId: f.initialId };
+    const resolution = { status: "resolved" as const, resolutionRevisionId: f.resolutionId };
     const resolved = await graph.resolveReviewComment(f.actor, input.id, resolution);
     expect(resolved.status).toBe("resolved");
     expect(await graph.resolveReviewComment(f.actor, input.id, resolution)).toEqual(resolved);
@@ -116,6 +116,16 @@ withPostgres("PostgreSQL review decision and comment serialization", () => {
     expect((await pool.query<{ monotonic: boolean }>(
       'SELECT "updatedAt">=$2::timestamptz AS monotonic FROM studio_review_comment WHERE id=$1',
       [input.id, later.rows[0]!.updatedAt])).rows[0]?.monotonic).toBe(true);
+  });
+
+  it("rejects ancestor and reviewed-revision resolutions without resolutionSourceRef", async () => {
+    const f = await fixture(), input = f.input();
+    await graph.createReviewComment(f.actor, f.reviewId, input);
+    for (const candidate of [f.initialId, f.submissionId, f.snapshotId]) {
+      await expect(graph.resolveReviewComment(f.actor, input.id, { status: "resolved", resolutionRevisionId: candidate }))
+        .rejects.toMatchObject({ causeCode: "review_resolution_source_mismatch" });
+    }
+    expect((await graph.getReview(f.actor, f.reviewId)).comments[0]).toMatchObject({ status: "open", resolutionRevisionId: null });
   });
 
   it.each(["approved", "rejected", "cancelled", "changes-requested"] as const)(
@@ -181,7 +191,7 @@ withPostgres("PostgreSQL review decision and comment serialization", () => {
     await graph.createReviewComment(f.actor, f.reviewId, comment);
     const future = (await pool.query<{ future: Date }>("SELECT now() + interval '1 day' AS future")).rows[0]!.future.toISOString();
     await pool.query('UPDATE studio_review_comment SET "createdAt"=$2,"updatedAt"=$2 WHERE id=$1', [comment.id, future]);
-    const resolve = { status: "resolved" as const, resolutionRevisionId: f.initialId };
+    const resolve = { status: "resolved" as const, resolutionRevisionId: f.resolutionId };
     expect((await graph.resolveReviewComment(f.actor, comment.id, resolve)).updatedAt).toBe(future);
     expect((await graph.reopenReviewComment(f.actor, comment.id)).updatedAt).toBe(future);
     expect((await graph.resolveReviewComment(f.actor, comment.id, resolve)).updatedAt).toBe(future);
@@ -272,7 +282,7 @@ withPostgres("PostgreSQL review decision and comment serialization", () => {
 
   it("keeps a completed immutable review usable as an explicit historical task reference", async () => {
     const f = await productionFixture();
-    await graph.resolveReviewComment(f.actor, f.comment.id, { status: "resolved", resolutionRevisionId: f.initialId });
+    await graph.resolveReviewComment(f.actor, f.comment.id, { status: "resolved", resolutionRevisionId: f.resolutionId });
     await graph.decideReview(f.actor, f.reviewId, { status: "approved" });
     const saved = await production.saveWorkspace(f.actor, f.workId, 1, f.linked());
     expect(saved.document.tasks[0]?.reviewRef).toEqual(f.reference);
@@ -412,17 +422,17 @@ withPostgres("PostgreSQL review decision and comment serialization", () => {
   it.each(["approved", "rejected", "cancelled"] as const)("keeps %s history immutable while allowing exact no-op resolution/comment replay", async (status) => {
     const f = await fixture(); const input = f.input();
     const created = await graph.createReviewComment(f.actor, f.reviewId, input);
-    const resolution = await graph.resolveReviewComment(f.actor, input.id, { status: "resolved", resolutionRevisionId: f.initialId });
+    const resolution = await graph.resolveReviewComment(f.actor, input.id, { status: "resolved", resolutionRevisionId: f.resolutionId });
     await graph.decideReview(f.actor, f.reviewId, { status });
-    expect(await graph.resolveReviewComment(f.actor, input.id, { status: "resolved", resolutionRevisionId: f.initialId })).toEqual(resolution);
+    expect(await graph.resolveReviewComment(f.actor, input.id, { status: "resolved", resolutionRevisionId: f.resolutionId })).toEqual(resolution);
     expect(await graph.createReviewComment(f.actor, f.reviewId, input)).toEqual(created);
     await expect(graph.createReviewComment(f.actor, f.reviewId, f.input())).rejects.toMatchObject({ causeCode: "review_already_decided" });
     await expect(graph.reopenReviewComment(f.actor, input.id)).rejects.toMatchObject({ causeCode: "review_already_decided" });
-    await expect(graph.resolveReviewComment(f.actor, input.id, { status: "dismissed", resolutionRevisionId: f.initialId }))
+    await expect(graph.resolveReviewComment(f.actor, input.id, { status: "dismissed", resolutionRevisionId: f.resolutionId }))
       .rejects.toMatchObject({ causeCode: "review_already_decided" });
     const stored = await graph.getReview(f.actor, f.reviewId);
     expect(stored.status).toBe(status); expect(stored.comments).toHaveLength(1);
-    expect(stored.comments[0]).toMatchObject({ status: "resolved", resolutionRevisionId: f.initialId });
+    expect(stored.comments[0]).toMatchObject({ status: "resolved", resolutionRevisionId: f.resolutionId });
     // Recording a review decision does not silently promote an artifact's approved head.
     expect((await graph.getProject(f.actor, f.projectId)).artifacts[0]?.approvedRevisionId).toBeNull();
   });
@@ -431,7 +441,7 @@ withPostgres("PostgreSQL review decision and comment serialization", () => {
     const f = await fixture(); const input = f.input("note");
     await graph.createReviewComment(f.actor, f.reviewId, input);
     await graph.decideReview(f.actor, f.reviewId, { status: "approved" });
-    await expect(graph.resolveReviewComment(f.actor, input.id, { status: "resolved", resolutionRevisionId: f.initialId }))
+    await expect(graph.resolveReviewComment(f.actor, input.id, { status: "resolved", resolutionRevisionId: f.resolutionId }))
       .rejects.toMatchObject({ causeCode: "review_already_decided" });
     expect((await graph.getReview(f.actor, f.reviewId)).comments[0]?.status).toBe("open");
   });
@@ -439,7 +449,7 @@ withPostgres("PostgreSQL review decision and comment serialization", () => {
   it("lets approval win its queued lock and then rejects a required-comment reopen", async () => {
     const f = await fixture(); const input = f.input();
     await graph.createReviewComment(f.actor, f.reviewId, input);
-    await graph.resolveReviewComment(f.actor, input.id, { status: "resolved", resolutionRevisionId: f.initialId });
+    await graph.resolveReviewComment(f.actor, input.id, { status: "resolved", resolutionRevisionId: f.resolutionId });
     const [decision, reopening] = await race(f.reviewId,
       () => graph.decideReview(f.actor, f.reviewId, { status: "approved" }),
       () => graph.reopenReviewComment(f.actor, input.id));
@@ -451,7 +461,7 @@ withPostgres("PostgreSQL review decision and comment serialization", () => {
   it("lets reopening win its queued lock and then blocks approval on the reopened required note", async () => {
     const f = await fixture(); const input = f.input();
     await graph.createReviewComment(f.actor, f.reviewId, input);
-    await graph.resolveReviewComment(f.actor, input.id, { status: "resolved", resolutionRevisionId: f.initialId });
+    await graph.resolveReviewComment(f.actor, input.id, { status: "resolved", resolutionRevisionId: f.resolutionId });
     const [reopening, decision] = await race(f.reviewId,
       () => graph.reopenReviewComment(f.actor, input.id),
       () => graph.decideReview(f.actor, f.reviewId, { status: "approved" }));
@@ -483,7 +493,7 @@ withPostgres("PostgreSQL review decision and comment serialization", () => {
     const f = await fixture(); const input = f.input();
     await graph.createReviewComment(f.actor, f.reviewId, input);
     const [resolution, decision] = await race(f.reviewId,
-      () => graph.resolveReviewComment(f.actor, input.id, { status: "resolved", resolutionRevisionId: f.initialId }),
+      () => graph.resolveReviewComment(f.actor, input.id, { status: "resolved", resolutionRevisionId: f.resolutionId }),
       () => graph.decideReview(f.actor, f.reviewId, { status: "approved" }));
     expect(resolution).toMatchObject({ ok: true, value: { status: "resolved" } });
     expect(decision).toMatchObject({ ok: true, value: { status: "approved" } });
@@ -501,7 +511,7 @@ withPostgres("PostgreSQL review decision and comment serialization", () => {
     try {
       await blocker.query("BEGIN");
       await blocker.query('SELECT id FROM studio_review WHERE id=$1 FOR UPDATE', [f.reviewId]);
-      pending.push(observed(graph.resolveReviewComment(editor, input.id, { status: "resolved", resolutionRevisionId: f.initialId })));
+      pending.push(observed(graph.resolveReviewComment(editor, input.id, { status: "resolved", resolutionRevisionId: f.resolutionId })));
       pending.push(observed(graph.createReviewComment(editor, f.reviewId, f.input("note"))));
       pending.push(observed(graph.decideReview(editor, f.reviewId, { status: "approved" })));
       await waitBlocked(3);
@@ -720,7 +730,7 @@ withPostgres("PostgreSQL review decision and comment serialization", () => {
     await f.repository.command(f.reviewer, f.reviewId, f.vote("rights", 2));
     const approval = { status: "approved" as const, policyExpectation: { ...f.pin, policyVersion: 1, stateVersion: 3 } };
     await expect(graph.decideReview(f[decisionRole], f.reviewId, approval)).rejects.toMatchObject({ causeCode: "required_review_comments_open" });
-    await graph.resolveReviewComment(f.actor, note.id, { status: "resolved", resolutionRevisionId: f.initialId });
+    await graph.resolveReviewComment(f.actor, note.id, { status: "resolved", resolutionRevisionId: f.resolutionId });
     expect((await graph.decideReview(f[decisionRole], f.reviewId, approval)).status).toBe("approved");
     const otherReview = randomUUID();
     await graph.createReview(f.actor, f.artifactId, { id: otherReview, revisionId: f.snapshotId, title: "Separate review", reviewerIds: [f.actor] });

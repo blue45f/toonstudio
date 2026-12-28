@@ -5,17 +5,16 @@
   "license": "CC BY 4.0",
   "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
   "assetPage": "https://3d.varco.ai/myAssets/22175b0c-3b53-401f-aba2-f623f0c66919",
-  "removedDisconnectedTriangles": 24,
-  "changes": "실제 키에 맞춰 단위를 조정하고 의상과 몸의 관절 가중치를 분리했다. 몸에서 분리된 작은 조각을 제거했다. 접선과 재질, 텍스처 크기를 보정하고 메시를 압축했다.",
-  "checkedAt": "2026-12-27T08:48:18.484Z",
+  "changes": "실제 키에 맞춰 단위를 조정하고 의상과 몸의 관절 가중치를 분리하고 셔츠가 팔과 함께 휘는 부분을 보정했다. 접선과 재질, 텍스처 크기를 보정하고 메시를 압축했다.",
+  "checkedAt": "2026-12-27T12:44:52.246Z",
   "source": {
     "bytes": 21257528,
     "sha256": "sha256:13558e5f221a1d01da6ec09b7914f4a96a3577a326c537d9f2d5481837a05aee"
   },
   "asset": {
     "id": "pottery-mentor",
-    "sha256": "sha256:8d71634f049c1bb394fb565e8f85047bb0d1527ea493546c133ba2334ae755de",
-    "bytes": 2796668,
+    "sha256": "sha256:2e18f5d473f9e2536e541a814ed64712bb4ca4eb6e3f3f5756cdf457cfcadb1a",
+    "bytes": 2796468,
     "bounds": [
       0.871556,
       1.72,
@@ -41,7 +40,7 @@
         1.72,
         0.340994
       ],
-      "hash": "8d71634f049c1bb394fb565e8f85047bb0d1527ea493546c133ba2334ae755de"
+      "hash": "2e18f5d473f9e2536e541a814ed64712bb4ca4eb6e3f3f5756cdf457cfcadb1a"
     },
     "glTF Validator": {
       "file": {
@@ -57,7 +56,7 @@
     },
     "glbforge mobile-hero": {
       "version": "0.4.0",
-      "fileBytes": 2796668,
+      "fileBytes": 2796468,
       "score": 100,
       "passed": true,
       "triangles": 49976,
@@ -89,7 +88,7 @@
     },
     "glbforge desktop-hero": {
       "version": "0.4.0",
-      "fileBytes": 2796668,
+      "fileBytes": 2796468,
       "score": 100,
       "passed": true,
       "triangles": 49976,

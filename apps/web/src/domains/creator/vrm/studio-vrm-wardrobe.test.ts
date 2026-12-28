@@ -668,12 +668,18 @@ describe("실측이 없을 때의 골격 폴백", () => {
     `);
   });
 
-  it("폴백 파츠에는 링별 깊이도, 어깨 요크도, 진동에 파고든 소매도 없다", () => {
+  it("폴백에서 발 모양은 고정하고 옷에는 실측 깊이·어깨 요크·소매 안쪽 여유를 넣지 않는다", () => {
     for (const item of WARDROBE_ITEMS) {
       const parts = buildGarmentParts(item.id, FALLBACK_WARDROBE_METRICS, 1);
       for (const part of parts) {
         if (part.shape.kind === "lathe") {
-          expect(part.shape.profile.every((point) => point.depth === undefined), item.id).toBe(true);
+          if (part.bone === "leftFoot" || part.bone === "rightFoot") {
+            // 신발 앞코와 뒤축은 몸통 실측이 없어도 발목 높이·정강이 길이로 재단한다.
+            expect(part.shape.profile.every(({ depth, centerZ }) =>
+              Number.isFinite(depth) && (depth ?? 0) > 0 && Number.isFinite(centerZ)), item.id).toBe(true);
+          } else {
+            expect(part.shape.profile.every((point) => point.depth === undefined), item.id).toBe(true);
+          }
         }
         // 좌우 축으로 누운 spine 실린더는 요크뿐이다.
         const lateral = part.bone === "spine" && part.shape.kind === "cylinder" && part.align?.[0] === 1;

@@ -6,7 +6,7 @@ import type { StudioStageModel } from "./studio-stage-dialogue-pair";
 import { stageModelTransformCurrent } from "./studio-stage-floor-contact";
 import { stagePackFile } from "./studio-stage-mcp-asset-packs";
 import { readStageVerticalExtent } from "./studio-stage-model-contact";
-import { createStageModelResolver } from "./studio-stage-model-identity";
+import { createStageModelResolver, stageCatalogEntryForHash } from "./studio-stage-model-identity";
 import { createStageSelectionCheck } from "./studio-stage-selection";
 import { stageTabletop, tabletopChoices, type StageTabletop } from "./studio-stage-tabletop";
 import { tableFrame, tabletopBounds } from "./studio-stage-tabletop-frame";
@@ -100,7 +100,8 @@ export function stageTabletopContacts(h: Host, models: readonly StudioStageModel
     if (issue && !(selection && issue === "locked")) return [];
     const { contentHash, kind, locked } = resolve(model);
     if (!contentHash || kind !== "prop" || (locked && !selection)) return [];
-    const entry = stagePackFile(contentHash.slice(7));
+    // 상판에서 따로 고른 공방 소품도 묶음 소품과 같은 검증된 해시로 찾는다.
+    const entry = stageCatalogEntryForHash(contentHash);
     return [{ model, entry, locked, table: furniture(contentHash) }];
   });
   const props = entries.flatMap(({ model, entry, locked }) => entry ? [{ model, entry, locked }] : []);

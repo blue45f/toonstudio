@@ -1,43 +1,49 @@
 import type { StageSeatSupport } from "./studio-stage-seat-support";
 import type { StageSpawnSpec } from "./studio-stage-actor-spawner";
 import type { StudioBg3dDeviceProfile } from "./studio-bg3d-device-quality";
+import {
+  plannedWorkshopFeet, stageFixtureRadius, stageSeatIsLevel, workshopSeatPlacement, type StageCafeFixture,
+} from "./studio-stage-seat-fixtures";
+import type { SupportRoom } from "./studio-stage-support-surface";
+import { WORKSHOP_SEAT } from "./studio-stage-workshop";
 import { webtoonStageModel } from "./studio-stage-webtoon-scenes";
 
 type Point = StageSeatSupport["center"];
-type Piece = "linden-stool" | "linden-tea";
-export type StageCafeFixture = { readonly kind: Piece; readonly position: Point; readonly heightMeters: number };
 type SeatRequest = {
   readonly seats: readonly StageSeatSupport[];
-  readonly table: boolean;
   readonly existing: readonly StageCafeFixture[];
   readonly profile: StudioBg3dDeviceProfile;
-};
+  readonly rooms?: readonly SupportRoom[];
+} & (
+  // 찻상을 함께 가져올 때는 같은 이용 조건의 의자만 새로 추가한다. 기존 의자는 종류에 관계없이 유지한다.
+  | { readonly table: boolean; readonly stool?: "linden-stool" }
+  | { readonly table: false; readonly stool: "caster-wheel-bench" }
+);
 
 function distance(a: Point, b: Point) {
   return Math.hypot(a[0] - b[0], a[2] - b[2]);
 }
 
-const radius = { "linden-stool": 0.52, "linden-tea": 0.445 };
-
-function overlapsHeight(item: StageCafeFixture, target: Point, height: number) {
-  return Math.min(item.position[1] + item.heightMeters, target[1] + height)
-    > Math.max(item.position[1], target[1]) + 0.01;
+function overlapsHeight(a: StageCafeFixture, b: StageCafeFixture) {
+  return Math.min(a.position[1] + a.heightMeters, b.position[1] + b.heightMeters)
+    > Math.max(a.position[1], b.position[1]) + 0.01;
 }
 
-/** 같은 원점이라도 높이가 바뀐 가구를 새 가구로 덮거나, 맞는 의자로 잘못 알리지 않는다. */
-function siteStatus(existing: SeatRequest["existing"], kind: Piece, target: Point, height: number) {
-  let matched = false;
+/** 두 종류의 의자 모두 같은 자리를 차지한다. 높이가 맞지 않거나 한 자리에 둘이 겹치면 배치를 중단한다. */
+function siteStatus(existing: SeatRequest["existing"], target: StageCafeFixture) {
+  let matched: StageCafeFixture | undefined;
   for (const item of existing) {
-    if (kind !== item.kind) continue;
-    const gap = distance(item.position, target);
-    const apart = Math.abs(item.position[1] - target[1]);
-    if (gap < 0.045 && apart < 0.02 && Math.abs(item.heightMeters - height) < 0.02) {
-      matched = true;
+    if ((target.kind === "linden-tea") !== (item.kind === "linden-tea")) continue;
+    const gap = distance(item.position, target.position);
+    const apart = Math.abs(item.position[1] - target.position[1]);
+    if (gap < 0.045 && apart < 0.02 && Math.abs(item.heightMeters - target.heightMeters) < 0.02) {
+      if (matched) return "occupied";
+      matched = item;
       continue;
     }
-    if (overlapsHeight(item, target, height) && gap < radius[kind] * (height + item.heightMeters)) return "occupied";
+    if (overlapsHeight(item, target) && gap < stageFixtureRadius(target) + stageFixtureRadius(item)) return "occupied";
   }
-  return matched ? "present" : "free";
+  return matched ?? "free";
 }
 
 function seatPosition({ center: [x, y, z], floorY, rotationY }: StageSeatSupport) {
@@ -48,19 +54,23 @@ function seatPosition({ center: [x, y, z], floorY, rotationY }: StageSeatSupport
 
 /** 인물만 교체할 때도 가구를 처음 놓을 때와 같은 접촉 범위를 쓴다. */
 export function stageCafeSeatStatus(seat: StageSeatSupport, stool: StageCafeFixture) {
-  const { position, heightMeters } = seatPosition(seat);
-  return siteStatus([stool], "linden-stool", position, heightMeters);
+  if (stool.kind === "linden-tea") return "free";
+  const status = siteStatus([stool], { kind: stool.kind, ...seatPosition(seat) });
+  return typeof status === "string" ? status : "present";
+}
+
+export function shiftStageSeat(fixture: StageCafeFixture, dx: number, dy: number, dz: number): StageCafeFixture {
+  const [x, y, z] = fixture.position;
+  return { ...fixture, position: [x + dx, y + dy, z + dz] };
 }
 
 /** 원형 좌판과 찻상이 같은 층에서 겹치면 더 안쪽으로 옮길 수 없다. 이미 겹친 의자는 빼낼 수 있다. */
-export function blockedStageSeatMove(from: StageSeatSupport, to: StageSeatSupport, item: StageCafeFixture) {
-  if (item.kind === "linden-stool") return stageCafeSeatStatus(to, item) !== "free";
-  const target = seatPosition(to);
-  if (!overlapsHeight(item, target.position, target.heightMeters)) return false;
-  const gap = distance(item.position, target.position);
-  if (gap >= radius["linden-stool"] * target.heightMeters + radius[item.kind] * item.heightMeters) return false;
-  const origin = seatPosition(from);
-  return !overlapsHeight(item, origin.position, origin.heightMeters) || gap <= distance(item.position, origin.position) + 1e-6;
+export function blockedStageSeatMove(from: StageCafeFixture, to: StageCafeFixture, item: StageCafeFixture) {
+  if (item.kind !== "linden-tea") return siteStatus([item], to) !== "free";
+  if (!overlapsHeight(item, to)) return false;
+  const gap = distance(item.position, to.position);
+  if (gap >= stageFixtureRadius(to) + stageFixtureRadius(item)) return false;
+  return !overlapsHeight(item, from) || gap <= distance(item.position, from.position) + 1e-6;
 }
 
 function facing(a: StageSeatSupport, b: StageSeatSupport) {
@@ -69,7 +79,7 @@ function facing(a: StageSeatSupport, b: StageSeatSupport) {
 }
 
 /** 이미 놓은 의자를 옮기지 않는다. 좌판의 접점과 찻잔이 마주 보는 축은 장면의 월드 좌표로 계산한다. */
-export function planStageCafeSeating({ seats, existing, profile, table }: SeatRequest) {
+export function planStageCafeSeating({ seats, existing, profile, table, stool = "linden-stool", rooms = [] }: SeatRequest) {
   if (!seats.length || seats.length > 2) return { reason: "pose" } as const;
   const [a, b] = seats;
   if (!a || table && !b) return { reason: "pair" } as const;
@@ -80,15 +90,21 @@ export function planStageCafeSeating({ seats, existing, profile, table }: SeatRe
   const tallest = Math.max(...chairs.map(c => c.heightMeters));
   const shortest = Math.min(...chairs.map(c => c.heightMeters));
   const between = b ? distance(a.center, b.center) : 0;
-  // 원형 방석의 반지름은 전체 의자 높이의 약 52%다.
-  if (b && between < (shortest + tallest) * 0.52 + 0.02) return { reason: "overlap" } as const;
+  const targets = chairs.map(chair => ({ ...chair, kind: stool }));
+  const status = targets.map(target => siteStatus(existing, target));
+  const radii = status.map((item, i) => stageFixtureRadius(typeof item === "string" ? targets[i] : item));
+  if (b && between < radii[0] + radii[1] + 0.02) return { reason: "overlap" } as const;
 
   const result: StageSpawnSpec[] = [];
-  const status = chairs.map(chair => siteStatus(existing, "linden-stool", chair.position, chair.heightMeters));
   if (status.includes("occupied")) return { reason: "occupied" } as const;
-  const [first, ...rest] = chairs.filter((_, i) => status[i] === "free");
+  const missing = chairs.filter((_, i) => status[i] === "free");
+  const workshop = stool === "caster-wheel-bench";
+  if (workshop && missing.some(chair => !stageSeatIsLevel({
+    ...chair, kind: stool, feet: plannedWorkshopFeet(chair.heightMeters, chair.rotationYRadians),
+  }, rooms))) return { reason: "floor" } as const;
+  const [first, ...rest] = workshop ? missing.map(workshopSeatPlacement) : missing;
   if (first) {
-    const entry = webtoonStageModel("linden-stool", profile);
+    const entry = workshop ? WORKSHOP_SEAT.entry : webtoonStageModel("linden-stool", profile);
     result.push({
       entry: { ...entry, furnitureHeightMeters: first.heightMeters },
       positionOffset: first.position, rotationYRadians: first.rotationYRadians,
@@ -106,7 +122,7 @@ export function planStageCafeSeating({ seats, existing, profile, table }: SeatRe
       Math.min(...chairs.map(chair => chair.position[1])),
       (a.center[2] + b.center[2]) / 2,
     ];
-    const desk = siteStatus(existing, "linden-tea", position, height);
+    const desk = siteStatus(existing, { kind: "linden-tea", position, heightMeters: height });
     if (desk === "occupied") return { reason: "occupied" } as const;
     if (desk === "free") {
       const entry = webtoonStageModel("linden-tea", profile);

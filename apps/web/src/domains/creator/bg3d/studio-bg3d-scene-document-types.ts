@@ -591,9 +591,16 @@ export interface StudioBg3dHandGrip {
   readonly before: readonly StudioBg3dJointPoseOverride[];
 }
 
+/** 장면을 넣을 때 만든 모델의 ID와 최초 배치다. 이후의 이동·회전·크기 조정과 분리한다. */
+export interface StudioBg3dStagePlacement extends StudioBg3dTransform {
+  readonly ownerId: string;
+  readonly sceneId: string;
+}
+
 export interface StudioBg3dModelNode extends StudioBg3dSceneNodeBase {
   readonly kind: "model";
   readonly attachmentId: string;
+  readonly stagePlacement?: StudioBg3dStagePlacement;
   readonly handGrip?: StudioBg3dHandGrip;
   readonly skpInteractions?: StudioBg3dSkpInteractionState;
   readonly materialOverride?: StudioBg3dMaterialOverride;

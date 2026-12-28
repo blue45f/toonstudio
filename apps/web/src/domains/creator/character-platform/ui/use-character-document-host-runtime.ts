@@ -7,9 +7,14 @@ import type { CharacterAuthoringAuthorityHookResult } from "./use-character-auth
 import type { CharacterShaperBinding } from "../sculpt-workspace/character-sculpt-ui-contract";
 import type { StudioVrmPoserHost } from "../../vrm/StudioVrmPoserHost";
 
-type HostReceipt = {
+type HostRequest = {
   readonly owner: CharacterAuthoringAuthorityHookResult["authority"];
   readonly vrm: unknown;
+  readonly request: string;
+};
+
+type HostReceipt = {
+  readonly step: HostRequest;
   readonly key: string;
   readonly error: string | null;
   readonly pending: boolean;
@@ -26,13 +31,13 @@ export function useCharacterDocumentHostRuntime({ h, binding, current, authoring
   readonly authoring: CharacterAuthoringAuthorityHookResult;
 }) {
   const { setRuntimeSyncPending } = authoring;
-  const applied = useRef<{ readonly owner: HostReceipt["owner"]; readonly vrm: unknown; readonly request: string } | null>(null);
+  const applied = useRef<HostRequest | null>(null);
   const [receipt, setReceipt] = useState<HostReceipt | null>(null);
   const [attempt, setAttempt] = useState(0);
   const target = targetDocument(authoring.snapshot);
   const unsupported = target.surfacePaint.layers.some((layer) => layer.atlasResourceHash) ? ["외부 텍스처 atlas"] : [];
   const key = characterHostDocumentKey(target);
-  const isCurrent = receipt?.owner === authoring.authority && receipt.vrm === h.vrm && receipt.key === key;
+  const isCurrent = receipt?.step.owner === authoring.authority && receipt.step.vrm === h.vrm && receipt.key === key;
   const pending = authoring.hydrated && h.status === "ready" && (!isCurrent || receipt.pending);
   const error = isCurrent ? receipt.error : null;
   useEffect(() => {
@@ -43,21 +48,29 @@ export function useCharacterDocumentHostRuntime({ h, binding, current, authoring
     const currentKey = characterHostDocumentKey(nextTarget);
     const request = `${currentKey}/${JSON.stringify([current.recipe, current.colors, current.customControls, current.expression, current.render, h.avatarForgeState])}`;
     if (applied.current?.owner === authoring.authority && applied.current.vrm === h.vrm && applied.current.request === request) return;
-    applied.current = { owner: authoring.authority, vrm: h.vrm, request };
+    const step = { owner: authoring.authority, vrm: h.vrm, request };
+    applied.current = step;
     setRuntimeSyncPending("host", true);
     const result = applyCharacterDocumentToHost({ h, binding, current, target: nextTarget });
-    setReceipt({ owner: authoring.authority, vrm: h.vrm, key: currentKey, error: result.reason, pending: result.pending });
+    setReceipt({ step, key: currentKey, error: result.reason, pending: result.pending });
     if (!result.pending) setRuntimeSyncPending("host", false);
   }, [h, binding, current, authoring, key, attempt, setRuntimeSyncPending]);
   useEffect(() => {
     if (!receipt?.pending) return;
+    // 얼굴·머리·옷·팔레트가 순서대로 바뀐다. 같은 문서라도 한 단계 진행할 때마다 대기를 새로 시작한다.
+    let active = true;
     const timeout = window.setTimeout(() => {
-      setReceipt((latest) => latest?.owner === receipt.owner && latest.key === receipt.key && latest.vrm === receipt.vrm
+      // 실행 취소·재시도로 같은 문서를 다시 읽어도 먼저 끝난 요청이 현재 잠금을 해제하면 안 된다.
+      if (!active || applied.current !== receipt.step) return;
+      setReceipt((latest) => latest === receipt && latest.pending
         ? { ...latest, pending: false, error: "캐릭터 런타임이 문서 적용을 확인하지 못했어요. 모델 상태를 확인한 뒤 다시 시도해 주세요." } : latest);
       setRuntimeSyncPending("host", false);
     }, 5000);
-    return () => window.clearTimeout(timeout);
-  }, [receipt?.owner, receipt?.vrm, receipt?.key, receipt?.pending, setRuntimeSyncPending]);
+    return () => {
+      active = false;
+      window.clearTimeout(timeout);
+    };
+  }, [receipt, setRuntimeSyncPending]);
   const retry = useCallback(() => { applied.current = null; setAttempt((value) => value + 1); }, []);
   return { error, retry, pending, unsupported };
 }

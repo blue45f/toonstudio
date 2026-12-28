@@ -66,6 +66,7 @@ function captureNonMtoonBaseline(mat: NonMtoonMutableMaterial): NonMtoonBaseline
 }
 
 export interface CustomAttachmentQualitySyncResult {
+  readonly changed: boolean;
   readonly harmonizedMaterials: number;
   readonly smoothShadedMeshes: number;
   readonly srgbMapsNormalized: number;
@@ -78,8 +79,10 @@ export interface CustomAttachmentQualitySyncResult {
 export function syncCustomAttachmentQuality(
   roots: readonly ({ readonly traverse?: (cb: (obj: THREE.Object3D) => void) => void } | null | undefined)[],
   settings: Pick<ToonMaterialSettings, "shadeWidth" | "rLightWidth" | "shaderMode">,
+  visit?: (node: THREE.Object3D) => void,
 ): CustomAttachmentQualitySyncResult {
   const visited = new Set<object>();
+  let changed = false;
   let harmonizedMaterials = 0;
   let smoothShadedMeshes = 0;
   let srgbMapsNormalized = 0;
@@ -90,12 +93,16 @@ export function syncCustomAttachmentQuality(
   for (const root of roots) {
     if (!root || typeof root.traverse !== "function") continue;
     root.traverse((node) => {
+      visit?.(node);
       const mesh = node as Partial<THREE.Mesh> & { parent?: { name?: string } | null };
       if (!mesh.isMesh || !mesh.material) return;
       const meshName = typeof mesh.name === "string" ? mesh.name : "";
       if (!isStudioVrmCustomPart(node) && !LEGACY_FORGE_MESH.test(meshName)) return;
-      mesh.castShadow = true;
-      mesh.receiveShadow = true;
+      if (!mesh.castShadow || !mesh.receiveShadow) {
+        mesh.castShadow = true;
+        mesh.receiveShadow = true;
+        changed = true;
+      }
       const materials = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
       for (const candidate of materials) {
         if (!candidate || typeof candidate !== "object") continue;
@@ -110,13 +117,16 @@ export function syncCustomAttachmentQuality(
         // 비금속 커스텀 헤어/의상/소품의 번들거리는 플라스틱 광택 제거
         if (typeof mat.roughness === "number" && !isMetallic) {
           const baseRough = baseline.roughness ?? mat.roughness;
-          mat.roughness = Math.max(baseRough, targetMinRoughness);
+          const next = Math.max(baseRough, targetMinRoughness);
+          if (mat.roughness !== next) { mat.roughness = next; changed = true; }
         }
         if (typeof mat.metalness === "number" && !isMetallic) {
-          mat.metalness = Math.min(baseline.metalness ?? mat.metalness, 0.12);
+          const next = Math.min(baseline.metalness ?? mat.metalness, 0.12);
+          if (mat.metalness !== next) { mat.metalness = next; changed = true; }
         }
         if (typeof mat.envMapIntensity === "number") {
-          mat.envMapIntensity = Math.min(baseline.envMapIntensity ?? mat.envMapIntensity, targetEnvIntensity);
+          const next = Math.min(baseline.envMapIntensity ?? mat.envMapIntensity, targetEnvIntensity);
+          if (mat.envMapIntensity !== next) { mat.envMapIntensity = next; changed = true; }
         }
         // 각진 저폴리 느낌을 유발하는 강제 flatShading 해제
         if (mat.flatShading === true) {
@@ -137,7 +147,10 @@ export function syncCustomAttachmentQuality(
     });
   }
 
-  return Object.freeze({ harmonizedMaterials, smoothShadedMeshes, srgbMapsNormalized });
+  return Object.freeze({
+    changed: changed || smoothShadedMeshes > 0 || srgbMapsNormalized > 0,
+    harmonizedMaterials, smoothShadedMeshes, srgbMapsNormalized,
+  });
 }
 
 /* -------------------------------------------------------------------------- */

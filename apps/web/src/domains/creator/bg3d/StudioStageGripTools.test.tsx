@@ -52,7 +52,7 @@ describe("장면 도우미에서 소품을 쥐고 다른 손으로 옮기기", (
     expect(screen.getByRole("button", { name: "아이스 커피 추가 · 오른손에 들기" })).toBe(coffee);
     const bouquet = screen.getByTestId("stage-grip-webtoon-peony-bouquet");
     expect(screen.getByRole("button", { name: "작약 꽃다발 추가 · 오른손에 들기" })).toBe(bouquet);
-    expect(panel.querySelectorAll("img")).toHaveLength(4);
+    expect(panel.querySelectorAll("img")).toHaveLength(5);
     const photo = phone.querySelector("img");
     if (!photo) throw new Error("휴대폰 사진이 빠졌어요.");
     expect(photo.getAttribute("src")).toBe("/assets/3d/webtoon-scenes/catalog/" + entry.id + ".webp");
@@ -78,6 +78,23 @@ describe("장면 도우미에서 소품을 쥐고 다른 손으로 옮기기", (
     expect(props.onAdd.mock.calls[0][1]).toMatchObject([{
       entry: { id: "webtoon-strawberry-gelato", socketBinding: { localOffsetMeters: [0, -0.082, 0] } },
       gripTarget: { actorId: actor.id, actorModelId: actor.modelId, hand, assetId: "webtoon-strawberry-gelato" },
+    }]);
+  });
+
+  it.each([["왼손", "left"], ["오른손", "right"]] as const)("%s으로 가방을 들고 사진이 없어도 이름과 동작이 남는다", (label, hand) => {
+    const { props, actor } = setup();
+    render(<StudioStageGripTools {...props} />);
+    fireEvent.click(screen.getByRole("button", { name: label }));
+    const card = screen.getByRole("button", { name: `가죽 공구 가방 추가 · ${label}에 들기` });
+    const photo = card.querySelector("img");
+    if (!photo) throw new Error("가방 사진이 빠졌어요.");
+    expect(photo.getAttribute("src")).toBe("/assets/3d/toonstudio-props/workshop/ceramic-courier.png");
+    fireEvent.error(photo);
+    expect(card.textContent).toContain("가방");
+    fireEvent.click(card);
+    expect(props.onAdd.mock.calls[0][1]).toMatchObject([{
+      entry: { id: "ceramic-courier", rightsLicenseTier: "CC BY 4.0" },
+      gripTarget: { actorId: actor.id, actorModelId: actor.modelId, hand, assetId: "ceramic-courier" },
     }]);
   });
 

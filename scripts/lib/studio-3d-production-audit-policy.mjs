@@ -107,8 +107,18 @@ export function studio3dProductionAuditFailures(summary) {
   else if (typeof summary.targetCount === "number" && summary.targetCount > 0 && summary.webglTargets < summary.targetCount) {
     failures.push(`WebGL unavailable on ${summary.targetCount - summary.webglTargets}/${summary.targetCount} audit target(s)`);
   }
-  if ((summary.targetsWithRelevantCanvas ?? summary.relevantCanvases) === 0) {
+  const canvasTargets = summary.targetsWithRelevantCanvas ?? summary.relevantCanvases;
+  if (canvasTargets === 0) {
     failures.push("No visible relevant canvas found on any audit target");
+  } else if (
+    typeof summary.targetCount === "number" &&
+    summary.targetCount > 0 &&
+    typeof summary.targetsWithRelevantCanvas === "number" &&
+    summary.targetsWithRelevantCanvas < summary.targetCount
+  ) {
+    failures.push(
+      `No visible relevant canvas on ${summary.targetCount - summary.targetsWithRelevantCanvas}/${summary.targetCount} audit target(s)`,
+    );
   }
   return Object.freeze(failures);
 }

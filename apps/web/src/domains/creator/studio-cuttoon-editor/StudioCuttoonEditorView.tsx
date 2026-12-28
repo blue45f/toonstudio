@@ -421,6 +421,13 @@ function StudioCuttoonEditorViewContent(s: StudioCuttoonEditorViewSession) {
       data-studio-device-kind={isMobile ? "mobile" : "desktop"}
       data-studio-editor="true"
       data-studio-app-shell="true"
+      data-studio-ui-preferences-ready={
+        s.uiBooleanPreferencesReady === undefined
+          ? undefined
+          : s.uiBooleanPreferencesReady
+            ? "true"
+            : "false"
+      }
       data-studio-watermark-persistence={watermarkPreferenceSnapshot.state}
       data-studio-history-entry-count={pagesHistory.length}
       data-studio-history-undo-depth={pagesHi}

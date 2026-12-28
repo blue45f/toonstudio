@@ -16,7 +16,7 @@ import type { Title } from "@/shared/lib/types";
 
 import { genreEn, STATUS_EN } from "@/shared/lib/catalog-names-en";
 import { isRenderableCoverUrl, proxiedCoverSrc } from "@/shared/lib/cover-proxy";
-import { statsAreEstimated } from "@/shared/lib/estimate";
+import { ratingIsEstimated, statsAreEstimated } from "@/shared/lib/estimate";
 import { reducedMotion } from "@/shared/hooks/use-in-view";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { useIsBookmarked } from "@/shared/lib/store";
@@ -397,7 +397,7 @@ export function TitleCard({
             <div className="mt-auto flex items-center justify-between gap-2 pt-1">
               <RatingInline
                 value={title.stats.ratingAvg}
-                estimated={statsAreEstimated(title)}
+                estimated={ratingIsEstimated(title)}
                 size="xs"
               />
               <span className={cn("shrink-0 text-xs font-medium", price.tone)}>{bt(price.label, price.labelEn)}</span>
@@ -484,13 +484,13 @@ export function TitleCard({
               ) : (
                 <span className="min-w-0 truncate text-xs text-fg-3">{bt(STATUS_LABEL[title.status], STATUS_EN[title.status])}</span>
               )}
-              <RatingInline value={title.stats.ratingAvg} estimated={statsAreEstimated(title)} size="xs" />
+              <RatingInline value={title.stats.ratingAvg} estimated={ratingIsEstimated(title)} size="xs" />
             </div>
           </div>
         ) : (
           <div className="mt-2 flex min-h-6 items-center justify-between gap-2 px-1.5">
             <span className="flex min-w-0 items-center gap-2">
-              <RatingInline value={title.stats.ratingAvg} estimated={statsAreEstimated(title)} size="xs" />
+              <RatingInline value={title.stats.ratingAvg} estimated={ratingIsEstimated(title)} size="xs" />
               {title.availability.length > 0 ? (
                 <span className={cn("truncate text-xs font-medium", price.tone)}>{bt(price.label, price.labelEn)}</span>
               ) : (
@@ -551,8 +551,8 @@ export function TitleRow({ title, className }: { title: Title; className?: strin
         <div className="mt-auto flex flex-wrap items-center gap-x-2 gap-y-1">
           <RatingInline
             value={title.stats.ratingAvg}
-            count={title.stats.ratingCount}
-            estimated={statsAreEstimated(title)}
+            count={statsAreEstimated(title) ? undefined : title.stats.ratingCount}
+            estimated={ratingIsEstimated(title)}
             size="xs"
           />
           {title.genres.slice(0, 2).map((g) => (

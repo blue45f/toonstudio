@@ -278,4 +278,43 @@ describe("브러시로 지우는 획의 시작", () => {
     expect(begin(round, makePointerEvent(), { x: 10, y: 10 })).toBe(true);
     expect(host).toMatchObject({ liveDraftDirectRef: { current: true }, liveDraftVisualRef: { current: round } });
   });
+
+  it("지연 표면 진입 시 structuredClone 없이 drawingInputSettingsRef 스냅샷을 격리한다", () => {
+    const structuredCloneSpy = vi.spyOn(globalThis, "structuredClone");
+    const defer = vi.fn();
+    const inputRef = {
+      current: {
+        vanishingPoints: [{ x: 12, y: 24 }],
+        appSettings: defaultStudioAppSettings(),
+      },
+    };
+    const { begin, host } = createHost({
+      predicates: {
+        ...predicates,
+        livingInkFinalizingRef: { current: true },
+        drawingInputSettingsRef: inputRef,
+        getFinishQueuedStudioDrawingPointer: () => vi.fn(),
+        pendingStrokeAdmission: vi.fn(() => ({ active: true, defer, clear: vi.fn() })),
+      },
+    });
+    expect(begin(makePenStroke(), makePointerEvent(), { x: 10, y: 10 })).toBe(true);
+    expect(defer).toHaveBeenCalledOnce();
+    expect(structuredCloneSpy).not.toHaveBeenCalled();
+
+    const deferredEntry = defer.mock.calls[0]?.[0] as {
+      admit: (stroke: DrawEl, complete: boolean) => boolean;
+    };
+    inputRef.current.vanishingPoints[0]!.x = 999;
+    inputRef.current.appSettings.touch.oneFingerDrag = "pan";
+    (host.livingInkFinalizingRef as { current: boolean }).current = false;
+    (host.pendingStrokeAdmissionRef as { current: { canResume: () => boolean } | null }).current = {
+      canResume: () => true,
+    };
+
+    expect(deferredEntry.admit(makePenStroke(), true)).toBe(true);
+    expect((host.drawingInputSettingsRef as { current: typeof inputRef.current }).current).toMatchObject({
+      vanishingPoints: [{ x: 12, y: 24 }],
+      appSettings: { touch: { oneFingerDrag: defaultStudioAppSettings().touch.oneFingerDrag } },
+    });
+  });
 });

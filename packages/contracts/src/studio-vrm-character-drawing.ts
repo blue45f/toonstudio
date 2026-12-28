@@ -154,8 +154,10 @@ function validMaterial(value: unknown, allowed: Set<string>, ids: Set<string>): 
 
 export function isStudioVrmCharacterDrawing(value: unknown, model: unknown): boolean {
   const limits = STUDIO_VRM_DRAWING_LIMITS;
-  if (!fields(value, ["version", "modelKey", "groom", "ink", "hairBase", "originalHair", "materials", "outline"], ["eyeHighlight", "tone"])
+  if (!fields(value, ["version", "modelKey", "groom", "ink", "hairBase", "originalHair", "materials", "outline"], ["eyeHighlight", "tone", "irisColor"])
     || (Object.hasOwn(value, "tone") && !validTone(value.tone))
+    || (Object.hasOwn(value, "irisColor") && value.irisColor !== null
+      && (!color(value.irisColor) || value.irisColor.length !== 7))
     || (Object.hasOwn(value, "eyeHighlight") && !validEyeHighlight(value.eyeHighlight))
     || value.version !== 1 || !id(value.modelKey)
     || !(fields(model, ["source", "id", "name"]) && model.source === "bundled" && model.id === value.modelKey

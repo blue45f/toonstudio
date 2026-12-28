@@ -16,7 +16,7 @@ export const pinnedSharePageSchema = z.object({ ordinal, sha256,
   width: z.number().int().positive().max(16_384), height: z.number().int().positive().max(16_384),
 }).strict().refine((page) => page.width * page.height <= 16_777_216, "Image decoded size exceeds the preview budget");
 export type PinnedSharePage = z.infer<typeof pinnedSharePageSchema>;
-export const pinnedShareCreateSchema = z.object({ id: pinnedShareId, operationId: pinnedShareId,
+const pinnedShareInputBaseSchema = z.object({ id: pinnedShareId, operationId: pinnedShareId,
   subject: pinnedShareSubject, title: z.string().trim().min(1).max(160), instructions: z.string().trim().max(2000),
   purpose: z.enum(["external-review", "mentoring", "showcase"]), role: z.enum(["viewer", "commenter"]),
   pageOrdinals: z.array(ordinal).min(1).max(100).refine((values) => new Set(values).size === values.length, "Duplicate page identity"),
@@ -31,7 +31,11 @@ export const pinnedShareCreateSchema = z.object({ id: pinnedShareId, operationId
   // 없으면 고정 버전으로 읽는다.
   versionPolicy: z.enum(["pinned", "latest-only"]).optional(),
   rightsStatement: z.string().trim().max(2000), publicationConsent: z.boolean(),
-}).strict().superRefine((input, ctx) => {
+}).strict();
+function refinePinnedShareInput(
+  input: Pick<z.infer<typeof pinnedShareInputBaseSchema>, "purpose" | "publicationConsent" | "role" | "rightsStatement" | "guestDecision" | "versionPolicy">,
+  ctx: z.RefinementCtx,
+) {
   if (input.purpose === "showcase" && (!input.publicationConsent || input.role !== "viewer" || !input.rightsStatement))
     ctx.addIssue({ code: "custom", message: "Showcase needs explicit publication consent, stated rights and read-only access" });
   if (input.purpose !== "showcase" && input.publicationConsent) ctx.addIssue({ code: "custom", message: "Private review is not public publication" });
@@ -39,8 +43,11 @@ export const pinnedShareCreateSchema = z.object({ id: pinnedShareId, operationId
     ctx.addIssue({ code: "custom", message: "Guest decisions need an external-review commenter link" });
   if (input.versionPolicy === "latest-only" && input.purpose === "showcase")
     ctx.addIssue({ code: "custom", message: "Showcase shares stay pinned to the approved version" });
-});
+}
+export const pinnedShareCreateSchema = pinnedShareInputBaseSchema.superRefine(refinePinnedShareInput);
 export type PinnedShareCreate = z.infer<typeof pinnedShareCreateSchema>;
+export const pinnedShareOwnerInputSchema = pinnedShareInputBaseSchema.omit({ operationId: true }).strict().superRefine(refinePinnedShareInput);
+export type PinnedShareOwnerInput = z.infer<typeof pinnedShareOwnerInputSchema>;
 export type PinnedShareDownloadPolicy = NonNullable<PinnedShareCreate["downloadPolicy"]>;
 export function pinnedShareDownloadBlocked(
   input: Pick<PinnedShareCreate, "downloadPolicy">,
@@ -99,7 +106,7 @@ export const pinnedShareViewSchema = z.object({ id: pinnedShareId, title: z.stri
   decisions: z.array(pinnedShareDecisionSchema).max(100).optional(),
 }).strict();
 export type PinnedShareView = z.infer<typeof pinnedShareViewSchema>;
-export const pinnedShareOwnerViewSchema = z.object({ id: pinnedShareId, input: pinnedShareCreateSchema,
+export const pinnedShareOwnerViewSchema = z.object({ id: pinnedShareId, input: pinnedShareOwnerInputSchema,
   createdAt: timestamp, expiresAt: timestamp, revokedAt: timestamp.nullable(), feedback: z.array(pinnedShareFeedbackSchema).max(100),
   decisions: z.array(pinnedShareDecisionSchema).max(100).optional(),
 }).strict();
