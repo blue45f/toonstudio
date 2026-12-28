@@ -754,9 +754,10 @@ export function planStudioDryMediaUnionRibbonCarrier(
       marks: input.marks,
     });
   }
-  if (currentComposableGroup) {
-    Object.freeze(currentComposableGroup.polygons);
-    Object.freeze(currentComposableGroup);
+  const lastComposableGroup = composableGroups[composableGroups.length - 1];
+  if (lastComposableGroup) {
+    Object.freeze(lastComposableGroup.polygons);
+    Object.freeze(lastComposableGroup);
   }
   return Object.freeze({
     applied: true,
