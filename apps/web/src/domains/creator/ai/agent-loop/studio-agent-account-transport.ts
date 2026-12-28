@@ -1,10 +1,16 @@
 import { COMIC_WORLD_SERVER_PATH, StudioComicWorldSnapshotSchema } from "@toonstudio/contracts/studio-comic-world";
+import { redactCreatorSensitiveText } from "@toonstudio/contracts/studio-pii-redactor";
 
+import type { PageState } from "../../project/page-state";
 import type { StudioAiAssistToolId } from "../studio-ai-assist-ux";
 import type { StudioAiComicDirectorApiClient } from "../studio-ai-comic-director-api";
 import { createStudioAiComicDirectorSession } from "../studio-ai-comic-director-session";
 import { hydrateStudioComicCreationSettings } from "../studio-comic-creation-settings";
 import type { StudioAgentToolTransport } from "./studio-agent-plan-runner";
+import {
+  executeLocalStoryboardAssemblyStep,
+  type StoryboardStepContextDeps,
+} from "./studio-agent-storyboard-step";
 import {
   compileStoryPromptForAgent,
   getAgentToolDefinition,
@@ -14,11 +20,16 @@ import {
 
 import { withCsrfProtection } from "@/shared/lib/csrf";
 
+const MAX_GENERATED_TEXT_CHARS = 12_000;
+
 /** 브라우저 주입형 계정/로컬 전송 어댑터. Node/FS 모듈 없이 기존 API 계약만 호출한다. */
 export function createStudioAgentAccountTransport(input: {
   readonly directorApi?: StudioAiComicDirectorApiClient;
   readonly fetchImpl?: typeof fetch;
   readonly sessionToken?: string | null;
+  readonly activePage?: PageState | null;
+  readonly getActivePage?: () => PageState | null;
+  readonly storyboardContext?: StoryboardStepContextDeps;
 } = {}): StudioAgentToolTransport {
   const fetchImpl = input.fetchImpl ?? globalThis.fetch.bind(globalThis);
 
@@ -76,6 +87,15 @@ export function createStudioAgentAccountTransport(input: {
       if (toolName === "studio.local.reverse_check") {
         const checked = runLocalReverseCheck(String(args.scriptText ?? ""));
         return { ok: true, summaryKo: checked.summaryKo, output: checked, estimatedCredits: 0 };
+      }
+
+      if (toolName === "studio.local.assemble_storyboard_cuts") {
+        return executeLocalStoryboardAssemblyStep({
+          args,
+          dryRun,
+          activePage: input.getActivePage ? input.getActivePage() : (input.activePage ?? null),
+          contextDeps: input.storyboardContext,
+        });
       }
 
       if (dryRun) {
@@ -231,9 +251,24 @@ export function createStudioAgentAccountTransport(input: {
         );
         if (!response.ok) return { ok: false, code: `http_${response.status}`, messageKo: `텍스트 생성 요청이 거절됐어요 (HTTP ${response.status}).`, httpStatus: response.status };
         const body = data as { content?: unknown; billing?: unknown } | null;
-        const content = typeof body?.content === "string" ? body.content.trim() : "";
-        if (!content) return { ok: false, code: "empty_response", messageKo: "응답 내용이 비어 있어요." };
-        return { ok: true, summaryKo: `텍스트 초안 ${content.length}자를 받았어요. 적용 전 직접 검토해 주세요.`, output: { charCount: content.length }, billing: body?.billing };
+        const rawContent = typeof body?.content === "string" ? body.content.trim() : "";
+        if (!rawContent) return { ok: false, code: "empty_response", messageKo: "응답 내용이 비어 있어요." };
+        const redacted = redactCreatorSensitiveText(rawContent);
+        const boundedContent = redacted.sanitizedText.slice(0, MAX_GENERATED_TEXT_CHARS);
+        const truncated = redacted.sanitizedText.length > MAX_GENERATED_TEXT_CHARS;
+        return {
+          ok: true,
+          summaryKo: truncated
+            ? `텍스트 초안 ${boundedContent.length}자(상한 ${MAX_GENERATED_TEXT_CHARS}자 적용)를 받았어요. 적용 전 직접 검토해 주세요.`
+            : `텍스트 초안 ${boundedContent.length}자를 받았어요. 적용 전 직접 검토해 주세요.`,
+          output: {
+            content: boundedContent,
+            charCount: boundedContent.length,
+            redactedCount: redacted.redactedCount,
+            truncated,
+          },
+          billing: body?.billing,
+        };
       }
 
       return { ok: false, code: "unsupported_tool", messageKo: "지원하지 않는 도구예요." };

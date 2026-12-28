@@ -1,8 +1,10 @@
-import { CheckCircle2, Play, Plus, RotateCcw, ShieldAlert, SkipForward, Square, X } from "lucide-react";
+import { CheckCircle2, Layers, Play, Plus, RotateCcw, ShieldAlert, SkipForward, Square, X } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
+import type { PageState } from "../../project/page-state";
 import type { StudioAiAssistToolId } from "../studio-ai-assist-ux";
 import type { StudioAiComicDirectorApiClient } from "../studio-ai-comic-director-api";
+import type { StoryboardAssemblyMode } from "../storyboard-canvas-assembler";
 import { createStudioAgentAccountTransport } from "./studio-agent-account-transport";
 import {
   appendTextDraftStep,
@@ -19,7 +21,19 @@ import {
   studioAgentReceiptStore,
   type StudioAgentReceiptStore,
 } from "./studio-agent-receipt-store";
+import {
+  appendStoryboardAssemblyStep,
+  extractStoryboardResult,
+  stageAssembledPageInSessionStorage,
+  updateStoryboardStepMode,
+  type StoryboardStepContextDeps,
+} from "./studio-agent-storyboard-step";
 import { RISK_CLASS_BADGE_KO, type StudioAgentToolRiskClass } from "./studio-agent-tool-registry";
+import {
+  StudioAgentStepPreviewBody,
+  StudioGeneratedDraftReviewBox,
+  StudioStoryboardRollbackBanner,
+} from "./StudioDraftToCanvasPreviewCard";
 
 import { cn } from "@/shared/lib/utils";
 
@@ -34,10 +48,20 @@ export interface StudioAgentLoopDrawerProps {
   readonly connectionOk: boolean;
   readonly directorApi?: StudioAiComicDirectorApiClient;
   readonly creditBalance?: number | null;
+  readonly activePage?: PageState | null;
+  readonly onCommitAssembledPage?: (page: PageState) => void;
+  readonly storyboardContext?: StoryboardStepContextDeps;
   readonly transport?: StudioAgentToolTransport;
   readonly receiptStore?: StudioAgentReceiptStore;
   readonly ownerKey?: string;
   readonly onClose: () => void;
+}
+
+interface StoryboardCommitRollbackState {
+  readonly stepId: string;
+  readonly previousPageSnapshot: PageState;
+  readonly addedFrameCount: number;
+  readonly target: "canvas" | "session-storage";
 }
 
 const PHASE_LABEL_KO: Readonly<Record<StudioAgentLoopPhase, string>> = {
@@ -68,6 +92,9 @@ export function StudioAgentLoopDrawer({
   connectionOk,
   directorApi,
   creditBalance = null,
+  activePage = null,
+  onCommitAssembledPage,
+  storyboardContext,
   transport: injectedTransport,
   receiptStore: injectedReceiptStore,
   ownerKey = "guest",
@@ -102,12 +129,22 @@ export function StudioAgentLoopDrawer({
   const [plan, setPlan] = useState<StudioAgentPlan>(buildInitialPlan);
   const [busyStepId, setBusyStepId] = useState<string | null>(null);
   const [receiptCount, setReceiptCount] = useState<number>(0);
+  const [rollbackState, setRollbackState] = useState<StoryboardCommitRollbackState | null>(null);
+  const [handoffNoticeKo, setHandoffNoticeKo] = useState<string | null>(null);
   const abortRef = useRef<AbortController | null>(null);
+  const activePageRef = useRef<PageState | null>(activePage);
+  activePageRef.current = activePage;
 
   const store = injectedReceiptStore ?? studioAgentReceiptStore;
   const transport = useMemo(
-    () => injectedTransport ?? createStudioAgentAccountTransport({ directorApi }),
-    [directorApi, injectedTransport],
+    () =>
+      injectedTransport
+      ?? createStudioAgentAccountTransport({
+        directorApi,
+        getActivePage: () => activePageRef.current,
+        storyboardContext,
+      }),
+    [directorApi, injectedTransport, storyboardContext],
   );
   const runner = useMemo(
     () => createStudioAgentPlanRunner({ transport, receiptStore: store, ownerKey }),
@@ -160,6 +197,40 @@ export function StudioAgentLoopDrawer({
           ? await runner.previewStep(plan, step.id, controller.signal)
           : await runner.executeStep(plan, step.id, controller.signal);
       setPlan(next);
+      if (mode === "execute" && step.toolName === "studio.local.assemble_storyboard_cuts") {
+        const updatedStep = next.steps.find((item) => item.id === step.id);
+        const assembly =
+          updatedStep && (updatedStep.status === "verified" || updatedStep.status === "executed")
+            ? extractStoryboardResult(updatedStep.resultOutput)
+            : null;
+        if (assembly) {
+          if (onCommitAssembledPage) {
+            onCommitAssembledPage(assembly.nextPage);
+            setRollbackState({
+              stepId: step.id,
+              previousPageSnapshot: assembly.previousPageSnapshot,
+              addedFrameCount: assembly.addedFrameCount,
+              target: "canvas",
+            });
+            setHandoffNoticeKo(
+              `콘티 ${assembly.addedFrameCount}컷을 현재 캔버스에 반영했어요. 직전 상태로 바로 되돌릴 수 있어요.`,
+            );
+          } else {
+            const staged = stageAssembledPageInSessionStorage(assembly.nextPage);
+            setRollbackState({
+              stepId: step.id,
+              previousPageSnapshot: assembly.previousPageSnapshot,
+              addedFrameCount: assembly.addedFrameCount,
+              target: "session-storage",
+            });
+            setHandoffNoticeKo(
+              staged
+                ? `콘티 ${assembly.addedFrameCount}컷을 캔버스 전달 슬롯(sessionStorage)에 저장했어요. 캔버스에서 바로 이어받을 수 있어요.`
+                : `콘티 ${assembly.addedFrameCount}컷 조립을 마쳤지만 브라우저 세션 저장소에 기록하지 못했어요.`,
+            );
+          }
+        }
+      }
       void refreshReceiptCount();
     } finally {
       if (abortRef.current === controller) abortRef.current = null;
@@ -181,7 +252,42 @@ export function StudioAgentLoopDrawer({
   const handleReset = () => {
     abortRef.current?.abort();
     setBusyStepId(null);
+    setHandoffNoticeKo(null);
     setPlan(buildInitialPlan());
+  };
+
+  const handleAddStoryboardAssembly = (scriptOverride?: string) => {
+    const latestDraft = [...plan.steps]
+      .reverse()
+      .find((item) => item.generatedText)?.generatedText;
+    const sourceScript = (scriptOverride ?? latestDraft ?? prompt).trim();
+    if (!sourceScript) {
+      setHandoffNoticeKo("조립할 장면 대본이나 한 줄 지시를 먼저 입력해 주세요.");
+      return;
+    }
+    setHandoffNoticeKo(null);
+    setPlan((current) =>
+      appendStoryboardAssemblyStep(current, {
+        scriptText: sourceScript,
+        canvasWidth: activePage?.canvasW,
+      }),
+    );
+  };
+
+  const handleChangeStoryboardMode = (stepId: string, mode: StoryboardAssemblyMode) => {
+    if (busyStepId) return;
+    setPlan((current) => updateStoryboardStepMode(current, stepId, mode));
+  };
+
+  const handleRollbackAssembledPage = () => {
+    if (!rollbackState) return;
+    if (rollbackState.target === "canvas" && onCommitAssembledPage) {
+      onCommitAssembledPage(rollbackState.previousPageSnapshot);
+    } else {
+      stageAssembledPageInSessionStorage(rollbackState.previousPageSnapshot, { restored: true });
+    }
+    setRollbackState(null);
+    setHandoffNoticeKo("방금 조립한 콘티를 직전 페이지 상태로 되돌렸어요.");
   };
 
   const handleToggleAllExternalConsent = (checked: boolean) => {
@@ -259,8 +365,15 @@ export function StudioAgentLoopDrawer({
       ) : null}
 
       <p aria-live="polite" className="border-b border-line px-3 py-2 text-xs leading-relaxed text-fg-2 [word-break:keep-all]">
-        {plan.noticeKo}
+        {handoffNoticeKo ?? plan.noticeKo}
       </p>
+
+      {rollbackState ? (
+        <StudioStoryboardRollbackBanner
+          addedFrameCount={rollbackState.addedFrameCount}
+          onRollback={handleRollbackAssembledPage}
+        />
+      ) : null}
 
       {hasBillableStep ? (
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line px-3 py-2">
@@ -317,12 +430,23 @@ export function StudioAgentLoopDrawer({
                 </div>
 
                 {step.dryRunPreview ? (
-                  <div className="mt-1.5 space-y-0.5 text-xs text-fg-2 [word-break:keep-all]">
-                    <p>{step.dryRunPreview.summaryKo}</p>
-                    {step.dryRunPreview.diffLines.map((line) => (
-                      <p key={line} className="text-fg-3">- {line}</p>
-                    ))}
-                  </div>
+                  <StudioAgentStepPreviewBody
+                    toolName={step.toolName}
+                    dryRunPreview={step.dryRunPreview}
+                    mode={step.args.mode === "replace" ? "replace" : "append"}
+                    onChangeMode={
+                      resolved ? undefined : (nextMode) => handleChangeStoryboardMode(step.id, nextMode)
+                    }
+                    disabled={Boolean(busyStepId) || resolved}
+                  />
+                ) : null}
+
+                {step.generatedText ? (
+                  <StudioGeneratedDraftReviewBox
+                    generatedText={step.generatedText}
+                    onAssembleFromDraft={(draftText) => handleAddStoryboardAssembly(draftText)}
+                    disabled={Boolean(busyStepId)}
+                  />
                 ) : null}
 
                 {step.resultSummaryKo && step.status !== "previewed" ? (
@@ -379,6 +503,18 @@ export function StudioAgentLoopDrawer({
           영수증 {receiptCount}건 저장됨 · 비밀값·원문 제외
         </span>
         <div className="flex flex-wrap gap-1.5">
+          {plan.phase !== "blocked" ? (
+            <button
+              type="button"
+              disabled={Boolean(busyStepId)}
+              onClick={() => handleAddStoryboardAssembly()}
+              data-testid="studio-agent-add-storyboard-button"
+              className="inline-flex min-h-11 items-center gap-1 rounded-lg bg-raised px-2.5 text-xs font-semibold text-fg-2 transition-colors hover:text-fg disabled:opacity-50"
+            >
+              <Layers size={13} aria-hidden="true" />
+              콘티 컷 조립 추가
+            </button>
+          ) : null}
           {textConfigured && !hasExternalStep && plan.phase !== "blocked" ? (
             <button
               type="button"
