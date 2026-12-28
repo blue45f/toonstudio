@@ -10,7 +10,7 @@
 import { Download, FolderPlus, Loader2, MapPin, Package, Scissors, Trash2 } from "lucide-react";
 import { useCallback, useEffect, useId, useMemo, useState, type ChangeEvent, type MouseEvent, type ReactElement } from "react";
 
-import { listSerialReverseAssetMetadata, type SerialReverseAssetMetadata } from "../assets/serial-reverse-asset-store";
+import { listSerialReverseAssetMetadata, type SerialReverseAssetMetadata, type SerialReverseAssetWriteDatabase } from "../assets/serial-reverse-asset-store";
 import { StudioExportRightsGateNotice } from "../export/StudioExportRightsGateNotice";
 import type { ExportRightsAuditStorage, ExportRightsGateMode } from "../export/studio-export-rights-gate";
 import { PANEL_IMPORT_RIGHTS_STATEMENT_KO } from "../panel-detect/panel-import-rights";
@@ -59,7 +59,7 @@ export interface StudioReverseAssetKitPanelProps {
   readonly stampStore?: StudioAsyncKeyValueStore;
   readonly locationStore?: StudioAsyncKeyValueStore;
   readonly poseStore?: StudioAsyncKeyValueStore;
-  readonly serialStore?: StudioAsyncKeyValueStore;
+  readonly serialStore?: StudioAsyncKeyValueStore & SerialReverseAssetWriteDatabase;
   readonly auditStorage?: ExportRightsAuditStorage | null;
 }
 

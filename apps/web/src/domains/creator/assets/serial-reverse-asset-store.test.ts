@@ -4,7 +4,6 @@ import { createPanelImportRights } from "@toonstudio/contracts/panel-import-righ
 
 import {
   SERIAL_ASSET_PROVENANCE_CATALOG_KEY,
-  SERIAL_ASSET_PROVENANCE_KV_NAMESPACE,
   SerialReverseAssetStoreError,
   clearSerialReverseAssetCacheForTests,
   listSerialReverseAssetMetadata,
@@ -14,35 +13,10 @@ import {
   saveSerialReverseAssetMetadata,
 } from "./serial-reverse-asset-store";
 
-import type { StudioAsyncKeyValueStore } from "../workspace/local-database";
-import type { StudioAtomicKeyValueDatabase } from "../storage/studio-local-conditional-writes";
+import { createSerialAssetTestStore } from "./serial-reverse-asset-store.fixture";
 
 const SHA = "a".repeat(64);
 const ASSET_HASH = `sha256:${"b".repeat(64)}`;
-
-function createMemoryStore(): StudioAsyncKeyValueStore & Pick<StudioAtomicKeyValueDatabase, "kvGet" | "kvCompareAndSet"> {
-  const map = new Map<string, string>();
-  return {
-    get: async (key) => map.get(key) ?? null,
-    set: async (key, value) => {
-      map.set(key, value);
-    },
-    delete: async (key) => {
-      map.delete(key);
-    },
-    kvGet: async (namespace, key) => {
-      expect(namespace).toBe(SERIAL_ASSET_PROVENANCE_KV_NAMESPACE);
-      return map.get(key) ?? null;
-    },
-    kvCompareAndSet: async (namespace, key, expected, next) => {
-      expect(namespace).toBe(SERIAL_ASSET_PROVENANCE_KV_NAMESPACE);
-      if ((map.get(key) ?? null) !== expected) return false;
-      if (next === null) map.delete(key);
-      else map.set(key, next);
-      return true;
-    },
-  };
-}
 
 function validRights() {
   return createPanelImportRights({
@@ -64,7 +38,7 @@ beforeEach(clearSerialReverseAssetCacheForTests);
 
 describe("serial-reverse-asset-store", () => {
   it("권리 확인된 기록을 SQLite KV 사이드카에 저장하고 ID·해시·역할로 조회한다", async () => {
-    const store = createMemoryStore();
+    const store = createSerialAssetTestStore();
     const rights = validRights();
 
     const saved = await saveSerialReverseAssetMetadata(
@@ -102,7 +76,7 @@ describe("serial-reverse-asset-store", () => {
   });
 
   it("confirmed!==true 이거나 SHA-256이 빠지면 fail-closed로 거부한다", async () => {
-    const store = createMemoryStore();
+    const store = createSerialAssetTestStore();
     const rights = validRights();
 
     await expect(
@@ -148,7 +122,7 @@ describe("serial-reverse-asset-store", () => {
   });
 
   it("같은 초기 카탈로그를 읽은 동시 저장도 서로의 소재를 잃지 않는다", async () => {
-    const store = createMemoryStore();
+    const store = createSerialAssetTestStore();
     let readers = 0;
     let release!: () => void;
     const bothRead = new Promise<void>((resolve) => { release = resolve; });
@@ -174,7 +148,7 @@ describe("serial-reverse-asset-store", () => {
   });
 
   it("경합 한도 소진이나 저장 오류는 기존 카탈로그와 캐시를 바꾸지 않는다", async () => {
-    const store = createMemoryStore();
+    const store = createSerialAssetTestStore();
     const first = { assetId: "existing", contentHash: ASSET_HASH, name: "주인공", role: "serial-fg" as const, sourceRights: validRights() };
     await saveSerialReverseAssetMetadata(first, store);
     const raw = await store.get(SERIAL_ASSET_PROVENANCE_CATALOG_KEY);
@@ -192,7 +166,7 @@ describe("serial-reverse-asset-store", () => {
   });
 
   it("손상된 카탈로그 JSON은 조용히 버리지 않고 오류를 던진다", async () => {
-    const store = createMemoryStore();
+    const store = createSerialAssetTestStore();
     await store.set(SERIAL_ASSET_PROVENANCE_CATALOG_KEY, "{not-json");
     await expect(listSerialReverseAssetMetadata(undefined, store)).rejects.toMatchObject({
       code: "corrupt-catalog",

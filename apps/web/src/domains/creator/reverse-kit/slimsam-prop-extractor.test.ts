@@ -2,11 +2,9 @@ import { describe, expect, it, vi } from "vitest";
 
 import { createPanelImportRights } from "../panel-detect/panel-import-rights";
 import {
-  SERIAL_ASSET_PROVENANCE_KV_NAMESPACE,
   listSerialReverseAssetMetadata,
-  type SerialReverseAssetWriteDatabase,
 } from "../assets/serial-reverse-asset-store";
-import type { StudioAsyncKeyValueStore } from "../workspace/local-database";
+import { createSerialAssetTestStore } from "../assets/serial-reverse-asset-store.fixture";
 import {
   PropExtractorError,
   REVERSE_EXTRACTED_STAMPS_KEY,
@@ -22,26 +20,6 @@ import {
 
 const VALID_PNG_DATA_URL = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==";
 const SAMPLE_SHA256 = "a".repeat(64);
-
-function makeMemoryStore(): StudioAsyncKeyValueStore & SerialReverseAssetWriteDatabase {
-  const map = new Map<string, string>();
-  return {
-    async get(key) { return map.get(key) ?? null; },
-    async set(key, value) { map.set(key, value); },
-    async delete(key) { map.delete(key); },
-    async kvGet(namespace, key) {
-      expect(namespace).toBe(SERIAL_ASSET_PROVENANCE_KV_NAMESPACE);
-      return map.get(key) ?? null;
-    },
-    async kvCompareAndSet(namespace, key, expected, next) {
-      expect(namespace).toBe(SERIAL_ASSET_PROVENANCE_KV_NAMESPACE);
-      if ((map.get(key) ?? null) !== expected) return false;
-      if (next === null) map.delete(key);
-      else map.set(key, next);
-      return true;
-    },
-  };
-}
 
 function confirmedRights() {
   return createPanelImportRights({
@@ -150,8 +128,8 @@ describe("slimsam-prop-extractor", () => {
     expect(result.contentHash).toMatch(/^sha256:[0-9a-f]{64}$/u);
     expect(result.palette.length).toBeGreaterThan(0);
 
-    const stampStore = makeMemoryStore();
-    const serialStore = makeMemoryStore();
+    const stampStore = createSerialAssetTestStore();
+    const serialStore = createSerialAssetTestStore();
     await saveExtractedPropStamp(result, { store: stampStore, serialStore });
     expect(await listExtractedPropStamps(stampStore)).toHaveLength(1);
     const serialList = await listSerialReverseAssetMetadata("serial-prop", serialStore);
@@ -163,7 +141,7 @@ describe("slimsam-prop-extractor", () => {
   });
 
   it("손상된 스탬프 저장소는 부분 복원하지 않고 오류로 거부한다", async () => {
-    const stampStore = makeMemoryStore();
+    const stampStore = createSerialAssetTestStore();
     await stampStore.set(
       REVERSE_EXTRACTED_STAMPS_KEY,
       JSON.stringify({ revision: REVERSE_EXTRACTED_STAMPS_REVISION, records: [{ bad: true }] }),
