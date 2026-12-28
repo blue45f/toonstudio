@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { createStudioBg3dActorHair } from "./studio-bg3d-actor-hair";
 import { createStudioBg3dActorWardrobeReader, type StudioBg3dActorWardrobe } from "./studio-bg3d-actor-wardrobe";
 import { rememberStagePortraitRig } from "./studio-bg3d-portrait-framing";
 
@@ -10,7 +11,7 @@ import {
 } from "../vrm/studio-vrm-asset-runtime";
 import { resolveStudioVrmFingerAuthority } from "../vrm/studio-vrm-auto-grip-authority";
 import { areStudioVrmLinkedExpressionsApplied } from "../vrm/studio-vrm-linked-appearance-check";
-import { parseAvatarForgeState } from "../vrm/studio-vrm-avatar-forge";
+import { parseAvatarForgeState, type AvatarForgeState } from "../vrm/studio-vrm-avatar-forge";
 import { restoreStudioVrmBakedPose } from "../vrm/studio-vrm-pose-bake";
 import {
   applyBodyScale,
@@ -65,6 +66,8 @@ export interface StudioBg3dLinkedVrmPreparedState {
   /** Changes whenever the normalized humanoid is rebuilt for a new proportion authority. */
   readonly rigRevision: number;
   readonly receipt: StudioVrmProportionRigReceipt;
+  /** 얼굴 배율과 소품 포즈가 실제 본에 반영된 첫 프레임에 실행한다. */
+  readonly settleHair: (() => boolean) | undefined;
   /** Measured after proportion writes and normalized rebuild, before pose/bodyScale. */
   readonly wardrobe: StudioBg3dActorWardrobe;
   /** Measured after proportion writes and normalized rebuild, before pose/bodyScale. */
@@ -188,6 +191,7 @@ export function createStudioBg3dLinkedVrmRuntimeOwner(
   }
 
   const { runtime } = runtimeResult;
+  const actorHair = createStudioBg3dActorHair(vrm);
   const readWardrobe = createStudioBg3dActorWardrobeReader();
   let committedSignature: string | null = null;
   let committedReceipt: StudioVrmProportionRigReceipt | null = null;
@@ -210,6 +214,7 @@ export function createStudioBg3dLinkedVrmRuntimeOwner(
 
   const makePrepared = (
     source: StudioShared3dCharacterSource,
+    forge: AvatarForgeState,
     identityKey: string,
     receipt: StudioVrmProportionRigReceipt,
     wardrobeMetrics: WardrobeMetrics,
@@ -225,6 +230,7 @@ export function createStudioBg3dLinkedVrmRuntimeOwner(
       ]),
       rigRevision: receipt.applyGeneration,
       receipt,
+      settleHair: actorHair.prepare(source, forge),
       wardrobe: readWardrobe(source, wardrobeMetrics),
       propRigMetrics,
     }),
@@ -282,6 +288,7 @@ export function createStudioBg3dLinkedVrmRuntimeOwner(
         reapplyAuthoredState = applyCurrentState;
         return makePrepared(
           source,
+          forge,
           identityKey,
           committedReceipt,
           committedWardrobeMetrics,
@@ -301,6 +308,7 @@ export function createStudioBg3dLinkedVrmRuntimeOwner(
         applyPreparedAuthoredState,
       );
       reapplyAuthoredState = fitTransaction.reapply;
+      actorHair.reset();
       const applied = runtime.apply(forge.proportions);
       if (!applied.ok) {
         reapplyAuthoredState = previousReapply;
@@ -333,6 +341,7 @@ export function createStudioBg3dLinkedVrmRuntimeOwner(
       );
       return makePrepared(
         source,
+        forge,
         identityKey,
         applied,
         measurements.wardrobe,
@@ -344,6 +353,7 @@ export function createStudioBg3dLinkedVrmRuntimeOwner(
       // lifecycle. Reapplying a prior source pose here could consume fit metrics from a different
       // committed proportion authority and needlessly make otherwise safe cleanup fail.
       reapplyAuthoredState = () => true;
+      actorHair.reset();
       const result = runtime.dispose();
       disposed = true;
       observedGeneration = `${modelGeneration}:disposed`;

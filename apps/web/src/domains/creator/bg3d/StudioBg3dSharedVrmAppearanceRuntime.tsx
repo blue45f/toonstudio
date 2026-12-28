@@ -614,6 +614,7 @@ export function StudioBg3dSharedVrmAppearanceRuntime({
 
   function handleAttachmentsReady(): boolean {
     if (!preparedForIdentity || activeMountRef.current !== preparedForIdentity) return false;
+    if (preparedForIdentity.settleHair?.() === false) return false;
     if (!applyProjectionCostume({
       source,
       costumeMeshes,

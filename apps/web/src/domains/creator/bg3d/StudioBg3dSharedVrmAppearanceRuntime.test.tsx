@@ -31,6 +31,7 @@ type RegisterProp = (uid: string, object: THREE.Object3D, follower: THREE.Group 
 const runtimeMocks = vi.hoisted(() => ({
   projectDrawing: vi.fn<typeof import("../character-platform/runtime/character-drawing-projection").projectCharacterDrawing>(),
   prepare: vi.fn(),
+  settleHair: vi.fn(() => true),
   applyCostume: vi.fn(),
   commitCallbacks: [] as Array<((frame: number) => void) | null>,
   invalidate: vi.fn(),
@@ -230,6 +231,7 @@ describe("Shared Stage linked VRM appearance runtime", () => {
         identityKey,
         preparedIdentityKey: `${identityKey}:test-model-generation:7`,
         rigRevision: 7,
+        settleHair: runtimeMocks.settleHair,
         receipt: { ok: true, applyGeneration: 7, modelGeneration: "test-model-generation" },
         wardrobe: readWardrobe(source, FALLBACK_WARDROBE_METRICS),
         propRigMetrics: DEFAULT_VRM_PROP_RIG_METRICS,
@@ -360,16 +362,23 @@ describe("Shared Stage linked VRM appearance runtime", () => {
     expect(runtimeMocks.propCallbacks.size + runtimeMocks.wardrobeCallbacks.size).toBe(0);
   });
 
+  it("머리 관절을 정착하지 못하면 컷을 준비 완료로 알리지 않는다", () => {
+    runtimeMocks.settleHair.mockReturnValueOnce(false);
+    const { onStatus } = renderRuntime(supportedSource());
+    const commit = latestCommitCallback();
+    act(() => commit(0));
+    expect(onStatus.mock.calls.at(-1)?.[1]).toBe("unavailable");
+  });
+
   it("requires attachments, a runtime commit, and a strictly later demand frame before ready", () => {
     const { onStatus, vrm } = renderRuntime(supportedSource());
     const commit = latestCommitCallback();
-
     expect(onStatus.mock.calls.map((call) => call[1])).toContain("loading");
     expect(onStatus.mock.calls.map((call) => call[1])).not.toContain("ready");
     expect(runtimeMocks.propRigRevisions).toContain(7);
     expect(runtimeMocks.wardrobeRigRevisions).toContain(7);
+    expect(runtimeMocks.settleHair).not.toHaveBeenCalled();
     expect((vrm as { scene: THREE.Group }).scene.visible).toBe(false);
-
     act(() => commit(0));
     expect(onStatus.mock.calls.map((call) => call[1])).not.toContain("ready");
     expect(runtimeMocks.invalidate).toHaveBeenCalled();
@@ -379,6 +388,7 @@ describe("Shared Stage linked VRM appearance runtime", () => {
     );
 
     act(() => commit(1));
+    expect(runtimeMocks.settleHair).toHaveBeenCalledOnce();
     expect(onStatus.mock.calls.at(-1)?.[1]).toBe("ready");
     expect((vrm as { scene: THREE.Group }).scene.visible).toBe(true);
   });

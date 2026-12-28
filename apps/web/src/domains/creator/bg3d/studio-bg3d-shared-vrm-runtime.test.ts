@@ -1,9 +1,12 @@
+import { VRM, VRMSpringBoneJoint, VRMSpringBoneManager } from "@pixiv/three-vrm";
 import * as THREE from "three";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { createAuthoringPoseVrm } from "../character-platform/runtime/__fixtures__/character-authoring-vrm";
 import { createStudioShared3dSceneSession } from "../workspace/shared-3d-scene-bridge";
-import { createAvatarForgeState } from "../vrm/studio-vrm-avatar-forge";
+import { createAvatarForgeState, serializeAvatarForgeState } from "../vrm/studio-vrm-avatar-forge";
 import { inspectStudioVrmGarmentFit } from "../vrm/studio-vrm-garment-fit";
+import { applyVrmSpringBonePhysics, PHYSICS_SETTLE_STEPS, settleVrmPhysics } from "../vrm/studio-vrm-physics";
 import { studioVrmPoseControlOrder } from "../vrm/studio-vrm-pose-bake";
 import { createPropInstance, serializeVrmProps } from "../vrm/studio-vrm-props";
 import { createWardrobeEquip, FALLBACK_WARDROBE_METRICS, serializeWardrobe } from "../vrm/studio-vrm-wardrobe";
@@ -194,6 +197,31 @@ function runtimeVrm() {
   } as never;
 }
 
+function actorWithSprings() {
+  const { scene, humanoid, meta } = createAuthoringPoseVrm();
+  const springBoneManager = new VRMSpringBoneManager();
+  const add = (name: string, parent: "head" | "hips") => {
+    const bone = new THREE.Bone(), tip = new THREE.Bone();
+    bone.name = name;
+    tip.position.set(0.04, -0.1, 0);
+    bone.add(tip);
+    humanoid.getRawBoneNode(parent)!.add(bone);
+    const joint = new VRMSpringBoneJoint(bone, tip, { stiffness: 0.6, gravityPower: 0.4, dragForce: 0.4 });
+    springBoneManager.addJoint(joint);
+    return joint;
+  };
+  const hair = add("SB_Hair1_back_L2_02", "head"), skirt = add("Skirt", "hips"), pin = add("HairPin_01", "head");
+  scene.updateMatrixWorld(true);
+  springBoneManager.setInitState();
+  const vrm = new VRM({ scene, humanoid, meta, springBoneManager });
+  const poseHead = (angle: number) => {
+    humanoid.getNormalizedBoneNode("head")!.rotation.z = angle;
+    vrm.update(0);
+    scene.updateMatrixWorld(true);
+  };
+  return { vrm, hair, skirt, pin, poseHead };
+}
+
 describe("Studio BG3D linked VRM proportion owner", () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -230,6 +258,86 @@ describe("Studio BG3D linked VRM proportion owner", () => {
       expect(result.prepared.preparedIdentityKey).toContain("appearance-a");
       expect(result.prepared.rigRevision).toBe(1);
     }
+  });
+
+  it("포즈가 정해지면 머리카락은 작업실과 같은 각도로 정착하고 옷과 머리핀은 그대로 둔다", () => {
+    const base = createStudioVrmSceneDocument(), forge = createAvatarForgeState();
+    const motion = { motionStiffness: 0.5, motionGravity: 2, motionDrag: 0.25 };
+    const avatarForge = serializeAvatarForgeState({ ...forge, hair: { ...forge.hair, ...motion } });
+    const saved = serializeStudioVrmSceneDocument({
+      ...base, appearance: { ...base.appearance, avatarForge },
+      pose: { ...base.pose, bones: { head: { rotation: [0, 0, 0.8] } } },
+    });
+    const scene = saved && parseStudioVrmSceneDocument(saved);
+    if (!scene) throw new Error("머리 배율을 저장한 컷을 읽지 못했습니다.");
+    const source = sourceWithScene(scene);
+    expect(source.compatibility.previewOmissions).toEqual([]);
+    const actor = actorWithSprings(), editor = actorWithSprings();
+    const advance = vi.spyOn(actor.hair, "update");
+    const steps = () => advance.mock.calls.filter(([delta]) => delta > 0).length;
+    const created = createStudioBg3dLinkedVrmRuntimeOwner(actor.vrm, source.modelRuntimeKey);
+    if (!created.ok) throw new Error(created.detail);
+    const prepare = (next: StudioShared3dCharacterSource) => {
+      const result = created.owner.prepare(next, next.runtimeKey);
+      if (!result.ok) throw new Error(result.detail);
+      return result.prepared.settleHair;
+    };
+    const first = prepare(source);
+    expect(steps()).toBe(0);
+    actor.poseHead(0.8);
+    editor.poseHead(0.8);
+    applyVrmSpringBonePhysics(editor.vrm, scene.physics, motion);
+    settleVrmPhysics(editor.vrm);
+    expect(first?.()).toBe(true);
+    expect(actor.hair.bone.quaternion.angleTo(editor.hair.bone.quaternion)).toBeLessThan(1e-6);
+    expect(actor.hair.bone.quaternion.angleTo(new THREE.Quaternion())).toBeGreaterThan(0.01);
+    expect(actor.skirt.bone.quaternion.toArray()).toEqual([0, 0, 0, 1]);
+    expect(actor.pin.bone.quaternion.toArray()).toEqual([0, 0, 0, 1]);
+    expect(actor.hair.settings).toMatchObject({ stiffness: 0.6, gravityPower: 0.4, dragForce: 0.4 });
+    expect(first?.()).toBe(true);
+    const reframed = sourceWithScene({ ...scene, camera: { ...scene.camera, fovDegrees: 45 } }, 1.2);
+    expect(prepare(reframed)?.()).toBe(true);
+    expect(steps()).toBe(PHYSICS_SETTLE_STEPS);
+    const turned = sourceWithScene({ ...scene, pose: { ...scene.pose, bones: {} } });
+    const next = prepare(turned);
+    actor.poseHead(0);
+    editor.poseHead(0);
+    settleVrmPhysics(editor.vrm);
+    expect(next?.()).toBe(true);
+    expect(first?.()).toBe(false);
+    expect(steps()).toBe(2 * PHYSICS_SETTLE_STEPS);
+    expect(actor.hair.bone.quaternion.angleTo(editor.hair.bone.quaternion)).toBeLessThan(1e-6);
+    expect(prepare(sourceWithScene(base))).toBeUndefined();
+    expect(actor.hair.bone.quaternion.toArray()).toEqual([0, 0, 0, 1]);
+    expect(prepare(source)?.()).toBe(true);
+    const resized = sourceWithScene({ ...scene, appearance: { ...scene.appearance, avatarForge: {
+      ...avatarForge, proportions: { ...avatarForge.proportions, legLength: 1.12 },
+    } } });
+    const afterRebuild = prepare(resized);
+    expect(actor.hair.bone.quaternion.toArray()).toEqual([0, 0, 0, 1]);
+    expect(afterRebuild?.()).toBe(true);
+    expect(steps()).toBe(4 * PHYSICS_SETTLE_STEPS);
+    created.owner.dispose();
+    expect(afterRebuild?.()).toBe(false);
+    expect(actor.hair.bone.quaternion.toArray()).toEqual([0, 0, 0, 1]);
+    expect(serializeStudioVrmSceneDocument(source.scene)).toBe(saved);
+  });
+
+  it("원본을 감추면 정착을 생략하고 표시할 관절이 없는 배우는 준비 완료로 넘기지 않는다", () => {
+    const base = createStudioVrmSceneDocument(), forge = createAvatarForgeState();
+    const source = (replaceOriginal: boolean) => sourceWithScene({
+      ...base, appearance: { ...base.appearance, avatarForge: serializeAvatarForgeState({
+        ...forge, hair: { ...forge.hair, replaceOriginal, motionGravity: 0 },
+      }) },
+    });
+    const actor = createStudioBg3dLinkedVrmRuntimeOwner(runtimeVrm(), source(false).modelRuntimeKey);
+    if (!actor.ok) throw new Error(actor.detail);
+    const hidden = actor.owner.prepare(source(true), "hidden");
+    const shown = actor.owner.prepare(source(false), "shown");
+    if (!hidden.ok || !shown.ok) throw new Error("배우의 원본 머리를 준비하지 못했습니다.");
+    expect(hidden.prepared.settleHair).toBeUndefined();
+    expect(shown.prepared.settleHair?.()).toBe(false);
+    actor.owner.dispose();
   });
 
   it("저장된 팔의 복합 회전으로 작업실과 같은 품을 계산하고 손·카메라만 바뀌면 재단을 재사용한다", () => {
