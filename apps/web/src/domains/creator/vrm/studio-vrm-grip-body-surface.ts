@@ -85,7 +85,8 @@ function* bodyFaces(vrm: VRM, inverseGrip: Matrix4, region: Box3, includeClothes
     function vertex(i: number) {
       const saved = vertices[i];
       if (saved) return saved;
-      Mesh.prototype.getVertexPosition.call(mesh, i, unskinned).applyMatrix4(mesh.bindMatrix);
+      Mesh.prototype.getVertexAttribute.call(mesh, "position", i, unskinned);
+      unskinned.applyMatrix4(mesh.bindMatrix);
       const point = new Vector3();
       for (let j = 0; j < 4; j++) {
         const weight = weights.getComponent(i, j);
