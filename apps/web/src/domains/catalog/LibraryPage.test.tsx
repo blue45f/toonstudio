@@ -1,5 +1,8 @@
 // @vitest-environment jsdom
 
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
+
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import type { ComponentProps, ReactNode } from "react";
 import { MemoryRouter } from "react-router-dom";
@@ -157,5 +160,49 @@ describe("콘텐츠 우선 개인 서재", () => {
     const items = [...screen.getAllByRole("menuitem"), ...screen.getAllByRole("menuitemcheckbox")];
     expect(items.some((item) => item.getAttribute("role") === "menuitemcheckbox")).toBe(true);
     for (const item of items) expect(item.textContent ?? "").not.toMatch(/[가-힣]/u);
+  });
+
+  it("서재 상단 액션·미리보기 버튼은 44px 터치 영역·keep-all·150ms 감속 가드를 갖추고 서재 CSS는 1강조 버튼·1px 썸네일 헤어라인을 강제한다", () => {
+    renderPage();
+    const mark = screen.getByTestId("library-device-mark");
+    expect(mark.className).toContain("min-h-11");
+    expect(mark.className).toContain("min-w-11");
+
+    // 더보기 메뉴의 소개·소리·숫자 항목으로 패널을 열고 미리보기 토글·비디오 프레임을 확인한다.
+    fireEvent.keyDown(screen.getByRole("button", { name: "더보기" }), { key: "Enter" });
+    fireEvent.click(screen.getByRole("menuitem", { name: "소개·소리·숫자" }));
+    const hero = screen.getByTestId("library-atelier-visual-hero");
+    const previewDisclosure = within(hero).getByText("서재 사운드 · 모션 릴 미리보기").closest("details");
+    if (previewDisclosure) {
+      previewDisclosure.open = true;
+      fireEvent(previewDisclosure, new Event("toggle"));
+    }
+    const previewButtons = within(hero).getAllByRole("button");
+    expect(previewButtons.length).toBeGreaterThanOrEqual(2);
+    for (const button of previewButtons) {
+      expect(button.className).toContain("min-h-11");
+      expect(button.className).toContain("[word-break:keep-all]");
+      expect(button.className).toContain("duration-150");
+      expect(button.className).toContain("motion-reduce:transition-none");
+      expect(button.className).not.toContain("transition-all");
+    }
+    fireEvent.click(previewButtons[1]!);
+    const video = hero.querySelector("video");
+    expect(video?.className).toContain("outline-1");
+    expect(video?.className).toContain("-outline-offset-1");
+    expect(video?.className).toContain("outline-black/10");
+    expect(video?.className).toContain("dark:outline-white/10");
+    expect(video?.className).toContain("[[data-theme=light]_&]:outline-black/10");
+
+    const libraryCss = readFileSync(resolve(import.meta.dirname, "library-page.css"), "utf8");
+    expect(libraryCss).toContain("min-block-size: 2.75rem");
+    expect(libraryCss).toContain("word-break: keep-all");
+    expect(libraryCss).toContain("font-variant-numeric: tabular-nums");
+    expect(libraryCss).toContain("outline-offset: -1px");
+    expect(libraryCss).toContain('has([data-library-primary-cta="true"])');
+    expect(libraryCss).toContain("article:has(> [data-title-card-bookmark]) > div:first-child");
+    // 무제한 article 선택자가 감상 일기 탭(<article>) 헤더로 누수되지 않아야 한다.
+    expect(libraryCss).not.toMatch(/(?<![:\w-])article\s*>\s*div:first-child/u);
+    expect(libraryCss).toContain("@media (prefers-reduced-motion: reduce)");
   });
 });

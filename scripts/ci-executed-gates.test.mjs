@@ -1372,6 +1372,35 @@ test("Chromium caches follow the installed browser manifest without skipping run
   assert.match(core, /pnpm exec playwright install chromium\n\s+pnpm exec playwright install-deps chromium/u);
 });
 
+test("Production browser lanes use the same installed Chromium identity and always install the browser", () => {
+  const production = readFileSync(new URL("../.github/workflows/studio-production-integrity.yml", import.meta.url), "utf8");
+  const setup = readFileSync(new URL("../.github/actions/setup-toonstudio/action.yml", import.meta.url), "utf8");
+  const key = "key: ${{ runner.os }}-${{ runner.arch }}-playwright-v2-${{ hashFiles('node_modules/.pnpm/playwright-core@*/node_modules/playwright-core/browsers.json') != '' && hashFiles('node_modules/.pnpm/playwright-core@*/node_modules/playwright-core/browsers.json', 'node_modules/.pnpm/playwright-core@*/node_modules/playwright-core/package.json') || hashFiles('pnpm-lock.yaml') }}";
+  assert.match(setup, /run: pnpm install --frozen-lockfile --prefer-offline/u);
+  const jobs = production.slice(production.indexOf("\njobs:\n") + 7).split(/(?=^ {2}[a-z][a-z0-9-]*:\n)/mu);
+  for (const name of ["production-integrity", "finishing-quality", "acceptance", "material-morphology"]) {
+    const block = jobs.find(entry => entry.startsWith(`  ${name}:\n`));
+    assert.ok(block, `missing production browser job: ${name}`);
+    const restore = block.indexOf("id: playwright-cache\n        uses: actions/cache/restore@");
+    const installed = block.indexOf(name === "acceptance" ? "pnpm install --frozen-lockfile --prefer-offline" : "uses: ./.github/actions/setup-toonstudio");
+    assert.ok(installed >= 0 && restore > installed);
+    const restoreStep = block.slice(restore).split(/\n {6}- /u, 1)[0];
+    assert.ok(restoreStep.includes(key));
+    assert.doesNotMatch(restoreStep, /restore-keys:/u);
+    const save = block.indexOf("uses: actions/cache/save@", restore);
+    assert.ok(save > restore);
+    const saveStep = block.slice(save).split(/\n {6}- /u, 1)[0];
+    const separate = name === "production-integrity" || name === "acceptance";
+    assert.ok(saveStep.includes(separate ? "key: ${{ steps.playwright-cache.outputs.cache-primary-key }}" : key));
+    const installSteps = block.slice(restore, save);
+    if (separate) {
+      assert.match(installSteps, /- name: Install Chromium browser\n {8}run: pnpm exec playwright install chromium\n {6}- name: Install Chromium system dependencies\n {8}run: pnpm exec playwright install-deps chromium/u);
+    } else {
+      assert.match(installSteps, /then\n\s+pnpm exec playwright install chromium\n\s+pnpm exec playwright install-deps chromium\n\s+else\n\s+pnpm exec playwright install --with-deps chromium/u);
+    }
+  }
+});
+
 test("제작 보드의 실제 브라우저 검증과 증거가 필수 접근성 lane에 연결된다", () => {
   const a11y = job("a11y");
   assert.match(a11y, /^ {4}name: Core accessibility smoke \(\$\{\{ matrix\.lane \}\}\)$/mu);
