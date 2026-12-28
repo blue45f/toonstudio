@@ -186,7 +186,12 @@ describe("Studio user manual content", () => {
     expect(step("episode-flow", "episode-sequence", 0)).toContain("한 화 기본 컷 수");
     expect(step("episode-flow", "episode-sequence", 2)).toContain("편수 조절");
     expect(step("episode-flow", "episode-sequence", 3)).toContain("기획이 하나인 회차 모두 선택");
+    expect(step("episode-flow", "episode-sequence", 3)).toContain("회차 번호");
     expect(step("episode-flow", "episode-sequence", 4)).toContain("여러 화 컷 추가 취소");
+    expect(step("episode-flow", "episode-sequence", 4)).toContain("화면을 떠나거나");
+    const sequence = findManualArticle("episode-flow")?.sections.find(section => section.id === "episode-sequence");
+    expect(sequence?.note).toContain("먼저 편수를 복원");
+    expect(sequence?.note).toContain("초안 복사 준비");
     const cutTools = step("getting-started", "page-cut-count", 0);
     expect(cutTools).toContain("모든 도구 보기");
     expect(cutTools).toContain("컷·말풍선");

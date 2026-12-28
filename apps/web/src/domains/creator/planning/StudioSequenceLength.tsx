@@ -49,13 +49,13 @@ export function StudioSequenceLength({ count, maximum, retained, start, onChange
             ? t(`${last}화의 결말을 유지하고 그 뒤에 ${size - retained}편을 새로 짜요.`, `Keep episode ${last}’s ending and draft ${size - retained} more after it.`)
             : size < count
               ? t(`앞 ${size}편만 보여요. 뒤에 남은 ${retained - size}편은 저장 전에 다시 불러올 수 있어요.`, `Show the first ${size}. Restore the other ${retained - size} before saving.`)
-              : size > count ? t("빼 둔 회차의 대본과 컷 수를 그대로 불러와요.", "Restore the original scripts and targets.")
+              : size > count ? t("직접 고친 대본과 컷 수는 그대로 불러와요. 손대지 않은 도입은 앞 화의 결말과 이어져요.", "Restore your edits and panel targets. Untouched openings follow the previous ending.")
                 : t("편수를 늘리거나 줄여도 앞에서 고친 대본과 컷 수는 그대로예요.", "Changing the count keeps your existing edits and panel targets.")}</p>
       </div>
     </details>
     {hidden > 0 && <div className="flex flex-wrap items-center gap-2">
-      <p className="text-sm">{t(`뒤 ${hidden}편은 잠시 빼 뒀어요. 지금 저장하면 제외돼요.`,
-        `The last ${hidden} drafts are set aside. Saving now excludes them.`)}</p>
+      <p className="text-sm">{t(`뒤 ${hidden}편은 잠시 빼 뒀어요. 지금 저장하거나 복사하면 제외돼요.`,
+        `The last ${hidden} drafts are set aside. Saving or copying now excludes them.`)}</p>
       <button type="button" className={button} onClick={() => onChange(retained)}>
         {t(`${retained}편으로 복원`, `Restore all ${retained} episodes`)}
       </button>

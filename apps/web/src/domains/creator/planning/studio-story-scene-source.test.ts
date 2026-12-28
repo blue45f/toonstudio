@@ -68,6 +68,18 @@ describe("회차 대본의 장면 구성", () => {
     ]);
   });
 
+  it.each(["", " (퇴장)", " （무대를 나가며）"])("한 줄에서 답한 사람이 다음 줄까지 말해도 대사 속 번호를 보존한다 (%s)", aside => {
+    const source = `장면 1 — 방\n해나: “열쇠 있어?”${aside} 유리: “암호는\n#1234\n잊지 마.”`;
+    const plan = buildStudioStoryAdaptationPlan(source);
+    expect(plan.scenes.map(scene => scene.heading)).toEqual(["장면 1 — 방"]);
+    expect(plan.beats.map(beat => beat.summary)).toEqual([`해나: “열쇠 있어?”${aside}`, "유리: “암호는 #1234 잊지 마.”"]);
+    for (const count of [1, 2, 4]) {
+      const preview = previewStoryPanelCount(plan.beats, count, true);
+      expect(preview?.beats).toHaveLength(count);
+      expect(preview?.beats.map(beat => beat.dialogue).filter(Boolean).join("\n")).toBe("열쇠 있어?\n암호는 #1234 잊지 마.");
+    }
+  });
+
   it("일반 산문·숫자 목록은 종전대로 처리하고 공백 장면과 65번째 장면을 구분한다", () => {
     expect(["장면을 고른다.", "Scene 13th", "내부에서 문을 닫는다.", "1. 우산", "장면 1의 사람"].map(matchNamedStudioScene)).toEqual([null,null,null,null,null]);
     expect(buildStudioStoryAdaptationPlan("첫 문단.\n\n둘째 문단.").scenes).toHaveLength(2);

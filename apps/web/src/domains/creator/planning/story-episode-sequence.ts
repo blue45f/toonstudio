@@ -6,7 +6,7 @@ import {
 } from "./story-continuation";
 import { nextScriptQuote } from "./story-beats/story-script-parser";
 import { minimumPanelCount, previewStoryPanelCount } from "./story-panel-count";
-import { connectStoryProp, sequenceTurn, sharedStoryProp, storyThread } from "./story-sequence-scenes";
+import { connectStoryProp, sharedStoryProp, storyTurns, type SceneTurn } from "./story-sequence-scenes";
 import { matchNamedStudioScene, readStudioStorySceneSources } from "./studio-story-scene-source";
 
 export interface EpisodeSequenceInput {
@@ -72,7 +72,7 @@ function episodeSetting(body: string) {
 
 function writeEpisode(
   input: EpisodeSequenceInput, index: number, opening: string, lead: string, place: string, event: string,
-  turn: ReturnType<typeof sequenceTurn>,
+  turn: SceneTurn, position: number,
 ) {
   const { source, ko, count } = input;
   const number = source.number + index;
@@ -86,7 +86,7 @@ function writeEpisode(
     "takes a breath and looks up.", "slows down to take it all in.", "pulls back an outstretched hand.",
     "inhales and glances around.", "steps forward.",
   ];
-  const reaction = `${subject} ${reactions[index % reactions.length]}`;
+  const reaction = `${subject} ${reactions[position % reactions.length]}`;
   const scene = (n: number, label: string, ...lines: string[]) =>
     [`${ko ? "장면" : "Scene"} ${n} — ${label}`, ...lines.filter(Boolean)].join("\n");
   const key = event || action;
@@ -111,7 +111,7 @@ function writeEpisode(
 }
 
 /** 한 편을 쓸 때마다 앞 화의 실제 마지막 대목을 읽는다. 선택한 기획은 새로 쓰지 않는다. */
-export function draftEpisodeSequence(input: EpisodeSequenceInput): SequenceEntry[] {
+export function draftEpisodeSequence(input: EpisodeSequenceInput, prior: readonly SequenceEntry[] = []): SequenceEntry[] {
   const { source, count, planned, ko } = input;
   if (!Number.isSafeInteger(count) || count < 1 || count > MAX_STORY_CHAPTERS || source.number < 1
     || !Number.isSafeInteger(source.number) || !Number.isSafeInteger(source.number + count - 1)) return [];
@@ -124,9 +124,10 @@ export function draftEpisodeSequence(input: EpisodeSequenceInput): SequenceEntry
   const chosenLead = input.lead.trim();
   let lead = chosenLead || speaker || "";
   let place = location || (ko ? "그 자리" : "Same place");
-  const thread = storyThread(input.direction, ko, guided, [
-    source.nextOpening ?? "", location ?? "", opening, recentScript(source.body, 700), source.synopsis.slice(-300), source.logline,
-  ]);
+  const turns = storyTurns({
+    direction: input.direction, ko, guided, opening, count, prior: prior.map(row => row.summary),
+    clues: [source.nextOpening ?? "", location ?? "", opening, recentScript(source.body, 700), source.synopsis.slice(-300), source.logline],
+  });
   const rows: SequenceEntry[] = [];
   let previousEvent = opening, gap = 0;
   for (let i = 0; i < count; i++) {
@@ -136,9 +137,9 @@ export function draftEpisodeSequence(input: EpisodeSequenceInput): SequenceEntry
     if (plan && (event || (i === count - 1 && input.finale.trim()))) return [];
     const nextEvent = events.slice(i + 1).find(Boolean) || input.finale;
     const prop = ko && !event && !plan ? sharedStoryProp(previousEvent, nextEvent) : "";
-    const turn = prop ? connectStoryProp(prop, input.direction, gap) : sequenceTurn(thread, input.direction, i, count, ko);
+    const turn = (prop ? connectStoryProp(prop, input.direction, gap) : undefined) ?? turns[i]!;
     const { draft, linkedOpening, summary: key } = plan ? { draft: plan, linkedOpening: undefined, summary: undefined }
-      : writeEpisode(input, i, opening, lead, place, event, turn);
+      : writeEpisode(input, i, opening, lead, place, event, turn, prior.length + i);
     const result = reviewScript(draft.body);
     const saved = plan?.targetCutCount;
     const target = saved !== undefined && Number.isSafeInteger(saved) && saved > 0 ? saved : input.defaultPanels;
@@ -165,7 +166,7 @@ export function extendEpisodeSequence(
   const source = { ...last.draft, logline: "", synopsis: "", number: last.number + 1 };
   const opening = closing(last.draft.body);
   if (!opening) return rows;
-  const tail = draftEpisodeSequence({ ...options, source, count: count - rows.length, events: "", finale: "" });
+  const tail = draftEpisodeSequence({ ...options, source, count: count - rows.length, events: "", finale: "" }, rows);
   const first = tail[0];
   if (first && first.draft.body.split("\n")[1] === opening) tail[0] = { ...first, linkedOpening: opening };
   return [...rows, ...tail];

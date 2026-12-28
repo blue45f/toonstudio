@@ -48,6 +48,12 @@ describe("다음 화 대본 초안", () => {
       .toContain("유리는");
   });
 
+  it("퇴장 지문 뒤의 답변이 여러 줄이어도 마지막 화자와 대목에서 이어 쓴다", () => {
+    const body = "장면 1 — 항구\n해나: “열쇠 있어?” (퇴장) 유리: “암호는\n#1234\n잊지 마.”";
+    expect(readLastStoryScene(body)).toEqual({ speaker: "유리", location: "항구" });
+    expect(storyEnding({ ...source, body })).toBe("유리: “암호는 #1234 잊지 마.”");
+  });
+
   it("닫히지 않은 대사 다음의 명시 화자는 이전 인용과 합치지 않는다", () => {
     const body = "장면 1 — 항구\n민아: “아직\n솔: 도착했어.";
     expect(readLastStoryScene(body)).toEqual({ speaker: "솔", location: "항구" });

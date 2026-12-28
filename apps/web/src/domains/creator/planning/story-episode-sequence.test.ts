@@ -103,6 +103,62 @@ describe("여러 화 전개와 대본", () => {
     expect(extendEpisodeSequence(extra, 101, input)).toBe(extra);
   });
 
+  it.each([
+    ["clue", "승강장", "십 분 전", "손가락"],
+    ["clue", "등대", "손전등", "철문"],
+    ["clue", "무전기", "두 걸음", "무너진"],
+    ["clue", "지도", "손금", "골목"],
+    ["relationship", "승강장", "손잡이", "개찰구"],
+    ["relationship", "헤어진 날 찾은 카페", "컵 홀더", "커피"],
+    ["relationship", "메시지", "펭귄", "펭귄"],
+    ["reversal", "그림자", "구조 신호", "가로등"],
+  ] as const)("3편에서 5편으로 늘리면 앞 결말에 이어지는 새 사건을 짠다 (%s, %s)", (direction, place, first, second) => {
+    const options = { ...input, direction, source: { ...source, body: `장면 1 — ${place}\n지우: “봐.”` } };
+    const three = draftEpisodeSequence(options);
+    const five = extendEpisodeSequence(three, 5, options);
+    expect(five.slice(0, 3)).toEqual(three);
+    expect(new Set(five.map(row => row.summary)).size).toBe(5);
+    expect(new Set(five.map(row => row.draft.body.split("\n").at(-1))).size).toBe(5);
+    expect(five[3]?.draft.body).toContain(first);
+    expect(five[4]?.draft.body).toContain(second);
+    const four = extendEpisodeSequence(three, 4, options);
+    expect(extendEpisodeSequence(four, 5, options).map(row => row.summary)).toEqual(five.map(row => row.summary));
+    const next = draftEpisodeSequence({ ...options, count: 2, source: { ...source, number: 12, body: three[2]?.draft.body ?? "" } });
+    expect(next.map(row => row.summary)).toEqual(five.slice(3).map(row => row.summary));
+  });
+
+  it("두 컷 대본도 이전 화의 장소를 유지하고 첫 장면부터 되풀이하지 않는다", () => {
+    const options = { ...input, count: 1, defaultPanels: 2 };
+    const one = draftEpisodeSequence(options);
+    const five = extendEpisodeSequence(one, 5, options);
+    expect(five.every(row => row.draft.body.startsWith("장면 1 — 등대\n"))).toBe(true);
+    expect(new Set(five.map(row => row.summary)).size).toBe(5);
+    expect(reviewedEpisodes(five, true)?.map(row => row.targetCutCount)).toEqual([2, 2, 2, 2, 2]);
+  });
+
+  it("긴 묶음이나 반복해서 늘린 분량에서 앞 사건과 결말을 바로 재사용하지 않는다", () => {
+    for (const ko of [true, false]) for (const direction of directions) {
+      const options = { ...input, ko, direction, source: { ...source, body: ko ? "골목에서 발소리가 들린다." : "Footsteps in the alley." } };
+      const three = draftEpisodeSequence(options);
+      const last = three[2];
+      if (!last) throw new Error("마지막 화가 필요합니다.");
+      const custom = ko ? "낯선 발소리가 따라붙는다." : "New footsteps follow.";
+      const rewritten = extendEpisodeSequence(editSequenceEntry(three, 2, { body: custom }), 5, options);
+      expect(rewritten[2]?.draft.body).toBe(custom);
+      expect(rewritten[3]?.draft.body.split("\n")[1]).toBe(custom);
+      const edited = editSequenceEntry(three, 2, { body: last.draft.body.replace(/[^\n]+$/u, custom) });
+      for (const rows of [
+        draftEpisodeSequence({ ...options, count: 12 }),
+        extendEpisodeSequence(extendEpisodeSequence(three, 5, options), 8, options),
+        extendEpisodeSequence(edited, 7, options),
+      ]) {
+        expect(new Set(rows.map(row => row.summary)).size).toBe(rows.length);
+        expect(new Set(rows.map(row => row.draft.body.split("\n").at(-1))).size).toBe(rows.length);
+        expect(rows.slice(1).every((row, i) => row.draft.body.split("\n")[1] === rows[i]?.draft.body.split("\n").at(-1))).toBe(true);
+      }
+    }
+  });
+
   it("연출 메모나 전기차를 열차 장면으로 읽지 않는다", () => {
     const rows = draftEpisodeSequence({ ...input, source: { ...source, body: "전기차를 타고 이동한다.\n효과음: 기차 소리" } });
     expect(rows[0]?.draft.body).not.toContain("승강장");
