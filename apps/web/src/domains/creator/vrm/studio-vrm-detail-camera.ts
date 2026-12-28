@@ -17,13 +17,12 @@ export interface StudioVrmDetailCamera {
   restore(): boolean;
 }
 
-interface Inspection {
+export interface StudioVrmCameraFrame {
   readonly original: StudioVrmCameraSettings;
   readonly rotation: Quaternion;
   readonly zoom: number;
   readonly min: number | undefined;
   readonly max: number | undefined;
-  readonly onReturn: () => void;
 }
 
 function readPerspective(camera: Camera, orbit: OrbitLike): StudioVrmCameraSettings | null {
@@ -37,12 +36,37 @@ function readPerspective(camera: Camera, orbit: OrbitLike): StudioVrmCameraSetti
   };
 }
 
+export function readStudioVrmCameraFrame(camera: Camera, orbit: OrbitLike): StudioVrmCameraFrame | null {
+  if (!(camera instanceof PerspectiveCamera) || !orbit?.target) return null;
+  const original = readPerspective(camera, orbit);
+  if (!original || ![...original.position, ...original.target, ...original.up, original.fovDegrees,
+    original.near, original.far, camera.zoom, ...camera.quaternion.toArray()].every(Number.isFinite)) return null;
+  return { original, rotation: camera.quaternion.clone(), zoom: camera.zoom, min: orbit.minDistance, max: orbit.maxDistance };
+}
+
 // 이전 드래그의 관성이 복귀 직후 카메라를 다시 움직이지 않도록 잔여 이동량을 비운다.
 function settleOrbit(orbit: NonNullable<OrbitLike>) {
   if (!orbit.enableDamping) return;
   orbit.enableDamping = false;
   try { orbit.update?.(); }
   finally { orbit.enableDamping = true; }
+}
+
+/** 임시 시점 복귀와 캔버스 교체 모두 렌즈와 조작 범위를 복구한다. 화면 비율은 새 캔버스를 따른다. */
+export function restoreStudioVrmCameraFrame(
+  camera: PerspectiveCamera, orbit: NonNullable<OrbitLike>, frame: StudioVrmCameraFrame, invalidate: () => void,
+) {
+  const { original, rotation, zoom, min, max } = frame;
+  settleOrbit(orbit);
+  orbit.minDistance = min;
+  orbit.maxDistance = max;
+  camera.zoom = zoom;
+  restorePerspectiveCamera(camera, orbit, original, invalidate);
+  // 궤도 좌표의 왕복 변환에서 생기는 오차와 기울기를 원래 값으로 되돌린다.
+  camera.position.set(...original.position);
+  camera.up.set(...original.up);
+  camera.quaternion.copy(rotation);
+  camera.updateMatrixWorld();
 }
 
 /**
@@ -52,35 +76,21 @@ function settleOrbit(orbit: NonNullable<OrbitLike>) {
 export function createStudioVrmDetailCamera(
   camera: Camera, orbit: OrbitLike, vrm: VRM | null, invalidate: () => void,
 ) {
-  let session: Inspection | null = null;
+  let session: { frame: StudioVrmCameraFrame; onReturn: () => void } | null = null;
   let disposed = false;
   function restore(): boolean {
     if (!session || !(camera instanceof PerspectiveCamera) || !orbit) return false;
-    const { original, rotation, zoom, min, max, onReturn } = session;
+    const { frame, onReturn } = session;
     session = null;
-    settleOrbit(orbit);
-    orbit.minDistance = min;
-    orbit.maxDistance = max;
-    camera.zoom = zoom;
-    restorePerspectiveCamera(camera, orbit, original, invalidate);
-    // 궤도 좌표의 왕복 변환에서 생기는 오차와 기울기를 원래 값으로 되돌린다.
-    camera.position.set(...original.position);
-    camera.up.set(...original.up);
-    camera.quaternion.copy(rotation);
-    camera.updateMatrixWorld();
+    restoreStudioVrmCameraFrame(camera, orbit, frame, invalidate);
     onReturn();
     return true;
   }
   function inspect(id: StudioVrmDetailPreset, onReturn: () => void, angle?: StudioVrmDetailAngle, fit?: "if-wider"): boolean {
     if (disposed || !vrm || !(camera instanceof PerspectiveCamera) || !orbit?.target
       || orbit.enabled === false || orbit.autoRotate || !Number.isFinite(camera.aspect) || camera.aspect <= 0) return false;
-    const original = session?.original ?? readPerspective(camera, orbit);
-    if (!original || ![...original.position, ...original.target, ...original.up, original.fovDegrees,
-      original.near, original.far, camera.zoom, ...camera.quaternion.toArray()].every(Number.isFinite)) return false;
-    const next = session ?? {
-      original, rotation: camera.quaternion.clone(), zoom: camera.zoom,
-      min: orbit.minDistance, max: orbit.maxDistance, onReturn,
-    };
+    const frame = session?.frame ?? readStudioVrmCameraFrame(camera, orbit);
+    if (!frame) return false;
     // 경계를 먼저 검증해 본이 없는 모델에서는 화면도 조작 범위도 변하지 않게 한다.
     const candidate = new PerspectiveCamera().copy(camera, false);
     const target = orbit.target.clone();
@@ -94,7 +104,7 @@ export function createStudioVrmDetailCamera(
     }
     const settings = readPerspective(candidate, limits);
     if (!settings) return false;
-    session = next;
+    session ??= { frame, onReturn };
     settleOrbit(orbit);
     orbit.minDistance = limits.minDistance;
     orbit.maxDistance = limits.maxDistance;
@@ -106,7 +116,8 @@ export function createStudioVrmDetailCamera(
     get active() { return session !== null; },
     inspect,
     restore,
-    readCamera: () => session?.original ?? readPerspective(camera, orbit),
+    readCamera: () => session?.frame.original ?? readPerspective(camera, orbit),
+    readFrame: () => session?.frame ?? readStudioVrmCameraFrame(camera, orbit),
     dispose: () => { disposed = true; restore(); },
   };
 }

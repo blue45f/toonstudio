@@ -288,6 +288,10 @@ export interface StudioVrmCutCamera {
 
 export type ViewportApi = {
   readonly detailView?: import("./studio-vrm-detail-camera").StudioVrmDetailCamera;
+  readonly framing?: {
+    consumeRestored(camera: THREE.Camera, resetNonce: number): boolean;
+    rememberFit(camera: THREE.Camera, resetNonce: number): void;
+  };
   pauseOrbit?: () => () => void;
   zoomBy: (factor: number) => void;
   readCamera: () => StudioVrmCameraSettings | null;

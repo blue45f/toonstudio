@@ -405,7 +405,7 @@ export function StudioVrmPoserViewport({ h, presentation = "poser", framingPoseI
                     resetNonce={viewResetNonce} vrm={vrm} viewportApiRef={h.viewportApiRef}
                     interactionLocked={viewportCameraInteractionLocked || broadcastPreviewActive}
                   />
-                  <ViewportController onReady={handleViewportReady} vrm={vrm} presetId={activeCameraId} cutCameraRef={h.cutCameraRef} />
+                  <ViewportController onReady={handleViewportReady} vrm={vrm} presetId={activeCameraId} resetNonce={viewResetNonce} cutCameraRef={h.cutCameraRef} />
                   <StudioVrmViewportLighting
                     tone={lightingTone}
                     lighting={lighting}

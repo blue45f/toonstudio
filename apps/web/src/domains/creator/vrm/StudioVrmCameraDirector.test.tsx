@@ -5,7 +5,7 @@ import { Bone, BoxGeometry, Group, Mesh, PerspectiveCamera, Vector3 } from "thre
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { findCameraPreset } from "./studio-vrm-poser-helpers";
+import { findCameraPreset, studioVrmCaptureCameraIdentity } from "./studio-vrm-poser-helpers";
 import { CameraDirector } from "./StudioVrmCameraDirector";
 import { ViewportController } from "./StudioVrmViewportHelpers";
 
@@ -27,7 +27,7 @@ vi.mock("@react-three/fiber", () => ({
 }));
 afterEach(cleanup);
 
-function viewport(presetId = "front", width = 848, height = 470, faceSign = 0) {
+function character(faceSign = 0) {
   const scene = new Group();
   const joint = (x: number, y: number) => {
     const node = new Bone();
@@ -68,6 +68,11 @@ function viewport(presetId = "front", width = 848, height = 470, faceSign = 0) {
   body.position.y = 0.8;
   scene.add(body);
   for (const wrist of [rightHand, leftHand]) wrist.node.add(new Mesh(new BoxGeometry(0.08, 0.2, 0.08)));
+  return { vrm, scene, elbow: rightLowerArm.node, hand: rightHand.node };
+}
+
+function viewport(presetId = "front", width = 848, height = 470, faceSign = 0) {
+  const { vrm, scene, elbow, hand } = character(faceSign);
   const camera = new PerspectiveCamera(30, width / height, 0.1, 20);
   const controls = new OrbitControls(camera);
   const state = { camera, controls, size: { width, height }, invalidate: vi.fn() };
@@ -88,10 +93,155 @@ function viewport(presetId = "front", width = 848, height = 470, faceSign = 0) {
     ...controls.target.toArray(), camera.fov, camera.zoom,
   ];
   step();
-  return { vrm, api, camera, controls, scene, elbow: rightLowerArm.node, hand: rightHand.node, measure, pose, step, state, frame };
+  return { vrm, api, camera, controls, scene, elbow, hand, measure, pose, step, state, frame };
 }
 
 const greeting = "xp_wave_greeting";
+
+function editorSession() {
+  const model = character();
+  const api: { current: ViewportApi | null } = { current: null };
+  const cutCameraRef: { current: StudioVrmCutCamera | null } = { current: null };
+  const ready = (next: ViewportApi | null, previous?: ViewportApi) => {
+    if (next || api.current === previous) api.current = next;
+  };
+  function mount(width: number, height: number, presetId = "front", resetNonce = 0, vrm = model.vrm, deferFrame = false) {
+    const camera = new PerspectiveCamera(30, width / height, 0.1, 20);
+    camera.position.set(0, 1.4, 3);
+    const controls = new OrbitControls(camera);
+    controls.minDistance = 1.3;
+    controls.maxDistance = 5.2;
+    const state = { camera, controls, size: { width, height }, invalidate: vi.fn() };
+    const view = (nonce: number, poseId?: string, locked = false) => (
+      <>
+        <CameraDirector vrm={vrm} viewportApiRef={api} presetId={presetId} poseId={poseId} resetNonce={nonce} interactionLocked={locked} />
+        <ViewportController vrm={vrm} onReady={ready} cutCameraRef={cutCameraRef} presetId={presetId} resetNonce={nonce} />
+      </>
+    );
+    // 새 캔버스가 먼저 열리고 OrbitControls가 다음 커밋에서 연결되는 순서도 재현한다.
+    fiber.state = { ...state, controls: null };
+    const panel = render(view(resetNonce));
+    const beforeOrbit = api.current?.readCamera();
+    fiber.state = state;
+    const step = (nonce = resetNonce, poseId?: string, locked = false) => {
+      panel.rerender(view(nonce, poseId, locked));
+      fiber.step(state);
+      camera.updateMatrixWorld();
+    };
+    if (deferFrame) panel.rerender(view(resetNonce));
+    else step();
+    const attached = api.current;
+    if (!attached?.detailView) throw new Error("편집 카메라가 연결되지 않았습니다.");
+    return { camera, controls, attached, beforeOrbit, detail: attached.detailView, step, unmount: panel.unmount };
+  }
+  return { model, api, cutCameraRef, mount };
+}
+
+describe("기본·고급 편집 사이의 시점 전달", () => {
+  it("첫 프레임 전에 삽입이 잠겨도 렌더 카메라와 원고에 같은 수동 구도를 쓴다", () => {
+    const { mount, model } = editorSession();
+    const basic = mount(375, 640, "front", 3);
+    basic.attached.zoomBy(0.82);
+    const original = basic.attached.readCamera();
+    if (!original) throw new Error("원래 구도를 확인할 수 없습니다.");
+    expect(basic.detail.inspect("inspectLeftHand", vi.fn(), "grip")).toBe(true);
+    const advanced = mount(920, 470, "front", 3, model.vrm, true);
+    expect(advanced.beforeOrbit).toBeNull();
+    const resume = advanced.attached.pauseOrbit?.();
+    const identity = studioVrmCaptureCameraIdentity(advanced.attached.readCamera());
+    expect(identity).toBe(studioVrmCaptureCameraIdentity(original));
+    expect(advanced.camera.position.toArray()).toEqual(original.position);
+    expect(advanced.controls.target.toArray()).toEqual(original.target);
+    basic.unmount();
+    advanced.step(3, undefined, true);
+    expect(advanced.attached.readCamera()).toEqual(original);
+    resume?.();
+    advanced.step();
+    expect(advanced.attached.readCamera()).toEqual(original);
+  });
+
+  it("초기화 후 첫 맞춤 전에는 이전 구도나 캔버스 기본값으로 캡처를 시작하지 않는다", () => {
+    const { mount, model } = editorSession();
+    const basic = mount(375, 640);
+    basic.attached.zoomBy(0.82);
+    basic.unmount();
+    const advanced = mount(920, 470, "front", 1, model.vrm, true);
+    const resume = advanced.attached.pauseOrbit?.();
+    expect(studioVrmCaptureCameraIdentity(advanced.attached.readCamera())).toBeNull();
+    resume?.();
+    expect(advanced.controls.enabled).toBe(true);
+    advanced.step();
+    expect(studioVrmCaptureCameraIdentity(advanced.attached.readCamera())).not.toBeNull();
+  });
+
+  it.each([true, false])("손끝을 보고 있어도 사용자가 잡은 구도만 왕복한다 (먼저 닫기 %s)", (detachFirst) => {
+    const { mount, api, cutCameraRef } = editorSession();
+    const basic = mount(375, 640);
+    basic.controls.target.set(0.08, 0.72, 0.17);
+    basic.camera.position.set(0.6, 1.16, 2.9);
+    basic.camera.fov = 41;
+    basic.camera.zoom = 1.24;
+    basic.camera.updateProjectionMatrix();
+    basic.controls.update();
+    const original = basic.attached.readCamera();
+    const rotation = basic.camera.quaternion.clone();
+    const limits = [basic.controls.minDistance, basic.controls.maxDistance];
+    const returned = vi.fn();
+    expect(basic.detail.inspect("inspectRightHand", returned, "grip")).toBe(true);
+    basic.attached.zoomBy(0.82);
+    expect(basic.camera.zoom).toBe(1);
+    if (detachFirst) basic.unmount();
+    const advanced = mount(920, 470);
+    if (!detachFirst) basic.unmount();
+    expect(returned).toHaveBeenCalledOnce();
+    expect(api.current).toBe(advanced.attached);
+    expect(cutCameraRef.current).toBeNull();
+    expect(advanced.detail.active).toBe(false);
+    expect(advanced.attached.readCamera()).toEqual(original);
+    expect(advanced.camera.quaternion.toArray()).toEqual(rotation.toArray());
+    expect(advanced.camera.zoom).toBe(1.24);
+    expect(advanced.camera.aspect).toBe(920 / 470);
+    expect([advanced.controls.minDistance, advanced.controls.maxDistance]).toEqual(limits);
+    advanced.attached.zoomBy(0.9);
+    const edited = advanced.attached.readCamera();
+    expect(edited).not.toEqual(original);
+    advanced.unmount();
+    const back = mount(375, 640);
+    back.step(0, greeting);
+    expect(back.attached.readCamera()).toEqual(edited);
+    back.step(1, greeting);
+    expect(back.camera.zoom).toBe(1);
+    expect(back.camera.fov).toBe(findCameraPreset("front").fov);
+    expect(api.current?.readCamera()).not.toEqual(edited);
+  });
+
+  it("자동 구도는 확대 중에도 새 화면의 가로세로 비율에 맞춰 다시 잰다", () => {
+    const { mount, model } = editorSession();
+    model.hand.position.x = -1.05;
+    const measure = vi.spyOn(model.scene, "traverseVisible");
+    const landscape = mount(920, 470);
+    const original = landscape.attached.readCamera();
+    expect(landscape.detail.inspect("inspectLeftHand", vi.fn(), "grip")).toBe(true);
+    measure.mockClear();
+    const portrait = mount(320, 700);
+    landscape.unmount();
+    expect(measure).toHaveBeenCalledOnce();
+    expect(portrait.attached.readCamera()).not.toEqual(original);
+    expect(Math.abs(model.hand.position.clone().project(portrait.camera).x)).toBeLessThan(0.9);
+  });
+
+  it.each(["모델", "프리셋", "초기화"])("%s 변경 시 이전 렌즈를 적용하지 않는다", (change) => {
+    const { mount, model } = editorSession();
+    const old = mount(390, 680);
+    old.camera.fov = 47;
+    old.camera.updateProjectionMatrix();
+    old.unmount();
+    const preset = change === "프리셋" ? "bust" : "front";
+    const vrm = change === "모델" ? character().vrm : model.vrm;
+    const current = mount(830, 470, preset, change === "초기화" ? 1 : 0, vrm);
+    expect(current.camera.fov).toBe(findCameraPreset(preset).fov);
+  });
+});
 
 describe("캐릭터 작업실의 포즈별 전신 구도", () => {
   it.each([
@@ -260,9 +410,12 @@ function connectDetail(id = "custom", faceSign = 0) {
   } };
   const cutCameraRef = { current: id === "custom" ? cut : null };
   const ready = (value: ViewportApi | null) => { api.current = value; };
-  const runtime = render(<ViewportController onReady={ready} vrm={vrm} presetId={id} cutCameraRef={cutCameraRef} />);
+  const runtime = render(<ViewportController onReady={ready} vrm={vrm} presetId={id} resetNonce={0} cutCameraRef={cutCameraRef} />);
   const attached = api.current;
   if (!attached?.detailView) throw new Error("부위 카메라가 연결되지 않았습니다.");
+  // 이 도우미는 조작기를 연결하기 전에 이미 첫 자동 맞춤을 실행했다.
+  attached.framing?.rememberFit(view.camera, 0);
+  expect(attached.readCamera()).not.toBeNull();
   controls.enableDamping = true;
   return { ...view, runtime, cut, cutCameraRef, attached, detail: attached.detailView };
 }
