@@ -18,12 +18,15 @@ use crate::realtime::sio::acoustic_binding::resolve_connect_verified_session;
 use crate::realtime::sio::eio::EioPacket;
 use crate::realtime::sio::packet::{normalize_nsp, SioPacket, SioPacketKind};
 use crate::realtime::sio::{
+    crdt_node_load::CrdtNodeLoadTracker,
     crdt_protocol::{
         cleanup_crdt_wire_connection_locked, cleanup_crdt_wire_for_work_locked,
-        clear_crdt_receipts_for_empty_room_locked, dispatch_crdt_wire_event_at_ms,
-        is_crdt_wire_event, issue_join_crdt_wire_epoch_locked, sync_crdt_node_load_counts_locked,
-        CrdtWireState, STUDIO_CRDT_SUPPORTED_WIRE_FORMATS,
+        clear_crdt_receipts_for_empty_room_locked, dispatch_crdt_wire_event_with_admission_at_ms,
+        is_crdt_wire_event, issue_join_crdt_wire_epoch_locked, map_store_error,
+        sync_crdt_node_load_counts_locked, CrdtStoreError, CrdtWireState,
+        STUDIO_CRDT_SUPPORTED_WIRE_FORMATS,
     },
+    crdt_state::{pre_admit_crdt_operation, CrdtPreAdmission},
     lock_leases::{
         dispatch_lock_lease_event_at_ms, is_lock_lease_event, lock_snapshot_json_locked,
         release_connection_locks_locked, LockLeaseState, STUDIO_LIVE_LOCK_PROTOCOL_VERSION,
@@ -72,6 +75,11 @@ impl RoomState {
             crdt: CrdtRoomState::new(actor_seed),
         }
     }
+
+    #[cfg(test)]
+    pub(crate) fn new_for_test(actor_seed: u32) -> Self {
+        Self::new(actor_seed)
+    }
 }
 
 #[derive(Default)]
@@ -98,6 +106,7 @@ pub(crate) struct EioSessionState {
 
 pub struct RealtimeHub {
     pub(crate) inner: Mutex<HubInner>,
+    pub(crate) node_load: Arc<CrdtNodeLoadTracker>,
     pub stroke_stream: crate::realtime::tscr_stroke_stream::TscrStrokeStreamBroker,
 }
 
@@ -109,11 +118,14 @@ impl Default for RealtimeHub {
 
 impl RealtimeHub {
     pub fn new() -> Self {
+        let node_load = Arc::new(CrdtNodeLoadTracker::new());
         Self {
             inner: Mutex::new(HubInner {
                 next_actor_seed: 1,
+                crdt_wire: CrdtWireState::with_node_load(Arc::clone(&node_load)),
                 ..HubInner::default()
             }),
+            node_load,
             stroke_stream: crate::realtime::tscr_stroke_stream::TscrStrokeStreamBroker::new(),
         }
     }
@@ -176,6 +188,12 @@ impl RealtimeHub {
         let nsp = normalize_nsp(&pkt.nsp);
         let pre_join = prepare_pre_join_auth(self, eio_sid, &nsp, &pkt);
         let remote_target = self.verify_remote_room_target_if_needed(eio_sid, &nsp, &pkt);
+        let (crdt_admitted, crdt_backpressured, _crdt_op_guard) =
+            match pre_admit_crdt_operation(&self.node_load, &pkt, unix_timestamp_ms()) {
+                CrdtPreAdmission::None => (false, false, None),
+                CrdtPreAdmission::Admitted(op_guard) => (true, false, Some(op_guard)),
+                CrdtPreAdmission::Backpressure => (false, true, None),
+            };
 
         let mut outgoing: Vec<(ClientSink, Vec<OutboundFrame>)> = Vec::new();
         {
@@ -203,6 +221,8 @@ impl RealtimeHub {
                         binaries,
                         pre_join,
                         remote_target,
+                        crdt_admitted,
+                        crdt_backpressured,
                         &mut outgoing,
                     );
                 }
@@ -320,6 +340,8 @@ impl RealtimeHub {
         binaries: &[Vec<u8>],
         pre_join: Option<PreJoinAuthOutcome>,
         verified_remote_target: Option<(String, String)>,
+        crdt_admitted: bool,
+        crdt_backpressured: bool,
         outgoing: &mut Vec<(ClientSink, Vec<OutboundFrame>)>,
     ) {
         let Some(conn_id) = guard
@@ -356,7 +378,22 @@ impl RealtimeHub {
             "studio:cursor" | "studio:presence" | "studio:chat" | "studio:cut-focus" => SioHandlerAck::Json(Self::on_room_broadcast_locked(guard, &conn_id, event_name, &payload, outgoing)),
             "studio:signal" | "studio:voice:signal" | "studio:direct:relay" => SioHandlerAck::Json(Self::on_signal_locked(guard, &conn_id, event_name, &payload, verified_remote_target.as_ref(), outgoing)),
             "studio:crdt:binary:update" | "studio:crdt:binary:sync" => SioHandlerAck::Json(self.on_crdt_binary_locked(guard, &conn_id, event_name, &payload, binaries, outgoing)),
-            ev if is_crdt_wire_event(ev) => dispatch_crdt_wire_event_at_ms(guard, &conn_id, ev, &payload, binaries, unix_timestamp_ms(), &mut deferred_broadcasts),
+            ev if is_crdt_wire_event(ev) => {
+                if crdt_backpressured {
+                    SioHandlerAck::Json(map_store_error(CrdtStoreError::Backpressure))
+                } else {
+                    dispatch_crdt_wire_event_with_admission_at_ms(
+                        guard,
+                        &conn_id,
+                        ev,
+                        &payload,
+                        binaries,
+                        unix_timestamp_ms(),
+                        crdt_admitted,
+                        &mut deferred_broadcasts,
+                    )
+                }
+            }
             ev if is_lock_lease_event(ev) => SioHandlerAck::Json(dispatch_lock_lease_event_at_ms(guard, &conn_id, ev, &payload, unix_timestamp_ms(), outgoing)),
             ev if is_room_parity_event(ev) => SioHandlerAck::Json(dispatch_room_parity_event_with_remote_locked(guard, &conn_id, ev, &payload, verified_remote_target.as_ref(), outgoing)),
             _ => SioHandlerAck::Json(json!({ "ok": false, "error": "UNKNOWN_EVENT" })),

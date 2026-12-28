@@ -522,33 +522,16 @@ fn run_heartbeat_loop(inner: &TrackerInner) {
 
 impl RealtimeHub {
     pub fn attach_pg_crdt_node_load(&self, pool: Arc<PgRwPool>) {
-        let tracker = self
-            .inner
-            .lock()
-            .ok()
-            .map(|g| Arc::clone(&g.crdt_wire.node_load));
-        if let Some(tracker) = tracker {
-            tracker.attach_backend(Arc::new(Pg17CrdtClusterLoadBackend::new(pool)));
-        }
+        self.node_load
+            .attach_backend(Arc::new(Pg17CrdtClusterLoadBackend::new(pool)));
     }
 
     pub fn shutdown_crdt_node_load(&self) {
-        let tracker = self
-            .inner
-            .lock()
-            .ok()
-            .map(|g| Arc::clone(&g.crdt_wire.node_load));
-        if let Some(tracker) = tracker {
-            tracker.shutdown();
-        }
+        self.node_load.shutdown();
     }
 
     pub fn crdt_node_load_snapshot(&self, now_ms: u64) -> CrdtNodeLoadSnapshot {
-        self.inner
-            .lock()
-            .ok()
-            .map(|g| g.crdt_wire.node_load.snapshot(now_ms))
-            .unwrap_or_else(|| CrdtNodeLoadTracker::new().snapshot(now_ms))
+        self.node_load.snapshot(now_ms)
     }
 
     pub fn read_crdt_cluster_load_now(
@@ -556,12 +539,7 @@ impl RealtimeHub {
         now_ms: u64,
         stale_after_ms: u64,
     ) -> Result<Option<i64>, PgRwError> {
-        let tracker = self
-            .inner
-            .lock()
-            .map_err(|_| PgRwError::Unavailable("realtime hub unavailable".into()))
-            .map(|g| Arc::clone(&g.crdt_wire.node_load))?;
-        tracker.read_cluster_load_now(now_ms, stale_after_ms)
+        self.node_load.read_cluster_load_now(now_ms, stale_after_ms)
     }
 }
 

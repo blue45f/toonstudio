@@ -27,9 +27,9 @@ pub use crate::realtime::sio::crdt_state::{
 };
 pub(crate) use crate::realtime::sio::crdt_state::{
     cleanup_crdt_wire_connection_locked, cleanup_crdt_wire_for_work_locked,
-    clear_crdt_receipts_for_empty_room_locked, execute_apply_update_locked, execute_sync_locked,
-    issue_join_crdt_wire_epoch_locked, map_store_error, sync_crdt_node_load_counts_locked,
-    CrdtWireState,
+    clear_crdt_receipts_for_empty_room_locked, execute_apply_update_with_admission_locked,
+    execute_sync_with_admission_locked, issue_join_crdt_wire_epoch_locked, map_store_error,
+    sync_crdt_node_load_counts_locked, CrdtWireState,
 };
 use crate::realtime::sio::packet::{resolve_binary_placeholder, SioPacket, SioPacketKind};
 use crate::realtime::sio::room_types::{
@@ -85,21 +85,37 @@ pub(crate) fn dispatch_crdt_wire_event_at_ms(
     now_ms: u64,
     broadcasts: &mut Vec<(ClientSink, Vec<OutboundFrame>)>,
 ) -> SioHandlerAck {
+    dispatch_crdt_wire_event_with_admission_at_ms(
+        guard, conn_id, event_name, payload, binaries, now_ms, false, broadcasts,
+    )
+}
+
+#[allow(clippy::too_many_arguments)]
+pub(crate) fn dispatch_crdt_wire_event_with_admission_at_ms(
+    guard: &mut HubInner,
+    conn_id: &str,
+    event_name: &str,
+    payload: &Value,
+    binaries: &[Vec<u8>],
+    now_ms: u64,
+    already_admitted: bool,
+    broadcasts: &mut Vec<(ClientSink, Vec<OutboundFrame>)>,
+) -> SioHandlerAck {
     match event_name {
         STUDIO_CRDT_WIRE_SELECT_EVENT => {
             SioHandlerAck::Json(handle_wire_select_locked(guard, conn_id, payload))
         }
         STUDIO_CRDT_BINARY_SYNC_EVENT => {
-            handle_binary_sync_locked(guard, conn_id, payload, binaries, now_ms)
+            handle_binary_sync_locked(guard, conn_id, payload, binaries, now_ms, already_admitted)
         }
         STUDIO_CRDT_BINARY_UPDATE_EVENT => SioHandlerAck::Json(handle_binary_update_locked(
-            guard, conn_id, payload, binaries, now_ms, broadcasts,
+            guard, conn_id, payload, binaries, now_ms, already_admitted, broadcasts,
         )),
         STUDIO_CRDT_SYNC_EVENT => {
-            SioHandlerAck::Json(handle_legacy_sync_locked(guard, conn_id, payload, now_ms))
+            SioHandlerAck::Json(handle_legacy_sync_locked(guard, conn_id, payload, now_ms, already_admitted))
         }
         STUDIO_CRDT_UPDATE_EVENT => SioHandlerAck::Json(handle_legacy_update_locked(
-            guard, conn_id, payload, now_ms, broadcasts,
+            guard, conn_id, payload, now_ms, already_admitted, broadcasts,
         )),
         _ => SioHandlerAck::Json(ack_err(
             "invalid_payload",
@@ -175,6 +191,7 @@ fn handle_binary_sync_locked(
     payload: &Value,
     binaries: &[Vec<u8>],
     now_ms: u64,
+    already_admitted: bool,
 ) -> SioHandlerAck {
     let Some(obj) = require_strict_object(
         payload,
@@ -215,7 +232,7 @@ fn handle_binary_sync_locked(
             "CRDT 전체 동기화 요청이 너무 많아요.",
         ));
     }
-    let sync = match execute_sync_locked(guard, &work_id, &sv_bytes, &readers) {
+    let sync = match execute_sync_with_admission_locked(guard, &work_id, &sv_bytes, &readers, already_admitted) {
         Ok(res) => res,
         Err(err) => return SioHandlerAck::Json(map_store_error(err)),
     };
@@ -274,6 +291,7 @@ fn handle_binary_update_locked(
     payload: &Value,
     binaries: &[Vec<u8>],
     now_ms: u64,
+    already_admitted: bool,
     outgoing: &mut Vec<(ClientSink, Vec<OutboundFrame>)>,
 ) -> Value {
     let Some(obj) = require_strict_object(
@@ -326,7 +344,7 @@ fn handle_binary_update_locked(
     if !can_edit || (has_write_context && !store_supports_scoped) {
         return ack_err("forbidden", "이 작품을 편집할 권한이 없어요.");
     }
-    let applied = match execute_apply_update_locked(
+    let applied = match execute_apply_update_with_admission_locked(
         guard,
         CrdtApplyUpdateInput {
             work_id: work_id.clone(),
@@ -337,6 +355,7 @@ fn handle_binary_update_locked(
             has_write_context,
             now_ms,
         },
+        already_admitted,
     ) {
         Ok(res) => res,
         Err(err) => return map_store_error(err),
@@ -366,6 +385,7 @@ fn handle_legacy_sync_locked(
     conn_id: &str,
     payload: &Value,
     now_ms: u64,
+    already_admitted: bool,
 ) -> Value {
     let Some(obj) = require_strict_object(
         payload,
@@ -396,7 +416,7 @@ fn handle_legacy_sync_locked(
     if !guard.crdt_wire.quota.consume_sync(&user_id, &work_id, now_ms) {
         return ack_err("rate_limited", "CRDT 전체 동기화 요청이 너무 많아요.");
     }
-    let sync = match execute_sync_locked(guard, &work_id, &sv_bytes, &readers) {
+    let sync = match execute_sync_with_admission_locked(guard, &work_id, &sv_bytes, &readers, already_admitted) {
         Ok(res) => res,
         Err(err) => return map_store_error(err),
     };
@@ -432,6 +452,7 @@ fn handle_legacy_update_locked(
     conn_id: &str,
     payload: &Value,
     now_ms: u64,
+    already_admitted: bool,
     outgoing: &mut Vec<(ClientSink, Vec<OutboundFrame>)>,
 ) -> Value {
     let Some(obj) = require_strict_object(
@@ -483,7 +504,7 @@ fn handle_legacy_update_locked(
     if !can_edit || (has_write_context && !store_supports_scoped) {
         return ack_err("forbidden", "이 작품을 편집할 권한이 없어요.");
     }
-    let applied = match execute_apply_update_locked(
+    let applied = match execute_apply_update_with_admission_locked(
         guard,
         CrdtApplyUpdateInput {
             work_id: work_id.clone(),
@@ -494,6 +515,7 @@ fn handle_legacy_update_locked(
             has_write_context,
             now_ms,
         },
+        already_admitted,
     ) {
         Ok(res) => res,
         Err(err) => return map_store_error(err),
@@ -660,14 +682,14 @@ fn require_joined_crdt_actor(
     Some((user_id, can_edit))
 }
 
-fn parse_common_legacy_work_id(obj: &serde_json::Map<String, Value>) -> Option<String> {
+pub(crate) fn parse_common_legacy_work_id(obj: &serde_json::Map<String, Value>) -> Option<String> {
     if obj.get("protocolVersion").and_then(Value::as_u64) != Some(STUDIO_CRDT_PROTOCOL_VERSION) {
         return None;
     }
     parse_bounded_identifier(obj.get("workId"), MAX_WORK_ID_LEN)
 }
 
-fn parse_common_binary_work_id(obj: &serde_json::Map<String, Value>) -> Option<String> {
+pub(crate) fn parse_common_binary_work_id(obj: &serde_json::Map<String, Value>) -> Option<String> {
     if obj.get("wireVersion").and_then(Value::as_u64) != Some(STUDIO_CRDT_BINARY_WIRE_VERSION) {
         return None;
     }
