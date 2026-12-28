@@ -1,0 +1,325 @@
+// @vitest-environment jsdom
+
+import { act, cleanup, fireEvent, render, renderHook, screen, waitFor } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { useRef, useState } from "react";
+
+import { Studio3dGenerationHttpClient, type Studio3dGenerationJob } from "../ai/studio-3d-generation-client";
+import { StudioAi3dGenerationPanel } from "../ai/StudioAi3dGenerationPanel";
+import type { MultiHandGripPresetId } from "../bg3d/studio-head-guide-and-hand-sync";
+import { createDefaultStudioBg3dSceneDocument } from "../bg3d/studio-bg3d-scene-document";
+import { StudioBg3dViewPanel } from "../bg3d/StudioBg3dViewPanel";
+import { createPanelImportRights } from "../panel-detect/panel-import-rights";
+import type { LightingMoodId } from "../scene-3d/multi-actor-stage-types";
+import type { Studio3dQuickPoseHandle, StudioMannequinApplyBody } from "../scene-3d/poser/studio-mannequin-poser-contracts";
+import type { QuickExpressionPresetId } from "../scene-3d/studio-3d-tactile-pose-controls";
+import { STUDIO_MANNEQUIN_BODY_PRESETS, type StudioMannequinBodyPresetId } from "../scene-3d/studio-mannequin-model";
+import type { StudioMannequinCameraRequest } from "../scene-3d/studio-mannequin-poser-panel-contract";
+import {
+  BG3D_REF_CAMERA_QUERY,
+  stageBg3dCameraHandoff,
+} from "./reverse-perspective-estimator";
+import { usePoserExtractedPoseHandoff } from "./use-poser-extracted-pose-handoff";
+import { stageRefPoseOverlay, type UserPosePresetRecord } from "./user-pose-preset-store";
+
+vi.mock("../bg3d/StudioBg3dViewPanelContent", () => ({
+  StudioBg3dViewPanel: () => <div data-testid="mock-bg3d-view-content" />,
+  StudioBg3dAiReferenceAction: () => null,
+  StudioBg3dBabylonDiagnostic: () => null,
+}));
+vi.mock("../bg3d/StudioBg3dSceneryPanel", () => ({ StudioBg3dSceneryPanel: () => null }));
+vi.mock("../bg3d/StudioBg3dStoryGallery", () => ({ StudioBg3dStoryGallery: () => null }));
+vi.mock("../bg3d/StudioBg3dSpatialStoryboardLauncher", () => ({ StudioBg3dSpatialStoryboardLauncher: () => null }));
+vi.mock("../bg3d/useStoryRenderInputs", () => ({ useStoryRenderInputs: () => ({ controls: null }) }));
+
+const VALID_PNG_BASE64 = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=";
+const VALID_PNG_DATA_URL = `data:image/png;base64,${VALID_PNG_BASE64}`;
+const SAMPLE_UUID = "323e4567-e89b-42d3-a456-426614174000";
+
+function makePngFile(name: string): File {
+  const bytes = Uint8Array.from(atob(VALID_PNG_BASE64), (c) => c.charCodeAt(0));
+  return new File([bytes], name, { type: "image/png" });
+}
+
+afterEach(() => {
+  cleanup();
+  sessionStorage.clear();
+  window.history.replaceState({}, "", "/");
+  vi.restoreAllMocks();
+});
+
+describe("reverse-kit cross-surface handoffs (VARCO seedFile · BG3D refCamera · Poser preset & extracted pose)", () => {
+  it("StudioAi3dGenerationPanel 은 VARCO 3D 가 유일한 공급자일 때도 seedFile 을 단일 사진 입력에 자동 채운다", async () => {
+    const varcoJob: Studio3dGenerationJob = {
+      id: "job-varco-seed",
+      state: "generating-geometry",
+      generation: 1,
+      estimatedCredits: 1,
+      createdAtMs: 100,
+      updatedAtMs: 100,
+      deadlineAtMs: 99_999,
+      request: {
+        mode: "image-to-3d",
+        provider: "varco-3d",
+        model: "VARCO-3D",
+        tier: "studio",
+        seed: 1,
+        transport: "byok",
+      },
+    };
+    const client = new Studio3dGenerationHttpClient({
+      userId: "u-1",
+      fetchImpl: vi.fn<typeof fetch>(),
+    });
+    vi.spyOn(client, "list").mockResolvedValue([]);
+    const createSpy = vi.spyOn(client, "create").mockResolvedValue(varcoJob);
+
+    render(
+      <StudioAi3dGenerationPanel
+        client={client}
+        availableProviders={["varco-3d"]}
+        seedFile={makePngFile("extracted-sword.png")}
+        seedRequestId="seed-req-1"
+      />,
+    );
+
+    // VARCO 발급처(NC OpenAPI)를 고르면 seedFile 검증 완료 후 즉시 생성 가능해야 한다.
+    fireEvent.click(screen.getByRole("radio", { name: "NC OpenAPI" }));
+    const submitBtn = screen.getByRole<HTMLButtonElement>("button", { name: "3D 생성 시작" });
+    await waitFor(() => expect(submitBtn.disabled).toBe(false));
+    fireEvent.click(submitBtn);
+
+    await waitFor(() => expect(createSpy).toHaveBeenCalledTimes(1));
+    expect(createSpy.mock.calls[0]?.[0]).toMatchObject({
+      mode: "image-to-3d",
+      images: [{ filename: "extracted-sword.png" }],
+      options: { provider: "varco-3d", surface: "nc-openapi" },
+    });
+  });
+
+  it("StudioBg3dViewPanel 은 ?refCamera= 핸드오프를 단일 소비해 updateCameraLens 로 카메라를 맞춘다", async () => {
+    const staged = stageBg3dCameraHandoff(sessionStorage, {
+      labelKo: "학교 복도",
+      estimate: {
+        perspectiveKind: "two-point",
+        horizonYRatio: 0.34,
+        pitchDeg: 24,
+        angleId: "high",
+        fovDegrees: 56,
+        lensId: "wide",
+        confidence: 0.85,
+      },
+      generateId: () => SAMPLE_UUID,
+    });
+    window.history.replaceState({}, "", `/studio/bg3d?${BG3D_REF_CAMERA_QUERY}=${staged.id}`);
+
+    const sceneDoc = createDefaultStudioBg3dSceneDocument();
+    const appliedPatches: Record<string, unknown>[] = [];
+    const updateCameraLens = vi.fn((updater: (view: typeof sceneDoc.camera) => Partial<typeof sceneDoc.camera>) => {
+      appliedPatches.push(updater(sceneDoc.camera));
+      return true;
+    });
+
+    const mockContext = {
+      isCapturing: false,
+      isBatchRenderingShots: false,
+      isRestoringScene: false,
+      physicsInteractionLocked: false,
+      sceneBaseDocument: sceneDoc,
+      selectedIds: new Set<string>(),
+      lineArtPreview: false,
+      transparentInsert: false,
+      selectedShotBatchPasses: [],
+      shotBatchBlockedReason: null,
+      recoveryScope: null,
+      viewEditorSection: "camera",
+      savedShots: [],
+      setLineArtPreview: vi.fn(),
+      updateBackgroundTransparency: vi.fn(),
+      shotBatchSelectedIds: new Set<string>(),
+      STUDIO_BG3D_SHOT_BATCH_PASSES: ["beauty", "lt-composite", "color", "tone", "texture-line", "main-line", "depth", "normal"] as const,
+      STUDIO_BG3D_SHOT_BATCH_PASS_LABELS: {
+        beauty: "뷰티", "lt-composite": "LT", color: "컬러", tone: "톤",
+        "texture-line": "텍스처선", "main-line": "주선", depth: "깊이", normal: "법선",
+      } as const,
+      shotBatchExportHeight: "per-shot" as const,
+      LT_EXPORT_HEIGHTS: [1080] as const,
+      shotBatchIncludeLayeredPsd: false,
+      shotBatchIncludeContactSheet: false,
+      shotBatchProgress: null,
+      shotBatchRecoverySummary: null,
+      setShotBatchExcludedIds: vi.fn(),
+      setShotBatchPasses: vi.fn(),
+      setShotBatchExportHeight: vi.fn(),
+      setShotBatchIncludeLayeredPsd: vi.fn(),
+      setShotBatchIncludeContactSheet: vi.fn(),
+      exportSavedShotsAsZip: vi.fn(async () => undefined),
+      updateCameraLens,
+      previewCameraLens: vi.fn(),
+      finishCameraLensGesture: vi.fn(),
+      captureCurrentShot: vi.fn(),
+      applySavedShot: vi.fn(),
+      moveSavedShot: vi.fn(),
+      removeSavedShot: vi.fn(),
+      updateBackgroundSettings: vi.fn(),
+      updateLightingSettings: vi.fn(),
+      finishLtDocumentGesture: vi.fn(),
+    } as unknown as Parameters<typeof StudioBg3dViewPanel>[0]["context"];
+
+    const mockProps = {
+      context: mockContext,
+      hidden: false,
+    } as unknown as Parameters<typeof StudioBg3dViewPanel>[0];
+
+    render(<StudioBg3dViewPanel {...mockProps} />);
+
+    await waitFor(() => expect(updateCameraLens).toHaveBeenCalledTimes(1));
+    expect(appliedPatches[0]).toMatchObject({
+      projection: "perspective",
+      fovDegrees: 56,
+    });
+    expect(Array.isArray(appliedPatches[0]?.position)).toBe(true);
+    expect(Array.isArray(appliedPatches[0]?.target)).toBe(true);
+    expect(await screen.findByTestId("bg3d-ref-camera-applied-notice")).toBeTruthy();
+    expect(sessionStorage.length).toBe(0);
+  });
+
+  it("usePoserExtractedPoseHandoff 는 ?refPose= 추출 포즈를 적용하고 저장 프리셋의 체형·표정·조명·손 파지를 모두 복원한다", async () => {
+    const rights = createPanelImportRights({
+      confirmed: true,
+      attestedAt: "2026-12-28T00:00:00.000Z",
+      source: { fileName: "cut.png", mimeType: "image/png", sizeBytes: 120, width: 64, height: 64, sha256: "c".repeat(64) },
+    });
+    const staged = stageRefPoseOverlay(sessionStorage, {
+      name: "전투 컷",
+      pngDataUrl: VALID_PNG_DATA_URL,
+      width: 64,
+      height: 64,
+      contentHash: `sha256:${"c".repeat(64)}`,
+      sourceRights: rights,
+      extractedPose: {
+        status: "extracted",
+        overallConfidence: 0.88,
+        quality: "high",
+        lowConfidenceGroups: [],
+        mannequinJoints: { leftUpperArm: [0.2, 0, 0.4] },
+        expressionId: "angry",
+        handGripId: "fist",
+        appliedJointCount: 8,
+      },
+      generateId: () => SAMPLE_UUID,
+    });
+
+    const applyBody = vi.fn<StudioMannequinApplyBody>(async () => true);
+    const applyExpression = vi.fn();
+    const applyLightingTimeOfDay = vi.fn();
+    const applyHandGrip = vi.fn();
+
+    const { result } = renderHook(() => {
+      const [cameraLens, setCameraLens] = useState<"manga-18mm-foreshorten" | "standard-35mm-dialogue">("standard-35mm-dialogue");
+      const [jointSolver, setJointSolver] = useState<"com-gravity-balance" | "clavicle-auto-twist">("com-gravity-balance");
+      const [selectedShotId, setSelectedShotId] = useState("bust");
+      const [cameraRequest, setCameraRequest] = useState<StudioMannequinCameraRequest>({ fovDeg: 42, nonce: 0 });
+      const [activePosePresetId, setActivePosePresetId] = useState<string | null>(null);
+      const [activeBodyPreset, setActiveBodyPreset] = useState<StudioMannequinBodyPresetId>("neutral");
+      const [activeExpression, setActiveExpression] = useState<QuickExpressionPresetId>("calm");
+      const [lightingMoodRequest, setLightingMoodRequest] = useState<{ readonly moodId: LightingMoodId; readonly nonce: number }>({ moodId: "morning-sun", nonce: 0 });
+      const [handGripRequest, setHandGripRequest] = useState<{ readonly gripId: MultiHandGripPresetId; readonly syncAllActors: boolean; readonly nonce: number }>({ gripId: "open-hand", syncAllActors: false, nonce: 0 });
+      const applyBodyRef = useRef<StudioMannequinApplyBody | null>(applyBody);
+      const quickActionRef = useRef<Studio3dQuickPoseHandle | null>({
+        setGizmoMode: vi.fn(),
+        setPins: vi.fn(),
+        selectBodyRegion: vi.fn(),
+        mirrorPose: vi.fn(),
+        copySideMirrored: vi.fn(),
+        applyHandGrip,
+        applyCameraLens: vi.fn(),
+        applyExpression,
+        applyLightingTimeOfDay,
+      });
+
+      const handoff = usePoserExtractedPoseHandoff({
+        refPoseParam: staged.id,
+        validLensIds: ["manga-18mm-foreshorten", "standard-35mm-dialogue"],
+        validSolverIds: ["com-gravity-balance", "clavicle-auto-twist"],
+        cameraLens,
+        activeLensFovDeg: 42,
+        selectedShotId,
+        jointSolver,
+        activePosePresetId,
+        activeBodyPreset,
+        activeExpression,
+        lightingMoodId: lightingMoodRequest.moodId,
+        handGripId: handGripRequest.gripId,
+        applyBodyRef,
+        quickActionRef,
+        setCameraLens,
+        setJointSolver,
+        setSelectedShotId,
+        setCameraRequest,
+        setActivePosePresetId,
+        setActiveBodyPreset,
+        setActiveExpression,
+        setLightingMoodRequest,
+        setHandGripRequest,
+        onReloadPanel: vi.fn(),
+        pickLang: (ko) => ko,
+      });
+
+      return {
+        handoff,
+        cameraLens,
+        jointSolver,
+        selectedShotId,
+        cameraRequest,
+        activeBodyPreset,
+        activeExpression,
+        lightingMoodRequest,
+        handGripRequest,
+      };
+    });
+
+    // 1) ?refPose= 추출 포즈 자동 적용 검증
+    await waitFor(() => expect(result.current.activeExpression).toBe("angry"));
+    expect(result.current.handGripRequest.gripId).toBe("fist");
+    expect(applyExpression).toHaveBeenCalledWith("angry");
+    expect(applyHandGrip).toHaveBeenCalledWith("fist", false);
+
+    // 2) 저장된 UserPosePresetRecord 전체 복원 검증 (bodyPreset · expression · lighting · handGrip)
+    const savedPreset: UserPosePresetRecord = {
+      id: "preset-hero-dusk",
+      name: "노을 검술 자세",
+      note: "",
+      cameraLensId: "manga-18mm-foreshorten",
+      cameraFovDeg: 64,
+      shotId: "full",
+      jointSolverId: "clavicle-auto-twist",
+      posePresetId: "action-block",
+      bodyPresetId: "hero",
+      expressionId: "smile",
+      lightingMoodId: "sunset-backlight",
+      handGripId: "sword-hilt",
+      createdAt: 1_000,
+    };
+
+    act(() => {
+      result.current.handoff.handleApplyUserPreset(savedPreset);
+    });
+
+    expect(result.current.cameraLens).toBe("manga-18mm-foreshorten");
+    expect(result.current.jointSolver).toBe("clavicle-auto-twist");
+    expect(result.current.selectedShotId).toBe("full");
+    expect(result.current.cameraRequest.fovDeg).toBe(64);
+    expect(result.current.activeBodyPreset).toBe("hero");
+    expect(result.current.activeExpression).toBe("smile");
+    expect(result.current.lightingMoodRequest.moodId).toBe("sunset-backlight");
+    expect(result.current.handGripRequest.gripId).toBe("sword-hilt");
+    expect(applyBody).toHaveBeenCalledWith(
+      STUDIO_MANNEQUIN_BODY_PRESETS.hero.params,
+      "action-block",
+    );
+    expect(applyExpression).toHaveBeenCalledWith("smile");
+    expect(applyLightingTimeOfDay).toHaveBeenCalledWith("dusk");
+    expect(applyHandGrip).toHaveBeenCalledWith("sword-hilt", false);
+  });
+});

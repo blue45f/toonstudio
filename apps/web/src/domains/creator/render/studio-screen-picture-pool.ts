@@ -538,6 +538,17 @@ export function isStudioScreenPictureReady(user: StudioScreenPictureUser): boole
   return picture !== undefined && isPrepared(picture);
 }
 
+/** 탭이 백그라운드로 갈 때 보이지 않는 그림과 다시 만들 수 있는 Blob 캐시를 비워 Jetsam 압력을 줄인다. */
+export function trimStudioScreenPicturePoolForBackground(): void {
+  for (const picture of [...pictures.values()]) {
+    if (!isShown(picture)) {
+      drop(picture);
+      continue;
+    }
+    picture.blob = null;
+  }
+}
+
 /** 바탕을 기다리거나, 다 만들었지만 다시 그리기를 기다리느라 아직 보이지 않는 그림이 있는지. */
 export function hasPendingStudioScreenPictures(): boolean {
   return isActive && holds === 0 && (changed.size > 0 || shownPictures().some((picture) => !isPrepared(picture)));

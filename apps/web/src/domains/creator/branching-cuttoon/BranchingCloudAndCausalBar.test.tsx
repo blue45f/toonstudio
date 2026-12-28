@@ -115,4 +115,99 @@ describe("BranchingCloudAndCausalBar 통합 인터랙션", () => {
     expect(onApply).toHaveBeenCalledTimes(1);
     expect(onApply.mock.calls[0]?.[0].nodes.length).toBe(6);
   });
+
+  it("불러오거나 저장한 뒤 graphId를 다른 ID로 바꾸면 revision을 0으로 초기화하고 conflictLatest를 비운다", async () => {
+    const savedBodies: Array<{ url: string; expectedRevision: number }> = [];
+    const fetchImpl = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input);
+      if (init?.method === "GET") {
+        return new Response(
+          JSON.stringify({
+            graphId: "graph-alpha",
+            workId: null,
+            title: "기존 작품",
+            revision: 4,
+            graphVersion: "bt1-alpha",
+            graphBytes: 220,
+            visibility: "private",
+            updatedAt: "2026-12-28T00:00:00.000Z",
+            createdAt: "2026-12-28T00:00:00.000Z",
+            graph: fromCuttoonGraph(sampleGraph()),
+          }),
+          { status: 200, headers: { "Content-Type": "application/json" } },
+        );
+      }
+      const parsed = JSON.parse(String(init?.body ?? "{}")) as { expectedRevision: number };
+      savedBodies.push({ url, expectedRevision: parsed.expectedRevision });
+      if (url.endsWith("/graph-conflict")) {
+        return new Response(
+          JSON.stringify({
+            code: "branching_graph_revision_conflict",
+            latest: {
+              graphId: "graph-conflict",
+              workId: null,
+              title: "충돌본",
+              revision: 7,
+              graphVersion: "bt1-conf",
+              graphBytes: 220,
+              visibility: "private",
+              updatedAt: "2026-12-28T00:00:00.000Z",
+              createdAt: "2026-12-28T00:00:00.000Z",
+              graph: fromCuttoonGraph(sampleGraph()),
+            },
+          }),
+          { status: 409, headers: { "Content-Type": "application/json" } },
+        );
+      }
+      return new Response(
+        JSON.stringify({
+          graphId: url.split("/").pop() ?? "graph-beta",
+          workId: null,
+          title: "새 작품",
+          revision: 1,
+          graphVersion: "bt1-beta",
+          graphBytes: 220,
+          visibility: "private",
+          updatedAt: "2026-12-28T00:00:00.000Z",
+          createdAt: "2026-12-28T00:00:00.000Z",
+          graph: fromCuttoonGraph(sampleGraph()),
+        }),
+        { status: 200, headers: { "Content-Type": "application/json" } },
+      );
+    });
+
+    render(<BranchingCloudAndCausalBar graph={sampleGraph()} onApplyGraph={vi.fn()} fetchImpl={fetchImpl as never} />);
+    const idInput = screen.getByTestId("branching-cloud-graph-id") as HTMLInputElement;
+
+    fireEvent.change(idInput, { target: { value: "graph-alpha" } });
+    fireEvent.click(screen.getByTestId("branching-cloud-load"));
+    await waitFor(() => {
+      expect(screen.getByTestId("branching-cloud-notice").textContent).toContain("4");
+    });
+
+    // 다른 ID로 변경하면 이전 그래프의 revision(4) 대신 expectedRevision: 0으로 새 그래프를 생성한다.
+    fireEvent.change(idInput, { target: { value: "graph-beta" } });
+    fireEvent.click(screen.getByTestId("branching-cloud-save"));
+    await waitFor(() => {
+      expect(savedBodies).toHaveLength(1);
+    });
+    expect(savedBodies[0]).toMatchObject({ expectedRevision: 0 });
+    expect(savedBodies[0]?.url).toContain("graph-beta");
+
+    // 409 충돌이 떠 있는 상태에서 다른 ID로 바꾸면 충돌 경고가 즉시 사라지고 expectedRevision: 0으로 저장된다.
+    fireEvent.change(idInput, { target: { value: "graph-conflict" } });
+    fireEvent.click(screen.getByTestId("branching-cloud-save"));
+    await waitFor(() => {
+      expect(screen.getByTestId("branching-cloud-conflict")).toBeTruthy();
+    });
+
+    fireEvent.change(idInput, { target: { value: "graph-fresh" } });
+    expect(screen.queryByTestId("branching-cloud-conflict")).toBeNull();
+    fireEvent.click(screen.getByTestId("branching-cloud-save"));
+    await waitFor(() => {
+      expect(savedBodies).toHaveLength(3);
+    });
+    expect(savedBodies[2]).toMatchObject({ expectedRevision: 0 });
+    expect(savedBodies[2]?.url).toContain("graph-fresh");
+  });
 });

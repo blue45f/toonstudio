@@ -34,6 +34,8 @@ import { StudioLiveCanvasBridgeContext } from "./studio-live-canvas-bridge-conte
 import { StudioDrawingClarityProvider } from "./StudioDrawingClarity";
 import { useStudioDrawingClarity } from "./StudioDrawingClarityContext";
 import { mountStudioFocusQuickControlsOwner, type StudioFocusQuickControlsOwnerHandle } from "../studio-shell/studio-focus-quick-controls-bridge";
+import { studioPageCanvasWidth } from "../canvas/studio-page-canvas-size";
+import type { StudioBubbleInlinePatch } from "../selection/StudioSelectionContextBar";
 import { flushRegisteredStudioPendingStrokeCommits } from "./studio-pending-stroke-commit-flusher";
 import { StudioScopedWriteAuthorityContext } from "../team-collab/studio-scoped-write-context";
 import { useStudioClarityTabletShell } from "./use-studio-clarity-tablet-shell";
@@ -86,6 +88,12 @@ const StudioBrushDeleteUndoNotice = lazyRetry(
     default: module.StudioBrushDeleteUndoNotice,
   })),
   "StudioBrushDeleteUndoNotice",
+);
+const StudioBubbleReadingOrderOverlay = lazyRetry(
+  () => import("../lettering/StudioBubbleReadingOrderOverlay").then((module) => ({
+    default: module.StudioBubbleReadingOrderOverlay,
+  })),
+  "StudioBubbleReadingOrderOverlay",
 );
 
 export type { StudioCuttoonEditorViewSession };
@@ -142,6 +150,7 @@ function StudioCuttoonEditorViewContent(s: StudioCuttoonEditorViewSession) {
   const bt = useBilingual("studio.editorView");
   const [cutRefresh, setCutRefresh] = useState<StudioLinkedCutRefreshRequest | null>(null);
   const [previewDisplay, setPreviewDisplay] = useState<StudioOfflinePreviewDisplay | null>(null);
+  const [bubbleReadingOrderOpen, setBubbleReadingOrderOpen] = useState(false);
   const offlinePreviewPhase = previewDisplay && previewDisplay.workId === s.workId && s.sourceHydrationPending
     ? previewDisplay.phase : undefined;
   const visibleError = offlinePreviewPhase && s.error === s.workHydrationError ? null : s.error;
@@ -295,12 +304,33 @@ function StudioCuttoonEditorViewContent(s: StudioCuttoonEditorViewSession) {
   const selectedBubbleText = selectedBubble?.text ?? null;
   const selectedBubbleFontSize = selectedBubble?.fontSize ?? 24;
   const selectedBubbleTextAlign = selectedBubble?.align ?? "center";
+  const selectedBubbleTail = selectedBubble?.tail ?? "left";
+  const selectedBubbleTailDirection = selectedBubble?.tailDirection ?? "bottom";
+  const selectedBubbleTailXRatio = selectedBubble?.tailXRatio ?? 0.35;
+  const selectedBubbleTailSupported = selectedBubble !== null
+    && selectedBubble.variant !== "shout"
+    && selectedBubble.variant !== "angry"
+    && selectedBubble.variant !== "box"
+    && selectedBubble.variant !== "heart"
+    && selectedBubble.variant !== "system"
+    && !(Array.isArray(selectedBubble.customShapePoints) && selectedBubble.customShapePoints.length >= 6);
   const colorWorkspaceSelectionKey = useMemo(
     () => JSON.stringify([s.selectedId, s.marqueeIds, s.tool, s.layerMaskPaintActive]),
     [s.selectedId, s.marqueeIds, s.tool, s.layerMaskPaintActive],
   );
   const colorWorkspaceSessionRef = useRef(s);
   useLayoutEffect(() => { colorWorkspaceSessionRef.current = s; });
+  const toggleBubbleReadingOrder = useCallback(() => {
+    setBubbleReadingOrderOpen((prev) => !prev);
+  }, []);
+  const getBubbleOverlayHostRect = useCallback(() => {
+    const host = colorWorkspaceSessionRef.current.zoomHostRef.current;
+    return host?.isConnected ? host.getBoundingClientRect() : null;
+  }, []);
+  const getBubbleOverlayViewportRect = useCallback(() => {
+    const viewport = colorWorkspaceSessionRef.current.wrapRef.current;
+    return viewport?.isConnected ? viewport.getBoundingClientRect() : null;
+  }, []);
   const focusQuickControlsOwnerValue = useMemo(() => ({
     color: s.color,
     strokeWidth: s.studioOptionsBarsDrawModel.strokeWidth,
@@ -312,25 +342,39 @@ function StudioCuttoonEditorViewContent(s: StudioCuttoonEditorViewSession) {
         text: selectedBubbleText,
         fontSize: selectedBubbleFontSize,
         textAlign: selectedBubbleTextAlign,
+        tail: selectedBubbleTail,
+        tailDirection: selectedBubbleTailDirection,
+        tailXRatio: selectedBubbleTailXRatio,
+        tailSupported: selectedBubbleTailSupported,
       }
       : undefined,
     onChangeBubbleInline: selectedBubbleId !== null && !bubbleMutationLocked
-      ? (patch: { readonly text?: string; readonly fontSize?: number; readonly textAlign?: "left" | "center" | "right" }) => {
+      ? (patch: StudioBubbleInlinePatch) => {
         const cur = colorWorkspaceSessionRef.current;
         const target = cur.selected?.type === "bubble" && cur.selected.id === selectedBubbleId
           ? cur.selected
           : null;
         if (!target || cur.selectedContentMutationLocked || cur.timelapseCapturing) return;
+        const tailChanged = patch.tail !== undefined
+          || patch.tailDirection !== undefined
+          || patch.tailXRatio !== undefined;
         const nextPatch = {
           ...(patch.text !== undefined ? { text: patch.text } : {}),
           ...(patch.fontSize !== undefined ? { fontSize: patch.fontSize } : {}),
           ...(patch.textAlign !== undefined ? { align: patch.textAlign } : {}),
+          ...(patch.tail !== undefined ? { tail: patch.tail } : {}),
+          ...(patch.tailDirection !== undefined ? { tailDirection: patch.tailDirection } : {}),
+          ...(patch.tailXRatio !== undefined ? { tailXRatio: patch.tailXRatio } : {}),
+          ...(tailChanged && target.tailAnchorId !== undefined ? { tailAnchorId: undefined } : {}),
+          ...(tailChanged && target.tailAnchorPoint !== undefined ? { tailAnchorPoint: undefined } : {}),
         };
         if (Object.keys(nextPatch).length > 0) {
           cur.patchEl(target.id, nextPatch);
         }
       }
       : undefined,
+    bubbleReadingOrderOpen,
+    onToggleBubbleReadingOrder: toggleBubbleReadingOrder,
   }), [
     s.color,
     s.studioOptionsBarsDrawModel.strokeWidth,
@@ -338,7 +382,13 @@ function StudioCuttoonEditorViewContent(s: StudioCuttoonEditorViewSession) {
     selectedBubbleText,
     selectedBubbleFontSize,
     selectedBubbleTextAlign,
+    selectedBubbleTail,
+    selectedBubbleTailDirection,
+    selectedBubbleTailXRatio,
+    selectedBubbleTailSupported,
     bubbleMutationLocked,
+    bubbleReadingOrderOpen,
+    toggleBubbleReadingOrder,
   ]);
   const focusQuickControlsOwnerLatestRef = useRef(focusQuickControlsOwnerValue);
   useLayoutEffect(() => { focusQuickControlsOwnerLatestRef.current = focusQuickControlsOwnerValue; });
@@ -659,6 +709,22 @@ function StudioCuttoonEditorViewContent(s: StudioCuttoonEditorViewSession) {
       <Suspense fallback={null}>
         <StudioManuscriptColorCheck
           session={s} triggerRef={manuscriptColorCheck.triggerRef} onClose={() => manuscriptColorCheck.setOpen(false)}
+        />
+      </Suspense>
+    ) : null}
+    {bubbleReadingOrderOpen && !s.isExporting ? (
+      <Suspense fallback={null}>
+        <StudioBubbleReadingOrderOverlay
+          elements={s.elements}
+          groups={s.groups}
+          localHiddenElementIds={s.localHiddenElementIds}
+          documentWidth={studioPageCanvasWidth(s.activePage)}
+          documentHeight={s.canvasH}
+          canvasFlipH={s.canvasFlipH}
+          canvasRotation={s.canvasRotation}
+          scale={s.effScale}
+          getHostRect={getBubbleOverlayHostRect}
+          getViewportRect={getBubbleOverlayViewportRect}
         />
       </Suspense>
     ) : null}

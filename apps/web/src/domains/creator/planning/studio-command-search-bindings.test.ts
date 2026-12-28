@@ -10,7 +10,7 @@ import { installStudioCommandKeys, subscribeStudioCommandKeys, studioCommandKeys
 import { STUDIO_COMMAND_CATALOG } from "../studio-command-catalog";
 import { searchStudio } from "../studio-command-search";
 import { readStudioCanvasFocusMode, setStudioCanvasFocusMode, STUDIO_CANVAS_FOCUS_MODE_STORAGE_KEY } from "../studio-shell/studio-canvas-focus-mode";
-import { studioSearchCommandBindings, studioSearchIndexWithMenuNames } from "./studio-command-search-bindings";
+import { STUDIO_COMMAND_PLAIN_KOREAN_LABELS, studioSearchCommandBindings, studioSearchIndexWithMenuNames } from "./studio-command-search-bindings";
 import { studioDiscoverableSearchIndex } from "./studio-command-search-unavailability";
 
 const menu = (...ids: string[]): Map<string, StudioCommandExecutionBinding> =>
@@ -146,4 +146,35 @@ describe("검색에서 실행하는 명령", () => {
 
 it("길잡이 글이 있는 명령 목록이 실제 글과 같다", () => {
   expect([...STUDIO_GUIDED_HELP_COMMANDS].sort()).toEqual(STUDIO_GUIDED_HELP_ARTICLES.flatMap(({ commandId }) => commandId ?? []).sort());
+});
+
+it("쉬운 한글 표시 이름을 모두 검색 라벨로 올리고 기존 카탈로그 라벨도 별칭으로 유지한다", () => {
+  const base = studioDiscoverableSearchIndex();
+  const indexed = studioSearchIndexWithMenuNames(base, new Map());
+  const byId = new Map(indexed.entries.map((entry) => [entry.id, entry]));
+
+  for (const [id, plainLabel] of Object.entries(STUDIO_COMMAND_PLAIN_KOREAN_LABELS)) {
+    const original = base.entries.find((entry) => entry.id === id);
+    if (!original) continue;
+    expect(byId.get(id)?.label, id).toBe(plainLabel);
+
+    const query = plainLabel.replace(/…$/u, "");
+    const matches = searchStudio(query, { totalLimit: 50, sectionLimit: 50 }, indexed)
+      .sections.flatMap((section) => section.results);
+    const hit = matches.find((row) => row.entry.id === id);
+    expect(hit, `${id} (${query})`).toBeTruthy();
+
+    if (original.label !== plainLabel) {
+      const prevQuery = original.label.replace(/…$/u, "");
+      const prevMatches = searchStudio(prevQuery, { totalLimit: 50, sectionLimit: 50 }, indexed)
+        .sections.flatMap((section) => section.results);
+      expect(prevMatches.some((row) => row.entry.id === id), `${id} previous (${prevQuery})`).toBe(true);
+    }
+  }
+
+  const writerRoomExact = searchStudio("대본 작성실", {}, indexed).sections.flatMap((section) => section.results)
+    .find((row) => row.entry.id === "comic.writer-room");
+  expect(writerRoomExact?.matchedAlias).toBeUndefined();
+  const writerRoom = searchStudio("작성실", {}, indexed).sections.flatMap((section) => section.results);
+  expect(writerRoom.some((row) => row.entry.id === "comic.writer-room")).toBe(true);
 });

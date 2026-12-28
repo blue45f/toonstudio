@@ -48,18 +48,48 @@ export function studioSearchCommandBindings(menu: Bindings, owner = studioComman
   return all;
 }
 
+export const STUDIO_COMMAND_PLAIN_KOREAN_LABELS: Readonly<Record<string, string>> = Object.freeze({
+  "ai.assist": "AI 작업 보조", "canvas.apply-webtoon-canvas": "웹툰 세로 규격 (800×8000)",
+  "comic.ai-super-suite": "AI 웹툰 제작 도구 모음", "comic.writer-room": "대본 작성실",
+  "file.export-backup": "작업 백업 저장 (.json)", "file.import-interchange": "외부 작업 파일 가져오기…",
+  "file.import-psd": "PSD 파일 가져오기…", "file.publish-package": "출고용 패키지 만들기",
+  "file.publish-preflight": "출고 전 규격 점검", "file.rights-manifest": "소재 저작권·출처 표",
+  "filter.jpeg-artifact-reduction": "사진 압축 깨짐 정리", "filter.rgb-noise": "색상 점 노이즈",
+  "filter.scanline": "브라운관 주사선 효과", "help.terminology-search": "다른 그림 앱 용어 찾기",
+  "insert.sculpt-3d": "3D 입체 조형", "section.element.bubble": "말풍선 모양·꼬리",
+  "section.element.typography-appearance": "글자 외곽선·그림자",
+  "text.localization-qa": "번역 대사 품질 점검", "tool.lettering": "글자 · 말풍선",
+  "tutorial.ai-assist": "AI 작업 보조", "view.canvas-rulers": "캔버스 눈금자 (px)",
+  "view.floating-layout": "떠 있는 창 · 배치 설정", "window.quick-hud": "빠른 동작 창",
+});
+
 /**
- * 지금 메뉴에 보이는 이름으로도 찾게 한다. «타임라인 열기»와 «타임라인 닫기»처럼 상태와 화면 언어에 따라 달라지는 이름은
- * 명령 목록에 적어 둘 수 없어서, 메뉴가 넘긴 이름을 다른 이름으로 더한다.
+ * 지금 메뉴에 보이는 이름과 화면의 쉬운 한글 표시 이름으로도 찾게 한다. «타임라인 열기»와 «타임라인 닫기»처럼
+ * 상태와 화면 언어에 따라 달라지는 이름은 명령 목록에 적어 둘 수 없어서, 메뉴가 넘긴 이름을 다른 이름으로 더한다.
+ * 쉬운 한글 표시 이름은 라벨로 올리고 기존 카탈로그 라벨을 별칭으로 남겨 두어 이전 검색어도 함께 찾게 한다.
  */
 export function studioSearchIndexWithMenuNames(index: StudioSearchIndex, bindings: Bindings): StudioSearchIndex {
   const entries = index.entries.map((entry) => {
-    const name = entry.kind === "command" ? bindings.get(entry.id)?.label.replace(/…$/u, "") : undefined;
-    if (!name) return entry;
-    const known = [entry.label, entry.labelEn ?? "", ...entry.aliases.map(({ term }) => term)].map(normalizeStudioSearchText);
-    if (known.includes(normalizeStudioSearchText(name))) return entry;
-    const locale = /[가-힣]/u.test(name) ? "ko" as const : "en" as const;
-    return { ...entry, aliases: [...entry.aliases, { vendor: "toonstudio" as const, locale, term: name }] };
+    const plainKorean = STUDIO_COMMAND_PLAIN_KOREAN_LABELS[entry.id];
+    const menuName = entry.kind === "command" ? bindings.get(entry.id)?.label : undefined;
+    let nextLabel = entry.label;
+    let nextAliases = entry.aliases;
+    const addAlias = (raw: string) => {
+      const term = raw.replace(/…$/u, "").trim();
+      if (!term) return;
+      const known = [nextLabel, entry.labelEn ?? "", ...nextAliases.map((alias) => alias.term)].map(normalizeStudioSearchText);
+      if (known.includes(normalizeStudioSearchText(term))) return;
+      const locale = /[가-힣]/u.test(term) ? "ko" as const : "en" as const;
+      nextAliases = [...nextAliases, { vendor: "toonstudio" as const, locale, term }];
+    };
+    if (plainKorean && normalizeStudioSearchText(nextLabel) !== normalizeStudioSearchText(plainKorean.replace(/…$/u, ""))) {
+      const previousLabel = nextLabel;
+      nextLabel = plainKorean;
+      addAlias(previousLabel);
+    }
+    if (menuName) addAlias(menuName);
+    if (nextLabel === entry.label && nextAliases === entry.aliases) return entry;
+    return { ...entry, label: nextLabel, aliases: nextAliases };
   });
   return { ...index, entries };
 }

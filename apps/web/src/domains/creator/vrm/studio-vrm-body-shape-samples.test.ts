@@ -78,8 +78,11 @@ describe.each([
     const baseArrays = meshes.map((mesh) => Float32Array.from(mesh.geometry.getAttribute("position").array));
     const expressionMesh = meshes.find((mesh) => (mesh.morphTargetInfluences?.length ?? 0) > 0);
     if (expressionMesh) expressionMesh.morphTargetInfluences![0] = 0.3;
-    const morphed = () => meshes.map((mesh) => Array.from({ length: mesh.geometry.getAttribute("position").count }, (_unused, index) =>
-      Mesh.prototype.getVertexPosition.call(mesh, index, new Vector3()).toArray()));
+    const morphed = () => meshes.map((mesh) => Array.from({ length: mesh.geometry.getAttribute("position").count }, (_unused, index) => {
+      const point = new Vector3();
+      Mesh.prototype.getVertexAttribute.call(mesh, "position", index, point);
+      return point.toArray();
+    }));
     const morphedBase = morphed();
     const base = worldPositions(vrm, meshes);
     // 리그 수명주기는 모델 루트 TRS 를 비웠다가 저작 자세 재적용에서 되돌린다(앱은 rotateVRM0 의 반 바퀴도 되돌린다).

@@ -1,6 +1,7 @@
 // 런타임 앱 설정(app_setting 테이블). 광고형 수익화 on/off 등 토글을 관리한다.
 // 기본값은 전부 비활성(초반엔 전 기능 무료·광고 없음). 관리자만 켤 수 있다.
 import { eq } from "drizzle-orm";
+import type { PoolClient } from "pg";
 
 import { appSettings, db, users } from "../platform/database";
 
@@ -116,7 +117,60 @@ function sanitize(patch: Partial<AppConfig>): Partial<AppConfig> {
   return output;
 }
 
-export async function getAppConfig(): Promise<AppConfig> {
+export type AppConfigQueryable = Pick<PoolClient, "query">;
+
+const MISSING_SCHEMA_PG_CODES = new Set(["42P01", "42703", "3F000"]);
+
+async function readAppConfigFromQueryable(
+  queryable: AppConfigQueryable,
+): Promise<AppConfig> {
+  let savepointActive = false;
+  try {
+    try {
+      await queryable.query("SAVEPOINT sp_app_config");
+      savepointActive = true;
+    } catch (savepointError: unknown) {
+      if ((savepointError as { code?: string })?.code !== "25P01") {
+        throw savepointError;
+      }
+    }
+    const result = await queryable.query<{ value?: unknown }>(
+      'SELECT "value" FROM "app_setting" WHERE "key" = $1 LIMIT 1',
+      [CONFIG_KEY],
+    );
+    if (savepointActive) {
+      await queryable.query("RELEASE SAVEPOINT sp_app_config");
+      savepointActive = false;
+    }
+    const value = result.rows[0]?.value;
+    const raw =
+      value && typeof value === "object" && !Array.isArray(value)
+        ? (value as Partial<AppConfig>)
+        : {};
+    return { ...DEFAULTS, ...sanitize(raw) };
+  } catch (error: unknown) {
+    if (savepointActive) {
+      try {
+        await queryable.query("ROLLBACK TO SAVEPOINT sp_app_config");
+        await queryable.query("RELEASE SAVEPOINT sp_app_config");
+      } catch {
+        // 트랜잭션이 이미 종료되었거나 연결이 끊긴 경우 정리 오류는 무시한다.
+      }
+    }
+    const code = (error as { code?: string })?.code;
+    if (typeof code === "string" && MISSING_SCHEMA_PG_CODES.has(code)) {
+      return { ...DEFAULTS };
+    }
+    throw error;
+  }
+}
+
+export async function getAppConfig(
+  queryable?: AppConfigQueryable,
+): Promise<AppConfig> {
+  if (queryable) {
+    return readAppConfigFromQueryable(queryable);
+  }
   try {
     await ensureSettingsTable();
     const rows = await db

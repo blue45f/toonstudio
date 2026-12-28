@@ -1,3 +1,4 @@
+import { cloneJsonCompatibleValue } from "../../../shared/lib/json-clone";
 import {
   STUDIO_PROJECT_DIAGNOSTIC_SOURCE_UPDATED_EVENT,
   parseStudioProjectDiagnosticSource,
@@ -40,7 +41,7 @@ function requireTimestamp(updatedAt: string): string {
 
 function immutableClone(state: StudioProjectWorkspaceState): StudioProjectWorkspaceState {
   const parsed = parseStudioProjectDiagnosticSource(
-    JSON.parse(JSON.stringify(state)) as unknown,
+    cloneJsonCompatibleValue(state) as unknown,
     state.projectId,
   );
   if (!parsed) throw new Error("Studio project workspace state is invalid.");

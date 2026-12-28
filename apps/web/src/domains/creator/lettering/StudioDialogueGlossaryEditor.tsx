@@ -10,14 +10,17 @@
  * 규칙으로 읽히지 않은 줄(주석·자유 메모)은 메모 줄로 보존해 하단에 그대로 보여 준다.
  * 삭제는 텍스트 모드에서만 가능하다(행 편집이 메모를 조용히 지우지 않게).
  */
-import { ListPlus, Rows3, TextCursorInput, Trash2 } from "lucide-react";
+import { BookMarked, ListPlus, Rows3, TextCursorInput, Trash2 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 
+import { STUDIO_FOCUS_RING, STUDIO_TOUCH_TARGET } from "../studio-panel-ui";
 import {
   serializeStudioGlossaryText,
   splitStudioGlossaryText,
   type StudioTranslationMemoryGlossaryRule,
 } from "../studio-translation-glossary";
+
+import { bindReverseWorldviewToGlossary } from "./studio-worldview-glossary-binding";
 
 import { cx } from "@/shared/lib/cx";
 import { useT } from "@/shared/lib/i18n";
@@ -27,6 +30,7 @@ import "../studio-brush-canvas-status-i18n";
 export type StudioDialogueGlossaryEditorProps = {
   glossary: string;
   onGlossaryChange: (value: string) => void;
+  characterTranslations?: Readonly<Record<string, string>>;
 };
 
 const inputClass =
@@ -43,13 +47,39 @@ const modeButtonClass = (active: boolean) =>
 export function StudioDialogueGlossaryEditor({
   glossary,
   onGlossaryChange,
+  characterTranslations,
 }: StudioDialogueGlossaryEditorProps) {
   const t = useT();
   const [mode, setMode] = useState<"text" | "rows">("text");
   const [rows, setRows] = useState<readonly StudioTranslationMemoryGlossaryRule[]>([]);
   const [memoLines, setMemoLines] = useState<readonly string[]>([]);
+  const [bindNotice, setBindNotice] = useState<string | null>(null);
   // 마지막으로 내가 커밋한 텍스트 — 부모가 그대로 돌려준 에코와 외부 변경을 가른다.
   const lastCommittedRef = useRef<string | null>(null);
+
+  const handleBindWorldviewGlossary = () => {
+    if (typeof onGlossaryChange !== "function") return;
+    const bound = bindReverseWorldviewToGlossary({
+      currentGlossary: glossary,
+      characterTranslations,
+    });
+    if (!bound.ok) {
+      setBindNotice("저장된 역세계관 분석 결과가 아직 없어요. 스토리월드 역분석을 먼저 실행해 주세요.");
+      return;
+    }
+    if (bound.reason === "no_changes") {
+      setBindNotice("이미 역세계관 용어와 말투 메모가 모두 반영돼 있어요.");
+      return;
+    }
+    if (mode === "rows") {
+      const parts = splitStudioGlossaryText(bound.glossaryText);
+      setRows(parts.rules);
+      setMemoLines(parts.memoLines);
+      lastCommittedRef.current = bound.glossaryText;
+    }
+    onGlossaryChange(bound.glossaryText);
+    setBindNotice(`역세계관 용어 ${bound.addedRuleCount}건·말투 메모 ${bound.addedMemoCount}건을 반영했어요.`);
+  };
 
   const commitRows = (
     nextRules: readonly StudioTranslationMemoryGlossaryRule[],
@@ -190,6 +220,27 @@ export function StudioDialogueGlossaryEditor({
           ) : null}
         </div>
       )}
+      {typeof onGlossaryChange === "function" ? (
+        <div className="space-y-1 pt-1 [word-break:keep-all]">
+          <button
+            type="button"
+            onClick={handleBindWorldviewGlossary}
+            className={cx(
+              "inline-flex w-full items-center justify-center gap-1.5 rounded-lg border border-line bg-card px-2.5 text-xs font-semibold text-fg-2 transition-colors hover:bg-raised",
+              STUDIO_FOCUS_RING,
+              STUDIO_TOUCH_TARGET,
+            )}
+          >
+            <BookMarked size={13} aria-hidden />
+            역세계관 용어집 자동 바인딩
+          </button>
+          {bindNotice ? (
+            <p role="status" aria-live="polite" className="text-xs leading-relaxed text-fg-2">
+              {bindNotice}
+            </p>
+          ) : null}
+        </div>
+      ) : null}
     </div>
   );
 }

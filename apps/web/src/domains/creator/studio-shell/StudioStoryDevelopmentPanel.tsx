@@ -52,6 +52,8 @@ function normalizeStored(value: unknown): StudioStoryDevelopmentDocument | null 
   if (chapters.length === 0 || chapters.length !== candidate.chapters.length
     || new Set(chapters.map(chapter => chapter.id)).size !== chapters.length) return null;
   return {
+    // 대본에서 편집하지 않는 작품 메타데이터도 다음 화를 저장할 때 함께 남긴다.
+    ...candidate,
     version: 1,
     sourceKind: ["web-novel", "webtoon-script", "original"].includes(candidate.sourceKind ?? "")
       ? candidate.sourceKind as StudioStoryDevelopmentDocument["sourceKind"]

@@ -1,13 +1,25 @@
 /**
  * `/studio/poser` 사용자 저장 포즈 프리셋 SQLite KV 저장소(`studio-user-pose-presets`)
- * 및 `?refPose=` 5분 TTL 단일 소비 참고 오버레이 핸드오프.
+ * 및 `?refPose=` 5분 TTL 단일 소비 참고 오버레이·3D 추출 포즈 핸드오프.
  *
- * 정직한 기술 한계: SlimSAM 온디바이스 모델은 2D 이미지에서 3D 관절을 자동 추출하지 않으므로
- * 배경 참고 오버레이를 겹쳐 보여 주고 사용자가 맞춘 포즈 상태만 프리셋으로 저장한다.
+ * 온디바이스 MediaPipe 3D 포즈·손·표정 추정 결과(신뢰도 포함)를 배경 참고 오버레이와 함께
+ * 포저로 전달하고, 가려진 관절이나 과장된 웹툰 비율은 사용자가 포저에서 직접 미세 보정한다.
  */
 
 import { parsePanelImportRights, type PanelImportRights } from "../panel-detect/panel-import-rights";
+import type {
+  HandGripQuickPresetId,
+  QuickExpressionPresetId,
+} from "../scene-3d/studio-3d-tactile-pose-controls";
+import {
+  isStudioMannequinJointId,
+  type StudioMannequinJointId,
+} from "../scene-3d/studio-mannequin-model";
 import type { StudioAsyncKeyValueStore } from "../workspace/local-database";
+import type {
+  ExtractedPoseMetadata,
+  PoseConfidenceGroupId,
+} from "./reverse-cut-pose-extractor";
 import { createSecureRandomUuid } from "@/shared/lib/secure-random-id";
 
 export const USER_POSE_PRESETS_KV_NAMESPACE = "studio-user-pose-presets";
@@ -16,13 +28,47 @@ export const USER_POSE_PRESETS_REVISION = 1 as const;
 export const REF_POSE_QUERY = "refPose";
 export const REF_POSE_TTL_MS = 5 * 60 * 1_000;
 export const REF_POSE_LIMITATION_NOTICE_KO =
-  "기기 안에서 배경 참고용으로 겹쳐 드려요. 사진에서 3D 관절을 자동 추출하는 기능은 지원하지 않아요.";
+  "기기 안에서 MediaPipe로 3D 포즈·손·표정을 추정하고 부위별 신뢰도를 함께 표시해요. 가려진 관절이나 과장된 웹툰·애니 비율은 배경 참고 오버레이를 보며 포저에서 직접 미세 보정해 주세요.";
 
 const REF_POSE_STORAGE_PREFIX = "toonstudio:reverse-kit:ref-pose:";
 const UUID_PATTERN = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/iu;
 const SUPPORTED_DATA_URL_RE = /^data:image\/(?:png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/iu;
 const SHA256_PREFIX_RE = /^sha256:[0-9a-f]{64}$/iu;
 const MAX_PRESETS = 200;
+const MAX_CAS_ATTEMPTS = 4;
+
+const VALID_EXPRESSION_IDS = new Set<QuickExpressionPresetId>([
+  "calm",
+  "smile",
+  "angry",
+  "sad",
+  "surprise",
+]);
+const VALID_HAND_GRIP_IDS = new Set<HandGripQuickPresetId>([
+  "phone-grip",
+  "coffee-cup",
+  "sword-hilt",
+  "guitar-neck",
+  "fist",
+  "open-hand",
+]);
+const VALID_CONFIDENCE_GROUPS = new Set<PoseConfidenceGroupId>([
+  "torso",
+  "leftArm",
+  "rightArm",
+  "leftLeg",
+  "rightLeg",
+]);
+
+export type UserPosePresetStore = StudioAsyncKeyValueStore & {
+  readonly kvGet?: (namespace: string, key: string) => Promise<string | null>;
+  readonly kvCompareAndSet?: (
+    namespace: string,
+    key: string,
+    expected: string | null,
+    next: string | null,
+  ) => Promise<boolean>;
+};
 
 export interface UserPosePresetRecord {
   readonly id: string;
@@ -39,6 +85,7 @@ export interface UserPosePresetRecord {
   readonly handGripId: string;
   readonly bodyParams?: Readonly<Record<string, number>>;
   readonly refOverlayHash?: `sha256:${string}`;
+  readonly extractedPose?: ExtractedPoseMetadata;
   readonly createdAt: number;
 }
 
@@ -57,6 +104,7 @@ export interface SaveUserPosePresetInput {
   readonly handGripId: string;
   readonly bodyParams?: Readonly<Record<string, number>>;
   readonly refOverlayHash?: string;
+  readonly extractedPose?: ExtractedPoseMetadata | null;
   readonly now?: () => number;
 }
 
@@ -70,6 +118,7 @@ export interface RefPoseOverlayPayload {
   readonly height: number;
   readonly contentHash: `sha256:${string}`;
   readonly sourceRights: PanelImportRights;
+  readonly extractedPose?: ExtractedPoseMetadata;
   readonly limitationKo: string;
   readonly createdAt: number;
   readonly expiresAt: number;
@@ -82,6 +131,7 @@ export interface StageRefPoseOverlayInput {
   readonly height: number;
   readonly contentHash: string;
   readonly sourceRights: PanelImportRights & { readonly confirmed?: boolean };
+  readonly extractedPose?: ExtractedPoseMetadata | null;
   readonly now?: () => number;
   readonly generateId?: () => string;
 }
@@ -105,6 +155,84 @@ function sanitizeBodyParams(input: unknown): Readonly<Record<string, number>> | 
   return Object.keys(out).length > 0 ? Object.freeze(out) : undefined;
 }
 
+function sanitizeVec3Tuple(value: unknown): readonly [number, number, number] | null {
+  if (!Array.isArray(value) || value.length !== 3) return null;
+  const [x, y, z] = value;
+  if (
+    typeof x !== "number" || !Number.isFinite(x)
+    || typeof y !== "number" || !Number.isFinite(y)
+    || typeof z !== "number" || !Number.isFinite(z)
+  ) {
+    return null;
+  }
+  return Object.freeze([x, y, z] as const);
+}
+
+function parseExtractedPoseMetadata(value: unknown): ExtractedPoseMetadata | undefined {
+  if (!isRecord(value)) return undefined;
+  const status = value.status === "extracted" || value.status === "overlay-only" ? value.status : null;
+  if (!status) return undefined;
+  const overallConfidence = typeof value.overallConfidence === "number" && Number.isFinite(value.overallConfidence)
+    ? Math.max(0, Math.min(1, value.overallConfidence))
+    : 0;
+  const quality = value.quality === "high" || value.quality === "medium" || value.quality === "low"
+    ? value.quality
+    : "low";
+  const lowConfidenceGroups = Array.isArray(value.lowConfidenceGroups)
+    ? value.lowConfidenceGroups.filter((g): g is PoseConfidenceGroupId =>
+        typeof g === "string" && VALID_CONFIDENCE_GROUPS.has(g as PoseConfidenceGroupId))
+    : [];
+  const mannequinJoints: Partial<Record<StudioMannequinJointId, readonly [number, number, number]>> = {};
+  if (isRecord(value.mannequinJoints)) {
+    for (const [key, rawVec] of Object.entries(value.mannequinJoints)) {
+      if (!isStudioMannequinJointId(key)) continue;
+      const vec = sanitizeVec3Tuple(rawVec);
+      if (vec) mannequinJoints[key] = vec;
+    }
+  }
+  const pelvisOffset = sanitizeVec3Tuple(value.pelvisOffset) ?? undefined;
+  let bones: Readonly<Record<string, readonly [number, number, number]>> | undefined;
+  if (isRecord(value.bones)) {
+    const cleanBones: Record<string, readonly [number, number, number]> = {};
+    let boneCount = 0;
+    for (const [key, rawVec] of Object.entries(value.bones)) {
+      if (key.length === 0 || key.length > 48 || boneCount >= 64) continue;
+      const vec = sanitizeVec3Tuple(rawVec);
+      if (vec) {
+        cleanBones[key] = vec;
+        boneCount += 1;
+      }
+    }
+    if (boneCount > 0) bones = Object.freeze(cleanBones);
+  }
+  const expressionId: QuickExpressionPresetId = typeof value.expressionId === "string"
+    && VALID_EXPRESSION_IDS.has(value.expressionId as QuickExpressionPresetId)
+    ? (value.expressionId as QuickExpressionPresetId)
+    : "calm";
+  const handGripId: HandGripQuickPresetId = typeof value.handGripId === "string"
+    && VALID_HAND_GRIP_IDS.has(value.handGripId as HandGripQuickPresetId)
+    ? (value.handGripId as HandGripQuickPresetId)
+    : "open-hand";
+  const appliedJointCount = typeof value.appliedJointCount === "number"
+    && Number.isSafeInteger(value.appliedJointCount)
+    && value.appliedJointCount >= 0
+    ? value.appliedJointCount
+    : Object.keys(mannequinJoints).length;
+
+  return Object.freeze({
+    status,
+    overallConfidence,
+    quality,
+    lowConfidenceGroups: Object.freeze([...new Set(lowConfidenceGroups)]),
+    mannequinJoints: Object.freeze(mannequinJoints),
+    ...(pelvisOffset ? { pelvisOffset } : {}),
+    ...(bones ? { bones } : {}),
+    expressionId,
+    handGripId,
+    appliedJointCount,
+  });
+}
+
 function parsePresetRecord(value: unknown): UserPosePresetRecord | null {
   if (!isRecord(value)) return null;
   if (typeof value.id !== "string" || !value.id.trim()) return null;
@@ -123,6 +251,7 @@ function parsePresetRecord(value: unknown): UserPosePresetRecord | null {
     ? (value.refOverlayHash as `sha256:${string}`)
     : undefined;
   const bodyParams = sanitizeBodyParams(value.bodyParams);
+  const extractedPose = parseExtractedPoseMetadata(value.extractedPose);
   return Object.freeze({
     id: cleanText(value.id, 80),
     name: cleanText(value.name, 80),
@@ -138,18 +267,66 @@ function parsePresetRecord(value: unknown): UserPosePresetRecord | null {
     handGripId: cleanText(value.handGripId, 40),
     ...(bodyParams ? { bodyParams } : {}),
     ...(refOverlayHash ? { refOverlayHash } : {}),
+    ...(extractedPose ? { extractedPose } : {}),
     createdAt,
   });
 }
 
-async function defaultPoseStore(): Promise<StudioAsyncKeyValueStore> {
-  const { acquireStudioLocalDatabase } = await import("../workspace/local-database-runtime");
-  const database = await acquireStudioLocalDatabase();
-  return database.asAsyncKeyValueStore(USER_POSE_PRESETS_KV_NAMESPACE);
+const DEFAULT_POSE_STORE_LOCK = Object.freeze({});
+const poseStoreMutexes = new WeakMap<object, Promise<void>>();
+
+async function withPoseStoreMutex<T>(
+  storeKey: object,
+  operation: () => Promise<T>,
+): Promise<T> {
+  const previous = poseStoreMutexes.get(storeKey) ?? Promise.resolve();
+  let release: () => void = () => {};
+  const gate = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  const tail = previous.then(() => gate, () => gate);
+  poseStoreMutexes.set(storeKey, tail);
+  await previous.catch(() => undefined);
+  try {
+    return await operation();
+  } finally {
+    release();
+    if (poseStoreMutexes.get(storeKey) === tail) {
+      poseStoreMutexes.delete(storeKey);
+    }
+  }
 }
 
-async function loadPresetList(store: StudioAsyncKeyValueStore): Promise<UserPosePresetRecord[]> {
-  const raw = await store.get(USER_POSE_PRESETS_KEY);
+async function defaultPoseStore(): Promise<UserPosePresetStore> {
+  const { acquireStudioLocalDatabase } = await import("../workspace/local-database-runtime");
+  const database = await acquireStudioLocalDatabase();
+  const kv = database.asAsyncKeyValueStore(USER_POSE_PRESETS_KV_NAMESPACE);
+  const atomic = "kvCompareAndSet" in database && typeof database.kvCompareAndSet === "function"
+    ? database as {
+      readonly kvGet: (namespace: string, key: string) => Promise<string | null>;
+      readonly kvCompareAndSet: (
+        namespace: string,
+        key: string,
+        expected: string | null,
+        next: string | null,
+      ) => Promise<boolean>;
+    }
+    : null;
+  return {
+    get: (key) => kv.get(key),
+    set: (key, value) => kv.set(key, value),
+    delete: (key) => kv.delete(key),
+    ...(atomic
+      ? {
+        kvGet: (namespace, key) => atomic.kvGet(namespace, key),
+        kvCompareAndSet: (namespace, key, expected, next) =>
+          atomic.kvCompareAndSet(namespace, key, expected, next),
+      }
+      : {}),
+  };
+}
+
+function parsePresetCatalogRaw(raw: string | null): UserPosePresetRecord[] {
   if (raw === null) return [];
   let parsed: unknown;
   try {
@@ -169,17 +346,57 @@ async function loadPresetList(store: StudioAsyncKeyValueStore): Promise<UserPose
   return items;
 }
 
+async function mutatePresetCatalog<T>(
+  store: UserPosePresetStore | undefined,
+  transform: (existing: readonly UserPosePresetRecord[]) => {
+    readonly next: readonly UserPosePresetRecord[];
+    readonly result: T;
+    readonly changed: boolean;
+  },
+): Promise<T> {
+  const lockKey = store ?? DEFAULT_POSE_STORE_LOCK;
+  return withPoseStoreMutex(lockKey, async () => {
+    const target = store ?? (await defaultPoseStore());
+    const hasCas = typeof target.kvCompareAndSet === "function";
+    for (let attempt = 0; attempt < MAX_CAS_ATTEMPTS; attempt += 1) {
+      const raw = typeof target.kvGet === "function"
+        ? await target.kvGet(USER_POSE_PRESETS_KV_NAMESPACE, USER_POSE_PRESETS_KEY)
+        : await target.get(USER_POSE_PRESETS_KEY);
+      const existing = parsePresetCatalogRaw(raw);
+      const { next, result, changed } = transform(existing);
+      if (!changed) return result;
+      const serialized = JSON.stringify({ revision: USER_POSE_PRESETS_REVISION, records: next });
+      if (hasCas) {
+        const committed = await target.kvCompareAndSet!(
+          USER_POSE_PRESETS_KV_NAMESPACE,
+          USER_POSE_PRESETS_KEY,
+          raw,
+          serialized,
+        );
+        if (!committed) continue;
+        return result;
+      }
+      await target.set(USER_POSE_PRESETS_KEY, serialized);
+      return result;
+    }
+    throw new Error("다른 포즈 프리셋 저장과 겹쳤어요. 다시 시도해 주세요.");
+  });
+}
+
 export async function listUserPosePresets(
-  store?: StudioAsyncKeyValueStore,
+  store?: UserPosePresetStore,
 ): Promise<readonly UserPosePresetRecord[]> {
   const target = store ?? (await defaultPoseStore());
-  const list = await loadPresetList(target);
+  const raw = typeof target.kvGet === "function"
+    ? await target.kvGet(USER_POSE_PRESETS_KV_NAMESPACE, USER_POSE_PRESETS_KEY)
+    : await target.get(USER_POSE_PRESETS_KEY);
+  const list = parsePresetCatalogRaw(raw);
   return Object.freeze([...list].sort((a, b) => b.createdAt - a.createdAt || a.id.localeCompare(b.id)));
 }
 
 export async function saveUserPosePreset(
   input: SaveUserPosePresetInput,
-  store?: StudioAsyncKeyValueStore,
+  store?: UserPosePresetStore,
 ): Promise<UserPosePresetRecord> {
   const name = cleanText(input.name, 80);
   if (!name) throw new Error("프리셋 이름을 입력해 주세요.");
@@ -200,37 +417,30 @@ export async function saveUserPosePreset(
     handGripId: input.handGripId,
     bodyParams: input.bodyParams,
     refOverlayHash: input.refOverlayHash,
+    extractedPose: input.extractedPose ?? undefined,
     createdAt,
   });
   if (!candidate) throw new Error("포즈 프리셋 데이터가 올바르지 않아요.");
 
-  const target = store ?? (await defaultPoseStore());
-  const existing = await loadPresetList(target);
-  const next = existing
-    .filter((entry) => entry.id !== candidate.id)
-    .concat(candidate)
-    .sort((a, b) => b.createdAt - a.createdAt)
-    .slice(0, MAX_PRESETS);
-  await target.set(
-    USER_POSE_PRESETS_KEY,
-    JSON.stringify({ revision: USER_POSE_PRESETS_REVISION, records: next }),
-  );
-  return candidate;
+  return mutatePresetCatalog(store, (existing) => {
+    const next = existing
+      .filter((entry) => entry.id !== candidate.id)
+      .concat(candidate)
+      .sort((a, b) => b.createdAt - a.createdAt || a.id.localeCompare(b.id))
+      .slice(0, MAX_PRESETS);
+    return { next, result: candidate, changed: true };
+  });
 }
 
 export async function deleteUserPosePreset(
   presetId: string,
-  store?: StudioAsyncKeyValueStore,
+  store?: UserPosePresetStore,
 ): Promise<boolean> {
-  const target = store ?? (await defaultPoseStore());
-  const existing = await loadPresetList(target);
-  const next = existing.filter((entry) => entry.id !== presetId);
-  if (next.length === existing.length) return false;
-  await target.set(
-    USER_POSE_PRESETS_KEY,
-    JSON.stringify({ revision: USER_POSE_PRESETS_REVISION, records: next }),
-  );
-  return true;
+  return mutatePresetCatalog(store, (existing) => {
+    const next = existing.filter((entry) => entry.id !== presetId);
+    const changed = next.length !== existing.length;
+    return { next, result: changed, changed };
+  });
 }
 
 function refPoseKey(id: string): string {
@@ -250,6 +460,7 @@ function parseRefPosePayload(value: unknown): RefPoseOverlayPayload | null {
   if (typeof value.expiresAt !== "number" || !Number.isSafeInteger(value.expiresAt)) return null;
   const sourceRights = parsePanelImportRights(value.sourceRights);
   if (!sourceRights) return null;
+  const extractedPose = parseExtractedPoseMetadata(value.extractedPose);
   return Object.freeze({
     schema: "toonstudio.ref-pose-overlay",
     version: 1,
@@ -260,6 +471,7 @@ function parseRefPosePayload(value: unknown): RefPoseOverlayPayload | null {
     height: value.height,
     contentHash: value.contentHash as `sha256:${string}`,
     sourceRights,
+    ...(extractedPose ? { extractedPose } : {}),
     limitationKo: REF_POSE_LIMITATION_NOTICE_KO,
     createdAt: value.createdAt,
     expiresAt: value.expiresAt,
@@ -267,7 +479,7 @@ function parseRefPosePayload(value: unknown): RefPoseOverlayPayload | null {
 }
 
 /**
- * `/studio/poser?refPose=<id>` 로 전달할 배경 참고 이미지를 5분 TTL 단일 소비 슬롯에 저장한다.
+ * `/studio/poser?refPose=<id>` 로 전달할 배경 참고 이미지와 추출 포즈 메타데이터를 5분 TTL 단일 소비 슬롯에 저장한다.
  */
 export function stageRefPoseOverlay(
   storage: Storage,
@@ -293,6 +505,7 @@ export function stageRefPoseOverlay(
   const id = input.generateId ? input.generateId() : createSecureRandomUuid("포저 참고 전달 ID를 만들지 못했어요.");
   if (!UUID_PATTERN.test(id)) throw new Error("포저 참고 전달 ID 형식이 올바르지 않아요.");
   const expiresAt = now + REF_POSE_TTL_MS;
+  const extractedPose = parseExtractedPoseMetadata(input.extractedPose);
   const payload: RefPoseOverlayPayload = Object.freeze({
     schema: "toonstudio.ref-pose-overlay",
     version: 1,
@@ -303,6 +516,7 @@ export function stageRefPoseOverlay(
     height: input.height,
     contentHash: input.contentHash as `sha256:${string}`,
     sourceRights,
+    ...(extractedPose ? { extractedPose } : {}),
     limitationKo: REF_POSE_LIMITATION_NOTICE_KO,
     createdAt: now,
     expiresAt,
@@ -329,7 +543,8 @@ export function consumeRefPoseOverlay(
     if (!parsed) return null;
     if (now >= parsed.expiresAt) return null;
     return parsed;
-  } catch {
+  } catch (error) {
+    void error;
     return null;
   }
 }

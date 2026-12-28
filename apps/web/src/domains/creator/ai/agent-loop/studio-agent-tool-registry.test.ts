@@ -15,11 +15,12 @@ import {
 } from "./studio-agent-tool-registry";
 
 describe("studio-agent-tool-registry", () => {
-  it("exposes all 8 account MCP tools plus 2 local read-only tools with risk classes", () => {
+  it("exposes all 8 account MCP tools plus 3 local tools (2 read-only, 1 local-mutation) with risk classes", () => {
     const tools = listAgentTools();
-    expect(tools).toHaveLength(10);
+    expect(tools).toHaveLength(11);
     expect(tools.filter((tool) => tool.mcpContract)).toHaveLength(8);
-    expect(tools.filter((tool) => !tool.mcpContract)).toHaveLength(2);
+    expect(tools.filter((tool) => !tool.mcpContract)).toHaveLength(3);
+    expect(AGENT_TOOL_NAMES).toContain("studio.local.assemble_storyboard_cuts");
     expect(AGENT_TOOL_NAMES).toContain("studio.account.status");
     expect(AGENT_TOOL_NAMES).toContain("studio.account.list_projects");
     expect(AGENT_TOOL_NAMES).toContain("studio.account.list_sessions");
@@ -39,6 +40,10 @@ describe("studio-agent-tool-registry", () => {
     expect(AGENT_TOOL_REGISTRY["studio.account.generate_text"].requiresExternalConsent).toBe(true);
     expect(AGENT_TOOL_REGISTRY["studio.local.preflight_check"].riskClass).toBe("read-only");
     expect(AGENT_TOOL_REGISTRY["studio.local.reverse_check"].riskClass).toBe("read-only");
+    expect(AGENT_TOOL_REGISTRY["studio.local.assemble_storyboard_cuts"].riskClass).toBe("local-mutation");
+    expect(AGENT_TOOL_REGISTRY["studio.local.assemble_storyboard_cuts"].requiresDryRun).toBe(true);
+    expect(AGENT_TOOL_REGISTRY["studio.local.assemble_storyboard_cuts"].mutation).toBe(true);
+    expect(AGENT_TOOL_REGISTRY["studio.local.assemble_storyboard_cuts"].mcpContract).toBe(false);
   });
 
   it("validates account mutation contracts strictly (operationId, revision, maxCredits, extra keys)", () => {
@@ -112,6 +117,40 @@ describe("studio-agent-tool-registry", () => {
 
     expect(
       validateAgentToolInput("studio.account.status", { unexpected: true }).ok,
+    ).toBe(false);
+
+    expect(
+      validateAgentToolInput("studio.local.assemble_storyboard_cuts", {
+        operationId: opId,
+        scriptText: "1컷\n서준: 출발하자.",
+        mode: "append",
+        canvasWidth: 720,
+        dryRun: true,
+      }).ok,
+    ).toBe(true);
+
+    expect(
+      validateAgentToolInput("studio.local.assemble_storyboard_cuts", {
+        operationId: opId,
+        scriptText: "   ",
+        mode: "append",
+      }).ok,
+    ).toBe(false);
+
+    expect(
+      validateAgentToolInput("studio.local.assemble_storyboard_cuts", {
+        operationId: opId,
+        scriptText: "서준: 안녕",
+        mode: "overwrite",
+      }).ok,
+    ).toBe(false);
+
+    expect(
+      validateAgentToolInput("studio.local.assemble_storyboard_cuts", {
+        operationId: opId,
+        scriptText: "서준: 안녕",
+        unexpectedKey: true,
+      }).ok,
     ).toBe(false);
   });
 

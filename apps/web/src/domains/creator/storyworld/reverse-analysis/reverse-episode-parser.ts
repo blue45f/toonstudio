@@ -117,7 +117,13 @@ export function parseEpisodeSourcesFromStoryworld(project: StoryworldProject): r
 
 function parseJsonEpisodeList(raw: unknown, fallbackTitle: string): readonly EpisodeSource[] | null {
   if (isStoryworldLike(raw)) return parseEpisodeSourcesFromStoryworld(raw);
-  const candidateList = Array.isArray(raw) ? raw : (isRecord(raw) && Array.isArray(raw.episodes) ? raw.episodes : null);
+  const candidateList = Array.isArray(raw)
+    ? raw
+    : (isRecord(raw) && Array.isArray(raw.episodes)
+      ? raw.episodes
+      : (isRecord(raw) && (typeof raw.rawText === "string" || typeof raw.text === "string" || typeof raw.content === "string")
+        ? [raw]
+        : null));
   if (!candidateList) return null;
   const parsed: EpisodeSource[] = [];
   candidateList.forEach((item, index) => {
@@ -172,6 +178,101 @@ export function parseEpisodeSourcesFromText(rawText: string, fallbackTitle = "�
     title: episode.title,
     rawText: episode.buffer.join("\n").trim(),
   }));
+}
+
+export interface UploadedEpisodeFileInput {
+  readonly name: string;
+  readonly text: string;
+}
+
+export interface MergedUploadedEpisodeFiles {
+  readonly episodes: readonly EpisodeSource[];
+  readonly displaySourceText: string;
+}
+
+function isJsonFileCandidate(file: UploadedEpisodeFileInput): boolean {
+  const lowerName = file.name.trim().toLowerCase();
+  if (lowerName.endsWith(".json")) return true;
+  const trimmed = file.text.trim();
+  return trimmed.startsWith("{") || trimmed.startsWith("[");
+}
+
+function formatMergedEpisodesAsScript(episodes: readonly EpisodeSource[]): string {
+  return episodes
+    .map((episode) => {
+      const heading = episode.title && episode.title !== `${episode.episodeNumber}화`
+        ? `${episode.episodeNumber}화: ${episode.title}`
+        : `${episode.episodeNumber}화`;
+      return `${heading}\n${episode.rawText}`.trim();
+    })
+    .filter((block) => block.length > 0)
+    .join("\n\n");
+}
+
+/**
+ * 다중 업로드 파일(.json/.txt/.md)을 파일 단위로 파싱해 EpisodeSource 배열로 안전하게 병합한다.
+ * JSON 파일 앞에 Markdown 제목을 덧붙여 JSON 문법이 깨지는 문제를 방지한다.
+ */
+export function mergeUploadedEpisodeFiles(
+  files: readonly UploadedEpisodeFileInput[],
+  fallbackTitle = "연재 원고",
+): MergedUploadedEpisodeFiles {
+  if (files.length === 0) {
+    return { episodes: [], displaySourceText: "" };
+  }
+  const merged: EpisodeSource[] = [];
+  const usedEpisodeNumbers = new Set<number>();
+  let maxEpisodeNumber = 0;
+  let hasAnyJsonFile = false;
+
+  for (const file of files) {
+    const trimmed = file.text.trim();
+    if (!trimmed) continue;
+    const stem = file.name.replace(/\.[^.]+$/u, "").trim() || fallbackTitle;
+    const jsonCandidate = isJsonFileCandidate(file);
+    if (jsonCandidate) hasAnyJsonFile = true;
+
+    const parsed = parseEpisodeSourcesFromText(trimmed, stem);
+    for (const episode of parsed) {
+      if (!episode.rawText.trim()) continue;
+      let nextNumber = episode.episodeNumber;
+      if (usedEpisodeNumbers.has(nextNumber)) {
+        nextNumber = maxEpisodeNumber + 1;
+      }
+      usedEpisodeNumbers.add(nextNumber);
+      if (nextNumber > maxEpisodeNumber) maxEpisodeNumber = nextNumber;
+      merged.push({
+        ...episode,
+        episodeNumber: nextNumber,
+      });
+    }
+  }
+
+  const ordered = [...merged].sort((a, b) => a.episodeNumber - b.episodeNumber);
+  if (files.length === 1) {
+    return {
+      episodes: ordered,
+      displaySourceText: files[0]!.text.trim(),
+    };
+  }
+  if (hasAnyJsonFile) {
+    return {
+      episodes: ordered,
+      displaySourceText: formatMergedEpisodesAsScript(ordered),
+    };
+  }
+  const displaySourceText = files
+    .map((file) => {
+      const trimmed = file.text.trim();
+      if (!trimmed) return "";
+      const stem = file.name.replace(/\.[^.]+$/u, "").trim();
+      const firstLine = trimmed.split(/\r?\n/u)[0]?.trim() ?? "";
+      const hasHeading = EPISODE_HEADING_PATTERNS.some((pattern) => pattern.test(firstLine));
+      return hasHeading || !stem ? trimmed : `## ${stem}\n${trimmed}`;
+    })
+    .filter(Boolean)
+    .join("\n\n");
+  return { episodes: ordered, displaySourceText };
 }
 
 export function collectTimeCues(text: string): readonly string[] {

@@ -1,6 +1,7 @@
 import { Layers, Settings2 } from "lucide-react";
 import { useEffect, useState } from "react";
 
+import { PublishingEmptyArt } from "./PublishingEmptyArt";
 import {
   creatorProfileHref,
   showcaseGalleryHref,
@@ -28,6 +29,7 @@ import { buttonClass } from "@/shared/components/ui/button-utils";
 import {
   formatI18nTemplate,
   translateCurrentStaticSourceText,
+  useBilingual,
 } from "@/shared/lib/i18n-bilingual-copy";
 import { useApp } from "@/shared/lib/store";
 import { cn } from "@/shared/lib/utils";
@@ -57,6 +59,7 @@ export function WorkCommunityPanel({
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const userId = useApp((s) => s.userId);
+  const bt = useBilingual("CreateWorkPageSections");
 
   // 패널을 열 때 내 시리즈 + 진행중 챌린지 목록 로드.
   useEffect(() => {
@@ -115,7 +118,7 @@ export function WorkCommunityPanel({
         type="button"
         onClick={() => setOpen((value) => !value)}
         aria-expanded={open}
-        className="flex w-full items-center gap-1.5 px-3.5 py-2.5 text-xs font-medium text-fg-2 transition-colors hover:text-fg"
+        className="flex min-h-11 w-full items-center gap-1.5 px-3.5 py-2.5 text-xs font-medium text-fg-2 transition-colors hover:text-fg motion-reduce:transition-none [word-break:keep-all]"
       >
         <Settings2 size={13} className="text-accent" />
         {translateCurrentStaticSourceText("domains.creator.CreateWorkPage", "ko", "연재·챌린지 설정")}<span className="ml-auto text-xs text-fg-3">
@@ -125,12 +128,12 @@ export function WorkCommunityPanel({
         </span>
       </button>
       {open && (
-        <div className="flex flex-col gap-2.5 border-t border-line px-3.5 py-3">
-          <label className="flex flex-col gap-1 text-xs text-fg-2">
+        <div className="flex flex-col gap-3 border-t border-line px-3.5 py-3">
+          <label className="flex flex-col gap-1 text-xs text-fg-2 [word-break:keep-all]">
             {translateCurrentStaticSourceText("domains.creator.CreateWorkPage", "ko", "연재 시리즈 (선택 시 회차 번호 자동 부여)")}<select
               value={seriesId}
               onChange={(event) => setSeriesId(event.target.value)}
-              className="h-9 rounded-lg border border-line bg-canvas px-2 text-sm text-fg focus:border-accent/50"
+              className="min-h-11 rounded-lg border border-line bg-canvas px-2.5 text-sm text-fg focus:border-accent/50"
             >
               <option value="">{translateCurrentStaticSourceText("domains.creator.CreateWorkPage", "ko", "시리즈에 연결하지 않음")}</option>
               {mySeries.map((series) => (
@@ -140,17 +143,29 @@ export function WorkCommunityPanel({
             </select>
           </label>
           {mySeries.length === 0 && (
-            <p className="text-xs text-fg-3">
-              {translateCurrentStaticSourceText("domains.creator.CreateWorkPage", "ko", "아직 만든 시리즈가 없어요.")}{" "}
-              <Link href={showcaseGalleryHref({ tab: "series" })} className="text-accent hover:underline">
-                {translateCurrentStaticSourceText("domains.creator.CreateWorkPage", "ko", "창작 갤러리 시리즈 탭")}</Link>
-              {translateCurrentStaticSourceText("domains.creator.CreateWorkPage", "ko", "에서 새 시리즈를 만들 수 있어요.")}</p>
+            <div
+              data-work-empty-series="true"
+              className="flex flex-col items-start gap-3 border-t border-line pt-3 sm:flex-row sm:items-center"
+            >
+              <PublishingEmptyArt kind="publish" className="w-full max-w-[10rem] shrink-0 sm:w-32" />
+              <div className="min-w-0 flex-1 space-y-2">
+                <p className="text-xs leading-relaxed text-fg-2 [word-break:keep-all]">
+                  {translateCurrentStaticSourceText("domains.creator.CreateWorkPage", "ko", "아직 만든 시리즈가 없어요.")}
+                </p>
+                <Link
+                  href={showcaseGalleryHref({ tab: "series" })}
+                  className={buttonClass({ size: "sm", variant: "outline", className: "min-h-11 [word-break:keep-all]" })}
+                >
+                  {bt("시리즈 만들기", "Create a series")}
+                </Link>
+              </div>
+            </div>
           )}
-          <label className="flex flex-col gap-1 text-xs text-fg-2">
+          <label className="flex flex-col gap-1 text-xs text-fg-2 [word-break:keep-all]">
             {translateCurrentStaticSourceText("domains.creator.CreateWorkPage", "ko", "창작 챌린지 참여")}<select
               value={challengeId}
               onChange={(event) => setChallengeId(event.target.value)}
-              className="h-9 rounded-lg border border-line bg-canvas px-2 text-sm text-fg focus:border-accent/50"
+              className="min-h-11 rounded-lg border border-line bg-canvas px-2.5 text-sm text-fg focus:border-accent/50"
             >
               <option value="">{translateCurrentStaticSourceText("domains.creator.CreateWorkPage", "ko", "챌린지에 참여하지 않음")}</option>
               {/* 이미 연결된(종료됐을 수도 있는) 챌린지는 유지 옵션으로 노출 */}
@@ -164,13 +179,13 @@ export function WorkCommunityPanel({
               ))}
             </select>
           </label>
-          {error && <p className="text-xs text-bad">{error}</p>}
+          {error && <p className="text-xs text-bad [word-break:keep-all]">{error}</p>}
           <div className="flex justify-end">
             <button
               type="button"
               onClick={save}
               disabled={saving}
-              className={buttonClass({ size: "sm", variant: "solid" })}
+              className={buttonClass({ size: "sm", variant: "solid", className: "min-h-11 [word-break:keep-all]" })}
             >
               {translateCurrentStaticSourceText("domains.creator.CreateWorkPage", "ko", "설정 저장")}</button>
           </div>
@@ -350,11 +365,11 @@ export function WorkInspector({ doc }: { doc: unknown }) {
         type="button"
         onClick={() => setOpen((prev) => !prev)}
         aria-expanded={open}
-        className="flex w-full items-center justify-between font-bold text-sm text-fg"
+        className="flex min-h-11 w-full items-center justify-between font-bold text-sm text-fg [word-break:keep-all]"
       >
         <span className="flex items-center gap-1.5">
           <Layers size={15} className="text-accent" />
-          {translateCurrentStaticSourceText("domains.creator.CreateWorkPage", "ko", "개체/레이어 탐색기 (Inspector)")}<span className="numeral text-fg-3">{totalLayers}{translateCurrentStaticSourceText("domains.creator.CreateWorkPage", "ko", "개 요소")}</span>
+          {translateCurrentStaticSourceText("domains.creator.CreateWorkPage", "ko", "개체/레이어 탐색기 (Inspector)")}<span className="numeral tabular-nums text-fg-3">{totalLayers}{translateCurrentStaticSourceText("domains.creator.CreateWorkPage", "ko", "개 요소")}</span>
         </span>
         <span className="text-xs text-accent hover:underline">
           {open ? translateCurrentStaticSourceText("domains.creator.CreateWorkPage", "ko", "닫기") : translateCurrentStaticSourceText("domains.creator.CreateWorkPage", "ko", "레이어 트리 열기")}

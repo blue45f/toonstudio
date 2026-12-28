@@ -131,6 +131,16 @@ function copyRect(
   destinationX: number,
   destinationY: number,
 ): void {
+  if ((source.byteOffset & 3) === 0 && (destination.byteOffset & 3) === 0) {
+    const src32 = new Uint32Array(source.buffer, source.byteOffset, source.byteLength >> 2);
+    const dst32 = new Uint32Array(destination.buffer, destination.byteOffset, destination.byteLength >> 2);
+    for (let row = 0; row < height; row += 1) {
+      const srcOffset = (sourceY + row) * sourceWidth + sourceX;
+      const dstOffset = (destinationY + row) * destinationWidth + destinationX;
+      dst32.set(src32.subarray(srcOffset, srcOffset + width), dstOffset);
+    }
+    return;
+  }
   const rowBytes = width * 4;
   for (let row = 0; row < height; row += 1) {
     const sourceOffset = ((sourceY + row) * sourceWidth + sourceX) * 4;
@@ -302,23 +312,37 @@ function restoreLoadedTiles(
     }
     const scene = native.getImageData(destX, destY, dw, dh);
     const data = scene.data;
-    for (let row = 0; row < dh; row += 1) {
-      const tileRowBase = (ly0 + row) * tile.width + lx0;
-      const destRowBase = row * dw;
-      for (let col = 0; col < dw; col += 1) {
-        const tileIdx = tileRowBase + col;
-        if (tile.loaded[tileIdx] !== 1) continue;
-        const source = tileIdx * 4;
-        const destination = (destRowBase + col) * 4;
-        data[destination] = tile.data[source]!;
-        data[destination + 1] = tile.data[source + 1]!;
-        data[destination + 2] = tile.data[source + 2]!;
-        data[destination + 3] = tile.data[source + 3]!;
+    if ((data.byteOffset & 3) === 0 && (tile.data.byteOffset & 3) === 0) {
+      const dst32 = new Uint32Array(data.buffer, data.byteOffset, data.byteLength >> 2);
+      const src32 = new Uint32Array(tile.data.buffer, tile.data.byteOffset, tile.data.byteLength >> 2);
+      const loaded = tile.loaded;
+      for (let row = 0; row < dh; row += 1) {
+        const tileRowBase = (ly0 + row) * tile.width + lx0;
+        const destRowBase = row * dw;
+        for (let col = 0; col < dw; col += 1) {
+          const tileIdx = tileRowBase + col;
+          if (loaded[tileIdx] === 1) dst32[destRowBase + col] = src32[tileIdx]!;
+        }
+      }
+    } else {
+      for (let row = 0; row < dh; row += 1) {
+        const tileRowBase = (ly0 + row) * tile.width + lx0;
+        const destRowBase = row * dw;
+        for (let col = 0; col < dw; col += 1) {
+          const tileIdx = tileRowBase + col;
+          if (tile.loaded[tileIdx] !== 1) continue;
+          const source = tileIdx * 4;
+          const destination = (destRowBase + col) * 4;
+          data[destination] = tile.data[source]!;
+          data[destination + 1] = tile.data[source + 1]!;
+          data[destination + 2] = tile.data[source + 2]!;
+          data[destination + 3] = tile.data[source + 3]!;
+        }
       }
     }
-    const image = typeof ImageData === "function"
+    const image = typeof ImageData === "function" && !(scene instanceof ImageData)
       ? new ImageData(data as unknown as ImageDataArray, dw, dh)
-      : { data, width: dw, height: dh };
+      : scene;
     native.putImageData(image, destX, destY);
   }
 }
@@ -436,13 +460,13 @@ export function paintStudioOilRibbonCarrierIncremental(
       // Konva may clear the scene between frames. Restore mixed pixels only.
       restoreLoadedTiles(native, previous);
       if (suffixLen > 0) {
-        const suffixPoints = input.points.slice(suffixStart);
         const dirtyRect = studioOilDeviceBounds(
-          suffixPoints,
+          input.points,
           Math.ceil(settings.radiusPx + 2),
           transform,
           canvas.width,
           canvas.height,
+          suffixStart,
         );
         if (dirtyRect) {
           const dx = dirtyRect.x;
@@ -470,7 +494,7 @@ export function paintStudioOilRibbonCarrierIncremental(
           }
           const mappedSuffix = getMappedPointsScratch(previous, suffixLen);
           for (let i = 0; i < suffixLen; i += 1) {
-            const point = suffixPoints[i]!;
+            const point = input.points[suffixStart + i]!;
             const mapped = mapPoint(transform, point.x, point.y);
             mappedSuffix[i]!.x = mapped.x - dx;
             mappedSuffix[i]!.y = mapped.y - dy;

@@ -21,8 +21,8 @@ use crate::realtime::sio::{
     crdt_protocol::{
         cleanup_crdt_wire_connection_locked, cleanup_crdt_wire_for_work_locked,
         clear_crdt_receipts_for_empty_room_locked, dispatch_crdt_wire_event_at_ms,
-        is_crdt_wire_event, issue_join_crdt_wire_epoch_locked, CrdtWireState,
-        STUDIO_CRDT_SUPPORTED_WIRE_FORMATS,
+        is_crdt_wire_event, issue_join_crdt_wire_epoch_locked, sync_crdt_node_load_counts_locked,
+        CrdtWireState, STUDIO_CRDT_SUPPORTED_WIRE_FORMATS,
     },
     lock_leases::{
         dispatch_lock_lease_event_at_ms, is_lock_lease_event, lock_snapshot_json_locked,
@@ -35,7 +35,7 @@ use crate::realtime::sio::{
     project_space::{cleanup_project_space_connection_locked, ProjectSpaceRegistry},
     room_types::{RateLimitLedger, RoomConnectionMeta, SioHandlerAck},
     screen_voice::{
-        cleanup_ephemeral_room_state_locked, dispatch_room_parity_event_locked,
+        cleanup_ephemeral_room_state_locked, dispatch_room_parity_event_with_remote_locked,
         emit_disconnect_ephemeral_cleanup_locked, is_room_parity_event,
     },
 };
@@ -175,6 +175,7 @@ impl RealtimeHub {
     pub fn handle_sio_packet(&self, eio_sid: &str, pkt: SioPacket, binaries: &[Vec<u8>]) {
         let nsp = normalize_nsp(&pkt.nsp);
         let pre_join = prepare_pre_join_auth(self, eio_sid, &nsp, &pkt);
+        let remote_target = self.verify_remote_room_target_if_needed(eio_sid, &nsp, &pkt);
 
         let mut outgoing: Vec<(ClientSink, Vec<OutboundFrame>)> = Vec::new();
         {
@@ -201,6 +202,7 @@ impl RealtimeHub {
                         &pkt,
                         binaries,
                         pre_join,
+                        remote_target,
                         &mut outgoing,
                     );
                 }
@@ -300,6 +302,7 @@ impl RealtimeHub {
                 .insert(nsp.to_string(), conn_id.clone());
         }
         if let Some(ps) = guard.pg_pubsub.as_ref() { ps.ensure_namespace(nsp); }
+        sync_crdt_node_load_counts_locked(guard);
         let ok_pkt = SioPacket::connect(nsp, Some(json!({ "sid": conn_id })));
         outgoing.push((
             sess_sink,
@@ -316,6 +319,7 @@ impl RealtimeHub {
         pkt: &SioPacket,
         binaries: &[Vec<u8>],
         pre_join: Option<PreJoinAuthOutcome>,
+        verified_remote_target: Option<(String, String)>,
         outgoing: &mut Vec<(ClientSink, Vec<OutboundFrame>)>,
     ) {
         let Some(conn_id) = guard
@@ -350,11 +354,11 @@ impl RealtimeHub {
             "studio:leave" => SioHandlerAck::Json(Self::on_leave_locked(guard, &conn_id, &payload, outgoing)),
             "studio:lock" | "studio:unlock" => SioHandlerAck::Json(Self::on_lock_locked(guard, &conn_id, event_name == "studio:lock", &payload, outgoing)),
             "studio:cursor" | "studio:presence" | "studio:chat" | "studio:cut-focus" => SioHandlerAck::Json(Self::on_room_broadcast_locked(guard, &conn_id, event_name, &payload, outgoing)),
-            "studio:signal" | "studio:voice:signal" | "studio:direct:relay" => SioHandlerAck::Json(Self::on_signal_locked(guard, &conn_id, event_name, &payload, outgoing)),
+            "studio:signal" | "studio:voice:signal" | "studio:direct:relay" => SioHandlerAck::Json(Self::on_signal_locked(guard, &conn_id, event_name, &payload, verified_remote_target.as_ref(), outgoing)),
             "studio:crdt:binary:update" | "studio:crdt:binary:sync" => SioHandlerAck::Json(self.on_crdt_binary_locked(guard, &conn_id, event_name, &payload, binaries, outgoing)),
             ev if is_crdt_wire_event(ev) => dispatch_crdt_wire_event_at_ms(guard, &conn_id, ev, &payload, binaries, unix_timestamp_ms(), &mut deferred_broadcasts),
             ev if is_lock_lease_event(ev) => SioHandlerAck::Json(dispatch_lock_lease_event_at_ms(guard, &conn_id, ev, &payload, unix_timestamp_ms(), outgoing)),
-            ev if is_room_parity_event(ev) => SioHandlerAck::Json(dispatch_room_parity_event_locked(guard, &conn_id, ev, &payload, outgoing)),
+            ev if is_room_parity_event(ev) => SioHandlerAck::Json(dispatch_room_parity_event_with_remote_locked(guard, &conn_id, ev, &payload, verified_remote_target.as_ref(), outgoing)),
             _ => SioHandlerAck::Json(json!({ "ok": false, "error": "UNKNOWN_EVENT" })),
         };
         if let Some(ack_id) = pkt.id {
@@ -436,6 +440,7 @@ impl RealtimeHub {
         );
         Self::queue_room_broadcast(guard, &room_key, &peer_ids, Some(conn_id), joined_ev, outgoing);
         let crdt_wire_epoch = issue_join_crdt_wire_epoch_locked(guard, conn_id, work_id);
+        sync_crdt_node_load_counts_locked(guard);
         let (locks, lock_snapshot_rev) =
             lock_snapshot_json_locked(guard, work_id, unix_timestamp_ms());
         json!({
@@ -492,6 +497,7 @@ impl RealtimeHub {
                 clear_crdt_receipts_for_empty_room_locked(guard, work_id);
             }
         }
+        sync_crdt_node_load_counts_locked(guard);
         json!({ "ok": true, "workId": work_id })
     }
 
@@ -595,6 +601,7 @@ impl RealtimeHub {
         conn_id: &str,
         event_name: &str,
         payload: &Value,
+        verified_remote_target: Option<&(String, String)>,
         outgoing: &mut Vec<(ClientSink, Vec<OutboundFrame>)>,
     ) -> Value {
         let now_ms = unix_timestamp_ms();
@@ -618,13 +625,14 @@ impl RealtimeHub {
             let Some(members) = guard.rooms.get(&room_key).map(|r| &r.members) else {
                 return json!({ "ok": false, "code": "ROOM_JOIN_REQUIRED" });
             };
-            let targets = match verify_same_room_delivery(
+            let targets = match resolve_signal_targets(
                 &sender_rooms,
                 &relay.work_id,
                 members,
                 Some(&relay.target_connection_id),
+                verified_remote_target,
             ) {
-                Ok(list) => list.into_iter().map(str::to_string).collect::<Vec<_>>(),
+                Ok(list) => list,
                 Err(err) => {
                     return json!({ "ok": false, "code": err.code(), "message": err.message() })
                 }
@@ -643,13 +651,14 @@ impl RealtimeHub {
         let Some(members) = guard.rooms.get(&room_key).map(|r| &r.members) else {
             return json!({ "ok": false, "code": "ROOM_JOIN_REQUIRED" });
         };
-        let targets = match verify_same_room_delivery(
+        let targets = match resolve_signal_targets(
             &sender_rooms,
             &sig.work_id,
             members,
             sig.target_connection_id.as_deref(),
+            verified_remote_target,
         ) {
-            Ok(list) => list.into_iter().map(str::to_string).collect::<Vec<_>>(),
+            Ok(list) => list,
             Err(err) => return json!({ "ok": false, "code": err.code(), "message": err.message() }),
         };
         let stamped = build_stamped_signal_event(&sig, conn_id, &display_name);
@@ -716,6 +725,31 @@ impl RealtimeHub {
                 }
             }
         }
+        sync_crdt_node_load_counts_locked(guard);
+    }
+}
+
+fn resolve_signal_targets(
+    sender_rooms: &BTreeSet<String>,
+    work_id: &str,
+    members: &BTreeSet<String>,
+    target_id: Option<&str>,
+    verified_remote_target: Option<&(String, String)>,
+) -> Result<Vec<String>, crate::realtime::signal::relay::SignalError> {
+    match verify_same_room_delivery(sender_rooms, work_id, members, target_id) {
+        Ok(list) => Ok(list.into_iter().map(str::to_string).collect()),
+        Err(crate::realtime::signal::relay::SignalError::CrossRoomTarget) => {
+            let room_key = room_key_for_work(work_id);
+            if let Some(target) = target_id {
+                if verified_remote_target
+                    .is_some_and(|(rk, tid)| rk == &room_key && tid == target)
+                {
+                    return Ok(vec![target.to_string()]);
+                }
+            }
+            Err(crate::realtime::signal::relay::SignalError::CrossRoomTarget)
+        }
+        Err(err) => Err(err),
     }
 }
 

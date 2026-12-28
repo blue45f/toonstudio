@@ -4,11 +4,13 @@ import { defineAppRoutes } from "../app-route-definition";
 import { AnchorLabPage, BranchingCuttoonLabPage } from "./creator-route-pages";
 
 const InteractivePictureBookReader = lazyRetry(
-  () =>
-    import("@/domains/creator/picture-book/InteractivePictureBookReader").then((module) => ({
-      default: module.InteractivePictureBookReader,
-    })),
+  () => import("@/domains/creator/picture-book/InteractivePictureBookReader"),
   "InteractivePictureBookReader",
+);
+
+const PublicBranchingWebtoonReader = lazyRetry(
+  () => import("@/domains/creator/branching-reader/PublicBranchingWebtoonReader"),
+  "PublicBranchingWebtoonReader",
 );
 
 /**
@@ -25,4 +27,7 @@ export const labsRoutes = defineAppRoutes([
 
   // 인터랙티브 그림책 공개 독자 리더(비인증 GET /studio-branching/public/:graphId 소비).
   { id: "labs-picture-book-reader", path: "/read/picture-book/:graphId", element: <InteractivePictureBookReader /> },
+
+  // 공개 분기형 웹툰·2.5D 세로 스크롤 리더(비인증 GET /studio-branching/public/:graphId 또는 ?preview=local).
+  { id: "labs-branching-reader", path: "/read/branching/:graphId", element: <PublicBranchingWebtoonReader /> },
 ]);

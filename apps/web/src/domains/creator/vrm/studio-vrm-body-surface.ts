@@ -263,7 +263,7 @@ function createPosedVertices(vrm: VRM, posed: VRM): (mesh: Mesh, index: number, 
   const rest = new Vector3();
   const pulled = new Vector3();
   return (mesh, index, target) => {
-    Mesh.prototype.getVertexPosition.call(mesh, index, rest);
+    Mesh.prototype.getVertexAttribute.call(mesh, "position", index, rest);
     if (!(mesh instanceof SkinnedMesh)) return target.copy(rest).applyMatrix4(mesh.matrixWorld).applyMatrix4(moveOf(mesh));
     const { skinIndex, skinWeight } = mesh.geometry.attributes;
     target.set(0, 0, 0);

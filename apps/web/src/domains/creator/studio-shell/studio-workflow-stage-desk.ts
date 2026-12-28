@@ -13,6 +13,19 @@ export interface StudioWorkflowDeskStageSpec {
   readonly hintEn: string;
 }
 
+export interface StudioWorkflowDeskExportRecommendation {
+  readonly presetId: string;
+  readonly labelKo: string;
+  readonly labelEn: string;
+  readonly specLabel: string | null;
+}
+
+export interface StudioWorkflowDeskFoldedSummary {
+  readonly otherStages: readonly StudioWorkflowDeskStageSpec[];
+  readonly hintKo: string;
+  readonly hintEn: string;
+}
+
 export interface StudioFormatStarterBundle {
   readonly formatId: StudioProjectFormat;
   readonly canvasWidth: number;
@@ -148,11 +161,71 @@ export function resolveStudioFormatStarterBundle(
   return { ...base, penApplied: false };
 }
 
+const EXPORT_PRESET_LABEL_EN: Readonly<Record<string, string>> = Object.freeze({
+  "generic-webtoon": "Vertical Webtoon",
+  "sns-card": "SNS Card",
+  "print-edition": "Print Edition",
+  globalcomix: "GlobalComix",
+  "naver-challenge": "Naver Challenge",
+  "tapas-comic": "Tapas Episode",
+});
+
+export function resolveNextStudioWorkflowDeskStage(
+  current: StudioWorkflowDeskStageId,
+  key: string,
+): StudioWorkflowDeskStageId | null {
+  const index = STUDIO_WORKFLOW_DESK_STAGES.findIndex((stage) => stage.id === current);
+  if (index < 0) return null;
+  if (key === "ArrowRight" || key === "ArrowDown") {
+    return STUDIO_WORKFLOW_DESK_STAGES[(index + 1) % STUDIO_WORKFLOW_DESK_STAGES.length]?.id ?? null;
+  }
+  if (key === "ArrowLeft" || key === "ArrowUp") {
+    return (
+      STUDIO_WORKFLOW_DESK_STAGES[
+        (index - 1 + STUDIO_WORKFLOW_DESK_STAGES.length) % STUDIO_WORKFLOW_DESK_STAGES.length
+      ]?.id ?? null
+    );
+  }
+  if (key === "Home") return STUDIO_WORKFLOW_DESK_STAGES[0]?.id ?? null;
+  if (key === "End") return STUDIO_WORKFLOW_DESK_STAGES[STUDIO_WORKFLOW_DESK_STAGES.length - 1]?.id ?? null;
+  return null;
+}
+
+export function resolveStudioWorkflowDeskFoldedSummary(
+  activeStage: StudioWorkflowDeskStageId,
+): StudioWorkflowDeskFoldedSummary {
+  const otherStages = STUDIO_WORKFLOW_DESK_STAGES.filter((stage) => stage.id !== activeStage);
+  return {
+    otherStages,
+    hintKo: otherStages.map((stage) => stage.labelKo).join(" · "),
+    hintEn: otherStages.map((stage) => stage.labelEn).join(" · "),
+  };
+}
+
 export function resolveRecommendedExportPreset(
   formatId: StudioProjectFormat | null | undefined,
 ): StudioExportPreset | null {
   const bundle = resolveStudioFormatStarterBundle(formatId);
   return studioExportPreset(bundle.exportPresetId);
+}
+
+export function formatStudioWorkflowDeskExportSummary(
+  preset: StudioExportPreset | null,
+  fallbackPresetId = "generic-webtoon",
+): StudioWorkflowDeskExportRecommendation {
+  const specParts: string[] = [];
+  if (preset?.exactWidth) {
+    specParts.push(`${preset.exactWidth}px`);
+  }
+  if (preset?.recommendedDpi) {
+    specParts.push(`${preset.recommendedDpi} DPI`);
+  }
+  return {
+    presetId: preset?.id ?? fallbackPresetId,
+    labelKo: preset?.labelKo ?? "범용 세로 웹툰",
+    labelEn: (preset ? EXPORT_PRESET_LABEL_EN[preset.id] : undefined) ?? "Vertical Webtoon",
+    specLabel: specParts.length > 0 ? specParts.join(" · ") : null,
+  };
 }
 
 function writeStarterRecord(record: StudioFormatStarterBundle): boolean {

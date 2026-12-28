@@ -311,3 +311,104 @@ fn rejects_malformed_truncated_overflow_duplicate_and_deep_inputs_fail_closed() 
     raw_json.push(0);
     assert_eq!(validate_update(&raw_json), Err(YjsV1Error::NestingTooDeep));
 }
+
+#[test]
+fn merge_updates_drops_disjoint_gc_ranges_covered_by_already_emitted_item() {
+    let make_item = |client: u64, clock: u64, text: &str| {
+        encode_update(&YjsUpdate {
+            clients: vec![ClientStructBlock {
+                client,
+                structs: vec![YjsStruct::Item(YjsItem {
+                    id: YjsId { client, clock },
+                    origin: None,
+                    right_origin: None,
+                    parent: Some(ItemParent::YKey("doc".into())),
+                    parent_sub: None,
+                    has_parent_sub_bit: false,
+                    content: ItemContent::String(text.into()),
+                })],
+            }],
+            delete_set: DeleteSet::default(),
+        })
+        .unwrap()
+    };
+    let make_gc = |client: u64, ranges: &[(u64, u64)]| {
+        let mut structs = Vec::new();
+        let mut prev_end: Option<u64> = None;
+        for &(clock, len) in ranges {
+            if let Some(pe) = prev_end {
+                if clock > pe {
+                    structs.push(YjsStruct::Skip {
+                        id: YjsId { client, clock: pe },
+                        len: clock - pe,
+                    });
+                }
+            }
+            structs.push(YjsStruct::Gc {
+                id: YjsId { client, clock },
+                len,
+            });
+            prev_end = Some(clock + len);
+        }
+        encode_update(&YjsUpdate {
+            clients: vec![ClientStructBlock { client, structs }],
+            delete_set: DeleteSet::default(),
+        })
+        .unwrap()
+    };
+
+    // Case 1: Item [0, 10) + disjoint GCs [2, 4), [6, 8) -> Item [0, 10) only, SV=10.
+    let item = make_item(7, 0, "0123456789");
+    let gc_inner = make_gc(7, &[(2, 2), (6, 2)]);
+    let merged = merge_updates(&[&item, &gc_inner]).unwrap();
+    let parsed = decode_update_strict(&merged).unwrap();
+    assert_eq!(parsed.clients.len(), 1);
+    assert_eq!(parsed.clients[0].structs.len(), 1);
+    assert_eq!(parsed.clients[0].structs[0].id().clock, 0);
+    assert_eq!(parsed.clients[0].structs[0].len(), 10);
+    assert!(matches!(parsed.clients[0].structs[0], YjsStruct::Item(_)));
+    let sv = decode_state_vector_strict(&encode_state_vector_from_update(&merged).unwrap()).unwrap();
+    assert_eq!(sv.get(&7), Some(&10));
+
+    // Clocks 10..12 must remain open for subsequent edits instead of being shadowed by GC [10, 12).
+    let tail = make_item(7, 10, "ab");
+    let with_tail = merge_updates(&[&merged, &tail]).unwrap();
+    let tail_sv = decode_state_vector_strict(&encode_state_vector_from_update(&with_tail).unwrap()).unwrap();
+    assert_eq!(tail_sv.get(&7), Some(&12));
+
+    // Case 2: Item [0, 10) + GCs [2, 4), [6, 14) -> Item [0, 10) + GC [10, 14), SV=14.
+    let gc_overhang = make_gc(7, &[(2, 2), (6, 8)]);
+    let merged_overhang = merge_updates(&[&item, &gc_overhang]).unwrap();
+    let parsed_overhang = decode_update_strict(&merged_overhang).unwrap();
+    assert_eq!(parsed_overhang.clients[0].structs.len(), 2);
+    assert!(matches!(parsed_overhang.clients[0].structs[0], YjsStruct::Item(_)));
+    assert_eq!(
+        parsed_overhang.clients[0].structs[1],
+        YjsStruct::Gc {
+            id: YjsId { client: 7, clock: 10 },
+            len: 4
+        }
+    );
+    let overhang_sv =
+        decode_state_vector_strict(&encode_state_vector_from_update(&merged_overhang).unwrap()).unwrap();
+    assert_eq!(overhang_sv.get(&7), Some(&14));
+
+    // Case 3: Item [0, 10), Item [14, 20), GCs [2, 4), [6, 16) -> Item [0, 10), GC [10, 14), Item [14, 20).
+    let second_item = make_item(7, 14, "abcdef");
+    let gc_bridge = make_gc(7, &[(2, 2), (6, 10)]);
+    let bridged = merge_updates(&[&item, &second_item, &gc_bridge]).unwrap();
+    let parsed_bridged = decode_update_strict(&bridged).unwrap();
+    assert_eq!(parsed_bridged.clients[0].structs.len(), 3);
+    assert!(matches!(parsed_bridged.clients[0].structs[0], YjsStruct::Item(_)));
+    assert_eq!(
+        parsed_bridged.clients[0].structs[1],
+        YjsStruct::Gc {
+            id: YjsId { client: 7, clock: 10 },
+            len: 4
+        }
+    );
+    assert!(matches!(parsed_bridged.clients[0].structs[2], YjsStruct::Item(_)));
+    let bridged_sv =
+        decode_state_vector_strict(&encode_state_vector_from_update(&bridged).unwrap()).unwrap();
+    assert_eq!(bridged_sv.get(&7), Some(&20));
+}

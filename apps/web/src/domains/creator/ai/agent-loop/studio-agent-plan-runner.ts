@@ -46,6 +46,7 @@ export interface StudioAgentDryRunPreview {
   readonly estimatedCredits: number;
   readonly externalCharCount: number;
   readonly previewedAt: string;
+  readonly previewData?: unknown;
 }
 
 export interface StudioAgentConflictInfo {
@@ -75,6 +76,8 @@ export interface StudioAgentPlanStep {
   readonly verifiedRevision: number | null;
   readonly verificationStatus: "none" | "verified" | "unverified" | "conflict";
   readonly outputDigest: string | null;
+  readonly generatedText: string | null;
+  readonly resultOutput: unknown;
   readonly billing: StudioAiCreditBillingReceipt | null;
   readonly resultSummaryKo: string | null;
   readonly errorCode: string | null;
@@ -177,6 +180,8 @@ function makeStep(input: {
     verifiedRevision: null,
     verificationStatus: "none",
     outputDigest: null,
+    generatedText: null,
+    resultOutput: null,
     billing: null,
     resultSummaryKo: null,
     errorCode: null,
@@ -192,6 +197,14 @@ function isAbortError(cause: unknown, signal: AbortSignal): boolean {
 function digestPayload(value: unknown): string {
   const raw = JSON.stringify(value ?? null);
   return sha256HexPortable(new TextEncoder().encode(raw));
+}
+
+function extractStepGeneratedText(output: unknown): string | null {
+  if (!output || typeof output !== "object" || Array.isArray(output)) return null;
+  const content = (output as { content?: unknown }).content;
+  if (typeof content !== "string") return null;
+  const trimmed = content.trim();
+  return trimmed.length > 0 ? trimmed : null;
 }
 
 function recomputePlanPhase(steps: readonly StudioAgentPlanStep[], fallback: StudioAgentLoopPhase): StudioAgentLoopPhase {
@@ -478,6 +491,7 @@ export function createStudioAgentPlanRunner(deps: {
         estimatedCredits: response.estimatedCredits ?? step.estimatedCredits,
         externalCharCount: response.externalCharCount ?? 0,
         previewedAt: nowIso(now),
+        ...(response.output !== undefined ? { previewData: response.output } : {}),
       };
       const nextStep: StudioAgentPlanStep = {
         ...step,
@@ -664,6 +678,8 @@ export function createStudioAgentPlanRunner(deps: {
         verifiedRevision,
         verificationStatus,
         outputDigest,
+        generatedText: extractStepGeneratedText(response.output),
+        resultOutput: response.output ?? null,
         billing,
         errorCode: null,
         resultSummaryKo,

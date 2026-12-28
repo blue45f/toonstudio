@@ -1,5 +1,9 @@
 import { disposeStudioDynamicCoverageCommittedCache } from "../studio-dynamic-brush-coverage-renderer";
+import { trimStudioScreenPicturePoolForBackground } from "../render/studio-screen-picture-pool";
+import { clearStudioBrushGrainTileCache } from "./studio-brush-grain-tile";
 import { releaseStudioOilRibbonIncrementalCache } from "./studio-oil-live-paint";
+import { clearStudioAngledNibCoverageIncrementalCache } from "./studio-stroke-local-coverage";
+import { clearStudioWetRibbonCanvasCache } from "./studio-wet-ribbon-canvas-cache";
 
 export interface StudioBackgroundRenderCacheTrimOptions {
   readonly releaseIdlePostprocessWorker?: () => void;
@@ -15,5 +19,9 @@ export function trimStudioBackgroundRenderCaches(
 ): void {
   disposeStudioDynamicCoverageCommittedCache();
   releaseStudioOilRibbonIncrementalCache();
+  clearStudioWetRibbonCanvasCache();
+  clearStudioBrushGrainTileCache();
+  clearStudioAngledNibCoverageIncrementalCache();
+  trimStudioScreenPicturePoolForBackground();
   options.releaseIdlePostprocessWorker?.();
 }

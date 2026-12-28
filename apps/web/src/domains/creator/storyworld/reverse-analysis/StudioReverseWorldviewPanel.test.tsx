@@ -3,6 +3,15 @@ import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-libra
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { STORYWORLD_DEMO_PROJECT } from "../studio-storyworld-causality";
+import {
+  REVERSE_WORLDVIEW_REPORT_UPDATED_EVENT,
+  clearAllReverseWorldviewReports,
+  loadReverseWorldviewReport,
+  type ReverseWorldviewReportUpdatedDetail,
+} from "./reverse-worldview-report-store";
+import { parseEpisodeSourcesFromText } from "./reverse-episode-parser";
+import { analyzeReverseWorldview } from "./reverse-style-dna-extractor";
+import { StudioReverseOrgSyncBar } from "./StudioReverseOrgSyncBar";
 import { StudioReverseWorldviewPanel } from "./StudioReverseWorldviewPanel";
 
 const aiMock = vi.hoisted(() => ({ enrich: vi.fn() }));
@@ -29,6 +38,7 @@ const SAMPLE = `
 describe("StudioReverseWorldviewPanel", () => {
   afterEach(() => {
     cleanup();
+    clearAllReverseWorldviewReports();
     aiMock.enrich.mockReset();
     vi.restoreAllMocks();
   });
@@ -164,5 +174,193 @@ describe("StudioReverseWorldviewPanel", () => {
     fireEvent.click(screen.getByRole("button", { name: "현재 스토리월드 역분석" }));
     expect(screen.getByRole("img", { name: "인물 동시 출현 관계망 그래프" })).toBeTruthy();
     expect(screen.getByRole("status").textContent).toContain("현재 스토리월드");
+  });
+
+  it("다중 JSON·TXT 파일 업로드 시 각 JSON을 개별 파싱해 병합하고 보고서를 자동 저장·전파한다", async () => {
+    const events: ReverseWorldviewReportUpdatedDetail[] = [];
+    const onUpdate = (event: Event) => {
+      events.push((event as CustomEvent<ReverseWorldviewReportUpdatedDetail>).detail);
+    };
+    window.addEventListener(REVERSE_WORLDVIEW_REPORT_UPDATED_EVENT, onUpdate);
+
+    render(<StudioReverseWorldviewPanel project={STORYWORLD_DEMO_PROJECT} />);
+
+    const ep1Json = JSON.stringify([
+      {
+        episodeNumber: 1,
+        title: "옥상 만남",
+        rawText: '장소: 학교 옥상\n서준: "열쇠는 왜 숨긴 거야?"\n유나: "선배, 비밀이에요."\n[소품: 열쇠]',
+      },
+    ]);
+    const ep2Json = JSON.stringify({
+      episodes: [
+        {
+          episodeNumber: 2,
+          title: "항구 추격",
+          text: '장소: 항구 창고\n서준: "열쇠가 여기 있었군."\n유나: "선배, 조심하세요!"\n[소품: 열쇠]',
+        },
+      ],
+    });
+    const ep3Txt = '3화: 새벽\n서준: "이제 끝내자."';
+
+    const makeTextFile = (name: string, content: string, type: string) => {
+      const file = new File([content], name, { type });
+      Object.defineProperty(file, "text", { value: async () => content });
+      return file;
+    };
+
+    fireEvent.change(screen.getByLabelText("역분석 파일 고르기"), {
+      target: {
+        files: [
+          makeTextFile("ep1.json", ep1Json, "application/json"),
+          makeTextFile("ep2.json", ep2Json, "application/json"),
+          makeTextFile("ep3.txt", ep3Txt, "text/plain"),
+        ],
+      },
+    });
+
+    await waitFor(() => {
+      expect(screen.getByRole("status").textContent).toContain("3화");
+    });
+
+    window.removeEventListener(REVERSE_WORLDVIEW_REPORT_UPDATED_EVENT, onUpdate);
+
+    const textarea = screen.getByLabelText("역분석할 연재 회차 원고") as HTMLTextAreaElement;
+    expect(textarea.value).not.toContain("## ep1");
+    expect(textarea.value).not.toContain('"episodeNumber"');
+    expect(textarea.value).toContain("1화: 옥상 만남");
+    expect(textarea.value).toContain("2화: 항구 추격");
+    expect(textarea.value).toContain("3화: 새벽");
+
+    const stored = loadReverseWorldviewReport(STORYWORLD_DEMO_PROJECT.id);
+    expect(stored?.episodeCount).toBe(3);
+    expect(loadReverseWorldviewReport()?.episodeCount).toBe(3);
+    expect(events.some((detail) => detail.scopeKey === STORYWORLD_DEMO_PROJECT.id && detail.report?.episodeCount === 3)).toBe(true);
+
+    // 실시간 설정 가드 탭 인터랙션 확인
+    fireEvent.click(screen.getByRole("tab", { name: "실시간 설정 가드" }));
+    const guardInput = screen.getByLabelText("실시간 설정 가드 초고 입력");
+    fireEvent.change(guardInput, {
+      target: { value: '서진: "지금 보고하겠습니다."\n서준: "지금 즉시 보고하겠습니다."' },
+    });
+    expect(screen.getByTestId("reverse-guardrail-issue-list")).toBeTruthy();
+    expect(screen.getByText(/인물 이름 오타 의심/)).toBeTruthy();
+    expect(screen.getByText(/말투 어조 이탈/)).toBeTruthy();
+
+    // 심각도 필터 칩 동작 확인
+    fireEvent.click(screen.getByRole("button", { name: /^오류 \(/ }));
+    expect(screen.getByText(/인물 이름 오타 의심/)).toBeTruthy();
+    expect(screen.queryByText(/말투 어조 이탈/)).toBeNull();
+  });
+
+  it("조직 서버 동기화 바는 게스트 401 안내와 편집 권한 조직 동기화 결과를 명확히 보여준다", async () => {
+    const report = analyzeReverseWorldview(parseEpisodeSourcesFromText(SAMPLE, "옥상 약속"), {
+      projectTitle: "옥상 약속",
+    });
+
+    // 1) 게스트 401 폴백 안내
+    const guestError = Object.assign(new Error("Unauthorized"), { response: { status: 401 } });
+    const { unmount } = render(
+      <StudioReverseOrgSyncBar
+        deps={{
+          listOrganizations: vi.fn().mockRejectedValue(guestError),
+        }}
+        report={report}
+      />,
+    );
+    fireEvent.click(screen.getByText("조직 서버 세계관 · 공용 라이브러리 동기화"));
+    await waitFor(() => {
+      expect(screen.getByRole("status").textContent).toContain("로그인한 조직 계정");
+    });
+    unmount();
+
+    // 2) 관리자 권한 조직 동기화 성공
+    const commandOrgWorldview = vi
+      .fn()
+      .mockResolvedValueOnce({ organizationId: "org-1", worldviewId: "wv-1", revision: 2 })
+      .mockResolvedValueOnce({ organizationId: "org-1", worldviewId: "wv-1", revision: 3 });
+
+    render(
+      <StudioReverseOrgSyncBar
+        deps={{
+          listOrganizations: vi.fn().mockResolvedValue({
+            organizations: [
+              {
+                id: "org-1",
+                name: "스튜디오 북극성",
+                kind: "studio",
+                description: "",
+                ownerUserId: "u-1",
+                revision: 1,
+                role: "owner",
+                createdAt: "2026-12-01T00:00:00Z",
+                updatedAt: "2026-12-01T00:00:00Z",
+                memberCount: 3,
+                pendingInvites: 0,
+                linkedWorkspaceCount: 1,
+              },
+            ],
+          }),
+          listOrgWorldviews: vi.fn().mockResolvedValue({ worldviews: [] }),
+          createOrgWorldview: vi.fn().mockResolvedValue({
+            organizationId: "org-1",
+            worldviewId: "wv-1",
+            revision: 1,
+          }),
+          getOrgWorldview: vi.fn().mockResolvedValue({
+            worldview: {
+              id: "wv-1",
+              organizationId: "org-1",
+              title: "옥상 약속",
+              summary: "",
+              revision: 1,
+              createdBy: "u-1",
+              createdAt: "2026-12-01T00:00:00Z",
+              updatedAt: "2026-12-01T00:00:00Z",
+            },
+            myPermission: "approve",
+            characters: [],
+            links: [],
+            changes: [],
+          }),
+          commandOrgWorldview,
+          listSharedLibrary: vi.fn().mockResolvedValue({
+            items: [],
+            context: {
+              userId: "u-1",
+              workId: null,
+              workspaceId: null,
+              teamRole: null,
+              organizationRoles: { "org-1": "owner" },
+              organizationLinkedWorkspaces: {},
+            },
+          }),
+          createSharedLibraryPlacement: vi.fn().mockResolvedValue({
+            id: "lib-1",
+            kind: "template",
+            title: "[로케이션] 학교 옥상",
+            placement: {
+              scope: "organization",
+              ownerUserId: "u-1",
+              organizationId: "org-1",
+              workId: null,
+              workspaceId: null,
+            },
+            revision: 1,
+            updatedAt: "2026-12-28T00:00:00Z",
+          }),
+        }}
+        report={report}
+      />,
+    );
+
+    fireEvent.click(screen.getByText("조직 서버 세계관 · 공용 라이브러리 동기화"));
+    await waitFor(() => {
+      expect(screen.getByRole("button", { name: "조직 서버에 동기화" })).toBeTruthy();
+    });
+    fireEvent.click(screen.getByRole("button", { name: "조직 서버에 동기화" }));
+    await waitFor(() => {
+      expect(screen.getByTestId("reverse-org-sync-result").textContent).toContain("리비전 3");
+    });
   });
 });

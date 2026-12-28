@@ -6,32 +6,33 @@
 
 use std::collections::{BTreeSet, HashMap};
 use std::future::{poll_fn, Future};
-use std::pin::{pin, Pin};
+use std::pin::pin;
 use std::sync::mpsc::{sync_channel, RecvTimeoutError, SyncSender};
 use std::sync::{Arc, Mutex, Weak};
 use std::task::Poll;
 use std::time::Duration;
 
 use deadpool_postgres::Pool;
-use tokio::io::{AsyncRead, AsyncWrite};
 use tokio::runtime::{Builder as RuntimeBuilder, Runtime};
 use tokio::sync::{mpsc, Notify};
-use tokio_postgres::{
-    AsyncMessage, Client as PgClient, Config as PgConfig, Connection, NoTls, Notification,
-};
-use tokio_postgres_rustls::MakeRustlsConnect;
+use tokio_postgres::{Config as PgConfig, Notification};
 
 use crate::config::StudioLivePostgresConfig;
 use crate::crypto::{random_uuid_v4, unix_timestamp_ms};
 use crate::pg_read::{build_connection_config, build_deadpool};
 use crate::pg_tls::{build_tls_client_config, parse_pg_dsn, PgConnectionMode};
 pub use crate::realtime::pg_pubsub_preflight::preflight_studio_live_postgres;
+use crate::realtime::pg_pubsub_room_rpc::{
+    connect_dedicated_listener, enqueue_and_wait_room_member, resolve_room_member_reply,
+    subscribe_channels, ActiveListenerHandle, ListenerQueueHealth, PendingRoomQueries,
+};
 use crate::realtime::pg_pubsub_wire::{
     bounded_redacted_pg_error, channel_for_namespace, decode_attachment_envelope,
-    decode_notification_payload, encode_cluster_envelope, format_attachment_header, quote_pg_ident,
+    decode_notification_payload, encode_cluster_envelope, format_attachment_header,
     AcousticBindQueryPayload, AcousticBindReplyPayload, ClusterBody, ClusterEnvelope,
     DecodedNotification, EncodedClusterMessage, ListenerLifecycleStatus, ListenerStatusTracker,
-    CLEANUP_ATTACHMENTS_SQL, INSERT_ATTACHMENT_SQL, PG_NOTIFY_SQL, SELECT_ATTACHMENT_SQL,
+    RoomMemberQueryPayload, RoomMemberReplyPayload, CLEANUP_ATTACHMENTS_SQL,
+    INSERT_ATTACHMENT_SQL, PG_NOTIFY_SQL, SELECT_ATTACHMENT_SQL,
     STUDIO_LIVE_POSTGRES_CHANNEL_PREFIX, STUDIO_LIVE_POSTGRES_CLEANUP_INTERVAL_MS,
     STUDIO_LIVE_POSTGRES_LISTENER_RECONNECT_GRACE_MS, STUDIO_LIVE_POSTGRES_PAYLOAD_THRESHOLD_BYTES,
     STUDIO_LIVE_POSTGRES_QUERY_TIMEOUT_MS, STUDIO_LIVE_POSTGRES_RECONNECT_DELAY_MS,
@@ -48,12 +49,6 @@ const BIND_RPC_TIMEOUT_MS: u64 = 1_500;
 
 enum PubSubCommand {
     Publish(ClusterEnvelope),
-    AddNamespace(String),
-}
-
-struct ActiveListenerHandle {
-    client: PgClient,
-    driver_task: tokio::task::JoinHandle<()>,
 }
 
 pub struct StudioLivePgPubSub {
@@ -61,10 +56,13 @@ pub struct StudioLivePgPubSub {
     channel_prefix: String,
     query_timeout: Duration,
     status: Arc<Mutex<ListenerStatusTracker>>,
+    queue_health: Arc<ListenerQueueHealth>,
     channels: Arc<Mutex<BTreeSet<String>>>,
     pending_bind_queries: Arc<Mutex<HashMap<String, SyncSender<AcousticCoreBinding>>>>,
+    pending_room_queries: PendingRoomQueries,
     command_tx: mpsc::Sender<PubSubCommand>,
     shutdown_notify: Arc<Notify>,
+    namespace_notify: Arc<Notify>,
     runtime: Mutex<Option<Runtime>>,
     worker_handles: Mutex<Vec<tokio::task::JoinHandle<()>>>,
 }
@@ -85,6 +83,39 @@ impl StudioLivePgPubSub {
         self.lifecycle_status() == ListenerLifecycleStatus::Active
     }
 
+    pub fn dropped_notification_count(&self) -> u64 {
+        self.queue_health.dropped_count()
+    }
+
+    pub fn overflow_event_count(&self) -> u64 {
+        self.queue_health.overflow_event_count()
+    }
+
+    pub fn query_remote_room_member(
+        &self,
+        nsp: &str,
+        room_key: &str,
+        target_connection_id: &str,
+    ) -> Result<bool, String> {
+        if !self.is_ready() {
+            return Err("listener not ready".into());
+        }
+        let request_id = random_uuid_v4();
+        let envelope = ClusterEnvelope::room_member_query(
+            nsp,
+            &self.node_id,
+            RoomMemberQueryPayload {
+                request_id: request_id.clone(),
+                room_key: room_key.to_string(),
+                target_connection_id: target_connection_id.to_string(),
+            },
+        );
+        let wait_ms = BIND_RPC_TIMEOUT_MS.min(self.query_timeout.as_millis() as u64);
+        enqueue_and_wait_room_member(&self.pending_room_queries, request_id, wait_ms, || {
+            self.enqueue_publish(envelope)
+        })
+    }
+
     pub fn enqueue_publish(&self, envelope: ClusterEnvelope) -> bool {
         if !self.is_ready() {
             return false;
@@ -98,16 +129,7 @@ impl StudioLivePgPubSub {
         let Ok(channel) = channel_for_namespace(&self.channel_prefix, namespace) else {
             return;
         };
-        let is_new = self
-            .channels
-            .lock()
-            .map(|mut set| set.insert(channel.clone()))
-            .unwrap_or(false);
-        if is_new {
-            let _ = self
-                .command_tx
-                .try_send(PubSubCommand::AddNamespace(channel));
-        }
+        record_namespace(&self.channels, &self.namespace_notify, channel);
     }
 
     pub fn query_remote_acoustic_binding(
@@ -166,6 +188,9 @@ impl StudioLivePgPubSub {
         if let Ok(mut pending) = self.pending_bind_queries.lock() {
             pending.clear();
         }
+        if let Ok(mut pending) = self.pending_room_queries.lock() {
+            pending.clear();
+        }
         self.shutdown_notify.notify_waiters();
         let handles = self
             .worker_handles
@@ -222,12 +247,18 @@ impl StudioLivePgPubSub {
             )?);
         }
 
+        let status = Arc::new(Mutex::new(ListenerStatusTracker::new(
+            STUDIO_LIVE_POSTGRES_LISTENER_RECONNECT_GRACE_MS,
+        )?));
+        let queue_health = ListenerQueueHealth::new();
         let (initial_notif_tx, mut initial_notif_rx) = mpsc::channel(NOTIF_CHANNEL_CAPACITY);
         let initial_listener = match runtime.block_on(async {
             let listener = connect_dedicated_listener(
                 listener_pg_cfg.clone(),
                 tls_cfg.clone(),
                 initial_notif_tx,
+                Arc::clone(&status),
+                Arc::clone(&queue_health),
                 query_timeout,
                 &cfg.dsn,
             )
@@ -261,14 +292,15 @@ impl StudioLivePgPubSub {
             }
         };
 
-        let mut tracker =
-            ListenerStatusTracker::new(STUDIO_LIVE_POSTGRES_LISTENER_RECONNECT_GRACE_MS)?;
-        tracker.mark_active();
-        let status = Arc::new(Mutex::new(tracker));
+        if let Ok(mut s) = status.lock() {
+            s.mark_active();
+        }
         let channels = Arc::new(Mutex::new(initial_channels));
         let pending_bind_queries = Arc::new(Mutex::new(HashMap::new()));
+        let pending_room_queries: PendingRoomQueries = Arc::new(Mutex::new(HashMap::new()));
         let (command_tx, command_rx) = mpsc::channel(OUTBOX_CAPACITY);
         let shutdown_notify = Arc::new(Notify::new());
+        let namespace_notify = Arc::new(Notify::new());
         let node_id = format!("rust_{}", random_uuid_v4());
 
         let pubsub = Arc::new(Self {
@@ -276,10 +308,13 @@ impl StudioLivePgPubSub {
             channel_prefix: STUDIO_LIVE_POSTGRES_CHANNEL_PREFIX.to_string(),
             query_timeout,
             status: Arc::clone(&status),
+            queue_health: Arc::clone(&queue_health),
             channels: Arc::clone(&channels),
             pending_bind_queries: Arc::clone(&pending_bind_queries),
+            pending_room_queries: Arc::clone(&pending_room_queries),
             command_tx: command_tx.clone(),
             shutdown_notify: Arc::clone(&shutdown_notify),
+            namespace_notify: Arc::clone(&namespace_notify),
             runtime: Mutex::new(Some(runtime)),
             worker_handles: Mutex::new(Vec::new()),
         });
@@ -289,8 +324,10 @@ impl StudioLivePgPubSub {
             tls_cfg,
             pool: pool.clone(),
             status: Arc::clone(&status),
+            queue_health: Arc::clone(&queue_health),
             channels: Arc::clone(&channels),
             pending_bind_queries: Arc::clone(&pending_bind_queries),
+            pending_room_queries: Arc::clone(&pending_room_queries),
             node_id,
             channel_prefix: STUDIO_LIVE_POSTGRES_CHANNEL_PREFIX.to_string(),
             payload_threshold_bytes: STUDIO_LIVE_POSTGRES_PAYLOAD_THRESHOLD_BYTES,
@@ -299,6 +336,7 @@ impl StudioLivePgPubSub {
             reconnect_delay: Duration::from_millis(STUDIO_LIVE_POSTGRES_RECONNECT_DELAY_MS),
             redaction_dsn: cfg.dsn.clone(),
             shutdown_notify: Arc::clone(&shutdown_notify),
+            namespace_notify: Arc::clone(&namespace_notify),
             command_tx,
             hub_weak,
         };
@@ -332,6 +370,14 @@ impl StudioLivePgPubSub {
     }
 }
 
+// Keep registration independent of the bounded publish queue. Notify coalesces
+// changes; the desired set is authoritative on initial reconciliation and reconnect.
+fn record_namespace(channels: &Mutex<BTreeSet<String>>, notify: &Notify, channel: String) {
+    if channels.lock().map(|mut set| set.insert(channel)).unwrap_or(false) {
+        notify.notify_one();
+    }
+}
+
 fn merge_statement_timeout(extra: Option<&str>) -> String {
     match extra.filter(|s| !s.is_empty()) {
         Some(prev) => format!("{prev} -c statement_timeout=4500"),
@@ -339,84 +385,15 @@ fn merge_statement_timeout(extra: Option<&str>) -> String {
     }
 }
 
-fn spawn_connection_driver<S, T>(
-    mut conn: Connection<S, T>,
-    notif_tx: mpsc::Sender<Notification>,
-) -> tokio::task::JoinHandle<()>
-where
-    S: AsyncRead + AsyncWrite + Unpin + Send + 'static,
-    T: AsyncRead + AsyncWrite + Unpin + Send + 'static,
-{
-    tokio::spawn(async move {
-        let _ = poll_fn(|cx| loop {
-            match Pin::new(&mut conn).poll_message(cx) {
-                Poll::Ready(Some(Ok(AsyncMessage::Notification(n)))) => {
-                    let _ = notif_tx.try_send(n);
-                }
-                Poll::Ready(Some(Ok(_))) => {}
-                Poll::Ready(Some(Err(_))) | Poll::Ready(None) => return Poll::Ready(()),
-                Poll::Pending => return Poll::Pending,
-            }
-        })
-        .await;
-    })
-}
-
-async fn connect_dedicated_listener(
-    pg_cfg: PgConfig,
-    tls_cfg: Option<rustls::ClientConfig>,
-    notif_tx: mpsc::Sender<Notification>,
-    timeout: Duration,
-    redaction_dsn: &str,
-) -> Result<ActiveListenerHandle, String> {
-    match tls_cfg {
-        None => {
-            let (client, conn) = tokio::time::timeout(timeout, pg_cfg.connect(NoTls))
-                .await
-                .map_err(|_| "PostgreSQL listener connection timed out".to_string())?
-                .map_err(|e| bounded_redacted_pg_error(&e.to_string(), redaction_dsn))?;
-            Ok(ActiveListenerHandle {
-                client,
-                driver_task: spawn_connection_driver(conn, notif_tx),
-            })
-        }
-        Some(cfg) => {
-            let (client, conn) =
-                tokio::time::timeout(timeout, pg_cfg.connect(MakeRustlsConnect::new(cfg)))
-                    .await
-                    .map_err(|_| "PostgreSQL listener TLS connection timed out".to_string())?
-                    .map_err(|e| bounded_redacted_pg_error(&e.to_string(), redaction_dsn))?;
-            Ok(ActiveListenerHandle {
-                client,
-                driver_task: spawn_connection_driver(conn, notif_tx),
-            })
-        }
-    }
-}
-
-async fn subscribe_channels(
-    client: &PgClient,
-    channels: &BTreeSet<String>,
-    timeout: Duration,
-    redaction_dsn: &str,
-) -> Result<(), String> {
-    for ch in channels {
-        let sql = format!("LISTEN {}", quote_pg_ident(ch));
-        tokio::time::timeout(timeout, client.batch_execute(&sql))
-            .await
-            .map_err(|_| "PostgreSQL LISTEN timed out".to_string())?
-            .map_err(|e| bounded_redacted_pg_error(&e.to_string(), redaction_dsn))?;
-    }
-    Ok(())
-}
-
 struct ListenerLoopContext {
     listener_pg_cfg: PgConfig,
     tls_cfg: Option<rustls::ClientConfig>,
     pool: Pool,
     status: Arc<Mutex<ListenerStatusTracker>>,
+    queue_health: Arc<ListenerQueueHealth>,
     channels: Arc<Mutex<BTreeSet<String>>>,
     pending_bind_queries: Arc<Mutex<HashMap<String, SyncSender<AcousticCoreBinding>>>>,
+    pending_room_queries: PendingRoomQueries,
     node_id: String,
     channel_prefix: String,
     payload_threshold_bytes: usize,
@@ -425,12 +402,14 @@ struct ListenerLoopContext {
     reconnect_delay: Duration,
     redaction_dsn: String,
     shutdown_notify: Arc<Notify>,
+    namespace_notify: Arc<Notify>,
     command_tx: mpsc::Sender<PubSubCommand>,
     hub_weak: Weak<RealtimeHub>,
 }
 
 enum ActiveLoopEvent {
     Shutdown,
+    NamespacesChanged,
     Notif(Option<Notification>),
     Cmd(Option<PubSubCommand>),
 }
@@ -438,16 +417,21 @@ enum ActiveLoopEvent {
 async fn next_active_event(
     status: &Mutex<ListenerStatusTracker>,
     shutdown: &Notify,
+    namespace_notify: &Notify,
     notif_rx: &mut mpsc::Receiver<Notification>,
     command_rx: &mut mpsc::Receiver<PubSubCommand>,
 ) -> ActiveLoopEvent {
     let mut notified = pin!(shutdown.notified());
+    let mut changed = pin!(namespace_notify.notified());
     poll_fn(|cx| {
         if is_closed(status) {
             return Poll::Ready(ActiveLoopEvent::Shutdown);
         }
         if notified.as_mut().poll(cx).is_ready() || is_closed(status) {
             return Poll::Ready(ActiveLoopEvent::Shutdown);
+        }
+        if changed.as_mut().poll(cx).is_ready() {
+            return Poll::Ready(ActiveLoopEvent::NamespacesChanged);
         }
         if let Poll::Ready(n) = notif_rx.poll_recv(cx) {
             return Poll::Ready(ActiveLoopEvent::Notif(n));
@@ -493,8 +477,14 @@ async fn run_listener_and_command_loop(
         }
         if let Some((handle, mut rx)) = active.take() {
             loop {
-                match next_active_event(&ctx.status, &ctx.shutdown_notify, &mut rx, &mut command_rx)
-                    .await
+                match next_active_event(
+                    &ctx.status,
+                    &ctx.shutdown_notify,
+                    &ctx.namespace_notify,
+                    &mut rx,
+                    &mut command_rx,
+                )
+                .await
                 {
                     ActiveLoopEvent::Shutdown => {
                         let _ = tokio::time::timeout(
@@ -510,7 +500,13 @@ async fn run_listener_and_command_loop(
                     }
                     ActiveLoopEvent::Notif(None) => {
                         handle.driver_task.abort();
-                        mark_disconnected(&ctx.status);
+                        if ctx.queue_health.take_overflowed() {
+                            if let Ok(mut tracker) = ctx.status.lock() {
+                                tracker.mark_overflow();
+                            }
+                        } else {
+                            mark_disconnected(&ctx.status);
+                        }
                         break;
                     }
                     ActiveLoopEvent::Cmd(None) => {
@@ -525,12 +521,21 @@ async fn run_listener_and_command_loop(
                     ActiveLoopEvent::Cmd(Some(PubSubCommand::Publish(env))) => {
                         let _ = publish_envelope(&ctx, &env).await;
                     }
-                    ActiveLoopEvent::Cmd(Some(PubSubCommand::AddNamespace(ch))) => {
-                        let sql = format!("LISTEN {}", quote_pg_ident(&ch));
-                        if tokio::time::timeout(ctx.query_timeout, handle.client.batch_execute(&sql))
-                            .await
-                            .is_err()
-                        {
+                    ActiveLoopEvent::NamespacesChanged => {
+                        let desired = ctx.channels.lock().ok().map(|c| c.clone());
+                        let result = match desired {
+                            Some(channels) => {
+                                subscribe_channels(
+                                    &handle.client,
+                                    &channels,
+                                    ctx.query_timeout,
+                                    &ctx.redaction_dsn,
+                                )
+                                .await
+                            }
+                            None => Err("listener channel set poisoned".to_string()),
+                        };
+                        if result.is_err() {
                             handle.driver_task.abort();
                             mark_disconnected(&ctx.status);
                             break;
@@ -548,6 +553,8 @@ async fn run_listener_and_command_loop(
             ctx.listener_pg_cfg.clone(),
             ctx.tls_cfg.clone(),
             tx,
+            Arc::clone(&ctx.status),
+            Arc::clone(&ctx.queue_health),
             ctx.query_timeout,
             &ctx.redaction_dsn,
         )
@@ -732,6 +739,24 @@ async fn handle_incoming_notification(ctx: &ListenerLoopContext, notif: Notifica
                     }
                 }
             }
+        }
+        ClusterBody::RoomMemberQuery(q) => {
+            if let Some(hub) = ctx.hub_weak.upgrade() {
+                if hub.has_local_room_member(&decoded.nsp, &q.room_key, &q.target_connection_id) {
+                    let reply = ClusterEnvelope::room_member_reply(
+                        &decoded.nsp,
+                        &ctx.node_id,
+                        RoomMemberReplyPayload {
+                            request_id: q.request_id,
+                            in_room: true,
+                        },
+                    );
+                    let _ = ctx.command_tx.try_send(PubSubCommand::Publish(reply));
+                }
+            }
+        }
+        ClusterBody::RoomMemberReply(r) => {
+            resolve_room_member_reply(&ctx.pending_room_queries, &r.request_id, r.in_room);
         }
     }
 }

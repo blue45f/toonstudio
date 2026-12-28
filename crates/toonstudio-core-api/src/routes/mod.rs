@@ -301,6 +301,7 @@ impl CoreState {
                             Arc::clone(pool),
                         ),
                     ));
+                    hub.attach_pg_crdt_node_load(Arc::clone(pool));
                 }
             }
             let hub = Arc::new(hub);
@@ -426,6 +427,7 @@ impl CoreState {
     }
 
     pub fn shutdown_background_streams(&self) {
+        self.realtime_hub.shutdown_crdt_node_load();
         self.realtime_hub.shutdown_pg_pubsub();
         self.studio_ecosystem_runtime.shutdown();
     }

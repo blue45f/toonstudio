@@ -1,5 +1,12 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { readStorySceneCues } from "../scene-3d/story-scene-cues";
+import {
+  BG3D_REF_CAMERA_QUERY,
+  consumeBg3dCameraHandoff,
+  describePerspectiveEstimateKo,
+  type Bg3dCameraHandoffPayload,
+} from "../reverse-kit/reverse-perspective-estimator";
+import { computeStageCameraMatrixTransform } from "./studio-bg3d-camera-matrix";
 import {
   StudioBg3dProSuiteRuntimeContext,
   type StudioBg3dProSuiteRuntimeValue,
@@ -70,11 +77,38 @@ export function StudioBg3dViewPanel(props: StudioBg3dViewPanelBridgeProps) {
   const bt = useBilingual("Bg3dSixPass");
   const { context } = props;
   const [storyCuts] = useState(readStorySceneCues);
+  const [appliedRefCamera, setAppliedRefCamera] = useState<Bg3dCameraHandoffPayload | null>(null);
+  const consumedRefCameraIdRef = useRef<string | null>(null);
   const disabled =
     context.isCapturing ||
     context.isBatchRenderingShots ||
     context.isRestoringScene ||
     context.physicsInteractionLocked || Boolean(props.dollyZoom?.active);
+
+  useEffect(() => {
+    if (disabled || typeof window === "undefined") return;
+    const refCameraId = new URLSearchParams(window.location.search).get(BG3D_REF_CAMERA_QUERY)?.trim() || null;
+    if (!refCameraId || consumedRefCameraIdRef.current === refCameraId) return;
+    consumedRefCameraIdRef.current = refCameraId;
+    const handoff = consumeBg3dCameraHandoff(window.sessionStorage, refCameraId);
+    if (!handoff) return;
+    const transform = computeStageCameraMatrixTransform({
+      shotId: handoff.shotId,
+      angleId: handoff.estimate.angleId,
+      orbitId: handoff.orbitId,
+      lensId: handoff.estimate.lensId,
+    });
+    const applied = context.updateCameraLens((liveCamera) => ({
+      ...liveCamera,
+      projection: "perspective",
+      position: transform.position,
+      target: transform.target,
+      fovDegrees: handoff.estimate.fovDegrees,
+    }));
+    if (applied) {
+      setAppliedRefCamera(handoff);
+    }
+  }, [context, disabled]);
   const sceneSummary = summarizeStudioBg3dProductionScene({
     document: context.sceneBaseDocument,
     selectedNodeCount: context.selectedIds.size,
@@ -195,6 +229,25 @@ export function StudioBg3dViewPanel(props: StudioBg3dViewPanelBridgeProps) {
 
   return (
     <StudioBg3dProSuiteRuntimeContext.Provider value={runtime}>
+      {!props.hidden && appliedRefCamera ? (
+        <div
+          role="status"
+          aria-live="polite"
+          data-testid="bg3d-ref-camera-applied-notice"
+          className="mb-2 flex items-center justify-between gap-2 rounded-lg border border-accent/40 bg-accent-soft/60 px-2.5 py-2 text-xs text-fg [word-break:keep-all]"
+        >
+          <span>
+            <strong>{appliedRefCamera.labelKo}</strong> · {describePerspectiveEstimateKo(appliedRefCamera.estimate)} 카메라를 적용했어요.
+          </span>
+          <button
+            type="button"
+            onClick={() => setAppliedRefCamera(null)}
+            className="min-h-11 shrink-0 rounded-md border border-line bg-card px-2.5 text-xs font-semibold text-fg-2 hover:bg-raised"
+          >
+            닫기
+          </button>
+        </div>
+      ) : null}
       {storyCuts ? <div hidden={props.hidden}>
         <StudioBg3dStoryCutsPanel
           cuts={storyCuts}

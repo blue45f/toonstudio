@@ -206,6 +206,18 @@ describe.skipIf(!url)("organization server contract actual Postgres", () => {
       spy.mockRestore();
     }
   });
+  it("resolves app_setting safely on a max=1 pool without deadlocking or aborting when app_setting is absent", async () => {
+    const singlePool = new Pool({ connectionString: url, max: 1, options: `-c search_path=${schema}` });
+    const singleRepo = new OrganizationRepository(singlePool);
+    try {
+      const owner = await user();
+      const org = await singleRepo.create(owner, create("단일 풀 스튜디오"));
+      // app_setting 테이블이 없어도 SAVEPOINT 복구로 기본 무료 한도(50)를 데드락 없이 반환한다.
+      expect((await singleRepo.detail(owner, org.organizationId)).organization.memberLimit).toBe(50);
+    } finally {
+      await singlePool.end();
+    }
+  });
 });
 
 describe("organization strict input contracts", () => {

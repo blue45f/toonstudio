@@ -157,7 +157,12 @@ function fixture(state: FakeState = initialState(), fetchImpl: typeof fetch = fe
   const query = vi.fn(async (sql: string, values: readonly unknown[] = []) => {
     const has = (fragment: string): boolean => sql.includes(fragment);
     const rowsOf = (rows: unknown[]): { rows: unknown[]; rowCount: number } => ({ rows, rowCount: rows.length });
-    if (sql === "BEGIN" || sql === "COMMIT" || sql === "ROLLBACK" || has("pg_advisory_xact_lock")) return rowsOf([]);
+    if (
+      sql === "BEGIN" || sql === "COMMIT" || sql === "ROLLBACK"
+      || sql.startsWith("SAVEPOINT ") || sql.startsWith("RELEASE SAVEPOINT ") || sql.startsWith("ROLLBACK TO SAVEPOINT ")
+      || has("pg_advisory_xact_lock")
+    ) return rowsOf([]);
+    if (has('FROM "app_setting"')) return rowsOf([]);
     if (state.missingSsoTable && has("organization_sso_provider")) {
       throw Object.assign(new Error('relation "organization_sso_provider" does not exist'), { code: "42P01" });
     }
@@ -203,15 +208,24 @@ function fixture(state: FakeState = initialState(), fetchImpl: typeof fetch = fe
       return rowsOf([]);
     }
     if (has("UPDATE production_organization SET revision=revision+1")) return rowsOf([]);
-    if (has("SELECT id,role FROM production_organization_invite WHERE organization_id=$1 AND email=$2")) {
+    if (has("SELECT id,role FROM production_organization_invite WHERE organization_id=$1 AND lower(email)=lower($2)")) {
+      const targetEmail = String(values[1]).toLowerCase();
       const invite = state.invites.find((candidate) =>
-        candidate.organizationId === values[0] && candidate.email === values[1]
+        candidate.organizationId === values[0] && candidate.email.toLowerCase() === targetEmail
         && !candidate.revokedAt && !candidate.acceptedAt && candidate.expiresAt.getTime() > Date.now());
       return rowsOf(invite ? [{ id: invite.id, role: invite.role }] : []);
     }
+    if (has("SELECT count(*)::int count FROM production_organization_invite WHERE organization_id=$1 AND lower(email)<>lower($2)")) {
+      const targetEmail = String(values[1]).toLowerCase();
+      const count = state.invites.filter((candidate) =>
+        candidate.organizationId === values[0] && candidate.email.toLowerCase() !== targetEmail
+        && !candidate.revokedAt && !candidate.acceptedAt && candidate.expiresAt.getTime() > Date.now()).length;
+      return rowsOf([{ count }]);
+    }
     if (has("UPDATE production_organization_invite SET accepted_at=now()")) {
+      const targetEmail = String(values[1]).toLowerCase();
       for (const invite of state.invites) {
-        if (invite.organizationId === values[0] && invite.email === values[1] && !invite.acceptedAt) invite.acceptedAt = new Date();
+        if (invite.organizationId === values[0] && invite.email.toLowerCase() === targetEmail && !invite.acceptedAt) invite.acceptedAt = new Date();
       }
       return rowsOf([]);
     }
@@ -561,7 +575,7 @@ describe("organization-sso repository", () => {
     expect(state.invites[0].acceptedAt).not.toBeNull();
   });
 
-  it("SSO JIT 프로비저닝은 org FOR UPDATE를 먼저 잠그고 유료 좌석 상한을 적용한다", async () => {
+  it("SSO JIT 프로비저닝은 org FOR UPDATE를 먼저 잠그고 유료 좌석 상한 초과 시 고아 사용자·계정을 만들지 않는다", async () => {
     const spy = vi.spyOn(appConfig, "getAppConfig").mockResolvedValue({
       monetizationEnabled: false,
       billingMode: "paid",
@@ -577,6 +591,7 @@ describe("organization-sso repository", () => {
     });
     try {
       const state = initialState();
+      const initialUserCount = state.users.size;
       // 현재 구성원 4명 기준 상한 4석이면 JIT 추가 프로비저닝을 차단한다.
       state.subscription = { status: "active", tierId: null, seatCount: 4 };
       const { repository, query } = fixture(state, fakeIdpFetch(idTokenFor({ email: "overflow@example.com", sub: "idp-sub-over" })));
@@ -586,11 +601,71 @@ describe("organization-sso repository", () => {
         code: "code-1", state: loginState, expectedState: loginState,
         nonce: "nonce-1", codeVerifier: "verifier-1", redirectUri: REDIRECT_URI,
       })).rejects.toMatchObject({ code: "membership_required" });
+      expect(state.users.size).toBe(initialUserCount);
+      expect(state.accounts).toHaveLength(0);
       const sqls = query.mock.calls.map((call) => String(call[0]));
       const orgLockIdx = sqls.findIndex((sql) => sql.includes("SELECT id FROM production_organization WHERE id=$1 FOR UPDATE"));
+      const inviteLockIdx = sqls.findIndex((sql) => sql.includes("FROM production_organization_invite WHERE organization_id=$1 AND lower(email)=lower($2)"));
       const subLockIdx = sqls.findIndex((sql) => sql.includes("FROM team_subscription"));
       expect(orgLockIdx).toBeGreaterThan(-1);
-      expect(subLockIdx).toBeGreaterThan(orgLockIdx);
+      expect(inviteLockIdx).toBeGreaterThan(orgLockIdx);
+      expect(subLockIdx).toBeGreaterThan(inviteLockIdx);
+      expect(sqls.some((sql) => sql.includes('INSERT INTO "user"'))).toBe(false);
+      expect(sqls.some((sql) => sql.includes("INSERT INTO account"))).toBe(false);
+    } finally {
+      spy.mockRestore();
+    }
+  });
+
+  it("다른 이메일의 유효 대기 초대가 마지막 좌석을 예약 중이면 JIT 자동 가입을 차단하고 초대 본인만 통과한다", async () => {
+    const spy = vi.spyOn(appConfig, "getAppConfig").mockResolvedValue({
+      monetizationEnabled: false,
+      billingMode: "paid",
+      authKakao: false,
+      authNaver: false,
+      showCovers: true,
+      showPricing: true,
+      showAvailability: true,
+      showSynopsis: true,
+      showRelatedInfo: true,
+      maintenanceModeEnabled: false,
+      maintenanceMessage: "",
+    });
+    try {
+      const state = initialState();
+      // 구성원 4명 + 상한 5석 + 유효 대기 초대 1건 → 남은 좌석 0석.
+      state.subscription = { status: "active", tierId: null, seatCount: 5 };
+      state.invites.push({
+        id: "invite-reserved",
+        organizationId: ORG,
+        email: "reserved@example.com",
+        role: "manager",
+        acceptedAt: null,
+        revokedAt: null,
+        expiresAt: new Date(Date.now() + 86_400_000),
+      });
+      const providerId = await seedProvider(state, { auto_provision: true });
+      const initialUserCount = state.users.size;
+
+      // 초대받지 않은 사용자가 JIT로 마지막 좌석을 가로채려 하면 차단 + 고아 행 0건.
+      const { repository: hijackerRepo } = fixture(state, fakeIdpFetch(idTokenFor({ email: "hijacker@example.com", sub: "idp-sub-hijack" })));
+      const hijackState = issueSsoState(providerId);
+      await expect(hijackerRepo.completeLogin(providerId, {
+        code: "code-1", state: hijackState, expectedState: hijackState,
+        nonce: "nonce-1", codeVerifier: "verifier-1", redirectUri: REDIRECT_URI,
+      })).rejects.toMatchObject({ code: "membership_required" });
+      expect(state.users.size).toBe(initialUserCount);
+      expect(state.accounts).toHaveLength(0);
+
+      // 대소문자가 다른 초대 본인 이메일은 자기 초대를 제외한 대기 초대 0건으로 계산해 통과한다.
+      const { repository: invitedRepo } = fixture(state, fakeIdpFetch(idTokenFor({ email: "Reserved@Example.com", sub: "idp-sub-reserved" })));
+      const invitedState = issueSsoState(providerId);
+      const joined = await invitedRepo.completeLogin(providerId, {
+        code: "code-1", state: invitedState, expectedState: invitedState,
+        nonce: "nonce-1", codeVerifier: "verifier-1", redirectUri: REDIRECT_URI,
+      });
+      expect(joined.role).toBe("manager");
+      expect(state.invites[0]?.acceptedAt).not.toBeNull();
     } finally {
       spy.mockRestore();
     }
@@ -846,6 +921,45 @@ describe("organization-sso repository", () => {
       samlSigningPrivateKey: SP_PRIVATE_KEY_PEM, samlSigningCertificate: SP_CERTIFICATE,
       allowedDomains: ["example.com"], autoProvision: false, requireSso: false, enabled: true,
     })).rejects.toBeInstanceOf(ForbiddenException);
+  });
+
+  it("getAppConfig(client)가 트랜잭션 SAVEPOINT 안에서 app_setting 오류(42P01)를 복구하고 기본값으로 폴백한다", async () => {
+    const queries: string[] = [];
+    const missingTableClient = {
+      query: vi.fn(async (sql: string) => {
+        queries.push(sql);
+        if (sql.includes('FROM "app_setting"')) {
+          throw Object.assign(new Error('relation "app_setting" does not exist'), { code: "42P01" });
+        }
+        return { rows: [], rowCount: 0 };
+      }),
+    };
+    const fallbackConfig = await appConfig.getAppConfig(missingTableClient);
+    expect(fallbackConfig.billingMode).toBe("free");
+    expect(queries).toEqual([
+      "SAVEPOINT sp_app_config",
+      'SELECT "value" FROM "app_setting" WHERE "key" = $1 LIMIT 1',
+      "ROLLBACK TO SAVEPOINT sp_app_config",
+      "RELEASE SAVEPOINT sp_app_config",
+    ]);
+
+    // 트랜잭션 밖(25P01)에서도 SAVEPOINT 실패를 안전하게 처리하고 일반 조회로 읽는다.
+    const outsideTxQueries: string[] = [];
+    const outsideTxClient = {
+      query: vi.fn(async (sql: string) => {
+        outsideTxQueries.push(sql);
+        if (sql === "SAVEPOINT sp_app_config") {
+          throw Object.assign(new Error("SAVEPOINT can only be used in transaction blocks"), { code: "25P01" });
+        }
+        return { rows: [{ value: { billingMode: "paid" } }], rowCount: 1 };
+      }),
+    };
+    const paidConfig = await appConfig.getAppConfig(outsideTxClient);
+    expect(paidConfig.billingMode).toBe("paid");
+    expect(outsideTxQueries).toEqual([
+      "SAVEPOINT sp_app_config",
+      'SELECT "value" FROM "app_setting" WHERE "key" = $1 LIMIT 1',
+    ]);
   });
 
   it("IdP 메타데이터 파싱은 관리자만 할 수 있다", async () => {

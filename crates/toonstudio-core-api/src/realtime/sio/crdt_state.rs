@@ -20,6 +20,7 @@ use crate::realtime::crdt_bridge::{
     decode_tscr_envelope, CrdtRoomState, TscrEnvelope, TscrKind, YjsStateVector,
     MAX_CRDT_SYNC_DIFF_BYTES,
 };
+use crate::realtime::sio::crdt_node_load::CrdtNodeLoadTracker;
 use crate::realtime::signal::relay::room_key_for_work;
 use crate::realtime::sio::packet::resolve_binary_placeholder;
 use crate::realtime::sio::room_types::ack_err;
@@ -72,6 +73,7 @@ pub enum CrdtStoreError {
     InvalidPayload,
     UpdateIdConflict,
     Forbidden,
+    ReaderUpgradeRequired(Vec<String>),
     Backpressure,
     StorageCorruption,
     Internal,
@@ -251,12 +253,44 @@ impl CrdtQuotaLimiter {
 }
 
 #[derive(Default)]
+pub(crate) struct RemoteHashLedger {
+    order: VecDeque<[u8; 32]>,
+    seen: BTreeSet<[u8; 32]>,
+}
+
+impl RemoteHashLedger {
+    pub(crate) fn insert_if_new(&mut self, hash: [u8; 32]) -> bool {
+        if self.seen.contains(&hash) {
+            return false;
+        }
+        while self.order.len() >= 1_024 {
+            if let Some(oldest) = self.order.pop_front() {
+                self.seen.remove(&oldest);
+            }
+        }
+        self.order.push_back(hash);
+        self.seen.insert(hash);
+        true
+    }
+}
+
+#[derive(Default)]
 pub(crate) struct CrdtWireState {
     pub(crate) selections: HashMap<String, CrdtWireSelection>,
     pub(crate) binary_rooms: HashMap<String, BTreeSet<String>>,
     receipts: HashMap<String, WorkReceiptLedger>,
+    pub(crate) remote_tscr_hashes: HashMap<String, RemoteHashLedger>,
     pub(crate) quota: CrdtQuotaLimiter,
     pub(crate) store: Option<Arc<dyn CrdtPersistenceStore>>,
+    pub(crate) node_load: Arc<CrdtNodeLoadTracker>,
+}
+
+pub(crate) fn sync_crdt_node_load_counts_locked(guard: &HubInner) {
+    guard.crdt_wire.node_load.set_room_and_connection_counts(
+        guard.rooms.len(),
+        guard.crdt_wire.binary_rooms.len(),
+        guard.connections.len(),
+    );
 }
 
 impl RealtimeHub {
@@ -309,17 +343,83 @@ pub(crate) fn cleanup_crdt_wire_for_work_locked(
         guard.crdt_wire.selections.remove(conn_id);
     }
     remove_from_binary_room(&mut guard.crdt_wire.binary_rooms, work_id, conn_id);
+    sync_crdt_node_load_counts_locked(guard);
 }
 
 pub(crate) fn cleanup_crdt_wire_connection_locked(guard: &mut HubInner, conn_id: &str) {
     if let Some(prev) = guard.crdt_wire.selections.remove(conn_id) {
         remove_from_binary_room(&mut guard.crdt_wire.binary_rooms, &prev.work_id, conn_id);
     }
+    sync_crdt_node_load_counts_locked(guard);
 }
 
 pub(crate) fn clear_crdt_receipts_for_empty_room_locked(guard: &mut HubInner, work_id: &str) {
+    guard.crdt_wire.remote_tscr_hashes.remove(work_id);
     if guard.crdt_wire.store.is_none() {
         guard.crdt_wire.receipts.remove(work_id);
+    }
+}
+
+/// 원격 인스턴스 브로드캐스트 CRDT 업데이트를 중복·루프 없이 로컬 `room.crdt`에 기록한다.
+pub(crate) fn apply_remote_crdt_receipt_locked(
+    guard: &mut HubInner,
+    work_id: &str,
+    update_id: Option<&str>,
+    server_sequence: Option<u64>,
+    envelope: TscrEnvelope,
+    now_ms: u64,
+) {
+    if !matches!(envelope.kind, TscrKind::Update | TscrKind::SyncDiff) {
+        return;
+    }
+    let room_key = room_key_for_work(work_id);
+    if !guard.rooms.contains_key(&room_key) {
+        return;
+    }
+    let payload_hash = sha256(&envelope.payload);
+    if let Some(uid) = update_id {
+        if guard.crdt_wire.store.is_some() {
+            return;
+        }
+        if guard
+            .crdt_wire
+            .receipts
+            .get(work_id)
+            .and_then(|ledger| ledger.get(uid))
+            .is_some()
+        {
+            return;
+        }
+    } else if !guard
+        .crdt_wire
+        .remote_tscr_hashes
+        .entry(work_id.to_string())
+        .or_default()
+        .insert_if_new(payload_hash)
+    {
+        return;
+    }
+    let Some(room) = guard.rooms.get_mut(&room_key) else {
+        return;
+    };
+    if room.crdt.record_decoded_tscr_envelope(envelope, now_ms).is_err() {
+        return;
+    }
+    if let Some(uid) = update_id {
+        let seq = server_sequence.unwrap_or(room.crdt.state_version);
+        guard
+            .crdt_wire
+            .receipts
+            .entry(work_id.to_string())
+            .or_default()
+            .insert(
+                uid.to_string(),
+                CrdtReceipt {
+                    payload_hash,
+                    server_sequence: seq,
+                    required_reader_capabilities: Vec::new(),
+                },
+            );
     }
 }
 
@@ -342,6 +442,10 @@ pub(crate) fn execute_sync_locked(
     state_vector: &[u8],
     reader_capabilities: &[String],
 ) -> Result<CrdtSyncPayload, CrdtStoreError> {
+    let _op_guard = guard
+        .crdt_wire
+        .node_load
+        .begin_operation(work_id, crate::crypto::unix_timestamp_ms())?;
     if let Some(store) = guard.crdt_wire.store.clone() {
         return store.sync_bytes(work_id, state_vector, reader_capabilities);
     }
@@ -383,6 +487,10 @@ pub(crate) fn execute_apply_update_locked(
     guard: &mut HubInner,
     input: CrdtApplyUpdateInput,
 ) -> Result<CrdtApplyUpdateOutput, CrdtStoreError> {
+    let _op_guard = guard
+        .crdt_wire
+        .node_load
+        .begin_operation(&input.work_id, input.now_ms)?;
     if let Some(store) = guard.crdt_wire.store.clone() {
         return store.apply_update(&input);
     }
@@ -459,6 +567,12 @@ pub(crate) fn map_store_error(err: CrdtStoreError) -> Value {
             "forbidden",
             "현재 편집 배정이나 권한을 확인할 수 없어요. 초안을 보존하고 배정을 다시 확인하세요.",
         ),
+        CrdtStoreError::ReaderUpgradeRequired(required) => serde_json::json!({
+            "ok": false,
+            "code": "reader_upgrade_required",
+            "message": "원고의 보존된 편집 정보를 읽을 수 있는 앱으로 업데이트해 주세요.",
+            "requiredReaderCapabilities": required,
+        }),
         CrdtStoreError::Backpressure => ack_err(
             "rate_limited",
             "공동 편집 요청이 밀려 있어요. 잠시 후 자동으로 다시 시도해요.",

@@ -45,19 +45,21 @@ pub fn is_room_parity_event(event_name: &str) -> bool {
     ) || is_project_space_event(event_name)
 }
 
-pub(crate) fn dispatch_room_parity_event_locked(
+pub(crate) fn dispatch_room_parity_event_with_remote_locked(
     guard: &mut HubInner,
     conn_id: &str,
     event_name: &str,
     payload: &Value,
+    verified_remote_target: Option<&(String, String)>,
     outgoing: &mut Vec<(ClientSink, Vec<OutboundFrame>)>,
 ) -> Value {
-    dispatch_room_parity_event_at_ms(
+    dispatch_room_parity_event_inner(
         guard,
         conn_id,
         event_name,
         payload,
         unix_timestamp_ms(),
+        verified_remote_target,
         outgoing,
     )
 }
@@ -68,6 +70,18 @@ pub(crate) fn dispatch_room_parity_event_at_ms(
     event_name: &str,
     payload: &Value,
     now_ms: u64,
+    outgoing: &mut Vec<(ClientSink, Vec<OutboundFrame>)>,
+) -> Value {
+    dispatch_room_parity_event_inner(guard, conn_id, event_name, payload, now_ms, None, outgoing)
+}
+
+fn dispatch_room_parity_event_inner(
+    guard: &mut HubInner,
+    conn_id: &str,
+    event_name: &str,
+    payload: &Value,
+    now_ms: u64,
+    verified_remote_target: Option<&(String, String)>,
     outgoing: &mut Vec<(ClientSink, Vec<OutboundFrame>)>,
 ) -> Value {
     if is_project_space_event(event_name) {
@@ -84,12 +98,22 @@ pub(crate) fn dispatch_room_parity_event_at_ms(
         "studio:screen:announce" => {
             handle_screen_announce_locked(guard, conn_id, payload, now_ms, outgoing)
         }
-        "studio:screen:request" => {
-            handle_screen_request_locked(guard, conn_id, payload, now_ms, outgoing)
-        }
-        "studio:screen:access" => {
-            handle_screen_access_locked(guard, conn_id, payload, now_ms, outgoing)
-        }
+        "studio:screen:request" => handle_screen_request_locked(
+            guard,
+            conn_id,
+            payload,
+            now_ms,
+            verified_remote_target,
+            outgoing,
+        ),
+        "studio:screen:access" => handle_screen_access_locked(
+            guard,
+            conn_id,
+            payload,
+            now_ms,
+            verified_remote_target,
+            outgoing,
+        ),
         "studio:screen:stop" => {
             handle_screen_stop_locked(guard, conn_id, payload, now_ms, outgoing)
         }

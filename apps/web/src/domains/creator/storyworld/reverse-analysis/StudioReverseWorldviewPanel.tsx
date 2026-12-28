@@ -8,8 +8,9 @@ import {
 import { useEffect, useRef, useState, type ChangeEvent } from "react";
 
 import type { StoryworldProject } from "../studio-storyworld-causality";
-import type { ReverseWorldviewReport } from "./reverse-analysis-types";
+import type { EpisodeSource, ReverseWorldviewReport } from "./reverse-analysis-types";
 import {
+  mergeUploadedEpisodeFiles,
   parseEpisodeSourcesFromStoryworld,
   parseEpisodeSourcesFromText,
 } from "./reverse-episode-parser";
@@ -21,11 +22,13 @@ import {
   buildReverseWorldviewBibleMarkdown,
   buildStoryworldMergePatch,
 } from "./reverse-worldview-export";
+import { saveReverseWorldviewReport } from "./reverse-worldview-report-store";
 import {
   BasisBadge,
   ReverseWorldviewReportTabs,
   type AnalysisTabId,
 } from "./ReverseWorldviewReportTabs";
+import { StudioReverseOrgSyncBar } from "./StudioReverseOrgSyncBar";
 
 export interface StudioReverseWorldviewPanelProps {
   readonly project: StoryworldProject;
@@ -38,6 +41,7 @@ const ANALYSIS_TABS: readonly { readonly id: AnalysisTabId; readonly label: stri
   { id: "timeline", label: "타임라인·복선" },
   { id: "voice", label: "말투 지문" },
   { id: "directing", label: "연출 DNA·로케이션" },
+  { id: "guardrail", label: "실시간 설정 가드" },
 ];
 
 function downloadTextFile(filename: string, content: string, mimeType: string): void {
@@ -87,25 +91,42 @@ function StudioReverseWorldviewPanelContent({
     aiAbortRef.current = null;
   }, []);
 
-  const runTextAnalysis = (input: string) => {
+  const commitReport = (next: ReverseWorldviewReport, message: string) => {
+    setReport(next);
+    saveReverseWorldviewReport(next, project.id);
+    setStatusMessage(message);
+  };
+
+  const runEpisodesAnalysis = (
+    episodes: readonly EpisodeSource[],
+    buildMessage?: (next: ReverseWorldviewReport) => string,
+  ) => {
     invalidateAnalysis();
-    const episodes = parseEpisodeSourcesFromText(input, project.title);
     if (episodes.length === 0) {
       setReport(null);
       setStatusMessage("분석할 회차 텍스트를 먼저 입력하거나 파일을 골라 주세요.");
       return;
     }
     const next = analyzeReverseWorldview(episodes, { projectTitle: project.title, seedProject: project });
-    setReport(next);
-    setStatusMessage(`${next.episodeCount}화 · 인물 ${next.characters.length}명 · 복선 후보 ${next.foreshadows.length}건을 온디바이스로 분석했어요.`);
+    commitReport(
+      next,
+      buildMessage
+        ? buildMessage(next)
+        : `${next.episodeCount}화 · 인물 ${next.characters.length}명 · 복선 후보 ${next.foreshadows.length}건을 온디바이스로 분석했어요.`,
+    );
+  };
+
+  const runTextAnalysis = (input: string) => {
+    const episodes = parseEpisodeSourcesFromText(input, project.title);
+    runEpisodesAnalysis(episodes);
   };
 
   const runStoryworldAnalysis = () => {
-    invalidateAnalysis();
     const episodes = parseEpisodeSourcesFromStoryworld(project);
-    const next = analyzeReverseWorldview(episodes, { projectTitle: project.title, seedProject: project });
-    setReport(next);
-    setStatusMessage(`현재 스토리월드 ${next.episodeCount}화(${next.characters.length}명)를 역분석했어요.`);
+    runEpisodesAnalysis(
+      episodes,
+      (next) => `현재 스토리월드 ${next.episodeCount}화(${next.characters.length}명)를 역분석했어요.`,
+    );
   };
 
   const handleFileChange = async (event: ChangeEvent<HTMLInputElement>) => {
@@ -114,17 +135,18 @@ function StudioReverseWorldviewPanelContent({
     if (files.length === 0) return;
     const revision = invalidateAnalysis();
     try {
-      const contents = await Promise.all(
-        files.map(async (file) => {
-          const text = await file.text();
-          return files.length > 1 ? `## ${file.name.replace(/\.[^.]+$/u, "")}\n${text}` : text;
-        }),
+      const readFiles = await Promise.all(
+        files.map(async (file) => ({
+          name: file.name,
+          text: await file.text(),
+        })),
       );
       if (fileReadRevisionRef.current !== revision) return;
-      const joined = contents.join("\n\n").trim();
-      setSourceText(joined);
-      runTextAnalysis(joined);
-    } catch {
+      const merged = mergeUploadedEpisodeFiles(readFiles, project.title);
+      setSourceText(merged.displaySourceText);
+      runEpisodesAnalysis(merged.episodes);
+    } catch (error) {
+      void error;
       if (fileReadRevisionRef.current !== revision) return;
       setStatusMessage("파일을 읽지 못했어요. UTF-8 텍스트(.txt, .md, .json) 파일인지 확인해 주세요.");
     }
@@ -145,9 +167,13 @@ function StudioReverseWorldviewPanelContent({
         setStatusMessage(outcome.error);
         return;
       }
-      setReport((prev) => (prev === report ? { ...prev, aiEnrichment: outcome.enrichment } : prev));
-      setStatusMessage(`개인정보 ${outcome.enrichment.redactedCount}건을 가리고 AI 추정 후보 ${outcome.enrichment.candidates.length}개를 덧붙였어요.`);
-    } catch {
+      const enrichedReport: ReverseWorldviewReport = { ...report, aiEnrichment: outcome.enrichment };
+      commitReport(
+        enrichedReport,
+        `개인정보 ${outcome.enrichment.redactedCount}건을 가리고 AI 추정 후보 ${outcome.enrichment.candidates.length}개를 덧붙였어요.`,
+      );
+    } catch (error) {
+      void error;
       if (current()) setStatusMessage("AI 심층 해석을 완료하지 못했어요. 다시 시도해 주세요.");
     } finally {
       if (aiAbortRef.current === request) {
@@ -277,6 +303,8 @@ function StudioReverseWorldviewPanelContent({
             </button>
           </div>
 
+          <StudioReverseOrgSyncBar report={report} />
+
           <div aria-label="역분석 결과 탭" className="flex flex-wrap gap-2" role="tablist">
             {ANALYSIS_TABS.map((tab) => (
               <button
@@ -292,7 +320,7 @@ function StudioReverseWorldviewPanelContent({
             ))}
           </div>
 
-          <ReverseWorldviewReportTabs activeTab={activeTab} report={report} />
+          <ReverseWorldviewReportTabs activeTab={activeTab} project={project} report={report} />
 
           {report.aiEnrichment ? (
             <div className="space-y-2 border-t border-[var(--color-line-strong)] pt-3">

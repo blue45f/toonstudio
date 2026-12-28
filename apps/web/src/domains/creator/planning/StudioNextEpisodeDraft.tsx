@@ -27,7 +27,11 @@ interface Props {
   readonly projectId?: string;
   readonly onCreate: (draft: StoryDraft) => boolean;
   readonly onCancel: () => void;
-  readonly synopsis?: { readonly format: (draft: StoryDraft) => StoryDraft; readonly saveCurrent: boolean };
+  readonly synopsis?: {
+    readonly format: (draft: StoryDraft) => StoryDraft;
+    readonly saveCurrent: boolean;
+    readonly canAppend: boolean;
+  };
 }
 
 export function StudioNextEpisodeDraft({ projectId, source, onCreate, onCancel, synopsis }: Props) {
@@ -185,7 +189,7 @@ export function StudioNextEpisodeDraft({ projectId, source, onCreate, onCancel, 
         {stale && <p role="alert">{t("기준 대본이 바뀌었어요. 필요한 내용을 복사한 뒤 초안을 다시 만들어 주세요.", "The source changed. Copy your edits and rebuild the draft.")}</p>}
         <div className="flex flex-wrap gap-2">
           <button type="button" className={buttonClass(action)}
-            disabled={Boolean(stale) || !preview.draft.title.trim() || !preview.draft.body.trim()}
+            disabled={synopsis?.canAppend === false || Boolean(stale) || !preview.draft.title.trim() || !preview.draft.body.trim()}
             onClick={() => {
               if (projectId && preview.draft.episodeId && JSON.stringify(plan) !== JSON.stringify(readPlannedScript(projectId, source.number, ko))) {
                 setError(t("회차 기획이 바뀌었어요. 고친 대본을 복사한 뒤 초안 도구를 다시 열어 주세요.", "The episode plan changed. Copy your script and reopen the draft tool."));

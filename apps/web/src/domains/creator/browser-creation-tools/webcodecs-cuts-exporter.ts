@@ -590,6 +590,13 @@ export async function exportCutsMovingWebtoon(
     globalObj.VideoEncoder;
 
   let encoder: VideoEncoderLike | null = null;
+  let encoderClosed = false;
+  const closeEncoderOnce = (): void => {
+    if (encoder && !encoderClosed) {
+      encoderClosed = true;
+      encoder.close();
+    }
+  };
   if (negotiated.backend === "webcodecs" && typeof EncoderCtor === "function" && negotiated.codecString) {
     encoder = new EncoderCtor({
       output: (chunk) => {
@@ -600,53 +607,58 @@ export async function exportCutsMovingWebtoon(
         // 오류 발생 시 상위 폴백 요약으로 안전하게 처리한다.
       },
     });
-    encoder.configure({
-      codec: negotiated.codecString,
-      width: timeline.width,
-      height: timeline.height,
-      bitrate: config?.bitrateBps ?? (negotiated.codecKey === "av1" ? 3_200_000 : 4_800_000),
-      framerate: timeline.fps,
-    });
   }
 
-  for (let frameIdx = 0; frameIdx < framesToProcess; frameIdx += 1) {
-    if (hooks?.signal?.aborted) {
-      encoder?.close();
-      throw new DOMException("30초 컷츠 내보내기가 취소됐어요.", "AbortError");
+  try {
+    if (encoder && negotiated.codecString) {
+      encoder.configure({
+        codec: negotiated.codecString,
+        width: timeline.width,
+        height: timeline.height,
+        bitrate: config?.bitrateBps ?? (negotiated.codecKey === "av1" ? 3_200_000 : 4_800_000),
+        framerate: timeline.fps,
+      });
     }
 
-    const timestampUs = Math.round((frameIdx / timeline.fps) * 1_000_000);
-    if (encoder) {
-      const frame = hooks?.createFrame
-        ? hooks.createFrame(frameIdx, timestampUs)
-        : { close: () => undefined };
-      try {
-        encoder.encode(frame, { keyFrame: frameIdx % timeline.fps === 0 });
-      } finally {
-        frame.close();
+    for (let frameIdx = 0; frameIdx < framesToProcess; frameIdx += 1) {
+      if (hooks?.signal?.aborted) {
+        throw new DOMException("30초 컷츠 내보내기가 취소됐어요.", "AbortError");
       }
-    } else {
-      chunkCount += 1;
-      totalBytes += Math.round(timeline.estimatedBytes / Math.max(1, framesToProcess));
+
+      const timestampUs = Math.round((frameIdx / timeline.fps) * 1_000_000);
+      if (encoder) {
+        const frame = hooks?.createFrame
+          ? hooks.createFrame(frameIdx, timestampUs)
+          : { close: () => undefined };
+        try {
+          encoder.encode(frame, { keyFrame: frameIdx % timeline.fps === 0 });
+        } finally {
+          frame.close();
+        }
+      } else {
+        chunkCount += 1;
+        totalBytes += Math.round(timeline.estimatedBytes / Math.max(1, framesToProcess));
+      }
+
+      if ((frameIdx + 1) % pressurePolicy.yieldEveryNFrames === 0) {
+        await yieldToMainThread({ signal: hooks?.signal, env: hooks?.env });
+        yieldCount += 1;
+      }
+
+      hooks?.onProgress?.({
+        encodedFrames: frameIdx + 1,
+        totalFrames: framesToProcess,
+        percent: Math.round(((frameIdx + 1) / framesToProcess) * 100),
+        yieldCount,
+        stage: "encoding",
+      });
     }
 
-    if ((frameIdx + 1) % pressurePolicy.yieldEveryNFrames === 0) {
-      await yieldToMainThread({ signal: hooks?.signal, env: hooks?.env });
-      yieldCount += 1;
+    if (encoder) {
+      await encoder.flush();
     }
-
-    hooks?.onProgress?.({
-      encodedFrames: frameIdx + 1,
-      totalFrames: framesToProcess,
-      percent: Math.round(((frameIdx + 1) / framesToProcess) * 100),
-      yieldCount,
-      stage: "encoding",
-    });
-  }
-
-  if (encoder) {
-    await encoder.flush();
-    encoder.close();
+  } finally {
+    closeEncoderOnce();
   }
 
   const storyboardPayload = {

@@ -7,6 +7,7 @@
  * - `getReadyScene3dWasmKernel()`은 렌더 루프에서 동기 0-비용으로 준비된 커널을 반환한다.
  */
 
+import { fetchAndInstantiateWasmUrl } from "../runtime-bridge/wasm64-cpu-tier";
 import {
   MINIMAL_WASM64_PROBE_MODULE,
   SCENE3D_CULL_FLAG,
@@ -180,6 +181,15 @@ export async function loadScene3dWasmKernelFromBytes(
   }
   if (!WebAssembly.validate(bytes as BufferSource)) throw new Error("WebAssembly.validate() 검증 실패");
   const { instance } = await WebAssembly.instantiate(bytes as BufferSource, {});
+  return finalizeScene3dWasmInstance(instance, memInfo, bytes.byteLength, options);
+}
+
+function finalizeScene3dWasmInstance(
+  instance: WebAssembly.Instance,
+  memInfo: { readonly flags: number; readonly isMemory64: boolean } | null,
+  wasmByteLength: number,
+  options: LoadScene3dWasmBytesOptions = {},
+): Scene3dWasmKernel {
   const ex = instance.exports;
   for (const name of SCENE3D_REQUIRED_EXPORTS) {
     if (!(name in ex)) throw new Error(`필수 scene3d WASM export 누락: ${name}`);
@@ -194,7 +204,11 @@ export async function loadScene3dWasmKernelFromBytes(
     throw new Error(`기능 비트마스크 불일치: 0x${capabilities.toString(16)}`);
   }
   const memory64Active = pointerBits === 64;
-  if (memory64Active !== memInfo.isMemory64) throw new Error(`포인터 폭(${pointerBits}) 불일치`);
+  if (memInfo && memory64Active !== memInfo.isMemory64) throw new Error(`포인터 폭(${pointerBits}) 불일치`);
+  if (options.expectMemory64 !== undefined && memory64Active !== options.expectMemory64) {
+    throw new Error(`포인터 폭(${pointerBits}) 불일치: expected memory64=${String(options.expectMemory64)}`);
+  }
+  const resolvedFlags = memInfo ? memInfo.flags : (memory64Active ? SCENE3D_WASM_MEMORY64_FLAG : 0);
 
   const memory = ex.memory as WebAssembly.Memory;
   const rawAlloc = ex.wasm_alloc as RawWasmFn;
@@ -271,8 +285,8 @@ export async function loadScene3dWasmKernelFromBytes(
   const metadata: Scene3dWasmKernelMetadata = Object.freeze({
     backend: memory64Active ? "wasm64" : "wasm32",
     addressBits: memory64Active ? 64 : 32,
-    memory64Active, memoryFlags: memInfo.flags, abiVersion, capabilities,
-    wasmByteLength: bytes.byteLength, resolvedUrl: options.resolvedUrl ?? null,
+    memory64Active, memoryFlags: resolvedFlags, abiVersion, capabilities,
+    wasmByteLength, resolvedUrl: options.resolvedUrl ?? null,
   });
 
   const extCapabilities = typeof ex.wasm_scene3d_kernels_ext_capabilities === "function"
@@ -571,10 +585,12 @@ export async function preloadScene3dWasmKernel(
 
     for (const candidate of candidates) {
       try {
-        const res = await fetchImpl(candidate.url);
-        if (!res.ok) continue;
-        const buf = new Uint8Array(await res.arrayBuffer());
-        return await loadScene3dWasmKernelFromBytes(buf, {
+        const fetched = await fetchAndInstantiateWasmUrl(candidate.url, fetchImpl);
+        const memInfo = fetched.binaryBytes ? inspectScene3dWasmMemoryFlags(fetched.binaryBytes) : null;
+        if (memInfo && memInfo.isMemory64 !== candidate.expectMemory64) {
+          throw new Error(`WASM 메모리 폭 불일치: expected memory64=${String(candidate.expectMemory64)}, flags=0x${memInfo.flags.toString(16)}`);
+        }
+        return finalizeScene3dWasmInstance(fetched.instance, memInfo, fetched.byteLength, {
           expectMemory64: candidate.expectMemory64,
           resolvedUrl: candidate.url,
           registerReady: true,
