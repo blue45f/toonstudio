@@ -12,6 +12,7 @@ import { getApiErrorMessage, httpStatus } from "@/platform/api";
 import type { OrgWorldviewListItem } from "../../production-hub/org-worldview-api";
 import type { ReverseWorldviewReport } from "./reverse-analysis-types";
 import {
+  ReverseOrgSyncPartialError,
   listSyncOrgWorldviews,
   listSyncOrganizations,
   syncReverseWorldviewToOrganization,
@@ -159,9 +160,22 @@ export function StudioReverseOrgSyncBar({
       setWorldviews(refreshed);
       setSelectedWorldviewId(outcome.worldviewId);
     } catch (caught) {
-      setErrorMessage(
-        await getApiErrorMessage(caught, "조직 서버 동기화를 완료하지 못했어요. 권한과 연결을 확인해 주세요."),
-      );
+      if (caught instanceof ReverseOrgSyncPartialError) {
+        const refreshed = await listSyncOrgWorldviews(selectedOrg.id, deps).catch(() => null);
+        if (refreshed) setWorldviews(refreshed);
+        setSelectedWorldviewId(caught.worldviewId);
+        const baseMessage = await getApiErrorMessage(
+          caught.cause ?? caught,
+          "조직 서버 동기화를 완료하지 못했어요. 권한과 연결을 확인해 주세요.",
+        );
+        setErrorMessage(
+          `${baseMessage} 만든 세계관을 선택해 두었어요. 다시 동기화하면 이어서 갱신해요.`,
+        );
+      } else {
+        setErrorMessage(
+          await getApiErrorMessage(caught, "조직 서버 동기화를 완료하지 못했어요. 권한과 연결을 확인해 주세요."),
+        );
+      }
     } finally {
       setSyncing(false);
     }

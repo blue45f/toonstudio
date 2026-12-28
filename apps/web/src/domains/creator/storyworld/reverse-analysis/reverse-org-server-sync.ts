@@ -13,7 +13,10 @@ import {
   type WorldviewPermission,
 } from "@toonstudio/contracts/org-worldview";
 import type { OrganizationSummary } from "@toonstudio/contracts/production-organization";
-import { canPublishToSharedLibraryScope } from "@toonstudio/contracts/production-shared-library";
+import {
+  SHARED_LIBRARY_FREE_POLICY,
+  canPublishToSharedLibraryScope,
+} from "@toonstudio/contracts/production-shared-library";
 
 import {
   commandOrgWorldview,
@@ -64,6 +67,16 @@ export interface SyncReverseWorldviewToOrgInput {
   readonly workId?: string | null;
   readonly linkPermission?: WorldviewPermission;
   readonly publishSharedLibrary?: boolean;
+}
+
+export class ReverseOrgSyncPartialError extends Error {
+  readonly worldviewId: string;
+
+  constructor(worldviewId: string, message: string, options?: { cause?: unknown }) {
+    super(message, options);
+    this.name = "ReverseOrgSyncPartialError";
+    this.worldviewId = worldviewId;
+  }
 }
 
 export interface ReverseOrgServerSyncResult {
@@ -159,110 +172,126 @@ export async function syncReverseWorldviewToOrganization(
     createdWorldview = true;
   }
 
-  const detail = await deps.getOrgWorldview(organizationId, worldviewId);
-  if (!worldviewPermissionAtLeast(detail.myPermission, "edit")) {
-    throw new Error(
-      `이 조직 세계관의 현재 권한(${detail.myPermission})으로는 동기화할 수 없어요. 편집(edit) 이상 권한이 필요해요.`,
-    );
-  }
-
-  let revision = detail.worldview.revision;
-  if (!createdWorldview) {
-    const updated = await deps.commandOrgWorldview(organizationId, worldviewId, revision, {
-      type: "update-worldview",
-      title: worldviewTitle,
-      summary,
-    });
-    revision = updated.revision;
-  }
-
-  // 기존 캐릭터를 소문자 정규 이름으로 색인해 중복 생성 방지
-  const existingByLowerName = new Map(
-    detail.characters.map((character) => [character.name.trim().toLowerCase(), character]),
-  );
-  let serverCharacterCount = detail.characters.length;
-  const seenDraftNames = new Set<string>();
-  const characterDrafts = buildOrgWorldviewCharacterDrafts(report);
-
+  let detail: Awaited<ReturnType<ReverseOrgServerSyncDeps["getOrgWorldview"]>>;
+  let revision: number;
   let addedCharacters = 0;
   let updatedCharacters = 0;
   let skippedOverflowCharacters = 0;
-  const skippedOverflowNames: string[] = [];
+  let workLinked = false;
 
-  for (const draft of characterDrafts) {
-    const name = clampOrgText(draft.name, ORG_CHARACTER_FIELD_MAX);
-    if (!name) continue;
-    const normalizedKey = name.toLowerCase();
-    if (seenDraftNames.has(normalizedKey)) continue;
-    seenDraftNames.add(normalizedKey);
+  try {
+    detail = await deps.getOrgWorldview(organizationId, worldviewId);
+    if (!worldviewPermissionAtLeast(detail.myPermission, "edit")) {
+      throw new Error(
+        `이 조직 세계관의 현재 권한(${detail.myPermission})으로는 동기화할 수 없어요. 편집(edit) 이상 권한이 필요해요.`,
+      );
+    }
 
-    const roleTitle = clampOrgText(draft.roleTitle, ORG_CHARACTER_FIELD_MAX);
-    const faction = clampOrgText(draft.faction, ORG_CHARACTER_FIELD_MAX);
-    const description = clampOrgText(draft.description, ORG_CHARACTER_DESCRIPTION_MAX);
-    const existing = existingByLowerName.get(normalizedKey);
+    revision = detail.worldview.revision;
+    if (!createdWorldview) {
+      const updated = await deps.commandOrgWorldview(organizationId, worldviewId, revision, {
+        type: "update-worldview",
+        title: worldviewTitle,
+        summary,
+      });
+      revision = updated.revision;
+    }
 
-    if (existing) {
+    // 기존 캐릭터를 소문자 정규 이름으로 색인해 중복 생성 방지
+    const existingByLowerName = new Map(
+      detail.characters.map((character) => [
+        clampOrgText(character.name, ORG_CHARACTER_FIELD_MAX).toLowerCase(),
+        character,
+      ]),
+    );
+    let serverCharacterCount = detail.characters.length;
+    const seenDraftNames = new Set<string>();
+    const characterDrafts = buildOrgWorldviewCharacterDrafts(report);
+    const skippedOverflowNames: string[] = [];
+
+    for (const draft of characterDrafts) {
+      const name = clampOrgText(draft.name, ORG_CHARACTER_FIELD_MAX);
+      if (!name) continue;
+      const normalizedKey = name.toLowerCase();
+      if (seenDraftNames.has(normalizedKey)) continue;
+      seenDraftNames.add(normalizedKey);
+
+      const roleTitle = clampOrgText(draft.roleTitle, ORG_CHARACTER_FIELD_MAX);
+      const faction = clampOrgText(draft.faction, ORG_CHARACTER_FIELD_MAX);
+      const description = clampOrgText(draft.description, ORG_CHARACTER_DESCRIPTION_MAX);
+      const existing = existingByLowerName.get(normalizedKey);
+
+      if (existing) {
+        const result = await deps.commandOrgWorldview(organizationId, worldviewId, revision, {
+          type: "update-character",
+          characterId: existing.id,
+          name,
+          roleTitle,
+          faction,
+          description,
+        });
+        revision = result.revision;
+        updatedCharacters += 1;
+        continue;
+      }
+
+      if (serverCharacterCount >= ORG_WORLDVIEW_FREE_POLICY.charactersPerWorldview) {
+        skippedOverflowCharacters += 1;
+        skippedOverflowNames.push(name);
+        continue;
+      }
+
       const result = await deps.commandOrgWorldview(organizationId, worldviewId, revision, {
-        type: "update-character",
-        characterId: existing.id,
+        type: "add-character",
         name,
         roleTitle,
         faction,
         description,
       });
       revision = result.revision;
-      updatedCharacters += 1;
-      continue;
+      serverCharacterCount += 1;
+      addedCharacters += 1;
     }
 
-    if (serverCharacterCount >= ORG_WORLDVIEW_FREE_POLICY.charactersPerWorldview) {
-      skippedOverflowCharacters += 1;
-      skippedOverflowNames.push(name);
-      continue;
-    }
-
-    const result = await deps.commandOrgWorldview(organizationId, worldviewId, revision, {
-      type: "add-character",
-      name,
-      roleTitle,
-      faction,
-      description,
-    });
-    revision = result.revision;
-    serverCharacterCount += 1;
-    addedCharacters += 1;
-  }
-
-  if (skippedOverflowCharacters > 0) {
-    const preview = skippedOverflowNames.slice(0, 5).join(", ");
-    const suffix = skippedOverflowNames.length > 5 ? " 외" : "";
-    warnings.push(
-      `조직 세계관 캐릭터 상한(${ORG_WORLDVIEW_FREE_POLICY.charactersPerWorldview}명)을 넘긴 ${skippedOverflowCharacters}명은 건너뛰었어요(${preview}${suffix}).`,
-    );
-  }
-
-  // 선택적 작품 연결: workId가 있고 myPermission === "approve"일 때만 호출
-  let workLinked = false;
-  const cleanWorkId = input.workId?.trim() || "";
-  if (cleanWorkId) {
-    const alreadyLinked = detail.links.some((link) => link.workId === cleanWorkId);
-    if (alreadyLinked) {
-      warnings.push(`작품(${cleanWorkId})은 이미 이 조직 세계관에 연결돼 있어요.`);
-    } else if (detail.myPermission !== "approve") {
+    if (skippedOverflowCharacters > 0) {
+      const preview = skippedOverflowNames.slice(0, 5).join(", ");
+      const suffix = skippedOverflowNames.length > 5 ? " 외" : "";
       warnings.push(
-        `작품 연결은 승인(approve) 권한이 필요해요. 현재 권한(${detail.myPermission})으로는 세계관·캐릭터 동기화만 마쳤어요.`,
+        `조직 세계관 캐릭터 상한(${ORG_WORLDVIEW_FREE_POLICY.charactersPerWorldview}명)을 넘긴 ${skippedOverflowCharacters}명은 건너뛰었어요(${preview}${suffix}).`,
       );
-    } else if (cleanWorkId.length > 160 || !SERVER_IDENTITY_RE.test(cleanWorkId)) {
-      warnings.push("작품 ID 형식이 서버 규칙과 달라 작품 연결을 건너뛰었어요.");
-    } else {
-      const linkResult = await deps.commandOrgWorldview(organizationId, worldviewId, revision, {
-        type: "link-work",
-        workId: cleanWorkId,
-        permission: input.linkPermission ?? "read",
-      });
-      revision = linkResult.revision;
-      workLinked = true;
     }
+
+    // 선택적 작품 연결: workId가 있고 myPermission === "approve"일 때만 호출
+    const cleanWorkId = input.workId?.trim() || "";
+    if (cleanWorkId) {
+      const alreadyLinked = detail.links.some((link) => link.workId === cleanWorkId);
+      if (alreadyLinked) {
+        warnings.push(`작품(${cleanWorkId})은 이미 이 조직 세계관에 연결돼 있어요.`);
+      } else if (detail.myPermission !== "approve") {
+        warnings.push(
+          `작품 연결은 승인(approve) 권한이 필요해요. 현재 권한(${detail.myPermission})으로는 세계관·캐릭터 동기화만 마쳤어요.`,
+        );
+      } else if (cleanWorkId.length > 160 || !SERVER_IDENTITY_RE.test(cleanWorkId)) {
+        warnings.push("작품 ID 형식이 서버 규칙과 달라 작품 연결을 건너뛰었어요.");
+      } else {
+        const linkResult = await deps.commandOrgWorldview(organizationId, worldviewId, revision, {
+          type: "link-work",
+          workId: cleanWorkId,
+          permission: input.linkPermission ?? "read",
+        });
+        revision = linkResult.revision;
+        workLinked = true;
+      }
+    }
+  } catch (caught) {
+    if (createdWorldview) {
+      throw new ReverseOrgSyncPartialError(
+        worldviewId,
+        caught instanceof Error ? caught.message : "세계관 동기화 중 일부 단계가 실패했어요.",
+        { cause: caught },
+      );
+    }
+    throw caught;
   }
 
   // 반복 로케이션(template) · 핵심 소품(asset) 조직 공용 라이브러리 멱등 메타데이터 게시
@@ -271,64 +300,88 @@ export async function syncReverseWorldviewToOrganization(
   let skippedExistingLibraryItems = 0;
 
   if (input.publishSharedLibrary !== false && (report.locations.length > 0 || report.props.length > 0)) {
-    const library = await deps.listSharedLibrary({});
-    const canPublish = canPublishToSharedLibraryScope("organization", library.context, {
-      organizationId,
-    });
-    if (!canPublish) {
-      warnings.push(
-        "조직 공용 라이브러리 게시 권한(owner/admin/manager)이 없어 로케이션·소품 메타데이터 게시는 건너뛰었어요.",
-      );
-    } else {
-      const existingKeys = new Set(
-        library.items
-          .filter(
-            (item) =>
-              item.placement.scope === "organization"
-              && item.placement.organizationId === organizationId,
-          )
-          .map((item) => `${item.kind}::${item.title.trim().toLowerCase()}`),
-      );
-      const placement = {
-        scope: "organization" as const,
+    try {
+      const library = await deps.listSharedLibrary({});
+      const canPublish = canPublishToSharedLibraryScope("organization", library.context, {
         organizationId,
-        workId: null,
-        workspaceId: null,
-      };
+      });
+      if (!canPublish) {
+        warnings.push(
+          "조직 공용 라이브러리 게시 권한(owner/admin/manager)이 없어 로케이션·소품 메타데이터 게시는 건너뛰었어요.",
+        );
+      } else {
+        const orgLibraryItems = library.items.filter(
+          (item) =>
+            item.placement.scope === "organization"
+            && item.placement.organizationId === organizationId,
+        );
+        const existingKeys = new Set(
+          orgLibraryItems.map((item) => `${item.kind}::${item.title.trim().toLowerCase()}`),
+        );
+        let orgLibraryItemCount = orgLibraryItems.length;
+        const orgLibraryLimit = SHARED_LIBRARY_FREE_POLICY.organizationItemsPerOrganization;
+        let skippedOverflowLibraryItems = 0;
+        const placement = {
+          scope: "organization" as const,
+          organizationId,
+          workId: null,
+          workspaceId: null,
+        };
 
-      for (const location of report.locations) {
-        const title = formatSharedLibraryEntryTitle("[로케이션]", location.name);
-        if (!title) continue;
-        const key = `template::${title.toLowerCase()}`;
-        if (existingKeys.has(key)) {
-          skippedExistingLibraryItems += 1;
-          continue;
+        for (const location of report.locations) {
+          const title = formatSharedLibraryEntryTitle("[로케이션]", location.name);
+          if (!title) continue;
+          const key = `template::${title.toLowerCase()}`;
+          if (existingKeys.has(key)) {
+            skippedExistingLibraryItems += 1;
+            continue;
+          }
+          if (orgLibraryItemCount >= orgLibraryLimit) {
+            skippedOverflowLibraryItems += 1;
+            continue;
+          }
+          await deps.createSharedLibraryPlacement({
+            kind: "template",
+            title,
+            placement,
+          });
+          existingKeys.add(key);
+          orgLibraryItemCount += 1;
+          publishedLocations += 1;
         }
-        await deps.createSharedLibraryPlacement({
-          kind: "template",
-          title,
-          placement,
-        });
-        existingKeys.add(key);
-        publishedLocations += 1;
-      }
 
-      for (const prop of report.props) {
-        const title = formatSharedLibraryEntryTitle("[소품]", prop.name);
-        if (!title) continue;
-        const key = `asset::${title.toLowerCase()}`;
-        if (existingKeys.has(key)) {
-          skippedExistingLibraryItems += 1;
-          continue;
+        for (const prop of report.props) {
+          const title = formatSharedLibraryEntryTitle("[소품]", prop.name);
+          if (!title) continue;
+          const key = `asset::${title.toLowerCase()}`;
+          if (existingKeys.has(key)) {
+            skippedExistingLibraryItems += 1;
+            continue;
+          }
+          if (orgLibraryItemCount >= orgLibraryLimit) {
+            skippedOverflowLibraryItems += 1;
+            continue;
+          }
+          await deps.createSharedLibraryPlacement({
+            kind: "asset",
+            title,
+            placement,
+          });
+          existingKeys.add(key);
+          orgLibraryItemCount += 1;
+          publishedProps += 1;
         }
-        await deps.createSharedLibraryPlacement({
-          kind: "asset",
-          title,
-          placement,
-        });
-        existingKeys.add(key);
-        publishedProps += 1;
+
+        if (skippedOverflowLibraryItems > 0) {
+          warnings.push(
+            `조직 공용 라이브러리 상한(${orgLibraryLimit}건)을 넘긴 ${skippedOverflowLibraryItems}건은 건너뛰었어요.`,
+          );
+        }
       }
+    } catch (libErr) {
+      warnings.push(
+        `조직 공용 라이브러리 게시를 일부 건너뛰었어요: ${libErr instanceof Error ? libErr.message : "요청 제한 또는 서버 오류"}`,
+      );
     }
   }
 

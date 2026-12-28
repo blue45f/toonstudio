@@ -1,6 +1,10 @@
 import { describe, expect, it, vi } from "vitest";
 import type { OrgWorldviewDetail, OrgWorldviewMutationResult } from "@toonstudio/contracts/org-worldview";
-import type { SharedLibraryItem, SharedLibraryViewerContext } from "@toonstudio/contracts/production-shared-library";
+import {
+  SHARED_LIBRARY_FREE_POLICY,
+  type SharedLibraryItem,
+  type SharedLibraryViewerContext,
+} from "@toonstudio/contracts/production-shared-library";
 
 import type { ExtractedCharacter, ReverseWorldviewReport } from "./reverse-analysis-types";
 import { parseEpisodeSourcesFromText } from "./reverse-episode-parser";
@@ -10,6 +14,7 @@ import {
   ORG_CHARACTER_FIELD_MAX,
   ORG_WORLDVIEW_SUMMARY_MAX,
   ORG_WORLDVIEW_TITLE_MAX,
+  ReverseOrgSyncPartialError,
   SHARED_LIBRARY_TITLE_MAX,
   syncReverseWorldviewToOrganization,
   type ReverseOrgServerSyncDeps,
@@ -331,5 +336,170 @@ describe("reverse-org-server-sync", () => {
     expect(overflowResult.addedCharacters).toBe(100);
     expect(overflowResult.skippedOverflowCharacters).toBe(3);
     expect(overflowResult.warnings.some((warning) => warning.includes("100명") && warning.includes("3명"))).toBe(true);
+  });
+
+  it("기존 캐릭터 이름에 다중 공백이나 상한 초과 길이가 있어도 clampOrgText 기준으로 중복 갱신한다", async () => {
+    const base = buildFixtureReport();
+    const longBase = `${"홍".repeat(58)}길동추가문자`;
+    const charReport: ReverseWorldviewReport = {
+      ...base,
+      characters: [
+        {
+          id: "c-space",
+          name: "김   서준",
+          aliases: [],
+          mentionCount: 2,
+          dialogueLineCount: 2,
+          episodeNumbers: [1],
+          basis: "measured",
+          evidence: [],
+        },
+        {
+          id: "c-long",
+          name: longBase,
+          aliases: [],
+          mentionCount: 2,
+          dialogueLineCount: 2,
+          episodeNumbers: [1],
+          basis: "measured",
+          evidence: [],
+        },
+      ],
+      locations: [],
+      props: [],
+    };
+    const { deps } = makeDeps({
+      existingDetail: {
+        myPermission: "edit",
+        characters: [
+          {
+            id: "srv-space",
+            worldviewId: "wv-existing",
+            name: "김  서준",
+            roleTitle: "",
+            faction: "",
+            description: "",
+            revision: 1,
+            createdBy: "user-1",
+            createdAt: "2026-12-01T00:00:00Z",
+            updatedAt: "2026-12-01T00:00:00Z",
+          },
+          {
+            id: "srv-long",
+            worldviewId: "wv-existing",
+            name: `${"홍".repeat(58)}길동다른접미사`,
+            roleTitle: "",
+            faction: "",
+            description: "",
+            revision: 1,
+            createdBy: "user-1",
+            createdAt: "2026-12-01T00:00:00Z",
+            updatedAt: "2026-12-01T00:00:00Z",
+          },
+        ],
+      },
+    });
+
+    const result = await syncReverseWorldviewToOrganization(
+      {
+        report: charReport,
+        organizationId: "org-1",
+        targetWorldviewId: "wv-existing",
+        publishSharedLibrary: false,
+      },
+      deps,
+    );
+
+    expect(result.updatedCharacters).toBe(2);
+    expect(result.addedCharacters).toBe(0);
+  });
+
+  it("공용 라이브러리 게시 중 429 오류가 나도 완료된 세계관·캐릭터 동기화 결과를 경고와 함께 반환한다", async () => {
+    const report = buildFixtureReport();
+    const { deps, createSharedLibraryPlacement } = makeDeps({
+      existingDetail: { myPermission: "approve" },
+    });
+    createSharedLibraryPlacement.mockRejectedValueOnce(
+      Object.assign(new Error("429 Too Many Requests"), { status: 429 }),
+    );
+
+    const result = await syncReverseWorldviewToOrganization(
+      {
+        report,
+        organizationId: "org-1",
+      },
+      deps,
+    );
+
+    expect(result.worldviewId).toBe("wv-new");
+    expect(result.createdWorldview).toBe(true);
+    expect(result.addedCharacters).toBe(2);
+    expect(result.publishedLocations).toBe(0);
+    expect(result.warnings.some((w) => w.includes("조직 공용 라이브러리 게시를 일부 건너뛰었어요") && w.includes("429"))).toBe(true);
+  });
+
+  it("조직 공용 라이브러리 항목 수가 사전 상한에 도달하면 초과 게시를 건너뛰고 경고한다", async () => {
+    const report = buildFixtureReport();
+    const limit = SHARED_LIBRARY_FREE_POLICY.organizationItemsPerOrganization;
+    const existingLibraryItems: SharedLibraryItem[] = Array.from({ length: limit }, (_, idx) => ({
+      id: `lib-existing-${idx}`,
+      kind: "asset",
+      title: `기존 항목 ${idx}`,
+      placement: {
+        scope: "organization",
+        ownerUserId: "user-1",
+        organizationId: "org-1",
+        workId: null,
+        workspaceId: null,
+      },
+      revision: 1,
+      updatedAt: "2026-12-01T00:00:00Z",
+    }));
+
+    const { deps, createSharedLibraryPlacement } = makeDeps({
+      existingDetail: { myPermission: "approve" },
+      existingLibraryItems,
+    });
+
+    const result = await syncReverseWorldviewToOrganization(
+      {
+        report,
+        organizationId: "org-1",
+      },
+      deps,
+    );
+
+    expect(createSharedLibraryPlacement).not.toHaveBeenCalled();
+    expect(result.publishedLocations).toBe(0);
+    expect(result.publishedProps).toBe(0);
+    expect(result.warnings.some((w) => w.includes(String(limit)))).toBe(true);
+  });
+
+  it("새 세계관 생성 후 캐릭터 동기화 단계가 실패하면 worldviewId가 담긴 ReverseOrgSyncPartialError를 던진다", async () => {
+    const report = buildFixtureReport();
+    const { deps, commandOrgWorldview } = makeDeps({
+      existingDetail: { myPermission: "approve" },
+    });
+    const cause = new Error("character command failed");
+    commandOrgWorldview.mockRejectedValueOnce(cause);
+
+    let caught: unknown;
+    try {
+      await syncReverseWorldviewToOrganization(
+        {
+          report,
+          organizationId: "org-1",
+        },
+        deps,
+      );
+    } catch (err) {
+      caught = err;
+    }
+
+    expect(caught).toBeInstanceOf(ReverseOrgSyncPartialError);
+    const partial = caught as ReverseOrgSyncPartialError;
+    expect(partial.worldviewId).toBe("wv-new");
+    expect(partial.cause).toBe(cause);
+    expect(partial.message).toBe("character command failed");
   });
 });
