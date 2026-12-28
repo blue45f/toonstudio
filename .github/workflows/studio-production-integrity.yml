@@ -504,7 +504,13 @@ jobs:
           path: ~/.cache/ms-playwright
           key: ${{ runner.os }}-${{ runner.arch }}-playwright-${{ hashFiles('pnpm-lock.yaml') }}
       - name: Install Chromium
-        run: pnpm exec playwright install --with-deps chromium
+        shell: bash
+        run: |
+          if [[ "${{ steps.playwright-cache.outputs.cache-hit }}" == "true" ]]; then
+            pnpm exec playwright install-deps chromium
+          else
+            pnpm exec playwright install --with-deps chromium
+          fi
       - name: Save Playwright browser cache on main
         if: github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.playwright-cache.outputs.cache-hit != 'true'
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
@@ -651,7 +657,6 @@ jobs:
           pnpm exec vitest run \
             apps/web/src/domains/creator/brush \
             apps/web/src/domains/creator/studio-cuttoon-editor/studio-sketchpad-specialty.test.ts \
-            apps/web/src/domains/creator/brush/studio-competitor-specialty-brush-expansion.test.ts \
             scripts/studio-brush-long-matrix-quality.test.ts \
             scripts/studio-material-atlas-boundary.test.ts \
             scripts/lib/studio-chemy-toolchain.test.mjs \
@@ -664,7 +669,22 @@ jobs:
             2>&1 | tee "$RUNNER_TEMP/studio-material-morphology/streaming-perf-tests.log"
       - name: Existing material-engine, CRDT, pointer and export regressions
         run: |
-          pnpm run test:studio-material-brush 2>&1 | tee "$RUNNER_TEMP/studio-material-morphology/material-tests.log"
+          pnpm exec vitest run \
+            apps/web/src/domains/creator/live/studio-live-stroke-media-selection.test.ts \
+            apps/web/src/domains/creator/workspace/tool-operation-memory.test.ts \
+            scripts/studio-brush-pixel-quality.test.ts \
+            apps/web/src/domains/creator/live/studio-live-retained-media-overlay.test.ts \
+            apps/web/src/domains/creator/render/studio-raster-edit-preparation.test.ts \
+            apps/web/src/domains/creator/studio-cuttoon-editor/studio-cuttoon-material-pointer-pressure.test.ts \
+            apps/web/src/domains/creator/export/StudioExportMenuPanel.test.tsx \
+            tests/integration/web-api/domains/creator/live/studio-crdt-material-brush.test.ts \
+            apps/web/src/domains/creator/live/studio-crdt-protocol.test.ts \
+            apps/web/src/domains/creator/live/studio-crdt-page-bridge.test.ts \
+            apps/web/src/domains/creator/live/studio-crdt-document.test.ts \
+            tests/integration/api-web/api/modules/creator/studio-crdt.service.test.ts \
+            tests/integration/api-web/api/modules/creator/studio-live.protocol.test.ts \
+            tests/integration/api-web/api/modules/creator/studio-live.gateway.test.ts \
+            2>&1 | tee "$RUNNER_TEMP/studio-material-morphology/material-tests.log"
       - name: Audit public catalogue consistency
         run: pnpm exec tsx scripts/audit-studio-brush-quality-portfolio.mts
       - name: AWS Ubuntu 패키지 다운로드에 공식 HTTPS 미러 우선 사용
@@ -685,7 +705,13 @@ jobs:
           path: ~/.cache/ms-playwright
           key: ${{ runner.os }}-${{ runner.arch }}-playwright-${{ hashFiles('pnpm-lock.yaml') }}
       - name: Install Chromium
-        run: pnpm exec playwright install --with-deps chromium
+        shell: bash
+        run: |
+          if [[ "${{ steps.playwright-cache.outputs.cache-hit }}" == "true" ]]; then
+            pnpm exec playwright install-deps chromium
+          else
+            pnpm exec playwright install --with-deps chromium
+          fi
       - name: Save Playwright browser cache on main
         if: github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.playwright-cache.outputs.cache-hit != 'true'
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6

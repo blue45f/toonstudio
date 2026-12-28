@@ -169,20 +169,15 @@ test("Core production build는 사용하지 않는 웹 타입 체크포인트를
   assert.match(build, /pnpm --filter @webtoon-nest\/api build && test -s apps\/api\/dist\/apps\/api\/src\/main\.js && node --check apps\/api\/dist\/apps\/api\/src\/main\.js && pnpm run build:bundle && pnpm run check:studio-bundle && pnpm run check:product-tour-remotion-chunks && test -s dist\/\.vite\/manifest\.json/u);
 });
 
-test("수동 하네스·보조 빌드의 체크포인트는 읽기 전용으로 복원한다", () => {
+test("수동 하네스·보조 빌드는 저장소가 없는 죽은 typecheck-shards 체크포인트 캐시를 복원하지 않는다", () => {
   const ci = workflows["ci.yml"];
   const staticJob = jobBlock(ci, "static");
-  const harnessKeyIndex = staticJob.indexOf("node scripts/typecheck-shards.mjs --print-cache-key");
-  const harnessRestoreIndex = staticJob.indexOf("id: typecheck-shards-cache\n        uses: actions/cache/restore@");
-  const harnessRunIndex = staticJob.indexOf("name: 수동 후보의 전체 하네스 검증");
-  assert.ok(harnessKeyIndex >= 0 && harnessRestoreIndex > harnessKeyIndex && harnessRestoreIndex < harnessRunIndex);
-  assert.doesNotMatch(staticJob, /uses: actions\/cache\/save@|uses: actions\/cache@/u);
+  assert.doesNotMatch(staticJob, /core-typecheck-shards-v1|typecheck-shards-cache|typecheck-shards-key|node_modules\/\.cache\/typecheck-shards\/report\.json/u);
+  assert.doesNotMatch(staticJob, /uses: actions\/cache\/(?:save|restore)@|uses: actions\/cache@/u);
 
   for (const filename of TYPECHECK_CACHE_CONSUMER_WORKFLOWS) {
     const text = workflows[filename];
-    assert.ok(text.includes("node scripts/typecheck-shards.mjs --print-cache-key"), `${filename}: 캐시 키 계산 누락`);
-    assert.match(text, /uses: actions\/cache\/restore@[0-9a-f]{40}/u, `${filename}: 체크포인트 복원 누락`);
-    assert.ok(text.includes("path: node_modules/.cache/typecheck-shards/report.json"), `${filename}: 체크포인트 경로 누락`);
+    assert.doesNotMatch(text, /core-typecheck-shards-v1|typecheck-shards-key|typecheck-shards\.mjs --print-cache-key|node_modules\/\.cache\/typecheck-shards\/report\.json/u, `${filename}: 미저장 typecheck-shards 캐시 복원 제거 누락`);
   }
 });
 
