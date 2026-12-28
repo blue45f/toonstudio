@@ -894,13 +894,8 @@ jobs:
             smoke_args+=(--prev-worker-version "$PREV_WORKER_VERSION")
           fi
           prev_tag="${PREV_API_IMAGE##*:}"
-          case "$prev_tag" in
-            *-rust-standalone) prev_sha="${prev_tag%-rust-standalone}" ;;
-            *-rust-pg17) prev_sha="${prev_tag%-rust-pg17}" ;;
-            *) prev_sha="$prev_tag" ;;
-          esac
-          if [[ "$prev_sha" =~ ^[0-9a-f]{40}$ ]]; then
-            smoke_args+=(--prev-api-sha "$prev_sha")
+          if [[ "$prev_tag" =~ ^[0-9a-f]{40}(-(rust-standalone|rust-pg17))?$ ]]; then
+            smoke_args+=(--prev-api-sha "$prev_tag")
           fi
           node scripts/verify-production-post-deploy-smoke.mjs "${smoke_args[@]}"
 
