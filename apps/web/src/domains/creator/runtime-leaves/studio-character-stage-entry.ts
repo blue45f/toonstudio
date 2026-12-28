@@ -13,6 +13,7 @@ import { isEffectivelyLocked } from "../layer/layers";
 import { isStudioFloorPropEntry } from "../contracts/studio-floor-prop";
 
 import type { StudioBg3dSceneDocument } from "../bg3d/studio-bg3d-scene-document";
+import type { StudioBackground3DProps } from "../bg3d/StudioBackground3DTypes";
 import type { StudioVrmInsertHandler } from "../scene-3d/studio-3d-insert-controller";
 import type { El } from "../studio-element-model";
 import type { PageState } from "../project/page-state";
@@ -98,6 +99,19 @@ interface StageTransfer extends StudioCharacterStageEntry {
   readonly scope: string;
   readonly target: ReturnType<typeof selectedCharacterStage>;
   readonly elementId?: string;
+}
+
+/** 전달한 요청의 원본이나 권한이 사라지면 같은 창에서 다시 배치하지 않는다. 첫 로딩 중에는 전달한 요청이 없다. */
+export function useStudioFloorPropTransfer(props: Pick<StudioBackground3DProps, "entryFloorProp" | "floorPropDraftId">) {
+  const { entryFloorProp, floorPropDraftId } = props;
+  const delivered = useRef<typeof entryFloorProp>(undefined);
+  useLayoutEffect(() => {
+    const previous = delivered.current;
+    delivered.current = entryFloorProp;
+    // 사용자가 직접 마친 요청은 초안 키가 남는다. 무효화된 요청만 원래의 소유자 검사로 종료한다.
+    if (!entryFloorProp && !floorPropDraftId) previous?.onConsumed();
+  }, [entryFloorProp, floorPropDraftId]);
+  return props;
 }
 
 /** 원고가 승인한 삽입 한 건만, 요청한 편집 세션에서 한 번 소비한다. */

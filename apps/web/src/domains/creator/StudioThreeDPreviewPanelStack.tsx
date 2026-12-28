@@ -1,5 +1,5 @@
 import { studioCutVrmDocumentScope, studioTeamCutVrmDocumentScope } from "./workspace/shared-3d-scene-runtime";
-import { matchesCharacterStageSession, useStudioCharacterStageEntry } from "./runtime-leaves/studio-character-stage-entry";
+import { matchesCharacterStageSession, useStudioCharacterStageEntry, useStudioFloorPropTransfer } from "./runtime-leaves/studio-character-stage-entry";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { studioPageCanvasSize } from "./canvas/studio-page-canvas-size";
 import { panelStatusText } from "./status-i18n/studio-panel-primary-status-i18n-core";
@@ -485,6 +485,7 @@ export const StudioThreeDPreviewPanelStack = memo(function StudioThreeDPreviewPa
   const transferFailed = transferring && (stageLoadFailed || (shared3dSessionModules !== null
     && !matchesCharacterStageSession(shared3dSceneSession, shared3dStageResolution, enteringElementId)));
   const transferLoading = transferring && !stageLoadFailed && !shared3dSessionModules;
+  const floorProp = useStudioFloorPropTransfer(transferFailed || transferLoading ? {} : stage.floorPropProps(shared3dSceneSession, canEditSource));
   const closeBackground = () => {
     if (!stage.isBackgroundCurrent()) return;
     stage.dismiss();
@@ -506,7 +507,7 @@ export const StudioThreeDPreviewPanelStack = memo(function StudioThreeDPreviewPa
       cutTeamDocument={cutTeamDocument} cutWorkId={cutWorkScope?.authorized ? cutWorkScope.workId : undefined} cutDocumentKey={cutWorkScope && activePageId ? studioTeamCutVrmDocumentScope(cutWorkScope.workId, activePageId) : studioCutVrmDocumentScope(cutDocumentKey, activePageId)}
       onEditStageCharacter={canEditSource ? stage.editOriginal : undefined}
       sharedSceneSession={shared3dSceneSession}
-      {...stage.floorPropProps(shared3dSceneSession, canEditSource)}
+      {...floorProp}
       sharedStageResolution={masterEditMode ? undefined : shared3dStageResolution}
       sharedStageSessionScopeKey={sharedStageSessionScopeKey}
       sharedCharactersLinkedToOtherBackgroundCount={sharedCharactersLinkedToOtherBackgroundCount}
