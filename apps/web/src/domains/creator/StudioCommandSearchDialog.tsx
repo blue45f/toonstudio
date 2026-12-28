@@ -15,34 +15,28 @@ import "@/shared/components/command-palette-motion.css";
 
 import { STUDIO_ICON_SIZE, STUDIO_ICON_STROKE, studioChromeIconClass } from "./workspace/chrome-ui";
 import { StudioCommandSearchBeginnerGuide } from "./planning/StudioCommandSearchBeginnerGuide";
+import { StudioCommandSearchOptionUnavailableMeta, StudioCommandSearchUnavailableCallout } from "./planning/StudioCommandSearchUnavailableGuidance";
 import {
-  StudioCommandSearchOptionUnavailableMeta,
-  StudioCommandSearchUnavailableCallout,
-} from "./planning/StudioCommandSearchUnavailableGuidance";
-import {
-  executeStudioSearchAlternative,
-  resolveStudioSearchEntryUnavailability,
-  type StudioSearchAlternativeIntent,
-  type StudioSearchUnavailabilityGuidance,
+  executeStudioSearchAlternative, resolveStudioSearchEntryUnavailability,
+  type StudioSearchAlternativeIntent, type StudioSearchUnavailabilityGuidance,
 } from "./planning/studio-command-search-unavailability";
 import { useStudioSearchCommandBindings, useStudioSearchIndex } from "./planning/studio-command-search-bindings";
 import type { StudioCommandExecutionBinding } from "./hardware/command-execution-registry";
-import { searchStudio } from "./studio-command-search";
+import {
+  STUDIO_SEARCH_SECTION_LABELS, STUDIO_SEARCH_SECTION_ORDER, searchStudio,
+  type StudioSearchEntry, type StudioSearchIndex, type StudioSearchKind, type StudioSearchOutcome, type StudioSearchResult,
+} from "./studio-command-search";
 import { getStudioShortcuts, studioShortcutFor, subscribeStudioShortcuts } from "./shortcuts/studio-command-shortcut";
-import { studioSearchCopy, studioSearchEntryName } from "./planning/studio-command-search-copy";
+import { studioSearchCopy, type StudioSearchBilingual } from "./planning/studio-command-search-copy";
+import {
+  StudioCommandLauncherChips, StudioCommandShortcutBadge,
+  type StudioCommandRecentItem, type StudioCommandStageId,
+} from "./StudioCommandLauncherChips";
 import { handleStudioCommandSearchScopeKey } from "./planning/studio-command-search-scope-keyboard";
 import {
-  STUDIO_COMMAND_SEARCH_SCOPE_KINDS,
-  STUDIO_COMMAND_SEARCH_SCOPE_LABELS,
-  STUDIO_COMMAND_SEARCH_SCOPES,
+  STUDIO_COMMAND_SEARCH_SCOPE_KINDS, STUDIO_COMMAND_SEARCH_SCOPE_LABELS, STUDIO_COMMAND_SEARCH_SCOPES,
   type StudioCommandSearchScope,
 } from "./hardware/command-search-scope";
-
-import type {
-  StudioSearchEntry,
-  StudioSearchOutcome,
-  StudioSearchResult,
-} from "./studio-command-search";
 import type { StudioInspectorFocusTarget } from "./studio-inspector-focus";
 import type { StudioInspectorRoute } from "./studio-inspector-layout";
 import type { StudioInspectorActionContext } from "./inspector/studio-inspector-actions";
@@ -101,13 +95,7 @@ function resultKey(result: StudioSearchResult): string {
  * 조용히 no-op 이었다. 그래서 이 모듈은 능력을 먼저 계산하고 배지·푸터·비활성
  * 표시를 전부 그 계산에서 파생시킨다 — **배선이 없으면 광고도 없다.**
  */
-export type StudioCommandSearchActionKind =
-  | "execute"
-  | "inspector"
-  | "palette"
-  | "tutorial"
-  | "help"
-  | "none";
+export type StudioCommandSearchActionKind = "execute" | "inspector" | "palette" | "tutorial" | "help" | "none";
 
 export interface StudioCommandSearchAction {
   kind: StudioCommandSearchActionKind;
@@ -119,39 +107,28 @@ export interface StudioCommandSearchAction {
 
 /** 소비자가 실제로 넘겨 준 핸들러 집합. */
 export interface StudioCommandSearchHandlerAvailability {
-  inspector: boolean;
-  palette: boolean;
-  tutorial: boolean;
-  help: boolean;
+  inspector: boolean; palette: boolean; tutorial: boolean; help: boolean;
 }
 
-const noAction = (): StudioCommandSearchAction =>
-  Object.freeze({
-    kind: "none",
-    badge: "열 수 없음",
-    hint: r4CreatorStatusText("r4cat1.creator.commandSearch.noActionHint", "이 항목은 아직 검색에서 열 수 없어요"),
-  });
+const noAction = (): StudioCommandSearchAction => Object.freeze({
+  kind: "none",
+  badge: "열 수 없음",
+  hint: r4CreatorStatusText("r4cat1.creator.commandSearch.noActionHint", "이 항목은 아직 검색에서 열 수 없어요"),
+});
 
 const SELECTION_REQUIRED_ACTION: StudioCommandSearchAction = Object.freeze({
-  kind: "none",
-  badge: "선택 필요",
-  hint: "캔버스에서 요소를 먼저 선택하세요",
+  kind: "none", badge: "선택 필요", hint: "캔버스에서 요소를 먼저 선택하세요",
 });
 
 function studioCommandSearchAction(
   entry: StudioSearchEntry,
   available: StudioCommandSearchHandlerAvailability,
-  inspectorContext: StudioInspectorActionContext | undefined,
+  _inspectorContext: StudioInspectorActionContext | undefined,
   commandBindings: ReadonlyMap<string, StudioCommandExecutionBinding>,
   unavailability: StudioSearchUnavailabilityGuidance | null,
 ): StudioCommandSearchAction {
   if (unavailability) {
-    if (unavailability.badge === "선택 필요") {
-      return {
-        ...SELECTION_REQUIRED_ACTION,
-        hint: unavailability.footerHint,
-      };
-    }
+    if (unavailability.badge === "선택 필요") return { ...SELECTION_REQUIRED_ACTION, hint: unavailability.footerHint };
     if (unavailability.badge === "사용 불가") {
       return {
         kind: "none",
@@ -163,61 +140,30 @@ function studioCommandSearchAction(
   }
   const target = entry.target;
   switch (target.type) {
-    case "inspector":
-      return available.inspector
-        ? { kind: "inspector", badge: "이동", hint: "인스펙터로 이동" }
-        : noAction();
-    case "palette":
-      return available.palette
-        ? { kind: "palette", badge: "펼치기", hint: "팔레트 펼치기" }
-        : noAction();
-    case "tutorial":
-      return available.tutorial
-        ? { kind: "tutorial", badge: "튜토리얼", hint: "튜토리얼 열기" }
-        : noAction();
+    case "inspector": return available.inspector ? { kind: "inspector", badge: "이동", hint: "인스펙터로 이동" } : noAction();
+    case "palette": return available.palette ? { kind: "palette", badge: "펼치기", hint: "팔레트 펼치기" } : noAction();
+    case "tutorial": return available.tutorial ? { kind: "tutorial", badge: "튜토리얼", hint: "튜토리얼 열기" } : noAction();
     case "command": {
       const binding = commandBindings.get(target.commandId);
-      if (binding && !binding.disabled) {
-        return { kind: "execute", badge: "실행", hint: "명령 실행" };
-      }
-      return available.help
-        ? { kind: "help", badge: "도움말", hint: "도움말 열기" }
-        : noAction();
+      if (binding && !binding.disabled) return { kind: "execute", badge: "실행", hint: "명령 실행" };
+      return available.help ? { kind: "help", badge: "도움말", hint: "도움말 열기" } : noAction();
     }
-    default:
-      return noAction();
+    default: return noAction();
   }
 }
 
-const ACTION_ICON: Readonly<
-  Record<StudioCommandSearchActionKind, typeof ChevronRight>
-> = Object.freeze({
-  execute: Play,
-  inspector: ChevronRight,
-  palette: ChevronRight,
-  tutorial: ChevronRight,
-  help: HelpCircle,
-  none: Ban,
+const ACTION_ICON: Readonly<Record<StudioCommandSearchActionKind, typeof ChevronRight>> = Object.freeze({
+  execute: Play, inspector: ChevronRight, palette: ChevronRight, tutorial: ChevronRight, help: HelpCircle, none: Ban,
+});
+
+const VENDOR_LABEL: Readonly<Record<string, string>> = Object.freeze({
+  csp: "Clip Studio", photoshop: "Photoshop", sketchup: "SketchUp", krita: "Krita", procreate: "Procreate",
 });
 
 function matchNote(result: StudioSearchResult, otherName: string): string | null {
-  if (result.matchedAlias) {
-    const vendor = result.matchedAlias.vendor;
-    const vendorLabel =
-      vendor === "csp"
-        ? "Clip Studio"
-        : vendor === "photoshop"
-          ? "Photoshop"
-          : vendor === "sketchup"
-            ? "SketchUp"
-            : vendor === "krita"
-              ? "Krita"
-              : vendor === "procreate"
-                ? "Procreate"
-                : otherName;
-    return `${vendorLabel} "${result.matchedAlias.term}"`;
-  }
-  return null;
+  if (!result.matchedAlias) return null;
+  const vendorLabel = VENDOR_LABEL[result.matchedAlias.vendor] ?? otherName;
+  return `${vendorLabel} "${result.matchedAlias.term}"`;
 }
 
 const VENDOR_PILL_TONE: Readonly<Record<string, string>> = Object.freeze({
@@ -227,58 +173,102 @@ const VENDOR_PILL_TONE: Readonly<Record<string, string>> = Object.freeze({
   procreate: "border-good/45 bg-good-soft text-good",
 });
 
+const STAGE_ENTRY_IDS: Readonly<Record<Exclude<StudioCommandStageId, "all">, readonly string[]>> = Object.freeze({
+  draw: ["tool.pen", "tool.eraser", "tool.fill", "property.stroke-stabilization", "panel.brush-studio", "property.color-fill-assist", "view.symmetry-guide", "view.flip-horizontal"],
+  layer: ["layer.new-raster", "panel.layer-list", "property.layer-mask", "layer.clipping-mask", "property.blend-mode", "property.opacity", "layer.duplicate", "layer.merge-down"],
+  balloon: ["text.add-balloon", "tool.lettering", "insert.text", "section.element.bubble", "section.element.typography-appearance", "text.dialogue-batch", "text.dialogue-translate", "insert.cut-tools"],
+  export: ["file.save-draft", "file.export", "file.publish-preflight", "file.publish-package", "file.rights-manifest", "file.checkpoints", "inspector.publish", "comic.scroll-preview"],
+});
+
+const PLAIN_KOREAN_ENTRY_LABELS: Readonly<Record<string, string>> = Object.freeze({
+  "ai.assist": "AI 작업 보조", "canvas.apply-webtoon-canvas": "웹툰 세로 규격 (800×8000)",
+  "comic.ai-super-suite": "AI 웹툰 제작 도구 모음", "comic.writer-room": "대본 작성실",
+  "file.export-backup": "작업 백업 저장 (.json)", "file.import-interchange": "외부 작업 파일 가져오기…",
+  "file.import-psd": "PSD 파일 가져오기…", "file.publish-package": "출고용 패키지 만들기",
+  "file.publish-preflight": "출고 전 규격 점검", "file.rights-manifest": "소재 저작권·출처 표",
+  "filter.jpeg-artifact-reduction": "사진 압축 깨짐 정리", "filter.rgb-noise": "색상 점 노이즈",
+  "filter.scanline": "브라운관 주사선 효과", "help.terminology-search": "다른 그림 앱 용어 찾기",
+  "insert.sculpt-3d": "3D 입체 조형", "section.element.bubble": "말풍선 모양·꼬리",
+  "section.element.typography-appearance": "글자 외곽선·그림자",
+  "text.localization-qa": "번역 대사 품질 점검", "tool.lettering": "글자 · 말풍선",
+  "tutorial.ai-assist": "AI 작업 보조", "view.canvas-rulers": "캔버스 눈금자 (px)",
+  "view.floating-layout": "떠 있는 창 · 배치 설정", "window.quick-hud": "빠른 동작 창",
+});
+
+const studioCommandDisplayLabel = (bt: StudioSearchBilingual, entry: Pick<StudioSearchEntry, "id" | "label" | "labelEn">) =>
+  bt(PLAIN_KOREAN_ENTRY_LABELS[entry.id] ?? entry.label, entry.labelEn ?? entry.label);
+
+const MAX_RECENT_COMMANDS = 3;
+let recentCommandIds: readonly string[] = Object.freeze([]);
+const recentListeners = new Set<() => void>();
+const emitRecent = () => { for (const listener of recentListeners) listener(); };
+const recordRecentStudioCommand = (entryId: string) => {
+  if (!entryId) return;
+  recentCommandIds = Object.freeze([entryId, ...recentCommandIds.filter((id) => id !== entryId)].slice(0, MAX_RECENT_COMMANDS));
+  emitRecent();
+};
+const clearRecentStudioCommands = () => {
+  if (recentCommandIds.length === 0) return;
+  recentCommandIds = Object.freeze([]);
+  emitRecent();
+};
+const subscribeRecentStudioCommands = (listener: () => void) => { recentListeners.add(listener); return () => recentListeners.delete(listener); };
+const getRecentStudioCommandIds = () => recentCommandIds;
+
+function buildStageStudioSearchOutcome(
+  stage: Exclude<StudioCommandStageId, "all">, index: StudioSearchIndex, kinds: readonly StudioSearchKind[] | null,
+): StudioSearchOutcome {
+  const byId = new Map(index.entries.map((entry) => [entry.id, entry]));
+  const byKind = new Map<StudioSearchKind, StudioSearchResult[]>();
+  STAGE_ENTRY_IDS[stage].forEach((entryId, offset) => {
+    const entry = byId.get(entryId);
+    if (!entry || (kinds && !kinds.includes(entry.kind))) return;
+    const row: StudioSearchResult = { entry, score: 100 - offset, matchedOn: "label" };
+    const bucket = byKind.get(entry.kind);
+    if (bucket) bucket.push(row);
+    else byKind.set(entry.kind, [row]);
+  });
+  const sections = STUDIO_SEARCH_SECTION_ORDER.flatMap((kind) => {
+    const results = byKind.get(kind);
+    return results?.length ? [{ kind, label: STUDIO_SEARCH_SECTION_LABELS[kind], results, matched: results.length, truncated: false }] : [];
+  });
+  const totalShown = sections.reduce((sum, section) => sum + section.results.length, 0);
+  return { query: "", sections, totalShown, totalMatched: totalShown, truncated: false };
+}
+
 export function StudioCommandSearchDialog({
-  open,
-  onClose,
-  onNavigateInspector,
-  onOpenTutorial,
-  onExpandPalette,
-  onOpenHelp,
-  inspectorContext,
-  initialScope = "all",
-  initialQuery = "",
+  open, onClose, onNavigateInspector, onOpenTutorial, onExpandPalette, onOpenHelp,
+  inspectorContext, initialScope = "all", initialQuery = "",
 }: StudioCommandSearchDialogProps) {
-  const titleId = useId();
-  const inputId = useId();
-  const listboxId = useId();
-  const scopeGroupId = useId();
+  const titleId = useId(), inputId = useId(), listboxId = useId(), scopeGroupId = useId();
   const bt = useBilingual("studio.commandSearch");
   const say = (text: string) => studioSearchCopy(bt, text);
   const [query, setQuery] = useState(initialQuery);
   const [scope, setScope] = useState<StudioCommandSearchScope>(initialScope);
+  const [stage, setStage] = useState<StudioCommandStageId>("all");
   const [activeIndex, setActiveIndex] = useState(0);
   const inputRef = useRef<HTMLInputElement>(null);
   const dialogRef = useRef<HTMLDivElement>(null);
   const imeGuard = usePaletteImeGuard(open);
   const commandExecutionBindings = useStudioSearchCommandBindings();
-
+  const recentCommandIds = useSyncExternalStore(subscribeRecentStudioCommands, getRecentStudioCommandIds, getRecentStudioCommandIds);
   const shortcuts = useSyncExternalStore(subscribeStudioShortcuts, getStudioShortcuts, getStudioShortcuts);
-
   const searchIndex = useStudioSearchIndex(commandExecutionBindings);
   const scopeKinds = STUDIO_COMMAND_SEARCH_SCOPE_KINDS[scope];
+  const emptyQuery = query.trim().length === 0;
   const outcome: StudioSearchOutcome = useMemo(
-    () => searchStudio(query, scopeKinds ? { kinds: scopeKinds } : {}, searchIndex),
-    [query, scopeKinds, searchIndex],
+    () => (emptyQuery && stage !== "all"
+      ? buildStageStudioSearchOutcome(stage, searchIndex, scopeKinds)
+      : searchStudio(query, scopeKinds ? { kinds: scopeKinds } : {}, searchIndex)),
+    [emptyQuery, query, scopeKinds, searchIndex, stage],
   );
-  /**
-   * 좁힌 범위에서 아무것도 안 맞을 때 전체에서는 몇 건이 맞는지 — "현재 패널에는 없지만
-   * 명령에는 있다"를 말해 주지 않으면 좁은 범위가 곧 막다른 길이 된다(감사 §5.5).
-   */
+  /** 좁힌 범위에서 아무것도 안 맞을 때 전체에서는 몇 건이 맞는지 계산한다(감사 §5.5). */
   const fallbackOutcome: StudioSearchOutcome | null = useMemo(
-    () =>
-      scopeKinds && query.trim().length > 0 && outcome.totalMatched === 0
-        ? searchStudio(query, {}, searchIndex)
-        : null,
+    () => (scopeKinds && query.trim().length > 0 && outcome.totalMatched === 0 ? searchStudio(query, {}, searchIndex) : null),
     [outcome.totalMatched, query, scopeKinds, searchIndex],
   );
-
   const available = useMemo<StudioCommandSearchHandlerAvailability>(
-    () => ({
-      inspector: Boolean(onNavigateInspector),
-      palette: Boolean(onExpandPalette),
-      tutorial: Boolean(onOpenTutorial),
-      help: Boolean(onOpenHelp),
-    }),
+    () => ({ inspector: Boolean(onNavigateInspector), palette: Boolean(onExpandPalette), tutorial: Boolean(onOpenTutorial), help: Boolean(onOpenHelp) }),
     [onExpandPalette, onNavigateInspector, onOpenHelp, onOpenTutorial],
   );
 
@@ -291,38 +281,23 @@ export function StudioCommandSearchDialog({
     const groups: {
       section: (typeof outcome.sections)[number];
       rows: readonly {
-        result: StudioSearchResult;
-        index: number;
-        optionId: string;
-        action: StudioCommandSearchAction;
-        unavailability: StudioSearchUnavailabilityGuidance | null;
+        result: StudioSearchResult; index: number; optionId: string;
+        action: StudioCommandSearchAction; unavailability: StudioSearchUnavailabilityGuidance | null;
       }[];
     }[] = [];
     let consumed = 0;
+    const allowHref = typeof window !== "undefined";
     for (const section of outcome.sections) {
       const base = consumed;
       groups.push({
         section,
         rows: section.results.map((result, offset) => {
           const unavailability = resolveStudioSearchEntryUnavailability(
-            result.entry,
-            available,
-            inspectorContext,
-            commandExecutionBindings,
-            { allowNavigationHrefFallback: typeof window !== "undefined" },
+            result.entry, available, inspectorContext, commandExecutionBindings, { allowNavigationHrefFallback: allowHref },
           );
           return {
-            result,
-            index: base + offset,
-            optionId: `${listboxId}-option-${base + offset}`,
-            unavailability,
-            action: studioCommandSearchAction(
-              result.entry,
-              available,
-              inspectorContext,
-              commandExecutionBindings,
-              unavailability,
-            ),
+            result, index: base + offset, optionId: `${listboxId}-option-${base + offset}`, unavailability,
+            action: studioCommandSearchAction(result.entry, available, inspectorContext, commandExecutionBindings, unavailability),
           };
         }),
       });
@@ -336,14 +311,35 @@ export function StudioCommandSearchDialog({
   const calloutRow = activeRow?.unavailability ? activeRow : flat.find((row) => row.unavailability !== null);
   const calloutGuidance = calloutRow?.unavailability ?? null;
 
+  const recentItems = useMemo<readonly StudioCommandRecentItem[]>(() => {
+    if (!emptyQuery || recentCommandIds.length === 0) return [];
+    const byId = new Map(searchIndex.entries.map((entry) => [entry.id, entry]));
+    return recentCommandIds.flatMap((id) => {
+      const entry = byId.get(id);
+      if (!entry) return [];
+      const unavailability = resolveStudioSearchEntryUnavailability(
+        entry, available, inspectorContext, commandExecutionBindings, { allowNavigationHrefFallback: typeof window !== "undefined" },
+      );
+      const action = studioCommandSearchAction(entry, available, inspectorContext, commandExecutionBindings, unavailability);
+      const rawShortcut = studioShortcutFor(entry.id, shortcuts, entry.shortcut);
+      return [{
+        result: { entry, score: 100, matchedOn: "label" },
+        label: studioCommandDisplayLabel(bt, entry),
+        ...(rawShortcut ? { shortcut: studioSearchCopy(bt, rawShortcut) } : {}),
+        inert: action.kind === "none",
+      }];
+    });
+  }, [available, bt, commandExecutionBindings, emptyQuery, inspectorContext, recentCommandIds, searchIndex, shortcuts]);
+
   useEffect(() => {
     setActiveIndex(0);
-  }, [query, scope]);
+  }, [query, scope, stage]);
 
   useEffect(() => {
     if (!open) return;
     setQuery(initialQuery);
     setScope(initialScope);
+    setStage("all");
     const raf = requestAnimationFrame(() => inputRef.current?.focus());
     return () => cancelAnimationFrame(raf);
   }, [initialQuery, initialScope, open]);
@@ -356,89 +352,61 @@ export function StudioCommandSearchDialog({
     node?.scrollIntoView?.({ block: "nearest" });
   }, [activeRow, open]);
 
-  const runAlternative = useCallback(
-    (intent: StudioSearchAlternativeIntent) => {
-      if (!imeGuard.claimExecution()) return;
-      executeStudioSearchAlternative(intent, {
-        commandBindings: commandExecutionBindings,
-        onCloseAction: () => onClose("action"),
-        onNavigateInspector,
-        onExpandPalette,
-        onOpenHelp,
-        onOpenTutorial,
-      });
-    },
-    [commandExecutionBindings, imeGuard, onClose, onExpandPalette, onNavigateInspector, onOpenHelp, onOpenTutorial],
-  );
+  const runAlternative = useCallback((intent: StudioSearchAlternativeIntent) => {
+    if (!imeGuard.claimExecution()) return;
+    executeStudioSearchAlternative(intent, {
+      commandBindings: commandExecutionBindings, onCloseAction: () => onClose("action"),
+      onNavigateInspector, onExpandPalette, onOpenHelp, onOpenTutorial,
+    });
+  }, [commandExecutionBindings, imeGuard, onClose, onExpandPalette, onNavigateInspector, onOpenHelp, onOpenTutorial]);
 
-  const activate = useCallback(
-    (result: StudioSearchResult) => {
-      const target = result.entry.target;
-      const unavailability = resolveStudioSearchEntryUnavailability(
-        result.entry,
-        available,
-        inspectorContext,
-        commandExecutionBindings,
-        { allowNavigationHrefFallback: typeof window !== "undefined" },
-      );
-      const action = studioCommandSearchAction(
-        result.entry,
-        available,
-        inspectorContext,
-        commandExecutionBindings,
-        unavailability,
-      );
-      switch (action.kind) {
-        case "inspector": {
-          if (target.type !== "inspector" || !imeGuard.claimExecution()) return;
-          // 행이 광고한 목적지를 통째로 넘긴다. 서브탭(`image`/`document`)을
-          // 빼면 탭만 맞고 화면은 직전 서브탭에 남는다.
-          const route: StudioInspectorRoute = {
-            primary: target.primary,
-            ...(target.image ? { image: target.image } : {}),
-            ...(target.document ? { document: target.document } : {}),
-          };
-          if (target.focusTarget) onNavigateInspector?.(route, target.focusTarget);
-          else onNavigateInspector?.(route);
-          onClose("action");
-          return;
-        }
-        case "tutorial": {
-          if (target.type !== "tutorial" || !imeGuard.claimExecution()) return;
-          onOpenTutorial?.(target.tutorialId);
-          onClose("action");
-          return;
-        }
-        case "palette": {
-          if (target.type !== "palette" || !imeGuard.claimExecution()) return;
-          onExpandPalette?.(target.paletteId);
-          onClose("action");
-          return;
-        }
-        case "execute": {
-          if (target.type !== "command") return;
-          const binding = commandExecutionBindings.get(target.commandId);
-          if (!binding || binding.disabled || !imeGuard.claimExecution()) return;
-          binding.execute();
-          onClose("action");
-          return;
-        }
-        case "help": {
-          if (target.type !== "command" || !imeGuard.claimExecution()) return;
-          // 도움말 표면도 모달이다. 검색을 열어 둔 채 겹치면 Esc 가 어느 쪽을
-          // 닫는지 알 수 없으므로 검색은 닫고 넘긴다.
-          onOpenHelp?.(result.entry.helpNodeId, target.commandId);
-          onClose("action");
-          return;
-        }
-        default:
-          // 능력이 없는 행. 행 배지와 푸터가 이미 그렇게 말하고 있으므로
-          // 여기서 조용히 아무것도 하지 않는 것이 계약대로다.
-          return;
+  const activate = useCallback((result: StudioSearchResult) => {
+    const target = result.entry.target;
+    const unavailability = resolveStudioSearchEntryUnavailability(
+      result.entry, available, inspectorContext, commandExecutionBindings, { allowNavigationHrefFallback: typeof window !== "undefined" },
+    );
+    const action = studioCommandSearchAction(result.entry, available, inspectorContext, commandExecutionBindings, unavailability);
+    const finishAction = () => { recordRecentStudioCommand(result.entry.id); onClose("action"); };
+    switch (action.kind) {
+      case "inspector": {
+        if (target.type !== "inspector" || !imeGuard.claimExecution()) return;
+        const route: StudioInspectorRoute = {
+          primary: target.primary,
+          ...(target.image ? { image: target.image } : {}),
+          ...(target.document ? { document: target.document } : {}),
+        };
+        if (target.focusTarget) onNavigateInspector?.(route, target.focusTarget);
+        else onNavigateInspector?.(route);
+        finishAction();
+        return;
       }
-    },
-    [available, commandExecutionBindings, imeGuard, inspectorContext, onClose, onExpandPalette, onNavigateInspector, onOpenHelp, onOpenTutorial],
-  );
+      case "tutorial":
+        if (target.type !== "tutorial" || !imeGuard.claimExecution()) return;
+        onOpenTutorial?.(target.tutorialId);
+        finishAction();
+        return;
+      case "palette":
+        if (target.type !== "palette" || !imeGuard.claimExecution()) return;
+        onExpandPalette?.(target.paletteId);
+        finishAction();
+        return;
+      case "execute": {
+        if (target.type !== "command") return;
+        const binding = commandExecutionBindings.get(target.commandId);
+        if (!binding || binding.disabled || !imeGuard.claimExecution()) return;
+        binding.execute();
+        finishAction();
+        return;
+      }
+      case "help":
+        if (target.type !== "command" || !imeGuard.claimExecution()) return;
+        onOpenHelp?.(result.entry.helpNodeId, target.commandId);
+        finishAction();
+        return;
+      default:
+        return;
+    }
+  }, [available, commandExecutionBindings, imeGuard, inspectorContext, onClose, onExpandPalette, onNavigateInspector, onOpenHelp, onOpenTutorial]);
 
   const onKeyDown = useCallback(
     (event: KeyboardEvent) => {
@@ -455,6 +423,7 @@ export function StudioCommandSearchDialog({
       if (event.key === "ArrowDown" || event.key === "ArrowUp") {
         event.preventDefault();
         if (flat.length === 0) return;
+        if (document.activeElement !== inputRef.current) inputRef.current?.focus();
         setActiveIndex((previous) => {
           const step = event.key === "ArrowDown" ? 1 : -1;
           return (previous + step + flat.length) % flat.length;
@@ -548,15 +517,8 @@ export function StudioCommandSearchDialog({
         className="flex max-h-[70dvh] w-full max-w-xl flex-col overflow-hidden rounded-2xl border border-line-strong bg-panel shadow-2xl"
       >
         <div className="flex items-center gap-2 border-b border-line px-3">
-          <Search
-            size={STUDIO_ICON_SIZE.context}
-            strokeWidth={STUDIO_ICON_STROKE}
-            aria-hidden
-            className={studioChromeIconClass({ tone: "muted" })}
-          />
-          <h2 id={titleId} className="sr-only">
-            {say("기능·설정 찾기")}
-          </h2>
+          <Search size={STUDIO_ICON_SIZE.context} strokeWidth={STUDIO_ICON_STROKE} aria-hidden className={studioChromeIconClass({ tone: "muted" })} />
+          <h2 id={titleId} className="sr-only">{say("기능·설정 찾기")}</h2>
           <input
             ref={inputRef}
             id={inputId}
@@ -566,9 +528,7 @@ export function StudioCommandSearchDialog({
             aria-autocomplete="list"
             aria-expanded={hasResults}
             aria-controls={listboxId}
-            {...(activeRow
-              ? { "aria-activedescendant": activeRow.optionId }
-              : {})}
+            {...(activeRow ? { "aria-activedescendant": activeRow.optionId } : {})}
             value={query}
             autoComplete="off"
             onChange={(event) => setQuery(event.currentTarget.value)}
@@ -581,12 +541,7 @@ export function StudioCommandSearchDialog({
             title={say("닫기 (Esc)")}
             className="flex size-11 shrink-0 items-center justify-center rounded-lg text-fg-3 transition-colors hover:bg-raised hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
           >
-            <X
-              size={STUDIO_ICON_SIZE.context}
-              strokeWidth={STUDIO_ICON_STROKE}
-              aria-hidden
-              className={studioChromeIconClass({ tone: "default" })}
-            />
+            <X size={STUDIO_ICON_SIZE.context} strokeWidth={STUDIO_ICON_STROKE} aria-hidden className={studioChromeIconClass({ tone: "default" })} />
             <span className="sr-only">{say("검색 닫기")}</span>
           </button>
         </div>
@@ -622,23 +577,32 @@ export function StudioCommandSearchDialog({
         </div>
 
         <p role="status" aria-live="polite" className="sr-only">
-          {query.trim().length === 0
+          {emptyQuery && stage === "all"
             ? say("검색어를 입력하세요.")
             : formatI18nTemplate(say("{total}개 중 {shown}개를 보여 줘요."), { total: outcome.totalMatched, shown: outcome.totalShown })}
         </p>
 
         <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-2">
-          {query.trim().length === 0 ? (
+          {emptyQuery ? (
             <>
-              <p className="px-2 py-3 text-xs leading-relaxed text-fg-3">
-                {bt("다른 그림 프로그램에서 쓰던 이름으로 찾아도 돼요.", "Names from other drawing apps work too.")}
-              </p>
-              <StudioCommandSearchBeginnerGuide
-                onPickQuery={(next) => {
-                  setQuery(next);
-                  inputRef.current?.focus();
-                }}
+              <StudioCommandLauncherChips
+                stage={stage}
+                onSelectStage={setStage}
+                recentItems={recentItems}
+                onActivateRecent={activate}
+                onClearRecent={clearRecentStudioCommands}
+                emptyStageInScope={stage !== "all" && outcome.sections.length === 0}
+                canWidenScope={Boolean(scopeKinds)}
+                onWidenScope={() => setScope("all")}
               />
+              {stage === "all" ? (
+                <StudioCommandSearchBeginnerGuide
+                  onPickQuery={(next) => {
+                    setQuery(next);
+                    inputRef.current?.focus();
+                  }}
+                />
+              ) : null}
             </>
           ) : outcome.sections.length === 0 ? (
             <div className="px-2 py-6 text-center text-xs text-fg-3">
@@ -720,8 +684,8 @@ export function StudioCommandSearchDialog({
                               {/* 글자를 크게 키우면 배지가 아래 줄로 내려가 위치와 이유가 잘리지 않는다. */}
                               <span className="min-w-[min(100%,10rem)] flex-1">
                                 <span className="flex flex-wrap items-center gap-1.5">
-                                  <span className="truncate text-sm text-fg break-keep">
-                                    {studioSearchEntryName(bt, result.entry)}
+                                  <span className="truncate text-sm text-fg [word-break:keep-all]">
+                                    {studioCommandDisplayLabel(bt, result.entry)}
                                   </span>
                                   {note && result.matchedAlias ? (
                                     <span className={`inline-flex max-w-full items-center rounded-full border px-1.5 py-px text-xs font-semibold break-keep ${VENDOR_PILL_TONE[result.matchedAlias.vendor] ?? "border-line bg-card text-fg-2"}`}>
@@ -740,20 +704,11 @@ export function StudioCommandSearchDialog({
                                 ) : null}
                               </span>
                               <span className="flex shrink-0 items-center gap-1.5">
-                                {shortcut ? (
-                                  <kbd className="rounded border border-line bg-card px-1.5 py-px text-xs text-fg-3">
-                                    {say(shortcut)}
-                                  </kbd>
-                                ) : null}
-                                <span className="rounded-full border border-line px-1.5 py-px text-xs text-fg-3">
+                                {shortcut ? <StudioCommandShortcutBadge shortcut={say(shortcut)} /> : null}
+                                <span className="rounded-full border border-line px-1.5 py-px text-xs text-fg-3 [word-break:keep-all]">
                                   {say(action.badge)}
                                 </span>
-                                <ActionIcon
-                                  size={STUDIO_ICON_SIZE.subtab}
-                                  strokeWidth={STUDIO_ICON_STROKE}
-                                  aria-hidden
-                                  className={studioChromeIconClass({ tone: "muted" })}
-                                />
+                                <ActionIcon size={STUDIO_ICON_SIZE.subtab} strokeWidth={STUDIO_ICON_STROKE} aria-hidden className={studioChromeIconClass({ tone: "muted" })} />
                               </span>
                             </button>
                           </li>
@@ -767,7 +722,7 @@ export function StudioCommandSearchDialog({
           {calloutRow && calloutGuidance ? (
             <StudioCommandSearchUnavailableCallout
               guidance={calloutGuidance}
-              entryName={studioSearchEntryName(bt, calloutRow.result.entry)}
+              entryName={studioCommandDisplayLabel(bt, calloutRow.result.entry)}
               onRunAlternative={runAlternative}
             />
           ) : null}
