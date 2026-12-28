@@ -169,7 +169,7 @@ pub(crate) fn begin(req: &HttpRequest, started: Instant) -> Guard {
         };
         let key = Key {
             method,
-            path: routes::template(&req.path),
+            path: routes::template(method, &req.normalized_lower_path, &req.raw_target),
             lane: "rust",
             status: 0,
         };
