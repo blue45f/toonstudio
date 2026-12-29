@@ -16,10 +16,10 @@ runs:
     - name: Install browser dependencies
       run: pnpm exec playwright install-deps chromium firefox webkit
       shell: bash
-    - name: Synthetic camera lifecycle and joint locks
+    - name: Synthetic and Chromium native-device camera lifecycle
       env:
         STUDIO_WEBCAM_Y4M: ""
-      run: pnpm exec playwright test --config config/playwright/playwright.studio-webcam.config.ts --project=chromium --project=firefox --project=webkit --grep-invert @soak
+      run: pnpm exec playwright test --config config/playwright/playwright.studio-webcam.config.ts --project=chromium --project=firefox --project=webkit --project=chromium-native-camera --grep-invert @soak
       shell: bash
     - name: Save shared browser cache after validation
       if: github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.playwright-cache.outputs.cache-hit != 'true'

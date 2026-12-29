@@ -4,7 +4,7 @@ import { createRoot } from "react-dom/client";
 import { BlinkStabilizer } from "@/domains/creator/vrm/studio-vrm-blink-stabilizer";
 import { createChannelSmoother, DEFAULT_TRACKING_OPTIONS } from "@/domains/creator/vrm/studio-vrm-webcam-tracking";
 import { useStudioVrmCameraPermission } from "@/domains/creator/vrm/use-studio-vrm-camera-permission";
-import { useStudioVrmWebcamSession, type StudioVrmWebcamSessionContext } from "@/domains/creator/vrm/use-studio-vrm-webcam-session";
+import { useStudioVrmWebcamOwner, useStudioVrmWebcamSession, type StudioVrmWebcamSessionContext } from "@/domains/creator/vrm/use-studio-vrm-webcam-session";
 
 const ignore = () => undefined;
 const ref = <T,>(current: T) => ({ current });
@@ -37,6 +37,8 @@ function Webcam() {
   const [permission, setPermission] = useState<PermissionState | "unsupported">("prompt");
   const [error, setError] = useState<string | null>(null);
   const [locked, setLocked] = useState(false);
+  const [model, setModel] = useState<object>(() => ({}));
+  useStudioVrmWebcamOwner(model, setActive, ignore);
   useStudioVrmCameraPermission(active, setPermission);
   const { bodyDetected, handDetected } = useStudioVrmWebcamSession({
     ...refs, webcamActive: active, setWebcamActive: setActive, setWebcamError: setError,
@@ -48,13 +50,13 @@ function Webcam() {
       refs.documentLockedBonesRef.current = locked ? [] : ["leftIndexProximal"];
       setLocked(!locked);
     }}>잠금</button>
+    <button onClick={() => setModel({})}>모델 교체</button>
     <button onClick={() => root.unmount()}>닫기</button>
     <output>{permission}</output><div role="alert">{error}</div>
     <video muted aria-label="가상 카메라 미리보기" width="300" ref={refs.videoRef} data-body={bodyDetected} data-hand={handDetected} />
   </>;
 }
 
-if (!("camera" in window)) throw new Error("가상 카메라를 먼저 준비하세요.");
 const container = document.getElementById("root");
 if (!container) throw new Error("웹캠 검사 화면이 없습니다.");
 const root = createRoot(container);
