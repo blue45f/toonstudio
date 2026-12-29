@@ -385,10 +385,16 @@ function rsRemainder(data: readonly number[], ecLen: number): number[] {
   return rem;
 }
 
+const QR_MAX_PAYLOAD_BYTES = 134;
+
 function encodeQrMatrixIso18004(text: string): { readonly size: number; readonly modules: readonly Uint8Array[] } {
-  let payload = new TextEncoder().encode(text);
-  if (payload.length > 134) payload = payload.subarray(0, 134);
-  const spec = QR_VER_SPECS.find((s) => payload.length + 2 <= s.dataCw) ?? QR_VER_SPECS[QR_VER_SPECS.length - 1]!;
+  const payload = new TextEncoder().encode(text);
+  if (payload.length > QR_MAX_PAYLOAD_BYTES) {
+    throw new RangeError(
+      `QR 초대 URL이 최대 길이(${QR_MAX_PAYLOAD_BYTES}바이트)를 초과했어요 (${payload.length}바이트).`,
+    );
+  }
+  const spec = QR_VER_SPECS.find((s) => payload.length + 2 <= s.dataCw)!;
   const bits: number[] = [0, 1, 0, 0]; // Byte mode indicator (0100)
   for (let b = 7; b >= 0; b -= 1) bits.push((payload.length >> b) & 1);
   for (const byte of payload) for (let b = 7; b >= 0; b -= 1) bits.push((byte >> b) & 1);
@@ -461,9 +467,9 @@ export function buildCollaborationQrInviteSvg(input: CollaborationQrInviteInput)
   const safeRole = escapeXml(input.roleLabelKo);
   const urlPreview = escapeXml(cleanUrl.length > 42 ? `${cleanUrl.slice(0, 39)}...` : cleanUrl);
   const { size: grid, modules } = encodeQrMatrixIso18004(cleanUrl);
-  const qrBoxPx = 154;
+  const qrBoxPx = 144;
   const cell = Number((qrBoxPx / grid).toFixed(3));
-  const [originX, originY] = [Number((160 - (cell * grid) / 2).toFixed(2)), Number((149.5 - (cell * grid) / 2).toFixed(2))];
+  const [originX, originY] = [Number((160 - (cell * grid) / 2).toFixed(2)), Number((158 - (cell * grid) / 2).toFixed(2))];
   const isFinderCell = (r: number, c: number) => (r < 7 && c < 7) || (r < 7 && c >= grid - 7) || (r >= grid - 7 && c < 7);
   let dataPath = "";
   for (let r = 0; r < grid; r += 1) {
@@ -486,12 +492,12 @@ export function buildCollaborationQrInviteSvg(input: CollaborationQrInviteInput)
     + `<title>${safeTitle} - ${safeRole}</title>`
     + `<rect x="4" y="4" width="312" height="312" rx="16" fill="#FAF8F3" stroke="#D9D4C7" stroke-width="2"/>`
     + `<text x="24" y="34" font-family="Pretendard,-apple-system,sans-serif" font-size="15" font-weight="700" fill="#1C2420">${safeTitle}</text>`
-    + `<rect x="24" y="44" width="84" height="22" rx="11" fill="${badgeFill}" stroke="#1F4435" stroke-width="1"/>`
-    + `<text x="66" y="59" text-anchor="middle" font-family="Pretendard,-apple-system,sans-serif" font-size="11" font-weight="600" fill="${badgeText}">${safeRole}</text>`
-    + `<rect x="74" y="64" width="171" height="171" rx="10" fill="#FFFFFF" stroke="#D9D4C7" stroke-width="1.5"/>`
+    + `<rect x="24" y="42" width="84" height="20" rx="10" fill="${badgeFill}" stroke="#1F4435" stroke-width="1"/>`
+    + `<text x="66" y="56" text-anchor="middle" font-family="Pretendard,-apple-system,sans-serif" font-size="11" font-weight="600" fill="${badgeText}">${safeRole}</text>`
+    + `<rect x="72" y="70" width="176" height="176" rx="10" fill="#FFFFFF" stroke="#D9D4C7" stroke-width="1.5"/>`
     + `<g data-qr-finders="3">${finders}</g>`
     + `<path data-qr-matrix="true" data-qr-standard="ISO-18004" data-qr-size="${grid}" d="${dataPath}" fill="#1C2420"/>`
-    + `<text x="160" y="262" text-anchor="middle" font-family="Pretendard,-apple-system,sans-serif" font-size="11" fill="#4B5550">${urlPreview}</text>`
-    + `<text x="160" y="284" text-anchor="middle" font-family="Pretendard,-apple-system,sans-serif" font-size="11" fill="#68726C">태블릿·모바일 협업 전달용 로컬 초대 카드</text>`
+    + `<text x="160" y="270" text-anchor="middle" font-family="Pretendard,-apple-system,sans-serif" font-size="11" fill="#4B5550">${urlPreview}</text>`
+    + `<text x="160" y="292" text-anchor="middle" font-family="Pretendard,-apple-system,sans-serif" font-size="11" fill="#68726C">태블릿·모바일 협업 전달용 로컬 초대 카드</text>`
     + `</svg>`;
 }

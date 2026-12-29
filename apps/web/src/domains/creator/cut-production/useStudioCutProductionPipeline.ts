@@ -33,7 +33,9 @@ import type { StudioCutProductionTabId } from "./studio-cut-production-open";
 export type CutExecutionEngine = "cloud-free" | "byok" | "local";
 export type StudioCutProductionModel = Pick<StudioInspectorAsideModel,
   "canvasW" | "canvasH" | "elements" | "selected" | "masterEditMode" | "activeSurfaceReviewLocked"
-  | "collaborationDocumentLocked" | "commit" | "captureStudioMutationTicket" | "canApplyStudioMutation">;
+  | "collaborationDocumentLocked" | "commit" | "captureStudioMutationTicket" | "canApplyStudioMutation"> & {
+  readonly projectTitle?: string;
+};
 
 export interface CutRunOutput {
   readonly width: number;

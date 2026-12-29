@@ -58,6 +58,18 @@ const DEFAULT_SLIDERS: MannequinTo2dSliders = {
 };
 let stampCounter = 0;
 const nextStamp = () => `${Date.now().toString(36)}-${(stampCounter += 1).toString(36)}`;
+const DEFAULT_COLLAB_SHARE_URL = "https://www.toonstudio.cloud/studio";
+
+function resolveSafeCollaborationShareUrl(): string {
+  if (typeof location === "undefined") return DEFAULT_COLLAB_SHARE_URL;
+  try {
+    const parsed = new URL(location.href);
+    if (parsed.protocol !== "http:" && parsed.protocol !== "https:") return DEFAULT_COLLAB_SHARE_URL;
+    return `${parsed.origin}${parsed.pathname}`;
+  } catch {
+    return DEFAULT_COLLAB_SHARE_URL;
+  }
+}
 
 export function useStudioCutAllInOneStudioActions(
   model: StudioCutProductionModel,
@@ -467,10 +479,24 @@ export function useStudioCutAllInOneStudioActions(
       triggerBinaryDownload(psd.bytes, "image/vnd.adobe.photoshop", `toonstudio-dual-${pageFormatPreset}-${psdMode}-${nextStamp()}.psd`);
       pipe.setStatusMessage(`${fmtSpec.labelKo} 듀얼 모드 PSD(${psd.layerCount}레이어 · 용지 ${includePaperBg ? "포함" : "투명"})를 내려받았어요.`);
     } else if (kind === "qr") {
-      const svg = buildCollaborationQrInviteSvg({ shareUrl: typeof location !== "undefined" ? location.href : "https://www.toonstudio.cloud/studio", projectTitleKo: genreKo, roleLabelKo: "편집 가능" });
-      setQrInvitePreviewUrl(`data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`);
-      triggerBinaryDownload(enc.encode(svg), "image/svg+xml;charset=utf-8", `toonstudio-collab-qr-${nextStamp()}.svg`);
-      pipe.setStatusMessage("태블릿 협업용 로컬 QR 초대 SVG를 생성하고 내려받았어요.");
+      try {
+        const rawTitle = (model.projectTitle || (typeof document !== "undefined" ? document.title : "")).trim();
+        const svg = buildCollaborationQrInviteSvg({
+          shareUrl: resolveSafeCollaborationShareUrl(),
+          projectTitleKo: rawTitle || "협업 프로젝트",
+          roleLabelKo: "편집 가능",
+        });
+        setQrInvitePreviewUrl(`data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`);
+        triggerBinaryDownload(enc.encode(svg), "image/svg+xml;charset=utf-8", `toonstudio-collab-qr-${nextStamp()}.svg`);
+        pipe.setStatusMessage("태블릿 협업용 로컬 QR 초대 SVG를 생성하고 내려받았어요.");
+      } catch (err) {
+        setQrInvitePreviewUrl(null);
+        pipe.setErrorMessage(
+          err instanceof Error && err.message
+            ? err.message
+            : "QR 초대 코드를 생성하지 못했어요. 초대 주소 길이를 확인해 주세요.",
+        );
+      }
     } else if (kind === "bible") {
       const bundle = exportSeriesBibleAndProvenanceBundle({
         seriesTitleKo: `${genreKo} 작품 바이블`, elements: model.elements,

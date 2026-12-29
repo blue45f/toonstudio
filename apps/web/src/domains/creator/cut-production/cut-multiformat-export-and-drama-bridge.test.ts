@@ -159,5 +159,15 @@ describe("cut-multiformat-export-and-drama-bridge", () => {
     const readOnlySvg = buildCollaborationQrInviteSvg({ ...input, roleLabelKo: "읽기 전용" });
     expect(readOnlySvg).toContain("읽기 전용");
     expect(readOnlySvg).not.toBe(svgA);
+
+    // 134바이트까지는 정상 생성되고, 초과(ASCII·멀티바이트 UTF-8)는 조용히 자르지 않고 RangeError를 던진다.
+    const exact134 = `https://a.co/${"x".repeat(134 - "https://a.co/".length)}`;
+    expect(buildCollaborationQrInviteSvg({ shareUrl: exact134, projectTitleKo: "긴 제목", roleLabelKo: "편집 가능" })).toContain('data-qr-matrix="true"');
+    expect(() =>
+      buildCollaborationQrInviteSvg({ shareUrl: `${exact134}y`, projectTitleKo: "초과", roleLabelKo: "편집 가능" }),
+    ).toThrow(RangeError);
+    expect(() =>
+      buildCollaborationQrInviteSvg({ shareUrl: `https://a.co/${"가".repeat(45)}`, projectTitleKo: "한글 초과", roleLabelKo: "편집 가능" }),
+    ).toThrow(RangeError);
   });
 });

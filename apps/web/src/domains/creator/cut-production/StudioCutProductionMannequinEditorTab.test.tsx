@@ -188,4 +188,49 @@ describe("StudioCutProductionMannequinEditorTab", () => {
       URL.revokeObjectURL = origRevoke;
     }
   });
+
+  it("QR 초대는 location 쿼리·해시를 제거하고 실제 프로젝트 제목을 쓰며 134바이트 초과 시 오류를 표시한다", () => {
+    const clickSpy = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => undefined);
+    const origCreate = URL.createObjectURL;
+    const origRevoke = URL.revokeObjectURL;
+    const origHref = window.location.href;
+    URL.createObjectURL = vi.fn(() => "blob:qr-test");
+    URL.revokeObjectURL = vi.fn();
+
+    try {
+      window.history.replaceState({}, "", "/studio/cut-1?token=secret-token#frag-secret");
+      const { rerender } = render(
+        <StudioCutProductionDialog
+          model={{ ...makeModel(vi.fn()), projectTitle: "달빛 연대기" }}
+          initialTab="mannequin"
+          onClose={vi.fn()}
+        />,
+      );
+      fireEvent.click(screen.getByRole("button", { name: "태블릿 QR 초대 SVG" }));
+      const qrImg = screen.getByAltText("협업 초대 QR 카드 미리보기") as HTMLImageElement;
+      const decodedSvg = decodeURIComponent(qrImg.src.replace("data:image/svg+xml;charset=utf-8,", ""));
+      expect(decodedSvg).toContain("달빛 연대기");
+      expect(decodedSvg).not.toContain("현대 로맨스판타지");
+      expect(decodedSvg).not.toContain("secret-token");
+      expect(decodedSvg).not.toContain("frag-secret");
+
+      window.history.replaceState({}, "", `/studio/${"p".repeat(140)}?secret=1`);
+      rerender(
+        <StudioCutProductionDialog
+          model={{ ...makeModel(vi.fn()), projectTitle: "달빛 연대기" }}
+          initialTab="mannequin"
+          onClose={vi.fn()}
+        />,
+      );
+      const callsBefore = clickSpy.mock.calls.length;
+      fireEvent.click(screen.getByRole("button", { name: "태블릿 QR 초대 SVG" }));
+      expect(clickSpy.mock.calls.length).toBe(callsBefore);
+      expect(screen.queryByAltText("협업 초대 QR 카드 미리보기")).toBeNull();
+      expect(screen.getByRole("alert").textContent).toContain("134바이트");
+    } finally {
+      window.history.replaceState({}, "", origHref);
+      URL.createObjectURL = origCreate;
+      URL.revokeObjectURL = origRevoke;
+    }
+  });
 });
