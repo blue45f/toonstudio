@@ -1358,6 +1358,7 @@ apps/web/src/domains/creator/shading/studio-normal-lighting-commit.test.ts
 apps/web/src/domains/creator/shading/studio-normal-lighting-history.test.tsx
 apps/web/src/domains/creator/shading/studio-normal-lighting-runtime.test.ts
 apps/web/src/domains/creator/shading/studio-normal-lighting.test.ts
+apps/web/src/domains/creator/spatial-reader/StudioSpatialReaderPage.test.tsx
 apps/web/src/domains/creator/status-i18n/status-dictionary-core-split-contract.test.ts
 apps/web/src/domains/creator/status-i18n/studio-brush-canvas-core-loading.test.ts
 apps/web/src/domains/creator/status-i18n/studio-brush-canvas-status-i18n.test.ts
@@ -1937,6 +1938,7 @@ apps/web/src/shared/components/SiteMenuDestinations.test.tsx
 apps/web/src/shared/components/SiteMenuUtilities.test.tsx
 apps/web/src/shared/components/SurfaceTelemetryAudioHud.test.tsx
 apps/web/src/shared/components/accessible-tooltip-placement.test.ts
+apps/web/src/shared/components/atelier-surface-tactile.contract.test.ts
 apps/web/src/shared/components/command-palette-data.test.ts
 apps/web/src/shared/components/comments/threaded-comment-section.hash.test.tsx
 apps/web/src/shared/components/contract-review/ContractReviewChecklist.test.tsx

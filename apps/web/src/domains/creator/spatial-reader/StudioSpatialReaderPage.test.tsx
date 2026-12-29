@@ -282,6 +282,23 @@ describe("StudioSpatialReaderPage", () => {
     expect(screen.getByRole("img", { name: "깨진 첫 번째 컷 장면" }).getAttribute("src")).toBe(brokenDataUri);
   });
 
+  it("같은 원본 주소를 사용하는 다른 컷의 오류 상태는 섞이지 않는다", async () => {
+    renderPage();
+    fireEvent.click(screen.getByRole("button", { name: "샘플 작품으로 체험하기" }));
+    await screen.findByRole("img", { name: "고백 장면" });
+    const strip = screen.getByRole("group", { name: "전체 컷 탐색" });
+    const second = within(strip).getByRole("button", { name: "2번째 컷 위기" });
+    const failedThumbnail = second.querySelector("img");
+    if (!failedThumbnail) throw new Error("두 번째 컷 썸네일이 필요합니다.");
+    fireEvent.error(failedThumbnail);
+    await screen.findByTestId("spatial-reader-broken-image-notice");
+    expect(screen.getByRole("img", { name: "고백 장면" }).getAttribute("src")).toBe(PIXEL);
+    fireEvent.click(second);
+    expect(await screen.findByRole("img", { name: "[이미지 로드 실패 대체 표시] 위기 장면" })).toBeTruthy();
+    fireEvent.click(screen.getByTestId("spatial-reader-broken-image-recover"));
+    expect(screen.getByRole("img", { name: "위기 장면" }).getAttribute("src")).toBe(PIXEL);
+  });
+
   it("필요할 때('/') 컷 필터를 열어 0건 복구 및 현재 감상 위치를 유지하고 키보드 탐색·오류 닫기 초점을 복원한다", async () => {
     renderPage();
 
