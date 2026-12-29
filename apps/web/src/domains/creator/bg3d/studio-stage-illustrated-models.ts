@@ -65,8 +65,8 @@ export const illustrated = {
   hajun: {
     waistContact: 0.516, freeArmDegrees: 5,
     armClearance: { stand: [6.25, 4.75], dialogue: 5.25, point: 1, lap: [
-      [1.85, 0.2, -15.95, 1.3, 9.1],
-      [3.7, 2, -15.65, 9.45, -11.05],
+      [3.8, 0.2, -19.28, 3.05, 9.98],
+      [3.57, 1.75, -15.91, 5.35, -10.2],
     ] },
     crossedSleeves: { LeftForeArm: [0.33, 0], RightForeArm: [-3.25, -4.58] },
     kind: "rigged-character", height: 1.84, labelKo: "하준", labelEn: "Hajun",
@@ -170,8 +170,8 @@ export const illustrated = {
   haeri: {
     waistContact: 0.474, freeArmDegrees: 10,
     armClearance: { stand: [7.5, 9], dialogue: 7.5, point: 6.75, lap: [
-      [4.4, 0, -4.45, 4.65, -5.9],
-      [6.75, 2.01, -6.85, -1, 1.65],
+      [4.4, 0, -4.2, 5.65, -5.9],
+      [5.63, 2.01, -6.25, -3.65, 1.87],
     ] },
     crossedSleeves: { LeftForeArm: [-9.63, -1.68], RightForeArm: [-3.07, -0.6], LeftArm: [2.12, -1.68], RightArm: [-0.31, 2.62] },
     kind: "rigged-character", height: 1.58, labelKo: "해리", labelEn: "Haeri",
@@ -264,8 +264,8 @@ export const illustrated = {
   dahye: {
     waistContact: 0.547, freeArmDegrees: 21,
     armClearance: { stand: [20.25, 21.25], dialogue: 20.5, point: 15.5, lap: [
-      [5.48, -4.8, -10.26, 2.79, -6.15],
-      [8, 0.7, -11.15, -7, 8],
+      [5.66, -3.15, -10.52, 0.67, -6],
+      [9.9, 1.2, -13.41, -9, 8],
     ] },
     crossedSleeves: { LeftForeArm: [0.25, -7.53], RightForeArm: [3.57, 3.03], LeftArm: [2.75, -0.28], RightArm: [-1.36, 2.24] },
     kind: "rigged-character", height: 1.67, labelKo: "다혜", labelEn: "Dahye",
