@@ -93,7 +93,7 @@ function FurniturePreview({ item, label }: { readonly item: Furniture; readonly 
   }, [item, attempt]);
   return (
     <div className={cn("grid w-full min-w-0 grid-cols-1 place-items-center rounded-xl border border-line bg-raised text-center text-fg-2",
-      image !== null && "aspect-video max-h-32")}>
+      image !== null ? "aspect-video max-h-32" : "col-span-full")}>
       {image === undefined ? <p role="status">{bt("미리보기 준비 중…", "Loading preview…")}</p>
         : image ? <img src={image} alt={bt("{name} 원본 미리보기", "{name} preview").replace("{name}", label)}
           width={size.width} height={size.height} className="block h-auto max-h-32 min-w-0 w-full object-contain" onError={() => setImage(null)} />
@@ -147,14 +147,14 @@ export default function CharacterFurniturePlacement({ items, onPlace }: {
           );
         })}
       </div>
-      {selected ? <>
+      {selected ? <div className="grid min-w-0 grid-cols-1 gap-2 max-md:grid-cols-[minmax(0,4fr)_minmax(0,7fr)] max-md:items-center max-md:gap-y-1">
         <FurniturePreview key={selected.id} item={selected} label={label} />
-        <p id={description} className="leading-relaxed text-fg-2">
+        <p id={description} className="min-w-0 leading-relaxed text-fg-2 max-md:leading-4">
           <strong className="text-fg">{label}</strong>
           {" · "}{studioFurnitureSaveNotice(bt)}
         </p>
         <button type="button" ref={confirm} aria-describedby={description}
-          className={cn("min-h-11 min-w-11 rounded-xl bg-accent px-2 py-1 font-bold text-on-accent hover:bg-accent-hover", STUDIO_FOCUS_RING)}
+          className={cn("col-span-full min-h-11 min-w-11 rounded-xl bg-accent px-2 py-1 font-bold text-on-accent hover:bg-accent-hover", STUDIO_FOCUS_RING)}
           onClick={() => {
             if (attached.has(selected.entryId)) return;
             setSelected(null);
@@ -162,7 +162,7 @@ export default function CharacterFurniturePlacement({ items, onPlace }: {
           }}>
           {bt("저장하고 장면에 놓기", "Save and place in scene")}
         </button>
-      </> : <p className="leading-relaxed text-fg-2">{attached.size
+      </div> : <p className="leading-relaxed text-fg-2">{attached.size
         ? bt("이미 장착한 가구는 고급 편집 > 소품에서 먼저 해제하세요.", "Remove equipped furniture in Advanced editing > Props first.")
         : bt("인물 옆에 놓을 가구를 하나 고르세요.", "Choose one item to place beside the character.")}</p>}
     </div>

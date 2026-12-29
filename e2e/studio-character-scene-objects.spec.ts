@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 
 import { expect, test, type Locator, type Page } from "@playwright/test";
 
-import { selectStudioLayerThroughNavigator } from "../scripts/lib/studio-shell-interactions";
+import { openStudioLayerNavigator, selectStudioLayerThroughNavigator } from "../scripts/lib/studio-shell-interactions";
 
 import { waitForStudioPageRestored } from "./helpers/studio-editor-restore-readiness";
 import { closeStageSheet, readStageSnapshot, selectStageActor, waitForLinkedActor } from "./helpers/studio-linked-stage";
@@ -53,8 +53,17 @@ for (const [width, height] of [[1440, 900], [375, 812]] as const) {
       const label = mobile ? "마법 보물상자" : "편의점 자판기";
       const editor = page.locator('[data-character-shaper="true"]');
       const region = editor.getByRole("region", { name: "가구와 함께 배치", exact: true });
-      const openFurniture = async () => {
-        await openTool(page, "vrm3d");
+      const openFurniture = async (actorId?: string) => {
+        if (actorId) {
+          // 도구함의 새 인물 만들기와 달리 원고에 저장한 바로 그 인물을 다시 편집한다.
+          await openStudioLayerNavigator(page);
+          await selectStudioLayerThroughNavigator(page, actorId);
+          const properties = page.locator('[data-studio-inspector-primary-tab="properties"]:visible');
+          if (await properties.count()) await activate(properties.first());
+          await activate(page.locator('[data-inspector-control-id="selection.edit-vrm"]:visible'));
+        } else {
+          await openTool(page, "vrm3d");
+        }
         await expect(editor.locator('[data-character-dock-action="place-bg3d"]')).toBeEnabled({ timeout: PREPARE });
         await activate(editor.locator('[data-character-category="pose"]'));
         await activate(editor.locator('[data-character-subslot-tabs] [data-character-slot="pose"]'));
@@ -93,9 +102,7 @@ for (const [width, height] of [[1440, 900], [375, 812]] as const) {
           await activate(button(first.dialog, "닫기"));
           await expect(first.dialog).toBeHidden({ timeout: PREPARE });
           await closeStageSheet(page, activate);
-          await selectStudioLayerThroughNavigator(page, first.actor.slice("linked:".length));
-          await closeStageSheet(page, activate);
-          await activate(await openFurniture());
+          await activate(await openFurniture(first.actor.slice("linked:".length)));
           await expect(editor).toBeHidden({ timeout: PREPARE });
           const draft = page.getByRole("dialog", { name: "장면 초안", exact: true });
           await expect(draft).toBeVisible({ timeout: PREPARE });
