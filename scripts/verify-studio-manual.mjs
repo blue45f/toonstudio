@@ -40,24 +40,62 @@ try {
     return cards.length > 0 && cards.length < 18 && cards[0]?.textContent?.includes("브러시와 지우개");
   });
 
-  // 첫 화면은 그림 지도 한 장이다. 여기서 바로 찾고, 전체 목차·시작 안내는 ⋯에서 연다.
+  // 첫 화면은 그림 지도다. 도구 타일은 접힌 안내를 열어 사용하고, 전체 목차·시작 안내는 ⋯에서 연다.
+  const editorMap = page.getByRole("region", { name: "스튜디오 편집기 위치 도식" });
+  const toolDisclosure = page.locator("summary").getByText("자주 쓰는 도구 12", { exact: true });
+  const toolGroup = page.getByRole("group", { name: "무엇을 하고 싶나요?" });
   await page.goto(`${base}/studio/manual`, { waitUntil: "domcontentloaded" });
   await page.getByRole("heading", { name: "매뉴얼", exact: true, level: 1 }).waitFor();
   assert.match(await page.title(), /스튜디오 매뉴얼/);
-  assert.equal(await page.getByRole("group", { name: "무엇을 하고 싶나요?" }).getByRole("button").count(), 12);
+  await editorMap.waitFor();
+  const mapRegions = editorMap.locator(".manual-map__grid").getByRole("button");
+  assert.equal(await mapRegions.count(), 5);
+  assert.deepEqual(await mapRegions.evaluateAll((buttons) => buttons.map((button) => [button.getAttribute("aria-label"), button.getAttribute("aria-pressed")])), [
+    ["상단 바", "false"], ["도구 레일", "false"], ["캔버스", "false"], ["레이어·속성 패널", "false"], ["페이지 스트립", "false"],
+  ]);
+  const rail = editorMap.getByRole("button", { name: "도구 레일", exact: true });
+  await rail.click();
+  assert.equal(await rail.getAttribute("aria-pressed"), "true");
+  await editorMap.getByRole("heading", { name: "도구 레일", exact: true }).waitFor();
+  await editorMap.getByText("브러시, 지우개, 선택, 채우기, 텍스트", { exact: true }).waitFor();
+  assert.ok(await editorMap.getByRole("link").count() > 0, "Map region must link to relevant manual articles");
+  await rail.click();
+  assert.equal(await rail.getAttribute("aria-pressed"), "false");
+  await editorMap.getByRole("button", { name: /화면 바꾸기$/u }).click();
+  await page.getByRole("menuitemcheckbox", { name: "3D 캐릭터·배경 작업실", exact: true }).click();
+  const threeMap = page.getByRole("region", { name: "3D 캐릭터·배경 작업실 위치 도식" });
+  await threeMap.getByRole("button", { name: "3D 뷰포트", exact: true }).waitFor();
+  await threeMap.getByRole("button", { name: /화면 바꾸기$/u }).click();
+  await page.getByRole("menuitemcheckbox", { name: "스튜디오 편집기", exact: true }).click();
+  await editorMap.waitFor();
+  assert.equal(await toolGroup.count(), 0, "Core tools are collapsed on the picture home");
   assert.equal(await page.locator("canvas").count(), 0, "Manual must not initialize an editor canvas");
   await page.screenshot({ path: `${output}/desktop-home.png` });
+  await toolDisclosure.click();
+  await toolGroup.waitFor();
+  assert.equal(await toolGroup.getByRole("button").count(), 12);
+  const fillTool = toolGroup.getByRole("button", { name: "채우기", exact: true });
+  await fillTool.click();
+  assert.equal(await fillTool.getAttribute("aria-pressed"), "true");
+  await page.locator(".manual-tools__stage figcaption").filter({ hasText: "닫힌 칸을 눌러 채워요" }).waitFor();
+  await fillTool.click();
+  assert.equal(await fillTool.getAttribute("aria-pressed"), "false");
+  assert.equal(await page.locator("canvas").count(), 0, "Manual tool preview must not initialize an editor canvas");
   await search.fill("스머지");
   await firstResultIsBrush();
   await search.press("Escape");
-  await page.getByRole("group", { name: "무엇을 하고 싶나요?" }).waitFor();
+  await editorMap.waitFor();
+  await toolDisclosure.click();
+  await toolGroup.waitFor();
+  assert.equal(await toolGroup.getByRole("button").count(), 12);
+  await toolDisclosure.click();
   await more.click();
   await menuItem("전체 목차").click();
   await page.getByRole("heading", { name: "전체 목차", exact: true, level: 1 }).waitFor();
   const contents = page.getByRole("navigation", { name: "전체 매뉴얼 목차" });
   assert.equal(await contents.locator("section").count(), 7);
   assert.equal(await contents.locator("section a").count(), 18);
-  checks.push("picture home with 12 task tiles, in-place search, full contents from the more menu");
+  checks.push("picture map selection and screen switching, 12 core task tiles through disclosure, in-place search, full contents from the more menu");
 
   await more.click();
   await menuItem("시작 안내").click();
@@ -136,7 +174,11 @@ try {
   await page.waitForURL("**/studio/manual/shortcuts");
   await page.getByRole("heading", { name: "기본 단축키 찾아보기", exact: true, level: 1 }).waitFor();
   await page.locator(".more-menu__item").first().waitFor({ state: "detached" });
+  const shortcuts = page.locator('.manual-section[aria-labelledby="shortcut-table"]');
+  await shortcuts.locator("summary").click();
+  await shortcuts.getByRole("table").waitFor();
   assert.equal(await page.locator("tbody tr").count(), 14);
+  assert.equal(await shortcuts.getByRole("row").count(), 15);
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), "Page must not overflow horizontally");
   assert.ok(await page.locator(".studio-manual").evaluate((element) => element.scrollWidth <= element.clientWidth), "Manual must not overflow horizontally");
   await page.screenshot({ path: `${output}/mobile-shortcuts.png` });
