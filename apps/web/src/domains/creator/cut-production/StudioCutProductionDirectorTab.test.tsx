@@ -8,17 +8,25 @@ import type { StudioCutProductionModel } from "./useStudioCutProductionPipeline"
 
 import type { El } from "../studio-element-model";
 
-const drawerDb = vi.hoisted(() => ({ row: null as string | null, fail: false }));
+const drawerDb = vi.hoisted(() => ({ row: null as string | null, fail: false, openFailed: false, retryCount: 0 }));
 vi.mock("../workspace/local-database-runtime", () => ({
-  acquireStudioLocalDatabase: async () => ({
-    kvGet: async () => drawerDb.row,
-    kvCompareAndSet: async (_namespace: string, _key: string, expected: string | null, next: string | null) => {
-      if (drawerDb.fail) throw new Error("SQLite write failed");
-      if (drawerDb.row !== expected) return false;
-      drawerDb.row = next;
-      return true;
-    },
-  }),
+  retryFailedStudioLocalDatabaseOpen: async () => {
+    drawerDb.retryCount += 1;
+    drawerDb.openFailed = false;
+    return true;
+  },
+  acquireStudioLocalDatabase: async () => {
+    if (drawerDb.openFailed) throw new Error("cached SQLite open rejection");
+    return {
+      kvGet: async () => drawerDb.row,
+      kvCompareAndSet: async (_namespace: string, _key: string, expected: string | null, next: string | null) => {
+        if (drawerDb.fail) throw new Error("SQLite write failed");
+        if (drawerDb.row !== expected) return false;
+        drawerDb.row = next;
+        return true;
+      },
+    };
+  },
 }));
 
 vi.mock("../workspace/server-ai-client", () => ({
@@ -77,6 +85,8 @@ function makeModel(commit = vi.fn()): StudioCutProductionModel {
 beforeEach(() => {
   drawerDb.row = null;
   drawerDb.fail = false;
+  drawerDb.openFailed = false;
+  drawerDb.retryCount = 0;
   vi.stubGlobal("fetch", vi.fn(async () => ({
     ok: true,
     json: async () => ({
@@ -93,6 +103,18 @@ afterEach(() => {
 });
 
 describe("StudioCutProductionDirectorTab & AssetDrawer", () => {
+  it("서랍 개방 실패 뒤 명시적 다시 읽기가 실패한 DB 세대를 해제한다", async () => {
+    drawerDb.openFailed = true;
+    render(<StudioCutProductionDialog model={makeModel()} initialTab="serial3d" onClose={vi.fn()} />);
+    expect(await screen.findByText(/이 기기의 에셋 서랍을 열지 못했어요/u)).toBeTruthy();
+    expect(drawerDb.retryCount).toBe(0);
+    const retry = screen.getByRole("button", { name: "서랍 다시 읽기" });
+    await waitFor(() => expect((retry as HTMLButtonElement).disabled).toBe(false));
+    fireEvent.click(retry);
+    expect(await screen.findByText(/아직 저장된 항목이 없어요/u)).toBeTruthy();
+    expect(drawerDb.retryCount).toBe(1);
+    expect(drawerDb.openFailed).toBe(false);
+  });
   it("연출·특수효과 탭에서 5컷 구성, 대화 핑퐁, 장르 VFX/효과음 삽입 및 빨간 핀 점검을 수행한다", () => {
     const commit = vi.fn();
     render(<StudioCutProductionDialog model={makeModel(commit)} initialTab="director" onClose={vi.fn()} />);

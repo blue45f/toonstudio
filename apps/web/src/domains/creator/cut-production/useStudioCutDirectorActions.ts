@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 
 import type { El, FrameEl } from "../studio-element-model";
+import { retryFailedStudioLocalDatabaseOpen } from "../workspace/local-database-runtime";
 import {
   applyScrollRhythmAndFrameBreak,
   composeDialoguePingPongCuts,
@@ -409,7 +410,12 @@ export function useStudioCutDirectorActions(
     }
   };
 
-  const retryDrawerLoad = () => { void runDrawerOperation(() => loadSerialAssetDrawerEntries()); };
+  const retryDrawerLoad = () => {
+    void runDrawerOperation(async () => {
+      await retryFailedStudioLocalDatabaseOpen();
+      return loadSerialAssetDrawerEntries();
+    });
+  };
 
   const saveCurrentDnaToDrawer = () => {
     const dna = pipe.extractedDna;
