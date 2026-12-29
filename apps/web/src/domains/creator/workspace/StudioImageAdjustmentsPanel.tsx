@@ -3,7 +3,6 @@ import "../shading/studio-normal-lighting-i18n";
 import { StudioNormalMapTransferProvider } from "../shading/StudioNormalMapTransferProvider";
 import { studioLiveAdjustmentDescriptorError } from "../contracts/studio-work-asset-contract";
 import { StudioLiveAdjustmentControls } from "../live/StudioLiveAdjustmentControls";
-import { StudioLegacyFilterCompatibilityDrawer } from "../filter/StudioLegacyFilterCompatibilityDrawer";
 import { studioLookPatchAtStrength } from "../filter/studio-look-strength";
 import { ChevronDown } from "lucide-react";
 import { Suspense, useEffect, useRef, useState, useSyncExternalStore } from "react";
@@ -46,6 +45,9 @@ const StudioPhotoWebtoonPresetPanel = lazyRetry(() => import("./StudioPhotoWebto
 const StudioLineCleanupAndDustSection = lazyRetry(() =>
   import("../filter/StudioLineCleanupAndDustSection").then((mod) => ({ default: mod.StudioLineCleanupAndDustSection })),
  "StudioLineCleanupAndDustSection");
+const StudioPhotoshopFeatureSuitePanel = lazyRetry(() =>
+  import("../filter/StudioRasterFeatureSuitePanel").then((mod) => ({ default: mod.StudioPhotoshopFeatureSuitePanel })),
+  "StudioPhotoshopFeatureSuitePanel");
 const PhotoshopProStudioWorkbench = lazyRetry(() => import("../filter/camera-raw-layer-fx/RasterStudioWorkbench"), "PhotoshopProStudioWorkbench");
 
 interface StudioImageAdjustmentsPanelProps {
@@ -192,31 +194,10 @@ export function StudioImageAdjustmentsPanel({
     lookPreset: t("studio.imageAdjustments.section.lookPreset"),
     smartFilter: t("studio.imageAdjustments.section.smartFilter"),
     photoToonFilter: t("studio.imageAdjustments.section.photoToonFilter"),
-    basicFilter: t("studio.imageAdjustments.section.basicFilter"),
     level: t("studio.imageAdjustments.section.level"),
     layerStyle: t("studio.imageAdjustments.section.layerStyle"),
     toneCurve: t("studio.imageAdjustments.section.toneCurve"),
-    colorBalance: t("studio.imageAdjustments.section.colorBalance"),
-    channelMixer: t("studio.imageAdjustments.section.channelMixer"),
-    selectiveColor: t("studio.imageAdjustments.section.selectiveColor"),
-    vibrance: t("studio.imageAdjustments.section.vibrance"),
-    photoFilter: t("studio.imageAdjustments.section.photoFilter"),
-    colorToAlpha: t("studio.imageAdjustments.section.colorToAlpha"),
-    gradientMap: t("studio.imageAdjustments.section.gradientMap"),
     autoAdjust: t("studio.imageAdjustments.section.autoAdjust"),
-    clarity: t("studio.imageAdjustments.section.clarity"),
-    shadowHighlight: t("studio.imageAdjustments.section.shadowHighlight"),
-    glow: t("studio.imageAdjustments.section.glow"),
-    outline: t("studio.imageAdjustments.section.outline"),
-    halftone: t("studio.imageAdjustments.section.halftone"),
-    grain: t("studio.imageAdjustments.section.grain"),
-    inkWash: t("studio.imageAdjustments.section.inkWash"),
-    blurFx: t("studio.imageAdjustments.section.blurFx"),
-    distort: t("studio.imageAdjustments.section.distort"),
-    stylize: t("studio.imageAdjustments.section.stylize"),
-    light: t("studio.imageAdjustments.section.light"),
-    detail: t("studio.imageAdjustments.section.detail"),
-    sketch: t("studio.imageAdjustments.section.sketch"),
     colorMatch: bt("색감 맞추기", "Match colors"),
     shadingAssist: bt("자동 명암", "Auto shading"),
   };
@@ -412,21 +393,21 @@ export function StudioImageAdjustmentsPanel({
         />
       </AdjustmentSection>
 
+      <AdjustmentSection title={bt("고급 웹 필터 · 퀵 액션 스위트", "Web filter · quick action suite")} loadingLabel={sectionLoading}>
+        <StudioPhotoshopFeatureSuitePanel
+          quickActionHost={{
+            readableImageSrc,
+            protectedSourceReason: destructiveEditDisabledReason,
+            masterEditMode: shadingLayers?.masterEditMode,
+            selected,
+            onPatch,
+          }}
+        />
+      </AdjustmentSection>
+
       <AdjustmentSection title={bt("포토샵 프로 랩 열기", "Open pro photo lab")} loadingLabel={sectionLoading}>
         <PhotoshopProStudioWorkbench selected={selected} onPatch={onPatch} />
       </AdjustmentSection>
-
-      <StudioLegacyFilterCompatibilityDrawer
-        selected={selected}
-        onPatch={onPatch}
-        titles={sectionTitle}
-        loadingLabel={sectionLoading}
-        quickActionContext={{
-          readableImageSrc,
-          protectedSourceReason: destructiveEditDisabledReason,
-          masterEditMode: shadingLayers?.masterEditMode,
-        }}
-      />
     </>
   );
 }

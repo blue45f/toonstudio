@@ -14,9 +14,8 @@ import { StudioPrintFrameLayer } from "../studio-page-lazy-ui";
 import { StudioDraftPreviewLayers } from "../workspace/StudioDraftPreviewLayers";
 
 import { isStudioBrushCursorMode } from "./studio-canvas-cursor";
-import { LazyStudioPrintFrameLayer } from "./studio-canvas-overlay-loaders";
+import { LazyStudioCanvasGuideOverlayLayers, LazyStudioPrintFrameLayer } from "./studio-canvas-overlay-loaders";
 import { STUDIO_LASSO_PREVIEW_NAME } from "./studio-marquee-preview";
-import { StudioCanvasGuideOverlayLayers } from "./StudioCanvasGuideLayers";
 import { StudioCanvasInteractiveOverlays } from "./StudioCanvasInteractiveOverlays";
 
 import type { RefObject } from "react";
@@ -577,54 +576,72 @@ export function StudioCanvasViewportToolLayers({
                 <LazyStudioPrintFrameLayer frames={printFrames} effScale={effScale} isExporting={isExporting} />
               </Suspense>
             )}
-            <StudioCanvasGuideOverlayLayers
-              isExporting={isExporting}
-              drawingMode={tool === "draw"}
-              canvasWidth={canvasW}
-              canvasHeight={canvasH}
-              effScale={effScale}
-              guides={guides}
-              smartGuides={smartGuides}
-              userGuides={userGuides}
-              setUserGuides={setUserGuides}
-              symmetryType={symmetryType}
-              symmetryCenterX={symmetryCenterX}
-              symmetryCenterY={symmetryCenterY}
-              symmetryRadialCount={symmetryRadialCount}
-              setSymmetryCenterX={setSymmetryCenterX}
-              setSymmetryCenterY={setSymmetryCenterY}
-              perspectiveRulerActive={perspectiveRulerActive}
-              vanishingPoints={vanishingPoints}
-              perspectiveEyeLevelY={perspectiveEyeLevelY}
-              perspectiveLockHorizon={perspectiveLockHorizon}
-              drawingPerspectiveGuideSegments={drawingPerspectiveGuideSegments}
-              drawingPerspectiveGuideVanishingPoints={drawingPerspectiveGuideVanishingPoints}
-              onPreviewVanishingPoint={previewVanishingPointById}
-              onCommitVanishingPoint={moveVanishingPointById}
-              onPreviewPerspectiveEyeLevelY={previewPerspectiveEyeLevelY}
-              onCommitPerspectiveEyeLevelY={setPerspectiveEyeLevelY}
-              isometricGridActive={isometricGridActive}
-              isometricConfig={{
-                angleDeg: isometricAngleDeg,
-                cellSize: isometricCellSize,
-                originX: isometricOriginX,
-                originY: isometricOriginY,
-              }}
-              onPreviewIsometricOrigin={previewIsometricOrigin}
-              onCommitIsometricOrigin={commitIsometricOrigin}
-              advancedRulers={advancedRulers}
-              onPreviewAdvancedRuler={previewAdvancedRuler}
-              onCommitAdvancedRuler={patchAdvancedRuler}
-              drawingAssistDisabled={activeSurfaceReviewLocked || saving || masterEditMode}
-              onCancelDrawingAssistPreview={cancelStudioDrawingAssistPreview}
-              sharedGutters={sharedGutters}
-              onBeginSharedGutterDrag={beginSharedGutterDrag}
-              onPreviewSharedGutterDrag={previewSharedGutterDrag}
-              onCommitSharedGutterDrag={commitSharedGutterDrag}
-              onBeginVerticalGapDrag={beginVerticalGapDrag}
-              onPreviewVerticalGapDrag={previewVerticalGapDrag}
-              onCommitVerticalGapDrag={commitVerticalGapDrag}
-            />
+            {!isExporting && (
+              sharedGutters.length > 0
+              || guides.x.length > 0
+              || guides.y.length > 0
+              || smartGuides.segments.length > 0
+              || smartGuides.spacings.length > 0
+              || userGuides.length > 0
+              || (tool === "draw" && (
+                (symmetryType !== "none" && symmetryType !== "interval")
+                || (perspectiveRulerActive && vanishingPoints.length > 0)
+                || (drawingPerspectiveGuideSegments?.length ?? 0) > 0
+                || isometricGridActive
+                || Boolean(advancedRulers?.rulers.some((ruler) => ruler.visible))
+              ))
+            ) && (
+              <Suspense fallback={null}>
+                <LazyStudioCanvasGuideOverlayLayers
+                  isExporting={isExporting}
+                  drawingMode={tool === "draw"}
+                  canvasWidth={canvasW}
+                  canvasHeight={canvasH}
+                  effScale={effScale}
+                  guides={guides}
+                  smartGuides={smartGuides}
+                  userGuides={userGuides}
+                  setUserGuides={setUserGuides}
+                  symmetryType={symmetryType}
+                  symmetryCenterX={symmetryCenterX}
+                  symmetryCenterY={symmetryCenterY}
+                  symmetryRadialCount={symmetryRadialCount}
+                  setSymmetryCenterX={setSymmetryCenterX}
+                  setSymmetryCenterY={setSymmetryCenterY}
+                  perspectiveRulerActive={perspectiveRulerActive}
+                  vanishingPoints={vanishingPoints}
+                  perspectiveEyeLevelY={perspectiveEyeLevelY}
+                  perspectiveLockHorizon={perspectiveLockHorizon}
+                  drawingPerspectiveGuideSegments={drawingPerspectiveGuideSegments}
+                  drawingPerspectiveGuideVanishingPoints={drawingPerspectiveGuideVanishingPoints}
+                  onPreviewVanishingPoint={previewVanishingPointById}
+                  onCommitVanishingPoint={moveVanishingPointById}
+                  onPreviewPerspectiveEyeLevelY={previewPerspectiveEyeLevelY}
+                  onCommitPerspectiveEyeLevelY={setPerspectiveEyeLevelY}
+                  isometricGridActive={isometricGridActive}
+                  isometricConfig={{
+                    angleDeg: isometricAngleDeg,
+                    cellSize: isometricCellSize,
+                    originX: isometricOriginX,
+                    originY: isometricOriginY,
+                  }}
+                  onPreviewIsometricOrigin={previewIsometricOrigin}
+                  onCommitIsometricOrigin={commitIsometricOrigin}
+                  advancedRulers={advancedRulers}
+                  onPreviewAdvancedRuler={previewAdvancedRuler}
+                  onCommitAdvancedRuler={patchAdvancedRuler}
+                  drawingAssistDisabled={activeSurfaceReviewLocked || saving || masterEditMode}
+                  onCancelDrawingAssistPreview={cancelStudioDrawingAssistPreview}
+                  sharedGutters={sharedGutters}
+                  onBeginSharedGutterDrag={beginSharedGutterDrag}
+                  onPreviewSharedGutterDrag={previewSharedGutterDrag}
+                  onCommitSharedGutterDrag={commitSharedGutterDrag}
+                  onBeginVerticalGapDrag={beginVerticalGapDrag}
+                  onPreviewVerticalGapDrag={previewVerticalGapDrag}
+                  onCommitVerticalGapDrag={commitVerticalGapDrag}
+                />
+              </Suspense>
+            )}
     </>
   );
 }

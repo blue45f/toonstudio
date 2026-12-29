@@ -7,6 +7,7 @@
 
 import { useEffect, useRef, useState, type ReactElement } from "react";
 import { StudioExtremeOffscreenHostBridge, type ExtremeBridgeReadySummary } from "./studio-offscreen-host-bridge";
+import { formatStudioDeviceLossDrillStatus } from "./studio-device-loss-drill-status";
 import type { TargetRefreshHz } from "./studio-offscreen-wgsl-cow-render-loop";
 import { cn } from "@/shared/lib/utils";
 
@@ -192,11 +193,7 @@ export default function StudioExtremeInputPipelineSection({
     try {
       const res = await bridge.runDeviceLossDrill(64, 64);
       if (bridgeRef.current !== bridge) return;
-      setDrillStatus(
-        res.crcParityMatched
-          ? `GPU 복구 통과 · CRC32 일치 (${res.recoveryFrames}프레임 재수화 · 슬랩 누수 0건)`
-          : "GPU 복구 완료 · 아틀라스 체크섬 재검증 필요",
-      );
+      setDrillStatus(formatStudioDeviceLossDrillStatus(res));
     } catch (err) {
       if (bridgeRef.current !== bridge) return;
       setDrillStatus(err instanceof Error ? err.message : "GPU 복구 시험 중 오류가 발생했어요.");

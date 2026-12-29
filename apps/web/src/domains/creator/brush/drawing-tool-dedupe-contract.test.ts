@@ -32,34 +32,7 @@ import {
 } from "./stroke-sandbox/brush-studio-recipe-duplicate-audit";
 import { searchBrushStudioV6Recipes } from "./stroke-sandbox/brush-studio-recipe-search";
 import { StudioBrushV6RecipeShelf } from "./stroke-sandbox/StudioBrushRecipeShelf";
-import { CSP_REA_ALL_FILTER_SPECS } from "../filter/illustration-filters/illustration-rea-unified-filter-registry";
-import { STUDIO_FILTER_GALLERY_EFFECTS } from "../filter/gallery/studio-filter-gallery-registry";
-import {
-  STUDIO_CANONICAL_FILTER_CAPABILITIES,
-  STUDIO_CSP_REA_DISTINCT_LAYER_OPS,
-  STUDIO_CSP_REA_FILTER_TO_CANONICAL_ENGINE,
-  STUDIO_DIALOG_FILTER_ALIAS_TO_ENGINE,
-  STUDIO_INSPECTOR_PRIMARY_SECTIONS,
-  STUDIO_KM7_SPECTRAL_FILTER_IDS,
-  STUDIO_LEGACY_INSPECTOR_PANEL_SPECS,
-  resolveCanonicalFilterId,
-} from "../filter/studio-canonical-filter-registry";
-import {
-  STUDIO_FILTER_CATALOG,
-  STUDIO_FILTER_DIALOG_CATALOG,
-} from "../filter/studio-filter-catalog";
-import { normalizeBlurFx } from "../studio-blur";
-import { normalizeClarity } from "../workspace/clarity";
-import { normalizeDetail } from "../workspace/detail";
-import { normalizeDistort } from "../workspace/distort";
-import { normalizePhotoFilter } from "../workspace/photo-filter";
-import { StudioBlurPanel } from "../workspace/StudioBlurPanel";
-import { StudioClarityPanel } from "../workspace/StudioClarityPanel";
-import { StudioDetailPanel } from "../workspace/StudioDetailPanel";
-import { StudioDistortPanel } from "../workspace/StudioDistortPanel";
 import { StudioImageAdjustmentsPanel } from "../workspace/StudioImageAdjustmentsPanel";
-import { StudioImageFilterPanel } from "../workspace/StudioImageFilterPanel";
-import { StudioPhotoFilterPanel } from "../workspace/StudioPhotoFilterPanel";
 
 import {
   STUDIO_BRUSH_AUTHORING_TIERS,
@@ -185,65 +158,8 @@ describe("Drawing Tool 중복 제거 회귀 계약 — Pillar 1: 브러시 프�
   });
 });
 
-describe("Drawing Tool 중복 제거 회귀 계약 — Pillar 2: 정본 필터 레지스트리 및 중복 UI 정리", () => {
-  it("스마트 필터·모달 다이얼로그·필터 갤러리(KM7)·CSP REA·레거시 패널 매핑이 전부 유효하고 중복 ID가 0건이다", () => {
-    const smartEngineIds = new Set(STUDIO_FILTER_CATALOG.map((entry) => entry.engine));
-    expect(smartEngineIds.size).toBe(STUDIO_FILTER_CATALOG.length);
-
-    // 스마트 필터 각 항목 내 중복 키워드 0건 검증
-    for (const entry of STUDIO_FILTER_CATALOG) {
-      expect(new Set(entry.keywords).size, entry.engine).toBe(entry.keywords.length);
-    }
-
-    // 정본 기능군 ID 및 레거시 패널 ID 유일성 검증
-    expect(new Set(STUDIO_CANONICAL_FILTER_CAPABILITIES.map((c) => c.canonicalId)).size).toBe(
-      STUDIO_CANONICAL_FILTER_CAPABILITIES.length,
-    );
-    expect(new Set(STUDIO_LEGACY_INSPECTOR_PANEL_SPECS.map((p) => p.panelId)).size).toBe(
-      STUDIO_LEGACY_INSPECTOR_PANEL_SPECS.length,
-    );
-    expect(STUDIO_INSPECTOR_PRIMARY_SECTIONS.length).toBe(11);
-    expect(STUDIO_LEGACY_INSPECTOR_PANEL_SPECS.length).toBe(21);
-
-    // 다이얼로그 6종 별칭 정본 일치 검증
-    const dialogKindToEngine = new Map<string, string>(
-      STUDIO_FILTER_DIALOG_CATALOG.map((entry) => [entry.kind, entry.engine]),
-    );
-    for (const [aliasKind, canonicalEngine] of Object.entries(
-      STUDIO_DIALOG_FILTER_ALIAS_TO_ENGINE,
-    )) {
-      expect(dialogKindToEngine.get(aliasKind), aliasKind).toBe(canonicalEngine);
-      expect(resolveCanonicalFilterId("dialog", aliasKind)).toBe(canonicalEngine);
-      expect(smartEngineIds.has(canonicalEngine), canonicalEngine).toBe(true);
-    }
-
-    // CSP REA 46종 전수 분류 검증(42종 스마트 필터 정본 매핑 + 4종 고유 레이어 작업)
-    for (const spec of CSP_REA_ALL_FILTER_SPECS) {
-      const mappedEngine = STUDIO_CSP_REA_FILTER_TO_CANONICAL_ENGINE[spec.id];
-      const distinctOp = STUDIO_CSP_REA_DISTINCT_LAYER_OPS[spec.id];
-      expect(Boolean(mappedEngine) !== Boolean(distinctOp), spec.id).toBe(true);
-      if (mappedEngine) {
-        expect(smartEngineIds.has(mappedEngine), `${spec.id} -> ${mappedEngine}`).toBe(true);
-        expect(resolveCanonicalFilterId("csp-rea", spec.id)).toBe(mappedEngine);
-      }
-    }
-
-    // WebGPU/CPU 7밴드 KM 분광 안료 필터 4종 실재 검증
-    const galleryIds = new Set(STUDIO_FILTER_GALLERY_EFFECTS.map((effect) => effect.id));
-    for (const km7Id of STUDIO_KM7_SPECTRAL_FILTER_IDS) {
-      expect(galleryIds.has(km7Id), km7Id).toBe(true);
-      expect(resolveCanonicalFilterId("filter-gallery", km7Id)).toBe(km7Id);
-    }
-
-    // 레거시 패널 정본 엔진 ID 실재 검증
-    for (const panel of STUDIO_LEGACY_INSPECTOR_PANEL_SPECS) {
-      for (const engineId of panel.canonicalEngineIds) {
-        expect(smartEngineIds.has(engineId), `${panel.panelId} -> ${engineId}`).toBe(true);
-      }
-    }
-  });
-
-  it("StudioImageAdjustmentsPanel은 레거시 21종을 단일 접이식 서랍으로 격리하고 기존 문서 값이 있으면 자동 전개한다", () => {
+describe("Drawing Tool 중복 제거 회귀 계약 — Pillar 2: 레거시 필터 호환 서랍 제거", () => {
+  it("StudioImageAdjustmentsPanel은 제거된 레거시 호환 서랍을 마운트하지 않는다", () => {
     const pristineImage: ImageEl = {
       id: "img-clean",
       type: "image",
@@ -256,7 +172,7 @@ describe("Drawing Tool 중복 제거 회귀 계약 — Pillar 2: 정본 필터 �
       opacity: 1,
     };
 
-    const { rerender } = render(
+    render(
       createElement(StudioImageAdjustmentsPanel, {
         selected: pristineImage,
         filterClipboard: null,
@@ -268,83 +184,8 @@ describe("Drawing Tool 중복 제거 회귀 계약 — Pillar 2: 정본 필터 �
       }),
     );
 
-    const drawerBtn = screen.getByRole("button", {
-      name: /개별 레거시 필터 · 기존 문서 호환 \(21종\)/u,
-    });
-    expect(drawerBtn.getAttribute("aria-expanded")).toBe("false");
-    expect(screen.queryByText("적용 중")).toBeNull();
-
-    // 기존 문서에 레거시 필터 값이 들어 있으면 자동 전개 + 적용 건수 배지로 호환성 보장
-    const legacyDocumentImage: ImageEl = {
-      ...pristineImage,
-      blurFx: { type: "gaussian", strength: 40, radius: 6, angle: 0 },
-      photoFilter: { color: "#ec8a00", density: 25, preserveLuminosity: true },
-    };
-    rerender(
-      createElement(StudioImageAdjustmentsPanel, {
-        selected: legacyDocumentImage,
-        filterClipboard: null,
-        onSetFilterClipboard: vi.fn(),
-        onPatch: vi.fn(),
-        effectFavoriteState: { version: 1, favorites: [], recent: [] },
-        onToggleEffectFavorite: vi.fn(),
-        onRememberEffectRecent: vi.fn(),
-      }),
-    );
-
-    expect(drawerBtn.getAttribute("aria-expanded")).toBe("true");
-    expect(screen.getByText("적용 중 2")).toBeTruthy();
-  });
-
-  it("개별 레거시 필터 패널 6종은 각각 정본 필터 안내(StudioCanonicalFilterNotice)를 표시한다", () => {
-    render(
-      createElement(
-        "div",
-        null,
-        createElement(StudioImageFilterPanel, { values: {}, onPatch: vi.fn() }),
-        createElement(StudioPhotoFilterPanel, {
-          value: normalizePhotoFilter(undefined),
-          onPatch: vi.fn(),
-          onApplyPreset: vi.fn(),
-          onReset: vi.fn(),
-        }),
-        createElement(StudioBlurPanel, {
-          value: normalizeBlurFx(undefined),
-          onPatch: vi.fn(),
-          onApplyPreset: vi.fn(),
-          onReset: vi.fn(),
-        }),
-        createElement(StudioClarityPanel, {
-          value: normalizeClarity(undefined),
-          onPatch: vi.fn(),
-          onApplyPreset: vi.fn(),
-          onReset: vi.fn(),
-        }),
-        createElement(StudioDetailPanel, {
-          value: normalizeDetail(undefined),
-          onPatch: vi.fn(),
-          onApplyPreset: vi.fn(),
-          onReset: vi.fn(),
-        }),
-        createElement(StudioDistortPanel, {
-          value: normalizeDistort(undefined),
-          onPatch: vi.fn(),
-          onApplyPreset: vi.fn(),
-          onReset: vi.fn(),
-        }),
-      ),
-    );
-
-    for (const panelId of [
-      "StudioImageFilterPanel",
-      "StudioPhotoFilterPanel",
-      "StudioBlurPanel",
-      "StudioClarityPanel",
-      "StudioDetailPanel",
-      "StudioDistortPanel",
-    ]) {
-      expect(document.querySelector(`[data-studio-canonical-filter-notice="${panelId}"]`)).not.toBeNull();
-    }
+    expect(document.querySelector('[data-studio-legacy-filter-drawer="true"]')).toBeNull();
+    expect(screen.queryByRole("button", { name: /개별 레거시 필터/u })).toBeNull();
   });
 });
 

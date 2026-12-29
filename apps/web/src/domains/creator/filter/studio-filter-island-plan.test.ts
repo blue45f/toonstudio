@@ -237,7 +237,7 @@ describe("StudioKonvaImageNode fail-closed wiring", () => {
   it("consumes selectedLane/status and dispatches Worker only when Worker was selected", () => {
     const source = imageNodeSource();
     expect(source).toMatch(
-      /import \{[\s\S]*?planStudioFilterIslandLanes[\s\S]*?\} from "\.\/filter\/studio-filter-island-plan";/u,
+      /Promise\.all\(\[\s*import\("\.\/render\/studio-gpu-filter-apply"\),\s*import\("\.\/filter\/studio-filter-island-plan"\),?\s*\]\)/u,
     );
     expect(source).toMatch(
       /const filterIslandPlan = planStudioFilterIslandLanes\(filterIslandInput\);/u,
@@ -273,7 +273,7 @@ describe("StudioKonvaImageNode fail-closed wiring", () => {
       /const activeFilters:[\s\S]*?filterPipelineActive[\s\S]*?\? undefined[\s\S]*?: konvaCompatibilityFilters;/u,
     );
     expect(source).toMatch(
-      /if \(!gpuFilterModule\) \{[\s\S]*?markSelectedFilterUnavailable\([\s\S]*?return;[\s\S]*?\}/u,
+      /if \(!gpuFilterModule \|\| !planStudioFilterIslandLanes\) \{[\s\S]*?markSelectedFilterUnavailable\([\s\S]*?return;[\s\S]*?\}/u,
     );
   });
 

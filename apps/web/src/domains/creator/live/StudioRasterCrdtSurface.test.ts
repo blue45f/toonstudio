@@ -1,4 +1,5 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+import { createStudioRasterErrorPublicationScope, publishStudioRasterErrorMessage } from "../render/studio-raster-error-publication";
 
 import {
   studioRasterOperationIntersectsDocumentRect,
@@ -167,5 +168,47 @@ describe("StudioRasterCrdtSurface visible tile filter", () => {
       { x: 0, y: 0, width: 100, height: 100 },
       0
     )).toBe(false);
+  });
+});
+
+
+describe("scoped asynchronous raster error publication", () => {
+  it.each(["surface-change", "frame-ready"] as const)("does not publish a translation after %s", async (change) => {
+    const scope = createStudioRasterErrorPublicationScope();
+    const controller = new AbortController();
+    const translated = Promise.withResolvers<string>();
+    const setError = vi.fn();
+    const publish = publishStudioRasterErrorMessage(
+      { code: "asset-download-failed" },
+      scope.capture(() => !controller.signal.aborted),
+      () => translated.promise,
+      setError
+    );
+    if (change === "surface-change") controller.abort();
+    else scope.invalidate();
+    translated.resolve("이전 표면 오류");
+    await publish;
+    expect(setError).not.toHaveBeenCalled();
+  });
+
+  it("only publishes the newest error and rechecks scope when a queued updater runs", async () => {
+    const scope = createStudioRasterErrorPublicationScope();
+    const delayed = Promise.withResolvers<string>();
+    const queued: Array<(current: string | null) => string | null> = [];
+    const setError = (update: (current: string | null) => string | null) => queued.push(update);
+    const earlier = publishStudioRasterErrorMessage(
+      { code: "asset-download-failed" }, scope.capture(() => true), () => delayed.promise, setError
+    );
+    await publishStudioRasterErrorMessage(
+      "현재 표면 오류", scope.capture(() => true), () => Promise.resolve("unused"), setError
+    );
+    delayed.resolve("만료된 오류");
+    await earlier;
+    expect(queued).toHaveLength(1);
+    expect(queued[0]?.(null)).toBe("현재 표면 오류");
+    expect(queued[0]?.("기존 오류")).toBe("기존 오류");
+    scope.invalidate();
+    expect(queued[0]?.(null)).toBeNull();
+    expect(queued[0]?.("새 작품 오류")).toBe("새 작품 오류");
   });
 });

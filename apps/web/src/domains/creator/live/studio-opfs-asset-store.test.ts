@@ -11,15 +11,12 @@ import {
   type StudioOpfsStorageEstimator,
 } from "../storage/opfs-asset-store";
 import {
-  createStudioOpfsLegacyLocalStorageFileSystem,
   createStudioOpfsMemoryFileSystem,
   formatStudioOpfsBytes,
   isValidStudioOpfsPath,
   selectStudioOpfsFileSystem,
   StudioOpfsError,
-  STUDIO_OPFS_LEGACY_LOCAL_STORAGE_MAX_TOTAL_BYTES,
   type StudioOpfsDirectoryHandleLike,
-  type StudioOpfsLegacyLocalStorageLike,
 } from "../studio-opfs-filesystem";
 
 // ── 도우미 ──────────────────────────────────────────────────────────────
@@ -41,7 +38,12 @@ function jsonBytes(seed: number, count = 400): Uint8Array {
   );
 }
 
-function createFakeLocalStorage(): StudioOpfsLegacyLocalStorageLike & { map: Map<string, string> } {
+function createFakeLocalStorage(): {
+  getItem(key: string): string | null;
+  setItem(key: string, value: string): void;
+  removeItem(key: string): void;
+  map: Map<string, string>;
+} {
   const map = new Map<string, string>();
   return {
     map,
@@ -633,49 +635,6 @@ describe("studio-opfs-asset-store · OPFS 제품 선택", () => {
       durability: "durable",
       cause: null,
     });
-  });
-});
-
-describe("studio-opfs-asset-store · 명시적 legacy localStorage import/test 어댑터", () => {
-  it("명시적으로 만들면 저장/읽기/삭제와 중복 제거가 동작한다", async () => {
-    const storage = createFakeLocalStorage();
-    const fs = createStudioOpfsLegacyLocalStorageFileSystem(storage);
-    const store = createStudioOpfsAssetStore({ fs });
-
-    const payload = jsonBytes(51, 800);
-    const first = await store.put(payload, { mime: "application/json" });
-    const second = await store.put(Uint8Array.from(payload), { mime: "application/json" });
-
-    expect(second.ref.hash).toBe(first.ref.hash);
-    expect(second.deduped).toBe(true);
-    expect(Array.from((await store.get(first.ref.hash)) as Uint8Array)).toEqual(Array.from(payload));
-    expect(await store.delete(first.ref.hash)).toBe(true);
-    expect(await store.get(first.ref.hash)).toBeNull();
-  });
-
-  it("legacy 상한을 넘으면 조용히 자르지 않고 숫자를 밝혀 거절한다", async () => {
-    const storage = createFakeLocalStorage();
-    const fs = createStudioOpfsLegacyLocalStorageFileSystem(storage, { maxTotalBytes: 20_000 });
-    const store = createStudioOpfsAssetStore({ fs });
-
-    await store.put(new Uint8Array(15_000).fill(7), { mime: "font/woff2" });
-    await expect(store.put(new Uint8Array(15_000).fill(9), { mime: "font/woff2" })).rejects.toThrow(
-      /OPFS\)를 지원하지 않아/u
-    );
-    // 거절 후에도 기존 자산은 멀쩡하다.
-    expect((await store.list()).length).toBe(1);
-  });
-
-  it("legacy 기본 상한은 나머지 localStorage 예산을 침범하지 않는 크기다", () => {
-    expect(STUDIO_OPFS_LEGACY_LOCAL_STORAGE_MAX_TOTAL_BYTES).toBeLessThanOrEqual(2_000_000);
-  });
-
-  it("legacy 어댑터의 write는 실패해도 이전 내용을 남긴다(원자성)", async () => {
-    const storage = createFakeLocalStorage();
-    const fs = createStudioOpfsLegacyLocalStorageFileSystem(storage, { maxTotalBytes: 10_000 });
-    await fs.write("blobs/aa.bin", new Uint8Array(5_000).fill(1));
-    await expect(fs.write("blobs/aa.bin", new Uint8Array(20_000).fill(2))).rejects.toThrow(StudioOpfsError);
-    expect((await fs.read("blobs/aa.bin"))?.byteLength).toBe(5_000);
   });
 });
 

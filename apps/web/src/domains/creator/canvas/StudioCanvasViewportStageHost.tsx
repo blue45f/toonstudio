@@ -21,7 +21,8 @@ import {
   preloadStudioCommentThreadPopover,
 } from "../studio-page-lazy-ui";
 import { colorBlindFilterStyle } from "../color/StudioColorBlindPreview";
-import { resolveStudioRasterReplayError } from "../status-i18n/studio-producer-error-i18n-live-raster";
+import { resolveStudioRasterReplayErrorAsync } from "../status-i18n/studio-producer-error-i18n-live-raster-loader";
+import { publishStudioRasterErrorMessage } from "../render/studio-raster-error-publication";
 
 import { isStudioBrushCursorMode, studioEraserLatchActive } from "./studio-canvas-cursor";
 import {
@@ -34,7 +35,7 @@ import {
 } from "./studio-canvas-viewport-primitives";
 import { StudioEraseLiveDraft } from "./StudioEraseLiveDraft";
 import { useStudioEraseScope } from "./use-studio-erase-scope";
-import { StudioCanvasGuideUnderlay } from "./StudioCanvasGuideLayers";
+import { StudioCanvasGuideUnderlay } from "./StudioCanvasGuideUnderlay";
 import { StudioDrawingPracticeGuide } from "./StudioDrawingPracticeGuide";
 import { StudioPanelPaperBackdrops } from "./StudioPanelPaperBackdrops";
 import { renderStudioCanvasSelectionDecorations, type StudioCanvasSelectionDecorationsContext } from "./StudioCanvasSelectionDecorations";
@@ -629,7 +630,9 @@ export const StudioCanvasViewportStageHost = memo(function StudioCanvasViewportS
                 authorizedAuthorityKey={studioRasterAuthorizedAuthorityKey}
                 hidden={studioRasterHandoffBlocked}
                 onHandoffCandidateChange={setStudioRasterHandoffCandidate}
-                onError={(error) => setError((current) => current ?? (typeof error === "string" ? error : resolveStudioRasterReplayError(error)))}
+                onError={(error, isCurrent) => {
+                  void publishStudioRasterErrorMessage(error, isCurrent, resolveStudioRasterReplayErrorAsync, setError);
+                }}
               />
             </Suspense>
           ) : null}

@@ -374,7 +374,7 @@ export const TECH_RARE_WEB_APIS_18: readonly RareWebPlatformApiEntry[] = [
     why: bi("브라우저 탭 바깥의 레퍼런스 이미지나 참고 창에서 원하는 픽셀 색상을 바로 채집해 캔버스 팔레트로 가져와요.", "Samples reference colors directly from any window outside the browser tab into the studio swatch."),
     whereUsed: bi("스튜디오 색상 추출·Color-to-Alpha 패널, 웹 능력 프로브, 실험 설정 13개 파일에서 연동해요.", "Integrated into Color-to-Alpha, eyedropper panels, capability probes, and lab settings across 13 files."),
     reusePlaybook: bi("디자인 시스템 토큰 빌더, 브랜드 컬러 팔레트 도구, 웹 사진 보정기에서 외부 참고색 채집에 유용해요.", "Useful in design-token editors, brand palette builders, and browser photo retouching tools."),
-    repoPath: "apps/web/src/domains/creator/color/StudioColorToAlphaPanel.tsx",
+    repoPath: "apps/web/src/domains/creator/browser-creation-tools/StudioBrowserCreationToolsHub.tsx",
   },
   {
     id: "compute-pressure",

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { STUDIO_ADJUSTMENT_ENGINE_IDS } from "./adjustment-stack";
+import { STUDIO_FILTER_GALLERY_EFFECTS } from "./gallery/studio-filter-gallery-registry";
 
 import {
   STUDIO_FILTER_CATALOG,
@@ -22,6 +23,7 @@ describe("studio filter catalog", () => {
       expect(entry.title.trim().length).toBeGreaterThan(0);
       expect(entry.description.trim().length).toBeGreaterThan(10);
       expect(entry.keywords.length).toBeGreaterThan(0);
+      expect(new Set(entry.keywords).size, entry.engine).toBe(entry.keywords.length);
       expect(STUDIO_FILTER_GROUP_ORDER).toContain(entry.group);
     }
   });
@@ -87,6 +89,28 @@ describe("studio filter catalog", () => {
     expect(new Set(kinds).size).toBe(kinds.length);
     expect([...kinds].sort()).toEqual([...STUDIO_FILTER_MENU_KINDS].sort());
     expect(kinds.length).toBeGreaterThanOrEqual(45);
+  });
+
+  it("keeps active dialog aliases and spectral gallery effects without the legacy registry", () => {
+    const aliases = new Map<string, string>(STUDIO_FILTER_DIALOG_CATALOG.map(entry => [entry.kind, entry.engine]));
+    expect(Object.fromEntries([
+      "hue-saturation-brightness", "color-curves", "mosaic", "radial-blur", "threshold", "noise-add",
+    ].map(kind => [kind, aliases.get(kind)]))).toEqual({
+      "hue-saturation-brightness": "hue-saturation",
+      "color-curves": "curves",
+      mosaic: "pixelate",
+      "radial-blur": "spin-blur",
+      threshold: "ink-threshold",
+      "noise-add": "noise",
+    });
+    const galleryIds = STUDIO_FILTER_GALLERY_EFFECTS.map(effect => effect.id);
+    expect(new Set(galleryIds).size).toBe(galleryIds.length);
+    expect(galleryIds).toEqual(expect.arrayContaining([
+      "color.km7-spectral-gradient-map",
+      "color.km7-pigment-temperature-shift",
+      "color.km7-traditional-glazing",
+      "color.km7-pigment-harmonizer",
+    ]));
   });
 
   it("searches dialog aliases and synthetic filter metadata without a network dependency", () => {
