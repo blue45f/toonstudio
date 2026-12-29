@@ -1435,6 +1435,7 @@ apps/web/src/domains/creator/render/studio-gpu-fabric.acquisition-race.test.ts
 apps/web/src/domains/creator/render/studio-gpu-fabric.test.ts
 apps/web/src/domains/creator/render/studio-konva-image-node-boundary.test.ts
 apps/web/src/domains/creator/render/studio-konva-image-node-density.test.ts
+apps/web/src/domains/creator/render/studio-konva-runtime-boundary.test.ts
 apps/web/src/domains/creator/render/studio-late-art.test.ts
 apps/web/src/domains/creator/render/studio-raster-asset-elements.test.ts
 apps/web/src/domains/creator/render/studio-raster-asset-integrity.test.ts
@@ -1744,6 +1745,7 @@ apps/web/src/domains/creator/vrm/studio-vrm-poser-frame-i18n.test.tsx
 apps/web/src/domains/creator/vrm/studio-vrm-preset-limbs.test.ts
 apps/web/src/domains/creator/vrm/studio-vrm-preset-retarget.test.ts
 apps/web/src/domains/creator/vrm/studio-vrm-prop-asset-runtime.test.ts
+apps/web/src/domains/creator/vrm/studio-vrm-prop-material-fx.test.tsx
 apps/web/src/domains/creator/vrm/studio-vrm-raster-capture.test.ts
 apps/web/src/domains/creator/vrm/studio-vrm-rendered-fingers.test.ts
 apps/web/src/domains/creator/vrm/studio-vrm-scene-props-i18n.test.tsx

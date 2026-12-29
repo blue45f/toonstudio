@@ -16,6 +16,7 @@ import {
   createDefaultOpticalFilterLayer,
   createOpticalFilterStack,
   evaluateOpticalFilterStack,
+  OPTICAL_FILTER_LABELS,
   removeOpticalFilterLayer,
   reorderOpticalFilterLayer,
   toggleOpticalFilterLayer,
@@ -93,7 +94,23 @@ describe("studio-advanced-optical-filters — 신규 광학·질감 필터 6종 
     expect(stack.layers.map((l) => l.id)).toEqual(["g1", "r1"]);
   });
 
-  it("정본 필터 레지스트리에 신규 6종 및 그라디언트 맵 스택이 등록돼 있다", () => {
+  it("광학 스택 레지스트리의 신규 6종과 그라디언트 맵을 모두 평가한다", () => {
+    const kinds = [
+      "relief-hq", "oil-paint-hq", "directional-relight", "bloom-halation-glow",
+      "crystallize", "inflate", "gradient-map",
+    ] as const;
+    expect(Object.keys(OPTICAL_FILTER_LABELS).sort()).toEqual([...kinds].sort());
+    const swatch = createStudioFilterPreviewSwatchRgba(24, 24);
+    const original = swatch.data.slice();
+    for (const kind of kinds) {
+      const layer = createDefaultOpticalFilterLayer(kind, kind);
+      expect(layer).toMatchObject({ id: kind, kind, labelKo: OPTICAL_FILTER_LABELS[kind], enabled: true, opacity01: 1 });
+      const evaluated = evaluateOpticalFilterStack(swatch, createOpticalFilterStack([layer]));
+      expect(evaluated.appliedLayerIds).toEqual([kind]);
+      expect(evaluated.imageData).toMatchObject({ width: swatch.width, height: swatch.height });
+      expect(evaluated.imageData.data.length).toBe(original.length);
+      expect(swatch.data).toEqual(original);
+    }
   });
 
   it("4분할 후보 비교 버퍼 생성기가 2x2 그리드 합성과 호환된다", () => {

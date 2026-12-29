@@ -18,6 +18,8 @@ import { createPropInstance, propDefById } from "./studio-vrm-props";
 const acquire = vi.hoisted(() => vi.fn());
 vi.mock("@react-three/fiber", async original => ({
   ...await original<typeof import("@react-three/fiber")>(), useFrame: () => undefined,
+  // 실제 재질·지오메트리를 검증하지만 WebGL Canvas를 만들지 않는 단위 fixture다.
+  useThree: (selector: (state: { gl: undefined }) => unknown) => selector({ gl: undefined }),
 }));
 vi.mock(import("./studio-vrm-prop-asset-runtime"), async original => ({
   ...await original(), acquireStudioVrmPropAsset: acquire,
