@@ -1,5 +1,7 @@
 import { BookOpenCheck, Clapperboard, LayoutGrid, MapPin, Pencil, Shapes, Users } from "lucide-react";
 import { useMemo, useState } from "react";
+import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import type { StoryworldEditableKind } from "./studio-storyworld-editing";
 import { useT } from "@/shared/lib/i18n";
 import { ensureStoryworldStatusI18n } from "./storyworld-status-i18n";
 
@@ -75,8 +77,9 @@ function BoardGraph({ board }: { readonly board: StoryworldBoard }) {
 
 function CharacterCards({ board, onEditElement }: {
   readonly board: StoryworldBoard;
-  readonly onEditElement?: (kind: "character" | "fact", id: string) => void;
+  readonly onEditElement?: (kind: StoryworldEditableKind, id: string) => void;
 }) {
+  const t = useBilingual("storyworld");
   return (
     <div className="storyworld-board-grid">
       {board.characters.map((card) => (
@@ -86,8 +89,13 @@ function CharacterCards({ board, onEditElement }: {
             <strong>{card.name}</strong>
             <code>{card.id}</code>
             {onEditElement ? (
-              <button className="storyworld-board-card__edit" onClick={() => onEditElement("character", card.id)} type="button">
-                <Pencil aria-hidden size={13} /> 편집
+              <button
+                type="button"
+                className="storyworld-board-card__edit"
+                aria-label={t(`${card.name} 편집`, `Edit ${card.name}`)}
+                onClick={() => onEditElement("character", card.id)}
+              >
+                <Pencil aria-hidden size={13} /> {t("편집", "Edit")}
               </button>
             ) : null}
           </div>
@@ -110,7 +118,11 @@ function CharacterCards({ board, onEditElement }: {
   );
 }
 
-function SceneCards({ board }: { readonly board: StoryworldBoard }) {
+function SceneCards({ board, onEditElement }: {
+  readonly board: StoryworldBoard;
+  readonly onEditElement?: (kind: StoryworldEditableKind, id: string) => void;
+}) {
+  const t = useBilingual("storyworld");
   return (
     <div className="storyworld-board-grid">
       {board.scenes.map((card) => (
@@ -119,6 +131,16 @@ function SceneCards({ board }: { readonly board: StoryworldBoard }) {
             <span className="storyworld-board-card__order">{card.order}</span>
             <strong>{card.title}</strong>
             {card.disabled ? <span className="storyworld-board-card__badge">비활성</span> : null}
+            {onEditElement ? (
+              <button
+                type="button"
+                className="storyworld-board-card__edit"
+                aria-label={t(`${card.title} 편집`, `Edit ${card.title}`)}
+                onClick={() => onEditElement("scene", card.id)}
+              >
+                <Pencil aria-hidden size={13} /> {t("편집", "Edit")}
+              </button>
+            ) : null}
           </div>
           <ul className="storyworld-board-card__meta">
             <li>{card.locationId ? <>장소 <code>{card.locationId}</code></> : "장소 미지정"}</li>
@@ -152,8 +174,9 @@ function LocationCards({ board }: { readonly board: StoryworldBoard }) {
 
 function FactCards({ board, onEditElement }: {
   readonly board: StoryworldBoard;
-  readonly onEditElement?: (kind: "character" | "fact", id: string) => void;
+  readonly onEditElement?: (kind: StoryworldEditableKind, id: string) => void;
 }) {
+  const t = useBilingual("storyworld");
   return (
     <div className="storyworld-board-grid">
       {board.facts.map((card) => (
@@ -163,8 +186,13 @@ function FactCards({ board, onEditElement }: {
             <strong>{card.label}</strong>
             {card.canonical ? <span className="storyworld-board-card__badge">캐논</span> : null}
             {onEditElement ? (
-              <button className="storyworld-board-card__edit" onClick={() => onEditElement("fact", card.id)} type="button">
-                <Pencil aria-hidden size={13} /> 편집
+              <button
+                type="button"
+                className="storyworld-board-card__edit"
+                aria-label={t(`${card.label} 편집`, `Edit ${card.label}`)}
+                onClick={() => onEditElement("fact", card.id)}
+              >
+                <Pencil aria-hidden size={13} /> {t("편집", "Edit")}
               </button>
             ) : null}
           </div>
@@ -194,7 +222,7 @@ const GROUP_RENDERERS: Readonly<Record<StoryworldBoardElementKind, (board: Story
 function BoardGroup({ board, kind, onEditElement }: {
   readonly board: StoryworldBoard;
   readonly kind: StoryworldBoardElementKind;
-  readonly onEditElement?: (kind: "character" | "fact", id: string) => void;
+  readonly onEditElement?: (kind: StoryworldEditableKind, id: string) => void;
 }) {
   const Icon = KIND_ICONS[kind];
   return (
@@ -205,7 +233,7 @@ function BoardGroup({ board, kind, onEditElement }: {
         <span>{GROUP_RENDERERS[kind](board)}</span>
       </h3>
       {kind === "character" ? <CharacterCards board={board} onEditElement={onEditElement} /> : null}
-      {kind === "scene" ? <SceneCards board={board} /> : null}
+      {kind === "scene" ? <SceneCards board={board} onEditElement={onEditElement} /> : null}
       {kind === "location" ? <LocationCards board={board} /> : null}
       {kind === "fact" ? <FactCards board={board} onEditElement={onEditElement} /> : null}
     </div>
@@ -215,7 +243,7 @@ function BoardGroup({ board, kind, onEditElement }: {
 export function StudioStoryworldBoard({ project, onOpenData, onEditElement }: {
   readonly project: StoryworldProject;
   readonly onOpenData: () => void;
-  readonly onEditElement?: (kind: "character" | "fact", id: string) => void;
+  readonly onEditElement?: (kind: StoryworldEditableKind, id: string) => void;
 }) {
   const t = useT();
   const board = useMemo(() => buildStoryworldBoard(project), [project]);

@@ -26,8 +26,8 @@ import {createStudioAuthoringSourceCommands} from '../apps/web/src/domains/creat
 import {buildStudioEditableFrame} from '../apps/web/src/domains/creator/lettering/studio-editable-frame-builder';
 import {StudioCanvasDimensionsForm} from '../apps/web/src/domains/creator/canvas/StudioCanvasDimensionsForm';
 import {applyStudioPageCanvasSize} from '../apps/web/src/domains/creator/canvas/studio-page-canvas-size';
-import {parseStudioProjectFile,serializeStudioProjectFile} from '../apps/web/src/domains/creator/studio-project-file';
-import {runStudioExportCurrentPageToSvg} from '../apps/web/src/domains/creator/studio-cuttoon-edit/studio-host-wave5-project-save-export-helpers';
+import {parseStudioProjectFile,serializeStudioProjectFile} from '../apps/web/src/domains/creator/project/project-file';
+import {runStudioExportCurrentPageToSvg} from '../apps/web/src/domains/creator/cuttoon-edit/studio-host-project-save-export-helpers';
 import {studioProceduralSvgRenderUri} from '@toonstudio/contracts/studio-procedural-svg';
 import {acquireStudioRasterSourceLease,studioRasterSourceResidentBudget} from '../apps/web/src/domains/creator/render/studio-raster-source-lease';
 import {loadPixelEditImage} from '../apps/web/src/domains/creator/canvas/studio-canvas-image-io';
@@ -89,7 +89,13 @@ async function inspectLayout(page) {
   return page.evaluate(() => ({
     overflow: Math.max(0, document.documentElement.scrollWidth - innerWidth),
     brokenImages: [...document.images].filter((image) => !image.complete || image.naturalWidth === 0).length,
-    smallControls: [...document.querySelectorAll("button,input:not([type=file]),select,summary")].map((element) => element instanceof HTMLInputElement && element.type === "checkbox" ? element.closest("label") ?? element : element).filter((element) => {
+    smallControls: [...document.querySelectorAll("button,input,select,textarea,summary")].map((element) => {
+      // 기준점과 표지 선택은 네이티브 입력을 감싼 label 전체가 터치 대상이다.
+      if (element instanceof HTMLInputElement && ["checkbox", "radio", "file"].includes(element.type)) {
+        return element.closest("label") ?? element;
+      }
+      return element;
+    }).filter((element) => {
       const rect = element.getBoundingClientRect();
       return rect.width > 0 && rect.height > 0 && (rect.width < 43.5 || rect.height < 43.5);
     }).map((element) => ({ text: element.textContent?.slice(0, 45), width: element.getBoundingClientRect().width, height: element.getBoundingClientRect().height })),
@@ -134,7 +140,7 @@ async function inspectContrast(page) {
   return results;
 }
 try {
-  server = await createServer({ configFile: false, root, plugins: [react()], resolve: { alias: [...WEB_VITE_ALIASES] },
+  server = await createServer({ configFile: false, root, cacheDir: path.join(fixture, ".vite"), plugins: [react()], resolve: { alias: [...WEB_VITE_ALIASES] },
     server: { host: "127.0.0.1", port: 0 }, publicDir: path.join(root, "apps/web/public"),
     // 제품과 같은 ESM 위치에서 SQLite WASM을 읽고 실제 OPFS 저장을 검증한다.
     optimizeDeps: { entries: [path.join(fixture, "index.html")], exclude: ["@sqlite.org/sqlite-wasm"] } });
@@ -154,6 +160,13 @@ try {
     const body = "첫 번째 장면. 주인공이 창문을 연다.\n\n두 번째 장면. 노을 아래 약속을 떠올린다.";
     await page.getByLabel("작품 제목", { exact: true }).fill("작업실의 저녁");
     await page.getByLabel("스토리 본문", { exact: true }).fill(body);
+    const releaseTools = page.getByTestId("story-release");
+    await expect(releaseTools).not.toHaveAttribute("open");
+    await page.getByRole("button", { name: "집중 모드" }).click();
+    await expect(page.getByLabel("스토리 본문", { exact: true })).toBeFocused();
+    await expect(releaseTools).toBeHidden();
+    await page.keyboard.press("Escape");
+    await releaseTools.locator(":scope > summary").click();
     const cover = await page.evaluate(() => { const canvas = document.createElement("canvas"); canvas.width = 64; canvas.height = 96;
       const ctx = canvas.getContext("2d"); ctx.fillStyle = "#6843b0"; ctx.fillRect(0, 0, 64, 96); return canvas.toDataURL("image/png").split(",")[1]; });
     await page.getByLabel("표지 이미지 선택", { exact: true }).setInputFiles({ name: "cover.png", mimeType: "image/png", buffer: Buffer.from(cover, "base64") });
@@ -162,6 +175,7 @@ try {
     await expect(page.getByText("이 브라우저에 저장됨", { exact: true })).toBeVisible();
     await page.reload();
     await expect(page.getByLabel("스토리 본문", { exact: true })).toHaveValue(body);
+    await releaseTools.locator(":scope > summary").click();
     await expect(page.getByRole("textbox", { name: "표지 설명", exact: true })).toHaveValue("보라색 저녁 표지");
     await expect(page.getByRole("button", { name: "현재 스토리 게시", exact: true })).toBeDisabled();
     await page.getByText("이야기 설정과 생성 요청", { exact: true }).click();
@@ -179,6 +193,7 @@ try {
     await page.locator("summary").filter({ hasText: /^1번 본문 ·/ }).click();
     await page.getByRole("button", { name: "1번 본문 버전 복원", exact: true }).click();
     await expect(page.getByLabel("스토리 본문", { exact: true })).toHaveValue(body);
+    await page.getByTestId("story-files").locator(":scope > summary").click();
     const downloadEvent = page.waitForEvent("download");
     await page.getByRole("button", { name: "스토리 백업", exact: true }).click();
     const download = await downloadEvent, backupPath = path.join(evidence, `${viewport.name}-story.toonstory.json`);
@@ -195,6 +210,12 @@ try {
     await page.getByRole("button", { name: "벡터·대지 검증", exact: true }).click();
     await page.getByLabel("대지 폭 (px)", { exact: true }).fill("1920");
     await page.getByLabel("대지 높이 (px)", { exact: true }).fill("1080");
+    const anchors = page.getByRole("radio");
+    await expect(anchors).toHaveCount(9);
+    for (const index of [0, 4]) {
+      await anchors.nth(index).locator("..").click();
+      await expect(anchors.nth(index)).toBeChecked();
+    }
     await page.getByRole("button", { name: "현재 페이지 크기 적용", exact: true }).click();
     await expect(page.getByTestId("applied-size")).toHaveText("1920 × 1080");
     await page.getByLabel("꼬리 가로 위치", { exact: true }).fill("-180");

@@ -434,3 +434,44 @@ test("정밀 3D 모델러(/studio/3d/dcc/*)의 body 포털도 소유 본문으�
   assert.equal(result.outcome, "ready");
   assert.equal(result.contentElements, 2);
 });
+
+test("캐릭터 또는 포즈 화면의 그래픽 가속 안내는 그래픽 작업 완료와 구분한다", () => {
+  for (const route of ["/studio/canvas/poser", "/studio/character", "/studio/work/story/poser", "/studio/remix/story/character"]) {
+    const root = documentFor(`<div class="route-stage" data-route-state="ready" aria-hidden="true"></div>
+      <div data-studio-character-graphics-recovery="true">
+        <div role="alertdialog" aria-modal="true">
+          <div data-character-shaper-webgl="unsupported"><button>다시 시도</button><button>원고로 돌아가기</button></div>
+        </div>
+      </div>`);
+    root.defaultView.history.replaceState({}, "", route);
+    const result = inspectAuditRouteReadiness(root);
+    assert.equal(result.ownedPortal, "studio-character");
+    assert.equal(result.gpuRecoveryVisible, true);
+    assert.equal(result.contentElements, 2);
+    assert.equal(result.outcome, "degraded");
+    assert.deepEqual(classifyAuditRouteCoverage(result, route), { content: "degraded", functionalVerification: "not-performed" });
+    root.querySelector(".route-stage").setAttribute("data-route-state", "error");
+    assert.equal(inspectAuditRouteReadiness(root).outcome, "error");
+    root.querySelector(".route-stage").remove();
+    assert.equal(inspectAuditRouteReadiness(root).outcome, "missing");
+  }
+});
+
+test("활성 경로와 일치하는 캐릭터 창과 실제 본문이 모두 있어야 렌더 도달로 인정한다", () => {
+  const root = documentFor(`<div class="route-stage" data-route-state="ready"></div>
+    <div data-studio-vrm-dialog="true" role="dialog" aria-modal="true"><canvas></canvas></div>`);
+  const dialog = root.querySelector("[role=dialog]");
+  assert.equal(inspectAuditRouteReadiness(root).outcome, "empty");
+  root.defaultView.history.replaceState({}, "", "/studio/character");
+  assert.equal(inspectAuditRouteReadiness(root).outcome, "ready");
+  dialog.setAttribute("aria-busy", "true");
+  assert.equal(inspectAuditRouteReadiness(root).outcome, "pending");
+  dialog.removeAttribute("aria-busy");
+  for (const attribute of ["inert", "aria-hidden", "hidden"]) {
+    dialog.setAttribute(attribute, "true");
+    assert.equal(inspectAuditRouteReadiness(root).outcome, "empty");
+    dialog.removeAttribute(attribute);
+  }
+  dialog.replaceChildren();
+  assert.equal(inspectAuditRouteReadiness(root).outcome, "empty");
+});

@@ -306,7 +306,7 @@ describe("StudioBrushLibrarySheet", () => {
     expect(html).toContain('data-studio-brush-catalog-scrollport="true"');
     expect(html).toContain('data-studio-brush-catalog-reset="true"');
     expect(html).toContain("min-h-16 p-1");
-    expect(html).toContain("w-[8.5rem] flex-none");
+    expect(html).toContain('aria-label="브러시 필터와 표시 방식"');
     expect(html).toContain("min-h-11 min-w-11");
     expect(html).toContain("shrink-0 border-t");
     expect(sheetSource).toContain(
@@ -315,7 +315,7 @@ describe("StudioBrushLibrarySheet", () => {
     expect(sheetSource).toContain("sticky={false}");
     expect(sheetSource.match(/if \(embedded\) setFocusedBrushId\(item\.id\)/g)).toHaveLength(2);
     expect(html).toContain('data-studio-brush-stroke-details="true"');
-    expect(html).toContain("[@media(max-height:32rem)]:hidden");
+    expect(html).toContain('<details data-studio-brush-info="true"');
   });
 
   it("keeps the compact fallback available for a genuinely short viewport", () => {
@@ -441,7 +441,7 @@ describe("StudioBrushLibrarySheet", () => {
     expect([...result.classList]).toEqual(expect.arrayContaining(["min-w-0", "flex-1"]));
     expect([...favorite.classList]).toEqual(expect.arrayContaining(["size-11", "shrink-0"]));
     expect(result.querySelector("span.min-w-0.flex-1")).toBeTruthy();
-    expect(result.querySelector("span.truncate")).toBeTruthy();
+    expect(result.querySelector("span.break-words")?.textContent).toBe(longestNameItem.name);
   });
 
   it("exposes a non-modal dialog, one-tab-stop tablist, named panel, and live result count", () => {
@@ -599,8 +599,8 @@ describe("StudioBrushLibrarySheet", () => {
     ).toHaveLength(
       exhaustiveCatalogCount - qualityPaintCatalogCount - exhaustiveNextGenCount,
     );
-    expect(screen.getAllByText("V6")).toHaveLength(exhaustiveNextGenCount);
-    expect(screen.getAllByText("PRO")).toHaveLength(exhaustiveProCount);
+    expect(container.querySelectorAll('[data-studio-brush-source="v6"]')).toHaveLength(exhaustiveNextGenCount);
+    expect(container.querySelectorAll('[data-studio-brush-source]')).toHaveLength(exhaustiveCatalogCount);
 
     fireEvent.click(screen.getByRole("button", { name: "고사리 깃잎 선택" }));
 
@@ -1054,8 +1054,8 @@ describe("StudioBrushLibrarySheet", () => {
     const html = renderToStaticMarkup(
       <LargeBrushPreview item={brush("neon")} active />
     );
-
-    expect(html).toContain("text-on-accent");
+    expect(html).toContain('fill="var(--print-paper)"');
+    expect(html).toContain("text-(--print-ink)");
     expect(html).toContain('stroke="currentColor"');
     expect(html).not.toContain("oklch(0.96 0.02 85)");
   });

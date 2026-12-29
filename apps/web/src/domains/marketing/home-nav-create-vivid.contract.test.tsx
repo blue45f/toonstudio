@@ -120,16 +120,14 @@ describe("홈·전역 셸·만들기·투어·쇼케이스 비비드 브랜드 &
     expect(titleRule).toMatch(/word-break:\s*keep-all;/u);
     expect(titleRule).toMatch(/overflow-wrap:\s*anywhere;/u);
     expect(titleRule).not.toMatch(/white-space:\s*nowrap/u);
-    // 고정 높이 대신 뷰포트·최소 높이를 함께 사용해 내용이 늘어도 잘리지 않게 한다.
-    expect(coverCss).toMatch(/\.home-cover \{[^}]*min-block-size: max\(30rem, calc\(100svh - var\(--home-cover-header\) - var\(--home-cover-tabbar\)\)\);/u);
-    // 넓은 화면은 탭 막대 공간을 없애고 원화와 다음 작업 영역의 균형을 유지한다.
-    const desktopRule = coverCss.match(/@media \(width >= 1024px\)[^{]*\{\s*\.home-cover \{([^}]+)\}/u)?.[1];
-    expect(desktopRule).toMatch(/--home-cover-tabbar: 0px;/u);
-    expect(desktopRule).toMatch(/min-block-size: clamp\(34rem, 74svh, 46rem\);/u);
+    // 작은 기기에서 시작과 이어 그리기를 찾느라 표지 한 장을 넘기지 않게 한다.
+    expect(coverCss).toContain("--home-cover-art-height: clamp(10rem, 35svh, 21rem)");
+    expect(coverCss).toMatch(/\.home-cover:has\(\[data-now-card\]\) \{[^}]*clamp\(9rem, 24svh, 14rem\)/u);
+    expect(coverCss).toMatch(/@media \(width >= 768px\)[^{]*\{\s*\.home-cover \{[^}]*min-block-size: clamp\(29rem, 56svh, 42rem\)/u);
     expect(bandsCss).toMatch(/\.home-cut \{[^}]*clip-path: polygon\(/u);
-    // 홈 장면 컷은 컷 전체가 단추다. 누르면 이름표가 그림 쪽으로 눌려 들어간다.
-    expect(bandsCss).toMatch(/\.home-cut__link:active \.home-cut__tag \{[^}]*transform: translate\(3px, 3px\)/u);
-    expect(bandsCss).toMatch(/@media \(prefers-reduced-motion: reduce\)[^{]*\{\s*\.home-cut__scene,\s*\.home-cut__tag \{[^}]*animation: none;/u);
+    expect(bandsCss).toContain("block-size: clamp(10rem, 24svh, 19rem)");
+    expect(bandsCss).toContain(".home-cut__link:focus-visible .home-cut__tag > span");
+    expect(bandsCss).toMatch(/@media \(prefers-reduced-motion: reduce\)[^{]*\{\s*\.home-cut__scene,\s*\.home-cut__tag > svg \{[^}]*animation: none;/u);
     // 바탕은 한 색: 빛 번짐(원형 그라디언트)과 조작 요소의 유리 효과가 없다.
     for (const css of [coverCss, bandsCss]) {
       expect(css).not.toMatch(/radial-gradient\(/u);

@@ -16,13 +16,13 @@ import "./scene.css";
 
 export interface SceneHeadProps {
   readonly scene: SceneId;
-  /** 10자 이하 한 줄. */
+  /** 짧은 화면 제목. 긴 작품명은 자연스럽게 줄을 바꾼다. */
   readonly title: string;
   readonly action?: SceneActionSpec;
   readonly more?: readonly MoreItem[];
   readonly moreLabel?: string;
-  /** hero: 그림이 주인공인 화면. strip: 목록이 주인공이라 그림을 낮게 까는 화면. */
-  readonly size?: "hero" | "strip";
+  /** hero는 큰 원화, strip은 낮은 원화, compact는 편집 중 원고를 가리지 않는 도구 모음이다. */
+  readonly size?: "hero" | "strip" | "compact";
   readonly priority?: boolean;
   readonly titleId?: string;
   /** 단추 곁에 둘 작은 것 하나(검색, 진행 고리). */
@@ -40,8 +40,8 @@ export function SceneHead({
   const extras = usePageExtrasMenu();
   const hasMore = Boolean(more && more.length > 0);
   return (
-    <header className={cn("scene-head", className)} data-size={size}>
-      <ScenePanel scene={scene} ratio="fill" priority={priority} className="scene-head__scene" />
+    <header className={cn("scene-head", className)} data-layout={size === "compact" ? "compact" : "split"} data-size={size}>
+      {size !== "compact" && <ScenePanel scene={scene} ratio="banner" priority={priority} className="scene-head__scene" />}
       {corner ? <div className="scene-head__corner">{corner}</div> : null}
       <div className="scene-head__bar">
         <h1 id={titleId} className="scene-head__title">{title}</h1>

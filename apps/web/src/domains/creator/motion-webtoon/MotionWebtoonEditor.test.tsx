@@ -38,29 +38,31 @@ afterEach(() => {
 });
 
 describe("MotionWebtoonEditor", () => {
-  it("히어로에 핵심 액션 1개(AI 자동 연출)가 강조된다", () => {
+  it("빈 원고는 그림 불러오기부터 시작한다", () => {
     render(<MotionWebtoonEditor initialEpisode={makeEmptyEpisode()} />);
     expect(screen.queryByRole("heading", { level: 1, name: "모션 웹툰" })).toBeTruthy();
-    expect(screen.queryByRole("button", { name: "자동 연출" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "그림 불러오기" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "자동 연출" })).toBeNull();
   });
 
   it("3단계 안내 카드가 일러스트와 함께 보인다", () => {
     render(<MotionWebtoonEditor initialEpisode={makeEmptyEpisode()} />);
-    expect(screen.queryByText("컷 올리기")).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "그림 불러오기", hidden: true })).toBeTruthy();
     expect(screen.queryByText("AI 자동 연출")).toBeTruthy();
     expect(screen.queryByText("미리보기·공유")).toBeTruthy();
   });
 
-  it("빈 회차에서는 다음 행동(첫 컷 추가하기)을 안내한다", () => {
+  it("그림이 없어도 빈 컷을 추가하고 주소를 입력할 수 있다", () => {
     render(<MotionWebtoonEditor initialEpisode={makeEmptyEpisode()} />);
-    expect(screen.queryByText("아직 컷이 없어요")).toBeTruthy();
-    expect(screen.queryByRole("button", { name: "첫 컷 추가하기" })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "빈 컷 추가" }));
+    expect(screen.getByPlaceholderText("https://…")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "자동 연출" })).toBeTruthy();
   });
 
-  it("히어로 CTA는 컷이 없을 때 샘플을 깔고 AI 연출까지 적용한다", () => {
+  it("그림 세 장을 미리 보고 샘플 회차에 자동 연출을 적용한다", () => {
     const onChange = vi.fn();
     render(<MotionWebtoonEditor initialEpisode={makeEmptyEpisode()} onChange={onChange} />);
-    fireEvent.click(screen.getByRole("button", { name: "자동 연출" }));
+    fireEvent.click(screen.getByRole("button", { name: "샘플 3컷 자동 연출" }));
     expect(onChange).toHaveBeenCalled();
     const episode = onChange.mock.calls[0]![0] as MotionEpisode;
     expect(episode.cuts.length).toBe(3);
@@ -73,7 +75,7 @@ describe("MotionWebtoonEditor", () => {
   it("샘플로 교체하면 이전 회차로 되돌릴 수 있다", () => {
     const onChange = vi.fn();
     render(<MotionWebtoonEditor initialEpisode={makeEmptyEpisode()} onChange={onChange} />);
-    fireEvent.click(screen.getByRole("button", { name: "자동 연출" }));
+    fireEvent.click(screen.getByRole("button", { name: "샘플 3컷 자동 연출" }));
     const directed = onChange.mock.calls[0]![0] as MotionEpisode;
     expect(directed.cuts.length).toBe(3);
     fireEvent.keyDown(screen.getByRole("button", { name: "더보기" }), { key: "Enter" });
@@ -88,7 +90,7 @@ describe("MotionWebtoonEditor", () => {
   it("고급 설정은 details로 접혀 있다", () => {
     const onChange = vi.fn();
     const { container } = render(<MotionWebtoonEditor initialEpisode={makeEmptyEpisode()} onChange={onChange} />);
-    fireEvent.click(screen.getByRole("button", { name: "자동 연출" }));
+    fireEvent.click(screen.getByRole("button", { name: "샘플 3컷 자동 연출" }));
     const details = container.querySelector("details.mw-details");
     expect(details).toBeTruthy();
     expect(details!.hasAttribute("open")).toBe(false);
@@ -291,9 +293,9 @@ describe("MotionWebtoonEditor", () => {
     expect(container.querySelector(".mw-cutlist")?.textContent ?? "").not.toMatch(/[가-힣]/u);
   });
 
-  it("모션북 · 역자산 2.5D 버튼은 한 줄 정렬과 44px 터치 높이를 보장하는 mw-btn-touch 클래스를 사용한다", () => {
+  it("모션북 열기 버튼은 한 줄 정렬과 44px 터치 높이를 보장하는 mw-btn-touch 클래스를 사용한다", () => {
     render(<MotionWebtoonEditor initialEpisode={makeEmptyEpisode()} />);
-    const button = screen.getByRole("button", { name: "모션북 · 역자산 2.5D" });
+    const button = screen.getByRole("button", { name: "모션북 열기" });
     expect(button.classList.contains("mw-btn-touch")).toBe(true);
     expect(button.classList.contains("min-h-11")).toBe(true);
 
@@ -302,8 +304,8 @@ describe("MotionWebtoonEditor", () => {
       "utf8",
     );
     const touchIdx = css.indexOf(".mw-btn-touch {");
-    const baseMinHeightIdx = css.indexOf("min-height: 2.25rem;");
-    expect(touchIdx).toBeGreaterThan(baseMinHeightIdx);
+    expect(touchIdx).toBeGreaterThan(0);
+    expect(css).toMatch(/\.mw-btn, \.mw-toggle[^}]+min-height: 2\.75rem;/u);
     const touchBlock = css.slice(touchIdx, css.indexOf("}", touchIdx) + 1);
     expect(touchBlock).toContain("display: inline-flex;");
     expect(touchBlock).toContain("align-items: center;");

@@ -65,9 +65,17 @@
 /* 회차 길 */
 .production-road { display: flex; align-items: center; min-inline-size: 0; }
 .production-road__stop { position: relative; display: grid; place-items: center; flex: none; inline-size: 2.125rem; block-size: 2.125rem; border-radius: 50%; background: conic-gradient(var(--color-accent) var(--road-fill, 0%), var(--color-line-strong) 0); font-size: 0.8125rem; font-weight: 750; font-variant-numeric: tabular-nums; }
-.production-road__stop::before { content: ""; position: absolute; inset: 3px; border-radius: 50%; background: var(--color-canvas); }
-.production-road__stop > span { position: relative; }
-.production-road__stop[data-now="true"]::before { background: var(--color-accent-soft); }
+.production-road__stop > span {
+  position: absolute;
+  inset: 3px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--color-canvas);
+}
+.production-road__stop[data-now="true"] > span {
+  background: color-mix(in oklch, var(--color-accent) 15%, var(--color-canvas));
+}
 .production-road__stop[data-blocked="true"]::after { content: "!"; position: absolute; inset-block-start: -0.25rem; inset-inline-end: -0.25rem; display: grid; place-items: center; inline-size: 1rem; block-size: 1rem; border-radius: 50%; background: var(--color-warn); color: var(--color-canvas); font-size: 0.6875rem; font-weight: 800; }
 .production-road__link { flex: none; inline-size: 0.75rem; border-block-start: 2px solid var(--color-line-strong); }
 

@@ -7,6 +7,7 @@ import {
   type GoogleVidsLyriaTrackId,
   type GoogleVidsWalkthroughId,
 } from "@/shared/audio/google-vids-atelier-pack";
+import { RequestedMedia } from "@/shared/components/RequestedMedia";
 import { useI18n } from "@/shared/lib/i18n";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 
@@ -65,19 +66,16 @@ export function GoogleVidsWalkthroughDock({
       className={`grid min-w-0 gap-3 rounded-2xl border border-border bg-card p-3 text-fg [word-break:keep-all]${className ? ` ${className}` : ""}`}
     >
       {showVideo ? (
-        <video
-          controls
+        <RequestedMedia
+          kind="video"
           muted
-          playsInline
-          preload="none"
           poster={clip.posterSrc}
           src={clip.videoSrc}
-          aria-label={bt(clip.titleKo, clip.titleEn)}
+          label={bt(clip.titleKo, clip.titleEn)}
+          captionsKo={clip.captionsKoSrc}
+          captionsEn={clip.captionsEnSrc}
           className="aspect-video w-full rounded-lg border border-border bg-raised object-cover"
-        >
-          <track kind="captions" src={clip.captionsKoSrc} srcLang="ko" label={bt("한국어 자막", "Korean captions")} default={isKorean} />
-          <track kind="captions" src={clip.captionsEnSrc} srcLang="en" label={bt("영어 자막", "English captions")} default={!isKorean} />
-        </video>
+        />
       ) : (
         <img
           src={clip.posterSrc}

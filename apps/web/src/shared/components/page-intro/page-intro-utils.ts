@@ -13,7 +13,7 @@ export type PageIntroVariant =
   | "default";
 
 /** 본문이 차례로 떠오르는 시간(ms). 첫 화면을 읽는 데 걸리지 않게 짧게 끝낸다. */
-export const PAGE_INTRO_DURATION_MS = 620;
+export const PAGE_INTRO_DURATION_MS = 230;
 
 const SESSION_KEY_PREFIX = "ts-page-intro:v1:";
 

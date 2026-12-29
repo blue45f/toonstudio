@@ -16,8 +16,10 @@ import {
 import { formatJosaTemplate } from "@/shared/lib/resolve-josa";
 
 registerI18nLocaleEntries("ko", {
+  "studio.panelStatus.threeDPreviewStack.characterLoading": "3D 캐릭터 작업실을 여는 중",
   "studio.panelStatus.threeDPreviewStack.mannequinLoading": "3D 데생 인형을 여는 중",
   "studio.panelStatus.threeDPreviewStack.poserLoading": "포저를 여는 중",
+  "studio.panelStatus.threeDPreviewStack.readerPreviewLoading": "독자 미리보기를 여는 중",
   "studio.panelStatus.threeDPreviewStack.scenarioLoading": "시나리오 자동 생성 도구를 여는 중",
   "studio.panelStatus.threeDPreviewStack.scrollPreviewLoading": "스크롤 미리보기를 여는 중",
   "studio.panelStatus.threeDPreviewStack.storyboardLoading": "스토리보드 그리드를 여는 중",
@@ -25,8 +27,10 @@ registerI18nLocaleEntries("ko", {
 });
 
 registerI18nLocaleEntries("en", {
+  "studio.panelStatus.threeDPreviewStack.characterLoading": "Opening the 3D Character Studio",
   "studio.panelStatus.threeDPreviewStack.mannequinLoading": "Opening the 3D drawing mannequin",
   "studio.panelStatus.threeDPreviewStack.poserLoading": "Opening the poser",
+  "studio.panelStatus.threeDPreviewStack.readerPreviewLoading": "Opening reader preview",
   "studio.panelStatus.threeDPreviewStack.scenarioLoading": "Opening the scenario auto-generation tool",
   "studio.panelStatus.threeDPreviewStack.scrollPreviewLoading": "Opening the scroll preview",
   "studio.panelStatus.threeDPreviewStack.storyboardLoading": "Opening the storyboard grid",

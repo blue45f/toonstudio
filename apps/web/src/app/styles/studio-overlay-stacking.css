@@ -36,15 +36,45 @@ html:has([data-studio-beta-notice-host="true"]) [data-site-ost="mounted"] {
   }
 }
 
+/* 타임라인과 시작 안내의 버튼 위에는 보조 도구를 띄우지 않는다. 저장 경고와 열린 저장 창은 유지한다. */
+@media (max-width: 1023px) {
+  body:has([data-studio-anim-timeline="true"], [data-studio-mobile-coach="true"], [data-studio-cinematic-canvas-welcome]) :is(
+    [data-studio-draft-save-placement="floating"],
+    [data-studio-operation-sync-placement="floating"]
+  ):not([data-studio-shell-force-visible="true"], :has([role="dialog"]), :focus-within),
+  body:has([data-studio-anim-timeline="true"], [data-studio-mobile-notice-expanded="true"])
+    [data-studio-mobile-thumb-arc-expanded="false"],
+  body:has([data-studio-anim-timeline="true"], [data-studio-cinematic-canvas-welcome])
+    [data-studio-canvas-transient="coach"] {
+    display: none;
+  }
+
+  /* 가로 휴대폰에서 원고 높이가 짧아져도 타임라인을 스크롤할 수 있게 한다. */
+  @media (max-height: 30rem) {
+    [data-studio-anim-timeline="true"] {
+      position: fixed;
+      inset: auto 0.5rem 0.5rem;
+      z-index: 70;
+      width: auto;
+      max-height: calc(100dvh - 10.5rem - env(safe-area-inset-bottom));
+    }
+  }
+}
+
 /* 모바일 풀 편집 안내는 닫기 전까지 하단(z-90)에 떠 있는 비모달 배너다. 모달 대화상자나 모바일 시트(작업 메뉴·색상·
  * 브러시 설정)가 열려 있는 동안에는 그 위에 겹쳐 취소·적용·메뉴 항목을 가리지 않도록 상호작용 계층을 비킨다.
  * 숨김은 CSS 전용이라 닫힘 기억(세션 저장)은 건드리지 않고, 시트가 닫히면 아직 닫지 않은 안내가 다시 보인다. */
+html:has([data-studio-anim-timeline="true"]) [data-studio-mobile-notice-expanded="false"],
+html:has([data-studio-canvas-transient="coach"]):not(:has([data-studio-cinematic-canvas-welcome])) :is(
+  [data-studio-mobile-notice-expanded="false"], [data-studio-mobile-thumb-arc-expanded="false"]
+),
 html:has([role="dialog"][aria-modal="true"]) [data-studio-mobile-full-edit-notice="true"],
 html:has([data-studio-mobile-sheet]:not([hidden]):not([aria-hidden="true"])) [data-studio-mobile-full-edit-notice="true"] {
   display: none !important;
 }
 
-/* 모바일 시트가 열려 있으면 별도 쌓임 맥락의 부유 진단 버튼이 시트 조작부를 덮지 않도록 잠시 숨긴다. */
+/* 모바일 시트를 닫으면 빠른 도구와 진단 버튼을 원래 위치에 다시 표시한다. */
+html:has([data-studio-mobile-sheet]:not([hidden]):not([aria-hidden="true"])) [data-studio-mobile-thumb-arc-expanded="false"],
 html:has([data-studio-mobile-sheet]:not([hidden]):not([aria-hidden="true"])) [data-studio-endurance-placement="floating"] {
   display: none;
 }

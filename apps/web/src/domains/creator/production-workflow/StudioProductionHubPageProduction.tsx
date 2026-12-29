@@ -5,6 +5,7 @@ import { resolveStudioProductionWorkspaceErrorFromCause } from "../status-i18n/s
 import { StudioWorkSessionEntry } from "../work-session/StudioWorkSessionEntry";
 import {
   formatI18nTemplate,
+  useBilingual,
   translateCurrentStaticSourceText,
 } from "@/shared/lib/i18n-bilingual-copy";
 import {
@@ -17,7 +18,6 @@ import {
   MessageSquareCheck,
   Plus,
   Presentation,
-  Radio,
   RotateCcw,
   Save,
   Server,
@@ -86,7 +86,7 @@ import { getStudioTeam, type StudioTeamSnapshot } from "../workspace/team-client
 
 import { getMyProfile, type MeProfile } from "@/platform/me-client";
 import { buttonClass } from "@/shared/components/ui/button-utils";
-import { ProductionSurfaceGuide } from "@/shared/components/production-surface-guide";
+import { StudioProductionOverview } from "./StudioProductionOverview";
 import {
   GLOBAL_CREATOR_ROLE_WORKSPACE_KEY,
   creatorCollaborationUiEnabled,
@@ -154,58 +154,6 @@ function persistenceLabel(
   }
 }
 
-function Metric({
-  label,
-  value,
-  detail,
-  tone = "neutral",
-}: {
-  readonly label: string;
-  readonly value: string;
-  readonly detail: string;
-  readonly tone?: "neutral" | "success" | "warning" | "danger";
-}) {
-  let toneClass = "border-line bg-panel";
-  if (tone === "success") toneClass = "border-success/30 bg-success/10";
-  if (tone === "warning") toneClass = "border-warn/30 bg-warn/10";
-  if (tone === "danger") toneClass = "border-danger/30 bg-danger/10";
-  return (
-    <div className={cn("rounded-2xl border p-3.5", toneClass)}>
-      <p className="text-xs font-medium text-fg-3">{label}</p>
-      <p className="mt-2 text-2xl font-semibold tabular-nums tracking-tight text-fg">{value}</p>
-      <p className="mt-1 text-xs leading-relaxed tabular-nums text-fg-2">{detail}</p>
-    </div>
-  );
-}
-
-function Pill({
-  children,
-  tone = "neutral",
-}: {
-  readonly children: ReactNode;
-  readonly tone?: "neutral" | "success" | "warning" | "danger" | "accent";
-}) {
-  let toneClass = "bg-raised text-fg-2";
-  if (tone === "success") {
-    toneClass = "bg-success/12 text-success";
-  }
-  if (tone === "warning") {
-    toneClass = "bg-warn/12 text-warn";
-  }
-  if (tone === "danger") {
-    toneClass = "bg-danger/12 text-danger";
-  }
-  if (tone === "accent") toneClass = "bg-accent-soft text-accent";
-  return (
-    <span className={cn(
-      "inline-flex min-h-6 items-center rounded-full px-2.5 py-0.5 text-xs font-semibold tabular-nums",
-      toneClass,
-    )}>
-      {children}
-    </span>
-  );
-}
-
 function Card({
   title,
   description,
@@ -218,12 +166,12 @@ function Card({
   readonly action?: ReactNode;
 }) {
   return (
-    <section className="creator-workflow-panel rounded-2xl border border-line bg-card p-4 shadow-sm">
-      <header className="mb-4 flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <h2 className="text-sm font-bold text-fg">{title}</h2>
+    <section className="creator-workflow-panel rounded-2xl border border-line bg-card p-3 sm:p-4">
+      <header className="mb-4 flex flex-wrap items-center justify-between gap-3">
+        <div className="min-w-0 flex-[1_1_10rem] [word-break:keep-all]">
+          <h2 className="text-base font-bold tracking-tight text-fg">{title}</h2>
           {description ? (
-            <p className="mt-1 text-xs leading-relaxed text-fg-2">{description}</p>
+            <p className="mt-1 text-sm leading-relaxed text-fg-2">{description}</p>
           ) : null}
         </div>
         {action}
@@ -252,43 +200,44 @@ function EmptyState({
 }
 
 const SURFACE_META: Readonly<
-  Record<StudioProductionSurface, { readonly label: string; readonly icon: typeof FolderKanban }>
+  Record<StudioProductionSurface, { readonly label: string; readonly en: string; readonly icon: typeof FolderKanban }>
 > = {
-  projects: { label: "홈", icon: FolderKanban },
-  review: { label: "검토", icon: MessageSquareCheck },
-  versions: { label: "변경 기록", icon: FileClock },
-  present: { label: "발표", icon: Presentation },
-  share: { label: "공유", icon: Share2 },
-  join: { label: "참여", icon: Users },
+  projects: { label: "할 일", en: "Tasks", icon: FolderKanban },
+  review: { label: "검토", en: "Review", icon: MessageSquareCheck },
+  versions: { label: "변경 기록", en: "History", icon: FileClock },
+  present: { label: "발표", en: "Pitch", icon: Presentation },
+  share: { label: "공유", en: "Share", icon: Share2 },
+  join: { label: "참여", en: "Join", icon: Users },
 };
 
 function ModeNotice({ mode }: { readonly mode: StudioProductionWorkspaceMode }) {
+  const bt = useBilingual("StudioProductionMode");
   const sharedClass = "rounded-xl border px-3 py-2.5 text-xs leading-relaxed";
   if (mode === "demo") {
     return (
       <div className={cn(sharedClass, "border-cool/30 bg-cool/10 text-fg")} role="status">
         <Info className="mr-2 inline size-4 text-cool" aria-hidden="true" />
-        {translateCurrentStaticSourceText("domains.creator.studio.production.StudioProductionHubPageV2", "ko", "직접 연 샘플 데모 화면이에요. 바꾼 내용은 저장, 공유, 승인되지 않아요.")}</div>
+        {bt("샘플에서는 변경 내용을 저장하거나 공유·승인할 수 없어요.", "Changes to this sample cannot be saved, shared, or approved.")}</div>
     );
   }
   if (mode === "server-work") {
     return (
       <div className={cn(sharedClass, "border-success/30 bg-success/10 text-fg")} role="status">
         <Server className="mr-2 inline size-4 text-success" aria-hidden="true" />
-        {translateCurrentStaticSourceText("domains.creator.studio.production.StudioProductionHubPageV2", "ko", "팀과 공유되는 프로젝트예요. 권한에 따라 편집과 승인이 제한될 수 있어요.")}</div>
+        {bt("팀과 함께 작업하고 있어요. 역할에 따라 편집·승인 권한이 달라요.", "Your team role determines what you can edit or approve.")}</div>
     );
   }
   if (mode === "read-only-cache") {
     return (
       <div className={cn(sharedClass, "border-warn/30 bg-warn/10 text-fg")} role="status">
         <WifiOff className="mr-2 inline size-4 text-warn" aria-hidden="true" />
-        {translateCurrentStaticSourceText("domains.creator.studio.production.StudioProductionHubPageV2", "ko", "연결이 없어 마지막으로 확인한 내용을 보여드려요. 다시 연결되기 전에는 변경하거나 공유할 수 없어요.")}</div>
+        {bt("오프라인이라 마지막으로 확인한 내용만 보여요. 다시 연결한 뒤 편집하거나 공유하세요.", "You are offline. Reconnect to edit or share this copy.")}</div>
     );
   }
   return (
     <div className={cn(sharedClass, "border-warn/30 bg-warn/10 text-fg")} role="status">
       <HardDrive className="mr-2 inline size-4 text-warn" aria-hidden="true" />
-      {translateCurrentStaticSourceText("domains.creator.studio.production.StudioProductionHubPageV2", "ko", "이 작업 목록과 검토 의견은 현재 이 기기에 저장돼요. 다른 기기에서도 사용하려면 백업 파일을 만들어 주세요.")}</div>
+      {bt("할 일과 검토 의견은 이 기기에만 저장돼요. 다른 기기에서 이어가려면 백업 파일을 만드세요.", "Tasks and feedback are saved on this device only. Make a backup to continue on another device.")}</div>
   );
 }
 
@@ -342,6 +291,8 @@ function StudioProductionHubWorkspace({
 }) {
   const location = useLocation();
   const navigate = useNavigate();
+  const bt = useBilingual("StudioProductionHub");
+  const surfaceTitle = bt(SURFACE_META[surface].label, SURFACE_META[surface].en);
   const serverWorkId = useMemo(
     () => scope.key.startsWith("work:") ? scope.key.slice(5) : null,
     [scope.key],
@@ -642,13 +593,12 @@ function StudioProductionHubWorkspace({
 
   useEffect(() => {
     const previous = document.title;
-    document.title = `${SURFACE_META[surface].label} · ${workspace.title} · Toon Studio`;
+    document.title = `${surfaceTitle} · ${workspace.title} · ToonStudio`;
     return () => {
       document.title = previous;
     };
-  }, [surface, workspace.title]);
+  }, [surfaceTitle, workspace.title]);
 
-  const completed = workspace.tasks.filter((task) => task.status === "done").length;
   const blocked = workspace.tasks.filter((task) => task.status === "blocked").length;
   const openBlockers = workspace.reviews.filter(
     (issue) => issue.status === "open" && issue.severity === "blocker",
@@ -660,13 +610,6 @@ function StudioProductionHubWorkspace({
   const workspaceVerified = (persistence === "saved" || persistence === "demo") && !loadError;
   const checklist = productionChecklistState(workspace, workspaceVerified);
   const releaseReady = checklist.state === "clear";
-  const progress = workspace.tasks.length === 0
-    ? 0
-    : Math.round(
-        workspace.tasks.reduce((sum, task) => sum + task.progress, 0)
-          / workspace.tasks.length,
-      );
-
   // 역할 과제 인박스의 "내 역할" — 워크스페이스 역할 배정 중 내 계정에 걸린 역할들.
   const myActiveRoles = useMemo(
     () => (workspace.roleAssignments ?? [])
@@ -809,34 +752,25 @@ function StudioProductionHubWorkspace({
       data-workspace-mode={mode}
       data-collaboration-level={collaborationLevel}
     >
-      <header className="creator-workflow-topbar sticky top-0 z-40 border-b border-line bg-bg/92">
-        <div className="mx-auto flex max-w-[1920px] flex-wrap items-center gap-3 px-3 py-2 sm:px-5">
+      <header className="creator-workflow-topbar border-b border-line md:sticky md:top-0 md:z-40">
+        <div className="mx-auto flex max-w-[1920px] items-center gap-1.5 px-2 py-2 sm:gap-3 sm:px-5">
           <button
             type="button"
-            className={buttonClass({ variant: "quiet", size: "icon" })}
+            className={buttonClass({ variant: "quiet", size: "icon", className: "size-11 shrink-0" })}
             onClick={onOpenStudio}
-            aria-label={translateCurrentStaticSourceText("domains.creator.studio.production.StudioProductionHubPageV2", "ko", "Studio 편집기로 돌아가기")}
+            aria-label={bt("Studio 편집기로 돌아가기", "Back to Studio")}
           >
             <ArrowLeft className="size-5" aria-hidden="true" />
           </button>
           <div className="min-w-0 flex-1">
-            <div className="flex flex-wrap items-center gap-2">
-              <Radio className="size-4 text-accent" aria-hidden="true" />
-              <SurfaceHeadingTag className="text-xs font-semibold text-fg-3">
-                {SURFACE_META[surface].label}
-              </SurfaceHeadingTag>
-              <Pill tone={releaseReady ? "success" : configured ? "warning" : "neutral"}>
-                {releaseReady ? translateCurrentStaticSourceText("domains.creator.studio.production.StudioProductionHubPageV2", "ko", "제작 체크리스트 확인됨") : configured ? translateCurrentStaticSourceText("domains.creator.studio.production.StudioProductionHubPageV2", "ko", "확인할 내용 있음") : translateCurrentStaticSourceText("domains.creator.studio.production.StudioProductionHubPageV2", "ko", "시작 전")}
-              </Pill>
-              <Pill>{translateCurrentStaticSourceText("domains.creator.studio.production.StudioProductionHubPageV2", "ko", "변경 ")}{workspace.revision}</Pill>
-            </div>
+            <SurfaceHeadingTag className="sr-only">{surfaceTitle}</SurfaceHeadingTag>
             <input
               key={`${workspace.scopeKey}:${workspace.title}`}
               defaultValue={workspace.title}
               maxLength={MAX_TITLE_LENGTH}
-              aria-label={translateCurrentStaticSourceText("domains.creator.studio.production.StudioProductionHubPageV2", "ko", "프로젝트 제목")}
+              aria-label={bt("프로젝트 제목", "Project title")}
               disabled={!capabilities.canEdit || Boolean(loadError) || persistence === "loading" || persistence === "saving"}
-              className="mt-0.5 min-h-11 w-full max-w-3xl bg-transparent text-base font-semibold tracking-tight outline-none disabled:cursor-not-allowed disabled:opacity-60 sm:text-lg"
+              className="min-h-11 w-full max-w-3xl rounded-lg border border-transparent bg-transparent px-1.5 text-base font-bold tracking-tight hover:border-line focus:border-accent focus:bg-card focus:outline-none disabled:cursor-not-allowed disabled:opacity-60 sm:text-lg"
               onBlur={(event) => {
                 const title = event.currentTarget.value.trim().slice(0, MAX_TITLE_LENGTH).trim();
                 if (!title) { event.currentTarget.value = workspaceRef.current.title; return; }
@@ -846,40 +780,39 @@ function StudioProductionHubWorkspace({
               }}
             />
           </div>
-          <div className="flex items-center gap-2 text-xs text-fg-2" role="status">
-            <Save className="size-4" aria-hidden="true" />
-            {persistenceLabel(persistence, mode)}
-          </div>
           <Link
             href={scope.editorHref}
             className={buttonClass({ variant: "outline", size: "sm", className: "min-h-11" })}
           >
-            {translateCurrentStaticSourceText("domains.creator.studio.production.StudioProductionHubPageV2", "ko", "원고 열기")}</Link>
+            {bt("원고 열기", "Draft")}</Link>
         </div>
         <nav
-          className="mx-auto max-w-[1920px] overflow-x-auto px-3 pb-2 sm:px-5"
-          aria-label={translateCurrentStaticSourceText("domains.creator.studio.production.StudioProductionHubPageV2", "ko", "프로젝트 메뉴")}
+          className="mx-auto max-w-[1920px] px-2 pb-2 sm:px-5"
+          aria-label={bt("프로젝트 메뉴", "Project menu")}
         >
-          <div className="flex min-w-max gap-1">
+          <div className="grid auto-cols-fr grid-flow-col gap-0.5 sm:flex sm:flex-wrap sm:gap-1">
             {navigationSurfaces.map((item, index) => {
               const meta = SURFACE_META[item];
               const Icon = meta.icon;
+              const label = bt(meta.label, meta.en);
               const active = item === surface;
               return (
                 <Link
                   key={item}
                   href={surfaceHref(item, scope)}
                   aria-current={active ? "page" : undefined}
+                  aria-label={label}
+                  aria-keyshortcuts={`Alt+${index + 1}`}
                   className={cn(
-                    "inline-flex min-h-11 items-center gap-2 rounded-xl px-3 text-xs font-semibold transition-colors motion-reduce:transition-none",
+                    "inline-flex min-h-11 min-w-11 flex-col items-center justify-center gap-1 rounded-lg py-1.5 text-xs font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-accent motion-reduce:transition-none sm:flex-row sm:gap-2 sm:px-3",
                     active
                       ? "bg-accent text-on-accent"
                       : "text-fg-2 hover:bg-raised hover:text-fg",
                   )}
-                  title={formatI18nTemplate(translateCurrentStaticSourceText("domains.creator.studio.production.StudioProductionHubPageV2", "en", "{v0} · Alt+{v1}"), { v0: String(meta.label), v1: String(index + 1) })}
+                  title={formatI18nTemplate(translateCurrentStaticSourceText("domains.creator.studio.production.StudioProductionHubPageV2", "en", "{v0} · Alt+{v1}"), { v0: label, v1: String(index + 1) })}
                 >
                   <Icon className="size-4" aria-hidden="true" />
-                  {meta.label}
+                  <span className="min-w-0 [word-break:keep-all]">{item === "versions" ? bt("기록", "History") : label}</span>
                 </Link>
               );
             })}
@@ -888,21 +821,7 @@ function StudioProductionHubWorkspace({
       </header>
 
       <div className="mx-auto max-w-[1920px] space-y-4 px-3 py-4 sm:px-5 sm:py-5">
-        <div className="[&_a]:inline-flex [&_a]:min-h-11 [&_a]:items-center [&_a]:rounded-lg [&_a]:px-3 [&_a]:hover:bg-accent-soft"><ProductionSurfaceGuide surface="studio" /></div>
-
-        <ModeNotice mode={mode} />
-
-        {!showCollaborationUi ? (
-          <div
-            className="rounded-xl border border-line bg-panel px-3 py-2.5 text-xs leading-relaxed text-fg-2"
-            data-solo-workspace-notice
-            role="status"
-          >
-            <UserRound className="mr-2 inline size-4 text-accent" aria-hidden="true" />
-            {translateCurrentStaticSourceText("domains.creator.studio.production.StudioProductionHubPageV2", "ko", "개인 작업에 맞게 협업 화면을 줄였어요. 공유는 계속 쓸 수 있고, 실제 팀 프로젝트에 참여하면 참여자와 역할, 협업 기능이 자동으로 다시 보여요.")}
-          </div>
-        ) : null}
-
+        {mode === "demo" || mode === "read-only-cache" ? <ModeNotice mode={mode} /> : null}
         {mode === "server-work" && serverWorkId ? <Suspense fallback={null}><StudioHandoffEnvelopeInbox workId={serverWorkId} /></Suspense> : null}
         {mode === "server-work" && serverWorkId ? <StudioWorkSessionEntry key={serverWorkId} workId={serverWorkId} /> : null}
 
@@ -931,56 +850,41 @@ function StudioProductionHubWorkspace({
           </div>
         ) : null}
 
-        <div className={cn(
-          "grid gap-3 sm:grid-cols-2 md:grid-cols-3",
-          showCollaborationUi ? "xl:grid-cols-4" : "xl:grid-cols-3",
-        )}>
-          <Metric
-            label={translateCurrentStaticSourceText("domains.creator.studio.production.StudioProductionHubPageV2", "ko", "진행률")}
-            value={workspaceVerified ? `${progress}%` : "—"}
-            detail={!workspaceVerified ? frozenStatus3Text("studio.frozenStatus3.hub.verifySaveNeeded", "저장 상태 확인이 필요해요.") : workspace.tasks.length === 0
-              ? translateCurrentStaticSourceText("domains.creator.studio.production.StudioProductionHubPageV2", "ko", "제작 작업을 추가해 진행률을 관리하세요.")
-              : formatI18nTemplate(translateCurrentStaticSourceText("domains.creator.studio.production.StudioProductionHubPageV2", "ko", "{v0}/{v1} 작업 완료"), { v0: String(completed), v1: String(workspace.tasks.length) })}
-            tone={workspaceVerified && workspace.tasks.length > 0 && completed === workspace.tasks.length ? "success" : "neutral"}
-          />
-          <Metric
-            label={translateCurrentStaticSourceText("domains.creator.studio.production.StudioProductionHubPageV2", "ko", "먼저 해결할 항목")}
-            value={workspaceVerified ? formatI18nTemplate(translateCurrentStaticSourceText("domains.creator.studio.production.StudioProductionHubPageV2", "ko", "{v0}건"), { v0: String(blocked) }) : "—"}
-            detail={!workspaceVerified ? frozenStatus3Text("studio.frozenStatus3.hub.verifySaveNeeded", "저장 상태 확인이 필요해요.") : blocked > 0 ? translateCurrentStaticSourceText("domains.creator.studio.production.StudioProductionHubPageV2", "ko", "다음 단계 전에 확인해 주세요") : translateCurrentStaticSourceText("domains.creator.studio.production.StudioProductionHubPageV2", "ko", "진행을 막는 항목이 없어요")}
-            tone={!workspaceVerified ? "neutral" : blocked > 0 ? "danger" : "success"}
-          />
-          <Metric
-            label={translateCurrentStaticSourceText("domains.creator.studio.production.StudioProductionHubPageV2", "ko", "확인할 의견")}
-            value={workspaceVerified ? formatI18nTemplate(translateCurrentStaticSourceText("domains.creator.studio.production.StudioProductionHubPageV2", "ko", "{v0}건"), { v0: String(openBlockers + openMajor) }) : "—"}
-            detail={!workspaceVerified ? frozenStatus3Text("studio.frozenStatus3.hub.verifySaveNeeded", "저장 상태 확인이 필요해요.") : formatI18nTemplate(translateCurrentStaticSourceText("domains.creator.studio.production.StudioProductionHubPageV2", "ko", "중요 {v0} · 일반 {v1}"), { v0: String(openBlockers), v1: String(openMajor) })}
-            tone={!workspaceVerified ? "neutral" : openBlockers > 0 ? "danger" : openMajor > 0 ? "warning" : "success"}
-          />
-          {showCollaborationUi ? (
-            <Metric
-              label={translateCurrentStaticSourceText("domains.creator.studio.production.StudioProductionHubPageV2", "ko", "참여자")}
-              value={workspaceVerified ? formatI18nTemplate(translateCurrentStaticSourceText("domains.creator.studio.production.StudioProductionHubPageV2", "ko", "{v0}명"), { v0: String(workspace.members.length) }) : "—"}
-              detail={!workspaceVerified ? frozenStatus3Text("studio.frozenStatus3.hub.verifySaveNeeded", "저장 상태 확인이 필요해요.") : capabilities.serverAuthoritative ? translateCurrentStaticSourceText("domains.creator.studio.production.StudioProductionHubPageV2", "ko", "팀 권한에 따라 표시") : translateCurrentStaticSourceText("domains.creator.studio.production.StudioProductionHubPageV2", "ko", "이 기기의 프로젝트 정보")}
-            />
-          ) : null}
-        </div>
+        <StudioProductionOverview
+          surface={surface} workspace={workspace} checklist={checklist} blocked={blocked}
+          openBlockers={openBlockers} openMajor={openMajor} showCollaborationUi={showCollaborationUi}
+          serverAuthoritative={capabilities.serverAuthoritative}
+          saveStatus={<span className="inline-flex items-center gap-1 text-xs text-fg-2" role="status">
+            <Save className="size-4 shrink-0" aria-hidden />
+            {persistenceLabel(persistence, mode)}
+          </span>}
+        >
+          {mode !== "demo" && mode !== "read-only-cache" ? <ModeNotice mode={mode} /> : null}
+          {!showCollaborationUi && (
+            <p className="text-xs leading-relaxed text-fg-2 [word-break:keep-all]" data-solo-workspace-notice>
+              <UserRound className="me-1 inline size-4 text-accent" aria-hidden />
+              {bt("혼자 작업해도 공유할 수 있어요. 팀에 참여하면 역할과 협업 도구가 열려요.", "You can share a solo project. Join a team to use roles and collaboration tools.")}
+            </p>
+          )}
+        </StudioProductionOverview>
 
         {surface === "projects" ? (
           <div className="space-y-4">
             <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_20rem]">
             <Card
-              title={translateCurrentStaticSourceText("domains.creator.studio.production.StudioProductionHubPageV2", "ko", "다음 할 일")}
+              title={bt("다음 할 일", "Next task")}
               description={mode === "server-work"
-                ? translateCurrentStaticSourceText("domains.creator.studio.production.StudioProductionHubPageV2", "ko", "팀과 공유하는 할 일을 추가하고 진행 상태를 확인하세요.")
-                : translateCurrentStaticSourceText("domains.creator.studio.production.StudioProductionHubPageV2", "ko", "이 프로젝트에서 이어서 할 일을 간단히 정리하세요.")}
+                ? bt("팀의 할 일과 진행 상황을 확인하세요.", "Track tasks with your team.")
+                : bt("이어서 할 일을 적어 두세요.", "Plan your next step.")}
               action={(
                 <button
                   type="button"
-                  className={buttonClass({ size: "sm" })}
+                  className={buttonClass({ size: "sm", className: "min-h-11" })}
                   onClick={addTask}
                   disabled={!capabilities.canEdit || Boolean(loadError) || persistence === "loading" || persistence === "saving"}
                 >
                   <Plus className="size-4" aria-hidden="true" />
-                  {translateCurrentStaticSourceText("domains.creator.studio.production.StudioProductionHubPageV2", "ko", "작업 추가")}</button>
+                  {bt("작업 추가", "Add task")}</button>
               )}
             >
               <StudioProductionTaskBoard
@@ -992,10 +896,10 @@ function StudioProductionHubWorkspace({
               />
             </Card>
             <Card
-              title={translateCurrentStaticSourceText("domains.creator.studio.production.StudioProductionHubPageV2", "ko", "내보내기 전 확인")}
+              title={bt("내보내기 전 확인", "Before export")}
               description={mode === "server-work"
-                ? translateCurrentStaticSourceText("domains.creator.studio.production.StudioProductionHubPageV2", "ko", "남은 작업과 필수 검토를 확인하세요. 최종 원고 승인과 전달본 생성은 따로 검증해요.")
-                : translateCurrentStaticSourceText("domains.creator.studio.production.StudioProductionHubPageV2", "ko", "현재 기기의 체크리스트예요. 원고의 최종 승인이나 팀 전달 완료를 뜻하지 않아요.")}
+                ? bt("남은 작업과 필수 검토를 확인하세요. 최종 승인과 전달본 생성은 별도예요.", "Review unfinished tasks and required feedback. Final approval and delivery are separate steps.")
+                : bt("이 기기에서만 확인해요. 최종 승인과 팀 전달은 따로 진행하세요.", "This checklist is local. Final approval and delivery are separate steps.")}
             >
               <div className={cn(
                 "rounded-2xl p-4 text-center",
@@ -1010,11 +914,11 @@ function StudioProductionHubWorkspace({
                 )}
                 <p className="mt-2 text-sm font-semibold">
                   {releaseReady
-                    ? translateCurrentStaticSourceText("domains.creator.studio.production.StudioProductionHubPageV2", "ko", "제작 체크리스트를 확인했어요")
-                    : configured ? translateCurrentStaticSourceText("domains.creator.studio.production.StudioProductionHubPageV2", "ko", "확인할 내용이 있어요") : translateCurrentStaticSourceText("domains.creator.studio.production.StudioProductionHubPageV2", "ko", "할 일을 먼저 추가하세요")}
+                    ? bt("제작 체크리스트를 확인했어요", "Checklist complete")
+                    : configured ? bt("확인할 내용이 있어요", "Needs attention") : bt("할 일을 먼저 추가하세요", "Add a task first")}
                 </p>
                 <p className="mt-1 text-xs tabular-nums text-fg-2">
-                  {translateCurrentStaticSourceText("domains.creator.studio.production.StudioProductionHubPageV2", "ko", "먼저 해결할 항목 ")}{blocked} {translateCurrentStaticSourceText("domains.creator.studio.production.StudioProductionHubPageV2", "ko", "· 확인할 의견 ")}{openBlockers + openMajor}
+                  {bt("먼저 해결할 항목 ", "Blocked ")}{blocked} {bt("· 확인할 의견 ", "· Feedback ")}{openBlockers + openMajor}
                 </p>
               </div>
             </Card>
@@ -1037,19 +941,19 @@ function StudioProductionHubWorkspace({
 
         {surface === "review" ? (
           <Card
-            title={mode === "server-work" ? translateCurrentStaticSourceText("domains.creator.studio.production.StudioProductionHubPageV2", "ko", "검토 의견") : translateCurrentStaticSourceText("domains.creator.studio.production.StudioProductionHubPageV2", "ko", "내 검토 메모")}
+            title={mode === "server-work" ? bt("검토 의견", "Review notes") : bt("내 검토 메모", "My review notes")}
             description={mode === "server-work"
-              ? translateCurrentStaticSourceText("domains.creator.studio.production.StudioProductionHubPageV2", "ko", "팀이 확인할 의견을 장면과 작업에 연결해 관리해요.")
-              : translateCurrentStaticSourceText("domains.creator.studio.production.StudioProductionHubPageV2", "ko", "이 기기에 저장되는 개인 검토 메모예요.")}
+              ? bt("장면이나 작업에 메모를 남기세요.", "Attach a note to a scene or task.")
+              : bt("이 기기에만 저장돼요.", "Saved on this device only.")}
             action={(
               <button
                 type="button"
-                className={buttonClass({ size: "sm" })}
+                className={buttonClass({ size: "sm", className: "min-h-11" })}
                 onClick={addReview}
                 disabled={!capabilities.canEdit || Boolean(loadError) || persistence === "loading" || persistence === "saving"}
               >
                 <Plus className="size-4" aria-hidden="true" />
-                {translateCurrentStaticSourceText("domains.creator.studio.production.StudioProductionHubPageV2", "ko", "의견 추가")}</button>
+                {bt("의견 추가", "Add note")}</button>
             )}
           >
             <StudioProductionReviewBoard
@@ -1064,25 +968,25 @@ function StudioProductionHubWorkspace({
         {surface === "versions" ? (
           <div className="space-y-4">
             <Card
-              title={mode === "server-work" ? translateCurrentStaticSourceText("domains.creator.studio.production.StudioProductionHubPageV2", "ko", "제작 운영 체크포인트") : translateCurrentStaticSourceText("domains.creator.studio.production.StudioProductionHubPageV2", "ko", "로컬 작업·검수 체크포인트")}
+              title={mode === "server-work" ? bt("제작 운영 체크포인트", "Project checkpoints") : bt("로컬 작업·검수 체크포인트", "Local checkpoints")}
               description={mode === "server-work"
-                ? translateCurrentStaticSourceText("domains.creator.studio.production.StudioProductionHubPageV2", "ko", "작업, 검수, 역할, 인계 상태를 서버의 제작 운영 문서에 저장해요. 원고의 컷과 레이어를 되돌리는 복원본은 아니에요. 체크포인트는 프로젝트당 최근 200개까지 보관하고 오래된 것부터 자동 정리해요.")
-                : translateCurrentStaticSourceText("domains.creator.studio.production.StudioProductionHubPageV2", "ko", "로컬 작업과 검수 목록만 저장하고 복원해요. 원고의 컷, 레이어, 서버 리비전은 포함하지 않아요. 체크포인트는 프로젝트당 최근 200개까지 보관하고 오래된 것부터 자동 정리해요.")}
+                ? bt("할 일, 검토, 역할과 인계 상태를 서버에 저장해요. 컷과 레이어는 바뀌지 않아요. 프로젝트마다 최근 200개를 보관해요.", "Save tasks, reviews, roles and handoffs on the server. Panels and layers stay unchanged. Each project keeps its latest 200 checkpoints.")
+                : bt("이 기기에서 할 일과 검토 기록만 복원해요. 원고와 서버 버전은 바뀌지 않아요. 프로젝트마다 최근 200개를 보관해요.", "Restore tasks and reviews on this device. Drafts and server versions stay unchanged. Each project keeps its latest 200 checkpoints.")}
               action={(
                 <button
                   type="button"
-                  className={buttonClass({ size: "sm" })}
+                  className={buttonClass({ size: "sm", className: "min-h-11" })}
                   onClick={createSnapshot}
                   disabled={!capabilities.canEdit || Boolean(loadError) || persistence === "loading" || persistence === "saving"}
                 >
                   <FileClock className="size-4" aria-hidden="true" />
-                  {translateCurrentStaticSourceText("domains.creator.studio.production.StudioProductionHubPageV2", "ko", "체크포인트 만들기")}</button>
+                  {bt("체크포인트 만들기", "Create checkpoint")}</button>
               )}
             >
               {workspace.versions.length === 0 ? (
                 <EmptyState
-                  title={mode === "server-work" ? translateCurrentStaticSourceText("domains.creator.studio.production.StudioProductionHubPageV2", "ko", "제작 운영 체크포인트가 없어요") : translateCurrentStaticSourceText("domains.creator.studio.production.StudioProductionHubPageV2", "ko", "로컬 체크포인트가 없어요")}
-                  description={translateCurrentStaticSourceText("domains.creator.studio.production.StudioProductionHubPageV2", "ko", "서버 원고 리비전과 별개로, 이 화면의 작업·검수 상태를 보관할 수 있어요.")}
+                  title={mode === "server-work" ? bt("제작 운영 체크포인트가 없어요", "No project checkpoints") : bt("로컬 체크포인트가 없어요", "No local checkpoints")}
+                  description={bt("체크포인트를 만들면 지금 상태로 돌아올 수 있어요.", "Create a checkpoint to return to the current task and review state.")}
                 />
               ) : (
                 <div className="space-y-2">
@@ -1104,7 +1008,7 @@ function StudioProductionHubWorkspace({
                         disabled={!capabilities.canEdit || Boolean(loadError) || persistence === "loading" || persistence === "saving"}
                       >
                         <RotateCcw className="size-4" aria-hidden="true" />
-                        {mode === "server-work" ? translateCurrentStaticSourceText("domains.creator.studio.production.StudioProductionHubPageV2", "ko", "운영 상태 복원") : translateCurrentStaticSourceText("domains.creator.studio.production.StudioProductionHubPageV2", "ko", "로컬 복원")}
+                        {mode === "server-work" ? bt("운영 상태 복원", "Restore project status") : bt("로컬 복원", "Restore locally")}
                       </button>
                     </article>
                   ))}
@@ -1146,57 +1050,38 @@ function StudioProductionHubWorkspace({
               onNotice={setNotice}
             />
           ) : (
-          <Card
-            title={capabilities.canInvite ? translateCurrentStaticSourceText("domains.creator.studio.production.StudioProductionHubPageV2", "ko", "서버 프로젝트 공유") : translateCurrentStaticSourceText("domains.creator.studio.production.StudioProductionHubPageV2", "ko", "서버 공유 잠금")}
-            description={translateCurrentStaticSourceText("domains.creator.studio.production.StudioProductionHubPageV2", "ko", "초대 링크는 서버가 난수 토큰을 발급하고 권한, 만료, 폐기 여부를 검증해야 해요.")}
-          >
-            <div className={cn(
-              "rounded-2xl p-5",
-              capabilities.canInvite
-                ? "bg-success/10"
-                : "bg-warn/10",
-            )}>
-              {capabilities.canInvite ? (
-                <Server className="size-8 text-success" aria-hidden="true" />
-              ) : (
-                <AlertTriangle className="size-8 text-warn" aria-hidden="true" />
-              )}
-              <h2 className="mt-3 text-base font-semibold">
-                {capabilities.canInvite
-                  ? translateCurrentStaticSourceText("domains.creator.studio.production.StudioProductionHubPageV2", "ko", "서버 초대 서비스에서 링크를 발급하세요")
-                  : translateCurrentStaticSourceText("domains.creator.studio.production.StudioProductionHubPageV2", "ko", "이 모드에서는 초대 링크를 만들 수 없어요")}
-              </h2>
-              <p className="mt-2 max-w-3xl text-sm leading-relaxed text-fg-2">
-                {translateCurrentStaticSourceText("domains.creator.studio.production.StudioProductionHubPageV2", "ko", "브라우저에 저장된 문자열이나 작품 ID에서 계산한 값은 인증 토큰으로 인정하지 않아요. 현재 작업 목록은")}{mode === "server-work" ? translateCurrentStaticSourceText("domains.creator.studio.production.StudioProductionHubPageV2", "ko", "서버 프로젝트") : mode === "read-only-cache" ? translateCurrentStaticSourceText("domains.creator.studio.production.StudioProductionHubPageV2", "ko", "읽기 전용 사본") : translateCurrentStaticSourceText("domains.creator.studio.production.StudioProductionHubPageV2", "ko", "이 기기")}{translateCurrentStaticSourceText("domains.creator.studio.production.StudioProductionHubPageV2", "ko", "에 있으며 팀 권한을 부여하지 않아요.")}</p>
-              <div className="mt-4 grid gap-2 text-xs text-fg-2 sm:grid-cols-3">
-                <div className="rounded-xl bg-card/85 p-3">{translateCurrentStaticSourceText("domains.creator.studio.production.StudioProductionHubPageV2", "ko", "초대 권한: ")}{capabilities.canInvite ? translateCurrentStaticSourceText("domains.creator.studio.production.StudioProductionHubPageV2", "ko", "서버 검증") : translateCurrentStaticSourceText("domains.creator.studio.production.StudioProductionHubPageV2", "ko", "사용 불가")}</div>
-                <div className="rounded-xl bg-card/85 p-3">{translateCurrentStaticSourceText("domains.creator.studio.production.StudioProductionHubPageV2", "ko", "승인 권한: ")}{capabilities.canApprove ? translateCurrentStaticSourceText("domains.creator.studio.production.StudioProductionHubPageV2", "ko", "서버 검증") : translateCurrentStaticSourceText("domains.creator.studio.production.StudioProductionHubPageV2", "ko", "사용 불가")}</div>
-                <div className="rounded-xl bg-card/85 p-3">{translateCurrentStaticSourceText("domains.creator.studio.production.StudioProductionHubPageV2", "ko", "출판 권한: ")}{capabilities.canPublish ? translateCurrentStaticSourceText("domains.creator.studio.production.StudioProductionHubPageV2", "ko", "서버 검증") : translateCurrentStaticSourceText("domains.creator.studio.production.StudioProductionHubPageV2", "ko", "사용 불가")}</div>
-              </div>
-            </div>
-          </Card>
+            <Card
+              title={bt("프로젝트 공유", "Share project")}
+              description={bt("팀 프로젝트에서 권한이 있는 사람이 검토 링크를 만들 수 있어요.", "Team members with access can create review links from the team project.")}
+            >
+              <p className="flex items-center gap-2 font-semibold [word-break:keep-all]">
+                <Info className="size-5 shrink-0 text-accent" aria-hidden />
+                {bt("이 모드에서는 초대 링크를 만들 수 없어요", "Invitations are unavailable in this mode")}
+              </p>
+              <p className="mt-2 text-sm leading-relaxed text-fg-2 [word-break:keep-all]">
+                {bt("이 화면의 주소를 보내도 다른 사람에게 원고를 볼 권한이 생기지 않아요.", "Sharing this page's address does not give anyone access to the draft.")}
+              </p>
+              <Link className={buttonClass({ variant: "outline", className: "mt-4 min-h-11" })} href={surfaceHref("review", scope)}>
+                <MessageSquareCheck size={16} aria-hidden />{bt("검토 메모 열기", "Open review notes")}
+              </Link>
+            </Card>
           )
         ) : null}
 
         {surface === "join" ? (
-          <Card
-            title={translateCurrentStaticSourceText("domains.creator.studio.production.StudioProductionHubPageV2", "ko", "참여 링크 검증")}
-            description={translateCurrentStaticSourceText("domains.creator.studio.production.StudioProductionHubPageV2", "ko", "서버가 발급하고 서명하며 폐기할 수 있는 초대만 프로젝트 권한으로 인정해요.")}
-          >
-            <div className="rounded-2xl bg-warn/10 p-5">
-              <AlertTriangle className="size-8 text-warn" aria-hidden="true" />
-              <h2 className="mt-3 text-base font-semibold">
-                {inviteParameter
-                  ? translateCurrentStaticSourceText("domains.creator.studio.production.StudioProductionHubPageV2", "ko", "이 링크는 서버에서 검증되지 않았어요")
-                  : translateCurrentStaticSourceText("domains.creator.studio.production.StudioProductionHubPageV2", "ko", "검증할 서버 초대 링크가 없어요")}
-              </h2>
-              <p className="mt-2 max-w-3xl text-sm leading-relaxed text-fg-2">
-                {translateCurrentStaticSourceText("domains.creator.studio.production.StudioProductionHubPageV2", "ko", "로컬 ProductionHub 토큰이나 URL 파라미터만으로 멤버를 추가하지 않아요. 유효한 서버 초대 API가 연결되기 전에는 참여 요청을 처리하지 않고 안전하게 막아 둬요.")}</p>
-              {inviteParameter ? (
-                <p className="mt-3 break-all rounded-xl bg-card/85 p-3 font-mono text-xs text-fg-2">
-                  {translateCurrentStaticSourceText("domains.creator.studio.production.StudioProductionHubPageV2", "ko", "수신 토큰: ")}{inviteParameter.slice(0, 12)}{translateCurrentStaticSourceText("domains.creator.studio.production.StudioProductionHubPageV2", "ko", "… · 권한 부여 안 됨")}</p>
-              ) : null}
-            </div>
+          <Card title={bt("팀 참여", "Join the team")}>
+            <p className="flex items-center gap-2 font-semibold [word-break:keep-all]" role="status">
+              <AlertTriangle className="size-5 shrink-0 text-warn" aria-hidden />
+              {inviteParameter
+                ? bt("이 링크는 서버에서 검증되지 않았어요", "The server has not verified this invitation")
+                : bt("참여하려면 초대 링크가 필요해요", "You need an invitation to join")}
+            </p>
+            <p className="mt-2 text-sm leading-relaxed text-fg-2 [word-break:keep-all]">
+              {bt("팀에 추가되지 않았어요. 프로젝트 담당자에게 새 초대 링크를 요청하세요.", "You haven't been added. Ask the project owner for a new invitation.")}
+            </p>
+            <Link className={buttonClass({ variant: "outline", className: "mt-4 min-h-11" })} href={surfaceHref("projects", scope)}>
+              <FolderKanban size={16} aria-hidden />{bt("할 일 보기", "View tasks")}
+            </Link>
           </Card>
         ) : null}
       </div>

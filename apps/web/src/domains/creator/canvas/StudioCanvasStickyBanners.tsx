@@ -332,7 +332,9 @@ export function renderStudioCanvasStickyBanners({
         </div>
       ) : null}
       {sourceHydrationPending || collaborationDocumentUnavailable ? renderSourceNotice(
-        <div id={inputNoticeId} role="status" className="sticky left-0 top-0 z-20 grid min-h-[15rem] w-full place-items-center px-6 py-10 text-center lg:min-h-[20rem]">
+        <div id={inputNoticeId} role="status"
+          data-route-pending={sourceHydrationPending && !workHydrationFailed ? "studio-source" : undefined}
+          className="sticky left-0 top-0 z-20 grid min-h-[15rem] w-full place-items-center px-6 py-10 text-center lg:min-h-[20rem]">
           <span className="max-w-sm">
             <Lock size={22} className="mx-auto text-warn" aria-hidden />
             <strong className="mt-3 block text-sm font-semibold text-fg">

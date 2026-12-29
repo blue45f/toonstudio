@@ -32,14 +32,11 @@ export function Carousel({
   const items = children.filter((child) => child !== null && child !== false && child !== undefined);
   const { emblaRef, selectedIndex, snapCount, canPrev, canNext, scrollPrev, scrollNext, scrollTo, hasPagination, onKeyDown } =
     useCarousel({ active: items.length > 1 });
-  const edgeFadeMask =
-    canPrev && canNext
-      ? "linear-gradient(to right, transparent 0, black 24px, black calc(100% - 24px), transparent 100%)"
-      : canPrev
-        ? "linear-gradient(to right, transparent 0, black 24px, black 100%)"
-        : canNext
-          ? "linear-gradient(to right, black 0, black calc(100% - 24px), transparent 100%)"
-          : undefined;
+  // 옆 카드가 이어지는 가장자리에서도 표지의 장르와 순위가 바탕에 묻히지 않게 한다.
+  const edge = "rgb(0 0 0 / 90%)";
+  const edgeFadeMask = canPrev || canNext
+    ? `linear-gradient(to right, ${canPrev ? edge : "black"} 0, black 24px, black calc(100% - 24px), ${canNext ? edge : "black"} 100%)`
+    : undefined;
 
   return (
     // 화살표/Home/End 키보드 내비는 W3C 캐러셀 패턴(role=group + aria-roledescription=carousel)의

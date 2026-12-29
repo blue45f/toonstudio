@@ -219,14 +219,14 @@ export function AdminSecurity({ userId }: AdminSecurityProps) {
             className={adminButtonClass("ghost")}
             onClick={() => void loadData()}
           >
-            {t("common.retry.short")}
+            {t("admin.ui.retry")}
           </button>
         </div>
       )}
 
       {loading ? (
         <AdminSpinner />
-      ) : ipRules.length === 0 ? (
+      ) : error && ipRules.length === 0 ? null : ipRules.length === 0 ? (
         <AdminEmptyState
           icon={<ShieldCheck size={20} />}
           title={t("admin.security.empty")}

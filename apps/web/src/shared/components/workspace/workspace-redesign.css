@@ -176,7 +176,7 @@
 .workspace-shell{--font-display:var(--font-space-grotesk,"Space Grotesk"),var(--font-sans)}
 .workspace-heading h1{font-weight:650}
 /* The shell's inherited link/button color must not override accent-button contrast. */
-.workspace-shell :is(a,button).bg-accent{color:var(--color-on-accent)}
+.workspace-shell :is(a,button).bg-accent:not(:disabled){color:var(--color-on-accent)}
 @media(max-width:767px){.workspace-heading{align-items:flex-start}}
 .workspace-statusbar>a{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding-block:8px}
 /* v2 space presentation: the original world, not a permanent activity dashboard. */

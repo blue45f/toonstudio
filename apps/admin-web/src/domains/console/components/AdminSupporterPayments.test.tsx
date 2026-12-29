@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { AdminSupporterPayments } from "./AdminSupporterPayments";
@@ -66,10 +66,35 @@ describe("AdminSupporterPayments 상태 표면 정합", () => {
     expect(alert.textContent).toContain("설정을 불러오지 못했습니다.");
     const saveButton = screen.getByRole("button", { name: /설정 저장/ });
     expect((saveButton as HTMLButtonElement).disabled).toBe(true);
+    const goal = screen.getByRole<HTMLInputElement>("spinbutton");
+    const wall = screen.getByRole<HTMLInputElement>("checkbox");
+    expect(goal.value).toBe("");
+    expect(wall.indeterminate).toBe(true);
     fireEvent.click(screen.getByRole("button", { name: "다시 시도" }));
     expect(await screen.findByText(/현재 목표 ₩500,000/)).toBeTruthy();
     expect((saveButton as HTMLButtonElement).disabled).toBe(false);
+    expect(goal.value).toBe("500000");
+    expect(wall.indeterminate).toBe(false);
+    expect(wall.checked).toBe(true);
     expect(settingsCalls).toBe(2);
+  });
+
+  it("결제 상태와 결제 환경은 별도로 표시하고 조회 요청에 두 조건과 검색어를 유지한다", async () => {
+    api.mockImplementation((path) => Promise.resolve(path.endsWith("/settings") ? settings : emptyList));
+    render(<AdminSupporterPayments uid="admin" />);
+    const status = await screen.findByRole("combobox", { name: "결제 상태" });
+    const mode = screen.getByRole("combobox", { name: "결제 환경" });
+    expect(screen.getByRole("option", { name: "입금 대기" }).getAttribute("value")).toBe("WAITING_FOR_DEPOSIT");
+    expect(screen.getByRole("option", { name: "실결제" }).getAttribute("value")).toBe("live");
+    fireEvent.change(status, { target: { value: "WAITING_FOR_DEPOSIT" } });
+    fireEvent.change(mode, { target: { value: "test" } });
+    fireEvent.change(screen.getByRole("searchbox"), { target: { value: "order-7" } });
+    fireEvent.click(screen.getByRole("button", { name: "검색" }));
+    await waitFor(() => expect(api).toHaveBeenCalledWith(
+      "/supporter-payments?status=WAITING_FOR_DEPOSIT&mode=test&q=order-7", "admin",
+    ));
+    fireEvent.change(status, { target: { value: "all" } });
+    await waitFor(() => expect(api).toHaveBeenLastCalledWith("/supporter-payments?mode=test&q=order-7", "admin"));
   });
 
   it("목록 로딩 중에는 요약 수치를 실제 0으로 표시하지 않는다", async () => {

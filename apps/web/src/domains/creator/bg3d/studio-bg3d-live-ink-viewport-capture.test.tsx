@@ -550,7 +550,7 @@ describe("AC-004 Live Ink multipass capture, 2D cut persistence & 3D re-shoot re
     expect(getBakedManuscriptCutLayerForCut(host.sharedStageSessionScopeKey, 0)?.camera?.fovDegrees).toBe(35);
     expect(onInsert).toHaveBeenCalledTimes(1);
     fovDegrees = 56;
-    fireEvent.click(screen.getByRole("button", { name: "소재 쉘프" }));
+    fireEvent.click(screen.getByRole("button", { name: "소재함" }));
     fireEvent.click(screen.getByTestId("studio-bg3d-bake-to-panel-cta"));
     await waitFor(() => expect(host.onClose).toHaveBeenCalledOnce());
     expect(onInsert).toHaveBeenCalledTimes(2);

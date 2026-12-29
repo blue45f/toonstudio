@@ -149,13 +149,14 @@ export function StudioDrawingOptionSegments({
   readonly onPushCue?: (keycap: string, label: string, value?: string) => void;
   /** 손에 든 도구. 그 도구에 해당하는 줄을 위에 둔다(지우개는 필기음·펜촉 효과를 아래로). */
   readonly drawMode?: string;
-  /** 접힌 `더보기` 안에서 켜져 있는 개수. */
+  /** 접힌 감각 설정과 보조 도구에서 켜져 있는 개수. */
   readonly moreActiveCount: number;
-  /** `더보기` 안에 함께 접어 두는 도우미 켬/끔. */
+  /** 감각 설정과 함께 접어 두는 보조 도구. */
   readonly children?: ReactNode;
 }) {
   const bt = useBilingual("studio.drawingClarity");
   const [foley, setFoley] = useState<StudioFoleyPresetId>(() => getLiveFoleyState().preset);
+  const moreLabel = bt("필기음·펜촉·재질", "Sound, nib & texture");
   const [nib, setNib] = useState<NibTactileVfxMode>(() => getLiveNibVfxMode());
   const [tactile, setTactile] = useState<StudioTactileReliefMode>(() => getStudioTactileReliefMode());
   useEffect(() => {
@@ -247,8 +248,8 @@ export function StudioDrawingOptionSegments({
         onChange={onSymmetry}
       /> : null}
       <details className="studio-drawing-option-material studio-drawing-option-more" data-studio-option-more="true">
-        <summary aria-label={moreActiveCount > 0 ? bt(`더보기 · ${moreActiveCount}개 켜짐`, `More · ${moreActiveCount} on`) : bt("더보기", "More")}>
-          <span>{bt("더보기", "More")}</span>
+        <summary aria-label={moreActiveCount > 0 ? bt(`필기음·펜촉·재질 · ${moreActiveCount}개 켜짐`, `Sound, nib & texture · ${moreActiveCount} on`) : moreLabel}>
+          <span>{moreLabel}</span>
           {moreActiveCount > 0 ? <span className="studio-drawing-option-material-count" data-studio-option-more-count={moreActiveCount}>{moreActiveCount}</span> : null}
           <ChevronDown size={16} strokeWidth={1.75} aria-hidden="true" className="studio-drawing-option-material-chevron" />
         </summary>

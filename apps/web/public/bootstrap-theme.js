@@ -5,7 +5,7 @@
   var lightThemes = ["aurora", "blossom", "light", "sepia"];
   var chrome = {
     aurora: "#eff7fe", blossom: "#fef3f2", starlight: "#070a14",
-    dark: "#0c1016", light: "#fbf9f5", graphite: "#202020",
+    dark: "#12100e", light: "#fbf9f5", graphite: "#202020",
     midnight: "#101724", sepia: "#eee5d4", contrast: "#050505",
   };
   var state = {};
@@ -72,7 +72,7 @@
         cover.imageSrcset = media("(width < 768px)").matches
           ? base + "-portrait-450.webp 450w, " + base + "-portrait-810.webp 810w, " + base + "-portrait-1422.webp 1422w"
           : base + "-1280.webp 1280w, " + base + "-1920.webp 1920w, " + base + "-2720.webp 2720w";
-        cover.imageSizes = "100vw";
+        cover.imageSizes = "(min-width: 768px) 65vw, 100vw";
         document.head.appendChild(cover);
       }
     }

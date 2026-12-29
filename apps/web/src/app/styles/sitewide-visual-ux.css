@@ -192,7 +192,12 @@ html .site-header ~ #main-content :where(a[href], button, input, textarea, selec
   min-inline-size: 0;
 }
 
-.route-stage :where(img, video, canvas, svg) {
+/* 삽화가 부모 너비를 넘지 않게 하되, 각 화면에서 지정한 더 작은 최대 폭을 지킨다. */
+@layer base {
+  .route-stage :where(img) { max-inline-size: 100%; }
+}
+
+.route-stage :where(video, canvas, svg) {
   max-inline-size: 100%;
 }
 

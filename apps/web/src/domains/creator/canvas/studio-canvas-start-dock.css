@@ -314,7 +314,10 @@
   border-radius: 999px;
 }
 
-/* 펼친 도크가 떠 있는 동안에는 같은 자리를 노리는 보기 옵션·오프라인 준비 칩을 잠시 숨긴다. */
+/* 타임라인을 닫으면 첫 그림 안내와 기존 접힘 상태가 그대로 돌아온다. */
+body:has([data-studio-brush-catalog-session="true"]:not([data-studio-brush-workbench])) .studio-canvas-start,
+#studio-workspace:has([data-studio-anim-timeline="true"]) .studio-canvas-start,
+body:has([data-studio-mobile-notice-expanded="true"]) .studio-canvas-start,
 body:has([data-studio-cinematic-canvas-welcome="true"]) [data-studio-shell-view-options="true"],
 body:has([data-studio-cinematic-canvas-welcome="true"]) [data-studio-shell-floating-target="offline-readiness"] {
   visibility: hidden !important;
@@ -436,6 +439,14 @@ body:has([data-studio-cinematic-canvas-welcome="true"]) [data-studio-shell-float
 
   .studio-canvas-start__pill-short {
     display: inline;
+  }
+
+  @media (max-height: 30rem) {
+    .studio-canvas-start {
+      right: 9.5rem;
+      bottom: 0.5rem;
+      max-height: calc(100% - 1rem);
+    }
   }
 }
 

@@ -1,0 +1,135 @@
+.story-workspace {
+  container: story / inline-size;
+  min-inline-size: 0;
+  color: var(--color-fg);
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+
+.story-desk {
+  display: grid;
+  align-items: start;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.25rem;
+  font-size: 0.9375rem;
+  line-height: 1.6;
+}
+
+.story-desk__draft, .story-desk__cuts:not([hidden]) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.75rem;
+  min-inline-size: 0;
+}
+
+.story-desk__title {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(7.25rem, 35%);
+  gap: 0.625rem;
+  font-size: 0.875rem;
+  font-weight: 650;
+}
+
+.story-desk__title label { display: grid; min-inline-size: 0; gap: 0.375rem; }
+.story-desk__title input { font-weight: 700; }
+.story-desk__storage, .story-desk__line {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.625rem;
+}
+.story-desk__storage > [role="status"] { flex: 1 1 6rem; margin: 0; }
+.story-desk__storage > button:first-child {
+  border-color: var(--color-accent);
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+}
+.story-desk__storage > button:first-child svg { color: inherit; }
+.story-desk__storage > :is([role="alert"], section) { flex-basis: 100%; }
+.story-desk__recovery[open] { flex-basis: 100%; }
+.story-desk__recovery > summary {
+  min-block-size: 2.75rem;
+  padding-block: 0.625rem;
+  color: var(--color-fg-2);
+  font-size: 0.875rem;
+  cursor: pointer;
+}
+
+.story-desk__focus {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  margin-inline-start: auto;
+  min-block-size: 2.75rem;
+  padding-inline: 0.625rem;
+  border-radius: 0.625rem;
+  font-size: 0.875rem;
+  color: var(--color-fg-2);
+}
+.story-desk__focus:is(:hover, [aria-pressed="true"]) { background: var(--color-raised); color: var(--color-fg); }
+.story-desk__body {
+  display: block;
+  inline-size: 100%;
+  min-inline-size: 0;
+  block-size: clamp(16rem, 40svh, 34rem);
+  min-block-size: 12rem;
+  resize: vertical;
+  border: 1px solid var(--color-line-strong);
+  border-radius: 0.875rem;
+  padding: clamp(1rem, 3cqi, 2rem);
+  font-size: clamp(1rem, 1.6cqi, 1.125rem);
+  line-height: 1.85;
+  background: var(--color-field);
+  color: var(--color-fg);
+  caret-color: var(--color-accent);
+  tab-size: 4;
+}
+.story-desk__body::placeholder, .story-desk__title input::placeholder { color: var(--color-fg-2); }
+.story-desk :is(summary, .story-desk__focus, .story-desk__body):focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+.story-desk[data-focused="true"] { max-inline-size: 52rem; margin-inline: auto; }
+.story-desk[data-focused="true"] .story-desk__draft > :is(.story-desk__title, fieldset) { display: none; }
+.story-desk[data-focused="true"] .story-desk__body { block-size: max(58svh, 20rem); }
+
+.story-desk__tools { min-inline-size: 0; }
+.story-desk__tools > .scene-panel { margin-block-end: 1rem; }
+.story-desk__tools > .scene-panel .scene-panel__frame { border-radius: 0.875rem; }
+.story-desk__tools > details { border-block-start: 1px solid var(--color-line); }
+.story-desk__tools > details:last-child { border-block-end: 1px solid var(--color-line); }
+.story-desk__tools > details > summary {
+  padding: 0.875rem 0.25rem;
+  font-weight: 700;
+  line-height: 1.5;
+  cursor: pointer;
+}
+.story-desk__tools > details[open] { padding-block-end: 1rem; }
+.story-desk__tools > details[open] > summary { color: var(--color-accent); }
+.story-desk__tools > details > section + section { margin-block-start: 0.75rem; }
+.story-desk__tools > details > div > label { max-inline-size: 100%; }
+
+@container story (min-width: 55rem) {
+  .story-desk[data-focused="false"] {
+    grid-template-columns: minmax(0, 1fr) clamp(19rem, 30%, 23rem);
+    gap: 2rem;
+  }
+  .story-desk__title { grid-template-columns: minmax(0, 1fr) 11rem; }
+  .story-desk__body { block-size: clamp(20rem, 46svh, 38rem); }
+}
+
+@container story (max-width: 26rem) {
+  .story-desk__tools > .scene-panel .scene-panel__frame { aspect-ratio: 3 / 1; }
+  .story-desk__storage > [role="status"] { flex-basis: 4.5rem; font-size: 0.8125rem; }
+}
+
+@media (max-height: 40rem) {
+  .story-desk__draft { gap: 0.375rem; }
+  .story-desk__storage { column-gap: 0.375rem; }
+  .story-desk__storage > button:first-child { padding-inline: 0.5rem; }
+  .story-desk__body { padding: 0.75rem; }
+}
+
+@media (forced-colors: active) {
+  .story-desk__focus[aria-pressed="true"] { outline: 2px solid Highlight; }
+}

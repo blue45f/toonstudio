@@ -48,10 +48,12 @@ describe("MotionWebtoonPlayer", () => {
     expect(screen.queryByText("컷을 추가해 모션 웹툰을 만들어 보세요.")).toBeTruthy();
   });
 
-  it("idle 상태에서는 스플래시와 핵심 액션(지금 재생하기) 하나를 보여준다", () => {
+  it("재생 전 원고 그림은 정지해 있고 그 위에 재생 버튼을 표시한다", () => {
     render(<MotionWebtoonPlayer episode={makeEpisode()} />);
     expect(screen.queryByText("테스트 회차")).toBeTruthy();
-    expect(screen.queryByText("▶ 지금 재생하기")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "지금 재생하기" })).toBeTruthy();
+    expect(screen.getByTestId("mw-player-cutwrap").classList.contains("mw-cam-static")).toBe(true);
+    expect(screen.getByTestId("mw-player-stage").querySelector("img")?.getAttribute("src")).toBe(makeEpisode().cuts[0]!.imageUrl);
     expect(screen.queryByText(/컷 2개/)).toBeTruthy();
   });
 
@@ -76,14 +78,25 @@ describe("MotionWebtoonPlayer", () => {
     expect(screen.queryByRole("button", { name: "공유 링크 복사" })).toBeTruthy();
   });
 
-  it("컷 도트로 컷을 점프할 수 있다", () => {
+  it("컷 번호를 누르면 그 컷이 선택된다", () => {
     render(<MotionWebtoonPlayer episode={makeEpisode()} />);
-    // 컷 도트는 탭 패널이 없는 이동 버튼이라 tab 역할이 아니라 aria-current로 현재 컷을 표시한다.
     expect(screen.queryAllByRole("tab")).toHaveLength(0);
-    const dots = screen.getAllByRole("button", { name: /컷 \d/ });
-    expect(dots).toHaveLength(2);
-    fireEvent.click(dots[1]!);
-    expect(dots[1]!.getAttribute("aria-current")).toBe("true");
+    const numbers = screen.getAllByRole("button", { name: /컷 \d/ });
+    expect(numbers).toHaveLength(2);
+    fireEvent.click(numbers[1]!);
+    expect(numbers[1]!.getAttribute("aria-current")).toBe("true");
+  });
+
+  it("긴 회차에서는 선택 메뉴 한 곳에서 마지막 컷까지 이동한다", () => {
+    const base = makeEpisode();
+    const cuts = Array.from({ length: 30 }, (_, index) => ({ ...base.cuts[0]!, id: String(index) }));
+    render(<MotionWebtoonPlayer episode={{ ...base, cuts }} />);
+    const jump = screen.getByRole("combobox", { name: "재생할 컷 선택" });
+    expect(screen.getAllByRole("option")).toHaveLength(30);
+    expect(screen.queryByRole("button", { name: "컷 30" })).toBeNull();
+    fireEvent.change(jump, { target: { value: "29" } });
+    expect(screen.getByRole("button", { name: "다음 컷" }).hasAttribute("disabled")).toBe(true);
+    expect(screen.getByRole("button", { name: "이전 컷" }).hasAttribute("disabled")).toBe(false);
   });
 
   it("reduced-motion에서는 카메라 애니메이션 클래스가 static이다", () => {

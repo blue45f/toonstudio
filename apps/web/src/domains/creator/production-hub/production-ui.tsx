@@ -99,11 +99,11 @@ export function ProductionSampleBadge({ label, className }: { readonly label: st
 }
 
 const AVATAR_TONES: readonly string[] = Object.freeze([
-  "bg-accent-soft text-accent",
-  "bg-cool/15 text-cool",
-  "bg-good/15 text-good",
-  "bg-warn/15 text-warn",
-  "bg-accent-2/15 text-accent-2",
+  "text-accent",
+  "text-cool",
+  "text-good",
+  "text-warn",
+  "text-accent-2",
 ]);
 
 function avatarToneIndex(seed: string): number {
@@ -141,7 +141,7 @@ export function ProductionAvatar({
       className={cn(
         "inline-flex shrink-0 select-none items-center justify-center overflow-hidden rounded-full font-semibold ring-2 ring-card",
         sizeClass,
-        showPhoto ? "bg-raised" : AVATAR_TONES[avatarToneIndex(name)],
+        showPhoto ? "bg-raised" : ["bg-card", AVATAR_TONES[avatarToneIndex(name)]],
         className,
       )}
     >

@@ -523,11 +523,9 @@ export function useFilterBrushStateSlice({
   const {
     proDrawPrefs, commitProDrawPrefsMutation, toggleProDrawFavorite,
   } = useStudioProDrawPrefs();
-  const [brushCatalogSession, setBrushCatalogSession] = useState<{
-    placement: import("../../brush/StudioBrushLibrarySheet").StudioBrushCatalogPlacement;
-    trigger: HTMLButtonElement;
-    fallbackPaletteId?: string | null;
-  } | null>(null);
+  const [brushCatalogSession, setBrushCatalogSession] = useState<
+    import("../../brush/StudioBrushLibrarySheet").StudioBrushCatalogSessionState | null
+  >(null);
   useStudioExclusiveSurfaceSync(historyPanelOpen, setBrushCatalogSession, setHistoryPanelOpen);
   useEffect(() => {
     if (brushCatalogSession !== null) broadcastStudioExclusiveSurfaceOpen("brush-catalog");

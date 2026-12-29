@@ -223,7 +223,7 @@ export function StudioBg3dStageStepperBar({
               </span>
               <StageIcon id={step.id} />
               <span>{copy(step.ko, step.en)}</span>
-              <span className="hidden text-xs font-medium text-fg-3 xl:inline">
+              <span className={active ? "hidden text-xs font-medium text-fg-2 xl:inline" : "sr-only"}>
                 {copy(step.helperKo, step.helperEn)}
               </span>
             </button>
@@ -302,7 +302,7 @@ export function StudioBg3dStageStepperBar({
         {sectionCapSummary?.enabled ? (
           <span
             data-testid="studio-bg3d-section-cap-badge"
-            className="inline-flex min-h-9 items-center gap-1 rounded-xl border border-warn/50 bg-warning-soft px-2.5 text-xs font-semibold text-fg"
+            className="inline-flex min-h-11 items-center gap-1 rounded-xl border border-warn/50 bg-warning-soft px-2.5 text-xs font-semibold text-fg"
           >
             <Scissors size={12} className="shrink-0 text-warn" aria-hidden />
             {copy(

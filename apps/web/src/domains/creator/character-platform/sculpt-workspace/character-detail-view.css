@@ -1,25 +1,5 @@
-/* 카메라 줄을 넘겨도 복귀 버튼은 제자리에 두고 헤어의 세 방향은 첫 화면에 모두 보인다. */
-[data-character-shaper-layout="mobile"]:not([data-character-shaper-landscape]) [data-tools-open]
-  [data-character-shaper-camera-pill-bar] > [data-character-detail-view] {
-  order: -1;
-  position: sticky;
-  z-index: 1;
-  left: 0;
-  box-shadow: 0 0 0 3px var(--color-panel);
-}
-[data-character-shaper-layout="mobile"]:not([data-character-shaper-landscape]) [data-tools-open]
-  [data-character-shaper-camera-pill-bar]:has(> [data-character-detail-view]) {
-  scroll-padding-inline-start: 6rem;
-}
-[data-character-shaper-layout="mobile"] [data-character-shaper-camera-pill-bar]:has(> [data-character-detail-view]) > [role="group"] {
-  scroll-padding-inline: 0.25rem;
-}
-@media (max-width: 360px) {
-  [data-character-shaper-layout="mobile"] [data-character-shaper-camera-pill-bar]:has(> [data-character-detail-view]) > [role="group"] button {
-    padding-inline: 6px;
-  }
-}
-
+/* 시점 선택 줄 안에서만 가로 스크롤한다. 원래 구도로 돌아가는 버튼은 항상 보인다. */
+[data-character-shaper-layout="mobile"] [data-character-detail-view="return"] { order: -1; }
 /* 320px 화면에서도 복귀·부위별 시점·정면광·세부 설정을 한 줄에 둔다. */
 [data-character-shaper-landscape] [data-compact-outfit-label] {
   display: none;
@@ -49,4 +29,17 @@
 }
 @container hand-camera (width < 188px) {
   [data-grip-full-body] { display: none; }
+}
+
+/* 헤어 확대 중 얼굴 방향도 비교할 때만 세부 버튼으로 두 줄을 함께 펼친다. */
+@media (max-width: 599px) {
+  [data-character-shaper-layout="mobile"] [data-hair-comparison="hair"] > [role="group"],
+  [data-character-shaper-layout="mobile"] [data-hair-comparison="face"] > button { display: none; }
+  [data-character-shaper-layout="mobile"] [data-character-shaper-camera-pill-bar] > [data-hair-comparison="both"] {
+    flex-wrap: wrap;
+  }
+  [data-character-shaper-layout="mobile"] [data-hair-comparison="both"] > [role="group"] {
+    width: 100%;
+    justify-content: space-around;
+  }
 }

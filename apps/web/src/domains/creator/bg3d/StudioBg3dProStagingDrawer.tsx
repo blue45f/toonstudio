@@ -359,20 +359,25 @@ export function StudioBg3dProStagingDrawer({
   const [activeShotId, setActiveShotId] = useState<string>("shot-establishing");
   const drawerRef = useRef<HTMLElement | null>(null);
 
-  const closeFromEffect = useEffectEvent(() => onClose?.());
+  const previousFocus = useRef<HTMLElement | null>(null);
+  const closeDrawer = () => {
+    const host = drawerRef.current?.closest("[data-bg3d-professional-workspace]") ?? drawerRef.current?.parentElement;
+    const trigger = host?.querySelector<HTMLElement>('[data-testid="studio-bg3d-pro-staging-btn"]');
+    const toggle = host?.querySelector<HTMLElement>('[data-testid="studio-bg3d-mobile-more-tools-btn"]');
+    onClose();
+    const target = trigger?.closest("[data-testid=studio-bg3d-tools-drawer]") ? toggle : trigger;
+    const focus = target ?? previousFocus.current;
+    if (focus?.isConnected && !focus.closest("[inert]")) focus.focus();
+  };
+  const closeFromEffect = useEffectEvent(closeDrawer);
   useEffect(() => {
-    const priorActive = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    previousFocus.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     drawerRef.current?.focus();
     const onKeyDownCapture = (event: KeyboardEvent) => {
       if (event.key !== "Escape") return;
       event.preventDefault();
       event.stopPropagation();
       closeFromEffect();
-      const trigger = document.querySelector<HTMLElement>('[data-testid="studio-bg3d-pro-staging-btn"]');
-      const target = trigger && trigger.isConnected ? trigger : priorActive;
-      if (target && target.isConnected && !target.closest("[inert]")) {
-        target.focus();
-      }
     };
     document.addEventListener("keydown", onKeyDownCapture, true);
     return () => document.removeEventListener("keydown", onKeyDownCapture, true);
@@ -440,15 +445,15 @@ export function StudioBg3dProStagingDrawer({
       data-studio-escape-scope="true"
       data-testid="studio-bg3d-pro-staging-drawer"
       aria-label="3D 연출, 포즈, 손그림 선화·조명 도구"
-      className="max-h-[42dvh] overflow-y-auto overscroll-contain border-b border-line bg-panel px-3 py-2.5 text-xs text-fg [word-break:keep-all] focus:outline-none"
+      className="max-h-[42dvh] shrink-0 overflow-y-auto overscroll-contain border-b border-line bg-panel px-3 py-2.5 text-xs text-fg [word-break:keep-all] focus:outline-none"
     >
       <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
         <span className="font-semibold text-fg">
-          3D 연출, 포즈, 손그림 LT·조명 스위치보드
+          연출·포즈·선화·조명
         </span>
         <button
           type="button"
-          onClick={onClose}
+          onClick={closeDrawer}
           className="inline-flex min-h-11 items-center rounded-lg border border-line bg-card px-3 text-xs font-medium text-fg-2 hover:border-accent hover:text-fg"
         >
           연출 도구 접기

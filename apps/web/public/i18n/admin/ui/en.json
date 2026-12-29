@@ -1,4 +1,5 @@
 {
   "admin.ui.close": "Close",
-  "admin.ui.loading": "Loading"
+  "admin.ui.loading": "Loading",
+  "admin.ui.retry": "Retry"
 }

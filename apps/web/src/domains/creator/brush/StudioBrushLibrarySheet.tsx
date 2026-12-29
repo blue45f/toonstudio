@@ -2,7 +2,7 @@
  * StudioBrushLibrarySheet — searchable built-in brush catalog popover.
  * Search · category · favorites · recent · render-faithful preview tiles.
  */
-import { Gauge, GitBranch, Grid2X2, LoaderCircle, RotateCcw, Rows3, Search, Star, Waves, X } from "lucide-react";
+import { ChevronDown, Gauge, GitBranch, LoaderCircle, RotateCcw, Search, Star, X } from "lucide-react";
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent as ReactKeyboardEvent, type ReactElement } from "react";
 import { createPortal } from "react-dom";
 import type { Virtualizer } from "@tanstack/react-virtual";
@@ -56,6 +56,7 @@ import {
   synthesizeLazyBrushFingerprintBackdrop,
 } from "./studio-brush-library-dedupe-view";
 import { preloadPhysicalMediaBridgeRuntime } from "./studio-watercolor-and-bristle-enhancements";
+import { StudioBrushCatalogOptions } from "./StudioBrushCatalogOptions";
 import { StudioBrushPresetIcon } from "./StudioBrushPresetIcon";
 import { StudioNextGenBrushPreview } from "./StudioGenBrushPreview";
 import { StudioBrushReferenceInspection, StudioBrushReferenceSample } from "./StudioBrushReferenceSample";
@@ -67,6 +68,8 @@ import type { StudioBrushCatalogSelection } from "./studio-brush-selection";
 import type { StudioBrushSelectionLifecycle } from "./studio-pending-catalog-input";
 import type { StudioBrushTrayItem } from "../workspace/creative-ux";
 
+import "./studio-brush-catalog.css";
+import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
 
 export interface StudioBrushLibrarySheetProps {
@@ -113,6 +116,11 @@ export interface StudioBrushCatalogRestoredView {
 }
 
 export type StudioBrushCatalogPlacement = "desktop-dock" | "mobile-sheet";
+export interface StudioBrushCatalogSessionState {
+  placement: StudioBrushCatalogPlacement;
+  trigger: HTMLButtonElement | null;
+  fallbackPaletteId?: string | null;
+}
 export type StudioBrushCatalogCloseReason =
   | "explicit"
   | "escape"
@@ -231,32 +239,6 @@ function nextStudioBrushGridIndex({
   if (key === "End") return lastIndex;
   return null;
 }
-
-const STUDIO_BRUSH_CATALOG_VIEW_OPTIONS = [
-  {
-    id: "stroke",
-    label: "획",
-    title: "획 미리보기",
-    Icon: Waves,
-  },
-  {
-    id: "tile",
-    label: "타일",
-    title: "작은 타일",
-    Icon: Grid2X2,
-  },
-  {
-    id: "text",
-    label: "목록",
-    title: "이름 목록",
-    Icon: Rows3,
-  },
-] as const satisfies readonly {
-  id: StudioBrushCatalogViewMode;
-  label: string;
-  title: string;
-  Icon: typeof Waves;
-}[];
 
 function studioBrushPreviewHash(value: string): number {
   let hash = 2166136261;
@@ -382,7 +364,8 @@ export function LargeBrushPreview({
   }));
   // Suggested preset colors make effect brushes recognizable in the catalog only. Selecting a
   // preset still preserves the artist's working color (the apply contract lives outside this view).
-  const ink = active ? "currentColor" : item.defaultColor ?? surface.ink;
+  const ink = active ? "currentColor" : item.defaultColor ?? (item.mediaGroup === "ink" || item.mediaGroup === "pencil"
+    ? "var(--print-ink)" : `color-mix(in oklab, ${surface.ink} 78%, var(--print-ink))`);
   const kind = studioBrushCatalogPreviewKind(item);
   const opacity = studioBrushPreviewOpacity(item.defaultOpacity);
   const fpBackdrop = synthesizeLazyBrushFingerprintBackdrop(item);
@@ -402,7 +385,7 @@ export function LargeBrushPreview({
         <path
           d={pathD}
           fill="none"
-          stroke={active ? "currentColor" : surface.paper}
+          stroke="var(--print-paper-back)"
           strokeWidth={Math.max(4.5, strokeW * 1.18)}
           strokeLinecap="round"
           strokeDasharray="2.5 1.4"
@@ -549,7 +532,7 @@ export function LargeBrushPreview({
     brushSample = (
       <g data-studio-brush-preview-layer="oil">
         <path d={ribbonD ?? pathD} fill={ribbonD ? ink : "none"} stroke={ribbonD ? "none" : ink} opacity={opacity * 0.92} />
-        <path d={pathD} fill="none" stroke={active ? "currentColor" : surface.paper} strokeWidth={1.1} strokeDasharray="7 2" opacity={opacity * 0.72} />
+        <path d={pathD} fill="none" stroke="var(--print-paper-back)" strokeWidth={1.1} strokeDasharray="7 2" opacity={opacity * 0.72} />
         <path d={pathD} fill="none" stroke={ink} strokeWidth={0.7} strokeDasharray="2 3" opacity={opacity * 0.58} transform="translate(0 2.2)" />
       </g>
     );
@@ -573,7 +556,7 @@ export function LargeBrushPreview({
             <path
               d={pathD}
               fill="none"
-              stroke={active ? "currentColor" : surface.paper}
+              stroke="var(--print-paper-back)"
               strokeWidth={item.id === "school-pen" ? 0.55 : 0.75}
               opacity={item.id === "school-pen" ? 0.46 : 0.62}
             />
@@ -604,7 +587,7 @@ export function LargeBrushPreview({
             {item.id === "parallel-pen" ? (
               <g
                 fill="none"
-                stroke={active ? "currentColor" : surface.paper}
+                stroke="var(--print-paper-back)"
                 strokeLinecap="square"
                 opacity={0.72}
                 data-studio-brush-preview-detail="parallel-edge"
@@ -618,7 +601,7 @@ export function LargeBrushPreview({
         {item.id === "ruling-pen" ? (
           <g
             fill="none"
-            stroke={active ? "currentColor" : surface.paper}
+            stroke="var(--print-paper-back)"
             strokeLinecap="round"
             opacity={0.68}
             data-studio-brush-preview-detail="ruling-gap"
@@ -656,7 +639,7 @@ export function LargeBrushPreview({
         density === "tile" ? "h-7" : "h-[2.125rem]",
         compact && "h-7",
         "[@media(max-height:32rem)]:h-7",
-        active && "text-on-accent"
+        active && "text-(--print-ink)"
       )}
     >
       <rect
@@ -665,12 +648,12 @@ export function LargeBrushPreview({
         width={w - 1}
         height={h - 1}
         rx={6}
-        fill={active ? "oklch(0.98 0.01 85 / 0.14)" : surface.tile}
-        stroke={active ? "oklch(0.98 0.01 85 / 0.25)" : "oklch(0.4 0.012 64 / 0.35)"}
+        fill="var(--print-paper)"
+        stroke="var(--print-paper-back)"
         strokeWidth={0.7}
       />
-      <path d={`M5 ${h - 5.5} H${w - 5}`} stroke={active ? "currentColor" : surface.paper} strokeWidth={0.5} opacity={0.35} />
-      <g data-studio-brush-fingerprint-64x32="true" data-studio-brush-fingerprint-uid={fpBackdrop.uid} fill={ink} aria-hidden="true">
+      <path d={`M5 ${h - 5.5} H${w - 5}`} stroke="var(--print-paper-back)" strokeWidth={0.5} opacity={0.35} />
+      <g data-studio-brush-fingerprint-64x32="true" data-studio-brush-fingerprint-uid={fpBackdrop.uid} fill={ink} opacity={0.12} aria-hidden="true">
         {fpBackdrop.cells.map((cell, cellIndex) => (
           <rect key={cellIndex} x={cell.x} y={cell.y} width={cell.width} height={cell.height} rx={0.5} opacity={cell.opacity} />
         ))}
@@ -752,7 +735,7 @@ function StudioBrushProfileCard({
                 V6
               </span>
             ) : null}
-            <span className="shrink-0 rounded-full bg-raised px-1.5 py-0.5 text-xs font-bold text-fg-2">
+            <span data-studio-brush-kind-badge={item.mediaGroup} className="shrink-0 rounded-full bg-raised px-1.5 py-0.5 text-xs font-bold text-fg-2">
               {kindLabel}
             </span>
           </div>
@@ -797,7 +780,7 @@ function StudioBrushProfileCard({
         ))}
       </div>
       <details className="mt-1.5 rounded-lg border border-line/70 bg-card/60 px-2 py-1 text-xs text-fg-2">
-        <summary className="min-h-7 cursor-pointer select-none py-1 font-bold text-fg">
+        <summary className="min-h-11 cursor-pointer select-none py-1 font-bold text-fg">
           엔진 조합 {profile.engineStages.length}단계 자세히
         </summary>
         <ol className="grid gap-1 pb-1 sm:grid-cols-2">
@@ -817,7 +800,7 @@ function StudioBrushProfileCard({
         </ol>
       </details>
       <details data-studio-brush-dedupe-details={clusterView?.clusterId ?? "catalog-summary"} className="mt-1 rounded-lg border border-line/70 bg-card/60 px-2 py-1 text-xs text-fg-2">
-        <summary className="min-h-7 cursor-pointer select-none py-1 font-bold text-fg">
+        <summary className="min-h-11 cursor-pointer select-none py-1 font-bold text-fg">
           {clusterView ? `유사 변형 ${clusterView.variants.length}종 · ${clusterView.canonicalLabelKo}` : `유사 변형 ${dedupeSummary.totalClusters}클러스터 · 정본 ${dedupeSummary.mergedCanonicalCount}종`}
         </summary>
         {clusterView ? (
@@ -873,6 +856,8 @@ export function StudioBrushLibrarySheet({
   const titleId = useId();
   const tabsId = useId();
   const searchRef = useRef<HTMLInputElement>(null);
+  const bt = useBilingual("studio.brushLibrary");
+  const [showAllTabs, setShowAllTabs] = useState(false);
   const viewEditedRef = useRef(false);
   const rootRef = useRef<HTMLDivElement>(null);
   const tabListRef = useRef<HTMLDivElement>(null);
@@ -912,9 +897,7 @@ export function StudioBrushLibrarySheet({
   const [awaitingActivationId, setAwaitingActivationId] = useState<string | null>(null);
   const [selectionError, setSelectionError] = useState<string | null>(null);
   const panelId = `${tabsId}-panel`;
-  const catalogTabs = operation === "erase"
-    ? STUDIO_ERASER_LIBRARY_TABS
-    : STUDIO_BRUSH_LIBRARY_TABS;
+  const catalogTabs = operation === "erase" ? STUDIO_ERASER_LIBRARY_TABS : STUDIO_BRUSH_LIBRARY_TABS;
   // SSOT totals — never hardcode historical counts. The drawer advertises the complete
   // non-quarantined inventory; replay-only quarantined identities remain resolvable but invisible.
   const operationCatalogCount = operation === "erase"
@@ -1082,6 +1065,16 @@ export function StudioBrushLibrarySheet({
   }, [progressiveFilterKey]);
 
 
+  useLayoutEffect(() => {
+    const strip = tabListRef.current;
+    const selected = strip?.querySelector<HTMLElement>('[aria-selected="true"]');
+    if (!open || !strip || !selected || showAllTabs || strip.scrollWidth <= strip.clientWidth) return;
+    const left = selected.offsetLeft;
+    if (left < strip.scrollLeft || left + selected.offsetWidth > strip.scrollLeft + strip.clientWidth) {
+      strip.scrollLeft = Math.max(0, left - (strip.clientWidth - selected.offsetWidth) / 2);
+    }
+  }, [open, showAllTabs, tab]);
+
   if (!open) return null;
 
   function chooseTab(
@@ -1089,6 +1082,7 @@ export function StudioBrushLibrarySheet({
   ): void {
     viewEditedRef.current = true;
     setTab(nextTab);
+    setShowAllTabs(false);
     if (nextTab !== "all" && nextTab !== "favorites" && nextTab !== "recent") {
       setQuery("");
     }
@@ -1250,7 +1244,7 @@ export function StudioBrushLibrarySheet({
       <div
         data-studio-brush-catalog-header="true"
         className={cn(
-          "flex shrink-0 items-center justify-between gap-2 border-b border-line px-3 py-2",
+          "flex shrink-0 items-center justify-between gap-2 pl-3 pr-1 pt-1",
           compact && "px-2 py-0",
           "[@media(max-height:32rem)]:px-2 [@media(max-height:32rem)]:py-0"
         )}
@@ -1259,17 +1253,8 @@ export function StudioBrushLibrarySheet({
           <p id={titleId} className="text-sm font-bold text-fg">
             {operation === "erase" ? "지우개 선택" : "브러시 전체 라이브러리"}
           </p>
-          <p
-            id={`${titleId}-description`}
-            className={cn(
-              "text-xs text-fg-3",
-              compact && "hidden",
-              "[@media(max-height:32rem)]:hidden"
-            )}
-          >
-            {operation === "erase"
-              ? `지우개 ${operationCatalogCount}종 · ${visibleItems.length}/${items.length}개 표시`
-              : `브러시 ${operationCatalogCount}종 · 신형 ${STUDIO_BRUSH_LIBRARY_COUNTS.v6}종 · 품질 검증 ${qualityFirstCatalogCount}종 우선 · 재질 ${materialTabCount}갈래 · ${visibleItems.length}/${items.length}개 표시`}
+          <p id={`${titleId}-description`} className="sr-only">
+            {operationLabel} {operationCatalogCount}종 · {visibleItems.length}개 표시
           </p>
         </div>
         <button
@@ -1296,9 +1281,9 @@ export function StudioBrushLibrarySheet({
       <div
         data-studio-brush-catalog-controls="true"
         className={cn(
-          "shrink-0 border-b border-line px-2 py-2",
-          compact && "flex items-center gap-1 px-1 py-0",
-          "[@media(max-height:32rem)]:flex [@media(max-height:32rem)]:items-center [@media(max-height:32rem)]:gap-1 [@media(max-height:32rem)]:px-1 [@media(max-height:32rem)]:py-0"
+          "relative flex shrink-0 items-center gap-2 px-2 py-1",
+          compact && "px-1 py-0",
+          "[@media(max-height:32rem)]:flex [@media(max-height:32rem)]:px-1 [@media(max-height:32rem)]:py-0",
         )}
       >
         <div className="relative min-w-0 flex-1">
@@ -1310,13 +1295,11 @@ export function StudioBrushLibrarySheet({
             onChange={(event) => {
               viewEditedRef.current = true;
               setQuery(event.target.value);
-                        setFocusedBrushId(null);
+              setFocusedBrushId(null);
             }}
             placeholder={personalSearch
-              ? `${tab === "favorites" ? "즐겨찾기" : "최근 사용"}에서 이름·용도로 검색`
-              : operation === "erase"
-              ? `지우개 ${operationCatalogCount}종 검색`
-              : `전체 ${operationCatalogCount}종 검색 (Hokusai, 강모, 과립, G펜…)`}
+              ? tab === "favorites" ? bt("즐겨찾기 검색", "Search favorites") : bt("최근 사용 검색", "Search recent")
+              : operation === "erase" ? bt("지우개 검색", "Search erasers") : bt("이름이나 질감 검색", "Find a brush or texture")}
             className="min-h-11 w-full rounded-xl border border-line bg-card py-1.5 pl-9 pr-3 text-xs outline-none placeholder:text-fg-3 focus:border-accent focus:ring-1 focus:ring-accent/40"
             aria-label={`${personalSearch ? tab === "favorites" ? "즐겨찾기" : "최근 사용" : "전체"} ${operationLabel} 검색`}
             aria-controls={panelId}
@@ -1326,11 +1309,7 @@ export function StudioBrushLibrarySheet({
         </div>
         <p
           id={`${titleId}-search-scope`}
-          className={cn(
-            "mt-1 px-1 text-xs leading-relaxed text-fg-3",
-            compact && "hidden",
-            "[@media(max-height:32rem)]:hidden"
-          )}
+          className="sr-only"
         >
           {personalSearch
             ? `${tab === "favorites" ? "즐겨찾기" : "최근 사용"} 안에서 검색해요. 다른 브러시는 전체 탭에서 찾으세요.`
@@ -1340,103 +1319,30 @@ export function StudioBrushLibrarySheet({
               ? "지우는 강도와 결과를 비교해 선택하세요."
               : "재질·엔진을 고르거나 이름·용도·질감·특성으로 전체 검색"}
         </p>
-        {operation === "paint" && !workbench ? (
-          <div
-            data-studio-brush-engine-filter="true"
-            className={cn(
-              "mt-1.5 flex min-w-0 items-center gap-2 px-1",
-              compact && "mt-0 shrink-0 px-0",
-              "[@media(max-height:32rem)]:mt-0 [@media(max-height:32rem)]:shrink-0 [@media(max-height:32rem)]:px-0",
-            )}
+        {operation === "paint" ? (
+          <StudioBrushCatalogOptions
+            workbench={workbench}
+            compact={compact}
+            filtered={engineFamilyFilter !== "all"}
+            viewMode={viewMode}
+            onViewMode={(mode) => { viewEditedRef.current = true; setViewMode(mode); }}
           >
-            <label
-              htmlFor={`${titleId}-engine-filter`}
-              className={cn(
-                "shrink-0 text-xs font-semibold text-fg-3",
-                compact && "sr-only",
-                "[@media(max-height:32rem)]:sr-only",
-              )}
-            >
-              엔진
+            <label data-studio-brush-engine-filter="true" className="flex min-w-0 items-center gap-2 text-xs font-semibold text-fg-2">
+              {bt("엔진", "Engine")}
+              <select value={engineFamilyFilter} aria-label={bt("브러시 엔진 계열 필터", "Brush engine family")}
+                onChange={(event) => { setEngineFamilyFilter(event.target.value); setFocusedBrushId(null); }}
+                className="min-h-11 min-w-0 flex-1 rounded-lg border border-line bg-card px-2 text-xs font-semibold text-fg focus-visible:outline-2 focus-visible:outline-accent">
+                <option value="all">{bt("모든 엔진", "All engines")} · {catalogItems.length}</option>
+                {engineFamilyOptions.map((family) => (
+                  <option key={family.id} value={family.id}>{family.label} · {family.count}</option>
+                ))}
+              </select>
             </label>
-            <select
-              id={`${titleId}-engine-filter`}
-              value={engineFamilyFilter}
-              aria-label="브러시 엔진 계열 필터"
-              onChange={(event) => {
-                setEngineFamilyFilter(event.target.value);
-                            setFocusedBrushId(null);
-              }}
-              className="min-h-11 min-w-0 flex-1 rounded-xl border border-line bg-card px-3 text-xs font-semibold text-fg outline-none focus:border-accent focus:ring-1 focus:ring-accent/40"
-            >
-              <option value="all">모든 엔진 · {catalogItems.length}종</option>
-              {engineFamilyOptions.map((family) => (
-                <option key={family.id} value={family.id}>
-                  {family.label} · {family.count}종
-                </option>
-              ))}
-            </select>
-          </div>
+            <p className="text-xs leading-relaxed text-fg-2 [word-break:keep-all]">
+              {`브러시 ${operationCatalogCount}종 · 신형 ${STUDIO_BRUSH_LIBRARY_COUNTS.v6}종 · 품질 검증 ${qualityFirstCatalogCount}종 우선 · 재질 ${materialTabCount}갈래`}
+            </p>
+          </StudioBrushCatalogOptions>
         ) : null}
-        {operation === "paint" ? <div
-          className={cn(
-            "mt-1.5 flex min-w-0 items-center justify-between gap-2 px-1",
-            compact && "mt-0 shrink-0 gap-0 px-0",
-            "[@media(max-height:32rem)]:mt-0 [@media(max-height:32rem)]:shrink-0 [@media(max-height:32rem)]:gap-0 [@media(max-height:32rem)]:px-0"
-          )}
-        >
-          <span
-            className={cn(
-              "shrink-0 text-xs font-semibold text-fg-3",
-              compact && "hidden",
-              "[@media(max-height:32rem)]:hidden"
-            )}
-          >
-            표시
-          </span>
-          <div
-            role="group"
-            aria-label="브러시 표시 방식"
-            className={cn(
-              "grid min-w-0 flex-1 grid-cols-3 rounded-xl border border-line bg-card p-0.5",
-              compact && "w-[8.5rem] flex-none",
-              "[@media(max-height:32rem)]:w-[8.5rem] [@media(max-height:32rem)]:flex-none"
-            )}
-          >
-            {STUDIO_BRUSH_CATALOG_VIEW_OPTIONS.map(({ id, label, title, Icon }) => {
-              const active = viewMode === id;
-              return (
-                <button
-                  key={id}
-                  type="button"
-                  title={title}
-                  aria-label={title}
-                  aria-pressed={active}
-                  data-studio-brush-view-option={id}
-                  onClick={() => { viewEditedRef.current = true; setViewMode(id); }}
-                  className={cn(
-                    "flex min-h-11 min-w-11 items-center justify-center gap-1 rounded-lg px-1.5 text-xs font-bold",
-                    STUDIO_EASE,
-                    STUDIO_FOCUS_RING,
-                    active
-                      ? "bg-raised text-fg shadow-[inset_0_0_0_1px_oklch(0.42_0.013_64)]"
-                      : "text-fg-3 hover:bg-raised/70 hover:text-fg"
-                  )}
-                >
-                  <Icon size={13} strokeWidth={1.8} aria-hidden />
-                  <span
-                    className={cn(
-                      compact && "sr-only",
-                      "[@media(max-height:32rem)]:sr-only"
-                    )}
-                  >
-                    {label}
-                  </span>
-                </button>
-              );
-            })}
-          </div>
-        </div> : null}
       </div>
 
       {workbench ? (
@@ -1458,14 +1364,14 @@ export function StudioBrushLibrarySheet({
             </select>
           </label>
         </div>
-      ) : <div
+      ) : <div className="flex shrink-0 items-start gap-1 border-b border-line px-2 py-1">
+      <div
         ref={tabListRef}
+        id={tabsId}
         data-studio-brush-catalog-tabs="true"
         className={cn(
-          "flex shrink-0 gap-1 border-b border-line px-2 py-1.5 [@media(max-height:32rem)]:flex-nowrap [@media(max-height:32rem)]:overflow-x-auto [@media(max-height:32rem)]:px-1 [@media(max-height:32rem)]:py-0",
-          compact || workbench
-            ? "overflow-x-auto [scrollbar-width:thin]"
-            : "flex-wrap",
+          "relative flex min-w-0 flex-1 gap-1 overscroll-contain [scrollbar-width:thin]",
+          showAllTabs ? "max-h-[min(9rem,23dvh)] flex-wrap overflow-y-auto" : "overflow-x-auto [scrollbar-width:none]",
         )}
         role="tablist"
         aria-label={`${operationLabel} 재질 분류`}
@@ -1485,18 +1391,27 @@ export function StudioBrushLibrarySheet({
               onClick={() => chooseTab(chip.id)}
               onKeyDown={(event) => onTabKeyDown(event, chipIndex)}
               className={cn(
-                "min-h-11 min-w-11 shrink-0 rounded-xl border px-3 py-1 text-xs font-semibold",
+                "min-h-11 min-w-11 shrink-0 rounded-lg px-2 py-1 text-xs font-semibold",
                 STUDIO_EASE,
                 STUDIO_FOCUS_RING,
                 active
-                  ? "border-accent bg-accent text-on-accent"
-                  : "border-line bg-card text-fg-3 hover:bg-raised hover:text-fg"
+                  ? "bg-accent-soft text-accent"
+                  : "text-fg-2 hover:bg-raised hover:text-fg"
               )}
             >
               {chip.label}
             </button>
           );
         })}
+      </div>
+      {operation === "paint" ? (
+        <button type="button" aria-controls={tabsId} aria-expanded={showAllTabs}
+          aria-label={showAllTabs ? bt("브러시 분류 접기", "Collapse categories") : bt("브러시 분류 펼치기", "Expand categories")}
+          className={cn("grid size-11 shrink-0 place-items-center rounded-lg text-fg-2 hover:bg-raised", STUDIO_FOCUS_RING)}
+          onClick={() => setShowAllTabs((open) => !open)}>
+          <ChevronDown className={cn(showAllTabs && "rotate-180")} size={17} aria-hidden />
+        </button>
+      ) : null}
       </div>}
 
       <div
@@ -1525,6 +1440,10 @@ export function StudioBrushLibrarySheet({
           {visibleItems.length}/{items.length}개의 {operationLabel}가 표시돼요.
         </p>
         {inspectedCatalogItem && !workbench ? (
+          <details data-studio-brush-info="true" className="mb-1">
+            <summary className="min-h-11 cursor-pointer content-center rounded-lg px-2 text-xs font-semibold text-fg-2 hover:bg-raised">
+              {inspectedCatalogItem.name} · {bt("특성 보기", "Brush details")}
+            </summary>
           <StudioBrushProfileCard
             item={inspectedCatalogItem}
             active={inspectedCatalogItem.id === activeBrushId}
@@ -1534,6 +1453,7 @@ export function StudioBrushLibrarySheet({
             viewMode={viewMode}
             sampleOwnerId={titleId}
           />
+          </details>
         ) : null}
         {showEraserQuickPicker ? (
           <StudioEraserQuickPicker
@@ -1563,8 +1483,8 @@ export function StudioBrushLibrarySheet({
             getItemKey={(item) => item.id}
             estimateRowHeight={
               viewMode === "stroke"
-                ? compact ? 76 : 128
-                : viewMode === "tile" ? 96 : 56
+                ? compact ? 114 : 132
+                : viewMode === "tile" ? 106 : 64
             }
             getScrollElement={() => scrollportRef.current}
             rowGap={viewMode === "stroke" ? 6 : 4}
@@ -1591,7 +1511,8 @@ export function StudioBrushLibrarySheet({
                   data-studio-brush-default-size={profile.size.defaultWidth}
                   data-studio-brush-primary-trait={primaryTrait}
                   className={cn(
-                    "group relative flex items-start border",
+                    "group relative min-w-0 border",
+                    viewMode === "text" ? "flex items-center" : "grid grid-cols-[minmax(0,1fr)_auto] content-between items-center",
                     STUDIO_EASE,
                     viewMode === "stroke"
                       ? cn(
@@ -1603,7 +1524,7 @@ export function StudioBrushLibrarySheet({
                         ? "min-h-[5.25rem] rounded-lg p-1 [contain-intrinsic-size:5.25rem]"
                         : "min-h-11 items-center rounded-lg px-1 [contain-intrinsic-size:2.75rem]",
                     active
-                      ? "border-accent bg-accent text-on-accent shadow-[0_2px_10px_oklch(0.72_0.185_42/0.25)]"
+                      ? "border-accent bg-accent-soft text-fg ring-1 ring-inset ring-accent"
                       : "border-line bg-card hover:border-accent/40 hover:bg-raised"
                   )}
                 >
@@ -1631,9 +1552,9 @@ export function StudioBrushLibrarySheet({
                     className={cn(
                       "flex min-w-0 flex-1 rounded-lg text-left disabled:cursor-wait disabled:opacity-70",
                       viewMode === "stroke"
-                        ? "flex-col items-stretch gap-1"
+                        ? "col-span-full flex-col items-stretch gap-1"
                         : viewMode === "tile"
-                          ? "min-h-[4.75rem] flex-col items-stretch gap-0.5"
+                          ? "col-span-full min-h-11 flex-col items-stretch gap-0.5"
                           : "min-h-11 items-center gap-2",
                       STUDIO_FOCUS_RING
                     )}
@@ -1660,92 +1581,25 @@ export function StudioBrushLibrarySheet({
                         viewMode === "text" && "flex-1"
                       )}
                     >
-                      <StudioBrushPresetIcon
-                        brushId={item.id}
-                        size={viewMode === "text" ? 15 : 12}
-                        strokeWidth={2}
-                        className={cn(
-                          "shrink-0",
-                          active ? "text-on-accent" : "text-fg-2"
-                        )}
-                      />
-                      <span
-                        className={cn(
-                          "min-w-0 flex-1",
-                          active ? "text-on-accent" : "text-fg-2"
-                        )}
-                      >
-                        <span className={cn("block truncate font-bold leading-tight", workbench ? "text-[0.8125rem]" : "text-xs")}>
+                      {viewMode === "text" ? <StudioBrushPresetIcon brushId={item.id} size={16} strokeWidth={2} className="shrink-0 text-fg-2" /> : null}
+                      <span className="min-w-0 flex-1">
+                        <span className="block break-words px-0.5 text-[0.8125rem] font-semibold leading-snug text-fg [word-break:keep-all]">
                           {item.name}
                         </span>
                         {viewMode === "text" ? (
-                          <span
-                            className={cn(
-                              "block truncate text-xs font-medium leading-tight",
-                              active ? "text-on-accent" : "text-fg-3"
-                            )}
-                          >
-                            {profile.engineFamilyLabel} · {primaryTrait} · {kindLabel} ·{" "}
-                            {profile.size.defaultWidth}px · {Math.round(item.defaultOpacity * 100)}%
+                          <span className="block break-words text-xs leading-relaxed text-fg-2 [word-break:keep-all]">
+                            {profile.engineFamilyLabel} · {primaryTrait} · {kindLabel} · {profile.size.defaultWidth}px · {Math.round(item.defaultOpacity * 100)}%
                           </span>
                         ) : null}
                       </span>
-                      {pendingSelectionId === item.id ? (
-                        <LoaderCircle size={12} className="ml-auto shrink-0 animate-spin motion-reduce:animate-none" aria-hidden />
-                      ) : nextGen ? (
-                        <span
-                          className="ml-auto shrink-0 rounded-full bg-accent/20 px-1.5 py-0.5 text-xs font-bold text-accent"
-                          title={profile.engineFamilyLabel}
-                        >
-                          V6
-                        </span>
-                      ) : item.source === "pro" ? (
-                        <span className="ml-auto shrink-0 rounded-full bg-accent/15 px-1.5 py-0.5 text-xs font-bold text-accent">
-                          PRO
-                        </span>
-                      ) : null}
+                      {pendingSelectionId === item.id ? <LoaderCircle size={14} className="shrink-0 animate-spin motion-reduce:animate-none" aria-hidden /> : null}
                     </span>
-                    {viewMode === "stroke" ? (
-                      <span
-                        data-studio-brush-stroke-details="true"
-                        className={cn(
-                          "flex min-w-0 items-center justify-between gap-1 text-xs leading-tight",
-                          compact && "hidden",
-                          "[@media(max-height:32rem)]:hidden",
-                          active ? "text-on-accent" : "text-fg-3"
-                        )}
-                      >
-                        <span className="truncate">
-                          {profile.size.defaultWidth}px · {Math.round(item.defaultOpacity * 100)}%
-                        </span>
-                        <span className="flex min-w-0 shrink-0 items-center gap-1">
-                          <span
-                            data-studio-brush-engine-chip={profile.engineFamilyId}
-                            hidden={workbench}
-                            className={cn(
-                              "max-w-[11rem] truncate rounded-full px-1.5 py-0.5 font-bold",
-                              active
-                                ? "bg-on-accent/20 text-on-accent"
-                                : "bg-accent/12 text-accent"
-                            )}
-                            title={`엔진: ${profile.engineSummary}`}
-                          >
-                            {profile.engineFamilyLabel}
-                          </span>
-                          <span
-                            data-studio-brush-kind-badge={item.mediaGroup}
-                            className={cn(
-                              "max-w-20 truncate rounded-full px-1.5 py-0.5 font-bold",
-                              active ? "bg-on-accent/15 text-on-accent" : "bg-raised text-fg-2"
-                            )}
-                            title={`재질: ${kindLabel} · 특성: ${profile.traits.join(" · ")}`}
-                          >
-                            {kindLabel}
-                          </span>
-                        </span>
-                      </span>
-                    ) : null}
                   </button>
+                  {viewMode === "stroke" ? (
+                    <span data-studio-brush-stroke-details="true" className="min-w-0 px-0.5 text-xs leading-tight text-fg-2 tabular-nums">
+                      {profile.size.defaultWidth}px · {Math.round(item.defaultOpacity * 100)}%
+                    </span>
+                  ) : viewMode === "tile" ? <span className="text-xs text-fg-2">{profile.size.defaultWidth}px</span> : null}
                   {onToggleFavorite ? (
                     <button
                       type="button"
@@ -1761,16 +1615,10 @@ export function StudioBrushLibrarySheet({
                       className={cn(
                         "grid size-11 shrink-0 place-items-center rounded-xl",
                         STUDIO_FOCUS_RING,
-                        fav
-                          ? active
-                            ? "text-on-accent"
-                            : "text-accent"
-                          : active
-                            ? "text-on-accent/55 hover:text-on-accent"
-                            : "text-fg-3 hover:text-fg"
+                        fav ? "text-accent" : "text-fg-2 hover:bg-raised hover:text-fg"
                       )}
                     >
-                      <Star size={12} fill={fav ? "currentColor" : "none"} aria-hidden />
+                      <Star size={16} fill={fav ? "currentColor" : "none"} aria-hidden />
                     </button>
                   ) : null}
                 </div>
@@ -1783,7 +1631,7 @@ export function StudioBrushLibrarySheet({
       <div
         data-studio-brush-catalog-reset="true"
         className={cn(
-          "shrink-0 border-t border-line bg-panel px-2 py-2",
+          "shrink-0 border-t border-line bg-panel px-2 py-1",
           compact && "px-1 py-0",
           "[@media(max-height:32rem)]:px-1 [@media(max-height:32rem)]:py-0"
         )}
@@ -1810,13 +1658,7 @@ export function StudioBrushLibrarySheet({
             <span className="block truncate text-xs font-bold">
               현재 {operationLabel} 기본값 다시 적용
             </span>
-            <span
-              className={cn(
-                "block truncate text-xs text-fg-3",
-                compact && "hidden",
-                "[@media(max-height:32rem)]:hidden"
-              )}
-            >
+            <span className="sr-only">
               {activeCatalogItem
                 ? operation === "erase"
                   ? `${activeCatalogItem.name}의 굵기·지우기 강도·촉 반응`
@@ -1864,13 +1706,14 @@ export function StudioBrushCatalogPortal({
     ? Math.max(0, Math.round(mobileKeyboardInset))
     : 0;
   const mobileStyle: CSSProperties = {
-    bottom: `calc(7.5rem + env(safe-area-inset-bottom) + ${safeMobileKeyboardInset}px)`,
+    bottom: `calc(max(var(--studio-mobile-dock-measured-height, 0px), env(safe-area-inset-bottom)) + 0.5rem + ${safeMobileKeyboardInset}px)`,
   };
   const sheet = (
     <StudioBrushLibrarySheet
       open
       activeBrushId={activeBrushId}
       operation={operation}
+      autoFocusSearch={desktop}
       compact={!desktop && safeMobileKeyboardInset >= 80}
       embedded={desktop}
       closeOnSelection={!desktop}

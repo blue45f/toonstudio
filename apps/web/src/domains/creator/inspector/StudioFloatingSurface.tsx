@@ -129,7 +129,7 @@ const RESIZE_HANDLES: readonly ResizeHandleDefinition[] = [
     edge: "se",
     label: "크기 조절",
     cursor: "se-resize",
-    className: "bottom-0 right-0 size-8 cursor-se-resize pointer-coarse:size-11",
+    className: "bottom-0 right-0 size-11 cursor-se-resize",
   },
   {
     edge: "s",
@@ -647,9 +647,9 @@ export const StudioFloatingSurface = forwardRef<
     ? {
         ...committedRect,
         y: committedLayout.dock === "bottom"
-          ? viewport.height - viewportInsetBottom - 40
+          ? viewport.height - viewportInsetBottom - 44
           : committedRect.y,
-        height: 40,
+        height: 44,
       }
     : committedRect;
 
@@ -698,7 +698,7 @@ export const StudioFloatingSurface = forwardRef<
       onFocusCapture={() => bringStudioFloatingSurfaceToFront(stackSurfaceId)}
       onPointerDownCapture={() => bringStudioFloatingSurfaceToFront(stackSurfaceId)}
     >
-      <div className="relative flex h-10 shrink-0 items-stretch border-b border-line bg-raised/90">
+      <div className="relative flex h-11 shrink-0 items-stretch bg-raised/90 shadow-[inset_0_-1px_var(--color-line)]">
         <button
           type="button"
           disabled={committedLayout.positionLocked}
@@ -733,7 +733,7 @@ export const StudioFloatingSurface = forwardRef<
             title={minimized ? "내용 펼치기" : "제목줄만 남기기"}
             aria-expanded={!minimized}
             className={cn(
-              "inline-flex size-10 shrink-0 items-center justify-center text-fg-3 hover:bg-card hover:text-fg",
+              "inline-flex size-11 shrink-0 items-center justify-center text-fg-3 hover:bg-card hover:text-fg",
               STUDIO_TOUCH_TARGET,
               STUDIO_EASE,
               STUDIO_FOCUS_RING,
@@ -751,7 +751,7 @@ export const StudioFloatingSurface = forwardRef<
           aria-label={`${label} 최대 크기`}
           title={committedLayout.sizeLocked ? "크기 잠금을 해제한 뒤 확대할 수 있어요." : "화면에 맞춰 최대 크기로 확대"}
           className={cn(
-            "inline-flex size-10 shrink-0 items-center justify-center text-fg-3 hover:bg-card hover:text-fg disabled:cursor-not-allowed disabled:opacity-40",
+            "inline-flex size-11 shrink-0 items-center justify-center text-fg-3 hover:bg-card hover:text-fg disabled:cursor-not-allowed disabled:opacity-40",
             STUDIO_TOUCH_TARGET,
             STUDIO_EASE,
             STUDIO_FOCUS_RING,
@@ -768,7 +768,7 @@ export const StudioFloatingSurface = forwardRef<
           aria-label={`${label} 창 배치 메뉴`}
           title="도킹·크기·잠금·초기화"
           className={cn(
-            "inline-flex size-10 shrink-0 items-center justify-center text-fg-3 hover:bg-card hover:text-fg",
+            "inline-flex size-11 shrink-0 items-center justify-center text-fg-3 hover:bg-card hover:text-fg",
             menuOpen && "bg-accent-soft text-accent",
             STUDIO_TOUCH_TARGET,
             STUDIO_EASE,
@@ -783,7 +783,7 @@ export const StudioFloatingSurface = forwardRef<
           aria-label={`${label} 닫기`}
           title="닫기"
           className={cn(
-            "inline-flex size-10 shrink-0 items-center justify-center text-fg-3 hover:bg-card hover:text-fg",
+            "inline-flex size-11 shrink-0 items-center justify-center text-fg-3 hover:bg-card hover:text-fg",
             STUDIO_TOUCH_TARGET,
             STUDIO_EASE,
             STUDIO_FOCUS_RING,
@@ -818,7 +818,7 @@ export const StudioFloatingSurface = forwardRef<
               role="menuitemradio"
               aria-checked={committedLayout.dock === dock}
               className={cn(
-                "flex min-h-10 w-full items-center gap-2 rounded-lg px-2 text-left text-xs text-fg-2 hover:bg-raised hover:text-fg",
+                "flex min-h-11 w-full items-center gap-2 rounded-lg px-2 text-left text-xs text-fg-2 hover:bg-raised hover:text-fg",
                 committedLayout.dock === dock && "bg-accent-soft text-fg",
                 STUDIO_EASE,
                 STUDIO_FOCUS_RING,
@@ -896,7 +896,7 @@ export const StudioFloatingSurface = forwardRef<
             role="menuitemcheckbox"
             aria-checked={committedLayout.positionLocked}
             className={cn(
-              "flex min-h-10 w-full items-center gap-2 rounded-lg px-2 text-left text-xs text-fg-2 hover:bg-raised hover:text-fg",
+              "flex min-h-11 w-full items-center gap-2 rounded-lg px-2 text-left text-xs text-fg-2 hover:bg-raised hover:text-fg",
               committedLayout.positionLocked && "bg-accent-soft text-fg",
               STUDIO_EASE,
               STUDIO_FOCUS_RING,
@@ -914,7 +914,7 @@ export const StudioFloatingSurface = forwardRef<
             role="menuitemcheckbox"
             aria-checked={committedLayout.sizeLocked}
             className={cn(
-              "flex min-h-10 w-full items-center gap-2 rounded-lg px-2 text-left text-xs text-fg-2 hover:bg-raised hover:text-fg",
+              "flex min-h-11 w-full items-center gap-2 rounded-lg px-2 text-left text-xs text-fg-2 hover:bg-raised hover:text-fg",
               committedLayout.sizeLocked && "bg-accent-soft text-fg",
               STUDIO_EASE,
               STUDIO_FOCUS_RING,
@@ -932,7 +932,7 @@ export const StudioFloatingSurface = forwardRef<
             type="button"
             role="menuitem"
             className={cn(
-              "flex min-h-10 w-full items-center gap-2 rounded-lg px-2 text-left text-xs font-semibold text-fg-2 hover:bg-raised hover:text-fg",
+              "flex min-h-11 w-full items-center gap-2 rounded-lg px-2 text-left text-xs font-semibold text-fg-2 hover:bg-raised hover:text-fg",
               STUDIO_EASE,
               STUDIO_FOCUS_RING,
             )}
@@ -945,7 +945,7 @@ export const StudioFloatingSurface = forwardRef<
             type="button"
             role="menuitem"
             className={cn(
-              "flex min-h-10 w-full items-center gap-2 rounded-lg px-2 text-left text-xs text-fg-2 hover:bg-raised hover:text-fg",
+              "flex min-h-11 w-full items-center gap-2 rounded-lg px-2 text-left text-xs text-fg-2 hover:bg-raised hover:text-fg",
               STUDIO_EASE,
               STUDIO_FOCUS_RING,
             )}

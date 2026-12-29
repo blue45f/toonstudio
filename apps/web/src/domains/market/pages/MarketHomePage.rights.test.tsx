@@ -120,17 +120,12 @@ function openSheet(name: string) {
   return within(screen.getByRole("dialog", { name }));
 }
 
-/** 첫 화면의 거르기는 더보기 안에 있다. 한 번 열었거나 켜진 조건이 있으면 단추가 따로 나온다. */
 function openFilter() {
-  if (!screen.queryByRole("button", { name: "거르기" })) {
-    fireEvent.click(openSheet("더보기").getByRole("button", { name: "거르기" }));
-    return screen.findByRole("dialog", { name: "거르기" }).then((sheet) => within(sheet));
-  }
-  return Promise.resolve(openSheet("거르기"));
+  return openSheet("거르기");
 }
 
 async function choose(name: string) {
-  fireEvent.click((await openFilter()).getByRole("button", { name }));
+  fireEvent.click(openFilter().getByRole("button", { name }));
 }
 
 /** 켜진 조건은 표식으로만 남는다. 표식의 읽기 이름이 곧 현재 상태다. */
@@ -167,7 +162,7 @@ afterEach(() => {
 describe("마켓 권리 선택과 실제 목록", () => {
   it("거르기 한 목록에서 전체와 네 권리 조건을 켜짐 상태와 함께 제공한다", async () => {
     renderMarket();
-    const sheet = await openFilter();
+    const sheet = openFilter();
     expect(["전체", "무료·CC0", "상업 허용", "No-AI", "팀 공유"]
       .map((name) => [name, sheet.getByRole("button", { name }).getAttribute("aria-pressed")])).toEqual([
       ["전체", "true"],

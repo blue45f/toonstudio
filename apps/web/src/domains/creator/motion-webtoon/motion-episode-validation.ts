@@ -6,6 +6,8 @@ import { CAMERA_MOVES, CUT_TRANSITIONS, MOTION_SCENE_MOODS, type MotionEpisode }
 import { SAMPLE_CUT_IMAGE_URIS } from "./motion-webtoon-sample-art";
 
 export const MOTION_IMAGE_MAX_BYTES = 12 * 1024 * 1024;
+export const MOTION_EPISODE_MAX_MEDIA_BYTES = 128 * 1024 * 1024;
+export const MOTION_EPISODE_MAX_CUTS = 500;
 const identity = z.string().min(1).max(240).refine((value) => value.trim() === value);
 const text = z.string().max(20_000);
 const focus = z.object({ x: z.number().min(0).max(1), y: z.number().min(0).max(1) });
@@ -55,7 +57,7 @@ export const motionEpisodeSchema = z.object({
     sfxCues: z.array(z.object({ kind: z.string().min(1).max(100), atSeconds: z.number().min(0).max(30) })).max(200).optional(),
     provenance: motionProvenanceSchema.optional(),
     balloonSafeZone: motionBalloonSafeZoneSchema.optional(),
-  })).max(500),
+  })).max(MOTION_EPISODE_MAX_CUTS),
 }).superRefine((episode, context) => {
   const unique = (ids: readonly string[], path: string) => {
     if (new Set(ids).size !== ids.length) context.addIssue({ code: "custom", message: "중복 식별자", path: [path] });

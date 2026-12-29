@@ -17,12 +17,39 @@
 #studio-app-shell .studio-drawing-options-popover{width:min(448px,calc(100vw - 16px));max-width:min(448px,calc(100vw - 16px))}
 #studio-app-shell .studio-drawing-options-popover .studio-drawing-option-segments-stack{border-bottom:0;padding-bottom:2px;margin-bottom:0}
 .studio-drawing-option-segments{grid-template-columns:64px minmax(0,1fr) 52px}
-.studio-drawing-option-segments-row{flex-wrap:nowrap}
+.studio-drawing-option-segments-row{flex-wrap:wrap;min-width:0}
 .studio-drawing-option-segment{display:inline-flex;align-items:center;justify-content:center;flex:1 1 0;padding:0}
 .studio-drawing-option-segment[aria-checked="true"]{box-shadow:inset 0 -2px 0 var(--color-accent)}
 .studio-drawing-option-segments-value{min-width:0;color:var(--color-fg);font-size:12px;font-weight:600;line-height:1.3;word-break:keep-all;overflow-wrap:anywhere}
 html:not([lang|=ko]) .studio-drawing-option-segments{grid-template-columns:64px minmax(0,1fr) 76px}
 html:not([lang|=ko]) #studio-app-shell .studio-drawing-options-popover{width:min(480px,calc(100vw - 16px));max-width:min(480px,calc(100vw - 16px))}
 .studio-drawing-option-more-tools{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;border-top:1px solid var(--color-line);padding-top:4px}
+
+/* 대칭처럼 선택지가 많은 줄은 이름과 현재 값을 위로 보내 그림 단추의 폭을 지킨다. */
+.studio-drawing-option-segments-stack { container: drawing-options / inline-size; }
+@container drawing-options (max-width: 27.5rem) {
+  .studio-drawing-option-segments-stack .studio-drawing-option-segments:has([role="radio"]:nth-child(5)) {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 0.25rem;
+  }
+  .studio-drawing-option-segments:has([role="radio"]:nth-child(5)) .studio-drawing-option-segments-row {
+    grid-area: 2 / 1 / 3 / -1;
+  }
+}
+@container drawing-options (max-width: 21rem) {
+  .studio-drawing-option-segments-stack .studio-drawing-option-segments {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 0.25rem;
+  }
+  .studio-drawing-option-segments-head { flex-direction: row; align-items: center; }
+  .studio-drawing-option-segments-row { grid-area: 2 / 1 / 3 / -1; }
+  .studio-drawing-option-segments-value { text-align: end; }
+}
+@container drawing-options (max-width: 17.5rem) {
+  .studio-drawing-option-segments-row:has([role="radio"]:nth-child(6)) {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
 #studio-app-shell .studio-drawing-options-popover .studio-drawing-ergonomics-chip>.studio-drawing-option-check{display:inline-grid;place-items:center;flex:none;width:18px;height:18px;margin-inline-start:auto;border:1.5px solid var(--color-line-strong);border-radius:999px;color:transparent}
 #studio-app-shell .studio-drawing-options-popover .studio-drawing-ergonomics-chip>.studio-drawing-option-check[data-on="true"]{border-color:var(--color-accent);background:var(--color-accent);color:var(--color-on-accent)}

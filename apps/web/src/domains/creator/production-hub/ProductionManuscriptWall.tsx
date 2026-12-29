@@ -1,5 +1,5 @@
 import { AlertTriangle, Flag, Undo2 } from "lucide-react";
-import { useRef, useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import type { KeyboardEvent as ReactKeyboardEvent, PointerEvent as ReactPointerEvent } from "react";
 import { Link } from "react-router-dom";
 
@@ -62,19 +62,30 @@ export function ProductionManuscriptWall({ pages, releases = [], today, example 
   const days = weekDays(today);
   const todayKey = dayKey(today);
   const [placement, setPlacement] = useState<WallPlacement>(() => (owner ? loadPlacement(owner) : {}));
-  const [history, setHistory] = useState<readonly WallPlacement[]>([]);
+  const [history, setHistory] = useState<readonly { pageId: string; placement: WallPlacement }[]>([]);
   const [drag, setDrag] = useState<DragState | null>(null);
   const [settled, setSettled] = useState<string | null>(null);
   const [said, setSaid] = useState("");
-    const root = useRef<HTMLElement>(null);
+  const root = useRef<HTMLElement>(null);
+  const focusPage = useRef<string | null>(null);
   const placed = applyPlacement(pages, placement);
+
+  // 날짜가 달라지면 링크도 다른 목록에 다시 생긴다. 키보드로 옮긴 원고에만 초점을 잇는다.
+  useLayoutEffect(() => {
+    const id = focusPage.current;
+    if (id === null || !root.current) return;
+    focusPage.current = null;
+    const links = root.current.querySelectorAll<HTMLAnchorElement>("[data-wall-page]");
+    Array.from(links).find((link) => link.dataset.wallPage === id)?.focus();
+  }, [placement]);
 
   const weekdayName = (day: string) => WEEKDAYS[locale][columnOf(day, days)] ?? day;
 
-  const move = (page: WallPage, day: string) => {
+  const move = (page: WallPage, day: string, byKeyboard = false) => {
     if (page.day === day) return;
+    if (byKeyboard) focusPage.current = page.id;
     const next = movePlacement(placement, page.id, day);
-    setHistory((previous) => [...previous.slice(-9), placement]);
+    setHistory((previous) => [...previous.slice(-9), { pageId: page.id, placement }]);
     setPlacement(next);
     if (owner) savePlacement(owner, next);
     setSettled(page.id);
@@ -84,9 +95,11 @@ export function ProductionManuscriptWall({ pages, releases = [], today, example 
   const undo = () => {
     const previous = history[history.length - 1];
     if (!previous) return;
+    if (history.length === 1) focusPage.current = previous.pageId;
     setHistory(history.slice(0, -1));
-    setPlacement(previous);
-    if (owner) savePlacement(owner, previous);
+    setPlacement(previous.placement);
+    if (owner) savePlacement(owner, previous.placement);
+    setSettled(previous.pageId);
     setSaid(bt("되돌렸어요", "Undone"));
   };
 
@@ -100,7 +113,7 @@ export function ProductionManuscriptWall({ pages, releases = [], today, example 
         </p></PageExtra>
       ) : null}
       <div className="manuscript-wall__scroller">
-        <ScenePanel scene="harbor" ratio="fill" decorative className="manuscript-wall__scene" />
+        <ScenePanel scene="harbor" ratio="fill" priority decorative className="manuscript-wall__scene" />
         <svg className="manuscript-wall__line" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true">
           <path d="M0 2 Q 25 9 50 5 T 100 2" />
         </svg>
@@ -127,7 +140,10 @@ export function ProductionManuscriptWall({ pages, releases = [], today, example 
                   <WallPageCard key={page.id} page={page} late={isLate(page, todayKey)} drag={drag?.id === page.id ? drag : null}
                     settled={settled === page.id} stageName={bt(...STAGE_NAMES[page.stage])}
                     onDrag={setDrag} onDrop={(day) => move(page, day)} findDay={(x, y) => dayUnder(root.current, x, y)}
-                    onStep={(step) => { const target = days[Math.min(days.length - 1, Math.max(0, columnOf(page.day, days) + step))]; if (target) move(page, target); }} />
+                    onStep={(step) => {
+                      const target = days[columnOf(page.day, days) + step];
+                      if (target) move(page, target, true);
+                    }} />
                 ))}
               </li>
             );
@@ -216,7 +232,7 @@ function WallPageCard({ page, late, drag, settled, stageName, onDrag, onDrop, on
 
   const name = formatI18nTemplate(bt("{v0} {v1}, {v2}{v3}. Alt+화살표로 날짜 옮기기", "{v0} {v1}, {v2}{v3}. Alt+Arrow to move the day"), { v0: String(page.projectTitle), v1: String(page.label), v2: String(stageName), v3: String(late ? bt(", 마감 지남", ", overdue") : "") });
   return (
-    <Link to={page.href} className="wall-page" data-stage={page.stage} data-late={late || undefined}
+    <Link to={page.href} className="wall-page" data-wall-page={page.id} data-stage={page.stage} data-late={late || undefined}
       data-lifted={drag ? "true" : undefined} data-settled={settled || undefined} aria-label={name} title={page.projectTitle}
       style={drag ? { transform: `translate(${drag.dx}px, ${drag.dy}px) rotate(-3deg) scale(1.08)` } : undefined}
       onPointerDown={begin} onKeyDown={onKeyDown} onDragStart={(event) => event.preventDefault()}

@@ -434,11 +434,14 @@ describe("학습·설정·매뉴얼 행 레일 계약 (L4)", () => {
     expect(learnSectionShell).not.toMatch(/(?:sm|md):grid-cols-\[13\.5rem/u);
   });
 
-  it("설정은 데스크톱에서 다섯 탭을 한 줄에 두고 모바일에서 탭만 스크롤한다", () => {
+  it("설정 탭 다섯 개를 가로 스크롤 없이 보여 주고 좁은 영문 화면만 두 줄로 나눈다", () => {
     expect(settingsPage).toContain("<SettingsTileTabs");
     expect(settingsPage).not.toContain(RAIL_COLUMNS);
     expect(accountSceneCss).toMatch(/\.settings-tiles\s*\{[^}]*grid-template-columns: repeat\(5, minmax\(0, 1fr\)\)/u);
-    expect(accountSceneCss).toMatch(/@media \(max-width: 47\.99rem\)\s*\{\s*\.settings-tiles\s*\{[^}]*overflow-x: auto/u);
+    expect(accountSceneCss).not.toMatch(/\.settings-tiles\s*\{[^}]*overflow-x:\s*(auto|scroll)/u);
+    expect(accountSceneCss).toMatch(/\.settings-tiles \.settings-tile\s*\{[^}]*min-block-size: 2\.75rem/u);
+    expect(accountSceneCss).toMatch(/@media \(max-width: 29rem\)\s*\{\s*\.settings-tiles:lang\(en\)\s*\{[^}]*repeat\(6,/u);
+    expect(accountSceneCss).toContain(".settings-tiles:lang(en) > * { grid-column: span 2; }");
   });
 
   it("매뉴얼(studio-manual.css) 레일은 250px가 아니라 행 레일 토큰 216px다", () => {

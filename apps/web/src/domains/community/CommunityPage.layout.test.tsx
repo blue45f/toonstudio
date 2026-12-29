@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { MemoryRouter, useLocation, useNavigate } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { setStudioUiExperienceLevel } from "@/shared/lib/studio-ui-experience-level";
@@ -44,8 +44,9 @@ function disclosure(label:string): HTMLDetailsElement {
 }
 function openMore() { fireEvent.keyDown(screen.getByRole("button",{name:i18n.locale === "en" ? "More" : "더보기"}),{key:"Enter"}); }
 function menuItem(name:string) { return screen.getByRole("menuitem",{name}); }
-/** 구역 고르기는 켜짐 상태가 있는 항목이라 menuitemcheckbox다. */
-function sectionItem(name:string) { return screen.getByRole("menuitemcheckbox",{name}); }
+function sectionItem(name: string) {
+  return within(screen.getByTestId("community-scope-tabs")).getByRole("button", { name });
+}
 function precedes(first:Element, second:Element) { return Boolean(first.compareDocumentPosition(second) & Node.DOCUMENT_POSITION_FOLLOWING); }
 beforeEach(() => {
   i18n.locale = "ko";
@@ -57,10 +58,9 @@ afterEach(cleanup);
 describe("CommunityPage 대화 우선 배치", () => {
   it("기본 화면은 실제 피드 하나에 집중하고 오류·재시도 영역을 접지 않는다", () => {
     page("/community");
-    openMore();
-    expect(sectionItem("대화방 · 통합 피드").getAttribute("aria-checked")).toBe("true");
-    expect(sectionItem("승격 리그 · 활동").getAttribute("aria-checked")).toBe("false");
-    fireEvent.keyDown(document.activeElement ?? document.body,{key:"Escape"});
+    expect(sectionItem("피드").getAttribute("aria-pressed")).toBe("true");
+    expect(sectionItem("리그").getAttribute("aria-pressed")).toBe("false");
+    expect(within(screen.getByTestId("community-scope-tabs")).getAllByRole("button")).toHaveLength(4);
     expect(screen.queryByTestId("activity-boundary")).toBeNull();
     expect(screen.queryByTestId("community-rea-interactive-workbench")).toBeNull();
     const feed = screen.getByTestId("fan-cafe-boundary");
@@ -111,18 +111,18 @@ describe("CommunityPage 대화 우선 배치", () => {
       expect(menuItem(name).getAttribute("href"), name).toBe(href);
     }
   });
-  it("네 가지 구역 전환을 더보기에서 보존하고 고른 구역만 보인다", () => {
+  it("더보기를 열지 않고 네 구역을 한 번에 전환한다", () => {
     page();
-    openMore(); fireEvent.click(sectionItem("승격 리그 · 활동"));
+    fireEvent.click(sectionItem("리그"));
     expect(screen.queryByTestId("fan-cafe-boundary")).toBeNull();
     expect(screen.getByTestId("activity-boundary")).toBeTruthy();
-    openMore(); fireEvent.click(sectionItem("작품 홍보 · 예고편"));
+    fireEvent.click(sectionItem("홍보"));
     expect(screen.getByTestId("community-promote-visual-grid")).toBeTruthy();
     expect(screen.queryByTestId("community-promotion-league-strip")).toBeNull();
-    openMore(); fireEvent.click(sectionItem("대화방 · 통합 피드"));
+    fireEvent.click(sectionItem("피드"));
     expect(screen.getByTestId("fan-cafe-boundary")).toBeTruthy();
     expect(screen.queryByTestId("community-rea-interactive-workbench")).toBeNull();
-    openMore(); fireEvent.click(sectionItem("전체 보기"));
+    fireEvent.click(sectionItem("전체"));
     expect(screen.getByTestId("fan-cafe-boundary")).toBeTruthy();
     expect(screen.getByTestId("community-promotion-league-strip")).toBeTruthy();
     expect(screen.getByTestId("community-promote-visual-grid")).toBeTruthy();
@@ -152,9 +152,9 @@ describe("CommunityPage 대화 우선 배치", () => {
     page("/community?provenance=human-verified&view=league#conversation");
     expect(screen.getByTestId("community-promotion-league-strip")).toBeTruthy();
     expect(screen.queryByTestId("fan-cafe-boundary")).toBeNull();
-    openMore(); fireEvent.click(sectionItem("작품 홍보 · 예고편"));
+    fireEvent.click(sectionItem("홍보"));
     expect(screen.getByTestId("community-view-url").textContent).toBe("/community?provenance=human-verified&view=promote#conversation");
-    openMore(); fireEvent.click(sectionItem("대화방 · 통합 피드"));
+    fireEvent.click(sectionItem("피드"));
     expect(screen.getByTestId("community-view-url").textContent).toBe("/community?provenance=human-verified#conversation");
     fireEvent.click(screen.getByRole("button", { name: "테스트 뒤로" }));
     expect(screen.getByTestId("community-view-url").textContent).toBe("/community?provenance=human-verified&view=promote#conversation");
@@ -169,7 +169,7 @@ describe("CommunityPage 대화 우선 배치", () => {
     expect(readUrl().searchParams.get("view")).toBe("all");
     expect(readUrl().searchParams.get("utm_source")).toBe("reading");
     expect(readUrl().hash).toBe("#conversation");
-    openMore(); fireEvent.click(sectionItem("승격 리그 · 활동"));
+    fireEvent.click(sectionItem("리그"));
     expect(screen.queryByTestId("fan-cafe-boundary")).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "테스트 뒤로" }));
     expect(screen.getByTestId("fan-cafe-boundary").getAttribute("data-search")).toBe("별무리");
@@ -208,9 +208,10 @@ describe("CommunityPage 대화 우선 배치", () => {
     expect(screen.getByTestId("community-promote-visual-grid").textContent).not.toMatch(/[가-힣]/u);
     expect(screen.getByTestId("community-promotion-league-strip").textContent).not.toMatch(/[가-힣]/u);
     expect(screen.getByTestId("community-rea-creator-showcase-bar").textContent).not.toMatch(/[가-힣]/u);
+    for (const name of ["Feed", "League", "Promote", "All"]) expect(sectionItem(name)).toBeTruthy();
     openMore();
-    expect(sectionItem("All sections")).toBeTruthy();
-    for (const item of [...screen.getAllByRole("menuitem"), ...screen.getAllByRole("menuitemcheckbox")]) expect(item.textContent ?? "").not.toMatch(/[가-힣]/u);
+    expect(screen.queryByRole("menuitemcheckbox")).toBeNull();
+    for (const item of screen.getAllByRole("menuitem")) expect(item.textContent ?? "").not.toMatch(/[가-힣]/u);
   });
   it("CSS에 44px 대상·초점·reduced-motion 제한이 존재한다", () => {
     const css = readFileSync(resolve("apps/web/src/domains/community/community-page-layout.css"),"utf8");

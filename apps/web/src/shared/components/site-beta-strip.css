@@ -29,8 +29,8 @@
   min-height: 0;
 }
 
-/* 안내가 보일 때만 집중 도구 모음을 안내 아래의 편집 영역 상단에 고정한다. */
-#main-content:has(> .site-notice-slot:not(:empty)) .route-stage > [data-studio-canvas-focus-bar="true"] {
+/* 편집 경로 안쪽에 표시용 래퍼가 있어도 고정 도구 모음은 안내 아래에 맞춘다. */
+#main-content:has(> .site-notice-slot:not(:empty)) .route-stage [data-studio-focus-pinned="true"] {
   position: absolute;
 }
 

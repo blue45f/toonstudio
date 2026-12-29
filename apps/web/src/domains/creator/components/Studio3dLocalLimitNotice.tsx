@@ -11,6 +11,7 @@ import {
 
 export interface Studio3dLocalLimitNoticeProps {
   readonly profile?: Studio3dDeviceProfile;
+  readonly inline?: boolean;
   readonly includeSkp?: boolean;
   readonly includeCloudNote?: boolean;
 }
@@ -18,6 +19,7 @@ export interface Studio3dLocalLimitNoticeProps {
 /** 현재 브라우저의 Wasm64·기기 메모리·OPFS 기준 로컬 3D 수용 한도와 클라우드 동기화 한도를 구분해 안내한다. */
 export function Studio3dLocalLimitNotice({
   profile = "desktop",
+  inline = false,
   includeSkp = false,
   includeCloudNote = true,
 }: Studio3dLocalLimitNoticeProps) {
@@ -31,10 +33,10 @@ export function Studio3dLocalLimitNotice({
   return (
     <div
       data-testid="studio-3d-local-limit-notice"
-      className="mt-2 rounded-xl border border-line bg-card/70 px-3 py-2 text-xs leading-relaxed text-fg-2"
+      className={inline ? "text-xs leading-relaxed text-fg-2" : "mt-2 rounded-xl border border-line bg-card/70 px-3 py-2 text-xs leading-relaxed text-fg-2"}
     >
       <p className="flex items-center gap-1.5 font-bold text-fg">
-        <HardDrive size={13} className="shrink-0 text-accent" aria-hidden />
+        {!inline && <HardDrive size={13} className="shrink-0 text-accent" aria-hidden />}
         <span>{isKo ? copy.headlineKo : copy.headlineEn}</span>
       </p>
       <p className="mt-1 text-fg-3">{isKo ? copy.detailKo : copy.detailEn}</p>

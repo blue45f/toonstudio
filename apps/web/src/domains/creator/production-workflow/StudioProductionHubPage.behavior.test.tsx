@@ -70,6 +70,26 @@ beforeEach(() => {
 afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
 
 describe("production hub durable user operations", () => {
+  it("다음 작업과 검토는 바로 열고 상세 통계는 진행 상황을 선택할 때 펼친다", async () => {
+    mount();
+    await saved();
+    const summary = screen.getByText("진행 상황").closest("summary");
+    if (!summary) throw new Error("진행 상황을 열 수 없습니다.");
+    const overview = summary.closest("details");
+    expect(overview?.open).toBe(false);
+    expect(overview?.querySelector("img")?.getAttribute("src")).toContain("crew-small.webp");
+    expect(screen.getByRole("button", { name: "작업 추가" }).closest("details")).toBeNull();
+    expect(screen.getByRole("button", { name: "Studio 편집기로 돌아가기" }).classList.contains("size-11")).toBe(true);
+    fireEvent.click(summary);
+    expect(overview?.open).toBe(true);
+    expect(screen.getByRole("link", { name: "연재 관리 열기" }).getAttribute("href")).toBe("/production");
+    fireEvent.click(summary);
+    await go("검토");
+    expect(screen.getByRole("button", { name: "의견 추가" }).closest("details")).toBeNull();
+    expect(screen.getByRole("link", { name: "검토" }).getAttribute("aria-current")).toBe("page");
+    expect(storage.kvSet).not.toHaveBeenCalled();
+  });
+
   it("adds, completes and resumes a task, saves a title, and broadcasts only a revision receipt", async () => {
     const { onOpen } = mount();
     await saved();
@@ -127,7 +147,7 @@ describe("production hub durable user operations", () => {
     expect(screen.getByText("로컬 체크포인트가 없어요")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "체크포인트 만들기" }));
     await screen.findByRole("heading", { name: "로컬 체크포인트 1" });
-    await go("홈");
+    await go("할 일");
     fireEvent.click(screen.getByRole("button", { name: "완료" }));
     await waitFor(() => expect(row().tasks[0]!.status).toBe("done"));
     fireEvent.blur(screen.getByRole("textbox", { name: "프로젝트 제목" }), { target: { value: "보존할 새 제목" } });
@@ -151,7 +171,7 @@ describe("production hub durable user operations", () => {
     mount("versions"); await saved();
     fireEvent.click(screen.getByRole("button", { name: "체크포인트 만들기" }));
     await screen.findByRole("heading", { name: "로컬 체크포인트 1" });
-    await go("홈");
+    await go("할 일");
     fireEvent.click(screen.getByRole("button", { name: "완료" }));
     await waitFor(() => expect(row().tasks[0]!.status).toBe("done"));
     await go("변경 기록");
@@ -273,7 +293,7 @@ describe("production hub durable user operations", () => {
     expect(invalid.onOpen).toHaveBeenCalledOnce();
     invalid.unmount();
     mount("join"); await saved();
-    expect(screen.getByText("검증할 서버 초대 링크가 없어요")).toBeTruthy();
+    expect(screen.getByText("참여하려면 초대 링크가 필요해요")).toBeTruthy();
     expect(storage.kvSet).not.toHaveBeenCalled();
   });
 

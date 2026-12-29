@@ -108,7 +108,7 @@ describe("Studio BG3D professional workspace layout", () => {
         />
       </MemoryRouter>,
     );
-    const toggle = screen.getByRole("button", { name: "소재 쉘프" });
+    const toggle = screen.getByRole("button", { name: "소재함" });
     const card = () => screen.getByTestId("studio-bg3d-shelf-item-room-classroom");
     const notice = () => screen.getByTestId("studio-bg3d-asset-shelf-status").textContent;
     fireEvent.click(toggle);
@@ -139,7 +139,7 @@ describe("Studio BG3D professional workspace layout", () => {
         <StudioBg3dProfessionalWorkspace outliner={null} viewport={null} inspector={null} />
       </MemoryRouter>,
     );
-    fireEvent.click(screen.getByRole("button", { name: "소재 쉘프" }));
+    fireEvent.click(screen.getByRole("button", { name: "소재함" }));
     const card = screen.getByTestId("studio-bg3d-shelf-item-room-classroom");
     expect(card).toHaveProperty("disabled", true);
     expect(card.getAttribute("aria-pressed")).toBe("false");
@@ -200,7 +200,7 @@ describe("Studio BG3D professional workspace layout", () => {
     fireEvent.click(screen.getByRole("button", { name: "기본 배치" }));
     expect(screen.getAllByRole("separator")).toHaveLength(2);
 
-    const shelfToggle = screen.getByRole("button", { name: "소재 쉘프" });
+    const shelfToggle = screen.getByRole("button", { name: "소재함" });
     expect(shelfToggle.getAttribute("aria-pressed")).toBe("false");
     expect(screen.queryByTestId("studio-bg3d-asset-shelf")).toBeNull();
 
@@ -250,7 +250,7 @@ describe("Studio BG3D professional workspace layout", () => {
     fireEvent.click(screen.getByRole("button", { name: "캐릭터·포즈" }));
     expect(screen.getByText("기본 체형 더미·포즈 릭")).toBeTruthy();
 
-    fireEvent.click(screen.getByRole("button", { name: "쉘프 접기" }));
+    fireEvent.click(screen.getByRole("button", { name: "소재함 접기" }));
     expect(screen.queryByTestId("studio-bg3d-asset-shelf")).toBeNull();
   });
 
@@ -308,7 +308,7 @@ describe("Studio BG3D professional workspace layout", () => {
       </MemoryRouter>
     );
     const { rerender } = render(workspace(true));
-    fireEvent.click(screen.getByRole("button", { name: "소재 쉘프" }));
+    fireEvent.click(screen.getByRole("button", { name: "소재함" }));
     for (const id of ["studio-bg3d-bake-to-cut", "studio-bg3d-bake-to-panel-cta"]) {
       const button = screen.getByTestId(id);
       expect(button.hasAttribute("disabled")).toBe(true);

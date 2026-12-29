@@ -1,4 +1,4 @@
-import { Brush, Download, FileUp, Image, Info, Palette, PenTool, Plus, RotateCcw, SplitSquareHorizontal, Wand2 } from "lucide-react";
+import { Brush, Image, Info, Palette, PenTool, Plus, RotateCcw } from "lucide-react";
 import { useEffect, useId, useLayoutEffect, useRef, useState, type PointerEvent } from "react";
 
 import {
@@ -15,7 +15,6 @@ import { LAYERED_PSD_LIMITS } from "@toonstudio/studio-format-gateway/layered-ps
 
 import { getAuthSessionRevision, getAuthUserId } from "@/domains/auth/public/session/auth-session-state";
 import { useAuthActorId } from "@/domains/auth/public/session/use-auth-actor-id";
-import { MoreMenu } from "@/shared/components/scene/MoreMenu";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
 import { useApp } from "@/shared/lib/store"; import { resolveJosa } from "@/shared/lib/resolve-josa";
@@ -70,6 +69,7 @@ import { LayeredStageDocumentTransferControls } from "./LayeredStageDocumentTran
 import { captureLayeredStageStorageGuard } from "./layered-stage-storage-authority";
 import { expandLayerForStroke, insertGeneratedStageLayers, isLayerVisible, moveWorkbenchLayer } from "./layered-stage-layer-tree";
 import { exportWorkbenchToLayeredPsd, importLayeredPsdIntoWorkbench } from "./layered-stage-storage-and-psd";
+import { LayeredStageArtworkHeader } from "./LayeredStageArtworkHeader";
 import { LayeredStageProjectSession } from "./LayeredStageProjectSession";
 import { layeredProjectDocumentId, useLayeredStageDocument } from "./use-layered-stage-document";
 import { useLayeredStageGeneration, type LayeredStageOperation } from "./use-layered-stage-generation";
@@ -167,7 +167,6 @@ function LayeredStageWorkspace({ actorId, documentId, handoffId, projectId, onAc
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const strokePreviewRef = useRef<HTMLCanvasElement | null>(null);
   const previewFrame = useRef<number | null>(null);
-  const fileInputRef = useRef<HTMLInputElement | null>(null);
   const sidecarInputRef = useRef<HTMLInputElement | null>(null);
   const points = useRef<SimplePointerStrokePoint[]>([]);
   const dragStart = useRef<{ readonly x: number; readonly y: number } | null>(null);
@@ -424,11 +423,12 @@ function LayeredStageWorkspace({ actorId, documentId, handoffId, projectId, onAc
       const next = importLayeredPsdIntoWorkbench(doc, new Uint8Array(await file.arrayBuffer()), file.name);
       documentState.replace(next, documentState.revision);
       setSelection(clampRegion(selection, next.canvasWidth, next.canvasHeight));
+      setNotice(bt("원고를 열었어요. 실행 취소를 누르면 이전 원고로 돌아가요.", "Artwork opened. Use Undo to return to the previous artwork."));
     } else {
       const layer = await layerFromLocalImage(file, doc);
       documentState.edit((previous) => ({ ...previous, layers: insertGeneratedStageLayers(previous.layers, [layer]), activeLayerId: layer.id }));
+      setNotice(bt("그림을 새 레이어에 넣었어요.", "Artwork added as a new layer."));
     }
-    setNotice(bt("원고를 불러왔어요. 폴더와 레이어의 순서·표시 상태를 유지해요.", "Artwork imported with layer and folder order and visibility preserved."));
   });
   const exportFile = async (format: "psd" | "psb" | "png") => {
     setLocalError(null);
@@ -529,30 +529,20 @@ function LayeredStageWorkspace({ actorId, documentId, handoffId, projectId, onAc
   return (
     <section aria-labelledby={uid + "-heading"} data-layered-stage-workbench="true"
       className="min-w-0 [word-break:keep-all]">
-      <header className="flex items-center justify-between gap-3">
-        <div className="min-w-0">
-          <h2 id={uid + "-heading"} className="sr-only">
-            {bt("레이어 작화", "Layered artwork")}
-          </h2>
-          <p role="status" aria-label={bt("원고 저장 상태", "Document save status")} className="m-0 text-sm text-fg-2">
-            {documentId === "local-layered-document" ? bt("기본 원고", "Default artwork") : bt("작품별 원고", "Project artwork")} · {documentState.hydrating ? bt("원고 불러오는 중", "Loading artwork")
-              : documentState.storageError ? bt("자동 저장 확인 필요", "Autosave needs attention")
-                : documentState.saved ? bt("자동 저장됨", "Saved automatically") : bt("저장 중", "Saving")}
-          </p>
-        </div>
-        <input ref={fileInputRef} type="file" accept=".psd,.psb,image/png,image/jpeg,image/webp" hidden
-          onChange={(event) => { const file = event.target.files?.[0]; if (file) importFile(file); event.currentTarget.value = ""; }} />
-        <MoreMenu
-          label={bt("원고 더보기", "Artwork more")}
-          items={[
-            { id: "local", label: bt("기기에서 작화", "On-device illustration"), icon: Brush, active: panel === "local", disabled: illustrationBusy, onSelect: () => setPanel(panel === "local" ? null : "local") },
-            { id: "tools", label: bt("작화 도구 15종", "15 illustration tools"), icon: Wand2, active: panel === "tools", disabled: illustrationBusy, onSelect: () => setPanel(panel === "tools" ? null : "tools") },
-            { id: "compare", label: bt("전후 비교", "Compare"), icon: SplitSquareHorizontal, active: compare, onSelect: () => setCompare((value) => !value) },
-            { id: "import", label: bt("가져오기", "Import"), icon: FileUp, disabled: locked, onSelect: () => fileInputRef.current?.click() },
-            { id: "files", label: bt("내보내기·원고 되살리기", "Export and restore"), icon: Download, active: filesOpen, onSelect: () => setFilesOpen((value) => !value) },
-          ]}
-        />
-      </header>
+      <LayeredStageArtworkHeader
+        titleId={uid + "-heading"}
+        documentId={documentId}
+        status={documentState}
+        locked={locked}
+        illustrationBusy={illustrationBusy}
+        onImport={importFile}
+        panel={panel}
+        onPanelChange={setPanel}
+        compare={compare}
+        onCompare={() => setCompare((value) => !value)}
+        filesOpen={filesOpen}
+        onFiles={() => setFilesOpen((value) => !value)}
+      />
       <LayeredStageIllustrationPanels actorId={actorId} sessionRevision={sessionRevision} session={documentState}
         panel={panel} region={region} generation={generation} handoffId={handoffId} editorBusy={editorBusy}
         illustrationBusy={illustrationBusy} onIllustrationBusy={setIllustrationBusy}
@@ -653,8 +643,9 @@ function LayeredStageWorkspace({ actorId, documentId, handoffId, projectId, onAc
           }}
         />
       ) : null}
-      <div className="mt-2 flex items-center gap-1">
-        <div role="tablist" aria-label={bt("4단계 작화 공정", "Four drawing stages")} className="grid min-w-0 flex-1 grid-cols-4 gap-1 sm:max-w-md">
+      <div className="mt-2 flex items-center gap-1 max-[25rem]:-mx-4 max-[25rem]:gap-0">
+        <div role="tablist" aria-label={bt("4단계 작화 공정", "Four drawing stages")}
+          className="grid min-w-0 flex-1 grid-cols-[repeat(3,minmax(2.75rem,1fr))_minmax(max-content,1fr)] gap-1 max-[25rem]:gap-0 sm:max-w-md">
           {LAYERED_DRAWING_STAGES.map((stage, index) => {
             const Icon = STAGE_ICONS[index] ?? Brush;
             return <button key={stage} type="button" role="tab" id={uid + "-tab-" + stage}

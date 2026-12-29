@@ -42,6 +42,8 @@ describe("스토리 추가 질문·수정 대화·버전", () => {
     const select = () => screen.getByLabelText("현재 캔버스");
     const click = (name: string) => fireEvent.click(screen.getByRole("button", { name }));
     fireEvent.change(cut(), { target: { value: "직접 고친 컷" } });
+    expect(screen.queryByRole("button", { name: "캔버스 복제" })).toBeNull();
+    click("캔버스 관리");
     click("캔버스 복제");
     const copy = select();
     if (!(copy instanceof HTMLSelectElement)) throw new Error("캔버스 선택기가 없습니다.");
@@ -61,6 +63,7 @@ describe("스토리 추가 질문·수정 대화·버전", () => {
     view.unmount();
     render(<StudioStoryWorkspace workspaceId={scope} />);
     await waitFor(() => expect(select()).toHaveProperty("value", copyId));
+    click("캔버스 관리");
     fireEvent.click(screen.getByText(/^이름 변경 · 휴지통/u));
     click("초고 복구");
     fireEvent.change(select(), { target: { value: "main" } });
@@ -72,6 +75,7 @@ describe("스토리 추가 질문·수정 대화·버전", () => {
     render(<StudioStoryWorkspace scriptInput="원래 문장" onGenerateStory={() => pending.promise} />);
     openConversation();
     fireEvent.click(screen.getByRole("button", { name: "계속 작성" }));
+    fireEvent.click(screen.getByRole("button", { name: "캔버스 관리" }));
     fireEvent.click(screen.getByRole("button", { name: "새 캔버스" }));
     await act(async () => { pending.resolve("늦은 문단"); });
     expectBody("");

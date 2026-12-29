@@ -12,7 +12,8 @@ export function StudioProjectLibrarySpecialistTools() {
       <nav aria-label={bt("전문 도구", "Specialist tools")}>
         {STUDIO_DISCOVERY_ROUTE_IDS.map((id) => {
           const route = studioRouteRegistration(id);
-          return <Link key={id} href={route.pattern}>{bt(route.titleKo, route.titleEn)}</Link>;
+          const label = id === "ai-lab" ? bt("외부 AI 연결", "Connect external AI") : bt(route.titleKo, route.titleEn);
+          return <Link key={id} href={route.pattern}>{label}</Link>;
         })}
         <Link href="/read/spatial">{bt("공간 웹툰 감상", "Read spatial webtoons")}</Link>
       </nav>

@@ -157,6 +157,32 @@ describe("스토리 작성 작업", () => {
     expect(storage.database.kvCompareAndSet.mock.calls.filter(([namespace]) => namespace === STORY_WORKSPACE_NAMESPACE)).toHaveLength(0);
   });
 
+  it("본문을 먼저 보여 주고 집중 모드와 Esc로 돌아와도 원문, 커서와 도구 상태를 유지한다", () => {
+    render(<StudioStoryWorkspace scriptInput="첫 문단입니다." />);
+    const body = screen.getByLabelText<HTMLTextAreaElement>("스토리 본문");
+    const mode = screen.getByRole("button", { name: "집중 모드" });
+    const release = screen.getByTestId<HTMLDetailsElement>("story-release");
+    expect(body.compareDocumentPosition(release) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(release.open).toBe(false);
+    expect(screen.getByTestId<HTMLDetailsElement>("story-files").open).toBe(false);
+    fireEvent.click(screen.getByText("표지와 게시"));
+    body.setSelectionRange(2, 4);
+    fireEvent.click(mode);
+    expect(document.activeElement).toBe(body);
+    expect(body.selectionStart).toBe(2);
+    expect(body.selectionEnd).toBe(4);
+    expect(mode.getAttribute("aria-pressed")).toBe("true");
+    expect(release.closest("[hidden]")).not.toBeNull();
+    fireEvent.change(body, { target: { value: "고쳐 쓴 첫 문단입니다." } });
+    fireEvent.keyDown(body, { key: "Escape", isComposing: true });
+    expect(mode.getAttribute("aria-pressed")).toBe("true");
+    fireEvent.keyDown(body, { key: "Escape" });
+    expect(mode.getAttribute("aria-pressed")).toBe("false");
+    expect(release.closest("[hidden]")).toBeNull();
+    expect(release.open).toBe(true);
+    expect(body.value).toBe("고쳐 쓴 첫 문단입니다.");
+  });
+
   it("본문 문장 다듬기는 펼쳤을 때만 찾고, 적용하면 본문만 바꾸고 편집한 컷은 남긴다", async () => {
     render(<StudioStoryWorkspace scriptInput={"문이 저절로 열려졌다.\n-----\n“다시 또 왔구나.”"} />);
     fireEvent.change(screen.getAllByLabelText(/컷 지문 편집/u)[0]!, { target: { value: "직접 고친 컷" } });

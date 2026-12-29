@@ -198,31 +198,19 @@ body[data-character-shaper-open="true"] :is(
   align-items: stretch;
   flex-shrink: 0;
 }
+/* 복귀·조명·세부 버튼은 고정하고, 글자를 확대한 경우에만 프리셋 안을 넘긴다. */
 [data-character-shaper-layout="mobile"] [data-character-shaper-camera-pill-bar="true"] {
-  flex-wrap: wrap;
-  overflow: visible;
-  row-gap: 0.375rem;
+  flex-wrap: nowrap;
+  gap: 4px;
 }
-/* 카메라 프리셋 줄과 정면광·세부 카메라 줄을 분리해 375px 폭에서 겹침을 없앤다. */
 [data-character-shaper-layout="mobile"] [data-character-shaper-camera-pill-bar] > [role="group"] {
   min-width: 0;
-  flex: 1 0 100%;
-  width: 100%;
+  flex: 1;
+  width: auto;
   flex-wrap: nowrap;
   overflow-x: auto;
   overscroll-behavior-x: contain;
   scrollbar-width: none;
-}
-/* 시트 편집 중엔 가로로 넘기는 카메라 한 줄로 모델의 세로 공간을 보존한다. */
-[data-character-shaper-layout="mobile"]:not([data-character-shaper-landscape]) [data-tools-open] [data-character-shaper-camera-pill-bar] {
-  flex-wrap: nowrap;
-  overflow-x: auto;
-  overscroll-behavior-x: contain;
-}
-[data-character-shaper-layout="mobile"]:not([data-character-shaper-landscape]) [data-tools-open] [data-character-shaper-camera-pill-bar] > [role="group"] {
-  flex: none;
-  width: auto;
-  overflow: visible;
 }
 [data-character-shaper-layout="mobile"] [data-character-shaper-camera-pill-bar] > button[aria-expanded] { display: inline-flex; }
 [data-character-shaper-layout="mobile"] [data-character-shaper-camera-bar] > [role="group"] {
@@ -267,25 +255,28 @@ body[data-character-shaper-open="true"] :is(
   touch-action: manipulation;
   -webkit-tap-highlight-color: transparent;
 }
-@media (max-width: 480px) {
-  [data-character-shaper-layout="mobile"] [data-character-shaper-camera-pill-bar] > button {
-    flex-direction: row;
-    justify-content: center;
-    gap: 4px;
+@media (max-width: 599px) {
+  [data-character-shaper-layout="mobile"] [data-character-shaper-camera-pill-bar] button {
     min-width: 44px;
-    padding-inline: 8px;
-    font-size: 0.75rem;
-    line-height: 1.2;
-    white-space: nowrap;
-  }
-  [data-character-shaper-layout="mobile"] [data-character-shaper-camera-pill-bar] > [role="group"] button {
-    min-width: 44px;
-    min-height: 44px;
-    padding-inline: 10px;
+    padding-inline: 4px;
     font-size: 0.75rem;
     white-space: nowrap;
-    flex-shrink: 0;
   }
+  [data-character-shaper-layout="mobile"] [data-character-shaper-camera-pill-bar]:not([data-detail-camera]) > [role="group"] > button {
+    flex: 1 0 auto;
+  }
+  [data-character-shaper-layout="mobile"] [data-character-shaper-camera-pill-bar] [data-camera-secondary],
+  [data-character-shaper-layout="mobile"] [data-character-shaper-camera-pill-bar] > button:not([aria-expanded]) > span:not([data-compact-outfit-label]) {
+    display: none;
+  }
+  [data-character-shaper-layout="mobile"] [data-character-shaper-camera-pill-bar] > [data-character-detail-view] svg {
+    display: block;
+    width: 17px;
+    height: 17px;
+  }
+}
+@media (max-width: 374px) {
+  [data-character-shaper-layout="mobile"] [data-character-shaper-camera-pill-bar] > button[aria-expanded] > span { display: none; }
 }
 /* reduced-motion 전역 규칙(transition-duration: 0.01ms)이 3D 캔버스 리사이즈 중 높이를 지연 보간하지 않도록 차단한다. */
 [data-character-shaper-stage] canvas,

@@ -138,19 +138,19 @@
 :root[data-design-theme="dark"],
 [data-appearance-preview="dark"] {
   color-scheme: dark;
-  --ui-palette-canvas: oklch(0.172 0.015 260);
-  --ui-palette-panel: oklch(0.199 0.016 260);
-  --ui-palette-card: oklch(0.220 0.017 260);
-  --ui-palette-raised: oklch(0.247 0.018 260);
-  --ui-palette-line: oklch(0.347 0.018 260);
-  --ui-palette-line-strong: oklch(0.561 0.017 260);
-  --ui-palette-fg: oklch(0.969 0.006 86);
-  --ui-palette-fg-2: oklch(0.811 0.014 253);
-  --ui-palette-fg-3: oklch(0.724 0.021 253);
-  --ui-palette-accent: oklch(0.805 0.108 262);
-  --ui-palette-accent-2: oklch(0.869 0.072 254);
-  --ui-palette-accent-soft: oklch(0.805 0.108 262 / 0.15);
-  --ui-palette-on-accent: oklch(0.17 0.024 262);
+  --ui-palette-canvas: oklch(0.174 0.006 64);
+  --ui-palette-panel: oklch(0.202 0.007 66);
+  --ui-palette-card: oklch(0.219 0.008 64);
+  --ui-palette-raised: oklch(0.251 0.009 64);
+  --ui-palette-line: oklch(0.345 0.011 68);
+  --ui-palette-line-strong: oklch(0.57 0.012 69);
+  --ui-palette-fg: oklch(0.97 0.009 86);
+  --ui-palette-fg-2: oklch(0.815 0.011 78);
+  --ui-palette-fg-3: oklch(0.727 0.013 73);
+  --ui-palette-accent: oklch(0.748 0.166 40);
+  --ui-palette-accent-2: oklch(0.816 0.121 45);
+  --ui-palette-accent-soft: oklch(0.748 0.166 40 / 0.15);
+  --ui-palette-on-accent: oklch(0.17 0.008 63);
   --color-cool: oklch(0.8 0.11 232);
   --color-good: oklch(0.8 0.15 150);
   --color-warn: oklch(0.82 0.15 80);
@@ -167,13 +167,13 @@
   --ui-palette-card: oklch(0.999 0.001 88);
   --ui-palette-raised: oklch(0.953 0.007 88);
   --ui-palette-line: oklch(0.859 0.009 88);
-  --ui-palette-line-strong: oklch(0.585 0.012 256);
-  --ui-palette-fg: oklch(0.208 0.023 261);
-  --ui-palette-fg-2: oklch(0.391 0.024 260);
-  --ui-palette-fg-3: oklch(0.462 0.019 260);
-  --ui-palette-accent: oklch(0.467 0.213 263);
-  --ui-palette-accent-2: oklch(0.394 0.179 262);
-  --ui-palette-accent-soft: oklch(0.467 0.213 263 / 0.09);
+  --ui-palette-line-strong: oklch(0.572 0.015 67);
+  --ui-palette-fg: oklch(0.20 0.009 60);
+  --ui-palette-fg-2: oklch(0.382 0.014 66);
+  --ui-palette-fg-3: oklch(0.453 0.014 63);
+  --ui-palette-accent: oklch(0.477 0.163 34);
+  --ui-palette-accent-2: oklch(0.407 0.137 34);
+  --ui-palette-accent-soft: oklch(0.477 0.163 34 / 0.09);
   --ui-palette-on-accent: oklch(1 0 0);
   --color-cool: oklch(0.45 0.135 232); /* 시맨틱 텍스트 4.5:1 확보 — raised 평면·자기 틴트 16%/raised */
   --color-good: oklch(0.445 0.15 150); /* 시맨틱 텍스트 4.5:1 확보 — 자기 틴트 16%/raised */
@@ -774,7 +774,7 @@
     --color-control-border-hover: color-mix(in oklch, var(--color-fg) 68%, var(--color-card));
     --color-control-fill: color-mix(in oklch, var(--color-panel) 92%, var(--color-fg) 8%);
     --color-overlay: color-mix(in oklch, var(--color-canvas) 78%, transparent);
-    --color-disabled-fg: color-mix(in oklch, var(--color-fg-2) 72%, var(--color-panel));
+    --color-disabled-fg: color-mix(in oklch, var(--color-fg) 76%, var(--color-raised));
   }
 }
 

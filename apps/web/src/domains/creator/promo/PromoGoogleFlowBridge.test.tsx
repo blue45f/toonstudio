@@ -98,12 +98,16 @@ describe("PromoGoogleFlowBridge", () => {
     expect(vidsLink.className).toContain("min-h-11");
     expect(root.textContent).toContain("Google Vids에서 파일 > 다운로드 > MP4(.mp4)로 내려받은 영상도 바로 가져와 자막·콘티 컷에 연결할 수 있어요.");
 
-    // Folded Google Vids sample dock starts closed with zero eager <video>/<audio> and mounts on click
+    // 첫 클릭으로 영상만 재생하고, 닫으면 배경음까지 멈춘다.
+    const playSpy = vi.spyOn(HTMLMediaElement.prototype, "play").mockResolvedValue(undefined);
+    const pauseSpy = vi.spyOn(HTMLMediaElement.prototype, "pause").mockImplementation(() => undefined);
     const sampleFold = within(root).getByTestId("promo-google-vids-sample-fold") as HTMLDetailsElement;
     expect(sampleFold.open).toBe(false);
     expect(sampleFold.querySelector("video")).toBeNull();
     expect(sampleFold.querySelector("audio")).toBeNull();
+    sampleFold.open = true;
     fireEvent.click(within(sampleFold).getByRole("button", { name: /10초 미리보기 재생/u }));
+    expect(playSpy).toHaveBeenCalledTimes(1);
     const sampleVideo = sampleFold.querySelector("video");
     expect(sampleVideo?.getAttribute("preload")).toBe("none");
     expect(sampleVideo?.getAttribute("src")).toBe("/brand/google-vids-walkthroughs/vids-promo-trailer-cut.mp4");
@@ -112,6 +116,16 @@ describe("PromoGoogleFlowBridge", () => {
     const sampleAudio = sampleFold.querySelector("audio");
     expect(sampleAudio?.getAttribute("preload")).toBe("none");
     expect(sampleAudio?.getAttribute("src")).toBe("/audio/google-vids-lyria/lyria-trailer-opening-pulse.mp3");
+
+    expect(playSpy).toHaveBeenCalledTimes(1);
+    sampleFold.open = false;
+    fireEvent(sampleFold, new Event("toggle"));
+    expect(pauseSpy.mock.contexts).toContain(sampleVideo);
+    expect(pauseSpy.mock.contexts).toContain(sampleAudio);
+    fireEvent.click(within(sampleFold).getByRole("button", { name: /10초 미리보기 닫기/u }));
+    expect(sampleFold.querySelector("video")).toBeNull();
+    playSpy.mockRestore();
+    pauseSpy.mockRestore();
 
     // 현재 모델과 장면별 제작 프롬프트를 표시한다.
     expect(screen.getByTestId("flow-bridge-models").textContent).toContain("Omni Flash 1.2 · Veo 3.1 Lite · Nano Banana 3");

@@ -166,11 +166,13 @@ describe("manuscript loading recovery", () => {
   it("does not expose retry during loading and keeps unsupported formats in their own editor", () => {
     const retry = vi.fn();
     const context = createContext({ viewTool: null, sourceHydrationPending: true, onRetrySourceHydration: retry });
-    const { rerender } = render(<>{renderStudioCanvasStickyBanners(context)}</>);
+    const { container, rerender } = render(<>{renderStudioCanvasStickyBanners(context)}</>);
+    expect(container.querySelector('[data-route-pending="studio-source"]')?.textContent).toContain("원고를 안전하게 불러오는 중");
     expect(screen.queryByRole("button", { name: "다시 불러오기" })).toBeNull();
     rerender(<>{renderStudioCanvasStickyBanners({
       ...context, workHydrationFailed: true, workHydrationUnsupportedFormat: true, workId: "work/one",
     })}</>);
+    expect(container.querySelector("[data-route-pending]")).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "업로드 편집기로 이동" }));
     expect(context.navigate).toHaveBeenCalledWith("/studio?mode=upload&id=work%2Fone");
     expect(retry).not.toHaveBeenCalled();

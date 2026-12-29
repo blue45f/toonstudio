@@ -5,7 +5,7 @@
  * 함께 재생한다. 네이버 '컷츠'·릴스·쇼츠 숏폼 감상 경험을 목표로 한다.
  */
 
-import { Clapperboard, Music, Volume2 } from "lucide-react";
+import { Clapperboard, Music, Pause, Play, RotateCcw, SkipBack, SkipForward, Square, Volume2 } from "lucide-react";
 import type { JSX } from "react";
 import { useEffect, useRef, useState } from "react";
 
@@ -139,7 +139,7 @@ export function MotionWebtoonPlayer(props: MotionWebtoonPlayerProps): JSX.Elemen
   const customFocusActive = cut ? hasCustomCameraFocus(cut.direction) : false;
   const focusEndpoints = cut && customFocusActive ? resolveCutFocusEndpoints(cut.direction) : null;
   const cameraClass =
-    cut && !reducedMotion
+    cut && !reducedMotion && !isIdle && !isEnded
       ? customFocusActive
         ? "mw-cam-custom-focus"
         : `mw-cam-${cut.direction.cameraMove}`
@@ -199,6 +199,7 @@ export function MotionWebtoonPlayer(props: MotionWebtoonPlayerProps): JSX.Elemen
                     ),
                   }
                 : {}),
+              animationPlayState: isPlaying ? "running" : "paused",
               animationTimingFunction: motionEasingToCss(resolveCutEasing(cut.direction)),
             }}
           >
@@ -232,42 +233,16 @@ export function MotionWebtoonPlayer(props: MotionWebtoonPlayerProps): JSX.Elemen
 
         {showSafeZone && <MotionWebtoonSafeZoneOverlay aspectRatio={aspectPreset.id} />}
 
-        {isIdle && (
+        {(isIdle || isEnded) && (
           <div className="mw-splash">
-            <PlayerSplashIllustration className="mw-splash-illus" />
-            <p className="mw-splash-title">{t(episode.titleKo, episode.titleEn)}</p>
+            <p className="mw-splash-title" role={isEnded ? "status" : undefined}>
+              {isEnded ? t(L.endedMessage.titleKo, L.endedMessage.titleEn) : t(episode.titleKo, episode.titleEn)}
+            </p>
             <p className="mw-splash-meta">{splashMeta}</p>
-            <button
-              type="button"
-              className="mw-play-big"
-              onClick={player.play}
-              aria-label={t(L.play.titleKo, L.play.titleEn)}
-            >
-              <span className="mw-play-ring" aria-hidden="true" />
-              <svg viewBox="0 0 24 24" fill="var(--color-on-accent)" aria-hidden="true">
-                <path d="M8 5v14l11-7z" />
-              </svg>
+            <button type="button" className="mw-play-big" onClick={player.play}>
+              {isEnded ? <RotateCcw size={18} aria-hidden="true" /> : <Play size={18} aria-hidden="true" />}
+              {isEnded ? t(L.replay.titleKo, L.replay.titleEn) : t(L.splashPlay.titleKo, L.splashPlay.titleEn)}
             </button>
-            <span className="mw-splash-cta-label">{t(L.splashPlay.titleKo, L.splashPlay.titleEn)}</span>
-          </div>
-        )}
-
-        {isEnded && (
-          <div className="mw-ended" role="status">
-            <p className="mw-splash-title">{t(L.endedMessage.titleKo, L.endedMessage.titleEn)}</p>
-            <p className="mw-splash-meta">{splashMeta}</p>
-            <button
-              type="button"
-              className="mw-play-big"
-              onClick={player.play}
-              aria-label={t(L.replay.titleKo, L.replay.titleEn)}
-            >
-              <span className="mw-play-ring" aria-hidden="true" />
-              <svg viewBox="0 0 24 24" fill="var(--color-on-accent)" aria-hidden="true">
-                <path d="M12 5V1L7 6l5 5V7c3.3 0 6 2.7 6 6s-2.7 6-6 6-6-2.7-6-6H4c0 4.4 3.6 8 8 8s8-3.6 8-8-3.6-8-8-8z" />
-              </svg>
-            </button>
-            <span className="mw-splash-cta-label">{t(L.replay.titleKo, L.replay.titleEn)}</span>
           </div>
         )}
 
@@ -296,6 +271,7 @@ export function MotionWebtoonPlayer(props: MotionWebtoonPlayerProps): JSX.Elemen
       <div
         className="mw-progress"
         role="progressbar"
+        aria-label={t("회차 재생 진행률", "Episode progress")}
         aria-valuenow={Math.round(progress)}
         aria-valuemin={0}
         aria-valuemax={100}
@@ -311,7 +287,7 @@ export function MotionWebtoonPlayer(props: MotionWebtoonPlayerProps): JSX.Elemen
           disabled={cutIndex === 0}
           aria-label={t(L.prevCut.titleKo, L.prevCut.titleEn)}
         >
-          {"⏮"}
+          <SkipBack size={18} aria-hidden="true" />
         </button>
         {isPlaying ? (
           <button
@@ -320,7 +296,7 @@ export function MotionWebtoonPlayer(props: MotionWebtoonPlayerProps): JSX.Elemen
             onClick={player.pause}
             aria-label={t(L.pause.titleKo, L.pause.titleEn)}
           >
-            {"⏸"}
+            <Pause size={18} aria-hidden="true" />
           </button>
         ) : (
           <button
@@ -329,7 +305,7 @@ export function MotionWebtoonPlayer(props: MotionWebtoonPlayerProps): JSX.Elemen
             onClick={player.play}
             aria-label={isEnded ? t(L.replay.titleKo, L.replay.titleEn) : t(L.play.titleKo, L.play.titleEn)}
           >
-            {"▶"}
+            <Play size={18} aria-hidden="true" />
           </button>
         )}
         <button
@@ -338,7 +314,7 @@ export function MotionWebtoonPlayer(props: MotionWebtoonPlayerProps): JSX.Elemen
           onClick={player.stop}
           aria-label={t(L.stop.titleKo, L.stop.titleEn)}
         >
-          {"⏹"}
+          <Square size={18} aria-hidden="true" />
         </button>
         <button
           type="button"
@@ -347,20 +323,35 @@ export function MotionWebtoonPlayer(props: MotionWebtoonPlayerProps): JSX.Elemen
           disabled={cutIndex >= cutCount - 1}
           aria-label={t(L.nextCut.titleKo, L.nextCut.titleEn)}
         >
-          {"⏭"}
+          <SkipForward size={18} aria-hidden="true" />
         </button>
-        <div className="mw-cutdots" role="group" aria-label={t(L.cutLabel.titleKo, L.cutLabel.titleEn)}>
-          {episode.cuts.map((c, index) => (
-            <button
-              key={c.id}
-              type="button"
-              aria-current={index === cutIndex ? "true" : undefined}
-              className={`mw-cutdot${index === cutIndex ? " mw-cutdot-active" : ""}`}
-              onClick={() => player.seekCut(index)}
-              aria-label={t(`컷 ${index + 1}`, `Cut ${index + 1}`)}
-            />
-          ))}
-        </div>
+        {cutCount > 4 ? (
+          <select
+            className="mw-btn min-w-0"
+            aria-label={t("재생할 컷 선택", "Jump to cut")}
+            value={cutIndex}
+            onChange={(event) => player.seekCut(Number(event.target.value))}
+          >
+            {episode.cuts.map((item, index) => (
+              <option key={item.id} value={index}>{t(`컷 ${index + 1}`, `Cut ${index + 1}`)}</option>
+            ))}
+          </select>
+        ) : (
+          <div className="mw-cut-numbers" role="group" aria-label={t(L.cutLabel.titleKo, L.cutLabel.titleEn)}>
+            {episode.cuts.map((item, index) => (
+              <button
+                key={item.id}
+                type="button"
+                aria-current={index === cutIndex ? "true" : undefined}
+                className="mw-btn"
+                onClick={() => player.seekCut(index)}
+                aria-label={t(`컷 ${index + 1}`, `Cut ${index + 1}`)}
+              >
+                {index + 1}
+              </button>
+            ))}
+          </div>
+        )}
       </div>
 
       <div className="mw-meta">

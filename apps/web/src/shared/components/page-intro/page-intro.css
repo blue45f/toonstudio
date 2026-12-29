@@ -5,44 +5,14 @@
   min-width: 0;
 }
 
-/* ---------- 본문 스태거 등장 ---------- */
+/* 본문은 처음부터 읽을 수 있게 두고, 이동은 최대 230ms 안에 마친다. */
 .page-intro[data-page-intro="playing"] [data-intro-item] {
-  animation: page-intro-item-in 460ms cubic-bezier(0.22, 1, 0.36, 1) both;
-  animation-delay: calc(min(var(--intro-index, 0), 12) * 48ms);
-}
-
-.page-intro[data-page-intro-variant="market"][data-page-intro="playing"] [data-intro-item] {
-  animation-name: page-intro-item-pop;
-}
-
-.page-intro[data-page-intro-variant="play"][data-page-intro="playing"] [data-intro-item] {
-  animation-name: page-intro-item-bounce-soft;
-}
-
-.page-intro[data-page-intro-variant="pencafe"][data-page-intro="playing"] [data-intro-item],
-.page-intro[data-page-intro-variant="community"][data-page-intro="playing"] [data-intro-item],
-.page-intro[data-page-intro-variant="promote"][data-page-intro="playing"] [data-intro-item] {
-  animation-name: page-intro-item-rise;
+  animation: page-intro-item-in 170ms var(--ease-out-expo) backwards;
+  animation-delay: calc(min(var(--intro-index, 0), 3) * 20ms);
 }
 
 @keyframes page-intro-item-in {
-  from { opacity: 0; transform: translateY(10px); }
-  to { opacity: 1; transform: translateY(0); }
-}
-
-@keyframes page-intro-item-pop {
-  from { opacity: 0; transform: translateY(10px); }
-  to { opacity: 1; transform: translateY(0); }
-}
-
-@keyframes page-intro-item-bounce-soft {
-  from { opacity: 0; transform: translateY(10px); }
-  to { opacity: 1; transform: translateY(0); }
-}
-
-@keyframes page-intro-item-rise {
-  from { opacity: 0; transform: translateY(10px); }
-  to { opacity: 1; transform: translateY(0); }
+  from { transform: translateY(4px); }
 }
 
 /* ---------- 접근성: 모션 최소화 ---------- */

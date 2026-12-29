@@ -13,7 +13,7 @@ import {
   Telescope,
   type LucideIcon,
 } from "lucide-react";
-import { Suspense, useEffect, useState, type CSSProperties } from "react";
+import { Suspense, useEffect, useState } from "react";
 import { Link, useLocation, useSearchParams } from "react-router-dom";
 
 import { lazyRetry } from "@/shared/lib/lazy-retry";
@@ -33,6 +33,7 @@ import { defineBilingualText, useBilingual, useBilingualI18nRevision } from "@/s
 import { LEARN_CURRICULUM_ROADMAP_TRACKS } from "@/shared/navigation/webtoon-platform-router-ux-model";
 
 import { LESSONS, TERMS } from "./learning-content";
+import { lessonArt } from "./lesson-art";
 import { CreatorAudioGuideDeck } from "./CreatorAudioGuideDeck";
 import { LearningBottleneckSprintBar } from "./LearningBottleneckSprintBar";
 import { PathCard, SkillCard } from "./LearningHomeCards";
@@ -143,8 +144,6 @@ const LEARN_PATH_DOMAIN_MAP: Readonly<Record<string, LearnDomainPigment>> = {
 function learnPathDomain(pathId: string): LearnDomainPigment {
   return LEARN_PATH_DOMAIN_MAP[pathId] ?? "draw";
 }
-
-type InkPanelStyle = CSSProperties & { "--ink-radius"?: string; "--ink-dash"?: number };
 
 export function LearningHome() {
   useBilingualI18nRevision();
@@ -582,8 +581,6 @@ export function LearningPathPage({ pathId }: { readonly pathId: string }) {
     );
   }
 
-  const spineStyle: InkPanelStyle = { "--ink-dash": 800 };
-
   return (
     <div
       className="learn-page learn-path-page"
@@ -616,41 +613,57 @@ export function LearningPathPage({ pathId }: { readonly pathId: string }) {
             `${LEVEL_LABELS[path.level]} · 완료 ${stats.completed}/${stats.total} · ${stats.percent}% · 총 약 ${stats.totalMinutes}분 · 남은 강좌 약 ${stats.remainingMinutes}분`,
             `${LEVEL_LABELS_EN[path.level]} · ${stats.completed}/${stats.total} done · ${stats.percent}% · about ${stats.totalMinutes} min in total · ${stats.remainingMinutes} min left`,
           )}</p>
+          <dl className="grid gap-3">
+            {lessons.map((lesson) => (
+              <div key={lesson.id}>
+                <dt className="font-semibold text-fg">{lesson.title}</dt>
+                <dd>{lesson.summary}</dd>
+              </div>
+            ))}
+          </dl>
         </section>
       </PageExtra>
 
       <div className="learn-path-detail-layout">
         <section aria-labelledby="learn-path-course-title">
           <h2 id="learn-path-course-title" className="sr-only">{bt("결과물을 쌓는 순서", "Lessons in order")}</h2>
-          <div className="learn-path-course-stage">
-            <svg className="learn-path-spine" viewBox="0 0 4 800" preserveAspectRatio="none" aria-hidden="true">
-              <line x1="2" y1="0" x2="2" y2="800" className="learn-path-spine__rail" />
-              <line x1="2" y1="0" x2="2" y2="800" className="learn-path-spine__ink ink-stroke-draw" style={spineStyle} />
-            </svg>
-            <ol className="learn-path-course-list ink-cascade">
-              {lessons.map((lesson, index) => {
-                const meta = getLessonMeta(lesson.id);
-                const state = getLessonState(store.progress, lesson.id);
-                const stepAction = state === "completed" ? bt("복습", "Review") : state === "in-progress" ? bt("계속", "Continue") : bt("시작", "Start");
-                return (
-                  <li
-                    key={lesson.id}
-                    className={`is-${state}${stats.completed < stats.total && lesson.id === nextLesson.id ? " is-current" : ""}`}
-                    aria-current={stats.completed < stats.total && lesson.id === nextLesson.id ? "step" : undefined}
+          <ol className="learn-path-course-list ink-cascade">
+            {lessons.map((lesson, index) => {
+              const meta = getLessonMeta(lesson.id);
+              const state = getLessonState(store.progress, lesson.id);
+              const stepAction = state === "completed" ? bt("복습", "Review") : state === "in-progress" ? bt("계속", "Continue") : bt("시작", "Start");
+              return (
+                <li
+                  key={lesson.id}
+                  className={`is-${state}${stats.completed < stats.total && lesson.id === nextLesson.id ? " is-current" : ""}`}
+                  aria-current={stats.completed < stats.total && lesson.id === nextLesson.id ? "step" : undefined}
+                >
+                  <Link
+                    className="learn-path-lesson ink-arrow"
+                    aria-label={`${lesson.title} ${stepAction}`}
+                    aria-describedby={`lesson-info-${lesson.id} lesson-outcome-${lesson.id}`}
+                    to={lessonUrlInPath(lesson.id, path.id)}
                   >
-                    <span className="learn-path-step tabular-nums">{String(index + 1).padStart(2, "0")}</span>
-                    <div>
-                      <div className="learn-card-chips"><span>{bt(STATUS_LABELS[state], STATUS_LABELS_EN[state])}</span><span>{bt(LEVEL_LABELS[meta.level], LEVEL_LABELS_EN[meta.level])}</span><span className="tabular-nums">{bt(`약 ${lesson.minutes}분`, `${lesson.minutes} min`)}</span></div>
-                      <h3><Link to={lessonUrlInPath(lesson.id, path.id)}>{lesson.title}</Link></h3>
-                      <p>{lesson.summary}</p>
-                      <strong>{bt("결과물", "Outcome")} · {meta.outcome}</strong>
+                    <span className="learn-path-step" aria-hidden="true">
+                      <img src={lessonArt(lesson)} width={80} height={80} alt="" loading="lazy" decoding="async" />
+                      <span className="tabular-nums">{String(index + 1).padStart(2, "0")}</span>
+                    </span>
+                    <div className="learn-path-lesson__copy">
+                      <div className="learn-path-lesson__line">
+                        <span className="tabular-nums" id={`lesson-info-${lesson.id}`}>
+                          {state !== "not-started" && `${bt(STATUS_LABELS[state], STATUS_LABELS_EN[state])} · `}
+                          {bt(`약 ${lesson.minutes}분`, `${lesson.minutes} min`)} · {bt(LEVEL_LABELS[meta.level], LEVEL_LABELS_EN[meta.level])}
+                        </span>
+                        <span className="learn-path-lesson__action">{stepAction}<ArrowRight size={16} aria-hidden="true" /></span>
+                      </div>
+                      <h3>{lesson.title}</h3>
+                      <p id={`lesson-outcome-${lesson.id}`}><span className="sr-only">{bt("결과물", "Outcome")} </span>{meta.outcome}</p>
                     </div>
-                    <Link className="ink-arrow" aria-label={`${lesson.title} ${stepAction}`} to={lessonUrlInPath(lesson.id, path.id)}>{stepAction}<ArrowRight size={14} aria-hidden="true" /></Link>
-                  </li>
-                );
-              })}
-            </ol>
-          </div>
+                  </Link>
+                </li>
+              );
+            })}
+          </ol>
         </section>
         <aside className="learn-path-side">
           <section><h2>{bt("다루는 역량", "Skills")}</h2><div className="learn-card-skills">{[...new Set(lessons.flatMap((lesson) => getLessonMeta(lesson.id).skills))].map((skillId) => <span key={skillId}>{bt(SKILLS.find((skill) => skill.id === skillId)?.label ?? skillId, SKILL_LABELS_EN[skillId])}</span>)}</div></section>

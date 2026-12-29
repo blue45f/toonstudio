@@ -11,6 +11,7 @@ import { useEffect } from "react";
 
 import { StudioAnimClipExposure } from "../animation/StudioAnimClipExposure";
 import { StudioAnimProToolsDrawer } from "../animation/StudioAnimProToolsDrawer";
+import { StudioTimelineTrackCopyBar } from "../canvas/StudioTimelineTrackCopyBar";
 import { StudioToolHintTarget } from "../inspector/StudioToolHint";
 import { frozenStatus5Text } from "../status-i18n/studio-viewport-chrome-status-i18n";
 import { PANEL_LABEL_ROW, StudioSliderRow, StudioToggleChip } from "../studio-panel-ui";
@@ -164,10 +165,11 @@ export function StudioAnimTimelinePanel({
   return (
     <section
       aria-label="다중 레이어 타임라인"
-      className="fixed inset-x-2 top-16 z-40 flex max-h-[calc(100svh-5rem)] w-auto flex-col overflow-hidden rounded-xl border border-line bg-panel/95 shadow-xl sm:absolute sm:inset-x-auto sm:right-3 sm:top-3 sm:max-h-[calc(100%-5rem)] sm:w-[min(46rem,calc(100%-1.5rem))]"
+      data-studio-anim-timeline="true"
+      className="absolute inset-x-2 top-2 z-40 flex max-h-[calc(100%-1rem)] w-auto flex-col overflow-hidden rounded-xl border border-line bg-panel shadow-xl [word-break:keep-all] sm:inset-x-auto sm:right-3 sm:top-3 sm:max-h-[calc(100%-5rem)] sm:w-[min(46rem,calc(100%-1.5rem))]"
     >
       {/* 헤더 */}
-      <div className="flex items-center justify-between gap-2 border-b border-line/60 px-3 py-2">
+      <div className="flex shrink-0 items-center justify-between gap-2 border-b border-line/60 px-3 py-1">
         <p className="flex items-center gap-1.5 text-xs font-bold text-fg">
           <GanttChartSquare size={13} className="shrink-0 text-fg-3" aria-hidden />
           다중 레이어 타임라인
@@ -373,6 +375,9 @@ export function StudioAnimTimelinePanel({
           />
         )}
 
+        {focusedRow && focusedTrack.length > 0 && (
+          <StudioTimelineTrackCopyBar key={focusedRow.id} doc={doc} focusedTrackId={focusedRow.id} rows={rows} onDocChange={onDocChange} />
+        )}
         {/* 타임시트(노출표) — 타임라인 배치를 트랙·구간 표로 펼쳐 인쇄·공유한다.
             펼침 상태는 <details>가 소유해 패널의 무상태 규약을 지킨다. */}
         <details className="rounded-xl border border-line bg-card/45" data-testid="timeline-timesheet">

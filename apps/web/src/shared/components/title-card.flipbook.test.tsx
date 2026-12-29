@@ -89,6 +89,14 @@ describe("TitleCard 3컷 플립북 미리보기", () => {
     vi.restoreAllMocks();
   });
 
+  it("기본 화면에서는 줄거리를 감추고 키보드 초점과 포인터가 닿으면 보여 준다", () => {
+    const card = render(<TitleCard title={baseTitle} />);
+    const overlay = card.getByText(baseTitle.synopsis).parentElement;
+    for (const utility of ["invisible", "group-hover:visible", "group-focus-within:visible", "motion-reduce:transition-none"]) {
+      expect(overlay?.classList.contains(utility)).toBe(true);
+    }
+  });
+
   it("단일 표지 카드나 중복 URL만 주어지면 플립북 점과 추가 이미지를 렌더하지 않는다", () => {
     const view = render(<TitleCard title={baseTitle} />);
     expect(view.container.querySelector("[data-flipbook-dots]")).toBeNull();

@@ -54,7 +54,7 @@ import {
   runStudioHandleBrushPackImportFromMenu
 } from "../../cuttoon-edit/studio-host-workspace-surface-helpers";
 import {
-  runStudioCloseBuiltInBrushCatalog, studioBrushCatalogFitsScreen
+  runStudioCloseBuiltInBrushCatalog, studioBrushCatalogFitsScreen, studioBrushCatalogOpensAsSheet
 } from "../../cuttoon-edit/studio-host-workspace-layout-and-modal-helpers";
 import type { EditorNavigationCrdtSlice } from "./useEditorNavigationCrdtSlice";
 import type { ArtboardMacroSlice } from "./useArtboardMacroSlice";
@@ -92,7 +92,7 @@ export function useBrushMenuAndSceneAdmissionSlice({
     setBg3dOpen, bg3dOpen
   } = artboardMacroSlice;
   const { isMobile, isTablet, mobileSheet, studioRootRef, openBrushManager, openInspectorRoute } = workspacePanelsSlice;
-  const { tool } = workspacePersistenceSlice;
+  const { tool, autosaveChecked } = workspacePersistenceSlice;
   const {
     announceDrawingShortcut, toolOperationMemoryTouchedRef, toolOperationMemoryRef, currentBrushSnapshotRef,
     color, setColor, strokeWidth, drawMode, setStrokeWidth, setBrushOpacity, brushOpacity, brush, setBrush,
@@ -144,6 +144,7 @@ export function useBrushMenuAndSceneAdmissionSlice({
 
   /** 그리기 ▸ 브러시 스튜디오 — §15.3 Brush ▸ Brush Studio/Brush DNA. */
   function openBrushStudioFromMenu() {
+    brushLaunchHandledRef.current = brushEntryKey;
     navigateStudio2dSurface("brushes");
     void STUDIO_MOBILE_EDITING_DOCK_UI.loadStudioBrushStudio();
     activatePrimaryCanvasTool("draw", "pen");
@@ -152,15 +153,28 @@ export function useBrushMenuAndSceneAdmissionSlice({
     requestStudioInspectorFocus("tool.brush-studio");
   }
   const brushLaunchHandledRef = useRef<string | null>(null);
+  const brushEntryKey = JSON.stringify([studioWorkspaceDocumentIdentity(studioRoute), params.get("workspace"),
+    params.get("marketAuthoring"), params.get("marketResource"), params.get("assetKind")]);
   useEffect(() => {
     const wantsBrushStudio = params.get("workspace") === "brush-studio"
       || params.has("marketAuthoring")
       || (params.has("marketResource") && params.get("assetKind") === "brush");
-    if (!wantsBrushStudio) return;
-    const key = `${params.get("workspace") ?? ""}:${params.get("marketAuthoring") ?? ""}:${params.get("marketResource") ?? ""}:${params.get("assetKind") ?? ""}`;
-    if (brushLaunchHandledRef.current === key) return;
-    brushLaunchHandledRef.current = key;
-    openBrushStudioFromMenu();
+    if (!wantsBrushStudio && studioRoute.surface !== "brushes") {
+      brushLaunchHandledRef.current = null;
+      return;
+    }
+    // 첫 원고를 복원할 때 패널 배치도 바뀐다. 복원이 끝나면 진입 경로에 맞춰 한 번만 연다.
+    if (!autosaveChecked || editorNavigationCrdtSlice.sourceHydrationPending || brushLaunchHandledRef.current === brushEntryKey) return;
+    brushLaunchHandledRef.current = brushEntryKey;
+    if (wantsBrushStudio) {
+      openBrushStudioFromMenu();
+      return;
+    }
+    // 주소로 들어오면 열기 버튼이 아직 없을 수 있다. 카탈로그에 필요한 도구와 시트를 함께 연다.
+    activatePrimaryCanvasTool("draw", "pen");
+    const sheet = studioBrushCatalogOpensAsSheet({ isMobile, isTablet, mobileSheet });
+    if (sheet) workspacePanelsSlice.setMobileSheet("draw");
+    setBrushCatalogSession({ placement: sheet ? "mobile-sheet" : "desktop-dock", trigger: resolveBrushMenuLauncher() });
   });
 
   /** 그리기 ▸ 자연 매체 · 안료 — §15.3 Brush ▸ Natural Media/Pigment. */
@@ -224,7 +238,8 @@ export function useBrushMenuAndSceneAdmissionSlice({
   ) {
     runStudioCloseBuiltInBrushCatalog({
       reason,
-      returnTarget: brushCatalogSession?.trigger,
+      returnTarget: brushCatalogSession?.trigger ?? resolveBrushMenuLauncher()
+        ?? studioRootRef.current?.closest("main")?.querySelector<HTMLButtonElement>('[data-studio-focus-action="pen"]'),
       fallbackPaletteId: brushCatalogSession?.fallbackPaletteId ?? null,
       clearBrushCatalogSession: () => setBrushCatalogSession(null),
       suppressNextToolHintFocus: suppressNextStudioToolHintFocus,

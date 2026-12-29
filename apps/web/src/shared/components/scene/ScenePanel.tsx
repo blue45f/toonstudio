@@ -12,7 +12,7 @@ import { useScenePlayback } from "./use-scene-playback";
 import type { ScenePlayback } from "./use-scene-playback";
 import "./scene.css";
 
-export type SceneRatio = "wide" | "photo" | "square" | "tall" | "fill";
+export type SceneRatio = "wide" | "photo" | "square" | "tall" | "fill" | "banner";
 
 export interface ScenePanelProps {
   readonly scene: SceneId;
@@ -42,7 +42,9 @@ function fitsSmallClip(slotWidth: number): boolean {
  * 가로로 넓은 자리는 브라우저가 잰 너비로 그림을 고른다(sizes=auto, 늦게 받는 그림만 가능).
  * 모르는 브라우저와 세로로 잘리는 자리는 화면 폭 기준을 쓴다.
  */
-function stillSizes(tile: boolean, measured: boolean): string {
+function stillSizes(ratio: SceneRatio, tile: boolean, priority: boolean): string {
+  if (ratio === "banner") return priority ? "(max-width: 48rem) 100vw, 38vw" : "auto, (max-width: 48rem) 100vw, 38vw";
+  const measured = !priority && (ratio === "wide" || ratio === "photo");
   const fallback = tile ? "(max-width: 48rem) 45vw, 20rem" : "(max-width: 48rem) 100vw, 75rem";
   return measured ? `auto, ${fallback}` : fallback;
 }
@@ -66,7 +68,6 @@ export function ScenePanel({
   const tile = playback === "hover" || ratio === "square";
   const state = useScenePlayback(media.clip !== undefined, playback);
   const file = clipFile(media, upright, narrow || tile || fitsSmallClip(state.slotWidth));
-  const measured = !priority && (ratio === "wide" || ratio === "photo");
 
   return (
     <div className={cn("scene-panel", className)} data-ratio={ratio} data-running={state.running} style={cropStyle(picture)}>
@@ -78,7 +79,7 @@ export function ScenePanel({
         <img
           className="scene-panel__still"
           src={picture.src}
-          {...(picture.small ? { srcSet: `${picture.small} ${picture.width / 2}w, ${picture.src} ${picture.width}w`, sizes: stillSizes(tile, measured) } : {})}
+          {...(picture.small ? { srcSet: `${picture.small} ${picture.width / 2}w, ${picture.src} ${picture.width}w`, sizes: stillSizes(ratio, tile, priority) } : {})}
           alt=""
           width={picture.width}
           height={picture.height}

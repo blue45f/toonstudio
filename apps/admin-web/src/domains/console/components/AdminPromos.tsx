@@ -168,14 +168,14 @@ export function AdminPromos({ userId }: AdminPromosProps) {
             className={adminButtonClass("ghost")}
             onClick={() => void loadData()}
           >
-            {t("common.retry.short")}
+            {t("admin.ui.retry")}
           </button>
         </div>
       )}
 
       {loading ? (
         <AdminSpinner />
-      ) : promos.length === 0 ? (
+      ) : error && promos.length === 0 ? null : promos.length === 0 ? (
         <AdminEmptyState icon={<Ticket size={20} />} title={t("admin.promos.empty")}>
           <button
             type="button"

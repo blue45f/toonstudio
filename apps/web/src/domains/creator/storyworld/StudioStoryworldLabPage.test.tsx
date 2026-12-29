@@ -61,7 +61,7 @@ function openStoryworldSection(groupLabel: string, subTabLabel?: string) {
 function openAdvancedSection(tabLabel: string) {
   const drawer = document.querySelector<HTMLDetailsElement>('[data-storyworld-advanced-drawer="true"]');
   if (drawer && !drawer.open) {
-    fireEvent.click(screen.getByText("고급 · JSON 설정"));
+    fireEvent.click(screen.getByText("도구 더보기"));
   }
   const advancedGroup = screen.getByRole("group", { name: "고급 및 설정 파일" });
   fireEvent.click(within(advancedGroup).getByRole("button", { name: new RegExp(`^${tabLabel}`) }));
@@ -107,7 +107,7 @@ describe("Storyworld actual page integration", () => {
     expect(screen.getByRole("link", { name: "Studio 편집기로 돌아가기" }).getAttribute("href")).toBe("/studio/work/work-first/canvas");
     expect(screen.getByText(/예시 데이터 ·/)).toBeTruthy();
     expect(screen.getByLabelText("세계관 설정 파일 고르기")).toBeTruthy();
-    expect(screen.getByText(/작품 준비도에 반영되는 세계관 설정/)).toBeTruthy();
+    expect(screen.getByText(/이 예시는 작품 준비도에 반영되지 않아요/)).toBeTruthy();
   });
   it("does not project the untouched demo seed into project readiness", async () => {
     const localWrite = vi.spyOn(Storage.prototype, "setItem");
@@ -117,6 +117,30 @@ describe("Storyworld actual page integration", () => {
     expect(diagnosticWrites).toHaveLength(0);
     expect(screen.getByText(/예시 세계관은 저장했지만 실제 작품 준비도에는 반영하지 않았어요./)).toBeTruthy();
   });
+  it("세부 탭을 화살표와 Home, End로 이동해도 선택과 초점이 같은 곳에 남는다", async () => {
+    await open("work-keyboard");
+    const tabs = within(screen.getByRole("tablist", { name: "플롯·타임라인 세부 보기" })).getAllByRole("tab");
+    const keys = [["ArrowLeft", 2], ["Home", 0], ["ArrowRight", 1], ["End", 2], ["ArrowRight", 0]] as const;
+    tabs[0]!.focus();
+    for (const [key, target] of keys) {
+      fireEvent.keyDown(document.activeElement!, { key });
+      expect(document.activeElement).toBe(tabs[target]);
+      expect(tabs.filter((tab) => tab.tabIndex === 0)).toEqual([tabs[target]]);
+      expect(tabs[target]?.getAttribute("aria-selected")).toBe("true");
+      const panel = document.getElementById(tabs[target]!.getAttribute("aria-controls")!);
+      expect(panel?.getAttribute("role")).toBe("tabpanel");
+      expect(panel?.getAttribute("aria-labelledby")).toBe(tabs[target]!.id);
+    }
+  });
+
+  it("세계관 요약의 인물 그림에서 실제 편집 양식으로 이동한다", async () => {
+    await open("work-summary");
+    const summary = screen.getByTestId("storyworld-causality-visual-hud");
+    fireEvent.click(within(summary).getByRole("button", { name: /등장인물/ }));
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("설정 관리");
+    expect(screen.getByLabelText("이름")).toBeTruthy();
+  });
+
   it("opens every user-facing analysis surface", async () => {
     await open("work-tabs");
     const nav = screen.getByRole("navigation", { name: "스토리월드 랩 섹션" });
@@ -180,6 +204,20 @@ describe("Storyworld actual page integration", () => {
     expect(screen.getByRole("alert").textContent).toContain("설정 파일을 읽을 수 없어요");
     await waitFor(() => expect(saved("work-invalid")?.project.title).toBe(STORYWORLD_DEMO_PROJECT.title));
   });
+  it("파일 선택이 실패해도 원고는 바꾸지 않고 같은 자리에서 다시 고를 수 있다", async () => {
+    await open("work-invalid-file");
+    const input = screen.getByLabelText("세계관 설정 파일 고르기");
+    fireEvent.change(input, { target: { files: [new File(["{broken"], "story.json", { type: "application/json" })] } });
+    const retry = await screen.findByRole("button", { name: "다시 고르기" });
+    expect(screen.getByRole("alert").textContent).toContain("불러오지 못했어요");
+    expect(saved("work-invalid-file")?.project.title).toBe(STORYWORLD_DEMO_PROJECT.title);
+    fireEvent.click(retry);
+    expect(screen.getByRole("heading", { name: "설정 불러오기" })).toBe(document.activeElement);
+    expect(screen.queryByRole("alert")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "취소" }));
+    expect(screen.getByRole("button", { name: "세계관 파일" })).toBe(document.activeElement);
+  });
+
   it("rejects excessive scene counts before analysis", async () => {
     await open("work-budget");
     const oversized = { ...STORYWORLD_DEMO_PROJECT, scenes: Array.from({ length: 257 }, (_, i) => ({ id: `s-${i}`, title: "장면", order: i })) };
@@ -193,6 +231,7 @@ describe("Storyworld actual page integration", () => {
     expect(await screen.findByText("저장 실패")).toBeTruthy();
     expect(screen.getByText(/설정을 저장하지 못했어요\. 지금 고친 내용은 이 화면에만 남아 있으니/)).toBeTruthy();
     expect(screen.getByText("아직 보관되지 않은 초안")).toBeTruthy();
+    expect(within(screen.getByRole("alert")).getByRole("button", { name: "설정 파일로 저장" })).toBeTruthy();
     expect(saved("work-quota")).toBeNull();
   });
   it("does not save a demo before asynchronous restoration completes", async () => {
@@ -231,6 +270,22 @@ describe("Storyworld settings management layer", () => {
   });
   afterEach(() => { cleanup(); vi.restoreAllMocks(); });
 
+  it("항목을 키보드로 찾아보는 동안 현재 입력을 보존하고 선택하면 편집 대상을 바꾼다", async () => {
+    await open("work-settings-focus");
+    openStoryworldSection("캐릭터·관계", "설정 관리");
+    const items = within(screen.getByRole("listbox", { name: "캐릭터 목록" })).getAllByRole("option");
+    fireEvent.change(screen.getByLabelText("이름"), { target: { value: "편집 중" } });
+    items[0]!.focus();
+    fireEvent.keyDown(items[0]!, { key: "ArrowDown" });
+    expect(document.activeElement).toBe(items[1]);
+    expect(items[0]!.getAttribute("aria-selected")).toBe("true");
+    expect(screen.getByDisplayValue("편집 중")).toBeTruthy();
+    fireEvent.click(items[1]!);
+    expect(items[1]!.getAttribute("aria-selected")).toBe("true");
+    fireEvent.keyDown(items[1]!, { key: "Home" });
+    expect(document.activeElement).toBe(items[0]);
+  });
+
   it("edits a character in the settings form and persists through the draft store", async () => {
     await open("work-settings-edit");
     openStoryworldSection("캐릭터·관계", "설정 관리");
@@ -266,10 +321,16 @@ describe("Storyworld settings management layer", () => {
 
   it("board card edit button jumps to the settings tab with that character selected", async () => {
     await open("work-settings-jump");
-    const editButtons = screen.getAllByRole("button", { name: /편집/ });
-    fireEvent.click(editButtons[0]!);
+    fireEvent.click(screen.getByRole("button", { name: "하은 편집" }));
     expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("설정 관리");
     expect((screen.getByLabelText("이름") as HTMLInputElement).value).toBe("하은");
+  });
+
+  it("장면 카드에서 누른 제목을 설정 관리에서 바로 고칠 수 있다", async () => {
+    await open("work-scene-jump");
+    fireEvent.click(screen.getByRole("button", { name: "붉은 우산의 주인 편집" }));
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("설정 관리");
+    expect((screen.getByLabelText("제목") as HTMLInputElement).value).toBe("붉은 우산의 주인");
   });
 
   it("adds a new scene from the settings tab and selects it", async () => {
@@ -439,15 +500,18 @@ describe("Storyworld world board layer", () => {
     expect(view.container.querySelector(".storyworld-board-note")).toBeNull();
   });
 
-  it("REA 연속성 워크벤치에서 점검 렌즈·정사 범위를 전환하고 그룹 시맨틱·44px 터치 타깃·en 로케일 순수성을 유지한다", async () => {
+  it("콘티 점검 기준을 펼쳐 항목과 범위를 바꿔도 44px 버튼과 언어별 안내를 유지한다", async () => {
     useI18n.setState({ lang: "ko" });
     await open("work-rea-continuity");
     const bar = screen.getByTestId("storyworld-rea-continuity-bar");
     expect(bar.hasAttribute("data-own-control-size")).toBe(true);
+    expect(bar.hasAttribute("open")).toBe(false);
+    fireEvent.click(within(bar).getByText("콘티 점검 기준"));
+    expect(bar.hasAttribute("open")).toBe(true);
     expect(bar.textContent).not.toMatch(/World Anvil|Campfire|Plottr|Scrivener/iu);
 
-    expect(within(bar).getByRole("group", { name: "점검 렌즈 프리셋" })).toBeTruthy();
-    expect(within(bar).getByRole("group", { name: "정사 범위 프리셋" })).toBeTruthy();
+    expect(within(bar).getByRole("group", { name: "점검 항목" })).toBeTruthy();
+    expect(within(bar).getByRole("group", { name: "이야기 범위" })).toBeTruthy();
     expect(screen.getByRole("group", { name: "세계관 설정 파일 작업" })).toBeTruthy();
     expect(screen.getByRole("link", { name: "Studio 편집기로 돌아가기" }).className).toContain("min-h-11");
 
@@ -462,26 +526,26 @@ describe("Storyworld world board layer", () => {
     fireEvent.click(screen.getByTestId("storyworld-rea-lens-faction-relation-matrix"));
     expect(screen.getByTestId("storyworld-rea-lens-faction-relation-matrix").getAttribute("aria-pressed")).toBe("true");
     expect(screen.getByTestId("storyworld-rea-lens-timeline-paradox-guard").getAttribute("aria-pressed")).toBe("false");
-    expect(screen.getByTestId("storyworld-rea-status").textContent).toContain("faction-relation-matrix");
+    expect(screen.getByTestId("storyworld-rea-status").textContent).toContain("세력 관계");
 
     fireEvent.click(screen.getByTestId("storyworld-rea-lens-dialogue-45char-pacing"));
     expect(screen.getByTestId("storyworld-rea-lens-dialogue-45char-pacing").getAttribute("aria-pressed")).toBe("true");
-    expect(screen.getByTestId("storyworld-rea-status").textContent).toContain("dialogue-45char-pacing");
+    expect(screen.getByTestId("storyworld-rea-status").textContent).toContain("말풍선 45자");
 
     fireEvent.click(screen.getByTestId("storyworld-rea-scope-spinoff-multiverse"));
     expect(screen.getByTestId("storyworld-rea-scope-spinoff-multiverse").getAttribute("aria-pressed")).toBe("true");
     expect(screen.getByTestId("storyworld-rea-scope-season1-main-arc").getAttribute("aria-pressed")).toBe("false");
-    expect(screen.getByTestId("storyworld-rea-status").textContent).toContain("spinoff-multiverse");
+    expect(screen.getByTestId("storyworld-rea-status").textContent).toContain("외전·다른 전개");
 
     fireEvent.click(screen.getByTestId("storyworld-rea-scope-foreshadow-payoff-ledger"));
     expect(screen.getByTestId("storyworld-rea-scope-foreshadow-payoff-ledger").getAttribute("aria-pressed")).toBe("true");
-    expect(screen.getByTestId("storyworld-rea-status").textContent).toContain("foreshadow-payoff-ledger");
+    expect(screen.getByTestId("storyworld-rea-status").textContent).toContain("복선 회수");
 
     act(() => {
       useI18n.setState({ lang: "en" });
     });
-    expect(within(bar).getByRole("group", { name: "Checker Lens Presets" })).toBeTruthy();
-    expect(within(bar).getByRole("group", { name: "Canon Scope Presets" })).toBeTruthy();
+    expect(within(bar).getByRole("group", { name: "Check type" })).toBeTruthy();
+    expect(within(bar).getByRole("group", { name: "Story scope" })).toBeTruthy();
     expect(bar.textContent).not.toMatch(/[가-힣]/u);
     act(() => {
       useI18n.setState({ lang: "ko" });

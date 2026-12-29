@@ -89,14 +89,14 @@ export function ProductionProjectStatusStrip({
   ].filter(Boolean).join(", ");
 
   return (
-    <section aria-label={bt("프로젝트 현황", "Project status")} data-production-status-strip="" className="flex items-center justify-between gap-3">
+    <section aria-label={bt("프로젝트 현황", "Project status")} data-production-status-strip="" className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5">
       {empty ? (
         <span className="text-sm font-semibold text-fg-2">{bt("아직 등록된 작업이 없어요", "No tasks yet")}</span>
       ) : (
         <ProductionPickerSheet
           title={bt("지금 상황", "Where things stand")}
           triggerLabel={formatI18nTemplate(bt("지금 상황: {v0}", "Where things stand: {v0}"), { v0: summary })}
-          triggerClassName="flex min-h-12 min-w-0 items-center gap-2 rounded-lg text-fg outline-none focus-visible:ring-2 focus-visible:ring-accent"
+          triggerClassName="flex min-h-12 flex-wrap items-center gap-2 rounded-lg text-fg outline-none focus-visible:ring-2 focus-visible:ring-accent"
           trigger={(
             <>
               <span className="production-road" aria-hidden="true">
@@ -134,7 +134,7 @@ export function ProductionProjectStatusStrip({
         </ProductionPickerSheet>
       )}
       {showNextAction ? (
-        <Link className={buttonClass({ size: "sm", className: "min-h-11 shrink-0 gap-1.5" })} to={nextAction.href}>
+        <Link className={buttonClass({ size: "sm", className: "min-h-11 max-w-full gap-1.5 whitespace-normal text-center [word-break:keep-all]" })} to={nextAction.href}>
           {nextAction.label}
           <ArrowRight className="size-4" aria-hidden="true" />
         </Link>

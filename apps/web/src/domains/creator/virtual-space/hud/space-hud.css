@@ -1845,7 +1845,7 @@ button.space-status-chip { cursor: pointer; padding-right: 14px; font-weight: 70
   padding: 14px 26px 16px;
   border: 1px solid var(--space-border);
   border-radius: 18px;
-  background: var(--space-surface);
+  background: var(--space-surface-solid);
   box-shadow: var(--space-shadow);
   text-align: center;
   pointer-events: none;

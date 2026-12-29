@@ -705,9 +705,8 @@ describe("BG3D modal compositor boundary", () => {
   });
 
   it("준비가 끝나면 엔진 이름과 둘째 복귀 단추를 감추고 닫기 하나만 남긴다", () => {
-    const readinessState = deriveStudioBg3dReadinessState({
-      enginePhase: "ready", planStatus: "available", selectedBackend: "webgpu", hasModelRenderer: true, isRestoringScene: false,
-    });
+    const engine = { enginePhase: "ready", planStatus: "available", selectedBackend: "webgpu" } as const;
+    const readinessState = deriveStudioBg3dReadinessState({ ...engine, hasModelRenderer: true, isRestoringScene: false });
     expect(readinessState.phase).toBe("ready");
     renderModal(host({ readinessState }));
     const badge = screen.getByTestId("studio-bg3d-active-engine-badge");
@@ -716,6 +715,7 @@ describe("BG3D modal compositor boundary", () => {
     expect(screen.getAllByRole("button", { name: /^닫기$/ })).toHaveLength(1);
     fireEvent.click(screen.getByRole("button", { name: /정밀/ }));
     expect(badge.closest(".sr-only")).toBeNull();
+    expect(badge.closest("[data-bg3d-header-status-row]")?.className).toContain("max-sm:sr-only");
   });
 
   it("⋯에서 장면 템플릿을 열고, Esc와 바깥 누름은 편집기 대신 목록만 닫는다", () => {

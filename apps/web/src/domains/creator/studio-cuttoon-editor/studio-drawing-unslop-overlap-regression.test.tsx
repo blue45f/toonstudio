@@ -183,7 +183,7 @@ describe("Wave 46A · 드로잉 툴 UI/UX 겹침 해소 회귀 계약", () => {
   it("브러시 시트·오프라인 배지·모바일 독·미니 독·단축키 HUD가 safe-area와 계층화된 z-index를 지킨다", () => {
     const brushSheetSrc = readRepoFile("apps/web/src/domains/creator/brush/StudioBrushLibrarySheet.tsx");
     const offlineSrc = readRepoFile("apps/web/src/domains/creator/offline/StudioOfflinePanel.tsx");
-    const mobileDockSrc = readRepoFile("apps/web/src/domains/creator/StudioMobileEditingDock.tsx");
+    const selectionBar = readRepoFile("apps/web/src/domains/creator/workspace/StudioMobileSelectionBar.tsx");
     const quickBarSrc =
       readRepoFile("apps/web/src/domains/creator/studio-cuttoon-editor/StudioDrawingQuickErgonomicsBar.tsx")
       + "\n"
@@ -196,8 +196,10 @@ describe("Wave 46A · 드로잉 툴 UI/UX 겹침 해소 회귀 계약", () => {
     expect(brushSheetSrc).toContain("z-[65]");
     expect(brushSheetSrc).toContain("top-[max(3.25rem,calc(env(safe-area-inset-top)+3rem))]");
     expect(offlineSrc).toContain("right-[max(0.75rem,env(safe-area-inset-right))]");
-    expect(mobileDockSrc).toContain("overscroll-x-contain");
-    expect(mobileDockSrc).toContain("left-[max(0.5rem,env(safe-area-inset-left))]");
+    expect(selectionBar).toContain("grid-flow-col");
+    expect(selectionBar).not.toContain("overflow-x-auto");
+    expect(selectionBar).toContain("overscroll-contain");
+    expect(selectionBar).toContain("left-[max(0.5rem,env(safe-area-inset-left))]");
     expect(quickBarSrc).toContain("z-[45]");
     expect(quickBarSrc).toContain("env(safe-area-inset-bottom)");
     expect(shortcutHudSrc).toContain("--studio-canvas-bottom-inset");

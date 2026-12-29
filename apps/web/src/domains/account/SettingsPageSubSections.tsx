@@ -263,9 +263,7 @@ export function SettingsSearchPanel({
   advancedOpen,
   toggleAdvancedGroup,
   openAnchor,
-  focusOnOpen = false,
 }: {
-  readonly focusOnOpen?: boolean;
   readonly settingsQuery?: string;
   readonly setSettingsQuery?: (next: string) => void;
   readonly searchResults?: readonly SettingsSearchEntry[];
@@ -279,15 +277,6 @@ export function SettingsSearchPanel({
   const inputRef = useRef<HTMLInputElement>(null);
   const listRef = useRef<HTMLUListElement>(null);
   const composing = useRef(false);
-  useEffect(() => {
-    if (!focusOnOpen) return undefined;
-    // 더보기 목록이 닫히며 초점을 단추로 돌려준 뒤에 입력칸으로 옮긴다.
-    inputRef.current?.focus({ preventScroll: true });
-    const timer = window.setTimeout(() => {
-      if (document.activeElement !== inputRef.current) inputRef.current?.focus({ preventScroll: true });
-    }, 40);
-    return () => window.clearTimeout(timer);
-  }, [focusOnOpen]);
   const computedResults = useMemo<readonly SettingsSearchEntry[]>(() => {
     const query = settingsQuery.trim();
     if (!query) return [];
@@ -375,12 +364,12 @@ export function SettingsSearchPanel({
           {bi("위아래 방향키로 결과를 고르고 Enter로 이동해요. Esc로 검색어를 지워요.",
             "Choose a result with the arrow keys, press Enter to open it or Escape to clear.")}
         </span>
-        <p aria-live="polite" aria-atomic="true" className={searching ? "settings-finder-count" : "sr-only"}>
+        <div role="status" aria-live="polite" aria-atomic="true" className={searching ? "settings-finder-count" : "sr-only"}>
           {searching ? searchResults.length
             ? bi(`검색 결과 ${searchResults.length}개`, `Results: ${searchResults.length}`)
             : bi("찾는 설정이 없어요. 다른 단어로 검색해 보세요.", "No matching settings. Try another word.")
             : null}
-        </p>
+        </div>
         {searching && searchResults.length > 0 && (
           <ul ref={listRef} id="settings-search-results" aria-label={bi("설정 검색 결과", "Settings search results")}>
             {searchResults.map((entry) => {

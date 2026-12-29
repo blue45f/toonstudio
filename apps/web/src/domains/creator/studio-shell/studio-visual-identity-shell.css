@@ -43,12 +43,29 @@
   transition-property: border-color, transform;
 }
 
+/* 8개를 나란히 놓을 수 없는 폭에서는 보기 교정만 오른쪽 아래 줄에 둔다. */
+@media (width < 23.375rem) {
+  [data-studio-focus-pinned="true"],
+  [data-studio-focus-pinned="true"] > div { gap: 0; }
+}
+@media (20rem <= width < 22.5rem) {
+  [data-studio-focus-pinned="true"] { overflow: visible; }
+  [data-studio-focus-pinned="true"] [data-studio-focus-proof-trigger="true"] {
+    position: absolute;
+    inset-inline-end: 0.5rem;
+    inset-block-start: calc(100% + 0.5rem);
+    background: var(--color-panel);
+    border-color: var(--color-line-strong);
+  }
+}
+
 /* 상단 메뉴바는 44px 단일 컨텍스트 바 높이와 z-index < 80 계약을 지킨다. */
 /* 전체 화면 3D 배경·캐릭터·브러시 작업실(및 로딩 게이트)이 열린 동안 뒤에 깔린 2D 셸과 부유 크롬의 겹침 노출을 차단한다. */
 body:has(
   > [data-studio-bg3d-workspace]:not([hidden]),
   [data-testid="studio-bg3d-startup-gate"]:not([hidden]),
   [data-studio-3d-loading-gate="true"]:not([hidden]),
+  [data-studio-character-graphics-recovery="true"]:not([hidden]),
   [data-studio-vrm-dialog="true"]:not([hidden]),
   [data-studio-mannequin-dialog]:not([hidden]),
   > [data-character-shaper="true"]:not([hidden]),
@@ -61,6 +78,7 @@ body:has(
   [data-studio-shell-view-options="true"],
   [data-studio-shell-view-options-panel="true"],
   [data-studio-mobile-full-edit-notice="true"],
+  [data-studio-mobile-thumb-arc="true"],
   [data-studio-shell-floating-target],
   [data-studio-operation-sync-placement="floating"],
   [data-studio-draft-save-placement="floating"],
@@ -497,7 +515,9 @@ body:has(
 
 /* 집중 캔버스 기본 모드: 단일 44px 상단 바만 남기고 보조 레일·패널·하단 서랍을 숨겨 캔버스 면적 90% 이상을 확보한다. */
 :root[data-studio-canvas-focus-mode="focus"] #studio-app-shell[data-studio-editor="true"] {
-  padding-top: 44px;
+  --studio-focus-toolbar-height: 44px;
+  --studio-selection-inset: env(safe-area-inset-bottom, 0px);
+  padding-top: var(--studio-focus-toolbar-height);
 }
 
 :root[data-studio-canvas-focus-mode="focus"] :is(
@@ -596,4 +616,12 @@ body:has(
   :where([data-studio-editor="true"], [data-studio-canvas-focus-bar="true"], [data-studio-canvas-focus-return-mobile="true"], [data-studio-beta-notice="true"]) :where(button, a, input, select, textarea, [role="button"]) {
     border: 1px solid ButtonText !important;
   }
+}
+
+/* 집중 화면의 아래쪽은 선택 도구가 사용한다. 전체 도구에서는 하단 도크까지 비운다. */
+:root:not([data-studio-canvas-focus-mode="focus"]) body:has(:is([data-studio-mobile-selection-actions], [data-studio-mobile-fill-bar])) [data-studio-mobile-thumb-arc] {
+  bottom: calc(max(var(--studio-canvas-bottom-inset, 4.5rem), var(--studio-mobile-dock-measured-height, 4rem)) + env(safe-area-inset-bottom, 0px) + 5rem);
+}
+body:has([data-studio-selection-more][aria-expanded="true"]) [data-studio-mobile-thumb-arc] {
+  visibility: hidden;
 }

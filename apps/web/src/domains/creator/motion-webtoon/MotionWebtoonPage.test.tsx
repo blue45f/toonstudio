@@ -82,7 +82,7 @@ describe("MotionWebtoonPage", () => {
     saveMotionEpisode(makeEpisode("ep-last", "마지막 회차"));
     window.localStorage.setItem("toonstudio:motion-webtoon:last-episode-id", "ep-last");
     render(<MotionWebtoonPage />);
-    expect(screen.queryByText("마지막으로 작업하던 회차를 이어서 열어요.")).toBeTruthy();
+    expect(screen.getByTestId("motion-episode-save-status").textContent).toBe("이어서 열었어요");
   });
 
   it("저장된 회차가 없으면 새 회차로 시작한다", () => {
@@ -144,8 +144,7 @@ describe("MotionWebtoonPage", () => {
       expect(screen.getByTestId("mw-export-custom-bgm-badge").textContent).toContain("new-session.wav");
 
       // 에디터 내부에서 새 샘플 회차로 바꿔도 이미 적용한 BGM을 이어받지 않는다.
-      fireEvent.keyDown(screen.getByRole("button", { name: "더보기" }), { key: "Enter" });
-      fireEvent.click(screen.getByRole("menuitem", { name: "샘플 컷 열기" }));
+      fireEvent.click(screen.getByRole("button", { name: "샘플 3컷 자동 연출" }));
       expect((screen.getByPlaceholderText("회차 제목") as HTMLInputElement).value).toBe("샘플 회차");
       expect(screen.queryByTestId("motion-flow-music-receipt")).toBeNull();
       expect(screen.queryByTestId("mw-export-custom-bgm-badge")).toBeNull();

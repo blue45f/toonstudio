@@ -541,7 +541,7 @@ describe("StudioCharacterShaperDialog shell", () => {
     const { h } = renderDialog({ width: 390 });
     expect(screen.getByTestId("viewport").dataset).toMatchObject({ presentation: "shaper", stillPreview: "true" });
     const selector = screen.getByRole("combobox", { name: "부위·방향 확대 검사" });
-    expect(selector.querySelectorAll("option")).toHaveLength(10);
+    expect(selector.querySelectorAll("option")).toHaveLength(12);
     fireEvent.change(selector, { target: { value: "inspectRightHand" } });
     expect(h.setActiveCameraId).toHaveBeenCalledWith("inspectRightHand");
     expect(h.handleViewReset).not.toHaveBeenCalled();

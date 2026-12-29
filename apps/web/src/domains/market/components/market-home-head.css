@@ -37,6 +37,14 @@
   gap: 0.5rem;
 }
 
+.market-home-head__tools .more-menu__trigger { border: 1px solid var(--color-line-strong); border-radius: 0.75rem; }
+.market-home-head:has(.market-home-head__marks) .market-home-head__filter[data-named] { border-color: var(--color-accent); color: var(--color-accent); }
+@media (width < 24rem) {
+  .market-home-head__tools { gap: 0.375rem; }
+  .market-home-head__tools .market-home-head__filter[data-named] { padding-inline: 0.625rem; gap: 0.25rem; }
+  .market-home-head__title { font-size: 1.5rem; }
+}
+
 /* 소개·소리·숫자는 ⋯에서 연다. 판이 열린 동안의 닫기 단추는 판 위 오른쪽에 둔다. */
 .market-home-head > .page-extras__trigger { position: static; justify-self: end; }
 .market-home-head > .page-extras__panel { margin-block-start: 0; }

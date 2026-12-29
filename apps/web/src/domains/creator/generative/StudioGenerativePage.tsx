@@ -8,6 +8,7 @@ import { useUserAi } from "@/shared/ai/user-ai-store";
 import { Container } from "@/shared/components/section";
 import { PageExtra } from "@/shared/components/scene/PageExtras";
 import { SceneHead } from "@/shared/components/scene/SceneHead";
+import type { SceneId } from "@/shared/components/scene/scene-media";
 import { SceneSwitch } from "@/shared/components/scene/SceneSwitch";
 import { SiteArtSurfaceSpotlight } from "@/shared/components/site-experience/SiteArtSurfaceSpotlight";
 import { copyText } from "@/shared/lib/copy-text";
@@ -98,6 +99,13 @@ function download(blob: Blob, name: string): void {
 
 type MediaToolPanel = "provider" | "motion" | "edit";
 const FOLD_SUMMARY = "flex min-h-12 cursor-pointer items-center text-base font-bold text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
+const WORKSPACE_ART: Record<GenerativeWorkspace, SceneId> = {
+  layers: "draw",
+  images: "tophat",
+  tools: "brushes",
+  media: "zoetrope",
+  creative: "desk",
+};
 const WORKSPACE_ICONS: Readonly<Record<GenerativeWorkspace, LucideIcon>> = {
   layers: Brush,
   images: ImageIcon,
@@ -327,24 +335,12 @@ export function StudioGenerativePage() {
 
   return (
     <div data-ai-hub="generate" className="min-w-0 break-keep">
-      <Container size="wide" className="space-y-6 py-7 sm:space-y-8 sm:py-10">
+      <Container size="wide" className={workspace === "layers" ? "space-y-3 py-4 sm:space-y-4" : "space-y-6 py-7 sm:space-y-8 sm:py-10"}>
         <div ref={switchRef}>
           <SceneHead
             scene="tophat"
-            size="strip"
+            size={workspace === "layers" ? "compact" : "strip"}
             title={bt("그림에서 영상까지", "From artwork to motion")}
-            corner={
-              <SceneSwitch
-                label={bt("만들기 방식", "Creation workspace")}
-                items={WORKSPACES.map((value) => ({
-                  id: value,
-                  label: workspaceLabels[value],
-                  icon: WORKSPACE_ICONS[value],
-                  active: workspace === value,
-                  onSelect: () => selectWorkspace(value),
-                }))}
-              />
-            }
             moreLabel={bt("더보기", "More")}
             more={[
               { id: "script", label: bt("대본으로 영상 만들기", "Create motion from a script"), icon: Network, to: "/studio/motion-webtoon#scenario-node-studio" },
@@ -352,7 +348,19 @@ export function StudioGenerativePage() {
               { id: "csv", label: bt("작업·모드 현황 CSV", "Export lab status CSV"), icon: Download, onSelect: exportGenerativeCsv },
               ...surfaceItems,
             ]}
-          />
+          >
+            <SceneSwitch
+              label={bt("만들기 방식", "Creation workspace")}
+              items={WORKSPACES.map((value) => ({
+                id: value,
+                label: workspaceLabels[value],
+                icon: WORKSPACE_ICONS[value],
+                scene: WORKSPACE_ART[value],
+                active: workspace === value,
+                onSelect: () => selectWorkspace(value),
+              }))}
+            />
+          </SceneHead>
         </div>
 
         <GenerativeStageVisualStrip />

@@ -69,6 +69,7 @@ import "./localization/studio-panel-labels-i18n";
 
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import { useT } from "@/shared/lib/i18n";
+import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
 import { studioCanOpenAuxiliaryWindow } from "@/platform/browser/in-app-browser";
 import Link from "@/shared/navigation/router-link";
@@ -186,6 +187,7 @@ export function StudioToolsCompanionPage({ channelFactory }: StudioToolsCompanio
   const location = useLocation();
   const effectiveSearch = location.search;
   const t = useT();
+  const bt = useBilingual("StudioToolsCompanionPage");
   const sessionId = parseStudioCompanionSessionId(effectiveSearch);
   const surface = parseStudioCompanionSurface(effectiveSearch);
   const documentScope = parseStudioCompanionDocumentScope(effectiveSearch);
@@ -283,15 +285,7 @@ export function StudioToolsCompanionPage({ channelFactory }: StudioToolsCompanio
   const [screenPlacementStatus, setScreenPlacementStatus] = useState<ScreenPlacementStatus | null>(null);
   const [lastError, setLastError] = useState<string | null>(null);
   const interactionReady = connected && targetPrimaryInstanceId !== null;
-  /**
-   * 이 창을 벗어날 방법이 환경마다 다르다.
-   *
-   * 보조 창을 열 수 있는 브라우저에서 이 페이지는 보통 기본 스튜디오가 띄운 팝업이라,
-   * 사용자는 창을 닫으면 된다 — 거기에 같은 탭 `/studio` 링크를 놓으면 도구 창이 두 번째
-   * 편집기로 바뀌어 버린다. 반대로 인앱 브라우저(카카오톡·인스타그램)에서 공유 링크를 타고
-   * 이 주소로 들어오면 창 크롬도 주소창도 뒤로 가기도 없어서, 화면 안 링크가 유일한 문이다.
-   * 그래서 탈출구는 팝업을 못 여는 환경에서만 내보내고, 재연결 링크도 같은 신호로 target 을 고른다.
-   */
+  // 도구 팝업은 그대로 두고, 새 창을 열 수 없는 인앱 브라우저에서만 현재 탭을 옮긴다.
   const canOpenAuxiliaryWindow = studioCanOpenAuxiliaryWindow();
   const reconnectTargetProps = canOpenAuxiliaryWindow
     ? ({ rel: "noopener noreferrer", target: "_blank" } as const)
@@ -599,29 +593,8 @@ export function StudioToolsCompanionPage({ channelFactory }: StudioToolsCompanio
     channelRef.current = null;
     clearReviewState();
 
-    if (!sessionId) {
+    if (!sessionId || !surface || companionDocumentScopeKey === null) {
       companionInstanceIdRef.current = null;
-      setLastError(localizeText(
-        t,
-        "유효한 분리 세션이 없어요. 기본 스튜디오에서 도구 창을 다시 열어 주세요.",
-        "studio.toolsCompanion.error.invalidSession"
-      ));
-      return;
-    }
-    if (!surface) {
-      companionInstanceIdRef.current = null;
-      setLastError(localizeText(
-        t,
-        "유효한 컴패니언 보기 모드가 없어요. 기본 스튜디오에서 창을 다시 열어 주세요.",
-        "studio.toolsCompanion.error.invalidSurface"
-      ));
-      return;
-    }
-    if (companionDocumentScopeKey === null) {
-      companionInstanceIdRef.current = null;
-      setLastError(
-        "유효한 작품 범위가 없어요. 기본 스튜디오에서 도구 창을 다시 열어 주세요.",
-      );
       return;
     }
 
@@ -1383,6 +1356,69 @@ export function StudioToolsCompanionPage({ channelFactory }: StudioToolsCompanio
     });
   }
 
+  const screenPlacementControl = (
+    <button
+      type="button"
+      disabled={screenPlacementBusy || browserTab}
+      aria-busy={screenPlacementBusy}
+      aria-label={screenPlacementBusy
+        ? t("studio.toolsCompanion.layoutSettings.moveBusy")
+        : t("studio.toolsCompanion.layoutSettings.moveToAnotherScreen")
+      }
+      title={t("studio.toolsCompanion.layoutSettings.moveToAnotherScreen")}
+      onClick={() => void moveToAnotherScreen()}
+      className="grid size-11 shrink-0 place-items-center rounded-xl border border-line bg-card text-fg-2 outline-none transition-colors motion-reduce:transition-none hover:bg-raised focus-visible:ring-2 focus-visible:ring-accent/35 disabled:cursor-wait disabled:opacity-60"
+    >
+      {screenPlacementBusy
+        ? <LoaderCircle className="size-4 motion-safe:animate-spin motion-reduce:animate-none" aria-hidden />
+        : <MonitorUp className="size-4" aria-hidden />}
+    </button>
+  );
+  const placementSucceeded = screenPlacementStatus?.kind === "requested" || screenPlacementStatus?.kind === "restored";
+  const placementNotice = screenPlacementStatus ? (
+    <p
+      role={placementSucceeded || screenPlacementBusy ? "status" : "alert"}
+      aria-live={placementSucceeded || screenPlacementBusy ? "polite" : undefined}
+      className={cn(
+        "rounded-xl border px-3 py-2 text-xs",
+        placementSucceeded
+          ? "border-good/35 bg-good/10 text-good"
+          : screenPlacementStatus.kind === "requesting"
+            ? "border-line bg-card text-fg-2"
+            : "border-warn/35 bg-warn/10 text-warn",
+      )}
+    >
+      {screenPlacementStatus.text}
+    </p>
+  ) : null;
+
+  if (!sessionId || !surface || companionDocumentScopeKey === null) {
+    const reason = !sessionId
+      ? localizeText(t, "유효한 분리 세션이 없어요. 기본 스튜디오에서 도구 창을 다시 열어 주세요.", "studio.toolsCompanion.error.invalidSession")
+      : !surface
+        ? localizeText(t, "유효한 컴패니언 보기 모드가 없어요. 기본 스튜디오에서 창을 다시 열어 주세요.", "studio.toolsCompanion.error.invalidSurface")
+        : bt("유효한 작품 범위가 없어요. 기본 스튜디오에서 도구 창을 다시 열어 주세요.", "No valid work was selected. Reopen the tools window from the main studio.");
+    return (
+      <section data-testid="studio-tools-companion-root" data-companion-surface={effectiveSurface}
+        className="mx-auto grid w-full max-w-lg gap-4 px-5 py-6 text-fg [word-break:keep-all] sm:py-12">
+        <img src="/brand/ink-tide/scenes/devices-small.webp" alt="" width={640} height={360}
+          className="aspect-video w-full rounded-xl object-cover" />
+        <h1 className="text-2xl font-semibold">{bt("스튜디오 보조 창", "Studio companion")}</h1>
+        <p role="alert" className="text-sm leading-6 text-fg-2">{reason}</p>
+        <div className="flex flex-wrap items-center gap-2">
+          <a href="/studio" {...reconnectTargetProps} data-studio-route-exit="editor"
+            className={cn(buttonClass(), "min-h-11 whitespace-normal")}>
+            <MonitorSmartphone size={18} aria-hidden />
+            {localizeText(t, "Studio 편집기 열기", "studio.toolsCompanion.exit.editor")}
+          </a>
+          {!browserTab && typeof window !== "undefined" && typeof (window as WindowWithScreenDetails).getScreenDetails === "function"
+            ? screenPlacementControl : null}
+        </div>
+        {placementNotice}
+      </section>
+    );
+  }
+
   return (
     <div
       data-testid="studio-tools-companion-root"
@@ -1460,22 +1496,7 @@ export function StudioToolsCompanionPage({ channelFactory }: StudioToolsCompanio
               ? <EyeOff className="size-4" aria-hidden />
               : <Eye className="size-4" aria-hidden />}
           </button>
-          <button
-            type="button"
-            disabled={screenPlacementBusy || browserTab}
-            aria-busy={screenPlacementBusy}
-            aria-label={screenPlacementBusy
-              ? t("studio.toolsCompanion.layoutSettings.moveBusy")
-              : t("studio.toolsCompanion.layoutSettings.moveToAnotherScreen")
-            }
-            title={t("studio.toolsCompanion.layoutSettings.moveToAnotherScreen")}
-            onClick={() => void moveToAnotherScreen()}
-            className="grid size-11 shrink-0 place-items-center rounded-xl border border-line bg-card text-fg-2 outline-none transition-colors motion-reduce:transition-none hover:bg-raised focus-visible:ring-2 focus-visible:ring-accent/35 disabled:cursor-wait disabled:opacity-60"
-          >
-            {screenPlacementBusy
-              ? <LoaderCircle className="size-4 motion-safe:animate-spin motion-reduce:animate-none" aria-hidden />
-              : <MonitorUp className="size-4" aria-hidden />}
-          </button>
+          {screenPlacementControl}
         </div>
         {effectiveSurface === "workspace" ? (
           <div
@@ -1517,18 +1538,7 @@ export function StudioToolsCompanionPage({ channelFactory }: StudioToolsCompanio
             {lastError}
           </p>
         ) : null}
-        {/*
-          막다른 상태의 문.
-
-          처음에는 `lastError` 안에만 뒀는데, 그러면 실제로 갇히는 경우를 놓친다. 세션 ID 가
-          형식상 유효하면 BroadcastChannel 생성이 성공해서 `lastError` 는 계속 null 이고,
-          기본 탭이 하나도 응답하지 않아도 `expirePrimary` 는 `connected` 만 내린다 — 에러가
-          영원히 없는 채로 연결만 안 되는 상태다. 그래서 조건은 에러가 아니라 `interactionReady` 다.
-
-          팝업을 열 수 있는 환경에서는 내보내지 않는다. 거기서 이 페이지는 기본 스튜디오가 띄운
-          팝업이라 사용자는 창을 닫으면 되고, 같은 탭 이동은 도구 창을 두 번째 편집기로 바꿔
-          버린다. 문이 필요한 쪽은 창 크롬도 주소창도 없는 인앱 브라우저다.
-        */}
+        {/* 세션이 유효해도 기본 탭이 응답하지 않을 수 있어 연결 상태로 판단한다. */}
         {!interactionReady && !canOpenAuxiliaryWindow ? (
           <div className="shrink-0 rounded-xl border border-line/70 bg-card/55 px-3 py-2.5">
             <p className="text-xs text-fg-2">
@@ -1547,30 +1557,7 @@ export function StudioToolsCompanionPage({ channelFactory }: StudioToolsCompanio
             </Link>
           </div>
         ) : null}
-        {screenPlacementStatus ? (
-          <p
-            role={screenPlacementStatus.kind === "requesting"
-              || screenPlacementStatus.kind === "requested"
-              || screenPlacementStatus.kind === "restored"
-              ? "status"
-              : "alert"}
-            aria-live={screenPlacementStatus.kind === "requesting"
-              || screenPlacementStatus.kind === "requested"
-              || screenPlacementStatus.kind === "restored"
-              ? "polite"
-              : undefined}
-            className={cn(
-              "rounded-xl border px-3 py-2 text-xs",
-              screenPlacementStatus.kind === "requested" || screenPlacementStatus.kind === "restored"
-                ? "border-good/35 bg-good/10 text-good"
-                : screenPlacementStatus.kind === "requesting"
-                  ? "border-line bg-card text-fg-2"
-                  : "border-warn/35 bg-warn/10 text-warn"
-            )}
-          >
-            {screenPlacementStatus.text}
-          </p>
-        ) : null}
+        {placementNotice}
         {!interactionReady && sessionId && dedicatedLayout ? (
           <a
             href={studioCompanionPrimaryUrl(
@@ -1624,7 +1611,7 @@ export function StudioToolsCompanionPage({ channelFactory }: StudioToolsCompanio
                       aria-pressed={active}
                       onClick={() => sendCommand(tool)}
                       className={cn(
-                        "min-h-11 rounded-xl border px-3 py-2.5 text-left text-[0.78rem] font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-50",
+                        "min-h-11 rounded-xl border px-3 py-2.5 text-left text-[0.78rem] font-semibold transition-colors disabled:cursor-not-allowed disabled:border-dashed disabled:bg-raised disabled:text-(--color-disabled-fg)",
                         active
                           ? "border-accent/50 bg-accent-soft text-fg ring-1 ring-accent/25"
                           : "border-line/60 bg-card text-fg-2 hover:bg-raised"
@@ -1650,7 +1637,7 @@ export function StudioToolsCompanionPage({ channelFactory }: StudioToolsCompanio
                   type="button"
                   disabled={!interactionReady}
                   onClick={() => sendCommand("focus-primary")}
-                className={cn(buttonClass({ size: "sm", variant: "outline" }), "min-h-11 justify-start gap-2")}
+                className={buttonClass({ size: "sm", variant: "outline", className: "min-h-11 justify-start disabled:opacity-100 disabled:border-dashed" })}
               >
                 <Focus className="size-3.5" aria-hidden />
                 {t("studio.toolsCompanion.surfaceTools.focusPrimary")}
@@ -1659,7 +1646,7 @@ export function StudioToolsCompanionPage({ channelFactory }: StudioToolsCompanio
                   type="button"
                   disabled={!interactionReady}
                   onClick={() => sendCommand("toggle-canvas-only")}
-                className={cn(buttonClass({ size: "sm", variant: "quiet" }), "min-h-11 justify-start gap-2")}
+                className={buttonClass({ size: "sm", variant: "quiet", className: "min-h-11 justify-start disabled:opacity-100" })}
               >
                 <Layers className="size-3.5" aria-hidden />
                 {t("studio.toolsCompanion.surfaceTools.toggleCanvas")}

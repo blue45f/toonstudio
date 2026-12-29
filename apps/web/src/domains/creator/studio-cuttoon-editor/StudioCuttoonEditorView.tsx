@@ -534,7 +534,7 @@ function StudioCuttoonEditorViewContent(s: StudioCuttoonEditorViewSession) {
       style={
         mobileImmersive
           ? {
-              paddingTop: "env(safe-area-inset-top)",
+              paddingTop: "calc(env(safe-area-inset-top, 0px) + var(--studio-focus-toolbar-height, 0px))",
               paddingLeft: "env(safe-area-inset-left)",
               paddingRight: "env(safe-area-inset-right)",
             }

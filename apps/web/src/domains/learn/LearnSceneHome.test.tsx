@@ -125,6 +125,7 @@ describe("/learn 장면 첫 화면", () => {
   it("학습 메뉴·탭 허브·주소 복사·CSV·기록 지우기는 모두 ⋯ 한 번으로 닿는다", () => {
     mount();
     openMenu("더보기");
+    expect([...document.querySelectorAll(".more-menu__group")].map((head) => head.textContent)).toEqual(["오늘의 학습", "배우기", "실습·참고", "내 학습"]);
     const href = (name: string | RegExp) => screen.getByRole("menuitem", { name }).getAttribute("href");
     expect(href("학습 설정")).toBe("/learn?view=today#learn-plan");
     expect(href("강좌 찾기")).toBe("/learn?view=library");

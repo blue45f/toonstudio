@@ -1,5 +1,4 @@
 import type { Dispatch, MutableRefObject, RefObject, SetStateAction } from "react";
-import type { StudioBrushCatalogPlacement } from "../brush/StudioBrushLibrarySheet";
 import type { StudioSavedBrush } from "../brush/studio-brush-library";
 import { collectStudioBrushR8GrainSources } from "../brush/studio-brush-r8-grain-hydrator";
 import { collectStudioFilterMaskSurfaceIds } from "../filter/studio-filter-mask-surface-projection";
@@ -21,11 +20,6 @@ import { STUDIO_BRUSH_LIBRARY_CHANGED_EVENT } from "../brush/studio-brush-librar
 import type { PendingBrushDelete } from "../project/page-editor-ui-contracts";
 import { studioTimelineClockMs } from "../project/page-shell-runtime";
 import type { PageState } from "../project/page-state";
-
-export interface StudioBrushCatalogSessionState {
-  placement: StudioBrushCatalogPlacement;
-  trigger: HTMLButtonElement;
-}
 
 export function runStudioSavedBrushesHydrationEffect({
   brushProjectionGenerationRef, productBrushRepository, setSavedBrushes, setError, openFailedMessage,

@@ -3,6 +3,8 @@ import { expect, test } from "@playwright/test";
 
 import { STUDIO_BETA_NOTICE_REVISION, STUDIO_BETA_NOTICE_STORAGE_KEY } from "../apps/web/src/domains/creator/workspace/beta-notice-storage";
 
+import { expectReadableControl } from "./helpers/expect-readable-control";
+
 import type { Page } from "@playwright/test";
 
 const ROOT = '[data-character-shaper="true"]';
@@ -83,20 +85,28 @@ for (const theme of ["dark", "light", "contrast"]) {
   test(`테마 ${theme}에서 편집 패널과 글자 대비를 검증한다`, async ({ page }, info) => {
     const errors: string[] = [];
     page.on("pageerror", (error) => errors.push(error.message));
+    await page.addInitScript((preference) => {
+      localStorage.setItem("toonstudio-theme", JSON.stringify({ state: { preference, studioPreference: "inherit" }, version: 0 }));
+    }, theme);
     await openCharacter(page);
     const root = page.locator(ROOT);
     await page.mouse.move(720, 920);
-    await page.evaluate((value) => {
-      document.documentElement.dataset.theme = value === "light" ? "light" : "dark";
-      document.documentElement.dataset.designTheme = value;
-      document.documentElement.dataset.contrast = value === "contrast" ? "more" : "normal";
-    }, theme);
+    await expect(page.locator("html")).toHaveAttribute("data-design-theme", theme);
     await assertContained(page);
     await expect(root.getByRole("button", { name: "캔버스에 추가", exact: true })).toBeEnabled({ timeout: 90_000 });
-    await expect(root.locator("[data-character-reference-controls]")).toHaveCSS("background-color",
-      theme === "light" ? "rgb(246, 246, 251)" : "rgb(38, 41, 50)");
-    await expect(root.getByRole("heading", { name: "3D 캐릭터 작업실", exact: true })).toHaveCSS("color",
-      theme === "light" ? "rgb(35, 33, 50)" : "rgb(245, 244, 250)");
+    const palette = await page.evaluate(() => {
+      const tokens = getComputedStyle(document.documentElement);
+      const sample = document.createElement("span").style;
+      sample.backgroundColor = tokens.getPropertyValue("--ui-palette-panel");
+      sample.color = tokens.getPropertyValue("--ui-palette-fg");
+      return { panel: sample.backgroundColor, text: sample.color };
+    });
+    const header = root.locator("[data-character-shaper-summary]");
+    const heading = header.getByRole("heading", { name: "3D 캐릭터 작업실", exact: true });
+    await expect(root.locator("[data-character-reference-controls]")).toHaveCSS("background-color", palette.panel);
+    await expect(heading).toHaveCSS("color", palette.text);
+    await expect(header).toHaveCSS("color", palette.text);
+    await expectReadableControl(header);
     const accessibility = await new AxeBuilder({ page }).include(ROOT).withRules(["color-contrast"]).analyze();
     expect(accessibility.violations).toEqual([]);
     const path = info.outputPath(`character-desktop-${theme}.png`);

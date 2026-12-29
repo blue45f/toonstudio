@@ -1,5 +1,5 @@
 import { ArrowRight, CameraOff, Check, House, KeyRound, Lock, MicOff, Network, ShieldCheck, SlidersHorizontal, UserRound } from "lucide-react";
-import { Suspense, useState, type ReactNode } from "react";
+import { Suspense, useId, useState, type ReactNode } from "react";
 
 import Link from "@/shared/navigation/router-link";
 import type { MoreItem } from "@/shared/components/scene/MoreMenu";
@@ -118,6 +118,7 @@ export function StudioVirtualSpaceEntryLobby({
   const selectedCharacter = characterSelected && sourceCharacter ? studioCharacterSkinForArtStyle(sourceCharacter, artStyle) : null;
   const nicknameInvalid = nickname.length > 0 && !normalizedNickname;
   const canEnter = characterSelected && Boolean(normalizedNickname) && !accessBlocked;
+  const entryStatusId = useId();
   const [advancedOpen, setAdvancedOpen] = useState(false);
   // 목록에서 손을 올린 캐릭터를 무대에 먼저 세워 본다. 고르는 것은 누를 때뿐이다.
   const [previewIndex, setPreviewIndex] = useState<number | null>(null);
@@ -312,10 +313,26 @@ export function StudioVirtualSpaceEntryLobby({
         </div> : null}
 
         <div className="space-lobby__actions">
-          {onboarding ? null : <Link href={backHref} className={buttonClass({ variant: "outline" })}>{resolvedBackLabel}</Link>}
-          {resumeAvailable ? null : <button type="button" className={buttonClass()} disabled={!canEnter} onClick={onEnter}>{enterLabel}</button>}
+          {onboarding ? (
+            <span id={entryStatusId} role={!canEnter ? "status" : undefined} className="space-lobby__entry-status">
+              {selectedCharacter && normalizedNickname && (
+                <span className="space-lobby__entry-portrait" aria-hidden="true">
+                  <StudioVirtualCharacterPortrait skin={selectedCharacter} crop="bust" />
+                </span>
+              )}
+              <span>{!normalizedNickname
+                ? bt("닉네임을 입력하세요", "Enter a nickname")
+                : !selectedCharacter
+                  ? bt("캐릭터를 골라 주세요", "Choose a character")
+                  : bt(selectedCharacter.labelKo, selectedCharacter.labelEn)}</span>
+            </span>
+          ) : <Link href={backHref} className={buttonClass({ variant: "outline" })}>{resolvedBackLabel}</Link>}
+          {resumeAvailable ? null : (
+            <button type="button" className={buttonClass()} disabled={!canEnter} onClick={onEnter}
+              aria-describedby={onboarding ? entryStatusId : undefined}>{enterLabel}</button>
+          )}
         </div>
-        <p className={onboarding ? "sr-only" : "space-lobby__note"} role={!canEnter ? "status" : undefined}>{note}</p>
+        <p className={onboarding ? "sr-only" : "space-lobby__note"} role={!onboarding && !canEnter ? "status" : undefined}>{note}</p>
         {/* 입장 액션 바로 아래에 출처·라이선스 표면을 두어 작은 화면에서도 선택하고 입장 버튼이 가려지지 않게 한다. */}
         {!guestMode ? <StudioLpcCreditsNotice /> : null}
 

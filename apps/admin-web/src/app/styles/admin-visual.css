@@ -1,7 +1,4 @@
-/* ToonStudio admin visual identity v2 — cinematic operations console.
-   중립 표면·전경·경계는 전역 의미 토큰(@theme)을 그대로 상속한다 — 관리자 셸이
-   자체 팔레트로 테마(라이트/다크·고대비)를 우회하지 않는다. 관리자 전용 색은
-   그룹 장면 아트와 짝을 이루는 --admin-accent 분류 코딩뿐이다. */
+/* 메뉴와 조회 안내의 강조색은 관리자 테마와 운영체제의 고대비 설정을 따른다. */
 .admin-embedded-legacy > :first-child {
   width: 100%;
   max-width: none !important;
@@ -81,30 +78,29 @@
   position: relative;
   display: grid;
   place-items: center;
-  width: 36px;
-  height: 36px;
+  width: 24px;
+  height: 24px;
   flex: none;
-  overflow: hidden;
-  border: 1px solid var(--color-line);
-  border-radius: 10px;
-  background: var(--color-card);
 }
 .admin-nav-art {
-  display: none;
+  position: absolute;
+  inset: -4px;
+  border-radius: 6px;
 }
 [data-admin-route-entry] {
   min-height: 48px;
-  border-radius: 12px;
+  border-radius: 8px;
   padding-block: 6px;
 }
 [data-admin-route-entry][aria-current="page"] {
-  border-color: color-mix(in oklch, var(--color-accent) 45%, var(--color-line));
-  background: color-mix(in oklch, var(--color-accent) 12%, var(--color-card));
-  box-shadow: inset 3px 0 0 0 var(--color-accent);
+  border-color: transparent;
+  background: color-mix(in oklch, var(--color-accent) 10%, var(--color-panel));
+  box-shadow: inset 3px 0 0 var(--color-accent);
 }
-[data-admin-route-entry][aria-current="page"] .admin-nav-visual {
-  border-color: color-mix(in oklch, var(--color-accent) 55%, var(--color-line));
-  background: color-mix(in oklch, var(--color-accent) 16%, var(--color-card));
+[data-admin-route-entry][aria-current="page"] .admin-nav-art { background: var(--color-accent-soft); }
+:is([data-admin-mobile-navigation], [data-admin-shell]) :is(a, button, summary):focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
 }
 #main-content:has([data-admin-notice="true"]):not(:has([data-admin-shell="true"])) {
   min-height: 100dvh;
@@ -118,86 +114,43 @@
 }
 [data-admin-notice="true"] {
   display: grid;
-  grid-template-columns: minmax(220px, .82fr) minmax(300px, 1.18fr);
-  max-width: 820px;
-  min-height: 280px;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: start;
+  gap: 16px;
+  max-width: 42rem;
   margin-inline: auto;
-  padding: 0 !important;
-  overflow: hidden;
-  border-color: var(--color-line-strong) !important;
-  border-radius: 24px !important;
-  background: var(--color-card) !important;
-  box-shadow: 0 18px 48px color-mix(in oklch, var(--color-fg) 10%, transparent);
+  padding: clamp(16px, 3vw, 32px);
+  word-break: keep-all;
+  overflow-wrap: anywhere;
 }
 .admin-notice-visual {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  justify-content: flex-end;
-  gap: 12px;
-  min-height: 260px;
-  padding: 28px;
-  color: var(--color-fg);
-  border-right: 1px solid var(--color-line);
-  background: linear-gradient(
-    160deg,
-    color-mix(in oklch, var(--color-accent) 12%, var(--color-panel)),
-    var(--color-panel)
-  );
-  overflow: hidden;
-  font: 700 11px/1.3 var(--font-display);
-  letter-spacing: .08em;
-}
-.admin-notice-emblem {
-  position: relative;
   display: grid;
   place-items: center;
-  width: 52px;
-  height: 52px;
-  border: 1px solid color-mix(in oklch, var(--color-accent) 35%, var(--color-line));
-  border-radius: 16px;
-  background: color-mix(in oklch, var(--color-accent) 16%, var(--color-card));
+  width: 44px;
+  height: 44px;
+  border-radius: 10px;
+  background: var(--color-accent-soft);
   color: var(--color-accent);
 }
 .admin-notice-copy {
   display: flex;
   flex-direction: column;
-  justify-content: center;
-  padding: 32px 36px;
+  align-items: flex-start;
 }
 .admin-notice-kicker {
-  margin: 0 0 10px;
+  margin-bottom: 6px;
   color: var(--color-accent);
-  font: 700 11px/1.2 var(--font-display);
-  letter-spacing: .08em;
+  font-weight: 600;
+  font-size: .8125rem;
 }
 .admin-notice-copy h2 {
-  font-size: 26px !important;
-  letter-spacing: -.03em;
-  word-break: keep-all;
+  font-size: clamp(1.125rem, 2vw, 1.375rem);
+  line-height: 1.4;
+  letter-spacing: -.02em;
 }
-.admin-notice-copy p:last-child {
-  font-size: 14px !important;
-  line-height: 1.75 !important;
-  color: var(--color-fg-2) !important;
-  word-break: keep-all;
-}
-.admin-route-skeleton::after {
-  background: linear-gradient(100deg, transparent 0%, color-mix(in oklch, var(--color-accent) 14%, var(--color-raised)) 52%, transparent 100%) !important;
-}
-@media (max-width: 900px) {
-  [data-admin-notice="true"] {
-    grid-template-columns: 1fr;
-    max-width: 560px;
-  }
-  .admin-notice-visual {
-    min-height: 150px;
-    border-right: 0;
-    border-bottom: 1px solid var(--color-line);
-  }
-  .admin-notice-copy {
-    padding: 24px;
-  }
+.admin-notice-copy p:not(.admin-notice-kicker) { color: var(--color-fg-2); }
+@media (max-width: 30rem) {
+  [data-admin-notice="true"] { grid-template-columns: minmax(0, 1fr); gap: 12px; }
 }
 @media(prefers-reduced-motion:reduce),(forced-colors:active) {
   .admin-route-skeleton::after,

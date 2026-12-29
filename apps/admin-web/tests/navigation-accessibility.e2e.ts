@@ -108,6 +108,9 @@ for (const { name, background, media } of displays) {
     const notice = dashboard.locator('[data-admin-notice="true"]');
     await expect(notice.getByRole("heading", { name: /지표를 불러오지 못했어요/ })).toBeVisible();
     await expect(notice.getByRole("button")).toBeEnabled();
+    await expect(shell.locator("header [data-admin-environment]")).toBeVisible();
+    await expect(shell.locator('header [data-admin-command-trigger]')).toContainText("검색");
+    expect(await notice.evaluate((el) => el.getBoundingClientRect().bottom < window.innerHeight)).toBe(true);
     if (background) {
       const painted = await readPaintedColors(page);
       expect(painted.background).toBe(background);
@@ -144,6 +147,12 @@ for (const { name, background, media } of displays) {
     await expect(dialog).toHaveCount(0);
     await expect(page.locator("body")).not.toHaveAttribute("data-scroll-locked");
     await page.setViewportSize({ width: 390, height: 844 });
+    const exit = shell.getByRole("link", { name: "공개 사이트 열기", exact: true });
+    await expect(exit).toBeInViewport();
+    await expect(exit).toHaveAttribute("href", "/");
+    const exitSize = await exit.boundingBox();
+    expect(exitSize?.width).toBeGreaterThanOrEqual(44);
+    expect(exitSize?.height).toBeGreaterThanOrEqual(44);
     const command = shell.locator('[data-admin-command-trigger="true"]');
     await expect(command).toHaveAccessibleName(/\S/u);
     const size = await command.boundingBox();
@@ -154,6 +163,15 @@ for (const { name, background, media } of displays) {
     const input = palette.getByRole("combobox");
     await expect(input).toBeFocused();
     await expect(input).toHaveAccessibleName(/\S/u);
+    await expect(input).toHaveAttribute("placeholder", "메뉴나 작업 검색");
+    const items = palette.getByRole("option");
+    await expect(items.first()).toBeVisible();
+    expect(await items.evaluateAll((options) => options.every((el) => el.getBoundingClientRect().height >= 44))).toBe(true);
+    await page.setViewportSize({ width: 320, height: 568 });
+    await expect(palette.getByRole("button", { name: "명령 팔레트 닫기" })).toBeInViewport();
+    await input.fill("로그");
+    await expect(palette.getByRole("option", { name: "감사 로그" })).toBeVisible();
+    await input.clear();
     await input.press("Shift+Tab");
     await expect(palette.getByRole("button", { name: "명령 팔레트 닫기" })).toBeFocused();
     await page.keyboard.press("Escape");
@@ -173,4 +191,56 @@ test("비로그인 관리자 진입은 접근 안내이고 내부 기능 성공�
   await page.goto(overviewPath);
   await expect(page.locator('[data-admin-access-state="guest"]')).toBeVisible();
   await expect(page.locator('[data-admin-shell="true"]')).toHaveCount(0);
+});
+
+test("관리자 목록을 읽지 못하면 빈 목록 안내를 숨기고, 다시 읽은 뒤에만 결과를 표시한다", async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  await page.addInitScript(() => {
+    localStorage.setItem("toonstudio-lang", JSON.stringify({ state: { lang: "ko" }, version: 0 }));
+  });
+  const user = { id: "admin-list-fixture", name: "검증용 관리자", email: "list@example.test", image: null, role: "admin" };
+  let loaded = false;
+  const queries: (string | null)[] = [];
+  await page.route(isApi, async (route) => {
+    const url = new URL(route.request().url());
+    const path = url.pathname;
+    if (path === "/api/auth/session") return route.fulfill({ json: { authenticated: true, user } });
+    if (path === "/api/admin/me") return route.fulfill({ json: user });
+    if (path === "/api/admin/creator-support/applications") {
+      queries.push(url.searchParams.get("status"));
+      if (loaded) return route.fulfill({ json: { items: [], payout: { ready: false, disabledReason: null } } });
+    }
+    if (loaded && path === "/api/admin/audit-logs") return route.fulfill({ json: { items: [] } });
+    return route.fulfill({ status: 503, json: { error: "목록 조회 실패" } });
+  });
+  for (const [path, empty] of [
+    ["/admin/engagement/announcements/", "등록된 공지사항이나 배너가 없어요."],
+    ["/admin/growth/promotions/", "발급된 프로모션 쿠폰이 없어요."],
+    ["/admin/security/access/", "현재 등록된 차단 IP가 없어요."],
+    ["/admin/security/audit/", "기록된 감사 로그가 없어요."],
+  ]) {
+    await page.goto(path);
+    await expect(page.getByRole("alert").filter({ hasText: "목록 조회 실패" }).first()).toBeVisible();
+    await expect(page.getByText(empty, { exact: true })).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "다시 시도", exact: true }).first()).toBeVisible();
+  }
+  loaded = true;
+  await page.getByRole("button", { name: "다시 시도", exact: true }).click();
+  await expect(page.getByText("기록된 감사 로그가 없어요.")).toBeVisible();
+  await expect(page.getByText("목록 조회 실패")).toHaveCount(0);
+
+  loaded = false;
+  await page.goto("/admin/monetization/creator-support/");
+  await expect(page.getByRole("alert").filter({ hasText: "목록 조회 실패" })).toBeVisible();
+  await expect(page.getByText("지급대행 비활성")).toHaveCount(0);
+  await expect(page.getByRole("status", { name: "불러오는 중" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "접수", exact: true })).toHaveAttribute("aria-pressed", "true");
+  loaded = true;
+  const reviewing = page.getByRole("button", { name: "심사 중", exact: true });
+  await reviewing.click();
+  await expect(reviewing).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByText("조건에 맞는 지원 신청이 없어요.")).toBeVisible();
+  expect(queries.at(-1)).toBe("reviewing");
+  await expect(page.getByText("지급대행 비활성")).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0);
 });

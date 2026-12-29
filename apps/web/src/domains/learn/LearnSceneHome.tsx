@@ -162,10 +162,10 @@ export function LearnSceneHome({ store, nextLesson, nextState, nextHref, pathLes
     { label: bt("창작 멘토", "Creative mentors"), to: "/learn?view=today#learn-mentor", icon: MessagesSquare },
   ];
   const more: MoreItem[] = [
-    ...hubItems,
-    ...LEARN_NAV_GROUPS.flatMap((group) => group.items)
+    ...hubItems.map((item) => ({ ...item, group: "plan", groupLabel: bt("오늘의 학습", "Today’s plan") })),
+    ...LEARN_NAV_GROUPS.flatMap((group) => group.items
       .filter((item) => item.path !== "/learn")
-      .map((item) => ({ label: t(item.label), to: item.path, icon: item.icon })),
+      .map((item) => ({ group: group.id, groupLabel: t(group.label), label: t(item.label), to: item.path, icon: item.icon }))),
     { label: share.copied ? bt("주소 복사됨", "Link copied") : bt("주소 복사", "Copy link"), icon: Copy, onSelect: () => void share.copy() },
     { label: bt("학습 목차 CSV", "Curriculum CSV"), icon: Download, onSelect: share.downloadCsv },
     { label: bt("기록 지우기", "Clear records"), icon: Eraser, to: "/learn?view=today#learn-reset", danger: true },

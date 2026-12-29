@@ -1,10 +1,12 @@
 import { studioCutVrmDocumentScope, studioTeamCutVrmDocumentScope } from "./workspace/shared-3d-scene-runtime";
 import { matchesCharacterStageSession, useStudioCharacterStageEntry, useStudioFloorPropTransfer } from "./runtime-leaves/studio-character-stage-entry";
+import { sceneMedia, type SceneId } from "@/shared/components/scene/scene-media";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { studioPageCanvasSize } from "./canvas/studio-page-canvas-size";
 import { panelStatusText } from "./status-i18n/studio-panel-primary-status-i18n-core";
 import { Loader2 } from "lucide-react";
 import { Suspense, memo, useEffect, useMemo, useState, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 import { StudioSurfaceErrorBoundary } from "./workspace/StudioSurfaceErrorBoundary";
 import { useStudioPersonalImageRoute } from "./ai/studio-ai-personal-image-route";
 import { subscribeStudioAiComicComposerOpenRequest } from "./ai/studio-ai-comic-composer-intent";
@@ -195,70 +197,58 @@ function StageTransferNotice({ loading, onClose }: { loading: boolean; onClose: 
   );
 }
 
-function PoserLoadingOverlay() {
-  return (
-    <div aria-live="polite" data-studio-3d-loading-gate="true" className="fixed inset-0 z-[75] grid place-items-center bg-canvas/95 p-4 text-fg">
-      <div className="inline-flex items-center gap-2 rounded-lg border border-line bg-panel px-4 py-3 text-sm font-semibold shadow-xl">
-        <Loader2 className="animate-spin text-accent motion-reduce:animate-none" size={16} aria-hidden />
-        <span>{panelStatusText("studio.panelStatus.threeDPreviewStack.poserLoading", "포저를 여는 중")}</span>
+// 전환 중 가려지는 원고 셸 바깥에 안내를 두고 현재 화면 안에서 로딩 상태를 알린다.
+function PanelLoadingOverlay({ scene, label }: { readonly scene: SceneId; readonly label: string }) {
+  if (typeof document === "undefined") return null;
+  const target = document.getElementById("studio-app-shell")?.parentElement ?? document.body;
+  const picture = sceneMedia(scene).wide;
+  return createPortal(
+    <div role="status" aria-live="polite" data-route-pending="studio-panel" data-studio-3d-loading-gate="true"
+      className="fixed inset-0 z-[75] grid place-items-center bg-canvas/95 p-4 text-fg">
+      <div className="grid w-full max-w-xs justify-items-center gap-4">
+        <img src={picture.small ?? picture.src} alt="" decoding="async" fetchPriority="low"
+          className="aspect-video max-h-[38dvh] w-full rounded-xl object-cover"
+          style={{ objectPosition: picture.focus }} onError={(event) => { event.currentTarget.hidden = true; }} />
+        <div className="inline-flex items-center gap-2 text-sm font-semibold [word-break:keep-all]">
+          <Loader2 className="shrink-0 animate-spin text-accent motion-reduce:animate-none" size={18} aria-hidden />
+          <span>{label}</span>
+        </div>
       </div>
-    </div>
+    </div>,
+    target,
   );
+}
+
+function PoserLoadingOverlay() {
+  return <PanelLoadingOverlay scene="pose" label={panelStatusText("studio.panelStatus.threeDPreviewStack.poserLoading", "포저를 여는 중")} />;
+}
+
+function CharacterLoadingOverlay() {
+  return <PanelLoadingOverlay scene="figure" label={panelStatusText("studio.panelStatus.threeDPreviewStack.characterLoading", "3D 캐릭터 작업실을 여는 중")} />;
 }
 
 function MannequinLoadingOverlay() {
-  return (
-    <div aria-live="polite" data-studio-3d-loading-gate="true" className="fixed inset-0 z-[75] grid place-items-center bg-canvas/95 p-4 text-fg">
-      <div className="inline-flex items-center gap-2 rounded-lg border border-line bg-panel px-4 py-3 text-sm font-semibold shadow-xl">
-        <Loader2 className="animate-spin text-accent motion-reduce:animate-none" size={16} aria-hidden />
-        <span>{panelStatusText("studio.panelStatus.threeDPreviewStack.mannequinLoading", "3D 데생 인형을 여는 중")}</span>
-      </div>
-    </div>
-  );
+  return <PanelLoadingOverlay scene="pose" label={panelStatusText("studio.panelStatus.threeDPreviewStack.mannequinLoading", "3D 데생 인형을 여는 중")} />;
 }
 
 function TimelapseLoadingOverlay() {
-  return (
-    <div aria-live="polite" data-studio-3d-loading-gate="true" className="fixed inset-0 z-[75] grid place-items-center bg-canvas/95 p-4 text-fg">
-      <div className="inline-flex items-center gap-2 rounded-lg border border-line bg-panel px-4 py-3 text-sm font-semibold shadow-xl">
-        <Loader2 className="animate-spin text-accent motion-reduce:animate-none" size={16} aria-hidden />
-        <span>{panelStatusText("studio.panelStatus.threeDPreviewStack.timelapseLoading", "타임랩스 도구를 여는 중")}</span>
-      </div>
-    </div>
-  );
+  return <PanelLoadingOverlay scene="history" label={panelStatusText("studio.panelStatus.threeDPreviewStack.timelapseLoading", "타임랩스 도구를 여는 중")} />;
 }
 
 function StoryboardGridLoadingOverlay() {
-  return (
-    <div aria-live="polite" data-studio-3d-loading-gate="true" className="fixed inset-0 z-[75] grid place-items-center bg-canvas/95 p-4 text-fg">
-      <div className="inline-flex items-center gap-2 rounded-lg border border-line bg-panel px-4 py-3 text-sm font-semibold shadow-xl">
-        <Loader2 className="animate-spin text-accent motion-reduce:animate-none" size={16} aria-hidden />
-        <span>{panelStatusText("studio.panelStatus.threeDPreviewStack.storyboardLoading", "스토리보드 그리드를 여는 중")}</span>
-      </div>
-    </div>
-  );
+  return <PanelLoadingOverlay scene="story" label={panelStatusText("studio.panelStatus.threeDPreviewStack.storyboardLoading", "스토리보드 그리드를 여는 중")} />;
 }
 
 function ScrollPreviewLoadingOverlay() {
-  return (
-    <div aria-live="polite" data-studio-3d-loading-gate="true" className="fixed inset-0 z-[75] grid place-items-center bg-canvas/95 p-4 text-fg">
-      <div className="inline-flex items-center gap-2 rounded-lg border border-line bg-panel px-4 py-3 text-sm font-semibold shadow-xl">
-        <Loader2 className="animate-spin text-accent motion-reduce:animate-none" size={16} aria-hidden />
-        <span>{panelStatusText("studio.panelStatus.threeDPreviewStack.scrollPreviewLoading", "스크롤 미리보기를 여는 중")}</span>
-      </div>
-    </div>
-  );
+  return <PanelLoadingOverlay scene="reading" label={panelStatusText("studio.panelStatus.threeDPreviewStack.scrollPreviewLoading", "스크롤 미리보기를 여는 중")} />;
+}
+
+function ReaderPreviewLoadingOverlay() {
+  return <PanelLoadingOverlay scene="reading" label={panelStatusText("studio.panelStatus.threeDPreviewStack.readerPreviewLoading", "독자 미리보기를 여는 중")} />;
 }
 
 function ScenarioAutoLayoutLoadingOverlay() {
-  return (
-    <div aria-live="polite" data-studio-3d-loading-gate="true" className="fixed inset-0 z-[75] grid place-items-center bg-canvas/95 p-4 text-fg">
-      <div className="inline-flex items-center gap-2 rounded-lg border border-line bg-panel px-4 py-3 text-sm font-semibold shadow-xl">
-        <Loader2 className="animate-spin text-accent motion-reduce:animate-none" size={16} aria-hidden />
-        <span>{panelStatusText("studio.panelStatus.threeDPreviewStack.scenarioLoading", "시나리오 자동 생성 도구를 여는 중")}</span>
-      </div>
-    </div>
-  );
+  return <PanelLoadingOverlay scene="puppets" label={panelStatusText("studio.panelStatus.threeDPreviewStack.scenarioLoading", "시나리오 자동 생성 도구를 여는 중")} />;
 }
 
 export const StudioThreeDPreviewPanelStack = memo(function StudioThreeDPreviewPanelStack({
@@ -567,7 +557,7 @@ export const StudioThreeDPreviewPanelStack = memo(function StudioThreeDPreviewPa
 
       {/* 3D 캐릭터에서 VRM 런타임과 원고 삽입 경로를 공유한다. 컨트롤러와 대화상자가 한 커밋에
           마운트되도록 Suspense 경계는 이 바깥에만 둔다. */}
-      <Suspense fallback={<PoserLoadingOverlay />}>
+      <Suspense fallback={<CharacterLoadingOverlay />}>
         {characterShaperOpen ? (
           <StudioCharacterShaper
             key={poserInitialElementId}
@@ -748,7 +738,7 @@ export const StudioScrollScenarioPreviewPanelStack = memo(function StudioScrollS
           />
       </Suspense>) : null}
 
-      {readerPreviewOpen ? guardPanel("독자 미리보기", readerPreviewOpen, () => setReaderPreviewOpen(false), <Suspense fallback={<ScrollPreviewLoadingOverlay />}>
+      {readerPreviewOpen ? guardPanel("독자 미리보기", readerPreviewOpen, () => setReaderPreviewOpen(false), <Suspense fallback={<ReaderPreviewLoadingOverlay />}>
           <ReaderPreviewPanel
             open
             onClose={() => setReaderPreviewOpen(false)}

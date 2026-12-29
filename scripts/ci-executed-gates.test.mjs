@@ -931,11 +931,11 @@ test("공통 scripts checkout은 Linux Chemy 골든과 selector를 다섯 shard�
 
 test("다섯 shard는 foundation 64개·character 실물 VRM 23개·hero 모델 공유·vibrant/Atelier·페이지 시각·문서 입력을 최초 checkout에서 정확히 보존한다", () => {
   assertStaticCheckoutInputContract(job("static"), repoRoot, job("typecheck"));
-  const atelier = "            ${{ matrix.shard == 'studio-foundation' && '/apps/web/public/assets/atelier/' || '' }}\n";
+  const atelier = "        /apps/web/public/assets/atelier/\n";
   assert.equal(job("static").split(atelier).length, 2);
-  for (const replacement of ["", atelier.repeat(2), atelier.replace("studio-foundation", "studio-editing")]) {
-    const altered = job("static").replace(atelier, replacement);
-    assert.throws(() => assertStaticCheckoutInputContract(altered, repoRoot, job("typecheck")), { code: "ERR_ASSERTION" },
+  const ownership = "studio-foundation' && env.STUDIO_FOUNDATION_PATHS";
+  for (const [from, to] of [[atelier, ""], [atelier, atelier.repeat(2)], [ownership, ownership.replace("foundation", "editing")]]) {
+    assert.throws(() => assertStaticCheckoutInputContract(job("static").replace(from, to), repoRoot, job("typecheck")), { code: "ERR_ASSERTION" },
       "Atelier 선언의 누락·중복·다른 shard 소유를 거부해야 합니다.");
   }
   const expressions = "        /apps/web/public/assets/3d/webtoon-scenes/expressions/*.webp\n";

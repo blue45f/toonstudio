@@ -48,7 +48,7 @@ it("최적화가 주석을 없앤 배포용 HTML에도 앱과 같은 첫 화면 
   const document = new DOMParser().parseFromString(prepared, "text/html");
   const template = document.querySelector<HTMLTemplateElement>("#public-opening-template");
   expect(template?.content.querySelector("style")?.textContent).toContain("--home-cover-ink:");
-  expect(template?.content.querySelector("style")?.textContent).toContain("min-block-size: clamp(34rem, 74svh, 46rem)");
+  expect(template?.content.querySelector("style")?.textContent).toContain("min-block-size: clamp(29rem, 56svh, 42rem)");
   expect(document.getElementById("app-resources")).not.toBeNull();
 });
 

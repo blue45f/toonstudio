@@ -10,7 +10,7 @@
  * 연결되지 않으며, 그 경계를 화면에 그대로 적는다.
  */
 import { BookOpenCheck, Clapperboard, Film, Plus, Save, Trash2, UserRound } from "lucide-react";
-import { Suspense, lazy, useEffect, useMemo, useState, type ReactNode } from "react";
+import { Suspense, lazy, useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { useT } from "@/shared/lib/i18n";
 import { resolveJosa } from "@/shared/lib/resolve-josa";
 import "./storyworld-status-i18n";
@@ -390,6 +390,7 @@ export function StudioStoryworldSettings({ project, onChange, focusRequest }: {
   const t = useT();
   const [kind, setKind] = useState<StoryworldEditableKind>("character");
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const list = useRef<HTMLDivElement>(null);
   const [newName, setNewName] = useState("");
   const [crosslinkOpen, setCrosslinkOpen] = useState(false);
   const [impactOpen, setImpactOpen] = useState(false);
@@ -413,6 +414,30 @@ export function StudioStoryworldSettings({ project, onChange, focusRequest }: {
     setKind(focusRequest.kind);
     setSelectedId(focusRequest.id);
   }, [focusRequest]);
+
+  useEffect(() => {
+    const box = list.current;
+    const current = box?.querySelector<HTMLElement>('[aria-selected="true"]');
+    if (!box || !current) return;
+    const bounds = box.getBoundingClientRect();
+    const active = current.getBoundingClientRect();
+    if (active.top < bounds.top) box.scrollTop -= bounds.top - active.top + 4;
+    else if (active.bottom > bounds.bottom) box.scrollTop += active.bottom - bounds.bottom + 4;
+  }, [selectedId, kind]);
+
+  const moveFocus = (event: KeyboardEvent<HTMLButtonElement>, index: number) => {
+    if (event.altKey || event.ctrlKey || event.metaKey) return;
+    let next: number;
+    switch (event.key) {
+      case "Home": next = 0; break;
+      case "End": next = elements.length - 1; break;
+      case "ArrowDown": next = Math.min(elements.length - 1, index + 1); break;
+      case "ArrowUp": next = Math.max(0, index - 1); break;
+      default: return;
+    }
+    event.preventDefault();
+    list.current?.querySelectorAll<HTMLButtonElement>('[role="option"]')[next]?.focus();
+  };
 
   const selectedCharacter = kind === "character"
     ? project.characters.find((character) => character.id === selectedId) ?? null
@@ -450,7 +475,7 @@ export function StudioStoryworldSettings({ project, onChange, focusRequest }: {
         <div className="storyworld-panel__heading">
           <div>
             <h2>세계관 설정 관리</h2>
-            <p>캐릭터, 사실, 장면을 원본 JSON 없이 폼으로 편집해요. 저장하면 기존 자동 저장 경로로 보관되고 분석이 다시 실행돼요.</p>
+            <p>고칠 항목을 선택하세요. 다른 항목으로 옮기기 전에 ‘설정 저장’을 누르세요.</p>
           </div>
         </div>
         <div className="storyworld-segmented" role="group" aria-label="설정 요소 종류">
@@ -480,11 +505,13 @@ export function StudioStoryworldSettings({ project, onChange, focusRequest }: {
         </div>
 
         <div className="storyworld-settings-layout">
-          <div className="storyworld-settings-list" role="listbox" aria-label={`${KIND_LABELS[kind]} 목록`}>
+          <div ref={list} className="storyworld-settings-list" role="listbox" aria-label={`${KIND_LABELS[kind]} 목록`}>
             {elements.length === 0 ? <p className="storyworld-settings-hint">{resolveJosa`아직 ${KIND_LABELS[kind]}이(가) 없어요. 위에서 추가하세요.`}</p> : null}
-            {elements.map((element) => (
+            {elements.map((element, index) => (
               <button
                 aria-selected={selectedId === element.id}
+                tabIndex={selectedId === element.id ? 0 : -1}
+                onKeyDown={(event) => moveFocus(event, index)}
                 className={selectedId === element.id ? "is-selected" : ""}
                 key={element.id}
                 onClick={() => setSelectedId(element.id)}
@@ -526,7 +553,7 @@ export function StudioStoryworldSettings({ project, onChange, focusRequest }: {
               />
             ) : null}
             {elements.length > 0 && !selectedCharacter && !selectedFact && !selectedScene ? (
-              <p className="storyworld-settings-hint">왼쪽 목록에서 요소를 고르세요.</p>
+              <p className="storyworld-settings-hint">목록에서 항목을 고르세요.</p>
             ) : null}
             {elements.length === 0 ? (
               <p className="storyworld-settings-hint">요소를 추가하면 이곳에서 이름, 설명, 태그, 관계를 편집할 수 있어요.</p>

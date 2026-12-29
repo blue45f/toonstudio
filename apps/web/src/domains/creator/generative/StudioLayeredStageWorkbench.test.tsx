@@ -280,6 +280,7 @@ describe("서버 생성과 원고 UI 연결", () => {
     await ready();
     fireEvent.click(generateButton());
     await screen.findByRole("button", { name: "생성 요청 중단" });
+    expect(screen.getByRole("button", { name: "그림 불러오기" }).hasAttribute("disabled")).toBe(true);
     const body: RegionGenerationRequest = harness.region.mock.calls[0]?.[0];
     const signal: AbortSignal = harness.region.mock.calls[0]?.[1];
     fireEvent.click(screen.getByRole("button", { name: "생성 요청 중단" }));
@@ -409,7 +410,10 @@ it("같은 크기 PSD 가져오기를 되돌리면 그 원고에서 시작한 �
   const file = new File([new Uint8Array(psd)], "새-원고.psd", { type: "application/octet-stream" });
   Object.defineProperty(file, "arrayBuffer", { value: async () => psd.buffer.slice(psd.byteOffset, psd.byteOffset + psd.byteLength) });
   const chooser = view.container.querySelector('input[type="file"]');
-  if (!chooser) throw new Error("가져오기 입력 없음");
+  if (!(chooser instanceof HTMLInputElement)) throw new Error("가져오기 입력 없음");
+  const openFile = vi.spyOn(chooser, "click");
+  fireEvent.click(screen.getByRole("button", { name: "그림 불러오기" }));
+  expect(openFile).toHaveBeenCalledTimes(1);
   fireEvent.change(chooser, { target: { files: [file] } });
   await screen.findByText("레이어 (1)");
   await ready();
