@@ -706,6 +706,7 @@ apps/web/src/domains/creator/brush/stroke-sandbox/brush-studio-pigment-provider.
 apps/web/src/domains/creator/brush/stroke-sandbox/brush-studio-presentation-contract.test.tsx
 apps/web/src/domains/creator/brush/stroke-sandbox/brush-studio-provider-runtime.test.ts
 apps/web/src/domains/creator/brush/stroke-sandbox/brush-studio-quality.test.ts
+apps/web/src/domains/creator/brush/stroke-sandbox/brush-studio-recipe-catalog-texture.test.ts
 apps/web/src/domains/creator/brush/stroke-sandbox/brush-studio-saved-material-loader.test.ts
 apps/web/src/domains/creator/brush/stroke-sandbox/brush-studio-version-integration.test.ts
 apps/web/src/domains/creator/brush/stroke-sandbox/pigment/StudioPigmentComparison.test.tsx
@@ -729,9 +730,12 @@ apps/web/src/domains/creator/brush/studio-brush-backend-quality-policy.test.ts
 apps/web/src/domains/creator/brush/studio-brush-blend-stroke.test.tsx
 apps/web/src/domains/creator/brush/studio-brush-browser-evidence.test.ts
 apps/web/src/domains/creator/brush/studio-brush-catalog-contract.test.ts
+apps/web/src/domains/creator/brush/studio-brush-catalog-names.test.ts
 apps/web/src/domains/creator/brush/studio-brush-composite-settings.test.ts
 apps/web/src/domains/creator/brush/studio-brush-composition-runtime-boundary.test.ts
 apps/web/src/domains/creator/brush/studio-brush-composition-runtime.test.ts
+apps/web/src/domains/creator/brush/studio-brush-guided-entry-search.test.ts
+apps/web/src/domains/creator/brush/studio-brush-library-integration.test.ts
 apps/web/src/domains/creator/brush/studio-brush-library.test.ts
 apps/web/src/domains/creator/brush/studio-brush-listed-uniqueness.test.ts
 apps/web/src/domains/creator/brush/studio-brush-material-distinctness.test.ts
@@ -903,6 +907,7 @@ apps/web/src/domains/creator/creator-promo-kit/serialization-buffer-planner.test
 apps/web/src/domains/creator/cuttoon-edit/studio-gap-drag-undo.test.ts
 apps/web/src/domains/creator/cuttoon-edit/studio-host-helpers-edit.test.ts
 apps/web/src/domains/creator/cuttoon-edit/studio-host-publish-continuity-helpers.test.ts
+apps/web/src/domains/creator/drawing/__tests__/studio-illustration-benchmark-scorecard.test.ts
 apps/web/src/domains/creator/drawing/vector-erase-english.test.tsx
 apps/web/src/domains/creator/easy-comic/EasyComicPdfExportButton.test.tsx
 apps/web/src/domains/creator/easy-comic/EasyComicStudioPage.test.tsx
@@ -1356,6 +1361,7 @@ apps/web/src/domains/creator/shading/studio-normal-lighting.test.ts
 apps/web/src/domains/creator/status-i18n/status-dictionary-core-split-contract.test.ts
 apps/web/src/domains/creator/status-i18n/studio-brush-canvas-core-loading.test.ts
 apps/web/src/domains/creator/status-i18n/studio-brush-canvas-status-i18n.test.ts
+apps/web/src/domains/creator/status-i18n/studio-runtime-ops-status-i18n.test.ts
 apps/web/src/domains/creator/status-i18n/studio-status-i18n-panel.test.ts
 apps/web/src/domains/creator/storage/autosave-explicit-delete.test.ts
 apps/web/src/domains/creator/storage/autosave-interrupted-save.test.ts
@@ -1378,6 +1384,7 @@ apps/web/src/domains/creator/storyworld/StudioStoryworldLabPage.test.tsx
 apps/web/src/domains/creator/storyworld/studio-storyworld-lab.css.test.ts
 apps/web/src/domains/creator/studio-blend-preview.test.ts
 apps/web/src/domains/creator/studio-browser-kv-authority-boundary.test.ts
+apps/web/src/domains/creator/studio-command-catalog.test.ts
 apps/web/src/domains/creator/studio-cuttoon-editor/StudioCreativeLineartHandoffHost.test.tsx
 apps/web/src/domains/creator/studio-cuttoon-editor/StudioCuttoonEditorSessionDialogs.filter-error.test.tsx
 apps/web/src/domains/creator/studio-cuttoon-editor/StudioDrawingAppBar.test.tsx
@@ -1563,6 +1570,7 @@ apps/web/src/domains/creator/vrm/studio-vrm-skirt-contact-projection.test.ts
 apps/web/src/domains/creator/vrm/studio-vrm-skirt-surface-contact.test.ts
 apps/web/src/domains/creator/vrm/studio-vrm-skirt-waist-clearance.test.ts
 apps/web/src/domains/creator/vrm/studio-vrm-sole-level.test.ts
+apps/web/src/domains/creator/vrm/studio-vrm-surface-paint-tool.test.ts
 apps/web/src/domains/creator/vrm/studio-vrm-torso-silhouette-measure.test.ts
 apps/web/src/domains/creator/vrm/studio-vrm-turned-body.integration.test.tsx
 apps/web/src/domains/creator/vrm/studio-vrm-video-hand.test.ts

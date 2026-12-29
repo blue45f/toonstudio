@@ -147,7 +147,7 @@ const BRUSH_LAB_COMMAND: StudioCommandCatalogEntry = {
     { vendor: "toonstudio", locale: "ko", term: "목적별 브러시 제작실" },
     { vendor: "toonstudio", locale: "ko", term: "브러시 연구실" },
     { vendor: "toonstudio", locale: "ko", term: "브러시 제작실" },
-    { vendor: "toonstudio", locale: "en", term: "Brush Studio V6" },
+    { vendor: "toonstudio", locale: "en", term: "Full Brush Studio" },
   ],
   helpNodeId: "help/brush/lab",
   origins: [{ source: "menu", nativeId: BRUSH_LAB_MENU_ID, status: "wired" }],

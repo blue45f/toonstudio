@@ -51,7 +51,7 @@ export const STUDIO_BRUSH_AUTHORING_TIERS: readonly StudioBrushAuthoringTierSpec
   Object.freeze({
     id: "full-studio-v6",
     stepNumber: 2,
-    titleKo: "2단계 · 브러시 스튜디오 전체 제작 (V6)",
+    titleKo: "2단계 · 브러시 스튜디오 전체 제작",
     surfaceName: "StudioBrushLabPage → StudioBrushIntegratedWorkbench → StudioBrushV6Workbench",
     route: STUDIO_BRUSH_CREATE_ROUTE,
     purposeKo:
@@ -73,7 +73,7 @@ export const STUDIO_RETIRED_BRUSH_AUTHORING_SURFACES: readonly StudioRetiredBrus
       active: false,
       mountedInRoutes: false,
       replacedByTier: "full-studio-v6",
-      retirementNoteKo: "V6 통합 워크벤치(StudioBrushV6Workbench)로 대체 완료. 라우트 및 진입 버튼에서 제거됨.",
+      retirementNoteKo: "통합 브러시 제작 워크벤치로 대체 완료. 라우트 및 진입 버튼에서 제거됨.",
     }),
   ]);
 
