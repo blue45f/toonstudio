@@ -701,7 +701,7 @@ describe("StudioLiveInkOverlayRenderer", () => {
     expect(recording.clearRect).not.toHaveBeenCalled();
   });
 
-  it("batches opaque round dabs into one path and preserves per-dab fills when translucent", () => {
+  it.each([0.72, 0.9995])("batches opaque round dabs into one path and preserves per-dab fills at opacity %s", (opacity) => {
     const opaque = recordingCanvas();
     const opaqueRenderer = new StudioLiveInkOverlayRenderer();
     opaqueRenderer.attach(opaque.canvas);
@@ -726,7 +726,7 @@ describe("StudioLiveInkOverlayRenderer", () => {
     const translucentRenderer = new StudioLiveInkOverlayRenderer();
     translucentRenderer.attach(translucent.canvas);
     translucentRenderer.setSurface(SURFACE);
-    addStroke(translucentRenderer, [0, 0, 20, 0], [0.5, 0.5], { ...STYLE, opacity: 0.72 });
+    addStroke(translucentRenderer, [0, 0, 20, 0], [0.5, 0.5], { ...STYLE, opacity });
     const translucentCount = translucent.dabs.length;
     translucent.resetStats();
     translucentRenderer.setSurface({ ...SURFACE, width: 110 });
@@ -940,7 +940,7 @@ describe("StudioLiveInkPredictionRenderer", () => {
     expect(recording.dabs.at(-1)).toMatchObject({ x: 12, y: 10, radius: 6.75 });
   });
 
-  it("batches opaque prediction tails into one path and keeps translucent tails per dab", () => {
+  it.each([0.5, 0.9995])("batches opaque prediction tails and keeps per-dab fills at opacity %s", (opacity) => {
     const opaque = recordingCanvas();
     const opaquePred = new StudioLiveInkPredictionRenderer();
     opaquePred.attach(opaque.canvas);
@@ -964,7 +964,7 @@ describe("StudioLiveInkPredictionRenderer", () => {
       kind: "replace",
       anchor: { x: 0, y: 0, pressure: 0.5 },
       samples: [{ x: 16, y: 0, pressure: 0.75 }],
-    }, { ...STYLE, opacity: 0.5 });
+    }, { ...STYLE, opacity });
     expect(translucent.dabs.length).toBeGreaterThan(1);
     expect(translucent.stats()).toEqual({
       beginPathCalls: translucent.dabs.length,

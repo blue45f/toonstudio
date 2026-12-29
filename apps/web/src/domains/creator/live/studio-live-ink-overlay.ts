@@ -167,7 +167,7 @@ const OPAQUE_HEX_RE = /^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i;
 
 function paintRoundDabs(context: CanvasRenderingContext2D, style: StudioLiveInkStrokeStyle, dabs: readonly StudioCausalInkDab[]): void {
   context.fillStyle = style.color;
-  if (style.opacity >= 0.999 && context.globalAlpha >= 0.999 && OPAQUE_HEX_RE.test(style.color.trim())) {
+  if (style.opacity === 1 && context.globalAlpha === 1 && OPAQUE_HEX_RE.test(style.color.trim())) {
     context.beginPath();
     for (let i = 0; i < dabs.length; i += 1) {
       const dab = dabs[i]!;
