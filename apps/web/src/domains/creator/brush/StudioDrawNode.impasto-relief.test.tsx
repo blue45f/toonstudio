@@ -10,6 +10,7 @@ import {
   STUDIO_OIL_IMPASTO_RELIEF_SHADOW_TONES,
   STUDIO_OIL_IMPASTO_RELIEF_TONE_LEVELS,
 } from "./studio-oil-ribbon-impasto-relief";
+import { resolveStudioOilReliefPaintStyle } from "./studio-oil-ribbon-paint";
 import { StudioDrawNode } from "./StudioDrawNode";
 
 import type { DrawEl } from "../studio-element-model";
@@ -126,31 +127,32 @@ describe("StudioDrawNode — impastoRelief Canvas 릴리프 오버레이", () =>
     "oil",
     "acrylic",
   ])(
-    "임파스토 릴리프 프로그램이 켜진 id(%s)는 screen 글린트와 round-cap 코어 섀도우를 페인트한다",
+    "임파스토 릴리프 프로그램이 켜진 id(%s)는 source-over 글린트와 round-cap 코어 섀도우를 페인트한다",
     (brush) => {
     render(<StudioDrawNode el={oilEl(brush)} />);
     const context = paintOilShape();
 
     // 유화 바디는 그대로 한 번 채운다.
     expect(context.fills.length).toBeGreaterThan(0);
-    // 강모는 안료색, 그늘은 중성 회색이어서 서로 독립적으로 확인할 수 있다.
+    // 강모·릴리프 모두 source-over 안료 보존 합성으로 교차 흑화를 막는다.
     const highlightPalette = new Set<string>([
       STUDIO_OIL_IMPASTO_RELIEF_HIGHLIGHT_COLOR,
       ...STUDIO_OIL_IMPASTO_RELIEF_HIGHLIGHT_TONES,
-    ]);
+    ].map((tone) => resolveStudioOilReliefPaintStyle("#8b3f31", "highlight", tone).color));
     const shadowPalette = new Set<string>([
       STUDIO_OIL_IMPASTO_RELIEF_SHADOW_COLOR,
       ...STUDIO_OIL_IMPASTO_RELIEF_SHADOW_TONES,
-    ]);
+    ].map((tone) => resolveStudioOilReliefPaintStyle("#8b3f31", "shadow", tone).color));
+    expect(context.strokes.every(({ composite }) => composite === "source-over")).toBe(true);
     const bandStrokes = context.strokes.filter(
-      ({ composite, style }) => composite === "multiply" && style === "#8b3f31",
+      ({ composite, style }) => composite === "source-over" && style === "#8b3f31",
     );
     const glints = context.strokes.filter(
-      ({ composite, style }) => composite === "screen" && highlightPalette.has(style),
+      ({ composite, style }) => composite === "source-over" && highlightPalette.has(style),
     );
     const coreShadows = context.strokes.filter(
       ({ cap, composite, style }) =>
-        cap === "round" && composite === "multiply" && shadowPalette.has(style),
+        cap === "round" && composite === "source-over" && shadowPalette.has(style),
     );
     expect(bandStrokes.length).toBeGreaterThan(0);
     expect(glints.length).toBeGreaterThan(3);
@@ -165,14 +167,12 @@ describe("StudioDrawNode — impastoRelief Canvas 릴리프 오버레이", () =>
       expect(glint.alpha).toBeGreaterThan(0);
       expect(glint.alpha).toBeLessThanOrEqual(0.44);
     }
-    // 페인트 순서 계약: 글린트는 모든 multiply 패스 뒤에 온다(릴리프가 마지막 층이다).
-    const firstGlint = context.strokes.findIndex(
-      ({ composite }) => composite === "screen",
-    );
-    const lastMultiply = context.strokes
-      .map(({ composite }) => composite === "multiply")
+    // 페인트 순서 계약: 글린트는 모든 코어 섀도우 패스 뒤에 온다(릴리프 하이라이트가 마지막 층이다).
+    const firstGlint = context.strokes.findIndex(({ style }) => highlightPalette.has(style));
+    const lastShadow = context.strokes
+      .map(({ style }) => shadowPalette.has(style))
       .lastIndexOf(true);
-    expect(firstGlint).toBeGreaterThan(lastMultiply);
+    expect(firstGlint).toBeGreaterThan(lastShadow);
   },
   );
 
@@ -181,15 +181,15 @@ describe("StudioDrawNode — impastoRelief Canvas 릴리프 오버레이", () =>
     (brush) => {
       render(<StudioDrawNode el={oilEl(brush)} />);
       const context = paintOilShape();
+      const highlightPalette = new Set<string>([
+        STUDIO_OIL_IMPASTO_RELIEF_HIGHLIGHT_COLOR,
+        ...STUDIO_OIL_IMPASTO_RELIEF_HIGHLIGHT_TONES,
+      ].map((tone) => resolveStudioOilReliefPaintStyle("#8b3f31", "highlight", tone).color));
 
       expect(context.strokes.length).toBeGreaterThan(0);
-      expect(context.strokes.every(({ composite }) => composite === "multiply")).toBe(true);
-      expect(context.strokes.some(({ composite }) => composite === "screen")).toBe(false);
-      expect(context.strokes.some(
-        ({ style }) =>
-          style === STUDIO_OIL_IMPASTO_RELIEF_HIGHLIGHT_COLOR
-          || (STUDIO_OIL_IMPASTO_RELIEF_HIGHLIGHT_TONES as readonly string[]).includes(style),
-      )).toBe(false);
+      expect(context.strokes.every(({ composite }) => composite === "source-over")).toBe(true);
+      expect(context.strokes.every(({ style }) => style === "#8b3f31")).toBe(true);
+      expect(context.strokes.some(({ style }) => highlightPalette.has(style))).toBe(false);
     },
   );
 });

@@ -28,6 +28,82 @@ export type {
   StudioOilRibbonPathSink,
 };
 
+const STUDIO_OIL_RELIEF_SHADOW_MIX_RATIO = 0.58;
+const STUDIO_OIL_RELIEF_SHADOW_FALLBACK_ALPHA_SCALE = 0.48;
+const STUDIO_OIL_RELIEF_HIGHLIGHT_MIX_RATIO = 0.8;
+const HEX_COLOR_RE = /^#([\da-f]{3}|[\da-f]{6})$/iu;
+
+function parseHexRgb(color: string): readonly [number, number, number] | null {
+  const match = HEX_COLOR_RE.exec(color.trim());
+  if (!match) return null;
+  const raw = match[1]!;
+  if (raw.length === 3) {
+    return [
+      Number.parseInt(raw[0]! + raw[0]!, 16),
+      Number.parseInt(raw[1]! + raw[1]!, 16),
+      Number.parseInt(raw[2]! + raw[2]!, 16),
+    ];
+  }
+  return [
+    Number.parseInt(raw.slice(0, 2), 16),
+    Number.parseInt(raw.slice(2, 4), 16),
+    Number.parseInt(raw.slice(4, 6), 16),
+  ];
+}
+
+function toHexByte(value: number): string {
+  return Math.min(255, Math.max(0, Math.round(value))).toString(16).padStart(2, "0");
+}
+
+function mixRgbToHex(
+  base: readonly [number, number, number],
+  target: readonly [number, number, number],
+  amount: number,
+): string {
+  const t = clampUnit(amount);
+  const inv = 1 - t;
+  return `#${toHexByte(base[0] * inv + target[0] * t)}${toHexByte(base[1] * inv + target[1] * t)}${toHexByte(base[2] * inv + target[2] * t)}`;
+}
+
+/**
+ * Pigment-preserving `source-over` relief color derived from the stroke pigment and tone ramp.
+ * Keeps single-stroke impasto ridges crisp without `multiply` burning crossing strokes black.
+ */
+export function resolveStudioOilReliefPaintStyle(
+  stroke: string,
+  kind: "highlight" | "shadow",
+  laneColor?: string,
+): { readonly color: string; readonly alphaScale: number } {
+  const baseTone = laneColor && HEX_COLOR_RE.test(laneColor)
+    ? laneColor
+    : (kind === "highlight"
+      ? STUDIO_OIL_IMPASTO_RELIEF_HIGHLIGHT_COLOR
+      : STUDIO_OIL_IMPASTO_RELIEF_SHADOW_COLOR);
+  const baseRgb = parseHexRgb(stroke);
+  const toneRgb = parseHexRgb(baseTone);
+  if (!baseRgb || !toneRgb) {
+    return {
+      color: baseTone,
+      alphaScale: kind === "shadow" ? STUDIO_OIL_RELIEF_SHADOW_FALLBACK_ALPHA_SCALE : 1,
+    };
+  }
+  if (kind === "highlight") {
+    return {
+      color: mixRgbToHex(baseRgb, toneRgb, STUDIO_OIL_RELIEF_HIGHLIGHT_MIX_RATIO),
+      alphaScale: 1,
+    };
+  }
+  const baseLuma = (baseRgb[0] * 0.2126 + baseRgb[1] * 0.7152 + baseRgb[2] * 0.0722) / 255;
+  if (baseLuma < 0.06) {
+    return { color: stroke.trim(), alphaScale: 1 };
+  }
+  const mixRatio = baseLuma > 0.85 ? 0.45 : STUDIO_OIL_RELIEF_SHADOW_MIX_RATIO;
+  return {
+    color: mixRgbToHex(baseRgb, toneRgb, mixRatio),
+    alphaScale: 1,
+  };
+}
+
 function clampUnit(value: number): number { return Math.min(1, Math.max(0, value)); }
 const RUN_BOX = new WeakMap<StudioOilRibbonPath, readonly [number, number, number, number]>();
 const POINTS_BOX = new WeakMap<readonly { readonly x: number; readonly y: number }[], readonly [number, number, number, number] | null>();
@@ -277,12 +353,12 @@ export function paintStudioOilRibbonCarrierOverlay(
     context.stroke();
   };
 
-  context.globalCompositeOperation = "multiply";
+  context.globalCompositeOperation = "source-over";
   context.strokeStyle = input.stroke;
   context.lineCap = "round";
   context.lineJoin = "round";
   if (native2d && native2d !== context) {
-    native2d.globalCompositeOperation = "multiply";
+    native2d.globalCompositeOperation = "source-over";
     native2d.strokeStyle = input.stroke;
     native2d.lineCap = "round";
     native2d.lineJoin = "round";
@@ -300,24 +376,22 @@ export function paintStudioOilRibbonCarrierOverlay(
   }
   if (input.carrier.impastoReliefLanes) {
     context.lineCap = "round";
-    if (native2d && native2d !== context) native2d.lineCap = "round";
+    context.lineJoin = "round";
+    if (native2d && native2d !== context) {
+      native2d.lineCap = "round";
+      native2d.lineJoin = "round";
+    }
     for (const lane of input.carrier.impastoReliefLanes) {
-      const highlight = lane.kind === "highlight";
-      const comp = highlight ? "screen" : "multiply";
-      const style = lane.color ?? (
-        highlight
-          ? STUDIO_OIL_IMPASTO_RELIEF_HIGHLIGHT_COLOR
-          : STUDIO_OIL_IMPASTO_RELIEF_SHADOW_COLOR
-      );
-      const alpha = clampUnit(lane.opacity * input.opacity);
+      const resolved = resolveStudioOilReliefPaintStyle(input.stroke, lane.kind, lane.color);
+      const alpha = clampUnit(lane.opacity * resolved.alphaScale * input.opacity);
       const lw = Math.max(0.12, lane.lineWidth);
-      context.globalCompositeOperation = comp;
-      context.strokeStyle = style;
+      context.globalCompositeOperation = "source-over";
+      context.strokeStyle = resolved.color;
       context.globalAlpha = alpha;
       context.lineWidth = lw;
       if (native2d && native2d !== context) {
-        native2d.globalCompositeOperation = comp;
-        native2d.strokeStyle = style;
+        native2d.globalCompositeOperation = "source-over";
+        native2d.strokeStyle = resolved.color;
         native2d.globalAlpha = alpha;
         native2d.lineWidth = lw;
       }

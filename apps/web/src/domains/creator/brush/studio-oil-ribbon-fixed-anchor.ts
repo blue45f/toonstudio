@@ -3,6 +3,7 @@ import type {
   StudioOilRibbonBristleLane,
   StudioOilRibbonPath,
 } from "./studio-oil-ribbon-carrier-types";
+import { clampOilRibbonEdgeStep } from "./studio-oil-ribbon-geometry";
 import { tryWasmOilBandRunsInto } from "../wasm64/runtime-bridge/studio-wasm64-drawing-hotpath-accelerators";
 
 export interface FixedAnchorBristleRunInput { readonly points: readonly number[]; readonly load: number; readonly width: number; readonly bristleIndex: number; readonly runIndex: number; }
@@ -364,6 +365,10 @@ const RIGHT_BASE_COMPACT_THRESHOLD_STATIONS = 128;
 export interface IncrementalOilBodyCache {
   settledLen: number;
   baseRightLen: number;
+  lastLeftX: number;
+  lastLeftY: number;
+  lastRightX: number;
+  lastRightY: number;
   readonly leftPoints: number[];
   readonly rightForwardTail: number[];
   rightBaseRev: number[];
@@ -373,6 +378,10 @@ export function createIncrementalOilBodyCache(): IncrementalOilBodyCache {
   return {
     settledLen: 0,
     baseRightLen: 0,
+    lastLeftX: 0,
+    lastLeftY: 0,
+    lastRightX: 0,
+    lastRightY: 0,
     leftPoints: [],
     rightForwardTail: [],
     rightBaseRev: [],
@@ -382,6 +391,10 @@ export function createIncrementalOilBodyCache(): IncrementalOilBodyCache {
 export function resetIncrementalOilBodyCache(cache: IncrementalOilBodyCache): void {
   cache.settledLen = 0;
   cache.baseRightLen = 0;
+  cache.lastLeftX = 0;
+  cache.lastLeftY = 0;
+  cache.lastRightX = 0;
+  cache.lastRightY = 0;
   cache.leftPoints.length = 0;
   cache.rightForwardTail.length = 0;
   cache.rightBaseRev = [];
@@ -402,14 +415,31 @@ export function assembleIncrementalOilBodyPath(
   if (settledStations > cache.settledLen) {
     for (let i = cache.settledLen; i < settledStations; i += 1) {
       const st = stations[i]!;
-      cache.leftPoints.push(
-        quantize(st.x + st.normalX * st.radiusY),
-        quantize(st.y + st.normalY * st.radiusY),
-      );
-      cache.rightForwardTail.push(
-        quantize(st.x - st.normalX * st.radiusY),
-        quantize(st.y - st.normalY * st.radiusY),
-      );
+      const rawLx = st.x + st.normalX * st.radiusY;
+      const rawLy = st.y + st.normalY * st.radiusY;
+      const rawRx = st.x - st.normalX * st.radiusY;
+      const rawRy = st.y - st.normalY * st.radiusY;
+      let lx = rawLx;
+      let ly = rawLy;
+      let rx = rawRx;
+      let ry = rawRy;
+      if (i > 0) {
+        const prev = stations[i - 1]!;
+        [lx, ly] = clampOilRibbonEdgeStep(
+          cache.lastLeftX, cache.lastLeftY, rawLx, rawLy,
+          prev.tangentX, prev.tangentY, st.tangentX, st.tangentY,
+        );
+        [rx, ry] = clampOilRibbonEdgeStep(
+          cache.lastRightX, cache.lastRightY, rawRx, rawRy,
+          prev.tangentX, prev.tangentY, st.tangentX, st.tangentY,
+        );
+      }
+      cache.lastLeftX = lx;
+      cache.lastLeftY = ly;
+      cache.lastRightX = rx;
+      cache.lastRightY = ry;
+      cache.leftPoints.push(quantize(lx), quantize(ly));
+      cache.rightForwardTail.push(quantize(rx), quantize(ry));
     }
     cache.settledLen = settledStations;
     if (settledStations - cache.baseRightLen >= RIGHT_BASE_COMPACT_THRESHOLD_STATIONS) {
@@ -438,13 +468,42 @@ export function assembleIncrementalOilBodyPath(
     quantize(first.x - first.tangentX * firstCap * capShoulder + first.normalX * first.radiusY * capShoulderWidth),
     quantize(first.y - first.tangentY * firstCap * capShoulder + first.normalY * first.radiusY * capShoulderWidth),
   ];
+  const tailCount = sLen - settledStations;
+  const tailRightX = new Float64Array(tailCount);
+  const tailRightY = new Float64Array(tailCount);
+  let curLx = cache.lastLeftX;
+  let curLy = cache.lastLeftY;
+  let curRx = cache.lastRightX;
+  let curRy = cache.lastRightY;
   const mid: number[] = [];
   for (let i = settledStations; i < sLen; i += 1) {
     const st = stations[i]!;
-    mid.push(
-      quantize(st.x + st.normalX * st.radiusY),
-      quantize(st.y + st.normalY * st.radiusY),
-    );
+    const rawLx = st.x + st.normalX * st.radiusY;
+    const rawLy = st.y + st.normalY * st.radiusY;
+    const rawRx = st.x - st.normalX * st.radiusY;
+    const rawRy = st.y - st.normalY * st.radiusY;
+    let lx = rawLx;
+    let ly = rawLy;
+    let rx = rawRx;
+    let ry = rawRy;
+    if (i > 0) {
+      const prev = stations[i - 1]!;
+      [lx, ly] = clampOilRibbonEdgeStep(
+        curLx, curLy, rawLx, rawLy,
+        prev.tangentX, prev.tangentY, st.tangentX, st.tangentY,
+      );
+      [rx, ry] = clampOilRibbonEdgeStep(
+        curRx, curRy, rawRx, rawRy,
+        prev.tangentX, prev.tangentY, st.tangentX, st.tangentY,
+      );
+    }
+    curLx = lx;
+    curLy = ly;
+    curRx = rx;
+    curRy = ry;
+    mid.push(quantize(lx), quantize(ly));
+    tailRightX[i - settledStations] = quantize(rx);
+    tailRightY[i - settledStations] = quantize(ry);
   }
   mid.push(
     quantize(last.x + last.tangentX * lastShoulder + last.normalX * lastShoulderWidth),
@@ -454,12 +513,8 @@ export function assembleIncrementalOilBodyPath(
     quantize(last.x + last.tangentX * lastShoulder - last.normalX * lastShoulderWidth),
     quantize(last.y + last.tangentY * lastShoulder - last.normalY * lastShoulderWidth),
   );
-  for (let i = sLen - 1; i >= settledStations; i -= 1) {
-    const st = stations[i]!;
-    mid.push(
-      quantize(st.x - st.normalX * st.radiusY),
-      quantize(st.y - st.normalY * st.radiusY),
-    );
+  for (let j = tailCount - 1; j >= 0; j -= 1) {
+    mid.push(tailRightX[j]!, tailRightY[j]!);
   }
   const rTail = cache.rightForwardTail;
   for (let i = rTail.length - 2; i >= 0; i -= 2) {

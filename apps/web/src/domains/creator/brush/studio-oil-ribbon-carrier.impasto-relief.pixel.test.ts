@@ -9,6 +9,7 @@ import { STUDIO_OIL_IMPASTO_RELIEF_SHADOW_COLOR } from "./studio-oil-ribbon-impa
 
 import {
   planStudioOilRibbonCarrier,
+  resolveStudioOilReliefPaintStyle,
   STUDIO_OIL_IMPASTO_RELIEF_HIGHLIGHT_COLOR,
   studioOilRibbonPathData,
 } from "./studio-oil-ribbon-carrier";
@@ -25,7 +26,7 @@ const HORIZONTAL_STROKE = {
   seed: 41,
 } as const;
 
-/** The production oil serialization shape: body fill + one multiply path per band (+ overlay). */
+/** The production oil serialization shape: body fill + source-over bristles (+ pigment relief). */
 function oilLaneSvg(
   carrier: ReturnType<typeof planStudioOilRibbonCarrier>,
   overlay: boolean,
@@ -35,15 +36,20 @@ function oilLaneSvg(
     `<path d="${lane.runs.map((run) => studioOilRibbonPathData(run)).join("")}" fill="none" stroke="${STROKE_COLOR}" stroke-width="${lane.lineWidth}" stroke-linecap="butt" stroke-linejoin="round" opacity="${lane.opacity}"/>`
   )).join("");
   const relief = overlay
-    ? (carrier.impastoReliefLanes ?? []).map((lane) => (
-      `<path d="${lane.runs.map((run) => studioOilRibbonPathData(run)).join("")}" fill="none" stroke="${lane.color ?? (lane.kind === "highlight" ? STUDIO_OIL_IMPASTO_RELIEF_HIGHLIGHT_COLOR : STUDIO_OIL_IMPASTO_RELIEF_SHADOW_COLOR)}" stroke-width="${lane.lineWidth}" stroke-linecap="round" stroke-linejoin="round" opacity="${lane.opacity}" style="mix-blend-mode:${lane.kind === "highlight" ? "screen" : "multiply"}"/>`
-    )).join("")
+    ? (carrier.impastoReliefLanes ?? []).map((lane) => {
+      const resolved = resolveStudioOilReliefPaintStyle(
+        STROKE_COLOR,
+        lane.kind,
+        lane.color ?? (lane.kind === "highlight" ? STUDIO_OIL_IMPASTO_RELIEF_HIGHLIGHT_COLOR : STUDIO_OIL_IMPASTO_RELIEF_SHADOW_COLOR),
+      );
+      return `<path d="${lane.runs.map((run) => studioOilRibbonPathData(run)).join("")}" fill="none" stroke="${resolved.color}" stroke-width="${lane.lineWidth}" stroke-linecap="round" stroke-linejoin="round" opacity="${lane.opacity * resolved.alphaScale}"/>`;
+    }).join("")
     : "";
   return [
     `<svg xmlns="http://www.w3.org/2000/svg" width="${WIDTH}" height="${HEIGHT}">`,
     `<rect width="${WIDTH}" height="${HEIGHT}" fill="#fff"/>`,
     body,
-    `<g style="mix-blend-mode:multiply">${bristles}</g>`,
+    `<g>${bristles}</g>`,
     relief === "" ? "" : `<g>${relief}</g>`,
     "</svg>",
   ].join("");
@@ -170,6 +176,65 @@ describe("studio impasto relief overlay raster behaviour (resvg)", () => {
           }
         }
       }
+    }
+
+    // 4) Cross-hue crossing (warm red over cool blue) preserves top pigment without black burn.
+    const crossSvg = exportPageToSvg({
+      width: 180,
+      height: 180,
+      bg: "#ffffff",
+      elements: [
+        {
+          id: "cross-blue",
+          type: "draw",
+          kind: "freehand",
+          brush: "oil",
+          stroke: "#2266cc",
+          strokeWidth: 32,
+          points: [20, 90, 160, 90],
+          pressures: [0.75, 0.75],
+        },
+        {
+          id: "cross-red",
+          type: "draw",
+          kind: "freehand",
+          brush: "oil",
+          stroke: "#d9480f",
+          strokeWidth: 32,
+          points: [90, 20, 90, 160],
+          pressures: [0.75, 0.75],
+        },
+      ],
+    });
+    const crossRenderer = new module.Resvg(crossSvg.svg, {
+      shapeRendering: 2,
+      font: { loadSystemFonts: false },
+    });
+    const crossRendered = crossRenderer.render();
+    try {
+      let rSum = 0;
+      let gSum = 0;
+      let bSum = 0;
+      let count = 0;
+      for (let y = 84; y <= 96; y += 1) {
+        for (let x = 84; x <= 96; x += 1) {
+          const offset = (y * crossRendered.width + x) * 4;
+          rSum += crossRendered.pixels[offset]!;
+          gSum += crossRendered.pixels[offset + 1]!;
+          bSum += crossRendered.pixels[offset + 2]!;
+          count += 1;
+        }
+      }
+      const meanR = rSum / count;
+      const meanG = gSum / count;
+      const meanB = bSum / count;
+      const meanLum = 0.2126 * meanR + 0.7152 * meanG + 0.0722 * meanB;
+      expect(meanR).toBeGreaterThan(175);
+      expect(meanR).toBeGreaterThan(meanB * 3);
+      expect(meanLum).toBeGreaterThan(80);
+    } finally {
+      crossRendered.free();
+      crossRenderer.free();
     }
   });
 });
