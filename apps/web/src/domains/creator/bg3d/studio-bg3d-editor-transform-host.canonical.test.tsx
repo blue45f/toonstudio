@@ -240,16 +240,17 @@ describe("모델 변환 호스트와 실제 정본 훅의 게시 경계", () => 
     expect(selectedModel(result.current.host)?.position).toEqual([0.75, 1, 3]);
   });
 
-  it.each(["actor", "table", "parent", "child-first"] as const)(
+  it.each(["actor", "table", "parent", "child-first", "thin"] as const)(
     "소품을 쥔 인물이 있으면 %s 순서로 드래그해도 배율을 한 번만 상속하고 취소하면 처음으로 돌아온다",
     order => {
       const { result, model, immediateHistory, rerender } = fixture({ snap: true });
       const nested = order === "parent" || order === "child-first";
-      const table = { ...model, id: "table", scale: [2, 1, 1] as [number, number, number] };
+      const thickness = order === "thin" ? 0.01 : 1;
+      const table = { ...model, id: "table", scale: [2, thickness, 1] as [number, number, number] };
       const actor = { ...model, id: "actor", parentId: nested ? table.id : undefined };
       const phone = { ...model, id: "phone", parentId: actor.id, rotation: [0.3, 0, 0.45] as [number, number, number],
         handGrip: { side: "right" as const, before: [] } };
-      const selected = order === "child-first" ? [actor, table] : order === "table" ? [table, actor]
+      const selected = order === "child-first" || order === "thin" ? [actor, table] : order === "table" ? [table, actor]
         : order === "parent" ? [table] : [actor];
       const [driver] = selected;
       const { editor: h, objects } = result.current;
@@ -283,13 +284,33 @@ describe("모델 변환 호스트와 실제 정본 훅의 게시 경계", () => 
         act(() => { delta(false); delta(true); });
         const [changed, base, item] = h.physicsRuntimeSourceRef.current.customModels;
         const factor = order === "actor" ? 1 : by;
-        expect(base.scale).toEqual([2 * factor, factor, factor]);
+        expect(base.scale).toEqual([2 * factor, thickness * factor, factor]);
         expect(changed.scale).toEqual(nested ? [1, 1, 1] : [by, by, by]);
         expect(item).toEqual(start.customModels[2]);
         expect(driverObject.scale.toArray()).toEqual(driver.id === actor.id ? changed.scale : base.scale);
       };
       drag(1.5);
       drag(0.75);
+      if (order === "thin") {
+        const last = h.physicsRuntimeSourceRef.current;
+        const reject = (raw: number) => {
+          driverObject.scale.set(raw, 1, 1);
+          act(() => { delta(false); delta(true); });
+          expect(h.physicsRuntimeSourceRef.current).toBe(last);
+          expect(driverObject.scale.toArray()).toEqual([0.75, 0.75, 0.75]);
+          expect(driverObject.matrixWorld.elements[0]).toBeCloseTo(0.75, 9);
+        };
+        reject(0.05); // 두 번째 물체의 두께가 0.0005가 되어 저장 후 달라진다.
+        reject(600); // 두 번째 물체의 가로 길이도 정본 범위를 지켜야 한다.
+        const singular = new Group();
+        singular.scale.y = 0;
+        singular.add(frame);
+        reject(1.25);
+        singular.remove(frame);
+        objects.delete(table.id);
+        reject(1.25);
+        objects.set(table.id, frame);
+      }
       drag(1);
       expect(immediateHistory).not.toHaveBeenCalled();
     },

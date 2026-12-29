@@ -23,19 +23,19 @@ export function stageGripScaleRequired(scene: GripScene, selectedIds: ReadonlySe
   ));
 }
 
-function validScale(scale: Bg3dVec3) {
+export function isStageGripScaleValid(scale: Bg3dVec3) {
   // 정본에서 한 축만 잘라내면 다시 비균일해지므로 범위를 벗어난 조절은 통째로 거절한다.
   return normalizedScale(scale).every((value, axis) => value === scale[axis]);
 }
 
 function restoreScale(start: Bg3dVec3, previous: Bg3dVec3): Bg3dMutableVec3 {
-  if (validScale(previous)) return [...previous];
-  return validScale(start) ? [...start] : [1, 1, 1];
+  if (isStageGripScaleValid(previous)) return [...previous];
+  return isStageGripScaleValid(start) ? [...start] : [1, 1, 1];
 }
 
 /** 기즈모는 매번 드래그 시작값에서 변한다. 다른 물체와 함께 선택해도 원래 세 축 비율을 지킨다. */
 export function stageUniformGripScale(start: Bg3dVec3, raw: Bg3dVec3, previous: Bg3dVec3): Bg3dMutableVec3 {
-  if (!validScale(start) || !validScale(raw)) return restoreScale(start, previous);
+  if (!isStageGripScaleValid(start) || !isStageGripScaleValid(raw)) return restoreScale(start, previous);
   // 면을 잡은 경우에는 시작값 대비 가장 많이 변한 축을 따른다. 줄인 축도 같은 기준으로 고른다.
   let driver: 0 | 1 | 2 = 0;
   let factor = raw[0] / start[0];
@@ -51,5 +51,5 @@ export function stageUniformGripScale(start: Bg3dVec3, raw: Bg3dVec3, previous: 
   for (const axis of [0, 1, 2] as const) {
     next[axis] = start[axis] === start[driver] ? raw[driver] : start[axis] * factor;
   }
-  return validScale(next) ? next : restoreScale(start, previous);
+  return isStageGripScaleValid(next) ? next : restoreScale(start, previous);
 }

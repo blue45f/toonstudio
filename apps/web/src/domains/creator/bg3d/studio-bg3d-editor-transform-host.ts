@@ -12,7 +12,7 @@ import { stageTabletopContacts } from "./studio-stage-tabletop-selection";
 import type { StudioBg3dGroundResult } from "./studio-bg3d-ground-command";
 import { commitStagePairGaze, type StagePairGazeRequest } from "./studio-stage-pair-gaze";
 import { commitStageHandProp, planStageGripRelease, planStagePoseWithProps, type StageHandPropRequest } from "./studio-stage-hand-prop";
-import { stageGripScaleRequired, stageUniformGripScale } from "./studio-stage-grip-scale";
+import { isStageGripScaleValid, stageGripScaleRequired, stageUniformGripScale } from "./studio-stage-grip-scale";
 import { hasStageHeldProp, stageConstraintsBlockGrip } from "./studio-stage-grip-occupancy";
 import { readStudioBg3dEditorBindings } from "./studio-bg3d-editor-bindings";
 import * as R from "./studio-bg3d-editor-runtime-bindings";
@@ -69,6 +69,8 @@ export function attachStudioBg3dEditorTransformHost(h: StudioBg3dEditorHostBag) 
       );
     let gripWorld: typeof firstObj.matrixWorld | undefined;
     let inherited = false;
+    let previousScale: readonly [number, number, number] | undefined;
+    let rejected = false;
     if (transformMode === "scale" && stageGripScaleRequired(live, selectedIds)) {
       // 크기 모드에는 종료 시 위치·각도 스냅이 없다. 자식 기즈모의 복구값을 새 배율로 읽지 않는다.
       if (snap) return;
@@ -78,6 +80,7 @@ export function attachStudioBg3dEditorTransformHost(h: StudioBg3dEditorHostBag) 
       const start = before?.customModels.find(item => item.id === firstSelectedId)?.scale
         ?? before?.primitives.find(item => item.id === firstSelectedId)?.scale;
       if (!source || !start) return;
+      previousScale = source.scale;
       const scale = stageUniformGripScale(start, firstObj.scale.toArray(), source.scale);
       inherited = hasSelectedTransformDriverAncestor(source);
       // 자식부터 고른 경우에도 시작 월드 행렬에서 한 번만 확대한다. 선택한 부모가 같은 배율을 물려준다.
@@ -106,7 +109,10 @@ export function attachStudioBg3dEditorTransformHost(h: StudioBg3dEditorHostBag) 
       }
       const initial = dragInitialSelectedTransformsRef.current.get(item.id);
       const object = primitiveObjectsRef.current.get(item.id);
-      if (!initial || !object) return item;
+      if (!initial || !object) {
+        if (gripWorld) rejected = true;
+        return item;
+      }
       object.parent?.updateWorldMatrix(true, false);
       const targetLocal = calculateStudioBg3dMultiSelectFollowerTransform({
         initialDriverWorldMatrix: initialFirst.worldMatrix,
@@ -114,6 +120,7 @@ export function attachStudioBg3dEditorTransformHost(h: StudioBg3dEditorHostBag) 
         initialTargetWorldMatrix: initial.worldMatrix,
         targetParentWorldMatrix: object.parent?.matrixWorld,
       });
+      if (gripWorld && (!targetLocal || !isStageGripScaleValid(targetLocal.scale))) rejected = true;
       return targetLocal ? { ...item, ...targetLocal } : item;
     };
 
@@ -133,6 +140,12 @@ export function attachStudioBg3dEditorTransformHost(h: StudioBg3dEditorHostBag) 
       ) return m;
       return patchTransform(m, m.id === firstSelectedId) as BgCustomModelInstance;
     });
+    // 한 물체라도 저장 범위를 넘거나 역변환을 못 하면 기즈모까지 직전 크기에 둔다.
+    if (rejected && previousScale) {
+      firstObj.scale.fromArray(previousScale);
+      firstObj.updateWorldMatrix(true, true);
+      return;
+    }
     replaceCanonicalDocumentState({ primitives: nextPrimitives, customModels: nextCustomModels });
   };
   h.applyMultiSelectDelta = applyMultiSelectDelta;
