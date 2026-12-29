@@ -3,9 +3,8 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } fro
 
 import { useMediaQuery } from "@/shared/hooks/use-media-query";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
-import { StageToolAnchors, type StageToolName } from "./useStageToolAnchor";
+import { alignStageTool, StageToolAnchors, type StageToolName } from "./useStageToolAnchor";
 import { useBg3dLayoutFlag } from "./studio-bg3d-layout-flags";
-import { stageToolScrollPanel } from "./useStageAssistantSheet";
 import { STUDIO_FOCUS_RING } from "../studio-panel-ui";
 
 const tools = [
@@ -84,14 +83,11 @@ export function StudioStageAssistantPanel({ title, handle, steps, detail, onDeta
     const target = targets[tool];
     const content = target?.closest<HTMLElement>(".scene-assistant__panel-scroll");
     if (!target?.isConnected || !content) return;
-    const panel = stageToolScrollPanel(content);
     const toggle = target.querySelector<HTMLButtonElement>("[data-stage-disclosure]");
     if (toggle?.disabled) return;
     if (keyboard) toggle?.focus({ preventScroll: true });
     if (toggle?.getAttribute("aria-expanded") === "false") toggle.click();
-    // 시트 높이, 캔버스와 페이지 위치는 그대로 두고 해당 스크롤 영역만 움직인다.
-    const top = target.getBoundingClientRect().top - panel.getBoundingClientRect().top;
-    panel.scrollTop += top - 2;
+    alignStageTool(target, content);
     const search = keyboard && tool === "cast" ? target.querySelector<HTMLInputElement>('input[type="search"]') : null;
     (search ?? toggle ?? target).focus({ preventScroll: true });
   }

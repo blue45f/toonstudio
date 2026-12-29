@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
-import { StrictMode } from "react";
+import { StrictMode, useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { StageHandSelectionBoundary } from "./StageHandSelectionBoundary";
@@ -44,7 +44,6 @@ function setup() {
   const phone = STUDIO_STAGE_MESHY_PROP_PACK.find(item => item.id === "meshy-prop-handheld-smartphone");
   if (!phone) throw new Error("휴대폰 정보가 빠졌어요.");
   const focus = vi.fn<StageActorDetailView["focus"]>(() => null);
-  const detail = { focus, disabled: false, restore: vi.fn(() => true), clear: vi.fn() };
   const add = vi.fn<AddStageFurniture>();
   const update = vi.fn<NonNullable<StudioBg3dSceneAssistantHost["updateCustomModelPose"]>>(() => true);
   const commit = vi.fn(() => true);
@@ -62,6 +61,19 @@ function setup() {
     ...cast,
     importMarketplaceModelFiles: vi.fn(async () => true), viewportApiRef: { current: null }, updateCameraLens: vi.fn(),
   });
+  function Tools({ h }: { h: StudioBg3dSceneAssistantHost }) {
+    const [activeShot, setShot] = useState<StageActorDetailView["activeShot"]>(null);
+    const detail: StageActorDetailView = {
+      activeShot, disabled: false, restore: () => true, clear: () => setShot(null),
+      focus: (...args) => {
+        const error = focus(...args);
+        if (!error) setShot(args[0]);
+        return error;
+      },
+    };
+    return <SceneAssistantArrangeStep h={h} selectedCount={1} objectCount={h.customModels?.length ?? 0}
+      detail={detail} busy={false} placementActive={false} onAddFurniture={add} onReturnToChoose={vi.fn()} />;
+  }
   type Mode = "simple" | "pro" | "closed";
   function view(overrides: Partial<StudioBg3dSceneAssistantHost> = {}, mode: Mode = "simple") {
     const h = { ...host, ...overrides };
@@ -69,8 +81,7 @@ function setup() {
       {mode === "pro" && <StudioUnifiedStageInspector h={cast} activeStage="pose" onSelectStage={vi.fn()} />}
       {mode === "simple" && <StudioStageAssistantPanel handle={null} arrange detail="정밀 편집">
         {() => <div className="scene-assistant__panel-scroll">
-          <SceneAssistantArrangeStep h={h} selectedCount={1} objectCount={h.customModels?.length ?? 0}
-            detail={detail} busy={false} placementActive={false} onAddFurniture={add} onReturnToChoose={vi.fn()} />
+          <Tools h={h} />
         </div>}
       </StudioStageAssistantPanel>}
     </StageHandSelectionBoundary></StrictMode>;
@@ -115,6 +126,9 @@ describe("한 인물의 확대·손 모양·소품 대상", () => {
     tap(shortcut("손"));
     pressed(finger("왼손"));
     tap(prop("오른손"));
+    pressed(zoom("왼손"));
+    expect(zoom("오른손").getAttribute("aria-pressed")).toBe("false");
+    expect(zoom("오른손").getAttribute("aria-current")).toBe("true");
     fireEvent.click(screen.getByRole("button", { name: "손등 맞춤" }), { detail: 0 });
     expect(focus).toHaveBeenLastCalledWith("leftHand", false);
     pressed(finger("오른손"));
@@ -125,6 +139,9 @@ describe("한 인물의 확대·손 모양·소품 대상", () => {
     pressed(prop("오른손"));
     fireEvent.click(zoom("왼손"), { detail: 0 });
     fireEvent.click(zoom("얼굴"));
+    pressed(zoom("얼굴"));
+    expect(zoom("왼손").getAttribute("aria-pressed")).toBe("false");
+    expect(screen.queryByRole("button", { name: "손등 맞춤" })).toBeNull();
     pressed(finger("왼손"));
     pressed(prop("왼손"));
     expect(update).not.toHaveBeenCalled();

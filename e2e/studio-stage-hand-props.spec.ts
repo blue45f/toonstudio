@@ -537,6 +537,16 @@ for (const [width, height] of [[1440, 900], [375, 812]] as const) {
         const canvas = editor.getByTestId("studio-bg3d-viewport").locator("canvas:visible").first();
         const back = editor.getByRole("button", { name: "확대 전 구도로 돌아가기" });
         const frame = (name: string) => view.getByRole("button", { name: name + " 크게 보기" });
+        const angle = editor.getByRole("button", { name: "손등 맞춤", exact: true });
+        const expectCloseUp = async (part: "얼굴" | "왼손") => {
+          await expect(view.getByRole("button", { pressed: true })).toHaveAccessibleName(part + " 크게 보기");
+          if (mobile) {
+            // 다시 스크롤하지 않고 방금 누른 도구와 나머지 구도까지 모두 볼 수 있어야 한다.
+            const buttons = view.getByRole("button");
+            await expect(buttons).toHaveCount(5);
+            await Promise.all((await buttons.all()).map(button => expect(button).toBeInViewport({ ratio: 0.98 })));
+          }
+        };
         const lock = editor.getByRole("button", { name: "구도 고정", exact: true });
         await expect(view.getByRole("button")).toHaveCount(5);
         await expect(view.getByRole("button", { name: "옆모습 보기" })).toBeEnabled();
@@ -572,10 +582,18 @@ for (const [width, height] of [[1440, 900], [375, 812]] as const) {
         await activate(frame("얼굴"));
         await expect(back).toBeVisible();
         await expect.poll(async () => changedArea(start, await frameSample(canvas)), { timeout: PREPARE }).toBeGreaterThan(0.12);
+        await expectCloseUp("얼굴");
+        await expect(left).toHaveAttribute("aria-pressed", "true");
+        await expect(frame("왼손")).toHaveAttribute("aria-current", "true");
+        await expect(frame("왼손")).toHaveAttribute("aria-pressed", "false");
+        await expect(angle).toHaveCount(0);
         const face = await frameSample(canvas);
         await page.screenshot({ path: info.outputPath("face.png") });
         await activate(frame("왼손"));
         await expect.poll(async () => changedArea(face, await frameSample(canvas)), { timeout: PREPARE }).toBeGreaterThan(0.12);
+        await expectCloseUp("왼손");
+        await expect(angle).toHaveAttribute("aria-pressed", "true");
+        if (mobile) await expect(angle).toBeInViewport({ ratio: 0.98 });
         await page.screenshot({ path: info.outputPath("flowers.png") });
         await checkStageAssistantLayout(page, info, "close-up");
         await openStudioBg3dProfessionalMode(dialog, PREPARE);
@@ -587,6 +605,9 @@ for (const [width, height] of [[1440, 900], [375, 812]] as const) {
         await activate(back);
         await expect(back).toHaveCount(0);
         await expect.poll(async () => changedArea(start, await frameSample(canvas)), { timeout: PREPARE }).toBeLessThan(0.045);
+        await expect(view.getByRole("button", { pressed: false })).toHaveCount(5);
+        await expect(angle).toHaveCount(0);
+        await expect(left).toHaveAttribute("aria-pressed", "true");
         await expect(left).toContainText("작약 꽃다발");
         await expect(picker).toHaveValue(id);
         await page.screenshot({ path: info.outputPath("restored-framing.png") });

@@ -45,6 +45,7 @@ interface BgCustomModelMeshProps {
   contentHash?: string;
   animations: readonly THREE.AnimationClip[];
   selected: boolean;
+  hideSelectionOutline?: boolean;
   capturing: boolean;
   lineArt?: boolean;
   targetFps: number;
@@ -85,7 +86,7 @@ function studioBg3dMatricesDiffer(
   );
 }
 
-export function BgCustomModelMesh({ instance, cachedRoot, contentHash, animations, selected, capturing, lineArt, targetFps, lodBias, onSelect, onSurfacePick, onComponentInteract, onSurfacePreview, onPaintPointer, registerRef, registerAnimationTime, registerRigBake, onAnimationComplete, onCloneStatus, missingTextureState, materialRendering, children }: BgCustomModelMeshProps) {
+export function BgCustomModelMesh({ instance, cachedRoot, contentHash, animations, selected, hideSelectionOutline, capturing, lineArt, targetFps, lodBias, onSelect, onSurfacePick, onComponentInteract, onSurfacePreview, onPaintPointer, registerRef, registerAnimationTime, registerRigBake, onAnimationComplete, onCloneStatus, missingTextureState, materialRendering, children }: BgCustomModelMeshProps) {
   // 소품을 포함한 배치 그룹은 유지한다. 배역을 바꾸거나 되돌릴 때 이전 복제본이
   // 새 배역의 재질·포즈에 한 프레임이라도 연결되지 않도록 렌더 시점에 구분한다.
   const source = useMemo(() => ({ id: instance.id, modelId: instance.modelId, root: cachedRoot, contentHash }),
@@ -167,7 +168,7 @@ export function BgCustomModelMesh({ instance, cachedRoot, contentHash, animation
   const cloneStatus = current?.clone === null || materialStatus === "failed" || interaction.status === "failed" ? "failed"
     : materialStatus === "pending" || interaction.status === "pending" ? "pending" : "ready";
   const visible = isBgObjectVisible(instance);
-  const showSelection = visible && selected && !capturing && !lineArt;
+  const showSelection = visible && selected && !hideSelectionOutline && !capturing && !lineArt;
   useLayoutEffect(() => {
     if (!editableClone || !showSelection) return;
     const selection = createStudioBg3dModelSelection(scene, editableClone.root, instance.id);

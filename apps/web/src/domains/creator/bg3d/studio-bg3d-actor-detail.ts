@@ -12,6 +12,13 @@ import { measureStageVrmDetail } from "./studio-stage-vrm-details";
 import { createStageModelResolver, stageWebtoonActorForHash } from "./studio-stage-model-identity";
 
 export type StageActorDetailShot = "figure" | "sideView" | "headshot" | "leftHand" | "rightHand";
+/** 원래 구도로 돌아갈 기록과 별도로, 편집 도구를 잠시 가릴 동안만 보관한다. */
+export interface StageActorDetailPreview {
+  readonly shot: StageActorDetailShot;
+  readonly target: string;
+  readonly view: StudioBg3dCameraSettings;
+}
+
 export type StageActorDetailResult =
   | { readonly ok: true; readonly camera: StudioBg3dCameraSettings; readonly original: StudioBg3dCameraSettings }
   | { readonly ok: false; readonly reason: "selection" | "hidden" | "loading" | "unavailable" | "joint" | "framing" };

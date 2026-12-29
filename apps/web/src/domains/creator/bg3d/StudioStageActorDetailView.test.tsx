@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { useI18n } from "@/shared/lib/i18n";
 import { StageActorDetailTools, StageReturnToView } from "./StudioStageActorDetailView";
 import { useStageActorDetailMemory, useStageActorDetailView, type StageActorDetailMemory } from "./useStageActorDetailView";
+import { useStudioBg3dCameraFrameLock } from "./useStudioBg3dCameraFrameLock";
 import * as detailResolver from "./studio-bg3d-actor-detail";
 import type { StudioBg3dCameraSettings } from "./studio-bg3d-scene-document";
 import type { StageCameraLensState } from "./studio-unified-stage-inspector-types";
@@ -37,6 +38,68 @@ function setup() {
 }
 
 describe("장면에서 인물의 세부 구도를 살펴보기", () => {
+  it("다섯 상세 구도에서만 도구를 가리고 선택·이동·수동 구도 변경 뒤에도 최초 구도를 복원한다", () => {
+    const { h, resolve, applied, updateCameraLens } = setup();
+    let view = original;
+    const ids = new Set(["actor"]);
+    const actor = { id: "actor", modelId: "lead", position: [0, 0, 0] as const };
+    const initialProps: Host = { ...h, selectedIds: ids, selectedCustomModel: actor, transformMode: "translate",
+      viewportApiRef: { current: { readFramingState: () => null, readView: () => view } } };
+    updateCameraLens.mockImplementation(patch => {
+      view = { ...view, ...patch({ ...view }) };
+      return true;
+    });
+    resolve.mockReturnValue({ ok: true, original, camera: face });
+    const { result, rerender } = renderHook((host: Host) => {
+      const frame = useStudioBg3dCameraFrameLock("page");
+      return { frame, detail: useStageActorDetailView({ ...host, ...frame }, false, applied) };
+    }, { initialProps });
+    act(() => {
+      result.current.frame.setAssistantStep("arrange");
+      result.current.frame.setCompositionGuideMode("ruleOfThirds");
+    });
+    for (const shot of ["figure", "sideView", "headshot", "leftHand", "rightHand"] as const) {
+      act(() => { expect(result.current.detail.focus(shot, false)).toBeNull(); });
+      expect(result.current.detail.activeShot).toBe(shot);
+      expect(result.current.frame.actorDetailPreview?.shot).toBe(shot);
+      expect(result.current.frame.hidePlacementTools).toBe(false);
+      expect(result.current.frame.compositionGuideMode).toBe("ruleOfThirds");
+    }
+    expect(result.current.detail.activeHandAligned).toBe(false);
+    view = hand;
+    rerender({ ...initialProps, captureInFlightRef: { current: true } });
+    expect(result.current.detail.activeShot).toBe("rightHand");
+    view = { ...face, position: [1e-10, face.position[1], face.position[2]] };
+    rerender(initialProps);
+    expect(result.current.detail.activeShot).toBe("rightHand");
+    view = hand;
+    rerender(initialProps);
+    expect(result.current.detail.activeShot).toBeNull();
+    expect(result.current.frame.actorDetailPreview).toBeNull();
+    for (const change of [
+      { selectedIds: new Set(["prop"]) }, { selectedCustomModel: { ...actor, position: [1, 0, 0] as const } },
+      { transformMode: "rotate" as const }, { placementActive: true },
+    ]) {
+      act(() => { result.current.detail.focus("figure"); });
+      rerender({ ...initialProps, ...change });
+      expect(result.current.frame.actorDetailPreview).toBeNull();
+      rerender(initialProps);
+      expect(result.current.detail.activeShot).toBeNull();
+    }
+    expect(updateCameraLens).toHaveBeenCalledTimes(9);
+    act(() => { result.current.detail.focus("sideView"); });
+    act(() => { result.current.frame.setAssistantStep(null); });
+    expect(result.current.frame.actorDetailPreview).toBeNull();
+    expect(result.current.detail.restore).not.toBeNull();
+    act(() => { result.current.frame.setAssistantStep("arrange"); });
+    expect(result.current.detail.activeShot).toBeNull();
+    act(() => { result.current.detail.focus("sideView"); });
+    act(() => { expect(result.current.detail.restore?.()).toBe(true); });
+    expect(result.current.frame.actorDetailPreview).toBeNull();
+    expect(view).toEqual(original);
+    expect(ids).toEqual(new Set(["actor"]));
+  });
+
   it.each([
     ["ko", "옆모습 보기", "옆모습", "얼굴 크게 보기", "확대 전 구도로 돌아가기"],
     ["en", "Frame side view", "Side", "Frame face", "Return to framing before zoom"],

@@ -1,13 +1,15 @@
-import { useState } from "react";
+import { useLayoutEffect, useState } from "react";
 
-import { resolveStageActorDetail, type StageActorDetailResult, type StageActorDetailShot } from "./studio-bg3d-actor-detail";
+import { resolveStageActorDetail, type StageActorDetailPreview, type StageActorDetailResult, type StageActorDetailShot } from "./studio-bg3d-actor-detail";
 import type { StageDetailAngle } from "./studio-bg3d-actor-detail-fit";
 import type { StudioBg3dSceneAssistantHost } from "./studio-bg3d-assistant-host";
+import { copyStudioBg3dNavigationView, sameStudioBg3dNavigationView } from "./studio-bg3d-camera-navigation-history";
 import type { StudioBg3dCameraSettings } from "./studio-bg3d-scene-document";
 
 export type StageDetailFailure = Extract<StageActorDetailResult, { ok: false }>["reason"];
 type Host = Pick<StudioBg3dSceneAssistantHost,
   "open" | "cameraFrameLocked" | "isTransforming" | "isRestoringScene" | "frozenCut"
+  | "actorDetailPreview" | "setActorDetailPreview" | "isCapturing" | "captureInFlightRef" | "placementActive" | "transformMode"
   | "sharedStageSessionScopeKey" | "operation" | "cutWorkId" | "cutDocumentKey"
 > & Parameters<typeof resolveStageActorDetail>[0];
 type Scope = Pick<Host, "open" | "isRestoringScene" | "sharedStageSessionScopeKey" | "operation" | "cutWorkId" | "cutDocumentKey">;
@@ -16,11 +18,13 @@ interface Bookmark {
   readonly owner: string;
   readonly view: StudioBg3dCameraSettings;
   readonly angle?: StageDetailAngle;
+  readonly handAligned?: boolean;
 }
 
 function detailSelection(h: Host) {
   const model = h.selectedCustomModel, source = h.effectiveSelectedSharedCharacter;
-  return JSON.stringify([model?.id, model?.modelId, source?.elementId, source?.runtimeKey, source?.placementHash]);
+  return JSON.stringify([model?.id, model?.modelId, model?.position, model?.rotation, model?.scale,
+    source?.elementId, source?.runtimeKey, source?.placementHash, [...(h.selectedIds ?? [])], h.transformMode]);
 }
 
 function detailScope(h: Scope) {
@@ -56,6 +60,16 @@ export function useStageActorDetailView(h: Host, busy: boolean, onApplied: () =>
   const { bookmark, setSaved, owner } = memory ?? local;
   const scope = detailScope(h);
   const target = detailSelection(h);
+  const [localPreview, setLocalPreview] = useState<StageActorDetailPreview | null>(null);
+  const preview = h.setActorDetailPreview ? h.actorDetailPreview : localPreview;
+  const setPreview = h.setActorDetailPreview ?? setLocalPreview;
+  const active = preview && bookmark && preview.target === target && !h.isTransforming && !h.placementActive;
+  // 직접 카메라를 옮기거나 편집을 재개해도 최초 구도는 남긴다. 임시 촬영용 카메라는 비교하지 않는다.
+  useLayoutEffect(() => {
+    if (!preview || h.isCapturing || h.captureInFlightRef?.current) return;
+    const live = h.viewportApiRef?.current?.readView?.();
+    if (!active || (live && !sameStudioBg3dNavigationView(live, preview.view))) setPreview(null);
+  });
   // 같은 호스트의 컷과 잠금이 버튼보다 먼저 갱신될 수 있어 클릭할 때도 확인한다.
   const blocked = () => busy || !h.updateCameraLens || Boolean(h.frozenCut || h.cameraFrameLocked || h.isTransforming);
   const disabled = !scope || blocked();
@@ -67,23 +81,30 @@ export function useStageActorDetailView(h: Host, busy: boolean, onApplied: () =>
     const result = resolveStageActorDetail(h, shot, { handView, previous });
     if (!result.ok) return result.reason;
     if (!apply(h, result.camera)) return "framing";
-    const angled = shot === "sideView" || handView && (shot === "leftHand" || shot === "rightHand");
+    const hand = shot === "leftHand" || shot === "rightHand";
+    const angled = shot === "sideView" || handView && hand;
+    setPreview({ shot, target, view: copyStudioBg3dNavigationView(h.viewportApiRef?.current?.readView?.() ?? result.camera) });
     setSaved(first => ({
       scope, owner,
       view: first?.scope === scope && first.owner === owner ? first.view : result.original,
+      handAligned: hand ? handView : first?.handAligned,
       ...(angled ? { angle: { before: result.original, after: result.camera } } : {}),
     }));
     onApplied();
     return null;
   };
-  const clear = () => setSaved(null);
+  const clear = () => { setPreview(null); setSaved(null); };
   const restore = () => {
     if (!bookmark || !canApply() || !apply(h, bookmark.view)) return false;
     clear();
     onApplied();
     return true;
   };
-  return { disabled, focus, clear, restore: bookmark ? restore : null };
+  return { disabled, focus, clear, restore: bookmark ? restore : null,
+    activeShot: active ? preview.shot : null, activeHandAligned: bookmark?.handAligned };
 }
 
-export type StageActorDetailView = ReturnType<typeof useStageActorDetailView>;
+export type StageActorDetailView = Omit<ReturnType<typeof useStageActorDetailView>, "activeShot" | "activeHandAligned"> & {
+  readonly activeShot?: StageActorDetailShot | null;
+  readonly activeHandAligned?: boolean;
+};

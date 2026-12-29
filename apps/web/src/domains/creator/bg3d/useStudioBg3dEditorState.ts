@@ -112,7 +112,11 @@ export function useStudioBg3dEditorState(props: StudioBackground3DProps, { openi
   const sharedCharacterCaptureAuthorityRevisionRef = useRef(0);
   const sharedCharacterCaptureStatusFenceRef = useRef(sharedCharacterStatuses);
 
-  const [transformMode, setTransformMode] = useState<TransformModeId>("translate");
+  const [transformMode, changeTransformMode] = useState<TransformModeId>("translate");
+  const setTransformMode = useCallback<typeof changeTransformMode>(mode => {
+    h.setActorDetailPreview?.(null); // 현재 이동 도구를 다시 눌러도 바로 편집할 수 있다.
+    changeTransformMode(mode);
+  }, [h]);
   /** Null keeps mode defaults; an explicit transform space is view-only and tool-stable. */
   const [transformSpaceOverride, setTransformSpaceOverride] =
     useState<TransformSpace | null>(null);
