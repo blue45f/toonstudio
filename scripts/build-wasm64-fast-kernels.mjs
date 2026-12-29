@@ -77,9 +77,21 @@ export const REQUIRED_WASM_EXPORTS = Object.freeze([
   "wasm_rgba_to_cmyk_gcr_u8",
   "wasm_halftone_rot_screen_u8",
   "wasm_fast_km16_mix_batch_f64",
+  "wasm_inkwash_session_create",
+  "wasm_inkwash_session_destroy",
+  "wasm_inkwash_session_live_count",
+  "wasm_inkwash_session_allocated_bytes",
+  "wasm_inkwash_session_resize",
+  "wasm_inkwash_session_field_ptr",
+  "wasm_inkwash_session_deposit_stamp",
+  "wasm_inkwash_session_step_zero_velocity",
+  "wasm_inkwash_session_fix",
+  "wasm_inkwash_session_read_cell",
+  "wasm_inkwash_session_digest",
+  "wasm_inkwash_session_read_dirty_rgba",
 ]);
 
-const MAX_WASM_BYTE_LENGTH = 160 * 1024;
+const MAX_WASM_BYTE_LENGTH = 224 * 1024;
 
 const FORBIDDEN_PATH_MARKERS = Object.freeze(["/Users/", "/home/", "\\Users\\"]);
 

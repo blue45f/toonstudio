@@ -22,6 +22,7 @@ mod free_list_validation;
 pub mod codec_and_qa_kernels;
 pub mod extended_kernels;
 pub mod extra_kernels;
+pub mod inkwash_fluid_kernel;
 pub mod kernels;
 pub mod luminous_ribbon_kernel;
 pub mod media_dab_modulation_kernel;
