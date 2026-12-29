@@ -116,6 +116,13 @@ describe("연재 일정 달력 (순수 로컬 달력 Date 헬퍼)", () => {
       expect(dates.map(hm)).toEqual(["19:30", "19:30", "19:30"]);
     });
 
+    it("Date 표현 범위를 넘는 주간 일정은 유효한 날짜만 반환한다", () => {
+      const anchor = new Date(8_640_000_000_000_000);
+      const weekday = anchor.getDay() as 0 | 1 | 2 | 3 | 4 | 5 | 6;
+      const dates = upcomingWeeklyReleaseDates({ anchor, weekday, count: 3 });
+      expect(dates).toEqual([anchor]);
+    });
+
     it("서머타임 시작·종료 경계를 넘는 주간 일정에서도 게시 시각이 보존된다", () => {
       const spring = upcomingWeeklyReleaseDates({
         anchor: local(2026, 3, 7, 12, 15),
@@ -205,6 +212,11 @@ describe("연재 일정 달력 (순수 로컬 달력 Date 헬퍼)", () => {
         "2026-02-28",
       ]);
       expect(upcomingMonthlyReleaseDates({ start, dayOfMonth: 15, count: -1 })).toEqual([]);
+    });
+
+    it("Date 표현 범위 끝에서 월간 반복을 종료한다", () => {
+      const start = new Date(8_640_000_000_000_000);
+      expect(upcomingMonthlyReleaseDates({ start, dayOfMonth: 31, count: 2 })).toEqual([]);
     });
 
     it("Invalid Date나 dayOfMonth가 NaN·Infinity면 무한 루프 없이 빈 배열을 반환한다", () => {

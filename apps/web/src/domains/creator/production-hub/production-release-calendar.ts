@@ -125,7 +125,7 @@ export function upcomingWeeklyReleaseDates(
     candidate = addCalendarDays(candidate, interval * 7);
   }
   const dates: Date[] = [];
-  for (let index = 0; index < count; index += 1) {
+  for (let index = 0; index < count && Number.isFinite(candidate.getTime()); index += 1) {
     dates.push(candidate);
     candidate = addCalendarDays(candidate, interval * 7);
   }
@@ -159,9 +159,10 @@ export function upcomingMonthlyReleaseDates(
   const wantedDay = Math.min(31, Math.max(1, Math.floor(input.dayOfMonth)));
   let month = startOfCalendarMonth(input.start);
   const dates: Date[] = [];
-  while (dates.length < count) {
+  while (dates.length < count && Number.isFinite(month.getTime())) {
     const clampedDay = Math.min(wantedDay, daysInCalendarMonth(month));
     const candidate = withDayAndTime(month, clampedDay, input.start);
+    if (!Number.isFinite(candidate.getTime())) break;
     if (calendarDayDifference(candidate, input.start) >= 0) {
       dates.push(candidate);
     }
