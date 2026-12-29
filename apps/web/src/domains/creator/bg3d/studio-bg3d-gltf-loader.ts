@@ -1,7 +1,7 @@
 /** GLB의 일반·검증된 소비자가 같은 backend용 MToon parser를 지연 생성한다. */
 import type { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 
-import { prepareCatalogProductBay } from "./studio-vending-machine";
+import { prepareCatalogPropSurface } from "./studio-catalog-prop-surface";
 import { prepareStudioVrmPortraitSurface } from "../vrm/studio-vrm-portrait-surface";
 import { resolveStudioBg3dMaterialBackend, type StudioBg3dMaterialBackendRequest } from "./studio-bg3d-model-material-variant";
 import { restoreStudioBg3dSkpNodeVisibility } from "./studio-bg3d-skp-node-source";
@@ -43,7 +43,7 @@ export async function createStudioBg3dGltfLoader(options: CreateStudioBg3dGltfLo
         faceOffsets?.prepareStageFaceOffsets(result.scene, options.verifiedSha256);
         iris?.prepareStageIrisSurface(result.scene, options.verifiedSha256);
       }
-      return prepareCatalogProductBay(result.scene, options) ?? Promise.resolve();
+      return prepareCatalogPropSurface(result.scene, options) ?? Promise.resolve();
     },
   }));
   return loader;

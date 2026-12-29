@@ -10,7 +10,7 @@ import { STUDIO_VRM_HAIR_CLIPS } from "./studio-vrm-hair-clips";
 import { STUDIO_VRM_PROP_ASSET_REVISIONS } from "./studio-vrm-prop-asset-revisions";
 import { STUDIO_VRM_TRIPO_PROP_ASSET_REVISIONS } from "./studio-vrm-tripo-prop-revisions";
 
-import { prepareCatalogProductBay } from "../bg3d/studio-vending-machine";
+import { prepareCatalogPropSurface } from "../bg3d/studio-catalog-prop-surface";
 import type { PropGltfGeometrySource } from "./studio-vrm-props";
 
 export interface StudioVrmPropAssetAcquireOptions {
@@ -311,7 +311,7 @@ async function loadStudioVrmPropAssetRoot(url: string, signal: AbortSignal): Pro
       signal.throwIfAborted();
       return loader.loadAsync(request);
     });
-    const preparing = prepareCatalogProductBay(gltf.scene, { catalogAssetUrl: url });
+    const preparing = prepareCatalogPropSurface(gltf.scene, { catalogAssetUrl: url });
     if (preparing) await preparing;
     if (gltf.animations?.length) gltf.scene.animations = gltf.animations;
     return gltf.scene;

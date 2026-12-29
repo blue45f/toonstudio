@@ -5,7 +5,7 @@ import { Box3, DataTexture, Mesh, MeshPhysicalMaterial, MeshStandardMaterial, Ra
 import { describe, expect, it } from "vitest";
 
 import { createStudioBg3dGltfLoader } from "./studio-bg3d-gltf-loader";
-import { STUDIO_VENDING_MACHINE, prepareCatalogProductBay } from "./studio-vending-machine";
+import { STUDIO_VENDING_MACHINE, prepareCatalogPropSurface } from "./studio-catalog-prop-surface";
 
 const { assetUrl, byteLength, sha256 } = STUDIO_VENDING_MACHINE;
 const bytes = readFileSync(join(import.meta.dirname, "../../../../public", assetUrl));
@@ -62,14 +62,14 @@ describe("편의점 자판기 진열창", () => {
     const index = () => part(root, "Cabinet_Main").geometry.getIndex();
     const before = index();
     expect(can.material.map).toBeNull();
-    await prepareCatalogProductBay(root, { catalogAssetUrl: assetUrl, verifiedSha256: "sha256:" + "0".repeat(64) });
+    await prepareCatalogPropSurface(root, { catalogAssetUrl: assetUrl, verifiedSha256: "sha256:" + "0".repeat(64) });
     expect(index()).toBe(before);
     expect(can.material.map).toBeNull();
-    await prepareCatalogProductBay(root, { catalogAssetUrl: assetUrl });
+    await prepareCatalogPropSurface(root, { catalogAssetUrl: assetUrl });
     const once = index(), map = can.material.map;
     expect(once).not.toBe(before);
     expect(map).toBeInstanceOf(DataTexture);
-    await prepareCatalogProductBay(root, { verifiedSha256 });
+    await prepareCatalogPropSurface(root, { verifiedSha256 });
     expect(index()).toBe(once);
     expect(can.material.map).toBe(map);
   });

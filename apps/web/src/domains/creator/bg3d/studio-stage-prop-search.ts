@@ -1,3 +1,4 @@
+import { STUDIO_ARCADE_CABINET, STUDIO_CAMPFIRE } from "./studio-catalog-prop-surface";
 import { findStudioBg3dEssentialAsset, resolveStudioBg3dRefinedV8PropCounterpart, type StudioBg3dEssentialAssetEntry } from "./studio-bg3d-essential-pose-prop-catalog";
 import { STUDIO_STAGE_QUICK_PROP_CATALOG, type StudioStageActorCatalogEntry } from "./studio-stage-actor-catalog";
 
@@ -18,10 +19,10 @@ const files: readonly (readonly [id: string, bounds: PropBounds, original: FileI
   ["original-3d-sofa", [1.01, 0.89957], [622584, "473e24e1bcd0b0dfb41e0db3ace41b51d24863f2f9bdd4b4d1e36a8e0035e7ed"],
     [1147256, "a7960fed9faf9aee48784d3a32bd600114d183a945ebe8b65e4157c752645acb"]],
   ["original-3d-adaptive-power-wheelchair", [0.63, 1.04031], [518864, "7b3b0fea2f3db4fe494fb85875e812a8624f21f616a980566f5d9e49608f69b2"]],
-  ["original-3d-arcade-game-cabinet", [0.6, 1.835], [309860, "3a97b349620b8e4651d0a7c6e482492582c9932c42b562cbbfec4bb72d13c279"]],
+  ["original-3d-arcade-game-cabinet", [0.6, 1.835], [STUDIO_ARCADE_CABINET.byteLength, STUDIO_ARCADE_CABINET.sha256]],
   ["original-3d-bathtub", [0.47, 0.63046], [270628, "e81760111949a3bd112ad86273d86defd836173e3cb58ab68a7f77418854b8ab"]],
   ["original-3d-bonsai-tree", [0.14, 0.26004], [729424, "c620eb13c1c26b7c9fb3968877dbe87181a7088f69ce118ad550c814f5a14043"]],
-  ["original-3d-campfire", [0.52, 0.49164], [579776, "182d020801b3b6bfa5724af2869e2bca4c1696c8dbc3bad106eb5f9cf1d11697"]],
+  ["original-3d-campfire", [0.52, 0.49164], [STUDIO_CAMPFIRE.byteLength, STUDIO_CAMPFIRE.sha256]],
   ["original-3d-cyberpunk-hoverbike", [1.18, 0.6992, 0.129], [391888, "ed8348bb03a360c2aaa7b8ef024e3dc4c4049912826e604f6aa23a2e385bd080"]],
   ["original-3d-cyberpunk-motorcycle", [1.1, 0.907], [389248, "b16a1173acecdc0aee8502e878c22f5102043d5d7369ed39f23e33ecb1c2d5bb"]],
   ["original-3d-fireplace", [0.82, 1.335], [339152, "ba789566ab1538baabe71ed231922d2d0ed82a0bdfd1e2fc530b642b9f6e25c5"]],

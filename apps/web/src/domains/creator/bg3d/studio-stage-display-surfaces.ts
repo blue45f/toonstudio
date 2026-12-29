@@ -21,7 +21,8 @@ function canCombine(mesh: Mesh): mesh is Surface {
     || !(material instanceof MeshStandardMaterial) || (!panel && material.constructor !== MeshStandardMaterial)
     || !material.visible || (!panel && (material.transparent || material.opacity !== 1)) || material.vertexColors || material.wireframe
     || material.alphaTest || material.onBeforeCompile !== Material.prototype.onBeforeCompile
-    || material.alphaMap || material.aoMap || material.bumpMap || material.displacementMap || material.emissiveMap
+    || material.alphaMap || material.aoMap || material.bumpMap || material.displacementMap
+    || (material.emissiveMap && material.emissiveMap !== material.map)
     || material.lightMap || material.metalnessMap || material.normalMap || material.roughnessMap || material.envMap
     || material.clippingPlanes || (!panel && !material.depthWrite) || !material.depthTest || !material.colorWrite) return false;
   const { attributes, index, drawRange } = geometry;
@@ -42,7 +43,9 @@ function canCombine(mesh: Mesh): mesh is Surface {
 function drawKey(mesh: Surface) {
   const { material: m } = mesh;
   // 원래 텍스처가 있는 정밀형은 같은 재질끼리만 묶는다. 캔의 인쇄만 전용 배열로 모은다.
-  const map = m instanceof MeshPhysicalMaterial ? m.uuid : !m.map ? "plain" : hasCanPrint(m.map) ? "print" : m.uuid;
+  // 발광 그림은 같은 재질을 공유하는 화면과 간판끼리만 묶는다.
+  const map = m instanceof MeshPhysicalMaterial || m.emissiveMap ? m.uuid
+    : !m.map ? "plain" : hasCanPrint(m.map) ? "print" : m.uuid;
   return [map, Boolean(mesh.geometry.attributes.uv), mesh.castShadow, mesh.receiveShadow, mesh.layers.mask,
     mesh.renderOrder, mesh.frustumCulled, m.side, m.shadowSide, m.flatShading, m.fog, m.toneMapped,
     m.blending, m.depthFunc, m.polygonOffset, m.polygonOffsetFactor, m.polygonOffsetUnits].join(":");

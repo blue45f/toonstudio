@@ -1,9 +1,20 @@
 // @vitest-environment jsdom
+import { webcrypto } from "node:crypto";
+import { readFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { cleanup, renderHook } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import * as THREE from "three";
-import { createStudioBg3dEditableThreeClone } from "../workspace/background-3d-model";
-import { materialFixture } from "./studio-bg3d-material-editing.test-fixture";
+import { createStudioBg3dEditableThreeClone, loadVerifiedStudioBg3dGlbWithThree } from "../workspace/background-3d-model";
+import { MATERIAL_TEST_PNG, materialFixture } from "./studio-bg3d-material-editing.test-fixture";
+import { collectStudioBg3dMaterialRows, planStudioBg3dMaterialEdit } from "./studio-bg3d-material-editing-plan";
+import * as materialImages from "./studio-bg3d-material-images";
+import { STUDIO_ARCADE_CABINET } from "./studio-catalog-prop-surface";
+import { DEFAULT_STUDIO_BG3D_GLB_BUDGET_PROFILES, validateStudioBg3dGlb } from "./studio-bg3d-glb-validation";
+import { normalizeStudioBg3dGlbAttachment, parseStudioBg3dSceneDocument, serializeStudioBg3dSceneDocument } from "./studio-bg3d-scene-document";
+import { adaptStudioBg3dRuntimeToDocument, hydrateStudioBg3dDocumentToRuntime } from "./studio-bg3d-scene-runtime";
+import { buildStudioBg3dSceneGlbGraph } from "./studio-bg3d-scene-glb-graph";
 import { resolveStudioBg3dMaterialMesh } from "./studio-bg3d-material-slots";
 import { useStudioBg3dModelSurfaceMaterials } from "./useStudioBg3dModelSurfaceMaterials";
 import type { StudioBg3dMaterialRendering } from "./useStudioBg3dMaterialRendering";
@@ -16,7 +27,114 @@ import { STAGE_GELATO } from "./studio-stage-character-props";
 
 const disposals: (() => void)[] = [];
 afterEach(() => { cleanup(); for (const dispose of disposals.splice(0).reverse()) dispose(); vi.restoreAllMocks(); });
+
+function arcadeSurface(root: THREE.Object3D, name = "Arcade_CRTGlass") {
+  const mesh = root.getObjectByName(name);
+  if (!(mesh instanceof THREE.Mesh) || !(mesh.material instanceof THREE.MeshStandardMaterial)) throw new Error(name);
+  const material: THREE.MeshStandardMaterial = mesh.material;
+  return material;
+}
+
 describe("뷰포트 재질 준비·복원", () => {
+  it("게임기 장식은 미편집 복제본에만 붙고 화면 고유 재질과 이미지는 원고 재개방·GLB 내보내기에 남는다", async () => {
+    const { assetUrl, sha256, byteLength } = STUDIO_ARCADE_CABINET;
+    const file = readFileSync(join(dirname(fileURLToPath(import.meta.url)), "../../../../public", assetUrl));
+    // jsdom 검증기가 실제 WebCrypto의 ArrayBuffer를 같은 영역의 값으로 판정하게 한다.
+    vi.stubGlobal("ArrayBuffer", file.buffer.constructor);
+    vi.stubGlobal("crypto", webcrypto);
+    disposals.push(() => vi.unstubAllGlobals());
+    const sourceBytes = Uint8Array.from(file);
+    const verified = await validateStudioBg3dGlb(sourceBytes, {
+      profile: "desktop", budgets: DEFAULT_STUDIO_BG3D_GLB_BUDGET_PROFILES,
+      declared: { byteSize: byteLength, sha256, mimeType: "model/gltf-binary" },
+      cumulative: { usedBytes: 0, maximumBytes: 100_000_000 },
+    });
+    if (!verified.ok) throw new Error(verified.code);
+    const hash = verified.verifiedSha256;
+    const attachment = normalizeStudioBg3dGlbAttachment({ id: "arcade", name: "게임기.glb", hash, byteSize: byteLength,
+      source: "local-library", mime: "model/gltf-binary", rights: { status: "owned", commercialUse: true, attributionRequired: false } });
+    if (!attachment) throw new Error("게임기 첨부 누락");
+    const instance: Parameters<typeof useStudioBg3dModelSurfaceMaterials>[0]["instance"] = {
+      id: "cabinet", modelId: "stored-arcade", name: "게임기", position: [0, 0, 0], rotation: [0, 0, 0], scale: [1, 1, 1],
+    };
+    const { document } = adaptStudioBg3dRuntimeToDocument({ primitives: [], customModels: [instance],
+      attachmentByStorageModelId: new Map([[instance.modelId, attachment]]) });
+    const load = async () => {
+      const result = await loadVerifiedStudioBg3dGlbWithThree(verified, document.budgets);
+      if (!result.ok) throw new Error(result.code);
+      disposals.push(result.dispose);
+      const clone = await createStudioBg3dEditableThreeClone(result.root);
+      disposals.push(clone.dispose);
+      return { ...result, clone, sources: new Map([[hash, result.root]]) };
+    };
+    const original = await load();
+    const rows = collectStudioBg3dMaterialRows(document, original.sources);
+    const crt = rows.find(row => row.slot.mesh.name === "Arcade_CRTGlass");
+    if (!crt) throw new Error("게임기 화면 누락");
+    expect(crt.slot.materialKey).toBe("gltf:4");
+    expect(rows.find(row => row.slot.mesh.name === "Arcade_LitMarquee")?.slot.materialKey).toBe("gltf:0");
+    const rendering: StudioBg3dMaterialRendering = { status: "ready", editing: undefined, sources: original.sources,
+      attachmentHashes: new Map([[instance.modelId, hash]]), images: new Map() };
+    const input: Parameters<typeof useStudioBg3dModelSurfaceMaterials>[0] = { clone: original.clone, sourceRoot: original.root, instance, rendering };
+    const view = renderHook((props: typeof input) => useStudioBg3dModelSurfaceMaterials(props), { initialProps: input });
+    const atlas = arcadeSurface(original.clone.root).map;
+    if (!(atlas instanceof THREE.DataTexture)) throw new Error("표시용 그림 누락");
+    const release = vi.spyOn(atlas, "dispose");
+    expect(arcadeSurface(original.root).map).toBeNull();
+    expect(arcadeSurface(original.root, "Arcade_LitMarquee")).toBe(arcadeSurface(original.root, "Arcade_ActionButton_1_1"));
+    view.rerender({ ...input, instance: { ...instance, materialOverride: { ...DEFAULT_STUDIO_BG3D_MATERIAL_OVERRIDE,
+      colorMode: "replace", color: "#335577", colorStrength: 1 } } });
+    expect(arcadeSurface(original.clone.root).map).toBeNull();
+    expect(arcadeSurface(original.clone.root).color.getHexString()).toBe("335577");
+    expect(release).toHaveBeenCalledOnce();
+    view.rerender({ ...input, rendering: { ...rendering, attachmentHashes: new Map() } });
+    expect(arcadeSurface(original.clone.root).map).toBeNull();
+    view.rerender(input);
+    expect(arcadeSurface(original.clone.root).map).toBeInstanceOf(THREE.DataTexture);
+
+    const unique = planStudioBg3dMaterialEdit(document, original.sources, { type: "unique", target: crt });
+    const target = collectStudioBg3dMaterialRows(unique.document, original.sources).find(row => row.key === crt.key);
+    if (!target) throw new Error("고유화한 표면 누락");
+    const edited = planStudioBg3dMaterialEdit(unique.document, original.sources, { type: "edit", target,
+      definition: { ...target.definition, image: MATERIAL_TEST_PNG,
+        settings: { ...target.definition.settings, colorMode: "replace", color: "#335577", colorStrength: 1 } } });
+    const saved = serializeStudioBg3dSceneDocument(edited.document);
+    const reopened = saved && parseStudioBg3dSceneDocument(saved);
+    if (!reopened) throw new Error("편집한 원고 재개방 실패");
+    const [restored] = hydrateStudioBg3dDocumentToRuntime({ document: reopened,
+      storageModelIdByAttachmentId: new Map([[attachment.id, "reloaded-arcade"]]) }).customModels;
+    if (!restored) throw new Error("재개방한 게임기 누락");
+    expect(restored.materialSlots).toEqual([{ surfaceId: crt.surfaceId, materialId: unique.selectedMaterialId }]);
+    const fresh = await load();
+    // jsdom에 없는 PNG 디코딩만 대체하고 저장된 이미지 연결과 내보내기 그래프는 그대로 사용한다.
+    const loadImages = materialImages.loadStudioBg3dMaterialImages;
+    vi.spyOn(materialImages, "loadStudioBg3dMaterialImages").mockImplementation(editing => loadImages(editing, async image => {
+      expect(image).toEqual(MATERIAL_TEST_PNG);
+      return new THREE.DataTexture(new Uint8Array([255, 0, 0, 255]), 1, 1);
+    }));
+    const images = await materialImages.loadStudioBg3dMaterialImages(reopened.materialEditing);
+    disposals.push(images.dispose);
+    view.rerender({ clone: fresh.clone, sourceRoot: fresh.root, instance: restored, rendering: { ...rendering,
+      attachmentHashes: new Map([[restored.modelId, hash]]), sources: fresh.sources, editing: reopened.materialEditing, images: images.textures } });
+    expect(view.result.current).toBe("ready");
+    expect(release).toHaveBeenCalledOnce();
+    expect(arcadeSurface(original.clone.root).map).toBeNull();
+    const graph = await buildStudioBg3dSceneGlbGraph({ document: reopened, modelRoots: new Map([[attachment.id,
+      { root: fresh.root, animations: fresh.animations, sourceBytes }]]) });
+    if (!graph.ok) throw new Error(`${graph.code}:${graph.reason}`);
+    disposals.push(graph.dispose);
+    for (const root of [fresh.clone.root, graph.scene]) {
+      const material = arcadeSurface(root);
+      expect(material.color.getHexString()).toBe("335577");
+      expect(material.map?.image).toMatchObject({ width: 1, height: 1, data: new Uint8Array([255, 0, 0, 255]) });
+      expect(material.emissiveMap).toBeNull();
+      expect(arcadeSurface(root, "Arcade_LitMarquee").map).toBeNull();
+    }
+    view.unmount();
+    expect(arcadeSurface(fresh.root).map).toBeNull();
+    expect(arcadeSurface(fresh.clone.root).map).toBeNull();
+  });
+
   it("사건 메모는 재개방한 원고의 해시를 따르고 재질·직접 채색을 덮지 않는다", async () => {
     const f = materialFixture(); disposals.push(f.dispose);
     const entry = STUDIO_STAGE_TRIPO_SET_PACK.find(item => item.id === "tripo-stage-detective-office");

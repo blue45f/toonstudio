@@ -1,6 +1,7 @@
 import { applyStudioBg3dMaterialUvTransform } from "./studio-bg3d-material-uv-runtime";
 /** 현재 표시 장면을 cache 소유 자원과 분리된 Three 그래프로 옮긴다. */
 import * as THREE from "three";
+import { attachStageDisplayDetails } from "./studio-stage-display-details";
 import { attachStageConeStand, shouldShowStageConeStand } from "./studio-stage-cone-stand";
 import { createStudioBg3dSkpInteractionController } from "./studio-bg3d-skp-interaction-runtime";
 import { createStudioBg3dEditableThreeClone } from "../workspace/background-3d-model";
@@ -209,6 +210,9 @@ export async function buildStudioBg3dSceneGlbGraph(input: StudioBg3dSceneGlbGrap
       detachGeometryAndMetadata(clone.root, disposals, metadata, node.id, input.metalRoughPacking);
       normalizeOrBakeMeshUvs(clone.root, node.id, disposals, signal, input.metalRoughPacking);
       clone.root.traverse((object) => { if (object instanceof THREE.Mesh) { object.castShadow = node.castsShadow; object.receiveShadow = node.receivesShadow; } });
+      const releaseDetails = attachStageDisplayDetails(clone.root, attachment.hash,
+        Boolean(node.materialOverride || node.modelTexturePaint || surfaceMaterials.appliedSlots));
+      if (releaseDetails) disposals.push(releaseDetails);
       if (shouldShowStageConeStand(attachment.hash, { ...node.transform, handGrip: node.handGrip })) {
         disposals.push(attachStageConeStand(clone.root));
       }
