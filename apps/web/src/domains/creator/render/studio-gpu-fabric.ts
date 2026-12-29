@@ -39,6 +39,8 @@ export interface StudioGpuFabricCapabilities {
   readonly maxComputeInvocationsPerWorkgroup: number;
   /** features.has("timestamp-query") — GPU 패스 실측 타이밍 가능 여부. */
   readonly timestampQuery: boolean;
+  /** features.has("shader-f16") — 반정밀도(f16) 셰이더 실행 가능 여부. */
+  readonly shaderF16: boolean;
   /** 활성화된 GPUFeatureName 목록(열거 가능한 환경에서만, 아니면 빈 배열). */
   readonly features: readonly string[];
 }
@@ -120,6 +122,7 @@ function probeCapabilities(device: GPUDevice, epoch: number): StudioGpuFabricCap
     maxComputeWorkgroupsPerDimension: readLimit(limits, "maxComputeWorkgroupsPerDimension"),
     maxComputeInvocationsPerWorkgroup: readLimit(limits, "maxComputeInvocationsPerWorkgroup"),
     timestampQuery: hasFeature("timestamp-query"),
+    shaderF16: hasFeature("shader-f16"),
     features: featureNames,
   });
 }
@@ -164,19 +167,26 @@ async function requestFabricDevice(
   adapter: GPUAdapter,
   generation: number,
 ): Promise<GPUDevice | null> {
-  if (!adapterSupportsFeature(adapter, "timestamp-query")) {
+  const hasTimestamp = adapterSupportsFeature(adapter, "timestamp-query");
+  const hasShaderF16 = adapterSupportsFeature(adapter, "shader-f16");
+  const candidates: GPUFeatureName[][] = [];
+  if (hasTimestamp && hasShaderF16) candidates.push(["timestamp-query", "shader-f16"]);
+  if (hasTimestamp) candidates.push(["timestamp-query"]);
+  if (hasShaderF16) candidates.push(["shader-f16"]);
+
+  if (candidates.length === 0) {
     return adapter.requestDevice();
   }
-  try {
-    return await adapter.requestDevice({
-      requiredFeatures: ["timestamp-query"],
-    });
-  } catch {
-    // 일부 브라우저·드라이버는 features.has("timestamp-query")가 true여도 요구 시 실패한다.
-    // 이미 dispose 된 세대면 재시도하지 않고, 활성 세대면 옵션 없이 즉시 재시도한다.
-    if (generation !== fabricGeneration) return null;
-    return adapter.requestDevice();
+
+  for (const requiredFeatures of candidates) {
+    try {
+      return await adapter.requestDevice({ requiredFeatures });
+    } catch {
+      // 일부 브라우저·드라이버는 features.has(...)가 true여도 요구 시 실패한다 — 다음 조합으로 강등한다.
+      if (generation !== fabricGeneration) return null;
+    }
   }
+  return adapter.requestDevice();
 }
 
 async function createFabricState(

@@ -21,6 +21,7 @@ import {
 } from "./webgpu-wgsl-shaders";
 import { extremeDimensions, extremeFiniteArray, extremeInteger, extremePrefixCounts, validateExtremePolygons, validateExtremeStrips } from "./webgpu-input-contract";
 import { exactStripPixelCoverage } from "./sparse-strip-area";
+import type { StudioGpuFabricCapabilities } from "../studio-gpu-fabric";
 
 export const EXTREME_WEBGPU_OPTIONAL_FEATURES = [
   "subgroups", "subgroup-size-control", "shader-f16",
@@ -256,6 +257,84 @@ export function negotiateExtremeWebGpuProfile(
     directBgraStorageEnabled: false,
     subgroupSizeBounds: subgroups ? Object.freeze({ min: minSg, max: maxSg, controllable: false }) : null,
     reasons: Object.freeze(reasons),
+  });
+}
+
+export interface SpectralKm7ShaderSelectionOptions {
+  readonly preferredPrecision?: "auto" | "f16" | "f32" | undefined;
+  readonly requireExactPrecision?: boolean | undefined;
+}
+
+export interface SpectralKm7ShaderSelection {
+  readonly precisionMode: "f16" | "f32";
+  readonly variant: "f16-spectral-km7" | "f32-spectral-km7";
+  readonly wgsl: string;
+  readonly storageBytesPerPixel: 8 | 16;
+  readonly bandwidthRatio: 0.5 | 1;
+  readonly requiresF16Feature: boolean;
+  readonly fallbackFromF16: boolean;
+  readonly reason: string;
+}
+
+/**
+ * `StudioGpuFabricCapabilities`의 실제 디바이스 `shaderF16` 지원 여부에 따라
+ * 분광 KM7 브러시 셰이더(`F16` vs `F32`)를 선택한다.
+ * 미지원 디바이스(`null` 또는 `shaderF16 === false`)에서는 조용히 `f16` 셰이더를 반환하지 않으며,
+ * `preferredPrecision: "f16"`과 `requireExactPrecision: true`를 함께 지정하면 예외로 즉시 알린다.
+ */
+export function selectSpectralKm7BrushShader(
+  capabilities: Pick<StudioGpuFabricCapabilities, "shaderF16"> | null | undefined,
+  options: SpectralKm7ShaderSelectionOptions = {},
+): SpectralKm7ShaderSelection {
+  const preferred = options.preferredPrecision ?? "auto";
+  const hasShaderF16 = capabilities?.shaderF16 === true;
+
+  if (preferred === "f32") {
+    return Object.freeze({
+      precisionMode: "f32",
+      variant: "f32-spectral-km7",
+      wgsl: F32_SPECTRAL_KM7_BRUSH_WGSL,
+      storageBytesPerPixel: 16,
+      bandwidthRatio: 1,
+      requiresF16Feature: false,
+      fallbackFromF16: false,
+      reason: "호출자가 f32 정밀도를 명시 선택했어요.",
+    });
+  }
+
+  if (hasShaderF16) {
+    return Object.freeze({
+      precisionMode: "f16",
+      variant: "f16-spectral-km7",
+      wgsl: F16_SPECTRAL_KM7_BRUSH_WGSL,
+      storageBytesPerPixel: 8,
+      bandwidthRatio: 0.5,
+      requiresF16Feature: true,
+      fallbackFromF16: false,
+      reason: "활성 GPUDevice에서 shader-f16이 확인되어 8B/px f16 분광 셰이더를 선택했어요.",
+    });
+  }
+
+  if (preferred === "f16" && options.requireExactPrecision === true) {
+    throw new Error(
+      capabilities == null
+        ? "활성 GPUDevice 기능이 없어 shader-f16 분광 셰이더를 선택할 수 없어요."
+        : "현재 GPUDevice가 shader-f16을 지원하지 않아 f16 분광 셰이더를 실행할 수 없어요.",
+    );
+  }
+
+  const fallbackFromF16 = preferred === "f16";
+  return Object.freeze({
+    precisionMode: "f32",
+    variant: "f32-spectral-km7",
+    wgsl: F32_SPECTRAL_KM7_BRUSH_WGSL,
+    storageBytesPerPixel: 16,
+    bandwidthRatio: 1,
+    requiresF16Feature: false,
+    fallbackFromF16,
+    reason: fallbackFromF16
+      ? "요청한 shader-f16이 디바이스에 없어 f32 분광 셰이더로 명시 강등했어요."
+      : "shader-f16 미지원 환경이라 f32 분광 셰이더를 선택했어요.",
   });
 }
 
