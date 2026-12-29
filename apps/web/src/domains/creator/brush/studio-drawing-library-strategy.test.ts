@@ -130,21 +130,20 @@ describe("studio drawing library strategy", () => {
       packageName: "pixi.js",
       license: "MIT",
       productLayer: "object-selection-overlay",
-      decision: "isolated-gpu-scene-overlay-provider",
-      runtimeInstallation: "installed-isolated-provider",
+      decision: "replaced-by-native-canvas2d-overlay",
+      runtimeInstallation: "not-installed-rejected",
       canonicalAuthority: false,
       brushPixelAuthority: false,
     });
-    expect(pixi?.maintenanceNote).toContain("explicitly selected WebGPU or WebGL");
-    expect(pixi?.maintenanceNote).toContain("always-on");
+    expect(pixi?.maintenanceNote).toContain("removed from package.json");
+    expect(pixi?.maintenanceNote).toContain("studio-native-scene-overlay-provider.ts");
     expect(pixi?.maintenanceNote).toContain("StudioPixiSceneOverlayHost");
     expect(pixi?.riskNotes).toContain(
       "It must never rasterize live or committed brush paint or share another renderer's GPUCanvasContext.",
     );
-    // The audit rationale must not contradict the maintenance note: the host is mounted, so the
-    // entry may not still describe the provider as unwired.
     const pixiAudit = STUDIO_DRAWING_SOURCE_AUDIT.find((entry) => entry.id === "pixi");
     expect(pixiAudit?.rationale).toContain("StudioPixiSceneOverlayHost");
+    expect(pixiAudit?.rationale).toContain("studio-native-scene-overlay-provider.ts");
     expect(pixiAudit?.rationale).not.toContain("unwired");
     expect(resolveStudioDrawingLibraryStrategy("paper")).toMatchObject({
       productLayer: "vector-geometry",
@@ -393,7 +392,6 @@ describe("studio drawing source adoption audit", () => {
       "raw-webgpu",
       "lazy-brush",
       "hokusai",
-      "pixi",
       "paper",
       "canvaskit",
       "vello",
@@ -444,7 +442,7 @@ describe("studio drawing source adoption audit", () => {
         .toBe("behavioral-reference-only");
     }
 
-    for (const id of ["brushlib-wasm", "fabric"]) {
+    for (const id of ["brushlib-wasm", "fabric", "pixi"]) {
       expect(resolveStudioDrawingSourceAudit(id)?.disposition, id)
         .toBe("excluded");
       expect(resolveStudioDrawingSourceAudit(id)?.codePolicy, id)

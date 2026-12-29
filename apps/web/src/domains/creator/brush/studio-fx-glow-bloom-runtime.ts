@@ -165,6 +165,11 @@ function get2dContext(surface: OffscreenSurface, willReadFrequently = false): Of
   } catch { return null; }
 }
 
+/** Reuse capacity only when combining both axes stays inside the actual backing-store budget. */
+export function studioFxGlowBloomPoolFits(currentW: number, currentH: number, w: number, h: number): boolean {
+  return Math.max(currentW, w) * Math.max(currentH, h) * 4 <= STUDIO_FX_GLOW_BLOOM_MAX_BYTES;
+}
+
 function ensurePooledCanvas(kind: "mask" | "out", w: number, h: number): { canvas: OffscreenSurface; ctx: Offscreen2dContext } | null {
   let canvas = kind === "mask" ? poolMaskCanvas : poolOutCanvas;
   let ctx = kind === "mask" ? poolMaskCtx : poolOutCtx;
@@ -173,8 +178,16 @@ function ensurePooledCanvas(kind: "mask" | "out", w: number, h: number): { canva
     if (!canvas) return null;
     ctx = get2dContext(canvas, kind === "mask");
   } else if (canvas.width < w || canvas.height < h) {
-    canvas.width = Math.max(canvas.width, w);
-    canvas.height = Math.max(canvas.height, h);
+    if (!studioFxGlowBloomPoolFits(canvas.width, canvas.height, w, h)) {
+      releaseSurface(canvas);
+      if (kind === "mask") { poolMaskCanvas = null; poolMaskCtx = null; }
+      else { poolOutCanvas = null; poolOutCtx = null; }
+      canvas = createSurface(w, h);
+      if (!canvas) return null;
+    } else {
+      canvas.width = Math.max(canvas.width, w);
+      canvas.height = Math.max(canvas.height, h);
+    }
     ctx = get2dContext(canvas, kind === "mask");
   } else if (!ctx) {
     ctx = get2dContext(canvas, kind === "mask");

@@ -823,6 +823,7 @@ apps/web/src/domains/creator/brush/studio-draw-pointer-release-plan-boundary.tes
 apps/web/src/domains/creator/brush/studio-draw-pointer-release-plan.test.ts
 apps/web/src/domains/creator/brush/studio-draw-pointer-start-plan-boundary.test.ts
 apps/web/src/domains/creator/brush/studio-draw-ux.test.ts
+apps/web/src/domains/creator/brush/studio-drawing-library-strategy.test.ts
 apps/web/src/domains/creator/brush/studio-drawing-main-thread-harden-boundary.test.ts
 apps/web/src/domains/creator/brush/studio-drawing-pointer-transport.test.ts
 apps/web/src/domains/creator/brush/studio-dynamic-brush-coverage-relief-cache.test.ts
@@ -1154,6 +1155,7 @@ apps/web/src/domains/creator/host-characterization-audit/host-characterization-a
 apps/web/src/domains/creator/hybrid-dcc/StudioHybridDccFaceModelingTools.interaction.test.tsx
 apps/web/src/domains/creator/hybrid-dcc/StudioHybridDccFaceModelingTools.test.tsx
 apps/web/src/domains/creator/hybrid-dcc/StudioHybridDccPanel.face-modeling.test.tsx
+apps/web/src/domains/creator/hybrid-dcc/studio-hybrid-brush-filter-edit-runtime.test.ts
 apps/web/src/domains/creator/hybrid-dcc/studio-hybrid-dcc-edge-bevel-drawable.test.ts
 apps/web/src/domains/creator/hybrid-dcc/studio-hybrid-dcc-edge-bevel.test.ts
 apps/web/src/domains/creator/hybrid-dcc/studio-hybrid-dcc-face-intersection.test.ts
@@ -1764,6 +1766,7 @@ apps/web/src/domains/creator/vrm/useStudioVrmPoserPoseLibrary.test.tsx
 apps/web/src/domains/creator/vrm/vrm-action-silhouette-presets.test.ts
 apps/web/src/domains/creator/vrm/vrm-rights-derived-assets.test.ts
 apps/web/src/domains/creator/wasm64/autonomous-overnight-finishing-qa/autonomous-overnight-finishing-qa.test.ts
+apps/web/src/domains/creator/wasm64/dependency-auditor/dependency-wasm64-audit.test.tsx
 apps/web/src/domains/creator/wasm64/onnx-generative-off.test.ts
 apps/web/src/domains/creator/wasm64/parallax-sfx-storyboard-sync/wasm64-parallax-sfx-storyboard-sync.test.ts
 apps/web/src/domains/creator/wasm64/runtime-bridge/studio-inkwash-fluid-wasm-bridge.test.ts

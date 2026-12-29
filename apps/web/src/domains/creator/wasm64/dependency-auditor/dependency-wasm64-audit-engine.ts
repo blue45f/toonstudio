@@ -15,9 +15,9 @@ export const AUDIT_MEASURED_AT = "2026-12-24" as const;
 export const AUDIT_MANIFEST_PATH = "package.json" as const;
 export const AUDIT_SCANNED_DIRECTORY = "apps/web/src" as const;
 export const AUDIT_SCANNED_FILE_COUNT = 29625 as const;
-export const AUDIT_ROOT_RUNTIME_DEP_COUNT = 103 as const;
+export const AUDIT_ROOT_RUNTIME_DEP_COUNT = 93 as const;
 export const RUST_CORE_WASM_ARTIFACT_PATH = "apps/web/public/wasm/studio-wasm64-drawing-core.wasm" as const;
-export const RUST_CORE_WASM_MEASURED_BYTES = 49070 as const;
+export const RUST_CORE_WASM_MEASURED_BYTES = 49118 as const;
 
 export type DependencyAuditCategory =
   | "2d-canvas-renderer"
@@ -277,10 +277,10 @@ const MEASURED_TUPLE_ROWS: readonly CompactAuditTuple[] = [
     "WebGPU 미지원 iOS Safari에서 Canvas2D/vello_cpu 씬 호스트 자동 폴백", "Auto-fallback to Canvas2D/vello_cpu scene host on Safari without WebGPU",
     "가이드·자·선택 오버레이 히트테스트 좌표 오차 0.5px 이내 동치 검증", "Hit-test & overlay geometry parity within 0.5px against React-Konva stage",
     "konva에 강결합된 React 바인딩(운영 48파일)으로 Wave 4에서 konva와 함께 퇴역", "Tightly coupled React wrapper for konva (48 prod files); retire atomically with konva in Wave 4"],
-  ["pixi.js", "^8.24.0", 1, 0, ["apps/web/src/domains/creator/render/studio-pixi-scene-provider.ts"], "2d-renderer-5-overlap", "replace-with-rust-wasm64", "studio-engine-vello", "studio-engine-vello::gpu_web + studio-engine-vello::hybrid_scene", 1,
-    "wasm32 vello_cpu 참조 렌더러 동시 빌드로 iOS Safari 오버레이 호환 유지", "Dual wasm32 vello_cpu reference build keeps Safari overlay parity intact",
-    "studio-scene-provider 선택 오버레이 경계 및 히트테스트 계약 0-diff 통과", "Pass studio-scene-provider overlay bounds & hit-test contract with 0-diff",
-    "운영 임포트가 단 1개 파일(studio-pixi-scene-provider.ts)뿐이라 Wave 1 우선 제거 대상", "Only 1 prod import (studio-pixi-scene-provider.ts); top Wave 1 elimination candidate"],
+  ["pixi.js", "^8.24.0", 0, 0, [], "2d-renderer-5-overlap", "replace-with-rust-wasm64", "studio-engine-vello", "studio-native-scene-overlay-provider (Canvas 2D, pixi.js 제거 완료)", 1,
+    "제로 의존성 Canvas 2D 오버레이로 교체돼 Safari WebGPU 제약 없이 동일 동작 유지", "Replaced by zero-dependency Canvas 2D overlay with identical behavior on Safari",
+    "studio-native-scene-overlay-provider 오버레이 경계 및 히트테스트 계약 통과", "Pass studio-native-scene-overlay-provider overlay bounds & hit-test contract",
+    "package.json에서 제거됐고 studio-native-scene-overlay-provider.ts로 대체 완료(2026-12-29)", "Removed from package.json and replaced by studio-native-scene-overlay-provider.ts (2026-12-29)"],
   ["phaser", "^4.3.0", 41, 3, ["apps/web/src/domains/creator/virtual-space/StudioVirtualSpacePhaserCanvas.tsx"], "2d-renderer-5-overlap", "lazy-isolate-chunk", "lazy-chunk-isolated", "virtual-space 전용 지연 청크 격리 (중장기: studio-engine-vello::hybrid_scene)", 3,
     "드로잉 셸 초기 그래프와 완전 분리 유지, Safari WebGL 컨텍스트 복구 가드 유지", "Keep detached from eager drawing shell; preserve Safari WebGL context-loss guard",
     "check:studio-eager-graph 0유입 검증 및 가상 공간 아바타 이동 회귀 0건", "Zero eager-graph leakage (check:studio-eager-graph) & zero virtual-space regression",
@@ -308,7 +308,7 @@ const MEASURED_TUPLE_ROWS: readonly CompactAuditTuple[] = [
   ["lazy-brush", "^2.0.2", 0, 0, [], "curve-stroke-4-overlap", "replace-with-rust-wasm64", "studio-wasm64-drawing-core", "studio-wasm64-drawing-core::brush_kernel (pointer stabilizer)", 1,
     "i32/i64 공통 f64 스칼라 연산이라 iOS Safari wasm32와 데스크톱 결과 동일", "Pure f64 scalar math produces identical stabilizer trails on Safari wasm32 and wasm64",
     "지연 반경 0~64px 구간 스트로크 좌표 오차 < 1e-6 0-diff 검증", "0-diff coordinate parity (< 1e-6) across 0-64px lazy radius sweeps",
-    "운영 코드와 시험 모두 부르지 않음(끈 안정화는 lazy-brush-stabilizer.ts 자체 구현); package.json에서 뺄 수 있는 후보", "No prod or test import left (string-pull math lives in lazy-brush-stabilizer.ts); candidate for removal from package.json"],
+    "운영·시험 모두 미사용(끈 안정화는 lazy-brush-stabilizer.ts 자체 구현); package.json에서 제거 완료", "No prod or test import left (string-pull math lives in lazy-brush-stabilizer.ts); removed from package.json"],
   ["simplify-js", "^1.2.4", 0, 1, ["apps/web/src/domains/creator/drawing/__tests__/studio-upstream-parity.test.ts"], "curve-stroke-4-overlap", "replace-with-rust-wasm64", "studio-wasm64-drawing-core", "studio-wasm64-drawing-core::vector_psd_tile_kernel (RDP simplification)", 1,
     "studio-wasm64-drawing-core.wasm(47.92 KiB) wasm32 빌드에 RDP 단순화 이미 포함", "RDP simplification is already compiled inside the 47.92 KiB wasm32/wasm64 core",
     "단순화 전후 시점·종점 무손실 보존 및 허용 오차 내 정점 수 동치 검증", "Exact endpoint preservation and vertex-count parity within tolerance",
@@ -333,10 +333,10 @@ const MEASURED_TUPLE_ROWS: readonly CompactAuditTuple[] = [
     "colormix/dist/index.mjs 수동 경로 우회 제거 및 전 브라우저 동일 Rust 분광 혼색 적용", "Removes brittle colormix/dist/index.mjs subpath workaround across all browsers",
     "브러시 랩 비교 스트립 DeltaE2000 허용 오차 검증 및 external-pigments 계약 통과", "Brush-lab comparison strip DeltaE2000 verification & external-pigments contract pass",
     "운영 코드는 같은 Lab 식을 external-pigments.ts에 옮겨 씀; 비트까지 맞추는 시험 1파일만 남아 시험용 의존성으로 옮길 후보", "Prod carries the same Lab math in external-pigments.ts; only 1 bit-parity test imports it, so move it to devDependencies"],
-  ["colorjs.io", "^0.7.1", 0, 4, ["apps/web/src/shared/lib/theme-presets.test.ts", "apps/web/src/shared/lib/spectrum-editorial-tokens.test.ts"], "color-space-4-overlap", "consolidate-single-lib", "platform-retained", "culori 단일 통합 (장기: studio-wasm64-drawing-core OKLCH 가멋 매핑 확장)", 1,
+  ["colorjs.io", "^0.7.1", 0, 0, [], "color-space-4-overlap", "consolidate-single-lib", "platform-retained", "culori 단일 통합 (장기: studio-wasm64-drawing-core OKLCH 가멋 매핑 확장)", 1,
     "culori를 단일 변환 모듈 후보로 삼고 Safari 초기화 시간을 별도로 측정", "Use culori as the conversion candidate and measure Safari initialization separately",
     "WCAG 대비비·OKLCH/DeltaE2000 계산 결과 오차 < 0.005 동치 검증", "WCAG contrast & OKLCH/DeltaE2000 numerical parity within 0.005",
-    "운영 코드는 이미 culori와 자체 식을 씀; 남은 대비 시험 4파일을 culori로 통합", "Prod already uses culori and in-house math; consolidate the remaining 4 contrast tests onto culori in Wave 1"],
+    "대비 시험을 culori로 통합하고 package.json에서 제거 완료", "Contrast tests consolidated onto culori and package removed from package.json"],
   ["culori", "^4.0.2", 2, 2, ["apps/web/src/domains/creator/brush/stroke-sandbox/pigment/latent-pigment-api.ts", "apps/web/src/domains/creator/color/color-quality-engine.ts"], "color-space-4-overlap", "keep-platform-core", "platform-retained", "경량 JS OKLCH/CSS 색공간 단일 코어 유지 (픽셀 혼색은 Rust spectral_km_kernel 담당)", 1,
     "WASM 인스턴스 없이 CSS/UI 색 변환을 즉시 처리해 Safari 초기 부트 부담 없음", "Handles UI/CSS color conversions without WASM init overhead on Safari",
     "트리셰이킹 단일 색공간 API 표면 유지 및 타 색 라이브러리 재유입 차단", "Keep single tree-shakeable color API surface and block re-introduction of duplicates",

@@ -8,13 +8,13 @@ import {
 } from "./engineering-license-inventory";
 
 describe("라이브러리 라이선스 현황 데이터", () => {
-  it("과거 스냅샷에서 외부 Mixbox와 wasm-vips를 제외한 115개를 표면별로 담는다", () => {
-    expect(ENGINEERING_LIBRARY_LICENSES).toHaveLength(115);
+  it("과거 스냅샷에서 외부 Mixbox·wasm-vips·pixi.js를 제외한 114개를 표면별로 담는다", () => {
+    expect(ENGINEERING_LIBRARY_LICENSES).toHaveLength(114);
     const bySurface = new Map<string, number>();
     for (const library of ENGINEERING_LIBRARY_LICENSES) {
       bySurface.set(library.surface, (bySurface.get(library.surface) ?? 0) + 1);
     }
-    expect(bySurface.get("web")).toBe(83);
+    expect(bySurface.get("web")).toBe(82);
     expect(bySurface.get("api")).toBe(22);
     expect(bySurface.get("mobile")).toBe(8);
     expect(bySurface.get("labs")).toBe(2);

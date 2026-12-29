@@ -14,6 +14,7 @@ import {
   resetStudioFxGlowBloomPoolsForTest,
   resolveStudioFxGlowBloomProfile,
   separableBoxBlurAlpha,
+  studioFxGlowBloomPoolFits,
   STUDIO_FX_GLOW_BLOOM_MAX_BYTES,
   STUDIO_FX_GLOW_BLOOM_MAX_EDGE_PX,
   STUDIO_FX_GLOW_BLOOM_RETAINED_PASS_COUNT,
@@ -176,6 +177,13 @@ describe("studio-fx-glow-bloom-runtime", () => {
       }
       expect(profile.alphaLut[255]!).toBeGreaterThan(0);
     }
+  });
+
+  it("refuses pooling orthogonal valid surfaces into an oversized backing store", () => {
+    expect(studioFxGlowBloomPoolFits(4096, 1024, 4096, 1024)).toBe(true);
+    expect(studioFxGlowBloomPoolFits(4096, 1024, 1024, 4096)).toBe(false);
+    expect(studioFxGlowBloomPoolFits(1024, 4096, 4096, 1024)).toBe(false);
+    expect(studioFxGlowBloomPoolFits(512, 512, 768, 1024)).toBe(true);
   });
 
   it("runs deterministic symmetric zero-padded separable box blur over single-channel alpha", () => {

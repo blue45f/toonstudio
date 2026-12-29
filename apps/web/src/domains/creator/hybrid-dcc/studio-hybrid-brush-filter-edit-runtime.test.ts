@@ -166,7 +166,9 @@ describe("Studio hybrid brush/filter/edit runtime", () => {
     expect(STUDIO_HYBRID_BRUSH_FILTER_EDIT_PACKAGE_IMPORTS.rbush).toBe("rbush");
     expect(STUDIO_HYBRID_BRUSH_FILTER_EDIT_PACKAGE_IMPORTS["@techstark/opencv-js"])
       .toBe("@techstark/opencv-js");
-    expect(STUDIO_HYBRID_BRUSH_FILTER_EDIT_PACKAGE_IMPORTS["pixi.js"]).toBe("pixi.js");
+    expect(STUDIO_HYBRID_BRUSH_FILTER_EDIT_PACKAGE_IMPORTS["studio-native-canvas2d"])
+      .toBe("studio-native-canvas2d");
+    expect(Object.keys(STUDIO_HYBRID_BRUSH_FILTER_EDIT_PACKAGE_IMPORTS)).not.toContain("pixi.js");
     expect(STUDIO_HYBRID_BRUSH_FILTER_EDIT_ROUTES.some((route) => route.library === "perfect-freehand"))
       .toBe(true);
     expect(STUDIO_HYBRID_BRUSH_FILTER_EDIT_ROUTES.some((route) => route.library === "rbush"))
@@ -316,10 +318,12 @@ describe("Studio hybrid brush/filter/edit runtime", () => {
     expect(result.artifact.receipt.packageName).toBe("@techstark/opencv-js");
   });
 
-  it("exposes a Pixi edit-overlay host entry that reuses the shipped scene provider", () => {
+  it("exposes the selectable edit-overlay host entry backed by the native Canvas 2D provider", () => {
     const source = readFileSync(new URL("./studio-hybrid-brush-filter-edit-runtime.ts", import.meta.url), "utf8");
-    expect(source).toContain('from "../render/studio-pixi-scene-provider"');
-    expect(source).toContain("createStudioPixiSceneProvider");
+    expect(source).toContain('from "../render/studio-native-scene-overlay-provider"');
+    expect(source).toContain("createStudioNativeSceneOverlayProvider");
+    expect(source).not.toContain("studio-pixi-scene-provider");
+    expect(source).not.toMatch(/from\s+["']pixi\.js["']|import\(\s*["']pixi\.js["']\s*\)/u);
     expect(source).toContain("export async function createHybridPixiEditOverlayHost");
     expect(typeof createHybridPixiEditOverlayHost).toBe("function");
   });
@@ -340,8 +344,9 @@ describe("Studio hybrid brush/filter/edit runtime", () => {
         expect(text).toContain("export class StudioEngineSceneSpatialIndex");
         expect(text).not.toContain('from "rbush"');
       }
-      if (route.library === "pixi.js") {
-        expect(text).toContain("pixi.js");
+      if (route.library === "studio-native-canvas2d") {
+        expect(text).toContain("createStudioNativeSceneOverlayProvider");
+        expect(text).not.toContain('from "pixi.js"');
       }
     }
   });

@@ -9,8 +9,8 @@ export const ENGINEERING_MAP_OPEN_SOURCE: EngineeringMap = {
   id: "open-source",
   title: { ko: "서비스에 쓰인 오픈소스 지도", en: "Open-source map of the service" },
   intro: {
-    ko: "2026-10-07에 측정한 직접 의존성 스냅샷 117개에서 2026-11-05 외부 Mixbox와 wasm-vips를 제거해 현재 이 목록에는 115개가 남아 있습니다. 전체 직접 의존성을 새로 수집한 수치는 아닙니다. 이 표는 그중 역할이 큰 것을 묶음으로 보여 주며, 무엇을 하는지·어떤 라이선스(사용 조건)인지·어떻게 연결했는지·우리가 무엇을 고쳤는지를 담았습니다. QR·모바일 셸 같은 작은 부품은 빌드가 만드는 전체 라이브러리 고지에 있습니다.",
-    en: "The direct-dependency snapshot measured on 2026-10-07 contained 117 packages; this list now retains 115 after removing external Mixbox and wasm-vips on 2026-11-05. This is an updated historical snapshot, not a fresh census of all current direct dependencies. This table groups the ones with the biggest roles and shows what each does, its license (terms of use), how it is wired in and what we changed. Small parts such as QR codes or the mobile shell are in the full library notices the build generates.",
+    ko: "2026-10-07에 측정한 직접 의존성 스냅샷 117개에서 2026-11-05 외부 Mixbox·wasm-vips, 2026-12-29 pixi.js를 제거해 현재 이 목록에는 114개가 남아 있습니다. 전체 직접 의존성을 새로 수집한 수치는 아닙니다. 이 표는 그중 역할이 큰 것을 묶음으로 보여 주며, 무엇을 하는지·어떤 라이선스(사용 조건)인지·어떻게 연결했는지·우리가 무엇을 고쳤는지를 담았습니다. QR·모바일 셸 같은 작은 부품은 빌드가 만드는 전체 라이브러리 고지에 있습니다.",
+    en: "The direct-dependency snapshot measured on 2026-10-07 contained 117 packages; this list now retains 114 after removing external Mixbox and wasm-vips on 2026-11-05 and pixi.js on 2026-12-29. This is an updated historical snapshot, not a fresh census of all current direct dependencies. This table groups the ones with the biggest roles and shows what each does, its license (terms of use), how it is wired in and what we changed. Small parts such as QR codes or the mobile shell are in the full library notices the build generates.",
   },
   takeaway: {
     ko: "오픈소스를 쓰기만 하지 않고 지연 로드·Worker로 격리하고, 버전과 해시로 고정하고, 필요한 곳은 패치 14개와 wgpu-toon 포크로 고쳐 쓰며, 아직 확인하지 못한 라이선스 지점은 숨기지 않고 표시합니다.",

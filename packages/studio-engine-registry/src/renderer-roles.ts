@@ -348,22 +348,20 @@ export const STUDIO_RENDERER_ROLE_LEDGER: readonly RendererRoleEntry[] =
         + "제품 shader 기본은 정적 WGSL / 기존 생성기다.",
     }),
     Object.freeze({
-      id: "pixi",
-      displayName: "PixiJS",
+      id: "native-canvas2d-overlay",
+      displayName: "Native Canvas 2D 선택 오버레이",
       role: "primary" as const,
       authorities: Object.freeze(["selection-overlay-island" as const]),
       evidence: Object.freeze([
-        "apps/web/src/domains/creator/render/studio-pixi-scene-provider.ts",
+        "apps/web/src/domains/creator/render/studio-native-scene-overlay-provider.ts",
         "apps/web/src/domains/creator/workspace/StudioPixiSceneOverlayHost.tsx",
       ]),
-      moduleSpecifiers: Object.freeze(["pixi.js"]),
+      moduleSpecifiers: Object.freeze([]),
       adr: "docs/adr/0018-no-automatic-engine-fallback-vello-primary.md",
       note:
-        "Konva stage 위에 상시 마운트되는 선택 가능 scene 오버레이 호스트. 투명하고 "
-        + "pointer-events:none 이라 브러시 픽셀이나 hit-test 권위를 갖지 않는다. "
-        + "ADR-0018 §7 에 따라 호출자가 WebGPU 또는 WebGL 중 하나만 허용 목록으로 "
-        + "넘긴다(현재 제품 호스트는 WebGPU 명시 선택). 선택이 비면 렌더러를 아예 "
-        + "만들지 않는다.",
+        "Konva stage 위에 선택 항목이 있을 때만 마운트되는 제로 의존성 투명 Canvas 2D 오버레이. "
+        + "pointer-events:none 이라 브러시 픽셀이나 hit-test 권위를 갖지 않으며, 2D 컨텍스트가 "
+        + "없으면 fail-closed 로 실패한다(기존 pixi.js 의존성은 제거됐다).",
     }),
     Object.freeze({
       id: "p5-brush",
