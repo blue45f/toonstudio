@@ -1,5 +1,6 @@
 import type { LucideIcon } from "lucide-react";
 
+import { ActionIcon } from "../icons/ActionIcon";
 import { cn } from "@/shared/lib/utils";
 import Link from "@/shared/navigation/router-link";
 import "./scene.css";
@@ -25,7 +26,7 @@ export function SceneAction({ label, icon: Icon, to, href, onSelect, disabled, t
   const classes = cn("scene-action", className);
   const body = (
     <>
-      {Icon ? <Icon size={20} aria-hidden="true" /> : null}
+      {Icon ? <ActionIcon icon={Icon} /> : null}
       <span>{label}</span>
     </>
   );

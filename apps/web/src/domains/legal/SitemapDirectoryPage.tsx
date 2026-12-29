@@ -51,7 +51,7 @@ import {
 import type { MoreItem } from "@/shared/components/scene/MoreMenu";
 import { PageExtra } from "@/shared/components/scene/PageExtras";
 import { SceneHead } from "@/shared/components/scene/SceneHead";
-import { SpectrumNavIcon } from "@/shared/components/icons/SpectrumNavIcon";
+import { SiteToolIcon } from "@/shared/components/icons/SiteToolIcon";
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import { useI18n, useT } from "@/shared/lib/i18n";
 import { resolveSiteRouteMetadata } from "@/shared/lib/site-route-metadata";
@@ -447,7 +447,7 @@ export function SitemapDirectoryPage() {
                   data-tier-active={activeTier === tier ? "true" : undefined}
                   className={`group flex min-h-11 flex-col gap-2 rounded-2xl p-4 transition-colors motion-reduce:transition-none hover:bg-raised focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent focus-visible:ring-2 focus-visible:ring-accent/70 ${activeTier === tier ? "bg-accent-soft ring-2 ring-accent" : "bg-card"}`}
                 >
-                  <SpectrumNavIcon id={tier} fallbackIcon={Icon} size={18} strokeWidth={1.65} badge scale="lg" />
+                  <SiteToolIcon id={tier} fallbackIcon={Icon} size={18} strokeWidth={1.65} badge scale="lg" />
                   <strong className="break-words text-base font-semibold text-fg">{title}</strong>
                   <span className="break-words text-sm leading-6 text-fg-2">{body}</span>
                   <span className="mt-auto inline-flex items-center gap-1.5 pt-2 text-xs font-medium text-fg-2 group-hover:text-fg">
@@ -505,7 +505,7 @@ export function SitemapDirectoryPage() {
                 className="group rounded-xl border border-line bg-panel open:bg-card"
               >
                 <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2.5 rounded-xl px-3.5 py-2.5 outline-none transition-colors motion-reduce:transition-none hover:bg-raised focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent/70 [&::-webkit-details-marker]:hidden">
-                  <SpectrumNavIcon id={hub.id} fallbackIcon={HubIcon} size={17} strokeWidth={1.75} badge />
+                  <SiteToolIcon id={hub.id} fallbackIcon={HubIcon} size={17} strokeWidth={1.75} badge />
                   <span className="min-w-0 flex-1">
                     <span className="flex flex-wrap items-center gap-1.5 font-display text-xs font-medium tabular-nums text-fg-3">
                       <span>0{hubIndex + 1}</span>
@@ -607,7 +607,7 @@ export function SitemapDirectoryPage() {
               return (
                 <section key={group.id} aria-labelledby={titleId} className="border-t border-line pt-4">
                   <div className="flex items-start gap-3">
-                    <SpectrumNavIcon id={group.id} fallbackIcon={GroupIcon} size={18} strokeWidth={1.65} badge />
+                    <SiteToolIcon id={group.id} fallbackIcon={GroupIcon} size={18} strokeWidth={1.65} badge />
                     <div className="min-w-0 flex-1">
                       <span className="flex flex-wrap items-center gap-1.5 font-display text-xs font-medium tabular-nums text-fg-3">
                         <span>{String(groupIndex + 1).padStart(2, "0")}</span>
@@ -633,7 +633,7 @@ export function SitemapDirectoryPage() {
                             href={item.href}
                             className="flex h-full min-h-11 items-start gap-2.5 rounded-xl bg-card p-3 transition-colors motion-reduce:transition-none hover:bg-raised focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent focus-visible:ring-2 focus-visible:ring-accent/70"
                           >
-                            <SpectrumNavIcon id={item.id} href={item.href} fallbackIcon={Icon} size={16} strokeWidth={1.65} badge />
+                            <SiteToolIcon id={item.id} href={item.href} fallbackIcon={Icon} size={16} strokeWidth={1.65} badge />
                             <span className="min-w-0 flex-1">
                               <strong className="block break-words text-sm font-semibold text-fg">
                                 {siteNavigationText(item.label, locale)}
@@ -659,7 +659,7 @@ export function SitemapDirectoryPage() {
         <summary>{copy.personal}<span className="legal-fold__count">{PERSONAL_DESTINATIONS.length}</span></summary>
         <div className="legal-doc-fold__body">
           <div className="mb-3 flex items-center gap-2.5">
-            <SpectrumNavIcon id="personal" fallbackIcon={UserRound} size={18} strokeWidth={1.65} badge />
+            <SiteToolIcon id="personal" fallbackIcon={UserRound} size={18} strokeWidth={1.65} badge />
             <h2 id="sitemap-personal-title" className="m-0 text-base font-bold text-fg">{copy.personal}</h2>
           </div>
           <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-5">
@@ -672,7 +672,7 @@ export function SitemapDirectoryPage() {
                   title={siteNavigationText(item.description, locale)}
                   className="flex min-h-11 items-center gap-2.5 rounded-xl bg-card px-3.5 py-2.5 text-sm font-medium text-fg-2 transition-colors motion-reduce:transition-none hover:bg-raised hover:text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent focus-visible:ring-2 focus-visible:ring-accent/70"
                 >
-                  <SpectrumNavIcon id={item.id} href={item.href} fallbackIcon={Icon} size={16} strokeWidth={1.65} badge scale="sm" />
+                  <SiteToolIcon id={item.id} href={item.href} fallbackIcon={Icon} size={16} strokeWidth={1.65} badge scale="sm" />
                   <span className="min-w-0 flex-1">
                     <span className="block break-words text-fg">{siteNavigationText(item.label, locale)}</span>
                     <span className="block truncate text-xs font-normal text-fg-3">{siteNavigationText(item.description, locale)}</span>
@@ -699,7 +699,7 @@ export function SitemapDirectoryPage() {
               return (
                 <section key={group.id} aria-labelledby={titleId} className="border-t border-line pt-4">
                   <div className="flex items-center gap-3">
-                    <SpectrumNavIcon id={group.id} href={group.items[0]?.href} fallbackIcon={GroupIcon} size={18} strokeWidth={1.65} badge scale="lg" />
+                    <SiteToolIcon id={group.id} href={group.items[0]?.href} fallbackIcon={GroupIcon} size={18} strokeWidth={1.65} badge scale="lg" />
                     <div className="min-w-0 flex-1">
                       <h3 id={titleId} className="m-0 break-words font-display text-base font-bold text-fg">
                         {siteNavigationText(group.label, locale)}

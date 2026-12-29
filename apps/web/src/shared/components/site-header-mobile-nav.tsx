@@ -13,6 +13,7 @@ import {
   siteNavigationLocale,
   siteNavigationText,
 } from "./site-navigation";
+import { SiteToolIcon } from "./icons/SiteToolIcon";
 import { SpectrumNavIcon } from "./icons/SpectrumNavIcon";
 import { resolveSpectrumNavDomain, type SpectrumNavDomain } from "./icons/spectrum-nav-domain";
 import { LoadErrorLine } from "./feedback/load-error-line";
@@ -439,7 +440,7 @@ export function MobileHeaderNavigation({
               <div className="site-menu-masthead">
               <strong>{t("nav.allMenu")}</strong>
               <Link href="/help" className="site-menu-masthead__help" aria-current={pathname === "/help" ? "page" : undefined}>
-                <LifeBuoy size={20} aria-hidden="true" />
+                <SiteToolIcon id="help" href="/help" fallbackIcon={LifeBuoy} size={22} bare />
                 <span>{bi("도움말", "Help")}</span>
               </Link>
               <button
@@ -509,7 +510,7 @@ export function MobileHeaderNavigation({
                   }
                 >
                 <Link href="/sitemap/all" aria-current={isActive("/sitemap/all", true) ? "page" : undefined} className="site-menu-dock__item">
-                  <LayoutGrid size={22} strokeWidth={1.8} aria-hidden="true" />
+                  <SiteToolIcon id="all-menu" href="/sitemap/all" fallbackIcon={LayoutGrid} size={24} bare />
                   <span>{bi("전체 기능", "All tools")}</span>
                 </Link>
 
@@ -526,7 +527,7 @@ export function MobileHeaderNavigation({
                     }}
                     className="site-menu-dock__item"
                   >
-                    <Info size={22} strokeWidth={1.8} aria-hidden="true" />
+                    <SiteToolIcon id="site-menu-beta" fallbackIcon={Info} size={24} bare />
                     <span>{bi("베타 안내", "Beta notice")}</span>
                   </button>}
                 </SiteMenuUtilities>
@@ -590,7 +591,7 @@ export function MobileHeaderNavigation({
                     href={item.href}
                     domain={tabDomain}
                     fallbackIcon={Icon}
-                    size={22}
+                    size={25}
                     strokeWidth={active ? 2 : 1.8}
                     bare
                   />

@@ -1,0 +1,132 @@
+/* ‘내 작업’ 서랍에서만 일곱 공정을 좁은 세로 띠와 넓은 가로 띠로 잇는다. */
+.studio-tool-finder {
+  overflow-wrap: anywhere;
+}
+
+.studio-tool-finder .webtoon-route__stages {
+  grid-template-columns: minmax(0, 1fr);
+  gap: .375rem;
+}
+
+.studio-tool-finder .webtoon-route__step {
+  position: relative;
+  grid-template-columns: 3rem minmax(0, 1fr) auto;
+  gap: .625rem;
+  padding: .375rem .5rem;
+  border: 1px solid transparent;
+  border-radius: .5rem;
+}
+
+.studio-tool-finder .webtoon-route__words {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: .125rem .625rem;
+}
+
+.studio-tool-finder .webtoon-route__step[aria-current="step"] {
+  border-color: var(--color-accent);
+  background: var(--color-accent-soft);
+  box-shadow: none;
+}
+
+.studio-tool-finder li:has(> [aria-current="step"]) { margin-block-end: 1.125rem; }
+.studio-tool-finder li:has(> [aria-current="step"]) + li > .webtoon-route__step {
+  border: 1px dashed var(--color-line-strong);
+}
+
+/* 화살표는 현재 공정에서 다음 공정으로 향한다. 검색 순위는 제작 순서가 아니다. */
+.studio-tool-finder .webtoon-route__step[aria-current="step"] .webtoon-route__arrow {
+  position: absolute;
+  z-index: 1;
+  inset-inline-start: 1.25rem;
+  inset-block-start: 100%;
+  inline-size: 1.5rem;
+  block-size: 1.5rem;
+  padding: .175rem;
+  border-radius: 50%;
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+  rotate: 90deg;
+  pointer-events: none;
+}
+
+@container webtoon-route (min-width: 55rem) {
+  .studio-tool-finder .webtoon-route__stages {
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: 1.5rem;
+  }
+
+  .studio-tool-finder li:has(> [aria-current="step"]) { margin-block-end: 0; }
+  .studio-tool-finder .webtoon-route__panel { aspect-ratio: 16 / 10; }
+  .studio-tool-finder .webtoon-route__words { flex-direction: column; }
+  .studio-tool-finder .webtoon-route__step[aria-current="step"] .webtoon-route__arrow {
+    display: block;
+    inset-inline-start: 100%;
+    inset-block-start: calc(50% - .75rem);
+    rotate: none;
+  }
+}
+
+.studio-tool-finder__results {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
+  gap: .375rem 1.25rem;
+  margin-block-start: .375rem;
+}
+
+.studio-tool-finder__link {
+  --studio-tool-art-size: 3rem;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: .75rem;
+  padding: .625rem .5rem;
+  border-radius: .5rem;
+  color: var(--color-fg);
+  text-decoration: none;
+}
+
+.studio-tool-finder__link[data-workflow-top-match-link] {
+  background: var(--color-accent-soft);
+}
+
+.studio-tool-finder :is(a, button, summary, input) {
+  min-inline-size: 2.75rem;
+  scroll-margin-block: calc(var(--site-header-height, 60px) + .75rem) 6rem;
+}
+
+.studio-tool-finder [aria-pressed="true"] {
+  text-decoration: underline;
+  text-underline-offset: .25em;
+}
+
+.studio-tool-finder :is(a, button, summary, input):focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+.studio-tool-finder .fx-swipe-snap-rail {
+  padding-block: .25rem;
+  padding-inline-start: .25rem;
+  scroll-padding-inline: .25rem 1.5rem;
+}
+
+.studio-tool-finder .fx-swipe-snap-rail:focus-within { mask-image: none; }
+
+@media (hover: hover) {
+  .studio-tool-finder__link:hover,
+  .studio-tool-finder .webtoon-route__step:hover { background: var(--color-raised); }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .studio-tool-finder__link { transition: background-color 160ms ease-out; }
+}
+
+@media (forced-colors: active) {
+  .studio-tool-finder .fx-swipe-snap-rail { mask-image: none; }
+  .studio-tool-finder [aria-pressed="true"],
+  .studio-tool-finder__link[data-workflow-top-match-link],
+  .studio-tool-finder .webtoon-route__step[aria-current="step"] { outline: 2px solid Highlight; }
+  .studio-tool-finder .webtoon-route__step[aria-current="step"] .webtoon-route__arrow { background: Canvas; color: CanvasText; }
+}

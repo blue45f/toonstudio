@@ -3,10 +3,10 @@ import { ArrowRight, ChevronDown, Languages } from "lucide-react";
 import {
   SITE_NAVIGATION_ITEMS,
   SITE_UTILITY_NAVIGATION,
-  resolveNavigationGroupsFor,
   siteNavigationLocale,
   siteNavigationText,
 } from "./site-navigation";
+import { resolveNavigationGroupsFor } from "./site-navigation-order";
 import { ToonStudioBrand } from "./toonstudio-brand";
 
 import { useI18n, useT } from "@/shared/lib/i18n";

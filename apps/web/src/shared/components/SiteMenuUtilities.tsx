@@ -5,7 +5,7 @@ import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import Link from "@/shared/navigation/router-link";
 import { openPwaInstallShowcase } from "@/shared/pwa/pwa-install-showcase-schedule";
 
-import { SpectrumNavIcon } from "./icons/SpectrumNavIcon";
+import { SiteToolIcon } from "./icons/SiteToolIcon";
 
 /**
  * 설정·음악은 본문 위를 가리지 않고 전체 메뉴의 같은 자리에서 찾는다. 앱 설치는 '내 공간' 안에 있다.
@@ -20,11 +20,11 @@ export function SiteMenuUtilities({ onOpenMusic, settingsActive = false, childre
   const bt = useBilingual("site-menu-utilities");
   return <section className="site-menu-dock__set" aria-label={bt("설정과 음악", "Settings and music")}>
     <Link href="/settings" className="site-menu-dock__item" aria-current={settingsActive ? "page" : undefined}>
-      <Settings2 size={22} strokeWidth={1.8} aria-hidden="true" />
+      <SiteToolIcon id="settings" href="/settings" fallbackIcon={Settings2} size={24} bare />
       <span>{bt("설정", "Settings")}</span>
     </Link>
     <button type="button" data-site-menu-ost="true" className="site-menu-dock__item" onClick={onOpenMusic}>
-      <Music2 size={22} strokeWidth={1.8} aria-hidden="true" />
+      <SiteToolIcon id="site-menu-ost" fallbackIcon={Music2} size={24} bare />
       <span>{bt("배경 음악", "Music")}</span>
     </button>
     {children}
@@ -35,7 +35,7 @@ export function SiteMenuUtilities({ onOpenMusic, settingsActive = false, childre
 export function SiteMenuInstallShortcut({ onLeave }: { readonly onLeave: () => void }) {
   const bt = useBilingual("site-menu-utilities");
   return <button type="button" data-site-menu-install="true" className="site-menu-task__sublink w-full text-start" onClick={() => { onLeave(); requestAnimationFrame(() => requestAnimationFrame(openPwaInstallShowcase)); }}>
-    <SpectrumNavIcon id="install" href="/install" fallbackIcon={Download} size={18} strokeWidth={1.7} badge scale="sm" />
+    <SiteToolIcon id="install" href="/install" fallbackIcon={Download} size={18} strokeWidth={1.7} badge scale="sm" />
     <span>{bt("앱 설치", "Install")}</span>
   </button>;
 }

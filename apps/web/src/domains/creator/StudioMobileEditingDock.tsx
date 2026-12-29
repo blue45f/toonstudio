@@ -33,7 +33,7 @@ import {
   Undo2,
   X,
 } from "lucide-react";
-import { Suspense, memo, useEffect, useId, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { Suspense, lazy, memo, useEffect, useId, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { StudioDualColorWell } from "./workspace/StudioDualColorWell";
 import { StudioTransparentColorChipMark } from "./workspace/StudioTransparentColorToggle";
 import { useStudioColorWorkspace } from "./color/StudioColorWorkspaceContext";
@@ -66,7 +66,6 @@ import { STUDIO_EASE } from "./studio-panel-ui";
 import { StudioMobileFilterSelect } from "./filter/StudioMobileFilterSelect";
 import { StudioMobileDrawModeSelector } from "./studio-cuttoon-editor/StudioMobileDrawModeSelector";
 import { StudioMobileBrushQuickBridge } from "./studio-shell/StudioMobileBrushQuickBridge";
-import { StudioCanvasGestureGuidePopover } from "./studio-shell/StudioCanvasGestureGuidePopover";
 import { triggerTactileTick } from "./studio-shell/studio-tactile-feedback";
 import { eraseToIntersectionLabel, eraseToIntersectionTip } from "./drawing/vector-erase-labels";
 import { StudioColorBlindPreviewToggle } from "./StudioColorBlindPreviewToggle";
@@ -122,6 +121,9 @@ import type { StudioWorkspaceState } from "./studio-workspaces";
 import { useI18n, useT } from "@/shared/lib/i18n";
 import { formatI18nTemplate, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
+
+const StudioCanvasGestureGuidePopover = lazy(() => import("./studio-shell/StudioCanvasGestureGuidePopover")
+  .then(({ StudioCanvasGestureGuidePopover: Guide }) => ({ default: Guide })));
 
 const ZOOM_MIN = 0.2;
 const ZOOM_MAX = 5;
@@ -1345,11 +1347,16 @@ export const StudioMobileEditingDock = memo(function StudioMobileEditingDock({
             style={{ bottom: safeMobileKeyboardInset }}
           >
             {mobileClarity ? <span id={`${scrollDescriptionId}-pen-retap`} hidden>{bt("다시 누르면 브러시 설정", "Tap again for brush settings")}</span> : null}
-            <StudioCanvasGestureGuidePopover
-              touchPreferences={touchPreferences}
-              hidden={mobileSheet !== null || brushCatalogOpen || colorToolsOpen || workspaceDockExpanded || quickActionsOpen || showMobileHint || Boolean(selected) || marqueeIds.length > 0}
-              onOpen={() => { setWorkspaceDockExpanded(false); setColorToolsOpen(false); setMobileSheet(null); }}
-            />
+            {/* 간편 모드의 동작 안내는 더보기에서 연다. 한 손 도구와 같은 자리에 단추를 겹치지 않는다. */}
+            {!mobileClarity && (
+              <Suspense fallback={null}>
+                <StudioCanvasGestureGuidePopover
+                  touchPreferences={touchPreferences}
+                  hidden={mobileSheet !== null || brushCatalogOpen || colorToolsOpen || workspaceDockExpanded || quickActionsOpen || showMobileHint || Boolean(selected) || marqueeIds.length > 0}
+                  onOpen={() => { setWorkspaceDockExpanded(false); setColorToolsOpen(false); setMobileSheet(null); }}
+                />
+              </Suspense>
+            )}
             <div role="toolbar" aria-label={label.drawingTools} data-studio-mobile-primary-actions="true"
               className={cn("grid min-w-0 items-stretch gap-1 [&>span>button]:w-full [&>button]:w-full", mobileClarity ? "grid-cols-7" : "grid-cols-6", mobileClarity && "gap-0.5")}>
               <StudioDockButton

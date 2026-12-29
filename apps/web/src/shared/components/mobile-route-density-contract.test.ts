@@ -1,6 +1,12 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { mobileSiteTabsForPath, resolveNavigationGroupsFor, SITE_NAVIGATION_ITEMS, SITE_UTILITY_NAVIGATION, TOONSTUDIO_PRIMARY_NAVIGATION } from "./site-navigation";
+import {
+  mobileSiteTabsForPath,
+  SITE_NAVIGATION_ITEMS,
+  SITE_UTILITY_NAVIGATION,
+  TOONSTUDIO_PRIMARY_NAVIGATION,
+} from "./site-navigation";
+import { resolveNavigationGroupsFor } from "./site-navigation-order";
 
 const source = (relativePath: string) =>
   readFileSync(new URL(relativePath, import.meta.url), "utf8");

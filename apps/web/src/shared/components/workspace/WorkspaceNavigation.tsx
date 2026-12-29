@@ -12,13 +12,13 @@ import {
   type SiteNavigationItem,
 } from "../site-navigation";
 import { resolveCreationJourneyGroupIdForPath } from "../creation-journey-groups";
-import { SpectrumNavIcon } from "../icons/SpectrumNavIcon";
+import { SiteToolIcon } from "../icons/SiteToolIcon";
 import { resolveSpectrumNavDomain } from "../icons/spectrum-nav-domain";
 import { SITE_MOBILE_BOTTOM_TABS, siteMobileBottomTabIdForPath, siteMobileTabJourneyGroupId, useSiteTabInputModality } from "../site-header-mobile-tabs";
 import { useSiteBetaNoticeRequest } from "../site-header-beta-notice-store";
 import { resolveShellJourneySummary } from "./page-role-journey-shell-lite";
+import { workspaceNavigationActiveId } from "./workspace-active-destination";
 import {
-  workspaceNavigationActiveId,
   workspaceNavigationContext,
   workspaceNavigationHref,
   type WorkspaceNavigationContext,
@@ -198,7 +198,7 @@ export function WorkspaceNavigation({ activeId, studioHref, teamHref, context, o
           const content = (
             <>
               <span className="workspace-nav-visual spectrum-nav-visual" data-spectrum-domain={itemDomain} aria-hidden="true">
-                <SpectrumNavIcon
+                <SiteToolIcon
                   id={item.id}
                   href={item.href}
                   domain={itemDomain}

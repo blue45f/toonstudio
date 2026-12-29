@@ -12,6 +12,12 @@
   --atelier-ico-wash: color-mix(in oklch, var(--atelier-ico-secondary) 18%, transparent);
 }
 
+.icon-ink-definitions {
+  position: absolute;
+  overflow: hidden;
+  pointer-events: none;
+}
+
 /* ── 1. 전역 기본 듀오톤 규칙 (#root + Radix 포털 · 구조적 중립/전용 3계층 제외) ── */
 #root svg.lucide:not(
   .studio-3d-tool-icon,
@@ -48,7 +54,7 @@ body > div:not(#root) svg.lucide:not(
   [class*="lucide-loader-"]
 ) {
   --atelier-ico-primary: var(--spectrum-icon-primary, var(--spectrum-domain-pigment, var(--color-accent)));
-  --atelier-ico-secondary: var(--spectrum-icon-secondary, var(--spectrum-pigment-character, var(--color-warn)));
+  --atelier-ico-secondary: var(--spectrum-pigment-3d, var(--color-cool));
   --atelier-ico-wash: color-mix(in oklch, var(--atelier-ico-secondary) 16%, transparent);
   stroke: color-mix(in oklch, var(--atelier-ico-primary) 78%, currentColor);
   transition:
@@ -146,6 +152,7 @@ body > div:not(#root) svg.lucide:not(
   .lucide-image-off, .lucide-images, .lucide-frame, .lucide-wallpaper, .lucide-pointer,
   .lucide-mouse-pointer, .lucide-mouse-pointer-2, .lucide-mouse-pointer-click
 ):not(.studio-3d-tool-icon, [data-studio-tool-art] svg, .spectrum-duotone-icon svg) {
+  --atelier-ico-line: url(#ink-pen) currentColor;
   --atelier-ico-primary: var(--spectrum-pigment-draw);
   --atelier-ico-secondary: var(--spectrum-pigment-character);
   --atelier-ico-wash: color-mix(in oklch, var(--spectrum-pigment-character) 18%, transparent);
@@ -171,6 +178,7 @@ body > div:not(#root) svg.lucide:not(
   .lucide-shrink, .lucide-zoom-in, .lucide-zoom-out, .lucide-scan, .lucide-scan-eye,
   .lucide-scan-line, .lucide-scan-search, .lucide-scan-text, .lucide-scan-face, .lucide-waypoints
 ):not(.studio-3d-tool-icon, [data-studio-tool-art] svg, .spectrum-duotone-icon svg) {
+  --atelier-ico-line: url(#ink-stage) currentColor;
   --atelier-ico-primary: var(--spectrum-pigment-3d);
   --atelier-ico-secondary: var(--spectrum-pigment-collab);
   --atelier-ico-wash: color-mix(in oklch, var(--spectrum-pigment-collab) 18%, transparent);
@@ -194,6 +202,7 @@ body > div:not(#root) svg.lucide:not(
   .lucide-puzzle, .lucide-rocket, .lucide-party-popper, .lucide-coffee, .lucide-lamp,
   .lucide-lamp-desk
 ):not(.studio-3d-tool-icon, [data-studio-tool-art] svg, .spectrum-duotone-icon svg) {
+  --atelier-ico-line: url(#ink-leaf) currentColor;
   --atelier-ico-primary: var(--spectrum-pigment-character);
   --atelier-ico-secondary: var(--spectrum-pigment-draw);
   --atelier-ico-wash: color-mix(in oklch, var(--spectrum-pigment-draw) 18%, transparent);
@@ -220,6 +229,7 @@ body > div:not(#root) svg.lucide:not(
   .lucide-clipboard-copy, .lucide-clipboard-paste, .lucide-bar-chart-3, .lucide-chart-column, .lucide-chart-no-axes-column,
   .lucide-chart-pie, .lucide-pie-chart, .lucide-trending-up, .lucide-trending-down
 ):not(.studio-3d-tool-icon, [data-studio-tool-art] svg, .spectrum-duotone-icon svg) {
+  --atelier-ico-line: url(#ink-leaf) currentColor;
   --atelier-ico-primary: var(--spectrum-pigment-market);
   --atelier-ico-secondary: var(--spectrum-pigment-collab);
   --atelier-ico-wash: color-mix(in oklch, var(--spectrum-pigment-collab) 18%, transparent);
@@ -251,6 +261,7 @@ body > div:not(#root) svg.lucide:not(
   .lucide-thumbs-up, .lucide-git-branch, .lucide-git-fork, .lucide-git-merge, .lucide-git-compare,
   .lucide-workflow
 ):not(.studio-3d-tool-icon, [data-studio-tool-art] svg, .spectrum-duotone-icon svg) {
+  --atelier-ico-line: url(#ink-book) currentColor;
   --atelier-ico-primary: var(--spectrum-pigment-collab);
   --atelier-ico-secondary: var(--spectrum-pigment-market);
   --atelier-ico-wash: color-mix(in oklch, var(--spectrum-pigment-market) 18%, transparent);
@@ -302,7 +313,7 @@ body > div:not(#root) svg.lucide:not(
   }
 }
 
-/* ── 3. 구조적 중립 아이콘 (선 전용 유지 · 호버 시만 미세 안료 틴트) ───────── */
+/* ── 3. 방향과 닫기 기호는 윤곽을 유지하고 두 획을 구분한다. ───────── */
 :is(#root, body > div:not(#root)) svg.lucide:is(
   [class*="lucide-chevron-"],
   [class*="lucide-chevrons-"],
@@ -317,8 +328,11 @@ body > div:not(#root) svg.lucide:not(
   .lucide-search,
   [class*="lucide-loader-"]
 ):not(.studio-3d-tool-icon, [data-studio-tool-art] svg, .spectrum-duotone-icon svg) {
+  --atelier-ico-primary: var(--spectrum-pigment-3d);
+  --atelier-ico-secondary: var(--spectrum-pigment-draw);
+  --atelier-ico-wash: color-mix(in oklch, var(--atelier-ico-primary) 20%, transparent);
   fill: none;
-  stroke: currentColor;
+  stroke: color-mix(in oklch, var(--atelier-ico-primary) 70%, currentColor);
   transition: stroke 140ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
@@ -338,6 +352,25 @@ body > div:not(#root) svg.lucide:not(
     [class*="lucide-loader-"]
   ):not(.studio-3d-tool-icon, [data-studio-tool-art] svg, .spectrum-duotone-icon svg) {
     stroke: color-mix(in oklch, var(--spectrum-domain-pigment, var(--color-accent)) 68%, currentColor);
+  }
+}
+
+/* 같은 경로 안에 두 획이 있는 기호는 24칸 좌표계에서 색을 나눈다.
+ * 두 개 이상의 도형은 종류와 무관하게 보조선과 주선을 번갈아 그린다. */
+@media (forced-colors: none) and (prefers-contrast: no-preference) {
+  :root:not([data-design-theme="contrast"]) :is(#root, body > div:not(#root)) svg.lucide:not(
+    .studio-3d-tool-icon, [data-studio-tool-art] svg, .spectrum-duotone-icon svg, .spectrum-nav-svg,
+    .lucide-loader, .lucide-loader-circle, [class*="lucide-loader-"]
+  ) {
+    & > :is(path, line, rect, circle, ellipse, polyline, polygon):only-child {
+      stroke: var(--atelier-ico-line, url(#ink-edge) currentColor);
+    }
+    & > :is(path, line, rect, circle, ellipse, polyline, polygon):nth-child(even) {
+      stroke: color-mix(in oklch, var(--atelier-ico-secondary) 90%, currentColor);
+    }
+    & > :is(rect, circle, polygon, ellipse):not([fill="currentColor"]) {
+      fill: var(--atelier-ico-wash);
+    }
   }
 }
 
@@ -392,6 +425,7 @@ body > div:not(#root) svg.lucide:not(
 ):hover svg.lucide:not(.studio-3d-tool-icon, [data-studio-tool-art] svg, .spectrum-duotone-icon svg) {
   color: currentColor;
   stroke: currentColor;
+  --atelier-ico-line: currentColor;
   --atelier-ico-primary: currentColor;
   --atelier-ico-secondary: color-mix(in oklch, currentColor 76%, transparent);
   --atelier-ico-wash: color-mix(in oklch, currentColor 18%, transparent);

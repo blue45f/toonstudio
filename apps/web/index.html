@@ -251,6 +251,31 @@
         </div>
       </section>
     </template>
+    <!-- 한 획인 기호도 선을 끊지 않고 두 잉크를 쓴다. 원고나 내보내는 SVG에는 들어가지 않는다. -->
+    <svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" aria-hidden="true" focusable="false" class="icon-ink-definitions">
+      <defs>
+        <linearGradient id="ink-edge" gradientUnits="userSpaceOnUse" x1="4" y1="6" x2="20" y2="18">
+          <stop offset="50%" stop-color="var(--spectrum-pigment-3d)" />
+          <stop offset="50%" stop-color="var(--spectrum-pigment-draw)" />
+        </linearGradient>
+        <linearGradient id="ink-pen" gradientUnits="userSpaceOnUse" x1="4" y1="6" x2="20" y2="18">
+          <stop offset="50%" stop-color="var(--spectrum-pigment-character)" />
+          <stop offset="50%" stop-color="var(--spectrum-pigment-draw)" />
+        </linearGradient>
+        <linearGradient id="ink-leaf" gradientUnits="userSpaceOnUse" x1="4" y1="6" x2="20" y2="18">
+          <stop offset="50%" stop-color="var(--spectrum-pigment-market)" />
+          <stop offset="50%" stop-color="var(--spectrum-pigment-character)" />
+        </linearGradient>
+        <linearGradient id="ink-book" gradientUnits="userSpaceOnUse" x1="4" y1="6" x2="20" y2="18">
+          <stop offset="50%" stop-color="var(--spectrum-pigment-draw)" />
+          <stop offset="50%" stop-color="var(--spectrum-pigment-collab)" />
+        </linearGradient>
+        <linearGradient id="ink-stage" gradientUnits="userSpaceOnUse" x1="4" y1="6" x2="20" y2="18">
+          <stop offset="50%" stop-color="var(--spectrum-pigment-3d)" />
+          <stop offset="50%" stop-color="var(--spectrum-pigment-character)" />
+        </linearGradient>
+      </defs>
+    </svg>
     <div id="root"></div>
     <script type="module" src="/src/app/main.tsx"></script>
   </body>

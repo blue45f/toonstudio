@@ -618,6 +618,11 @@ body:has(
   }
 }
 
+/* 기존 독에서는 같은 높이에 있는 빠른 도구 옆에 안내를 둔다. */
+body:has([data-studio-mobile-thumb-arc]) [data-studio-gesture-guide-trigger] {
+  margin-inline-end: 6rem;
+}
+body:has([data-studio-mobile-thumb-arc-expanded="true"]) [data-studio-gesture-guide-root] { display: none; }
 /* 집중 화면의 아래쪽은 선택 도구가 사용한다. 전체 도구에서는 하단 도크까지 비운다. */
 :root:not([data-studio-canvas-focus-mode="focus"]) body:has(:is([data-studio-mobile-selection-actions], [data-studio-mobile-fill-bar])) [data-studio-mobile-thumb-arc] {
   bottom: calc(max(var(--studio-canvas-bottom-inset, 4.5rem), var(--studio-mobile-dock-measured-height, 4rem)) + env(safe-area-inset-bottom, 0px) + 5rem);

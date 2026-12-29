@@ -8,7 +8,7 @@ import { translateBilingualPair } from "@/shared/lib/i18n-bilingual-copy";
 import { useStudioReviewCaptureHost } from "../../review/capture/useStudioReviewCaptureHost";
 import { captureStudioPagesForReview } from "../studio-review-page-capture";
 import { studioPageCanvasWidth } from "../../canvas/studio-page-canvas-size";
-import { STUDIO_ICON_SIZE, STUDIO_ICON_STROKE, studioChromeIconClass } from "../../workspace/chrome-ui";
+import { ActionIcon } from "@/shared/components/icons/ActionIcon";
 import {
   loadStudioPsdExportModule, loadStudioWillExportModule
 } from "../../export/studio-document-export-loaders";
@@ -421,12 +421,7 @@ export function useQuickActionsAndExportSlice({
       aria-label={workspaceControlSide === "left" ? bi("엄지 메뉴 · 왼쪽", "Thumb menu · Left") : bi("엄지 메뉴 · 오른쪽", "Thumb menu · Right")}
       className={mobileBarBtn(quickActionsOpen)}
     >
-      <Command
-        size={STUDIO_ICON_SIZE.nav}
-        strokeWidth={STUDIO_ICON_STROKE}
-        aria-hidden
-        className={studioChromeIconClass({ tone: "default" })}
-      />
+      <ActionIcon icon={Command} glyph="thumb" size={24} />
       <span>{bi("엄지 메뉴", "Thumb menu")}</span>
     </button>
   ), [openStudioQuickActionsAt, quickActionsOpen, workspaceControlSide]);
