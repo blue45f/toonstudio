@@ -8,7 +8,17 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { useI18n } from "@/shared/lib/i18n";
 
-import { createStudioFoleyAudioEngine } from "../audio/foley-friction-profiles/studio-procedural-foley-audio";
+import {
+  STUDIO_FOLEY_IDLE_SUSPEND_MS,
+  STUDIO_FOLEY_SOUND_IDS,
+  computeFoleySynthesisProfile,
+  createStudioFoleyAudioEngine,
+} from "../audio/foley-friction-profiles/studio-procedural-foley-audio";
+import {
+  STUDIO_WRITING_SUBSTRATE_IDS,
+  computeTiltTimbreShift,
+} from "../audio/foley-friction-profiles/studio-live-friction-voice";
+import { setLiveNibVfxMode } from "./studio-live-nib-vfx-bridge";
 import {
   prepareStudioFoleyOnToolClick,
   triggerStudioUiMicroFoleyIfLoaded,
@@ -27,6 +37,7 @@ import {
   getStudioLiveStrokeFoleyController,
   getStudioPressureCurveGamma,
   getStudioPressureCurvePreset,
+  isLiveFoleyOrNibVfxActive,
   resolveStudioFoleySoundForBrush,
   setLiveFoleyPreset,
   setStudioPressureCurvePreset,
@@ -49,14 +60,20 @@ function createMockAudioContext(initialState: AudioContextState = "running") {
   const resume = vi.fn(async () => {
     state = "running";
   });
+  const suspend = vi.fn(async () => {
+    state = "suspended";
+  });
   const close = vi.fn(async () => {
     state = "closed";
   });
 
   const makeParam = () => ({
+    value: 0,
     setValueAtTime: vi.fn(),
+    setTargetAtTime: vi.fn(),
     linearRampToValueAtTime: vi.fn(),
     exponentialRampToValueAtTime: vi.fn(),
+    cancelScheduledValues: vi.fn(),
   });
 
   const makeNode = (extra: Record<string, unknown> = {}) => {
@@ -90,6 +107,7 @@ function createMockAudioContext(initialState: AudioContextState = "running") {
     sampleRate: 44100,
     destination: makeNode(),
     resume,
+    suspend,
     close,
     createGain: vi.fn(() => makeNode({ gain: makeParam() })),
     createBiquadFilter: vi.fn(() =>
@@ -120,6 +138,7 @@ function createMockAudioContext(initialState: AudioContextState = "running") {
     ctx: ctx as unknown as AudioContext,
     nodes,
     resume,
+    suspend,
     close,
     flushEnded,
   };
@@ -169,14 +188,17 @@ function createErgonomicsSession(
 beforeEach(() => {
   useI18n.setState({ lang: "ko" });
   setLiveFoleyPreset("quiet-atelier");
+  setLiveNibVfxMode("subtle");
   setStudioPressureCurvePreset("standard");
 });
 
 afterEach(() => {
   cleanup();
   document.body.innerHTML = "";
+  vi.useRealTimers();
   vi.restoreAllMocks();
   setLiveFoleyPreset("quiet-atelier");
+  setLiveNibVfxMode("subtle");
   setStudioPressureCurvePreset("standard");
   useI18n.setState({ lang: "ko" });
 });
@@ -439,7 +461,7 @@ describe("Studio live stroke Foley & feel bridge", () => {
     expect(leakedVoiceNodes).toHaveLength(0);
   });
 
-  it("한 획의 이동은 같은 음원을 조절하고 정지·펜 떼기는 오디오 시계로 감쇠한다", () => {
+  it("한 획의 25회 연속 이동은 같은 루핑 음원을 재사용하고 source.stop() 0회·노드 재생성 0회·endStroke 감쇠만 수행한다", () => {
     const audio = createMockAudioContext();
     let elapsed = 0;
     Object.defineProperty(audio.ctx, "currentTime", { get: () => elapsed / 1000 });
@@ -451,24 +473,236 @@ describe("Studio live stroke Foley & feel bridge", () => {
     elapsed = 40;
     const slow = controller.onStrokeMove({ ...brush, x: 3 });
     const sourceFactory = vi.mocked(audio.ctx.createBufferSource);
+    const filterFactory = vi.mocked(audio.ctx.createBiquadFilter);
+    const gainFactory = vi.mocked(audio.ctx.createGain);
     const result = sourceFactory.mock.results[1];
     if (result?.type !== "return") throw new Error("연속 마찰 음원이 생성되어야 합니다.");
     const drag = result.value;
     expect(drag.loop).toBe(true);
+    const filtersAfterFirstDrag = filterFactory.mock.calls.length;
+    const gainsAfterFirstDrag = gainFactory.mock.calls.length;
+
     elapsed = 80;
     const fast = controller.onStrokeMove({ ...brush, x: 88 });
     expect(fast?.effectiveGain).toBeGreaterThan(slow?.effectiveGain ?? Infinity);
+    for (let i = 0; i < 24; i += 1) {
+      elapsed += 40;
+      const moveRes = controller.onStrokeMove({ ...brush, x: 88 + (i + 1) * 14 });
+      expect(moveRes?.played).toBe(true);
+    }
     expect(sourceFactory).toHaveBeenCalledTimes(2);
+    expect(filterFactory).toHaveBeenCalledTimes(filtersAfterFirstDrag);
+    expect(gainFactory).toHaveBeenCalledTimes(gainsAfterFirstDrag);
     expect(audio.ctx.createBuffer).toHaveBeenCalledOnce();
-    const idleStop = vi.mocked(drag.stop).mock.calls.at(-1)?.[0] ?? 0;
-    expect(idleStop).toBeGreaterThan(0.08);
-    elapsed = 86;
+    expect(drag.stop).not.toHaveBeenCalled();
+
+    // 펜 떼기 및 두 번째 획 재시작에서도 루핑 음원을 정지/재생성하지 않는다.
+    elapsed += 40;
     controller.onStrokeEnd();
-    const liftStop = vi.mocked(drag.stop).mock.calls.at(-1)?.[0] ?? 0;
-    expect(liftStop).toBeGreaterThan(0.086);
-    expect(liftStop).toBeLessThan(idleStop);
+    expect(drag.stop).not.toHaveBeenCalled();
+    elapsed += 40;
+    controller.onStrokeStart({ ...brush, x: 10 });
+    elapsed += 40;
+    controller.onStrokeMove({ ...brush, x: 60 });
+    expect(sourceFactory).toHaveBeenCalledTimes(3); // 2번째 획 contact 1회만 추가, 마찰 보이스는 재사용
+    expect(filterFactory).toHaveBeenCalledTimes(filtersAfterFirstDrag + 2); // 2번째 획 contact 필터만 추가
+    expect(drag.stop).not.toHaveBeenCalled();
+
     controller.dispose();
+    expect(drag.stop).toHaveBeenCalledOnce();
     expect(audio.nodes.filter(node => node.connected && !node.disconnected)).toHaveLength(0);
+  });
+
+  it("유휴 타이머(5초) 후 ctx.suspend()를 호출해 ConvolverNode CPU를 0%로 낮추고 다음 획 시작에서 재개한다", async () => {
+    vi.useFakeTimers();
+    const audio = createMockAudioContext("running");
+    let clockMs = 1000;
+    const controller = new StudioLiveStrokeFoleyController({
+      nowMs: () => clockMs,
+      audioContextFactory: () => audio.ctx,
+      engineFactory: (opts) => createStudioFoleyAudioEngine({ ...opts, idleSuspendDelayMs: STUDIO_FOLEY_IDLE_SUSPEND_MS }),
+    });
+    controller.onStrokeStart({ x: 10, y: 10, pressure: 0.6, timestampMs: clockMs, brushId: "gpen" });
+    clockMs += 40;
+    controller.onStrokeMove({ x: 50, y: 12, pressure: 0.6, timestampMs: clockMs, brushId: "gpen" });
+    const dragSource = vi.mocked(audio.ctx.createBufferSource).mock.results[1]?.value;
+    controller.onStrokeEnd();
+
+    vi.advanceTimersByTime(STUDIO_FOLEY_IDLE_SUSPEND_MS - 1);
+    expect(audio.suspend).not.toHaveBeenCalled();
+    vi.advanceTimersByTime(1);
+    expect(audio.suspend).toHaveBeenCalledOnce();
+    expect(audio.ctx.state).toBe("suspended");
+
+    clockMs += 5100;
+    controller.onStrokeStart({ x: 20, y: 20, pressure: 0.7, timestampMs: clockMs, brushId: "gpen" });
+    await Promise.resolve();
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(audio.resume).toHaveBeenCalledOnce();
+    expect(audio.ctx.state).toBe("running");
+    clockMs += 40;
+    const resumedMove = controller.onStrokeMove({ x: 80, y: 20, pressure: 0.7, timestampMs: clockMs, brushId: "gpen" });
+    expect(resumedMove?.played).toBe(true);
+    expect(dragSource.stop).not.toHaveBeenCalled();
+    controller.dispose();
+  });
+
+  it("silent-focus + nib VFX off 시 즉시 단락되고, 브러시 정규식 매핑은 획당 1회·세션 캐시로 재사용되며, 9매체×5기판 모두 toFixed 없이 유한 파라미터를 만든다", () => {
+    // 1) 무음 + VFX off 단락 검증
+    setLiveFoleyPreset("silent-focus");
+    setLiveNibVfxMode("off");
+    expect(isLiveFoleyOrNibVfxActive()).toBe(false);
+    setLiveNibVfxMode("subtle");
+    expect(isLiveFoleyOrNibVfxActive()).toBe(true);
+    setLiveNibVfxMode("off");
+
+    const regexSpy = vi.spyOn(RegExp.prototype, "test");
+    const silentCtrl = new StudioLiveStrokeFoleyController({ initialPreset: "silent-focus" });
+    silentCtrl.onStrokeStart({ x: 0, y: 0, brushId: "gpen", drawMode: "pen", timestampMs: 10 });
+    regexSpy.mockClear();
+    for (let i = 1; i <= 20; i += 1) {
+      expect(silentCtrl.onStrokeMove({ x: i * 10, y: 0, brushId: "gpen", drawMode: "pen", timestampMs: 10 + i * 40 })).toBeNull();
+    }
+    expect(regexSpy).not.toHaveBeenCalled();
+    silentCtrl.dispose();
+
+    // 2) 활성 상태에서도 onStrokeMove 20회 및 동일 브러시 2번째 획에서 정규식·toLowerCase 재실행 0회
+    const lowerSpy = vi.spyOn(String.prototype, "toLowerCase");
+    const activeCtrl = new StudioLiveStrokeFoleyController({
+      initialPreset: "quiet-atelier", audioContextFactory: () => null, prefersReducedMotion: false,
+    });
+    regexSpy.mockClear();
+    lowerSpy.mockClear();
+    activeCtrl.onStrokeStart({ x: 0, y: 0, brushId: "csp-calligraphy-fude", drawMode: "pen", timestampMs: 100 });
+    const startRegexCalls = regexSpy.mock.calls.length;
+    expect(startRegexCalls).toBeGreaterThan(0);
+    regexSpy.mockClear();
+    lowerSpy.mockClear();
+    for (let i = 1; i <= 20; i += 1) {
+      activeCtrl.onStrokeMove({ x: i * 12, y: 4, brushId: "csp-calligraphy-fude", drawMode: "pen", timestampMs: 100 + i * 40 });
+    }
+    expect(regexSpy).not.toHaveBeenCalled();
+    expect(lowerSpy).not.toHaveBeenCalled();
+    activeCtrl.onStrokeEnd();
+    activeCtrl.onStrokeStart({ x: 0, y: 0, brushId: "csp-calligraphy-fude", drawMode: "pen", timestampMs: 1200 });
+    expect(regexSpy).not.toHaveBeenCalled();
+    expect(lowerSpy).not.toHaveBeenCalled();
+    activeCtrl.dispose();
+    regexSpy.mockRestore();
+    lowerSpy.mockRestore();
+
+    // 3) 9개 드로잉 매체 × 5종 기판 모두 toFixed 문자열 할당 없이 유한 유효 파라미터 반환
+    const toFixedSpy = vi.spyOn(Number.prototype, "toFixed");
+    const mediaIds = STUDIO_FOLEY_SOUND_IDS.slice(0, 9);
+    expect(mediaIds).toHaveLength(9);
+    for (const mediaId of mediaIds) {
+      for (const substrate of STUDIO_WRITING_SUBSTRATE_IDS) {
+        const profile = computeFoleySynthesisProfile(mediaId, { phase: "drag", speed01: 0.62, pressure01: 0.71, tilt01: 0.33, surfaceSubstrate: substrate });
+        const shift = computeTiltTimbreShift(0.33, 18, substrate);
+        for (const val of [
+          profile.baseFrequencyHz, profile.endFrequencyHz, profile.filterQ, profile.durationSec,
+          profile.peakGain, profile.bodyGainRatio, profile.stickSlipRateHz, profile.stickSlipDepth01,
+          profile.attackRatio, profile.releaseRatio,
+          shift.combinedTilt01, shift.frequencyScale, shift.qScale, shift.bodyGainScale, shift.tineResonanceHz, shift.tineResonanceGainDb,
+        ]) {
+          expect(Number.isFinite(val)).toBe(true);
+        }
+        expect(profile.baseFrequencyHz).toBeGreaterThanOrEqual(80);
+        expect(profile.peakGain).toBeGreaterThan(0);
+        expect(profile.peakGain).toBeLessThanOrEqual(1);
+      }
+    }
+    expect(toFixedSpy).not.toHaveBeenCalled();
+    toFixedSpy.mockRestore();
+  });
+
+  it("비동기 ctx.suspend() 경합 복구, 단독 unlock 유휴 절전, result.profile 비에일리어싱, 텍스처:필터 풀 분리, 브러시 캐시 LRU·기판 유지를 검증한다", async () => {
+    vi.useFakeTimers();
+    let state: AudioContextState = "running";
+    const suspendDeferred = Promise.withResolvers<void>();
+    const suspend = vi.fn(async () => {
+      await suspendDeferred.promise;
+      state = "suspended";
+    });
+    const resume = vi.fn(async () => {
+      state = "running";
+    });
+    const base = createMockAudioContext("running");
+    const mockCtx = Object.assign({}, base.ctx, { suspend, resume });
+    Object.defineProperty(mockCtx, "state", { get: () => state, configurable: true });
+    const typedMockCtx = mockCtx as unknown as AudioContext;
+
+    let clockMs = 1000;
+    const engine = createStudioFoleyAudioEngine({
+      initialPreset: "lively-asmr",
+      audioContextFactory: () => typedMockCtx,
+      minTriggerIntervalMs: 0,
+      idleSuspendDelayMs: STUDIO_FOLEY_IDLE_SUSPEND_MS,
+      nowMs: () => clockMs,
+    });
+
+    // 1) 단독 unlock() 후 5초 유휴 시 자동 suspend() 예약 (MINOR #4)
+    expect(await engine.unlock()).toBe(true);
+    vi.advanceTimersByTime(STUDIO_FOLEY_IDLE_SUSPEND_MS);
+    expect(suspend).toHaveBeenCalledOnce();
+
+    // 2) suspend() Promise 진행 중 startAmbience()가 호출되면 resume() 요청 및 suspend 완료 뒤에도 running 복구 (MAJOR #1)
+    expect(engine.startAmbience()).toBe(true);
+    expect(resume).toHaveBeenCalledTimes(1);
+    suspendDeferred.resolve();
+    for (let i = 0; i < 10; i += 1) await Promise.resolve();
+    expect(state).toBe("running");
+    expect(resume.mock.calls.length).toBeGreaterThanOrEqual(2);
+    engine.stopAmbience();
+
+    // 3) triggerSound() 반환 result.profile은 스냅샷이므로 이후 호출이 이전 결과를 변이시키지 않는다 (MAJOR #2)
+    clockMs += 50;
+    const r1 = engine.triggerSound("graphite-pencil", { phase: "drag", speed01: 0.3, pressure01: 0.4, paperTexture: "manga-kent" });
+    const r1Copy = { ...r1.profile };
+    clockMs += 50;
+    const r2 = engine.triggerSound("gpen-ink", { phase: "drag", speed01: 0.9, pressure01: 0.95, paperTexture: "rough-cotton" });
+    expect(r1.profile).toEqual(r1Copy);
+    expect(r1.profile.soundId).toBe("graphite-pencil");
+    expect(r2.profile.soundId).toBe("gpen-ink");
+
+    // 4) frictionPool 키 `${texture}:${filterType}`: velvet의 lowpass/bandpass/highpass가 서로 별도 보이스로 풀링·재사용된다
+    const sourceFactory = vi.mocked(base.ctx.createBufferSource);
+    const sourcesBeforeVelvet = sourceFactory.mock.calls.length;
+    clockMs += 50;
+    engine.triggerSound("watercolor-sable", { phase: "drag", speed01: 0.5, pressure01: 0.6 });
+    clockMs += 50;
+    engine.triggerSound("alcohol-marker", { phase: "drag", speed01: 0.5, pressure01: 0.6 });
+    clockMs += 50;
+    engine.triggerSound("airbrush", { phase: "drag", speed01: 0.5, pressure01: 0.6 });
+    expect(sourceFactory.mock.calls.length - sourcesBeforeVelvet).toBe(3);
+    clockMs += 50;
+    engine.triggerSound("watercolor-sable", { phase: "drag", speed01: 0.6, pressure01: 0.7 });
+    expect(sourceFactory.mock.calls.length - sourcesBeforeVelvet).toBe(3);
+    engine.dispose();
+
+    // 5) 브러시 캐시 `\0` 구분자·가장 오래된 1건만 제거·획 중간 브러시 변경 시 기존 기판 종이결 보존
+    const ctrl = new StudioLiveStrokeFoleyController({ initialPreset: "quiet-atelier", audioContextFactory: () => null, prefersReducedMotion: false });
+    ctrl.onStrokeStart({ x: 0, y: 0, brushId: "a|b", drawMode: "pen", timestampMs: 10 });
+    expect(ctrl.getState().activeSoundId).toBe("gpen-ink");
+    ctrl.onStrokeStart({ x: 0, y: 0, brushId: "a", drawMode: "eraser", timestampMs: 20 });
+    expect(ctrl.getState().activeSoundId).toBe("eraser-scrub");
+    // 64개 초과 채우기 -> 가장 오래된 항목 1건만 제거(clear()라면 직전 항목까지 모두 지워져 정규식 재실행됨)
+    for (let i = 0; i < 65; i += 1) {
+      ctrl.onStrokeStart({ x: 0, y: 0, brushId: `pencil-${i}`, drawMode: "pen", timestampMs: 100 + i });
+    }
+    const regexSpy = vi.spyOn(RegExp.prototype, "test");
+    ctrl.onStrokeStart({ x: 0, y: 0, brushId: "pencil-63", drawMode: "pen", timestampMs: 300 });
+    expect(regexSpy).not.toHaveBeenCalled();
+    regexSpy.mockRestore();
+
+    // 획 중간 브러시 변경(surfaceSubstrate/paperTexture 미지정) 시 arches-300g -> rough-cotton 보존
+    ctrl.onStrokeStart({ x: 10, y: 10, brushId: "colored-pencil", surfaceSubstrate: "arches-300g", timestampMs: 400 });
+    expect(ctrl.getState().activePaperTexture).toBe("rough-cotton");
+    ctrl.onStrokeMove({ x: 80, y: 12, brushId: "gpen", timestampMs: 460 });
+    expect(ctrl.getState().activeSoundId).toBe("gpen-ink");
+    expect(ctrl.getState().activePaperTexture).toBe("rough-cotton");
+    ctrl.dispose();
   });
 
   it("엔진을 기다리는 동안 이미 끝난 획의 접촉음을 뒤늦게 재생하지 않는다", async () => {

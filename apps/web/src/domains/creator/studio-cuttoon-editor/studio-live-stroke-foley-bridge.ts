@@ -9,7 +9,7 @@ import { readStudioStrokeSoundPreset, writeStudioStrokeSoundPreset } from "../in
 import type { StudioWritingSubstrateId } from "../audio/foley-friction-profiles/studio-live-friction-voice";
 import type { StudioPaperTextureId } from "../audio/foley-friction-profiles/studio-paper-and-pigment-physics";
 import { LIVE_FOLEY_BRIDGE_SYMBOL } from "./studio-foley-tool-gesture";
-import { dispatchLiveNibVfxSample } from "./studio-live-nib-vfx-bridge";
+import { dispatchLiveNibVfxSample, isLiveNibVfxActive } from "./studio-live-nib-vfx-bridge";
 import type {
   StudioFoleyAudioEngine, StudioFoleyAudioEngineOptions, StudioFoleyPresetId,
   StudioFoleySoundId, StudioFoleyTriggerResult, StudioUiMicroFoleyKind, StudioUiMicroFoleyResult,
@@ -21,7 +21,6 @@ export type StudioPressureCurvePreset = "soft" | "standard" | "firm";
 export const STUDIO_PRESSURE_CURVE_ORDER: readonly StudioPressureCurvePreset[] = Object.freeze(["standard", "soft", "firm"]);
 export const STUDIO_PRESSURE_CURVE_GAMMA: Readonly<Record<StudioPressureCurvePreset, number>> = Object.freeze({ soft: 0.68, standard: 1.0, firm: 1.48 });
 export const STUDIO_LIVE_FOLEY_PRESET_ORDER: readonly StudioFoleyPresetId[] = Object.freeze(["quiet-atelier", "lively-asmr", "silent-focus"]);
-
 export interface StudioFoleyBrushResolution { readonly soundId: StudioFoleySoundId; readonly paperTexture: StudioPaperTextureId; }
 export interface StudioLiveHapticNavigatorLike { readonly vibrate?: (pattern: number | number[]) => boolean; }
 export interface StudioLiveStrokeSampleInput {
@@ -50,17 +49,9 @@ export interface StudioLiveStrokeFoleyControllerOptions {
 const DEFAULT_MIN_MOVE_INTERVAL_MS = 36;
 const DEFAULT_MIN_MOVE_DISTANCE_PX = 2.5;
 const MAX_STEREO_PAN_ABS = 0.65;
-const SUBSTRATE_TO_PAPER: Readonly<Record<StudioWritingSubstrateId, StudioPaperTextureId>> = Object.freeze({
-  "arches-300g": "rough-cotton", "hanji-mulberry": "cold-press-watercolor", "manga-kent": "manga-kent", "cintiq-matte": "smooth-bristol", "wood-drawing-board": "linen-canvas",
-});
-const SUBSTRATE_ROUGHNESS: Readonly<Record<StudioWritingSubstrateId, number>> = Object.freeze({
-  "arches-300g": 0.88, "hanji-mulberry": 0.68, "manga-kent": 0.38, "cintiq-matte": 0.24, "wood-drawing-board": 0.62,
-});
-const SOUND_HAPTIC_SHARPNESS: Readonly<Record<StudioFoleySoundId, number>> = Object.freeze({
-  "gpen-ink": 0.88, "graphite-pencil": 0.68, "charcoal-pastel": 0.82, "oil-impasto": 0.64, "eraser-scrub": 0.54,
-  "sumi-ink-brush": 0.32, "alcohol-marker": 0.26, "watercolor-sable": 0.14, airbrush: 0,
-  "magnetic-detent": 0.7, "bubble-pop": 0.5, "panel-snap": 0.85, "page-turn": 0.25,
-});
+const SUBSTRATE_TO_PAPER: Readonly<Record<StudioWritingSubstrateId, StudioPaperTextureId>> = Object.freeze({ "arches-300g": "rough-cotton", "hanji-mulberry": "cold-press-watercolor", "manga-kent": "manga-kent", "cintiq-matte": "smooth-bristol", "wood-drawing-board": "linen-canvas" });
+const SUBSTRATE_ROUGHNESS: Readonly<Record<StudioWritingSubstrateId, number>> = Object.freeze({ "arches-300g": 0.88, "hanji-mulberry": 0.68, "manga-kent": 0.38, "cintiq-matte": 0.24, "wood-drawing-board": 0.62 });
+const SOUND_HAPTIC_SHARPNESS: Readonly<Record<StudioFoleySoundId, number>> = Object.freeze({ "gpen-ink": 0.88, "graphite-pencil": 0.68, "charcoal-pastel": 0.82, "oil-impasto": 0.64, "eraser-scrub": 0.54, "sumi-ink-brush": 0.32, "alcohol-marker": 0.26, "watercolor-sable": 0.14, airbrush: 0, "magnetic-detent": 0.7, "bubble-pop": 0.5, "panel-snap": 0.85, "page-turn": 0.25 });
 
 const clamp01 = (v: unknown, fb = 0): number => (typeof v === "number" && Number.isFinite(v) ? Math.min(1, Math.max(0, v)) : fb);
 const finiteOr = (v: unknown, fb: number): number => (typeof v === "number" && Number.isFinite(v) ? v : fb);
@@ -70,7 +61,7 @@ const computeTilt01 = (tx?: number, ty?: number): number => clamp01(Math.hypot(f
 export function computeCanvasStereoPan(xPx: number, canvasWidthPx?: number): number {
   if (!Number.isFinite(xPx) || typeof canvasWidthPx !== "number" || !Number.isFinite(canvasWidthPx) || canvasWidthPx <= 0) return 0;
   const pan = (clamp01(xPx / canvasWidthPx, 0.5) * 2 - 1) * MAX_STEREO_PAN_ABS;
-  return Number(Math.max(-MAX_STEREO_PAN_ABS, Math.min(MAX_STEREO_PAN_ABS, pan)).toFixed(3));
+  return Math.round(Math.max(-MAX_STEREO_PAN_ABS, Math.min(MAX_STEREO_PAN_ABS, pan)) * 1000) / 1000;
 }
 
 /** Wave 60 마찰·섬유 요철 물리 파라미터 기반 경량 `navigator.vibrate` 펄스(ms)를 계산한다. */
@@ -151,12 +142,10 @@ export function setStudioPressureCurvePreset(preset: StudioPressureCurvePreset):
   return next;
 }
 export function cycleStudioPressureCurvePreset(): StudioPressureCurvePreset {
-  const index = STUDIO_PRESSURE_CURVE_ORDER.indexOf(activePressureCurvePreset);
-  return setStudioPressureCurvePreset(STUDIO_PRESSURE_CURVE_ORDER[(index + 1) % STUDIO_PRESSURE_CURVE_ORDER.length] ?? "standard");
+  return setStudioPressureCurvePreset(STUDIO_PRESSURE_CURVE_ORDER[(STUDIO_PRESSURE_CURVE_ORDER.indexOf(activePressureCurvePreset) + 1) % STUDIO_PRESSURE_CURVE_ORDER.length] ?? "standard");
 }
 export function subscribeStudioPressureCurve(listener: (preset: StudioPressureCurvePreset) => void): () => void {
-  pressureCurveListeners.add(listener);
-  return () => { pressureCurveListeners.delete(listener); };
+  pressureCurveListeners.add(listener); return () => { pressureCurveListeners.delete(listener); };
 }
 
 /** `getCoalescedEvents?.()` 지원 브라우저에서 고속 포인터 중간 샘플을 누락 없이 추출한다. */
@@ -175,31 +164,39 @@ export function extractCoalescedPointerSamples(nativeEvent: Partial<PointerEvent
   return source
     .filter((sample) => sample !== null && typeof sample === "object")
     .map((sample) => ({
-      clientX: finiteOr(sample.clientX, finiteOr(nativeEvent.clientX, 0)),
-      clientY: finiteOr(sample.clientY, finiteOr(nativeEvent.clientY, 0)),
-      pressure: clamp01(sample.pressure, clamp01(nativeEvent.pressure, 0.5)),
-      tiltX: finiteOr(sample.tiltX, finiteOr(nativeEvent.tiltX, 0)),
-      tiltY: finiteOr(sample.tiltY, finiteOr(nativeEvent.tiltY, 0)),
-      timeStamp: finiteOr(sample.timeStamp, fallbackTime),
+      clientX: finiteOr(sample.clientX, finiteOr(nativeEvent.clientX, 0)), clientY: finiteOr(sample.clientY, finiteOr(nativeEvent.clientY, 0)),
+      pressure: clamp01(sample.pressure, clamp01(nativeEvent.pressure, 0.5)), tiltX: finiteOr(sample.tiltX, finiteOr(nativeEvent.tiltX, 0)),
+      tiltY: finiteOr(sample.tiltY, finiteOr(nativeEvent.tiltY, 0)), timeStamp: finiteOr(sample.timeStamp, fallbackTime),
       pointerType: typeof sample.pointerType === "string" ? sample.pointerType : fallbackType,
     }));
 }
 
+const resolveBrushKey = (brushId: string, drawMode: string): string => `${brushId}\0${drawMode}`;
+type MutableDragParams = {
+  phase: "drag"; speed01: number; pressure01: number; tilt01: number; paperTexture: StudioPaperTextureId;
+  panNorm: number; stepDistancePx: number; reversal01: number; gyroTiltDeg: number; surfaceSubstrate: StudioWritingSubstrateId | null;
+};
+type MutableVfxMove = {
+  x: number; y: number; phase: "move"; pressure: number; tiltX: number; tiltY: number;
+  speedPxPerMs: number; brushId: string | undefined; drawMode: string | undefined; timestampMs: number;
+};
+
 /** 실시간 포인터 스트로크를 물리 Foley 사운드(`StudioFoleyAudioEngine`)·스테레오 팬·경량 햅틱에 연결한다. */
 export class StudioLiveStrokeFoleyController {
-  private readonly minMoveIntervalMs: number;
-  private readonly minMoveDistancePx: number;
-  private readonly nowMs: () => number;
-  private readonly audioContextFactory: () => AudioContext | null;
+  private readonly minMoveIntervalMs: number; private readonly minMoveDistancePx: number;
+  private readonly nowMs: () => number; private readonly audioContextFactory: () => AudioContext | null;
   private readonly engineFactory?: (options: StudioFoleyAudioEngineOptions) => StudioFoleyAudioEngine;
   private readonly moduleLoader: () => Promise<ProceduralFoleyModule>;
-  private readonly hapticsEnabled: boolean;
-  private readonly explicitReducedMotion?: boolean;
+  private readonly hapticsEnabled: boolean; private readonly explicitReducedMotion?: boolean;
   private readonly navigatorLike?: StudioLiveHapticNavigatorLike | null;
   private readonly listeners = new Set<(state: StudioLiveFoleyState) => void>();
-
+  private readonly brushCache = new Map<string, StudioFoleyBrushResolution>();
+  // 동기 소비 전용 재사용 버퍼(호출자는 반환 이후 참조를 보관하지 않아야 함).
+  private readonly scratchDragParams: MutableDragParams = { phase: "drag", speed01: 0, pressure01: 0.5, tilt01: 0, paperTexture: "manga-kent", panNorm: 0, stepDistancePx: 0, reversal01: 0, gyroTiltDeg: 0, surfaceSubstrate: null };
+  private readonly scratchVfxMove: MutableVfxMove = { x: 0, y: 0, phase: "move", pressure: 0.52, tiltX: 0, tiltY: 0, speedPxPerMs: 0, brushId: undefined, drawMode: undefined, timestampMs: 0 };
   private preset: StudioFoleyPresetId; private lastUnmutedPreset: Exclude<StudioFoleyPresetId, "silent-focus">; private muted: boolean;
   private activeSoundId: StudioFoleySoundId | null = null; private activePaperTexture: StudioPaperTextureId = "manga-kent"; private activeSubstrate: StudioWritingSubstrateId | null = null;
+  private cachedBrushId = ""; private cachedDrawMode = ""; private cachedPaperInput: StudioPaperTextureId | null = null;
   private engine: StudioFoleyAudioEngine | null = null; private engineLoadPromise: Promise<StudioFoleyAudioEngine | null> | null = null; private prewarmedContext: AudioContext | null = null;
   private disposed = false; private strokeActive = false; private strokeId = 0; private lastPanNorm = 0;
   private lastX = 0; private lastY = 0; private lastTriggerMs = -Infinity; private latestClockMs: number | null = null; private accumulatedDistPx = 0;
@@ -215,11 +212,8 @@ export class StudioLiveStrokeFoleyController {
     this.audioContextFactory = options.audioContextFactory ?? defaultCreateAudioContext;
     this.engineFactory = options.engineFactory;
     this.moduleLoader = options.moduleLoader ?? (() => import("../audio/foley-friction-profiles/studio-procedural-foley-audio"));
-    this.hapticsEnabled = options.hapticsEnabled ?? true;
-    this.explicitReducedMotion = options.prefersReducedMotion;
-    this.navigatorLike = options.navigatorLike;
-    this.preset = options.initialPreset ?? "quiet-atelier";
-    this.muted = this.preset === "silent-focus";
+    this.hapticsEnabled = options.hapticsEnabled ?? true; this.explicitReducedMotion = options.prefersReducedMotion; this.navigatorLike = options.navigatorLike;
+    this.preset = options.initialPreset ?? "quiet-atelier"; this.muted = this.preset === "silent-focus";
     this.lastUnmutedPreset = this.preset === "lively-asmr" ? "lively-asmr" : "quiet-atelier";
   }
 
@@ -244,40 +238,53 @@ export class StudioLiveStrokeFoleyController {
     return this.setPreset(this.muted || this.preset === "silent-focus" ? this.lastUnmutedPreset : "silent-focus");
   }
 
+  isFoleyActive(): boolean { return !this.disposed && !this.muted && this.preset !== "silent-focus"; }
+  private resolveCachedBrush(brushId: string, drawMode: string): StudioFoleyBrushResolution {
+    const key = resolveBrushKey(brushId, drawMode); const hit = this.brushCache.get(key);
+    if (hit) return hit;
+    const resolved = resolveStudioFoleySoundForBrush(brushId, drawMode);
+    if (this.brushCache.size >= 64) { const oldest = this.brushCache.keys().next().value; if (oldest !== undefined) this.brushCache.delete(oldest); }
+    this.brushCache.set(key, resolved); return resolved;
+  }
   onStrokeStart(input: StudioLiveStrokeSampleInput): StudioFoleyTriggerResult | null {
     if (this.disposed) return null;
     const strokeId = ++this.strokeId;
     this.engine?.endStroke();
+    const b = input.brushId ?? ""; const m = input.drawMode ?? ""; const pIn = input.paperTexture ?? null;
+    const base = this.resolveCachedBrush(b, m);
     const substratePaper = input.surfaceSubstrate ? SUBSTRATE_TO_PAPER[input.surfaceSubstrate] : null;
-    const resolution = resolveStudioFoleySoundForBrush(input.brushId, input.drawMode, input.paperTexture ?? substratePaper);
-    this.activeSoundId = resolution.soundId; this.activePaperTexture = resolution.paperTexture; this.activeSubstrate = input.surfaceSubstrate ?? null;
+    const paperTexture = pIn ?? substratePaper ?? base.paperTexture;
+    this.activeSoundId = base.soundId; this.activePaperTexture = paperTexture; this.activeSubstrate = input.surfaceSubstrate ?? null;
+    this.cachedBrushId = b; this.cachedDrawMode = m; this.cachedPaperInput = pIn;
     const now = finiteOr(input.timestampMs, this.nowMs());
     this.latestClockMs = now; this.strokeActive = true; this.lastX = finiteOr(input.x, 0); this.lastY = finiteOr(input.y, 0);
     this.lastPanNorm = computeCanvasStereoPan(this.lastX, input.canvasWidthPx); this.lastTriggerMs = now;
     this.accumulatedDistPx = 0; this.hasLastDir = false; this.peakReversal01 = 0;
     this.setFocusSilenceGuards(true);
-    dispatchLiveNibVfxSample({ x: this.lastX, y: this.lastY, phase: "down", pressure: clamp01(input.pressure, 0.5), tiltX: finiteOr(input.tiltX, 0), tiltY: finiteOr(input.tiltY, 0), brushId: input.brushId ?? undefined, drawMode: input.drawMode ?? undefined, timestampMs: now });
+    if (isLiveNibVfxActive()) dispatchLiveNibVfxSample({ x: this.lastX, y: this.lastY, phase: "down", pressure: clamp01(input.pressure, 0.5), tiltX: finiteOr(input.tiltX, 0), tiltY: finiteOr(input.tiltY, 0), brushId: input.brushId ?? undefined, drawMode: input.drawMode ?? undefined, timestampMs: now });
     if (this.muted || this.preset === "silent-focus") return null;
     const pressure01 = clamp01(applyStudioPressureCurve(clamp01(input.pressure, 0.48)) * 0.72 + 0.14, 0.42);
     const contactParams = {
       phase: "contact" as const, speed01: 0.16, pressure01, tilt01: computeTilt01(input.tiltX, input.tiltY),
-      paperTexture: resolution.paperTexture, panNorm: this.lastPanNorm,
-      gyroTiltDeg: finiteOr(input.gyroTiltDeg, 0), surfaceSubstrate: this.activeSubstrate,
+      paperTexture, panNorm: this.lastPanNorm, gyroTiltDeg: finiteOr(input.gyroTiltDeg, 0), surfaceSubstrate: this.activeSubstrate,
     };
-    this.emitNonBlockingHaptic("contact", resolution.soundId, 0.16, pressure01, this.activeSubstrate);
+    this.emitNonBlockingHaptic("contact", base.soundId, 0.16, pressure01, this.activeSubstrate);
     this.prewarmContextFromGesture();
     const ready = this.ensureEngineSyncOrLoad((loaded) => {
       if (!this.strokeActive || this.strokeId !== strokeId || this.disposed || this.muted) return;
       void loaded.unlock();
-      loaded.triggerSound(resolution.soundId, contactParams);
+      loaded.triggerSound(base.soundId, contactParams);
     });
     if (!ready) return null;
     void ready.unlock();
-    return ready.triggerSound(resolution.soundId, contactParams);
+    return ready.triggerSound(base.soundId, contactParams);
   }
 
   onStrokeMove(input: StudioLiveStrokeSampleInput): StudioFoleyTriggerResult | null {
     if (this.disposed) return null;
+    const foleyOn = !this.muted && this.preset !== "silent-focus";
+    const vfxOn = isLiveNibVfxActive();
+    if (!foleyOn && !vfxOn) return null;
     const x = finiteOr(input.x, this.lastX); const y = finiteOr(input.y, this.lastY); const now = finiteOr(input.timestampMs, this.nowMs());
     const sampleDtMs = Math.max(1, now - (this.latestClockMs ?? now));
     this.latestClockMs = now;
@@ -286,7 +293,7 @@ export class StudioLiveStrokeFoleyController {
       return null;
     }
     const dx = x - this.lastX; const dy = y - this.lastY; const stepDistPx = Math.hypot(dx, dy);
-    if (stepDistPx >= 1.2) {
+    if (foleyOn && stepDistPx >= 1.2) {
       const ux = dx / stepDistPx; const uy = dy / stepDistPx;
       if (this.hasLastDir) {
         const dot = ux * this.lastDirX + uy * this.lastDirY;
@@ -296,32 +303,40 @@ export class StudioLiveStrokeFoleyController {
     }
     this.accumulatedDistPx += stepDistPx; this.lastX = x; this.lastY = y;
     const dtMs = now - this.lastTriggerMs;
-    dispatchLiveNibVfxSample({ x, y, phase: "move", pressure: clamp01(input.pressure, 0.52), tiltX: finiteOr(input.tiltX, 0), tiltY: finiteOr(input.tiltY, 0), speedPxPerMs: stepDistPx / sampleDtMs, brushId: input.brushId ?? undefined, drawMode: input.drawMode ?? undefined, timestampMs: now });
-    if (this.muted || this.preset === "silent-focus" || dtMs < this.minMoveIntervalMs || this.accumulatedDistPx < this.minMoveDistancePx) return null;
-
-    const substrate = input.surfaceSubstrate ?? this.activeSubstrate;
-    const substratePaper = input.surfaceSubstrate ? SUBSTRATE_TO_PAPER[input.surfaceSubstrate] : null;
-    const resolution = resolveStudioFoleySoundForBrush(input.brushId, input.drawMode, input.paperTexture ?? substratePaper);
-    this.activeSoundId = resolution.soundId; this.activePaperTexture = resolution.paperTexture; this.activeSubstrate = substrate;
+    if (vfxOn) {
+      const s = this.scratchVfxMove;
+      s.x = x; s.y = y; s.pressure = clamp01(input.pressure, 0.52); s.tiltX = finiteOr(input.tiltX, 0); s.tiltY = finiteOr(input.tiltY, 0);
+      s.speedPxPerMs = stepDistPx / sampleDtMs; s.brushId = input.brushId ?? undefined; s.drawMode = input.drawMode ?? undefined; s.timestampMs = now;
+      dispatchLiveNibVfxSample(s);
+    }
+    if (!foleyOn || dtMs < this.minMoveIntervalMs || this.accumulatedDistPx < this.minMoveDistancePx) return null;
+    const b = input.brushId ?? ""; const m = input.drawMode ?? ""; const pIn = input.paperTexture ?? null; const subIn = input.surfaceSubstrate ?? null;
+    if (this.activeSoundId === null || b !== this.cachedBrushId || m !== this.cachedDrawMode || pIn !== this.cachedPaperInput || (subIn !== null && subIn !== this.activeSubstrate)) {
+      const base = this.resolveCachedBrush(b, m);
+      this.activeSubstrate = subIn ?? this.activeSubstrate;
+      this.activeSoundId = base.soundId;
+      this.activePaperTexture = pIn ?? (this.activeSubstrate ? SUBSTRATE_TO_PAPER[this.activeSubstrate] : null) ?? base.paperTexture;
+      this.cachedBrushId = b; this.cachedDrawMode = m; this.cachedPaperInput = pIn;
+    }
+    const soundId = this.activeSoundId; const substrate = this.activeSubstrate;
     this.lastPanNorm = computeCanvasStereoPan(x, input.canvasWidthPx);
     const movedDist = this.accumulatedDistPx; const reversal01 = this.peakReversal01;
     const speed01 = clamp01(Math.pow(clamp01((movedDist / Math.max(1, dtMs)) / 2.2, 0), 0.78), 0.25);
     const pressure01 = clamp01(Math.max(0.18, applyStudioPressureCurve(clamp01(input.pressure, 0.52))), 0.5);
     this.lastTriggerMs = now; this.accumulatedDistPx = 0; this.peakReversal01 = 0;
-    this.emitNonBlockingHaptic("drag", resolution.soundId, speed01, pressure01, substrate);
+    this.emitNonBlockingHaptic("drag", soundId, speed01, pressure01, substrate);
     const engine = this.ensureEngineSyncOrLoad();
     if (!engine) return null;
-    return engine.triggerSound(resolution.soundId, {
-      phase: "drag", speed01, pressure01, tilt01: computeTilt01(input.tiltX, input.tiltY),
-      paperTexture: resolution.paperTexture, panNorm: this.lastPanNorm, stepDistancePx: movedDist, reversal01,
-      gyroTiltDeg: finiteOr(input.gyroTiltDeg, 0), surfaceSubstrate: substrate,
-    });
+    const dp = this.scratchDragParams;
+    dp.speed01 = speed01; dp.pressure01 = pressure01; dp.tilt01 = computeTilt01(input.tiltX, input.tiltY); dp.paperTexture = this.activePaperTexture;
+    dp.panNorm = this.lastPanNorm; dp.stepDistancePx = movedDist; dp.reversal01 = reversal01; dp.gyroTiltDeg = finiteOr(input.gyroTiltDeg, 0); dp.surfaceSubstrate = substrate;
+    return engine.triggerSound(soundId, dp);
   }
 
   onStrokeEnd(): void {
     const wasActive = this.strokeActive;
     this.engine?.endStroke({ emitLiftClick: wasActive, panNorm: this.lastPanNorm, substrate: this.activeSubstrate });
-    if (wasActive) dispatchLiveNibVfxSample({ x: this.lastX, y: this.lastY, phase: "up", timestampMs: this.latestClockMs ?? this.nowMs() });
+    if (wasActive && isLiveNibVfxActive()) dispatchLiveNibVfxSample({ x: this.lastX, y: this.lastY, phase: "up", timestampMs: this.latestClockMs ?? this.nowMs() });
     this.strokeActive = false; this.accumulatedDistPx = 0; this.lastTriggerMs = -Infinity; this.latestClockMs = null; this.hasLastDir = false; this.peakReversal01 = 0;
   }
 
@@ -363,27 +378,18 @@ export class StudioLiveStrokeFoleyController {
     return {
       initialPreset: this.preset, minTriggerIntervalMs: Math.max(0, Math.min(20, this.minMoveIntervalMs)),
       nowMs: () => this.latestClockMs ?? this.nowMs(),
-      audioContextFactory: () => {
-        if (!this.prewarmedContext) return this.audioContextFactory();
-        const ctx = this.prewarmedContext; this.prewarmedContext = null; return ctx;
-      },
+      audioContextFactory: () => { if (!this.prewarmedContext) return this.audioContextFactory(); const ctx = this.prewarmedContext; this.prewarmedContext = null; return ctx; },
     };
   }
   private ensureEngineSyncOrLoad(onLoaded?: (engine: StudioFoleyAudioEngine) => void): StudioFoleyAudioEngine | null {
     if (this.disposed) return null;
     if (this.engine) return this.engine;
-    if (this.engineFactory) {
-      this.engine = this.engineFactory(this.buildEngineOptions());
-      this.engine.applyPreset(this.preset);
-      return this.engine;
-    }
+    if (this.engineFactory) { this.engine = this.engineFactory(this.buildEngineOptions()); this.engine.applyPreset(this.preset); return this.engine; }
     if (!this.engineLoadPromise) {
       this.engineLoadPromise = this.moduleLoader().then((mod) => {
         if (this.disposed) return null;
         const created = mod.createStudioFoleyAudioEngine(this.buildEngineOptions());
-        created.applyPreset(this.preset);
-        this.engine = created;
-        return created;
+        created.applyPreset(this.preset); this.engine = created; return created;
       }).catch(() => null);
     }
     if (onLoaded) void this.engineLoadPromise.then((loaded) => { if (loaded && !this.disposed) onLoaded(loaded); });
@@ -395,19 +401,17 @@ export const studioLiveStrokeFoley = new StudioLiveStrokeFoleyController({ initi
 studioLiveStrokeFoley.subscribe((state) => writeStudioStrokeSoundPreset(state.preset));
 export const getStudioLiveStrokeFoleyController = (): StudioLiveStrokeFoleyController => studioLiveStrokeFoley;
 export const getLiveFoleyState = (): StudioLiveFoleyState => studioLiveStrokeFoley.getState();
+export const isLiveFoleyOrNibVfxActive = (): boolean => studioLiveStrokeFoley.isFoleyActive() || isLiveNibVfxActive();
 export const setLiveFoleyPreset = (preset: StudioFoleyPresetId): StudioLiveFoleyState => studioLiveStrokeFoley.setPreset(preset);
 export const cycleLiveFoleyPreset = (): StudioLiveFoleyState => studioLiveStrokeFoley.cyclePreset();
 export const toggleLiveFoleyMute = (): StudioLiveFoleyState => studioLiveStrokeFoley.toggleMute();
 export const subscribeLiveFoleyState = (listener: (state: StudioLiveFoleyState) => void): (() => void) => studioLiveStrokeFoley.subscribe(listener);
 
 export interface StudioLiveStrokeFoleyBridgeRuntime {
-  readonly studioLiveStrokeFoley: StudioLiveStrokeFoleyController;
-  readonly getStudioPressureCurveGamma: typeof getStudioPressureCurveGamma;
-  readonly applyStudioPressureCurve: typeof applyStudioPressureCurve;
+  readonly studioLiveStrokeFoley: StudioLiveStrokeFoleyController; readonly isLiveFoleyOrNibVfxActive: typeof isLiveFoleyOrNibVfxActive;
+  readonly getStudioPressureCurveGamma: typeof getStudioPressureCurveGamma; readonly applyStudioPressureCurve: typeof applyStudioPressureCurve;
   readonly extractCoalescedPointerSamples: typeof extractCoalescedPointerSamples;
 }
 if (typeof globalThis !== "undefined") {
-  (globalThis as Record<PropertyKey, unknown>)[LIVE_FOLEY_BRIDGE_SYMBOL] = Object.freeze({
-    studioLiveStrokeFoley, getStudioPressureCurveGamma, applyStudioPressureCurve, extractCoalescedPointerSamples,
-  } satisfies StudioLiveStrokeFoleyBridgeRuntime);
+  (globalThis as Record<PropertyKey, unknown>)[LIVE_FOLEY_BRIDGE_SYMBOL] = Object.freeze({ studioLiveStrokeFoley, isLiveFoleyOrNibVfxActive, getStudioPressureCurveGamma, applyStudioPressureCurve, extractCoalescedPointerSamples } satisfies StudioLiveStrokeFoleyBridgeRuntime);
 }
