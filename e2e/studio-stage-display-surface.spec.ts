@@ -40,7 +40,7 @@ async function screenImage(page: Page) {
   return { name: "직접-그린-게임기-화면.png", mimeType: "image/png", buffer: Buffer.from(png, "base64") };
 }
 
-type SceneName = "arcade-default" | "arcade-scene" | "arcade-reimport" | "arcade-repainted";
+type SceneName = "arcade-default" | "arcade-default-repeat" | "arcade-scene" | "arcade-reimport" | "arcade-repainted";
 type Activate = (button: Locator) => Promise<void>;
 
 /** -Z에서 보는 좌상단은 로컬 +X, +Y다. 정점 순서와 무관하게 실제 앞면 네 곳을 확인한다. */
@@ -110,7 +110,8 @@ async function checkSceneGlb(file: Download, name: SceneName) {
     return { primitive, material };
   };
   const { primitive, material: crt } = surface("Arcade_CRTGlass");
-  const uv = checkPanelUv(primitive, name === "arcade-default"
+  const defaultAtlas = name === "arcade-default" || name === "arcade-default-repeat";
+  const uv = checkPanelUv(primitive, defaultAtlas
     ? [16.5 / 128, 0.5 / 96, 111.5 / 128, 67.5 / 96] : [0, 0, 1, 1]);
   const checked = {
     input: { name: file.suggestedFilename(), mimeType: declared.mimeType, buffer: bytes },
@@ -131,18 +132,18 @@ async function checkSceneGlb(file: Download, name: SceneName) {
   checkPanelUv(sign, [3.5 / 128, 72.5 / 96, 124.5 / 128, 95.5 / 96]);
   for (const display of [crt, marquee]) {
     expect(display.getEmissiveTexture()).toBeNull();
-    if (display === marquee || name === "arcade-default" || name === "arcade-repainted") {
+    if (display === marquee || defaultAtlas || name === "arcade-repainted") {
       expect(display.getExtension("KHR_materials_unlit")).toBeTruthy();
       expect(display.getEmissiveFactor()).toEqual([0, 0, 0]);
     } else {
       const strength = display.getExtension<EmissiveStrength>("KHR_materials_emissive_strength")?.getEmissiveStrength() ?? 1;
       expect(display.getEmissiveFactor().map(channel => channel * strength)).toEqual([0, 0, 0]);
     }
-    if (display === marquee || name === "arcade-default") {
+    if (display === marquee || defaultAtlas) {
       for (const channel of display.getBaseColorFactor().slice(0, 3)) expect(channel).toBeCloseTo(0.865, 5);
     }
   }
-  if (name === "arcade-default") {
+  if (defaultAtlas) {
     expect(crt.getBaseColorTexture()).toBe(atlas);
     return checked;
   }
@@ -354,18 +355,29 @@ for (const [width, height] of [[1440, 900], [375, 812]] as const) {
         });
         await current.close();
         current = await context.newPage();
-        await test.step("기본 GLB를 새 원고로 가져와 화면만 다시 칠해도 간판과 무조명 재질 유지", async () => {
+        const defaultRepeat = await test.step("기본 표시 GLB를 가져와 편집 없이 다시 내보내도 아틀라스 좌표 보존", async () => {
+          await prepare(current, "/studio/draft/arcade-default-repeat-" + randomUUID() + "?workspace=draw");
+          await openTool(current, "bg3d");
+          const imported = current.getByTestId("studio-bg3d-dialog").filter({ visible: true });
+          await importScene(imported, original.input, activate);
+          const repeated = await exportScene(imported, "arcade-default-repeat", activate);
+          expect(repeated.uv).toEqual(original.uv);
+          return repeated;
+        });
+        await current.close();
+        current = await context.newPage();
+        await test.step("두 번 내보낸 기본 GLB의 화면만 다시 칠해도 간판과 무조명 재질 유지", async () => {
           await prepare(current, "/studio/draft/arcade-repaint-" + randomUUID() + "?workspace=draw");
           await openTool(current, "bg3d");
           const imported = current.getByTestId("studio-bg3d-dialog").filter({ visible: true });
-          const panel = await importScene(imported, original.input, activate);
+          const panel = await importScene(imported, defaultRepeat.input, activate);
           await replaceScreen(panel, activate);
           await current.screenshot({ path: info.outputPath("repainted-screen.png") });
           const repainted = await exportScene(imported, "arcade-repainted", activate);
           expect(repainted.metadata).toMatchObject({
             sceneDocument: {
               nodes: [{ kind: "model", materialSlots: [{ surfaceId: expect.any(String) }] }],
-              attachments: [{ hash: original.hash, rights: { status: "owned" } }],
+              attachments: [{ hash: defaultRepeat.hash, rights: { status: "owned" } }],
             },
           });
         });

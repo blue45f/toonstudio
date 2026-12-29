@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import {
-  Box3, ClampToEdgeWrapping, DataTexture, LinearMipmapLinearFilter, Mesh, MeshStandardMaterial, NearestFilter, Raycaster, RepeatWrapping,
+  Box3, ClampToEdgeWrapping, DataTexture, LinearMipmapLinearFilter, Mesh, MeshBasicMaterial, MeshStandardMaterial, NearestFilter, Raycaster, RepeatWrapping,
   SRGBColorSpace, Vector3, type BufferGeometry, type Object3D,
 } from "three";
 import { expect, it, vi } from "vitest";
@@ -11,6 +11,9 @@ import { MATERIAL_TEST_PNG } from "./studio-bg3d-material-editing.test-fixture";
 import { collectStudioBg3dMaterialSlots } from "./studio-bg3d-material-slots";
 import { STUDIO_ARCADE_CABINET } from "./studio-catalog-prop-surface";
 import { lightArcadeDisplay } from "./studio-arcade-display";
+import { arcadeFront, prepareArcadePicture } from "./studio-arcade-panel";
+import { buildStudioBg3dSceneGlbGraph } from "./studio-bg3d-scene-glb-graph";
+import { createSceneGlbFixture, disposeSceneGlbFixtures } from "./studio-bg3d-scene-glb.test-fixture";
 import { createStudioBg3dGltfLoader } from "./studio-bg3d-gltf-loader";
 
 const bytes = readFileSync(new URL("../../../../public/assets/3d/arcade_game_cabinet.glb", import.meta.url));
@@ -191,4 +194,64 @@ it("앞면 정보가 맞지 않으면 두 판 모두 원래 상태를 유지한�
   expect(part(root, screen).geometry).toBe(crt.geometry);
   expect(part(root, screen).material).toBe(crt.material);
   expect(part(root, title).material).toBe(sign.material);
+});
+
+it("다시 내보낼 기본 판의 시각 표식만 남기고 새 그림을 네 모서리까지 펼친다", async () => {
+  const f = await createSceneGlbFixture(Uint8Array.from(bytes));
+  if (!f.entry || !f.record) throw Error("검증된 게임기 필요");
+  const source = f.entry.root;
+  const hash = "sha256:" + STUDIO_ARCADE_CABINET.sha256;
+  expect(f.record.contentHash).toBe(hash);
+  const originalExtras = { toonstudioSceneNode: { attachmentHash: hash, privateNote: "지워야 할 값" } };
+  source.userData = { ...source.userData, ...originalExtras };
+  const button = source.getObjectByName("Arcade_ActionButton_1_1");
+  if (!button) throw Error("버튼 필요");
+  button.userData = { ...button.userData, ...originalExtras };
+  const release = lightArcadeDisplay(source, "glb");
+  if (!release) throw Error("원본 아틀라스 판 필요");
+  try {
+    const document = f.runtime.current.document;
+    const node = document.nodes[0];
+    if (node?.kind !== "model") throw Error("모델 필요");
+    const graph = await buildStudioBg3dSceneGlbGraph({ document, modelRoots: new Map([[node.attachmentId, {
+      root: source, animations: f.entry.animations, sourceBytes: Uint8Array.from(bytes),
+    }]]) });
+    if (!graph.ok) throw Error(graph.code + ":" + graph.reason);
+    try {
+      const panel = graph.scene.getObjectByName(screen);
+      const marquee = graph.scene.getObjectByName(title);
+      if (!(panel instanceof Mesh) || !(marquee instanceof Mesh)) throw Error("표시판 필요");
+      expect(panel.userData).toEqual({ toonstudioArcadeAtlasOrigin: hash });
+      expect(marquee.userData).toEqual({ toonstudioArcadeAtlasOrigin: hash });
+      expect(graph.scene.getObjectByName(button.name)?.userData).toEqual({});
+      expect(source.userData.toonstudioSceneNode).toEqual(originalExtras.toonstudioSceneNode);
+      // 실제 재반입에는 새 바깥 장면 해시가 붙는다. 여기서는 기존 조상 표식 없이 판 자체만 검증한다.
+      for (let ancestor = panel.parent; ancestor; ancestor = ancestor.parent) delete ancestor.userData.toonstudioSceneNode;
+      const slots = collectStudioBg3dMaterialSlots(graph.scene);
+      const slot = slots.find(candidate => candidate.mesh === panel);
+      if (!slot) throw Error("표시판 표면 필요");
+      const reimportHash = "sha256:" + "b".repeat(64);
+      const definition = { ...createStudioBg3dImplicitMaterialDefinition({ attachmentHash: reimportHash, materialKey: slot.materialKey }), image: MATERIAL_TEST_PNG };
+      const image = new DataTexture(new Uint8Array([0, 0, 255, 255]), 1, 1);
+      const material = new MeshBasicMaterial({ map: image });
+      try {
+        const painted = prepareArcadePicture(slot, reimportHash, material, definition);
+        if (!painted) throw Error("다시 내보낸 판의 UV 투영 필요");
+        try {
+          const front = arcadeFront(painted);
+          expect(front).toHaveLength(4);
+          for (const i of front ?? []) {
+            const { position, uv } = painted.attributes;
+            expect(uv.getX(i)).toBeCloseTo(position.getX(i) > 0 ? 0 : 1, 6);
+            expect(uv.getY(i)).toBeCloseTo(position.getY(i) > 0 ? 0 : 1, 6);
+          }
+          expect(panel.geometry).not.toBe(painted);
+          expect(marquee.material).not.toBe(material);
+        } finally { painted.dispose(); }
+        // 같은 이름과 형상이 있어도 원래 표시 표식이 없으면 투영하지 않는다.
+        panel.userData = {};
+        expect(prepareArcadePicture(slot, reimportHash, material, definition)).toBeUndefined();
+      } finally { material.dispose(); image.dispose(); }
+    } finally { graph.dispose(); }
+  } finally { release(); disposeSceneGlbFixtures(); }
 });
