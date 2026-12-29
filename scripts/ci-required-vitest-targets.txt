@@ -334,6 +334,7 @@ apps/web/src/domains/creator/bg3d/StudioBg3dCinematicDirectorPanel.test.tsx
 apps/web/src/domains/creator/bg3d/StudioBg3dCompositionOverlay.test.tsx
 apps/web/src/domains/creator/bg3d/StudioBg3dCustomModelMesh.mtoon.test.tsx
 apps/web/src/domains/creator/bg3d/StudioBg3dDesktopWindowOpacity.test.tsx
+apps/web/src/domains/creator/bg3d/StudioBg3dDirectionalShadowLight.test.tsx
 apps/web/src/domains/creator/bg3d/StudioBg3dDistanceStyleControls.test.tsx
 apps/web/src/domains/creator/bg3d/StudioBg3dDollyZoomControls.test.tsx
 apps/web/src/domains/creator/bg3d/StudioBg3dEditorModal.compositor.test.tsx
@@ -362,10 +363,12 @@ apps/web/src/domains/creator/bg3d/StudioBg3dRoomBuilderPanel.cutaway.test.tsx
 apps/web/src/domains/creator/bg3d/StudioBg3dSceneAssistantWorkspace.preview.test.tsx
 apps/web/src/domains/creator/bg3d/StudioBg3dSceneAssistantWorkspace.private-assets.test.tsx
 apps/web/src/domains/creator/bg3d/StudioBg3dSceneNodes.hidden-pick.test.tsx
+apps/web/src/domains/creator/bg3d/StudioBg3dSceneNodes.material-layout.test.tsx
 apps/web/src/domains/creator/bg3d/StudioBg3dSceneOutliner.organization.test.tsx
 apps/web/src/domains/creator/bg3d/StudioBg3dSceneryPanel.test.tsx
 apps/web/src/domains/creator/bg3d/StudioBg3dSectionPanel.test.tsx
 apps/web/src/domains/creator/bg3d/StudioBg3dSectionPointer.test.tsx
+apps/web/src/domains/creator/bg3d/StudioBg3dSharedCharacterGizmoBridge.test.tsx
 apps/web/src/domains/creator/bg3d/StudioBg3dSharedVrmAppearanceRuntime.test.tsx
 apps/web/src/domains/creator/bg3d/StudioBg3dSharedVrmCharacter.test.ts
 apps/web/src/domains/creator/bg3d/StudioBg3dShotList.test.tsx
@@ -379,6 +382,7 @@ apps/web/src/domains/creator/bg3d/StudioBg3dViewPanel.lens.test.tsx
 apps/web/src/domains/creator/bg3d/StudioBg3dViewPanel.test.tsx
 apps/web/src/domains/creator/bg3d/StudioBg3dViewPanelLazy.test.tsx
 apps/web/src/domains/creator/bg3d/StudioBg3dViewportController.readiness.test.tsx
+apps/web/src/domains/creator/bg3d/StudioBg3dWallCutawayController.test.tsx
 apps/web/src/domains/creator/bg3d/StudioBg3dWebtoonBackgroundPicker.test.tsx
 apps/web/src/domains/creator/bg3d/StudioMarketplaceModelImport.test.tsx
 apps/web/src/domains/creator/bg3d/StudioMarketplaceModelImportMount.failure.test.tsx
@@ -394,6 +398,7 @@ apps/web/src/domains/creator/bg3d/StudioStageTablePropCamera.test.tsx
 apps/web/src/domains/creator/bg3d/StudioUnifiedStageInspector.test.tsx
 apps/web/src/domains/creator/bg3d/StudioWebtoonStageLibrary.props.test.tsx
 apps/web/src/domains/creator/bg3d/StudioWebtoonWorkshopScene.test.tsx
+apps/web/src/domains/creator/bg3d/bg3d-frame-time-store.test.tsx
 apps/web/src/domains/creator/bg3d/studio-3d-ergonomics-and-recovery.test.tsx
 apps/web/src/domains/creator/bg3d/studio-arcade-display.test.ts
 apps/web/src/domains/creator/bg3d/studio-bg3d-a11y-boundary.test.ts
@@ -507,6 +512,7 @@ apps/web/src/domains/creator/bg3d/studio-bg3d-missing-texture-host.test.tsx
 apps/web/src/domains/creator/bg3d/studio-bg3d-model-facing-editor.test.ts
 apps/web/src/domains/creator/bg3d/studio-bg3d-model-import-canonical.test.tsx
 apps/web/src/domains/creator/bg3d/studio-bg3d-model-metric-placement.test.ts
+apps/web/src/domains/creator/bg3d/studio-bg3d-mood-integration-boundary.test.ts
 apps/web/src/domains/creator/bg3d/studio-bg3d-object-clipboard-cache.test.ts
 apps/web/src/domains/creator/bg3d/studio-bg3d-object-clipboard-controller.test.ts
 apps/web/src/domains/creator/bg3d/studio-bg3d-object-clipboard.test.ts
@@ -643,6 +649,8 @@ apps/web/src/domains/creator/bg3d/useStageSelectionPreview.test.tsx
 apps/web/src/domains/creator/bg3d/useStudioBg3dAssetRights.test.tsx
 apps/web/src/domains/creator/bg3d/useStudioBg3dDollyZoom.test.tsx
 apps/web/src/domains/creator/bg3d/useStudioBg3dGlbTexturePaintHost.test.tsx
+apps/web/src/domains/creator/bg3d/useStudioBg3dLiveLightRigPoseSync.test.tsx
+apps/web/src/domains/creator/bg3d/useStudioBg3dLiveSceneObjectGizmoSync.test.tsx
 apps/web/src/domains/creator/bg3d/useStudioBg3dLocationChange.test.tsx
 apps/web/src/domains/creator/bg3d/useStudioBg3dMaterialEditor.test.tsx
 apps/web/src/domains/creator/bg3d/useStudioBg3dModelSurfaceMaterials.test.tsx
@@ -1310,6 +1318,7 @@ apps/web/src/domains/creator/scene-3d/core-runtime/specialists/specialist-orches
 apps/web/src/domains/creator/scene-3d/core-runtime/studio-adjustment-layer-plan.test.ts
 apps/web/src/domains/creator/scene-3d/core-runtime/studio-layers.test.ts
 apps/web/src/domains/creator/scene-3d/core-runtime/studio-scene3d-cut-organization.test.ts
+apps/web/src/domains/creator/scene-3d/occt-wasm-streaming.test.ts
 apps/web/src/domains/creator/scene-3d/story-scene-cues.test.ts
 apps/web/src/domains/creator/scene-3d/studio-mannequin-foot-grounding-status-text.test.ts
 apps/web/src/domains/creator/scene-3d/studio-mannequin-foot-grounding.test.ts
@@ -1477,8 +1486,10 @@ apps/web/src/domains/creator/vrm/StudioVrmActor.webcam-fade.test.tsx
 apps/web/src/domains/creator/vrm/StudioVrmAvatarForge.editing.test.tsx
 apps/web/src/domains/creator/vrm/StudioVrmAvatarForge.language.test.tsx
 apps/web/src/domains/creator/vrm/StudioVrmAvatarForge.rig-rebuild.test.tsx
+apps/web/src/domains/creator/vrm/StudioVrmAvatarForge.test.ts
 apps/web/src/domains/creator/vrm/StudioVrmCharacterLibraryPanel.test.tsx
 apps/web/src/domains/creator/vrm/StudioVrmGarmentRegionPicker.contacts.test.tsx
+apps/web/src/domains/creator/vrm/StudioVrmGripContactRefine.contact-targets.test.ts
 apps/web/src/domains/creator/vrm/StudioVrmJointHandles.contacts.test.tsx
 apps/web/src/domains/creator/vrm/StudioVrmJointHandles.placement.test.tsx
 apps/web/src/domains/creator/vrm/StudioVrmJointLabels.test.tsx

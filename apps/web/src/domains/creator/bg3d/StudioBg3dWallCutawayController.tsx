@@ -3,6 +3,7 @@ import { useLayoutEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 
 import { getStudioBg3dEnvironmentAssetByHash, isStudioBg3dEnvironmentAssetId } from "./studio-bg3d-environment-catalog";
+import { markStudioBg3dShadowMapDirty } from "./studio-bg3d-shadow-dirty";
 import type { BgCustomModelInstance } from "../workspace/background-3d-model";
 import {
   createBg3dWallCutawayRuntime,
@@ -132,8 +133,10 @@ export function StudioBg3dWallCutawayController({
 }: StudioBg3dWallCutawayControllerProps) {
   const scene = useThree((state) => state.scene);
   const camera = useThree((state) => state.camera);
+  const gl = useThree((state) => state.gl);
   const roomsRef = useRef<CutawayRoom[]>([]);
   const activeRef = useRef(false);
+  const hiddenWallsKeyRef = useRef("");
   // 위치와 포즈가 바뀔 때는 메시를 다시 훑지 않는다. 같은 인스턴스의 모델 교체는 구분한다.
   const topology = useMemo(() => JSON.stringify(models.map(m =>
     [m.id, m.modelId, m.parentId, attachments?.get(m.modelId)?.hash],
@@ -162,10 +165,12 @@ export function StudioBg3dWallCutawayController({
     roomsRef.current = rooms;
     return () => {
       for (const room of rooms) room.runtime.restoreAll();
+      if (activeRef.current) markStudioBg3dShadowMapDirty(gl);
       roomsRef.current = [];
       activeRef.current = false;
+      hiddenWallsKeyRef.current = "";
     };
-  }, [scene, readyCloneIds, topology, inferWalls, attachments]);
+  }, [scene, readyCloneIds, topology, inferWalls, attachments, gl]);
 
   useFrame(() => {
     const rooms = roomsRef.current;
@@ -174,18 +179,26 @@ export function StudioBg3dWallCutawayController({
       if (activeRef.current) {
         for (const room of rooms) room.runtime.restoreAll();
         activeRef.current = false;
+        hiddenWallsKeyRef.current = "";
+        markStudioBg3dShadowMapDirty(gl);
       }
       return;
     }
     activeRef.current = true;
     const { inverse, eye, point, view } = scratch;
     camera.getWorldPosition(eye);
+    let hiddenWallsKey = "";
     for (const { root, bounds, runtime } of rooms) {
       root.updateWorldMatrix(true, false);
       inverse.copy(root.matrixWorld).invert();
       point.copy(eye).applyMatrix4(inverse).toArray(view.position);
       point.fromArray(target).applyMatrix4(inverse).toArray(view.target);
-      runtime.update(view, bounds, config);
+      const result = runtime.update(view, bounds, config);
+      hiddenWallsKey += `${root.uuid}:${result.evaluation.hiddenWalls.join(",")}|`;
+    }
+    if (hiddenWallsKey !== hiddenWallsKeyRef.current) {
+      hiddenWallsKeyRef.current = hiddenWallsKey;
+      markStudioBg3dShadowMapDirty(gl);
     }
   });
 

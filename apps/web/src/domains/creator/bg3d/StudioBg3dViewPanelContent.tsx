@@ -18,7 +18,7 @@ import {
   roundStudioBg3dNumber as round,
   studioBg3dClassNames as cx,
 } from "./studio-bg3d-editor-ui";
-import { StudioBg3dEnginePanel } from "./StudioBg3dEnginePanel";
+import { StudioBg3dEnginePanelFrameTime } from "./StudioBg3dEnginePanelFrameTime";
 import { StudioBg3dLensShiftControls } from "./StudioBg3dLensShiftControls";
 import { StudioBg3dLightingStudio } from "./StudioBg3dLightingStudio";
 import { StudioBg3dMultiAngleCapturePanel } from "./StudioBg3dMultiAngleCapturePanel";
@@ -171,7 +171,7 @@ export interface StudioBg3dViewPanelProps extends StudioBg3dWorkbenchHostPorts {
   readonly engineInAppBrowser: StudioBg3dInAppBrowserProfile;
   readonly engineProbing: boolean;
   readonly engineDeviceLostMessage: string | null;
-  readonly engineFrameTimeMs: number | null;
+  readonly engineFrameTimeMs?: number | null; readonly engineFrameTimeStore?: import("./bg3d-frame-time-store").Bg3dFrameTimeStore;
   readonly professionalReadiness?: StudioBg3dProfessionalRuntimeReadiness;
   readonly onEnginePreferenceChange: (preference: StudioBg3dEnginePreference) => void;
   readonly babylonDiagnosticState: StudioBg3dBabylonDiagnosticState;
@@ -410,7 +410,7 @@ export function StudioBg3dViewPanel({
   engineInAppBrowser,
   engineProbing,
   engineDeviceLostMessage,
-  engineFrameTimeMs,
+  engineFrameTimeMs, engineFrameTimeStore,
   engineDiagnostics,
   onEnginePreferenceChange,
   babylonDiagnosticState,
@@ -1494,14 +1494,14 @@ export function StudioBg3dViewPanel({
                     </span>
                   </label>
                 </div>
-                <StudioBg3dEnginePanel
+                <StudioBg3dEnginePanelFrameTime
                   diagnostics={engineDiagnostics}
                   plan={enginePlan}
                   preference={enginePreference}
                   inApp={engineInAppBrowser}
                   probing={engineProbing} rendererReady={!isRestoringScene}
                   deviceLostMessage={engineDeviceLostMessage}
-                  frameTimeMs={engineFrameTimeMs}
+                  store={engineFrameTimeStore} frameTimeMs={engineFrameTimeMs}
                   onPreferenceChange={onEnginePreferenceChange}
                 />
                 <StudioBg3dBabylonDiagnostic

@@ -22,6 +22,7 @@ import { measureStudioBg3dSharedCharacterGroundContact, resolveCurrentAppearance
 import { studioBg3dVrmAssemblyKey, studioBg3dVrmPlacementKey } from "./studio-bg3d-vrm-placement";
 import { StudioBg3dSharedVrmAppearanceRuntime } from "./StudioBg3dSharedVrmAppearanceRuntime";
 import { useStudioBg3dLinkedVrmSurfacePaint } from "./useStudioBg3dLinkedVrmSurfacePaint";
+import { markStudioBg3dShadowMapDirty } from "./studio-bg3d-shadow-dirty";
 
 import type {
   StudioShared3dCharacterRuntimeStatus,
@@ -210,8 +211,9 @@ export default function StudioBg3dSharedVrmCharacter({
 
   useLayoutEffect(() => {
     if (!asset || paintStatus !== "ready") return;
+    markStudioBg3dShadowMapDirty(renderer);
     return registerStudioBg3dManuscriptActor(asset.vrm, source.scene.model.source);
-  }, [asset, paintStatus, source.scene.model.source]);
+  }, [asset, paintStatus, renderer, source.scene.model.source]);
 
   const pickActor = useMemo(() => {
     if (!asset) return undefined;

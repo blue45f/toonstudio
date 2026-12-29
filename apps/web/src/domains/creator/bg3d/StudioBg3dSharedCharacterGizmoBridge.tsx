@@ -10,6 +10,7 @@ import {
 } from "../workspace/shared-3d-scene-bridge";
 
 import { registerStudioBg3dCaptureExcludedObject } from "./studio-bg3d-capture-exclusion";
+import { markStudioBg3dShadowMapDirty } from "./studio-bg3d-shadow-dirty";
 import { StudioBg3dAttachedTransformControls } from "./StudioBg3dAttachedTransformControls";
 import { useStudioBg3dLiveGizmoPoseSync } from "./useStudioBg3dLiveGizmoPoseSync";
 
@@ -92,6 +93,7 @@ export function StudioBg3dSharedCharacterGizmoBridge({
   const [proxyObject, setProxyObject] = useState<THREE.Group | null>(null);
   const draggingRef = useRef(false);
   const activeDrag = useRef<CharacterDrag | null>(null);
+  const gl = useThree((state) => state.gl);
   const invalidate = useThree((state) => state.invalidate);
 
   const previewOnly = character.compatibility.previewOmissions.length > 0;
@@ -119,8 +121,9 @@ export function StudioBg3dSharedCharacterGizmoBridge({
       drag.group.updateMatrixWorld(true);
     }
     drag.notify?.(false);
+    markStudioBg3dShadowMapDirty(gl);
     invalidate();
-  }, [invalidate]);
+  }, [gl, invalidate]);
 
   const resetProxy = useCallback(() => {
     if (!proxyObject) return;
@@ -202,6 +205,7 @@ export function StudioBg3dSharedCharacterGizmoBridge({
             if (drag.group) {
               const transform = readTransform(proxyObject, character.stageTransform, effectiveMode);
               previewTransform(drag.group, character.stageTransform, transform);
+              markStudioBg3dShadowMapDirty(gl);
               invalidate();
             }
             publishDragPose(proxyObject);

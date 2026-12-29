@@ -36,6 +36,7 @@ import { buildStudioVrmHairGeometryIdentity, planStudioVrmHairTransition } from 
 import { measureStudioVrmHeadFit } from "./studio-vrm-head-measure";
 import { publishStudioVrmHairPreviewHair, publishStudioVrmHairPreviewHead } from "./studio-vrm-hair-preview-source";
 import { isStudioVrmLinkedForgeApplied } from "./studio-vrm-linked-appearance-check";
+import { markStudioVrmShadowMapDirty } from "./studio-vrm-shadow-dirty";
 import { applyStudioVrmSemanticFaceMorphs } from "./studio-vrm-semantic-face-morph";
 import { fitStudioVrmTiara } from "./studio-vrm-tiara-contact";
 
@@ -525,25 +526,33 @@ export function StudioVrmAvatarForge({
   }), [fit, hairGeometryIdentity]);
   // 염색·원본 모발·얼굴은 기존 객체에서 직접 바뀐다. 포털 자식을 유지해도 한 프레임이 필요하다.
   useLayoutEffect(() => {
-    if (portal.current) getRootState(portal.current)?.invalidate();
+    const view = portal.current ? getRootState(portal.current) : null;
+    if (view) { markStudioVrmShadowMapDirty(view.gl); view.invalidate(); }
   }, [faceController, faceDecoration, facePreview, stableSemanticFaceMorphs, hideAuthoredHair, stableHair, hairMaterials]);
   // 앞에서 마운트한 배우가 effect에서 몸을 돌린 다음에 비교한다. 카메라·렌더러 교체도 새 화면이다.
   const displayed = useRef<{
     gl: THREE.WebGLRenderer; camera: THREE.Camera; rotation: THREE.Quaternion;
   } | null>(null);
+  const sceneQuat = vrm.scene.quaternion;
+  const sceneQuatX = sceneQuat.x;
+  const sceneQuatY = sceneQuat.y;
+  const sceneQuatZ = sceneQuat.z;
+  const sceneQuatW = sceneQuat.w;
   useEffect(() => {
     const view = portal.current && getRootState(portal.current);
     if (!view) { displayed.current = null; return; }
     const previous = displayed.current;
     const rotation = vrm.scene.quaternion;
+    const rotationOrRendererChanged = !previous || previous.gl !== view.gl || !previous.rotation.equals(rotation);
     if (previous && previous.gl === view.gl && previous.camera === view.camera) {
       if (previous.rotation.equals(rotation)) return;
       previous.rotation.copy(rotation);
     } else {
       displayed.current = { gl: view.gl, camera: view.camera, rotation: rotation.clone() };
     }
+    if (rotationOrRendererChanged) markStudioVrmShadowMapDirty(view.gl);
     view.invalidate();
-  });
+  }, [vrm, normalizedHead, hairObject, faceObject, portalData, sceneQuatX, sceneQuatY, sceneQuatZ, sceneQuatW]);
 
   return useMemo(() => {
     if (!normalizedHead || !hairObject) return null;
