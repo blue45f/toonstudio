@@ -65,13 +65,14 @@ fn value_noise_dual(x: f32, y: f32, seed: i32) -> f32 {
 }
 
 #[cfg(all(target_arch = "wasm32", target_feature = "simd128"))]
+use core::arch::wasm32 as wasm_simd;
+#[cfg(all(target_arch = "wasm64", target_feature = "simd128"))]
+use core::arch::wasm64 as wasm_simd;
+
+#[cfg(all(any(target_arch = "wasm32", target_arch = "wasm64"), target_feature = "simd128"))]
 #[inline]
-fn hash2_dual_x4(
-    x: core::arch::wasm32::v128,
-    y: core::arch::wasm32::v128,
-    seed: core::arch::wasm32::v128,
-) -> core::arch::wasm32::v128 {
-    use core::arch::wasm32::*;
+fn hash2_dual_x4(x: wasm_simd::v128, y: wasm_simd::v128, seed: wasm_simd::v128) -> wasm_simd::v128 {
+    use wasm_simd::*;
     let mut h = i32x4_add(
         i32x4_add(seed, i32x4_mul(x, i32x4_splat(374_761_393))),
         i32x4_mul(y, i32x4_splat(668_265_263)),
@@ -81,14 +82,10 @@ fn hash2_dual_x4(
     f32x4_mul(f32x4_convert_u32x4(h), f32x4_splat(INV_U32_MAX))
 }
 
-#[cfg(all(target_arch = "wasm32", target_feature = "simd128"))]
+#[cfg(all(any(target_arch = "wasm32", target_arch = "wasm64"), target_feature = "simd128"))]
 #[inline]
-fn value_noise_dual_x4(
-    x: core::arch::wasm32::v128,
-    y: f32,
-    seed: i32,
-) -> core::arch::wasm32::v128 {
-    use core::arch::wasm32::*;
+fn value_noise_dual_x4(x: wasm_simd::v128, y: f32, seed: i32) -> wasm_simd::v128 {
+    use wasm_simd::*;
     let xi = f32x4_floor(x);
     let yi = y.floor();
     let xf = f32x4_sub(x, xi);
@@ -116,15 +113,10 @@ fn value_noise_dual_x4(
     )
 }
 
-#[cfg(all(target_arch = "wasm32", target_feature = "simd128"))]
+#[cfg(all(any(target_arch = "wasm32", target_arch = "wasm64"), target_feature = "simd128"))]
 #[inline]
-fn fbm_dual_x4(
-    x: core::arch::wasm32::v128,
-    y: f32,
-    seed: i32,
-    octaves: usize,
-) -> core::arch::wasm32::v128 {
-    use core::arch::wasm32::*;
+fn fbm_dual_x4(x: wasm_simd::v128, y: f32, seed: i32, octaves: usize) -> wasm_simd::v128 {
+    use wasm_simd::*;
     let inv_total = match octaves {
         1 => 1.0_f32,
         2 => 1.0 / 0.75,
@@ -213,9 +205,9 @@ pub fn generate_dual_brush_texture_tile(
                 _ => 0.0,
             };
 
-            #[cfg(all(target_arch = "wasm32", target_feature = "simd128"))]
+            #[cfg(all(any(target_arch = "wasm32", target_arch = "wasm64"), target_feature = "simd128"))]
             let x_tail = {
-                use core::arch::wasm32::*;
+                use wasm_simd::*;
                 let offs = f32x4(0.0, 1.0, 2.0, 3.0);
                 let inv_sz_v = f32x4_splat(inv_sz);
                 let half = f32x4_splat(0.5);
@@ -265,7 +257,7 @@ pub fn generate_dual_brush_texture_tile(
                 }
                 x
             };
-            #[cfg(not(all(target_arch = "wasm32", target_feature = "simd128")))]
+            #[cfg(not(all(any(target_arch = "wasm32", target_arch = "wasm64"), target_feature = "simd128")))]
             let x_tail = 0usize;
 
             for x in x_tail..sz {

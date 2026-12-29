@@ -164,6 +164,7 @@ export const PRODUCTION_WAVE5_EXPORTS = Object.freeze([
   "wasm_compute_histogram_256",
   "wasm_cielab_batch_convert",
   "wasm_box_blur_rgb_f32",
+  "wasm_apply_glow_bloom_rgba",
   "wasm_smooth_polyline_around_anchor",
   "wasm_expand_dihedral_symmetry_points",
   "wasm_apply_geometric_distort_rgba",

@@ -36,6 +36,8 @@ pub mod drawing_tools_pro_heal_liquify;
 #[cfg(feature = "pro-raster-tools")]
 pub mod drawing_tools_pro_kernel;
 #[cfg(feature = "pro-raster-tools")]
+pub mod drawing_tools_pro_smudge;
+#[cfg(feature = "pro-raster-tools")]
 pub mod dual_brush_soak_kernel;
 pub mod filter_warp_kernel;
 #[cfg(feature = "pro-raster-tools")]
@@ -56,6 +58,8 @@ pub mod production_selection_fill_kernel;
 pub mod production_selection_segment_kernel;
 #[cfg(feature = "pro-raster-tools")]
 pub mod production_spatial_filter_kernel;
+#[cfg(feature = "pro-raster-tools")]
+pub mod production_tonal_blur_glow;
 #[cfg(feature = "pro-raster-tools")]
 pub mod production_tonal_filter_kernel;
 #[cfg(feature = "pro-raster-tools")]
@@ -448,8 +452,9 @@ pub use production_selection_segment_kernel::{
 pub use production_spatial_filter_kernel::apply_spatial_pixel_filter;
 #[cfg(feature = "pro-raster-tools")]
 pub use production_tonal_filter_kernel::{
-    apply_rgb_lut256_in_place, apply_tonal_color_op_in_place, box_blur_rgb_stride4,
-    cielab_to_srgb_rgba_batch, compute_histogram_256, srgb_rgba_to_cielab_batch,
+    apply_glow_bloom_rgba_in_place, apply_rgb_lut256_in_place, apply_tonal_color_op_in_place,
+    box_blur_rgb_stride4, cielab_to_srgb_rgba_batch, compute_histogram_256,
+    srgb_rgba_to_cielab_batch,
 };
 #[cfg(feature = "pro-raster-tools")]
 pub use production_vector_trace_kernel::{
@@ -459,7 +464,7 @@ pub use production_vector_trace_kernel::{
 #[cfg(feature = "pro-raster-tools")]
 pub use wasm_ffi::{
     wasm_apply_alpha_lock_rgba, wasm_apply_color_to_alpha_rgba, wasm_apply_geometric_distort_rgba,
-    wasm_apply_mesh_liquify_points, wasm_apply_rgb_lut256_rgba,
+    wasm_apply_glow_bloom_rgba, wasm_apply_mesh_liquify_points, wasm_apply_rgb_lut256_rgba,
     wasm_apply_spatial_pixel_filter_rgba, wasm_apply_tonal_color_op_rgba, wasm_box_blur_rgb_f32,
     wasm_cielab_batch_convert, wasm_color_range_mask_redmean, wasm_compute_histogram_256,
     wasm_expand_dihedral_symmetry_points, wasm_grabcut_potts_segment, wasm_mix_pigments_km38_batch,

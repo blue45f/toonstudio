@@ -36,6 +36,7 @@ export interface RawWave5Exports {
   readonly wasm_compute_histogram_256: (rgba: number, w: number, h: number, ch: number, str: number, bins: number, st: number) => number;
   readonly wasm_cielab_batch_convert: (inp: number, out: number, px: number, dir: number) => number;
   readonly wasm_box_blur_rgb_f32: (src: number, dst: number, w: number, h: number, r: number) => number;
+  readonly wasm_apply_glow_bloom_rgba: (rgba: number, w: number, h: number, strength: number, size: number, threshold: number, tintPacked: number, useTint: number) => number;
   readonly wasm_smooth_polyline_around_anchor: (pts: number, cnt: number, anc: number, str: number, rad: number, out: number) => number;
   readonly wasm_expand_dihedral_symmetry_points: (pts: number, cnt: number, cx: number, cy: number, seg: number, flg: number, out: number, cap: number) => number;
   readonly wasm_apply_geometric_distort_rgba: (src: number, dst: number, w: number, h: number, mode: number, amt: number, scl: number) => number;
@@ -502,6 +503,54 @@ export function createExtendedWave5Ops(
           "wasm_box_blur_rgb_f32",
         );
         arena.readF32(dPtr, len, dst);
+      }),
+
+    applyGlowBloomInPlace: (
+      rgba: Uint8Array | Uint8ClampedArray,
+      width: number,
+      height: number,
+      strength: number,
+      size: number,
+      threshold: number,
+      tintRgb: readonly [number, number, number] | null,
+    ): void =>
+      manager.withArena((arena) => {
+        if (typeof e.wasm_apply_glow_bloom_rgba !== "function") {
+          throw new Error("wasm_apply_glow_bloom_rgba export missing");
+        }
+        const byteLen = width * height * 4;
+        if (
+          !Number.isInteger(width)
+          || width <= 0
+          || !Number.isInteger(height)
+          || height <= 0
+          || !Number.isSafeInteger(byteLen)
+          || rgba.length < byteLen
+          || !Number.isInteger(size)
+          || size < 0
+          || !Number.isFinite(strength)
+          || !Number.isFinite(threshold)
+        ) {
+          throw new RangeError("글로우 블룸 입력 파라미터 또는 버퍼 크기가 올바르지 않아요");
+        }
+        const rgbaPtr = arena.copyU8(rgba.subarray(0, byteLen));
+        const tintPacked = tintRgb
+          ? ((tintRgb[0] & 0xff) | ((tintRgb[1] & 0xff) << 8) | ((tintRgb[2] & 0xff) << 16) | 0xff00_0000) >>> 0
+          : 0;
+        assertFfiOk(
+          e.wasm_apply_glow_bloom_rgba(
+            rgbaPtr,
+            width >>> 0,
+            height >>> 0,
+            strength,
+            size >>> 0,
+            threshold,
+            tintPacked,
+            tintRgb ? 1 : 0,
+          ),
+          "wasm_apply_glow_bloom_rgba",
+        );
+        arena.readU8Into(rgbaPtr, byteLen, rgba);
       }),
 
     smoothPolylineAroundAnchor: (

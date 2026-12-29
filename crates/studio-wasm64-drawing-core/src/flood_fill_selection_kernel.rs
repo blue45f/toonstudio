@@ -102,8 +102,8 @@ fn color_within_tolerance(px: [u8; 4], seed: [u8; 4], tolerance: u8) -> bool {
     dr.max(dg).max(db).max(da) <= tolerance
 }
 
-fn box_pass_horizontal(src: &[u8], dst: &mut [u8], w: usize, h: usize, r: usize, erode: bool) {
-    let mut prefix = vec![0u32; w + 1];
+fn box_pass_horizontal(src: &[u8], dst: &mut [u8], w: usize, h: usize, r: usize, erode: bool, prefix: &mut [u32]) {
+    let prefix = &mut prefix[..w + 1];
     for y in 0..h {
         let row = y * w;
         prefix[0] = 0;
@@ -125,8 +125,9 @@ fn box_pass_horizontal(src: &[u8], dst: &mut [u8], w: usize, h: usize, r: usize,
     }
 }
 
-fn box_pass_vertical(src: &[u8], dst: &mut [u8], w: usize, h: usize, r: usize, erode: bool) {
-    let mut col_sums = vec![0u32; w];
+fn box_pass_vertical(src: &[u8], dst: &mut [u8], w: usize, h: usize, r: usize, erode: bool, col_sums: &mut [u32]) {
+    let col_sums = &mut col_sums[..w];
+    col_sums.fill(0);
     let init_end = r.min(h - 1);
     for row_y in 0..=init_end {
         let row_off = row_y * w;
@@ -200,12 +201,14 @@ fn build_closed_barrier_map_into(
 
     let scratch = ensure_aligned_slice(&mut pool.u8_b, n, true);
     let dilated = ensure_aligned_slice(&mut pool.u8_c, n, true);
+    // `pool.u32_b`는 `scanline_fill_mask`의 스택(`pool.u32_a`)과 비중첩이다.
+    let line_buf = ensure_aligned_slice(&mut pool.u32_b, w + 1, false);
     // 1) 팽창(Dilate): 최대 2*r 폭의 틈새를 이어 붙인다.
-    box_pass_horizontal(barrier, scratch, w, h, radius, false);
-    box_pass_vertical(scratch, dilated, w, h, radius, false);
+    box_pass_horizontal(barrier, scratch, w, h, radius, false, line_buf);
+    box_pass_vertical(scratch, dilated, w, h, radius, false, line_buf);
     // 2) 침식(Erode): 이어진 다리는 유지하면서 기존 선화 외곽의 불필요한 여백을 원복한다.
-    box_pass_horizontal(dilated, scratch, w, h, radius, true);
-    box_pass_vertical(scratch, dilated, w, h, radius, true);
+    box_pass_horizontal(dilated, scratch, w, h, radius, true, line_buf);
+    box_pass_vertical(scratch, dilated, w, h, radius, true, line_buf);
 }
 
 fn validate_common_inputs(
