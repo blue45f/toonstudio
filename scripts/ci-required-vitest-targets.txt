@@ -368,8 +368,10 @@ apps/web/src/domains/creator/bg3d/StudioStageHandSelection.test.tsx
 apps/web/src/domains/creator/bg3d/StudioStageSeatTools.test.tsx
 apps/web/src/domains/creator/bg3d/StudioStageShotFile.test.tsx
 apps/web/src/domains/creator/bg3d/StudioStageTablePropCamera.test.tsx
+apps/web/src/domains/creator/bg3d/StudioWebtoonStageLibrary.props.test.tsx
 apps/web/src/domains/creator/bg3d/StudioWebtoonWorkshopScene.test.tsx
 apps/web/src/domains/creator/bg3d/studio-3d-ergonomics-and-recovery.test.tsx
+apps/web/src/domains/creator/bg3d/studio-arcade-display.test.ts
 apps/web/src/domains/creator/bg3d/studio-bg3d-a11y-boundary.test.ts
 apps/web/src/domains/creator/bg3d/studio-bg3d-actor-detail.test.ts
 apps/web/src/domains/creator/bg3d/studio-bg3d-alpha-geometry.test.ts
@@ -510,7 +512,12 @@ apps/web/src/domains/creator/bg3d/studio-bg3d-scene-document-line-output.test.ts
 apps/web/src/domains/creator/bg3d/studio-bg3d-scene-document-organization.test.ts
 apps/web/src/domains/creator/bg3d/studio-bg3d-scene-document-recipe.test.ts
 apps/web/src/domains/creator/bg3d/studio-bg3d-scene-edit-readiness.test.tsx
+apps/web/src/domains/creator/bg3d/studio-bg3d-scene-glb-artifact.test.ts
+apps/web/src/domains/creator/bg3d/studio-bg3d-scene-glb-export-provenance.test.ts
 apps/web/src/domains/creator/bg3d/studio-bg3d-scene-glb-graph.test.ts
+apps/web/src/domains/creator/bg3d/studio-bg3d-scene-glb-host.test.ts
+apps/web/src/domains/creator/bg3d/studio-bg3d-scene-glb-presentation.test.ts
+apps/web/src/domains/creator/bg3d/studio-bg3d-scene-glb-source.test.ts
 apps/web/src/domains/creator/bg3d/studio-bg3d-scene-history-checkpoint.test.ts
 apps/web/src/domains/creator/bg3d/studio-bg3d-scene-organization.test.ts
 apps/web/src/domains/creator/bg3d/studio-bg3d-scenery-document.test.ts
@@ -565,6 +572,7 @@ apps/web/src/domains/creator/bg3d/studio-bg3d-webtoon-background-human-scale.tes
 apps/web/src/domains/creator/bg3d/studio-bg3d-webtoon-background-templates.test.ts
 apps/web/src/domains/creator/bg3d/studio-bg3d-webtoon-background-wiring.test.ts
 apps/web/src/domains/creator/bg3d/studio-bg3d-webtoon-copy.guard.test.tsx
+apps/web/src/domains/creator/bg3d/studio-campfire.test.ts
 apps/web/src/domains/creator/bg3d/studio-linked-3d-render-document.test.ts
 apps/web/src/domains/creator/bg3d/studio-marketplace-procedural-reference.test.ts
 apps/web/src/domains/creator/bg3d/studio-marketplace-procedural-scene.test.ts
@@ -573,8 +581,12 @@ apps/web/src/domains/creator/bg3d/studio-stage-backdrop-placement.test.ts
 apps/web/src/domains/creator/bg3d/studio-stage-backdrop-replacement.test.ts
 apps/web/src/domains/creator/bg3d/studio-stage-backrest-seat.test.ts
 apps/web/src/domains/creator/bg3d/studio-stage-bundled-export.test.ts
+apps/web/src/domains/creator/bg3d/studio-stage-character-controls.test.ts
 apps/web/src/domains/creator/bg3d/studio-stage-companion-placement.test.ts
+apps/web/src/domains/creator/bg3d/studio-stage-display-surfaces.test.ts
+apps/web/src/domains/creator/bg3d/studio-stage-face-offsets.test.ts
 apps/web/src/domains/creator/bg3d/studio-stage-floor-prop-clearance.test.ts
+apps/web/src/domains/creator/bg3d/studio-stage-iris-surface.test.ts
 apps/web/src/domains/creator/bg3d/studio-stage-mascot-pair.test.ts
 apps/web/src/domains/creator/bg3d/studio-stage-mcp-asset-packs.test.ts
 apps/web/src/domains/creator/bg3d/studio-stage-numbered-fingers.test.ts
@@ -589,6 +601,7 @@ apps/web/src/domains/creator/bg3d/studio-stage-webtoon-scenes.test.ts
 apps/web/src/domains/creator/bg3d/studio-stage-workshop-fingers.test.ts
 apps/web/src/domains/creator/bg3d/studio-stage-workshop-grounding.test.ts
 apps/web/src/domains/creator/bg3d/studio-stage-workshop.test.ts
+apps/web/src/domains/creator/bg3d/studio-vending-display.test.ts
 apps/web/src/domains/creator/bg3d/useStudioBg3dAssetRights.test.tsx
 apps/web/src/domains/creator/bg3d/useStudioBg3dDollyZoom.test.tsx
 apps/web/src/domains/creator/bg3d/useStudioBg3dGlbTexturePaintHost.test.tsx

@@ -7,6 +7,7 @@ import { isStudioBg3dAlphaGeometryMaterial, studioBg3dGeometryAlphaCutoff } from
 
 const edited = new WeakSet<THREE.Material>();
 export function markStudioBg3dEditedSurfaceMaterial(material: THREE.Material): void { edited.add(material); }
+export function isStudioBg3dEditedSurfaceMaterial(material: THREE.Material): boolean { return edited.has(material); }
 export function assertStudioBg3dMaterialCapture(scene: THREE.Scene, request: StudioBg3dCaptureRequest): void {
   if (!request.includeDepth && !request.includeNormals && !request.includeSixPass) return;
   const restore = hideStudioBg3dCaptureExcludedObjects(scene);
@@ -14,7 +15,7 @@ export function assertStudioBg3dMaterialCapture(scene: THREE.Scene, request: Stu
     if (!(object instanceof THREE.Mesh)) return;
     const materials: readonly THREE.Material[] = Array.isArray(object.material) ? object.material : [object.material];
     for (const material of materials) {
-      if (!edited.has(material) || !material.visible) continue;
+      if (!isStudioBg3dEditedSurfaceMaterial(material) || !material.visible) continue;
       if (!isStudioBg3dAlphaGeometryMaterial(material) || material.alphaHash
         || (material.transparent && material.blending !== THREE.NormalBlending)
         || (material instanceof THREE.MeshPhysicalMaterial && material.transmission > 0)) {

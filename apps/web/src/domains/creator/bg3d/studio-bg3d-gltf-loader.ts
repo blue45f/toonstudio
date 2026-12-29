@@ -1,7 +1,7 @@
 /** GLB의 일반·검증된 소비자가 같은 backend용 MToon parser를 지연 생성한다. */
 import type { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 
-import { prepareCatalogProductBay } from "./studio-vending-machine";
+import { prepareCatalogPropSurface } from "./studio-catalog-prop-loader";
 import { prepareStudioVrmPortraitSurface } from "../vrm/studio-vrm-portrait-surface";
 import { resolveStudioBg3dMaterialBackend, type StudioBg3dMaterialBackendRequest } from "./studio-bg3d-model-material-variant";
 import { restoreStudioBg3dSkpNodeVisibility } from "./studio-bg3d-skp-node-source";
@@ -15,7 +15,7 @@ export interface CreateStudioBg3dGltfLoaderOptions extends StudioBg3dMaterialBac
 }
 export async function createStudioBg3dGltfLoader(options: CreateStudioBg3dGltfLoaderOptions = {}): Promise<GLTFLoader> {
   const backend = resolveStudioBg3dMaterialBackend(options);
-  const [{ GLTFLoader: Loader }, { LoadingManager }, { MToonMaterialLoaderPlugin }, materialType, handSurface, faceOffsets, fabric] = await Promise.all([
+  const [{ GLTFLoader: Loader }, { LoadingManager }, { MToonMaterialLoaderPlugin }, materialType, handSurface, faceOffsets, iris, fabric] = await Promise.all([
     import("three/examples/jsm/loaders/GLTFLoader.js"),
     import("three"),
     import("@pixiv/three-vrm"),
@@ -24,6 +24,7 @@ export async function createStudioBg3dGltfLoader(options: CreateStudioBg3dGltfLo
       : import("../mesh-materials/studio-mtoon-webgl-runtime").then(({ StudioMToonMaterial }) => StudioMToonMaterial),
     options.verifiedSha256 ? import("./studio-stage-hand-surface") : null,
     options.verifiedSha256 ? import("./studio-stage-face-offsets") : null,
+    options.verifiedSha256 ? import("./studio-stage-iris-surface") : null,
     options.verifiedSha256 ? import("../vrm/studio-vrm-pleat-fold") : null,
   ]);
   if (options.manager !== undefined && !(options.manager instanceof LoadingManager)) throw new Error("3D 로더의 LoadingManager가 올바르지 않아요.");
@@ -40,8 +41,9 @@ export async function createStudioBg3dGltfLoader(options: CreateStudioBg3dGltfLo
         fabric?.prepareStudioVrmPleatFold(result.scene, source);
         handSurface?.prepareStageHandSurface(result.scene, options.verifiedSha256);
         faceOffsets?.prepareStageFaceOffsets(result.scene, options.verifiedSha256);
+        iris?.prepareStageIrisSurface(result.scene, options.verifiedSha256);
       }
-      return prepareCatalogProductBay(result.scene, options) ?? Promise.resolve();
+      return prepareCatalogPropSurface(result.scene, options) ?? Promise.resolve();
     },
   }));
   return loader;

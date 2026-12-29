@@ -4,13 +4,15 @@ import { createStudioBg3dModelAttachment, parseV12ModelManifest, readStudioBg3dM
 import { resetStudioBg3dBundleThemePacksCache } from "./studio-bg3d-bundle-theme-packs";
 import { bindConsumerReleaseFixture, consumerReleaseFixture } from "./studio-bg3d-bundle-release-consumer.test-fixture";
 import { readStudioBg3dEffectiveModelSourceRestriction } from "./studio-bg3d-model-source-restriction";
+import { MATERIAL_TEST_PNG } from "./studio-bg3d-material-editing.test-fixture";
+import { collectStudioBg3dMaterialRows } from "./studio-bg3d-material-editing-plan";
 import { studioBg3dModelCacheKey } from "./studio-bg3d-model-material-variant";
 import { createStudioBg3dSceneGlbArtifact } from "./studio-bg3d-scene-glb-artifact";
 import { exportStudioBg3dCurrentSceneGlb } from "./studio-bg3d-scene-glb-command";
 import { assertStudioBg3dSceneGlbExportProvenanceCurrent, assertStudioBg3dSceneGlbExportProvenanceSource,
   prepareStudioBg3dSceneGlbExportProvenance } from "./studio-bg3d-scene-glb-export-provenance";
 import { assertStudioBg3dSceneGlbSourceCurrent, captureStudioBg3dSceneGlbSource, StudioBg3dSceneGlbError } from "./studio-bg3d-scene-glb-source";
-import { createSceneGlbFixture, deferredSceneGlb, disposeSceneGlbFixtures, emptySceneGlbFixtureBundleCatalog } from "./studio-bg3d-scene-glb.test-fixture";
+import { createSceneGlbFixture, deferredSceneGlb, disposeSceneGlbFixtures, emptySceneGlbFixtureBundleCatalog, primitiveModelBytes } from "./studio-bg3d-scene-glb.test-fixture";
 
 import type { StudioBg3dModelSourceRestrictionV1 } from "./studio-bg3d-model-source-restriction";
 import type { StudioBg3dSceneGlbDownloadDependencies } from "./studio-bg3d-scene-glb-command";
@@ -106,6 +108,56 @@ describe("현재 표시 장면 GLB의 실제 출처 권위 연결", () => {
     expect(source.assets.size).toBe(0);
     const proof = await prepareStudioBg3dSceneGlbExportProvenance(source, { authority: f.authority });
     expect(proof.assetCount).toBe(0); await assertStudioBg3dSceneGlbExportProvenanceCurrent(proof, source); noReads(f);
+  });
+
+  it.each(["service-only", "unknown"] as const)("고유화하고 이미지를 바꾼 %s 모델을 숨기면 도형만 출처 조회 없이 내보낼 수 있다", async policy => {
+    const f = await createSceneGlbFixture();
+    localPolicy(f, policy);
+    if (!f.entry || !f.record) throw Error("실제 원본 필요");
+    const [row] = collectStudioBg3dMaterialRows(f.runtime.current.document, new Map([[f.record.contentHash, f.entry.root]]));
+    if (!row) throw Error("실제 표면 필요");
+    const material = { ...row.definition, id: "local:1", image: MATERIAL_TEST_PNG };
+    const materialSlots = [{ surfaceId: row.surfaceId, materialId: material.id }];
+    f.runtime.current = { ...f.runtime.current,
+      customModels: f.models.map(model => ({ ...model, tags: ["비공개"], materialSlots })),
+      document: { ...f.runtime.current.document, meta: { hiddenTags: ["비공개"] },
+        materialEditing: { version: 1, definitions: [material] } } };
+    f.refresh();
+    const source = captureStudioBg3dSceneGlbSource(f.host, signal());
+    expect(source.document.materialEditing?.definitions[0]?.image).toEqual(MATERIAL_TEST_PNG);
+    expect(source.assets.size).toBe(0);
+    const proof = await prepareStudioBg3dSceneGlbExportProvenance(source, { authority: f.authority });
+    expect(proof.assetCount).toBe(0);
+    await assertStudioBg3dSceneGlbExportProvenanceCurrent(proof, source);
+    noReads(f);
+    noSceneWrites(f);
+  });
+
+  it("표시한 모델이 숨긴 모델의 재질을 빌리면 이미지가 없어도 원본을 검사한다", async () => {
+    const donor = await createSceneGlbFixture();
+    const f = await createSceneGlbFixture(primitiveModelBytes({ ...donor.primitive, color: "#347686" }));
+    if (!f.entry || !f.record || !donor.entry || !donor.record) throw Error("두 원본 필요");
+    const [row] = collectStudioBg3dMaterialRows(f.runtime.current.document, new Map([[f.record.contentHash, f.entry.root]]));
+    const [paint] = collectStudioBg3dMaterialRows(donor.runtime.current.document, new Map([[donor.record.contentHash, donor.entry.root]]));
+    if (!row || !paint) throw Error("두 표면 필요");
+    const id = "hidden-donor";
+    const record = { ...localPolicy(donor, "service-only"), id };
+    const attachment = createStudioBg3dModelAttachment(record, { attachmentId: "donor-material" });
+    f.cache.set(studioBg3dModelCacheKey(id, f.backend), { ...donor.entry, record });
+    f.attachments.set(id, attachment);
+    f.reverse.set(attachment.id, id);
+    const materialSlots = [{ surfaceId: row.surfaceId, materialId: paint.definition.id }];
+    f.runtime.current = { ...f.runtime.current, customModels: [
+      { ...f.models[0], materialSlots }, { ...donor.models[0], id: "hidden", modelId: id, visible: false },
+    ], document: { ...f.runtime.current.document, attachments: [...f.runtime.current.document.attachments, attachment],
+      materialEditing: { version: 1, definitions: [paint.definition] } } };
+    f.refresh();
+    const source = captureStudioBg3dSceneGlbSource(f.host, signal());
+    expect(source.assets.size).toBe(2);
+    expect(source.assets.get(attachment.id)?.entry.record).toBe(record);
+    f.cache.delete(studioBg3dModelCacheKey(id, f.backend));
+    expect(() => captureStudioBg3dSceneGlbSource(f.host, signal())).toThrow(expect.objectContaining({ code: "asset-invalid" }));
+    noSceneWrites(f);
   });
 
   it("같은 attachment의 숨김 인스턴스가 있어도 표시 인스턴스의 제한은 우회되지 않는다", async () => {

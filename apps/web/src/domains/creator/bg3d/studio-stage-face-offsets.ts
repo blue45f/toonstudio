@@ -59,7 +59,7 @@ function liftBrows(at: Vector3, fit: Fit, blend: number, out: Vector3) {
 }
 
 /** 원본 배역의 머리뼈와 정점 사이 변환을 사용한다. 현재 장면의 크기, 이동, 포즈는 섞지 않는다. */
-function bindFrame(mesh: SkinnedMesh) {
+export function stageFaceBindFrame(mesh: SkinnedMesh) {
   const { bones, boneInverses } = mesh.skeleton;
   const headIndex = bones.findIndex(bone => bone.name === "mixamorigHead");
   const inverse = boneInverses[headIndex];
@@ -79,7 +79,7 @@ function bindFrame(mesh: SkinnedMesh) {
   return { headIndex, fromMesh, toMesh: linear.invert().multiplyScalar(0.001) };
 }
 
-function singleBody(root: Object3D) {
+export function singleStageFaceBody(root: Object3D) {
   const meshes: Mesh[] = [];
   root.traverse(node => { if (node instanceof Mesh) meshes.push(node); });
   return meshes.length === 1 && meshes[0] instanceof SkinnedMesh ? meshes[0] : null;
@@ -89,7 +89,7 @@ function singleBody(root: Object3D) {
 export function prepareStageFaceOffsets(root: Object3D, verifiedHash: string): void {
   const source = stageFaceMeasurements(verifiedHash);
   if (!source) return;
-  const mesh = singleBody(root);
+  const mesh = singleStageFaceBody(root);
   if (!mesh?.skeleton || mesh.skeleton.bones.length !== 65 || mesh.morphTargetInfluences?.length
     || Object.keys(mesh.geometry.morphAttributes).length !== 0) return;
   const { position, skinWeight, skinIndex } = mesh.geometry.attributes;
@@ -99,7 +99,7 @@ export function prepareStageFaceOffsets(root: Object3D, verifiedHash: string): v
   const { color } = mesh.geometry.attributes;
   const rgba = source.fit.lipShade && color?.count === source.vertices && color.itemSize === 4 && color.normalized
     && !("isInterleavedBufferAttribute" in color) && color.array instanceof Uint8Array ? color.array : null;
-  const frame = bindFrame(mesh);
+  const frame = stageFaceBindFrame(mesh);
   if (!frame) return;
   const offsets = STAGE_FACE_CHANNELS.slice(0, source.hasBrows ? 4 : 2).map(name => {
     const attr = new BufferAttribute(new Float32Array(source.vertices * 3), 3);

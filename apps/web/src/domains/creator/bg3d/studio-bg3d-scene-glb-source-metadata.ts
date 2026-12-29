@@ -2,6 +2,8 @@
 import { readStudioVrmExportGlb } from "../vrm/studio-vrm-export-glb-container";
 import { STUDIO_BG3D_GLB_MAX_BYTES, STUDIO_BG3D_GLB_MAX_JSON_BYTES } from "./studio-bg3d-glb-validation";
 import { assertSceneGlbActive, StudioBg3dSceneGlbGraphError } from "./studio-bg3d-scene-glb-errors";
+import { parseStudioBg3dSceneDocument } from "./studio-bg3d-scene-document";
+import { sceneGlbDisplayDocument } from "./studio-bg3d-scene-glb-display-document";
 
 export interface StudioBg3dSceneGlbOriginalMetadata {
   readonly format: "toonstudio.original-glb-metadata";
@@ -19,6 +21,30 @@ function metadata(value: unknown): Record<string, unknown> {
   return { ...(Object.hasOwn(value, "extras") ? { extras: value.extras } : {}),
     ...(Object.hasOwn(value, "extensions") ? { extensions: value.extensions } : {}) };
 }
+
+/** 원본 바이트에서 방금 읽은 사본의 장면 기록만 따라간다. 사용자 extras나 다른 확장은 순회하지 않는다. */
+function filterSceneHistory(scene: Record<string, unknown>) {
+  const pending: unknown[] = [scene];
+  while (pending.length) {
+    const entry = pending.pop();
+    if (!isRecord(entry) || !isRecord(entry.extras)) continue;
+    const meta = entry.extras.toonstudioSceneExport;
+    if (!isRecord(meta) || meta.format !== "toonstudio.bg3d-scene-glb" || meta.version !== 1
+      || meta.units !== "meters" || meta.upAxis !== "Y" || meta.geometryScope !== "effectively-visible"
+      || !Array.isArray(meta.hiddenNodeIds) || !Array.isArray(meta.sourceMetadata) || !isRecord(meta.sceneDocument)) continue;
+    const document = parseStudioBg3dSceneDocument(JSON.stringify(meta.sceneDocument));
+    if (!document) continue;
+    meta.sceneDocument = sceneGlbDisplayDocument(document);
+    for (const source of meta.sourceMetadata) {
+      if (!isRecord(source) || !isRecord(source.metadata)) continue;
+      const original = source.metadata;
+      if (original.format !== "toonstudio.original-glb-metadata" || original.version !== 1
+        || !isRecord(original.indexed) || !Array.isArray(original.indexed.scenes)) continue;
+      for (const previous of original.indexed.scenes) pending.push(previous);
+    }
+  }
+}
+
 export async function readStudioBg3dSceneGlbSourceMetadata(
   input: Uint8Array, expectedHash: string, expectedBytes: number, nodeId: string, signal?: AbortSignal,
 ): Promise<StudioBg3dSceneGlbSourceMetadata> {
@@ -45,6 +71,7 @@ export async function readStudioBg3dSceneGlbSourceMetadata(
         const data = metadata(primitive); return Object.keys(data).length ? [{ index: primitiveIndex, ...data }] : [];
       }) : [];
       const data = metadata(entry);
+      if (key === "scenes") filterSceneHistory(data);
       return Object.keys(data).length || primitiveMetadata.length ? [{ index, ...data, ...(primitiveMetadata.length ? { primitives: primitiveMetadata } : {}) }] : [];
     });
     if (values.length) indexed[key] = values;

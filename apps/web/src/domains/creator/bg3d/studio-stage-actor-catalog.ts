@@ -5,7 +5,7 @@
  * 즉시 소환·배치·변형·포즈 조정되도록 검증된 1st-party 번들 경로만 수록한다.
  */
 
-import { STUDIO_VENDING_MACHINE } from "./studio-vending-machine";
+import { STUDIO_VENDING_MACHINE } from "./studio-catalog-prop-surface";
 import { editions } from "../../../../public/vrm/toonstudio-hero-v1/manifest.json";
 import { resolveBundledVrmDisplayName } from "../vrm/studio-vrm-display-name";
 import {
