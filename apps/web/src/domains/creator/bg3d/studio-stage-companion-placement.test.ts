@@ -1,5 +1,5 @@
 import { readFileSync } from "node:fs";
-import { Bone, Box3, BoxGeometry, Group, Mesh, PerspectiveCamera, Scene, Skeleton, SkinnedMesh, Vector3 } from "three";
+import { Bone, Box3, BoxGeometry, Float32BufferAttribute, Group, Mesh, PerspectiveCamera, Scene, Skeleton, SkinnedMesh, Uint16BufferAttribute, Vector3 } from "three";
 import { describe, expect, it, vi } from "vitest";
 
 import { createStudioVrmSceneDocument } from "../vrm/studio-vrm-scene-document";
@@ -7,6 +7,7 @@ import { createStudioShared3dSceneSession } from "../workspace/shared-3d-scene-b
 import { STUDIO_BG3D_ENVIRONMENT_ASSETS } from "./studio-bg3d-environment-catalog";
 import { createStudioBg3dImportedInstances, planStudioBg3dImportPlacements } from "./studio-bg3d-import-placement";
 import { rememberStagePortraitRig } from "./studio-bg3d-portrait-framing";
+import { registerStudioBg3dCaptureExcludedObject } from "./studio-bg3d-capture-exclusion";
 import { DEFAULT_STUDIO_BG3D_SCENE_DOCUMENT } from "./studio-bg3d-scene-document";
 import { registerStudioSixPassActor } from "./studio-bg3d-six-pass-cast";
 import { findStudioStageActorCatalogEntry } from "./studio-stage-actor-catalog";
@@ -240,6 +241,66 @@ describe("같은 바닥에 반려동물과 독립 소품 배치", () => {
       expect(low.position[0]).toBeCloseTo(low.size.radiusMeters + 0.35);
     }
     expect(plan(h).positionOffset[0]).toBeCloseTo(0.53);
+  });
+
+  it("가구 옆의 같은 인물에서 스키닝된 긴 옷이 내려오면 빈자리를 다시 찾고 다운로드 대기 중 교체도 검증한다", async () => {
+    const body = new Group(), wardrobe = new Group(), bone = new Bone();
+    body.add(bone, wardrobe);
+    const { entry, size } = floorProp("school-desk");
+    const importer = vi.fn<NonNullable<StudioStageSpawnerHostLike["importMarketplaceModelFiles"]>>().mockResolvedValue(true);
+    const h = { ...scene(item("lead", "person", [0, 0, 0], body)), importMarketplaceModelFiles: importer };
+    const before = furniture(h, "school-desk");
+    const [x, , z] = before.position;
+    const helper = box(0.5, 1.15, 0.5);
+    helper.position.set(x, 0.68, z);
+    body.add(helper);
+    registerStudioBg3dCaptureExcludedObject(helper);
+    expect(furniture(h, "school-desk").position).toEqual(before.position);
+    const makeCoat = () => {
+      const geometry = new BoxGeometry(0.5, 1.15, 0.5).translate(x, 0.68, z);
+      const count = geometry.getAttribute("position").count;
+      geometry.setAttribute("skinIndex", new Uint16BufferAttribute(new Uint16Array(count * 4), 4));
+      const weights = new Float32Array(count * 4);
+      for (let i = 0; i < count; i++) weights[i * 4] = 1;
+      geometry.setAttribute("skinWeight", new Float32BufferAttribute(weights, 4));
+      const coat = new SkinnedMesh(geometry);
+      wardrobe.add(coat);
+      body.updateMatrixWorld(true);
+      coat.bind(new Skeleton([bone]));
+      return coat;
+    };
+    const coat = makeCoat();
+    bone.position.y = 2;
+    const high = furniture(h, "school-desk");
+    expect(high.position).toEqual(before.position);
+    // No logical actor/pose edit: garment skin alone now covers the original desk footprint.
+    bone.position.y = 0;
+    expect(high.isCurrent()).toBe(false);
+    const outside = furniture(h, "school-desk");
+    expect(Math.hypot(outside.position[0] - x, outside.position[2] - z)).toBeGreaterThan(size.radiusMeters + 0.25);
+    expect(outside.isCurrent()).toBe(true);
+    const models = JSON.stringify(h.customModels);
+    await expect(importStageActors(h, [{ entry }], fetchAsset)).resolves.toBe(true);
+    expect(importer.mock.calls[0][4]?.[0].position).toEqual(outside.position);
+    const current = importer.mock.calls[0][7];
+    expect(current?.()).toBe(true);
+    wardrobe.visible = false;
+    const hidden = furniture(h, "school-desk");
+    expect(hidden.position).toEqual(before.position);
+    wardrobe.visible = true;
+    expect(hidden.isCurrent()).toBe(false);
+    const material = Array.isArray(coat.material) ? coat.material[0]! : coat.material;
+    material.visible = false;
+    const invisible = furniture(h, "school-desk");
+    expect(invisible.position).toEqual(before.position);
+    wardrobe.remove(coat);
+    const replacement = makeCoat();
+    expect(invisible.isCurrent()).toBe(false);
+    expect(JSON.stringify(h.customModels)).toBe(models);
+    // A visible replacement without usable skin data is not admitted as an empty obstacle.
+    replacement.geometry.deleteAttribute("skinWeight");
+    expect(captureStageFloorPropImport(h, [{ entry }], true)).toBeNull();
+    expect(current?.()).toBe(false);
   });
 
   it("높은 바닥에서 사선 카메라와 다르게 회전한 배역도 스킨 관절의 월드 좌표로 빈 쪽을 고른다", () => {
