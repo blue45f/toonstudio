@@ -274,6 +274,9 @@ jobs:
         with:
           node-version: 24
           cache: pnpm
+      - name: Check changed regression registration
+        if: github.event_name == 'pull_request'
+        run: node scripts/ci-regression-registration.mjs --files-from="${{ steps.changed.outputs.file }}"
       - run: pnpm install --frozen-lockfile --prefer-offline
       - name: Conventional commit messages
         if: github.event_name == 'pull_request'
@@ -417,7 +420,7 @@ jobs:
           node-version: 24
           cache: pnpm
       - name: Verify mandatory CI wiring before installing dependencies
-        run: node --test scripts/ci-core-gate.test.mjs scripts/ci-assisted-production-contract.test.mjs scripts/agent-harness.test.mjs scripts/deployment-preflight.test.mjs scripts/ci-core-regression-shards.test.mjs scripts/ci-executed-gates.test.mjs scripts/ci-vello-gate.test.mjs scripts/lint-changed-policy.test.mjs scripts/run-core-vitest.test.mjs scripts/studio-bundle-temporary-allowance.test.mjs scripts/ci-merge-reliability.test.mjs scripts/architecture-workflow-concurrency.test.mjs scripts/ci-throughput-policy.test.mjs scripts/ci-queue-and-typecheck-cache.test.mjs scripts/type-coverage-gate-contract.test.mjs scripts/code-structure-gates-contract.test.mjs scripts/check-source-file-size.test.mjs scripts/typecheck-memory-budget.test.mjs scripts/ci-shared-typecheck.test.mjs scripts/ci-typecheck-receipt.test.mjs scripts/ci-typecheck-lookup.test.mjs scripts/onpod-admin-db-audit-payload.test.mjs scripts/run-onpod-admin-readonly-audit.test.mjs
+        run: node --test scripts/ci-core-gate.test.mjs scripts/ci-assisted-production-contract.test.mjs scripts/agent-harness.test.mjs scripts/deployment-preflight.test.mjs scripts/ci-core-regression-shards.test.mjs scripts/ci-regression-registration.test.mjs scripts/ci-executed-gates.test.mjs scripts/ci-vello-gate.test.mjs scripts/lint-changed-policy.test.mjs scripts/run-core-vitest.test.mjs scripts/studio-bundle-temporary-allowance.test.mjs scripts/ci-merge-reliability.test.mjs scripts/architecture-workflow-concurrency.test.mjs scripts/ci-throughput-policy.test.mjs scripts/ci-queue-and-typecheck-cache.test.mjs scripts/type-coverage-gate-contract.test.mjs scripts/code-structure-gates-contract.test.mjs scripts/check-source-file-size.test.mjs scripts/typecheck-memory-budget.test.mjs scripts/ci-shared-typecheck.test.mjs scripts/ci-typecheck-receipt.test.mjs scripts/ci-typecheck-lookup.test.mjs scripts/onpod-admin-db-audit-payload.test.mjs scripts/run-onpod-admin-readonly-audit.test.mjs
       - name: Verify QA classification and failure exit codes before installing dependencies
         run: node --test scripts/lib/qa-page-state.test.mjs scripts/qa-studio-cross-browser-soak.test.mjs
       - name: 수동 배포의 CI 승인·실행 추적 계약

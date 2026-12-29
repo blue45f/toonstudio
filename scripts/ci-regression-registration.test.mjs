@@ -1,0 +1,76 @@
+import assert from "node:assert/strict";
+import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { dirname, join } from "node:path";
+
+import { collectRegressionCandidates, planRegressionRegistration } from "./ci-regression-registration.mjs";
+import { resolveRequiredTargets } from "./run-core-vitest.mjs";
+
+const { test } = process.env.VITEST ? await import("vitest") : await import("node:test");
+const bg = "apps/web/src/domains/creator/bg3d/";
+const route = "apps/web/src/app/routes/";
+const hud = "apps/web/src/shared/components/";
+const api = "apps/api/src/modules/test/";
+
+test("새 회귀·수정 회귀·수정 소스와 이름이 대응하는 기존 미등록 회귀를 발견한다", () => {
+  const files = [
+    bg + "studio-stage-companion-placement.ts",
+    bg + "studio-stage-companion-placement.test.ts",
+    bg + "studio-stage-companion-placement.skinned.test.ts",
+    bg + "__tests__/studio-stage-companion-placement.test.ts",
+    route + "SurfaceTelemetryDomainCoverage.test.tsx",
+    hud + "SurfaceTelemetryAudioHud.test.tsx",
+    bg + "unrelated.test.ts",
+    "e2e/browser.spec.ts",
+  ];
+  assert.deepEqual(collectRegressionCandidates([
+    files[0], files[4], files[5], bg + "untracked.test.ts", files[7],
+    "apps/web/src/../unsafe.test.ts", bg + "deleted.test.ts",
+  ], files), [files[1], files[2], files[3], files[4], files[5]].sort());
+});
+
+test("실제 글롭·디렉터리·개별 실행 선택자와 별도 레인을 대조해 빠진 테스트만 한 번 등록한다", () => {
+  const root = mkdtempSync(join(tmpdir(), "toon-regression-registration-"));
+  const a = bg + "studio-stage-companion-placement.test.ts";
+  const b = route + "SurfaceTelemetryDomainCoverage.test.tsx";
+  const c = hud + "SurfaceTelemetryAudioHud.test.tsx";
+  const serial = bg + "expensive.perf.test.ts";
+  const db = api + "storage.integration.test.ts";
+  const dedicated = api + "new.integration.test.ts";
+  const all = [a, b, c, serial, db, dedicated];
+  try {
+    for (const file of all) {
+      mkdirSync(dirname(join(root, file)), { recursive: true });
+      writeFileSync(join(root, file), "export {};\n");
+    }
+    const initial = [route + "SurfaceTelemetry*.test.tsx", hud.slice(0, -1), serial, db].sort();
+    const plan = planRegressionRegistration({ candidates: all, targets: initial, cwd: root, serial: [serial], database: [db] });
+    assert.deepEqual(plan.missing, [a]);
+    assert.deepEqual(plan.dedicated, [dedicated]);
+    assert.deepEqual(plan.duplicate, []);
+    assert.ok(initial.every(target => plan.targets.includes(target)));
+    assert.equal(plan.targets.filter(target => target === a).length, 1);
+    const second = planRegressionRegistration({ candidates: all, targets: plan.targets, cwd: root, serial: [serial], database: [db] });
+    assert.deepEqual(second.missing, []);
+    assert.deepEqual(second.targets, plan.targets);
+    assert.deepEqual(resolveRequiredTargets([a], { cwd: root }), [a]);
+  } finally { rmSync(root, { recursive: true, force: true }); }
+});
+
+test("교차 샤드 중복은 자동 등록으로 숨기지 않는다", () => {
+  const file = bg + "studio-stage-companion-placement.test.ts";
+  const plan = planRegressionRegistration({
+    candidates: [file], targets: ["apps/web/src", file], serial: [], database: [],
+    resolveTargets: selectors => selectors.length ? [file] : [],
+  });
+  assert.deepEqual(plan.duplicate, [{ file, shards: ["studio-foundation", "studio-3d"] }]);
+  assert.deepEqual(plan.missing, []);
+});
+
+test("원격 필수 lint와 커밋 훅이 같은 등록기를 각각 검증·쓰기 모드로 실행한다", () => {
+  const workflow = readFileSync(new URL("../.github/workflows/ci.yml", import.meta.url), "utf8");
+  const hook = readFileSync(new URL("../.husky/pre-commit", import.meta.url), "utf8");
+  assert.match(workflow, /ci-regression-registration\.mjs --files-from=/u);
+  assert.match(hook, /ci-regression-registration\.mjs --staged --write --stage/u);
+  assert.match(workflow, /node --test[^\n]+scripts\/ci-regression-registration\.test\.mjs/u);
+});

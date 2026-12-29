@@ -6,4 +6,5 @@ set -e
 node scripts/agent-harness.mjs check
 node scripts/check-naming-hygiene.mjs --staged
 node scripts/verify-pnpm-lockfile.mjs
+node scripts/ci-regression-registration.mjs --staged --write --stage
 NODE_OPTIONS='--max-old-space-size=2048' pnpm exec lint-staged --concurrent false
