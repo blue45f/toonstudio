@@ -798,3 +798,89 @@ describe("권리 상세의 근거 안내와 사용자 입력 줄", () => {
     error.mockRestore();
   });
 });
+
+describe("원탭 상업 안전 필터와 접이식 형식 안내", () => {
+  it("권리 필터를 펼치지 않고도 상업 이용 가능만 버튼 한 번으로 허용 모델을 거르고 상세 칩과 동기화한다", () => {
+    renderPanel();
+    const quickToggle = screen.getByTestId("bg3d-commercial-quick-filter");
+    expect(quickToggle.getAttribute("type")).toBe("button");
+    expect(quickToggle).toBe(screen.getByRole("button", { name: "상업 이용 가능만" }));
+    expect(quickToggle.getAttribute("aria-pressed")).toBe("false");
+    expect(quickToggle.getAttribute("aria-controls")).toBe("bg3d-model-library-results");
+    expect(quickToggle.className).toContain("min-h-11");
+    expect(within(quickToggle).getByText("4개").className).toContain("tabular-nums");
+
+    // 1클릭으로 상업 허용 모델 4개만 남기고 미확인 항목은 숨긴다.
+    fireEvent.click(quickToggle);
+    expect(quickToggle.getAttribute("aria-pressed")).toBe("true");
+    expect(shown()).toBe("표시 4/4개 · 데스크톱 기준");
+    expect(screen.queryByRole("button", { name: "출처 모를 소품 장면에 추가" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "옛 가져오기 장면에 추가" })).toBeNull();
+
+    // 권리 필터 상세 패널을 열면 상업 사용 '가능' 칩과 활성 개수가 동기화돼 있다.
+    openFilters();
+    expect(chip("상업 사용", "가능").getAttribute("aria-pressed")).toBe("true");
+    expect(screen.getByText("1개 적용 중").className).toContain("tabular-nums");
+
+    // 권리 필터 해제로도 원탭 토글이 함께 풀리고 목록 6개가 복구된다.
+    fireEvent.click(screen.getByRole("button", { name: "권리 필터 해제" }));
+    expect(quickToggle.getAttribute("aria-pressed")).toBe("false");
+    expect(shown()).toBe("표시 6/6개 · 데스크톱 기준");
+
+    // 다시 켜고 한 번 더 누르면 원탭 토글만으로 해제된다.
+    fireEvent.click(quickToggle);
+    expect(quickToggle.getAttribute("aria-pressed")).toBe("true");
+    expect(shown()).toBe("표시 4/4개 · 데스크톱 기준");
+    fireEvent.click(quickToggle);
+    expect(quickToggle.getAttribute("aria-pressed")).toBe("false");
+    expect(shown()).toBe("표시 6/6개 · 데스크톱 기준");
+  });
+
+  it("기술 설명 문단을 닫힌 접이식 안내로 정리하고 원문·중첩 없음·안쪽 선·tabular-nums를 유지한다", () => {
+    const { container } = renderPanel();
+    expect(container.querySelectorAll("details details")).toHaveLength(0);
+
+    const formatSummary = screen.getByText("지원 형식 · 로컬 변환 기준").closest("summary");
+    const formatDetails = formatSummary?.closest("details");
+    expect(formatDetails instanceof HTMLDetailsElement && formatDetails.open).toBe(false);
+    expect(formatDetails?.className).toContain("group/bg3d-format-guide");
+    expect(formatSummary?.className).toContain("min-h-11");
+    const formatChevron = formatSummary?.querySelector("svg");
+    expect(formatChevron?.getAttribute("class")).toContain("group-open/bg3d-format-guide:rotate-180");
+    expect(formatChevron?.getAttribute("class")).toContain("motion-reduce:transition-none");
+
+    const bodyText = document.body.textContent ?? "";
+    expect(bodyText).toContain("DAE·OBJ를 포함해 GLB, glTF, FBX, STL, PLY, 3DS를 지원해요.");
+    expect(bodyText).toContain("SKP(.skp) 파일도 브라우저 안에서 GLB로 변환해 가져오며");
+    expect(bodyText).toContain("원본 FBX·OBJ를 확장자만 바꾸는 기능이 아니라");
+
+    const rightsDetails = screen.getByText("이용 권리 기록").closest("details");
+    expect(rightsDetails?.className).toContain("group/bg3d-rights");
+    const rightsChevron = rightsDetails?.querySelector("summary svg:last-of-type");
+    expect(rightsChevron?.getAttribute("class")).toContain("group-open/bg3d-rights:rotate-180");
+    expect(rightsChevron?.getAttribute("class")).toContain("motion-reduce:transition-none");
+
+    for (const checkboxLabel of ["상업 작품에 사용할 수 있음", "작품에 출처 표기가 필요함"]) {
+      const row = screen.getByLabelText(checkboxLabel).closest("label");
+      expect(row?.className).toContain("min-h-11");
+      expect(row?.className).toContain("bg-panel/80");
+      expect(row?.className).not.toContain("border-line");
+    }
+
+    const filterDetails = screen.getByText("권리 필터").closest("details");
+    expect(filterDetails?.className).toContain("group/bg3d-rights-filter");
+    const filterChevron = filterDetails?.querySelector("summary svg:last-of-type");
+    expect(filterChevron?.getAttribute("class")).toContain("group-open/bg3d-rights-filter:rotate-180");
+    expect(filterChevron?.getAttribute("class")).toContain("motion-reduce:transition-none");
+
+    expect(screen.getByText(/^표시 \d+\/\d+개/u).className).toContain("tabular-nums");
+
+    const preview = container.querySelector(".aspect-square");
+    expect(preview?.className).toContain("outline-1");
+    expect(preview?.className).toContain("-outline-offset-1");
+    expect(preview?.className).toContain("outline-black/10");
+    expect(preview?.className).toContain("dark:outline-white/10");
+    expect(preview?.className).toContain("[[data-theme=light]_&]:outline-black/10");
+    expect(preview?.className).toContain("[[data-theme=dark]_&]:outline-white/10");
+  });
+});

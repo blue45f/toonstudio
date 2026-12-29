@@ -193,13 +193,18 @@ describe("StudioBg3dAssetLibraryPanel", () => {
     );
     renderPanel({ entries });
 
-    expect(screen.getByText("표시 12/14개 · 데스크톱 기준")).toBeTruthy();
+    const countLabel = screen.getByText("표시 12/14개 · 데스크톱 기준");
+    expect(countLabel.className).toContain("tabular-nums");
     expect(screen.queryByText("모델 13")).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: /모델 2개 더 보기/ }));
+    const moreButton = screen.getByRole("button", { name: /모델 2개 더 보기/ });
+    expect(moreButton.className).toContain("tabular-nums");
+    fireEvent.click(moreButton);
     expect(screen.getByText("표시 14/14개 · 데스크톱 기준")).toBeTruthy();
     expect(screen.getByText("모델 13")).toBeTruthy();
 
-    fireEvent.click(screen.getByRole("button", { name: "처음 12개만 보기" }));
+    const collapseButton = screen.getByRole("button", { name: "처음 12개만 보기" });
+    expect(collapseButton.className).toContain("tabular-nums");
+    fireEvent.click(collapseButton);
     expect(screen.queryByText("모델 13")).toBeNull();
 
     fireEvent.click(screen.getByRole("button", { name: "사용 가능" }));
