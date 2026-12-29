@@ -6,10 +6,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ComponentProps } from "react";
 
 import { StudioBg3dAssetLibraryPanelWithPresets } from "./StudioBg3dAssetLibraryPanelWithPresets";
+import { placeStageCatalogProp } from "./studio-stage-catalog-prop-placement";
 import { runStudioBlenderJob } from "./studio-bg3d-blender-bridge";
 import { prepareStudioBg3dImageCharacter } from "./studio-bg3d-image-character-import";
 import type { StudioBg3dModelImportActions } from "./studio-bg3d-editor-model-import-actions";
-import { placeStageCatalogProp } from "./studio-stage-catalog-prop-placement";
 import { StudioDocumentLayoutContext, type StudioDocumentLayoutRuntime } from "../studio-router/studio-document-layout-context";
 import { StudioLocalToolImportAuthorityContext } from "../toolchain/studio-local-tool-import-authority";
 import { StudioToonBridgeClient } from "../toolchain/studio-toonbridge-client";
@@ -41,9 +41,8 @@ function connection(): StudioToonBridgeConnectionState {
 function fixture(onImportFiles: StudioBg3dModelImportActions["importModelFiles"]): ComponentProps<typeof StudioBg3dAssetLibraryPanelWithPresets> {
   return { entries: [], libraryStatus: "ready", deletingModelId: null, isUploading: false, importProgress: null,
     isRestoringScene: false, deviceProfileLabel: "데스크톱", onFileChange: vi.fn(), onCancelImport: vi.fn(),
-    onAdd: vi.fn(), onDelete: vi.fn(), onImportFiles,
-    onPlaceCatalogProp: (file, entry, signal) => placeStageCatalogProp({}, onImportFiles, file, entry, signal),
-    localBlendScopeKey: "page-a/background-a" };
+    onAdd: vi.fn(), onDelete: vi.fn(), onImportFiles, localBlendScopeKey: "page-a/background-a",
+    onPlaceCatalogProp: (importFiles, file, entry, signal) => placeStageCatalogProp({}, importFiles, file, entry, signal) };
 }
 function ActualForm({ props, projectId = "project-a" }: { readonly props: ReturnType<typeof fixture>; readonly projectId?: string }) {
   const layout: StudioDocumentLayoutRuntime = { documentKey: `${projectId}/doc`, projectId, documentId: "doc", draftId: null,
@@ -136,7 +135,9 @@ describe("기본 제공 소품 가져오기", () => {
   it("바닥용 프리셋은 원본 크기의 독립 소품 한 개로 가져온다", async () => {
     const importFiles = vi.fn<StudioBg3dModelImportActions["importModelFiles"]>(async () => true);
     vi.stubGlobal("fetch", vi.fn(async () => catalogResponse("fantasy_magic_chest")));
-    render(<ActualForm props={fixture(importFiles)} />);
+    const props = fixture(importFiles);
+    const place = vi.fn(props.onPlaceCatalogProp);
+    render(<ActualForm props={{ ...props, onPlaceCatalogProp: place }} />);
     fireEvent.click(screen.getByTestId("bg3d-essential-pose-prop-toggle"));
     fireEvent.click(screen.getByTestId("bg3d-essential-import-original-3d-fantasy-magic-chest"));
     await waitFor(() => expect(importFiles).toHaveBeenCalledWith(
@@ -146,6 +147,9 @@ describe("기본 제공 소품 가져오기", () => {
       undefined, undefined, expect.any(Function),
     ));
     expect(importFiles).toHaveBeenCalledOnce();
+    expect(place).toHaveBeenCalledOnce();
+    expect(place).toHaveBeenCalledWith(importFiles, expect.any(File),
+      expect.objectContaining({ id: "original-3d-fantasy-magic-chest" }), importFiles.mock.calls[0]?.[2]);
   });
 
   it.each([
