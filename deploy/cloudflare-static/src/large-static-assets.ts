@@ -273,7 +273,7 @@ export function cloudflareLargeAssetDescriptor(
   if (WASM_CAS_PATH_PATTERN.test(pathname)) {
     return {
       contentType: "application/wasm",
-      cacheControl: CLOUDFLARE_WASM_CAS_CACHE_CONTROL,
+      cacheControl: `${CLOUDFLARE_WASM_CAS_CACHE_CONTROL}, no-transform`,
       getHeadOnly: true,
       r2Only: true,
       supportsPrecompressedBrotli: true,

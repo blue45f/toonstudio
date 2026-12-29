@@ -326,6 +326,16 @@ async function matchR2EdgeCache(
     const cached = await edgeCache.match(cacheKeyRequest);
     if (!cached) return null;
     const headers = new Headers(cached.headers);
+    if (descriptor.contentType === "application/wasm" && descriptor.supportsPrecompressedBrotli) {
+      const encoding = headers.get("content-encoding");
+      const marker = headers.get("x-toonstudio-wasm-cas-encoding");
+      // An identity hit must never replay a precompressed body; an encoded hit needs its header.
+      if (isBrotliVariant ? encoding !== "br" || marker !== "br" : Boolean(encoding && encoding !== "identity") || marker === "br") {
+        await cancelStreamQuietly(cached.body);
+        return null;
+      }
+      if (descriptor.cacheControl) headers.set("cache-control", descriptor.cacheControl);
+    }
     if (descriptor.supportsPrecompressedBrotli) {
       appendVaryToken(headers, "Accept-Encoding");
     }

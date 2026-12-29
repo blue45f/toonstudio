@@ -708,7 +708,7 @@ describe("Cloudflare static gateway", () => {
     );
     expect(response.status).toBe(200);
     expect(response.headers.get("content-type")).toBe("application/wasm");
-    expect(response.headers.get("cache-control")).toBe("public, max-age=31536000, immutable");
+    expect(response.headers.get("cache-control")).toBe("public, max-age=31536000, immutable, no-transform");
     expect(response.headers.get("access-control-allow-origin")).toBe("*");
     expect(response.headers.get("x-toonstudio-large-asset-source")).toBe("r2");
     expect(get).toHaveBeenCalledWith(`assets/studio/wasm-cas/${wasmSha}.wasm`, undefined);
