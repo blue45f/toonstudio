@@ -561,6 +561,7 @@ export function StudioCuttoonEditorCanvasColumn(s: StudioCuttoonEditorViewSessio
             <StudioPixelSelectionHud
               visible
               selection={pixelOverlaySel}
+              frame={pixelOverlayFrame}
               operation={s.pixelCombine}
               busy={s.pixelBusy}
               readOnly={activeSurfaceReviewLocked || pageEditLocked}

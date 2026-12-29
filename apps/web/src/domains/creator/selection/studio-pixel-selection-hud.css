@@ -1,0 +1,88 @@
+.studio-pixel-selection-hud,
+.studio-pixel-selection-actions,
+.studio-pixel-selection-actions > [role="group"] {
+  display: flex;
+  align-items: center;
+}
+
+.studio-pixel-selection-hud {
+  box-sizing: border-box;
+  width: max-content;
+  min-width: 100px;
+  padding: 3px;
+  gap: 3px;
+  white-space: nowrap;
+  word-break: keep-all;
+}
+
+/* 해제 버튼은 제자리에 두고 캔버스에서 넘치는 도구만 옆으로 넘긴다. */
+.studio-pixel-selection-actions {
+  min-width: 44px;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-fg-3) transparent;
+  border-inline-end: 1px solid var(--color-line);
+}
+
+.studio-pixel-selection-actions > [role="group"] {
+  flex: none;
+  gap: 2px;
+  padding-inline-end: 3px;
+}
+
+.studio-pixel-selection-actions > [role="group"]:not(:first-child) {
+  border-inline-start: 1px solid var(--color-line);
+  margin-inline-start: 3px;
+  padding-inline-start: 4px;
+}
+
+.studio-pixel-selection-hud :is(button, input) {
+  flex: none;
+  min-width: 44px;
+  min-height: 44px;
+  touch-action: manipulation;
+}
+
+.studio-pixel-selection-hud button {
+  display: inline-flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: 2px;
+  padding: 2px 4px;
+  border-radius: var(--radius-md);
+  font-weight: 500;
+  line-height: 1.25;
+}
+
+.studio-pixel-selection-hud button[aria-pressed="true"] {
+  background: color-mix(in srgb, var(--color-accent) 13%, var(--color-bg));
+  box-shadow: inset 0 0 0 1.5px var(--color-accent);
+}
+
+.studio-pixel-selection-hud :is(button, input):disabled {
+  opacity: 0.52;
+  cursor: not-allowed;
+}
+
+@media (hover: hover) {
+  .studio-pixel-selection-hud button:enabled:hover {
+    background: color-mix(in srgb, var(--color-accent) 18%, var(--color-bg));
+  }
+}
+
+.studio-pixel-selection-hud :is(button, input):focus-visible {
+  outline: 2px solid var(--color-fg);
+  outline-offset: -2px;
+}
+
+@media (forced-colors: active) {
+  .studio-pixel-selection-hud button[aria-pressed="true"] {
+    border: 2px solid Highlight;
+  }
+
+  .studio-pixel-selection-hud [data-studio-selection-operation] path {
+    fill: ButtonText;
+  }
+}

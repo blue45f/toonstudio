@@ -123,5 +123,10 @@ describe(`폭 ${WIDTH}px 페이지의 자와 선택 막대`, () => {
     // 화면에는 절반 크기로 보인다: 800 → 400, 그리고 캔버스 왼쪽 끝 100.
     expect(rect.left).toBeCloseTo(100 + 400, 3);
     expect(rect.width).toBeCloseTo(180, 3);
+    const pixels = handlers.getSelectionRect({ x: 850, y: 100, w: 120, h: 60 })!;
+    expect(pixels.left).toBeCloseTo(525);
+    expect(pixels.top).toBeCloseTo(100);
+    expect(pixels.width).toBeCloseTo(60);
+    expect(pixels.height).toBeCloseTo(30);
   });
 });
