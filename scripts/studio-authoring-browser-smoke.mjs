@@ -140,7 +140,7 @@ async function inspectContrast(page) {
   return results;
 }
 try {
-  server = await createServer({ configFile: false, root, plugins: [react()], resolve: { alias: [...WEB_VITE_ALIASES] },
+  server = await createServer({ configFile: false, root, cacheDir: path.join(fixture, ".vite"), plugins: [react()], resolve: { alias: [...WEB_VITE_ALIASES] },
     server: { host: "127.0.0.1", port: 0 }, publicDir: path.join(root, "apps/web/public"),
     // 제품과 같은 ESM 위치에서 SQLite WASM을 읽고 실제 OPFS 저장을 검증한다.
     optimizeDeps: { entries: [path.join(fixture, "index.html")], exclude: ["@sqlite.org/sqlite-wasm"] } });
