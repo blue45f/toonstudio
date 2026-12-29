@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
+import { copyStudioBg3dNavigationView, isStillStudioBg3dNavigationView } from "./studio-bg3d-camera-navigation-history";
 import { waitForStudioBg3dPaintFrame } from "./studio-bg3d-editor-derivations";
 import type { StudioBg3dOutputPreviewPorts, StudioBg3dOutputPreviewSnapshot, StudioBg3dOutputPreviewUnavailable } from "./studio-bg3d-output-preview";
 import type { StudioBg3dOutputPreviewCapturePorts } from "./studio-bg3d-output-preview-capture";
@@ -70,12 +71,12 @@ export function useStudioBg3dOutputPreview(input: StudioBg3dOutputPreviewInput):
 
   const request = (mode: "passes" | "styles", refresh = false) => {
     if (active.current) return;
-    const start = latest.current, startSession = start.sessionRef.current;
-    if (unavailable(start, false) || !startSession || !start.isSessionCurrent(startSession)) return;
+    const start = latest.current, startSession = start.sessionRef.current, viewport = start.viewportRef.current;
+    if (unavailable(start, false) || !startSession || !viewport || !start.isSessionCurrent(startSession)) return;
     const kind = mode === "styles" ? { styleRequest: true } : {};
     if (!refresh && cached.current.styleRequest === kind.styleRequest && cached.current.result?.isCurrent()) return;
     const run: PreviewRun = { abort: new AbortController(), session: startSession, sessionKey: start.sessionKey };
-    const original = start.sceneRef.current, initialView = JSON.stringify(start.viewportRef.current?.readView());
+    const original = start.sceneRef.current, initialView = copyStudioBg3dNavigationView(viewport.readView());
     const sessionCurrent = () => mounted.current && latest.current.open && latest.current.sessionKey === run.sessionKey
       && latest.current.sessionRef.current === run.session && latest.current.isSessionCurrent(run.session)
       && !latest.current.quadView && !latest.current.immersive;
@@ -85,7 +86,8 @@ export function useStudioBg3dOutputPreview(input: StudioBg3dOutputPreviewInput):
     void (async () => {
       try {
         const { captureStudioBg3dOutputPreview, studioBg3dOutputPreviewAborted } = await import("./studio-bg3d-output-preview-capture");
-        if (!current() || latest.current.sceneRef.current !== original || JSON.stringify(latest.current.viewportRef.current?.readView()) !== initialView) {
+        if (!current() || latest.current.sceneRef.current !== original || latest.current.viewportRef.current !== viewport
+          || !isStillStudioBg3dNavigationView(initialView, viewport.readView())) {
           throw studioBg3dOutputPreviewAborted();
         }
         if (unavailable(latest.current, false)) throw new Error("다른 장면 작업이 끝나면 다시 미리볼 수 있어요.");
