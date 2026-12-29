@@ -1,9 +1,6 @@
 import { resolveJosa } from "@/shared/lib/resolve-josa";
 import type { StoryDirection } from "./story-continuation";
-
-/** 도입·발견·선택은 짧게 묶어도 이어지도록 구성한다. 작가가 적은 사건은 이 예시보다 우선한다. */
-export type SceneTurn = readonly [title: string, action: string, dialogue: string, closing: string];
-type StoryThread = readonly [SceneTurn, SceneTurn, SceneTurn, SceneTurn, SceneTurn];
+import { availableSubplots, fillIntervals, matchSubplot, type SceneTurn, type StoryThread } from "./story-subplots";
 
 const korean: Record<StoryDirection, StoryThread> = {
   clue: [
@@ -179,7 +176,7 @@ export function connectStoryProp(prop: string, direction: StoryDirection, step: 
 function storyThread(direction: StoryDirection, ko: boolean, guided: boolean, clues: readonly string[]) {
   if (guided) return (ko ? bridges : englishBridges)[direction];
   if (!ko) {
-    const matches = { clue: /\bmap\b/iu, relationship: /message|phone|call/iu, reversal: /shadow/iu };
+    const matches = { clue: /\bmap\b/iu, relationship: /\b(?:messages?|(?:smart)?phones?|calls?)\b/iu, reversal: /\bshadows?\b/iu };
     return clues.some(text => matches[direction].test(text)) ? english[direction] : englishBridges[direction];
   }
   const reunited = clues.some(text => /헤어졌|헤어진|헤어지|이별|다시 만나/u.test(text));
@@ -335,20 +332,59 @@ const englishIntervals: Record<StoryDirection, readonly SceneTurn[]> = {
   ],
 };
 
-const times = [
-  ["잠시 후", "A moment later"], ["다음 날", "The next day"], ["해 질 무렵", "At dusk"], ["그날 밤", "That night"],
-  ["이튿날 아침", "The next morning"], ["한낮", "At noon"], ["날이 저물자", "As daylight fades"], ["며칠 뒤", "Several days later"],
-  ["주말 오후", "On the weekend"], ["동이 트기 전", "Before dawn"], ["비가 그친 뒤", "After the rain"], ["해가 뜰 무렵", "At sunrise"],
+const reactions = [
+  ["잠시 숨을 고르고 고개를 든다.", "takes a breath and looks up."],
+  ["눈앞의 광경을 놓치지 않으려 발걸음을 늦춘다.", "slows down to take it all in."],
+  ["무심코 뻗었던 손을 거둔다.", "pulls back an outstretched hand."],
+  ["짧게 숨을 들이쉬고 주위를 살핀다.", "inhales and glances around."],
+  ["한 걸음 앞으로 나선다.", "steps forward."],
+  ["하던 말을 멈추고 한쪽 눈썹을 치켜올린다.", "pauses in midsentence and raises an eyebrow."],
+  ["한쪽으로 살짝 몸을 기울인다.", "leans to one side."],
+  ["손바닥에 밴 땀을 옷자락에 닦는다.", "wipes sweaty palms on the hem of a shirt."],
+  ["눈을 가늘게 뜨고 한 번 더 본다.", "squints for a second look."],
+  ["어깨에 힘을 빼고 길게 숨을 내쉰다.", "breathes out, shoulders dropping."],
+  ["뒷걸음치다 발뒤꿈치에 힘을 준다.", "starts to back away, then digs in both heels."],
+  ["손끝으로 턱을 가볍게 두드린다.", "taps a finger against the chin."],
 ] as const;
 
-function intervalAt(turns: readonly SceneTurn[], index: number, ko: boolean): SceneTurn {
-  const [title, action, dialogue, end] = turns[index % turns.length]!;
-  const time = times[Math.floor(index / turns.length) - 1]?.[ko ? 0 : 1];
-  return time ? [`${time} · ${title}`, `${time}, ${action}`, dialogue, end] : [title, action, dialogue, end];
+const reactionsByCue = [
+  {
+    pattern: /소리|울린다|들린다|귓가|\b(?:sound|hears?|echoes|rings|voice|whispers?)\b/iu,
+    lines: [
+      ["고개를 돌려 소리가 난 쪽으로 귀를 기울인다.", "turns an ear toward the sound."],
+      ["입을 다물고 잠시 숨까지 죽인다.", "holds still, hardly breathing."],
+      ["한쪽 귀를 막았다가 천천히 손을 뗀다.", "covers one ear and slowly lifts the hand away."],
+      ["짧게 눈을 감고 들려온 소리를 되짚는다.", "closes both eyes to recall the sound."],
+    ],
+  },
+  {
+    pattern: /손가락|손끝|손등|손바닥|손목|\b(?:fingers?|hand|wrist|palm)\b/iu,
+    lines: [
+      ["손가락을 살짝 구부린 채 멈춘다.", "freezes with fingers half curled."],
+      ["눈길을 손끝으로 내린다.", "glances down at the fingertips."],
+      ["다른 손으로 손목을 가볍게 감싼다.", "steadies one wrist with the other hand."],
+      ["가만히 손을 들어 눈높이에 맞춘다.", "raises a hand to eye level."],
+    ],
+  },
+  {
+    pattern: /반짝|번쩍|빛이|불빛|\b(?:glow|glows|light|glint|flash|flashes)\b/iu,
+    lines: [
+      ["눈을 몇 번 깜빡이며 초점을 맞춘다.", "blinks until everything comes into focus."],
+      ["눈 위에 손을 얹어 그늘을 만든다.", "shades both eyes with one hand."],
+      ["턱을 살짝 들어 빛이 오는 쪽을 살핀다.", "tilts up toward the light."],
+      ["옆으로 반걸음 비켜서서 다시 본다.", "shifts half a step sideways for a clearer view."],
+    ],
+  },
+] as const;
+
+/** 앞 장면에 나온 소리나 빛, 손동작에 맞춰 반응한다. */
+export function sceneReaction(opening: string, position: number, ko: boolean): string {
+  const lines = reactionsByCue.find(group => group.pattern.test(opening))?.lines ?? reactions;
+  const pair = lines[position % lines.length] ?? lines[0];
+  return ko ? pair[0] : pair[1];
 }
 
-/** 이미 끝낸 화를 다시 쓰지 않고, 마지막 장면에서 다음 행동으로 이어 간다. */
-export function storyTurns(input: {
+interface StoryTurnsInput {
   readonly direction: StoryDirection;
   readonly ko: boolean;
   readonly guided: boolean;
@@ -356,37 +392,37 @@ export function storyTurns(input: {
   readonly opening: string;
   readonly count: number;
   readonly prior: readonly string[];
-}): SceneTurn[] {
+  readonly reserved: ReadonlySet<number>;
+}
+
+/** 이미 끝낸 화를 다시 쓰지 않고, 마지막 장면에서 다음 행동으로 이어 간다. */
+export function storyTurns(input: StoryTurnsInput): SceneTurn[] {
   const { direction, ko, guided, clues, opening, count, prior } = input;
-  const main = storyThread(direction, ko, guided, clues);
   const gaps = (ko ? intervals : englishIntervals)[direction];
-  const used = new Set(prior);
-  let offset = 0;
-  const nextGap = () => {
-    let turn = intervalAt(gaps, offset++, ko);
-    while (used.has(turn[1]) && offset < gaps.length * (times.length + 1)) turn = intervalAt(gaps, offset++, ko);
-    return turn;
-  };
+  const stories = availableSubplots(direction, ko);
+  const slots = Array.from<SceneTurn | undefined>({ length: count });
+  const lastCue = guided ? undefined : matchSubplot(direction, ko, [opening]);
   if (!guided) {
-    for (const [thread, first, second] of (ko ? sequels : englishSequels)[direction]) {
-      const route = [...thread, first, second];
+    const routes = (ko ? sequels : englishSequels)[direction].map(([thread, a, b]) => [...thread, a, b]);
+    for (const route of [...routes, ...stories]) {
       const current = route.findIndex(turn => turn[3] === opening);
       if (current < 0) continue;
-      const remaining = route.slice(current + 1).filter(turn => !used.has(turn[1]));
-      return Array.from({ length: count }, (_, i) => remaining[i] ?? nextGap());
+      const remaining = route.slice(current + 1).filter(turn => !prior.includes(turn[1]) && !prior.includes(turn[3]));
+      return fillIntervals(slots.map((_, i) => remaining[i]), input, gaps, stories);
     }
-    // 작가가 결말을 고친 경우에는 기존 줄거리의 첫 사건을 다시 꺼내지 않는다.
-    const recent = gaps.findIndex(turn => turn[3] === opening);
-    if (prior.length || recent >= 0) {
-      offset = recent + 1;
-      return Array.from({ length: count }, nextGap);
-    }
+    const fresh = lastCue?.every(turn => !prior.includes(turn[1]) && !prior.includes(turn[3]));
+    if ((prior.length && !fresh) || gaps.some(turn => turn[3] === opening)) return fillIntervals(slots, input, gaps, stories);
   }
 
+  const main = storyThread(direction, ko, guided, clues);
+  const fallback = (ko ? bridges : englishBridges)[direction];
+  // 끝 장면의 소품이 배경이나 줄거리 요약에 있는 단서보다 우선한다.
+  const match = lastCue ?? (!guided && main === fallback ? matchSubplot(direction, ko, clues) : undefined);
+  // 소재를 따라 쓴 세 화를 다섯 화로 늘리면 중간을 건너뛰지 않고 같은 사건을 마무리한다.
+  if (match && count <= match.length) return match.slice(0, count);
   const anchors = [[0], [0, 4], [0, 2, 4], [0, 2, 3, 4]][count - 1] ?? [0, 1, 2, 3, 4];
-  const positions = anchors.map((_, i) => count <= 5 ? i : Math.round(i * (count - 1) / 4));
-  return Array.from({ length: count }, (_, index) => {
-    const anchor = anchors[positions.indexOf(index)];
-    return anchor === undefined ? nextGap() : main[anchor] ?? main[0];
+  anchors.forEach((anchor, i) => {
+    slots[count <= 5 ? i : Math.round(i * (count - 1) / 4)] = (match ?? main)[anchor];
   });
+  return fillIntervals(slots, input, gaps, stories);
 }

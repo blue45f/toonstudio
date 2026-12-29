@@ -1,11 +1,14 @@
 import { describe, expect, it } from "vitest";
 import { createStudioStoryDevelopmentDocument, MAX_STORY_CHAPTERS } from "./story-adaptation";
+import { clueSubplots } from "./story-clue-subplots";
 import { nextChapterNumber, type StoryDirection } from "./story-continuation";
 import {
   draftEpisodeSequence, editSequenceEntry, extendEpisodeSequence, replaceSequenceEvent, reviewedEpisodes, sequenceEntryIssue,
   type EpisodeSequenceInput,
 } from "./story-episode-sequence";
 import { MAX_STORY_PANELS } from "./story-panel-count";
+import { relationshipSubplots } from "./story-relationship-subplots";
+import { reversalSubplots } from "./story-reversal-subplots";
 import { readStudioStorySceneSources } from "./studio-story-scene-source";
 import { planStudioSequence } from "../studio-shell/studio-story-plan-update";
 
@@ -162,6 +165,134 @@ describe("여러 화 전개와 대본", () => {
   it("연출 메모나 전기차를 열차 장면으로 읽지 않는다", () => {
     const rows = draftEpisodeSequence({ ...input, source: { ...source, body: "전기차를 타고 이동한다.\n효과음: 기차 소리" } });
     expect(rows[0]?.draft.body).not.toContain("승강장");
+  });
+
+  it.each([
+    ["clue", true, "장면 1 — 승강장\n지우: “네가 두고 간 나침반을 찾았어.”", "손끝의 북쪽", "서로의 북쪽"],
+    ["relationship", true, "수아: “우산은 어디 뒀어?”", "젖은 어깨", "웅덩이 건너편"],
+    ["reversal", true, "주머니 안에서 열쇠가 떨어진다.", "못 쓰는 열쇠", "눈높이"],
+    ["clue", true, "녹음기를 집어 든다.", "한쪽만 들리는 비", "내가 틀린 음"],
+    ["relationship", false, "Mia: “Did you pack your earphones?”", "Dead air", "Off script"],
+    ["clue", false, "Pat: “I brought a compass.”", "True north", "Each other’s north"],
+  ] as const)("마지막 장면의 소재를 다섯 화에 걸쳐 풀어낸다 (%s, %s, %s)", (direction, ko, body, title, ending) => {
+    const options = { ...input, direction, ko, source: { ...source, body }, defaultPanels: 12 };
+    const three = draftEpisodeSequence(options);
+    const five = draftEpisodeSequence({ ...options, count: 5 });
+    expect(three[0]?.draft.title).toContain(title);
+    expect(five[4]?.draft.title).toContain(ending);
+    expect(extendEpisodeSequence(three, 5, options)).toEqual(five);
+    const edited = editSequenceEntry(three, 0, { title: "My first", count: "7" });
+    const more = extendEpisodeSequence(edited, 5, options);
+    expect(more[0]).toBe(edited[0]);
+    expect(reviewedEpisodes(more, ko)?.map(row => row.targetCutCount)).toEqual([7, 12, 12, 12, 12]);
+  });
+
+  it("단어 일부를 소품으로 읽거나 작가의 사건과 마지막 장면에 새 줄거리를 덧붙이지 않는다", () => {
+    const nearby = draftEpisodeSequence({ ...input, direction: "relationship", source: { ...source, body: "우산동에 도착했다." } });
+    expect(nearby[0]?.draft.title).not.toContain("젖은 어깨");
+    const events = "불빛이 꺼진다.";
+    const finale = "수아: “다시 와.”";
+    const rows = draftEpisodeSequence({ ...input, source: { ...source, body: "나침반을 들었다." }, events, finale });
+    expect(rows[0]?.summary).toBe(events);
+    expect(rows.at(-1)?.draft.body.endsWith(finale)).toBe(true);
+    expect(rows.map(row => row.draft.title).join(" ")).not.toContain("손끝의 북쪽");
+  });
+
+  it("각 소재의 한국어 조사와 영어 단어를 읽고 다섯 화의 대사와 끝 장면을 순서대로 잇는다", () => {
+    const stories = { clue: clueSubplots, relationship: relationshipSubplots, reversal: reversalSubplots };
+    for (const direction of directions) {
+      const known = new Set<string>();
+      for (const story of stories[direction]) {
+        for (const cue of story.cues) {
+          expect(known.has(cue)).toBe(false);
+          known.add(cue);
+          const ko = /[가-힣]/u.test(cue);
+          const body = ko ? `정민: “여기 ${cue}도 있어.”` : `Sky: “Look at that ${cue}!”`;
+          const expected = ko ? story.ko : story.en;
+          const rows = draftEpisodeSequence({ ...input, source: { ...source, body }, ko, direction, count: 5 });
+          expect(rows.map(row => row.summary), cue).toEqual(expected.map(turn => turn[1]));
+          for (const [i, turn] of expected.entries()) {
+            const text = rows[i]?.draft.body ?? "";
+            expect(text.includes(turn[2]) && text.endsWith(turn[3]), cue).toBe(true);
+            expect(text.split("\n")[1]).toBe(expected[i - 1]?.[3] ?? body);
+          }
+        }
+      }
+    }
+  });
+
+  it("한 소품을 거듭 언급해도 앞서 발견한 같은 단서를 다시 제안하지 않는다", () => {
+    const events = "편지를 줍는다.\n\n편지를 접는다.\n\n편지를 보낸다.";
+    const rows = draftEpisodeSequence({ ...input, count: 5, events });
+    expect(rows[1]?.summary).toContain("편지를 빛에");
+    expect(rows[3]?.summary).toContain("편지 위에");
+    expect(rows[4]?.summary).toBe("편지를 보낸다.");
+  });
+
+  it("마지막 대사를 고치고 편수를 늘려도 새로 등장한 소품을 저장 후 이어 쓸 때와 똑같이 읽는다", () => {
+    const options = { ...input, direction: "relationship" as const, source: { ...source, body: "창밖을 바라본다." } };
+    const short = draftEpisodeSequence(options);
+    const body = short[2]?.draft.body.replace(/[^\n]+$/u, "수아: “우산은 어디 뒀어?”") ?? "";
+    const edited = editSequenceEntry(short, 2, { body, count: "15" });
+    const five = extendEpisodeSequence(edited, 5, options);
+    const reopened = draftEpisodeSequence({ ...options, source: { ...options.source, body, number: 12 }, count: 2 });
+    expect(five[2]).toBe(edited[2]);
+    expect(five[3]?.draft.title).toContain("젖은 어깨");
+    expect(five.slice(3).map(row => row.summary)).toEqual(reopened.map(row => row.summary));
+  });
+
+  it.each([14, 100])("%i편의 사건을 직접 적으면 빈칸 전용 줄거리가 작가의 대사와 결말에 끼어들지 않는다", count => {
+    const events = Array.from({ length: count }, (_, i) => `${i + 1}번째 역에 기차가 멈춘다.`);
+    const options = { ...input, count, events: events.join("\n"), source: { ...source, body: "열차가 들어온다." } };
+    const rows = draftEpisodeSequence(options);
+    expect(rows.map(row => row.summary)).toEqual(events);
+    expect(rows.map(row => row.draft.body).join("\n")).not.toMatch(/저 손가락은 누구|사진을 옆으로|나침반|태엽 새|파란 실/u);
+  });
+
+  it.each([
+    ["문이 닫히는 소리가 들린다.", "귀를 기울인다."],
+    ["손가락이 떨린다.", "손가락을 살짝 구부린 채 멈춘다."],
+    ["불빛이 반짝인다.", "초점을 맞춘다."],
+  ])("앞 화의 끝 장면에 맞게 첫 반응을 잡는다 (%s)", (body, reaction) => {
+    const [row] = draftEpisodeSequence({ ...input, source: { ...source, body } });
+    expect(row?.draft.body.split("\n")[2]).toContain(reaction);
+  });
+
+  it("긴 기획에서 빈 두 화만 골라 작은 사건을 마무리하고 지정한 기획과 사건의 순서를 보존한다", () => {
+    const proposal = { title: "작가의 선택", episodeId: "season", body: "장면 1 — 터널\n혜수: “둘만 들어가자.”", targetCutCount: 7 };
+    const planned = new Map([[12, proposal]]);
+    const events = "기차가 떠난다.\n\n\n\n터널이 닫힌다.";
+    const rows = draftEpisodeSequence({ ...input, count: 20, source: { ...source, body: "내일 떠날 채비를 한다." }, events, planned });
+    expect(rows[1]?.draft.title).toContain("접힌 어깨");
+    expect(rows[2]?.draft.title).toContain("어깨가 벌어지면");
+    expect(rows[3]?.draft).toBe(proposal);
+    expect(rows[3]?.count).toBe("7");
+    expect(rows[4]?.summary).toBe("터널이 닫힌다.");
+    expect(rows[4]?.draft.body).toContain("혜수: “둘만 들어가자.”");
+    expect(new Set(rows.map(row => row.draft.body.split("\n").at(-1))).size).toBe(rows.length);
+  });
+
+  it.each(directions)("장편에서도 같은 대사와 끝 장면을 시간대만 바꿔 되풀이하지 않는다 (%s)", direction => {
+    for (const ko of [true, false]) {
+      const options = { ...input, direction, ko, source: { ...source, body: ko ? "창밖을 바라본다." : "A face at the window." } };
+      const short = draftEpisodeSequence(options);
+      const five = extendEpisodeSequence(short, 5, options);
+      const long = extendEpisodeSequence(five, 50, options);
+      const grown = extendEpisodeSequence(long, MAX_STORY_CHAPTERS, options);
+      expect(grown.slice(0, 5)).toEqual(five);
+      expect(grown.slice(5, 50)).toEqual(long.slice(5));
+      for (const rows of [draftEpisodeSequence({ ...options, count: 20 }),
+        draftEpisodeSequence({ ...options, count: MAX_STORY_CHAPTERS }), grown]) {
+        const scripts = rows.map(row => readStudioStorySceneSources(row.draft.body).scenes);
+        const endings = scripts.map(scenes => scenes[2]?.text);
+        const lines = scripts.map(scenes => scenes[1]?.text.split("\n").at(-1));
+        expect(new Set(endings).size).toBe(rows.length);
+        expect(new Set(lines).size).toBe(rows.length);
+        expect(new Set(rows.map(row => row.summary)).size).toBe(rows.length);
+        expect(scripts.slice(1).every((scenes, i) => scenes[0]?.text.split("\n")[0] === endings[i])).toBe(true);
+        if (!ko) expect(rows.some(row => /[가-힣]/u.test(row.draft.body))).toBe(false);
+      }
+    }
   });
 
   it("한 컷짜리 대본은 앞 화의 마지막 대사만 바꿔도 목차에 적은 핵심 사건을 지킨다", () => {
