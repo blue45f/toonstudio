@@ -18,6 +18,7 @@ const CORE_NAV_GLYPH_IDS = [
   "home", "make", "studio", "explore", "market", "community", "learn",
   "virtual-studio", "production", "publish", "all-menu", "rest", "personal",
   "library", "comic", "shaper", "bg3d", "studio-assets", "workspace-team",
+  "motion", "brush", "write", "animation", "palette",
 ] as const;
 
 afterEach(cleanup);
@@ -32,7 +33,7 @@ describe("SpectrumNavIcon & 공용 내비 다층 컬러 SVG 아이콘 계약", (
     }
   });
 
-  it("핵심 19개 내비 커스텀 글리프가 3계층(wash·secondary·primary) 고유 SVG로 렌더되고 img는 0개다", () => {
+  it("핵심 24개 내비 커스텀 글리프가 3계층(wash·secondary·primary) 고유 SVG로 렌더되고 img는 0개다", () => {
     const outlines = new Set<string>();
     for (const id of CORE_NAV_GLYPH_IDS) {
       const { container, unmount } = render(
@@ -51,6 +52,13 @@ describe("SpectrumNavIcon & 공용 내비 다층 컬러 SVG 아이콘 계약", (
       unmount();
     }
     expect(outlines.size).toBe(CORE_NAV_GLYPH_IDS.length);
+  });
+
+  it("작은 버튼 틀의 크기와 안쪽 그림의 비율을 각각 한 번만 적용한다", () => {
+    const css = readRelative("./spectrum-nav-icon.css");
+    expect(css).toContain("inline-size: var(--spectrum-duotone-box)");
+    expect(css).toContain("block-size: var(--spectrum-duotone-box)");
+    expect(css).not.toContain("radial-gradient");
   });
 
   it("bare 모드는 래퍼 span 없이 SVG만 직접 반환해 레일·모바일 유틸 계약을 유지한다", () => {

@@ -1,15 +1,6 @@
 import { canonicalSitePath } from "@/shared/lib/site-route-authority";
 
-import {
-  resolveCreationJourneyGroupIdForPath,
-  type CreationJourneyGroupId,
-} from "../creation-journey-groups";
 import { isSeriesManagementPath } from "../site-series-path";
-
-/** 경로가 속한 3대 창작 여정 그룹(그리기 · 연재/팀 · 소재/배움)을 돌려준다. */
-export function workspaceNavigationJourneyGroup(pathname: string): CreationJourneyGroupId | null {
-  return resolveCreationJourneyGroupIdForPath(pathname);
-}
 
 /** 한 화면에서 현재 목적지를 나타내는 항목은 하나만 남긴다. */
 export function workspaceNavigationActiveId(pathname: string): string | null {

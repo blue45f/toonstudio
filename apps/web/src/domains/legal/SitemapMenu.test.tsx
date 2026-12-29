@@ -95,6 +95,15 @@ describe("모바일 목적별 메뉴", () => {
     },
   );
 
+  it("전부 보기를 고른 뒤에는 추가로 펼치지 않아도 원고 도구가 보인다", () => {
+    renderMenu("/sitemap/create");
+    const brush = document.querySelector('a[href="/studio/brushes"]');
+    const tools = brush?.closest("details");
+    expect(tools?.open).toBe(true);
+    fireEvent.click(tools!.querySelector("summary")!);
+    expect(tools?.open).toBe(false);
+  });
+
   it("구 섹션 별칭 /sitemap/rest와 /sitemap/personal도 404 없이 하위 호환으로 연다", () => {
     const restView = renderMenu("/sitemap/rest");
     expect(screen.getByRole("heading", { level: 1, name: "커뮤니티 · 쉬어가기" })).toBeTruthy();

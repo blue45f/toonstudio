@@ -11,6 +11,7 @@ import {
   siteNavigationText,
   type SiteNavigationItem,
 } from "../site-navigation";
+import { resolveCreationJourneyGroupIdForPath } from "../creation-journey-groups";
 import { SpectrumNavIcon } from "../icons/SpectrumNavIcon";
 import { resolveSpectrumNavDomain } from "../icons/spectrum-nav-domain";
 import { SITE_MOBILE_BOTTOM_TABS, siteMobileBottomTabIdForPath, siteMobileTabJourneyGroupId, useSiteTabInputModality } from "../site-header-mobile-tabs";
@@ -20,7 +21,6 @@ import {
   workspaceNavigationActiveId,
   workspaceNavigationContext,
   workspaceNavigationHref,
-  workspaceNavigationJourneyGroup,
   type WorkspaceNavigationContext,
 } from "./workspace-navigation-model";
 
@@ -147,7 +147,7 @@ export function WorkspaceNavigation({ activeId, studioHref, teamHref, context, o
   const railRef = useRef<HTMLDivElement>(null);
   const navigationContext = context ?? workspaceNavigationContext(pathname, search);
   const currentJourney = resolveShellJourneySummary(pathname);
-  const currentJourneyGroupId = workspaceNavigationJourneyGroup(pathname);
+  const currentJourneyGroupId = resolveCreationJourneyGroupIdForPath(pathname);
   const selected = activeId ?? workspaceNavigationActiveId(pathname);
   const mobileTabs = useMediaQuery("(max-width: 767px)");
   const betaNotice = useSiteBetaNoticeRequest();
@@ -184,7 +184,7 @@ export function WorkspaceNavigation({ activeId, studioHref, teamHref, context, o
           const entryRole = resolveShellJourneySummary(item.href);
           const entryJourneyGroupId = mobileTabs
             ? siteMobileTabJourneyGroupId(item.id)
-            : workspaceNavigationJourneyGroup(item.href);
+            : resolveCreationJourneyGroupIdForPath(item.href);
           const entryTitle = siteNavigationText(item.description, locale);
           const href = item.id === "workspace-home"
             ? studioHref ?? workspaceNavigationHref(item.href, navigationContext)

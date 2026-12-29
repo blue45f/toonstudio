@@ -81,6 +81,11 @@ export function useMobilePanelSwipe(options: UseMobilePanelSwipeOptions): {
   const onPointerDown = useCallback<PointerEventHandler<HTMLElement>>(
     (event) => {
       if (disabled || !event.isPrimary || event.button > 0) return;
+      // 손잡이가 버튼인 경우는 허용하되, 머리글 안의 닫기·도움말이 받을 클릭은 가로채지 않는다.
+      const control = event.target instanceof Element
+        ? event.target.closest("a[href], button, input, select, textarea, summary, [role=button], [role=link]")
+        : null;
+      if (control && control !== event.currentTarget && event.currentTarget.contains(control)) return;
       dragRef.current = {
         pointerId: event.pointerId,
         startY: event.clientY,

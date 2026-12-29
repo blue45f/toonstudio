@@ -1,19 +1,11 @@
 import {
   ArrowLeft,
   ArrowRight,
-  BookOpen,
   ChevronDown,
   ChevronRight,
-  Compass,
-  LayoutGrid,
-  Mountain,
-  Palette,
   Search,
-  Send,
   UserRound,
-  Users,
   X,
-  type LucideIcon,
 } from "lucide-react";
 import { useLayoutEffect, useMemo, useRef, useState, type FocusEvent, type KeyboardEvent, type ReactNode } from "react";
 import { useLocation } from "react-router-dom";
@@ -27,29 +19,19 @@ import {
   SITE_UTILITY_NAVIGATION,
   resolveNavigationGroupsFor,
   siteNavigationText,
-  type SiteNavigationGroup,
   type SiteNavigationItem,
   type SiteNavigationLocale,
 } from "./site-navigation";
 import { SpectrumNavIcon } from "./icons/SpectrumNavIcon";
-import { PictureGrid, PictureTile } from "./scene/PictureTile";
-import type { SceneId } from "./scene/scene-media";
+import { PictureGrid } from "./scene/PictureTile";
+import { rememberMenuItem, type SiteMenuReturn } from "./site-menu-return";
+import { SitePurposeGraphic, SiteTaskTile } from "./SiteTaskTile";
 import { EXTRA_SITE_MENU_DESTINATIONS, searchSiteMenu } from "./site-menu-search";
 import "./site-menu.css";
 import "./site-menu-progressive.css";
 
 const INITIAL_SEARCH_RESULTS = 5;
 const PERSONAL_GROUP_ID = "personal";
-
-/** 타일에는 그림이 말하지 못한 것만 짧게 적는다. 정식 이름과 설명은 화면 읽기와 안쪽 화면이 맡는다. */
-const GROUP_TILES: Readonly<Record<string, { readonly ko: string; readonly en: string; readonly scene: SceneId }>> = {
-  create: { ko: "원고", en: "Draw", scene: "draw" },
-  stage3d: { ko: "3D", en: "3D", scene: "figure" },
-  publish: { ko: "연재", en: "Publish", scene: "wall" },
-  grow: { ko: "소재", en: "Assets", scene: "cabinet" },
-  discover: { ko: "작품", en: "Read", scene: "shelf" },
-  connect: { ko: "커뮤니티", en: "Community", scene: "together" },
-};
 
 const SEARCH_PROMPTS = [
   ["콘티 쓰기", "Storyboard"], ["말풍선", "Speech bubble"], ["브러시", "Brush"], ["마감", "Deadline"], ["내보내기", "Export"],
@@ -70,15 +52,6 @@ const EXTRA_DESTINATIONS_BY_GROUP = (() => {
   return grouped;
 })();
 
-const TASK_PICTOGRAMS: Readonly<Partial<Record<string, LucideIcon>>> = {
-  create: Palette,
-  stage3d: Mountain,
-  publish: Send,
-  grow: BookOpen,
-  discover: Compass,
-  connect: Users,
-};
-
 const GROUP_SPECTRUM_DOMAINS: Readonly<Partial<Record<string, "draw" | "3d" | "character" | "market" | "collab">>> = {
   create: "draw",
   stage3d: "3d",
@@ -88,56 +61,9 @@ const GROUP_SPECTRUM_DOMAINS: Readonly<Partial<Record<string, "draw" | "3d" | "c
   connect: "collab",
 };
 
-const GROUP_ATELIER_JEWEL_ICONS: Readonly<Partial<Record<string, string>>> = {
-  discover: "/brand/atelier-scenes/icon-nav-discover-cuts.webp",
-  grow: "/brand/atelier-scenes/icon-nav-learn-collab.webp",
-};
-
-/** 전체 메뉴와 사이트맵은 목적별 다층 컬러 아이콘과 분류를 공유한다. */
-export function SitePurposeGraphic({ group }: { readonly group: SiteNavigationGroup }) {
-  const Icon = TASK_PICTOGRAMS[group.id] ?? LayoutGrid;
-  const spectrumDomain = GROUP_SPECTRUM_DOMAINS[group.id];
-  const jewelIconSrc = GROUP_ATELIER_JEWEL_ICONS[group.id];
-  const [failedSrc, setFailedSrc] = useState<string | null>(null);
-
-  if (jewelIconSrc && failedSrc !== jewelIconSrc) {
-    return (
-      <span
-        className="spectrum-duotone-icon spectrum-nav-badge site-purpose-graphic overflow-hidden"
-        data-spectrum-domain={spectrumDomain}
-        data-icon-scale="md"
-        aria-hidden="true"
-      >
-        <img
-          src={jewelIconSrc}
-          alt=""
-          aria-hidden="true"
-          width={32}
-          height={32}
-          loading="lazy"
-          decoding="async"
-          onError={() => setFailedSrc(jewelIconSrc)}
-          className="h-full w-full object-cover"
-        />
-      </span>
-    );
-  }
-
-  return (
-    <SpectrumNavIcon
-      id={group.id === "stage3d" ? "bg3d" : group.id}
-      fallbackIcon={Icon}
-      domain={spectrumDomain}
-      size={20}
-      strokeWidth={1.65}
-      badge
-      badgeClassName="site-purpose-graphic"
-    />
-  );
-}
-
 /** 첫 화면은 찾기와 그림 타일, 아래 줄뿐이다. 타일을 고르면 같은 판에서 그 묶음의 바로가기로 바뀐다. */
 export function SiteMenuDestinations({
+  returnTo,
   locale,
   currentGroupId,
   isActive,
@@ -146,8 +72,10 @@ export function SiteMenuDestinations({
   reservedDestinationHrefs = [],
   lead,
   personalEnd,
+  related,
   children,
 }: {
+  readonly returnTo?: SiteMenuReturn | null;
   readonly locale: SiteNavigationLocale;
   readonly currentGroupId: string | null;
   readonly isActive: (href: string, exact?: boolean) => boolean;
@@ -158,18 +86,23 @@ export function SiteMenuDestinations({
   readonly lead?: ReactNode;
   /** '내 공간' 바로가기 끝에 오는 한 칸(앱 설치). */
   readonly personalEnd?: ReactNode;
+  readonly related?: ReactNode;
   readonly children?: ReactNode;
 }) {
   const bt = useBilingual("site-menu-destinations");
   const location = useLocation();
   const activePathname = currentPathname ?? location.pathname;
   const contextualGroupId = activePathname === "/" ? null : currentGroupId;
-  const [openGroupId, setOpenGroupId] = useState<string | null>(null);
+  const [openGroupId, setOpenGroupId] = useState<string | null>(() => {
+    const group = returnTo?.group;
+    return !returnTo?.query && (group === PERSONAL_GROUP_ID || resolveNavigationGroupsFor().some((entry) => entry.id === group))
+      ? group ?? null : null;
+  });
   const [searchFocused, setSearchFocused] = useState(false);
   const stage = useRef<HTMLDivElement>(null);
   const returnGroupId = useRef<string | null>(null);
-  const [query, setQuery] = useState("");
-  const [showAllResults, setShowAllResults] = useState(false);
+  const [query, setQuery] = useState(returnTo?.query ?? "");
+  const [showAllResults, setShowAllResults] = useState(returnTo?.expanded ?? false);
   const ime = usePaletteImeGuard();
   const searchInput = useRef<HTMLInputElement>(null);
   const resultList = useRef<HTMLDivElement>(null);
@@ -229,10 +162,24 @@ export function SiteMenuDestinations({
       currentDirect = item;
     }
   }
+  const pendingReturn = useRef(returnTo);
   // 안으로 들어가면 뒤로 단추에, 나오면 누른 타일에 초점을 둔다.
   useLayoutEffect(() => {
     const container = stage.current;
     if (!container) return;
+    const selection = pendingReturn.current;
+    pendingReturn.current = null;
+    if (selection) {
+      const link = Array.from(container.querySelectorAll<HTMLAnchorElement>("a[data-menu-item]"))
+        .find((target) => target.dataset.menuItem === selection.itemId && !target.closest("[hidden], [inert]"));
+      const panel = container.closest<HTMLElement>("[data-site-menu-panel]");
+      if (link && panel) {
+        panel.scrollTop = selection.top;
+        link.focus({ preventScroll: true });
+        link.scrollIntoView?.({ block: "nearest" });
+        return;
+      }
+    }
     if (openGroupId) {
       container.querySelector<HTMLElement>("[data-menu-group]:not([hidden]) [data-site-menu-back]")?.focus();
     } else if (returnGroupId.current) {
@@ -275,10 +222,16 @@ export function SiteMenuDestinations({
       : index + (event.key === "ArrowDown" ? 1 : -1);
     (links[nextIndex] ?? input)?.focus();
   };
+  const itemReturn = (itemId: string) => ({
+    "data-menu-item": itemId,
+    onClick: (event: React.MouseEvent<HTMLAnchorElement>) => rememberMenuItem(event, {
+      itemId, group: openGroupId, query, expanded: showAllResults,
+    }),
+  });
   const renderResult = (item: (typeof results)[number]) => {
     const Icon = item.icon;
     return <li key={item.id}>
-      <Link href={item.href} aria-label={siteNavigationText(item.label, locale)} onKeyDown={navigateResults} aria-current={currentResult === item ? "page" : undefined}>
+      <Link {...itemReturn(item.id)} href={item.href} aria-label={siteNavigationText(item.label, locale)} onKeyDown={navigateResults} aria-current={currentResult === item ? "page" : undefined}>
         <SpectrumNavIcon id={item.id} href={item.href} fallbackIcon={Icon} size={18} strokeWidth={1.7} badge scale="sm" />
         <span><strong>{siteNavigationText(item.label, locale)}</strong><small>{siteNavigationText(item.description, locale)}</small></span>
         <ChevronRight size={16} aria-hidden="true" />
@@ -292,6 +245,7 @@ export function SiteMenuDestinations({
         const itemLabel = siteNavigationText(item.label, locale);
         return <li key={item.id}>
           <Link
+            {...itemReturn(item.id)}
             href={item.href}
             aria-label={itemLabel}
             aria-current={item === currentDirect ? "page" : undefined}
@@ -381,18 +335,9 @@ export function SiteMenuDestinations({
           </div>}
         </> : <PictureGrid className="site-menu-tiles" label={bt("목적별 메뉴", "Menus by task")}>
           {destinationGroups.map((group) => {
-            const tile = GROUP_TILES[group.id];
             const current = group.id === contextualGroupId;
-            const label = siteNavigationText(group.label, locale);
-            const description = siteNavigationText(group.description, locale);
             return <div key={group.id} className="site-menu-tile" data-menu-opener={group.id} aria-current={current ? "true" : undefined}>
-              <PictureTile
-                label={tile ? bt(tile.ko, tile.en) : label}
-                scene={tile?.scene ?? "map"}
-                ratio="wide"
-                description={`${current ? `${bt("지금 여기", "You are here")}. ` : ""}${label}. ${description}`}
-                onSelect={() => setOpenGroupId(group.id)}
-              />
+              <SiteTaskTile group={group} locale={locale} current={current} onSelect={() => setOpenGroupId(group.id)} />
             </div>;
           })}
         </PictureGrid>}
@@ -422,6 +367,7 @@ export function SiteMenuDestinations({
         </div> : null}
         {children}
       </div>}
+      {!searching && related}
     </div>
     {searching ? null : destinationGroups.map((group) => {
       const label = siteNavigationText(group.label, locale);
@@ -435,9 +381,9 @@ export function SiteMenuDestinations({
         aria-labelledby={`${menuId}-title-${group.id}`}
         hidden={openGroupId !== group.id}
       >
-        {renderGroupHead(group.id, label, <SitePurposeGraphic group={group} />)}
+        {renderGroupHead(group.id, label, <SitePurposeGraphic group={group} spectrumDomain={GROUP_SPECTRUM_DOMAINS[group.id]} />)}
         {renderShortcuts(group.directItems, label)}
-        <Link href={`/sitemap/${group.id}`} className="site-menu-group__all">
+        <Link {...itemReturn(`group-${group.id}`)} href={`/sitemap/${group.id}`} className="site-menu-group__all">
           {bt("전부 보기", "See all")}<ArrowRight size={16} aria-hidden="true" />
         </Link>
       </section>;

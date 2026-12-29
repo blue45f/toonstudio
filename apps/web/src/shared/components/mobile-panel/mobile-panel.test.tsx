@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { GestureHint } from "./GestureHint";
 import { MobileBottomSheet } from "./MobileBottomSheet";
+import { useMobilePanelSwipe } from "./use-mobile-panel-swipe";
 import {
   collapseMobilePanelSnap,
   decideMobilePanelSwipe,
@@ -20,6 +21,33 @@ afterEach(() => {
 });
 
 describe("모바일 패널 스와이프 판정", () => {
+  it("헤더 여백은 끌 수 있고 그 안의 링크와 닫기 아이콘은 직접 누를 수 있다", () => {
+    const dismiss = vi.fn();
+    const capture = vi.fn();
+    function SwipableHeader() {
+      const swipe = useMobilePanelSwipe({ snap: "full", dismissOnly: true, onDismiss: dismiss });
+      return <header {...swipe.handlers}>
+        <span>전체 메뉴</span>
+        <a href="/help">도움말</a>
+        <button type="button"><svg data-testid="close-icon" /></button>
+      </header>;
+    }
+    render(<SwipableHeader />);
+    const header = screen.getByRole("banner");
+    header.setPointerCapture = capture;
+    const drag = (target: Element) => {
+      fireEvent.pointerDown(target, { pointerId: 1, clientY: 20, isPrimary: true, button: 0 });
+      fireEvent.pointerUp(target, { pointerId: 1, clientY: 180, isPrimary: true, button: 0 });
+    };
+    drag(screen.getByTestId("close-icon"));
+    drag(screen.getByRole("link"));
+    expect(capture).not.toHaveBeenCalled();
+    expect(dismiss).not.toHaveBeenCalled();
+    drag(screen.getByText("전체 메뉴"));
+    expect(capture).toHaveBeenCalledTimes(1);
+    expect(dismiss).toHaveBeenCalledTimes(1);
+  });
+
   it("거리나 속도 중 하나만 넘어도 확정한다", () => {
     expect(decideMobilePanelSwipe({ deltaY: 90, velocityY: 0.1, snap: "medium" })).toBe("collapse");
     expect(decideMobilePanelSwipe({ deltaY: 30, velocityY: 0.8, snap: "medium" })).toBe("collapse");
