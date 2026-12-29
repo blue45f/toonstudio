@@ -7,6 +7,27 @@ import { readStudioBg3dEditorBindings } from "./studio-bg3d-editor-bindings";
 import * as R from "./studio-bg3d-editor-runtime-bindings";
 import type { StudioBg3dBabylonDiagnosticBackend, StudioBg3dRuntimeAdapter, StudioWebXrMode } from "./studio-bg3d-editor-runtime-bindings";
 
+function withCloneIds(previous: Set<string>, ids: readonly string[], include: boolean): Set<string> {
+  let next = previous;
+  for (const id of ids) {
+    if (next.has(id) === include) continue;
+    if (next === previous) next = new Set(previous);
+    if (include) next.add(id);
+    else next.delete(id);
+  }
+  return next;
+}
+
+/** 복제본 교체와 재질 준비가 같은 상태를 알려도 값이 바뀐 집합만 갱신한다. */
+export function createStudioBg3dCloneStatusUpdater(
+  { setReadyCloneIds, setFailedCloneIds }: Pick<StudioBg3dEditorHostBag, "setReadyCloneIds" | "setFailedCloneIds">,
+): StudioBg3dEditorHostBag["updateModelCloneStatuses"] {
+  return (ids, status) => {
+    setReadyCloneIds(previous => withCloneIds(previous, ids, status === "ready"));
+    setFailedCloneIds(previous => withCloneIds(previous, ids, status === "failed"));
+  };
+}
+
 export function attachStudioBg3dEditorMiscHost(h: StudioBg3dEditorHostBag) {
   const {
     flushSync, STUDIO_BG3D_ARTIFACT_CAPTURE_VERSION, STUDIO_BG3D_BEAUTY_RGBA8_PROFILE,
@@ -188,28 +209,7 @@ export function attachStudioBg3dEditorMiscHost(h: StudioBg3dEditorHostBag) {
     });
   };
   h.selectSceneEntity = selectSceneEntity;
-  const updateModelCloneStatuses = (
-    ids: readonly string[],
-    status: "pending" | "ready" | "failed",
-  ) => {
-    setReadyCloneIds((previous: ReadonlySet<string>) => {
-      const next = new Set(previous);
-      for (const id of ids) {
-        if (status === "ready") next.add(id);
-        else next.delete(id);
-      }
-      return next;
-    });
-    setFailedCloneIds((previous: ReadonlySet<string>) => {
-      const next = new Set(previous);
-      for (const id of ids) {
-        if (status === "failed") next.add(id);
-        else next.delete(id);
-      }
-      return next;
-    });
-  };
-  h.updateModelCloneStatuses = updateModelCloneStatuses;
+  h.updateModelCloneStatuses = createStudioBg3dCloneStatusUpdater({ setReadyCloneIds, setFailedCloneIds });
   const startStudioBg3dWebXr = (mode: StudioWebXrMode) => {
     const controller = webXrControllerRef.current;
     if (!controller || webXrDisabledReason || immersiveTransitionActive) return;

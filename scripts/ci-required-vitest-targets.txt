@@ -465,6 +465,7 @@ apps/web/src/domains/creator/bg3d/studio-bg3d-dolly-zoom-input.test.ts
 apps/web/src/domains/creator/bg3d/studio-bg3d-dolly-zoom.test.ts
 apps/web/src/domains/creator/bg3d/studio-bg3d-draft-session.test.ts
 apps/web/src/domains/creator/bg3d/studio-bg3d-editor-metric-placement.test.ts
+apps/web/src/domains/creator/bg3d/studio-bg3d-editor-misc-host.test.ts
 apps/web/src/domains/creator/bg3d/studio-bg3d-editor-model-import-actions.ai-use.test.ts
 apps/web/src/domains/creator/bg3d/studio-bg3d-editor-model-import-actions.delete.test.ts
 apps/web/src/domains/creator/bg3d/studio-bg3d-editor-model-import-actions.mascot-pair.test.ts
