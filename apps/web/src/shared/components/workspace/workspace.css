@@ -11,7 +11,7 @@
 :where(.workspace-shell,.workspace-inspector) :where(button){cursor:pointer}
 }
 .workspace-shell :is(a,button,select):focus-visible,.workspace-inspector :is(a,button,select):focus-visible{outline:2px solid var(--color-accent);outline-offset:3px}
-.workspace-shell :is(button,select):disabled{opacity:.6;cursor:not-allowed}
+.workspace-shell :is(button,select):disabled{background-color:var(--color-raised);color:var(--color-disabled-fg);opacity:1;cursor:not-allowed}
 .workspace-topbar{grid-area:top;display:flex;align-items:center;gap:28px;min-width:0;padding:8px 24px;border-bottom:1px solid var(--color-line);background:var(--color-panel)}
 .workspace-brand{display:flex;align-items:center;gap:10px;flex:none;font-size:16px;letter-spacing:-.03em;min-height:44px}
 .workspace-brand>span{display:grid;place-items:center;width:32px;height:32px;border-radius:9px;background:var(--color-accent);color:var(--color-on-accent);font-weight:800}

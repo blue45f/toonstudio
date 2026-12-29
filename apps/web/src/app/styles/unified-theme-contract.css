@@ -278,11 +278,11 @@ h1[data-type-variant="editorial"] {
 .route-stage[data-theme-contract="unified"] :where(a, button, input, select, textarea) {
   accent-color: var(--color-accent);
 }
-.route-stage[data-theme-contract="unified"] :where(.bg-accent) {
+.route-stage[data-theme-contract="unified"] :where(.bg-accent:not(:disabled)) {
   background-color: var(--color-accent) !important;
   color: var(--color-on-accent) !important;
 }
-.route-stage[data-theme-contract="unified"] :where(.text-on-accent, .text-on-accent\/80) {
+.route-stage[data-theme-contract="unified"] :where(.text-on-accent, .text-on-accent\/80):where(:not(:disabled)) {
   color: var(--color-on-accent) !important;
 }
 

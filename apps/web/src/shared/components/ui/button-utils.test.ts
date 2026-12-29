@@ -27,6 +27,14 @@ describe("buttonClass touch targets", () => {
     expect(large).not.toContain("pointer-coarse:h-11");
   });
 
+  it("아직 누를 수 없는 기본 버튼은 글자를 흐리지 않고 바탕색으로 구분한다", () => {
+    const classes = buttonClass().split(/\s+/u);
+    expect(classes).toEqual(expect.arrayContaining([
+      "disabled:pointer-events-none", "disabled:bg-raised", "disabled:text-(--color-disabled-fg)", "disabled:opacity-100",
+    ]));
+    expect(classes).not.toContain("disabled:opacity-45");
+  });
+
   it("keeps quiet labels on the primary foreground token across signature themes", () => {
     const classes = buttonClass({ variant: "quiet", size: "sm" }).split(/\s+/u);
     expect(classes).toContain("text-fg");

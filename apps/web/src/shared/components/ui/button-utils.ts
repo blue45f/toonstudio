@@ -8,7 +8,7 @@ const base =
 
 const variants: Record<Variant, string> = {
   solid:
-    "bg-accent text-on-accent hover:bg-accent-2",
+    "bg-accent text-on-accent hover:bg-accent-2 disabled:bg-raised disabled:text-(--color-disabled-fg) disabled:opacity-100",
   outline:
     "border border-line-strong text-fg hover:border-accent hover:bg-accent-soft/80 hover:text-accent active:text-on-accent active:bg-accent",
   ghost: "text-fg hover:bg-raised hover:text-fg",
