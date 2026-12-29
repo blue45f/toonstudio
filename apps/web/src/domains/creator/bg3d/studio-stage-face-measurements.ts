@@ -4,6 +4,7 @@ import type { WebtoonStageActor } from "./studio-stage-webtoon-scenes";
 /** 머리뼈 기준 정면에서 잰 mm 단위 기준점. 앞머리에 가린 쪽은 변위를 0으로 제한한다. */
 type FaceFit = {
   readonly lipShade?: number;
+  readonly recessedEyes?: readonly [leftX: number, leftY: number, rightX: number, rightY: number];
   readonly lip: readonly [centerX: number, centerY: number, halfWidth: number, front: number, gain: number];
   readonly brow: readonly [leftX: number, leftY: number, rightX: number, rightY: number,
     height: number, width: number, depthLimit: number, leftGain: number, rightGain: number];
@@ -24,7 +25,7 @@ const fits = {
   hyeonju: { lipShade: 0.41, lip: [-4, 4, 27, 100, 1], brow: [-29, 105, 16, 106, 11, 33, 131, 2.25, 2.25], counts: [50986, 28830] },
   harim: { lipShade: 0.28, lip: [-8, 13, 28, 97, 1], brow: [-45, 106, 13, 108, 17, 33, 116, 0, 1.15], counts: [53094, 30936] },
   "chaeon-ink": { lip: [1, -5, 27, 127, 0.6], brow: [-19, 87, 31, 88, 13, 26, 121, 1.5, 0], counts: [51830, 29816] },
-  "kyohan-ink": { lipShade: 0.3, lip: [-10, -33, 28, 90, 1], brow: [-36, 66, 13, 66, 6, 23, 121, 0, 0], counts: [55187, 32652] },
+  "kyohan-ink": { recessedEyes: [-49, 38.8, 35.9, 37.1], lipShade: 0.3, lip: [-10, -33, 28, 90, 1], brow: [-36, 66, 13, 66, 6, 23, 121, 0, 0], counts: [55187, 32652] },
   hyeon: { lip: [-3, -24, 25, 77, 1], brow: [-15, 43, 11, 43, 6, 12, 97, 0, 0], counts: [54910, 31852] },
   sian: { lip: [-4, -13, 20, 75, 0.9], brow: [-19, 52, 10, 53, 5, 19, 84, 0, 1.2], counts: [58449, 34443] },
   dahye: { lip: [-2, -39, 18, 72, 0.88], brow: [-18, 29, 11, 29, 7, 18, 90, 1.05, 1.2], counts: [55387, 32857] },

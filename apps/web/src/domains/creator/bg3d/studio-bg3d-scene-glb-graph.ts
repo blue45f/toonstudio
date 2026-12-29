@@ -1,6 +1,8 @@
 import { applyStudioBg3dMaterialUvTransform } from "./studio-bg3d-material-uv-runtime";
 /** 현재 표시 장면을 cache 소유 자원과 분리된 Three 그래프로 옮긴다. */
 import * as THREE from "three";
+import { attachStageDisplayDetails } from "./studio-stage-display-details";
+import { collectArcadeAtlasExportMarkers } from "./studio-arcade-panel";
 import { attachStageConeStand, shouldShowStageConeStand } from "./studio-stage-cone-stand";
 import { createStudioBg3dSkpInteractionController } from "./studio-bg3d-skp-interaction-runtime";
 import { createStudioBg3dEditableThreeClone } from "../workspace/background-3d-model";
@@ -104,8 +106,10 @@ function detachGeometryAndMetadata(root: THREE.Object3D, disposals: (() => void)
     return extras && typeof extras === "object" && STUDIO_BG3D_PRIMITIVE_EDIT_MATERIAL_KEY in extras
       && readStudioBg3dPrimitiveEditDepthBias(extras[STUDIO_BG3D_PRIMITIVE_EDIT_MATERIAL_KEY]) !== null;
   });
+  // 조상 extras가 지워지기 전에 실제 기본 판을 확인한다. 시각적 UV 표식만 판에 옮긴다.
+  const arcadeAtlasMarkers = collectArcadeAtlasExportMarkers(root);
   root.traverse((object) => {
-    object.userData = {};
+    object.userData = arcadeAtlasMarkers.get(object) ?? {};
     if (!(object instanceof THREE.Mesh || object instanceof THREE.Line || object instanceof THREE.Points)) return;
     const original: THREE.BufferGeometry = object.geometry;
     let copied = geometries.get(original);
@@ -209,6 +213,9 @@ export async function buildStudioBg3dSceneGlbGraph(input: StudioBg3dSceneGlbGrap
       detachGeometryAndMetadata(clone.root, disposals, metadata, node.id, input.metalRoughPacking);
       normalizeOrBakeMeshUvs(clone.root, node.id, disposals, signal, input.metalRoughPacking);
       clone.root.traverse((object) => { if (object instanceof THREE.Mesh) { object.castShadow = node.castsShadow; object.receiveShadow = node.receivesShadow; } });
+      const releaseDetails = attachStageDisplayDetails(clone.root, attachment.hash,
+        node.materialOverride || node.modelTexturePaint ? "whole" : surfaceMaterials.appliedSlots ? "surfaces" : "none", "glb");
+      if (releaseDetails) disposals.push(releaseDetails);
       if (shouldShowStageConeStand(attachment.hash, { ...node.transform, handGrip: node.handGrip })) {
         disposals.push(attachStageConeStand(clone.root));
       }

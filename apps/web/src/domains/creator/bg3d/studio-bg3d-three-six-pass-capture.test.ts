@@ -1,8 +1,14 @@
 import * as THREE from "three";
 import { describe, expect, it, vi } from "vitest";
 
+import { rememberArcadeLights } from "./studio-arcade-lights";
 import { assertStudioBg3dThreeSixPassScene, captureStudioBg3dThreeSixPassPlanes,
   linearizeStudioBg3dSixPassDepth } from "./studio-bg3d-three-six-pass-capture";
+
+function sixPassRenderer() {
+  return { toneMapping: THREE.NoToneMapping, toneMappingExposure: 1, outputColorSpace: THREE.SRGBColorSpace,
+    shadowMap: { autoUpdate: false, needsUpdate: false } } as THREE.WebGLRenderer;
+}
 
 describe("6패스 LT 분리 캡처", () => {
   it("원근 깊이의 near/far와 실제 거리, 평행 깊이를 별도로 보존한다", () => {
@@ -32,6 +38,56 @@ describe("6패스 LT 분리 캡처", () => {
     alpha.material.transparent = true; alpha.material.blending = THREE.AdditiveBlending;
     expect(() => assertStudioBg3dThreeSixPassScene(scene)).toThrow(/혼합/);
     alpha.geometry.dispose(); alpha.material.dispose(); mesh.geometry.dispose();
+  });
+
+  it("오락기 화면과 간판의 기본색과 발광에 같은 등록 텍스처를 쓸 때만 밑색에 빛을 더한다", async () => {
+    const scene = new THREE.Scene();
+    const atlas = new THREE.DataTexture();
+    atlas.colorSpace = THREE.SRGBColorSpace;
+    rememberArcadeLights(atlas);
+    const copy = atlas.clone();
+    const screen = new THREE.MeshStandardMaterial({
+      color: new THREE.Color().setScalar(0.045), map: atlas, emissiveMap: atlas, emissive: 0xffffff, emissiveIntensity: 0.82,
+    });
+    const sign = screen.clone();
+    sign.emissive.setRGB(0.5, 0.25, 0);
+    sign.emissiveIntensity = 0.4;
+    const other = screen.clone(), edited = screen.clone();
+    other.map = other.emissiveMap = copy;
+    edited.emissiveMap = copy;
+    const originals = [screen, sign, other, edited];
+    const mesh = new THREE.Mesh(new THREE.BoxGeometry(), originals);
+    scene.add(mesh);
+    const disposeAtlas = vi.spyOn(atlas, "dispose");
+    let pass = 0;
+    await captureStudioBg3dThreeSixPassPlanes({ scene, renderer: sixPassRenderer(), camera: new THREE.PerspectiveCamera(),
+      request: { width: 1, height: 1, includeDepth: true, includeSixPass: true, measureFrozenCast: true, background: { color: "#000000", alpha: 0 } },
+      captureColor: async () => {
+        if (++pass === 1) {
+          const [display, marquee, unregistered, replaced] = mesh.material;
+          expect(display).toBeInstanceOf(THREE.MeshBasicMaterial);
+          expect(display.map).toBe(atlas);
+          expect(display.color.r).toBeCloseTo(0.865, 6);
+          expect(marquee.color.r).toBeCloseTo(0.245, 6);
+          expect(marquee.color.g).toBeCloseTo(0.145, 6);
+          expect(marquee.color.b).toBeCloseTo(0.045, 6);
+          expect(unregistered.color).toEqual(screen.color);
+          expect(replaced.color).toEqual(screen.color);
+        } else if (pass === 2) {
+          for (const material of mesh.material) expect(material).toBeInstanceOf(THREE.ShadowMaterial);
+        } else {
+          for (const material of mesh.material) expect(material).toMatchObject({ map: null, color: new THREE.Color(0) });
+        }
+        return new Uint8ClampedArray(4);
+      },
+    });
+    expect(pass).toBe(3);
+    expect(mesh.material).toBe(originals);
+    expect(screen.color).toEqual(new THREE.Color().setScalar(0.045));
+    expect(screen.emissive).toEqual(new THREE.Color(0xffffff));
+    expect(screen.emissiveIntensity).toBe(0.82);
+    expect(disposeAtlas).not.toHaveBeenCalled();
+    mesh.geometry.dispose(); originals.forEach(material => material.dispose()); atlas.dispose(); copy.dispose();
   });
 
   it("GPU 대기 중에도 원본 재질·fog·tone mapping을 복원하고 실패한 복사도 배수한다", async () => {
@@ -79,8 +135,7 @@ it("실제 렌더 그룹만 배우로 계수하고 보이지 않는 배우·위�
   scene.add(a, b, backdrop);
   registerStudioSixPassActor(a, actors[0]); registerStudioSixPassActor(b, actors[1]);
   backdrop.userData.studioSixPassActor = actors[0];
-  const renderer = { toneMapping: THREE.NoToneMapping, toneMappingExposure: 1, outputColorSpace: THREE.SRGBColorSpace,
-    shadowMap: { autoUpdate: false, needsUpdate: false } } as THREE.WebGLRenderer;
+  const renderer = sixPassRenderer();
   const original = a.material;
   let pass = 0;
   const planes = await captureStudioBg3dThreeSixPassPlanes({ renderer, scene, camera: new THREE.PerspectiveCamera(),

@@ -4,7 +4,8 @@ import type { StudioBg3dSceneGlbExportHost } from "./studio-bg3d-scene-glb-sourc
 import type { StudioBg3dSceneGlbExportPorts } from "./studio-bg3d-scene-glb-ports";
 
 function scope(host: StudioBg3dSceneGlbExportHost) {
-  return { session: host.modalAssetSessionRef?.current, document: JSON.stringify(host.physicsRuntimeSourceRef?.current.document),
+  const runtime = host.physicsRuntimeSourceRef?.current;
+  return { session: host.modalAssetSessionRef?.current, runtime, revision: runtime?.revision, document: JSON.stringify(runtime?.document),
     materialBackend: resolveStudioBg3dMaterialBackend({ renderer: host.modelRenderer, materialBackend: host.materialBackend }), renderer: host.modelRenderer, isMaterialBackendCurrent: host.isMaterialBackendCurrent,
     framing: JSON.stringify(host.viewportApiRef?.current?.readFramingState()) };
 }
@@ -20,6 +21,7 @@ export function createStudioBg3dSceneGlbHostPorts(host: StudioBg3dSceneGlbExport
         const { exportStudioBg3dCurrentSceneGlb } = await import("./studio-bg3d-scene-glb-command");
         const latest = scope(host);
         if (before.isMaterialBackendCurrent?.() === false || before.materialBackend !== latest.materialBackend || before.renderer !== latest.renderer
+          || before.runtime !== latest.runtime || before.revision !== latest.revision
           || before.session !== latest.session || before.document !== latest.document || before.framing !== latest.framing) {
           return { ok: false, code: "source-changed", messageKo: "저장 도구를 준비하는 동안 장면·카메라가 바뀌었어요. 현재 장면에서 다시 저장해 주세요." };
         }

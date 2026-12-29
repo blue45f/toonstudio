@@ -23,6 +23,23 @@ function skinJoints(root: Object3D, feet: NonNullable<ReturnType<typeof stageCon
   };
 }
 
+// 높이 띠와 만나는 삼각형 변의 교점만 포함한다. 긴 옷의 위쪽 끝이 아래쪽 띠까지 넓어지지 않는다.
+function includeBandEdge(a: Vector3, b: Vector3, low: number, high: number, box: Box3, cut: Vector3) {
+  const min = Math.min(a.y, b.y), max = Math.max(a.y, b.y);
+  if (low > min && low < max) box.expandByPoint(cut.copy(a).lerp(b, (low - a.y) / (b.y - a.y)).setY(low));
+  if (high > min && high < max) box.expandByPoint(cut.copy(a).lerp(b, (high - a.y) / (b.y - a.y)).setY(high));
+}
+
+function triangleBandBounds(a: Vector3, b: Vector3, c: Vector3, low: number, high: number, box: Box3, cut: Vector3) {
+  box.makeEmpty();
+  if (a.y >= low && a.y <= high) box.expandByPoint(a);
+  if (b.y >= low && b.y <= high) box.expandByPoint(b);
+  if (c.y >= low && c.y <= high) box.expandByPoint(c);
+  includeBandEdge(a, b, low, high, box, cut);
+  includeBandEdge(b, c, low, high, box, cut);
+  includeBandEdge(c, a, low, high, box, cut);
+}
+
 /** 배치 요청·반영 전에만 보이는 실제 변형 표면을 읽는다. 10cm 높이 띠로 나누어 팔 아래 공간을 보존한다. */
 function visibleSurfaceBounds(body: Object3D): Box3[] | null {
   const owner = body.parent && studioSixPassActorForObject(body.parent) ? body.parent : body;
@@ -31,7 +48,7 @@ function visibleSurfaceBounds(body: Object3D): Box3[] | null {
   owner.updateMatrixWorld(true);
   const pending = [owner], result: Box3[] = [];
   const a = new Vector3(), b = new Vector3(), c = new Vector3();
-  const triangle = new Box3(), band = new Box3();
+  const triangle = new Box3(), band = new Box3(), cut = new Vector3();
   let nodes = 4096, triangles = 400_000, vertices = 300_000, bandUpdates = 1_000_000;
   const step = 0.1;
   while (pending.length) {
@@ -82,17 +99,16 @@ function visibleSurfaceBounds(body: Object3D): Box3[] | null {
         if (!Number.isSafeInteger(first) || !Number.isSafeInteger(last) || last - first > 128) return null;
         for (let level = first; level <= last; level++) {
           if (--bandUpdates < 0) return null;
-          band.copy(triangle);
-          band.min.y = Math.max(triangle.min.y, level * step);
-          band.max.y = Math.min(triangle.max.y, (level + 1) * step);
-          if (band.min.y > band.max.y) continue;
+          if (first === last) band.copy(triangle);
+          else triangleBandBounds(a, b, c, level * step, (level + 1) * step, band, cut);
+          if (band.isEmpty()) continue;
           const previous = bands.get(level);
           if (previous) previous.union(band);
           else bands.set(level, band.clone());
         }
       }
       if (result.length + bands.size > 4096) return null;
-      // Triangles crossing a band retain their full horizontal extent: conservative, never vertex-only gaps.
+      // Bounds include every clipped triangle, including edge intersections with both band planes.
       result.push(...bands.values());
     }
   }

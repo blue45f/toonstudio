@@ -1,4 +1,7 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import * as THREE from "three";
+import { STUDIO_ARCADE_CABINET, STUDIO_CAMPFIRE, STUDIO_VENDING_MACHINE } from "./studio-catalog-prop-surface";
 import { GLTFExporter } from "three/examples/jsm/exporters/GLTFExporter.js";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { STUDIO_BG3D_SKP_NODE_SOURCE_KEY } from "./studio-bg3d-skp-node-source";
@@ -51,7 +54,10 @@ async function fixture() {
 async function sourceFromScene(root: THREE.Object3D, animations: THREE.AnimationClip[], document: StudioBg3dSceneDocument) {
   const exported = await new GLTFExporter().parseAsync(root, { binary: true, animations, onlyVisible: false, includeCustomExtensions: true });
   if (!(exported instanceof ArrayBuffer)) throw Error("실제 binary exporter 필요");
-  const bytes = new Uint8Array(exported), digest = await crypto.subtle.digest("SHA-256", bytes);
+  return sourceFromBytes(new Uint8Array(exported), document);
+}
+async function sourceFromBytes(bytes: Uint8Array<ArrayBuffer>, document: StudioBg3dSceneDocument) {
+  const digest = await crypto.subtle.digest("SHA-256", bytes);
   const hash: `sha256:${string}` = `sha256:${Array.from(new Uint8Array(digest), (value) => value.toString(16).padStart(2, "0")).join("")}`;
   const verified = await validateStudioBg3dGlb(bytes, { profile: "desktop", budgets: DEFAULT_STUDIO_BG3D_GLB_BUDGET_PROFILES,
     declared: { sha256: hash, byteSize: bytes.byteLength, mimeType: "model/gltf-binary" }, cumulative: { usedBytes: 0, maximumBytes: 100 * 1024 * 1024 } });
@@ -83,6 +89,46 @@ async function rigFixture() {
 }
 
 describe("실제 현재 장면의 독립 geometry/material 그래프", () => {
+  it.each([
+    [STUDIO_ARCADE_CABINET, "Arcade_CRTGlass", 128, 96],
+    [STUDIO_VENDING_MACHINE, "Product_R1_C1", 64, 112],
+    [STUDIO_CAMPFIRE, "Campfire_Log_0", 128, 128],
+  ] as const)("표시 장면에 검증된 소품의 그림을 담고 캐시와 수명을 분리한다 · %s", async (asset, name, width, height) => {
+    const f = await fixture();
+    const bytes = Uint8Array.from(readFileSync(join(import.meta.dirname, "../../../../public", asset.assetUrl)));
+    const { source, hash, byteSize } = await sourceFromBytes(bytes, f.document);
+    const document = { ...f.document, nodes: [f.model], attachments: f.document.attachments.map(a => ({ ...a, hash, byteSize })) };
+    const modelRoots = new Map([[f.model.attachmentId, source]]);
+    const material = (root: THREE.Object3D, part: string) => {
+      const object = root.getObjectByName(part);
+      if (!object) throw new Error(part);
+      if (object instanceof THREE.Mesh && object.material instanceof THREE.MeshBasicMaterial) return object.material;
+      return standard(object);
+    };
+    const cached = material(source.root, name);
+    const cachedImage = cached.map;
+    const graph = success(await buildStudioBg3dSceneGlbGraph({ document, modelRoots }));
+    const current = material(graph.scene, name);
+    expect(current).not.toBe(cached);
+    expect(current.map).not.toBe(cachedImage);
+    if (!current.map) throw new Error(name + "에 그림이 없어요.");
+    expect(current.map.image).toMatchObject({ width, height });
+    if (asset === STUDIO_ARCADE_CABINET) {
+      expect(cachedImage).toBeNull();
+      expect(current).toBeInstanceOf(THREE.MeshBasicMaterial);
+      expect(current.color.toArray()).toEqual([0.865, 0.865, 0.865]);
+      expect(current).not.toHaveProperty("emissiveMap");
+      expect(material(graph.scene, "Arcade_LitMarquee")).toBe(current);
+      expect(material(graph.scene, "Arcade_ActionButton_1_1").map).toBeNull();
+      const model = { ...f.model, materialOverride: { ...DEFAULT_STUDIO_BG3D_MATERIAL_OVERRIDE, colorMode: "replace" as const, colorStrength: 1, color: "#825877" } };
+      const custom = success(await buildStudioBg3dSceneGlbGraph({ document: { ...document, nodes: [model] }, modelRoots }));
+      expect(material(custom.scene, name).map).toBeNull();
+    }
+    const release = vi.spyOn(current.map, "dispose");
+    graph.dispose();
+    expect(release).toHaveBeenCalledOnce();
+    expect(material(source.root, name).map).toBe(cachedImage);
+  });
   it("구성요소의 확정 회전을 실제 GLB로 내보내 다시 열어도 보존하고 캐시는 바꾸지 않는다", async () => {
     const f = await fixture(), root = new THREE.Group();
     const geometry = new THREE.BoxGeometry(0.8, 2, 0.1).translate(0.4, 1, 0), material = new THREE.MeshStandardMaterial();

@@ -107,6 +107,51 @@ describe("현재 장면 GLB source의 읽기 권위", () => {
     rejected(() => assertStudioBg3dSceneGlbSourceCurrent(f.host, source, signal()), "source-changed");
   });
 
+  it("막 놓은 소품도 편집 개정이 같으면 현재 배치로 내보내고 문서와 기록은 그대로 둔다", async () => {
+    const f = await createSceneGlbFixture();
+    const runtime = { revision: 4, primitives: [], customModels: f.models, document: createDefaultStudioBg3dSceneDocument() };
+    const live = { current: runtime };
+    const host = { ...f.host, canonicalRevision: runtime.revision, physicsRuntimeSourceRef: live };
+    const before = structuredClone(runtime);
+    const source = captureStudioBg3dSceneGlbSource(host, signal());
+    expect(source.document.nodes).toMatchObject([{ kind: "model", id: f.models[0].id }]);
+    expect(source.document.attachments).toHaveLength(1);
+    expect(source.assets.size).toBe(1);
+    expect(source.document.camera).toMatchObject(f.framing.current?.view ?? {});
+    assertStudioBg3dSceneGlbSourceCurrent(host, source, signal());
+    expect(runtime).toEqual(before);
+    expect(f.commit).not.toHaveBeenCalled();
+    expect(f.replace).not.toHaveBeenCalled();
+    live.current = { ...runtime, revision: 5 };
+    rejected(() => captureStudioBg3dSceneGlbSource(host, signal()), "source-changed");
+    host.canonicalRevision = 5;
+    rejected(() => assertStudioBg3dSceneGlbSourceCurrent(host, source, signal()), "source-changed");
+    live.current.customModels[0].position[0] += 1;
+    const moved = captureStudioBg3dSceneGlbSource(host, signal());
+    expect(moved.document.nodes[0].transform.position).toEqual(live.current.customModels[0].position);
+    live.current.customModels[0].position[1] += 1;
+    rejected(() => assertStudioBg3dSceneGlbSourceCurrent(host, moved, signal()), "source-changed");
+    f.attachments.clear();
+    rejected(() => captureStudioBg3dSceneGlbSource(host, signal()), "unsupported-scene");
+  });
+
+  it("새로 놓거나 옮긴 도형과 정본의 그림자·미사용 첨부를 보존하고 삭제한 모델은 다시 만들지 않는다", async () => {
+    const f = await createSceneGlbFixture();
+    const base = f.runtime.current.document;
+    const document = { ...base, nodes: base.nodes.map(node => ({ ...node, castsShadow: false, receivesShadow: false })) };
+    const runtime = { revision: 2, document, customModels: [],
+      primitives: [{ ...f.primitive, color: "#336611" }, { ...f.primitive, id: "added" }] };
+    const host = { ...f.host, canonicalRevision: 2, physicsRuntimeSourceRef: { current: runtime } };
+    const source = captureStudioBg3dSceneGlbSource(host, signal());
+    expect(source.document.nodes).toMatchObject([
+      { kind: "primitive", id: f.primitive.id, color: "#336611", castsShadow: false, receivesShadow: false },
+      { kind: "primitive", id: "added" },
+    ]);
+    expect(source.document.attachments).toEqual(base.attachments);
+    expect(source.assets.size).toBe(0);
+    assertStudioBg3dSceneGlbSourceCurrent(host, source, signal());
+  });
+
   it.each(["position", "color", "kind"])("runtime의 현재 %s가 정본과 다르면 이전 장면을 export하지 않는다", async (kind) => {
     const f = await createSceneGlbFixture(false);
     if (kind === "position") f.primitive.position[0] += 1;

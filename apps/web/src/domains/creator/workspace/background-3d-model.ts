@@ -8,6 +8,7 @@ import { normalizeStudioBg3dStagePlacement } from "../contracts/studio-bg3d-scen
 import { cloneStudioBg3dSkpInteractionState, type StudioBg3dSkpInteractionState } from "../contracts/studio-bg3d-skp-interaction-state";
 
 import { applyStudioBg3dMaterialOverride } from "../bg3d/studio-bg3d-material-overrides";
+import { detachScenePresentation } from "../bg3d/studio-bg3d-scene-glb-presentation";
 import { stampStudioBg3dMaterialSources } from "../bg3d/studio-bg3d-material-slots";
 import { applyBg3dFallbackMaterial, loadBg3dCustomModelFromBlob } from "../bg3d/studio-bg3d-custom-model-blob";
 import { restoreStudioBg3dPrimitiveEditDepthBias } from "../bg3d/studio-bg3d-primitive-edit-material-runtime";
@@ -27,17 +28,13 @@ import type {
 import type { BgPrimitive } from "../studio-background-3d-primitives";
 
 import {
-  createStudioBg3dThreeMorphController,
-  createStudioBg3dThreePoseController,
-  type StudioBg3dThreeMorphController,
-  type StudioBg3dThreePoseController,
+  createStudioBg3dThreeMorphController, type StudioBg3dThreeMorphController,
+  createStudioBg3dThreePoseController, type StudioBg3dThreePoseController,
 } from "../bg3d/studio-background-3d-rig";
 
 export {
-  type StudioBg3dThreeJointDescriptor,
-  type StudioBg3dThreePoseController,
-  type StudioBg3dThreeMorphDescriptor,
-  type StudioBg3dThreeMorphController,
+  type StudioBg3dThreeJointDescriptor, type StudioBg3dThreePoseController,
+  type StudioBg3dThreeMorphDescriptor, type StudioBg3dThreeMorphController,
   sampleStudioBg3dAnimationActionAtTime,
   collectStudioBg3dThreeJoints,
   isStudioBg3dThreeTwoBoneIkChainSupported,
@@ -1161,8 +1158,10 @@ export async function loadVerifiedStudioBg3dGlbWithThree(
   }
   const budgetFailure = checkStudioBg3dThreeBudgets(measured.metrics, budgets);
   if (budgetFailure) { disposeStudioBg3dThreeResources(ownedRoots); return budgetFailure; }
-  try { stampStudioBg3dMaterialSources(parsed.scene, parsed.parser?.associations); }
-  catch { disposeStudioBg3dThreeResources(ownedRoots); return threeFailure("invalid-scene"); }
+  try {
+    if (ownedRoots.length === 1) detachScenePresentation(parsed.scene, parsedAnimations);
+    stampStudioBg3dMaterialSources(parsed.scene, parsed.parser?.associations);
+  } catch { disposeStudioBg3dThreeResources(ownedRoots); return threeFailure("invalid-scene"); }
   attachStudioBg3dGlbMissingTextureMetadata(parsed.scene, (parsed as { parser?: MinimalGltfParserLike }).parser);
 
   // 소유권 경계는 성공 Promise가 사용자 코드에 전달되기 전에 고정한다. 이후 root에서 파서 메시를

@@ -7,7 +7,7 @@ import type { WebtoonStageActor } from "./studio-stage-webtoon-scenes";
 
 /**
  * 중립 자세의 Head 원점에서 두 홍채 중심까지의 평균 변위(mm). 좌표축은 원본 배역 기준이다.
- * 양 해상도의 정면 UV에서 홍채를 짚고, 각 중심 ±2mm의 25개 광선이 만나는 표면 깊이의
+ * 홍채 표면을 보정한 두 해상도의 정면 UV에서 홍채를 짚고, 각 중심 ±2mm의 25개 광선이 만나는 표면 깊이의
  * 중앙값을 사용했다. 눈 본이 없는 이 배역들은 정수리까지의 거리와 실제 눈높이가 비례하지 않는다.
  */
 const eyeOffsets: Record<WebtoonStageActor, readonly [number, number, number]> = {
@@ -17,7 +17,7 @@ const eyeOffsets: Record<WebtoonStageActor, readonly [number, number, number]> =
   seoha: [-4.7, 92, 112.6], yugyeom: [-9.3, 51, 101.2],
   haeri: [-9, 54.7, 97.4], dohun: [-6, 102, 128.3],
   hyeonju: [-5.7, 73, 91.8], harim: [-10.3, 72.3, 82.7],
-  "chaeon-ink": [-0.4, 56.4, 86.9], "kyohan-ink": [-8, 38.4, 55.6],
+  "chaeon-ink": [-0.4, 56.4, 86.9], "kyohan-ink": [-6.55, 37.95, 80.1],
   hyeon: [-3, 32.7, 78], sian: [-3.4, 39, 67.9],
   dahye: [-4, 14.7, 69.9], taekyung: [10.3, 45.3, 89.4],
   hwayun: [-0.4, 57, 86.1], minjun: [-6.6, 49.7, 81],

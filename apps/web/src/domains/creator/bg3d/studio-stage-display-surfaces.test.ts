@@ -47,7 +47,7 @@ describe("장면 소품의 표시용 메시", () => {
   });
 
   it.each([
-    ["vending_machine", 59, 3], ["adaptive_power_wheelchair", 52, 1],
+    ["vending_machine", 59, 3], ["adaptive_power_wheelchair", 52, 1], ["arcade_game_cabinet", 27, 2],
     ["scifi_drone_bot", 25, 3], ["neom_bench_prop", 30, 1], ["tea_set", 10, 1],
   ] as const)("%s의 정점·삼각형·그리기 횟수와 회전 종료 후 원본을 확인한다", async (id, before, after) => {
     const { scene, entry } = await readModel(id);
@@ -71,6 +71,13 @@ describe("장면 소품의 표시용 메시", () => {
       expect(displayed.find(mesh => mesh.name === "Drone_MainEyeLens")?.material)
         .toMatchObject({ transparent: true, transmission: expect.closeTo(0.24) });
       expect(displayed.filter(mesh => mesh.material instanceof MeshPhysicalMaterial)).toHaveLength(2);
+    }
+    if (id === "arcade_game_cabinet") {
+      const screen = displayed.find(mesh => mesh.material instanceof MeshStandardMaterial && mesh.material.map
+        && mesh.material.emissiveMap);
+      if (!(screen?.material instanceof MeshStandardMaterial)) throw new Error("간판과 화면의 발광 그림이 없습니다.");
+      expect(screen.material.emissiveMap).toBeInstanceOf(DataTexture);
+      expect(screen.material.emissiveMap).toBe(screen.material.map);
     }
     const created = displayed.filter(mesh => !sources.includes(mesh));
     const dispose = created.map(mesh => vi.spyOn(mesh.geometry, "dispose"));
@@ -158,6 +165,43 @@ describe("장면 소품의 표시용 메시", () => {
     expect(visible(stand)).toHaveLength(5);
     release?.();
     expect(visible(stand)).toEqual(objects.slice(1));
+  });
+
+  it("게임기 세 대는 재질 슬롯과 UV를 보존하고 묶음마다 화면과 간판을 한 번만 만든다", async () => {
+    const entry = catalogue.find(item => item.assetUrl.endsWith("/arcade_game_cabinet.glb"));
+    if (!entry) throw new Error("게임기가 없습니다.");
+    const hash = "sha256:" + entry.sha256;
+    const bytes = readFileSync(join(import.meta.dirname, "../../../../public", entry.assetUrl));
+    const loader = await createStudioBg3dGltfLoader({ verifiedSha256: hash });
+    const { scene, parser } = await loader.parseAsync(Uint8Array.from(bytes).buffer, "");
+    const screen = scene.getObjectByName("Arcade_CRTGlass"), title = scene.getObjectByName("Arcade_LitMarquee");
+    if (!(screen instanceof Mesh) || !(title instanceof Mesh)) throw new Error("화면·간판 누락");
+    const material = screen.material;
+    expect(parser.associations.get(material)?.materials).toBe(4);
+    expect(parser.associations.get(title.material)?.materials).toBe(0);
+    const geometry = screen.geometry, original = vi.spyOn(material, "dispose");
+    const placements = [0, 1, 2].map(x => ({
+      id: "cabinet-" + x, modelId: entry.id, rotation: [0, x / 2, 0],
+      position: [x, 0, -x], scale: [1, 1, 1],
+    } as const));
+    const batch = createStudioBg3dThreeStaticInstanceBatch(scene, placements, hash);
+    if (!batch.ok) throw new Error(batch.code);
+    expect(batch.sourceDrawCalls).toBe(81);
+    expect(batch.batchedDrawCalls).toBe(2);
+    const panel = batch.meshes.find(mesh => mesh.material instanceof MeshStandardMaterial
+      && mesh.material.map && mesh.material.map === mesh.material.emissiveMap);
+    if (!(panel?.material instanceof MeshStandardMaterial) || !panel.material.map) throw new Error("발광면 누락");
+    expect(panel.material.emissiveMap).toBe(panel.material.map);
+    const asset = vi.spyOn(panel.material.map, "dispose");
+    const lights = vi.spyOn(panel.material, "dispose");
+    expect(screen.geometry).toBe(geometry);
+    expect(screen.material).toBe(material);
+    expect(material.map).toBeNull();
+    batch.dispose();
+    batch.dispose();
+    expect(lights).toHaveBeenCalledOnce();
+    expect(asset).toHaveBeenCalledOnce();
+    expect(original).not.toHaveBeenCalled();
   });
 
   it("회전된 티 세트 세 개의 묶음도 클릭 ID와 부품별 카메라·가구 경계를 보존한다", async () => {

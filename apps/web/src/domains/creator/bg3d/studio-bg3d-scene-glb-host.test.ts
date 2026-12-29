@@ -54,9 +54,10 @@ describe("현재 장면 GLB의 lazy host port", () => {
     f.host.hasCloneFailure = true; expect(await execute(ports)).toMatchObject({ ok: false, code: "unavailable" }); expect(prepare).toHaveBeenCalledOnce();
   });
 
-  it.each(["document", "framing", "session"])("lazy import 대기 중 %s 변경은 이전 요청을 actual prepare 전에 거부한다", async (kind) => {
+  it.each(["document", "framing", "session", "placement"])("lazy import 대기 중 %s 변경은 이전 요청을 actual prepare 전에 거부한다", async (kind) => {
     const f = await createSceneGlbFixture(false), ports = createStudioBg3dSceneGlbHostPorts(f.host);
     const pending = execute(ports);
+    if (kind === "placement") f.runtime.current = { ...f.runtime.current, primitives: [f.primitive, { ...f.primitive, id: "added" }] };
     if (kind === "document") f.runtime.current = { ...f.runtime.current, document: { ...f.runtime.current.document, meta: { memo: "다른 내용" } } };
     if (kind === "framing" && f.framing.current) f.framing.current = { ...f.framing.current, viewportAspect: 1 };
     if (kind === "session") f.session.current = studioBg3dModalOperationCoordinator.beginSession();
