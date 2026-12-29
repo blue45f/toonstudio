@@ -15,6 +15,8 @@
         "apps/web/src/domains/creator/brush/stroke-sandbox/**",
         "apps/web/src/domains/creator/filter/**",
         "apps/web/src/domains/creator/live/studio-live-retained-media-overlay.ts",
+        "apps/web/src/domains/creator/live/studio-live-stamp-overlay*",
+        "apps/web/src/domains/creator/workspace/StudioStampDrawShape*",
         "apps/web/src/domains/creator/export/studio-svg-export-freehand-media.ts",
         "apps/web/src/domains/creator/StudioBrushHubPanel*",
         "apps/web/src/domains/creator/studio-brush-*",
