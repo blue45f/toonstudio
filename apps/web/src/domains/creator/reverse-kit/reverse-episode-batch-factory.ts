@@ -502,8 +502,12 @@ export async function batchSaveEpisodeReverseAssets(
   const savedLocations: RecurringLocationRecord[] = [];
   for (const entry of selection.selectedClusters) {
     const nameKo = entry.nameKo.trim() || entry.cluster.suggestedNameKo;
+    // 자산 저장소에 실제 등록한 컷만 연결한다. 선택하지 않은 컷도 출현 횟수에는 남긴다.
     const linkedBgIds = entry.cluster.cutIds
-      .map((cutId) => savedAssetIdByCutId.get(cutId) ?? cutId);
+      .flatMap((cutId) => {
+        const assetId = savedAssetIdByCutId.get(cutId);
+        return assetId ? [assetId] : [];
+      });
     const savedLoc = await upsertRecurringLocation(
       {
         nameKo,

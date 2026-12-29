@@ -231,6 +231,25 @@ describe("reverse-episode-batch-factory", () => {
 
     expect(await listSerialReverseAssetMetadata("serial-bg", serialStore)).toHaveLength(3);
     expect(await listRecurringLocations(locationStore)).toHaveLength(1);
+
+    // 반복 장소를 선택해도 일부 컷 또는 모든 컷을 자산 저장에서 제외할 수 있다.
+    for (const selectedCuts of [[decomposed.cuts[0]!], []]) {
+      const partialSerial = makeKvStore();
+      const partialLocations = makeKvStore();
+      const previousCount = persistedImages.length;
+      const partial = await batchSaveEpisodeReverseAssets({
+        episodeNumber: decomposed.episodeNumber,
+        sourceRights: decomposed.sourceRights,
+        selectedCuts: selectedCuts.map((cut) => ({ cut })),
+        selectedClusters: [{ cluster: recurringCluster!, nameKo: "학교 옥상 노을" }],
+      }, { serialStore: partialSerial, locationStore: partialLocations, saveAsset: saveAssetMock });
+      expect(persistedImages).toHaveLength(previousCount + selectedCuts.length);
+      expect(partial.savedAssets).toHaveLength(selectedCuts.length);
+      expect(partial.savedLocations[0]?.bgAssetIds).toEqual(partial.savedAssets.map((asset) => asset.assetId));
+      expect(partial.savedLocations[0]?.appearanceCount).toBe(2);
+      expect((await listRecurringLocations(partialLocations))[0]?.bgAssetIds)
+        .toEqual(partial.savedAssets.map((asset) => asset.assetId));
+    }
   });
 
   it("clusterSimilarEpisodeCuts 는 임계값 이하 컷만 반복 군집으로 묶는다", () => {

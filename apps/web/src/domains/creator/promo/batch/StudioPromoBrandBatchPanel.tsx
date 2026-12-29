@@ -61,7 +61,7 @@ export function StudioPromoBrandBatchPanel({
   const [previsSceneId, setPrevisSceneId] = useState("");
   const [previsGlbName, setPrevisGlbName] = useState("");
   const [jobs, setJobs] = useState<readonly PromoBrandBatchJob[]>([]);
-  const [jobsProjectFingerprint, setJobsProjectFingerprint] = useState<string | null>(null);
+  const [jobsInputFingerprint, setJobsInputFingerprint] = useState<string | null>(null);
   const [generatedAnimaticEntry, setGeneratedAnimaticEntry] = useState<{
     readonly fingerprint: string;
     readonly asset: VideoHandoffAnimaticAsset;
@@ -110,6 +110,8 @@ export function StudioPromoBrandBatchPanel({
   const busy = disabled || running || packing;
 
   const projectFingerprint = useMemo(() => JSON.stringify(project), [project]);
+  const batchInputFingerprint = useMemo(() => JSON.stringify([projectFingerprint, translationBundle]), [projectFingerprint, translationBundle]);
+  const jobsMatchInputs = jobsInputFingerprint === batchInputFingerprint;
   const generatedAnimatic = generatedAnimaticEntry?.fingerprint === projectFingerprint
     ? generatedAnimaticEntry.asset
     : null;
@@ -117,7 +119,7 @@ export function StudioPromoBrandBatchPanel({
   const projectKeyframes = useMemo(() => extractProjectKeyframeAssets(project), [project]);
 
   const batchJobAnimatic = useMemo<VideoHandoffAnimaticAsset | null>(() => {
-    if (jobsProjectFingerprint !== projectFingerprint) return null;
+    if (!jobsMatchInputs) return null;
     const withVideo = jobs.filter(
       (job) => job.status === "done" && job.result?.videoBytes && job.result.videoBytes.byteLength > 0,
     );
@@ -129,7 +131,7 @@ export function StudioPromoBrandBatchPanel({
       bytes: chosen.result.videoBytes,
       mimeType: chosen.result.mimeType,
     };
-  }, [jobs, jobsProjectFingerprint, project.ratio, projectFingerprint]);
+  }, [jobs, jobsMatchInputs, project.ratio]);
 
   const effectiveAnimatic = animaticAsset ?? generatedAnimatic ?? batchJobAnimatic;
 
@@ -163,6 +165,7 @@ export function StudioPromoBrandBatchPanel({
   };
 
   const executeQueue = async (queue: readonly PromoBrandBatchJob[], onlyJobIds?: ReadonlySet<string>) => {
+    if (onlyJobIds && !jobsMatchInputs) return;
     const controller = new AbortController();
     abortRef.current = controller;
     setRunning(true); setError(null); setNotice(null);
@@ -180,13 +183,14 @@ export function StudioPromoBrandBatchPanel({
     setError(null);
     try {
       const planned = planPromoBrandBatchJobs({ brands: chosenBrands, locales: chosenLocales, ratios: chosenRatios });
-      setJobsProjectFingerprint(projectFingerprint);
+      setJobsInputFingerprint(batchInputFingerprint);
       setJobs(planned);
       await executeQueue(planned);
     } catch (reason) { setError(reason instanceof Error ? reason.message : "작업을 구성하지 못했어요."); }
   };
 
   const handleDownloadBatchZip = async () => {
+    if (!jobsMatchInputs) return;
     setPacking(true); setError(null);
     try {
       const packed = await buildPromoBrandBatchZipBytes(jobs, { rightsGateInput: { mode: rightsMode, assets: effectiveRightsAssets, personalBackupAcknowledged }, enforceRightsGate: true });
@@ -334,13 +338,14 @@ export function StudioPromoBrandBatchPanel({
             <div className="flex flex-wrap gap-2">
               <button type="button" className="promo-primary min-h-11 px-4" data-testid="promo-batch-start-btn" disabled={busy || !project.panels.length || comboCount === 0 || overLimit} onClick={() => void handleStartBatch()}>일괄 제작 시작</button>
               {running ? <button type="button" className="min-h-11 px-3" onClick={() => abortRef.current?.abort()}><Square size={14} aria-hidden className="mr-1 inline" />중단</button> : null}
-              {failedCount > 0 && !running ? <button type="button" className="min-h-11 px-3" disabled={busy} onClick={() => void executeQueue(jobs, new Set(jobs.filter((j) => j.status === "failed").map((j) => j.id)))}><RotateCcw size={14} aria-hidden className="mr-1 inline" />실패 항목 재시도 ({failedCount})</button> : null}
-              <button type="button" className="min-h-11 px-3" data-testid="promo-batch-zip-btn" disabled={busy || doneCount === 0 || !rightsGate.canExport} onClick={() => void handleDownloadBatchZip()}><Download size={14} aria-hidden className="mr-1 inline" />완료 결과 ZIP 저장 ({doneCount})</button>
+              {failedCount > 0 && !running ? <button type="button" className="min-h-11 px-3" disabled={busy || !jobsMatchInputs} onClick={() => void executeQueue(jobs, new Set(jobs.filter((j) => j.status === "failed").map((j) => j.id)))}><RotateCcw size={14} aria-hidden className="mr-1 inline" />실패 항목 재시도 ({failedCount})</button> : null}
+              <button type="button" className="min-h-11 px-3" data-testid="promo-batch-zip-btn" disabled={busy || !jobsMatchInputs || doneCount === 0 || !rightsGate.canExport} onClick={() => void handleDownloadBatchZip()}><Download size={14} aria-hidden className="mr-1 inline" />완료 결과 ZIP 저장 ({doneCount})</button>
             </div>
           </div>
 
           {jobs.length > 0 ? (
             <div className="space-y-2 border-t border-line pt-3">
+              {!jobsMatchInputs && <p role="status" className="m-0 text-fg-2">프로젝트 또는 번역 초안이 바뀌었어요. 이전 결과는 확인할 수 있지만, 재시도하거나 ZIP으로 저장하려면 현재 입력으로 다시 일괄 제작해 주세요.</p>}
               <div className="flex items-center justify-between text-xs text-fg-2 tabular-nums"><span>진행률 {overallPercent}%</span><span>완료 {doneCount} · 실패 {failedCount}</span></div>
               <progress value={overallPercent} max={100} className="w-full accent-accent" aria-label="일괄 제작 진행률" />
               <ul className="m-0 divide-y divide-line list-none p-0" aria-label="일괄 제작 큐 목록">
@@ -352,7 +357,7 @@ export function StudioPromoBrandBatchPanel({
                         {STATUS_LABELS[job.status]}{job.result ? ` · ${BACKEND_LABELS[job.result.backend]}` : ""}{job.status === "encoding" ? ` · ${job.progress}%` : ""}{job.error ? ` · ${job.error}` : ""}
                       </p>
                     </div>
-                    {job.status === "failed" && !running ? <button type="button" className="min-h-11 px-3" disabled={busy} onClick={() => void executeQueue(jobs, new Set([job.id]))}>재시도</button> : null}
+                    {job.status === "failed" && !running ? <button type="button" className="min-h-11 px-3" disabled={busy || !jobsMatchInputs} onClick={() => void executeQueue(jobs, new Set([job.id]))}>재시도</button> : null}
                   </li>
                 ))}
               </ul>
