@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
@@ -8,6 +8,7 @@ import {
   browserStudioFalSessionStorage,
   saveStudioFalApiKey,
 } from "@/domains/creator/public/studio-lora-fal-key";
+import { setStudioUiExperienceLevel } from "@/shared/lib/studio-ui-experience-level";
 
 import { ApiKeyHubPage } from "./ApiKeyHubPage";
 
@@ -20,9 +21,16 @@ function renderPage() {
 }
 
 describe("ApiKeyHubPage 첫 화면 맥락", () => {
-  afterEach(cleanup);
-  beforeEach(() => {
+  afterEach(() => {
+    cleanup();
+    globalThis.localStorage?.clear();
     globalThis.sessionStorage?.clear();
+    setStudioUiExperienceLevel("simple");
+  });
+  beforeEach(() => {
+    globalThis.localStorage?.clear();
+    globalThis.sessionStorage?.clear();
+    setStudioUiExperienceLevel("simple");
   });
 
   it("서비스 선택부터 시작하고 상세 용도와 전송 안내를 펼칠 수 있다", () => {
@@ -82,5 +90,83 @@ describe("ApiKeyHubPage 첫 화면 맥락", () => {
     expect(document.getElementById("api-key-unsplash")).toBeTruthy();
     expect(document.getElementById("api-key-resend")).toBeTruthy();
     expect(document.getElementById("api-key-fal")).toBeTruthy();
+  });
+
+  it("간편↔전문가 밀도 전환 시 리마운트 없이 안내 공시를 동기화하고 보안 고지·마스킹·보조 토글을 유지한다", () => {
+    const rawSecret = "fal-secret-never-render-raw-987654321";
+    saveStudioFalApiKey(browserStudioFalSessionStorage(), rawSecret);
+    const { container } = renderPage();
+
+    const root = screen.getByTestId("api-key-hub-root");
+    const disclosure = screen.getByTestId("api-key-hub-guide-disclosure") as HTMLDetailsElement;
+    const summary = disclosure.querySelector("summary");
+    const keysSection = screen.getByRole("region", { name: "연동 키 목록" });
+    const hero = screen.getByTestId("api-key-hub-atelier-hero");
+
+    expect(root.getAttribute("data-ui-experience")).toBe("simple");
+    expect(disclosure.open).toBe(false);
+    expect(summary?.className).toContain("min-h-11");
+    expect(disclosure.querySelector("summary svg")?.getAttribute("class")).toContain("group-open/api-key-guide:rotate-180");
+    expect(disclosure.querySelector("summary svg")?.getAttribute("class")).toContain("motion-reduce:transition-none");
+    expect(container.querySelectorAll("details details")).toHaveLength(0);
+    expect(disclosure.querySelectorAll("section.border, li.border")).toHaveLength(0);
+
+    // 히어로와 보조 안내 앵커는 API 키 연결·관리 카드 목록 뒤에 위치한다.
+    const anchors = [...root.querySelectorAll("[data-page-extra-anchor]")];
+    const lastAnchor = anchors[anchors.length - 1];
+    expect(lastAnchor).toBeTruthy();
+    expect(keysSection.compareDocumentPosition(lastAnchor!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(disclosure.compareDocumentPosition(hero) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+
+    // OpenRouter fail-closed 고지가 유지되고 저장된 세션 키 원문은 0바이트 비노출(마스킹)을 지킨다.
+    const openRouterNotice = screen.getByTestId("api-key-hub-openrouter-notice").textContent ?? "";
+    expect(openRouterNotice).toContain("ZDR");
+    expect(openRouterNotice).toContain('data_collection: "deny"');
+    expect(openRouterNotice).toContain("store: false");
+    expect(openRouterNotice).toContain("allow_fallbacks: false");
+    expect(openRouterNotice).toContain("수동 동의");
+    expect(container.textContent ?? "").not.toContain(rawSecret);
+
+    // 입력 중인 카드 상태에서 밀도를 전환해도 리마운트 없이 DOM과 입력값을 유지한다.
+    fireEvent.click(screen.getByRole("link", { name: /Unsplash 키.*미연결/ }));
+    const input = document.getElementById("api-key-unsplash")?.querySelector("input");
+    if (!input) throw new Error("Unsplash 키 입력이 필요합니다.");
+    fireEvent.change(input, { target: { value: "draft-keep-across-density" } });
+
+    act(() => {
+      setStudioUiExperienceLevel("expert");
+    });
+
+    expect(root.getAttribute("data-ui-experience")).toBe("expert");
+    expect(screen.getByTestId("api-key-hub-guide-disclosure")).toBe(disclosure);
+    expect(disclosure.open).toBe(true);
+    expect(document.getElementById("api-key-unsplash")?.querySelector("input")).toBe(input);
+    expect(input.value).toBe("draft-keep-across-density");
+
+    act(() => {
+      setStudioUiExperienceLevel("simple");
+    });
+
+    expect(root.getAttribute("data-ui-experience")).toBe("simple");
+    expect(disclosure.open).toBe(false);
+
+    // 미디어 토글 버튼 활성 시 보조 칩 스타일을 사용한다.
+    const videoToggle = screen.getByTestId("api-key-hub-video-brief-toggle");
+    fireEvent.click(videoToggle);
+    expect(videoToggle.getAttribute("aria-pressed")).toBe("true");
+    expect(videoToggle.className).toContain("border-accent/60");
+    expect(videoToggle.className).toContain("bg-accent-soft");
+    expect(videoToggle.className).toContain("text-accent");
+    expect(videoToggle.className).not.toContain("text-on-accent");
+    expect(screen.getByTestId("api-key-hub-video-brief-player")).toBeTruthy();
+
+    const audioToggle = screen.getByTestId("api-key-hub-audio-guide-toggle");
+    fireEvent.click(audioToggle);
+    expect(audioToggle.getAttribute("aria-pressed")).toBe("true");
+    expect(audioToggle.className).toContain("border-accent/60");
+    expect(audioToggle.className).toContain("bg-accent-soft");
+    expect(audioToggle.className).toContain("text-accent");
+    expect(audioToggle.className).not.toContain("text-on-accent");
+    expect(screen.getByTestId("api-key-hub-audio-guide-player")).toBeTruthy();
   });
 });
