@@ -6,8 +6,9 @@ use std::slice;
 use crate::checked_rgba_len;
 use crate::production_spatial_filter_kernel::apply_spatial_pixel_filter;
 use crate::production_tonal_filter_kernel::{
-    apply_rgb_lut256_in_place, apply_tonal_color_op_in_place, box_blur_rgb_stride4,
-    cielab_to_srgb_rgba_batch, compute_histogram_256, srgb_rgba_to_cielab_batch,
+    apply_glow_bloom_rgba_in_place, apply_rgb_lut256_in_place, apply_tonal_color_op_in_place,
+    box_blur_rgb_stride4, cielab_to_srgb_rgba_batch, compute_histogram_256,
+    srgb_rgba_to_cielab_batch,
 };
 
 use super::{
@@ -317,6 +318,44 @@ pub unsafe extern "C" fn wasm_box_blur_rgb_f32(
         )
     };
     match box_blur_rgb_stride4(src, dst, width, height, radius) {
+        Ok(px) => count_to_i32(px),
+        Err(ref e) => error_to_ffi_code(e),
+    }
+}
+
+/// 융합 3패스 글로우/블룸 제자리 적용 (`glow.ts` `applyGlow` 호환, `u8` RGBA 단일 왕복).
+///
+/// # Safety
+/// `rgba_ptr`은 `width * height * 4`바이트 유효 선형 메모리여야 한다.
+#[no_mangle]
+#[allow(clippy::too_many_arguments)]
+pub unsafe extern "C" fn wasm_apply_glow_bloom_rgba(
+    rgba_ptr: *mut u8,
+    width: u32,
+    height: u32,
+    strength: f32,
+    size: u32,
+    threshold: f32,
+    tint_packed: u32,
+    use_tint: u32,
+) -> i32 {
+    if rgba_ptr.is_null() {
+        return FFI_ERR_NULL_OR_ALIAS;
+    }
+    let rgba_len = match checked_rgba_len(width, height) {
+        Ok(n) if n <= MAX_WASM_SINGLE_ALLOC_BYTES / 12 && n <= isize::MAX as usize => n,
+        Ok(_) => return FFI_ERR_OVERFLOW,
+        Err(ref e) => return error_to_ffi_code(e),
+    };
+    let tint = if use_tint != 0 {
+        let [r, g, b, _] = tint_packed.to_le_bytes();
+        Some([r, g, b])
+    } else {
+        None
+    };
+    // SAFETY: null 및 오버플로 검증 완료.
+    let rgba = unsafe { slice::from_raw_parts_mut(rgba_ptr, rgba_len) };
+    match apply_glow_bloom_rgba_in_place(rgba, width, height, strength, size, threshold, tint) {
         Ok(px) => count_to_i32(px),
         Err(ref e) => error_to_ffi_code(e),
     }

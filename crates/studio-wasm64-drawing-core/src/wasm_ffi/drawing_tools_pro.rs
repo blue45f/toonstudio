@@ -100,7 +100,7 @@ pub unsafe extern "C" fn wasm_smudge_stroke_rgba(
             *params_ptr.cast::<[f32; SMUDGE_FFI_PARAM_LEN]>(),
         )
     };
-    let pts: Vec<[f32; 2]> = pts_raw.as_chunks::<2>().0.to_vec();
+    let pts = pts_raw.as_chunks::<2>().0;
     let cfg = SmudgeStrokeConfig {
         radius_px: p[0],
         strength: p[1],
@@ -109,7 +109,7 @@ pub unsafe extern "C" fn wasm_smudge_stroke_rgba(
         finger_amount: p[3],
         finger_decay: p[4],
     };
-    match smudge_stroke_rgba_in_place(rgba, width, height, &pts, &cfg) {
+    match smudge_stroke_rgba_in_place(rgba, width, height, pts, &cfg) {
         Ok(dabs) => count_to_i32(dabs),
         Err(ref err) => error_to_ffi_code(err),
     }

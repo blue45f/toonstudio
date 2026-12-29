@@ -739,7 +739,7 @@ pub use production_selection_fill::{
 };
 #[cfg(feature = "pro-raster-tools")]
 pub use production_tonal_filter::{
-    wasm_apply_rgb_lut256_rgba, wasm_apply_spatial_pixel_filter_rgba,
+    wasm_apply_glow_bloom_rgba, wasm_apply_rgb_lut256_rgba, wasm_apply_spatial_pixel_filter_rgba,
     wasm_apply_tonal_color_op_rgba, wasm_box_blur_rgb_f32, wasm_cielab_batch_convert,
     wasm_compute_histogram_256,
 };

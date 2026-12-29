@@ -18,6 +18,7 @@ export const WASM64_PTR_PARAM_INDICES: Readonly<Record<string, readonly number[]
   wasm_apply_cross_media_rgba: [1, 2, 3, 4, 5, 8, 9, 10],
   wasm_apply_cube_lut_3d_rgba: [0, 3],
   wasm_apply_geometric_distort_rgba: [0, 1],
+  wasm_apply_glow_bloom_rgba: [0],
   wasm_apply_impasto_lighting_rgba: [0, 1, 4],
   wasm_apply_impasto_sobel_relief_rgba: [0, 1, 2, 5, 6, 7],
   wasm_apply_mesh_liquify_points: [0, 2, 4],

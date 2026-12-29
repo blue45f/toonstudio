@@ -421,14 +421,12 @@ export function createSmudgeStrokeSession(
 }
 
 // Rust WASM64 커널(`wasm_smudge_stroke_rgba`) 안전 가드:
-// - 2,000 dab 한도 및 Float32 좌표 안전 범위(|coord| <= 1e7)를 넘는 입력은 JS 세션으로 폴백한다.
-// - Rust 커널은 1/256 서브-LSB 잔차(rest)와 amount > 0.5의 stuck 끌기 항이 없으므로
-//   중간 강도(0.15..0.5) 구간에서만 고속 경로를 사용하고, 약한/강한 강도는 JS 세션으로 폴백한다.
-const RUST_SMUDGE_STEP_RATIO = 0.35;
+// - 1/256 서브-LSB 잔차(`SmudgeRestTiles`), 2-tap 평균(`smudge-ground`), `amount > 0.5`의 `stuck` 끌기 항을
+//   모두 포함하므로 전체 강도 구간(0 < strength)을 가속한다.
+// - 2,000 dab 한도 및 Float32 좌표 안전 범위(|coord| <= 1e7)를 넘는 입력과 pigment · 커스텀 팁 · 필압 가중치는 JS 세션으로 폴백한다.
 const RUST_SMUDGE_MOST_DABS = 2_000;
-const RUST_SMUDGE_MIN_STRENGTH = 0.15;
-const RUST_SMUDGE_MAX_STRENGTH = 0.5;
 const RUST_SMUDGE_MAX_COORD = 1e7;
+const RUST_SMUDGE_MAX_RADIUS_PX = 256;
 let smudgeWasmPointsScratch: Float32Array | null = null;
 
 function smudgeStrokeLength(points: readonly SmudgePixelPoint[]): number {
@@ -457,21 +455,20 @@ export function smudgeStroke(
 ): Uint8ClampedArray {
   if (points.length < 2 || !Number.isFinite(strength) || strength <= 0 || w <= 0 || h <= 0) return data;
   const safeRadius = Number.isFinite(radiusPx) ? Math.max(1, radiusPx) : 1;
-  // WASM64 스머지 커널은 둥근 RGB · 균일 필압 · 중간 강도(0.15..0.5) · 2,000 dab 이내의 고속 경로다.
+  // WASM64 스머지 커널은 둥근 RGB · 균일 필압 · 전 강도 구간 · 2,000 dab 이내의 고속 경로다.
   if (
     !options?.tip
     && options?.mixModel !== "pigment"
     && !hasRetouchDabWeights(points)
-    && strength >= RUST_SMUDGE_MIN_STRENGTH
-    && strength <= RUST_SMUDGE_MAX_STRENGTH
     && Number.isInteger(w)
     && Number.isInteger(h)
+    && safeRadius <= RUST_SMUDGE_MAX_RADIUS_PX
     && data.length >= w * h * 4
     && points.every(
       (pt) => Number.isFinite(pt.x) && Number.isFinite(pt.y)
         && Math.abs(pt.x) <= RUST_SMUDGE_MAX_COORD && Math.abs(pt.y) <= RUST_SMUDGE_MAX_COORD,
     )
-    && smudgeStrokeLength(points) < safeRadius * RUST_SMUDGE_STEP_RATIO * (RUST_SMUDGE_MOST_DABS - 2)
+    && smudgeStrokeLength(points) < smudgeStride(safeRadius) * (RUST_SMUDGE_MOST_DABS - 2)
   ) {
     const coordCount = points.length * 2;
     const ptsXy = coordCount <= 4096

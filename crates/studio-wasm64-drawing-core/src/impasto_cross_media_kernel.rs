@@ -226,13 +226,18 @@ fn shade_sobel_scalar(
 }
 
 #[cfg(all(target_arch = "wasm32", target_feature = "simd128"))]
+use core::arch::wasm32 as wasm_simd;
+#[cfg(all(target_arch = "wasm64", target_feature = "simd128"))]
+use core::arch::wasm64 as wasm_simd;
+
+#[cfg(all(any(target_arch = "wasm32", target_arch = "wasm64"), target_feature = "simd128"))]
 #[inline]
 #[allow(clippy::too_many_arguments)]
 fn shade_sobel_interior_simd128(
     top_h: &[f32], mid_h: &[f32], bot_h: &[f32], raw_row: &[f32],
     src_px: &[[u8; 4]], out_px: &mut [[u8; 4]], p: &SobelReliefParams, acc: &mut SobelReliefAccum,
 ) -> usize {
-    use core::arch::wasm32::*;
+    use wasm_simd::*;
     let w_u = raw_row.len();
     let (zero, one, two) = (f32x4_splat(0.0), f32x4_splat(1.0), f32x4_splat(2.0));
     let (eps_h, eps_s, rel_sq) = (f32x4_splat(0.002), f32x4_splat(4.0e-6), f32x4_splat(p.relief_scale_sq));
@@ -356,11 +361,11 @@ pub fn apply_impasto_sobel_relief_rgba(
             continue;
         }
 
-        #[cfg(all(target_arch = "wasm32", target_feature = "simd128"))]
+        #[cfg(all(any(target_arch = "wasm32", target_arch = "wasm64"), target_feature = "simd128"))]
         let x_start = shade_sobel_interior_simd128(
             top_h, mid_h, bot_h, raw_row, src_px, out_px, &params, &mut acc,
         );
-        #[cfg(not(all(target_arch = "wasm32", target_feature = "simd128")))]
+        #[cfg(not(all(any(target_arch = "wasm32", target_arch = "wasm64"), target_feature = "simd128")))]
         let x_start = 1usize;
 
         for x in x_start..(w_u - 1) {

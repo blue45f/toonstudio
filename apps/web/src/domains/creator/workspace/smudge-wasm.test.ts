@@ -50,7 +50,7 @@ afterEach(() => {
 });
 
 describe("smudgeStroke × Rust WASM64 wasm_smudge_stroke_rgba 고속 경로 및 폴백 동치", () => {
-  it("WASM64 장착 시 중간 강도(0.15..0.5) 둥근 RGB · 경도 · 핑거페인팅 스머지를 Rust 커널로 실행하고 JS 폴백과 픽셀 동치 한도를 지킨다", async () => {
+  it("WASM64 장착 시 전 강도 구간(약한 1/256 잔차·중간·강한 stuck 끌기 항) 둥근 RGB · 경도 · 핑거페인팅 스머지를 Rust 커널로 실행하고 JS 폴백과 픽셀 동치 한도를 지킨다", async () => {
     await attachStudioWasmSuiteAcceleratorFromBytes(new Uint8Array(readFileSync(MEM64_PATH)));
 
     // 1) 단색 불변성 (WASM vs JS 완전 동일)
@@ -122,28 +122,83 @@ describe("smudgeStroke × Rust WASM64 wasm_smudge_stroke_rgba 고속 경로 및 
     expect(getStudioWasmDrawingToolsTelemetry().wasmExecCount).toBe(beforeExec + 5);
     expect(pixelAt(fingerWasm, 32, 6, 8)[1]).toBeLessThan(200);
     expect(pixelAt(fingerWasm, 32, 24, 8)[1]).toBeGreaterThan(pixelAt(fingerWasm, 32, 6, 8)[1]);
+    // 6) 약한 강도(<0.15: 1/256 잔차) 및 강한 강도(>0.5: stuck 끌기 항)도 이제 WASM64로 실행되며 JS와 동치다
+    for (const strength of [0.08, 0.1, 0.35, 0.85] as const) {
+      setStudioWasmDrawingToolsAccelerationEnabled(true);
+      const beforeS = getStudioWasmDrawingToolsTelemetry().wasmExecCount;
+      const wBuf = makeImageData(32, 16, (x, y) => (x < 16 ? [220, 40 + y * 5, 30, 255] : [20, 90, 210, 255]));
+      const jBuf = wBuf.slice();
+      smudgeStroke(wBuf, 32, 16, pts, 4, strength);
+      expect(getStudioWasmDrawingToolsTelemetry().wasmExecCount).toBe(beforeS + 1);
+      setStudioWasmDrawingToolsAccelerationEnabled(false);
+      smudgeStroke(jBuf, 32, 16, pts, 4, strength);
+      let maxDiff = 0;
+      for (let i = 0; i < wBuf.length; i += 1) {
+        const d = Math.abs(wBuf[i]! - jBuf[i]!);
+        if (d > maxDiff) maxDiff = d;
+      }
+      expect(maxDiff).toBeLessThanOrEqual(1);
+    }
+
+    // 7) 핑거페인팅 + 약/강 강도 + 투명 영역 동치
+    for (const strength of [0.08, 0.85] as const) {
+      setStudioWasmDrawingToolsAccelerationEnabled(true);
+      const beforeF = getStudioWasmDrawingToolsTelemetry().wasmExecCount;
+      const wBuf = makeImageData(32, 16, (x) => (x < 16 ? [200, 60, 40, 220] : [0, 0, 0, 0]));
+      const jBuf = wBuf.slice();
+      const opts = {
+        fingerPaintColor: { r: 220, g: 24, b: 36 },
+        fingerPaintAmount: 0.7,
+        fingerPaintDecay: 0.25,
+      };
+      smudgeStroke(wBuf, 32, 16, pts, 4, strength, opts);
+      expect(getStudioWasmDrawingToolsTelemetry().wasmExecCount).toBe(beforeF + 1);
+      setStudioWasmDrawingToolsAccelerationEnabled(false);
+      smudgeStroke(jBuf, 32, 16, pts, 4, strength, opts);
+      let maxDiff = 0;
+      for (let i = 0; i < wBuf.length; i += 1) {
+        const d = Math.abs(wBuf[i]! - jBuf[i]!);
+        if (d > maxDiff) maxDiff = d;
+      }
+      expect(maxDiff).toBeLessThanOrEqual(1);
+    }
+
+    // 8) 홀수 너비(1, 3, 5) 경계 처리 동치
+    for (const oddW of [1, 3, 5] as const) {
+      setStudioWasmDrawingToolsAccelerationEnabled(true);
+      const beforeOdd = getStudioWasmDrawingToolsTelemetry().wasmExecCount;
+      const wBuf = makeImageData(oddW, 9, (x, y) => [40 + x * 40, 20 + y * 24, 210 - y * 15, 255]);
+      const jBuf = wBuf.slice();
+      const oddPts: SmudgePixelPoint[] = [{ x: 0, y: 1 }, { x: oddW - 1, y: 7 }];
+      smudgeStroke(wBuf, oddW, 9, oddPts, 2, 0.72);
+      expect(getStudioWasmDrawingToolsTelemetry().wasmExecCount).toBe(beforeOdd + 1);
+      setStudioWasmDrawingToolsAccelerationEnabled(false);
+      smudgeStroke(jBuf, oddW, 9, oddPts, 2, 0.72);
+      let maxDiff = 0;
+      for (let i = 0; i < wBuf.length; i += 1) {
+        const d = Math.abs(wBuf[i]! - jBuf[i]!);
+        if (d > maxDiff) maxDiff = d;
+      }
+      expect(maxDiff).toBeLessThanOrEqual(1);
+    }
+    setStudioWasmDrawingToolsAccelerationEnabled(true);
   });
 
-  it("약한/강한 강도(<0.15, >0.5) · 좌표 한도 초과 · pigment · 커스텀 팁 · 필압 가중치 · 2,000 dab 초과 · 가속 비활성화는 JS 폴백한다", async () => {
+  it("좌표 한도 초과 · pigment · 커스텀 팁 · 필압 가중치 · 2,000 dab 초과 · 가속 비활성화는 JS 폴백한다", async () => {
     await attachStudioWasmSuiteAcceleratorFromBytes(new Uint8Array(readFileSync(MEM64_PATH)));
     const base = makeImageData(32, 16, (x) => (x < 16 ? [30, 80, 220, 255] : [240, 210, 40, 255]));
     const pts: SmudgePixelPoint[] = [{ x: 4, y: 8 }, { x: 26, y: 8 }];
     const startExec = getStudioWasmDrawingToolsTelemetry().wasmExecCount;
 
-    // 1) 약한 강도(<0.15: 1/256 잔차 필요) 및 강한 강도(>0.5: stuck 끌기 항 필요)는 JS 폴백
-    smudgeStroke(base.slice(), 32, 16, pts, 4, 0.1);
-    smudgeStroke(base.slice(), 32, 16, pts, 4, 0.85);
-    expect(getStudioWasmDrawingToolsTelemetry().wasmExecCount).toBe(startExec);
-
-    // 2) Float32 좌표 안전 범위(|coord| > 1e7) 초과는 JS 폴백
+    // 1) Float32 좌표 안전 범위(|coord| > 1e7) 초과는 JS 폴백
     smudgeStroke(base.slice(), 32, 16, [{ x: 4, y: 8 }, { x: 2e7, y: 8 }], 4, 0.35);
     expect(getStudioWasmDrawingToolsTelemetry().wasmExecCount).toBe(startExec);
 
-    // 3) pigment(Kubelka-Munk) 모델은 JS 폴백
+    // 2) pigment(Kubelka-Munk) 모델은 JS 폴백
     smudgeStroke(base.slice(), 32, 16, pts, 4, 0.4, { mixModel: "pigment" });
     expect(getStudioWasmDrawingToolsTelemetry().wasmExecCount).toBe(startExec);
 
-    // 4) 커스텀 팁은 JS 폴백
+    // 3) 커스텀 팁은 JS 폴백
     smudgeStroke(base.slice(), 32, 16, pts, 4, 0.4, {
       tip: {
         cells: new Uint8Array(128 * 128).fill(255),
@@ -156,12 +211,18 @@ describe("smudgeStroke × Rust WASM64 wasm_smudge_stroke_rgba 고속 경로 및 
     });
     expect(getStudioWasmDrawingToolsTelemetry().wasmExecCount).toBe(startExec);
 
-    // 5) 포인트별 필압 가중치(size/strength)는 JS 폴백
+    // 4) 포인트별 필압 가중치(size/strength)는 JS 폴백
     smudgeStroke(base.slice(), 32, 16, [{ x: 4, y: 8, size: 0.6 }, { x: 26, y: 8, strength: 0.5 }], 4, 0.4);
     expect(getStudioWasmDrawingToolsTelemetry().wasmExecCount).toBe(startExec);
 
-    // 6) 2,000 dab 한도를 넘는 긴 획은 JS 폴백
+    // 5) 2,000 dab 한도를 넘는 긴 획은 JS 폴백
     smudgeStroke(base.slice(), 32, 16, [{ x: 2, y: 8 }, { x: 5000, y: 8 }], 2, 0.4);
+    expect(getStudioWasmDrawingToolsTelemetry().wasmExecCount).toBe(startExec);
+
+    // 6) 비유한 좌표(Infinity / NaN)와 반경 상한(> 256px)은 JS 폴백
+    smudgeStroke(base.slice(), 32, 16, [{ x: 4, y: 8 }, { x: Number.POSITIVE_INFINITY, y: 8 }], 4, 0.35);
+    smudgeStroke(base.slice(), 32, 16, [{ x: Number.NaN, y: 8 }, { x: 16, y: 8 }], 4, 0.35);
+    smudgeStroke(base.slice(), 32, 16, pts, 300, 0.35);
     expect(getStudioWasmDrawingToolsTelemetry().wasmExecCount).toBe(startExec);
 
     // 7) 가속 비활성화 시 JS 폴백

@@ -9,9 +9,12 @@ import {
   getCachedStudioWasmSuiteRuntime,
   getStudioWasmDrawingToolsTelemetry,
   resetStudioWasmDrawingToolsBridge,
+  setStudioWasmDrawingToolsAccelerationEnabled,
 } from "./studio-wasm64-drawing-tools-bridge";
+import { applyGlow, normalizeGlow } from "../../workspace/glow";
 import {
   tryWasmAlphaLockRgba,
+  tryWasmApplyGlowBloomInPlace,
   tryWasmBoxBlurRgbF32,
   tryWasmCielabToSrgbBatch,
   tryWasmColorRangeMaskRedmean,
@@ -167,6 +170,34 @@ describe("Studio Wave-5 Native wasm64 (memory64) Production Drawing Tools Bridge
     const blurDst = new Float32Array(16 * 16 * 4);
     expect(tryWasmBoxBlurRgbF32(img, blurDst, 16, 16, 2)).toBe(true);
 
+    const glowInput = new Uint8ClampedArray(16 * 16 * 4);
+    for (let i = 0; i < glowInput.length; i += 4) {
+      glowInput[i] = 16;
+      glowInput[i + 1] = 16;
+      glowInput[i + 2] = 20;
+      glowInput[i + 3] = 211;
+    }
+    glowInput[(8 * 16 + 8) * 4] = 255;
+    glowInput[(8 * 16 + 8) * 4 + 1] = 250;
+    glowInput[(8 * 16 + 8) * 4 + 2] = 240;
+    const glowWasm = glowInput.slice();
+    const glowJs = glowInput.slice();
+    expect(tryWasmApplyGlowBloomInPlace(glowWasm, 16, 16, 65, 12, 40, [0, 229, 255])).toBe(true);
+    setStudioWasmDrawingToolsAccelerationEnabled(false);
+    applyGlow(
+      { data: glowJs, width: 16, height: 16 },
+      normalizeGlow({ strength: 65, size: 12, threshold: 40, color: "#00e5ff" }),
+    );
+    setStudioWasmDrawingToolsAccelerationEnabled(true);
+    let maxGlowDiff = 0;
+    for (let i = 0; i < glowWasm.length; i += 1) {
+      const d = Math.abs(glowWasm[i]! - glowJs[i]!);
+      if (d > maxGlowDiff) maxGlowDiff = d;
+    }
+    expect(maxGlowDiff).toBeLessThanOrEqual(1);
+    expect(glowWasm[3]).toBe(211);
+    expect(glowWasm[(8 * 16 + 7) * 4 + 2]!).toBeGreaterThan(glowInput[(8 * 16 + 7) * 4 + 2]!);
+
     const hist = tryWasmComputeHistogram256(img, 16, 16, 0, 1);
     expect(hist?.sampledPixels).toBe(256);
 
@@ -188,6 +219,64 @@ describe("Studio Wave-5 Native wasm64 (memory64) Production Drawing Tools Bridge
 
     expect(suite.getArenaStats().activeAllocations).toBe(0);
     expect(suite.getArenaStats().liveAllocatedBytes).toBe(0);
-    expect(getStudioWasmDrawingToolsTelemetry().wasmExecCount).toBeGreaterThanOrEqual(17);
+    expect(getStudioWasmDrawingToolsTelemetry().wasmExecCount).toBeGreaterThanOrEqual(18);
+  });
+
+  it("rejects short/invalid glow buffers and returns error codes instead of trapping on extreme FFI inputs", async () => {
+    expect(tryWasmApplyGlowBloomInPlace(new Uint8ClampedArray(4), 4, 4, 50, 8, 50, null)).toBe(false);
+    expect(tryWasmApplyGlowBloomInPlace(new Uint8ClampedArray(16 * 4), 4, 4, 50, -1, 50, null)).toBe(false);
+    expect(tryWasmApplyGlowBloomInPlace(new Uint8ClampedArray(16 * 4), 4, 4, 50, 8, Number.NaN, null)).toBe(false);
+    expect(() =>
+      suite.wave5.applyGlowBloomInPlace(new Uint8ClampedArray(4), 4, 4, 50, 8, 50, null),
+    ).toThrow(RangeError);
+    expect(() =>
+      suite.wave5.applyGlowBloomInPlace(new Uint8ClampedArray(16 * 4), 4, 4, 50, -2, 50, null),
+    ).toThrow(RangeError);
+
+    const rawBytes = new Uint8Array(readFileSync(MEMORY64_WASM_PATH));
+    const { instance } = await WebAssembly.instantiate(rawBytes, {});
+    const raw = instance.exports as {
+      memory: WebAssembly.Memory;
+      wasm_alloc: (bytes: bigint) => bigint;
+      wasm_free: (ptr: bigint, bytes: bigint) => void;
+      wasm_apply_glow_bloom_rgba: (
+        ptr: bigint,
+        w: number,
+        h: number,
+        strength: number,
+        size: number,
+        threshold: number,
+        tintPacked: number,
+        useTint: number,
+      ) => number;
+      wasm_smudge_stroke_rgba: (
+        rp: bigint,
+        w: number,
+        h: number,
+        pp: bigint,
+        n: number,
+        finger: number,
+        cp: bigint,
+      ) => number;
+    };
+
+    // 16384x16384 glow은 트랩 대신 FFI_ERR_OVERFLOW(-5) 반환
+    expect(raw.wasm_apply_glow_bloom_rgba(BigInt(16), 16384, 16384, 65, 12, 40, 0, 0)).toBe(-5);
+
+    // 비유한 좌표([0,0,Infinity,0] / [NaN,0,10,0]) smudge는 트랩 대신 FFI_ERR_INVALID_PARAMETER(-3) 반환
+    const rp = raw.wasm_alloc(BigInt(16));
+    const pp = raw.wasm_alloc(BigInt(16));
+    const cp = raw.wasm_alloc(BigInt(20));
+    try {
+      new Float32Array(raw.memory.buffer, Number(cp), 5).set([4, 0.35, 0.5, 0, 0]);
+      new Float32Array(raw.memory.buffer, Number(pp), 4).set([0, 0, Number.POSITIVE_INFINITY, 0]);
+      expect(raw.wasm_smudge_stroke_rgba(rp, 2, 2, pp, 2, 0, cp)).toBe(-3);
+      new Float32Array(raw.memory.buffer, Number(pp), 4).set([Number.NaN, 0, 10, 0]);
+      expect(raw.wasm_smudge_stroke_rgba(rp, 2, 2, pp, 2, 0, cp)).toBe(-3);
+    } finally {
+      raw.wasm_free(rp, BigInt(16));
+      raw.wasm_free(pp, BigInt(16));
+      raw.wasm_free(cp, BigInt(20));
+    }
   });
 });

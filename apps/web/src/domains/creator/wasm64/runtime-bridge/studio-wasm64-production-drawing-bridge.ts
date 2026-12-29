@@ -210,6 +210,38 @@ export function tryWasmBoxBlurRgbF32(
   );
 }
 
+export function tryWasmApplyGlowBloomInPlace(
+  rgba: Uint8Array | Uint8ClampedArray,
+  width: number,
+  height: number,
+  strength: number,
+  size: number,
+  threshold: number,
+  tintRgb: readonly [number, number, number] | null,
+): boolean {
+  const byteLen = width * height * 4;
+  if (
+    !Number.isInteger(width)
+    || width <= 0
+    || !Number.isInteger(height)
+    || height <= 0
+    || !Number.isSafeInteger(byteLen)
+    || rgba.length < byteLen
+    || !Number.isInteger(size)
+    || size < 0
+    || !Number.isFinite(strength)
+    || !Number.isFinite(threshold)
+  ) {
+    return false;
+  }
+  return (
+    withWave5("glow-bloom-rgba", (w) => {
+      w.applyGlowBloomInPlace(rgba, width, height, strength, size, threshold, tintRgb);
+      return true;
+    }) === true
+  );
+}
+
 export function tryWasmSmoothPolylineAroundAnchor(
   pointsXy: Float64Array,
   anchorIndex: number,

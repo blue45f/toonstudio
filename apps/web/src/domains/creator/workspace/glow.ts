@@ -13,6 +13,7 @@
  * 전부 순수·결정적(랜덤 없음).
  */
 
+import { tryWasmApplyGlowBloomInPlace } from "../wasm64/runtime-bridge/studio-wasm64-production-drawing-bridge";
 import { boxBlurRgb } from "./image-blur";
 
 import type { StudioImageDataLike } from "../filter/filters";
@@ -175,10 +176,34 @@ export function applyGlow(img: StudioImageDataLike, g: Glow): void {
   const { data, width, height } = img;
   if (!(width > 0) || !(height > 0)) return;
 
-  const cut = (g.threshold / 100) * 255; // 추출 휘도 컷오프(0..255)
-  const kneeLo = cut - GLOW_KNEE; // 니 램프 시작 휘도
   const tinted = g.color !== "auto"; // 글로우를 단색으로 칠할지
   const tint = tinted ? hexChannels(g.color) : { r: 0, g: 0, b: 0 };
+
+  // 단일 u8 RGBA 왕복 3패스 융합 WASM64 경로 (JS Float32 48 MiB 스크래치 할당 회피).
+  if (
+    Number.isInteger(width)
+    && Number.isInteger(height)
+    && Number.isInteger(g.size)
+    && g.size >= 1
+    && g.size <= 128
+    && Number.isFinite(g.strength)
+    && Number.isFinite(g.threshold)
+    && data.length >= width * height * 4
+    && tryWasmApplyGlowBloomInPlace(
+      data.subarray(0, width * height * 4),
+      width,
+      height,
+      g.strength,
+      g.size,
+      g.threshold,
+      tinted ? [tint.r, tint.g, tint.b] : null,
+    )
+  ) {
+    return;
+  }
+
+  const cut = (g.threshold / 100) * 255; // 추출 휘도 컷오프(0..255)
+  const kneeLo = cut - GLOW_KNEE; // 니 램프 시작 휘도
 
   // --- 1) 밝은 레이어: threshold 이상 = 1, 니 구간은 부분 가중, 그 아래 0 ---
   const { bright, blurred, blurTmp } = acquireGlowBuffers(data.length);

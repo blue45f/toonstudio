@@ -6,11 +6,55 @@ use crate::production_tonal_filter_kernel::clamp_u8_ties_even_f32;
 use crate::scratch_arena::{ensure_aligned_slice, with_kernel_scratch};
 use crate::{checked_pixel_count, checked_rgba_len, DrawingCoreError};
 
+#[cfg(all(target_arch = "wasm32", target_feature = "simd128"))]
+use core::arch::wasm32 as wasm_simd;
+#[cfg(all(target_arch = "wasm64", target_feature = "simd128"))]
+use core::arch::wasm64 as wasm_simd;
+
 const LUMA_R_F32: f32 = 0.299;
 const LUMA_G_F32: f32 = 0.587;
 const LUMA_B_F32: f32 = 0.114;
 
 fn fold_byte_slice_in_place(dst: &mut [u8], src: &[u8], dilate: bool) {
+    #[cfg(all(any(target_arch = "wasm32", target_arch = "wasm64"), target_feature = "simd128"))]
+    {
+        use wasm_simd::*;
+        let n = dst.len().min(src.len());
+        let (d_chunks, d_tail) = dst[..n].as_chunks_mut::<16>();
+        let (s_chunks, s_tail) = src[..n].as_chunks::<16>();
+        for (dc, sc) in d_chunks.iter_mut().zip(s_chunks.iter()) {
+            let dv = u8x16(
+                dc[0], dc[1], dc[2], dc[3], dc[4], dc[5], dc[6], dc[7],
+                dc[8], dc[9], dc[10], dc[11], dc[12], dc[13], dc[14], dc[15],
+            );
+            let sv = u8x16(
+                sc[0], sc[1], sc[2], sc[3], sc[4], sc[5], sc[6], sc[7],
+                sc[8], sc[9], sc[10], sc[11], sc[12], sc[13], sc[14], sc[15],
+            );
+            let r = if dilate { u8x16_max(dv, sv) } else { u8x16_min(dv, sv) };
+            *dc = [
+                u8x16_extract_lane::<0>(r), u8x16_extract_lane::<1>(r),
+                u8x16_extract_lane::<2>(r), u8x16_extract_lane::<3>(r),
+                u8x16_extract_lane::<4>(r), u8x16_extract_lane::<5>(r),
+                u8x16_extract_lane::<6>(r), u8x16_extract_lane::<7>(r),
+                u8x16_extract_lane::<8>(r), u8x16_extract_lane::<9>(r),
+                u8x16_extract_lane::<10>(r), u8x16_extract_lane::<11>(r),
+                u8x16_extract_lane::<12>(r), u8x16_extract_lane::<13>(r),
+                u8x16_extract_lane::<14>(r), u8x16_extract_lane::<15>(r),
+            ];
+        }
+        if dilate {
+            for (d, &s) in d_tail.iter_mut().zip(s_tail.iter()) {
+                *d = (*d).max(s);
+            }
+        } else {
+            for (d, &s) in d_tail.iter_mut().zip(s_tail.iter()) {
+                *d = (*d).min(s);
+            }
+        }
+        return;
+    }
+    #[cfg(not(all(any(target_arch = "wasm32", target_arch = "wasm64"), target_feature = "simd128")))]
     if dilate {
         for (d, &s) in dst.iter_mut().zip(src.iter()) {
             *d = (*d).max(s);
@@ -18,6 +62,63 @@ fn fold_byte_slice_in_place(dst: &mut [u8], src: &[u8], dilate: bool) {
     } else {
         for (d, &s) in dst.iter_mut().zip(src.iter()) {
             *d = (*d).min(s);
+        }
+    }
+}
+
+fn morph_horiz_3tap(out: &mut [u8], a: &[u8], b: &[u8], c: &[u8], dilate: bool) {
+    #[cfg(all(any(target_arch = "wasm32", target_arch = "wasm64"), target_feature = "simd128"))]
+    {
+        use wasm_simd::*;
+        let n = out.len().min(a.len()).min(b.len()).min(c.len());
+        let (o_chunks, o_tail) = out[..n].as_chunks_mut::<16>();
+        let (a_chunks, a_tail) = a[..n].as_chunks::<16>();
+        let (b_chunks, b_tail) = b[..n].as_chunks::<16>();
+        let (c_chunks, c_tail) = c[..n].as_chunks::<16>();
+        for (((oc, ac), bc), cc) in o_chunks.iter_mut().zip(a_chunks.iter()).zip(b_chunks.iter()).zip(c_chunks.iter()) {
+            let va = u8x16(
+                ac[0], ac[1], ac[2], ac[3], ac[4], ac[5], ac[6], ac[7],
+                ac[8], ac[9], ac[10], ac[11], ac[12], ac[13], ac[14], ac[15],
+            );
+            let vb = u8x16(
+                bc[0], bc[1], bc[2], bc[3], bc[4], bc[5], bc[6], bc[7],
+                bc[8], bc[9], bc[10], bc[11], bc[12], bc[13], bc[14], bc[15],
+            );
+            let vc = u8x16(
+                cc[0], cc[1], cc[2], cc[3], cc[4], cc[5], cc[6], cc[7],
+                cc[8], cc[9], cc[10], cc[11], cc[12], cc[13], cc[14], cc[15],
+            );
+            let r = if dilate { u8x16_max(u8x16_max(va, vb), vc) } else { u8x16_min(u8x16_min(va, vb), vc) };
+            *oc = [
+                u8x16_extract_lane::<0>(r), u8x16_extract_lane::<1>(r),
+                u8x16_extract_lane::<2>(r), u8x16_extract_lane::<3>(r),
+                u8x16_extract_lane::<4>(r), u8x16_extract_lane::<5>(r),
+                u8x16_extract_lane::<6>(r), u8x16_extract_lane::<7>(r),
+                u8x16_extract_lane::<8>(r), u8x16_extract_lane::<9>(r),
+                u8x16_extract_lane::<10>(r), u8x16_extract_lane::<11>(r),
+                u8x16_extract_lane::<12>(r), u8x16_extract_lane::<13>(r),
+                u8x16_extract_lane::<14>(r), u8x16_extract_lane::<15>(r),
+            ];
+        }
+        if dilate {
+            for (((d, &av), &bv), &cv) in o_tail.iter_mut().zip(a_tail.iter()).zip(b_tail.iter()).zip(c_tail.iter()) {
+                *d = av.max(bv).max(cv);
+            }
+        } else {
+            for (((d, &av), &bv), &cv) in o_tail.iter_mut().zip(a_tail.iter()).zip(b_tail.iter()).zip(c_tail.iter()) {
+                *d = av.min(bv).min(cv);
+            }
+        }
+        return;
+    }
+    #[cfg(not(all(any(target_arch = "wasm32", target_arch = "wasm64"), target_feature = "simd128")))]
+    if dilate {
+        for (((d, &av), &bv), &cv) in out.iter_mut().zip(a.iter()).zip(b.iter()).zip(c.iter()) {
+            *d = av.max(bv).max(cv);
+        }
+    } else {
+        for (((d, &av), &bv), &cv) in out.iter_mut().zip(a.iter()).zip(b.iter()).zip(c.iter()) {
+            *d = av.min(bv).min(cv);
         }
     }
 }
@@ -56,25 +157,13 @@ fn fill_morph_horiz_row(
         } else {
             &mut tmp[..row_bytes]
         };
-        if dilate {
-            for (((d, &a), &b), &c) in out
-                .iter_mut()
-                .zip(pad[..row_bytes].iter())
-                .zip(pad[4..4 + row_bytes].iter())
-                .zip(pad[8..8 + row_bytes].iter())
-            {
-                *d = a.max(b).max(c);
-            }
-        } else {
-            for (((d, &a), &b), &c) in out
-                .iter_mut()
-                .zip(pad[..row_bytes].iter())
-                .zip(pad[4..4 + row_bytes].iter())
-                .zip(pad[8..8 + row_bytes].iter())
-            {
-                *d = a.min(b).min(c);
-            }
-        }
+        morph_horiz_3tap(
+            out,
+            &pad[..row_bytes],
+            &pad[4..4 + row_bytes],
+            &pad[8..8 + row_bytes],
+            dilate,
+        );
     }
 }
 
@@ -151,15 +240,58 @@ fn edge_detect_row(
     invert: bool,
 ) {
     let w_mid = if sobel { 2.0_f32 } else { 1.0_f32 };
-    for ((((t, m), b), dst_px), src_px) in top
-        .windows(3)
-        .zip(mid.windows(3))
-        .zip(bot.windows(3))
-        .zip(dst_row.as_chunks_mut::<4>().0.iter_mut())
-        .zip(src_row.as_chunks::<4>().0.iter())
-    {
-        let sx = (t[2] - t[0]) + w_mid * (m[2] - m[0]) + (b[2] - b[0]);
-        let sy = (b[0] + w_mid * b[1] + b[2]) - (t[0] + w_mid * t[1] + t[2]);
+    let (dst_px_all, _) = dst_row.as_chunks_mut::<4>();
+    let (src_px_all, _) = src_row.as_chunks::<4>();
+    let w = dst_px_all.len();
+    #[cfg(all(any(target_arch = "wasm32", target_arch = "wasm64"), target_feature = "simd128"))]
+    let x_start = {
+        use wasm_simd::*;
+        let wm = f32x4_splat(w_mid);
+        let zero = f32x4_splat(0.0);
+        let c255 = f32x4_splat(255.0);
+        let thresh_v = f32x4_splat(threshold);
+        let thresh_sq_v = f32x4_splat(thresh_sq);
+        let use_thresh = f32x4_le(thresh_v, zero);
+        let mut x = 0usize;
+        while x + 4 <= w {
+            let tw = &top[x..x + 6];
+            let mw = &mid[x..x + 6];
+            let bw = &bot[x..x + 6];
+            let t0 = f32x4(tw[0], tw[1], tw[2], tw[3]);
+            let t1 = f32x4(tw[1], tw[2], tw[3], tw[4]);
+            let t2 = f32x4(tw[2], tw[3], tw[4], tw[5]);
+            let m0 = f32x4(mw[0], mw[1], mw[2], mw[3]);
+            let m2 = f32x4(mw[2], mw[3], mw[4], mw[5]);
+            let b0 = f32x4(bw[0], bw[1], bw[2], bw[3]);
+            let b1 = f32x4(bw[1], bw[2], bw[3], bw[4]);
+            let b2 = f32x4(bw[2], bw[3], bw[4], bw[5]);
+            let sx = f32x4_add(f32x4_add(f32x4_sub(t2, t0), f32x4_mul(wm, f32x4_sub(m2, m0))), f32x4_sub(b2, b0));
+            let sy = f32x4_sub(
+                f32x4_add(f32x4_add(b0, f32x4_mul(wm, b1)), b2),
+                f32x4_add(f32x4_add(t0, f32x4_mul(wm, t1)), t2),
+            );
+            let mag_sq = f32x4_add(f32x4_mul(sx, sx), f32x4_mul(sy, sy));
+            let keep = v128_or(use_thresh, f32x4_ge(mag_sq, thresh_sq_v));
+            let edge = v128_and(f32x4_pmin(f32x4_sqrt(mag_sq), c255), keep);
+            let fin = if invert { f32x4_sub(c255, edge) } else { edge };
+            let q = i32x4_max(i32x4_min(i32x4_trunc_sat_f32x4(f32x4_nearest(fin)), i32x4_splat(255)), i32x4_splat(0));
+            let v0 = i32x4_extract_lane::<0>(q) as u8;
+            let v1 = i32x4_extract_lane::<1>(q) as u8;
+            let v2 = i32x4_extract_lane::<2>(q) as u8;
+            let v3 = i32x4_extract_lane::<3>(q) as u8;
+            dst_px_all[x] = [v0, v0, v0, src_px_all[x][3]];
+            dst_px_all[x + 1] = [v1, v1, v1, src_px_all[x + 1][3]];
+            dst_px_all[x + 2] = [v2, v2, v2, src_px_all[x + 2][3]];
+            dst_px_all[x + 3] = [v3, v3, v3, src_px_all[x + 3][3]];
+            x += 4;
+        }
+        x
+    };
+    #[cfg(not(all(any(target_arch = "wasm32", target_arch = "wasm64"), target_feature = "simd128")))]
+    let x_start = 0usize;
+    for x in x_start..w {
+        let sx = (top[x + 2] - top[x]) + w_mid * (mid[x + 2] - mid[x]) + (bot[x + 2] - bot[x]);
+        let sy = (bot[x] + w_mid * bot[x + 1] + bot[x + 2]) - (top[x] + w_mid * top[x + 1] + top[x + 2]);
         let mag_sq = sx * sx + sy * sy;
         let edge_v = if threshold <= 0.0 || mag_sq >= thresh_sq {
             mag_sq.sqrt().min(255.0)
@@ -168,10 +300,7 @@ fn edge_detect_row(
         };
         let final_v = if invert { 255.0 - edge_v } else { edge_v };
         let v = clamp_u8_ties_even_f32(final_v);
-        dst_px[0] = v;
-        dst_px[1] = v;
-        dst_px[2] = v;
-        dst_px[3] = src_px[3];
+        dst_px_all[x] = [v, v, v, src_px_all[x][3]];
     }
 }
 

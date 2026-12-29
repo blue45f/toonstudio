@@ -194,6 +194,7 @@ export const WASM64_PTR_PARAM_INDICES = Object.freeze({
   wasm_simulate_capillary_soak_rgba: [0, 1, 2, 6, 7, 8, 9],
   wasm_apply_cube_lut_3d_rgba: [0, 3],
   wasm_apply_geometric_distort_rgba: [0, 1],
+  wasm_apply_glow_bloom_rgba: [0],
   wasm_apply_impasto_lighting_rgba: [0, 1, 4],
   wasm_apply_mesh_liquify_points: [0, 2, 4],
   wasm_apply_raster_adjustment_rgba: [0, 4],

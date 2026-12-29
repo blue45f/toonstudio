@@ -7,6 +7,15 @@
 use crate::scratch_arena::{ensure_aligned_slice, with_kernel_scratch};
 use crate::{checked_pixel_count, checked_rgba_len, DrawingCoreError};
 
+pub use crate::production_tonal_blur_glow::{
+    apply_glow_bloom_rgba_in_place, box_blur_rgb_stride4,
+};
+
+#[cfg(all(target_arch = "wasm32", target_feature = "simd128"))]
+use core::arch::wasm32 as wasm_simd;
+#[cfg(all(target_arch = "wasm64", target_feature = "simd128"))]
+use core::arch::wasm64 as wasm_simd;
+
 const LUMA_R: f64 = 0.299;
 const LUMA_G: f64 = 0.587;
 const LUMA_B: f64 = 0.114;
@@ -111,6 +120,66 @@ fn fill_clarity_horiz_row_u16(src_row: &[u8], w: usize, r: usize, dst: &mut [u16
     }
 }
 
+fn add_u16_to_i32_row(col_sums: &mut [i32], row: &[u16]) {
+    #[cfg(all(any(target_arch = "wasm32", target_arch = "wasm64"), target_feature = "simd128"))]
+    {
+        use wasm_simd::*;
+        let n = col_sums.len().min(row.len());
+        let (acc_c, acc_t) = col_sums[..n].as_chunks_mut::<4>();
+        let (row_c, row_t) = row[..n].as_chunks::<4>();
+        for (ac, rc) in acc_c.iter_mut().zip(row_c.iter()) {
+            let sum = i32x4_add(
+                i32x4(ac[0], ac[1], ac[2], ac[3]),
+                i32x4(i32::from(rc[0]), i32::from(rc[1]), i32::from(rc[2]), i32::from(rc[3])),
+            );
+            *ac = [
+                i32x4_extract_lane::<0>(sum), i32x4_extract_lane::<1>(sum),
+                i32x4_extract_lane::<2>(sum), i32x4_extract_lane::<3>(sum),
+            ];
+        }
+        for (acc, &v) in acc_t.iter_mut().zip(row_t.iter()) {
+            *acc += i32::from(v);
+        }
+        return;
+    }
+    #[cfg(not(all(any(target_arch = "wasm32", target_arch = "wasm64"), target_feature = "simd128")))]
+    for (acc, &v) in col_sums.iter_mut().zip(row.iter()) {
+        *acc += i32::from(v);
+    }
+}
+
+fn slide_u16_col_sums(col_sums: &mut [i32], add_row: &[u16], sub_row: &[u16]) {
+    #[cfg(all(any(target_arch = "wasm32", target_arch = "wasm64"), target_feature = "simd128"))]
+    {
+        use wasm_simd::*;
+        let n = col_sums.len().min(add_row.len()).min(sub_row.len());
+        let (acc_c, acc_t) = col_sums[..n].as_chunks_mut::<4>();
+        let (add_c, add_t) = add_row[..n].as_chunks::<4>();
+        let (sub_c, sub_t) = sub_row[..n].as_chunks::<4>();
+        for ((ac, av), sv) in acc_c.iter_mut().zip(add_c.iter()).zip(sub_c.iter()) {
+            let next = i32x4_add(
+                i32x4(ac[0], ac[1], ac[2], ac[3]),
+                i32x4_sub(
+                    i32x4(i32::from(av[0]), i32::from(av[1]), i32::from(av[2]), i32::from(av[3])),
+                    i32x4(i32::from(sv[0]), i32::from(sv[1]), i32::from(sv[2]), i32::from(sv[3])),
+                ),
+            );
+            *ac = [
+                i32x4_extract_lane::<0>(next), i32x4_extract_lane::<1>(next),
+                i32x4_extract_lane::<2>(next), i32x4_extract_lane::<3>(next),
+            ];
+        }
+        for ((acc, &av), &sv) in acc_t.iter_mut().zip(add_t.iter()).zip(sub_t.iter()) {
+            *acc += i32::from(av) - i32::from(sv);
+        }
+        return;
+    }
+    #[cfg(not(all(any(target_arch = "wasm32", target_arch = "wasm64"), target_feature = "simd128")))]
+    for ((acc, &av), &sv) in col_sums.iter_mut().zip(add_row.iter()).zip(sub_row.iter()) {
+        *acc += i32::from(av) - i32::from(sv);
+    }
+}
+
 #[allow(clippy::too_many_arguments)]
 fn apply_clarity_dehaze_sliding_in_place(
     rgba: &mut [u8],
@@ -150,12 +219,7 @@ fn apply_clarity_dehaze_sliding_in_place(
                 );
                 max_computed_y = sy as isize;
             }
-            for (acc, &v) in col_sums
-                .iter_mut()
-                .zip(ring[slot..slot + row_stride_rgb].iter())
-            {
-                *acc += i32::from(v);
-            }
+            add_u16_to_i32_row(col_sums, &ring[slot..slot + row_stride_rgb]);
         }
         let mut max_computed_y = max_computed_y as usize;
 
@@ -207,101 +271,14 @@ fn apply_clarity_dehaze_sliding_in_place(
                     );
                     max_computed_y = add_y;
                 }
-                for ((acc, &av), &sv) in col_sums
-                    .iter_mut()
-                    .zip(ring[add_slot..add_slot + row_stride_rgb].iter())
-                    .zip(ring[sub_slot..sub_slot + row_stride_rgb].iter())
-                {
-                    *acc += i32::from(av) - i32::from(sv);
-                }
+                slide_u16_col_sums(
+                    col_sums,
+                    &ring[add_slot..add_slot + row_stride_rgb],
+                    &ring[sub_slot..sub_slot + row_stride_rgb],
+                );
             }
         }
     });
-}
-
-/// 분리형 RGB 박스 블러 (`studio-image-blur.ts` `boxBlurRgb` 4-채널 스트라이드 `f32` 호환).
-pub fn box_blur_rgb_stride4(
-    src_rgba_f32: &[f32],
-    dst_rgba_f32: &mut [f32],
-    width: u32,
-    height: u32,
-    radius: u32,
-) -> Result<usize, DrawingCoreError> {
-    let pixel_count = checked_pixel_count(width, height)?;
-    let len = checked_rgba_len(width, height)?;
-    if src_rgba_f32.len() < len || dst_rgba_f32.len() < len {
-        return Err(DrawingCoreError::BufferLengthMismatch {
-            expected: len,
-            actual: dst_rgba_f32.len().min(src_rgba_f32.len()),
-        });
-    }
-    let w = width as usize;
-    let h = height as usize;
-    let r = (radius.min(128)) as usize;
-    let inv = 1.0f32 / ((2 * r + 1) as f32);
-    let row_stride = w * 4;
-
-    with_kernel_scratch(|pool| {
-        let tmp = ensure_aligned_slice(&mut pool.f32_a, len, false);
-        let col_sums = ensure_aligned_slice(&mut pool.f32_b, row_stride, false);
-
-        for y in 0..h {
-            let row = y * row_stride;
-            let src_row = &src_rgba_f32[row..row + row_stride];
-            let tmp_row = &mut tmp[row..row + row_stride];
-            for ch in 0..3usize {
-                let mut sum = 0.0f32;
-                for k in -(r as isize)..=(r as isize) {
-                    let sx = k.clamp(0, (w - 1) as isize) as usize;
-                    sum += src_row[sx * 4 + ch];
-                }
-                tmp_row[ch] = sum * inv;
-                for x in 1..w {
-                    let add_x = (x + r).min(w - 1);
-                    let sub_x = x.saturating_sub(r + 1);
-                    sum += src_row[add_x * 4 + ch] - src_row[sub_x * 4 + ch];
-                    tmp_row[x * 4 + ch] = sum * inv;
-                }
-            }
-        }
-
-        // 행 단위 스캔으로 수직 패스 열 스트라이드 캐시 미스를 제거한다.
-        let r1 = (r + 1) as f32;
-        for (acc, &v) in col_sums.iter_mut().zip(tmp[..row_stride].iter()) {
-            *acc = v * r1;
-        }
-        for ky in 1..=r {
-            let sy = ky.min(h - 1) * row_stride;
-            for (acc, &v) in col_sums.iter_mut().zip(tmp[sy..sy + row_stride].iter()) {
-                *acc += v;
-            }
-        }
-        for y in 0..h {
-            let out_row = &mut dst_rgba_f32[y * row_stride..(y + 1) * row_stride];
-            for (out_px, acc_px) in out_row
-                .as_chunks_mut::<4>()
-                .0
-                .iter_mut()
-                .zip(col_sums.as_chunks::<4>().0.iter())
-            {
-                out_px[0] = acc_px[0] * inv;
-                out_px[1] = acc_px[1] * inv;
-                out_px[2] = acc_px[2] * inv;
-            }
-            if y + 1 < h {
-                let sub_y = y.saturating_sub(r) * row_stride;
-                let add_y = (y + r + 1).min(h - 1) * row_stride;
-                for ((acc, &add_v), &sub_v) in col_sums
-                    .iter_mut()
-                    .zip(tmp[add_y..add_y + row_stride].iter())
-                    .zip(tmp[sub_y..sub_y + row_stride].iter())
-                {
-                    *acc += add_v - sub_v;
-                }
-            }
-        }
-    });
-    Ok(pixel_count)
 }
 
 /// 통합 톤/컬러 연산 제자리 실행기 (`ColorBalance=0`, `ChannelMixer=1`, `ClarityDehaze=2`, `Temperature=3`, `Sharpen=4`, `InkThreshold=5`, `Duotone=6`).
@@ -649,6 +626,10 @@ pub fn srgb_rgba_to_cielab_batch(
         });
     }
     let pixels = rgba.len() / 4;
+    let mut srgb_lut = [0.0f64; 256];
+    for (i, slot) in srgb_lut.iter_mut().enumerate() {
+        *slot = srgb_u8_to_linear(i as u8);
+    }
     let f = |t: f64| -> f64 {
         if t > 0.008_856 {
             t.powf(1.0 / 3.0)
@@ -658,9 +639,9 @@ pub fn srgb_rgba_to_cielab_batch(
     };
     for p in 0..pixels {
         let i = p * 4;
-        let lr = srgb_u8_to_linear(rgba[i]);
-        let lg = srgb_u8_to_linear(rgba[i + 1]);
-        let lb = srgb_u8_to_linear(rgba[i + 2]);
+        let lr = srgb_lut[rgba[i] as usize];
+        let lg = srgb_lut[rgba[i + 1] as usize];
+        let lb = srgb_lut[rgba[i + 2] as usize];
         let x = lr * 0.412_456_4 + lg * 0.357_576_1 + lb * 0.180_437_5;
         let y = lr * 0.212_672_9 + lg * 0.715_152_2 + lb * 0.072_175;
         let z = lr * 0.019_333_9 + lg * 0.119_192 + lb * 0.950_304_1;

@@ -61,10 +61,31 @@ enum UnmaskedVerticalMode {
     Unsharp { amount: f32, threshold: u8 },
 }
 
+#[cfg(all(target_arch = "wasm32", target_feature = "simd128"))]
+use core::arch::wasm32 as wasm_simd;
+#[cfg(all(target_arch = "wasm64", target_feature = "simd128"))]
+use core::arch::wasm64 as wasm_simd;
+
 fn premultiply_rgba_to_f32_into(src_rgba: &[u8], dst_f32: &mut [f32]) {
     const INV_255: f32 = 1.0 / 255.0;
     let (src_chunks, _) = src_rgba.as_chunks::<4>();
     let (dst_chunks, _) = dst_f32.as_chunks_mut::<4>();
+    #[cfg(all(any(target_arch = "wasm32", target_arch = "wasm64"), target_feature = "simd128"))]
+    {
+        use wasm_simd::*;
+        let inv_v = f32x4_splat(INV_255);
+        for (dst, &src) in dst_chunks.iter_mut().zip(src_chunks.iter()) {
+            let a_f = f32::from(src[3]);
+            let a_v = f32x4_mul(f32x4_splat(a_f), inv_v);
+            let rgb = f32x4_mul(f32x4(f32::from(src[0]), f32::from(src[1]), f32::from(src[2]), 0.0), a_v);
+            dst[0] = f32x4_extract_lane::<0>(rgb);
+            dst[1] = f32x4_extract_lane::<1>(rgb);
+            dst[2] = f32x4_extract_lane::<2>(rgb);
+            dst[3] = a_f;
+        }
+        return;
+    }
+    #[cfg(not(all(any(target_arch = "wasm32", target_arch = "wasm64"), target_feature = "simd128")))]
     for (dst, &src) in dst_chunks.iter_mut().zip(src_chunks.iter()) {
         let a_f = f32::from(src[3]);
         let a = a_f * INV_255;
@@ -82,7 +103,7 @@ fn premultiply_rgba_to_f32(rgba: &[u8]) -> Vec<f32> {
     premul
 }
 
-#[cfg(feature = "pro-raster-tools")]
+#[inline]
 #[allow(clippy::too_many_arguments)]
 fn run_unmasked_separable_with_scratch(
     rgba: &[u8],
@@ -114,27 +135,52 @@ fn run_unmasked_separable_with_scratch(
             let (premul_ro, _) = premul_row.as_chunks::<4>();
             let (dst_px, _) = ring[slot..slot + row_stride].as_chunks_mut::<4>();
             for (x, dst) in dst_px.iter_mut().enumerate() {
-                let mut acc = [0.0_f32; 4];
-                if x >= left_end && x < right_start {
-                    for (&px, &kw) in premul_ro[x - radius..x - radius + win_rows]
-                        .iter()
-                        .zip(kernel.iter())
-                    {
-                        for c in 0..4 {
-                            acc[c] += px[c] * kw;
+                #[cfg(all(any(target_arch = "wasm32", target_arch = "wasm64"), target_feature = "simd128"))]
+                {
+                    use wasm_simd::*;
+                    let mut acc = f32x4_splat(0.0);
+                    if x >= left_end && x < right_start {
+                        for (&px, &kw) in premul_ro[x - radius..x - radius + win_rows].iter().zip(kernel.iter()) {
+                            acc = f32x4_add(acc, f32x4_mul(f32x4(px[0], px[1], px[2], px[3]), f32x4_splat(kw)));
+                        }
+                    } else {
+                        for (k_idx, &kw) in kernel.iter().enumerate() {
+                            let sx = (x as isize + k_idx as isize - radius as isize).clamp(0, (w - 1) as isize) as usize;
+                            let px = premul_ro[sx];
+                            acc = f32x4_add(acc, f32x4_mul(f32x4(px[0], px[1], px[2], px[3]), f32x4_splat(kw)));
                         }
                     }
-                } else {
-                    for (k_idx, &kw) in kernel.iter().enumerate() {
-                        let sx = (x as isize + k_idx as isize - radius as isize)
-                            .clamp(0, (w - 1) as isize) as usize;
-                        let px = premul_ro[sx];
-                        for c in 0..4 {
-                            acc[c] += px[c] * kw;
-                        }
-                    }
+                    *dst = [
+                        f32x4_extract_lane::<0>(acc),
+                        f32x4_extract_lane::<1>(acc),
+                        f32x4_extract_lane::<2>(acc),
+                        f32x4_extract_lane::<3>(acc),
+                    ];
                 }
-                *dst = acc;
+                #[cfg(not(all(any(target_arch = "wasm32", target_arch = "wasm64"), target_feature = "simd128")))]
+                {
+                    let mut acc = [0.0_f32; 4];
+                    if x >= left_end && x < right_start {
+                        for (&px, &kw) in premul_ro[x - radius..x - radius + win_rows]
+                            .iter()
+                            .zip(kernel.iter())
+                        {
+                            for c in 0..4 {
+                                acc[c] += px[c] * kw;
+                            }
+                        }
+                    } else {
+                        for (k_idx, &kw) in kernel.iter().enumerate() {
+                            let sx = (x as isize + k_idx as isize - radius as isize)
+                                .clamp(0, (w - 1) as isize) as usize;
+                            let px = premul_ro[sx];
+                            for c in 0..4 {
+                                acc[c] += px[c] * kw;
+                            }
+                        }
+                    }
+                    *dst = acc;
+                }
             }
             computed_rows += 1;
         }
@@ -144,6 +190,29 @@ fn run_unmasked_separable_with_scratch(
             let sy =
                 (y as isize + k_idx as isize - radius as isize).clamp(0, (h - 1) as isize) as usize;
             let slot = (sy % win_rows) * row_stride;
+            #[cfg(all(any(target_arch = "wasm32", target_arch = "wasm64"), target_feature = "simd128"))]
+            {
+                use wasm_simd::*;
+                let kw_v = f32x4_splat(kw);
+                for (acc, &val) in row_acc
+                    .as_chunks_mut::<4>()
+                    .0
+                    .iter_mut()
+                    .zip(ring[slot..slot + row_stride].as_chunks::<4>().0.iter())
+                {
+                    let next = f32x4_add(
+                        f32x4(acc[0], acc[1], acc[2], acc[3]),
+                        f32x4_mul(f32x4(val[0], val[1], val[2], val[3]), kw_v),
+                    );
+                    *acc = [
+                        f32x4_extract_lane::<0>(next),
+                        f32x4_extract_lane::<1>(next),
+                        f32x4_extract_lane::<2>(next),
+                        f32x4_extract_lane::<3>(next),
+                    ];
+                }
+            }
+            #[cfg(not(all(any(target_arch = "wasm32", target_arch = "wasm64"), target_feature = "simd128")))]
             for (acc, &val) in row_acc.iter_mut().zip(ring[slot..slot + row_stride].iter()) {
                 *acc += val * kw;
             }
@@ -205,7 +274,6 @@ fn run_unmasked_separable_with_scratch(
     count
 }
 
-#[cfg(feature = "pro-raster-tools")]
 #[inline(never)]
 fn run_unmasked_separable_pipeline(
     rgba: &[u8],
@@ -218,147 +286,43 @@ fn run_unmasked_separable_pipeline(
     let kernel = build_gaussian_kernel_1d(sigma);
     let win_rows = kernel.len();
     let row_stride = w * 4;
-    crate::scratch_arena::with_kernel_scratch_result(|pool| {
-        let ring = crate::scratch_arena::ensure_aligned_slice(
-            &mut pool.f32_a,
-            win_rows * row_stride,
-            true,
-        );
-        let premul_row =
-            crate::scratch_arena::ensure_aligned_slice(&mut pool.f32_b, row_stride, true);
-        let row_acc = crate::scratch_arena::ensure_aligned_slice(&mut pool.f32_c, row_stride, true);
+    #[cfg(feature = "pro-raster-tools")]
+    {
+        crate::scratch_arena::with_kernel_scratch_result(|pool| {
+            let ring = crate::scratch_arena::ensure_aligned_slice(
+                &mut pool.f32_a,
+                win_rows * row_stride,
+                true,
+            );
+            let premul_row =
+                crate::scratch_arena::ensure_aligned_slice(&mut pool.f32_b, row_stride, true);
+            let row_acc =
+                crate::scratch_arena::ensure_aligned_slice(&mut pool.f32_c, row_stride, true);
+            run_unmasked_separable_with_scratch(
+                rgba, out_rgba, w, h, &kernel, mode, ring, premul_row, row_acc,
+            )
+        })
+    }
+    #[cfg(not(feature = "pro-raster-tools"))]
+    {
+        let mut ring = vec![0.0_f32; win_rows * row_stride];
+        let mut premul_row = vec![0.0_f32; row_stride];
+        let mut row_acc = vec![0.0_f32; row_stride];
         run_unmasked_separable_with_scratch(
-            rgba, out_rgba, w, h, &kernel, mode, ring, premul_row, row_acc,
+            rgba,
+            out_rgba,
+            w,
+            h,
+            &kernel,
+            mode,
+            &mut ring,
+            &mut premul_row,
+            &mut row_acc,
         )
-    })
-}
-
-#[cfg(not(feature = "pro-raster-tools"))]
-#[inline(never)]
-fn run_unmasked_separable_pipeline(
-    rgba: &[u8],
-    out_rgba: &mut [u8],
-    w: usize,
-    h: usize,
-    sigma: f32,
-    mode: UnmaskedVerticalMode,
-) -> usize {
-    let kernel = build_gaussian_kernel_1d(sigma);
-    let radius = kernel.len() / 2;
-    let win_rows = kernel.len();
-    let row_stride = w * 4;
-    let mut ring = vec![0.0_f32; win_rows * row_stride];
-    let mut premul_row = vec![0.0_f32; row_stride];
-    let mut row_acc = vec![0.0_f32; row_stride];
-    let left_end = radius.min(w);
-    let right_start = w.saturating_sub(radius).max(left_end);
-    let (rgba_px, _) = rgba.as_chunks::<4>();
-    let (out_px_all, _) = out_rgba.as_chunks_mut::<4>();
-    let mut computed_rows = 0usize;
-    let mut count = 0usize;
-
-    for y in 0..h {
-        let needed_end = (y + radius + 1).min(h);
-        while computed_rows < needed_end {
-            let s_off = computed_rows * row_stride;
-            premultiply_rgba_to_f32_into(&rgba[s_off..s_off + row_stride], &mut premul_row);
-            let slot = (computed_rows % win_rows) * row_stride;
-            let (premul_ro, _) = premul_row.as_chunks::<4>();
-            let (dst_px, _) = ring[slot..slot + row_stride].as_chunks_mut::<4>();
-            for (x, dst) in dst_px.iter_mut().enumerate() {
-                let mut acc = [0.0_f32; 4];
-                if x >= left_end && x < right_start {
-                    for (&px, &kw) in premul_ro[x - radius..x - radius + win_rows]
-                        .iter()
-                        .zip(kernel.iter())
-                    {
-                        for c in 0..4 {
-                            acc[c] += px[c] * kw;
-                        }
-                    }
-                } else {
-                    for (k_idx, &kw) in kernel.iter().enumerate() {
-                        let sx = (x as isize + k_idx as isize - radius as isize)
-                            .clamp(0, (w - 1) as isize) as usize;
-                        let px = premul_ro[sx];
-                        for c in 0..4 {
-                            acc[c] += px[c] * kw;
-                        }
-                    }
-                }
-                *dst = acc;
-            }
-            computed_rows += 1;
-        }
-
-        row_acc.fill(0.0);
-        for (k_idx, &kw) in kernel.iter().enumerate() {
-            let sy =
-                (y as isize + k_idx as isize - radius as isize).clamp(0, (h - 1) as isize) as usize;
-            let slot = (sy % win_rows) * row_stride;
-            for (acc, &val) in row_acc.iter_mut().zip(ring[slot..slot + row_stride].iter()) {
-                *acc += val * kw;
-            }
-        }
-
-        let (acc_chunks, _) = row_acc.as_chunks::<4>();
-        let orig_chunks = &rgba_px[y * w..(y + 1) * w];
-        let out_chunks = &mut out_px_all[y * w..(y + 1) * w];
-
-        for ((out_px, orig_px), acc_px) in out_chunks
-            .iter_mut()
-            .zip(orig_chunks.iter())
-            .zip(acc_chunks.iter())
-        {
-            let pa = acc_px[3];
-            let (blur_r, blur_g, blur_b) = if pa > 0.0255 {
-                let inv_a = 255.0 / pa;
-                (
-                    quantize_u8(acc_px[0] * inv_a),
-                    quantize_u8(acc_px[1] * inv_a),
-                    quantize_u8(acc_px[2] * inv_a),
-                )
-            } else {
-                (0u8, 0u8, 0u8)
-            };
-
-            match mode {
-                UnmaskedVerticalMode::Gaussian => {
-                    out_px[0] = blur_r;
-                    out_px[1] = blur_g;
-                    out_px[2] = blur_b;
-                    out_px[3] = quantize_u8(pa);
-                    count += 1;
-                }
-                UnmaskedVerticalMode::Unsharp { amount, threshold } => {
-                    let thresh_f = f32::from(threshold);
-                    let blurred_rgb = [blur_r, blur_g, blur_b];
-                    let mut changed = false;
-                    for ch in 0..3 {
-                        let o = f32::from(orig_px[ch]);
-                        let b = f32::from(blurred_rgb[ch]);
-                        let diff = o - b;
-                        if diff.abs() >= thresh_f {
-                            let sharpened = quantize_u8(o + diff * amount);
-                            if sharpened != orig_px[ch] {
-                                changed = true;
-                            }
-                            out_px[ch] = sharpened;
-                        } else {
-                            out_px[ch] = orig_px[ch];
-                        }
-                    }
-                    out_px[3] = orig_px[3];
-                    count += usize::from(changed);
-                }
-            }
-        }
     }
-    count
 }
 
-#[cfg(feature = "pro-raster-tools")]
-#[inline(never)]
+#[cfg_attr(feature = "pro-raster-tools", inline(never))]
 #[allow(clippy::too_many_arguments)]
 fn run_masked_gaussian_with_scratch(
     rgba: &[u8],
@@ -538,108 +502,11 @@ pub fn gaussian_blur_rgba_into(
     }
     #[cfg(not(feature = "pro-raster-tools"))]
     {
-        let radius = kernel.len() / 2;
-        let premul = premultiply_rgba_to_f32(rgba);
-        let (premul_px, _) = premul.as_chunks::<4>();
-        let (rgba_px, _) = rgba.as_chunks::<4>();
-
+        let mut premul = premultiply_rgba_to_f32(rgba);
         let mut horiz = vec![0.0_f32; expected_rgba];
-        let (horiz_px, _) = horiz.as_chunks_mut::<4>();
-        for y in 0..h {
-            let row_offset = y * w;
-            for x in 0..w {
-                let px_idx = row_offset + x;
-                if mask[px_idx] == 0 {
-                    horiz_px[px_idx] = premul_px[px_idx];
-                    continue;
-                }
-                let mut acc = [0.0_f32; 4];
-                let mut w_sum = 0.0_f32;
-                for (k_idx, &kw) in kernel.iter().enumerate() {
-                    let offset = k_idx as isize - radius as isize;
-                    let sx = (x as isize + offset).clamp(0, (w - 1) as isize) as usize;
-                    let s_idx = row_offset + sx;
-                    let mv = mask[s_idx];
-                    if mv == 0 {
-                        continue;
-                    }
-                    let weight = kw * (f32::from(mv) / 255.0);
-                    let sp = premul_px[s_idx];
-                    for c in 0..4 {
-                        acc[c] += sp[c] * weight;
-                    }
-                    w_sum += weight;
-                }
-                horiz_px[px_idx] = if w_sum > 0.0 {
-                    let inv = 1.0 / w_sum;
-                    [acc[0] * inv, acc[1] * inv, acc[2] * inv, acc[3] * inv]
-                } else {
-                    premul_px[px_idx]
-                };
-            }
-        }
-
-        let (horiz_ro, _) = horiz.as_chunks::<4>();
-        let (out_px, _) = out_rgba.as_chunks_mut::<4>();
-        for y in 0..h {
-            for x in 0..w {
-                let px_idx = y * w + x;
-                let center_mask = mask[px_idx];
-                if center_mask == 0 {
-                    out_px[px_idx] = rgba_px[px_idx];
-                    continue;
-                }
-                let mut acc = [0.0_f32; 4];
-                let mut w_sum = 0.0_f32;
-                for (k_idx, &kw) in kernel.iter().enumerate() {
-                    let offset = k_idx as isize - radius as isize;
-                    let sy = (y as isize + offset).clamp(0, (h - 1) as isize) as usize;
-                    let s_idx = sy * w + x;
-                    let mv = mask[s_idx];
-                    if mv == 0 {
-                        continue;
-                    }
-                    let weight = kw * (f32::from(mv) / 255.0);
-                    let sp = horiz_ro[s_idx];
-                    for c in 0..4 {
-                        acc[c] += sp[c] * weight;
-                    }
-                    w_sum += weight;
-                }
-                let p = if w_sum > 0.0 {
-                    let inv = 1.0 / w_sum;
-                    [acc[0] * inv, acc[1] * inv, acc[2] * inv, acc[3] * inv]
-                } else {
-                    premul_px[px_idx]
-                };
-                let pa = p[3];
-                let blur = if pa > 0.0255 {
-                    let inv_a = 255.0 / pa;
-                    [
-                        (p[0] * inv_a).clamp(0.0, 255.0),
-                        (p[1] * inv_a).clamp(0.0, 255.0),
-                        (p[2] * inv_a).clamp(0.0, 255.0),
-                        pa.clamp(0.0, 255.0),
-                    ]
-                } else {
-                    [0.0, 0.0, 0.0, pa.clamp(0.0, 255.0)]
-                };
-                if center_mask == 255 {
-                    for c in 0..4 {
-                        out_px[px_idx][c] = blur[c].round() as u8;
-                    }
-                } else {
-                    let blend = f32::from(center_mask) / 255.0;
-                    let inv_blend = 1.0 - blend;
-                    for c in 0..4 {
-                        out_px[px_idx][c] = (f32::from(rgba_px[px_idx][c]) * inv_blend
-                            + blur[c] * blend)
-                            .round() as u8;
-                    }
-                }
-            }
-        }
-        Ok(pixel_count)
+        Ok(run_masked_gaussian_with_scratch(
+            rgba, mask, out_rgba, w, h, &kernel, &mut premul, &mut horiz,
+        ))
     }
 }
 
