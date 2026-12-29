@@ -48,11 +48,12 @@ const CHARM_INSERT_COMMANDS: readonly { readonly name: string; readonly writes: 
  * 그 호출이 문서를 바꾸는지(되돌리기 한 단계가 유지되는지) 확인한 뒤 여기에 더한다.
  * `reject`·`resolve`·`String` 은 파일을 읽는 Promise 콜백 안의 호출이다. `t` 는 실패 안내 문구를 만드는 번역 함수라 문서를 바꾸지 않는다.
  * `studioBubbleSpawnSize` 는 변종마다 말풍선 크기를 돌려주는 순수 함수라 문서를 바꾸지 않는다.
+ * `bubbleInsertOutline` 은 변종 윤곽 점을 크기대로 배율 조정해 돌려주는 순수 함수라 문서를 바꾸지 않는다.
  */
 const REVIEWED_CALLEES: Readonly<Record<string, readonly string[]>> = {
   addRenderedImage: ["setError", "createCanvasImageElement", "uid", "nextAssetInsertionPlacement", "addEl"],
   addSticker: ["setMenu", "spawnCenter", "addEl", "uid", "triggerStudioUiMicroFoleyIfLoaded"],
-  addBubble: ["setMenu", "studioBubbleSpawnSize", "spawnCenter", "uid", "addEl", "setPendingLetteringEdit"],
+  addBubble: ["setMenu", "studioBubbleSpawnSize", "bubbleInsertOutline", "spawnCenter", "uid", "addEl", "setPendingLetteringEdit"],
   addBuiltinRasterAsset: [
     "acrossStudioStrokes",
     "captureStudioMutationTicket",
