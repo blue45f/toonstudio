@@ -472,7 +472,7 @@ describe("여러 화 미리 짜기", () => {
     fireEvent.click(button("초안 모두 복사"));
     expect(await screen.findByText(/전체를 선택했어요/u)).toBeTruthy();
     const area = screen.getByLabelText<HTMLTextAreaElement>("모아 둔 초안");
-    expect(copy).toHaveBeenCalledWith(area.value);
+    expect(copy).toHaveBeenCalledWith(area.value, expect.any(AbortSignal));
     expect(area.value).toContain("보존할 대본");
     expect(area.selectionEnd - area.selectionStart).toBe(area.value.length);
   });

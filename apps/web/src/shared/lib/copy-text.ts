@@ -74,11 +74,12 @@ function writeViaHiddenTextarea(text: string): boolean {
 /**
  * 텍스트를 클립보드에 복사하고 "실제로 복사됐는지"를 돌려준다.
  * 절대 throw 하지 않는다 — 호출부는 반환값만 보고 UI 를 정하면 된다.
+ * 이미 시작한 시스템 복사는 취소할 수 없다. 요청을 취소하면 실패 후 재시도만 막는다.
  */
-export async function copyText(text: string): Promise<boolean> {
-  if (typeof text !== "string") return false;
+export async function copyText(text: string, signal?: AbortSignal): Promise<boolean> {
+  if (typeof text !== "string" || signal?.aborted) return false;
   if (await writeViaAsyncClipboard(text)) return true;
-  return writeViaHiddenTextarea(text);
+  return !signal?.aborted && writeViaHiddenTextarea(text);
 }
 
 /** 스튜디오 도메인에서 쓰던 이름. 호출부를 한꺼번에 바꾸지 않기 위해 남긴다. */
