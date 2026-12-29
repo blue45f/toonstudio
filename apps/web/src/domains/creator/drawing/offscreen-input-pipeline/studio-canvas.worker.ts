@@ -68,9 +68,10 @@ let fallbackProducer: StudioMainThreadPointerProducer | null = null;
 let dispatcher: StudioWebGpuSpectralTileDispatcher | null = null;
 let renderLoop: StudioOffscreenWgslCowRenderLoop | null = null;
 
-function computeAtlasDigest(): number {
-  if (!dispatcher) return 0;
+function computeAtlasDigest(): number | null {
+  if (!dispatcher) return null;
   const f32 = dispatcher.atlasRgbaF32;
+  if (f32.byteLength === 0) return null;
   return computeBytesCrc32(new Uint8Array(f32.buffer, f32.byteOffset, f32.byteLength));
 }
 
@@ -222,8 +223,11 @@ workerScope.onmessage = (event: MessageEvent<ExtremeWorkerCommand>) => {
           recoveryFrames += 1;
         }
         const postRecoveryAtlasCrc32 = computeAtlasDigest();
+        const crcParityMatched = preLossAtlasCrc32 !== null && postRecoveryAtlasCrc32 !== null
+          ? preLossAtlasCrc32 === postRecoveryAtlasCrc32
+          : null;
         const payload: ExtremeDeviceLossDrillResult = {
-          preLossAtlasCrc32, postRecoveryAtlasCrc32, crcParityMatched: preLossAtlasCrc32 === postRecoveryAtlasCrc32,
+          preLossAtlasCrc32, postRecoveryAtlasCrc32, crcParityMatched,
           rehydratedTiles, recoveryFrames,
           postRecoverySamplePixel: await freshBackend.readbackGpuPixelRgba(cmd.sampleX ?? 0, cmd.sampleY ?? 0),
           gpu: freshBackend.getDiagnostics(), zeroCowSlabLeakVerified: cowStore.verifyZeroSlabLeakInvariant(),

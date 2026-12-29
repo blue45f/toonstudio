@@ -78,7 +78,7 @@ export interface ExtremeWorkerDiagnosticsPayload {
   readonly opfsBackendKind: "opfs-sync-access" | "memory-extent";
   readonly rehydratedBootGeneration: number;
   readonly gpu: BrowserOffscreenBackendDiagnostics;
-  readonly atlasCrc32: number;
+  readonly atlasCrc32: number | null;
   readonly gpuSamplePixel: readonly [number, number, number, number];
   readonly orchestrator: WorkerOrchestratorStats;
   readonly renderLoop: OffscreenRenderTelemetrySnapshot;
@@ -89,9 +89,9 @@ export interface ExtremeWorkerDiagnosticsPayload {
 }
 
 export interface ExtremeDeviceLossDrillResult {
-  readonly preLossAtlasCrc32: number;
-  readonly postRecoveryAtlasCrc32: number;
-  readonly crcParityMatched: boolean;
+  readonly preLossAtlasCrc32: number | null;
+  readonly postRecoveryAtlasCrc32: number | null;
+  readonly crcParityMatched: boolean | null;
   readonly rehydratedTiles: number;
   readonly recoveryFrames: number;
   readonly postRecoverySamplePixel: readonly [number, number, number, number];

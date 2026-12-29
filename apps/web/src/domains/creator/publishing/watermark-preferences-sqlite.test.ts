@@ -375,7 +375,7 @@ describe("Studio watermark and OPFS product authority boundary", () => {
     expect(studioPageSource).not.toContain("watermark: ensureWatermarkLoaded()");
   });
 
-  it("keeps localStorage out of automatic OPFS selection and names the manual adapter legacy", () => {
+  it("keeps localStorage out of OPFS selection and removes the legacy localStorage adapter", () => {
     const selectorStart = opfsSource.indexOf("export async function selectStudioOpfsFileSystem");
     const selectorEnd = opfsSource.indexOf("// ── 표시 유틸", selectorStart);
     const selector = opfsSource.slice(selectorStart, selectorEnd);
@@ -385,7 +385,7 @@ describe("Studio watermark and OPFS product authority boundary", () => {
     expect(selector).not.toContain("localStorage");
     expect(selector).not.toContain("createStudioOpfsLegacyLocalStorageFileSystem");
     expect(selector).toContain('durability: "memory-only"');
-    expect(opfsSource).toContain("createStudioOpfsLegacyLocalStorageFileSystem");
+    expect(opfsSource).not.toContain("createStudioOpfsLegacyLocalStorageFileSystem");
     expect(opfsSource).not.toContain("createStudioOpfsLocalStorageFileSystem");
   });
 });

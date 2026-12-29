@@ -2,9 +2,6 @@ import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } fr
 import { Image as KImage } from "react-konva/lib/ReactKonvaCore";
 
 import {
-  planStudioFilterIslandLanes,
-} from "./filter/studio-filter-island-plan";
-import {
   applyFilterMaskToPixels,
   computeFilterMaskCoverage,
   shouldApplyFilterMask,
@@ -478,10 +475,10 @@ export function StudioKonvaImageNode({
   const [filterWorkerClientSettled, setFilterWorkerClientSettled] = useState(false);
   const [gpuFilterLoad, setGpuFilterLoad] = useState<{
     module: StudioGpuFilterApplyModule | null;
+    planIslandLanes: typeof import("./filter/studio-filter-island-plan").planStudioFilterIslandLanes | null;
     settled: boolean;
-  }>({ module: null, settled: false });
-  const gpuFilterModule = gpuFilterLoad.module;
-  const gpuFilterModuleSettled = gpuFilterLoad.settled;
+  }>({ module: null, planIslandLanes: null, settled: false });
+  const { module: gpuFilterModule, planIslandLanes: planStudioFilterIslandLanes, settled: gpuFilterModuleSettled } = gpuFilterLoad;
   const [gpuLaneAdmission, setGpuLaneAdmission] = useState<StudioGpuFilterLaneAdmission>(
     readStudioGpuFilterLaneAdmission,
   );
@@ -757,6 +754,7 @@ export function StudioKonvaImageNode({
   }, [
     filterWorkerClient,
     gpuFilterModule,
+    planStudioFilterIslandLanes,
     gpuFilterModuleSettled,
     gpuFilterProgramEligible,
     hasFilters,
@@ -768,20 +766,15 @@ export function StudioKonvaImageNode({
   useEffect(() => {
     if (!hasFilters || gpuFilterModuleSettled) return;
     let active = true;
-    import("./render/studio-gpu-filter-apply")
-      .then((mod) => {
-        if (!active) return;
-        // One state transition keeps "settled" and the module namespace causally atomic. A split
-        // update can let the first Worker timer capture `module=null` and bypass the GPU candidate.
-        setGpuFilterLoad({ module: mod, settled: true });
+    Promise.all([import("./render/studio-gpu-filter-apply"), import("./filter/studio-filter-island-plan")])
+      .then(([mod, planMod]) => {
+        if (active) setGpuFilterLoad({ module: mod, planIslandLanes: planMod.planStudioFilterIslandLanes, settled: true });
       })
       .catch((error) => {
         console.error("Failed to load studio GPU filter module:", error);
-        if (active) setGpuFilterLoad({ module: null, settled: true });
+        if (active) setGpuFilterLoad({ module: null, planIslandLanes: null, settled: true });
       });
-    return () => {
-      active = false;
-    };
+    return () => { active = false; };
   }, [gpuFilterModuleSettled, hasFilters]);
 
   useEffect(() => () => {
@@ -1174,7 +1167,7 @@ export function StudioKonvaImageNode({
       }
     };
 
-    if (!gpuFilterModule) {
+    if (!gpuFilterModule || !planStudioFilterIslandLanes) {
       markSelectedFilterUnavailable(frozenStatus4Text("studio.frozenStatus4.konva.gpuModuleLoadFailed", "WebGPU 필터 모듈을 불러오지 못해 이전 화면을 유지해요."));
       return;
     }
@@ -1613,6 +1606,7 @@ export function StudioKonvaImageNode({
     filterWorkerClient,
     filterWorkerClientSettled,
     gpuFilterModule,
+    planStudioFilterIslandLanes,
     gpuLaneAdmission,
     el.src,
     workerWidth,

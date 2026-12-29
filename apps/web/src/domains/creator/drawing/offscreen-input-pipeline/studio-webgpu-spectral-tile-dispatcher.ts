@@ -32,6 +32,8 @@ export interface GpuDestroyableResourceLike {
 export interface OffscreenWebGpuBackendLike {
   readonly deviceId: string;
   readonly isLost: boolean;
+  /** True when the backend reads `atlasF32Rgba` on the CPU during present (Canvas2D fallback / sharedSink). False on native WebGPU swapchain blit. */
+  readonly requiresCpuAtlas?: boolean;
   createTrackedBuffer(label: string, byteLength: number): GpuDestroyableResourceLike;
   createTrackedAtlasTexture(label: string, widthPx: number, heightPx: number): GpuDestroyableResourceLike;
   writeAlignedBuffer(target: GpuDestroyableResourceLike, dstOffset: number, src: ArrayBufferView, srcByteOffset: number, byteLength: number): void;
@@ -47,6 +49,7 @@ export interface SpectralDispatchSummary {
 }
 
 const MIX_OUT_P3 = new Float32Array(3);
+const EMPTY_ATLAS_F32 = new Float32Array(0);
 const P3_L1_SLOTS = 512;
 const P3_L1_MASK = P3_L1_SLOTS - 1;
 
@@ -55,7 +58,10 @@ export class StudioWebGpuSpectralTileDispatcher {
   public readonly atlasWidthPx: number;
   public readonly atlasHeightPx: number;
   public readonly atlasTilesX: number;
-  public readonly atlasRgbaF32: Float32Array;
+  private atlasRgbaF32Buffer: Float32Array;
+  private usesCpuAtlas: boolean;
+
+  public get atlasRgbaF32(): Float32Array { return this.atlasRgbaF32Buffer; }
 
   private readonly atlasSubtilesX: number;
   private readonly atlasSubtilesY: number;
@@ -125,7 +131,10 @@ export class StudioWebGpuSpectralTileDispatcher {
     }
     this.cleanSubtileSpans = spans;
 
-    this.atlasRgbaF32 = new Float32Array(atlasWidthPx * atlasHeightPx * 4);
+    this.usesCpuAtlas = backend.requiresCpuAtlas !== false;
+    this.atlasRgbaF32Buffer = this.usesCpuAtlas
+      ? new Float32Array(atlasWidthPx * atlasHeightPx * 4)
+      : EMPTY_ATLAS_F32;
     this.uniformF32 = new Float32Array(this.uniformU32.buffer);
     this.worklistU32 = new Uint32Array(maxWorkgroupsPerFrame * 4);
     this.pigmentStagingBytes = new Uint8Array(maxWorkgroupsPerFrame * 1024);
@@ -151,6 +160,14 @@ export class StudioWebGpuSpectralTileDispatcher {
   public rebindBackendAfterDeviceLoss(nextBackend: OffscreenWebGpuBackendLike): void {
     this.dispose();
     this.backend = nextBackend;
+    const nextUsesCpuAtlas = nextBackend.requiresCpuAtlas !== false;
+    if (nextUsesCpuAtlas !== this.usesCpuAtlas) {
+      this.usesCpuAtlas = nextUsesCpuAtlas;
+      this.atlasRgbaF32Buffer = nextUsesCpuAtlas
+        ? new Float32Array(this.atlasWidthPx * this.atlasHeightPx * 4)
+        : EMPTY_ATLAS_F32;
+      this.atlasInitialized = false;
+    }
     this.uniformBuffer = this.track(nextBackend.createTrackedBuffer("spectral-dispatch-uniform-256b", 256));
     this.worklistBuffer = this.track(nextBackend.createTrackedBuffer("csr-subtile-worklist-64b", this.maxWorkgroupsPerFrame * 16));
     this.pigmentStagingBuffer = this.track(nextBackend.createTrackedBuffer("cow-pigment-subtiles-1kb", this.maxWorkgroupsPerFrame * 1024));
@@ -199,7 +216,8 @@ export class StudioWebGpuSpectralTileDispatcher {
 
     const subP3R = this.substrateP3R, subP3G = this.substrateP3G, subP3B = this.substrateP3B;
     const atlasW = this.atlasWidthPx, atlasH = this.atlasHeightPx;
-    const atlasF32 = this.atlasRgbaF32, stagingWords = this.pigmentStagingWords;
+    const usesCpuAtlas = this.usesCpuAtlas;
+    const atlasF32 = this.atlasRgbaF32Buffer, stagingWords = this.pigmentStagingWords;
     const tags = this.p3CacheTags, rgbVals = this.p3CacheRgb;
     const cleanSpans = this.cleanSubtileSpans;
     let lastPacked = 0, lastR = 0, lastG = 0, lastB = 0;
@@ -218,6 +236,20 @@ export class StudioWebGpuSpectralTileDispatcher {
       const cowWords = cowStore.readTileWordsReadOnly(branchId, logicalTile);
       const stagingWordBase = w << 8;
       const tileStartPxX = subX << 4, tileStartPxY = subY << 4;
+
+      if (!usesCpuAtlas) {
+        // Native WebGPU swapchain blit executes Kubelka-Munk shading strictly on the GPU compute pass.
+        // Pack only the 256 u32 pigment words per dirty subtile; skip the 25.1 MB CPU atlas and KM8 loop.
+        for (let row = 0; row < WGSL_SUBTILE_DIM_PX; row += 1) {
+          const srcRowWord = ((tileStartPxY + row) << 7) + tileStartPxX;
+          const dstRowWord = stagingWordBase + (row << 4);
+          for (let col = 0; col < WGSL_SUBTILE_DIM_PX; col += 1) {
+            stagingWords[dstRowWord + col] = cowWords[srcRowWord + col] ?? 0;
+          }
+        }
+        continue;
+      }
+
       const visibleCols = atlasX < atlasW ? Math.min(WGSL_SUBTILE_DIM_PX, atlasW - atlasX) : 0;
       const cleanSpan = cleanSpans[visibleCols]!;
       let anyNonPaperWritten = false;
@@ -326,14 +358,20 @@ export class StudioWebGpuSpectralTileDispatcher {
   }
 
   public resetAtlasToCleanPaperSubstrate(): void {
-    const totalFloats = this.atlasRgbaF32.length, rowFloats = this.cleanPaperRowTemplate.length;
+    if (!this.usesCpuAtlas) {
+      this.atlasTouchedWords.fill(0);
+      this.atlasInitialized = true;
+      this.backend.clearAtlasToPaperSubstrate?.(this.substrateP3R, this.substrateP3G, this.substrateP3B);
+      return;
+    }
+    const totalFloats = this.atlasRgbaF32Buffer.length, rowFloats = this.cleanPaperRowTemplate.length;
     if (totalFloats <= 0 || rowFloats <= 0) return;
     if (!this.atlasInitialized) {
-      this.atlasRgbaF32.set(this.cleanPaperRowTemplate, 0);
+      this.atlasRgbaF32Buffer.set(this.cleanPaperRowTemplate, 0);
       let filled = rowFloats;
       while (filled < totalFloats) {
         const copyLen = Math.min(filled, totalFloats - filled);
-        this.atlasRgbaF32.copyWithin(filled, 0, copyLen);
+        this.atlasRgbaF32Buffer.copyWithin(filled, 0, copyLen);
         filled += copyLen;
       }
       this.atlasTouchedWords.fill(0);
@@ -354,7 +392,7 @@ export class StudioWebGpuSpectralTileDispatcher {
           const rows = Math.min(WGSL_SUBTILE_DIM_PX, atlasH - pxY);
           const span = this.cleanSubtileSpans[spanCols]!;
           for (let r = 0; r < rows; r += 1) {
-            this.atlasRgbaF32.set(span, ((pxY + r) * atlasW + pxX) * 4);
+            this.atlasRgbaF32Buffer.set(span, ((pxY + r) * atlasW + pxX) * 4);
           }
         }
       }

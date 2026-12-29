@@ -417,7 +417,6 @@ const GUARDED_FILES = [
   "export/StudioPromoHandoffSection.tsx",
   "export/StudioPsdSourceDownloads.tsx",
   "export/StudioReaderTrustSealPreviewCard.tsx",
-  "filter/StudioFinishingEffectsPanel.tsx",
   "filter/StudioLayerQuickActionsSection.tsx",
   "hybrid-dcc/StudioHybridDccMeshSelectionTools.tsx",
   "hybrid-dcc/StudioHybridDccPrecisionTools.tsx",

@@ -241,6 +241,7 @@ apps/web/src/domains/creator/StudioInspectorBatchRenameSection.test.tsx
 apps/web/src/domains/creator/StudioInspectorBubbleAppearanceControls.test.tsx
 apps/web/src/domains/creator/StudioInspectorOrderAlignSection.test.tsx
 apps/web/src/domains/creator/StudioInterchangeLossPreviewDialog.test.tsx
+apps/web/src/domains/creator/StudioKonvaImageNode.test.tsx
 apps/web/src/domains/creator/StudioMobileEditingDock.test.tsx
 apps/web/src/domains/creator/StudioSelectionWorkbenchPanel.test.tsx
 apps/web/src/domains/creator/StudioWorkspaceMenu.test.tsx
@@ -723,6 +724,7 @@ apps/web/src/domains/creator/brush/StudioMaterialBrushShape.legacy.test.tsx
 apps/web/src/domains/creator/brush/StudioNativeBrushDocumentInspector.test.tsx
 apps/web/src/domains/creator/brush/drawing-controls-english.test.tsx
 apps/web/src/domains/creator/brush/drawing-panel-english.test.tsx
+apps/web/src/domains/creator/brush/drawing-tool-dedupe-contract.test.ts
 apps/web/src/domains/creator/brush/stroke-sandbox/StudioBrushDraftGuard.test.tsx
 apps/web/src/domains/creator/brush/stroke-sandbox/StudioBrushIntegratedWorkbench.test.tsx
 apps/web/src/domains/creator/brush/stroke-sandbox/StudioBrushWorkbench.test.tsx
@@ -817,6 +819,7 @@ apps/web/src/domains/creator/brush/wet-paper/studio-wet-paper-host.test.ts
 apps/web/src/domains/creator/canvas/StudioAutoActionsPanel.test.tsx
 apps/web/src/domains/creator/canvas/StudioCanvasStatusRail.test.tsx
 apps/web/src/domains/creator/canvas/StudioCanvasStickyBanners.view-workspace.test.tsx
+apps/web/src/domains/creator/canvas/StudioCanvasViewportToolLayers.print-frames.test.tsx
 apps/web/src/domains/creator/canvas/StudioCompanionRecovery.test.tsx
 apps/web/src/domains/creator/canvas/StudioLayerColorGroup.test.tsx
 apps/web/src/domains/creator/canvas/StudioLiveAdjustmentGroup.test.tsx
@@ -826,8 +829,10 @@ apps/web/src/domains/creator/canvas/StudioSceneToolPopoverBody.crowd-lt.test.tsx
 apps/web/src/domains/creator/canvas/StudioTimelineTrackCopyBar.test.tsx
 apps/web/src/domains/creator/canvas/canvas-surroundings-english.test.tsx
 apps/web/src/domains/creator/canvas/focus-lines-reach.test.tsx
+apps/web/src/domains/creator/canvas/studio-canvas-guide-layers-boundary.test.ts
 apps/web/src/domains/creator/canvas/studio-canvas-image-io-boundary.test.ts
 apps/web/src/domains/creator/canvas/studio-canvas-notice-placement.test.ts
+apps/web/src/domains/creator/canvas/studio-canvas-viewport-boundary.test.ts
 apps/web/src/domains/creator/canvas/studio-cut-count-command.test.ts
 apps/web/src/domains/creator/canvas/studio-cut-merge-command.test.ts
 apps/web/src/domains/creator/canvas/studio-cut-merge.test.ts
@@ -971,6 +976,7 @@ apps/web/src/domains/creator/cuttoon-edit/studio-gap-drag-undo.test.ts
 apps/web/src/domains/creator/cuttoon-edit/studio-host-helpers-edit.test.ts
 apps/web/src/domains/creator/cuttoon-edit/studio-host-publish-continuity-helpers.test.ts
 apps/web/src/domains/creator/drawing/__tests__/studio-illustration-benchmark-scorecard.test.ts
+apps/web/src/domains/creator/drawing/offscreen-input-pipeline/studio-offscreen-wgsl-cow-render-loop.test.ts
 apps/web/src/domains/creator/drawing/vector-erase-english.test.tsx
 apps/web/src/domains/creator/easy-comic/EasyComicPdfExportButton.test.tsx
 apps/web/src/domains/creator/easy-comic/EasyComicStudioPage.test.tsx
@@ -1004,6 +1010,11 @@ apps/web/src/domains/creator/export/studio-svg-panel-clip.test.ts
 apps/web/src/domains/creator/fill/fill-layer-cover.test.ts
 apps/web/src/domains/creator/fill/fill-panel-english.test.tsx
 apps/web/src/domains/creator/filter/adjustment-layer-blend.test.ts
+apps/web/src/domains/creator/filter/studio-advanced-optical-filters.test.ts
+apps/web/src/domains/creator/filter/studio-filter-catalog.test.ts
+apps/web/src/domains/creator/filter/studio-filter-island-plan.test.ts
+apps/web/src/domains/creator/filter/studio-filter-mask-surface-hydrator.test.ts
+apps/web/src/domains/creator/filter/studio-wasm64-filter-bridge.test.ts
 apps/web/src/domains/creator/filter/useStudioAdjustmentLayerCommands.test.tsx
 apps/web/src/domains/creator/forensic-watermark-blur/illustration-watermark-velocity.test.tsx
 apps/web/src/domains/creator/generative/CreativeRegionEditor.test.tsx
@@ -1099,6 +1110,7 @@ apps/web/src/domains/creator/hybrid-dcc/studio-hybrid-dcc-half-edge-invariants.t
 apps/web/src/domains/creator/hybrid-dcc/studio-hybrid-dcc-sculpt-stroke-session.test.ts
 apps/web/src/domains/creator/hybrid-dcc/studio-hybrid-dcc-sculpt-stroke-workspace.test.ts
 apps/web/src/domains/creator/hybrid-dcc/studio-hybrid-dcc-viewport-sculpt-preview.test.ts
+apps/web/src/domains/creator/hybrid-dcc/studio-hybrid-dcc-workspace-persistence.test.ts
 apps/web/src/domains/creator/hybrid-dcc/useStudioHybridDccFaceModeling.apply.test.tsx
 apps/web/src/domains/creator/hybrid-dcc/useStudioHybridDccFaceModeling.test.tsx
 apps/web/src/domains/creator/illustration/IllustrationCaptionControl.test.tsx
@@ -1198,6 +1210,7 @@ apps/web/src/domains/creator/live/studio-live-p2p-reader-requirements.test.ts
 apps/web/src/domains/creator/live/studio-live-purpose-routed-transport.test.ts
 apps/web/src/domains/creator/live/studio-live-socket-transport.test.ts
 apps/web/src/domains/creator/live/studio-live-transform-*.test.ts
+apps/web/src/domains/creator/live/studio-opfs-asset-store.test.ts
 apps/web/src/domains/creator/live/studio-pages-history-command-journal.test.ts
 apps/web/src/domains/creator/live/studio-pages-history-durable-runtime.test.ts
 apps/web/src/domains/creator/live/studio-pages-history-journal-long-session.test.ts
@@ -1341,6 +1354,7 @@ apps/web/src/domains/creator/publishing/submission-archive/submission-package-st
 apps/web/src/domains/creator/publishing/submission-archive/submission-package-text.test.ts
 apps/web/src/domains/creator/publishing/submission-archive/use-submission-package-build.test.tsx
 apps/web/src/domains/creator/publishing/submission-archive/use-submission-package-draft.test.tsx
+apps/web/src/domains/creator/publishing/watermark-preferences-sqlite.test.ts
 apps/web/src/domains/creator/puppet-mesh-warp/illustration-puppet-warp.test.tsx
 apps/web/src/domains/creator/reader-preview/page-picture/StudioPagePicture.test.tsx
 apps/web/src/domains/creator/reader-preview/page-picture/draw-studio-page-picture.test.tsx
@@ -1433,9 +1447,12 @@ apps/web/src/domains/creator/shading/studio-normal-lighting-runtime.test.ts
 apps/web/src/domains/creator/shading/studio-normal-lighting.test.ts
 apps/web/src/domains/creator/spatial-reader/StudioSpatialReaderPage.export.test.tsx
 apps/web/src/domains/creator/spatial-reader/StudioSpatialReaderPage.test.tsx
+apps/web/src/domains/creator/status-i18n/creator-rest-status-i18n.test.ts
+apps/web/src/domains/creator/status-i18n/creator-status-i18n-contract.test.ts
 apps/web/src/domains/creator/status-i18n/status-dictionary-core-split-contract.test.ts
 apps/web/src/domains/creator/status-i18n/studio-brush-canvas-core-loading.test.ts
 apps/web/src/domains/creator/status-i18n/studio-brush-canvas-status-i18n.test.ts
+apps/web/src/domains/creator/status-i18n/studio-producer-error-i18n-live-raster-loader.test.ts
 apps/web/src/domains/creator/status-i18n/studio-runtime-ops-status-i18n.test.ts
 apps/web/src/domains/creator/status-i18n/studio-status-i18n-panel.test.ts
 apps/web/src/domains/creator/storage/autosave-explicit-delete.test.ts
@@ -1921,6 +1938,7 @@ apps/web/src/domains/creator/workspace/svg-vello-product-wiring.test.ts
 apps/web/src/domains/creator/workspace/team-client.test.ts
 apps/web/src/domains/creator/workspace/team-comment-client.test.ts
 apps/web/src/domains/creator/workspace/team-comment-mutation-controller-boundary.test.ts
+apps/web/src/domains/creator/workspace/team-comment-mutation-controller.test.ts
 apps/web/src/domains/creator/workspace/theme-contrast.test.ts
 apps/web/src/domains/creator/workspace/tool-belt-content-boundary.test.ts
 apps/web/src/domains/creator/workspace/tool-belt-lazy-ui-boundary.test.ts
