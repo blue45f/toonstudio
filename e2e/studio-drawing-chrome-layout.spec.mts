@@ -36,7 +36,7 @@ async function mountHeader(page: Page, mobile: boolean) {
       <header id="studio-menubar" data-studio-app-menubar="true" data-studio-drawing-clarity-header="true"
         class="studio-drawing-clarity-header${mobile ? " studio-drawing-clarity-mobile-header" : ""}">
         <button type="button" class="studio-drawing-clarity-button" aria-label="Studio로 돌아가기">←</button>
-        <div class="studio-drawing-clarity-title"${mobile ? "" : ' style="flex:0 1 292.765625px"'}><h1${mobile ? ' class="sr-only"' : ""}>나의 원고</h1>
+        <div class="studio-drawing-clarity-title"${mobile ? ' data-studio-has-mobile-document-trigger="true"' : ' style="flex:0 1 292.765625px"'}><h1${mobile ? ' class="sr-only"' : ""}>나의 원고</h1>
           ${mobile ? `<button type="button" class="studio-drawing-document-trigger studio-drawing-mobile-document-trigger"
             data-studio-document-popover-trigger="true" data-studio-mobile-document-trigger="true" data-studio-save-dot-state="pending"
             aria-haspopup="dialog" aria-expanded="false" aria-labelledby="fixture-draft-action fixture-draft-identity">
@@ -52,7 +52,7 @@ async function mountHeader(page: Page, mobile: boolean) {
             <div data-studio-save-status-chrome-mount><div data-studio-save-sync-status-center class="studio-drawing-save-center">
               <button type="button" class="studio-drawing-save-summary" data-studio-drawing-save-summary="true"
                 data-studio-local-save-state="empty" aria-label="저장 상태 열기" aria-describedby="notice" aria-haspopup="dialog" aria-expanded="false">
-                <svg width="14" height="14" aria-hidden="true"></svg><span class="min-w-0 text-left">
+                <svg width="14" height="14" aria-hidden="true"></svg><span class="min-w-0 text-left" data-studio-save-summary-text>
                   <span data-studio-clarity-receipt="true">저장 전</span><span id="notice" class="flex flex-wrap items-center gap-x-2"
                     data-studio-connection-notice-summary="true" data-studio-drawing-save-summary="true"></span>
                 </span>
@@ -94,6 +94,17 @@ async function setNotices(page: Page, messages: string[]) {
       notice.textContent = text;
       return notice;
     }));
+    const active = texts.length > 0;
+    for (const selector of [
+      'button[data-studio-drawing-save-summary="true"]',
+      ".studio-drawing-clarity-title",
+      ".studio-drawing-clarity-header",
+    ]) {
+      const target = slot.closest(selector);
+      if (!target) continue;
+      if (active) target.setAttribute("data-studio-notice-active", "true");
+      else target.removeAttribute("data-studio-notice-active");
+    }
   }, messages);
 }
 
