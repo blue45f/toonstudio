@@ -60,6 +60,7 @@ import {
   StudioBg3dHeroCutawaySection,
   type StudioBg3dWallCutawayChangeEvent,
 } from "./StudioBg3dHeroCutawaySection";
+import type { StageRoomTarget } from "./StudioStageRoomLayout";
 import type { StageTemplateSupport, StageTemplateTransfer } from "./studio-stage-template-pose";
 import { useStudioBg3dShelfPlacement } from "./useStudioBg3dShelfPlacement";
 import type { HeroBg3dDeliveryResolution } from "./studio-bg3d-hero-tier-selector";
@@ -110,6 +111,7 @@ interface StudioBg3dProfessionalWorkspaceProps {
   readonly onGroundSnap?: () => StudioBg3dGroundResult;
   readonly hasGroundTarget?: boolean;
   readonly onSelectReverseShot?: (shot: Axis180ShotSpec) => void;
+  readonly roomPlacement?: StageRoomTarget;
   readonly onTransferTemplatePose?: StageTemplateTransfer;
   readonly supportsTemplatePose?: StageTemplateSupport;
 }
@@ -173,6 +175,7 @@ export function StudioBg3dProfessionalWorkspace({
   onGroundSnap,
   hasGroundTarget = Boolean(onGroundSnap),
   onSelectReverseShot,
+  roomPlacement,
   onTransferTemplatePose,
   supportsTemplatePose,
 }: StudioBg3dProfessionalWorkspaceProps) {
@@ -191,6 +194,7 @@ export function StudioBg3dProfessionalWorkspace({
     inspectorRef.current?.querySelector<HTMLElement>('[role="tab"][aria-selected="true"]')?.focus();
   }, [initialInspectorRequested]);
   const [assetShelfOpen, setAssetShelfOpen] = useState(false);
+  const stagingTrigger = useRef<HTMLButtonElement>(null);
   const [proStagingOpen, setProStagingOpen] = useState(false);
   const [axis180Locked, setAxis180Locked] = useState(true);
   const [axisSide, setAxisSide] = useState<AxisHalfPlaneSide>(1);
@@ -534,7 +538,7 @@ export function StudioBg3dProfessionalWorkspace({
       >
         <button type="button" aria-pressed={assetShelfOpen} className="inline-flex min-h-11 shrink-0 items-center rounded-lg border border-line bg-card px-3 text-xs font-semibold text-fg-2 transition-colors hover:border-accent/60 aria-pressed:border-accent aria-pressed:bg-accent-soft aria-pressed:text-accent aria-pressed:shadow-[inset_2px_0_0_var(--color-accent)] motion-reduce:transition-none" onClick={() => setAssetShelfOpen((current) => !current)}>{bi("소재 쉘프", "Asset shelf")}</button>
         <button type="button" aria-expanded={toolsDrawerOpen} data-testid="studio-bg3d-mobile-more-tools-btn" className="inline-flex min-h-11 shrink-0 items-center rounded-lg border border-line bg-card px-3 text-xs font-semibold text-fg-2 transition-colors hover:border-accent/60 aria-expanded:border-accent aria-expanded:bg-accent-soft aria-expanded:text-accent [word-break:keep-all]" onClick={() => setToolsDrawerOpen((prev) => !prev)}>{toolsDrawerOpen ? bi("단계·조명 접기", "Hide stage tools") : bi("단계·조명·배치", "Stage & lights")}</button>
-        <button type="button" aria-pressed={proStagingOpen} data-testid="studio-bg3d-pro-staging-btn" className="inline-flex min-h-11 shrink-0 items-center rounded-lg border border-line bg-card px-3 text-xs font-semibold text-fg-2 transition-colors hover:border-accent/60 aria-pressed:border-accent aria-pressed:bg-accent-soft aria-pressed:text-accent motion-reduce:transition-none" onClick={() => setProStagingOpen((prev) => !prev)}>{bi("연출·조명 도구", "Staging & lights")}</button>
+        <button ref={stagingTrigger} type="button" aria-pressed={proStagingOpen} data-testid="studio-bg3d-pro-staging-btn" className="inline-flex min-h-11 shrink-0 items-center rounded-lg border border-line bg-card px-3 text-xs font-semibold text-fg-2 transition-colors hover:border-accent/60 aria-pressed:border-accent aria-pressed:bg-accent-soft aria-pressed:text-accent motion-reduce:transition-none" onClick={() => setProStagingOpen((prev) => !prev)}>{bi("연출·조명 도구", "Staging & lights")}</button>
         <button type="button" aria-pressed={radialPieOpen} data-testid="studio-bg3d-radial-pie-btn" className="inline-flex min-h-11 shrink-0 items-center rounded-lg border border-line bg-card px-3 text-xs font-medium text-fg-2 transition-colors hover:border-accent/60 aria-pressed:border-accent aria-pressed:bg-accent-soft aria-pressed:text-accent motion-reduce:transition-none" onClick={toggleRadialPie}>{bi("3D 파이 메뉴 (Q)", "3D pie menu (Q)")}</button>
         <div role="group" aria-label={bi(`${STUDIO_3D_ACTION_LABELS.extractLineTone} 모드`, "Live ink preview mode")} className="inline-flex shrink-0 items-center gap-1">
           {BG3D_LIVE_INK_MODE_ENTRIES.map((entry) => (
@@ -641,11 +645,15 @@ export function StudioBg3dProfessionalWorkspace({
             onChangeAxisSide={setAxisSide}
             onSelectShotSpec={onSelectReverseShot}
             onGroundSnap={handleTriggerGroundSnap}
+            roomPlacement={roomPlacement}
             onTransferPose={onTransferTemplatePose}
             supportsTemplatePose={supportsTemplatePose}
             activeAtmosphereId={activeAtmosphereId} targetDocumentId={targetDocumentId} targetCutIndex={targetCutIndex} onBakeToManuscriptCut={onBakeToManuscriptCut}
             onStatusMessage={setBakeStatusMessage}
-            onClose={() => setProStagingOpen(false)}
+            onClose={() => {
+              setProStagingOpen(false);
+              stagingTrigger.current?.focus({ preventScroll: true });
+            }}
           />
         </Suspense>
       ) : null}

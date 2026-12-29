@@ -11,7 +11,7 @@ type Interval = readonly [start: number, end: number];
 const CLEARANCE = 0.08;
 
 type Classify = (model: StudioStageModel) => "cast" | "prop" | null;
-type Obstacle = FloorBox & { readonly cast: boolean; readonly bottom?: number };
+type Obstacle = FloorBox & { readonly cast: boolean; readonly bottom?: number; readonly top?: number };
 
 function layoutBoxes(host: StudioStageSpawnerHostLike, classify?: Classify): Obstacle[] {
   const boxes: Obstacle[] = [];
@@ -33,7 +33,8 @@ function layoutBoxes(host: StudioStageSpawnerHostLike, classify?: Classify): Obs
       if (classify && !cast && max.y <= 0.01) continue;
       if ([min.x, max.x, min.z, max.z].every(Number.isFinite)) {
         boxes.push({
-          cast, bottom: min.y, x: (max.x + min.x) / 2, z: (max.z + min.z) / 2,
+          cast, bottom: min.y, top: Number.isFinite(max.y) ? max.y : undefined,
+          x: (max.x + min.x) / 2, z: (max.z + min.z) / 2,
           halfWidth: (max.x - min.x) / 2, halfDepth: (max.z - min.z) / 2,
         });
         continue;
@@ -164,7 +165,7 @@ export function captureStageImportLayout(
     if (d < distance) { distance = d; x = box.x; z = box.z; }
   }
   const obstacles = visible.map(box => ({
-    cast: box.cast, bottom: box.bottom,
+    cast: box.cast, bottom: box.bottom, top: box.top,
     x: (box.x - x) * right.x + (box.z - z) * right.z,
     z: (box.x - x) * toward.x + (box.z - z) * toward.z,
     halfWidth: Math.abs(right.x) * box.halfWidth + Math.abs(right.z) * box.halfDepth,

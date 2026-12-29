@@ -41,6 +41,8 @@ import {
   type CharacterInstanceRecord,
   type TemplateActorSlotSpec,
 } from "./studio-bg3d-ground-snap-and-template-transfer";
+import type { StageRoomTarget } from "./StudioStageRoomLayout";
+import { StudioStageRoomDisclosure } from "./StudioStageRoomDisclosure";
 import type { StageTemplateSupport, StageTemplateTransfer } from "./studio-stage-template-pose";
 import {
   compileBg3dSwitchboardPass,
@@ -57,50 +59,6 @@ const LazyStudioBg3dCharacterCompositePanel = lazy(() =>
   })),
 );
 
-const LazyStudioMultiObjectDeck = lazy(async () => {
-  const [panelMod, layoutMod] = await Promise.all([
-    import("../StudioMultiObjectPanel"),
-    import("../workspace/multi-object-layout"),
-  ]);
-  return {
-    default: function MultiObjectDeck({ onStatusMessage }: { readonly onStatusMessage: (msg: string) => void }) {
-      const manager = useMemo(() => new layoutMod.StudioMultiObjectLayoutManager(), []);
-      const [objects, setObjects] = useState(() => manager.getAllObjects());
-      const sync = () => setObjects([...manager.getAllObjects()]);
-      return (
-        <panelMod.StudioMultiObjectPanel
-          objects={objects}
-          onObjectsChange={(next) => setObjects(next)}
-          onDuplicate={(id) => {
-            manager.duplicateObject(id);
-            sync();
-            onStatusMessage("3D 소품을 복제했어요.");
-          }}
-          onRemove={(id) => {
-            manager.removeObject(id);
-            sync();
-            onStatusMessage("3D 소품을 제거했어요.");
-          }}
-          onSnapToFloor={(id) => {
-            manager.snapToFloor(id);
-            sync();
-            onStatusMessage("3D 소품을 바닥에 맞췄어요.");
-          }}
-          onApplyRoomPreset={(presetId) => {
-            const loaded = manager.loadPreset(presetId);
-            setObjects([...loaded]);
-            onStatusMessage(`룸 레이아웃 프리셋을 불러왔어요 (${loaded.length}개 소품).`);
-          }}
-          onAddCatalogProp={(propId) => {
-            manager.addCatalogProp(propId);
-            sync();
-            onStatusMessage(`카탈로그 소품(${propId})을 배치했어요.`);
-          }}
-        />
-      );
-    },
-  };
-});
 
 const LazyStudioSceneAssemblyDeck = lazy(async () => {
   const [panelMod, bgMod] = await Promise.all([
@@ -148,6 +106,7 @@ export interface StudioBg3dProStagingDrawerProps {
   readonly onChangeAxisSide: (side: AxisHalfPlaneSide) => void;
   readonly onSelectShotSpec?: (shot: Axis180ShotSpec) => void;
   readonly onGroundSnap: () => void;
+  readonly roomPlacement?: StageRoomTarget;
   readonly onTransferPose?: StageTemplateTransfer;
   readonly supportsTemplatePose?: StageTemplateSupport;
   readonly activeAtmosphereId?: StudioBg3dWebtoonAtmospherePresetId | null;
@@ -342,6 +301,7 @@ export function StudioBg3dProStagingDrawer({
   onChangeAxisSide,
   onSelectShotSpec,
   onGroundSnap,
+  roomPlacement,
   onTransferPose,
   supportsTemplatePose,
   activeAtmosphereId = null,
@@ -353,7 +313,6 @@ export function StudioBg3dProStagingDrawer({
 }: StudioBg3dProStagingDrawerProps) {
   const [compositeStageOpen, setCompositeStageOpen] = useState(false);
   const [modelingProOpen, setModelingProOpen] = useState(false);
-  const [multiObjectOpen, setMultiObjectOpen] = useState(false);
   const [sceneAssemblyOpen, setSceneAssemblyOpen] = useState(false);
   const [nprPipelineOpen, setNprPipelineOpen] = useState(false);
   const [activeShotId, setActiveShotId] = useState<string>("shot-establishing");
@@ -362,20 +321,28 @@ export function StudioBg3dProStagingDrawer({
   const closeFromEffect = useEffectEvent(() => onClose?.());
   useEffect(() => {
     const priorActive = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-    drawerRef.current?.focus();
+    const drawer = drawerRef.current;
+    drawer?.focus();
     const onKeyDownCapture = (event: KeyboardEvent) => {
-      if (event.key !== "Escape") return;
+      if (event.key !== "Escape" || event.defaultPrevented || event.isComposing || !drawer
+        || drawer.closest('[inert],[hidden],[aria-hidden="true"]')) return;
+      const editor = drawer.closest('[role="dialog"]');
+      const scope = event.target instanceof Element && event.target.closest(
+        '[role="dialog"],[role="alertdialog"],[role="menu"],[aria-modal="true"],[data-studio-escape-scope="true"]',
+      );
+      // 자식 도구는 자신의 취소 동작을 먼저 처리한다. 배치 버튼이 비활성화돼 초점이 빠져도 편집기는 닫지 않는다.
+      if (scope && scope !== drawer && scope !== editor) return;
       event.preventDefault();
       event.stopPropagation();
       closeFromEffect();
-      const trigger = document.querySelector<HTMLElement>('[data-testid="studio-bg3d-pro-staging-btn"]');
+      const trigger = (editor ?? document).querySelector<HTMLElement>('[data-testid="studio-bg3d-pro-staging-btn"]');
       const target = trigger && trigger.isConnected ? trigger : priorActive;
       if (target && target.isConnected && !target.closest("[inert]")) {
         target.focus();
       }
     };
-    document.addEventListener("keydown", onKeyDownCapture, true);
-    return () => document.removeEventListener("keydown", onKeyDownCapture, true);
+    window.addEventListener("keydown", onKeyDownCapture, true);
+    return () => window.removeEventListener("keydown", onKeyDownCapture, true);
   }, []);
   const [lastTransferNote, setLastTransferNote] = useState<string | null>(null);
   const [ltConfig, setLtConfig] = useState<LineArtModifierStackConfig>(() => createDefaultLineArtModifierStackConfig());
@@ -438,6 +405,7 @@ export function StudioBg3dProStagingDrawer({
       ref={drawerRef}
       tabIndex={-1}
       data-studio-escape-scope="true"
+      data-studio-shortcut-boundary="true"
       data-testid="studio-bg3d-pro-staging-drawer"
       aria-label="3D 연출, 포즈, 손그림 선화·조명 도구"
       className="max-h-[42dvh] overflow-y-auto overscroll-contain border-b border-line bg-panel px-3 py-2.5 text-xs text-fg [word-break:keep-all] focus:outline-none"
@@ -685,22 +653,8 @@ export function StudioBg3dProStagingDrawer({
       </div>
 
       <div className="mt-2.5 grid grid-cols-1 gap-2.5 xl:grid-cols-3">
-        <details
-          className="rounded-xl border border-line bg-card"
-          onToggle={(event) => setMultiObjectOpen(event.currentTarget.open)}
-        >
-          <summary className="flex min-h-11 cursor-pointer items-center justify-between gap-2 px-3 py-2 text-xs font-semibold text-fg">
-            <span>다중 3D 소품 배치 · 룸 프리셋</span>
-            <span className="text-xs text-fg-3">바닥 스냅·복제</span>
-          </summary>
-          {multiObjectOpen ? (
-            <div className="border-t border-line p-2.5">
-              <Suspense fallback={<p className="text-xs text-fg-3">다중 오브젝트 배치 패널을 불러오는 중이에요…</p>}>
-                <LazyStudioMultiObjectDeck onStatusMessage={onStatusMessage} />
-              </Suspense>
-            </div>
-          ) : null}
-        </details>
+        <StudioStageRoomDisclosure key={JSON.stringify([targetDocumentId, targetCutIndex, roomPlacement?.sessionKey])}
+          roomPlacement={roomPlacement} onStatusMessage={onStatusMessage} onClose={onClose} />
 
         <details
           className="rounded-xl border border-line bg-card"

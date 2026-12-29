@@ -43,7 +43,7 @@ import { CERAMIC_WORKSHOP, WORKSHOP_SCENE } from "./studio-stage-workshop";
 interface AdditionalPropPlacement {
   readonly position: readonly [number, number, number];
   readonly rotationYRadians: number;
-  readonly heightMeters: number;
+  readonly heightMeters?: number;
 }
 
 /** 파일별 초기 배치. 위치는 모델 원점이 아니라 바닥 중앙이 닿을 장면 좌표다. */
@@ -92,9 +92,10 @@ function validPosition(value: unknown): value is readonly [number, number, numbe
     && validCoordinate(value[0]) && validCoordinate(value[1]) && validCoordinate(value[2]);
 }
 
-function copyAdditionalProp(item: AdditionalPropPlacement): AdditionalPropPlacement {
+function copyAdditionalProp(item: AdditionalPropPlacement, useAuthoredSize: boolean): AdditionalPropPlacement {
   if (!item || !validPosition(item.position) || !validCoordinate(item.rotationYRadians)
-    || !validCoordinate(item.heightMeters) || item.heightMeters <= 0
+    || (item.heightMeters === undefined ? !useAuthoredSize
+      : useAuthoredSize || !validCoordinate(item.heightMeters) || item.heightMeters <= 0)
     || Object.keys(item).some(key => !["position", "rotationYRadians", "heightMeters"].includes(key))) {
     throw new StudioBg3dModelMetricPolicyError();
   }
@@ -105,14 +106,16 @@ function copyAdditionalProp(item: AdditionalPropPlacement): AdditionalPropPlacem
 function copyPropPlacements(placement: StudioBg3dImportPlacement | undefined, format: string | undefined): StudioBg3dImportPlacement | undefined {
   if (!placement || placement.additionalPlacements === undefined) return placement;
   const extra = placement.additionalPlacements;
+  // 같은 파일의 모든 자리는 원본 단위를 따르거나 각자 높이를 지정한다. 두 기준을 섞지 않는다.
+  const useAuthoredSize = placement.heightMeters === undefined;
   if (format !== "glb" || placement.classification !== "prop" || placement.relaxedPose || placement.poseId
-    || placement.relaxedHands || !validPosition(placement.position) || placement.heightMeters === undefined
-    || !validCoordinate(placement.heightMeters) || placement.heightMeters <= 0
+    || placement.relaxedHands || !validPosition(placement.position)
+    || (!useAuthoredSize && (!validCoordinate(placement.heightMeters) || placement.heightMeters <= 0))
     || (placement.rotationYRadians !== undefined && !validCoordinate(placement.rotationYRadians))
     || !Array.isArray(extra) || extra.length < 1 || extra.length > 2) {
     throw new StudioBg3dModelMetricPolicyError();
   }
-  return { ...placement, position: [...placement.position], additionalPlacements: Array.from(extra, copyAdditionalProp) };
+  return { ...placement, position: [...placement.position], additionalPlacements: Array.from(extra, item => copyAdditionalProp(item, useAuthoredSize)) };
 }
 
 function acceptsGuestGaze(placement: StudioBg3dImportPlacement) {

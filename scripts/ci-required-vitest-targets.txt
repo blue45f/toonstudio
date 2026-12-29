@@ -315,6 +315,7 @@ apps/web/src/domains/creator/bg3d/StudioBg3dCameraNavigationBridge.test.tsx
 apps/web/src/domains/creator/bg3d/StudioBg3dCameraNavigationPanel.test.tsx
 apps/web/src/domains/creator/bg3d/StudioBg3dCanvasView.test.tsx
 apps/web/src/domains/creator/bg3d/StudioBg3dCaptureInteractionBoundary.test.tsx
+apps/web/src/domains/creator/bg3d/StudioBg3dCharacterCompositePanel.test.tsx
 apps/web/src/domains/creator/bg3d/StudioBg3dCinematicDirectorPanel.cut-aspect.test.tsx
 apps/web/src/domains/creator/bg3d/StudioBg3dCinematicDirectorPanel.test.tsx
 apps/web/src/domains/creator/bg3d/StudioBg3dCompositionOverlay.test.tsx
@@ -341,11 +342,18 @@ apps/web/src/domains/creator/bg3d/StudioBg3dProSuitePanel.lazy.test.tsx
 apps/web/src/domains/creator/bg3d/StudioBg3dProSuitePanel.test.tsx
 apps/web/src/domains/creator/bg3d/StudioBg3dProSuiteRuntimeBridge.test.tsx
 apps/web/src/domains/creator/bg3d/StudioBg3dProductionPassSelector.test.tsx
+apps/web/src/domains/creator/bg3d/StudioBg3dProfessionalWorkspace.mobile.test.tsx
+apps/web/src/domains/creator/bg3d/StudioBg3dProfessionalWorkspace.test.tsx
 apps/web/src/domains/creator/bg3d/StudioBg3dRenderEffects.test.tsx
 apps/web/src/domains/creator/bg3d/StudioBg3dRenderEffectsPanel.test.tsx
 apps/web/src/domains/creator/bg3d/StudioBg3dRoomBuilderPanel.cutaway.test.tsx
+apps/web/src/domains/creator/bg3d/StudioBg3dSceneAssistantWorkspace.character-navigation.test.tsx
 apps/web/src/domains/creator/bg3d/StudioBg3dSceneAssistantWorkspace.preview.test.tsx
 apps/web/src/domains/creator/bg3d/StudioBg3dSceneAssistantWorkspace.private-assets.test.tsx
+apps/web/src/domains/creator/bg3d/StudioBg3dSceneAssistantWorkspace.props.test.tsx
+apps/web/src/domains/creator/bg3d/StudioBg3dSceneAssistantWorkspace.selection-focus.test.tsx
+apps/web/src/domains/creator/bg3d/StudioBg3dSceneAssistantWorkspace.template-switch.test.tsx
+apps/web/src/domains/creator/bg3d/StudioBg3dSceneAssistantWorkspace.test.tsx
 apps/web/src/domains/creator/bg3d/StudioBg3dSceneNodes.hidden-pick.test.tsx
 apps/web/src/domains/creator/bg3d/StudioBg3dSceneOutliner.organization.test.tsx
 apps/web/src/domains/creator/bg3d/StudioBg3dSceneryPanel.test.tsx
@@ -373,6 +381,8 @@ apps/web/src/domains/creator/bg3d/StudioStageAssistantPanel.test.tsx
 apps/web/src/domains/creator/bg3d/StudioStageBackdropReplacement.test.tsx
 apps/web/src/domains/creator/bg3d/StudioStageGripTools.test.tsx
 apps/web/src/domains/creator/bg3d/StudioStageHandSelection.test.tsx
+apps/web/src/domains/creator/bg3d/StudioStageRoomDisclosure.test.tsx
+apps/web/src/domains/creator/bg3d/StudioStageRoomLayout.test.tsx
 apps/web/src/domains/creator/bg3d/StudioStageSeatTools.test.tsx
 apps/web/src/domains/creator/bg3d/StudioStageShotFile.test.tsx
 apps/web/src/domains/creator/bg3d/StudioStageTablePropCamera.test.tsx
@@ -461,6 +471,7 @@ apps/web/src/domains/creator/bg3d/studio-bg3d-import-ai-use.lazy-copy.test.ts
 apps/web/src/domains/creator/bg3d/studio-bg3d-import-ai-use.test.ts
 apps/web/src/domains/creator/bg3d/studio-bg3d-import-aigc-marker.test.ts
 apps/web/src/domains/creator/bg3d/studio-bg3d-import-asset-metadata.test.ts
+apps/web/src/domains/creator/bg3d/studio-bg3d-import-placement.test.ts
 apps/web/src/domains/creator/bg3d/studio-bg3d-import-rights-receipt.test.ts
 apps/web/src/domains/creator/bg3d/studio-bg3d-import-save-interrupt.test.ts
 apps/web/src/domains/creator/bg3d/studio-bg3d-inplace-storage.test.ts
@@ -591,6 +602,7 @@ apps/web/src/domains/creator/bg3d/studio-fireplace.test.ts
 apps/web/src/domains/creator/bg3d/studio-linked-3d-render-document.test.ts
 apps/web/src/domains/creator/bg3d/studio-marketplace-procedural-reference.test.ts
 apps/web/src/domains/creator/bg3d/studio-marketplace-procedural-scene.test.ts
+apps/web/src/domains/creator/bg3d/studio-stage-actor-height.test.ts
 apps/web/src/domains/creator/bg3d/studio-stage-actor-spawner.test.ts
 apps/web/src/domains/creator/bg3d/studio-stage-backdrop-placement.test.ts
 apps/web/src/domains/creator/bg3d/studio-stage-backdrop-replacement.test.ts
@@ -618,7 +630,9 @@ apps/web/src/domains/creator/bg3d/studio-stage-numbered-pose.test.ts
 apps/web/src/domains/creator/bg3d/studio-stage-pair-gaze.test.ts
 apps/web/src/domains/creator/bg3d/studio-stage-preview-crop.test.ts
 apps/web/src/domains/creator/bg3d/studio-stage-prop-rights.test.ts
+apps/web/src/domains/creator/bg3d/studio-stage-room-placement.test.ts
 apps/web/src/domains/creator/bg3d/studio-stage-satchel-grip.test.ts
+apps/web/src/domains/creator/bg3d/studio-stage-scene-offset.test.ts
 apps/web/src/domains/creator/bg3d/studio-stage-scenery.test.ts
 apps/web/src/domains/creator/bg3d/studio-stage-seat-clearance.test.ts
 apps/web/src/domains/creator/bg3d/studio-stage-shot-psd-credit.test.ts
