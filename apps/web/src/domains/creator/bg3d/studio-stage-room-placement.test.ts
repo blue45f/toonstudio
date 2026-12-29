@@ -95,6 +95,39 @@ describe("세트와 배경의 바닥 맞춤", () => {
   const table = "/assets/3d/round_table.glb";
 
   for (const profile of ["desktop", "mobile"] as const) {
+    it(profile + " 방향을 바꾸거나 바닥에 다시 붙여도 머그컵과 복제본의 높이 기준은 작업실 바닥이다", async () => {
+      const f = fixture();
+      const model = illustratedStageEntry("comic-loft", profile);
+      const { root } = await loadStageMesh(model.assetUrl);
+      const room = new Group().add(root);
+      room.updateMatrixWorld(true);
+      rememberStageModelFootprint(room, new Box3().setFromObject(root, true), root);
+      f.source.current = { ...f.original, customModels: [{ id: "room", modelId: "loft" }] };
+      f.host.selectedIdsRef.current = new Set(["room"]);
+      const host = {
+        ...f.host, primitiveObjectsRef: { current: new Map([["room", room]]) },
+        attachmentByStorageModelIdRef: { current: new Map([["loft", { hash: "sha256:" + model.sha256 }]]) },
+      };
+      const list = new StudioMultiObjectLayoutManager();
+      const first = list.addObject(item("first", { modelUrl: mug, position: [-0.75, .01, .18] }));
+      list.snapToFloor(first.id);
+      const yaw = Math.PI / 12;
+      list.addObject(item("next", { modelUrl: mug, position: [-0.59, 0, .24], rotation: [0, yaw, 0] }));
+      list.addObject(item("raised", { modelUrl: mug, position: [-0.45, .01, .18] }));
+      const before = list.getAllObjects();
+      expect(await placeStageRoomLayout(host, before, f.caller.signal)).toBe(true);
+      const [plan] = f.importer.mock.calls[0][4] ?? [];
+      const floor = expect.closeTo(.16345, 5);
+      expect(plan).toMatchObject({
+        position: [-.75, floor, .18],
+        additionalPlacements: [
+          { position: [-.59, floor, .24], rotationYRadians: yaw },
+          { position: [-.45, expect.closeTo(.17345, 5), .18] },
+        ],
+      });
+      expect(list.getAllObjects().map(obj => obj.position[1])).toEqual([0, 0, .01]);
+    }, 20_000);
+
     it(profile + " 새벽 작업실 바닥 위로 컵을 올린 뒤 인물의 발을 피한다", async () => {
       const model = illustratedStageEntry("comic-loft", profile);
       const { root } = await loadStageMesh(model.assetUrl);

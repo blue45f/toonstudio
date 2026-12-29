@@ -3,7 +3,7 @@ import { combineStudioBg3dAbortSignals } from "./studio-bg3d-modal-operation-coo
 import { captureStudioBg3dPlacementRequest } from "./studio-bg3d-placement-request";
 import { importStageActors, type StudioStageSpawnerHostLike } from "./studio-stage-actor-spawner";
 import { resolveStageLayoutCatalog } from "./studio-stage-layout-catalog";
-import { arrangeStageRoom, type StageRoomSpec } from "./studio-stage-room-clearance";
+import { alignStageRoomHeights, arrangeStageRoom, type StageRoomSpec } from "./studio-stage-room-clearance";
 import type { StudioUnifiedStageHostLike } from "./studio-unified-stage-inspector-types";
 
 type RoomMark = {
@@ -103,7 +103,7 @@ export async function placeStageRoomLayout(
         }),
       });
     }
-    const placements = autoArrange ? arrangeStageRoom(host, specs) : specs;
+    const placements = autoArrange ? arrangeStageRoom(host, specs) : alignStageRoomHeights(host, specs);
     const added = await importStageActors({
       sharedCharacters: host.sharedCharacters,
       customModels: host.customModels,

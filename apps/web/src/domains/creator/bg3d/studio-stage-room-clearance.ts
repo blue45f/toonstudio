@@ -72,6 +72,32 @@ function occupiedFloor(host: StudioStageSpawnerHostLike) {
   return { obstacles, rooms };
 }
 
+function roomSurface(rooms: readonly SupportRoom[], x: number, z: number) {
+  let top: number | null = null;
+  for (const room of rooms) {
+    const y = stageFloorAt(room, x, z);
+    if (y !== null && (top === null || y > top)) top = y;
+  }
+  return top;
+}
+
+/** 직접 정한 좌우·앞뒤 위치는 고정하고, 각 자리의 바닥을 목록의 높이 0으로 삼는다. */
+export function alignStageRoomHeights(host: StudioStageSpawnerHostLike, specs: readonly StageRoomSpec[]) {
+  const rooms = stageSupportRooms({
+    customModels: host.getCustomModels?.() ?? host.physicsRuntimeSourceRef?.current?.customModels ?? host.customModels,
+    primitiveObjectsRef: host.primitiveObjectsRef,
+    attachmentByStorageModelIdRef: host.attachmentByStorageModelIdRef,
+    effectivelyVisibleLayerIds: host.effectivelyVisibleLayerIds,
+  });
+  if (!rooms.length) return specs;
+  function align([x, y, z]: Point): Point {
+    const height = y + (roomSurface(rooms, x, z) ?? 0);
+    if (!Number.isFinite(height) || Math.abs(height) > 10_000) throw new StageRoomClearanceError();
+    return [x, height, z];
+  }
+  return mapRoomPositions(specs, align);
+}
+
 function roomFootprints(specs: readonly StageRoomSpec[]) {
   const marks = [];
   for (const { entry, positionOffset, rotationYRadians, additionalPlacements } of specs) {
@@ -106,11 +132,7 @@ function roomFloorHeight(rooms: readonly SupportRoom[], marks: RoomFootprints, d
     for (const [u, v] of [[0, 0], [w, d], [w, -d], [-w, d], [-w, -d]]) {
       const x = mark.x + dx + u * c + v * s;
       const z = mark.z + dz + v * c - u * s;
-      let top: number | null = null;
-      for (const room of rooms) {
-        const y = stageFloorAt(room, x, z);
-        if (y !== null && (top === null || y > top)) top = y;
-      }
+      const top = roomSurface(rooms, x, z);
       if (top === null) return null;
       low = Math.min(low, top);
       high = Math.max(high, top);
@@ -170,6 +192,10 @@ function moveRoom(specs: readonly StageRoomSpec[], dx: number, dy: number, dz: n
     if (Math.max(Math.abs(x + dx), Math.abs(y + dy), Math.abs(z + dz)) > 10_000) throw new StageRoomClearanceError();
     return [x + dx, y + dy, z + dz];
   }
+  return mapRoomPositions(specs, shift);
+}
+
+function mapRoomPositions(specs: readonly StageRoomSpec[], shift: (point: Point) => Point) {
   return specs.map(spec => ({
     ...spec, positionOffset: shift(spec.positionOffset),
     ...(spec.additionalPlacements && { additionalPlacements: spec.additionalPlacements.map(mark => ({

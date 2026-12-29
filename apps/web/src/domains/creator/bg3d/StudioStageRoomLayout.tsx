@@ -158,7 +158,8 @@ export default function StudioStageRoomLayout({
           ? bt("모델을 확인하고 있습니다. 패널을 닫으면 취소합니다.", "Checking the models. Close this panel to cancel.")
           : !target ? bt("장면을 편집할 수 있을 때 배치할 수 있습니다.", "Available when the scene is editable.")
           : autoArrange ? bt("인물이나 소품과 겹치면 세트를 통째로 빈자리로 옮깁니다.", "If the set overlaps a character or prop, it moves together to a free spot.")
-          : bt("원래 장면을 유지하고 이 목록만 한 번에 추가합니다.", "Keep the original scene and add this list in one step.")}</p>
+          : bt("이 위치에 한 번에 추가합니다. Y는 해당 자리의 바닥에서 잰 높이입니다.",
+            "Add at these positions. Y is measured from the floor beneath each prop.")}</p>
       )}
       <button ref={applyButton} type="button" data-testid="stage-layout-apply"
         disabled={!expanded || !target || !objects.length || placing}
