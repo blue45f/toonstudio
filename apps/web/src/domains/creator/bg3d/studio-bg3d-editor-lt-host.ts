@@ -7,7 +7,7 @@ import { readStudioBg3dEditorBindings } from "./studio-bg3d-editor-bindings";
 import * as R from "./studio-bg3d-editor-runtime-bindings";
 import { studioBg3dFramingOutput } from "./studio-bg3d-shot-aspect-authoring";
 import { patchStudioBg3dLtStyle, type StudioBg3dLtStylePatch } from "./studio-bg3d-lt-style-edit";
-import { captureStudioBg3dLtStylePreview, type StudioBg3dLtStylePreviewHost } from "./studio-bg3d-lt-style-preview";
+import { captureStudioBg3dLtStylePreview, studioBg3dLtPreviewView, type StudioBg3dLtStylePreviewHost } from "./studio-bg3d-lt-style-preview";
 import type { StudioBg3dSixPassLtSettings } from "./studio-bg3d-scene-document-types";
 import { translateBilingualPair } from "@/shared/lib/i18n-bilingual-copy";
 import { resolveJosa } from "@/shared/lib/resolve-josa";
@@ -258,7 +258,9 @@ export function attachStudioBg3dEditorLtHost(h: StudioBg3dEditorHostBag) {
   function updateLtToneSettings(patch: Partial<StudioBg3dToneOutputSettings>) { commitLtStyle({ tone: patch }); }
   h.updateLtToneSettings = updateLtToneSettings;
   const ltStylePreview: StudioBg3dLtStylePreviewHost = {
-    readViewKey: () => JSON.stringify(viewportApiRef.current?.readView() ?? sceneBaseDocument.camera),
+    readView: () => viewportApiRef.current
+      ? studioBg3dLtPreviewView(viewportApiRef.current.readView(), captureRef.current.camera)
+      : sceneBaseDocument.camera,
     readReferenceHeight: () => viewportBoxSize?.height || 640,
     render: (document, signal) => {
       const session = modalAssetSessionRef.current;

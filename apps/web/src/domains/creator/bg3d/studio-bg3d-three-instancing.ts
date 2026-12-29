@@ -1,4 +1,6 @@
 import * as THREE from "three";
+import { combineStageDisplaySurfaces } from "./studio-stage-display-surfaces";
+import { canCombineStageProp } from "./studio-stage-prop-search";
 import { createStageCaseNote } from "./studio-stage-case-note";
 
 export interface StudioBg3dThreeInstancePlacement {
@@ -19,6 +21,7 @@ export type StudioBg3dThreeInstancingFailureCode =
 export interface StudioBg3dThreeInstancingFailure {
   readonly ok: false;
   readonly code: StudioBg3dThreeInstancingFailureCode;
+  readonly excludedScales?: readonly string[];
 }
 
 export interface StudioBg3dThreeInstancingSuccess {
@@ -26,6 +29,7 @@ export interface StudioBg3dThreeInstancingSuccess {
   readonly root: THREE.Group;
   readonly meshes: readonly THREE.InstancedMesh[];
   readonly instanceIds: readonly string[];
+  readonly partBounds: ReadonlyMap<THREE.InstancedMesh, readonly { box: THREE.Box3; matrix: THREE.Matrix4 }[]>;
   readonly sourceDrawCalls: number;
   readonly batchedDrawCalls: number;
   readonly avoidedDrawCalls: number;
@@ -46,6 +50,18 @@ const SOURCE_MATRIX_EPSILON = 1e-7;
 
 function failure(code: StudioBg3dThreeInstancingFailureCode): StudioBg3dThreeInstancingFailure {
   return Object.freeze({ ok: false, code });
+}
+
+/** 같은 파일을 다시 불러오면 원본 객체도 새로 생긴다. 실패는 그 원본과 전단을 일으킨 배율에만 귀속한다. */
+export function excludeStudioBg3dBatch(current: ReadonlySet<string>, root: THREE.Object3D, problem: StudioBg3dThreeInstancingFailure) {
+  const keys = new Set(current);
+  if (!problem.excludedScales?.length) keys.add(String(root.id));
+  else for (const scale of problem.excludedScales) keys.add(root.id + "/" + scale);
+  return keys;
+}
+
+export function isStudioBg3dBatchExcluded(keys: ReadonlySet<string>, root: THREE.Object3D, scale: readonly number[]) {
+  return keys.size > 0 && (keys.has(String(root.id)) || keys.has(root.id + "/" + scale.join(",")));
 }
 
 function isVisibleInSourceHierarchy(object: THREE.Object3D, root: THREE.Object3D): boolean {
@@ -208,8 +224,29 @@ export function createStudioBg3dThreeStaticInstanceBatch(
     note.mesh.matrixWorld.copy(sourceRoot.matrixWorld);
     sourceMeshes.push(note.mesh);
   }
+  const sourceDrawCalls = sourceMeshes.reduce((total, mesh) => total + renderPassCount(mesh), 0) * placements.length;
+  const display = attachmentHash && canCombineStageProp({ hash: attachmentHash })
+    ? combineStageDisplaySurfaces(sourceMeshes) : null;
+  const drawMeshes = display
+    ? [...sourceMeshes.filter(mesh => !display.originals.has(mesh)), ...display.combined.keys()]
+    : sourceMeshes;
+  // 비균일 배율과 회전을 곱해 전단이 생기면 인스턴스 셰이더가 법선을 잘못 변환한다.
+  const excludedScales = new Set<string>();
+  for (const [i, placement] of placements.entries()) {
+    const [x, y, z] = placement.scale;
+    if (x === y && y === z) continue;
+    if (!drawMeshes.every(part => sourceMatrixIsSupported(instanceMatrix.multiplyMatrices(placementMatrices[i], part.matrixWorld)))) {
+      excludedScales.add(placement.scale.join(","));
+    }
+  }
+  if (excludedScales.size) {
+    note?.dispose();
+    display?.dispose();
+    return { ok: false, code: "unsupported-renderable", excludedScales: [...excludedScales] };
+  }
+  const partBounds = new Map<THREE.InstancedMesh, readonly { box: THREE.Box3; matrix: THREE.Matrix4 }[]>();
   try {
-    for (const sourceMesh of sourceMeshes) {
+    for (const sourceMesh of drawMeshes) {
       const mesh = new THREE.InstancedMesh(
         sourceMesh.geometry,
         sourceMesh.material,
@@ -222,6 +259,12 @@ export function createStudioBg3dThreeStaticInstanceBatch(
       mesh.layers.mask = sourceMesh.layers.mask;
       mesh.frustumCulled = sourceMesh.frustumCulled;
       if (sourceMesh === note?.mesh) mesh.raycast = sourceMesh.raycast;
+      // 합친 경계를 회전하면 서로 다른 부품의 극점이 섞여 실제보다 넓어진다.
+      const parts = display?.combined.get(sourceMesh);
+      if (parts) partBounds.set(mesh, parts.map(part => {
+        if (!part.geometry.boundingBox) part.geometry.computeBoundingBox();
+        return { box: part.geometry.boundingBox?.clone() ?? new THREE.Box3(), matrix: part.matrixWorld.clone() };
+      }));
       const sourceMatrixWorld = sourceMesh.matrixWorld;
       for (let index = 0; index < placements.length; index += 1) {
         instanceMatrix.multiplyMatrices(placementMatrices[index]!, sourceMatrixWorld);
@@ -238,6 +281,7 @@ export function createStudioBg3dThreeStaticInstanceBatch(
   } catch (error) {
     for (const created of meshes) created.dispose();
     note?.dispose();
+    display?.dispose();
     root.clear();
     throw error;
   }
@@ -245,13 +289,13 @@ export function createStudioBg3dThreeStaticInstanceBatch(
   root.updateMatrix();
   const instanceIds = Object.freeze(placements.map((placement) => placement.id));
   let disposed = false;
-  const batchedDrawCalls = sourceMeshes.reduce((total, mesh) => total + renderPassCount(mesh), 0);
-  const sourceDrawCalls = batchedDrawCalls * placements.length;
+  const batchedDrawCalls = drawMeshes.reduce((total, mesh) => total + renderPassCount(mesh), 0);
   return Object.freeze({
     ok: true,
     root,
     meshes: Object.freeze(meshes),
     instanceIds,
+    partBounds,
     sourceDrawCalls,
     batchedDrawCalls,
     avoidedDrawCalls: sourceDrawCalls - batchedDrawCalls,
@@ -263,8 +307,10 @@ export function createStudioBg3dThreeStaticInstanceBatch(
     dispose() {
       if (disposed) return;
       disposed = true;
+      partBounds.clear();
       for (const mesh of meshes) mesh.dispose();
       note?.dispose();
+      display?.dispose();
       root.clear();
     },
   });

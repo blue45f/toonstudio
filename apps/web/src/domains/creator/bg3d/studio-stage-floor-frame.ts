@@ -7,7 +7,9 @@ import { commitStageFormationOnHost } from "./studio-stage-formation";
 import { createStageBodyClearance } from "./studio-stage-body-clearance";
 import { resolveStageCameraSubjects } from "./studio-stage-dialogue-pair";
 import { stageFloorStep, type StagePlanShift } from "./studio-stage-floor-axis";
-import { seatedShift, stageActorTransformCurrent, stageFloorActorSelection, stageFootHeight, stageSeatedCompanion } from "./studio-stage-floor-contact";
+import {
+  canCommitSeatedShift, seatedShift, stageActorTransformCurrent, stageFloorActorSelection, stageFootHeight, stageSeatedCompanion,
+} from "./studio-stage-floor-contact";
 import { readStageFloorSurface, readStageSoleOffsets, resolveStageFloorSurfaceTarget, stageSurfaceRise } from "./studio-stage-floor-surface";
 import { readStagePlanAxes, readStagePlanObjects } from "./studio-stage-overhead-objects";
 import { stageHeldPropNudgeIssue, stageSelectionIssue } from "./studio-stage-selection";
@@ -128,8 +130,7 @@ export function commitSeatedFloorShift(
   const root = stageSubjectObject(h, actor);
   const step = stageFloorStep(shift, 1);
   if (!models || !stool || !root || !step) return false;
-  const companion = stageSeatedCompanion(h, root, models);
-  if (!companion || companion === "blocked" || companion.id !== stool.id || !seatedShift(companion, shift)) return false;
+  if (!canCommitSeatedShift(h, models, root, shift)) return false;
   const move = ([x, y, z]: readonly [number, number, number]) =>
     [x + step.x, y + (step.y ?? 0), z + step.z] as const;
   return commitStageFormationOnHost(h, [

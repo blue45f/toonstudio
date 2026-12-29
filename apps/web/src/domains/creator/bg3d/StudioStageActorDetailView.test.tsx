@@ -2,14 +2,17 @@
 import { act, cleanup, fireEvent, render, renderHook, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { useI18n } from "@/shared/lib/i18n";
 import { StageActorDetailTools, StageReturnToView } from "./StudioStageActorDetailView";
 import { useStageActorDetailMemory, useStageActorDetailView, type StageActorDetailMemory } from "./useStageActorDetailView";
 import * as detailResolver from "./studio-bg3d-actor-detail";
 import type { StudioBg3dCameraSettings } from "./studio-bg3d-scene-document";
 import type { StageCameraLensState } from "./studio-unified-stage-inspector-types";
 
+const language = useI18n.getState().lang;
 afterEach(() => {
   cleanup();
+  useI18n.setState({ lang: language });
   vi.restoreAllMocks();
 });
 
@@ -34,6 +37,44 @@ function setup() {
 }
 
 describe("장면에서 인물의 세부 구도를 살펴보기", () => {
+  it.each([
+    ["ko", "옆모습 보기", "옆모습", "얼굴 크게 보기", "확대 전 구도로 돌아가기"],
+    ["en", "Frame side view", "Side", "Frame face", "Return to framing before zoom"],
+  ] as const)("%s에서 옆모습은 직접 누를 때만 적용하고 얼굴을 거쳐도 첫 구도로 돌아간다", (lang, label, text, faceLabel, backLabel) => {
+    useI18n.setState({ lang });
+    const { h, resolve, current, applied, updateCameraLens } = setup();
+    const side: StudioBg3dCameraSettings = { ...face, position: [Math.sqrt(3), 1.6, 1] };
+    resolve.mockReturnValueOnce({ ok: false, reason: "joint" })
+      .mockReturnValueOnce({ ok: true, original, camera: side })
+      .mockReturnValueOnce({ ok: true, original, camera: face });
+    function Controls({ locked }: { locked: boolean }) {
+      const detail = useStageActorDetailView({ ...h, cameraFrameLocked: locked }, false, applied);
+      return <>
+        <StageActorDetailTools detail={detail} locked={locked} />
+        <StageReturnToView detail={detail} />
+      </>;
+    }
+    const { rerender } = render(<Controls locked />);
+    const button = () => screen.getByRole("button", { name: label });
+    expect(button().textContent).toBe(text);
+    expect(button().hasAttribute("disabled")).toBe(true);
+    fireEvent.click(button());
+    rerender(<Controls locked={false} />);
+    expect(resolve).not.toHaveBeenCalled();
+    fireEvent.click(button());
+    expect(updateCameraLens).not.toHaveBeenCalled();
+    expect(screen.queryByRole("button", { name: backLabel })).toBeNull();
+    fireEvent.click(button());
+    expect(resolve).toHaveBeenLastCalledWith(expect.anything(), "sideView", { handView: true, previous: undefined });
+    expect(current()).toEqual(side);
+    fireEvent.click(screen.getByRole("button", { name: faceLabel }));
+    expect(resolve).toHaveBeenLastCalledWith(expect.anything(), "headshot", { handView: true, previous: { before: original, after: side } });
+    expect(current()).toEqual(face);
+    fireEvent.click(screen.getByRole("button", { name: backLabel }));
+    expect(current()).toStrictEqual({ ...original, orthographicHeight: undefined });
+    expect(applied).toHaveBeenCalledTimes(3);
+  });
+
   it("얼굴과 손을 연달아 확대해도 첫 구도의 렌즈와 이동 상태만 되돌린다", () => {
     const { h, resolve, current, applied, updateCameraLens } = setup();
     resolve.mockReturnValueOnce({ ok: true, original, camera: face })

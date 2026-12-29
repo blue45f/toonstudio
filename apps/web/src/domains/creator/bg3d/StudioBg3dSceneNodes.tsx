@@ -67,6 +67,7 @@ import {
 } from "../vrm/studio-vrm-texture-paint-gpu-upload";
 import {
   createStudioBg3dThreeStaticInstanceBatch,
+  type StudioBg3dThreeInstancingFailure,
   type StudioBg3dThreeInstancingSuccess,
 } from "./studio-bg3d-three-instancing";
 import { applyStudioBg3dThreeRenderSettings } from "./studio-bg3d-three-render-settings";
@@ -712,7 +713,7 @@ export function BgCustomModelInstanceBatch({
     ids: readonly string[],
     status: "pending" | "ready" | "failed",
   ) => void;
-  onUnavailable: () => void;
+  onUnavailable: (problem: StudioBg3dThreeInstancingFailure) => void;
 }) {
   const instancesRef = useRef(instances);
   instancesRef.current = instances;
@@ -735,7 +736,7 @@ export function BgCustomModelInstanceBatch({
     );
     if (!result.ok) {
       setBatch(null);
-      unavailable();
+      unavailable(result);
       return;
     }
     const unregisterFraming = registerStudioStageFramingBatch(framingObjectsRef, result, currentInstances);

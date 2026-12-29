@@ -12,6 +12,7 @@ import { placeStudioBg3dImportedModel } from "./studio-bg3d-import-placement";
 import { measureStudioBg3dPlacementAsset } from "./studio-bg3d-model-metric-placement";
 import { groundBgCustomModelPose } from "./studio-bg3d-pose-grounding";
 import { loadStageActor, loadStageMesh, reopenStageActors } from "./studio-stage-actor.test-fixture";
+import { planStageBackrestSeat } from "./studio-stage-backrest-seat";
 import { planStageCafeSeating } from "./studio-stage-cafe-seating";
 import { mirrorStageBodyPose } from "./studio-stage-character-controls";
 import { prepareStageFaceOffsets } from "./studio-stage-face-offsets";
@@ -47,7 +48,7 @@ function measure(model: Model, root: Object3D) {
   const skin = findStageWebtoonSkin(copy);
   if (!skin) throw new Error("인물의 피부가 없습니다.");
   const feet = [skin.left, skin.right].map(leg => leg.ankle.getWorldQuaternion(new Quaternion()).normalize());
-  return { feet, seat: measureStageSeatSupport(frame), floor: measureStageWebtoonSoleY(skin) };
+  return { frame, feet, seat: measureStageSeatSupport(frame), floor: measureStageWebtoonSoleY(skin) };
 }
 
 async function seated(name: WebtoonStageActor, profile: Profile, cafe?: 0 | 1) {
@@ -110,6 +111,39 @@ function checkContact(a: Actor, b: Actor, raw: Model, fitted: Model) {
   expect(acting(fitted)).toEqual(acting(raw));
   expect(restoreStageSeatPose(fitted, b.source.root).pose).toEqual(raw.pose);
 }
+
+it("등받이에 치마가 걸리거나 좌판이 겹치면 주변 의자로 옮기지 않고 거절한다", async () => {
+  const [a, b, round] = await Promise.all([seated("dojin", "mobile"), seated("dahye", "desktop"), stool("mobile")]);
+  const from = a.source.root, to = b.source.root;
+  const kind = "original-3d-chair";
+  const spec = planStageBackrestSeat(measure(a.model, from).frame, a.seat, kind);
+  if (!spec) throw new Error("회전한 도진의 등받이 의자를 찾지 못했습니다.");
+  const { root } = await loadStageMesh(spec.entry.assetUrl);
+  const model = placeStudioBg3dImportedModel(createBgCustomModelInstance(spec.entry.id, 1), cache(root), spec.entry.mount, {
+    classification: "prop", heightMeters: spec.surfaceHeightMeters,
+    position: spec.positionOffset, rotationYRadians: spec.rotationYRadians,
+  });
+  const own = { kind, model, root } as const;
+  const other = round(a.seat);
+  const before = structuredClone([a.model, model, other.model]);
+  const same = (chair: Model) => fitStageRecastSeat(a.model, a.model, from, from, [{ ...own, model: chair }]);
+  expect(same(model)).not.toBeNull();
+  expect(same(move(model, 0, 0.006))).toBeNull();
+  expect(same({ ...model, rotation: [0, model.rotation[1] + Math.PI, 0] })).toBeNull();
+  const tilted: Model = { ...move(model, 3), rotation: [0.03, model.rotation[1], 0] };
+  expect(same(tilted)).toBe(a.model);
+  // 원점만 멀고 실제 메시가 인물 곁에 있는 의자와 경계를 알 수 없는 의자는 제외하지 않는다.
+  const [sx, sy, sz] = tilted.scale;
+  expect(same({ ...tilted, scale: [sx * 30, sy, sz * 30] })).toBeNull();
+  expect(fitStageRecastSeat(a.model, move(a.model, 3), from, from, [{ ...own, model: tilted }])).toBeNull();
+  expect(same({ ...tilted, parentId: "group" })).toBeNull();
+  expect(fitStageRecastSeat(a.model, a.model, from, from, [{ ...own, model: tilted, root: new Group() }])).toBeNull();
+  expect(fitStageRecastSeat(a.model, a.model, from, from, [other, own])).toBeNull();
+  const raw = recast(a, b);
+  expect(fitStageRecastSeat(a.model, raw, from, to, [own])).toBeNull();
+  expect([a.model, model, other.model]).toEqual(before);
+  expect([from.parent, to.parent, root.parent]).toEqual([null, null, null]);
+});
 
 it("회전한 작업 의자의 방석과 양발을 유지한 채 배역을 바꾸고 모호한 좌판은 거절한다", async () => {
   const [a, b] = await Promise.all([seated("seoyun", "mobile"), seated("dahye", "desktop")]);

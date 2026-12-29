@@ -118,6 +118,9 @@ describe("장면 인물의 손등을 향한 촬영 방향", () => {
       .toEqual(failed("selection"));
     const remove = registerStudioSixPassActor(group, source);
     try {
+      const side = resolveStageActorDetail(h, "sideView");
+      if (!side.ok) throw new Error(side.reason);
+      expect(axis(side.camera).y).toBeCloseTo(Math.sin(Math.PI / 15), 7);
       const close = resolveStageActorDetail(h, "leftHand", { handView: true });
       if (!close.ok) throw new Error(close.reason);
       expect(close.original).toEqual(view);

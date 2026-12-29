@@ -1,3 +1,4 @@
+import { copyStudioBg3dNavigationView, isStillStudioBg3dNavigationView } from "./studio-bg3d-camera-navigation-history";
 import { acquireStudioBg3dCaptureAdapterAfterViewTransition, captureStudioBg3dRaster, getStudioBg3dCaptureSourceSize } from "./studio-bg3d-capture-adapter";
 import { createStudioBg3dCaptureBackgroundSnapshot, studioBg3dCaptureBackgroundRequestFromSnapshot } from "./studio-bg3d-capture-background";
 import { createStudioBg3dCaptureDocumentEnvironmentFingerprint } from "./studio-bg3d-capture-document-environment";
@@ -47,7 +48,7 @@ export async function captureStudioBg3dOutputPreview(input: {
   if (signal.aborted || !ports.isCurrent()) throw studioBg3dOutputPreviewAborted();
   if (!ports.isSceneReady()) throw new Error("장면의 모델과 캐릭터가 준비되면 미리볼 수 있어요.");
   const original = ports.readScene(), document = ports.readCanonical(), viewport = ports.readViewport();
-  const view = viewport?.readView(), viewKey = JSON.stringify(view);
+  const view = viewport && copyStudioBg3dNavigationView(viewport.readView());
   if (!document || !viewport || !view || !ports.readCapture().camera) throw new Error("현재 장면과 카메라가 준비되면 미리볼 수 있어요.");
   if (ports.readCapture().adapter?.backend !== "three-webgl") throw new Error("출력 미리보기는 Three WebGL2 단일 뷰포트에서 사용할 수 있어요.");
   const destinationAspectRatio = input.styleRequest ? ports.readDestinationAspectRatio() : undefined;
@@ -57,7 +58,8 @@ export async function captureStudioBg3dOutputPreview(input: {
   if (!authority?.ok) throw new Error("공유 캐릭터의 출력 권한과 현재 배치를 확인하지 못했어요.");
   const lease = ports.acquireGpuLease();
   if (!lease) throw new Error("다른 3D 캡처가 끝난 뒤 미리보기를 열어 주세요.");
-  let expectedViewKey = viewKey, ownsWindow = () => true;
+  // 멈춘 OrbitControls의 좌표 끝자리만 허용한다. 매번 직전 프레임과 비교하면 느린 이동을 놓친다.
+  let expectedView = view, ownsWindow = () => true;
   let compared = original;
   let acceptsSelection: ((before: typeof original, after: typeof original) => boolean) | null = null;
   const sameScene = () => {
@@ -69,7 +71,7 @@ export async function captureStudioBg3dOutputPreview(input: {
   };
   const owned = () => ports.isCurrent() && ports.isSceneReady() && sameScene() && ports.readViewport() === viewport
     && (!input.styleRequest || ports.readDestinationAspectRatio() === destinationAspectRatio)
-    && JSON.stringify(viewport.readView()) === expectedViewKey && ownsWindow();
+    && isStillStudioBg3dNavigationView(expectedView, viewport.readView()) && ownsWindow();
   const assertOwned = () => { if (signal.aborted || !owned()) throw studioBg3dOutputPreviewAborted(); };
   const assertCharacters = (checkpoint: "raster" | "receipt") => {
     const verified = ports.verifyCharacterAuthority(authority.lease, checkpoint);
@@ -106,7 +108,7 @@ export async function captureStudioBg3dOutputPreview(input: {
     const releaseFrame = applyStudioBg3dCaptureFrameViewOffset(camera, frame, source);
     if (!releaseFrame) throw new Error("현재 카메라에 미리보기 출력 구도를 적용할 수 없어요.");
     let expectedWindow = cameraWindowKey(camera);
-    expectedViewKey = JSON.stringify(viewport.readView());
+    expectedView = copyStudioBg3dNavigationView(viewport.readView());
     ownsWindow = () => {
       const currentWindow = cameraWindowKey(camera);
       // 크롭이 없으면 GPU 대기 중 원래 CSS 뷰포트 비율로 돌아갈 수 있다.
@@ -114,7 +116,7 @@ export async function captureStudioBg3dOutputPreview(input: {
     };
     restoreFrame = () => {
       if (!ownsWindow()) throw new Error("촬영 중 카메라 출력 창이 바뀌어 이전 창으로 덮어쓰지 않았어요. 현재 구도를 확인해 주세요.");
-      releaseFrame(); expectedWindow = originalWindow; expectedViewKey = viewKey;
+      releaseFrame(); expectedWindow = originalWindow; expectedView = view;
     };
     const { line, tone, sixPassLt } = document.output;
     const settings: StudioBg3dLtRenderSettings = { line: structuredClone(line), tone: structuredClone(tone),

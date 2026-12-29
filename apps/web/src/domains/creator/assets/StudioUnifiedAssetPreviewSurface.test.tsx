@@ -40,10 +40,10 @@ function model() {
   return { scene, disposal };
 }
 
-function preview(id: string, retain = true) {
+function preview(id: string, retain = true, propId = id) {
   const url = `/assets/3d/${id}.glb` as const;
   return <StudioUnifiedAssetPreviewSurface retainThumbnailRenderer={retain} preview={{
-    kind: "three", source: { kind: "gltf", url, propId: id }, alt: id, cacheKey: `gltf:${url}`, facts: [],
+    kind: "three", source: { kind: "gltf", url, propId }, alt: id, cacheKey: `gltf:${url}`, facts: [],
   }} />;
 }
 
@@ -69,15 +69,23 @@ afterEach(() => {
 
 it("로드 중 진입·이탈과 반복 회전에서 같은 모델을 쓰고 입력이 없으면 멈춘다", async () => {
   const pending = Promise.withResolvers<ReturnType<typeof model>>();
-  gpu.loadAsync.mockReturnValueOnce(pending.promise);
+  const loading = Promise.withResolvers<void>();
+  gpu.loadAsync.mockImplementationOnce(() => {
+    loading.resolve();
+    return pending.promise;
+  });
   const view = render(preview("mailbox"));
   const slider = screen.getByRole("slider");
-  await waitFor(() => expect(gpu.loadAsync).toHaveBeenCalledOnce());
+  await loading.promise;
+  expect(gpu.loadAsync).toHaveBeenCalledOnce();
   fireEvent.pointerEnter(slider);
   fireEvent.pointerLeave(slider);
   view.rerender(preview("mailbox"));
   const asset = model();
-  await act(async () => pending.resolve(asset));
+  await act(async () => {
+    pending.resolve(asset);
+    await vi.dynamicImportSettled();
+  });
   expect(slider.dataset.previewState).toBe("ready");
   expect(frames.size).toBe(0);
   vi.spyOn(slider, "getBoundingClientRect").mockReturnValue(new DOMRect(0, 0, 200, 100));
@@ -105,6 +113,27 @@ it("로드 중 진입·이탈과 반복 회전에서 같은 모델을 쓰고 입
   expect(gpu.dispose).toHaveBeenCalledOnce();
   expect(gpu.forceContextLoss).toHaveBeenCalledOnce();
   asset.disposal.forEach(dispose => expect(dispose).toHaveBeenCalledOnce());
+});
+
+it("게임기 요소의 포스터와 원본 미리보기는 같은 정면에서 시작하고 사용자 회전만 더한다", async () => {
+  const poster = model(), rotating = model(), other = model();
+  gpu.loadAsync.mockResolvedValueOnce(poster).mockResolvedValueOnce(rotating).mockResolvedValueOnce(other);
+  const view = render(preview("arcade_game_cabinet", false, "blender_arcade_cabinet"));
+  await waitFor(() => expect(gpu.dispose).toHaveBeenCalledOnce());
+  expect(poster.scene.parent?.rotation.y).toBeCloseTo(-Math.PI);
+  expect(poster.scene.rotation.y).toBe(0);
+  view.rerender(preview("arcade_game_cabinet", true, "original-3d-arcade-game-cabinet"));
+  const slider = screen.getByRole("slider");
+  expect(slider.getAttribute("aria-valuenow")).toBe("0");
+  fireEvent.keyDown(slider, { key: "ArrowRight" });
+  await waitFor(() => expect(rotating.scene.parent?.rotation.y).toBeCloseTo(-Math.PI + Math.PI / 12));
+  fireEvent.keyDown(slider, { key: "ArrowLeft" });
+  for (const callback of [...frames.values()]) callback(16);
+  expect(rotating.scene.parent?.rotation.y).toBeCloseTo(-Math.PI);
+  expect(rotating.scene.rotation.y).toBe(0);
+  expect(gpu.encode).toHaveBeenCalledOnce();
+  view.rerender(preview("refined-v8/arcade_game_cabinet", true, "original-3d-arcade-game-cabinet"));
+  await waitFor(() => expect(other.scene.parent?.rotation.y).toBe(0));
 });
 
 it("목록에서는 포스터 직후 해제하고, 다시 연 원본은 조작할 때만 로드하며 실패해도 포스터를 유지한다", async () => {

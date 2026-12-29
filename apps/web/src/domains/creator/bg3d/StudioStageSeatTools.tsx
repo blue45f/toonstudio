@@ -1,19 +1,24 @@
 "use no memo";
 // 편집기 호스트가 같은 참조에서 로드 상태와 인물의 위치를 갱신한다.
 import { Armchair } from "lucide-react";
-import { useLayoutEffect, useRef, useState } from "react";
+import { useLayoutEffect, useRef, useState, type ReactElement } from "react";
 
 import { STUDIO_FOCUS_RING } from "../studio-panel-ui";
-import { stageActorTransformCurrent, stageBodySeat, stageModelTransformCurrent } from "./studio-stage-floor-contact";
+import { readStageSeatRooms, stageActorTransformCurrent, stageBodySeat, stageModelTransformCurrent } from "./studio-stage-floor-contact";
+import { captureStudioBg3dPlacementRequest } from "./studio-bg3d-placement-request";
 import { stageSubjectObject } from "./studio-bg3d-camera-composition";
 import { chooseStageAssetProfile } from "./studio-stage-asset-profile";
-import { planStageCafeSeating } from "./studio-stage-cafe-seating";
+import { planStageBackrestSeat, type StageBackrestChairId } from "./studio-stage-backrest-seat";
+import { planStageCafeSeating, stageCafeSeatStatus } from "./studio-stage-cafe-seating";
 import { canSelectStudioStageCatalogEntry } from "./studio-stage-catalog-review";
-import type { StageDialogueActor } from "./studio-stage-dialogue-pair";
+import { resolveStageCast, stageDialoguePlacementIssue, type StageDialogueActor } from "./studio-stage-dialogue-pair";
+import { stageContactFootprint } from "./studio-stage-model-contact";
+import { findStageCatalogProp } from "./studio-stage-prop-search";
 import { readStageSeatClearance } from "./studio-stage-seat-clearance";
-import type { StageCafeFixture } from "./studio-stage-seat-fixtures";
-import type { StageSeatSupport } from "./studio-stage-seat-support";
+import { stageFixtureRadius, type StageCafeFixture } from "./studio-stage-seat-fixtures";
+import { findStageContactSkin, type StageSeatSupport } from "./studio-stage-seat-support";
 import { stageSupportRooms } from "./studio-stage-support-surface";
+import { stagePropIllustration } from "./StudioScenePropIllustration";
 import { WORKSHOP_SEAT } from "./studio-stage-workshop";
 import { WEBTOON_STAGE_FOLDER } from "./studio-stage-illustrated-models";
 import type { StudioBg3dSceneAssistantHost } from "./studio-bg3d-assistant-host";
@@ -23,15 +28,32 @@ import type { StageSpawnSpec } from "./studio-stage-actor-spawner";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
 
-type Piece = StageCafeFixture["kind"];
+type Piece = StageCafeFixture["kind"] | StageBackrestChairId;
 type Selection = { h: StudioBg3dSceneAssistantHost; targets: readonly StageDialogueActor[] };
+type Decision = ReturnType<typeof planStageCafeSeating> | { reason: "fit"; models?: never };
 export type AddStageFurniture = (label: string, models: readonly StageSpawnSpec[], isCurrent: () => boolean) => void;
 
+function overlapsFixture(fixture: StageCafeFixture, [x, floor, z]: StageSeatSupport["center"], height: number, radius: number) {
+  const [fx, fy, fz] = fixture.position;
+  return Math.min(floor + height, fy + fixture.heightMeters) - Math.max(floor, fy) > 0.01
+    && Math.hypot(x - fx, z - fz) < radius + stageFixtureRadius(fixture);
+}
+
 /** 내려받는 동안 인물을 바꾸거나 가구를 움직였으면 이전 자리에 배치하지 않는다. */
-function readSelection({ h, targets }: Selection, piece: Piece) {
+function readSelection({ h, targets }: Selection, piece: Piece): { key: string; result: Decision } | null {
   if (!h.open || h.frozenCut || h.isTransforming || h.physicsInteractionLocked || h.isRestoringScene
-    || h.isCapturing || h.captureInFlightRef?.current || h.isBatchRenderingShots || h.sharedStageUpdateBlockedReason) return null;
+    || h.isCapturing || h.captureInFlightRef?.current || h.isBatchRenderingShots || h.sharedStageUpdateBlockedReason
+    || h.placementActive || h.placementSessionRef?.current.phase === "preview" || h.immersiveSceneActive) return null;
+  const selected = h.selectedIdsRef?.current ?? h.selectedIds;
+  if (selected && h.selectedIds && (selected.size !== h.selectedIds.size
+    || [...selected].some(id => !h.selectedIds?.has(id)))) return null;
   const models = h.getCustomModels?.() ?? h.physicsRuntimeSourceRef?.current?.customModels ?? h.customModels ?? [];
+  const backrest = piece === "original-3d-chair" || piece === "refined-v8-chair";
+  if (backrest) {
+    const live = resolveStageCast(h, undefined, models).actors;
+    if (targets.length !== 1 || live.length !== 1 || live[0].key !== targets[0].key || stageDialoguePlacementIssue(live[0])) return null;
+    targets = live;
+  }
   const seats: StageSeatSupport[] = [];
   const actors: unknown[] = [];
   for (const actor of targets) {
@@ -48,8 +70,36 @@ function readSelection({ h, targets }: Selection, piece: Piece) {
   const clearance = readStageSeatClearance(h, models);
   if (!clearance) return null;
   const { existing, blocksPlacement } = clearance;
-  const key = JSON.stringify([h.sharedStageSessionScopeKey, h.operation, h.cutWorkId, h.cutDocumentKey, clearance.key, actors, seats, existing],
+  const key = JSON.stringify([h.sharedStageSessionScopeKey, h.operation, h.cutWorkId, h.cutDocumentKey, clearance.key,
+    [...(selected ?? [])].sort(), h.effectiveSelectedSharedCharacterElementId, actors, seats, existing],
     (_, value: unknown) => typeof value === "number" ? Math.round(value * 1000) : value);
+  if (backrest) {
+    const actor = targets[0], body = stageSubjectObject(h, actor), seat = seats[0];
+    if (!seat) return { key, result: { reason: "pose" } } as const;
+    const rooms = readStageSeatRooms(h, models);
+    if (!body || !rooms) return null;
+    const spec = planStageBackrestSeat(body, seat, piece, rooms);
+    if (!spec) {
+      const uneven = rooms.length && planStageBackrestSeat(body, seat, piece);
+      return { key, result: { reason: uneven ? "floor" : "fit" } } as const;
+    }
+    if (!spec.entry.besideCast || !canSelectStudioStageCatalogEntry(spec.entry)) return null;
+    const { positionOffset: position, surfaceHeightMeters: heightMeters } = spec;
+    const radius = spec.entry.besideCast.radiusMeters * heightMeters / spec.entry.besideCast.heightMeters;
+    // 기존 스툴·찻상은 가구 경계 검사에 포함되지 않는다. 등받이까지 포함한 높이로 모두 확인한다.
+    if (existing.some(item => stageCafeSeatStatus(seat, item) === "present")) return { key, result: { reason: "already" } } as const;
+    if (existing.some(item => overlapsFixture(item, position, heightMeters, radius))
+      || blocksPlacement({ position, heightMeters, radius })) return { key, result: { reason: "occupied" } } as const;
+    // 골반을 그대로 두고 상체나 의상만 바꿔도 앞서 확인한 등받이 간격은 유효하지 않다.
+    const root = stageContactFootprint(body)?.root ?? body;
+    const skin = findStageContactSkin(root);
+    if (!skin) return null;
+    const stamp = JSON.stringify([key, actor.model?.modelId, actor.model?.pose, actor.locked, root.uuid,
+      skin.body.skeleton.bones.map(bone => bone.matrixWorld.elements), skin.body.morphTargetInfluences,
+      rooms.map(room => [room.id, room.asset.sha256, room.root.uuid, room.sourceToWorld.elements, room.box]),
+      spec.entry.sha256, position, heightMeters, spec.rotationYRadians]);
+    return { key: stamp, result: { models: [spec] } };
+  }
   const selection = { seats, existing, profile: chooseStageAssetProfile(h), blocksPlacement };
   const result = piece === "caster-wheel-bench"
     ? planStageCafeSeating({ ...selection, table: false, stool: piece, rooms: stageSupportRooms(h) })
@@ -77,16 +127,26 @@ export function StudioStageSeatTools({ h, pair, busy, onAdd }: Props) {
   if (!h.importMarketplaceModelFiles || !targets.length || stale) return null;
   const workshop = WORKSHOP_SEAT.entry;
   const showWorkshop = canSelectStudioStageCatalogEntry(workshop);
-  const pieces: { piece: Piece; label: string; thumbnail: string }[] = [
+  const pieces: { piece: Piece; label: string; thumbnail: string | ReactElement; badge?: string }[] = [
     { piece: "linden-stool", label: bt("청자빛 의자 놓기", "Add sage stools"), thumbnail: WEBTOON_STAGE_FOLDER + "/linden-stool.webp" },
   ];
   if (showWorkshop) pieces.push({
     piece: "caster-wheel-bench", label: bt("작업 의자 놓기", "Add workshop stools"), thumbnail: WORKSHOP_SEAT.asset.thumbnailUrl,
   });
+  if (targets.length === 1) {
+    for (const piece of ["original-3d-chair", "refined-v8-chair"] as const) {
+      const entry = findStageCatalogProp(piece);
+      if (!entry || !canSelectStudioStageCatalogEntry(entry)) continue;
+      const thumbnail = entry.thumbnailUrl ?? stagePropIllustration(piece);
+      if (!thumbnail) continue;
+      const label = piece === "original-3d-chair" ? bt("표준 의자 맞추기", "Fit standard chair") : bt("원목 의자 맞추기", "Fit wooden chair");
+      pieces.push({ piece, label, thumbnail, badge: bt(entry.badgeKo, entry.badgeEn) });
+    }
+  }
   if (targets.length > 1) pieces.push({
     piece: "linden-tea", label: bt("의자와 찻상", "Seats and tea"), thumbnail: WEBTOON_STAGE_FOLDER + "/linden-tea.webp",
   });
-  const disabled = busy || h.isTransforming || h.physicsInteractionLocked || h.isRestoringScene
+  const disabled = busy || h.frozenCut || h.isTransforming || h.physicsInteractionLocked || h.isRestoringScene
     || targets.some(actor => actor.status !== "ready" || actor.previewOnly);
   const add = (piece: Piece, label: string) => {
     if (disabled) return;
@@ -98,17 +158,21 @@ export function StudioStageSeatTools({ h, pair, busy, onAdd }: Props) {
     const { result } = selection;
     if (result.models) {
       setNotice("");
+      // 파일을 받는 사이 다른 가구를 골랐거나 다른 배치를 취소했다면 이 요청도 끝낸다.
+      const sameRequest = captureStudioBg3dPlacementRequest(h);
       onAdd(label, result.models, () => {
+        if (!sameRequest()) return false;
         const next = current.current && readSelection(current.current, piece);
         return next?.key === selection.key && Boolean(next.result.models);
       });
       return;
     }
     const reasons = {
-      pose: bt("기본 웹툰 인물에게 ‘의자 앉기’ 자세를 먼저 적용해 주세요.", "Give a built-in webtoon character a seated pose first."),
+      pose: bt("기본 웹툰 인물에게 ‘착석’ 자세를 먼저 적용해 주세요.", "Apply the Seated pose to a built-in webtoon character first."),
       pair: bt("찻상을 놓으려면 두 사람 모두 의자에 앉는 자세를 취해야 해요.", "Seat both characters before adding the table."),
       height: bt("두 사람의 발높이와 몸 크기를 확인해 주세요.", "Check the floor and the scale of both characters."),
-      floor: bt("의자 다리가 단차에 걸려요. 평평한 곳으로 인물을 옮겨 주세요.", "Move the character to level ground so all three legs can rest on it."),
+      floor: bt("의자 다리가 단차에 걸려요. 평평한 곳으로 인물을 옮겨 주세요.", "Move the character to level ground so all chair legs can rest on it."),
+      fit: bt("현재 자세나 옷차림에 맞지 않아요. 다른 의자를 골라 주세요.", "This chair doesn’t fit the current pose or outfit. Try another chair."),
       overlap: bt("의자가 겹쳐요. 인물 간격을 조금 넓혀 주세요.", "The seats overlap. Move the characters further apart."),
       facing: bt("두 사람이 서로 마주 보게 돌려 주세요.", "Turn the two characters toward each other."),
       spacing: bt("찻상이 두 사람 사이에 맞도록 위치를 조절해 주세요.", "Adjust the gap so the table fits between them."),
@@ -127,15 +191,21 @@ export function StudioStageSeatTools({ h, pair, busy, onAdd }: Props) {
       <span className="block font-semibold">{targets.map(actor => actor.label).join(" · ")}</span>
       {disabled
         ? bt("인물이 준비되면 가구를 놓을 수 있어요.", "Wait for the characters to be ready.")
-        : bt("‘마주 앉기’ 등 앉은 자세의 발과 골반에 맞춰 놓아요.", "Use a seated pose to fit furniture to the feet and hips.")}
+        : targets.length === 1 && pieces.some(item => item.badge)
+          ? bt("‘착석’ 자세를 적용한 뒤 의자를 고르세요. 등받이가 옷에 걸리면 놓지 않아요.",
+            "Apply the Seated pose, then pick a chair. The backrest needs room to clear the outfit.")
+          : bt("‘마주 앉기’ 등 앉은 자세의 발과 골반에 맞춰 놓아요.", "Use a seated pose to fit furniture to the feet and hips.")}
     </p>
     <div className={cn("mb-2 grid gap-2", pieces.length > 1 && "grid-cols-2")}>
-      {pieces.map(({ piece, label, thumbnail }) => (
-        <button type="button" key={piece} disabled={disabled} onClick={() => add(piece, label)}
+      {pieces.map(({ piece, label, thumbnail, badge }) => (
+        <button type="button" key={piece} disabled={disabled} onClick={() => add(piece, label)} data-testid={"studio-stage-seat-" + piece}
           className={cn("grid min-h-11 min-w-0 place-items-center gap-1.5 rounded-xl border border-line bg-panel p-1.5 text-xs font-bold hover:border-accent disabled:opacity-60",
             pieces.length === 3 && piece === "linden-tea" && "col-span-full", STUDIO_FOCUS_RING)}>
-          <img alt="" src={thumbnail} className="h-16 w-full rounded-lg bg-panel object-contain" loading="lazy" />
-          {label}
+          {typeof thumbnail === "string"
+            ? <img alt="" src={thumbnail} className="h-16 w-full rounded-lg bg-panel object-contain" loading="lazy" />
+            : <span className="grid h-16 w-full min-w-0 place-items-center overflow-hidden rounded-lg [&_svg]:h-full">{thumbnail}</span>}
+          <span className="min-w-0 [overflow-wrap:anywhere]">{label}</span>
+          {badge && <span aria-hidden className="font-normal text-fg-2">{badge}</span>}
         </button>
       ))}
     </div>

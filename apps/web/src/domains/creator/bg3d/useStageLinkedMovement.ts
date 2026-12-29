@@ -8,9 +8,10 @@ import type { StudioBg3dSceneAssistantHost } from "./studio-bg3d-assistant-host"
 import type { StageNudgeAxis } from "./studio-bg3d-selection-nudge";
 import { stageCharacterIssue } from "./studio-stage-character-readiness";
 import { stageFloorStep } from "./studio-stage-floor-axis";
-import { stageSeatedTurnPosition } from "./studio-stage-floor-contact";
+import { stageSeatedTurnPosition, type FurnitureHost } from "./studio-stage-floor-contact";
 
-type LinkedMovementHost = Pick<StudioBg3dSceneAssistantHost, "sharedCharacterStatuses" | "sharedCharacterCaptureElementIds"
+type LinkedMovementHost = FurnitureHost & Pick<StudioBg3dSceneAssistantHost, "getCustomModels" | "physicsRuntimeSourceRef"
+  | "sharedCharacterStatuses" | "sharedCharacterCaptureElementIds"
   | "commitSharedCharacterTransform" | "selectedIds" | "isTransforming" | "effectiveSelectedSharedCharacterElementId"
   | "includeSharedCharactersInCapture" | "sharedStageUpdateBlockedReason" | "frozenCut" | "physicsInteractionLocked" | "immersiveSceneActive">;
 type Actor = NonNullable<StudioBg3dSceneAssistantHost["effectiveSelectedSharedCharacter"]>;
@@ -37,7 +38,14 @@ export function useStageLinkedMovement(h: LinkedMovementHost, actor: Actor | nul
       || h.physicsInteractionLocked || h.immersiveSceneActive || movementIssue(h, actor, bt)) return;
     const { position, rotationY } = actor.stageTransform;
     const angle = sign * Math.PI / 12;
-    const pivoted = axis === "turn" ? stageSeatedTurnPosition(body, position, angle) : undefined;
+    const pivoted = axis === "turn" ? stageSeatedTurnPosition(body, position, angle, {
+      host: h, models: h.getCustomModels?.() ?? h.physicsRuntimeSourceRef?.current?.customModels,
+    }) : undefined;
+    if (pivoted === null) {
+      setError({ key: actor.runtimeKey, message: bt("등받이 의자를 벗어난 뒤 인물의 방향을 바꿔 주세요.",
+        "Move the character off the chair before turning.") });
+      return;
+    }
     const next: [number, number, number] = pivoted ?? [...position];
     if (axis !== "turn") {
       const step = stageFloorStep(axis, sign);
