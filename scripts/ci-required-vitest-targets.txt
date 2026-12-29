@@ -1878,6 +1878,7 @@ apps/web/src/shared/components/contract-review/LazyContractReviewChecklist.error
 apps/web/src/shared/components/contract-review/LazyContractReviewChecklist.test.tsx
 apps/web/src/shared/components/contract-review/contract-review-answer-store.test.ts
 apps/web/src/shared/components/contract-review/contract-review-checklist.test.ts
+apps/web/src/shared/components/mobile-panel/mobile-panel.test.tsx
 apps/web/src/shared/components/mobile-route-density-contract.test.ts
 apps/web/src/shared/components/page-entrance/PageEntrance.test.tsx
 apps/web/src/shared/components/page-intro.test.tsx
