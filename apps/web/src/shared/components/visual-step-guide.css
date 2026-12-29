@@ -1,9 +1,8 @@
 /* VisualStepGuide — 단계별 시각 가이드. 토큰 기반이라 라이트/다크 자동 대응. */
 .visual-step-guide {
   --vsg-gap: clamp(1.25rem, 3vw, 2.5rem);
-  --vsg-line: var(--color-line, rgba(128, 128, 128, 0.25));
-  --vsg-accent: var(--color-accent, #6c5ce7);
-  --vsg-accent-soft: var(--color-accent-soft, rgba(108, 92, 231, 0.12));
+  --vsg-line: var(--color-line);
+  --vsg-accent: var(--color-accent);
 }
 
 .visual-step-guide__heading {
@@ -17,7 +16,7 @@
   font-weight: 800;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: var(--color-accent, #6c5ce7);
+  color: var(--color-accent);
 }
 
 .visual-step-guide__title {
@@ -67,9 +66,9 @@
   width: 3rem;
   height: 3rem;
   border-radius: 999px;
-  background: var(--vsg-accent-soft);
+  background: color-mix(in oklch, var(--vsg-accent) 14%, var(--color-canvas));
   border: 2px solid var(--vsg-accent);
-  color: var(--vsg-accent);
+  color: var(--color-fg);
   font-weight: 900;
   font-size: 1.15rem;
   z-index: 1;
@@ -88,7 +87,7 @@
   overflow: hidden;
   border-radius: 1.25rem;
   border: 1px solid var(--vsg-line);
-  background: var(--color-card, rgba(128, 128, 128, 0.06));
+  background: var(--color-card);
   aspect-ratio: 16 / 9;
   display: grid;
   place-items: center;
