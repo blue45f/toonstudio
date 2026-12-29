@@ -148,7 +148,7 @@ jobs:
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         with:
           path: ~/.cache/ms-playwright
-          key: ${{ runner.os }}-${{ runner.arch }}-playwright-${{ hashFiles('pnpm-lock.yaml') }}
+          key: ${{ runner.os }}-${{ runner.arch }}-playwright-v2-${{ hashFiles('node_modules/.pnpm/playwright-core@*/node_modules/playwright-core/browsers.json') != '' && hashFiles('node_modules/.pnpm/playwright-core@*/node_modules/playwright-core/browsers.json', 'node_modules/.pnpm/playwright-core@*/node_modules/playwright-core/package.json') || hashFiles('pnpm-lock.yaml') }}
       - name: 공식 Chromium 및 시스템 의존성 설치
         shell: bash
         run: |
@@ -163,7 +163,7 @@ jobs:
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         with:
           path: ~/.cache/ms-playwright
-          key: ${{ runner.os }}-${{ runner.arch }}-playwright-${{ hashFiles('pnpm-lock.yaml') }}
+          key: ${{ runner.os }}-${{ runner.arch }}-playwright-v2-${{ hashFiles('node_modules/.pnpm/playwright-core@*/node_modules/playwright-core/browsers.json') != '' && hashFiles('node_modules/.pnpm/playwright-core@*/node_modules/playwright-core/browsers.json', 'node_modules/.pnpm/playwright-core@*/node_modules/playwright-core/package.json') || hashFiles('pnpm-lock.yaml') }}
       - name: 실제 데스크톱·터치 제작 UI 46사례
         id: browser
         timeout-minutes: 35

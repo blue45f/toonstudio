@@ -130,7 +130,7 @@ test("훅의 Git 환경을 격리해 임시 부모 HEAD·설정·인덱스를 �
 test("제작 예제 회귀 검사는 Atelier 실물 자산을 sparse checkout에 보존한다", () => {
   const source = readFileSync(new URL("../.github/workflows/ci.yml", import.meta.url), "utf8");
   const workflow = parse(expandStageCheckoutInputs(source));
-  const regression = Object.values(workflow.jobs).find((job) => job.strategy?.matrix?.shard?.includes("studio-foundation"));
+  const regression = Object.values(workflow.jobs).find((job) => job.strategy?.matrix?.shard?.includes("studio-character"));
   assert.ok(regression, "Studio foundation 작업이 필요합니다");
   const checkout = regression.steps.find((step) => step.uses?.startsWith("actions/checkout@"));
   const root = realpathSync(mkdtempSync(join(tmpdir(), "atelier-checkout-inputs-")));
@@ -149,7 +149,7 @@ test("제작 예제 회귀 검사는 Atelier 실물 자산을 sparse checkout에
     git("config", "core.sparseCheckout", "true");
     git("config", "core.sparseCheckoutCone", "false");
     const foundation = checkout.with["sparse-checkout"].replace(/\$\{\{ matrix\.shard == '([^']+)' && '([^']+)' \|\| '' \}\}/gu,
-      (_, shard, path) => shard === "studio-foundation" ? path : "");
+      (_, shard, path) => shard === "studio-character" ? path : "");
     for (const patterns of [foundation, focusedCheckoutStep().checkout.with["sparse-checkout"].replace(/\$\{\{ github\.event_name == 'pull_request' && '([^']+)' \|\| '' \}\}/gu, "$1")]) {
       writeFileSync(join(root, ".git/info/sparse-checkout"), patterns);
       git("read-tree", "-mu", "HEAD");

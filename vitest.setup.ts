@@ -6,12 +6,12 @@ import { URL as NodeURL } from "node:url";
 
 import { afterAll, afterEach, beforeEach, expect } from "vitest";
 import { APP_I18N_NAMESPACES, STUDIO_I18N_NAMESPACES } from "@/shared/lib/i18n-asset-manifest";
-import { DICT, registerI18nLocaleEntries, setAppI18nAssetSource } from "@/shared/lib/i18n";
+import { DICT, setAppI18nAssetSource } from "@/shared/lib/i18n";
 import { parseStudioI18nDictionary, STUDIO_I18N_ASSET_LOCALES } from "@/domains/creator/localization/studio-i18n-loader";
 import "@/domains/catalog/references/reference-i18n";
 
 const WEB_PUBLIC = path.resolve(import.meta.dirname, "apps/web/public");
-const EAGER_STUDIO_LOCALES = new Set<string>(["ko", "en"]);
+const BUILTIN_BASE_LOCALES = new Set<string>(["ko", "en"]);
 const I18N_CACHE_SYMBOL = Symbol.for("toonstudio.vitest.setup.i18nCache");
 
 interface VitestI18nCache {
@@ -49,16 +49,18 @@ function loadStudioLocaleEntries(locale: string): Record<string, string> {
 }
 
 for (const locale of STUDIO_I18N_ASSET_LOCALES) {
-  if (EAGER_STUDIO_LOCALES.has(locale)) {
-    registerI18nLocaleEntries(locale, loadStudioLocaleEntries(locale));
-    continue;
-  }
-  if (Object.getOwnPropertyDescriptor(DICT, locale)) continue;
+  const existing = Object.getOwnPropertyDescriptor(DICT, locale);
+  if (existing && !BUILTIN_BASE_LOCALES.has(locale)) continue;
+  const baseEntries = existing && "value" in existing
+    ? existing.value as Record<string, string>
+    : undefined;
+  if (existing && !baseEntries) continue;
   Object.defineProperty(DICT, locale, {
     configurable: true,
     enumerable: true,
     get() {
-      const loaded = loadStudioLocaleEntries(locale);
+      const studioEntries = loadStudioLocaleEntries(locale);
+      const loaded = baseEntries ? Object.assign({}, baseEntries, studioEntries) : studioEntries;
       Object.defineProperty(DICT, locale, {
         value: loaded,
         writable: true,
@@ -66,6 +68,14 @@ for (const locale of STUDIO_I18N_ASSET_LOCALES) {
         enumerable: true,
       });
       return loaded;
+    },
+    set(value) {
+      Object.defineProperty(DICT, locale, {
+        value,
+        writable: true,
+        configurable: true,
+        enumerable: true,
+      });
     },
   });
 }

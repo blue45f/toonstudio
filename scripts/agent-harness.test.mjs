@@ -234,6 +234,21 @@ test("의존성 변경은 architecture, typecheck, audit 대상으로 분류한�
   assert.equal(result.needsDependencyAudit, true);
 });
 
+test("Rust 전용·Dockerfile·문서 변경은 typecheck 명령을 실행하지 않는다", () => {
+  const rustChange = classifyChangedFiles([
+    "crates/toonstudio-core-api/src/main.rs",
+    "deploy/core-api/Dockerfile",
+    "docs/operations/api-release.md",
+  ]);
+  assert.equal(rustChange.needsTypecheck, false);
+  assert.deepEqual(rustChange.typecheckCommands, []);
+  assert.deepEqual(
+    resolveTypecheckCommands(["crates/toonstudio-core-api/src/main.rs", "deploy/core-api/Dockerfile"]),
+    [],
+  );
+  assert.equal(rustChange.api, false);
+});
+
 test("CLI 기본값과 상호 배타 옵션을 검증한다", () => {
   assert.deepEqual(parseCli(["verify"]), {
     command: "verify",

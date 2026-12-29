@@ -463,7 +463,8 @@ test("3D 인물 매니페스트는 공통 입력이고 실제 장면 모델과 �
 test("기반 회귀는 가상 작업실 VRM·검수 가구와 컷 불러오기 입력만 최초 체크아웃한다", async () => {
   const workflow = suiteSource("ci");
   const block = workflow.slice(workflow.indexOf("\n  static:\n"), workflow.indexOf("\n  serial:\n"));
-  const patterns = sparsePatterns(block, { shard: "studio-foundation" });
+  const patterns = sparsePatterns(block, { shard: "studio-character" });
+  const foundationPatterns = sparsePatterns(block, { shard: "studio-foundation" });
   const scene = await fs.readFile(path.join(root, "apps/web/src/domains/creator/virtual-space/three/studio-virtual-space-three-scene.ts"), "utf8");
   const legacyCatalog = scene.match(/const LEGACY_STUDIO_THREE_VRM_URLS = \[([^\]]+)\] as const/u)?.[1];
   assert(legacyCatalog, "실제 씬의 기존 VRM 카탈로그가 필요합니다.");
@@ -505,7 +506,11 @@ test("기반 회귀는 가상 작업실 VRM·검수 가구와 컷 불러오기 �
     git("config", "core.sparseCheckoutCone", "false");
     await fs.writeFile(path.join(directory, ".git/info/sparse-checkout"), `${patterns.join("\n")}\n`);
     git("read-tree", "-mu", tree);
-    for (const file of [...models, ...motionImages, "apps/web/public/vrm/LICENSES.md"]) assert((await fs.stat(path.join(directory, file))).isFile(), file);
+    for (const file of [...models, "apps/web/public/vrm/LICENSES.md"]) assert((await fs.stat(path.join(directory, file))).isFile(), file);
+    for (const file of [...motionImages, ...omitted]) await assert.rejects(fs.access(path.join(directory, file)), { code: "ENOENT" });
+    await fs.writeFile(path.join(directory, ".git/info/sparse-checkout"), `${foundationPatterns.join("\n")}\n`);
+    git("read-tree", "-mu", tree);
+    for (const file of motionImages) assert((await fs.stat(path.join(directory, file))).isFile(), file);
     for (const file of omitted) await assert.rejects(fs.access(path.join(directory, file)), { code: "ENOENT" });
   } finally {
     await fs.rm(directory, { recursive: true, force: true });

@@ -147,22 +147,28 @@ export function shardForTarget(target) {
   }
 
   if (
-    target.includes("/bg3d/")
-    || target === "apps/web/src/domains/creator/workspace/multi-object-layout.test.ts"
-    || target === "apps/web/src/app/studio-cross-origin-isolation.test.ts"
-    || target === "scripts/verify-studio-3d-console.test.ts"
-    || target === "scripts/lib/studio-3d-production-audit-policy.test.mjs"
-  ) {
-    return "studio-3d";
-  }
-
-  if (
     target.includes("/vrm/")
     || target.includes("/character-shaper/")
     || target.includes("/character-platform/")
     || target === "scripts/lib/character-psd-reference-compositor.test.mjs"
+    || target === "apps/web/src/domains/creator/virtual-space"
+    || target.startsWith("apps/web/src/domains/creator/virtual-space/")
+    || target === "scripts/verify-virtual-studio-art-manifest.test.mjs"
+    || target === "apps/web/src/domains/creator/workspace/webtoon-object-creator.gating.test.ts"
+    || target === "apps/web/tools/browser-harnesses/studio-vrm-harness-preset.test.ts"
   ) {
     return "studio-character";
+  }
+
+  if (
+    target.includes("/bg3d/")
+    || target === "apps/web/src/app/studio-cross-origin-isolation.test.ts"
+    || target === "scripts/verify-studio-3d-console.test.ts"
+    || target === "scripts/lib/studio-3d-production-audit-policy.test.mjs"
+    || target === "apps/web/src/domains/creator/workspace"
+    || target.startsWith("apps/web/src/domains/creator/workspace/")
+  ) {
+    return "studio-3d";
   }
 
   if (

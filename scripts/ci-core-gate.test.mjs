@@ -197,7 +197,7 @@ test("브러시 디스크·화면 ROI·실제 갈필 경계 회귀를 필수 Cor
     ["scripts/seed/persona-accounts-seed.test.mjs", "studio-foundation"],
     ["apps/web/tools/browser-harnesses/plasticine-materials/browser-png-illustration.test.mjs", "studio-foundation"],
     ["tests/integration/api-web/api/modules/creator/studio-crdt-root-schema-boundary.test.ts", "studio-foundation"],
-    ["apps/web/src/domains/creator/workspace/companion-browser-harness-boundary.test.ts", "studio-foundation"],
+    ["apps/web/src/domains/creator/workspace/companion-browser-harness-boundary.test.ts", "studio-3d"],
     ["apps/web/src/domains/creator/live/studio-crdt-archive-bridge.test.ts", "studio-foundation"],
     ["apps/web/src/domains/creator/ai/studio-auto-actions.test.ts", "studio-foundation"],
     ["apps/web/src/domains/creator/brush/studio-brush-blend-stroke.test.tsx", "studio-editing"],

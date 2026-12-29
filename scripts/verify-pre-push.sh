@@ -60,6 +60,8 @@ else
       [ -n "$changed_path" ] || continue
       case "$changed_path" in
         apps/web/*|apps/admin-web/*|apps/brush-lab/*|apps/desktop/*|e2e/*|docs/*|*.md|*.mdc|.gitmessage.ko|.github/*) ;;
+        crates/*.[jJtT][sS]|crates/*.[jJtT][sS][xX]|crates/*.[mMcC][jJtT][sS]|crates/*.[mMcC][jJtT][sS][xX]|crates/*.[jJ][sS][oO][nN]|crates/*.[jJ][sS][oO][nN][cC]) need_api_typecheck=1; break ;;
+        crates/*|deploy/core-api/Dockerfile|deploy/core-api/entrypoint.sh) ;;
         *) need_api_typecheck=1; break ;;
       esac
     done <<EOF

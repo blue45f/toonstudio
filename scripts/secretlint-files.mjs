@@ -1,5 +1,5 @@
 import { spawn, spawnSync } from "node:child_process";
-import { closeSync, existsSync, openSync, readFileSync, readSync, statSync } from "node:fs";
+import { closeSync, existsSync, lstatSync, openSync, readFileSync, readSync, realpathSync, statSync } from "node:fs";
 import { availableParallelism } from "node:os";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
@@ -76,15 +76,59 @@ function gitFiles(gitArgs) {
   return result.stdout.split("\0").filter(Boolean);
 }
 
-function isTextFile(file) {
-  if (!existsSync(file)) return false;
-  const stat = statSync(file);
-  if (!stat.isFile()) return false;
-  if (stat.size === 0) return true;
-
-  const fd = openSync(file, "r");
+function resolveContainedFile(file, rootReal) {
+  const normalized = file.replaceAll("\\", "/");
+  if (
+    !normalized
+    || path.isAbsolute(file)
+    || normalized.startsWith("/")
+    || /^[A-Za-z]:\//u.test(normalized)
+    || normalized.split("/").includes("..")
+  ) {
+    return null;
+  }
+  let lstat;
   try {
-    const sample = Buffer.allocUnsafe(Math.min(stat.size, 8192));
+    lstat = lstatSync(file);
+  } catch {
+    return null;
+  }
+  let resolved;
+  try {
+    resolved = realpathSync(file);
+  } catch {
+    return null;
+  }
+  const relativeToRoot = path.relative(rootReal, resolved);
+  if (
+    !relativeToRoot
+    || relativeToRoot === ".."
+    || relativeToRoot.startsWith(`..${path.sep}`)
+    || path.isAbsolute(relativeToRoot)
+  ) {
+    if (lstat.isSymbolicLink()) {
+      process.stderr.write(`quality:secrets — 저장소 밖을 가리키는 심볼릭 링크를 제외합니다: ${file}\n`);
+    }
+    return null;
+  }
+  let stat;
+  try {
+    stat = statSync(resolved);
+  } catch {
+    return null;
+  }
+  if (!stat.isFile()) return null;
+  return { resolved, size: stat.size };
+}
+
+function isTextFile(file, rootReal) {
+  const target = resolveContainedFile(file, rootReal);
+  if (!target) return false;
+  if (target.size === 0) return true;
+
+  const fd = openSync(target.resolved, "r");
+  try {
+    const sample = Buffer.allocUnsafe(Math.min(target.size, 8192));
     const bytesRead = readSync(fd, sample, 0, sample.length, 0);
     return !sample.subarray(0, bytesRead).includes(0);
   } finally {
@@ -92,23 +136,92 @@ function isTextFile(file) {
   }
 }
 
+const FULL_SECRETLINT_EXACT_PATHS = new Set([
+  ".github/workflows/ci.yml",
+  ".secretlintignore",
+  "package.json",
+  "pnpm-lock.yaml",
+  "pnpm-workspace.yaml",
+  "scripts/secretlint-files.mjs",
+]);
+const FULL_SECRETLINT_PATTERN_RE = /(?:^|\/)\.secretlint(?:rc(?:\.[^/]+)?|ignore)$|^patches\//u;
+
+/** NUL 또는 줄바꿈으로 구분된 변경 파일 목록을 정규화하고 위험한 경로를 거부한다. */
+export function parseChangedFileList(source) {
+  const isNulSeparated = source.includes("\0");
+  const separator = isNulSeparated ? "\0" : /\r?\n/u;
+  const parsed = [];
+  for (const raw of source.split(separator)) {
+    const stripped = isNulSeparated ? raw : raw.replace(/\r$/u, "");
+    if (!stripped || stripped.trim() === "") continue;
+    const normalized = stripped.replaceAll("\\", "/").replace(/^(?:\.\/)+/u, "");
+    if (!normalized) continue;
+    if (
+      normalized.startsWith("/")
+      || /^[A-Za-z]:\//u.test(normalized)
+      || normalized.split("/").includes("..")
+    ) {
+      throw new Error(`quality:secrets — 안전하지 않은 변경 파일 경로입니다: ${stripped}`);
+    }
+    parsed.push(normalized);
+  }
+  return parsed;
+}
+
+/** 시크릿 스캔 설정·의존성·러너 자체가 바뀌었으면 전체 검사를 강제한다. */
+export function findFullSecretlintTrigger(files) {
+  for (const file of files) {
+    if (FULL_SECRETLINT_EXACT_PATHS.has(file) || FULL_SECRETLINT_PATTERN_RE.test(file)) {
+      return file;
+    }
+  }
+  return null;
+}
+
 async function runCli() {
   const args = process.argv.slice(2);
   const all = args.includes("--all");
   const staged = args.includes("--staged");
+  const fullOnConfig = args.includes("--full-on-config");
   const baseArgument = args.find((argument) => argument.startsWith("--base="));
+  const filesFromArgument = args.find((argument) => argument.startsWith("--files-from="));
   const base = baseArgument?.slice("--base=".length).trim();
+  const filesFrom = filesFromArgument?.slice("--files-from=".length).trim();
   const separator = args.indexOf("--");
   const explicitFiles = separator >= 0 ? args.slice(separator + 1) : [];
 
-  if ([all, staged, Boolean(base), explicitFiles.length > 0].filter(Boolean).length > 1) {
-    process.stderr.write("quality:secrets — --all, --staged, --base와 명시 파일은 함께 사용할 수 없습니다.\n");
+  if (filesFromArgument !== undefined && !filesFrom) {
+    process.stderr.write("quality:secrets — --files-from 경로가 비어 있습니다.\n");
+    process.exit(2);
+  }
+
+  if ([all, staged, baseArgument !== undefined, filesFromArgument !== undefined, explicitFiles.length > 0].filter(Boolean).length > 1) {
+    process.stderr.write("quality:secrets — --all, --staged, --base, --files-from과 명시 파일은 함께 사용할 수 없습니다.\n");
     process.exit(2);
   }
 
   let candidates;
   if (explicitFiles.length > 0) {
     candidates = explicitFiles;
+  } else if (filesFrom) {
+    if (!existsSync(filesFrom)) {
+      process.stderr.write(`quality:secrets — 변경 파일 목록이 없습니다: ${filesFrom}\n`);
+      process.exit(2);
+    }
+    let listedFiles;
+    try {
+      listedFiles = parseChangedFileList(readFileSync(filesFrom, "utf8"));
+    } catch (error) {
+      process.stderr.write(`${error instanceof Error ? error.message : String(error)}\n`);
+      process.exit(2);
+    }
+    const fullTrigger = fullOnConfig ? findFullSecretlintTrigger(listedFiles) : null;
+    if (fullTrigger) {
+      process.stdout.write(`quality:secrets — ${fullTrigger} 변경으로 전체 시크릿 검사를 실행합니다.\n`);
+      candidates = gitFiles(["ls-files", "-co", "--exclude-standard", "-z"]);
+    } else {
+      candidates = listedFiles;
+    }
   } else if (all) {
     candidates = gitFiles(["ls-files", "-co", "--exclude-standard", "-z"]);
   } else if (staged) {
@@ -126,8 +239,9 @@ async function runCli() {
     ];
   }
 
+  const rootReal = realpathSync(process.cwd());
   const files = [...new Set(candidates)]
-    .filter(isTextFile)
+    .filter((file) => isTextFile(file, rootReal))
     .sort((left, right) => left.localeCompare(right, "en"));
 
   if (files.length === 0) {
@@ -139,7 +253,9 @@ async function runCli() {
 
   let patternViolationCount = 0;
   for (const file of files) {
-    const content = readFileSync(file, "utf8");
+    const target = resolveContainedFile(file, rootReal);
+    if (!target) continue;
+    const content = readFileSync(target.resolved, "utf8");
     const findings = scanGitHubSecretScanningContent(content);
     for (const finding of findings) {
       patternViolationCount += 1;
@@ -184,8 +300,8 @@ async function runCli() {
     }
     const command = useDirectBin ? localSecretlintBin : "pnpm";
     const args = useDirectBin
-      ? ["--no-glob", ...currentBatch]
-      : ["exec", "secretlint", "--no-glob", ...currentBatch];
+      ? ["--no-glob", "--", ...currentBatch]
+      : ["exec", "secretlint", "--no-glob", "--", ...currentBatch];
     const child = spawn(command, args, {
       cwd: process.cwd(),
       stdio: "inherit",
