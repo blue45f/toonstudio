@@ -233,6 +233,7 @@ jobs:
             /apps/web/public/assets/3d/environments/authored-v1/manifest.json
             /apps/web/public/assets/3d/environments/hero-v1/material-restored/manifest.json
             /apps/web/public/assets/3d/toonstudio-props/reviewed-v1/manifest.json
+            /apps/web/public/assets/3d/wearable-v5-manifest.json
             /apps/web/public/assets/3d/environments/boatyard-v1/manifest.json
             /apps/web/public/assets/3d/environments/coast-v1/manifest.json
             /apps/web/public/assets/3d/environments/specimen-v1/manifest.json
@@ -344,6 +345,7 @@ jobs:
             /apps/web/public/assets/3d/environments/authored-v1/manifest.json
             /apps/web/public/assets/3d/environments/hero-v1/material-restored/manifest.json
             /apps/web/public/assets/3d/toonstudio-props/reviewed-v1/manifest.json
+            /apps/web/public/assets/3d/wearable-v5-manifest.json
             /apps/web/public/assets/3d/environments/boatyard-v1/manifest.json
             /apps/web/public/assets/3d/environments/coast-v1/manifest.json
             /apps/web/public/assets/3d/environments/specimen-v1/manifest.json
@@ -402,6 +404,7 @@ jobs:
             /apps/web/public/assets/3d/environments/authored-v1/manifest.json
             /apps/web/public/assets/3d/environments/hero-v1/material-restored/manifest.json
             /apps/web/public/assets/3d/toonstudio-props/reviewed-v1/manifest.json
+            /apps/web/public/assets/3d/wearable-v5-manifest.json
             /apps/web/public/assets/3d/environments/boatyard-v1/manifest.json
             /apps/web/public/assets/3d/environments/coast-v1/manifest.json
             /apps/web/public/assets/3d/environments/specimen-v1/manifest.json
@@ -499,6 +502,68 @@ jobs:
         /apps/web/public/assets/3d/environments/coast-v1/coastal_signal_station.glb
         /apps/web/public/assets/3d/environments/glasshouse-v1/botanical_glasshouse.glb
         /apps/web/public/assets/3d/environments/refined-v6/hanok_market_courtyard.glb
+        /apps/web/public/assets/3d/LICENSES.md
+        /apps/web/public/assets/3d/ancient_rune_shield.glb
+        /apps/web/public/assets/3d/atelier_beanie.glb
+        /apps/web/public/assets/3d/atelier_beret.glb
+        /apps/web/public/assets/3d/atelier_camera.glb
+        /apps/web/public/assets/3d/atelier_headphones.glb
+        /apps/web/public/assets/3d/atelier_medical_bag.glb
+        /apps/web/public/assets/3d/atelier_microphone.glb
+        /apps/web/public/assets/3d/atelier_ribbon.glb
+        /apps/web/public/assets/3d/atelier_shoulder_bag.glb
+        /apps/web/public/assets/3d/atelier_sunglasses.glb
+        /apps/web/public/assets/3d/crystal_orb.glb
+        /apps/web/public/assets/3d/cyber_glasses.glb
+        /apps/web/public/assets/3d/cyber_helmet_visor.glb
+        /apps/web/public/assets/3d/cyber_katana.glb
+        /apps/web/public/assets/3d/cyber_sniper_rifle.glb
+        /apps/web/public/assets/3d/environments/expansion-v1/police_interview_room.glb
+        /apps/web/public/assets/3d/environments/expansion-v2/fashion_boutique.glb
+        /apps/web/public/assets/3d/environments/hero-v1/kr_atelier_cafe_interior-mobile.glb
+        /apps/web/public/assets/3d/environments/hero-v1/kr_highschool_classroom_corridor-mobile.glb
+        /apps/web/public/assets/3d/environments/hero-v1/kr_modern_apartment_living-mobile.glb
+        /apps/web/public/assets/3d/environments/hero-v1/kr_school_rooftop_hero-mobile.glb
+        /apps/web/public/assets/3d/environments/hero-v1/kr_seoul_alley_street_hero-mobile.glb
+        /apps/web/public/assets/3d/environments/hero-v1/material-restored/kr_atelier_cafe_interior.glb
+        /apps/web/public/assets/3d/environments/hero-v1/material-restored/kr_highschool_classroom_corridor.glb
+        /apps/web/public/assets/3d/environments/hero-v1/material-restored/kr_modern_apartment_living.glb
+        /apps/web/public/assets/3d/environments/hero-v1/material-restored/kr_school_rooftop_hero.glb
+        /apps/web/public/assets/3d/environments/hero-v1/material-restored/kr_seoul_alley_street_hero.glb
+        /apps/web/public/assets/3d/environments/hero-v1/material-restored/rofan_imperial_palace_hall_balcony.glb
+        /apps/web/public/assets/3d/environments/hero-v1/rofan_imperial_palace_hall_balcony-mobile.glb
+        /apps/web/public/assets/3d/environments/hero-v1/thumbnails/kr_atelier_cafe_interior.png
+        /apps/web/public/assets/3d/environments/hero-v1/thumbnails/kr_highschool_classroom_corridor.png
+        /apps/web/public/assets/3d/environments/hero-v1/thumbnails/kr_modern_apartment_living.png
+        /apps/web/public/assets/3d/environments/hero-v1/thumbnails/kr_school_rooftop_hero.png
+        /apps/web/public/assets/3d/environments/hero-v1/thumbnails/kr_seoul_alley_street_hero.png
+        /apps/web/public/assets/3d/environments/hero-v1/thumbnails/rofan_imperial_palace_hall_balcony.png
+        /apps/web/public/assets/3d/environments/refined-v6/classroom_art_studio.glb
+        /apps/web/public/assets/3d/environments/refined-v6/seoul_subway_platform.glb
+        /apps/web/public/assets/3d/environments/webtoon-v7/webtoon_rooftop_utility_platform.glb
+        /apps/web/public/assets/3d/environments/webtoon-v7/webtoon_street_prop_pack.glb
+        /apps/web/public/assets/3d/everyday_backpack.glb
+        /apps/web/public/assets/3d/everyday_book.glb
+        /apps/web/public/assets/3d/everyday_cap.glb
+        /apps/web/public/assets/3d/everyday_glasses.glb
+        /apps/web/public/assets/3d/everyday_mug.glb
+        /apps/web/public/assets/3d/fantasy_magic_wand_staff.glb
+        /apps/web/public/assets/3d/hologram_tablet.glb
+        /apps/web/public/assets/3d/magic_grimoire.glb
+        /apps/web/public/assets/3d/magic_staff_crystal.glb
+        /apps/web/public/assets/3d/medical_stethoscope.glb
+        /apps/web/public/assets/3d/medieval_greatsword.glb
+        /apps/web/public/assets/3d/medieval_shield.glb
+        /apps/web/public/assets/3d/modern_smartphone_prop.glb
+        /apps/web/public/assets/3d/paper_lantern.glb
+        /apps/web/public/assets/3d/refined-v8/LICENSES.md
+        /apps/web/public/assets/3d/refined-v8/bubble_tea.glb
+        /apps/web/public/assets/3d/refined-v8/fox_mask.glb
+        /apps/web/public/assets/3d/refined-v8/ice_cream_cone.glb
+        /apps/web/public/assets/3d/scifi_laser_gun.glb
+        /apps/web/public/assets/3d/tactical_helmet.glb
+        /apps/web/public/assets/3d/wizard_hat.glb
+        /apps/web/public/assets/studio/cc0-20260906/manifest.json
         /apps/web/public/assets/3d/environments/bundle-v1/theme-packs.*.json
         /apps/web/public/assets/3d/environments/bundle-v1/deploy-index.*.json
         /apps/web/public/vrm/Erika.vrm
@@ -784,6 +849,7 @@ jobs:
             /apps/web/public/assets/3d/environments/authored-v1/manifest.json
             /apps/web/public/assets/3d/environments/hero-v1/material-restored/manifest.json
             /apps/web/public/assets/3d/toonstudio-props/reviewed-v1/manifest.json
+            /apps/web/public/assets/3d/wearable-v5-manifest.json
             /apps/web/public/assets/3d/environments/boatyard-v1/manifest.json
             /apps/web/public/assets/3d/environments/coast-v1/manifest.json
             /apps/web/public/assets/3d/environments/specimen-v1/manifest.json
@@ -1107,6 +1173,7 @@ jobs:
             /apps/web/public/assets/3d/environments/authored-v1/manifest.json
             /apps/web/public/assets/3d/environments/hero-v1/material-restored/manifest.json
             /apps/web/public/assets/3d/toonstudio-props/reviewed-v1/manifest.json
+            /apps/web/public/assets/3d/wearable-v5-manifest.json
             /apps/web/public/assets/3d/environments/boatyard-v1/manifest.json
             /apps/web/public/assets/3d/environments/coast-v1/manifest.json
             /apps/web/public/assets/3d/environments/specimen-v1/manifest.json
@@ -1674,6 +1741,7 @@ jobs:
             /apps/web/public/assets/3d/environments/authored-v1/manifest.json
             /apps/web/public/assets/3d/environments/hero-v1/material-restored/manifest.json
             /apps/web/public/assets/3d/toonstudio-props/reviewed-v1/manifest.json
+            /apps/web/public/assets/3d/wearable-v5-manifest.json
             /apps/web/public/assets/3d/environments/boatyard-v1/manifest.json
             /apps/web/public/assets/3d/environments/coast-v1/manifest.json
             /apps/web/public/assets/3d/environments/specimen-v1/manifest.json

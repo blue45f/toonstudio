@@ -562,6 +562,42 @@ test("회귀 묶음은 시험이 불러오는 캐릭터를 모두 내려받는�
   assert.deepEqual([...missing], [], "ci.yml의 최초 체크아웃 목록에 캐릭터를 더해야 합니다.");
 });
 
+test("실제 방 배치와 배경 회귀의 원본·썸네일·원장은 3D 최초 체크아웃에 포함된다", async () => {
+  const workflow = suiteSource("ci");
+  const block = workflow.slice(workflow.indexOf("\n  static:\n"), workflow.indexOf("\n  serial:\n"));
+  const inputs = new Set(sparsePatterns(block, { shard: "studio-3d" }));
+  const catalog = await fs.readFile(path.join(root, "apps/web/src/domains/creator/workspace/multi-object-layout.ts"), "utf8");
+  const localModels = [...catalog.matchAll(/"(\/assets\/3d\/[^"\n]+\.glb)"/gu)]
+    .map((match) => "/apps/web/public" + match[1])
+    // 검수 보류 소품은 배치 카탈로그 시험이 읽지 않는다.
+    .filter((file) => !/\/(?:potted_monstera|ramen_bowl)\.glb$/u.test(file));
+  const hero = [
+    "kr_modern_apartment_living", "kr_atelier_cafe_interior", "kr_highschool_classroom_corridor",
+    "kr_school_rooftop_hero", "kr_seoul_alley_street_hero", "rofan_imperial_palace_hall_balcony",
+  ].flatMap((slug) => [
+    `/apps/web/public/assets/3d/environments/hero-v1/material-restored/${slug}.glb`,
+    `/apps/web/public/assets/3d/environments/hero-v1/${slug}-mobile.glb`,
+    `/apps/web/public/assets/3d/environments/hero-v1/thumbnails/${slug}.png`,
+  ]);
+  const fixtures = [...new Set([
+    ...localModels, ...hero,
+    "/apps/web/public/assets/3d/everyday_backpack.glb",
+    "/apps/web/public/assets/3d/environments/expansion-v1/police_interview_room.glb",
+    "/apps/web/public/assets/3d/environments/expansion-v2/fashion_boutique.glb",
+    "/apps/web/public/assets/3d/environments/webtoon-v7/webtoon_rooftop_utility_platform.glb",
+    "/apps/web/public/assets/3d/environments/webtoon-v7/webtoon_street_prop_pack.glb",
+    "/apps/web/public/assets/3d/environments/refined-v6/seoul_subway_platform.glb",
+    "/apps/web/public/assets/3d/environments/refined-v6/classroom_art_studio.glb",
+    "/apps/web/public/assets/studio/cc0-20260906/manifest.json",
+    "/apps/web/public/assets/3d/wearable-v5-manifest.json",
+    "/apps/web/public/assets/3d/LICENSES.md",
+    "/apps/web/public/assets/3d/refined-v8/LICENSES.md",
+  ])];
+  assert(localModels.length > 60, "실제 배치 카탈로그 원본을 발견하지 못했습니다.");
+  assertTrackedDocumentInputs(fixtures, { cwd: root });
+  assert.deepEqual(fixtures.filter(file => !inputs.has(file)), [], "3D 회귀의 실제 입력 누락");
+});
+
 test("린트·타입·회귀 체크아웃은 정적 환경 JSON을 보존하고 퇴역한 mcp-free-v1 의존이 없음을 확인한다", async () => {
   const workflow = suiteSource("ci");
   const sessionWorkflow = suiteSource("toonstudio-session-goals");
@@ -569,6 +605,7 @@ test("린트·타입·회귀 체크아웃은 정적 환경 JSON을 보존하고 
     "apps/web/public/assets/3d/environments/authored-v1/manifest.json",
     "apps/web/public/assets/3d/environments/hero-v1/material-restored/manifest.json",
     "apps/web/public/assets/3d/toonstudio-props/reviewed-v1/manifest.json",
+    "apps/web/public/assets/3d/wearable-v5-manifest.json",
   ];
   const omitted = "apps/web/public/assets/3d/environments/authored-v1/models/fixture.glb";
   const catalogSource = await fs.readFile(path.join(root,
