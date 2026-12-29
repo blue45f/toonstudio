@@ -1,0 +1,36 @@
+@import "../../../app/styles/print-tokens.css";
+
+/* 원고와 같은 종이 위에서 획의 모양을 먼저 비교한다. */
+[data-studio-brush-select] :is(svg[data-studio-brush-preview], canvas, img) {
+  width: 100%;
+  border-radius: 0.5rem;
+  background-color: var(--print-paper);
+  object-fit: contain;
+}
+[data-studio-brush-view="stroke"] [data-studio-brush-select] :is(svg[data-studio-brush-preview], canvas, img) {
+  height: 2.875rem;
+}
+
+@media (max-height: 32rem) {
+  [data-studio-brush-library][role="dialog"] [data-studio-brush-catalog-header] {
+    position: absolute;
+    z-index: 1;
+    top: 0;
+    right: 0;
+    border: 0;
+    padding: 0;
+  }
+  [data-studio-brush-library][role="dialog"] [data-studio-brush-catalog-header] > div {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  [data-studio-brush-library][role="dialog"] [data-studio-brush-catalog-controls] {
+    padding-right: 3.25rem;
+  }
+  [data-studio-brush-view="stroke"] [data-studio-brush-select] :is(svg[data-studio-brush-preview], canvas, img) {
+    height: 2rem;
+  }
+}

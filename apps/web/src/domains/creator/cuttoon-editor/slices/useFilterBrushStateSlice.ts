@@ -525,7 +525,7 @@ export function useFilterBrushStateSlice({
   } = useStudioProDrawPrefs();
   const [brushCatalogSession, setBrushCatalogSession] = useState<{
     placement: import("../../brush/StudioBrushLibrarySheet").StudioBrushCatalogPlacement;
-    trigger: HTMLButtonElement;
+    trigger: HTMLButtonElement | null;
     fallbackPaletteId?: string | null;
   } | null>(null);
   useStudioExclusiveSurfaceSync(historyPanelOpen, setBrushCatalogSession, setHistoryPanelOpen);
