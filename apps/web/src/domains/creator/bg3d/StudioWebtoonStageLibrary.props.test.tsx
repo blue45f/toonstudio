@@ -113,6 +113,8 @@ describe("인물 편집에서 안내한 장면 소품 검색", () => {
         undefined, original.mount ?? "free", [{
           classification: "prop", label: asset.labelKo,
           ...(entry.besideCast?.liftMeters && { position: [0, entry.besideCast.liftMeters, 0] }),
+          // 게임기의 화면은 원본 -Z를 향하므로 빈 장면에서도 정면 방향을 보존한다.
+          ...(entry.id === "original-3d-arcade-game-cabinet" && { rotationYRadians: -Math.PI }),
         }], undefined, undefined, expect.any(Function));
     }
   });

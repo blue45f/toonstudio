@@ -36,6 +36,9 @@ export function supportsStageHandGrip(hash: string | null | undefined) {
 
 const byName = new Map<string, CatalogIdentity | null>();
 const byHash = new Map<string, CatalogIdentity | null>();
+// 같은 소품의 여러 카탈로그 항목은 종류만 확인하고 임의의 항목 ID로 해석하지 않는다.
+const registeredPropNames = new Set<string>();
+const registeredPropHashes = new Set<string>();
 const environmentName = /tripo-stage-|room|교실|카페|안뜰|편의점|지하철|사무실|배경|바닥|벽|정류장|가판대|자판기|bus[ -]stop|rose stall|vending machine/iu;
 
 function canonicalName(value: string | undefined) {
@@ -51,9 +54,13 @@ function register(index: Map<string, CatalogIdentity | null>, key: string, ident
 
 function indexEntry(entry: StudioStageActorCatalogEntry, kind: ModelKind, propAssetId?: string) {
   const identity = { id: entry.id, kind, propAssetId, entry };
-  register(byHash, entry.sha256.toLowerCase(), identity);
+  const hash = entry.sha256.toLowerCase();
+  register(byHash, hash, identity);
+  if (kind === "prop") registeredPropHashes.add(hash);
   for (const name of [entry.id, entry.labelKo, entry.labelEn, entry.essentialCatalogId, entry.assetUrl.split("/").pop()]) {
-    register(byName, canonicalName(name), identity);
+    const key = canonicalName(name);
+    register(byName, key, identity);
+    if (kind === "prop" && key) registeredPropNames.add(key);
   }
 }
 
@@ -151,7 +158,12 @@ export function createStageModelResolver(host: Pick<StudioUnifiedStageHostLike,
     const unidentifiedGrip = STAGE_GRIP_CATALOG.some(item => item.kind === "satchel"
       && item.id === identity?.propAssetId && item.hash !== contentHash);
     // 분류가 비어 있는 외부 파일과 등록 소품은 모두 prop으로 보일 수 있다.
-    const registeredProp = identity?.kind === "prop"
+    const ambiguousProp = (verified === null && !!hash && registeredPropHashes.has(hash))
+      || (!verified && names.some(name => {
+        const key = canonicalName(name);
+        return byName.get(key) === null && registeredPropNames.has(key);
+      }));
+    const registeredProp = identity?.kind === "prop" || ambiguousProp
       || (contentHash != null && byHash.get(contentHash.slice("sha256:".length))?.kind === "prop");
     return { kind, locked: locked || unidentifiedGrip || Boolean(actor && sourceConflict), contentHash, registeredProp, propAssetId: invalidProp || unidentifiedGrip || row === null ? undefined : identity?.propAssetId };
   };

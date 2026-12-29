@@ -42,6 +42,8 @@ test("배경 저작의 실제 출력·저장·편집 회귀를 필수 3D 검사�
     "studio-bg3d-shot-psd.test.ts",
     "studio-stage-backrest-seat.test.ts",
     "studio-stage-companion-placement.test.ts",
+    "studio-stage-character-controls.test.ts",
+    "StudioWebtoonStageLibrary.props.test.tsx",
     "studio-stage-seat-clearance.test.ts",
     "studio-stage-waist-contact.test.ts",
     "studio-bg3d-actor-detail.test.ts",
