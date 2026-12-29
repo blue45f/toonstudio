@@ -1847,7 +1847,6 @@ apps/web/src/domains/creator/workspace/mobile-dock-english.test.tsx
 apps/web/src/domains/creator/workspace/mode-handoff.test.ts
 apps/web/src/domains/creator/workspace/multi-light-surface-provider-boundary.test.ts
 apps/web/src/domains/creator/workspace/multi-light-surface-worker-boundary.test.ts
-apps/web/src/domains/creator/workspace/multi-object-layout.test.ts
 apps/web/src/domains/creator/workspace/multi-selection-color.test.ts
 apps/web/src/domains/creator/workspace/natural-transform-integration.test.ts
 apps/web/src/domains/creator/workspace/node-edit.test.ts

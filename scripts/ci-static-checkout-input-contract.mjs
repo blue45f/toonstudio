@@ -172,9 +172,72 @@ export function assertStaticCheckoutInputContract(staticJob, repoRoot, typecheck
     `${asset}3d/toonstudio-props/workshop/workshop-greeting.png`,
     `${scenes}webtoon-scene-manifest.json`, ...scenePreviews,
     ...sceneModels.flatMap((id) => ["desktop", "mobile"].map((profile) => `${scenes}${id}-${profile}.glb`)),
+    // 실제 3D 배치·접촉·소품 목록 회귀(#4487)가 읽는 원본 GLB·썸네일·원장.
+    `${asset}3d/LICENSES.md`,
+    `${asset}3d/ancient_rune_shield.glb`,
+    `${asset}3d/atelier_beanie.glb`,
+    `${asset}3d/atelier_beret.glb`,
+    `${asset}3d/atelier_camera.glb`,
+    `${asset}3d/atelier_headphones.glb`,
+    `${asset}3d/atelier_medical_bag.glb`,
+    `${asset}3d/atelier_microphone.glb`,
+    `${asset}3d/atelier_ribbon.glb`,
+    `${asset}3d/atelier_shoulder_bag.glb`,
+    `${asset}3d/atelier_sunglasses.glb`,
+    `${asset}3d/crystal_orb.glb`,
+    `${asset}3d/cyber_glasses.glb`,
+    `${asset}3d/cyber_helmet_visor.glb`,
+    `${asset}3d/cyber_katana.glb`,
+    `${asset}3d/cyber_sniper_rifle.glb`,
+    `${asset}3d/environments/expansion-v1/police_interview_room.glb`,
+    `${asset}3d/environments/expansion-v2/fashion_boutique.glb`,
+    `${asset}3d/environments/hero-v1/kr_atelier_cafe_interior-mobile.glb`,
+    `${asset}3d/environments/hero-v1/kr_highschool_classroom_corridor-mobile.glb`,
+    `${asset}3d/environments/hero-v1/kr_modern_apartment_living-mobile.glb`,
+    `${asset}3d/environments/hero-v1/kr_school_rooftop_hero-mobile.glb`,
+    `${asset}3d/environments/hero-v1/kr_seoul_alley_street_hero-mobile.glb`,
+    `${asset}3d/environments/hero-v1/material-restored/kr_atelier_cafe_interior.glb`,
+    `${asset}3d/environments/hero-v1/material-restored/kr_highschool_classroom_corridor.glb`,
+    `${asset}3d/environments/hero-v1/material-restored/kr_modern_apartment_living.glb`,
+    `${asset}3d/environments/hero-v1/material-restored/kr_school_rooftop_hero.glb`,
+    `${asset}3d/environments/hero-v1/material-restored/kr_seoul_alley_street_hero.glb`,
+    `${asset}3d/environments/hero-v1/material-restored/rofan_imperial_palace_hall_balcony.glb`,
+    `${asset}3d/environments/hero-v1/rofan_imperial_palace_hall_balcony-mobile.glb`,
+    `${asset}3d/environments/hero-v1/thumbnails/kr_atelier_cafe_interior.png`,
+    `${asset}3d/environments/hero-v1/thumbnails/kr_highschool_classroom_corridor.png`,
+    `${asset}3d/environments/hero-v1/thumbnails/kr_modern_apartment_living.png`,
+    `${asset}3d/environments/hero-v1/thumbnails/kr_school_rooftop_hero.png`,
+    `${asset}3d/environments/hero-v1/thumbnails/kr_seoul_alley_street_hero.png`,
+    `${asset}3d/environments/hero-v1/thumbnails/rofan_imperial_palace_hall_balcony.png`,
+    `${asset}3d/environments/refined-v6/classroom_art_studio.glb`,
+    `${asset}3d/environments/refined-v6/seoul_subway_platform.glb`,
+    `${asset}3d/environments/webtoon-v7/webtoon_rooftop_utility_platform.glb`,
+    `${asset}3d/environments/webtoon-v7/webtoon_street_prop_pack.glb`,
+    `${asset}3d/everyday_backpack.glb`,
+    `${asset}3d/everyday_book.glb`,
+    `${asset}3d/everyday_cap.glb`,
+    `${asset}3d/everyday_glasses.glb`,
+    `${asset}3d/everyday_mug.glb`,
+    `${asset}3d/fantasy_magic_wand_staff.glb`,
+    `${asset}3d/hologram_tablet.glb`,
+    `${asset}3d/magic_grimoire.glb`,
+    `${asset}3d/magic_staff_crystal.glb`,
+    `${asset}3d/medical_stethoscope.glb`,
+    `${asset}3d/medieval_greatsword.glb`,
+    `${asset}3d/medieval_shield.glb`,
+    `${asset}3d/modern_smartphone_prop.glb`,
+    `${asset}3d/paper_lantern.glb`,
+    `${asset}3d/refined-v8/LICENSES.md`,
+    `${asset}3d/refined-v8/bubble_tea.glb`,
+    `${asset}3d/refined-v8/fox_mask.glb`,
+    `${asset}3d/refined-v8/ice_cream_cone.glb`,
+    `${asset}3d/scifi_laser_gun.glb`,
+    `${asset}3d/tactical_helmet.glb`,
+    `${asset}3d/wizard_hat.glb`,
+    `${asset}studio/cc0-20260906/manifest.json`,
   ];
   const stageSet = new Set(stageInputs);
-  assert.equal(stageSet.size, 186 + sceneProps.length);
+  assert.equal(stageSet.size, 248 + sceneProps.length);
   assert.ok(stageInputs.every((path) => scenePreviews.includes(path) || !path.includes("*")), "장면 모델은 개별 파일만 허용합니다.");
   const routeVisualInputs = [
     `${asset}studio/generated-backgrounds/gpt25-v1/drama/gpt25-bg-drama-boardroom-vertical-depth/background.png`,
@@ -292,15 +355,15 @@ export function assertStaticCheckoutInputContract(staticJob, repoRoot, typecheck
       `책상 배치와 컷 불러오기 자료는 foundation에서 한 번씩만 받습니다. ${path}`);
   }
   for (const path of wearableInputs) {
-    assert.deepEqual(declarations.filter((match) => match[2] === path).map((match) => match[1]), ["studio-character"],
-      `캐릭터가 착용한 소품은 해당 회귀에 한 번만 받습니다. ${path}`);
+    assert.deepEqual(declarations.filter((match) => match[2] === path).map((match) => match[1]).sort(), ["studio-3d", "studio-character"],
+      `캐릭터가 착용한 소품은 캐릭터 회귀와 3D 배치 회귀에서만 받습니다. ${path}`);
   }
   const existing = declarations.filter((match) => !isStageInput(match[1], match[2])
     && !foundationOnly.includes(match[2]) && !wearableInputs.includes(match[2]));
   assert.equal(existing.length, 176, "3D 번들 스냅샷 패턴과 모든 기존 shard 입력을 보존합니다.");
   assert.equal(new Set(existing.map((match) => match[2])).size, 163, "기존 공유 선언을 한 번씩 계산한 경로 수가 일치해야 합니다.");
   assert.equal(declarations.length, 176 + foundationOnly.length + wearableInputs.length + stageInputs.length);
-  assert.equal(new Set(declarations.map((match) => match[2])).size, 163 + foundationOnly.length + wearableInputs.length + stageSet.size - 14, "hero 9종과 AliciaSolid·Erika·Rose·Sendagaya_Shibu·Avatar_Orion은 기존 검사와 공유합니다.");
+  assert.equal(new Set(declarations.map((match) => match[2])).size, 163 + foundationOnly.length + wearableInputs.length + stageSet.size - 17, "hero 9종·AliciaSolid/Erika/Rose/Sendagaya_Shibu/Avatar_Orion·3d/LICENSES.md·refined-v8/LICENSES.md·everyday_backpack.glb는 기존 검사와 공유합니다.");
   for (const [shard, paths] of Object.entries(owned)) {
     assert.deepEqual(declarations.filter((match) => match[1] === shard).map((match) => match[2]).sort(), [...paths].sort(), shard);
   }

@@ -960,8 +960,9 @@ test("필수 정적·lint·타입 checkout은 실제 3D import 메타데이터�
     ...["refined-v6", "expansion-v1", "webtoon-v7"].map((pack) => `apps/web/public/assets/3d/environments/${pack}/manifest.json`),
     ...environmentCatalogInputs(),
   ])];
+  const stageOwnedModel = "apps/web/public/assets/3d/environments/webtoon-v7/webtoon_rooftop_utility_platform.glb";
   const models = [...new Set([
-    ...["refined-v6/hospital_reception.glb", "expansion-v1/library_reading_room.glb", "webtoon-v7/webtoon_rooftop_utility_platform.glb", "unrelated/large.glb"].map((file) => `apps/web/public/assets/3d/environments/${file}`),
+    ...["refined-v6/hospital_reception.glb", "expansion-v1/library_reading_room.glb", "webtoon-v7/webtoon_rooftop_utility_platform.glb", "webtoon-v7/unrelated-model.glb", "unrelated/large.glb"].map((file) => `apps/web/public/assets/3d/environments/${file}`),
     ...["boatyard-v1", "coast-v1", "specimen-v1", "glasshouse-v1"].map((pack) => `apps/web/public/assets/3d/environments/${pack}/unrelated-model.glb`),
   ])];
   const scratch = mkdtempSync(join(tmpdir(), "core-3d-manifests-"));
@@ -978,7 +979,10 @@ test("필수 정적·lint·타입 checkout은 실제 3D import 메타데이터�
     for (const { label, patterns } of checkouts) {
       writeFileSync(join(scratch, ".git/info/sparse-checkout"), `${patterns.join("\n")}\n`); git("read-tree", "-mu", "HEAD");
       for (const file of manifests) assert.ok(existsSync(join(scratch, file)), `${label}: missing 3D import: ${file}`);
-      for (const file of models) assert.equal(existsSync(join(scratch, file)), false, `${label}: unrelated binary admitted: ${file}`);
+      for (const file of models) {
+        const expected = label === "studio-3d" && file === stageOwnedModel;
+        assert.equal(existsSync(join(scratch, file)), expected, `${label}: unexpected binary presence: ${file}`);
+      }
     }
   } finally { rmSync(scratch, { recursive: true, force: true }); }
 });

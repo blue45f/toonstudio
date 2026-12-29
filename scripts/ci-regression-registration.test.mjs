@@ -3,7 +3,7 @@ import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "nod
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 
-import { collectRegressionCandidates, lostRequiredCoverage, planRegressionRegistration, readDatabaseJobTargets } from "./ci-regression-registration.mjs";
+import { collectRegressionCandidates, lostRequiredCoverage, planRegressionRegistration, readBuildJobTargets, readDatabaseJobTargets } from "./ci-regression-registration.mjs";
 import { resolveRequiredTargets } from "./run-core-vitest.mjs";
 
 const { test } = process.env.VITEST ? await import("vitest") : await import("node:test");
@@ -88,6 +88,25 @@ test("실제 필수 DB 작업의 직접 실행 대상은 일반 정적 등록을
   assert.deepEqual(result.missing, []);
   const duplicate = planRegressionRegistration({ candidates: [existing[0]], targets: [existing[0]], databaseJob, database: [], serial: [], resolveTargets: values => values });
   assert.deepEqual(duplicate.duplicate, [{ file: existing[0], shards: ["product", "database"] }]);
+});
+
+test("실제 필수 build 작업(전체 체크아웃)의 3D 소품 회귀는 sparse 샤드 중복 등록 없이 소유권을 유지한다", () => {
+  const workflow = readFileSync(new URL("../.github/workflows/ci.yml", import.meta.url), "utf8");
+  const buildJob = readBuildJobTargets(workflow);
+  const propPackTargets = [
+    "everyday-props-pack.test.ts",
+    "mapped-props-pack.test.ts",
+    "multi-object-layout.test.ts",
+    "object-insert-catalog.test.ts",
+    "premium-world.test.ts",
+    "refined-props.test.ts",
+  ].map(name => "apps/web/src/domains/creator/workspace/" + name);
+  assert.ok(propPackTargets.every(file => buildJob.includes(file)));
+  const result = planRegressionRegistration({ candidates: propPackTargets, targets: [], databaseJob: [], buildJob, database: [], serial: [], resolveTargets: () => [] });
+  assert.deepEqual(result.missing, []);
+  assert.deepEqual(result.duplicate, []);
+  const duplicate = planRegressionRegistration({ candidates: [propPackTargets[2]], targets: [propPackTargets[2]], databaseJob: [], buildJob, database: [], serial: [], resolveTargets: values => values });
+  assert.deepEqual(duplicate.duplicate, [{ file: propPackTargets[2], shards: ["studio-foundation", "build"] }]);
 });
 
 test("목록만 변경해 살아 있는 기존 테스트가 사라지면 차단하고 글롭 전환·삭제는 허용한다", () => {

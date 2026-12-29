@@ -58,6 +58,7 @@ jobs:
             /apps/web/public/assets/3d/environments/authored-v1/manifest.json
             /apps/web/public/assets/3d/environments/hero-v1/material-restored/manifest.json
             /apps/web/public/assets/3d/toonstudio-props/reviewed-v1/manifest.json
+            /apps/web/public/assets/3d/wearable-v5-manifest.json
             /apps/web/public/assets/3d/environments/boatyard-v1/manifest.json
             /apps/web/public/assets/3d/environments/coast-v1/manifest.json
             /apps/web/public/assets/3d/environments/specimen-v1/manifest.json
