@@ -657,6 +657,7 @@ apps/web/src/domains/creator/bg3d/studio-stage-numbered-pose.test.ts
 apps/web/src/domains/creator/bg3d/studio-stage-pair-gaze.test.ts
 apps/web/src/domains/creator/bg3d/studio-stage-preview-crop.test.ts
 apps/web/src/domains/creator/bg3d/studio-stage-prop-rights.test.ts
+apps/web/src/domains/creator/bg3d/studio-stage-recast-seat.test.ts
 apps/web/src/domains/creator/bg3d/studio-stage-room-placement.test.ts
 apps/web/src/domains/creator/bg3d/studio-stage-satchel-grip.test.ts
 apps/web/src/domains/creator/bg3d/studio-stage-scene-offset.test.ts
