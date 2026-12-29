@@ -108,6 +108,14 @@ export function BgCustomModelMesh({ instance, cachedRoot, contentHash, coneStand
   useLayoutEffect(() => {
     if (groupRef.current) synchronizeStudioBg3dRootMatrix(groupRef.current, selected);
   }, [instance.position, instance.rotation, instance.scale, selected]);
+  useLayoutEffect(() => {
+    const group = groupRef.current;
+    if (!ignorePointer || !group) return;
+    // 부모 인물에서 시작한 Raycaster도 false를 받아야 가린 소품의 자식 메시를 건너뛴다.
+    const raycast = group.raycast;
+    group.raycast = () => false;
+    return () => { group.raycast = raycast; };
+  }, [ignorePointer]);
   const localBoundsRef = useRef(new THREE.Sphere(new THREE.Vector3(), 1));
   const measuredBoundsRef = useRef<{ revision: number; world: THREE.Matrix4 } | null>(null);
   const worldBoundsRef = useRef(new THREE.Sphere(new THREE.Vector3(), 1));

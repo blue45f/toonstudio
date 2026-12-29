@@ -42,15 +42,20 @@ export function StageActorDetailTools({ detail, locked, handSelection }: {
   } satisfies Record<StageDetailFailure, string>;
   return <section {...anchor} tabIndex={-1} aria-label={bt("자세 살펴보기", "Inspect pose")}
     className={"space-y-1 rounded-xl [word-break:keep-all] sm:space-y-1.5 " + STUDIO_FOCUS_RING}>
-    <div className="flex min-h-11 flex-wrap items-center justify-between gap-x-1">
-      <h4 className="flex items-center gap-1.5 text-sm font-semibold text-fg">
+    <div className="flex min-h-11 items-center justify-between gap-x-2">
+      <h4 className={angleHint ? "sr-only" : "flex items-center gap-1.5 text-sm font-semibold text-fg"}>
         <ZoomIn size={15} aria-hidden />{bt("자세 살펴보기", "Inspect pose")}
       </h4>
+      {angleHint && <p id={angleHint} role="status" className="min-w-0 flex-1 text-xs leading-4 text-fg-2">
+        {detail.facePropsHidden ? bt("표정을 볼 때만 손 소품을 숨겨요. 촬영에는 그대로 나옵니다.", "Handheld props are hidden for this face check. They still appear in the shot.")
+          : viewedFace ? bt("정면을 찾기 어려워 기존 각도로 확대했어요.", "Couldn’t find the front of the face. Kept the original angle.")
+          : bt("손등을 향하기 어려워 기존 각도로 확대했어요.", "Couldn’t face the back of the hand. Zoomed in from the original angle.")}
+      </p>}
       {adjustable ? <button type="button" aria-pressed={aligned} aria-describedby={angleHint} disabled={detail.disabled}
         title={viewedFace ? bt("고개를 돌려도 인물의 정면에서 표정을 확인합니다.", "Face the character even after they turn their head.")
           : bt("손을 확대할 때 손등 쪽으로 카메라를 돌립니다.", "Turn toward the back of the hand when zooming in.")}
         onClick={() => setFailed(detail.focus(adjustable, !aligned))}
-        className={"inline-flex min-h-11 min-w-11 items-center justify-center gap-1 rounded-lg px-2 text-xs font-semibold text-fg hover:bg-raised aria-pressed:bg-accent-soft disabled:opacity-60 " + STUDIO_FOCUS_RING}>
+        className={"inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center gap-1 rounded-lg px-2 text-xs font-semibold text-fg hover:bg-raised aria-pressed:bg-accent-soft disabled:opacity-60 " + STUDIO_FOCUS_RING}>
         <span className="grid size-4 place-items-center rounded border border-current">{aligned && <Check aria-hidden size={13} />}</span>
         {viewedFace ? bt("얼굴 정면", "Face front") : bt("손등 맞춤", "Hand angle")}
       </button> : currentView ? <span className="text-xs font-semibold text-fg">
@@ -89,11 +94,6 @@ export function StageActorDetailTools({ detail, locked, handSelection }: {
         </button>;
       })}
     </div>
-    {angleHint && <p id={angleHint} role="status" className="text-xs leading-relaxed text-fg-2">
-      {detail.facePropsHidden ? bt("표정을 볼 때만 손 소품을 숨겨요. 촬영에는 그대로 나옵니다.", "Handheld props are hidden for this face check. They still appear in the shot.")
-        : viewedFace ? bt("정면을 찾기 어려워 기존 각도로 확대했어요.", "Couldn’t find the front of the face. Kept the original angle.")
-        : bt("손등을 향하기 어려워 기존 각도로 확대했어요.", "Couldn’t face the back of the hand. Zoomed in from the original angle.")}
-    </p>}
     {(locked || failed) && <p role="status" className="text-xs leading-relaxed text-fg-2">
       {locked ? bt("구도 고정을 풀면 확대할 수 있어요.", "Unlock framing to zoom in.")
         : failed && hints[failed]}

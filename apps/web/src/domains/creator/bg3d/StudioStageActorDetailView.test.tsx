@@ -66,6 +66,49 @@ describe("장면에서 인물의 세부 구도를 살펴보기", () => {
     expect(result.current.detail.facePropsHidden).toBe(false);
   });
 
+  it("얼굴을 돌리거나 취소하면 소품을 다시 보이고 최초 구도로 돌아갈 수 있다", () => {
+    const { h, resolve, applied, current, updateCameraLens } = setup();
+    const joints = ["Spine1", "Neck", "Head", "LeftHandIndex1", "LeftEye"].map((name, i) => ({
+      key: "skin-0:joint-" + i, parentKey: i === 1 || i === 2 ? "skin-0:joint-" + (i - 1) : null,
+      name: "mixamorig:" + name,
+    }));
+    const phone = { id: "phone", modelId: "mobile", parentId: "actor", handGrip: { side: "left" as const } };
+    const objects = { current: new Map() };
+    const host = (changed = -1, weight = 1, sign = 1): Host => {
+      const pose = { enabled: true, weight, joints: joints.map(({ key }, i) => ({
+        jointKey: key, rotationOffset: i === changed ? [0.6 * sign, 0, 0, 0.8 * sign] as const : [0, 0, 0, 1] as const,
+      })) };
+      const actor = { id: "actor", modelId: "lead", pose };
+      return { ...h, selectedCustomModel: actor, selectedModelJoints: joints,
+        customModels: [actor, phone], primitiveObjectsRef: objects };
+    };
+    resolve.mockReturnValue({ ok: true, original, camera: face, angleApplied: true });
+    const { result, rerender } = renderHook((props: Host) => useStageActorDetailView(props, false, applied),
+      { initialProps: host() });
+    const focus = () => act(() => { expect(result.current.focus("headshot")).toBeNull(); });
+    for (const joint of [0, 1, 2]) {
+      focus();
+      rerender(host(3));
+      rerender(host(4));
+      expect(result.current.facePropsHidden).toBe(true);
+      rerender(host(joint));
+      expect(result.current.activeShot).toBeNull();
+      expect(result.current.facePropsHidden).toBe(false);
+      focus();
+      rerender(host(joint, 1, -1));
+      expect(result.current.facePropsHidden).toBe(true);
+      rerender(host(joint, 0.5));
+      expect(result.current.facePropsHidden).toBe(false);
+      focus();
+      rerender(host());
+      expect(result.current.facePropsHidden).toBe(false);
+      expect(result.current.activeShot).toBeNull();
+    }
+    expect(updateCameraLens).toHaveBeenCalledTimes(9);
+    act(() => { expect(result.current.restore?.()).toBe(true); });
+    expect(current()).toStrictEqual({ ...original, orthographicHeight: undefined });
+  });
+
   it("다섯 상세 구도에서만 도구를 가리고 선택·이동·수동 구도 변경 뒤에도 최초 구도를 복원한다", () => {
     const { h, resolve, applied, updateCameraLens } = setup();
     let view = original;
@@ -245,9 +288,15 @@ describe("장면에서 인물의 세부 구도를 살펴보기", () => {
     fireEvent.click(button(label));
     expect(button(angle).getAttribute("aria-pressed")).toBe("true");
     expect(button(angle).getAttribute("aria-describedby")).toBeTruthy();
+    const hint = screen.getByRole("status");
+    expect(hint.id).toBe(button(angle).getAttribute("aria-describedby"));
+    expect(hint.parentElement).toBe(button(angle).parentElement);
+    expect(screen.getByRole("heading", { level: 4 }).classList.contains("sr-only")).toBe(true);
     fireEvent.click(button(angle));
     expect(button(angle).getAttribute("aria-pressed")).toBe("false");
     expect(button(angle).getAttribute("aria-describedby")).toBeNull();
+    expect(screen.queryByRole("status")).toBeNull();
+    expect(screen.getByRole("heading", { level: 4 }).classList.contains("sr-only")).toBe(false);
     fireEvent.click(button(left));
     expect(button(handAngle).getAttribute("aria-pressed")).toBe("true");
     fireEvent.click(button(label));

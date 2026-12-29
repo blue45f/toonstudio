@@ -6,7 +6,7 @@ import type { StudioBg3dSceneAssistantHost } from "./studio-bg3d-assistant-host"
 import { copyStudioBg3dNavigationView, sameStudioBg3dNavigationView } from "./studio-bg3d-camera-navigation-history";
 import type { StudioBg3dCameraSettings } from "./studio-bg3d-scene-document";
 import { readStageHeldProps } from "./studio-stage-grip-occupancy";
-import { resolveStageHumanoidJointMap } from "./studio-stage-pose-presets";
+import { resolveStageHumanoidJointMap, type StageHumanoidBoneSlot } from "./studio-stage-pose-presets";
 
 export type StageDetailFailure = Extract<StageActorDetailResult, { ok: false }>["reason"];
 type Host = Pick<StudioBg3dSceneAssistantHost,
@@ -26,7 +26,28 @@ interface Bookmark {
 
 type Slots = ReturnType<typeof resolveStageHumanoidJointMap> | undefined;
 
-// 손가락은 확대 상태에서 편집한다. 확대할 때 함께 담은 소품과 그쪽 팔의 회전만 비교한다.
+// 손가락이나 표정을 바꿔도 확대를 유지한다. 해당 부위와 몸통을 잇는 관절의 회전만 추적한다.
+function jointTurns(h: Host, slots: Slots, targets: readonly StageHumanoidBoneSlot[]) {
+  const pose = h.selectedCustomModel?.pose;
+  if (!pose?.enabled || !pose.weight || !slots) return [];
+  const keys = new Set<string>();
+  for (const slot of targets) {
+    let joint = slots.get(slot);
+    while (joint && !keys.has(joint.key)) {
+      keys.add(joint.key);
+      const parent = joint.parentKey;
+      joint = parent ? h.selectedModelJoints?.find(item => item.key === parent) : undefined;
+    }
+  }
+  return Array.from(keys).flatMap(key => {
+    const rotation = pose.joints.find(turn => turn.jointKey === key)?.rotationOffset;
+    if (!rotation || (!rotation[0] && !rotation[1] && !rotation[2])) return [];
+    // 같은 회전의 부호 반전과 정규화 오차는 무시한다.
+    const sign = (rotation[3] || rotation[0] || rotation[1] || rotation[2]) < 0 ? -1 : 1;
+    return [[key, pose.weight, ...rotation.map(value => Math.round(value * sign * 1e6))]];
+  });
+}
+
 function handTarget(h: Host, shot: StageActorDetailShot | undefined, slots: Slots) {
   const actor = h.selectedCustomModel;
   if (!actor || (shot !== "leftHand" && shot !== "rightHand")) return;
@@ -34,17 +55,7 @@ function handTarget(h: Host, shot: StageActorDetailShot | undefined, slots: Slot
   const prop = readStageHeldProps(h, actor.id)[side];
   const held = prop && prop.visible !== false && h.effectivelyVisibleLayerIds?.has(prop.id) !== false
     ? [prop.id, prop.modelId, prop.position, prop.rotation, prop.scale] : null;
-  const pose = actor.pose;
-  const arm = [slots?.get(`${side}UpperArm`), slots?.get(`${side}LowerArm`), slots?.get(shot)];
-  const turns = arm.map(joint => {
-    if (!joint || !pose?.enabled || !pose.weight) return;
-    const rotation = pose.joints.find(turn => turn.jointKey === joint.key)?.rotationOffset;
-    if (!rotation || (!rotation[0] && !rotation[1] && !rotation[2])) return;
-    // 같은 회전의 부호 반전과 정규화 오차는 무시한다.
-    const sign = (rotation[3] || rotation[0] || rotation[1] || rotation[2]) < 0 ? -1 : 1;
-    return [pose.weight, ...rotation.map(value => Math.round(value * sign * 1e6))];
-  });
-  return [held, turns];
+  return [held, jointTurns(h, slots, [shot, `${side}LowerArm`, `${side}UpperArm`])];
 }
 
 function visibleHandProps(h: Host) {
@@ -57,7 +68,9 @@ function detailSelection(h: Host, shot: StageActorDetailShot | undefined, slots:
   const model = h.selectedCustomModel, source = h.effectiveSelectedSharedCharacter;
   return JSON.stringify([model?.id, model?.modelId, model?.position, model?.rotation, model?.scale,
     source?.elementId, source?.runtimeKey, source?.placementHash, [...(h.selectedIds ?? [])], h.transformMode,
-    shot === "headshot" ? visibleHandProps(h) : handTarget(h, shot, slots)]);
+    shot === "headshot"
+      ? [visibleHandProps(h), jointTurns(h, slots, ["head", "neck", "chest", "spine", "hips"])]
+      : handTarget(h, shot, slots)]);
 }
 
 function detailScope(h: Scope) {
