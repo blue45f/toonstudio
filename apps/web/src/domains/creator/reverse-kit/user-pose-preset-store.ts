@@ -447,6 +447,11 @@ function refPoseKey(id: string): string {
   return `${REF_POSE_STORAGE_PREFIX}${id}`;
 }
 
+function hasRefPoseRightsConfirmation(value: unknown): boolean {
+  // 정규화된 권리 영수증에는 confirmed가 없다. 명시적인 거부는 양쪽에서 차단한다.
+  return isRecord(value) && (!Object.hasOwn(value, "confirmed") || value.confirmed === true);
+}
+
 function parseRefPosePayload(value: unknown): RefPoseOverlayPayload | null {
   if (!isRecord(value)) return null;
   if (value.schema !== "toonstudio.ref-pose-overlay" || value.version !== 1) return null;
@@ -458,6 +463,8 @@ function parseRefPosePayload(value: unknown): RefPoseOverlayPayload | null {
   if (typeof value.height !== "number" || !Number.isSafeInteger(value.height) || value.height < 1 || value.height > 4096) return null;
   if (typeof value.createdAt !== "number" || !Number.isSafeInteger(value.createdAt)) return null;
   if (typeof value.expiresAt !== "number" || !Number.isSafeInteger(value.expiresAt)) return null;
+  if (value.createdAt < 0 || value.expiresAt !== value.createdAt + REF_POSE_TTL_MS) return null;
+  if (!hasRefPoseRightsConfirmation(value.sourceRights)) return null;
   const sourceRights = parsePanelImportRights(value.sourceRights);
   if (!sourceRights) return null;
   const extractedPose = parseExtractedPoseMetadata(value.extractedPose);
@@ -482,10 +489,9 @@ function parseRefPosePayload(value: unknown): RefPoseOverlayPayload | null {
  * `/studio/poser?refPose=<id>` 로 전달할 배경 참고 이미지와 추출 포즈 메타데이터를 5분 TTL 단일 소비 슬롯에 저장한다.
  */
 export function stageRefPoseOverlay(
-  storage: Storage,
   input: StageRefPoseOverlayInput,
 ): { readonly id: string; readonly href: string; readonly expiresAt: number } {
-  if (!isRecord(input.sourceRights) || (Object.hasOwn(input.sourceRights, "confirmed") && input.sourceRights.confirmed !== true)) {
+  if (!hasRefPoseRightsConfirmation(input.sourceRights)) {
     throw new Error("원고 권리 확인이 없어 포저 참고 오버레이를 전달할 수 없어요.");
   }
   const sourceRights = parsePanelImportRights(input.sourceRights);
@@ -521,7 +527,7 @@ export function stageRefPoseOverlay(
     createdAt: now,
     expiresAt,
   });
-  storage.setItem(refPoseKey(id), JSON.stringify(payload));
+  window.sessionStorage.setItem(refPoseKey(id), JSON.stringify(payload));
   return { id, href: `/studio/poser?${REF_POSE_QUERY}=${encodeURIComponent(id)}`, expiresAt };
 }
 
@@ -529,19 +535,20 @@ export function stageRefPoseOverlay(
  * `?refPose=<id>` 페이로드를 읽고 즉시 삭제한다(단일 소비 · 5분 만료).
  */
 export function consumeRefPoseOverlay(
-  storage: Storage,
   id: string | null | undefined,
   now: number = Date.now(),
 ): RefPoseOverlayPayload | null {
-  if (!id || !UUID_PATTERN.test(id.trim())) return null;
-  const key = refPoseKey(id.trim());
-  const raw = storage.getItem(key);
-  if (!raw) return null;
-  storage.removeItem(key);
+  const requestedId = id?.trim();
+  if (!requestedId || !UUID_PATTERN.test(requestedId)) return null;
   try {
+    const storage = window.sessionStorage;
+    const key = refPoseKey(requestedId);
+    const raw = storage.getItem(key);
+    if (raw === null) return null;
+    storage.removeItem(key);
     const parsed = parseRefPosePayload(JSON.parse(raw));
-    if (!parsed) return null;
-    if (now >= parsed.expiresAt) return null;
+    if (!parsed || parsed.id !== requestedId) return null;
+    if (!Number.isFinite(now) || now < parsed.createdAt || now >= parsed.expiresAt) return null;
     return parsed;
   } catch (error) {
     void error;

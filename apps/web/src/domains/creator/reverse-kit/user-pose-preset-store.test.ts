@@ -1,10 +1,13 @@
-import { describe, expect, it } from "vitest";
+// @vitest-environment jsdom
+
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { createPanelImportRights } from "../panel-detect/panel-import-rights";
 import type { StudioAsyncKeyValueStore } from "../workspace/local-database";
 import {
   REF_POSE_LIMITATION_NOTICE_KO,
   REF_POSE_TTL_MS,
+  USER_POSE_PRESETS_KEY,
   consumeRefPoseOverlay,
   deleteUserPosePreset,
   listUserPosePresets,
@@ -25,17 +28,26 @@ function makeKvStore(): StudioAsyncKeyValueStore {
   };
 }
 
-function makeStorage(): Storage {
-  const map = new Map<string, string>();
+const REF_KEY = `toonstudio:reverse-kit:ref-pose:${SAMPLE_UUID}`;
+
+function overlayInput() {
   return {
-    get length() { return map.size; },
-    clear() { map.clear(); },
-    getItem(k) { return map.get(k) ?? null; },
-    key(i) { return [...map.keys()][i] ?? null; },
-    removeItem(k) { map.delete(k); },
-    setItem(k, v) { map.set(k, v); },
+    name: "주인공 참고",
+    pngDataUrl: VALID_PNG,
+    width: 64,
+    height: 128,
+    contentHash: SAMPLE_HASH,
+    sourceRights: rights(),
+    now: () => 10_000,
+    generateId: () => SAMPLE_UUID,
   };
 }
+
+afterEach(() => {
+  vi.restoreAllMocks();
+  sessionStorage.clear();
+  localStorage.clear();
+});
 
 function rights() {
   return createPanelImportRights({
@@ -77,6 +89,10 @@ describe("user-pose-preset-store", () => {
       now: () => 1_000,
     }, store);
 
+    const catalog = await store.get(USER_POSE_PRESETS_KEY);
+    expect(catalog).toContain(SAMPLE_HASH);
+    expect(catalog).not.toContain("pngDataUrl");
+    expect(catalog).not.toContain("sourceRights");
     expect(saved.cameraFovDeg).toBe(120);
     expect(saved.bodyParams).toEqual({ heightCm: 178 });
     expect(await listUserPosePresets(store)).toHaveLength(1);
@@ -84,62 +100,69 @@ describe("user-pose-preset-store", () => {
     expect(await listUserPosePresets(store)).toHaveLength(0);
   });
 
-  it("?refPose= 핸드오프는 단일 소비되며 5분 TTL 이후 자동 만료된다", () => {
-    const storage = makeStorage();
-    const staged = stageRefPoseOverlay(storage, {
-      name: "주인공 참고",
-      pngDataUrl: VALID_PNG,
-      width: 64,
-      height: 128,
-      contentHash: SAMPLE_HASH,
-      sourceRights: rights(),
-      now: () => 10_000,
-      generateId: () => SAMPLE_UUID,
-    });
+  it("참고 이미지와 권리 기록은 탭에만 두고 URL에는 일회용 ID만 보낸다", () => {
+    const input = overlayInput();
+    const staged = stageRefPoseOverlay(input);
     expect(staged.href).toBe(`/studio/poser?refPose=${SAMPLE_UUID}`);
-    expect(staged.expiresAt).toBe(10_000 + REF_POSE_TTL_MS);
+    expect(REF_POSE_TTL_MS).toBe(300_000);
+    expect(staged.expiresAt).toBe(310_000);
+    expect(sessionStorage.length).toBe(1);
+    expect(sessionStorage.getItem(REF_KEY)).toContain(VALID_PNG);
+    expect(localStorage.length).toBe(0);
 
-    const first = consumeRefPoseOverlay(storage, SAMPLE_UUID, 10_001);
-    expect(first?.name).toBe("주인공 참고");
-    expect(first?.limitationKo).toBe(REF_POSE_LIMITATION_NOTICE_KO);
-    expect(consumeRefPoseOverlay(storage, SAMPLE_UUID, 10_002)).toBeNull();
-
-    // 만료 케이스
-    stageRefPoseOverlay(storage, {
-      name: "만료 테스트",
+    expect(consumeRefPoseOverlay(SAMPLE_UUID, staged.expiresAt - 1)).toMatchObject({
+      name: input.name,
       pngDataUrl: VALID_PNG,
-      width: 64,
-      height: 64,
-      contentHash: SAMPLE_HASH,
-      sourceRights: rights(),
-      now: () => 10_000,
-      generateId: () => SAMPLE_UUID,
+      sourceRights: input.sourceRights,
+      limitationKo: REF_POSE_LIMITATION_NOTICE_KO,
     });
-    expect(consumeRefPoseOverlay(storage, SAMPLE_UUID, 10_000 + REF_POSE_TTL_MS)).toBeNull();
-    expect(storage.length).toBe(0);
+    expect(sessionStorage.getItem(REF_KEY)).toBeNull();
+    expect(consumeRefPoseOverlay(SAMPLE_UUID, staged.expiresAt - 1)).toBeNull();
+    expect(localStorage.length).toBe(0);
   });
 
-  it("권리 미확인·SVG·4096px 초과 참고 오버레이는 거부한다", () => {
-    const storage = makeStorage();
-    expect(() => stageRefPoseOverlay(storage, {
-      name: "미확인",
-      pngDataUrl: VALID_PNG,
-      width: 64,
-      height: 64,
-      contentHash: SAMPLE_HASH,
-      sourceRights: { ...rights(), confirmed: false },
-      generateId: () => SAMPLE_UUID,
-    })).toThrow(/권리/);
+  it("정확히 5분이 지나면 해당 슬롯만 삭제한다", () => {
+    const staged = stageRefPoseOverlay(overlayInput());
+    sessionStorage.setItem("unrelated", "keep");
+    expect(consumeRefPoseOverlay(staged.id, staged.expiresAt)).toBeNull();
+    expect(sessionStorage.getItem(REF_KEY)).toBeNull();
+    expect(sessionStorage.getItem("unrelated")).toBe("keep");
+  });
 
-    expect(() => stageRefPoseOverlay(storage, {
-      name: "과대",
-      pngDataUrl: VALID_PNG,
-      width: 5000,
-      height: 64,
-      contentHash: SAMPLE_HASH,
-      sourceRights: rights(),
-      generateId: () => SAMPLE_UUID,
-    })).toThrow(/4096/);
+  it.each([
+    ["다른 전달 ID", { id: "223e4567-e89b-42d3-a456-426614174000" }],
+    ["연장된 만료 시각", { expiresAt: 310_001 }],
+    ["누락된 권리 기록", { sourceRights: null }],
+    ["철회된 권리 확인", { sourceRights: { ...rights(), confirmed: false } }],
+  ] as const)("잘못된 슬롯(%s)은 표시하지 않고 회수한다", (_, change) => {
+    stageRefPoseOverlay(overlayInput());
+    const raw = sessionStorage.getItem(REF_KEY);
+    if (!raw) throw new Error("참고 이미지가 저장되지 않았어요.");
+    sessionStorage.setItem(REF_KEY, JSON.stringify({ ...JSON.parse(raw), ...change }));
+    expect(consumeRefPoseOverlay(SAMPLE_UUID, 10_001)).toBeNull();
+    expect(sessionStorage.getItem(REF_KEY)).toBeNull();
+  });
+
+  it("세션 저장소가 차단돼도 영구 저장소로 우회하지 않는다", () => {
+    vi.spyOn(window, "sessionStorage", "get").mockImplementation(() => {
+      throw new DOMException("blocked", "SecurityError");
+    });
+    expect(() => stageRefPoseOverlay(overlayInput())).toThrow("blocked");
+    expect(consumeRefPoseOverlay(SAMPLE_UUID, 10_001)).toBeNull();
+    expect(localStorage.length).toBe(0);
+  });
+
+  it("권리 미확인·SVG·4096px 초과 참고 오버레이는 쓰기 전에 거부한다", () => {
+    const input = overlayInput();
+    expect(() => stageRefPoseOverlay({
+      ...input, sourceRights: { ...rights(), confirmed: false },
+    })).toThrow(/권리/);
+    expect(() => stageRefPoseOverlay({
+      ...input, pngDataUrl: "data:image/svg+xml;base64,PHN2Zy8+",
+    })).toThrow(/PNG/);
+    expect(() => stageRefPoseOverlay({ ...input, width: 5000 })).toThrow(/4096/);
+    expect(sessionStorage.length).toBe(0);
+    expect(localStorage.length).toBe(0);
   });
 
   it("extractedPose 메타데이터를 프리셋과 오버레이에 함께 보존하고 정직한 MediaPipe 안내 문구를 제공한다", async () => {
@@ -181,8 +204,7 @@ describe("user-pose-preset-store", () => {
     expect(saved.extractedPose?.handGripId).toBe("sword-hilt");
     expect(saved.extractedPose?.mannequinJoints.leftUpperArm).toEqual([0.3, -0.2, 0.5]);
 
-    const storage = makeStorage();
-    stageRefPoseOverlay(storage, {
+    stageRefPoseOverlay({
       name: "추출 오버레이",
       pngDataUrl: VALID_PNG,
       width: 128,
@@ -193,7 +215,7 @@ describe("user-pose-preset-store", () => {
       now: () => 30_000,
       generateId: () => SAMPLE_UUID,
     });
-    const consumed = consumeRefPoseOverlay(storage, SAMPLE_UUID, 30_100);
+    const consumed = consumeRefPoseOverlay(SAMPLE_UUID, 30_100);
     expect(consumed?.extractedPose?.overallConfidence).toBe(0.84);
     expect(consumed?.extractedPose?.expressionId).toBe("smile");
     expect(consumed?.extractedPose?.lowConfidenceGroups).toEqual(["leftLeg"]);

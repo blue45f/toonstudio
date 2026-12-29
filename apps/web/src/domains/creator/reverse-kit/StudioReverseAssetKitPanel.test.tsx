@@ -401,7 +401,7 @@ describe("StudioReverseAssetKitPanel", () => {
 
     const href = String(onOpenPoserHref.mock.calls[0]?.[0] ?? "");
     const refId = new URLSearchParams(href.split("?")[1]).get("refPose");
-    const payload = consumeRefPoseOverlay(sessionStorage, refId);
+    const payload = consumeRefPoseOverlay(refId);
     expect(payload?.extractedPose?.status).toBe("extracted");
     expect(payload?.extractedPose?.expressionId).toBe("smile");
   });
