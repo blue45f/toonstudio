@@ -218,6 +218,7 @@ export function StudioBg3dEditorSidebar({ h, experienceMode = "pro", onOpenPro =
                   reparentSceneEntity,
                   layerListItems,
                   customModels,
+                  effectivelyVisibleLayerIds: h.effectivelyVisibleLayerIds,
                   canSetStudioBg3dParent,
                   Vec3Field,
                   updateTransform,

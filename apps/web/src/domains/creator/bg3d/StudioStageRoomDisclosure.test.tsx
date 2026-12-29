@@ -1,11 +1,12 @@
 // @vitest-environment jsdom
-import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, renderHook, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { useI18n } from "@/shared/lib/i18n-core";
 import { StudioBg3dProStagingDrawer } from "./StudioBg3dProStagingDrawer";
 import { StudioBg3dSceneAssistantWorkspace } from "./StudioBg3dSceneAssistantWorkspace";
 import { createHost } from "./studio-bg3d-assistant-test-host";
+import { useStageStatus } from "./use-stage-status";
 import { placeStageRoomLayout } from "./studio-stage-room-placement";
 
 vi.mock("./studio-stage-room-placement", () => ({ placeStageRoomLayout: vi.fn() }));
@@ -47,6 +48,40 @@ async function classroom(title = "가구 세트 추가") {
 }
 
 describe("간편·정밀 화면의 가구 세트", () => {
+  it("같은 배치 대상에서 되돌린 안내는 다시 나타나지 않고 같은 문구의 다른 알림은 남긴다", () => {
+    let revision = 2;
+    const target = { host: createHost(), refresh: vi.fn(), sessionKey: "a", readRevision: () => revision };
+    const { result, rerender } = renderHook(() => useStageStatus(target));
+    act(() => result.current.announceRoom("추가했습니다."));
+    revision++;
+    rerender();
+    expect(result.current.message).toBeNull();
+    revision--;
+    rerender();
+    expect(result.current.message).toBeNull();
+    act(() => {
+      result.current.announceRoom("추가했습니다.");
+      result.current.setMessage("추가했습니다.");
+    });
+    revision++;
+    rerender();
+    expect(result.current.message).toBe("추가했습니다.");
+  });
+
+  it("다른 작업의 안내를 배치 이력과 함께 지우지 않는다", () => {
+    const host = createHost();
+    let revision = 1;
+    const { result, rerender } = renderHook(() => useStageStatus({
+      host, refresh: vi.fn(), sessionKey: "room", readRevision: () => revision,
+    }));
+    act(() => result.current.announceRoom("추가했습니다."));
+    expect(result.current.message).toBe("추가했습니다.");
+    act(() => result.current.setMessage("두 사람 시선을 맞췄어요."));
+    revision++;
+    rerender();
+    expect(result.current.message).toBe("두 사람 시선을 맞췄어요.");
+  });
+
   it.each([false, true])("장면에 더하기에서 가구를 놓으면 배역과 카메라를 그대로 두고 배치 단계로 돌아온다 (모바일 %s)", async mobile => {
     vi.stubGlobal("matchMedia", (query: string) => ({
       matches: mobile && query === "(max-width: 1023px)",
@@ -58,8 +93,10 @@ describe("간편·정밀 화면의 가구 세트", () => {
       beginStageImport: vi.fn(), updateCameraLens: vi.fn(),
     });
     const refresh = vi.fn(), professional = vi.fn();
-    render(<StudioBg3dSceneAssistantWorkspace h={host} onOpenProfessional={professional}
-      roomPlacement={{ host, refresh, sessionKey: "cut" }} />);
+    let revision = 2;
+    const view = () => <StudioBg3dSceneAssistantWorkspace h={host} onOpenProfessional={professional}
+      roomPlacement={{ host, refresh, sessionKey: "cut", readRevision: () => revision }} />;
+    const { rerender } = render(view());
     const assistant = screen.getByTestId("studio-bg3d-scene-assistant");
     expect(assistant.dataset.step).toBe("arrange");
     fireEvent.click(screen.getByText("가구·물건 선택"));
@@ -86,6 +123,15 @@ describe("간편·정밀 화면의 가구 세트", () => {
     expect(host.handleInsert).not.toHaveBeenCalled();
     expect(refresh).toHaveBeenCalledOnce();
     expect(professional).not.toHaveBeenCalled();
+    rerender(view());
+    expect(notice.isConnected).toBe(true);
+    // 키보드로 취소한 뒤 다시 실행해도 이전 배치의 알림과 초점을 되살리지 않는다.
+    revision++;
+    rerender(view());
+    expect(notice.isConnected).toBe(false);
+    revision++;
+    rerender(view());
+    expect(screen.queryByText(/장면에 소품 5개를 추가했습니다/)).toBeNull();
   });
 
   it("빈 원고의 소품에서 Esc로 접으면 좌표를 남기고 명시적으로 중단하면 목록을 비운다", async () => {

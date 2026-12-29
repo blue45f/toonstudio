@@ -7,6 +7,7 @@ import { useI18n } from "@/shared/lib/i18n";
 import { activateStudioModalSheet } from "../workspace/useStudioModalSheet";
 import { StudioBg3dProStagingDrawer } from "./StudioBg3dProStagingDrawer";
 import { createStudioBg3dSceneKeyboardHandler } from "./studio-bg3d-scene-keyboard";
+import { StudioStageRoomDisclosure } from "./StudioStageRoomDisclosure";
 import StudioStageRoomLayout from "./StudioStageRoomLayout";
 import { placeStageRoomLayout } from "./studio-stage-room-placement";
 
@@ -28,6 +29,32 @@ function editor() {
 }
 
 describe("연출 도구의 소품 목록", () => {
+  it.each(["정밀", "간편"])("%s 편집에서 접었다 열어도 같은 목록을 유지하고 정밀 편집을 펼칠 때만 전체 행을 쓴다", async mode => {
+    const wide = mode === "정밀";
+    const close = vi.fn();
+    render(<StudioStageRoomDisclosure onStatusMessage={vi.fn()} onClose={wide ? close : undefined} />);
+    const panel = screen.getByTestId("stage-room-layout");
+    const summary = panel.querySelector("summary");
+    if (!summary) throw new Error("배치 도구 제목이 없습니다.");
+    expect(panel.classList.contains("xl:col-span-full")).toBe(false);
+    fireEvent.click(summary);
+    fireEvent.click(await screen.findByTestId("stage-room-preset-classroom"));
+    expect(panel.classList.contains("xl:col-span-full")).toBe(wide);
+    const plan = screen.getByTestId("stage-layout-plan");
+    expect(Boolean(plan.closest('[class~="@container/roomplan"]'))).toBe(wide);
+    const toggle = screen.getByLabelText("칠판 위치 조절");
+    fireEvent.click(toggle);
+    fireEvent.keyDown(toggle, { key: "Escape" });
+    expect(panel.classList.contains("xl:col-span-full")).toBe(false);
+    expect(plan.closest("[hidden]")).toBeTruthy();
+    expect(document.activeElement).toBe(summary);
+    fireEvent.click(summary);
+    await waitFor(() => expect(plan.closest("[hidden]")).toBeNull());
+    expect(panel.classList.contains("xl:col-span-full")).toBe(wide);
+    expect(screen.getByLabelText("칠판 위치 조절").getAttribute("aria-expanded")).toBe("true");
+    expect(close).not.toHaveBeenCalled();
+  });
+
   it("위치를 편집한 뒤 복제한 소품도 함께 추가하며 성공 전에는 목록을 유지한다", async () => {
     const { apply, list, message, place, close, roomPlacement } = editor();
     fireEvent.click(list.getByRole("button", { name: "칠판 위치 조절" }));
@@ -158,6 +185,33 @@ describe("연출 도구의 소품 목록", () => {
     expect(props.map(item => item.position[1])).toEqual([0, 0]);
     expect(props[0].position).not.toEqual(props[1].position);
     expect(props.every(item => !item.tablePosition)).toBe(true);
+  });
+
+  it("디저트 찻상을 처음부터 함께 돌리고, 직접 내려놓은 콘과 의자는 옮기지 않는다", async () => {
+    const { apply, list, place, close } = editor();
+    fireEvent.click(screen.getByTestId("stage-room-preset-dessert_ramen_bar"));
+    fireEvent.click(list.getByLabelText("아이스크림 콘 바닥 스냅"));
+    fireEvent.click(list.getByLabelText("원형 테이블 위치 조절"));
+    expect(list.getByText("상판 소품 연결 해제")).toBeTruthy();
+    fireEvent.change(list.getByLabelText("원형 테이블 X 좌우"), { target: { value: "1.5" } });
+    fireEvent.click(list.getByLabelText("원형 테이블 오른쪽으로 15도"));
+    place.mockResolvedValueOnce(true);
+    fireEvent.click(apply);
+    await waitFor(() => expect(close).toHaveBeenCalledOnce());
+    const [, [table, tea, cup, cone, chair], , , autoArrange] = place.mock.calls[0];
+    expect(autoArrange).toBe(false);
+    expect(table.position).toEqual([1.5, 0, 0]);
+    const yaw = Math.PI / 12;
+    for (const prop of [tea, cup]) {
+      expect(prop.tablePosition).toEqual(table.position);
+      expect(prop.rotation[1]).toBeCloseTo(yaw);
+    }
+    expect(cup.position[0]).toBeCloseTo(1.5 + .22 * Math.cos(yaw) + .14 * Math.sin(yaw), 5);
+    expect(cup.position[1]).toBeCloseTo(.74767, 5);
+    expect(tea.position[1]).toBeCloseTo(.75125, 5);
+    expect(cone.position).toEqual([-.22, 0, .14]);
+    expect(cone.tablePosition).toBeUndefined();
+    expect(chair.position).toEqual([0, 0, -.76]);
   });
 
   it("자동으로 올린 머그컵을 카페 테이블과 함께 옮기고 돌린 다음 장면에 전달한다", async () => {

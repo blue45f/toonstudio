@@ -143,6 +143,14 @@ import type { useStudioStageFramingPreviews } from "./useStudioStageFramingPrevi
 
 type StateSetter<T> = Dispatch<SetStateAction<T>>;
 
+export interface StudioBg3dImmediateHistoryOptions {
+  readonly preserveBeforeCamera?: boolean;
+  readonly commandId?: string;
+  readonly label?: string;
+  readonly source?: "canvas" | "inspector" | "keyboard" | "menu" | "palette" | "system";
+  readonly selectionAfter?: ReadonlySet<string>;
+}
+
 export type StudioBg3dTemplateSource = BgSceneTemplate | Bg3dTemplateLibraryEntry;
 
 export interface StudioBg3dTemplateInstanceSummary {
@@ -175,7 +183,7 @@ export interface StudioBg3dTemplateOrganizerHost {
   readonly commitImmediateHistoryTransition: (
     primitives: readonly BgPrimitive[], customModels: readonly BgCustomModelInstance[], document: StudioBg3dSceneDocument,
     before?: StudioBg3dHistorySnapshot,
-    options?: { readonly preserveBeforeCamera?: boolean; readonly commandId?: string; readonly label?: string; readonly source?: "canvas" | "inspector" | "keyboard" | "menu" | "palette" | "system" },
+    options?: StudioBg3dImmediateHistoryOptions,
   ) => void;
   readonly replaceCanonicalDocumentState: StudioBg3dCanonicalDocumentState["replaceCanonicalDocumentState"];
   readonly commitSceneEntityRemoval: (plan: Extract<ReturnType<typeof planStudioBg3dSceneEntityRemoval>, { ok: true }>) => void;
@@ -534,7 +542,7 @@ export type StudioBg3dEditorHostBag = StudioBg3dEditorPropFields & Omit<StudioBg
   commitImmediateHistoryTransition: (
     primitives: readonly BgPrimitive[], customModels: readonly BgCustomModelInstance[], document: StudioBg3dSceneDocument,
     before?: StudioBg3dHistorySnapshot,
-    options?: { readonly preserveBeforeCamera?: boolean; readonly commandId?: string; readonly label?: string; readonly source?: "canvas" | "inspector" | "keyboard" | "menu" | "palette" | "system" },
+    options?: StudioBg3dImmediateHistoryOptions,
   ) => void;
   recordSharedPlacementHistory: (change: StudioBg3dSharedPlacementChange) => boolean;
   doUndo: () => void; doRedo: () => void; canAdmitSceneNodes: (additionalNodeCount: number) => boolean;

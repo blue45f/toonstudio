@@ -435,6 +435,7 @@ function EditorDialog({ h, children, navigate }: StudioBg3dEditorModalProps & {
     h.operation, h.cutWorkId, h.recoveryScope?.pageId, h.recoveryScope?.elementId, h.cutCopy?.source.bundleId, h.cutCopy?.frameId]);
   const roomPlacement = open && h.importMarketplaceModelFiles && h.beginStageImport ? {
     host: h, refresh: refreshViewport, ready: stageImportReady,
+    readRevision: () => h.historyCommandTimelineRef?.current?.revision,
     sessionKey: JSON.stringify([targetKey, h.cutDocumentKey, h.modalAssetSessionRef?.current?.epoch]),
   } : undefined;
   // 간편 화면과 좁은 정밀 화면에서는 준비가 끝나면 엔진 이름을 접고, 오류·저화질 안내는 유지한다.

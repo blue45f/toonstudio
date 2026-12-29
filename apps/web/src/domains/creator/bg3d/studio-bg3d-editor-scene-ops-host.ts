@@ -1,5 +1,6 @@
 "use no memo";
-import type { StudioBg3dEditorHostBag, StudioBg3dTemplateSource } from "./studio-bg3d-editor-host-bag";
+import type { StudioBg3dEditorHostBag, StudioBg3dImmediateHistoryOptions, StudioBg3dTemplateSource } from "./studio-bg3d-editor-host-bag";
+import { rememberHistorySelection, restoreHistorySelection } from "./studio-bg3d-history-selection";
 import type { StudioBg3dTemplateOrganizerCommand } from "./studio-bg3d-template-organizer-runtime";
 // 렌더마다 같은 호스트 객체에 새 상태를 채운다. 참조를 기준으로 캐시하면 탭 전환이 화면에 반영되지 않는다.
 import { persistTemporaryStudioModels, SESSION_MODEL_STORAGE_NOTICE } from "./studio-bg3d-session-model-storage";
@@ -147,12 +148,7 @@ export function attachStudioBg3dEditorSceneOpsHost(h: StudioBg3dEditorHostBag) {
     nextCustomModels: readonly BgCustomModelInstance[],
     nextDocument: StudioBg3dSceneDocument,
     beforeOverride?: StudioBg3dHistorySnapshot,
-    options: {
-      readonly preserveBeforeCamera?: boolean;
-      readonly commandId?: string;
-      readonly label?: string;
-      readonly source?: "canvas" | "inspector" | "keyboard" | "menu" | "palette" | "system";
-    } = {},
+    options: StudioBg3dImmediateHistoryOptions = {},
   ): void {
     if (!historyRef && !historyCommandTimelineRef) return;
     const liveView = viewportApiRef.current?.readView() ?? sceneBaseDocument.camera;
@@ -176,6 +172,7 @@ export function attachStudioBg3dEditorSceneOpsHost(h: StudioBg3dEditorHostBag) {
         ? nextDocument
         : studioBg3dHistoryDocumentAtView(nextDocument, liveView),
     });
+    rememberHistorySelection(after, h, options.selectionAfter);
     const receipt = commitStudioBg3dHistoryTransition(commandHistoryRefs, {
       before,
       after,
@@ -269,6 +266,7 @@ export function attachStudioBg3dEditorSceneOpsHost(h: StudioBg3dEditorHostBag) {
       customModels: nextCustomModels,
       document: snap.document,
     });
+    restoreHistorySelection(h, direction, snap);
     applyOrDeferStudioBg3dHistoryCamera(
       viewportApiRef.current,
       pendingInitialCameraRef,
@@ -488,6 +486,7 @@ export function attachStudioBg3dEditorSceneOpsHost(h: StudioBg3dEditorHostBag) {
     }
     const before = createStudioBg3dHistorySnapshot(live);
     const after = createStudioBg3dHistorySnapshot(plan.snapshot);
+    if (ids === h.selectedIds) rememberHistorySelection(after, h, new Set());
     const committed = commitGradeRoutedHistoryTransition({
       grade,
       refs: commandHistoryRefs,

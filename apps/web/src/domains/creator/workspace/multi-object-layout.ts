@@ -5,9 +5,9 @@ import {
   findStudioRoomTabletop,
   planStudioRoomCatalogProp,
   planStudioRoomTableRemoval,
-  studioRoomTabletopPose,
   type StudioRoomTabletopLink,
 } from "./studio-room-object-spacing";
+import { StudioRoomTabletopContacts } from "./studio-room-tabletop-contacts";
 
 /** 여러 소품을 추가하기 전에 목록에서 위치와 방향을 조절한다. */
 export interface Studio3DObjectInstance {
@@ -28,7 +28,7 @@ export interface StudioRoomPlacementObject extends Studio3DObjectInstance {
 export interface StudioRoomLayoutPreset {
   readonly id: string;
   readonly label: string;
-  /** 실측한 원형 상판의 바닥 높이만 공유할 카탈로그 항목. 목록에서는 서로 독립적으로 편집한다. */
+  /** 실측한 받침과 그 위의 소품이다. 배치 목록에서 연결하면 받침의 이동과 회전을 함께 적용한다. */
   readonly tabletop?: { readonly table: string; readonly props: readonly string[] };
   readonly objects: readonly Omit<Studio3DObjectInstance, "id">[];
 }
@@ -551,6 +551,7 @@ export const STUDIO_SCENE_PROP_LAYOUT_PRESETS: readonly StudioRoomLayoutPreset[]
   },
   {
     id: "polyhaven_vintage_living",
+    tabletop: { table: "ph_vintage_cabinet", props: ["ph_antique_ceramic_vase_01"] },
     label: "Poly Haven 2K PBR 빈티지 응접실·서재 (중국풍 소파 + 장식 수납장 + 대형 괘종시계 + 샹들리에 + 도자기 화병 + 명화 액자)",
     objects: [
       { modelUrl: "/assets/studio/cc0-20260906/assets/polyhaven-chinese-sofa/chinese_sofa.glb", name: "중국풍 목제 소파", position: [0, 0, -1.6], rotation: [0, 0, 0], scale: [1, 1, 1], visible: true },
@@ -563,6 +564,7 @@ export const STUDIO_SCENE_PROP_LAYOUT_PRESETS: readonly StudioRoomLayoutPreset[]
   },
   {
     id: "polyhaven_gothic_bedroom",
+    tabletop: { table: "ph_classic_nightstand", props: ["ph_desk_lamp_arm", "ph_brass_vase_03"] },
     label: "Poly Haven 2K PBR 고딕 침실·회랑 (고딕 침대 + 클래식 협탁 + 바로크 거울 + 관절 작업등 + 황동 화병)",
     objects: [
       { modelUrl: "/assets/studio/cc0-20260906/assets/polyhaven-gothicbed-01/GothicBed_01.glb", name: "고딕 장식 침대", position: [0, 0, -2.0], rotation: [0, 0, 0], scale: [1, 1, 1], visible: true },
@@ -660,8 +662,7 @@ export function listStudio3DPropCatalogByCategory(
 
 export class StudioMultiObjectLayoutManager {
   private readonly instances = new Map<string, Studio3DObjectInstance>();
-  private readonly tabletopLinks = new Map<string, StudioRoomTabletopLink>();
-  private readonly presetContacts = new Map<string, { table: Studio3DObjectInstance; prop: Studio3DObjectInstance }>();
+  private readonly tabletops = new StudioRoomTabletopContacts(this.instances);
 
   public addObject(item: Omit<Studio3DObjectInstance, "id">): Studio3DObjectInstance {
     const id = `obj_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`;
@@ -683,49 +684,30 @@ export class StudioMultiObjectLayoutManager {
     const item = planStudioRoomCatalogProp(entry, this.getAllObjects(), value => { link = value; });
     if (!item) return null;
     const added = this.addObject(item);
-    if (link) this.tabletopLinks.set(added.id, link);
+    if (link) this.tabletops.attach(added.id, link);
     return added;
   }
 
   public hasTabletopProps(tableId: string): boolean {
-    return [...this.tabletopLinks.values()].some(link => link.tableId === tableId);
+    return this.tabletops.hasLinkedProps(tableId);
   }
 
   public releaseTabletopProps(tableId: string): void {
-    for (const [id, link] of this.tabletopLinks) {
-      if (link.tableId === tableId) this.tabletopLinks.delete(id);
-    }
-  }
-
-  private applyTransform(updated: Studio3DObjectInstance): Studio3DObjectInstance | null {
-    // 소품이 조절 범위를 벗어날 때는 받침만 움직이거나 일부만 따라가는 일이 없도록 한다.
-    const following: Studio3DObjectInstance[] = [];
-    for (const [id, link] of this.tabletopLinks) {
-      if (link.tableId !== updated.id) continue;
-      const prop = this.instances.get(id);
-      const pose = studioRoomTabletopPose(updated, link);
-      if (!prop || !pose) return null;
-      following.push({ ...prop, ...pose });
-    }
-    this.tabletopLinks.delete(updated.id);
-    this.instances.set(updated.id, updated);
-    for (const prop of following) this.instances.set(prop.id, prop);
-    return updated;
+    this.tabletops.release(tableId);
   }
 
   public updateTransform(id: string, position: Studio3DObjectInstance["position"], yawRadians: number): Studio3DObjectInstance | null {
     const existing = this.instances.get(id);
     if (!existing || !position.every(Number.isFinite) || !Number.isFinite(yawRadians)) return null;
     if (existing.rotation[1] === yawRadians && position.every((value, index) => value === existing.position[index])) return existing;
-    return this.applyTransform({ ...existing, position, rotation: [0, yawRadians, 0] });
+    return this.tabletops.move({ ...existing, position, rotation: [0, yawRadians, 0] });
   }
 
   public removeObject(id: string): boolean {
-    const dropped = planStudioRoomTableRemoval(this.getAllObjects(), id, prop => this.supportFor(prop.id)?.id === id);
+    const dropped = planStudioRoomTableRemoval(this.getAllObjects(), id, prop => this.tabletops.supportFor(prop.id)?.table.id === id);
     if (!dropped) return false;
     for (const prop of dropped) this.instances.set(prop.id, prop);
-    this.tabletopLinks.delete(id);
-    this.releaseTabletopProps(id);
+    this.tabletops.remove(id);
     return this.instances.delete(id);
   }
 
@@ -734,14 +716,13 @@ export class StudioMultiObjectLayoutManager {
     if (!existing) return null;
     const copy = { ...existing, name: `${existing.name} (복사본)` };
     const objects = this.getAllObjects();
-    const table = this.supportFor(id);
-    if (table) {
+    const support = this.tabletops.supportFor(id);
+    if (support) {
       // 받침에 얹힌 소품은 같은 상판 안에서만 복제하고 회전은 받침 기준으로 한 번만 적용한다.
-      const yaw = this.tabletopLinks.get(id)?.yaw ?? copy.rotation[1] - table.rotation[1];
-      const fit = findStudioRoomTabletop({ ...copy, rotation: [0, yaw, 0] }, objects, table.id);
+      const fit = findStudioRoomTabletop({ ...copy, rotation: [0, support.yaw, 0] }, objects, support.table.id);
       if (!fit) return null;
       const added = this.addObject({ ...copy, ...fit.pose });
-      this.tabletopLinks.set(added.id, fit.link);
+      this.tabletops.attach(added.id, fit.link);
       return added;
     }
     const position = findStudioRoomObjectPosition(existing, objects);
@@ -752,7 +733,7 @@ export class StudioMultiObjectLayoutManager {
     const existing = this.instances.get(id);
     if (!existing) return null;
 
-    return this.applyTransform({
+    return this.tabletops.move({
       ...existing,
       position: [existing.position[0], 0, existing.position[2]],
     });
@@ -762,26 +743,16 @@ export class StudioMultiObjectLayoutManager {
     return Array.from(this.instances.values());
   }
 
-  private supportFor(id: string) {
-    const link = this.tabletopLinks.get(id);
-    if (link) return this.instances.get(link.tableId);
-    const preset = this.presetContacts.get(id);
-    const inPlace = (item: Studio3DObjectInstance) =>
-      item.position.every((value, axis) => this.instances.get(item.id)?.position[axis] === value);
-    return preset && inPlace(preset.table) && inPlace(preset.prop) ? this.instances.get(preset.table.id) : undefined;
-  }
-
   public getPlacementObjects(): readonly StudioRoomPlacementObject[] {
     return this.getAllObjects().map(item => {
-      const table = this.supportFor(item.id);
+      const table = this.tabletops.supportFor(item.id)?.table;
       return table ? { ...item, tablePosition: table.position } : item;
     });
   }
 
-  public loadPreset(presetId: string): readonly Studio3DObjectInstance[] {
+  public loadPreset(presetId: string, options?: { readonly linkTabletop: boolean }): readonly Studio3DObjectInstance[] {
     this.instances.clear();
-    this.tabletopLinks.clear();
-    this.presetContacts.clear();
+    this.tabletops.clear();
     const preset = ALL_LAYOUT_PRESETS_BY_ID.get(presetId);
     if (!preset) return [];
     const items = preset.objects.map(obj => this.addObject(obj));
@@ -790,8 +761,9 @@ export class StudioMultiObjectLayoutManager {
     const table = catalogItem(preset.tabletop.table);
     for (const id of preset.tabletop.props) {
       const prop = catalogItem(id);
-      if (table && prop) this.presetContacts.set(prop.id, { table, prop });
+      if (table && prop) this.tabletops.remember(table, prop);
     }
+    if (options?.linkTabletop && table) this.tabletops.linkTabletop(table.id);
     return items;
   }
 }

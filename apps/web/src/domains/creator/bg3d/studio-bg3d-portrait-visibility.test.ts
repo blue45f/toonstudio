@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { VRMLoaderPlugin, VRM } from "@pixiv/three-vrm";
 import {
-  BackSide, BoxGeometry, BufferAttribute, BufferGeometry, Group, Mesh, MeshBasicMaterial, PerspectiveCamera,
+  BackSide, Box3, BoxGeometry, BufferAttribute, BufferGeometry, Group, Matrix4, Mesh, MeshBasicMaterial, PerspectiveCamera,
   PlaneGeometry, Raycaster, Scene, Vector3, type Object3D,
 } from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
@@ -19,9 +19,11 @@ import { rememberStagePortraitRig } from "./studio-bg3d-portrait-framing";
 import { stagePortraitVisibility } from "./studio-bg3d-portrait-visibility";
 import { createDefaultStudioBg3dSceneDocument, type StudioBg3dCameraSettings } from "./studio-bg3d-scene-document";
 import { registerStudioSixPassActor } from "./studio-bg3d-six-pass-cast";
+import { createStudioBg3dThreeStaticInstanceBatch } from "./studio-bg3d-three-instancing";
 import { measureStudioBg3dVrmSoles } from "./studio-bg3d-vrm-sole";
 import { getStageLocationMarks } from "./studio-stage-actor-marks";
 import type { StageDialogueActor } from "./studio-stage-dialogue-pair";
+import { registerStudioStageFramingBatch } from "./studio-stage-instanced-framing";
 
 const camera: StudioBg3dCameraSettings = {
   ...createDefaultStudioBg3dSceneDocument().camera,
@@ -52,6 +54,160 @@ function fixture() {
   });
   return { host, subject, actor, objects, alternative };
 }
+
+describe("손에 든 소품 쪽으로 고개를 돌린 인물의 구도", () => {
+  function heldFixture() {
+    const scene = fixture();
+    const local = new Box3(new Vector3(0.54, 1.44, 0.7), new Vector3(0.66, 1.56, 0.89));
+    const held = {
+      eyes: new Vector3(...scene.subject.anchors.eyes).toArray(), front: new Vector3(0.6, 0, 0.8),
+      bounds: scene.subject.bounds, yaw: 0,
+      props: [{ local, inverse: new Matrix4(), bounds: { min: local.min.toArray(), max: local.max.toArray() } }],
+    };
+    const read = (view = camera) => stagePortraitVisibility(
+      scene.host, scene.actor, scene.subject, view, scene.alternative, "hands", held,
+    );
+    return { ...scene, local, read, held, front: held.front };
+  }
+
+  it("세 기둥이 한 묶음이어도 얼굴과 손을 맞추고 시야에 들어온 기둥만 한 번 펼쳐 검사한다", () => {
+    const { host, actor, subject, objects, alternative, held, local, read: alone } = heldFixture();
+    const models = [4, 8, 12].map((x, i) => ({
+      id: "post-" + i, modelId: "post", position: [x, 1.5, 1.3] as const,
+      rotation: [0, 0, 0] as const, scale: [1, 1, 1] as const,
+    }));
+    const post = new Mesh(new BoxGeometry(0.14, 3, 0.02), new MeshBasicMaterial());
+    const batch = createStudioBg3dThreeStaticInstanceBatch(new Group().add(post), models);
+    if (!batch.ok) throw new Error(batch.code);
+    const parent = new Group().add(batch.root);
+    const scene = new Scene().add(parent);
+    const primitiveObjectsRef = { current: objects };
+    const unregister = registerStudioStageFramingBatch(primitiveObjectsRef, batch, models);
+    const ids = [actor.id, ...models.map(model => model.id)];
+    const read = (patch: Partial<StageCameraHost> = {}) => stagePortraitVisibility({
+      ...host, primitiveObjectsRef, customModels: models, readyCloneIds: new Set(ids), ...patch,
+    }, actor, subject, camera, alternative, "hands", held);
+    const matrices = vi.spyOn(batch.meshes[0], "getMatrixAt");
+    const disposed = vi.spyOn(post.geometry, "dispose");
+    try {
+      const free = read();
+      expect(free).toEqual(alone());
+      expect(free.status).toBe("adjusted");
+      expect(matrices.mock.calls.map(([index]) => index)).toEqual([0, 1, 2]);
+
+      // 첫 기둥은 정면을, 소품은 오른쪽 대안을 가려야 한다.
+      matrices.mockClear();
+      parent.position.x = -4;
+      local.set(new Vector3(0.1, 1.44, 0.65), new Vector3(0.19, 1.56, 0.75));
+      const turn = read();
+      expect(turn.status).toBe("adjusted");
+      expect(turn.camera.position[0]).toBeLessThan(0);
+      expect(matrices.mock.calls.map(([index]) => index)).toEqual([0, 1, 2, 0]);
+      parent.position.z = -1.3;
+      expect(read()).toEqual({ status: "overlap", camera });
+      batch.meshes[0].layers.set(2);
+      expect(read()).toEqual(alone());
+      batch.meshes[0].layers.set(0);
+
+      const otherIds = new Set(ids.filter(id => id !== models[0].id));
+      expect(read({ effectivelyVisibleLayerIds: otherIds, readyCloneIds: otherIds })).toEqual(alone());
+      const unknown = { status: "unknown", camera };
+      expect(read({ readyCloneIds: otherIds })).toEqual(unknown);
+      expect(read({ failedCloneIds: new Set([models[0].id]) })).toEqual(unknown);
+      expect(read({ customModels: models.map(model => ({ ...model, modelId: "changed" })) })).toEqual(unknown);
+      scene.remove(parent);
+      expect(read()).toEqual(unknown);
+      expect([...objects.keys()]).toEqual([actor.id]);
+      expect(batch.root.children).toEqual(batch.meshes);
+      expect(disposed).not.toHaveBeenCalled();
+    } finally {
+      matrices.mockRestore();
+      disposed.mockRestore();
+      unregister();
+      batch.dispose();
+      post.geometry.dispose();
+      post.material.dispose();
+    }
+  });
+
+  it("눈을 덮는 방향은 건너뛰고 휴대폰과 얼굴을 함께 볼 수 있는 각도를 고른다", () => {
+    const { read, local } = heldFixture();
+    const open = read();
+    expect(open.status).toBe("adjusted");
+    expect(open.camera.position[0]).toBeGreaterThan(0);
+    local.set(new Vector3(0.3, 1.44, 0.52), new Vector3(0.5, 1.56, 0.76));
+    const next = read();
+    expect(next.status).toBe("adjusted");
+    expect(next.camera.position[0]).toBeGreaterThan(0);
+    expect(next.camera.position[0]).toBeLessThan(open.camera.position[0]);
+  });
+
+  it("정면의 기둥을 피한 첫 각도에서 휴대폰이 눈을 덮으면 반대편으로 담는다", () => {
+    const { read, local, objects, alternative } = heldFixture();
+    const post = new Mesh(new BoxGeometry(0.14, 3, 0.02));
+    post.position.set(0, 1.5, 1.3);
+    objects.set("post", post);
+    // +12°에서 눈 중앙을 향한 광선은 z=0.7m에서 x=0.149m를 지난다.
+    local.set(new Vector3(0.1, 1.44, 0.65), new Vector3(0.19, 1.56, 0.75));
+    const shot = read();
+    expect(shot.status).toBe("adjusted");
+    expect(shot.camera.position[0]).toBeLessThan(0);
+    expect(alternative.mock.calls.flat()).toEqual([12, -12]);
+  });
+
+  it("시선과 일치하는 정면에 소품이 있으면 조금만 비켜 담고 다시 맞춰도 더 돌리지 않는다", () => {
+    const { read, local, front, alternative } = heldFixture();
+    front.set(0, 0, 1);
+    local.set(new Vector3(-0.04, 1.44, 0.65), new Vector3(0.04, 1.56, 0.75));
+    const shot = read();
+    expect(shot.status).toBe("adjusted");
+    expect(read(shot.camera)).toEqual({ status: "clear", camera: shot.camera });
+    expect(alternative.mock.calls.flat()).toEqual([12]);
+    front.set(-0.12, 0, 1).normalize();
+    expect(read().camera.position[0]).toBeLessThan(0);
+  });
+
+  it("눈과 소품을 함께 보여 줄 각도가 없으면 원래 구도에서 가림을 알린다", () => {
+    const { read, local, front, objects } = heldFixture();
+    front.set(0, 0, 1);
+    local.set(new Vector3(-0.3, 1.44, 0.65), new Vector3(0.3, 1.56, 0.75));
+    expect(read()).toEqual({ status: "blocked", camera });
+    // 오른쪽은 소품, 정면과 왼쪽은 벽에 가린다.
+    local.set(new Vector3(0.1, 1.44, 0.65), new Vector3(0.55, 1.56, 0.75));
+    const wall = new Mesh(new BoxGeometry(2.2, 3, 0.02));
+    wall.position.set(-1, 1.5, 1.3);
+    objects.set("wall", wall);
+    expect(read()).toEqual({ status: "blocked", camera });
+  });
+
+  it("고개를 따라갔을 때만 배경 벽이 가리면 원래 시점을 유지하고 실제 겹침은 그대로 알린다", () => {
+    const { read, objects, alternative } = heldFixture();
+    const wall = new Mesh(new BoxGeometry(2, 3, 0.02));
+    wall.position.set(1.05, 1.5, 1.3);
+    objects.set("wall", wall);
+    expect(read()).toEqual({ status: "clear", camera });
+    expect(alternative).toHaveBeenCalled();
+    wall.position.set(0, 1.5, 0);
+    expect(read()).toEqual({ status: "overlap", camera });
+  });
+
+  it("평행·수직선 고정·기울인 구도 또는 수동 측면에서는 같은 방향으로만 담는다", () => {
+    const { read, alternative, objects, local } = heldFixture();
+    const views: StudioBg3dCameraSettings[] = [
+      { ...camera, projection: "orthographic" }, { ...camera, twoPointLocked: true },
+      { ...camera, up: [0.1, Math.sqrt(0.99), 0] }, { ...camera, position: [-3, 1.5, 0] },
+    ];
+    for (const view of views) expect(read(view)).toEqual({ status: "clear", camera: view });
+    local.set(new Vector3(-0.04, 1.44, 0.65), new Vector3(0.04, 1.56, 0.75));
+    for (const view of views.slice(0, 3)) expect(read(view)).toEqual({ status: "blocked", camera: view });
+    local.translate(new Vector3(0.5, 0, 0));
+    const walls = new Mesh(new BoxGeometry(1, 2, 1));
+    walls.position.set(0, 1.5, 0);
+    objects.set("walls", walls);
+    for (const view of views) expect(read(view)).toEqual({ status: "blocked", camera: view });
+    expect(alternative).not.toHaveBeenCalled();
+  });
+});
 
 describe("한 사람을 담을 때 배경 가림과 실제 겹침 구분", () => {
   it("두 눈 가운데만 스치는 가느다란 선과 옷, 의자, 손에 붙인 소품은 원래 구도를 바꾸지 않는다", () => {

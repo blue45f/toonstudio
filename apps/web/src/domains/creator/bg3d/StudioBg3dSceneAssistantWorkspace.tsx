@@ -62,6 +62,7 @@ import { StudioStageCastShelf } from "./StudioStageCastShelf";
 import { StudioWebtoonStageLibrary } from "./StudioWebtoonStageLibrary";
 import { StudioStageAssistantLibrary } from "./StudioStageAssistantLibrary";
 import { StudioStageRoomDisclosure, StudioStageRoomNotice } from "./StudioStageRoomDisclosure";
+import { useStageStatus } from "./use-stage-status";
 import type { StageRoomTarget } from "./StudioStageRoomLayout";
 import { StudioStagePrivateAssets } from "./StudioStagePrivateAssets";
 import type { AddStudioStageModels } from "./StudioStageCatalogPlacement";
@@ -254,7 +255,7 @@ export function StudioBg3dSceneAssistantWorkspace({
   const framingSelection = useStageFramingSelection(h);
   const [preparingModel, setPreparingModel] = useState<string | null>(null);
   const [placingRoom, setPlacingRoom] = useState(false);
-  const [roomMessage, setRoomMessage] = useState("");
+  const { message: roomMessage, setMessage: setRoomMessage, announceRoom } = useStageStatus(roomPlacement);
   const [, refreshMutableHost] = useReducer((revision: number) => revision + 1, 0);
   const incomingModel = Boolean(useContext(StudioGeneratedModelContext)?.incoming) || pendingPose;
   const startWithCast = startsWithLinkedCast(h);
@@ -335,14 +336,14 @@ export function StudioBg3dSceneAssistantWorkspace({
   const { scope } = framingSelection;
   useLayoutEffect(() => {
     setPlacementError(null);
-    if (!modalOpen || step !== "arrange") setRoomMessage("");
+    if (!modalOpen || step !== "arrange") setRoomMessage(null);
     return () => {
       const request = placementRequest.current;
       placementRequest.current = null;
       foldedInsert.current = null;
       if (request) { request.cancel?.(); setPreparingModel(null); }
     };
-  }, [modalOpen, step, goal, scope]);
+  }, [modalOpen, step, goal, scope, setRoomMessage]);
   // 접은 채 적용한 요청만 처리한다. 시트가 비율 선택란을 복원한 뒤 오류에 초점을 둔다.
   useLayoutEffect(() => {
     const request = foldedInsert.current;
@@ -522,7 +523,7 @@ export function StudioBg3dSceneAssistantWorkspace({
         roomPicker={modalOpen && goal === "props" && roomPlacement && !placementActive ? (
           <StudioStageRoomDisclosure key={JSON.stringify([scope, roomPlacement.sessionKey])} roomPlacement={roomPlacement} busy={busy && !placingRoom}
             onOpen={() => setSheetState("full")} onPendingChange={setPlacingRoom}
-            onStatusMessage={message => { setRoomMessage(message); setStep("arrange"); setSheetState("half"); }} />
+            onStatusMessage={message => { announceRoom(message); setStep("arrange"); setSheetState("half"); }} />
         ) : null}
         onAddModels={(label, models, isCurrent) => spawnCast(label, () => isCurrent
           ? importStageActors(h, models, undefined, isCurrent) : importStageActors(h, models),
