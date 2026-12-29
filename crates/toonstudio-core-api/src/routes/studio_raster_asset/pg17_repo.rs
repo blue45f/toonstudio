@@ -5,7 +5,7 @@ use deadpool_postgres::Transaction;
 use serde_json::{json, Value};
 use tokio_postgres::{IsolationLevel, Row};
 
-use crate::pg_rw::creator::bg3d_bundles_auth::authorize_bg3d_tx;
+use crate::pg_rw::creator::bg3d_bundles_auth::{authorize_bg3d_tx, lock_scoped_work_tx};
 use crate::pg_rw::creator::LOCK_ACTIVE_USER_FOR_SHARE_SQL;
 use crate::pg_rw::membership_operations::{enforce_owner_upload_quota_tx, UploadQuotaViolation};
 use crate::pg_rw::studio_live::{
@@ -658,9 +658,9 @@ pub fn delete_unreferenced_raster_asset(
             acquire_work_lock(&tx, ADVISORY_LOCK_CRDT_SQL, &receipt.work_id, UNAVAILABLE_MSG)
                 .await?;
             lock_actor_for_share_tx(&tx, &actor).await.map_err(encode_tx_err)?;
-            require_access_tx(&tx, &actor, &receipt.work_id, AccessOp::Edit, true)
-                .await
-                .map_err(encode_tx_err)?;
+            // 보상 삭제는 일반 편집이 아니다. 활성 원고 접근과 업로더의 정확한 영수증으로만 허용하고,
+            // 같은 원고 잠금 아래 CRDT 참조를 확인한다. 새 편집 권한이나 다른 업로더 삭제 권한은 부여하지 않는다.
+            lock_scoped_work_tx(&tx, &actor, &receipt.work_id, true).await?;
 
             let existing = match tx
                 .query_opt(

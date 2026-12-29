@@ -568,6 +568,17 @@ fn cleanup_rules_quotas_acl_fail_closed_503_and_sql_hygiene() {
     ));
     assert_eq!(plan_orphan_cleanup(Some(&cand), "u1", &receipt, false), Ok(true));
 
+    // 제한 편집자는 원래 업로드의 보상 정리만 할 수 있고 일반 편집 권한은 그대로 없다.
+    for role in ["viewer", "commenter"] {
+        assert_eq!(resolve_access("u1", "owner", Some("u1"), Some(role), Some("active")), (true, false));
+        assert_eq!(plan_orphan_cleanup(Some(&cand), "u1", &receipt, false), Ok(true));
+    }
+    let source = include_str!("pg17_repo.rs");
+    let cleanup = source.split("pub fn delete_unreferenced_raster_asset(").nth(1).unwrap();
+    assert!(cleanup.contains("lock_scoped_work_tx(&tx, &actor, &receipt.work_id, true)"));
+    assert!(cleanup.contains("plan_orphan_cleanup(existing.as_ref(), &actor, &receipt, durably_referenced)"));
+    assert!(cleanup.contains("DELETE_RASTER_ASSET_EXACT_SQL"));
+
     // Fail-closed 503 when PG17 pool is absent.
     let state = mk_state(Some(STUDIO_RASTER_ASSET_ADMISSION_OPT_IN_TOKEN));
     let png = valid_rgba_png(2, 2);
