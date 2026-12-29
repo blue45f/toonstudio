@@ -5,29 +5,46 @@
 //! - 5개 예약 래스터 루트(`studio-raster-surfaces`, `studio-raster-operations`,
 //!   `studio-raster-undo-operations`, `studio-raster-undo-acks`, `studio-raster-checkpoints`)의
 //!   단조 증가(`preservesStudioCrdtRasterRoots`) 및 후보 충돌 감지(`conflictsWithStudioCrdtRasterRootSnapshot`).
-//! - [`super::pg17_crdt_raster_schema`]를 통한 정규 JSON/스키마 검증 및 `parseStudioCrdtDeletionTarget` 재수출.
+//! - [`super::pg17_crdt_raster_schema`] 및 [`checkpoint`]를 통한 정규 JSON/스키마·체크포인트 봉인 집합·
+//!   `tileManifestSha256` 검증과 `parseStudioCrdtDeletionTarget` 재수출.
 //! - 신규 래스터 이벤트(`operation`, `undo-operation`, `undo-acknowledgement`)의
-//!   `actorId == actor_user_id`(`Forbidden`) 및 Lamport clock 증가 상한(`durableMax + N`, `InvalidPayload`) 검증.
-//!
-//! ## 후속 슬라이스 (`target`)
-//! - `studio-raster-checkpoints`의 `createStudioRasterCompactionCheckpoint` 봉인 집합 및
-//!   `assertStudioCrdtRasterAppendedEventsAfterCheckpointHorizon` 검증.
-//! - 전체 `hasValidStudioCrdtRootSchema` 및 `studioCrdtDeletionTargetExists`.
+//!   `actorId == actor_user_id`(`Forbidden`), Lamport clock 증가 상한(`durableMax + N`, `InvalidPayload`),
+//!   체크포인트 horizon 경계 강제, 잠긴 레이어 그룹 쓰기 차단, 신규 자산 참조 추출.
+//! - [`coordinator`]를 통한 이벤트 기반 래스터 체크포인트 플래너 및 스케줄러.
+
+#[path = "pg17_crdt_raster_checkpoint.rs"]
+pub(crate) mod checkpoint;
+#[path = "pg17_crdt_raster_coordinator.rs"]
+pub(crate) mod coordinator;
+#[cfg(test)]
+#[path = "pg17_crdt_raster_checkpoint_tests.rs"]
+mod checkpoint_tests;
 
 use std::collections::{BTreeMap, BTreeSet};
 
+pub(crate) use checkpoint::{
+    assert_appended_raster_layers_writable, assert_raster_appended_events_after_checkpoint_horizon,
+};
+#[cfg(test)]
+pub(crate) use checkpoint::canonical_studio_raster_json;
+pub(crate) use coordinator::RasterCheckpointScheduler;
+#[cfg(test)]
+#[allow(unused_imports)]
+pub(crate) use coordinator::{
+    plan_raster_checkpoint, studio_crdt_raster_checkpoint_request_hash, RasterCheckpointPlan,
+};
 use super::pg17_crdt_guards::{
     delta_delete_and_gc_ranges, extract_single_non_empty_string, ranges_overlap_any_item, DocIndex,
     RootChain,
 };
-use super::pg17_crdt_raster_schema::{parse_raster_document, EventKey};
+use super::pg17_crdt_raster_schema::{parse_raster_document, EventKey, ParsedRasterDocument};
 pub(crate) use super::pg17_crdt_raster_schema::{
-    parse_studio_crdt_deletion_target, RasterGuardError,
+    parse_studio_crdt_deletion_target, RasterAssetRef, RasterGuardError,
 };
 use crate::realtime::yjs_protocol_v1::{ItemParent, YjsStruct, YjsUpdate};
 use crate::routes::studio_raster_asset::crdt_refs::{
-    is_reserved_raster_root, RESERVED_OPERATIONS_ROOT, RESERVED_UNDO_ACKS_ROOT,
-    RESERVED_UNDO_OPS_ROOT,
+    is_reserved_raster_root, RESERVED_CHECKPOINTS_ROOT, RESERVED_OPERATIONS_ROOT,
+    RESERVED_UNDO_ACKS_ROOT, RESERVED_UNDO_OPS_ROOT,
 };
 
 pub(crate) fn update_mentions_raster_root(update: &YjsUpdate) -> bool {
@@ -42,17 +59,25 @@ pub(crate) fn update_mentions_raster_root(update: &YjsUpdate) -> bool {
     })
 }
 
-struct RasterRootSnapshot<'a> {
-    entries: BTreeMap<(&'a str, &'a str), String>,
+pub(super) struct RasterRootSnapshot<'a> {
+    pub(super) entries: BTreeMap<(&'a str, &'a str), String>,
     item_spans: BTreeMap<(u64, u64), u64>,
 }
 
 pub(crate) struct RasterTransition {
-    before_event_ids: BTreeSet<String>,
-    events: Vec<EventKey>,
+    pub(super) before_event_ids: BTreeSet<String>,
+    pub(super) before_has_checkpoints: bool,
+    pub(super) document: ParsedRasterDocument,
+    appended_assets: Vec<RasterAssetRef>,
 }
 
-fn collect_raster_root_entries<'a>(
+impl RasterTransition {
+    pub(crate) fn appended_raster_assets(&self) -> &[RasterAssetRef] {
+        &self.appended_assets
+    }
+}
+
+pub(super) fn collect_raster_root_entries<'a>(
     index: &DocIndex<'a>,
 ) -> Result<RasterRootSnapshot<'a>, RasterGuardError> {
     let mut entries: BTreeMap<(&'a str, &'a str), String> = BTreeMap::new();
@@ -184,8 +209,8 @@ pub(crate) fn check_raster_root_monotonicity(
         }
     }
 
-    let events = parse_raster_document(&merged_snap.entries)?;
-    let before_event_ids = before_snap
+    let document = parse_raster_document(&merged_snap.entries)?;
+    let before_event_ids: BTreeSet<String> = before_snap
         .entries
         .keys()
         .filter(|&&(root, _)| {
@@ -196,9 +221,27 @@ pub(crate) fn check_raster_root_monotonicity(
         })
         .map(|&(_, key)| key.to_owned())
         .collect();
+    let before_has_checkpoints = before_snap
+        .entries
+        .keys()
+        .any(|&(root, _)| root == RESERVED_CHECKPOINTS_ROOT);
+    let mut appended_by_id: BTreeMap<String, RasterAssetRef> = BTreeMap::new();
+    for (op_id, op) in &document.operations {
+        if before_event_ids.contains(op_id) {
+            continue;
+        }
+        for asset in &op.assets {
+            appended_by_id
+                .entry(asset.asset_id.clone())
+                .or_insert_with(|| asset.clone());
+        }
+    }
+    let appended_assets = appended_by_id.into_values().collect();
     Ok(RasterTransition {
         before_event_ids,
-        events,
+        before_has_checkpoints,
+        document,
+        appended_assets,
     })
 }
 
@@ -211,7 +254,14 @@ pub(crate) fn assert_raster_appended_event_admission(
 ) -> Result<(), RasterGuardError> {
     let mut durable_max_clock = 0u64;
     let mut appended: Vec<&EventKey> = Vec::new();
-    for event in &transition.events {
+    let all_events = transition
+        .document
+        .operations
+        .values()
+        .map(|op| &op.order)
+        .chain(transition.document.undos.values().map(|u| &u.order))
+        .chain(transition.document.acks.values().map(|a| &a.order));
+    for event in all_events {
         if transition.before_event_ids.contains(&event.event_id) {
             durable_max_clock = durable_max_clock.max(event.logical_clock);
         } else {

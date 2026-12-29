@@ -1,3 +1,4 @@
+#![forbid(unsafe_code)]
 //! `health` 모듈 핸들러 (`/api/health/live`, `/api/health/ready`, `/api/health/capabilities`, `/api/health/migration-ledger`).
 
 use serde_json::{json, Value};
@@ -412,14 +413,12 @@ fn capabilities_with_env(
     let db_state = if ready { "available" } else { "unavailable" };
     // `catalog`(파일+pg_read 조회)·`studio-music`(외부 Redis 과금 가드+pg_read 세션)은
     // PG17 직접 R/W나 무DB가 아니며, 다음 CRDT 패리티 항목이 남아 있으므로 `partial_pg17`은 true를 유지한다
-    // (`TOONSTUDIO_ALLOW_PARTIAL_PG17_RUNTIME` 은 아래 항목을 모두 닫은 뒤에만 해제한다):
-    // 1) PG17 DB 조회 기반 CRDT admission 미연결(`bg3d` 봉인 참조·`legacy-pigment-archive` 기준선·`creator_works.doc` 프로젝션·work-asset/R8 실존 확인)
-    // 2) 래스터 체크포인트 horizon 검사·컴팩션 작업 코디네이터 미연결 (`pg_rw::studio_live::crdt_store` SQL만 존재)
-    // 3) scoped-write 효과 admission 미구현 (`supports_scoped_write() == false`, `has_write_context` 거절)
-    // 4) 순수 Rust 코덱이 Yjs v1만 지원 (`yjs_protocol_v1`; Yjs v2 코덱/와이어 미구현)
+    // (`TOONSTUDIO_ALLOW_PARTIAL_PG17_RUNTIME` 은 아래 항목을 닫은 뒤에만 해제한다):
+    // 1) scoped-write 효과 admission 미구현 (`supports_scoped_write() == false`, `has_write_context` 거절)
+    // 참고: 저장소 전역(apps/packages/crates)은 Yjs v1(`yjs_protocol_v1`)만 사용하며 v2 헤더는 fail-closed 거절.
     // 완료된 연결: 다중 인스턴스 pub/sub(`StudioLivePgPubSub`), `required_reader_capabilities` 강제(#4349),
-    // `creator_work_crdt_node_load` 하트비트(#4356), 래스터 단조성·스키마·actor/Lamport(#4358),
-    // 전체 루트 스키마·삭제 대상 실존·공유 3D·BG3D 형상·R8 그레인/워크 에셋 불변성(`Pg17CrdtPersistenceStore`).
+    // `creator_work_crdt_node_load` 하트비트(#4356), 래스터 단조성·스키마·체크포인트 horizon·잠긴 레이어·
+    // 이벤트 기반 코디네이터, 전체 루트 스키마·공유 3D·BG3D·R8 불변성, PG17 트랜잭션 DB admission 연결 완료.
     let partial_pg17 = is_partial_pg17(config);
     let partial_strangler = (!REMAINING_NEST_MODULES.is_empty() && !legacy_up) || partial_pg17;
     let wave_bc_state = if partial_pg17 {

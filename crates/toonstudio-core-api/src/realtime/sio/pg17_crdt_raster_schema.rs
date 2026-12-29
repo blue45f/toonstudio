@@ -6,6 +6,9 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use serde_json::{json, Map, Value};
 
+use super::pg17_crdt_raster_guards::checkpoint::{
+    canonical_studio_raster_json, parse_and_validate_checkpoints, ParsedCheckpoint,
+};
 use super::room_types::{has_control_char, is_valid_rfc_uuid, utf16_len};
 use crate::routes::studio_raster_asset::crdt_refs::{
     RESERVED_CHECKPOINTS_ROOT, RESERVED_OPERATIONS_ROOT, RESERVED_SURFACES_ROOT,
@@ -15,20 +18,20 @@ use crate::routes::studio_raster_asset::crdt_refs::{
 const STUDIO_CRDT_DELETION_TARGET_MAX_UTF16: usize = 384;
 const STUDIO_CRDT_ID_MAX_UTF16: usize = 160;
 
-const RASTER_CRDT_VERSION: u64 = 1;
+pub(super) const RASTER_CRDT_VERSION: u64 = 1;
 const RASTER_KERNEL: &str = "toonstudio-raster-v1";
 const RASTER_MIN_TILE_SIZE: u64 = 128;
 const RASTER_MAX_TILE_SIZE: u64 = 1_024;
 const RASTER_MAX_SURFACE_DIMENSION: u64 = 131_072;
-const RASTER_MAX_SURFACE_TILES: usize = 8_192;
+pub(super) const RASTER_MAX_SURFACE_TILES: usize = 8_192;
 const RASTER_MAX_PATCHES_PER_OPERATION: usize = 128;
-const RASTER_MAX_OPERATIONS: usize = 50_000;
-const RASTER_MAX_UNDO_OPERATIONS: usize = 100_000;
+pub(super) const RASTER_MAX_OPERATIONS: usize = 50_000;
+pub(super) const RASTER_MAX_UNDO_OPERATIONS: usize = 100_000;
 const RASTER_MAX_CHECKPOINTS: usize = 50_000;
 const RASTER_MAX_TOTAL_PATCHES: usize = 250_000;
 const RASTER_MAX_ASSET_BYTES: u64 = 16 * 1_024 * 1_024;
 const RASTER_MAX_OPERATION_REFERENCED_BYTES: u64 = 64 * 1_024 * 1_024;
-const RASTER_MAX_DOCUMENT_REFERENCED_BYTES: u64 = 2 * 1_024 * 1_024 * 1_024;
+pub(super) const RASTER_MAX_DOCUMENT_REFERENCED_BYTES: u64 = 2 * 1_024 * 1_024 * 1_024;
 const RASTER_MAX_OPERATION_DESCRIPTOR_BYTES: usize = 40 * 1_024;
 const MAX_ID_LENGTH: usize = 160;
 
@@ -52,6 +55,16 @@ pub(super) struct EventKey {
     pub(super) logical_clock: u64,
     pub(super) actor_id: String,
     pub(super) event_id: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct RasterAssetRef {
+    pub asset_id: String,
+    pub sha256: String,
+    pub byte_length: i32,
+    pub media_type: String,
+    pub width: i32,
+    pub height: i32,
 }
 
 fn is_bounded_studio_crdt_id(value: &str) -> bool {
@@ -96,7 +109,7 @@ pub(crate) fn parse_studio_crdt_deletion_target(value: &str) -> Option<StudioCrd
     }
 }
 
-fn is_safe_id(value: &str) -> bool {
+pub(super) fn is_safe_id(value: &str) -> bool {
     let bytes = value.as_bytes();
     if bytes.is_empty() || bytes.len() > MAX_ID_LENGTH || !bytes[0].is_ascii_alphanumeric() {
         return false;
@@ -106,18 +119,18 @@ fn is_safe_id(value: &str) -> bool {
         .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'.' | b'_' | b':' | b'@' | b'-'))
 }
 
-fn is_lowercase_rfc_uuid(value: &str) -> bool {
+pub(super) fn is_lowercase_rfc_uuid(value: &str) -> bool {
     is_valid_rfc_uuid(value) && value.bytes().all(|b| !b.is_ascii_uppercase())
 }
 
-fn is_lowercase_sha256(value: &str) -> bool {
+pub(super) fn is_lowercase_sha256(value: &str) -> bool {
     value.len() == 64
         && value
             .bytes()
             .all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
 }
 
-fn parse_decimal_u64_clock(value: &str) -> Option<u64> {
+pub(super) fn parse_decimal_u64_clock(value: &str) -> Option<u64> {
     if value == "0" {
         return Some(0);
     }
@@ -132,12 +145,12 @@ fn parse_decimal_u64_clock(value: &str) -> Option<u64> {
     value.parse::<u64>().ok()
 }
 
-fn parse_canonical_object(raw: &str) -> Option<Map<String, Value>> {
+pub(super) fn parse_canonical_object(raw: &str) -> Option<Map<String, Value>> {
     if raw.is_empty() {
         return None;
     }
     let val: Value = serde_json::from_str(raw).ok()?;
-    if serde_json::to_string(&val).ok()? != raw {
+    if canonical_studio_raster_json(&val)? != raw {
         return None;
     }
     match val {
@@ -146,7 +159,7 @@ fn parse_canonical_object(raw: &str) -> Option<Map<String, Value>> {
     }
 }
 
-fn require_exact_keys<'a>(
+pub(super) fn require_exact_keys<'a>(
     val: &'a Value,
     required: &[&str],
     optional: &[&str],
@@ -162,11 +175,11 @@ fn require_exact_keys<'a>(
     Some(obj)
 }
 
-fn require_exact_map_keys(obj: &Map<String, Value>, required: &[&str]) -> bool {
+pub(super) fn require_exact_map_keys(obj: &Map<String, Value>, required: &[&str]) -> bool {
     obj.len() == required.len() && required.iter().all(|k| obj.contains_key(*k))
 }
 
-fn require_strict_u64(val: &Value, min: u64, max: u64) -> Option<u64> {
+pub(super) fn require_strict_u64(val: &Value, min: u64, max: u64) -> Option<u64> {
     if val.is_f64() {
         return None;
     }
@@ -174,7 +187,7 @@ fn require_strict_u64(val: &Value, min: u64, max: u64) -> Option<u64> {
     (min..=max).contains(&num).then_some(num)
 }
 
-fn require_str<'a>(obj: &'a Map<String, Value>, key: &str) -> Option<&'a str> {
+pub(super) fn require_str<'a>(obj: &'a Map<String, Value>, key: &str) -> Option<&'a str> {
     obj.get(key)?.as_str()
 }
 
@@ -205,31 +218,42 @@ fn is_valid_media_type(media_type: &str) -> bool {
     )
 }
 
-#[derive(Debug, Clone, Copy)]
-struct SurfaceSpec {
-    width: u64,
-    height: u64,
-    tile_size: u64,
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(super) struct SurfaceSpec {
+    pub(super) width: u64,
+    pub(super) height: u64,
+    pub(super) tile_size: u64,
 }
 
-struct ParsedOperation {
-    surface_id: String,
-    order: EventKey,
-    patch_count: usize,
-    assets: Vec<(String, String, u64)>,
+pub(super) struct ParsedOperation {
+    pub(super) surface_id: String,
+    pub(super) page_id: String,
+    pub(super) layer_id: String,
+    pub(super) order: EventKey,
+    pub(super) patch_count: usize,
+    pub(super) assets: Vec<RasterAssetRef>,
 }
 
-struct ParsedUndo {
-    surface_id: String,
-    target_operation_id: String,
-    order: EventKey,
+pub(super) struct ParsedUndo {
+    pub(super) surface_id: String,
+    pub(super) target_operation_id: String,
+    pub(super) order: EventKey,
 }
 
-struct ParsedUndoAck {
-    surface_id: String,
-    undo_operation_id: String,
-    target_operation_id: String,
-    order: EventKey,
+pub(super) struct ParsedUndoAck {
+    pub(super) surface_id: String,
+    pub(super) undo_operation_id: String,
+    #[allow(dead_code)]
+    pub(super) target_operation_id: String,
+    pub(super) order: EventKey,
+}
+
+pub(super) struct ParsedRasterDocument {
+    pub(super) surfaces: BTreeMap<String, SurfaceSpec>,
+    pub(super) operations: BTreeMap<String, ParsedOperation>,
+    pub(super) undos: BTreeMap<String, ParsedUndo>,
+    pub(super) acks: BTreeMap<String, ParsedUndoAck>,
+    pub(super) checkpoints: Vec<ParsedCheckpoint>,
 }
 
 fn parse_event_order(val: &Value, event_id: &str) -> Option<EventKey> {
@@ -246,16 +270,15 @@ fn parse_event_order(val: &Value, event_id: &str) -> Option<EventKey> {
     })
 }
 
-fn parse_surface_spec(key: &str, raw: &str) -> Option<SurfaceSpec> {
-    let obj = parse_canonical_object(raw)?;
-    if !require_exact_map_keys(&obj, &["version", "surfaceId", "width", "height", "tileSize"])
+fn parse_surface_spec_map(obj: &Map<String, Value>) -> Option<(String, SurfaceSpec)> {
+    if !require_exact_map_keys(obj, &["version", "surfaceId", "width", "height", "tileSize"])
         || require_strict_u64(obj.get("version")?, RASTER_CRDT_VERSION, RASTER_CRDT_VERSION)
             .is_none()
     {
         return None;
     }
-    let surface_id = require_str(&obj, "surfaceId")?;
-    if surface_id != key || !is_safe_id(surface_id) {
+    let surface_id = require_str(obj, "surfaceId")?;
+    if !is_safe_id(surface_id) {
         return None;
     }
     let width = require_strict_u64(obj.get("width")?, 1, RASTER_MAX_SURFACE_DIMENSION)?;
@@ -268,14 +291,27 @@ fn parse_surface_spec(key: &str, raw: &str) -> Option<SurfaceSpec> {
     {
         return None;
     }
-    Some(SurfaceSpec {
-        width,
-        height,
-        tile_size,
-    })
+    Some((
+        surface_id.to_owned(),
+        SurfaceSpec {
+            width,
+            height,
+            tile_size,
+        },
+    ))
 }
 
-fn parse_asset_ref(val: &Value) -> Option<(String, String, u64, u64, u64)> {
+pub(super) fn parse_surface_spec_val(val: &Value) -> Option<(String, SurfaceSpec)> {
+    parse_surface_spec_map(val.as_object()?)
+}
+
+fn parse_surface_spec(key: &str, raw: &str) -> Option<SurfaceSpec> {
+    let obj = parse_canonical_object(raw)?;
+    let (surface_id, spec) = parse_surface_spec_map(&obj)?;
+    (surface_id == key).then_some(spec)
+}
+
+pub(super) fn parse_asset_ref(val: &Value) -> Option<RasterAssetRef> {
     let obj = require_exact_keys(
         val,
         &[
@@ -290,35 +326,41 @@ fn parse_asset_ref(val: &Value) -> Option<(String, String, u64, u64, u64)> {
         &[],
     )?;
     let asset_id = require_str(obj, "assetId")?;
+    let sha256 = require_str(obj, "sha256")?;
+    let media_type = require_str(obj, "mediaType")?;
     if require_str(obj, "scope")? != "work"
         || !is_safe_id(asset_id)
-        || !is_lowercase_sha256(require_str(obj, "sha256")?)
-        || !is_valid_media_type(require_str(obj, "mediaType")?)
+        || !is_lowercase_sha256(sha256)
+        || !is_valid_media_type(media_type)
     {
         return None;
     }
     let byte_length = require_strict_u64(obj.get("byteLength")?, 1, RASTER_MAX_ASSET_BYTES)?;
     let width = require_strict_u64(obj.get("width")?, 1, RASTER_MAX_TILE_SIZE)?;
     let height = require_strict_u64(obj.get("height")?, 1, RASTER_MAX_TILE_SIZE)?;
-    Some((
-        asset_id.to_owned(),
-        serde_json::to_string(val).ok()?,
-        byte_length,
-        width,
-        height,
-    ))
+    Some(RasterAssetRef {
+        asset_id: asset_id.to_owned(),
+        sha256: sha256.to_owned(),
+        byte_length: i32::try_from(byte_length).ok()?,
+        media_type: media_type.to_owned(),
+        width: i32::try_from(width).ok()?,
+        height: i32::try_from(height).ok()?,
+    })
 }
 
-fn actual_tile_dim(full: u64, tile_size: u64, tile_idx: u64) -> u64 {
+pub(super) fn actual_tile_dim(full: u64, tile_size: u64, tile_idx: u64) -> u64 {
     tile_size.min(full.saturating_sub(tile_idx.saturating_mul(tile_size)))
 }
 
-fn record_asset(by_id: &mut BTreeMap<String, String>, asset: (String, String, u64)) -> Option<u64> {
-    let (id, canonical, byte_len) = asset;
-    if let Some(existing) = by_id.get(&id) {
-        return (existing == &canonical).then_some(0);
+pub(super) fn record_asset(
+    by_id: &mut BTreeMap<String, RasterAssetRef>,
+    asset: &RasterAssetRef,
+) -> Option<u64> {
+    if let Some(existing) = by_id.get(&asset.asset_id) {
+        return (existing == asset).then_some(0);
     }
-    by_id.insert(id, canonical);
+    let byte_len = u64::try_from(asset.byte_length).ok()?;
+    by_id.insert(asset.asset_id.clone(), asset.clone());
     Some(byte_len)
 }
 
@@ -327,7 +369,7 @@ fn parse_patch(
     surface: SurfaceSpec,
     intent: &str,
     replace_bases: &mut BTreeMap<(u64, u64), String>,
-    op_assets: &mut Vec<(String, String, u64)>,
+    op_assets: &mut Vec<RasterAssetRef>,
 ) -> Option<()> {
     let obj = require_exact_keys(
         val,
@@ -385,22 +427,26 @@ fn parse_patch(
         }
         _ => return None,
     };
-    let (aid, acan, abytes, aw, ah) = parse_asset_ref(payload_val)?;
-    if aw != rw || ah != rh {
+    let payload_asset = parse_asset_ref(payload_val)?;
+    if u64::try_from(payload_asset.width).ok()? != rw
+        || u64::try_from(payload_asset.height).ok()? != rh
+    {
         return None;
     }
-    op_assets.push((aid, acan, abytes));
+    op_assets.push(payload_asset);
 
     let mask_val = obj.get("selectionMask");
     if intent.starts_with("selection-") != mask_val.is_some() {
         return None;
     }
     if let Some(mask) = mask_val {
-        let (mid, mcan, mbytes, mw, mh) = parse_asset_ref(mask)?;
-        if mw != rw || mh != rh {
+        let mask_asset = parse_asset_ref(mask)?;
+        if u64::try_from(mask_asset.width).ok()? != rw
+            || u64::try_from(mask_asset.height).ok()? != rh
+        {
             return None;
         }
-        op_assets.push((mid, mcan, mbytes));
+        op_assets.push(mask_asset);
     }
     Some(())
 }
@@ -433,12 +479,14 @@ fn parse_operation_entry(
         &[],
     )?;
     let op_id = require_str(op, "operationId")?;
+    let page_id = require_str(op, "pageId")?;
+    let layer_id = require_str(op, "layerId")?;
     let intent = require_str(op, "intent")?;
     if require_strict_u64(op.get("version")?, RASTER_CRDT_VERSION, RASTER_CRDT_VERSION).is_none()
         || op_id != key
         || !is_lowercase_rfc_uuid(op_id)
-        || !is_safe_id(require_str(op, "pageId")?)
-        || !is_safe_id(require_str(op, "layerId")?)
+        || !is_safe_id(page_id)
+        || !is_safe_id(layer_id)
         || !is_valid_intent(intent)
         || require_str(op, "kernel")? != RASTER_KERNEL
         || !is_lowercase_sha256(require_str(op, "semanticParametersSha256")?)
@@ -455,19 +503,21 @@ fn parse_operation_entry(
     for patch in patches {
         parse_patch(patch, surface, intent, &mut replace_bases, &mut op_assets)?;
     }
-    if serde_json::to_string(op_val).ok()?.len() > RASTER_MAX_OPERATION_DESCRIPTOR_BYTES {
+    if canonical_studio_raster_json(op_val)?.len() > RASTER_MAX_OPERATION_DESCRIPTOR_BYTES {
         return None;
     }
     let mut by_id = BTreeMap::new();
     let mut referenced_bytes = 0u64;
     for asset in &op_assets {
-        referenced_bytes = referenced_bytes.checked_add(record_asset(&mut by_id, asset.clone())?)?;
+        referenced_bytes = referenced_bytes.checked_add(record_asset(&mut by_id, asset)?)?;
     }
     if referenced_bytes > RASTER_MAX_OPERATION_REFERENCED_BYTES {
         return None;
     }
     Some(ParsedOperation {
         surface_id: surface_id.to_owned(),
+        page_id: page_id.to_owned(),
+        layer_id: layer_id.to_owned(),
         order,
         patch_count: patches.len(),
         assets: op_assets,
@@ -563,13 +613,13 @@ fn parse_undo_ack_entry(
 
 pub(super) fn parse_raster_document(
     entries: &BTreeMap<(&str, &str), String>,
-) -> Result<Vec<EventKey>, RasterGuardError> {
+) -> Result<ParsedRasterDocument, RasterGuardError> {
     let mut surfaces: BTreeMap<String, SurfaceSpec> = BTreeMap::new();
     let mut raw_ops: Vec<(&str, &str)> = Vec::new();
     let mut raw_undos: Vec<(&str, &str)> = Vec::new();
     let mut raw_acks: Vec<(&str, &str)> = Vec::new();
+    let mut raw_checkpoints: Vec<(&str, &str)> = Vec::new();
     let mut seen_ids: BTreeSet<&str> = BTreeSet::new();
-    let mut checkpoint_count = 0usize;
 
     for (&(root, key), val) in entries {
         match root {
@@ -582,10 +632,7 @@ pub(super) fn parse_raster_document(
             RESERVED_OPERATIONS_ROOT => raw_ops.push((key, val.as_str())),
             RESERVED_UNDO_OPS_ROOT => raw_undos.push((key, val.as_str())),
             RESERVED_UNDO_ACKS_ROOT => raw_acks.push((key, val.as_str())),
-            RESERVED_CHECKPOINTS_ROOT => {
-                checkpoint_count += 1;
-                seen_ids.insert(key);
-            }
+            RESERVED_CHECKPOINTS_ROOT => raw_checkpoints.push((key, val.as_str())),
             _ => {}
         }
     }
@@ -593,16 +640,16 @@ pub(super) fn parse_raster_document(
         || raw_ops.len() > RASTER_MAX_OPERATIONS
         || raw_undos.len() > RASTER_MAX_UNDO_OPERATIONS
         || raw_acks.len() > RASTER_MAX_UNDO_OPERATIONS
-        || checkpoint_count > RASTER_MAX_CHECKPOINTS
+        || raw_checkpoints.len() > RASTER_MAX_CHECKPOINTS
     {
         return Err(RasterGuardError::InvalidPayload);
     }
 
     let mut ops: BTreeMap<String, ParsedOperation> = BTreeMap::new();
     let mut undos: BTreeMap<String, ParsedUndo> = BTreeMap::new();
-    let mut events = Vec::with_capacity(raw_ops.len() + raw_undos.len() + raw_acks.len());
+    let mut acks: BTreeMap<String, ParsedUndoAck> = BTreeMap::new();
     let mut total_patches = 0usize;
-    let mut doc_assets: BTreeMap<String, String> = BTreeMap::new();
+    let mut doc_assets: BTreeMap<String, RasterAssetRef> = BTreeMap::new();
     let mut total_asset_bytes = 0u64;
 
     for (key, raw) in raw_ops {
@@ -616,14 +663,13 @@ pub(super) fn parse_raster_document(
             .filter(|&n| n <= RASTER_MAX_TOTAL_PATCHES)
             .ok_or(RasterGuardError::InvalidPayload)?;
         for asset in &op.assets {
-            let add = record_asset(&mut doc_assets, asset.clone())
+            let add = record_asset(&mut doc_assets, asset)
                 .ok_or(RasterGuardError::InvalidPayload)?;
             total_asset_bytes = total_asset_bytes
                 .checked_add(add)
                 .filter(|&n| n <= RASTER_MAX_DOCUMENT_REFERENCED_BYTES)
                 .ok_or(RasterGuardError::InvalidPayload)?;
         }
-        events.push(op.order.clone());
         ops.insert(key.to_owned(), op);
     }
 
@@ -641,7 +687,6 @@ pub(super) fn parse_raster_document(
         {
             return Err(RasterGuardError::InvalidPayload);
         }
-        events.push(undo.order.clone());
         undos.insert(key.to_owned(), undo);
     }
 
@@ -661,8 +706,25 @@ pub(super) fn parse_raster_document(
         {
             return Err(RasterGuardError::InvalidPayload);
         }
-        events.push(ack.order);
+        acks.insert(key.to_owned(), ack);
     }
 
-    Ok(events)
+    let checkpoints = parse_and_validate_checkpoints(
+        &raw_checkpoints,
+        &surfaces,
+        &ops,
+        &undos,
+        &acks,
+        &mut seen_ids,
+        &mut doc_assets,
+        &mut total_asset_bytes,
+    )?;
+
+    Ok(ParsedRasterDocument {
+        surfaces,
+        operations: ops,
+        undos,
+        acks,
+        checkpoints,
+    })
 }

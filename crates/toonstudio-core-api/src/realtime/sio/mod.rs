@@ -10,6 +10,7 @@ pub mod gesture_preview;
 pub mod lock_leases;
 pub mod packet;
 pub mod pg17_adapters;
+pub(crate) mod pg17_crdt_db_admission;
 pub mod pg17_crdt_guards;
 pub mod pg17_crdt_raster_guards;
 mod pg17_crdt_raster_schema;

@@ -6,8 +6,11 @@ use std::sync::{Arc, Mutex};
 
 use crate::crypto::format_iso8601_utc;
 use crate::pg_rw::studio_live::crdt_store::{
-    append_update, compact, load_document, AppendCrdtUpdateInput, CompactCrdtInput,
-    CrdtHydrationState, STUDIO_CRDT_SNAPSHOT_MAX_BYTES, STUDIO_CRDT_UPDATE_MAX_BYTES,
+    compact, AppendCrdtUpdateInput, CompactCrdtInput, CrdtHydrationState,
+    STUDIO_CRDT_SNAPSHOT_MAX_BYTES, STUDIO_CRDT_UPDATE_MAX_BYTES,
+};
+use crate::pg_rw::studio_live::crdt_tx_append::{
+    append_update_tx, load_hydration_and_db_readers_ro, query_work_db_readers_tx,
 };
 use crate::pg_rw::{PgRwError, PgRwPool};
 use crate::realtime::crdt_bridge::{MAX_CRDT_STATE_VECTOR_BYTES, MAX_CRDT_SYNC_DIFF_BYTES};
@@ -15,14 +18,20 @@ use crate::realtime::sio::crdt_state::{
     CrdtApplyUpdateInput, CrdtApplyUpdateOutput, CrdtPersistenceStore, CrdtStoreError,
     CrdtSyncPayload,
 };
+use crate::realtime::sio::pg17_crdt_db_admission::{
+    merge_canonical_readers, verify_crdt_candidate_db_admissions_tx, AppendedRasterAssetCheck,
+    CrdtDbAdmissionInput,
+};
 use crate::realtime::sio::pg17_crdt_guards::{
     check_deletion_root_monotonicity, check_no_client_raster_checkpoint_write,
     decode_yjs_v1_strict, enforce_reader_capabilities, extract_required_reader_capabilities,
     update_mentions_deletion_root, validate_deletion_root_state,
 };
 use crate::realtime::sio::pg17_crdt_raster_guards::{
-    assert_raster_appended_event_admission, check_raster_root_monotonicity,
-    update_mentions_raster_root, validate_raster_root_state, RasterGuardError,
+    assert_appended_raster_layers_writable, assert_raster_appended_event_admission,
+    assert_raster_appended_events_after_checkpoint_horizon, check_raster_root_monotonicity,
+    update_mentions_raster_root, validate_raster_root_state, RasterCheckpointScheduler,
+    RasterGuardError,
 };
 use crate::realtime::sio::pg17_crdt_root_schema::{
     check_work_asset_identity_preservation, has_valid_studio_crdt_root_schema,
@@ -49,9 +58,13 @@ pub(crate) struct ValidatedHydration {
     pub(crate) required_reader_capabilities: Vec<String>,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq)]
 pub(crate) struct CandidateValidation {
     pub(crate) merged_state: Vec<u8>,
+    pub(crate) before_update: yjs_protocol_v1::YjsUpdate,
+    pub(crate) candidate_update: yjs_protocol_v1::YjsUpdate,
+    pub(crate) merged_update: yjs_protocol_v1::YjsUpdate,
+    pub(crate) appended_raster_assets: Vec<AppendedRasterAssetCheck>,
     pub(crate) server_state_vector: Vec<u8>,
     pub(crate) should_compact: bool,
     pub(crate) required_reader_capabilities: Vec<String>,
@@ -59,11 +72,15 @@ pub(crate) struct CandidateValidation {
 
 pub struct Pg17CrdtPersistenceStore {
     pool: Arc<PgRwPool>,
+    checkpoint_scheduler: RasterCheckpointScheduler,
 }
 
 impl Pg17CrdtPersistenceStore {
     pub fn new(pool: Arc<PgRwPool>) -> Self {
-        Self { pool }
+        Self {
+            pool,
+            checkpoint_scheduler: RasterCheckpointScheduler::new(),
+        }
     }
 }
 
@@ -217,8 +234,18 @@ pub(crate) fn validate_and_merge_hydration(
     })
 }
 
+#[cfg_attr(not(test), allow(dead_code))]
 pub(crate) fn build_sync_payload(
     hydration: &CrdtHydrationState,
+    state_vector: &[u8],
+    reader_capabilities: &[String],
+) -> Result<CrdtSyncPayload, CrdtStoreError> {
+    build_sync_payload_with_db_readers(hydration, &[], state_vector, reader_capabilities)
+}
+
+pub(crate) fn build_sync_payload_with_db_readers(
+    hydration: &CrdtHydrationState,
+    db_required_readers: &[String],
     state_vector: &[u8],
     reader_capabilities: &[String],
 ) -> Result<CrdtSyncPayload, CrdtStoreError> {
@@ -229,7 +256,11 @@ pub(crate) fn build_sync_payload(
         return Err(CrdtStoreError::InvalidPayload);
     }
     let validated = validate_and_merge_hydration(hydration)?;
-    enforce_reader_capabilities(&validated.required_reader_capabilities, reader_capabilities)?;
+    let required_reader_capabilities = merge_canonical_readers(&[
+        &validated.required_reader_capabilities,
+        db_required_readers,
+    ]);
+    enforce_reader_capabilities(&required_reader_capabilities, reader_capabilities)?;
     let diff = yjs_protocol_v1::diff_update(&validated.merged_state, state_vector)
         .map_err(|_| CrdtStoreError::StorageCorruption)?;
     if diff.len() > MAX_CRDT_SYNC_DIFF_BYTES {
@@ -241,7 +272,7 @@ pub(crate) fn build_sync_payload(
         diff,
         server_state_vector: validated.server_state_vector,
         server_sequence,
-        required_reader_capabilities: validated.required_reader_capabilities,
+        required_reader_capabilities,
     })
 }
 
@@ -254,8 +285,25 @@ fn map_raster_guard_error(err: RasterGuardError) -> CrdtStoreError {
     }
 }
 
+#[cfg_attr(not(test), allow(dead_code))]
 pub(crate) fn validate_candidate_against_hydration(
     hydration: &CrdtHydrationState,
+    candidate_payload: &[u8],
+    reader_capabilities: &[String],
+    actor_user_id: &str,
+) -> Result<CandidateValidation, CrdtStoreError> {
+    validate_candidate_against_hydration_with_db_readers(
+        hydration,
+        &[],
+        candidate_payload,
+        reader_capabilities,
+        actor_user_id,
+    )
+}
+
+pub(crate) fn validate_candidate_against_hydration_with_db_readers(
+    hydration: &CrdtHydrationState,
+    db_required_readers: &[String],
     candidate_payload: &[u8],
     reader_capabilities: &[String],
     actor_user_id: &str,
@@ -266,7 +314,11 @@ pub(crate) fn validate_candidate_against_hydration(
     let candidate_update =
         decode_yjs_v1_strict(candidate_payload).map_err(|_| CrdtStoreError::InvalidPayload)?;
     let validated = validate_and_merge_hydration(hydration)?;
-    enforce_reader_capabilities(&validated.required_reader_capabilities, reader_capabilities)?;
+    let before_required = merge_canonical_readers(&[
+        &validated.required_reader_capabilities,
+        db_required_readers,
+    ]);
+    enforce_reader_capabilities(&before_required, reader_capabilities)?;
     let before_update = decode_yjs_v1_strict(&validated.merged_state)
         .map_err(|_| CrdtStoreError::StorageCorruption)?;
     let merged_state =
@@ -284,6 +336,7 @@ pub(crate) fn validate_candidate_against_hydration(
         .map_err(|_| CrdtStoreError::InvalidPayload)?;
     check_no_client_raster_checkpoint_write(&before_update, &candidate_update, &merged_update)
         .map_err(|_| CrdtStoreError::InvalidPayload)?;
+    let mut appended_raster_assets = Vec::new();
     if update_mentions_raster_root(&before_update)
         || update_mentions_raster_root(&candidate_update)
         || update_mentions_raster_root(&merged_update)
@@ -293,6 +346,22 @@ pub(crate) fn validate_candidate_against_hydration(
                 .map_err(map_raster_guard_error)?;
         assert_raster_appended_event_admission(&transition, actor_user_id)
             .map_err(map_raster_guard_error)?;
+        assert_raster_appended_events_after_checkpoint_horizon(&transition)
+            .map_err(map_raster_guard_error)?;
+        assert_appended_raster_layers_writable(&transition, &merged_update)
+            .map_err(map_raster_guard_error)?;
+        appended_raster_assets = transition
+            .appended_raster_assets()
+            .iter()
+            .map(|r| AppendedRasterAssetCheck {
+                asset_id: r.asset_id.clone(),
+                sha256: r.sha256.clone(),
+                byte_length: r.byte_length,
+                media_type: r.media_type.clone(),
+                width: r.width,
+                height: r.height,
+            })
+            .collect();
     }
     check_work_asset_identity_preservation(&before_update, &merged_update)
         .map_err(|_| CrdtStoreError::InvalidPayload)?;
@@ -318,6 +387,10 @@ pub(crate) fn validate_candidate_against_hydration(
         next_count >= CRDT_COMPACT_UPDATE_THRESHOLD || next_bytes >= CRDT_COMPACT_BYTES_THRESHOLD;
     Ok(CandidateValidation {
         merged_state,
+        before_update,
+        candidate_update,
+        merged_update,
+        appended_raster_assets,
         server_state_vector,
         should_compact,
         required_reader_capabilities,
@@ -390,8 +463,14 @@ impl CrdtPersistenceStore for Pg17CrdtPersistenceStore {
         {
             return Err(CrdtStoreError::InvalidPayload);
         }
-        let hydration = load_document(&self.pool, work_id).map_err(map_read_pg_error)?;
-        build_sync_payload(&hydration, state_vector, reader_capabilities)
+        let (hydration, db_readers) =
+            load_hydration_and_db_readers_ro(&self.pool, work_id).map_err(map_read_pg_error)?;
+        build_sync_payload_with_db_readers(
+            &hydration,
+            &db_readers,
+            state_vector,
+            reader_capabilities,
+        )
     }
 
     fn apply_update(
@@ -411,6 +490,7 @@ impl CrdtPersistenceStore for Pg17CrdtPersistenceStore {
             return Err(CrdtStoreError::InvalidPayload);
         }
         let created_at = format_iso8601_utc(input.now_ms);
+        let work_id_for_validate = input.work_id.clone();
         let payload_for_validate = input.payload.clone();
         let readers_for_validate = input.reader_capabilities.clone();
         let actor_for_validate = input.actor_user_id.clone();
@@ -418,7 +498,7 @@ impl CrdtPersistenceStore for Pg17CrdtPersistenceStore {
         let captured_val: Arc<Mutex<Option<CandidateValidation>>> = Arc::new(Mutex::new(None));
         let err_slot = Arc::clone(&captured_err);
         let val_slot = Arc::clone(&captured_val);
-        let res = append_update(
+        let res = append_update_tx(
             &self.pool,
             AppendCrdtUpdateInput {
                 work_id: input.work_id.clone(),
@@ -427,24 +507,79 @@ impl CrdtPersistenceStore for Pg17CrdtPersistenceStore {
                 payload: input.payload.clone(),
                 created_at: created_at.clone(),
             },
-            move |hydration| match validate_candidate_against_hydration(
-                hydration,
-                &payload_for_validate,
-                &readers_for_validate,
-                &actor_for_validate,
-            ) {
-                Ok(validated) => {
+            move |tx, hydration| {
+                Box::pin(async move {
+                    let initial_db_readers =
+                        match query_work_db_readers_tx(tx, &work_id_for_validate).await {
+                            Ok(readers) => readers,
+                            Err(pg_err) => {
+                                if let Ok(mut guard) = err_slot.lock() {
+                                    *guard = Some(map_read_pg_error(pg_err));
+                                }
+                                return Err(PgRwError::Unavailable(
+                                    "crdt initial db reader query failed".into(),
+                                ));
+                            }
+                        };
+                    let mut validated = match validate_candidate_against_hydration_with_db_readers(
+                        hydration,
+                        &initial_db_readers,
+                        &payload_for_validate,
+                        &readers_for_validate,
+                        &actor_for_validate,
+                    ) {
+                        Ok(val) => val,
+                        Err(err) => {
+                            if let Ok(mut guard) = err_slot.lock() {
+                                *guard = Some(err);
+                            }
+                            return Err(PgRwError::Unavailable("crdt validation rejected".into()));
+                        }
+                    };
+                    let db_readers = match verify_crdt_candidate_db_admissions_tx(
+                        tx,
+                        &CrdtDbAdmissionInput {
+                            work_id: &work_id_for_validate,
+                            actor_user_id: &actor_for_validate,
+                            before_update: &validated.before_update,
+                            candidate_update: &validated.candidate_update,
+                            merged_update: &validated.merged_update,
+                            reader_capabilities: &readers_for_validate,
+                            appended_raster_assets: &validated.appended_raster_assets,
+                        },
+                    )
+                    .await
+                    {
+                        Ok(readers) => readers,
+                        Err(err) => {
+                            if let Ok(mut guard) = err_slot.lock() {
+                                *guard = Some(err);
+                            }
+                            return Err(PgRwError::Unavailable(
+                                "crdt db admission rejected".into(),
+                            ));
+                        }
+                    };
+                    let merged_required = merge_canonical_readers(&[
+                        &validated.required_reader_capabilities,
+                        &db_readers,
+                    ]);
+                    if let Err(err) =
+                        enforce_reader_capabilities(&merged_required, &readers_for_validate)
+                    {
+                        if let Ok(mut guard) = err_slot.lock() {
+                            *guard = Some(err);
+                        }
+                        return Err(PgRwError::Unavailable(
+                            "crdt reader capability rejected".into(),
+                        ));
+                    }
+                    validated.required_reader_capabilities = merged_required;
                     if let Ok(mut guard) = val_slot.lock() {
                         *guard = Some(validated);
                     }
                     Ok(())
-                }
-                Err(err) => {
-                    if let Ok(mut guard) = err_slot.lock() {
-                        *guard = Some(err);
-                    }
-                    Err(PgRwError::Unavailable("crdt validation rejected".into()))
-                }
+                })
             },
         );
         let appended = match res {
@@ -473,6 +608,13 @@ impl CrdtPersistenceStore for Pg17CrdtPersistenceStore {
                     created_at,
                 );
             }
+            let _ = self.checkpoint_scheduler.maybe_enqueue(
+                &self.pool,
+                &input.work_id,
+                &validation.merged_update,
+                appended.receipt.sequence,
+                input.now_ms,
+            );
             Ok(CrdtApplyUpdateOutput {
                 update_id: input.update_id.clone(),
                 server_sequence,
@@ -482,10 +624,15 @@ impl CrdtPersistenceStore for Pg17CrdtPersistenceStore {
                 required_reader_capabilities: validation.required_reader_capabilities,
             })
         } else {
-            let hydration = load_document(&self.pool, &input.work_id).map_err(map_read_pg_error)?;
+            let (hydration, db_readers) = load_hydration_and_db_readers_ro(&self.pool, &input.work_id)
+                .map_err(map_read_pg_error)?;
             let validated = validate_and_merge_hydration(&hydration)?;
-            enforce_reader_capabilities(
+            let required_reader_capabilities = merge_canonical_readers(&[
                 &validated.required_reader_capabilities,
+                &db_readers,
+            ]);
+            enforce_reader_capabilities(
+                &required_reader_capabilities,
                 &input.reader_capabilities,
             )?;
             Ok(CrdtApplyUpdateOutput {
@@ -494,211 +641,12 @@ impl CrdtPersistenceStore for Pg17CrdtPersistenceStore {
                 server_state_vector: validated.server_state_vector,
                 applied_payload: input.payload.clone(),
                 duplicate: true,
-                required_reader_capabilities: validated.required_reader_capabilities,
+                required_reader_capabilities,
             })
         }
     }
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-    use crate::pg_read::PgReadSettings;
-    use crate::pg_rw::studio_live::crdt_store::{CrdtSnapshotRecord, CrdtUpdateRecord};
-    use crate::pg_tls::PgConnectionMode;
-    use crate::realtime::sio::pg17_crdt_root_schema::test_builders::{
-        valid_large_stroke_update, valid_page_update,
-    };
-
-    const EMPTY_UPDATE: &[u8] = &[0, 0];
-    const EMPTY_SV: &[u8] = &[0];
-    const VALID_UUID: &str = "550e8400-e29b-41d4-a716-446655440000";
-
-    fn closed_pool() -> Arc<PgRwPool> {
-        let listener = std::net::TcpListener::bind("127.0.0.1:0").expect("bind");
-        let port = listener.local_addr().expect("addr").port();
-        drop(listener);
-        Arc::new(
-            PgRwPool::from_settings(&PgReadSettings {
-                dsn: format!("{}://app:secretPw@127.0.0.1:{port}/app?sslmode=disable", "postgres"),
-                max_size: 1,
-                connection_mode: PgConnectionMode::Direct,
-                extra_ca_paths: vec![],
-                cert_sha256_pin: None,
-            })
-            .expect("pool"),
-        )
-    }
-
-    fn mk_upd(seq: i64, payload: Vec<u8>) -> CrdtUpdateRecord {
-        CrdtUpdateRecord {
-            work_id: "w-1".into(),
-            sequence: seq,
-            update_id: VALID_UUID.into(),
-            actor_user_id: Some("u-1".into()),
-            payload,
-            created_at: "2026-12-28T00:00:00.000Z".into(),
-        }
-    }
-
-    #[test]
-    fn hydration_sync_candidate_and_compaction_thresholds() {
-        let empty = CrdtHydrationState {
-            snapshot: None,
-            updates: vec![],
-        };
-        let sync_empty = build_sync_payload(&empty, EMPTY_SV, &[]).expect("empty sync");
-        assert_eq!(sync_empty.diff, EMPTY_UPDATE);
-        assert_eq!(sync_empty.server_state_vector, EMPTY_SV);
-        assert_eq!(sync_empty.server_sequence, 0);
-
-        let ua1 = valid_page_update(10, "p1");
-        let ub1 = valid_page_update(20, "p2");
-        let sv_a1 = yjs_protocol_v1::encode_state_vector_from_update(&ua1).expect("sv a1");
-        let hydrated = CrdtHydrationState {
-            snapshot: Some(CrdtSnapshotRecord {
-                work_id: "w-1".into(),
-                snapshot: ua1.clone(),
-                compacted_sequence: 3,
-                updated_at: "2026-12-28T00:00:00.000Z".into(),
-            }),
-            updates: vec![mk_upd(4, ub1.clone())],
-        };
-        let sync_from_a1 =
-            build_sync_payload(&hydrated, &sv_a1, &[]).expect("sync from A1");
-        assert_eq!(sync_from_a1.server_sequence, 4);
-        assert_eq!(
-            yjs_protocol_v1::decode_state_vector_strict(&sync_from_a1.server_state_vector).unwrap(),
-            [(10, 7), (20, 7)].into_iter().collect()
-        );
-        let diff_sv = yjs_protocol_v1::decode_update_strict(&sync_from_a1.diff).expect("decode diff");
-        assert!(diff_sv.clients.iter().any(|c| c.client == 20));
-        assert!(diff_sv.clients.iter().all(|c| c.client != 10));
-
-        // 63건 -> 64번째 추가 시 컴팩션 임계치 도달
-        let many: Vec<CrdtUpdateRecord> = (1..=63)
-            .map(|seq| mk_upd(seq, EMPTY_UPDATE.to_vec()))
-            .collect();
-        let cand = validate_candidate_against_hydration(
-            &CrdtHydrationState {
-                snapshot: None,
-                updates: many,
-            },
-            &ua1,
-            &[],
-            "u-1",
-        )
-        .expect("cand 64");
-        assert!(cand.should_compact);
-
-        // 2 MiB 바이트 임계치 검사 (45건 × 46 KiB 이상, 48 KiB 이하 합산)
-        let big_payload = valid_large_stroke_update(30, "s-big", 660);
-        assert!(big_payload.len() >= 46 * 1024 && big_payload.len() <= STUDIO_CRDT_UPDATE_MAX_BYTES);
-        assert!(yjs_protocol_v1::validate_update(&big_payload).is_ok());
-        let byte_updates: Vec<CrdtUpdateRecord> = (1..=45)
-            .map(|seq| mk_upd(seq, big_payload.clone()))
-            .collect();
-        let cand_bytes = validate_candidate_against_hydration(
-            &CrdtHydrationState {
-                snapshot: None,
-                updates: byte_updates,
-            },
-            &big_payload,
-            &[],
-            "u-1",
-        )
-        .expect("cand bytes");
-        assert!(cand_bytes.should_compact);
-    }
-
-    #[test]
-    fn fails_closed_on_corruption_write_context_conflict_and_invalid_inputs() {
-        let pool = closed_pool();
-        let store = Pg17CrdtPersistenceStore::new(Arc::clone(&pool));
-        assert!(store.is_durable());
-        assert!(!store.supports_scoped_write());
-
-        // writeContext가 실린 요청은 DB 호출 전에 forbidden으로 거절한다.
-        let scoped = CrdtApplyUpdateInput {
-            work_id: "w-1".into(),
-            update_id: VALID_UUID.into(),
-            actor_user_id: "u-1".into(),
-            payload: EMPTY_UPDATE.to_vec(),
-            reader_capabilities: vec![],
-            has_write_context: true,
-            now_ms: 1_760_000_000_000,
-        };
-        assert_eq!(store.apply_update(&scoped), Err(CrdtStoreError::Forbidden));
-
-        // 잘못된 UUID / 페이로드 / State Vector / workId는 invalid_payload로 거절한다.
-        let mut bad_uuid = scoped.clone();
-        bad_uuid.has_write_context = false;
-        bad_uuid.update_id = "not-a-uuid".into();
-        assert_eq!(
-            store.apply_update(&bad_uuid),
-            Err(CrdtStoreError::InvalidPayload)
-        );
-        let mut bad_payload = scoped.clone();
-        bad_payload.has_write_context = false;
-        bad_payload.payload = vec![0x01, 0xff];
-        assert_eq!(
-            store.apply_update(&bad_payload),
-            Err(CrdtStoreError::InvalidPayload)
-        );
-        assert_eq!(
-            store.sync_bytes("w-1", &[0x01, 0x01], &[]),
-            Err(CrdtStoreError::InvalidPayload)
-        );
-        assert_eq!(
-            store.sync_bytes(" bad ", EMPTY_SV, &[]),
-            Err(CrdtStoreError::InvalidPayload)
-        );
-
-        // 손상 스냅샷 / 비단조 시퀀스 / 손상 업데이트는 StorageCorruption으로 거절한다.
-        let bad_snap = CrdtHydrationState {
-            snapshot: Some(CrdtSnapshotRecord {
-                work_id: "w-1".into(),
-                snapshot: vec![0, 0, 99],
-                compacted_sequence: 1,
-                updated_at: "2026-12-28T00:00:00.000Z".into(),
-            }),
-            updates: vec![],
-        };
-        assert_eq!(
-            validate_and_merge_hydration(&bad_snap),
-            Err(CrdtStoreError::StorageCorruption)
-        );
-        let non_mono = CrdtHydrationState {
-            snapshot: Some(CrdtSnapshotRecord {
-                work_id: "w-1".into(),
-                snapshot: EMPTY_UPDATE.to_vec(),
-                compacted_sequence: 5,
-                updated_at: "2026-12-28T00:00:00.000Z".into(),
-            }),
-            updates: vec![mk_upd(5, EMPTY_UPDATE.to_vec())],
-        };
-        assert_eq!(
-            validate_and_merge_hydration(&non_mono),
-            Err(CrdtStoreError::StorageCorruption)
-        );
-        assert_eq!(
-            map_append_pg_error(PgRwError::Conflict {
-                code: Some("crdt_update_id_conflict".into()),
-                message: "conflict".into(),
-                details: None,
-            }),
-            CrdtStoreError::UpdateIdConflict
-        );
-        assert_eq!(
-            map_append_pg_error(PgRwError::RateLimited("busy".into())),
-            CrdtStoreError::Backpressure
-        );
-        assert!(!try_compact_best_effort(
-            &pool,
-            "w-1",
-            EMPTY_UPDATE.to_vec(),
-            1,
-            "2026-12-28T00:00:00.000Z".into()
-        ));
-    }
-}
+#[path = "pg17_crdt_store_tests.rs"]
+mod tests;
