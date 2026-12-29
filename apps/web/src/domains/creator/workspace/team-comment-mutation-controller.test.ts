@@ -18,6 +18,7 @@ import {
 const resolveErrorMock = vi.fn<(cause: unknown) => Promise<string | null>>();
 const getThreadMock = vi.fn();
 const reanchorThreadMock = vi.fn();
+const toLocalThreadMock = vi.fn();
 
 vi.mock("../status-i18n/studio-producer-error-i18n-comments-loader", () => ({
   resolveStudioCommentClusterErrorFromCauseAsync: (cause: unknown) => resolveErrorMock(cause),
@@ -27,6 +28,7 @@ vi.mock("../studio-page-lazy-ui", () => ({
   loadStudioTeamCommentClient: async () => ({
     getStudioTeamCommentThread: getThreadMock,
     reanchorStudioTeamCommentThread: reanchorThreadMock,
+    studioTeamCommentThreadToLocalThread: toLocalThreadMock,
     createStudioTeamCommentMutationId: () => "mut-reanchor-1",
   }),
 }));
@@ -72,6 +74,7 @@ describe("team-comment post-await scope continuity", () => {
     resolveErrorMock.mockReset();
     getThreadMock.mockReset();
     reanchorThreadMock.mockReset();
+    toLocalThreadMock.mockReset();
   });
 
   it("keeps matchesScope true after invalidate while scope stays active, unlike isCurrent", () => {
@@ -145,7 +148,7 @@ describe("team-comment post-await scope continuity", () => {
     expect(flights.size).toBe(0);
   });
 
-  it("suppresses stale pre-admission mutation error reporting when workId switches during await", async () => {
+  it.each([false, true])("suppresses stale mutation error reporting after work switch (admitted=%s)", async (admitted) => {
     const scope: { workId: string | null; generation: number; mounted: boolean } = {
       workId: "work-1",
       generation: 1,
@@ -177,7 +180,10 @@ describe("team-comment post-await scope continuity", () => {
       readSequence: new Map(),
       mergeMutationReceipt: () => ({ stale: false }),
       loadClient: async () => ({
-        createStudioTeamCommentThread: vi.fn().mockRejectedValue(new Error("HTTP 500")),
+        createStudioTeamCommentThread: admitted
+          ? vi.fn().mockResolvedValue({ id: "thread-1", latestActivitySequence: "5" })
+          : vi.fn().mockRejectedValue(new Error("HTTP 500")),
+        studioTeamCommentThreadToLocalThread: vi.fn(() => null),
       }) as unknown as typeof import("./team-comment-client"),
       updateDocument: vi.fn(),
       updateUnreadThreadIds: vi.fn(),
@@ -241,7 +247,7 @@ describe("team-comment post-await scope continuity", () => {
     expect(flights.size).toBe(0);
   });
 
-  it("suppresses live refresh stale error and preserves target when unmounted during await", async () => {
+  it.each([false, true])("suppresses stale live refresh errors and retains the target after unmount (admitted=%s)", async (admitted) => {
     const scopeRef = { current: "work-1" as string | null };
     const generationRef = { current: 1 };
     const mountedRef = { current: true };
@@ -250,7 +256,12 @@ describe("team-comment post-await scope continuity", () => {
     const setSyncError = vi.fn();
     const errorDeferred = createDeferred<string | null>();
     resolveErrorMock.mockReturnValue(errorDeferred.promise);
-    getThreadMock.mockRejectedValue(new Error("Network failure"));
+    if (admitted) {
+      getThreadMock.mockResolvedValue({ id: "thread-1", latestActivitySequence: "5", unread: false });
+      toLocalThreadMock.mockReturnValue(null);
+    } else {
+      getThreadMock.mockRejectedValue(new Error("Network failure"));
+    }
 
     const { queueStudioTeamCommentLiveRefresh } = createStudioTeamCommentLiveRefreshRuntime({
       currentStudioTeamCommentOperationContext: () => ({
@@ -290,7 +301,7 @@ describe("team-comment post-await scope continuity", () => {
     expect(targets.get("thread-1")).toBe(BigInt(5));
   });
 
-  it("reports reanchor pre-admission errors and rolls back while suppressing stale errors on generation change", async () => {
+  it.each([false, true])("reports active reanchor errors and suppresses stale errors after generation change (admitted=%s)", async (admitted) => {
     const scopeRef = { current: "work-1" as string | null };
     const generationRef = { current: 1 };
     const mountedRef = { current: true };
@@ -356,7 +367,11 @@ describe("team-comment post-await scope continuity", () => {
     setSyncError.mockClear();
     const secondDeferred = createDeferred<string | null>();
     resolveErrorMock.mockReturnValueOnce(secondDeferred.promise);
-    reanchorThreadMock.mockRejectedValueOnce(new Error("HTTP 500"));
+    if (admitted) {
+      reanchorThreadMock.mockResolvedValueOnce({ latestActivitySequence: "invalid" });
+    } else {
+      reanchorThreadMock.mockRejectedValueOnce(new Error("HTTP 500"));
+    }
 
     const secondRun = reanchor({
       pinKey: "pin-1",

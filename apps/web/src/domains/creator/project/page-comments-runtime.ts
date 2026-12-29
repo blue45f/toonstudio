@@ -264,7 +264,7 @@ export function createStudioTeamCommentLiveRefreshRuntime(
           registry.invalidate(ticket);
           if (!shouldReport) return;
           const resolved = await resolveStudioCommentClusterErrorFromCauseAsync(cause);
-          if (!admitted && !registry.matchesScope(ticket, currentStudioTeamCommentOperationContext())) return;
+          if (!registry.matchesScope(ticket, currentStudioTeamCommentOperationContext())) return;
           const message = resolved ?? (cause instanceof Error
             ? cause.message
             : "변경된 팀 댓글을 불러오지 못했어요.");
@@ -582,7 +582,7 @@ export function createStudioCommentPinReanchor(
           });
         }
         const resolved = await resolveStudioCommentClusterErrorFromCauseAsync(cause);
-        if (!admitted && !registry.matchesScope(ticket, currentStudioTeamCommentOperationContext())) return false;
+        if (!registry.matchesScope(ticket, currentStudioTeamCommentOperationContext())) return false;
         const message = resolved ?? (cause instanceof Error
           ? cause.message
           : "댓글 위치를 저장하지 못했어요.");

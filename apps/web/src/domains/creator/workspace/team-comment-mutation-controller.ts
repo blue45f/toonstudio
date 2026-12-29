@@ -331,7 +331,7 @@ export async function executeStudioTeamCommentMutation({
       operationRegistry.invalidate(ticket);
       if (!shouldReport) return false;
       const resolved = await resolveStudioCommentClusterErrorFromCauseAsync(cause);
-      if (!admitted && !operationRegistry.matchesScope(ticket, readScope())) return false;
+      if (!operationRegistry.matchesScope(ticket, readScope())) return false;
       const message = resolved ?? (cause instanceof Error
         ? cause.message
         : "팀 댓글 변경을 저장하지 못했어요.");
