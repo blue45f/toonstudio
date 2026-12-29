@@ -91,6 +91,7 @@ describe("편집 화면의 재단 안내선", () => {
   it("맨 위의 안내선 바로 아래에 한 겹으로 얹고, 무대를 떠 낸 그림에는 넣지 않는다", async () => {
     const view = mount({ ...idle(), printFrames: FRAMES, userGuides: [{ id: "guide", type: "v", pos: GUIDE_X }] });
     await vi.waitFor(() => expect(view.layersAt(TRIM_X)).toHaveLength(1));
+    await vi.waitFor(() => expect(view.layersAt(GUIDE_X)).toHaveLength(1));
     const [frame, ...others] = view.layersAt(TRIM_X);
     expect(others).toEqual([]);
     expect(view.layersAt(GUIDE_X)).toEqual([frame! + 1]);

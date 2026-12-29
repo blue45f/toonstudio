@@ -5,9 +5,9 @@ import {
   type StudioRasterReplayRuntimeResult,
 } from "../live/studio-crdt-raster-replay-runtime";
 import {
-  resolveStudioRasterReplayError,
-  studioRasterReplayErrorInfoFromCause,
-} from "../status-i18n/studio-producer-error-i18n-live-raster";
+  peekStudioRasterReplayErrorInfo,
+  resolveStudioRasterReplayErrorAsync,
+} from "../status-i18n/studio-producer-error-i18n-live-raster-loader";
 
 import type { StudioCrdtDocument } from "../live/studio-crdt-document";
 import type {
@@ -110,18 +110,18 @@ const REPLAY_RESOURCE_CODES: ReadonlySet<StudioRasterReplayRuntimeErrorCode> = n
   "sha256-unavailable",
 ]);
 
-function hydrationError(
+async function hydrationError(
   error: unknown
-): Pick<
+): Promise<Pick<
   Extract<StudioFilterMaskSurfaceHydrationState, { status: "error" }>,
   "code" | "message"
-> {
+>> {
   // A4 D4 (R12): replay 생산자가 구조화 코드를 방출하므로 분류는 한글 정규식이 아니라
   // 코드로만 한다. hydration 상태의 message는 문자열로 고정된 경계라, 이 집계 지점에서만
   // 리졸버로 해석해 저장한다(집계자 예외).
-  const info = studioRasterReplayErrorInfoFromCause(error);
+  const info = peekStudioRasterReplayErrorInfo(error);
   if (info) {
-    const message = resolveStudioRasterReplayError(info);
+    const message = await resolveStudioRasterReplayErrorAsync(info);
     if (info.code === "asset-download-failed") {
       const cause = (error as { cause?: unknown }).cause;
       const status = cause && typeof cause === "object"
@@ -559,16 +559,21 @@ export class StudioFilterMaskSurfaceHydrator {
         });
         this.emit();
       })
-      .catch((error: unknown) => {
+      .catch(async (error: unknown) => {
         if (
           controller.signal.aborted
           || isAbortError(error)
           || !this.isCurrent(surfaceId, controller, generation)
         ) return;
+        const resolved = await hydrationError(error);
+        if (
+          controller.signal.aborted
+          || !this.isCurrent(surfaceId, controller, generation)
+        ) return;
         this.states.set(surfaceId, {
           status: "error",
           surfaceId,
-          ...hydrationError(error),
+          ...resolved,
         });
         this.emit();
       })

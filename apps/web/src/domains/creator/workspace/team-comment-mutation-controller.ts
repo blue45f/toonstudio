@@ -7,7 +7,7 @@ import {
 } from "../review/comments";
 import { setStudioCommentThreadVisibility } from "../review/comment-visibility";
 
-import { resolveStudioCommentClusterErrorFromCause } from "../status-i18n/studio-producer-error-i18n-comments";
+import { resolveStudioCommentClusterErrorFromCauseAsync } from "../status-i18n/studio-producer-error-i18n-comments-loader";
 import type { StudioTeamCommentCapabilities } from "./team-comment-client";
 import type { StudioTeamCommentMutationPlan } from "./team-comment-mutation-plan";
 import type {
@@ -330,7 +330,9 @@ export async function executeStudioTeamCommentMutation({
       const shouldReport = admitted || operationRegistry.isCurrent(ticket, readScope());
       operationRegistry.invalidate(ticket);
       if (!shouldReport) return false;
-      const message = resolveStudioCommentClusterErrorFromCause(cause) ?? (cause instanceof Error
+      const resolved = await resolveStudioCommentClusterErrorFromCauseAsync(cause);
+      if (!operationRegistry.matchesScope(ticket, readScope())) return false;
+      const message = resolved ?? (cause instanceof Error
         ? cause.message
         : "팀 댓글 변경을 저장하지 못했어요.");
       setSyncError(message);

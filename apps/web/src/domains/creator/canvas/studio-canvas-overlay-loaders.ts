@@ -18,3 +18,13 @@ export const LazyStudioCanvasStatusRail = lazyRetry(
   () => import("./StudioCanvasStatusRail").then((mod) => ({ default: mod.StudioCanvasStatusRail })),
   "StudioCanvasStatusRail",
 );
+
+export const LazyStudioCanvasGuideOverlayLayers = lazyRetry(
+  () => import("./StudioCanvasGuideLayers").then((mod) => ({ default: mod.StudioCanvasGuideOverlayLayers })),
+  "StudioCanvasGuideOverlayLayers",
+);
+
+export const LazyStudioCinematicCanvasWelcome = lazyRetry(
+  () => import("./StudioCinematicCanvasWelcome").then((mod) => ({ default: mod.StudioCinematicCanvasWelcome })),
+  "StudioCinematicCanvasWelcome",
+);

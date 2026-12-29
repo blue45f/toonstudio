@@ -171,7 +171,7 @@ export const BENCHMARK_FILTERS_DATASET: BenchmarkDataset = {
       evidencePaths: [
         "apps/web/src/domains/creator/filter/advanced-blur-filters.ts",
         "apps/web/src/domains/creator/filter/advanced-blur-filter-kernels.ts",
-        "apps/web/src/domains/creator/workspace/StudioBlurPanel.tsx",
+        "apps/web/src/domains/creator/filter/StudioSmartFilterControls.tsx",
       ],
       honestLimit: t(
         "초고해상도(8K 이상) 32-bit HDR 캔버스 실시간 반경 슬라이드 속도는 네이티브 C++/Metal 앱이 빠릅니다.",
@@ -514,7 +514,7 @@ export const BENCHMARK_FILTERS_DATASET: BenchmarkDataset = {
       evidencePaths: [
         "apps/web/src/domains/creator/drawing/studio-gradient-map.ts",
         "apps/web/src/domains/creator/workspace/StudioCurvePanel.tsx",
-        "apps/web/src/domains/creator/color/StudioColorBalancePanel.tsx",
+        "apps/web/src/domains/creator/workspace/StudioGradientMapPanel.tsx",
       ],
       honestLimit: t(
         "CSP Assets에서 원클릭으로 내려받는 수천 종 웹툰 작가 공유 그라디언트 세트 생태계는 CSP가 훨씬 큽니다.",

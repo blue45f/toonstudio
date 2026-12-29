@@ -291,8 +291,9 @@ export function previewEpisodeReply(
   const replacement = body.slice(0, start) + (text ? "\n" + text : "") + body.slice(end);
   const { body: updated, linkedOpening } = connectOpening(row, replacement);
   if (updated.length > MAX_STORY_SCRIPT_CHARS || closing(body) !== closing(updated)) return null;
-  if (text && !findReply(updated, text)) return null;
-  const reply = text ? { text, speaker, ...(!restore && { original }) } : undefined;
+  // 취소할 제안은 이미 한 곳으로 확인했다. 되살린 대사가 다른 장면에도 있으면 둘 다 자동 교체에서 뺀다.
+  const reply = text && findReply(updated, text) ? { text, speaker, ...(!restore && { original }) } : undefined;
+  if (!restore && !reply) return null;
   return { ...row, draft: { ...row.draft, body: updated }, ...reviewScript(updated, row.summary), reply, linkedOpening };
 }
 

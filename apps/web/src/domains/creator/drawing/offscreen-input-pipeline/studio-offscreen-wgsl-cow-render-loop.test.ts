@@ -1,4 +1,5 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+import { formatStudioDeviceLossDrillStatus } from "./studio-device-loss-drill-status";
 import {
   SabSpscPointerRingView, StudioMainThreadPointerProducer,
   allocateSabSpscPointerRingBuffer, type ZeroVdomHudSnapshot,
@@ -366,5 +367,98 @@ describe("StudioOffscreenWgslCowRenderLoop", () => {
     dispatcher.dispose();
     expect(cowStore.verifyZeroSlabLeakInvariant()).toBe(true);
     expect(restartedCow.verifyZeroSlabLeakInvariant()).toBe(true);
+  });
+
+  it("네이티브 WebGPU 백엔드(requiresCpuAtlas=false)는 25.1MB CPU 아틀라스 할당과 픽셀별 CPU KM8 루프를 생략하고 폴백 전환 시 재할당한다", async () => {
+    const colorKernel = await import("./studio-spectral-pigment-color-kernel");
+    const km8Spy = vi.spyOn(colorKernel, "evaluateKubelkaMunk8DisplayP3Into");
+    try {
+      const uploadedPigments: Uint32Array[] = [];
+      let clearCalls = 0;
+      const nativeGpu: OffscreenWebGpuBackendLike = {
+        ...createMockWebGpuBackend("gpu-native-no-cpu-atlas"),
+        requiresCpuAtlas: false,
+        writeAlignedBuffer(target, dstOffset, src, srcOffset, byteLength) {
+          if ((dstOffset & 63) !== 0 || (byteLength & 63) !== 0) {
+            throw new Error(`64바이트 비정렬 GPU 업로드 감지: offset=${dstOffset}, len=${byteLength}`);
+          }
+          if (target.label === "cow-pigment-subtiles-1kb") {
+            const view = new Uint8Array(src.buffer, src.byteOffset + srcOffset, byteLength);
+            uploadedPigments.push(new Uint32Array(view.slice().buffer));
+          }
+        },
+        clearAtlasToPaperSubstrate() {
+          clearCalls += 1;
+        },
+      };
+
+      const cowStore = new StudioCowTileSnapshotStore(1024, 64, false);
+      const branchId = cowStore.forkSnapshot(cowStore.rootBranchId);
+      const inkPixel = new Uint8Array([15, 70, 240, 255]);
+      const expectedPacked = new Uint32Array(inkPixel.buffer)[0]!;
+      cowStore.writeTileSubregion(branchId, 0, 0, inkPixel, 0, 0);
+
+      const dispatcher = new StudioWebGpuSpectralTileDispatcher(nativeGpu, 1024, 1536, 128);
+      // 1024 * 1536 * 4 * 4 = 25,165,824 B CPU 버퍼 미할당 확인
+      expect(dispatcher.atlasRgbaF32.byteLength).toBe(0);
+      expect(clearCalls).toBe(1);
+      // 생성자 종이 기질 단일 계산 1회만 허용하고, 디스패치 픽셀별 루프는 0회여야 한다.
+      km8Spy.mockClear();
+
+      const summary = dispatcher.dispatchDirtySubtileWorklist(
+        cowStore,
+        branchId,
+        new Uint32Array([0]),
+        new Uint32Array([0]),
+        new Uint32Array([0]),
+        new Uint32Array([0]),
+        1,
+      );
+      expect(summary.dispatchedWorkgroups).toBe(1);
+      expect(km8Spy).not.toHaveBeenCalled();
+      expect(uploadedPigments).toHaveLength(1);
+      expect(uploadedPigments[0]?.[0]).toBe(expectedPacked);
+
+      dispatcher.resetAtlasToCleanPaperSubstrate();
+      expect(clearCalls).toBe(2);
+      expect(km8Spy).not.toHaveBeenCalled();
+
+      // device.lost 후 Canvas2D 폴백(requiresCpuAtlas 미지정 -> true)으로 전환 시 CPU 아틀라스를 안전하게 재할당한다.
+      const fallbackGpu = createMockWebGpuBackend("canvas2d-fallback");
+      dispatcher.rebindBackendAfterDeviceLoss(fallbackGpu);
+      expect(dispatcher.atlasRgbaF32.byteLength).toBe(1024 * 1536 * 4 * 4);
+      dispatcher.dispatchDirtySubtileWorklist(
+        cowStore,
+        branchId,
+        new Uint32Array([0]),
+        new Uint32Array([0]),
+        new Uint32Array([0]),
+        new Uint32Array([0]),
+        1,
+      );
+      expect(km8Spy).toHaveBeenCalledTimes(1);
+
+      dispatcher.dispose();
+      cowStore.discardBranch(branchId);
+      expect(cowStore.verifyZeroSlabLeakInvariant()).toBe(true);
+    } finally {
+      km8Spy.mockRestore();
+    }
+  });
+});
+
+
+describe("GPU 복구 증거 표시", () => {
+  it("CRC 미검증 또는 슬랩 누수 불변식 실패는 통과로 표시하지 않는다", () => {
+    const native = formatStudioDeviceLossDrillStatus({ crcParityMatched: null, zeroCowSlabLeakVerified: true, recoveryFrames: 3 });
+    expect(native).toContain("전체 픽셀 일치 미검증");
+    expect(native).not.toContain("통과");
+    const failed = formatStudioDeviceLossDrillStatus({ crcParityMatched: true, zeroCowSlabLeakVerified: false, recoveryFrames: 3 });
+    expect(failed).toContain("검증 실패");
+    expect(failed).not.toMatch(/통과|누수 0건/u);
+    const verified = formatStudioDeviceLossDrillStatus({ crcParityMatched: true, zeroCowSlabLeakVerified: true, recoveryFrames: 3 });
+    expect(verified).toContain("CRC32 일치");
+    expect(verified).toContain("통과");
+    expect(formatStudioDeviceLossDrillStatus({ crcParityMatched: false, zeroCowSlabLeakVerified: true, recoveryFrames: 3 })).not.toContain("통과");
   });
 });

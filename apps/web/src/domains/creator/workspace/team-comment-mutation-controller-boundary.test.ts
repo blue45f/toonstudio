@@ -136,7 +136,7 @@ describe("Studio team-comment mutation controller boundary", () => {
     expect(controller.valueImports).toEqual([
       "../review/comments",
       "../review/comment-visibility",
-      "../status-i18n/studio-producer-error-i18n-comments",
+      "../status-i18n/studio-producer-error-i18n-comments-loader",
     ]);
     expect(controller.valueImports).not.toContain("./team-comment-client");
     expect(controller.allImports).not.toContain("react");

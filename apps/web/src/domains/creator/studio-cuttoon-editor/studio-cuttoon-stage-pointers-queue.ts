@@ -6,7 +6,7 @@
 // (탭 전환 등 커밋된 상태 변경이 화면에 반영되지 않음).
 import { flushSync } from "react-dom";
 
-import { resolveStudioRasterPatchPublishNotice } from "../status-i18n/studio-producer-error-i18n-live-raster";
+import { resolveStudioRasterPatchPublishNoticeAsync } from "../status-i18n/studio-producer-error-i18n-live-raster-loader";
 
 import { resolveStudioCapturedBrushDynamicsPresetId } from "../brush/studio-brush-dynamics";
 import {
@@ -603,7 +603,9 @@ export function bindStudioCuttoonStagePointersQueue(
         (typeof cause === "object" && cause !== null && (cause as { code?: unknown }).code === "aborted") ||
         !scopeIsCurrent()
       ) return;
-      setError(resolveStudioRasterPatchPublishNotice(cause));
+      void resolveStudioRasterPatchPublishNoticeAsync(cause).then((notice) => {
+        if (scopeIsCurrent()) setError(notice);
+      });
     }).finally(() => {
       studioRasterPublicationControllersRef.current.delete(controller);
     });

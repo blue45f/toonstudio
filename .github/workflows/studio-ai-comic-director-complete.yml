@@ -400,6 +400,7 @@ jobs:
             !/apps/web/public/assets/
             /apps/web/public/assets/3d/environments/hero-v1/material-restored/manifest.json
             /apps/web/public/assets/3d/toonstudio-props/reviewed-v1/manifest.json
+            /apps/web/public/assets/3d/wearable-v5-manifest.json
             !/apps/web/public/vrm/
             /apps/web/public/vrm/toonstudio-hero-v1/manifest.json
             !/artifacts/
@@ -464,6 +465,7 @@ jobs:
             !/apps/web/public/assets/
             /apps/web/public/assets/3d/environments/hero-v1/material-restored/manifest.json
             /apps/web/public/assets/3d/toonstudio-props/reviewed-v1/manifest.json
+            /apps/web/public/assets/3d/wearable-v5-manifest.json
             !/apps/web/public/vrm/
             /apps/web/public/vrm/toonstudio-hero-v1/manifest.json
             !/artifacts/

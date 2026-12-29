@@ -48,7 +48,8 @@ const CHARM_INSERT_COMMANDS: readonly { readonly name: string; readonly writes: 
  * `studio-charm-host-writes.test-support.ts` 에 있다. 목록에 없는 새 호출이 생기면 시험이 실패한다:
  * 그 호출이 문서를 바꾸는지(되돌리기 한 단계가 유지되는지) 확인한 뒤 여기에 더한다.
  * `reject`·`resolve`·`String` 은 파일을 읽는 Promise 콜백 안의 호출이다. `t` 는 실패 안내 문구를 만드는 번역 함수라 문서를 바꾸지 않는다.
- * `studioBubbleSpawnSize`와 `bubbleInsertOutline`은 크기와 윤곽 좌표만 계산한다. 둘의 호출 범위는 아래에서 검사한다.
+ * `studioBubbleSpawnSize` 는 변종마다 말풍선 크기를 돌려주는 순수 함수라 문서를 바꾸지 않는다.
+ * `bubbleInsertOutline` 는 상수 윤곽 좌표를 크기에 맞춰 새 배열로 변환하며 문서·히스토리를 쓰지 않는다. 둘의 호출 범위는 아래에서 검사한다.
  */
 const REVIEWED_CALLEES: Readonly<Record<string, readonly string[]>> = {
   addRenderedImage: ["setError", "createCanvasImageElement", "uid", "nextAssetInsertionPlacement", "addEl"],
