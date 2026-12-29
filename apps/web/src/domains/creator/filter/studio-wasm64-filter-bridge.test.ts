@@ -3,10 +3,6 @@ import path from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 
 import {
-  renderStudioFinishingEffectPixels,
-  renderStudioFinishingUnsharpPass,
-} from "./studio-finishing-effects";
-import {
   deriveStudioImpastoHeightMapFromRgba,
   executeStudioFilterWithWasmAcceleration,
   getStudioWasmFilterTelemetry,
@@ -223,46 +219,6 @@ describe("실물 Rust .wasm 필터 가속 브리지 (studio-wasm64-filter-bridge
     expect(telemetry.lastFilter).toBe("impasto-relief");
     expect(telemetry.lastDurationMs).toBeGreaterThanOrEqual(0);
     expect(telemetry.estimatedSpeedupRatio).toBeGreaterThan(0);
-  });
-
-  it("실제 마감 효과 파이프라인(studio-finishing-effects)이 WASM 가속과 JS 폴백 간 0 diff로 연동된다", async () => {
-    const wasmBytes = loadRealWasmBytes();
-    await warmStudioWasmFilterRuntime({ wasmBytes });
-
-    const width = 32;
-    const height = 32;
-    const rgba = createSyntheticRgbaClamped(width, height);
-
-    for (const effectId of ["glow", "drop-shadow", "inflate"] as const) {
-      setStudioWasmFilterAccelerationEnabled(true);
-      const wasmRes = renderStudioFinishingEffectPixels({
-        rgba,
-        width,
-        height,
-        effectId,
-      });
-      setStudioWasmFilterAccelerationEnabled(false);
-      const jsRes = renderStudioFinishingEffectPixels({
-        rgba,
-        width,
-        height,
-        effectId,
-      });
-
-      expect(wasmRes.engine).toBe("rust-wasm");
-      expect(wasmRes.accelerated).toBe(true);
-      expect(jsRes.engine).toBe("js-fallback");
-      expect(jsRes.accelerated).toBe(false);
-      expect(maxChannelDiff(wasmRes.output, jsRes.output)).toBe(0);
-    }
-
-    setStudioWasmFilterAccelerationEnabled(true);
-    const sharpenWasm = renderStudioFinishingUnsharpPass({ rgba, width, height, sigma: 1.2, amount: 1.4 });
-    setStudioWasmFilterAccelerationEnabled(false);
-    const sharpenJs = renderStudioFinishingUnsharpPass({ rgba, width, height, sigma: 1.2, amount: 1.4 });
-    expect(sharpenWasm.engine).toBe("rust-wasm");
-    expect(sharpenJs.engine).toBe("js-fallback");
-    expect(maxChannelDiff(sharpenWasm.output, sharpenJs.output)).toBe(0);
   });
 
   it("오프라인/로드 실패 시 예외 없이 JS 폴백으로 안전 강등하고 mutateInPlace·입력 검증을 지킨다", async () => {

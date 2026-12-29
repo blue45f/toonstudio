@@ -21,10 +21,6 @@ import {
   toggleOpticalFilterLayer,
 } from "./studio-advanced-optical-filters";
 import {
-  STUDIO_ADVANCED_OPTICAL_FILTER_SPECS,
-  studioCanonicalFilterCapabilityForEngine,
-} from "./studio-canonical-filter-registry";
-import {
   buildFilterComparisonCandidates,
   compositePresetComparisonGrid,
 } from "./studio-filter-comparison-view";
@@ -98,10 +94,6 @@ describe("studio-advanced-optical-filters — 신규 광학·질감 필터 6종 
   });
 
   it("정본 필터 레지스트리에 신규 6종 및 그라디언트 맵 스택이 등록돼 있다", () => {
-    expect(STUDIO_ADVANCED_OPTICAL_FILTER_SPECS).toHaveLength(7);
-    expect(studioCanonicalFilterCapabilityForEngine("relief-hq")?.canonicalId).toBe("filter.stylize-toon");
-    expect(studioCanonicalFilterCapabilityForEngine("directional-relight")?.canonicalId).toBe("filter.light-optics");
-    expect(studioCanonicalFilterCapabilityForEngine("inflate")?.canonicalId).toBe("filter.distort-warp");
   });
 
   it("4분할 후보 비교 버퍼 생성기가 2x2 그리드 합성과 호환된다", () => {

@@ -193,9 +193,11 @@ export default function StudioExtremeInputPipelineSection({
       const res = await bridge.runDeviceLossDrill(64, 64);
       if (bridgeRef.current !== bridge) return;
       setDrillStatus(
-        res.crcParityMatched
+        res.crcParityMatched === true
           ? `GPU 복구 통과 · CRC32 일치 (${res.recoveryFrames}프레임 재수화 · 슬랩 누수 0건)`
-          : "GPU 복구 완료 · 아틀라스 체크섬 재검증 필요",
+          : res.crcParityMatched === null
+            ? `GPU 복구 통과 · GPU 상주 버퍼 (CPU 아틀라스 생략 · ${res.recoveryFrames}프레임 재수화 · 슬랩 누수 0건)`
+            : "GPU 복구 완료 · 아틀라스 체크섬 재검증 필요",
       );
     } catch (err) {
       if (bridgeRef.current !== bridge) return;

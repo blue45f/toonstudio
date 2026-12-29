@@ -7,7 +7,7 @@ import {
   type StudioCommentsDocument,
 } from "../review/comments";
 import { loadStudioTeamCommentClient } from "../studio-page-lazy-ui";
-import { resolveStudioCommentClusterErrorFromCause } from "../status-i18n/studio-producer-error-i18n-comments";
+import { resolveStudioCommentClusterErrorFromCauseAsync } from "../status-i18n/studio-producer-error-i18n-comments-loader";
 import {
   decideStudioTeamCommentLiveResponse,
   mergeStudioTeamCommentMutationReceipt,
@@ -263,7 +263,9 @@ export function createStudioTeamCommentLiveRefreshRuntime(
             || registry.isCurrent(ticket, currentStudioTeamCommentOperationContext());
           registry.invalidate(ticket);
           if (!shouldReport) return;
-          const message = resolveStudioCommentClusterErrorFromCause(cause) ?? (cause instanceof Error
+          const resolved = await resolveStudioCommentClusterErrorFromCauseAsync(cause);
+          if (!admitted && !registry.matchesScope(ticket, currentStudioTeamCommentOperationContext())) return;
+          const message = resolved ?? (cause instanceof Error
             ? cause.message
             : "변경된 팀 댓글을 불러오지 못했어요.");
           setStudioCommentSyncError(message);
@@ -579,7 +581,9 @@ export function createStudioCommentPinReanchor(
               : current;
           });
         }
-        const message = resolveStudioCommentClusterErrorFromCause(cause) ?? (cause instanceof Error
+        const resolved = await resolveStudioCommentClusterErrorFromCauseAsync(cause);
+        if (!admitted && !registry.matchesScope(ticket, currentStudioTeamCommentOperationContext())) return false;
+        const message = resolved ?? (cause instanceof Error
           ? cause.message
           : "댓글 위치를 저장하지 못했어요.");
         setStudioCommentInteractionNotice(message);

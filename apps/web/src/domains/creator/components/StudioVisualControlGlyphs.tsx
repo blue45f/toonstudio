@@ -83,19 +83,6 @@ export function HalftonePatternSwatchGlyph(props: {
   );
 }
 
-export function HalftoneInvertSwatchGlyph(props: { readonly invert: boolean; readonly pattern?: HalftonePattern }): ReactElement {
-  const { invert, pattern = "circle" } = props;
-  return (
-    <svg viewBox="0 0 44 30" fill="none" aria-hidden="true" data-visual-glyph="halftone-invert" className="h-7 w-10 shrink-0 rounded border border-line/70">
-      <rect x={0} y={0} width={22} height={30} className={invert ? "fill-canvas/70" : "fill-canvas"} />
-      <rect x={22} y={0} width={22} height={30} className={invert ? "fill-fg" : "fill-fg/80"} />
-      {[8, 16].map((cx) => [9, 21].map((cy) => renderPatternCell(pattern, cx, cy, 2.2, "fill-fg", "stroke-fg", `l-${cx}-${cy}`)))}
-      {[28, 36].map((cx) => [9, 21].map((cy) => renderPatternCell(pattern, cx, cy, 2.2, "fill-canvas", "stroke-canvas", `r-${cx}-${cy}`)))}
-      <line x1={22} y1={2} x2={22} y2={28} strokeWidth={1.2} className="stroke-accent" />
-    </svg>
-  );
-}
-
 export function HalftoneAngleCompassGlyph(props: { readonly angle: number; readonly mode?: "cmyk" | "mono"; readonly className?: string }): ReactElement {
   const { angle, mode = "mono", className = "size-12" } = props;
   const safeAngle = clamp(angle, 0, 90);

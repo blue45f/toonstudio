@@ -170,10 +170,13 @@ describe("Studio canvas guide layer ownership boundary", () => {
     const guides = moduleShape("./StudioCanvasGuideLayers.tsx");
     const underlay = moduleShape("./StudioCanvasGuideUnderlay.tsx");
 
-    expect(stageHost.valueImports.filter((specifier) => specifier === "./StudioCanvasGuideLayers"))
-      .toEqual(["./StudioCanvasGuideLayers"]);
-    expect(toolLayers.valueImports.filter((specifier) => specifier === "./StudioCanvasGuideLayers"))
-      .toEqual(["./StudioCanvasGuideLayers"]);
+    expect(stageHost.valueImports.filter((specifier) => specifier === "./StudioCanvasGuideUnderlay"))
+      .toEqual(["./StudioCanvasGuideUnderlay"]);
+    expect(toolLayers.valueImports.filter((specifier) => specifier === "./studio-canvas-overlay-loaders"))
+      .toEqual(["./studio-canvas-overlay-loaders"]);
+    expect(toolLayers.valueImports).not.toContain("./StudioCanvasGuideLayers");
+    expect(moduleShape("./studio-canvas-overlay-loaders.ts").dynamicImports)
+      .toContain("./StudioCanvasGuideLayers");
     expect(guides.allImports).not.toContain("../StudioPage");
     expect(underlay.allImports).not.toContain("../StudioPage");
     expect(underlay.allImports).not.toContain("./StudioCanvasGuideLayers");
@@ -220,7 +223,7 @@ describe("Studio canvas guide layer ownership boundary", () => {
     expect(interfacePropNames(underlay, "StudioCanvasGuideUnderlayProps")).toEqual(UNDERLAY_PROPS);
     expect(interfacePropNames(guides, "StudioCanvasGuideOverlayLayersProps")).toEqual(OVERLAY_PROPS);
     expect(jsxPropNames(findJsx(stageHost, "StudioCanvasGuideUnderlay"))).toEqual(UNDERLAY_PROPS);
-    expect(jsxPropNames(findJsx(toolLayers, "StudioCanvasGuideOverlayLayers"))).toEqual(OVERLAY_PROPS);
+    expect(jsxPropNames(findJsx(toolLayers, "LazyStudioCanvasGuideOverlayLayers"))).toEqual(OVERLAY_PROPS);
   });
 
   it("preserves the underlay/document/overlay Stage z-order", () => {
@@ -235,7 +238,7 @@ describe("Studio canvas guide layer ownership boundary", () => {
     const stageClose = stageHost.indexOf("</Stage>", toolCall);
     const authoredDocument = documentLayer.indexOf("const canvasRenderElements");
     const lastToolOverlay = interactive.indexOf("<StudioLayerMaskOverlay");
-    const overlay = toolLayers.indexOf("<StudioCanvasGuideOverlayLayers");
+    const overlay = toolLayers.indexOf("<LazyStudioCanvasGuideOverlayLayers");
 
     expect(mainLayer).toBeGreaterThan(0);
     expect(underlay).toBeGreaterThan(mainLayer);
@@ -245,7 +248,7 @@ describe("Studio canvas guide layer ownership boundary", () => {
     expect(authoredDocument).toBeGreaterThan(0);
     expect(lastToolOverlay).toBeGreaterThan(0);
     expect(overlay).toBeGreaterThan(0);
-    expect(toolLayers.slice(overlay).trim().startsWith("<StudioCanvasGuideOverlayLayers")).toBe(true);
+    expect(toolLayers.slice(overlay)).toMatch(/^<LazyStudioCanvasGuideOverlayLayers[\s\S]*?\/>\s*<\/Suspense>\s*\)\}\s*<\/>\s*\);\s*\}/u);
   });
 
   it("moves every guide node implementation while retaining Stage pointer guards", () => {

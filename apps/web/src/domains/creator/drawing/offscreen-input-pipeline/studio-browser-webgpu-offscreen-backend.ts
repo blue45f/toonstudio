@@ -162,6 +162,8 @@ export class StudioBrowserWebGpuOffscreenBackend implements BrowserOffscreenBack
 
   public get isLost(): boolean { return this.lost; }
 
+  public get requiresCpuAtlas(): boolean { return !(this.context !== null && this.blitPipeline !== null); }
+
   public createTrackedBuffer(label: string, byteLength: number): GpuDestroyableResourceLike {
     const alignedSize = (Math.max(64, byteLength) + 63) & ~63;
     const isUniform = label.includes("uniform");

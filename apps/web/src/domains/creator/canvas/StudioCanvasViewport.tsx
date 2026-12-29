@@ -12,10 +12,9 @@ import { studioEraserDisplayName } from "../brush/studio-eraser-presets";
 import { useStudioSurfaceDrawMode } from "../brush/studio-transparent-color-store";
 
 import { StudioCanvasInputNotice } from "./StudioCanvasInputNotice";
-import { LazyStudioCanvasStatusRail } from "./studio-canvas-overlay-loaders";
+import { LazyStudioCanvasStatusRail, LazyStudioCinematicCanvasWelcome } from "./studio-canvas-overlay-loaders";
 import { bindStudioCanvasContextRecovery } from "./studio-canvas-context-recovery";
 import { studioCanvasInputBusy } from "./studio-canvas-input-status";
-import { StudioCinematicCanvasWelcome } from "./StudioCinematicCanvasWelcome";
 import { shouldShowStudioCinematicCanvasWelcome } from "./studio-cinematic-canvas-welcome-visibility";
 import { useStudioCanvasViewportInteraction } from "./studio-canvas-viewport-interaction";
 import { useStudioCanvasViewportLiveSurfaces } from "./studio-canvas-viewport-live-surfaces";
@@ -506,20 +505,24 @@ export const StudioCanvasViewport = memo(function StudioCanvasViewport({
           zoomToSelection,
         })}
 
-        <StudioCinematicCanvasWelcome
-          pageKey={activePage.id}
-          initiallyCollapsed={Boolean(clarity?.active && props.isMobile) || !studioUiDensityAllows(uiDensityMode, "workflow-guide")}
-          onOpenTutorial={() => openFeatureTutorial(null)}
-          onDrawNow={() => { dismissQuickStart(); stableHandlers.activateCanvasTool("draw", "pen"); wrapRef.current?.focus({ preventScroll: true }); }}
-          visible={shouldShowStudioCinematicCanvasWelcome({
-            canvasStartGuideReady,
-            elementCount: elements.length,
-            sourceHydrationPending,
-            workHydrationFailed,
-            collaborationDocumentUnavailable,
-            joinedStudioLiveJam,
-          })}
-        />
+        {shouldShowStudioCinematicCanvasWelcome({
+          canvasStartGuideReady,
+          elementCount: elements.length,
+          sourceHydrationPending,
+          workHydrationFailed,
+          collaborationDocumentUnavailable,
+          joinedStudioLiveJam,
+        }) ? (
+          <Suspense fallback={null}>
+            <LazyStudioCinematicCanvasWelcome
+              pageKey={activePage.id}
+              initiallyCollapsed={Boolean(clarity?.active && props.isMobile) || !studioUiDensityAllows(uiDensityMode, "workflow-guide")}
+              onOpenTutorial={() => openFeatureTutorial(null)}
+              onDrawNow={() => { dismissQuickStart(); stableHandlers.activateCanvasTool("draw", "pen"); wrapRef.current?.focus({ preventScroll: true }); }}
+              visible
+            />
+          </Suspense>
+        ) : null}
 
         <StudioCanvasViewportStageHost
           viewport={props}

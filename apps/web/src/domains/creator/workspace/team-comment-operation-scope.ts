@@ -40,13 +40,20 @@ export class StudioTeamCommentOperationScopeRegistry {
     return ticket;
   }
 
-  isCurrent(
-    ticket: StudioTeamCommentOperationTicket,
+  matchesScope(
+    ticket: Pick<StudioTeamCommentOperationTicket, "workId" | "generation">,
     context: StudioTeamCommentOperationContext
   ): boolean {
     return context.mounted
       && context.workId === ticket.workId
-      && context.generation === ticket.generation
+      && context.generation === ticket.generation;
+  }
+
+  isCurrent(
+    ticket: StudioTeamCommentOperationTicket,
+    context: StudioTeamCommentOperationContext
+  ): boolean {
+    return this.matchesScope(ticket, context)
       && !ticket.signal.aborted
       && this.#controllers.has(ticket);
   }
