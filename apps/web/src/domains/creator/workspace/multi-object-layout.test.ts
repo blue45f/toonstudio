@@ -321,6 +321,82 @@ describe("StudioMultiObjectLayoutManager", () => {
     expect(modelIn(manager.getAllObjects(), "tea_set")).toBe(modelIn(items, "tea_set"));
   });
 
+  it("받침을 지우면 컵과 복제본만 같은 바닥의 빈자리에 내리고 수동 소품과 원본은 그대로 둔다", () => {
+    const manager = new StudioMultiObjectLayoutManager();
+    const table = manager.addCatalogProp("prop_round_table");
+    const mug = manager.addCatalogProp("prop_everyday_mug");
+    if (!table || !mug) throw new Error("테이블과 컵이 필요합니다.");
+    const extra = manager.duplicateObject(mug.id);
+    if (!extra) throw new Error("컵을 복제할 수 없습니다.");
+    const [x, , z] = mug.position;
+    const occupied = manager.addObject({ ...mug, position: [x, 0, z] });
+    const manual = manager.addObject({ ...mug, position: [2, 1.2, 0] });
+    expect(manager.removeObject(table.id)).toBe(true);
+    const [cup, copy, same, floating] = manager.getAllObjects();
+    expect(cup.position[1]).toBe(0);
+    expect(copy.position[1]).toBe(0);
+    expect(cup.position).not.toEqual(occupied.position);
+    expect(cup.position).not.toEqual(copy.position);
+    expect(copy.rotation).toEqual(extra.rotation);
+    expect(same).toBe(occupied);
+    expect(floating).toBe(manual);
+    expect(mug.position[1]).toBeGreaterThan(0.7);
+    expect(manager.getPlacementObjects().every(item => !item.tablePosition)).toBe(true);
+  });
+
+  it("내릴 자리가 없으면 원래 연결을 지키고 직접 분리한 소품의 높이는 유지한다", () => {
+    const manager = new StudioMultiObjectLayoutManager();
+    const table = manager.addCatalogProp("prop_round_table");
+    const cup = manager.addCatalogProp("prop_everyday_mug");
+    if (!table || !cup) throw new Error("테이블과 컵이 필요합니다.");
+    const block = manager.addObject({ ...table, scale: [100, 1, 100] });
+    expect(manager.removeObject(table.id)).toBe(false);
+    expect(manager.getAllObjects()).toEqual([table, cup, block]);
+    expect(manager.hasTabletopProps(table.id)).toBe(true);
+    manager.releaseTabletopProps(table.id);
+    expect(manager.removeObject(table.id)).toBe(true);
+    expect(manager.getAllObjects()).toEqual([cup, block]);
+  });
+
+  it("찻상에서 자리를 비우면 남은 음료를 원래 받침에 복제할 수 있다", () => {
+    const manager = new StudioMultiObjectLayoutManager();
+    const items = manager.loadPreset("dessert_ramen_bar");
+    const table = modelIn(items, "round_table"), cup = modelIn(items, "refined-v8/bubble_tea");
+    manager.removeObject(modelIn(items, "tea_set").id);
+    const copy = manager.duplicateObject(cup.id);
+    if (!copy) throw new Error("빈자리에 버블티를 복제할 수 없습니다.");
+    expect(manager.getPlacementObjects().find(item => item.id === copy.id)?.tablePosition).toEqual(table.position);
+    expect(copy.position).not.toEqual(cup.position);
+    expect(copy.position[1]).toBeGreaterThan(0.7);
+  });
+
+  it("직접 옮긴 소품은 받침과 분리하고 세트의 복제본도 상판의 빈자리에만 놓는다", () => {
+    const manager = new StudioMultiObjectLayoutManager();
+    const items = manager.loadPreset("dessert_ramen_bar");
+    const table = modelIn(items, "round_table");
+    const tea = modelIn(items, "tea_set");
+    const cup = modelIn(items, "refined-v8/bubble_tea");
+    const support = (id: string) => manager.getPlacementObjects().find(item => item.id === id)?.tablePosition;
+    expect(manager.hasTabletopProps(table.id)).toBe(false);
+    // 실제 찻상은 검증한 다섯 자리가 이미 찼다. 상판 바깥으로 밀어내면 허공에 놓인다.
+    expect(manager.duplicateObject(cup.id)).toBeNull();
+    expect(manager.getAllObjects()).toEqual(items);
+    expect(support(cup.id)).toEqual(table.position);
+    manager.updateTransform(cup.id, [0.22, 0.8, 0.14], 0);
+    expect(support(cup.id)).toBeUndefined();
+    expect(support(tea.id)).toEqual(table.position);
+    manager.updateTransform(table.id, [1, 0, 0], 0);
+    expect(support(tea.id)).toBeUndefined();
+    expect(manager.getAllObjects().find(item => item.id === tea.id)).toBe(tea);
+    manager.updateTransform(table.id, table.position, 0);
+    expect(support(tea.id)).toEqual(table.position);
+    expect(manager.removeObject(table.id)).toBe(true);
+    expect(manager.getAllObjects().find(item => item.id === cup.id)?.position).toEqual([0.22, 0.8, 0.14]);
+    expect(manager.getAllObjects().find(item => item.id === tea.id)?.position[1]).toBe(0);
+    manager.addObject(table);
+    expect(support(tea.id)).toBeUndefined();
+  });
+
   it("상판이 없거나 모두 차면 기존 물체를 피해 바닥에 놓고 공중 소품은 높이를 유지한다", () => {
     const manager = new StudioMultiObjectLayoutManager();
     const table = manager.addCatalogProp("prop_round_table");
@@ -429,8 +505,13 @@ describe("StudioMultiObjectLayoutManager", () => {
     { id: "dessert_ramen_bar", count: 5, tableName: "round_table", props: ["tea_set", "refined-v8/bubble_tea", "refined-v8/ice_cream_cone"] },
     { id: "polyhaven_cafe_terrace", count: 5, tableName: "coffee_table_round_01", props: ["tea_set_01", "croissant"] },
   ])("$id 원형 상판 위에 실제 GLB가 서로 겹치거나 뜨지 않는다", async ({ id, count, tableName, props }) => {
-    const items = new StudioMultiObjectLayoutManager().loadPreset(id);
+    const manager = new StudioMultiObjectLayoutManager();
+    const items = manager.loadPreset(id);
     expect(items).toHaveLength(count);
+    const anchored = manager.getPlacementObjects().filter(item => item.tablePosition);
+    expect(anchored.map(item => item.id).sort()).toEqual(props.map(model => modelIn(items, model).id).sort());
+    for (const item of anchored) expect(item.tablePosition).toEqual(modelIn(items, tableName).position);
+    expect(manager.getAllObjects().every(item => !("tablePosition" in item))).toBe(true);
     const table = await placedModel(modelIn(items, tableName));
     expect(table.bounds.min.y).toBeCloseTo(0, 5);
     const occupied: Box3[] = [];

@@ -1,23 +1,15 @@
 import { studioScenePropInitialYaw } from "../contracts/studio-floor-prop";
-import {
-  createStudioCc0SceneObjectInstance,
-  type StudioCc0Asset,
-} from "../assets/cc0-asset-delivery";
+import { createStudioCc0SceneObjectInstance, type StudioCc0Asset } from "../assets/cc0-asset-delivery";
 import {
   findStudioRoomObjectPosition,
   findStudioRoomTabletop,
   planStudioRoomCatalogProp,
+  planStudioRoomTableRemoval,
   studioRoomTabletopPose,
   type StudioRoomTabletopLink,
 } from "./studio-room-object-spacing";
 
-/**
- * Studio 3D 다중 오브젝트(Multi-Object) 배치 & 룸 레이아웃 모듈.
- *
- * OBJ/FBX/GLTF 외부 3D 프롭 및 배경 소품(책상, 의자, 침대, 건선, 가로등 등)을
- * 3D 씬 내에 다중 배치하고, 실시간 이동·회전·스케일·바닥 스냅 및 레이아웃 프리셋을 관리한다.
- */
-
+/** 여러 소품을 추가하기 전에 목록에서 위치와 방향을 조절한다. */
 export interface Studio3DObjectInstance {
   readonly id: string;
   readonly modelUrl: string;
@@ -36,6 +28,8 @@ export interface StudioRoomPlacementObject extends Studio3DObjectInstance {
 export interface StudioRoomLayoutPreset {
   readonly id: string;
   readonly label: string;
+  /** 실측한 원형 상판의 바닥 높이만 공유할 카탈로그 항목. 목록에서는 서로 독립적으로 편집한다. */
+  readonly tabletop?: { readonly table: string; readonly props: readonly string[] };
   readonly objects: readonly Omit<Studio3DObjectInstance, "id">[];
 }
 
@@ -485,6 +479,7 @@ export const STUDIO_SCENE_PROP_LAYOUT_PRESETS: readonly StudioRoomLayoutPreset[]
   },
   {
     id: "cozy_living_kitchen",
+    tabletop: { table: "prop_round_table", props: ["prop_bonsai_tree", "prop_tea_set"] },
     label: "거실과 주방 (벽난로 + 괘종시계 + 원형 테이블 + 분재 + 레인지 + 티 세트)",
     // GLB 하단 중심 기준. 원형 상판 중앙은 0.75125m, 가장자리는 낮아 소품 바닥이 닿는 높이를 각각 사용한다.
     objects: [
@@ -498,6 +493,7 @@ export const STUDIO_SCENE_PROP_LAYOUT_PRESETS: readonly StudioRoomLayoutPreset[]
   },
   {
     id: "dessert_ramen_bar",
+    tabletop: { table: "prop_round_table", props: ["prop_tea_set", "v8_bubble_tea", "v8_ice_cream_cone"] },
     label: "디저트 찻상 (원형 테이블 + 티 세트 + 버블티 + 아이스크림 + 의자)",
     objects: [
       { modelUrl: "/assets/3d/round_table.glb", name: "원형 테이블", position: [0, 0, 0], rotation: [0, 0, 0], scale: [1, 1, 1], visible: true },
@@ -532,6 +528,7 @@ export const STUDIO_SCENE_PROP_LAYOUT_PRESETS: readonly StudioRoomLayoutPreset[]
   },
   {
     id: "polyhaven_cafe_terrace",
+    tabletop: { table: "ph_coffee_table_round", props: ["ph_tea_set", "ph_croissant"] },
     label: "Poly Haven 2K PBR 카페 테라스 (원형 테이블 + 원목 의자 + 다기 세트 + 크루아상 + 관엽 화분)",
     objects: [
       { modelUrl: "/assets/studio/cc0-20260906/assets/polyhaven-coffee-table-round-01/coffee_table_round_01.glb", name: "원형 커피 테이블", position: [0, 0, -0.5], rotation: [0, 0, 0], scale: [1, 1, 1], visible: true },
@@ -664,6 +661,7 @@ export function listStudio3DPropCatalogByCategory(
 export class StudioMultiObjectLayoutManager {
   private readonly instances = new Map<string, Studio3DObjectInstance>();
   private readonly tabletopLinks = new Map<string, StudioRoomTabletopLink>();
+  private readonly presetContacts = new Map<string, { table: Studio3DObjectInstance; prop: Studio3DObjectInstance }>();
 
   public addObject(item: Omit<Studio3DObjectInstance, "id">): Studio3DObjectInstance {
     const id = `obj_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`;
@@ -723,6 +721,9 @@ export class StudioMultiObjectLayoutManager {
   }
 
   public removeObject(id: string): boolean {
+    const dropped = planStudioRoomTableRemoval(this.getAllObjects(), id, prop => this.supportFor(prop.id)?.id === id);
+    if (!dropped) return false;
+    for (const prop of dropped) this.instances.set(prop.id, prop);
     this.tabletopLinks.delete(id);
     this.releaseTabletopProps(id);
     return this.instances.delete(id);
@@ -733,10 +734,11 @@ export class StudioMultiObjectLayoutManager {
     if (!existing) return null;
     const copy = { ...existing, name: `${existing.name} (복사본)` };
     const objects = this.getAllObjects();
-    const base = this.tabletopLinks.get(id);
-    if (base) {
+    const table = this.supportFor(id);
+    if (table) {
       // 받침에 얹힌 소품은 같은 상판 안에서만 복제하고 회전은 받침 기준으로 한 번만 적용한다.
-      const fit = findStudioRoomTabletop({ ...copy, rotation: [0, base.yaw, 0] }, objects, base.tableId);
+      const yaw = this.tabletopLinks.get(id)?.yaw ?? copy.rotation[1] - table.rotation[1];
+      const fit = findStudioRoomTabletop({ ...copy, rotation: [0, yaw, 0] }, objects, table.id);
       if (!fit) return null;
       const added = this.addObject({ ...copy, ...fit.pose });
       this.tabletopLinks.set(added.id, fit.link);
@@ -760,10 +762,18 @@ export class StudioMultiObjectLayoutManager {
     return Array.from(this.instances.values());
   }
 
+  private supportFor(id: string) {
+    const link = this.tabletopLinks.get(id);
+    if (link) return this.instances.get(link.tableId);
+    const preset = this.presetContacts.get(id);
+    const inPlace = (item: Studio3DObjectInstance) =>
+      item.position.every((value, axis) => this.instances.get(item.id)?.position[axis] === value);
+    return preset && inPlace(preset.table) && inPlace(preset.prop) ? this.instances.get(preset.table.id) : undefined;
+  }
+
   public getPlacementObjects(): readonly StudioRoomPlacementObject[] {
     return this.getAllObjects().map(item => {
-      const link = this.tabletopLinks.get(item.id);
-      const table = link && this.instances.get(link.tableId);
+      const table = this.supportFor(item.id);
       return table ? { ...item, tablePosition: table.position } : item;
     });
   }
@@ -771,12 +781,17 @@ export class StudioMultiObjectLayoutManager {
   public loadPreset(presetId: string): readonly Studio3DObjectInstance[] {
     this.instances.clear();
     this.tabletopLinks.clear();
+    this.presetContacts.clear();
     const preset = ALL_LAYOUT_PRESETS_BY_ID.get(presetId);
     if (!preset) return [];
-
-    for (const obj of preset.objects) {
-      this.addObject(obj);
+    const items = preset.objects.map(obj => this.addObject(obj));
+    if (!preset.tabletop) return items;
+    const catalogItem = (id: string) => items.find(item => item.modelUrl === PROP_CATALOG_BY_ID.get(id)?.modelUrl);
+    const table = catalogItem(preset.tabletop.table);
+    for (const id of preset.tabletop.props) {
+      const prop = catalogItem(id);
+      if (table && prop) this.presetContacts.set(prop.id, { table, prop });
     }
-    return this.getAllObjects();
+    return items;
   }
 }

@@ -89,6 +89,28 @@ export function findStudioRoomObjectPosition(
   return best;
 }
 
+/** 받침을 지울 때 다른 물체는 그대로 두고, 함께 내려올 소품 전부의 빈자리를 먼저 확보한다. */
+export function planStudioRoomTableRemoval(
+  objects: readonly Studio3DObjectInstance[], tableId: string, onTable: (item: Studio3DObjectInstance) => boolean,
+) {
+  const occupied: Studio3DObjectInstance[] = [];
+  const dropped: Studio3DObjectInstance[] = [];
+  for (const item of objects) {
+    if (item.id === tableId) continue;
+    if (onTable(item)) dropped.push(item);
+    else occupied.push(item);
+  }
+  for (const [index, item] of dropped.entries()) {
+    const [x, , z] = item.position;
+    const position = findStudioRoomObjectPosition({ ...item, position: [x, 0, z] }, occupied);
+    if (!position) return null;
+    const grounded = { ...item, position };
+    dropped[index] = grounded;
+    occupied.push(grounded);
+  }
+  return dropped;
+}
+
 // 둥근 상판은 가장자리로 갈수록 낮아진다. 찻상 세트에서 확인한 접점과 중앙부터 살핀다.
 const tableMarks = [
   [0.22, 0.7489, -0.115], [-0.22, 0.7489, -0.115], [0, 0.75125, 0],

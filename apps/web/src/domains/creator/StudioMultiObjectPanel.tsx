@@ -301,8 +301,8 @@ export function StudioMultiObjectPanel({
                   {selected && <div ref={revealPosition} className="space-y-1 px-2 pb-2">
                     {onReleaseTabletopProps && hasTabletopProps?.(obj.id) && (
                       <div className="space-y-1 rounded-lg bg-accent-soft p-2">
-                        <p>{bt("이 목록에서 상판 위 소품도 함께 움직이고 회전합니다. 소품을 직접 조절하면 그 소품만 분리됩니다.",
-                          "Tabletop props move and turn with this table in the list. Adjust a prop to detach it.")}</p>
+                        <p>{bt("상판 위 소품도 함께 움직이고 회전합니다. 받침을 삭제하면 소품은 바닥으로 내려갑니다. 높이를 유지하려면 먼저 연결을 해제하세요.",
+                          "Tabletop props move and turn with this table. Removing it lowers them to the floor. Detach first to keep their height.")}</p>
                         <button type="button" className={BUTTON + " w-full"} onClick={event => {
                           event.currentTarget.closest("li")?.querySelector<HTMLButtonElement>("button[aria-expanded]")?.focus();
                           onReleaseTabletopProps(obj.id);

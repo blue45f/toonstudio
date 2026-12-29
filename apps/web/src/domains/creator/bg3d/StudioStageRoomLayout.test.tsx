@@ -137,6 +137,29 @@ describe("연출 도구의 소품 목록", () => {
     expect(screen.queryByRole("alert")).toBeNull();
   });
 
+  it("테이블 삭제 후 두 머그컵을 바닥에 다시 놓고 자동 배치와 한 번의 원고 반영을 유지한다", async () => {
+    const { apply, list, place, close } = editor();
+    for (const remove of list.getAllByLabelText(/ 삭제$/)) fireEvent.click(remove);
+    const search = screen.getByLabelText("소품 검색");
+    fireEvent.change(search, { target: { value: "원형 카페 테이블" } });
+    fireEvent.click(screen.getByTestId("stage-layout-prop-prop_round_table"));
+    fireEvent.change(search, { target: { value: "세라믹 머그컵" } });
+    fireEvent.click(screen.getByTestId("stage-layout-prop-prop_everyday_mug"));
+    fireEvent.click(list.getByLabelText("세라믹 머그컵 복제"));
+    fireEvent.click(list.getByLabelText("원형 카페 테이블 삭제"));
+    expect(screen.getByText(/가까운 바닥에 내려놓았습니다/u)).toBeTruthy();
+    expect(list.getAllByRole("listitem")).toHaveLength(2);
+    place.mockResolvedValueOnce(true);
+    fireEvent.click(apply);
+    await waitFor(() => expect(close).toHaveBeenCalledOnce());
+    expect(place).toHaveBeenCalledOnce();
+    const [, props, , , autoArrange] = place.mock.calls[0];
+    expect(autoArrange).toBe(true);
+    expect(props.map(item => item.position[1])).toEqual([0, 0]);
+    expect(props[0].position).not.toEqual(props[1].position);
+    expect(props.every(item => !item.tablePosition)).toBe(true);
+  });
+
   it("자동으로 올린 머그컵을 카페 테이블과 함께 옮기고 돌린 다음 장면에 전달한다", async () => {
     const { apply, list, place, close } = editor();
     for (const remove of list.getAllByLabelText(/ 삭제$/)) fireEvent.click(remove);

@@ -30,7 +30,7 @@ export default function StudioStageRoomLayout({
   const [manager] = useState(() => new StudioMultiObjectLayoutManager());
   const [objects, setObjects] = useState(() => manager.getAllObjects());
   const [autoArrange, setAutoArrange] = useState(false);
-  const [status, setStatus] = useState<"ready" | "placing" | "failed" | "crowded" | "outside" | "fullTable" | "committed">("ready");
+  const [status, setStatus] = useState<"ready" | "placing" | "failed" | "crowded" | "outside" | "fullTable" | "grounded" | "noFloor" | "committed">("ready");
   const pending = useRef<AbortController | null>(null);
   const cancelButton = useRef<HTMLButtonElement>(null);
   const applyButton = useRef<HTMLButtonElement>(null);
@@ -63,17 +63,18 @@ export default function StudioStageRoomLayout({
     pending.current = null;
   }, []);
 
-  function sync(fromPreset = false) {
+  function sync(change: "edit" | "remove" | "preset" = "edit") {
     const next = manager.getAllObjects();
     // 삭제·복제·추가만으로 세트의 겹침 방지를 끄지 않는다. 직접 바꾼 위치와 방향은 그대로 둔다.
-    const moved = autoArrange && next.some(item => {
+    const moved = next.some(item => {
       const before = objects.find(previous => previous.id === item.id);
       return before && (before.rotation[1] !== item.rotation[1]
         || before.position.some((value, axis) => value !== item.position[axis]));
     });
-    setAutoArrange(next.length > 0 && (fromPreset || !objects.length || (autoArrange && !moved)));
+    const grounded = change === "remove" && moved;
+    setAutoArrange(next.length > 0 && (change === "preset" || !objects.length || (autoArrange && (!moved || grounded))));
     setObjects(next);
-    setStatus("ready");
+    setStatus(grounded ? "grounded" : "ready");
   }
 
   async function apply() {
@@ -133,13 +134,16 @@ export default function StudioStageRoomLayout({
             if (manager.duplicateObject(id)) sync();
             else setStatus("fullTable");
           }}
-          onRemove={id => { manager.removeObject(id); sync(); }}
+          onRemove={id => { if (manager.removeObject(id)) sync("remove"); else setStatus("noFloor"); }}
           onSnapToFloor={id => { manager.snapToFloor(id); sync(); }}
-          onApplyRoomPreset={id => { manager.loadPreset(id); sync(true); }}
+          onApplyRoomPreset={id => { manager.loadPreset(id); sync("preset"); }}
           onAddCatalogProp={id => { manager.addCatalogProp(id); sync(); }}
         />
       </fieldset>
-      {status === "fullTable" ? (
+      {status === "noFloor" ? (
+        <p role="alert">{bt("소품을 내려놓을 자리가 없어 받침을 남겼습니다. 소품을 먼저 옮겨 주세요.",
+          "There’s no free space below. Move the props before removing the table.")}</p>
+      ) : status === "fullTable" ? (
         <p role="alert" ref={node => { node?.scrollIntoView?.({ block: "nearest" }); }}>
           {bt("상판에 복제할 자리가 없습니다. 다른 소품을 옮기거나 상판 연결을 해제해 주세요.",
             "No room for a copy on this surface. Move another prop or detach the tabletop props.")}
@@ -157,6 +161,7 @@ export default function StudioStageRoomLayout({
         <p role="status">{placing
           ? bt("모델을 확인하고 있습니다. 패널을 닫으면 취소합니다.", "Checking the models. Close this panel to cancel.")
           : !target ? bt("장면을 편집할 수 있을 때 배치할 수 있습니다.", "Available when the scene is editable.")
+          : status === "grounded" ? bt("받침 위 소품을 가까운 바닥에 내려놓았습니다.", "Tabletop props moved to the nearest free space on the floor.")
           : autoArrange ? bt("인물이나 소품과 겹치면 세트를 통째로 빈자리로 옮깁니다.", "If the set overlaps a character or prop, it moves together to a free spot.")
           : bt("이 위치에 한 번에 추가합니다. Y는 해당 자리의 바닥에서 잰 높이입니다.",
             "Add at these positions. Y is measured from the floor beneath each prop.")}</p>

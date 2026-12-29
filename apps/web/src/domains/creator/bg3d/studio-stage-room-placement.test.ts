@@ -209,19 +209,54 @@ describe("세트와 배경의 바닥 맞춤", () => {
     }
   });
 
-  it("단차 위의 수동 배치에서 원본과 복제한 컵은 연결을 푼 뒤에만 각자의 바닥을 따른다", async () => {
+  function steppedPlatform(seam = 0) {
     const f = fixture();
     const asset = STUDIO_BG3D_ENVIRONMENT_ASSETS.find(item => item.fileName === "seoul_subway_platform.glb");
     if (!asset) throw new Error("승강장 배경이 없습니다.");
-    const a = new Mesh(new BoxGeometry(2, 0.12, 4).translate(-1, 0.06, 0), new MeshBasicMaterial());
-    const b = new Mesh(new BoxGeometry(2, 0.12, 4).translate(1, 0.09, 0), a.material);
+    const a = new Mesh(new BoxGeometry(2, 0.12, 4).translate(seam - 1, 0.06, 0), new MeshBasicMaterial());
+    const b = new Mesh(new BoxGeometry(2, 0.12, 4).translate(seam + 1, 0.09, 0), a.material);
     const root = new Group().add(a, b);
     const room = new Group().add(root);
     room.updateMatrixWorld(true);
-    rememberStageModelFootprint(room, new Box3(new Vector3(-2, 0, -2), new Vector3(2, asset.bounds[1], 2)), root);
+    rememberStageModelFootprint(room, new Box3(new Vector3(seam - 2, 0, -2), new Vector3(seam + 2, asset.bounds[1], 2)), root);
     f.source.current = { ...f.original, customModels: [{ id: "room", modelId: asset.id }] };
     f.host.selectedIdsRef.current = new Set(["room"]);
     const host = { ...f.host, primitiveObjectsRef: { current: new Map([["room", room]]) } };
+    return { f, host, dispose() {
+      a.geometry.dispose();
+      b.geometry.dispose();
+      a.material.dispose();
+    } };
+  }
+
+  it("디저트 찻상의 의자만 돌리면 단차 양쪽의 간식은 같은 테이블을 기준으로 배치한다", async () => {
+    const { f, host, dispose } = steppedPlatform(0.08);
+    const list = new StudioMultiObjectLayoutManager();
+    try {
+      const items = list.loadPreset("dessert_ramen_bar");
+      const chair = items.find(item => item.modelUrl.endsWith("/chair.glb"));
+      const cup = items.find(item => item.modelUrl.endsWith("/bubble_tea.glb"));
+      if (!chair || !cup) throw new Error("디저트 찻상에 의자와 버블티가 필요합니다.");
+      expect(list.updateTransform(chair.id, chair.position, Math.PI / 12)).toBeTruthy();
+      // 버블티 바로 아래의 지반은 테이블 중심 아래의 지반보다 3cm 높다.
+      expect(createStageRoomHeightResolver(host)(cup.position)[1]).toBeCloseTo(cup.position[1] + 0.15, 5);
+      expect(await placeStageRoomLayout(host, list.getPlacementObjects(), f.caller.signal)).toBe(true);
+      expect(f.importer).toHaveBeenCalledOnce();
+      const placements = f.importer.mock.calls[0][4] ?? [];
+      expect(placements).toHaveLength(5);
+      for (const [index, item] of list.getAllObjects().entries()) {
+        const placement = placements[index];
+        expect(placement.position?.[1], item.name).toBeCloseTo(item.position[1] + 0.12, 5);
+        expect(placement.rotationYRadians ?? 0).toBeCloseTo(item.rotation[1], 5);
+        expect(placement).not.toHaveProperty("tablePosition");
+      }
+    } finally {
+      dispose();
+    }
+  });
+
+  it("단차 위의 수동 배치에서 원본과 복제한 컵은 연결을 푼 뒤에만 각자의 바닥을 따른다", async () => {
+    const { f, host, dispose } = steppedPlatform();
     const list = new StudioMultiObjectLayoutManager();
     try {
       const desk = list.addCatalogProp("prop_round_table");
@@ -245,9 +280,7 @@ describe("세트와 배경의 바닥 맞춤", () => {
       if (!detached) throw new Error("단차 위의 머그컵이 필요합니다.");
       expect(createStageRoomHeightResolver(host)(detached.position)[1]).toBeCloseTo(detached.position[1] + 0.15, 5);
     } finally {
-      a.geometry.dispose();
-      b.geometry.dispose();
-      a.material.dispose();
+      dispose();
     }
   });
 
