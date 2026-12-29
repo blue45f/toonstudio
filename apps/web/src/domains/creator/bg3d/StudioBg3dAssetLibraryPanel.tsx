@@ -273,6 +273,15 @@ export function StudioBg3dAssetLibraryPanel({
     });
     setVisibleCount(ASSET_BATCH_SIZE);
   };
+  const toggleCommercialOnly = () => {
+    setRightsFilter((current) => {
+      const { commercial, ...rest } = current;
+      return commercial?.length === 1 && commercial[0] === "allowed"
+        ? rest
+        : { ...rest, commercial: ["allowed"] };
+    });
+    setVisibleCount(ASSET_BATCH_SIZE);
+  };
   const toggleCard = (event: MouseEvent<HTMLButtonElement>, id: string, panel: OpenCard["panel"]) => {
     lastCardToggleRef.current = event.currentTarget;
     setOpenCard((current) => (current?.id === id && current.panel === panel ? null : { id, panel }));
@@ -529,6 +538,7 @@ export function StudioBg3dAssetLibraryPanel({
         loadState={rightsLoadState}
         controlsId={MODEL_RESULTS_ID}
         onToggle={toggleRightsFilter}
+        onCommercialOnlyToggle={toggleCommercialOnly}
         onClear={() => {
           setRightsFilter({});
           setVisibleCount(ASSET_BATCH_SIZE);

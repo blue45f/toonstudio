@@ -21,6 +21,7 @@ interface StudioBg3dAssetRightsFilterBarProps {
   /** 필터가 걸러 내는 결과 영역의 id(aria-controls). */
   readonly controlsId: string;
   readonly onToggle: (key: StudioBg3dAssetRightsFilterKey, value: string) => void;
+  readonly onCommercialOnlyToggle: () => void;
   readonly onClear: () => void;
 }
 
@@ -31,12 +32,13 @@ export function StudioBg3dAssetRightsFilterBar({
   loadState,
   controlsId,
   onToggle,
+  onCommercialOnlyToggle,
   onClear,
 }: StudioBg3dAssetRightsFilterBarProps) {
   const summaryRef = useRef<HTMLElement>(null);
   const chosen = (key: StudioBg3dAssetRightsFilterKey): readonly string[] => filter[key] ?? [];
   const activeCount = STUDIO_BG3D_ASSET_RIGHTS_FILTER_GROUPS.reduce((sum, group) => sum + chosen(group.key).length, 0);
-  const commercialAllowedOn = chosen("commercial").includes("allowed");
+  const commercialAllowedOn = chosen("commercial").length === 1 && chosen("commercial")[0] === "allowed";
   const commercialAllowedCount = counts.commercial.allowed;
   const commercialQuickCountId = `${controlsId}-commercial-quick-count`;
 
@@ -56,7 +58,7 @@ export function StudioBg3dAssetRightsFilterBar({
             ? "border-good/50 bg-good/10 text-good"
             : "border-line bg-card/60 text-fg-2 hover:bg-raised hover:text-fg",
         )}
-        onClick={() => onToggle("commercial", "allowed")}
+        onClick={onCommercialOnlyToggle}
       >
         <span className="flex min-w-0 items-center gap-2">
           <ShieldCheck

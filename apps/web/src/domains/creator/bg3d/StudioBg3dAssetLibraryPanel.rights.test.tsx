@@ -836,6 +836,39 @@ describe("원탭 상업 안전 필터와 접이식 형식 안내", () => {
     expect(shown()).toBe("표시 6/6개 · 데스크톱 기준");
   });
 
+  it("상업 이용 가능만은 미확인과 혼합 선택을 허용하지 않고 다른 권리 그룹은 유지한다", () => {
+    renderPanel();
+    openFilters();
+    const quickToggle = screen.getByTestId("bg3d-commercial-quick-filter");
+    fireEvent.click(chip("출처 종류", "내가 가져옴"));
+    fireEvent.click(chip("상업 사용", "미확인"));
+    expect(shown()).toBe("표시 2/2개 · 데스크톱 기준");
+    expect(quickToggle.getAttribute("aria-pressed")).toBe("false");
+
+    fireEvent.click(quickToggle);
+    expect(quickToggle.getAttribute("aria-pressed")).toBe("true");
+    expect(chip("상업 사용", "가능").getAttribute("aria-pressed")).toBe("true");
+    expect(chip("상업 사용", "미확인").getAttribute("aria-pressed")).toBe("false");
+    expect(chip("출처 종류", "내가 가져옴").getAttribute("aria-pressed")).toBe("true");
+    expect(shown()).toBe("표시 2/2개 · 데스크톱 기준");
+    expect(screen.queryByRole("button", { name: "출처 모를 소품 장면에 추가" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "옛 가져오기 장면에 추가" })).toBeNull();
+
+    // 상세 칩에서는 여전히 한 그룹 안의 OR 선택을 지원하지만 원탭 상태는 꺼진다.
+    fireEvent.click(chip("상업 사용", "미확인"));
+    expect(shown()).toBe("표시 4/4개 · 데스크톱 기준");
+    expect(quickToggle.getAttribute("aria-pressed")).toBe("false");
+    fireEvent.click(quickToggle);
+    expect(shown()).toBe("표시 2/2개 · 데스크톱 기준");
+    expect(quickToggle.getAttribute("aria-pressed")).toBe("true");
+    expect(chip("상업 사용", "미확인").getAttribute("aria-pressed")).toBe("false");
+
+    fireEvent.click(quickToggle);
+    expect(quickToggle.getAttribute("aria-pressed")).toBe("false");
+    expect(shown()).toBe("표시 4/4개 · 데스크톱 기준");
+    expect(chip("출처 종류", "내가 가져옴").getAttribute("aria-pressed")).toBe("true");
+  });
+
   it("기술 설명 문단을 닫힌 접이식 안내로 정리하고 원문·중첩 없음·안쪽 선·tabular-nums를 유지한다", () => {
     const { container } = renderPanel();
     expect(container.querySelectorAll("details details")).toHaveLength(0);
