@@ -72,7 +72,7 @@ function seatedHost() {
   const chair = { id: "b", modelId: "stool", position: [0, 0, 0] as const };
   const seat = { center: [0, 0.44, 0] as const, floorY: 0, rotationY: 0, width: 0.4, depth: 0.4 };
   const support = vi.spyOn(contact, "stageSeatedCompanion").mockReturnValue({
-    id: chair.id, key: "seat", seat, others: [],
+    id: chair.id, key: "seat", seat, others: [], blocksMove: () => false,
     fixture: {
       id: chair.id, kind: "linden-stool", position: chair.position, fixed: false,
       heightMeters: seat.center[1] - seat.floorY,
