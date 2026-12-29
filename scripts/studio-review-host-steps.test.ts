@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { ensureStudioFullTools } from "./lib/studio-drawing-readiness";
 import { prepareFilterMenuWorkspace } from "./lib/studio-filter-menu-workspace";
 import { openStudioLayerNavigator } from "./lib/studio-shell-interactions";
 import { openStudioProjectCenter } from "./lib/studio-verifier-entry-points";
@@ -7,16 +8,25 @@ import { openStudioReviewHost, requestStudioReviewHostCapture, STUDIO_REVIEW_HOS
 
 import type { Locator, Page } from "playwright";
 
+vi.mock("./lib/studio-drawing-readiness", () => ({ ensureStudioFullTools: vi.fn() }));
 vi.mock("./lib/studio-filter-menu-workspace", () => ({ prepareFilterMenuWorkspace: vi.fn() }));
 vi.mock("./lib/studio-shell-interactions", () => ({ openStudioLayerNavigator: vi.fn() }));
 vi.mock("./lib/studio-verifier-entry-points", () => ({ openStudioProjectCenter: vi.fn() }));
 
-function fixture({ clarity = true, onboarding = false, betaGate = false } = {}) {
+function fixture({ clarity = true, onboarding = false, betaGate = false, focus = false, workId = "review-work" } = {}) {
   const calls: string[] = [];
-  const state = { onboarding, betaGate, panel: "closed" };
+  const state = { onboarding, betaGate, focus, panel: "closed" };
+  const showAll = {};
   const heading = {
+    or(other: unknown) {
+      expect(other).toBe(showAll);
+      return { first: () => ({ waitFor: async (options: { state: string; timeout: number }) => {
+        expect(options).toEqual({ state: "visible", timeout: 60_000 });
+        calls.push(state.focus ? "focus-ready" : "document-ready");
+      } }) };
+    },
     waitFor: async (options: { timeout: number }) => {
-      expect(options.timeout).toBe(60_000); calls.push("document-heading");
+      expect(options.timeout).toBe(60_000); expect(state.focus).toBe(false); calls.push("document-heading");
     },
   };
   const onboardingHeading = {
@@ -53,9 +63,16 @@ function fixture({ clarity = true, onboarding = false, betaGate = false } = {}) 
       throw new Error(`현재 제품에 없는 진입점: ${role} ${String(options.name)}`);
     },
     locator: (selector: string) => {
+      if (selector === '[data-studio-canvas-focus-bar="true"] [data-studio-canvas-focus-toggle="show-all-tools"]:visible') return showAll;
       expect(selector).toBe('[data-studio-clarity-more-trigger="true"]:visible'); return layoutMenu;
     },
+    url: () => `http://127.0.0.1:5173/studio?id=${workId}`,
   } as unknown as Page;
+  vi.mocked(ensureStudioFullTools).mockImplementation(async (actualPage, timeout) => {
+    expect(actualPage).toBe(page); expect(timeout).toBe(10_000);
+    calls.push("full-tools");
+    const previousFocus = state.focus; state.focus = false; return previousFocus;
+  });
   vi.mocked(prepareFilterMenuWorkspace).mockImplementation(async (actualPage) => {
     expect(actualPage).toBe(page); calls.push("prepare-menu");
     if (clarity) state.panel = "commands";
@@ -76,27 +93,40 @@ describe("실제 인증 원고의 현재 프로젝트·레이어 도구 진입",
   it("폐기된 화면 전환 버튼 없이 현재 프로젝트 메뉴와 레이어·속성을 준비한다", async () => {
     const f = fixture();
     await openStudioReviewHost(f.page, origin, "review-work");
-    expect(f.calls).toEqual(["navigate", "document-heading", "prepare-menu", "layers"]);
+    expect(f.calls).toEqual(["navigate", "document-ready", "full-tools", "document-heading", "prepare-menu", "layers"]);
     expect(f.state.panel).toBe("layers");
   });
 
   it("실제 원고 제목을 확인하고 기존 온보딩·베타 안내를 닫은 뒤 도구를 연다", async () => {
     const f = fixture({ onboarding: true, betaGate: true });
     await openStudioReviewHost(f.page, origin, "review-work");
-    expect(f.calls).toEqual(["navigate", "document-heading", "dismiss-onboarding", "onboarding-hidden", "dismiss-beta", "prepare-menu", "layers"]);
+    expect(f.calls).toEqual(["navigate", "document-ready", "dismiss-onboarding", "onboarding-hidden", "dismiss-beta", "full-tools", "document-heading", "prepare-menu", "layers"]);
     expect(f.state).toMatchObject({ onboarding: false, betaGate: false, panel: "layers" });
   });
 
   it("독립 작업 화면에는 Clarity 전환을 요구하지 않는다", async () => {
     const f = fixture({ clarity: false });
     await openStudioReviewHost(f.page, origin, "review-work");
-    expect(f.calls).toEqual(["navigate", "document-heading", "prepare-menu"]);
+    expect(f.calls).toEqual(["navigate", "document-ready", "full-tools", "document-heading", "prepare-menu"]);
     expect(prepareFilterMenuWorkspace).toHaveBeenCalledExactlyOnceWith(f.page);
     expect(f.state.panel).toBe("closed");
     expect(openStudioLayerNavigator).not.toHaveBeenCalled();
   });
 
-  it("다른 원고이거나 제목 준비가 실패하면 도구 검증으로 진행하지 않는다", async () => {
+  it("집중 모드 진입점은 중간 상태이고 실제 제목까지 확인한 뒤 프로젝트 도구를 연다", async () => {
+    const f = fixture({ focus: true });
+    await openStudioReviewHost(f.page, origin, "review-work");
+    expect(f.calls).toEqual(["navigate", "focus-ready", "full-tools", "document-heading", "prepare-menu", "layers"]);
+  });
+
+  it("다른 원고 URL이면 전체 도구를 열지도 않는다", async () => {
+    const f = fixture({ focus: true, workId: "other-work" });
+    await expect(openStudioReviewHost(f.page, origin, "review-work")).rejects.toThrow("정확한 인증 원고");
+    expect(ensureStudioFullTools).not.toHaveBeenCalled();
+    expect(prepareFilterMenuWorkspace).not.toHaveBeenCalled();
+  });
+
+  it("제목 준비가 실패하면 프로젝트 도구 검증으로 진행하지 않는다", async () => {
     const f = fixture(); const failure = new Error("요청한 원고의 제목이 나타나지 않았습니다.");
     vi.spyOn(f.heading, "waitFor").mockRejectedValue(failure);
     await expect(openStudioReviewHost(f.page, origin, "review-work")).rejects.toBe(failure);

@@ -181,6 +181,7 @@ apps/web/src/app/routes/groups/community-participation-route.test.tsx
 apps/web/src/app/routes/groups/creator-brush-lab-route-contract.test.ts
 apps/web/src/app/routes/groups/creator-poser-document-lifecycle.test.tsx
 apps/web/src/app/routes/groups/learn-route.test.tsx
+apps/web/src/app/routes/hardcoded-link-integrity.test.ts
 apps/web/src/app/service-worker
 apps/web/src/app/spatial-campus/SpatialCampusFrame.palette.test.tsx
 apps/web/src/app/spatial-campus/SpatialCampusFrame.test.tsx
@@ -1204,6 +1205,7 @@ apps/web/src/domains/creator/inspector/image-tool-setup-english.test.tsx
 apps/web/src/domains/creator/inspector/inspector-cut-knife.test.tsx
 apps/web/src/domains/creator/inspector/inspector-focus-speed-frame-boundary.test.ts
 apps/web/src/domains/creator/inspector/inspector-multi-selection-boundary.test.ts
+apps/web/src/domains/creator/inspector/inspector-selection-english.test.tsx
 apps/web/src/domains/creator/inspector/menubar-content-boundary.test.ts
 apps/web/src/domains/creator/inspector/start-and-publish-english.test.tsx
 apps/web/src/domains/creator/layer
@@ -1968,6 +1970,7 @@ apps/web/src/domains/creator/workspace/remote-reference-image-client.test.ts
 apps/web/src/domains/creator/workspace/resvg-svg-provider.real.test.ts
 apps/web/src/domains/creator/workspace/resvg-svg-provider.test.ts
 apps/web/src/domains/creator/workspace/retouch-live-surface.test.ts
+apps/web/src/domains/creator/workspace/retouch-tip-brush.test.ts
 apps/web/src/domains/creator/workspace/revision-compare-worker-illustration.test.ts
 apps/web/src/domains/creator/workspace/save-payload-boundary.test.ts
 apps/web/src/domains/creator/workspace/saved-selections.test.ts
@@ -2340,6 +2343,7 @@ scripts/studio-brush-frame-budget-policy.test.ts
 scripts/studio-brush-frame-budget-profiler.test.ts
 scripts/studio-openai-credit-evaluation.test.ts
 scripts/studio-production-realtime.test.ts
+scripts/studio-review-host-steps.test.ts
 scripts/studio-review-local-storage-certificates.test.mjs
 scripts/studio-soak-workflow-plan.test.mjs
 scripts/studio-ux-entry-continuity-contract.test.ts

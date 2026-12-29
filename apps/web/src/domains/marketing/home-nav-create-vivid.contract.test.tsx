@@ -86,8 +86,10 @@ describe("홈·전역 셸·만들기·투어·쇼케이스 비비드 브랜드 &
     expect(publicShellCss).not.toMatch(/backdrop-filter\s*:\s*blur/u);
     expect(mobileShellCss).not.toMatch(/\.site-header\s*\{[^}]*backdrop-filter/u);
     expect(publicShellCss).toContain(".site-header[data-site-home]:not([data-scrolled])");
-    expect(menuProgressiveCss).toMatch(/\.site-menu-tiles\s*\{\s*grid-template-columns:\s*repeat\(2,\s*minmax\(0,\s*1fr\)\)/u);
-    expect(menuProgressiveCss).toMatch(/@media\s*\(\s*min-width\s*:\s*768px\s*\)[^@]*\.site-menu-tiles\s*\{\s*grid-template-columns:\s*repeat\(3,\s*minmax\(0,\s*1fr\)\)/u);
+    // 61e77567의 3열 중심 메뉴: 아주 좁은 화면만 2열로 접고 글씨와 간격을 조절한다.
+    expect(menuProgressiveCss).toMatch(/^\.site-menu-stage \.site-menu-tiles\s*\{\s*grid-template-columns:\s*repeat\(3,\s*minmax\(0,\s*1fr\)\)/mu);
+    expect(menuProgressiveCss).toMatch(/@media\s*\(\s*max-width\s*:\s*309px\s*\)[^@]*\.site-menu-stage \.site-menu-tiles\s*\{\s*grid-template-columns:\s*repeat\(2,\s*minmax\(0,\s*1fr\)\)/u);
+    expect(menuProgressiveCss).toMatch(/@media\s*\(\s*max-width\s*:\s*349px\s*\)[^@]*\.site-menu-stage \.site-menu-tiles\s*\{\s*gap:\s*0\.625rem/u);
     expect(menuProgressiveCss).toMatch(/\.site-menu-tile\[aria-current\] \.picture-tile__art\s*\{[^}]*var\(--color-accent\)/u);
 
     const { container } = render(

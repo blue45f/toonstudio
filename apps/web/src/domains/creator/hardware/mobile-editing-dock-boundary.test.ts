@@ -158,6 +158,10 @@ describe("Studio mobile editing dock module boundary", () => {
     expect(page.namedValueImports.has("StudioMobileSheetHandle")).toBe(false);
     expect(page.dynamicImports).not.toContain("./hardware/StudioMobileSheetHandle");
     expect(dockPresets.dynamicImports).toContain("./hardware/StudioMobileSheetHandle");
+    expect(dockPresets.dynamicImports).toContain("./studio-cuttoon-editor/StudioShapeControls");
+    expect(dockPresets.dynamicImports).toContain("./studio-shell/StudioCanvasGestureGuidePopover");
+    expect(dock.namedValueImports.get("StudioShapeControls")).toBe("./studio-mobile-dock-presets");
+    expect(dock.namedValueImports.get("StudioCanvasGestureGuidePopover")).toBe("./studio-mobile-dock-presets");
     expect(dockPresets.source).toContain("function StudioMobileSheetHandleBoundary(");
     expect(dockUi.source).toContain("StudioMobileSheetHandle: StudioMobileSheetHandleBoundary");
     for (const directModule of [
@@ -342,7 +346,10 @@ describe("Studio mobile editing dock module boundary", () => {
       'role={drawSettingsVisible ? "dialog" : undefined}',
     );
     expect(dock.source).toContain(
-      'aria-label={drawSettingsVisible ? bt("브러시 설정", "Brush settings") : undefined}',
+      'aria-label={drawSettingsVisible ? drawingSheetLabel : undefined}',
+    );
+    expect(dock.source).toContain(
+      'const drawingSheetLabel = shapeModeActive ? bt("도형 설정", "Shape settings") : bt("브러시 설정", "Brush settings");',
     );
     expect(dock.source).toContain(
       "tabIndex={drawSettingsVisible ? -1 : undefined}",
