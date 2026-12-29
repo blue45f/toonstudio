@@ -3,6 +3,12 @@
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import {
+  createAssetRecord,
+  ensureStudioAssetContentHash,
+  installStudioAssetLibraryPortForTest,
+  type StudioAssetWithContentHash,
+} from "../assets/asset-library";
 import type { SerialReverseAssetWriteDatabase } from "../assets/serial-reverse-asset-store";
 import type { PanelDetectResult } from "../panel-detect/panel-detect-types";
 import type { PanelSourceImage } from "../panel-detect/panel-source-image";
@@ -49,6 +55,7 @@ function makeKvStore(): StudioAsyncKeyValueStore & SerialReverseAssetWriteDataba
 describe("StudioReverseAssetKitPanel", () => {
   afterEach(() => {
     cleanup();
+    installStudioAssetLibraryPortForTest(null);
     sessionStorage.clear();
   });
 
@@ -408,6 +415,20 @@ describe("StudioReverseAssetKitPanel", () => {
 
   it("4번째 탭 '회차 일괄 분해'에서 컷 분해·반복 장소 저장·3D 배경 카메라 핸드오프를 수행한다", async () => {
     const onOpenBg3dHref = vi.fn();
+    const serialStore = createSerialAssetTestStore();
+    const assets: StudioAssetWithContentHash[] = [];
+    installStudioAssetLibraryPortForTest({
+      async save(input) {
+        const asset = await ensureStudioAssetContentHash(createAssetRecord(input));
+        assets.push(asset);
+        return asset;
+      },
+      list: async () => assets,
+      findByContentIdentities: vi.fn(),
+      delete: vi.fn(),
+      deleteIfIdentityMatches: vi.fn(),
+      rename: vi.fn(),
+    });
     const w = 32;
     const h = 64;
     const rgba = new Uint8ClampedArray(w * h * 4).fill(180);
@@ -453,7 +474,7 @@ describe("StudioReverseAssetKitPanel", () => {
         initialTab="batch"
         onOpenBg3dHref={onOpenBg3dHref}
         stampStore={makeKvStore()}
-        serialStore={makeKvStore()}
+        serialStore={serialStore}
         locationStore={makeKvStore()}
         poseStore={makeKvStore()}
         batchDeps={{
@@ -494,7 +515,14 @@ describe("StudioReverseAssetKitPanel", () => {
     expect(onOpenBg3dHref).toHaveBeenCalledTimes(1);
     expect(onOpenBg3dHref.mock.calls[0]?.[0]).toMatch(/^\/studio\/bg3d\?refCamera=/u);
 
+    expect(assets).toHaveLength(0);
     fireEvent.click(screen.getByTestId("reverse-batch-save-button"));
     expect(await screen.findByText(/한 번에 저장했어요/)).toBeTruthy();
+    expect(assets).toHaveLength(2);
+    const catalog = await listSerialReverseAssetMetadata("serial-bg", serialStore);
+    for (const asset of assets) {
+      expect(asset).toMatchObject({ dataUrl: PNG_1PX, kind: "serial-bg", rights: { rightsConfirmed: true } });
+      expect(catalog).toContainEqual(expect.objectContaining({ assetId: asset.id, contentHash: asset.contentHash }));
+    }
   });
 });
