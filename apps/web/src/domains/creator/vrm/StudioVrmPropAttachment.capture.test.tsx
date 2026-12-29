@@ -16,7 +16,11 @@ const runtime = vi.hoisted(() => ({
 }));
 vi.mock("@react-three/fiber", async (original) => ({
   ...await original<typeof import("@react-three/fiber")>(),
-  useFrame: (frame: NonNullable<typeof runtime.frame>) => { runtime.frame = frame; },
+  useFrame: (frame: NonNullable<typeof runtime.frame>, priority: number) => {
+    // 본 부착(-2) 프레임을 직접 검사하며, 별도 배낭 끈 업데이트(0)와 구분한다.
+    if (priority === -2) runtime.frame = frame;
+  },
+  useThree: (selector: (state: { gl: undefined }) => unknown) => selector({ gl: undefined }),
 }));
 vi.mock(import("./studio-vrm-prop-asset-runtime"), async (importOriginal) => ({
   ...await importOriginal(),

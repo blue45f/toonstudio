@@ -99,6 +99,21 @@ describe("studio-vrm-texture-stroke-walker batch parity", () => {
     }
   });
 
+  it("uses the same bounded suffix planner at coarse and dense UV ink sampling rates", () => {
+    const ink = style("ink", { tuning: { flow: 1, hardness: 1, minSize: 0.1 } });
+    const coarse = [{ uv: { u: 0.125, v: 0.5 }, pressure: 1 }, { uv: { u: 0.375, v: 0.5 }, pressure: 1 }];
+    const dense = Array.from({ length: 9 }, (_, i) => ({ uv: { u: 0.125 + i / 32, v: 0.5 }, pressure: 1 }));
+    const options = { seamBreakTexels: 256, maxDabs: 17 };
+    const a = expectPrefixParity(ink, coarse, SIZE, options);
+    const b = expectPrefixParity(ink, dense, SIZE, options);
+    expect(a.ops).toHaveLength(17);
+    expect(b.ops).toHaveLength(17);
+    for (let i = 0; i < a.ops.length; i += 1) {
+      expect(b.ops[i]!.x).toBeCloseTo(a.ops[i]!.x, 9);
+      expect(b.ops[i]!.radius).toBeCloseTo(a.ops[i]!.radius, 9);
+    }
+  });
+
   it("matches deterministic pencil grain and blend/tuning variants", () => {
     const samples = expressiveSamples();
     const first = expectPrefixParity(

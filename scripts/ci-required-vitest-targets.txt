@@ -1688,6 +1688,7 @@ apps/web/src/domains/creator/vrm/StudioVrmJointLabels.test.tsx
 apps/web/src/domains/creator/vrm/StudioVrmMotionClipLabels.test.tsx
 apps/web/src/domains/creator/vrm/StudioVrmPoseBoneOverlay.contacts.test.tsx
 apps/web/src/domains/creator/vrm/StudioVrmPoseLibraryLabels.test.tsx
+apps/web/src/domains/creator/vrm/StudioVrmPropAttachment.capture.test.tsx
 apps/web/src/domains/creator/vrm/StudioVrmStillInk.test.tsx
 apps/web/src/domains/creator/vrm/StudioVrmWebcamDetectionStatus.test.tsx
 apps/web/src/domains/creator/vrm/StudioVrmWebcamGround.test.tsx
@@ -1756,6 +1757,8 @@ apps/web/src/domains/creator/vrm/studio-vrm-skirt-surface-contact.test.ts
 apps/web/src/domains/creator/vrm/studio-vrm-skirt-waist-clearance.test.ts
 apps/web/src/domains/creator/vrm/studio-vrm-sole-level.test.ts
 apps/web/src/domains/creator/vrm/studio-vrm-surface-paint-tool.test.ts
+apps/web/src/domains/creator/vrm/studio-vrm-texture-stroke-walker.test.ts
+apps/web/src/domains/creator/vrm/studio-vrm-texture-stroke.test.ts
 apps/web/src/domains/creator/vrm/studio-vrm-torso-silhouette-measure.test.ts
 apps/web/src/domains/creator/vrm/studio-vrm-turned-body.integration.test.tsx
 apps/web/src/domains/creator/vrm/studio-vrm-video-hand.test.ts

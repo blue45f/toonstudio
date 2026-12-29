@@ -272,6 +272,8 @@ export interface StudioStampBrushStyle {
    * 생략 시 kind 기본값(STAMP_SPACING_RATIO)을 사용한다.
    */
   readonly spacingRatio?: number;
+  /** 시간 정보 없는 UV 좌표에서는 샘플 간 거리 자체를 잉크 속도로 해석하지 않는다. */
+  readonly inkVelocityFromSegment?: false;
   /**
    * W7 종이 결합(peak-catch). 카탈로그 튜닝이 paperProgramId 를 핀한 레인에서만 존재하며,
    * 없으면 dab 알파 산식이 종이 배선 이전과 비트 단위로 같다.
@@ -456,7 +458,7 @@ export function studioStampInkSpeedFactor(
   normalizedSpeed: number,
   stampIndex: number,
 ): number {
-  if (style.kind !== "ink") return 1;
+  if (style.kind !== "ink" || style.inkVelocityFromSegment === false) return 1;
   const settled = inkVelocityFactor(normalizedSpeed);
   const t = Math.min(1, Math.max(0, stampIndex / INK_HEAD_VELOCITY_EASE_DABS));
   return settled ** t;
@@ -671,7 +673,7 @@ function walkStampSegmentCore(
   const safePressure = normalizedPressure(pressure);
   const dx = x - state.lastX, dy = y - state.lastY, distance = Math.hypot(dx, dy);
   if (!Number.isFinite(distance) || distance <= 0) return;
-  const normalizedSpeed = style.kind === "ink" ? distance / Math.max(1, style.size) : 0;
+  const normalizedSpeed = style.kind === "ink" && style.inkVelocityFromSegment !== false ? distance / Math.max(1, style.size) : 0;
   const isStrokeDirection = dabsOut !== null && style.tipRotation === "stroke-direction";
   const isRandomJitter = dabsOut !== null && style.tipRotation === "random-jitter";
   const strokeAngle = isStrokeDirection ? Math.atan2(dy, dx) : 0;
@@ -693,7 +695,9 @@ function walkStampSegmentCore(
   const radiusJitter = cc0Dynamics?.radiusJitter ?? 0, burstDroplets = cc0Dynamics?.burstDroplets ?? 0;
   const prevArcLength = state.arcLength ?? 0;
   let travelled = state.residual;
-  let emitted = dabsOut !== null ? dabsOut.length : (state.emittedDabs ?? state.stampIndex);
+  let emitted = dabsOut !== null
+    ? Math.max(dabsOut.length, state.emittedDabs ?? state.stampIndex)
+    : (state.emittedDabs ?? state.stampIndex);
   if (travelled === 0 && state.stampIndex > 0) {
     const startRatio = minSizeRatio + sizeRatioSpan * clamp01(state.lastPressure);
     const startRadius = Math.max(0.35, halfSize * startRatio) * (isInk ? settledSpeed ** Math.min(1, Math.max(0, state.stampIndex / INK_HEAD_VELOCITY_EASE_DABS)) : 1);
@@ -791,6 +795,24 @@ export function stampStrokeDot(
   return 1 + burst;
 }
 
+/** Plans a bounded starting dab and its burst satellites without a Canvas. */
+export function planStudioStampBrushDot(
+  style: StudioStampBrushStyle, x: number, y: number, pressure: number,
+  maximumDabs = STUDIO_STAMP_BRUSH_MAX_DABS,
+): StudioStampBrushDab[] {
+  const limit = normalizedDabLimit(maximumDabs);
+  if (limit === 0 || !Number.isFinite(x) || !Number.isFinite(y)) return [];
+  const p0 = normalizedPressure(pressure);
+  const dot = stampDotPlan(style, x, y, p0, 0);
+  const dabs: StudioStampBrushDab[] = [dot];
+  const initBurst = Math.min(style.mypaintCc0Dynamics?.burstDroplets ?? 0, limit - dabs.length);
+  if (initBurst > 0) {
+    const cc0 = style.mypaintCc0Dynamics!;
+    emitBurstSatellites(style, 0, x, y, pressureRadius(style, p0), Math.max(0, cc0.scatter + cc0.scatterPressureResponse * p0), dot.alpha, initBurst, null, dabs);
+  }
+  return dabs;
+}
+
 /**
  * 전체 획을 논리 dab 배열로 계획한다. DOM/Canvas에 의존하지 않는 결정적 함수라 SVG,
  * 서버 썸네일, 향후 WebGPU 파이프라인에서도 같은 footprint를 재사용할 수 있다.
@@ -809,14 +831,7 @@ export function planStudioStampBrushDabs(
     total += 1;
   }
   if (total === 0) return [];
-  const pressureAt = (index: number): number => normalizedPressure(pressures?.[index]);
-  const dot = stampDotPlan(style, points[0]!, points[1]!, pressureAt(0), 0);
-  const dabs: StudioStampBrushDab[] = [dot];
-  const initBurst = Math.min(style.mypaintCc0Dynamics?.burstDroplets ?? 0, limit - dabs.length);
-  if (initBurst > 0) {
-    const p0 = pressureAt(0), cc0 = style.mypaintCc0Dynamics!;
-    emitBurstSatellites(style, 0, points[0]!, points[1]!, pressureRadius(style, p0), Math.max(0, cc0.scatter + cc0.scatterPressureResponse * p0), dot.alpha, initBurst, null, dabs);
-  }
+  const dabs = planStudioStampBrushDot(style, points[0]!, points[1]!, normalizedPressure(pressures?.[0]), limit);
   if (total === 1 || dabs.length >= limit) return dabs;
   const state = beginStampWalker(points[0]!, points[1]!, normalizedPressure(pressures?.[0]));
   state.stampIndex = 1;
@@ -825,6 +840,16 @@ export function planStudioStampBrushDabs(
     walkStampSegmentCore(style, state, points[index * 2]!, points[index * 2 + 1]!, normalizedPressure(pressures?.[index]), limit, null, dabs);
     if (dabs.length >= limit || state.stampIndex >= limit) break;
   }
+  return dabs;
+}
+
+/** Plans only a new segment; state retains the total emitted count and arc-length across suffixes. */
+export function planStudioStampBrushSegment(
+  style: StudioStampBrushStyle, state: StudioStampWalkerState, x: number, y: number, pressure: number,
+  maximumDabs = STUDIO_STAMP_BRUSH_MAX_DABS,
+): StudioStampBrushDab[] {
+  const dabs: StudioStampBrushDab[] = [];
+  walkStampSegmentCore(style, state, x, y, pressure, normalizedDabLimit(maximumDabs), null, dabs);
   return dabs;
 }
 
