@@ -289,11 +289,41 @@ export function paintStudioDrawScreentoneDots(
   shape: StudioShapeLike,
   dots: readonly number[],
   dotR: number,
+  fallbackFill?: string,
 ): void {
+  if (dots.length === 0) return;
   context.beginPath();
   for (let i = 0; i < dots.length; i += 2) {
     context.moveTo(dots[i]! + dotR, dots[i + 1]!);
     context.arc(dots[i]!, dots[i + 1]!, dotR, 0, Math.PI * 2);
+  }
+  const shapeRecord = shape as StudioShapeLike & {
+    fill?: () => unknown;
+    fillEnabled?: () => boolean;
+  };
+  const fillEnabled =
+    typeof shapeRecord.fillEnabled === "function" ? shapeRecord.fillEnabled() : true;
+  if (!fillEnabled) {
+    context.fillStrokeShape(shape);
+    return;
+  }
+  const directFill = typeof shapeRecord.fill === "function" ? shapeRecord.fill() : undefined;
+  const hasDirectFill = typeof directFill === "string" && directFill.length > 0;
+  if (hasDirectFill) {
+    context.fillStrokeShape(shape);
+    return;
+  }
+  const attrFill = typeof shapeRecord.getAttr === "function" ? shapeRecord.getAttr("fill") : undefined;
+  const resolvedFallback =
+    typeof attrFill === "string" && attrFill.length > 0
+      ? attrFill
+      : typeof fallbackFill === "string" && fallbackFill.length > 0
+        ? fallbackFill
+        : null;
+  if (resolvedFallback) {
+    context.fillStyle = resolvedFallback;
+    context.fill();
+    return;
   }
   context.fillStrokeShape(shape);
 }

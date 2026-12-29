@@ -82,4 +82,32 @@ describe("createStudioIncrementalScreentoneDotsBuilder", () => {
       screentoneDotsForStroke([40, 40], 12, 10),
     );
   });
+
+  it("keeps negative-row honeycomb parity identical and snaps sub-covering-radius taps", () => {
+    const builder = createStudioIncrementalScreentoneDotsBuilder();
+    const negStroke = [40, -18, 90, -2, 130, -11];
+    expect(builder.plan(negStroke, 8, 6)).toEqual(screentoneDotsForStroke(negStroke, 8, 6));
+
+    const negDots = screentoneDotsForStroke([10, -6, 30, -6], 5, 6);
+    expect(negDots.length).toBeGreaterThan(0);
+    // 음수 홀수 행(iy = -1 -> y = -6)은 +0.5 피치 오프셋을 유지해야 한다.
+    for (let i = 0; i < negDots.length; i += 2) {
+      const dx = negDots[i]!;
+      const iy = Math.round(negDots[i + 1]! / 6);
+      const expectedPhase = (iy & 1) === 0 ? 0 : 3;
+      const phase = ((dx % 6) + 6) % 6;
+      expect(phase).toBeCloseTo(expectedPhase, 6);
+    }
+
+    const tinyTapBuilder = createStudioIncrementalScreentoneDotsBuilder();
+    for (const [pt, r, p] of [
+      [[1.5, 1.5], 1, 3],
+      [[1.5, 1.25], 2, 4],
+      [[-1.5, -1.5], 1, 3],
+    ] as const) {
+      const batch = screentoneDotsForStroke([...pt], r, p);
+      expect(batch.length).toBe(2);
+      expect(tinyTapBuilder.plan([...pt], r, p)).toEqual(batch);
+    }
+  });
 });
