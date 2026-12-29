@@ -329,6 +329,29 @@ for (const [width, height] of [[1440, 900], [375, 812]] as const) {
           await checkStageAssistantLayout(page, info, "recast-result");
           await page.screenshot({ path: info.outputPath("recast-result.png") });
         });
+        await test.step("양손의 소품을 그대로 두고 휴대폰을 본 뒤 고갯짓만 되돌렸다 다시 적용한다", async () => {
+          await activate(shortcut("소품"));
+          await activate(left);
+          const phone = panel.getByRole("button", { name: "휴대폰 쪽으로 고개 돌리기" });
+          await expect(phone).toBeEnabled({ timeout: PREPARE });
+          await expect(phone).toBeInViewport({ ratio: 0.98 });
+          await activate(phone);
+          await expect(panel.getByRole("status").filter({ hasText: "휴대폰 쪽으로 고개를 돌렸어요" })).toBeVisible();
+          await expect(left).toContainText("휴대폰");
+          await expect(right).toContainText("아이스 커피");
+          await checkStageAssistantLayout(page, info, "look-at-phone");
+          await page.screenshot({ path: info.outputPath("look-at-phone.png") });
+          await undo(editor);
+          await expect(picker.locator("option:checked")).toContainText(replacement);
+          await expect(left).toContainText("휴대폰");
+          await expect(right).toContainText("아이스 커피");
+          await redo(editor);
+          await expect(phone).toBeEnabled();
+          await activate(right);
+          await expect(phone).toHaveCount(0);
+          await activate(left);
+          await expect(phone).toBeEnabled();
+        });
         const primary = editor.locator(".scene-assistant__primary");
         await activate(primary);
         await expect(editor).toHaveAttribute("data-step", "frame");
@@ -588,6 +611,16 @@ for (const [width, height] of [[1440, 900], [375, 812]] as const) {
         await expect(left).toContainText("작약 꽃다발", { timeout: PREPARE });
 
         await expect(frame("얼굴")).toBeEnabled({ timeout: PREPARE });
+        await activate(tools.getByRole("button", { name: "소품 바로 가기" }));
+        await activate(left);
+        const look = panel.getByRole("button", { name: "작약 꽃다발 쪽으로 고개 돌리기" });
+        await expect(look).toBeEnabled({ timeout: PREPARE });
+        await expect(look).toBeInViewport({ ratio: 0.98 });
+        await activate(look);
+        await expect(panel.getByRole("status").filter({ hasText: "꽃다발 쪽으로 고개를 돌렸어요" })).toBeVisible();
+        await expect(left).toContainText("작약 꽃다발");
+        await checkStageAssistantLayout(page, info, "look-at-flowers");
+        await page.screenshot({ path: info.outputPath("look-at-flowers.png") });
         const zoom = tools.getByRole("button", { name: "확대 바로 가기" });
         await activate(zoom);
         await expect(editor.getByRole("region", { name: "자세 살펴보기" })).toBeFocused();

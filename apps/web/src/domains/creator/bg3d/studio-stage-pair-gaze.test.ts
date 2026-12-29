@@ -1,9 +1,9 @@
-import { Group, MathUtils, Object3D, PerspectiveCamera, Quaternion, Scene, SkinnedMesh, Vector3 } from "three";
+import { Box3, Group, MathUtils, Object3D, PerspectiveCamera, Quaternion, Raycaster, Scene, SkinnedMesh, Vector3 } from "three";
 import { clone } from "three/examples/jsm/utils/SkeletonUtils.js";
 import { describe, expect, it, vi } from "vitest";
 
 import { createStudioVrmSceneDocument } from "../vrm/studio-vrm-scene-document";
-import { createBgCustomModelInstance, type BgCustomModelInstance } from "../workspace/background-3d-model";
+import { computeAutoFitScale, createBgCustomModelInstance, type BgCustomModelInstance } from "../workspace/background-3d-model";
 import { createStudioShared3dSceneSession } from "../workspace/shared-3d-scene-bridge";
 import { collectStudioBg3dThreeJoints, createStudioBg3dThreePoseController } from "./studio-background-3d-rig";
 import { createStudioBg3dHistorySnapshot } from "./studio-bg3d-editor-derivations";
@@ -18,11 +18,15 @@ import { DEFAULT_STUDIO_BG3D_ANIMATION_PLAYBACK, DEFAULT_STUDIO_BG3D_SCENE_DOCUM
 import { registerStudioSixPassActor } from "./studio-bg3d-six-pass-cast";
 import { loadStageActor, loadStageMesh, reopenStageActors } from "./studio-stage-actor.test-fixture";
 import { dialogueActor } from "./studio-stage-dialogue.test-fixture";
+import { STAGE_GRIP_CATALOG } from "./studio-stage-grip-catalog";
 import { planStageGuestGaze } from "./studio-stage-guest-gaze";
+import { planStageHandProp } from "./studio-stage-hand-prop";
 import { planStageHandPropPose } from "./studio-stage-hand-prop-pose";
 import { commitStagePairGaze, type StagePairGazeRequest } from "./studio-stage-pair-gaze";
 import { buildStagePoseJointOverrides, STUDIO_STAGE_ACTING_POSE_PRESETS } from "./studio-stage-pose-presets";
 import { findStageWebtoonSkin, measureStageSeatSupport, measureStageWebtoonSoleY } from "./studio-stage-seat-support";
+import { stageWebtoonEyeOffset } from "./studio-stage-webtoon-eyes";
+import { WEBTOON_STAGE_CAST, type WebtoonStageActor } from "./studio-stage-webtoon-scenes";
 import { WORKSHOP_CAST } from "./studio-stage-workshop";
 
 async function actor(name: Parameters<typeof loadStageActor>[0], profile: "desktop" | "mobile",
@@ -69,7 +73,11 @@ function measure({ root, joints, entry }: Actor, model: BgCustomModelInstance) {
   // 원본 정면의 두 홍채 중심에서 독립적으로 잰 머리 원점과의 거리(m).
   if (entry.id === "webtoon-taeoh") center.add(new Vector3(0, 0.106, 0.107));
   else if (entry.id === "webtoon-haeri") center.add(new Vector3(-0.009, 0.0547, 0.0974));
-  else throw new Error("검사할 눈 중심이 없습니다.");
+  else {
+    const offset = stageWebtoonEyeOffset("sha256:" + entry.sha256);
+    if (!offset) throw new Error("검사할 눈 중심이 없습니다.");
+    center.add(offset);
+  }
   const body = skin.body.skeleton.bones.filter(item => !/(?:Neck|Head|Crown)$/u.test(item.name));
   const result = {
     center: center.applyMatrix4(deformation),
@@ -113,6 +121,157 @@ function setup(a: Subject, b: Subject, extra: BgCustomModelInstance[] = []) {
   const request = { actors: [subject(a), subject(b)] } satisfies StagePairGazeRequest;
   return { host, request, original, refs, commit, live: physicsRuntimeSourceRef };
 }
+
+type Side = "left" | "right";
+
+async function heldScene(name: WebtoonStageActor, profile: "desktop" | "mobile", side: Side, kind: "phone" | "bouquet", scale = 1) {
+  const person = await actor(name, profile, 0, false);
+  person.model.pose = undefined;
+  const extra: BgCustomModelInstance[] = [];
+  async function grip(type: "phone" | "bouquet" | "cup", hand: Side) {
+    const asset = STAGE_GRIP_CATALOG.find(item => item.kind === type);
+    if (!asset) throw new Error("손 소품 원본이 없습니다.");
+    const { entry } = asset;
+    const { root } = await loadStageMesh(entry.assetUrl);
+    const size = new Box3().setFromObject(root, true).getSize(new Vector3());
+    // 고정 점을 복사하지 않고 유리 면과 작약 상단을 실제 삼각형에 쏜 광선으로 확인한다.
+    const ray = type === "phone"
+      ? new Raycaster(new Vector3(0, size.y / 2, 1), new Vector3(0, 0, -1))
+      : new Raycaster(new Vector3(0, 1, -0.04), new Vector3(0, -1, 0));
+    const point = type === "cup" ? new Vector3() : ray.intersectObject(root, true)[0]?.point;
+    if (!point) throw new Error("소품의 시선 목표를 찾지 못했습니다.");
+    root.scale.setScalar(computeAutoFitScale(size.toArray()));
+    const model = createBgCustomModelInstance(entry.id, extra.length + 1);
+    model.scale.fill(1 / root.scale.x);
+    const prop = { model, entry, root, joints: [], contentHash: `sha256:${entry.sha256}` as const };
+    const { host } = setup(person, prop, extra);
+    const command = {
+      actorId: person.model.id, actorModelId: person.model.modelId, propId: model.id, propModelId: model.modelId, assetId: entry.id, hand,
+    };
+    const pair = planStageHandProp(host, command);
+    if (!pair) throw new Error(name + " " + type + " 손에 들기 실패");
+    person.model = pair[0];
+    return { ...prop, model: pair[1], point, command };
+  }
+  const cup = kind === "phone" ? await grip("cup", side === "left" ? "right" : "left") : undefined;
+  if (cup) extra.push(cup.model);
+  const held = await grip(kind, side);
+  person.model.scale.fill(person.model.scale[0] * scale);
+  const state = setup(person, held, extra);
+  if (cup) state.host.modelRootCacheRef.current.set(studioBg3dModelCacheKey(cup.model.modelId, "webgl"), {
+    root: cup.root, joints: cup.joints, runtimeVariant: studioBg3dModelRuntimeVariant("webgl"),
+    record: { id: cup.model.modelId, contentHash: cup.contentHash },
+  });
+  const readyCloneIds = new Set(state.original.customModels.map(item => item.id));
+  const [who, what] = state.request.actors;
+  const action = { mode: "held", actors: [who], target: { ...what, side } } satisfies StagePairGazeRequest;
+  const instance = (model: BgCustomModelInstance) => {
+    const node = new Group();
+    node.position.fromArray(model.position);
+    node.rotation.set(...model.rotation);
+    node.scale.fromArray(model.scale);
+    return node;
+  };
+  const parent = instance(person.model), child = instance(held.model);
+  parent.add(child);
+  const point = child.localToWorld(held.point.clone().multiplyScalar(held.root.scale.x));
+  return { ...state, host: { ...state.host, readyCloneIds }, person, held, cup, point, action };
+}
+
+describe("선택한 손의 소품 바라보기", () => {
+  const cast = WEBTOON_STAGE_CAST.flatMap(name =>
+    (["desktop", "mobile"] as const).flatMap(profile =>
+      (["left", "right"] as const).map(side => ({ name, profile, side }))));
+  it.each(cast)("$name · $profile · $side 휴대폰을 보고도 반대편 커피와 양손을 유지한다", async ({ name, profile, side }) => {
+    const { host, action, person, point, live, original, commit, refs, held, cup } = await heldScene(name, profile, side, "phone");
+    const before = measure(person, person.model);
+    expect(commitStagePairGaze(host, action)).toBe("applied");
+    const placed = live.current.customModels;
+    const after = measure(person, placed[0]);
+    const error = (face: typeof before) => MathUtils.radToDeg(face.forward.angleTo(point.clone().sub(face.center)));
+    const detail = JSON.stringify({ name, profile, side, before: error(before), after: error(after) });
+    expect(error(after), detail).toBeLessThan(0.1);
+    expect(point.distanceTo(after.center), detail).toBeGreaterThanOrEqual(0.2);
+    expect(error(after), detail).toBeLessThan(error(before) / 2);
+    expect(Math.abs(MathUtils.radToDeg(Math.asin(after.forward.y))), detail).toBeLessThanOrEqual(38.01);
+    expect(after.unchanged).toEqual(before.unchanged);
+    expect(placed).toHaveLength(3);
+    for (const i of [1, 2]) expect(placed[i]).toBe(original.customModels[i]);
+    expect(live.current.document.camera).toBe(original.document.camera);
+    expect(commitStagePairGaze(host, action)).toBe("unchanged");
+    expect(commit).toHaveBeenCalledOnce();
+    expect(stepStudioBg3dCommandHistory(refs, "undo")?.state.customModels).toEqual(original.customModels);
+    expect(stepStudioBg3dCommandHistory(refs, "redo")?.state.customModels).toEqual(placed);
+    if (cup && name === "taeoh") reopenStageActors(placed, [person.entry, cup.entry, held.entry]);
+  });
+
+  it.each([0.25, 3])("인물과 작약을 함께 %s배로 바꿔도 꽃잎을 향하고 손을 옮긴 뒤 이전 요청을 거절한다", async scale => {
+    const { host, action, person, held, point, live, commit } = await heldScene("taeoh", "desktop", "left", "bouquet", scale);
+    expect(commitStagePairGaze(host, action)).toBe("applied");
+    const after = measure(person, live.current.customModels[0]);
+    expect(MathUtils.radToDeg(after.forward.angleTo(point.sub(after.center)))).toBeLessThan(0.1);
+    const pair = planStageHandProp(host, { ...held.command, hand: "right" });
+    if (!pair) throw new Error("오른손으로 작약을 옮길 수 없습니다.");
+    live.current = { ...live.current, customModels: [...pair] };
+    expect(commitStagePairGaze(host, action)).toBe("blocked");
+    expect(commit).toHaveBeenCalledOnce();
+    expect(commitStagePairGaze(host, { ...action, target: { ...action.target, side: "right" } })).toBe("applied");
+  });
+
+  it("휴대폰이 15cm보다 가까운 경우와 1m 넘게 떨어져도 38도 한도로 볼 수 없는 경우를 구분한다", async () => {
+    const person = await actor("taeoh", "mobile", 0, false);
+    person.model.rotation = [0, 0, 0];
+    person.model.pose = undefined;
+    const { center } = measure(person, person.model);
+    const screen = { held: true, screenNormal: new Vector3(0, 0, -1) } as const;
+    const target = (y: number, z: number) => center.clone().add(new Vector3(0, y, z));
+    expect(planStageGuestGaze(person, target(0, 0.145).toArray(), screen)).toBe("distance");
+    expect(planStageGuestGaze(person, target(0, 0.17).toArray(), screen)).toMatchObject({ id: person.model.id });
+    expect(planStageGuestGaze(person, target(0, 0.17).toArray(), { held: true })).toBe("distance");
+    expect(planStageGuestGaze(person, target(-1, 0.42).toArray(), screen)).toBe("turn");
+    const point = target(-0.62, 0.57);
+    const model = planStageGuestGaze(person, point.toArray(), screen);
+    if (typeof model === "string") throw new Error(model);
+    const after = measure(person, model);
+    const remaining = MathUtils.radToDeg(after.forward.angleTo(point.sub(after.center)));
+    expect(MathUtils.radToDeg(Math.asin(after.forward.y))).toBeCloseTo(-38, 3);
+    expect(remaining).toBeGreaterThan(0);
+    expect(remaining).toBeLessThanOrEqual(12);
+  });
+
+  it("화면이 뒤를 향하거나 이전 손·다른 원본·숨긴 소품을 지정하면 정본과 이력을 그대로 둔다", async () => {
+    const { host, action, person, held, cup, original, live, commit } = await heldScene("haeri", "mobile", "right", "phone");
+    if (!cup) throw new Error("반대 손에 커피가 없습니다.");
+    const { target } = action;
+    for (const other of [
+      { ...target, modelId: "replaced" }, { ...target, contentHash: cup.contentHash }, { ...target, side: "left" },
+      { ...target, id: person.model.id }, { id: cup.model.id, modelId: cup.model.modelId, contentHash: cup.contentHash, side: "left" },
+    ] as const) expect(commitStagePairGaze(host, { ...action, target: other })).toBe("blocked");
+    const onlyActor = new Set([person.model.id]);
+    for (const change of [
+      { blocked: true }, { failedCloneIds: new Set([held.model.id]) }, { readyCloneIds: onlyActor },
+      { readyCloneIds: new Set([held.model.id]) }, { effectivelyVisibleLayerIds: onlyActor },
+    ]) expect(commitStagePairGaze({ ...host, ...change }, action)).toBe("blocked");
+    const replace = (change: Partial<BgCustomModelInstance>) => {
+      live.current = { ...original, customModels: [person.model, cup.model, { ...held.model, ...change }] };
+    };
+    for (const change of [
+      { parentId: cup.model.id }, { handGrip: undefined }, { visible: false }, { locked: true },
+      { linkedSourceId: "other" }, { scale: [1, 1, 2] }, { rotation: [0, NaN, 0] },
+    ] satisfies Partial<BgCustomModelInstance>[]) {
+      replace(change);
+      expect(commitStagePairGaze(host, action)).toBe("blocked");
+    }
+    replace({ rotation: [0, 0, 0] });
+    expect(commitStagePairGaze(host, action)).toBe("turn");
+    replace({ position: [0, 1, -1] });
+    expect(commitStagePairGaze(host, action)).toBe("turn");
+    replace({ position: [0, -1, 0.5] });
+    expect(commitStagePairGaze(host, action)).toBe("turn");
+    expect(commit).not.toHaveBeenCalled();
+    expect(host.replaceCanonicalDocumentState).not.toHaveBeenCalled();
+  });
+});
 
 async function linkedScene() {
   const guest = await dialogueActor("academy-male", 0);
