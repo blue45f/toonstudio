@@ -13,6 +13,8 @@ import { StudioVrmPropAttachment } from "./StudioVrmWardrobePropsProjection";
 vi.mock("@react-three/fiber", async (original) => ({
   ...await original<typeof import("@react-three/fiber")>(),
   useFrame: () => undefined,
+  // 이 기하·툰 재질 fixture는 실제 WebGL Canvas를 열지 않는다.
+  useThree: (selector: (state: { gl: undefined }) => unknown) => selector({ gl: undefined }),
 }));
 afterEach(cleanup);
 

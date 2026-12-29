@@ -1730,6 +1730,7 @@ apps/web/src/domains/creator/vrm/studio-vrm-model-facing.integration.test.tsx
 apps/web/src/domains/creator/vrm/studio-vrm-motion-clip-poses.test.ts
 apps/web/src/domains/creator/vrm/studio-vrm-motion-clips.test.tsx
 apps/web/src/domains/creator/vrm/studio-vrm-notice-i18n.test.tsx
+apps/web/src/domains/creator/vrm/studio-vrm-pencil.test.ts
 apps/web/src/domains/creator/vrm/studio-vrm-photo-pose-apply.test.ts
 apps/web/src/domains/creator/vrm/studio-vrm-pinned-pose.integration.test.tsx
 apps/web/src/domains/creator/vrm/studio-vrm-png-worker-client.test.ts
@@ -2162,6 +2163,7 @@ apps/web/src/shared/lib/__tests__/search.test.ts
 apps/web/src/shared/lib/creator-role-contract.test.ts
 apps/web/src/shared/lib/creator-role-workspace-contract.test.ts
 apps/web/src/shared/lib/pwa-file-launch-queue.test.ts
+apps/web/src/shared/lib/resolve-josa-coverage.test.ts
 apps/web/src/shared/lib/spectrum-editorial-tokens.test.ts
 apps/web/src/shared/lib/standard-base64.test.ts
 apps/web/src/shared/lib/theme-presets.test.ts
