@@ -3,7 +3,7 @@ import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "nod
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 
-import { collectRegressionCandidates, planRegressionRegistration } from "./ci-regression-registration.mjs";
+import { collectRegressionCandidates, lostRequiredCoverage, planRegressionRegistration, readDatabaseJobTargets } from "./ci-regression-registration.mjs";
 import { resolveRequiredTargets } from "./run-core-vitest.mjs";
 
 const { test } = process.env.VITEST ? await import("vitest") : await import("node:test");
@@ -73,4 +73,35 @@ test("원격 필수 lint와 커밋 훅이 같은 등록기를 각각 검증·쓰
   assert.match(workflow, /ci-regression-registration\.mjs --files-from=/u);
   assert.match(hook, /ci-regression-registration\.mjs --staged --write --stage/u);
   assert.match(workflow, /node --test[^\n]+scripts\/ci-regression-registration\.test\.mjs/u);
+});
+
+test("실제 필수 DB 작업의 직접 실행 대상은 일반 정적 등록을 요구하지 않고 미등록 DB는 차단한다", () => {
+  const workflow = readFileSync(new URL("../.github/workflows/ci.yml", import.meta.url), "utf8");
+  const databaseJob = readDatabaseJobTargets(workflow);
+  const existing = ["studio-role-pipeline-migration.integration.test.ts", "studio-work-asset.repository.integration.test.ts", "community-publication-race.integration.test.ts"]
+    .map(name => "apps/api/src/modules/creator/" + name);
+  const unknown = api + "unknown.integration.test.ts";
+  assert.ok(existing.every(file => databaseJob.includes(file)));
+  assert.ok(!databaseJob.includes(unknown));
+  const result = planRegressionRegistration({ candidates: [...existing, unknown], targets: [], databaseJob, database: [], serial: [], resolveTargets: () => [] });
+  assert.deepEqual(result.dedicated, [unknown]);
+  assert.deepEqual(result.missing, []);
+  const duplicate = planRegressionRegistration({ candidates: [existing[0]], targets: [existing[0]], databaseJob, database: [], serial: [], resolveTargets: values => values });
+  assert.deepEqual(duplicate.duplicate, [{ file: existing[0], shards: ["product", "database"] }]);
+});
+
+test("목록만 변경해 살아 있는 기존 테스트가 사라지면 차단하고 글롭 전환·삭제는 허용한다", () => {
+  const root = mkdtempSync(join(tmpdir(), "toon-regression-retention-"));
+  const a = bg + "old.test.ts", b = bg + "second.test.ts", deleted = bg + "removed.test.ts";
+  try {
+    for (const file of [a, b]) {
+      mkdirSync(dirname(join(root, file)), { recursive: true });
+      writeFileSync(join(root, file), "export {};\n");
+    }
+    const previous = [a, b, deleted];
+    const options = { previous, cwd: root, serial: [], database: [], databaseJob: [] };
+    assert.deepEqual(lostRequiredCoverage({ ...options, targets: [b] }), [{ file: a, shards: [] }]);
+    assert.deepEqual(lostRequiredCoverage({ ...options, targets: [bg + "*.test.ts"] }), []);
+    assert.deepEqual(lostRequiredCoverage({ ...options, targets: [b], serial: [a] }), []);
+  } finally { rmSync(root, { recursive: true, force: true }); }
 });

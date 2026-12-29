@@ -276,7 +276,9 @@ jobs:
           cache: pnpm
       - name: Check changed regression registration
         if: github.event_name == 'pull_request'
-        run: node scripts/ci-regression-registration.mjs --files-from="${{ steps.changed.outputs.file }}"
+        env:
+          REGRESSION_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: node scripts/ci-regression-registration.mjs --files-from="${{ steps.changed.outputs.file }}" --baseline="$REGRESSION_BASE_SHA"
       - run: pnpm install --frozen-lockfile --prefer-offline
       - name: Conventional commit messages
         if: github.event_name == 'pull_request'
