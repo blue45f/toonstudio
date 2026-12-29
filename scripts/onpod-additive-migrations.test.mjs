@@ -245,4 +245,133 @@ describe("onpod 추가형 마이그레이션 정적 검증 및 원장/락 안전
     assert.deepEqual(applied.appliedIds, ["0153_studio_ai_monthly_credits_ledger"]);
     assert.equal(step, 2);
   });
+
+  test("Node-less 또는 pg 미포함 컨테이너에서는 불투명 오류 대신 명시적 사유 코드로 실패한다", async () => {
+    const makeThrowingRuntime = (makeError) => ({
+      env: { DATABASE_URL: DB_URL },
+      createRequire: () => () => {
+        throw makeError();
+      },
+      createHash,
+      randomBytes: () => Buffer.alloc(32, 0x01),
+    });
+
+    for (const target of ["pg", "/app/apps/api/package.json"]) {
+      const missingPgRuntime = makeThrowingRuntime(() => {
+        const err = new Error(`Cannot find module '${target}'`);
+        err.code = "MODULE_NOT_FOUND";
+        return err;
+      });
+      const inspectMissingPg = await runOnpodLedgerInspectWithClient([], missingPgRuntime);
+      assert.equal(inspectMissingPg.status, "error");
+      assert.equal(inspectMissingPg.reason, "PG_MODULE_UNAVAILABLE");
+      const applyMissingPg = await runOnpodAdditiveApplyWithClient(
+        { pendingMigrations: [], releaseSha: SAMPLE_SHA },
+        missingPgRuntime,
+      );
+      assert.equal(applyMissingPg.status, "error");
+      assert.equal(applyMissingPg.reason, "PG_MODULE_UNAVAILABLE");
+    }
+
+    const nonPgErrors = [
+      [
+        () => {
+          const err = new Error("Cannot find module './broken-dep'");
+          err.code = "MODULE_NOT_FOUND";
+          return err;
+        },
+        "MODULE_NOT_FOUND",
+      ],
+      [() => new SyntaxError("Unexpected token"), "ERROR"],
+      [
+        () => {
+          const err = new Error("permission denied");
+          err.code = "EACCES";
+          return err;
+        },
+        "EACCES",
+      ],
+    ];
+    for (const [makeError, expectedCode] of nonPgErrors) {
+      const runtime = makeThrowingRuntime(makeError);
+      const inspectErr = await runOnpodLedgerInspectWithClient([], runtime);
+      assert.equal(inspectErr.status, "error");
+      assert.equal(inspectErr.reason, `INSPECT_FAILED:${expectedCode}`);
+      const applyErr = await runOnpodAdditiveApplyWithClient(
+        { pendingMigrations: [], releaseSha: SAMPLE_SHA },
+        runtime,
+      );
+      assert.equal(applyErr.status, "error");
+      assert.equal(applyErr.reason, `APPLY_FAILED:${expectedCode}`);
+    }
+
+    await assert.rejects(
+      () => inspectAndApplyOnpodAdditiveMigrations({
+        appName: "toonstudio-api",
+        originUrl: "https://toonstudio-api.onpod.ai",
+        releaseSha: SAMPLE_SHA,
+        childEnv: {},
+        execFileImpl: () => `${ONPOD_MIGRATION_RESULT_PREFIX}${JSON.stringify({
+          schemaVersion: 1, operation: "inspect", status: "error", reason: "PG_MODULE_UNAVAILABLE",
+        })}\n`,
+      }),
+      /PG_MODULE_UNAVAILABLE[\s\S]*--skip-additive-migrations/u,
+    );
+
+    for (const stderr of [
+      "exec: \"node\": executable file not found in $PATH",
+      "sh: node: not found",
+    ]) {
+      await assert.rejects(
+        () => inspectAndApplyOnpodAdditiveMigrations({
+          appName: "toonstudio-api",
+          originUrl: "https://toonstudio-api.onpod.ai",
+          releaseSha: SAMPLE_SHA,
+          childEnv: {},
+          execFileImpl: () => {
+            const err = new Error("Command failed: onpod exec toonstudio-api --stdin --timeout 45 -- node --max-old-space-size=96 -");
+            err.status = 127;
+            err.stderr = stderr;
+            throw err;
+          },
+        }),
+        (err) => {
+          assert.match(err.message, /NODE_RUNTIME_UNAVAILABLE[\s\S]*--skip-additive-migrations/u);
+          assert.equal(err.cause, undefined);
+          return true;
+        },
+      );
+    }
+
+    await assert.rejects(
+      () => inspectAndApplyOnpodAdditiveMigrations({
+        appName: "toonstudio-api",
+        originUrl: "https://toonstudio-api.onpod.ai",
+        releaseSha: SAMPLE_SHA,
+        childEnv: {},
+        execFileImpl: () => {
+          const err = new Error("Command failed: onpod exec toonstudio-api --stdin --timeout 45 -- node --max-old-space-size=96 -");
+          err.status = 127;
+          err.stderr = "foo: not found";
+          throw err;
+        },
+      }),
+      /onpod exec 실행 실패/u,
+    );
+
+    await assert.rejects(
+      () => inspectAndApplyOnpodAdditiveMigrations({
+        appName: "toonstudio-api",
+        originUrl: "https://toonstudio-api.onpod.ai",
+        releaseSha: SAMPLE_SHA,
+        childEnv: {},
+        execFileImpl: () => {
+          const err = new Error("spawn onpod ENOENT");
+          err.code = "ENOENT";
+          throw err;
+        },
+      }),
+      /onpod exec 실행 실패/u,
+    );
+  });
 });

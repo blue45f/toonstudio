@@ -7,12 +7,12 @@ use super::native_dispatch::{
 };
 use super::native_dispatch_table::second_api_segment;
 use super::{
-    admin_boards, admin_console, admin_production_changes, admin_workspace, business_inquiry,
-    catalog, commerce, community_participation, corporate_b2b, creator_analytics,
+    admin_boards, admin_console, admin_production_changes, admin_workspace, auth_scope,
+    business_inquiry, catalog, commerce, community_participation, corporate_b2b, creator_analytics,
     creator_ecosystem, creator_marketplace, creator_studio, creator_studio_ext, creator_support,
     customer_support, education, incidents, membership_operations, membership_wallet,
     operation_policy, production_collaboration, settlement, space_access, space_booking,
-    space_decoration, strangler_proxy, studio_ai, studio_ai_extended, studio_bg3d_bundle,
+    space_decoration, studio_ai, studio_ai_extended, studio_bg3d_bundle,
     studio_project_graph_captures, studio_project_persistence, studio_raster_asset,
     studio_remote_reference_image, studio_scenario_node, studio_strokes_tsh1, studio_team_trash,
     studio_uploads, studio_work_asset, studio_writer_room_capture, supporter_payment, CoreState,
@@ -305,7 +305,7 @@ pub(super) fn dispatch_production(
     let path = collapsed.as_ref();
     // `/api/production/organizations/:id/sso` 및 `/api/production/operation-policy`는
     // 일반 `production_collaboration`보다 반드시 먼저 판정한다.
-    if strangler_proxy::is_org_sso(path) {
+    if auth_scope::is_org_sso(path) {
         if state.config.is_pg17_domain_enabled("organization-sso") {
             return crate::pg_rw::auth::http::handle_org_sso(req, ctx, None, state);
         }

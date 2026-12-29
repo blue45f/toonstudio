@@ -529,7 +529,6 @@ fn pg17_domain_flag_bypasses_strangler_proxy_only_for_enabled_modules() {
 
     let all_pg17 = ServerConfig::from_env_map(|k| match k {
         "CORE_API_RUNTIME_MODE" => Some("rust-pg17-runtime".into()),
-        "TOONSTUDIO_ALLOW_PARTIAL_PG17_RUNTIME" => Some("1".into()),
         "DATABASE_URL" => Some(dsn.into()),
         _ => None,
     })

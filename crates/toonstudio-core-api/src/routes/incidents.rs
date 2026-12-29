@@ -745,7 +745,6 @@ mod tests {
         let pure_cfg = ServerConfig::from_env_map(|k| match k {
             "INCIDENT_ALERTS_ENABLED" => Some("true".into()),
             "CORE_API_RUNTIME_MODE" => Some("rust-pg17-runtime".into()),
-            "TOONSTUDIO_ALLOW_PARTIAL_PG17_RUNTIME" => Some("1".into()),
             "DATABASE_URL" => Some(dsn.clone()),
             _ => None,
         }).unwrap();

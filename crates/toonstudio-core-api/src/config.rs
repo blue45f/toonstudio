@@ -394,16 +394,7 @@ impl ServerConfig {
         let has_rust_db_r2 = RUST_DB_R2_ENV_VARS
             .iter()
             .any(|key| get(key).is_some_and(|v| !v.trim().is_empty()));
-        let allow_partial_pg17_runtime = get("TOONSTUDIO_ALLOW_PARTIAL_PG17_RUNTIME")
-            .as_deref()
-            .map(str::trim)
-            == Some("1");
         if runtime_mode == CoreRuntimeMode::RustPg17Runtime {
-            if !allow_partial_pg17_runtime {
-                return Err(ConfigError::InvalidCoreRuntimeMode(
-                    "rust-pg17-runtime requires TOONSTUDIO_ALLOW_PARTIAL_PG17_RUNTIME=1 while unported domains remain".into(),
-                ));
-            }
             if legacy_api_upstream_url.is_some() {
                 return Err(ConfigError::InvalidLegacyUpstreamUrl(
                     "LEGACY_API_UPSTREAM_URL must not be set in rust-pg17-runtime mode".into(),

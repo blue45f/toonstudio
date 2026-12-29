@@ -43,7 +43,7 @@ pub use ledger::{PresenceRuntime, ProductionCollaborationLedger};
 use std::sync::Mutex;
 
 use crate::http_types::{HttpRequest, HttpResponse};
-use crate::routes::strangler_proxy::is_org_sso;
+use crate::routes::auth_scope::is_org_sso;
 use crate::routes::CoreState;
 use crate::security_middleware::{ApiError, RequestContext};
 

@@ -328,7 +328,9 @@ fn capability_state(config: &ServerConfig, ready: bool, partial_pg17: bool, doma
 
 fn is_partial_pg17(config: &ServerConfig) -> bool {
     config.runtime_mode == crate::config::CoreRuntimeMode::RustPg17Runtime
-        && (config.effective_pg17_domains().len() + ZERO_DB_NATIVE_DOMAINS.len())
+        && (config.effective_pg17_domains().len()
+            + ZERO_DB_NATIVE_DOMAINS.len()
+            + HYBRID_READ_OR_EXTERNAL_STATE_DOMAINS.len())
             < MIGRATED_RUST_MODULES.len()
 }
 
@@ -411,14 +413,9 @@ fn capabilities_with_env(
 ) -> Value {
     let legacy_up = config.legacy_api_upstream_url.is_some();
     let db_state = if ready { "available" } else { "unavailable" };
-    // `catalog`(파일+pg_read 조회)·`studio-music`(외부 Redis 과금 가드+pg_read 세션)은
-    // PG17 직접 R/W나 무DB가 아니며, 다음 CRDT 패리티 항목이 남아 있으므로 `partial_pg17`은 true를 유지한다
-    // (`TOONSTUDIO_ALLOW_PARTIAL_PG17_RUNTIME` 은 아래 항목을 닫은 뒤에만 해제한다):
-    // 1) scoped-write 효과 admission 미구현 (`supports_scoped_write() == false`, `has_write_context` 거절)
-    // 참고: 저장소 전역(apps/packages/crates)은 Yjs v1(`yjs_protocol_v1`)만 사용하며 v2 헤더는 fail-closed 거절.
-    // 완료된 연결: 다중 인스턴스 pub/sub(`StudioLivePgPubSub`), `required_reader_capabilities` 강제(#4349),
-    // `creator_work_crdt_node_load` 하트비트(#4356), 래스터 단조성·스키마·체크포인트 horizon·잠긴 레이어·
-    // 이벤트 기반 코디네이터, 전체 루트 스키마·공유 3D·BG3D·R8 불변성, PG17 트랜잭션 DB admission 연결 완료.
+    // 이관된 64개 모듈은 PG17 직접 R/W(57)·무DB(5)·하이브리드 조회/외부 상태(2: `catalog`, `studio-music`)로
+    // 빠짐없이 나뉘며, `Pg17CrdtPersistenceStore::supports_scoped_write()`도 활성화돼 있다.
+    // `RUST_PG17_DOMAINS` 필터로 도메인이 빠지면 `partial_pg17`이 true(fail-closed degraded)로 남는다.
     let partial_pg17 = is_partial_pg17(config);
     let partial_strangler = (!REMAINING_NEST_MODULES.is_empty() && !legacy_up) || partial_pg17;
     let wave_bc_state = if partial_pg17 {
@@ -627,7 +624,6 @@ mod tests {
     fn migration_ledger_reports_only_ready_pg17_domains_when_pg17_runtime_has_no_domain_filter() {
         let cfg = ServerConfig::from_env_map(|k| match k {
             "CORE_API_RUNTIME_MODE" => Some("rust-pg17-runtime".into()),
-            "TOONSTUDIO_ALLOW_PARTIAL_PG17_RUNTIME" => Some("1".into()),
             "DATABASE_URL" => Some("postgres://app:pw@127.0.0.1:5432/toonstudio?sslmode=disable".into()),
             _ => None,
         })
@@ -639,7 +635,7 @@ mod tests {
         let body: Value = serde_json::from_slice(&bytes).unwrap();
         assert_eq!(body["runtimeMode"], "rust-pg17-runtime");
         assert_eq!(body["pg17DirectEnabled"], true);
-        assert_eq!(body["partialPg17"], true);
+        assert_eq!(body["partialPg17"], false);
         assert_eq!(body["pg17DirectDomains"], json!(crate::pg_rw::PG17_DIRECT_READY_DOMAINS));
         assert_eq!(body["zeroDbNativeDomains"], json!(ZERO_DB_NATIVE_DOMAINS));
         assert_eq!(
@@ -697,27 +693,45 @@ mod tests {
     }
 
     #[test]
-    fn capabilities_reports_degraded_for_unmigrated_domains_in_partial_pg17_runtime() {
+    fn capabilities_reports_available_for_full_pg17_runtime_and_degraded_when_partial_or_down() {
+        let dsn = "postgres://app:pw@127.0.0.1:5432/toonstudio?sslmode=disable";
         let cfg = ServerConfig::from_env_map(|k| match k {
             "CORE_API_RUNTIME_MODE" => Some("rust-pg17-runtime".into()),
-            "TOONSTUDIO_ALLOW_PARTIAL_PG17_RUNTIME" => Some("1".into()),
-            "DATABASE_URL" => Some("postgres://app:pw@127.0.0.1:5432/toonstudio?sslmode=disable".into()),
+            "DATABASE_URL" => Some(dsn.into()),
             _ => None,
         })
         .unwrap();
         let body = capabilities(&cfg, true);
-        assert_eq!(body["status"], "degraded");
-        assert_eq!(body["incidentId"], "inc_pg17_partial_migration");
+        assert_eq!(body["status"], "available");
+        assert_eq!(body["incidentId"], Value::Null);
+        assert_eq!(body["retryAfterSeconds"], Value::Null);
         assert_eq!(body["capabilities"]["studioProjectRead"], "available");
         assert_eq!(body["capabilities"]["authSession"], "available");
         assert_eq!(body["capabilities"]["communityRead"], "available");
         assert_eq!(body["capabilities"]["marketplaceRead"], "available");
         assert_eq!(body["capabilities"]["studioCloudSave"], "available");
+        assert_eq!(body["capabilities"]["realtimeCollaboration"], "available");
+        assert_eq!(body["capabilities"]["publishing"], "available");
         assert_eq!(body["domainLedger"]["pg17DirectCount"], 57);
         assert_eq!(body["domainLedger"]["zeroDbNativeCount"], 5);
         assert_eq!(body["domainLedger"]["hybridReadOrExternalStateCount"], 2);
         assert_eq!(body["domainLedger"]["unportedPg17Count"], 0);
-        assert_eq!(body["domainLedger"]["partialPg17"], true);
+        assert_eq!(body["domainLedger"]["partialPg17"], false);
+        let partial_cfg = ServerConfig::from_env_map(|k| match k {
+            "CORE_API_RUNTIME_MODE" => Some("rust-pg17-runtime".into()),
+            "RUST_PG17_DOMAINS" => Some("business-inquiry".into()),
+            "DATABASE_URL" => Some(dsn.into()),
+            _ => None,
+        })
+        .unwrap();
+        let partial_body = capabilities(&partial_cfg, true);
+        assert_eq!(partial_body["status"], "degraded");
+        assert_eq!(partial_body["incidentId"], "inc_pg17_partial_migration");
+        assert_eq!(partial_body["domainLedger"]["partialPg17"], true);
+        assert_eq!(partial_body["domainLedger"]["unportedPg17Count"], 56);
+        assert_eq!(partial_body["capabilities"]["authSession"], "degraded");
+        assert_eq!(partial_body["capabilities"]["realtimeCollaboration"], "degraded");
+        assert_eq!(partial_body["capabilities"]["publishing"], "degraded");
         let catalog = &body["domainLedger"]["hybridDomains"]["catalog"];
         assert_eq!(catalog["pg17Direct"], false);
         assert_eq!(catalog["zeroDb"], false);
@@ -745,6 +759,10 @@ mod tests {
         assert_eq!(music_ready["domainLedger"]["crdtNodeLoad"]["activeRooms"], 2);
         assert_eq!(music_ready["domainLedger"]["crdtNodeLoad"]["cachedClusterPendingOperations"], 3);
         let down = capabilities_with_env(&cfg, false, None, &|_| None);
+        assert_eq!(down["status"], "degraded");
+        assert_eq!(down["incidentId"], "inc_core_storage_not_ready");
+        assert_eq!(down["capabilities"]["realtimeCollaboration"], "unavailable");
+        assert_eq!(down["capabilities"]["publishing"], "unavailable");
         assert_eq!(down["domainLedger"]["hybridDomains"]["catalog"]["readiness"], "unavailable");
         assert_eq!(down["domainLedger"]["hybridDomains"]["studio-music"]["readiness"], "unavailable");
     }

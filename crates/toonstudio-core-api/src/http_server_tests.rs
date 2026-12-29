@@ -231,7 +231,7 @@ fn proxy_ws_slot_counts_once_and_allows_256th_tunnel_without_double_count() {
         _ => None,
     })
     .expect("proxy cfg");
-    let max_tunnels = crate::routes::strangler_proxy::MAX_WS_TUNNELS;
+    let max_tunnels = crate::realtime::ws_upgrade::MAX_WS_TUNNELS;
     let active_ws = Arc::new(AtomicUsize::new(max_tunnels - 1));
     let slot = try_acquire_ws_slot(&active_ws, max_tunnels).expect("256th slot");
     assert_eq!(active_ws.load(Ordering::SeqCst), max_tunnels);

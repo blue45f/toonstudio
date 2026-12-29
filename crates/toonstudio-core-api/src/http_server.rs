@@ -13,7 +13,7 @@ use std::time::{Duration, Instant};
 
 use crate::http_server_read::{read_http_request_with_guard, ReadOutcome, CONNECTION_IO_TIMEOUT};
 use crate::http_types::{HttpMethod, HttpRequest, HttpResponse};
-use crate::routes::{dispatch_from_peer, strangler_proxy, CoreState};
+use crate::routes::{dispatch_from_peer, CoreState};
 use crate::security_middleware::{
     apply_cors_headers, check_edge_origin_auth, check_runtime_role_guard,
     format_exception_response, resolve_request_id, ApiError, RequestContext,
@@ -365,7 +365,7 @@ fn offload_websocket_upgrade(
     let ws_limit = if is_native_ws {
         crate::realtime::MAX_NATIVE_WS_CONNECTIONS
     } else {
-        strangler_proxy::MAX_WS_TUNNELS
+        crate::realtime::ws_upgrade::MAX_WS_TUNNELS
     };
     let Some(slot_guard) = try_acquire_ws_slot(active_ws, ws_limit) else {
         write_ws_busy_503(&mut writer, &req, started);
@@ -491,7 +491,7 @@ fn handle_connection(
                 let is_native_ws =
                     crate::realtime::is_native_ws_upgrade_request(&req, &state.config);
                 let is_proxy_ws =
-                    !is_native_ws && strangler_proxy::is_websocket_upgrade_request(&req);
+                    !is_native_ws && crate::realtime::ws_upgrade::is_websocket_upgrade_request(&req);
                 if is_native_ws || is_proxy_ws {
                     let tail = reader.buffer().to_vec();
                     let job = WsOffload { req, writer, tail, is_native_ws, started };

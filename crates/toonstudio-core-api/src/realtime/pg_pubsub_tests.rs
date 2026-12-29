@@ -107,7 +107,7 @@ fn cfg_from_pairs(pairs: &[(&str, &str)]) -> Result<ServerConfig, crate::config:
 }
 
 #[test]
-fn config_validates_adapter_mode_url_pool_max_inline_binary_and_partial_pg17_gate() {
+fn config_validates_adapter_mode_url_pool_max_inline_binary_and_pg17_runtime() {
     let default_cfg = cfg_from_pairs(&[]).expect("default cfg");
     assert_eq!(
         default_cfg.studio_live_cluster_adapter,
@@ -225,15 +225,15 @@ fn config_validates_adapter_mode_url_pool_max_inline_binary_and_partial_pg17_gat
         assert_eq!(err.code(), "INVALID_STUDIO_LIVE_ADAPTER", "inline={bad_inline}");
     }
 
-    let gate_err = cfg_from_pairs(&[
+    let pg17_cfg = cfg_from_pairs(&[
         ("CORE_API_RUNTIME_MODE", "rust-pg17-runtime"),
         ("DATABASE_URL", "postgres://u:p@127.0.0.1:5432/app?sslmode=disable"),
         ("STUDIO_LIVE_CLUSTER_ADAPTER", "postgres"),
         ("STUDIO_LIVE_POSTGRES_URL", "postgres://u:p@127.0.0.1:5432/app"),
     ])
-    .unwrap_err();
-    assert_eq!(gate_err.code(), "INVALID_CORE_RUNTIME_MODE");
-    let _ = CoreRuntimeMode::RustPg17Runtime;
+    .expect("rust-pg17-runtime with postgres adapter should boot without partial opt-in");
+    assert_eq!(pg17_cfg.runtime_mode, CoreRuntimeMode::RustPg17Runtime);
+    assert!(pg17_cfg.studio_live_multi_instance);
 }
 
 #[test]

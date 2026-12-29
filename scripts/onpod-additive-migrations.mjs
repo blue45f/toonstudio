@@ -228,7 +228,20 @@ async function executeLedgerInspectInsideContainer(config, runtime) {
       report.reason = "DATABASE_HOST_MISMATCH";
       return report;
     }
-    const Client = runtime.Client ?? runtime.createRequire("/app/apps/api/package.json")("pg").Client;
+    let Client;
+    try {
+      Client = runtime.Client ?? runtime.createRequire("/app/apps/api/package.json")("pg").Client;
+    } catch (error) {
+      const msg = typeof error?.message === "string" ? error.message : "";
+      if (
+        error?.code === "MODULE_NOT_FOUND"
+        && /\bCannot find module ['"](?:pg|\/app\/apps\/api\/package\.json)['"]/u.test(msg)
+      ) {
+        report.reason = "PG_MODULE_UNAVAILABLE";
+        return report;
+      }
+      throw error;
+    }
     client = new Client({
       connectionString: runtime.env.DATABASE_URL,
       application_name: "toonstudio-onpod-additive-inspect",
@@ -389,7 +402,20 @@ async function executeAdditiveApplyInsideContainer(config, runtime) {
       return report;
     }
 
-    const Client = runtime.Client ?? runtime.createRequire("/app/apps/api/package.json")("pg").Client;
+    let Client;
+    try {
+      Client = runtime.Client ?? runtime.createRequire("/app/apps/api/package.json")("pg").Client;
+    } catch (error) {
+      const msg = typeof error?.message === "string" ? error.message : "";
+      if (
+        error?.code === "MODULE_NOT_FOUND"
+        && /\bCannot find module ['"](?:pg|\/app\/apps\/api\/package\.json)['"]/u.test(msg)
+      ) {
+        report.reason = "PG_MODULE_UNAVAILABLE";
+        return report;
+      }
+      throw error;
+    }
     client = new Client({
       connectionString: runtime.env.DATABASE_URL,
       application_name: "toonstudio-onpod-additive-apply",
@@ -589,6 +615,31 @@ export async function wakeOnpodOriginIfSleeping({
   return false;
 }
 
+function isMissingContainerNodeError(execError) {
+  if (!execError || typeof execError !== "object" || execError.code === "ENOENT") {
+    return false;
+  }
+  const stderr = typeof execError.stderr === "string" ? execError.stderr : "";
+  const messageLines = (execError instanceof Error ? execError.message : "")
+    .split(/\r?\n/u)
+    .filter((line) => !/^Command failed:/u.test(line.trim()));
+  const detail = [stderr, ...messageLines].join("\n");
+  return (
+    /(?<![\w-])['"]?node['"]?:\s*(?:not found|no such file(?:\s+or directory)?)\b/iu.test(detail)
+    || /\bexec:\s*['"]?node['"]?\s*:\s*(?:executable file not found|not found)\b/iu.test(detail)
+    || /\bexecutable file not found\b[^\n]*(?<![\w-])['"]?node['"]?(?![\w-])/iu.test(detail)
+    || /\bno such file or directory\b[^\n]*(?<![\w-])['"]?node['"]?(?![\w-])/iu.test(detail)
+  );
+}
+
+function createMissingNodePgError(appName, code) {
+  return new Error(
+    `[onpod-migrations] 컨테이너(${appName})에서 Node.js 또는 /app/apps/api/package.json(pg) 런타임을 찾지 못했습니다(${code}). `
+    + "Node-less rust-pg17-runtime 이미지에서는 외부 마이그레이션 실행기(VPC 접근 러너 또는 별도 마이그레이션 잡)로 선행 실행한 뒤 "
+    + "`--skip-additive-migrations`로 배포하세요.",
+  );
+}
+
 function execNodePayloadOnOnpod({
   onpodBin,
   appName,
@@ -621,6 +672,9 @@ function execNodePayloadOnOnpod({
     const parsed = parseOnpodMigrationExecOutput(stdout);
     return { parsed, execError };
   } catch {
+    if (isMissingContainerNodeError(execError)) {
+      throw createMissingNodePgError(appName, "NODE_RUNTIME_UNAVAILABLE");
+    }
     if (execError) {
       throw new Error(
         `[onpod-migrations] onpod exec 실행 실패: ${redactSensitiveText(execError instanceof Error ? execError.message : "CLI 오류")}`,
@@ -666,6 +720,9 @@ export async function inspectAndApplyOnpodAdditiveMigrations({
   });
 
   if (inspect.status !== "ok") {
+    if (inspect.reason === "PG_MODULE_UNAVAILABLE") {
+      throw createMissingNodePgError(appName, "PG_MODULE_UNAVAILABLE");
+    }
     throw new Error(
       `[onpod-migrations] 운영 DB 원장 사전 점검 실패 (${inspect.reason || "UNKNOWN"}, drift=${inspect.checksumDriftIds?.length ?? 0}, incomplete=${inspect.incompleteIds?.length ?? 0}, lock=${inspect.durableLockCount ?? "unknown"})`,
     );
@@ -712,6 +769,9 @@ export async function inspectAndApplyOnpodAdditiveMigrations({
   });
 
   if (applied.status !== "ok") {
+    if (applied.reason === "PG_MODULE_UNAVAILABLE") {
+      throw createMissingNodePgError(appName, "PG_MODULE_UNAVAILABLE");
+    }
     throw new Error(
       `[onpod-migrations] 추가형 마이그레이션 적용 중단 (failedId=${applied.failedId ?? "none"}, reason=${applied.reason ?? "UNKNOWN"}, lockReleased=${String(applied.lockReleased)}, appliedBeforeFailure=${applied.appliedIds?.length ?? 0})`,
     );

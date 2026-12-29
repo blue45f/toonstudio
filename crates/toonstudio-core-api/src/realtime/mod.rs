@@ -10,6 +10,7 @@ pub mod signal;
 pub mod sio;
 pub mod tscr_stroke_stream;
 pub mod ws;
+pub mod ws_upgrade;
 pub mod yjs_protocol_v1;
 
 use std::collections::BTreeSet;
@@ -60,15 +61,7 @@ pub fn is_native_ws_upgrade_request(req: &HttpRequest, config: &ServerConfig) ->
     if !is_native_realtime_path(&req.normalized_lower_path, config) {
         return false;
     }
-    let has_ws_upgrade = req
-        .single_header("upgrade")
-        .is_some_and(|v| v.trim().eq_ignore_ascii_case("websocket"));
-    let has_conn_upgrade = req.headers.iter().any(|(k, v)| {
-        k == "connection"
-            && v.split(',')
-                .any(|tok| tok.trim().eq_ignore_ascii_case("upgrade"))
-    });
-    has_ws_upgrade && has_conn_upgrade
+    ws_upgrade::has_websocket_upgrade_headers(req)
 }
 
 pub fn handle_polling_request(hub: &Arc<RealtimeHub>, req: &HttpRequest) -> HttpResponse {
