@@ -535,7 +535,7 @@ describe("채색 텍스처 소품 팩", () => {
     });
     for (const asset of manifest.assets) {
       const lease = await runtime.acquire(asset.id, propDefById(asset.id)!.geometrySource as PropGltfGeometrySource);
-      expect(loadRoot).toHaveBeenLastCalledWith(`${PACK_URL}/${asset.file}`);
+      expect(loadRoot).toHaveBeenLastCalledWith(`${PACK_URL}/${asset.file}`, expect.any(AbortSignal));
       lease.release();
     }
     expect(loadRoot).toHaveBeenCalledTimes(manifest.assets.length);

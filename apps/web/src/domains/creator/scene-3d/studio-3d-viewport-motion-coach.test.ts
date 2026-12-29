@@ -197,8 +197,8 @@ describe("Studio 3D viewport Motion Coach integration", () => {
 
     const toolbar = sliceBetween(
       vrmSource,
-      '<div className="absolute left-2.5 top-2.5 z-[81] flex flex-col gap-1.5">',
-      "{texturePaintModeSelected || !viewportHinted ?"
+      '<div className="studio-vrm-history-tools">',
+      "{!poseBalanceWarning && (texturePaintModeSelected || !viewportHinted) ?"
     );
     for (const id of ["undo", "redo", "zoomIn", "zoomOut", "resetView", "turntable"]) {
       expect(toolbar).toContain(`hint={hints.${id}}`);
