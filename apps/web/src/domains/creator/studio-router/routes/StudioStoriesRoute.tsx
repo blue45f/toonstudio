@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import { StudioRouteLoading } from "../../StudioLazySurfaceFallback";
 import { useSession } from "@/domains/auth/public/session/auth-session-store";
+import { ScenePanel } from "@/shared/components/scene/ScenePanel";
 import { useT } from "@/shared/lib/i18n";
 import { lazyRetry } from "@/shared/lib/lazy-retry";
 import { useDocumentTitle } from "@/shared/seo/use-document-title";
@@ -20,10 +21,11 @@ export function StudioStoriesRoute({ workId, remixSourceWorkId }: {
   useDocumentTitle(`${title} · ToonStudio`);
   const workspaceId = actorId && workId && !remixSourceWorkId ? storyServerWorkspaceId(actorId, workId)
     : JSON.stringify(["stories", actorId ?? "guest", workId ?? null, remixSourceWorkId ?? null]);
-  return <div className="min-w-0 p-3 [word-break:keep-all] sm:p-6">
-    <h1 className="mb-4 text-xl font-bold text-fg">{title}</h1>
+  return <div className="mx-auto w-full max-w-[76rem] min-w-0 p-4 [word-break:keep-all] sm:p-6 lg:p-8">
+    <h1 className="mb-3 text-2xl font-extrabold tracking-tight text-fg sm:mb-5 sm:text-4xl">{title}</h1>
     <Suspense fallback={<StudioRouteLoading label={t("studio.story.workspace.loading", "스토리를 여는 중…")} />}>
       <StudioStoryWorkspace key={workspaceId} workspaceId={workspaceId} actorId={actorId} authReady={session.ready}
+        toolArtwork={<ScenePanel scene="story" ratio="wide" playback="hover" decorative />}
         workId={workId ?? undefined} remixWorkId={remixSourceWorkId ?? undefined} />
     </Suspense>
   </div>;

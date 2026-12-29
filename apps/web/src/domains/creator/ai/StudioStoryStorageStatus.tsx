@@ -12,7 +12,7 @@ export function StudioStoryStorageStatus({ workspace, download, onReplaced }: {
 }) {
   const t = useT();
   return <>
-    <p className="text-xs text-fg-3" role="status">
+    <p className="text-sm leading-relaxed text-fg-2" role="status">
       {!workspace.key ? t("studio.story.sessionOnly", "임시 작업입니다. 다시 열려면 스토리 백업을 다운로드하세요.")
         : workspace.loading ? t("studio.story.loadingStorage", "저장한 스토리를 확인하고 있습니다…")
         : workspace.saving ? t("studio.story.savingStorage", "스토리를 저장하고 있습니다…")
@@ -39,6 +39,11 @@ export function StudioStoryStorageStatus({ workspace, download, onReplaced }: {
       </div>
     </div>}
     {!workspace.blocked && workspace.error && <p role="alert" className="text-danger">{workspace.error}</p>}
-    <StudioStoryRecovery workspace={workspace} download={download} onReplaced={onReplaced} />
+    {workspace.key && (workspace.blocked
+      ? <StudioStoryRecovery workspace={workspace} download={download} onReplaced={onReplaced} />
+      : <details className="story-desk__recovery">
+        <summary>{t("studio.story.recoverySection", "스토리 복구")}</summary>
+        <StudioStoryRecovery workspace={workspace} download={download} onReplaced={onReplaced} />
+      </details>)}
   </>;
 }
