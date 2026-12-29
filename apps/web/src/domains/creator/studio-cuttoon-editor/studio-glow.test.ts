@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 
+import { boxBlurRgb } from "../workspace/image-blur";
 import {
   DEFAULT_GLOW,
   GLOW_PRESETS,
@@ -328,5 +329,162 @@ describe("glowKonvaFilter", () => {
     const cBefore = Array.from(c.data);
     glowKonvaFilter.call({ attrs: { glowStrength: "60" as unknown as number, glowSize: 3 } }, c);
     expect(Array.from(c.data)).toEqual(cBefore);
+  });
+});
+
+function referenceBoxBlurRgb(
+  src: Uint8ClampedArray | Float32Array,
+  width: number,
+  height: number,
+  r: number,
+): Float32Array<ArrayBuffer> {
+  const tmp = new Float32Array(src.length);
+  const dst = new Float32Array(src.length);
+  const win = 2 * r + 1;
+  const inv = 1 / win;
+  for (let y = 0; y < height; y += 1) {
+    const row = y * width * 4;
+    for (let ch = 0; ch < 3; ch += 1) {
+      let sum = 0;
+      for (let k = -r; k <= r; k += 1) {
+        const sx = k < 0 ? 0 : k >= width ? width - 1 : k;
+        sum += src[row + sx * 4 + ch]!;
+      }
+      tmp[row + ch] = sum * inv;
+      for (let x = 1; x < width; x += 1) {
+        const addX = x + r >= width ? width - 1 : x + r;
+        const subX = x - r - 1 < 0 ? 0 : x - r - 1;
+        sum += src[row + addX * 4 + ch]! - src[row + subX * 4 + ch]!;
+        tmp[row + x * 4 + ch] = sum * inv;
+      }
+    }
+  }
+  const colStride = width * 4;
+  for (let x = 0; x < width; x += 1) {
+    const col = x * 4;
+    for (let ch = 0; ch < 3; ch += 1) {
+      let sum = 0;
+      for (let k = -r; k <= r; k += 1) {
+        const sy = k < 0 ? 0 : k >= height ? height - 1 : k;
+        sum += tmp[sy * colStride + col + ch]!;
+      }
+      dst[col + ch] = sum * inv;
+      for (let y = 1; y < height; y += 1) {
+        const addY = y + r >= height ? height - 1 : y + r;
+        const subY = y - r - 1 < 0 ? 0 : y - r - 1;
+        sum += tmp[addY * colStride + col + ch]! - tmp[subY * colStride + col + ch]!;
+        dst[y * colStride + col + ch] = sum * inv;
+      }
+    }
+  }
+  return dst;
+}
+
+describe("applyGlow / boxBlurRgb scratch buffer parity", () => {
+  it("boxBlurRgb row-wise vertical pass matches the naive column-major reference bit-for-bit", () => {
+    const width = 19;
+    const height = 13;
+    const src = new Float32Array(width * height * 4);
+    for (let i = 0; i < src.length; i += 4) {
+      const idx = i >>> 2;
+      src[i] = ((idx * 37) % 256) * 0.75;
+      src[i + 1] = ((idx * 53) % 256) * 0.5;
+      src[i + 2] = ((idx * 71) % 256) * 0.9;
+      src[i + 3] = 255;
+    }
+    const scratch = new Float32Array(src.length);
+    for (const radius of [0, 1, 4, 15]) {
+      scratch.fill(999);
+      const actual = new Float32Array(src.length);
+      boxBlurRgb(src, actual, width, height, radius, scratch);
+      const expected = referenceBoxBlurRgb(src, width, height, radius);
+      for (let i = 0; i < src.length; i += 4) {
+        expect(Object.is(actual[i], expected[i])).toBe(true);
+        expect(Object.is(actual[i + 1], expected[i + 1])).toBe(true);
+        expect(Object.is(actual[i + 2], expected[i + 2])).toBe(true);
+      }
+    }
+  });
+
+  it("reusing glow scratch buffers produces zero cross-call bleed across bright, tinted, and dark images", () => {
+    const width = 17;
+    const height = 11;
+    const brightData = new Uint8ClampedArray(width * height * 4);
+    for (let i = 0; i < brightData.length; i += 4) {
+      const p = i >>> 2;
+      brightData[i] = p % 5 === 0 ? 255 : 20;
+      brightData[i + 1] = p % 7 === 0 ? 240 : 15;
+      brightData[i + 2] = p % 3 === 0 ? 230 : 10;
+      brightData[i + 3] = 180;
+    }
+    const runRef = (src: Uint8ClampedArray, glow: { strength: number; size: number; threshold: number; color: string }) => {
+      const out = src.slice();
+      const cut = (glow.threshold / 100) * 255;
+      const kneeLo = cut - 32;
+      const tinted = glow.color !== "auto";
+      const tintR = tinted ? parseInt(glow.color.slice(1, 3), 16) : 0;
+      const tintG = tinted ? parseInt(glow.color.slice(3, 5), 16) : 0;
+      const tintB = tinted ? parseInt(glow.color.slice(5, 7), 16) : 0;
+      const bright = new Float32Array(out.length);
+      for (let i = 0; i < out.length; i += 4) {
+        const r = out[i]!;
+        const g = out[i + 1]!;
+        const b = out[i + 2]!;
+        const lum = 0.299 * r + 0.587 * g + 0.114 * b;
+        if (lum <= kneeLo) continue;
+        const c = Math.min(1, Math.max(0, (lum - kneeLo) / 32));
+        const w = c * c * (3 - 2 * c);
+        if (tinted) {
+          const s = (lum / 255) * w;
+          bright[i] = tintR * s;
+          bright[i + 1] = tintG * s;
+          bright[i + 2] = tintB * s;
+        } else {
+          bright[i] = r * w;
+          bright[i + 1] = g * w;
+          bright[i + 2] = b * w;
+        }
+      }
+      const r1 = Math.round(glow.size / 3);
+      const r2 = Math.round((glow.size - r1) / 2);
+      const r3 = glow.size - r1 - r2;
+      let bloom = bright;
+      for (const r of [r1, r2, r3]) {
+        if (r <= 0) continue;
+        bloom = referenceBoxBlurRgb(bloom, width, height, r);
+      }
+      const k = glow.strength / 100;
+      for (let i = 0; i < out.length; i += 4) {
+        out[i] = 255 - ((255 - out[i]!) * (255 - bloom[i]! * k)) / 255;
+        out[i + 1] = 255 - ((255 - out[i + 1]!) * (255 - bloom[i + 1]! * k)) / 255;
+        out[i + 2] = 255 - ((255 - out[i + 2]!) * (255 - bloom[i + 2]! * k)) / 255;
+      }
+      return out;
+    };
+
+    const tintedCfg = { strength: 75, size: 9, threshold: 40, color: "#00e5ff" };
+    const autoCfg = { strength: 60, size: 12, threshold: 50, color: "auto" };
+
+    // 1) Tinted bright image populates scratch.
+    const img1 = { data: brightData.slice(), width, height };
+    applyGlow(img1, tintedCfg);
+    expect(Array.from(img1.data)).toEqual(Array.from(runRef(brightData, tintedCfg)));
+
+    // 2) Completely dark image must remain unchanged (no stale glow bleed).
+    const darkData = new Uint8ClampedArray(width * height * 4);
+    for (let i = 0; i < darkData.length; i += 4) {
+      darkData[i] = 10;
+      darkData[i + 1] = 10;
+      darkData[i + 2] = 10;
+      darkData[i + 3] = 255;
+    }
+    const darkImg = { data: darkData.slice(), width, height };
+    applyGlow(darkImg, autoCfg);
+    expect(Array.from(darkImg.data)).toEqual(Array.from(darkData));
+
+    // 3) Auto-color bright image after tinted+dark must match reference bit-for-bit.
+    const img3 = { data: brightData.slice(), width, height };
+    applyGlow(img3, autoCfg);
+    expect(Array.from(img3.data)).toEqual(Array.from(runRef(brightData, autoCfg)));
   });
 });

@@ -788,6 +788,7 @@ apps/web/src/domains/creator/brush/studio-brush-semantic-evidence.test.ts
 apps/web/src/domains/creator/brush/studio-brush-semantic-quality.test.ts
 apps/web/src/domains/creator/brush/studio-color-range-worker-runtime.test.ts
 apps/web/src/domains/creator/brush/studio-color-range.test.ts
+apps/web/src/domains/creator/brush/studio-draw-node-canvas-painters.fill-rule.test.ts
 apps/web/src/domains/creator/brush/studio-draw-object-transform*.test.ts
 apps/web/src/domains/creator/brush/studio-draw-pointer-release-plan-boundary.test.ts
 apps/web/src/domains/creator/brush/studio-draw-pointer-release-plan.test.ts
@@ -795,6 +796,7 @@ apps/web/src/domains/creator/brush/studio-draw-pointer-start-plan-boundary.test.
 apps/web/src/domains/creator/brush/studio-draw-ux.test.ts
 apps/web/src/domains/creator/brush/studio-drawing-main-thread-harden-boundary.test.ts
 apps/web/src/domains/creator/brush/studio-dynamic-brush-coverage-relief-cache.test.ts
+apps/web/src/domains/creator/brush/studio-fx-luminous-flat-slab.test.ts
 apps/web/src/domains/creator/brush/studio-inkwash-fluid-fast-step.test.ts
 apps/web/src/domains/creator/brush/studio-legacy-pigment-stroke-migration.test.ts
 apps/web/src/domains/creator/brush/studio-material-brush-streaming.test.ts
@@ -1424,6 +1426,7 @@ apps/web/src/domains/creator/scene-3d/viewport-ui/studio-3d-reference-workspace.
 apps/web/src/domains/creator/selection/StudioInspectorMultiSelectionSection.stroke-width.test.tsx
 apps/web/src/domains/creator/selection/StudioSelectionWorkbenchPanel.interaction.test.tsx
 apps/web/src/domains/creator/selection/magic-wand-lines.test.tsx
+apps/web/src/domains/creator/selection/magic-wand-webgpu.test.ts
 apps/web/src/domains/creator/selection/selection
 apps/web/src/domains/creator/selection/selection-border.test.ts
 apps/web/src/domains/creator/selection/shrink-to-art.test.tsx
@@ -1522,6 +1525,7 @@ apps/web/src/domains/creator/studio-cuttoon-editor/studio-drawing-jewel-ux.test.
 apps/web/src/domains/creator/studio-cuttoon-editor/studio-drawing-unslop-overlap-regression.test.tsx
 apps/web/src/domains/creator/studio-cuttoon-editor/studio-extended-blend.test.ts
 apps/web/src/domains/creator/studio-cuttoon-editor/studio-frame-gutter-contents.test.ts
+apps/web/src/domains/creator/studio-cuttoon-editor/studio-glow.test.ts
 apps/web/src/domains/creator/studio-cuttoon-editor/studio-image-trace-browser-budget.test.ts
 apps/web/src/domains/creator/studio-cuttoon-editor/studio-live-stroke-foley-bridge.test.ts
 apps/web/src/domains/creator/studio-cuttoon-editor/studio-local-database-worker-host.test.ts
@@ -1700,6 +1704,7 @@ apps/web/src/domains/creator/vrm/vrm-rights-derived-assets.test.ts
 apps/web/src/domains/creator/wasm64/autonomous-overnight-finishing-qa/autonomous-overnight-finishing-qa.test.ts
 apps/web/src/domains/creator/wasm64/onnx-generative-off.test.ts
 apps/web/src/domains/creator/wasm64/parallax-sfx-storyboard-sync/wasm64-parallax-sfx-storyboard-sync.test.ts
+apps/web/src/domains/creator/wasm64/runtime-bridge/studio-wasm64-drawing-hotpath-accelerators.test.ts
 apps/web/src/domains/creator/wasm64/voice-lipsync-viseme-cut-rig/voice-lipsync-viseme-cut-rig.test.ts
 apps/web/src/domains/creator/work-session
 apps/web/src/domains/creator/work-session/StudioSessionEvidencePanel.test.tsx

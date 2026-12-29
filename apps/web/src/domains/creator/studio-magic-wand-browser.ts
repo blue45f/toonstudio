@@ -14,6 +14,9 @@ import {
   type SelectionLuminanceField,
 } from "./studio-selection-tools";
 
+/** 마술봉 실행 백엔드. GPU 실패 시 CPU로 자동 전환하지 않는다. */
+export type MagicWandBackend = "cpu-worker" | "webgpu";
+
 /** 훑는 크기와 대상 그림의 원래 크기. */
 export interface MagicWandTraceSize {
   readonly width: number;
@@ -30,6 +33,8 @@ export interface MagicWandTraceSize {
  *   다시 표시 좌표로 뒤집는다(buildSelectionMaskPlan 의 flipX/flipY 처리와 동일한 규약).
  * @param opts.closeGapPx 끊어진 선 사이로 새지 않게 막을 틈의 폭(원본 픽셀).
  * @param opts.drawBoundary 대상 그림 대신 훑을 경계(참조 선화)를 훑는 크기로 그려 돌려준다.
+ * @param opts.backend 실행 백엔드(`"cpu-worker"` 기본, `"webgpu"`는 명시 선택 시에만 동적 로드하며 실패 시 CPU로 자동 폴백하지 않는다).
+ * @param opts.contiguous 연결 영역만 선택할지 여부(기본 `true`; 현재 윤곽 추적 계약상 두 백엔드 모두 `true`만 지원).
  */
 export async function magicWandScanFromImage(
   src: string,
@@ -42,6 +47,9 @@ export async function magicWandScanFromImage(
     flipY?: boolean;
     closeGapPx?: number;
     drawBoundary?: (size: MagicWandTraceSize) => Promise<Uint8ClampedArray>;
+    backend?: MagicWandBackend;
+    contiguous?: boolean;
+    signal?: AbortSignal;
   },
 ): Promise<MagicWandRegion> {
   const img = await loadFloodFillSourceImage(src);
@@ -75,22 +83,48 @@ export async function magicWandScanFromImage(
   const startX = Math.min(traceW - 1, Math.max(0, Math.round(sampleP.x * traceW)));
   const startY = Math.min(traceH - 1, Math.max(0, Math.round(sampleP.y * traceH)));
 
-  // 플러드필+윤곽 추적(scanMagicWandRegionFromImageData)은 대형/스크린톤 이미지에서 0.5초+
-  // 걸릴 수 있는 무거운 작업이라 Worker로 옮긴다. Worker를 사용할 수 없으면 선택을 실패로 닫고
-  // 동일 요청을 main-thread에서 다시 실행하지 않는다.
-  const { region } = await runStudioMagicWandWorker(
-    {
-      data,
-      w: traceW,
-      h: traceH,
-      startX,
-      startY,
-      tolerance,
-      // 반경 r은 폭 2r까지 막는다. 줄여서 훑어도 약속한 폭은 막도록 올림한다.
-      ...(closeGapPx > 0 ? { closeGapRadius: Math.max(1, Math.ceil((closeGapPx * scale) / 2)) } : null),
-    },
-    { executionMode: "worker" },
-  );
+  const backend = opts?.backend ?? "cpu-worker";
+  const contiguous = opts?.contiguous ?? true;
+  const closeGapRadius = closeGapPx > 0 ? Math.max(1, Math.ceil((closeGapPx * scale) / 2)) : 0;
+
+  let region: MagicWandRegion;
+  if (backend === "webgpu") {
+    const { runStudioMagicWandWebGpu } = await import("./selection/magic-wand-webgpu");
+    region = await runStudioMagicWandWebGpu(
+      {
+        data,
+        w: traceW,
+        h: traceH,
+        startX,
+        startY,
+        tolerance,
+        contiguous,
+        ...(closeGapRadius > 0 ? { closeGapRadius } : null),
+      },
+      { signal: opts?.signal },
+    );
+  } else {
+    if (!contiguous) {
+      throw new RangeError("CPU Worker 마술봉은 연결 영역(contiguous=true)만 지원해요.");
+    }
+    // 플러드필+윤곽 추적(scanMagicWandRegionFromImageData)은 대형/스크린톤 이미지에서 0.5초+
+    // 걸릴 수 있는 무거운 작업이라 Worker로 옮긴다. Worker를 사용할 수 없으면 선택을 실패로 닫고
+    // 동일 요청을 main-thread에서 다시 실행하지 않는다.
+    const result = await runStudioMagicWandWorker(
+      {
+        data,
+        w: traceW,
+        h: traceH,
+        startX,
+        startY,
+        tolerance,
+        // 반경 r은 폭 2r까지 막는다. 줄여서 훑어도 약속한 폭은 막도록 올림한다.
+        ...(closeGapRadius > 0 ? { closeGapRadius } : null),
+      },
+      { executionMode: "worker", signal: opts?.signal },
+    );
+    region = result.region;
+  }
   const displayRegion = flipMagicWandRegion(region, flipX, flipY);
   if (displayRegion.outer.length < 3) throw new Error("이 지점에서 선택할 영역을 찾지 못했어요.");
   return displayRegion;

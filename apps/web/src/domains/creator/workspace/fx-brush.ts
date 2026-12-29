@@ -44,6 +44,7 @@ export {
 export {
   STUDIO_FX_LUMINOUS_COMPOSITE_OPERATION,
   planStudioFxLuminousRibbonPass,
+  studioFxLuminousRibbonPolygonCount,
   traceStudioFxLuminousRibbonPass,
   traceStudioFxLuminousRibbonPassRange,
   type StudioFxLuminousBrushId,

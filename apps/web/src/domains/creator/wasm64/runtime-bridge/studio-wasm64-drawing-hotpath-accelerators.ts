@@ -232,38 +232,52 @@ export function tryWasmLuminousBodyPolygon(
   }
 }
 
-export function tryWasmLuminousExtrudeSections(
+export function tryWasmLuminousExtrudeSectionsFlat(
   sections6f32: Float32Array,
-): readonly (readonly number[])[] | null {
-  if (sections6f32.length === 0 || sections6f32.length % 6 !== 0) return null;
-  const state = getReadyHotpathState();
-  if (!state) return null;
-  const fn = getHotpathFn(state, "wasm_fast_luminous_extrude_section_f32");
-  if (!fn) return null;
+  outQuads8f32: Float32Array,
+): number {
+  if (sections6f32.length === 0 || sections6f32.length % 6 !== 0) return 0;
   const sectionCount = sections6f32.length / 6;
+  if (outQuads8f32.length < sectionCount * LUMINOUS_QUAD_FLOATS) return 0;
+  const state = getReadyHotpathState();
+  if (!state) return 0;
+  const fn = getHotpathFn(state, "wasm_fast_luminous_extrude_section_f32");
+  if (!fn) return 0;
   try {
     const inPtr = ensureScratch(state, 0, sections6f32.byteLength);
     const outPtr = ensureScratch(state, 1, sectionCount * LUMINOUS_QUAD_FLOATS * 4);
-    if (inPtr <= 0 || outPtr <= 0) return null;
+    if (inPtr <= 0 || outPtr <= 0) return 0;
     getHotpathF32(state).set(sections6f32, inPtr / 4);
     const emitted = Number(
       fn(ptrArgOf(state, inPtr), sizeArgOf(state, sectionCount), ptrArgOf(state, outPtr)),
     );
-    if (emitted !== sectionCount) return null;
+    if (emitted !== sectionCount) return 0;
     const out = getHotpathF32(state);
     const base = outPtr / 4;
-    const polygons: readonly (readonly number[])[] = new Array(emitted);
-    for (let index = 0; index < emitted; index += 1) {
-      const o = base + index * LUMINOUS_QUAD_FLOATS;
-      (polygons as (readonly number[])[])[index] = Object.freeze([
-        out[o]!, out[o + 1]!, out[o + 2]!, out[o + 3]!,
-        out[o + 4]!, out[o + 5]!, out[o + 6]!, out[o + 7]!,
-      ]);
-    }
-    return Object.freeze(polygons);
+    outQuads8f32.set(out.subarray(base, base + emitted * LUMINOUS_QUAD_FLOATS));
+    return emitted;
   } catch {
-    return null;
+    return 0;
   }
+}
+
+export function tryWasmLuminousExtrudeSections(
+  sections6f32: Float32Array,
+): readonly (readonly number[])[] | null {
+  if (sections6f32.length === 0 || sections6f32.length % 6 !== 0) return null;
+  const sectionCount = sections6f32.length / 6;
+  const flat = new Float32Array(sectionCount * LUMINOUS_QUAD_FLOATS);
+  const emitted = tryWasmLuminousExtrudeSectionsFlat(sections6f32, flat);
+  if (emitted !== sectionCount) return null;
+  const polygons: readonly (readonly number[])[] = new Array(emitted);
+  for (let index = 0; index < emitted; index += 1) {
+    const o = index * LUMINOUS_QUAD_FLOATS;
+    (polygons as (readonly number[])[])[index] = Object.freeze([
+      flat[o]!, flat[o + 1]!, flat[o + 2]!, flat[o + 3]!,
+      flat[o + 4]!, flat[o + 5]!, flat[o + 6]!, flat[o + 7]!,
+    ]);
+  }
+  return Object.freeze(polygons);
 }
 
 export function tryWasmLuminousRoundCap(
