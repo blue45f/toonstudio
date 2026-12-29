@@ -302,10 +302,14 @@ function ThreePreview({
         scene.background = new THREE.Color(mode === "thumbnail" ? "#eef2f7" : "#e8edf4");
         const camera = new THREE.PerspectiveCamera(34, 1, 0.01, 1_000);
         // 한 번만 그리는 정지 썸네일은 추가 모듈과 버퍼를 만들지 않는다.
-        const prepareDisplay = source.kind === "gltf" && (mode === "interactive" || retainThumbnailRenderer)
-          ? (await import("./bg3d/studio-stage-turntable")).prepareStageTurntable : undefined;
-        if (cancelled) return;
-        const object = await createThreePreviewObject(source, () => cancelled);
+        // 표시 모듈을 준비하는 동안 모델도 읽고, 한쪽이 실패해도 생성된 모델은 회수한다.
+        const [model, display] = await Promise.allSettled([
+          createThreePreviewObject(source, () => cancelled),
+          source.kind === "gltf" && (mode === "interactive" || retainThumbnailRenderer)
+            ? import("./bg3d/studio-stage-turntable") : undefined,
+        ]);
+        if (model.status === "rejected") throw model.reason;
+        const object = model.value;
         if (!object) {
           fail();
           return;
@@ -315,6 +319,8 @@ function ThreePreview({
           return;
         }
         cleanObject = object;
+        if (display.status === "rejected") throw display.reason;
+        const prepareDisplay = display.value?.prepareStageTurntable;
         const initialYaw = source.kind === "gltf" ? studioScenePropInitialYaw(source.url) ?? 0 : 0;
         const turntable = retainThumbnailRenderer || initialYaw ? new THREE.Group() : object;
         if (turntable !== object) turntable.add(object);

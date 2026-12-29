@@ -69,15 +69,23 @@ afterEach(() => {
 
 it("로드 중 진입·이탈과 반복 회전에서 같은 모델을 쓰고 입력이 없으면 멈춘다", async () => {
   const pending = Promise.withResolvers<ReturnType<typeof model>>();
-  gpu.loadAsync.mockReturnValueOnce(pending.promise);
+  const loading = Promise.withResolvers<void>();
+  gpu.loadAsync.mockImplementationOnce(() => {
+    loading.resolve();
+    return pending.promise;
+  });
   const view = render(preview("mailbox"));
   const slider = screen.getByRole("slider");
-  await waitFor(() => expect(gpu.loadAsync).toHaveBeenCalledOnce());
+  await loading.promise;
+  expect(gpu.loadAsync).toHaveBeenCalledOnce();
   fireEvent.pointerEnter(slider);
   fireEvent.pointerLeave(slider);
   view.rerender(preview("mailbox"));
   const asset = model();
-  await act(async () => pending.resolve(asset));
+  await act(async () => {
+    pending.resolve(asset);
+    await vi.dynamicImportSettled();
+  });
   expect(slider.dataset.previewState).toBe("ready");
   expect(frames.size).toBe(0);
   vi.spyOn(slider, "getBoundingClientRect").mockReturnValue(new DOMRect(0, 0, 200, 100));
