@@ -4,6 +4,8 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { Camera, Loader2 } from "lucide-react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { useI18n } from "@/shared/lib/i18n";
+
 import {
   StudioBg3dAiReferenceAction,
   StudioBg3dBabylonDiagnostic,
@@ -46,6 +48,21 @@ describe("Studio BG3D current-shot AI reference action", () => {
     fireEvent.click(button);
 
     expect(onUseCurrentFrameAsAiReference).toHaveBeenCalledTimes(1);
+  });
+
+  it("영어 화면에서도 검토 후 확인해야 생성된다고 안내하고 카메라 기호를 표시한다", () => {
+    const previous = useI18n.getState().lang;
+    try {
+      useI18n.getState().setLang("en");
+      const send = renderAiReferenceAction();
+      const button = screen.getByRole("button", { name: "Draft from this shot" });
+      expect(button.querySelector("image")?.dataset.iconArt).toBe("camera");
+      expect(document.getElementById(button.getAttribute("aria-describedby")!)?.textContent)
+        .toContain("AI generation starts only after you confirm");
+      expect(send).not.toHaveBeenCalled();
+    } finally {
+      useI18n.getState().setLang(previous);
+    }
   });
 
   it("announces preparation, disables repeat submission, and never invokes the callback while busy", () => {

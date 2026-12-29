@@ -211,42 +211,33 @@ export function StudioBg3dAiReferenceAction({
   LoaderIcon,
 }: StudioBg3dAiReferenceActionProps) {
   const descriptionId = useId();
-  const locked = disabled || busy;
-  const description = busy
-    ? "현재 프레임을 구도 참조로 보내고 있어요. 실제 AI 호출은 다음 검토 화면에서 확인을 마친 뒤에만 시작돼요."
+  const bt = useBilingual("StudioBg3dAiReferenceAction");
+  const label = bt("현재 샷으로 AI 시안", "Draft from this shot");
+  const caption = busy
+    ? bt("현재 프레임을 구도 참조로 보내고 있어요.", "Preparing the current frame as a composition reference.")
     : disabled
-      ? "현재 상태에서는 프레임을 구도 참조로 보낼 수 없어요. 실제 AI 호출은 다음 검토 화면에서 확인을 마친 뒤에만 시작돼요."
-      : "현재 프레임을 구도 참조로 보내요. 실제 AI 호출은 다음 검토 화면에서 확인을 마친 뒤에만 시작돼요.";
+      ? bt("현재 상태에서는 프레임을 구도 참조로 보낼 수 없어요.", "This frame is unavailable as a composition reference.")
+      : bt("현재 프레임을 구도 참조로 보내요.", "Use this frame as a composition reference.");
+  const notice = bt("실제 AI 호출은 다음 검토 화면에서 확인을 마친 뒤에만 시작돼요.", "AI generation starts only after you confirm on the review screen.");
 
   return (
     <div className="mt-3 border-t border-line/70 pt-3">
       <button
         type="button"
-        aria-label={busy ? translateCurrentStaticSourceText("domains.creator.bg3d.StudioBg3dViewPanelContent", "ko", "현재 샷으로 AI 시안 준비 중") : translateCurrentStaticSourceText("domains.creator.bg3d.StudioBg3dViewPanelContent", "ko", "현재 샷으로 AI 시안")}
+        aria-label={busy ? bt("현재 샷으로 AI 시안 준비 중", "Preparing this shot") : label}
         aria-busy={busy}
         aria-describedby={descriptionId}
-        disabled={locked}
+        disabled={disabled || busy}
         onClick={onUseCurrentFrameAsAiReference}
-        className={cx(
-          CONTROL_BUTTON,
-          "w-full border-cool/50 bg-card text-fg hover:bg-raised hover:text-cool",
-        )}
+        className={cx(CONTROL_BUTTON, "w-full border-cool/50 bg-card text-fg hover:bg-raised hover:text-cool")}
       >
-        {busy ? (
-          <LoaderIcon
-            size={14}
-            className="animate-spin motion-reduce:animate-none"
-            aria-hidden
-          />
-        ) : (
-          <ActionIcon icon={CameraIcon} size={19} />
-        )}
-        {translateCurrentStaticSourceText("domains.creator.bg3d.StudioBg3dViewPanelContent", "ko", "현재 샷으로 AI 시안")}</button>
-      <p
-        id={descriptionId}
-        className="mt-1.5 text-xs leading-relaxed text-fg-3"
-      >
-        {description}
+        {busy
+          ? <LoaderIcon size={19} className="animate-spin motion-reduce:animate-none" aria-hidden />
+          : <ActionIcon icon={CameraIcon} size={19} />}
+        {label}
+      </button>
+      <p id={descriptionId} className="mt-1.5 text-xs leading-relaxed text-fg-3">
+        {caption} {notice}
       </p>
     </div>
   );
@@ -640,7 +631,7 @@ export function StudioBg3dViewPanel({
                   hidden={viewEditorSection !== "camera"}
                 >
                   <h3 className="mb-2 flex items-center gap-1.5 text-sm font-bold text-fg">
-                  <Camera size={15} className="text-accent" aria-hidden />
+                  <ActionIcon icon={Camera} size={20} className="text-accent" />
                   {translateCurrentStaticSourceText("domains.creator.bg3d.StudioBg3dViewPanelContent", "ko", "카메라")}</h3>
 
                 <div className="mb-5 rounded-xl border border-line bg-card/60 p-3">
@@ -678,7 +669,7 @@ export function StudioBg3dViewPanel({
                       }
                       onClick={captureCurrentShot}
                     >
-                      <Camera size={14} aria-hidden />
+                      <ActionIcon icon={Camera} size={19} />
                       {translateCurrentStaticSourceText("domains.creator.bg3d.StudioBg3dViewPanelContent", "ko", "현재 컷 기록")}</button>
                     <button
                       type="button"
@@ -692,7 +683,7 @@ export function StudioBg3dViewPanel({
                       }
                       onClick={duplicateActiveShot}
                     >
-                      <Copy size={14} aria-hidden />
+                      <ActionIcon icon={Copy} size={19} />
                       {translateCurrentStaticSourceText("domains.creator.bg3d.StudioBg3dViewPanelContent", "ko", "선택 컷 복제")}</button>
                   </div>
                   {onUseCurrentFrameAsAiReference ? (
@@ -1488,7 +1479,7 @@ export function StudioBg3dViewPanel({
                       onChange={(event) => setScaleGuideVisible(event.target.checked)}
                       className="mt-0.5 size-4 accent-accent"
                     />
-                    <Ruler size={13} className="mt-0.5 shrink-0 text-accent" aria-hidden />
+                    <ActionIcon icon={Ruler} size={18} className="mt-0.5 shrink-0 text-accent" />
                     <span className="block text-xs font-bold text-fg">
                       {translateCurrentStaticSourceText("domains.creator.bg3d.StudioBg3dViewPanelContent", "ko", "160cm 인체 스케일 가이드")}<span className="mt-0.5 block text-xs font-normal leading-relaxed text-fg-3">
                         {translateCurrentStaticSourceText("domains.creator.bg3d.StudioBg3dViewPanelContent", "ko", "기준 인물 실루엣을 원점에 세워 벽 높이·가구 크기를 즉시 가늠해요. 바닥 그리드 한 칸은 1m이며, 가이드는 캡처 결과물에 포함되지 않아요.")}</span>
