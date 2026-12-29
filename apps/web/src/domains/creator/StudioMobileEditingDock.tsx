@@ -75,6 +75,7 @@ import { studioBrushDisplayName } from "./brush/studio-brush-discovery";
 import { studioEraserDisplayName, studioQuickEraserId } from "./brush/studio-eraser-presets";
 import { imageToolReason } from "./inspector/image-tool-reasons";
 import { StudioLineCorrectionControls } from "./workspace/StudioLineCorrectionControls";
+import { StudioMobileSelectionBar } from "./workspace/StudioMobileSelectionBar";
 import { StudioMobileFillBar } from "./workspace/StudioMobileFillBar";
 import {
   StudioLivingInkControls,
@@ -683,7 +684,7 @@ export const StudioMobileEditingDock = memo(function StudioMobileEditingDock({
   const mobileCoachVisible = showMobileHint && !mobileSheet && !quickActionsOpen;
   const dockSheetActive = (isMobile && (mobileSheet === "brushes" || drawSettingsVisible || colorVisionOpen)) || (phoneDockVisible && (colorToolsOpen || workspaceDockExpanded));
   useStudioMobileDockChromeFlags(measuredDockRef, { dockPresent: phoneDockVisible, dockCompact: phoneDockVisible && !workspaceDockExpanded, selectionActionsOpen, drawSheetActive: isMobile && drawSettingsVisible, sheetActive: dockSheetActive, coachActive: mobileCoachVisible });
-  const contextRowBottom = `calc(var(--studio-canvas-bottom-inset, 7rem) + 0.35rem + ${safeMobileKeyboardInset}px)`;
+  const contextRowBottom = `calc(var(--studio-selection-inset, var(--studio-canvas-bottom-inset, 7rem)) + 0.35rem + ${safeMobileKeyboardInset}px)`;
   const historyActions = <>
               <StudioDockButton
                 icon={Undo2}
@@ -718,28 +719,51 @@ export const StudioMobileEditingDock = memo(function StudioMobileEditingDock({
   </>;
   return (
     <>
-        {/* Photoshop Mobile식 선택 문맥 작업바. 속성 패널까지 왕복하지 않고 가장 빈번한 후속 행동을
-            엄지 영역에 노출한다. 선택이 없거나 시트/첫 안내가 열리면 캔버스를 가리지 않도록 숨긴다.
-
-            모바일에는 상단 선택 레인(선택 옵션 44px + 선택 명령 51px)이 아예 없다 — 그 95px 은
-            전부 그리기 면적으로 돌아갔다. 대신 레인에만 있던 두 명령(잠금 · 대사/글자 편집)을
-            이 바가 넘겨받는다. 라벨과 아이콘은 데스크톱 레인과 같은 용어를 쓴다. */}
         {contextRowOpen && advancedFillActive ? <StudioMobileFillBar bottom={contextRowBottom} onTurnOff={toggleAdvancedFill} /> : null}
         {selectionActionsOpen ? (
-          <div
-            role="toolbar"
-            aria-label={bt("선택 항목 빠른 작업", "Quick actions for the selection")}
-            data-studio-mobile-selection-actions="true"
-            className="fixed left-[max(0.5rem,env(safe-area-inset-left))] right-[max(0.5rem,env(safe-area-inset-right))] z-[53] mx-auto flex max-w-[34rem] items-center gap-1 overflow-x-auto overscroll-x-contain rounded-2xl border border-line bg-panel p-1.5 shadow-lg [scrollbar-width:none] [&::-webkit-scrollbar]:hidden lg:hidden"
-            style={{ bottom: contextRowBottom }}
+          <StudioMobileSelectionBar
+            key={selected?.id ?? marqueeIds.join(",")}
+            bottom={contextRowBottom}
+            selection={marqueeIds.length > 0 ? say("{count}개 선택", "{count} selected", { count: marqueeIds.length }) : selected ? elementLabel(selected) : bt("선택", "Selection")}
+            onDeselect={() => {
+              setSelectedId(null);
+              setMarqueeIds([]);
+            }}
+            more={<>
+              {selected?.type === "image" && marqueeIds.length === 0 ? (
+                <StudioContextActionButton
+                  icon={PaintBucket}
+                  label={bt("채우기", "Fill")}
+                  active={advancedFillActive}
+                  title={fillBlockedReason
+                    ? say("{reason} 눌러서 사용할 수 있는 이미지 레이어를 찾거나 조건을 확인하세요.", "{reason} Tap to find an image layer you can fill, or to see what's needed.", { reason: fillBlockedReason })
+                    : bt("고급 채우기", "Advanced fill")}
+                  onClick={toggleAdvancedFill}
+                />
+              ) : null}
+              <StudioContextActionButton icon={Copy} label={bt("복제", "Duplicate")} onClick={duplicateSelected} />
+              {selected && marqueeIds.length === 0 ? (
+                <>
+                  <StudioContextActionButton icon={ArrowUpToLine} label={bt("맨 앞으로", "To front")} onClick={() => reorder("front")} />
+                  <StudioContextActionButton icon={ArrowDownToLine} label={bt("맨 뒤로", "To back")} onClick={() => reorder("back")} />
+                </>
+              ) : null}
+              {/* 잠금은 상단 레인에만 있던 명령이라 모바일에서 사라지면 안 된다. 그룹 상속 잠금과
+                  다중 선택까지 데스크톱과 같은 구현으로 처리한다. */}
+              <StudioContextActionButton
+                icon={selectionLocked ? LockOpen : Lock}
+                label={selectionLocked ? bt("잠금 해제", "Unlock") : bt("잠금", "Lock")}
+                className="whitespace-nowrap"
+                active={selectionLocked}
+                title={selectionLocked
+                  ? bt("잠금을 풀어 다시 옮기고, 변형하고, 편집할 수 있게 해요.", "Unlocks the item so you can move, transform, and edit it again.")
+                  : bt("선택한 요소를 고정해 실수로 옮기거나 고치지 않게 막아요.", "Locks the selected item so it can't be moved or changed by accident.")}
+                onClick={toggleSelectionLock}
+              />
+              <StudioContextActionButton icon={Trash2} label={marqueeIds.length > 1 ? say("{count}개 삭제", "Delete {count}", { count: marqueeIds.length }) : bt("삭제", "Delete")} danger onClick={removeSelected} />
+              {mobileClarity ? <StudioMobileQuickModeSlot /> : null}
+            </>}
           >
-            <div className="w-[4.75rem] shrink-0 px-2">
-              <p className="truncate text-xs font-bold text-fg">
-                {marqueeIds.length > 0 ? say("{count}개 선택", "{count} selected", { count: marqueeIds.length }) : selected ? elementLabel(selected) : bt("선택", "Selection")}
-              </p>
-              <p className="text-xs font-medium text-fg-3">{bt("빠른 작업", "Quick actions")}</p>
-            </div>
-            <span aria-hidden className="h-8 w-px shrink-0 bg-line" />
             {openSelectionTransform ? <StudioContextActionButton
               icon={Maximize2} label={bt("변형", "Transform")} disabled={selectionLocked}
               title={selectionLocked ? frozenStatus4Text("studio.frozenStatus4.dock.transformLocked", "잠긴 선택 항목은 변형할 수 없어요") : bt("선택한 레이어의 위치·크기·회전", "Position, size, and rotation of the selected layer")}
@@ -780,47 +804,7 @@ export const StudioMobileEditingDock = memo(function StudioMobileEditingDock({
                 placement="context"
               />
             ) : null}
-            {selected?.type === "image" && marqueeIds.length === 0 ? (
-              <StudioContextActionButton
-                icon={PaintBucket}
-                label={bt("채우기", "Fill")}
-                active={advancedFillActive}
-                title={fillBlockedReason
-                  ? say("{reason} 눌러서 사용할 수 있는 이미지 레이어를 찾거나 조건을 확인하세요.", "{reason} Tap to find an image layer you can fill, or to see what's needed.", { reason: fillBlockedReason })
-                  : bt("고급 채우기", "Advanced fill")}
-                onClick={toggleAdvancedFill}
-              />
-            ) : null}
-            <StudioContextActionButton icon={Copy} label={bt("복제", "Duplicate")} onClick={duplicateSelected} />
-            {selected && marqueeIds.length === 0 ? (
-              <>
-                <StudioContextActionButton icon={ArrowUpToLine} label={bt("맨 앞으로", "To front")} onClick={() => reorder("front")} />
-                <StudioContextActionButton icon={ArrowDownToLine} label={bt("맨 뒤로", "To back")} onClick={() => reorder("back")} />
-              </>
-            ) : null}
-            {/* 잠금은 상단 레인에만 있던 명령이라 모바일에서 사라지면 안 된다. 그룹 상속 잠금과
-                다중 선택까지 데스크톱과 같은 구현으로 처리한다. */}
-            <StudioContextActionButton
-              icon={selectionLocked ? LockOpen : Lock}
-              label={selectionLocked ? bt("잠금 해제", "Unlock") : bt("잠금", "Lock")}
-              className="whitespace-nowrap"
-              active={selectionLocked}
-              title={selectionLocked
-                ? bt("잠금을 풀어 다시 옮기고, 변형하고, 편집할 수 있게 해요.", "Unlocks the item so you can move, transform, and edit it again.")
-                : bt("선택한 요소를 고정해 실수로 옮기거나 고치지 않게 막아요.", "Locks the selected item so it can't be moved or changed by accident.")}
-              onClick={toggleSelectionLock}
-            />
-            <StudioContextActionButton icon={Trash2} label={marqueeIds.length > 1 ? say("{count}개 삭제", "Delete {count}", { count: marqueeIds.length }) : bt("삭제", "Delete")} danger onClick={removeSelected} />
-            <StudioContextActionButton
-              icon={X}
-              label={bt("선택 해제", "Deselect")}
-              onClick={() => {
-                setSelectedId(null);
-                setMarqueeIds([]);
-              }}
-            />
-            {mobileClarity ? <StudioMobileQuickModeSlot /> : null}
-          </div>
+          </StudioMobileSelectionBar>
         ) : null}
 
         {/* 모바일 첫 사용 안내 — 하단 도구막대 + 두 손가락 이동/확대를 한 줄로. 1회만, 시트가 떠 있지 않을 때만. */}

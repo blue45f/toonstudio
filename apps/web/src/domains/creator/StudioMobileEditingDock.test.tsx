@@ -1488,16 +1488,15 @@ describe("StudioMobileEditingDock", () => {
         {...createProps({
           isMobile: true,
           selected: { id: "image-1", type: "image" } as StudioMobileEditingDockProps["selected"],
-          setMarqueeIds,
-          setMobileSheet,
-          setSelectedId,
-          stableHandlers,
+          setMarqueeIds, setMobileSheet, setSelectedId, stableHandlers,
         })}
       />,
     );
 
     const toolbar = screen.getByRole("toolbar", { name: "선택 항목 빠른 작업" });
     within(toolbar).getByRole("button", { name: "속성" }).click();
+    expect(within(toolbar).queryByRole("button", { name: "복제" })).toBeNull();
+    fireEvent.click(within(toolbar).getByRole("button", { name: "더보기" }));
     within(toolbar).getByRole("button", { name: "복제" }).click();
     within(toolbar).getByRole("button", { name: "맨 앞으로" }).click();
     within(toolbar).getByRole("button", { name: "맨 뒤로" }).click();
@@ -1555,8 +1554,7 @@ describe("StudioMobileEditingDock", () => {
     );
 
     const toolbar = screen.getByRole("toolbar", { name: "선택 항목 빠른 작업" });
-    // 44px 터치 타깃은 공용 `StudioContextActionButton`(min-h-11 min-w-14)이 보장한다 —
-    // 이 파일에서는 그 버튼이 목이라 기하 대신 배선만 확인하고, 실측은 브라우저에서 한다.
+    fireEvent.click(within(toolbar).getByRole("button", { name: "더보기" }));
     const lock = within(toolbar).getByRole("button", { name: "잠금" });
     lock.click();
     expect(stableHandlers.toggleSelectionLock).toHaveBeenCalledOnce();
@@ -1828,9 +1826,9 @@ describe("StudioMobileEditingDock", () => {
       />,
     );
 
-    const fill = within(
-      screen.getByRole("toolbar", { name: "선택 항목 빠른 작업" }),
-    ).getByRole<HTMLButtonElement>("button", { name: "채우기" });
+    const actions = within(screen.getByRole("toolbar", { name: "선택 항목 빠른 작업" }));
+    fireEvent.click(actions.getByRole("button", { name: "더보기" }));
+    const fill = actions.getByRole<HTMLButtonElement>("button", { name: "채우기" });
     expect(fill.disabled).toBe(false);
     expect(fill.title).toContain("잠긴 레이어는 채울 수 없어요.");
     expect(fill.title).toContain("조건을 확인");

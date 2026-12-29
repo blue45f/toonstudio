@@ -514,6 +514,7 @@ body:has(
 /* 집중 캔버스 기본 모드: 단일 44px 상단 바만 남기고 보조 레일·패널·하단 서랍을 숨겨 캔버스 면적 90% 이상을 확보한다. */
 :root[data-studio-canvas-focus-mode="focus"] #studio-app-shell[data-studio-editor="true"] {
   --studio-focus-toolbar-height: 44px;
+  --studio-selection-inset: env(safe-area-inset-bottom, 0px);
   padding-top: var(--studio-focus-toolbar-height);
 }
 
@@ -613,4 +614,12 @@ body:has(
   :where([data-studio-editor="true"], [data-studio-canvas-focus-bar="true"], [data-studio-canvas-focus-return-mobile="true"], [data-studio-beta-notice="true"]) :where(button, a, input, select, textarea, [role="button"]) {
     border: 1px solid ButtonText !important;
   }
+}
+
+/* 집중 화면의 아래쪽은 선택 도구가 사용한다. 전체 도구에서는 하단 도크까지 비운다. */
+:root:not([data-studio-canvas-focus-mode="focus"]) body:has(:is([data-studio-mobile-selection-actions], [data-studio-mobile-fill-bar])) [data-studio-mobile-thumb-arc] {
+  bottom: calc(max(var(--studio-canvas-bottom-inset, 4.5rem), var(--studio-mobile-dock-measured-height, 4rem)) + env(safe-area-inset-bottom, 0px) + 5rem);
+}
+body:has([data-studio-selection-more][aria-expanded="true"]) [data-studio-mobile-thumb-arc] {
+  visibility: hidden;
 }
