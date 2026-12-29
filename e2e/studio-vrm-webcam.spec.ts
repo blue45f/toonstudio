@@ -222,6 +222,85 @@ test("브라우저 실제 카메라 권한과 영상 트랙을 모델 교체와 
   }
 });
 
+// The actual CharacterSculptReferenceDrawer, with a minimal host and the real session/permission hooks.
+test("참고 도구 동의 취소와 사진 전환, 재시작과 닫기에서 실제 카메라 트랙을 해제한다", { tag: "@native-camera" }, async ({ page, context }, info) => {
+  test.skip(
+    info.project.name !== "chromium-native-camera"
+      || !info.project.use.launchOptions?.args?.includes("--use-fake-device-for-media-stream"),
+    "내장 가상 카메라를 사용하는 전용 프로젝트에서만 실행합니다.",
+  );
+  const errors: string[] = [];
+  page.on("pageerror", error => errors.push(error.message));
+  await stubLandmarkDetector(page);
+  await page.goto(harness + "?drawer=1");
+  await context.grantPermissions(["camera"], { origin: new URL(page.url()).origin });
+  await expect.poll(() => page.evaluate(async () => (await navigator.permissions.query({ name: "camera" as PermissionName })).state))
+    .toBe("granted");
+  const drawer = page.locator("[data-character-shaper-drawer-body]");
+  await expect(drawer).toHaveAttribute("data-character-shaper-drawer-body", "webcam");
+  const readDrawer = () => page.evaluate(() => window.webcamSnapshot());
+  const start = drawer.getByRole("button", { name: "트래킹 시작", exact: true });
+  const agree = drawer.getByRole("button", { name: "동의하고 카메라 켜기", exact: true });
+  const stopped = async () => {
+    await expect(drawer.locator("video")).toHaveCount(0);
+    await expect.poll(readDrawer).toMatchObject({ attached: false, pose: null, frames: 0 });
+  };
+  const stream = async () => {
+    await expect.poll(readDrawer).toMatchObject(live);
+    const first = await readDrawer();
+    await expect.poll(async () => (await readDrawer()).frames).toBeGreaterThan(first.frames);
+    const handle = await drawer.getByLabel("웹캠 미리 보기").evaluateHandle(node => {
+      if (!(node instanceof HTMLVideoElement) || !(node.srcObject instanceof MediaStream)) {
+        throw new Error("실제 영상 스트림이 없습니다.");
+      }
+      return node.srcObject;
+    });
+    expect(await handle.evaluate(value => ({
+      video: value.getVideoTracks().map(track => track.readyState), audio: value.getAudioTracks().length,
+    }))).toEqual({ video: ["live"], audio: 0 });
+    return handle;
+  };
+  await stopped();
+  expect(await page.evaluate(() => sessionStorage.getItem("studio_webcam_consent"))).toBeNull();
+  await start.click();
+  await expect(agree).toBeVisible();
+  await stopped();
+  await drawer.getByRole("button", { name: "취소", exact: true }).click();
+  await expect(start).toBeVisible();
+  await stopped();
+  expect(await page.evaluate(() => sessionStorage.getItem("studio_webcam_consent"))).toBeNull();
+
+  await start.click();
+  await agree.click();
+  const firstStream = await stream();
+  expect(await page.evaluate(() => sessionStorage.getItem("studio_webcam_consent"))).toBe("true");
+  await drawer.getByRole("button", { name: "카메라 없이 사진 포즈 사용", exact: true }).click();
+  await expect(drawer).toHaveAttribute("data-character-shaper-drawer-body", "photo");
+  await stopped();
+  await expect.poll(() => firstStream.evaluate(value => value.getVideoTracks().map(track => track.readyState)))
+    .toEqual(["ended"]);
+  await firstStream.dispose();
+
+  const photo = drawer.getByRole("button", { name: "사진 선택", exact: true });
+  await expect(photo).toBeEnabled();
+  const [chooser] = await Promise.all([page.waitForEvent("filechooser"), photo.click()]);
+  expect(await chooser.element().getAttribute("accept")).toContain("image/png");
+  await chooser.setFiles([]); // Cancel without reading an image or loading a photo model.
+
+  await drawer.getByRole("tab", { name: "웹캠", exact: true }).click();
+  await expect(start).toBeVisible();
+  await stopped();
+  await start.click(); // Consent is session-only; returning to the tab does not auto-start.
+  const secondStream = await stream();
+  await drawer.getByRole("button", { name: "참고 도구 닫기", exact: true }).click();
+  await expect(drawer).toHaveCount(0);
+  await expect.poll(() => secondStream.evaluate(value => value.getVideoTracks().map(track => track.readyState)))
+    .toEqual(["ended"]);
+  await expect.poll(readDrawer).toMatchObject({ attached: false });
+  await secondStream.dispose();
+  expect(errors).toEqual([]);
+});
+
 test("연속 사용 중 각 구간에 새 포즈가 들어오고 스트림은 하나만 남는다", { tag: "@soak" }, async ({ page }, info) => {
   test.skip(
     info.project.name === "chromium-mediapipe"

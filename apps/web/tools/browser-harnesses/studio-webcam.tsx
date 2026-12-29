@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { lazy, Suspense, useState } from "react";
 import { createRoot } from "react-dom/client";
 
 import { BlinkStabilizer } from "@/domains/creator/vrm/studio-vrm-blink-stabilizer";
@@ -31,7 +31,11 @@ function sessionRefs(): Omit<StudioVrmWebcamSessionContext,
   };
 }
 
+export type WebcamSessionRefs = ReturnType<typeof sessionRefs>;
+
 const refs = sessionRefs();
+const ReferenceDrawer = lazy(() => import("./studio-webcam-drawer").then(module => ({ default: module.WebcamReferenceDrawer })));
+
 function Webcam() {
   const [active, setActive] = useState(false);
   const [permission, setPermission] = useState<PermissionState | "unsupported">("prompt");
@@ -60,7 +64,9 @@ function Webcam() {
 const container = document.getElementById("root");
 if (!container) throw new Error("웹캠 검사 화면이 없습니다.");
 const root = createRoot(container);
-root.render(<Webcam />);
+root.render(new URLSearchParams(window.location.search).get("drawer") === "1"
+  ? <Suspense fallback={<p>참고 도구 준비 중</p>}><ReferenceDrawer refs={refs} onClose={() => root.unmount()} /></Suspense>
+  : <Webcam />);
 
 export function snapshot() {
   const video = refs.videoRef.current;
