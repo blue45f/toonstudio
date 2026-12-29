@@ -5,6 +5,7 @@ import { createElement } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import type { ReverseWorldviewReport } from "../storyworld/reverse-analysis/reverse-analysis-types";
+import { clearReverseWorldviewReport, saveReverseWorldviewReport } from "../storyworld/reverse-analysis/reverse-worldview-report-store";
 import { splitStudioGlossaryText, STUDIO_TRANSLATION_MEMORY_MAX_GLOSSARY_RULES } from "../studio-translation-glossary";
 
 import { StudioDialogueGlossaryEditor } from "./StudioDialogueGlossaryEditor";
@@ -111,6 +112,7 @@ function makeSampleReport(): ReverseWorldviewReport {
 
 afterEach(() => {
   cleanup();
+  clearReverseWorldviewReport();
   localStorage.clear();
   vi.restoreAllMocks();
 });
@@ -129,6 +131,43 @@ describe("studio-worldview-glossary-binding", () => {
     const loaded = loadSavedReverseWorldviewReport(localStorage);
     expect(loaded?.projectTitle).toBe("검은 별의 기록");
     expect(loaded?.characters).toHaveLength(2);
+  });
+
+  it("localStorage 저장이 실패해도 기본 읽기 경로는 보고서 저장소의 메모리 캐시 최신 보고서를 용어집에 반영한다", () => {
+    const stale = makeSampleReport();
+    localStorage.setItem(REVERSE_WORLDVIEW_REPORT_STORAGE_KEY, JSON.stringify(stale));
+
+    const fresh: ReverseWorldviewReport = {
+      ...makeSampleReport(),
+      projectTitle: "새 분석 보고서",
+      characters: [
+        {
+          id: "c-fresh",
+          name: "한도윤",
+          aliases: ["도윤"],
+          mentionCount: 15,
+          dialogueLineCount: 9,
+          episodeNumbers: [1],
+          basis: "measured",
+          evidence: [],
+        },
+      ],
+    };
+    const quotaError = new DOMException("quota exceeded", "QuotaExceededError");
+    vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+      throw quotaError;
+    });
+    const saveResult = saveReverseWorldviewReport(fresh);
+    expect(saveResult.persistedToStorage).toBe(false);
+
+    const loaded = loadSavedReverseWorldviewReport();
+    expect(loaded?.projectTitle).toBe("새 분석 보고서");
+    expect(loaded?.characters.map((c) => c.name)).toEqual(["한도윤"]);
+
+    const bound = bindReverseWorldviewToGlossary({ currentGlossary: "" });
+    expect(bound.ok).toBe(true);
+    expect(bound.glossaryText).toContain("한도윤:");
+    expect(bound.glossaryText).not.toContain("강민수:");
   });
 
   it("기존 사용자 규칙은 대소문자 무시로 보존하고 인물 카드 번역은 원문: 번역명, 미정 항목은 원문:과 말투 메모로 합친다", () => {

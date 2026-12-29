@@ -40,6 +40,14 @@ WHERE owner_user_id = $1::text
    OR organization_id = ANY($4::text[])
 ORDER BY updated_at DESC, id DESC
 LIMIT $5::bigint"#;
+const LIST_ORG_PLACEMENTS_SQL: &str = r#"SELECT id::text, kind::text, title::text, scope::text,
+  owner_user_id::text, work_id::text, workspace_id::text, organization_id::text, revision,
+  to_char((updated_at AT TIME ZONE 'UTC'), 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"')
+FROM public.shared_library_placement
+WHERE scope = 'organization'
+  AND organization_id = $1::text
+ORDER BY updated_at DESC, id DESC
+LIMIT $2::bigint"#;
 const SELECT_PLACEMENT_LOCK_SQL: &str = r#"SELECT id::text, kind::text, title::text, scope::text,
   owner_user_id::text, work_id::text, workspace_id::text, organization_id::text, revision,
   to_char((updated_at AT TIME ZONE 'UTC'), 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"')
@@ -326,22 +334,35 @@ pub fn list_shared_library(
     actor_id: &str,
     work_id: Option<&str>,
     workspace_id: Option<&str>,
+    organization_id: Option<&str>,
 ) -> Result<Value, PgRwError> {
     let actor = trim_bounded(actor_id, 1, 160)?;
     let wid = work_id.map(|s| trim_bounded(s, 1, 160)).transpose()?;
     let wsid = workspace_id.map(|s| trim_bounded(s, 1, 160)).transpose()?;
+    let oid = organization_id.map(|s| trim_bounded(s, 1, 160)).transpose()?;
     pool.with_query_client(|client| {
         Box::pin(async move {
             if client.query_opt(SELECT_ACTIVE_USER_RO_SQL, &[&actor]).await.map_err(map_pg_err)?.is_none() {
                 return Err(PgRwError::Forbidden(LOGIN_REQUIRED_MSG.into()));
             }
             let ctx = build_viewer_ctx(&client, &actor, wid.as_deref(), wsid.as_deref(), false).await?;
-            let mut org_ids: Vec<String> = ctx.org_roles.keys().cloned().collect();
-            for oid in ctx.org_linked_workspaces.keys() {
-                if !org_ids.contains(oid) { org_ids.push(oid.clone()); }
-            }
-            let params: [&(dyn ToSql + Sync); 5] = [&actor, &ctx.work_id, &ctx.workspace_id, &org_ids, &LIMIT_SHARED_LIB_LIST];
-            let rows = client.query(LIST_PLACEMENTS_SQL, &params).await.map_err(map_pg_err)?;
+            let rows = if let Some(target_org_id) = oid.as_deref() {
+                if !ctx.org_roles.contains_key(target_org_id)
+                    && !ctx.org_linked_workspaces.contains_key(target_org_id)
+                {
+                    return Ok(json!({ "items": [], "context": ctx.to_json() }));
+                }
+                let org_limit = LIMIT_ORG_LIB_ITEMS as i64;
+                let params: [&(dyn ToSql + Sync); 2] = [&target_org_id, &org_limit];
+                client.query(LIST_ORG_PLACEMENTS_SQL, &params).await.map_err(map_pg_err)?
+            } else {
+                let mut org_ids: Vec<String> = ctx.org_roles.keys().cloned().collect();
+                for linked_org_id in ctx.org_linked_workspaces.keys() {
+                    if !org_ids.contains(linked_org_id) { org_ids.push(linked_org_id.clone()); }
+                }
+                let params: [&(dyn ToSql + Sync); 5] = [&actor, &ctx.work_id, &ctx.workspace_id, &org_ids, &LIMIT_SHARED_LIB_LIST];
+                client.query(LIST_PLACEMENTS_SQL, &params).await.map_err(map_pg_err)?
+            };
             let mut items: Vec<PlacementRow> = rows
                 .iter()
                 .map(placement_from_row)
@@ -488,7 +509,7 @@ mod tests {
     const READ_ONLY_SQL: &[&str] = &[
         SELECT_ACTIVE_USER_RO_SQL, SELECT_MEMBER_ORGS_SQL, SELECT_ORG_LINKS_BY_ORGS_SQL,
         SELECT_ORG_LINKS_BY_WORKSPACE_SQL, SELECT_TEAM_ROLE_SQL, LIST_PLACEMENTS_SQL,
-        SELECT_PLACEMENT_BY_ID_SQL,
+        LIST_ORG_PLACEMENTS_SQL, SELECT_PLACEMENT_BY_ID_SQL,
     ];
     const WRITE_SQL: &[&str] = &[
         SELECT_PLACEMENT_LOCK_SQL, COUNT_TEAM_PLACEMENTS_SQL, COUNT_ORG_PLACEMENTS_SQL,

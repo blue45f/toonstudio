@@ -568,7 +568,7 @@ fn list_shared_library(
 ) -> Result<HttpResponse, ApiError> {
     let pool = require_pg_pool(state)?;
     let actor_id = require_actor_id(ctx, "로그인이 필요합니다.")?;
-    if req.query.keys().any(|k| k != "workId" && k != "workspaceId") {
+    if req.query.keys().any(|k| k != "workId" && k != "workspaceId" && k != "organizationId") {
         return Err(private_no_store_err(ApiError::bad_request(BAD_REQ_WV)));
     }
     let work_id = req
@@ -579,11 +579,16 @@ fn list_shared_library(
         .query_first("workspaceId")
         .map(|s| trim_bounded(s, 1, 160, BAD_REQ_WV).map_err(private_no_store_err))
         .transpose()?;
+    let organization_id = req
+        .query_first("organizationId")
+        .map(|s| trim_bounded(s, 1, 160, BAD_REQ_WV).map_err(private_no_store_err))
+        .transpose()?;
     let payload = pg_lib::list_shared_library(
         pool,
         &actor_id,
         work_id.as_deref(),
         workspace_id.as_deref(),
+        organization_id.as_deref(),
     )
     .map_err(map_pg_rw_err)?;
     Ok(private_no_store_json(200, &payload))

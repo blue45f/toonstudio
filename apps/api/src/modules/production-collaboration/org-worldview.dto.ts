@@ -52,6 +52,7 @@ export const SharedLibraryPlacementCreateSchema = z.object({
 export const SharedLibraryListQuerySchema = z.object({
   workId: z.string().trim().min(1).max(160).optional(),
   workspaceId: z.string().trim().min(1).max(160).optional(),
+  organizationId: identity.optional(),
 }).strict();
 
 export class OrgWorldviewCreateDto extends createZodDto(OrgWorldviewCreateSchema) {}

@@ -29,10 +29,11 @@ export function getOrgWorldview(organizationId: string, worldviewId: string): Pr
 export function commandOrgWorldview(organizationId: string, worldviewId: string, expectedRevision: number, command: OrgWorldviewCommandInput): Promise<OrgWorldviewMutationResult> {
   return api.post(`${worldviewPath(organizationId, worldviewId)}/commands`, { ...command, expectedRevision, mutationId: crypto.randomUUID() });
 }
-export function listSharedLibrary(query: { workId?: string; workspaceId?: string }): Promise<{ items: readonly SharedLibraryItem[]; context: SharedLibraryViewerContext }> {
+export function listSharedLibrary(query: { workId?: string; workspaceId?: string; organizationId?: string }): Promise<{ items: readonly SharedLibraryItem[]; context: SharedLibraryViewerContext }> {
   const params = new URLSearchParams();
   if (query.workId) params.set("workId", query.workId);
   if (query.workspaceId) params.set("workspaceId", query.workspaceId);
+  if (query.organizationId) params.set("organizationId", query.organizationId);
   const suffix = params.size > 0 ? `?${params.toString()}` : "";
   return api.get(`/production/shared-library${suffix}`);
 }

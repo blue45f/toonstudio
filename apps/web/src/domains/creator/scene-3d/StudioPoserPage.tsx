@@ -194,10 +194,15 @@ export function StudioPoserPage(): ReactElement {
   const applyBodyRef = useRef<StudioMannequinApplyBody>(null);
   const quickActionRef = useRef<Studio3dQuickPoseHandle | null>(null);
   const panelWrapRef = useRef<HTMLDivElement | null>(null);
+  const skipUnmountFlushRef = useRef(false);
   const [panelNonce, setPanelNonce] = useState(0);
 
   // 부팅이 10초 넘게 멈추거나 추출 포즈가 저장되면 패널을 다시 마운트해 상태를 반영한다.
   const handleRetryBoot = useCallback(() => {
+    setPanelNonce((prev) => prev + 1);
+  }, []);
+  const handleReloadAfterExternalPose = useCallback(() => {
+    skipUnmountFlushRef.current = true;
     setPanelNonce((prev) => prev + 1);
   }, []);
 
@@ -211,7 +216,7 @@ export function StudioPoserPage(): ReactElement {
     activeExpression, lightingMoodId: lightingMoodRequest.moodId, handGripId: handGripRequest.gripId,
     applyBodyRef, quickActionRef, setCameraLens, setJointSolver, setSelectedShotId, setCameraRequest,
     setActivePosePresetId, setActiveBodyPreset, setActiveExpression, setLightingMoodRequest, setHandGripRequest,
-    onReloadPanel: handleRetryBoot, pickLang,
+    onReloadPanel: handleReloadAfterExternalPose, pickLang,
   });
 
   useEffect(() => {
@@ -718,6 +723,7 @@ export function StudioPoserPage(): ReactElement {
           externalCameraRequest={cameraRequest}
           onCameraChange={readCamera}
           externalSolverRequest={solverRequest}
+          skipUnmountFlushRef={skipUnmountFlushRef}
           pageChrome={{
             leading: (
               <>
