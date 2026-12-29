@@ -216,10 +216,10 @@ export async function buildStudioBg3dSceneGlbGraph(input: StudioBg3dSceneGlbGrap
       const releaseDetails = attachStageDisplayDetails(clone.root, attachment.hash,
         node.materialOverride || node.modelTexturePaint ? "whole" : surfaceMaterials.appliedSlots ? "surfaces" : "none", "glb");
       if (releaseDetails) disposals.push(releaseDetails);
-      if (shouldShowStageConeStand(attachment.hash, { ...node.transform, handGrip: node.handGrip })) {
+      group.add(clone.root); scene.updateMatrixWorld(true);
+      if (shouldShowStageConeStand(attachment.hash, { ...node.transform, parentId: node.parentId, handGrip: node.handGrip }, group.matrixWorld)) {
         disposals.push(attachStageConeStand(clone.root));
       }
-      group.add(clone.root); scene.updateMatrixWorld(true);
       animationState.push(applyStudioBg3dSceneGlbModelState(clone, node, clips, input.animationTimeSecondsByNodeId?.get(node.id)));
       bakeStudioBg3dBillboardGlb(group, clone.root, source.root, node, document.camera);
       animations.push(...clips);

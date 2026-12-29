@@ -193,6 +193,9 @@ describe("Studio user manual content", () => {
     expect(step("episode-flow", "episode-sequence", 4)).toContain("여러 화 컷 추가 취소");
     expect(step("episode-flow", "episode-sequence", 4)).toContain("화면을 떠나거나");
     const sequence = findManualArticle("episode-flow")?.sections.find(section => section.id === "episode-sequence");
+    expect(sequence?.paragraphs.join(" ")).toContain("4화 다른 전개 보기");
+    expect(sequence?.paragraphs.join(" ")).toContain("전개 변경 취소");
+    expect(step("episode-flow", "episode-sequence", 4)).toContain("목표 컷 수 저장");
     expect(sequence?.note).toContain("먼저 편수를 복원");
     expect(sequence?.note).toContain("초안 복사 준비");
     const cutTools = step("getting-started", "page-cut-count", 0);

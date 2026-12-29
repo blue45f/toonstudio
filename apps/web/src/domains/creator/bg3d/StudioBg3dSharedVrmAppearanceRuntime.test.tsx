@@ -20,8 +20,9 @@ import {
 import {
   FALLBACK_WARDROBE_METRICS, createWardrobeEquip, serializeWardrobe, type WardrobeEquip, type WardrobeState,
 } from "../vrm/studio-vrm-wardrobe";
-import { createStudioShared3dSceneSession, type StudioShared3dCharacterSource } from "../workspace/shared-3d-scene-bridge";
+import { createStudioShared3dSceneSession, studioShared3dCharacterStageTransformHash, type StudioShared3dCharacterSource } from "../workspace/shared-3d-scene-bridge";
 
+import { studioBg3dVrmPlacementKey } from "./studio-bg3d-vrm-placement";
 import { StudioBg3dSharedVrmAppearanceRuntime } from "./StudioBg3dSharedVrmAppearanceRuntime";
 import { createStudioBg3dActorWardrobeReader } from "./studio-bg3d-actor-wardrobe";
 
@@ -135,10 +136,7 @@ function supportedSource(positionX = 0, wear: PropInstance[] = []): StudioShared
   const props = serializeVrmProps([createPropInstance("mug", "shared-mug")!, ...wear])!;
   const projectedScene = {
     ...scene,
-    appearance: {
-      ...scene.appearance,
-      wardrobe: wardrobe as unknown as StudioVrmCanonicalData,
-    },
+    appearance: { ...scene.appearance, wardrobe: wardrobe as unknown as StudioVrmCanonicalData },
     props: props as unknown as StudioVrmCanonicalData,
   };
   return createStudioShared3dSceneSession([{
@@ -146,6 +144,18 @@ function supportedSource(positionX = 0, wear: PropInstance[] = []): StudioShared
     scene: projectedScene,
     stageTransform: { position: [positionX, 0, 0], rotationY: 0 },
   }]).characters[0]!;
+}
+
+function drawnSource() {
+  const base = supportedSource();
+  if (base.scene.model.source !== "bundled") throw new Error("번들 배우가 필요합니다.");
+  const scene = attachCharacterDrawing(base.scene, fixtureDocument(base.scene.model.id), "character:actor",
+    { originalHair: null, outline: null }, ko => ko);
+  const [source] = createStudioShared3dSceneSession([{ elementId: base.elementId, scene }]).characters;
+  if (!source) throw new Error("그림을 확정한 배우를 찾지 못했어요.");
+  expect(source.scene.characterDrawing).toEqual(scene.characterDrawing);
+  expect(source.runtimeKey).not.toBe(base.runtimeKey);
+  return source;
 }
 
 function sourceWithAppearance(
@@ -185,25 +195,16 @@ function renderRuntime(
     mesh: new THREE.Mesh(),
   }] as never;
   const runtimeOwner = {
-    vrm,
-    modelRuntimeKey: source.modelRuntimeKey,
-    modelGeneration: "test-model-generation",
-    runtime: {},
-    disposed: false,
-    prepare: runtimeMocks.prepare,
-    dispose: vi.fn(),
+    vrm, modelRuntimeKey: source.modelRuntimeKey, modelGeneration: "test-model-generation",
+    runtime: {}, disposed: false, prepare: runtimeMocks.prepare, dispose: vi.fn(),
   } as never;
-  const element = (
-    <StudioBg3dSharedVrmAppearanceRuntime
-      vrm={vrm}
-      source={source}
-      runtimeOwner={runtimeOwner}
-      costumeMeshes={costumeMeshes}
-      onStatus={onStatus}
-    />
-  );
+  const view = (actor: StudioShared3dCharacterSource, report = onStatus) =>
+    <StudioBg3dSharedVrmAppearanceRuntime vrm={vrm} source={actor}
+      runtimeOwner={runtimeOwner} costumeMeshes={costumeMeshes} onStatus={report} />;
+  const element = view(source);
   const result = render(wrap ? wrap(element) : element, { reactStrictMode: strict });
-  return { ...result, element, costumeMeshes, onStatus, runtimeOwner, vrm };
+  const show = (actor: StudioShared3dCharacterSource, report = onStatus) => result.rerender(view(actor, report));
+  return { ...result, element, costumeMeshes, onStatus, runtimeOwner, vrm, scene, show };
 }
 
 function latestCommitCallback(): (frame: number) => void {
@@ -443,14 +444,7 @@ describe("Shared Stage linked VRM appearance runtime", () => {
   });
 
   it.each(["ready", "unavailable"] as const)("펜선 로딩이 끝날 때까지 같은 작업을 기다리고 결과가 %s일 때만 상태를 확정한다", async status => {
-    const base = supportedSource();
-    if (base.scene.model.source !== "bundled") throw new Error("번들 배우가 필요합니다.");
-    const scene = attachCharacterDrawing(base.scene, fixtureDocument(base.scene.model.id), "character:actor",
-      { originalHair: null, outline: null }, ko => ko);
-    const [source] = createStudioShared3dSceneSession([{ elementId: base.elementId, scene }]).characters;
-    if (!source) throw new Error("그림을 확정한 배우를 찾지 못했어요.");
-    expect(source.scene.characterDrawing).toEqual(scene.characterDrawing);
-    expect(source.runtimeKey).not.toBe(base.runtimeKey);
+    const source = drawnSource();
     const task = Promise.withResolvers<void>();
     runtimeMocks.projectDrawing.mockReturnValueOnce(task.promise);
     const { onStatus, unmount, vrm } = renderRuntime(source);
@@ -459,7 +453,7 @@ describe("Shared Stage linked VRM appearance runtime", () => {
     await waitFor(() => expect(runtimeMocks.projectDrawing).toHaveBeenCalledOnce());
     const [owner, drawing, options] = runtimeMocks.projectDrawing.mock.calls[0];
     expect(owner).toBe(vrm);
-    expect(drawing).toEqual(scene.characterDrawing);
+    expect(drawing).toEqual(source.scene.characterDrawing);
     expect(onStatus.mock.calls.at(-1)?.[1]).toBe("loading");
     await act(async () => {
       if (status === "ready") task.resolve();
@@ -472,6 +466,44 @@ describe("Shared Stage linked VRM appearance runtime", () => {
     expect(runtimeMocks.projectDrawing).toHaveBeenCalledOnce();
     unmount();
     expect(options.signal.aborted).toBe(true);
+  });
+
+  it("펜선 대기 중 이동하고 원복해도 외형은 유지하고 현재 배치의 두 프레임만 촬영에 쓴다", async () => {
+    const source = drawnSource();
+    const stageTransform = { position: [0.1, 0.05, -0.2] as const, rotationY: source.stageTransform.rotationY };
+    const moved = { ...source, stageTransform, placementHash: studioShared3dCharacterStageTransformHash(stageTransform) };
+    const task = Promise.withResolvers<void>();
+    runtimeMocks.projectDrawing.mockReturnValueOnce(task.promise);
+    const { show, scene, onStatus } = renderRuntime(source);
+    const first = latestCommitCallback();
+    act(() => first(0));
+    await waitFor(() => expect(runtimeMocks.projectDrawing).toHaveBeenCalledOnce());
+    const report = vi.fn();
+    show(moved, report);
+    expect(report).toHaveBeenLastCalledWith(studioBg3dVrmPlacementKey(moved), "loading");
+    expect(scene.position.toArray()).toEqual(stageTransform.position);
+    const middle = latestCommitCallback();
+    act(() => middle(0));
+    show(source);
+    expect(scene.position.toArray()).toEqual(source.stageTransform.position);
+    await act(async () => { task.resolve(); });
+    const back = latestCommitCallback();
+    act(() => { first(2); first(3); middle(2); middle(3); back(0); });
+    expect(scene.visible).toBe(false);
+    expect(onStatus.mock.calls.map(call => call[1])).not.toContain("ready");
+    expect(report).toHaveBeenCalledOnce();
+    act(() => back(1));
+    expect(onStatus).toHaveBeenLastCalledWith(studioBg3dVrmPlacementKey(source), "ready");
+    show(moved, report);
+    expect(scene.visible).toBe(false);
+    act(() => { latestCommitCallback()(0); latestCommitCallback()(1); });
+    expect(report).toHaveBeenLastCalledWith(studioBg3dVrmPlacementKey(moved), "ready");
+    expect(scene.visible).toBe(true);
+    expect(runtimeMocks.prepare).toHaveBeenCalledOnce();
+    expect(runtimeMocks.projectDrawing).toHaveBeenCalledOnce();
+    expect(runtimeMocks.settleHair).toHaveBeenCalledOnce();
+    expect(runtimeMocks.propRigRevisions).toEqual([7]);
+    expect(runtimeMocks.wardrobeRigRevisions).toEqual([7]);
   });
 
   it("같은 원고를 다시 표시할 때 소품과 의상이 새로 준비된 두 프레임만 촬영에 쓴다", async () => {
@@ -620,15 +652,7 @@ describe("Shared Stage linked VRM appearance runtime", () => {
     const loadingCalls = rendered.onStatus.mock.calls
       .filter((call) => call[1] === "loading").length;
 
-    rendered.rerender(
-      <StudioBg3dSharedVrmAppearanceRuntime
-        vrm={rendered.vrm}
-        source={supportedSource()}
-        runtimeOwner={rendered.runtimeOwner}
-        costumeMeshes={rendered.costumeMeshes}
-        onStatus={rendered.onStatus}
-      />,
-    );
+    rendered.show(supportedSource());
 
     expect(runtimeMocks.prepare).toHaveBeenCalledTimes(1);
     expect(rendered.onStatus.mock.calls.filter((call) => call[1] === "loading"))
@@ -657,13 +681,7 @@ describe("Shared Stage linked VRM appearance runtime", () => {
     act(() => commit(0));
     expect(onStatus.mock.calls.map((call) => call[1])).not.toContain("ready");
 
-    act(() => {
-      runtimeMocks.propCallbacks.get("shared-mug")?.(
-        "shared-mug",
-        "mug",
-        "unavailable",
-      );
-    });
+    act(() => runtimeMocks.propCallbacks.get("shared-mug")?.("shared-mug", "mug", "unavailable"));
     act(() => commit(1));
 
     expect(onStatus.mock.calls.at(-1)?.[1]).toBe("unavailable");
@@ -684,13 +702,7 @@ describe("Shared Stage linked VRM appearance runtime", () => {
     act(() => commit(1));
     expect(onStatus.mock.calls.at(-1)?.[1]).toBe("ready");
 
-    act(() => {
-      runtimeMocks.propCallbacks.get("shared-mug")?.(
-        "shared-mug",
-        "mug",
-        "unavailable",
-      );
-    });
+    act(() => runtimeMocks.propCallbacks.get("shared-mug")?.("shared-mug", "mug", "unavailable"));
     act(() => commit(2));
 
     expect(onStatus.mock.calls.at(-1)?.[1]).toBe("unavailable");
@@ -707,13 +719,7 @@ describe("Shared Stage linked VRM appearance runtime", () => {
     const commit = latestCommitCallback();
 
     act(() => commit(0));
-    act(() => {
-      runtimeMocks.propCallbacks.get("shared-mug")?.(
-        "shared-mug",
-        "mug",
-        "detached",
-      );
-    });
+    act(() => runtimeMocks.propCallbacks.get("shared-mug")?.("shared-mug", "mug", "detached"));
     act(() => commit(1));
 
     expect(onStatus.mock.calls.at(-1)?.[1]).toBe("unavailable");
@@ -774,13 +780,8 @@ describe("Shared Stage linked VRM appearance runtime", () => {
         vrm={nextVrm}
         source={nextSource}
         runtimeOwner={{
-          vrm: nextVrm,
-          modelRuntimeKey: nextSource.modelRuntimeKey,
-          modelGeneration: "next-model-generation",
-          runtime: {},
-          disposed: false,
-          prepare: runtimeMocks.prepare,
-          dispose: vi.fn(),
+          vrm: nextVrm, modelRuntimeKey: nextSource.modelRuntimeKey, modelGeneration: "next-model-generation",
+          runtime: {}, disposed: false, prepare: runtimeMocks.prepare, dispose: vi.fn(),
         } as never}
         costumeMeshes={[]}
         onStatus={onStatus}

@@ -3,7 +3,7 @@ import { createStudioStoryDevelopmentDocument, MAX_STORY_CHAPTERS } from "./stor
 import { clueSubplots } from "./story-clue-subplots";
 import { nextChapterNumber, type StoryDirection } from "./story-continuation";
 import {
-  draftEpisodeSequence, editSequenceEntry, extendEpisodeSequence, replaceSequenceEvent, reviewedEpisodes, sequenceEntryIssue,
+  draftEpisodeSequence, editSequenceEntry, extendEpisodeSequence, previewEpisodeReply, replaceSequenceEvent, reviewedEpisodes, sequenceEntryIssue,
   type EpisodeSequenceInput,
 } from "./story-episode-sequence";
 import { MAX_STORY_PANELS } from "./story-panel-count";
@@ -305,6 +305,42 @@ describe("여러 화 전개와 대본", () => {
     expect(edited[1]?.summary).toBe("열쇠를 찾는다.");
   });
 
+  it("한 컷 초안 끝을 직접 고쳐도 같은 화의 핵심 사건을 목차에 남긴다", () => {
+    const event = "우표 한 장이 떨어진다.";
+    const [row] = draftEpisodeSequence({ ...input, defaultPanels: 1, events: event });
+    if (!row) throw new Error("첫 번째 초안이 필요해요.");
+    const body = row.draft.body.replace(/[^\n]+$/u, "도윤: “누가 보냈지?”");
+    expect(editSequenceEntry([row], 0, { body })[0]?.summary).toBe(event);
+    expect(editSequenceEntry([row], 0, { body: body.replace(event, "봉투가 열린다.") })[0]?.summary).not.toBe(event);
+  });
+
+  it.each([1, 2, 8])("앞 화의 결말이 다음 화의 사건이나 결말과 같으면 한 번만 쓰고 새 결말로 다시 연결한다 (%i컷)", defaultPanels => {
+    const event = "우표 한 장이 떨어진다.";
+    const finale = "도윤: “이거 내 우표야.”";
+    const rows = draftEpisodeSequence({ ...input, count: 2, defaultPanels, events: "\n" + event, finale });
+    const same = editSequenceEntry(rows, 0, { body: event });
+    expect(same[1]?.draft.body.split("\n").filter(line => line === event)).toHaveLength(1);
+    const sameEnd = editSequenceEntry(same, 0, { body: finale });
+    expect(sameEnd[1]?.draft.body.split("\n").filter(line => line === finale)).toHaveLength(1);
+    const back = editSequenceEntry(sameEnd, 0, { body: "바람이 분다." });
+    expect(back[1]?.draft.body.split("\n")[1]).toBe("바람이 분다.");
+    expect(back[1]?.summary).toBe(event);
+    expect(back[1]?.draft.body.endsWith(finale)).toBe(true);
+    const manual = editSequenceEntry(same, 1, { body: "직접 고친 도입\n" + event });
+    expect(editSequenceEntry(manual, 0, { body: finale })[1]).toBe(manual[1]);
+  });
+
+  it("처음부터 앞 화의 결말과 다음 화 사건이 겹쳐 도입을 뺀 경우도 새 결말로 이어간다", () => {
+    const first = "유리창에 김이 서린다.";
+    const plan = { episodeId: "first", title: "등대", body: first };
+    const rows = draftEpisodeSequence({ ...input, count: 2, planned: new Map([[9, plan]]), events: "\n" + first });
+    expect(rows[1]?.draft.body.split("\n").filter(line => line === first)).toHaveLength(1);
+    const end = "우체국 문이 열린다.";
+    const edited = editSequenceEntry(rows, 0, { body: end });
+    expect(edited[1]?.draft.body.split("\n")[1]).toBe(end);
+    expect(edited[1]?.summary).toBe(first);
+  });
+
   it("두 번째 장면의 첫 대사가 여러 줄이면 핵심 사건 입력으로 앞부분만 교체하지 않는다", () => {
     const rows = draftEpisodeSequence(input);
     const body = "장면 1 — 방\n컵이 깨진다.\n장면 2 — 거리\n해나: “비밀번호는\n#1234\n잊지 마.”\n장면 3 — 옥상\n불이 켜진다.";
@@ -403,6 +439,143 @@ describe("여러 화 전개와 대본", () => {
     expect(rows[0]?.draft.body).toContain("Jane takes a breath");
     expect(rows[2]?.draft.body).toContain("Scene 3");
     expect(rows.every(row => !/[가-힣]/u.test(row.draft.body))).toBe(true);
+  });
+});
+
+describe("한 화의 다른 전개", () => {
+  const event = "소연이 편지 봉투를 내민다.";
+  const finale = "소연: “" + "기다릴게. ".repeat(50) + "다음 역에서 만나.”";
+
+  it.each([1, 2, 8, 14])("%i컷에서도 지정한 도입·핵심 사건·긴 결말·목표를 그대로 두고 대사를 바꿨다가 복원한다", defaultPanels => {
+    const nextOpening = "가로등이 꺼진다.";
+    const [row] = draftEpisodeSequence({
+      ...input, source: { ...source, nextOpening }, count: 1, lead: "지우", events: event, finale, defaultPanels,
+    });
+    if (!row?.reply) throw new Error("비교할 대사가 필요해요.");
+    const before = JSON.stringify(row);
+    const proposals = directions.map(direction => {
+      const proposed = previewEpisodeReply(row, direction, true, "지우");
+      if (!proposed?.reply) throw new Error("다른 전개가 필요해요.");
+      expect(proposed.draft.body).toBe(row.draft.body.replace(row.reply?.text ?? "", proposed.reply.text));
+      expect(proposed.draft.body).toContain(nextOpening);
+      expect(proposed.draft.body.endsWith(finale)).toBe(true);
+      expect(proposed.reply.text).toContain("지우: “");
+      expect(proposed.summary).toBe(event);
+      expect(proposed.analysis.scenes.length).toBe(row.analysis.scenes.length);
+      const [draft] = reviewedEpisodes([proposed], true) ?? [];
+      expect(draft).toEqual({ ...proposed.draft, episodeNumber: row.number, targetCutCount: defaultPanels });
+      expect(previewEpisodeReply(proposed, "restore", true, "")).toEqual(row);
+      return proposed.reply.text;
+    });
+    expect(new Set(proposals).size).toBe(3);
+    expect(proposals[2]).toContain("지우가 첫 글자");
+    expect(proposals[2]).toContain("내 글씨잖아");
+    expect(JSON.stringify(row)).toBe(before);
+  });
+
+  it("제안 채택 뒤 제목과 앞 화 결말, 컷 수를 고친 다음 원래 대사만 되돌린다", () => {
+    const rows = draftEpisodeSequence({ ...input, events: "\n" + event });
+    const row = rows[1];
+    if (!row?.reply) throw new Error("두 번째 대본이 필요해요.");
+    const chosen = previewEpisodeReply(row, "reversal", true, "");
+    if (!chosen) throw new Error("반전을 미리 볼 수 있어야 해요.");
+    const changed = rows.map((item, i) => i === 1 ? chosen : item);
+    const retitled = editSequenceEntry(changed, 1, { title: "편지의 주인", count: "14" });
+    const updated = editSequenceEntry(retitled, 0, { body: "시계가 멈춘다." });
+    const current = updated[1];
+    if (!current) throw new Error("바뀐 회차가 필요해요.");
+    const restored = previewEpisodeReply(current, "restore", true, "");
+    expect(restored?.draft.title).toBe("편지의 주인");
+    expect(restored?.count).toBe("14");
+    expect(restored?.draft.body).toBe(editSequenceEntry(rows, 0, { body: "시계가 멈춘다." })[1]?.draft.body);
+    expect(updated[2]).toBe(rows[2]);
+  });
+
+  it("받아들인 대사를 직접 고치면 원문을 덮지 않고 두 번째 장면에만 덧붙인다", () => {
+    const [first] = draftEpisodeSequence({ ...input, events: event });
+    if (!first) throw new Error("첫 번째 회차가 필요해요.");
+    const changed = previewEpisodeReply(first, "clue", true, "");
+    if (!changed?.reply) throw new Error("단서 대사가 필요해요.");
+    const custom = "민서: “아직은\n보여 줄 수 없어.”  ";
+    const body = changed.draft.body.replace(changed.reply.text, custom);
+    const revised = editSequenceEntry([changed], 0, { body })[0];
+    if (!revised) throw new Error("수정할 대본이 필요해요.");
+    expect(previewEpisodeReply(revised, "restore", true, "")).toBeNull();
+    const extra = previewEpisodeReply(revised, "relationship", true, "");
+    if (!extra?.reply) throw new Error("새 대사를 덧붙일 수 있어야 해요.");
+    expect(extra.draft.body).toContain(custom + "\n" + extra.reply.text);
+    expect(extra.reply.original).toBe("");
+    expect(previewEpisodeReply(extra, "restore", true, "")?.draft.body).toBe(body);
+  });
+
+  it("앞 화의 최신 결말이 제안한 대사와 같으면 취소할 때도 그 문장을 한 번 남긴다", () => {
+    const rows = draftEpisodeSequence({ ...input, events: "\n" + event });
+    const row = rows[1];
+    if (!row) throw new Error("다음 화가 필요해요.");
+    const proposed = previewEpisodeReply(row, "clue", true, "");
+    const line = proposed?.reply?.text.split("\n").at(-1);
+    if (!proposed || !line) throw new Error("제안한 대사가 필요해요.");
+    const changed = rows.map((entry, i) => i === 1 ? proposed : entry);
+    const second = editSequenceEntry(changed, 0, { body: line })[1];
+    if (!second) throw new Error("두 번째 대본이 필요해요.");
+    expect(second.draft.body.split("\n").filter(text => text === line)).toHaveLength(1);
+    const restored = previewEpisodeReply(second, "restore", true, "");
+    expect(restored?.draft.body.split("\n")[1]).toBe(line);
+    expect(restored?.draft.body).toBe(editSequenceEntry(rows, 0, { body: line })[1]?.draft.body);
+  });
+
+  it("작가가 제안한 대사를 새 결말 장면으로 옮기면 이후 비교나 취소로 지우지 않는다", () => {
+    const [row] = draftEpisodeSequence({ ...input, events: event, defaultPanels: 2 });
+    if (!row) throw new Error("두 장면 초안이 필요해요.");
+    const selected = previewEpisodeReply(row, "reversal", true, "");
+    if (!selected?.reply) throw new Error("채택할 대사가 필요해요.");
+    const newEnding = "장면 3 — 문밖\n" + selected.reply.text;
+    const body = selected.draft.body.replace(selected.reply.text, newEnding);
+    const [moved] = editSequenceEntry([selected], 0, { body, count: "3" });
+    if (!moved) throw new Error("장면을 옮긴 초안이 필요해요.");
+    expect(moved.analysis.scenes).toHaveLength(3);
+    expect(previewEpisodeReply(moved, "restore", true, "")).toBeNull();
+    const extra = previewEpisodeReply(moved, "clue", true, "");
+    expect(extra?.draft.body).toContain(newEnding);
+    expect(extra?.reply?.original).toBe("");
+  });
+
+  it.each([
+    ["나", "메신저 입력 표시가 깜빡인다.", true, /나가 |빛의 간격/u],
+    ["I", "Someone plays the last note.", false, /I \w+s\b|paper|name here/iu],
+    ["You", "The words appear letter by letter.", false, /You \w+s\b|paper|name here/iu],
+    ["민", "휴대폰으로 단체 사진을 찍으려고 모인다.", true, /접힌|사진을 뒤집|모서리/u],
+  ] as const)("‘%s’의 지문 주어와 소재를 문맥에 맞게 고른다", (lead, events, ko, avoid) => {
+    const [row] = draftEpisodeSequence({ ...input, source: { ...source, body: "…" }, count: 1, events, lead, ko });
+    if (!row) throw new Error("초안이 필요해요.");
+    for (const direction of directions) {
+      const text = previewEpisodeReply(row, direction, ko, lead)?.reply?.text;
+      expect(text).toContain(lead + ": “");
+      expect(text).not.toMatch(avoid);
+    }
+  });
+
+  it("가져온 기획과 장면 경계가 불분명한 원문에는 전개를 삽입하지 않는다", () => {
+    const [draft] = draftEpisodeSequence(input);
+    if (!draft) throw new Error("원본 대본이 필요해요.");
+    const [imported] = draftEpisodeSequence({ ...input, planned: new Map([[9, { ...draft.draft, episodeId: "fixed" }]]) });
+    const [manual] = editSequenceEntry([draft], 0, { body: "지우: “그대로 두자.”" });
+    if (!imported || !manual) throw new Error("검사할 대본이 필요해요.");
+    expect(previewEpisodeReply(imported, "clue", true, "")).toBeNull();
+    expect(previewEpisodeReply(manual, "reversal", true, "")).toBeNull();
+  });
+
+  it("영어 편지도 이전 화 화자를 살리고 앞뒤에 사용한 대사와 겹치지 않게 제안한다", () => {
+    const rows = draftEpisodeSequence({ ...input, ko: false, lead: "Mina", events: "A letter arrives.\nA letter is opened." });
+    const first = rows[0], second = rows[1];
+    if (!first || !second) throw new Error("두 회차가 필요해요.");
+    const a = previewEpisodeReply(first, "reversal", false, "Mina");
+    if (!a?.reply) throw new Error("첫 반전이 필요해요.");
+    expect(a.reply.text).toContain("Mina: “Wait. That’s my handwriting.”");
+    const b = previewEpisodeReply(second, "reversal", false, "Mina", [a]);
+    expect(b?.reply?.text).not.toMatch(/[가-힣]/u);
+    expect(b?.reply?.text).toContain("Mina: “");
+    expect(b?.reply?.text).not.toBe(a.reply.text);
   });
 });
 

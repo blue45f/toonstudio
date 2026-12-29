@@ -22,6 +22,93 @@ afterEach(() => {
 });
 
 describe("OrbitControls와 카메라 이력의 실제 이벤트 연결", () => {
+  it("첫 관측과 변동 후 세 프레임을 확인하고 구도 확정만으로는 다섯 번째 화면을 요청하지 않는다", () => {
+    const f = createCameraNavigationFixture(), scene = new Scene(), invalidate = vi.fn();
+    portal.read = () => ({ camera: f.camera, controls: f.controls, scene, invalidate });
+    const mounted = render(<StudioBg3dCameraNavigationBridge navigation={f.navigation} />);
+    const observe = () => {
+      for (let i = 0; i < 3; i++) {
+        invalidate.mockClear();
+        act(() => portal.frame());
+        expect(invalidate).toHaveBeenCalledOnce();
+      }
+      invalidate.mockClear();
+      act(() => portal.frame());
+      expect(f.controller.isSettledView(f.read())).toBe(true);
+      expect(invalidate).not.toHaveBeenCalled();
+    };
+    try {
+      expect(invalidate).toHaveBeenCalled();
+      observe();
+      expect(f.controller.getSnapshot().count).toBe(1);
+      f.camera.position.x += 1;
+      act(() => { f.controls.dispatchEvent({ type: "change" }); });
+      expect(invalidate).toHaveBeenCalledOnce();
+      observe();
+      expect(f.controller.getSnapshot().count).toBe(2);
+      act(() => { f.controller.setMapOpen(true); });
+      expect(invalidate).toHaveBeenCalledOnce();
+      act(() => { f.controller.setMapOpen(false); });
+      invalidate.mockClear();
+      act(() => { expect(f.controller.step(-1)).toBe(true); });
+      expect(invalidate).toHaveBeenCalled();
+      expect(f.controller.getSnapshot().restoring).toBe(true);
+      act(() => { for (let i = 0; i < 4; i++) portal.frame(); });
+      expect(f.controller.getSnapshot()).toMatchObject({ restoring: false, index: 0, canForward: true });
+      expect(f.controller.isSettledView(f.read())).toBe(true);
+    } finally {
+      mounted.unmount(); f.dispose();
+    }
+  });
+
+  it.each(["카메라 이동", "지도 열고 닫기"] as const)("확정 알림을 받는 중 발생한 %s도 다음 프레임에 반영한다", change => {
+    const f = createCameraNavigationFixture(), scene = new Scene(), invalidate = vi.fn();
+    portal.read = () => ({ camera: f.camera, controls: f.controls, scene, invalidate });
+    const mounted = render(<StudioBg3dCameraNavigationBridge navigation={f.navigation} />);
+    let changed = false;
+    const unsubscribe = f.controller.subscribe(() => {
+      if (changed || !f.controller.getSnapshot().ready) return;
+      changed = true;
+      if (change === "카메라 이동") f.camera.position.x += 1;
+      else {
+        f.controller.setMapOpen(true);
+        f.controller.setMapOpen(false);
+      }
+    });
+    try {
+      act(() => { for (let i = 0; i < 3; i++) portal.frame(); });
+      invalidate.mockClear();
+      act(() => portal.frame());
+      expect(changed).toBe(true);
+      expect(invalidate).toHaveBeenCalledOnce();
+      invalidate.mockClear();
+      act(() => { for (let i = 0; i < 4; i++) portal.frame(); });
+      expect(f.controller.isSettledView(f.read())).toBe(true);
+      expect(f.controller.getSnapshot().count).toBe(change === "카메라 이동" ? 2 : 1);
+      expect(invalidate).toHaveBeenCalledTimes(change === "카메라 이동" ? 3 : 0);
+    } finally {
+      unsubscribe(); mounted.unmount(); f.dispose();
+    }
+  });
+
+  it("관측 도중 구독자 오류가 나도 이후 외부 요청을 다시 받는다", () => {
+    const f = createCameraNavigationFixture(), scene = new Scene(), invalidate = vi.fn();
+    portal.read = () => ({ camera: f.camera, controls: f.controls, scene, invalidate });
+    const mounted = render(<StudioBg3dCameraNavigationBridge navigation={f.navigation} />);
+    const unsubscribe = f.controller.subscribe(() => { throw new Error("카메라 알림 중단"); });
+    try {
+      invalidate.mockClear();
+      expect(() => portal.frame()).toThrow("카메라 알림 중단");
+      expect(invalidate).toHaveBeenCalledOnce();
+      unsubscribe();
+      invalidate.mockClear();
+      act(() => { f.controller.reset(); });
+      expect(invalidate).toHaveBeenCalledOnce();
+    } finally {
+      unsubscribe(); mounted.unmount(); f.dispose();
+    }
+  });
+
   it.each(["perspective", "orthographic"] as const)("%s에서 손을 대거나 터치를 취소해도 상세 구도를 유지하고 실제로 끌면 해제한다", projection => {
     const f = createCameraNavigationFixture(), scene = new Scene(), invalidate = vi.fn();
     const viewport = f.controls.domElement;

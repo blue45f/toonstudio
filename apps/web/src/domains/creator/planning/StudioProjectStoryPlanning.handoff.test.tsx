@@ -52,6 +52,34 @@ function open(projectId: string) {
 }
 
 describe("회차 기획에서 기존 원고로 이어가기", () => {
+  it("시즌 기획에서도 한 화만 다른 전개로 바꾸고 선택한 대사와 목표를 함께 저장한다", async () => {
+    const { project } = fixture();
+    const before = readStudioProjectPlanning(localStorage, project.id);
+    open(project.id);
+    const click = (name: string) => fireEvent.click(screen.getByRole("button", { name }));
+    const body = () => screen.getByLabelText<HTMLTextAreaElement>("회차별 대본").value;
+    fireEvent.click(await screen.findByRole("button", { name: "여러 화 미리 짜기" }));
+    fireEvent.change(await screen.findByLabelText("회차별 사건"), { target: { value: "\n서연이 편지 봉투를 펼친다." } });
+    fireEvent.change(screen.getByLabelText("중심인물"), { target: { value: "서연" } });
+    click("전개와 대본 미리보기");
+    const second = body();
+    click("3화 편집");
+    fireEvent.change(screen.getByLabelText("이 화의 목표 컷 수"), { target: { value: "19" } });
+    click("3화 다른 전개 보기");
+    click("반전");
+    expect(readStudioProjectPlanning(localStorage, project.id)).toEqual(before);
+    click("3화에 적용");
+    const third = body();
+    expect(third).toContain("서연: “잠깐, 이거 내 글씨잖아.”");
+    click("4화 편집");
+    const fourth = body();
+    click("기획 3편 추가");
+    const plans = readStudioProjectPlanning(localStorage, project.id)?.plans;
+    expect(plans?.[0]).toEqual(before?.plans[0]);
+    expect(plans?.slice(1).map(p => p.synopsis)).toEqual([second, third, fourth]);
+    expect(plans?.[2]?.targetCutCount).toBe(19);
+  });
+
   it("여러 화 편집 중에는 회차를 고정하고 현재 줄거리와 각 화의 목표 컷 수를 함께 저장한다", async () => {
     const { project } = fixture();
     const first = ensureStudioProjectPlanning(localStorage, project.id).plans[0];

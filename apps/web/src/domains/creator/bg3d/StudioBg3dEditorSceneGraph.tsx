@@ -1,6 +1,7 @@
 "use no memo";
 import { createRef } from "react";
 import { excludeStudioBg3dBatch } from "./studio-bg3d-three-instancing";
+import { stageConeStandWorldMatrix } from "./studio-stage-cone-stand";
 import type { Group } from "three";
 import type { StudioBg3dEditorHostBag } from "./studio-bg3d-editor-host-bag";
 import { gizmoDragSpaceIds, sceneObjectPreviewRestoreRef } from "./studio-bg3d-scene-object-preview";
@@ -101,6 +102,7 @@ export function bindStudioBg3dEditorSceneGraph(h: StudioBg3dEditorHostBag) {
   const selectForEditing = editingPlacement ? selectSceneEntity : ignoreSelection;
   const draggingEntityIdsRef = getDraggingEntityIdsRef(primitiveObjectsRef);
   const cancelAndRestoreSelectedRef = sceneObjectPreviewRestoreRef(primitiveObjectsRef);
+  const findParent = (id: string) => primitiveById.get(id) ?? customModelById.get(id);
   const renderSceneEntity = (id: string): React.ReactNode => {
     if (batchedNodeIds.has(id)) return null;
     const children = (sceneHierarchy.childrenByParent.get(id) ?? []).map(renderSceneEntity);
@@ -140,10 +142,12 @@ export function bindStudioBg3dEditorSceneGraph(h: StudioBg3dEditorHostBag) {
         instance={instance}
         cachedRoot={entry?.root}
         contentHash={entry?.record.contentHash}
+        coneStandWorld={instance.parentId ? stageConeStandWorldMatrix(entry?.record.contentHash, instance, findParent) : null}
         materialRendering={h.materialEditor?.rendering}
         animations={entry?.animations ?? EMPTY_THREE_ANIMATION_CLIPS}
         selected={editingPlacement && selectedIds.has(id)}
         hideSelectionOutline={Boolean(h.actorDetailPreview)}
+        ignorePointer={Boolean(!effectiveIsQuadView && instance.handGrip && h.actorDetailPreview?.portrait?.propIds.includes(id))}
         capturing={isCapturing}
         lineArt={lineArtPreview}
         targetFps={deviceQuality.targetFps}

@@ -43,9 +43,11 @@ interface BgCustomModelMeshProps {
   instance: BgCustomModelInstance;
   cachedRoot: THREE.Object3D | undefined;
   contentHash?: string;
+  coneStandWorld?: THREE.Matrix4 | null;
   animations: readonly THREE.AnimationClip[];
   selected: boolean;
   hideSelectionOutline?: boolean;
+  ignorePointer?: boolean;
   capturing: boolean;
   lineArt?: boolean;
   targetFps: number;
@@ -86,7 +88,7 @@ function studioBg3dMatricesDiffer(
   );
 }
 
-export function BgCustomModelMesh({ instance, cachedRoot, contentHash, animations, selected, hideSelectionOutline, capturing, lineArt, targetFps, lodBias, onSelect, onSurfacePick, onComponentInteract, onSurfacePreview, onPaintPointer, registerRef, registerAnimationTime, registerRigBake, onAnimationComplete, onCloneStatus, missingTextureState, materialRendering, children }: BgCustomModelMeshProps) {
+export function BgCustomModelMesh({ instance, cachedRoot, contentHash, coneStandWorld, animations, selected, hideSelectionOutline, ignorePointer, capturing, lineArt, targetFps, lodBias, onSelect, onSurfacePick, onComponentInteract, onSurfacePreview, onPaintPointer, registerRef, registerAnimationTime, registerRigBake, onAnimationComplete, onCloneStatus, missingTextureState, materialRendering, children }: BgCustomModelMeshProps) {
   // 소품을 포함한 배치 그룹은 유지한다. 배역을 바꾸거나 되돌릴 때 이전 복제본이
   // 새 배역의 재질·포즈에 한 프레임이라도 연결되지 않도록 렌더 시점에 구분한다.
   const source = useMemo(() => ({ id: instance.id, modelId: instance.modelId, root: cachedRoot, contentHash }),
@@ -106,6 +108,14 @@ export function BgCustomModelMesh({ instance, cachedRoot, contentHash, animation
   useLayoutEffect(() => {
     if (groupRef.current) synchronizeStudioBg3dRootMatrix(groupRef.current, selected);
   }, [instance.position, instance.rotation, instance.scale, selected]);
+  useLayoutEffect(() => {
+    const group = groupRef.current;
+    if (!ignorePointer || !group) return;
+    // 부모 인물에서 시작한 Raycaster도 false를 받아야 가린 소품의 자식 메시를 건너뛴다.
+    const raycast = group.raycast;
+    group.raycast = () => false;
+    return () => { group.raycast = raycast; };
+  }, [ignorePointer]);
   const localBoundsRef = useRef(new THREE.Sphere(new THREE.Vector3(), 1));
   const measuredBoundsRef = useRef<{ revision: number; world: THREE.Matrix4 } | null>(null);
   const worldBoundsRef = useRef(new THREE.Sphere(new THREE.Vector3(), 1));
@@ -161,7 +171,7 @@ export function BgCustomModelMesh({ instance, cachedRoot, contentHash, animation
     };
   }, [source]);
 
-  const materialStatus = useStudioBg3dModelSurfaceMaterials({ clone: editableClone, sourceRoot: cachedRoot, instance,
+  const materialStatus = useStudioBg3dModelSurfaceMaterials({ clone: editableClone, sourceRoot: cachedRoot, instance, coneStandWorld,
     rendering: materialRendering, missingTextures: missingTextureState, lineArt, renderer });
   const hasRigMotion = Boolean(instance.animation || instance.pose || instance.constraints?.enabled);
   const interaction = useStudioBg3dSkpInteractionRuntime(editableClone?.root, instance.skpInteractions, capturing, hasRigMotion);
@@ -454,7 +464,7 @@ export function BgCustomModelMesh({ instance, cachedRoot, contentHash, animation
         studioBg3dSelected: selected,
       }}
       visible={visible}
-      {...(visible ? {
+      {...(visible && !ignorePointer ? {
         onClick: (e: ThreeEvent<MouseEvent>) => {
           e.stopPropagation();
           if (onSurfacePick(instance.id, e)) return;

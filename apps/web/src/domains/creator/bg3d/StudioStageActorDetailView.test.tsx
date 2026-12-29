@@ -38,6 +38,77 @@ function setup() {
 }
 
 describe("장면에서 인물의 세부 구도를 살펴보기", () => {
+  it("얼굴 정면을 찾은 경우에만 선택 인물이 들고 있는 소품을 표시에서 빼고 분리 시 해제한다", () => {
+    const { h, resolve, applied } = setup();
+    const actor = { id: "actor", modelId: "lead" };
+    const flower = { id: "flower", modelId: "bouquet", parentId: "actor", handGrip: { side: "left" as const } };
+    const hidden = { ...flower, id: "cup", visible: false, handGrip: { side: "right" as const } };
+    const other = { ...flower, id: "other", parentId: "friend" };
+    const initialProps: Host = { ...h, selectedCustomModel: actor, primitiveObjectsRef: { current: new Map() },
+      customModels: [actor, flower, hidden, other] };
+    resolve.mockReturnValueOnce({ ok: true, original, camera: face, angleApplied: false })
+      .mockReturnValue({ ok: true, original, camera: face, angleApplied: true });
+    const { result, rerender } = renderHook((host: Host) => {
+      const frame = useStudioBg3dCameraFrameLock("page");
+      return { frame, detail: useStageActorDetailView({ ...host, ...frame }, false, applied) };
+    }, { initialProps });
+    act(() => { result.current.frame.setAssistantStep("arrange"); });
+    for (const [align, omitted] of [[true, false], [true, true], [false, false], [true, true]] as const) {
+      act(() => { result.current.detail.focus("headshot", align); });
+      const preview = result.current.frame.actorDetailPreview;
+      expect(result.current.detail.facePropsHidden).toBe(omitted);
+      if (omitted) expect(preview?.portrait).toMatchObject({ actorId: actor.id, propIds: [flower.id] });
+      else expect(preview?.portrait).toBeUndefined();
+    }
+    rerender({ ...initialProps, customModels: [actor, other] });
+    expect(result.current.frame.actorDetailPreview).toBeNull();
+    expect(result.current.detail.restore).not.toBeNull();
+    expect(result.current.detail.facePropsHidden).toBe(false);
+  });
+
+  it("얼굴을 돌리거나 취소하면 소품을 다시 보이고 최초 구도로 돌아갈 수 있다", () => {
+    const { h, resolve, applied, current, updateCameraLens } = setup();
+    const joints = ["Spine1", "Neck", "Head", "LeftHandIndex1", "LeftEye"].map((name, i) => ({
+      key: "skin-0:joint-" + i, parentKey: i === 1 || i === 2 ? "skin-0:joint-" + (i - 1) : null,
+      name: "mixamorig:" + name,
+    }));
+    const phone = { id: "phone", modelId: "mobile", parentId: "actor", handGrip: { side: "left" as const } };
+    const objects = { current: new Map() };
+    const host = (changed = -1, weight = 1, sign = 1): Host => {
+      const pose = { enabled: true, weight, joints: joints.map(({ key }, i) => ({
+        jointKey: key, rotationOffset: i === changed ? [0.6 * sign, 0, 0, 0.8 * sign] as const : [0, 0, 0, 1] as const,
+      })) };
+      const actor = { id: "actor", modelId: "lead", pose };
+      return { ...h, selectedCustomModel: actor, selectedModelJoints: joints,
+        customModels: [actor, phone], primitiveObjectsRef: objects };
+    };
+    resolve.mockReturnValue({ ok: true, original, camera: face, angleApplied: true });
+    const { result, rerender } = renderHook((props: Host) => useStageActorDetailView(props, false, applied),
+      { initialProps: host() });
+    const focus = () => act(() => { expect(result.current.focus("headshot")).toBeNull(); });
+    for (const joint of [0, 1, 2]) {
+      focus();
+      rerender(host(3));
+      rerender(host(4));
+      expect(result.current.facePropsHidden).toBe(true);
+      rerender(host(joint));
+      expect(result.current.activeShot).toBeNull();
+      expect(result.current.facePropsHidden).toBe(false);
+      focus();
+      rerender(host(joint, 1, -1));
+      expect(result.current.facePropsHidden).toBe(true);
+      rerender(host(joint, 0.5));
+      expect(result.current.facePropsHidden).toBe(false);
+      focus();
+      rerender(host());
+      expect(result.current.facePropsHidden).toBe(false);
+      expect(result.current.activeShot).toBeNull();
+    }
+    expect(updateCameraLens).toHaveBeenCalledTimes(9);
+    act(() => { expect(result.current.restore?.()).toBe(true); });
+    expect(current()).toStrictEqual({ ...original, orthographicHeight: undefined });
+  });
+
   it("다섯 상세 구도에서만 도구를 가리고 선택·이동·수동 구도 변경 뒤에도 최초 구도를 복원한다", () => {
     const { h, resolve, applied, updateCameraLens } = setup();
     let view = original;
@@ -192,11 +263,45 @@ describe("장면에서 인물의 세부 구도를 살펴보기", () => {
     expect(resolve).toHaveBeenLastCalledWith(expect.anything(), "sideView", { handView: true, previous: undefined });
     expect(current()).toEqual(side);
     fireEvent.click(screen.getByRole("button", { name: faceLabel }));
-    expect(resolve).toHaveBeenLastCalledWith(expect.anything(), "headshot", { handView: true, previous: { before: original, after: side } });
+    expect(resolve).toHaveBeenLastCalledWith(expect.anything(), "headshot", { handView: true, faceView: true, previous: { before: original, after: side } });
     expect(current()).toEqual(face);
     fireEvent.click(screen.getByRole("button", { name: backLabel }));
     expect(current()).toStrictEqual({ ...original, orthographicHeight: undefined });
     expect(applied).toHaveBeenCalledTimes(3);
+  });
+
+  it.each([
+    ["ko", "얼굴 크게 보기", "얼굴 정면", "왼손 크게 보기", "손등 맞춤"],
+    ["en", "Frame face", "Face front", "Frame left hand", "Hand angle"],
+  ] as const)("%s 얼굴과 손의 각도 설정이 독립적이고, 얼굴을 다시 열어도 내 선택을 기억한다", (lang, label, angle, left, handAngle) => {
+    useI18n.setState({ lang });
+    const { h, resolve, applied } = setup();
+    resolve.mockReturnValueOnce({ ok: true, original, camera: face, angleApplied: false })
+      .mockReturnValueOnce({ ok: true, original, camera: face, angleApplied: false })
+      .mockReturnValueOnce({ ok: true, original, camera: hand, angleApplied: true })
+      .mockReturnValueOnce({ ok: true, original, camera: face, angleApplied: false });
+    function Controls() {
+      return <StageActorDetailTools locked={false} detail={useStageActorDetailView(h, false, applied)} />;
+    }
+    render(<Controls />);
+    const button = (name: string) => screen.getByRole("button", { name });
+    fireEvent.click(button(label));
+    expect(button(angle).getAttribute("aria-pressed")).toBe("true");
+    expect(button(angle).getAttribute("aria-describedby")).toBeTruthy();
+    const hint = screen.getByRole("status");
+    expect(hint.id).toBe(button(angle).getAttribute("aria-describedby"));
+    expect(hint.parentElement).toBe(button(angle).parentElement);
+    expect(screen.getByRole("heading", { level: 4 }).classList.contains("sr-only")).toBe(true);
+    fireEvent.click(button(angle));
+    expect(button(angle).getAttribute("aria-pressed")).toBe("false");
+    expect(button(angle).getAttribute("aria-describedby")).toBeNull();
+    expect(screen.queryByRole("status")).toBeNull();
+    expect(screen.getByRole("heading", { level: 4 }).classList.contains("sr-only")).toBe(false);
+    fireEvent.click(button(left));
+    expect(button(handAngle).getAttribute("aria-pressed")).toBe("true");
+    fireEvent.click(button(label));
+    expect(button(angle).getAttribute("aria-pressed")).toBe("false");
+    expect(resolve).toHaveBeenLastCalledWith(h, "headshot", { handView: false, faceView: false, previous: { before: original, after: hand } });
   });
 
   it.each([
