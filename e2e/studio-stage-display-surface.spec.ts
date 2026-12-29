@@ -138,9 +138,18 @@ async function exportScene(dialog: Locator, name: SceneName, activate: Activate)
   await panel.getByLabel("장면 파일 이름", { exact: true }).fill(name);
   const save = panel.getByRole("button", { name: "현재 표시 장면 GLB 저장", exact: true });
   await expect(save).toBeEnabled({ timeout: PREPARE });
-  const [file] = await Promise.all([dialog.page().waitForEvent("download", { timeout: PREPARE }), activate(save)]);
+  const [file] = await Promise.all([
+    dialog.page().waitForEvent("download", { timeout: PREPARE }),
+    (async () => {
+      await activate(save);
+      const response = panel.getByRole("status").or(panel.getByRole("alert"));
+      await expect(response).toBeVisible({ timeout: PREPARE });
+      const message = await response.innerText();
+      expect(await response.getAttribute("role"), message).toBe("status");
+      expect(message).toContain(name + ".glb");
+    })(),
+  ]);
   const checked = await checkSceneGlb(file, name);
-  await expect(panel.getByRole("status")).toContainText(name + ".glb");
   await activate(dialog.getByRole("button", { name: "공간 모델러 접기", exact: true }));
   await expect(panel).toBeHidden();
   return checked;
