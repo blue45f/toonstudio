@@ -26,6 +26,7 @@ import {
 } from "./wasm64-fast-kernels-ext-loader";
 import { notifyFastKernelsRawExportsDisposed } from "./wasm64-cached-runtime-slots";
 import {
+  createInkwashFluidWasmSession,
   getInkwashWasmRuntimeStats,
 } from "./studio-inkwash-fluid-wasm-bridge";
 
@@ -189,12 +190,17 @@ describe("studio-inkwash-fluid-wasm-bridge (persistent arena + SIMD128)", () => 
       expect(hugeAuto.backend).toBe("js");
       expect(hugeAuto.wasmSession).toBeNull();
       expect(getInkwashWasmRuntimeStats()?.liveCount).toBe(0);
+      expect(() => createInkwashFluidWasmSession(2049, 2049, label)).toThrow(RangeError);
+      expect(() => createInkwashFluidWasmSession(-1, 16, label)).toThrow(RangeError);
+      expect(getInkwashWasmRuntimeStats()?.liveCount).toBe(0);
 
       // Refuses oversized resize past STUDIO_INKWASH_WASM_MAX_CELLS while keeping handle healthy.
       const resizable = createStudioInkwashFluidSession({ width: 16, height: 16, backend: label });
       depositStudioInkwashFluidStamp(resizable, { x: 8.5, y: 8.5, radius: 1.5, pigment: [0.6, 0.3, 0.1], wetness: 0.85, velocity: [0, 0] });
       const beforeShift = readStudioInkwashFluidCell(resizable, 8, 8)!;
       expect(resizeStudioInkwashFluidSession(resizable, 2049, 2049, 0, 0)).toBeNull();
+      expect(resizable.fluid.width).toBe(16);
+      expect(() => resizable.wasmSession!.resize(2049, 2049, 0, 0)).toThrow(RangeError);
       expect(resizable.fluid.width).toBe(16);
       // Negative-offset resize preserves shifted cell values and updates wrapper dimensions atomically.
       const shifted = resizeStudioInkwashFluidSession(resizable, 24, 24, -3, -2)!;
@@ -209,6 +215,9 @@ describe("studio-inkwash-fluid-wasm-bridge (persistent arena + SIMD128)", () => 
       // Zero/invalid dirty RGBA dims are safely guarded.
       expect(shifted.wasmSession!.readDirtyRgba(0, 0, 0, 8, { r: 1, g: 1, b: 1 }, 1.9, { r: 0, g: 0, b: 0 }, 0.02, 0.6).byteLength).toBe(0);
       expect(() => shifted.wasmSession!.readDirtyRgba(0, 0, -1, 8, { r: 1, g: 1, b: 1 }, 1.9, { r: 0, g: 0, b: 0 }, 0.02, 0.6)).toThrow(RangeError);
+      const retained = getInkwashWasmRuntimeStats()?.allocatedBytes;
+      expect(() => shifted.wasmSession!.readDirtyRgba(0, 0, 2049, 2049, { r: 1, g: 1, b: 1 }, 1.9, { r: 0, g: 0, b: 0 }, 0.02, 0.6)).toThrow(RangeError);
+      expect(getInkwashWasmRuntimeStats()?.allocatedBytes).toBe(retained);
       disposeStudioInkwashFluidSession(shifted);
       expect(getInkwashWasmRuntimeStats()?.liveCount).toBe(0);
 

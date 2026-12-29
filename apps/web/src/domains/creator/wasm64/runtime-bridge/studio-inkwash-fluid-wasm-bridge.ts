@@ -19,6 +19,12 @@ export type StudioInkwashFluidBackendPreference = "auto" | StudioInkwashFluidBac
 
 /** Per-session cell cap (~234 MiB resident for 2048²) checked during pre-creation probe. */
 export const STUDIO_INKWASH_WASM_MAX_CELLS = 2_048 * 2_048;
+const STUDIO_INKWASH_WASM_MAX_DIMENSION = 4_096;
+function withinWasmFieldBudget(width: number, height: number): boolean {
+  return Number.isSafeInteger(width) && Number.isSafeInteger(height) && width > 0 && height > 0
+    && width <= STUDIO_INKWASH_WASM_MAX_DIMENSION && height <= STUDIO_INKWASH_WASM_MAX_DIMENSION
+    && width * height <= STUDIO_INKWASH_WASM_MAX_CELLS;
+}
 
 const STEP_FLAG_FIXING = 1 << 0;
 const STEP_FLAG_TRANSPORT = 1 << 1;
@@ -190,12 +196,13 @@ export function createInkwashFluidWasmSession(
   initialHeight: number,
   preference: StudioInkwashFluidBackendPreference = "auto",
 ): InkwashFluidWasmSession | null {
+  if (preference === "js") return null;
+  if (!withinWasmFieldBudget(initialWidth, initialHeight)) {
+    if (preference === "auto") return null;
+    throw new RangeError(`InkWash WASM 세션이 안전한 필드 크기를 초과했어요 (${initialWidth}×${initialHeight}).`);
+  }
   const resolved = resolveRawExports(preference);
   if (!resolved) return null;
-  const cells = initialWidth * initialHeight;
-  if (preference === "auto" && (!Number.isSafeInteger(cells) || cells <= 0 || cells > STUDIO_INKWASH_WASM_MAX_CELLS)) {
-    return null;
-  }
   const { raw, backend, memory64Active } = resolved;
   const ptrArg = (p: number): number | bigint => (memory64Active ? BigInt(p) : p >>> 0);
   const sizeArg = (n: number): number | bigint => (memory64Active ? BigInt(n) : n >>> 0);
@@ -349,7 +356,7 @@ export function createInkwashFluidWasmSession(
       }
       if (outW === 0 || outH === 0) return new Uint8ClampedArray(0);
       const byteLen = outW * outH * 4;
-      if (!Number.isSafeInteger(byteLen) || byteLen <= 0) {
+      if (!withinWasmFieldBudget(outW, outH) || !Number.isSafeInteger(byteLen) || byteLen <= 0) {
         throw new RangeError(`InkWash 출력 바이트 크기가 안전 범위를 초과했어요 (${outW}×${outH}).`);
       }
       const dstPtr = ensureOutRgba(byteLen);
@@ -364,6 +371,7 @@ export function createInkwashFluidWasmSession(
     },
     resize(newWidth, newHeight, offsetX, offsetY) {
       ensureAlive();
+      if (!withinWasmFieldBudget(newWidth, newHeight)) throw new RangeError("InkWash WASM 크기 변경이 필드 한도를 초과했어요.");
       const rc = Number(raw.wasm_inkwash_session_resize(
         handle, newWidth >>> 0, newHeight >>> 0, Math.round(offsetX), Math.round(offsetY),
       ));
