@@ -22,7 +22,18 @@ export interface SaveReverseWorldviewReportResult {
   readonly persistedToStorage: boolean;
 }
 
-const memoryReportCache = new Map<string, ReverseWorldviewReport>();
+interface CachedReportEntry {
+  readonly report: ReverseWorldviewReport;
+  readonly storageRaw: string | null;
+}
+
+type RawStorageRead =
+  | { readonly readable: true; readonly value: string | null }
+  | { readonly readable: false };
+
+const memoryReportCache = new Map<string, CachedReportEntry>();
+// 같은 clear 이벤트를 받는 여러 구독자가 앞선 구독자의 캐시 삭제에 영향을 받지 않게 한다.
+const clearedScopesByEvent = new WeakMap<Event, readonly string[]>();
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
@@ -92,46 +103,85 @@ function dispatchReportUpdated(detail: ReverseWorldviewReportUpdatedDetail): voi
   ));
 }
 
+function readRawFromStorage(scope: string): RawStorageRead {
+  const storage = resolveBrowserStorage();
+  if (!storage) return { readable: false };
+  try {
+    return { readable: true, value: storage.getItem(reverseReportStorageKey(scope)) };
+  } catch (error) {
+    void error;
+    return { readable: false };
+  }
+}
+
 export function saveReverseWorldviewReport(
   report: ReverseWorldviewReport,
   scopeKey?: string | null,
 ): SaveReverseWorldviewReportResult {
   const scope = normalizeReverseReportScopeKey(scopeKey);
-  memoryReportCache.set(scope, report);
-  memoryReportCache.set(REVERSE_WORLDVIEW_DEFAULT_SCOPE, report);
+  const targetScopes = scope === REVERSE_WORLDVIEW_DEFAULT_SCOPE
+    ? [scope]
+    : [scope, REVERSE_WORLDVIEW_DEFAULT_SCOPE];
 
-  let persistedToStorage = false;
+  let persistedCount = 0;
+  let serialized: string | null = null;
   const storage = resolveBrowserStorage();
   if (storage) {
     try {
-      const serialized = JSON.stringify(report);
-      storage.setItem(reverseReportStorageKey(scope), serialized);
-      if (scope !== REVERSE_WORLDVIEW_DEFAULT_SCOPE) {
-        storage.setItem(reverseReportStorageKey(REVERSE_WORLDVIEW_DEFAULT_SCOPE), serialized);
+      serialized = JSON.stringify(report);
+      for (const targetScope of targetScopes) {
+        storage.setItem(reverseReportStorageKey(targetScope), serialized);
+        persistedCount += 1;
       }
-      persistedToStorage = true;
     } catch (error) {
       void error;
-      persistedToStorage = false;
     }
   }
 
+  for (let i = 0; i < targetScopes.length; i += 1) {
+    const targetScope = targetScopes[i]!;
+    if (i < persistedCount && serialized !== null) {
+      memoryReportCache.set(targetScope, { report, storageRaw: serialized });
+    } else {
+      const snapshot = readRawFromStorage(targetScope);
+      memoryReportCache.set(targetScope, {
+        report,
+        storageRaw: snapshot.readable ? snapshot.value : null,
+      });
+    }
+  }
+
+  const persistedToStorage = persistedCount === targetScopes.length;
   dispatchReportUpdated({ scopeKey: scope, report });
   return { scopeKey: scope, persistedToStorage };
 }
 
 function readReportFromStorage(scope: string): ReverseWorldviewReport | null {
-  const storage = resolveBrowserStorage();
-  if (!storage) return null;
+  const cached = memoryReportCache.get(scope);
+  const rawRead = readRawFromStorage(scope);
+  if (!rawRead.readable) return cached?.report ?? null;
+
+  // 저장 실패 시 스냅샷(raw)과 localStorage 원문이 같으면 메모리 폴백을 유지하고,
+  // 다른 탭에서 저장·삭제되어 원문이 바뀌면 즉시 localStorage 기준으로 캐시를 갱신한다.
+  if (cached && rawRead.value === cached.storageRaw) {
+    return cached.report;
+  }
+  if (!rawRead.value) {
+    memoryReportCache.delete(scope);
+    return null;
+  }
   try {
-    const raw = storage.getItem(reverseReportStorageKey(scope));
-    if (!raw) return null;
-    const parsed: unknown = JSON.parse(raw);
+    const parsed: unknown = JSON.parse(rawRead.value);
     const report = unwrapStoredReport(parsed);
-    if (report) memoryReportCache.set(scope, report);
-    return report;
+    if (report) {
+      memoryReportCache.set(scope, { report, storageRaw: rawRead.value });
+      return report;
+    }
+    memoryReportCache.delete(scope);
+    return null;
   } catch (error) {
     void error;
+    memoryReportCache.delete(scope);
     return null;
   }
 }
@@ -141,15 +191,10 @@ export function loadReverseWorldviewReport(
   options: { readonly fallbackToDefault?: boolean } = {},
 ): ReverseWorldviewReport | null {
   const scope = normalizeReverseReportScopeKey(scopeKey);
-  const cached = memoryReportCache.get(scope);
-  if (cached) return cached;
-
-  const fromStorage = readReportFromStorage(scope);
-  if (fromStorage) return fromStorage;
+  const scoped = readReportFromStorage(scope);
+  if (scoped) return scoped;
 
   if (options.fallbackToDefault && scope !== REVERSE_WORLDVIEW_DEFAULT_SCOPE) {
-    const defaultCached = memoryReportCache.get(REVERSE_WORLDVIEW_DEFAULT_SCOPE);
-    if (defaultCached) return defaultCached;
     return readReportFromStorage(REVERSE_WORLDVIEW_DEFAULT_SCOPE);
   }
   return null;
@@ -219,23 +264,23 @@ export function subscribeReverseWorldviewReport(
 
   const handleStorage = (event: Event) => {
     const storageEvent = event as StorageEvent;
-    if (!storageEvent.key || !storageEvent.key.startsWith(REVERSE_WORLDVIEW_REPORT_STORAGE_PREFIX)) return;
-    const changedScope = storageEvent.key.slice(REVERSE_WORLDVIEW_REPORT_STORAGE_PREFIX.length);
-    if (filterScope && changedScope !== filterScope) return;
-    if (!storageEvent.newValue) {
-      memoryReportCache.delete(changedScope);
-      listener({ scopeKey: changedScope, report: null });
+    if (storageEvent.storageArea && storageEvent.storageArea !== resolveBrowserStorage()) return;
+    if (storageEvent.key === null) {
+      let scopes = clearedScopesByEvent.get(event);
+      if (!scopes) {
+        scopes = [...new Set([REVERSE_WORLDVIEW_DEFAULT_SCOPE, ...memoryReportCache.keys()])];
+        clearedScopesByEvent.set(event, scopes);
+      }
+      for (const scope of filterScope ? [filterScope] : scopes) {
+        listener({ scopeKey: scope, report: readReportFromStorage(scope) });
+      }
       return;
     }
-    try {
-      const parsed = unwrapStoredReport(JSON.parse(storageEvent.newValue));
-      if (parsed) {
-        memoryReportCache.set(changedScope, parsed);
-        listener({ scopeKey: changedScope, report: parsed });
-      }
-    } catch (error) {
-      void error;
-    }
+    if (!storageEvent.key.startsWith(REVERSE_WORLDVIEW_REPORT_STORAGE_PREFIX)) return;
+    const changedScope = storageEvent.key.slice(REVERSE_WORLDVIEW_REPORT_STORAGE_PREFIX.length);
+    if (filterScope && changedScope !== filterScope) return;
+    // 지연된 이벤트의 newValue 대신 실제 원문으로 읽어 최신 저장과 실패 폴백을 보호한다.
+    listener({ scopeKey: changedScope, report: readReportFromStorage(changedScope) });
   };
 
   target.addEventListener(REVERSE_WORLDVIEW_REPORT_UPDATED_EVENT, handleCustom);
