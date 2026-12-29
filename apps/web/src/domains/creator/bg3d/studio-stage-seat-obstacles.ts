@@ -45,7 +45,8 @@ type TransformCurrent = (model: StudioStageModel, group: Object3D) => boolean;
 
 /** 의자 추가와 이동에서 같은 등록 가구의 회전·높이·실제 인스턴스 경계를 쓴다. */
 export function readStageSeatObstacles(
-  h: FurnitureHost, models: readonly StudioStageModel[], current: TransformCurrent, movingSeatId?: string,
+  h: FurnitureHost, models: readonly StudioStageModel[], current: TransformCurrent,
+  movingSeatId?: string, excludedSeatIds?: ReadonlySet<string>,
 ) {
   const visible = models.filter(model => {
     if (model.visible === false || model.handGrip || h.effectivelyVisibleLayerIds?.has(model.id) === false) return false;
@@ -64,7 +65,7 @@ export function readStageSeatObstacles(
     if (!contentHash) continue;
     const fixture = stageCafeFixtureKind(contentHash);
     // 동행 의자와 기존 좌판·찻상의 접촉은 이동 전용 판정에서 이미 확인한다.
-    if (movingSeatId !== undefined && (fixture || model.id === movingSeatId)) continue;
+    if (movingSeatId !== undefined && (fixture || model.id === movingSeatId || excludedSeatIds?.has(model.id))) continue;
     if (!fixture && !furniture.has(contentHash) && !stageTabletop(contentHash)) continue;
     const group = h.primitiveObjectsRef?.current.get(model.id);
     if (h.readyCloneIds?.has(model.id) === false || h.failedCloneIds?.has(model.id)) return null;
@@ -107,9 +108,9 @@ export function createStageSeatMoveCheck(
   h: FurnitureHost, models: readonly StudioStageModel[], current: TransformCurrent, body: Object3D,
   seat: StageCafeFixture & { readonly id: string },
 ) {
-  let check: ((step: Step) => boolean) | undefined;
-  function measure() {
-    const layout = readStageSeatObstacles(h, models, current, seat.id);
+  let cache: { key: string; check: (step: Step) => boolean } | undefined;
+  function measure(excludedSeatIds?: ReadonlySet<string>) {
+    const layout = readStageSeatObstacles(h, models, current, seat.id, excludedSeatIds);
     if (!layout) return () => true;
     const radius = stageFixtureRadius(seat);
     const obstacles = layout.obstacles.filter(({ bounds: { min, max } }) =>
@@ -146,5 +147,9 @@ export function createStageSeatMoveCheck(
     });
     return (step: Step) => checks.some(blocks => blocks(step));
   }
-  return (step: Step) => (check ??= measure())(step);
+  return (step: Step, excludedSeatIds?: ReadonlySet<string>) => {
+    const key = excludedSeatIds?.size ? JSON.stringify([...excludedSeatIds].sort()) : "";
+    if (!cache || cache.key !== key) cache = { key, check: measure(excludedSeatIds) };
+    return cache.check(step);
+  };
 }

@@ -94,11 +94,15 @@ export function stageDialogueSeating(host: Host, cast: Cast, models: readonly St
       const to = shiftStageSeat(chair.fixture, dx, rise, dz);
       if (!stageSeatIsLevel(to, rooms)) return null;
       destinations.set(chair.id, to);
-      moves.push({ chair, to });
+      moves.push({ chair, to, step: angle === 0 ? { x: dx, y: rise, z: dz } : null });
     }
     // 상대가 비운 의자 자리는 쓸 수 있다. 최종 위치가 겹치면 두 사람 모두 그대로 둔다.
-    for (const { chair, to } of moves) {
+    const movingSeatIds = destinations.size > 1 ? new Set(destinations.keys()) : undefined;
+    for (const { chair, to, step } of moves) {
       if (chair.others.some(item => blockedStageSeatMove(chair.fixture, to, destinations.get(item.id) ?? item))) return null;
+      // 등받이 의자는 회전 요청이 위에서 차단되므로 현재 몸·의상 경계를 평행이동해도 정확하다.
+      // 동시 이동하는 동행 의자들은 정적 장애물 검사에서 제외하고 위 destinations 검사로 최종 위치를 확인한다.
+      if ("base" in chair.fixture && step && chair.blocksMove(step, movingSeatIds)) return null;
     }
     return result.concat(chairs);
   }
