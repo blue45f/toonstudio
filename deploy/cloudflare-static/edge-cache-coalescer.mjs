@@ -33,11 +33,13 @@ const STORED_AT_HEADER = "x-toonstudio-cache-stored-at";
 const FRESH_UNTIL_HEADER = "x-toonstudio-cache-fresh-until";
 const STALE_UNTIL_HEADER = "x-toonstudio-cache-stale-until";
 const STALE_IF_ERROR_UNTIL_HEADER = "x-toonstudio-cache-stale-if-error-until";
+const ORIGINAL_VARY_HEADER = "x-toonstudio-cache-original-vary";
 const INTERNAL_HEADERS = Object.freeze([
   STORED_AT_HEADER,
   FRESH_UNTIL_HEADER,
   STALE_UNTIL_HEADER,
   STALE_IF_ERROR_UNTIL_HEADER,
+  ORIGINAL_VARY_HEADER,
 ]);
 const STALE_IF_ERROR_STATUSES = Object.freeze(new Set([429, 500, 502, 503, 504]));
 const INTERNAL_ACCEPT_VARIANT_PARAM = "__ts_edge_accept_variant";
@@ -168,6 +170,17 @@ function stripInternalHeaders(headers) {
   for (const name of INTERNAL_HEADERS) headers.delete(name);
 }
 
+function normalizeStoredEdgeCacheVary(varyRaw) {
+  if (!varyRaw) return null;
+  let hasAcceptEncoding = false;
+  for (const part of varyRaw.split(",")) {
+    const token = part.trim().toLowerCase();
+    if (token === "*") return "*";
+    if (token === "accept-encoding") hasAcceptEncoding = true;
+  }
+  return hasAcceptEncoding ? "Accept-Encoding" : null;
+}
+
 function cloneSnapshot(meta) {
   const headers = new Headers(meta.headers);
   // 사전 압축(.br) 스냅샷을 복원할 때도 encodeBody: "manual"을 유지해야 Workers가 이미 압축된
@@ -287,6 +300,13 @@ function buildStoredCacheEntry(snapshot, classification, storedAtMs) {
   const staleIfErrorUntilMs = storedAtMs + retentionWindowSeconds * 1000;
   const headers = new Headers(snapshot.headers);
   stripInternalHeaders(headers);
+  const originalVary = headers.get("vary");
+  if (originalVary !== null) {
+    if (originalVary.trim() !== "") headers.set(ORIGINAL_VARY_HEADER, originalVary);
+    const normalizedVary = normalizeStoredEdgeCacheVary(originalVary);
+    if (normalizedVary !== null) headers.set("vary", normalizedVary);
+    else headers.delete("vary");
+  }
   headers.set(
     "cache-control",
     buildPublicCacheControl(
@@ -307,8 +327,15 @@ function buildStoredCacheEntry(snapshot, classification, storedAtMs) {
   });
 }
 
-function buildClientResponse(source, { method, lane, cacheStatus, clientCacheControl, ageSeconds, edgeFallback }) {
+function buildClientResponse(
+  source,
+  { method, lane, cacheStatus, clientCacheControl, ageSeconds, edgeFallback, restoreVaryFromCache = false },
+) {
   const headers = new Headers(source.headers);
+  if (restoreVaryFromCache) {
+    const savedVary = headers.get(ORIGINAL_VARY_HEADER);
+    if (savedVary !== null) headers.set("vary", savedVary);
+  }
   stripInternalHeaders(headers);
   if (clientCacheControl) headers.set("cache-control", clientCacheControl);
   if (ageSeconds !== undefined) headers.set("age", String(Math.max(0, ageSeconds)));
@@ -466,7 +493,7 @@ export function createEdgeApiCacheCoalescer(options = {}) {
               return buildClientResponse(fallback.response, {
                 method, lane: classification.lane, cacheStatus: EDGE_CACHE_STATUS.STALE,
                 clientCacheControl: classification.cacheControl, ageSeconds: fallback.ageSeconds,
-                edgeFallback: "stale-if-error",
+                edgeFallback: "stale-if-error", restoreVaryFromCache: true,
               });
             }
           }
@@ -477,7 +504,7 @@ export function createEdgeApiCacheCoalescer(options = {}) {
             return buildClientResponse(fallback.response, {
               method, lane: classification.lane, cacheStatus: EDGE_CACHE_STATUS.STALE,
               clientCacheControl: classification.cacheControl, ageSeconds: fallback.ageSeconds,
-              edgeFallback: "stale-if-error",
+              edgeFallback: "stale-if-error", restoreVaryFromCache: true,
             });
           }
           throw error;
@@ -501,14 +528,14 @@ export function createEdgeApiCacheCoalescer(options = {}) {
       if (currentTime < freshUntil) {
         return buildClientResponse(cached, {
           method, lane: classification.lane, cacheStatus: EDGE_CACHE_STATUS.HIT,
-          clientCacheControl: classification.cacheControl, ageSeconds,
+          clientCacheControl: classification.cacheControl, ageSeconds, restoreVaryFromCache: true,
         });
       }
       if (currentTime < staleUntil) {
         triggerBackgroundRevalidate(request, classification, flightKey, cacheKeyRequest, keyedByAccept, keyedByOrigin, cacheStore, originFetch, ctx);
         return buildClientResponse(cached, {
           method, lane: classification.lane, cacheStatus: EDGE_CACHE_STATUS.STALE,
-          clientCacheControl: classification.cacheControl, ageSeconds,
+          clientCacheControl: classification.cacheControl, ageSeconds, restoreVaryFromCache: true,
         });
       }
       if (currentTime < staleIfErrorUntil) {
@@ -526,7 +553,7 @@ export function createEdgeApiCacheCoalescer(options = {}) {
       return buildClientResponse(backup.response, {
         method, lane: classification.lane, cacheStatus: EDGE_CACHE_STATUS.STALE,
         clientCacheControl: classification.cacheControl, ageSeconds: backup.ageSeconds,
-        edgeFallback: "stale-if-error",
+        edgeFallback: "stale-if-error", restoreVaryFromCache: true,
       });
     };
 
