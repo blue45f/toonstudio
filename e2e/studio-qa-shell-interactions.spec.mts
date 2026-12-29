@@ -46,10 +46,19 @@ for (const summary of ["모든 원고 도구", "All draft tools"]) {
   });
 }
 
+test("다른 분류에서 돌아오면 바로 보이는 전체 명령 검색을 연다", async ({ page }) => {
+  await page.setContent(`<section data-studio-drawing-task-browser="true">
+    <button aria-label="원고 도구 분류로 돌아가기" onclick="this.hidden=true;document.querySelector('[data-studio-more-search-all]').hidden=false">뒤로</button>
+    <button data-studio-more-search-all="true" hidden onclick="document.querySelector('output').textContent='전체 검색 열림'">전체 명령 검색</button>
+    </section><output></output>`);
+  await runStudioClarityAction(page, "search", 3000);
+  await expect(page.locator("output")).toHaveText("전체 검색 열림");
+});
+
 test("다른 작업 분류가 열려 있으면 뒤로 돌아간 뒤 필요한 명령을 고른다", async ({ page }) => {
   await page.setContent(`<section data-studio-drawing-task-browser="true">
     <button aria-label="원고 도구 분류로 돌아가기" onclick="this.hidden=true;document.querySelector('[data-drawing-task-category]').hidden=false">뒤로</button>
-    <button data-drawing-task-category="document" hidden onclick="document.querySelector('[data-studio-clarity-action]').hidden=false">원고와 레이어</button>
+    <button data-drawing-task-category="drawing" hidden onclick="document.querySelector('[data-studio-clarity-action]').hidden=false">그리기 도구</button>
     <button data-studio-clarity-action="layers" hidden onclick="document.querySelector('output').textContent='레이어 열림'">레이어·속성 보기</button>
     </section><output></output>`);
   await runStudioClarityAction(page, "layers");
@@ -115,7 +124,7 @@ test("닫힌 레이어 패널을 실제 더보기로 열고 이미 열린 탭을
   await page.setContent(`<summary data-studio-clarity-more-trigger="true"
     onclick="document.querySelector('[data-studio-drawing-task-browser]').hidden=false">더보기</summary>
     <section data-studio-drawing-task-browser="true" hidden>
-      <button data-drawing-task-category="document" onclick="document.querySelector('[data-studio-clarity-action]').hidden=false">원고와 레이어</button>
+      <button data-drawing-task-category="drawing" onclick="document.querySelector('[data-studio-clarity-action]').hidden=false">그리기 도구</button>
       <button data-studio-clarity-action="layers" hidden onclick="document.querySelector('aside').hidden=false;this.closest('section').hidden=true">레이어·속성 보기</button>
     </section>
     <aside data-testid="studio-inspector-navigator" hidden><button data-studio-inspector-primary-tab="layers"

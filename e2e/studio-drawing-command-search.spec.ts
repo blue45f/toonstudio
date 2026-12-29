@@ -16,7 +16,7 @@ test.describe("터치 휴대폰", () => {
     await tools.getByText("모든 원고 도구", { exact: true }).tap();
     const categories = tools.getByRole("navigation", { name: "원고 도구 목적 고르기" });
     await expect(categories.getByRole("button")).toHaveCount(4);
-    await expect(categories.locator('svg[data-studio-tool-diagram]')).toHaveCount(4);
+    await expect(categories.locator("[data-studio-tool-diagram] [data-studio-tool-art] > svg")).toHaveCount(4);
     await expect(categories.locator("img")).toHaveCount(0);
     const geometry = await categories.getByRole("button").evaluateAll(buttons => buttons.map(item => {
       const { x, width, height } = item.getBoundingClientRect();

@@ -1786,7 +1786,8 @@ async function walkMobile(
 
   try {
     await gotoStudio(page, baseUrl);
-    const launcher = await visibleStudioControl(page.locator('[data-studio-clarity-more-trigger="true"]'), "모바일 더보기");
+    const launcher = await visibleStudioControl(page.locator('[data-studio-mobile-editing-dock="true"]')
+      .getByRole("button", { name: "레이어 열기", exact: true }), "모바일 레이어");
     const launcherInitiallyVisible = await launcher.evaluate((element) => {
       const bounds = element.getBoundingClientRect();
       const hit = document.elementFromPoint(bounds.left + bounds.width / 2, bounds.top + bounds.height / 2);
@@ -1794,16 +1795,16 @@ async function walkMobile(
         && bounds.left >= -0.5 && bounds.right <= window.innerWidth + 0.5
         && (hit === element || element.contains(hit));
     });
-    await runStudioClarityAction(page, "layers");
+    await launcher.tap();
     const sheet = page.locator(PANEL);
     const opened = await sheet.waitFor({ state: "visible", timeout: 10_000 }).then(() => true).catch(() => false);
     record(rows, {
       control: "모바일 작업 패널 열기",
       state: "360px · 기본 그리기",
-      path: "더보기 → 원고와 레이어 → 레이어·속성 보기 (3 스텝)",
+      path: "하단 레이어 열기 (한 번)",
       verdict: launcherInitiallyVisible && opened ? "reachable" : "blocked",
-      effect: `더보기 초기 가시·히트 가능=${launcherInitiallyVisible}; 인스펙터 시트 표시=${opened}`,
-      defect: !launcherInitiallyVisible ? "더보기 진입이 화면 밖이거나 44px 히트 영역을 확보하지 못함"
+      effect: `레이어 버튼 노출과 터치 가능 여부 ${launcherInitiallyVisible}, 작업 패널 표시 ${opened}`,
+      defect: !launcherInitiallyVisible ? "레이어 버튼이 화면 밖이거나 44px 터치 영역을 확보하지 못함"
         : !opened ? "레이어·속성 명령 뒤 인스펙터가 열리지 않음" : undefined,
     });
     if (!opened) return;

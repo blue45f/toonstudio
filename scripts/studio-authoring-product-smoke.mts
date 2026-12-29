@@ -165,9 +165,9 @@ try {
             await page.getByRole("button", { name: "레이어", exact: true }).click();
             attempted.push("레이어");
           } else {
-            await page.locator('[data-studio-clarity-more-trigger="true"]').filter({ visible: true }).click();
-            await page.getByRole("button", { name: "레이어·속성 보기", exact: true }).click();
-            attempted.push("더보기 → 레이어·속성 보기");
+            await page.locator('[data-studio-mobile-editing-dock="true"]')
+              .getByRole("button", { name: "레이어 열기", exact: true }).click();
+            attempted.push("하단 레이어 열기");
           }
           await page.locator('[data-studio-inspector-primary-tab="document"]').filter({ visible: true }).click();
           await page.getByRole("tablist", { name: "페이지 설정", exact: true }).getByRole("tab", { name: "페이지", exact: true }).click();

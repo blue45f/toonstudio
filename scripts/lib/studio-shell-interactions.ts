@@ -71,8 +71,9 @@ export async function inspectStudioMobileWorkspaceMenuDormancy(page: Page) {
 }
 
 const CLARITY_ACTION_CATEGORIES: Readonly<Record<string, string>> = {
-  pages: "document", layers: "document", assets: "document",
-  brush: "drawing", character3d: "drawing", all: "drawing", search: "drawing",
+  pages: "document", preview: "document", history: "document",
+  layers: "drawing", character3d: "drawing", all: "drawing", expanded: "drawing", search: "drawing",
+  brush: "drawing", assets: "drawing", cut: "drawing", bubble: "drawing", shape: "drawing", fill: "drawing",
   export: "output", team: "output",
   windows: "workspace", view: "workspace", help: "workspace", device: "workspace", status: "workspace",
 };
@@ -105,7 +106,9 @@ export async function runStudioClarityAction(page: Page, actionId: string, timeo
     else await target.click({ timeout });
   };
   remaining();
-  const action = page.locator(`[data-studio-clarity-action="${actionId}"]`);
+  const action = page.locator(actionId === "search"
+    ? '[data-studio-clarity-action="search"], [data-studio-more-search-all="true"]'
+    : `[data-studio-clarity-action="${actionId}"]`);
   if (await action.filter({ visible: true }).count() === 0) {
     const taskBrowser = page.locator('[data-studio-drawing-task-browser="true"]').filter({ visible: true });
     if (await taskBrowser.count() === 0) {
@@ -134,7 +137,9 @@ export async function runStudioClarityAction(page: Page, actionId: string, timeo
           await click(await visibleStudioControl(page.getByRole("button", { name: /^(원고 도구 분류로 돌아가기|Back to draft tool categories)$/u }), "원고 도구 분류 복귀", remaining()));
         }
       }
-      await click(await visibleStudioControl(category, `Studio 작업 분류 ${categoryId}`, remaining()));
+      if (await action.filter({ visible: true }).count() === 0) {
+        await click(await visibleStudioControl(category, `Studio 작업 분류 ${categoryId}`, remaining()));
+      }
     }
   }
   await click(await visibleStudioControl(action, `Studio 명령 ${actionId}`, remaining()));
