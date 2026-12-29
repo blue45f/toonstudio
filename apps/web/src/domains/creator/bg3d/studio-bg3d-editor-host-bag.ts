@@ -360,7 +360,7 @@ export type StudioBg3dEditorHostBag = StudioBg3dEditorPropFields & Omit<StudioBg
   sceneRecoveryError: string | null; setSceneRecoveryError: StateSetter<string | null>;
   failedCloneIds: Set<string>; setFailedCloneIds: StateSetter<Set<string>>;
   readyCloneIds: Set<string>; setReadyCloneIds: StateSetter<Set<string>>;
-  unbatchableModelIds: Set<string>; setUnbatchableModelIds: StateSetter<Set<string>>;
+  excludedBatchKeys: Set<string>; setExcludedBatchKeys: StateSetter<Set<string>>;
   captureRef: MutableRefObject<CaptureState>; modalDialogRef: RefObject<HTMLDivElement | null>; modalRootRef: RefObject<HTMLElement | null>;
   viewportApiRef: MutableRefObject<BgViewportApi | null>; pendingInitialCameraRef: MutableRefObject<StudioBg3dCameraSettings | null>;
   readOpeningCamera?: () => StudioBg3dCameraSettings | undefined;

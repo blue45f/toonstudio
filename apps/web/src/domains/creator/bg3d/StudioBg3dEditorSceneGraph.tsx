@@ -1,5 +1,6 @@
 "use no memo";
 import { createRef } from "react";
+import { excludeStudioBg3dBatch } from "./studio-bg3d-three-instancing";
 import type { Group } from "three";
 import type { StudioBg3dEditorHostBag } from "./studio-bg3d-editor-host-bag";
 import { gizmoDragSpaceIds, sceneObjectPreviewRestoreRef } from "./studio-bg3d-scene-object-preview";
@@ -74,7 +75,7 @@ export function bindStudioBg3dEditorSceneGraph(h: StudioBg3dEditorHostBag) {
     StudioBg3dSharedCharacterSceneContent, primitiveGeometryPool, updateSharedCharacterStatusWithCaptureFence,
     primitives, selectedIds, setSelectedIds, transformMode, lineArtPreview, setIsTransforming,
     isCapturing, setError, setActivePanelTab, scaleGuideVisible, measurementActive, snapSettings,
-    surfaceSnapArmed, customModels, placementSession, setUnbatchableModelIds, sceneBaseDocument, skyPresetId,
+    surfaceSnapArmed, customModels, placementSession, setExcludedBatchKeys, sceneBaseDocument, skyPresetId,
     transparentInsert, viewportBoxSize, primitiveObjectsRef, dragInitialSelectedTransformsRef,
     dragInitialFirstTransformRef, modelRootCacheRef, physicsRuntimeSourceRef, deviceQuality,
     physicsInteractionLocked, commitImmediateHistoryTransition, applyMultiSelectDelta,
@@ -344,8 +345,8 @@ export function bindStudioBg3dEditorSceneGraph(h: StudioBg3dEditorHostBag) {
             measurementActive ? handleMeasurementSurfacePreview : undefined
           }
           onCloneStatus={updateModelCloneStatuses}
-          onUnavailable={() => {
-            setUnbatchableModelIds((current: Set<string>) => new Set(current).add(batch.modelId));
+          onUnavailable={problem => {
+            setExcludedBatchKeys(current => excludeStudioBg3dBatch(current, batch.sourceRoot, problem));
           }}
         />
       ))}

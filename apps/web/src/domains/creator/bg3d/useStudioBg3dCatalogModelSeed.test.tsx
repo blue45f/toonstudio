@@ -4,16 +4,24 @@ import { join } from "node:path";
 
 import { act, cleanup, renderHook, waitFor } from "@testing-library/react";
 import { StrictMode } from "react";
+import { BoxGeometry, Mesh } from "three";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { createBgCustomModelInstance } from "../workspace/background-3d-model";
 import { findStudioObjectInsertItem, planStudioObjectInsertPlacement } from "../workspace/object-insert-catalog";
 import {
   parseStudioObjectInsertDragPayload, resolveStudioBg3dObjectSeed, resolveStudioObjectInsertOpenSeed,
   serializeStudioObjectInsertDragPayload,
 } from "../studio-object-insert-drag";
-import { useStudioBg3dCatalogModelSeed } from "./useStudioBg3dCatalogModelSeed";
-
+import { applyOrDeferStudioBg3dHistoryCamera } from "./studio-bg3d-camera-history-transition";
 import type { StudioBg3dModelImportActions } from "./studio-bg3d-editor-model-import-actions";
+import { createStudioBg3dCacheTestEntry, createStudioBg3dCacheTestRecord } from "./studio-bg3d-model-cache.test-fixture";
+import type { StudioBg3dOpeningCameraHost } from "./studio-bg3d-opening-camera";
+import { DEFAULT_STUDIO_BG3D_SCENE_DOCUMENT as defaults } from "./studio-bg3d-scene-document";
+import { createStudioBg3dTrackedViewportApi } from "./studio-bg3d-viewport-mutation";
+import { captureStageCatalogPropCamera } from "./studio-stage-catalog-prop-placement";
+import { findStageCatalogProp } from "./studio-stage-prop-search";
+import { useStudioBg3dCatalogModelSeed } from "./useStudioBg3dCatalogModelSeed";
 
 import { useI18n } from "@/shared/lib/i18n";
 
@@ -26,6 +34,23 @@ function controls() {
     placeBundledEnvironment: vi.fn(async () => true),
     consume: vi.fn(), setError: vi.fn(), sessionKey: "page-a", ready: true,
   };
+}
+
+function openDeskBeforeControls(restored = false) {
+  const options = controls();
+  const host: StudioBg3dOpeningCameraHost = {
+    operation: restored ? "update" : "insert", modalAssetSessionRef: { current: { epoch: 1 } },
+    viewportApiRef: { current: null }, pendingInitialCameraRef: { current: defaults.camera },
+    physicsRuntimeSourceRef: { current: { revision: 0, document: defaults, customModels: [], primitives: [] } },
+  };
+  const resumeCatalogPlacementRef: { current: (() => void) | null } = { current: null };
+  const bytes = readFileSync(join(import.meta.dirname, "../../../../public/assets/3d/school_desk.glb"));
+  vi.stubGlobal("fetch", vi.fn(async () => new Response(new Uint8Array(bytes))));
+  const hook = renderHook(({ sourceId }) => useStudioBg3dCatalogModelSeed({
+    ...options, sourceId, stage: { viewportApiRef: host.viewportApiRef }, resumeCatalogPlacementRef,
+    capturePropCamera: () => captureStageCatalogPropCamera(host),
+  }), { initialProps: { sourceId: "blender_school_desk" } });
+  return { ...options, host, resumeCatalogPlacementRef, hook };
 }
 
 function sceneModelSelection(itemId: string) {
@@ -43,6 +68,56 @@ function sceneModelSelection(itemId: string) {
 }
 
 describe("요소 패널 가구 배치", () => {
+  it.each(["기본", "구도 변경", "복원 거절"])("책상 파일을 먼저 받아도 컨트롤 연결 후 한 번만 배치한다 · %s", async mode => {
+    const { host, resumeCatalogPlacementRef, importModelFiles, consume } = openDeskBeforeControls();
+    await waitFor(() => expect(resumeCatalogPlacementRef.current).toEqual(expect.any(Function)));
+    expect(importModelFiles).not.toHaveBeenCalled();
+    expect(consume).not.toHaveBeenCalled();
+    const frame = { view: defaults.camera, viewportAspect: 948 / 722 };
+    const viewport = createStudioBg3dTrackedViewportApi({
+      readView: () => frame.view, readFramingState: () => frame,
+      applyView: () => mode !== "복원 거절", zoomBy: () => true, applyPreset: () => true, focusOn: vi.fn(),
+    });
+    host.viewportApiRef.current = viewport.api;
+    applyOrDeferStudioBg3dHistoryCamera(viewport.api, host.pendingInitialCameraRef, defaults.camera);
+    resumeCatalogPlacementRef.current?.();
+    if (mode === "구도 변경") viewport.markInteraction();
+    await waitFor(() => expect(consume).toHaveBeenCalledOnce());
+    expect(resumeCatalogPlacementRef.current).toBeNull();
+    expect(importModelFiles).toHaveBeenCalledOnce();
+    const fit = importModelFiles.mock.calls[0]?.[5]?.fitArrivingFloorProp;
+    const entry = findStageCatalogProp("original-3d-school-desk");
+    if (!fit || !entry) throw new Error("학교 책상의 첫 구도가 없습니다.");
+    const cached = createStudioBg3dCacheTestEntry({
+      ...createStudioBg3dCacheTestRecord("desk", `sha256:${entry.sha256}`), byteSize: entry.byteLength,
+    });
+    cached.root.add(new Mesh(new BoxGeometry(1.1, 0.76, 0.6)));
+    const fitted = fit(createBgCustomModelInstance("desk", 0), cached, frame);
+    if (mode === "기본") expect(fitted?.fovDegrees).toBe(36);
+    else expect(fitted).toBeNull();
+  });
+
+  it.each(["닫기", "선택 취소"])("컨트롤 연결 전 %s 후에는 내려받은 책상을 배치하지 않는다", async mode => {
+    const { hook, resumeCatalogPlacementRef, importModelFiles, consume, setError } = openDeskBeforeControls();
+    await waitFor(() => expect(resumeCatalogPlacementRef.current).toEqual(expect.any(Function)));
+    const stale = resumeCatalogPlacementRef.current;
+    if (mode === "닫기") hook.unmount();
+    else hook.rerender({ sourceId: "" });
+    expect(resumeCatalogPlacementRef.current).toBeNull();
+    await act(async () => stale?.());
+    expect(importModelFiles).not.toHaveBeenCalled();
+    expect(consume).not.toHaveBeenCalled();
+    expect(setError).not.toHaveBeenCalled();
+  });
+
+  it("기존 원고에는 컨트롤을 기다리거나 구도를 바꾸지 않고 추가한다", async () => {
+    const { resumeCatalogPlacementRef, importModelFiles, consume } = openDeskBeforeControls(true);
+    await waitFor(() => expect(consume).toHaveBeenCalledOnce());
+    expect(resumeCatalogPlacementRef.current).toBeNull();
+    expect(importModelFiles).toHaveBeenCalledOnce();
+    expect(importModelFiles.mock.calls[0]?.[5]).toBeUndefined();
+  });
+
   it("학교 책상 파일을 받기 전에 첫 구도를 기록하고 검증된 소품의 배치 검사와 함께 넘긴다", async () => {
     const options = controls();
     const initial = { position: [1, 1, 1], target: [0, 0, 0], fovDegrees: 36, fitArrivingFloorProp: () => null } as const;
@@ -89,6 +164,7 @@ describe("요소 패널 가구 배치", () => {
 
   it.each([
     ["blender_neon_bench", "neom_bench_prop", "original-3d-neom-bench-prop", "floor", 0],
+    ["blender_arcade_cabinet", "arcade_game_cabinet", "original-3d-arcade-game-cabinet", "floor", 0],
     ["blender_scifi_drone", "scifi_drone_bot", "original-3d-scifi-drone-bot", "free", 1.18],
     ["blender_robot_pet_v8", "refined-v8/robot_pet", "refined-v8-robot-pet", "floor", 0],
     ["blender_hanging_sign_v8", "refined-v8/hanging_sign", "refined-v8-hanging-sign", "free", 1.73],
@@ -109,7 +185,10 @@ describe("요소 패널 가구 배치", () => {
     expect(options.importModelFiles).toHaveBeenCalledExactlyOnceWith(
       [expect.objectContaining({ name: `ToonStudio-${fileId}.glb`, type: "model/gltf-binary", size: bytes.byteLength })],
       { status: "public-domain", licenseName: "CC0-1.0", commercialUse: true, attributionRequired: false },
-      expect.any(AbortSignal), mount, [{ classification: "prop", label, ...(lift && { position: [0, lift, 0] }) }],
+      expect.any(AbortSignal), mount, [{
+        classification: "prop", label, ...(lift && { position: [0, lift, 0] }),
+        ...(sourceId === "blender_arcade_cabinet" && { rotationYRadians: -Math.PI }),
+      }],
       undefined, undefined, expect.any(Function),
     );
     expect(options.placeBundledEnvironment).not.toHaveBeenCalled();

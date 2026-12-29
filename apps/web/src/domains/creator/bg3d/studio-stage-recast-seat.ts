@@ -1,12 +1,14 @@
-import { Group, MathUtils, Quaternion, Vector3, type Object3D } from "three";
+import { Box3, Group, MathUtils, Quaternion, Vector3, type Object3D } from "three";
 
 import { jsonStructuresEqual, MAX_WORLD_COORDINATE } from "../contracts/studio-bg3d-scene-document-primitives";
 import type { BgCustomModelInstance } from "../workspace/background-3d-model";
 import {
   collectStudioBg3dThreeJoints, createStudioBg3dThreePoseController, type StudioBg3dThreeJointDescriptor,
 } from "./studio-background-3d-rig";
+import { measureStudioBg3dModelBounds } from "./studio-bg3d-model-bounds";
 import { cloneStudioBg3dPoseRig, groundBgCustomModelPose } from "./studio-bg3d-pose-grounding";
 import { normalizeStudioBg3dPoseLayer, type StudioBg3dPoseLayer } from "./studio-bg3d-scene-document";
+import { measureStageBackrestSeat, stageBackrestSupportsBody, type StageBackrestChairId } from "./studio-stage-backrest-seat";
 import { stageCafeSeatStatus } from "./studio-stage-cafe-seating";
 import { mirrorStageBodyPose } from "./studio-stage-character-controls";
 import { canRecastStageFace } from "./studio-stage-recast-anchor";
@@ -17,7 +19,7 @@ import { measureStageCafeFixture, type StageCafeFixture, type StageStoolKind } f
 import { findStageWebtoonSkin, measureStageSeatSupport, type StageSeatSupport } from "./studio-stage-seat-support";
 
 type Model = BgCustomModelInstance;
-type Stool = { readonly kind: StageStoolKind; readonly model: Model; readonly root: Object3D };
+type Seat = { readonly kind: StageStoolKind | StageBackrestChairId; readonly model: Model; readonly root: Object3D };
 type Turn = { readonly key: string; readonly axis: Vector3; readonly base: Quaternion };
 
 const seated = STUDIO_STAGE_ACTING_POSE_PRESETS.find(preset => preset.id === "chair-seated");
@@ -133,14 +135,26 @@ function posedSeat(model: Model, root: Object3D) {
     const seat = measureStageSeatSupport(copy);
     return Math.abs(ankles() - level) < 0.005 ? seat : null;
   };
-  return support && { support, measure, reach, joints: controller.joints };
+  return support && { support, measure, reach, joints: controller.joints, frame };
 }
 
-function fixture({ kind, model, root }: Stool): StageCafeFixture | null {
-  // 기울어진 의자는 경계의 최고점이 좌판이 아니다. 부모 좌표도 이 시점에는 알 수 없다.
-  if (root.parent || model.morph?.enabled || model.rotation[0] !== 0 || model.rotation[2] !== 0) return null;
+function worldBounds(frame: Object3D) {
+  const box = measureStudioBg3dModelBounds(frame);
+  return [...box.min, ...box.max].every(Number.isFinite)
+    && box.min.x < box.max.x && box.min.y < box.max.y && box.min.z < box.max.z ? box : null;
+}
+
+function fixture({ kind, model, root }: Seat): StageCafeFixture | Box3 | null {
+  if (root.parent || model.morph?.enabled) return null;
   const frame = placed(model, root.clone());
-  return frame && measureStageCafeFixture(kind, frame);
+  if (!frame) return null;
+  if (model.rotation[0] !== 0 || model.rotation[2] !== 0) {
+    // 기울어진 등받이 의자는 좌판으로 쓰지 않는다. 실제 경계가 두 배역에서 모두 멀 때만 제외한다.
+    if (kind === "linden-stool" || kind === "caster-wheel-bench" || model.billboard || model.linkedSourceId) return null;
+    return worldBounds(frame);
+  }
+  return kind === "linden-stool" || kind === "caster-wheel-bench"
+    ? measureStageCafeFixture(kind, frame) : measureStageBackrestSeat(frame, kind);
 }
 
 type Seated = Exclude<ReturnType<typeof posedSeat>, null | "standing">;
@@ -168,23 +182,43 @@ function alignSeat(before: StageSeatSupport, next: Model, after: Seated, chair: 
       support = measured;
     }
   }
-  const dx = before.center[0] - support.center[0], dz = before.center[2] - support.center[2];
+  let { rotation } = next;
+  if ("base" in chair) {
+    // 같은 자세라도 좌우 허벅지 길이와 골반이 달라 앉는 방향에 작은 편차가 생긴다.
+    const delta = chair.rotationYRadians - support.rotationY;
+    const yaw = Math.atan2(Math.sin(delta), Math.cos(delta));
+    if (Math.abs(yaw) > MathUtils.degToRad(2) || rotation[0] !== 0 || rotation[2] !== 0) return null;
+    rotation = [0, rotation[1] + yaw, 0];
+    after.frame.rotation.set(...rotation);
+    const turned = measureStageSeatSupport(after.frame);
+    if (!turned) return null;
+    support = turned;
+  }
+  const target = "base" in chair ? chair.position : before.center;
+  const dx = target[0] - support.center[0], dz = target[2] - support.center[2];
   const dy = before.floorY - support.floorY;
   // 인물의 이동을 12cm 이내로 묶고, 발밑은 그대로 두며 좌판 오차를 신발 접지 허용치 안으로 제한한다.
   if (Math.hypot(dx, dz) > 0.12 || Math.abs(dy) > 0.12 || Math.abs(height - rise(support)) > 0.008) return null;
   const [x, y, z] = next.position;
   const position: Model["position"] = [x + dx, y + dy, z + dz];
   if (!position.every(v => Number.isFinite(v) && Math.abs(v) <= MAX_WORLD_COORDINATE)) return null;
+  if ("base" in chair) {
+    // 의자와 네 발은 고정한다. 다리 보정과 이동을 모두 반영한 뒤 등판과 옷 사이의 여유를 다시 잰다.
+    after.frame.position.set(...position);
+    const seat = measureStageSeatSupport(after.frame);
+    if (!seat || !stageBackrestSupportsBody(after.frame, seat, chair)) return null;
+    return { model: { ...next, pose, position, rotation }, seat };
+  }
   const center: StageSeatSupport["center"] = [before.center[0], support.center[1] + dy, before.center[2]];
   return { model: { ...next, pose, position }, seat: { ...support, center, floorY: before.floorY } };
 }
 
 /** 이미 앉은 의자를 유지한다. 옆 의자가 새 자세에 맞더라도 원래 좌석을 대신할 수 없다. */
 export function fitStageRecastSeat(
-  actor: Model, next: Model, from: Object3D, to: Object3D, stools: readonly Stool[],
+  actor: Model, next: Model, from: Object3D, to: Object3D, seats: readonly Seat[],
 ): Model | null {
   if (!jsonStructuresEqual(actor.morph, next.morph) || !canRecastStageFace(actor.morph, from, to)) return null;
-  if (!stools.some(({ model }) => model.visible !== false) || !actor.pose?.enabled || actor.pose.weight === 0) return next;
+  if (!seats.some(({ model }) => model.visible !== false) || !actor.pose?.enabled || actor.pose.weight === 0) return next;
   try {
     const before = posedSeat(actor, from);
     if (before === "standing") return next;
@@ -193,15 +227,22 @@ export function fitStageRecastSeat(
     if (!after || after === "standing") return null;
     let own: StageCafeFixture | undefined;
     const others: StageCafeFixture[] = [];
-    for (const stool of stools) {
-      if (stool.model.visible === false) continue;
-      const chair = fixture(stool);
+    const tilted: Box3[] = [];
+    for (const item of seats) {
+      if (item.model.visible === false) continue;
+      const chair = fixture(item);
       if (!chair) return null;
+      if (chair instanceof Box3) {
+        tilted.push(chair);
+        continue;
+      }
       const status = stageCafeSeatStatus(before.support, chair);
       if (status === "occupied") return null;
       if (status === "free") others.push(chair);
       else {
         if (own || Math.abs(before.support.center[1] - chair.position[1] - chair.heightMeters) >= 0.02) return null;
+        if ("base" in chair && (item.model.locked || item.model.linkedSourceId || item.model.billboard
+          || !stageBackrestSupportsBody(before.frame, before.support, chair))) return null;
         own = chair;
       }
     }
@@ -209,6 +250,16 @@ export function fitStageRecastSeat(
     if (!fit || others.some(chair => stageCafeSeatStatus(fit.seat, chair) !== "free")) return null;
     if (own && (stageCafeSeatStatus(fit.seat, own) !== "present"
       || Math.abs(fit.seat.center[1] - own.position[1] - own.heightMeters) >= 0.02)) return null;
+    if (tilted.length) {
+      // 원형 의자의 보정도 반영한 뒤, 두 몸과 옷의 외곽에 좌판 반 폭만큼 여유를 둔다.
+      after.frame.position.set(...fit.model.position);
+      after.frame.rotation.set(...fit.model.rotation);
+      const start = worldBounds(before.frame), end = worldBounds(after.frame);
+      if (!start || !end) return null;
+      const margin = Math.max(before.support.width, before.support.depth, fit.seat.width, fit.seat.depth) / 2;
+      const occupied = start.union(end).expandByScalar(margin);
+      if (tilted.some(box => occupied.intersectsBox(box))) return null;
+    }
     return fit.model;
   } catch {
     // 스킨이나 경계를 읽지 못했을 때는 원래 배역과 가구를 그대로 둔다.

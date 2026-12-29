@@ -1,4 +1,5 @@
 import { useEffect, useEffectEvent, useRef, useState } from "react";
+import { copyStudioBg3dNavigationView, isStillStudioBg3dNavigationView } from "./studio-bg3d-camera-navigation-history";
 import { useStudioBg3dDistanceStyleText } from "./studio-bg3d-distance-style-i18n";
 import { paintStudioBg3dLtPreview } from "./studio-bg3d-lt-style-preview-canvas";
 import type { StudioBg3dLtStylePreviewHost } from "./studio-bg3d-lt-style-preview";
@@ -17,11 +18,11 @@ export function StudioBg3dLtStylePreview({ scene, host, hidden }: {
   const [status, setStatus] = useState<"empty" | "pending" | "ready" | "stale">("empty");
   const [error, setError] = useState("");
   const [size, setSize] = useState("");
-  const readView = useEffectEvent(() => host.readViewKey());
+  const readView = useEffectEvent(() => host.readView());
   const render = useEffectEvent((signal: AbortSignal) => host.render(scene, signal));
   useEffect(() => {
     if (hidden) return;
-    let latestView = readView();
+    let latestView = copyStudioBg3dNavigationView(readView());
     let changedAt = performance.now();
     let manualPending = refresh > consumedRefresh.current;
     consumedRefresh.current = refresh;
@@ -31,22 +32,26 @@ export function StudioBg3dLtStylePreview({ scene, host, hidden }: {
     let active = true;
     const generation = ++sequence.current;
     setStatus((previous) => previous === "empty" ? "empty" : "stale");
-    const tick = () => {
+    // 정지 구도를 기준으로 작은 이동이 누적되는 경우까지 감지한다.
+    const viewChanged = () => {
       const view = readView();
-      if (view !== latestView) {
-        latestView = view; changedAt = performance.now(); needsRender = automatic || manualPending;
-        controller?.abort(); setStatus((previous) => previous === "empty" ? "empty" : "stale");
-      }
+      if (isStillStudioBg3dNavigationView(latestView, view)) return false;
+      latestView = copyStudioBg3dNavigationView(view);
+      changedAt = performance.now(); needsRender = automatic || manualPending;
+      controller?.abort(); setStatus((previous) => previous === "empty" ? "empty" : "stale");
+      return true;
+    };
+    const tick = () => {
+      if (viewChanged()) return;
       if (!needsRender || running || performance.now() - changedAt < 500) return;
       running = true; needsRender = false; controller = new AbortController();
       const request = controller;
-      const requestedView = latestView;
       setError(""); setStatus("pending");
       void render(controller.signal).then((result) => {
-        if (!active || request.signal.aborted || sequence.current !== generation || requestedView !== readView() || !canvas.current) return;
+        if (!active || request.signal.aborted || sequence.current !== generation || viewChanged() || !canvas.current) return;
         paintStudioBg3dLtPreview(canvas.current, result); manualPending = false; setSize(`${result.width} × ${result.height}`); setStatus("ready");
       }).catch((cause: unknown) => {
-        if (!active || sequence.current !== generation || (cause instanceof Error && cause.name === "AbortError")) return;
+        if (!active || request.signal.aborted || sequence.current !== generation || (cause instanceof Error && cause.name === "AbortError")) return;
         setError(cause instanceof Error ? cause.message : String(cause)); setStatus("stale");
       }).finally(() => { running = false; });
     };

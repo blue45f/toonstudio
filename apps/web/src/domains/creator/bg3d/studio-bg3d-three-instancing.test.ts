@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import { describe, expect, it, vi } from "vitest";
 
-import { createStudioBg3dThreeStaticInstanceBatch } from "./studio-bg3d-three-instancing";
+import { createStudioBg3dThreeStaticInstanceBatch, excludeStudioBg3dBatch, isStudioBg3dBatchExcluded } from "./studio-bg3d-three-instancing";
 
 const PLACEMENTS = [
   { id: "a", position: [0, 0, 0], rotation: [0, 0, 0], scale: [1, 1, 1] },
@@ -135,6 +135,47 @@ describe("Studio BG3D Three static instancing", () => {
     if (result.ok) result.dispose();
     geometry.dispose();
     for (const material of materials) material.dispose();
+  });
+
+  it("복제본 하나의 전단만 제외하고 나머지 세 개와 배율을 되돌린 네 개를 다시 묶는다", () => {
+    const part = new THREE.Mesh(new THREE.BoxGeometry(), new THREE.MeshStandardMaterial());
+    const root = new THREE.Group().add(part);
+    part.rotation.z = Math.PI / 4;
+    const fourth = { ...PLACEMENTS[0], id: "d", scale: [2, 1, 1] as const };
+    const failed = createStudioBg3dThreeStaticInstanceBatch(root, [...PLACEMENTS, fourth]);
+    if (failed.ok) throw new Error("전단이 생기는 배율입니다.");
+    const excluded = excludeStudioBg3dBatch(new Set(), root, failed);
+    const eligible = (scale: readonly [number, number, number]) => [...PLACEMENTS, { ...fourth, scale }]
+      .filter(item => !isStudioBg3dBatchExcluded(excluded, root, item.scale));
+    for (const [scale, ids] of [
+      [[2, 1, 1], ["a", "b", "c"]], [[1, 1, 1], ["a", "b", "c", "d"]], [[1, 1, 2], ["a", "b", "c", "d"]],
+    ] as const) {
+      const result = createStudioBg3dThreeStaticInstanceBatch(root, eligible(scale));
+      if (!result.ok) throw new Error("정상 배율을 다시 묶지 못했습니다.");
+      expect(result.instanceIds).toEqual(ids);
+      result.dispose();
+    }
+    expect(isStudioBg3dBatchExcluded(excluded, root.clone(), fourth.scale)).toBe(false);
+    const incompatible = excludeStudioBg3dBatch(excluded, root, { ok: false, code: "transparent-or-custom-material" });
+    expect(isStudioBg3dBatchExcluded(incompatible, root, [1, 1, 1])).toBe(true);
+    part.geometry.dispose();
+    part.material.dispose();
+  });
+
+  it("회전된 하위 메시와 축별 배율이 전단을 만들 때는 인스턴스용 법선 변환을 쓰지 않는다", () => {
+    const part = new THREE.Mesh(new THREE.BoxGeometry(), new THREE.MeshStandardMaterial());
+    const source = new THREE.Group().add(part);
+    part.rotation.z = Math.PI / 4;
+    const placements = [{ ...PLACEMENTS[0], scale: [2, 1, 1] as const }, PLACEMENTS[1]];
+    expect(createStudioBg3dThreeStaticInstanceBatch(source, placements)).toEqual({
+      ok: false, code: "unsupported-renderable", excludedScales: ["2,1,1"],
+    });
+    part.rotation.z = Math.PI / 2;
+    const orthogonal = createStudioBg3dThreeStaticInstanceBatch(source, placements);
+    expect(orthogonal.ok).toBe(true);
+    if (orthogonal.ok) orthogonal.dispose();
+    part.geometry.dispose();
+    part.material.dispose();
   });
 
   it("precomputes each placement matrix once across multi-mesh sources with identical world transforms", () => {

@@ -4,6 +4,7 @@ import { stageBundleFurnitureSpots } from "./studio-stage-bundle-layout";
 import { STAGE_BUNDLE_DIMENSIONS } from "./studio-stage-bundle-metrics";
 import type { StudioStageModel } from "./studio-stage-dialogue-pair";
 import { stageModelTransformCurrent } from "./studio-stage-floor-contact";
+import { readStageInstanceBounds } from "./studio-stage-instanced-framing";
 import { stagePackFile } from "./studio-stage-mcp-asset-packs";
 import { readStageVerticalExtent } from "./studio-stage-model-contact";
 import { createStageModelResolver, stageCatalogEntryForHash } from "./studio-stage-model-identity";
@@ -115,12 +116,22 @@ export function stageTabletopContacts(h: Host, models: readonly StudioStageModel
     const candidates = props.filter(prop => (!other || links.has(prop.model.id))
       && (choices.has(prop.entry.sha256) || table.spots?.[prop.entry.id]));
     if (!candidates.length) continue;
-    const root = currentObject(h, model);
+    // 기준 가구와 변환 대상은 편집용 개체가 있어야 한다. 다른 받침의 중복 접촉만 인스턴스로 대조한다.
+    const root = other && !h.primitiveObjectsRef?.current.has(model.id)
+      ? readStageInstanceBounds(h.primitiveObjectsRef, model)?.contactSurface() : currentObject(h, model);
     if (!root) return "unavailable";
     const frame = tableFrame(root, table);
     if (!frame) return "unavailable";
     for (const { model: prop, entry, locked: propLocked } of candidates) {
-      const object = currentObject(h, prop);
+      let object = currentObject(h, prop);
+      if (!selection && !h.primitiveObjectsRef?.current.has(prop.id)) {
+        const instance = readStageInstanceBounds(h.primitiveObjectsRef, prop, frame.project);
+        if (!instance) return "unavailable";
+        const { min, max } = instance.bounds;
+        const [width, , depth] = table.size;
+        if (min.x > width / 2 || max.x < -width / 2 || min.z > depth / 2 || max.z < -depth / 2) continue;
+        object = instance.contactSurface();
+      }
       if (!object) return "unavailable";
       if (!contact(frame, table, object, entry.id, choices.has(entry.sha256))) continue;
       if (locked || propLocked) return "unavailable";

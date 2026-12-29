@@ -1,7 +1,7 @@
 import { useState } from "react";
 
 import { resolveStageActorDetail, type StageActorDetailResult, type StageActorDetailShot } from "./studio-bg3d-actor-detail";
-import type { StageHandAngle } from "./studio-bg3d-actor-detail-fit";
+import type { StageDetailAngle } from "./studio-bg3d-actor-detail-fit";
 import type { StudioBg3dSceneAssistantHost } from "./studio-bg3d-assistant-host";
 import type { StudioBg3dCameraSettings } from "./studio-bg3d-scene-document";
 
@@ -15,7 +15,7 @@ interface Bookmark {
   readonly scope: string;
   readonly owner: string;
   readonly view: StudioBg3dCameraSettings;
-  readonly angle?: StageHandAngle;
+  readonly angle?: StageDetailAngle;
 }
 
 function detailSelection(h: Host) {
@@ -67,7 +67,7 @@ export function useStageActorDetailView(h: Host, busy: boolean, onApplied: () =>
     const result = resolveStageActorDetail(h, shot, { handView, previous });
     if (!result.ok) return result.reason;
     if (!apply(h, result.camera)) return "framing";
-    const angled = handView && (shot === "leftHand" || shot === "rightHand");
+    const angled = shot === "sideView" || handView && (shot === "leftHand" || shot === "rightHand");
     setSaved(first => ({
       scope, owner,
       view: first?.scope === scope && first.owner === owner ? first.view : result.original,

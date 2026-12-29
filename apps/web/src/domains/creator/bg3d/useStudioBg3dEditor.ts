@@ -387,6 +387,7 @@ export function useStudioBg3dEditor(props: StudioBackground3DProps) {
     select: (ids) => { h.setSelectedIds(new Set(ids)); h.setSelectedSharedCharacterElementId(null); },
     notify: () => h.setRefTick((revision: number) => revision + 1),
   });
+  const resumeCatalogPlacementRef = R.useRef<(() => void) | null>(null);
   h.dollyZoom = useStudioBg3dDollyZoom({
     open: Boolean(h.open), sessionKey: currentDraftOpenKey ?? "closed", revision: h.canonicalRevision, document: h.sceneBaseDocument,
     blocked: Boolean(h.cameraFrameLocked || h.isCapturing || h.isBatchRenderingShots || h.isRestoringScene || h.physicsInteractionLocked || h.isTransforming
@@ -396,6 +397,7 @@ export function useStudioBg3dEditor(props: StudioBackground3DProps) {
     pendingCameraRef: h.pendingInitialCameraRef, onViewportReady: (api) => {
       if (api !== h.viewportApiRef.current) h.cameraNavigation?.controller.endPan(true);
       h.handleViewportReady(api);
+      if (api) resumeCatalogPlacementRef.current?.();
     },
     isAvailable: () => !h.captureInFlightRef.current && !h.sceneRestoreAbortRef.current && !h.modelImportAbortRef.current
       && !h.destructiveMutationGuardRef.current.blocksClose && !h.cameraNavigation?.state.restoring && !h.missingTextures.isWorking()
@@ -620,6 +622,7 @@ export function useStudioBg3dEditor(props: StudioBackground3DProps) {
   useStudioBg3dOpeningCamera(h, props.marketplaceModelId ? null : currentDraftOpenKey, stageDownloadRef);
   useStudioBg3dCatalogModelSeed({
     stage: h,
+    resumeCatalogPlacementRef,
     capturePropCamera: () => captureStageCatalogPropCamera(h),
     sourceId: props.seedModelSourceId,
     ready: Boolean(h.open && h.modelRenderer && !h.isRestoringScene),

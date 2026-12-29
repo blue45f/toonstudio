@@ -458,7 +458,7 @@ export async function importStageActors(
   if (template) actors = template.imports;
   const replacement = template ?? backdrop?.replacement ?? fit?.replacement ?? target;
   const proposedCamera = replacement ? undefined : first.initialCamera;
-  const beside = captureStageFloorPropImport(host, actors, !replacement && !proposedCamera);
+  const beside = captureStageFloorPropImport(host, actors, !replacement && !proposedCamera, placementIsCurrent);
   if (beside === null || (beside && placementIsCurrent && !placementIsCurrent())) return false;
   // 묶음 구도와 사용자가 지정한 좌표는 그대로 두고, 인물만 직접 추가할 때 장소에 맞춘다.
   const automatic = !replacement && !proposedCamera && !placementIsCurrent && actors.length <= 2

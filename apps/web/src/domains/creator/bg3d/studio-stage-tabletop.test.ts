@@ -1,13 +1,12 @@
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { Box3, BoxGeometry, Group, Mesh, Raycaster, Scene, Vector3, type Object3D } from "three";
-import { MeshoptDecoder } from "three/examples/jsm/libs/meshopt_decoder.module.js";
-import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
+import { Box3, BoxGeometry, Group, Matrix4, Mesh, OrthographicCamera, PerspectiveCamera, Raycaster, Scene, Vector3, type Object3D } from "three";
 import { describe, expect, it, vi } from "vitest";
 
 import { POTTERY_WHEEL } from "../contracts/studio-bg3d-attributed-props";
 import { createBgCustomModelInstance } from "../workspace/background-3d-model";
+import { fitStudioBg3dCameraToBounds } from "./studio-bg3d-camera-framing";
 import { createStudioBg3dHistorySnapshot } from "./studio-bg3d-editor-derivations";
 import {
   commitStudioBg3dHistoryTransition, resetStudioBg3dCommandHistory, stepStudioBg3dCommandHistory,
@@ -24,7 +23,7 @@ import { bundledStageRecord } from "./studio-stage-bundled-records";
 import { findStudioStageActorCatalogEntry } from "./studio-stage-actor-catalog";
 import { findStageCatalogProp } from "./studio-stage-prop-search";
 import { importStageActors } from "./studio-stage-actor-spawner";
-import { reopenStageActors } from "./studio-stage-actor.test-fixture";
+import { loadStageMesh, reopenStageActors } from "./studio-stage-actor.test-fixture";
 import { STUDIO_STAGE_MESHY_PROP_PACK } from "./studio-stage-mcp-prop-catalog";
 import { isStageWearableProp, stageTabletop, tabletopChoices } from "./studio-stage-tabletop";
 import { tableFrame, tabletopBounds } from "./studio-stage-tabletop-frame";
@@ -61,18 +60,8 @@ function plan(h: StageTabletopHost, id = cup) {
   return { ...result, position: new Vector3(...result.spec.positionOffset) };
 }
 
-// 실제 정점·면과 변환을 읽고 이미지 참조만 테스트 메모리에서 지운다.
 async function readModel(url: string) {
-  const bytes = readFileSync(join(publicDir, url));
-  const length = bytes.readUInt32LE(12);
-  const data = JSON.parse(bytes.toString("utf8", 20, 20 + length)) as { materials?: unknown[] };
-  data.materials = data.materials?.map(() => ({}));
-  const encoded = JSON.stringify(data);
-  expect(Buffer.byteLength(encoded)).toBeLessThanOrEqual(length);
-  bytes.fill(32, 20, 20 + length);
-  bytes.write(encoded, 20);
-  const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
-  return (await loader.parseAsync(Uint8Array.from(bytes).buffer, "")).scene;
+  return (await loadStageMesh(url)).root;
 }
 
 const classroomDesk = findStudioStageActorCatalogEntry("stage-prop-school-desk");
@@ -397,6 +386,49 @@ describe("상판과 소품 함께 선택", () => {
     return { h, desk, table, mug, drink, move, anchor, plan: () => planTabletopSelection(h, anchor) };
   }
 
+  it("학교 책상과 닿은 티 세트 하나만 묶음에서 골라내고 분재를 올릴 자리를 다시 검사한다", async () => {
+    const table = await readModel(catalogDesks[0].assetUrl);
+    const h = { ...hostFor(classroomHash, table), setSelectedIds: vi.fn() };
+    const [desk] = h.customModels;
+    desk.rotation[1] = table.rotation.y = Math.PI / 4;
+    const anchor = selectedTabletopSupport(h);
+    if (!anchor) throw new Error("학교 책상 선택이 필요합니다.");
+    const empty = plan(h, bonsai);
+    const tea = plan(h, teaSet);
+    const { entry } = tea.spec;
+    const source = await readModel(entry.assetUrl);
+    const items = [0, 3, 6].map(dx => placeStudioBg3dImportedModel(createBgCustomModelInstance(entry.id, 0),
+      { root: source, joints: [], normalizationScale: 1 }, "free", {
+        classification: "prop", position: [tea.position.x + dx, tea.position.y, tea.position.z], rotationYRadians: desk.rotation[1],
+      }));
+    h.customModels.push(...items);
+    const hash = "sha256:" + entry.sha256;
+    h.attachmentByStorageModelIdRef.current.set(entry.id, { hash });
+    const batch = createStudioBg3dThreeStaticInstanceBatch(source, items, hash);
+    if (!batch.ok) throw new Error(batch.code);
+    const parent = new Scene().add(batch.root);
+    const unregister = registerStudioStageFramingBatch(h.primitiveObjectsRef, batch, items);
+    try {
+      expect(batch.batchedDrawCalls).toBe(1);
+      const next = plan(h, bonsai);
+      expect(next.position.distanceTo(empty.position)).toBeGreaterThan(0.1);
+      expect(plan(h, bonsai).key).toEqual(next.key);
+      expect(planTabletopSelection(h, anchor)).toEqual(new Set([desk.id, items[0].id]));
+      expect(h.primitiveObjectsRef.current.size).toBe(1);
+      const y = items[0].position[1];
+      items[0].position[1] = y + 0.25;
+      expect(planStageTabletop(h, bonsai)).toBe("unavailable");
+      items[0].position[1] = y;
+      expect(plan(h, bonsai).key).toEqual(next.key);
+      parent.remove(batch.root);
+      expect(planStageTabletop(h, bonsai)).toBe("unavailable");
+      expect(planTabletopSelection(h, anchor)).toBe("unavailable");
+    } finally {
+      unregister();
+      batch.dispose();
+    }
+  });
+
   it("모바일 책상의 공방 소품과 아이스 커피를 함께 선택하고 재개방 후에도 같은 받침에 맞춘다", () => {
     const asset = STUDIO_BG3D_REVIEWED_PROPS_MOBILE.find(item => item.fileName === "study-desk-mobile.glb");
     const surface = asset && stageTabletop(asset.sha256);
@@ -500,6 +532,91 @@ describe("상판과 소품 함께 선택", () => {
 });
 
 describe("상판 소품을 장면에 반영할 때", () => {
+  it("학교 책상에 놓인 티 세트를 그대로 두고 첫 구도와 옆 구도에서 분재의 실제 윤곽을 좌우로 분리한다", async () => {
+    const table = await readModel(classroomDesk.assetUrl);
+    const h = hostFor(classroomHash, table);
+    const surface = stageTabletop(classroomHash);
+    const frame = surface && tableFrame(table, surface);
+    if (!frame || !surface || typeof surface.outline === "number") throw new Error("학교 책상 실측값이 없습니다.");
+    const bounds = new Box3().setFromObject(table, true);
+    const first = fitStudioBg3dCameraToBounds({
+      bounds: { min: bounds.min.toArray(), max: bounds.max.toArray() },
+      camera: { position: [0.65, 0.7, 1], target: [0, 0, 0], fovDegrees: 36 },
+      viewportAspect: 948 / 722, padding: 1.45, minimumRadius: 0.02,
+    });
+    if (!first) throw new Error("첫 구도가 없습니다.");
+    const front = new PerspectiveCamera(first.fovDegrees, 948 / 722, 0.1, 100);
+    front.position.fromArray(first.position);
+    const side = new OrthographicCamera(-1, 1, 1, -1, 0.1, 100);
+    side.position.fromArray(first.target).add(new Vector3(2, 0.7, 0));
+    const mount = (root: Object3D, proposal: ReturnType<typeof plan>) => {
+      const item = placeStudioBg3dImportedModel(createBgCustomModelInstance(proposal.spec.entry.id, 1),
+        { root, joints: [], normalizationScale: 1 }, "free", {
+          classification: "prop", position: proposal.position.toArray(), rotationYRadians: proposal.spec.rotationYRadians,
+        });
+      root.position.fromArray(item.position);
+      root.rotation.set(...item.rotation);
+      root.scale.fromArray(item.scale);
+      return item;
+    };
+    const initial = plan(h, teaSet);
+    const tea = await readModel(initial.spec.entry.assetUrl);
+    const placed = mount(tea, initial);
+    h.customModels.push(placed);
+    h.primitiveObjectsRef.current.set(placed.id, tea);
+    h.attachmentByStorageModelIdRef.current.set(placed.modelId, { hash: "sha256:" + initial.spec.entry.sha256 });
+    const fixed = tabletopBounds(tea, frame.project).bounds;
+    const fallback = plan(h, bonsai);
+    const tree = await readModel(fallback.spec.entry.assetUrl);
+    const positions = new Set<string>();
+    for (const camera of [front, side]) {
+      camera.lookAt(...first.target);
+      camera.updateMatrixWorld();
+      const view = { ...h, captureRef: { current: { camera } } };
+      const proposal = plan(view, bonsai);
+      positions.add(proposal.key);
+      expect(plan(view, bonsai).key).toBe(proposal.key);
+      const plant = tree.clone();
+      mount(plant, proposal);
+      const screen = new Matrix4().multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
+      const cups = tabletopBounds(tea, screen).bounds;
+      const leaves = tabletopBounds(plant, screen).bounds;
+      expect(Math.max(cups.min.x - leaves.max.x, leaves.min.x - cups.max.x)).toBeGreaterThan(0.01);
+      const footprint = tabletopBounds(plant, frame.project).bounds;
+      expect(footprint.min.y).toBeCloseTo(0, 5);
+      expect(footprint.intersectsBox(fixed)).toBe(false);
+      expect(Math.max(-footprint.min.x, footprint.max.x)).toBeLessThan(surface.outline[0] - 0.005);
+      expect(Math.max(-footprint.min.z, footprint.max.z)).toBeLessThan(surface.outline[1] - 0.005);
+      expect(tabletopBounds(tea, frame.project).bounds).toEqual(fixed);
+    }
+    expect(positions.size).toBe(2);
+    front.projectionMatrix.makeScale(0, 0, 0);
+    expect(plan({ ...h, captureRef: { current: { camera: front } } }, bonsai).key).toBe(fallback.key);
+  });
+
+  it("화면에서 잘 보이던 자리도 가려지면 다시 찾고 상판 전체가 차면 배치를 거절한다", () => {
+    const table = new Mesh(new BoxGeometry(1.1, 0.76, 0.65));
+    const camera = new OrthographicCamera(-1, 1, 1, -1, 0.1, 100);
+    camera.position.set(0, 1.2, 3);
+    camera.lookAt(0, 0.38, 0);
+    camera.updateMatrixWorld();
+    const h = { ...hostFor(classroomHash, table), captureRef: { current: { camera } } };
+    const tea = new Mesh(new BoxGeometry(0.37, 0.15, 0.22));
+    tea.position.copy(plan(h, teaSet).position);
+    tea.position.y += 0.075;
+    h.primitiveObjectsRef.current.set("tray", tea);
+    const first = plan({ ...h, primitives: [{ id: "tray" }] }, bonsai);
+    const blocker = new Mesh(new BoxGeometry(0.1, 0.2, 0.1));
+    blocker.position.copy(first.position);
+    h.primitiveObjectsRef.current.set("blocker", blocker);
+    const occupied = { ...h, primitives: [{ id: "tray" }, { id: "blocker" }] };
+    const next = plan(occupied, bonsai);
+    expect(next.key).not.toBe(first.key);
+    expect(next.position.x * first.position.x).toBeLessThan(0);
+    blocker.scale.setScalar(25);
+    expect(planStageTabletop(occupied, bonsai)).toBe("full");
+  });
+
   it.each(catalogDesks)("돌리고 늘린 $labelKo 위에 티 세트와 분재를 겹치지 않게 놓고 원고를 다시 열어 함께 선택한다", async furniture => {
     const surfaceHash = "sha256:" + furniture.sha256;
     const table = await readModel(furniture.assetUrl);

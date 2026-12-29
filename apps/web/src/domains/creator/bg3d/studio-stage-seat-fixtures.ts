@@ -2,6 +2,7 @@ import { Mesh, Vector3, type Object3D } from "three";
 
 import { WORKSHOP_STOOL } from "../contracts/studio-bg3d-attributed-props";
 import { readStudioBg3dObjectWorldBounds } from "./studio-bg3d-camera-application";
+import type { StageBackrestFixture } from "./studio-stage-backrest-seat";
 import type { StageGroundAxis } from "./studio-stage-floor-axis";
 import { stageContactFootprint } from "./studio-stage-model-contact";
 import type { StageSeatSupport } from "./studio-stage-seat-support";
@@ -10,7 +11,7 @@ import { webtoonStageModel } from "./studio-stage-webtoon-scenes";
 import { WORKSHOP_SEAT } from "./studio-stage-workshop";
 
 export type StageStoolKind = "linden-stool" | "caster-wheel-bench";
-export interface StageCafeFixture {
+interface RoundFixture {
   readonly kind: StageStoolKind | "linden-tea";
   /** 좌판 또는 상판의 중심을 바닥에 내린 점과 그 점에서 접촉면까지의 높이. */
   readonly position: StageSeatSupport["center"];
@@ -20,7 +21,9 @@ export interface StageCafeFixture {
   readonly feet?: readonly StageGroundAxis[];
 }
 
-const known = new Map<string, StageCafeFixture["kind"]>([[WORKSHOP_STOOL.sha256, "caster-wheel-bench"]]);
+export type StageCafeFixture = RoundFixture | StageBackrestFixture;
+
+const known = new Map<string, RoundFixture["kind"]>([[WORKSHOP_STOOL.sha256, "caster-wheel-bench"]]);
 for (const piece of ["linden-stool", "linden-tea"] as const) {
   for (const profile of ["desktop", "mobile"] as const) {
     known.set("sha256:" + webtoonStageModel(piece, profile).sha256, piece);
@@ -42,7 +45,7 @@ function workshopFeet(xx: number, xz: number, zx: number, zz: number) {
 }
 
 /** 처음 놓을 때와 방향을 유지한 채 옮길 때 모두 세 다리가 단차를 걸치지 않아야 한다. */
-export function stageSeatIsLevel(seat: StageCafeFixture, rooms: readonly SupportRoom[]) {
+export function stageSeatIsLevel<T extends Pick<StageCafeFixture, "position" | "feet">>(seat: T, rooms: readonly SupportRoom[]) {
   if (!seat.feet || !rooms.length) return true;
   const [x, y, z] = seat.position;
   const center = stageSupportYAt(rooms, seat.position);
@@ -76,7 +79,7 @@ export function workshopSeatPlacement({ position: [x, y, z], heightMeters, rotat
   };
 }
 
-export function measureStageCafeFixture(kind: StageCafeFixture["kind"], group: Object3D): StageCafeFixture | null {
+export function measureStageCafeFixture(kind: RoundFixture["kind"], group: Object3D): RoundFixture | null {
   if (kind !== "caster-wheel-bench") {
     const bounds = readStudioBg3dObjectWorldBounds(group, { visibleOnly: true });
     if (!bounds) return null;

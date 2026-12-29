@@ -35,6 +35,33 @@ function setup() {
 }
 
 describe("출력 미리보기 묶음의 재사용과 async 소유권", () => {
+  it.each(["좌표 오차", "시선 이동", "렌즈 변경", "뷰포트 교체"] as const)(
+    "촬영 모듈을 불러오는 동안 %s가 생기면 정지 구도만 촬영한다", async change => {
+      const f = setup(), viewport = f.input.viewportRef.current;
+      if (!viewport) throw new Error("미리보기 뷰포트 누락");
+      const view = viewport.readView();
+      const hook = renderHook(useStudioBg3dOutputPreview, { initialProps: f.input });
+      act(() => {
+        hook.result.current.requestStyles?.();
+        if (change === "뷰포트 교체") f.input.viewportRef.current = { ...viewport };
+        else vi.spyOn(viewport, "readView").mockReturnValue({
+          ...view,
+          position: [view.position[0] + 5e-10, view.position[1], view.position[2]],
+          target: [view.target[0], view.target[1] + (change === "시선 이동" ? 2e-9 : 5e-10), view.target[2]],
+          fovDegrees: view.fovDegrees + (change === "렌즈 변경" ? 1e-12 : 0),
+        });
+      });
+      if (change === "좌표 오차") {
+        await waitFor(() => expect(captureStudioBg3dOutputPreview).toHaveBeenCalledOnce());
+        await act(async () => f.finish());
+        expect(hook.result.current.snapshot.phase).toBe("ready");
+      } else {
+        await waitFor(() => expect(hook.result.current.snapshot.phase).toBe("stale"));
+        expect(captureStudioBg3dOutputPreview).not.toHaveBeenCalled();
+      }
+    },
+  );
+
   it("완성된 네 카드에서 같은 구도로 확인된 선택만 유지하고 장면 변경은 즉시 비운다", async () => {
     const f = setup(), hook = renderHook(useStudioBg3dOutputPreview, { initialProps: f.input });
     act(() => hook.result.current.requestStyles?.());

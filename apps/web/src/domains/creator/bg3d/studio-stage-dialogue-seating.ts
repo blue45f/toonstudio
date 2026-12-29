@@ -3,7 +3,8 @@ import type { StudioStageSpawnerHostLike } from "./studio-stage-actor-spawner";
 import { blockedStageSeatMove, shiftStageSeat } from "./studio-stage-cafe-seating";
 import type { resolveStageCast, StageDialogueActor, StudioStageModel } from "./studio-stage-dialogue-pair";
 import {
-  hasLockedStageGrip, readStageCafeFurniture, stageActorTransformCurrent, stageBodySeat, stageSeatOrigin, stageSeatedCompanion,
+  hasLockedStageGrip, readStageCafeFurniture, stageActorTransformCurrent, stageBackrestBlocksTurn, stageBodySeat,
+  stageSeatOrigin, stageSeatedCompanion,
 } from "./studio-stage-floor-contact";
 import { isStageFloorRise } from "./studio-stage-floor-axis";
 import type { StageFormationPatch } from "./studio-stage-formation";
@@ -74,6 +75,7 @@ export function stageDialogueSeating(host: Host, cast: Cast, models: readonly St
       if (rise === null) return null;
       const delta = (patch.rotationY ?? seat.rotationY) - seat.rotationY;
       const angle = Math.abs(Math.atan2(Math.sin(delta), Math.cos(delta))) < 1e-8 ? 0 : delta;
+      if (angle && stageBackrestBlocksTurn(host, seat, models)) return null;
       const yaw = actor.yaw + angle;
       const origin = angle === 0 ? actor.position : stageSeatOrigin(actor.position, seat.center, angle);
       result.push({

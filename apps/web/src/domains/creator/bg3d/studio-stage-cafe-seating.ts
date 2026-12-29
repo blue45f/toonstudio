@@ -25,12 +25,20 @@ function distance(a: Point, b: Point) {
   return Math.hypot(a[0] - b[0], a[2] - b[2]);
 }
 
-function overlapsHeight(a: StageCafeFixture, b: StageCafeFixture) {
-  return Math.min(a.position[1] + a.heightMeters, b.position[1] + b.heightMeters)
-    > Math.max(a.position[1], b.position[1]) + 0.01;
+// 등받이 의자의 충돌 범위는 접점보다 뒤로 물러난 다리 중심과 등판 꼭대기까지다.
+function base(item: StageCafeFixture) {
+  return "base" in item ? item.base : item.position;
 }
 
-/** 두 종류의 의자 모두 같은 자리를 차지한다. 높이가 맞지 않거나 한 자리에 둘이 겹치면 배치를 중단한다. */
+function top(item: StageCafeFixture) {
+  return item.position[1] + ("totalHeightMeters" in item ? item.totalHeightMeters : item.heightMeters);
+}
+
+function overlapsHeight(a: StageCafeFixture, b: StageCafeFixture) {
+  return Math.min(top(a), top(b)) > Math.max(a.position[1], b.position[1]) + 0.01;
+}
+
+/** 높이가 맞지 않거나 한 자리에 의자 둘이 겹치면 배치를 중단한다. */
 function siteStatus(existing: SeatRequest["existing"], target: StageCafeFixture) {
   let matched: StageCafeFixture | undefined;
   for (const item of existing) {
@@ -42,7 +50,7 @@ function siteStatus(existing: SeatRequest["existing"], target: StageCafeFixture)
       matched = item;
       continue;
     }
-    if (overlapsHeight(item, target) && gap < stageFixtureRadius(target) + stageFixtureRadius(item)) return "occupied";
+    if (overlapsHeight(item, target) && distance(base(item), base(target)) < stageFixtureRadius(target) + stageFixtureRadius(item)) return "occupied";
   }
   return matched ?? "free";
 }
@@ -56,22 +64,32 @@ function seatPosition({ center: [x, y, z], floorY, rotationY }: StageSeatSupport
 /** 인물만 교체할 때도 가구를 처음 놓을 때와 같은 접촉 범위를 쓴다. */
 export function stageCafeSeatStatus(seat: StageSeatSupport, stool: StageCafeFixture) {
   if (stool.kind === "linden-tea") return "free";
+  if ("base" in stool) {
+    // 원형 스툴과 달리 방향이나 접점이 어긋나면 몸을 돌리거나 옮길 때 등판을 뚫는다.
+    const height = stool.position[1] + stool.heightMeters;
+    if (distance(stool.position, seat.center) <= 0.002 && Math.abs(height - seat.center[1]) <= 0.002
+      && Math.abs(stool.position[1] - seat.floorY) <= 0.002
+      && Math.abs(Math.sin((stool.rotationYRadians - seat.rotationY) / 2)) <= 0.001) return "present";
+    const target = { kind: "linden-stool" as const, ...seatPosition(seat) };
+    return siteStatus([stool], target) === "free" ? "free" : "occupied";
+  }
   const status = siteStatus([stool], { kind: stool.kind, ...seatPosition(seat) });
   return typeof status === "string" ? status : "present";
 }
 
 export function shiftStageSeat(fixture: StageCafeFixture, dx: number, dy: number, dz: number): StageCafeFixture {
-  const [x, y, z] = fixture.position;
-  return { ...fixture, position: [x + dx, y + dy, z + dz] };
+  const move = ([x, y, z]: Point): Point => [x + dx, y + dy, z + dz];
+  const position = move(fixture.position);
+  return "base" in fixture ? { ...fixture, position, base: move(fixture.base) } : { ...fixture, position };
 }
 
-/** 원형 좌판과 찻상이 같은 층에서 겹치면 더 안쪽으로 옮길 수 없다. 이미 겹친 의자는 빼낼 수 있다. */
+/** 의자와 찻상이 같은 층에서 겹치면 더 안쪽으로 옮길 수 없다. 이미 겹친 의자는 빼낼 수 있다. */
 export function blockedStageSeatMove(from: StageCafeFixture, to: StageCafeFixture, item: StageCafeFixture) {
   if (item.kind !== "linden-tea") return siteStatus([item], to) !== "free";
   if (!overlapsHeight(item, to)) return false;
-  const gap = distance(item.position, to.position);
+  const gap = distance(item.position, base(to));
   if (gap >= stageFixtureRadius(to) + stageFixtureRadius(item)) return false;
-  return !overlapsHeight(item, from) || gap <= distance(item.position, from.position) + 1e-6;
+  return !overlapsHeight(item, from) || gap <= distance(item.position, base(from)) + 1e-6;
 }
 
 function facing(a: StageSeatSupport, b: StageSeatSupport) {

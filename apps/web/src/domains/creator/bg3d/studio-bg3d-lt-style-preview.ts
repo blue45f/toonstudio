@@ -1,18 +1,27 @@
 import { acquireStudioBg3dCaptureAdapterAfterViewTransition, getStudioBg3dCaptureSourceSize } from "./studio-bg3d-capture-adapter";
 import { captureStudioBg3dRasterSettled } from "./studio-bg3d-capture-submission";
 import { resolveStudioBg3dCaptureFrame } from "./studio-bg3d-capture-frame-geometry";
-import { applyStudioBg3dCaptureFrameViewOffset } from "./studio-bg3d-capture-frame-view-offset";
+import { applyStudioBg3dCaptureFrameViewOffset, studioBg3dDisplayLensDuringCapture } from "./studio-bg3d-capture-frame-view-offset";
 import { studioBg3dLineNeedsDepth, studioBg3dToneNeedsDepth } from "./studio-bg3d-line-output-rules";
 import { renderStudioBg3dLtLayersInWorker } from "./studio-bg3d-lt-render-worker-client";
 import { studioBg3dLtInputFromCapture } from "./studio-bg3d-lt-capture-input";
 import type { CaptureState } from "./StudioBackground3DTypes";
 import type { StudioBg3dLtRenderResult, StudioBg3dLtRenderSettings } from "./studio-bg3d-lt-render";
-import type { StudioBg3dSceneDocument } from "./studio-bg3d-scene-document-types";
+import type { StudioBg3dCameraSettings, StudioBg3dSceneDocument } from "./studio-bg3d-scene-document-types";
 
 export interface StudioBg3dLtStylePreviewHost {
   readonly render: (document: StudioBg3dSceneDocument, signal: AbortSignal) => Promise<StudioBg3dLtRenderResult>;
-  readonly readViewKey: () => string;
+  readonly readView: () => StudioBg3dCameraSettings;
   readonly readReferenceHeight: () => number;
+}
+
+/** 촬영용 창이 그대로일 때만 편집 화면의 렌즈 이동량을 사용한다. 위치와 시선은 항상 현재 값이다. */
+export function studioBg3dLtPreviewView(view: StudioBg3dCameraSettings, camera: CaptureState["camera"]): StudioBg3dCameraSettings {
+  const lens = camera && studioBg3dDisplayLensDuringCapture(camera);
+  if (!lens) return view;
+  const original = lens.view;
+  return { ...view, lensShift: original?.enabled && original.fullWidth > 0 && original.fullHeight > 0
+    ? [original.offsetX / original.fullWidth, original.offsetY / original.fullHeight] : [0, 0] };
 }
 
 function abort(): Error { return Object.assign(new Error("LT 미리보기가 취소됐어요."), { name: "AbortError" }); }

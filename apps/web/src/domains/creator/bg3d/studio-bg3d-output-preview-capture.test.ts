@@ -91,6 +91,57 @@ function fixture(options: { readonly normals?: boolean; readonly environment?: b
 }
 
 describe("현재 구도 출력 미리보기의 캡처·권한·복원", () => {
+  it.each([false, true])("작화 비교 %s에서 촬영·크롭 복원 중 좌표 오차를 허용하고 누적된 이동은 감지한다", async styleRequest => {
+    const f = fixture(), camera = f.f.readCamera(), viewport = f.ports.readViewport();
+    if (!viewport) throw new Error("미리보기 뷰포트 누락");
+    const projection = camera.projectionMatrix.clone(), read = viewport.readView.bind(viewport);
+    let drift = 0;
+    vi.spyOn(viewport, "readView").mockImplementation(() => {
+      const view = read();
+      return { ...view, target: [view.target[0], view.target[1] + drift, view.target[2]] as const };
+    });
+    f.f.setBeforeCapture(() => {
+      camera.position.x += 4e-10;
+      drift = 4e-10;
+    });
+    renderStyles.mockResolvedValue(plates);
+    const result = await captureStudioBg3dOutputPreview({ ports: f.ports, signal: new AbortController().signal, styleRequest });
+    expect(camera.projectionMatrix.equals(projection)).toBe(true);
+    expect(result.isCurrent()).toBe(true);
+    drift += 4e-10;
+    expect(result.isCurrent()).toBe(true);
+    drift += 4e-10;
+    expect(result.isCurrent()).toBe(false);
+    expect(f.capture).toHaveBeenCalledOnce();
+    expect(f.f.release).toHaveBeenCalledOnce();
+  });
+
+  it.each(["위치", "화각", "배율", "렌즈 이동", "클리핑", "기울기", "출력 창 너비", "투영 행렬"] as const)(
+    "완성한 네 작화는 %s 변경 직후 재사용할 수 없다", async change => {
+      const f = fixture(), camera = f.f.readCamera(), viewport = f.ports.readViewport();
+      if (!viewport) throw new Error("미리보기 뷰포트 누락");
+      renderStyles.mockResolvedValue(plates);
+      const result = await captureStudioBg3dOutputPreview({ ports: f.ports, signal: new AbortController().signal, styleRequest: true });
+      expect(result.isCurrent()).toBe(true);
+      const view = viewport.readView(), shift = view.lensShift, window = camera.view;
+      if (!shift || !window?.enabled) throw new Error("렌즈 이동이 있는 촬영 창 누락");
+      if (change === "위치") camera.position.z += 2e-9;
+      else if (change === "출력 창 너비") {
+        camera.setViewOffset(window.fullWidth, window.fullHeight, window.offsetX, window.offsetY, window.width + 1e-9, window.height);
+        expect(viewport.readView()).toEqual(view);
+      } else if (change === "투영 행렬") camera.projectionMatrix.elements[0] += 1e-12;
+      else vi.spyOn(viewport, "readView").mockReturnValue({
+        ...view,
+        ...(change === "화각" && { fovDegrees: view.fovDegrees + 1e-12 }),
+        ...(change === "배율" && { zoom: (view.zoom ?? 1) + 1e-12 }),
+        ...(change === "클리핑" && { nearClip: (view.nearClip ?? 0.1) + 1e-12 }),
+        ...(change === "기울기" && { up: [1e-12, 1, 0] as const }),
+        ...(change === "렌즈 이동" && { lensShift: [shift[0] + 1e-12, shift[1]] as const }),
+      });
+      expect(result.isCurrent()).toBe(false);
+    },
+  );
+
   it("한 번의 실제 캡처에서 8개 패스를 판정하고 정본 revision·카메라를 그대로 둔다", async () => {
     const f = fixture(), projection = f.f.readCamera().projectionMatrix.clone();
     const result = await f.request();

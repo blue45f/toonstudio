@@ -77,7 +77,7 @@ export function planStudioBg3dSelectionNudge(
     if (axis === "turn" && roots.length === 1) {
       const body = !node.parentId && "modelId" in node && !node.rotation[0] && !node.rotation[2] ? objects?.get(node.id) : null;
       if (body && !stageModelTransformCurrent(node, body)) return null;
-      const target = host && "modelId" in node ? { host, model: node } : undefined;
+      const target = host && "modelId" in node ? { host, model: node, models: live.customModels } : undefined;
       const pivoted = stageSeatedTurnPosition(body, node.position, yaw, target);
       if (pivoted === null) return null;
       position = pivoted ?? node.position;

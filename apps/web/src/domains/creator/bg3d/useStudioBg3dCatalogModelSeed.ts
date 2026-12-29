@@ -1,6 +1,6 @@
 import { useEffect, useEffectEvent } from "react";
 
-import type { Dispatch, SetStateAction } from "react";
+import type { Dispatch, RefObject, SetStateAction } from "react";
 
 import type { StudioBg3dModelImportActions } from "./studio-bg3d-editor-model-import-actions";
 import { placeStageCatalogProp, type captureStageCatalogPropCamera, type StudioCatalogPropHost } from "./studio-stage-catalog-prop-placement";
@@ -8,6 +8,7 @@ import { placeStageCatalogProp, type captureStageCatalogPropCamera, type StudioC
 interface CatalogModelSeedOptions {
   readonly stage?: StudioCatalogPropHost;
   readonly capturePropCamera?: () => ReturnType<typeof captureStageCatalogPropCamera>;
+  readonly resumeCatalogPlacementRef?: RefObject<(() => void) | null>;
   readonly sourceId?: string | null;
   readonly ready: boolean;
   readonly sessionKey: string;
@@ -19,10 +20,10 @@ interface CatalogModelSeedOptions {
 
 /** 같은 GLB 업로드 경로가 원본 저장·기기별 검증·장면 노드와 실행 취소를 함께 소유한다. */
 export function useStudioBg3dCatalogModelSeed({
-  stage, capturePropCamera, sourceId, ready, sessionKey, importModelFiles, placeBundledEnvironment, consume, setError,
+  stage, capturePropCamera, resumeCatalogPlacementRef, sourceId, ready, sessionKey, importModelFiles, placeBundledEnvironment, consume, setError,
 }: CatalogModelSeedOptions) {
   const place = useEffectEvent(importModelFiles);
-  const currentStage = useEffectEvent(() => stage ?? {});
+  const currentStage = useEffectEvent((): StudioCatalogPropHost => stage ?? {});
   const captureCamera = useEffectEvent(() => capturePropCamera?.());
   const placeEnvironment = useEffectEvent(placeBundledEnvironment);
   const report = useEffectEvent(setError);
@@ -51,6 +52,19 @@ export function useStudioBg3dCatalogModelSeed({
           if (signal.aborted) return;
           const file = await fetchStudioBg3dEssentialGlbAsFile(item.sceneProp, fetch, signal);
           if (signal.aborted) return;
+          // 첫 구도를 잡는 요청만 기본 카메라 적용을 기다린다. 이후 사용자가 바꾼 구도는 배치 직전에 다시 확인한다.
+          if (camera && resumeCatalogPlacementRef && currentStage().viewportApiRef?.current === null) {
+            await new Promise<void>(resolve => {
+              const resume = () => {
+                if (resumeCatalogPlacementRef.current === resume) resumeCatalogPlacementRef.current = null;
+                signal.removeEventListener("abort", resume);
+                resolve();
+              };
+              resumeCatalogPlacementRef.current = resume;
+              signal.addEventListener("abort", resume, { once: true });
+            });
+            if (signal.aborted) return;
+          }
           placed = await placeStageCatalogProp(currentStage(), place, file, item.sceneProp, signal, camera);
         } else {
           const response = await fetch(item.assetUrl, { signal });
@@ -73,5 +87,5 @@ export function useStudioBg3dCatalogModelSeed({
       }
     })();
     return () => controller.abort();
-  }, [ready, sessionKey, sourceId]);
+  }, [ready, resumeCatalogPlacementRef, sessionKey, sourceId]);
 }

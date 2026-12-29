@@ -342,7 +342,7 @@ export function useStudioBg3dEditorState(props: StudioBackground3DProps, { openi
   const [sceneRecoveryError, setSceneRecoveryError] = useState<string | null>(null);
   const [failedCloneIds, setFailedCloneIds] = useState<Set<string>>(() => new Set());
   const [readyCloneIds, setReadyCloneIds] = useState<Set<string>>(() => new Set());
-  const [unbatchableModelIds, setUnbatchableModelIds] = useState<Set<string>>(() => new Set());
+  const [excludedBatchKeys, setExcludedBatchKeys] = useState<Set<string>>(() => new Set());
   const captureRef = useRef<CaptureState>({ adapter: null, camera: null });
   const modalDialogRef = useRef<HTMLDivElement | null>(null);
   const modalRootRef = useRef<HTMLElement | null>(null);
@@ -680,8 +680,8 @@ export function useStudioBg3dEditorState(props: StudioBackground3DProps, { openi
     setFailedCloneIds,
     readyCloneIds,
     setReadyCloneIds,
-    unbatchableModelIds,
-    setUnbatchableModelIds,
+    excludedBatchKeys,
+    setExcludedBatchKeys,
     sceneBaseDocument,
     setSceneBaseDocument,
     captureRef,
