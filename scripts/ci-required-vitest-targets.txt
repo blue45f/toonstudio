@@ -322,6 +322,7 @@ apps/web/src/domains/creator/bg3d/StudioBg3dDesktopWindowOpacity.test.tsx
 apps/web/src/domains/creator/bg3d/StudioBg3dDistanceStyleControls.test.tsx
 apps/web/src/domains/creator/bg3d/StudioBg3dDollyZoomControls.test.tsx
 apps/web/src/domains/creator/bg3d/StudioBg3dEditorModal.compositor.test.tsx
+apps/web/src/domains/creator/bg3d/StudioBg3dEnvironmentCameraButton.test.tsx
 apps/web/src/domains/creator/bg3d/StudioBg3dGlbTexturePaintMount.compiler.test.mjs
 apps/web/src/domains/creator/bg3d/StudioBg3dImageCharacterPanel.test.tsx
 apps/web/src/domains/creator/bg3d/StudioBg3dLensShiftControls.test.tsx
@@ -449,6 +450,7 @@ apps/web/src/domains/creator/bg3d/studio-bg3d-genre-scene-pack-links.test.ts
 apps/web/src/domains/creator/bg3d/studio-bg3d-geographic-sun.test.ts
 apps/web/src/domains/creator/bg3d/studio-bg3d-glb-unit-axis-diagnostics.test.tsx
 apps/web/src/domains/creator/bg3d/studio-bg3d-grade-plates-production.test.ts
+apps/web/src/domains/creator/bg3d/studio-bg3d-hero-catalog-entries.test.ts
 apps/web/src/domains/creator/bg3d/studio-bg3d-image-character-asset.test.ts
 apps/web/src/domains/creator/bg3d/studio-bg3d-image-character-glb.test.ts
 apps/web/src/domains/creator/bg3d/studio-bg3d-import-ai-use.lazy-copy.test.ts
@@ -589,6 +591,7 @@ apps/web/src/domains/creator/bg3d/studio-stage-backdrop-placement.test.ts
 apps/web/src/domains/creator/bg3d/studio-stage-backdrop-replacement.test.ts
 apps/web/src/domains/creator/bg3d/studio-stage-backrest-seat.test.ts
 apps/web/src/domains/creator/bg3d/studio-stage-bundled-export.test.ts
+apps/web/src/domains/creator/bg3d/studio-stage-cast-placement.test.ts
 apps/web/src/domains/creator/bg3d/studio-stage-character-controls.test.ts
 apps/web/src/domains/creator/bg3d/studio-stage-character-gaze.test.ts
 apps/web/src/domains/creator/bg3d/studio-stage-companion-placement.test.ts

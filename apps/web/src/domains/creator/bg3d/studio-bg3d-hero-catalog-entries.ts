@@ -339,7 +339,7 @@ export const STUDIO_BG3D_HERO_V1_ORIGINAL_ENTRIES: readonly StudioBg3dHeroV1Scen
     cutawayEnabledWalls: ["north", "south", "west", "east", "ceiling"],
     cameraPresets: [
       { id: "establishing", labelKo: "대연회장 전경 24mm", camera: { position: [3.67, 1.95, 7.2], target: [1.27, 2.75, -4.8], fovDegrees: 65 } },
-      { id: "dialogue-ots", labelKo: "발코니 대화 구도", camera: { position: [-6.65, 1.6, 4.8], target: [-5.5, 1.4, 1.5], fovDegrees: 60 } },
+      { id: "dialogue-ots", labelKo: "발코니 대화 구도", camera: { position: [-8.75, 2.85, 6.1], target: [-5.62, 1.35, 1.85], fovDegrees: 28 } },
       { id: "dramatic-low", labelKo: "대계단 등장 로우앵글 50mm", camera: { position: [2.07, 1.25, -0.6], target: [1.27, 2.35, -6.8], fovDegrees: 32 } },
     ],
   }),
