@@ -35,7 +35,7 @@ describe("useApiResource fetch 계약", () => {
     expect(request.credentials).toBe("omit");
   });
 
-  it("작품 상세와 댓글·커뮤니티 경로는 credentials: include와 cache: no-store를 유지한다", async () => {
+  it("작품 상세와 댓글·커뮤니티·개인화 경로는 credentials: include와 cache: no-store를 유지한다", async () => {
     const mockFetch = vi.fn(
       async (_input: RequestInfo | URL, _init?: RequestInit) =>
         new Response(JSON.stringify({ ok: true }), { status: 200 })
@@ -45,11 +45,43 @@ describe("useApiResource fetch 계약", () => {
     await fetchApiResource("/api/titles/fog-signal", "실패");
     await fetchApiResource("/api/titles/123/reviews", "실패");
     await fetchApiResource("/api/community/posts/1/replies", "실패");
+    await fetchApiResource("/api/community/boards", "실패");
+    await fetchApiResource("/api/membership/growth-milestones", "실패");
+    // 운영 정책 오버라이드를 사용하는 인증 카탈로그 요청을 보존한다.
+    await fetchApiResource("/api/membership/catalog", "실패");
 
     for (const call of mockFetch.mock.calls) {
       const request = call[0] as unknown as Request;
       expect(request.cache).toBe("no-store");
       expect(request.credentials).toBe("include");
+    }
+  });
+
+  it("비개인화로 검증된 공개 메타데이터 경로는 credentials: omit과 cache: default로 요청한다", async () => {
+    const mockFetch = vi.fn(
+      async (_input: RequestInfo | URL, _init?: RequestInit) =>
+        new Response(JSON.stringify({ ok: true }), { status: 200 })
+    );
+    globalThis.fetch = mockFetch as unknown as typeof fetch;
+
+    const publicPaths = [
+      "/api/membership/decorations/catalog",
+      "/api/commerce/config",
+      "/api/creator-resources/providers",
+      "/api/kmas/book-webtoons?pageNo=1",
+      "/api/kmas/references?q=sample",
+      "/api/studio/ai/modes",
+      "/api/integrations/developer-manifest",
+    ];
+    for (const path of publicPaths) {
+      await fetchApiResource(path, "실패");
+    }
+
+    expect(mockFetch).toHaveBeenCalledTimes(publicPaths.length);
+    for (const call of mockFetch.mock.calls) {
+      const request = call[0] as unknown as Request;
+      expect(request.cache).toBe("default");
+      expect(request.credentials).toBe("omit");
     }
   });
 

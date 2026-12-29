@@ -35,8 +35,8 @@ function createDeferred() {
 describe("classifyApiLane — 목적별 4-Lane 분류", () => {
   it("익명 공개 읽기 GET/HEAD 경로를 명시적 s-maxage·SWR·stale-if-error 정책과 함께 edge-public-read로 분류한다", () => {
     const cases = [
-      ["/api/studio/ai/modes", 300, 1800, null, 86400, "studio-ai-modes"],
-      ["/api/studio-ai/openai-assist/status", 30, 120, null, 3600, "studio-ai-openai-status"],
+      ["/api/studio/ai/modes", 60, 900, 300, 86400, "studio-ai-modes"],
+      ["/api/studio-ai/openai-assist/status", 60, 900, 300, 86400, "studio-ai-openai-status"],
       ["/api/studio/ai/free-quota-status", 30, 120, null, 3600, "studio-ai-free-quota-status"],
       ["/api/catalog/brushes?genre=webtoon", 120, 3600, 600, 86400, "catalog"],
       ["/api/rankings/weekly", 60, 1800, 300, 86400, "rankings"],
@@ -365,7 +365,7 @@ describe("createEdgeApiCacheCoalescer — Singleflight·SWR·보안 격리 증�
       return new Response(JSON.stringify({ version: originCalls }), { status: 200 });
     };
 
-    const url = `${BASE}/api/studio/ai/modes`; // TTL 300s, SWR 1800s
+    const url = `${BASE}/api/studio/ai/modes`; // max-age 60s, s-maxage 300s, SWR 900s (Rust PUBLIC_ASSIST_CACHE 정합)
     const waitUntilPromises = [];
     const ctx = { waitUntil: (promise) => { waitUntilPromises.push(promise); } };
 
@@ -376,14 +376,14 @@ describe("createEdgeApiCacheCoalescer — Singleflight·SWR·보안 격리 증�
     assert.equal(originCalls, 1);
     assert.equal(waitUntilPromises.length, 0);
 
-    // 2. t=299s: 아직 신선 -> HIT
+    // 2. t=299s: s-maxage(300s) 내부 -> HIT
     currentTime += 299_000;
     const fresh = await coalescer.handle(new Request(url), originFetch, ctx);
     assert.equal(fresh.headers.get(EDGE_CACHE_HEADER), EDGE_CACHE_STATUS.HIT);
     assert.equal(originCalls, 1);
     assert.equal(waitUntilPromises.length, 0);
 
-    // 3. t=301s: TTL 초과, SWR 창 내부 -> 동시 5건 모두 즉시 STALE 반환, 백그라운드 갱신은 1건만!
+    // 3. t=301s: s-maxage 초과, SWR 창 내부 -> 동시 5건 모두 즉시 STALE 반환, 백그라운드 갱신은 1건만!
     currentTime += 2_000;
     const staleResponses = await Promise.all(
       Array.from({ length: 5 }, () => coalescer.handle(new Request(url), originFetch, ctx)),
@@ -409,8 +409,8 @@ describe("createEdgeApiCacheCoalescer — Singleflight·SWR·보안 격리 증�
     assert.deepEqual(await refreshedHit.json(), { version: 2 });
     assert.equal(originCalls, 2);
 
-    // 5. TTL(300s) + SWR(1800s) 모두 지난 뒤에는 만료되어 동기 MISS로 원점 재조회!
-    currentTime += 2_200_000;
+    // 5. s-maxage(300s) + SWR(900s) 모두 지난 뒤에는 만료되어 동기 MISS로 원점 재조회!
+    currentTime += 1_300_000;
     const expiredMiss = await coalescer.handle(new Request(url), originFetch, ctx);
     assert.equal(expiredMiss.headers.get(EDGE_CACHE_HEADER), EDGE_CACHE_STATUS.MISS);
     assert.deepEqual(await expiredMiss.json(), { version: 3 });
@@ -566,12 +566,12 @@ describe("createEdgeApiCacheCoalescer — Singleflight·SWR·보안 격리 증�
       });
     };
 
-    const url = `${BASE}/api/studio-ai/openai-assist/status`; // TTL 30s, SWR 120s
+    const url = `${BASE}/api/studio-ai/openai-assist/status`; // max-age 60s, s-maxage 300s, SWR 900s (Rust PUBLIC_ASSIST_CACHE 정합)
     const first = await coalescer.handle(new Request(url), originFetch);
     assert.equal(first.headers.get(EDGE_CACHE_HEADER), EDGE_CACHE_STATUS.MISS);
 
     // SWR 구간에서 네트워크 오류 발생 -> STALE은 정상 응답되고 재검증 상태도 정리된다.
-    currentTime += 35_000;
+    currentTime += 305_000;
     const wait1 = [];
     const stale1 = await coalescer.handle(new Request(url), originFetch, { waitUntil: (p) => wait1.push(p) });
     assert.equal(stale1.headers.get(EDGE_CACHE_HEADER), EDGE_CACHE_STATUS.STALE);

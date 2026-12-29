@@ -1089,6 +1089,7 @@ apps/web/src/domains/creator/live/merge/stroke-merge-shadow-adapter.test.ts
 apps/web/src/domains/creator/live/studio-crdt-archive-bridge.test.ts
 apps/web/src/domains/creator/live/studio-crdt-authoring-projection.test.ts
 apps/web/src/domains/creator/live/studio-crdt-bg3d-bundle.test.ts
+apps/web/src/domains/creator/live/studio-crdt-binary-wire.test.ts
 apps/web/src/domains/creator/live/studio-crdt-frontier-async-history.test.ts
 apps/web/src/domains/creator/live/studio-crdt-frontier-reconciliation-binding.test.ts
 apps/web/src/domains/creator/live/studio-crdt-history.test.ts
@@ -1888,6 +1889,7 @@ apps/web/src/platform/creator-client.test.ts
 apps/web/src/platform/creator-role-workspace-client.test.ts
 apps/web/src/platform/creator-work-read-options.test.ts
 apps/web/src/platform/search-client.test.ts
+apps/web/src/platform/use-api-resource.test.ts
 apps/web/src/platform/use-paginated-search.test.tsx
 apps/web/src/shared/ai/GenerativeAiSwitchCard.test.tsx
 apps/web/src/shared/ai/generative-ai-entrances.test.ts
