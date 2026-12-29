@@ -1,15 +1,16 @@
+import { requireStudioAtomicKeyValueDatabase } from "../storage/studio-local-conditional-writes";
+import { acquireStudioLocalDatabase } from "../workspace/local-database-runtime";
+
+import type { StudioAtomicKeyValueDatabase } from "../storage/studio-local-conditional-writes";
 import type { SerialExtractedAssetPack } from "../serial-asset-automation/serial-asset-automation-types";
 
-export const SERIAL_ASSET_DRAWER_STORAGE_KEY = "toonstudio.serial-asset-drawer.store";
+export const SERIAL_ASSET_DRAWER_SQLITE_NAMESPACE = "studio-serial-asset-drawer-v12";
+export const SERIAL_ASSET_DRAWER_SQLITE_KEY = "library-v1";
 export const SERIAL_ASSET_DRAWER_MAX_ENTRIES = 24;
 export const SERIAL_ASSET_DRAWER_MAX_PREVIEW_CHARS = 48 * 1024;
 const DRAWER_SCHEMA_VERSION = 1;
 
-export interface StorageLike {
-  getItem(key: string): string | null;
-  setItem(key: string, value: string): void;
-  removeItem?(key: string): void;
-}
+export type SerialAssetDrawerDatabase = Pick<StudioAtomicKeyValueDatabase, "kvGet" | "kvCompareAndSet">;
 
 export interface SerialAssetDrawerEntry {
   readonly id: string;
@@ -30,17 +31,6 @@ export interface SaveSerialAssetDrawerExtra { readonly angleLabelsKo?: readonly 
 interface StoredDrawerEnvelope { readonly schemaVersion: 1; readonly entries: readonly SerialAssetDrawerEntry[]; }
 
 let idCounter = 0;
-
-function resolveStorage(explicit?: StorageLike): StorageLike | null {
-  if (explicit) return explicit;
-  try {
-    const candidate = (globalThis as { readonly localStorage?: StorageLike }).localStorage;
-    return candidate && typeof candidate.getItem === "function" && typeof candidate.setItem === "function" ? candidate : null;
-  } catch (error) {
-    void error;
-    return null;
-  }
-}
 
 const clampRange = (v: number, min: number, max: number, fb: number): number => (Number.isFinite(v) ? Math.max(min, Math.min(max, v)) : fb);
 const roundTo = (v: number, d: number): number => { const f = 10 ** d; return Math.round(v * f) / f; };
@@ -117,52 +107,63 @@ function createDrawerEntryId(): string {
   return `drawer-${Date.now().toString(36)}-${idCounter.toString(36)}`;
 }
 
-function persistEntries(storage: StorageLike, entries: readonly SerialAssetDrawerEntry[]): boolean {
-  const payload: StoredDrawerEnvelope = { schemaVersion: DRAWER_SCHEMA_VERSION, entries };
-  try {
-    storage.setItem(SERIAL_ASSET_DRAWER_STORAGE_KEY, JSON.stringify(payload));
-    return true;
-  } catch (error) {
-    void error;
-    const stripped = entries.map(({ previewDataUrl: _ignored, ...rest }) => { void _ignored; return rest; });
-    try {
-      storage.setItem(SERIAL_ASSET_DRAWER_STORAGE_KEY, JSON.stringify({ schemaVersion: DRAWER_SCHEMA_VERSION, entries: stripped } satisfies StoredDrawerEnvelope));
-      return true;
-    } catch (retryError) {
-      void retryError;
-      return false;
-    }
-  }
+async function openDrawerDatabase(): Promise<SerialAssetDrawerDatabase> {
+  return requireStudioAtomicKeyValueDatabase(await acquireStudioLocalDatabase());
 }
 
-/** 로컬 서랍에 저장된 연재 스타일 DNA 항목을 최신순으로 읽는다. */
-export function loadSerialAssetDrawerEntries(storage?: StorageLike): readonly SerialAssetDrawerEntry[] {
-  const target = resolveStorage(storage);
-  if (!target) return [];
-  let raw: string | null;
-  try { raw = target.getItem(SERIAL_ASSET_DRAWER_STORAGE_KEY); } catch (error) { void error; return []; }
-  if (!raw) return [];
-  let parsed: unknown;
-  try { parsed = JSON.parse(raw); } catch (error) { void error; return []; }
-  if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) return [];
+function decodeDrawerEntries(raw: string | null): readonly SerialAssetDrawerEntry[] {
+  if (raw === null) return [];
+  if (raw.length > 2 * 1024 * 1024) throw new Error("에셋 서랍 저장 한도를 초과했어요.");
+  const parsed: unknown = JSON.parse(raw);
+  if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) {
+    throw new Error("에셋 서랍 SQLite 데이터가 손상됐어요.");
+  }
   const envelope = parsed as Record<string, unknown>;
-  if (envelope.schemaVersion !== DRAWER_SCHEMA_VERSION || !Array.isArray(envelope.entries)) return [];
+  if (envelope.schemaVersion !== DRAWER_SCHEMA_VERSION || !Array.isArray(envelope.entries)
+      || envelope.entries.length > SERIAL_ASSET_DRAWER_MAX_ENTRIES) {
+    throw new Error("에셋 서랍 SQLite 형식이 올바르지 않아요.");
+  }
   const entries: SerialAssetDrawerEntry[] = [];
+  const ids = new Set<string>();
   for (const item of envelope.entries) {
     const clean = sanitizeEntry(item);
-    if (clean) entries.push(clean);
-    if (entries.length >= SERIAL_ASSET_DRAWER_MAX_ENTRIES) break;
+    if (!clean || ids.has(clean.id) || JSON.stringify(clean) !== JSON.stringify(item)) {
+      throw new Error("에셋 서랍 항목이 손상됐어요.");
+    }
+    ids.add(clean.id);
+    entries.push(clean);
   }
   return entries;
 }
 
+/** SQLite/OPFS만 사용하고, 실패한 저장을 성공으로 표시하지 않는다. */
+export async function loadSerialAssetDrawerEntries(database?: SerialAssetDrawerDatabase): Promise<readonly SerialAssetDrawerEntry[]> {
+  const target = database ?? await openDrawerDatabase();
+  return decodeDrawerEntries(await target.kvGet(SERIAL_ASSET_DRAWER_SQLITE_NAMESPACE, SERIAL_ASSET_DRAWER_SQLITE_KEY));
+}
+
+async function mutateDrawer(
+  update: (entries: readonly SerialAssetDrawerEntry[]) => readonly SerialAssetDrawerEntry[],
+  database?: SerialAssetDrawerDatabase,
+): Promise<readonly SerialAssetDrawerEntry[]> {
+  const target = database ?? await openDrawerDatabase();
+  for (let attempt = 0; attempt < 4; attempt += 1) {
+    const raw = await target.kvGet(SERIAL_ASSET_DRAWER_SQLITE_NAMESPACE, SERIAL_ASSET_DRAWER_SQLITE_KEY);
+    const next = update(decodeDrawerEntries(raw));
+    const payload: StoredDrawerEnvelope = { schemaVersion: DRAWER_SCHEMA_VERSION, entries: next };
+    if (await target.kvCompareAndSet(SERIAL_ASSET_DRAWER_SQLITE_NAMESPACE, SERIAL_ASSET_DRAWER_SQLITE_KEY, raw, JSON.stringify(payload))) {
+      return next;
+    }
+  }
+  throw new Error("에셋 서랍이 변경됐어요. 다시 시도해 주세요.");
+}
+
 /** 스타일 DNA 패키지를 로컬 서랍 맨 앞에 추가하고 최대 24개까지 유지한다. */
-export function saveSerialAssetDrawerEntry(
+export async function saveSerialAssetDrawerEntry(
   pack: SerialExtractedAssetPack,
   extra?: SaveSerialAssetDrawerExtra,
-  storage?: StorageLike,
-): readonly SerialAssetDrawerEntry[] {
-  const existing = loadSerialAssetDrawerEntries(storage);
+  database?: SerialAssetDrawerDatabase,
+): Promise<readonly SerialAssetDrawerEntry[]> {
   const previewDataUrl = sanitizePreviewDataUrl(extra?.previewDataUrl);
   const base: SerialAssetDrawerEntry = {
     id: createDrawerEntryId(),
@@ -177,19 +178,14 @@ export function saveSerialAssetDrawerEntry(
     directingPromptHint: sanitizeText(pack.directingPromptHint, 2000),
     angleLabelsKo: sanitizeStringList(extra?.angleLabelsKo, 12, 40),
   };
-  const next = [previewDataUrl ? { ...base, previewDataUrl } : base, ...existing].slice(0, SERIAL_ASSET_DRAWER_MAX_ENTRIES);
-  const target = resolveStorage(storage);
-  if (!target) return next;
-  return persistEntries(target, next) ? loadSerialAssetDrawerEntries(target) : existing;
+  const clean = sanitizeEntry(previewDataUrl ? { ...base, previewDataUrl } : base);
+  if (!clean) throw new Error("에셋 서랍 항목을 만들지 못했어요.");
+  return mutateDrawer((existing) => [clean, ...existing].slice(0, SERIAL_ASSET_DRAWER_MAX_ENTRIES), database);
 }
 
 /** 지정 ID 항목을 로컬 서랍에서 삭제한다. */
-export function deleteSerialAssetDrawerEntry(id: string, storage?: StorageLike): readonly SerialAssetDrawerEntry[] {
-  const existing = loadSerialAssetDrawerEntries(storage);
-  const next = existing.filter((entry) => entry.id !== id);
-  const target = resolveStorage(storage);
-  if (!target) return next;
-  return persistEntries(target, next) ? loadSerialAssetDrawerEntries(target) : existing;
+export async function deleteSerialAssetDrawerEntry(id: string, database?: SerialAssetDrawerDatabase): Promise<readonly SerialAssetDrawerEntry[]> {
+  return mutateDrawer((existing) => existing.filter((entry) => entry.id !== id), database);
 }
 
 /** 서랍 항목을 다음 회차 컷 작화에 바로 넘길 `SerialExtractedAssetPack`으로 복원한다. */

@@ -134,7 +134,26 @@ export function useStudioCutDirectorActions(
   const [applyBounceLight, setApplyBounceLight] = useState(true);
   const [timeOfDay, setTimeOfDay] = useState<CutTimeOfDayId>("sunset");
   const [colorDots, setColorDots] = useState<readonly CutColorDot[]>(DEFAULT_COLOR_DOTS);
-  const [drawerEntries, setDrawerEntries] = useState<readonly SerialAssetDrawerEntry[]>(() => loadSerialAssetDrawerEntries());
+  const [drawerEntries, setDrawerEntries] = useState<readonly SerialAssetDrawerEntry[]>([]);
+  const [drawerBusy, setDrawerBusy] = useState(false);
+  const [drawerError, setDrawerError] = useState<string | null>(null);
+  const drawerMountedRef = useRef(false);
+  const drawerPendingRef = useRef(false);
+  useEffect(() => {
+    drawerMountedRef.current = true;
+    return () => { drawerMountedRef.current = false; };
+  }, []);
+  useEffect(() => {
+    if (pipe.activeTab !== "serial3d" || drawerPendingRef.current) return;
+    let active = true;
+    setDrawerBusy(true);
+    setDrawerError(null);
+    void loadSerialAssetDrawerEntries().then(
+      (entries) => { if (active) setDrawerEntries(entries); },
+      () => { if (active) setDrawerError("이 기기의 에셋 서랍을 열지 못했어요. 다시 시도해 주세요."); },
+    ).finally(() => { if (active) setDrawerBusy(false); });
+    return () => { active = false; };
+  }, [pipe.activeTab]);
   const [region, setRegion] = useState<CutNormalizedRegion>(DEFAULT_REGION);
   const [stampKind, setStampKind] = useState<CutStampKind>("korean-crowd");
   const [targetLocale, setTargetLocale] = useState<CutTargetLocale>("en");
@@ -370,13 +389,36 @@ export function useStudioCutDirectorActions(
     }
   };
 
+  const runDrawerOperation = async (
+    action: () => Promise<readonly SerialAssetDrawerEntry[]>, success?: string,
+  ) => {
+    if (drawerPendingRef.current || drawerBusy) return;
+    drawerPendingRef.current = true;
+    setDrawerBusy(true);
+    setDrawerError(null);
+    try {
+      const entries = await action();
+      if (!drawerMountedRef.current) return;
+      setDrawerEntries(entries);
+      if (success) pipe.setStatusMessage(success);
+    } catch {
+      if (drawerMountedRef.current) setDrawerError("에셋 서랍 SQLite 저장소 작업을 완료하지 못했어요. 기존 항목은 유지됩니다. 다시 시도해 주세요.");
+    } finally {
+      drawerPendingRef.current = false;
+      if (drawerMountedRef.current) setDrawerBusy(false);
+    }
+  };
+
+  const retryDrawerLoad = () => { void runDrawerOperation(() => loadSerialAssetDrawerEntries()); };
+
   const saveCurrentDnaToDrawer = () => {
-    if (!pipe.extractedDna) { pipe.setErrorMessage("먼저 연재 컷을 분석해 주세요."); return; }
-    const preview = pipe.referenceRgba ? encodeRgbaToPngDataUrl(pipe.referenceRgba) : undefined;
+    const dna = pipe.extractedDna;
+    if (!dna) { pipe.setErrorMessage("먼저 연재 컷을 분석해 주세요."); return; }
     const angles = pipe.bundle3d ? pipe.bundle3d.frames.map((f) => f.labelKo) : [];
-    const next = saveSerialAssetDrawerEntry(pipe.extractedDna, { angleLabelsKo: angles, ...(preview ? { previewDataUrl: preview } : {}) });
-    setDrawerEntries(next);
-    pipe.setStatusMessage(`'${pipe.extractedDna.labelKo}' DNA를 내 작품 에셋 서랍에 저장했어요.`);
+    void runDrawerOperation(async () => {
+      const preview = pipe.referenceRgba ? encodeRgbaToPngDataUrl(pipe.referenceRgba) : undefined;
+      return saveSerialAssetDrawerEntry(dna, { angleLabelsKo: angles, ...(preview ? { previewDataUrl: preview } : {}) });
+    }, `'${dna.labelKo}' DNA를 이 기기의 에셋 서랍에 저장했어요.`);
   };
 
   const applyDrawerEntry = (entry: SerialAssetDrawerEntry) => {
@@ -386,8 +428,7 @@ export function useStudioCutDirectorActions(
   };
 
   const removeDrawerEntry = (id: string) => {
-    setDrawerEntries(deleteSerialAssetDrawerEntry(id));
-    pipe.setStatusMessage("에셋 서랍 항목을 삭제했어요.");
+    void runDrawerOperation(() => deleteSerialAssetDrawerEntry(id), "에셋 서랍 항목을 삭제했어요.");
   };
 
   const runPartialRegionCleanInk = () => {
@@ -435,7 +476,7 @@ export function useStudioCutDirectorActions(
     sceneBrief, setSceneBrief, dialogueScript, setDialogueScript, listening, speechSupported, toggleVoiceBrief,
     selectedGenreFx, setSelectedGenreFx, fxIntensity, setFxIntensity,
     windDeg, setWindDeg, applyBounceLight, setApplyBounceLight, timeOfDay, setTimeOfDay,
-    colorDots, setColorDots, drawerEntries, region, setRegion, stampKind, setStampKind,
+    colorDots, setColorDots, drawerEntries, drawerBusy, drawerError, retryDrawerLoad, region, setRegion, stampKind, setStampKind,
     targetLocale, setTargetLocale, parallaxPreset, setParallaxPreset,
     nextCutBranches, killerCandidates, redPinIssues, pacingReport, localizationPlan,
     runFiveCutComposer, runDialoguePingPong, applyNextCutBranch, runActionSequenceSplit, runKillerCutScrollRhythm,

@@ -1,13 +1,25 @@
 // @vitest-environment jsdom
 
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { StudioCutProductionDialog } from "./StudioCutProductionDialog";
-import { SERIAL_ASSET_DRAWER_STORAGE_KEY } from "./serial-asset-drawer-store";
 import type { StudioCutProductionModel } from "./useStudioCutProductionPipeline";
 
 import type { El } from "../studio-element-model";
+
+const drawerDb = vi.hoisted(() => ({ row: null as string | null, fail: false }));
+vi.mock("../workspace/local-database-runtime", () => ({
+  acquireStudioLocalDatabase: async () => ({
+    kvGet: async () => drawerDb.row,
+    kvCompareAndSet: async (_namespace: string, _key: string, expected: string | null, next: string | null) => {
+      if (drawerDb.fail) throw new Error("SQLite write failed");
+      if (drawerDb.row !== expected) return false;
+      drawerDb.row = next;
+      return true;
+    },
+  }),
+}));
 
 vi.mock("../workspace/server-ai-client", () => ({
   useStudioServerFreeImageStatus: () => ({
@@ -63,7 +75,8 @@ function makeModel(commit = vi.fn()): StudioCutProductionModel {
 }
 
 beforeEach(() => {
-  localStorage.clear();
+  drawerDb.row = null;
+  drawerDb.fail = false;
   vi.stubGlobal("fetch", vi.fn(async () => ({
     ok: true,
     json: async () => ({
@@ -75,7 +88,6 @@ beforeEach(() => {
 
 afterEach(() => {
   cleanup();
-  localStorage.clear();
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
 });
@@ -132,10 +144,17 @@ describe("StudioCutProductionDirectorTab & AssetDrawer", () => {
       fireEvent.click(screen.getByRole("button", { name: "샘플 컷 불러오기" }));
       const saveBtn = await screen.findByRole("button", { name: "현재 DNA 서랍에 저장" });
       await screen.findByRole("button", { name: "작품 화풍 DNA 잠금 적용" });
+      await waitFor(() => expect((saveBtn as HTMLButtonElement).disabled).toBe(false));
+      drawerDb.fail = true;
       fireEvent.click(saveBtn);
+      expect(await screen.findByText(/SQLite 저장소 작업을 완료하지 못했어요/u)).toBeTruthy();
+      expect(drawerDb.row).toBeNull();
+      expect(screen.queryByRole("button", { name: "샘플 연재 컷 적용" })).toBeNull();
 
-      expect(localStorage.getItem(SERIAL_ASSET_DRAWER_STORAGE_KEY)).toContain("샘플 연재 컷");
-      expect(screen.getByRole("button", { name: "샘플 연재 컷 적용" })).toBeTruthy();
+      drawerDb.fail = false;
+      fireEvent.click(saveBtn);
+      await screen.findByRole("button", { name: "샘플 연재 컷 적용" });
+      expect(drawerDb.row).toContain("샘플 연재 컷");
 
       fireEvent.click(screen.getByRole("button", { name: "원근 군중·소품 배치" }));
       expect(commit).toHaveBeenCalledTimes(1);
@@ -148,7 +167,7 @@ describe("StudioCutProductionDirectorTab & AssetDrawer", () => {
       expect(URL.createObjectURL).toHaveBeenCalledTimes(1);
 
       fireEvent.click(screen.getByRole("button", { name: "샘플 연재 컷 삭제" }));
-      expect(screen.getByText(/아직 저장된 항목이 없어요/u)).toBeTruthy();
+      expect(await screen.findByText(/아직 저장된 항목이 없어요/u)).toBeTruthy();
     } finally {
       URL.createObjectURL = origCreate;
       URL.revokeObjectURL = origRevoke;
