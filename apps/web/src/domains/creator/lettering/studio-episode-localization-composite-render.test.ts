@@ -445,9 +445,9 @@ describe("renderLocalizedEpisodeCompositeImages", () => {
         { id: "img-clipped", type: "image", src: "data:image/png;base64,CLIP", x: 60, y: 80, width: 480, height: 360, rotation: 0 },
         { id: "img-noclip", type: "image", src: "data:image/png;base64,FREE", x: 60, y: 80, width: 480, height: 360, rotation: 0, noClip: true },
         { id: "f-hidden", type: "frame", x: 100, y: 600, width: 400, height: 300, hidden: true },
-        { id: "img-hidden-frame", type: "image", src: "data:image/png;base64,HIDDEN_FRAME", x: 100, y: 600, width: 400, height: 300, frameClipId: "f-hidden" },
-        { id: "img-free-hidden-frame", type: "image", src: "data:image/png;base64,FREE_HIDDEN_FRAME", x: 100, y: 600, width: 400, height: 300, frameClipId: "f-hidden", noClip: true },
-        { id: "img-hidden-layer", type: "image", src: "data:image/png;base64,HIDDEN_LAYER", x: 100, y: 100, width: 400, height: 300, hidden: true, noClip: true },
+        { id: "img-hidden-frame", type: "image", src: "data:image/png;base64,HIDDEN_FRAME", x: 100, y: 600, width: 400, height: 300, rotation: 0, frameClipId: "f-hidden" },
+        { id: "img-free-hidden-frame", type: "image", src: "data:image/png;base64,FREE_HIDDEN_FRAME", x: 100, y: 600, width: 400, height: 300, rotation: 0, frameClipId: "f-hidden", noClip: true },
+        { id: "img-hidden-layer", type: "image", src: "data:image/png;base64,HIDDEN_LAYER", x: 100, y: 100, width: 400, height: 300, rotation: 0, hidden: true, noClip: true },
       ],
     };
 
@@ -479,7 +479,7 @@ describe("renderLocalizedEpisodeCompositeImages", () => {
       // 숨긴 컷과 달리 실제로 끊긴 참조는 여전히 실패한다.
       const brokenPage: PageState = { ...page, elements: [
         ...page.elements,
-        { id: "img-missing-frame", type: "image", src: "data:image/png;base64,MISSING_FRAME", x: 100, y: 100, width: 400, height: 300, frameClipId: "missing-frame" },
+        { id: "img-missing-frame", type: "image", src: "data:image/png;base64,MISSING_FRAME", x: 100, y: 100, width: 400, height: 300, rotation: 0, frameClipId: "missing-frame" },
       ] };
       await expect(renderLocalizedEpisodeCompositeImages(
         { pagesByLocale: { ko: [brokenPage] }, locales: ["ko"], format: "png" },
