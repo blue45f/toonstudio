@@ -9,7 +9,7 @@ import { fileURLToPath } from "node:url";
 import { runInNewContext } from "node:vm";
 import { parse } from "yaml";
 import { assertTrackedDocumentInputs, fixtureGitEnvironment, sparsePatterns } from "./ci-checkout-test-helpers.mjs";
-import { executionTargetsByShard } from "./ci-core-regression-shards-impl.mjs";
+import { executionTargetsByShard, shardForTarget } from "./ci-core-regression-shards-impl.mjs";
 import { resolveRequiredTargets } from "./run-core-vitest.mjs";
 import { assertCompleteCoverage, parseArguments, partitionFiles } from "./typecheck-shards.mjs";
 
@@ -617,8 +617,10 @@ test("방 배치 전체 카탈로그의 원본과 미리보기는 3D 레인에�
   assert(!foundation.has("/apps/web/public/assets/studio/cc0-20260906/assets/polyhaven-coffee-table-round-01/coffee_table_round_01.glb"));
   const target = "apps/web/src/domains/creator/workspace/multi-object-layout.test.ts";
   const execution = executionTargetsByShard();
-  assert(execution["studio-3d"].includes(target));
+  assert.equal(shardForTarget(target), "studio-3d");
+  assert(workflow.slice(workflow.indexOf("\n  build:\n"), workflow.indexOf("\n  database:\n")).includes(target), "필수 build 작업이 방 배치 회귀를 소유해야 합니다.");
   assert(!execution["studio-foundation"].includes(target));
+  assert(!execution["studio-3d"].includes(target));
 });
 
 test("린트·타입·회귀 체크아웃은 정적 환경 JSON을 보존하고 퇴역한 mcp-free-v1 의존이 없음을 확인한다", async () => {
