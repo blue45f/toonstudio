@@ -318,7 +318,7 @@ export function StudioAnimTimelinePanel({
                     <li
                       key={clip.id}
                       className={cn(
-                        "flex flex-wrap items-center gap-1.5 rounded-lg border px-2 py-1.5",
+                        "flex flex-wrap items-center gap-1.5 rounded-lg border px-2 py-1.5 [contain-intrinsic-block-size:auto_7.5rem] [content-visibility:auto] focus-within:[content-visibility:visible]",
                         isActive ? "border-accent/50 bg-accent-soft/40" : "border-line/60 bg-card/40",
                       )}
                     >

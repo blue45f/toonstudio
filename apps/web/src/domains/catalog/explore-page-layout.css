@@ -40,6 +40,24 @@
 .explore-page-guide a { min-height: 48px; }
 .explore-page-results[data-density=compact] > div.grid { gap: 0.625rem; }
 .explore-page-results > div.grid > * { contain: layout style; }
+/* 호버·초점·터치 틸트 중에는 페인트 격리를 풀어 Card3D 입체 효과와 초점 테두리 잘림을 막는다. */
+@media screen {
+  .explore-page-results > div.grid > :not(:hover):not(:focus-within):not([data-active="true"]) {
+    content-visibility: auto;
+    contain-intrinsic-block-size: auto 19rem;
+  }
+  .explore-page-results[data-density=compact] > div.grid > :not(:hover):not(:focus-within):not([data-active="true"]) {
+    contain-intrinsic-block-size: auto 15.25rem;
+  }
+  @media (min-width: 1024px) {
+    .explore-page-results > div.grid > :not(:hover):not(:focus-within):not([data-active="true"]) {
+      contain-intrinsic-block-size: auto 25rem;
+    }
+    .explore-page-results[data-density=compact] > div.grid > :not(:hover):not(:focus-within):not([data-active="true"]) {
+      contain-intrinsic-block-size: auto 18.75rem;
+    }
+  }
+}
 .explore-page-results[data-density=compact] .explore-card-compact article > div + div > p { display: none; }
 @media (min-width: 640px) {
   .explore-page-layout { padding-block-start: 1.5rem; }

@@ -1620,6 +1620,7 @@ apps/web/src/domains/creator/studio-shell/StudioAssetGovernancePanel.test.tsx
 apps/web/src/domains/creator/studio-shell/StudioCanvasFocusMode.test.tsx
 apps/web/src/domains/creator/studio-shell/StudioCanvasGestureGuidePopover.test.tsx
 apps/web/src/domains/creator/studio-shell/StudioIntuitiveWorkflowBar.test.tsx
+apps/web/src/domains/creator/studio-shell/StudioLocalizationPanel.triage.test.tsx
 apps/web/src/domains/creator/studio-shell/StudioMarketplaceSellerPanel.async-ownership.test.tsx
 apps/web/src/domains/creator/studio-shell/StudioProjectAssistantPanel.test.tsx
 apps/web/src/domains/creator/studio-shell/StudioProjectCreatePage.test.tsx

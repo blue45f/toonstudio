@@ -479,7 +479,7 @@ export function StudioLocalizationPanel({
                   onClick={() => setSelectedId(unit.id)}
                   aria-pressed={selectedId === unit.id}
                   className={cn(
-                    "w-full rounded-xl border p-3 text-left transition-colors",
+                    "w-full rounded-xl border p-3 text-left transition-colors [contain-intrinsic-block-size:auto_4.5rem] [content-visibility:auto]",
                     selectedId === unit.id
                       ? "border-accent bg-accent-soft/25"
                       : "border-line bg-card hover:border-accent/35",

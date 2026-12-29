@@ -440,7 +440,7 @@ export function StudioLayerNavigatorBatchBar({
                     onBlur={() => onPreviewBlendMode?.(null)}
                     onClick={() => onCommitBlendMode?.(opt.id)}
                     className={cn(
-                      "min-h-11 rounded border px-2 text-left text-xs font-medium [word-break:keep-all]",
+                      "min-h-11 rounded border px-2 text-left text-xs font-medium [contain-intrinsic-block-size:auto_2.75rem] [content-visibility:auto] [word-break:keep-all]",
                       activeBlendMode === opt.id
                         ? "border-accent bg-accent-soft text-accent"
                         : "border-line bg-card text-fg-2 hover:bg-raised",
@@ -456,7 +456,7 @@ export function StudioLayerNavigatorBatchBar({
             <div className="w-full space-y-1 border-t border-line/50 pt-1.5">
               <p className="text-xs font-semibold text-fg-3">{bt("최근 삭제 복구 휴지통", "Recently deleted")}</p>
               {recentlyDeletedEntries.map((entry) => (
-                <div key={entry.entryId} className="flex items-center justify-between gap-1.5 rounded border border-line/60 bg-panel/70 px-2 py-1">
+                <div key={entry.entryId} className="flex items-center justify-between gap-1.5 rounded border border-line/60 bg-panel/70 px-2 py-1 [contain-intrinsic-block-size:auto_3.5rem] [content-visibility:auto] focus-within:[content-visibility:visible]">
                   <span className="min-w-0 truncate text-xs text-fg">
                     {entry.kind === "manuscript" ? `${bt("[원고]", "[Manuscript]")} ` : ""}{entry.label}
                   </span>
