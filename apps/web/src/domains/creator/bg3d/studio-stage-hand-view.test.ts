@@ -1,10 +1,8 @@
-import { readFileSync } from "node:fs";
-
-import { VRM, VRMLoaderPlugin, VRMUtils } from "@pixiv/three-vrm";
-import { Bone, Group, PerspectiveCamera, Scene, Texture, Vector3, type Object3D } from "three";
-import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
+import { VRMUtils } from "@pixiv/three-vrm";
+import { Bone, Group, PerspectiveCamera, Scene, Vector3, type Object3D } from "three";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { loadBundledCharacter } from "../vrm/studio-vrm-bundled-character.test-fixture";
 import { createStudioVrmSceneDocument } from "../vrm/studio-vrm-scene-document";
 import { createStudioShared3dSceneSession } from "../workspace/shared-3d-scene-bridge";
 import { resolveStageActorDetail } from "./studio-bg3d-actor-detail";
@@ -21,16 +19,9 @@ import { findStageWebtoonSkin } from "./studio-stage-seat-support";
 
 const sides = ["left", "right"] as const;
 
-async function load(model: string, id: string) {
-  vi.stubGlobal("self", globalThis);
-  const bytes = readFileSync(new URL(`../../../../public/vrm/${model}.vrm`, import.meta.url));
-  const loader = new GLTFLoader().register(parser => new VRMLoaderPlugin(parser));
-  loader.register(() => ({ name: "fixture-textures", loadTexture: async () => new Texture() }));
-  const gltf = await loader.parseAsync(Uint8Array.from(bytes).buffer, "");
-  const vrm: unknown = gltf.userData.vrm;
-  if (!(vrm instanceof VRM)) throw new Error(model + " 골격 누락");
+async function load(file: string, id: string) {
+  const vrm = await loadBundledCharacter(file);
   VRMUtils.combineSkeletons(vrm.scene);
-  VRMUtils.rotateVRM0(vrm);
   const pose = buildStudioVrmSpawnPose(vrm, id);
   expect(applyPoseToVrm(vrm, pose.bones, pose.yOffset)).toBe(true);
   applyFingerRotations(vrm, pose.fingerEdits);
@@ -51,9 +42,9 @@ afterEach(() => vi.unstubAllGlobals());
 
 describe("장면 인물의 손등을 향한 촬영 방향", () => {
   it.each([
-    ["sample", "sample-vrm"],
-    ["AliciaSolid", "alicia"],
-    ["toonstudio-hero-v1/rofan-empress", "ts-vrm-hero-v1-rofan-empress"],
+    ["sample.vrm", "sample-vrm"],
+    ["AliciaSolid.vrm", "alicia"],
+    ["toonstudio-hero-v1/rofan-empress.vrm", "ts-vrm-hero-v1-rofan-empress"],
   ])("%s의 손가락을 펴고 V자와 주먹을 만들어도 같은 쪽 손등과 손가락 사이가 보인다", async (file, id) => {
     const vrm = await load(file, id);
     const position = (key: Parameters<typeof vrm.humanoid.getRawBoneNode>[0]) => {
@@ -65,7 +56,7 @@ describe("장면 인물의 손등을 향한 촬영 방향", () => {
       const first = direction(vrm.scene, side);
       const width = position(`${side}IndexProximal`).sub(position(`${side}LittleProximal`)).normalize();
       const projected = (axis: Vector3) => width.clone().projectOnPlane(axis).length();
-      if (file === "sample") expect(projected(new Vector3(0, 0, 1))).toBeLessThan(0.12);
+      if (file === "sample.vrm") expect(projected(new Vector3(0, 0, 1))).toBeLessThan(0.12);
       expect(projected(first)).toBeGreaterThan(0.94);
       const center = position(`${side}MiddleProximal`);
       const other = position(side === "left" ? "rightHand" : "leftHand");
@@ -87,7 +78,7 @@ describe("장면 인물의 손등을 향한 촬영 방향", () => {
   });
 
   it("원고의 손등을 향해 돌린 뒤 얼굴은 원래 각도로 맞추고, 수동 회전은 존중한다", async () => {
-    const vrm = await load("sample", "sample-vrm");
+    const vrm = await load("sample.vrm", "sample-vrm");
     const { characters: [source] } = createStudioShared3dSceneSession([{
       elementId: "lead", scene: createStudioVrmSceneDocument(), label: "루미",
       stageTransform: { position: [0, 0, 0], rotationY: 0 },

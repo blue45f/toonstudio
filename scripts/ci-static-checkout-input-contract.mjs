@@ -142,7 +142,7 @@ export function assertStaticCheckoutInputContract(staticJob, repoRoot, typecheck
     `${asset}3d/environments/glasshouse-v1/botanical_glasshouse.glb`,
     `${asset}3d/environments/refined-v6/hanok_market_courtyard.glb`,
     ...heroInputs,
-    ...["Erika", "Robert", "Sendagaya_Shibu", "Rose", "Avatar_Orion"].map((id) => `/apps/web/public/vrm/${id}.vrm`),
+    ...["Erika", "Robert", "Sendagaya_Shibu", "AliciaSolid", "Rose", "Avatar_Orion"].map((id) => `/apps/web/public/vrm/${id}.vrm`),
     // 재킷 파생판은 원본의 썸네일을 공유한다.
     ...heroIds.map((id) => `${asset}3d/characters/thumbnails/toonstudio-hero-v1/${id}.png`),
     ...["sample-vrm", "erika", "robert", "shion", "rose", "orion"].map((id) => `${asset}3d/characters/thumbnails/refined-v2/${id}.png`),
@@ -174,7 +174,7 @@ export function assertStaticCheckoutInputContract(staticJob, repoRoot, typecheck
     ...sceneModels.flatMap((id) => ["desktop", "mobile"].map((profile) => `${scenes}${id}-${profile}.glb`)),
   ];
   const stageSet = new Set(stageInputs);
-  assert.equal(stageSet.size, 185 + sceneProps.length);
+  assert.equal(stageSet.size, 186 + sceneProps.length);
   assert.ok(stageInputs.every((path) => scenePreviews.includes(path) || !path.includes("*")), "장면 모델은 개별 파일만 허용합니다.");
   const routeVisualInputs = [
     `${asset}studio/generated-backgrounds/gpt25-v1/drama/gpt25-bg-drama-boardroom-vertical-depth/background.png`,
@@ -300,7 +300,7 @@ export function assertStaticCheckoutInputContract(staticJob, repoRoot, typecheck
   assert.equal(existing.length, 176, "3D 번들 스냅샷 패턴과 모든 기존 shard 입력을 보존합니다.");
   assert.equal(new Set(existing.map((match) => match[2])).size, 163, "기존 공유 선언을 한 번씩 계산한 경로 수가 일치해야 합니다.");
   assert.equal(declarations.length, 176 + foundationOnly.length + wearableInputs.length + stageInputs.length);
-  assert.equal(new Set(declarations.map((match) => match[2])).size, 163 + foundationOnly.length + wearableInputs.length + stageSet.size - 13, "hero 9종과 Erika·Rose·Sendagaya_Shibu·Avatar_Orion은 기존 검사와 공유합니다.");
+  assert.equal(new Set(declarations.map((match) => match[2])).size, 163 + foundationOnly.length + wearableInputs.length + stageSet.size - 14, "hero 9종과 AliciaSolid·Erika·Rose·Sendagaya_Shibu·Avatar_Orion은 기존 검사와 공유합니다.");
   for (const [shard, paths] of Object.entries(owned)) {
     assert.deepEqual(declarations.filter((match) => match[1] === shard).map((match) => match[2]).sort(), [...paths].sort(), shard);
   }
