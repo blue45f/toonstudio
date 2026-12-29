@@ -56,7 +56,8 @@ export async function placeStageCatalogProp(
       ? "Wait for the models to load and make room beside the character."
       : "모델을 다 불러온 뒤 인물 곁에 빈자리를 마련하고 다시 골라 주세요.");
   }
-  const guard = placement && entry ? [camera?.(entry), undefined, placement.isCurrent] as const : [] as const;
+  const guard: [camera?: StudioStageInitialCamera, replacement?: undefined, isCurrent?: () => boolean] =
+    placement && entry ? [camera?.(entry), undefined, placement.isCurrent] : [];
   return importFiles([file], {
     status: "public-domain", licenseName: asset.license, commercialUse: true, attributionRequired: false,
   }, signal, entry?.mount ?? asset.mount ?? "free", [{
