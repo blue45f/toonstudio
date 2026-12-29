@@ -7,6 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { PromotionBoardPage } from "./PromotionBoardPage";
 
 import { useI18n } from "@/shared/lib/i18n";
+import { setStudioUiExperienceLevel } from "@/shared/lib/studio-ui-experience-level";
 
 vi.mock("./use-promotion-feed", () => ({
   usePromotionFeed: () => ({
@@ -21,6 +22,8 @@ vi.mock("./use-promotion-feed", () => ({
 
 describe("PromotionBoardPage REA launch trailer & conversion funnel simulator", () => {
   beforeEach(() => {
+    window.localStorage.clear();
+    setStudioUiExperienceLevel("simple");
     act(() => {
       useI18n.getState().setLang("ko");
     });
@@ -28,6 +31,8 @@ describe("PromotionBoardPage REA launch trailer & conversion funnel simulator", 
 
   afterEach(() => {
     cleanup();
+    window.localStorage.clear();
+    setStudioUiExperienceLevel("simple");
   });
 
   it("renders the launch funnel bar and switches promo channels and hook windows in ko and en", () => {
@@ -67,7 +72,7 @@ describe("PromotionBoardPage REA launch trailer & conversion funnel simulator", 
     expect(bar.textContent).not.toMatch(/[\uAC00-\uD7A3]/u);
   });
 
-  it("maintains contrast (text-on-accent), group semantics (role=group), and 44px target (min-h-11 / data-own-control-size)", () => {
+  it("maintains softened active chip contrast, group semantics (role=group), single primary CTA, and 44px target (min-h-11 / data-own-control-size)", () => {
     const { container } = render(
       <MemoryRouter initialEntries={["/community/promote?channel=canvas-first-ep-hook&kind=trailer"]}>
         <PromotionBoardPage />
@@ -76,6 +81,7 @@ describe("PromotionBoardPage REA launch trailer & conversion funnel simulator", 
 
     const shell = container.querySelector(".pc-shell");
     expect(shell?.hasAttribute("data-own-control-size")).toBe(true);
+    expect(shell?.querySelectorAll('[data-tone="fill"]')).toHaveLength(1);
 
     const bar = screen.getByTestId("promotion-rea-launch-funnel-bar");
     expect(bar.hasAttribute("data-own-control-size")).toBe(true);
@@ -96,13 +102,56 @@ describe("PromotionBoardPage REA launch trailer & conversion funnel simulator", 
     expect(screen.getByRole("group", { name: "탐색 상세 필터" })).toBeTruthy();
 
     const activeChannelBtn = screen.getByTestId("promotion-rea-channel-canvas-first-ep-hook");
-    expect(activeChannelBtn.className).toContain("text-on-accent");
+    expect(activeChannelBtn.className).toContain("border-accent/60");
+    expect(activeChannelBtn.className).toContain("bg-accent-soft");
+    expect(activeChannelBtn.className).toContain("text-accent");
+    expect(activeChannelBtn.className).not.toContain("text-on-accent");
     expect(activeChannelBtn.className).not.toContain("text-white");
     expect(activeChannelBtn.className).toContain("min-h-11");
 
     const activeHookBtn = screen.getByTestId("promotion-rea-hook-3sec-thumb-stop");
-    expect(activeHookBtn.className).toContain("text-on-accent");
+    expect(activeHookBtn.className).toContain("border-accent/60");
+    expect(activeHookBtn.className).toContain("bg-accent-soft");
+    expect(activeHookBtn.className).toContain("text-accent");
+    expect(activeHookBtn.className).not.toContain("text-on-accent");
     expect(activeHookBtn.className).not.toContain("text-white");
     expect(activeHookBtn.className).toContain("min-h-11");
+  });
+
+  it("syncs teaser planner disclosure with global experience density without remounting and places visual hero below the posts list", () => {
+    render(
+      <MemoryRouter initialEntries={["/community/promote"]}>
+        <PromotionBoardPage />
+      </MemoryRouter>,
+    );
+
+    const root = screen.getByTestId("promotion-board-root");
+    const plannerDisclosure = document.getElementById("promotion-teaser-planner-disclosure") as HTMLDetailsElement | null;
+    const postsSection = screen.getByRole("region", { name: "홍보 게시물 목록" });
+    const anchors = root.querySelectorAll("[data-page-extra-anchor]");
+    const heroAnchor = anchors[anchors.length - 1];
+
+    expect(root.getAttribute("data-ui-experience")).toBe("simple");
+    expect(plannerDisclosure).toBeTruthy();
+    expect(plannerDisclosure!.open).toBe(false);
+    expect(root.querySelectorAll("details details")).toHaveLength(0);
+    expect(heroAnchor).toBeTruthy();
+    expect(
+      postsSection.compareDocumentPosition(heroAnchor!) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+
+    act(() => {
+      setStudioUiExperienceLevel("expert");
+    });
+    expect(root.getAttribute("data-ui-experience")).toBe("expert");
+    expect(document.getElementById("promotion-teaser-planner-disclosure")).toBe(plannerDisclosure);
+    expect(plannerDisclosure!.open).toBe(true);
+
+    act(() => {
+      setStudioUiExperienceLevel("simple");
+    });
+    expect(root.getAttribute("data-ui-experience")).toBe("simple");
+    expect(document.getElementById("promotion-teaser-planner-disclosure")).toBe(plannerDisclosure);
+    expect(plannerDisclosure!.open).toBe(false);
   });
 });

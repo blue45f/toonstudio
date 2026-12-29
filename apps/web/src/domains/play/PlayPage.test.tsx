@@ -1,19 +1,24 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { PlayPage } from "./PlayPage";
 import { useI18n } from "@/shared/lib/i18n";
+import { setStudioUiExperienceLevel } from "@/shared/lib/studio-ui-experience-level";
 
 beforeEach(() => {
   window.localStorage.clear();
+  setStudioUiExperienceLevel("simple");
 });
 
 afterEach(() => {
   cleanup();
+  setStudioUiExperienceLevel("simple");
+  useI18n.getState().setLang("ko");
+  vi.unstubAllGlobals();
 });
 
 /** 분류와 검색은 '놀이 찾기'를 눌러야 펼쳐진다. */
@@ -198,5 +203,132 @@ describe("놀이 화면의 새 문구", () => {
     expect(screen.getByRole("heading", { level: 1, name: "Play" })).toBeTruthy();
     expect(screen.getByRole("heading", { level: 2, name: "Choose a game" })).toBeTruthy();
     expect(screen.getByText("One-minute warm-up")).toBeTruthy();
+    const disclosure = screen.getByTestId("play-telemetry-disclosure");
+    expect(disclosure.textContent).toContain("Play library split & audio summary");
+    expect(disclosure.textContent).not.toMatch(/[가-힣]/u);
+    expect(screen.getByTestId("hero-play").textContent).not.toMatch(/[가-힣]/u);
+  });
+});
+
+describe("PlayPage 표시 밀도 연동 · 텔레메트리 접기 · 미디어 토글 단순화", () => {
+  it("간편↔전문가 밀도 전환 시 텔레메트리 공시가 리마운트 없이 동기화되고 포털 이탈·중첩 details가 없다", () => {
+    const { container } = render(
+      <MemoryRouter initialEntries={["/play"]}>
+        <PlayPage />
+      </MemoryRouter>,
+    );
+    const root = screen.getByTestId("play-page-root");
+    const disclosure = screen.getByTestId("play-telemetry-disclosure") as HTMLDetailsElement;
+    const summary = disclosure.querySelector("summary");
+    const hud = screen.getByTestId("play-library-telemetry-hud");
+
+    expect(root.getAttribute("data-ui-experience")).toBe("simple");
+    expect(disclosure.open).toBe(false);
+    expect(disclosure.contains(hud)).toBe(true);
+    expect(summary?.className).toContain("min-h-11");
+    expect(disclosure.querySelector("summary svg")?.getAttribute("class")).toContain("group-open/play-telemetry:rotate-180");
+    expect(disclosure.querySelector("summary svg")?.getAttribute("class")).toContain("motion-reduce:transition-none");
+    expect(root.querySelectorAll("details details")).toHaveLength(0);
+
+    // 핵심 카드 목록과 워밍업 접기 뒤에 시각 히어로 앵커가 배치된다.
+    const library = container.querySelector("#play-library")!;
+    const heroAnchor = container.querySelector('[data-page-extra-anchor]')!;
+    expect(library.compareDocumentPosition(heroAnchor) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+
+    // 카드 썸네일에 1px 테마 대응 안쪽 선이 적용된다.
+    const cardArt = container.querySelector(".play-card-art");
+    expect(cardArt?.className).toContain("outline-1");
+    expect(cardArt?.className).toContain("-outline-offset-1");
+    expect(cardArt?.className).toContain("outline-black/10");
+    expect(cardArt?.className).toContain("dark:outline-white/10");
+
+    act(() => {
+      setStudioUiExperienceLevel("expert");
+    });
+    expect(root.getAttribute("data-ui-experience")).toBe("expert");
+    expect(screen.getByTestId("play-telemetry-disclosure")).toBe(disclosure);
+    expect(disclosure.open).toBe(true);
+
+    act(() => {
+      setStudioUiExperienceLevel("simple");
+    });
+    expect(root.getAttribute("data-ui-experience")).toBe("simple");
+    expect(disclosure.open).toBe(false);
+  });
+
+  it("미디어 토글 활성 시 보조 소프트 스타일을 쓰고 주 CTA 채움 단추는 '시작' 하나만 유지한다", () => {
+    const { container } = render(
+      <MemoryRouter initialEntries={["/play"]}>
+        <PlayPage />
+      </MemoryRouter>,
+    );
+    const videoToggle = screen.getByTestId("play-hero-video-toggle");
+    const bgmToggle = screen.getByTestId("play-hero-bgm-toggle");
+
+    fireEvent.click(videoToggle);
+    fireEvent.click(bgmToggle);
+
+    for (const toggle of [videoToggle, bgmToggle]) {
+      expect(toggle.getAttribute("aria-pressed")).toBe("true");
+      expect(toggle.className).toContain("border-accent/60");
+      expect(toggle.className).toContain("bg-accent-soft");
+      expect(toggle.className).toContain("text-accent");
+      expect(toggle.className).not.toContain("text-on-accent");
+    }
+    expect(container.querySelectorAll('[data-tone="fill"], .play-button.primary')).toHaveLength(1);
+  });
+
+  it("텔레메트리 공시를 접거나 간편 밀도로 전환하면 진행 중인 음성 브리핑을 즉시 중지한다", () => {
+    const speak = vi.fn();
+    const cancel = vi.fn();
+    vi.stubGlobal("speechSynthesis", { speak, cancel });
+    vi.stubGlobal(
+      "SpeechSynthesisUtterance",
+      class {
+        text: string;
+        lang = "";
+        rate = 1;
+        onend: (() => void) | null = null;
+        onerror: (() => void) | null = null;
+        constructor(text: string) {
+          this.text = text;
+        }
+      },
+    );
+
+    render(
+      <MemoryRouter initialEntries={["/play"]}>
+        <PlayPage />
+      </MemoryRouter>,
+    );
+    const disclosure = screen.getByTestId("play-telemetry-disclosure") as HTMLDetailsElement;
+    const btn = screen.getByTestId("play-library-audio-btn");
+
+    disclosure.open = true;
+    fireEvent(disclosure, new Event("toggle"));
+    fireEvent.click(btn);
+    expect(btn.getAttribute("aria-pressed")).toBe("true");
+    expect(speak).toHaveBeenCalledTimes(1);
+    cancel.mockClear();
+
+    disclosure.open = false;
+    fireEvent(disclosure, new Event("toggle"));
+    expect(cancel).toHaveBeenCalledTimes(1);
+    expect(btn.getAttribute("aria-pressed")).toBe("false");
+
+    act(() => {
+      setStudioUiExperienceLevel("expert");
+    });
+    expect(disclosure.open).toBe(true);
+    fireEvent.click(btn);
+    expect(btn.getAttribute("aria-pressed")).toBe("true");
+    cancel.mockClear();
+
+    act(() => {
+      setStudioUiExperienceLevel("simple");
+    });
+    expect(disclosure.open).toBe(false);
+    expect(cancel).toHaveBeenCalledTimes(1);
+    expect(btn.getAttribute("aria-pressed")).toBe("false");
   });
 });

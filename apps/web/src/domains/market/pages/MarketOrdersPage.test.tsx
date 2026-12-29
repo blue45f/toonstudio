@@ -8,6 +8,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { MarketOrdersPage } from "./MarketOrdersPage";
 import { formatMarketDateTime } from "../models/market-kind";
 import { CREATOR_MARKETPLACE_STARTER_RECORDS } from "@/shared/lib/creator-marketplace-starter-catalog";
+import { useI18n } from "@/shared/lib/i18n";
+import { setStudioUiExperienceLevel } from "@/shared/lib/studio-ui-experience-level";
 
 const mocks = vi.hoisted(() => ({
   useSession: vi.fn(),
@@ -52,6 +54,9 @@ vi.mock("@/shared/seo/use-document-title", () => ({
 
 beforeEach(() => {
   vi.clearAllMocks();
+  window.localStorage.clear();
+  useI18n.setState({ lang: "ko" });
+  setStudioUiExperienceLevel("simple");
   mocks.getCreatorMarketplaceResource.mockResolvedValue(null);
   mocks.isCommerceOrderAlreadyConsumedError.mockImplementation((err: unknown) =>
     Boolean(err && typeof err === "object" && (err as { code?: unknown }).code === "commerce_order_already_consumed"),
@@ -91,7 +96,13 @@ beforeEach(() => {
   }));
 });
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  window.localStorage.clear();
+  useI18n.setState({ lang: "ko" });
+  setStudioUiExperienceLevel("simple");
+  vi.unstubAllGlobals();
+});
 
 function buyerSession(id: string) {
   return { ready: true, status: "authenticated", data: { user: { id } } };
@@ -549,5 +560,151 @@ describe("MarketOrdersPage", () => {
 
     fireEvent.click(card.getByRole("button", { name: `미리보기 · ${brushRecord.name}` }));
     expect(await screen.findByRole("dialog")).toBeTruthy();
+  });
+
+  it("간편↔전문가 밀도 전환 시 텔레메트리 공시가 포털 이탈·리마운트 없이 동기화되고 영문 요약에 한글이 없다", async () => {
+    mocks.useSession.mockReturnValue(buyerSession("buyer-density"));
+    mocks.listMyCommerceOrders.mockResolvedValue({ items: [buyerOrder("ord-density-1", "밀도 검증 배경")] });
+
+    const { container } = render(ordersPage());
+    await screen.findByRole("heading", { name: "밀도 검증 배경" });
+
+    const root = container.querySelector("[data-ui-experience]");
+    const disclosure = screen.getByTestId("market-orders-telemetry-disclosure") as HTMLDetailsElement;
+    const summary = disclosure.querySelector("summary");
+    const hud = screen.getByTestId("market-orders-telemetry-hud");
+
+    expect(root?.getAttribute("data-ui-experience")).toBe("simple");
+    expect(disclosure.open).toBe(false);
+    expect(disclosure.contains(hud)).toBe(true);
+    expect(disclosure.querySelector("[data-page-extras-panel]")?.contains(hud)).toBe(true);
+    expect(summary?.className).toContain("min-h-11");
+    expect(disclosure.querySelector("summary svg")?.getAttribute("class")).toContain("group-open/market-orders-hud:rotate-180");
+    expect(disclosure.querySelector("summary svg")?.getAttribute("class")).toContain("motion-reduce:transition-none");
+    expect(container.querySelectorAll("details details")).toHaveLength(0);
+
+    act(() => {
+      setStudioUiExperienceLevel("expert");
+    });
+
+    expect(root?.getAttribute("data-ui-experience")).toBe("expert");
+    expect(screen.getByTestId("market-orders-telemetry-disclosure")).toBe(disclosure);
+    expect(disclosure.open).toBe(true);
+    expect(disclosure.contains(screen.getByTestId("market-orders-telemetry-hud"))).toBe(true);
+
+    act(() => {
+      setStudioUiExperienceLevel("simple");
+    });
+
+    expect(root?.getAttribute("data-ui-experience")).toBe("simple");
+    expect(disclosure.open).toBe(false);
+
+    act(() => {
+      useI18n.setState({ lang: "en" });
+    });
+    expect(summary?.textContent ?? "").toContain("Order status distribution");
+    expect(summary?.textContent ?? "").not.toMatch(/[가-힣]/u);
+  });
+
+  it("텔레메트리 공시를 닫거나 간편 밀도로 전환하면 active=false로 음성 브리핑을 즉시 중지한다", async () => {
+    const speak = vi.fn();
+    const cancel = vi.fn();
+    vi.stubGlobal("speechSynthesis", { speak, cancel });
+    vi.stubGlobal(
+      "SpeechSynthesisUtterance",
+      class {
+        text: string;
+        lang = "";
+        rate = 1;
+        onend: (() => void) | null = null;
+        onerror: (() => void) | null = null;
+        constructor(text: string) {
+          this.text = text;
+        }
+      },
+    );
+
+    mocks.useSession.mockReturnValue(buyerSession("buyer-audio-stop"));
+    mocks.listMyCommerceOrders.mockResolvedValue({ items: [buyerOrder("ord-audio-1", "음성 중지 검증 팩")] });
+
+    render(ordersPage());
+    await screen.findByRole("heading", { name: "음성 중지 검증 팩" });
+
+    const disclosure = screen.getByTestId("market-orders-telemetry-disclosure") as HTMLDetailsElement;
+    const btn = screen.getByTestId("market-orders-telemetry-audio-btn");
+
+    // 1) 직접 공시를 열어 브리핑 실행 후 닫는 경로
+    disclosure.open = true;
+    fireEvent(disclosure, new Event("toggle"));
+    fireEvent.click(btn);
+    expect(btn.getAttribute("aria-pressed")).toBe("true");
+    expect(speak).toHaveBeenCalledTimes(1);
+    cancel.mockClear();
+
+    disclosure.open = false;
+    fireEvent(disclosure, new Event("toggle"));
+    expect(cancel).toHaveBeenCalledTimes(1);
+    expect(btn.getAttribute("aria-pressed")).toBe("false");
+
+    // 2) 전문가 밀도에서 실행 후 간편 밀도로 전환하는 경로
+    act(() => {
+      setStudioUiExperienceLevel("expert");
+    });
+    expect(disclosure.open).toBe(true);
+    fireEvent.click(btn);
+    expect(btn.getAttribute("aria-pressed")).toBe("true");
+    cancel.mockClear();
+
+    act(() => {
+      setStudioUiExperienceLevel("simple");
+    });
+    expect(disclosure.open).toBe(false);
+    expect(cancel).toHaveBeenCalledTimes(1);
+    expect(btn.getAttribute("aria-pressed")).toBe("false");
+  });
+
+  it("필터·오디오 활성 칩 완화, 썸네일 테마 대응 1px 안쪽 선, 히어로 하향 배치를 유지한다", async () => {
+    const brushRecord = CREATOR_MARKETPLACE_STARTER_RECORDS.find((item) => item.kind === "brush")!;
+    mocks.useSession.mockReturnValue(buyerSession("buyer-visual-polish"));
+    mocks.listMyCommerceOrders.mockResolvedValue({
+      items: [
+        {
+          ...buyerOrder("ord-thumb-1", brushRecord.name),
+          productId: `${brushRecord.publisher.id}/${brushRecord.packageId}`,
+          resourceId: brushRecord.id,
+        },
+      ],
+    });
+    mocks.getCreatorMarketplaceResource.mockResolvedValue(brushRecord);
+
+    const { container } = render(ordersPage());
+    await screen.findByRole("heading", { name: brushRecord.name });
+
+    const activeFilter = screen.getByTestId("market-orders-filter-all");
+    expect(activeFilter.getAttribute("aria-pressed")).toBe("true");
+    expect(activeFilter.className).toContain("border-accent/60");
+    expect(activeFilter.className).toContain("bg-accent-soft");
+    expect(activeFilter.className).toContain("text-accent");
+    expect(activeFilter.className).not.toContain("text-on-accent");
+
+    const audioToggle = screen.getByTestId("market-orders-guide-audio-toggle");
+    fireEvent.click(audioToggle);
+    expect(audioToggle.getAttribute("aria-pressed")).toBe("true");
+    expect(audioToggle.className).toContain("border-accent/60");
+    expect(audioToggle.className).toContain("bg-accent-soft");
+    expect(audioToggle.className).toContain("text-accent");
+    expect(audioToggle.className).not.toContain("text-on-accent");
+
+    const thumb = await screen.findByTestId("market-order-thumb-ord-thumb-1");
+    expect(thumb.className).toContain(
+      "outline-1 -outline-offset-1 outline-black/10 dark:outline-white/10 [[data-theme=light]_&]:outline-black/10 [[data-theme=dark]_&]:outline-white/10",
+    );
+
+    const orderList = screen.getByRole("heading", { name: brushRecord.name }).closest("ul");
+    const anchors = container.querySelectorAll("[data-page-extra-anchor]");
+    const heroAnchor = anchors[anchors.length - 1];
+    expect(orderList).toBeTruthy();
+    expect(heroAnchor).toBeTruthy();
+    expect(Boolean(orderList!.compareDocumentPosition(heroAnchor) & Node.DOCUMENT_POSITION_FOLLOWING)).toBe(true);
   });
 });

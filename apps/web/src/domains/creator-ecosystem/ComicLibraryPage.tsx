@@ -9,6 +9,7 @@ import {
   resolveAtelierClarityHeroLocale,
 } from "@/shared/audio/atelier-clarity-media-packs";
 import { AtelierPageVisualHero } from "@/shared/components/AtelierPageVisualHero";
+import { PAGE_EXTRAS_PANEL } from "@/shared/components/scene/page-extras-host";
 import { PageExtra } from "@/shared/components/scene/PageExtras";
 import { SurfaceTelemetryAudioHud } from "@/shared/components/SurfaceTelemetryAudioHud";
 import { TypographicCover } from "@/shared/components/typographic-cover";
@@ -16,6 +17,7 @@ import { api, getApiErrorMessage } from "@/platform/api";
 import { RESOURCE_LABELS } from "@/shared/lib/creator-resources";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { useApp } from "@/shared/lib/store";
+import { useStudioUiExperienceLevel } from "@/shared/lib/studio-ui-experience-level";
 
 import type { CreatorResource, ResourceSearchResult } from "@/shared/lib/creator-resources";
 import type {
@@ -70,7 +72,8 @@ interface HoldingsResult {
 }
 
 const INPUT = "min-h-11 w-full rounded-xl border border-line bg-canvas px-3 text-base text-fg sm:text-sm";
-const BUTTON = "inline-flex min-h-11 items-center justify-center rounded-xl border border-line px-4 text-sm font-bold hover:bg-raised disabled:opacity-50";
+const BUTTON = "inline-flex min-h-11 items-center justify-center rounded-xl border border-line px-4 text-sm font-bold transition-colors motion-reduce:transition-none hover:bg-raised disabled:opacity-50 [word-break:keep-all]";
+const COVER_OUTLINE = "outline-1 -outline-offset-1 outline-black/10 dark:outline-white/10 [[data-theme=light]_&]:outline-black/10 [[data-theme=dark]_&]:outline-white/10";
 
 const OWNERSHIP_LABELS: Record<CollectionOwnershipStatus, readonly [ko: string, en: string]> = {
   owned: ["소장", "Owned"],
@@ -134,7 +137,7 @@ function SearchCover({ resource }: { resource: CreatorResource }) {
       <img
         src={resource.imageUrl}
         alt=""
-        className="aspect-[3/4] w-full bg-raised object-cover"
+        className={`aspect-[3/4] w-full bg-raised object-cover ${COVER_OUTLINE}`}
         loading="lazy"
         decoding="async"
         referrerPolicy="no-referrer"
@@ -147,7 +150,7 @@ function SearchCover({ resource }: { resource: CreatorResource }) {
       title={resource.title}
       seed={resource.id}
       eyebrow={resource.credit || undefined}
-      className="aspect-[3/4] w-full"
+      className={`aspect-[3/4] w-full ${COVER_OUTLINE}`}
     />
   );
 }
@@ -178,6 +181,8 @@ export function ComicLibraryPage() {
   const bt = useBilingual(SCOPE);
   const heroLang: "ko" | "en" = bt("ko", "en") === "en" ? "en" : "ko";
   const userId = useApp((state) => state.userId);
+  const { level: experienceLevel, isExpert } = useStudioUiExperienceLevel();
+  const [telemetryOpen, setTelemetryOpen] = useState(isExpert);
   const [searchParams, setSearchParams] = useSearchParams();
   const [query, setQuery] = useState(() => searchParams.get("q") ?? "");
   const [provider, setProvider] = useState<BookProvider>(() => parseProviderParam(searchParams.get("provider")));
@@ -234,6 +239,7 @@ export function ComicLibraryPage() {
     }
   }, [userId, bt]);
 
+  useEffect(() => { setTelemetryOpen(isExpert); }, [isExpert]);
   useEffect(() => {
     void loadCollection();
   }, [loadCollection]);
@@ -403,6 +409,7 @@ export function ComicLibraryPage() {
   }
 
   return (
+    <div data-testid="comic-library-root" data-ui-experience={experienceLevel}>
     <CreatorEcosystemLayout
       scene="rotunda"
       title={bt("만화 · 웹툰 라이브러리", "Comics · webtoon library")}
@@ -411,34 +418,6 @@ export function ComicLibraryPage() {
         "Save books to your shelf to track volumes, reading, lending, and ISBN-13 library holdings.",
       )}
     >
-      <AtelierPageVisualHero
-        {...resolveAtelierClarityHeroLocale("comic-edition-library", heroLang)}
-        testId="comic-library-visual-hero"
-        disclosureCount={2}
-      >
-        <p className="m-0 leading-6 text-fg-2 [word-break:keep-all]">
-          {bt(
-            "도서를 검색해 내 책장에 담으면 권차·소장·읽음 상태와 ISBN-13 도서관 소장 여부를 함께 관리하고 CSV로 보관할 수 있어요.",
-            "Search editions to save them to your shelf, track reading and lending status, look up ISBN-13 library holdings, and back up as CSV.",
-          )}
-        </p>
-        {LIBRARY_QUICK_CARD ? (
-          <figure className="m-0 grid gap-1.5">
-            <img
-              src={LIBRARY_QUICK_CARD.src}
-              alt=""
-              width={LIBRARY_QUICK_CARD.width}
-              height={LIBRARY_QUICK_CARD.height}
-              loading="lazy"
-              decoding="async"
-              className="aspect-[4/3] w-full max-w-xs rounded-xl border border-line object-cover"
-            />
-            <figcaption className="text-xs text-fg-3">
-              {bt(LIBRARY_QUICK_CARD.tagKo, LIBRARY_QUICK_CARD.tagEn)} · {bt(LIBRARY_QUICK_CARD.titleKo, LIBRARY_QUICK_CARD.titleEn)}
-            </figcaption>
-          </figure>
-        ) : null}
-      </AtelierPageVisualHero>
       {notice ? <p role="status" className="rounded-xl border border-good/30 bg-good/10 p-4 text-sm">{notice}</p> : null}
       {error ? <p role="alert" className="rounded-xl border border-bad/30 bg-bad/10 p-4 text-sm">{error}</p> : null}
 
@@ -484,7 +463,7 @@ export function ComicLibraryPage() {
               <div className="p-4">
                 <h3 className="font-bold">{resource.title}</h3>
                 <p className="mt-1 text-xs text-fg-3">{resource.creator || bt("저자 확인", "Author unknown")} · {resource.credit || bt("출판사 확인", "Publisher unknown")}</p>
-                {resource.isbn ? <p className="mt-2 text-xs text-fg-3">ISBN {resource.isbn}</p> : null}
+                {resource.isbn ? <p className="mt-2 text-xs tabular-nums text-fg-3">ISBN {resource.isbn}</p> : null}
                 <div className="mt-4 flex flex-wrap gap-2">
                   <a className={BUTTON} href={resource.sourceUrl} target="_blank" rel="noopener noreferrer">{bt("원문", "Source")}</a>
                   <button type="button" className={BUTTON} disabled={busy === resource.id} onClick={() => void addFromResource(resource)}>
@@ -541,25 +520,6 @@ export function ComicLibraryPage() {
             </label>
           </div>
         </div>
-
-        {items.length > 0 ? (
-          <PageExtra>
-            <SurfaceTelemetryAudioHud
-              testId="comic-library-telemetry-hud"
-              audioButtonTestId="comic-library-audio-btn"
-              locale={heroLang}
-              className="mt-4"
-              title={bt("내 책장 열람·보유 분포", "Bookshelf reading & holding split")}
-              summaryBadge={bt(`${filteredShelfItems.length}/${shelfStats.totalCount}권 표시`, `${filteredShelfItems.length}/${shelfStats.totalCount} shown`)}
-              segments={[
-                { id: "read", label: bt("완독권", "Finished"), value: shelfStats.readCount, tone: "good" },
-                { id: "reading", label: bt("열람 중", "In progress"), value: shelfStats.readingCount, tone: "accent" },
-                { id: "unread", label: bt("대기권", "Queued"), value: shelfStats.unreadCount, tone: "muted" },
-                { id: "owned", label: bt("보유권", "Owned copies"), value: shelfStats.ownedCount, tone: "cool" },
-              ]}
-            />
-          </PageExtra>
-        ) : null}
 
         {items.length > 0 ? (
           <div className="mt-4 flex flex-wrap items-center gap-2">
@@ -625,9 +585,9 @@ export function ComicLibraryPage() {
             <article key={item.id} className="grid gap-4 rounded-2xl border border-line p-4 lg:grid-cols-[120px_1fr]">
               <div className="relative w-24 shrink-0 lg:w-full">
                 {item.coverUrl ? (
-                  <img src={item.coverUrl} alt="" className="aspect-[3/4] w-full rounded-lg bg-raised object-cover" loading="lazy" referrerPolicy="no-referrer" />
+                  <img src={item.coverUrl} alt="" className={`aspect-[3/4] w-full rounded-lg bg-raised object-cover ${COVER_OUTLINE}`} loading="lazy" referrerPolicy="no-referrer" />
                 ) : (
-                  <TypographicCover title={item.title} seed={item.id} eyebrow={item.publisher || undefined} className="aspect-[3/4] w-full" />
+                  <TypographicCover title={item.title} seed={item.id} eyebrow={item.publisher || undefined} className={`aspect-[3/4] w-full rounded-lg ${COVER_OUTLINE}`} />
                 )}
                 <div className="absolute inset-x-1.5 bottom-1.5 flex flex-wrap gap-1">
                   <span className="rounded-full bg-scrim/70 px-2 py-0.5 text-xs font-bold text-on-scrim">{bt(...OWNERSHIP_LABELS[item.ownershipStatus])}</span>
@@ -637,9 +597,9 @@ export function ComicLibraryPage() {
               <div>
                 <div className="flex flex-wrap items-start justify-between gap-2">
                   <div>
-                    <h3 className="font-bold">{item.title}</h3>
+                    <h3 className="font-bold [word-break:keep-all]">{item.title}</h3>
                     <p className="mt-1 text-xs text-fg-3">{item.creator || bt("저자 미입력", "No author")} · {item.publisher || bt("출판사 미입력", "No publisher")}</p>
-                    {item.isbn13 ? <p className="mt-1 text-xs text-fg-3">ISBN-13 {item.isbn13}</p> : null}
+                    {item.isbn13 ? <p className="mt-1 text-xs tabular-nums text-fg-3">ISBN-13 {item.isbn13}</p> : null}
                   </div>
                   <button type="button" className={BUTTON} disabled={busy === item.id} onClick={() => void removeItem(item)} aria-label={bt(`${item.title} 책장에서 제거`, `Remove ${item.title} from bookshelf`)}>
                     <Trash2 size={15} aria-hidden="true" />
@@ -656,17 +616,17 @@ export function ComicLibraryPage() {
                     <input className={`${INPUT} sm:col-span-2`} value={item.lentTo} aria-label={bt("빌려준 사람", "Lent to")} onChange={(event) => updateLocal(item.id, { lentTo: event.target.value })} placeholder={bt("빌려준 사람 (선택)", "Lent to (optional)")} />
                   ) : null}
                 </div>
-                <details className="group mt-2 rounded-xl border border-line bg-canvas/50 px-3 py-1">
-                  <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 text-xs font-semibold text-fg-2 [&::-webkit-details-marker]:hidden">
+                <details className="group/comic-detail mt-3 border-t border-line/70 pt-1">
+                  <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 text-xs font-semibold text-fg-2 [&::-webkit-details-marker]:hidden focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent [word-break:keep-all]">
                     <span>{bt("판본·권차·메모 편집", "Edit edition, volume & notes")}</span>
-                    <span className="inline-flex min-w-0 items-center gap-1.5 text-fg-3 font-normal">
-                      <span className="truncate rounded-full border border-line bg-card px-2 py-0.5 text-xs">
+                    <span className="inline-flex min-w-0 items-center gap-1.5 font-normal text-fg-3">
+                      <span className="truncate rounded-full border border-line bg-card px-2 py-0.5 text-xs tabular-nums">
                         {[bt(...EDITION_LABELS[item.editionType]), item.volumeLabel.trim(), item.notes.trim() ? bt("메모 있음", "Notes") : ""].filter(Boolean).join(" · ")}
                       </span>
-                      <ChevronDown size={14} aria-hidden="true" className="shrink-0 transition-transform duration-150 group-open:rotate-180 motion-reduce:transition-none" />
+                      <ChevronDown size={14} aria-hidden="true" className="shrink-0 transition-transform duration-150 group-open/comic-detail:rotate-180 motion-reduce:transition-none" />
                     </span>
                   </summary>
-                  <div className="grid gap-2 border-t border-line/70 py-3 sm:grid-cols-2">
+                  <div className="grid gap-2 pb-2 pt-2 sm:grid-cols-2">
                     <select className={INPUT} value={item.editionType} aria-label={bt("판본", "Edition")} onChange={(event) => updateLocal(item.id, { editionType: event.target.value as CollectionEditionType })}>
                       {(Object.entries(EDITION_LABELS) as [CollectionEditionType, readonly [string, string]][]).map(([value, pair]) => <option key={value} value={value}>{bt(pair[0], pair[1])}</option>)}
                     </select>
@@ -699,7 +659,7 @@ export function ComicLibraryPage() {
                   {bt("위 검색 결과에서 마음에 드는 작품을 내 책장에 추가해 보세요.", "Add books you like from the search results above to your bookshelf.")}
                 </p>
               </div>
-              <a href="#comic-search" className={`${BUTTON} bg-accent text-on-accent`}>
+              <a href="#comic-search" className={`${BUTTON} border-accent/60 bg-accent-soft text-accent`}>
                 <Plus size={16} className="mr-1" aria-hidden="true" />
                 {bt("도서 검색하러 가기", "Search books")}
               </a>
@@ -738,6 +698,48 @@ export function ComicLibraryPage() {
           </a>
         </section>
       ) : null}
+      <details
+        data-testid="comic-library-telemetry-disclosure"
+        className="group/comic-telemetry rounded-2xl border border-line bg-panel/50 px-3.5 py-1"
+        open={telemetryOpen}
+        onToggle={(event) => setTelemetryOpen(event.currentTarget.open)}
+      >
+        <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 text-sm font-semibold text-fg [&::-webkit-details-marker]:hidden focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent [word-break:keep-all]">
+          <span>{bt("내 책장 열람·보유 분포 · 오디오 요약", "Bookshelf reading split & audio")}</span>
+          <ChevronDown size={16} aria-hidden="true" className="shrink-0 text-fg-2 transition-transform duration-150 group-open/comic-telemetry:rotate-180 motion-reduce:transition-none" />
+        </summary>
+        <div className="border-t border-line/70 py-3" {...{ [PAGE_EXTRAS_PANEL]: "" }}>
+          <SurfaceTelemetryAudioHud
+            testId="comic-library-telemetry-hud"
+            audioButtonTestId="comic-library-audio-btn"
+            active={telemetryOpen}
+            locale={heroLang}
+            title={bt("내 책장 열람·보유 분포", "Bookshelf reading & holding split")}
+            summaryBadge={bt(`${filteredShelfItems.length}/${shelfStats.totalCount}권 표시`, `${filteredShelfItems.length}/${shelfStats.totalCount} shown`)}
+            segments={[
+              { id: "read", label: bt("완독권", "Finished"), value: shelfStats.readCount, tone: "good" },
+              { id: "reading", label: bt("열람 중", "In progress"), value: shelfStats.readingCount, tone: "accent" },
+              { id: "unread", label: bt("대기권", "Queued"), value: shelfStats.unreadCount, tone: "muted" },
+              { id: "owned", label: bt("보유권", "Owned copies"), value: shelfStats.ownedCount, tone: "cool" },
+            ]}
+          />
+        </div>
+      </details>
+
+      <AtelierPageVisualHero {...resolveAtelierClarityHeroLocale("comic-edition-library", heroLang)} testId="comic-library-visual-hero" disclosureCount={2}>
+        <p className="m-0 leading-6 text-fg-2 [word-break:keep-all]">
+          {bt("도서를 검색해 내 책장에 담으면 권차·소장·읽음 상태와 ISBN-13 도서관 소장 여부를 함께 관리하고 CSV로 보관할 수 있어요.", "Search editions to save them to your shelf, track reading and lending status, look up ISBN-13 library holdings, and back up as CSV.")}
+        </p>
+        {LIBRARY_QUICK_CARD ? (
+          <figure className="m-0 grid gap-1.5">
+            <img src={LIBRARY_QUICK_CARD.src} alt="" width={LIBRARY_QUICK_CARD.width} height={LIBRARY_QUICK_CARD.height} loading="lazy" decoding="async" className={`aspect-[4/3] w-full max-w-xs rounded-xl object-cover ${COVER_OUTLINE}`} />
+            <figcaption className="text-xs text-fg-3">
+              {bt(LIBRARY_QUICK_CARD.tagKo, LIBRARY_QUICK_CARD.tagEn)} · {bt(LIBRARY_QUICK_CARD.titleKo, LIBRARY_QUICK_CARD.titleEn)}
+            </figcaption>
+          </figure>
+        ) : null}
+      </AtelierPageVisualHero>
     </CreatorEcosystemLayout>
+    </div>
   );
 }

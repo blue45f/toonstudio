@@ -4,7 +4,7 @@
  * 창작자용 얼리 액세스 정책 관리 (`/creator/early-access`).
  * 작품별 서포터 선공개 기간과 무료 미리보기 컷 구분선을 설정한다.
  */
-import { Eye, FileSpreadsheet, Headphones, LogIn, PenLine, Plus, Scissors, Search, Trash2, Zap } from "lucide-react";
+import { ChevronDown, Eye, FileSpreadsheet, Headphones, LogIn, PenLine, Plus, Scissors, Search, Trash2, Zap } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
 
 // paywall 키의 ko/en 사전을 등록한다. 빠지면 이 주소로 바로 들어왔을 때 "Title"·"Login" 같은 자리 표시 글자가 나온다.
@@ -16,6 +16,7 @@ import { StatePicture } from "@/domains/auth/public/StatePicture";
 import { PageExtra } from "@/shared/components/scene/PageExtras";
 import { SceneHead } from "@/shared/components/scene/SceneHead";
 import { getLang, useT } from "@/shared/lib/i18n";
+import { useStudioUiExperienceLevel } from "@/shared/lib/studio-ui-experience-level";
 import { cn } from "@/shared/lib/utils";
 import {
   ATELIER_ECOSYSTEM_PAGE_HEROES_24,
@@ -61,6 +62,8 @@ export function CreatorEarlyAccessPage() {
   const t = useT();
   const isKo = getLang().startsWith("ko");
   const { data: session, ready, status } = useSession();
+  const { level: experienceLevel, isExpert } = useStudioUiExperienceLevel();
+  const [timelineOpen, setTimelineOpen] = useState(isExpert);
   const [policies, setPolicies] = useState<readonly EarlyAccessPolicy[]>([]);
   const [previewTitleId, setPreviewTitleId] = useState<string | null>(null);
   const [titleId, setTitleId] = useState("");
@@ -92,6 +95,10 @@ export function CreatorEarlyAccessPage() {
     refresh();
     return subscribePaywallStore(refresh);
   }, [refresh]);
+
+  useEffect(() => {
+    setTimelineOpen(isExpert);
+  }, [isExpert]);
 
   useDocumentTitle(t("paywall.creatorPage.documentTitle"));
 
@@ -199,7 +206,7 @@ export function CreatorEarlyAccessPage() {
 
   if (!ready) {
     return (
-      <Container className="py-16">
+      <Container data-ui-experience={experienceLevel} className="py-16 [word-break:keep-all]">
         <LoadingState label={t("paywall.creatorPage.loading")} />
       </Container>
     );
@@ -226,16 +233,21 @@ export function CreatorEarlyAccessPage() {
         <div className="flex flex-wrap gap-2">
           <button
             type="button"
+            data-testid="eap-guide-audio-toggle"
             aria-pressed={guideAudioOpen}
             onClick={() => setGuideAudioOpen((open) => !open)}
-            className={`${HERO_MEDIA_BTN_CLASS} ${guideAudioOpen ? "border-accent bg-accent text-on-accent" : "border-line bg-card text-fg hover:border-accent"}`}
+            className={`${HERO_MEDIA_BTN_CLASS} ${
+              guideAudioOpen
+                ? "border-accent/60 bg-accent-soft text-accent"
+                : "border-line bg-card text-fg hover:border-accent"
+            }`}
           >
             <Headphones size={14} aria-hidden="true" />
             <span>{pick(EARLY_ACCESS_AUDIO_GUIDE.titleKo, EARLY_ACCESS_AUDIO_GUIDE.titleEn)}</span>
           </button>
         </div>
         {guideAudioOpen ? (
-          <div className="rounded-xl border border-line bg-card p-2.5">
+          <div className="rounded-xl bg-panel/60 p-2.5">
             <audio controls preload="none" src={EARLY_ACCESS_AUDIO_GUIDE.src} aria-label={pick(EARLY_ACCESS_AUDIO_GUIDE.titleKo, EARLY_ACCESS_AUDIO_GUIDE.titleEn)} className="w-full">
               <track kind="captions" src={EARLY_ACCESS_AUDIO_GUIDE.captionsSrc} srcLang="ko" label={pick("한국어 자막", "Korean captions")} default />
             </audio>
@@ -247,7 +259,7 @@ export function CreatorEarlyAccessPage() {
 
   if (!authenticated) {
     return (
-      <Container className="py-4 sm:py-6">
+      <Container data-ui-experience={experienceLevel} className="py-4 sm:py-6 [word-break:keep-all]">
         <SceneHead
           scene="dial"
           size="strip"
@@ -268,7 +280,7 @@ export function CreatorEarlyAccessPage() {
     policies.find((policy) => policy.titleId === previewTitleId) ?? policies[0] ?? null;
 
   return (
-    <Container className="py-4 sm:py-6">
+    <Container data-ui-experience={experienceLevel} className="py-4 sm:py-6 [word-break:keep-all]">
       <SceneHead
         scene="dial"
         size="strip"
@@ -279,24 +291,22 @@ export function CreatorEarlyAccessPage() {
           ? [{ id: "export-csv", label: isKo ? "CSV 받기" : "Download CSV", icon: FileSpreadsheet, onSelect: handleExportCsv, disabled: filteredPolicies.length === 0 }]
           : []}
       />
-          {policies.length > 0 && (
-            <p role="status" className="mt-3 inline-flex flex-wrap items-center gap-1.5 text-sm font-semibold text-fg">
-              <Zap className="h-4 w-4 text-accent" aria-hidden />
-              {t("paywall.creatorPage.statusSummary", {
-                total: policies.length,
-                active: policies.filter((policy) => policy.enabled).length,
+      {policies.length > 0 && (
+        <p role="status" className="mt-3 inline-flex flex-wrap items-center gap-1.5 text-sm font-semibold tabular-nums text-fg [word-break:keep-all]">
+          <Zap className="h-4 w-4 text-accent" aria-hidden />
+          {t("paywall.creatorPage.statusSummary", {
+            total: policies.length,
+            active: policies.filter((policy) => policy.enabled).length,
+          })}
+          {" · "}
+          {Math.min(...policies.map((policy) => policy.earlyAccessDays)) === Math.max(...policies.map((policy) => policy.earlyAccessDays))
+            ? t("paywall.creatorPage.statusDaysSingle", { days: policies[0].earlyAccessDays })
+            : t("paywall.creatorPage.statusDaysRange", {
+                min: Math.min(...policies.map((policy) => policy.earlyAccessDays)),
+                max: Math.max(...policies.map((policy) => policy.earlyAccessDays)),
               })}
-              {" · "}
-              {Math.min(...policies.map((policy) => policy.earlyAccessDays)) === Math.max(...policies.map((policy) => policy.earlyAccessDays))
-                ? t("paywall.creatorPage.statusDaysSingle", { days: policies[0].earlyAccessDays })
-                : t("paywall.creatorPage.statusDaysRange", {
-                    min: Math.min(...policies.map((policy) => policy.earlyAccessDays)),
-                    max: Math.max(...policies.map((policy) => policy.earlyAccessDays)),
-                  })}
-            </p>
-          )}
-
-      {earlyAccessHero}
+        </p>
+      )}
 
       <div className="mt-6 grid items-start gap-6 lg:grid-cols-3">
         <div className="space-y-6 lg:col-span-2">
@@ -350,9 +360,9 @@ export function CreatorEarlyAccessPage() {
                       aria-pressed={days === String(preset)}
                       onClick={() => setDays(String(preset))}
                       className={cn(
-                        "min-h-11 rounded-full border px-3 text-xs font-semibold transition-colors",
+                        "min-h-11 rounded-full border px-3 text-xs font-semibold tabular-nums transition-colors motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent [word-break:keep-all]",
                         days === String(preset)
-                          ? "border-accent bg-accent text-on-accent"
+                          ? "border-accent/60 bg-accent-soft text-accent"
                           : "border-line bg-panel text-fg-2 hover:border-accent/45",
                       )}
                     >
@@ -360,7 +370,7 @@ export function CreatorEarlyAccessPage() {
                     </button>
                   ))}
                 </div>
-                <p className="mt-1 text-xs text-fg-3">
+                <p className="mt-1 text-xs tabular-nums text-fg-3 [word-break:keep-all]">
                   {t("paywall.creatorPage.daysHint", { min: EARLY_ACCESS_DAYS_MIN, max: EARLY_ACCESS_DAYS_MAX })}
                 </p>
               </div>
@@ -378,7 +388,7 @@ export function CreatorEarlyAccessPage() {
                   onChange={(event) => setPreviewCuts(event.target.value)}
                   className="mt-1 min-h-11 w-full rounded-xl border border-line bg-bg px-3 py-2 text-sm tabular-nums text-fg focus:border-accent focus:outline-none"
                 />
-                <p className="mt-1 text-xs text-fg-3">
+                <p className="mt-1 text-xs tabular-nums text-fg-3 [word-break:keep-all]">
                   {isKo
                     ? `${PREVIEW_CUT_COUNT_MIN}~${PREVIEW_CUT_COUNT_MAX}컷 무료 후 구분선`
                     : `${PREVIEW_CUT_COUNT_MIN}–${PREVIEW_CUT_COUNT_MAX} free cuts before divider`}
@@ -386,7 +396,24 @@ export function CreatorEarlyAccessPage() {
               </div>
             </div>
 
-            <EarlyAccessTimelineVisualBar daysRaw={days} previewCutsRaw={previewCuts} />
+            <details
+              data-testid="eap-timeline-disclosure"
+              className="group/eap-timeline mt-4 border-t border-line pt-2"
+              open={timelineOpen}
+              onToggle={(event) => setTimelineOpen(event.currentTarget.open)}
+            >
+              <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 text-xs font-semibold text-fg-2 transition-colors hover:text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent motion-reduce:transition-none [&::-webkit-details-marker]:hidden [word-break:keep-all]">
+                <span>{pick("실시간 공개 타임라인 · 구분선 신호음", "Live release timeline & cut-gate chime")}</span>
+                <ChevronDown
+                  size={16}
+                  aria-hidden="true"
+                  className="shrink-0 text-fg-2 transition-transform duration-150 group-open/eap-timeline:rotate-180 motion-reduce:transition-none"
+                />
+              </summary>
+              <div className="pb-1">
+                <EarlyAccessTimelineVisualBar daysRaw={days} previewCutsRaw={previewCuts} />
+              </div>
+            </details>
 
             {saveFailed && (
               <p role="alert" className="mt-4 rounded-xl border border-bad/40 bg-bad/10 px-3 py-2 text-sm text-fg">
@@ -432,9 +459,9 @@ export function CreatorEarlyAccessPage() {
                         syncWindowUrl(key, policySearch);
                       }}
                       className={cn(
-                        "min-h-11 rounded-full border px-3 text-xs font-semibold transition-colors",
+                        "min-h-11 rounded-full border px-3 text-xs font-semibold transition-colors motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent [word-break:keep-all]",
                         policyFilter === key
-                          ? "border-accent bg-accent text-on-accent"
+                          ? "border-accent/60 bg-accent-soft text-accent"
                           : "border-line bg-card text-fg-2 hover:border-accent/45",
                       )}
                     >
@@ -515,7 +542,7 @@ export function CreatorEarlyAccessPage() {
                       <button
                         type="button"
                         onClick={() => { if (creatorId) { setSaveFailed(!deleteEarlyAccessPolicy(policy.id, creatorId)); refresh(); } }}
-                        className={cn(buttonClass({ variant: "outline", size: "sm" }), "min-h-11 gap-1 text-bad")}
+                        className={cn(buttonClass({ variant: "outline", size: "sm" }), "min-h-11 min-w-11 gap-1 text-bad")}
                         aria-label={t("paywall.creatorPage.delete", { name: policy.titleName })}
                       >
                         <Trash2 className="h-3.5 w-3.5" aria-hidden />
@@ -532,6 +559,8 @@ export function CreatorEarlyAccessPage() {
           <EarlyAccessReaderPreview policy={previewPolicy} className="lg:sticky lg:top-6" />
         ) : null}
       </div>
+
+      {earlyAccessHero}
     </Container>
   );
 }

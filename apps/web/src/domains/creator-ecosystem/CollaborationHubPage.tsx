@@ -1,6 +1,6 @@
 import { QueryInput } from "@/shared/components/QueryInput";
 import { restStatusText } from "../../shared/rest-status-i18n";
-import { Brush, Building2, Compass, Download, Inbox, LogIn, Send, ShieldCheck } from "lucide-react";
+import { Brush, Building2, ChevronDown, Compass, Download, Inbox, LogIn, Send, ShieldCheck } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link, useLocation, useSearchParams } from "react-router-dom";
 
@@ -11,6 +11,7 @@ import { CollaborationTaskSwitch } from "./CollaborationTaskSwitch";
 import { CreatorEcosystemLayout } from "./CreatorEcosystemLayout";
 import { ATELIER_ECOSYSTEM_PAGE_HEROES_24 } from "@/shared/audio/atelier-ecosystem-media-packs";
 import { AtelierPageVisualHero } from "@/shared/components/AtelierPageVisualHero";
+import { PAGE_EXTRAS_PANEL } from "@/shared/components/scene/page-extras-host";
 import { PageExtra } from "@/shared/components/scene/PageExtras";
 import { SectionArt } from "@/shared/components/section-art";
 import { SurfaceTelemetryAudioHud } from "@/shared/components/SurfaceTelemetryAudioHud";
@@ -20,6 +21,7 @@ import { COLLABORATION_TYPES, COLLABORATION_TYPE_LABELS } from "@/shared/lib/typ
 import { api, getApiErrorMessage } from "@/platform/api";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { useApp } from "@/shared/lib/store";
+import { useStudioUiExperienceLevel } from "@/shared/lib/studio-ui-experience-level";
 
 import type { BusinessVerificationStatus, CollaborationProposalStatus, CollaborationType } from "@/shared/lib/types";
 import { ScenePanel } from "@/shared/components/scene/ScenePanel";
@@ -86,7 +88,8 @@ interface Proposal {
   targetCreator?: { id: string; name: string | null; avatar: string | null } | null;
 }
 
-const BUTTON = "inline-flex min-h-11 items-center justify-center rounded-xl border border-line px-4 text-sm font-bold transition-colors hover:bg-raised disabled:cursor-not-allowed disabled:opacity-50";
+const BUTTON = "inline-flex min-h-11 items-center justify-center rounded-xl border border-line px-4 text-sm font-bold transition-colors motion-reduce:transition-none hover:bg-raised disabled:cursor-not-allowed disabled:opacity-50 [word-break:keep-all]";
+const SOFT_CTA = `${BUTTON} border-accent/60 bg-accent-soft text-accent hover:bg-accent-soft/80`;
 const INPUT = "min-h-11 w-full rounded-xl border border-line bg-canvas px-3 text-sm text-fg";
 const TEXTAREA = "w-full rounded-xl border border-line bg-canvas px-3 py-3 text-sm text-fg";
 const EMPTY_PREFERENCE: Preference = { discoverable: false, acceptedTypes: [], acceptUnverified: false, note: "" };
@@ -106,6 +109,8 @@ export function CollaborationHubPage() {
   ];
   const { pathname, search } = useLocation();
   const userId = useApp((state) => state.userId);
+  const { level: experienceLevel, isExpert } = useStudioUiExperienceLevel();
+  const [telemetryOpen, setTelemetryOpen] = useState(isExpert);
   const [creators, setCreators] = useState<CreatorDirectoryItem[]>([]);
   const [preference, setPreference] = useState<Preference>(EMPTY_PREFERENCE);
   const [business, setBusiness] = useState<BusinessProfile>(EMPTY_BUSINESS);
@@ -182,6 +187,7 @@ export function CollaborationHubPage() {
     }
   }, [userId]);
 
+  useEffect(() => { setTelemetryOpen(isExpert); }, [isExpert]);
   useEffect(() => { void refreshPublicCreators(); }, [refreshPublicCreators]);
   useEffect(() => { void refreshPrivate(); }, [refreshPrivate]);
 
@@ -290,6 +296,7 @@ export function CollaborationHubPage() {
   }
 
   return (
+    <div data-testid="collaboration-hub-root" data-ui-experience={experienceLevel}>
     <CreatorEcosystemLayout
       scene="clothesline"
       title={screens.find((screen) => screen.id === activeScreen)?.label ?? bt("협업", "Collaboration")}
@@ -303,27 +310,6 @@ export function CollaborationHubPage() {
       ]}
       corner={<CollaborationTaskSwitch screens={screens} activeScreen={activeScreen} />}
     >
-      <AtelierPageVisualHero
-        testId="collaboration-hub-atelier-hero"
-        imageSrc={COLLABORATION_HERO.src}
-        imageAlt={bt(COLLABORATION_HERO.altKo, COLLABORATION_HERO.altEn)}
-        eyebrow={bt(COLLABORATION_HERO.eyebrowKo, COLLABORATION_HERO.eyebrowEn)}
-        title={bt(COLLABORATION_HERO.titleKo, COLLABORATION_HERO.titleEn)}
-        subtitle={bt(COLLABORATION_HERO.subtitleKo, COLLABORATION_HERO.subtitleEn)}
-        chips={COLLABORATION_HERO.chips.map((chip) => ({
-          label: bt(chip.labelKo, chip.labelEn),
-          value: bt(chip.valueKo, chip.valueEn),
-        }))}
-        disclosureLabel={bt("협업 운영 기준", "Collaboration norms")}
-        disclosureCount={1}
-      >
-        <p className="m-0 [word-break:keep-all]">
-          {bt(
-            "직접 공개하고 제안 유형을 선택한 프로필만 표시하며, 기본값은 인증 기업 제안만 받도록 유지해요.",
-            "Only self-published profiles with chosen proposal types appear here, and verified-only intake is the safest default.",
-          )}
-        </p>
-      </AtelierPageVisualHero>
       {!userId ? (
         <PageExtra><p>
           {bt(
@@ -337,24 +323,8 @@ export function CollaborationHubPage() {
       {error ? <p role="alert" className="rounded-xl border border-bad/30 bg-bad/10 p-4 text-sm">{error}</p> : null}
 
       <section hidden={activeScreen !== "creators"} className="rounded-2xl border border-line bg-panel p-5">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <h2 className="sr-only">{bt("협업 가능한 작가", "Open for collaboration")}</h2>
-        </div>
-        <SurfaceTelemetryAudioHud
-          testId="collaboration-hub-telemetry-hud"
-          audioButtonTestId="collaboration-hub-audio-btn"
-          locale={hudLocale}
-          className="mt-4"
-          title={bt("협업 디렉터리 현황", "Collaboration directory pulse")}
-          briefLabel={bt("현황 읽어주기", "Read stats aloud")}
-          summaryBadge={bt(`공개 ${filteredCreators.length}명`, `${filteredCreators.length} listed`)}
-          segments={[
-            { id: "verified", label: bt("인증 전용", "Verified only"), value: verifiedOnlyCount, tone: "good" },
-            { id: "unverified", label: bt("일반 허용", "Open intake"), value: openUnverifiedCount, tone: "accent" },
-            { id: "threads", label: bt("내 제안함", "My threads"), value: inbox.length + sent.length, tone: "cool" },
-          ]}
-        />
-        <div className="mt-4 grid gap-3 sm:grid-cols-3">
+        <h2 className="sr-only">{bt("협업 가능한 작가", "Open for collaboration")}</h2>
+        <div className="grid gap-3 sm:grid-cols-3">
           <QueryInput
             type="search"
             className={`${INPUT} sm:col-span-2`}
@@ -430,7 +400,7 @@ export function CollaborationHubPage() {
               <button
                 type="button"
                 onClick={() => navigateScreen("settings")}
-                className={`${BUTTON} bg-accent text-on-accent`}
+                className={SOFT_CTA}
               >
                 <Compass size={16} className="mr-1" aria-hidden="true" />
                 {bt("프로필 공개 설정하기", "Publish my profile")}
@@ -445,12 +415,12 @@ export function CollaborationHubPage() {
           <div className="flex min-w-0 flex-1 items-start gap-3">
             <Brush size={20} className="mt-0.5 shrink-0 text-accent" aria-hidden="true" />
             <div className="min-w-0">
-              <h2 id="collab-canvas-title" className="text-xl font-bold">{bt("실시간 공동 캔버스", "Live co-drawing canvas")}</h2>
-              <p className="mt-1 text-sm text-fg-2">{bt("링크 공유로 동료와 실시간 드로잉을 시작해요.", "Share a link to co-draw live.")}</p>
+              <h2 id="collab-canvas-title" className="text-xl font-bold [word-break:keep-all]">{bt("실시간 공동 캔버스", "Live co-drawing canvas")}</h2>
+              <p className="mt-1 text-sm text-fg-2 [word-break:keep-all]">{bt("링크 공유로 동료와 실시간 드로잉을 시작해요.", "Share a link to co-draw live.")}</p>
             </div>
           </div>
           <SectionArt image="community" className="hidden h-24 w-44 shrink-0 lg:block" />
-          <Link to="/studio/canvas" className={`${BUTTON} shrink-0 bg-accent text-on-accent`}>{bt("공동 캔버스 열기", "Open the co-drawing canvas")}</Link>
+          <Link to="/studio/canvas" className={`${SOFT_CTA} shrink-0`}>{bt("공동 캔버스 열기", "Open the co-drawing canvas")}</Link>
         </div>
       </section>
 
@@ -558,11 +528,11 @@ export function CollaborationHubPage() {
               </div>
               <div>
                 <label htmlFor="collab-proposal-budget-min" className={FIELD_LABEL}>{bt("최소 예산 (원 · 0은 협의)", "Min budget (KRW · 0 = negotiable)")}</label>
-                <input id="collab-proposal-budget-min" className={INPUT} type="number" min={0} value={budgetMin} onChange={(event) => setBudgetMin(event.target.value)} placeholder={bt("최소 예산(원)", "Min budget (KRW)")} />
+                <input id="collab-proposal-budget-min" className={`${INPUT} tabular-nums`} type="number" min={0} value={budgetMin} onChange={(event) => setBudgetMin(event.target.value)} placeholder={bt("최소 예산(원)", "Min budget (KRW)")} />
               </div>
               <div>
                 <label htmlFor="collab-proposal-budget-max" className={FIELD_LABEL}>{bt("최대 예산 (원 · 0은 협의)", "Max budget (KRW · 0 = negotiable)")}</label>
-                <input id="collab-proposal-budget-max" className={INPUT} type="number" min={0} value={budgetMax} onChange={(event) => setBudgetMax(event.target.value)} placeholder={bt("최대 예산(원)", "Max budget (KRW)")} />
+                <input id="collab-proposal-budget-max" className={`${INPUT} tabular-nums`} type="number" min={0} value={budgetMax} onChange={(event) => setBudgetMax(event.target.value)} placeholder={bt("최대 예산(원)", "Max budget (KRW)")} />
               </div>
               <div>
                 <label htmlFor="collab-proposal-territories" className={FIELD_LABEL}>{bt("사용 지역 (쉼표 구분)", "Territories (comma-separated)")}</label>
@@ -570,7 +540,7 @@ export function CollaborationHubPage() {
               </div>
               <div>
                 <label htmlFor="collab-proposal-duration" className={FIELD_LABEL}>{bt("권리 기간 (개월 · 기본 12)", "Rights period (months · default 12)")}</label>
-                <input id="collab-proposal-duration" className={INPUT} type="number" min={0} max={120} value={durationMonths} onChange={(event) => setDurationMonths(event.target.value)} placeholder={bt("권리 기간(개월)", "Rights period (months)")} />
+                <input id="collab-proposal-duration" className={`${INPUT} tabular-nums`} type="number" min={0} max={120} value={durationMonths} onChange={(event) => setDurationMonths(event.target.value)} placeholder={bt("권리 기간(개월)", "Rights period (months)")} />
               </div>
               <div>
                 <label htmlFor="collab-proposal-rights" className={FIELD_LABEL}>{bt("요청 권리 (쉼표 구분)", "Rights requested (comma-separated)")}</label>
@@ -600,7 +570,7 @@ export function CollaborationHubPage() {
                 {bt("작가 목록에서 협업할 작가를 선택하면 제안서 작성 화면으로 바로 이어져요.", "Pick a creator from the directory to open the structured proposal form.")}
               </p>
             </div>
-            <button type="button" onClick={() => navigateScreen("creators")} className={`${BUTTON} bg-accent text-on-accent`}>
+            <button type="button" onClick={() => navigateScreen("creators")} className={SOFT_CTA}>
               {bt("작가 목록 보기", "Browse creators")}
             </button>
           </section>
@@ -631,6 +601,61 @@ export function CollaborationHubPage() {
           />
         </section>
       ) : null}
+
+      <details
+        data-testid="collaboration-hub-telemetry-disclosure"
+        className="group/collab-telemetry rounded-2xl border border-line bg-panel/50 px-3.5 py-1"
+        open={telemetryOpen}
+        onToggle={(event) => setTelemetryOpen(event.currentTarget.open)}
+      >
+        <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 text-sm font-semibold text-fg [&::-webkit-details-marker]:hidden focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent [word-break:keep-all]">
+          <span>{bt("협업 디렉터리 현황 · 오디오 요약", "Collaboration directory stats & audio")}</span>
+          <ChevronDown
+            size={16}
+            aria-hidden="true"
+            className="shrink-0 text-fg-2 transition-transform duration-150 group-open/collab-telemetry:rotate-180 motion-reduce:transition-none"
+          />
+        </summary>
+        <div className="border-t border-line/70 py-3" {...{ [PAGE_EXTRAS_PANEL]: "" }}>
+          <SurfaceTelemetryAudioHud
+            testId="collaboration-hub-telemetry-hud"
+            audioButtonTestId="collaboration-hub-audio-btn"
+            active={telemetryOpen}
+            locale={hudLocale}
+            title={bt("협업 디렉터리 현황", "Collaboration directory pulse")}
+            briefLabel={bt("현황 읽어주기", "Read stats aloud")}
+            summaryBadge={bt(`공개 ${filteredCreators.length}명`, `${filteredCreators.length} listed`)}
+            segments={[
+              { id: "verified", label: bt("인증 전용", "Verified only"), value: verifiedOnlyCount, tone: "good" },
+              { id: "unverified", label: bt("일반 허용", "Open intake"), value: openUnverifiedCount, tone: "accent" },
+              { id: "threads", label: bt("내 제안함", "My threads"), value: inbox.length + sent.length, tone: "cool" },
+            ]}
+          />
+        </div>
+      </details>
+
+      <AtelierPageVisualHero
+        testId="collaboration-hub-atelier-hero"
+        imageSrc={COLLABORATION_HERO.src}
+        imageAlt={bt(COLLABORATION_HERO.altKo, COLLABORATION_HERO.altEn)}
+        eyebrow={bt(COLLABORATION_HERO.eyebrowKo, COLLABORATION_HERO.eyebrowEn)}
+        title={bt(COLLABORATION_HERO.titleKo, COLLABORATION_HERO.titleEn)}
+        subtitle={bt(COLLABORATION_HERO.subtitleKo, COLLABORATION_HERO.subtitleEn)}
+        chips={COLLABORATION_HERO.chips.map((chip) => ({
+          label: bt(chip.labelKo, chip.labelEn),
+          value: bt(chip.valueKo, chip.valueEn),
+        }))}
+        disclosureLabel={bt("협업 운영 기준", "Collaboration norms")}
+        disclosureCount={1}
+      >
+        <p className="m-0 [word-break:keep-all]">
+          {bt(
+            "직접 공개하고 제안 유형을 선택한 프로필만 표시하며, 기본값은 인증 기업 제안만 받도록 유지해요.",
+            "Only self-published profiles with chosen proposal types appear here, and verified-only intake is the safest default.",
+          )}
+        </p>
+      </AtelierPageVisualHero>
     </CreatorEcosystemLayout>
+    </div>
   );
 }
