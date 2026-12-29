@@ -74,6 +74,8 @@ const FILTERS = [
   "CANCELED",
 ] as const;
 
+const PAYMENT_MODES = ["all", "live", "test"] as const;
+
 const formatWon = (amount: number) => `₩${amount.toLocaleString(getCurrentUiLocale())}`;
 
 const SUPPORTER_STATUS_KEYS: Readonly<Record<string, string>> = {
@@ -86,13 +88,13 @@ const SUPPORTER_STATUS_KEYS: Readonly<Record<string, string>> = {
 export function AdminSupporterPayments({ uid }: { uid: string }) {
   const t = useT();
   const [filter, setFilter] = useState<(typeof FILTERS)[number]>("all");
-  const [mode, setMode] = useState<"all" | "test" | "live">("all");
+  const [mode, setMode] = useState<(typeof PAYMENT_MODES)[number]>("all");
   const [queryInput, setQueryInput] = useState("");
   const [query, setQuery] = useState("");
   const [data, setData] = useState<SupporterPaymentListResponse | null>(null);
   const [settings, setSettings] = useState<SupporterFundingSettings | null>(null);
-  const [goalDraft, setGoalDraft] = useState(300_000);
-  const [wallDraft, setWallDraft] = useState(true);
+  const [goalDraft, setGoalDraft] = useState(0);
+  const [wallDraft, setWallDraft] = useState(false);
   const [error, setError] = useState("");
   const [settingsError, setSettingsError] = useState("");
   const [settingsErrorRetry, setSettingsErrorRetry] = useState<"load" | "save">("load");
@@ -288,7 +290,7 @@ export function AdminSupporterPayments({ uid }: { uid: string }) {
               <rect
                 x={0}
                 y={0}
-                width={Math.max(4, Math.min(360, (data.summary.totalAmount / settings.monthlyGoalAmount) * 360))}
+                width={Math.max(0, Math.min(360, (data.summary.totalAmount / settings.monthlyGoalAmount) * 360))}
                 height={8}
                 fill={data.summary.totalAmount >= settings.monthlyGoalAmount ? "var(--color-good)" : "var(--color-accent)"}
               />
@@ -307,7 +309,8 @@ export function AdminSupporterPayments({ uid }: { uid: string }) {
               min={0}
               max={100_000_000}
               step={10_000}
-              value={goalDraft}
+              value={settings === null ? "" : goalDraft}
+              placeholder="—"
               disabled={settings === null}
               onChange={(event) => setGoalDraft(Number(event.target.value))}
               className="mt-2 block min-h-11 w-48 rounded-xl border border-line bg-panel px-3 text-sm text-fg disabled:opacity-50"
@@ -316,7 +319,8 @@ export function AdminSupporterPayments({ uid }: { uid: string }) {
           <label className="flex min-h-11 items-center gap-2 rounded-xl border border-line bg-panel px-3 text-sm text-fg-2">
             <input
               type="checkbox"
-              checked={wallDraft}
+              ref={(element) => { if (element) element.indeterminate = settings === null; }}
+              checked={settings !== null && wallDraft}
               disabled={settings === null}
               onChange={(event) => setWallDraft(event.target.checked)}
             />
@@ -361,49 +365,54 @@ export function AdminSupporterPayments({ uid }: { uid: string }) {
 
       <AdminCard>
         <h2 className="mb-4 text-base font-bold text-fg">{t("admin.supporters.listTitle")}</h2>
-        <div className="flex flex-wrap items-center gap-2">
-          {FILTERS.map((value) => (
-            <button
-              key={value}
-              type="button"
-              onClick={() => setFilter(value)}
-              className={`min-h-11 rounded-full border px-3 py-1 text-xs font-semibold ${
-                filter === value
-                  ? "border-accent bg-accent-soft text-accent"
-                  : "border-line bg-panel text-fg-3"
-              }`}
+        <form onSubmit={submitSearch} className="grid min-w-0 grid-cols-2 items-end gap-3 lg:grid-cols-[minmax(9rem,1fr)_minmax(9rem,1fr)_minmax(16rem,2fr)]">
+          <label className="grid min-w-0 gap-1 text-sm font-medium text-fg-2">
+            {bi("결제 상태", "Payment status")}
+            <select
+              value={filter}
+              onChange={(event) => {
+                const next = FILTERS.find((value) => value === event.target.value);
+                if (next) setFilter(next);
+              }}
+              className="min-h-11 min-w-0 rounded-lg border border-line bg-panel px-2 text-base text-fg"
             >
-              {value}
-            </button>
-          ))}
-          <span className="mx-1 h-5 w-px bg-line" aria-hidden="true" />
-          {(["all", "live", "test"] as const).map((value) => (
-            <button
-              key={value}
-              type="button"
-              onClick={() => setMode(value)}
-              className={`min-h-11 rounded-full border px-3 py-1 text-xs font-semibold ${
-                mode === value
-                  ? "border-accent bg-accent-soft text-accent"
-                  : "border-line bg-panel text-fg-3"
-              }`}
+              {FILTERS.map((value) => (
+                <option key={value} value={value}>
+                  {value === "all" ? bi("전체", "All") : t(SUPPORTER_STATUS_KEYS[value])}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="grid min-w-0 gap-1 text-sm font-medium text-fg-2">
+            {bi("결제 환경", "Payment mode")}
+            <select
+              value={mode}
+              onChange={(event) => {
+                const next = PAYMENT_MODES.find((value) => value === event.target.value);
+                if (next) setMode(next);
+              }}
+              className="min-h-11 min-w-0 rounded-lg border border-line bg-panel px-2 text-base text-fg"
             >
-              {value}
-            </button>
-          ))}
-          <form onSubmit={submitSearch} className="ml-auto flex min-w-[260px] gap-2">
+              <option value="all">{bi("전체", "All")}</option>
+              <option value="live">{t("admin.supporters.modeLive")}</option>
+              <option value="test">{t("admin.supporters.modeTest")}</option>
+            </select>
+          </label>
+          <div className="col-span-2 flex min-w-0 gap-2 lg:col-span-1">
             <input
+              type="search"
               value={queryInput}
               onChange={(event) => setQueryInput(event.target.value)}
+              aria-label={t("admin.supporters.searchPlaceholder")}
               placeholder={t("admin.supporters.searchPlaceholder")}
-              className="min-h-11 min-w-0 flex-1 rounded-xl border border-line bg-panel px-3 text-sm text-fg"
+              className="min-h-11 min-w-0 flex-1 rounded-lg border border-line bg-panel px-3 text-base text-fg"
             />
             <button type="submit" className={adminButtonClass("ghost")}>
               <Search size={14} aria-hidden="true" />
               {t("admin.supporters.search")}
             </button>
-          </form>
-        </div>
+          </div>
+        </form>
 
         {error ? (
           <p role="alert" className="mt-3 flex flex-wrap items-center gap-3 text-xs text-bad">
