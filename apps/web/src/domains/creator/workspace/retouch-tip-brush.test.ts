@@ -200,7 +200,11 @@ function stampedBy(brush: StudioBrushSnapshot): { readonly at: Drawn; readonly t
     arc(_x, _y, size) { radius = size; },
     createRadialGradient(_x, _y, from) {
       inner = from;
-      return { addColorStop(at, color) { stops.push([at, color === "transparent" ? 0 : 1]); } };
+      return { addColorStop(at, color) {
+        // Capture the real Canvas stop opacity as authored, independently of the tip profile.
+        const rgbaAlpha = /^rgba\([^,]+,[^,]+,[^,]+,\s*([0-9.]+)\)$/u.exec(color);
+        stops.push([at, color === "transparent" ? 0 : rgbaAlpha ? Number(rgbaAlpha[1]) : 1]);
+      } };
     },
   };
   stampStrokeDot(context as CanvasRenderingContext2D, stampStyleOf(brush), 0, 0, 1);
