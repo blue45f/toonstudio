@@ -1,16 +1,15 @@
 import { expect, type Page } from "@playwright/test";
 
+import { prepareDrawingGuest } from "./fixtures/studio-drawing-guest";
 import { test } from "./fixtures/studio-durable-test";
+
+test.beforeEach(prepareDrawingGuest);
 
 test.beforeEach(async ({ page }) => {
   test.setTimeout(155_000);
   await page.addInitScript(() => {
     localStorage.setItem("toonstudio-lang", JSON.stringify({ state: { lang: "ko" }, version: 0 }));
     sessionStorage.setItem("toonstudio-compat-dismissed", "true");
-  });
-  await page.route("**/api/**", route => {
-    const guest = new URL(route.request().url()).pathname.endsWith("/auth/session");
-    return route.fulfill({ json: guest ? { authenticated: false, user: null } : { items: [] } });
   });
 });
 

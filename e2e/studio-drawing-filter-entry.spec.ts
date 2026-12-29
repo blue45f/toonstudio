@@ -9,7 +9,10 @@ import { STUDIO_FILTER_DIALOG_CATALOG } from "../apps/web/src/domains/creator/fi
 import { waitForStudioDrawingReady } from "../scripts/lib/studio-drawing-readiness";
 import { openStudioExportPanel, openStudioLayerNavigator, openStudioMainMenu, showStudioProjectWindowTools } from "../scripts/lib/studio-shell-interactions";
 
+import { prepareDrawingGuest } from "./fixtures/studio-drawing-guest";
 import { test } from "./fixtures/studio-durable-test";
+
+test.beforeEach(prepareDrawingGuest);
 
 const singleFilters = STUDIO_FILTER_DIALOG_CATALOG.map(({ kind }) => kind);
 

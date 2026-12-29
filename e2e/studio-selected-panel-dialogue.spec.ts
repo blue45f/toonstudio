@@ -4,6 +4,10 @@ import { expect, test, type Page } from "@playwright/test";
 
 import { openStudioLayerNavigator, openStudioMainMenu } from "../scripts/lib/studio-shell-interactions";
 
+import { prepareDrawingGuest } from "./fixtures/studio-drawing-guest";
+
+test.beforeEach(prepareDrawingGuest);
+
 async function archive(page: Page) {
   const file = await openStudioMainMenu(page, "file");
   const [download] = await Promise.all([
