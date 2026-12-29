@@ -25,6 +25,7 @@ import { planStageHandPropPose } from "./studio-stage-hand-prop-pose";
 import { commitStagePairGaze, type StagePairGazeRequest } from "./studio-stage-pair-gaze";
 import { buildStagePoseJointOverrides, STUDIO_STAGE_ACTING_POSE_PRESETS } from "./studio-stage-pose-presets";
 import { findStageWebtoonSkin, measureStageSeatSupport, measureStageWebtoonSoleY } from "./studio-stage-seat-support";
+import { readStageFaceViewDirection } from "./studio-stage-face-view";
 import { stageWebtoonEyeOffset } from "./studio-stage-webtoon-eyes";
 import { WEBTOON_STAGE_CAST, type WebtoonStageActor } from "./studio-stage-webtoon-scenes";
 import { WORKSHOP_CAST } from "./studio-stage-workshop";
@@ -80,6 +81,7 @@ function measure({ root, joints, entry }: Actor, model: BgCustomModelInstance) {
   }
   const body = skin.body.skeleton.bones.filter(item => !/(?:Neck|Head|Crown)$/u.test(item.name));
   const result = {
+    front: readStageFaceViewDirection(skin.body),
     center: center.applyMatrix4(deformation),
     forward: new Vector3(0, 0, 1).transformDirection(deformation),
     unchanged: {
@@ -191,6 +193,8 @@ describe("선택한 손의 소품 바라보기", () => {
     const error = (face: typeof before) => MathUtils.radToDeg(face.forward.angleTo(point.clone().sub(face.center)));
     const detail = JSON.stringify({ name, profile, side, before: error(before), after: error(after) });
     expect(error(after), detail).toBeLessThan(0.1);
+    if (!after.front) throw new Error("얼굴을 마주 볼 각도를 구하지 못했습니다. " + detail);
+    expect(MathUtils.radToDeg(after.forward.angleTo(after.front)), detail).toBeLessThan(0.01);
     expect(point.distanceTo(after.center), detail).toBeGreaterThanOrEqual(0.2);
     expect(error(after), detail).toBeLessThan(error(before) / 2);
     expect(Math.abs(MathUtils.radToDeg(Math.asin(after.forward.y))), detail).toBeLessThanOrEqual(38.01);

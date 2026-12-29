@@ -192,11 +192,39 @@ describe("장면에서 인물의 세부 구도를 살펴보기", () => {
     expect(resolve).toHaveBeenLastCalledWith(expect.anything(), "sideView", { handView: true, previous: undefined });
     expect(current()).toEqual(side);
     fireEvent.click(screen.getByRole("button", { name: faceLabel }));
-    expect(resolve).toHaveBeenLastCalledWith(expect.anything(), "headshot", { handView: true, previous: { before: original, after: side } });
+    expect(resolve).toHaveBeenLastCalledWith(expect.anything(), "headshot", { handView: true, faceView: true, previous: { before: original, after: side } });
     expect(current()).toEqual(face);
     fireEvent.click(screen.getByRole("button", { name: backLabel }));
     expect(current()).toStrictEqual({ ...original, orthographicHeight: undefined });
     expect(applied).toHaveBeenCalledTimes(3);
+  });
+
+  it.each([
+    ["ko", "얼굴 크게 보기", "얼굴 정면", "왼손 크게 보기", "손등 맞춤"],
+    ["en", "Frame face", "Face front", "Frame left hand", "Hand angle"],
+  ] as const)("%s 얼굴과 손의 각도 설정이 독립적이고, 얼굴을 다시 열어도 내 선택을 기억한다", (lang, label, angle, left, handAngle) => {
+    useI18n.setState({ lang });
+    const { h, resolve, applied } = setup();
+    resolve.mockReturnValueOnce({ ok: true, original, camera: face, angleApplied: false })
+      .mockReturnValueOnce({ ok: true, original, camera: face, angleApplied: false })
+      .mockReturnValueOnce({ ok: true, original, camera: hand, angleApplied: true })
+      .mockReturnValueOnce({ ok: true, original, camera: face, angleApplied: false });
+    function Controls() {
+      return <StageActorDetailTools locked={false} detail={useStageActorDetailView(h, false, applied)} />;
+    }
+    render(<Controls />);
+    const button = (name: string) => screen.getByRole("button", { name });
+    fireEvent.click(button(label));
+    expect(button(angle).getAttribute("aria-pressed")).toBe("true");
+    expect(button(angle).getAttribute("aria-describedby")).toBeTruthy();
+    fireEvent.click(button(angle));
+    expect(button(angle).getAttribute("aria-pressed")).toBe("false");
+    expect(button(angle).getAttribute("aria-describedby")).toBeNull();
+    fireEvent.click(button(left));
+    expect(button(handAngle).getAttribute("aria-pressed")).toBe("true");
+    fireEvent.click(button(label));
+    expect(button(angle).getAttribute("aria-pressed")).toBe("false");
+    expect(resolve).toHaveBeenLastCalledWith(h, "headshot", { handView: false, faceView: false, previous: { before: original, after: hand } });
   });
 
   it.each([

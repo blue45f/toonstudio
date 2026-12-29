@@ -3,6 +3,7 @@ import { Mesh, SkinnedMesh, Vector3, type Object3D } from "three";
 import { createStageActorDetailFit, type StageDetailAngle } from "./studio-bg3d-actor-detail-fit";
 import { stageSubjectObject, type StageCameraHost } from "./studio-bg3d-camera-composition";
 import { isStudioBg3dRendererHelper } from "./studio-bg3d-capture-exclusion";
+import { readStageFaceViewDirection } from "./studio-stage-face-view";
 import { readStagePortraitRig } from "./studio-bg3d-portrait-framing";
 import type { StudioBg3dCameraSettings } from "./studio-bg3d-scene-document";
 import type { StudioStageSpawnerHostLike } from "./studio-stage-actor-spawner";
@@ -165,6 +166,7 @@ function actorSkin(h: Host, root: Object3D) {
 
 interface DetailOptions {
   readonly handView: boolean;
+  readonly faceView?: boolean;
   readonly previous?: StageDetailAngle;
 }
 
@@ -197,6 +199,7 @@ function sideViewDirection(body: Object3D) {
 function detailFit(h: Host, shot: StageActorDetailShot, body: Object3D, options?: DetailOptions) {
   const side = shot === "leftHand" ? "left" : shot === "rightHand" ? "right" : null;
   const direction = shot === "sideView" ? sideViewDirection(body)
+    : options?.faceView && shot === "headshot" ? readStageFaceViewDirection(body)
     : options?.handView && side ? readStageHandViewDirection(body, side) : null;
   if (shot === "sideView" && !direction) return "joint";
   return createStageActorDetailFit(h, shot === "figure" || shot === "sideView" ? 1.12 : 1.2, direction, options?.previous);

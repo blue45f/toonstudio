@@ -365,6 +365,7 @@ apps/web/src/domains/creator/bg3d/StudioMarketplaceModelImport.test.tsx
 apps/web/src/domains/creator/bg3d/StudioMarketplaceModelImportMount.failure.test.tsx
 apps/web/src/domains/creator/bg3d/StudioMarketplaceModelImportMount.test.tsx
 apps/web/src/domains/creator/bg3d/StudioStageActorDetailView.test.tsx
+apps/web/src/domains/creator/bg3d/StudioStageAssistantPanel.test.tsx
 apps/web/src/domains/creator/bg3d/StudioStageBackdropReplacement.test.tsx
 apps/web/src/domains/creator/bg3d/StudioStageGripTools.test.tsx
 apps/web/src/domains/creator/bg3d/StudioStageHandSelection.test.tsx
