@@ -33,6 +33,9 @@ import { commitStudioBg3dModelImport, commitWithStageModelBindings, planImported
 import { calculateStudioBg3dThreeReparentTransform } from "./studio-bg3d-three-hierarchy";
 import { commitStageHandProp, planStageHandProp, planStageGripRelease, planStagePoseWithProps, type StageHandPropRequest } from "./studio-stage-hand-prop";
 import { readStageHand, stageHandRig } from "./studio-stage-hand-values";
+import { readStageGripRig } from "./studio-stage-grip-rig";
+import { buildStagePropGripJointOverrides, STUDIO_STAGE_PROP_GRIP_PRESETS } from "./studio-stage-continuity";
+import { stageFreeArmPreset } from "./studio-stage-grip-occupancy";
 import { STUDIO_STAGE_VERIFIED_PROP_PACK } from "./studio-stage-mcp-prop-catalog";
 import { loadStageMesh } from "./studio-stage-actor.test-fixture";
 import { prepareStageFaceOffsets } from "./studio-stage-face-offsets";
@@ -42,7 +45,9 @@ const phone = "meshy-prop-handheld-smartphone", cup = "meshy-prop-iced-coffee-cu
 const bouquet = "webtoon-peony-bouquet";
 
 // Node에서는 텍스처만 비워 두고 실제 좌표·바인드 행렬과 런타임의 2m 정규화를 재현한다.
-async function asset(entry: { assetUrl: string; sha256: string }, id: string) {
+async function asset(source: { assetUrl: string; sha256: string } | string, id: string) {
+  const entry = typeof source === "string" ? STUDIO_STAGE_VERIFIED_PROP_PACK.find(e => e.id === source) : source;
+  if (!entry) throw new Error("손에 들 소품을 찾지 못했어요.");
   const { root, byteLength } = await loadStageMesh(entry.assetUrl);
   const size = new Box3().setFromObject(root, true).getSize(new Vector3());
   const normalizationScale = computeAutoFitScale(size.toArray());
@@ -60,10 +65,8 @@ async function asset(entry: { assetUrl: string; sha256: string }, id: string) {
 }
 
 async function setup(assetId: string, profile: "desktop" | "mobile") {
-  const entry = STUDIO_STAGE_VERIFIED_PROP_PACK.find(e => e.id === assetId);
-  if (!entry) throw new Error("손에 들 소품을 찾지 못했어요.");
   const actor = await asset(webtoonStageModel(profile === "desktop" ? "hajun" : "miryeo", profile), "actor");
-  const prop = await asset(entry, "item");
+  const prop = await asset(assetId, "item");
   actor.model.position = [2.1, 0.45, -1.4];
   actor.model.rotation = [0, 0.83, 0];
   prop.model.position = [1.2, 0.85, -1.9];
@@ -149,32 +152,41 @@ function inspect(root: Object3D, actor: BgCustomModelInstance, attached: BgCusto
 }
 
 describe("한 손으로 소품 들기", () => {
-  it.each(["left", "right"] as const)("%s 손의 소품이 잠기거나 숨겨져도 빈손의 손가락만 바꾼다", async side => {
+  it.each(["left", "right"] as const)("%s 손의 소품이 잠기거나 숨겨져도 반대쪽 팔과 손가락을 조절한다", async side => {
     const { actor, host, request } = await setup(phone, side === "left" ? "desktop" : "mobile");
     const { joints } = createStudioBg3dThreePoseController(actor.root);
     const free = stageHandRig(joints, side === "left" ? "right" : "left", true);
     const wrist = joints.find(j => j.name.endsWith(side === "left" ? "LeftHand" : "RightHand"));
-    if (!free || !wrist) throw new Error("양손의 관절이 필요합니다.");
+    const spine = joints.find(j => j.name.endsWith("Spine"));
+    const typing = STUDIO_STAGE_PROP_GRIP_PRESETS.find(p => p.id === "grip-both-desk-laptop");
+    if (!free || !wrist || !spine || !typing) throw new Error("타이핑에 필요한 관절과 동작이 없습니다.");
     expect(commitStageHandProp(host, { ...request, hand: side })).toBe(true);
     const scene = host.physicsRuntimeSourceRef.current;
     const [person, prop] = scene.customModels;
     if (!person.pose) throw new Error("휴대폰을 쥔 자세가 필요합니다.");
     const fingers = free.pose({ curl01: 0.75, spread01: 0.65, thumbOpposition01: 0.9 });
+    const arm = buildStagePropGripJointOverrides(joints, stageFreeArmPreset(typing, { [side]: prop }).preset);
+    expect(arm).toHaveLength(3);
     const visible = new Set([person.id, prop.id]);
-    for (const change of [{ locked: true }, { visible: false }, {}]) {
-      const fixed = { ...prop, ...change };
-      const ctx = { ...host, effectivelyVisibleLayerIds: Object.keys(change).length ? visible : new Set([person.id]) };
+    const states = [
+      [prop, visible], [{ ...prop, locked: true }, visible], [{ ...prop, visible: false }, visible], [{ ...prop }, new Set([person.id])],
+    ] as const;
+    for (const patch of [fingers, arm]) for (const [fixed, effectivelyVisibleLayerIds] of states) {
+      const ctx = { ...host, effectivelyVisibleLayerIds };
       host.physicsRuntimeSourceRef.current = { ...scene, customModels: [person, fixed] };
       const edit = (update: Parameters<typeof planBgCustomModelPoseUpdate>[2]) =>
         planStagePoseWithProps(ctx, person.id, models => planBgCustomModelPoseUpdate(models, person.id, update));
-      const plan = edit(current => ({ joints: [...current.joints, ...fingers] }));
-      if (!plan) throw new Error("빈손의 손가락을 바꿀 수 없습니다.");
+      const dragging = fixed === prop;
+      const plan = edit(current => ({ ...(dragging ? current : {}), joints: [...current.joints, ...patch] }));
+      if (!plan) throw new Error("소품이 없는 팔과 손가락을 바꿀 수 없습니다.");
       const [next, item] = plan.customModels;
       expect(item).toBe(fixed);
-      expect(next).toEqual(applyBgCustomModelPoseUpdate(person, { joints: [...person.pose.joints, ...fingers] }));
-      inspect(actor.root, next, item, side, phone);
+      expect(next).toEqual(applyBgCustomModelPoseUpdate(person, { joints: [...person.pose.joints, ...patch] }));
+      if (dragging) { expect(plan.command).toBeNull(); continue; }
+      if (patch === fingers) inspect(actor.root, next, item, side, phone);
       expect(edit(null)).toBeNull();
       expect(edit(current => ({ ...current, weight: 0.5 }))).toBeNull();
+      expect(edit(current => ({ joints: [...current.joints, { ...arm[0], jointKey: spine.key }] }))).toBeNull();
       expect(edit(current => ({ joints: [...current.joints.filter(j => j.jointKey !== wrist.key), ...fingers] }))).toBeNull();
       expect(planStageGripRelease(ctx, prop.id)).toBeNull();
       expect(planStagePoseWithProps(ctx, person.id, () => ({
@@ -182,8 +194,35 @@ describe("한 손으로 소품 들기", () => {
       }))).toBeNull();
       host.physicsRuntimeSourceRef.current = { ...scene, customModels: [next, prop] };
       const released = planStageGripRelease(host, prop.id);
-      expect(released?.[0].pose).toEqual(applyBgCustomModelPoseUpdate(actor.model, { joints: fingers }).pose);
+      expect(released?.[0].pose).toEqual(applyBgCustomModelPoseUpdate(actor.model, { joints: patch }).pose);
     }
+  });
+
+  it("시선만 바꾸면 저장한 꽃다발 각도와 양손 소품을 다시 맞추지 않고 한 번에 되돌린다", async () => {
+    const { ctx, refs, actor, current } = await recastFixture("mobile", true, false, bouquet);
+    const [, person, flowers, drink] = current.customModels;
+    const rig = readStageGripRig(actor.root);
+    if (!rig || !person.pose) throw new Error("양손을 쥔 자세가 필요합니다.");
+    const gaze = rig.controller.joints.filter(j => j.name.endsWith("Neck") || j.name.endsWith("Head"))
+      .map(j => ({ jointKey: j.key, rotationOffset: [0, Math.sin(0.1), 0, Math.cos(0.1)] as const }));
+    expect(gaze).toHaveLength(2);
+    const [x, y, z] = flowers.position, [a, b, c] = flowers.rotation;
+    const saved: BgCustomModelInstance = { ...flowers, position: [x, y + 0.009, z], rotation: [a, b + 0.35, c] };
+    current.customModels[2] = saved;
+    const before = createStudioBg3dHistorySnapshot(current);
+    resetStudioBg3dCommandHistory(refs, before);
+    const fit = vi.spyOn(rig.copy, "updateMatrixWorld");
+    const plan = planStagePoseWithProps(ctx, person.id, models => planBgCustomModelPoseUpdate(models, person.id,
+      pose => ({ joints: [...pose.joints, ...gaze] })));
+    expect(fit).not.toHaveBeenCalled();
+    fit.mockRestore();
+    if (!plan?.command) throw new Error("시선 변경 이력이 없습니다.");
+    expect(plan.customModels[1].pose?.joints).toEqual([...person.pose.joints, ...gaze]);
+    expect(plan.customModels[2]).toBe(saved);
+    expect(plan.customModels[3]).toBe(drink);
+    ctx.commitImmediateHistoryTransition(current.primitives, plan.customModels, current.document, before, plan.command);
+    expect(stepStudioBg3dCommandHistory(refs, "undo")?.state.customModels).toEqual(current.customModels);
+    expect(stepStudioBg3dCommandHistory(refs, "redo")?.state.customModels).toEqual(plan.customModels);
   });
 
   it.each([phone, cup, bouquet])("%s를 양손 각각에 맞추고 한 번에 취소·재실행하고 원고를 다시 연다", async assetId => {
@@ -288,9 +327,7 @@ describe("한 손으로 소품 들기", () => {
   it("한 손에 겹쳐 쥐지 않으며 두 손에는 서로 다른 소품을 들 수 있다", async () => {
     const { actor, host, request } = await setup(phone, "desktop");
     expect(commitStageHandProp(host, request)).toBe(true);
-    const item = STUDIO_STAGE_VERIFIED_PROP_PACK.find(entry => entry.id === cup);
-    if (!item) throw new Error("커피를 찾을 수 없어요.");
-    const coffee = await asset(item, "coffee");
+    const coffee = await asset(cup, "coffee");
     host.modelRootCacheRef.current.set(studioBg3dModelCacheKey(coffee.model.modelId, "webgl"), coffee);
     const next = { ...request, propId: coffee.model.id, propModelId: coffee.model.modelId, assetId: cup };
     expect(planStageHandProp(host, next, coffee.model)).toBeNull();
@@ -341,9 +378,7 @@ describe("한 손으로 소품 들기", () => {
   it.each([phone, bouquet])("%s와 컵을 든 채 포즈를 바꾼 뒤 손을 펴면 새 자세의 팔로 돌아간다", async assetId => {
     const { actor, host, request } = await setup(assetId, "mobile");
     expect(commitStageHandProp(host, request)).toBe(true);
-    const item = STUDIO_STAGE_VERIFIED_PROP_PACK.find(entry => entry.id === cup);
-    if (!item) throw new Error("커피를 찾을 수 없어요.");
-    const coffee = await asset(item, "coffee");
+    const coffee = await asset(cup, "coffee");
     host.modelRootCacheRef.current.set(studioBg3dModelCacheKey(coffee.model.modelId, "webgl"), coffee);
     const pair = planStageHandProp(host, {
       ...request, propId: coffee.model.id, propModelId: coffee.model.modelId, assetId: cup, hand: "right",
@@ -463,9 +498,7 @@ const adjustedHand = { curl01: 0.72, spread01: 0.37, thumbOpposition01: 0.54, ke
 
 async function recastFixture(profile: "desktop" | "mobile", withGrips: boolean, dialogue = false, leftAsset = phone) {
   const { host, refs, actor, prop, request } = await setup(leftAsset, profile);
-  const drink = STUDIO_STAGE_VERIFIED_PROP_PACK.find(entry => entry.id === cup);
-  if (!drink) throw new Error("컵을 찾을 수 없어요.");
-  const coffee = await asset(drink, "drink");
+  const coffee = await asset(cup, "drink");
   const entry = webtoonStageModel(profile === "desktop" ? "miryeo" : "hajun", profile);
   const incoming = await asset(entry, "replacement");
   const all = [actor, prop, coffee, incoming];
