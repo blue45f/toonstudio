@@ -163,17 +163,18 @@ function createReader({ baseUrl, fetchImpl = fetch, timeoutMs = 20_000 }) {
   requireCondition(Number.isSafeInteger(timeoutMs) && timeoutMs >= 1 && timeoutMs <= 60_000, "요청 제한 시간은 1~60000ms여야 합니다.");
   let total = 0;
   const observations = [];
-  const nonce = randomUUID();
   const deadline = Date.now() + 10 * 60 * 1000;
   function discardObservation(observation) {
     const idx = observations.indexOf(observation);
     if (idx >= 0) observations.splice(idx, 1);
   }
-  async function readWithObservation(path, mode = "revalidated", missing = false) {
+  async function readWithObservation(path, mode = "revalidated", missing = false, probeNonce) {
     requireCondition(Date.now() < deadline, "전체 HTTP 검사 제한 시간 10분을 초과했습니다.");
     requireCondition(SIDECARS.includes(path) || TRANSITION_ROUTES.includes(path) || codePath(path.slice(1)) === path, "허용되지 않은 검사 경로입니다.");
     const url = new URL(path, base);
-    if (mode === "revalidated") url.searchParams.set("__toonstudio_release_probe", nonce);
+    // Every independent revalidated read starts with a fresh cache key, even after
+    // an earlier retry converged. Canonical reads remain completely unchanged.
+    if (mode === "revalidated") url.searchParams.set("__toonstudio_release_probe", probeNonce ?? randomUUID());
     const observation = { path, mode, ok: false };
     observations.push(observation);
     const controller = new AbortController();
@@ -313,25 +314,51 @@ function isPreviousSidecarSkew({ meta, manifestBytes, swBytes, studioBytes, prev
   return { stalePaths };
 }
 
+function isTransientNoStoreNotFound(observation) {
+  return observation?.status === 404
+    && !/html/iu.test(observation?.contentType ?? "")
+    && /(?:^|,)\s*no-store\s*(?:,|$)/iu.test(observation?.cacheControl ?? "");
+}
+
 async function readInitialBuildMeta(reader, { retryPreviousSha = null, retryDelaysMs = [], sleepImpl = defaultSleep } = {}) {
-  let attempt = await reader.readWithObservation("/.vite/build-meta.json");
   let retries = 0;
-  if (retryPreviousSha) {
-    while (tryParseBuildMetaSha(attempt.bytes) === retryPreviousSha && retries < retryDelaysMs.length) {
-      reader.discardObservation(attempt.observation);
-      await sleepImpl(retryDelaysMs[retries]);
-      retries += 1;
-      attempt = await reader.readWithObservation("/.vite/build-meta.json");
+  let waitedMs = 0;
+  for (;;) {
+    // 재시도마다 새 probe nonce를 붙여 엣지 캐시 키 재사용으로 인한 오래된 응답을 피한다.
+    const probeNonce = retries > 0 ? randomUUID() : undefined;
+    let attempt;
+    try {
+      attempt = await reader.readWithObservation("/.vite/build-meta.json", "revalidated", false, probeNonce);
+    } catch (error) {
+      const failedObservation = error?.observation;
+      if (retryPreviousSha && retries < retryDelaysMs.length && isTransientNoStoreNotFound(failedObservation)) {
+        reader.discardObservation(failedObservation);
+        const delay = retryDelaysMs[retries];
+        await sleepImpl(delay);
+        waitedMs += delay;
+        retries += 1;
+        continue;
+      }
+      if (retries > 0 && failedObservation) failedObservation.propagationRetries = retries;
+      throw error;
     }
-    if (tryParseBuildMetaSha(attempt.bytes) === retryPreviousSha) {
+    if (retryPreviousSha && tryParseBuildMetaSha(attempt.bytes) === retryPreviousSha) {
+      if (retries < retryDelaysMs.length) {
+        reader.discardObservation(attempt.observation);
+        const delay = retryDelaysMs[retries];
+        await sleepImpl(delay);
+        waitedMs += delay;
+        retries += 1;
+        continue;
+      }
       attempt.observation.ok = false;
-      attempt.observation.reason = "이전 배포 메타데이터가 엣지 캐시에 남아 전파 재시도 한도를 초과했습니다.";
+      attempt.observation.reason = `이전 배포 메타데이터가 엣지 캐시에 남아 전파 재시도 한도를 초과했습니다 (${retries}회, ${waitedMs}ms 대기).`;
       if (retries > 0) attempt.observation.propagationRetries = retries;
       throw new Error(`/.vite/build-meta.json: ${attempt.observation.reason}`);
     }
+    if (retries > 0) attempt.observation.propagationRetries = retries;
+    return { bytes: attempt.bytes, retries };
   }
-  if (retries > 0) attempt.observation.propagationRetries = retries;
-  return { bytes: attempt.bytes, retries };
 }
 
 async function readLiveLayout(reader, expectedSha, {
@@ -347,12 +374,12 @@ async function readLiveLayout(reader, expectedSha, {
   const metaBytes = initialMeta.bytes;
   const parsedMeta = parseJson(metaBytes, "빌드 메타데이터");
   const otherSidecars = SIDECARS.filter((path) => path !== "/.vite/build-meta.json");
-  let retries = initialMeta.retries;
   let sidecarRetries = 0;
   for (;;) {
     const entries = new Map();
+    const sidecarProbeNonce = randomUUID();
     const result = await pool(otherSidecars, async (path) => {
-      entries.set(path, await reader.readWithObservation(path));
+      entries.set(path, await reader.readWithObservation(path, "revalidated", false, sidecarProbeNonce));
     }, concurrency);
     for (const item of result) if (item.error) throw item.error;
     try {
@@ -378,10 +405,9 @@ async function readLiveLayout(reader, expectedSha, {
         previousBuildId: retryPreviousBuildId,
         previousEntryPath: retryPreviousEntryPath,
       });
-      if (stalePaths.length > 0 && retries < retryDelaysMs.length) {
+      if (stalePaths.length > 0 && sidecarRetries < retryDelaysMs.length) {
         for (const entry of entries.values()) reader.discardObservation(entry.observation);
-        await sleepImpl(retryDelaysMs[retries]);
-        retries += 1;
+        await sleepImpl(retryDelaysMs[sidecarRetries]);
         sidecarRetries += 1;
         continue;
       }
@@ -550,14 +576,13 @@ async function readAndCompareExpectedAsset(reader, file, mode, {
     let bytes;
     let observation;
     try {
-      ({ bytes, observation } = await reader.readWithObservation(file.path, mode));
+      const probeNonce = mode === "revalidated" && retries > 0 ? randomUUID() : undefined;
+      ({ bytes, observation } = await reader.readWithObservation(file.path, mode, false, probeNonce));
     } catch (error) {
       const failedObservation = error?.observation;
       const isTransientNewAsset404 = canRetryNewTargetCodeAsset404
         && retries < retryDelaysMs.length
-        && failedObservation?.status === 404
-        && !/html/iu.test(failedObservation?.contentType ?? "")
-        && /(?:^|,)\s*no-store\s*(?:,|$)/iu.test(failedObservation?.cacheControl ?? "");
+        && isTransientNoStoreNotFound(failedObservation);
       if (isTransientNewAsset404) {
         reader.discardObservation(failedObservation);
         await sleepImpl(retryDelaysMs[retries]);
