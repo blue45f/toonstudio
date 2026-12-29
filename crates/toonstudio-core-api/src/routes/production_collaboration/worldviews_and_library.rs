@@ -593,14 +593,28 @@ fn normalize_placement(pl: PlacementInput) -> Result<PlacementInput, ApiError> {
 
 fn list_shared_library(state: &CoreState, ledger: &Mutex<ProductionCollaborationLedger>, req: &HttpRequest, ctx: &RequestContext) -> Result<HttpResponse, ApiError> {
     let actor = resolve_production_actor(state, ctx, "로그인이 필요합니다.")?;
-    if req.query.keys().any(|k| k != "workId" && k != "workspaceId") { return Err(ApiError::bad_request(BAD_REQ)); }
+    if req.query.keys().any(|k| k != "workId" && k != "workspaceId" && k != "organizationId") { return Err(ApiError::bad_request(BAD_REQ)); }
     let work_id = req.query_first("workId").map(|s| trim_bounded(s, 1, 160, BAD_REQ)).transpose()?;
     let workspace_id = req.query_first("workspaceId").map(|s| trim_bounded(s, 1, 160, BAD_REQ)).transpose()?;
+    let organization_id = req.query_first("organizationId").map(|s| trim_bounded(s, 1, 160, BAD_REQ)).transpose()?;
     let payload = run_ledger(state, ledger, true, |data| {
         let vctx = build_viewer_ctx(state, data, &actor.id, work_id.as_deref(), workspace_id.as_deref());
-        let mut visible: Vec<&SharedLibraryItemRecord> = data.shared_library_items.values().filter(|i| can_view_lib(i, &vctx)).collect();
+        let mut visible: Vec<&SharedLibraryItemRecord> = if let Some(target_org_id) = organization_id.as_deref() {
+            if !vctx.org_roles.contains_key(target_org_id)
+                && !vctx.org_linked_workspaces.contains_key(target_org_id)
+            {
+                Vec::new()
+            } else {
+                data.shared_library_items
+                    .values()
+                    .filter(|i| can_view_lib(i, &vctx) && i.scope == "organization" && i.organization_id.as_deref() == Some(target_org_id))
+                    .collect()
+            }
+        } else {
+            data.shared_library_items.values().filter(|i| can_view_lib(i, &vctx)).collect()
+        };
         visible.sort_by(|a, b| scope_rank(&a.scope).cmp(&scope_rank(&b.scope)).then_with(|| a.title.cmp(&b.title)).then_with(|| a.id.cmp(&b.id)));
-        visible.truncate(500);
+        visible.truncate(if organization_id.is_some() { 5_000 } else { 500 });
         Ok(json!({ "items": visible.into_iter().map(lib_item_json).collect::<Vec<_>>(), "context": vctx.to_json() }))
     })?;
     Ok(no_store_json(200, &payload))

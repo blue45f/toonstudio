@@ -139,6 +139,13 @@ export function StudioReverseOrgSyncBar({
   const canSync = Boolean(selectedOrg) && worldviewPermissionAtLeast(effectivePermission, "edit");
   const canLinkWork = effectivePermission === "approve";
 
+  const hasSelectedWorldviewOption =
+    selectedWorldviewId === CREATE_NEW_WORLDVIEW_VALUE
+    || worldviews.some((item) => item.id === selectedWorldviewId);
+  const targetWorldviewId = selectedWorldviewId === CREATE_NEW_WORLDVIEW_VALUE
+    ? null
+    : selectedWorldviewId;
+
   const handleSync = async () => {
     if (!selectedOrg || !canSync || syncing) return;
     setSyncing(true);
@@ -149,21 +156,27 @@ export function StudioReverseOrgSyncBar({
         {
           report,
           organizationId: selectedOrg.id,
-          targetWorldviewId: selectedWorldview ? selectedWorldview.id : null,
+          targetWorldviewId,
           workId: workId.trim() || null,
           publishSharedLibrary,
         },
         deps,
       );
       setSyncResult(outcome);
-      const refreshed = await listSyncOrgWorldviews(selectedOrg.id, deps);
-      setWorldviews(refreshed);
       setSelectedWorldviewId(outcome.worldviewId);
+      const refreshed = await listSyncOrgWorldviews(selectedOrg.id, deps).catch(() => null);
+      if (refreshed) {
+        setWorldviews(refreshed);
+      } else {
+        setErrorMessage(
+          "동기화는 완료했지만 세계관 목록을 새로 불러오지 못했어요. 만든 세계관은 그대로 선택해 두었어요.",
+        );
+      }
     } catch (caught) {
       if (caught instanceof ReverseOrgSyncPartialError) {
+        setSelectedWorldviewId(caught.worldviewId);
         const refreshed = await listSyncOrgWorldviews(selectedOrg.id, deps).catch(() => null);
         if (refreshed) setWorldviews(refreshed);
-        setSelectedWorldviewId(caught.worldviewId);
         const baseMessage = await getApiErrorMessage(
           caught.cause ?? caught,
           "조직 서버 동기화를 완료하지 못했어요. 권한과 연결을 확인해 주세요.",
@@ -268,6 +281,11 @@ export function StudioReverseOrgSyncBar({
                     value={selectedWorldviewId}
                   >
                     <option value={CREATE_NEW_WORLDVIEW_VALUE}>새 조직 세계관 만들기</option>
+                    {!hasSelectedWorldviewOption ? (
+                      <option value={selectedWorldviewId}>
+                        방금 동기화한 세계관 ({selectedWorldviewId})
+                      </option>
+                    ) : null}
                     {worldviews.map((item) => (
                       <option key={item.id} value={item.id}>
                         {item.title} ({WORLDVIEW_PERMISSION_LABELS[item.myPermission].ko})

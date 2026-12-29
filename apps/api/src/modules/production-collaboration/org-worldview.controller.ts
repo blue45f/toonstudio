@@ -57,7 +57,7 @@ export class OrgWorldviewController {
   }
   @Get("/shared-library")
   @Header("Cache-Control", "private, no-store")
-  listSharedLibrary(@Query(new ZodValidationPipe(SharedLibraryListQuerySchema)) query: { workId?: string; workspaceId?: string },
+  listSharedLibrary(@Query(new ZodValidationPipe(SharedLibraryListQuerySchema)) query: { workId?: string; workspaceId?: string; organizationId?: string },
     @Headers("x-user-id") userId?: string) {
     return this.repository.listSharedLibrary(actor(userId), query);
   }

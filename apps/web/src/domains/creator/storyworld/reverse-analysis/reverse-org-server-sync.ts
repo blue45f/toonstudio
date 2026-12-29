@@ -301,7 +301,7 @@ export async function syncReverseWorldviewToOrganization(
 
   if (input.publishSharedLibrary !== false && (report.locations.length > 0 || report.props.length > 0)) {
     try {
-      const library = await deps.listSharedLibrary({});
+      const library = await deps.listSharedLibrary({ organizationId });
       const canPublish = canPublishToSharedLibraryScope("organization", library.context, {
         organizationId,
       });

@@ -125,7 +125,7 @@ export type { StudioMannequinCaptureResult } from "./studio-mannequin-scene";
 
 export function StudioMannequinPoserPanel({
   open, onClose, onInsert, initialPosePresetId, applyBodyRef, quickActionRef, renderPageQuickGizmoBar, showQuickGizmoBar = true, isKo = true,
-  captureTarget = "canvas", presentation = "modal", externalCameraRequest, onCameraChange, externalSolverRequest, pageChrome, generationContextKey: requestedGenerationContextKey = "standalone-poser",
+  captureTarget = "canvas", presentation = "modal", externalCameraRequest, onCameraChange, externalSolverRequest, pageChrome, skipUnmountFlushRef, generationContextKey: requestedGenerationContextKey = "standalone-poser",
 }: StudioMannequinPoserPanelProps): ReactElement | null {
   const dialogTitleId = useId();
   const dialogRef = useRef<HTMLDivElement | null>(null);
@@ -762,9 +762,9 @@ export function StudioMannequinPoserPanel({
     });
 
   useEffect(() => {
-    mountedRef.current = true;
+    mountedRef.current = true; if (skipUnmountFlushRef) skipUnmountFlushRef.current = false;
     return () => {
-      if (hydrationSafeForFinalFlushRef.current) {
+      if (hydrationSafeForFinalFlushRef.current && !skipUnmountFlushRef?.current) {
         void stateRepository.save(stateRef.current).catch((cause: unknown) => {
           console.warn("Studio mannequin final SQLite flush failed:", cause);
         });
@@ -773,7 +773,7 @@ export function StudioMannequinPoserPanel({
       hydrationGenerationRef.current += 1;
       persistenceGenerationRef.current += 1;
     };
-  }, [stateRepository]);
+  }, [skipUnmountFlushRef, stateRepository]);
 
   const persistState = useCallback(async (): Promise<boolean> => {
     if (!hydrationSafeForFinalFlushRef.current) {

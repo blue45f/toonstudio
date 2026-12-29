@@ -13,6 +13,7 @@ import type {
   ReverseWorldviewReport,
   SpeechRegisterBucket,
 } from "../storyworld/reverse-analysis/reverse-analysis-types";
+import { loadReverseWorldviewReport } from "../storyworld/reverse-analysis/reverse-worldview-report-store";
 import {
   STUDIO_TRANSLATION_MEMORY_MAX_GLOSSARY_RULES,
   STUDIO_TRANSLATION_MEMORY_MAX_GLOSSARY_TERM_CHARS,
@@ -214,12 +215,16 @@ export function parseReverseWorldviewReportJson(input: unknown): ParsedWorldview
   };
 }
 
-/** `localStorage`에서 저장된 역세계관 분석 보고서를 안전하게 읽어온다. */
+/** `localStorage`와 메모리 폴백 캐시에서 역세계관 분석 보고서를 안전하게 읽어온다. */
 export function loadSavedReverseWorldviewReport(
   storage?: Pick<Storage, "getItem"> | null,
   storageKey = REVERSE_WORLDVIEW_REPORT_STORAGE_KEY,
 ): ParsedWorldviewReportData | null {
   try {
+    if (storage === undefined && storageKey === REVERSE_WORLDVIEW_REPORT_STORAGE_KEY) {
+      const shared = loadReverseWorldviewReport();
+      if (shared) return parseReverseWorldviewReportJson(shared);
+    }
     const resolvedStorage =
       storage !== undefined ? storage : typeof window !== "undefined" ? window.localStorage : null;
     if (!resolvedStorage) return null;
