@@ -1428,6 +1428,7 @@ apps/web/src/domains/creator/studio-shell/MobileFullEditNotice.test.tsx
 apps/web/src/domains/creator/studio-shell/StudioAssetGovernancePanel.test.tsx
 apps/web/src/domains/creator/studio-shell/StudioCanvasFocusMode.test.tsx
 apps/web/src/domains/creator/studio-shell/StudioCanvasGestureGuidePopover.test.tsx
+apps/web/src/domains/creator/studio-shell/StudioIntuitiveWorkflowBar.test.tsx
 apps/web/src/domains/creator/studio-shell/StudioMarketplaceSellerPanel.async-ownership.test.tsx
 apps/web/src/domains/creator/studio-shell/StudioProjectAssistantPanel.test.tsx
 apps/web/src/domains/creator/studio-shell/StudioProjectCreatePage.test.tsx
@@ -1439,6 +1440,7 @@ apps/web/src/domains/creator/studio-shell/StudioQuickStart.test.tsx
 apps/web/src/domains/creator/studio-shell/StudioRolePersonalizationCenter.test.tsx
 apps/web/src/domains/creator/studio-shell/StudioSaveStatusChromeMount.floating-suggestion.test.tsx
 apps/web/src/domains/creator/studio-shell/StudioSeriesKitPanel.test.tsx
+apps/web/src/domains/creator/studio-shell/StudioStageHandoffBar.test.tsx
 apps/web/src/domains/creator/studio-shell/StudioStoryDevelopmentPanel.continuation.test.tsx
 apps/web/src/domains/creator/studio-shell/StudioStoryDevelopmentPanel.sequence.test.tsx
 apps/web/src/domains/creator/studio-shell/StudioStoryDevelopmentPanel.test.tsx
