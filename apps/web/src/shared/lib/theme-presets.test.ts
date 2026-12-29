@@ -2,10 +2,22 @@
 import { readFileSync } from "node:fs";
 import { runInNewContext } from "node:vm";
 
-import Color from "colorjs.io";
+import { converter, interpolate, parse, wcagContrast, type Color } from "culori";
 import { describe, expect, it } from "vitest";
 
 import { DEFAULT_APPEARANCE, THEME_IDS, THEME_PRESETS, getThemePreset, normalizeAppearance, parseAppearance, resolveDesignTheme } from "./theme-presets";
+
+const toOklch = converter("oklch");
+
+function requireColor(value: string): Color {
+  const parsed = parse(value);
+  if (!parsed) throw new Error(`색상 파싱 실패: ${value}`);
+  return parsed;
+}
+
+function mixColor(base: Color, other: Color, ratio: number, space: "rgb" | "oklch"): Color {
+  return interpolate([base, other], space)(ratio);
+}
 
 const bootstrap = readFileSync(new URL("../../../public/bootstrap-theme.js", import.meta.url), "utf8");
 const html = readFileSync(new URL("../../../index.html", import.meta.url), "utf8");
@@ -156,86 +168,86 @@ describe("palette text contrast", () => {
 
   it.each(THEME_PRESETS)("$id text, secondary accents and buttons meet 4.5:1 on surfaces and accent-soft/control-fill", ({ id }) => {
     const tokens = paletteTokens(id);
-    const accent = new Color(tokens.accent);
-    const accentAlpha = new Color(tokens["accent-soft"]).alpha;
-    const controlFill = new Color(tokens.panel).mix(new Color(tokens.fg), 0.08, { space: "oklch" });
+    const accent = requireColor(tokens.accent);
+    const accentAlpha = requireColor(tokens["accent-soft"]).alpha ?? 1;
+    const controlFill = mixColor(requireColor(tokens.panel), requireColor(tokens.fg), 0.08, "oklch");
     for (const surface of ["canvas", "panel", "card", "raised"]) {
-      const base = new Color(tokens[surface]);
-      const accentTinted = base.mix(accent, accentAlpha, { space: "srgb" });
+      const base = requireColor(tokens[surface]);
+      const accentTinted = mixColor(base, accent, accentAlpha, "rgb");
       for (const foreground of ["fg", "fg-2", "fg-3", "accent", "accent-2", "cool", "good", "warn", "bad"]) {
-        const fgColor = new Color(tokens[foreground]);
-        expect(fgColor.contrast(base, "WCAG21"), `${id}: ${foreground}/${surface}`).toBeGreaterThanOrEqual(4.5);
-        expect(fgColor.contrast(accentTinted, "WCAG21"), `${id}: ${foreground}/${surface}+accent-soft`).toBeGreaterThanOrEqual(4.5);
-        expect(fgColor.contrast(controlFill, "WCAG21"), `${id}: ${foreground}/control-fill`).toBeGreaterThanOrEqual(4.5);
+        const fgColor = requireColor(tokens[foreground]);
+        expect(wcagContrast(fgColor, base), `${id}: ${foreground}/${surface}`).toBeGreaterThanOrEqual(4.5);
+        expect(wcagContrast(fgColor, accentTinted), `${id}: ${foreground}/${surface}+accent-soft`).toBeGreaterThanOrEqual(4.5);
+        expect(wcagContrast(fgColor, controlFill), `${id}: ${foreground}/control-fill`).toBeGreaterThanOrEqual(4.5);
       }
     }
     for (const accentName of ["accent", "accent-2"]) {
-      expect(new Color(tokens["on-accent"]).contrast(new Color(tokens[accentName]), "WCAG21"), `${id}: button ${accentName}`).toBeGreaterThanOrEqual(4.5);
+      expect(wcagContrast(requireColor(tokens["on-accent"]), requireColor(tokens[accentName])), `${id}: button ${accentName}`).toBeGreaterThanOrEqual(4.5);
     }
   });
   it.each(THEME_PRESETS)("$id semantic error text remains legible on tinted surfaces", ({ id }) => {
     const tokens = paletteTokens(id);
-    const error = new Color(tokens.bad);
+    const error = requireColor(tokens.bad);
     for (const surface of ["canvas", "panel", "card", "raised"]) {
-      const base = new Color(tokens[surface]);
-      const tinted = base.mix(error, 0.1, { space: "srgb" });
-      expect(error.contrast(tinted, "WCAG21"), `${id}: bad/${surface}+bad-10`).toBeGreaterThanOrEqual(4.5);
+      const base = requireColor(tokens[surface]);
+      const tinted = mixColor(base, error, 0.1, "rgb");
+      expect(wcagContrast(error, tinted), `${id}: bad/${surface}+bad-10`).toBeGreaterThanOrEqual(4.5);
     }
   });
   it.each(THEME_PRESETS)("$id warning text remains legible on accent-tinted surfaces", ({ id }) => {
     const tokens = paletteTokens(id);
-    const warning = new Color(tokens.warn);
-    const accent = new Color(tokens.accent);
-    const accentAlpha = new Color(tokens["accent-soft"]).alpha;
+    const warning = requireColor(tokens.warn);
+    const accent = requireColor(tokens.accent);
+    const accentAlpha = requireColor(tokens["accent-soft"]).alpha ?? 1;
     for (const surface of ["canvas", "panel", "card", "raised"]) {
-      const tinted = new Color(tokens[surface]).mix(accent, accentAlpha, { space: "srgb" });
-      expect(warning.contrast(tinted, "WCAG21"), `${id}: warn/${surface}+accent-soft`).toBeGreaterThanOrEqual(4.5);
+      const tinted = mixColor(requireColor(tokens[surface]), accent, accentAlpha, "rgb");
+      expect(wcagContrast(warning, tinted), `${id}: warn/${surface}+accent-soft`).toBeGreaterThanOrEqual(4.5);
     }
   });
   it.each(THEME_PRESETS)("$id essential control boundaries and line-strong meet 3:1", ({ id }) => {
     const tokens = paletteTokens(id);
-    const boundary = new Color(tokens.fg).mix(new Color(tokens.card), 0.45, { space: "oklch" });
-    const lineStrong = new Color(tokens["line-strong"]);
+    const boundary = mixColor(requireColor(tokens.fg), requireColor(tokens.card), 0.45, "oklch");
+    const lineStrong = requireColor(tokens["line-strong"]);
     for (const surface of ["canvas", "panel", "card", "raised"]) {
-      const bg = new Color(tokens[surface]);
-      expect(boundary.contrast(bg, "WCAG21"), `${id}: control/${surface}`).toBeGreaterThanOrEqual(3);
-      expect(lineStrong.contrast(bg, "WCAG21"), `${id}: line-strong/${surface}`).toBeGreaterThanOrEqual(3);
+      const bg = requireColor(tokens[surface]);
+      expect(wcagContrast(boundary, bg), `${id}: control/${surface}`).toBeGreaterThanOrEqual(3);
+      expect(wcagContrast(lineStrong, bg), `${id}: line-strong/${surface}`).toBeGreaterThanOrEqual(3);
     }
   });
 
   it("keeps maximum-contrast text (>= 10:1 primary) and strong boundaries above 10:1", () => {
     const tokens = paletteTokens("contrast");
-    const accent = new Color(tokens.accent);
-    const accentAlpha = new Color(tokens["accent-soft"]).alpha;
+    const accent = requireColor(tokens.accent);
+    const accentAlpha = requireColor(tokens["accent-soft"]).alpha ?? 1;
     for (const surface of ["canvas", "panel", "card", "raised"]) {
-      const bg = new Color(tokens[surface]);
-      const accentTinted = bg.mix(accent, accentAlpha, { space: "srgb" });
-      expect(new Color(tokens.fg).contrast(bg, "WCAG21")).toBeGreaterThanOrEqual(10);
-      expect(new Color(tokens["fg-2"]).contrast(bg, "WCAG21")).toBeGreaterThanOrEqual(10);
-      expect(new Color(tokens["fg-3"]).contrast(bg, "WCAG21")).toBeGreaterThanOrEqual(10);
-      expect(new Color(tokens["line-strong"]).contrast(bg, "WCAG21")).toBeGreaterThanOrEqual(10);
-      expect(new Color(tokens.fg).contrast(accentTinted, "WCAG21")).toBeGreaterThanOrEqual(10);
-      expect(new Color(tokens["fg-2"]).contrast(accentTinted, "WCAG21")).toBeGreaterThanOrEqual(10);
+      const bg = requireColor(tokens[surface]);
+      const accentTinted = mixColor(bg, accent, accentAlpha, "rgb");
+      expect(wcagContrast(requireColor(tokens.fg), bg)).toBeGreaterThanOrEqual(10);
+      expect(wcagContrast(requireColor(tokens["fg-2"]), bg)).toBeGreaterThanOrEqual(10);
+      expect(wcagContrast(requireColor(tokens["fg-3"]), bg)).toBeGreaterThanOrEqual(10);
+      expect(wcagContrast(requireColor(tokens["line-strong"]), bg)).toBeGreaterThanOrEqual(10);
+      expect(wcagContrast(requireColor(tokens.fg), accentTinted)).toBeGreaterThanOrEqual(10);
+      expect(wcagContrast(requireColor(tokens["fg-2"]), accentTinted)).toBeGreaterThanOrEqual(10);
     }
   });
 
   it("keeps starlight signature fg and secondary ink at crisp 7:1+ contrast", () => {
     const tokens = paletteTokens("starlight");
     for (const surface of ["canvas", "panel", "card", "raised"]) {
-      expect(new Color(tokens.fg).contrast(new Color(tokens[surface]), "WCAG21")).toBeGreaterThanOrEqual(7);
-      expect(new Color(tokens["fg-2"]).contrast(new Color(tokens[surface]), "WCAG21")).toBeGreaterThanOrEqual(7);
+      expect(wcagContrast(requireColor(tokens.fg), requireColor(tokens[surface]))).toBeGreaterThanOrEqual(7);
+      expect(wcagContrast(requireColor(tokens["fg-2"]), requireColor(tokens[surface]))).toBeGreaterThanOrEqual(7);
     }
   });
 
   it("gives aurora multi-pigment complementary accents with >= 4.5:1 surface contrast", () => {
     const tokens = paletteTokens("aurora");
-    const accentHue = new Color(tokens.accent).to("oklch").coords[2] ?? 0;
-    const accent2Hue = new Color(tokens["accent-2"]).to("oklch").coords[2] ?? 0;
+    const accentHue = toOklch(requireColor(tokens.accent))?.h ?? 0;
+    const accent2Hue = toOklch(requireColor(tokens["accent-2"]))?.h ?? 0;
     const rawDiff = Math.abs(accentHue - accent2Hue);
     const circularDiff = Math.min(rawDiff, 360 - rawDiff);
     expect(circularDiff).toBeGreaterThanOrEqual(90);
     for (const surface of ["canvas", "panel", "card", "raised"]) {
-      expect(new Color(tokens["accent-2"]).contrast(new Color(tokens[surface]), "WCAG21")).toBeGreaterThanOrEqual(4.5);
+      expect(wcagContrast(requireColor(tokens["accent-2"]), requireColor(tokens[surface]))).toBeGreaterThanOrEqual(4.5);
     }
   });
 });

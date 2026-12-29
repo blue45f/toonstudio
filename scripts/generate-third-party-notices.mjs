@@ -328,7 +328,6 @@ const HYBRID_PROVIDER_DEPENDENCIES = Object.freeze({
   "p5.brush": "2.2.1",
   paper: "0.17.0",
   "perfect-freehand": "1.2.3",
-  rbush: "4.0.1",
   rhino3dm: "9.2.0",
   "three-mesh-bvh": "0.10.1",
   "web-ifc": "0.0.81",

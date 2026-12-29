@@ -1,9 +1,8 @@
 import { canonicalStudioRasterJson } from "@toonstudio/contracts/studio-crdt-raster-json";
-import { fromUint8Array, toUint8Array } from "js-base64";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import * as Y from "yjs";
 
-
+import { encodeBase64 as fromUint8Array, decodeBase64 as toUint8Array } from "../../../../../../apps/api/src/modules/creator/studio-base64";
 import { StudioCrdtRasterCheckpointCoordinator } from "../../../../../../apps/api/src/modules/creator/studio-crdt-raster-checkpoint.coordinator";
 import {
   STUDIO_CRDT_SHARED_3D_STAGE_RECORD_ROOT_PREFIX,

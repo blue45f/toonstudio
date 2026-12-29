@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 
-import Color from "colorjs.io";
+import { parse, wcagContrast } from "culori";
 import { describe, expect, it } from "vitest";
 
 import { readThemeCustomProperties, resolveThemeCustomProperty } from "../../shared/lib/theme-css-test-kit";
@@ -12,11 +12,13 @@ const SEMANTIC_PALETTE = [
 ] as const;
 
 function contrast(a: string, b: string): number {
-  const foreground = new Color(a);
-  const background = new Color(b);
-  expect(foreground.alpha, a).toBe(1);
-  expect(background.alpha, b).toBe(1);
-  return foreground.contrast(background, "WCAG21");
+  const foreground = parse(a);
+  const background = parse(b);
+  expect(foreground, a).toBeDefined();
+  expect(background, b).toBeDefined();
+  expect(foreground!.alpha ?? 1, a).toBe(1);
+  expect(background!.alpha ?? 1, b).toBe(1);
+  return wcagContrast(foreground!, background!);
 }
 
 describe("공통 일러스트 표면의 테마·접근성 계약", () => {
