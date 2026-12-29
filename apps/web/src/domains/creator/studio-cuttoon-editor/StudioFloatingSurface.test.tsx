@@ -108,6 +108,41 @@ afterEach(() => {
 // at all and every assertion below read the untouched layout.
 
 describe("StudioFloatingSurface", () => {
+  it("창 가장자리만 공통 버튼 최소 크기에서 분리하고 닫기와 본문은 유지한다", () => {
+    const onClose = vi.fn();
+    render(<main id="main-content"><Harness onClose={onClose} /></main>);
+    const handles = screen.getAllByRole("button", { name: /크기 조절$/u });
+    expect(handles).toHaveLength(8);
+    // sitewide-visual-ux.css의 최소 높이가 위쪽 손잡이에 적용되면 닫기 버튼까지 덮는다.
+    const sharedButton = "#main-content button:not([data-own-control-size] *)";
+    for (const handle of handles) expect(handle.matches(sharedButton)).toBe(false);
+    const close = screen.getByRole("button", { name: "테스트 팔레트 닫기" });
+    expect(close.matches(sharedButton)).toBe(true);
+    expect(screen.getByRole("button", { name: "내용 버튼" }).matches(sharedButton)).toBe(true);
+    fireEvent.click(close);
+    expect(onClose).toHaveBeenCalledOnce();
+  });
+
+  it.each([
+    ["위쪽", 0, 300],
+    ["오른쪽 위 모서리", -40, 260],
+  ] as const)("%s 손잡이를 끌어 높이를 줄인 다음 창을 닫는다", (name, dx, width) => {
+    const onClose = vi.fn();
+    const onLayoutChange = vi.fn();
+    render(<Harness onClose={onClose} onLayoutChange={onLayoutChange} />);
+    const handle = screen.getByRole("button", { name: `테스트 팔레트 ${name} 크기 조절` });
+    const start = { pointerId: 32, pointerType: "mouse", isPrimary: true, button: 0, clientX: dx ? 982 : 840, clientY: 63 };
+    const end = { ...start, clientX: start.clientX + dx, clientY: start.clientY + 40 };
+    fireEvent.pointerDown(handle, start);
+    fireEvent.pointerMove(window, { ...end, buttons: 1 });
+    fireEvent.pointerUp(window, end);
+    expect(onLayoutChange).toHaveBeenCalledOnce();
+    expect(onLayoutChange.mock.calls[0]?.[0]).toMatchObject({ width, height: 360 });
+    expect(onClose).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "테스트 팔레트 닫기" }));
+    expect(onClose).toHaveBeenCalledOnce();
+  });
+
   it("renders viewport-safe desktop window chrome", () => {
     render(<Harness />);
     const surface = screen.getByRole("dialog", { name: "테스트 팔레트" });

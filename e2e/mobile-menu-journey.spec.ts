@@ -68,6 +68,38 @@ test("전체 메뉴는 검색·빈 결과 복구·Escape 초점 복귀를 제공
   await expect(page.locator("body")).not.toHaveCSS("overflow", "hidden");
 });
 
+test("보조 메뉴를 건너뛰고 찾은 도구에서 돌아오면 같은 검색과 초점을 한 번만 복구한다", async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  await ready(page, "/sitemap");
+  const open = page.locator('button[data-mobile-tab="all-menu"]:visible');
+  const panel = page.locator("[data-site-menu-panel]");
+  const close = panel.getByRole("button", { name: "전체 메뉴 닫기" });
+  const input = panel.getByRole("searchbox");
+  await open.click();
+  await expect(panel.locator(".site-menu-tile")).toHaveCount(6);
+  await expect(panel.locator(".site-menu-tile").last()).toBeInViewport({ ratio: 1 });
+  await panel.locator('[data-menu-opener="create"] button').click();
+  const brush = panel.getByRole("link", { name: "브러시 고르기" });
+  await expect(brush).toHaveAttribute("href", "/studio/brushes");
+  const bounds = await brush.locator("svg").boundingBox();
+  expect(bounds?.width).toBeGreaterThanOrEqual(18);
+  await panel.getByRole("button", { name: "뒤로" }).click();
+  await input.fill("소재 탐색");
+  const result = panel.locator('a[href="/market/browse"]:visible');
+  await result.click();
+  await expect(page).toHaveURL(/\/market\/browse$/u);
+  await page.goBack();
+  await expect(input).toHaveValue("소재 탐색");
+  await expect(result).toBeFocused();
+  await close.click();
+  await expect(panel).toBeHidden();
+  await open.click();
+  await expect(input).toHaveValue("");
+  await close.click();
+  await expect(panel).toBeHidden();
+  await noOverflow(page);
+});
+
 test("일곱 목적·전체 기능·푸터의 기존 목적지를 열 수 있다", async ({ page }) => {
   for (const section of ["discover", "create", "grow", "publish", "connect", "rest", "personal"]) {
     await ready(page, `/sitemap/${section}`);

@@ -1288,12 +1288,12 @@ async function assertFloatingLayoutManager(page: Page): Promise<string[]> {
     await dialog.getByRole("button", { name: "모두 표시", exact: true }).click();
     await floatingTool.waitFor({ state: "visible", timeout: 3000 });
     if (await autoHide.getAttribute("aria-checked") !== "true") failures.push("드로잉 자동 숨김 활성 상태 미유지");
+    for (const edge of ["n", "ne"]) {
+      await dialog.locator(`[data-studio-floating-surface-resize-handle="${edge}"]`).hover();
+    }
     await dialog.getByRole("button", { name: dialogSpec.closeLabel, exact: true }).click();
     await dialog.waitFor({ state: "hidden", timeout: 3000 });
-
-    if (drawing) {
-      await assertClaritySaveAndReliabilityPopover(page, saveStatus);
-    }
+    if (drawing) await assertClaritySaveAndReliabilityPopover(page, saveStatus);
 
     const canvas = page.locator('[data-studio-canvas-viewport] canvas').first();
     await canvas.dispatchEvent("pointerdown", { pointerId: 91, pointerType: "pen", button: 0, isPrimary: true });

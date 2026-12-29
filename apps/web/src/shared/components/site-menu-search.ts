@@ -8,6 +8,8 @@ import {
 } from "lucide-react";
 
 import { choseongOf, isChoseongQuery } from "@/shared/lib/hangul";
+import { CREATION_JOURNEY_EXPLORE_MORE_LINKS, resolveCreationJourneyGroupMeta } from "./creation-journey-groups";
+import { HEADER_PRIMARY_NAVIGATION, headerNavigationChildren } from "./site-header-navigation";
 import { resolveNavigationOrder, type SiteNavigationItem } from "./site-navigation";
 import { SITE_TOOL_DESTINATIONS, siteTaskNames } from "./site-tool-catalog";
 import { CORE_SURFACE_QUICK_LINKS } from "./workspace/page-role-journey-map";
@@ -66,6 +68,7 @@ const CORE_EXTRA_DESTINATIONS: readonly ExtraSiteMenuItem[] =
 
 /** 자주 찾는 원고 도구만 펼침 목록에 싣고 나머지는 검색과 전체 목록에서 연다. */
 const menuToolHrefs = new Set([
+  "/studio/stories", "/studio/brushes", "/studio/animation", "/studio/character",
   "/studio/story-tools", "/studio/import", "/studio/assets/brushes/new",
   "/integrations", "/devices", "/watch",
 ]);
@@ -83,13 +86,30 @@ export function supplementalMenuDestinations(groupId: string, includeReferences 
   ].filter((item) => item.groupId === groupId && !canonicalHrefs.has(item.href));
 }
 
+// 헤더와 모바일 보조 메뉴의 이름을 그대로 색인한다. 같은 경로의 다른 이름도 검색어로 보존한다.
+const headerItems = HEADER_PRIMARY_NAVIGATION.flatMap(headerNavigationChildren);
+const journeyItems = CREATION_JOURNEY_EXPLORE_MORE_LINKS.map((entry) => {
+  const group = resolveCreationJourneyGroupMeta(entry.groupId);
+  return featured(`journey-${entry.href}`, entry.href, Network, entry.koLabel, entry.enLabel, group.koSummary, group.enSummary);
+});
+const shortcutItems: readonly SiteNavigationItem[] = [
+  ...headerItems.map((item): SiteNavigationItem => ({
+    ...item, kind: "reference", tier: "directory", audience: "public",
+  })),
+  ...journeyItems,
+];
+
 /** 새 항목을 추가할 때 정본 링크가 우선한다. 보관함 등 검색 매개변수는 실제 별개 보기다. */
 const byHref = new Map<string, SiteNavigationItem>();
-for (const item of [...canonicalDestinations, ...CORE_EXTRA_DESTINATIONS, ...SITE_TOOL_DESTINATIONS, ...SEARCH_ONLY_SITE_MENU_DESTINATIONS]) {
+for (const item of [...canonicalDestinations, ...CORE_EXTRA_DESTINATIONS, ...SITE_TOOL_DESTINATIONS, ...SEARCH_ONLY_SITE_MENU_DESTINATIONS, ...shortcutItems]) {
   if (!byHref.has(item.href)) byHref.set(item.href, item);
 }
 const referenceHrefs = new Set(SEARCH_ONLY_SITE_MENU_DESTINATIONS.map((item) => item.href));
 const keywordsByHref = new Map(SITE_TOOL_DESTINATIONS.map((item) => [item.href, item.keywords] as const));
+for (const item of shortcutItems) {
+  if (byHref.get(item.href) === item) continue;
+  keywordsByHref.set(item.href, [...(keywordsByHref.get(item.href) ?? []), item.label.ko, item.label.en]);
+}
 const normalizeSearch = (value: string) => value.normalize("NFKC").trim().toLowerCase().replace(/\s+/gu, " ");
 
 // 입력마다 모든 항목을 다시 분해하지 않는다. 초성은 NFKC로 호환 자모가 바뀌기 전에 얻는다.
@@ -112,7 +132,12 @@ const SHORT_CODES = new Set(["ai", "ip", "api", "mcp", "psd", "pdf", "3d", "2d",
 
 /** 주소와 작업명이 우선이다. 참고 문서는 경로를 직접 찾은 경우를 제외하고 제작 작업 뒤에 둔다. */
 export function searchSiteMenu(query: string): readonly SiteNavigationItem[] {
-  const normalized = normalizeSearch(query);
+  const raw = normalizeSearch(query);
+  const normalized = raw.startsWith("/") ? raw : raw
+    .replace(/[?!]+$/u, "")
+    .replace(/(?:하고 싶(?:어요?|다|습니다)|하는 법|하려면|해 ?줘(?:요)?|해 주세요)$/u, "")
+    .replace(/(?:고 싶(?:어요?|다|습니다)|는 법)$/u, "기")
+    .trim();
   if (!normalized) return [];
   const terms = normalized.split(" ");
   const initials = isChoseongQuery(query) ? query.replace(/\s+/gu, "") : "";
