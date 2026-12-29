@@ -25,7 +25,16 @@ describe("빈 장면에서 시작하는 소품 컷", () => {
     choose("companion");
     expect(visibleIds().sort()).toEqual(["webtoon-ribbon-cat", "webtoon-scarf-corgi"]);
     choose("furniture");
-    expect(visibleIds().sort()).toEqual(["caster-wheel-bench", "linden-stool", "linden-tea", "mint"]);
+    expect(visibleIds().sort()).toEqual([
+      "caster-wheel-bench",
+      "linden-stool",
+      "linden-tea",
+      "mint",
+      "stage-prop-neon-bench",
+      "stage-prop-rune-chest",
+      "stage-prop-school-desk",
+      "stage-prop-vending-machine",
+    ]);
     fireEvent.change(input, { target: { value: "한옥 찻집" } });
     expect(screen.queryAllByTestId(/^webtoon-stage-add-/u)).toHaveLength(0);
     choose("backdrop");
