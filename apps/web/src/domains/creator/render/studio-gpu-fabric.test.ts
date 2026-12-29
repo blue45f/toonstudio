@@ -10,6 +10,11 @@ import {
   supportsStudioGpuFabric,
 } from "./studio-gpu-fabric";
 import { STUDIO_GPU_FILTER_KERNELS } from "./studio-gpu-filter-kernels";
+import {
+  F16_SPECTRAL_KM7_BRUSH_WGSL,
+  F32_SPECTRAL_KM7_BRUSH_WGSL,
+  selectSpectralKm7BrushShader,
+} from "./webgpu-subgroups";
 
 interface FakeDeviceHarness {
   readonly device: GPUDevice;
@@ -20,7 +25,12 @@ interface FakeDeviceHarness {
   resolveLost(): void;
 }
 
-function createFakeDevice(withTimestampQuery = true): FakeDeviceHarness {
+function createFakeDevice(
+  featuresInput: boolean | readonly string[] = true,
+): FakeDeviceHarness {
+  const featureSet = typeof featuresInput === "boolean"
+    ? (featuresInput ? new Set(["timestamp-query"]) : new Set<string>())
+    : new Set(featuresInput);
   let resolveLost: (() => void) | null = null;
   const lost = new Promise<GPUDeviceLostInfo>((resolve) => {
     resolveLost = () => resolve({ reason: "destroyed", message: "test" } as GPUDeviceLostInfo);
@@ -58,7 +68,7 @@ function createFakeDevice(withTimestampQuery = true): FakeDeviceHarness {
       maxComputeWorkgroupsPerDimension: 65_535,
       maxComputeInvocationsPerWorkgroup: 256,
     },
-    features: withTimestampQuery ? new Set(["timestamp-query"]) : new Set<string>(),
+    features: featureSet,
   } as unknown as GPUDevice;
   return {
     device,
@@ -343,6 +353,223 @@ describe("studio-gpu-fabric: 기능 프로브 캐시", () => {
     });
     expect(requestDevice).toHaveBeenNthCalledWith(2);
     expect(getStudioGpuFabricCapabilities()!.timestampQuery).toBe(false);
+    expect(getStudioGpuFabricCapabilities()!.shaderF16).toBe(false);
+  });
+
+  it("어댑터가 timestamp-query + shader-f16 모두 지원하면 함께 요청하고 둘 다 true 로 프로브한다", async () => {
+    const harness = createFakeDevice(["timestamp-query", "shader-f16"]);
+    const requestDevice = vi.fn(async (_descriptor?: GPUDeviceDescriptor) => harness.device);
+    const requestAdapter = vi.fn(async () => ({
+      features: new Set(["timestamp-query", "shader-f16"]),
+      requestDevice,
+    }));
+    const gpu = { requestAdapter } as unknown as GPU;
+
+    await acquireStudioGpuDevice({ gpu });
+
+    expect(requestDevice).toHaveBeenCalledTimes(1);
+    expect(requestDevice).toHaveBeenCalledWith({
+      requiredFeatures: ["timestamp-query", "shader-f16"],
+    });
+    const capabilities = getStudioGpuFabricCapabilities()!;
+    expect(capabilities.timestampQuery).toBe(true);
+    expect(capabilities.shaderF16).toBe(true);
+    expect(capabilities.features).toEqual(expect.arrayContaining(["timestamp-query", "shader-f16"]));
+  });
+
+  it("timestamp-query + shader-f16 조합이 실패하면 timestamp-query 를 잃지 않고 단독 재시도한다", async () => {
+    const harness = createFakeDevice(["timestamp-query"]);
+    const requestDevice = vi.fn(async (descriptor?: GPUDeviceDescriptor) => {
+      const req = descriptor?.requiredFeatures ? [...descriptor.requiredFeatures] : [];
+      if (req.includes("timestamp-query") && req.includes("shader-f16")) {
+        throw new Error("combo rejected");
+      }
+      return harness.device;
+    });
+    const requestAdapter = vi.fn(async () => ({
+      features: new Set(["timestamp-query", "shader-f16"]),
+      requestDevice,
+    }));
+    const gpu = { requestAdapter } as unknown as GPU;
+
+    await acquireStudioGpuDevice({ gpu });
+
+    expect(requestDevice).toHaveBeenCalledTimes(2);
+    expect(requestDevice).toHaveBeenNthCalledWith(1, {
+      requiredFeatures: ["timestamp-query", "shader-f16"],
+    });
+    expect(requestDevice).toHaveBeenNthCalledWith(2, {
+      requiredFeatures: ["timestamp-query"],
+    });
+    const capabilities = getStudioGpuFabricCapabilities()!;
+    expect(capabilities.timestampQuery).toBe(true);
+    expect(capabilities.shaderF16).toBe(false);
+  });
+
+  it("조합과 timestamp-query 가 모두 실패하면 shader-f16 단독을 시도한다", async () => {
+    const harness = createFakeDevice(["shader-f16"]);
+    const requestDevice = vi.fn(async (descriptor?: GPUDeviceDescriptor) => {
+      const req = descriptor?.requiredFeatures ? [...descriptor.requiredFeatures] : [];
+      if (req.includes("timestamp-query")) {
+        throw new Error("timestamp rejected");
+      }
+      return harness.device;
+    });
+    const requestAdapter = vi.fn(async () => ({
+      features: new Set(["timestamp-query", "shader-f16"]),
+      requestDevice,
+    }));
+    const gpu = { requestAdapter } as unknown as GPU;
+
+    await acquireStudioGpuDevice({ gpu });
+
+    expect(requestDevice).toHaveBeenCalledTimes(3);
+    expect(requestDevice).toHaveBeenNthCalledWith(1, {
+      requiredFeatures: ["timestamp-query", "shader-f16"],
+    });
+    expect(requestDevice).toHaveBeenNthCalledWith(2, {
+      requiredFeatures: ["timestamp-query"],
+    });
+    expect(requestDevice).toHaveBeenNthCalledWith(3, {
+      requiredFeatures: ["shader-f16"],
+    });
+    const capabilities = getStudioGpuFabricCapabilities()!;
+    expect(capabilities.timestampQuery).toBe(false);
+    expect(capabilities.shaderF16).toBe(true);
+  });
+
+  it("모든 기능 조합이 실패하면 옵션 없는 requestDevice 로 최종 폴백한다", async () => {
+    const harness = createFakeDevice([]);
+    const requestDevice = vi.fn(async (descriptor?: GPUDeviceDescriptor) => {
+      const req = descriptor?.requiredFeatures ? [...descriptor.requiredFeatures] : [];
+      if (req.length > 0) throw new Error(`rejected: ${req.join(",")}`);
+      return harness.device;
+    });
+    const requestAdapter = vi.fn(async () => ({
+      features: new Set(["timestamp-query", "shader-f16"]),
+      requestDevice,
+    }));
+    const gpu = { requestAdapter } as unknown as GPU;
+
+    const lease = await acquireStudioGpuDevice({ gpu });
+
+    expect(lease).not.toBeNull();
+    expect(requestDevice).toHaveBeenCalledTimes(4);
+    expect(requestDevice).toHaveBeenNthCalledWith(1, { requiredFeatures: ["timestamp-query", "shader-f16"] });
+    expect(requestDevice).toHaveBeenNthCalledWith(2, { requiredFeatures: ["timestamp-query"] });
+    expect(requestDevice).toHaveBeenNthCalledWith(3, { requiredFeatures: ["shader-f16"] });
+    expect(requestDevice).toHaveBeenNthCalledWith(4);
+    const capabilities = getStudioGpuFabricCapabilities()!;
+    expect(capabilities.timestampQuery).toBe(false);
+    expect(capabilities.shaderF16).toBe(false);
+  });
+
+  it("어댑터가 shader-f16 만 지원하면 shader-f16 만 요청하고 실패 시 옵션 없이 재시도한다", async () => {
+    const f16Ok = createFakeDevice(["shader-f16"]);
+    const requestOk = vi.fn(async (_descriptor?: GPUDeviceDescriptor) => f16Ok.device);
+    await acquireStudioGpuDevice({
+      gpu: {
+        requestAdapter: vi.fn(async () => ({
+          features: new Set(["shader-f16"]),
+          requestDevice: requestOk,
+        })),
+      } as unknown as GPU,
+    });
+    expect(requestOk).toHaveBeenCalledTimes(1);
+    expect(requestOk).toHaveBeenCalledWith({ requiredFeatures: ["shader-f16"] });
+    expect(getStudioGpuFabricCapabilities()!.timestampQuery).toBe(false);
+    expect(getStudioGpuFabricCapabilities()!.shaderF16).toBe(true);
+
+    disposeStudioGpuFabric();
+
+    const f16Fallback = createFakeDevice([]);
+    const requestFallback = vi.fn(async (descriptor?: GPUDeviceDescriptor) => {
+      if (descriptor?.requiredFeatures?.includes("shader-f16")) {
+        throw new Error("shader-f16 rejected");
+      }
+      return f16Fallback.device;
+    });
+    await acquireStudioGpuDevice({
+      gpu: {
+        requestAdapter: vi.fn(async () => ({
+          features: new Set(["shader-f16"]),
+          requestDevice: requestFallback,
+        })),
+      } as unknown as GPU,
+    });
+    expect(requestFallback).toHaveBeenCalledTimes(2);
+    expect(requestFallback).toHaveBeenNthCalledWith(1, { requiredFeatures: ["shader-f16"] });
+    expect(requestFallback).toHaveBeenNthCalledWith(2);
+    expect(getStudioGpuFabricCapabilities()!.shaderF16).toBe(false);
+  });
+
+  it("기능 협상 재시도 도중 dispose 되면 추가 requestDevice 호출 없이 null 로 끝난다", async () => {
+    let rejectFirst: ((err: Error) => void) | null = null;
+    const requestDevice = vi.fn(
+      () => new Promise<GPUDevice>((_resolve, reject) => {
+        rejectFirst = reject;
+      }),
+    );
+    const gpu = {
+      requestAdapter: vi.fn(async () => ({
+        features: new Set(["timestamp-query", "shader-f16"]),
+        requestDevice,
+      })),
+    } as unknown as GPU;
+
+    const pending = acquireStudioGpuDevice({ gpu });
+    await flushMicrotasks();
+    disposeStudioGpuFabric();
+    rejectFirst!(new Error("aborted"));
+
+    expect(await pending).toBeNull();
+    expect(requestDevice).toHaveBeenCalledTimes(1);
+  });
+
+  it("selectSpectralKm7BrushShader 가 fabric shaderF16 결과로 f16/f32 WGSL 을 명시 선택·강등한다", async () => {
+    const f16Device = createFakeDevice(["timestamp-query", "shader-f16"]);
+    await acquireStudioGpuDevice({ gpu: fakeGpuFor(f16Device.device).gpu });
+    const f16Caps = getStudioGpuFabricCapabilities()!;
+
+    const selectedF16 = selectSpectralKm7BrushShader(f16Caps);
+    expect(selectedF16.precisionMode).toBe("f16");
+    expect(selectedF16.variant).toBe("f16-spectral-km7");
+    expect(selectedF16.wgsl).toBe(F16_SPECTRAL_KM7_BRUSH_WGSL);
+    expect(selectedF16.storageBytesPerPixel).toBe(8);
+    expect(selectedF16.bandwidthRatio).toBe(0.5);
+    expect(selectedF16.requiresF16Feature).toBe(true);
+    expect(selectedF16.fallbackFromF16).toBe(false);
+
+    const forcedF32 = selectSpectralKm7BrushShader(f16Caps, { preferredPrecision: "f32" });
+    expect(forcedF32.precisionMode).toBe("f32");
+    expect(forcedF32.wgsl).toBe(F32_SPECTRAL_KM7_BRUSH_WGSL);
+    expect(forcedF32.fallbackFromF16).toBe(false);
+
+    disposeStudioGpuFabric();
+
+    const noF16Device = createFakeDevice(["timestamp-query"]);
+    await acquireStudioGpuDevice({ gpu: fakeGpuFor(noF16Device.device).gpu });
+    const noF16Caps = getStudioGpuFabricCapabilities()!;
+
+    const autoF32 = selectSpectralKm7BrushShader(noF16Caps);
+    expect(autoF32.precisionMode).toBe("f32");
+    expect(autoF32.wgsl).toBe(F32_SPECTRAL_KM7_BRUSH_WGSL);
+    expect(autoF32.storageBytesPerPixel).toBe(16);
+    expect(autoF32.requiresF16Feature).toBe(false);
+    expect(autoF32.fallbackFromF16).toBe(false);
+
+    const degradedF32 = selectSpectralKm7BrushShader(noF16Caps, { preferredPrecision: "f16" });
+    expect(degradedF32.precisionMode).toBe("f32");
+    expect(degradedF32.wgsl).toBe(F32_SPECTRAL_KM7_BRUSH_WGSL);
+    expect(degradedF32.fallbackFromF16).toBe(true);
+
+    expect(() =>
+      selectSpectralKm7BrushShader(noF16Caps, { preferredPrecision: "f16", requireExactPrecision: true }),
+    ).toThrow("shader-f16");
+    expect(() =>
+      selectSpectralKm7BrushShader(null, { preferredPrecision: "f16", requireExactPrecision: true }),
+    ).toThrow("GPUDevice");
+    expect(selectSpectralKm7BrushShader(null).wgsl).toBe(F32_SPECTRAL_KM7_BRUSH_WGSL);
   });
 });
 

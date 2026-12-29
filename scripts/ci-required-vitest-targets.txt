@@ -1428,6 +1428,8 @@ apps/web/src/domains/creator/reader-preview/page-picture/studio-page-picture-she
 apps/web/src/domains/creator/reader-preview/reader-preview-analysis.test.ts
 apps/web/src/domains/creator/render/studio-capture-diagnostics.test.ts
 apps/web/src/domains/creator/render/studio-capture-legacy-pigment.test.ts
+apps/web/src/domains/creator/render/studio-gpu-fabric.acquisition-race.test.ts
+apps/web/src/domains/creator/render/studio-gpu-fabric.test.ts
 apps/web/src/domains/creator/render/studio-konva-image-node-boundary.test.ts
 apps/web/src/domains/creator/render/studio-konva-image-node-density.test.ts
 apps/web/src/domains/creator/render/studio-late-art.test.ts
