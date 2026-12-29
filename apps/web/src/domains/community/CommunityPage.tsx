@@ -424,19 +424,16 @@ export function CommunityPage() {
     : COMMUNITY_DOORS.length + COMMUNITY_AUX_PROMO_LINKS.length;
 
   const moreItems: MoreItem[] = [
-    { label: t(COPY.feedSection), icon: MessageCircle, active: sectionView === "feed", onSelect: () => setSectionView("feed") },
-    { label: t(COPY.leagueSection), icon: Layers, active: sectionView === "league", onSelect: () => setSectionView("league") },
-    { label: t(COPY.promoteSection), icon: Megaphone, active: sectionView === "promote", onSelect: () => setSectionView("promote") },
-    { label: t(COPY.allSections), icon: LayoutGrid, active: sectionView === "all", onSelect: () => setSectionView("all") },
     ...COMMUNITY_SCOPE_DIRECTORIES.map((entry) => ({
+      group: "spaces",
       label: t(COMMUNITY_SCOPE_DIRECTORY_LABEL_KEYS[entry.value]),
       icon: COMMUNITY_SCOPE_ICONS[entry.value],
       to: entry.href,
     })),
-    { label: t(COPY.ctaGallery), icon: Images, to: "/showcase" },
-    { label: t(COPY.ctaEvents), icon: CalendarDays, to: "/community/events" },
-    { label: t(COPY.directoriesCta), icon: PenTool, to: "/studio/new" },
-    ...QUICK_ROUTES.map((item) => ({ label: t(item.label), icon: ArrowRight, to: item.href })),
+    { group: "create", label: t(COPY.ctaGallery), icon: Images, to: "/showcase" },
+    { group: "create", label: t(COPY.ctaEvents), icon: CalendarDays, to: "/community/events" },
+    { group: "create", label: t(COPY.directoriesCta), icon: PenTool, to: "/studio/new" },
+    ...QUICK_ROUTES.map((item) => ({ group: "join", label: t(item.label), icon: ArrowRight, to: item.href })),
     { label: t(COPY.copyViewLink), icon: Link2, onSelect: () => void copyViewLink() },
   ];
 
@@ -452,13 +449,14 @@ export function CommunityPage() {
             <CommunityUnderlineTabs<SectionViewId>
               ariaLabel={t(COPY.sectionView)}
               layoutId="community-section-tabs"
+              className="community-section-tabs"
               mode="group"
               value={sectionView}
               onChange={setSectionView}
               items={[
                 { id: "feed", label: t(COPY.feedSection), icon: MessageCircle },
-                { id: "league", label: t(COPY.leagueSection), icon: Layers },
-                { id: "promote", label: t(COPY.promoteSection), icon: Megaphone },
+                { id: "league", label: t(COPY.leagueTab), icon: Layers },
+                { id: "promote", label: t(COPY.promoteTab), icon: Megaphone },
                 { id: "all", label: t(COPY.allSections), icon: LayoutGrid },
               ]}
             />

@@ -39,9 +39,9 @@ export function StudioProjectSceneHead({
   const bt = useBilingual("StudioProjectSceneHead");
   const extras = usePageExtrasMenu();
   return (
-    <header className="scene-head" data-size={showCover ? "hero" : "strip"} data-studio-project-header-band="true">
-      <div className="studio-project-cover">
-        <ScenePanel scene={STUDIO_PROJECT_SECTION_SCENES[section]} ratio="fill" priority className="scene-head__scene" />
+    <header className="scene-head" data-layout="split" data-size={showCover ? "hero" : "strip"} data-studio-project-header-band="true">
+      <div className="studio-project-cover scene-head__art">
+        <ScenePanel scene={STUDIO_PROJECT_SECTION_SCENES[section]} ratio="banner" priority className="scene-head__scene" />
         {showCover && project ? (
           <div className="studio-project-cover__art">
             <StudioProjectCardThumbnail variant="cover" authUserId={authUserId} locale={locale} project={project} />

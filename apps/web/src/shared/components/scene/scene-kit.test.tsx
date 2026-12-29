@@ -191,7 +191,15 @@ describe("SceneHead", () => {
     expect(screen.getByRole("button", { name: "더보기" })).toBeTruthy();
   });
 
-  it("곁에 둔 것은 한 묶음이라 제목과 ⋯가 같은 줄에 남고, 없으면 빈 묶음도 없다", () => {
+  it("폰의 얕은 머리말에는 가로 원화를 쓰고 별도 설명은 작업 아래에 둔다", () => {
+    media(["max-width: 47.99rem"]);
+    const { container } = render(<MemoryRouter><SceneHead scene="lesson" size="strip" title="배우기" /></MemoryRouter>);
+    const header = container.querySelector('header[data-layout="split"]');
+    expect(header?.querySelector('[data-ratio="banner"] img')?.getAttribute("src")).toBe(SCENES.lesson.wide.src);
+    expect(header?.lastElementChild?.classList.contains("page-extras__panel")).toBe(true);
+  });
+
+  it("곁에 둔 것은 한 묶음이고, 없으면 빈 묶음도 없다", () => {
     const view = render(<MemoryRouter><SceneHead scene="lesson" title="기능"><input aria-label="찾기" /></SceneHead></MemoryRouter>);
     const aside = screen.getByLabelText("찾기").parentElement;
     expect(aside?.className).toBe("scene-head__aside");
@@ -211,6 +219,20 @@ describe("MoreMenu", () => {
     fireEvent.click(screen.getByRole("button", { name: "주소 복사" }));
     expect(copy).toHaveBeenCalledTimes(1);
     expect(screen.queryByRole("link", { name: "설정" })).toBeNull();
+  });
+
+  it("폰 메뉴는 제목을 보여 주고 닫기 단추로 취소하면 원래 자리에 초점이 돌아간다", async () => {
+    media(["max-width: 47.99rem"]);
+    const choose = vi.fn();
+    render(<MemoryRouter><MoreMenu label="학습 메뉴" items={[{ label: "실습", onSelect: choose }]} /></MemoryRouter>);
+    const trigger = screen.getByRole("button", { name: "학습 메뉴" });
+    trigger.focus();
+    fireEvent.click(trigger);
+    expect(screen.getByRole("heading", { name: "학습 메뉴" }).className).not.toContain("sr-only");
+    fireEvent.click(screen.getByRole("button", { name: "메뉴 닫기" }));
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(choose).not.toHaveBeenCalled();
+    await waitFor(() => expect(document.activeElement).toBe(trigger));
   });
 
   it("넓은 화면에서는 키보드로 열고 고른다", () => {

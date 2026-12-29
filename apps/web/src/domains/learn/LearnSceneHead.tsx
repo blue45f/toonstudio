@@ -65,13 +65,15 @@ export function LearnSceneHead({
     else toast(bt("주소 표시줄에서 복사하세요", "Copy it from the address bar"), { tone: "error" });
   };
 
-  const neighbors: MoreItem[] = LEARN_NAV_GROUPS.flatMap((group) => group.items).map((item) => ({
+  const neighbors: MoreItem[] = LEARN_NAV_GROUPS.flatMap((group) => group.items.map((item) => ({
+    group: group.id,
+    groupLabel: t(group.label),
     id: item.id,
     label: t(item.label),
     icon: item.icon,
     to: item.path,
     active: isCurrentLearnNav(item.path, pathname, hash),
-  }));
+  })));
 
   return (
     <>

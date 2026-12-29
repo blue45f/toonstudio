@@ -1,7 +1,7 @@
 /* /learn 첫 화면: 장면 한 장, 시작 하나, 강의 그림 타일. */
 .learn-scene-home {
   display: grid;
-  gap: 2.5rem;
+  gap: clamp(1.5rem, 3vw, 2.5rem);
   min-inline-size: 0;
   max-inline-size: var(--site-content-max, 82.5rem);
   margin-inline: auto;
@@ -23,34 +23,20 @@
   font-weight: 650;
 }
 
-/* 추천 경로의 컷. 끝낸 컷은 먹으로 채우고, 하는 중인 컷은 절반만 칠한다.
-   다음에 할 컷은 주황 테두리로 짚어 "여기서부터"를 그림으로 말한다. 폭이 다른 컷이라 원고 한 줄로 읽힌다. */
-.learn-scene-cuts {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.5rem;
-}
-
-.learn-scene-cuts__strip {
-  display: inline-flex;
-  gap: 4px;
-  padding: 4px;
-  border: 2px solid var(--color-fg);
-  background: var(--color-canvas);
-}
+/* 짧은 선으로 강의 순서와 진행 정도를 함께 표시한다. */
+.learn-scene-cuts { display: inline-flex; align-items: center; gap: 0.625rem; }
+.learn-scene-cuts__strip { display: inline-flex; gap: 0.25rem; }
 
 .learn-scene-cuts__strip > span {
-  inline-size: 1.25rem;
-  block-size: 1.5rem;
-  border: 1.5px dashed var(--color-line-strong);
-  background: transparent;
-  transition: background-color 220ms var(--ease-out-expo), border-color 220ms var(--ease-out-expo);
+  inline-size: 1.375rem;
+  block-size: 0.5rem;
+  border-radius: 999px;
+  background: var(--color-line-strong);
+  transition: background-color 160ms ease;
 }
-
-.learn-scene-cuts__strip > span:nth-child(3n + 2) { inline-size: 2rem; }
-.learn-scene-cuts__strip > span[data-next] { border: 2px solid var(--color-accent); }
-.learn-scene-cuts__strip > span[data-state="in-progress"] { background: linear-gradient(to top, var(--color-accent) 50%, transparent 50%); border-style: solid; border-color: var(--color-accent); }
-.learn-scene-cuts__strip > span[data-state="completed"] { background: var(--color-fg); border-style: solid; border-color: var(--color-fg); }
+.learn-scene-cuts__strip > span[data-next] { outline: 2px solid var(--color-accent); outline-offset: 1px; }
+.learn-scene-cuts__strip > span[data-state="in-progress"] { background: linear-gradient(to right, var(--color-accent) 50%, var(--color-line-strong) 50%); }
+.learn-scene-cuts__strip > span[data-state="completed"] { background: var(--color-fg); }
 
 .learn-scene-cuts__count {
   color: var(--color-fg-2);

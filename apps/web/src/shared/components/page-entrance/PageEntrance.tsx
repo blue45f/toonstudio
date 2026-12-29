@@ -13,7 +13,7 @@ interface PageEntranceProps {
 }
 
 /** 진입 모션 총 길이(ms). CSS animation-duration과 맞춘다. */
-const ENTRANCE_DURATION_MS = 880;
+const ENTRANCE_DURATION_MS = 200;
 
 /** matchMedia가 없는 환경(jsdom 등)에서는 모션을 끈 것으로 본다. */
 function prefersReducedMotion(): boolean {

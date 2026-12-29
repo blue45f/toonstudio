@@ -12,7 +12,7 @@ export interface PageIntroProps extends React.HTMLAttributes<HTMLDivElement> {
    * 인트로 연출 종류.
    * - "unfold": 온보딩 단계가 펼쳐지듯
    * - "chapter": 학습 챕터가 펼쳐지듯
-   * - "restrained": 로그인/설정용 절제된 페이드
+   * - "restrained": 로그인과 설정에서는 정지
    */
   variant?: PageIntroVariant;
 }
@@ -20,7 +20,7 @@ export interface PageIntroProps extends React.HTMLAttributes<HTMLDivElement> {
 /**
  * PageIntro — 페이지 진입 인트로 모션 래퍼.
  *
- * 마운트 시 직계 자식들이 variant 에 맞는 연출로 ~1초에 걸쳐 등장한다.
+ * 시작과 학습 안내에서 직계 자식이 살짝 올라온다.
  * 클릭 또는 ESC 로 스킵할 수 있고, prefers-reduced-motion 에서는
  * 애니메이션 없이 콘텐츠를 즉시 보여준다. 풀스크린 오버레이가 아니라
  * 페이지 콘텐츠 자체의 등장 연출이라 로딩 스켈레톤과 자연스럽게 이어진다.

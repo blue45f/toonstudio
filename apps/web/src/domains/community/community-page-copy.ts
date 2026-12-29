@@ -11,9 +11,11 @@ export type SpectrumDomainId = "draw" | "3d" | "character" | "market" | "collab"
 export const COMMUNITY_PAGE_COPY = {
   browseMenu: defineBilingualText("communityPage", "browseMenu", "커뮤니티 종류 · 참여하기", "Community spaces and participation"),
   sectionView: defineBilingualText("communityPage", "sectionView", "커뮤니티 구역 보기 전환", "Community sections"),
-  allSections: defineBilingualText("communityPage", "allSections", "전체 보기", "All sections"),
+  allSections: defineBilingualText("communityPage", "allSections", "전체", "All"),
+  leagueTab: defineBilingualText("communityPage", "leagueTab", "리그", "League"),
+  promoteTab: defineBilingualText("communityPage", "promoteTab", "홍보", "Promote"),
   leagueSection: defineBilingualText("communityPage", "leagueSection", "승격 리그 · 활동", "Promotion league & activity"),
-  feedSection: defineBilingualText("communityPage", "feedSection", "대화방 · 통합 피드", "Conversations & unified feed"),
+  feedSection: defineBilingualText("communityPage", "feedSection", "피드", "Feed"),
   promoteSection: defineBilingualText("communityPage", "promoteSection", "작품 홍보 · 예고편", "Promotion & trailers"),
   guideSection: defineBilingualText("communityPage", "guideSection", "커뮤니티 빠른 길잡이", "Community quick guide"),
   quickGuideRegion: defineBilingualText("communityPage", "quickGuideRegion", "커뮤니티 빠른 길잡이", "Community quick guide"),

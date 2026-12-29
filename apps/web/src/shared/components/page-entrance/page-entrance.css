@@ -3,7 +3,7 @@
    그려도 사용자가 보는 첫 페인트가 애니메이션 끝까지 밀려 LCP를 직접 악화시킨다.
    이동(transform)만으로 등장감을 유지한다. */
 .page-entrance {
-  animation-duration: 880ms;
+  animation-duration: 200ms;
   animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
   animation-fill-mode: backwards;
 }
@@ -26,7 +26,7 @@
 
 @keyframes page-entrance-rise {
   from {
-    transform: translateY(14px);
+    transform: translateY(4px);
   }
 
   to {
@@ -36,7 +36,7 @@
 
 @keyframes page-entrance-pop {
   from {
-    transform: scale(0.985) translateY(6px);
+    transform: scale(0.996) translateY(2px);
   }
 
   to {
@@ -46,7 +46,7 @@
 
 @keyframes page-entrance-slide {
   from {
-    transform: translateX(-16px);
+    transform: translateX(-4px);
   }
 
   to {

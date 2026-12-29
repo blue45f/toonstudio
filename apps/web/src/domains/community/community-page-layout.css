@@ -1,4 +1,24 @@
 /* CommunityPage 전용 배치 — 평면 잉크 레이아웃과 44px 터치 타깃 계약. */
+/* 폭이 좁아도 네 가지 구역을 밀지 않고 한 번에 고른다. */
+@media (width < 40rem) {
+  .community-layout .community-section-tabs[data-underline-track] {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 0;
+    inline-size: 100%;
+  }
+  .community-layout .community-section-tabs > button[data-slot="tabs-trigger"] {
+    justify-content: center;
+    gap: 0.25rem;
+    min-inline-size: 2.75rem;
+    min-block-size: 2.75rem;
+    padding-inline: 0.125rem;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  .community-layout .community-section-tabs > button > svg { display: none; }
+}
+
 .community-layout-header {
   display: flex;
   flex-wrap: wrap;

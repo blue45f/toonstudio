@@ -295,14 +295,8 @@
   }
 }
 
-/* 쪽 머리의 장면 띠와 검색 1차 행동. 첫 화면에 검색 1결정과 대표 카드 3장이 모두 들어오게 높이를 조절한다. */
-.discover-hub-page .discover-hub-hero:not([data-searching="true"]) {
-  min-block-size: min(41rem, calc(100svh - var(--site-header-height, 61px) - 5.25rem));
-}
+/* 쪽 머리의 장면 띠와 검색 1차 행동. 검색 아래 목록은 내용만큼만 높이를 차지한다. */
 .discover-hub-page .discover-hub-bar { margin-block-end: 0.875rem; }
-.discover-hub-page .discover-hub-bar[data-size="strip"] .scene-head__scene {
-  block-size: clamp(5.5rem, 13svh, 7rem);
-}
 .discover-hub-page .discover-hub-bar .discover-hub-search-form {
   display: flex;
   flex: 1 0 100%;
@@ -385,11 +379,5 @@
 }
 
 @media (min-width: 48rem) {
-  .discover-hub-page .discover-hub-hero:not([data-searching="true"]) {
-    min-block-size: clamp(34rem, calc(100svh - var(--site-header-height, 61px) - 3.5rem), 49rem);
-  }
-  .discover-hub-page .discover-hub-bar[data-size="strip"] .scene-head__scene {
-    block-size: clamp(8rem, 16svh, 10rem);
-  }
   .discover-hub-page .discover-hub-bar .discover-hub-search-form { flex: 0 1 26rem; order: 0; }
 }

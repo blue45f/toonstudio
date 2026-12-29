@@ -1,11 +1,12 @@
 import * as Dialog from "@radix-ui/react-dialog";
 import * as DropdownMenu from "@radix-ui/react-dropdown-menu";
-import { Check, ChevronDown, MoreHorizontal } from "lucide-react";
+import { Check, ChevronDown, MoreHorizontal, X } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { Fragment, useRef, useState } from "react";
 import type { KeyboardEvent as ReactKeyboardEvent, PointerEvent as ReactPointerEvent } from "react";
 
 import { useMediaQuery } from "@/shared/hooks/use-media-query";
+import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
 import Link from "@/shared/navigation/router-link";
 
@@ -24,6 +25,8 @@ export interface MoreItem {
   readonly scene?: SceneId;
   /** 하는 일이 다른 묶음의 이름. 한 줄 목록에서 바로 앞 항목과 다르면 사이에 선을 긋는다. */
   readonly group?: string;
+  /** 긴 목록에서 묶음 첫 항목 앞에 표시할 번역된 제목. */
+  readonly groupLabel?: string;
   readonly to?: string;
   readonly href?: string;
   readonly onSelect?: () => void;
@@ -172,6 +175,7 @@ interface ControlledMoreMenuProps extends MoreMenuProps {
 }
 
 function MoreSheet({ label, items, icon, text, className, open, onOpenChange }: ControlledMoreMenuProps) {
+  const bt = useBilingual("MoreMenu");
   const [drag, setDrag] = useState(0);
   const startY = useRef<number | null>(null);
   const handoff = usePanelHandoff();
@@ -208,10 +212,15 @@ function MoreSheet({ label, items, icon, text, className, open, onOpenChange }: 
           data-dragging={drag > 0}
           style={drag > 0 ? { transform: `translateY(${drag}px)` } : undefined}
         >
-          <div className="more-menu__grip" onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp}>
-            <span aria-hidden="true" />
+          <div className="more-menu__header">
+            <div className="more-menu__grip" onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp}>
+              <span aria-hidden="true" />
+            </div>
+            <Dialog.Title className="more-menu__title">{label}</Dialog.Title>
+            <Dialog.Close className="more-menu__close" aria-label={bt("메뉴 닫기", "Close menu")}>
+              <X size={21} aria-hidden="true" />
+            </Dialog.Close>
           </div>
-          <Dialog.Title className="sr-only">{label}</Dialog.Title>
           <ul className="more-menu__list" data-pictures={pictured || undefined} data-dense={(pictured && items.length > ROOMY_PICTURES) || undefined}>
             {arranged.map((item, index) => {
               const shared = { className: "more-menu__item", "data-active": item.active, "data-danger": item.danger, "data-picture": (pictured && Boolean(item.scene)) || undefined } as const;
@@ -219,6 +228,8 @@ function MoreSheet({ label, items, icon, text, className, open, onOpenChange }: 
               return (
                 <li key={item.id ?? item.label} data-divided={startsGroup(arranged, index, pictured) || undefined}
                   data-wide={endsAlone(arranged, index, pictured) || undefined}>
+                  {item.groupLabel && (index === 0 || startsGroup(arranged, index, pictured)) && !pictured
+                    ? <span className="more-menu__group">{item.groupLabel}</span> : null}
                   {item.to && !item.disabled ? <Link href={item.to} {...shared} aria-current={item.active ? "page" : undefined} onClick={choose}><ItemBody item={item} pictured={pictured} /></Link>
                     : item.href && !item.disabled ? <a href={item.href} {...shared} aria-current={item.active || undefined} onClick={choose}><ItemBody item={item} pictured={pictured} /></a>
                       : <button type="button" {...shared} disabled={item.disabled} onClick={choose}
@@ -237,7 +248,12 @@ function MorePopover({ label, items, icon, text, className, open, onOpenChange }
   const handoff = usePanelHandoff();
   const pictured = showsPictures(items);
   const arranged = arrange(items, pictured);
-  const line = (index: number) => (startsGroup(arranged, index, pictured) ? <DropdownMenu.Separator className="more-menu__line" /> : null);
+  const line = (index: number) => {
+    if (pictured || (index > 0 && !startsGroup(arranged, index, pictured))) return null;
+    const title = arranged[index]?.groupLabel;
+    if (title) return <DropdownMenu.Label className="more-menu__group">{title}</DropdownMenu.Label>;
+    return index > 0 ? <DropdownMenu.Separator className="more-menu__line" /> : null;
+  };
   return (
     <DropdownMenu.Root open={open} onOpenChange={onOpenChange}>
       <DropdownMenu.Trigger asChild>

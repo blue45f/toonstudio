@@ -16,7 +16,7 @@ import "./scene.css";
 
 export interface SceneHeadProps {
   readonly scene: SceneId;
-  /** 10자 이하 한 줄. */
+  /** 짧은 화면 제목. 긴 작품명은 자연스럽게 줄을 바꾼다. */
   readonly title: string;
   readonly action?: SceneActionSpec;
   readonly more?: readonly MoreItem[];
@@ -40,8 +40,8 @@ export function SceneHead({
   const extras = usePageExtrasMenu();
   const hasMore = Boolean(more && more.length > 0);
   return (
-    <header className={cn("scene-head", className)} data-size={size}>
-      <ScenePanel scene={scene} ratio="fill" priority={priority} className="scene-head__scene" />
+    <header className={cn("scene-head", className)} data-layout="split" data-size={size}>
+      <ScenePanel scene={scene} ratio="banner" priority={priority} className="scene-head__scene" />
       {corner ? <div className="scene-head__corner">{corner}</div> : null}
       <div className="scene-head__bar">
         <h1 id={titleId} className="scene-head__title">{title}</h1>
