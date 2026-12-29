@@ -110,7 +110,7 @@ for (const width of [360, 1440]) {
   for (const phase of ["probing", "unavailable"] as const) {
     test(`정밀 3D ${width}px ${phase}에서 뷰포트 도구가 복구 경로를 가리지 않는다`, async ({ page }) => {
       await page.setViewportSize({ width, height: 640 });
-      await page.setContent(`<style>${recoveryCss}</style><div data-studio-bg3d-workspace>
+      await page.setContent(`<style>${recoveryCss}</style><div data-studio-bg3d-workspace data-bg3d-engine-panel="${phase}">
         <div data-testid="studio-bg3d-viewport" style="position:relative;width:320px;height:280px">
           <div data-testid="studio-bg3d-engine-${phase}">
             <button style="width:160px;height:48px" onclick="this.dataset.selected='webgl2'">WebGL2로 계속</button>
@@ -122,7 +122,10 @@ for (const width of [360, 1440]) {
       await page.getByRole("button", { name: "WebGL2로 계속", exact: true }).click();
       await expect(page.locator('[data-selected="webgl2"]')).toHaveCount(1);
       await expect(page.locator("[data-bg3d-viewport-control]")).toBeHidden();
-      await page.getByTestId(`studio-bg3d-engine-${phase}`).evaluate((gate) => gate.remove());
+      await page.getByTestId(`studio-bg3d-engine-${phase}`).evaluate((gate) => {
+        gate.closest("[data-studio-bg3d-workspace]")?.removeAttribute("data-bg3d-engine-panel");
+        gate.remove();
+      });
       await expect(page.locator("[data-bg3d-viewport-control]")).toBeVisible();
     });
   }
