@@ -31,15 +31,15 @@ function sceneAngle(view: StudioBg3dCameraSettings, previous?: StageDetailAngle)
   return { ...view, position: previous.before.position, target: previous.before.target, up: previous.before.up };
 }
 
-function detailAngle(view: StudioBg3dCameraSettings, direction?: Vector3 | null): StudioBg3dCameraSettings {
-  if (!direction) return view;
+function detailAngle(view: StudioBg3dCameraSettings, direction?: Vector3 | null): StudioBg3dCameraSettings | null {
+  if (!direction) return null;
   const axis = direction.clone();
   // 수평으로 누를 때 손등을 놓치거나 몸 안을 향할 수 있는 급한 각도는 그대로 둔다.
   if (view.twoPointLocked) {
-    if (Math.abs(axis.y) > 0.6) return view;
+    if (Math.abs(axis.y) > 0.6) return null;
     axis.y = 0;
   }
-  if (axis.lengthSq() < 0.01) return view;
+  if (axis.lengthSq() < 0.01) return null;
   const pivot = new Vector3(...view.target);
   const distance = pivot.distanceTo(new Vector3(...view.position));
   const position = tuple(pivot.addScaledVector(axis.normalize(), distance));
@@ -47,7 +47,7 @@ function detailAngle(view: StudioBg3dCameraSettings, direction?: Vector3 | null)
   const up = view.twoPointLocked ? view.up
     : createStudioBg3dCameraUpForDutchRoll(aim, readStudioBg3dCameraDutchRollDegrees(view)) ?? undefined;
   const camera = { ...aim, up };
-  return isFiniteStudioBg3dNavigationView(camera) && isStudioBg3dPerspectiveLockViewValid(camera) ? camera : view;
+  return isFiniteStudioBg3dNavigationView(camera) && isStudioBg3dPerspectiveLockViewValid(camera) ? camera : null;
 }
 
 /** 화면 네 변에 닿는 실제 정점을 구한다. 월드 상자의 빈 모서리 때문에 손이 작아지지 않게 한다. */
@@ -62,7 +62,8 @@ export function createStageActorDetailFit(
   const current = live.projection === "orthographic" && fovDegrees !== undefined ? { ...live, fovDegrees } : live;
   if (!isFiniteStudioBg3dNavigationView(current) || !isStudioBg3dPerspectiveLockViewValid(current)) return null;
   const original = sceneAngle(current, previous);
-  const view = detailAngle(original, direction);
+  const angled = detailAngle(original, direction);
+  const view = angled ?? original;
   const fit = setup.fit;
   const frame = resolveStudioBg3dCaptureFrame({
     viewportWidth: viewportAspect * 1000, viewportHeight: 1000,
@@ -129,5 +130,5 @@ export function createStageActorDetailFit(
     const result = { ...lens, position: at(cameraZ), target: at(focusZ) };
     return isFiniteStudioBg3dNavigationView(result) && isStudioBg3dPerspectiveLockViewValid(result) ? result : null;
   }
-  return { include, camera, original };
+  return { include, camera, original, angleApplied: angled !== null };
 }

@@ -20,7 +20,7 @@ export interface StageActorDetailPreview {
 }
 
 export type StageActorDetailResult =
-  | { readonly ok: true; readonly camera: StudioBg3dCameraSettings; readonly original: StudioBg3dCameraSettings }
+  | { readonly ok: true; readonly camera: StudioBg3dCameraSettings; readonly original: StudioBg3dCameraSettings; readonly angleApplied?: boolean }
   | { readonly ok: false; readonly reason: "selection" | "hidden" | "loading" | "unavailable" | "joint" | "framing" };
 
 type Host = StageCameraHost & Pick<StudioStageSpawnerHostLike,
@@ -228,7 +228,7 @@ function resolveLinkedDetail(h: Host, shot: StageActorDetailShot, options?: Deta
     const reason = measureStageVrmDetail(root, shot === "sideView" ? "figure" : shot, fit.include, mesh => rendered(h, mesh));
     if (reason) return { ok: false, reason };
     const camera = fit.camera();
-    return camera ? { ok: true, camera, original: fit.original } : { ok: false, reason: "framing" };
+    return camera ? { ok: true, camera, original: fit.original, angleApplied: fit.angleApplied } : { ok: false, reason: "framing" };
   } catch {
     // 포즈 적용 중 원고가 교체되어 스킨이나 관절 연결이 사라졌다면 카메라는 그대로 둔다.
     return { ok: false, reason: "unavailable" };
@@ -286,7 +286,7 @@ export function resolveStageActorDetail(h: Host, shot: StageActorDetailShot, opt
       if (!measured) return { ok: false, reason: found ? "hidden" : "loading" };
     }
     const camera = fit.camera();
-    return camera ? { ok: true, camera, original: fit.original } : { ok: false, reason: "framing" };
+    return camera ? { ok: true, camera, original: fit.original, angleApplied: fit.angleApplied } : { ok: false, reason: "framing" };
   } catch {
     // 모델 교체 도중 끊긴 본이나 정점 버퍼로 일부만 맞추지 않는다.
     return { ok: false, reason: "unavailable" };

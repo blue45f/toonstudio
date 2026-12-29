@@ -138,6 +138,24 @@ const direction = (camera: StudioBg3dCameraSettings) =>
   new Vector3(...camera.position).sub(new Vector3(...camera.target)).normalize();
 
 describe("선택 인물 구도", () => {
+  it("손등 방향을 찾지 못하거나 수평 잠금과 맞지 않으면 이전 각도로 확대하고 회전 여부를 구분한다", () => {
+    const locked: StudioBg3dCameraSettings = {
+      ...view, position: [0, 1.1, 4], up: [0, 1, 0], twoPointLocked: true,
+    };
+    const across = new Vector3(1, 0, 0);
+    for (const requested of [null, new Vector3(0, 1, 0), across]) {
+      const detail = createStageActorDetailFit(framing(locked), 1.2, requested);
+      if (!detail) throw new Error("손 구도를 계산하지 못했습니다.");
+      detail.include(new Vector3(-0.1, 1, -0.1));
+      detail.include(new Vector3(0.1, 1.2, 0.1));
+      const camera = detail.camera();
+      if (!camera) throw new Error("손을 확대하지 못했습니다.");
+      expect(detail.angleApplied).toBe(requested === across);
+      expect(direction(camera).distanceTo(requested === across ? across : direction(locked))).toBeLessThan(1e-7);
+      expect(camera.twoPointLocked).toBe(true);
+    }
+  });
+
   it.each(["orthographic", "perspective"] as const)("%s 확대와 복귀에서 평행 투영의 임시 화각만 원고 값으로 대체한다", projection => {
     const live = { ...view, projection, fovDegrees: 50 };
     const screen = framing(live);

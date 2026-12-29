@@ -304,7 +304,10 @@ export function StudioBg3dEditorViewport({ h, simplified = false, onOpenProSuite
                     {!immersiveSceneActive ? (
                       <Fragment>
                         <CaptureBridge onCaptureUpdate={onCaptureUpdate} />
-                        <BgViewportController onReady={h.dollyZoom?.onViewportReady ?? handleViewportReady} viewportElementRef={mainViewTrackRef} />{h.cameraNavigation ? <StudioBg3dCameraNavigationBridge navigation={h.cameraNavigation} captureInFlightRef={h.captureInFlightRef} frameLocked={cameraFrameLocked} simplified={simplified} /> : null}
+                        <BgViewportController onReady={h.dollyZoom?.onViewportReady ?? handleViewportReady} viewportElementRef={mainViewTrackRef} />
+                        {h.cameraNavigation ? <StudioBg3dCameraNavigationBridge navigation={h.cameraNavigation}
+                          captureInFlightRef={h.captureInFlightRef} frameLocked={cameraFrameLocked} simplified={simplified}
+                          detailHost={simplified ? h : undefined} /> : null}
                       </Fragment>
                     ) : null}
                     {mainScenePresentationNode}

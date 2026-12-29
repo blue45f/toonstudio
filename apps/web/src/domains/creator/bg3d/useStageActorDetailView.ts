@@ -82,7 +82,7 @@ export function useStageActorDetailView(h: Host, busy: boolean, onApplied: () =>
     if (!result.ok) return result.reason;
     if (!apply(h, result.camera)) return "framing";
     const hand = shot === "leftHand" || shot === "rightHand";
-    const angled = shot === "sideView" || handView && hand;
+    const angled = (shot === "sideView" || handView && hand) && result.angleApplied !== false;
     setPreview({ shot, target, view: copyStudioBg3dNavigationView(h.viewportApiRef?.current?.readView?.() ?? result.camera) });
     setSaved(first => ({
       scope, owner,
@@ -100,11 +100,14 @@ export function useStageActorDetailView(h: Host, busy: boolean, onApplied: () =>
     onApplied();
     return true;
   };
-  return { disabled, focus, clear, restore: bookmark ? restore : null,
-    activeShot: active ? preview.shot : null, activeHandAligned: bookmark?.handAligned };
+  const activeShot = active ? preview.shot : null;
+  return { disabled, focus, clear, restore: bookmark ? restore : null, activeShot,
+    activeHandAligned: bookmark?.handAligned,
+    handAngleKept: (activeShot === "leftHand" || activeShot === "rightHand") && bookmark?.handAligned === true && !bookmark.angle };
 }
 
-export type StageActorDetailView = Omit<ReturnType<typeof useStageActorDetailView>, "activeShot" | "activeHandAligned"> & {
+export type StageActorDetailView = Omit<ReturnType<typeof useStageActorDetailView>, "activeShot" | "activeHandAligned" | "handAngleKept"> & {
   readonly activeShot?: StageActorDetailShot | null;
   readonly activeHandAligned?: boolean;
+  readonly handAngleKept?: boolean;
 };

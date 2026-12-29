@@ -138,6 +138,31 @@ describe("장면에서 인물의 세부 구도를 살펴보기", () => {
     expect(applied).toHaveBeenCalledTimes(3);
   });
 
+  it.each([
+    ["ko", "왼손 크게 보기", "손등 맞춤", /기존 각도로 확대/],
+    ["en", "Frame left hand", "Hand angle", /original angle/],
+  ] as const)("%s에서 손등 맞춤 설정은 유지하고 실제로 각도를 유지한 경우에만 안내한다", (lang, label, toggle, message) => {
+    useI18n.setState({ lang });
+    const { h, resolve, applied } = setup();
+    resolve.mockReturnValueOnce({ ok: true, original, camera: hand, angleApplied: false })
+      .mockReturnValueOnce({ ok: true, original: hand, camera: hand, angleApplied: false })
+      .mockReturnValueOnce({ ok: true, original: hand, camera: hand, angleApplied: true });
+    function Controls() {
+      const detail = useStageActorDetailView(h, false, applied);
+      return <StageActorDetailTools detail={detail} locked={false} />;
+    }
+    render(<Controls />);
+    fireEvent.click(screen.getByRole("button", { name: label }));
+    expect(screen.getByRole("status").textContent).toMatch(message);
+    expect(screen.getByRole("button", { name: label, pressed: true, description: message })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: toggle, pressed: true, description: message }));
+    expect(resolve).toHaveBeenLastCalledWith(h, "leftHand", { handView: false, previous: undefined });
+    expect(screen.queryByRole("status")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: toggle, pressed: false }));
+    expect(screen.getByRole("button", { name: toggle, pressed: true })).toBeTruthy();
+    expect(screen.queryByRole("status")).toBeNull();
+  });
+
   it("얼굴과 손을 연달아 확대해도 첫 구도의 렌즈와 이동 상태만 되돌린다", () => {
     const { h, resolve, current, applied, updateCameraLens } = setup();
     resolve.mockReturnValueOnce({ ok: true, original, camera: face })

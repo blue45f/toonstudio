@@ -608,7 +608,6 @@ export function bindStudioBg3dEditorSceneGraph(h: StudioBg3dEditorHostBag) {
         h.mainOrbitControlsRef!.current = instance;
       }}
       makeDefault
-      onStart={h.actorDetailPreview ? () => h.setActorDetailPreview?.(null) : undefined}
       enableDamping
       dampingFactor={0.08}
       enablePan={!h.cameraFrameLocked}
