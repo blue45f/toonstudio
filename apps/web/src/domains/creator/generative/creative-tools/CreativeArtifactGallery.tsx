@@ -1,6 +1,7 @@
 import { Copy, Download, Layers, PenTool, Plus, RefreshCw } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 
+import { copyText } from "@/shared/lib/copy-text";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 
 import { CREATIVE_BUTTON } from "./CreativeToolOptions";
@@ -45,13 +46,15 @@ function ArtifactText({ artifact, onUseDescription }: Pick<Props, "onUseDescript
   const bt = useBilingual("studio.creative.caption");
   const [readResult, setReadResult] = useState<{ readonly blob: Blob; readonly text: string; readonly error?: string } | null>(null);
   const [copyResult, setCopyResult] = useState<{ readonly blob: Blob; readonly copied: boolean; readonly error?: string } | null>(null);
-  const copySequence = useRef(0);
+  const copyRequest = useRef<AbortController | null>(null);
+  // 다른 결과나 대본으로 이동한 뒤 옛 설명을 다시 복사하지 않는다.
+  useLayoutEffect(() => () => copyRequest.current?.abort(), [artifact.blob]);
   useEffect(() => {
     let active = true;
     void artifact.blob.text().then((text) => { if (active) setReadResult({ blob: artifact.blob, text }); }).catch((cause: unknown) => {
       if (active) setReadResult({ blob: artifact.blob, text: "", error: cause instanceof Error ? cause.message : String(cause) });
     });
-    return () => { active = false; copySequence.current += 1; };
+    return () => { active = false; };
   }, [artifact.blob]);
   const currentRead = readResult?.blob === artifact.blob ? readResult : null;
   const currentCopy = copyResult?.blob === artifact.blob ? copyResult : null;
@@ -59,16 +62,16 @@ function ArtifactText({ artifact, onUseDescription }: Pick<Props, "onUseDescript
   const description = text.trim();
   const error = currentRead?.error || currentCopy?.error;
   async function copyDescription() {
-    const sequence = ++copySequence.current;
+    copyRequest.current?.abort();
+    const request = new AbortController();
+    copyRequest.current = request;
     setCopyResult({ blob: artifact.blob, copied: false });
     try {
-      const { copyText } = await import("@/shared/lib/copy-text");
-      if (sequence !== copySequence.current) return;
-      const copied = await copyText(text);
-      if (sequence !== copySequence.current) return;
+      const copied = await copyText(text, request.signal);
+      if (request.signal.aborted) return;
       setCopyResult({ blob: artifact.blob, copied, ...(copied ? {} : { error: bt("복사하지 못했어요. 텍스트 파일을 다운로드해 주세요.", "Could not copy. Download the text file instead.") }) });
     } catch (cause) {
-      if (sequence === copySequence.current) setCopyResult({ blob: artifact.blob, copied: false, error: cause instanceof Error ? cause.message : String(cause) });
+      if (!request.signal.aborted) setCopyResult({ blob: artifact.blob, copied: false, error: cause instanceof Error ? cause.message : String(cause) });
     }
   }
   return <div className="grid gap-3 rounded-xl bg-panel p-3">

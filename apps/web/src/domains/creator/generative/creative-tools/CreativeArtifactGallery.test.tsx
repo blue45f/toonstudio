@@ -45,7 +45,7 @@ describe("같은 이름의 설명 결과를 교체할 때의 비동기 상태", 
     expect(screen.getByRole("button", { name: "다운로드" })).toBeTruthy();
     await act(async () => { nextRead.resolve("다음 작업의 설명"); });
     fireEvent.click(screen.getByRole("button", { name: "설명 복사" }));
-    await waitFor(() => expect(copyText).toHaveBeenCalledWith("다음 작업의 설명"));
+    await waitFor(() => expect(copyText).toHaveBeenCalledWith("다음 작업의 설명", expect.any(AbortSignal)));
   });
 
   it("이전 설명의 늦은 복사 완료가 새 설명의 복사 상태를 바꾸지 않는다", async () => {
@@ -54,15 +54,46 @@ describe("같은 이름의 설명 결과를 교체할 때의 비동기 상태", 
     const view = render(gallery(textArtifact("첫 설명")));
     await screen.findByText("첫 설명");
     fireEvent.click(screen.getByRole("button", { name: "설명 복사" }));
-    await waitFor(() => expect(copyText).toHaveBeenCalledWith("첫 설명"));
+    await waitFor(() => expect(copyText).toHaveBeenCalledWith("첫 설명", expect.any(AbortSignal)));
+    const firstSignal = vi.mocked(copyText).mock.calls[0]?.[1];
     view.rerender(gallery(textArtifact("다음 설명")));
+    expect(firstSignal?.aborted).toBe(true);
     await screen.findByText("다음 설명");
     fireEvent.click(screen.getByRole("button", { name: "설명 복사" }));
     await screen.findByRole("button", { name: "복사됨" });
     await act(async () => { previousCopy.resolve(false); });
     expect(screen.getByRole("button", { name: "복사됨" })).toBeTruthy();
     expect(screen.queryByRole("alert")).toBeNull();
-    expect(copyText).toHaveBeenLastCalledWith("다음 설명");
+    expect(copyText).toHaveBeenLastCalledWith("다음 설명", expect.any(AbortSignal));
+    expect(vi.mocked(copyText).mock.calls[1]?.[1]?.aborted).toBe(false);
+  });
+
+  it("설명을 두 번 복사하고 창을 닫아도 늦은 권한 거절이 새 대본을 덮어쓰지 않는다", async () => {
+    const actual = await vi.importActual<typeof import("@/shared/lib/copy-text")>("@/shared/lib/copy-text");
+    const pending = Promise.withResolvers<void>();
+    const writeText = vi.fn().mockReturnValueOnce(pending.promise).mockReturnValueOnce(pending.promise).mockResolvedValue(undefined);
+    const retry = vi.fn(() => true);
+    const previous = Object.getOwnPropertyDescriptor(document, "execCommand");
+    vi.mocked(copyText).mockImplementationOnce(actual.copyText).mockImplementationOnce(actual.copyText);
+    vi.stubGlobal("navigator", { clipboard: { writeText } });
+    Object.defineProperty(document, "execCommand", { configurable: true, value: retry });
+    try {
+      const view = render(gallery(textArtifact("이미지 설명")));
+      await screen.findByText("이미지 설명");
+      const copy = screen.getByRole("button", { name: "설명 복사" });
+      fireEvent.click(copy);
+      await waitFor(() => expect(writeText).toHaveBeenCalledTimes(1));
+      fireEvent.click(copy);
+      await waitFor(() => expect(writeText).toHaveBeenCalledTimes(2));
+      view.unmount();
+      expect(await actual.copyText("[4화] 대본과 컷 계획")).toBe(true);
+      await act(async () => { pending.reject(new Error("denied")); });
+      expect(retry).not.toHaveBeenCalled();
+      expect(writeText).toHaveBeenLastCalledWith("[4화] 대본과 컷 계획");
+    } finally {
+      if (previous) Object.defineProperty(document, "execCommand", previous);
+      else Reflect.deleteProperty(document, "execCommand");
+    }
   });
 
   it("다른 결과를 열면 이전 파일의 읽기 오류를 남기지 않는다", async () => {
