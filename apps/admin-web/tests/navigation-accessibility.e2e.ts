@@ -147,6 +147,12 @@ for (const { name, background, media } of displays) {
     await expect(dialog).toHaveCount(0);
     await expect(page.locator("body")).not.toHaveAttribute("data-scroll-locked");
     await page.setViewportSize({ width: 390, height: 844 });
+    const exit = shell.getByRole("link", { name: "공개 사이트 열기", exact: true });
+    await expect(exit).toBeInViewport();
+    await expect(exit).toHaveAttribute("href", "/");
+    const exitSize = await exit.boundingBox();
+    expect(exitSize?.width).toBeGreaterThanOrEqual(44);
+    expect(exitSize?.height).toBeGreaterThanOrEqual(44);
     const command = shell.locator('[data-admin-command-trigger="true"]');
     await expect(command).toHaveAccessibleName(/\S/u);
     const size = await command.boundingBox();

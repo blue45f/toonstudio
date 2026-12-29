@@ -394,11 +394,11 @@ export function AdminShell({ actor, userId, children }: AdminShellProps) {
             <Link
               href="/"
               aria-label={copy.openPublicSite}
-              className="hidden min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-lg border border-line px-3.5 text-sm font-medium text-fg-2 transition-colors hover:border-accent/55 hover:text-fg [word-break:keep-all] md:inline-flex"
+              className="inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-lg border border-line px-2 text-sm font-medium text-fg-2 transition-colors hover:border-accent/55 hover:text-fg [word-break:keep-all] md:px-3.5"
               title={copy.openPublicSite}
             >
-              <span>{copy.publicSite}</span>
-              <ExternalLink size={13} aria-hidden="true" />
+              <span className="hidden md:inline">{copy.publicSite}</span>
+              <ExternalLink size={16} aria-hidden="true" />
             </Link>
           </div>
         </header>
