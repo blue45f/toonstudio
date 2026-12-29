@@ -323,6 +323,7 @@ apps/web/src/domains/creator/bg3d/StudioBg3dDistanceStyleControls.test.tsx
 apps/web/src/domains/creator/bg3d/StudioBg3dDollyZoomControls.test.tsx
 apps/web/src/domains/creator/bg3d/StudioBg3dEditorModal.compositor.test.tsx
 apps/web/src/domains/creator/bg3d/StudioBg3dEnvironmentCameraButton.test.tsx
+apps/web/src/domains/creator/bg3d/StudioBg3dEssentialPosePropPanel.test.tsx
 apps/web/src/domains/creator/bg3d/StudioBg3dGlbTexturePaintMount.compiler.test.mjs
 apps/web/src/domains/creator/bg3d/StudioBg3dImageCharacterPanel.test.tsx
 apps/web/src/domains/creator/bg3d/StudioBg3dLensShiftControls.test.tsx
