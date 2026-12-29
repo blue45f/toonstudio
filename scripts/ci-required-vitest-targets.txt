@@ -375,6 +375,7 @@ apps/web/src/domains/creator/bg3d/StudioBg3dProSuiteRuntimeBridge.test.tsx
 apps/web/src/domains/creator/bg3d/StudioBg3dProductionPassSelector.test.tsx
 apps/web/src/domains/creator/bg3d/StudioBg3dProfessionalWorkspace.mobile.test.tsx
 apps/web/src/domains/creator/bg3d/StudioBg3dProfessionalWorkspace.test.tsx
+apps/web/src/domains/creator/bg3d/StudioBg3dQuadView.test.tsx
 apps/web/src/domains/creator/bg3d/StudioBg3dRenderEffects.test.tsx
 apps/web/src/domains/creator/bg3d/StudioBg3dRenderEffectsPanel.test.tsx
 apps/web/src/domains/creator/bg3d/StudioBg3dRoomBuilderPanel.cutaway.test.tsx

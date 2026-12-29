@@ -292,6 +292,11 @@ export function drawStudioBg3dView(
   const live = (stillInk || !!selectionPreview || !!portrait) && display === camera && scene instanceof Scene
     && !scene.overrideMaterial && !renderer.xr?.isPresenting && renderer.getRenderTarget?.() === null;
   const view = live ? selectionPreview?.(camera) ?? display : display;
+  if (view.parent !== null && view.parent !== scene) {
+    // 공유 씬 직교 카메라는 별도 포털 Scene에 붙어 있어 renderer.render가 월드 행렬을 갱신하지 않는다.
+    view.updateWorldMatrix(true, false);
+    view.matrixWorldInverse.copy(view.matrixWorld).invert();
+  }
   const foreground = live && portrait && view === display ? portraitForeground(scene, portrait) : null;
   const previousAutoClear = applyViewport(renderer, placement);
   let restoreHelpers: (() => void) | undefined;

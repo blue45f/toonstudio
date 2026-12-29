@@ -1,4 +1,4 @@
-import { Camera, Color, HalfFloatType, NearestFilter, NoColorSpace, Scene, Vector4, WebGLRenderer, WebGLRenderTarget } from "three";
+import { Camera, Color, HalfFloatType, NearestFilter, NoColorSpace, PerspectiveCamera, Scene, Vector4, WebGLRenderer, WebGLRenderTarget } from "three";
 import type { StudioBg3dRenderEffects } from "../contracts/studio-bg3d-render-effects";
 import { createStudioBg3dStraightAlphaOutputPass } from "./studio-bg3d-straight-alpha-output-pass";
 import { assertStudioBg3dWebglEffectsSupported, createStudioBg3dWebglRenderEffects } from "./studio-bg3d-webgl-render-effects";
@@ -33,6 +33,11 @@ export function mountStudioBg3dRenderEffectsViewport(renderer: WebGLRenderer, sc
   let disposed = false, failed = false, lastError: string | null = null;
   const entry: Entry = {
     draw(camera) {
+      if (settings.dof.enabled && settings.dof.maxBlurPx > 0 && !(camera instanceof PerspectiveCamera)) {
+        // 원근 전용 DoF는 직교 뷰에서 오류 상태를 건드리지 않고 원본 씬 렌더로 우회한다.
+        acquired.original.call(renderer, scene, camera);
+        return;
+      }
       const viewport = renderer.getViewport(new Vector4()), currentViewport = renderer.getCurrentViewport(new Vector4());
       const width = Math.floor(currentViewport.z), height = Math.floor(currentViewport.w);
       if (width < 1 || height < 1) return;

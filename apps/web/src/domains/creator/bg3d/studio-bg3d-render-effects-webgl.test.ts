@@ -178,6 +178,23 @@ describe("실제 viewport render 연결과 복원", () => {
     const previous = renderer.render, external: THREE.WebGLRenderer["render"] = (object, camera) => previous.call(renderer, object, camera);
     renderer.render = external; second.dispose(); expect(renderer.render).toBe(external);
   });
+  it("원근 전용 DoF 가 켜져도 직교 카메라는 오류나 적용 해제 없이 원본 씬 렌더로 우회한다", () => {
+    const renderer = new THREE.WebGLRenderer(), scene = new THREE.Scene();
+    const orthoCamera = new THREE.OrthographicCamera(), perspCamera = new THREE.PerspectiveCamera();
+    const original = renderer.render, before = state(renderer), error = vi.fn();
+    const mounted = mountStudioBg3dRenderEffectsViewport(renderer, scene, ALL, error);
+    renderer.render(scene, orthoCamera);
+    expect(error).not.toHaveBeenCalled();
+    expect(mounted.isApplied()).toBe(true);
+    expect(vi.mocked(original)).toHaveBeenCalledExactlyOnceWith(scene, orthoCamera);
+    expect(state(renderer)).toEqual(before);
+    vi.mocked(original).mockClear();
+    renderer.render(scene, perspCamera);
+    expect(error).not.toHaveBeenCalled();
+    expect(mounted.isApplied()).toBe(true);
+    expect(vi.mocked(original).mock.calls.length).toBeGreaterThan(1);
+    mounted.dispose();
+  });
 });
 
 describe("DoF alpha 깊이·beauty·원본 분리", () => {

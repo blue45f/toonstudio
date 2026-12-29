@@ -1,4 +1,6 @@
 "use no memo";
+import { useRef } from "react";
+import type { Scene } from "three";
 import type { StudioBg3dEditorHostBag } from "./studio-bg3d-editor-host-bag";
 // React Compiler 옵트아웃: 가변 호스트 백(h) 을 렌더마다 재대입해 공유하는 추출 패턴이라,
 // 컴파일러가 h 참조 동일성만 보고 JSX/계산을 캐시하면 첫 렌더에서 UI 가 영구 동결된다
@@ -35,6 +37,7 @@ import { StudioBg3dViewportReadinessOverlay } from "./StudioBg3dViewportReadines
 import { useBg3dLayoutFlag } from "./studio-bg3d-layout-flags";
 import { acceptStudioBg3dViewportRenderer, isStudioBg3dCanvasFactoryPending } from "./studio-bg3d-canvas-renderer-admission";
 import { createStudioBg3dPointerEvents } from "./studio-bg3d-pointer-events";
+import { isStudioBg3dOrthoQuadViewTarget } from "./studio-bg3d-quad-view-pick";
 import { useStudioBg3dProSuiteHint } from "./studio-bg3d-prosuite-hint";
 import { StudioBg3dDemandShadowController } from "./StudioBg3dDemandShadowController";
 import { markStudioBg3dShadowMapDirty } from "./studio-bg3d-shadow-dirty";
@@ -74,7 +77,7 @@ export function StudioBg3dEditorViewport({ h, simplified = false, onOpenProSuite
     focusSelectionDisabledReason, cancelMeasurement, toggleMeasurement, toggleSurfaceSnap, ltCaptureSafeFrame,
     ltCaptureAspectLabel, resetPhysicsPreview, pausePhysicsPreview, resumePhysicsPreview, bakePhysicsPreview,
     immersiveSceneActive, effectiveIsQuadView, mainViewTrackRef, bg3dFrameLoop, renderedSkyPresetId,
-    primitiveById, customModelById, sceneContent, mainCameraNearClip, mainCameraUp, mainCameraNode,
+    primitiveById, customModelById, mainCameraNearClip, mainCameraUp, mainCameraNode,
     immersiveCameraNode, mainScenePresentationNode, commonOrbitControls, includeSharedCharactersInCapture,
     setSelectedSharedCharacterElementId, sharedCharacterPreviewOmissionCount, sharedCharacterReadyCount,
     sharedCharacterRelationshipLabel, sharedCharacterUnavailableCount, sharedCharacters, placementActive,
@@ -91,6 +94,12 @@ export function StudioBg3dEditorViewport({ h, simplified = false, onOpenProSuite
   const [softwareRenderer, setSoftwareRenderer] = useState(false);
   const [turntableSpeedRpm, setTurntableSpeedRpm] = useState(2);
   const [extraCanvasToolsOpen, setExtraCanvasToolsOpen] = useState(false);
+  const sharedMainSceneRef = useRef<Scene | null>(null);
+  const handleOrthoScenePick = (entityId: string | null, isMulti: boolean) => {
+    if (h.hidePlacementTools || placementActive || surfaceSnapArmedRef.current || measurementActiveRef.current || isStudioBg3dPhysicsTransientPhase(physicsPhaseRef.current)) return;
+    if (entityId) h.selectSceneEntity(entityId, isMulti);
+    else { setSelectedIds(new Set()); setSelectedSharedCharacterElementId(null); }
+  };
   const bt = useBilingual("StudioBg3dEditorViewport");
   const [pinViewport, setPinViewport] = useState(true);
   const PinIcon = pinViewport ? Pin : PinOff;
@@ -256,6 +265,7 @@ export function StudioBg3dEditorViewport({ h, simplified = false, onOpenProSuite
                       });
                       return;
                     }
+                    if (effectiveIsQuadView && isStudioBg3dOrthoQuadViewTarget(event.target, [viewTopRef.current, viewFrontRef.current, viewRightRef.current])) return;
                     if (!isStudioBg3dPhysicsTransientPhase(physicsPhaseRef.current)) {
                       setSelectedIds(new Set());
                       setSelectedSharedCharacterElementId(null);
@@ -284,25 +294,23 @@ export function StudioBg3dEditorViewport({ h, simplified = false, onOpenProSuite
                   <StudioBg3dViewFrameClear softwareFrameOwner={softwareRenderer && bg3dFrameLoop === "demand" ? stageSoftwareFrameOwner(h) : undefined} />
                   {effectiveIsQuadView ? (
                     <Fragment>
-                      <View track={viewTopRef as unknown as React.RefObject<HTMLElement>}>
+                      <View track={viewTopRef as unknown as React.RefObject<HTMLElement>} sharedSceneRef={sharedMainSceneRef} onSharedScenePick={handleOrthoScenePick}>
                         <OrthographicCamera makeDefault position={[0, 15, 0]} rotation={[-Math.PI / 2, 0, 0]} zoom={40} near={-100} far={100} />
-                        {sceneContent}
                         <OrbitControls makeDefault enableRotate={false} enableDamping dampingFactor={0.08} enablePan enabled={!cameraFrameLocked && !isTransforming && !isCapturing && !placementActive && !measurementActive} />
                       </View>
-                      <View track={viewFrontRef as unknown as React.RefObject<HTMLElement>}>
+                      <View track={viewFrontRef as unknown as React.RefObject<HTMLElement>} sharedSceneRef={sharedMainSceneRef} onSharedScenePick={handleOrthoScenePick}>
                         <OrthographicCamera makeDefault position={[0, 0, 15]} rotation={[0, 0, 0]} zoom={40} near={-100} far={100} />
-                        {sceneContent}
                         <OrbitControls makeDefault enableRotate={false} enableDamping dampingFactor={0.08} enablePan enabled={!cameraFrameLocked && !isTransforming && !isCapturing && !placementActive && !measurementActive} />
                       </View>
-                      <View track={viewRightRef as unknown as React.RefObject<HTMLElement>}>
+                      <View track={viewRightRef as unknown as React.RefObject<HTMLElement>} sharedSceneRef={sharedMainSceneRef} onSharedScenePick={handleOrthoScenePick}>
                         <OrthographicCamera makeDefault position={[15, 0, 0]} rotation={[0, Math.PI / 2, 0]} zoom={40} near={-100} far={100} />
-                        {sceneContent}
                         <OrbitControls makeDefault enableRotate={false} enableDamping dampingFactor={0.08} enablePan enabled={!cameraFrameLocked && !isTransforming && !isCapturing && !placementActive && !measurementActive} />
                       </View>
                     </Fragment>
                   ) : null}
                   <View
                     key="studio-bg3d-main-view"
+                    exposeSceneRef={sharedMainSceneRef}
                     selectionPreview={preview.render}
                     portrait={!effectiveIsQuadView && !isCapturing && !h.renderingThumbnail ? h.actorDetailPreview?.portrait : undefined}
                     stillInkCamera={canShowStageStillInk(h) && (simplified || !turntableRunning || turntablePaused)
