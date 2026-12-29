@@ -1,12 +1,13 @@
 // @vitest-environment jsdom
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { cleanup, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
-import type { ReactNode } from "react";
+import type { HTMLAttributes, ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { EMPTY_CREATOR_ROLE_PROFILE } from "@/shared/lib/creator-role-contract";
+import { setStudioUiExperienceLevel } from "@/shared/lib/studio-ui-experience-level";
 
 import { AccountPage } from "./AccountPage";
 
@@ -54,7 +55,9 @@ vi.mock("@/shared/components/my-space-module-chrome", () => ({ MySpaceModuleChro
 vi.mock("@/shared/components/avatar-uploader", () => ({ AvatarUploader: () => null }));
 vi.mock("@/shared/components/cover-image", () => ({ CoverImage: () => null }));
 vi.mock("@/shared/components/section", () => ({
-  Container: ({ children }: { children: ReactNode }) => <main>{children}</main>,
+  Container: ({ children, ...rest }: { children: ReactNode } & HTMLAttributes<HTMLElement>) => (
+    <main {...rest}>{children}</main>
+  ),
 }));
 vi.mock("@/platform/creator-client", () => ({
   listWorks: mocks.listWorks,
@@ -69,6 +72,8 @@ vi.mock("./CreatorRoleProfileEditor", () => ({ CreatorRoleProfileEditor: () => n
 
 beforeEach(() => {
   vi.clearAllMocks();
+  window.localStorage.clear();
+  setStudioUiExperienceLevel("simple");
   sessionStorage.clear();
   mocks.listWorks.mockResolvedValue(
     [1, 2, 3, 4, 5].map((num) => ({
@@ -92,6 +97,8 @@ beforeEach(() => {
 
 afterEach(() => {
   cleanup();
+  window.localStorage.clear();
+  setStudioUiExperienceLevel("simple");
   vi.restoreAllMocks();
 });
 
@@ -144,5 +151,103 @@ describe("내 계정(/me) 첫 화면 예산 계약", () => {
     }
     const css = readFileSync(resolve(import.meta.dirname, "account-workspace.css"), "utf8");
     expect(css).not.toContain(".account-header-actions > :first-child");
+  });
+
+  it("간편↔전문가 표시 밀도 전환 시 보조 공시가 리마운트 없이 동기화되고 작성 중인 프로필 입력을 보존한다", async () => {
+    const postsView = render(
+      <MemoryRouter initialEntries={["/me"]}>
+        <AccountPage />
+      </MemoryRouter>,
+    );
+    await screen.findByRole("heading", { level: 3, name: "공개 작품 1" });
+
+    const introPosts = postsView.container.querySelector<HTMLDetailsElement>('[data-account-intro-disclosure="true"]')!;
+    const moreWorks = postsView.container.querySelector<HTMLDetailsElement>('[data-account-more-works="true"]')!;
+    expect(introPosts.open).toBe(false);
+    expect(moreWorks.open).toBe(false);
+    expect(postsView.container.querySelector("main")?.getAttribute("data-ui-experience")).toBe("simple");
+
+    // 작품 썸네일에 테마 강제 대응 1px 안쪽 선과 카운트 tabular-nums를 적용한다.
+    const thumbFrame = postsView.container.querySelector(".account-post > div");
+    expect(thumbFrame?.className).toContain("outline-1");
+    expect(thumbFrame?.className).toContain("-outline-offset-1");
+    expect(thumbFrame?.className).toContain("[[data-theme=light]_&]:outline-black/10");
+    expect(thumbFrame?.className).toContain("[[data-theme=dark]_&]:outline-white/10");
+
+    act(() => {
+      setStudioUiExperienceLevel("expert");
+    });
+
+    expect(postsView.container.querySelector("main")?.getAttribute("data-ui-experience")).toBe("expert");
+    expect(postsView.container.querySelector('[data-account-intro-disclosure="true"]')).toBe(introPosts);
+    expect(postsView.container.querySelector('[data-account-more-works="true"]')).toBe(moreWorks);
+    expect(introPosts.open).toBe(true);
+    expect(moreWorks.open).toBe(true);
+    expect(mocks.listWorks).toHaveBeenCalledTimes(1);
+    expect(postsView.container.querySelectorAll("details details")).toHaveLength(0);
+    postsView.unmount();
+
+    setStudioUiExperienceLevel("simple");
+    const activityView = render(
+      <MemoryRouter initialEntries={["/me?tab=activity"]}>
+        <AccountPage />
+      </MemoryRouter>,
+    );
+    const activityDetails = activityView.container.querySelector<HTMLDetailsElement>('[data-account-activity-details="true"]')!;
+    expect(activityDetails.open).toBe(false);
+
+    act(() => {
+      setStudioUiExperienceLevel("expert");
+    });
+    expect(activityDetails.open).toBe(true);
+    expect(activityView.container.querySelectorAll("details details")).toHaveLength(0);
+    activityView.unmount();
+
+    setStudioUiExperienceLevel("simple");
+    const profileView = render(
+      <MemoryRouter initialEntries={["/me?tab=profile"]}>
+        <AccountPage />
+      </MemoryRouter>,
+    );
+    const nameInput = (await screen.findByDisplayValue("작가 하나")) as HTMLInputElement;
+    fireEvent.change(nameInput, { target: { value: "임시 편집 작가" } });
+
+    const introProfile = profileView.container.querySelector<HTMLDetailsElement>('[data-account-intro-disclosure="true"]')!;
+    const profileTools = profileView.container.querySelector<HTMLDetailsElement>('[data-account-profile-tools="true"]')!;
+    const card3d = profileView.container.querySelector<HTMLDetailsElement>('[data-account-3d-card-disclosure="true"]')!;
+    const profileRole = profileView.container.querySelector<HTMLDetailsElement>("#profile-role")!;
+    expect(introProfile.open).toBe(false);
+    expect(profileTools.open).toBe(false);
+    expect(card3d.open).toBe(false);
+    expect(profileRole.open).toBe(false);
+
+    act(() => {
+      setStudioUiExperienceLevel("expert");
+    });
+
+    expect(introProfile.open).toBe(true);
+    expect(profileTools.open).toBe(true);
+    expect(card3d.open).toBe(true);
+    expect(profileRole.open).toBe(true);
+    expect(screen.getByDisplayValue("임시 편집 작가")).toBe(nameInput);
+    expect(profileView.container.querySelectorAll("details details")).toHaveLength(0);
+
+    // 프로필 미리보기 아바타에 1px 안쪽 선과 named group 회전 가드가 적용되어 있다.
+    const previewAvatar = profileView.container.querySelector(".account-preview-card span[aria-hidden]");
+    expect(previewAvatar?.className).toContain("outline-1");
+    expect(previewAvatar?.className).toContain("[[data-theme=dark]_&]:outline-white/10");
+    expect(introProfile.querySelector("summary svg")?.getAttribute("class")).toContain("group-open/account-intro:rotate-180");
+    expect(profileTools.querySelector("summary svg")?.getAttribute("class")).toContain("group-open/account-profile-tools:rotate-180");
+    expect(card3d.querySelector("summary svg")?.getAttribute("class")).toContain("group-open/account-3d-card:rotate-180");
+    expect(profileRole.querySelector("summary svg")?.getAttribute("class")).toContain("group-open/profile-role:rotate-180");
+
+    act(() => {
+      setStudioUiExperienceLevel("simple");
+    });
+    expect(introProfile.open).toBe(false);
+    expect(profileTools.open).toBe(false);
+    expect(card3d.open).toBe(false);
+    expect(profileRole.open).toBe(false);
+    expect(nameInput.value).toBe("임시 편집 작가");
   });
 });

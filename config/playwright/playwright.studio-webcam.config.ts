@@ -13,9 +13,18 @@ export default defineConfig({
   expect: { timeout: 15_000 },
   use: { baseURL, viewport: { width: 375, height: 812 }, locale: "ko-KR" },
   projects: [
-    { name: "chromium", use: { browserName: "chromium" } },
-    { name: "firefox", use: { browserName: "firefox" } },
-    { name: "webkit", use: { browserName: "webkit" } },
+    { name: "chromium", grepInvert: /@native-camera/, use: { browserName: "chromium" } },
+    { name: "firefox", grepInvert: /@native-camera/, use: { browserName: "firefox" } },
+    { name: "webkit", grepInvert: /@native-camera/, use: { browserName: "webkit" } },
+    {
+      name: "chromium-native-camera", grep: /@native-camera/,
+      use: {
+        browserName: "chromium",
+        // headless_shell은 getUserMedia를 NotSupportedError로 거부하므로 전체 Chromium을 사용한다.
+        channel: "chromium",
+        launchOptions: { args: ["--use-fake-device-for-media-stream"] },
+      },
+    },
     ...(video ? [{
       name: "chromium-mediapipe", grep: /@soak/,
       use: {

@@ -36,11 +36,15 @@ import {
   translateCurrentStaticSourceText,
 } from "@/shared/lib/i18n-bilingual-copy";
 import { useApp, useHydrated } from "@/shared/lib/store";
+import { useStudioUiExperienceLevel } from "@/shared/lib/studio-ui-experience-level";
 import { cn, formatCount, relativeDate } from "@/shared/lib/utils";
 import Link from "@/shared/navigation/router-link";
 
 const bi = <TKo, TEn>(ko: TKo, en: TEn): TKo =>
   translateBilingualValueForActiveLocale("AccountPage", ko, en);
+
+const INSET_MEDIA_OUTLINE =
+  "outline-1 -outline-offset-1 outline-black/10 dark:outline-white/10 [[data-theme=light]_&]:outline-black/10 [[data-theme=dark]_&]:outline-white/10";
 
 // ── 로그아웃 상태 안내 ──────────────────────────────
 export function SignInPrompt() {
@@ -52,14 +56,14 @@ export function SignInPrompt() {
         <span className="account-sign-in-mark" aria-hidden>
           <UserRound size={24} />
         </span>
-        <h1 className="relative text-lg font-bold text-fg">{t("account.signIn.title")}</h1>
-        <p className="relative mt-1.5 text-sm leading-relaxed text-fg-2">
+        <h1 className="relative text-lg font-bold text-fg [word-break:keep-all]">{t("account.signIn.title")}</h1>
+        <p className="relative mt-1.5 text-sm leading-relaxed text-fg-2 [word-break:keep-all]">
           {t("account.signIn.message")}
         </p>
         <button
           type="button"
           onClick={() => setModal(true)}
-          className={buttonClass({ variant: "solid", className: "relative mt-5 min-h-11 gap-1.5" })}
+          className={buttonClass({ variant: "solid", className: "relative mt-5 min-h-11 gap-1.5 [word-break:keep-all]" })}
         >
           <UserRound size={16} />
           {t("account.signIn.cta")}
@@ -75,41 +79,41 @@ function PostCard({ work }: { work: WorkSummary }) {
   return (
     <Link
       href={formatI18nTemplate(translateCurrentStaticSourceText("domains.account.AccountPage", "en", "/showcase/work/{v0}"), { v0: String(work.id) })}
-      className="account-post group flex min-w-0 flex-col"
+      className="account-post group/account-post flex min-w-0 flex-col"
     >
-      <div className="relative aspect-[3/4] overflow-hidden bg-raised/40">
+      <div className={`relative aspect-[3/4] overflow-hidden bg-raised/40 ${INSET_MEDIA_OUTLINE}`}>
         <CoverImage
           src={work.cover}
           alt=""
-          className="h-full w-full object-cover motion-safe:transition-transform motion-safe:duration-300 motion-safe:group-hover:scale-[1.03]"
+          className="h-full w-full object-cover motion-safe:transition-transform motion-safe:duration-300 motion-safe:group-hover/account-post:scale-[1.03] motion-reduce:transition-none"
           fallback={
             <span className="account-post-fallback grid h-full w-full place-items-center">
-              <PenLine size={28} />
+              <PenLine size={28} aria-hidden="true" />
             </span>
           }
         />
       </div>
       <div className="flex flex-1 flex-col gap-1.5 py-3">
-        <h3 className="line-clamp-2 text-sm font-semibold leading-tight text-fg group-hover:text-accent">
+        <h3 className="line-clamp-2 text-sm font-semibold leading-tight text-fg group-hover/account-post:text-accent [word-break:keep-all]">
           {work.title}
         </h3>
-        <div className="account-post-stats mt-auto flex flex-wrap items-center gap-x-3 gap-y-1 pt-1.5 text-xs text-fg-3">
+        <div className="account-post-stats mt-auto flex flex-wrap items-center gap-x-3 gap-y-1 pt-1.5 text-xs tabular-nums text-fg-3">
           <span className="inline-flex items-center gap-1">
-            <Heart size={12} className={cn(work.liked && "fill-accent text-accent")} />
+            <Heart size={12} aria-hidden="true" className={cn(work.liked && "fill-accent text-accent")} />
             <span className="sr-only">{bi("좋아요", "Likes")}</span>
-            <span className="numeral">{formatCount(work.likes)}</span>
+            <span className="numeral tabular-nums">{formatCount(work.likes)}</span>
           </span>
           <span className="inline-flex items-center gap-1">
-            <MessageCircle size={12} />
+            <MessageCircle size={12} aria-hidden="true" />
             <span className="sr-only">{bi("댓글", "Comments")}</span>
-            <span className="numeral">{formatCount(work.comments)}</span>
+            <span className="numeral tabular-nums">{formatCount(work.comments)}</span>
           </span>
           <span className="inline-flex items-center gap-1">
-            <Eye size={12} />
+            <Eye size={12} aria-hidden="true" />
             <span className="sr-only">{bi("조회", "Views")}</span>
-            <span className="numeral">{formatCount(work.views)}</span>
+            <span className="numeral tabular-nums">{formatCount(work.views)}</span>
           </span>
-          <span className="ml-auto shrink-0">{relativeDate(work.createdAt)}</span>
+          <span className="ml-auto shrink-0 tabular-nums">{relativeDate(work.createdAt)}</span>
         </div>
       </div>
     </Link>
@@ -129,9 +133,15 @@ function isWorkOrder(value: string): value is WorkOrder {
 const INITIAL_ACCOUNT_WORKS_LIMIT = 3;
 
 function PublishedWorks({ works }: { works: readonly WorkSummary[] }) {
+  const { isExpert } = useStudioUiExperienceLevel();
+  const [moreWorksOpen, setMoreWorksOpen] = useState(isExpert);
   const [query, setQuery] = useState("");
   const [order, setOrder] = useState<WorkOrder>("original");
   const input = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    setMoreWorksOpen(isExpert);
+  }, [isExpert]);
   const needle = workText(query);
   const visible = works.filter((work) => !needle ||
     [work.title, work.seriesTitle, ...(work.tags ?? [])].some((value) => value && workText(value).includes(needle)));
@@ -157,6 +167,7 @@ function PublishedWorks({ works }: { works: readonly WorkSummary[] }) {
             <input
               ref={input}
               type="search"
+              className="min-h-11"
               aria-label={bi("내 공개 작품 검색", "Search published works")}
               placeholder={bi("작품명, 시리즈, 태그", "Title, series or tag")}
               aria-controls="account-works"
@@ -164,23 +175,32 @@ function PublishedWorks({ works }: { works: readonly WorkSummary[] }) {
               onChange={(event) => setQuery(event.currentTarget.value)}
             />
             {query && (
-              <button type="button" onClick={clear} aria-label={bi("작품 검색어 지우기", "Clear work search")}>
+              <button
+                type="button"
+                className="min-h-11 min-w-11"
+                onClick={clear}
+                aria-label={bi("작품 검색어 지우기", "Clear work search")}
+              >
                 <X size={17} aria-hidden />
               </button>
             )}
           </div>
-          <select aria-label={bi("내 작품 정렬", "Sort works")} value={order}
+          <select
+            className="min-h-11 [word-break:keep-all]"
+            aria-label={bi("내 작품 정렬", "Sort works")}
+            value={order}
             onChange={(event) => {
               const next = event.currentTarget.value;
               if (isWorkOrder(next)) setOrder(next);
-            }}>
+            }}
+          >
             <option value="original">{bi("기본 순서", "Default order")}</option>
             <option value="title">{bi("작품명순", "By title")}</option>
             <option value="views">{bi("조회 많은 순", "Most viewed")}</option>
             <option value="likes">{bi("좋아요 많은 순", "Most liked")}</option>
             <option value="comments">{bi("댓글 많은 순", "Most comments")}</option>
           </select>
-          <p role="status" aria-atomic="true">
+          <p role="status" aria-atomic="true" className="tabular-nums">
             <span className="sr-only">{bi("표시된 작품", "Works shown")}</span>
             {visible.length} / {works.length}
           </p>
@@ -190,7 +210,12 @@ function PublishedWorks({ works }: { works: readonly WorkSummary[] }) {
         {primaryWorks.map((work) => <PostCard key={work.id} work={work} />)}
       </div>
       {extraWorks.length > 0 ? (
-        <details className="group mt-4 border-y border-line bg-transparent" data-account-more-works="true">
+        <details
+          className="group/account-more-works mt-4 border-y border-line bg-transparent"
+          data-account-more-works="true"
+          open={moreWorksOpen}
+          onToggle={(event) => setMoreWorksOpen(event.currentTarget.open)}
+        >
           <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 py-2.5 text-sm font-semibold text-fg [&::-webkit-details-marker]:hidden focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent [word-break:keep-all]">
             <span className="inline-flex items-center gap-2">
               <span>{bi("나머지 공개 작품 보기", "Show remaining published works")}</span>
@@ -198,7 +223,11 @@ function PublishedWorks({ works }: { works: readonly WorkSummary[] }) {
                 {bi(`${extraWorks.length}편`, `${extraWorks.length}`)}
               </span>
             </span>
-            <ChevronDown size={16} aria-hidden="true" className="shrink-0 text-fg-2 transition-transform duration-150 group-open:rotate-180 motion-reduce:transition-none" />
+            <ChevronDown
+              size={16}
+              aria-hidden="true"
+              className="shrink-0 text-fg-2 transition-transform duration-150 group-open/account-more-works:rotate-180 motion-reduce:transition-none"
+            />
           </summary>
           <div className="pb-4 pt-2">
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
@@ -209,8 +238,8 @@ function PublishedWorks({ works }: { works: readonly WorkSummary[] }) {
       ) : null}
       {!visible.length && (
         <div className="account-empty">
-          <p>{bi("조건에 맞는 작품이 없어요.", "No works match your search.")}</p>
-          <button type="button" onClick={clear}>{bi("모든 작품 보기", "Show all works")}</button>
+          <p className="[word-break:keep-all]">{bi("조건에 맞는 작품이 없어요.", "No works match your search.")}</p>
+          <button type="button" className="min-h-11 [word-break:keep-all]" onClick={clear}>{bi("모든 작품 보기", "Show all works")}</button>
         </div>
       )}
     </>
@@ -219,6 +248,10 @@ function PublishedWorks({ works }: { works: readonly WorkSummary[] }) {
 
 export function PostsTab({ userId }: { userId: string }) {
   const t = useT();
+  const tRef = useRef(t);
+  useEffect(() => {
+    tRef.current = t;
+  }, [t]);
   const [works, setWorks] = useState<WorkSummary[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -235,7 +268,7 @@ export function PostsTab({ userId }: { userId: string }) {
       })
       .catch((err: unknown) => {
         if (!alive || controller.signal.aborted) return;
-        setError(err instanceof Error ? err.message : t("account.posts.errorTitle"));
+        setError(err instanceof Error ? err.message : tRef.current("account.posts.errorTitle"));
         setWorks([]);
       })
       .finally(() => {
@@ -245,7 +278,7 @@ export function PostsTab({ userId }: { userId: string }) {
       alive = false;
       controller.abort();
     };
-  }, [userId, reloadKey, t]);
+  }, [userId, reloadKey]);
 
   if (error) {
     return (
@@ -281,7 +314,7 @@ export function PostsTab({ userId }: { userId: string }) {
         <p className="mt-1 text-xs text-fg-3 [word-break:keep-all]">{t("account.posts.emptyMessage")}</p>
         <Link
           href="/studio"
-          className={buttonClass({ size: "sm", variant: "outline", className: "mt-4 min-h-11 gap-1.5" })}
+          className={buttonClass({ size: "sm", variant: "outline", className: "mt-4 min-h-11 gap-1.5 [word-break:keep-all]" })}
         >
           <PenLine size={14} aria-hidden="true" />
           {t("account.posts.cta")}
@@ -305,11 +338,11 @@ function StatCard({
   return (
     <div className="account-stat flex items-center gap-3">
       <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-accent-soft text-accent">
-        <Icon size={18} />
+        <Icon size={18} aria-hidden="true" />
       </span>
       <div className="min-w-0">
-        <p className="text-2xl font-bold leading-none text-fg numeral">{value}</p>
-        <p className="mt-1 text-xs text-fg-3">{label}</p>
+        <p className="numeral text-2xl font-bold leading-none tabular-nums text-fg">{value}</p>
+        <p className="mt-1 text-xs text-fg-3 [word-break:keep-all]">{label}</p>
       </div>
     </div>
   );
@@ -318,9 +351,15 @@ function StatCard({
 export function ActivityTab() {
   const t = useT();
   const hydrated = useHydrated();
+  const { isExpert } = useStudioUiExperienceLevel();
+  const [detailsOpen, setDetailsOpen] = useState(isExpert);
   const reviews = useApp((s) => s.reviews);
   const reads = useApp((s) => s.reads);
   const collections = useApp((s) => s.collections);
+
+  useEffect(() => {
+    setDetailsOpen(isExpert);
+  }, [isExpert]);
 
   if (!hydrated) {
     return (
@@ -358,7 +397,7 @@ export function ActivityTab() {
         <p className="mt-1 text-xs text-fg-3 [word-break:keep-all]">{t("account.activity.emptyMessage")}</p>
         <Link
           href="/ranking"
-          className={buttonClass({ size: "sm", variant: "outline", className: "mt-4 min-h-11 gap-1.5" })}
+          className={buttonClass({ size: "sm", variant: "outline", className: "mt-4 min-h-11 gap-1.5 [word-break:keep-all]" })}
         >
           {t("account.activity.viewTitlesCta")}
         </Link>
@@ -374,7 +413,12 @@ export function ActivityTab() {
         <StatCard icon={Star} label={t("account.activity.stat.reviews")} value={reviewCount} />
       </div>
 
-      <details className="group border-y border-line bg-transparent" data-account-activity-details="true">
+      <details
+        className="group/account-activity-details border-y border-line bg-transparent"
+        data-account-activity-details="true"
+        open={detailsOpen}
+        onToggle={(event) => setDetailsOpen(event.currentTarget.open)}
+      >
         <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 py-2.5 text-sm font-semibold text-fg [&::-webkit-details-marker]:hidden focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent [word-break:keep-all]">
           <span className="inline-flex items-center gap-2">
             <span>{bi("세부 활동 · 최근 리뷰 보기", "Detailed stats & recent reviews")}</span>
@@ -382,7 +426,11 @@ export function ActivityTab() {
               {bi(`관심 ${wantCount} · 컬렉션 ${collectionCount}`, `Want ${wantCount} · Lists ${collectionCount}`)}
             </span>
           </span>
-          <ChevronDown size={16} aria-hidden="true" className="shrink-0 text-fg-2 transition-transform duration-150 group-open:rotate-180 motion-reduce:transition-none" />
+          <ChevronDown
+            size={16}
+            aria-hidden="true"
+            className="shrink-0 text-fg-2 transition-transform duration-150 group-open/account-activity-details:rotate-180 motion-reduce:transition-none"
+          />
         </summary>
         <div className="space-y-5 border-t border-line/60 py-4">
           <div className="grid grid-cols-2 gap-3">
@@ -392,7 +440,7 @@ export function ActivityTab() {
 
           {recentReviews.length > 0 && (
             <section>
-              <h2 className="mb-3 text-sm font-bold uppercase tracking-wide text-fg-3">
+              <h2 className="mb-3 text-sm font-bold uppercase tracking-wide text-fg-3 [word-break:keep-all]">
                 {t("account.activity.recentReviewsTitle")}
               </h2>
               <ul className="space-y-2">
@@ -461,11 +509,11 @@ export function ProfilePreview({
       className="account-preview-card"
     >
       <div className="flex items-center justify-between gap-2 border-b border-line/60 px-4 py-3">
-        <h2 id="profile-preview-title" tabIndex={-1} className="text-sm font-semibold text-fg">
+        <h2 id="profile-preview-title" tabIndex={-1} className="text-sm font-semibold text-fg [word-break:keep-all]">
           {bi("공개 프로필 미리보기", "Public profile preview")}
         </h2>
         {dirty ? (
-          <span className="inline-flex items-center rounded-full border border-warn/40 bg-warn/10 px-2.5 py-1 text-xs font-bold text-warn">
+          <span className="inline-flex items-center rounded-full border border-warn/40 bg-warn/10 px-2.5 py-1 text-xs font-bold text-warn [word-break:keep-all]">
             {bi("저장 전", "Unsaved changes")}
           </span>
         ) : null}
@@ -476,17 +524,17 @@ export function ProfilePreview({
             <img
               src={image}
               alt=""
-              className="size-12 shrink-0 rounded-full border border-line object-cover"
+              className={`size-12 shrink-0 rounded-full object-cover ${INSET_MEDIA_OUTLINE}`}
             />
           ) : (
             <span
               aria-hidden
-              className="grid size-12 shrink-0 place-items-center rounded-full bg-accent-soft text-lg font-bold text-accent"
+              className={`grid size-12 shrink-0 place-items-center rounded-full bg-accent-soft text-lg font-bold text-accent ${INSET_MEDIA_OUTLINE}`}
             >
               {fallbackInitial}
             </span>
           )}
-          <div className="min-w-0 flex-1">
+          <div className="min-w-0 flex-1 [word-break:keep-all]">
             <p className="text-sm font-bold text-fg">
               {name.trim() || bi("이름을 입력해 주세요", "Enter a display name")}
             </p>
@@ -497,19 +545,19 @@ export function ProfilePreview({
         </div>
         {creatorRoleProfile.roleVisibility && primaryRole ? (
           <div className="mt-3 flex flex-wrap gap-1.5">
-            <span className="inline-flex min-h-7 items-center rounded-full border border-accent/35 bg-accent-soft px-2.5 text-xs font-bold text-accent">
+            <span className="inline-flex min-h-7 items-center rounded-full border border-accent/35 bg-accent-soft px-2.5 text-xs font-bold text-accent [word-break:keep-all]">
               {creatorText(primaryRole.label, locale)}
             </span>
           </div>
         ) : (
-          <p className="mt-3 text-xs leading-5 text-fg-3">
+          <p className="mt-3 text-xs leading-5 text-fg-3 [word-break:keep-all]">
             {bi(
               "직무 정보는 공개 프로필에 표시되지 않아요.",
               "Role information is hidden from the public profile.",
             )}
           </p>
         )}
-        <p className="mt-3 text-xs leading-5 text-fg-3">
+        <p className="mt-3 text-xs leading-5 text-fg-3 [word-break:keep-all]">
           {bi(
             "다른 사용자에게는 이렇게 보여요. 저장하기 전에는 반영되지 않아요.",
             "This is how other users see you. Changes apply after saving.",
@@ -518,7 +566,7 @@ export function ProfilePreview({
         {userId ? (
           <Link
             href={`/u/${encodeURIComponent(userId)}`}
-            className="mt-3 inline-flex min-h-11 items-center justify-center rounded-xl border border-line px-4 text-sm font-semibold text-fg-2 transition-colors hover:bg-raised hover:text-fg"
+            className="mt-3 inline-flex min-h-11 items-center justify-center rounded-xl border border-line px-4 text-sm font-semibold text-fg-2 transition-colors hover:bg-raised hover:text-fg motion-reduce:transition-none [word-break:keep-all]"
           >
             {bi("공개 프로필 열기", "View public profile")}
           </Link>
@@ -611,19 +659,19 @@ export function DeleteAccountDialog({
             type="button"
             onClick={onCancel}
             aria-label={t("settings.data.cancel")}
-            className="grid size-11 shrink-0 place-items-center rounded-xl text-fg-3 transition-colors hover:bg-raised hover:text-fg"
+            className="grid min-h-11 min-w-11 size-11 shrink-0 place-items-center rounded-xl text-fg-3 transition-colors hover:bg-raised hover:text-fg motion-reduce:transition-none"
           >
             <X size={18} aria-hidden />
           </button>
         </div>
-        <h2 id="delete-account-title" className="mt-4 text-lg font-bold text-fg">
+        <h2 id="delete-account-title" className="mt-4 text-lg font-bold text-fg [word-break:keep-all]">
           {t("account.profile.deleteTitle")}
         </h2>
-        <p id="delete-account-desc" className="mt-2 text-sm leading-6 text-fg-2">
+        <p id="delete-account-desc" className="mt-2 text-sm leading-6 text-fg-2 [word-break:keep-all]">
           {t("account.profile.confirmDelete")}
         </p>
-        <p className="mt-2 text-sm leading-6 text-fg-2">{t("account.profile.deleteDesc")}</p>
-        <p className="mt-3 rounded-xl border border-bad/30 bg-bad/5 px-3.5 py-2.5 text-xs font-semibold leading-5 text-bad">
+        <p className="mt-2 text-sm leading-6 text-fg-2 [word-break:keep-all]">{t("account.profile.deleteDesc")}</p>
+        <p className="mt-3 rounded-xl border border-bad/30 bg-bad/5 px-3.5 py-2.5 text-xs font-semibold leading-5 text-bad [word-break:keep-all]">
           {bi("탈퇴 후에는 계정을 복구할 수 없어요.", "You cannot recover your account after deletion.")}
         </p>
         <div className="mt-5 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
@@ -632,7 +680,7 @@ export function DeleteAccountDialog({
             type="button"
             onClick={onCancel}
             disabled={deleting}
-            className="inline-flex min-h-11 items-center justify-center rounded-xl border border-line px-4 text-sm font-semibold text-fg-2 transition-colors hover:bg-raised disabled:opacity-50"
+            className="inline-flex min-h-11 items-center justify-center rounded-xl border border-line px-4 text-sm font-semibold text-fg-2 transition-colors hover:bg-raised disabled:opacity-50 motion-reduce:transition-none [word-break:keep-all]"
           >
             {t("settings.data.cancel")}
           </button>
@@ -640,9 +688,9 @@ export function DeleteAccountDialog({
             type="button"
             onClick={onConfirm}
             disabled={deleting}
-            className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl bg-bad px-4 text-sm font-semibold text-on-accent transition-opacity hover:opacity-90 disabled:opacity-50"
+            className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl bg-bad px-4 text-sm font-semibold text-on-accent transition-opacity hover:opacity-90 disabled:opacity-50 motion-reduce:transition-none [word-break:keep-all]"
           >
-            {deleting ? <Loader2 size={16} className="animate-spin" aria-hidden /> : <Trash2 size={16} aria-hidden />}
+            {deleting ? <Loader2 size={16} className="animate-spin motion-reduce:animate-none" aria-hidden /> : <Trash2 size={16} aria-hidden />}
             {deleting ? t("account.profile.deleting") : t("account.profile.deleteTitle")}
           </button>
         </div>

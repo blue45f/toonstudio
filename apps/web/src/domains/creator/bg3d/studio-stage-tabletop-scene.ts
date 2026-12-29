@@ -6,6 +6,7 @@ import { resolveStageCameraSubjects } from "./studio-stage-dialogue-pair";
 import { stageSelectionIssue } from "./studio-stage-selection";
 import { createStageModelResolver } from "./studio-stage-model-identity";
 import { tableFrame, tabletopView } from "./studio-stage-tabletop-frame";
+import { readStudioStageFramingBatchBounds } from "./studio-stage-instanced-framing";
 import { findTabletopSpot, stageTabletop, tabletopChoices, type StageTabletop, type TabletopObstacle } from "./studio-stage-tabletop";
 import type { StudioUnifiedStageHostLike } from "./studio-unified-stage-inspector-types";
 
@@ -92,8 +93,17 @@ function occupiedAreas(h: StageTabletopHost, target: Object3D, surface: StageTab
   for (const model of sceneModels(h)) {
     if (model.visible === false || h.effectivelyVisibleLayerIds?.has(model.id) === false) continue;
     const object = h.primitiveObjectsRef?.current.get(model.id);
-    if (!object || h.readyCloneIds?.has(model.id) === false) return null;
-    if (object !== target) visit(object, identify(model).kind === "environment");
+    if (h.readyCloneIds?.has(model.id) === false) return null;
+    const environment = identify(model).kind === "environment";
+    if (!object) {
+      // 개별 복제본이 없는 반복 소품도 실제 렌더 경계를 상판 좌표로 옮겨 장애물에 포함한다.
+      if (environment) return null;
+      const bounds = readStudioStageFramingBatchBounds(h.primitiveObjectsRef, model, project);
+      if (!bounds || ![...bounds.min, ...bounds.max].every(Number.isFinite)) return null;
+      box.set(new Vector3(...bounds.min), new Vector3(...bounds.max));
+      if (box.isEmpty()) return null;
+      if (box.intersectsBox(space)) occupied.push([box.min.x, box.max.x, box.min.z, box.max.z]);
+    } else if (object !== target) visit(object, environment);
   }
   for (const primitive of h.primitives ?? []) {
     if (h.effectivelyVisibleLayerIds?.has(primitive.id) === false) continue;

@@ -10,6 +10,7 @@ import { STAGE_SEARCH_PROPS } from "./studio-stage-prop-search";
 import { findStageCompanion } from "./studio-stage-character-props";
 import { hasStagePlacement, resolveStageCameraSubjects, type StudioStageModel } from "./studio-stage-dialogue-pair";
 import { stageScreenRight, stageTowardCamera } from "./studio-stage-floor-axis";
+import { readStudioStageFramingBatchBounds } from "./studio-stage-instanced-framing";
 import { stageActorTransformCurrent, stageBodySeat, stageFootHeight, stageModelTransformCurrent } from "./studio-stage-floor-contact";
 import { stageFloorPropBodyBounds } from "./studio-stage-floor-prop-clearance";
 import { readStageFloorSurface, readStageSoleOffsets, stageSurfaceRise } from "./studio-stage-floor-surface";
@@ -83,6 +84,7 @@ function readScene(h: Host) {
   const people = new Set(cast.map(actor => actor.model?.id));
   const scenery = new Map<string, Object3D>();
   const props: Object3D[] = [];
+  const batchedProps: Box3[] = [];
   const key: unknown[] = [h.cutWorkId, h.cutDocumentKey, h.sharedStageSessionScopeKey,
     h.placementTokenSequenceRef?.current, h.placementSessionRef?.current?.phase,
     [...(selected ?? [])].sort(), h.selectedCustomModel?.id, h.effectiveSelectedSharedCharacterElementId, h.effectiveSelectedSharedCharacter?.elementId,
@@ -94,8 +96,20 @@ function readScene(h: Host) {
     if (!model.id.trim() || model.position?.some(value => !Number.isFinite(value))) return null;
     const root = h.primitiveObjectsRef?.current.get(model.id);
     if (model.modelId && (h.failedCloneIds?.has(model.id) || h.readyCloneIds?.has(model.id) === false)) return null;
-    if ((!root && !people.has(model.id)) || (root && (!root.visible || (model.modelId && !model.parentId
-      && !stageModelTransformCurrent(model, root))))) return null;
+    if (!root && !people.has(model.id)) {
+      // 반복된 일반 소품은 개별 복제본 없이도 실제 화면의 검증된 인스턴스 경계를 쓸 수 있다.
+      // 방·바닥은 충돌 삼각형과 지지면이 필요하므로 경계 상자만으로 대신하지 않는다.
+      if (!model.modelId || isStageSupportModel(h, model) || identify(model).kind === "environment") return null;
+      const bounds = readStudioStageFramingBatchBounds(h.primitiveObjectsRef, model);
+      if (!bounds || ![...bounds.min, ...bounds.max].every(Number.isFinite)) return null;
+      const occupied = new Box3(new Vector3(...bounds.min), new Vector3(...bounds.max));
+      if (occupied.isEmpty()) return null;
+      batchedProps.push(occupied);
+      key.push([model.id, model.modelId, model.parentId, model.locked, model.position, model.rotation, model.scale, "batch", bounds]);
+      continue;
+    }
+    if (root && (!root.visible || (model.modelId && !model.parentId
+      && !stageModelTransformCurrent(model, root)))) return null;
     root?.updateWorldMatrix(true, false);
     key.push([model.id, model.modelId, model.parentId, model.locked, model.position, model.rotation,
       model.scale, root?.uuid, root?.matrixWorld.elements]);
@@ -105,7 +119,7 @@ function readScene(h: Host) {
   }
   const stamp = JSON.stringify(key);
   const isCurrent = (): boolean => h.physicsRuntimeSourceRef?.current === live && readScene(h)?.key === stamp;
-  return { key: stamp, isCurrent, actors, lead, scenery, props };
+  return { key: stamp, isCurrent, actors, lead, scenery, props, batchedProps };
 }
 
 type Site = { point: Vector3; box: Box3; ray: Ray; distance: number; blocked: boolean };
@@ -174,9 +188,9 @@ function findFloorPlacement(
   h: Host, scene: NonNullable<ReturnType<typeof readScene>>, radiusMeters: number, heightMeters: number, furniture = false, lift = 0,
 ) {
   if (![radiusMeters, heightMeters].every(value => Number.isFinite(value) && value > 0)) return null;
-  const { actors, lead, props, scenery } = scene;
-  if (!lead && !props.length && !scenery.size) return undefined;
-  const occupied = props.map(root => new Box3().setFromObject(root));
+  const { actors, lead, props, scenery, batchedProps } = scene;
+  if (!lead && !props.length && !batchedProps.length && !scenery.size) return undefined;
+  const occupied = [...props.map(root => new Box3().setFromObject(root)), ...batchedProps];
   if (occupied.some(box => box.isEmpty())) return null;
   const bodyBounds = (body?: Object3D) => furniture && body ? stageFloorPropBodyBounds(body) : [];
   let leadBounds: Box3[] = [];

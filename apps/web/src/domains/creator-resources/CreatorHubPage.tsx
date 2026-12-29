@@ -52,6 +52,7 @@ import {
   useBilingual,
   useBilingualI18nRevision,
 } from "@/shared/lib/i18n-bilingual-copy";
+import { useStudioUiExperienceLevel } from "@/shared/lib/studio-ui-experience-level";
 
 import type { CreatorResource } from "@/shared/lib/creator-resources";
 
@@ -103,7 +104,12 @@ export function CreatorHubPage({ refineMaterialSentence }: CreatorHubPageProps =
   const isKo = lang.startsWith("ko");
   const navigate = useNavigate();
   const { hash, search } = useLocation();
+  const { level: experienceLevel, isExpert } = useStudioUiExperienceLevel();
   const sourceToolsRef = useRef<HTMLDetailsElement>(null);
+  const [sourceToolsOpen, setSourceToolsOpen] = useState(isExpert);
+  useEffect(() => {
+    if (!hash) setSourceToolsOpen(isExpert);
+  }, [isExpert, hash]);
   // Router의 pushState는 네이티브 fragment 공개를 수행하지 않으므로 이 안내 안의 앵커만 연다.
   useEffect(() => {
     if (!hash) return;
@@ -113,6 +119,7 @@ export function CreatorHubPage({ refineMaterialSentence }: CreatorHubPageProps =
     const tools = sourceToolsRef.current;
     if (!target || !tools?.contains(target)) return;
     tools.open = true;
+    setSourceToolsOpen(true);
     target.scrollIntoView?.({ block: "start", behavior: "auto" });
   }, [hash]);
   const {
@@ -225,72 +232,7 @@ export function CreatorHubPage({ refineMaterialSentence }: CreatorHubPageProps =
   >
     <LocalSaveNotice error={error} writable={writable} saving={saving} />
 
-    <AtelierPageVisualHero
-      testId="research-hub-atelier-hero"
-      imageSrc={RESEARCH_HUB_HERO.src}
-      imageAlt={bt(RESEARCH_HUB_HERO.altKo, RESEARCH_HUB_HERO.altEn)}
-      eyebrow={bt(RESEARCH_HUB_HERO.eyebrowKo, RESEARCH_HUB_HERO.eyebrowEn)}
-      title={bt(RESEARCH_HUB_HERO.titleKo, RESEARCH_HUB_HERO.titleEn)}
-      subtitle={bt(RESEARCH_HUB_HERO.subtitleKo, RESEARCH_HUB_HERO.subtitleEn)}
-      chips={RESEARCH_HUB_HERO.chips.map((chip) => ({
-        label: bt(chip.labelKo, chip.labelEn),
-        value: bt(chip.valueKo, chip.valueEn),
-      }))}
-      disclosureLabel={bt("리서치 데스크 오디오 브리핑 · 활용 안내", "Research desk audio briefing & guide")}
-      disclosureCount={1}
-    >
-      <p className="m-0">
-        {bt(
-          "장면 검색, 초점 고정, 판단 노트, 출처 보드를 브라우저 로컬 영역에서 이어 작업하고 마크다운 브리프로 내보낼 수 있어요.",
-          "Work across scene search, pinned focus, judgement notes, and source boards locally, then export a Markdown brief.",
-        )}
-      </p>
-      {ECOSYSTEM_AUDIO_GUIDE ? (
-        <div className="grid gap-2.5 rounded-xl border border-line bg-card p-3">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex min-w-0 items-center gap-2">
-              <Headphones size={15} className="shrink-0 text-accent" aria-hidden="true" />
-              <span className="text-xs font-semibold text-fg [word-break:keep-all]">
-                {bt(ECOSYSTEM_AUDIO_GUIDE.titleKo, ECOSYSTEM_AUDIO_GUIDE.titleEn)}
-              </span>
-              <span className="rounded-full border border-line bg-panel px-2 py-0.5 text-xs font-medium text-accent">
-                {bt(ECOSYSTEM_AUDIO_GUIDE.badgeKo, ECOSYSTEM_AUDIO_GUIDE.badgeEn)}
-              </span>
-            </div>
-            <button
-              type="button"
-              data-testid="research-hub-audio-toggle"
-              aria-pressed={heroAudioOpen}
-              onClick={() => setHeroAudioOpen((prev) => !prev)}
-              className={`${HERO_AUDIO_BTN} ${heroAudioOpen ? "border-accent bg-accent text-on-accent" : "border-line bg-panel text-fg hover:border-accent hover:bg-accent-soft hover:text-accent"}`}
-            >
-              {heroAudioOpen ? <X size={13} aria-hidden="true" /> : <Play size={13} aria-hidden="true" />}
-              <span>{heroAudioOpen ? bt("오디오 닫기", "Close audio") : bt("오디오 브리핑 듣기", "Listen to briefing")}</span>
-            </button>
-          </div>
-          {heroAudioOpen ? (
-            <audio
-              data-testid="research-hub-guide-audio"
-              controls
-              preload="none"
-              src={ECOSYSTEM_AUDIO_GUIDE.src}
-              aria-label={bt(ECOSYSTEM_AUDIO_GUIDE.titleKo, ECOSYSTEM_AUDIO_GUIDE.titleEn)}
-              className="w-full"
-            >
-              <track
-                kind="captions"
-                src={ECOSYSTEM_AUDIO_GUIDE.captionsSrc}
-                srcLang="ko"
-                label={bt("한국어 자막", "Korean captions")}
-                default
-              />
-            </audio>
-          ) : null}
-        </div>
-      ) : null}
-    </AtelierPageVisualHero>
-
-    <section id="research-workspace" data-spectrum-domain="3d" className="scroll-mt-24 space-y-5" aria-labelledby="research-workspace-title">
+    <section id="research-workspace" data-spectrum-domain="3d" data-ui-experience={experienceLevel} className="scroll-mt-24 space-y-5" aria-labelledby="research-workspace-title">
       <h2 id="research-workspace-title" className="sr-only">{bt("내 리서치 작업공간", "My research workspace")}</h2>
       <ResearchAreaMenu areas={deskAreas} value={activeTab} onChange={selectTab} label={bt("리서치 데스크 작업 영역", "Research desk workspace")} idPrefix={TAB_PREFIX} />
       <SiteTabPanel idPrefix={TAB_PREFIX} id="materials" active={activeTab === "materials"} mounted={isMounted("materials")}>
@@ -326,7 +268,7 @@ export function CreatorHubPage({ refineMaterialSentence }: CreatorHubPageProps =
             <div data-ink-stagger="panel" className="grid grid-cols-1 sm:grid-cols-3 gap-3">{recentItems.map((item) => {
               const freshness = sourceFreshness(item);
               return <article key={item.id} className="ink-frame min-w-0 overflow-hidden rounded-xl border border-line bg-panel">
-                {item.imageUrl && <div className="ink-cover ink-sheen aspect-[4/3] overflow-hidden border-b border-line bg-card"><img src={item.imageUrl} alt="" width={480} height={360} loading="lazy" decoding="async" referrerPolicy="no-referrer" className="h-full w-full object-cover" /></div>}
+                {item.imageUrl && <div className="ink-cover ink-sheen aspect-[4/3] overflow-hidden bg-card outline-1 -outline-offset-1 outline-black/10 dark:outline-white/10 [[data-theme=light]_&]:outline-black/10 [[data-theme=dark]_&]:outline-white/10 [[data-design-theme=contrast]_&]:outline-line-strong forced-colors:outline-[CanvasText]"><img src={item.imageUrl} alt="" width={480} height={360} loading="lazy" decoding="async" referrerPolicy="no-referrer" className="h-full w-full object-cover" /></div>}
                 <div className="p-3"><p className="truncate text-xs text-accent">{tx(resourceLicenseLabel(item.license))}</p><h4 className="mt-1 line-clamp-2 break-words text-sm font-semibold">{item.title}</h4><p className={`mt-1 text-xs ${freshness.needsReview ? "font-medium text-fg" : "text-fg-2"}`}>{tx(freshness.label)}</p><a className="mt-1 inline-flex min-h-11 items-center text-xs font-medium text-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent" href={item.sourceUrl} target="_blank" rel="noopener noreferrer">{tx("원문 다시 보기 ↗")}</a></div>
               </article>;
             })}</div>
@@ -334,10 +276,10 @@ export function CreatorHubPage({ refineMaterialSentence }: CreatorHubPageProps =
         </>}
         {briefIsEmpty && !checksAsked ? null : (
           <div className="space-y-3">
-            <details className="group border-t border-line pt-1" open={checksOpen} onToggle={(event: SyntheticEvent<HTMLDetailsElement>) => setChecksOpen(event.currentTarget.open)}>
+            <details className="group/research-checks border-t border-line pt-1" open={checksOpen} onToggle={(event: SyntheticEvent<HTMLDetailsElement>) => setChecksOpen(event.currentTarget.open)}>
               <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 py-2 text-sm font-medium text-fg-2 [word-break:keep-all] hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent [&::-webkit-details-marker]:hidden">
                 {bt("출처 점검", "Source checks")}
-                <ChevronDown size={17} aria-hidden="true" className="shrink-0 text-fg-3 transition-transform motion-reduce:transition-none group-open:rotate-180" />
+                <ChevronDown size={17} aria-hidden="true" className="shrink-0 text-fg-3 transition-transform duration-150 group-open/research-checks:rotate-180 motion-reduce:transition-none" />
               </summary>
               <div className="space-y-6 pt-3 pb-4">
                 {briefIsEmpty ? null : <SurfaceTelemetryAudioHud
@@ -376,10 +318,10 @@ export function CreatorHubPage({ refineMaterialSentence }: CreatorHubPageProps =
                 </section>
               </div>
             </details>
-            <details className="group border-t border-line pt-1" onToggle={(event: SyntheticEvent<HTMLDetailsElement>) => setProviderStatusOpen(event.currentTarget.open)}>
+            <details className="group/research-providers border-t border-line pt-1" onToggle={(event: SyntheticEvent<HTMLDetailsElement>) => setProviderStatusOpen(event.currentTarget.open)}>
               <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 py-2 text-sm font-medium text-fg-2 [word-break:keep-all] hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent [&::-webkit-details-marker]:hidden">
                 <span>{tx("데이터 제공처 연결 상태와 한계 확인")}</span>
-                <ChevronDown size={17} aria-hidden="true" className="shrink-0 text-fg-3 transition-transform motion-reduce:transition-none group-open:rotate-180" />
+                <ChevronDown size={17} aria-hidden="true" className="shrink-0 text-fg-3 transition-transform duration-150 group-open/research-providers:rotate-180 motion-reduce:transition-none" />
               </summary>
               <div className="pt-2 pb-4">
                 <p className="text-sm leading-6 text-fg-2 [word-break:keep-all]">{tx("검색 전에 인증키 설정 여부를 확인할 수 있어요. 실제 연결 성공·이용권한·잔여 쿼터는 각 검색 결과와 원문에서 판단해야 해요.")}</p>
@@ -432,9 +374,12 @@ export function CreatorHubPage({ refineMaterialSentence }: CreatorHubPageProps =
             <button type="button" className={RESOURCE_BUTTON} disabled={!workspace.saved.length} onClick={() => downloadText("toonstudio-sources.md", attributionMarkdown(workspace.saved))}>{tx("출처 목록 내보내기")}</button>
             <button type="button" className={RESOURCE_BUTTON} onClick={() => downloadText("toonstudio-creator-board.json", JSON.stringify(workspace, null, 2), "application/json")}>{tx("자료·기획서 백업")}</button>
           </div>
-          <details className="rounded-xl border border-line bg-panel p-4">
-            <summary className="flex min-h-11 cursor-pointer items-center text-sm font-medium [word-break:keep-all] focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent">{tx("백업 가져오기 · 합치기 또는 완전 대체")}</summary>
-            <div className="mt-4 space-y-4 border-t border-line pt-4">
+          <details className="group/research-backup border-t border-line pt-2">
+            <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 py-2 text-sm font-medium text-fg-2 [word-break:keep-all] hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent [&::-webkit-details-marker]:hidden">
+              <span>{tx("백업 가져오기 · 합치기 또는 완전 대체")}</span>
+              <ChevronDown size={17} aria-hidden="true" className="shrink-0 text-fg-3 transition-transform duration-150 motion-reduce:transition-none group-open/research-backup:rotate-180" />
+            </summary>
+            <div className="space-y-4 pt-3 pb-2">
               <p className="text-sm leading-6 text-fg-2 [word-break:keep-all]">{tx("기본값은 현재 자료와 작성한 기획을 유지하는 안전한 합치기예요. 완전 대체는 확인 후에만 실행돼요.")}</p>
               <label htmlFor="creator-board-replace" className="flex min-h-11 cursor-pointer items-center gap-3 text-sm [word-break:keep-all]">
                 <input id="creator-board-replace" type="checkbox" disabled={!ready || !writable || restoring || saving} className="size-4 shrink-0 rounded border-line accent-accent focus:ring-accent" checked={restoreMode === "replace"} onChange={(event: ChangeEvent<HTMLInputElement>) => setRestoreMode(event.target.checked ? "replace" : "merge")} />
@@ -454,10 +399,81 @@ export function CreatorHubPage({ refineMaterialSentence }: CreatorHubPageProps =
       </SiteTabPanel>
     </section>
 
-    <details className="group border-t border-line pt-2" data-research-tools-disclosure="true" ref={sourceToolsRef}>
+    <AtelierPageVisualHero
+      testId="research-hub-atelier-hero"
+      imageSrc={RESEARCH_HUB_HERO.src}
+      imageAlt={bt(RESEARCH_HUB_HERO.altKo, RESEARCH_HUB_HERO.altEn)}
+      eyebrow={bt(RESEARCH_HUB_HERO.eyebrowKo, RESEARCH_HUB_HERO.eyebrowEn)}
+      title={bt(RESEARCH_HUB_HERO.titleKo, RESEARCH_HUB_HERO.titleEn)}
+      subtitle={bt(RESEARCH_HUB_HERO.subtitleKo, RESEARCH_HUB_HERO.subtitleEn)}
+      chips={RESEARCH_HUB_HERO.chips.map((chip) => ({
+        label: bt(chip.labelKo, chip.labelEn),
+        value: bt(chip.valueKo, chip.valueEn),
+      }))}
+      disclosureLabel={bt("리서치 데스크 오디오 브리핑 · 활용 안내", "Research desk audio briefing & guide")}
+      disclosureCount={1}
+    >
+      <p className="m-0">
+        {bt(
+          "장면 검색, 초점 고정, 판단 노트, 출처 보드를 브라우저 로컬 영역에서 이어 작업하고 마크다운 브리프로 내보낼 수 있어요.",
+          "Work across scene search, pinned focus, judgement notes, and source boards locally, then export a Markdown brief.",
+        )}
+      </p>
+      {ECOSYSTEM_AUDIO_GUIDE ? (
+        <div className="grid gap-2.5 border-t border-line pt-2.5">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex min-w-0 items-center gap-2">
+              <Headphones size={15} className="shrink-0 text-accent" aria-hidden="true" />
+              <span className="text-xs font-semibold text-fg [word-break:keep-all]">
+                {bt(ECOSYSTEM_AUDIO_GUIDE.titleKo, ECOSYSTEM_AUDIO_GUIDE.titleEn)}
+              </span>
+              <span className="rounded-full bg-panel px-2 py-0.5 text-xs font-medium text-accent">
+                {bt(ECOSYSTEM_AUDIO_GUIDE.badgeKo, ECOSYSTEM_AUDIO_GUIDE.badgeEn)}
+              </span>
+            </div>
+            <button
+              type="button"
+              data-testid="research-hub-audio-toggle"
+              aria-pressed={heroAudioOpen}
+              onClick={() => setHeroAudioOpen((prev) => !prev)}
+              className={`${HERO_AUDIO_BTN} ${heroAudioOpen ? "border-accent/60 bg-accent-soft text-accent" : "border-line bg-panel text-fg hover:border-accent hover:bg-accent-soft hover:text-accent"}`}
+            >
+              {heroAudioOpen ? <X size={13} aria-hidden="true" /> : <Play size={13} aria-hidden="true" />}
+              <span>{heroAudioOpen ? bt("오디오 닫기", "Close audio") : bt("오디오 브리핑 듣기", "Listen to briefing")}</span>
+            </button>
+          </div>
+          {heroAudioOpen ? (
+            <audio
+              data-testid="research-hub-guide-audio"
+              controls
+              preload="none"
+              src={ECOSYSTEM_AUDIO_GUIDE.src}
+              aria-label={bt(ECOSYSTEM_AUDIO_GUIDE.titleKo, ECOSYSTEM_AUDIO_GUIDE.titleEn)}
+              className="w-full"
+            >
+              <track
+                kind="captions"
+                src={ECOSYSTEM_AUDIO_GUIDE.captionsSrc}
+                srcLang="ko"
+                label={bt("한국어 자막", "Korean captions")}
+                default
+              />
+            </audio>
+          ) : null}
+        </div>
+      ) : null}
+    </AtelierPageVisualHero>
+
+    <details
+      className="group/research-tools border-t border-line pt-2"
+      data-research-tools-disclosure="true"
+      ref={sourceToolsRef}
+      open={sourceToolsOpen}
+      onToggle={(event: SyntheticEvent<HTMLDetailsElement>) => setSourceToolsOpen(event.currentTarget.open)}
+    >
       <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 py-2 text-sm font-medium text-fg-2 [word-break:keep-all] hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent [&::-webkit-details-marker]:hidden">
         {bt("자료 도구", "Source tools")}
-        <ChevronDown size={17} aria-hidden="true" className="shrink-0 text-fg-3 transition-transform motion-reduce:transition-none motion-safe:transition-transform group-open:rotate-180" />
+        <ChevronDown size={17} aria-hidden="true" className="shrink-0 text-fg-3 transition-transform duration-150 group-open/research-tools:rotate-180 motion-reduce:transition-none" />
       </summary>
       <div className="space-y-8 pt-4 pb-2">
         <section

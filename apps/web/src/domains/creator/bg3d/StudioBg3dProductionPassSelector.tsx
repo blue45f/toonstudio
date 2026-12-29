@@ -63,6 +63,7 @@ export function StudioBg3dProductionPassSelector({ batch, locked: externallyLock
   const [pinned, setPinned] = useState<StudioBg3dShotBatchPass | null>(null);
   const activePass = previewActive ? hovered ?? focused ?? pinned : null;
   const styles = preview?.snapshot.styleRequest;
+  const readyStyleComparison = styles && preview.snapshot.phase === "ready";
   const phase = styles && preview.snapshot.phase !== "pending" ? "idle" : preview?.snapshot.phase;
   const reason = preview?.unavailable;
   const request = useEffectEvent(() => preview?.request());
@@ -74,10 +75,11 @@ export function StudioBg3dProductionPassSelector({ batch, locked: externallyLock
   }, [previewActive]);
   useEffect(() => {
     if (!activePass) { cancel(); return; }
-    if (reason || phase !== "idle") return;
+    // 자동 hover/focus는 완성된 작화 카드를 교체하지 않는다. 눈 버튼이나 다시 촬영은 명시 요청이다.
+    if (readyStyleComparison || reason || phase !== "idle") return;
     const timer = setTimeout(request, 350);
     return () => clearTimeout(timer);
-  }, [activePass, reason, phase]);
+  }, [activePass, reason, phase, readyStyleComparison]);
   useEffect(() => () => clear(), []);
   const dismiss = () => {
     setHovered(null); setFocused(null); setPinned(null);

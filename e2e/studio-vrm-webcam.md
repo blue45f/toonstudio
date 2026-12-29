@@ -18,6 +18,16 @@ pnpm exec playwright test --config config/playwright/playwright.studio-webcam.co
 STUDIO_WEBCAM_SECONDS=1800 pnpm exec playwright test --config config/playwright/playwright.studio-webcam.config.ts --grep @soak
 ```
 
+## Chromium 내장 가상 장치와 실제 브라우저 권한
+
+`--project chromium-native-camera`는 브라우저 내장 가상 카메라를 사용하고, 독립 컨텍스트의 실제 카메라 권한을 거부·허용한다. 자동 권한 허용 플래그나 `navigator.permissions`·`getUserMedia` 대역을 사용하지 않는다. 검출기만 대체하므로 사람 자세 인식 정확도는 검증하지 않는다. 제품 세션/권한/모델 소유권 훅을 사용하는 검사 화면에서 권한 오류, 명시적 재시작, 영상 전용 실제 트랙, 새 프레임, 모델 교체·닫기 후 기존 트랙 종료를 확인한다. 실제 편집기 동의 창 또는 물리 장치 검사는 아니다.
+
+```sh
+pnpm exec playwright test --config config/playwright/playwright.studio-webcam.config.ts --project chromium-native-camera
+```
+
+CI는 기존 3개 엔진의 합성 영상 6개와 이 네이티브 가상 장치 검사 1개를 실행한다. 장시간/실제 MediaPipe/실기기 검사는 별도다.
+
 ## Chromium 파일 카메라와 실제 MediaPipe
 
 전신과 양팔이 계속 보이는 Y4M의 절대 경로를 주면 별도 프로젝트가 추가된다. Chromium 가상 장치에만 카메라 권한을 자동 허용한다. 실제 모델을 불러오므로 Google 모델 저장소에 연결할 수 있어야 한다. 아래 예시는 공개 샘플 한 장에 회전을 준 반복 영상이다. 움직이는 사람의 추적 정확도는 별도로 확인한다. 입력 파일은 임시 폴더에 두고 커밋하지 않는다.

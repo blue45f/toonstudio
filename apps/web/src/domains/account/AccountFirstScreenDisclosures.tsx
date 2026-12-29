@@ -1,5 +1,5 @@
 import { ChevronDown, ChevronRight, FileSpreadsheet, Music2, X } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { FLOW_CLARITY_BGM_7, resolveAtelierClarityHeroLocale } from "@/shared/audio/atelier-clarity-media-packs";
 import { SurfaceTelemetryAudioHud } from "@/shared/components/SurfaceTelemetryAudioHud";
@@ -13,7 +13,11 @@ import {
   getActiveI18nLocale,
   translateBilingualValueForActiveLocale,
 } from "@/shared/lib/i18n-bilingual-copy";
+import { useStudioUiExperienceLevel } from "@/shared/lib/studio-ui-experience-level";
 import Link from "@/shared/navigation/router-link";
+
+const INSET_MEDIA_OUTLINE =
+  "outline-1 -outline-offset-1 outline-black/10 dark:outline-white/10 [[data-theme=light]_&]:outline-black/10 [[data-theme=dark]_&]:outline-white/10";
 
 const bi = <TKo, TEn>(ko: TKo, en: TEn): TKo =>
   translateBilingualValueForActiveLocale("AccountPage", ko, en);
@@ -40,15 +44,31 @@ export function AccountIntroDisclosure({
   readonly subtitle: string;
   readonly photoDesc: string;
 }) {
+  const { isExpert } = useStudioUiExperienceLevel();
+  const [open, setOpen] = useState(isExpert);
   const [showBgm, setShowBgm] = useState(false);
+  const detailsRef = useRef<HTMLDetailsElement>(null);
   const hero = resolveAtelierClarityHeroLocale("account-profile-atelier", lang);
+
+  useEffect(() => {
+    setOpen(isExpert);
+    if (!isExpert && detailsRef.current) {
+      for (const media of detailsRef.current.querySelectorAll("audio, video")) {
+        if (media instanceof HTMLMediaElement) media.pause();
+      }
+    }
+  }, [isExpert]);
 
   return (
     <details
-      className="group mb-5 border-y border-line bg-transparent"
+      ref={detailsRef}
+      className="group/account-intro mb-5 border-y border-line bg-transparent"
       data-account-intro-disclosure="true"
+      open={open}
       onToggle={(event) => {
-        if (event.currentTarget.open) return;
+        const nextOpen = event.currentTarget.open;
+        setOpen(nextOpen);
+        if (nextOpen) return;
         for (const media of event.currentTarget.querySelectorAll("audio, video")) {
           if (media instanceof HTMLMediaElement) media.pause();
         }
@@ -58,7 +78,11 @@ export function AccountIntroDisclosure({
         <span className="inline-flex min-w-0 items-center gap-2">
           <span>{bi("프로필 안내 · 계정 설정 · BGM", "Profile guide, account settings & BGM")}</span>
         </span>
-        <ChevronDown size={16} aria-hidden="true" className="shrink-0 text-fg-2 transition-transform duration-150 group-open:rotate-180 motion-reduce:transition-none" />
+        <ChevronDown
+          size={16}
+          aria-hidden="true"
+          className="shrink-0 text-fg-2 transition-transform duration-150 group-open/account-intro:rotate-180 motion-reduce:transition-none"
+        />
       </summary>
       <div
         data-testid="account-visual-hero"
@@ -72,7 +96,7 @@ export function AccountIntroDisclosure({
             height={90}
             loading="lazy"
             decoding="async"
-            className="h-20 w-36 shrink-0 rounded-lg border border-line object-cover"
+            className={`h-20 w-36 shrink-0 rounded-lg object-cover ${INSET_MEDIA_OUTLINE}`}
           />
           <div className="min-w-0 flex-1 space-y-1">
             <p className="m-0 font-semibold text-fg">{hero.title}</p>
@@ -92,8 +116,12 @@ export function AccountIntroDisclosure({
             type="button"
             data-testid="account-bgm-toggle"
             aria-pressed={showBgm}
-            onClick={() => setShowBgm((open) => !open)}
-            className="inline-flex min-h-11 w-fit items-center gap-1.5 rounded-xl border border-line bg-panel px-3 py-2 text-xs font-semibold text-fg hover:border-accent hover:text-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent [word-break:keep-all]"
+            onClick={() => setShowBgm((current) => !current)}
+            className={`inline-flex min-h-11 w-fit items-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-semibold transition-colors duration-150 motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent [word-break:keep-all] ${
+              showBgm
+                ? "border-accent/60 bg-accent-soft text-accent"
+                : "border-line bg-panel text-fg hover:border-accent hover:text-accent"
+            }`}
           >
             {showBgm ? <X size={14} aria-hidden /> : <Music2 size={14} aria-hidden />}
             {showBgm
@@ -135,10 +163,16 @@ export function AccountProfileToolsDisclosure({
   readonly onJump: (id: string) => void;
   readonly onExportCsv: () => void;
 }) {
+  const { isExpert } = useStudioUiExperienceLevel();
+  const [open, setOpen] = useState(isExpert);
   const coreFilled = [name.trim(), bio.trim(), image].filter(Boolean).length;
   const roleFilled = (creatorRoleProfile.primaryRole ? 1 : 0)
     + (creatorRoleProfile.secondaryRoles?.length ?? 0)
     + (creatorRoleProfile.specialties?.length ?? 0);
+
+  useEffect(() => {
+    setOpen(isExpert);
+  }, [isExpert]);
 
   return (
     <div className="space-y-4">
@@ -155,8 +189,10 @@ export function AccountProfileToolsDisclosure({
         ]}
       />
       <details
-        className="group border-y border-line bg-transparent"
+        className="group/account-profile-tools border-y border-line bg-transparent"
         data-account-profile-tools="true"
+        open={open}
+        onToggle={(event) => setOpen(event.currentTarget.open)}
       >
         <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 py-3 text-sm font-semibold text-fg [&::-webkit-details-marker]:hidden focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent [word-break:keep-all]">
           <span className="inline-flex min-w-0 items-center gap-2">
@@ -165,7 +201,11 @@ export function AccountProfileToolsDisclosure({
               {bi(`기본 ${coreFilled}/3`, `Core ${coreFilled}/3`)}
             </span>
           </span>
-          <ChevronDown size={16} aria-hidden="true" className="shrink-0 text-fg-2 transition-transform duration-150 group-open:rotate-180 motion-reduce:transition-none" />
+          <ChevronDown
+            size={16}
+            aria-hidden="true"
+            className="shrink-0 text-fg-2 transition-transform duration-150 group-open/account-profile-tools:rotate-180 motion-reduce:transition-none"
+          />
         </summary>
         <div className="space-y-4 border-t border-line/60 py-4">
           <div className="account-profile-jumps" role="group" aria-label={bi("프로필 편집 이동", "Jump to profile section")}>
@@ -218,6 +258,8 @@ export function AccountCreatorCardDisclosure({
   readonly creatorRoleProfile: CreatorRoleProfile;
   readonly userId: string;
 }) {
+  const { isExpert } = useStudioUiExperienceLevel();
+  const [open, setOpen] = useState(isExpert);
   const [finish, setFinish] = useState<"draw" | "3d" | "character">("draw");
   const [tilt, setTilt] = useState({ rx: 0, ry: 0, sx: 30, sy: 24 });
   const locale = getActiveI18nLocale().startsWith("ko") ? "ko" : "en";
@@ -225,14 +267,24 @@ export function AccountCreatorCardDisclosure({
   const displayName = name.trim() || bi("크리에이터 이름", "Creator Name");
   const displayBio = bio.trim() || bi("작품 세계와 한 줄 소개가 이 명함에 표시돼요.", "Your one-line bio appears on this public card.");
 
+  useEffect(() => {
+    setOpen(isExpert);
+  }, [isExpert]);
+
   return (
     <details
-      className="group border-y border-line bg-transparent"
+      className="group/account-3d-card border-y border-line bg-transparent"
       data-account-3d-card-disclosure="true"
+      open={open}
+      onToggle={(event) => setOpen(event.currentTarget.open)}
     >
       <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 py-2.5 text-sm font-semibold text-fg [&::-webkit-details-marker]:hidden focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent [word-break:keep-all]">
         <span>{bi("3D 크리에이터 명함", "3D creator card")}</span>
-        <ChevronDown size={16} aria-hidden="true" className="shrink-0 text-fg-2 transition-transform duration-150 group-open:rotate-180 motion-reduce:transition-none" />
+        <ChevronDown
+          size={16}
+          aria-hidden="true"
+          className="shrink-0 text-fg-2 transition-transform duration-150 group-open/account-3d-card:rotate-180 motion-reduce:transition-none"
+        />
       </summary>
       <section
         aria-label={bi("공개 크리에이터 3D 명함 프리뷰", "Public creator 3D business card preview")}
@@ -258,9 +310,9 @@ export function AccountCreatorCardDisclosure({
           </div>
           <div className="relative z-10 mt-3 flex items-center gap-3">
             {image ? (
-              <img src={image} alt="" width={48} height={48} className="size-12 shrink-0 rounded-full object-cover" />
+              <img src={image} alt="" width={48} height={48} className={`size-12 shrink-0 rounded-full object-cover ${INSET_MEDIA_OUTLINE}`} />
             ) : (
-              <span aria-hidden="true" className="grid size-12 shrink-0 place-items-center rounded-full font-display text-base font-bold" style={{ backgroundColor: "var(--spectrum-domain-pigment-soft)", color: "var(--spectrum-domain-pigment)" }}>
+              <span aria-hidden="true" className={`grid size-12 shrink-0 place-items-center rounded-full font-display text-base font-bold ${INSET_MEDIA_OUTLINE}`} style={{ backgroundColor: "var(--spectrum-domain-pigment-soft)", color: "var(--spectrum-domain-pigment)" }}>
                 {fallbackInitial}
               </span>
             )}

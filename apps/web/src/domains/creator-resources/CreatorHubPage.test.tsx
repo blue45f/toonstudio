@@ -11,6 +11,7 @@ import { RESEARCH_DESK_SESSION_KEY } from "./research-desk-session";
 import type { CreatorResource, CreatorWorkspace } from "@/shared/lib/creator-resources";
 
 import { creatorWorkspaceStorageKey } from "@/shared/lib/creator-workspace-persistence";
+import { setStudioUiExperienceLevel } from "@/shared/lib/studio-ui-experience-level";
 
 // 이 테스트들은 비로그인 상태라 워크스페이스가 게스트 파티션 키에 저장된다(소유자 스코프).
 const GUEST_WORKSPACE_KEY = creatorWorkspaceStorageKey("guest");
@@ -65,6 +66,7 @@ const areaMenu = (current: string) => screen.getByRole("button", { name: `리서
 
 beforeEach(() => {
   localStorage.clear();
+  setStudioUiExperienceLevel("simple");
   vi.stubGlobal("navigator", Object.assign(Object.create(navigator), {
     locks: { request: async (_name: string, _options: unknown, operation: () => unknown) => operation() },
   }));
@@ -72,6 +74,7 @@ beforeEach(() => {
 
 afterEach(() => {
   cleanup();
+  setStudioUiExperienceLevel("simple");
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
   vi.useRealTimers();
@@ -458,6 +461,89 @@ describe("research command center", () => {
       expect(img.getAttribute("height")).toBe("360");
       expect(img.className).toContain("object-cover");
     }
+  });
+
+  it("간편·전문가 표시 밀도 전환 시 자료 도구가 자동 열림·접힘되고 리서치 초점 입력 상태와 보조 UI 계약이 유지된다", async () => {
+    localStorage.setItem(GUEST_WORKSPACE_KEY, JSON.stringify(workspace({
+      saved: [
+        resource({
+          id: "met:costume",
+          provider: "met",
+          title: "Costume reference",
+          imageUrl: "https://images.metmuseum.org/CRDImages/as/original/DP251139.jpg",
+        }),
+      ],
+    })));
+    const { container } = renderPage("/research");
+
+    const workspaceRegion = screen.getByRole("region", { name: "내 리서치 작업공간" });
+    const tools = container.querySelector<HTMLDetailsElement>("[data-research-tools-disclosure]")!;
+    const heroAnchor = workspaceRegion.nextElementSibling;
+    expect(heroAnchor?.hasAttribute("data-page-extra-anchor")).toBe(true);
+    expect(heroAnchor?.nextElementSibling).toBe(tools);
+    expect(screen.getByTestId("research-hub-atelier-hero")).toBeTruthy();
+    expect(workspaceRegion.getAttribute("data-ui-experience")).toBe("simple");
+    expect(tools.open).toBe(false);
+    expect(tools.className).toContain("group/research-tools");
+    expect(tools.querySelector("summary svg")?.getAttribute("class")).toContain("group-open/research-tools:rotate-180");
+    expect(tools.querySelector("summary svg")?.getAttribute("class")).toContain("motion-reduce:transition-none");
+
+    // 최근 저장 썸네일(ink-cover)에 테마 대응 1px 안쪽 선이 적용된다.
+    await waitFor(() => expect(container.querySelector(".ink-cover")).toBeTruthy());
+    const recentCover = container.querySelector(".ink-cover")!;
+    expect(recentCover.className).toContain(
+      "outline-1 -outline-offset-1 outline-black/10 dark:outline-white/10 [[data-theme=light]_&]:outline-black/10 [[data-theme=dark]_&]:outline-white/10",
+    );
+
+    // 출처 점검·제공처 상태 disclosure가 서로 독립된 named group을 쓴다.
+    const checksDetails = screen.getByText("출처 점검").closest("details")!;
+    const providersDetails = screen.getByText("데이터 제공처 연결 상태와 한계 확인").closest("details")!;
+    expect(checksDetails.className).toContain("group/research-checks");
+    expect(checksDetails.querySelector("summary svg")?.getAttribute("class")).toContain("group-open/research-checks:rotate-180");
+    expect(providersDetails.className).toContain("group/research-providers");
+    expect(providersDetails.querySelector("summary svg")?.getAttribute("class")).toContain("group-open/research-providers:rotate-180");
+
+    // 오디오 브리핑 토글 버튼은 활성 시 채워진 주요 CTA 대신 부드러운 토글 칩 클래스를 쓴다.
+    const audioToggle = screen.getByTestId("research-hub-audio-toggle");
+    expect(audioToggle.getAttribute("aria-pressed")).toBe("false");
+    fireEvent.click(audioToggle);
+    expect(audioToggle.getAttribute("aria-pressed")).toBe("true");
+    expect(audioToggle.className).toContain("border-accent/60 bg-accent-soft text-accent");
+    expect(audioToggle.className).not.toContain("bg-accent text-on-accent");
+
+    // 저장 보드 탭의 백업 가져오기 disclosure에도 named group 및 ChevronDown이 적용된다.
+    openDeskTab(/저장 보드/u);
+    const backupDetails = screen.getByText("백업 가져오기 · 합치기 또는 완전 대체").closest("details")!;
+    expect(backupDetails.className).toContain("group/research-backup");
+    expect(backupDetails.querySelector("summary svg")?.getAttribute("class")).toContain("group-open/research-backup:rotate-180");
+    expect(backupDetails.querySelector("summary svg")?.getAttribute("class")).toContain("motion-reduce:transition-none");
+
+    // 리서치 초점 입력 상태에서 간편 ↔ 전문가 밀도를 전환해도 입력 DOM과 값이 유실되지 않는다.
+    openDeskTab("리서치 초점");
+    const focusTitleInput = screen.getByLabelText<HTMLInputElement>("리서치 이름");
+    const focusQuestionInput = screen.getByLabelText<HTMLInputElement | HTMLTextAreaElement>("핵심 질문");
+    fireEvent.change(focusTitleInput, { target: { value: "3화 비 오는 시장 골목" } });
+    fireEvent.change(focusQuestionInput, { target: { value: "1980년대 간판과 천막 재질" } });
+
+    act(() => {
+      setStudioUiExperienceLevel("expert");
+    });
+    expect(workspaceRegion.getAttribute("data-ui-experience")).toBe("expert");
+    expect(container.querySelector<HTMLDetailsElement>("[data-research-tools-disclosure]")).toBe(tools);
+    expect(tools.open).toBe(true);
+    expect(screen.getByLabelText<HTMLInputElement>("리서치 이름")).toBe(focusTitleInput);
+    expect(focusTitleInput.value).toBe("3화 비 오는 시장 골목");
+    expect(focusQuestionInput.value).toBe("1980년대 간판과 천막 재질");
+
+    act(() => {
+      setStudioUiExperienceLevel("simple");
+    });
+    expect(workspaceRegion.getAttribute("data-ui-experience")).toBe("simple");
+    expect(container.querySelector<HTMLDetailsElement>("[data-research-tools-disclosure]")).toBe(tools);
+    expect(tools.open).toBe(false);
+    expect(screen.getByLabelText<HTMLInputElement>("리서치 이름")).toBe(focusTitleInput);
+    expect(focusTitleInput.value).toBe("3화 비 오는 시장 골목");
+    expect(focusQuestionInput.value).toBe("1980년대 간판과 천막 재질");
   });
 });
 

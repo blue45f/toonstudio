@@ -7,7 +7,7 @@ import {
 import "./account-i18n";
 import "./account-workspace.css";
 
-import { Check, ExternalLink, Link2, RefreshCw, RotateCcw, UserRound } from "lucide-react";
+import { Check, ChevronDown, ExternalLink, Link2, RefreshCw, RotateCcw, UserRound } from "lucide-react";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useSearchParams } from "react-router-dom";
 
@@ -49,6 +49,7 @@ import {
   type CreatorRoleProfile,
 } from "@/shared/lib/creator-role-contract";
 import { useT } from "@/shared/lib/i18n";
+import { useStudioUiExperienceLevel } from "@/shared/lib/studio-ui-experience-level";
 import { cn } from "@/shared/lib/utils";
 import Link from "@/shared/navigation/router-link";
 
@@ -104,6 +105,12 @@ function ProfileTab({ userId }: { userId: string }) {
   const savingRef = useRef(false);
   const [saved, setSaved] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const { isExpert } = useStudioUiExperienceLevel();
+  const [roleOpen, setRoleOpen] = useState(isExpert);
+
+  useEffect(() => {
+    setRoleOpen(isExpert);
+  }, [isExpert]);
 
   useEffect(() => {
     if (!user?.id) {
@@ -245,7 +252,10 @@ function ProfileTab({ userId }: { userId: string }) {
 
   const nameInvalid = name.trim().length === 0;
   const previousField = useRef<HTMLElement | null>(null);
-  const jump = (id: string) => moveProfileFocus(document.getElementById(id));
+  const jump = (id: string) => {
+    if (id === "profile-role") setRoleOpen(true);
+    moveProfileFocus(document.getElementById(id));
+  };
 
 
   if (profileLoading) {
@@ -290,7 +300,7 @@ function ProfileTab({ userId }: { userId: string }) {
             <button
               type="button"
               onClick={() => setReloadKey((key) => key + 1)}
-              className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-line px-3 text-sm font-semibold text-fg-2 transition-colors hover:bg-raised [word-break:keep-all]"
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-line px-3 text-sm font-semibold text-fg-2 transition-colors hover:bg-raised motion-reduce:transition-none [word-break:keep-all]"
             >
               <RefreshCw size={14} aria-hidden />
               {bi("다시 불러오기", "Retry")}
@@ -343,7 +353,7 @@ function ProfileTab({ userId }: { userId: string }) {
                 markEdited();
               }}
               disabled={editingDisabled}
-              className="min-h-11 w-full rounded-xl border border-line bg-card px-3.5 py-2.5 text-sm text-fg outline-none transition-colors focus:border-accent/70 focus-visible:ring-2 focus-visible:ring-accent/40"
+              className="min-h-11 w-full rounded-xl border border-line bg-card px-3.5 py-2.5 text-sm text-fg outline-none transition-colors focus:border-accent/70 focus-visible:ring-2 focus-visible:ring-accent/40 motion-reduce:transition-none"
               placeholder={t("account.profile.namePlaceholder")}
             />
             {nameInvalid && (
@@ -365,7 +375,7 @@ function ProfileTab({ userId }: { userId: string }) {
                 markEdited();
               }}
               disabled={editingDisabled}
-              className="w-full resize-y rounded-xl border border-line bg-card px-3.5 py-2.5 text-sm text-fg outline-none transition-colors focus:border-accent/70 focus-visible:ring-2 focus-visible:ring-accent/40"
+              className="w-full resize-y rounded-xl border border-line bg-card px-3.5 py-2.5 text-sm text-fg outline-none transition-colors focus:border-accent/70 focus-visible:ring-2 focus-visible:ring-accent/40 motion-reduce:transition-none"
               placeholder={t("account.profile.bioPlaceholder")}
             />
             <p id="profile-bio-length" className="numeral mt-1 text-right text-xs tabular-nums text-fg-3">
@@ -374,16 +384,28 @@ function ProfileTab({ userId }: { userId: string }) {
           </div>
         </section>
 
-        <details id="profile-role" className="rounded-2xl border border-line bg-panel/40">
-          <summary className="min-h-11 cursor-pointer rounded-2xl px-5 py-3 text-sm font-semibold text-fg [word-break:keep-all] focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent">
-            {bi("직무·협업 정보 (선택)", "Role and collaboration (optional)")}
-            <span className="ml-2 text-xs font-normal text-fg-2">
-              {roleProfileTouched
-                ? bi("저장 전", "Unsaved")
-                : creatorRoleProfile.primaryRole
-                  ? bi("설정한 직무 확인·수정", "Review or edit your role")
-                  : bi("필요할 때 추가하세요", "Add when needed")}
-            </span>
+        <details
+          id="profile-role"
+          open={roleOpen}
+          onToggle={(event) => setRoleOpen(event.currentTarget.open)}
+          className="group/profile-role rounded-2xl border border-line bg-panel/40"
+        >
+          <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 rounded-2xl px-5 py-3 text-sm font-semibold text-fg [&::-webkit-details-marker]:hidden [word-break:keep-all] focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent">
+            <strong className="min-w-0 font-semibold">
+              {bi("직무·협업 정보 (선택)", "Role and collaboration (optional)")}
+              <span className="ml-2 text-xs font-normal text-fg-2">
+                {roleProfileTouched
+                  ? bi("저장 전", "Unsaved")
+                  : creatorRoleProfile.primaryRole
+                    ? bi("설정한 직무 확인·수정", "Review or edit your role")
+                    : bi("필요할 때 추가하세요", "Add when needed")}
+              </span>
+            </strong>
+            <ChevronDown
+              size={16}
+              aria-hidden="true"
+              className="shrink-0 text-fg-2 transition-transform duration-150 group-open/profile-role:rotate-180 motion-reduce:transition-none"
+            />
           </summary>
           <div className="p-3 pt-0">
             <CreatorRoleProfileEditor
@@ -409,7 +431,7 @@ function ProfileTab({ userId }: { userId: string }) {
             type="submit"
             disabled={editingDisabled || nameInvalid || !dirty}
             aria-busy={saving || undefined}
-            className={buttonClass({ variant: "solid", className: "min-h-11 gap-1.5" })}
+            className={buttonClass({ variant: "solid", className: "min-h-11 gap-1.5 [word-break:keep-all]" })}
           >
             {saving ? (
               <span
@@ -429,7 +451,7 @@ function ProfileTab({ userId }: { userId: string }) {
               type="button"
               data-testid="account-reset-unsaved"
               onClick={discardDraft}
-              className={buttonClass({ variant: "outline", className: "min-h-11 gap-1.5" })}
+              className={buttonClass({ variant: "outline", className: "min-h-11 gap-1.5 [word-break:keep-all]" })}
             >
               <RotateCcw size={14} aria-hidden />
               {bi("변경 취소", "Discard changes")}
@@ -500,6 +522,7 @@ function ProfileTab({ userId }: { userId: string }) {
 export function AccountPage() {
   const t = useT();
   const { status } = useSession();
+  const { level: experienceLevel } = useStudioUiExperienceLevel();
   const profileIdentityGeneration = useSyncExternalStore(
     subscribeProfileDraftIdentity,
     getProfileDraftIdentityGeneration,
@@ -556,7 +579,7 @@ export function AccountPage() {
   const lang = getActiveI18nLocale().startsWith("ko") ? "ko" : "en";
 
   return (
-    <Container size="wide" className="account-workspace py-6 sm:py-10">
+    <Container size="wide" data-ui-experience={experienceLevel} className="account-workspace py-6 sm:py-10">
       <MySpaceModuleChrome />
       <header className="account-heading mb-6 flex flex-wrap items-end justify-between gap-4 sm:mb-7">
         <div>
@@ -623,7 +646,7 @@ export function AccountPage() {
               onClick={() => setTab(option.id)}
               onKeyDown={onTabKeyDown(index)}
               className={cn(
-                "-mb-px inline-flex min-h-11 shrink-0 items-center whitespace-nowrap border-b-2 px-3.5 py-2.5 text-sm font-medium transition-colors",
+                "-mb-px inline-flex min-h-11 shrink-0 items-center whitespace-nowrap border-b-2 px-3.5 py-2.5 text-sm font-medium transition-colors motion-reduce:transition-none [word-break:keep-all]",
                 on
                   ? "border-accent text-fg"
                   : "border-transparent text-fg-2 hover:text-fg",
