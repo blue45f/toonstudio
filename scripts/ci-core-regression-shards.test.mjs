@@ -96,6 +96,22 @@ test("생성형 AI 거부·공개 원고와 실제 제작 경로를 필수 회�
   }
 });
 
+test("shared telemetry HUD speech ownership and cross-route disclosure regressions execute exactly once", () => {
+  const execution = executionTargetsByShard();
+  const files = Object.fromEntries(SHARD_NAMES.map((name) => [
+    name, resolveRequiredTargets(expandGlobTargets(execution[name])),
+  ]));
+  for (const target of [
+    "apps/web/src/app/routes/SurfaceTelemetryDomainCoverage.test.tsx",
+    "apps/web/src/shared/components/SurfaceTelemetryAudioHud.test.tsx",
+  ]) {
+    assert.ok(REQUIRED_VITEST_TARGETS.includes(target), target);
+    assert.equal(shardForTarget(target), "studio-foundation", target);
+    assert.deepEqual(SHARD_NAMES.filter((name) => files[name].includes(target)), ["studio-foundation"], target);
+    assert.ok(!SERIAL_TEST_FILES.includes(target), target);
+  }
+});
+
 test("semantic sharding keeps expensive domains isolated", () => {
   const fixtures = new Map([
     ["apps/api/src/runtime/runtime-boundary.test.ts", "product"],
