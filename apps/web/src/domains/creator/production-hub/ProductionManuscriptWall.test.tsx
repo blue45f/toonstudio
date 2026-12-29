@@ -91,6 +91,24 @@ describe("원고 벽", () => {
     expect(today?.querySelector(".sr-only")?.textContent).toBe("목요일 17일 오늘");
   });
 
+  it("날짜가 바뀌어도 같은 원고에 초점을 두고, 마지막 되돌리기 뒤에도 다시 옮길 수 있다", () => {
+    renderWall(null);
+    const page = () => screen.getByRole("link", { name: /연재 4화/u });
+    page().focus();
+    for (const day of ["2026-12-18", "2026-12-19"]) {
+      fireEvent.keyDown(page(), { key: "ArrowRight", altKey: true });
+      expect(document.activeElement).toBe(page());
+      expect(page().closest("[data-wall-day]")?.getAttribute("data-wall-day")).toBe(day);
+    }
+    const undo = screen.getByRole("button", { name: "되돌리기" });
+    undo.focus();
+    fireEvent.click(undo);
+    expect(document.activeElement).toBe(undo);
+    fireEvent.click(undo);
+    expect(document.activeElement).toBe(page());
+    expect(page().closest("[data-wall-day]")?.getAttribute("data-wall-day")).toBe("2026-12-17");
+  });
+
   it("키보드로 다른 날로 옮기고, 되돌리기로 돌아오며, 옮긴 자리를 기억한다", () => {
     renderWall();
     const page = screen.getByRole("link", { name: /연재 4화/u });

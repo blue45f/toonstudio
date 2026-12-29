@@ -617,7 +617,6 @@ function SeriesHome({ userId }: { readonly userId: string | null }) {
           <MoreMenu label={bt("더보기", "More")} items={extras.append(more)} icon={MoreHorizontal} />
           <PageExtrasDock control={extras.control} inMenu={more.length > 0} />
         </header>
-        {/* 폰에서는 엄지가 닿도록 벽 아래로 내려간다. */}
         <div className="production-home__action">{action}</div>
         <ProductionManuscriptWall
           pages={wallPages}
