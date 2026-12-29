@@ -16,6 +16,25 @@ beforeEach(() => localStorage.clear());
 afterEach(() => vi.restoreAllMocks());
 
 describe("StudioCharacterOnboardingPage", () => {
+  it("시작 버튼 옆에서 남은 입력과 직접 고른 캐릭터를 확인한다", () => {
+    render(<MemoryRouter initialEntries={["/onboarding/character"]}><StudioCharacterOnboardingPage /></MemoryRouter>);
+    const start = screen.getByRole("button", { name: "이 캐릭터로 시작" });
+    const status = document.getElementById(start.getAttribute("aria-describedby") ?? "");
+    expect(status?.getAttribute("role")).toBe("status");
+    expect(status?.textContent).toBe("닉네임을 입력하세요");
+    const nickname = screen.getByPlaceholderText("예: 희준 작가");
+    fireEvent.change(nickname, { target: { value: "희준 작가" } });
+    expect(status?.textContent).toBe("캐릭터를 골라 주세요");
+    expect(start.hasAttribute("disabled")).toBe(true);
+    fireEvent.click(screen.getByRole("button", { name: "하늘 캐릭터 선택" }));
+    expect(status?.textContent).toContain("하늘");
+    expect(status?.querySelector('[data-character-crop="bust"]')).toBeTruthy();
+    expect(start.hasAttribute("disabled")).toBe(false);
+    fireEvent.change(nickname, { target: { value: "" } });
+    expect(status?.textContent).toBe("닉네임을 입력하세요");
+    expect(start.hasAttribute("disabled")).toBe(true);
+  });
+
   it("requires a direct character choice and returns to the requested local destination", () => {
     render(<MemoryRouter initialEntries={["/onboarding/character?next=%2Fstudio%2Fspace"]}><Routes>
       <Route path="/onboarding/character" element={<StudioCharacterOnboardingPage />} />

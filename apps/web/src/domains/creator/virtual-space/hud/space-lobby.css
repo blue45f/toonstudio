@@ -382,11 +382,38 @@
 .space-lobby[data-entry-variant="character-onboarding"] .space-lobby__actions {
   position: sticky;
   bottom: 0;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr);
+  align-items: center;
   margin-top: 4px;
   padding: 10px 0 14px;
   border-top: 0;
   background: var(--color-panel);
   box-shadow: none;
+}
+.space-lobby__entry-status {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 6px;
+  color: var(--color-fg);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  line-height: 1.35;
+  word-break: keep-all;
+}
+.space-lobby__entry-portrait {
+  width: 36px;
+  height: 36px;
+  flex: none;
+  overflow: hidden;
+  border-radius: 50%;
+  background-color: var(--color-raised);
+}
+.space-lobby[data-entry-variant="character-onboarding"] .space-lobby__actions > button {
+  height: auto;
+  padding: 6px 8px;
+  white-space: normal;
+  word-break: keep-all;
 }
 .space-lobby__head { width: min(920px, 100%); margin: 0 auto 1.25rem; }
 .space-lobby[data-entry-variant="character-onboarding"] .space-lobby__layout { min-height: 0; }
