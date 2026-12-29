@@ -91,6 +91,7 @@ export interface MotionWebtoonEditorProps {
   readonly onCueSheetSessionImport?: MotionWebtoonExportPanelProps["onCueSheetSessionImport"];
   /** 쪽 머리 더보기에 덧붙일 할 일. */
   readonly headMore?: readonly MoreItem[];
+  readonly saveStatus?: ReactNode;
   /** 쪽 머리 바로 아래에 보일 저장·복원 안내. */
   readonly headNotice?: ReactNode;
 }
@@ -400,7 +401,7 @@ export function MotionWebtoonEditor(props: MotionWebtoonEditorProps): JSX.Elemen
         </div>
       )}
 
-      <SiteDisclosure title={t("편집", "Edit")} icon={SlidersHorizontal} open={editOpen ?? hasCuts} onToggle={setEditOpen} className="mw-fold">
+      <SiteDisclosure title={t("편집", "Edit")} icon={SlidersHorizontal} badge={props.saveStatus} open={editOpen ?? hasCuts} onToggle={setEditOpen}>
       <div className="mw-editor-grid">
         <div className="mw-editor-left">
           <section className="mw-panel" aria-label={t("회차 정보", "Episode info")}>
@@ -716,15 +717,18 @@ export function MotionWebtoonEditor(props: MotionWebtoonEditorProps): JSX.Elemen
 
         <div className="mw-editor-right">
           <section className="mw-panel mw-preview" aria-label={t(L.previewTitle.titleKo, L.previewTitle.titleEn)}>
-            <div className="mw-panel-head">
-              <h2>{t(L.previewTitle.titleKo, L.previewTitle.titleEn)}</h2>
-            </div>
-            <MotionWebtoonAspectSafeZoneBar
-              aspectRatio={aspectRatio}
-              onAspectRatioChange={setAspectRatio}
-              showSafeZone={showSafeZone}
-              onShowSafeZoneChange={setShowSafeZone}
-            />
+            <details className="text-sm text-fg-2 [word-break:keep-all]">
+              <summary className="min-h-11 cursor-pointer py-3">
+                <strong className="mr-2 text-fg">{t(L.previewTitle.titleKo, L.previewTitle.titleEn)}</strong>
+                {aspectRatio} · {showSafeZone ? t("안전 영역 켜짐", "Safe zone on") : t("안전 영역", "Safe zone")}
+              </summary>
+              <MotionWebtoonAspectSafeZoneBar
+                aspectRatio={aspectRatio}
+                onAspectRatioChange={setAspectRatio}
+                showSafeZone={showSafeZone}
+                onShowSafeZoneChange={setShowSafeZone}
+              />
+            </details>
             <MotionWebtoonPlayer
               episode={episode}
               aspectRatio={aspectRatio}

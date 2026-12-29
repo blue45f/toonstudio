@@ -223,6 +223,16 @@
   .scene-head[data-layout="split"] .scene-head__bar:has(> .scene-head__title + .scene-head__more:last-child) > .scene-head__title { flex: 0 1 auto; max-inline-size: calc(100% - 4rem); }
 }
 
+/* 편집을 시작하면 표지 대신 원고에 자리를 내준다. */
+.scene-head[data-layout="compact"] .scene-head__bar { padding-block: 0; }
+.scene-head[data-layout="compact"] .scene-head__title { font-size: clamp(1.4rem, 3vw, 2rem); }
+@media (max-width: 47.99rem) {
+  .scene-head[data-layout="compact"] .scene-head__title { flex-basis: calc(100% - 3.5rem); }
+  .scene-head[data-layout="compact"] :is(.scene-head__aside, .scene-action) { flex: 1 1 7rem; }
+  .scene-head[data-layout="compact"] .scene-action { padding-inline: 0.5rem; }
+  .scene-head[data-layout="compact"] .scene-head__aside > button { inline-size: 100%; }
+}
+
 /* 그림 타일 */
 .picture-grid[data-flow="grid"] {
   display: grid;

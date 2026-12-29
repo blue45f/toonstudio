@@ -88,17 +88,26 @@ export function MotionEpisodeHeader({ episode, more, onImages, onAddBlank, onDir
       />
       <SceneHead
         scene="zoetrope"
-        size="strip"
+        size={hasCuts ? "compact" : "strip"}
         title={t(L.heroTitle.titleKo, L.heroTitle.titleEn)}
         action={hasCuts
           ? { label: t(L.heroCta.titleKo, L.heroCta.titleEn), icon: Clapperboard, onSelect: onDirect, disabled: busy }
           : { label: addLabel, icon: ImagePlus, onSelect: choose, disabled: busy }}
         moreLabel={t("더보기", "More")}
         more={[
-          ...(hasCuts ? [{ id: "samples", label: t(L.heroSecondary.titleKo, L.heroSecondary.titleEn), icon: Play, onSelect: onSamples }] : []),
+          ...(hasCuts ? [
+            { id: "motion-book", label: t("모션북 열기", "Motion book"), icon: BookOpen, onSelect: onBook, opensPanel: true },
+            { id: "samples", label: t(L.heroSecondary.titleKo, L.heroSecondary.titleEn), icon: Play, onSelect: onSamples, disabled: busy },
+          ] : []),
           ...(more ?? []),
         ]}
-      />
+      >
+        {hasCuts && (
+          <button type="button" className="mw-btn mw-btn-touch min-h-11" disabled={busy} onClick={choose}>
+            <ImagePlus size={16} aria-hidden="true" />{addLabel}
+          </button>
+        )}
+      </SceneHead>
       {error && <p className="my-3 text-sm text-bad [word-break:keep-all]" role="alert">{error}</p>}
       {busy && <p className="my-3 text-sm text-fg-2" role="status">{t("그림을 확인하고 있어요.", "Checking images…")}</p>}
       {!hasCuts && (
@@ -123,17 +132,16 @@ export function MotionEpisodeHeader({ episode, more, onImages, onAddBlank, onDir
               <Clapperboard size={20} className="shrink-0 text-accent" aria-hidden="true" />
             </span>
           </button>
+          <div className="grid grid-cols-2 gap-2 sm:flex sm:justify-end">
+            <button type="button" className="mw-btn mw-btn-touch min-h-11" disabled={busy} onClick={onAddBlank}>
+              <Plus size={16} aria-hidden="true" />{t("빈 컷 추가", "Add blank cut")}
+            </button>
+            <button type="button" className="mw-btn mw-btn-touch min-h-11" onClick={onBook}>
+              <BookOpen size={16} aria-hidden="true" />{t("모션북 열기", "Motion book")}
+            </button>
+          </div>
         </section>
       )}
-      <div className="mb-3 grid grid-cols-2 gap-2 sm:flex sm:justify-end">
-        <button type="button" className="mw-btn mw-btn-touch min-h-11" disabled={busy} onClick={hasCuts ? choose : onAddBlank}>
-          {hasCuts ? <ImagePlus size={16} aria-hidden="true" /> : <Plus size={16} aria-hidden="true" />}
-          {hasCuts ? addLabel : t("빈 컷 추가", "Add blank cut")}
-        </button>
-        <button type="button" className="mw-btn mw-btn-touch min-h-11" onClick={onBook}>
-          <BookOpen size={16} aria-hidden="true" />{t("모션북 열기", "Motion book")}
-        </button>
-      </div>
     </>
   );
 }

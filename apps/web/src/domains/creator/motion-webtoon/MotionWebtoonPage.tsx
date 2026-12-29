@@ -10,7 +10,6 @@ import type { JSX } from "react";
 import { Suspense, useEffect, useRef, useState } from "react";
 import { useInRouterContext } from "react-router-dom";
 
-import { PageExtra } from "@/shared/components/scene/PageExtras";
 import type { MoreItem } from "@/shared/components/scene/MoreMenu";
 import { TUCKED_FOLD, openTuckedFold } from "@/shared/components/scene/tucked-fold";
 import { SiteDisclosure } from "@/domains/legal/public/site-disclosure";
@@ -273,6 +272,7 @@ function MotionWebtoonPageContent({ deviceEpisode }: { readonly deviceEpisode?: 
   const latestEpisodeRef = useRef<MotionEpisode>(initial.episode);
   const flushPendingSave = (): void => { void autosave.flush(); };
   const handleChange = (episode: MotionEpisode): void => {
+    if (notice?.kind === "resumed") setNotice(null);
     if (episode.id !== latestEpisodeRef.current.id) resetMusicSession();
     latestEpisodeRef.current = episode;
     setLiveEpisode(episode);
@@ -359,16 +359,11 @@ function MotionWebtoonPageContent({ deviceEpisode }: { readonly deviceEpisode?: 
 
   const studioItems = useMotionStudioItems(lang.startsWith("ko"));
 
-  const noticeText = (current: Exclude<PageNotice, null>): string => {
-    switch (current.kind) {
-      case "restored":
-        return t(L.pageRestoredNotice.titleKo, L.pageRestoredNotice.titleEn);
-      case "share-not-found":
-        return t(L.pageShareNotFound.titleKo, L.pageShareNotFound.titleEn);
-      case "resumed":
-        return t(L.pageResumeNotice.titleKo, L.pageResumeNotice.titleEn);
-    }
-  };
+  const hasDraft = liveEpisode !== initial.episode || initial.notice?.kind === "resumed" || initial.notice?.kind === "restored";
+  const noticeLabel = notice?.kind === "restored" ? L.pageRestoredNotice : L.pageShareNotFound;
+  const saveLabel = notice?.kind === "resumed"
+    ? t(L.pageResumeNotice.titleKo, L.pageResumeNotice.titleEn)
+    : autosave.state === "saved" ? t("저장됐어요", "Saved") : t("저장 중", "Saving");
 
   return (
     <div className="mw-page">
@@ -388,11 +383,16 @@ function MotionWebtoonPageContent({ deviceEpisode }: { readonly deviceEpisode?: 
             { id: "cue-csv", label: pickLang("연출 큐시트 CSV", "Export Cue Sheet CSV"), icon: FileSpreadsheet, onSelect: handleExportCueSheetCsv },
             ...studioItems,
           ]}
+          saveStatus={!saveFailed && hasDraft && (
+            <span className="text-xs font-medium text-fg-2 [word-break:keep-all]" role="status" data-testid="motion-episode-save-status">
+              {saveLabel}
+            </span>
+          )}
           headNotice={(
             <>
-              {notice && (
+              {notice && notice.kind !== "resumed" && (
                 <p className="mw-page-notice" role="status">
-                  {noticeText(notice)}
+                  {t(noticeLabel.titleKo, noticeLabel.titleEn)}
                 </p>
               )}
               {saveFailed && (
@@ -402,11 +402,6 @@ function MotionWebtoonPageContent({ deviceEpisode }: { readonly deviceEpisode?: 
                     "Couldn't autosave in this browser. Your work stays only until this tab closes — check storage space or private-mode settings.",
                   )}</p><button type="button" className="min-h-11 min-w-11 rounded-lg border border-current px-3 text-sm" onClick={() => { void autosave.retry(); }}>{t("다시 저장", "Retry saving")}</button>
                 </div>
-              )}
-              {autosave.state !== "error" && (
-                <PageExtra>
-                  <p className="m-0 text-sm text-fg-2 [word-break:keep-all]" role="status" data-testid="motion-episode-save-status">{autosave.state === "saved" ? t("현재 편집 내용이 저장됐어요.", "Current edits are saved.") : t("회차를 저장하고 있어요.", "Saving the episode.")}</p>
-                </PageExtra>
               )}
             </>
           )}

@@ -82,7 +82,7 @@ describe("MotionWebtoonPage", () => {
     saveMotionEpisode(makeEpisode("ep-last", "마지막 회차"));
     window.localStorage.setItem("toonstudio:motion-webtoon:last-episode-id", "ep-last");
     render(<MotionWebtoonPage />);
-    expect(screen.queryByText("마지막으로 작업하던 회차를 이어서 열어요.")).toBeTruthy();
+    expect(screen.getByTestId("motion-episode-save-status").textContent).toBe("이어서 열었어요");
   });
 
   it("저장된 회차가 없으면 새 회차로 시작한다", () => {

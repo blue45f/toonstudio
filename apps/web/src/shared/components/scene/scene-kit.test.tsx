@@ -199,6 +199,20 @@ describe("SceneHead", () => {
     expect(header?.lastElementChild?.classList.contains("page-extras__panel")).toBe(true);
   });
 
+  it("편집 중에는 원화 요청 없이 제목, 추가 작업, 주 동작, 더보기를 남긴다", () => {
+    const { container } = render(
+      <MemoryRouter>
+        <SceneHead scene="lesson" size="compact" title="편집" action={{ label: "적용", onSelect: vi.fn() }}
+          more={[{ label: "주소 복사", onSelect: vi.fn() }]}>
+          <button type="button">그림 선택</button>
+        </SceneHead>
+      </MemoryRouter>,
+    );
+    expect(container.querySelector("img, video")).toBeNull();
+    expect(screen.getByRole("heading", { name: "편집" })).toBeTruthy();
+    for (const name of ["그림 선택", "적용", "더보기"]) expect(screen.getByRole("button", { name })).toBeTruthy();
+  });
+
   it("곁에 둔 것은 한 묶음이고, 없으면 빈 묶음도 없다", () => {
     const view = render(<MemoryRouter><SceneHead scene="lesson" title="기능"><input aria-label="찾기" /></SceneHead></MemoryRouter>);
     const aside = screen.getByLabelText("찾기").parentElement;

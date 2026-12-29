@@ -133,9 +133,9 @@ export const MOTION_WEBTOON_UI_LABELS = {
   issuesFound: label("고칠 점이 있어요", "Things to fix"),
   jumpToCut: label("컷으로 이동", "Go to cut"),
   // 플레이어 스플래시
-  splashPlay: label("▶ 지금 재생하기", "▶ Play now"),
+  splashPlay: label("지금 재생하기", "Play now"),
   splashMeta: label("컷 {cuts}개 · {seconds}초", "{cuts} cuts · {seconds}s"),
-  replay: label("↺ 다시 보기", "↺ Replay"),
+  replay: label("다시 보기", "Replay"),
   // 타임라인
   totalDuration: label("총 재생 시간", "Total duration"),
   secondsUnit: label("초", "s"),
@@ -154,8 +154,8 @@ export const MOTION_WEBTOON_UI_LABELS = {
     "Couldn't find the linked episode in this browser. Opening your last saved episode instead.",
   ),
   pageResumeNotice: label(
-    "마지막으로 작업하던 회차를 이어서 열어요.",
-    "Resuming your last edited episode.",
+    "이어서 열었어요",
+    "Resumed",
   ),
 } as const;
 

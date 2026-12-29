@@ -304,8 +304,8 @@ describe("MotionWebtoonEditor", () => {
       "utf8",
     );
     const touchIdx = css.indexOf(".mw-btn-touch {");
-    const baseMinHeightIdx = css.indexOf("min-height: 2.25rem;");
-    expect(touchIdx).toBeGreaterThan(baseMinHeightIdx);
+    expect(touchIdx).toBeGreaterThan(0);
+    expect(css).toMatch(/\.mw-btn, \.mw-toggle[^}]+min-height: 2\.75rem;/u);
     const touchBlock = css.slice(touchIdx, css.indexOf("}", touchIdx) + 1);
     expect(touchBlock).toContain("display: inline-flex;");
     expect(touchBlock).toContain("align-items: center;");
