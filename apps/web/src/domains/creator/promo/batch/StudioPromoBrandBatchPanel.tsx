@@ -61,7 +61,11 @@ export function StudioPromoBrandBatchPanel({
   const [previsSceneId, setPrevisSceneId] = useState("");
   const [previsGlbName, setPrevisGlbName] = useState("");
   const [jobs, setJobs] = useState<readonly PromoBrandBatchJob[]>([]);
-  const [generatedAnimatic, setGeneratedAnimatic] = useState<VideoHandoffAnimaticAsset | null>(null);
+  const [jobsProjectFingerprint, setJobsProjectFingerprint] = useState<string | null>(null);
+  const [generatedAnimaticEntry, setGeneratedAnimaticEntry] = useState<{
+    readonly fingerprint: string;
+    readonly asset: VideoHandoffAnimaticAsset;
+  } | null>(null);
   const [running, setRunning] = useState(false);
   const [packing, setPacking] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -105,13 +109,15 @@ export function StudioPromoBrandBatchPanel({
   const failedCount = jobs.filter((j) => j.status === "failed").length;
   const busy = disabled || running || packing;
 
-  useEffect(() => {
-    setGeneratedAnimatic(null);
-  }, [project]);
+  const projectFingerprint = useMemo(() => JSON.stringify(project), [project]);
+  const generatedAnimatic = generatedAnimaticEntry?.fingerprint === projectFingerprint
+    ? generatedAnimaticEntry.asset
+    : null;
 
   const projectKeyframes = useMemo(() => extractProjectKeyframeAssets(project), [project]);
 
   const batchJobAnimatic = useMemo<VideoHandoffAnimaticAsset | null>(() => {
+    if (jobsProjectFingerprint !== projectFingerprint) return null;
     const withVideo = jobs.filter(
       (job) => job.status === "done" && job.result?.videoBytes && job.result.videoBytes.byteLength > 0,
     );
@@ -123,7 +129,7 @@ export function StudioPromoBrandBatchPanel({
       bytes: chosen.result.videoBytes,
       mimeType: chosen.result.mimeType,
     };
-  }, [jobs, project.ratio]);
+  }, [jobs, jobsProjectFingerprint, project.ratio, projectFingerprint]);
 
   const effectiveAnimatic = animaticAsset ?? generatedAnimatic ?? batchJobAnimatic;
 
@@ -174,6 +180,7 @@ export function StudioPromoBrandBatchPanel({
     setError(null);
     try {
       const planned = planPromoBrandBatchJobs({ brands: chosenBrands, locales: chosenLocales, ratios: chosenRatios });
+      setJobsProjectFingerprint(projectFingerprint);
       setJobs(planned);
       await executeQueue(planned);
     } catch (reason) { setError(reason instanceof Error ? reason.message : "작업을 구성하지 못했어요."); }
@@ -192,6 +199,7 @@ export function StudioPromoBrandBatchPanel({
 
   const handleDownloadHandoffZip = async () => {
     const controller = new AbortController();
+    const handoffFingerprint = projectFingerprint;
     abortRef.current = controller;
     setPacking(true); setError(null); setNotice(null);
     try {
@@ -199,7 +207,7 @@ export function StudioPromoBrandBatchPanel({
       if (!animaticToBundle) {
         if (generateAnimatic) {
           animaticToBundle = await generateAnimatic(project, controller.signal);
-          if (animaticToBundle) setGeneratedAnimatic(animaticToBundle);
+          if (animaticToBundle) setGeneratedAnimaticEntry({ fingerprint: handoffFingerprint, asset: animaticToBundle });
         } else if (
           typeof VideoEncoder !== "undefined"
           && typeof VideoFrame !== "undefined"
@@ -219,7 +227,7 @@ export function StudioPromoBrandBatchPanel({
                 bytes,
                 mimeType: renderedBlob.type || "video/webm",
               };
-              setGeneratedAnimatic(animaticToBundle);
+              setGeneratedAnimaticEntry({ fingerprint: handoffFingerprint, asset: animaticToBundle });
             }
           } catch (animaticError) {
             if (controller.signal.aborted || isAbortError(animaticError)) {

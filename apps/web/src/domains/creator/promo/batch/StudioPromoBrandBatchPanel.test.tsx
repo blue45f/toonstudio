@@ -249,4 +249,69 @@ describe("StudioPromoBrandBatchPanel", () => {
     expect(hoisted.downloadPromoBlob).not.toHaveBeenCalled();
     expect(screen.queryByRole("alert")).toBeNull();
   });
+
+  it("일괄 영상 생성 뒤 프로젝트 문구·컷을 수정하면 인계 ZIP이 이전 배치 영상을 재사용하지 않고 새 영상을 요청한다", async () => {
+    const baseProject = sampleProject();
+    const editedProject = {
+      ...baseProject,
+      panels: baseProject.panels.map((panel, index) => (
+        index === 0 ? { ...panel, caption: "수정된 자막" } : panel
+      )),
+    };
+    const encodeJob = vi.fn(async (job) => ({
+      backend: "webcodecs" as const,
+      codecString: "vp09.00.10.08",
+      mimeType: "video/webm",
+      encodedFrames: 30,
+      totalBytes: 4,
+      videoBytes: new Uint8Array([1, 2, 3, 4]),
+      videoExtension: "webm" as const,
+      projectJson: JSON.stringify(baseProject),
+      srt: "",
+      vtt: "",
+      storyboardJson: "{}",
+      brandOverlayJson: "{}",
+      warnings: [],
+      summaryKo: `${job.slug} 완료`,
+    }));
+    const freshVideoBytes = new Uint8Array([9, 8, 7, 6]);
+    const generateAnimatic = vi.fn(async (_project: PromoProject, _signal: AbortSignal) => ({
+      fileName: "fresh-animatic.webm",
+      bytes: freshVideoBytes,
+      mimeType: "video/webm",
+    }));
+
+    const { rerender } = render(
+      <StudioPromoBrandBatchPanel
+        project={baseProject}
+        loadBrands={async () => ({ brands: [], warningKo: null })}
+        encodeJob={encodeJob}
+        generateAnimatic={generateAnimatic}
+      />,
+    );
+
+    fireEvent.click(screen.getByTestId("promo-batch-start-btn"));
+    await waitFor(() => {
+      expect(encodeJob).toHaveBeenCalledTimes(1);
+    });
+    await waitFor(() => {
+      expect(screen.getByText(/일괄 제작 완료 1건/)).toBeTruthy();
+    });
+
+    rerender(
+      <StudioPromoBrandBatchPanel
+        project={editedProject}
+        loadBrands={async () => ({ brands: [], warningKo: null })}
+        encodeJob={encodeJob}
+        generateAnimatic={generateAnimatic}
+      />,
+    );
+    fireEvent.click(screen.getByTestId("promo-batch-tab-handoff"));
+    fireEvent.click(screen.getByTestId("promo-handoff-zip-btn"));
+
+    await waitFor(() => {
+      expect(generateAnimatic).toHaveBeenCalledTimes(1);
+    });
+    expect(generateAnimatic.mock.calls[0]?.[0]).toBe(editedProject);
+  });
 });

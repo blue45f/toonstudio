@@ -5,6 +5,9 @@
  *   프레임 배경을 투명화한 비이미지(말풍선·텍스트·프레임 테두리) SVG 오버레이 순으로 합성한다.
  * - `canvas.toBlob`으로 PNG 또는 WebP 바이트를 생성하고, 매직 바이트 시그니처를 검증한다.
  */
+import { studioFrameClip, type StudioFrameGeometry } from "@toonstudio/studio-project-model/frame-clip";
+
+import { containingPanel } from "../export/studio-svg-export-elements";
 import { isEffectivelyHidden } from "../layer/layers";
 import type { PageState } from "../project/page-state";
 import type { ImageEl } from "../studio-element-model";
@@ -153,12 +156,33 @@ function paintPageBackground(
   ctx.fillRect(0, 0, width, height);
 }
 
+function applyPanelClipPath(
+  ctx: CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D,
+  panel: StudioFrameGeometry,
+): void {
+  const clip = studioFrameClip(panel);
+  ctx.beginPath();
+  if (clip.points && clip.points.length >= 6) {
+    ctx.moveTo(clip.points[0]!, clip.points[1]!);
+    for (let index = 2; index < clip.points.length; index += 2) {
+      ctx.lineTo(clip.points[index]!, clip.points[index + 1]!);
+    }
+    ctx.closePath();
+  } else {
+    ctx.rect(clip.x, clip.y, clip.width, clip.height);
+  }
+  ctx.clip();
+}
+
 function paintImageElement(
   ctx: CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D,
   el: ImageEl,
   image: HTMLImageElement,
+  panel: StudioFrameGeometry | null = null,
 ): void {
   ctx.save();
+  // 문서 좌표계 패널 클립은 요소 translate/rotate/flip 이전에 적용해 SVG clipPathUnits="userSpaceOnUse"와 일치시킨다.
+  if (panel) applyPanelClipPath(ctx, panel);
   ctx.globalAlpha = typeof el.opacity === "number" && Number.isFinite(el.opacity) ? el.opacity : 1;
   ctx.translate(el.x, el.y);
   if (el.rotation) ctx.rotate((el.rotation * Math.PI) / 180);
@@ -302,12 +326,16 @@ async function defaultRasterizeCompositePage(
       });
     }
 
-    // 3. 보이는 ImageEl 래스터를 직접 그리기
+    // 3. 보이는 ImageEl 래스터를 패널 클립 조건(containingPanel, noClip)에 맞춰 그리기
+    const clipElements = clipPanels as unknown as readonly SvgExportEl[];
     for (const imgEl of visibleImages) {
       request.signal?.throwIfAborted();
       if (!imgEl.src.trim()) continue;
+      const panel = imgEl.noClip
+        ? null
+        : containingPanel(imgEl as unknown as SvgExportEl, clipElements);
       const loaded = await loadImageForComposite(imgEl.src, request.signal);
-      paintImageElement(ctx, imgEl, loaded);
+      paintImageElement(ctx, imgEl, loaded, panel);
     }
 
     // 4. 비이미지(말풍선·텍스트·프레임 테두리 등) 레이어를 이미지 위에 합성

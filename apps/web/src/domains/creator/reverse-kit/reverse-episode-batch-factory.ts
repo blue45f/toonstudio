@@ -7,8 +7,10 @@
  *   해밍 거리 `<= 10` 인 유사 컷을 반복 로케이션 후보로 묶어 한 번에 저장한다.
  */
 
+import type { StudioAssetSaveInput, StudioAssetWithContentHash } from "../assets/asset-library";
 import { extractSerialReverseAssetPaletteHexes } from "../assets/serial-reverse-asset-palette";
 import {
+  panelImportRightsToStudioAssetRights,
   saveSerialReverseAssetMetadata,
   type SerialReverseAssetMetadata,
   type SerialReverseAssetRole,
@@ -457,20 +459,32 @@ export async function batchSaveEpisodeReverseAssets(
   stores: {
     readonly serialStore?: SerialReverseAssetWriteDatabase;
     readonly locationStore?: RecurringLocationStore;
+    readonly saveAsset?: (input: StudioAssetSaveInput) => Promise<StudioAssetWithContentHash>;
   } = {},
 ): Promise<BatchSaveEpisodeResult> {
   const confirmedRights = requireConfirmedSourceRights(selection.sourceRights);
   const episodeLabel = selection.episodeLabel?.trim() || `${selection.episodeNumber}화`;
+  const persistAsset = stores.saveAsset
+    ?? (await import("../assets/asset-library")).saveAsset;
+  const assetRights = panelImportRightsToStudioAssetRights(confirmedRights);
   const savedAssets: SerialReverseAssetMetadata[] = [];
   const savedAssetIdByCutId = new Map<string, string>();
 
   for (const item of selection.selectedCuts) {
     const assetName = item.name?.trim() || `${episodeLabel} ${item.cut.order}컷 배경`;
     const role: SerialReverseAssetRole = item.role ?? "serial-bg";
+    const storedAsset = await persistAsset({
+      name: assetName,
+      dataUrl: item.cut.dataUrl,
+      width: item.cut.width,
+      height: item.cut.height,
+      kind: role,
+      rights: assetRights,
+    });
     const saved = await saveSerialReverseAssetMetadata(
       {
-        assetId: item.cut.cutId,
-        contentHash: item.cut.contentHash,
+        assetId: storedAsset.id,
+        contentHash: storedAsset.contentHash,
         name: assetName,
         role,
         episode: episodeLabel,

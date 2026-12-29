@@ -152,6 +152,12 @@ describe("renderLocalizedEpisodeCompositeImages", () => {
       translate: vi.fn(),
       rotate: vi.fn(),
       fillRect: vi.fn(),
+      beginPath: vi.fn(),
+      rect: vi.fn(),
+      moveTo: vi.fn(),
+      lineTo: vi.fn(),
+      closePath: vi.fn(),
+      clip: vi.fn(),
       createLinearGradient: vi.fn(() => ({ addColorStop: vi.fn() })),
       drawImage: vi.fn((...args: unknown[]) => drawCalls.push(args)),
       fillStyle: "" as string | CanvasGradient,
@@ -226,6 +232,12 @@ describe("renderLocalizedEpisodeCompositeImages", () => {
       translate: vi.fn(),
       rotate: vi.fn(),
       fillRect: vi.fn(),
+      beginPath: vi.fn(),
+      rect: vi.fn(),
+      moveTo: vi.fn(),
+      lineTo: vi.fn(),
+      closePath: vi.fn(),
+      clip: vi.fn(),
       createLinearGradient: vi.fn(() => ({ addColorStop: vi.fn() })),
       drawImage: vi.fn((img: { src?: string }) => {
         drawImageSources.push(img.src ?? "");
@@ -365,6 +377,93 @@ describe("renderLocalizedEpisodeCompositeImages", () => {
       expect(createUrl).toHaveBeenCalledTimes(2);
       expect(revokeUrl).toHaveBeenNthCalledWith(1, "blob:svg-frame-bg");
       expect(revokeUrl).toHaveBeenNthCalledWith(2, "blob:svg-overlay");
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it("패널 안 래스터 이미지에는 문서 좌표계 패널 클리핑(사각형·다각형)을 적용하고 noClip이면 클리핑을 생략한다", async () => {
+    const ops: string[] = [];
+    const mockCtx = {
+      save: vi.fn(() => ops.push("save")),
+      restore: vi.fn(() => ops.push("restore")),
+      scale: vi.fn(),
+      translate: vi.fn((x: number, y: number) => ops.push(`translate:${x},${y}`)),
+      rotate: vi.fn(),
+      fillRect: vi.fn(),
+      beginPath: vi.fn(() => ops.push("beginPath")),
+      rect: vi.fn((x: number, y: number, w: number, h: number) => ops.push(`rect:${x},${y},${w},${h}`)),
+      moveTo: vi.fn((x: number, y: number) => ops.push(`moveTo:${x},${y}`)),
+      lineTo: vi.fn((x: number, y: number) => ops.push(`lineTo:${x},${y}`)),
+      closePath: vi.fn(() => ops.push("closePath")),
+      clip: vi.fn(() => ops.push("clip")),
+      createLinearGradient: vi.fn(() => ({ addColorStop: vi.fn() })),
+      drawImage: vi.fn((img: { src?: string }) => ops.push(`draw:${img.src ?? ""}`)),
+      fillStyle: "" as string | CanvasGradient,
+      globalAlpha: 1,
+    };
+    const origCreateElement = document.createElement.bind(document);
+    vi.spyOn(document, "createElement").mockImplementation(((tagName: string) => {
+      if (tagName === "canvas") {
+        return {
+          width: 0,
+          height: 0,
+          getContext: () => mockCtx,
+          toBlob: (cb: BlobCallback, mime?: string) => cb(new Blob([VALID_PNG_BYTES], { type: mime ?? "image/png" })),
+        } as unknown as HTMLCanvasElement;
+      }
+      return origCreateElement(tagName);
+    }) as typeof document.createElement);
+    class FakeImage {
+      crossOrigin = "";
+      onload: (() => void) | null = null;
+      onerror: (() => void) | null = null;
+      private _src = "";
+      get src() { return this._src; }
+      set src(value: string) { this._src = value; queueMicrotask(() => this.onload?.()); }
+    }
+    vi.stubGlobal("Image", FakeImage);
+    vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:svg");
+    vi.spyOn(URL, "revokeObjectURL").mockImplementation(() => undefined);
+    const exportSvg = vi.fn(() => ({
+      svg: '<svg xmlns="http://www.w3.org/2000/svg" width="720" height="1200"></svg>',
+      skipped: [],
+      fontFamilies: [],
+      caveats: [],
+      elementCount: 1,
+    }));
+
+    const page: PageState = {
+      id: "page-clip",
+      canvasW: 720,
+      canvasH: 1200,
+      bg: "#ffffff",
+      bgGrad: ["#ffffff", "#ffffff"],
+      groups: [],
+      elements: [
+        { id: "f-poly", type: "frame", x: 100, y: 100, width: 400, height: 300, points: [0, 0, 400, 0, 360, 300, 40, 300] },
+        { id: "img-clipped", type: "image", src: "data:image/png;base64,CLIP", x: 60, y: 80, width: 480, height: 360, rotation: 0 },
+        { id: "img-noclip", type: "image", src: "data:image/png;base64,FREE", x: 60, y: 80, width: 480, height: 360, rotation: 0, noClip: true },
+      ],
+    };
+
+    try {
+      await renderLocalizedEpisodeCompositeImages(
+        { pagesByLocale: { ko: [page] }, locales: ["ko"], format: "png" },
+        { exportSvg },
+      );
+      // 다각형 패널 좌표가 문서 좌표계로 변환돼 translate/drawImage 전에 clip된다.
+      const clipIdx = ops.indexOf("clip");
+      const firstDrawIdx = ops.indexOf("draw:data:image/png;base64,CLIP");
+      const firstTranslateIdx = ops.indexOf("translate:60,80");
+      expect(clipIdx).toBeGreaterThan(-1);
+      expect(ops).toContain("moveTo:100,100");
+      expect(ops).toContain("lineTo:460,400");
+      expect(ops).toContain("closePath");
+      expect(clipIdx).toBeLessThan(firstTranslateIdx);
+      expect(firstTranslateIdx).toBeLessThan(firstDrawIdx);
+      // noClip 이미지는 clip 없이 한 번만 clip이 호출된다.
+      expect(mockCtx.clip).toHaveBeenCalledTimes(1);
     } finally {
       vi.unstubAllGlobals();
     }

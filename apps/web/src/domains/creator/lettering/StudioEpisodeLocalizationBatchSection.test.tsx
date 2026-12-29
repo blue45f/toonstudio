@@ -95,9 +95,9 @@ describe("StudioEpisodeLocalizationBatchSection", () => {
     expect(visionButton.disabled).toBe(false);
   });
 
-  it("일괄 현지화 실행 후 언어별 캔버스 반영은 번역 병합+로케일 전환을 onCommitPages 1회로 원자 반영하고 stale switch 호출을 막는다", async () => {
+  it("일괄 현지화 실행 후 언어별 캔버스 반영은 호스트 onSwitchLocale(locale, base) 1회 호출로 페이지 커밋과 활성 로케일을 원자 갱신한다", async () => {
     const onCommitPages = vi.fn<(pages: PageState[]) => boolean>(() => true);
-    const onSwitchLocale = vi.fn();
+    const onSwitchLocale = vi.fn<(locale: string, base?: readonly PageState[]) => boolean>((_locale, base) => Boolean(base));
     const createObjectUrl = vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:test");
     vi.spyOn(URL, "revokeObjectURL").mockImplementation(() => undefined);
     vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => undefined);
@@ -139,10 +139,10 @@ describe("StudioEpisodeLocalizationBatchSection", () => {
     rerender(panel(onCommitPages.mock.calls[0]![0]));
 
     fireEvent.click(screen.getByRole("button", { name: "일본어 캔버스 반영" }));
-    expect(onCommitPages).toHaveBeenCalledTimes(2);
-    // 호스트 switchToDialogueLocale의 stale closure 이중 커밋을 막기 위해 onSwitchLocale을 별도로 부르지 않는다.
-    expect(onSwitchLocale).not.toHaveBeenCalled();
-    const jaCommitted = onCommitPages.mock.calls[1]![0];
+    expect(onSwitchLocale).toHaveBeenCalledTimes(1);
+    expect(onCommitPages).toHaveBeenCalledTimes(1);
+    expect(onSwitchLocale.mock.calls[0]![0]).toBe("ja");
+    const jaCommitted = onSwitchLocale.mock.calls[0]![1]! as PageState[];
     const jaBubble = jaCommitted[0]!.elements.find((el) => el.id === "b1") as BubbleEl;
     expect(jaBubble.text).toBe("一緒に行こう！");
     expect(jaBubble.vertical).toBe(true);
@@ -151,9 +151,10 @@ describe("StudioEpisodeLocalizationBatchSection", () => {
     rerender(panel(jaCommitted));
 
     fireEvent.click(screen.getByRole("button", { name: "영어 캔버스 반영" }));
-    expect(onCommitPages).toHaveBeenCalledTimes(3);
-    expect(onSwitchLocale).not.toHaveBeenCalled();
-    const enCommitted = onCommitPages.mock.calls[2]![0];
+    expect(onSwitchLocale).toHaveBeenCalledTimes(2);
+    expect(onCommitPages).toHaveBeenCalledTimes(1);
+    expect(onSwitchLocale.mock.calls[1]![0]).toBe("en");
+    const enCommitted = onSwitchLocale.mock.calls[1]![1]! as PageState[];
     const enBubble = enCommitted[0]!.elements.find((el) => el.id === "b1") as BubbleEl;
     expect(enBubble.text).toBe("en: Go!");
     expect(enCommitted[0]!.dialogueI18n?.b1?.en).toBe("en: Go!");
@@ -161,7 +162,8 @@ describe("StudioEpisodeLocalizationBatchSection", () => {
     // 외부 편집이 발생하면 이전 결과 반영을 막는다.
     rerender(panel(enCommitted.map((page) => ({ ...page, name: "변경한 페이지" }))));
     fireEvent.click(screen.getByRole("button", { name: "일본어 캔버스 반영" }));
-    expect(onCommitPages).toHaveBeenCalledTimes(3);
+    expect(onSwitchLocale).toHaveBeenCalledTimes(2);
+    expect(onCommitPages).toHaveBeenCalledTimes(1);
 
     fireEvent.click(screen.getByRole("button", { name: "JSON" }));
     fireEvent.click(screen.getByRole("button", { name: "CSV" }));
