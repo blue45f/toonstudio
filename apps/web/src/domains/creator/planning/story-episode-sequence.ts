@@ -29,6 +29,7 @@ export interface SequenceEntry {
   readonly analysis: StudioStoryAdaptationPlan;
   readonly summary: string;
   readonly eventLine?: { start: number; end: number };
+  /** 빈 문자열은 핵심 사건과 겹쳐 생략한 도입이다. 직접 고친 대본은 연결을 끊는다. */
   readonly linkedOpening?: string;
 }
 
@@ -37,7 +38,7 @@ export function sequenceEvents(text: string) {
   return text.trimEnd().split(/\r\n?|\n/u).map(line => line.trim());
 }
 
-function reviewScript(body: string) {
+function reviewScript(body: string, previousSummary?: string) {
   const analysis = buildStudioStoryAdaptationPlan(body);
   const source = readStudioStorySceneSources(body);
   const scenes = source.scenes.filter(scene => scene.text);
@@ -53,7 +54,8 @@ function reviewScript(body: string) {
       return { analysis, summary: line || turn, eventLine: { start, end } };
     }
   }
-  return { analysis, summary: turn, eventLine: undefined };
+  const keepEvent = scenes.length === 1 && previousSummary && body.split("\n").includes(previousSummary);
+  return { analysis, summary: keepEvent ? previousSummary : turn, eventLine: undefined };
 }
 
 function closing(body: string) {
@@ -99,7 +101,7 @@ function writeEpisode(
     ].join("\n\n");
   return {
     draft: { title: ko ? `${number}화 · ${sub}` : `Episode ${number} · ${sub}`, body },
-    linkedOpening: index > 0 && first ? first : undefined,
+    linkedOpening: position > 0 ? first : undefined,
     summary: key,
   };
 }
@@ -191,8 +193,6 @@ export function extendEpisodeSequence(
   const opening = closing(last.draft.body);
   if (!opening) return rows;
   const tail = draftEpisodeSequence({ ...options, source, count: count - rows.length, events: "", finale: "" }, rows);
-  const first = tail[0];
-  if (first && first.draft.body.split("\n")[1] === opening) tail[0] = { ...first, linkedOpening: opening };
   return [...rows, ...tail];
 }
 
@@ -214,23 +214,22 @@ export function editSequenceEntry(
   next[index] = { ...row, draft, count: count ?? row.count };
   if (body === undefined || body === row.draft.body) return next;
   // 편집한 대본은 이후에 앞 화를 다시 바꿔도 한 글자도 손대지 않는다.
-  next[index] = { ...row, draft, count: count ?? row.count, ...reviewScript(body), linkedOpening: undefined };
+  next[index] = { ...row, draft, count: count ?? row.count, ...reviewScript(body, row.summary), linkedOpening: undefined };
   const following = rows[index + 1];
-  if (following?.linkedOpening) {
-    const opening = closing(body);
-    if (opening && opening !== following.linkedOpening) {
-      const lines = following.draft.body.split("\n");
-      if (lines[1] === following.linkedOpening) {
-        lines[1] = opening;
-        const updated = lines.join("\n");
-        const review = reviewScript(updated);
-        next[index + 1] = {
-          ...following, draft: { ...following.draft, body: updated }, ...review, linkedOpening: opening,
-          summary: following.summary === following.linkedOpening ? review.summary : following.summary,
-        };
-      }
-    }
-  }
+  if (following?.linkedOpening === undefined) return next;
+  const ending = closing(body);
+  if (!ending || ending === following.linkedOpening) return next;
+  const lines = following.draft.body.split("\n");
+  const previous = following.linkedOpening;
+  if (previous && lines[1] !== previous) return next;
+  const opening = lines.includes(ending, previous ? 2 : 1) ? "" : ending;
+  if (opening === previous) return next;
+  lines.splice(1, previous ? 1 : 0, ...(opening ? [opening] : []));
+  const updated = lines.join("\n");
+  next[index + 1] = {
+    ...following, draft: { ...following.draft, body: updated },
+    ...reviewScript(updated, following.summary), linkedOpening: opening,
+  };
   return next;
 }
 

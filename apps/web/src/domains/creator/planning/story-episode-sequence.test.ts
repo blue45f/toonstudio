@@ -305,6 +305,42 @@ describe("여러 화 전개와 대본", () => {
     expect(edited[1]?.summary).toBe("열쇠를 찾는다.");
   });
 
+  it("한 컷 초안 끝을 직접 고쳐도 같은 화의 핵심 사건을 목차에 남긴다", () => {
+    const event = "우표 한 장이 떨어진다.";
+    const [row] = draftEpisodeSequence({ ...input, defaultPanels: 1, events: event });
+    if (!row) throw new Error("첫 번째 초안이 필요해요.");
+    const body = row.draft.body.replace(/[^\n]+$/u, "도윤: “누가 보냈지?”");
+    expect(editSequenceEntry([row], 0, { body })[0]?.summary).toBe(event);
+    expect(editSequenceEntry([row], 0, { body: body.replace(event, "봉투가 열린다.") })[0]?.summary).not.toBe(event);
+  });
+
+  it.each([1, 2, 8])("앞 화의 결말이 다음 화의 사건이나 결말과 같으면 한 번만 쓰고 새 결말로 다시 연결한다 (%i컷)", defaultPanels => {
+    const event = "우표 한 장이 떨어진다.";
+    const finale = "도윤: “이거 내 우표야.”";
+    const rows = draftEpisodeSequence({ ...input, count: 2, defaultPanels, events: "\n" + event, finale });
+    const same = editSequenceEntry(rows, 0, { body: event });
+    expect(same[1]?.draft.body.split("\n").filter(line => line === event)).toHaveLength(1);
+    const sameEnd = editSequenceEntry(same, 0, { body: finale });
+    expect(sameEnd[1]?.draft.body.split("\n").filter(line => line === finale)).toHaveLength(1);
+    const back = editSequenceEntry(sameEnd, 0, { body: "바람이 분다." });
+    expect(back[1]?.draft.body.split("\n")[1]).toBe("바람이 분다.");
+    expect(back[1]?.summary).toBe(event);
+    expect(back[1]?.draft.body.endsWith(finale)).toBe(true);
+    const manual = editSequenceEntry(same, 1, { body: "직접 고친 도입\n" + event });
+    expect(editSequenceEntry(manual, 0, { body: finale })[1]).toBe(manual[1]);
+  });
+
+  it("처음부터 앞 화의 결말과 다음 화 사건이 겹쳐 도입을 뺀 경우도 새 결말로 이어간다", () => {
+    const first = "유리창에 김이 서린다.";
+    const plan = { episodeId: "first", title: "등대", body: first };
+    const rows = draftEpisodeSequence({ ...input, count: 2, planned: new Map([[9, plan]]), events: "\n" + first });
+    expect(rows[1]?.draft.body.split("\n").filter(line => line === first)).toHaveLength(1);
+    const end = "우체국 문이 열린다.";
+    const edited = editSequenceEntry(rows, 0, { body: end });
+    expect(edited[1]?.draft.body.split("\n")[1]).toBe(end);
+    expect(edited[1]?.summary).toBe(first);
+  });
+
   it("두 번째 장면의 첫 대사가 여러 줄이면 핵심 사건 입력으로 앞부분만 교체하지 않는다", () => {
     const rows = draftEpisodeSequence(input);
     const body = "장면 1 — 방\n컵이 깨진다.\n장면 2 — 거리\n해나: “비밀번호는\n#1234\n잊지 마.”\n장면 3 — 옥상\n불이 켜진다.";
