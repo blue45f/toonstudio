@@ -652,7 +652,7 @@ export function createBrushStudioV6MaterialStroke(
 }
 
 export function renderBrushStudioV6MaterialMarks(context: CanvasRenderingContext2D, marks: readonly BrushStudioV6MaterialMark[]): void {
-  if (canBatchBrushStudioV6MaterialContext(context)) {
+  if (canBatchBrushStudioV6MaterialContext(context, marks)) {
     renderBrushStudioV6MaterialMarksBatched(context, marks);
     return;
   }

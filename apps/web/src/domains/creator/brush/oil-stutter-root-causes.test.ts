@@ -86,6 +86,9 @@ function createFake2dCanvas(width = 320, height = 180) {
     lineWidth: 1,
     lineCap: "round" as CanvasLineCap,
     lineJoin: "round" as CanvasLineJoin,
+    filter: "none", shadowColor: "rgba(0, 0, 0, 0)",
+    shadowBlur: 0, shadowOffsetX: 0, shadowOffsetY: 0,
+    translate: vi.fn(), rotate: vi.fn(),
     getTransform: () => ({ a: 1, b: 0, c: 0, d: 1, e: 0, f: 0 }),
     setTransform: vi.fn(),
     getContextAttributes: () => ({ alpha: true }),
@@ -102,6 +105,7 @@ function createFake2dCanvas(width = 320, height = 180) {
     clearRect: vi.fn(() => { clearRectCalls += 1; }),
     drawImage: vi.fn(),
     fill: vi.fn(() => { fillCalls += 1; fillAlphas.push(context.globalAlpha); }),
+    fillRect: vi.fn(() => { fillCalls += 1; fillAlphas.push(context.globalAlpha); }),
     stroke: vi.fn(() => { strokeCalls += 1; }),
     getImageData: vi.fn((_x: number, _y: number, w: number, h: number) => {
       getImageDataCalls += 1;
@@ -381,10 +385,10 @@ describe("long-session brush stutter root causes", () => {
     resetStudioInkwashWash(keyB);
   });
 
-  it("batches V6 material marks with zero per-mark save/restore and preserves semi-transparent overlap flushes", () => {
+  it("batches only pixel-exact opaque rectangles and preserves local Canvas rasterization for other marks", () => {
     const disjointOpaque: BrushStudioV6MaterialMark[] = Array.from({ length: 128 }, (_, i) => ({
-      kind: "bristle", shape: i % 3 === 0 ? "rect" : i % 3 === 1 ? "capsule" : "ellipse",
-      x: i * 20, y: 10, radiusX: 4, radiusY: 2, angle: 0.3,
+      kind: "bristle", shape: "rect",
+      x: i * 20, y: 10, radiusX: 4, radiusY: 2, angle: 0,
       opacity: 1, color: "#1d4ed8", secondaryMix: 0, height: 0.5,
     }));
     const ctx1 = createFake2dCanvas();
@@ -401,6 +405,26 @@ describe("long-session brush stutter root causes", () => {
     renderBrushStudioV6MaterialMarks(ctx2.context, overlappingTranslucent);
     expect(ctx2.counts().fillCalls).toBe(2);
     expect(ctx2.counts().fillAlphas).toEqual([0.5, 0.5]);
+
+    // Same old quantized alpha bucket, but distinct exact coverage and local transforms.
+    const exact = createFake2dCanvas();
+    renderBrushStudioV6MaterialMarks(exact.context, [
+      { ...overlappingTranslucent[0]!, x: 10, angle: 0.3, opacity: 0.5001 },
+      { ...overlappingTranslucent[1]!, x: 80, angle: 0.5, opacity: 0.5002 },
+    ]);
+    expect(exact.counts().fillAlphas).toEqual([0.5001, 0.5002]);
+    expect(exact.context.translate).toHaveBeenNthCalledWith(1, 10, 10);
+    expect(exact.context.translate).toHaveBeenNthCalledWith(2, 80, 10);
+    expect(exact.context.rotate).toHaveBeenNthCalledWith(1, 0.3);
+    expect(exact.context.rotate).toHaveBeenNthCalledWith(2, 0.5);
+    expect(exact.context.ellipse).toHaveBeenNthCalledWith(1, 0, 0, 8, 8, 0, 0, Math.PI * 2);
+    expect(exact.context.ellipse).toHaveBeenNthCalledWith(2, 0, 0, 8, 8, 0, 0, Math.PI * 2);
+
+    const overlappingRects = createFake2dCanvas();
+    renderBrushStudioV6MaterialMarks(overlappingRects.context, [
+      disjointOpaque[0]!, { ...disjointOpaque[0]!, x: 2 },
+    ]);
+    expect(overlappingRects.counts().fillCalls).toBe(2);
 
     const program = createBrushStudioV6Program("oil-hair-mixer");
     const brush = createBrushStudioV6ProductBrush(program);
