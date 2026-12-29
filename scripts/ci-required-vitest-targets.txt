@@ -322,6 +322,7 @@ apps/web/src/domains/creator/bg3d/StudioBg3dDesktopWindowOpacity.test.tsx
 apps/web/src/domains/creator/bg3d/StudioBg3dDistanceStyleControls.test.tsx
 apps/web/src/domains/creator/bg3d/StudioBg3dDollyZoomControls.test.tsx
 apps/web/src/domains/creator/bg3d/StudioBg3dEditorModal.compositor.test.tsx
+apps/web/src/domains/creator/bg3d/StudioBg3dEditorViewport.alert-gate.test.ts
 apps/web/src/domains/creator/bg3d/StudioBg3dGlbTexturePaintMount.compiler.test.mjs
 apps/web/src/domains/creator/bg3d/StudioBg3dImageCharacterPanel.test.tsx
 apps/web/src/domains/creator/bg3d/StudioBg3dLensShiftControls.test.tsx
@@ -425,6 +426,7 @@ apps/web/src/domains/creator/bg3d/studio-bg3d-capture-frame-view-offset.test.ts
 apps/web/src/domains/creator/bg3d/studio-bg3d-capture-host-settlement.test.ts
 apps/web/src/domains/creator/bg3d/studio-bg3d-capture-integration-boundary.test.ts
 apps/web/src/domains/creator/bg3d/studio-bg3d-capture-submission.test.ts
+apps/web/src/domains/creator/bg3d/studio-bg3d-contact-shadow-integration-boundary.test.ts
 apps/web/src/domains/creator/bg3d/studio-bg3d-cut-aspect-link.test.ts
 apps/web/src/domains/creator/bg3d/studio-bg3d-cut-placement.test.ts
 apps/web/src/domains/creator/bg3d/studio-bg3d-distance-style-contract.test.ts
