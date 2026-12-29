@@ -191,7 +191,7 @@ test.describe("경쟁 5종 및 확장 스튜디오 핵심 사용자 여정 E2E",
     expect(errors).toEqual([]);
   });
 
-  test("3. /studio/bg3d 4단계 스위처 · 에셋 쉘프 토글 · URL 이탈 없는 씬 삽입 · 2D 컷 굽기를 검증한다", async ({
+  test("3. /studio/bg3d 4단계 스위처 · 소재함 토글 · URL 이탈 없는 씬 삽입 · 2D 컷 굽기를 검증한다", async ({
     page,
   }) => {
     const errors: string[] = [];
@@ -210,8 +210,8 @@ test.describe("경쟁 5종 및 확장 스튜디오 핵심 사용자 여정 E2E",
       }
     }
 
-    // 에셋 쉘프 펼침/접힘 및 URL 이탈 없는 장면 삽입 확인
-    const shelfBtn = page.getByRole("button", { name: /소재 쉘프/u }).first();
+    // 소재함 펼침/접힘 및 URL 이탈 없는 장면 삽입 확인
+    const shelfBtn = page.getByRole("button", { name: /소재함/u }).first();
     if ((await shelfBtn.count()) > 0 && (await shelfBtn.isVisible())) {
       await shelfBtn.click();
       expect(new URL(page.url()).pathname).toBe("/studio/bg3d");

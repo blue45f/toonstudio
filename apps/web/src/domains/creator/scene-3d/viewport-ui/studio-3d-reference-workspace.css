@@ -1,4 +1,4 @@
-/* 참조 아트의 차콜·라벤더 작업면. 3D 모달 안에만 적용하고 문서/렌더 설정은 바꾸지 않는다. */
+/* 독립 실행 화면의 기본값. 앱 안에서는 아래에서 선택한 테마의 표면과 글자색을 잇는다. */
 [data-studio-3d-reference="tooncraft"] {
   --color-canvas: #1c1e25;
   --color-panel: #262932;
@@ -39,6 +39,19 @@
     --color-accent-soft: var(--spectrum-pigment-3d-soft);
     --color-on-accent: var(--spectrum-pigment-3d-on);
     --studio-3d-icon-accent: var(--spectrum-pigment-3d);
+  }
+
+  :root[data-theme]:where([data-design-theme]:not([data-design-theme="contrast"])) [data-studio-3d-reference="tooncraft"] {
+    --color-canvas: var(--ui-palette-canvas);
+    --color-panel: var(--ui-palette-panel);
+    --color-card: var(--ui-palette-card);
+    --color-raised: var(--ui-palette-raised);
+    --color-line: var(--ui-palette-line);
+    --color-line-strong: var(--ui-palette-line-strong);
+    --color-fg: var(--ui-palette-fg);
+    --color-fg-2: var(--ui-palette-fg-2);
+    --color-fg-3: var(--ui-palette-fg-3);
+    background: var(--color-canvas);
   }
 
   :root[data-theme] [data-studio-3d-reference="tooncraft"][data-character-shaper="true"] {

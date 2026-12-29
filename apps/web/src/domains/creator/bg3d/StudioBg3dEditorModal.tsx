@@ -436,7 +436,7 @@ function EditorDialog({ h, children, navigate }: StudioBg3dEditorModalProps & {
   const engineReady = h.readinessState?.phase === "ready";
   const stageImportReady = engineReady && !storyBlocked && !h.cutCopy && !h.frozenCut && !h.isTransforming
     && !h.isUploadingModel && !h.placementActive && h.placementSession?.phase !== "preview" && !h.immersiveSceneActive;
-  // 준비가 끝난 간편 화면에는 엔진 이름을 보이지 않는다. 불러오는 중과 문제가 있을 때, 저화질일 때만 알린다.
+  // 간편 화면과 좁은 정밀 화면에서는 준비가 끝나면 엔진 이름을 접고, 오류·저화질 안내는 유지한다.
   const quietEngine = experienceMode === "simple" && engineReady && !h.resourceRecovery?.lowQualityActive;
   const openTemplates = () => {
     const assistant = h as unknown as StudioBg3dSceneAssistantHost;
@@ -492,7 +492,10 @@ function EditorDialog({ h, children, navigate }: StudioBg3dEditorModalProps & {
             <div
               data-bg3d-header-status-row="true"
               className={quietEngine ? "sr-only"
-                : "order-3 flex w-full min-w-0 items-center justify-between gap-1.5 sm:order-2 sm:ml-auto sm:w-auto sm:shrink-0 sm:justify-end"}
+                : studioBg3dClassNames(
+                  "order-3 flex w-full min-w-0 items-center justify-between gap-1.5 sm:order-2 sm:ml-auto sm:w-auto sm:shrink-0 sm:justify-end",
+                  engineReady && !h.resourceRecovery?.lowQualityActive && "max-sm:sr-only",
+                )}
             >
               <StudioBg3dReadinessBadge
                 readiness={h.readinessState}
@@ -609,7 +612,8 @@ function EditorDialog({ h, children, navigate }: StudioBg3dEditorModalProps & {
               <button
                 type="button"
                 aria-label={translateCurrentStaticSourceText("domains.creator.bg3d.StudioBg3dEditorModal", "ko", "닫기")}
-                data-bg3d-initial-focus="true"
+                data-bg3d-initial-focus="true" aria-keyshortcuts="Escape"
+                data-app-tooltip-exclude={!isCapturing && deletingModelId === null && webXrSessionState.status === "idle"}
                 title={isCapturing || deletingModelId !== null
                   ? translateCurrentStaticSourceText(
                       "domains.creator.bg3d.StudioBg3dEditorModal",
@@ -622,11 +626,7 @@ function EditorDialog({ h, children, navigate }: StudioBg3dEditorModalProps & {
                         "ko",
                         "AR·VR 미리보기를 종료하고 닫기",
                       )
-                    : translateCurrentStaticSourceText(
-                        "domains.creator.bg3d.StudioBg3dEditorModal",
-                        "ko",
-                        "닫기 (Esc)",
-                      )}
+                    : bt("닫기 (Esc)", "Close (Esc)")}
                 className={STUDIO_BG3D_ICON_BUTTON}
                 disabled={isCapturing}
                 aria-disabled={deletingModelId !== null || undefined}
@@ -741,7 +741,7 @@ function EditorDialog({ h, children, navigate }: StudioBg3dEditorModalProps & {
               onWallCutawayConfigChange={setWallCutawayConfig}
               sectionCapSummary={(h.sectionCapSummary as StudioBg3dSectionCapSummary | null | undefined) ?? null}
               lastBakedLayer={lastBakedLayer}
-              currentCut={h.handleInsert ? { apply: h.handleInsert, disabled: insertBlocked } : undefined}
+              currentCut={h.handleInsert ? { apply: h.handleInsert, disabled: insertBlocked, needsAsset: !hasContent && !h.mayApplyEmptySharedStageMutation } : undefined}
               onBakeToManuscriptCut={saveReshoot}
               onRestoreReshootFromBakedLayer={handleRestoreReshootFromBakedLayer}
               onInsertShelfAsset={async (entry) => {

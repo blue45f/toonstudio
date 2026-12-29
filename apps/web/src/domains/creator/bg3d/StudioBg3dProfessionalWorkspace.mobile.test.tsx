@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { act, cleanup, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { StudioBg3dProfessionalWorkspace } from "./StudioBg3dProfessionalWorkspace";
@@ -19,6 +19,7 @@ class MobileQuery extends EventTarget implements MediaQueryList {
   onchange: MediaQueryList["onchange"] = null;
   constructor(query: string) { super(); this.media = query; }
   get matches(): boolean {
+    if (this.media === "(max-width: 1023px)") return width <= 1023;
     return this.media === "(max-width: 1535px), (max-height: 860px)" && (width <= 1535 || height <= 860);
   }
   addListener(): void { /* 실제 hook은 표준 addEventListener만 사용한다. */ }
@@ -36,7 +37,7 @@ beforeEach(() => {
 afterEach(() => { cleanup(); vi.unstubAllGlobals(); window.localStorage.clear(); });
 function Workspace() {
   return <MemoryRouter><StudioBg3dProfessionalWorkspace scopeKey="mobile-cut-layout" outliner={<span>계층</span>}
-    cutHost={{}} viewport={<main>장면</main>} inspector={<aside>속성</aside>} /></MemoryRouter>;
+    onRequestLiveCapture={() => null} cutHost={{}} viewport={<main>장면</main>} inspector={<aside>속성</aside>} /></MemoryRouter>;
 }
 function resize(next: number): void { act(() => { width = next; queries.forEach((query) => query.changed()); }); }
 
@@ -47,6 +48,29 @@ describe("3D 배경 작업 화면 크기별 컷 패널 권장 상태", () => {
     expect(document.querySelector("[data-bg3d-professional-workspace]")).not.toBeNull();
     expect(document.querySelector("[data-bg3d-professional-viewport]")).not.toBeNull();
     expect(document.querySelector("[data-bg3d-professional-inspector]")).not.toBeNull();
+  });
+  it("좁은 화면의 첫 줄에 소재함·도구·보관만 두고 넓이에 따라 장면 옵션을 한 번씩만 표시한다", () => {
+    render(<Workspace />);
+    const header = screen.getByRole("toolbar", { name: "3D 전문가 작업공간" });
+    const tools = within(header).getByRole("button", { name: "도구" });
+    const panel = screen.getByTestId("studio-bg3d-tools-drawer");
+    const capture = screen.getByTestId("studio-bg3d-bake-to-cut");
+    expect(within(header).getAllByRole("button")).toHaveLength(3);
+    expect(header.contains(capture)).toBe(true);
+    expect(tools.getAttribute("aria-controls")).toBe(panel.id);
+    expect(tools.getAttribute("aria-expanded")).toBe("false");
+    fireEvent.click(tools);
+    expect(tools.getAttribute("aria-expanded")).toBe("true");
+    expect(panel.contains(screen.getByTestId("studio-bg3d-pro-staging-btn"))).toBe(true);
+    fireEvent.click(within(panel).getByRole("button", { name: "선화 분할 비교" }));
+    resize(1440);
+    expect(header.contains(screen.getByTestId("studio-bg3d-pro-staging-btn"))).toBe(true);
+    expect(within(header).getByRole("button", { name: "선화 분할 비교" }).getAttribute("aria-pressed")).toBe("true");
+    resize(375);
+    expect(header.contains(capture)).toBe(true);
+    expect(panel.contains(screen.getByTestId("studio-bg3d-pro-staging-btn"))).toBe(true);
+    fireEvent.click(tools);
+    expect(tools.getAttribute("aria-expanded")).toBe("false");
   });
   it("작업 화면이 넓고 높으면 기존 펼침을 요청한다", () => {
     width = 1600; render(<Workspace />);

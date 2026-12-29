@@ -1,4 +1,4 @@
-import { Box, Camera, Check, ChevronDown, Layers, PenTool, UserRound } from "lucide-react";
+import { Box, Camera, Check, ChevronDown, PenTool, UserRound } from "lucide-react";
 import { useState } from "react";
 
 import { STUDIO_3D_ACTION_LABELS, STUDIO_3D_STAGE_LABELS } from "../scene-3d/viewport-ui/studio-3d-terminology";
@@ -41,13 +41,16 @@ const STAGE_FLOW_STEPS: readonly {
 
 const SHELF_CATEGORIES: readonly {
   readonly id: AssetShelfCategoryId;
+  readonly image: string;
+  readonly shortKo: string;
+  readonly shortEn: string;
   readonly ko: string;
   readonly en: string;
 }[] = [
-  { id: "rooms", ko: "공간 프리셋", en: "Stage Presets" },
-  { id: "props", ko: "가구·소품", en: "Props & Sets" },
-  { id: "characters", ko: "캐릭터·포즈", en: "Characters & Poses" },
-  { id: "lighting", ko: "조명·선화", en: "Lighting & Lineart" },
+  { id: "rooms", image: "/brand/ink-tide/genres/classroom.webp", shortKo: "공간", shortEn: "Stage", ko: "공간 프리셋", en: "Stage Presets" },
+  { id: "props", image: "/brand/ink-tide/objects/drawer.webp", shortKo: "소품", shortEn: "Props", ko: "가구·소품", en: "Props & Sets" },
+  { id: "characters", image: "/brand/ink-tide/tools/pose.webp", shortKo: "캐릭터", shortEn: "Characters", ko: "캐릭터·포즈", en: "Characters & Poses" },
+  { id: "lighting", image: "/brand/ink-tide/objects/theme.webp", shortKo: "조명", shortEn: "Lighting", ko: "조명·선화", en: "Lighting & Lineart" },
 ] as const;
 
 const DCC_MODE_LINKS: readonly {
@@ -197,11 +200,79 @@ export function StudioBg3dAssetShelf({
 
   return (
     <section
-      aria-label={bi("3D 소재 쉘프", "3D Asset Shelf")}
+      aria-label={bi("3D 소재함", "3D Asset Shelf")}
       data-testid="studio-bg3d-asset-shelf"
-      className="max-h-[min(50dvh,32rem)] shrink-0 overflow-y-auto overscroll-contain border-t border-line bg-panel px-3.5 py-3 [word-break:keep-all]"
+      className="max-h-[min(44dvh,32rem)] shrink-0 overflow-y-auto overscroll-contain border-b border-line bg-panel p-2 [word-break:keep-all] sm:px-3.5"
     >
-      <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2 border-b border-line pb-2.5">
+      <div role="group" aria-label={bi("소재 종류", "Asset category")} className="grid grid-cols-4 gap-1 sm:gap-2">
+        {SHELF_CATEGORIES.map((item) => (
+          <button
+            key={item.id}
+            type="button"
+            aria-pressed={category === item.id}
+            aria-label={bi(item.ko, item.en)}
+            onClick={() => setCategory(item.id)}
+            className="inline-flex min-h-11 min-w-0 flex-col items-center justify-center gap-0.5 rounded-lg border border-line bg-card px-1 py-1 text-xs font-semibold text-fg-2 hover:border-line-strong aria-pressed:border-accent aria-pressed:bg-accent-soft aria-pressed:text-accent sm:flex-row sm:gap-2"
+          >
+            <img width={36} height={32} decoding="async" src={item.image} alt="" className="h-8 w-9 rounded object-cover" />
+            <span className="sm:hidden">{bi(item.shortKo, item.shortEn)}</span>
+            <span className="hidden sm:inline">{bi(item.ko, item.en)}</span>
+          </button>
+        ))}
+      </div>
+
+      {shelfNotice ? (
+        <p
+          role="status"
+          aria-live="polite"
+          data-testid="studio-bg3d-asset-shelf-status"
+          className="mt-2 rounded-lg border border-accent/35 bg-accent-soft px-3 py-1.5 text-xs font-medium text-accent"
+        >
+          {shelfNotice}
+        </p>
+      ) : null}
+
+      <div className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
+        {items.map((entry) => {
+          const pending = entry.id === pendingAssetId;
+          const placed = placedAssetIds.includes(entry.id);
+          return (
+            <button
+              key={entry.id}
+              type="button"
+              data-testid={`studio-bg3d-shelf-item-${entry.id}`}
+              aria-pressed={placed}
+              aria-busy={pending}
+              disabled={!onInsertAsset || Boolean(pendingAssetId)}
+              onClick={() => onInsertAsset?.(entry)}
+              className={cn(
+                "group flex min-h-11 items-center justify-between gap-3 rounded-lg border px-3 py-2 text-left transition-colors disabled:cursor-not-allowed aria-busy:border-accent [word-break:keep-all]",
+                placed
+                  ? "border-accent bg-accent-soft/45 shadow-[inset_2px_0_0_var(--color-accent)]"
+                  : "border-line bg-card hover:border-accent/55 hover:bg-raised",
+              )}
+            >
+              <span className="min-w-0 flex-1">
+                <span className="mb-0.5 hidden rounded bg-panel px-1.5 py-0.5 text-xs font-medium text-accent xl:inline-block">
+                  {bi(entry.specKo, entry.specEn)}
+                </span>
+                <span className="block text-sm font-semibold text-fg group-hover:text-accent">
+                  {bi(entry.titleKo, entry.titleEn)}
+                </span>
+                <span className="block text-xs text-fg-2">
+                  {bi(entry.metaKo, entry.metaEn)}
+                </span>
+              </span>
+              <span className="inline-flex shrink-0 items-center gap-1 rounded-md bg-accent-soft px-2.5 py-1 text-xs font-semibold text-accent">
+                {!pending && placed ? <Check size={12} aria-hidden="true" /> : null}
+                {pending ? bi("배치 중", "Placing") : placed ? bi("배치됨", "Placed") : bi("씬에 배치", "Place")}
+              </span>
+            </button>
+          );
+        })}
+      </div>
+
+      <div className="mt-2 flex flex-wrap items-center justify-between gap-2 border-t border-line pt-2">
         <div
           role="group"
           aria-label={bi("3D 세트·선화 4단계 모드 전환", "4-stage 3D set to lineart mode switch")}
@@ -244,92 +315,13 @@ export function StudioBg3dAssetShelf({
         </div>
       </div>
 
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex flex-wrap items-center gap-1.5">
-          <span className="mr-1 inline-flex items-center gap-1.5 text-xs font-semibold text-fg">
-            <Layers size={14} className="text-accent" aria-hidden="true" />
-            {bi("소재 쉘프", "Asset Shelf")}
-          </span>
-          {SHELF_CATEGORIES.map((item) => (
-            <button
-              key={item.id}
-              type="button"
-              aria-pressed={category === item.id}
-              onClick={() => setCategory(item.id)}
-              className="inline-flex min-h-11 items-center rounded-lg border border-line bg-card px-3 text-xs font-semibold text-fg-2 transition-colors hover:border-accent/60 hover:text-fg aria-pressed:border-accent aria-pressed:bg-accent aria-pressed:text-on-accent [word-break:keep-all]"
-            >
-              {bi(item.ko, item.en)}
-            </button>
-          ))}
-        </div>
-        <button
-          type="button"
-          onClick={onClose}
-          className="inline-flex min-h-11 items-center gap-1 rounded-lg border border-line bg-card px-3 text-xs font-medium text-fg-2 transition-colors hover:border-accent/60 hover:text-fg"
-        >
-          <ChevronDown size={14} aria-hidden="true" />
-          {bi("쉘프 접기", "Collapse shelf")}
-        </button>
-      </div>
-
-      {shelfNotice ? (
-        <p
-          role="status"
-          aria-live="polite"
-          data-testid="studio-bg3d-asset-shelf-status"
-          className="mt-2 rounded-lg border border-accent/35 bg-accent-soft px-3 py-1.5 text-xs font-medium text-accent"
-        >
-          {shelfNotice}
-        </p>
-      ) : null}
-
-      <div className="mt-2.5 grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
-        {items.map((entry) => {
-          const pending = entry.id === pendingAssetId;
-          const placed = placedAssetIds.includes(entry.id);
-          return (
-            <button
-              key={entry.id}
-              type="button"
-              data-testid={`studio-bg3d-shelf-item-${entry.id}`}
-              aria-pressed={placed}
-              aria-busy={pending}
-              disabled={!onInsertAsset || Boolean(pendingAssetId)}
-              onClick={() => onInsertAsset?.(entry)}
-              className={cn(
-                "group flex min-h-11 items-center justify-between gap-3 rounded-lg border px-3 py-2 text-left transition-colors disabled:cursor-not-allowed aria-busy:border-accent [word-break:keep-all]",
-                placed
-                  ? "border-accent bg-accent-soft/45 shadow-[inset_2px_0_0_var(--color-accent)]"
-                  : "border-line bg-card hover:border-accent/55 hover:bg-raised",
-              )}
-            >
-              <span className="min-w-0 flex-1">
-                <span className="mb-0.5 inline-block rounded bg-panel px-1.5 py-0.5 text-xs font-medium text-accent">
-                  {bi(entry.specKo, entry.specEn)}
-                </span>
-                <span className="block truncate text-xs font-semibold text-fg group-hover:text-accent">
-                  {bi(entry.titleKo, entry.titleEn)}
-                </span>
-                <span className="block truncate text-xs text-fg-2">
-                  {bi(entry.metaKo, entry.metaEn)}
-                </span>
-              </span>
-              <span className="inline-flex shrink-0 items-center gap-1 rounded-md bg-accent-soft px-2.5 py-1 text-xs font-semibold text-accent">
-                {!pending && placed ? <Check size={12} aria-hidden="true" /> : null}
-                {pending ? bi("배치 중", "Placing") : placed ? bi("배치됨", "Placed") : bi("씬에 배치", "Place")}
-              </span>
-            </button>
-          );
-        })}
-      </div>
-
       <nav
         aria-label={bi("정밀 3D 모델러 및 보조 작업실", "Precision 3D modeler and companion modes")}
         data-testid="studio-bg3d-dcc-mode-bar"
         className="mt-2.5 flex flex-wrap items-center gap-1.5 border-t border-line pt-2.5"
       >
         <span className="mr-1 text-xs font-medium text-fg-3">
-          {bi("정밀 편집 · 보조기기:", "Precision & Companion:")}
+          {bi("다른 작업실", "Other workspaces")}
         </span>
         {DCC_MODE_LINKS.map((mode) => (
           <Link
@@ -341,6 +333,18 @@ export function StudioBg3dAssetShelf({
           </Link>
         ))}
       </nav>
+      <button
+        type="button"
+        onClick={(event) => {
+          const host = event.currentTarget.closest("[data-bg3d-professional-workspace]");
+          onClose();
+          host?.querySelector<HTMLElement>("[data-bg3d-shelf-toggle]")?.focus();
+        }}
+        className="mt-2 inline-flex min-h-11 w-full items-center justify-center gap-1 rounded-lg border border-line bg-card px-3 text-xs font-semibold text-fg-2 hover:text-fg"
+      >
+        <ChevronDown size={14} aria-hidden className="rotate-180" />
+        {bi("소재함 접기", "Close assets")}
+      </button>
     </section>
   );
 }
