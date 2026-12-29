@@ -197,12 +197,7 @@ function EditorDialog({ h, children, navigate }: StudioBg3dEditorModalProps & {
     }
     return "";
   });
-  const hasUrlStageRequest =
-    urlRequestedStage === "build"
-    || urlRequestedStage === "pose"
-    || urlRequestedStage === "shot"
-    || urlRequestedStage === "ink"
-    || urlRequestedStage === "live-ink";
+  const hasUrlStageRequest = ["build", "pose", "shot", "ink", "live-ink"].includes(urlRequestedStage);
   const [experienceMode, setExperienceMode] = useState<StudioBg3dExperienceMode>(() =>
     h.defaultExperienceMode === "pro" || hasUrlStageRequest ? "pro" : "simple",
   );
@@ -436,6 +431,12 @@ function EditorDialog({ h, children, navigate }: StudioBg3dEditorModalProps & {
   const engineReady = h.readinessState?.phase === "ready";
   const stageImportReady = engineReady && !storyBlocked && !h.cutCopy && !h.frozenCut && !h.isTransforming
     && !h.isUploadingModel && !h.placementActive && h.placementSession?.phase !== "preview" && !h.immersiveSceneActive;
+  const targetKey = JSON.stringify([resolvedTargetDocumentId, resolvedTargetCutIndex, h.sharedStageSessionScopeKey,
+    h.operation, h.cutWorkId, h.recoveryScope?.pageId, h.recoveryScope?.elementId, h.cutCopy?.source.bundleId, h.cutCopy?.frameId]);
+  const roomPlacement = open && h.importMarketplaceModelFiles && h.beginStageImport ? {
+    host: h, refresh: refreshViewport, ready: stageImportReady,
+    sessionKey: JSON.stringify([targetKey, h.cutDocumentKey, h.modalAssetSessionRef?.current?.epoch]),
+  } : undefined;
   // 간편 화면과 좁은 정밀 화면에서는 준비가 끝나면 엔진 이름을 접고, 오류·저화질 안내는 유지한다.
   const quietEngine = experienceMode === "simple" && engineReady && !h.resourceRecovery?.lowQualityActive;
   const openTemplates = () => {
@@ -708,12 +709,10 @@ function EditorDialog({ h, children, navigate }: StudioBg3dEditorModalProps & {
           <div className="flex min-h-0 min-w-0 flex-1 flex-col">
           {open && <StudioStageArrivals host={h} empty={!hasContent} engineReady={engineReady} pendingPose={pendingPose}
             sessionRef={h.modalAssetSessionRef} onPendingChange={setPendingPose}
-            targetKey={JSON.stringify([resolvedTargetDocumentId, resolvedTargetCutIndex, h.sharedStageSessionScopeKey,
-              h.operation, h.cutWorkId, h.recoveryScope?.pageId, h.recoveryScope?.elementId, h.cutCopy?.source.bundleId, h.cutCopy?.frameId])}
-            ready={stageImportReady} />}
+            targetKey={targetKey} ready={stageImportReady} />}
           {experienceMode === "simple" ? (
             <StudioBg3dSceneAssistantWorkspace
-              pendingPose={pendingPose} detailMemory={detailMemory}
+              pendingPose={pendingPose} detailMemory={detailMemory} roomPlacement={roomPlacement}
               h={h as unknown as StudioBg3dSceneAssistantHost}
               viewport={viewportSlot}
               onHostChange={refreshViewport}
@@ -756,6 +755,7 @@ function EditorDialog({ h, children, navigate }: StudioBg3dEditorModalProps & {
                 applyCam?.(shot.id === "reverse" ? "reverse" : "threeQuarter");
               }}
               supportsTemplatePose={(slot) => supportsStageTemplatePose(h, slot)}
+              roomPlacement={roomPlacement}
               onTransferTemplatePose={({ slot }) => applyStageTemplatePose(h, slot)}
               outliner={<StudioBg3dSceneOutliner controller={h.outlinerController} variant="dock" />}
               viewport={viewportSlot}

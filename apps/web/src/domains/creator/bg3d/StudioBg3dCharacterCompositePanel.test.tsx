@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { StudioBg3dCharacterCompositePanel } from "./StudioBg3dCharacterCompositePanel";
@@ -156,7 +156,7 @@ describe("StudioBg3dModelingProDrawer (Blender + SketchUp 고급 3D 모델링 UI
     expect(screen.getByTestId("bg3d-modeling-manifold-verifier").textContent).toContain("비다양체 0 · 퇴화 0");
   });
 
-  it("lazy-mounts composite stage and modeling pro drawer inside StudioBg3dProStagingDrawer on disclosure toggle", async () => {
+  it("정밀 편집에서 합성·모델링 제목을 눌러 펼칠 때만 해당 도구를 불러온다", async () => {
     render(
       <StudioBg3dProStagingDrawer
         axis180Locked
@@ -172,14 +172,23 @@ describe("StudioBg3dModelingProDrawer (Blender + SketchUp 고급 3D 모델링 UI
     expect(screen.queryByTestId("studio-bg3d-character-composite-panel")).toBeNull();
     expect(screen.queryByTestId("studio-bg3d-modeling-pro-drawer")).toBeNull();
 
-    const compositeDetails = screen.getByTestId("bg3d-pro-composite-disclosure") as HTMLDetailsElement;
-    compositeDetails.open = true;
-    fireEvent(compositeDetails, new Event("toggle"));
+    async function openPanel(testId: string) {
+      const details = screen.getByTestId<HTMLDetailsElement>(testId);
+      const summary = details.querySelector("summary");
+      if (!summary) throw new Error("펼침 제목이 없습니다.");
+      const toggled = new Promise<void>(resolve => details.addEventListener("toggle", () => resolve(), { once: true }));
+      await act(async () => {
+        fireEvent.click(summary);
+        await toggled;
+      });
+      expect(details.open).toBe(true);
+      await act(async () => { await vi.dynamicImportSettled(); });
+    }
+
+    await openPanel("bg3d-pro-composite-disclosure");
     expect(await screen.findByTestId("studio-bg3d-character-composite-panel")).toBeTruthy();
 
-    const modelingDetails = screen.getByTestId("bg3d-pro-modeling-disclosure") as HTMLDetailsElement;
-    modelingDetails.open = true;
-    fireEvent(modelingDetails, new Event("toggle"));
+    await openPanel("bg3d-pro-modeling-disclosure");
     expect(await screen.findByTestId("studio-bg3d-modeling-pro-drawer")).toBeTruthy();
   });
 });

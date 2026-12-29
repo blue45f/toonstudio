@@ -61,7 +61,8 @@ describe("환경 에셋에 저장된 카메라 구도", () => {
 
   it.each([
     ["botanical_glasshouse-v1", "모종 작업대", [-0.7, 2.17, 2.34], [-2.19, 1.47, 0.54], 37],
-    ["coastal_signal_station-v1", "부두 난간", [3.28, 2.52, 4.28], [1.11, 1.15, 1.36], 40],
+    ["coastal_signal_station-v1", "부두 난간", [3.9, 4.22, 4.38], [0.8, 2.21, 0.46], 40],
+    ["hero-v1-rofan_imperial_palace_hall_balcony-desktop-material-restored", "발코니 대화 구도", [-8.75, 2.85, 6.1], [-5.62, 1.35, 1.85], 28],
     ["botanical_illustration_room-v1", "표본 작업대", [0.23, 1.8, 0.83], [-0.61, 1.054, -0.2], 30],
     ["harbor_boat_repair_shed-v1", "선체 이음부", [2.57, 1.93, 2.91], [0.62, 0.9, 0.18], 45],
     ["fantasy_ruin_courtyard-v6", "룬 분수", [14.7, 11.2, 16.5], [0.215, 2.237, 0.241], 17.6],
@@ -75,6 +76,26 @@ describe("환경 에셋에 저장된 카메라 구도", () => {
     expect(detail.textContent).toContain(subject);
     fireEvent.click(detail);
     expect(props.onCommit).toHaveBeenCalledExactlyOnceWith(camera, expect.objectContaining({ position, target, fovDegrees }));
+  });
+
+  it("부두 세부 컷에 난간 기둥과 방파제 옆 구조환이 위아래 여백을 두고 함께 들어온다", () => {
+    const props = controls();
+    render(<StudioBg3dEnvironmentCameraButton {...props} />);
+    fireEvent.click(screen.getByRole("button", { name: "세부 구도 적용 · 부두 난간" }));
+    const view = props.onCommit.mock.calls[0]?.[1];
+    if (!view) throw new Error("부두 난간 세부 구도 누락");
+    const lens = new PerspectiveCamera(view.fovDegrees, 16 / 9);
+    lens.position.fromArray(view.position);
+    lens.lookAt(...view.target);
+    lens.updateMatrixWorld();
+    // generate_coastal_signal_station.py의 난간 기둥 상단과 구조환 하단을 GLB 좌표로 투영한다.
+    const post = new Vector3(-2.07, 2.7, 0.1).project(lens);
+    const ring = new Vector3(1.295, 1.15 - 0.374, 0.25).project(lens);
+    for (const point of [post, ring]) {
+      expect(Math.abs(point.z)).toBeLessThan(1);
+      expect(Math.max(Math.abs(point.x), Math.abs(point.y))).toBeLessThan(0.9);
+    }
+    expect(post.y - ring.y).toBeGreaterThan(1);
   });
 
   it("퇴역한 Tripo 교문(mcp-v1)은 자체 제작 교문으로 바뀌어 다른 메시의 세부 구도를 쓰지 않는다", () => {
@@ -122,7 +143,7 @@ describe("환경 에셋에 저장된 카메라 구도", () => {
       ["kr_school_rooftop_hero.glb", "펜스 옆 투샷 35mm", 73, 54],
       ["kr_seoul_alley_street_hero.glb", "가로등 대치 35mm", 73, 54],
       ["police_interview_room.glb", "조사실 책상 옆", 44, 34.9],
-      ["rofan_imperial_palace_hall_balcony.glb", "발코니 대화 구도", 65, 60],
+      ["rofan_imperial_palace_hall_balcony.glb", "발코니 대화 구도", 65, 28],
       ["scifi_command_corridor.glb", "지휘실 중앙 통로", 44, 44.6],
       ["seoul_subway_platform.glb", "승강장 대기석", 38, 37.5],
       ["stylized_cafe_interior.glb", "카페 카운터", 44, 36.6],

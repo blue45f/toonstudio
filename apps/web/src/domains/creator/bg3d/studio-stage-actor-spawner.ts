@@ -6,13 +6,11 @@ import { stageMascotPair } from "./studio-stage-mascot-pair";
 import { fetchBundledStageFile } from "./studio-stage-bundled-records";
 import { getLang } from "@/shared/lib/i18n";
 import { resolveBundledVrmDisplayName } from "../vrm/studio-vrm-display-name";
-import { readStageVerticalExtent } from "./studio-stage-model-contact";
-import { stageModelSoleY } from "./studio-stage-floor-contact";
-import { stageSoleLift } from "./studio-bg3d-pose-grounding";
+import { measureStageActorGeometry, type StageHeightPurpose } from "./studio-stage-actor-height";
 import { measureStageWorkshopHeight } from "./studio-stage-workshop-height";
 import { captureStageCastLayout, placeBundleCast, placeStageCast, readStageCastFrame, type StageCastFrameHint } from "./studio-stage-cast-placement";
 import { isStageSupportModel, stageSupportRooms, stageSupportYAt } from "./studio-stage-support-surface";
-import { readStudioBg3dObjectWorldBounds, type BgViewportApi } from "./studio-bg3d-camera-application";
+import type { BgViewportApi } from "./studio-bg3d-camera-application";
 import { studioBg3dModelRequestUrl } from "./studio-bg3d-model-request-url";
 import { isStudioStageCastModel, findStudioStageActorCatalogEntry, type StudioStageActorCatalogEntry } from "./studio-stage-actor-catalog";
 import { STUDIO_BG3D_WEBTOON_ATMOSPHERE_PRESETS, type StudioBg3dWebtoonAtmospherePreset, type StudioBg3dWebtoonAtmospherePresetId } from "./studio-bg3d-lighting-studio";
@@ -271,6 +269,33 @@ export async function fetchStageActorEntryAsFile(
   return new File([rawBuffer], `${fileStem}.${extension}`, { type: "model/gltf-binary" });
 }
 
+// 한 번에 수십 개의 원본을 넣어도 본문과 해시를 검사하는 동안에는 최대 세 파일만 읽는다.
+// 완료 순서에 관계없이 요청 순서를 유지해야 각 파일이 자기 위치와 연결된다.
+async function fetchStageFiles(
+  actors: readonly StageSpawnSpec[], fetchImpl: typeof fetch | undefined, session: StudioStageImportSession | null | undefined,
+  placementIsCurrent?: () => boolean,
+): Promise<File[] | null> {
+  const concurrency = Math.min(actors.length, 3);
+  const files: File[] = [];
+  let next = 0;
+  async function receive() {
+    while (next < actors.length) {
+      const index = next++;
+      if (index >= concurrency && (session?.isCurrent() === false || placementIsCurrent?.() === false)) {
+        throw new Error("3D 배치 요청이 바뀌었습니다.");
+      }
+      files[index] = await fetchStageActorEntryAsFile(actors[index].entry, fetchImpl, session?.signal);
+    }
+  }
+  try {
+    await Promise.all(Array.from({ length: concurrency }, receive));
+    return files;
+  } catch {
+    next = actors.length;
+    return null;
+  }
+}
+
 function liveModels(host: StudioStageSpawnerHostLike) {
   return host.getCustomModels?.() ?? host.physicsRuntimeSourceRef?.current?.customModels;
 }
@@ -468,8 +493,7 @@ export async function importStageActors(
   if (host.beginStageImport && !session) return false;
   const planBackdrop = !replacement && !placementIsCurrent ? planStageBackdrop(actors) : undefined;
   const pending = automatic || planBackdrop ? captureStageActorPlacement(host) : undefined;
-  const files = await Promise.all(actors.map(({ entry }) => fetchStageActorEntryAsFile(entry, fetchImpl, session?.signal)))
-    .catch(() => null);
+  const files = await fetchStageFiles(actors, fetchImpl, session, placementIsCurrent);
   if (!files || pending?.() === false || (session && !session.isCurrent()) || (replacement && !replacement.isCurrent())
     || ((beside || first.surfaceHeightMeters !== undefined) && placementIsCurrent && !placementIsCurrent())
     || (beside && !beside.isCurrent())) return false;
@@ -676,41 +700,13 @@ export function arrangeStageDialogueOnHost(
   return Boolean(placed && commitStageFormationOnHost(host, placed, models));
 }
 
-/** 발판 중심을 배우의 로컬 좌표로 되돌린다. 슬라이더가 렌더보다 앞서도 최신 배율만 적용한다. */
-function measureStageActorBase(host: StudioStageSpawnerHostLike, actor: StudioStageModel, purpose: "display" | "resize" | "arrange" = "display") {
+function measureStageActorBase(host: StudioStageSpawnerHostLike, actor: StudioStageModel, purpose: StageHeightPurpose = "display") {
   const group = host.primitiveObjectsRef?.current.get(actor.id);
   if (!group || !group.visible) return null;
   const workshop = purpose === "arrange" ? undefined : measureStageWorkshopHeight(host, actor, group, purpose === "resize");
   if (workshop !== undefined) return workshop;
   if (purpose === "resize" && !isStudioStageCastModel(actor, host.genericModelClassifications)) return null;
-  const extent = readStageVerticalExtent(group);
-  const bounds = extent ? null : readStudioBg3dObjectWorldBounds(group, { visibleOnly: true });
-  const foot = extent?.base ?? (bounds && group.position.clone().set(
-    (bounds.min[0] + bounds.max[0]) / 2, bounds.min[1], (bounds.min[2] + bounds.max[2]) / 2,
-  ));
-  if (!foot || group.matrixWorld.determinant() === 0) return null;
-  const visibleHeight = extent?.height ?? (bounds ? bounds.max[1] - foot.y : 0);
-  const scale = actor.scale ?? group.scale.toArray();
-  const height = visibleHeight * scale[1] / group.scale.y;
-  if (!(height > 0) || !Number.isFinite(height)) return null;
-  // 마주 보기에서는 선택 여부와 관계없이 두 복제본의 현재 밑창을 잰다. 키 표시에는 캐시를 쓴다.
-  const lift = purpose === "display" ? 0 : stageSoleLift({ pose: actor.pose, scale });
-  const jump = lift ? group.position.clone().set(0, 1, 0) : null;
-  if (jump || purpose === "arrange") foot.y = stageModelSoleY(group, Boolean(jump)) ?? foot.y;
-  if (jump) {
-    if (group.parent) jump.setFromMatrixColumn(group.parent.matrixWorld.clone().invert(), 1);
-    jump.multiplyScalar(lift / scale[1]);
-  }
-  const local = foot.applyMatrix4(group.matrixWorld.clone().invert());
-  const rotation = actor.rotation ? group.rotation.clone().set(...actor.rotation) : group.rotation;
-  const offset = ([x, y, z]: readonly [number, number, number]) => {
-    const sole = local.clone().set(local.x * x, local.y * y, local.z * z).applyEuler(rotation);
-    return jump ? sole.addScaledVector(jump, -y) : sole;
-  };
-  const base = group.position.clone();
-  if (actor.position) base.set(...actor.position);
-  base.add(offset(scale));
-  return base.toArray().every(Number.isFinite) ? { height, base, scale, offset } : null;
+  return measureStageActorGeometry(group, actor, purpose);
 }
 
 export function measureStageActorHeight(host: StudioStageSpawnerHostLike, actor: StudioStageModel) {

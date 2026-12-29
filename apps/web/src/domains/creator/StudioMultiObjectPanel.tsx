@@ -1,344 +1,366 @@
-/**
- * Studio 3D 다중 오브젝트 배치 패널(Multi-Object Placement Panel).
- *
- * 3D 씬에 배치된 소품 인스턴스를 리스트로 관리하며,
- * 룸 레이아웃 프리셋 적용, 바닥 스냅, 복제, 삭제, 개별 Transform 슬라이더를 제공한다.
- */
+import { ArrowDownToLine, ArrowLeft, ArrowRight, Box, ChevronDown, Copy, Minus, Plus, Trash2 } from "lucide-react";
+import { useRef, useState, type ReactElement } from "react";
 
+import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+
+import { studioScenePropInitialYaw } from "./contracts/studio-floor-prop";
 import { r3c07StatusText } from "./studio-panel-extended-status-i18n";
-import { Box, Copy, GripVertical, Layers, RotateCcw, Trash2 } from "lucide-react";
-import { useState } from "react";
-
+import { STUDIO_FOCUS_RING } from "./studio-panel-ui";
 import { isStudioPropModelSelectable } from "./vrm/studio-vrm-prop-quality-policy";
 import {
   STUDIO_3D_PROP_CATEGORY_LABELS,
-  STUDIO_BLENDER_ARTISAN_V15_PROP_CATALOG,
-  STUDIO_BLENDER_HERO_V12_PROP_CATALOG,
-  STUDIO_BLENDER_LUMIERE_V16_PROP_CATALOG,
-  STUDIO_BLENDER_PRECISION_BG_V14_PROP_CATALOG,
-  STUDIO_KENNEY_BLOCKOUT_PROP_CATALOG,
-  STUDIO_POLYHAVEN_PBR_PROP_CATALOG,
   STUDIO_ROOM_LAYOUT_PRESETS,
   STUDIO_SCENE_PROP_LAYOUT_PRESETS,
   listStudio3DPropCatalogByCategory,
   type Studio3DObjectInstance,
-  type Studio3DPropCatalogCategory,
   type Studio3DPropCatalogEntry,
+  type StudioRoomLayoutPreset,
 } from "./workspace/multi-object-layout";
-import {
-  StudioPanelChip,
-  StudioSectionHeader,
-  StudioSliderRow,
-} from "./studio-panel-ui";
+import { findStudioRoomObjectPosition, planStudioRoomCatalogProp } from "./workspace/studio-room-object-spacing";
 
-import type { ReactElement } from "react";
+type PropFilter = NonNullable<Parameters<typeof listStudio3DPropCatalogByCategory>[0]>;
 
-import { buttonClass } from "@/shared/components/ui/button-utils";
+const MAX_OBJECTS = 32;
+const MAX_SAME_MODEL = 3;
+const PAGE_SIZE = 8;
+const CONTROL = "min-h-11 min-w-11 touch-manipulation rounded-lg text-fg hover:bg-raised disabled:cursor-not-allowed disabled:text-fg-2 " + STUDIO_FOCUS_RING;
+const BUTTON = CONTROL + " border border-line bg-card p-1 font-semibold aria-pressed:border-accent aria-pressed:bg-accent-soft";
+const ICON = CONTROL + " grid place-items-center";
+const GRID = "grid grid-cols-[repeat(auto-fit,minmax(min(100%,7rem),1fr))] gap-1.5";
 
-type PropCatalogFilter =
-  | "blender-lumiere-v16"
-  | "blender-precision-bg-v14"
-  | "blender-artisan-v15"
-  | "blender-hero-v12"
-  | "refined-v8"
-  | "polyhaven-pbr"
-  | "kenney-blockout"
-  | "all"
-  | Studio3DPropCatalogCategory;
+const rooms = [...STUDIO_ROOM_LAYOUT_PRESETS, ...STUDIO_SCENE_PROP_LAYOUT_PRESETS]
+  .filter(({ objects }) => objects.every(({ modelUrl }) => isStudioPropModelSelectable(modelUrl)));
+const primaryRooms = new Set(["classroom", "cafe", "cozy_living_kitchen", "dessert_ramen_bar"]);
+const featured = ["v8_desk", "v8_chair", "v8_sofa", "prop_round_table", "prop_tea_set", "prop_everyday_mug", "prop_bonsai_tree", "prop_magic_chest"];
 
-function selectableProps(filter: PropCatalogFilter) {
-  return listStudio3DPropCatalogByCategory(filter).filter(({ modelUrl }) => isStudioPropModelSelectable(modelUrl));
+function cleanName(name: string) {
+  return name.replace(/ \((?:v\d+|Poly Haven|Kenney)\)/giu, "");
 }
 
-const PROP_CATEGORY_FILTERS: readonly { readonly id: PropCatalogFilter; readonly label: string }[] = [
-  { id: "blender-lumiere-v16", label: `블렌더 뤼미에르 V16 (${STUDIO_BLENDER_LUMIERE_V16_PROP_CATALOG.length})` },
-  { id: "blender-precision-bg-v14", label: `블렌더 배경 V14 (${STUDIO_BLENDER_PRECISION_BG_V14_PROP_CATALOG.length})` },
-  { id: "blender-artisan-v15", label: `블렌더 아티잔 V15 (${STUDIO_BLENDER_ARTISAN_V15_PROP_CATALOG.length})` },
-  { id: "blender-hero-v12", label: `블렌더 히어로 V12 (${STUDIO_BLENDER_HERO_V12_PROP_CATALOG.length})` },
-  { id: "refined-v8", label: "개선형 v8" },
-  { id: "polyhaven-pbr", label: `Poly Haven PBR (${STUDIO_POLYHAVEN_PBR_PROP_CATALOG.length})` },
-  { id: "kenney-blockout", label: `Kenney 블록아웃 (${STUDIO_KENNEY_BLOCKOUT_PROP_CATALOG.length})` },
-  { id: "all", label: `전체 (${selectableProps("all").length})` },
-  ...(Object.entries(STUDIO_3D_PROP_CATEGORY_LABELS) as [Studio3DPropCatalogCategory, string][]).map(
-    ([id, label]) => ({ id, label }),
-  ),
-];
+function searchKey(value: string) {
+  return value.toLowerCase().replace(/[\s._·-]+/gu, "");
+}
+
+function revealPosition(node: HTMLElement | null) {
+  node?.scrollIntoView?.({ block: "nearest" });
+}
+
+const catalog = listStudio3DPropCatalogByCategory()
+  .filter(({ modelUrl }) => isStudioPropModelSelectable(modelUrl))
+  .map(entry => ({
+    entry,
+    key: searchKey([entry.name, entry.id, entry.modelUrl.split("/").at(-1)].join(" ")),
+    rank: featured.includes(entry.id) ? featured.indexOf(entry.id) : featured.length,
+  }))
+  .sort((a, b) => a.rank - b.rank);
+
+const roomLabels: Readonly<Record<string, readonly [string, string]>> = {
+  classroom: ["교실", "Classroom"], cafe: ["카페", "Café"],
+  cozy_living_kitchen: ["거실과 주방", "Living room and kitchen"], dessert_ramen_bar: ["디저트 찻상", "Tea and desserts"],
+  street_food_alley: ["포장마차 골목", "Street food alley"], fantasy_throne_sanctum: ["왕좌와 성소", "Throne hall"],
+  scifi_cyber_lounge: ["미래 도시 라운지", "Sci-fi lounge"], modular_study_hall: ["서재와 계단", "Study and stairs"],
+  action_pose_staging: ["여러 인물의 동작", "Group poses"], polyhaven_cafe_terrace: ["카페 테라스", "Café terrace"],
+  polyhaven_forest_camp: ["숲속 야영지", "Forest camp"], polyhaven_vintage_living: ["고풍스러운 응접실", "Vintage parlor"],
+  polyhaven_gothic_bedroom: ["고딕풍 침실", "Gothic bedroom"], polyhaven_workshop_garage: ["정비소", "Workshop"],
+  kenney_city_crossroad: ["도심 교차로", "City crossroads"], kenney_suburban_home: ["교외 주택", "Suburban home"],
+  kenney_harbor_survival_camp: ["항구 야영지", "Harbor camp"], lumiere_royal_atelier: ["황실 공방", "Royal atelier"],
+};
 
 export interface StudioMultiObjectPanelProps {
-  /** 현재 배치된 3D 오브젝트 인스턴스 목록. */
   readonly objects: readonly Studio3DObjectInstance[];
-  /** 오브젝트 배치 변경 콜백. */
   readonly onObjectsChange: (objects: readonly Studio3DObjectInstance[]) => void;
-  /** 오브젝트 복제 콜백. */
   readonly onDuplicate: (id: string) => void;
-  /** 오브젝트 삭제 콜백. */
   readonly onRemove: (id: string) => void;
-  /** 바닥 스냅 콜백. */
   readonly onSnapToFloor: (id: string) => void;
-  /** 룸 프리셋 적용 콜백. */
   readonly onApplyRoomPreset: (presetId: string) => void;
-  /** 카탈로그 소품 개별 추가 콜백(선택). */
   readonly onAddCatalogProp?: (propId: string) => void;
+  readonly hasTabletopProps?: (id: string) => boolean;
+  readonly onReleaseTabletopProps?: (id: string) => void;
 }
 
-export function StudioMultiObjectPanel({
-  objects,
-  onObjectsChange,
-  onDuplicate,
-  onRemove,
-  onSnapToFloor,
-  onApplyRoomPreset,
-  onAddCatalogProp,
-}: StudioMultiObjectPanelProps): ReactElement {
-  const [selectedId, setSelectedId] = useState<string | null>(null);
-  const [catalogFilter, setCatalogFilter] = useState<PropCatalogFilter>("refined-v8");
-  const visibleCatalog = selectableProps(catalogFilter);
-
-  const handleAddProp = (entry: Studio3DPropCatalogEntry) => {
-    if (onAddCatalogProp) {
-      onAddCatalogProp(entry.id);
-      return;
-    }
-    const offset = ((objects.length % 5) - 2) * 0.25;
-    const instance: Studio3DObjectInstance = {
-      id: `obj_${entry.id}_${objects.length + 1}`,
-      modelUrl: entry.modelUrl,
-      name: entry.name,
-      position: [
-        Math.round((entry.defaultPosition[0] + offset) * 100) / 100,
-        entry.defaultPosition[1],
-        entry.defaultPosition[2],
-      ],
-      rotation: entry.defaultRotation,
-      scale: entry.defaultScale,
-      visible: true,
-    };
-    onObjectsChange([...objects, instance]);
-  };
-
-  const handleAxisChange = (objectId: string, axisIndex: 0 | 1 | 2, nextValue: number) => {
-    onObjectsChange(
-      objects.map((item) => {
-        if (item.id !== objectId) return item;
-        const nextPosition: [number, number, number] = [
-          item.position[0],
-          item.position[1],
-          item.position[2],
-        ];
-        nextPosition[axisIndex] = Math.round(nextValue * 100) / 100;
-        return { ...item, position: nextPosition };
-      }),
-    );
-  };
+function PropPicker({ remaining, count, add }: {
+  readonly remaining: number;
+  readonly count: (url: string) => number;
+  readonly add: (entry: Studio3DPropCatalogEntry) => boolean;
+}) {
+  const bt = useBilingual("StudioMultiObjectPanel");
+  const catalogTitle = useRef<HTMLHeadingElement>(null);
+  const pageNumber = useRef<HTMLSpanElement>(null);
+  const [query, setQuery] = useState("");
+  const [filter, setFilter] = useState<PropFilter>("all");
+  const [page, setPage] = useState(0);
+  const quick = [
+    ["all", bt("전체", "All") + " (" + catalog.length + ")"],
+    ["furniture", bt(STUDIO_3D_PROP_CATEGORY_LABELS.furniture, "Furniture & home")],
+    ["food", bt(STUDIO_3D_PROP_CATEGORY_LABELS.food, "Food & dishes")],
+  ] as const;
+  const more = [
+    ["street", bt("거리·배경", "Street")], ["fantasy", bt("판타지", "Fantasy")],
+    ["scifi", bt("미래·공상 과학", "Sci-fi")], ["architecture", bt("건물·실내", "Architecture")],
+    ["nature", bt("자연·식물", "Nature")], ["mannequin", bt("포즈 인형", "Pose figures")],
+    ["refined-v8", bt("생활 소품", "Everyday items")], ["blender-hero-v12", bt("주요 장식", "Centerpieces")],
+    ["blender-precision-bg-v14", bt("건물과 거리", "Buildings and streets")],
+    ["blender-artisan-v15", bt("공방·장식", "Studio & decor")], ["blender-lumiere-v16", bt("궁전·전시", "Palace & display")],
+    ["polyhaven-pbr", bt("사실적인 소품", "Realistic props")], ["kenney-blockout", bt("단순한 모형", "Simple models")],
+  ] as const satisfies readonly (readonly [PropFilter, string])[];
+  const allowed = filter === "all" ? null : new Set(listStudio3DPropCatalogByCategory(filter));
+  const needle = searchKey(query);
+  const results = catalog.filter(({ entry, key }) => (!allowed || allowed.has(entry)) && key.includes(needle));
+  const pages = Math.ceil(results.length / PAGE_SIZE);
+  function choose(next: PropFilter) {
+    setFilter(next);
+    setPage(0);
+  }
 
   return (
-    <div className="space-y-3">
-      <StudioSectionHeader
-        title="3D 소품 배치"
-        description="룸 프리셋으로 일괄 배치하거나 개별 오브젝트를 관리하세요."
-      />
-
-      {/* 룸 레이아웃 프리셋 */}
-      <div className="space-y-1">
-        <span className="text-xs font-semibold text-fg-2">
-          <Layers size={12} className="mr-1 inline-block align-[-2px]" aria-hidden />
-          룸 레이아웃 프리셋
-        </span>
-        <div className="flex flex-wrap gap-1.5" role="group" aria-label="룸 레이아웃 프리셋">
-          {STUDIO_ROOM_LAYOUT_PRESETS.map((preset) => (
-            <StudioPanelChip
-              key={preset.id}
-              onClick={() => onApplyRoomPreset(preset.id)}
-              title={preset.label}
-            >
-              {preset.label.split("(")[0]?.trim() ?? preset.label}
-            </StudioPanelChip>
-          ))}
-        </div>
+    <div className="min-w-0 space-y-1.5">
+      <h4 ref={catalogTitle} tabIndex={-1} className={"text-sm font-semibold " + STUDIO_FOCUS_RING}>{bt("소품 담기", "Add props")}</h4>
+      <input type="search" className={CONTROL + " w-full border border-line bg-card px-2 text-base"}
+        aria-label={bt("소품 검색", "Search props")} placeholder={bt("소품 검색", "Search props")}
+        value={query} onChange={event => { setQuery(event.currentTarget.value); setPage(0); }} />
+      <div className="flex flex-wrap gap-1">
+        {quick.map(([id, label]) => <button key={id} type="button" className={BUTTON + " flex-1"}
+          aria-pressed={filter === id} onClick={() => choose(id)}>{label}</button>)}
       </div>
-
-      {/* 웹툰 테마 씬 프리셋 */}
-      <div className="space-y-1">
-        <span className="text-xs font-semibold text-fg-2">
-          웹툰 테마 씬 프리셋 ({STUDIO_SCENE_PROP_LAYOUT_PRESETS.length})
-        </span>
-        <div className="flex flex-wrap gap-1.5" role="group" aria-label="웹툰 테마 씬 프리셋">
-          {STUDIO_SCENE_PROP_LAYOUT_PRESETS.map((preset) => (
-            <StudioPanelChip
-              key={preset.id}
-              onClick={() => onApplyRoomPreset(preset.id)}
-              title={preset.label}
-            >
-              {preset.label.split("(")[0]?.trim() ?? preset.label}
-            </StudioPanelChip>
-          ))}
-        </div>
-      </div>
-
-      {/* 번들 3D 소품·마네킹 카탈로그 */}
-      <div className="space-y-1.5">
-        <span className="text-xs font-semibold text-fg-2">
-          3D 소품·마네킹 카탈로그 ({visibleCatalog.length})
-        </span>
-        <div className="flex flex-wrap gap-1" role="group" aria-label="3D 소품 카테고리 필터">
-          {PROP_CATEGORY_FILTERS.map((filterItem) => (
-            <StudioPanelChip
-              key={filterItem.id}
-              active={catalogFilter === filterItem.id}
-              onClick={() => setCatalogFilter(filterItem.id)}
-            >
-              {filterItem.label}
-            </StudioPanelChip>
-          ))}
-        </div>
-        <div className="grid max-h-56 grid-cols-3 gap-1.5 overflow-y-auto pr-0.5" role="group" aria-label="개선형 3D 소품 카탈로그">
-          {visibleCatalog.map((prop) => (
-            <button
-              key={prop.id}
-              type="button"
-              onClick={() => handleAddProp(prop)}
-              title={prop.name}
-              className="flex flex-col items-center gap-1 rounded-md border border-line/60 bg-card/50 p-1.5 text-xs text-fg-2 transition-colors hover:border-accent/60 hover:bg-card"
-            >
-              {prop.thumbnailUrl ? (
-                <img
-                  src={prop.thumbnailUrl}
-                  alt={prop.name}
-                  loading="lazy"
-                  decoding="async"
-                  width={48}
-                  height={48}
-                  className="h-10 w-10 rounded object-contain"
-                />
-              ) : (
-                <span className="grid h-10 w-10 place-items-center rounded bg-panel/70 text-fg-3">
-                  <Box size={16} aria-hidden />
-                </span>
-              )}
-              <span className="w-full truncate text-center">
-                {prop.name.replace(" (v8)", "").replace(" (Poly Haven)", "").replace(" (Kenney)", "")}
-              </span>
+      <select aria-label={bt("소품 분류", "Prop category")} className={CONTROL + " w-full border border-line bg-card px-2"}
+        value={more.some(([id]) => id === filter) ? filter : ""}
+        onChange={event => choose(more.find(([id]) => id === event.currentTarget.value)?.[0] ?? "all")}>
+        <option value="">{bt("다른 분류 보기", "More categories")}</option>
+        {more.map(([id, label]) => <option key={id} value={id}>{label}</option>)}
+      </select>
+      {results.length === 0 && <p role="status">{bt("검색어나 분류를 바꿔 보세요.", "Try another search or category.")}</p>}
+      <div className={GRID} role="group" aria-label={bt("검색 결과", "Search results")}>
+        {results.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE).map(({ entry }) => {
+          const copies = count(entry.modelUrl);
+          return (
+            <button key={entry.id} type="button" title={entry.name} data-testid={"stage-layout-prop-" + entry.id}
+              disabled={remaining <= 0 || copies >= MAX_SAME_MODEL}
+              onClick={() => {
+                if (add(entry) && (remaining === 1 || copies + 1 === MAX_SAME_MODEL)) catalogTitle.current?.focus();
+              }}
+              className={BUTTON + " flex items-center gap-1.5 text-left"}>
+              {entry.thumbnailUrl ? (
+                <img src={entry.thumbnailUrl} alt="" loading="lazy" decoding="async" width={36} height={36}
+                  className="size-9 shrink-0 rounded object-contain" />
+              ) : <Box size={18} className="shrink-0" aria-hidden />}
+              <span className="min-w-0">{cleanName(entry.name)}{copies > 0 && " (" + copies + "/" + MAX_SAME_MODEL + ")"}</span>
             </button>
-          ))}
-        </div>
+          );
+        })}
+      </div>
+      {pages > 1 && <div className="flex flex-wrap items-center justify-between gap-1">
+        <button type="button" className={CONTROL} disabled={page === 0} onClick={() => {
+          if (page === 1) pageNumber.current?.focus();
+          setPage(page - 1);
+        }}>{bt("이전", "Prev")}</button>
+        <span ref={pageNumber} tabIndex={-1} aria-live="polite" className={"tabular-nums " + STUDIO_FOCUS_RING}>{page + 1} / {pages}</span>
+        <button type="button" className={CONTROL} disabled={page + 1 >= pages} onClick={() => {
+          if (page + 2 === pages) pageNumber.current?.focus();
+          setPage(page + 1);
+        }}>{bt("다음", "Next")}</button>
+      </div>}
+    </div>
+  );
+}
+
+/** 원고에 보내기 전 목록만 편집한다. 위치의 정본은 부모가 가진 인스턴스다. */
+export function StudioMultiObjectPanel({
+  objects, onObjectsChange, onDuplicate, onRemove, onSnapToFloor, onApplyRoomPreset, onAddCatalogProp,
+  hasTabletopProps, onReleaseTabletopProps,
+}: StudioMultiObjectPanelProps): ReactElement {
+  const bt = useBilingual("StudioMultiObjectPanel");
+  const listTitle = useRef<HTMLHeadingElement>(null);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [blockedList, setBlockedList] = useState<readonly Studio3DObjectInstance[] | null>(null);
+  const noSpace = blockedList === objects;
+  // 배치 후 목록을 비우면 개별 추가 시 같은 ID가 다시 생겨도 이전 위치 도구를 열지 않는다.
+  if (selectedId !== null && !objects.some(item => item.id === selectedId)) setSelectedId(null);
+  const full = objects.length >= MAX_OBJECTS;
+  const count = (url: string) => objects.filter(item => item.modelUrl === url).length;
+  const canAdd = (url: string) => !full && count(url) < MAX_SAME_MODEL && isStudioPropModelSelectable(url);
+
+  function add(entry: Studio3DPropCatalogEntry) {
+    if (!canAdd(entry.modelUrl)) return false;
+    const item = planStudioRoomCatalogProp(entry, objects);
+    if (!item) {
+      setBlockedList(objects);
+      return false;
+    }
+    setBlockedList(null);
+    if (onAddCatalogProp) {
+      onAddCatalogProp(entry.id);
+      return true;
+    }
+    let index = objects.length + 1;
+    const prefix = "obj_" + entry.id + "_";
+    while (objects.some(item => item.id === prefix + index)) index += 1;
+    onObjectsChange([...objects, { ...item, id: prefix + index }]);
+    return true;
+  }
+
+  function turn(obj: Studio3DObjectInstance, step: -1 | 0 | 1) {
+    const front = studioScenePropInitialYaw(obj.modelUrl, 0) ?? 0;
+    const angle = step === 0 ? front : obj.rotation[1] + step * Math.PI / 12;
+    const yaw = Math.atan2(Math.sin(angle), Math.cos(angle));
+    onObjectsChange(objects.map(item => item.id === obj.id ? { ...item, rotation: [0, yaw, 0] } : item));
+  }
+
+  function move(obj: Studio3DObjectInstance, axis: 0 | 1 | 2, next: number) {
+    if (!Number.isFinite(next)) return;
+    const position: [number, number, number] = [...obj.position];
+    position[axis] = Math.round(Math.min(10, Math.max(-10, next)) * 100000) / 100000;
+    onObjectsChange(objects.map(item => item.id === obj.id ? { ...item, position } : item));
+  }
+
+  function presetButton(preset: StudioRoomLayoutPreset) {
+    const label = roomLabels[preset.id];
+    return (
+      <button type="button" key={preset.id} data-testid={"stage-room-preset-" + preset.id} className={BUTTON}
+        onClick={() => { setSelectedId(null); onApplyRoomPreset(preset.id); }}>
+        {label ? bt(...label) : preset.label} ({preset.objects.length})
+      </button>
+    );
+  }
+
+  const axes = [bt("X 좌우", "X horizontal"), bt("Y 높이", "Y height"), bt("Z 앞뒤", "Z depth")];
+  return (
+    <section className="min-w-0 space-y-3 break-keep text-xs leading-relaxed text-fg [overflow-wrap:anywhere]"
+      data-studio-shortcut-boundary="true" aria-label={bt("소품 배치 준비", "Prepare a prop layout")}>
+      <div className="space-y-1.5">
+        <h4 className="text-sm font-semibold">{bt("장면별 세트", "Scene sets")}</h4>
+        <p>{bt("세트를 고르면 배치 목록이 바뀝니다.", "Choosing a set replaces the current list.")}</p>
+        <div className={GRID}>{rooms.filter(preset => primaryRooms.has(preset.id)).map(presetButton)}</div>
+        <details>
+          <summary className={CONTROL + " cursor-pointer py-3 font-semibold"}>{bt("다른 세트 보기", "More sets")}</summary>
+          <div className={GRID}>{rooms.filter(preset => !primaryRooms.has(preset.id)).map(presetButton)}</div>
+        </details>
       </div>
 
-      {/* 배치된 오브젝트 리스트 */}
-      <div className="space-y-1">
-        <span className="text-xs font-semibold text-fg-2">
-          배치된 오브젝트 ({objects.length})
-        </span>
+      <PropPicker remaining={MAX_OBJECTS - objects.length} count={count} add={add} />
+
+      <div className="space-y-1.5" data-testid="stage-layout-objects">
+        <h4 ref={listTitle} tabIndex={-1} className={"text-sm font-semibold " + STUDIO_FOCUS_RING} aria-live="polite">{bt("배치 목록", "Layout list")} ({objects.length}/{MAX_OBJECTS})</h4>
+        <p role={noSpace ? "alert" : undefined} ref={noSpace ? revealPosition : undefined}>{noSpace
+          ? bt("빈자리가 없습니다. 소품을 옮기거나 지운 뒤 다시 시도하세요.", "No space left. Move or remove a prop and try again.")
+          : full
+            ? bt("목록이 꽉 찼습니다. 소품을 지운 뒤 추가하세요.", "List full. Remove a prop to add another.")
+            : bt("같은 소품은 3개까지 담을 수 있습니다.", "Add up to three of the same prop.")}</p>
         {objects.length === 0 ? (
-          <p className="rounded-lg border border-dashed border-line/70 bg-card/60 p-3 text-xs leading-relaxed text-fg-3">
+          <p className="rounded-lg border border-dashed border-line p-2">
             {r3c07StatusText("studio.panelStatus.r3c07.multiObject.objectsEmpty", "배치된 3D 소품이 없어요. 룸 프리셋을 적용하거나 모델을 추가하세요.")}
           </p>
         ) : (
-          <div className="max-h-48 space-y-0.5 overflow-y-auto rounded-md border border-line/50 bg-card/40 p-1">
-            {objects.map((obj) => (
-              <div
-                key={obj.id}
-                role="button"
-                tabIndex={0}
-                onClick={() => setSelectedId((prev) => (prev === obj.id ? null : obj.id))}
-                onKeyDown={(e) => {
-                  // 행 안 버튼에서 온 키는 그 버튼 몫이라 행 선택으로 새지 않게 한다.
-                  if (e.target !== e.currentTarget) return;
-                  if (e.key === "Enter" || e.key === " ") {
-                    e.preventDefault();
-                    setSelectedId((prev) => (prev === obj.id ? null : obj.id));
-                  }
-                }}
-                className={`flex items-center gap-1.5 rounded px-2 py-1.5 text-xs transition-colors ${
-                  selectedId === obj.id
-                    ? "bg-accent/15 text-accent"
-                    : "text-fg-2 hover:bg-card/80"
-                }`}
-              >
-                <GripVertical size={11} className="shrink-0 text-fg-3" aria-hidden />
-                <span className="min-w-0 flex-1 truncate">{obj.name}</span>
-                <div className="flex shrink-0 gap-0.5">
-                  <button
-                    type="button"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      onSnapToFloor(obj.id);
-                    }}
-                    className={buttonClass({ size: "sm", variant: "quiet", className: "!px-1" })}
-                    aria-label={`${obj.name} 바닥 스냅`}
-                    title="바닥 스냅"
-                  >
-                    <RotateCcw size={11} aria-hidden />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      onDuplicate(obj.id);
-                    }}
-                    className={buttonClass({ size: "sm", variant: "quiet", className: "!px-1" })}
-                    aria-label={`${obj.name} 복제`}
-                    title="복제"
-                  >
-                    <Copy size={11} aria-hidden />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      onRemove(obj.id);
-                    }}
-                    className={buttonClass({ size: "sm", variant: "quiet", className: "!px-1 text-bad" })}
-                    aria-label={`${obj.name} 삭제`}
-                    title="삭제"
-                  >
-                    <Trash2 size={11} aria-hidden />
-                  </button>
-                </div>
-              </div>
-            ))}
-          </div>
+          <ul className="max-h-80 space-y-1 overflow-y-auto p-1">
+            {objects.map(obj => {
+              const selected = obj.id === selectedId;
+              const name = cleanName(obj.name);
+              const heading = obj.rotation[1] - (studioScenePropInitialYaw(obj.modelUrl, 0) ?? 0);
+              const degrees = Math.round(Math.atan2(Math.sin(heading), Math.cos(heading)) * 180 / Math.PI);
+              return (
+                <li key={obj.id} className="rounded-lg border border-line bg-card">
+                  <div className="flex flex-wrap items-center">
+                    <button type="button" aria-expanded={selected} className={CONTROL + " flex flex-1 basis-24 items-center gap-1 px-1 text-left font-semibold aria-expanded:bg-accent-soft"}
+                      aria-label={name + " " + bt("위치 조절", "Position")}
+                      onClick={() => setSelectedId(selected ? null : obj.id)}>
+                      <ChevronDown size={16} aria-hidden className={selected ? "shrink-0 rotate-180" : "shrink-0"} />
+                      <span className="min-w-0">{name}<span className="block font-normal">{bt("위치 조절", "Position")}</span></span>
+                    </button>
+                    <div className="ml-auto flex flex-wrap">
+                      <button type="button" className={ICON} onClick={() => onSnapToFloor(obj.id)}
+                        aria-label={name + " " + bt("바닥 스냅", "Snap to floor")} title={bt("바닥에 놓기", "Snap to floor")}>
+                        <ArrowDownToLine size={17} aria-hidden />
+                      </button>
+                      <button type="button" className={ICON} disabled={!canAdd(obj.modelUrl)}
+                        onClick={event => {
+                          if (!findStudioRoomObjectPosition(obj, objects)) {
+                            setBlockedList(objects);
+                            return;
+                          }
+                          setBlockedList(null);
+                          if (objects.length + 1 === MAX_OBJECTS || count(obj.modelUrl) + 1 === MAX_SAME_MODEL) {
+                            event.currentTarget.closest("li")?.querySelector<HTMLButtonElement>("button[aria-expanded]")?.focus();
+                          }
+                          onDuplicate(obj.id);
+                        }}
+                        aria-label={name + " " + bt("복제", "Duplicate")} title={bt("복제", "Duplicate")}>
+                        <Copy size={16} aria-hidden />
+                      </button>
+                      <button type="button" className={ICON} onClick={event => {
+                        // 제거 직후의 Delete나 실행 취소가 뒤쪽 장면으로 전달되지 않게 한다.
+                        const row = event.currentTarget.closest("li");
+                        const nearby = row?.nextElementSibling ?? row?.previousElementSibling;
+                        (nearby?.querySelector<HTMLButtonElement>("button[aria-expanded]") ?? listTitle.current)?.focus();
+                        if (selected) setSelectedId(null);
+                        onRemove(obj.id);
+                      }}
+                        aria-label={name + " " + bt("삭제", "Remove")} title={bt("삭제", "Remove")}>
+                        <Trash2 size={16} aria-hidden />
+                      </button>
+                    </div>
+                  </div>
+                  {selected && <div ref={revealPosition} className="space-y-1 px-2 pb-2">
+                    {onReleaseTabletopProps && hasTabletopProps?.(obj.id) && (
+                      <div className="space-y-1 rounded-lg bg-accent-soft p-2">
+                        <p>{bt("이 목록에서 상판 위 소품도 함께 움직이고 회전합니다. 소품을 직접 조절하면 그 소품만 분리됩니다.",
+                          "Tabletop props move and turn with this table in the list. Adjust a prop to detach it.")}</p>
+                        <button type="button" className={BUTTON + " w-full"} onClick={event => {
+                          event.currentTarget.closest("li")?.querySelector<HTMLButtonElement>("button[aria-expanded]")?.focus();
+                          onReleaseTabletopProps(obj.id);
+                        }}>{bt("상판 소품 연결 해제", "Detach tabletop props")}</button>
+                      </div>
+                    )}
+                    <div className="flex flex-wrap items-center justify-between gap-1">
+                      <span className="font-semibold tabular-nums">{bt("방향", "Facing")} {degrees}°</span>
+                      <div className="flex items-center">
+                        <button type="button" className={ICON} onClick={() => turn(obj, -1)}
+                          aria-label={name + " " + bt("왼쪽으로 15도", "Turn left 15 degrees")}>
+                          <ArrowLeft aria-hidden size={16} />
+                        </button>
+                        <button type="button" className={BUTTON} onClick={() => turn(obj, 0)}
+                          aria-label={name + " " + bt("정면", "Face front")}>{bt("정면", "Front")}</button>
+                        <button type="button" className={ICON} onClick={() => turn(obj, 1)}
+                          aria-label={name + " " + bt("오른쪽으로 15도", "Turn right 15 degrees")}>
+                          <ArrowRight aria-hidden size={16} />
+                        </button>
+                      </div>
+                    </div>
+                    {([0, 1, 2] as const).map(axis => {
+                      const label = name + " " + axes[axis];
+                      const value = obj.position[axis];
+                      return (
+                        <div key={axis}>
+                          <div className="flex flex-wrap justify-between gap-1 font-semibold">
+                            <span>{axes[axis]}</span><span className="tabular-nums">{value.toFixed(3)} m</span>
+                          </div>
+                          <div className="flex items-center">
+                            <button type="button" className={ICON} aria-label={label + " " + bt("1cm 줄이기", "Decrease by 1 cm")}
+                              disabled={value <= -10} onClick={event => {
+                                if (value <= -9.99) event.currentTarget.parentElement?.querySelector("input")?.focus();
+                                move(obj, axis, value - 0.01);
+                              }}>
+                              <Minus size={16} aria-hidden />
+                            </button>
+                            <input type="range" className={"h-11 min-w-11 flex-1 accent-accent " + STUDIO_FOCUS_RING}
+                              aria-label={label} aria-valuetext={value.toFixed(3) + " m"} value={value}
+                              min={-10} max={10} step={0.01} onChange={event => move(obj, axis, event.currentTarget.valueAsNumber)} />
+                            <button type="button" className={ICON} aria-label={label + " " + bt("1cm 늘리기", "Increase by 1 cm")}
+                              disabled={value >= 10} onClick={event => {
+                                if (value >= 9.99) event.currentTarget.parentElement?.querySelector("input")?.focus();
+                                move(obj, axis, value + 0.01);
+                              }}>
+                              <Plus size={16} aria-hidden />
+                            </button>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>}
+                </li>
+              );
+            })}
+          </ul>
         )}
       </div>
-
-      {/* 선택된 오브젝트의 Transform 정보 */}
-      {selectedId ? (() => {
-        const obj = objects.find((o) => o.id === selectedId);
-        if (!obj) return null;
-        return (
-          <div className="space-y-2 rounded-lg border border-line/50 bg-card/40 p-2">
-            <span className="text-xs font-semibold text-fg-2">
-              「{obj.name}」 Transform
-            </span>
-            <StudioSliderRow
-              label="X"
-              min={-10}
-              max={10}
-              step={0.1}
-              value={Math.round(obj.position[0] * 10) / 10}
-              onChange={(nextX) => handleAxisChange(obj.id, 0, nextX)}
-              readout={obj.position[0].toFixed(1)}
-            />
-            <StudioSliderRow
-              label="Y"
-              min={-10}
-              max={10}
-              step={0.1}
-              value={Math.round(obj.position[1] * 10) / 10}
-              onChange={(nextY) => handleAxisChange(obj.id, 1, nextY)}
-              readout={obj.position[1].toFixed(1)}
-            />
-            <StudioSliderRow
-              label="Z"
-              min={-10}
-              max={10}
-              step={0.1}
-              value={Math.round(obj.position[2] * 10) / 10}
-              onChange={(nextZ) => handleAxisChange(obj.id, 2, nextZ)}
-              readout={obj.position[2].toFixed(1)}
-            />
-          </div>
-        );
-      })() : null}
-    </div>
+    </section>
   );
 }
