@@ -146,6 +146,30 @@ describe("한 회차만 다른 전개로 비교하기", () => {
     expect(JSON.stringify(result)).not.toContain('"reply":');
   });
 
+  it("전체 편수와 같은 번호의 화를 열어도 편수 입력과 전개 비교는 따로 유지한다", async () => {
+    const errors = vi.spyOn(console, "error");
+    await preview();
+    const original = script();
+    fireEvent.click(screen.getByText("편수 조절"));
+    fill("전체 편수", "3");
+    click("5화 편집");
+    click("5화 다른 전개 보기");
+    click("반전");
+    click("4화 편집");
+    expect(screen.getByLabelText<HTMLInputElement>("전체 편수").value).toBe("3");
+    expect(screen.queryByText("5화에 적용")).toBeNull();
+    click("편수 적용");
+    click("3화 편집");
+    click("3화 다른 전개 보기");
+    expect(button("단서 추적").getAttribute("aria-pressed")).toBe("true");
+    click("기존 대본 유지");
+    click("5편으로 복원");
+    click("4화 편집");
+    expect(script()).toBe(original);
+    expect(screen.getByText("5편 · 총 54컷")).toBeTruthy();
+    expect(errors).not.toHaveBeenCalled();
+  });
+
   it("제안 뒤 회차·목표·본문을 바꾸거나 기준 언어가 달라지면 이전 확인을 이어 쓰지 않는다", async () => {
     await preview();
     const original = script();

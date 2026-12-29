@@ -376,7 +376,7 @@ export function StudioEpisodeSequence({ source, sourceId, projectId, available, 
         {t("목차에서 컷 수를 바로 고치거나 제목을 눌러 대본을 여세요. 결말을 바꾸면 아직 손대지 않은 다음 화의 첫 줄도 이어져요.",
           "Change panel counts in the outline or select a title to edit its script. A new ending updates the opening of the next untouched draft.")}
       </p>
-      {!stale && <StudioSequenceLength key={count} count={count} maximum={available} retained={review.rows.length}
+      {!stale && <StudioSequenceLength key={`length-${count}`} count={count} maximum={available} retained={review.rows.length}
         start={start} onChange={resize} />}
       <StudioSequenceOutline rows={rows} index={index} issues={issues} ko={ko} onSelect={selectRow}
         onCount={(i, count) => edit({ count }, i)} />
@@ -408,7 +408,7 @@ export function StudioEpisodeSequence({ source, sourceId, projectId, available, 
       {current.analysis.beats.length > 0 && <StudioStoryPanelCount label={t("이 화의 목표 컷 수", "Panel target for this episode")}
         beats={current.analysis.beats} count={current.count} preview={preview} onChange={count => edit({ count })} />}
       {!stale && !current.draft.episodeId && current.analysis.beats.length > 0 &&
-        <StudioEpisodeAlternative key={current.number} row={current} rows={review.rows} index={index}
+        <StudioEpisodeAlternative key={`alternative-${current.number}`} row={current} rows={review.rows} index={index}
           ko={ko} lead={lead} open={comparing} onChoose={chooseReply}
           onOpen={open => { setComparison(open ? current : null); setDiscard(null); }} />}
       {stale && hidden > 0 && <p role="status" className="text-sm text-fg">
