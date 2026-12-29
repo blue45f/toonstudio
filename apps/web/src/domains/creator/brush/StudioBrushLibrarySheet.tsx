@@ -116,6 +116,11 @@ export interface StudioBrushCatalogRestoredView {
 }
 
 export type StudioBrushCatalogPlacement = "desktop-dock" | "mobile-sheet";
+export interface StudioBrushCatalogSessionState {
+  placement: StudioBrushCatalogPlacement;
+  trigger: HTMLButtonElement | null;
+  fallbackPaletteId?: string | null;
+}
 export type StudioBrushCatalogCloseReason =
   | "explicit"
   | "escape"
