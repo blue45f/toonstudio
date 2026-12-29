@@ -26,8 +26,8 @@ pub const STUDIO_CRDT_PAYLOAD_HASH_LEN: usize = 32;
 pub const STUDIO_CRDT_NODE_LOAD_STALE_CLEANUP_MS: u64 = 30_000;
 pub const STUDIO_CRDT_CHECKPOINT_MAX_ATTEMPT: i32 = 32;
 
-const CRDT_UNAVAILABLE_MSG: &str = "실시간 작업 상태 저장소를 사용할 수 없어요.";
-const INVALID_INPUT_MSG: &str = "실시간 작업 요청 값을 확인해 주세요.";
+pub(super) const CRDT_UNAVAILABLE_MSG: &str = "실시간 작업 상태 저장소를 사용할 수 없어요.";
+pub(super) const INVALID_INPUT_MSG: &str = "실시간 작업 요청 값을 확인해 주세요.";
 const WORK_NOT_FOUND_MSG: &str = "작업을 찾을 수 없어요.";
 const CHECKPOINT_LEASE_STALE_MSG: &str = "래스터 체크포인트 임대가 만료되었거나 일치하지 않아요.";
 const CHECKPOINT_STORAGE_INVALID_MSG: &str = "저장된 래스터 체크포인트 작업 상태가 올바르지 않아요.";
@@ -35,7 +35,7 @@ const UPDATE_IDEMPOTENCY_CONFLICT_MSG: &str = "같은 updateId가 다른 내용 
 
 const SELECT_SNAPSHOT_SQL: &str = r#"SELECT "workId"::text, "snapshot", "compactedSequence"::bigint, to_char(("updatedAt" AT TIME ZONE 'UTC'), 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') FROM "creator_work_crdt_snapshot" WHERE "workId" = $1::text LIMIT 1"#;
 const SELECT_UPDATES_AFTER_SQL: &str = r#"SELECT "workId"::text, "sequence"::bigint, "updateId"::text, "actorUserId"::text, "payload", to_char(("createdAt" AT TIME ZONE 'UTC'), 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') FROM "creator_work_crdt_update" WHERE "workId" = $1::text AND "sequence" > $2::bigint ORDER BY "sequence" ASC"#;
-const SELECT_RECEIPT_SQL: &str = r#"SELECT "workId"::text, "updateId"::text, "sequence"::bigint, "actorUserId"::text, "payloadHash", to_char(("createdAt" AT TIME ZONE 'UTC'), 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') FROM "creator_work_crdt_update_receipt" WHERE "workId" = $1::text AND "updateId" = $2::text LIMIT 1"#;
+pub(super) const SELECT_RECEIPT_SQL: &str = r#"SELECT "workId"::text, "updateId"::text, "sequence"::bigint, "actorUserId"::text, "payloadHash", to_char(("createdAt" AT TIME ZONE 'UTC'), 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') FROM "creator_work_crdt_update_receipt" WHERE "workId" = $1::text AND "updateId" = $2::text LIMIT 1"#;
 const INSERT_RECEIPT_DO_NOTHING_SQL: &str = r#"INSERT INTO "creator_work_crdt_update_receipt" ("workId", "updateId", "actorUserId", "payloadHash", "createdAt") VALUES ($1::text, $2::text, $3::text, $4::bytea, $5::text::timestamptz) ON CONFLICT ("workId", "updateId") DO NOTHING RETURNING "workId"::text"#;
 const INSERT_UPDATE_DO_NOTHING_SQL: &str = r#"INSERT INTO "creator_work_crdt_update" ("workId", "updateId", "actorUserId", "payload", "createdAt") VALUES ($1::text, $2::text, $3::text, $4::bytea, $5::text::timestamptz) ON CONFLICT ("workId", "updateId") DO NOTHING RETURNING "sequence"::bigint"#;
 const COMPLETE_RECEIPT_SQL: &str = r#"UPDATE "creator_work_crdt_update_receipt" SET "sequence" = $3::bigint WHERE "workId" = $1::text AND "updateId" = $2::text AND "sequence" IS NULL RETURNING "workId"::text, "updateId"::text, "sequence"::bigint, "actorUserId"::text, "payloadHash", to_char(("createdAt" AT TIME ZONE 'UTC'), 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"')"#;
@@ -254,7 +254,7 @@ fn decode_update(row: &Row) -> Result<CrdtUpdateRecord, PgRwError> {
         created_at: row.try_get(5).map_err(|_| unavailable(CRDT_UNAVAILABLE_MSG))?,
     })
 }
-fn decode_receipt(row: &Row) -> Result<CrdtUpdateReceiptRecord, PgRwError> {
+pub(super) fn decode_receipt(row: &Row) -> Result<CrdtUpdateReceiptRecord, PgRwError> {
     let seq: Option<i64> = row.try_get(2).map_err(|_| unavailable(CRDT_UNAVAILABLE_MSG))?;
     let Some(sequence) = seq.filter(|&s| s > 0) else {
         return Err(unavailable(CRDT_UNAVAILABLE_MSG));
@@ -370,7 +370,7 @@ fn decode_checkpoint_job(row: &Row) -> Result<StoredCheckpointJob, PgRwError> {
         lease_token_hash, not_before_ms, lease_expires_at_ms,
     })
 }
-fn assert_receipt_matches(
+pub(super) fn assert_receipt_matches(
     receipt: &CrdtUpdateReceiptRecord,
     expected_hash: &[u8; STUDIO_CRDT_PAYLOAD_HASH_LEN],
     expected_actor: Option<&str>,
@@ -399,7 +399,7 @@ fn assert_checkpoint_lease(stored: &StoredCheckpointJob, proof: &CheckpointLease
     }
     Ok(())
 }
-async fn load_document_tx(tx: &Transaction<'_>, work_id: &str, after_sequence: Option<i64>) -> Result<CrdtHydrationState, PgRwError> {
+pub(super) async fn load_document_tx(tx: &Transaction<'_>, work_id: &str, after_sequence: Option<i64>) -> Result<CrdtHydrationState, PgRwError> {
     let snap_row = tx.query_opt(SELECT_SNAPSHOT_SQL, &[&work_id]).await.map_err(|e| map_pg_unavailable(e, CRDT_UNAVAILABLE_MSG))?;
     let stored = match snap_row.as_ref() {
         Some(row) => Some(decode_snapshot(row)?),
@@ -434,7 +434,7 @@ async fn select_checkpoint_job_tx(tx: &Transaction<'_>, work_id: &str, surface_i
         None => Ok(None),
     }
 }
-async fn persist_receipt_and_update_tx(
+pub(super) async fn persist_receipt_and_update_tx(
     tx: &Transaction<'_>,
     work_id: &str,
     update_id: &str,

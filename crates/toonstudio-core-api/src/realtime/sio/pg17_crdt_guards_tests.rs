@@ -370,41 +370,35 @@ fn deletion_root_out_of_order_hydration_delete_is_caught() {
 
 #[test]
 fn blocks_client_raster_checkpoint_writes_but_allows_retransmission() {
-    let existing_cp = enc(
-        vec![ClientStructBlock {
-            client: 10,
-            structs: vec![root_map_item(
-                10,
-                0,
-                STUDIO_RASTER_CHECKPOINTS_ROOT,
-                "cp-1",
-                any_str(r#"{"version":1}"#),
-            )],
-        }],
-        vec![],
+    use crate::crypto::sha256_hex;
+    use crate::realtime::sio::pg17_crdt_raster_guards::canonical_studio_raster_json;
+    use serde_json::json;
+    let (cp_id, proof_id, op2_id) = (
+        "660e8400-e29b-41d4-a716-446655440000",
+        "770e8400-e29b-41d4-a716-446655440000",
+        "880e8400-e29b-41d4-a716-446655440000",
     );
-    let hydration = hydration_with_snap(existing_cp.clone(), vec![]);
-    // 서버 저장본 체크포인트 로드 및 동일 항목 재전송 허용
-    assert!(validate_and_merge_hydration(&hydration).is_ok());
-    assert!(validate_candidate_against_hydration(&hydration, &existing_cp, &[], "u-1").is_ok());
-
-    // 유효한 정규 래스터 표면·연산 추가 허용
-    let surf_json = r#"{"height":512,"surfaceId":"surf-1","tileSize":256,"version":1,"width":512}"#;
-    let op_json = concat!(
+    let surf_val = json!({"height":512,"surfaceId":"surf-1","tileSize":256,"version":1,"width":512});
+    let surf_json = canonical_studio_raster_json(&surf_val).unwrap();
+    let op1_json = concat!(
         r#"{"operation":{"intent":"paint","kernel":"toonstudio-raster-v1","layerId":"l-1","operationId":""#,
         "550e8400-e29b-41d4-a716-446655440000",
         r#"","order":{"actorId":"u-1","logicalClock":"1"},"pageId":"p-1","patches":[{"effect":{"blendMode":"source-over","kind":"composite","payload":{"assetId":"a-1","byteLength":100,"height":64,"mediaType":"image/png","scope":"work","sha256":"0000000000000000000000000000000000000000000000000000000000000000","width":64}},"region":{"height":64,"width":64,"x":0,"y":0},"tileX":0,"tileY":0}],"semanticParametersSha256":"1111111111111111111111111111111111111111111111111111111111111111","version":1},"surfaceId":"surf-1"}"#,
     );
-    let raster_op = enc(
-        vec![ClientStructBlock {
-            client: 20,
-            structs: vec![
-                root_map_item(20, 0, "studio-raster-surfaces", "surf-1", any_str(surf_json)),
-                root_map_item(20, 1, "studio-raster-operations", VALID_UUID, any_str(op_json)),
-            ],
-        }],
-        vec![],
-    );
+    let tiles_val = json!([{"asset":{"assetId":"cp-tile-0","byteLength":128,"height":256,"mediaType":"image/png","scope":"work","sha256":"2222222222222222222222222222222222222222222222222222222222222222","width":256},"tileX":0,"tileY":0}]);
+    let tile_sha = sha256_hex(canonical_studio_raster_json(&tiles_val).unwrap().as_bytes());
+    let cp_json = canonical_studio_raster_json(&json!({"checkpointId":cp_id,"proofId":proof_id,"sealedOperationIds":[VALID_UUID],"sealedUndoAcknowledgementIds":[],"sealedUndoOperationIds":[],"surface":surf_val,"through":{"actorId":"u-1","eventId":VALID_UUID,"logicalClock":"1"},"tileManifestSha256":tile_sha,"tiles":tiles_val,"version":1})).unwrap();
+    let existing_cp = enc(vec![ClientStructBlock { client: 10, structs: vec![
+        root_map_item(10, 0, STUDIO_RASTER_CHECKPOINTS_ROOT, cp_id, any_str(&cp_json)),
+        root_map_item(10, 1, "studio-raster-surfaces", "surf-1", any_str(&surf_json)),
+        root_map_item(10, 2, "studio-raster-operations", VALID_UUID, any_str(op1_json)),
+    ] }], vec![]);
+    let hydration = hydration_with_snap(existing_cp.clone(), vec![]);
+    // 서버 저장본 체크포인트 로드·동일 항목 재전송 및 horizon 이후 연산 추가 허용
+    assert!(validate_and_merge_hydration(&hydration).is_ok());
+    assert!(validate_candidate_against_hydration(&hydration, &existing_cp, &[], "u-1").is_ok());
+    let op2_json = format!(r#"{{"operation":{{"intent":"paint","kernel":"toonstudio-raster-v1","layerId":"l-1","operationId":"{op2_id}","order":{{"actorId":"u-1","logicalClock":"2"}},"pageId":"p-1","patches":[{{"effect":{{"blendMode":"source-over","kind":"composite","payload":{{"assetId":"a-2","byteLength":100,"height":64,"mediaType":"image/png","scope":"work","sha256":"3333333333333333333333333333333333333333333333333333333333333333","width":64}}}},"region":{{"height":64,"width":64,"x":0,"y":0}},"tileX":0,"tileY":0}}],"semanticParametersSha256":"1111111111111111111111111111111111111111111111111111111111111111","version":1}},"surfaceId":"surf-1"}}"#);
+    let raster_op = enc(vec![ClientStructBlock { client: 20, structs: vec![root_map_item(20, 0, "studio-raster-operations", op2_id, any_str(&op2_json))] }], vec![]);
     assert!(validate_candidate_against_hydration(&hydration, &raster_op, &[], "u-1").is_ok());
 
     // 클라이언트 신규 체크포인트 추가·덮어쓰기·삭제 모두 거부

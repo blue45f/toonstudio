@@ -6,6 +6,7 @@
 //! - 런타임 DDL 금지. DB 오류 원문(SQLSTATE·DSN·비밀번호·SQL 파라미터)은 고정 문구로 대체한다.
 
 pub mod crdt_store;
+pub mod crdt_tx_append;
 pub mod locks_and_ops;
 
 use deadpool_postgres::{Client, Transaction};
