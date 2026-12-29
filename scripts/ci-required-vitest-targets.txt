@@ -830,8 +830,12 @@ apps/web/src/domains/creator/brush/studio-native-brush-document.test.ts
 apps/web/src/domains/creator/brush/studio-native-brush-editor-bridge.test.ts
 apps/web/src/domains/creator/brush/studio-native-brush-output-validation.test.ts
 apps/web/src/domains/creator/brush/studio-native-brush-probe.test.ts
+apps/web/src/domains/creator/brush/studio-oil-ribbon-carrier.fixed-anchor.test.ts
 apps/web/src/domains/creator/brush/studio-oil-ribbon-carrier.impasto-relief.pixel.test.ts
+apps/web/src/domains/creator/brush/studio-oil-ribbon-carrier.pixel.test.ts
+apps/web/src/domains/creator/brush/studio-oil-ribbon-carrier.relief-field.test.ts
 apps/web/src/domains/creator/brush/studio-oil-ribbon-carrier.relief-tile.test.ts
+apps/web/src/domains/creator/brush/studio-oil-ribbon-carrier.test.ts
 apps/web/src/domains/creator/brush/studio-oil-ribbon-paint.test.ts
 apps/web/src/domains/creator/brush/studio-paper-texture.test.ts
 apps/web/src/domains/creator/brush/studio-pending-catalog-input.test.ts

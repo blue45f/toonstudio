@@ -170,21 +170,69 @@ function tangentAt(
   geometry: readonly SmoothedOilCarrierGeometry[],
   index: number,
   fallbackAngle: number,
+  previousTangent?: readonly [number, number],
 ): readonly [number, number] {
   const current = geometry[index]!;
+  const maxIndex = geometry.length - 1;
   const before = geometry[Math.max(0, index - OIL_STATION_TANGENT_RADIUS)] ?? current;
-  const after = geometry[
-    Math.min(geometry.length - 1, index + OIL_STATION_TANGENT_RADIUS)
-  ] ?? current;
+  const after = geometry[Math.min(maxIndex, index + OIL_STATION_TANGENT_RADIUS)] ?? current;
   let dx = after.x - before.x;
   let dy = after.y - before.y;
-  let length = Math.sqrt(dx * dx + dy * dy);
+  let length = Math.hypot(dx, dy);
   if (length <= POINT_EPSILON) {
-    dx = Math.cos(finite(fallbackAngle, 0));
-    dy = Math.sin(finite(fallbackAngle, 0));
-    length = Math.max(POINT_EPSILON, Math.sqrt(dx * dx + dy * dy));
+    // Coincident or cancelling stencil samples (e.g. tight leading reversal):
+    // try immediate forward/backward neighbour chords before reusing previous tangent or noisy angle.
+    const next = index < maxIndex ? geometry[index + 1]! : null;
+    const prev = index > 0 ? geometry[index - 1]! : null;
+    if (next) {
+      dx = next.x - current.x;
+      dy = next.y - current.y;
+      length = Math.hypot(dx, dy);
+    }
+    if (length <= POINT_EPSILON && prev) {
+      dx = current.x - prev.x;
+      dy = current.y - prev.y;
+      length = Math.hypot(dx, dy);
+    }
+    if (length <= POINT_EPSILON && previousTangent) {
+      return previousTangent;
+    }
+    if (length <= POINT_EPSILON) {
+      dx = Math.cos(finite(fallbackAngle, 0));
+      dy = Math.sin(finite(fallbackAngle, 0));
+      length = Math.max(POINT_EPSILON, Math.hypot(dx, dy));
+    }
   }
   return [dx / length, dy / length];
+}
+
+/**
+ * Prevents the inner ribbon edge from folding backwards over the previous station on tight bends
+ * where curvature radius is smaller than `radiusY` (eliminates bowtie and left-edge hook spikes).
+ * Strictly causal so incremental and batch body paths stay bit-identical.
+ */
+export function clampOilRibbonEdgeStep(
+  prevEdgeX: number,
+  prevEdgeY: number,
+  rawEdgeX: number,
+  rawEdgeY: number,
+  prevTangentX: number,
+  prevTangentY: number,
+  tangentX: number,
+  tangentY: number,
+): readonly [number, number] {
+  let tx = prevTangentX + tangentX;
+  let ty = prevTangentY + tangentY;
+  const tLen = Math.hypot(tx, ty);
+  if (tLen > POINT_EPSILON) {
+    tx /= tLen;
+    ty /= tLen;
+  } else {
+    tx = tangentX;
+    ty = tangentY;
+  }
+  const forward = (rawEdgeX - prevEdgeX) * tx + (rawEdgeY - prevEdgeY) * ty;
+  return forward < 0 ? [prevEdgeX, prevEdgeY] : [rawEdgeX, rawEdgeY];
 }
 
 export function collectStations(dabs: readonly FxOilDab[]): readonly OilCarrierStation[] {
@@ -216,7 +264,13 @@ export function collectStationsFrom(
   for (let index = from; index < len; index += 1) {
     const source = dabs[index]!;
     const planned = geometry[index]!;
-    const [tangentX, tangentY] = tangentAt(geometry, index, source.angleRad);
+    const prevStation = index > 0 ? out[index - 1] : undefined;
+    const [tangentX, tangentY] = tangentAt(
+      geometry,
+      index,
+      source.angleRad,
+      prevStation ? [prevStation.tangentX, prevStation.tangentY] : undefined,
+    );
     out[index] = Object.freeze({
       x: quantize(planned.x),
       y: quantize(planned.y),
@@ -318,11 +372,43 @@ export function variableWidthBody(stations: readonly OilCarrierStation[]): Studi
       + first.normalY * first.radiusY * OIL_BODY_CAP_SHOULDER_WIDTH,
   ];
 
-  for (const station of stations) {
-    points.push(
-      station.x + station.normalX * station.radiusY,
-      station.y + station.normalY * station.radiusY,
-    );
+  const count = stations.length;
+  const rightX = new Float64Array(count);
+  const rightY = new Float64Array(count);
+  let prevLeftX = 0;
+  let prevLeftY = 0;
+  let prevRightX = 0;
+  let prevRightY = 0;
+  for (let index = 0; index < count; index += 1) {
+    const station = stations[index]!;
+    const rawLeftX = station.x + station.normalX * station.radiusY;
+    const rawLeftY = station.y + station.normalY * station.radiusY;
+    const rawRightX = station.x - station.normalX * station.radiusY;
+    const rawRightY = station.y - station.normalY * station.radiusY;
+    let lx = rawLeftX;
+    let ly = rawLeftY;
+    let rx = rawRightX;
+    let ry = rawRightY;
+    if (index > 0) {
+      const prevStation = stations[index - 1]!;
+      [lx, ly] = clampOilRibbonEdgeStep(
+        prevLeftX, prevLeftY, rawLeftX, rawLeftY,
+        prevStation.tangentX, prevStation.tangentY,
+        station.tangentX, station.tangentY,
+      );
+      [rx, ry] = clampOilRibbonEdgeStep(
+        prevRightX, prevRightY, rawRightX, rawRightY,
+        prevStation.tangentX, prevStation.tangentY,
+        station.tangentX, station.tangentY,
+      );
+    }
+    prevLeftX = lx;
+    prevLeftY = ly;
+    prevRightX = rx;
+    prevRightY = ry;
+    points.push(lx, ly);
+    rightX[index] = rx;
+    rightY[index] = ry;
   }
   const lastShoulder = lastCap * OIL_BODY_CAP_SHOULDER;
   const lastShoulderWidth = last.radiusY * OIL_BODY_CAP_SHOULDER_WIDTH;
@@ -334,12 +420,8 @@ export function variableWidthBody(stations: readonly OilCarrierStation[]): Studi
     last.x + last.tangentX * lastShoulder - last.normalX * lastShoulderWidth,
     last.y + last.tangentY * lastShoulder - last.normalY * lastShoulderWidth,
   );
-  for (let index = stations.length - 1; index >= 0; index -= 1) {
-    const station = stations[index]!;
-    points.push(
-      station.x - station.normalX * station.radiusY,
-      station.y - station.normalY * station.radiusY,
-    );
+  for (let index = count - 1; index >= 0; index -= 1) {
+    points.push(rightX[index]!, rightY[index]!);
   }
   points.push(
     first.x - first.tangentX * firstCap * OIL_BODY_CAP_SHOULDER

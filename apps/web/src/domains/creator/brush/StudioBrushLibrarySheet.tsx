@@ -1418,9 +1418,9 @@ export function StudioBrushLibrarySheet({
         tabIndex={0}
         data-studio-brush-catalog-scrollport="true"
         className={cn(
-          "min-h-0 flex-1 overflow-y-auto p-2 outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent",
-          compact && "min-h-16 p-1",
-          "[@media(max-height:32rem)]:min-h-16 [@media(max-height:32rem)]:p-1"
+          "min-h-0 flex-1 overflow-y-auto p-2 pb-16 scroll-pb-16 outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent",
+          compact && "min-h-16 p-1 pb-14 scroll-pb-14",
+          "[@media(max-height:32rem)]:min-h-16 [@media(max-height:32rem)]:p-1 [@media(max-height:32rem)]:pb-14 [@media(max-height:32rem)]:scroll-pb-14"
         )}
       >
         {selectionError ? (

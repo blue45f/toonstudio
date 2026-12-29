@@ -85,6 +85,7 @@ import {
   paintStudioOilRibbonCarrier,
   paintStudioOilRibbonCarrierOverlay,
   paintStudioOilRibbonHit,
+  resolveStudioOilReliefPaintStyle,
   studioOilRibbonPaintIsHitPass,
 } from "./studio-oil-ribbon-paint";
 import { applyStudioOilWetIntoWetStroke } from "./studio-oil-wet-into-wet";
@@ -127,6 +128,7 @@ export {
   paintStudioOilRibbonCarrierOverlay,
   paintStudioOilRibbonHit,
   planImpastoReliefOverlayLanes,
+  resolveStudioOilReliefPaintStyle,
   studioOilRibbonPaintIsHitPass,
   studioOilRibbonPathData,
   traceStudioOilRibbonPath,

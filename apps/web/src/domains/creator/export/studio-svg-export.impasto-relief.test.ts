@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
 
-import { STUDIO_OIL_IMPASTO_RELIEF_OVERLAY_VERSION } from "../brush/studio-oil-ribbon-carrier";
+import {
+  resolveStudioOilReliefPaintStyle,
+  STUDIO_OIL_IMPASTO_RELIEF_OVERLAY_VERSION,
+} from "../brush/studio-oil-ribbon-carrier";
 import {
   STUDIO_OIL_IMPASTO_RELIEF_HIGHLIGHT_TONES,
   STUDIO_OIL_IMPASTO_RELIEF_SHADOW_TONES,
@@ -43,7 +46,19 @@ describe("SVG export — impastoRelief GGX 릴리프 오버레이 직렬화", ()
 
     expect(svg).toContain('data-brush-engine="oil-ribbon-carrier-v1"');
     expect(svg).toContain(OVERLAY_MARKER);
-    // 빛을 받는 마루와 차광된 홈을 각각 중성광으로 합성한다.
+    expect(svg).not.toContain("mix-blend-mode:multiply");
+    expect(svg).not.toContain("mix-blend-mode:screen");
+    // 빛을 받는 마루와 차광된 홈을 각각 안료 보존 source-over 톤으로 합성한다.
+    const expectedHighlights = new Set(
+      STUDIO_OIL_IMPASTO_RELIEF_HIGHLIGHT_TONES.map(
+        (tone) => resolveStudioOilReliefPaintStyle("#8b3f31", "highlight", tone).color,
+      ),
+    );
+    const expectedShadows = new Set(
+      STUDIO_OIL_IMPASTO_RELIEF_SHADOW_TONES.map(
+        (tone) => resolveStudioOilReliefPaintStyle("#8b3f31", "shadow", tone).color,
+      ),
+    );
     const highlights = [...svg.matchAll(
       /<path data-paint-impasto-relief="highlight"[^>]*\/>/gu,
     )].map(([match]) => match);
@@ -58,20 +73,20 @@ describe("SVG export — impastoRelief GGX 릴리프 오버레이 직렬화", ()
     for (const path of highlights) {
       const m = /stroke="(#[0-9a-f]{6})"/u.exec(path);
       expect(m).not.toBeNull();
-      expect(STUDIO_OIL_IMPASTO_RELIEF_HIGHLIGHT_TONES).toContain(m![1]);
+      expect(expectedHighlights.has(m![1]!)).toBe(true);
       expect(m![1]).not.toBe("#ffffff");
       highlightStrokes.add(m![1]!);
-      expect(path).toContain("mix-blend-mode:screen");
+      expect(path).not.toContain("mix-blend-mode:");
       expect(path).toContain('fill="none"');
     }
     const shadowStrokes = new Set<string>();
     for (const path of shadows) {
       const m = /stroke="(#[0-9a-f]{6})"/u.exec(path);
       expect(m).not.toBeNull();
-      expect(STUDIO_OIL_IMPASTO_RELIEF_SHADOW_TONES).toContain(m![1]);
+      expect(expectedShadows.has(m![1]!)).toBe(true);
       expect(m![1]).not.toBe("#404040");
       shadowStrokes.add(m![1]!);
-      expect(path).toContain("mix-blend-mode:multiply");
+      expect(path).not.toContain("mix-blend-mode:");
       expect(path).toContain('fill="none"');
     }
     expect(highlightStrokes.size).toBeGreaterThan(3);
