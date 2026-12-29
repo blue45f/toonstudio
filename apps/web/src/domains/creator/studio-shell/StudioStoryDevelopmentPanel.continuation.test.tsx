@@ -183,7 +183,7 @@ describe("내 대본에서 이어 쓰기", () => {
     expect(all.selectionEnd - all.selectionStart).toBe(all.value.length);
     fireEvent.click(button("초안 모두 복사"));
     expect(await screen.findByText("초안 2개를 복사했어요.")).toBeDefined();
-    expect(copy).toHaveBeenCalledWith(all.value);
+    expect(copy).toHaveBeenCalledWith(all.value, expect.any(AbortSignal));
     expect(JSON.parse(localStorage.getItem(key) ?? "null").chapters).toHaveLength(1);
     expect(ai).not.toHaveBeenCalled();
   });

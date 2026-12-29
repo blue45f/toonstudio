@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { Vector2, Vector3, type SkinnedMesh } from "three";
 import { MeshoptDecoder } from "three/examples/jsm/libs/meshopt_decoder.module.js";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 
@@ -35,6 +36,34 @@ export async function loadStageActor(name: WebtoonStageActor, profile: "desktop"
   const entry = webtoonStageModel(name, profile);
   const { root } = await loadStageMesh(entry.assetUrl);
   return { root, entry };
+}
+
+// 손가락 벌림을 제외하고, 양손 모두 손바닥 쪽으로 굽을 때 양수가 되도록 마디 방향을 투영한다.
+export function expectGripFingerBends(mesh: SkinnedMesh, side: "left" | "right", label: string) {
+  const prefix = side === "left" ? "LeftHand" : "RightHand";
+  const point = (part: string) => {
+    const bone = mesh.skeleton.bones.find(b => b.name.endsWith(prefix + part));
+    if (!bone) throw new Error(label + " 관절 누락 " + prefix + part);
+    return new Vector3().setFromMatrixPosition(bone.matrixWorld);
+  };
+  const forward = point("Middle1").sub(point("")).normalize();
+  const normal = forward.clone().cross(point("Index1").sub(point("Pinky1"))).normalize();
+  if (normal.lengthSq() < 0.99) throw new Error(label + " 손바닥 방향을 측정할 수 없습니다.");
+  if (side === "right") normal.negate();
+  const segment = (start: Vector3, end: Vector3) => {
+    const delta = end.clone().sub(start);
+    const direction = new Vector2(delta.dot(forward), delta.dot(normal));
+    if (direction.lengthSq() < 1e-12) throw new Error(label + " 손가락 마디의 방향을 측정할 수 없습니다.");
+    return direction;
+  };
+  const bend = (a: Vector2, b: Vector2) => Math.atan2(a.cross(b), a.dot(b)) * 180 / Math.PI;
+  for (const digit of ["Index", "Middle", "Ring", "Pinky"]) {
+    const [base, middle, tip, end] = [1, 2, 3, 4].map(i => point(digit + i));
+    const a = segment(base, middle), b = segment(middle, tip), c = segment(tip, end);
+    const key = label + "/" + prefix + digit;
+    expect(bend(a, b), key + " PIP").toBeGreaterThanOrEqual(-1);
+    expect(bend(b, c), key + " DIP").toBeGreaterThanOrEqual(-1);
+  }
 }
 
 /** 손의 회전 부호 한 곳만 정본과 달라도 원고 변환 시 인물이 빠질 수 있다. */

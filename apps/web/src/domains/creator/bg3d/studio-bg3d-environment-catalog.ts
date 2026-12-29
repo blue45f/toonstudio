@@ -382,7 +382,7 @@ export const STUDIO_BG3D_BOTANICAL_SEASIDE_SETS = Object.freeze([
   defineBlenderSet(coast, {
     id: "ts-bg3d-coastal_signal_station-v1",
     name: "붉은 등대와 방파제",
-    detailCamera: { subject: { ko: "부두 난간", en: "Pier railing" }, position: [3.28, 2.52, 4.28], target: [1.11, 1.15, 1.36], fovDegrees: 40 },
+    detailCamera: { subject: { ko: "부두 난간", en: "Pier railing" }, position: [3.9, 4.22, 4.38], target: [0.8, 2.21, 0.46], fovDegrees: 40 },
     description: "방파제 보행로 끝에 선 붉은 등대. 난간 너머로 구조환과 바닷가 암초가 보여요.",
     theme: "nature",
     tags: ["등대", "방파제", "해안", "항구", "바다", "신호소", "coast", "lighthouse"],

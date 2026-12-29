@@ -6,7 +6,7 @@ import { describe, expect, it } from "vitest";
 import { createBgCustomModelInstance, type BgCustomModelInstance } from "../workspace/background-3d-model";
 import { createStudioBg3dThreePoseController } from "./studio-background-3d-rig";
 import { normalizeStudioBg3dPoseLayer } from "./studio-bg3d-scene-document";
-import { loadStageActor, loadStageMesh } from "./studio-stage-actor.test-fixture";
+import { expectGripFingerBends, loadStageActor, loadStageMesh } from "./studio-stage-actor.test-fixture";
 import { planStageHandPropPose, releaseStageArm } from "./studio-stage-hand-prop-pose";
 import { STUDIO_STAGE_VERIFIED_PROP_PACK } from "./studio-stage-mcp-prop-catalog";
 import { WEBTOON_STAGE_CAST } from "./studio-stage-webtoon-scenes";
@@ -65,6 +65,15 @@ it("점프한 배역이 양손에 소품을 들었다 놓아 마지막 팔 관�
   expect(releaseStageArm(root, released, left[1].handGrip)).toEqual(jump);
 });
 
+function posedHandMesh(root: Object3D, actor: BgCustomModelInstance) {
+  const copy = clone(root);
+  createStudioBg3dThreePoseController(copy).applyFromRestPose(actor.pose);
+  copy.updateMatrixWorld(true);
+  const mesh = copy.getObjectByProperty("isSkinnedMesh", true);
+  if (!(mesh instanceof SkinnedMesh)) throw new Error("손의 피부 메시가 없습니다.");
+  return mesh;
+}
+
 describe("인물 클로즈업에서 손 소품 구분", () => {
   it.each(["desktop", "mobile"] as const)("%s 배역 22명의 양손 소품이 정면과 사선에서 겹치지 않는다", async profile => {
     const edges = {
@@ -84,6 +93,12 @@ describe("인물 클로즈업에서 손 소품 구분", () => {
         for (const second of kinds) {
           const right = planStageHandPropPose(root, left[0], createBgCustomModelInstance(second, 2), second, "right");
           if (!right) throw new Error(name + " 오른손 배치 실패");
+          // 양손에 컵을 든 조합 하나에서만 완성된 자세를 읽는다. 카메라 각도에 따라 반복하지 않는다.
+          if (first === "cup" && second === "cup") {
+            expect(right[0].pose?.joints, profile + "/" + name).toHaveLength(36);
+            const mesh = posedHandMesh(root, right[0]);
+            for (const side of ["left", "right"] as const) expectGripFingerBends(mesh, side, "cup/" + profile + "/" + name);
+          }
           for (const angle of [-35, -25, 0, 25, 35]) {
             const [a, b] = span(edges[first], left[1], angle), [c, d] = span(edges[second], right[1], angle);
             samples.push({ name: [name, first, second].join("/"), angle, gap: Math.max(a - d, c - b) });
@@ -132,39 +147,44 @@ async function readBouquetSurface() {
 }
 
 function bouquetContact(
-  root: Object3D, actor: BgCustomModelInstance, prop: BgCustomModelInstance, side: "left" | "right",
+  mesh: SkinnedMesh, prop: BgCustomModelInstance, side: "left" | "right",
   surfaceGap: (point: Vector3) => number | null,
 ) {
-  const copy = clone(root);
-  createStudioBg3dThreePoseController(copy).applyFromRestPose(actor.pose);
-  copy.updateMatrixWorld(true);
-  const meshes: SkinnedMesh[] = [];
-  copy.traverseVisible(node => { if (node instanceof SkinnedMesh) meshes.push(node); });
-  const [mesh] = meshes;
   const rotation = new Quaternion().setFromEuler(new Euler(...prop.rotation));
   const local = new Matrix4().makeRotationFromQuaternion(rotation).setPosition(...prop.position).invert();
   const prefix = side === "left" ? "LeftHand" : "RightHand";
-  const names = mesh.skeleton.bones.map(bone => bone.name.split(prefix)[1]?.replace(/\d/u, ""));
+  const joints = mesh.skeleton.bones.map(bone => bone.name.split(prefix)[1]);
+  const names = joints.map(joint => joint?.replace(/\d/u, ""));
   const indices = mesh.geometry.getAttribute("skinIndex"), weights = mesh.geometry.getAttribute("skinWeight");
   const gaps = new Map<string, number>();
+  let thumbRadiusAtRibbon = Infinity;
   const v = new Vector3();
   for (let i = 0; i < indices.count; i++) {
-    let strongest = 0, digit: string | undefined;
+    let strongest = 0, bone = -1;
     for (let j = 0; j < 4; j++) {
       const weight = weights.getComponent(i, j);
       if (weight <= strongest) continue;
       strongest = weight;
-      digit = names[indices.getComponent(i, j)];
+      bone = indices.getComponent(i, j);
     }
+    const digit = names[bone];
     if (digit === undefined) continue;
-    mesh.getVertexPosition(i, v).applyMatrix4(mesh.matrixWorld).applyMatrix4(local);
+    mesh.getVertexPosition(i, v).applyMatrix4(mesh.matrixWorld).applyMatrix4(local).divideScalar(prop.scale[0]);
+    if (digit === "Thumb" && v.y > 0.145) thumbRadiusAtRibbon = Math.min(thumbRadiusAtRibbon, Math.hypot(v.x, v.z));
     if (v.y < 0.035 || v.y > 0.14) continue;
-    const gap = surfaceGap(v);
-    if (gap === null) continue;
+    const localGap = surfaceGap(v);
+    if (localGap === null) continue;
+    const gap = localGap * prop.scale[0];
     gaps.set(digit, Math.min(gaps.get(digit) ?? Infinity, gap));
+    const joint = joints[bone];
+    if (joint === "Thumb3" || joint === "Index3") gaps.set(joint, Math.min(gaps.get(joint) ?? Infinity, gap));
   }
   const fingers = ["Thumb", "Index", "Middle", "Ring", "Pinky"].map(key => gaps.get(key) ?? Infinity);
-  return { palm: gaps.get("") ?? Infinity, closest: Math.min(...gaps.values()), farthestFinger: Math.max(...fingers) };
+  return {
+    thumbRadiusAtRibbon,
+    palm: gaps.get("") ?? Infinity, closest: Math.min(...gaps.values()), farthestFinger: Math.max(...fingers),
+    thumbTip: gaps.get("Thumb3") ?? Infinity, indexTip: gaps.get("Index3") ?? Infinity,
+  };
 }
 
 it.each(["desktop", "mobile"] as const)("%s 배역 22명이 양손 각각으로 꽃다발 손잡이를 감싼다", async profile => {
@@ -177,7 +197,9 @@ it.each(["desktop", "mobile"] as const)("%s 배역 22명이 양손 각각으로 
     for (const side of ["left", "right"] as const) {
       const pair = planStageHandPropPose(root, actor, createBgCustomModelInstance("webtoon-peony-bouquet", 1), "bouquet", side);
       if (!pair) throw new Error(name + " 꽃다발 배치 실패");
-      samples.push({ name, side, ...bouquetContact(root, pair[0], pair[1], side, surfaceGap) });
+      const mesh = posedHandMesh(root, pair[0]);
+      expectGripFingerBends(mesh, side, "bouquet/" + profile + "/" + name);
+      samples.push({ name, side, ...bouquetContact(mesh, pair[1], side, surfaceGap) });
     }
   }
   expect(samples).toHaveLength(44);
@@ -187,6 +209,31 @@ it.each(["desktop", "mobile"] as const)("%s 배역 22명이 양손 각각으로 
   expect(deepest.closest, JSON.stringify(deepest)).toBeGreaterThan(-0.002);
   expect(loosest.farthestFinger, JSON.stringify(loosest)).toBeLessThan(0.007);
   expect(palm.palm, JSON.stringify(palm)).toBeLessThan(0.011);
+  for (const sample of samples) {
+    expect(sample.thumbTip, JSON.stringify(sample)).toBeLessThan(0.005);
+    expect(sample.indexTip, JSON.stringify(sample)).toBeLessThan(0.005);
+  }
+}, 60_000);
+
+it.each(["desktop", "mobile"] as const)("%s 짧은 꽃다발도 리본 아래에서 엄지와 새끼손가락으로 받친다", async profile => {
+  const surface = await readBouquetSurface();
+  for (const name of ["hajun", "seoyun", "taeoh"] as const) {
+    const { root } = await loadStageActor(name, profile);
+    const actor = createBgCustomModelInstance(name, 0);
+    actor.position = [0, 0, 0];
+    for (const scale of [0.72, 0.8]) for (const side of ["left", "right"] as const) {
+      const prop = createBgCustomModelInstance("webtoon-peony-bouquet", 1, [scale, scale, scale]);
+      const pair = planStageHandPropPose(root, actor, prop, "bouquet", side);
+      if (!pair) throw new Error(name + " 꽃다발 배치 실패");
+      const contact = bouquetContact(posedHandMesh(root, pair[0]), pair[1], side, surface);
+      const detail = [name, side, scale, JSON.stringify(contact)].join(" ");
+      expect(contact.closest, detail).toBeGreaterThan(-0.002);
+      expect(contact.farthestFinger, detail).toBeLessThan(0.005);
+      expect(contact.thumbTip, detail).toBeLessThan(0.005);
+      // 리본이 시작되는 145mm 위에서 포장지 반경은 약 32mm다.
+      expect(contact.thumbRadiusAtRibbon, detail).toBeGreaterThan(0.032);
+    }
+  }
 }, 60_000);
 
 /** 원본 삼각형에서 컵 뚜껑의 바깥 반경과 휴대폰 양면의 실제 깊이를 읽는다. */
@@ -250,7 +297,7 @@ it.each(["desktop", "mobile"] as const)("%s 크기가 다른 휴대폰과 커피
   const readActor = actorForSizes(profile);
   const surfaces = { phone: await readDeviceSurface("phone"), cup: await readDeviceSurface("cup") };
   for (const [name, kind, side, scale] of [
-    ["taeoh", "phone", "right", 0.8], ["dohun", "phone", "right", 1],
+    ["taeoh", "cup", "right", 1], ["taeoh", "phone", "right", 0.8], ["dohun", "phone", "right", 1],
     ["minjun", "phone", "left", 1.025], ["minjun", "phone", "left", 1.035], ["minjun", "phone", "left", 1.05],
     ["minjun", "phone", "right", 1.03], ["minjun", "phone", "right", 1.04],
     ["minjun", "phone", "left", 1.104], ["minjun", "phone", "left", 1.112],
@@ -266,7 +313,7 @@ it.each(["desktop", "mobile"] as const)("%s 크기가 다른 휴대폰과 커피
     ["seoyun", "phone", "left", 1.35], ["miryeo", "phone", "left", 1.3],
     ...raisedThumbScales.map(scale => ["eunha", "phone", "left", scale] as const),
     ["eunha", "phone", "left", 1.2], ["taeoh", "phone", "left", 1.3],
-    ["kyohan-ink", "phone", "left", 1], ["kyohan-ink", "phone", "left", 1.1],
+    ["kyohan-ink", "phone", "left", 1], ["kyohan-ink", "phone", "left", 1.1], ["kyohan-ink", "cup", "left", 1],
     ["harim", "phone", "left", 0.945], ["harim", "phone", "left", 0.965], ["harim", "phone", "left", 0.993],
     ["harim", "phone", "left", 1.001], ["harim", "phone", "left", 1.015],
     ["harim", "phone", "left", 1.021], ["harim", "phone", "left", 1.025],
@@ -275,7 +322,10 @@ it.each(["desktop", "mobile"] as const)("%s 크기가 다른 휴대폰과 커피
     ["taeoh", "phone", "right", 0.9], ["dohun", "phone", "right", 1.1], ["harim", "phone", "right", 1.1],
     ["minjun", "phone", "left", 1], ["miryeo", "phone", "right", 1], ["dojin", "phone", "left", 1.1],
     ...phoneWebContacts.map(([side, scale]) => ["dohun", "phone", side, scale] as const),
-    ["hajun", "cup", "left", 0.8],
+    ["dohun", "cup", "left", 1],
+    // 큰 컵은 새끼손가락이 띠 바로 아래를 잡고, 작은 컵은 약지가 띠 경계를 지난다.
+    ["hajun", "cup", "left", 1.35], ["hajun", "cup", "right", 1.35],
+    ["hajun", "cup", "left", 0.72], ["hajun", "cup", "left", 0.8],
     ["hajun", "cup", "right", 0.72], ["harim", "cup", "right", 0.72],
   ] as const) {
     const root = await readActor(name);
@@ -284,11 +334,8 @@ it.each(["desktop", "mobile"] as const)("%s 크기가 다른 휴대폰과 커피
     if (!pair) throw new Error(name + " 손 소품 배치 실패");
     const [actor, held] = pair;
     expect(held.scale).toEqual([scale, scale, scale]);
-    const copy = clone(root);
-    createStudioBg3dThreePoseController(copy).applyFromRestPose(actor.pose);
-    copy.updateMatrixWorld(true);
-    const mesh = copy.getObjectByProperty("isSkinnedMesh", true);
-    if (!(mesh instanceof SkinnedMesh)) throw new Error("손의 피부 메시가 없습니다.");
+    const mesh = posedHandMesh(root, actor);
+    if (kind === "cup") expectGripFingerBends(mesh, side, [kind, profile, name, scale].join("/"));
     const local = new Matrix4().compose(new Vector3(...held.position),
       new Quaternion().setFromEuler(new Euler(...held.rotation)), new Vector3(...held.scale)).invert();
     const prefix = side === "left" ? "LeftHand" : "RightHand";
@@ -309,7 +356,7 @@ it.each(["desktop", "mobile"] as const)("%s 크기가 다른 휴대폰과 커피
       if (bone === thumbTip) gaps.set("Thumb3", Math.min(gaps.get("Thumb3") ?? Infinity, gap));
       if (bone === indexTip) gaps.set("Index3", Math.min(gaps.get("Index3") ?? Infinity, gap));
     }
-    const description = JSON.stringify([name, side, scale, Object.fromEntries(gaps)]);
+    const description = JSON.stringify([name, kind, side, scale, Object.fromEntries(gaps)]);
     expect(Math.min(...gaps.values()), description).toBeGreaterThan(-0.002);
     // 검지 뿌리만 붙고 끝마디가 모서리에서 갑자기 뜨지 않는지도 확인한다.
     if (name === "harim" && side === "left" && (scale === 1.021 || scale === 1.025)) {
@@ -320,6 +367,11 @@ it.each(["desktop", "mobile"] as const)("%s 크기가 다른 휴대폰과 커피
     }
     if (name === "harim" && side === "left" && (scale === 1.055 || scale === 1.056)) {
       expect(gaps.get("Thumb3") ?? Infinity, description).toBeLessThan(0.008);
+    }
+    // 컵을 잡은 엄지와 검지가 뿌리만 닿고 끝마디가 떠 있으면 안 된다.
+    if (kind === "cup") {
+      expect(gaps.get("Thumb3") ?? Infinity, description).toBeLessThan(0.005);
+      expect(gaps.get("Index3") ?? Infinity, description).toBeLessThan(0.005);
     }
     // 화면을 누르는 자세는 엄지 뿌리만 옆면에 닿고 끝마디가 화면에서 뜨는 경우도 확인한다.
     if (name === "minjun" && scale >= 1 && scale <= 1.05) {

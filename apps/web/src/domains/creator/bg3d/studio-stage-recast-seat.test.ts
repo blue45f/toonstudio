@@ -310,7 +310,9 @@ it("오후의 커피에서 맞은편 의자와 찻상을 둔 채 배역만 교�
       position: positionOffset, heightMeters: entry.furnitureHeightMeters };
   });
   const second = cafe.models[0].additionalPlacements?.[0];
-  if (!second) throw new Error("맞은편 의자 누락");
+  if (!second?.heightMeters || !Number.isFinite(second.heightMeters) || second.heightMeters <= 0) {
+    throw new Error("맞은편 의자의 착석 높이가 없습니다.");
+  }
   const chairs = [chair(partner.seat), chair(a.seat)];
   const before = structuredClone(chairs.map(item => item.model));
   const raw = recast(a, b);

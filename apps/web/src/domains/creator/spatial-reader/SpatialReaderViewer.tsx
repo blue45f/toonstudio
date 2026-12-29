@@ -104,6 +104,7 @@ export function SpatialReaderViewer({
   audioRef,
   headingRef,
   captionUrl,
+  onPanelImageError,
   onView,
   onFocus,
   onToggleAuto,
@@ -122,6 +123,7 @@ export function SpatialReaderViewer({
   /** 작품을 연 직후 이 제목으로 초점을 옮겨 감상 영역의 시작을 알린다. */
   headingRef: RefObject<HTMLHeadingElement | null>;
   captionUrl: string;
+  onPanelImageError?: (panelId: string, src: string) => void;
   onView: (view: SpatialView) => void;
   onFocus: (index: number) => void;
   onToggleAuto: () => void;
@@ -178,7 +180,7 @@ export function SpatialReaderViewer({
         </div>
       ) : (
         <div className="flex min-h-72 items-center justify-center rounded-2xl border border-line bg-canvas p-4 sm:p-6">
-          <img src={panel.src} alt={panel.alt || panel.title} className="max-h-[72dvh] max-w-full object-contain" />
+          <img src={panel.src} alt={panel.alt || panel.title} onError={() => onPanelImageError?.(panel.id, panel.src)} className="max-h-[72dvh] max-w-full object-contain" />
         </div>
       )}
 
@@ -232,7 +234,7 @@ export function SpatialReaderViewer({
               i === index ? "border-accent" : "border-line hover:border-line-strong",
             )}
           >
-            <img loading="lazy" src={item.src} alt="" className="size-20 object-cover" />
+            <img loading="lazy" src={item.src} alt="" onError={() => onPanelImageError?.(item.id, item.src)} className="size-20 object-cover" />
             <span className="numeral absolute bottom-1 left-1 rounded-md bg-canvas/85 px-1.5 text-xs font-semibold text-fg">{i + 1}</span>
           </button>
         ))}

@@ -27,6 +27,8 @@ import type { StudioCuttoonStagePointersHost } from "./studio-cuttoon-stage-poin
 import type { StudioCuttoonStagePointersApi } from "./studio-cuttoon-stage-pointers-api";
 import type { StudioLiveStrokeFoleyBridgeRuntime } from "./studio-live-stroke-foley-bridge";
 
+const LIVE_FOLEY_BRIDGE_KEY = Symbol.for("toonstudio.liveStrokeFoleyBridge");
+
 export function bindStudioCuttoonStagePointersPublish(
   h: StudioCuttoonStagePointersHost,
   api: StudioCuttoonStagePointersApi,
@@ -234,19 +236,21 @@ export function bindStudioCuttoonStagePointersPublish(
       if (drawMode === "pen" && contactPoint) noteQuickShapePointerMoved(contactPoint);
       if (contactPoint) {
         const foleyBridge = (globalThis as Record<PropertyKey, unknown>)[
-          Symbol.for("toonstudio.liveStrokeFoleyBridge")
+          LIVE_FOLEY_BRIDGE_KEY
         ] as StudioLiveStrokeFoleyBridgeRuntime | undefined;
-        foleyBridge?.studioLiveStrokeFoley.onStrokeMove({
-          x: contactPoint.x,
-          y: contactPoint.y,
-          pressure: pointerEvent.pressure,
-          tiltX: pointerEvent.tiltX,
-          tiltY: pointerEvent.tiltY,
-          timestampMs: pointerEvent.timeStamp,
-          brushId: drawing.brushCatalogId ?? drawing.brush,
-          drawMode: drawing.mode,
-          canvasWidthPx: canvasW,
-        });
+        if (foleyBridge?.isLiveFoleyOrNibVfxActive()) {
+          foleyBridge.studioLiveStrokeFoley.onStrokeMove({
+            x: contactPoint.x,
+            y: contactPoint.y,
+            pressure: pointerEvent.pressure,
+            tiltX: pointerEvent.tiltX,
+            tiltY: pointerEvent.tiltY,
+            timestampMs: pointerEvent.timeStamp,
+            brushId: drawing.brushCatalogId ?? drawing.brush,
+            drawMode: drawing.mode,
+            canvasWidthPx: canvasW,
+          });
+        }
       }
     },
     onRawPreviewMove: (pointerEvent) => {
@@ -339,7 +343,7 @@ export function bindStudioCuttoonStagePointersPublish(
       lowLatencyPredictor?.reset();
       (
         (globalThis as Record<PropertyKey, unknown>)[
-          Symbol.for("toonstudio.liveStrokeFoleyBridge")
+          LIVE_FOLEY_BRIDGE_KEY
         ] as StudioLiveStrokeFoleyBridgeRuntime | undefined
       )?.studioLiveStrokeFoley.onStrokeEnd();
       const activeSession = requireStudioDrawingPointerTransport(drawingPointerTransportRef).getSession();
