@@ -9,6 +9,19 @@ use serde_json::{json, Value};
 use tokio_postgres::Row;
 
 use crate::crypto::random_uuid_v4;
+use crate::pg_rw::creator::bg3d_bundles_auth::acquire_work_advisory_lock_tx;
+use crate::pg_rw::creator::works_bg3d_linked_gates::{
+    assert_bg3d_rest_document_tx, assert_linked_3d_pass_assets_tx,
+};
+use crate::pg_rw::creator::works_document_gates::{
+    assert_legacy_pigment_archive_rest_tx, insert_legacy_work_release_tx,
+    validate_series_and_challenge_tx, SeriesChallengeCtx, TOUCH_SERIES_SQL,
+};
+use crate::pg_rw::creator::works_public_draft_guard::assert_public_draft_save_boundary;
+use crate::pg_rw::creator::works_role_pipeline_guard::{
+    admit_role_pipeline_full_document_tx, assert_draft_collab_status_mutation_allowed_tx,
+    preserve_release_authority_tx,
+};
 use crate::pg_rw::creator::{
     clamp_limit, conflict_with_code, decode_err, lock_user_then_work_tx, map_creator_pg_error,
     normalize_bounded_text, normalize_id, normalize_non_empty_text, optional_viewer_id,
@@ -49,10 +62,85 @@ const LIST_PUBLIC_WORKS_CLIENT_SQL: &str = r#"SELECT w."id"::text, w."userId"::t
 const LIST_MY_WORKS_CLIENT_SQL: &str = r#"SELECT w."id"::text, w."titleId"::text, w."title"::text, w."description"::text, w."cover"::text, w."tags", w."format"::text, w."status"::text, w."hidden"::bool, w."views"::int4, w."revision"::int4, w."seriesId"::text, w."episodeNo"::int4, w."challengeId"::text, w."remixFromId"::text, to_char(w."createdAt", 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'), to_char(w."updatedAt", 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'), to_char((w."deletedAt" AT TIME ZONE 'UTC'), 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') FROM public."creator_work" AS w WHERE w."userId" = $1::text AND ($2::bool OR w."deletedAt" IS NULL) ORDER BY w."updatedAt" DESC, w."id" DESC LIMIT $3::int8 OFFSET $4::int8"#;
 const SELECT_WORK_DETAIL_CLIENT_SQL: &str = r#"SELECT w."id"::text, w."userId"::text, w."titleId"::text, w."title"::text, w."description"::text, w."cover"::text, w."tags", w."format"::text, w."pages", w."doc", w."status"::text, w."hidden"::bool, w."views"::int4, w."revision"::int4, w."seriesId"::text, w."episodeNo"::int4, w."challengeId"::text, w."remixFromId"::text, to_char(w."createdAt", 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'), to_char(w."updatedAt", 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'), to_char((w."deletedAt" AT TIME ZONE 'UTC'), 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'), EXISTS (SELECT 1 FROM public."creator_work_collaborator" AS c WHERE c."workId" = w."id" AND c."userId" = $2::text AND c."status" = 'active') FROM public."creator_work" AS w WHERE w."id" = $1::text LIMIT 1"#;
 pub(crate) const INSERT_WORK_SQL: &str = r#"INSERT INTO public."creator_work" ("id", "userId", "titleId", "title", "description", "cover", "tags", "format", "pages", "doc", "status", "hidden", "revision", "seriesId", "episodeNo", "challengeId", "remixFromId", "createdAt", "updatedAt") VALUES ($1::text, $2::text, $3::text, $4::text, $5::text, $6::text, $7::jsonb, $8::text, $9::jsonb, $10::jsonb, $11::text, $12::bool, 1, $13::text, $14::int4, $15::text, $16::text, timezone('UTC', now()), timezone('UTC', now())) RETURNING "id"::text, "revision"::int4, to_char("createdAt", 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'), to_char("updatedAt", 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"')"#;
-const UPDATE_WORK_SQL: &str = r#"UPDATE public."creator_work" SET "titleId" = $3::text, "title" = $4::text, "description" = $5::text, "cover" = $6::text, "tags" = $7::jsonb, "format" = $8::text, "pages" = $9::jsonb, "doc" = $10::jsonb, "status" = $11::text, "seriesId" = $12::text, "episodeNo" = $13::int4, "challengeId" = $14::text, "revision" = "revision" + 1, "updatedAt" = timezone('UTC', now()) WHERE "id" = $1::text AND "revision" = $2::int4 AND "deletedAt" IS NULL RETURNING "revision"::int4, to_char("updatedAt", 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"')"#;
+const UPDATE_WORK_SQL: &str = r#"UPDATE public."creator_work" SET "titleId" = $3::text, "title" = $4::text, "description" = $5::text, "cover" = $6::text, "tags" = $7::jsonb, "format" = $8::text, "pages" = $9::jsonb, "doc" = $10::jsonb, "status" = $11::text, "seriesId" = $12::text, "episodeNo" = $13::int4, "challengeId" = $14::text, "revision" = "revision" + 1, "updatedAt" = timezone('UTC', now()) WHERE "id" = $1::text AND "revision" = $2::int4 AND "revision" < 2147483647 AND "deletedAt" IS NULL RETURNING "revision"::int4, to_char("updatedAt", 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"')"#;
+const SELECT_LOCKED_WORK_STATE_SQL: &str = r#"SELECT "titleId"::text, "title"::text, "description"::text, "cover"::text, "tags", "format"::text, "pages", "doc", "status"::text, "hidden"::bool, "seriesId"::text, "episodeNo"::int4, "challengeId"::text, "remixFromId"::text FROM public."creator_work" WHERE "id" = $1::text AND "deletedAt" IS NULL LIMIT 1"#;
+const REVISION_LIMIT_MSG: &str = "작품 revision 상한에 도달해 더 저장할 수 없어요.";
+
+/// `PATCH` 요청에서 실제로 전달된 필드만 담는다. 생략된 필드는 트랜잭션 내 `FOR UPDATE` 행에서 병합한다.
+#[derive(Debug, Clone, Default)]
+pub struct WorkUpdatePatch {
+    pub title_id: Option<Option<String>>,
+    pub title: Option<String>,
+    pub description: Option<String>,
+    pub cover: Option<String>,
+    pub tags: Option<Value>,
+    pub format: Option<String>,
+    pub pages: Option<Value>,
+    pub doc: Option<Value>,
+    pub status: Option<String>,
+    pub series_id: Option<Option<String>>,
+    pub challenge_id: Option<Option<String>>,
+    pub reader_capabilities: Vec<String>,
+}
+
+#[derive(Debug, Clone)]
+pub(crate) struct LockedWorkRow {
+    pub title_id: Option<String>,
+    pub title: String,
+    pub description: String,
+    pub cover: String,
+    pub tags: Value,
+    pub format: String,
+    pub pages: Value,
+    pub doc: Value,
+    pub status: String,
+    pub hidden: bool,
+    pub series_id: Option<String>,
+    pub episode_no: Option<i32>,
+    pub challenge_id: Option<String>,
+    pub remix_from_id: Option<String>,
+}
+
+#[derive(Debug, Clone, Copy)]
+pub(crate) struct PatchPresence {
+    pub doc_provided: bool,
+    pub pages_provided: bool,
+    pub status_provided: bool,
+    pub series_provided: bool,
+    pub challenge_provided: bool,
+}
+
+pub(crate) fn merge_patch_into_locked_payload(
+    locked: &LockedWorkRow,
+    patch: WorkUpdatePatch,
+) -> (WorkPayload, PatchPresence, Vec<String>) {
+    let presence = PatchPresence {
+        doc_provided: patch.doc.is_some(),
+        pages_provided: patch.pages.is_some(),
+        status_provided: patch.status.is_some(),
+        series_provided: patch.series_id.is_some(),
+        challenge_provided: patch.challenge_id.is_some(),
+    };
+    let payload = WorkPayload {
+        title_id: patch.title_id.unwrap_or_else(|| locked.title_id.clone()),
+        title: patch.title.unwrap_or_else(|| locked.title.clone()),
+        description: patch.description.unwrap_or_else(|| locked.description.clone()),
+        cover: patch.cover.unwrap_or_else(|| locked.cover.clone()),
+        tags: patch.tags.unwrap_or_else(|| locked.tags.clone()),
+        format: patch.format.unwrap_or_else(|| locked.format.clone()),
+        pages: patch.pages.unwrap_or_else(|| locked.pages.clone()),
+        doc: patch.doc.unwrap_or_else(|| locked.doc.clone()),
+        status: patch.status.unwrap_or_else(|| locked.status.clone()),
+        series_id: patch.series_id.unwrap_or_else(|| locked.series_id.clone()),
+        episode_no: locked.episode_no,
+        challenge_id: patch.challenge_id.unwrap_or_else(|| locked.challenge_id.clone()),
+        remix_from_id: locked.remix_from_id.clone(),
+    };
+    (payload, presence, patch.reader_capabilities)
+}
 
 pub(crate) const INSERT_REVISION_SQL: &str = r#"INSERT INTO public."creator_work_revision" ("workId", "revision", "snapshot", "restoredFromRevision", "createdAt") VALUES ($1::text, $2::int4, $3::jsonb, $4::int4, now())"#;
-const PRUNE_OLD_REVISIONS_SQL: &str = r#"DELETE FROM public."creator_work_revision" WHERE "workId" = $1::text AND "revision" NOT IN (SELECT "revision" FROM public."creator_work_revision" WHERE "workId" = $1::text ORDER BY "revision" DESC LIMIT $2::int8)"#;
+pub(crate) const PRUNE_OLD_REVISIONS_SQL: &str = r#"DELETE FROM public."creator_work_revision" WHERE "workId" = $1::text AND "revision" NOT IN (SELECT "revision" FROM public."creator_work_revision" WHERE "workId" = $1::text ORDER BY "revision" DESC LIMIT $2::int8) AND NOT EXISTS (SELECT 1 FROM public."creator_work_release" AS rel WHERE rel."workId" = "creator_work_revision"."workId" AND rel."workRevision" = "creator_work_revision"."revision")"#;
 const LIST_REVISIONS_CLIENT_SQL: &str = r#"SELECT r."workId"::text, r."revision"::int4, r."restoredFromRevision"::int4, to_char((r."createdAt" AT TIME ZONE 'UTC'), 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') FROM public."creator_work_revision" AS r INNER JOIN public."creator_work" AS w ON w."id" = r."workId" WHERE r."workId" = $1::text AND w."userId" = $2::text AND w."deletedAt" IS NULL ORDER BY r."revision" DESC LIMIT $3::int8"#;
 const GET_REVISION_CLIENT_SQL: &str = r#"SELECT r."workId"::text, r."revision"::int4, r."snapshot", r."restoredFromRevision"::int4, to_char((r."createdAt" AT TIME ZONE 'UTC'), 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') FROM public."creator_work_revision" AS r INNER JOIN public."creator_work" AS w ON w."id" = r."workId" WHERE r."workId" = $1::text AND r."revision" = $2::int4 AND w."userId" = $3::text AND w."deletedAt" IS NULL LIMIT 1"#;
 const GET_REVISION_FOR_RESTORE_SQL: &str = r#"SELECT "snapshot" FROM public."creator_work_revision" WHERE "workId" = $1::text AND "revision" = $2::int4 LIMIT 1"#;
@@ -338,37 +426,167 @@ pub fn create_work(pool: &PgRwPool, actor_id: &str, payload: WorkPayload) -> Res
     })
 }
 
-pub fn update_work_with_revision(
+pub fn update_work_with_revision_checked(
     pool: &PgRwPool,
     actor_id: &str,
     work_id: &str,
-    expected_revision: i32,
-    payload: WorkPayload,
+    expected_revision: Option<i32>,
+    patch: WorkUpdatePatch,
 ) -> Result<Value, PgRwError> {
     let actor = require_actor_id(actor_id)?;
     let wid = normalize_id(work_id, MAX_ID_UTF16_LEN, WORK_NOT_FOUND_MSG)?;
-    if expected_revision < 1 { return Err(PgRwError::BadRequest(INVALID_INPUT_MSG.to_string())); }
-    validate_work_payload(&payload)?;
-    let snapshot = build_snapshot_json(&payload);
-    let title = payload.title.trim().to_string();
-    let description = payload.description.trim().to_string();
+    if expected_revision.is_some_and(|r| r < 1) {
+        return Err(PgRwError::BadRequest(INVALID_INPUT_MSG.to_string()));
+    }
     let wid_inv = wid.clone();
     let res = pool.with_rw_tx(move |tx| {
         Box::pin(async move {
+            // Canonical lock order: work advisory lock -> user FOR SHARE -> creator_work FOR UPDATE.
+            acquire_work_advisory_lock_tx(tx, &wid).await?;
             let (locked_actor, work) = lock_user_then_work_tx(tx, &actor, &wid).await?;
-            if work.is_deleted { return Err(PgRwError::NotFound(WORK_NOT_FOUND_MSG.to_string())); }
-            if work.owner_user_id != locked_actor.user_id { return Err(PgRwError::Forbidden(FORBIDDEN_MSG.to_string())); }
-            if work.revision != expected_revision { return Err(conflict_with_code(ERR_CODE_REVISION_CONFLICT, REVISION_CONFLICT_MSG)); }
+            if work.is_deleted {
+                return Err(PgRwError::NotFound(WORK_NOT_FOUND_MSG.to_string()));
+            }
+            if work.owner_user_id != locked_actor.user_id {
+                return Err(PgRwError::Forbidden(FORBIDDEN_MSG.to_string()));
+            }
+            if let Some(exp) = expected_revision {
+                if work.revision != exp {
+                    return Err(PgRwError::Conflict {
+                        code: Some(ERR_CODE_REVISION_CONFLICT.to_string()),
+                        message: REVISION_CONFLICT_MSG.to_string(),
+                        details: Some(json!({ "currentRevision": work.revision })),
+                    });
+                }
+            }
+            if work.revision == i32::MAX {
+                return Err(conflict_with_code(ERR_CODE_REVISION_CONFLICT, REVISION_LIMIT_MSG));
+            }
+            let r = tx
+                .query_opt(SELECT_LOCKED_WORK_STATE_SQL, &[&wid])
+                .await
+                .map_err(map_creator_pg_error)?
+                .ok_or_else(|| PgRwError::NotFound(WORK_NOT_FOUND_MSG.to_string()))?;
+            let locked = LockedWorkRow {
+                title_id: r.try_get(0).map_err(decode_err)?,
+                title: r.try_get(1).map_err(decode_err)?,
+                description: r.try_get(2).map_err(decode_err)?,
+                cover: r.try_get(3).map_err(decode_err)?,
+                tags: r.try_get(4).map_err(decode_err)?,
+                format: r.try_get(5).map_err(decode_err)?,
+                pages: r.try_get(6).map_err(decode_err)?,
+                doc: r.try_get(7).map_err(decode_err)?,
+                status: r.try_get(8).map_err(decode_err)?,
+                hidden: r.try_get(9).map_err(decode_err)?,
+                series_id: r.try_get(10).map_err(decode_err)?,
+                episode_no: r.try_get(11).map_err(decode_err)?,
+                challenge_id: r.try_get(12).map_err(decode_err)?,
+                remix_from_id: r.try_get(13).map_err(decode_err)?,
+            };
+            let (mut payload, flags, reader_caps) = merge_patch_into_locked_payload(&locked, patch);
+            validate_work_payload(&payload)?;
+            let (final_series, final_episode, final_challenge, bump_series_id) =
+                validate_series_and_challenge_tx(
+                    tx,
+                    SeriesChallengeCtx {
+                        actor_user_id: &locked_actor.user_id,
+                        locked_series_id: locked.series_id.as_deref(),
+                        locked_episode_no: locked.episode_no,
+                        next_series_id: payload.series_id.as_deref(),
+                        series_provided: flags.series_provided,
+                        locked_challenge_id: locked.challenge_id.as_deref(),
+                        next_challenge_id: payload.challenge_id.as_deref(),
+                        challenge_provided: flags.challenge_provided,
+                    },
+                )
+                .await?;
+            payload.series_id = final_series;
+            payload.episode_no = final_episode;
+            payload.challenge_id = final_challenge;
+            preserve_release_authority_tx(
+                tx,
+                &wid,
+                &mut payload,
+                flags.doc_provided,
+                flags.status_provided,
+                &locked.doc,
+                true,
+            )
+            .await?;
+            assert_public_draft_save_boundary(
+                &wid,
+                &locked.doc,
+                &payload.doc,
+                &payload.pages,
+                flags.pages_provided,
+                flags.doc_provided,
+                &payload.status,
+                &locked.status,
+                &reader_caps,
+                true,
+            )?;
+            if flags.doc_provided {
+                admit_role_pipeline_full_document_tx(tx, &actor, &wid, &payload.doc).await?;
+                assert_legacy_pigment_archive_rest_tx(
+                    tx,
+                    &wid,
+                    &locked.doc,
+                    &payload.doc,
+                    &reader_caps,
+                )
+                .await?;
+            }
+            let native_main_line = assert_bg3d_rest_document_tx(
+                tx,
+                &wid,
+                &locked.doc,
+                &payload.doc,
+                &reader_caps,
+            )
+            .await?;
+            let cover_val = Value::String(payload.cover.clone());
+            assert_linked_3d_pass_assets_tx(
+                tx,
+                &wid,
+                &cover_val,
+                &payload.pages,
+                &payload.doc,
+                &native_main_line,
+            )
+            .await?;
+            if flags.status_provided {
+                assert_draft_collab_status_mutation_allowed_tx(
+                    tx,
+                    &wid,
+                    locked.hidden,
+                    true,
+                    &payload.status,
+                )
+                .await?;
+            }
+            let title = payload.title.trim().to_string();
+            let description = payload.description.trim().to_string();
+            let snapshot = build_snapshot_json(&payload);
             let Some(updated) = tx.query_opt(UPDATE_WORK_SQL, &[
-                &wid, &expected_revision, &payload.title_id, &title, &description, &payload.cover,
+                &wid, &work.revision, &payload.title_id, &title, &description, &payload.cover,
                 &payload.tags, &payload.format, &payload.pages, &payload.doc, &payload.status,
                 &payload.series_id, &payload.episode_no, &payload.challenge_id,
             ]).await.map_err(map_creator_pg_error)? else {
-                return Err(conflict_with_code(ERR_CODE_REVISION_CONFLICT, REVISION_CONFLICT_MSG));
+                return Err(PgRwError::Conflict {
+                    code: Some(ERR_CODE_REVISION_CONFLICT.to_string()),
+                    message: REVISION_CONFLICT_MSG.to_string(),
+                    details: Some(json!({ "currentRevision": work.revision })),
+                });
             };
             let new_rev: i32 = updated.try_get(0).map_err(decode_err)?;
             tx.execute(INSERT_REVISION_SQL, &[&wid, &new_rev, &snapshot, &Option::<i32>::None]).await.map_err(map_creator_pg_error)?;
+            if payload.status == "published" {
+                insert_legacy_work_release_tx(tx, &wid, &locked_actor.user_id, new_rev, &snapshot).await?;
+            }
             tx.execute(PRUNE_OLD_REVISIONS_SQL, &[&wid, &MAX_REVISION_RETENTION]).await.map_err(map_creator_pg_error)?;
+            if let Some(sid) = bump_series_id {
+                tx.execute(TOUCH_SERIES_SQL, &[&sid]).await.map_err(map_creator_pg_error)?;
+            }
             Ok(json!({ "id": wid, "revision": new_rev, "updatedAt": updated.try_get::<_, Option<String>>(1).map_err(decode_err)? }))
         })
     });
@@ -474,7 +692,7 @@ mod tests {
         assert_sequential_placeholders, assert_tz_utc_to_char,
     };
 
-    const ALL_SQL: [(&str, usize); 15] = [
+    const ALL_SQL: [(&str, usize); 16] = [
         (SELECT_PUBLIC_PROFILE_CLIENT_SQL, 1),
         (SELECT_OWNER_PROFILE_CLIENT_SQL, 1),
         (FIND_PROFILE_ID_TX_SQL, 1),
@@ -485,6 +703,7 @@ mod tests {
         (SELECT_WORK_DETAIL_CLIENT_SQL, 2),
         (INSERT_WORK_SQL, 16),
         (UPDATE_WORK_SQL, 14),
+        (SELECT_LOCKED_WORK_STATE_SQL, 1),
         (INSERT_REVISION_SQL, 4),
         (PRUNE_OLD_REVISIONS_SQL, 2),
         (LIST_REVISIONS_CLIENT_SQL, 3),

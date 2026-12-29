@@ -369,3 +369,129 @@ fn validate_production_document_rejects_mismatched_version_review_ref_work_id() 
     assert_eq!(err.status, 400);
     assert_eq!(err.body["code"], json!("studio_production_review_reference_invalid"));
 }
+
+#[test]
+fn patch_work_validates_field_mask_auth_and_maps_scoped_and_conflict_errors() {
+    use crate::pg_rw::creator::scoped_write_effects::ScopedWriteDeniedCode;
+    use crate::pg_rw::creator::works_role_pipeline_guard::DRAFT_COLLAB_STATUS_LOCKED_CODE;
+    use crate::pg_rw::PgRwError;
+
+    // 1) 비인증 PATCH /api/creator/works/:id는 본문 파싱 전에 401 + private, no-store.
+    let cfg = ServerConfig::from_env_map(|_| None).expect("default config");
+    let pool = Arc::new(unreachable_pool_with_secret());
+    let mut state = CoreState::with_storage(cfg, Arc::new(InMemoryStorage::new()), "pg17-direct");
+    state.config.runtime_mode = CoreRuntimeMode::RustPg17Runtime;
+    state.pg_rw = Some(pool);
+    let err = match handle_pg17_creator(
+        &state,
+        &raw_req(HttpMethod::Patch, "/api/creator/works/w1", vec![], b"{bad-json"),
+        &ctx_anon(),
+    ) {
+        Err(e) => e,
+        Ok(_) => panic!("anon PATCH must fail"),
+    };
+    assert_eq!(err.status, 401);
+    assert_private_no_store_err(&err);
+
+    // 2) 메타데이터 전용 PATCH는 doc/pages/status/series/challenge가 None이어야 한다.
+    let (rev, patch) = super::pg17_works::parse_update_work_patch_body(&json!({
+        "title": "새 제목",
+        "baseRevision": 3
+    }))
+    .expect("metadata patch ok");
+    assert_eq!(rev, Some(3));
+    assert_eq!(patch.title.as_deref(), Some("새 제목"));
+    assert!(patch.doc.is_none() && patch.pages.is_none() && patch.status.is_none() && patch.series_id.is_none() && patch.challenge_id.is_none());
+
+    // 3) doc PATCH는 doc.is_some() + readerCapabilities 허용 + seriesId: null 명시 해제 + 길이 160 허용.
+    let id_160 = "a".repeat(160);
+    let (rev_doc, patch_doc) = super::pg17_works::parse_update_work_patch_body(&json!({
+        "doc": { "pagesList": [] },
+        "seriesId": null,
+        "challengeId": id_160,
+        "readerCapabilities": ["layer-composite-folder.v1"]
+    }))
+    .expect("doc patch ok");
+    assert_eq!(rev_doc, None);
+    assert!(patch_doc.doc.is_some() && patch_doc.pages.is_none() && patch_doc.status.is_none());
+    assert_eq!(patch_doc.series_id, Some(None));
+    assert_eq!(patch_doc.challenge_id.as_ref().and_then(Option::as_deref), Some(id_160.as_str()));
+    assert_eq!(patch_doc.reader_capabilities, vec!["layer-composite-folder.v1".to_string()]);
+
+    // 4) 금지 필드(remixFromId, expectedRevision, userId, hidden), 빈 패치, 범위 위반, ref ID 161자는 400.
+    let id_161 = "a".repeat(161);
+    for bad in [
+        json!({}),
+        json!({ "baseRevision": 2 }),
+        json!({ "remixFromId": "src-1" }),
+        json!({ "title": "제목", "expectedRevision": 2 }),
+        json!({ "userId": "spoof" }),
+        json!({ "hidden": false }),
+        json!({ "title": "   " }),
+        json!({ "baseRevision": 0, "title": "제목" }),
+        json!({ "status": "archived" }),
+        json!({ "doc": [] }),
+        json!({ "tags": ["1", "2", "3", "4", "5", "6", "7", "8", "9"] }),
+        json!({ "seriesId": id_161 }),
+        json!({ "titleId": id_161 }),
+        json!({ "challengeId": id_161 }),
+        json!({ "title": "제목", "readerCapabilities": [123] }),
+    ] {
+        let e = super::pg17_works::parse_update_work_patch_body(&bad)
+            .expect_err("forbidden or invalid patch must return 400");
+        assert_eq!(e.status, 400, "body={bad}");
+    }
+
+    // 4b) patch_team_doc expectedRevision/baseRevision 파서는 비정수/0/음수/문자열을 400으로 거부.
+    assert_eq!(super::pg17_social_team::parse_optional_expected_revision(&json!({})).unwrap(), None);
+    assert_eq!(super::pg17_social_team::parse_optional_expected_revision(&json!({ "expectedRevision": 4 })).unwrap(), Some(4));
+    assert_eq!(super::pg17_social_team::parse_optional_expected_revision(&json!({ "baseRevision": 7 })).unwrap(), Some(7));
+    for bad in [
+        json!({ "expectedRevision": "4" }),
+        json!({ "expectedRevision": 0 }),
+        json!({ "expectedRevision": -1 }),
+        json!({ "expectedRevision": 1.5 }),
+        json!({ "expectedRevision": null }),
+        json!({ "baseRevision": "bad" }),
+        json!({ "baseRevision": 0 }),
+        json!({ "expectedRevision": "bad", "baseRevision": 2 }),
+        json!({ "expectedRevision": 3, "baseRevision": 2 }),
+    ] {
+        let e = super::pg17_social_team::parse_optional_expected_revision(&bad)
+            .expect_err("invalid expectedRevision/baseRevision must return 400");
+        assert_eq!(e.status, 400, "body={bad}");
+    }
+    assert_eq!(super::pg17_social_team::parse_optional_expected_revision(&json!({ "expectedRevision": 3, "baseRevision": 3 })).unwrap(), Some(3));
+
+    // 5) rolePipeline 제한 편집 거부 5종은 403 + studio_scoped_* 코드 유지.
+    for code in [
+        ScopedWriteDeniedCode::Scope,
+        ScopedWriteDeniedCode::Context,
+        ScopedWriteDeniedCode::Policy,
+        ScopedWriteDeniedCode::Ambiguous,
+        ScopedWriteDeniedCode::Unresolved,
+    ] {
+        let api_err = super::pg17_shared::map_pg_rw_err(code.into_pg_error());
+        assert_eq!(api_err.status, 403);
+        assert_eq!(api_err.body["code"], json!(code.full_code()));
+        assert_eq!(api_err.body["message"], json!(code.message()));
+    }
+
+    // 6) 임시 공동 작업실 상태 잠금 및 revision 충돌은 409 + 정본 코드/currentRevision 유지.
+    let draft_err = super::pg17_shared::map_pg_rw_err(PgRwError::Conflict {
+        code: Some(DRAFT_COLLAB_STATUS_LOCKED_CODE.to_string()),
+        message: DRAFT_COLLAB_STATUS_LOCKED_CODE.to_string(),
+        details: None,
+    });
+    assert_eq!(draft_err.status, 409);
+    assert_eq!(draft_err.body["code"], json!(DRAFT_COLLAB_STATUS_LOCKED_CODE));
+
+    let rev_err = super::pg17_shared::map_pg_rw_err(PgRwError::Conflict {
+        code: Some("creator_work_revision_conflict".to_string()),
+        message: "conflict".to_string(),
+        details: Some(json!({ "currentRevision": 9 })),
+    });
+    assert_eq!(rev_err.status, 409);
+    assert_eq!(rev_err.body["code"], json!("creator_work_revision_conflict"));
+    assert_eq!(rev_err.body["currentRevision"], json!(9));
+}

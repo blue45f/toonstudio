@@ -230,6 +230,7 @@ async fn require_actor_edit_access_tx(
     tx: &Transaction<'_>,
     actor_user_id: &str,
     work_id: &str,
+    allow_scoped_view: bool,
 ) -> Result<(), CrdtStoreError> {
     let Some(work_row) = tx
         .query_opt(SELECT_WORK_OWNER_SQL, &[&work_id])
@@ -241,7 +242,7 @@ async fn require_actor_edit_access_tx(
     let owner_user_id: String = work_row
         .try_get(0)
         .map_err(|_| CrdtStoreError::InvalidPayload)?;
-    let (_, can_edit) = if actor_user_id == owner_user_id {
+    let (can_view, can_edit) = if actor_user_id == owner_user_id {
         (true, true)
     } else {
         match tx
@@ -264,7 +265,7 @@ async fn require_actor_edit_access_tx(
             None => (false, false),
         }
     };
-    if !can_edit {
+    if if allow_scoped_view { !can_view } else { !can_edit } {
         return Err(CrdtStoreError::InvalidPayload);
     }
     Ok(())
@@ -285,6 +286,7 @@ pub(crate) async fn verify_appended_raster_assets_tx(
     work_id: &str,
     actor_user_id: &str,
     appended: &[AppendedRasterAssetCheck],
+    allow_scoped_view: bool,
 ) -> Result<(), CrdtStoreError> {
     if appended.is_empty() {
         return Ok(());
@@ -310,7 +312,7 @@ pub(crate) async fn verify_appended_raster_assets_tx(
         }
     }
 
-    require_actor_edit_access_tx(tx, actor_user_id, work_id).await?;
+    require_actor_edit_access_tx(tx, actor_user_id, work_id, allow_scoped_view).await?;
     let asset_ids: Vec<String> = expected.keys().map(|s| (*s).to_owned()).collect();
     let rows = tx
         .query(SELECT_RASTER_ASSETS_IN_SQL, &[&work_id, &asset_ids])
@@ -471,6 +473,7 @@ pub(crate) async fn verify_appended_work_assets_and_r8_tx(
     actor_user_id: &str,
     before: &YjsUpdate,
     merged: &YjsUpdate,
+    allow_scoped_view: bool,
 ) -> Result<(), CrdtStoreError> {
     let before_doc =
         MaterializedDoc::from_update(before).map_err(|_| CrdtStoreError::StorageCorruption)?;
@@ -523,7 +526,7 @@ pub(crate) async fn verify_appended_work_assets_and_r8_tx(
     if !is_work_asset_admission_enabled(env_val.as_deref()) {
         return Err(CrdtStoreError::InvalidPayload);
     }
-    require_actor_edit_access_tx(tx, actor_user_id, work_id).await?;
+    require_actor_edit_access_tx(tx, actor_user_id, work_id, allow_scoped_view).await?;
 
     if !appended_work.is_empty() {
         verify_work_asset_refs_in_tx(tx, work_id, &appended_work).await?;

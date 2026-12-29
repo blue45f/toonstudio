@@ -45,8 +45,6 @@ pub(crate) const LOCK_WORK_OWNER_FOR_UPDATE_SQL: &str = r#"SELECT "userId"::text
 pub(crate) const SELECT_WORK_OWNER_RO_SQL: &str = r#"SELECT "userId"::text FROM public."creator_work" WHERE "id" = $1::text AND "deletedAt" IS NULL LIMIT 1"#;
 pub(crate) const SELECT_COLLAB_FOR_SHARE_SQL: &str = r#"SELECT "userId"::text, "role"::text, "status"::text FROM public."creator_work_collaborator" WHERE "workId" = $1::text AND "userId" = $2::text LIMIT 1 FOR SHARE"#;
 pub(crate) const SELECT_COLLAB_RO_SQL: &str = r#"SELECT "userId"::text, "role"::text, "status"::text FROM public."creator_work_collaborator" WHERE "workId" = $1::text AND "userId" = $2::text LIMIT 1"#;
-pub(crate) const CHECK_SCOPED_POLICY_TABLE_SQL: &str = r#"SELECT (to_regclass('public.creator_work_scoped_write_policy') IS NOT NULL)"#;
-pub(crate) const SELECT_ROLE_PIPELINE_ENABLED_SQL: &str = r#"SELECT COALESCE((to_jsonb(policy)->'rolePipeline'->>'enabled') = 'true', false) FROM public."creator_work_scoped_write_policy" AS policy WHERE "workId" = $1::text LIMIT 1"#;
 pub(crate) const SELECT_RASTER_META_SQL: &str = r#"SELECT "assetId"::text, "sha256"::text, "byteLength"::int4, "mediaType"::text, "width"::int4, "height"::int4, to_char(("createdAt" AT TIME ZONE 'UTC'), 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') FROM public."creator_work_raster_asset" WHERE "workId" = $1::text AND "assetId" = $2::text LIMIT 1"#;
 pub(crate) const SELECT_RASTER_CONTENT_SQL: &str = r#"SELECT "assetId"::text, "sha256"::text, "byteLength"::int4, "mediaType"::text, "width"::int4, "height"::int4, to_char(("createdAt" AT TIME ZONE 'UTC'), 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'), "payload" FROM public."creator_work_raster_asset" WHERE "workId" = $1::text AND "assetId" = $2::text LIMIT 1"#;
 pub(crate) const SELECT_RASTER_USAGE_SQL: &str = r#"SELECT COUNT(*)::bigint, COALESCE(SUM("byteLength"), 0)::bigint FROM public."creator_work_raster_asset" WHERE "workId" = $1::text"#;
@@ -325,37 +323,6 @@ async fn lock_actor_for_share_tx(
     Ok(())
 }
 
-async fn reject_if_role_pipeline_enabled_tx(
-    tx: &Transaction<'_>,
-    work_id: &str,
-) -> Result<(), RasterRepoError> {
-    let has_table = tx
-        .query_opt(CHECK_SCOPED_POLICY_TABLE_SQL, &[])
-        .await
-        .map_err(map_pg_err)?
-        .map(|r| r.try_get::<_, bool>(0))
-        .transpose()
-        .map_err(map_pg_err)?
-        .unwrap_or(false);
-    if !has_table {
-        return Ok(());
-    }
-    let enabled = tx
-        .query_opt(SELECT_ROLE_PIPELINE_ENABLED_SQL, &[&work_id])
-        .await
-        .map_err(map_pg_err)?
-        .map(|r| r.try_get::<_, bool>(0))
-        .transpose()
-        .map_err(map_pg_err)?
-        .unwrap_or(false);
-    if enabled {
-        return Err(RasterRepoError::Unavailable(
-            "역할 파이프라인이 활성화된 작품의 래스터 업로드 권한 검증이 준비 중이에요.",
-        ));
-    }
-    Ok(())
-}
-
 fn encode_tx_err(err: RasterRepoError) -> PgRwError {
     match err {
         RasterRepoError::NotFound(m) => PgRwError::NotFound(m.into()),
@@ -450,33 +417,19 @@ pub fn put_raster_asset(
         let outcome = async {
             acquire_work_lock(&tx, ADVISORY_LOCK_CRDT_SQL, &input.work_id, UNAVAILABLE_MSG).await?;
             lock_actor_for_share_tx(&tx, &actor).await.map_err(encode_tx_err)?;
-            let owner_id = if input.write_context.is_some() {
-                // Canonical lock order already holds advisory lock + actor FOR SHARE;
-                // authorize_bg3d_tx re-enters the same advisory lock and locks work FOR UPDATE.
-                authorize_bg3d_tx(
-                    &tx,
-                    &actor,
-                    &input.work_id,
-                    true,
-                    false,
-                    input.write_context.as_ref(),
-                )
-                .await?;
-                let owner_row = tx
-                    .query_opt(SELECT_WORK_OWNER_RO_SQL, &[&input.work_id])
-                    .await
-                    .map_err(map_pg_err_rw)?
-                    .ok_or_else(|| encode_tx_err(RasterRepoError::NotFound(NOT_FOUND_MSG)))?;
-                owner_row.try_get::<_, String>(0).map_err(map_pg_err_rw)?
-            } else {
-                let owner_id = require_access_tx(&tx, &actor, &input.work_id, AccessOp::Edit, true)
-                    .await
-                    .map_err(encode_tx_err)?;
-                reject_if_role_pipeline_enabled_tx(&tx, &input.work_id)
-                    .await
-                    .map_err(encode_tx_err)?;
-                owner_id
-            };
+            // Canonical lock order already holds advisory lock + actor FOR SHARE;
+            // authorize_bg3d_tx enforces both legacy full-edit, rolePipeline mapped-full,
+            // and scoped-write grants (including 409 studio_scoped_policy_changed).
+            let access = authorize_bg3d_tx(
+                &tx,
+                &actor,
+                &input.work_id,
+                true,
+                false,
+                input.write_context.as_ref(),
+            )
+            .await?;
+            let owner_id = access.owner_user_id;
 
             if let Some(existing_row) = tx
                 .query_opt(SELECT_RASTER_META_SQL, &[&input.work_id, &input.asset_id])

@@ -58,7 +58,7 @@ pub struct CrdtApplyUpdateInput {
     pub actor_user_id: String,
     pub payload: Vec<u8>,
     pub reader_capabilities: Vec<String>,
-    pub has_write_context: bool,
+    pub write_context: Option<Value>,
     pub now_ms: u64,
 }
 
@@ -77,6 +77,8 @@ pub enum CrdtStoreError {
     InvalidPayload,
     UpdateIdConflict,
     Forbidden,
+    PolicyChanged { policy_version: Option<i32> },
+    Conflict,
     ReaderUpgradeRequired(Vec<String>),
     Backpressure,
     StorageCorruption,
@@ -600,10 +602,22 @@ pub(crate) fn map_store_error(err: CrdtStoreError) -> Value {
         CrdtStoreError::InvalidPayload | CrdtStoreError::UpdateIdConflict => {
             ack_err("invalid_payload", "CRDT 데이터가 올바르지 않거나 허용 크기를 초과했어요.")
         }
-        CrdtStoreError::Forbidden => ack_err(
+        CrdtStoreError::Forbidden | CrdtStoreError::Conflict => ack_err(
             "forbidden",
             "현재 편집 배정이나 권한을 확인할 수 없어요. 초안을 보존하고 배정을 다시 확인하세요.",
         ),
+        CrdtStoreError::PolicyChanged { policy_version } => {
+            let mut body = serde_json::json!({
+                "ok": false,
+                "code": "forbidden",
+                "policyCode": "studio_scoped_policy_changed",
+                "message": "편집 배정이나 정책이 변경됐어요. 초안을 보존하고 현재 권한을 다시 확인하세요.",
+            });
+            if let Some(ver) = policy_version {
+                body["policyVersion"] = serde_json::json!(ver);
+            }
+            body
+        }
         CrdtStoreError::ReaderUpgradeRequired(required) => serde_json::json!({
             "ok": false,
             "code": "reader_upgrade_required",
@@ -691,15 +705,11 @@ pub(crate) fn pre_admit_crdt_operation(
 #[cfg(test)]
 mod admission_tests {
     use super::*;
-    use crate::realtime::sio::crdt_node_load::{
-        CrdtNodeLoadConfig, DEFAULT_MAX_PENDING_OPERATIONS_PER_WORK,
-    };
+    use crate::realtime::sio::crdt_node_load::{CrdtNodeLoadConfig, DEFAULT_MAX_PENDING_OPERATIONS_PER_WORK};
     use crate::realtime::sio::crdt_protocol::STUDIO_CRDT_PROTOCOL_VERSION;
     use crate::realtime::sio::server::RoomState;
     use serde_json::json;
-    use std::sync::mpsc;
-    use std::thread;
-    use std::time::Duration;
+    use std::{sync::mpsc, thread, time::Duration};
 
     fn legacy_update_pkt(work_id: &str) -> SioPacket {
         SioPacket::event(
@@ -763,14 +773,9 @@ mod admission_tests {
         assert_eq!(hub.crdt_node_load_snapshot(1_000).pending_operations, 0);
 
         // pre_admit이 이미 1슬롯을 잡았으면 실행 단계에서 중복 증가하지 않는다.
-        let single = Arc::new(CrdtNodeLoadTracker::with_config(
-            "single".into(),
-            CrdtNodeLoadConfig {
-                max_pending_per_work: 1,
-                max_pending_total: 1,
-                ..CrdtNodeLoadConfig::default()
-            },
-        ));
+        let single = Arc::new(CrdtNodeLoadTracker::with_config("single".into(), CrdtNodeLoadConfig {
+            max_pending_per_work: 1, max_pending_total: 1, ..CrdtNodeLoadConfig::default()
+        }));
         let mut guard = HubInner::default();
         guard.crdt_wire = CrdtWireState::with_node_load(Arc::clone(&single));
         let mut r = RoomState::new_for_test(1);
