@@ -14,6 +14,7 @@ import {
   type StudioEditableMesh,
   type StudioMeshVec3,
 } from "../studio-editable-half-edge-mesh";
+import { instantiateStudioOcctFactory } from "./occt-wasm-streaming";
 
 export const STUDIO_OCCT_WASM_FACADE_REVISION = 12 as const;
 
@@ -196,6 +197,10 @@ type StudioOcctTriangulation = {
 type OcctFactory = (cfg: {
   wasmBinary?: ArrayBuffer | Uint8Array;
   locateFile?: (path: string, prefix?: string) => string;
+  instantiateWasm?: (
+    imports: WebAssembly.Imports,
+    receiveInstance: (instance: WebAssembly.Instance, module?: WebAssembly.Module) => void,
+  ) => WebAssembly.Exports | Record<string, never>;
 }) => Promise<StudioOcctModule>;
 
 let cachedRuntime: StudioOcctRuntime | null = null;
@@ -323,43 +328,30 @@ async function resolveBrowserWasmUrl(): Promise<string> {
 async function loadBrowserOcctFactory(): Promise<{
   factory: OcctFactory;
   wasmUrl: string;
-  wasmBinary: Uint8Array;
+  wasmResponse: Response;
 }> {
   const wasmUrl = await resolveBrowserWasmUrl();
   const wasmResponse = await fetch(wasmUrl);
   if (!wasmResponse.ok) {
     throw new Error(`OCCT wasm fetch failed: ${wasmResponse.status} ${wasmUrl}`);
   }
-  const wasmBinary = new Uint8Array(await wasmResponse.arrayBuffer());
-  if (wasmBinary.byteLength < 1_000_000) {
-    throw new Error(`OCCT wasm too small (${wasmBinary.byteLength} bytes) at ${wasmUrl}`);
-  }
-
-  // Embind factory — ESM default export from opencascade.wasm.js
   const factoryMod = await import("opencascade.js/dist/opencascade.wasm.js");
   const factory = ((factoryMod as { default?: OcctFactory }).default
     ?? factoryMod) as OcctFactory;
   if (!isCallable(factory)) {
     throw new Error("opencascade browser factory missing");
   }
-  return { factory, wasmUrl, wasmBinary };
+  return { factory, wasmUrl, wasmResponse };
 }
 
-/**
- * Load OpenCascade WASM in browser (fetch) or Node (separate node-loader).
- * Honest failure if the package or WASM binary is missing.
- */
 export async function loadStudioOcctRuntime(): Promise<StudioOcctRuntime> {
   if (cachedRuntime) return cachedRuntime;
   if (cachedPromise) return cachedPromise;
   cachedPromise = (async () => {
     try {
       if (isBrowserEnvironment()) {
-        const { factory, wasmUrl, wasmBinary } = await loadBrowserOcctFactory();
-        const oc = await factory({
-          wasmBinary,
-          locateFile: (p: string) => (p.endsWith(".wasm") ? wasmUrl : p),
-        });
+        const { factory, wasmUrl, wasmResponse } = await loadBrowserOcctFactory();
+        const oc = await instantiateStudioOcctFactory(factory, wasmResponse, wasmUrl);
         if (!oc?.BRepPrimAPI_MakeBox_1) {
           throw new Error("opencascade module missing BRepPrimAPI_MakeBox_1");
         }

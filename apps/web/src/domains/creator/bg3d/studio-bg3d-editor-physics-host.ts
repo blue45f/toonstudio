@@ -4,6 +4,7 @@ import type { StudioBg3dEditorHostBag } from "./studio-bg3d-editor-host-bag";
 // 컴파일러가 h 참조 동일성만 보고 JSX/계산을 캐시하면 첫 렌더에서 UI 가 영구 동결된다
 // (탭 전환 등 커밋된 상태 변경이 화면에 반영되지 않음).
 import { readStudioBg3dEditorBindings } from "./studio-bg3d-editor-bindings";
+import { markStudioBg3dShadowMapDirty } from "./studio-bg3d-shadow-dirty";
 import * as R from "./studio-bg3d-editor-runtime-bindings";
 import type {
   BgCustomModelInstance,
@@ -60,6 +61,7 @@ export function attachStudioBg3dEditorPhysicsHost(h: StudioBg3dEditorHostBag) {
   const restorePhysicsInitialPose = (session = physicsSessionRef.current) => {
     if (!session || session.initialDynamicSamples.length === 0) return;
     projectStudioBg3dPhysicsSamples(session.initialDynamicSamples, primitiveObjectsRef.current);
+    markStudioBg3dShadowMapDirty(h.modelRendererRef?.current);
   };
   h.restorePhysicsInitialPose = restorePhysicsInitialPose;
   const resetPhysicsPreview = (options: { readonly keepError?: boolean } = {}) => {
@@ -106,6 +108,7 @@ export function attachStudioBg3dEditorPhysicsHost(h: StudioBg3dEditorHostBag) {
       failPhysicsPreview("물리 결과를 현재 3D 오브젝트에 안전하게 표시하지 못했어요.");
       return;
     }
+    markStudioBg3dShadowMapDirty(h.modelRendererRef?.current);
     latestPhysicsSamplesRef.current = samples;
     updatePhysicsProgress(
       currentSeconds,

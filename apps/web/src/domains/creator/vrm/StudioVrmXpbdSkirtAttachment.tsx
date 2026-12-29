@@ -4,6 +4,7 @@ import { createPortal, useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 
 import { recomputeAreaWeightedNormalsInto } from "../mesh-topology/editable-mesh-fast-normals";
+import { markStudioVrmShadowMapDirty } from "./studio-vrm-shadow-dirty";
 import { sampleStudioVrmBodyMtoonProfile, syncStudioVrmCustomPartToActiveVrm } from "./studio-vrm-custom-part-material";
 import {
   createStudioVrmXpbdSkirtSolveCadence, planStudioVrmXpbdSkirtDeviceTier, readStudioVrmXpbdSkirtDeviceSignals,
@@ -593,6 +594,7 @@ export function StudioVrmXpbdSkirtAttachment({
     setRuntimeBinding(binding);
     return releaseOwnerLease;
   }, [devicePlan, effectiveFit, kind, metrics, topologyGeneration, vrm]);
+  const gl = useThree((state) => state.gl);
   const poseFenceRef = useRef<{
     runtime: StudioVrmXpbdSkirtAttachmentRuntime | null;
     nextPoseGeneration: number;
@@ -732,6 +734,7 @@ export function StudioVrmXpbdSkirtAttachment({
       return;
     }
     cadenceRef.current.controller.markSolved(poseSignature);
+    markStudioVrmShadowMapDirty(gl);
     if (reportedRuntimeRef.current === runtime && reportedSurfaceSignatureRef.current === runtime.surface.receipt.signature) return;
     reportedRuntimeRef.current = runtime;
     reportedSurfaceSignatureRef.current = runtime.surface.receipt.signature;

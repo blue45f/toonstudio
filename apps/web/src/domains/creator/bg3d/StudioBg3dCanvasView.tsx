@@ -18,6 +18,7 @@ import {
 } from "./studio-bg3d-view-track-render";
 
 import { deferStudioBg3dDisplay, isStudioBg3dWebGLDisplay, StudioBg3dInsertDisplayContext } from "./studio-bg3d-insert-display";
+import { prepareStudioBg3dViewShadowMap } from "./studio-bg3d-shadow-dirty";
 import { clearStudioBg3dViewFrame } from "./studio-bg3d-view-frame-clear";
 import type { RootState } from "@react-three/fiber";
 import type { ReactNode, RefObject } from "react";
@@ -181,7 +182,9 @@ function Container({ visible, scene, index, track, trackRectCache, trackBox, chi
     const shot = stillInkCamera && editing && state.frameloop === "demand" && !state.gl.xr?.isPresenting
       ? stillInkCamera.getSnapshot() : null;
     const still = Boolean(shot?.view && stillInkCamera?.isSettledView(shot.view, shot.activeShotId));
-    const previewOnly = drawStudioBg3dView(renderer, state.camera, children ? state.scene : scene,
+    const viewScene = children ? state.scene : scene;
+    prepareStudioBg3dViewShadowMap(state.gl, viewScene);
+    const previewOnly = drawStudioBg3dView(renderer, state.camera, viewScene,
       placement, still, editing ? selectionPreview : undefined, editing ? portrait : undefined);
     if (!previewOnly && isStudioBg3dWebGLDisplay(state.gl) && state.gl.getRenderTarget() === null) {
       presented.current = { renderer: state.gl, camera: state.camera, canvas, width: canvas.width, height: canvas.height, placement };

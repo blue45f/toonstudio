@@ -2,6 +2,7 @@ import { useFrame, useThree } from "@react-three/fiber";
 import { useLayoutEffect, useMemo, useRef } from "react";
 
 import { createStudioVrmGripContactPasses } from "./studio-vrm-grip-contact-passes";
+import { markStudioVrmShadowMapDirty } from "./studio-vrm-shadow-dirty";
 import { useStudioVrmIdleGripClearance } from "./use-studio-vrm-idle-grip-clearance";
 
 import type { VrmPropRigMetrics } from "./studio-vrm-prop-rig";
@@ -24,6 +25,7 @@ export function StudioVrmGripContactRefine({ vrm, items, metrics, rigRevision, l
   idleGripPoseId?: string;
   gripIntent?: StudioVrmGripFrameIntent;
 }) {
+  const gl = useThree((state) => state.gl);
   const invalidate = useThree((state) => state.invalidate);
   const gripFrame = useStudioVrmIdleGripClearance(vrm, items, metrics, lockedBones, disabled ? undefined : idleGripPoseId, rigRevision, capturePaused, gripIntent);
   const passes = useMemo(() => {
@@ -39,10 +41,11 @@ export function StudioVrmGripContactRefine({ vrm, items, metrics, rigRevision, l
       if (changed) {
         vrm.humanoid?.update();
         vrm.scene.updateMatrixWorld(true);
+        markStudioVrmShadowMapDirty(gl);
         invalidate();
       }
     };
-  }, [invalidate, passes, vrm]);
+  }, [gl, invalidate, passes, vrm]);
   const nextFinger = useRef(0);
   const scheduled = useRef<ReturnType<typeof setTimeout> | null>(null);
   useLayoutEffect(() => {
@@ -79,7 +82,7 @@ export function StudioVrmGripContactRefine({ vrm, items, metrics, rigRevision, l
       gripFrame.advanceArms();
       const done = advanceFingers();
       gripFrame.finishFrame(done, false);
-      if (gripFrame.hasWork(done)) scheduleWork(); else invalidate();
+      if (gripFrame.hasWork(done)) scheduleWork(); else { markStudioVrmShadowMapDirty(gl); invalidate(); }
     }, 0);
   }
 

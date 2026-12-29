@@ -36,6 +36,8 @@ import { useBg3dLayoutFlag } from "./studio-bg3d-layout-flags";
 import { acceptStudioBg3dViewportRenderer, isStudioBg3dCanvasFactoryPending } from "./studio-bg3d-canvas-renderer-admission";
 import { createStudioBg3dPointerEvents } from "./studio-bg3d-pointer-events";
 import { useStudioBg3dProSuiteHint } from "./studio-bg3d-prosuite-hint";
+import { StudioBg3dDemandShadowController } from "./StudioBg3dDemandShadowController";
+import { markStudioBg3dShadowMapDirty } from "./studio-bg3d-shadow-dirty";
 import { lazyRetry } from "@/shared/lib/lazy-retry";
 
 const StudioBg3dTurntableController = lazyRetry(() => import("./StudioBg3dTurntableController").then((m) => ({ default: m.StudioBg3dTurntableController })), "StudioBg3dTurntableController");
@@ -52,7 +54,7 @@ export function StudioBg3dEditorViewport({ h, simplified = false, onOpenProSuite
     StudioBg3dPhysicsTransport, StudioBg3dPlacementPointerController, BgAdaptiveDprController,
     BgViewportController, StudioBg3dSharedCharacterStatusOverlay, StudioBg3dImmersiveRenderBridge,
     StudioBg3dWebXrSessionBridge, open, sharedSceneSession, sharedStageResolution, adaptiveDprScale,
-    engineRuntime, applyStudioBg3dThreeRenderSettings, setEngineFrameTimeMs, setAdaptiveDprScale, primitives,
+    engineRuntime, applyStudioBg3dThreeRenderSettings, setAdaptiveDprScale, primitives,
     selectedIds, setSelectedIds, transformMode, setTransformMode, lineArtPreview, setLineArtPreview,
     isTransforming, isQuadView, setIsQuadView, webXrBridgeGeneration, webXrCanvasGeneration, viewTopRef,
     viewFrontRef, viewRightRef, viewPerspRef, isCapturing, activePanelTab, viewEditorSection,
@@ -240,6 +242,7 @@ export function StudioBg3dEditorViewport({ h, simplified = false, onOpenProSuite
                     setModelRenderer(gl);
                     if ("isWebGLRenderer" in gl && gl.isWebGLRenderer) engineRuntime.observeWebGl2Renderer(gl);
                     applyStudioBg3dThreeRenderSettings(gl, sceneBaseDocument.render);
+                    if ("shadowMap" in gl && gl.shadowMap) { gl.shadowMap.autoUpdate = false; markStudioBg3dShadowMapDirty(gl); }
                     gl.setClearColor(viewportTransparent ? "#000000" : renderedBackgroundSettings.mode === "color" ? renderedBackgroundSettings.color : getSkyPreset(renderedSkyPresetId).clearColor, viewportTransparent ? 0 : 1);
                   }}
                   onPointerMissed={(event: MouseEvent) => {
@@ -274,8 +277,9 @@ export function StudioBg3dEditorViewport({ h, simplified = false, onOpenProSuite
                     // keeps the renderer continuous. Demand-frame idle gaps are not GPU timings.
                     paused={isTransforming || isCapturing || immersiveSceneActive || !open}
                     onScaleChange={setAdaptiveDprScale}
-                    onFrameTimeChange={setEngineFrameTimeMs}
+                    onFrameTimeChange={h.frameTimeStore?.setFrameTimeMs}
                   />
+                  <StudioBg3dDemandShadowController h={h} />
                   <StudioBg3dInsertDisplayContext.Provider value={displayHold}>
                   <StudioBg3dViewFrameClear softwareFrameOwner={softwareRenderer && bg3dFrameLoop === "demand" ? stageSoftwareFrameOwner(h) : undefined} />
                   {effectiveIsQuadView ? (

@@ -69,7 +69,7 @@ export function StudioBg3dEditorSidebarExtras({ h }: { h: StudioBg3dEditorHostBa
     sharedStageMaterializationKind, sharedStageMutationKind, targetHasLinkedCharacters,
     targetHasSavedSharedScene, handleUploadModelFiles, handleDeleteModelFromLibrary, twoPointPerspectiveActive,
     ltUserPresetLibraryStatus, physicsGravityPreset, setPhysicsGravityPreset, LazyStudioBg3dAssetLibraryPanel,
-    babylonDiagnosticState, engineRuntime, engineFrameTimeMs, genericModelClassifications,
+    babylonDiagnosticState, engineRuntime, genericModelClassifications,
     genericModelControlMode, measurementDocument, measurementDraft, measurementInference,
     measurementLockedLengthMeters, modelLibraryStatus, setMeasurementDocument, webXrController,
     webXrSessionState, webXrSupport,
@@ -250,7 +250,7 @@ export function StudioBg3dEditorSidebarExtras({ h }: { h: StudioBg3dEditorHostBa
                 engineProbing={engineRuntime.phase === "probing"}
                 engineDeviceLostMessage={engineRuntime.deviceLostMessage}
                 engineDiagnostics={engineRuntime.diagnostics}
-                engineFrameTimeMs={engineFrameTimeMs}
+                engineFrameTimeStore={h.frameTimeStore}
                 professionalReadiness={professionalRuntimeReadiness}
                 inplaceTools={h.inplaceTools}
                 onEnginePreferenceChange={engineRuntime.setPreference}
