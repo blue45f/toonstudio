@@ -58,6 +58,7 @@ describe("편집기를 여는 동안의 덮개", () => {
     render(<StudioEditorOpeningCover />);
     const node = cover();
     expect(node?.getAttribute("data-studio-editor-opening-cover")).toBe("cover");
+    expect(node?.getAttribute("data-route-pending")).toBe("studio-opening");
     expect(screen.getByRole("status").textContent).toBe("원고를 여는 중");
     expect(node?.querySelector("[data-studio-editor-opening-paper]")?.getAttribute("aria-hidden")).toBe("true");
     expect(node?.querySelectorAll("button, a, input, select, textarea, [role=button], [tabindex]")).toHaveLength(0);
@@ -75,6 +76,9 @@ describe("편집기를 여는 동안의 덮개", () => {
     tick(160);
     const lifting = cover();
     expect(lifting?.getAttribute("data-studio-editor-opening-cover")).toBe("lift");
+    expect(lifting?.getAttribute("data-route-pending")).toBe("studio-opening");
+    expect(lifting?.querySelector('[role="status"]')).toBeNull();
+    expect(lifting?.textContent).toBe("");
     expect(lifting?.style.opacity).toBe("0");
     expect(lifting?.style.pointerEvents).toBe("none");
     expect(lifting?.style.transition).toBe(`opacity ${STUDIO_EDITOR_OPENING_COVER_LIFT_MS}ms cubic-bezier(0.23, 1, 0.32, 1)`);
@@ -140,8 +144,10 @@ describe("편집기를 여는 동안의 덮개", () => {
     expect(screen.getByRole("link", { name: "프로젝트로 돌아가기" }).getAttribute("href")).toBe("/studio/p/project/overview");
     expect(cover()?.querySelector("[data-studio-editor-opening-paper]")).not.toBeNull();
     mountEditor();
-    tick(160 + STUDIO_EDITOR_OPENING_COVER_LIFT_MS);
+    tick(160);
     expect(screen.queryByRole("link")).toBeNull();
+    expect(cover()?.querySelector('[role="status"]')).toBeNull();
+    tick(STUDIO_EDITOR_OPENING_COVER_LIFT_MS);
     expect(cover()).toBeNull();
   });
   it("편집기가 준비되면 열기 상태 DOM 조회를 중단한다", () => {

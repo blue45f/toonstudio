@@ -149,6 +149,7 @@ export function StudioEditorOpeningCover({ projectOverviewHref }: {
   return (
     <div
       data-studio-editor-opening-cover={phase}
+      data-route-pending="studio-opening"
       data-studio-editor-opening-focus={!phone && focusChrome ? "true" : "false"}
       className="fixed inset-0 z-[130] bg-canvas text-fg-2"
       style={{
@@ -207,24 +208,26 @@ export function StudioEditorOpeningCover({ projectOverviewHref }: {
         className={`pointer-events-none absolute inset-x-0 bottom-16 top-11 grid place-items-center px-10 md:bottom-8 ${focusChrome ? "md:inset-x-4 md:top-[52px]" : "md:inset-x-12 md:top-[88px]"}`}>
         <div className="aspect-[4/5] max-h-[75%] w-full max-w-sm rounded-2xl border border-line-strong bg-panel shadow-sm" />
       </div>
-      {/* 바로 그리기 잉크의 한 줄과 같은 자리·같은 크기(잉크가 걷혀도 글이 움직이지 않게). */}
-      <div className="absolute inset-x-0 top-1/2 px-6 text-center text-[0.9375rem] leading-normal text-fg [word-break:keep-all]">
-        <p role="status" className="m-0">
-          {slow
-            ? bt("원고를 여는 데 시간이 걸리고 있어요.", "Opening your draft is taking longer than expected.")
-            : bt("원고를 여는 중", "Opening your draft")}
-        </p>
-        {slow && phase === "cover" && !primaryChromeVisible ? (
-          <Link
-            to={projectOverviewHref ?? "/studio"}
-            className="mt-3 inline-flex min-h-11 items-center rounded-md border border-line-strong px-4 focus-visible:outline-2"
-          >
-            {projectOverviewHref
-              ? bt("프로젝트로 돌아가기", "Back to project")
-              : bt("내 작업으로 돌아가기", "Back to my work")}
-          </Link>
-        ) : null}
-      </div>
+      {/* 안내는 선명한 동안만 표시하고, 원고가 준비되면 빈 틀만 걷는다. */}
+      {phase === "cover" ? (
+        <div className="absolute inset-x-0 top-1/2 px-6 text-center text-[0.9375rem] leading-normal text-fg [word-break:keep-all]">
+          <p role="status" className="m-0">
+            {slow
+              ? bt("원고를 여는 데 시간이 걸리고 있어요.", "Opening your draft is taking longer than expected.")
+              : bt("원고를 여는 중", "Opening your draft")}
+          </p>
+          {slow && !primaryChromeVisible ? (
+            <Link
+              to={projectOverviewHref ?? "/studio"}
+              className="mt-3 inline-flex min-h-11 items-center rounded-md border border-line-strong px-4 focus-visible:outline-2"
+            >
+              {projectOverviewHref
+                ? bt("프로젝트로 돌아가기", "Back to project")
+                : bt("내 작업으로 돌아가기", "Back to my work")}
+            </Link>
+          ) : null}
+        </div>
+      ) : null}
       {phone ? <OpeningDockSkeleton /> : null}
     </div>
   );
