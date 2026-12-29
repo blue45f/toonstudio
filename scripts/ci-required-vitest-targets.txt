@@ -1005,6 +1005,7 @@ apps/web/src/domains/creator/fill/fill-layer-cover.test.ts
 apps/web/src/domains/creator/fill/fill-panel-english.test.tsx
 apps/web/src/domains/creator/filter/adjustment-layer-blend.test.ts
 apps/web/src/domains/creator/filter/studio-advanced-optical-filters.test.ts
+apps/web/src/domains/creator/filter/studio-filter-catalog.test.ts
 apps/web/src/domains/creator/filter/studio-filter-island-plan.test.ts
 apps/web/src/domains/creator/filter/studio-filter-mask-surface-hydrator.test.ts
 apps/web/src/domains/creator/filter/studio-wasm64-filter-bridge.test.ts
