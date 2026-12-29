@@ -341,6 +341,7 @@ apps/web/src/domains/creator/bg3d/StudioBg3dCinematicDirectorPanel.cut-aspect.te
 apps/web/src/domains/creator/bg3d/StudioBg3dCinematicDirectorPanel.test.tsx
 apps/web/src/domains/creator/bg3d/StudioBg3dCompositionOverlay.test.tsx
 apps/web/src/domains/creator/bg3d/StudioBg3dCustomModelMesh.mtoon.test.tsx
+apps/web/src/domains/creator/bg3d/StudioBg3dDemandShadowController.test.tsx
 apps/web/src/domains/creator/bg3d/StudioBg3dDesktopWindowOpacity.test.tsx
 apps/web/src/domains/creator/bg3d/StudioBg3dDirectionalShadowLight.test.tsx
 apps/web/src/domains/creator/bg3d/StudioBg3dDistanceStyleControls.test.tsx
@@ -637,6 +638,7 @@ apps/web/src/domains/creator/bg3d/studio-bg3d-webtoon-background-human-scale.tes
 apps/web/src/domains/creator/bg3d/studio-bg3d-webtoon-background-templates.test.ts
 apps/web/src/domains/creator/bg3d/studio-bg3d-webtoon-background-wiring.test.ts
 apps/web/src/domains/creator/bg3d/studio-bg3d-webtoon-copy.guard.test.tsx
+apps/web/src/domains/creator/bg3d/studio-bg3d-webxr-integration-boundary.test.ts
 apps/web/src/domains/creator/bg3d/studio-campfire.test.ts
 apps/web/src/domains/creator/bg3d/studio-fireplace.test.ts
 apps/web/src/domains/creator/bg3d/studio-linked-3d-render-document.test.ts

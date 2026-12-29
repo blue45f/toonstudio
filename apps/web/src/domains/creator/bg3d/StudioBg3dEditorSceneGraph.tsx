@@ -13,6 +13,7 @@ import { readStudioBg3dEditorBindings } from "./studio-bg3d-editor-bindings";
 import { StudioStageAlleyView } from "./StudioStageAlleyView";
 import { findStageAlley } from "./studio-stage-location-light";
 import { StudioStageModelContacts } from "./StudioStageModelContacts";
+import { StudioBg3dStageOrigin, StudioBg3dStagePlane } from "./StudioBg3dStageSurfaces";
 import { StudioStageSurroundings } from "./StudioStageSurroundings";
 import { studioStageMountainScale } from "./studio-stage-surroundings";
 import { getStudioBg3dBundledAssetKind, getStudioBg3dEnvironmentAssetByHash } from "./studio-bg3d-environment-catalog";
@@ -288,13 +289,7 @@ export function bindStudioBg3dEditorSceneGraph(h: StudioBg3dEditorHostBag) {
       {stageFloor && scenery && scenery !== "plain" && !sceneBaseDocument.output.objectScope && isStudioStageSky(renderedSkyPresetId) ? (
         <StudioStageSurroundings backdropScale={backdropScale} kind={scenery} sky={renderedSkyPresetId} floor={stageFloor} rotation={renderedPanoramaRotation} />
       ) : stageFloor ? (
-        <mesh
-          receiveShadow rotation-x={-Math.PI / 2} position={[0, -0.003, 0]}
-          raycast={() => undefined} userData={{ studioBg3dGroundSurfaceId: "stage-plane" }}
-        >
-          <planeGeometry args={[66, 66]} />
-          <meshStandardMaterial roughness={1} color={stageFloor} />
-        </mesh>
+        <StudioBg3dStagePlane color={stageFloor} />
       ) : <BgGroundHelper visible={!immersiveSceneActive && !lineArtPreview && !isCapturing} />}
       {!immersiveSceneActive && !effectiveIsQuadView && h.dollyZoom ? <StudioBg3dDollyZoomPointer dollyZoom={h.dollyZoom} objectsRef={primitiveObjectsRef} viewportRef={mainViewTrackRef} planes={sceneBaseDocument.render.sectionPlanes ?? []} /> : null}
       {!immersiveSceneActive ? <StudioBg3dSectionPointer active={Boolean(h.sectionAuthoring.ports.pick) && !effectiveIsQuadView} floor={h.sectionAuthoring.ports.pick?.mode === "three-points"} objectsRef={primitiveObjectsRef} viewportRef={mainViewTrackRef} planes={sceneBaseDocument.render.sectionPlanes ?? []} onPoint={h.sectionAuthoring.onPoint} onCancel={h.sectionAuthoring.cancelPick} /> : null}
@@ -591,9 +586,9 @@ export function bindStudioBg3dEditorSceneGraph(h: StudioBg3dEditorHostBag) {
         : [0, 0, 0, 1]) as [number, number, number, number]}
       scale={immersiveStagePlan?.stageRootTransform.uniformScale ?? 1}
     >
-      <group
+      <StudioBg3dStageOrigin
         position={(immersiveStagePlan ? [...immersiveStagePlan.contentOffset] : [0, 0, 0]) as [number, number, number]}
-        userData={{ [STUDIO_BG3D_PHYSICS_PROJECTION_ROOT_USER_DATA_KEY]: true }}
+        marker={STUDIO_BG3D_PHYSICS_PROJECTION_ROOT_USER_DATA_KEY}
       >
         {sceneContent}
         {sharedCharacterSceneContent}
@@ -605,7 +600,7 @@ export function bindStudioBg3dEditorSceneGraph(h: StudioBg3dEditorHostBag) {
           cancelAndRestoreRef={cancelAndRestoreSelectedRef}
           enabled={!isCapturing && !immersiveSceneActive && !physicsInteractionLocked}
         />
-      </group>
+      </StudioBg3dStageOrigin>
     </group>
   );
   if (!h.mainOrbitControlsRef) h.mainOrbitControlsRef = { current: null };
