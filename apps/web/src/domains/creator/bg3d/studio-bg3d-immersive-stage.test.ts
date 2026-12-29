@@ -29,6 +29,7 @@ function collected(
   return {
     bounds,
     includedEntityCount: bounds ? 1 : 0,
+    canFitCharacter: false,
     rejectedEntityCount: 0,
     clamped: false,
     ...overrides,

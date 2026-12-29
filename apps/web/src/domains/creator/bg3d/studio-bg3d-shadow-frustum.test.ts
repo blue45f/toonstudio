@@ -45,6 +45,51 @@ describe("Studio BG3D dynamic directional-shadow frustum", () => {
     expect(fit.far).toBeGreaterThan(fit.near);
   });
 
+  it("검증된 인물이 있고 보이는 모든 물체를 측정했을 때만 그림자를 세밀하게 맞춘다", () => {
+    const identity = { position: [0, 0, 0], rotation: [0, 0, 0], scale: [1, 1, 1] } as const;
+    const localBounds = { min: [-0.5, 0, -0.4], max: [0.5, 1.8, 0.4] } as const;
+    const actor = { ...identity, localBounds, id: "actor", fittedCharacter: true };
+    const chair = { ...identity, localBounds, id: "chair" };
+    const loading = { ...chair, localBounds: null };
+    const canFit = (...rows: Parameters<typeof collectStudioBg3dShadowSceneBounds>[0]) =>
+      collectStudioBg3dShadowSceneBounds(rows).canFitCharacter;
+    expect(canFit(actor, chair)).toBe(true);
+    expect(canFit(actor, { ...loading, visible: false })).toBe(true);
+    expect(canFit(actor, loading)).toBe(false);
+    expect(canFit(actor, { ...chair, position: [Number.NaN, 0, 0] })).toBe(false);
+    expect(canFit(actor, { ...chair, position: [20000, 0, 0] })).toBe(false);
+    expect(canFit({ ...actor, parentId: chair.id }, { ...chair, visible: false })).toBe(false);
+    expect(canFit({ ...actor, visible: false }, chair)).toBe(false);
+    expect(canFit(chair)).toBe(false);
+  });
+
+  it("작은 인물 장면에서 그림자 맵 크기를 유지하고 카메라와 큰 배경의 범위를 보존한다", () => {
+    const input = {
+      bounds: { min: [-1, 0, -1], max: [1, 2, 1] },
+      direction: [0, 1, 1], mapSize: 2_048,
+    } as const;
+    const original = fitStudioBg3dDirectionalShadowFrustum(input);
+    const fine = fitStudioBg3dDirectionalShadowFrustum({ ...input, characterDetail: true });
+    expect(fine.mapSize).toBe(original.mapSize);
+    expect(fine.worldUnitsPerTexel).toBeCloseTo(8 / 2_048, 12);
+    expect(fine.normalBias).toBeCloseTo(0.005, 10);
+    expect(fine.near).toBe(original.near);
+    expect(fine.far).toBe(original.far);
+    const shift = fine.worldUnitsPerTexel * 0.4;
+    const moved = fitStudioBg3dDirectionalShadowFrustum({ ...input,
+      bounds: { min: [-1 + shift, 0, -1], max: [1 + shift, 2, 1] }, characterDetail: true });
+    expect(moved.target).toEqual(fine.target);
+
+    for (const change of [
+      { bounds: null }, { boundsWereClamped: true }, { direction: [0, 0, 0] },
+      { mapSize: 512 }, { focus: [68, 1, 2] }, { bounds: { min: [-24, 0, -4], max: [24, 3, 4] } },
+    ] as const) {
+      const scene = { ...input, ...change };
+      expect(fitStudioBg3dDirectionalShadowFrustum({ ...scene, characterDetail: true }))
+        .toEqual(fitStudioBg3dDirectionalShadowFrustum(scene));
+    }
+  });
+
   it("covers every corner of a large scene with tight finite XY and depth planes", () => {
     const bounds: StudioBg3dShadowBounds = {
       min: [-320, -20, -180],

@@ -399,17 +399,20 @@ export function bindStudioBg3dEditorLayoutViewModel(h: StudioBg3dEditorHostBag) 
         primitiveGeometryPool.get(primitive.kind).geometry,
       ),
     })),
-    ...renderCustomModels.map((model) => ({
-      id: model.id,
-      parentId: model.parentId,
-      position: model.position,
-      rotation: model.rotation,
-      scale: model.scale,
-      visible: model.visible,
-      localBounds: readStudioBg3dShadowModelLocalBounds(
-        R.readStudioBg3dModelCacheEntry(modelRootCacheRef.current, model.modelId, h.engineRuntime?.plan?.backend)?.root,
-      ),
-    })),
+    ...renderCustomModels.map((model) => {
+      const entry = R.readStudioBg3dModelCacheEntry(modelRootCacheRef.current, model.modelId, h.engineRuntime?.plan?.backend);
+      return {
+        id: model.id,
+        parentId: model.parentId,
+        position: model.position,
+        rotation: model.rotation,
+        scale: model.scale,
+        visible: model.visible,
+        localBounds: readStudioBg3dShadowModelLocalBounds(entry?.root),
+        // armClearance는 원본과 스킨 검사를 통과한 배역의 골반 관절에만 붙는다.
+        fittedCharacter: entry?.joints.some(joint => !!joint.armClearance),
+      };
+    }),
     ...sharedCharacters.map(createStudioShared3dCharacterShadowEntity),
   ]);
   const shadowMapSize = deviceQuality.shadowMapSize || 1_024;
@@ -417,6 +420,8 @@ export function bindStudioBg3dEditorLayoutViewModel(h: StudioBg3dEditorHostBag) 
     bounds: shadowSceneBounds.bounds,
     boundsWereClamped: shadowSceneBounds.clamped,
     direction: sceneBaseDocument.lighting.key.direction,
+    characterDetail: shadowSceneBounds.canFitCharacter && !immersiveSceneActive
+      && deviceQuality.shadows && sceneBaseDocument.render.shadows && sceneBaseDocument.lighting.key.castsShadow,
     focus: sceneBaseDocument.camera.target,
     groundY: 0,
     mapSize: shadowMapSize,

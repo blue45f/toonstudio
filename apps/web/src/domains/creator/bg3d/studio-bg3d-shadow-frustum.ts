@@ -16,6 +16,8 @@ export interface StudioBg3dShadowSceneEntity {
   readonly rotation: StudioBg3dShadowVec3;
   readonly scale: StudioBg3dShadowVec3;
   readonly visible?: boolean;
+  /** 검수된 인물 골격에만 지정한다. */
+  readonly fittedCharacter?: boolean;
   /** Exact geometry/model bounds in the entity group's local coordinate system. */
   readonly localBounds: StudioBg3dShadowBounds | null;
 }
@@ -24,6 +26,7 @@ export interface StudioBg3dCollectedShadowBounds {
   readonly bounds: StudioBg3dShadowBounds | null;
   readonly includedEntityCount: number;
   readonly rejectedEntityCount: number;
+  readonly canFitCharacter: boolean;
   /** True when hostile-but-finite world coordinates had to be admitted at the runtime limit. */
   readonly clamped: boolean;
 }
@@ -57,6 +60,8 @@ export const STUDIO_BG3D_SHADOW_MAX_FAR = 80_000;
 const STUDIO_BG3D_SHADOW_MIN_NEAR = 0.1;
 const STUDIO_BG3D_SHADOW_MIN_MAP_SIZE = 128;
 const STUDIO_BG3D_SHADOW_MAX_MAP_SIZE = 8_192;
+// 보정된 배역이 있는 작은 세트는 손가락과 옷 주름의 그림자가 떨어지지 않도록 최소 폭만 줄인다.
+const STUDIO_BG3D_SHADOW_CHARACTER_HALF_EXTENT = 4;
 const STUDIO_BG3D_SHADOW_MIN_XY_PADDING = 1;
 const STUDIO_BG3D_SHADOW_MIN_DEPTH_PADDING = 2;
 const STUDIO_BG3D_SHADOW_MODEL_DEFORMATION_MARGIN = 1.5;
@@ -186,6 +191,8 @@ export function collectStudioBg3dShadowSceneBounds(
   _shadowWorldMax.set(Number.NEGATIVE_INFINITY, Number.NEGATIVE_INFINITY, Number.NEGATIVE_INFINITY);
   let includedEntityCount = 0;
   let rejectedEntityCount = 0;
+  let hasCharacter = false;
+  let missingBounds = false;
   let clamped = false;
 
   const pending = hierarchy.roots.map((id) => ({
@@ -204,6 +211,7 @@ export function collectStudioBg3dShadowSceneBounds(
     const world = transformValid ? _shadowWorldMatrix.multiplyMatrices(entry.parentWorld, local) : null;
     const effectivelyVisible = entry.ancestorsVisible && entity.visible !== false;
 
+    if (effectivelyVisible && entity.localBounds === null) missingBounds = true;
     if (effectivelyVisible && entity.localBounds !== null) {
       if (!world || !finiteBounds(entity.localBounds)) {
         rejectedEntityCount += 1;
@@ -253,6 +261,7 @@ export function collectStudioBg3dShadowSceneBounds(
           if (eMaxY > _shadowWorldMax.y) _shadowWorldMax.y = eMaxY;
           if (eMaxZ > _shadowWorldMax.z) _shadowWorldMax.z = eMaxZ;
           includedEntityCount += 1;
+          if (entity.fittedCharacter) hasCharacter = true;
         }
       }
     }
@@ -277,6 +286,7 @@ export function collectStudioBg3dShadowSceneBounds(
     bounds: includedEntityCount > 0 ? freezeBounds(_shadowWorldMin, _shadowWorldMax) : null,
     includedEntityCount,
     rejectedEntityCount,
+    canFitCharacter: hasCharacter && !missingBounds && !clamped && rejectedEntityCount === 0,
     clamped,
   });
 }
@@ -371,6 +381,7 @@ export function fitStudioBg3dDirectionalShadowFrustum(input: {
   readonly mapSize: number;
   readonly groundY?: number;
   readonly boundsWereClamped?: boolean;
+  readonly characterDetail?: boolean;
 }): StudioBg3dDirectionalShadowFit {
   const mapSize = admittedMapSize(input.mapSize);
   const focusAdmission = admittedFocus(input.focus);
@@ -452,8 +463,9 @@ export function fitStudioBg3dDirectionalShadowFrustum(input: {
     STUDIO_BG3D_SHADOW_MIN_XY_PADDING,
     rawHalfExtent * 0.08,
   );
+  const fitCharacter = input.characterDetail && sceneBounds && !clamped && mapSize >= 1_024;
   let halfExtent = Math.max(
-    STUDIO_BG3D_SHADOW_DEFAULT_HALF_EXTENT,
+    fitCharacter ? STUDIO_BG3D_SHADOW_CHARACTER_HALF_EXTENT : STUDIO_BG3D_SHADOW_DEFAULT_HALF_EXTENT,
     rawHalfExtent + xyPadding,
   );
   if (halfExtent > STUDIO_BG3D_SHADOW_MAX_HALF_EXTENT) {
