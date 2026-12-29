@@ -42,7 +42,7 @@ function workshopFeet(xx: number, xz: number, zx: number, zz: number) {
 }
 
 /** 처음 놓을 때와 방향을 유지한 채 옮길 때 모두 세 다리가 단차를 걸치지 않아야 한다. */
-export function stageSeatIsLevel(seat: StageCafeFixture, rooms: readonly SupportRoom[]) {
+export function stageSeatIsLevel<T extends Pick<StageCafeFixture, "position" | "feet">>(seat: T, rooms: readonly SupportRoom[]) {
   if (!seat.feet || !rooms.length) return true;
   const [x, y, z] = seat.position;
   const center = stageSupportYAt(rooms, seat.position);

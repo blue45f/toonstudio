@@ -4,20 +4,25 @@ import { describe, expect, it, vi } from "vitest";
 
 import { createStudioVrmSceneDocument } from "../vrm/studio-vrm-scene-document";
 import { createStudioShared3dSceneSession } from "../workspace/shared-3d-scene-bridge";
+import { createStudioBg3dThreePoseController } from "./studio-background-3d-rig";
 import { STUDIO_BG3D_ENVIRONMENT_ASSETS } from "./studio-bg3d-environment-catalog";
 import { createStudioBg3dImportedInstances, planStudioBg3dImportPlacements } from "./studio-bg3d-import-placement";
 import { rememberStagePortraitRig } from "./studio-bg3d-portrait-framing";
 import { DEFAULT_STUDIO_BG3D_SCENE_DOCUMENT } from "./studio-bg3d-scene-document";
 import { registerStudioSixPassActor } from "./studio-bg3d-six-pass-cast";
 import { findStudioStageActorCatalogEntry } from "./studio-stage-actor-catalog";
-import { importStageActors, spawnStageActorOnHost, stagePlacementHint, type StudioStageSpawnerHostLike } from "./studio-stage-actor-spawner";
+import { importStageActors, spawnStageActorOnHost, stagePlacementHint, type StageSpawnSpec, type StudioStageSpawnerHostLike } from "./studio-stage-actor-spawner";
 import { loadStageMesh } from "./studio-stage-actor.test-fixture";
+import { planStageBackrestSeat } from "./studio-stage-backrest-seat";
 import { STAGE_COMPANIONS_BY_MODEL } from "./studio-stage-character-props";
 import { captureStageBundleSelection } from "./studio-stage-catalog-selection";
 import { captureStageCompanionPlacement, captureStageFloorPropImport } from "./studio-stage-companion-placement";
 import type { StudioStageModel } from "./studio-stage-dialogue-pair";
+import { dialogueActor } from "./studio-stage-dialogue.test-fixture";
 import { STAGE_SEARCH_PROPS } from "./studio-stage-prop-search";
 import { rememberStageModelFootprint } from "./studio-stage-model-contact";
+import { measureStageSeatSupport } from "./studio-stage-seat-support";
+import { webtoonStageModel } from "./studio-stage-webtoon-scenes";
 
 type Point = readonly [number, number, number];
 
@@ -302,6 +307,35 @@ describe("같은 바닥에 반려동물과 독립 소품 배치", () => {
     expect(importer).toHaveBeenCalledOnce();
   });
 
+  it("인물 곁에 놓은 실제 게임기는 옆에서 촬영해도 화면과 조작판이 카메라를 향한다", async () => {
+    const entry = STAGE_SEARCH_PROPS.find(item => item.id === "original-3d-arcade-game-cabinet");
+    if (!entry?.besideCast) throw new Error("아케이드 게임기가 없습니다.");
+    const importer = vi.fn<NonNullable<StudioStageSpawnerHostLike["importMarketplaceModelFiles"]>>().mockResolvedValue(true);
+    const view = { ...DEFAULT_STUDIO_BG3D_SCENE_DOCUMENT.camera, position: [-3, 2, 0] as const, target: [0, 1, 0] as const };
+    const h = { ...scene(item("lead", "person", [0, 0, 0])),
+      viewportApiRef: { current: { readView: () => view } }, importMarketplaceModelFiles: importer };
+    await expect(importStageActors(h, [{ entry }], fetchAsset)).resolves.toBe(true);
+    const [, , , mount, placements] = importer.mock.calls[0];
+    const { root } = await loadStageMesh(entry.assetUrl);
+    const [model] = createStudioBg3dImportedInstances(entry.id, 1, [1, 1, 1],
+      { root, normalizationScale: 1, joints: [] }, mount, placements?.[0]);
+    const placed = new Group().add(root);
+    placed.position.fromArray(model.position);
+    placed.scale.fromArray(model.scale);
+    placed.rotation.y = model.rotation[1];
+    const bounds = new Box3().setFromObject(placed, true), center = bounds.getCenter(new Vector3());
+    expect(bounds.min.y).toBeCloseTo(0);
+    expect(bounds.max.y).toBeCloseTo(entry.besideCast.heightMeters);
+    expect(center.z).toBeCloseTo(entry.besideCast.radiusMeters + 0.35);
+    for (const part of ["Arcade_CRTGlass", "Arcade_ControlDeck"]) {
+      expect(placed.getObjectByName(part)?.getWorldPosition(new Vector3()).x).toBeLessThan(center.x - 0.2);
+    }
+    expect(root.rotation.y).toBe(0);
+    await expect(importStageActors(h, [{ entry, rotationYRadians: 0 }], fetchAsset)).resolves.toBe(true);
+    expect(importer.mock.calls[1][4]).toMatchObject([{ rotationYRadians: 0 }]);
+    expect(captureStageFloorPropImport(h, [{ entry: { ...entry, sha256: "a".repeat(64) } }], true)).toBeNull();
+  });
+
   it("빈 무대는 가구 기본 배치를 따르며 직접 지정한 자리와 방향도 유지한다", async () => {
     const { entry } = floorProp("school-desk");
     const importer = vi.fn<NonNullable<StudioStageSpawnerHostLike["importMarketplaceModelFiles"]>>().mockResolvedValue(true);
@@ -318,6 +352,69 @@ describe("같은 바닥에 반려동물과 독립 소품 배치", () => {
     const positionOffset: Point = [2, 1, 0];
     await expect(importStageActors(h, [{ entry, positionOffset, rotationYRadians: 0.5 }], fetchAsset)).resolves.toBe(true);
     expect(importer.mock.calls[1][4]).toMatchObject([{ position: positionOffset, rotationYRadians: 0.5 }]);
+  });
+
+  it.each(["original-3d-chair", "refined-v8-chair"] as const)("%s 한 개만 실측한 접점에 맞춰 가져오고 배치 검사를 유지한다", async id => {
+    const { root, model } = await dialogueActor(webtoonStageModel("dojin", "mobile"), 0, "chair-seated");
+    const lead = item("lead", "person", model.position, new Group().add(root), model.rotation[1]);
+    lead.group.scale.set(...model.scale);
+    createStudioBg3dThreePoseController(root).applyFromRestPose(model.pose);
+    const seat = measureStageSeatSupport(lead.group);
+    const spec = seat && planStageBackrestSeat(lead.group, seat, id);
+    if (!spec) throw new Error("의자의 실측 배치가 없습니다.");
+    const importer = vi.fn<NonNullable<StudioStageSpawnerHostLike["importMarketplaceModelFiles"]>>().mockResolvedValue(true);
+    const h = { ...scene(lead), importMarketplaceModelFiles: importer };
+    let current = true;
+    const check = () => current;
+    const pending = importStageActors(h, [spec], fetchAsset, check);
+    current = false;
+    await expect(pending).resolves.toBe(false);
+    expect(importer).not.toHaveBeenCalled();
+    current = true;
+    await expect(importStageActors(h, [spec], fetchAsset, check)).resolves.toBe(true);
+    const call = importer.mock.calls[0];
+    expect(call[3]).toBe("floor");
+    expect(call[4]).toMatchObject([{ classification: "prop", position: spec.positionOffset,
+      rotationYRadians: spec.rotationYRadians, heightMeters: spec.surfaceHeightMeters }]);
+    expect(call[5]).toBeUndefined();
+    expect(call[7]?.()).toBe(true);
+    current = false;
+    expect(call[7]?.()).toBe(false);
+    const empty = { ...scene(), importMarketplaceModelFiles: importer };
+    await expect(importStageActors(empty, [{ entry: spec.entry }], fetchAsset)).resolves.toBe(true);
+    expect(importer.mock.calls[1][4]?.[0]).not.toHaveProperty("heightMeters");
+  });
+
+  it("등받이 의자의 높이 보정으로 다른 파일·상판 소품·묶음·잘못된 위치를 가져오지 못한다", async () => {
+    const entry = STAGE_SEARCH_PROPS.find(item => item.id === "original-3d-chair");
+    const tea = STAGE_SEARCH_PROPS.find(item => item.id === "original-3d-tea-set");
+    if (!entry?.besideCast || !tea?.besideCast) throw new Error("실측 소품이 없습니다.");
+    const size = entry.besideCast;
+    const positionOffset: Point = [1, 0, -2];
+    const spec = { entry, positionOffset, rotationYRadians: 0.4, surfaceHeightMeters: size.heightMeters * 0.9 };
+    const other = floorProp("school-desk");
+    const fetcher = vi.fn(fetchAsset), importer = vi.fn();
+    const h = { ...scene(), importMarketplaceModelFiles: importer };
+    const invalid: StageSpawnSpec[] = [
+      { ...spec, positionOffset: undefined }, { ...spec, positionOffset: [NaN, 0, 1] },
+      { ...spec, rotationYRadians: undefined }, { ...spec, rotationYRadians: Infinity },
+      { ...spec, surfaceHeightMeters: size.heightMeters * 0.82 }, { ...spec, surfaceHeightMeters: size.heightMeters * 1.18 },
+      { ...spec, entry: { ...entry, sha256: "f".repeat(64) } },
+      { ...spec, entry: { ...entry, id: "other", besideCast: undefined } },
+      { ...spec, entry: { ...entry, furnitureHeightMeters: 0.9 } },
+      { ...spec, entry: { ...entry, besideCast: { ...size, heightMeters: 0.9 } } },
+      { ...spec, entry: tea, surfaceHeightMeters: tea.besideCast.heightMeters },
+      { ...spec, entry: other.entry, surfaceHeightMeters: other.size.heightMeters },
+      { ...spec, additionalPlacements: [{ position: positionOffset, rotationYRadians: 0, heightMeters: 0.9 }] },
+    ];
+    for (const request of invalid) {
+      await expect(importStageActors(h, [request], fetcher, () => true)).resolves.toBe(false);
+    }
+    await expect(importStageActors(h, [spec], fetcher)).resolves.toBe(false);
+    await expect(importStageActors(h, [spec], fetcher, () => false)).resolves.toBe(false);
+    await expect(importStageActors(h, [spec, { entry: other.entry }], fetcher, () => true)).resolves.toBe(false);
+    expect(fetcher).not.toHaveBeenCalled();
+    expect(importer).not.toHaveBeenCalled();
   });
 
   it("잠금·충돌·같은 ID의 다른 파일이나 치수·손 장착 요청은 다운로드 전에 막고 소품 안내를 보인다", async () => {

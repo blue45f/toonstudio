@@ -1,10 +1,17 @@
-import { randomUUID } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 
 import { expect, test, type Locator } from "@playwright/test";
 
+import { selectStudioLayerThroughNavigator } from "../scripts/lib/studio-shell-interactions";
+
+import { waitForStudioPageRestored } from "./helpers/studio-editor-restore-readiness";
 import { readStageSnapshot } from "./helpers/studio-linked-stage";
 import { verifyStageArtwork } from "./helpers/studio-stage-artwork";
-import { checkStageAssistantLayout, checkStagePanelEdges, createStudioStageJourney, PREPARE, waitForStageAssistant, waitForStageInsertion } from "./helpers/studio-stage-journey";
+import {
+  checkStageAssistantLayout, checkStagePanelEdges, createStudioStageJourney, openStageFilters, openStageGoals,
+  PREPARE, renderedStageSample, waitForStageAssistant, waitForStageInsertion,
+} from "./helpers/studio-stage-journey";
+import { readStage } from "./helpers/studio-webtoon-scene";
 
 const JIHU = "ts-vrm-hero-v1-academy-male";
 
@@ -55,6 +62,168 @@ function checkCafe({ snapshot, placement }: Awaited<ReturnType<typeof readStageS
 
 for (const [width, height] of [[1440, 900], [375, 812]] as const) {
   const mobile = width === 375;
+  test.describe(width + "px 한 사람의 착석 자세", () => {
+    test.use({
+      viewport: { width, height }, deviceScaleFactor: 1, hasTouch: mobile, isMobile: mobile,
+      serviceWorkers: "block", locale: "ko-KR", reducedMotion: "reduce",
+    });
+
+    test("등받이 의자를 착석한 한 사람에게 맞추고 원고를 다시 연다", async ({ page, context, baseURL }, info) => {
+      test.setTimeout(480_000);
+      const { prepare, openTool, activate, saveDraft, diagnostics, assertClean } = createStudioStageJourney(baseURL, mobile);
+      const actor = mobile ? "서윤" : "도진";
+      const chair = mobile ? "표준 의자" : "원목 의자";
+      const file = mobile ? "/assets/3d/chair.glb" : "/assets/3d/refined-v8/chair.glb";
+      const picker = (panel: Locator) => panel.getByRole("combobox", { name: "장면에서 편집할 물체" });
+      const choose = async (panel: Locator, id: string, name: string) => {
+        if (mobile && await panel.getAttribute("data-sheet-state") === "peek") {
+          await activate(panel.getByRole("button", { name: "도구 패널 펼치기", exact: true }));
+        }
+        const select = picker(panel);
+        await expect(select).toBeEnabled({ timeout: PREPARE });
+        if (await select.inputValue() !== id) await select.selectOption(id);
+        await expect(select).toHaveValue(id);
+        await expect(panel.locator("[data-stage-selected-object]")).toContainText(name);
+      };
+      try {
+        await prepare(page, "/studio/draft/backrest-seat-" + randomUUID() + "?workspace=draw");
+        const url = page.url();
+        await openTool(page, "bg3d");
+        const dialog = page.getByTestId("studio-bg3d-dialog").filter({ visible: true });
+        const panel = await waitForStageAssistant(dialog, activate);
+        const before = await test.step("인물의 착석 자세만 먼저 고른다", async () => {
+          await openStageGoals(panel, activate);
+          await activate(panel.locator('[data-scene-goal="character"]'));
+          const library = panel.getByTestId("webtoon-stage-library");
+          await openStageFilters(library, activate);
+          const pose = library.getByRole("combobox", { name: "배치할 포즈" });
+          await pose.selectOption({ label: "착석" });
+          await expect(pose).toHaveValue("chair-seated");
+          await expect(library.getByText(/의자는 따로 놓아 주세요/u)).toBeVisible();
+          const card = library.getByTestId(mobile ? "webtoon-stage-add-seoyun" : "webtoon-stage-add-dojin");
+          await expect(card).toHaveAccessibleName(new RegExp(actor + ".*착석", "u"));
+          await activate(card);
+          await expect(panel).toHaveAttribute("data-step", "arrange", { timeout: PREPARE });
+          const objects = await sceneObjects(picker(panel), 1);
+          expect(objects[0].name).toContain(actor);
+          await expect(panel.getByTestId("unified-pose-preset-chair-seated")).toHaveAttribute("aria-pressed", "true", { timeout: PREPARE });
+          return objects;
+        });
+        const actorId = before[0].id;
+        if (!actorId) throw new Error("앉은 인물을 찾을 수 없습니다.");
+        const seating = panel.locator("[data-stage-seating]");
+        const summary = seating.locator(":scope > summary");
+        const standard = seating.getByRole("button", { name: "표준 의자 맞추기", exact: true });
+        const wooden = seating.getByRole("button", { name: "원목 의자 맞추기", exact: true });
+        const button = mobile ? standard : wooden;
+        const expand = async () => {
+          await expect(summary).toHaveText("앉은 인물에 가구 맞추기");
+          if (!await seating.evaluate(node => node.hasAttribute("open"))) await activate(summary);
+          await expect(button).toBeEnabled({ timeout: PREPARE });
+        };
+        await test.step("두 의자의 모양과 이름을 확인하고 맞지 않는 의자는 그대로 둔다", async () => {
+          await expand();
+          await expect(seating.getByRole("button", { name: "의자와 찻상" })).toHaveCount(0);
+          await expect(seating).toContainText("등받이가 옷에 걸리면 놓지 않아요.");
+          await button.scrollIntoViewIfNeeded();
+          await expect(standard.locator('svg[viewBox="0 0 96 60"]')).toBeVisible();
+          await expect.poll(() => wooden.locator("img").evaluate(image => image instanceof HTMLImageElement && image.naturalWidth > 0)).toBe(true);
+          await checkStagePanelEdges(panel);
+          await checkStageAssistantLayout(page, info, "backrest-choices");
+          await page.screenshot({ path: info.outputPath("backrest-choices.png") });
+          if (mobile) {
+            await activate(wooden);
+            await expect(seating.getByRole("status")).toContainText("자세나 옷차림에 맞지 않아요.");
+            expect(await sceneObjects(picker(panel), 1)).toEqual(before);
+          }
+        });
+        const [response] = await Promise.all([
+          page.waitForResponse(item => new URL(item.url()).pathname === file, { timeout: PREPARE }),
+          mobile ? activate(button) : button.press("Enter"),
+        ]);
+        expect(response.ok()).toBe(true);
+        const hash = "sha256:" + createHash("sha256").update(await response.body()).digest("hex");
+        const furnished = await sceneObjects(picker(panel), 2);
+        const chairId = furnished.find(item => item.name?.includes(chair))?.id;
+        if (!chairId || chairId === actorId) throw new Error("인물과 분리된 등받이 의자가 없습니다.");
+        await test.step("같은 자리에 더 놓지 않고 의자 하나만 취소하고 복원한다", async () => {
+          await choose(panel, chairId, chair);
+          await choose(panel, actorId, actor);
+          await expand();
+          await activate(button);
+          await expect(seating.getByRole("status")).toHaveText(/기존 가구를 조정해 주세요|이미 가구가 있어요/u);
+          expect(await sceneObjects(picker(panel), 2)).toEqual(furnished);
+          await activate(panel.getByRole("button", { name: "장면 실행 취소", exact: true }));
+          expect(await sceneObjects(picker(panel), 1)).toEqual(before);
+          await activate(panel.getByRole("button", { name: "장면 다시 실행", exact: true }));
+          expect(await sceneObjects(picker(panel), 2)).toEqual(furnished);
+          await activate(panel.getByRole("button", { name: "장면 전체 보기", exact: true }));
+          const canvas = panel.getByTestId("studio-bg3d-viewport").locator("canvas:visible").first();
+          await renderedStageSample(canvas, undefined, PREPARE);
+          await page.screenshot({ path: info.outputPath("backrest-seated.png") });
+        });
+        const saved = await test.step("원고에 인물의 자세와 독립된 의자 한 개의 접지·배율을 저장한다", async () => {
+          const next = panel.locator(".scene-assistant__primary");
+          for (const step of ["frame", "finish"]) {
+            await activate(next);
+            await expect(panel).toHaveAttribute("data-step", step, { timeout: PREPARE });
+          }
+          await expect(next).toBeEnabled({ timeout: PREPARE });
+          await activate(next);
+          await waitForStageInsertion(dialog, panel, info);
+          await saveDraft(page);
+          const saved = await readStage(page, info, "backrest-saved");
+          const { nodes, attachments } = saved.scene;
+          expect(nodes).toHaveLength(2);
+          const person = nodes.find(item => item.id === actorId);
+          const seat = nodes.find(item => item.id === chairId);
+          if (!person || !seat) throw new Error("원고에 저장된 인물이나 의자가 없습니다.");
+          expect(person).toMatchObject({ kind: "model", name: expect.stringContaining(actor), pose: { enabled: true } });
+          expect(seat).toMatchObject({ kind: "model", name: expect.stringContaining(chair) });
+          expect(seat.handGrip).toBeUndefined();
+          expect(seat.parentId ?? null).toBeNull();
+          expect(attachments.find(item => item.id === seat.attachmentId)).toMatchObject({
+            hash, rights: { status: "public-domain", licenseName: "CC0-1.0", attributionRequired: false },
+          });
+          const [x, y, z] = seat.transform.position;
+          expect(Math.abs(y)).toBeLessThan(0.005);
+          expect(Math.hypot(x - person.transform.position[0], z - person.transform.position[2])).toBeLessThan(0.3);
+          if (!("scale" in seat.transform) || !Array.isArray(seat.transform.scale)) throw new Error("의자 배율이 없습니다.");
+          // 가장 긴 변을 2m로 정규화한다. 각 원본 GLB의 좌판 비율로 발밑에서 골반까지의 높이를 복원한다.
+          const scale = seat.transform.scale[1];
+          expect(seat.transform.scale).toEqual([scale, scale, scale]);
+          const seatHeight = 2 * scale * (mobile ? 0.478929 / 0.96524 : 0.521079 / 0.96578);
+          expect(Math.abs(seatHeight - (mobile ? 0.438 : 0.463))).toBeLessThan(0.01);
+          return saved;
+        });
+        await test.step("새 탭에서 같은 컷의 인물과 의자를 다시 편집한다", async () => {
+          await page.close();
+          const fresh = await context.newPage();
+          try {
+            await prepare(fresh, url);
+            await waitForStudioPageRestored(fresh, saved.sheet);
+            await selectStudioLayerThroughNavigator(fresh, saved.layerId);
+            const sheet = fresh.locator('#studio-inspector[data-studio-mobile-sheet="true"]');
+            if (await sheet.isVisible()) await activate(sheet.locator('[data-inspector-control-id="panel.chrome.close"]'));
+            await expect(sheet).toBeHidden();
+            expect((await readStage(fresh, info, "backrest-restored")).scene).toEqual(saved.scene);
+            await openTool(fresh, "bg3d");
+            const restored = await waitForStageAssistant(fresh.getByTestId("studio-bg3d-dialog").filter({ visible: true }), activate);
+            await choose(restored, chairId, chair);
+            await choose(restored, actorId, actor);
+            await expect(restored.getByTestId("unified-pose-preset-chair-seated")).toHaveAttribute("aria-pressed", "true", { timeout: PREPARE });
+            await fresh.screenshot({ path: info.outputPath("backrest-restored.png") });
+          } finally {
+            await fresh.close();
+          }
+        });
+        assertClean();
+      } finally {
+        await info.attach("backrest-diagnostics", { body: JSON.stringify(diagnostics, null, 2), contentType: "application/json" });
+      }
+    });
+  });
+
   test.describe(width + "px 카페에서 마주 앉은 두 사람", () => {
     test.use({
       viewport: { width, height }, deviceScaleFactor: 1, hasTouch: mobile, isMobile: mobile,

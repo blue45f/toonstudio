@@ -82,9 +82,10 @@ export function readStageSeatClearance(h: FurnitureHost, models: readonly Studio
     obstacles.push(obstacle);
     key.push([obstacle.bounds.min, obstacle.bounds.max]);
   }
-  const blocksPlacement = (target: StageCafeFixture) => {
+  type MeasuredSeat = Pick<StageCafeFixture, "position" | "heightMeters"> & { readonly radius: number };
+  const blocksPlacement = (target: StageCafeFixture | MeasuredSeat) => {
     const [x, floor, z] = target.position;
-    const radius = stageFixtureRadius(target);
+    const radius = "kind" in target ? stageFixtureRadius(target) : target.radius;
     const center = new Vector3();
     return obstacles.some(({ bounds: { min, max }, project }) => {
       // 바닥에 닿은 경계와 다른 층의 가구, 좌판 반지름보다도 작은 모형은 제외한다.

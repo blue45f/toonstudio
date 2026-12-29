@@ -1,5 +1,6 @@
 import { Box3, Ray, Triangle, Vector3, type Object3D } from "three";
 
+import { studioScenePropInitialYaw } from "../contracts/studio-floor-prop";
 import { stageSubjectObject } from "./studio-bg3d-camera-composition";
 import { STAGE_VISIBILITY_TRIANGLE_BUDGET, stageVisibilityObstacles } from "./studio-bg3d-dialogue-visibility";
 import { STUDIO_STAGE_QUICK_PROP_CATALOG, type StudioStageActorCatalogEntry } from "./studio-stage-actor-catalog";
@@ -20,20 +21,37 @@ type Host = StudioStageSpawnerHostLike & Pick<StudioUnifiedStageHostLike,
   "primitives" | "sharedCharacterGroundings" | "captureInFlightRef">;
 type Point = readonly [number, number, number];
 
-/** 파일과 실측치가 일치하는 소품만 등록된 크기로 검사한다. */
-function floorProfile({ entry, gripTarget, surfaceHeightMeters }: StageSpawnSpec) {
+// 등받이 의자는 앉은 인물의 접점에 맞춘 단일 배치만 전체 높이를 보정한다.
+function isFittedChair(item: StageSpawnSpec, originalHeight: number | undefined) {
+  const { entry, positionOffset, rotationYRadians, surfaceHeightMeters } = item;
+  return (entry.id === "original-3d-chair" || entry.id === "refined-v8-chair") && entry.mount === "floor"
+    && item.additionalPlacements === undefined && item.initialCamera === undefined && item.footprintMeters === undefined
+    && item.mutualGaze === undefined && item.poseId === undefined
+    && Array.isArray(positionOffset) && positionOffset.length === 3 && [...positionOffset, rotationYRadians].every(Number.isFinite)
+    && originalHeight !== undefined && surfaceHeightMeters !== undefined
+    && surfaceHeightMeters >= originalHeight * 0.83 && surfaceHeightMeters <= originalHeight * 1.17;
+}
+
+/** 직접 배치할 때도 파일과 실측치는 원본 카탈로그와 일치해야 한다. */
+function floorProfile(item: StageSpawnSpec, checkSeat?: () => boolean) {
+  const { entry, gripTarget, surfaceHeightMeters } = item;
   const pet = findStageCompanion(entry.id);
   const asset: StudioStageActorCatalogEntry | undefined = pet
-    ?? STUDIO_STAGE_QUICK_PROP_CATALOG.find(item => item.id === entry.id && item.besideCast)
-    ?? STAGE_SEARCH_PROPS.find(item => item.id === entry.id);
-  if (!asset) return entry.besideCast ? null : undefined;
-  if (gripTarget || surfaceHeightMeters !== undefined || asset.kind !== entry.kind || asset.mount !== entry.mount
+    ?? STUDIO_STAGE_QUICK_PROP_CATALOG.find(prop => prop.id === entry.id && prop.besideCast)
+    ?? STAGE_SEARCH_PROPS.find(prop => prop.id === entry.id);
+  if (!asset) {
+    // 등록 ID와 치수를 지운 채 같은 파일에 임의의 높이를 지정할 수 없다.
+    if (entry.besideCast || (surfaceHeightMeters !== undefined && STAGE_SEARCH_PROPS.some(prop => prop.sha256 === entry.sha256))) return null;
+    return undefined;
+  }
+  if (gripTarget || asset.kind !== entry.kind || asset.mount !== entry.mount
     || asset.assetUrl !== entry.assetUrl || asset.sha256 !== entry.sha256 || asset.byteLength !== entry.byteLength
     || asset.rightsLicenseTier !== entry.rightsLicenseTier || asset.defaultHeightMeters !== entry.defaultHeightMeters
     || asset.furnitureHeightMeters !== entry.furnitureHeightMeters
     || asset.besideCast?.radiusMeters !== entry.besideCast?.radiusMeters
     || asset.besideCast?.heightMeters !== entry.besideCast?.heightMeters
     || asset.besideCast?.liftMeters !== entry.besideCast?.liftMeters) return null;
+  if (surfaceHeightMeters !== undefined && (!isFittedChair(item, asset.besideCast?.heightMeters) || !checkSeat?.())) return null;
   return pet ? { radiusMeters: pet.radiusMeters, heightMeters: pet.furnitureHeightMeters } : asset.besideCast;
 }
 
@@ -126,8 +144,9 @@ function clearSites(scenery: Map<string, Object3D>, sites: Site[]) {
 }
 
 /** 묶음 구도와 직접 지정한 좌표를 유지하고, 단독으로 고른 소품만 인물 옆에 놓는다. */
-export function captureStageFloorPropImport(h: Host, items: readonly StageSpawnSpec[], automatic: boolean) {
-  const profiles = items.map(floorProfile);
+export function captureStageFloorPropImport(h: Host, items: readonly StageSpawnSpec[], automatic: boolean, placementIsCurrent?: () => boolean) {
+  const checkSeat = automatic && items.length === 1 ? placementIsCurrent : undefined;
+  const profiles = items.map(item => floorProfile(item, checkSeat));
   if (profiles.includes(null)) return null;
   const [profile] = profiles, [first] = items;
   if (!automatic || !profile || items.length !== 1 || first.positionOffset || first.additionalPlacements
@@ -136,10 +155,13 @@ export function captureStageFloorPropImport(h: Host, items: readonly StageSpawnS
   if (!scene) return null;
   const lift = first.entry.besideCast?.liftMeters ?? 0;
   const placement = findFloorPlacement(h, scene, profile.radiusMeters, profile.heightMeters, !!first.entry.besideCast, lift);
+  if (placement === null) return null;
   // 빈 무대에서도 다운로드 중 인물이 들어오면 기본 위치에 겹쳐 놓지 않는다.
-  return placement === undefined ? {
-    positionOffset: lift ? [0, lift, 0] as const : undefined, rotationYRadians: undefined, isCurrent: scene.isCurrent,
-  } : placement;
+  return {
+    positionOffset: placement?.positionOffset ?? (lift ? [0, lift, 0] as const : undefined),
+    rotationYRadians: studioScenePropInitialYaw(first.entry.assetUrl, placement?.rotationYRadians),
+    isCurrent: placement?.isCurrent ?? scene.isCurrent,
+  };
 }
 
 export function captureStageCompanionPlacement(h: Host, radiusMeters: number, heightMeters: number) {
