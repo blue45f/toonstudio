@@ -114,6 +114,27 @@ describe("선택한 학습 경로의 연속성", () => {
     }
   });
 
+  it("수업 그림과 제목, 시작 동작을 한 링크로 묶고 순서와 경로를 유지한다", () => {
+    renderLearning("/learn/paths/first-three-panels");
+    const list = within(screen.getByRole("region", { name: "결과물을 쌓는 순서" }));
+    const rows = list.getAllByRole("listitem");
+    expect(rows).toHaveLength(4);
+    expect(rows[0].getAttribute("aria-current")).toBe("step");
+    const links = rows.map((row) => {
+      const link = within(row).getByRole("link");
+      const title = within(link).getByRole("heading", { level: 3 }).textContent;
+      expect(link.getAttribute("aria-label")).toBe(`${title} 시작`);
+      expect(link.querySelector('img[alt=""]')?.getAttribute("src")).toMatch(/\.webp$/u);
+      expect(link.textContent).toContain("분");
+      return link;
+    });
+    expect(links.map((link) => link.getAttribute("href"))).toEqual(
+      ["story-board", "scroll-rhythm", "lettering", "studio-first-page"].map(pathLesson),
+    );
+    fireEvent.click(within(links[1]).getByRole("heading"));
+    expect(currentUrl()).toBe(pathLesson("scroll-rhythm"));
+  });
+
   it("경로를 시작해 끝까지 클릭하면 같은 경로와 현재 수업 번호를 유지한다", () => {
     renderLearning("/learn/paths/first-three-panels");
     fireEvent.click(screen.getByRole("link", { name: "시작" }));
