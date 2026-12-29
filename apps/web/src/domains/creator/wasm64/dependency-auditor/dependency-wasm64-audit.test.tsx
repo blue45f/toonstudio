@@ -54,13 +54,26 @@ function importsPackage(relPath: string, packageName: string): boolean {
 }
 
 describe("1. 실제 저장소 정본 정합성 검증", () => {
-  it("카탈로그 23종 전원이 루트 package.json dependencies에 실존하며 선언 버전이 1:1 일치한다", () => {
+  it("카탈로그 23종 전원이 루트 package.json의 현재 상태(런타임·개발·제거됨)와 1:1 일치한다", () => {
     const rootPkg = JSON.parse(readFileSync(path.join(REPO_ROOT, "package.json"), "utf8")) as {
       readonly dependencies: Record<string, string>;
+      readonly devDependencies: Record<string, string>;
     };
+    const removed = new Set(["pixi.js", "lazy-brush", "colorjs.io"]);
+    const devOnly = new Set(["simplify-js", "fit-curve", "rbush", "colormix"]);
     expect(MEASURED_DEPENDENCY_AUDIT_CATALOG).toHaveLength(23);
     for (const entry of MEASURED_DEPENDENCY_AUDIT_CATALOG) {
-      expect(rootPkg.dependencies[entry.packageName]).toBe(entry.version);
+      if (removed.has(entry.packageName)) {
+        expect(rootPkg.dependencies[entry.packageName], entry.packageName).toBeUndefined();
+        expect(rootPkg.devDependencies[entry.packageName], entry.packageName).toBeUndefined();
+        continue;
+      }
+      if (devOnly.has(entry.packageName)) {
+        expect(rootPkg.dependencies[entry.packageName], entry.packageName).toBeUndefined();
+        expect(rootPkg.devDependencies[entry.packageName], entry.packageName).toBe(entry.version);
+        continue;
+      }
+      expect(rootPkg.dependencies[entry.packageName], entry.packageName).toBe(entry.version);
     }
   });
 
@@ -125,11 +138,11 @@ describe("2. 카탈로그 불변식 및 중복 의존성군 구조", () => {
       .filter((entry) => entry.prodImportFileCount === 0)
       .map((entry) => entry.packageName);
     expect(new Set(removedFromProduction)).toEqual(
-      new Set(LEGACY_WASM64_RATCHET_PACKAGES.filter((name) => name !== "bezier-js")),
+      new Set([...LEGACY_WASM64_RATCHET_PACKAGES.filter((name) => name !== "bezier-js"), "pixi.js"]),
     );
     expect(
       MEASURED_DEPENDENCY_AUDIT_CATALOG.filter((entry) => entry.importFileCount === 0).map((entry) => entry.packageName),
-    ).toEqual(["lazy-brush"]);
+    ).toEqual(["pixi.js", "lazy-brush", "colorjs.io"]);
     expect(getDependencyAuditEntry("bezier-js")).toBeUndefined();
   });
 

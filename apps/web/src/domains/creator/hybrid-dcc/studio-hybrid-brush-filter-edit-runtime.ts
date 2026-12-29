@@ -20,7 +20,10 @@ import {
   type StudioEngineSceneSpatialEntryCandidate,
   type StudioEngineSceneSpatialPointHitOptions,
 } from "../render/studio-engine-scene-spatial-index";
-import { createStudioPixiSceneProvider } from "../render/studio-pixi-scene-provider";
+import {
+  createStudioNativeSceneOverlayProvider,
+  type StudioNativeSceneOverlayProvider,
+} from "../render/studio-native-scene-overlay-provider";
 import {
   createStudioLazyBrushStabilizer,
   type StudioLazyBrushStabilizerResult,
@@ -37,8 +40,6 @@ import {
   type StudioPerfectFreehandStroker,
 } from "../workspace/perfect-freehand";
 
-import type { StudioSceneProvider } from "../workspace/scene-provider";
-
 export const STUDIO_HYBRID_BRUSH_FILTER_EDIT_RUNTIME_VERSION = 1 as const;
 
 /**
@@ -50,7 +51,7 @@ export const STUDIO_HYBRID_BRUSH_FILTER_EDIT_PACKAGE_IMPORTS = Object.freeze({
   "lazy-brush": "lazy-brush",
   rbush: "rbush",
   "@techstark/opencv-js": "@techstark/opencv-js",
-  "pixi.js": "pixi.js",
+  "studio-native-canvas2d": "studio-native-canvas2d",
   konva: "konva",
   paper: "paper",
   "p5.brush": "p5.brush",
@@ -292,13 +293,13 @@ export async function runHybridSelectionMaskMorphology(input: Readonly<{
 }
 
 /**
- * Product host entry for the Pixi selectable overlay provider (dedicated transparent surface).
- * Studio mounts this when a GPU scene overlay is admitted; unit tests inject loadRuntime.
+ * Product host entry for the selectable overlay provider (dedicated transparent Canvas 2D surface).
+ * Fails closed when a 2D canvas context is unavailable; pixi.js is no longer used.
  */
 export async function createHybridPixiEditOverlayHost(
-  options: Parameters<typeof createStudioPixiSceneProvider>[0],
-): Promise<StudioSceneProvider> {
-  return createStudioPixiSceneProvider(options);
+  options: Parameters<typeof createStudioNativeSceneOverlayProvider>[0],
+): Promise<StudioNativeSceneOverlayProvider> {
+  return createStudioNativeSceneOverlayProvider(options);
 }
 
 /**
@@ -338,8 +339,8 @@ export const STUDIO_HYBRID_BRUSH_FILTER_EDIT_ROUTES = Object.freeze([
   }),
   Object.freeze({
     role: "edit" as const,
-    library: "pixi.js",
+    library: "studio-native-canvas2d",
     entry: "createHybridPixiEditOverlayHost",
-    shippedModule: "../render/studio-pixi-scene-provider.ts",
+    shippedModule: "../render/studio-native-scene-overlay-provider.ts",
   }),
 ] as const);

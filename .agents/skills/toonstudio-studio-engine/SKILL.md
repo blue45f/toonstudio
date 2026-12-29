@@ -23,7 +23,7 @@ description: ToonStudio 2D/3D 스튜디오 에디터 런타임 권위와 번들�
 | `path-ops-quality` | **Skia/CanvasKit** (`canvaskit` Worker) | PathOps·stroke expansion 품질 연산(문서·라이브 프레임 권위 아님, SVG path 왕복) |
 | `natural-media` | **Hokusai WASM** (Dedicated Worker) | 연필·목탄·유화·수채 `.myb` 정본 |
 | `stroke-geometry` | **perfect-freehand** | 결정적 필압 외곽선 기하 |
-| `selection-overlay-island` | **PixiJS** | `pointer-events: none` 오버레이 전용(명시적 WebGPU/WebGL 1종 선택) |
+| `selection-overlay-island` | **Native Canvas 2D** (`native-canvas2d-overlay`) | `pointer-events: none` 투명 오버레이 전용(2D 컨텍스트 부재 시 fail-closed, `pixi.js` 제거됨) |
 | `scene-3d` / `scene-3d-specialist` | **Three.js+three-vrm** / **Babylon.js** | 3D 기본 장면 / 명시 선택 전문 capture pass(Three 실패 자동 폴백 금지) |
 
 ### 명시 선택 `provider` 및 `lab` 경계
