@@ -129,8 +129,12 @@ describe("간편·정밀 화면의 가구 세트", () => {
     place.mockReturnValueOnce(delayed.promise).mockResolvedValueOnce(false);
     fireEvent.click(apply);
     fireEvent.click(summary);
-    await waitFor(() => expect(place.mock.calls[0][2].aborted).toBe(true));
+    expect(place.mock.calls[0][2].aborted).toBe(true);
+    expect(document.activeElement).toBe(summary);
+    // 네이티브 toggle이 전달되기 전에 다시 열거나 이전 응답이 도착해도 장면은 그대로다.
     fireEvent.click(summary);
+    place.mock.calls[0][3]?.();
+    expect(refresh).not.toHaveBeenCalled();
     await waitFor(() => expect(apply.disabled).toBe(false));
     fireEvent.click(apply);
     await screen.findByText(/배치하지 못했습니다/);

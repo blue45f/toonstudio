@@ -60,7 +60,12 @@ export function StudioStageRoomDisclosure({ roomPlacement, busy, onOpen, onClose
         setMode(previous => previous === "unused" ? "unused" : "folded");
       }
     }}>
-    <summary ref={summary} className={"flex min-h-11 min-w-11 cursor-pointer flex-wrap items-center justify-between gap-1 rounded-xl px-3 py-2 text-xs font-semibold text-fg [word-break:keep-all] " + STUDIO_FOCUS_RING}>
+    <summary ref={summary} onClick={event => {
+      // 닫힘 알림보다 비동기 배치가 먼저 끝날 수 있어, 누른 시점에 바로 중단한다.
+      if (!expanded || event.defaultPrevented || !event.currentTarget.closest("details")?.open) return;
+      event.preventDefault();
+      collapse(false);
+    }} className={"flex min-h-11 min-w-11 cursor-pointer flex-wrap items-center justify-between gap-1 rounded-xl px-3 py-2 text-xs font-semibold text-fg [word-break:keep-all] " + STUDIO_FOCUS_RING}>
       <span>{simple ? bt("가구 세트 추가", "Add furniture sets") : bt("장면별 소품 배치", "Arrange props by scene")}</span>
       <span className="flex min-w-0 items-center gap-1 text-fg-2">
         {bt("교실·카페·거실", "Classroom, café, living room")}
