@@ -2,8 +2,6 @@ import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { Box3, BoxGeometry, Group, Matrix4, Mesh, OrthographicCamera, PerspectiveCamera, Raycaster, Scene, Vector3, type Object3D } from "three";
-import { MeshoptDecoder } from "three/examples/jsm/libs/meshopt_decoder.module.js";
-import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { describe, expect, it, vi } from "vitest";
 
 import { POTTERY_WHEEL } from "../contracts/studio-bg3d-attributed-props";
@@ -25,7 +23,7 @@ import { bundledStageRecord } from "./studio-stage-bundled-records";
 import { findStudioStageActorCatalogEntry } from "./studio-stage-actor-catalog";
 import { findStageCatalogProp } from "./studio-stage-prop-search";
 import { importStageActors } from "./studio-stage-actor-spawner";
-import { reopenStageActors } from "./studio-stage-actor.test-fixture";
+import { loadStageMesh, reopenStageActors } from "./studio-stage-actor.test-fixture";
 import { STUDIO_STAGE_MESHY_PROP_PACK } from "./studio-stage-mcp-prop-catalog";
 import { isStageWearableProp, stageTabletop, tabletopChoices } from "./studio-stage-tabletop";
 import { tableFrame, tabletopBounds } from "./studio-stage-tabletop-frame";
@@ -62,18 +60,8 @@ function plan(h: StageTabletopHost, id = cup) {
   return { ...result, position: new Vector3(...result.spec.positionOffset) };
 }
 
-// 실제 정점·면과 변환을 읽고 이미지 참조만 테스트 메모리에서 지운다.
 async function readModel(url: string) {
-  const bytes = readFileSync(join(publicDir, url));
-  const length = bytes.readUInt32LE(12);
-  const data = JSON.parse(bytes.toString("utf8", 20, 20 + length)) as { materials?: unknown[] };
-  data.materials = data.materials?.map(() => ({}));
-  const encoded = JSON.stringify(data);
-  expect(Buffer.byteLength(encoded)).toBeLessThanOrEqual(length);
-  bytes.fill(32, 20, 20 + length);
-  bytes.write(encoded, 20);
-  const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
-  return (await loader.parseAsync(Uint8Array.from(bytes).buffer, "")).scene;
+  return (await loadStageMesh(url)).root;
 }
 
 const classroomDesk = findStudioStageActorCatalogEntry("stage-prop-school-desk");
@@ -397,6 +385,49 @@ describe("상판과 소품 함께 선택", () => {
     if (!anchor) throw new Error("가구를 선택하지 못했습니다.");
     return { h, desk, table, mug, drink, move, anchor, plan: () => planTabletopSelection(h, anchor) };
   }
+
+  it("학교 책상과 닿은 티 세트 하나만 묶음에서 골라내고 분재를 올릴 자리를 다시 검사한다", async () => {
+    const table = await readModel(catalogDesks[0].assetUrl);
+    const h = { ...hostFor(classroomHash, table), setSelectedIds: vi.fn() };
+    const [desk] = h.customModels;
+    desk.rotation[1] = table.rotation.y = Math.PI / 4;
+    const anchor = selectedTabletopSupport(h);
+    if (!anchor) throw new Error("학교 책상 선택이 필요합니다.");
+    const empty = plan(h, bonsai);
+    const tea = plan(h, teaSet);
+    const { entry } = tea.spec;
+    const source = await readModel(entry.assetUrl);
+    const items = [0, 3, 6].map(dx => placeStudioBg3dImportedModel(createBgCustomModelInstance(entry.id, 0),
+      { root: source, joints: [], normalizationScale: 1 }, "free", {
+        classification: "prop", position: [tea.position.x + dx, tea.position.y, tea.position.z], rotationYRadians: desk.rotation[1],
+      }));
+    h.customModels.push(...items);
+    const hash = "sha256:" + entry.sha256;
+    h.attachmentByStorageModelIdRef.current.set(entry.id, { hash });
+    const batch = createStudioBg3dThreeStaticInstanceBatch(source, items, hash);
+    if (!batch.ok) throw new Error(batch.code);
+    const parent = new Scene().add(batch.root);
+    const unregister = registerStudioStageFramingBatch(h.primitiveObjectsRef, batch, items);
+    try {
+      expect(batch.batchedDrawCalls).toBe(1);
+      const next = plan(h, bonsai);
+      expect(next.position.distanceTo(empty.position)).toBeGreaterThan(0.1);
+      expect(plan(h, bonsai).key).toEqual(next.key);
+      expect(planTabletopSelection(h, anchor)).toEqual(new Set([desk.id, items[0].id]));
+      expect(h.primitiveObjectsRef.current.size).toBe(1);
+      const y = items[0].position[1];
+      items[0].position[1] = y + 0.25;
+      expect(planStageTabletop(h, bonsai)).toBe("unavailable");
+      items[0].position[1] = y;
+      expect(plan(h, bonsai).key).toEqual(next.key);
+      parent.remove(batch.root);
+      expect(planStageTabletop(h, bonsai)).toBe("unavailable");
+      expect(planTabletopSelection(h, anchor)).toBe("unavailable");
+    } finally {
+      unregister();
+      batch.dispose();
+    }
+  });
 
   it("모바일 책상의 공방 소품과 아이스 커피를 함께 선택하고 재개방 후에도 같은 받침에 맞춘다", () => {
     const asset = STUDIO_BG3D_REVIEWED_PROPS_MOBILE.find(item => item.fileName === "study-desk-mobile.glb");

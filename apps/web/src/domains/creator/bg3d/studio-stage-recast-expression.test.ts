@@ -25,6 +25,8 @@ import { adaptStudioBg3dRuntimeToDocument, hydrateStudioBg3dDocumentToRuntime } 
 import { stageImportScene } from "./studio-bg3d-selected-model-replacement";
 import { STUDIO_STAGE_VRM_CHARACTER_CATALOG, type StudioStageActorCatalogEntry } from "./studio-stage-actor-catalog";
 import { loadStageMesh } from "./studio-stage-actor.test-fixture";
+import { measureStageBackrestSeat, planStageBackrestSeat, stageBackrestSupportsBody } from "./studio-stage-backrest-seat";
+import { stageCafeSeatStatus } from "./studio-stage-cafe-seating";
 import { resolveStageFaceSupport } from "./studio-stage-character-controls";
 import { stageFaceMeasurements } from "./studio-stage-face-measurements";
 import { prepareStageFaceOffsets } from "./studio-stage-face-offsets";
@@ -147,6 +149,7 @@ function changeAndReopen(source: Asset, to: Asset, guest?: Asset) {
   expect(budget().customModels).toEqual(guest ? [guest.model] : []);
   const next = plan();
   if (!next) throw new Error("배역을 바꾸지 못했습니다.");
+  if (guest?.classification === "prop") expect(next.customModels[1]).toEqual(guest.model);
   const refs: StudioBg3dHistoryCommandRefs = {
     historyRef: { current: [] }, historyIndexRef: { current: -1 }, historyCommandTimelineRef: { current: null },
   };
@@ -185,7 +188,7 @@ it("하이파이브의 첫 배역만 바꾸고 다른 배역의 고유한 놀람
   expect(other.pose?.joints.length).toBeGreaterThan(15);
 });
 
-function seat(actor: Model, root: Object3D) {
+function posedFrame(actor: Model, root: Object3D) {
   const copy = clone(root);
   createStudioBg3dThreePoseController(copy).applyFromRestPose(actor.pose);
   createStudioBg3dThreeMorphController(copy).applyFromRestWeights(actor.morph);
@@ -194,10 +197,50 @@ function seat(actor: Model, root: Object3D) {
   frame.rotation.set(...actor.rotation);
   frame.scale.set(...actor.scale);
   frame.updateMatrixWorld(true);
-  const support = measureStageSeatSupport(frame);
+  return frame;
+}
+
+function seat(actor: Model, root: Object3D) {
+  const support = measureStageSeatSupport(posedFrame(actor, root));
   if (!support) throw new Error("좌판을 찾을 수 없습니다.");
   return support;
 }
+
+it.each(["original-3d-chair", "refined-v8-chair"] as const)("%s의 네 발을 고정한 채 배역을 바꾸고 다시 연다", async id => {
+  const [source, to] = await Promise.all([
+    load(webtoonStageModel("taeoh", "mobile"), "chair-seated"), load(webtoonStageModel("eunha", "desktop")),
+  ]);
+  const before = seat(source.model, source.root);
+  const spec = planStageBackrestSeat(posedFrame(source.model, source.root), before, id);
+  if (!spec) throw new Error("처음 앉은 인물에게 맞는 등받이 의자가 없습니다.");
+  const chair = await load(spec.entry);
+  chair.model = placeStudioBg3dImportedModel(chair.model, chair.cached, spec.entry.mount, {
+    classification: "prop", heightMeters: spec.surfaceHeightMeters,
+    position: spec.positionOffset, rotationYRadians: spec.rotationYRadians,
+  });
+  const { position, rotation, scale } = chair.model;
+  const [cast, saved] = changeAndReopen(source, to, chair);
+  expect(saved).toMatchObject({ position, scale });
+  saved.rotation.forEach((angle, i) => expect(angle).toBeCloseTo(rotation[i], 12));
+  const fixed = measureStageBackrestSeat(posedFrame(saved, chair.root), id);
+  const body = posedFrame(cast, to.root);
+  const after = measureStageSeatSupport(body);
+  if (!fixed || !after) throw new Error("교체한 원고에 실제 좌판과 인물 접점이 없습니다.");
+  expect(after.floorY).toBeCloseTo(before.floorY, 7);
+  expect(after.rotationY).toBeCloseTo(fixed.rotationYRadians, 7);
+  expect(stageCafeSeatStatus(after, fixed)).toBe("present");
+  expect(stageBackrestSupportsBody(body, after, fixed)).toBe(true);
+  expect([source.root.parent, to.root.parent, chair.root.parent]).toEqual([null, null, null]);
+
+  const locked = { ...chair, model: { ...chair.model, locked: true } };
+  expect(setup(source, to, locked).plan).toThrow(/배역/u);
+  const [x, y, z] = position;
+  const adjacent: Model = { ...locked.model, position: [x + 1.3, y, z] };
+  const nearby = setup(source, to, { ...locked, model: adjacent }).plan();
+  const alone = setup(source, to).plan();
+  if (!nearby || !alone) throw new Error("옆자리 의자가 배역 교체를 막았습니다.");
+  expect(nearby.customModels).toEqual([alone.customModels[0], adjacent]);
+});
 
 it("수동 표정의 적용 여부와 강도를 유지하고 착석 뒤 배역을 다시 바꿔도 같은 의자에 앉는다", async () => {
   const [source, a, to, chair] = await Promise.all([

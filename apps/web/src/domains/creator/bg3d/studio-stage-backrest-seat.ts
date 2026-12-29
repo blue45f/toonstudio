@@ -63,7 +63,18 @@ export function measureStageBackrestSeat(group: Object3D, catalogId: StageBackre
   const hit = ray.intersectObjects(frame.meshes, false)[0];
   if (!hit || Math.abs(hit.point.y - contact.y) > 0.002) return null;
   const position = contact.setY(contact.y - frame.scale.y * chair.top).toArray();
-  return chairGeometry(chair, position, frame.yaw, frame.scale.y);
+  return { kind: catalogId, ...chairGeometry(chair, position, frame.yaw, frame.scale.y) };
+}
+
+export type StageBackrestFixture = NonNullable<ReturnType<typeof measureStageBackrestSeat>>;
+
+/** 좌판을 처음 맞춘 뒤 의상이나 자세가 달라질 수 있다. 실제 의자의 방향과 높이로 다시 검사한다. */
+export function stageBackrestSupportsBody(body: Object3D, seat: StageSeatSupport, fixture: StageBackrestFixture) {
+  const chair = chairs[fixture.kind];
+  const [x, y, z] = fixture.position;
+  return clearsChair(stageContactFootprint(body)?.root ?? body, {
+    ...seat, center: [x, y + fixture.heightMeters, z], rotationY: fixture.rotationYRadians,
+  }, chair, fixture.heightMeters / chair.top);
 }
 
 /** 이 포즈에서만 몸과 의상 정점을 좌판 좌표로 옮겨 본다. 인물과 뼈대는 움직이지 않는다. */

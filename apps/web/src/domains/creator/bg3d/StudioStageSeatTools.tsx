@@ -4,19 +4,20 @@ import { Armchair } from "lucide-react";
 import { useLayoutEffect, useRef, useState, type ReactElement } from "react";
 
 import { STUDIO_FOCUS_RING } from "../studio-panel-ui";
-import { stageActorTransformCurrent, stageBodySeat, stageModelTransformCurrent } from "./studio-stage-floor-contact";
+import { readStageSeatRooms, stageActorTransformCurrent, stageBodySeat, stageModelTransformCurrent } from "./studio-stage-floor-contact";
+import { captureStudioBg3dPlacementRequest } from "./studio-bg3d-placement-request";
 import { stageSubjectObject } from "./studio-bg3d-camera-composition";
 import { chooseStageAssetProfile } from "./studio-stage-asset-profile";
 import { planStageBackrestSeat, type StageBackrestChairId } from "./studio-stage-backrest-seat";
 import { planStageCafeSeating, stageCafeSeatStatus } from "./studio-stage-cafe-seating";
 import { canSelectStudioStageCatalogEntry } from "./studio-stage-catalog-review";
-import { resolveStageCast, stageDialoguePlacementIssue, type StageDialogueActor, type StudioStageModel } from "./studio-stage-dialogue-pair";
+import { resolveStageCast, stageDialoguePlacementIssue, type StageDialogueActor } from "./studio-stage-dialogue-pair";
 import { stageContactFootprint } from "./studio-stage-model-contact";
 import { findStageCatalogProp } from "./studio-stage-prop-search";
 import { readStageSeatClearance } from "./studio-stage-seat-clearance";
 import { stageFixtureRadius, type StageCafeFixture } from "./studio-stage-seat-fixtures";
 import { findStageContactSkin, type StageSeatSupport } from "./studio-stage-seat-support";
-import { isStageSupportModel, stageSupportRooms } from "./studio-stage-support-surface";
+import { stageSupportRooms } from "./studio-stage-support-surface";
 import { stagePropIllustration } from "./StudioScenePropIllustration";
 import { WORKSHOP_SEAT } from "./studio-stage-workshop";
 import { WEBTOON_STAGE_FOLDER } from "./studio-stage-illustrated-models";
@@ -32,19 +33,6 @@ type Selection = { h: StudioBg3dSceneAssistantHost; targets: readonly StageDialo
 type Decision = ReturnType<typeof planStageCafeSeating> | { reason: "fit"; models?: never };
 export type AddStageFurniture = (label: string, models: readonly StageSpawnSpec[], isCurrent: () => boolean) => void;
 
-/** 화면에 남은 옛 방과 원고의 새 위치가 다르면 단차를 아직 판단할 수 없다. */
-function supportRooms(h: Selection["h"], models: readonly StudioStageModel[]) {
-  const floors = models.filter(model => model.visible !== false && h.effectivelyVisibleLayerIds?.has(model.id) !== false
-    && isStageSupportModel(h, model));
-  const rooms = stageSupportRooms({
-    customModels: floors, primitiveObjectsRef: h.primitiveObjectsRef,
-    attachmentByStorageModelIdRef: h.attachmentByStorageModelIdRef, effectivelyVisibleLayerIds: h.effectivelyVisibleLayerIds,
-  });
-  if (rooms.length !== floors.length || rooms.some(({ id, root }, index) => h.readyCloneIds?.has(id) === false
-    || h.failedCloneIds?.has(id) || !stageModelTransformCurrent(floors[index], root))) return null;
-  return rooms;
-}
-
 function overlapsFixture(fixture: StageCafeFixture, [x, floor, z]: StageSeatSupport["center"], height: number, radius: number) {
   const [fx, fy, fz] = fixture.position;
   return Math.min(floor + height, fy + fixture.heightMeters) - Math.max(floor, fy) > 0.01
@@ -55,7 +43,10 @@ function overlapsFixture(fixture: StageCafeFixture, [x, floor, z]: StageSeatSupp
 function readSelection({ h, targets }: Selection, piece: Piece): { key: string; result: Decision } | null {
   if (!h.open || h.frozenCut || h.isTransforming || h.physicsInteractionLocked || h.isRestoringScene
     || h.isCapturing || h.captureInFlightRef?.current || h.isBatchRenderingShots || h.sharedStageUpdateBlockedReason
-    || h.placementActive || h.immersiveSceneActive) return null;
+    || h.placementActive || h.placementSessionRef?.current.phase === "preview" || h.immersiveSceneActive) return null;
+  const selected = h.selectedIdsRef?.current ?? h.selectedIds;
+  if (selected && h.selectedIds && (selected.size !== h.selectedIds.size
+    || [...selected].some(id => !h.selectedIds?.has(id)))) return null;
   const models = h.getCustomModels?.() ?? h.physicsRuntimeSourceRef?.current?.customModels ?? h.customModels ?? [];
   const backrest = piece === "original-3d-chair" || piece === "refined-v8-chair";
   if (backrest) {
@@ -79,12 +70,13 @@ function readSelection({ h, targets }: Selection, piece: Piece): { key: string; 
   const clearance = readStageSeatClearance(h, models);
   if (!clearance) return null;
   const { existing, blocksPlacement } = clearance;
-  const key = JSON.stringify([h.sharedStageSessionScopeKey, h.operation, h.cutWorkId, h.cutDocumentKey, clearance.key, actors, seats, existing],
+  const key = JSON.stringify([h.sharedStageSessionScopeKey, h.operation, h.cutWorkId, h.cutDocumentKey, clearance.key,
+    [...(selected ?? [])].sort(), h.effectiveSelectedSharedCharacterElementId, actors, seats, existing],
     (_, value: unknown) => typeof value === "number" ? Math.round(value * 1000) : value);
   if (backrest) {
     const actor = targets[0], body = stageSubjectObject(h, actor), seat = seats[0];
     if (!seat) return { key, result: { reason: "pose" } } as const;
-    const rooms = supportRooms(h, models);
+    const rooms = readStageSeatRooms(h, models);
     if (!body || !rooms) return null;
     const spec = planStageBackrestSeat(body, seat, piece, rooms);
     if (!spec) {
@@ -166,7 +158,10 @@ export function StudioStageSeatTools({ h, pair, busy, onAdd }: Props) {
     const { result } = selection;
     if (result.models) {
       setNotice("");
+      // 파일을 받는 사이 다른 가구를 골랐거나 다른 배치를 취소했다면 이 요청도 끝낸다.
+      const sameRequest = captureStudioBg3dPlacementRequest(h);
       onAdd(label, result.models, () => {
+        if (!sameRequest()) return false;
         const next = current.current && readSelection(current.current, piece);
         return next?.key === selection.key && Boolean(next.result.models);
       });

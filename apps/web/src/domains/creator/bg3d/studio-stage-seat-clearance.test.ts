@@ -1,10 +1,11 @@
-import { BoxGeometry, Group, Mesh, Scene, type Object3D } from "three";
+import { BoxGeometry, Group, Matrix4, Mesh, Scene, type Object3D } from "three";
 import { describe, expect, it } from "vitest";
 
 import { measureStudioBg3dModelBounds } from "./studio-bg3d-model-bounds";
 import { createStudioBg3dThreeStaticInstanceBatch } from "./studio-bg3d-three-instancing";
-import { registerStudioStageFramingBatch } from "./studio-stage-instanced-framing";
+import { readStageInstanceBounds, registerStudioStageFramingBatch } from "./studio-stage-instanced-framing";
 import { loadStageMesh } from "./studio-stage-actor.test-fixture";
+import { measureStageBackrestSeat } from "./studio-stage-backrest-seat";
 import { planStageCafeSeating } from "./studio-stage-cafe-seating";
 import type { StudioStageModel } from "./studio-stage-dialogue-pair";
 import { findStageCatalogProp } from "./studio-stage-prop-search";
@@ -72,6 +73,53 @@ describe("앉은 인물에 추가할 의자와 찻상의 빈자리", () => {
       }
       parent.remove(result.root);
       expect(read()).toBeNull();
+    } finally {
+      unregister();
+      result.dispose();
+    }
+  });
+
+  it.each(["original-3d-chair", "refined-v8-chair"] as const)("%s 묶음의 월드 행렬과 실제 좌판을 개별 의자와 대조한다", async id => {
+    const entry = catalog(id);
+    const { root } = await loadStageMesh(entry.assetUrl);
+    root.position.set(0.1, -0.14, 0.06);
+    root.scale.setScalar(0.5);
+    const models = [1, 2, 3].map(x => ({
+      id: "chair-" + x, modelId: id, position: [x, 0.45, -2 * x],
+      rotation: [0, x * 0.39, 0], scale: [2.1, 2.1, 2.1],
+    } as const));
+    const result = createStudioBg3dThreeStaticInstanceBatch(root, models, "sha256:" + entry.sha256);
+    if (!result.ok) throw new Error(result.code);
+    const owner = new Scene().add(result.root);
+    const unregister = registerStudioStageFramingBatch(owner, result, models);
+    try {
+      for (const [i, model] of models.entries()) {
+        const surface = readStageInstanceBounds(owner, model)?.contactSurface();
+        if (!surface) throw new Error("묶음의 의자가 없습니다.");
+        const original = new Group().add(root.clone());
+        original.position.fromArray(model.position);
+        original.rotation.set(...model.rotation);
+        original.scale.fromArray(model.scale);
+        original.updateMatrixWorld(true);
+        expect(surface.position.toArray()).toEqual(model.position);
+        expect(surface.rotation.y).toBe(model.rotation[1]);
+        expect(surface.scale.toArray()).toEqual(model.scale);
+        expect(surface.parent).toBeNull();
+        expect(surface.matrixWorld.elements).toEqual(original.matrixWorld.elements);
+        expect(surface.children).toHaveLength(result.meshes.length);
+        for (const [j, mesh] of result.meshes.entries()) {
+          const rendered = new Matrix4();
+          mesh.getMatrixAt(i, rendered);
+          rendered.premultiply(mesh.matrixWorld);
+          rendered.elements.forEach((value, k) => expect(surface.children[j].matrixWorld.elements[k]).toBeCloseTo(value, 9));
+        }
+        const seat = measureStageBackrestSeat(surface, id), reference = measureStageBackrestSeat(original, id);
+        if (!seat || !reference) throw new Error("좌판에 닿지 않습니다.");
+        seat.position.forEach((value, k) => expect(value).toBeCloseTo(reference.position[k], 5));
+        expect(seat.heightMeters).toBeCloseTo(reference.heightMeters, 5);
+        expect(seat.rotationYRadians).toBeCloseTo(reference.rotationYRadians, 5);
+      }
+      expect(root.parent).toBeNull();
     } finally {
       unregister();
       result.dispose();

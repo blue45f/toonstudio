@@ -3,10 +3,10 @@ import { Box3, Matrix4, Mesh, SkinnedMesh, Triangle, Vector3, type Object3D } fr
 import { stageSubjectObject } from "./studio-bg3d-camera-composition";
 import type { StageSpawnSpec } from "./studio-stage-actor-spawner";
 import { resolveStageCameraSubjects } from "./studio-stage-dialogue-pair";
+import { readStageInstanceBounds } from "./studio-stage-instanced-framing";
 import { stageSelectionIssue } from "./studio-stage-selection";
 import { createStageModelResolver } from "./studio-stage-model-identity";
 import { tableFrame, tabletopView } from "./studio-stage-tabletop-frame";
-import { readStudioStageFramingBatchBounds } from "./studio-stage-instanced-framing";
 import { findTabletopSpot, stageTabletop, tabletopChoices, type StageTabletop, type TabletopObstacle } from "./studio-stage-tabletop";
 import type { StudioUnifiedStageHostLike } from "./studio-unified-stage-inspector-types";
 
@@ -62,6 +62,12 @@ function occupiedAreas(h: StageTabletopHost, target: Object3D, surface: StageTab
   const [w, d] = typeof outline === "number" ? [outline, outline] : outline;
   const space = new Box3(new Vector3(cx - w, 0.001, cz - d), new Vector3(cx + w, height, cz + d));
   const occupied: TabletopObstacle[] = [];
+  const instances: unknown[] = [];
+  const include = (part: Box3, environment = false) => {
+    if (!part.intersectsBox(space)) return;
+    occupied.push([part.min.x, part.max.x, part.min.z, part.max.z]);
+    if (!environment) view?.include(part);
+  };
   const matrix = new Matrix4(), box = new Box3();
   const identify = createStageModelResolver(h);
   const targetEntityId = typeof target.userData?.studioBg3dEntityId === "string"
@@ -86,24 +92,22 @@ function occupiedAreas(h: StageTabletopHost, target: Object3D, surface: StageTab
       if (!box.intersectsBox(space)) continue;
       const { min, max } = box;
       if (environment && max.x - min.x > 2 * w && max.z - min.z > 2 * d && !touchesSurface(node, matrix, space)) continue;
-      occupied.push([min.x, max.x, min.z, max.z]);
-      if (!environment) view?.include(box);
+      include(box, environment);
     }
   };
   for (const model of sceneModels(h)) {
     if (model.visible === false || h.effectivelyVisibleLayerIds?.has(model.id) === false) continue;
     const object = h.primitiveObjectsRef?.current.get(model.id);
-    if (h.readyCloneIds?.has(model.id) === false) return null;
-    const environment = identify(model).kind === "environment";
-    if (!object) {
-      // 개별 복제본이 없는 반복 소품도 실제 렌더 경계를 상판 좌표로 옮겨 장애물에 포함한다.
-      if (environment) return null;
-      const bounds = readStudioStageFramingBatchBounds(h.primitiveObjectsRef, model, project);
-      if (!bounds || ![...bounds.min, ...bounds.max].every(Number.isFinite)) return null;
-      box.set(new Vector3(...bounds.min), new Vector3(...bounds.max));
-      if (box.isEmpty()) return null;
-      if (box.intersectsBox(space)) occupied.push([box.min.x, box.max.x, box.min.z, box.max.z]);
-    } else if (object !== target) visit(object, environment);
+    if (h.readyCloneIds?.has(model.id) === false || h.failedCloneIds?.has(model.id)) return null;
+    if (object === target) continue;
+    const { kind } = identify(model);
+    if (object) visit(object, kind === "environment");
+    else {
+      if (kind !== "prop" || (h.selectedIdsRef?.current ?? h.selectedIds)?.has(model.id)) return null;
+      const instance = readStageInstanceBounds(h.primitiveObjectsRef, model, project, include);
+      if (!instance) return null;
+      instances.push([model.id, model.modelId, model.position, model.rotation, model.scale, instance.batchId, instance.bounds]);
+    }
   }
   for (const primitive of h.primitives ?? []) {
     if (h.effectivelyVisibleLayerIds?.has(primitive.id) === false) continue;
@@ -115,7 +119,7 @@ function occupiedAreas(h: StageTabletopHost, target: Object3D, surface: StageTab
     if (!object) return null;
     visit(object);
   }
-  return occupied;
+  return { occupied, instances };
 }
 
 export function planStageTabletop(h: StageTabletopHost, propId: string) {
@@ -138,9 +142,9 @@ export function planStageTabletop(h: StageTabletopHost, propId: string) {
   const depth = item.size[2] * unit / scale.z;
   const toWorld = project.clone().invert();
   const view = tabletopView(h.captureRef?.current?.camera, toWorld, width, height, depth);
-  const occupied = occupiedAreas(h, root, surface, project, height, view);
-  if (!occupied) return "unavailable";
-  const spot = findTabletopSpot(surface, width, depth, occupied, view?.separation);
+  const areas = occupiedAreas(h, root, surface, project, height, view);
+  if (!areas) return "unavailable";
+  const spot = findTabletopSpot(surface, width, depth, areas.occupied, view?.separation);
   if (!spot) return "full";
   const positionOffset = new Vector3(spot.x, 0, spot.z).applyMatrix4(toWorld).toArray();
   const spec: StageSpawnSpec = {
@@ -149,6 +153,6 @@ export function planStageTabletop(h: StageTabletopHost, propId: string) {
     rotationYRadians: yaw,
   };
   const key = JSON.stringify([model.id, model.modelId, contentHash, model.parentId, model.position, model.rotation,
-    model.scale, root.matrixWorld.elements, propId, positionOffset, unit]);
+    model.scale, root.matrixWorld.elements, propId, positionOffset, unit, areas.instances]);
   return { key, spec };
 }

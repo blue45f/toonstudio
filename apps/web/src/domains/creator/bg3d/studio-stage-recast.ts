@@ -9,6 +9,7 @@ import {
 import { tryAdaptStudioBg3dRuntimeToDocument } from "./studio-bg3d-scene-runtime";
 import { rejectStageRecast, type StudioStageImportReplacement } from "./studio-bg3d-selected-model-replacement";
 import { collectStudioBg3dEffectivelyVisibleEntityIds, readStudioBg3dHiddenTagSet } from "./studio-bg3d-hierarchy";
+import { stageBackrestSeatId } from "./studio-stage-backrest-seat";
 import { stageModelContentKey } from "./studio-stage-dialogue-pair";
 import { matchPreviousDrawing, type DrawingHistoryHost } from "./studio-stage-drawing-history";
 import { planStagePoseWithProps } from "./studio-stage-hand-prop";
@@ -73,9 +74,9 @@ export function planStageRecast(
   );
   if (!visible.has(instanceId) || props.some(item => !visible.has(item.id))) rejectStageRecast();
   const partner = cast.highFivePartner;
-  const stools = names.drawing || partner ? [] : before.customModels.flatMap(model => {
+  const seats = names.drawing || partner ? [] : before.customModels.flatMap(model => {
     const hash = attachments.get(model.modelId)?.hash;
-    const kind = stageCafeFixtureKind(hash);
+    const kind = stageCafeFixtureKind(hash) ?? stageBackrestSeatId(hash);
     return hash && kind && kind !== "linden-tea" && visible.has(model.id)
       ? [{ model, kind, root: rootOf(model.modelId, hash, false) }] : [];
   });
@@ -111,7 +112,7 @@ export function planStageRecast(
       ? dressStageDrawing(original, incoming, from, to, names.drawing, cast.targetHash, label)
       : recastStageActor(restoreStageSeatPose(body, from), incoming, from, to,
         names.before.labelKo, label);
-    const next = names.drawing ? castModel : castModel && fitStageRecastSeat(body, castModel, from, to, stools);
+    const next = names.drawing ? castModel : castModel && fitStageRecastSeat(body, castModel, from, to, seats);
     if (!next) return null;
     return {
       customModels: models.map(model => model === original ? withFace(next) : model),

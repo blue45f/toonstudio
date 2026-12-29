@@ -78,6 +78,33 @@ it("한 명의 현재 포즈에 맞춰 두 의자를 각각 놓고, 다운로드
   expect(current()).toBe(false);
 });
 
+it("의자를 기다리다 선택을 바꾸거나 다른 미리보기를 열고 취소하면 처음 요청을 버린다", async () => {
+  const { h, model } = await seatedScene();
+  const add = vi.fn<AddStageFurniture>();
+  const selectedIds = new Set([model.id]);
+  const selectedIdsRef = { current: new Set(selectedIds) };
+  const placementTokenSequenceRef = { current: 0 };
+  const host = { ...h, selectedIds, selectedIdsRef, placementTokenSequenceRef };
+  const { rerender } = render(<Controls h={host} onAdd={add} />);
+  fireEvent.click(screen.getByText("앉은 인물에 가구 맞추기"));
+  const button = screen.getByRole("button", { name: "표준 의자 맞추기" });
+  fireEvent.click(button);
+  const current = add.mock.calls[0][2];
+  expect(current()).toBe(true);
+  selectedIdsRef.current.clear();
+  expect(current()).toBe(false);
+  fireEvent.click(button);
+  expect(add).toHaveBeenCalledOnce();
+  selectedIds.clear();
+  rerender(<Controls h={host} onAdd={add} />);
+  expect(current()).toBe(false);
+  fireEvent.click(button);
+  const latest = add.mock.calls[1][2];
+  expect(latest()).toBe(true);
+  placementTokenSequenceRef.current++;
+  expect(latest()).toBe(false);
+});
+
 it("옷차림에 맞지 않는 등받이는 안내하고 같은 인물에게 맞는 의자는 놓을 수 있다", async () => {
   const { h } = await seatedScene("seoyun");
   useI18n.getState().setLang("en");

@@ -127,6 +127,8 @@ export interface StudioBg3dSceneAssistantHost extends StudioBg3dAssistantReadine
   readonly ltExportAspectRatio?: number | null;
   readonly targetCut?: import("./studio-bg3d-target-cut").StudioBg3dTargetCut | undefined;
   readonly updateLtExportAspectRatio?: (aspectRatio: number | null) => void;
+  readonly placementSessionRef?: StudioStageSpawnerHostLike["placementSessionRef"];
+  readonly placementTokenSequenceRef?: StudioStageSpawnerHostLike["placementTokenSequenceRef"];
   readonly placementActive?: boolean;
   readonly placementSession?: { readonly phase?: string };
   readonly isCapturing?: boolean;

@@ -1,4 +1,4 @@
-import { Box3, Matrix4, Scene, type Object3D } from "three";
+import { Box3, Group, Matrix4, Mesh, Scene, type Object3D } from "three";
 
 import type { StudioBg3dCameraFramingBounds } from "./studio-bg3d-camera-framing";
 import type { StudioBg3dThreeInstancePlacement, StudioBg3dThreeInstancingSuccess } from "./studio-bg3d-three-instancing";
@@ -40,6 +40,39 @@ export function readStudioStageFramingBatchBounds(
   model: StudioStageModel,
   project?: Matrix4,
 ): StudioBg3dCameraFramingBounds | null {
+  const box = readStageInstanceBounds(owner, model, project)?.bounds;
+  return box ? { min: [box.min.x, box.min.y, box.min.z], max: [box.max.x, box.max.y, box.max.z] } : null;
+}
+
+// 상판 접점의 정점과 면을 검사할 때만 쓴다. 렌더 트리에 붙이거나 원본 버퍼·재질을 복제하지 않는다.
+function contactSurface(batch: StudioBg3dThreeInstancingSuccess, index: number, model: StudioStageModel) {
+  const group = new Group();
+  if (model.position) group.position.fromArray(model.position);
+  if (model.rotation) group.rotation.set(...model.rotation);
+  if (model.scale) group.scale.fromArray(model.scale);
+  group.updateMatrix();
+  group.matrixAutoUpdate = false;
+  group.matrix.premultiply(batch.root.matrixWorld);
+  const inverse = group.matrix.clone().invert();
+  for (const source of batch.meshes) {
+    if (source.parent !== batch.root || !source.visible || index >= source.count) continue;
+    const mesh = new Mesh(source.geometry, source.material);
+    mesh.matrixAutoUpdate = false;
+    source.getMatrixAt(index, mesh.matrix);
+    mesh.matrix.premultiply(source.matrixWorld).premultiply(inverse);
+    group.add(mesh);
+  }
+  group.updateMatrixWorld(true);
+  return group;
+}
+
+/** 장면에 붙은 한 개체만 측정한다. 상판에서는 부품 사이의 빈칸까지 막지 않도록 각 경계도 읽는다. */
+export function readStageInstanceBounds(
+  owner: object | undefined,
+  model: StudioStageModel,
+  project?: Matrix4,
+  visitPart?: (box: Box3) => void,
+) {
   if (!owner || model.visible === false || model.parentId) return null;
   const key = placementKey(model);
   for (const { batch, index, placementKey: registeredKey } of registrations.get(owner)?.get(model.id) ?? []) {
@@ -57,6 +90,11 @@ export function readStudioStageFramingBatchBounds(
     const instance = new Matrix4();
     const world = new Matrix4();
     const partWorld = new Matrix4();
+    const include = (box: Box3, matrix: Matrix4) => {
+      local.copy(box).applyMatrix4(matrix);
+      bounds.union(local);
+      visitPart?.(local);
+    };
     for (const mesh of batch.meshes) {
       if (mesh.parent !== batch.root || !mesh.visible || index >= mesh.count) continue;
       if (!mesh.geometry.boundingBox) mesh.geometry.computeBoundingBox();
@@ -67,12 +105,13 @@ export function readStudioStageFramingBatchBounds(
       const parts = batch.partBounds.get(mesh);
       if (parts) {
         for (const { box, matrix } of parts) {
-          bounds.union(local.copy(box).applyMatrix4(partWorld.multiplyMatrices(world, matrix)));
+          include(box, partWorld.multiplyMatrices(world, matrix));
         }
-      } else bounds.union(local.copy(mesh.geometry.boundingBox).applyMatrix4(world));
+      } else include(mesh.geometry.boundingBox, world);
     }
     if (bounds.isEmpty()) continue;
-    return { min: bounds.min.toArray() as [number, number, number], max: bounds.max.toArray() as [number, number, number] };
+    if (![...bounds.min, ...bounds.max].every(Number.isFinite)) return null;
+    return { bounds, batchId: batch.root.uuid, contactSurface: () => contactSurface(batch, index, model) };
   }
   return null;
 }

@@ -7,13 +7,18 @@ import {
   computeAutoFitScale, createBgCustomModelInstance, measureBg3dObjectSize, type BgCustomModelInstance,
 } from "../workspace/background-3d-model";
 import { collectStudioBg3dThreeJoints, createStudioBg3dThreePoseController } from "./studio-background-3d-rig";
+import { createHost } from "./studio-bg3d-assistant-test-host";
 import { STUDIO_BG3D_ENVIRONMENT_ASSETS } from "./studio-bg3d-environment-catalog";
 import { placeStudioBg3dImportedModel } from "./studio-bg3d-import-placement";
 import { measureStudioBg3dModelBounds } from "./studio-bg3d-model-bounds";
+import { DEFAULT_STUDIO_BG3D_SCENE_DOCUMENT as document } from "./studio-bg3d-scene-document";
+import { planStudioBg3dSelectionNudge } from "./studio-bg3d-selection-nudge";
 import { loadStageActor, loadStageMesh, reopenStageActors } from "./studio-stage-actor.test-fixture";
 import {
   measureStageBackrestSeat, planStageBackrestSeat, stageBackrestSeatId, type StageBackrestChairId,
 } from "./studio-stage-backrest-seat";
+import { stageFloorMovingIds, stageSeatOrigin, stageSeatedCompanion, stageSeatedTurnPosition } from "./studio-stage-floor-contact";
+import { readStageFloorContext, resolveStageFloorShift } from "./studio-stage-floor-frame";
 import { rememberStageModelFootprint } from "./studio-stage-model-contact";
 import { measureStageSeatSupport } from "./studio-stage-seat-support";
 import { stageSupportRooms, stageSupportYAt } from "./studio-stage-support-surface";
@@ -62,11 +67,19 @@ async function placed(actor: Awaited<ReturnType<typeof seated>>, id: StageBackre
     { ...normalize(root), joints: [] }, entry.mount, {
       classification: "prop", position: positionOffset, rotationYRadians, heightMeters: surfaceHeightMeters,
     });
-  const [, restored] = reopenStageActors([actor.model, model], [actor.entry, entry]);
+  const [person, restored] = reopenStageActors([actor.model, model], [actor.entry, entry]);
   const group = show(root, restored);
   const chair = measureStageBackrestSeat(group, id);
   if (!chair) throw new Error("다시 연 의자에 좌판이 없습니다.");
-  return { group, chair, spec };
+  const host = {
+    customModels: [person, restored], selectedIds: new Set([person.id]),
+    genericModelClassifications: new Map([[person.modelId, "character"], [restored.modelId, "prop"]]),
+    primitiveObjectsRef: { current: new Map([[person.id, actor.body], [restored.id, group]]) },
+    attachmentByStorageModelIdRef: { current: new Map([
+      [person.modelId, { hash: "sha256:" + actor.entry.sha256 }], [restored.modelId, { hash: "sha256:" + entry.sha256 }],
+    ]) },
+  };
+  return { group, chair, spec, host, person, restored };
 }
 
 const cases = [
@@ -119,9 +132,61 @@ it.each(ids)("%s 원고를 다시 열어도 실제 좌판·등받이 방향·네
   expect(measureStageBackrestSeat(group, id)).toBeNull();
 });
 
-it.each(ids)("%s 뒷다리 하나만 12cm 단차에 올라가도 원고에 추가하지 않는다", async id => {
+const shift = { kind: "plan", right: { x: 1, z: 0 }, toward: { x: 0, z: 1 }, across: 6, depth: 0 } as const;
+
+it.each(ids)("%s 복원 후 인물만 선택해도 의자와 함께 이동하고 몸만 돌리거나 잠긴 의자를 끌지 않는다", async id => {
   const actor = await seated("dojin", "mobile");
-  const { chair } = await placed(actor, id);
+  const { host, person, restored, group } = await placed(actor, id);
+  const { selectedIds, customModels, primitiveObjectsRef } = host;
+  const current = readStageFloorContext(createHost(host));
+  if (!current || current === "manual") throw new Error("복원한 인물의 위치를 읽지 못했습니다.");
+  const movement = resolveStageFloorShift(current, shift);
+  if (!movement || typeof movement === "string") throw new Error("인물과 의자의 이동 실패");
+  expect(movement.seatId).toBe(restored.id);
+  const live = { document, primitives: [], customModels };
+  expect(planStudioBg3dSelectionNudge(live, selectedIds, "turn", 1, primitiveObjectsRef.current, host)).toBeNull();
+  expect(stageSeatedTurnPosition(actor.body, person.position, -Math.PI / 12, { host })).toBeNull();
+  const locked = [person, { ...restored, locked: true }];
+  expect(stageFloorMovingIds(host, locked, selectedIds, movement, 1).size).toBe(0);
+  const targets = stageFloorMovingIds(host, customModels, selectedIds, movement, 1);
+  expect(targets).toEqual(new Set([person.id, restored.id]));
+  expect(selectedIds).toEqual(new Set([person.id]));
+  const next = planStudioBg3dSelectionNudge(live, targets, movement, 1, primitiveObjectsRef.current, host);
+  if (!next) throw new Error("이동할 모델 누락");
+  for (const [i, model] of next.customModels.entries()) {
+    expect(model.position[0]).toBeCloseTo(customModels[i].position[0] + 0.6, 6);
+    expect(model.rotation).toEqual(customModels[i].rotation);
+    expect(model.pose).toBe(customModels[i].pose);
+    primitiveObjectsRef.current.get(model.id)?.position.set(...model.position);
+  }
+  expect(stageSeatedCompanion(host, actor.body, next.customModels)).toMatchObject({ id: restored.id, fixture: { kind: id } });
+  group.position.x += 0.1;
+  expect(stageSeatedCompanion(host, actor.body, next.customModels)).toBe("blocked");
+});
+
+it("의자의 접점이 같아도 등받이 방향이 다르거나 옷이 등판에 걸리면 동행하지 않는다", async () => {
+  const actor = await seated("dojin", "mobile");
+  const { host, group, restored, person, chair } = await placed(actor, original);
+  const angle = Math.PI / 6;
+  const position = stageSeatOrigin(restored.position, chair.position, angle);
+  group.position.set(...position);
+  group.rotation.y += angle;
+  const rotated = { ...restored, position, rotation: [0, group.rotation.y, 0] as const };
+  expect(stageSeatedCompanion(host, actor.body, [person, rotated])).toBe("blocked");
+  group.position.set(...restored.position);
+  group.rotation.set(...restored.rotation);
+  const cloth = new Mesh(new BoxGeometry(0.04, 0.04, 0.04));
+  const { center: [x, y, z], rotationY } = actor.seat;
+  cloth.position.copy(actor.root.worldToLocal(new Vector3(x - Math.sin(rotationY) * 0.26, y + 0.14, z - Math.cos(rotationY) * 0.26)));
+  actor.root.add(cloth);
+  expect(stageSeatedCompanion(host, actor.body)).toBe("blocked");
+  cloth.visible = false;
+  expect(stageSeatedCompanion(host, actor.body)).toMatchObject({ id: restored.id });
+});
+
+it.each(ids)("%s 뒷다리 하나만 12cm 단차에 올라가도 첫 배치와 동행 이동을 막는다", async id => {
+  const actor = await seated("dojin", "mobile");
+  const { chair, restored, host } = await placed(actor, id);
   const asset = STUDIO_BG3D_ENVIRONMENT_ASSETS.find(item => item.fileName === "seoul_subway_platform.glb");
   if (!asset) throw new Error("발판 정보가 없습니다.");
   const [x, y, z] = chair.position;
@@ -139,6 +204,15 @@ it.each(ids)("%s 뒷다리 하나만 12cm 단차에 올라가도 원고에 추�
   const place = () => planStageBackrestSeat(actor.body, actor.seat, id, rooms());
   expect(place()).not.toBeNull();
   const [heel] = chair.feet;
+  const models = [...host.customModels, { id: "room", modelId: asset.id }];
+  host.primitiveObjectsRef.current.set("room", room);
+  const move = () => stageFloorMovingIds(host, models, host.selectedIds, { ...shift, seatId: restored.id }, 1);
+  expect(move()).toEqual(new Set([...host.selectedIds, restored.id]));
+  room.position.z += 0.1;
+  expect(move().size).toBe(0);
+  room.position.z = 0;
+  curb.position.set(x + heel.x + 0.6, y + 0.06, z + heel.z);
+  expect(move().size).toBe(0);
   curb.position.set(x + heel.x, y + 0.06, z + heel.z);
   const levels = rooms();
   expect(stageSupportYAt(levels, chair.position)).toBeCloseTo(y, 5);

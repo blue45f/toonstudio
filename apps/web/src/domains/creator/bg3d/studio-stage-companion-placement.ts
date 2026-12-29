@@ -10,7 +10,7 @@ import { STAGE_SEARCH_PROPS } from "./studio-stage-prop-search";
 import { findStageCompanion } from "./studio-stage-character-props";
 import { hasStagePlacement, resolveStageCameraSubjects, type StudioStageModel } from "./studio-stage-dialogue-pair";
 import { stageScreenRight, stageTowardCamera } from "./studio-stage-floor-axis";
-import { readStudioStageFramingBatchBounds } from "./studio-stage-instanced-framing";
+import { readStageInstanceBounds } from "./studio-stage-instanced-framing";
 import { stageActorTransformCurrent, stageBodySeat, stageFootHeight, stageModelTransformCurrent } from "./studio-stage-floor-contact";
 import { stageFloorPropBodyBounds } from "./studio-stage-floor-prop-clearance";
 import { readStageFloorSurface, readStageSoleOffsets, stageSurfaceRise } from "./studio-stage-floor-surface";
@@ -99,13 +99,12 @@ function readScene(h: Host) {
     if (!root && !people.has(model.id)) {
       // 반복된 일반 소품은 개별 복제본 없이도 실제 화면의 검증된 인스턴스 경계를 쓸 수 있다.
       // 방·바닥은 충돌 삼각형과 지지면이 필요하므로 경계 상자만으로 대신하지 않는다.
-      if (!model.modelId || isStageSupportModel(h, model) || identify(model).kind === "environment") return null;
-      const bounds = readStudioStageFramingBatchBounds(h.primitiveObjectsRef, model);
-      if (!bounds || ![...bounds.min, ...bounds.max].every(Number.isFinite)) return null;
-      const occupied = new Box3(new Vector3(...bounds.min), new Vector3(...bounds.max));
-      if (occupied.isEmpty()) return null;
-      batchedProps.push(occupied);
-      key.push([model.id, model.modelId, model.parentId, model.locked, model.position, model.rotation, model.scale, "batch", bounds]);
+      if (!model.modelId || selected?.has(model.id) || isStageSupportModel(h, model) || identify(model).kind !== "prop") return null;
+      const instance = readStageInstanceBounds(h.primitiveObjectsRef, model);
+      if (!instance) return null;
+      batchedProps.push(instance.bounds);
+      key.push([model.id, model.modelId, model.parentId, model.locked, model.position, model.rotation, model.scale,
+        instance.batchId, instance.bounds]);
       continue;
     }
     if (root && (!root.visible || (model.modelId && !model.parentId

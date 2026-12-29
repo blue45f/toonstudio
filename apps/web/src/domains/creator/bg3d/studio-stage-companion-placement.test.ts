@@ -119,6 +119,45 @@ describe("같은 바닥에 반려동물과 독립 소품 배치", () => {
     expect(call[7]?.()).toBe(false);
   });
 
+  it("같은 네온 벤치 세 개를 묶어 그려도 가까운 벤치만 피하고 다운로드 중 변화를 감지한다", async () => {
+    const h = scene(item("lead", "person", [0, 0, 0]));
+    const before = furniture(h).position;
+    const { entry } = floorProp("neon-bench");
+    const { root } = await loadStageMesh(entry.assetUrl);
+    const models = [0, 4, 8].map(dx => ({
+      id: "bench-" + dx, modelId: entry.id, position: [before[0] + dx, 0, before[2]],
+      scale: [1, 1, 1], rotation: [0, Math.PI / 3, 0],
+    } as const));
+    const batch = createStudioBg3dThreeStaticInstanceBatch(root, models, "sha256:" + entry.sha256);
+    if (!batch.ok) throw new Error(batch.code);
+    new Scene().add(batch.root);
+    h.customModels.push(...models);
+    const unregister = registerStudioStageFramingBatch(h.primitiveObjectsRef, batch, models);
+    try {
+      const after = furniture(h);
+      expect(after.position[0]).toBeCloseTo(-before[0]);
+      expect(after.isCurrent()).toBe(true);
+      expect(h.primitiveObjectsRef.current.size).toBe(1);
+      h.customModels[1] = { ...models[0], rotation: [0, 0, 0] };
+      expect(after.isCurrent()).toBe(false);
+      expect(captureStageCompanionPlacement(h, 0.2, 0.4)).toBeNull();
+      h.customModels[1] = { ...models[0], visible: false };
+      expect(furniture(h).position).toEqual(before);
+      h.customModels[1] = models[0];
+      const importer = vi.fn<NonNullable<StudioStageSpawnerHostLike["importMarketplaceModelFiles"]>>().mockResolvedValue(true);
+      const fetcher = vi.fn(fetchAsset);
+      const pending = importStageActors({ ...h, importMarketplaceModelFiles: importer }, [{ entry: floorProp("school-desk").entry }], fetcher);
+      expect(fetcher).toHaveBeenCalledOnce();
+      unregister();
+      await expect(pending).resolves.toBe(false);
+      expect(importer).not.toHaveBeenCalled();
+      expect(after.isCurrent()).toBe(false);
+    } finally {
+      unregister();
+      batch.dispose();
+    }
+  });
+
   it("묶어서 그린 기존 소품의 실제 자리를 피하고 아직 표시되지 않거나 해제된 묶음은 기다린다", () => {
     const { entry, size } = floorProp("school-desk");
     const h = scene(item("lead", "person", [0, 0, 0]));
