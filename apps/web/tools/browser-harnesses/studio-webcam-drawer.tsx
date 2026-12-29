@@ -1,13 +1,14 @@
 import { useState } from "react";
 
-import { CharacterShaperReferenceDrawer } from "@/domains/creator/character-platform/sculpt-workspace/CharacterSculptReferenceDrawer";
-import { CHARACTER_SLOT_KINDS, type CharacterCapabilityProfile, type CharacterHostSnapshot, type CharacterRecipe } from "@/domains/creator/character-platform/sculpt-workspace/character-sculpt-contract";
+import type { WebcamSessionRefs } from "./studio-webcam";
 import type { CharacterShaperBinding, CharacterShaperReferenceDrawerProps } from "@/domains/creator/character-platform/sculpt-workspace/character-sculpt-ui-contract";
+
+import { CHARACTER_SLOT_KINDS, type CharacterCapabilityProfile, type CharacterHostSnapshot, type CharacterRecipe } from "@/domains/creator/character-platform/sculpt-workspace/character-sculpt-contract";
+import { CharacterShaperReferenceDrawer } from "@/domains/creator/character-platform/sculpt-workspace/CharacterSculptReferenceDrawer";
 import { poserTestHost } from "@/domains/creator/vrm/studio-vrm-poser-host.test-fixture";
 import { useStudioVrmCameraPermission } from "@/domains/creator/vrm/use-studio-vrm-camera-permission";
 import { useStudioVrmWebcamSession } from "@/domains/creator/vrm/use-studio-vrm-webcam-session";
 
-import type { WebcamSessionRefs } from "./studio-webcam";
 
 // A minimal host for the actual drawer/session hooks, not a rendered VRM or document editor.
 // Any unrequested document mutation would fail rather than silently succeed.
