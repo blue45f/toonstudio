@@ -137,8 +137,8 @@ it("작은 캐릭터 라이브러리는 전체 내용을 한 번에 스크롤하
   expect(block(".character-library__search input")).toContain("height: 44px;");
 });
 
-it("3D 작업면은 앱의 종이·잉크 색을 이어 쓰고 장면 도구의 강조색은 구분한다", () => {
-  const palette = block(':root[data-theme]:where([data-design-theme]:not([data-design-theme="contrast"])) [data-studio-3d-reference="tooncraft"]');
+it("3D 작업면은 고대비를 포함한 앱 테마의 바탕과 글자색을 이어 쓰고 도구 강조색은 구분한다", () => {
+  const palette = block(':root[data-theme]:where([data-design-theme]) [data-studio-3d-reference="tooncraft"]');
   for (const name of ["canvas", "panel", "card", "raised", "fg", "fg-2", "fg-3", "line", "line-strong"]) {
     expect(palette).toContain(`--color-${name}: var(--ui-palette-${name});`);
   }

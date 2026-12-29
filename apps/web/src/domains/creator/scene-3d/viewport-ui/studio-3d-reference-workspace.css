@@ -41,7 +41,7 @@
     --studio-3d-icon-accent: var(--spectrum-pigment-3d);
   }
 
-  :root[data-theme]:where([data-design-theme]:not([data-design-theme="contrast"])) [data-studio-3d-reference="tooncraft"] {
+  :root[data-theme]:where([data-design-theme]) [data-studio-3d-reference="tooncraft"] {
     --color-canvas: var(--ui-palette-canvas);
     --color-panel: var(--ui-palette-panel);
     --color-card: var(--ui-palette-card);
