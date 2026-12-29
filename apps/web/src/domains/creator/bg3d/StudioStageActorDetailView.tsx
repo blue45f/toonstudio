@@ -1,4 +1,4 @@
-import { Check, CornerUpLeft, Hand, PersonStanding, ScanFace, ZoomIn } from "lucide-react";
+import { Check, CornerUpLeft, Hand, Orbit, PersonStanding, ScanFace, ZoomIn } from "lucide-react";
 import { useState } from "react";
 
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
@@ -9,6 +9,7 @@ import type { StageHandSelection } from "./useStageHandSelection";
 
 const choices = [
   ["figure", PersonStanding, "전신", "Body"],
+  ["sideView", Orbit, "옆모습", "Side"],
   ["headshot", ScanFace, "얼굴", "Face"],
   ["leftHand", Hand, "왼손", "Left hand"],
   ["rightHand", Hand, "오른손", "Right hand"],
@@ -54,15 +55,17 @@ export function StageActorDetailTools({ detail, locked, handSelection }: {
       </button>
     </div>
     <div role="group" aria-label={bt("선택 인물 확대", "Frame selected character")}
-      className="grid grid-cols-4 gap-1 rounded-xl border border-line bg-card p-1">
+      className="grid grid-cols-[repeat(auto-fit,minmax(44px,1fr))] gap-1 rounded-xl border border-line bg-card p-1">
       {choices.map(([shot, Icon, ko, en]) => {
         const target = shot === "leftHand" || shot === "rightHand" ? shot : null;
         const side = target === "leftHand" ? "left" : target === "rightHand" ? "right" : null;
         const current = side && handSelection?.single === side;
         return <button type="button" key={shot} disabled={detail.disabled}
           aria-current={current ? "true" : undefined}
-          title={current ? bt("선택한 손", "Selected hand") : undefined}
-          aria-label={shot === "figure" ? bt("전신 보기", "Frame body") : bt(ko + " 크게 보기", "Frame " + en.toLowerCase())}
+          title={shot === "sideView" ? bt("인물과 손에 든 소품을 옆에서 비스듬히 봅니다.", "View the character and held props from a side angle.")
+            : current ? bt("선택한 손", "Selected hand") : undefined}
+          aria-label={shot === "figure" ? bt("전신 보기", "Frame body")
+            : shot === "sideView" ? bt("옆모습 보기", "Frame side view") : bt(ko + " 크게 보기", "Frame " + en.toLowerCase())}
           className={"relative flex min-h-12 min-w-11 touch-manipulation flex-col items-center justify-center gap-1 rounded-lg py-1.5 text-xs font-semibold leading-tight text-fg hover:bg-raised active:bg-accent-soft aria-[current=true]:bg-accent-soft disabled:text-fg-3 " + STUDIO_FOCUS_RING}
           onClick={() => {
             const error = target && !alignHand ? detail.focus(target, false) : detail.focus(shot);

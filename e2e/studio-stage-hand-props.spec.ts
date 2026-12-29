@@ -538,7 +538,8 @@ for (const [width, height] of [[1440, 900], [375, 812]] as const) {
         const back = editor.getByRole("button", { name: "확대 전 구도로 돌아가기" });
         const frame = (name: string) => view.getByRole("button", { name: name + " 크게 보기" });
         const lock = editor.getByRole("button", { name: "구도 고정", exact: true });
-        await expect(view.getByRole("button")).toHaveCount(4);
+        await expect(view.getByRole("button")).toHaveCount(5);
+        await expect(view.getByRole("button", { name: "옆모습 보기" })).toBeEnabled();
         await activate(lock);
         await expect(frame("왼손")).toBeDisabled();
         await expect(back).toHaveCount(0);

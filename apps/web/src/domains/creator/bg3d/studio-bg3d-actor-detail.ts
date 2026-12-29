@@ -1,8 +1,9 @@
 import { Mesh, SkinnedMesh, Vector3, type Object3D } from "three";
 
-import { createStageActorDetailFit, type StageHandAngle } from "./studio-bg3d-actor-detail-fit";
+import { createStageActorDetailFit, type StageDetailAngle } from "./studio-bg3d-actor-detail-fit";
 import { stageSubjectObject, type StageCameraHost } from "./studio-bg3d-camera-composition";
 import { isStudioBg3dRendererHelper } from "./studio-bg3d-capture-exclusion";
+import { readStagePortraitRig } from "./studio-bg3d-portrait-framing";
 import type { StudioBg3dCameraSettings } from "./studio-bg3d-scene-document";
 import type { StudioStageSpawnerHostLike } from "./studio-stage-actor-spawner";
 import { resolveStageCameraSubjects, type StudioStageModel } from "./studio-stage-dialogue-pair";
@@ -10,7 +11,7 @@ import { readStageHandViewDirection } from "./studio-stage-hand-view";
 import { measureStageVrmDetail } from "./studio-stage-vrm-details";
 import { createStageModelResolver, stageWebtoonActorForHash } from "./studio-stage-model-identity";
 
-export type StageActorDetailShot = "figure" | "headshot" | "leftHand" | "rightHand";
+export type StageActorDetailShot = "figure" | "sideView" | "headshot" | "leftHand" | "rightHand";
 export type StageActorDetailResult =
   | { readonly ok: true; readonly camera: StudioBg3dCameraSettings; readonly original: StudioBg3dCameraSettings }
   | { readonly ok: false; readonly reason: "selection" | "hidden" | "loading" | "unavailable" | "joint" | "framing" };
@@ -22,7 +23,7 @@ type Host = StageCameraHost & Pick<StudioStageSpawnerHostLike,
   readonly sharedCharacterCaptureElementIds?: readonly string[];
   readonly includeSharedCharactersInCapture?: boolean;
 };
-type Detail = Exclude<StageActorDetailShot, "figure">;
+type Detail = Exclude<StageActorDetailShot, "figure" | "sideView">;
 type Regions = Record<Detail, number[]>;
 
 const regions = new WeakMap<SkinnedMesh, Pick<SkinnedMesh, "geometry" | "skeleton"> & { parts: Regions }>();
@@ -102,7 +103,7 @@ function measure(mesh: Mesh, include: (vertex: Vector3) => void, indices?: reado
 }
 
 function measureActor(mesh: SkinnedMesh, shot: StageActorDetailShot, include: (vertex: Vector3) => void) {
-  if (shot === "figure") return measure(mesh, include);
+  if (shot === "figure" || shot === "sideView") return measure(mesh, include);
   const points = detailJoints(mesh, shot);
   if (!points) return false;
   const indices = detailVertices(mesh)?.[shot];
@@ -157,13 +158,41 @@ function actorSkin(h: Host, root: Object3D) {
 
 interface DetailOptions {
   readonly handView: boolean;
-  readonly previous?: StageHandAngle;
+  readonly previous?: StageDetailAngle;
+}
+
+/** 현재 양 어깨를 이은 축으로 몸의 정면을 잡는다. 소품과 머리 방향, 장면의 이전 카메라에 영향받지 않는다. */
+function sideViewDirection(body: Object3D) {
+  const rig = readStagePortraitRig(body);
+  const bones = body instanceof SkinnedMesh ? body.skeleton.bones : [];
+  const named = new Map(bones.map(bone => [boneName(bone), bone]));
+  if (named.size !== bones.length) return null;
+  const hips = rig ? rig.getRawBoneNode("hips") : named.get("Hips");
+  const left = rig ? rig.getRawBoneNode("leftUpperArm") : named.get("LeftArm");
+  const right = rig ? rig.getRawBoneNode("rightUpperArm") : named.get("RightArm");
+  const leftLeg = rig ? rig.getRawBoneNode("leftUpperLeg") : named.get("LeftUpLeg");
+  const rightLeg = rig ? rig.getRawBoneNode("rightUpperLeg") : named.get("RightUpLeg");
+  if (!hips || !left || !right || !leftLeg || !rightLeg || (rig && !body.getObjectById(hips.id))) return null;
+  const joints = [left, right, leftLeg, rightLeg];
+  if (new Set(joints).size !== joints.length || joints.some(node => !hips.getObjectById(node.id))) return null;
+  const point = (node: Object3D) => new Vector3().setFromMatrixPosition(node.matrixWorld);
+  const across = point(left).sub(point(right)).setY(0);
+  const pelvis = point(leftLeg).sub(point(rightLeg)).setY(0);
+  const determinant = hips.matrixWorld.determinant();
+  if (!Number.isFinite(determinant) || !determinant || !(across.lengthSq() > 1e-12 && pelvis.lengthSq() > 1e-12)
+    || !(across.normalize().dot(pelvis.normalize()) > 0)) return null;
+  // 반사 배율도 고려해 정면에서 인물의 왼쪽으로 60°, 위로 12° 이동한다.
+  const forward = new Vector3(-across.z, 0, across.x).multiplyScalar(Math.sign(determinant));
+  return forward.multiplyScalar(Math.cos(Math.PI / 3)).addScaledVector(across, Math.sin(Math.PI / 3))
+    .setY(Math.tan(Math.PI / 15)).normalize();
 }
 
 function detailFit(h: Host, shot: StageActorDetailShot, body: Object3D, options?: DetailOptions) {
   const side = shot === "leftHand" ? "left" : shot === "rightHand" ? "right" : null;
-  const direction = options?.handView && side ? readStageHandViewDirection(body, side) : null;
-  return createStageActorDetailFit(h, shot === "figure" ? 1.12 : 1.2, direction, options?.previous);
+  const direction = shot === "sideView" ? sideViewDirection(body)
+    : options?.handView && side ? readStageHandViewDirection(body, side) : null;
+  if (shot === "sideView" && !direction) return "joint";
+  return createStageActorDetailFit(h, shot === "figure" || shot === "sideView" ? 1.12 : 1.2, direction, options?.previous);
 }
 
 /** 원고 연결과 렌더된 몸의 원본 및 배치가 모두 같을 때만 확대한다. */
@@ -187,8 +216,9 @@ function resolveLinkedDetail(h: Host, shot: StageActorDetailShot, options?: Deta
     root.parent?.updateWorldMatrix(true, false);
     root.updateMatrixWorld(true);
     const fit = detailFit(h, shot, root, options);
+    if (fit === "joint") return { ok: false, reason: "joint" };
     if (!fit) return { ok: false, reason: "framing" };
-    const reason = measureStageVrmDetail(root, shot, fit.include, mesh => rendered(h, mesh));
+    const reason = measureStageVrmDetail(root, shot === "sideView" ? "figure" : shot, fit.include, mesh => rendered(h, mesh));
     if (reason) return { ok: false, reason };
     const camera = fit.camera();
     return camera ? { ok: true, camera, original: fit.original } : { ok: false, reason: "framing" };
@@ -224,7 +254,7 @@ export function resolveStageActorDetail(h: Host, shot: StageActorDetailShot, opt
   const held = new Map<"left" | "right", Object3D>();
   for (const prop of models) {
     if (prop.parentId !== actor.id || !prop.handGrip || !shown(h, prop)
-      || shot !== "figure" && shot !== prop.handGrip.side + "Hand") continue;
+      || shot !== "figure" && shot !== "sideView" && shot !== prop.handGrip.side + "Hand") continue;
     const object = registeredObject(h, prop);
     if (typeof object === "string") return { ok: false, reason: object };
     if (object.parent !== root) return { ok: false, reason: "loading" };
@@ -234,9 +264,10 @@ export function resolveStageActorDetail(h: Host, shot: StageActorDetailShot, opt
   // SkinnedMesh는 updateMatrixWorld에서 부착 모드의 역바인드 행렬도 갱신한다.
   root.parent?.updateWorldMatrix(true, false);
   root.updateMatrixWorld(true);
-  const fit = detailFit(h, shot, skin, options);
-  if (!fit) return { ok: false, reason: "framing" };
   try {
+    const fit = detailFit(h, shot, skin, options);
+    if (fit === "joint") return { ok: false, reason: "joint" };
+    if (!fit) return { ok: false, reason: "framing" };
     if (!measureActor(skin, shot, fit.include)) return { ok: false, reason: "joint" };
     for (const prop of held.values()) {
       let found = false, measured = false;
@@ -247,10 +278,10 @@ export function resolveStageActorDetail(h: Host, shot: StageActorDetailShot, opt
       });
       if (!measured) return { ok: false, reason: found ? "hidden" : "loading" };
     }
+    const camera = fit.camera();
+    return camera ? { ok: true, camera, original: fit.original } : { ok: false, reason: "framing" };
   } catch {
     // 모델 교체 도중 끊긴 본이나 정점 버퍼로 일부만 맞추지 않는다.
     return { ok: false, reason: "unavailable" };
   }
-  const camera = fit.camera();
-  return camera ? { ok: true, camera, original: fit.original } : { ok: false, reason: "framing" };
 }

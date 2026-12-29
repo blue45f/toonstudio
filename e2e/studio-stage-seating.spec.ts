@@ -8,7 +8,7 @@ import { waitForStudioPageRestored } from "./helpers/studio-editor-restore-readi
 import { readStageSnapshot } from "./helpers/studio-linked-stage";
 import { verifyStageArtwork } from "./helpers/studio-stage-artwork";
 import {
-  checkStageAssistantLayout, checkStagePanelEdges, createStudioStageJourney, openStageFilters, openStageGoals,
+  changedArea, checkStageAssistantLayout, checkStagePanelEdges, createStudioStageJourney, frameSample, openStageFilters, openStageGoals,
   PREPARE, renderedStageSample, waitForStageAssistant, waitForStageInsertion,
 } from "./helpers/studio-stage-journey";
 import { readStage } from "./helpers/studio-webtoon-scene";
@@ -146,6 +146,9 @@ for (const [width, height] of [[1440, 900], [375, 812]] as const) {
         const furnished = await sceneObjects(picker(panel), 2);
         const chairId = furnished.find(item => item.name?.includes(chair))?.id;
         if (!chairId || chairId === actorId) throw new Error("인물과 분리된 등받이 의자가 없습니다.");
+        const canvas = panel.getByTestId("studio-bg3d-viewport").locator("canvas:visible").first();
+        const undo = panel.getByRole("button", { name: "장면 실행 취소", exact: true });
+        const redo = panel.getByRole("button", { name: "장면 다시 실행", exact: true });
         await test.step("같은 자리에 더 놓지 않고 의자 하나만 취소하고 복원한다", async () => {
           await choose(panel, chairId, chair);
           await choose(panel, actorId, actor);
@@ -153,14 +156,81 @@ for (const [width, height] of [[1440, 900], [375, 812]] as const) {
           await activate(button);
           await expect(seating.getByRole("status")).toHaveText(/기존 가구를 조정해 주세요|이미 가구가 있어요/u);
           expect(await sceneObjects(picker(panel), 2)).toEqual(furnished);
-          await activate(panel.getByRole("button", { name: "장면 실행 취소", exact: true }));
+          await activate(undo);
           expect(await sceneObjects(picker(panel), 1)).toEqual(before);
-          await activate(panel.getByRole("button", { name: "장면 다시 실행", exact: true }));
+          await activate(redo);
           expect(await sceneObjects(picker(panel), 2)).toEqual(furnished);
           await activate(panel.getByRole("button", { name: "장면 전체 보기", exact: true }));
-          const canvas = panel.getByTestId("studio-bg3d-viewport").locator("canvas:visible").first();
           await renderedStageSample(canvas, undefined, PREPARE);
           await page.screenshot({ path: info.outputPath("backrest-seated.png") });
+        });
+        await test.step("옆에서 무릎과 좌판을 확인하고 동행 이동 전 구도로 돌아온다", async () => {
+          await choose(panel, actorId, actor);
+          const view = panel.getByRole("group", { name: "선택 인물 확대", exact: true });
+          const side = view.getByRole("button", { name: "옆모습 보기", exact: true });
+          const back = panel.getByRole("button", { name: "확대 전 구도로 돌아가기", exact: true });
+          await expect(side).toBeEnabled({ timeout: PREPARE });
+          await side.scrollIntoViewIfNeeded();
+          await expect(side).toBeInViewport({ ratio: 0.98 });
+          await checkStageAssistantLayout(page, info, "seat-side-action");
+          const front = await renderedStageSample(canvas, undefined, PREPARE);
+          await activate(side);
+          await expect(back).toBeVisible();
+          const angled = await renderedStageSample(canvas, undefined, PREPARE);
+          expect(changedArea(front, angled)).toBeGreaterThan(0.055);
+          await page.screenshot({ path: info.outputPath("backrest-profile.png") });
+          await activate(back);
+          await expect(back).toHaveCount(0);
+          await expect.poll(async () => changedArea(front, await frameSample(canvas)), { timeout: PREPARE }).toBeLessThan(0.04);
+          expect(await sceneObjects(picker(panel), 2)).toEqual(furnished);
+        });
+        const positions = async (root: Locator) => {
+          const position = async (id: string, name: string) => {
+            await choose(root, id, name);
+            const label = root.locator("[data-stage-selection-position]");
+            await expect(label).toBeVisible();
+            const match = /^가로 (-?\d+) cm\s*깊이 (-?\d+) cm$/u.exec(await label.innerText());
+            if (!match) throw new Error(name + "의 가로·깊이 위치가 없습니다.");
+            return { x: Number(match[1]), z: Number(match[2]) };
+          };
+          // 의자를 먼저 확인해 다음 이동은 인물 한 명만 선택한 상태에서 시작한다.
+          return { seat: await position(chairId, chair), person: await position(actorId, actor) };
+        };
+        const { start, moved } = await test.step("인물만 골라 화면 오른쪽으로 10 cm 옮기고 의자와 함께 취소·복원한다", async () => {
+          const start = await positions(panel);
+          const label = panel.locator("[data-stage-selection-position]");
+          const origin = await label.innerText();
+          if (mobile) {
+            const toggle = panel.getByRole("button", { name: "위에서 배치", exact: true });
+            const plan = panel.getByRole("group", { name: "위에서 본 장면" });
+            await activate(toggle);
+            await expect(plan.locator("[data-stage-plan-selection]")).toContainText(actor);
+            await activate(plan.getByRole("button", { name: "화면 오른쪽으로 10 cm", exact: true }));
+            await activate(toggle);
+            await expect(plan).toHaveCount(0);
+          } else {
+            await activate(panel.getByRole("button", { name: "화면에서 발 위치 찍기", exact: true }));
+            const floor = panel.getByRole("button", { name: "발 위치 지정", exact: true });
+            await expect(floor).toBeFocused();
+            await floor.press("ArrowRight");
+            await expect(floor).toBeHidden();
+          }
+          await expect(label).not.toHaveText(origin, { useInnerText: true });
+          const end = await positions(panel);
+          // 화면 오른쪽은 카메라 각도에 따라 두 축에 걸친다. 패널에는 좌표가 정수 cm로 표시된다.
+          const dx = end.person.x - start.person.x;
+          const dz = end.person.z - start.person.z;
+          expect(Math.abs(Math.hypot(dx, dz) - 10)).toBeLessThanOrEqual(Math.SQRT2);
+          expect(Math.abs(end.seat.x - start.seat.x - dx)).toBeLessThanOrEqual(1);
+          expect(Math.abs(end.seat.z - start.seat.z - dz)).toBeLessThanOrEqual(1);
+          await activate(undo);
+          expect(await positions(panel)).toEqual(start);
+          await activate(redo);
+          expect(await positions(panel)).toEqual(end);
+          expect(await sceneObjects(picker(panel), 2)).toEqual(furnished);
+          await renderedStageSample(canvas, undefined, PREPARE);
+          await page.screenshot({ path: info.outputPath("backrest-moved.png") });
+          return { start, moved: end };
         });
         const saved = await test.step("원고에 인물의 자세와 독립된 의자 한 개의 접지·배율을 저장한다", async () => {
           const next = panel.locator(".scene-assistant__primary");
@@ -173,13 +243,27 @@ for (const [width, height] of [[1440, 900], [375, 812]] as const) {
           await waitForStageInsertion(dialog, panel, info);
           await saveDraft(page);
           const saved = await readStage(page, info, "backrest-saved");
-          const { nodes, attachments } = saved.scene;
+          const { nodes, attachments, camera } = saved.scene;
           expect(nodes).toHaveLength(2);
           const person = nodes.find(item => item.id === actorId);
           const seat = nodes.find(item => item.id === chairId);
           if (!person || !seat) throw new Error("원고에 저장된 인물이나 의자가 없습니다.");
           expect(person).toMatchObject({ kind: "model", name: expect.stringContaining(actor), pose: { enabled: true } });
           expect(seat).toMatchObject({ kind: "model", name: expect.stringContaining(chair) });
+          // 전체 보기 이후 구도를 바꾸지 않았다. 원고 카메라로 화면 오른쪽을 구해 반대로 이동한 경우도 잡는다.
+          if (!("position" in camera) || !Array.isArray(camera.position)) throw new Error("원고 카메라 위치가 없습니다.");
+          const rightX = camera.position[2] - camera.target[2];
+          const rightZ = camera.target[0] - camera.position[0];
+          const length = Math.hypot(rightX, rightZ);
+          expect(length).toBeGreaterThan(0);
+          for (const [node, from, to] of [[person, start.person, moved.person], [seat, start.seat, moved.seat]] as const) {
+            const [x, , z] = node.transform.position;
+            // 패널의 cm 반올림 오차와 저장 시 부동소수점 오차만 허용한다.
+            expect(Math.abs(x * 100 - to.x)).toBeLessThanOrEqual(0.501);
+            expect(Math.abs(z * 100 - to.z)).toBeLessThanOrEqual(0.501);
+            expect(Math.abs(x * 100 - from.x - 10 * rightX / length)).toBeLessThanOrEqual(0.501);
+            expect(Math.abs(z * 100 - from.z - 10 * rightZ / length)).toBeLessThanOrEqual(0.501);
+          }
           expect(seat.handGrip).toBeUndefined();
           expect(seat.parentId ?? null).toBeNull();
           expect(attachments.find(item => item.id === seat.attachmentId)).toMatchObject({
@@ -209,8 +293,7 @@ for (const [width, height] of [[1440, 900], [375, 812]] as const) {
             expect((await readStage(fresh, info, "backrest-restored")).scene).toEqual(saved.scene);
             await openTool(fresh, "bg3d");
             const restored = await waitForStageAssistant(fresh.getByTestId("studio-bg3d-dialog").filter({ visible: true }), activate);
-            await choose(restored, chairId, chair);
-            await choose(restored, actorId, actor);
+            expect(await positions(restored)).toEqual(moved);
             await expect(restored.getByTestId("unified-pose-preset-chair-seated")).toHaveAttribute("aria-pressed", "true", { timeout: PREPARE });
             await fresh.screenshot({ path: info.outputPath("backrest-restored.png") });
           } finally {

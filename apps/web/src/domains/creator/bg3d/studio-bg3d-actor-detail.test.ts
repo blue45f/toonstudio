@@ -13,10 +13,11 @@ import type { StudioBg3dCameraSettings } from "./studio-bg3d-scene-document";
 import { loadStageActor, loadStageMesh } from "./studio-stage-actor.test-fixture";
 import { planStageHandPropPose } from "./studio-stage-hand-prop-pose";
 import { STUDIO_STAGE_VERIFIED_PROP_PACK } from "./studio-stage-mcp-prop-catalog";
-import { findStageWebtoonSkin } from "./studio-stage-seat-support";
+import { buildStagePoseJointOverrides, STUDIO_STAGE_ACTING_POSE_PRESETS } from "./studio-stage-pose-presets";
+import { findStageWebtoonSkin, measureStageSeatSupport } from "./studio-stage-seat-support";
 
 type Host = Parameters<typeof resolveStageActorDetail>[0];
-const shots = ["figure", "headshot", "leftHand", "rightHand"] as const;
+const shots = ["figure", "sideView", "headshot", "leftHand", "rightHand"] as const;
 const view: StudioBg3dCameraSettings = {
   position: [1.5, 2.3, 4.6], target: [0, 1.1, 0], up: [0.1, Math.sqrt(0.99), 0],
   fovDegrees: 46, projection: "perspective", zoom: 1.05, nearClip: 0.1, lensShift: [0.04, -0.035],
@@ -98,7 +99,7 @@ function renderCamera(settings: StudioBg3dCameraSettings, ratio: number, aspect:
 
 /** 관절의 자손을 따라 검사할 정점을 찾는다. 순서나 화면상의 좌우를 가정하지 않는다. */
 function subjectVertices({ body, leftProp, rightProp }: Stage) {
-  const regions: Record<StageActorDetailShot, Vector3[]> = { figure: [], headshot: [], leftHand: [], rightHand: [] };
+  const regions: Record<Exclude<StageActorDetailShot, "sideView">, Vector3[]> = { figure: [], headshot: [], leftHand: [], rightHand: [] };
   const bones = body.skeleton.bones;
   const weights = body.geometry.getAttribute("skinWeight"), indices = body.geometry.getAttribute("skinIndex");
   const vertices = regions.figure;
@@ -163,11 +164,15 @@ describe("선택 인물 구도", () => {
         const before = { ...view, projection };
         for (const shot of shots) {
           const applied = fit({ ...host, ...framing(before, ratio, aspect) }, shot);
-          expect(applied).toMatchObject({ projection, up: view.up, fovDegrees: view.fovDegrees, lensShift: view.lensShift, nearClip: view.nearClip });
-          expect(direction(before).distanceTo(direction(applied))).toBeLessThan(1e-10);
+          expect(applied).toMatchObject({ projection, fovDegrees: view.fovDegrees, lensShift: view.lensShift, nearClip: view.nearClip });
+          if (shot === "sideView") expect(direction(applied).y).toBeCloseTo(Math.sin(Math.PI / 15), 7);
+          else {
+            expect(applied.up).toEqual(view.up);
+            expect(direction(before).distanceTo(direction(applied))).toBeLessThan(1e-10);
+          }
           const camera = renderCamera(applied, ratio, aspect, 5);
           const box = new Box3();
-          for (const point of points[shot]) box.expandByPoint(v.copy(point).project(camera));
+          for (const point of points[shot === "sideView" ? "figure" : shot]) box.expandByPoint(v.copy(point).project(camera));
           const { min, max } = box;
           expect(Math.max(Math.abs(min.x), Math.abs(min.y), Math.abs(max.x), Math.abs(max.y))).toBeLessThan(0.91);
           expect(Math.max(max.x - min.x, max.y - min.y)).toBeGreaterThan(1.1);
@@ -178,6 +183,45 @@ describe("선택 인물 구도", () => {
     }
   }, 20_000);
 
+  it.each([
+    ["dojin", "desktop"], ["dojin", "mobile"], ["seoyun", "desktop"], ["seoyun", "mobile"],
+  ] as const)("%s의 %s 착석 옆모습은 좌판 정면에서 약 60도 돌고 부모의 회전을 따른다", async (name, profile) => {
+    const { root, entry } = await loadStageActor(name, profile);
+    const controller = createStudioBg3dThreePoseController(root);
+    const preset = STUDIO_STAGE_ACTING_POSE_PRESETS.find(item => item.id === "chair-seated");
+    if (!preset) throw new Error("의자에 앉는 자세가 없습니다.");
+    const joints = buildStagePoseJointOverrides(controller.joints, preset)
+      .map(({ jointKey, rotation }) => ({ jointKey, rotationOffset: rotation }));
+    controller.applyFromRestPose({ enabled: true, weight: 1, joints });
+    const actor = createBgCustomModelInstance(entry.id, 0);
+    const group = new Group().add(root), parent = new Group().add(group);
+    group.position.set(-1.2, 0.18, 0.5);
+    group.rotation.y = 0.6;
+    parent.rotation.y = -0.3;
+    const host = {
+      ...framing(), selectedCustomModel: actor, selectedIds: new Set([actor.id]), customModels: [actor],
+      primitiveObjectsRef: { current: new Map<string, Object3D>([[actor.id, group]]) },
+      modelLibrary: [{ id: actor.modelId, contentHash: "sha256:" + entry.sha256 }],
+      readyCloneIds: new Set([actor.id]),
+    } satisfies Host;
+    const side = fit(host, "sideView"), axis = direction(side);
+    const seat = measureStageSeatSupport(root);
+    if (!seat) throw new Error("착석 위치를 찾지 못했습니다.");
+    const front = new Vector3(Math.sin(seat.rotationY), 0, Math.cos(seat.rotationY));
+    const azimuth = axis.clone().setY(0).angleTo(front) * 180 / Math.PI;
+    expect(Math.abs(azimuth - 60)).toBeLessThan(5);
+    expect(axis.y).toBeCloseTo(Math.sin(Math.PI / 15), 7);
+    expect(direction(fit({ ...host, ...framing(side) }, "sideView")).distanceTo(axis)).toBeLessThan(1e-8);
+    const restored = resolveStageActorDetail({ ...host, ...framing(side) }, "figure", {
+      handView: true, previous: { before: view, after: side },
+    });
+    if (!restored.ok) throw new Error(restored.reason);
+    expect(direction(restored.camera).distanceTo(direction(view))).toBeLessThan(1e-8);
+    parent.rotation.y += 1.7;
+    const rotated = fit(host, "sideView");
+    expect(direction(rotated).distanceTo(axis.applyAxisAngle(new Vector3(0, 1, 0), 1.7))).toBeLessThan(1e-8);
+  }, 10_000);
+
   it("다른 손의 소품은 제외하고, 같은 손도 현재 자세로 다시 측정한다", async () => {
     const { host, rightProp, leftProp, right, controller } = await stage("mobile");
     const before = fit(host, "leftHand");
@@ -187,6 +231,7 @@ describe("선택 인물 구도", () => {
     expect(fit(unavailable, "leftHand")).toEqual(before);
     expect(resolveStageActorDetail(unavailable, "rightHand")).toEqual({ ok: false, reason: "unavailable" });
     expect(resolveStageActorDetail(unavailable, "figure")).toEqual({ ok: false, reason: "unavailable" });
+    expect(resolveStageActorDetail(unavailable, "sideView")).toEqual({ ok: false, reason: "unavailable" });
     leftProp.position.y += 0.04;
     expect(fit(host, "leftHand").target).not.toEqual(before.target);
     const free = { ...host, customModels: [host.selectedCustomModel] };
@@ -204,6 +249,10 @@ describe("선택 인물 구도", () => {
     expect(locked.twoPointLocked).toBe(true);
     expect(direction(locked).z).toBeCloseTo(-1);
     expect(locked.position[1]).toBeCloseTo(locked.target[1]);
+    const side = fit({ ...host, ...framing(rear) }, "sideView");
+    expect(side.twoPointLocked).toBe(true);
+    expect(direction(side).y).toBeCloseTo(0, 8);
+    expect(direction(side).x).toBeGreaterThan(0.5);
     const ortho = { ...view, projection: "orthographic" as const, zoom: 72 };
     const result = fit({ ...host, ...framing(ortho, 9 / 16, 1.6, 900) }, "rightHand");
     expect(result.zoom).toBeLessThanOrEqual(100);
@@ -246,5 +295,7 @@ describe("선택 인물 구도", () => {
     if (!wrist) throw new Error("손목이 없습니다.");
     wrist.name = "mixamorigRightHand";
     fail({}, "joint");
+    expect(resolveStageActorDetail(host, "sideView")).toEqual({ ok: false, reason: "joint" });
+    expect(direction(fit(host, "figure")).distanceTo(direction(view))).toBeLessThan(1e-8);
   }, 10_000);
 });
