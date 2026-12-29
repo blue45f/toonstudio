@@ -4,14 +4,14 @@ import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-libra
 import { BoxGeometry, Group, Mesh, MeshBasicMaterial, Texture } from "three";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
-import { StudioUnifiedAssetPreviewSurface } from "./StudioUnifiedAssetPreviewSurface";
+import { StudioUnifiedAssetPreviewSurface } from "../StudioUnifiedAssetPreviewSurface";
 
 const gpu = vi.hoisted(() => ({
   create: vi.fn(), render: vi.fn(), dispose: vi.fn(), forceContextLoss: vi.fn(),
   loadAsync: vi.fn(), encode: vi.fn(() => "data:image/webp;base64,AAAA"),
 }));
 
-vi.mock("./bg3d/studio-bg3d-gltf-loader", () => ({
+vi.mock("../bg3d/studio-bg3d-gltf-loader", () => ({
   createStudioBg3dGltfLoader: async () => ({ loadAsync: gpu.loadAsync }),
 }));
 vi.mock("three", async original => ({

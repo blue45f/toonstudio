@@ -52,8 +52,8 @@ function PropPlaceholder() {
   return <Box size={22} aria-hidden />;
 }
 
-const PropThumbnail = lazy<typeof import("./StudioElementPropThumbnail").default>(() =>
-  import("./StudioElementPropThumbnail").catch(() => ({ default: PropPlaceholder })),
+const PropThumbnail = lazy<typeof import("./assets/StudioElementPropThumbnail").default>(() =>
+  import("./assets/StudioElementPropThumbnail").catch(() => ({ default: PropPlaceholder })),
 );
 
 export interface StudioElementsObjectInsertRequest {

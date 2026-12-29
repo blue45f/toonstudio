@@ -1,9 +1,9 @@
 import { Box } from "lucide-react";
 import { useState } from "react";
 
-import { stagePropIllustration } from "./bg3d/StudioScenePropIllustration";
-import { studioFloorPropId } from "./contracts/studio-floor-prop";
-import type { StudioObjectInsertItem } from "./workspace/object-insert-catalog";
+import { stagePropIllustration } from "../bg3d/StudioScenePropIllustration";
+import { studioFloorPropId } from "../contracts/studio-floor-prop";
+import type { StudioObjectInsertItem } from "../workspace/object-insert-catalog";
 
 /** 요소와 장면에서 같은 소품 그림을 쓴다. 카드 목록에서는 모델 파일을 열지 않는다. */
 export default function StudioElementPropThumbnail({ item }: { readonly item: StudioObjectInsertItem }) {
