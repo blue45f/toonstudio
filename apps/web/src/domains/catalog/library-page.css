@@ -89,10 +89,27 @@
 }
 
 .library-page-layout [data-slot="empty-state"] > img {
+  max-block-size: clamp(8rem, 19svh, 13.5rem);
   border: 0;
   border-radius: 1rem;
   outline: 1px solid var(--library-thumb-outline);
   outline-offset: -1px;
+}
+
+@media (max-height: 40rem) {
+  .library-page-layout [data-slot="empty-state"] {
+    gap: 0.625rem;
+    padding-block: 0.75rem;
+  }
+  .library-page-layout [data-slot="empty-state"] > img {
+    inline-size: auto;
+    max-block-size: 5rem;
+  }
+}
+
+/* 짧은 화면에서는 머리 그림만 남겨 하단 탐색 막대 위로 동작을 올린다. */
+@media (max-height: 37.5rem) {
+  .library-page-layout [data-slot="empty-state"] > :is(img, [aria-hidden="true"]) { display: none; }
 }
 
 .library-page-layout article:has(> [data-title-card-bookmark]) > div:first-child {
