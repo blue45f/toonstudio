@@ -176,6 +176,53 @@ for (const [width, height] of [[1440, 900], [375, 812]] as const) {
             await activate(next);
             await expect(assistant).toHaveAttribute("data-step", step);
           }
+          await test.step("현재 구도를 네 가지 작화로 비교한 뒤 같은 선택으로 원고에 적용한다", async () => {
+            const cards = assistant.getByRole("region", { name: "작화 스타일" });
+            const grid = cards.locator("[data-preview]");
+            const selected = grid.getByRole("button", { pressed: true });
+            const original = await selected.innerText();
+            const compare = button(cards, "현재 구도 비교");
+            await expect(compare).toBeEnabled({ timeout: PREPARE });
+            await expect(grid).toHaveAttribute("data-preview", "sample");
+            await expect(grid.locator(".scene-assistant__output-preview svg")).toHaveCount(4);
+            await compare.scrollIntoViewIfNeeded();
+            await checkStageAssistantLayout(page, info, "style-samples");
+            await page.screenshot({ path: info.outputPath("style-samples.png") });
+            await activate(compare);
+            await expect(grid).toHaveAttribute("data-preview", "scene", { timeout: PREPARE });
+            await expect(grid.locator("canvas")).toHaveCount(4);
+            expect(await selected.innerText()).toBe(original);
+            const copies = await grid.locator("canvas").evaluateAll(views => views.map(view => {
+              if (!(view instanceof HTMLCanvasElement)) throw new Error("작화 카드가 없습니다.");
+              const { width, height } = view;
+              const pixels = view.getContext("2d")?.getImageData(0, 0, width, height).data;
+              if (!pixels) throw new Error("작화 카드의 픽셀이 없습니다.");
+              let visible = 0, opacity = 0, ink = 0;
+              for (let i = 0; i < pixels.length; i += 4) {
+                const alpha = pixels[i + 3];
+                if (!alpha) continue;
+                visible++;
+                opacity += alpha;
+                ink += alpha * (765 - pixels[i] - pixels[i + 1] - pixels[i + 2]);
+              }
+              return { width, height, visible, opacity, ink };
+            }));
+            for (const image of copies) {
+              expect(Math.max(image.width, image.height)).toBe(256);
+              expect(image.visible).toBeGreaterThan(0);
+              expect(image.ink).toBeGreaterThan(0);
+            }
+            expect(new Set(copies.map(image => image.width + "×" + image.height)).size).toBe(1);
+            expect(new Set(copies.map(image => image.ink)).size).toBe(4);
+            expect(copies[3].opacity).toBeLessThan(copies[0].opacity);
+            await grid.scrollIntoViewIfNeeded();
+            await checkStageAssistantLayout(page, info, "style-results");
+            await page.screenshot({ path: info.outputPath("style-results.png") });
+            await grid.screenshot({ path: info.outputPath("style-grid.png") });
+            await activate(button(cards, "예시로 돌아가기"));
+            await expect(grid.locator("canvas")).toHaveCount(0);
+            expect(await selected.innerText()).toBe(original);
+          });
           await expect(next).toBeEnabled({ timeout: PREPARE });
           await activate(next);
           await waitForStageInsertion(dialog, assistant, info);

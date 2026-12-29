@@ -30,7 +30,7 @@ export function assertStageFramingViewport(owner: StudioBg3dShotFramingOwner | u
 export async function planStudioBg3dBatchCapture({
   ctx, runtime, planningAdapter, sourceSize, currentDocument, batchSourceRevision, recoveryScope, sharedCharacterAuthorityLease,
 }: {
-  ctx: Pick<StudioBg3dShotBatchExportRunContext, "deviceSignals" | "recoveryCeiling" | "markedFramingExport" | "currentSceneFile"
+  ctx: Pick<StudioBg3dShotBatchExportRunContext, "deviceSignals" | "recoveryCeiling" | "markedFramingExport" | "currentSceneFile" | "isBundledActor"
     | "readStageAutomaticAspect" | "shotBatchExportHeight" | "selectedShotBatchPasses" | "shotBatchSelectedIds" | "shotBatchIncludeContactSheet" | "shotBatchIncludeLayeredPsd">;
   runtime: StudioBg3dShotBatchRuntime;
   planningAdapter: StudioBg3dCaptureAdapter;
@@ -45,6 +45,9 @@ export async function planStudioBg3dBatchCapture({
     studioBg3dBatchOutputPixelBudget, studioBg3dBatchNeedsTiles, studioBg3dTilePipelineId, STUDIO_BG3D_TILED_PNG_PROFILE,
     createStudioBg3dShotBatchPlan } = runtime;
   const shots = currentDocument.shots ?? [];
+  // 캡처 권한을 받은 번들 인물의 작화 보정 여부까지 고정해야 무보정 파일을 복구하지 않는다.
+  const manuscriptCastInk = (ctx.currentSceneFile === "lt-composite" || ctx.currentSceneFile === "psd")
+    && !currentDocument.output.sixPassLt && sharedCharacterAuthorityLease.captureElementIds.some(id => ctx.isBundledActor?.(id));
   const stage = ctx.markedFramingExport && !ctx.currentSceneFile;
   const useAutomatic = stage && shots.some(shot => shotBatchSelectedIds.includes(shot.id) && (
     shot.output?.exportAspectRatio === null || (shot.output?.exportAspectRatio === undefined && currentDocument.output.exportAspectRatio == null)
@@ -123,6 +126,7 @@ export async function planStudioBg3dBatchCapture({
         deviceProfile: captureQuality.profile,
         textureScale: captureQuality.textureScale,
         lodBias: captureQuality.lodBias,
+        ...(manuscriptCastInk && { manuscriptCastInk: true as const }),
         framingProfileId: automaticAspect !== undefined ? STUDIO_STAGE_AUTO_FRAMING_PROFILE
           : stage ? STUDIO_STAGE_SHOT_FRAMING_PROFILE : STUDIO_BG3D_SHOT_FRAMING_PROFILE,
         ...(automaticAspect !== undefined && { exportAspectRatio: automaticAspect }),

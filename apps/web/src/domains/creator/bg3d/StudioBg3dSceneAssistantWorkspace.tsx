@@ -50,7 +50,7 @@ import {
   resolveStudioBg3dAssistantInsertLineOverride,
   studioBg3dAssistantLineSettings,
   studioBg3dAssistantOutputSettings,
-  studioBg3dAssistantSceneStyle,
+  studioBg3dAssistantSceneStyle, studioBg3dMatchedOutputStyle,
   studioBg3dAssistantStepIndex,
   studioBg3dAssistantStepAction as stepActionLabel,
 } from "./studio-bg3d-scene-assistant";
@@ -603,8 +603,8 @@ export function StudioBg3dSceneAssistantWorkspace({
     );
   } else {
     stepContent = (
-      <StudioBg3dAssistantFinishStep
-        outputStyle={outputStyle}
+      <StudioBg3dAssistantFinishStep key={scope} preview={h.outputPreview}
+        outputStyle={studioBg3dMatchedOutputStyle(h, outputStyle)}
         busy={busy}
         hasScene={hasScene}
         onOutputStyle={selectOutputStyle}

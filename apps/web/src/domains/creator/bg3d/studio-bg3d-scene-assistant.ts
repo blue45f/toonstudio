@@ -211,12 +211,21 @@ export function studioBg3dSavedOutputStyle(
   return "color";
 }
 
-/** 새 컷의 기본 재질선은 첫 삽입에서 끈다. 표시도 실제 삽입 결과에 맞춘다. */
-export function studioBg3dAssistantSceneStyle(host: {
+export interface StudioBg3dAssistantStyleInput {
   readonly operation?: string;
-  readonly ltLineSettings?: { readonly enabled?: boolean; readonly depthEnabled?: boolean; readonly textureLineEnabled?: boolean };
+  readonly ltLineSettings?: {
+    readonly enabled?: boolean;
+    readonly depthEnabled?: boolean;
+    readonly depthOutlineOnly?: boolean;
+    readonly textureLineEnabled?: boolean;
+    readonly interiorSuppressionEnabled?: boolean;
+    readonly interiorSuppressionStrength?: number;
+  };
   readonly ltToneSettings?: { readonly mode?: string; readonly type?: string; readonly opacity?: number };
-}): StudioBg3dAssistantOutputStyle {
+}
+
+/** 새 컷의 기본 재질선은 첫 삽입에서 끈다. 표시도 실제 삽입 결과에 맞춘다. */
+export function studioBg3dAssistantSceneStyle(host: StudioBg3dAssistantStyleInput): StudioBg3dAssistantOutputStyle {
   const { ltLineSettings: line, ltToneSettings: tone } = host;
   if (host.operation !== "update" && line?.textureLineEnabled && line.depthEnabled === false
     && (!tone || (tone.mode === "flat" && tone.type === "color" && tone.opacity === 1))) return "color";
@@ -268,6 +277,26 @@ export function resolveStudioBg3dAssistantInsertLineOverride(
   return suppressDefaultLineCrush || refineDefaultLineContour
     ? studioBg3dAssistantLineSettings(style)
     : null;
+}
+
+/** 카드가 바꾸는 값만 대조한다. 숨은 톤 설정과 그대로 유지하는 펜 두께는 비교 대상이 아니다. */
+export function studioBg3dMatchedOutputStyle(
+  host: StudioBg3dAssistantStyleInput,
+  style = studioBg3dAssistantSceneStyle(host),
+): StudioBg3dAssistantOutputStyle | null {
+  const { ltLineSettings: line, ltToneSettings: tone } = host;
+  const preset = studioBg3dAssistantOutputSettings(style).tone;
+  if (tone && (tone.mode !== preset.mode || (preset.mode !== "none"
+    && (tone.type !== preset.type || tone.opacity !== preset.opacity)))) return null;
+  const override = host.operation === "update" ? null : resolveStudioBg3dAssistantInsertLineOverride(style, line);
+  const active = override ?? line;
+  const desired = studioBg3dAssistantLineSettings(style);
+  if (!desired.enabled) return active?.enabled ? null : style;
+  if (!active?.enabled || active.depthEnabled !== desired.depthEnabled || active.depthOutlineOnly !== desired.depthOutlineOnly
+    || active.textureLineEnabled !== desired.textureLineEnabled) return null;
+  if (desired.interiorSuppressionEnabled && (!active.interiorSuppressionEnabled
+    || active.interiorSuppressionStrength !== desired.interiorSuppressionStrength)) return null;
+  return style;
 }
 
 /** 단계마다 하나뿐인 큰 단추의 이름. */

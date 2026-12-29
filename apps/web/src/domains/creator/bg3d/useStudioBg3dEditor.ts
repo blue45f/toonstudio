@@ -454,6 +454,8 @@ export function useStudioBg3dEditor(props: StudioBackground3DProps) {
   });
   h.outputPreview = useStudioBg3dOutputPreview({
     sceneReady: !h.insertBlocked,
+    destinationAspectRatio: h.cutCopy?.previewAspectRatio,
+    isBundledActor: id => h.sharedCharacters.some(actor => actor.elementId === id && actor.scene.model.source === "bundled"),
     recoveryCeiling: h.recoveryQuality?.active === true,
     open: Boolean(h.open), sessionKey: currentDraftOpenKey ?? "closed", quadView: Boolean(h.effectiveIsQuadView), immersive: Boolean(h.immersiveSceneActive),
     busy: h.isCapturing || h.isBatchRenderingShots || h.isRestoringScene || h.physicsInteractionLocked || h.isTransforming || h.placementActive

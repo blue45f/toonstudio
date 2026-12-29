@@ -27,12 +27,14 @@ export async function captureStudioBg3dFramedBatchShot(input: {
     await input.assertCurrent();
     const includeNormals = Boolean(adapter.normalProfile && shot.capture.includeDepth
       && ((output.line.depthEnabled && !output.line.depthOutlineOnly) || input.passes.includes("normal")));
+    const ink = input.owner.manuscriptCastInk && !output.sixPassLt ? { manuscriptCastInk: true as const } : {};
     if (runtime.studioBg3dBatchNeedsTiles(adapter, shot.capture.width * shot.capture.height, input.maxRenderPixels, includeNormals)) {
       if (input.owner.ltPipelineId !== runtime.studioBg3dTilePipelineId(input.maxRenderPixels)) throw new Error("Tiled output is not part of the frozen recovery plan.");
       const tiledArtifacts = await runtime.buildStudioBg3dTiledShotArtifacts({
         tileShape: runtime.resolveStudioBg3dBatchTileShape(input.maxRenderPixels), adapter, shot,
         settings: { line: output.line, tone: output.tone }, passes: input.passes,
         includeLayeredPsd: input.includeLayeredPsd, committedArtifactBytes: input.committedArtifactBytes,
+        ...ink,
         includeNormals, signal, expectedEnvironmentFingerprint, assertCurrent: input.assertCurrent, onProgress: input.onProgress,
       });
       return { captured: null, tiledArtifacts };
@@ -40,6 +42,7 @@ export async function captureStudioBg3dFramedBatchShot(input: {
     const captured = await captureStudioBg3dRasterSettled(adapter, {
       width: shot.capture.width, height: shot.capture.height, background: shot.capture.background,
       includeDepth: shot.capture.includeDepth, ...(includeNormals ? { includeNormals: true } : {}),
+      ...ink,
     }, { signal, timeoutMs: 30_000, expectedEnvironmentFingerprint });
     return { captured, tiledArtifacts: null };
   });

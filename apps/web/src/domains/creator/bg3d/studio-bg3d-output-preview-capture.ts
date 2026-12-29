@@ -11,6 +11,7 @@ import { studioBg3dLtInputFromCapture } from "./studio-bg3d-lt-capture-input";
 import { renderStudioBg3dLtLayersInWorker } from "./studio-bg3d-lt-render-worker-client";
 import { createStudioBg3dNormalRasterLayer } from "./studio-bg3d-normal-pass";
 import { studioBg3dOutputPreviewSize, type StudioBg3dOutputPreviewResult, type StudioBg3dOutputPreviewPass } from "./studio-bg3d-output-preview";
+import { studioBg3dFramingOutput } from "./studio-bg3d-shot-aspect-authoring";
 import { STUDIO_BG3D_SHOT_BATCH_PASSES, type StudioBg3dShotBatchPass } from "./studio-bg3d-shot-batch-pass-catalog";
 import { selectStudioBg3dShotPassLayers } from "./studio-bg3d-shot-pass-layers";
 import type { StudioBg3dShotThumbnailCapturePorts } from "./studio-bg3d-shot-thumbnail-capture";
@@ -20,7 +21,11 @@ import type { Camera } from "three";
 export type StudioBg3dOutputPreviewCapturePorts = Pick<StudioBg3dShotThumbnailCapturePorts,
   "deviceSignals" | "recoveryCeiling" | "originalLineArtPreview" | "originalBackground" | "isCurrent" | "readScene" | "readCanonical"
   | "readViewport" | "readCapture" | "acquireGpuLease" | "acquireCharacterAuthority" | "verifyCharacterAuthority"
-  | "setPresentation" | "waitForPaintFrame"> & { readonly isSceneReady: () => boolean };
+  | "setPresentation" | "waitForPaintFrame"> & {
+    readonly isSceneReady: () => boolean;
+    readonly readDestinationAspectRatio: () => number | null | undefined;
+    readonly isBundledActor: (elementId: string) => boolean;
+  };
 
 export function studioBg3dOutputPreviewAborted(): Error {
   return Object.assign(new Error("장면이나 미리보기 요청이 바뀌어 결과를 표시하지 않았어요."), { name: "AbortError" });
@@ -36,6 +41,7 @@ function cameraWindowKey(camera: Camera): string {
 export async function captureStudioBg3dOutputPreview(input: {
   readonly ports: StudioBg3dOutputPreviewCapturePorts;
   readonly signal: AbortSignal;
+  readonly styleRequest?: boolean;
 }): Promise<StudioBg3dOutputPreviewResult> {
   const { ports, signal } = input;
   if (signal.aborted || !ports.isCurrent()) throw studioBg3dOutputPreviewAborted();
@@ -44,22 +50,29 @@ export async function captureStudioBg3dOutputPreview(input: {
   const view = viewport?.readView(), viewKey = JSON.stringify(view);
   if (!document || !viewport || !view || !ports.readCapture().camera) throw new Error("현재 장면과 카메라가 준비되면 미리볼 수 있어요.");
   if (ports.readCapture().adapter?.backend !== "three-webgl") throw new Error("출력 미리보기는 Three WebGL2 단일 뷰포트에서 사용할 수 있어요.");
+  const destinationAspectRatio = input.styleRequest ? ports.readDestinationAspectRatio() : undefined;
+  const output = studioBg3dFramingOutput(document.output, destinationAspectRatio);
+  if (!output) throw new Error("미리보기 출력 구도를 계산하지 못했어요.");
   const authority = ports.acquireCharacterAuthority();
   if (!authority?.ok) throw new Error("공유 캐릭터의 출력 권한과 현재 배치를 확인하지 못했어요.");
   const lease = ports.acquireGpuLease();
   if (!lease) throw new Error("다른 3D 캡처가 끝난 뒤 미리보기를 열어 주세요.");
   let expectedViewKey = viewKey, ownsWindow = () => true;
   const owned = () => ports.isCurrent() && ports.isSceneReady() && ports.readScene() === original && ports.readViewport() === viewport
+    && (!input.styleRequest || ports.readDestinationAspectRatio() === destinationAspectRatio)
     && JSON.stringify(viewport.readView()) === expectedViewKey && ownsWindow();
   const assertOwned = () => { if (signal.aborted || !owned()) throw studioBg3dOutputPreviewAborted(); };
   const assertCharacters = (checkpoint: "raster" | "receipt") => {
-    if (!ports.verifyCharacterAuthority(authority.lease, checkpoint)?.ok) throw new Error("미리보기 중 공유 캐릭터의 출력 권한이나 배치가 바뀌었어요.");
+    const verified = ports.verifyCharacterAuthority(authority.lease, checkpoint);
+    if (!verified?.ok) throw new Error("미리보기 중 공유 캐릭터의 출력 권한이나 배치가 바뀌었어요.");
+    return verified.captureElementIds;
   };
   let restoreFrame: (() => void) | null = null;
   let waitForSubmission = () => Promise.resolve();
   let presentationStarted = false;
   let finishPreview: (() => Promise<StudioBg3dOutputPreviewResult>) | null = null;
   let result: StudioBg3dOutputPreviewResult | null = null;
+  let styleSource: { image: ReturnType<typeof studioBg3dLtInputFromCapture>; settings: StudioBg3dLtRenderSettings } | undefined;
   let failed = false, failure: unknown;
   try {
     assertOwned();
@@ -77,7 +90,7 @@ export async function captureStudioBg3dOutputPreview(input: {
       throw new Error("현재 뷰포트의 WebGL2 캡처를 준비하지 못했어요.");
     }
     const source = getStudioBg3dCaptureSourceSize(adapter);
-    const frame = resolveStudioBg3dCaptureFrame({ viewportWidth: source.width, viewportHeight: source.height, aspectRatio: document.output.exportAspectRatio });
+    const frame = resolveStudioBg3dCaptureFrame({ viewportWidth: source.width, viewportHeight: source.height, aspectRatio: output.exportAspectRatio });
     if (!frame) throw new Error("미리보기 출력 구도를 계산하지 못했어요.");
     const size = studioBg3dOutputPreviewSize(frame.aspectRatio);
     const originalWindow = cameraWindowKey(camera);
@@ -98,10 +111,15 @@ export async function captureStudioBg3dOutputPreview(input: {
     const settings: StudioBg3dLtRenderSettings = { line: structuredClone(line), tone: structuredClone(tone),
       ...(sixPassLt ? { sixPassLt: { ...sixPassLt } } : {}) };
     const observed = observeStudioBg3dCaptureSettlement(adapter); waitForSubmission = observed.wait;
-    assertOwned(); assertCharacters("raster");
+    assertOwned();
+    const captureIds = assertCharacters("raster");
+    const manuscriptCastInk = input.styleRequest && !sixPassLt && captureIds.some(ports.isBundledActor);
     const captured = await captureStudioBg3dRaster(observed.adapter, { ...size,
       background: studioBg3dCaptureBackgroundRequestFromSnapshot(background), includeDepth: true,
-      ...(adapter.normalProfile ? { includeNormals: true } : {}), ...(sixPassLt ? { includeSixPass: true } : {}),
+      // 일반 작화 카드는 깊이 외곽선만 쓴다. 6패스와 개별 레이어 확인 때만 법선을 촬영한다.
+      ...(adapter.normalProfile && (!input.styleRequest || sixPassLt) ? { includeNormals: true } : {}),
+      ...(sixPassLt ? { includeSixPass: true } : {}),
+      ...(manuscriptCastInk ? { manuscriptCastInk: true } : {}),
     }, { signal, timeoutMs: 15_000, expectedEnvironmentFingerprint: fingerprint });
     await waitForSubmission(); assertOwned(); restoreFrame(); restoreFrame = null;
     const assertOwnerAndEnvironment = () => {
@@ -114,12 +132,17 @@ export async function captureStudioBg3dOutputPreview(input: {
       if (currentSize.width !== source.width || currentSize.height !== source.height) throw studioBg3dOutputPreviewAborted();
     };
     assertOwned(); assertCapture();
-    const rendered = await renderStudioBg3dLtLayersInWorker(studioBg3dLtInputFromCapture(captured), settings, { signal, timeoutMs: 20_000 });
-    assertOwned(); assertCapture();
+    const image = studioBg3dLtInputFromCapture(captured);
     const passes = new Map<StudioBg3dShotBatchPass, StudioBg3dOutputPreviewPass>();
-    for (const pass of STUDIO_BG3D_SHOT_BATCH_PASSES) {
-      const result = selectStudioBg3dShotPassLayers(pass, captured, rendered, settings, createStudioBg3dDepthRasterLayer, createStudioBg3dNormalRasterLayer);
-      passes.set(pass, result.layers ? { layers: result.layers } : { layers: null, reason: result.skipReason });
+    if (input.styleRequest) {
+      styleSource = { image, settings };
+    } else {
+      const rendered = await renderStudioBg3dLtLayersInWorker(image, settings, { signal, timeoutMs: 20_000 });
+      assertOwned(); assertCapture();
+      for (const pass of STUDIO_BG3D_SHOT_BATCH_PASSES) {
+        const result = selectStudioBg3dShotPassLayers(pass, captured, rendered, settings, createStudioBg3dDepthRasterLayer, createStudioBg3dNormalRasterLayer);
+        passes.set(pass, result.layers ? { layers: result.layers } : { layers: null, reason: result.skipReason });
+      }
     }
     finishPreview = async () => {
       const restored = await acquireStudioBg3dCaptureAdapterAfterViewTransition({ readAdapter: () => ports.readCapture().adapter,
@@ -149,5 +172,12 @@ export async function captureStudioBg3dOutputPreview(input: {
   }
   if (failed) throw failure;
   if (!result || signal.aborted || !ports.isCurrent()) throw studioBg3dOutputPreviewAborted();
-  return result;
+  if (!styleSource) return result;
+  // 편집 화면과 GPU 임대를 돌려준 뒤에만 같은 축소본으로 네 가지 작화를 합성한다.
+  const { renderStudioBg3dStylePlates } = await import("./studio-bg3d-output-style-plates");
+  if (signal.aborted || !result.isCurrent()) throw studioBg3dOutputPreviewAborted();
+  const stylePlates = await renderStudioBg3dStylePlates(styleSource.image, styleSource.settings, signal);
+  if (signal.aborted || !result.isCurrent()) throw studioBg3dOutputPreviewAborted();
+  const capturedDuringPlayback = document.nodes.some(node => node.kind === "model" && node.animation?.playing);
+  return { ...result, stylePlates, capturedDuringPlayback };
 }

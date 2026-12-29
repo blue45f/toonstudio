@@ -1,4 +1,8 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { PerspectiveCamera } from "three";
+import { captureStudioBg3dFramedBatchShot } from "./studio-bg3d-framed-batch-capture";
+import { FRAMING_OWNER } from "./studio-bg3d-shot-framing.test-fixture";
+import { buildStudioBg3dTiledShotArtifacts } from "./studio-bg3d-tiled-shot-artifacts";
 import { registerStudioBg3dCaptureEnvironmentAdapter } from "./studio-bg3d-capture-environment-adapter";
 import { acquireStudioBg3dCaptureEnvironmentReceipt, assertStudioBg3dCaptureEnvironmentCurrent,
   publishStudioBg3dCaptureEnvironment } from "./studio-bg3d-capture-environment-receipt";
@@ -158,6 +162,38 @@ describe("타일 세션 전체의 실제 환경 세대", () => {
     return { first, publish };
   }
 
+  it("작화 PNG는 가장자리 타일까지 같은 원고 외곽선 옵션으로 촬영하고 한 장으로 합친다", async () => {
+    const f = fixture(), env = environment(f), maxRenderPixels = 1600;
+    const { width, height, settings } = f.input.options;
+    const camera = new PerspectiveCamera(50, width / height, 0.1, 100);
+    const original = camera.projectionMatrix.clone();
+    vi.stubGlobal("Worker", WorkerFixture);
+    try {
+      const result = await captureStudioBg3dFramedBatchShot({
+        runtime: { studioBg3dBatchNeedsTiles, studioBg3dTilePipelineId, resolveStudioBg3dBatchTileShape, buildStudioBg3dTiledShotArtifacts },
+        adapter: f.input.adapter, camera, maxRenderPixels,
+        owner: { ...FRAMING_OWNER, sourceWidth: width, sourceHeight: height, manuscriptCastInk: true,
+          ltPipelineId: studioBg3dTilePipelineId(maxRenderPixels) },
+        shot: { shotId: "stage-current", shotIndex: 1, shotName: "현재 장면", files: [],
+          capture: { width, height, requestedHeight: height, wasReduced: false, exportAspectRatio: null,
+            includeDepth: false, shadows: false, shadowMapSize: 0, background: f.input.background } },
+        output: { ...DEFAULT_STUDIO_BG3D_SCENE_DOCUMENT.output, line: settings.line,
+          tone: { ...settings.tone, mode: "flat", type: "color", opacity: 1 } },
+        passes: ["lt-composite"], includeLayeredPsd: false, committedArtifactBytes: 0,
+        expectedEnvironmentFingerprint: "same-hdri-same-texture", signal: new AbortController().signal,
+        assertCurrent: vi.fn(), onProgress: vi.fn(),
+      });
+      expect(result.tiledArtifacts?.images).toMatchObject([{ pass: "lt-composite", width, height }]);
+      expect(f.capture.mock.calls.length).toBeGreaterThan(1);
+      for (const [request] of f.capture.mock.calls) expect(request.manuscriptCastInk).toBe(true);
+      expect(camera.projectionMatrix.equals(original)).toBe(true);
+      expect(f.dispose).toHaveBeenCalledOnce();
+    } finally {
+      env.first.dispose();
+      vi.unstubAllGlobals();
+    }
+  });
+
   it("환경 준비 전에는 타일 session과 Worker를 시작하지 않는다", async () => {
     const f = fixture(), ready = deferred<boolean>(), env = environment(f, ready.promise);
     const workerFactory = vi.fn(() => f.worker), create = vi.spyOn(f.input.adapter, "createTiledCapture");
@@ -212,6 +248,7 @@ describe("tiled capture and encoder ownership", () => {
     expect(result.images).toHaveLength(1);
     expect(progress).toEqual([1, 2, 3, 4]);
     expect(f.capture).toHaveBeenCalledTimes(4);
+    for (const [request] of f.capture.mock.calls) expect(request).not.toHaveProperty("manuscriptCastInk");
     expect(f.worker.requests.map((r) => r.kind)).toEqual([
       "init",
       "tile",

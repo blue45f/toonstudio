@@ -62,11 +62,12 @@ export function StudioBg3dProductionPassSelector({ batch, locked: externallyLock
   const [focused, setFocused] = useState<StudioBg3dShotBatchPass | null>(null);
   const [pinned, setPinned] = useState<StudioBg3dShotBatchPass | null>(null);
   const activePass = previewActive ? hovered ?? focused ?? pinned : null;
-  const phase = preview?.snapshot.phase;
+  const styles = preview?.snapshot.styleRequest;
+  const phase = styles && preview.snapshot.phase !== "pending" ? "idle" : preview?.snapshot.phase;
   const reason = preview?.unavailable;
   const request = useEffectEvent(() => preview?.request());
-  const cancel = useEffectEvent(() => preview?.cancel());
-  const clear = useEffectEvent(() => preview?.clear());
+  const cancel = useEffectEvent(() => { if (!preview?.snapshot.styleRequest) preview?.cancel(); });
+  const clear = useEffectEvent(() => { if (!preview?.snapshot.styleRequest) preview?.clear(); });
   useEffect(() => {
     if (previewActive) return;
     setHovered(null); setFocused(null); setPinned(null); clear();
@@ -79,7 +80,8 @@ export function StudioBg3dProductionPassSelector({ batch, locked: externallyLock
   }, [activePass, reason, phase]);
   useEffect(() => () => clear(), []);
   const dismiss = () => {
-    setHovered(null); setFocused(null); setPinned(null); preview?.cancel();
+    setHovered(null); setFocused(null); setPinned(null);
+    if (!styles) preview?.cancel();
     if (trigger.current && document.activeElement !== trigger.current) {
       returningFocus.current = true; trigger.current.focus({ preventScroll: true }); returningFocus.current = false;
     }
@@ -88,11 +90,12 @@ export function StudioBg3dProductionPassSelector({ batch, locked: externallyLock
     touch.current = false;
     if (event.key === "Escape" && activePass) { event.preventDefault(); event.stopPropagation(); dismiss(); }
   };
-  const result = preview?.snapshot.result;
+  const result = styles ? null : preview?.snapshot.result;
   const pass = activePass ? result?.passes.get(activePass) : undefined;
-  const ownCapture = phase === "pending";
+  const ownCapture = !styles && phase === "pending";
 
   return <fieldset className="m-0 grid min-w-0 gap-2 border-0 p-0 [word-break:keep-all]"
+    data-studio-escape-scope={activePass ? true : undefined}
     data-bg3d-output-preview-interactive={ownCapture && previewActive || undefined}
     aria-label={copy("출력 패스와 미리보기", "Output passes and preview")}
     onPointerLeave={() => setHovered(null)}

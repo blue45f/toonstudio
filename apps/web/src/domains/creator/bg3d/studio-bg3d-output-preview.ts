@@ -1,4 +1,5 @@
 import type { StudioBg3dLtRasterLayer } from "./studio-bg3d-lt-render";
+import type { StudioBg3dStylePlates } from "./studio-bg3d-output-style-plates";
 import type { StudioBg3dShotBatchPass } from "./studio-bg3d-shot-batch-pass-catalog";
 
 export const STUDIO_BG3D_OUTPUT_PREVIEW_EDGE = 256;
@@ -12,10 +13,13 @@ export interface StudioBg3dOutputPreviewResult {
   readonly width: number;
   readonly height: number;
   readonly passes: ReadonlyMap<StudioBg3dShotBatchPass, StudioBg3dOutputPreviewPass>;
+  readonly stylePlates?: StudioBg3dStylePlates;
+  readonly capturedDuringPlayback?: boolean;
   readonly isCurrent: () => boolean;
 }
 export interface StudioBg3dOutputPreviewSnapshot {
   readonly phase: "idle" | "pending" | "ready" | "stale" | "error";
+  readonly styleRequest?: boolean;
   readonly result: StudioBg3dOutputPreviewResult | null;
   readonly error: string | null;
 }
@@ -26,6 +30,8 @@ export interface StudioBg3dOutputPreviewPorts {
   readonly isCaptureOwner?: () => boolean;
   /** 같은 장면이면 기존 결과를 재사용한다. refresh만 명시적으로 다시 촬영한다. */
   readonly request: (refresh?: boolean) => void;
+  /** 현재 구도를 한 번만 촬영해 네 가지 작화 카드로 나눈다. */
+  readonly requestStyles?: () => void;
   readonly cancel: () => void;
   readonly clear: () => void;
 }

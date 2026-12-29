@@ -19,6 +19,7 @@ export async function buildStudioBg3dTiledShotArtifacts(
     };
     readonly adapter: StudioBg3dCaptureAdapter;
     readonly includeNormals: boolean;
+    readonly manuscriptCastInk?: true;
     readonly expectedEnvironmentFingerprint?: string;
     readonly assertCurrent: () => void | Promise<void>;
     readonly onProgress?: (completed: number, total: number) => void;
@@ -38,6 +39,7 @@ export async function buildStudioBg3dTiledShotArtifacts(
     },
     includeDepth: shot.capture.includeDepth,
     includeNormals: input.includeNormals,
+    ...(input.manuscriptCastInk && { manuscriptCastInk: true as const }),
     background: shot.capture.background,
     signal: input.signal,
     expectedEnvironmentFingerprint: input.expectedEnvironmentFingerprint,

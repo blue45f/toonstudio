@@ -8,6 +8,8 @@ import type { StudioBg3dModalSession } from "./studio-bg3d-modal-operation-coord
 
 export type StudioBg3dOutputPreviewInput = Omit<StudioBg3dShotThumbnailsInput, "pendingCameraRef" | "replaceScene"> & {
   readonly sceneReady: boolean;
+  readonly destinationAspectRatio: number | null | undefined;
+  readonly isBundledActor: StudioBg3dOutputPreviewCapturePorts["isBundledActor"];
   /** 렌즈·재질·배치의 미완료 제스처가 있으면 hover가 작업을 끝내거나 기록하지 않는다. */
   readonly isAvailable: () => boolean;
 };
@@ -46,28 +48,35 @@ export function useStudioBg3dOutputPreview(input: StudioBg3dOutputPreviewInput):
     active.current?.abort.abort(); cached.current = IDLE; setSnapshot(IDLE);
   }, [input.open, input.sessionKey, input.revision, session]);
   useEffect(() => {
+    // 다른 컷에만 적용한 비율은 원본 문서의 revision을 바꾸지 않는다.
+    if (!cached.current.styleRequest) return;
+    active.current?.abort.abort(); cached.current = IDLE; setSnapshot(IDLE);
+  }, [input.destinationAspectRatio]);
+  useEffect(() => {
     if (!snapshot.result || !input.open) return;
     const result = snapshot.result;
     const timer = setInterval(() => {
       if (cached.current.result !== result || result.isCurrent()) return;
-      cached.current = { phase: "stale", result: null, error: null };
+      cached.current = { ...cached.current, phase: "stale", result: null, error: null };
       setSnapshot(cached.current);
     }, 200);
     return () => clearInterval(timer);
   }, [snapshot.result, input.open]);
 
-  const request = (refresh = false) => {
+  const request = (mode: "passes" | "styles", refresh = false) => {
     if (active.current) return;
     const start = latest.current, startSession = start.sessionRef.current;
     if (unavailable(start, false) || !startSession || !start.isSessionCurrent(startSession)) return;
-    if (!refresh && cached.current.result?.isCurrent()) return;
+    const kind = mode === "styles" ? { styleRequest: true } : {};
+    if (!refresh && cached.current.styleRequest === kind.styleRequest && cached.current.result?.isCurrent()) return;
     const run: PreviewRun = { abort: new AbortController(), session: startSession, sessionKey: start.sessionKey };
     const original = start.sceneRef.current, initialView = JSON.stringify(start.viewportRef.current?.readView());
     const sessionCurrent = () => mounted.current && latest.current.open && latest.current.sessionKey === run.sessionKey
       && latest.current.sessionRef.current === run.session && latest.current.isSessionCurrent(run.session)
       && !latest.current.quadView && !latest.current.immersive;
-    const current = () => active.current === run && !run.abort.signal.aborted && sessionCurrent();
-    active.current = run; publish({ phase: "pending", result: null, error: null });
+    const current = () => active.current === run && !run.abort.signal.aborted && sessionCurrent()
+      && (!kind.styleRequest || latest.current.destinationAspectRatio === start.destinationAspectRatio);
+    active.current = run; publish({ ...kind, phase: "pending", result: null, error: null });
     void (async () => {
       try {
         const { captureStudioBg3dOutputPreview, studioBg3dOutputPreviewAborted } = await import("./studio-bg3d-output-preview-capture");
@@ -77,6 +86,8 @@ export function useStudioBg3dOutputPreview(input: StudioBg3dOutputPreviewInput):
         if (unavailable(latest.current, false)) throw new Error("다른 장면 작업이 끝나면 다시 미리볼 수 있어요.");
         const ports: StudioBg3dOutputPreviewCapturePorts = {
           deviceSignals: start.deviceSignals, recoveryCeiling: start.recoveryCeiling,
+          readDestinationAspectRatio: () => latest.current.destinationAspectRatio,
+          isBundledActor: id => latest.current.isBundledActor(id),
           originalLineArtPreview: start.lineArtPreview, originalBackground: start.captureBackground,
           isCurrent: sessionCurrent, isSceneReady: () => latest.current.sceneReady, readScene: () => latest.current.sceneRef.current,
           readCanonical: () => latest.current.readCanonical(), readViewport: () => latest.current.viewportRef.current,
@@ -99,11 +110,11 @@ export function useStudioBg3dOutputPreview(input: StudioBg3dOutputPreviewInput):
           },
           waitForPaintFrame: waitForStudioBg3dPaintFrame,
         };
-        const result = await captureStudioBg3dOutputPreview({ ports, signal: run.abort.signal });
+        const result = await captureStudioBg3dOutputPreview({ ...kind, ports, signal: run.abort.signal });
         if (!current() || !result.isCurrent()) throw studioBg3dOutputPreviewAborted();
-        publish({ phase: "ready", result, error: null });
+        publish({ ...kind, phase: "ready", result, error: null });
       } catch (cause) {
-        if (current()) publish({ phase: cause instanceof Error && cause.name === "AbortError" ? "stale" : "error", result: null,
+        if (current()) publish({ ...kind, phase: cause instanceof Error && cause.name === "AbortError" ? "stale" : "error", result: null,
           error: cause instanceof Error && cause.name !== "AbortError" ? cause.message : null });
       } finally {
         if (active.current === run) {
@@ -114,7 +125,8 @@ export function useStudioBg3dOutputPreview(input: StudioBg3dOutputPreviewInput):
     })();
   };
   return {
-    snapshot, unavailable: unavailable(input, active.current !== null), request,
+    snapshot, unavailable: unavailable(input, active.current !== null),
+    request: (refresh) => request("passes", refresh), requestStyles: () => request("styles"),
     isCaptureOwner: () => {
       const owner = captureOwner.current, current = latest.current;
       return Boolean(owner && active.current === owner.run && mounted.current && current.open

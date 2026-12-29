@@ -503,7 +503,10 @@ export function attachStudioBg3dEditorShotHost(h: StudioBg3dEditorHostBag) {
     if (!output) setError("고른 컷의 비율을 확인하고 다시 선택해 주세요.");
     return output && { ...source, output };
   };
-  h.exportCurrentSceneFile = createStageShotFileExport({ ...batch, readCurrentCanonicalSceneForShot: readFileScene },
+  h.exportCurrentSceneFile = createStageShotFileExport({
+    ...batch, readCurrentCanonicalSceneForShot: readFileScene,
+    isBundledActor: id => h.sharedCharacters.some(actor => actor.elementId === id && actor.scene.model.source === "bundled"),
+  },
     createStudioBg3dShotBatchExportRunner, h.operation,
     () => !h.open || h.insertBlocked || h.isTransforming || h.placementActive || h.immersiveSceneActive
       || h.immersiveTransitionActive || h.physicsInteractionLocked || cameraLensInteractionLocked()

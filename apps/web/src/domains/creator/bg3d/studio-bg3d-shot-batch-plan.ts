@@ -100,6 +100,7 @@ export interface StudioBg3dShotBatchRecoveryScope {
 
 export interface StudioBg3dShotBatchCaptureOwner {
   readonly framingProfileId?: StudioBg3dShotFramingProfile;
+  readonly manuscriptCastInk?: true;
   readonly backend: StudioBg3dCaptureBackend;
   readonly engineId: StudioBg3dCaptureEngineId;
   /** Upstream engine/library revision. */
@@ -325,39 +326,34 @@ function canonicalPasses(
   return STUDIO_BG3D_SHOT_BATCH_PASSES.filter((pass) => seen.has(pass));
 }
 
-function validCaptureOwner(value: unknown): value is StudioBg3dShotBatchCaptureOwner {
+function validCaptureOwner(
+  value: unknown,
+  characterDigest: string | null,
+  passes: readonly StudioBg3dShotBatchPass[],
+): value is StudioBg3dShotBatchCaptureOwner {
   if (typeof value !== "object" || value === null || Array.isArray(value)) return false;
   const owner = value as Partial<StudioBg3dShotBatchCaptureOwner> & Record<string, unknown>;
   const expectedIdentity = owner.backend
     ? getStudioBg3dCaptureBackendIdentity(owner.backend)
     : null;
   const requiredKeys = [
-    "backend",
-    "engineId",
-    "engineRevision",
-    "implementationRevision",
-    "graphicsApi",
-    "profileId",
-    "sourceWidth",
-    "sourceHeight",
-    "maxPixels",
-    "maxEdge",
-    "deviceProfile",
-    "textureScale",
-    "lodBias",
-    "ltPipelineId",
-    "pngEncodingId",
-    "psdEncodingId",
+    "backend", "engineId", "engineRevision", "implementationRevision", "graphicsApi", "profileId",
+    "sourceWidth", "sourceHeight", "maxPixels", "maxEdge",
+    "deviceProfile", "textureScale", "lodBias",
+    "ltPipelineId", "pngEncodingId", "psdEncodingId",
   ] as const;
   const keys = Object.keys(owner);
-  const allowed = new Set<string>([...requiredKeys, "exportAspectRatio", "framingProfileId"]);
+  const allowed = new Set<string>([...requiredKeys, "exportAspectRatio", "framingProfileId", "manuscriptCastInk"]);
   if (
     keys.length < requiredKeys.length
-    || keys.length > requiredKeys.length + 2
+    || keys.length > allowed.size
     || !keys.every((key) => allowed.has(key))
     || !requiredKeys.every((key) => Object.prototype.hasOwnProperty.call(owner, key))
   ) {
     return false;
+  }
+  if (Object.prototype.hasOwnProperty.call(owner, "manuscriptCastInk")) {
+    if (owner.manuscriptCastInk !== true || !characterDigest || passes.length !== 1 || passes[0] !== "lt-composite") return false;
   }
   if (Object.prototype.hasOwnProperty.call(owner, "exportAspectRatio")) {
     if (
@@ -444,6 +440,7 @@ function copyCaptureOwner(owner: StudioBg3dShotBatchCaptureOwner): StudioBg3dSho
     ltPipelineId: owner.ltPipelineId,
     pngEncodingId: owner.pngEncodingId,
     psdEncodingId: owner.psdEncodingId,
+    ...(owner.manuscriptCastInk && { manuscriptCastInk: true as const }),
     ...(owner.framingProfileId === undefined ? {} : { framingProfileId: owner.framingProfileId }),
   };
   if (
@@ -634,8 +631,8 @@ export function isStudioBg3dShotBatchPlan(value: unknown): value is StudioBg3dSh
     typeof plan.recoveryDigest !== "string" || !SHA256_HEX_PATTERN.test(plan.recoveryDigest) ||
     plan.resumeKey !== `bg3d-batch-v2-${plan.recoveryDigest}` ||
     !validScope(plan.scope) ||
-    !validCaptureOwner(plan.captureOwner) ||
     !Array.isArray(plan.passes) || plan.passes.length < 1 ||
+    !validCaptureOwner(plan.captureOwner, plan.characterDigest, plan.passes) ||
     plan.passes.some((pass) => !isPass(pass)) || new Set(plan.passes).size !== plan.passes.length ||
     STUDIO_BG3D_SHOT_BATCH_PASSES.filter((pass) => plan.passes!.includes(pass))
       .some((pass, index) => pass !== plan.passes![index]) ||
@@ -811,7 +808,7 @@ export async function createStudioBg3dShotBatchPlan(
   if (
     (characterDigest !== null && (typeof characterDigest !== "string" || !SHA256_HEX_PATTERN.test(characterDigest))) ||
     !options.capture || typeof options.capture !== "object" ||
-    !validCaptureOwner(options.capture.owner) || !Array.isArray(options.capture.shots) ||
+    !validCaptureOwner(options.capture.owner, characterDigest, passes) || !Array.isArray(options.capture.shots) ||
     options.capture.shots.length !== shots.length ||
     options.capture.shots.some((spec) => !validCaptureSpec(spec))
   ) {

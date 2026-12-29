@@ -4,7 +4,7 @@ import {
 } from "../workspace/background-3d-sky";
 
 import {
-  resolveStudioBg3dInsertBackgroundMode,
+  resolveStudioBg3dInsertBackgroundFromDocument,
   toStudioBg3dInsertCaptureBackground,
 } from "./studio-bg3d-insert-background-mode";
 
@@ -29,8 +29,10 @@ export function createStudioBg3dCaptureBackgroundSnapshot(input: {
   readonly background: StudioBg3dBackgroundSettings;
   readonly transparent: boolean;
 }): StudioBg3dCaptureBackgroundSnapshot {
-  const modeResult = resolveStudioBg3dInsertBackgroundMode({
-    transparent: input.transparent,
+  // 컷은 배경과 출력 설정을 따로 덮어쓴다. 둘 중 하나만 투명해도 원고와 같은 알파로 촬영한다.
+  const modeResult = resolveStudioBg3dInsertBackgroundFromDocument({
+    // 문서에서는 생략할 수 있는 플래그도 촬영 요청에서는 필수다.
+    transparentBackground: input.transparent ?? null,
     backgroundMode: input.background.mode,
     ...(input.background.mode === "color" ? { clearColor: input.background.color } : {}),
   });
