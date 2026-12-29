@@ -164,7 +164,13 @@ if (typeof document !== "undefined") {
         };
         const toNodeBlob = (blob: Blob): InstanceType<typeof NodeBlob> => {
           const impl = implForWrapper(blob);
-          return new NodeBlob([impl?._bytes ?? impl?._buffer ?? new Uint8Array(0)], { type: blob.type });
+          const raw = impl?._bytes ?? impl?._buffer;
+          const bytes: Uint8Array<ArrayBuffer> = raw
+            ? raw.buffer instanceof ArrayBuffer
+              ? new Uint8Array(raw.buffer, raw.byteOffset, raw.byteLength)
+              : new Uint8Array(raw)
+            : new Uint8Array(0);
+          return new NodeBlob([bytes], { type: blob.type });
         };
         URL.createObjectURL = (obj: Blob | MediaSource): string => (
           obj instanceof Blob
