@@ -11,6 +11,7 @@ import { createHost } from "./studio-bg3d-assistant-test-host";
 import { planStageCastSeparation } from "./studio-stage-cast-separation";
 import { resolveStageCast } from "./studio-stage-dialogue-pair";
 import { findStageCatalogProp } from "./studio-stage-prop-search";
+import type { StudioUnifiedStageHostLike } from "./studio-unified-stage-inspector-types";
 import { STUDIO_BG3D_ENVIRONMENT_ASSETS } from "./studio-bg3d-environment-catalog";
 import { registerStudioBg3dCaptureExcludedObject } from "./studio-bg3d-capture-exclusion";
 import { placeStudioBg3dImportedModel } from "./studio-bg3d-import-placement";
@@ -179,7 +180,7 @@ it("대화 배역의 간격을 벌릴 때 등받이 의자와 몸을 일반 가�
   host.primitiveObjectsRef.current.set(guest.id, guestBody);
   const models = [...host.customModels, guest];
   const commit = vi.fn(() => true);
-  const stage = createHost({ ...host, customModels: models, commitStageFormation: commit });
+  const stage = { ...host, open: true, customModels: models, commitStageFormation: commit } satisfies StudioUnifiedStageHostLike;
   const [lead, other] = resolveStageCast(stage).pair;
   if (!lead || !other) throw new Error("대화 배역 누락");
   const selection = [lead.key, other.key] as const;
