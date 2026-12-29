@@ -75,10 +75,8 @@ async function openCutCount(page: Page, mobile: boolean) {
   if (!await tool.isVisible()) {
     if (mobile) {
       await page.locator('[data-studio-clarity-more-trigger="true"]:visible').tap();
-      const summary = page.locator("details.studio-drawing-all-tools:not([open]) > summary");
-      if (await summary.isVisible()) await summary.tap();
-      await page.locator('[data-drawing-task-category="drawing"]:visible').tap();
-      await page.getByRole("button", { name: "컷 넣기·나누기", exact: true }).tap();
+      await page.getByRole("group", { name: "바로 여는 그리기 도구" })
+        .getByRole("button", { name: "컷 넣기·나누기", exact: true }).tap();
     } else {
       await page.locator('[data-studio-rail-tool-id="panel"]').click();
       await page.getByRole("button", { name: "컷", exact: true }).filter({ visible: true }).first().click();

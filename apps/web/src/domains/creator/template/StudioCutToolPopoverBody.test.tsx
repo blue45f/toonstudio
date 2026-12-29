@@ -47,6 +47,44 @@ afterEach(() => {
   act(() => useI18n.setState({ lang: "ko" }));
 });
 
+describe("컷 창을 열 때 할 수 있는 일부터 보여 준다", () => {
+  const below: FrameEl = { ...cut, id: "cut-2", y: 408 };
+  const headings = () => screen.getAllByRole("heading").map((node) => node.textContent);
+
+  it("빈 페이지에서는 추가와 배치 그림이 먼저 나오고, 모든 동작에 맞는 도식이 있다", () => {
+    render(<StudioCutToolPopoverBody toolBelt={toolBelt().value} />);
+    expect(headings().slice(0, 2)).toEqual(["컷 넣기", "컷 템플릿"]);
+    for (const [name, picture] of [
+      ["컷 추가", "add"], ["사선 컷", "diagonal"], ["세로로 분할", "vertical"],
+      ["가로로 분할", "horizontal"], ["고른 두 컷 합치기", "merge"],
+    ] as const) {
+      expect(button(name).querySelector(`[data-cut-picture="${picture}"][aria-hidden="true"]`)).not.toBeNull();
+    }
+  });
+
+  it("한 컷이면 나누기가 먼저이고, 창을 닫기 전에는 버튼을 옮기지 않는다", () => {
+    const { value } = toolBelt({ elements: [cut], selected: cut });
+    const { rerender } = render(<StudioCutToolPopoverBody toolBelt={value} />);
+    expect(headings()[0]).toBe("고른 컷 나누기");
+    const add = button("컷 추가");
+    add.focus();
+    rerender(<StudioCutToolPopoverBody toolBelt={toolBelt({ elements: [cut, below], marqueeIds: [cut.id, below.id] }).value} />);
+    expect(headings()[0]).toBe("고른 컷 나누기");
+    expect(document.activeElement).toBe(add);
+    expect(button("고른 두 컷 합치기").disabled).toBe(false);
+  });
+
+  it("함께 고른 두 컷이 실제로 합쳐질 때만 합치기를 맨 위에 둔다", () => {
+    const { value } = toolBelt({ elements: [cut, below], marqueeIds: [cut.id, below.id] });
+    const { rerender } = render(<StudioCutToolPopoverBody toolBelt={value} />);
+    expect(headings()[0]).toBe("컷 합치기");
+    expect(headings().at(-1)).toBe("컷 템플릿");
+    rerender(<StudioCutToolPopoverBody toolBelt={{ ...value, activePage: { ...value.activePage, id: "다른 원고" }, pageEditLocked: true }} />);
+    expect(headings()[0]).toBe("컷 넣기");
+    expect(button("고른 두 컷 합치기").disabled).toBe(true);
+  });
+});
+
 describe("컷 창에서 컷을 넣는다", () => {
   it("«컷 추가»와 «사선 컷»이 원고에 컷을 넣고, 넓은 화면에서는 이어서 나눌 수 있게 창을 열어 둔다", () => {
     const { value, handlers, setMenu } = toolBelt();
@@ -189,6 +227,11 @@ describe("컷 템플릿을 고른다", () => {
       expect(target.textContent).toContain(layout.hint);
       expect(target.querySelectorAll("svg rect")).toHaveLength(layout.frames.length);
       expect(target.querySelector("svg")?.getAttribute("aria-hidden")).toBe("true");
+      expect(target.querySelectorAll("svg path")).toHaveLength(layout.bubbles?.length ?? 0);
+      if (layout.frames.length > 1) {
+        const fills = Array.from(target.querySelectorAll("rect"), (rect) => rect.getAttribute("fill"));
+        expect(new Set(fills).size).toBeGreaterThan(1);
+      }
     });
     fireEvent.click(layouts[3]!);
     expect(handlers.applyPanelLayout).toHaveBeenCalledExactlyOnceWith(PANEL_LAYOUTS[3]);
