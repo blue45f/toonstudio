@@ -877,11 +877,11 @@ describe("StudioCrdtService", () => {
       ["collapsed curve control polygon", (value) => {
         const curve = value.advanced.rulers[0]!;
         if (curve.type !== "curve") throw new Error("curve fixture missing");
-        const { x, y } = curve.p0;
-        if (x === undefined || y === undefined) throw new Error("curve p0 missing");
-        curve.p1 = { x, y };
-        curve.p2 = { x, y };
-        curve.p3 = { x, y };
+        const p0 = curve.p0;
+        if (!p0) throw new Error("curve p0 missing");
+        curve.p1 = { x: p0.x, y: p0.y };
+        curve.p2 = { x: p0.x, y: p0.y };
+        curve.p3 = { x: p0.x, y: p0.y };
       }],
       ["non-canonical fisheye rotation", (value) => {
         const fisheye = value.advanced.rulers[1]!;
