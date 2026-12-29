@@ -728,6 +728,7 @@ apps/web/src/domains/creator/brush/StudioNativeBrushDocumentInspector.test.tsx
 apps/web/src/domains/creator/brush/drawing-controls-english.test.tsx
 apps/web/src/domains/creator/brush/drawing-panel-english.test.tsx
 apps/web/src/domains/creator/brush/drawing-tool-dedupe-contract.test.ts
+apps/web/src/domains/creator/brush/oil-stutter-root-causes.test.ts
 apps/web/src/domains/creator/brush/stroke-sandbox/StudioBrushDraftGuard.test.tsx
 apps/web/src/domains/creator/brush/stroke-sandbox/StudioBrushIntegratedWorkbench.test.tsx
 apps/web/src/domains/creator/brush/stroke-sandbox/StudioBrushWorkbench.test.tsx
@@ -737,6 +738,7 @@ apps/web/src/domains/creator/brush/stroke-sandbox/brush-studio-internalized-pigm
 apps/web/src/domains/creator/brush/stroke-sandbox/brush-studio-legacy-replay.test.ts
 apps/web/src/domains/creator/brush/stroke-sandbox/brush-studio-license-profile.commercial-block.test.ts
 apps/web/src/domains/creator/brush/stroke-sandbox/brush-studio-license-profile.test.ts
+apps/web/src/domains/creator/brush/stroke-sandbox/brush-studio-material-engine.test.ts
 apps/web/src/domains/creator/brush/stroke-sandbox/brush-studio-material-palette-cache.test.ts
 apps/web/src/domains/creator/brush/stroke-sandbox/brush-studio-material-svg-path.test.ts
 apps/web/src/domains/creator/brush/stroke-sandbox/brush-studio-pigment-provider.test.ts
@@ -798,10 +800,12 @@ apps/web/src/domains/creator/brush/studio-draw-pointer-release-plan.test.ts
 apps/web/src/domains/creator/brush/studio-draw-pointer-start-plan-boundary.test.ts
 apps/web/src/domains/creator/brush/studio-draw-ux.test.ts
 apps/web/src/domains/creator/brush/studio-drawing-main-thread-harden-boundary.test.ts
+apps/web/src/domains/creator/brush/studio-drawing-pointer-transport.test.ts
 apps/web/src/domains/creator/brush/studio-dynamic-brush-coverage-relief-cache.test.ts
 apps/web/src/domains/creator/brush/studio-fx-luminous-flat-slab.test.ts
 apps/web/src/domains/creator/brush/studio-inkwash-fluid-fast-step.test.ts
 apps/web/src/domains/creator/brush/studio-legacy-pigment-stroke-migration.test.ts
+apps/web/src/domains/creator/brush/studio-material-brush-runtime.test.ts
 apps/web/src/domains/creator/brush/studio-material-brush-streaming.test.ts
 apps/web/src/domains/creator/brush/studio-material-product-integration.test.ts
 apps/web/src/domains/creator/brush/studio-material-tip-kernels.test.ts
@@ -852,6 +856,7 @@ apps/web/src/domains/creator/canvas/studio-stage-document-raster-contract.test.t
 apps/web/src/domains/creator/canvas/use-studio-canvas-auto-scale.test.tsx
 apps/web/src/domains/creator/canvas/use-studio-capture-stage.test.tsx
 apps/web/src/domains/creator/canvas/use-studio-layer-color-view.test.tsx
+apps/web/src/domains/creator/canvas/use-studio-live-oil-underlay.test.ts
 apps/web/src/domains/creator/catalog/StudioBundleAssetLibraryPanel.save.test.tsx
 apps/web/src/domains/creator/catalog/StudioIllustrationScenePreview.test.tsx
 apps/web/src/domains/creator/catalog/studio-bundle-backgrounds.test.ts
@@ -1212,9 +1217,11 @@ apps/web/src/domains/creator/live/studio-live-gesture-preview-studio-page-wiring
 apps/web/src/domains/creator/live/studio-live-ink-overlay.test.ts
 apps/web/src/domains/creator/live/studio-live-oil-snapshot-tiles.test.ts
 apps/web/src/domains/creator/live/studio-live-oil-underlay-paint-lifecycle.test.ts
+apps/web/src/domains/creator/live/studio-live-oil-underlay-paint.test.ts
 apps/web/src/domains/creator/live/studio-live-p2p-overlay-transport.test.ts
 apps/web/src/domains/creator/live/studio-live-p2p-reader-requirements.test.ts
 apps/web/src/domains/creator/live/studio-live-purpose-routed-transport.test.ts
+apps/web/src/domains/creator/live/studio-live-retained-media-overlay.test.ts
 apps/web/src/domains/creator/live/studio-live-socket-transport.test.ts
 apps/web/src/domains/creator/live/studio-live-transform-*.test.ts
 apps/web/src/domains/creator/live/studio-opfs-asset-store.test.ts
@@ -1392,6 +1399,7 @@ apps/web/src/domains/creator/render/studio-thumbnail-fonts.test.tsx
 apps/web/src/domains/creator/render/studio-thumbnail-lettering.test.ts
 apps/web/src/domains/creator/render/studio-thumbnail-native-blend.test.tsx
 apps/web/src/domains/creator/render/studio-thumbnail-paint.test.tsx
+apps/web/src/domains/creator/render/studio-vello-hub-canvas-target.test.ts
 apps/web/src/domains/creator/render/studio-webgpu-advanced-live-integration.test.ts
 apps/web/src/domains/creator/render/studio-webgpu-live-receipt-starvation.test.ts
 apps/web/src/domains/creator/render/useStudioDecodedRasterImage.test.tsx

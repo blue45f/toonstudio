@@ -6,6 +6,22 @@ export const STUDIO_LIVE_OIL_SNAPSHOT_TILE_SIZE = 128;
 type OilPixels = Pick<ImageData, "data" | "width" | "height">;
 type OilTile = OilPixels & { readonly x: number; readonly y: number };
 
+/** WebIDL `putImageData`는 평문 객체 대신 네이티브 `ImageData` 인스턴스를 요구한다. */
+export function toNativeImageData(image: {
+  readonly data: Uint8ClampedArray;
+  readonly width: number;
+  readonly height: number;
+}): ImageData {
+  if (typeof ImageData === "function") {
+    if (image instanceof ImageData) return image;
+    if (image.data.buffer instanceof ArrayBuffer) {
+      return new ImageData(image.data as Uint8ClampedArray<ArrayBuffer>, image.width, image.height);
+    }
+    return new ImageData(new Uint8ClampedArray(image.data), image.width, image.height);
+  }
+  return image as ImageData;
+}
+
 /** 타일과 출력의 서로 다른 행 간격을 유지하며 기존 8비트 혼색식을 그대로 적용한다. */
 function contributeRectangle(
   before: Uint8ClampedArray,
@@ -108,6 +124,34 @@ export class StudioLiveOilSnapshotTiles {
           overlapWidth, overlapHeight, tile.width, width);
       }
     }
+  }
+
+  /** 캐시된 타일만으로 지정 영역의 RGBA 사본을 만든다(같은 타일은 다시 읽지 않는다). */
+  readRegion(rect: StudioOilDeviceRect, out?: Uint8ClampedArray<ArrayBuffer>): OilPixels {
+    const { x, y, width, height } = rect;
+    if (![x, y, width, height].every(Number.isSafeInteger) || x < 0 || y < 0
+      || width <= 0 || height <= 0 || x + width > this.width || y + height > this.height) {
+      throw new Error("유화 바닥 읽기 영역이 스냅샷 범위를 벗어났어요.");
+    }
+    const byteLength = width * height * 4;
+    const data = out && out.length === byteLength ? out : new Uint8ClampedArray(byteLength);
+    const size = STUDIO_LIVE_OIL_SNAPSHOT_TILE_SIZE;
+    for (let tileY = Math.floor(y / size); tileY <= Math.floor((y + height - 1) / size); tileY += 1) {
+      for (let tileX = Math.floor(x / size); tileX <= Math.floor((x + width - 1) / size); tileX += 1) {
+        const tile = this.readTile(tileX, tileY);
+        const left = Math.max(x, tile.x);
+        const top = Math.max(y, tile.y);
+        const overlapWidth = Math.min(x + width, tile.x + tile.width) - left;
+        const overlapHeight = Math.min(y + height, tile.y + tile.height) - top;
+        const rowBytes = overlapWidth * 4;
+        for (let row = 0; row < overlapHeight; row += 1) {
+          const srcOffset = ((top - tile.y + row) * tile.width + (left - tile.x)) * 4;
+          const dstOffset = ((top - y + row) * width + (left - x)) * 4;
+          data.set(tile.data.subarray(srcOffset, srcOffset + rowBytes), dstOffset);
+        }
+      }
+    }
+    return { width, height, data };
   }
 
   private readTile(tileX: number, tileY: number): OilTile {

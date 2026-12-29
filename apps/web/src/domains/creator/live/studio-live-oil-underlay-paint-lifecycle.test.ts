@@ -163,8 +163,8 @@ describe("유화 painter의 스냅샷 타일 수명", () => {
     expect(previous?.reads.map(read => read.revision)).toEqual([73, 73]);
     painter.paint(target.context, paintInput(), "stroke-2", surface, settled.canvas, true);
     expect(provider).toHaveBeenCalledTimes(2);
-    expect(previous?.canvas).toMatchObject({ width: 1, height: 1 });
-    expect(created[2]?.reads[0]?.revision).toBe(117);
+    expect(created).toHaveLength(2);
+    expect(previous?.reads.at(-1)?.revision).toBe(117);
     expect(source.canvas).toMatchObject({ width: 512, height: 257 });
     expect(settled.canvas).toMatchObject({ width: 512, height: 257 });
   });
@@ -173,12 +173,13 @@ describe("유화 painter의 스냅샷 타일 수명", () => {
     const { created, painter, target, provider } = setup();
     painter.paint(target.context, paintInput(), "stroke-1", surface, null, true);
     const previous = created[0];
+    const readsBeforeResize = previous?.reads.length ?? 0;
     target.canvas.width = 640;
     target.canvas.height = 300;
     painter.paint(target.context, paintInput(), "stroke-1", { ...surface, width: 640, height: 300 }, null, true);
-    expect(previous?.canvas).toMatchObject({ width: 1, height: 1 });
-    expect(created[2]?.canvas).toMatchObject({ width: 640, height: 300 });
-    expect(created[2]?.reads).toHaveLength(1);
+    expect(created).toHaveLength(2);
+    expect(previous?.canvas).toMatchObject({ width: 640, height: 300 });
+    expect(previous?.reads).toHaveLength(readsBeforeResize + 1);
     expect(provider).toHaveBeenCalledTimes(2);
   });
 
@@ -231,7 +232,8 @@ describe("유화 painter의 스냅샷 타일 수명", () => {
     source.revision = 87;
     painter.paint(target.context, paintInput(), "stroke-1", surface, null, false);
     expect(provider).toHaveBeenCalledTimes(2);
-    expect(created[2]?.reads[0]?.revision).toBe(87);
+    expect(created).toHaveLength(2);
+    expect(created[0]?.reads.at(-1)?.revision).toBe(87);
     expect(target.context.getTransform()).toEqual(transform);
     expect(target.context.globalAlpha).toBe(0.4);
     expect(target.context.globalCompositeOperation).toBe("multiply");
