@@ -129,6 +129,65 @@ describe("user-pose-preset-store", () => {
     expect(sessionStorage.getItem("unrelated")).toBe("keep");
   });
 
+  it("다음 전달 전에 방치된 만료·손상 슬롯만 회수하고 유효한 전달은 보존한다", () => {
+    const first = stageRefPoseOverlay(overlayInput());
+    const active = stageRefPoseOverlay({
+      ...overlayInput(),
+      generateId: () => "223e4567-e89b-42d3-a456-426614174000",
+      now: () => first.expiresAt - 1,
+    });
+    const brokenKey = "toonstudio:reverse-kit:ref-pose:323e4567-e89b-42d3-a456-426614174000";
+    const otherKey = "toonstudio:reverse-kit:ref-pose:settings";
+    sessionStorage.setItem(brokenKey, "{");
+    sessionStorage.setItem(otherKey, "keep");
+
+    const next = stageRefPoseOverlay({
+      ...overlayInput(),
+      generateId: () => "423e4567-e89b-42d3-a456-426614174000",
+      now: () => first.expiresAt,
+    });
+
+    expect(sessionStorage.getItem(REF_KEY)).toBeNull();
+    expect(sessionStorage.getItem(brokenKey)).toBeNull();
+    expect(sessionStorage.getItem(otherKey)).toBe("keep");
+    expect(consumeRefPoseOverlay(active.id, first.expiresAt)?.id).toBe(active.id);
+    expect(consumeRefPoseOverlay(next.id, first.expiresAt)?.id).toBe(next.id);
+    expect(localStorage.length).toBe(0);
+  });
+
+  it("전달 전 검사한 이미지 주소와 실제 저장하는 주소를 일치시킨다", () => {
+    const staged = stageRefPoseOverlay({ ...overlayInput(), pngDataUrl: ` ${VALID_PNG} ` });
+    expect(consumeRefPoseOverlay(staged.id, 10_001)?.pngDataUrl).toBe(VALID_PNG);
+  });
+
+  it("슬롯 삭제가 차단되면 이미지를 반환하지 않는다", () => {
+    const staged = stageRefPoseOverlay(overlayInput());
+    vi.spyOn(Storage.prototype, "removeItem").mockImplementationOnce(() => {
+      throw new DOMException("blocked", "SecurityError");
+    });
+    expect(consumeRefPoseOverlay(staged.id, 10_001)).toBeNull();
+    expect(consumeRefPoseOverlay(staged.id, 10_002)?.id).toBe(staged.id);
+    expect(consumeRefPoseOverlay(staged.id, 10_003)).toBeNull();
+  });
+
+  it("세션 용량이 부족하면 전달 링크를 만들거나 영구 저장소로 옮기지 않는다", () => {
+    vi.spyOn(Storage.prototype, "setItem").mockImplementationOnce(() => {
+      throw new DOMException("full", "QuotaExceededError");
+    });
+    expect(() => stageRefPoseOverlay(overlayInput())).toThrow("full");
+    expect(sessionStorage.length).toBe(0);
+    expect(localStorage.length).toBe(0);
+  });
+
+  it("생성 시각이 잘못되면 기존 슬롯을 건드리지 않는다", () => {
+    stageRefPoseOverlay(overlayInput());
+    const original = sessionStorage.getItem(REF_KEY);
+    for (const time of [-1, Number.NaN, Infinity, Number.MAX_SAFE_INTEGER]) {
+      expect(() => stageRefPoseOverlay({ ...overlayInput(), now: () => time })).toThrow();
+      expect(sessionStorage.getItem(REF_KEY)).toBe(original);
+    }
+  });
+
   it.each([
     ["다른 전달 ID", { id: "223e4567-e89b-42d3-a456-426614174000" }],
     ["연장된 만료 시각", { expiresAt: 310_001 }],

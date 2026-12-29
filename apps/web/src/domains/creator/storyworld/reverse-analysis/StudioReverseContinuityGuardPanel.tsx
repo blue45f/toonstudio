@@ -36,16 +36,23 @@ function defaultTargetEpisode(report: ReverseWorldviewReport): number {
 function buildStoryworldDraftForEpisode(
   project: StoryworldProject | undefined,
   episodeNumber: number,
-): { readonly text: string; readonly matchedEpisodeCount: number } {
-  if (!project) return { text: "", matchedEpisodeCount: 0 };
+): {
+  readonly text: string;
+  readonly matchedEpisodeCount: number;
+  readonly availableEpisodes: readonly number[];
+} {
+  if (!project) return { text: "", matchedEpisodeCount: 0, availableEpisodes: [] };
   const episodes = parseEpisodeSourcesFromStoryworld(project);
   const exact = episodes.filter((ep) => ep.episodeNumber === episodeNumber);
-  const selected = exact.length > 0 ? exact : episodes;
-  const text = selected
+  const text = exact
     .map((ep) => ep.rawText)
     .filter((body) => body.trim().length > 0)
     .join("\n\n");
-  return { text, matchedEpisodeCount: selected.length };
+  return {
+    text,
+    matchedEpisodeCount: exact.length,
+    availableEpisodes: [...new Set(episodes.map((ep) => ep.episodeNumber))].sort((a, b) => a - b),
+  };
 }
 
 export function StudioReverseContinuityGuardPanel({
@@ -156,7 +163,9 @@ export function StudioReverseContinuityGuardPanel({
           </div>
         ) : (
           <p className="rounded-lg border border-[var(--color-line)] bg-[var(--color-canvas)] px-3 py-2 text-xs text-[var(--color-fg-2)]">
-            현재 스토리월드 활성 장면 {storyworldSnapshot.matchedEpisodeCount}개 회차 묶음을 역분석 세계관 기준으로 실시간 대조하고 있어요.
+            {storyworldSnapshot.matchedEpisodeCount > 0
+              ? `현재 스토리월드 ${targetEpisode}화 활성 장면 ${storyworldSnapshot.matchedEpisodeCount}개를 역분석 세계관 기준으로 실시간 대조하고 있어요.`
+              : `${targetEpisode}화와 일치하는 스토리월드 장면이 없어요. 점검 회차를 변경하거나 초고 직접 점검을 이용해 주세요.${storyworldSnapshot.availableEpisodes.length > 0 ? ` (보유 회차: ${storyworldSnapshot.availableEpisodes.join(", ")}화)` : ""}`}
           </p>
         )}
 

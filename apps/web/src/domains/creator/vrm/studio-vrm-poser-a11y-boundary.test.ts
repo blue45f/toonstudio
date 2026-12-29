@@ -10,6 +10,7 @@ const libraryPanelSource = readFileSync(
   "utf8",
 );
 const jointHandleSource = readFileSync(new URL("./StudioVrmJointHandles.tsx", import.meta.url), "utf8");
+const viewportLayoutCss = readFileSync(new URL("./studio-vrm-viewport-layout.css", import.meta.url), "utf8");
 
 describe("Studio VRM poser accessibility boundary", () => {
   it("names file, search, state, expression, joint, and color controls", () => {
@@ -46,10 +47,15 @@ describe("Studio VRM poser accessibility boundary", () => {
   it("keeps the undo and camera buttons above the joint handles", () => {
     // 좁은 화면에서 손을 들면 손 핸들이 단추 자리까지 온다.
     const handleLayers = [...jointHandleSource.matchAll(/zIndexRange=\{\[(\d+), \d+\]\}/gu)].map(([, top]) => Number(top));
-    const buttonLayers = [...poserSource.matchAll(/absolute (?:left|right)-2\.5 top-2\.5 z-\[(\d+)\]/gu)].map(([, layer]) => Number(layer));
+    expect(poserSource).toContain('className="studio-vrm-history-tools"');
+    expect(poserSource).toContain('className="studio-vrm-camera-tools"');
+    const sharedRule = viewportLayoutCss.match(
+      /\.studio-vrm-history-tools,\s*\.studio-vrm-camera-tools\s*\{([^}]*)\}/u,
+    )?.[1];
+    const buttonLayer = Number(sharedRule?.match(/z-index:\s*(\d+)/u)?.[1]);
     expect(handleLayers.length).toBeGreaterThan(0);
-    expect(buttonLayers).toHaveLength(2);
-    expect(Math.min(...buttonLayers)).toBeGreaterThan(Math.max(...handleLayers));
+    expect(Number.isFinite(buttonLayer)).toBe(true);
+    expect(buttonLayer).toBeGreaterThan(Math.max(...handleLayers));
   });
 
   it("composes the library panel without moving VRM persistence or renderer ownership", () => {

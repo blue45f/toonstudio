@@ -450,11 +450,27 @@ export class OrgWorldviewRepository {
       teamRole, organizationRoles, organizationLinkedWorkspaces };
   }
 
-  async listSharedLibrary(actor: string, query: { workId?: string; workspaceId?: string })
+  async listSharedLibrary(actor: string, query: { workId?: string; workspaceId?: string; organizationId?: string })
     : Promise<{ items: readonly SharedLibraryItem[]; context: SharedLibraryViewerContext }> {
     return this.transaction(async (client) => {
       await this.activeUser(client, actor);
       const context = await this.viewerContext(client, actor, query.workId, query.workspaceId);
+      if (query.organizationId) {
+        const canViewOrg = Boolean(
+          context.organizationRoles[query.organizationId]
+          || context.organizationLinkedWorkspaces[query.organizationId],
+        );
+        if (!canViewOrg) return { items: [], context };
+        const rows = (await client.query<PlacementRow>(
+          `SELECT id,kind,title,scope,owner_user_id,work_id,workspace_id,organization_id,revision,
+           ${iso("created_at")} "createdAt",${iso("updated_at")} "updatedAt"
+           FROM shared_library_placement
+           WHERE scope='organization' AND organization_id=$1
+           ORDER BY updated_at DESC,id DESC LIMIT $2`,
+          [query.organizationId, SHARED_LIBRARY_FREE_POLICY.organizationItemsPerOrganization],
+        )).rows;
+        return { items: resolveVisibleSharedLibraryItems(rows.map(toPlacement), context), context };
+      }
       const orgIds = Object.keys(context.organizationRoles);
       const linkedOrgIds = Object.keys(context.organizationLinkedWorkspaces);
       const params: unknown[] = [actor];

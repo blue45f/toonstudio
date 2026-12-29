@@ -130,7 +130,7 @@ function makeDeps(options: {
 describe("reverse-org-server-sync", () => {
   it("기존 조직 세계관 갱신 시 expectedRevision을 순차 체이닝하고 캐릭터 중복을 update로 처리하며 공용 라이브러리를 멱등 게시한다", async () => {
     const report = buildFixtureReport();
-    const { deps, createOrgWorldview, commandOrgWorldview, createSharedLibraryPlacement } = makeDeps({
+    const { deps, createOrgWorldview, commandOrgWorldview, listSharedLibrary, createSharedLibraryPlacement } = makeDeps({
       existingDetail: {
         myPermission: "approve",
         worldview: {
@@ -202,6 +202,7 @@ describe("reverse-org-server-sync", () => {
     ]);
 
     // 이미 있는 '[로케이션] 학교 옥상'은 건너뛰고 나머지만 organization 메타데이터로 게시
+    expect(listSharedLibrary).toHaveBeenCalledWith({ organizationId: "org-1" });
     expect(result.skippedExistingLibraryItems).toBe(1);
     expect(result.publishedLocations).toBeGreaterThanOrEqual(1);
     expect(result.publishedProps).toBe(2);

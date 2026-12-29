@@ -267,6 +267,7 @@ function renderPanel(overrides: {
   onClose?: () => void;
   onInsert?: (result: unknown) => boolean | void | Promise<boolean | void>;
   presentation?: "modal" | "page";
+  skipUnmountFlushRef?: { current: boolean };
 } = {}) {
   return render(
     <StudioMannequinPoserPanel
@@ -274,6 +275,7 @@ function renderPanel(overrides: {
       presentation={overrides.presentation}
       onClose={overrides.onClose ?? vi.fn()}
       onInsert={overrides.onInsert ?? vi.fn()}
+      skipUnmountFlushRef={overrides.skipUnmountFlushRef}
     />,
   );
 }
@@ -2092,5 +2094,24 @@ describe("StudioMannequinPoserPanel 손 접촉·콘트라포스토·사면도 �
     unmountModal();
     expect(bgSibling.hasAttribute("inert")).toBe(false);
     bgSibling.remove();
+  });
+
+  it("외부 저장 직후 재마운트할 때 skipUnmountFlushRef가 켜져 있으면 이전 포즈 언마운트 flush를 건너뛰고 새 마운트에서 해제한다", async () => {
+    const skipUnmountFlushRef = { current: false };
+    const first = renderPanel({ skipUnmountFlushRef });
+    await waitForPersistenceReady();
+    persistenceRuntimeMocks.save.mockClear();
+
+    skipUnmountFlushRef.current = true;
+    first.unmount();
+    expect(persistenceRuntimeMocks.save).not.toHaveBeenCalled();
+
+    const second = renderPanel({ skipUnmountFlushRef });
+    await waitForPersistenceReady();
+    expect(skipUnmountFlushRef.current).toBe(false);
+    persistenceRuntimeMocks.save.mockClear();
+
+    second.unmount();
+    expect(persistenceRuntimeMocks.save).toHaveBeenCalledTimes(1);
   });
 });

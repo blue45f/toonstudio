@@ -241,6 +241,14 @@ function fixture(state: FakeState = initialState()) {
       const p = state.placements.get(values[0] as string);
       return rowsOf(p ? [{ ...p, owner_user_id: p.ownerUserId, work_id: p.workId, workspace_id: p.workspaceId, organization_id: p.organizationId, createdAt: NOW, updatedAt: NOW }] : []);
     }
+    if (has("FROM shared_library_placement") && has("WHERE scope='organization' AND organization_id=$1")) {
+      const limit = values[1] as number;
+      const rows = [...state.placements.values()]
+        .filter((p) => p.scope === "organization" && p.organizationId === values[0])
+        .slice(0, limit)
+        .map((p) => ({ ...p, owner_user_id: p.ownerUserId, work_id: p.workId, workspace_id: p.workspaceId, organization_id: p.organizationId, createdAt: NOW, updatedAt: NOW }));
+      return rowsOf(rows);
+    }
     if (has("FROM shared_library_placement WHERE")) {
       const rows = [...state.placements.values()].map((p) => ({ ...p, owner_user_id: p.ownerUserId, work_id: p.workId, workspace_id: p.workspaceId, organization_id: p.organizationId, createdAt: NOW, updatedAt: NOW }));
       return rowsOf(rows);
@@ -423,6 +431,11 @@ describe("공용 라이브러리 소재 배치", () => {
       placement: { scope: "personal", workId: null, workspaceId: null, organizationId: null } });
     const memberView = await fx.repository.listSharedLibrary(MEMBER, {});
     expect(memberView.items.map((item) => item.title)).toEqual(["조직 배경", "내 배경"]);
+    const orgOnlyView = await fx.repository.listSharedLibrary(MEMBER, { organizationId: ORG });
+    expect(orgOnlyView.items.map((item) => item.title)).toEqual(["조직 배경"]);
+    expect(fx.calls.some((call) => call.sql.includes("WHERE scope='organization' AND organization_id=$1") && call.values[1] === 5000)).toBe(true);
+    const outsiderOrgView = await fx.repository.listSharedLibrary(OUTSIDER, { organizationId: ORG });
+    expect(outsiderOrgView.items).toEqual([]);
     const outsiderView = await fx.repository.listSharedLibrary(OUTSIDER, {});
     expect(outsiderView.items).toEqual([]);
     // 게스트는 조직 아이템을 볼 수 없다(계약: 게스트는 조직 공유 열람 제외).
