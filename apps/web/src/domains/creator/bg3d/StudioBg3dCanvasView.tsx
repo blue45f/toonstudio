@@ -5,7 +5,9 @@ import { createPortal, useFrame, useThree } from "@react-three/fiber";
 import { useContext, useEffect, useEffectEvent, useLayoutEffect, useReducer, useRef, useState } from "react";
 import { Scene, type Camera } from "three";
 
+import { isStudioBg3dViewportControlTarget } from "./studio-bg3d-camera-application";
 import { canCopyStudioBg3dFrame } from "./studio-bg3d-frame-backpressure";
+import { pickStudioBg3dEntityInSharedScene } from "./studio-bg3d-quad-view-pick";
 import { deferBusyStageDisplay } from "../scene-3d/studio-3d-software-frame-queue";
 
 import {
@@ -42,6 +44,9 @@ import type { StudioStageFrameCopy } from "./useStudioStageFramingPreviews";
  */
 interface StudioBg3dCanvasViewProps {
   readonly track: RefObject<HTMLElement | null>;
+  readonly exposeSceneRef?: RefObject<Scene | null>;
+  readonly sharedSceneRef?: RefObject<Scene | null>;
+  readonly onSharedScenePick?: ((entityId: string | null, isMulti: boolean) => void) | undefined;
   readonly portrait?: import("./studio-bg3d-actor-detail").StageActorDetailPreview["portrait"];
   readonly selectionPreview?: ((camera: Camera) => Camera | null) | undefined;
   readonly stillInkCamera?: Pick<StudioBg3dCameraNavigationController, "getSnapshot" | "isSettledView"> | undefined;
@@ -58,7 +63,7 @@ interface TrackBox {
   readonly left: number;
 }
 
-interface ContainerProps extends Pick<StudioBg3dCanvasViewProps, "stillInkCamera" | "selectionPreview" | "portrait"> {
+interface ContainerProps extends Pick<StudioBg3dCanvasViewProps, "sharedSceneRef" | "onSharedScenePick" | "stillInkCamera" | "selectionPreview" | "portrait"> {
   readonly visible: boolean;
   readonly copyFrame?: StudioStageFrameCopy | undefined;
   readonly scene: Scene;
@@ -69,9 +74,10 @@ interface ContainerProps extends Pick<StudioBg3dCanvasViewProps, "stillInkCamera
   readonly children?: ReactNode;
 }
 
-function Container({ visible, scene, index, track, trackRectCache, trackBox, children, copyFrame, stillInkCamera, selectionPreview, portrait }: ContainerProps) {
+function Container({ visible, scene, sharedSceneRef, onSharedScenePick, index, track, trackRectCache, trackBox, children, copyFrame, stillInkCamera, selectionPreview, portrait }: ContainerProps) {
   const rootState = useThree();
   const insertion = useContext(StudioBg3dInsertDisplayContext);
+  const renderedCameraRef = useRef<Camera | null>(null);
   const presented = useRef<{
     renderer: RootState["gl"]; camera: RootState["camera"]; canvas: HTMLCanvasElement;
     width: number; height: number; placement: StudioBg3dViewPlacement;
@@ -158,6 +164,9 @@ function Container({ visible, scene, index, track, trackRectCache, trackBox, chi
       if (copyFrame) retryCopy(state);
       return;
     }
+    const viewScene = sharedSceneRef ? sharedSceneRef.current : (children ? state.scene : scene);
+    if (!viewScene) return;
+    renderedCameraRef.current = state.camera;
     const canvas = state.gl.domElement;
     if (deferBusyStageDisplay(state.gl)) {
       // 입력·카메라의 종횡비는 즉시 갱신하고 픽셀 복사는 실제 화면을 그리는 프레임에 맡긴다.
@@ -182,7 +191,6 @@ function Container({ visible, scene, index, track, trackRectCache, trackBox, chi
     const shot = stillInkCamera && editing && state.frameloop === "demand" && !state.gl.xr?.isPresenting
       ? stillInkCamera.getSnapshot() : null;
     const still = Boolean(shot?.view && stillInkCamera?.isSettledView(shot.view, shot.activeShotId));
-    const viewScene = children ? state.scene : scene;
     prepareStudioBg3dViewShadowMap(state.gl, viewScene);
     const previewOnly = drawStudioBg3dView(renderer, state.camera, viewScene,
       placement, still, editing ? selectionPreview : undefined, editing ? portrait : undefined);
@@ -229,6 +237,43 @@ function Container({ visible, scene, index, track, trackRectCache, trackBox, chi
     };
   }, [track]);
 
+  const handleSharedScenePick = useEffectEvent((event: PointerEvent, down: { pointerId: number; x: number; y: number }) => {
+    const sharedScene = sharedSceneRef?.current;
+    if (!sharedScene || !onSharedScenePick || event.pointerId !== down.pointerId) return;
+    if (isStudioBg3dViewportControlTarget(event.target)) return;
+    if (Math.hypot(event.clientX - down.x, event.clientY - down.y) > 5) return;
+    const trackRect = trackRectCache.read();
+    if (!trackRect || !(trackRect.width > 0) || !(trackRect.height > 0)) return;
+    const ndcX = ((event.clientX - trackRect.left) / trackRect.width) * 2 - 1;
+    const ndcY = -((event.clientY - trackRect.top) / trackRect.height) * 2 + 1;
+    const camera = renderedCameraRef.current ?? rootState.camera;
+    const entityId = pickStudioBg3dEntityInSharedScene(sharedScene, camera, ndcX, ndcY);
+    onSharedScenePick(entityId, event.shiftKey || event.metaKey || event.ctrlKey);
+  });
+  const hasSharedScenePick = Boolean(onSharedScenePick);
+
+  useEffect(() => {
+    if (!sharedSceneRef || !hasSharedScenePick) return;
+    const element = track.current;
+    if (!element) return;
+    let down: { pointerId: number; x: number; y: number } | null = null;
+    const onPointerDown = (event: PointerEvent) => {
+      if (event.button !== 0 || isStudioBg3dViewportControlTarget(event.target)) { down = null; return; }
+      down = { pointerId: event.pointerId, x: event.clientX, y: event.clientY };
+    };
+    const onPointerUp = (event: PointerEvent) => {
+      const start = down;
+      down = null;
+      if (start) handleSharedScenePick(event, start);
+    };
+    element.addEventListener("pointerdown", onPointerDown);
+    element.addEventListener("pointerup", onPointerUp);
+    return () => {
+      element.removeEventListener("pointerdown", onPointerDown);
+      element.removeEventListener("pointerup", onPointerUp);
+    };
+  }, [track, sharedSceneRef, hasSharedScenePick]);
+
   return (
     <>
       {children}
@@ -239,6 +284,9 @@ function Container({ visible, scene, index, track, trackRectCache, trackBox, chi
 
 export function StudioBg3dCanvasView({
   track,
+  exposeSceneRef,
+  sharedSceneRef,
+  onSharedScenePick,
   copyFrame,
   stillInkCamera,
   selectionPreview,
@@ -252,6 +300,14 @@ export function StudioBg3dCanvasView({
   const [trackRectCache] = useState(() => createStudioBg3dElementRectCache());
   const [ready, toggle] = useReducer(() => true, false);
   const [trackBox, setTrackBox] = useState<TrackBox | null>(null);
+
+  useLayoutEffect(() => {
+    if (!exposeSceneRef) return;
+    exposeSceneRef.current = virtualScene;
+    return () => {
+      if (exposeSceneRef.current === virtualScene) exposeSceneRef.current = null;
+    };
+  }, [exposeSceneRef, virtualScene]);
 
   useEffect(() => {
     // 포털에 넘길 트랙 크기를 먼저 알아야 한다.
@@ -295,6 +351,8 @@ export function StudioBg3dCanvasView({
         <Container
           visible={visible}
           scene={scene}
+          sharedSceneRef={sharedSceneRef}
+          onSharedScenePick={onSharedScenePick}
           track={track}
           trackRectCache={trackRectCache}
           trackBox={trackBox}
