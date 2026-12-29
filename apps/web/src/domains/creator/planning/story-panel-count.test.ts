@@ -40,6 +40,14 @@ describe("대본과 현재 컷 계획의 분량 조절", () => {
     }
   });
 
+  it.each(["손바닥만 한 그림책", "손가락만한 지도", "손바닥 크기의 돌", "A palm-sized book", "A palm tree"])(
+    "크기와 풍경에 나온 낱말을 손동작으로 읽지 않는다 — %s", summary => {
+      const scene = [{ ...beats[0]!, summary, dialogue: "" }, beats[1]!];
+      const first = previewStoryPanelCount(scene, 10, true)?.beats[1];
+      expect(first?.suggestedReaction).toContain("장소");
+    },
+  );
+
   it("다섯 컷을 60컷으로 늘려도 같은 연출만 반복하지 않고 원래 분량으로 돌아간다", () => {
     for (const ko of [true, false]) {
       const expanded = previewStoryPanelCount(beats, 60, ko);

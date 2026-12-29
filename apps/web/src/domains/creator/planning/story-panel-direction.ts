@@ -1,15 +1,16 @@
+import { handDetail } from "./script-word-cues";
 import type { StudioStoryBeat } from "./storyboard-planner";
 
 type Cue = readonly [ko: string, en: string];
 
 // 말풍선과 그림이 들어갈 자리를 남긴다. 원고에 없는 상대나 소품을 새로 등장시키지 않는다.
 const speech: readonly Cue[] = [
-  ["말이 끝난 순간을 말풍선 없이 한 번 더 잡는다.", "Hold the shot for a beat without the speech balloon."],
+  ["말이 끝난 순간을 말풍선 없이 가까이 잡는다.", "Move in for a beat without the speech balloon."],
   ["마지막 말이 놓였던 쪽에 여백을 남긴다.", "Leave room where the last words were."],
   ["대사 옆에 작게 보였던 부분을 크게 잡는다.", "Move in on a small detail beside the dialogue."],
   ["말이 끝난 순간을 가로로 짧게 끊는다.", "Frame the end of the line in a shallow strip."],
   ["말풍선 뒤로 가렸던 윤곽을 마저 보여 준다.", "Complete the outline hidden behind the balloon."],
-  ["같은 구도에서 대사만 걷어 내고 아래를 길게 비운다.", "Repeat the composition in silence with extra space below."],
+  ["말이 멎은 자리를 당겨 잡고 아래를 길게 비운다.", "Move closer in silence with extra space below."],
 ];
 
 const reveal: readonly Cue[] = [
@@ -23,7 +24,7 @@ const sound: readonly Cue[] = [
   ["소리가 난 쪽을 좁게 잘라 보여 준다.", "Frame a narrow slice of the space the sound came from."],
   ["소리가 멎은 뒤에도 같은 자리를 잠시 비춘다.", "Stay on the same spot as the sound fades."],
   ["소리가 번진 방향으로 화면 중심을 옮긴다.", "Shift the focus in the direction of the sound."],
-  ["방금 소리가 들린 자리를 효과음 없이 한 번 더 잡는다.", "Repeat the shot without the sound lettering."],
+  ["방금 소리가 들린 자리를 효과음 없이 한 번 더 잡는다.", "Frame the source up close without sound lettering."],
 ];
 
 const light: readonly Cue[] = [
@@ -66,11 +67,11 @@ const leadIn: readonly Cue[] = [
 
 const after: readonly Cue[] = [
   ["앞 컷의 중심을 화면 위로 옮겨 아래쪽을 비운다.", "Raise the previous focal point and leave space below."],
-  ["앞 컷 아래쪽을 같은 크기로 이어서 그린다.", "Continue the previous lower edge at the same scale."],
+  ["앞 컷의 아래쪽에서 이어지는 선을 확대한다.", "Enlarge a line that continues from the previous lower edge."],
   ["방금 지나친 한쪽 모서리를 확대한다.", "Enlarge one corner of the previous panel."],
   ["같은 순간을 조금 낮은 눈높이에서 다시 잡는다.", "Show the same instant from a slightly lower angle."],
   ["앞 컷에서 흐렸던 부분으로 초점을 옮긴다.", "Refocus on a detail that was soft in the last panel."],
-  ["같은 구도를 한 번 더 쓰되 검은 면을 넓힌다.", "Repeat the composition with a larger area of solid black."],
+  ["앞 컷의 어두운 부분을 당겨 잡아 검은 면을 넓힌다.", "Move in on a dark area to frame more solid black."],
   ["앞 컷의 한쪽 가장자리만 길게 잘라 낸다.", "Crop a long strip from one edge of the previous panel."],
   ["직전 컷의 가장 긴 선을 따라 끝부분까지 보여 준다.", "Follow the longest line in the previous panel to its end."],
 ];
@@ -112,7 +113,7 @@ function focus(beat: StudioStoryBeat, before: boolean): readonly Cue[] {
   const text = beat.summary;
   if (/소리|울린다|들린다|\b(?:sounds?|echoes|rings|whispers?)\b/iu.test(text)) return sound;
   if (/빛이|불빛|반짝|번쩍|\b(?:light|glow|glint|flashes)\b/iu.test(text)) return light;
-  if (/손끝|손바닥|손가락|손등|\b(?:hands?|fingers?|palm)\b/iu.test(text)) return hands;
+  if (handDetail.test(text)) return hands;
   if (beat.kind === "action") return action;
   if (beat.kind === "setup" || beat.kind === "transition") return place;
   return [];
