@@ -94,7 +94,11 @@ describe("mobile route density contract", () => {
     // 잉크 등장 순서용 index를 함께 받아도 목적별 정본 그룹과 링크를 그대로 순회해야 한다.
     expect(menuDestinations).toMatch(/resolveNavigationGroupsFor\(\)\.map\(\(group(?:,\s*index)?\)\s*=>/u);
     expect(menuDestinations).toContain('href={`/sitemap/${group.id}`}');
-    expect(menuDestinations).toContain("const results = useMemo(() => searchSiteMenu(query), [query]);");
+    expect(menuDestinations).toContain("const results = useMemo(() => {");
+    expect(menuDestinations).toContain("const destinations = searchSiteMenu(query);");
+    expect(menuDestinations).toContain("const shortcut = searchDrawingShortcut(query);");
+    expect(menuDestinations).toContain("return shortcut ? [shortcut, ...destinations] : destinations;");
+    expect(menuDestinations).toMatch(/return shortcut \? \[shortcut, \.\.\.destinations\] : destinations;\s*\}, \[query\]\);/u);
     expect(menuDestinations).toContain('type="search"');
     expect(source("./site-header-mobile-tabs.ts")).toContain("SITE_NAVIGATION_ITEMS.allMenu");
     expect(SITE_NAVIGATION_ITEMS.allMenu.href).toBe("/sitemap");

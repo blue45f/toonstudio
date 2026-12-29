@@ -148,6 +148,7 @@ export function shardForTarget(target) {
 
   if (
     target.includes("/bg3d/")
+    || target === "apps/web/src/domains/creator/workspace/multi-object-layout.test.ts"
     || target === "apps/web/src/app/studio-cross-origin-isolation.test.ts"
     || target === "scripts/verify-studio-3d-console.test.ts"
     || target === "scripts/lib/studio-3d-production-audit-policy.test.mjs"
