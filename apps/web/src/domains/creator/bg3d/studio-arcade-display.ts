@@ -1,5 +1,5 @@
 import {
-  DataTexture, Group, LinearMipmapLinearFilter, Mesh, MeshStandardMaterial, NearestFilter, SRGBColorSpace,
+  DataTexture, Group, LinearMipmapLinearFilter, Mesh, MeshBasicMaterial, MeshStandardMaterial, NearestFilter, SRGBColorSpace,
   type BufferGeometry, type Object3D,
 } from "three";
 
@@ -156,20 +156,32 @@ export function lightArcadeBatch(meshes: Mesh[]) {
   return release;
 }
 
+function displayMaterial(source: MeshStandardMaterial, atlas: DataTexture, forGlb: boolean) {
+  const diffuse = 0.045, glow = 0.82;
+  if (forGlb) {
+    // GLB를 새 원고에서 칠할 때 교체 전 그림이 발광 맵에 남지 않도록 한 장의 무조명 재질로 쓴다.
+    const flat = new MeshBasicMaterial({ map: atlas, side: source.side });
+    flat.color.setScalar(diffuse + glow);
+    return flat;
+  }
+  const light = source.clone();
+  light.map = light.emissiveMap = atlas;
+  light.color.setScalar(diffuse);
+  light.emissive.set(0xffffff);
+  light.emissiveIntensity = glow;
+  light.metalness = light.envMapIntensity = 0;
+  light.roughness = 1;
+  return light;
+}
+
 /** 검증한 게임기의 표시용 복제본에만 붙인다. 원본과 버튼·동전 투입구의 공유 자원은 건드리지 않는다. */
-export function lightArcadeDisplay(root: Object3D): (() => void) | undefined {
+export function lightArcadeDisplay(root: Object3D, target: "viewport" | "glb" = "viewport"): (() => void) | undefined {
   const screen = panel(root, "Arcade_CRTGlass"), title = panel(root, "Arcade_LitMarquee");
   if (!screen || !title) return;
   const screenGeometry = project(screen, glass), titleGeometry = project(title, sign);
-  const light = screen.material.clone();
   const atlas = nightLights();
+  const light = displayMaterial(screen.material, atlas, target === "glb");
   light.name = "별밤 화면과 간판";
-  light.map = light.emissiveMap = atlas;
-  light.color.setScalar(0.045);
-  light.emissive.set(0xffffff);
-  light.emissiveIntensity = 0.82;
-  light.metalness = light.envMapIntensity = 0;
-  light.roughness = 1;
   screen.mesh.geometry = screenGeometry;
   title.mesh.geometry = titleGeometry;
   screen.mesh.material = title.mesh.material = light;

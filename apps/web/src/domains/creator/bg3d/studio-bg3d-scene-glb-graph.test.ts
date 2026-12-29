@@ -102,6 +102,7 @@ describe("실제 현재 장면의 독립 geometry/material 그래프", () => {
     const material = (root: THREE.Object3D, part: string) => {
       const object = root.getObjectByName(part);
       if (!object) throw new Error(part);
+      if (object instanceof THREE.Mesh && object.material instanceof THREE.MeshBasicMaterial) return object.material;
       return standard(object);
     };
     const cached = material(source.root, name);
@@ -114,7 +115,9 @@ describe("실제 현재 장면의 독립 geometry/material 그래프", () => {
     expect(current.map.image).toMatchObject({ width, height });
     if (asset === STUDIO_ARCADE_CABINET) {
       expect(cachedImage).toBeNull();
-      expect(current.emissiveMap).toBe(current.map);
+      expect(current).toBeInstanceOf(THREE.MeshBasicMaterial);
+      expect(current.color.toArray()).toEqual([0.865, 0.865, 0.865]);
+      expect(current).not.toHaveProperty("emissiveMap");
       expect(material(graph.scene, "Arcade_LitMarquee")).toBe(current);
       expect(material(graph.scene, "Arcade_ActionButton_1_1").map).toBeNull();
       const model = { ...f.model, materialOverride: { ...DEFAULT_STUDIO_BG3D_MATERIAL_OVERRIDE, colorMode: "replace" as const, colorStrength: 1, color: "#825877" } };

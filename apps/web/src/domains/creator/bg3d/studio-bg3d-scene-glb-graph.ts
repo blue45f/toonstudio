@@ -211,7 +211,7 @@ export async function buildStudioBg3dSceneGlbGraph(input: StudioBg3dSceneGlbGrap
       normalizeOrBakeMeshUvs(clone.root, node.id, disposals, signal, input.metalRoughPacking);
       clone.root.traverse((object) => { if (object instanceof THREE.Mesh) { object.castShadow = node.castsShadow; object.receiveShadow = node.receivesShadow; } });
       const releaseDetails = attachStageDisplayDetails(clone.root, attachment.hash,
-        Boolean(node.materialOverride || node.modelTexturePaint || surfaceMaterials.appliedSlots));
+        Boolean(node.materialOverride || node.modelTexturePaint || surfaceMaterials.appliedSlots), "glb");
       if (releaseDetails) disposals.push(releaseDetails);
       if (shouldShowStageConeStand(attachment.hash, { ...node.transform, handGrip: node.handGrip })) {
         disposals.push(attachStageConeStand(clone.root));

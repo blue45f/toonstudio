@@ -105,8 +105,10 @@ async function checkSceneGlb(file: Download, name: SceneName) {
     if (!image) throw new Error("기본 게임기의 화면과 간판 그림이 없습니다.");
     for (const display of [crt, marquee]) {
       expect(display.getBaseColorTexture()).toBe(atlas);
-      expect(display.getEmissiveTexture()).toBe(atlas);
-      expect(Math.max(...display.getEmissiveFactor())).toBeGreaterThan(0);
+      expect(display.getEmissiveTexture()).toBeNull();
+      expect(display.getEmissiveFactor()).toEqual([0, 0, 0]);
+      expect(display.getExtension("KHR_materials_unlit")).toBeTruthy();
+      for (const channel of display.getBaseColorFactor().slice(0, 3)) expect(channel).toBeCloseTo(0.865, 5);
     }
     const lights = decodePng(image).convertColor("RGBA");
     expect([lights.width, lights.height]).toEqual([128, 96]);
