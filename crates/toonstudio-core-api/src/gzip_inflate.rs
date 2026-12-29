@@ -246,8 +246,33 @@ fn dynamic_tables(
     ))
 }
 const MAX_DECOMPRESSED_BYTES: usize = 64 * 1024 * 1024;
-/// 최대 16 MP RGBA PNG 스캔라인(`4096×4096` / `1024×16384` + 필터 바이트)까지 허용하는 상한.
-pub const MAX_BOUNDED_DEFLATE_BYTES: usize = 64 * 1024 * 1024 + 16_384;
+/// 최대 16 MP RGBA PNG 스캔라인(`4096×4096` / `1024×16384` Adam7 + 필터 바이트)까지 허용하는 상한.
+pub const MAX_BOUNDED_DEFLATE_BYTES: usize = 64 * 1024 * 1024 + 32_768;
+
+struct ZeroizeVecGuard<'a> {
+    buf: &'a mut Vec<u8>,
+    armed: bool,
+}
+
+impl<'a> ZeroizeVecGuard<'a> {
+    fn new(buf: &'a mut Vec<u8>) -> Self {
+        Self { buf, armed: true }
+    }
+
+    fn disarm(mut self) {
+        self.armed = false;
+    }
+}
+
+impl Drop for ZeroizeVecGuard<'_> {
+    fn drop(&mut self) {
+        if self.armed {
+            self.buf.fill(0);
+            std::hint::black_box(self.buf.as_slice());
+            self.buf.clear();
+        }
+    }
+}
 
 pub fn inflate_gzip(input: &[u8]) -> Result<Vec<u8>, &'static str> {
     if input.len() < 18 || input[0] != 0x1f || input[1] != 0x8b || input[2] != 0x08 {
@@ -276,14 +301,14 @@ pub fn inflate_gzip(input: &[u8]) -> Result<Vec<u8>, &'static str> {
     if pos.checked_add(8).is_none_or(|end| end > input.len()) {
         return Err("truncated gzip stream");
     }
-    inflate_deflate_with_limit(&input[pos..input.len() - 8], MAX_DECOMPRESSED_BYTES)
+    inflate_deflate_with_limit(&input[pos..input.len() - 8], MAX_DECOMPRESSED_BYTES, false)
         .map(|(out, _)| out)
 }
 
-/// 원시 RFC 1951 DEFLATE 스트림을 `max_bytes`(최대 `64 MiB + 16 KiB`) 상한 안에서 안전하게 해제한다.
+/// 원시 RFC 1951 DEFLATE 스트림을 `max_bytes`(최대 `64 MiB + 32 KiB`) 상한 안에서 안전하게 해제한다.
 pub fn inflate_deflate_bounded(input: &[u8], max_bytes: usize) -> Result<Vec<u8>, &'static str> {
     let limit = max_bytes.min(MAX_BOUNDED_DEFLATE_BYTES);
-    inflate_deflate_with_limit(input, limit).map(|(out, _)| out)
+    inflate_deflate_with_limit(input, limit, false).map(|(out, _)| out)
 }
 
 /// 원시 RFC 1951 DEFLATE 스트림을 해제하고 입력 끝까지 정확히 소비됐는지 검증한다(후행 쓰레기 바이트 차단).
@@ -292,18 +317,14 @@ pub fn inflate_deflate_exact_bounded(
     max_bytes: usize,
 ) -> Result<Vec<u8>, &'static str> {
     let limit = max_bytes.min(MAX_BOUNDED_DEFLATE_BYTES);
-    let (out, consumed) = inflate_deflate_with_limit(input, limit)?;
-    if consumed != input.len() {
-        return Err("trailing deflate input bytes");
-    }
-    Ok(out)
+    inflate_deflate_with_limit(input, limit, true).map(|(out, _)| out)
 }
 
 fn inflate_deflate_with_limit(
     deflate_bytes: &[u8],
     max_bytes: usize,
+    require_exact: bool,
 ) -> Result<(Vec<u8>, usize), &'static str> {
-    let mut reader = BitReader::new(deflate_bytes);
     let mut out = Vec::with_capacity(
         deflate_bytes
             .len()
@@ -311,6 +332,18 @@ fn inflate_deflate_with_limit(
             .min(1024 * 1024)
             .min(max_bytes),
     );
+    let consumed = inflate_deflate_into(deflate_bytes, max_bytes, &mut out, require_exact)?;
+    Ok((out, consumed))
+}
+
+fn inflate_deflate_into(
+    deflate_bytes: &[u8],
+    max_bytes: usize,
+    out: &mut Vec<u8>,
+    require_exact: bool,
+) -> Result<usize, &'static str> {
+    let mut reader = BitReader::new(deflate_bytes);
+    let guard = ZeroizeVecGuard::new(out);
     loop {
         let bfinal = reader.read_bits(1)?;
         let btype = reader.read_bits(2)?;
@@ -322,7 +355,8 @@ fn inflate_deflate_with_limit(
                 if len != !nlen {
                     return Err("invalid stored block length");
                 }
-                if out
+                if guard
+                    .buf
                     .len()
                     .checked_add(len as usize)
                     .is_none_or(|n| n > max_bytes)
@@ -330,7 +364,7 @@ fn inflate_deflate_with_limit(
                     return Err("deflate output exceeds bounded limit");
                 }
                 let raw = reader.read_aligned_bytes(len as usize)?;
-                out.extend_from_slice(raw);
+                guard.buf.extend_from_slice(raw);
             }
             1 | 2 => {
                 let (lit, dist) = if btype == 1 {
@@ -338,7 +372,7 @@ fn inflate_deflate_with_limit(
                 } else {
                     dynamic_tables(&mut reader)?
                 };
-                decode_huffman_block(&mut reader, &lit, &dist, &mut out, max_bytes)?;
+                decode_huffman_block(&mut reader, &lit, &dist, guard.buf, max_bytes)?;
             }
             _ => return Err("reserved deflate block type"),
         }
@@ -349,7 +383,11 @@ fn inflate_deflate_with_limit(
     reader.align_byte();
     let buffered_bytes = (reader.bits / 8) as usize;
     let consumed = reader.pos.saturating_sub(buffered_bytes);
-    Ok((out, consumed))
+    if require_exact && consumed != deflate_bytes.len() {
+        return Err("trailing deflate input bytes");
+    }
+    guard.disarm();
+    Ok(consumed)
 }
 fn decode_huffman_block(
     reader: &mut BitReader<'_>,
@@ -383,9 +421,21 @@ fn decode_huffman_block(
                 if out.len().checked_add(len).is_none_or(|n| n > max_bytes) {
                     return Err("deflate output exceeds bounded limit");
                 }
-                for _ in 0..len {
-                    let b = out[out.len() - dist];
-                    out.push(b);
+                let start = out.len() - dist;
+                if dist >= len {
+                    out.extend_from_within(start..start + len);
+                } else if dist == 1 {
+                    let byte = out[start];
+                    out.resize(out.len() + len, byte);
+                } else {
+                    out.reserve(len);
+                    let mut rem = len;
+                    while rem > 0 {
+                        let avail = out.len() - start;
+                        let chunk = rem.min(avail);
+                        out.extend_from_within(start..start + chunk);
+                        rem -= chunk;
+                    }
                 }
             }
             _ => return Err("invalid literal/length symbol"),
@@ -414,5 +464,142 @@ mod tests {
             b"toonstudio-core-api-ok\n"
         );
         assert!(inflate_deflate_bounded(deflate, 8).is_err());
+    }
+
+    #[test]
+    fn bounded_limit_covers_adam7_16mp_png_scanlines() {
+        assert_eq!(MAX_BOUNDED_DEFLATE_BYTES, 64 * 1024 * 1024 + 32_768);
+        // Adam7 worst-case 1024x16384 RGBA = 64 MiB pixels + 30,720 pass filter bytes.
+        let adam7_scanlines = 1024 * 16_384 * 4 + 2_048 * 3 + 4_096 * 2 + 8_192 * 2;
+        assert!(adam7_scanlines <= MAX_BOUNDED_DEFLATE_BYTES);
+    }
+
+    #[test]
+    fn back_reference_copies_handle_dist_one_overlap_and_non_overlap() {
+        struct TestBits {
+            out: Vec<u8>,
+            buf: u32,
+            bits: u8,
+        }
+        impl TestBits {
+            fn push_lsb(&mut self, val: u32, n: u8) {
+                self.buf |= val << self.bits;
+                self.bits += n;
+                while self.bits >= 8 {
+                    self.out.push((self.buf & 0xff) as u8);
+                    self.buf >>= 8;
+                    self.bits -= 8;
+                }
+            }
+            fn push_msb(&mut self, val: u32, n: u8) {
+                let mut rev = 0;
+                for i in 0..n {
+                    if (val >> (n - 1 - i)) & 1 != 0 {
+                        rev |= 1 << i;
+                    }
+                }
+                self.push_lsb(rev, n);
+            }
+            fn lit(&mut self, sym: u16) {
+                match sym {
+                    0..=143 => self.push_msb(0x30 + u32::from(sym), 8),
+                    144..=255 => self.push_msb(0x190 + u32::from(sym - 144), 9),
+                    256..=279 => self.push_msb(u32::from(sym - 256), 7),
+                    280..=287 => self.push_msb(0xc0 + u32::from(sym - 280), 8),
+                    _ => unreachable!(),
+                }
+            }
+            fn back_ref(&mut self, len: usize, dist: usize) {
+                let l_idx = LEN_BASE
+                    .iter()
+                    .rposition(|&b| usize::from(b) <= len)
+                    .unwrap();
+                self.lit(257 + l_idx as u16);
+                self.push_lsb((len - usize::from(LEN_BASE[l_idx])) as u32, LEN_EXTRA[l_idx]);
+                let d_idx = DIST_BASE
+                    .iter()
+                    .rposition(|&b| usize::from(b) <= dist)
+                    .unwrap();
+                self.push_msb(d_idx as u32, 5);
+                self.push_lsb((dist - usize::from(DIST_BASE[d_idx])) as u32, DIST_EXTRA[d_idx]);
+            }
+            fn finish(mut self) -> Vec<u8> {
+                self.lit(256);
+                if self.bits > 0 {
+                    self.out.push((self.buf & 0xff) as u8);
+                }
+                self.out
+            }
+        }
+
+        // Case 1: dist == 1 (RLE repeat of 'A').
+        let mut b1 = TestBits { out: Vec::new(), buf: 0, bits: 0 };
+        b1.push_lsb(1, 1);
+        b1.push_lsb(1, 2);
+        b1.lit(u16::from(b'A'));
+        b1.back_ref(200, 1);
+        assert_eq!(inflate_deflate_exact_bounded(&b1.finish(), 512).unwrap(), vec![b'A'; 201]);
+
+        // Case 2: dist < len (overlapping slice-doubling copy, dist=3, len=10).
+        let mut b2 = TestBits { out: Vec::new(), buf: 0, bits: 0 };
+        b2.push_lsb(1, 1);
+        b2.push_lsb(1, 2);
+        for ch in b"XYZ" {
+            b2.lit(u16::from(*ch));
+        }
+        b2.back_ref(10, 3);
+        let expected2 = b"XYZXYZXYZXYZX";
+        assert_eq!(inflate_deflate_exact_bounded(&b2.finish(), 512).unwrap(), expected2);
+
+        // Case 3: dist >= len (non-overlapping extend_from_within, dist=10, len=10 and dist=12, len=5).
+        let mut b3 = TestBits { out: Vec::new(), buf: 0, bits: 0 };
+        b3.push_lsb(1, 1);
+        b3.push_lsb(1, 2);
+        for ch in b"0123456789" {
+            b3.lit(u16::from(*ch));
+        }
+        b3.back_ref(10, 10);
+        b3.back_ref(5, 12);
+        assert_eq!(
+            inflate_deflate_exact_bounded(&b3.finish(), 512).unwrap(),
+            b"0123456789012345678989012"
+        );
+    }
+
+    #[test]
+    fn zeroize_vec_guard_clears_output_on_mid_stream_error_and_preserves_on_ok() {
+        let mut ok_buf = b"keep-me".to_vec();
+        {
+            let guard = ZeroizeVecGuard::new(&mut ok_buf);
+            guard.disarm();
+        }
+        assert_eq!(ok_buf, b"keep-me");
+
+        let mut secret_buf = b"partial-secret".to_vec();
+        {
+            let _guard = ZeroizeVecGuard::new(&mut secret_buf);
+        }
+        assert!(secret_buf.is_empty());
+
+        // Mid-stream error after emitting literals clears `out` via ZeroizeVecGuard.
+        let mut out = Vec::new();
+        let gz_prefix = [
+            0x01, 0x05, 0x00, 0xfa, 0xff, b'h', b'e', b'l', b'l', b'o', // stored block (BFINAL=1, len=5)
+        ];
+        // Truncate stored block payload mid-stream (only 3 bytes available instead of 5).
+        assert!(inflate_deflate_into(&gz_prefix[..8], 64, &mut out, false).is_err());
+        assert!(out.is_empty());
+        // Over-limit stored block after an earlier valid block clears earlier emitted bytes.
+        let two_blocks = [
+            0x00, 0x03, 0x00, 0xfc, 0xff, b'a', b'b', b'c', // BFINAL=0, len=3
+            0x01, 0x05, 0x00, 0xfa, 0xff, b'1', b'2', b'3', b'4', b'5', // BFINAL=1, len=5
+        ];
+        assert!(inflate_deflate_into(&two_blocks, 4, &mut out, false).is_err());
+        assert!(out.is_empty());
+        // Trailing bytes rejected under require_exact=true still clear emitted output.
+        let mut with_trailing = gz_prefix.to_vec();
+        with_trailing.extend_from_slice(&[0xde, 0xad]);
+        assert!(inflate_deflate_into(&with_trailing, 64, &mut out, true).is_err());
+        assert!(out.is_empty());
     }
 }
