@@ -48,6 +48,7 @@ function baseLibraryProps(): ComponentProps<typeof StudioBg3dAssetLibraryPanelWi
     onCancelImport: vi.fn(),
     onAdd: vi.fn(),
     onDelete: vi.fn(),
+    onPlaceCatalogProp: vi.fn(async () => { throw new Error("이 픽스처에서는 소품 자동 배치를 실행하지 않습니다."); }),
     localBlendScopeKey: "page-a/bg-a",
   };
 }
