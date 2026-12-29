@@ -1,12 +1,19 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { ATELIER_ECOSYSTEM_PAGE_HEROES_24 } from "@/shared/audio/atelier-ecosystem-media-packs";
 
 import { AtelierFoldedPageGuide } from "./AtelierFoldedPageGuide";
 
-afterEach(cleanup);
+beforeEach(() => {
+  vi.spyOn(HTMLMediaElement.prototype, "play").mockResolvedValue(undefined);
+  vi.spyOn(HTMLMediaElement.prototype, "pause").mockImplementation(() => undefined);
+});
+afterEach(() => {
+  cleanup();
+  vi.restoreAllMocks();
+});
 
 function renderGuide() {
   render(
@@ -44,13 +51,17 @@ describe("AtelierFoldedPageGuide", () => {
     expect(screen.getByRole("img", { name: "책상 그림" })).toBeTruthy();
     expect(screen.getByRole("heading", { name: "장르나 연재 요일로 골라 보세요" })).toBeTruthy();
     expect(guide.querySelector("audio, video")).toBeNull();
+    expect(HTMLMediaElement.prototype.play).not.toHaveBeenCalled();
 
     fireEvent.click(screen.getByRole("button", { name: "안내 듣기" }));
     expect(guide.querySelector("audio")?.getAttribute("preload")).toBe("none");
+    expect(HTMLMediaElement.prototype.play).toHaveBeenCalledTimes(1);
     expect(guide.querySelector("audio track")?.getAttribute("src")).toBe("/guide.vtt");
 
     fireEvent.click(screen.getByRole("button", { name: "영상 보기" }));
     expect(guide.querySelector("audio")).toBeNull();
+    expect(HTMLMediaElement.prototype.play).toHaveBeenCalledTimes(2);
+    expect(HTMLMediaElement.prototype.pause).toHaveBeenCalledTimes(1);
     expect(guide.querySelector("video track")?.getAttribute("src")).toBe("/video.vtt");
 
     fireEvent.click(screen.getByRole("button", { name: "영상 보기" }));

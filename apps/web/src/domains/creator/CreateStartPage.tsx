@@ -1,5 +1,5 @@
 // 작품 시작 시트(/create) — 작품을 시작하는 유일한 정문(S2-6).
-import { ArrowLeft, ArrowRight, ChevronDown, ChevronLeft, ChevronRight } from "lucide-react";
+import { ArrowLeft, ArrowRight, ChevronLeft, ChevronRight } from "lucide-react";
 import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { Navigate, useLocation, useSearchParams } from "react-router-dom";
 
@@ -30,7 +30,6 @@ import { Container } from "@/shared/components/section";
 import { setCreateNoticeSlot } from "@/shared/components/site-header-beta-notice-store";
 import { CreateChoiceArt } from "./studio-shell/CreateChoiceArt";
 import { buttonClass } from "@/shared/components/ui/button-utils";
-import { usePointerTilt } from "@/shared/hooks/use-pointer-tilt";
 import { useI18n } from "@/shared/lib/i18n";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { lazyRetry } from "@/shared/lib/lazy-retry";
@@ -97,10 +96,8 @@ export function CreateStartPage() {
     || requestedSection === "topics" || requestedSection === "presets" || requestedSection === "tools"
     ? requestedSection : "all";
   const headingRef = useRef<HTMLHeadingElement>(null);
-  const guideRef = useRef<HTMLElement>(null);
   const previousSection = useRef(activeSection);
   const initialIdea = searchParams.get("idea") ?? "";
-  const storyTilt = usePointerTilt<HTMLElement>({ maxTilt: 4.2, perspectivePx: 960, enableSpecularRim: true });
 
   useEffect(() => {
     if (previousSection.current === activeSection) return;
@@ -108,67 +105,6 @@ export function CreateStartPage() {
     headingRef.current?.focus();
   }, [activeSection]);
 
-  useEffect(() => {
-    if (activeSection !== "all" || typeof window === "undefined") return;
-    const el = guideRef.current?.querySelector<HTMLElement>(":scope > article.create-start-choice-drawing") ?? null;
-    if (!el) return;
-    const blocked = () =>
-      document.documentElement.getAttribute("data-design-theme") === "contrast"
-      || Boolean(window.matchMedia?.("(prefers-reduced-motion: reduce)").matches)
-      || Boolean(window.matchMedia?.("(forced-colors: active)").matches);
-    const fineHover = () => Boolean(window.matchMedia?.("(hover: hover) and (pointer: fine)").matches);
-    let rafId: number | null = null;
-    const reset = () => {
-      if (rafId !== null) { cancelAnimationFrame(rafId); rafId = null; }
-      el.dataset.tiltActive = "false";
-      el.style.setProperty("--tilt-rx", "0deg");
-      el.style.setProperty("--tilt-ry", "0deg");
-      el.style.setProperty("--stage-px", "0");
-      el.style.setProperty("--stage-py", "0");
-      el.style.setProperty("--sheen-x", "50%");
-      el.style.setProperty("--sheen-y", "50%");
-    };
-    const apply = (clientX: number, clientY: number, scale: number) => {
-      const rect = el.getBoundingClientRect();
-      if (rect.width <= 0 || rect.height <= 0) return;
-      const xr = Math.max(0, Math.min(1, (clientX - rect.left) / rect.width));
-      const yr = Math.max(0, Math.min(1, (clientY - rect.top) / rect.height));
-      const nx = (xr - 0.5) * 2;
-      const ny = (yr - 0.5) * 2;
-      el.dataset.tiltActive = "true";
-      el.dataset.specularRim = "true";
-      el.style.setProperty("--stage-perspective", "960px");
-      el.style.setProperty("--tilt-rx", `${(-ny * 4.2 * scale).toFixed(2)}deg`);
-      el.style.setProperty("--tilt-ry", `${(nx * 4.2 * scale).toFixed(2)}deg`);
-      el.style.setProperty("--sheen-x", `${(xr * 100).toFixed(1)}%`);
-      el.style.setProperty("--sheen-y", `${(yr * 100).toFixed(1)}%`);
-      el.style.setProperty("--stage-px", nx.toFixed(3));
-      el.style.setProperty("--stage-py", ny.toFixed(3));
-    };
-    const onMove = (event: PointerEvent) => {
-      if (event.pointerType === "touch" || blocked() || !fineHover()) return;
-      const { clientX, clientY } = event;
-      if (rafId !== null) return;
-      rafId = requestAnimationFrame(() => { rafId = null; apply(clientX, clientY, 1); });
-    };
-    const onDown = (event: PointerEvent) => {
-      if (event.pointerType === "touch" && !blocked()) apply(event.clientX, event.clientY, 0.45);
-    };
-    const onUp = (event: PointerEvent) => { if (event.pointerType === "touch") reset(); };
-    el.addEventListener("pointermove", onMove);
-    el.addEventListener("pointerdown", onDown);
-    el.addEventListener("pointerup", onUp);
-    el.addEventListener("pointerleave", reset);
-    el.addEventListener("pointercancel", reset);
-    return () => {
-      el.removeEventListener("pointermove", onMove);
-      el.removeEventListener("pointerdown", onDown);
-      el.removeEventListener("pointerup", onUp);
-      el.removeEventListener("pointerleave", reset);
-      el.removeEventListener("pointercancel", reset);
-      reset();
-    };
-  }, [activeSection]);
   // 서버 동기화가 순서를 바꿔도 사용자가 직접 넘겨 본 작품을 유지한다.
   const [selection, setSelection] = useState<{ owner: typeof userId; id: string } | null>(null);
   const recentIndex = selection && selection.owner === userId
@@ -262,12 +198,10 @@ export function CreateStartPage() {
       <div ref={setCreateNoticeSlot} className="create-notice-slot" />
       {activeSection === "all" ? (
         <>
-          <section ref={guideRef} className="create-start-choice-grid" data-testid="create-start-persona-guide"
+          <section className="create-start-choice-grid" data-testid="create-start-persona-guide"
             aria-label={bt("작품을 시작하는 두 가지 방법", "Two ways to start a work")}>
             <StudioQuickStart locale={locale} presentation="drawing-card" />
             <article
-              ref={storyTilt.ref}
-              {...storyTilt.handlers}
               className="create-start-choice create-start-choice-story"
               data-spectrum-domain="character"
             >
@@ -342,7 +276,8 @@ export function CreateStartPage() {
           <div className="mt-6 grid gap-3">
             <AtelierFoldedPageGuide
               testId="create-start-visual-hero"
-              label={bt("처음 시작할 때 보는 안내", "A short guide to getting started")}
+              label={bt("10초 미리보기와 시작 안내", "10s preview and getting started")}
+              preview={<GoogleVidsWalkthroughDock videoId="vids-quickstart-draw" audioId="lyria-morning-ink-sketch" />}
               imageSrc={CREATE_START_HERO.src}
               imageAlt={bt(CREATE_START_HERO.altKo, CREATE_START_HERO.altEn)}
               title={bt(CREATE_START_HERO.titleKo, CREATE_START_HERO.titleEn)}
@@ -359,25 +294,6 @@ export function CreateStartPage() {
                 captionsSrc: CREATE_START_VIDEO_CAPTIONS_SRC,
               } : undefined}
             />
-            <details
-              data-testid="create-vids-walkthrough-fold"
-              className="group rounded-2xl border border-line bg-panel/60 [word-break:keep-all]"
-            >
-              <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-3 rounded-2xl px-4 py-2.5 text-sm font-bold text-fg transition-colors duration-150 hover:text-accent motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent [&::-webkit-details-marker]:hidden sm:text-base">
-                <span>{bt("10초 시작 흐름 미리보기 · 작업 집중음", "10s quickstart preview & focus audio")}</span>
-                <ChevronDown
-                  size={18}
-                  aria-hidden="true"
-                  className="shrink-0 text-accent transition-transform duration-150 group-open:rotate-180 motion-reduce:transition-none"
-                />
-              </summary>
-              <div className="border-t border-line p-4">
-                <GoogleVidsWalkthroughDock
-                  videoId="vids-quickstart-draw"
-                  audioId="lyria-morning-ink-sketch"
-                />
-              </div>
-            </details>
           </div>
         </>
       ) : null}

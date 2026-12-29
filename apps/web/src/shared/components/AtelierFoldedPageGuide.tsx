@@ -1,8 +1,7 @@
 import { BookOpen, ChevronDown, Film, Headphones } from "lucide-react";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 
-import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
-
+import { RequestedMedia } from "./RequestedMedia";
 import { PageExtra } from "./scene/PageExtras";
 
 export interface AtelierFoldedPageGuideProps {
@@ -14,6 +13,7 @@ export interface AtelierFoldedPageGuideProps {
   readonly description: string;
   readonly audio?: { readonly label: string; readonly src: string; readonly captionsSrc: string };
   readonly video?: { readonly label: string; readonly src: string; readonly posterSrc: string; readonly captionsSrc: string };
+  readonly preview?: ReactNode;
   readonly testId?: string;
 }
 
@@ -32,9 +32,9 @@ export function AtelierFoldedPageGuide({
   description,
   audio,
   video,
+  preview,
   testId = "atelier-folded-page-guide",
 }: AtelierFoldedPageGuideProps) {
-  const bt = useBilingual("AtelierFoldedPageGuide");
   const [open, setOpen] = useState(false);
   const [media, setMedia] = useState<"audio" | "video" | null>(null);
   const toggleMedia = (next: "audio" | "video") => setMedia((current) => (current === next ? null : next));
@@ -45,6 +45,11 @@ export function AtelierFoldedPageGuide({
     <PageExtra><details
       data-testid={testId}
       className="group rounded-2xl border border-line bg-panel/60 [word-break:keep-all]"
+      onPlayCapture={(event) => {
+        for (const other of event.currentTarget.querySelectorAll<HTMLMediaElement>("audio, video")) {
+          if (other !== event.target && !other.paused) other.pause();
+        }
+      }}
       onToggle={(event) => {
         if (event.target !== event.currentTarget) return;
         setOpen(event.currentTarget.open);
@@ -63,15 +68,15 @@ export function AtelierFoldedPageGuide({
         />
       </summary>
       {open ? (
-        <div className="grid gap-4 border-t border-line p-4 sm:grid-cols-[minmax(0,15rem)_minmax(0,1fr)] sm:items-center sm:p-5">
-          <img
+        <div className={`grid gap-4 border-t border-line p-4 sm:items-center sm:p-5 ${preview ? "md:grid-cols-2" : "sm:grid-cols-[minmax(0,15rem)_minmax(0,1fr)]"}`}>
+          {preview ?? <img
             src={imageSrc}
             alt={imageAlt}
             width={960}
             height={540}
             decoding="async"
             className="aspect-video w-full rounded-xl bg-panel object-cover"
-          />
+          />}
           <div className="grid min-w-0 gap-3">
             <div className="grid gap-1">
               <h2 className="m-0 text-lg font-bold text-fg">{title}</h2>
@@ -95,22 +100,17 @@ export function AtelierFoldedPageGuide({
             ) : null}
           </div>
           {media === "audio" && audio ? (
-            <audio controls preload="none" src={audio.src} aria-label={audio.label} className="w-full sm:col-span-2">
-              <track kind="captions" src={audio.captionsSrc} srcLang="ko" label={bt("한국어 자막", "Korean captions")} default />
-            </audio>
+            <RequestedMedia kind="audio" src={audio.src} label={audio.label} captionsKo={audio.captionsSrc} className="col-span-full w-full" />
           ) : null}
           {media === "video" && video ? (
-            <video
-              controls
-              playsInline
-              preload="none"
+            <RequestedMedia
+              kind="video"
               poster={video.posterSrc}
               src={video.src}
-              aria-label={video.label}
-              className="aspect-video w-full rounded-lg bg-panel object-cover sm:col-span-2"
-            >
-              <track kind="captions" src={video.captionsSrc} srcLang="ko" label={bt("한국어 자막", "Korean captions")} default />
-            </video>
+              label={video.label}
+              captionsKo={video.captionsSrc}
+              className="col-span-full aspect-video w-full rounded-lg bg-panel object-cover"
+            />
           ) : null}
         </div>
       ) : null}

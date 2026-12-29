@@ -214,7 +214,7 @@ describe("CreateStartPage (작품 시작 시트)", () => {
     expect(screen.getByRole("heading", { name: "무엇을 만들까요?" })).toBeTruthy();
   });
 
-  it("첫 화면에는 하단 탭과 겹치는 '내 작업' 뒤로 단추가 없고, 접힌 도구는 안에 든 것을 말한다", () => {
+  it("첫 화면에는 하단 탭과 겹치는 '내 작업' 뒤로 단추가 없고, 접힌 도구는 안에 든 것을 말한다", async () => {
     renderStartSheet("/create");
 
     // 하단 탭의 '내 작업'과 같은 두 번째 진입을 두지 않는다.
@@ -227,9 +227,12 @@ describe("CreateStartPage (작품 시작 시트)", () => {
     // 카드 이름은 누르면 일어나는 일이다.
     const guide = screen.getByTestId("create-start-persona-guide");
     expect(within(guide).getByRole("link", { name: "이야기부터 쓰기" }).getAttribute("href")).toBe("/create?intent=my-story");
-    const walkthroughFold = screen.getByTestId("create-vids-walkthrough-fold") as HTMLDetailsElement;
-    expect(walkthroughFold.open).toBe(false);
-    expect(screen.getByTestId("google-vids-walkthrough-dock-vids-quickstart-draw")).toBeTruthy();
+    const walkthrough = screen.getByTestId("create-start-visual-hero") as HTMLDetailsElement;
+    expect(walkthrough.open).toBe(false);
+    expect(walkthrough.querySelector("video, audio, img")).toBeNull();
+    fireEvent.click(within(walkthrough).getByText("10초 미리보기와 시작 안내"));
+    expect(await within(walkthrough).findByTestId("google-vids-walkthrough-dock-vids-quickstart-draw")).toBeTruthy();
+    expect(walkthrough.querySelector("video, audio, details")).toBeNull();
   });
 
   it("기본 화면은 주요 시작에 집중하고 추가 규격과 도구는 처음 펼칠 때 불러와 입력을 유지한다", async () => {
