@@ -278,78 +278,6 @@ fn build_create_payload(body: &Value) -> Result<WorkPayload, ApiError> {
     })
 }
 
-pub(super) fn merge_work_payload(existing: &Value, body: &Value) -> WorkPayload {
-    let pick_str = |k: &str, alt: Option<&str>| -> String {
-        body.get(k)
-            .or_else(|| alt.and_then(|a| body.get(a)))
-            .and_then(Value::as_str)
-            .or_else(|| existing.get(k).and_then(Value::as_str))
-            .unwrap_or("")
-            .to_string()
-    };
-    let pick_opt_str = |k: &str| -> Option<String> {
-        if let Some(v) = body.get(k) {
-            v.as_str()
-                .map(str::trim)
-                .filter(|s| !s.is_empty())
-                .map(str::to_string)
-        } else {
-            opt_str(existing, k)
-        }
-    };
-    let tags = body
-        .get("tags")
-        .filter(|v| v.is_array())
-        .or_else(|| existing.get("tags").filter(|v| v.is_array()))
-        .cloned()
-        .unwrap_or_else(|| json!([]));
-    let pages = body
-        .get("pages")
-        .filter(|v| v.is_array())
-        .or_else(|| existing.get("pages").filter(|v| v.is_array()))
-        .cloned()
-        .unwrap_or_else(|| json!([]));
-    let doc = body
-        .get("doc")
-        .or_else(|| body.get("content"))
-        .filter(|v| v.is_object())
-        .or_else(|| existing.get("doc").filter(|v| v.is_object()))
-        .cloned()
-        .unwrap_or_else(|| json!({}));
-    let format = body
-        .get("format")
-        .and_then(Value::as_str)
-        .or_else(|| existing.get("format").and_then(Value::as_str))
-        .unwrap_or("cuttoon")
-        .to_string();
-    let status = body
-        .get("status")
-        .and_then(Value::as_str)
-        .or_else(|| existing.get("status").and_then(Value::as_str))
-        .unwrap_or("draft")
-        .to_string();
-    let episode_no = if body.get("episodeNo").is_some() {
-        opt_i32(body, "episodeNo")
-    } else {
-        opt_i32(existing, "episodeNo")
-    };
-    WorkPayload {
-        title_id: pick_opt_str("titleId"),
-        title: pick_str("title", None),
-        description: pick_str("description", Some("synopsis")),
-        cover: pick_str("cover", None),
-        tags,
-        format,
-        pages,
-        doc,
-        status,
-        series_id: pick_opt_str("seriesId"),
-        episode_no,
-        challenge_id: pick_opt_str("challengeId"),
-        remix_from_id: opt_str(existing, "remixFromId"),
-    }
-}
-
 fn list_works(
     pool: &PgRwPool,
     req: &HttpRequest,
@@ -405,6 +333,146 @@ fn get_work(
     Ok(clean_json_resp(200, json!({ "work": work })))
 }
 
+pub(super) fn parse_reader_capabilities(body: &Value) -> Result<Vec<String>, ApiError> {
+    let bad = || with_no_store_err(ApiError::bad_request("readerCapabilities 형식이 올바르지 않아요."));
+    let Some(v) = body.get("readerCapabilities") else { return Ok(Vec::new()); };
+    let arr = v.as_array().filter(|a| a.len() <= 32).ok_or_else(bad)?;
+    let mut out = Vec::with_capacity(arr.len());
+    for item in arr {
+        let s = item.as_str().filter(|s| (1..=96).contains(&s.len())).ok_or_else(bad)?;
+        out.push(s.to_string());
+    }
+    Ok(out)
+}
+
+pub(super) fn parse_update_work_patch_body(
+    body: &Value,
+) -> Result<(Option<i32>, pg_works::WorkUpdatePatch), ApiError> {
+    let bad = |msg: &str| with_no_store_err(ApiError::bad_request(msg));
+    let obj = body
+        .as_object()
+        .ok_or_else(|| bad("요청 본문은 JSON 객체여야 해요."))?;
+    const MUTABLE_KEYS: [&str; 11] = [
+        "title", "description", "tags", "format", "titleId", "cover",
+        "pages", "doc", "status", "seriesId", "challengeId",
+    ];
+    for key in obj.keys() {
+        if !MUTABLE_KEYS.contains(&key.as_str())
+            && !matches!(key.as_str(), "baseRevision" | "readerCapabilities")
+        {
+            return Err(bad("수정할 수 없는 필드가 포함되어 있어요."));
+        }
+    }
+    if !MUTABLE_KEYS.iter().any(|k| obj.contains_key(*k)) {
+        return Err(bad("수정할 작품 필드를 하나 이상 보내 주세요."));
+    }
+    let parse_ref_id = |k: &str| -> Result<Option<Option<String>>, ApiError> {
+        let Some(v) = obj.get(k) else {
+            return Ok(None);
+        };
+        match v {
+            Value::Null => Ok(Some(None)),
+            Value::String(s)
+                if !s.is_empty()
+                    && s.len() <= 160
+                    && s.bytes().all(|b| b.is_ascii_alphanumeric() || matches!(b, b'_' | b'-')) =>
+            {
+                Ok(Some(Some(s.clone())))
+            }
+            _ => Err(bad("연결 ID 형식이 올바르지 않아요.")),
+        }
+    };
+    let title = match obj.get("title") {
+        None => None,
+        Some(v) => {
+            let s = v.as_str().ok_or_else(|| bad("제목은 문자열이어야 해요."))?;
+            if s.encode_utf16().count() > 120 || s.trim().is_empty() {
+                return Err(bad("제목을 1자 이상 120자 이하로 입력해 주세요."));
+            }
+            Some(s.to_string())
+        }
+    };
+    let description = match obj.get("description") {
+        None => None,
+        Some(v) => {
+            let s = v.as_str().filter(|s| s.encode_utf16().count() <= 2_000)
+                .ok_or_else(|| bad("설명은 2,000자 이하 문자열이어야 해요."))?;
+            Some(s.to_string())
+        }
+    };
+    let tags = match obj.get("tags") {
+        None => None,
+        Some(v) => {
+            let ok = v.as_array().is_some_and(|arr| {
+                arr.len() <= 8 && arr.iter().all(|t| t.as_str().is_some_and(|s| s.encode_utf16().count() <= 24))
+            });
+            if !ok {
+                return Err(bad("태그는 최대 8개, 각 24자 이하 문자열이어야 해요."));
+            }
+            Some(v.clone())
+        }
+    };
+    let format = match obj.get("format") {
+        None => None,
+        Some(v) => {
+            let s = v.as_str().filter(|s| matches!(*s, "cuttoon" | "upload"))
+                .ok_or_else(|| bad("지원하지 않는 작품 형식이에요."))?;
+            Some(s.to_string())
+        }
+    };
+    let title_id = parse_ref_id("titleId")?;
+    let series_id = parse_ref_id("seriesId")?;
+    let challenge_id = parse_ref_id("challengeId")?;
+    let cover = match obj.get("cover") {
+        None => None,
+        Some(v) => Some(v.as_str().ok_or_else(|| bad("표지 값은 문자열이어야 해요."))?.to_string()),
+    };
+    let pages = match obj.get("pages") {
+        None => None,
+        Some(v) => {
+            let ok = v.as_array().is_some_and(|arr| arr.len() <= 200 && arr.iter().all(Value::is_string));
+            if !ok {
+                return Err(bad("페이지는 최대 200개의 문자열 배열이어야 해요."));
+            }
+            Some(v.clone())
+        }
+    };
+    let doc = match obj.get("doc") {
+        None => None,
+        Some(v) => {
+            if !v.is_object() {
+                return Err(bad("문서 본문은 JSON 객체여야 해요."));
+            }
+            Some(v.clone())
+        }
+    };
+    let status = match obj.get("status") {
+        None => None,
+        Some(v) => {
+            let s = v.as_str().filter(|s| matches!(*s, "draft" | "published"))
+                .ok_or_else(|| bad("지원하지 않는 작품 상태예요."))?;
+            Some(s.to_string())
+        }
+    };
+    let base_revision = match obj.get("baseRevision") {
+        None => None,
+        Some(v) => {
+            let rev = v.as_i64().filter(|r| (1..=i32::MAX as i64).contains(r))
+                .and_then(|r| i32::try_from(r).ok())
+                .ok_or_else(|| bad("baseRevision은 1 이상의 정수여야 해요."))?;
+            Some(rev)
+        }
+    };
+    let reader_capabilities = parse_reader_capabilities(body)?;
+    Ok((
+        base_revision,
+        pg_works::WorkUpdatePatch {
+            title_id, title, description, cover, tags, format, pages, doc, status,
+            series_id, challenge_id, reader_capabilities,
+        },
+    ))
+}
+
 fn update_work(
     pool: &PgRwPool,
     id: &str,
@@ -419,13 +487,10 @@ fn update_work(
         )));
     }
     let body = parse_json_no_store(req)?;
-    let expected_rev = opt_i32(&body, "expectedRevision")
-        .or_else(|| opt_i32(&body, "baseRevision"))
-        .or_else(|| opt_i32(&existing, "revision"))
-        .unwrap_or(1);
-    let payload = merge_work_payload(&existing, &body);
-    let updated = pg_works::update_work_with_revision(pool, actor, id, expected_rev, payload)
-        .map_err(map_pg_rw_err)?;
+    let (expected_rev, patch) = parse_update_work_patch_body(&body)?;
+    let updated =
+        pg_works::update_work_with_revision_checked(pool, actor, id, expected_rev, patch)
+            .map_err(map_pg_rw_err)?;
     Ok(clean_json_resp(200, json!({ "work": updated })))
 }
 

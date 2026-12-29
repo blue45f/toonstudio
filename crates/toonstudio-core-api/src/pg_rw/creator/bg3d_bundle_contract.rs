@@ -51,7 +51,7 @@ pub const BG3D_CHAIN_TOO_LARGE_CODE: &str = "studio_bg3d_bundle_chain_too_large"
 pub const BG3D_QUOTA_CODE: &str = "studio_bg3d_bundle_quota";
 pub const BG3D_QUOTA_MSG: &str = "현재 저장·파일·일일 업로드 한도에서 6패스를 저장할 수 없어요. 품질이나 요금 한도를 자동 변경하지 않았어요.";
 
-const BLEND_MODES: [&str; 27] = [
+pub(crate) const BLEND_MODES: [&str; 27] = [
     "normal",
     "source-over",
     "source-in",

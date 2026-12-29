@@ -399,7 +399,7 @@ fn assert_checkpoint_lease(stored: &StoredCheckpointJob, proof: &CheckpointLease
     }
     Ok(())
 }
-pub(super) async fn load_document_tx(tx: &Transaction<'_>, work_id: &str, after_sequence: Option<i64>) -> Result<CrdtHydrationState, PgRwError> {
+pub(crate) async fn load_document_tx(tx: &Transaction<'_>, work_id: &str, after_sequence: Option<i64>) -> Result<CrdtHydrationState, PgRwError> {
     let snap_row = tx.query_opt(SELECT_SNAPSHOT_SQL, &[&work_id]).await.map_err(|e| map_pg_unavailable(e, CRDT_UNAVAILABLE_MSG))?;
     let stored = match snap_row.as_ref() {
         Some(row) => Some(decode_snapshot(row)?),

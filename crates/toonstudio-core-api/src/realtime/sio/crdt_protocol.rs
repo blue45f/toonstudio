@@ -16,6 +16,7 @@ use serde_json::{json, Value};
 use std::sync::Arc;
 
 use crate::crypto::random_uuid_v4;
+use crate::pg_rw::creator::bg3d_bundle_chain::parse_scoped_write_context;
 use crate::realtime::crdt_bridge::{
     decode_tscr_envelope, encode_tscr_envelope, TscrKind, YjsStateVector,
     MAX_CRDT_STATE_VECTOR_BYTES, MAX_CRDT_UPDATE_BYTES, TSCR_HEADER_LEN,
@@ -322,9 +323,9 @@ fn handle_binary_update_locked(
     ) else {
         return ack_err("invalid_payload", "바이너리 CRDT 편집 업데이트가 올바르지 않아요.");
     };
-    let has_write_context = match obj.get("writeContext") {
-        None => false,
-        Some(v) if v.is_object() => true,
+    let write_context_raw = match obj.get("writeContext") {
+        None => None,
+        Some(v) if v.is_object() => Some(v),
         Some(_) => return ack_err("invalid_payload", "바이너리 CRDT 편집 업데이트가 올바르지 않아요."),
     };
     let Some((user_id, can_edit)) = require_joined_crdt_actor(guard, conn_id, &work_id, true) else {
@@ -342,9 +343,18 @@ fn handle_binary_update_locked(
         .store
         .as_ref()
         .is_some_and(|s| s.supports_scoped_write());
-    if !can_edit || (has_write_context && !store_supports_scoped) {
+    if (!can_edit && write_context_raw.is_none()) || (write_context_raw.is_some() && !store_supports_scoped) {
         return ack_err("forbidden", "이 작품을 편집할 권한이 없어요.");
     }
+    let write_context = match write_context_raw {
+        None => None,
+        Some(v) => match parse_scoped_write_context(v) {
+            Ok(validated) => Some(validated),
+            Err(_) => {
+                return ack_err("invalid_payload", "바이너리 CRDT 편집 업데이트가 올바르지 않아요.");
+            }
+        },
+    };
     let applied = match execute_apply_update_with_admission_locked(
         guard,
         CrdtApplyUpdateInput {
@@ -353,7 +363,7 @@ fn handle_binary_update_locked(
             actor_user_id: user_id,
             payload: update_bytes,
             reader_capabilities: readers,
-            has_write_context,
+            write_context,
             now_ms,
         },
         already_admitted,
@@ -482,9 +492,9 @@ fn handle_legacy_update_locked(
     ) else {
         return ack_err("invalid_payload", "CRDT 편집 업데이트가 올바르지 않아요.");
     };
-    let has_write_context = match obj.get("writeContext") {
-        None => false,
-        Some(v) if v.is_object() => true,
+    let write_context_raw = match obj.get("writeContext") {
+        None => None,
+        Some(v) if v.is_object() => Some(v),
         Some(_) => return ack_err("invalid_payload", "CRDT 편집 업데이트가 올바르지 않아요."),
     };
     let Some((user_id, can_edit)) = require_joined_crdt_actor(guard, conn_id, &work_id, false) else {
@@ -502,9 +512,18 @@ fn handle_legacy_update_locked(
         .store
         .as_ref()
         .is_some_and(|s| s.supports_scoped_write());
-    if !can_edit || (has_write_context && !store_supports_scoped) {
+    if (!can_edit && write_context_raw.is_none()) || (write_context_raw.is_some() && !store_supports_scoped) {
         return ack_err("forbidden", "이 작품을 편집할 권한이 없어요.");
     }
+    let write_context = match write_context_raw {
+        None => None,
+        Some(v) => match parse_scoped_write_context(v) {
+            Ok(validated) => Some(validated),
+            Err(_) => {
+                return ack_err("invalid_payload", "CRDT 편집 업데이트가 올바르지 않아요.");
+            }
+        },
+    };
     let applied = match execute_apply_update_with_admission_locked(
         guard,
         CrdtApplyUpdateInput {
@@ -513,7 +532,7 @@ fn handle_legacy_update_locked(
             actor_user_id: user_id,
             payload: update_bytes,
             reader_capabilities: readers,
-            has_write_context,
+            write_context,
             now_ms,
         },
         already_admitted,
