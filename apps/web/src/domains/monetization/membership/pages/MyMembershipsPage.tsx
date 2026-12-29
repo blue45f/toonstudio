@@ -298,6 +298,7 @@ export function MyMembershipsPage() {
               <SurfaceTelemetryAudioHud
                 testId="my-memberships-telemetry-hud"
                 audioButtonTestId="my-memberships-audio-btn"
+                active={hudOpen}
                 locale={isKo ? "ko" : "en"}
                 title={bt("멤버십 상태 분포", "Membership status split")}
                 summaryBadge={bt(`총 ${summary.total}건`, `${summary.total} total`)}

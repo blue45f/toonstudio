@@ -1,5 +1,5 @@
 import { Activity, ChevronDown, Volume2 } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 import { AudioSpectrumMeter } from "./AudioSpectrumMeter";
 import { PageExtra } from "./scene/PageExtras";
@@ -24,6 +24,8 @@ export interface SurfaceTelemetryAudioHudProps {
   readonly ariaLabel?: string;
   readonly briefLabel?: string;
   readonly stopLabel?: string;
+  /** false로 전환되면 진행 중인 음성 브리핑과 재생 상태를 즉시 정리한다. */
+  readonly active?: boolean;
   readonly testId?: string;
   readonly audioButtonTestId?: string;
   readonly className?: string;
@@ -88,6 +90,19 @@ function playTelemetryChord(dominantTone: SurfaceTelemetryTone, hasWarn: boolean
   }
 }
 
+interface TelemetrySpeechSession {
+  readonly stop: () => void;
+}
+
+// speechSynthesis.cancel()은 전역이므로 실제 음성을 소유한 HUD만 정리한다.
+let currentTelemetrySpeech: TelemetrySpeechSession | null = null;
+
+function cancelSpeechSynthesis(): void {
+  if (typeof window !== "undefined" && "speechSynthesis" in window) {
+    window.speechSynthesis.cancel();
+  }
+}
+
 /**
  * 화면의 숫자 분포와 음성 브리핑. 보조 정보라 그림 머리가 있으면 귀퉁이 단추 안으로 들어가고,
  * 없으면 '숫자로 보기' 한 줄로 접힌다. 화면의 본래 할 일(찾기·고르기·쓰기)이 먼저 보이게 하려는 배치다.
@@ -101,6 +116,7 @@ export function SurfaceTelemetryAudioHud({
   ariaLabel,
   briefLabel,
   stopLabel,
+  active = true,
   testId = "surface-telemetry-audio-hud",
   audioButtonTestId = "surface-telemetry-audio-btn",
   className,
@@ -111,15 +127,27 @@ export function SurfaceTelemetryAudioHud({
   const [hoveredId, setHoveredId] = useState<string | null>(null);
   const [pinnedId, setPinnedId] = useState<string | null>(null);
   const timerRef = useRef<number | null>(null);
+  const speechRef = useRef<TelemetrySpeechSession | null>(null);
+
+  const stopBrief = useCallback((updateDisplay = true) => {
+    if (timerRef.current !== null) {
+      window.clearTimeout(timerRef.current);
+      timerRef.current = null;
+    }
+    const session = speechRef.current;
+    speechRef.current = null;
+    if (session && currentTelemetrySpeech === session) {
+      currentTelemetrySpeech = null;
+      cancelSpeechSynthesis();
+    }
+    if (updateDisplay) setSpeaking(false);
+  }, []);
+
+  useEffect(() => () => stopBrief(false), [stopBrief]);
 
   useEffect(() => {
-    return () => {
-      if (timerRef.current !== null) window.clearTimeout(timerRef.current);
-      if (typeof window !== "undefined" && "speechSynthesis" in window) {
-        window.speechSynthesis.cancel();
-      }
-    };
-  }, []);
+    if (!active) stopBrief();
+  }, [active, stopBrief]);
 
   const normalized = segments.map((seg) => ({
     ...seg,
@@ -150,15 +178,9 @@ export function SurfaceTelemetryAudioHud({
   };
 
   const handleAudioBrief = () => {
-    if (timerRef.current !== null) {
-      window.clearTimeout(timerRef.current);
-      timerRef.current = null;
-    }
+    if (!active) return;
     if (speaking) {
-      if (typeof window !== "undefined" && "speechSynthesis" in window) {
-        window.speechSynthesis.cancel();
-      }
-      setSpeaking(false);
+      stopBrief();
       return;
     }
 
@@ -188,20 +210,35 @@ export function SurfaceTelemetryAudioHud({
       typeof SpeechSynthesisUtterance !== "undefined"
     ) {
       try {
-        window.speechSynthesis.cancel();
         const utter = new SpeechSynthesisUtterance(script);
         utter.lang = ko ? "ko-KR" : "en-US";
         utter.rate = 1.04;
-        utter.onend = () => setSpeaking(false);
-        utter.onerror = () => setSpeaking(false);
+        currentTelemetrySpeech?.stop();
+        const session: TelemetrySpeechSession = { stop: () => stopBrief() };
+        speechRef.current = session;
+        currentTelemetrySpeech = session;
+        const finish = () => {
+          // 이전 음성의 늦은 종료·오류 콜백은 새 브리핑 상태를 바꾸지 않는다.
+          if (speechRef.current !== session) return;
+          speechRef.current = null;
+          if (currentTelemetrySpeech === session) currentTelemetrySpeech = null;
+          setSpeaking(false);
+        };
+        utter.onend = finish;
+        utter.onerror = finish;
         window.speechSynthesis.speak(utter);
-        timerRef.current = window.setTimeout(() => setSpeaking(false), 4600);
+        // 실제 음성은 길이에 상관없이 종료 사건 또는 직접 중지할 때까지 유지한다.
         return;
       } catch {
-        // Fallback timer below
+        if (speechRef.current && currentTelemetrySpeech === speechRef.current) currentTelemetrySpeech = null;
+        speechRef.current = null;
+        // 음성을 사용할 수 없을 때만 아래 짧은 시각 피드백을 사용한다.
       }
     }
-    timerRef.current = window.setTimeout(() => setSpeaking(false), 1100);
+    timerRef.current = window.setTimeout(() => {
+      timerRef.current = null;
+      setSpeaking(false);
+    }, 1100);
   };
 
   let cursorX = 0;

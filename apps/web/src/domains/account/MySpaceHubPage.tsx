@@ -242,6 +242,7 @@ export function MySpaceHubPage() {
             <SurfaceTelemetryAudioHud
               testId="my-space-telemetry-hud"
               audioButtonTestId="my-space-telemetry-audio-btn"
+              active={telemetryOpen}
               locale={locale}
               title={bt("내 공간 활동 밸런스", "My Space activity balance")}
               summaryBadge={recent ? bt("최근 세션 활성", "Recent active") : bt("새 시작 대기", "Ready to start")}

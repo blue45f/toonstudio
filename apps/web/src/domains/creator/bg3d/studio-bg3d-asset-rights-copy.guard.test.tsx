@@ -193,6 +193,7 @@ describe("권리 브라우저 새 문구의 말투·오류 문형 가드", () =>
           loadState={state}
           controlsId="results"
           onToggle={() => undefined}
+          onCommercialOnlyToggle={() => undefined}
           onClear={() => undefined}
         />,
       );
