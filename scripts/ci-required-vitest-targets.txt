@@ -595,6 +595,7 @@ apps/web/src/domains/creator/bg3d/studio-stage-companion-placement.test.ts
 apps/web/src/domains/creator/bg3d/studio-stage-cone-stand.test.ts
 apps/web/src/domains/creator/bg3d/studio-stage-display-surfaces.test.ts
 apps/web/src/domains/creator/bg3d/studio-stage-face-offsets.test.ts
+apps/web/src/domains/creator/bg3d/studio-stage-floor-prop-clearance.test.ts
 apps/web/src/domains/creator/bg3d/studio-stage-hand-spacing.test.ts
 apps/web/src/domains/creator/bg3d/studio-stage-hand-view.test.ts
 apps/web/src/domains/creator/bg3d/studio-stage-iris-surface.test.ts
