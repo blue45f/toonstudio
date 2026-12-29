@@ -11,7 +11,7 @@ import { stageFloorStep, type StagePlanShift } from "./studio-stage-floor-axis";
 import { readStageInstanceBounds } from "./studio-stage-instanced-framing";
 import { readStageVerticalExtent, stageContactFootprint } from "./studio-stage-model-contact";
 import { createStageModelResolver } from "./studio-stage-model-identity";
-import { findStageContactSkin, measureStageSeatSupport, measureStageWebtoonSoleY } from "./studio-stage-seat-support";
+import { findStageContactSkin, measureStageSeatSupport, measureStageWebtoonSoleY, type StageSeatSupport } from "./studio-stage-seat-support";
 import { measureStageCafeFixture, stageCafeFixtureKind, stageSeatIsLevel, type StageCafeFixture } from "./studio-stage-seat-fixtures";
 import { isStageSupportModel, stageSupportRooms } from "./studio-stage-support-surface";
 import type { StudioUnifiedStageHostLike } from "./studio-unified-stage-inspector-types";
@@ -32,7 +32,7 @@ function fixtureSurface(h: FurnitureHost, model: StudioStageModel) {
 type Companion = {
   readonly key: string;
   readonly id: string;
-  readonly seat: NonNullable<ReturnType<typeof measureStageSeatSupport>>;
+  readonly seat: StageSeatSupport;
   readonly fixture: Fixture;
   readonly others: readonly Fixture[];
 } | "blocked" | null;
