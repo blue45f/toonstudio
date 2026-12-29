@@ -1,13 +1,14 @@
-import type { Studio3DObjectInstance } from "../workspace/multi-object-layout";
+import type { StudioRoomPlacementObject } from "../workspace/multi-object-layout";
 import { combineStudioBg3dAbortSignals } from "./studio-bg3d-modal-operation-coordinator";
 import { captureStudioBg3dPlacementRequest } from "./studio-bg3d-placement-request";
 import { importStageActors, type StudioStageSpawnerHostLike } from "./studio-stage-actor-spawner";
 import { resolveStageLayoutCatalog } from "./studio-stage-layout-catalog";
-import { alignStageRoomHeights, arrangeStageRoom, type StageRoomSpec } from "./studio-stage-room-clearance";
+import { arrangeStageRoom, createStageRoomHeightResolver, type StageRoomSpec } from "./studio-stage-room-clearance";
 import type { StudioUnifiedStageHostLike } from "./studio-unified-stage-inspector-types";
 
 type RoomMark = {
-  readonly position: Studio3DObjectInstance["position"];
+  readonly position: StudioRoomPlacementObject["position"];
+  readonly tablePosition?: StudioRoomPlacementObject["position"];
   readonly rotationYRadians: number;
 };
 
@@ -21,7 +22,7 @@ function validTriple(values: readonly number[]) {
 }
 
 // 목록의 이름·ID는 원고에 가져오지 않는다. 다운로드 전에 확정한 각 자리의 바닥 중심과 방향만 복사한다.
-function roomMarks(objects: readonly Studio3DObjectInstance[]) {
+function roomMarks(objects: readonly StudioRoomPlacementObject[]) {
   if (!Array.isArray(objects) || !objects.length || objects.length > 32) return null;
   const ids = new Set<string>();
   const groups = new Map<string, RoomMark[]>();
@@ -29,12 +30,16 @@ function roomMarks(objects: readonly Studio3DObjectInstance[]) {
     const id = typeof item?.id === "string" ? item.id.trim() : "";
     if (!id || ids.has(id)
       || typeof item.modelUrl !== "string" || !item.modelUrl || item.visible !== true
+      || (item.tablePosition !== undefined && !validTriple(item.tablePosition))
       || !validTriple(item.position) || !validTriple(item.rotation) || item.rotation[0] !== 0 || item.rotation[2] !== 0
       || !validTriple(item.scale) || item.scale[0] !== 1 || item.scale[1] !== 1 || item.scale[2] !== 1) return null;
     ids.add(id);
     const marks = groups.get(item.modelUrl) ?? [];
     if (marks.length >= 3) return null;
-    marks.push({ position: [item.position[0], item.position[1], item.position[2]], rotationYRadians: item.rotation[1] });
+    marks.push({
+      position: [...item.position], rotationYRadians: item.rotation[1],
+      ...(item.tablePosition && { tablePosition: [...item.tablePosition] as const }),
+    });
     groups.set(item.modelUrl, marks);
   }
   return groups;
@@ -57,7 +62,7 @@ function roomCastKey(host: StudioStageSpawnerHostLike) {
 
 /** 원본마다 한 번만 검증하고, 기존 장면에 모든 자리를 한 번의 실행 취소 단위로 추가한다. */
 export async function placeStageRoomLayout(
-  host: StudioStageSpawnerHostLike, objects: readonly Studio3DObjectInstance[], signal: AbortSignal,
+  host: StudioStageSpawnerHostLike, objects: readonly StudioRoomPlacementObject[], signal: AbortSignal,
   onPlacementCommitted?: () => void, autoArrange = false,
 ): Promise<boolean> {
   const importer = host.importMarketplaceModelFiles;
@@ -90,6 +95,8 @@ export async function placeStageRoomLayout(
   try {
     const catalog = await resolveStageLayoutCatalog([...groups.keys()], combined.signal);
     if (!current()) return false;
+    const heightAt = autoArrange ? null : createStageRoomHeightResolver(host);
+    const positionOf = (mark: RoomMark) => heightAt ? heightAt(mark.position, mark.tablePosition) : mark.position;
     const specs: StageRoomSpec[] = [];
     for (const [url, [first, ...rest]] of groups) {
       const entry = catalog.get(url);
@@ -97,13 +104,16 @@ export async function placeStageRoomLayout(
       // 충돌 검사에 쓰는 높이는 배율이 아니다. 카탈로그가 실제 크기를 지정한 경우에만 복제본에도 적용한다.
       const heightMeters = entry.defaultHeightMeters ?? entry.furnitureHeightMeters;
       specs.push({
-        entry, positionOffset: first.position, rotationYRadians: first.rotationYRadians,
+        entry, positionOffset: positionOf(first), rotationYRadians: first.rotationYRadians,
         ...(rest.length > 0 && {
-          additionalPlacements: rest.map(mark => heightMeters === undefined ? mark : { ...mark, heightMeters }),
+          additionalPlacements: rest.map(mark => ({
+            position: positionOf(mark), rotationYRadians: mark.rotationYRadians,
+            ...(heightMeters === undefined ? {} : { heightMeters }),
+          })),
         }),
       });
     }
-    const placements = autoArrange ? arrangeStageRoom(host, specs) : alignStageRoomHeights(host, specs);
+    const placements = autoArrange ? arrangeStageRoom(host, specs) : specs;
     const added = await importStageActors({
       sharedCharacters: host.sharedCharacters,
       customModels: host.customModels,

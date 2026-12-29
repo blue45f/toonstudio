@@ -95,7 +95,7 @@ export default function StudioStageRoomLayout({
     let crowded = false;
     try {
       // 청크가 준비된 뒤에만 버튼을 보여 준다. 누른 시점의 원고와 선택을 첫 await 전에 확정한다.
-      placed = await placeStageRoomLayout(target.host, objects, request.signal, complete, autoArrange);
+      placed = await placeStageRoomLayout(target.host, manager.getPlacementObjects(), request.signal, complete, autoArrange);
     } catch (error) {
       crowded = error instanceof Error && error.name === "StageRoomClearanceError";
       // 모델을 받지 못해도 편집한 목록과 좌표를 그대로 두고 다시 시도할 수 있다.

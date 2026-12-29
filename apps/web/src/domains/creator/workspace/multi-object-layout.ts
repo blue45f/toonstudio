@@ -28,6 +28,11 @@ export interface Studio3DObjectInstance {
   readonly visible: boolean;
 }
 
+/** 연결된 소품은 가져오기 직전까지 받침 중심의 바닥을 공유한다. */
+export interface StudioRoomPlacementObject extends Studio3DObjectInstance {
+  readonly tablePosition?: Studio3DObjectInstance["position"];
+}
+
 export interface StudioRoomLayoutPreset {
   readonly id: string;
   readonly label: string;
@@ -753,6 +758,14 @@ export class StudioMultiObjectLayoutManager {
 
   public getAllObjects(): readonly Studio3DObjectInstance[] {
     return Array.from(this.instances.values());
+  }
+
+  public getPlacementObjects(): readonly StudioRoomPlacementObject[] {
+    return this.getAllObjects().map(item => {
+      const link = this.tabletopLinks.get(item.id);
+      const table = link && this.instances.get(link.tableId);
+      return table ? { ...item, tablePosition: table.position } : item;
+    });
   }
 
   public loadPreset(presetId: string): readonly Studio3DObjectInstance[] {

@@ -19,7 +19,7 @@ import { illustratedStageEntry } from "./studio-stage-illustrated-models";
 import { registerStudioStageFramingBatch } from "./studio-stage-instanced-framing";
 import { resolveStageLayoutCatalog } from "./studio-stage-layout-catalog";
 import { rememberStageModelFootprint } from "./studio-stage-model-contact";
-import { arrangeStageRoom, type StageRoomSpec } from "./studio-stage-room-clearance";
+import { arrangeStageRoom, createStageRoomHeightResolver, type StageRoomSpec } from "./studio-stage-room-clearance";
 import { placeStageRoomLayout } from "./studio-stage-room-placement";
 import { stageSupportRooms } from "./studio-stage-support-surface";
 
@@ -173,8 +173,83 @@ describe("세트와 배경의 바닥 맞춤", () => {
       const [placed] = arrangeStageRoom(host, [cup]);
       expect(placed.positionOffset[1]).toBeGreaterThan(0.5);
       expect(placed.positionOffset[1]).toBeCloseTo(point.y, 3);
+      const drone = await roomItem("/assets/3d/scifi_drone_bot.glb", [point.x, 1.6, point.z]);
+      const manual = createStageRoomHeightResolver(host)(drone.positionOffset);
+      expect(manual[1]).toBeCloseTo(point.y + 1.6, 3);
+      for (const rotationYRadians of [0, Math.PI / 12]) {
+        const [raised] = arrangeStageRoom(host, [{ ...drone, rotationYRadians }]);
+        expect(raised.positionOffset).toEqual(manual);
+      }
     }, 20_000,
   );
+
+  it.each([-1, 1])("좁은 승강장 끝에서는 바닥 밖 후보를 버리고 열린 방향(%i)에 놓는다", async sign => {
+    const asset = STUDIO_BG3D_ENVIRONMENT_ASSETS.find(item => item.fileName === "seoul_subway_platform.glb");
+    if (!asset) throw new Error("승강장 배경이 없습니다.");
+    const slab = new Mesh(new BoxGeometry(3.6, 0.12, 1.2).translate(sign * 1.2, 0.06, 0), new MeshBasicMaterial());
+    const box = new Mesh(new BoxGeometry(1, 1, 1).translate(0, 0.62, 0), slab.material);
+    const room = new Group().add(slab);
+    room.updateMatrixWorld(true);
+    rememberStageModelFootprint(room, new Box3(new Vector3(-3, 0, -1), new Vector3(3, asset.bounds[1], 1)), slab);
+    const host = {
+      customModels: [{ id: "room", modelId: asset.id }, { id: "chest", locked: true }],
+      primitiveObjectsRef: { current: new Map<string, Object3D>([["room", room], ["chest", box]]) },
+    };
+    try {
+      const desk = await roomItem(table, [0, 0, 0]);
+      const [{ positionOffset: [x, y, z] }] = arrangeStageRoom(host, [desk]);
+      expect(x * sign).toBeGreaterThan(1);
+      expect(x * sign).toBeLessThan(1.2);
+      expect(y).toBeCloseTo(0.12);
+      expect(z).toBe(0);
+    } finally {
+      slab.geometry.dispose();
+      box.geometry.dispose();
+      slab.material.dispose();
+    }
+  });
+
+  it("단차 위의 수동 배치에서 원본과 복제한 컵은 연결을 푼 뒤에만 각자의 바닥을 따른다", async () => {
+    const f = fixture();
+    const asset = STUDIO_BG3D_ENVIRONMENT_ASSETS.find(item => item.fileName === "seoul_subway_platform.glb");
+    if (!asset) throw new Error("승강장 배경이 없습니다.");
+    const a = new Mesh(new BoxGeometry(2, 0.12, 4).translate(-1, 0.06, 0), new MeshBasicMaterial());
+    const b = new Mesh(new BoxGeometry(2, 0.12, 4).translate(1, 0.09, 0), a.material);
+    const root = new Group().add(a, b);
+    const room = new Group().add(root);
+    room.updateMatrixWorld(true);
+    rememberStageModelFootprint(room, new Box3(new Vector3(-2, 0, -2), new Vector3(2, asset.bounds[1], 2)), root);
+    f.source.current = { ...f.original, customModels: [{ id: "room", modelId: asset.id }] };
+    f.host.selectedIdsRef.current = new Set(["room"]);
+    const host = { ...f.host, primitiveObjectsRef: { current: new Map([["room", room]]) } };
+    const list = new StudioMultiObjectLayoutManager();
+    try {
+      const desk = list.addCatalogProp("prop_round_table");
+      const cup = list.addCatalogProp("prop_everyday_mug");
+      if (!cup || !desk || !list.duplicateObject(cup.id)) throw new Error("테이블과 머그컵 두 개가 필요합니다.");
+      list.updateTransform(desk.id, [-0.1, 0, 0], 0);
+      const objects = list.getPlacementObjects();
+      const [, left, right] = objects;
+      expect(left.position[0] * right.position[0]).toBeLessThan(0);
+      expect(left.tablePosition).toEqual([-0.1, 0, 0]);
+      expect(right.tablePosition).toEqual(left.tablePosition);
+      expect(await placeStageRoomLayout(host, objects, f.caller.signal)).toBe(true);
+      const [placed, cups] = f.importer.mock.calls[0][4] ?? [];
+      expect(placed.position?.[1]).toBeCloseTo(0.12);
+      expect(cups.position?.[1]).toBeCloseTo(left.position[1] + 0.12, 5);
+      expect(cups.additionalPlacements?.[0].position[1]).toBeCloseTo(right.position[1] + 0.12, 5);
+      expect(cups.additionalPlacements?.[0]).not.toHaveProperty("tablePosition");
+      list.releaseTabletopProps(desk.id);
+      expect(list.getPlacementObjects().every(item => item.tablePosition === undefined)).toBe(true);
+      const detached = list.getPlacementObjects().find(item => item.position[0] > 0);
+      if (!detached) throw new Error("단차 위의 머그컵이 필요합니다.");
+      expect(createStageRoomHeightResolver(host)(detached.position)[1]).toBeCloseTo(detached.position[1] + 0.15, 5);
+    } finally {
+      a.geometry.dispose();
+      b.geometry.dispose();
+      a.material.dispose();
+    }
+  });
 
   it("같은 높이에 있는 책상과 상판 위 모든 복제본을 함께 올리고 단차가 생기면 보류한다", async () => {
     const asset = STUDIO_BG3D_ENVIRONMENT_ASSETS.find(item => item.fileName === "seoul_subway_platform.glb");

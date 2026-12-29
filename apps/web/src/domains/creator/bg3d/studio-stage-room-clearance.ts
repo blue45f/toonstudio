@@ -5,7 +5,7 @@ import { studioMountedActorForCamera } from "./studio-bg3d-six-pass-cast";
 import { readStageImportLayout, type StageSpawnSpec, type StudioStageSpawnerHostLike } from "./studio-stage-actor-spawner";
 import { hasStagePlacement, type StudioStageModel } from "./studio-stage-dialogue-pair";
 import { readStageInstanceBounds } from "./studio-stage-instanced-framing";
-import { nearestStageLateralOffset, projectStageFloorSize, type StageImportLayout } from "./studio-stage-scene-offset";
+import { firstFreeStageOffset, projectStageFloorSize, type StageImportLayout } from "./studio-stage-scene-offset";
 import { stageFloorAt, stageSupportRooms, type SupportRoom } from "./studio-stage-support-surface";
 
 type Point = readonly [number, number, number];
@@ -82,20 +82,21 @@ function roomSurface(rooms: readonly SupportRoom[], x: number, z: number) {
 }
 
 /** 직접 정한 좌우·앞뒤 위치는 고정하고, 각 자리의 바닥을 목록의 높이 0으로 삼는다. */
-export function alignStageRoomHeights(host: StudioStageSpawnerHostLike, specs: readonly StageRoomSpec[]) {
+export function createStageRoomHeightResolver(host: StudioStageSpawnerHostLike) {
   const rooms = stageSupportRooms({
     customModels: host.getCustomModels?.() ?? host.physicsRuntimeSourceRef?.current?.customModels ?? host.customModels,
     primitiveObjectsRef: host.primitiveObjectsRef,
     attachmentByStorageModelIdRef: host.attachmentByStorageModelIdRef,
     effectivelyVisibleLayerIds: host.effectivelyVisibleLayerIds,
   });
-  if (!rooms.length) return specs;
-  function align([x, y, z]: Point): Point {
-    const height = y + (roomSurface(rooms, x, z) ?? 0);
+  return (point: Point, table: Point = point): Point => {
+    if (!rooms.length) return point;
+    // 상판이 단차를 가로질러도 복제한 잔까지 같은 면에 놓인다.
+    const [x, y, z] = point;
+    const height = y + (roomSurface(rooms, table[0], table[2]) ?? 0);
     if (!Number.isFinite(height) || Math.abs(height) > 10_000) throw new StageRoomClearanceError();
     return [x, height, z];
-  }
-  return mapRoomPositions(specs, align);
+  };
 }
 
 function roomFootprints(specs: readonly StageRoomSpec[]) {
@@ -124,12 +125,14 @@ type RoomFootprints = ReturnType<typeof roomFootprints>;
 function roomFloorHeight(rooms: readonly SupportRoom[], marks: RoomFootprints, dx: number, dz: number) {
   if (!rooms.length) return 0;
   let low = Infinity, high = -Infinity;
+  const hasBase = marks.some(mark => Math.abs(mark.y) <= 0.005);
   for (const mark of marks) {
-    // 찻상 위 식기와 공중에 매단 조명은 받침과의 상대 높이를 유지한다.
-    if (Math.abs(mark.y) > 0.005) continue;
+    // 받침이 있으면 세트의 상대 높이를 지킨다. 공중 소품만 있으면 중심 아래 바닥을 잰다.
+    if (hasBase && Math.abs(mark.y) > 0.005) continue;
     const c = Math.cos(mark.yaw), s = Math.sin(mark.yaw);
     const w = mark.width * 0.4, d = mark.depth * 0.4;
-    for (const [u, v] of [[0, 0], [w, d], [w, -d], [-w, d], [-w, -d]]) {
+    const samples = hasBase ? [[0, 0], [w, d], [w, -d], [-w, d], [-w, -d]] : [[0, 0]];
+    for (const [u, v] of samples) {
       const x = mark.x + dx + u * c + v * s;
       const z = mark.z + dz + v * c - u * s;
       const top = roomSurface(rooms, x, z);
@@ -166,12 +169,13 @@ export function arrangeStageRoom(host: StudioStageSpawnerHostLike, specs: readon
   const lift = roomFloorHeight(rooms, marks, 0, 0);
   if (lift === null) throw new StageRoomClearanceError();
   const { lateral, depth } = blockedRoomOffsets(marks, obstacles, lift);
-  const across = nearestStageLateralOffset(lateral);
-  if (!across) return lift ? moveRoom(specs, 0, lift, 0) : specs;
-  // 같은 거리라면 옆은 오른쪽, 앞뒤는 뒤쪽을 우선한다.
-  const along = -nearestStageLateralOffset(depth.map(([a, b]) => [-b, -a]));
-  const candidates = [[across, 0], [0, along]];
-  if (Math.abs(along) < Math.abs(across)) candidates.reverse();
+  const right = firstFreeStageOffset(lateral, 1);
+  if (!right) return lift ? moveRoom(specs, 0, lift, 0) : specs;
+  // 거리가 같으면 좌우부터 검사한다. 한쪽이 바닥 밖이라도 반대쪽을 확인한다.
+  const candidates = [
+    [right, 0], [firstFreeStageOffset(lateral, -1), 0],
+    [0, firstFreeStageOffset(depth, -1)], [0, firstFreeStageOffset(depth, 1)],
+  ].sort(([x, z], [u, v]) => Math.abs(x + z) - Math.abs(u + v));
   for (const [dx, dz] of candidates) {
     if (Math.hypot(dx, dz) > maxShift) continue;
     const level = roomFloorHeight(rooms, marks, dx, dz);
@@ -192,10 +196,6 @@ function moveRoom(specs: readonly StageRoomSpec[], dx: number, dy: number, dz: n
     if (Math.max(Math.abs(x + dx), Math.abs(y + dy), Math.abs(z + dz)) > 10_000) throw new StageRoomClearanceError();
     return [x + dx, y + dy, z + dz];
   }
-  return mapRoomPositions(specs, shift);
-}
-
-function mapRoomPositions(specs: readonly StageRoomSpec[], shift: (point: Point) => Point) {
   return specs.map(spec => ({
     ...spec, positionOffset: shift(spec.positionOffset),
     ...(spec.additionalPlacements && { additionalPlacements: spec.additionalPlacements.map(mark => ({

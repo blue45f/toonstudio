@@ -160,6 +160,7 @@ describe("연출 도구의 소품 목록", () => {
     const [, [table, cup], , , autoArrange] = place.mock.calls[0];
     expect(autoArrange).toBe(false);
     expect(table.position).toEqual([1.75, 0, 0]);
+    expect(cup.tablePosition).toEqual(table.position);
     expect(cup.rotation[1]).toBeCloseTo(0.4 + Math.PI / 12);
     expect(cup.position[1]).toBeCloseTo(0.75, 2);
     expect(Math.hypot(cup.position[0] - table.position[0], cup.position[2])).toBeLessThan(0.42);
