@@ -42,6 +42,7 @@ export interface BakedOnnxOcrPageSource {
 export interface BakedVisionOcrPageSource {
   readonly kind: "vision";
   readonly sourceElementId: string;
+  readonly sourceSrc?: string;
   readonly blocks: readonly VisionOcrBlock[];
   readonly natural?: StudioComicOcrNaturalSize;
 }
@@ -463,13 +464,18 @@ export async function cleanBakedPagesAndPromoteOcrBubbles(
         const draftTextById = new Map((source.drafts ?? []).map((d) => [d.id, d.sourceText] as const));
         const grouped = new Map<
           string,
-          { natural: StudioComicOcrNaturalSize; items: { draftId: string; block: StudioComicOcrBlock; text: string }[] }
+          {
+            natural: StudioComicOcrNaturalSize;
+            knownSrcs: ReadonlySet<string>[];
+            items: { draftId: string; block: StudioComicOcrBlock; text: string }[];
+          }
         >();
         for (const [draftId, entry] of source.sources) {
           if (entry.pageId !== page.id) continue;
           const text = normalizeOcrText(draftTextById.get(draftId) ?? entry.block.text);
           if (!text) continue;
-          const group = grouped.get(entry.sourceElementId) ?? { natural: entry.natural, items: [] };
+          const group = grouped.get(entry.sourceElementId) ?? { natural: entry.natural, knownSrcs: [], items: [] };
+          group.knownSrcs.push(entry.knownSrcs);
           group.items.push({ draftId, block: entry.block, text });
           grouped.set(entry.sourceElementId, group);
         }
@@ -485,6 +491,15 @@ export async function cleanBakedPagesAndPromoteOcrBubbles(
           });
           if (!element || refusal !== null) {
             issues.push({ pageId: page.id, sourceElementId, error: `이미지 클리닝을 건너뛰었어요(${refusal ?? "notImage"}).` });
+            continue;
+          }
+          // OCR 출처에 기록된 이미지와 현재 요소의 src가 다르면 교체된 원고이므로 지우기와 대사 승격을 모두 막는다.
+          if (!group.knownSrcs.every((known) => known.has(element.src))) {
+            issues.push({
+              pageId: page.id,
+              sourceElementId,
+              error: "원본 이미지가 OCR 이후 바뀌어 클리닝을 건너뛰었어요. 다시 OCR 인식을 실행해 주세요.",
+            });
             continue;
           }
 
@@ -569,6 +584,14 @@ export async function cleanBakedPagesAndPromoteOcrBubbles(
       });
       if (!element || refusal !== null) {
         issues.push({ pageId: page.id, sourceElementId, error: `이미지 클리닝을 건너뛰었어요(${refusal ?? "notImage"}).` });
+        continue;
+      }
+      if (source.sourceSrc !== undefined && source.sourceSrc !== element.src) {
+        issues.push({
+          pageId: page.id,
+          sourceElementId,
+          error: "원본 이미지가 OCR 이후 바뀌어 클리닝을 건너뛰었어요. 다시 OCR 인식을 실행해 주세요.",
+        });
         continue;
       }
       const validBlocks = source.blocks

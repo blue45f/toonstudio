@@ -94,7 +94,7 @@ export interface StudioEpisodeLocalizationBatchSectionProps {
   readonly measurer: BubbleTextMeasurer;
   readonly masterEditMode?: boolean;
   readonly onCommitPages?: (pages: PageState[]) => boolean;
-  readonly onSwitchLocale?: (locale: string) => void;
+  readonly onSwitchLocale?: (locale: string, base?: readonly PageState[]) => boolean | void;
   readonly translateChunk?: EpisodeLocalizationTranslateFn;
   readonly cleanerDeps?: BakedLocalizationCleanerDeps;
   readonly compositeRenderDeps?: RenderLocalizedEpisodeCompositeImagesDeps;
@@ -109,6 +109,7 @@ export function StudioEpisodeLocalizationBatchSection({
   measurer,
   masterEditMode = false,
   onCommitPages,
+  onSwitchLocale,
   translateChunk,
   cleanerDeps,
   compositeRenderDeps,
@@ -287,6 +288,7 @@ export function StudioEpisodeLocalizationBatchSection({
         [page.id]: {
           kind: "vision",
           sourceElementId: element.id,
+          sourceSrc: element.src,
           blocks: vision.blocks,
         },
       });
@@ -430,10 +432,12 @@ export function StudioEpisodeLocalizationBatchSection({
     const translationItems: DialogueTranslationResultItem[] = result.sourceItems
       .filter((item) => item.canCommitToCanvas && localeTranslations[item.id] !== undefined)
       .map((item) => ({ id: item.id, pageId: item.pageId, text: localeTranslations[item.id]! }));
-    // 동일 파생 페이지 배열에 번역 병합과 로케일 전환을 순차 적용해 onCommitPages를 단 한 번만 원자 호출한다.
+    // 동일 파생 페이지 배열에 번역 병합과 로케일 전환을 순차 적용한 뒤 호스트 switchToDialogueLocale에 넘겨 커밋과 활성 로케일을 1회로 갱신한다.
     const withTranslations = applyDialogueTranslations(baseLocalePages, translationItems, locale);
     const finalPages = switchDialogueLocale(withTranslations, locale) as PageState[];
-    if (onCommitPages(finalPages)) {
+    const switched = onSwitchLocale?.(locale, finalPages);
+    const committed = typeof switched === "boolean" ? switched : onCommitPages(finalPages);
+    if (committed) {
       resultBasePages.current = finalPages;
       setNotice(`${localeLabel(locale)} 레이아웃과 번역을 캔버스에 한 번에 반영했어요.`);
     } else {
