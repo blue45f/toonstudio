@@ -389,7 +389,11 @@ describe("OpenAI 14모드 확장 렌더링·세션 복원·원문 비교·부분
     expect(screen.queryByTestId("openai-original-vs-suggestion")).toBeNull();
   });
 
-  it.each(["append", "undo"])("컷 계획 %s 저장 실패 시 재시도하고 새 컷만 되돌린다", async (failedAction) => {
+  it.each([
+    ["append", "QuotaExceededError", "이 기기의 저장 공간이 부족해요. 여러 화를 추가 중이라면 목표 컷 수를 줄이거나 한 화씩 추가해 보세요."],
+    ["undo", "QuotaExceededError", "이 기기의 저장 공간이 부족해요. 여러 화를 추가 중이라면 목표 컷 수를 줄이거나 한 화씩 추가해 보세요."],
+    ["append", "SecurityError", "이 기기에서 프로젝트 기능 변경 내용을 저장하지 못했어요. 브라우저 저장 공간과 권한을 확인해 주세요."],
+  ] as const)("컷 계획 %s 저장 실패(%s) 시 재시도하고 새 컷만 되돌린다", async (failedAction, errorName, expectedMessage) => {
     useApp.getState().setSessionIdentity(authorId, null);
     createStudioProject(window.localStorage, {
       id: "project-undo-test",
@@ -512,7 +516,7 @@ describe("OpenAI 14모드 확장 렌더링·세션 복원·원문 비교·부분
         value: string,
       ) {
         if (this === window.localStorage && key === storyStorageKey) {
-          throw new DOMException("테스트 저장 한도", "QuotaExceededError");
+          throw new DOMException("테스트 저장 실패", errorName);
         }
         originalSetItem.call(this, key, value);
       });
@@ -534,7 +538,7 @@ describe("OpenAI 14모드 확장 렌더링·세션 복원·원문 비교·부분
         .toEqual(baselineSuite.storyBeats);
       expect(screen.getByRole("button", { name: "기획 컷 목록에 사본으로 추가" }).getAttribute("disabled")).toBeNull();
       expect(screen.queryByTestId("openai-undo-appended-beats-btn")).toBeNull();
-      expect(screen.getByRole("alert").textContent).toContain("프로젝트 기능 변경 내용을 저장하지 못했어요");
+      expect(screen.getByRole("alert").textContent).toBe(expectedMessage);
     }
 
     append();
@@ -565,7 +569,7 @@ describe("OpenAI 14모드 확장 렌더링·세션 복원·원문 비교·부분
       expect(ensureStudioProjectFeatureSuite(window.localStorage, "project-undo-test").storyBeats)
         .toEqual(beforeUndo.storyBeats);
       expect(screen.getByTestId("openai-undo-appended-beats-btn").getAttribute("disabled")).toBeNull();
-      expect(screen.getByRole("alert").textContent).toContain("프로젝트 기능 변경 내용을 저장하지 못했어요");
+      expect(screen.getByRole("alert").textContent).toBe(expectedMessage);
     }
 
     undo();

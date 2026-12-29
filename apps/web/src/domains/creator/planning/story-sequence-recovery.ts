@@ -24,6 +24,7 @@ export interface EpisodeSequenceReview {
 
 interface InterruptedDraft {
   readonly scope: string;
+  readonly inputStart: number;
   readonly quantity: string;
   readonly panels: string;
   readonly direction: StoryDirection;
