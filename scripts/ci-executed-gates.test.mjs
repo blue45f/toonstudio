@@ -1037,8 +1037,8 @@ test("번들 sparse checkout은 작은 manifest와 실제 회귀가 읽는 래�
   const foundationPatterns = sparsePatterns(job("static"), { shard: "studio-foundation" });
   const characterPatterns = sparsePatterns(job("static"), { shard: "studio-character" });
   for (const path of requiredPatterns) {
-    const ownerPatterns = path.includes("bundle-decor-v1") ? characterPatterns : foundationPatterns;
-    assert.ok(ownerPatterns.includes(path), `초기 번들 본문 누락: ${path}`);
+    assert.ok(foundationPatterns.includes(path), `초기 foundation 번들 본문 누락: ${path}`);
+    if (path.includes("bundle-decor-v1")) assert.ok(characterPatterns.includes(path), `초기 character 장식 본문 누락: ${path}`);
   }
   const scratch = mkdtempSync(join(tmpdir(), "core-bundle-sparse-"));
   const git = (...args) => {
@@ -1064,7 +1064,7 @@ test("번들 sparse checkout은 작은 manifest와 실제 회귀가 읽는 래�
       for (const file of rasters) assert.equal(existsSync(join(scratch, file)), false, `${lane}: 무관한 래스터 다운로드 ${file}`);
     }
     apply(job("static"), { shard: "studio-foundation" });
-    for (const file of [...manifests, ...metadata, ...rasters.filter((entry) => !entry.includes("bundle-decor-v1"))]) assert.ok(existsSync(join(scratch, file)), `foundation 입력 누락 ${file}`);
+    for (const file of [...manifests, ...metadata, ...rasters]) assert.ok(existsSync(join(scratch, file)), `foundation 입력 누락 ${file}`);
     apply(job("static"), { shard: "studio-character" });
     for (const file of [...manifests, ...metadata, ...rasters.filter((entry) => entry.includes("bundle-decor-v1"))]) assert.ok(existsSync(join(scratch, file)), `character 번들 장식 입력 누락 ${file}`);
     const focused = suiteSource("toonstudio-session-goals");

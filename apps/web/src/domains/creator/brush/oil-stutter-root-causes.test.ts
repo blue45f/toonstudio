@@ -262,9 +262,10 @@ describe("long-session brush stutter root causes", () => {
     const bgLayer = makeLayer(true);
     const mainLayer = makeLayer(true);
     const staticLayer = makeLayer(false);
+    const nativeLayer = { batchDraw: vi.fn() };
     const stage = {
       content: null,
-      getLayers: () => [bgLayer, mainLayer, staticLayer],
+      getLayers: () => [nativeLayer, bgLayer, mainLayer, staticLayer],
       queryIntersection: () => [bgLayer, mainLayer, staticLayer].find((l) => l.getIntersection()) ?? null,
     };
 
@@ -303,6 +304,7 @@ describe("long-session brush stutter root causes", () => {
     }
     expect(stage.queryIntersection()).not.toBeNull();
     expect(bgLayer.getImageData1x1).toHaveBeenCalledTimes(1);
+    expect(nativeLayer.batchDraw).not.toHaveBeenCalled();
   });
 
   it("pools the highlighter coverage canvas across 50 sequential strokes", () => {
