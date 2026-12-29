@@ -511,8 +511,11 @@ apps/web/src/domains/creator/bg3d/studio-bg3d-scene-document-organization.test.t
 apps/web/src/domains/creator/bg3d/studio-bg3d-scene-document-recipe.test.ts
 apps/web/src/domains/creator/bg3d/studio-bg3d-scene-edit-readiness.test.tsx
 apps/web/src/domains/creator/bg3d/studio-bg3d-scene-glb-artifact.test.ts
+apps/web/src/domains/creator/bg3d/studio-bg3d-scene-glb-export-provenance.test.ts
 apps/web/src/domains/creator/bg3d/studio-bg3d-scene-glb-graph.test.ts
+apps/web/src/domains/creator/bg3d/studio-bg3d-scene-glb-host.test.ts
 apps/web/src/domains/creator/bg3d/studio-bg3d-scene-glb-presentation.test.ts
+apps/web/src/domains/creator/bg3d/studio-bg3d-scene-glb-source.test.ts
 apps/web/src/domains/creator/bg3d/studio-bg3d-scene-history-checkpoint.test.ts
 apps/web/src/domains/creator/bg3d/studio-bg3d-scene-organization.test.ts
 apps/web/src/domains/creator/bg3d/studio-bg3d-scenery-document.test.ts
