@@ -33,7 +33,7 @@ import {
   Undo2,
   X,
 } from "lucide-react";
-import { Suspense, lazy, memo, useEffect, useId, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { Suspense, memo, useEffect, useId, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { StudioDualColorWell } from "./workspace/StudioDualColorWell";
 import { StudioTransparentColorChipMark } from "./workspace/StudioTransparentColorToggle";
 import { useStudioColorWorkspace } from "./color/StudioColorWorkspaceContext";
@@ -121,10 +121,7 @@ import { useI18n, useT } from "@/shared/lib/i18n";
 import { formatI18nTemplate, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
 
-const StudioShapeControls = lazy(() => import("./studio-cuttoon-editor/StudioShapeControls")
-  .then(mod => ({ default: mod.StudioShapeControls })));
-const StudioCanvasGestureGuidePopover = lazy(() => import("./studio-shell/StudioCanvasGestureGuidePopover")
-  .then(({ StudioCanvasGestureGuidePopover: Guide }) => ({ default: Guide })));
+import { StudioShapeControls, StudioCanvasGestureGuidePopover } from "./studio-mobile-dock-presets";
 
 const ZOOM_MIN = 0.2;
 const ZOOM_MAX = 5;

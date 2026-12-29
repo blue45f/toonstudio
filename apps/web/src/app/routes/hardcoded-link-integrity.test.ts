@@ -1,4 +1,5 @@
 import { readFileSync, readdirSync, statSync } from "node:fs";
+import { spawnSync } from "node:child_process";
 import { extname, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -18,7 +19,7 @@ import { appRoutes } from "./groups/app-routes";
 // 링크가 아니라 public 정적 파일로 직접 서빙되는 목적지 (다운로드·독립 PWA 진입점).
 const STATIC_FILE_TARGETS = new Set(["/creator-essentials/LICENSE.txt", "/offline-draw/"]);
 // 동적 템플릿(`/assets/3d/studio-presets/${file}`)으로 다운로드하는 정적 자산 접두사.
-const STATIC_FILE_PREFIXES = ["/assets/3d/studio-presets/"];
+const STATIC_FILE_PREFIXES = ["/assets/3d/studio-presets/", "/brand/ink-tide/icons/"];
 
 /** 라우트 세그먼트에는 파일 확장자가 없으므로, 마지막 세그먼트에 "."가 있으면 정적 파일이다. */
 function isStaticFileTarget(head: string): boolean {
@@ -155,6 +156,18 @@ describe("hardcoded link integrity", () => {
   it("routes every hardcoded internal link at a registered route instead of the 404 catch-all", () => {
     expect(collectLinkViolations()).toEqual([]);
   }, 120_000);
+
+  it("recognizes only the tracked static icon atlas files as non-navigation", () => {
+    const source = readFileSync(new URL("../../shared/components/icons/IconArtwork.tsx", import.meta.url), "utf8");
+    const sheets = [...source.matchAll(/\["([a-z]+)", "[^"]+"\]/gu)].map((match) => match[1]);
+    expect(sheets).toEqual(["navigation", "creator", "discovery", "utility", "paint", "selection", "character", "action"]);
+    expect(source).toContain('/brand/ink-tide/icons/${sheet}.webp');
+    const paths = sheets.map((sheet) => `apps/web/public/brand/ink-tide/icons/${sheet}.webp`);
+    const repoRoot = fileURLToPath(new URL("../../../../../", import.meta.url));
+    const tracked = spawnSync("git", ["ls-files", "--", ...paths], { cwd: repoRoot, encoding: "utf8" });
+    expect(tracked.status).toBe(0);
+    expect(tracked.stdout.trim().split("\n").sort()).toEqual(paths.sort());
+  });
 
   it("keeps the login CTAs on the canonical /auth/login route", () => {
     const versionShare = readFileSync(

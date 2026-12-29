@@ -136,6 +136,9 @@ describe("영어 화면의 속성 패널", () => {
       selectLayersFromNavigator: vi.fn(), strokeLeftovers: () => ["comment", "views"],
     };
     const { container } = render(<StudioInspectorAsideBody {...({} as ComponentProps<typeof StudioInspectorAsideBody>)} />);
+    expect(screen.getByRole("group", { name: "Quick open panel production" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "5-step panel drawing & 3D reshoot" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Script, assets & style" })).toBeTruthy();
     const criteria = screen.getByRole<HTMLSelectElement>("combobox", { name: "Match by" });
     for (const { value } of [...criteria.options]) {
       fireEvent.change(criteria, { target: { value } });
