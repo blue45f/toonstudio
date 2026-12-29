@@ -6,6 +6,7 @@ import { createStudioVrmSceneDocument } from "../vrm/studio-vrm-scene-document";
 import { computeAutoFitScale, createBgCustomModelInstance, type BgCustomModelInstance } from "../workspace/background-3d-model";
 import { createStudioShared3dSceneSession } from "../workspace/shared-3d-scene-bridge";
 import { collectStudioBg3dThreeJoints, createStudioBg3dThreePoseController } from "./studio-background-3d-rig";
+import { resolveStageCameraShot, resolveStageCameraSubjects, type StageCameraHost } from "./studio-bg3d-camera-composition";
 import { createStudioBg3dHistorySnapshot } from "./studio-bg3d-editor-derivations";
 import {
   commitStudioBg3dHistoryTransition, resetStudioBg3dCommandHistory, stepStudioBg3dCommandHistory,
@@ -13,7 +14,7 @@ import {
 } from "./studio-bg3d-history-command-adapter";
 import { studioBg3dModelCacheKey, studioBg3dModelRuntimeVariant } from "./studio-bg3d-model-material-variant";
 import { rememberStagePortraitRig } from "./studio-bg3d-portrait-framing";
-import { DEFAULT_STUDIO_BG3D_ANIMATION_PLAYBACK, DEFAULT_STUDIO_BG3D_SCENE_DOCUMENT,
+import { DEFAULT_STUDIO_BG3D_ANIMATION_PLAYBACK, DEFAULT_STUDIO_BG3D_SCENE_DOCUMENT, type StudioBg3dCameraSettings,
   normalizeStudioBg3dPoseLayer } from "./studio-bg3d-scene-document";
 import { registerStudioSixPassActor } from "./studio-bg3d-six-pass-cast";
 import { loadStageActor, loadStageMesh, reopenStageActors } from "./studio-stage-actor.test-fixture";
@@ -27,7 +28,7 @@ import { buildStagePoseJointOverrides, STUDIO_STAGE_ACTING_POSE_PRESETS } from "
 import { findStageWebtoonSkin, measureStageSeatSupport, measureStageWebtoonSoleY } from "./studio-stage-seat-support";
 import { readStageFaceViewDirection } from "./studio-stage-face-view";
 import { stageWebtoonEyeOffset } from "./studio-stage-webtoon-eyes";
-import { WEBTOON_STAGE_CAST, type WebtoonStageActor } from "./studio-stage-webtoon-scenes";
+import { WEBTOON_STAGE_CAST, WEBTOON_STAGE_SCENES, type WebtoonStageActor } from "./studio-stage-webtoon-scenes";
 import { WORKSHOP_CAST } from "./studio-stage-workshop";
 
 async function actor(name: Parameters<typeof loadStageActor>[0], profile: "desktop" | "mobile",
@@ -53,7 +54,8 @@ async function actor(name: Parameters<typeof loadStageActor>[0], profile: "deskt
 type Actor = Awaited<ReturnType<typeof actor>>;
 
 /** 원고의 관절을 실제 Three 복제본에 입히고 바인드 자세에서 얼굴이 향하던 +Z 방향의 변화를 잰다. */
-function measure({ root, joints, entry }: Actor, model: BgCustomModelInstance) {
+function measure({ root, joints, entry }: Actor, model: BgCustomModelInstance,
+  inspect?: (group: Group, center: Vector3, forward: Vector3) => void) {
   const copy = clone(root);
   const skin = findStageWebtoonSkin(copy);
   if (!skin) throw new Error("웹툰 스킨이 없습니다.");
@@ -89,6 +91,7 @@ function measure({ root, joints, entry }: Actor, model: BgCustomModelInstance) {
       seat: measureStageSeatSupport(copy), floor: measureStageWebtoonSoleY(skin),
     },
   };
+  inspect?.(group, result.center, result.forward);
   skin.body.skeleton.dispose();
   return result;
 }
@@ -125,6 +128,14 @@ function setup(a: Subject, b: Subject, extra: BgCustomModelInstance[] = []) {
 }
 
 type Side = "left" | "right";
+
+function instance(model: BgCustomModelInstance) {
+  const node = new Group();
+  node.position.fromArray(model.position);
+  node.rotation.set(...model.rotation);
+  node.scale.fromArray(model.scale);
+  return node;
+}
 
 async function heldScene(name: WebtoonStageActor, profile: "desktop" | "mobile", side: Side, kind: "phone" | "bouquet", scale = 1) {
   const person = await actor(name, profile, 0, false);
@@ -167,17 +178,90 @@ async function heldScene(name: WebtoonStageActor, profile: "desktop" | "mobile",
   const readyCloneIds = new Set(state.original.customModels.map(item => item.id));
   const [who, what] = state.request.actors;
   const action = { mode: "held", actors: [who], target: { ...what, side } } satisfies StagePairGazeRequest;
-  const instance = (model: BgCustomModelInstance) => {
-    const node = new Group();
-    node.position.fromArray(model.position);
-    node.rotation.set(...model.rotation);
-    node.scale.fromArray(model.scale);
-    return node;
-  };
   const parent = instance(person.model), child = instance(held.model);
   parent.add(child);
   const point = child.localToWorld(held.point.clone().multiplyScalar(held.root.scale.x));
   return { ...state, host: { ...state.host, readyCloneIds }, person, held, cup, point, action };
+}
+
+/** 시선 검사의 완성된 자세와 메시를 재사용해 같은 시점에서 얼굴과 소품의 잘림·가림을 확인한다. */
+function checkHeldShot(
+  root: Group, eyes: Vector3, front: Vector3, actor: Actor, model: BgCustomModelInstance,
+  props: readonly Subject[], mobile: boolean, detail: string, checkTurn: boolean,
+) {
+  const objects = new Map<string, Object3D>([[model.id, root]]);
+  const items = props.map(prop => {
+    const item = instance(prop.model);
+    item.add(prop.root.clone());
+    root.add(item);
+    objects.set(prop.model.id, item);
+    return item;
+  });
+  root.updateMatrixWorld(true);
+  const viewportAspect = mobile ? 375 / 812 : 1440 / 900;
+  const initial = new Vector3(Math.sin(model.rotation[1]), 0, Math.cos(model.rotation[1]));
+  const state: { view: StudioBg3dCameraSettings; viewportAspect: number } = {
+    view: { position: initial.toArray(), target: [0, 0, 0], fovDegrees: 40, projection: "perspective" }, viewportAspect,
+  };
+  const host: StageCameraHost = {
+    modelLibrary: [actor, ...props].map(item => ({ id: item.model.modelId, contentHash: item.contentHash })),
+    customModels: [model, ...props.map(prop => prop.model)], readyCloneIds: new Set(objects.keys()),
+    primitiveObjectsRef: { current: objects }, viewportApiRef: { current: { readFramingState: () => state } },
+    sceneBaseDocument: { output: { exportAspectRatio: 4 / 5 } },
+  };
+  const subjects = resolveStageCameraSubjects(host, [model]);
+  const shot = resolveStageCameraShot(host, subjects, "hands");
+  if (!shot || shot.usedFullBodyFallback) throw new Error("얼굴과 양손을 찾지 못했습니다. " + detail);
+  const view = shot.camera;
+  const camera = new PerspectiveCamera(view.fovDegrees, viewportAspect, 0.01, 100);
+  camera.position.fromArray(view.position);
+  camera.lookAt(...view.target);
+  camera.updateMatrixWorld(true);
+  const axis = camera.position.clone().sub(new Vector3(...view.target)).normalize();
+  const delta = MathUtils.radToDeg(front.angleTo(initial) - front.angleTo(axis));
+  const note = JSON.stringify({ detail, delta, visibility: shot.portraitVisibility });
+  expect(delta, note).toBeGreaterThanOrEqual(-1e-5);
+  expect(MathUtils.radToDeg(axis.angleTo(initial)), note).toBeLessThanOrEqual(24.001);
+  if (checkTurn) {
+    expect(delta, note).toBeGreaterThan(2);
+    state.view = view;
+    const again = resolveStageCameraShot(host, subjects, "hands")?.camera;
+    if (!again) throw new Error("같은 구도를 다시 담지 못했습니다.");
+    expect(new Vector3(...again.position).distanceTo(camera.position), note).toBeLessThan(1e-6);
+    expect(again.target).toEqual(view.target);
+
+    // ‘아침 창가에서’의 시안 자리에 서윤을 세우고 왼손 휴대폰을 볼 때의 상대 시점이다.
+    const scene = WEBTOON_STAGE_SCENES.find(item => item.id === "window-call");
+    const seat = scene?.members.find(member => member.model === "sian");
+    if (!scene || !seat) throw new Error("창가 배역의 시점을 찾지 못했습니다.");
+    const { position, target, fovDegrees } = scene.withCast;
+    const start = new Vector3(...position).sub(new Vector3(...target))
+      .applyAxisAngle(new Vector3(0, 1, 0), model.rotation[1] - seat.rotationYRadians).normalize();
+    state.view = { position: start.toArray(), target: [0, 0, 0], projection: "perspective", fovDegrees };
+    const windowView = resolveStageCameraShot(host, subjects, "hands")?.camera;
+    if (!windowView) throw new Error("창가에서 손과 얼굴을 담지 못했습니다.");
+    const eyeLine = new Vector3(...windowView.position).sub(eyes);
+    expect(MathUtils.radToDeg(front.angleTo(start) - front.angleTo(eyeLine)), note).toBeGreaterThan(8);
+    expect(windowView.fovDegrees).toBe(fovDegrees);
+    const ray = new Raycaster(eyes, eyeLine.clone().normalize(), 0.01, eyeLine.length());
+    expect(ray.intersectObjects(items, true), note).toHaveLength(0);
+  }
+  // 컷과 뷰포트가 동시에 담는 범위 안에 눈과 소품 끝까지 남아야 한다.
+  const check = (p: Vector3) => {
+    const clip = p.project(camera);
+    expect(Math.abs(clip.x), note).toBeLessThan(Math.min(1, 0.8 / viewportAspect));
+    expect(Math.abs(clip.y), note).toBeLessThan(Math.min(1, viewportAspect / 0.8));
+    expect(Math.abs(clip.z), note).toBeLessThan(1);
+  };
+  check(eyes.clone());
+  for (const item of items) {
+    const { min, max } = new Box3().setFromObject(item, true);
+    for (const x of [min.x, max.x]) for (const y of [min.y, max.y]) for (const z of [min.z, max.z]) {
+      check(new Vector3(x, y, z));
+    }
+  }
+  const ray = new Raycaster(camera.position, eyes.clone().sub(camera.position).normalize(), 0.01, camera.position.distanceTo(eyes));
+  expect(ray.intersectObjects(items, true), note).toHaveLength(0);
 }
 
 describe("선택한 손의 소품 바라보기", () => {
@@ -189,7 +273,11 @@ describe("선택한 손의 소품 바라보기", () => {
     const before = measure(person, person.model);
     expect(commitStagePairGaze(host, action)).toBe("applied");
     const placed = live.current.customModels;
-    const after = measure(person, placed[0]);
+    if (!cup) throw new Error("반대 손에 커피가 없습니다.");
+    const after = measure(person, placed[0], (root, eyes, front) => {
+      checkHeldShot(root, eyes, front, person, placed[0], [held, cup], profile === "mobile",
+        [name, profile, side].join(" "), name === "seoyun" && side === "left");
+    });
     const error = (face: typeof before) => MathUtils.radToDeg(face.forward.angleTo(point.clone().sub(face.center)));
     const detail = JSON.stringify({ name, profile, side, before: error(before), after: error(after) });
     expect(error(after), detail).toBeLessThan(0.1);
@@ -212,7 +300,10 @@ describe("선택한 손의 소품 바라보기", () => {
   it.each([0.25, 3])("인물과 작약을 함께 %s배로 바꿔도 꽃잎을 향하고 손을 옮긴 뒤 이전 요청을 거절한다", async scale => {
     const { host, action, person, held, point, live, commit } = await heldScene("taeoh", "desktop", "left", "bouquet", scale);
     expect(commitStagePairGaze(host, action)).toBe("applied");
-    const after = measure(person, live.current.customModels[0]);
+    const placed = live.current.customModels[0];
+    const after = measure(person, placed, (root, eyes, front) => {
+      checkHeldShot(root, eyes, front, person, placed, [held], false, "작약 " + scale, false);
+    });
     expect(MathUtils.radToDeg(after.forward.angleTo(point.sub(after.center)))).toBeLessThan(0.1);
     const pair = planStageHandProp(host, { ...held.command, hand: "right" });
     if (!pair) throw new Error("오른손으로 작약을 옮길 수 없습니다.");

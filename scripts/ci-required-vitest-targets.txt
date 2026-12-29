@@ -553,6 +553,7 @@ apps/web/src/domains/creator/bg3d/studio-bg3d-perspective-lock-runtime.test.ts
 apps/web/src/domains/creator/bg3d/studio-bg3d-placement-normal-drag.test.ts
 apps/web/src/domains/creator/bg3d/studio-bg3d-placement-output-boundary.test.ts
 apps/web/src/domains/creator/bg3d/studio-bg3d-placement-session.test.ts
+apps/web/src/domains/creator/bg3d/studio-bg3d-portrait-visibility.test.ts
 apps/web/src/domains/creator/bg3d/studio-bg3d-recovery-capture.test.ts
 apps/web/src/domains/creator/bg3d/studio-bg3d-recovery-quality.integration.test.tsx
 apps/web/src/domains/creator/bg3d/studio-bg3d-recovery-quality.test.ts
