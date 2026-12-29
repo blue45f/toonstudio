@@ -1,5 +1,5 @@
 import type { VRM } from "@pixiv/three-vrm";
-import { Bone, Box3, Mesh, SkinnedMesh, Vector3, type Object3D } from "three";
+import { Bone, Box3, InstancedMesh, Mesh, SkinnedMesh, Vector3, type Object3D } from "three";
 
 import { isStudioBg3dRendererHelper } from "./studio-bg3d-capture-exclusion";
 import { readStagePortraitRig } from "./studio-bg3d-portrait-framing";
@@ -23,7 +23,83 @@ function skinJoints(root: Object3D, feet: NonNullable<ReturnType<typeof stageCon
   };
 }
 
-/** 가구를 넣을 때만 월드 좌표로 측정한다. 스킨 정점을 변형하거나 배역 전체의 경계를 구하지 않는다. */
+/** 배치 요청·반영 전에만 보이는 실제 변형 표면을 읽는다. 10cm 높이 띠로 나누어 팔 아래 공간을 보존한다. */
+function visibleSurfaceBounds(body: Object3D): Box3[] | null {
+  const owner = body.parent && studioSixPassActorForObject(body.parent) ? body.parent : body;
+  owner.updateWorldMatrix(true, true);
+  // updateMatrixWorld also refreshes SkinnedMesh's attached bind inverse.
+  owner.updateMatrixWorld(true);
+  const pending = [owner], result: Box3[] = [];
+  const a = new Vector3(), b = new Vector3(), c = new Vector3();
+  const triangle = new Box3(), band = new Box3();
+  let nodes = 4096, triangles = 400_000, vertices = 300_000, bandUpdates = 1_000_000;
+  const step = 0.1;
+  while (pending.length) {
+    const node = pending.pop()!;
+    if (--nodes < 0) return null;
+    if (!node.visible || isStudioBg3dRendererHelper(node)) continue;
+    if (pending.length + node.children.length > nodes) return null;
+    pending.push(...node.children);
+    if (!(node instanceof Mesh)) continue;
+    const { geometry, material } = node;
+    const materials = Array.isArray(material) ? material : [material];
+    const drawn = (m: (typeof materials)[number] | undefined) => Boolean(m?.visible && m.opacity > 0);
+    if (!materials.some(drawn)) continue;
+    const position = geometry.getAttribute("position"), index = geometry.index;
+    const count = index?.count ?? position?.count ?? 0;
+    if (!count) continue;
+    if (!position || position.itemSize < 3 || node instanceof InstancedMesh
+      || !node.matrixWorld.elements.every(Number.isFinite) || position.count > vertices
+      || geometry.groups.length > 128) return null;
+    if (node instanceof SkinnedMesh && (!node.skeleton || !geometry.getAttribute("skinIndex")
+      || !geometry.getAttribute("skinWeight"))) return null;
+    vertices -= position.count;
+    const coordinates = new Float64Array(position.count * 3), seen = new Uint8Array(position.count);
+    const read = (i: number, point: Vector3) => {
+      const v = index ? index.getX(i) : i;
+      if (!Number.isInteger(v) || v < 0 || v >= position.count) return false;
+      const offset = v * 3;
+      if (!seen[v]) {
+        try { node.getVertexPosition(v, point).applyMatrix4(node.matrixWorld); }
+        catch { return false; }
+        if (!Number.isFinite(point.lengthSq())) return false;
+        coordinates[offset] = point.x; coordinates[offset + 1] = point.y; coordinates[offset + 2] = point.z;
+        seen[v] = 1;
+      } else point.set(coordinates[offset]!, coordinates[offset + 1]!, coordinates[offset + 2]!);
+      return true;
+    };
+    const groups = Array.isArray(material) ? geometry.groups : [{ start: 0, count, materialIndex: 0 }];
+    for (const group of groups) {
+      if (!drawn(materials[group.materialIndex ?? 0])) continue;
+      const start = Math.max(group.start, geometry.drawRange.start);
+      const end = Math.min(group.start + group.count, count, geometry.drawRange.start + geometry.drawRange.count);
+      if (!Number.isInteger(start) || !Number.isInteger(end) || start < 0 || end > count) return null;
+      const bands = new Map<number, Box3>();
+      for (let i = start; i + 2 < end; i += 3) {
+        if (--triangles < 0 || !read(i, a) || !read(i + 1, b) || !read(i + 2, c)) return null;
+        triangle.makeEmpty().expandByPoint(a).expandByPoint(b).expandByPoint(c);
+        const first = Math.floor(triangle.min.y / step), last = Math.floor(triangle.max.y / step);
+        if (!Number.isSafeInteger(first) || !Number.isSafeInteger(last) || last - first > 128) return null;
+        for (let level = first; level <= last; level++) {
+          if (--bandUpdates < 0) return null;
+          band.copy(triangle);
+          band.min.y = Math.max(triangle.min.y, level * step);
+          band.max.y = Math.min(triangle.max.y, (level + 1) * step);
+          if (band.min.y > band.max.y) continue;
+          const previous = bands.get(level);
+          if (previous) previous.union(band);
+          else bands.set(level, band.clone());
+        }
+      }
+      if (result.length + bands.size > 4096) return null;
+      // Triangles crossing a band retain their full horizontal extent: conservative, never vertex-only gaps.
+      result.push(...bands.values());
+    }
+  }
+  return result;
+}
+
+/** 가구 요청·반영 직전에 관절과 현재 보이는 의상·몸 표면을 함께 측정한다. */
 export function stageFloorPropBodyBounds(body: Object3D) {
   const footprint = stageContactFootprint(body);
   const root = footprint?.root ?? body;
@@ -44,7 +120,8 @@ export function stageFloorPropBodyBounds(body: Object3D) {
   }
   function attachment(node: Object3D) {
     if (!node.visible || isStudioBg3dRendererHelper(node) || node instanceof SkinnedMesh) return;
-    if (node instanceof Mesh) {
+    if (node instanceof Mesh && (Array.isArray(node.material) ? node.material : [node.material])
+      .some(material => material.visible && material.opacity > 0)) {
       node.updateWorldMatrix(true, false);
       if (!node.geometry.boundingBox) node.geometry.computeBoundingBox();
       const box = node.geometry.boundingBox;
@@ -94,5 +171,6 @@ export function stageFloorPropBodyBounds(body: Object3D) {
   if (body.parent && studioSixPassActorForObject(body.parent)) {
     for (const child of body.parent.children) if (child !== body) attachment(child);
   }
-  return bounds;
+  const surfaces = visibleSurfaceBounds(body);
+  return surfaces && bounds.concat(surfaces);
 }

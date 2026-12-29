@@ -189,6 +189,7 @@ function findFloorPlacement(
     reserve(feet.x, y, feet.z, 0.22);
     if (seat) reserve(seat.center[0], y, seat.center[2], 0.3);
     const reach = bodyBounds(body);
+    if (!reach) return null;
     occupied.push(...reach);
     if (actor === lead) {
       origin = feet.toArray();
@@ -256,7 +257,9 @@ function findFloorPlacement(
     positionOffset: free.point.toArray(),
     rotationYRadians: Math.atan2(front.x, front.z),
     // 다운로드 중 자세가 달라져도 이 자리가 여전히 비어 있으면 배치를 유지한다.
-    isCurrent: () => scene.isCurrent() && !actors.some(({ body }) =>
-      bodyBounds(body).some(area => overlaps(area, free.box, free.point.x, free.point.z))),
+    isCurrent: () => scene.isCurrent() && actors.every(({ body }) => {
+      const current = bodyBounds(body);
+      return current !== null && !current.some(area => overlaps(area, free.box, free.point.x, free.point.z));
+    }),
   };
 }
