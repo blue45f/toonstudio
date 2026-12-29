@@ -124,6 +124,18 @@ export function assertStaticCheckoutInputContract(staticJob, repoRoot, typecheck
     "roof-tower", "cloud-balcony", "medical-corridor", "evening-school", "night-walk",
     "sunset-books",
   ];
+  // 장면 배치·상판 접촉 시험에서 해시와 실측 크기를 비교하는 소품만 추가한다.
+  const sceneProps = [
+    "adaptive_power_wheelchair", "arcade_game_cabinet", "bathtub", "blackboard", "bonsai_tree",
+    "campfire", "chair", "cyberpunk_hoverbike", "cyberpunk_motorcycle", "desk", "fantasy_magic_chest",
+    "fireplace", "grandfather_clock", "hanging_sign", "kitchen_stove", "mailbox", "mech_turret",
+    "neom_bench_prop", "refined-v8/blackboard", "refined-v8/chair", "refined-v8/desk",
+    "refined-v8/hanging_sign", "refined-v8/mailbox", "refined-v8/robot_pet", "refined-v8/sofa",
+    "refined-v8/traffic_light", "robot_pet", "round_table", "royal_throne", "school_desk",
+    "scifi_drone_bot", "sofa", "steampunk_airship", "street_food_cart", "street_lamp", "tea_set",
+    "traffic_light", "vending_machine", "wishing_well",
+  ].map((id) => `${asset}3d/${id}.glb`);
+  assert.equal(new Set(sceneProps).size, 39);
   const stageInputs = [
     // 실제 장소 교체 시험은 해안 신호소와 온실 GLB를 읽고 SHA-256과 원고 배치·카메라를 검증한다.
     `${asset}3d/environments/coast-v1/coastal_signal_station.glb`,
@@ -134,7 +146,7 @@ export function assertStaticCheckoutInputContract(staticJob, repoRoot, typecheck
     // 재킷 파생판은 원본의 썸네일을 공유한다.
     ...heroIds.map((id) => `${asset}3d/characters/thumbnails/toonstudio-hero-v1/${id}.png`),
     ...["sample-vrm", "erika", "robert", "shion", "rose", "orion"].map((id) => `${asset}3d/characters/thumbnails/refined-v2/${id}.png`),
-    `${asset}3d/sofa.glb`,
+    ...sceneProps,
     `${asset}3d/toonstudio-props/pottery-wheel.glb`,
     `${asset}studio/cc0-20260906/assets/polyhaven-outdoor-table-chair-set-01/outdoor_table_chair_set_01.glb`,
     `${asset}studio/cc0-20260906/previews/polyhaven-outdoor-table-chair-set-01.png`,
@@ -162,7 +174,7 @@ export function assertStaticCheckoutInputContract(staticJob, repoRoot, typecheck
     ...sceneModels.flatMap((id) => ["desktop", "mobile"].map((profile) => `${scenes}${id}-${profile}.glb`)),
   ];
   const stageSet = new Set(stageInputs);
-  assert.equal(stageSet.size, 186);
+  assert.equal(stageSet.size, 185 + sceneProps.length);
   assert.ok(stageInputs.every((path) => scenePreviews.includes(path) || !path.includes("*")), "장면 모델은 개별 파일만 허용합니다.");
   const routeVisualInputs = [
     `${asset}studio/generated-backgrounds/gpt25-v1/drama/gpt25-bg-drama-boardroom-vertical-depth/background.png`,
@@ -314,7 +326,8 @@ export function assertStaticCheckoutInputContract(staticJob, repoRoot, typecheck
     .map((pack) => `apps/web/public/assets/3d/environments/${pack}/manifest.json`)];
   const atelierThemeFiles = ["comic-gallery", "fantasy-guild-hall", "midnight-manga-cafe", "reference-library", "rooftop-terrace", "wood-atelier"]
     .map((id) => `apps/web/public/assets/atelier/spaces/${id}.webp`);
-  const unrelated = ["apps/web/public/assets/unrelated/large.glb", "apps/web/public/vrm/unrelated.vrm", "artifacts/unrelated.bin",
+  const unrelated = ["apps/web/public/assets/3d/unrelated.glb", "apps/web/public/assets/3d/refined-v8/unrelated.glb",
+    "apps/web/public/assets/unrelated/large.glb", "apps/web/public/vrm/unrelated.vrm", "artifacts/unrelated.bin",
     "apps/web/public/vrm/toonstudio-hero-v1/unrelated.vrm",
     "apps/web/public/assets/3d/characters/thumbnails/toonstudio-hero-v1/unrelated.png",
     "apps/web/public/assets/studio/cc0-20260906/assets/kenney-furniture/unrelated.glb",

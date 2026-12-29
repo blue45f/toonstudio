@@ -524,6 +524,40 @@ jobs:
         /apps/web/public/assets/3d/characters/thumbnails/refined-v2/shion.png
         /apps/web/public/assets/3d/characters/thumbnails/refined-v2/rose.png
         /apps/web/public/assets/3d/characters/thumbnails/refined-v2/orion.png
+        /apps/web/public/assets/3d/adaptive_power_wheelchair.glb
+        /apps/web/public/assets/3d/arcade_game_cabinet.glb
+        /apps/web/public/assets/3d/bathtub.glb
+        /apps/web/public/assets/3d/blackboard.glb
+        /apps/web/public/assets/3d/bonsai_tree.glb
+        /apps/web/public/assets/3d/campfire.glb
+        /apps/web/public/assets/3d/chair.glb
+        /apps/web/public/assets/3d/cyberpunk_hoverbike.glb
+        /apps/web/public/assets/3d/cyberpunk_motorcycle.glb
+        /apps/web/public/assets/3d/desk.glb
+        /apps/web/public/assets/3d/fireplace.glb
+        /apps/web/public/assets/3d/grandfather_clock.glb
+        /apps/web/public/assets/3d/hanging_sign.glb
+        /apps/web/public/assets/3d/kitchen_stove.glb
+        /apps/web/public/assets/3d/mailbox.glb
+        /apps/web/public/assets/3d/mech_turret.glb
+        /apps/web/public/assets/3d/refined-v8/blackboard.glb
+        /apps/web/public/assets/3d/refined-v8/chair.glb
+        /apps/web/public/assets/3d/refined-v8/desk.glb
+        /apps/web/public/assets/3d/refined-v8/hanging_sign.glb
+        /apps/web/public/assets/3d/refined-v8/mailbox.glb
+        /apps/web/public/assets/3d/refined-v8/robot_pet.glb
+        /apps/web/public/assets/3d/refined-v8/sofa.glb
+        /apps/web/public/assets/3d/refined-v8/traffic_light.glb
+        /apps/web/public/assets/3d/robot_pet.glb
+        /apps/web/public/assets/3d/round_table.glb
+        /apps/web/public/assets/3d/royal_throne.glb
+        /apps/web/public/assets/3d/scifi_drone_bot.glb
+        /apps/web/public/assets/3d/steampunk_airship.glb
+        /apps/web/public/assets/3d/street_food_cart.glb
+        /apps/web/public/assets/3d/street_lamp.glb
+        /apps/web/public/assets/3d/tea_set.glb
+        /apps/web/public/assets/3d/traffic_light.glb
+        /apps/web/public/assets/3d/wishing_well.glb
         /apps/web/public/assets/3d/sofa.glb
         /apps/web/public/assets/3d/school_desk.glb
         /apps/web/public/assets/3d/vending_machine.glb
