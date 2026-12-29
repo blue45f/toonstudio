@@ -15,6 +15,10 @@ type SceneLayer = {
   bg3dScene?: {
     nodes: { id: string; name: string; kind: string; transform: { position: number[]; rotation: number[]; scale: number[] } }[];
     background: { skyPresetId?: string; stageScenery?: string };
+    output: {
+      line: { enabled: boolean; depthEnabled: boolean; depthOutlineOnly: boolean; textureLineEnabled: boolean };
+      tone: { mode: string };
+    };
     camera: { target: number[]; fovDegrees: number };
   };
   vrmScene?: {

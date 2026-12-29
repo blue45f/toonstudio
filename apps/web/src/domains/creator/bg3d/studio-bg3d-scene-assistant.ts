@@ -222,7 +222,8 @@ export interface StudioBg3dAssistantStyleInput {
 }
 
 export function studioBg3dAssistantLineSettings(style: StudioBg3dAssistantOutputStyle) {
-  if (style === "line") {
+  // 흑백과 선화를 번갈아 골라도 먼저 고른 카드에 따라 내부선의 진하기가 달라지지 않는다.
+  if (style === "line" || style === "tone") {
     return {
       enabled: true,
       depthEnabled: true,
@@ -230,14 +231,6 @@ export function studioBg3dAssistantLineSettings(style: StudioBg3dAssistantOutput
       textureLineEnabled: false,
       interiorSuppressionEnabled: true,
       interiorSuppressionStrength: 0.6,
-    };
-  }
-  if (style === "tone") {
-    return {
-      enabled: true,
-      depthEnabled: true,
-      depthOutlineOnly: true,
-      textureLineEnabled: false,
     };
   }
   // 컬러 배경·참고 이미지는 기본 선화·재질선(Sobel/Laplacian)이 텍스처를 검게 뭉개지 않도록 선화를 끈다.

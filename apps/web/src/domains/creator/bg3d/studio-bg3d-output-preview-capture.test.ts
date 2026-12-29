@@ -1,6 +1,8 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { PerspectiveCamera } from "three";
 import { captureStudioBg3dOutputPreview } from "./studio-bg3d-output-preview-capture";
+import { patchStudioBg3dLtStyle } from "./studio-bg3d-lt-style-edit";
+import { studioBg3dAssistantLineSettings, studioBg3dAssistantOutputSettings } from "./studio-bg3d-scene-assistant";
 import { createShotThumbnailFixture } from "./studio-bg3d-shot-thumbnail.test-fixture";
 import { renderStudioBg3dLtLayers } from "./studio-bg3d-lt-render";
 import { renderStudioBg3dLtLayersInWorker } from "./studio-bg3d-lt-render-worker-client";
@@ -22,7 +24,9 @@ import type { StudioBg3dLtRenderResult } from "./studio-bg3d-lt-render";
 
 const renderStyles = vi.hoisted(() => vi.fn<typeof renderStudioBg3dStylePlates>());
 const plates: StudioBg3dStylePlates = { color: [], line: [], tone: [], reference: [] };
-vi.mock("./studio-bg3d-output-style-plates", () => ({ renderStudioBg3dStylePlates: renderStyles }));
+vi.mock("./studio-bg3d-output-style-plates", async importOriginal => ({
+  ...await importOriginal<typeof import("./studio-bg3d-output-style-plates")>(), renderStudioBg3dStylePlates: renderStyles,
+}));
 vi.mock("./studio-bg3d-lt-render-worker-client", () => ({ renderStudioBg3dLtLayersInWorker: vi.fn() }));
 afterEach(() => { renderStyles.mockReset(); vi.mocked(renderStudioBg3dLtLayersInWorker).mockReset(); vi.useRealTimers(); });
 
@@ -155,6 +159,38 @@ describe("현재 구도 출력 미리보기의 캡처·권한·복원", () => {
     f.setDestinationAspect(destination === undefined ? null : undefined);
     expect(result.isCurrent()).toBe(false);
   });
+
+  it.each(["펜 굵기", "카메라", "배치", "건너뛴 이력", "모델 목록", "뷰포트"] as const)(
+    "완성한 구도에서는 네 작화를 번갈아 골라도 재촬영하지 않고 %s 변경은 무효화한다", async change => {
+      const f = fixture();
+      let scene = f.before;
+      renderStyles.mockResolvedValue(plates);
+      const result = await captureStudioBg3dOutputPreview({
+        ports: { ...f.ports, readScene: () => scene }, signal: new AbortController().signal, styleRequest: true,
+      });
+      const select = (style: keyof StudioBg3dStylePlates) => {
+        scene = { ...scene, revision: scene.revision + 1, document: patchStudioBg3dLtStyle(scene.document, {
+          line: studioBg3dAssistantLineSettings(style), tone: studioBg3dAssistantOutputSettings(style).tone,
+        }) };
+      };
+      for (const style of ["line", "tone", "color", "reference"] as const) {
+        select(style);
+        expect(result.isCurrent()).toBe(true);
+      }
+      expect(f.capture).toHaveBeenCalledOnce();
+      expect(renderStyles).toHaveBeenCalledOnce();
+      select("tone");
+      if (change === "펜 굵기") scene = { ...scene, document: patchStudioBg3dLtStyle(scene.document, { line: { widthPx: 4 } }) };
+      if (change === "카메라") scene = { ...scene, document: {
+        ...scene.document, camera: { ...scene.document.camera, fovDegrees: 74 },
+      } };
+      if (change === "배치") scene = { ...scene, primitives: [...scene.primitives] };
+      if (change === "건너뛴 이력") select("line");
+      if (change === "모델 목록") scene = { ...scene, customModels: [...scene.customModels] };
+      if (change === "뷰포트") f.sourceSize.width -= 1;
+      expect(result.isCurrent()).toBe(false);
+    },
+  );
 
   it("촬영 도중 복사 비율이 바뀌면 크롭과 편집 화면을 돌려주고 작화를 폐기한다", async () => {
     const f = fixture(), projection = f.f.readCamera().projectionMatrix.clone();

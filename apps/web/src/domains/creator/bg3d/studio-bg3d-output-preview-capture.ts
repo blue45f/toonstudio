@@ -58,7 +58,16 @@ export async function captureStudioBg3dOutputPreview(input: {
   const lease = ports.acquireGpuLease();
   if (!lease) throw new Error("다른 3D 캡처가 끝난 뒤 미리보기를 열어 주세요.");
   let expectedViewKey = viewKey, ownsWindow = () => true;
-  const owned = () => ports.isCurrent() && ports.isSceneReady() && ports.readScene() === original && ports.readViewport() === viewport
+  let compared = original;
+  let acceptsSelection: ((before: typeof original, after: typeof original) => boolean) | null = null;
+  const sameScene = () => {
+    const next = ports.readScene();
+    if (next === compared) return true;
+    if (!acceptsSelection?.(compared, next)) return false;
+    compared = next;
+    return true;
+  };
+  const owned = () => ports.isCurrent() && ports.isSceneReady() && sameScene() && ports.readViewport() === viewport
     && (!input.styleRequest || ports.readDestinationAspectRatio() === destinationAspectRatio)
     && JSON.stringify(viewport.readView()) === expectedViewKey && ownsWindow();
   const assertOwned = () => { if (signal.aborted || !owned()) throw studioBg3dOutputPreviewAborted(); };
@@ -174,10 +183,12 @@ export async function captureStudioBg3dOutputPreview(input: {
   if (!result || signal.aborted || !ports.isCurrent()) throw studioBg3dOutputPreviewAborted();
   if (!styleSource) return result;
   // 편집 화면과 GPU 임대를 돌려준 뒤에만 같은 축소본으로 네 가지 작화를 합성한다.
-  const { renderStudioBg3dStylePlates } = await import("./studio-bg3d-output-style-plates");
+  const { renderStudioBg3dStylePlates, isStudioBg3dPlateSelection } = await import("./studio-bg3d-output-style-plates");
   if (signal.aborted || !result.isCurrent()) throw studioBg3dOutputPreviewAborted();
   const stylePlates = await renderStudioBg3dStylePlates(styleSource.image, styleSource.settings, signal);
   if (signal.aborted || !result.isCurrent()) throw studioBg3dOutputPreviewAborted();
+  // GPU 촬영과 모든 합성이 끝난 뒤에만 이미 만들어 둔 카드 간 전환을 허용한다.
+  acceptsSelection = isStudioBg3dPlateSelection;
   const capturedDuringPlayback = document.nodes.some(node => node.kind === "model" && node.animation?.playing);
   return { ...result, stylePlates, capturedDuringPlayback };
 }

@@ -46,7 +46,12 @@ export function useStudioBg3dOutputPreview(input: StudioBg3dOutputPreviewInput):
   }, []);
   useEffect(() => {
     active.current?.abort.abort(); cached.current = IDLE; setSnapshot(IDLE);
-  }, [input.open, input.sessionKey, input.revision, session]);
+  }, [input.open, input.sessionKey, session]);
+  useEffect(() => {
+    const value = cached.current;
+    if (value.phase === "ready" && value.styleRequest && value.result?.stylePlates && value.result.isCurrent()) return;
+    active.current?.abort.abort(); cached.current = IDLE; setSnapshot(IDLE);
+  }, [input.revision]);
   useEffect(() => {
     // 다른 컷에만 적용한 비율은 원본 문서의 revision을 바꾸지 않는다.
     if (!cached.current.styleRequest) return;

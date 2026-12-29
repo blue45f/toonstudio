@@ -35,6 +35,20 @@ function setup() {
 }
 
 describe("출력 미리보기 묶음의 재사용과 async 소유권", () => {
+  it("완성된 네 카드에서 같은 구도로 확인된 선택만 유지하고 장면 변경은 즉시 비운다", async () => {
+    const f = setup(), hook = renderHook(useStudioBg3dOutputPreview, { initialProps: f.input });
+    act(() => hook.result.current.requestStyles?.());
+    await waitFor(() => expect(captureStudioBg3dOutputPreview).toHaveBeenCalledOnce());
+    await act(async () => f.finish());
+    const comparison = hook.result.current.snapshot;
+    expect(comparison.result?.stylePlates).toBeDefined();
+    hook.rerender({ ...f.input, revision: 2 });
+    expect(hook.result.current.snapshot).toBe(comparison);
+    f.invalidate();
+    hook.rerender({ ...f.input, revision: 3 });
+    expect(hook.result.current.snapshot).toMatchObject({ phase: "idle", result: null });
+  });
+
   it("복사 비율을 바꾸면 같은 문서의 작화 캐시와 진행 중인 요청만 취소한다", async () => {
     const f = setup(), hook = renderHook(useStudioBg3dOutputPreview, { initialProps: f.input });
     act(() => hook.result.current.requestStyles?.());

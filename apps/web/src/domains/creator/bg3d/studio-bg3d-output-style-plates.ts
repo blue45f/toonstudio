@@ -1,14 +1,29 @@
 import type { studioBg3dLtInputFromCapture } from "./studio-bg3d-lt-capture-input";
 import type { StudioBg3dLtRasterLayer, StudioBg3dLtRenderSettings } from "./studio-bg3d-lt-render";
+import { patchStudioBg3dLtStyle } from "./studio-bg3d-lt-style-edit";
+import type { StudioBg3dCanonicalDocumentSnapshot } from "./useStudioBg3dCanonicalDocumentState";
 import { renderStudioBg3dLtLayersPooled } from "./studio-bg3d-lt-worker-pool";
 import { STUDIO_BG3D_OUTPUT_PREVIEW_EDGE } from "./studio-bg3d-output-preview";
 import {
   studioBg3dAssistantLineSettings,
   studioBg3dAssistantOutputSettings,
+  studioBg3dSavedOutputStyle,
   type StudioBg3dAssistantOutputStyle,
 } from "./studio-bg3d-scene-assistant";
 
 export type StudioBg3dStylePlates = Readonly<Record<StudioBg3dAssistantOutputStyle, readonly StudioBg3dLtRasterLayer[]>>;
+
+/** 카드 한 번으로 생길 수 있는 선·톤 변경만 허용한다. 다른 편집과 섞였거나 건너뛴 이력은 다시 찍는다. */
+export function isStudioBg3dPlateSelection(before: StudioBg3dCanonicalDocumentSnapshot, after: StudioBg3dCanonicalDocumentSnapshot) {
+  if (before.primitives !== after.primitives || before.customModels !== after.customModels
+    || before.document === after.document || after.revision !== before.revision + 1) return false;
+  const { line, tone } = after.document.output;
+  const style = studioBg3dSavedOutputStyle(line, tone);
+  const expected = patchStudioBg3dLtStyle(before.document, {
+    line: studioBg3dAssistantLineSettings(style), tone: studioBg3dAssistantOutputSettings(style).tone,
+  });
+  return JSON.stringify(expected) === JSON.stringify(after.document);
+}
 
 /** 일반 컬러와 참고 이미지는 LT 원색을 유지하고 픽셀별 알파만 바꾼다. */
 function flatColor(
