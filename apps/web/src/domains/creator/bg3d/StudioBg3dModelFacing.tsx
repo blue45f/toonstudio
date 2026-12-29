@@ -20,10 +20,7 @@ export function StudioBg3dModelFacing({ mode, root, children }: {
   useFrame(({ camera: current }) => {
     const group = ref.current;
     if (!group || !mode) return;
-    const { x, y, z, w } = group.quaternion;
-    updateStudioBg3dBillboard(group, current);
-    const q = group.quaternion;
-    if (Math.abs(q.x - x) > 1e-5 || Math.abs(q.y - y) > 1e-5 || Math.abs(q.z - z) > 1e-5 || Math.abs(q.w - w) > 1e-5) {
+    if (updateStudioBg3dBillboard(group, current)) {
       markStudioBg3dShadowMapDirty(gl);
     }
   }, -1);
