@@ -1,4 +1,5 @@
 import { resolveJosa } from "@/shared/lib/resolve-josa";
+import { handDetail } from "./script-word-cues";
 import type { StoryDirection } from "./story-continuation";
 import { availableSubplots, fillIntervals, matchSubplot, type SceneTurn, type StoryThread } from "./story-subplots";
 
@@ -358,7 +359,7 @@ const reactionsByCue = [
     ],
   },
   {
-    pattern: /손가락|손끝|손등|손바닥|손목|\b(?:fingers?|hand|wrist|palm)\b/iu,
+    pattern: handDetail,
     lines: [
       ["손가락을 살짝 구부린 채 멈춘다.", "freezes with fingers half curled."],
       ["눈길을 손끝으로 내린다.", "glances down at the fingertips."],
