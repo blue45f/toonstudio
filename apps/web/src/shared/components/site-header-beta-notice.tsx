@@ -167,7 +167,22 @@ function SiteBetaNoticeStrip({ request, inline }: { readonly request: SiteBetaNo
 
   useLayoutEffect(() => {
     const strip = stripRef.current;
-    if (!strip || inline) return undefined;
+    if (!strip) return undefined;
+    if (inline) {
+      // 편집기의 떠 있는 도구는 본문과 달리 body 포털에 열린다. 글자 크기가 바뀌어도 닫기 버튼을 가리지 않는다.
+      if (!strip.closest(".site-notice-slot")) return undefined;
+      const root = document.documentElement.style;
+      const measure = () => root.setProperty("--site-strip-height", `${strip.offsetHeight}px`);
+      const observer = typeof ResizeObserver === "function" ? new ResizeObserver(measure) : null;
+      measure();
+      observer?.observe(strip);
+      window.addEventListener("resize", measure);
+      return () => {
+        observer?.disconnect();
+        window.removeEventListener("resize", measure);
+        root.removeProperty("--site-strip-height");
+      };
+    }
     const sync = () => {
       const next = measureFrame(strip.getBoundingClientRect().width || 320);
       setFrame((previous) => (sameFrame(previous, next) ? previous : next));

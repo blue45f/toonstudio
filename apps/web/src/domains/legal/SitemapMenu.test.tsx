@@ -64,6 +64,7 @@ describe("모바일 목적별 메뉴", () => {
     const inlineSearch = screen.getByTestId("sitemap-inline-search");
     fireEvent.change(inlineSearch, { target: { value: "ㅁㅍㅅ" } });
     const directory = within(screen.getByTestId("sitemap-zero-click-directory"));
+    expect(directory.getByRole("link", { name: "말풍선 넣기" }).getAttribute("href")).toBe("/studio/canvas?startTool=draw&openTool=bubble");
     expect(directory.getByRole("link", { name: "웹툰 만들기" }).getAttribute("href")).toBe("/studio/comic");
     expect(directory.queryByRole("link", { name: "브러시 만들기" })).toBeNull();
     expect(screen.queryByRole("navigation", { name: "목적별 메뉴" })).toBeNull();

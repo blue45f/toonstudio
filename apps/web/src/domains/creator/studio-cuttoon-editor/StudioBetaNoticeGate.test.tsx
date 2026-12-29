@@ -13,6 +13,7 @@ import {
   requestSiteBetaNotice,
   resetSiteBetaNoticeForTest,
   setCreateNoticeSlot,
+  setTopNoticeSlot,
 } from "@/shared/components/site-header-beta-notice-store";
 import { useI18n } from "@/shared/lib/i18n";
 
@@ -104,6 +105,26 @@ describe("StudioBetaNoticeGate (첫 방문 베타 안내)", () => {
     expect(notice()?.textContent).toContain("중요한 작업은 별도 백업");
     fireEvent.click(screen.getByRole("button", { name: "알겠어요" }));
     expect(window.localStorage.getItem(STUDIO_BETA_NOTICE_STORAGE_KEY)).toBe(STUDIO_BETA_NOTICE_REVISION);
+  });
+
+  it("본문 위 안내 높이가 바뀌면 도구 창도 이동하고 확인하면 여백이 사라진다", () => {
+    const root = document.documentElement.style;
+    render(
+      <Shell pathname="/studio/canvas">
+        <div ref={element => setTopNoticeSlot("shell", element)} className="site-notice-slot" />
+      </Shell>,
+    );
+    const strip = notice();
+    if (!strip) throw new Error("첫 방문 안내 누락");
+    let height = 57;
+    Object.defineProperty(strip, "offsetHeight", { get: () => height });
+    fireEvent(window, new Event("resize"));
+    expect(root.getPropertyValue("--site-strip-height")).toBe("57px");
+    height = 90;
+    fireEvent(window, new Event("resize"));
+    expect(root.getPropertyValue("--site-strip-height")).toBe("90px");
+    fireEvent.click(screen.getByRole("button", { name: "확인" }));
+    expect(root.getPropertyValue("--site-strip-height")).toBe("");
   });
 
   it("채움 강조 단추가 없다: 띠의 '확인'은 테두리형이고 띠 안에 강조색 채움이 없다", () => {

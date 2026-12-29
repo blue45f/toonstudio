@@ -1385,6 +1385,7 @@ apps/web/src/domains/creator/storyworld/studio-storyworld-lab.css.test.ts
 apps/web/src/domains/creator/studio-blend-preview.test.ts
 apps/web/src/domains/creator/studio-browser-kv-authority-boundary.test.ts
 apps/web/src/domains/creator/studio-command-catalog.test.ts
+apps/web/src/domains/creator/studio-cuttoon-editor/StudioBetaNoticeGate.test.tsx
 apps/web/src/domains/creator/studio-cuttoon-editor/StudioCreativeLineartHandoffHost.test.tsx
 apps/web/src/domains/creator/studio-cuttoon-editor/StudioCuttoonEditorSessionDialogs.filter-error.test.tsx
 apps/web/src/domains/creator/studio-cuttoon-editor/StudioDrawingAppBar.test.tsx

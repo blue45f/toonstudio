@@ -4,6 +4,7 @@ import { createRef, useCallback, useRef, useState } from "react";
 import { MemoryRouter, useLocation } from "react-router-dom";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import type { SiteMenuReturn } from "./site-menu-return";
 import { MobileHeaderNavigation } from "./site-header-mobile-nav";
 import { SITE_UTILITY_NAVIGATION, siteNavigationGroupsForPath } from "./site-navigation";
 
@@ -14,11 +15,14 @@ vi.mock("@/shared/lib/i18n", () => ({
 
 afterEach(() => { cleanup(); vi.restoreAllMocks(); });
 
-function menu(menuOpen = true, closeMenu = vi.fn(), pathname = "/market", onOpenMenu?: () => void) {
+function menu(
+  menuOpen = true, closeMenu = vi.fn(), pathname = "/market", onOpenMenu?: () => void, returnTo?: SiteMenuReturn,
+) {
   return <MemoryRouter initialEntries={[pathname]}>
     <button data-testid="page-action">페이지 작업</button>
     <MobileHeaderNavigation
       menuOpen={menuOpen}
+      returnTo={returnTo}
       menuId="site-menu"
       panelRef={createRef<HTMLDivElement>()}
       closeMenu={closeMenu}
@@ -407,6 +411,21 @@ describe("모바일의 공통 다섯 행동 현재 위치", () => {
     const grid = nav.querySelector<HTMLElement>(".site-bottom-tabs__grid");
     expect(grid?.style.getPropertyValue("--tab-index")).toBe("2");
     expect(nav.querySelector(".site-bottom-tabs__ink")?.getAttribute("data-visible")).toBe("true");
+  });
+
+  it("닫히는 동안 바로 뒤로 가도 출발한 검색어와 누른 항목에 초점을 돌려준다", async () => {
+    const view = await renderReadyMenu();
+    const input = screen.getByRole<HTMLInputElement>("searchbox");
+    fireEvent.change(input, { target: { value: "소재 탐색" } });
+    const result = document.querySelector<HTMLAnchorElement>('.site-menu-results a[href="/market/browse"]');
+    expect(result?.dataset.menuItem).toBeTruthy();
+    const returnTo = { group: null, query: input.value, expanded: false, itemId: result!.dataset.menuItem!, top: 0 };
+    fireEvent.pointerDown(result!);
+    view.rerender(menu(false));
+    expect(document.querySelector('[data-menu-state="closing"]')).not.toBeNull();
+    view.rerender(menu(true, vi.fn(), "/market", undefined, returnTo));
+    expect(screen.getByRole<HTMLInputElement>("searchbox").value).toBe(returnTo.query);
+    expect(document.activeElement?.getAttribute("data-menu-item")).toBe(returnTo.itemId);
   });
 
   it("메뉴 판은 연 곳에서 온다: 하단 탭에서 열면 아래, 머리에서 열면 위", () => {

@@ -20,7 +20,7 @@ import {
   type SiteNavigationItem,
 } from "@/shared/components/site-navigation";
 import { usePaletteImeGuard } from "@/shared/lib/palette-ime-guard";
-import { searchSiteMenu, supplementalMenuDestinations } from "@/shared/components/site-menu-search";
+import { searchDrawingShortcut, searchSiteMenu, supplementalMenuDestinations } from "@/shared/components/site-menu-search";
 import type { MoreItem } from "@/shared/components/scene/MoreMenu";
 import { PageExtra } from "@/shared/components/scene/PageExtras";
 import { PictureGrid } from "@/shared/components/scene/PictureTile";
@@ -131,6 +131,8 @@ export function SitemapPage() {
   const filteredGroups = useMemo(() => {
     const query = searchQuery.trim();
     const ranks = new Map(searchSiteMenu(query).map((item, rank) => [item.href, rank] as const));
+    const shortcut = searchDrawingShortcut(query);
+    if (shortcut) ranks.set(shortcut.href, -1);
     const rank = (item: SiteNavigationItem) => ranks.get(item.href) ?? Number.MAX_SAFE_INTEGER;
     const quickLinks = new Set([SITE_NAVIGATION_ITEMS.make.href, SITE_NAVIGATION_ITEMS.studio.href]);
     const searchableGroups = query && activeGroupId === "all"
@@ -139,6 +141,7 @@ export function SitemapPage() {
     return searchableGroups.flatMap((group, index) => {
       if (activeGroupId !== "all" && group.id !== activeGroupId) return [];
       const entries = [
+        ...(shortcut && group.id === "create" ? [shortcut] : []),
         ...group.items,
         ...supplementalMenuDestinations(group.id, Boolean(query)),
       ];

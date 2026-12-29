@@ -1,12 +1,15 @@
 import {
   BarChart3,
   Cpu,
+  LayoutPanelLeft,
   LifeBuoy,
+  MessageCircle,
   Network,
   Search,
   Users,
 } from "lucide-react";
 
+import { drawingPanelHref, matchDrawingPanel } from "@/shared/navigation/drawing-intent";
 import { choseongOf, isChoseongQuery } from "@/shared/lib/hangul";
 import { CREATION_JOURNEY_EXPLORE_MORE_LINKS, resolveCreationJourneyGroupMeta } from "./creation-journey-groups";
 import { HEADER_PRIMARY_NAVIGATION, headerNavigationChildren } from "./site-header-navigation";
@@ -159,4 +162,19 @@ export function searchSiteMenu(query: string): readonly SiteNavigationItem[] {
       : taskMatch ? 3 : 4;
     return [{ item, priority }];
   }).sort((a, b) => a.priority - b.priority).map(({ item }) => item);
+}
+
+/** 명확한 조작 요청은 작업실 링크보다 먼저 둔다. 본래의 제작 화면도 계속 고를 수 있다. */
+export function searchDrawingShortcut(query: string): SiteNavigationItem | null {
+  const panel = matchDrawingPanel(query);
+  if (!panel) return null;
+  const bubble = panel === "bubble";
+  return {
+    id: `open-${panel}`, href: drawingPanelHref(panel), kind: "workspace", tier: "contextual", audience: "public",
+    icon: bubble ? MessageCircle : LayoutPanelLeft,
+    label: bubble ? { ko: "말풍선 넣기", en: "Add a speech bubble" } : { ko: "컷 넣기·나누기", en: "Add or split panels" },
+    description: bubble
+      ? { ko: "캔버스에서 모양과 대사 고르기", en: "Choose the shape and dialogue on canvas" }
+      : { ko: "캔버스에서 컷 수와 배치 고르기", en: "Choose a panel layout on canvas" },
+  };
 }

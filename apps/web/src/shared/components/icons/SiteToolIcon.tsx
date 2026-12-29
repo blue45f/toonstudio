@@ -2,6 +2,11 @@ import { SpectrumNavIcon, type SpectrumGlyph, type SpectrumNavIconProps } from "
 
 /** 펼친 메뉴와 도구 찾기에서만 받는 삽화. 바탕, 포인트, 윤곽, 세부 순으로 그린다. */
 const TOOL_ART = {
+  bubble: [
+    "M3 4h18v13H12l-6 4v-4H3Z",
+    "M6 13h12v2H6Z",
+    "M6 4H18Q21 4 21 8V13Q21 17 18 17H12L6 21V17Q3 17 3 13V8Q3 4 6 4ZM8 10h.2m3.8 0h.2m3.8 0h.2",
+  ],
   panel: [
     "M3 4h18v16H3Z",
     "M4 5h16v5H4Z",
@@ -244,6 +249,6 @@ const ART_BY_DESTINATION: Readonly<Partial<Record<string, ArtId>>> = {
 };
 
 export function SiteToolIcon(props: Omit<SpectrumNavIconProps, "art">) {
-  const id = ART_BY_DESTINATION[props.href ?? props.id];
+  const id = props.id === "open-bubble" ? "bubble" : ART_BY_DESTINATION[props.href ?? props.id];
   return <SpectrumNavIcon {...props} art={id ? { id, paths: TOOL_ART[id] } : undefined} />;
 }

@@ -109,6 +109,22 @@ describe("목적별 메뉴 검색", () => {
     expect(screen.getByTestId("current-path").textContent).toBe(native ? from : "/studio/story-tools");
   });
 
+  it.each([
+    ["말풍선 넣고 싶어", "말풍선 넣기", "bubble"],
+    ["ㅁ ㅍ ㅅ", "말풍선 넣기", "bubble"],
+    ["컷을 나누고 싶어요", "컷 넣기·나누기", "cut"],
+    ["split panels", "컷 넣기·나누기", "cut"],
+  ])("‘%s’ 요청은 원고의 도구부터 보여 준다", (query, label, panel) => {
+    render(<MemoryRouter>
+      <SiteMenuDestinations locale="ko" currentGroupId="create" isActive={() => false} menuId="find" />
+    </MemoryRouter>);
+    fireEvent.change(screen.getByRole("searchbox"), { target: { value: query } });
+    const first = document.querySelector(".site-menu-results a");
+    expect(first?.getAttribute("aria-label")).toBe(label);
+    expect(first?.getAttribute("href")).toBe(`/studio/canvas?startTool=draw&openTool=${panel}`);
+    expect(first?.querySelector("image")?.dataset.iconArt).toBe(panel === "cut" ? "comic" : "bubble");
+  });
+
   it("같은 주소의 보관함과 휴지통 중 실제로 보고 있는 한 곳만 현재로 읽는다", () => {
     const { container } = render(<MemoryRouter initialEntries={["/studio?view=trash"]}>
       <SiteMenuDestinations locale="ko" currentGroupId="create" isActive={(href) => href === "/studio"} menuId="views" />

@@ -7,6 +7,7 @@ import { StudioPopoverStickyCloseHeader } from "../studio-shell/StudioPopoverSti
 import { STUDIO_DESKTOP_FLOATING_QUERY, StudioDesktopFloatingSurface } from "./StudioDesktopFloatingSurface";
 
 import { useMediaQuery } from "@/shared/hooks/use-media-query";
+import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
 
 /** 툴바 그룹 팝오버 — document.body 포털. 레거시 툴벨트가 off-screen fixed 로 파킹돼 있어도 뷰포트 기준으로 표시된다.
@@ -36,6 +37,7 @@ export function StudioFloatingToolPopover({
   id?: string;
   desktopWindow?: StudioFloatingToolPopoverDesktopWindow;
 }): ReactElement | null {
+  const bt = useBilingual("studio.tools");
   const desktop = useMediaQuery(STUDIO_DESKTOP_FLOATING_QUERY);
   useStudioWindowKeyboardFocus(`[data-studio-tool-popover="${id}"]`, open, desktopWindow?.onClose);
   if (!open || typeof document === "undefined") return null;
@@ -74,7 +76,7 @@ export function StudioFloatingToolPopover({
       tabIndex={-1}
       className={cn("max-w-[calc(100vw-1rem)] max-h-[calc(100dvh-1rem)] overflow-y-auto overscroll-contain", className)}
     >
-      {desktopWindow ? <StudioPopoverStickyCloseHeader label={desktopWindow.label} closeAriaLabel={`${desktopWindow.label} 닫기`} onClose={desktopWindow.onClose} /> : null}
+      {desktopWindow ? <StudioPopoverStickyCloseHeader label={desktopWindow.label} closeAriaLabel={bt(`${desktopWindow.label} 닫기`, `Close ${desktopWindow.label}`)} onClose={desktopWindow.onClose} /> : null}
       {children}
     </div>,
     document.body,

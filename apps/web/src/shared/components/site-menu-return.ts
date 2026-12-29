@@ -64,12 +64,17 @@ export function useSiteMenuReturn(open: boolean, show: () => void, enabled = tru
       setSelection(item);
       show();
     };
-    if (action === "POP") restore();
+    // 처음 열리는 헤더가 경로에 맞춰 메뉴를 닫은 뒤에 복귀한다. 다시 마운트될 효과가 이력을 먼저 소비하지 않게 한다.
+    let active = true;
+    if (action === "POP") queueMicrotask(() => { if (active) restore(); });
     const onShow = (event: PageTransitionEvent) => {
       if (event.persisted) restore();
     };
     window.addEventListener("pageshow", onShow);
-    return () => window.removeEventListener("pageshow", onShow);
+    return () => {
+      active = false;
+      window.removeEventListener("pageshow", onShow);
+    };
   }, [key, action, enabled, show]);
   return selection;
 }

@@ -12,6 +12,12 @@ describe("첫 방문 안내가 편집기 위에 놓일 때", () => {
     expect(declarations('.site-notice-slot:not(:empty)) .route-stage [data-studio-focus-pinned="true"]')).toContain("position: absolute;");
   });
 
+  it("본문 밖에 뜨는 모바일 편집 창도 첫 안내와 하단 안전 영역을 비운다", () => {
+    const rule = declarations('> [data-studio-tool-popover]:not([data-studio-workspace-tool-popover])');
+    expect(rule).toContain("top: calc(var(--site-strip-height, 0px) + 0.5rem)");
+    expect(rule).toContain("max-height: calc(100dvh - var(--site-strip-height, 0px) - 1rem - env(safe-area-inset-bottom, 0px))");
+  });
+
   it("편집기는 화면 전체가 아니라 안내 아래 남은 높이만 쓴다", () => {
     expect(declarations(':has([data-studio-editor="true"])')).toContain("flex-direction: column");
     expect(declarations('.route-stage:has([data-studio-editor="true"])')).toBe("flex: 1 1 0; min-height: 0;");
