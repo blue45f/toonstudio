@@ -41,7 +41,7 @@ import {
 import { preview, type PreviewServer } from "vite";
 
 import { DIST_DIR } from "./lib/repo-paths.mjs";
-import { runStudioClarityAction, visibleStudioControl } from "./lib/studio-shell-interactions";
+import { runStudioClarityAction, studioMobileLayerButton, visibleStudioControl } from "./lib/studio-shell-interactions";
 import { findFreePort, waitForServer } from "./lib/studio-verify-preview-harness.mjs";
 
 const QUICKSTART_KEY = "toonstudio-studio-quick-start-dismissed";
@@ -1786,8 +1786,7 @@ async function walkMobile(
 
   try {
     await gotoStudio(page, baseUrl);
-    const launcher = await visibleStudioControl(page.locator('[data-studio-mobile-editing-dock="true"]')
-      .getByRole("button", { name: "레이어 열기", exact: true }), "모바일 레이어");
+    const launcher = await visibleStudioControl(studioMobileLayerButton(page), "모바일 레이어");
     const launcherInitiallyVisible = await launcher.evaluate((element) => {
       const bounds = element.getBoundingClientRect();
       const hit = document.elementFromPoint(bounds.left + bounds.width / 2, bounds.top + bounds.height / 2);

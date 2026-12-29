@@ -269,6 +269,11 @@ export async function openStudioExportPanel(page: Page): Promise<Locator> {
   return visibleStudioControl(panel, "Studio 출력 설정");
 }
 
+export function studioMobileLayerButton(page: Page): Locator {
+  return page.locator('[data-studio-mobile-editing-dock="true"]')
+    .getByRole("button", { name: /^(레이어 열기|Open layers)$/u }).filter({ visible: true });
+}
+
 /** 닫힌 인스펙터는 사용자 명령으로 열고, 분할 레이어와 기존 탭 배치를 모두 확인한다. */
 export async function openStudioLayerNavigator(page: Page, timeoutMs?: number): Promise<void> {
   const budgetMs = timeoutMs ?? 10_000;
@@ -295,8 +300,7 @@ export async function openStudioLayerNavigator(page: Page, timeoutMs?: number): 
   // 이미 열린 목록은 대기나 클릭 없이 성공하며, 실제 조작부터 준비 기한을 적용한다.
   if (await openLayers.isVisible()) return;
   if (await splitPane.count() === 0 && await layers.count() === 0) {
-    const mobileLayers = page.locator('[data-studio-mobile-editing-dock="true"]')
-      .getByRole("button", { name: /^(레이어 열기|Open layers)$/u }).filter({ visible: true });
+    const mobileLayers = studioMobileLayerButton(page);
     const headerLayers = page.locator('[data-studio-clarity-layers-btn="true"]').filter({ visible: true });
     if (await mobileLayers.count() > 0) await (await visibleStudioControl(mobileLayers, "모바일 레이어", remaining())).click({ timeout: remaining() });
     else if (await headerLayers.count() > 0) await (await visibleStudioControl(headerLayers, "레이어", remaining())).click({ timeout: remaining() });
