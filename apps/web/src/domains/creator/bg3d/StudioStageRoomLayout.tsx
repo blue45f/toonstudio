@@ -12,6 +12,7 @@ export interface StageRoomTarget {
   readonly host: StudioStageSpawnerHostLike;
   readonly refresh: () => void;
   readonly sessionKey?: string;
+  readonly readRevision?: () => number | undefined;
   readonly ready?: boolean;
 }
 
@@ -112,8 +113,10 @@ export default function StudioStageRoomLayout({
   if (status === "committed") return null;
   const placing = status === "placing";
   return (
-    <div className="min-w-0 space-y-3 text-xs leading-relaxed text-fg [word-break:keep-all]" data-studio-shortcut-boundary="true">
-      <fieldset disabled={placing} className="min-w-0" aria-busy={placing}>
+    <div className={"grid min-w-0 grid-cols-1 items-center gap-3 text-xs leading-relaxed text-fg [word-break:keep-all] " +
+      (placing ? "@[900px]/roomplan:grid-cols-[minmax(0,1fr)_14rem_14rem]" : "@[900px]/roomplan:grid-cols-[minmax(0,1fr)_minmax(16rem,0.5fr)]")}
+      data-studio-shortcut-boundary="true">
+      <fieldset disabled={placing} className="col-span-full min-w-0" aria-busy={placing}>
         <legend className="sr-only">{bt("장면에 더할 소품", "Props to add")}</legend>
         <StudioMultiObjectPanel
           objects={objects}
@@ -136,7 +139,7 @@ export default function StudioStageRoomLayout({
           }}
           onRemove={id => { if (manager.removeObject(id)) sync("remove"); else setStatus("noFloor"); }}
           onSnapToFloor={id => { manager.snapToFloor(id); sync(); }}
-          onApplyRoomPreset={id => { manager.loadPreset(id); sync("preset"); }}
+          onApplyRoomPreset={id => { manager.loadPreset(id, { linkTabletop: true }); sync("preset"); }}
           onAddCatalogProp={id => { manager.addCatalogProp(id); sync(); }}
         />
       </fieldset>
