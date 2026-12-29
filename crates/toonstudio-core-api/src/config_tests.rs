@@ -100,20 +100,15 @@ fn parses_core_runtime_mode_pg17_domains_and_fail_closed_guards() {
         "INVALID_CORE_RUNTIME_MODE"
     );
 
+    assert!(ServerConfig::from_env_map(|k| match k {
+        "CORE_API_RUNTIME_MODE" => Some("rust-pg17-runtime".into()),
+        "DATABASE_URL" => Some(dsn.into()),
+        _ => None,
+    })
+    .is_ok());
     assert_eq!(
         ServerConfig::from_env_map(|k| match k {
             "CORE_API_RUNTIME_MODE" => Some("rust-pg17-runtime".into()),
-            "DATABASE_URL" => Some(dsn.into()),
-            _ => None,
-        })
-        .unwrap_err()
-        .code(),
-        "INVALID_CORE_RUNTIME_MODE"
-    );
-    assert_eq!(
-        ServerConfig::from_env_map(|k| match k {
-            "CORE_API_RUNTIME_MODE" => Some("rust-pg17-runtime".into()),
-            "TOONSTUDIO_ALLOW_PARTIAL_PG17_RUNTIME" => Some("1".into()),
             _ => None,
         })
         .unwrap_err()
@@ -123,7 +118,6 @@ fn parses_core_runtime_mode_pg17_domains_and_fail_closed_guards() {
     assert_eq!(
         ServerConfig::from_env_map(|k| match k {
             "CORE_API_RUNTIME_MODE" => Some("rust-pg17-runtime".into()),
-            "TOONSTUDIO_ALLOW_PARTIAL_PG17_RUNTIME" => Some("1".into()),
             "DATABASE_URL" => Some(dsn.into()),
             "LEGACY_API_UPSTREAM_URL" => Some("http://127.0.0.1:3001".into()),
             _ => None,
@@ -135,7 +129,6 @@ fn parses_core_runtime_mode_pg17_domains_and_fail_closed_guards() {
     assert_eq!(
         ServerConfig::from_env_map(|k| match k {
             "CORE_API_RUNTIME_MODE" => Some("rust-pg17-runtime".into()),
-            "TOONSTUDIO_ALLOW_PARTIAL_PG17_RUNTIME" => Some("1".into()),
             "DATABASE_URL" => Some(dsn.into()),
             "TOONSTUDIO_RUST_DB_PATH" => Some("/tmp/wal.db".into()),
             _ => None,
@@ -148,7 +141,6 @@ fn parses_core_runtime_mode_pg17_domains_and_fail_closed_guards() {
         assert_eq!(
             ServerConfig::from_env_map(|k| match k {
                 "CORE_API_RUNTIME_MODE" => Some("rust-pg17-runtime".into()),
-                "TOONSTUDIO_ALLOW_PARTIAL_PG17_RUNTIME" => Some("1".into()),
                 "DATABASE_URL" => Some(dsn.into()),
                 key if key == r2_key => Some("r2-val".into()),
                 _ => None,
@@ -162,7 +154,6 @@ fn parses_core_runtime_mode_pg17_domains_and_fail_closed_guards() {
     assert_eq!(
         ServerConfig::from_env_map(|k| match k {
             "CORE_API_RUNTIME_MODE" => Some("rust-pg17-runtime".into()),
-            "TOONSTUDIO_ALLOW_PARTIAL_PG17_RUNTIME" => Some("1".into()),
             "DATABASE_URL" => Some(dsn.into()),
             "RUST_PG_WRITE_DSN" => Some(dsn.into()),
             _ => None,
@@ -212,7 +203,6 @@ fn parses_core_runtime_mode_pg17_domains_and_fail_closed_guards() {
 
     let pg17_all = ServerConfig::from_env_map(|k| match k {
         "CORE_API_RUNTIME_MODE" => Some("rust-pg17-runtime".into()),
-        "TOONSTUDIO_ALLOW_PARTIAL_PG17_RUNTIME" => Some("1".into()),
         "DATABASE_URL" => Some(dsn.into()),
         "RUST_PG17_DOMAINS" => Some("all".into()),
         _ => None,
@@ -228,7 +218,6 @@ fn parses_core_runtime_mode_pg17_domains_and_fail_closed_guards() {
 
     let pg17_default = ServerConfig::from_env_map(|k| match k {
         "CORE_API_RUNTIME_MODE" => Some("rust-pg17-runtime".into()),
-        "TOONSTUDIO_ALLOW_PARTIAL_PG17_RUNTIME" => Some("1".into()),
         "DATABASE_URL" => Some(dsn.into()),
         _ => None,
     })
@@ -253,7 +242,6 @@ fn parses_core_runtime_mode_pg17_domains_and_fail_closed_guards() {
 
     let bad_rw_max = ServerConfig::from_env_map(|k| match k {
         "CORE_API_RUNTIME_MODE" => Some("rust-pg17-runtime".into()),
-        "TOONSTUDIO_ALLOW_PARTIAL_PG17_RUNTIME" => Some("1".into()),
         "DATABASE_URL" => Some(dsn.into()),
         "RUST_PG_RW_POOL_MAX" => Some("not-a-num".into()),
         _ => None,

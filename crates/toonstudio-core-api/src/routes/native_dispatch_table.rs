@@ -10,17 +10,17 @@ use super::native_dispatch_subdomains::{
     handle_catalog,
 };
 use super::{
-    admin_boards, admin_console, admin_production_changes, admin_workspace, auth, business_inquiry,
-    catalog_kmas_book, collab_hiring, commerce, community, community_participation, corporate_b2b,
-    creator_analytics, creator_ecosystem, creator_intelligence, creator_marketplace,
-    creator_resources, creator_support, customer_support, education, feedback, fortune, health,
-    incidents, integration_platform, ip_governance, learning, legal, me, membership_operations,
-    membership_wallet, messaging, oauth_unlink_webhooks, operation_policy, personal_cloud,
-    promotion, research, settlement, space_access, space_booking, space_decoration,
-    strangler_proxy, studio_bg3d_bundle, studio_ecosystem, studio_music, studio_project_graph,
-    studio_project_graph_captures, studio_project_persistence, studio_projects, studio_raster_asset,
-    studio_realtime_ticket, studio_team_trash, studio_uploads, studio_work_asset,
-    supporter_payment, team_billing, traffic_og, CoreState,
+    admin_boards, admin_console, admin_production_changes, admin_workspace, auth, auth_scope,
+    business_inquiry, catalog_kmas_book, collab_hiring, commerce, community,
+    community_participation, corporate_b2b, creator_analytics, creator_ecosystem,
+    creator_intelligence, creator_marketplace, creator_resources, creator_support,
+    customer_support, education, feedback, fortune, health, incidents, integration_platform,
+    ip_governance, learning, legal, me, membership_operations, membership_wallet, messaging,
+    oauth_unlink_webhooks, operation_policy, personal_cloud, promotion, research, settlement,
+    space_access, space_booking, space_decoration, studio_bg3d_bundle, studio_ecosystem,
+    studio_music, studio_project_graph, studio_project_graph_captures, studio_project_persistence,
+    studio_projects, studio_raster_asset, studio_realtime_ticket, studio_team_trash,
+    studio_uploads, studio_work_asset, supporter_payment, team_billing, traffic_og, CoreState,
 };
 pub(super) use super::native_dispatch_mixed::{
     matches_org_corporate_b2b_for_config, will_definitely_handle_natively_in_mixed_mode,
@@ -431,7 +431,7 @@ pub(super) fn route_native_request(
         }
         Some("production")
             if state.config.is_pg17_domain_enabled("organization-sso")
-                && strangler_proxy::is_org_sso(path) =>
+                && auth_scope::is_org_sso(path) =>
         {
             crate::pg_rw::auth::http::handle_org_sso(req, ctx, client_ip, state)
         }

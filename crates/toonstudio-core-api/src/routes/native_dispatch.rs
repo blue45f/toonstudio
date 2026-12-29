@@ -2,7 +2,7 @@
 //! 네이티브 도메인 라우트 진입점, 업스트림 세션 검증 및 Strangler Fig 혼합 모드 한도 조정 모듈.
 
 use super::{
-    auth, auth_extended, auth_extended_oauth, auth_extended_sso, native_dispatch_table,
+    auth, auth_extended, auth_extended_oauth, auth_extended_sso, auth_scope, native_dispatch_table,
     shared_rate_limit, strangler_proxy, CoreState,
 };
 use crate::http_types::{HttpMethod, HttpRequest, HttpResponse};
@@ -141,7 +141,7 @@ fn is_auth_read_only_route(method: &HttpMethod, path: &str) -> bool {
                 | "/api/auth/providers"
                 | "/api/auth/accounts"
                 | "/api/auth/sso/discover"
-        ) || strangler_proxy::is_org_sso(path))
+        ) || auth_scope::is_org_sso(path))
 }
 
 pub(super) fn dispatch_auth_domain(

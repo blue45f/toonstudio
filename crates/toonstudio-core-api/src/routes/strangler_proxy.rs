@@ -10,14 +10,14 @@ use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::Arc;
 use std::time::Duration;
 
-pub(crate) const MAX_WS_TUNNELS: usize = 256;
-
+use super::auth_scope::is_org_sso;
 use super::strangler_proxy_upstream::{
     read_upstream_body, read_upstream_head, UpstreamOrigin, UpstreamStream, MAX_HTTP_HEAD_BYTES,
     MAX_WS_HEAD_BYTES,
 };
 use crate::config::ServerConfig;
 use crate::http_types::{reason_phrase, HttpMethod, HttpRequest, HttpResponse, ResponseBody};
+use crate::realtime::ws_upgrade::MAX_WS_TUNNELS;
 use crate::security_middleware::{
     apply_cors_headers, format_exception_response, ApiError, RequestContext,
 };
@@ -138,13 +138,6 @@ fn matches_prefix(path: &str, prefix: &str) -> bool {
             .is_some_and(|rest| rest.starts_with('/'))
 }
 
-pub(super) fn is_org_sso(path: &str) -> bool {
-    let collapsed = super::native_dispatch::collapsed_lower_path(path);
-    collapsed
-        .strip_prefix("/api/production/organizations/")
-        .and_then(|p| p.split_once('/'))
-        .is_some_and(|(id, rest)| !id.is_empty() && matches_prefix(rest, "sso"))
-}
 fn is_title_reviews_subpath(path: &str) -> bool {
     let Some(rest) = path.strip_prefix("/api/titles/") else {
         return false;
@@ -460,25 +453,6 @@ fn forward_http(
             .collect(),
         body: ResponseBody::Bytes(body),
     })
-}
-
-pub fn is_websocket_upgrade_request(req: &HttpRequest) -> bool {
-    if req.method != HttpMethod::Get {
-        return false;
-    }
-    let path = req.normalized_lower_path.as_str();
-    if path != "/socket.io" && !path.starts_with("/socket.io/") {
-        return false;
-    }
-    let has_ws_upgrade = req
-        .single_header("upgrade")
-        .is_some_and(|v| v.trim().eq_ignore_ascii_case("websocket"));
-    let has_conn_upgrade = req.headers.iter().any(|(k, v)| {
-        k == "connection"
-            && v.split(',')
-                .any(|tok| tok.trim().eq_ignore_ascii_case("upgrade"))
-    });
-    has_ws_upgrade && has_conn_upgrade
 }
 
 pub fn handle_websocket_upgrade(

@@ -9,11 +9,11 @@ use super::{has_sensitive_auth_headers, matches_domain};
 use crate::config::ServerConfig;
 use crate::http_types::{parse_request_target, HttpMethod, HttpRequest, ResponseBody};
 use crate::routes::{
-    admin_console, admin_production_changes, admin_workspace, catalog_cover, collab_hiring,
-    community, corporate_b2b, creator_intelligence, creator_marketplace, creator_studio_ext,
-    customer_support, education, fortune, integration_platform, membership_operations,
-    membership_wallet, messaging, oauth_unlink_webhooks, personal_cloud, production_collaboration,
-    space_booking, strangler_proxy, studio_ai, studio_ai_extended, studio_ecosystem,
+    admin_console, admin_production_changes, admin_workspace, auth_scope, catalog_cover,
+    collab_hiring, community, corporate_b2b, creator_intelligence, creator_marketplace,
+    creator_studio_ext, customer_support, education, fortune, integration_platform,
+    membership_operations, membership_wallet, messaging, oauth_unlink_webhooks, personal_cloud,
+    production_collaboration, space_booking, studio_ai, studio_ai_extended, studio_ecosystem,
     studio_project_graph, studio_project_graph_captures, studio_project_persistence,
     studio_realtime_ticket, studio_scenario_node, studio_team_trash, studio_uploads, CoreState,
 };
@@ -162,7 +162,7 @@ fn reference_linear_will_handle_natively(
             || studio_project_graph_captures::matches_path(path)
             || studio_project_persistence::matches_path(path)
             || creator_studio_ext::matches_path(path)
-            || strangler_proxy::is_org_sso(path);
+            || auth_scope::is_org_sso(path);
     }
     false
 }

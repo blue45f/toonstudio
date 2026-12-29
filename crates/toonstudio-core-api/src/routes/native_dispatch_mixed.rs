@@ -4,14 +4,14 @@
 use super::native_dispatch::{collapsed_lower_path, has_sensitive_auth_headers, matches_domain};
 use super::native_dispatch_table::{first_api_segment, second_api_segment};
 use super::{
-    admin_boards, admin_console, admin_production_changes, admin_workspace, business_inquiry,
-    catalog_cover, collab_hiring, community, community_participation, corporate_b2b,
-    creator_analytics, creator_intelligence, creator_marketplace, creator_studio_ext,
+    admin_boards, admin_console, admin_production_changes, admin_workspace, auth_scope,
+    business_inquiry, catalog_cover, collab_hiring, community, community_participation,
+    corporate_b2b, creator_analytics, creator_intelligence, creator_marketplace, creator_studio_ext,
     creator_support, customer_support, education, feedback, fortune, incidents,
     integration_platform, ip_governance, membership_operations, membership_wallet, messaging,
     oauth_unlink_webhooks, operation_policy, personal_cloud, production_collaboration, promotion,
-    space_access, space_booking, space_decoration, strangler_proxy, studio_ai, studio_ai_extended,
-    studio_bg3d_bundle, studio_ecosystem, studio_project_graph, studio_project_graph_captures,
+    space_access, space_booking, space_decoration, studio_ai, studio_ai_extended, studio_bg3d_bundle,
+    studio_ecosystem, studio_project_graph, studio_project_graph_captures,
     studio_project_persistence, studio_projects, studio_raster_asset, studio_realtime_ticket,
     studio_remote_reference_image, studio_scenario_node, studio_team_trash, studio_uploads,
     studio_work_asset, studio_writer_room_capture, traffic_og, CoreState,
@@ -493,12 +493,12 @@ pub(super) fn will_definitely_handle_natively_in_mixed_mode(
         }
         Some("production")
             if state.config.is_pg17_domain_enabled("organization-sso")
-                && strangler_proxy::is_org_sso(path) =>
+                && auth_scope::is_org_sso(path) =>
         {
             true
         }
         Some("production") if rust_db_auth => {
-            production_collaboration::matches_path(path) || strangler_proxy::is_org_sso(path)
+            production_collaboration::matches_path(path) || auth_scope::is_org_sso(path)
         }
         Some("production") if state.config.is_pg17_domain_enabled("operation-policy") => {
             operation_policy::matches_path(path)

@@ -8,6 +8,7 @@ pub mod auth;
 pub mod auth_extended;
 pub mod auth_extended_oauth;
 pub mod auth_extended_sso;
+pub(crate) mod auth_scope;
 pub mod business_inquiry;
 pub mod catalog;
 pub mod catalog_cover;
