@@ -187,7 +187,7 @@ jobs:
           if ! command -v zsh >/dev/null 2>&1; then
             pkgs+=(zsh)
           fi
-          if [[ "${{ matrix.shard }}" == "1" ]] && ! command -v pg_isready >/dev/null 2>&1; then
+          if ! command -v pg_isready >/dev/null 2>&1 || ! command -v psql >/dev/null 2>&1 || ! command -v pg_dump >/dev/null 2>&1 || ! command -v pg_restore >/dev/null 2>&1; then
             pkgs+=(postgresql-client)
           fi
           if (( ${#pkgs[@]} > 0 )); then
@@ -200,7 +200,6 @@ jobs:
           rustup toolchain install 1.97.0 --profile minimal --target wasm32-unknown-unknown
           rustup default 1.97.0
       - name: Bootstrap a fresh disposable database with the runtime role boundary
-        if: matrix.shard == 1
         env:
           MIGRATION_DATABASE_URL: ${{ env.TEST_DATABASE_URL }}
         run: |

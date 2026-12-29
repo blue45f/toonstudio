@@ -309,11 +309,7 @@ jobs:
         run: pnpm run lint:strict
       - name: Import and dependency hygiene
         run: pnpm run quality:imports
-      - name: Secret scan changed pull-request files
-        if: github.event_name == 'pull_request'
-        run: node scripts/secretlint-files.mjs --files-from="${{ steps.changed.outputs.file }}" --full-on-config
-      - name: Secret scan full repository
-        if: github.event_name != 'pull_request'
+      - name: Secret scan
         run: pnpm run quality:secrets
       - name: Studio manual root docs match the in-app source
         run: pnpm run verify:studio-manual-docs
@@ -1632,7 +1628,9 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          if pg_dump --version 2>/dev/null | grep -q ' 16\.'; then
+          if pg_dump --version 2>/dev/null | grep -q ' 16\.' \
+            && pg_restore --version 2>/dev/null | grep -q ' 16\.' \
+            && psql --version 2>/dev/null | grep -q ' 16\.'; then
             echo "needed=false" >> "$GITHUB_OUTPUT"
             echo "postgresql-client-16이 이미 설치되어 있어 APT 설치를 생략합니다."
           else
