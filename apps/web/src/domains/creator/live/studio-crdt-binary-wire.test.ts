@@ -1,5 +1,6 @@
-import * as jsBase64 from "js-base64";
 import { describe, expect, it, vi } from "vitest";
+
+import * as standardBase64 from "@/shared/lib/standard-base64";
 
 import {
   createStudioCrdtBinarySelectionRequest,
@@ -31,12 +32,12 @@ import {
   fragmentStudioCrdtBinarySyncEnvelope,
 } from "@/shared/lib/studio-crdt-binary-envelope";
 
-vi.mock("js-base64", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("js-base64")>();
+vi.mock("@/shared/lib/standard-base64", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/shared/lib/standard-base64")>();
   return {
     ...actual,
-    fromUint8Array: vi.fn(actual.fromUint8Array),
-    toUint8Array: vi.fn(actual.toUint8Array),
+    encodeStandardBase64: vi.fn(actual.encodeStandardBase64),
+    decodeStandardBase64: vi.fn(actual.decodeStandardBase64),
   };
 });
 
@@ -289,8 +290,8 @@ describe("studio CRDT binary client wire", () => {
       requiredReaderCapabilities: ["bg3d.six-pass"],
     };
 
-    const toBase64Mock = vi.mocked(jsBase64.fromUint8Array);
-    const fromBase64Mock = vi.mocked(jsBase64.toUint8Array);
+    const toBase64Mock = vi.mocked(standardBase64.encodeStandardBase64);
+    const fromBase64Mock = vi.mocked(standardBase64.decodeStandardBase64);
     toBase64Mock.mockClear();
     fromBase64Mock.mockClear();
 

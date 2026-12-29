@@ -13,6 +13,7 @@ import {
   type StudioFxLuminousBrushId,
   type StudioFxLuminousRibbonPassPlan,
 } from "./studio-fx-brush-luminous-geometry";
+import { resetFxLuminousPolygonSlab } from "./studio-fx-luminous-polygon-slab";
 import type {
   StudioFxPressurePathPlan,
   StudioFxPressurePathSegment,
@@ -83,7 +84,7 @@ export function createStudioIncrementalFxLuminousRibbonBuilder(): StudioIncremen
 
   const reset = (): void => {
     state.sectionCount = 0;
-    state.polygons.length = 0;
+    resetFxLuminousPolygonSlab(state.slab);
     state.openRunStart = 0;
     state.bodyJoinCount = 0;
     state.capped = false;
@@ -187,7 +188,7 @@ export function createStudioIncrementalFxLuminousRibbonBuilder(): StudioIncremen
           poisoned = true;
           return planStudioFxLuminousRibbonPass(input);
         }
-        appendFxLuminousRunPolygons(state, stableSections, false);
+        appendFxLuminousRunPolygons(state, stableSections);
         stableSections = state.sectionCount;
         stableOpenRunStart = state.openRunStart;
         stableBodyJoinCount = state.bodyJoinCount;
@@ -210,13 +211,13 @@ export function createStudioIncrementalFxLuminousRibbonBuilder(): StudioIncremen
         poisoned = true;
         return planStudioFxLuminousRibbonPass(input);
       }
-      appendFxLuminousRunPolygons(state, stableSections, false);
+      appendFxLuminousRunPolygons(state, stableSections);
       return sealFxLuminousRibbonPassPlan(
         input.brushId,
         input.pressurePath,
         config,
         state,
-        state.polygons,
+        false,
       );
     },
     stablePolygonCount() {

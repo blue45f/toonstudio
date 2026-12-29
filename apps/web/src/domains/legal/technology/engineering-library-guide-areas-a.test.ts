@@ -66,7 +66,6 @@ describe("라이브러리 해설 영역 1~4 · 숫자·상태 주장", () => {
       ["canvaskit-wasm", "brush-engines"],
       ["perfect-freehand", "brush-engines"],
       ["@react-three/fiber", "vrm-3d-characters"],
-      ["closed-chain-ik", "vrm-3d-characters"],
     ];
     for (const [name, areaId] of pins) {
       const spec = declared[name];

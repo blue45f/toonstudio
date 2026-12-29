@@ -9,6 +9,7 @@ import {
 import { readStudioBg3dSelectionBounds } from "./studio-bg3d-camera-selection";
 import { fitStudioBg3dCameraToBounds, type FitStudioBg3dCameraToBoundsInput } from "./studio-bg3d-camera-framing";
 import { stagePortraitVisibility } from "./studio-bg3d-portrait-visibility";
+import { measureHeldPortrait } from "./studio-bg3d-held-portrait";
 import { createDialogueVisibilityCheck } from "./studio-bg3d-dialogue-visibility";
 import {
   computeStageCameraMatrixTransform,
@@ -27,7 +28,7 @@ export { resolveStageCameraSubjects, resolveStageCast } from "./studio-stage-dia
 
 export type StageCameraHost = Pick<StudioUnifiedStageHostLike,
   | "modelLibrary" | "readyCloneIds" | "failedCloneIds" | "attachmentByStorageModelIdRef"
-  | "customModels" | "sharedCharacters" | "sharedCharacterStatuses" | "genericModelClassifications"
+  | "customModels" | "sharedCharacters" | "sharedCharacterStatuses" | "genericModelClassifications" | "effectivelyVisibleLayerIds"
   | "effectiveSelectedSharedCharacterElementId" | "effectiveSelectedSharedCharacter" | "selectedIds"
   | "selectedCustomModel" | "selectedPrimitive" | "captureRef" | "primitiveObjectsRef"
   | "viewportApiRef" | "sceneBaseDocument" | "updateCameraLens"
@@ -283,8 +284,9 @@ export function resolveStageCameraShot(
     const view = framing?.view;
     if (!view) return null;
     const bounds = composition === "hands" ? faceAndHandsBounds(subject) : portraitBounds(subject, composition);
+    const held = composition === "hands" && bounds ? measureHeldPortrait(h, actor, subject, bounds) : undefined;
     const padding = !bounds || composition === "figure" ? 1.12 : 1.055;
-    const frame = (camera: StudioBg3dCameraSettings) => fitAboveFloor(fit, camera, subject, bounds ?? subject.bounds, padding);
+    const frame = (camera: StudioBg3dCameraSettings) => fitAboveFloor(fit, camera, subject, held?.bounds ?? bounds ?? subject.bounds, padding);
     const fitted = frame(view);
     if (!fitted) return null;
     const visible = stagePortraitVisibility(h, actor, subject, fitted, degrees => {
@@ -295,7 +297,7 @@ export function resolveStageCameraShot(
         tx + dx * Math.cos(angle) + dz * Math.sin(angle), fitted.position[1],
         tz + dz * Math.cos(angle) - dx * Math.sin(angle),
       ] });
-    }, composition);
+    }, composition, held);
     return { camera: visible.camera, usedFullBodyFallback: !bounds, portraitVisibility: visible.status };
   }
 

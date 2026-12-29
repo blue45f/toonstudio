@@ -10,7 +10,7 @@ import type { StudioCrdtServiceOptions, StudioCrdtSyncResult, StudioCrdtBinarySy
 import { randomUUID } from "node:crypto";
 import { assertStudioLegacyPigmentArchiveCrdtAdmission } from "./studio-legacy-pigment-archive-crdt-admission";
 import { Inject, Injectable, Logger, OnModuleDestroy, Optional } from "@nestjs/common";
-import { fromUint8Array, toUint8Array } from "js-base64";
+import { decodeBase64, encodeBase64, isCanonicalBase64 } from "./studio-base64";
 import * as Y from "yjs";
 import { admitStudioScopedCrdtProbe, type StudioScopedCrdtProbeAdmission } from "./studio-scoped-crdt-write";
 import { StudioScopedWriteDeniedError, type StudioScopedWriteEffectAdmission } from "./studio-scoped-write-effects";
@@ -109,7 +109,6 @@ const DEFAULT_MAX_PENDING_OPERATIONS_TOTAL = 512;
 const DEFAULT_CLUSTER_LOAD_HEARTBEAT_MS = 350;
 const DEFAULT_CLUSTER_LOAD_STALE_AFTER_MS = 1_500;
 const DEFAULT_MAX_CLUSTER_PENDING_OPERATIONS_TOTAL = 2_048;
-const BASE64_PATTERN = /^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/u;
 const STUDIO_CRDT_LAYER_GROUP_ROOT_PREFIX = "layer-group:";
 
 function studioCrdtLayerGroupRootName(pageId: string, layerId: string): string {
@@ -174,20 +173,20 @@ export function decodeStudioCrdtBase64(
     value.length === 0 ||
     value.length > maximumEncodedLength ||
     value.length % 4 !== 0 ||
-    !BASE64_PATTERN.test(value)
+    !isCanonicalBase64(value)
   ) {
     throw new StudioCrdtInvalidPayloadError(`${label} is not canonical base64`);
   }
   let decoded: Uint8Array;
   try {
-    decoded = toUint8Array(value);
+    decoded = decodeBase64(value);
   } catch {
     throw new StudioCrdtInvalidPayloadError(`${label} is not valid base64`);
   }
   if (
     decoded.byteLength === 0 ||
     decoded.byteLength > maximumDecodedBytes ||
-    fromUint8Array(decoded) !== value
+    encodeBase64(decoded) !== value
   ) {
     throw new StudioCrdtInvalidPayloadError(`${label} exceeds its decoded byte budget`);
   }
@@ -197,7 +196,7 @@ export function decodeStudioCrdtBase64(
 export function chunkStudioCrdtSyncDiff(diff: Uint8Array): string[] {
   const chunks: string[] = [];
   for (let offset = 0; offset < diff.byteLength; offset += STUDIO_CRDT_SYNC_CHUNK_MAX_BYTES) {
-    chunks.push(fromUint8Array(diff.subarray(offset, offset + STUDIO_CRDT_SYNC_CHUNK_MAX_BYTES)));
+    chunks.push(encodeBase64(diff.subarray(offset, offset + STUDIO_CRDT_SYNC_CHUNK_MAX_BYTES)));
   }
   return chunks;
 }
@@ -206,7 +205,7 @@ export function encodeStudioCrdtServerStateVector(
   doc: Y.Doc,
   maximumDecodedBytes = STUDIO_CRDT_STATE_VECTOR_MAX_BYTES
 ): string {
-  return fromUint8Array(
+  return encodeBase64(
     encodeStudioCrdtServerStateVectorBytes(doc, maximumDecodedBytes)
   );
 }
@@ -426,7 +425,7 @@ export class StudioCrdtService implements OnModuleDestroy {
       chunks,
       chunkCount: chunks.length,
       totalBytes: sync.totalBytes,
-      serverStateVector: fromUint8Array(sync.serverStateVector),
+      serverStateVector: encodeBase64(sync.serverStateVector),
       serverSequence: sync.serverSequence,
       ...(sync.requiredReaderCapabilities ? { requiredReaderCapabilities: sync.requiredReaderCapabilities } : {}),
     };
@@ -486,8 +485,8 @@ export class StudioCrdtService implements OnModuleDestroy {
     });
     return {
       ...applied,
-      update: fromUint8Array(applied.update),
-      serverStateVector: fromUint8Array(applied.serverStateVector),
+      update: encodeBase64(applied.update),
+      serverStateVector: encodeBase64(applied.serverStateVector),
     };
   }
 

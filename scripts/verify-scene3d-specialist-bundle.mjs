@@ -49,7 +49,7 @@ export function verifyScene3dSpecialistBundle(manifest, files) {
     .filter(([key, value]) => !key.startsWith("_worker_assets/") || value.isWorker !== true)
     .flatMap(([, value]) => references(value)));
   const mainThreadKernels = Object.entries(manifest).filter(([key, value]) =>
-    /(?:specialist-(?:runtime|assets|geometry|csg|navigation|ik)\.ts|recast-navigation|three-bvh-csg|closed-chain-ik)/u.test(key)
+    /(?:specialist-(?:runtime|assets|geometry|csg|navigation|ik)\.ts|recast-navigation|three-bvh-csg)/u.test(key)
     && (!workerAssets.has(key) || mainReferences.has(key) || mainReferences.has(value.file))
   ).map(([key]) => key);
   if (mainThreadKernels.length) throw new Error("Processing kernels escaped the Worker graph: " + mainThreadKernels.join(", "));

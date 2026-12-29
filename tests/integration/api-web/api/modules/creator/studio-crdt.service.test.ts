@@ -1,9 +1,8 @@
 import { canonicalStudioRasterJson } from "@toonstudio/contracts/studio-crdt-raster-json";
-import { fromUint8Array, toUint8Array } from "js-base64";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import * as Y from "yjs";
 
-
+import { encodeBase64 as fromUint8Array, decodeBase64 as toUint8Array } from "../../../../../../apps/api/src/modules/creator/studio-base64";
 import { StudioCrdtRasterCheckpointCoordinator } from "../../../../../../apps/api/src/modules/creator/studio-crdt-raster-checkpoint.coordinator";
 import {
   STUDIO_CRDT_SHARED_3D_STAGE_RECORD_ROOT_PREFIX,
@@ -171,8 +170,8 @@ function createDrawingAssistDocument() {
           outsidePolicy: "clamp",
         },
       ],
-      activeSnapRulerId: "curve-a",
-      selectedRulerId: "fisheye-a",
+      activeSnapRulerId: "curve-a" as string | null,
+      selectedRulerId: "fisheye-a" as string | null,
     },
   };
 }
@@ -878,9 +877,11 @@ describe("StudioCrdtService", () => {
       ["collapsed curve control polygon", (value) => {
         const curve = value.advanced.rulers[0]!;
         if (curve.type !== "curve") throw new Error("curve fixture missing");
-        curve.p1 = { ...curve.p0 };
-        curve.p2 = { ...curve.p0 };
-        curve.p3 = { ...curve.p0 };
+        const p0 = curve.p0;
+        if (!p0) throw new Error("curve p0 missing");
+        curve.p1 = { x: p0.x, y: p0.y };
+        curve.p2 = { x: p0.x, y: p0.y };
+        curve.p3 = { x: p0.x, y: p0.y };
       }],
       ["non-canonical fisheye rotation", (value) => {
         const fisheye = value.advanced.rulers[1]!;

@@ -34,8 +34,57 @@ export interface StudioDrawingPointerCaptureTarget extends StudioPointerCaptureT
   removeEventListener?: StudioDrawingPointerEventTarget["removeEventListener"];
 }
 
+export interface StudioDrawingPointerLayerLike {
+  listening(): boolean;
+  listening(value: boolean): unknown;
+  getHitCanvas?: () => { readonly width: number; readonly height: number } | null | undefined;
+  batchDraw?: () => unknown;
+}
+
 export interface StudioDrawingPointerStageLike {
   readonly content?: StudioDrawingPointerCaptureTarget | null;
+  getLayers?: () => readonly StudioDrawingPointerLayerLike[];
+}
+
+/** 활성 획 동안 Konva 레이어 hit-testing(getImageData 1x1)을 중단하고 해제 시 원상 복구한다. */
+function suspendStageLayerHitTesting(
+  stage: StudioDrawingPointerStageLike | null | undefined,
+): () => void {
+  const previous: Array<{ readonly layer: StudioDrawingPointerLayerLike; readonly listening: boolean }> = [];
+  let restored = false;
+  const restore = (): void => {
+    if (restored) return;
+    restored = true;
+    for (let i = previous.length - 1; i >= 0; i -= 1) {
+      const entry = previous[i]!;
+      try {
+        entry.layer.listening(entry.listening);
+        const hitCanvas = entry.layer.getHitCanvas?.();
+        if (hitCanvas && (hitCanvas.width === 0 || hitCanvas.height === 0)) {
+          entry.layer.batchDraw?.();
+        }
+      } catch {
+        // 언마운트된 레이어는 나머지 레이어 복원을 막지 않는다.
+      }
+    }
+  };
+  try {
+    if (typeof stage?.getLayers !== "function") return () => undefined;
+    const layers = stage.getLayers();
+    for (let i = 0; i < layers.length; i += 1) {
+      const layer = layers[i];
+      if (!layer || typeof layer.listening !== "function") continue;
+      const wasListening = layer.listening();
+      if (wasListening) {
+        layer.listening(false);
+        previous.push({ layer, listening: true });
+      }
+    }
+  } catch {
+    restore();
+    return () => undefined;
+  }
+  return restore;
 }
 
 export type StudioDrawingPointerFinishReason =
@@ -255,10 +304,18 @@ export class StudioDrawingPointerTransportController {
     this.session = input.session;
     this.captureTarget = captureTarget;
     const captured = tryCaptureStudioStrokePointer(captureTarget, input.session.pointerId);
+    let restoreHitTesting: (() => void) | null = null;
     try {
-      this.safetyCleanup = this.installSafetyListeners(input.session, captureTarget);
+      restoreHitTesting = suspendStageLayerHitTesting(input.stage);
+      const listenerCleanup = this.installSafetyListeners(input.session, captureTarget);
+      this.safetyCleanup = () => {
+        restoreHitTesting?.();
+        restoreHitTesting = null;
+        listenerCleanup();
+      };
       return { captured, started: true };
     } catch {
+      restoreHitTesting?.();
       // No partially armed session may survive an unusual host/WebView listener failure.
       this.release();
       return { captured: false, started: false };

@@ -1,3 +1,4 @@
+import type { StudioOilRibbonCarrierPlan } from "../brush/studio-oil-ribbon-carrier-types";
 import { StudioLiveOilUnderlayPainter } from "./studio-live-oil-underlay-paint";
 import { StudioMaterialBrushPlanner, renderStudioMaterialBrushMarks } from "../brush/studio-material-brush-runtime";
 /**
@@ -58,6 +59,7 @@ import {
   fxBrushSeedFromKey,
   isStudioFxPressureBrushId,
   planOilBrushDabs,
+  type FxOilDab,
   type StudioIncrementalFxPressurePathBuilder,
 } from "../workspace/fx-brush";
 import {
@@ -243,6 +245,12 @@ export class StudioLiveRetainedMediaOverlayRenderer {
   private active: ActiveRetainedStroke | null = null;
   private settled: DrawEl[] = [];
   private readonly settledPencilPrograms = new Map<string, readonly StudioLivePencilPaintCommand[]>();
+  private readonly settledOilPlans = new Map<string, {
+    readonly element: DrawEl; readonly dabs: readonly FxOilDab[]; readonly carrier: StudioOilRibbonCarrierPlan;
+    readonly radiusPx: number; readonly paddingRadiusPx: number;
+  }>();
+  private highlighterCoverageCanvas: HTMLCanvasElement | null = null;
+  private highlighterCoverageContext: CanvasRenderingContext2D | null = null;
   private settledHasPixels = false;
   private readonly hiddenSettledStrokeIds = new Set<string>();
   /** Exact full-surface pixels retained across the single pending-stroke Undo/Redo branch. */
@@ -286,7 +294,10 @@ export class StudioLiveRetainedMediaOverlayRenderer {
   } | null): void {
     this.clearCapRepaintWake();
     this.oilUnderlay.reset();
-    releaseStudioLiveOverlayCanvas(this.active?.highlighterCoverageCanvas ?? null);
+    this.settledOilPlans.clear();
+    releaseStudioLiveOverlayCanvas(this.highlighterCoverageCanvas);
+    this.highlighterCoverageCanvas = null;
+    this.highlighterCoverageContext = null;
     if (this.active) {
       this.active.highlighterCoverageCanvas = null;
       this.active.highlighterCoverageContext = null;
@@ -443,21 +454,7 @@ export class StudioLiveRetainedMediaOverlayRenderer {
         && this.active.paintedSourceSegments === 0)
       || (this.active.kind === "eraser" && (this.surface?.documentScale ?? 1) < 1)) {
       clearStudioLiveOverlayCanvas(this.activeContext, this.activeCanvas);
-      const fullActive: ActiveRetainedStroke = {
-        id: element.id,
-        kind: this.active.kind,
-        element,
-        paintedDabs: 0,
-        paintedOilPasses: 0,
-        paintedOilCoordCount: 0,
-        paintedOilPressures: null,
-        lastOilRepaintAt: 0,
-        lastOilRepaintMs: 0,
-        paintedPencilMarks: 0,
-        paintedSourceSegments: 0,
-        oilPlanner: null,
-        oilCarrierPlanner: null,
-      };
+      const fullActive = StudioLiveRetainedMediaOverlayRenderer.createActiveStroke(element.id, this.active.kind, element);
       if (!this.paintSuffix(fullActive, element, this.activeContext, true)) {
         return this.failActive("surface-unavailable");
       }
@@ -495,6 +492,7 @@ export class StudioLiveRetainedMediaOverlayRenderer {
     for (const stroke of releasedStrokes) {
       if (!this.settled.some((remaining) => remaining.id === stroke.id)) {
         this.settledPencilPrograms.delete(stroke.id);
+        this.settledOilPlans.delete(stroke.id);
         this.hiddenSettledStrokeIds.delete(stroke.id);
       }
     }
@@ -560,6 +558,7 @@ export class StudioLiveRetainedMediaOverlayRenderer {
     this.settled = this.settled.filter((stroke) => !discarded.has(stroke.id));
     for (const id of discarded) {
       this.settledPencilPrograms.delete(id);
+      this.settledOilPlans.delete(id);
       this.hiddenSettledStrokeIds.delete(id);
     }
     this.replaySettledOnly();
@@ -571,7 +570,11 @@ export class StudioLiveRetainedMediaOverlayRenderer {
     this.lastFailureReason = null;
     this.settled = [];
     this.settledPencilPrograms.clear();
+    this.settledOilPlans.clear();
     this.hiddenSettledStrokeIds.clear();
+    releaseStudioLiveOverlayCanvas(this.highlighterCoverageCanvas);
+    this.highlighterCoverageCanvas = null;
+    this.highlighterCoverageContext = null;
     this.clearActiveRect();
     this.clearSettledRect();
   }
@@ -622,19 +625,35 @@ export class StudioLiveRetainedMediaOverlayRenderer {
     if (!context) return false;
     try {
       const now = this.now();
-      const cooldownRemaining = active.lastOilRepaintAt
-        + active.lastOilRepaintMs * (OIL_REPAINT_DUTY_DIVISOR - 1)
-        - now;
-      if (target === this.activeContext && !finalizeOil && cooldownRemaining > 0) {
+      const isActiveTarget = target === this.activeContext;
+      if (isActiveTarget) {
+        const cooldownRemaining = active.lastOilRepaintAt
+          + active.lastOilRepaintMs * (OIL_REPAINT_DUTY_DIVISOR - 1) - now;
+        if (!finalizeOil && cooldownRemaining > 0) {
+          this.clearCapRepaintWake();
+          this.capRepaintWake = this.scheduleWake(() => {
+            this.capRepaintWake = null;
+            if (this.active === active) this.paintOilSuffix(active, active.element, target);
+          }, cooldownRemaining);
+          return true;
+        }
         this.clearCapRepaintWake();
-        this.capRepaintWake = this.scheduleWake(() => {
-          this.capRepaintWake = null;
-          if (this.active === active) this.paintOilSuffix(active, active.element, target);
-        }, cooldownRemaining);
+      }
+      const cachedSettled = !isActiveTarget ? this.settledOilPlans.get(element.id) : undefined;
+      if (cachedSettled && cachedSettled.element === element) {
+        const paintInput = {
+          carrier: cachedSettled.carrier, stroke: element.stroke, opacity: element.opacity ?? 1,
+          points: cachedSettled.dabs, radiusPx: cachedSettled.radiusPx, paddingRadiusPx: cachedSettled.paddingRadiusPx,
+        };
+        try {
+          if (!this.surface || !this.oilUnderlay.paint(context, paintInput, element.id, this.surface, this.settledCanvas, false)) {
+            paintStudioOilRibbonCarrier(context as unknown as StudioOilRibbonPaintContext, { ...paintInput, skipDestinationReadback: true });
+          }
+        } catch { return false; }
+        active.paintedDabs = cachedSettled.dabs.length;
+        if (target === this.settledContext) this.settledHasPixels = true;
         return true;
       }
-      this.clearCapRepaintWake();
-
       const oilCursor = active.oilSourceCursor ??= createStudioRetainedPointStreamCursor();
       const prefixKept = advanceStudioRetainedFinitePoints(oilCursor, element.points, true);
       const flatPoints = oilCursor.finitePoints;
@@ -642,13 +661,9 @@ export class StudioLiveRetainedMediaOverlayRenderer {
       const unchanged = active.paintedOilPasses > 0 && prefixKept
         && flatPoints.length === active.paintedOilCoordCount
         && sameStudioNumberSeries(element.pressures, active.paintedOilPressures);
-      if (target === this.activeContext && unchanged) return true;
-
+      if (isActiveTarget && unchanged) return true;
       const brush = element.brush ?? "oil";
-      const runtimeEnginePrograms = resolveStudioBrushRuntimeProgramSet(
-        brush,
-        element.brushEnginePrograms,
-      );
+      const runtimeEnginePrograms = resolveStudioBrushRuntimeProgramSet(brush, element.brushEnginePrograms);
       const planInput = {
         points: resolveStudioFreehandRenderPath(flatPoints, {
           sampleSpacing: element.sampleSpacing,
@@ -660,38 +675,26 @@ export class StudioLiveRetainedMediaOverlayRenderer {
         maxDabs: FX_OIL_DAB_CAP,
         ...studioOilFamilyPlanFields(brush),
       };
-      const dabs = active.oilPlanner
-        ? active.oilPlanner.plan(planInput)
-        : planOilBrushDabs(planInput);
+      const dabs = active.oilPlanner ? active.oilPlanner.plan(planInput) : planOilBrushDabs(planInput);
       if (dabs.length === 0) return true;
       const radiusPx = oilRadiusMean(dabs);
-      // Rebuilding pending oil strokes must use the same stable bristle geometry as their
-      // flattened previews and the canonical document. Reattach/replay is not a new stroke.
       const programs = resolveStudioOilRetainedPrograms(studioOilRibbonProgramsForBrush(
-        brush,
-        fxBrushSeedFromKey(element.id),
-        runtimeEnginePrograms?.oil,
+        brush, fxBrushSeedFromKey(element.id), runtimeEnginePrograms?.oil,
       ));
-      if (target === this.activeContext) {
-        clearStudioLiveOverlayCanvas(this.activeContext, this.activeCanvas);
-      }
-      const carrier = active.oilCarrierPlanner
-        ? active.oilCarrierPlanner.plan(dabs, programs)
-        : planStudioOilRibbonCarrier(dabs, programs);
-      const paintInput = {
-        carrier, stroke: element.stroke, opacity: element.opacity ?? 1,
-        points: dabs, radiusPx,
-        paddingRadiusPx: oilMaxPaddingRadius(dabs, radiusPx),
-      };
+      if (isActiveTarget) clearStudioLiveOverlayCanvas(this.activeContext, this.activeCanvas);
+      const carrier = active.oilCarrierPlanner ? active.oilCarrierPlanner.plan(dabs, programs) : planStudioOilRibbonCarrier(dabs, programs);
+      const paddingRadiusPx = oilMaxPaddingRadius(dabs, radiusPx);
+      const paintInput = { carrier, stroke: element.stroke, opacity: element.opacity ?? 1, points: dabs, radiusPx, paddingRadiusPx };
+      if (!isActiveTarget) this.settledOilPlans.set(element.id, { element, dabs, carrier, radiusPx, paddingRadiusPx });
       try {
         if (!this.surface || !this.oilUnderlay.paint(context, paintInput, element.id,
-          this.surface, this.settledCanvas, target === this.activeContext)) {
+          this.surface, this.settledCanvas, isActiveTarget)) {
           paintStudioOilRibbonCarrier(context as unknown as StudioOilRibbonPaintContext,
             { ...paintInput, skipDestinationReadback: true });
         }
       } catch { return false; }
       active.paintedDabs = dabs.length;
-      if (target === this.activeContext) {
+      if (isActiveTarget) {
         active.paintedOilPasses += 1;
         active.paintedOilCoordCount = flatPoints.length;
         active.paintedOilPressures = syncCopiedNumberSeries(element.pressures, active.paintedOilPressures);
@@ -1028,14 +1031,19 @@ export class StudioLiveRetainedMediaOverlayRenderer {
         && this.activeCanvas instanceof HTMLCanvasElement;
       if (canUseCoverage && this.surface && this.activeCanvas) {
         const { width: cw, height: ch } = this.activeCanvas;
-        let covCanvas = active.highlighterCoverageCanvas;
-        let covCtx = active.highlighterCoverageContext;
+        let covCanvas = this.highlighterCoverageCanvas;
+        let covCtx = this.highlighterCoverageContext;
         if (!covCanvas || !covCtx || covCanvas.width !== cw || covCanvas.height !== ch) {
-          releaseStudioLiveOverlayCanvas(covCanvas ?? null);
+          releaseStudioLiveOverlayCanvas(covCanvas);
           covCanvas = document.createElement("canvas");
           covCanvas.width = cw;
           covCanvas.height = ch;
           covCtx = acquireStudioLowLatencyCanvas2dContext(covCanvas);
+          this.highlighterCoverageCanvas = covCanvas;
+          this.highlighterCoverageContext = covCtx;
+        }
+        if (active.highlighterCoverageCanvas !== covCanvas) {
+          clearStudioLiveOverlayCanvas(covCtx, covCanvas);
           active.highlighterCoverageCanvas = covCanvas;
           active.highlighterCoverageContext = covCtx;
           active.highlighterPaintedRunRefs = new WeakSet();
@@ -1261,6 +1269,15 @@ export class StudioLiveRetainedMediaOverlayRenderer {
     }
   }
 
+  private static createActiveStroke(id: string, kind: StudioLiveRetainedMediaKind, element: DrawEl): ActiveRetainedStroke {
+    return {
+      id, kind, element,
+      paintedDabs: 0, paintedOilPasses: 0, paintedOilCoordCount: 0, paintedOilPressures: null,
+      lastOilRepaintAt: 0, lastOilRepaintMs: 0, paintedPencilMarks: 0, paintedSourceSegments: 0,
+      oilPlanner: null, oilCarrierPlanner: null,
+    };
+  }
+
   private replaySettledOnly(): void {
     clearStudioLiveOverlayCanvas(this.settledContext, this.settledCanvas);
     this.settledHasPixels = false;
@@ -1275,21 +1292,7 @@ export class StudioLiveRetainedMediaOverlayRenderer {
         this.settledHasPixels = pencilProgram.length > 0 || this.settledHasPixels;
         continue;
       }
-      this.paintSuffix({
-        id: stroke.id,
-        kind,
-        element: stroke,
-        paintedDabs: 0,
-        paintedOilPasses: 0,
-        paintedOilCoordCount: 0,
-        paintedOilPressures: null,
-        lastOilRepaintAt: 0,
-        lastOilRepaintMs: 0,
-        paintedPencilMarks: 0,
-        paintedSourceSegments: 0,
-        oilPlanner: null,
-        oilCarrierPlanner: null,
-      }, stroke, this.settledContext, true);
+      this.paintSuffix(StudioLiveRetainedMediaOverlayRenderer.createActiveStroke(stroke.id, kind, stroke), stroke, this.settledContext, true);
     }
   }
 
@@ -1304,28 +1307,23 @@ export class StudioLiveRetainedMediaOverlayRenderer {
       return;
     }
     const replayActive: ActiveRetainedStroke = {
-      ...this.active,
-      materialPlanner: undefined,
-      paintedDabs: 0,
-      paintedOilPasses: 0,
-      paintedOilCoordCount: 0,
-      paintedOilPressures: null,
-      lastOilRepaintAt: 0,
-      lastOilRepaintMs: 0,
-      paintedPencilMarks: 0,
-      paintedSourceSegments: 0,
+      ...this.active, materialPlanner: undefined,
+      highlighterCoverageCanvas: null, highlighterCoverageContext: null,
+      highlighterPaintedRunRefs: undefined, highlighterDocBounds: null, highlighterLastAlpha: -1,
+      paintedDabs: 0, paintedOilPasses: 0, paintedOilCoordCount: 0, paintedOilPressures: null,
+      lastOilRepaintAt: 0, lastOilRepaintMs: 0, paintedPencilMarks: 0, paintedSourceSegments: 0,
     };
-    // Material planners consume their emitted prefix. A cleared canvas needs a new planner;
-    // retain that rebuilt planner below so the next input emits only its new suffix.
-
     this.paintSuffix(replayActive, this.active.element, this.activeContext);
     this.active.materialPlanner = replayActive.materialPlanner;
+    this.active.highlighterCoverageCanvas = replayActive.highlighterCoverageCanvas;
+    this.active.highlighterCoverageContext = replayActive.highlighterCoverageContext;
+    this.active.highlighterPaintedRunRefs = replayActive.highlighterPaintedRunRefs;
+    this.active.highlighterDocBounds = replayActive.highlighterDocBounds;
+    this.active.highlighterLastAlpha = replayActive.highlighterLastAlpha;
     this.active.paintedDabs = replayActive.paintedDabs;
     this.active.paintedOilPasses = replayActive.paintedOilPasses;
     this.active.paintedOilCoordCount = replayActive.paintedOilCoordCount;
     this.active.paintedOilPressures = replayActive.paintedOilPressures;
-    // The replay just performed a full capped repaint; its cost is what the next append must
-    // budget against, or a resize mid-stroke hands out a free rebuild.
     this.active.lastOilRepaintAt = replayActive.lastOilRepaintAt;
     this.active.lastOilRepaintMs = replayActive.lastOilRepaintMs;
     this.active.paintedPencilMarks = replayActive.paintedPencilMarks;
@@ -1410,7 +1408,9 @@ export class StudioLiveRetainedMediaOverlayRenderer {
   private resetActiveState(): void {
     this.oilUnderlay.reset();
     this.clearCapRepaintWake();
-    releaseStudioLiveOverlayCanvas(this.active?.highlighterCoverageCanvas ?? null);
+    if (this.active?.highlighterCoverageCanvas) {
+      clearStudioLiveOverlayCanvas(this.active.highlighterCoverageContext ?? null, this.active.highlighterCoverageCanvas);
+    }
     this.active = null;
     this.activePaintedOntoSettled = false;
   }

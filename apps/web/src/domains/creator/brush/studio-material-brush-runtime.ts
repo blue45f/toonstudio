@@ -255,15 +255,26 @@ export function studioMaterialBrushBounds(element: StudioMaterialBrushElement): 
   return result;
 }
 
-export const STUDIO_MATERIAL_BRUSH_CACHE_MARK_BUDGET = 32_768;
-const CACHE_STROKE_MARKS = 16384;
+export const STUDIO_MATERIAL_BRUSH_CACHE_MARK_BUDGET = 262_144;
+export const STUDIO_MATERIAL_BRUSH_CACHE_BYTE_BUDGET = 32 * 1024 * 1024;
+const ESTIMATED_BYTES_PER_MARK = 128;
+const CACHE_STROKE_MARKS = 32_768;
 const CACHE_STROKE_SAMPLES = 2048;
 type SampleSnapshot = Pick<StudioMaterialBrushElement, "points" | "pressures" | "tiltXs" | "tiltYs" | "twists">;
 interface MaterialCacheEntry {
   readonly key: string;
   readonly samples: SampleSnapshot;
   readonly marks: readonly StudioMaterialBrushMark[];
+  readonly estimatedBytes: number;
   readonly bounds?: { readonly x: number; readonly y: number; readonly width: number; readonly height: number } | null;
+}
+function estimateEntryBytes(marksCount: number, samples: SampleSnapshot): number {
+  const sampleCount = samples.points.length
+    + (samples.pressures?.length ?? 0)
+    + (samples.tiltXs?.length ?? 0)
+    + (samples.tiltYs?.length ?? 0)
+    + (samples.twists?.length ?? 0);
+  return marksCount * ESTIMATED_BYTES_PER_MARK + sampleCount * 8;
 }
 function arrayMatches(left: readonly number[] | undefined, right: readonly number[] | undefined): boolean {
   if (left === undefined || right === undefined) return left === right;
@@ -278,9 +289,14 @@ const sampleSnapshotMatches = (s: SampleSnapshot, e: StudioMaterialBrushElement)
 export class StudioMaterialBrushRenderCache {
   private entries = new Map<readonly number[], MaterialCacheEntry>();
   private retainedMarks = 0;
+  private retainedBytes = 0;
 
   statistics(): { readonly entries: number; readonly retainedMarks: number } {
     return { entries: this.entries.size, retainedMarks: this.retainedMarks };
+  }
+
+  retainedByteCount(): number {
+    return this.retainedBytes;
   }
 
   peekBounds(
@@ -307,7 +323,11 @@ export class StudioMaterialBrushRenderCache {
       visitMarkChunks(cached.marks, (batch) => renderStudioMaterialBrushMarks(context, batch, element.symmetry), statistics);
       return { ...statistics, cacheHit: true };
     }
-    if (cached) { this.entries.delete(element.points); this.retainedMarks -= cached.marks.length; }
+    if (cached) {
+      this.entries.delete(element.points);
+      this.retainedMarks -= cached.marks.length;
+      this.retainedBytes -= cached.estimatedBytes;
+    }
     let candidate: StudioMaterialBrushMark[] | null = element.points.length <= CACHE_STROKE_SAMPLES * 2 ? [] : null;
     const statistics = visitStudioMaterialBrushBatches(element, (marks) => {
       renderStudioMaterialBrushMarks(context, marks, element.symmetry);
@@ -315,18 +335,26 @@ export class StudioMaterialBrushRenderCache {
       else candidate = null;
     });
     if (candidate) {
-      while (this.entries.size >= 32 || this.retainedMarks + candidate.length > STUDIO_MATERIAL_BRUSH_CACHE_MARK_BUDGET) {
-        const oldest = this.entries.keys().next().value;
-        if (oldest === undefined) break;
-        this.retainedMarks -= this.entries.get(oldest)!.marks.length;
-        this.entries.delete(oldest);
-      }
       const samples: SampleSnapshot = {
         points: [...element.points], pressures: element.pressures?.slice(),
         tiltXs: element.tiltXs?.slice(), tiltYs: element.tiltYs?.slice(), twists: element.twists?.slice(),
       };
-      this.entries.set(element.points, { key, samples, marks: candidate });
+      const estimatedBytes = estimateEntryBytes(candidate.length, samples);
+      while (
+        this.entries.size >= 32
+        || this.retainedMarks + candidate.length > STUDIO_MATERIAL_BRUSH_CACHE_MARK_BUDGET
+        || this.retainedBytes + estimatedBytes > STUDIO_MATERIAL_BRUSH_CACHE_BYTE_BUDGET
+      ) {
+        const oldest = this.entries.keys().next().value;
+        if (oldest === undefined) break;
+        const victim = this.entries.get(oldest)!;
+        this.retainedMarks -= victim.marks.length;
+        this.retainedBytes -= victim.estimatedBytes;
+        this.entries.delete(oldest);
+      }
+      this.entries.set(element.points, { key, samples, marks: candidate, estimatedBytes });
       this.retainedMarks += candidate.length;
+      this.retainedBytes += estimatedBytes;
     }
     return { ...statistics, cacheHit: false };
   }

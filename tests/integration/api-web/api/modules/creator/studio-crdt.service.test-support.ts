@@ -1,7 +1,7 @@
-import { toUint8Array } from "js-base64";
 import { expect } from "vitest";
 import * as Y from "yjs";
 
+import { decodeBase64 as toUint8Array } from "../../../../../../apps/api/src/modules/creator/studio-base64";
 import { studioCrdtPayloadHash } from "../../../../../../apps/api/src/modules/creator/studio-crdt.repository";
 import {
   StudioCrdtService,

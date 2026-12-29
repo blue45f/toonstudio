@@ -2,12 +2,14 @@ import { BackSide, Box3, DoubleSide, Ray, Triangle, Vector3, type Object3D } fro
 import type { StudioBg3dWorldBounds } from "./studio-bg3d-camera-application";
 import type { StageCameraHost } from "./studio-bg3d-camera-composition";
 import { resolveStudioBg3dCameraNearClip } from "./studio-bg3d-camera-orientation";
+import { heldPortraitViews, type HeldPortrait } from "./studio-bg3d-held-portrait";
 import {
   stageVisibilityObstacles, STAGE_VISIBILITY_TRIANGLE_BUDGET, type StageVisibilityObstacle,
 } from "./studio-bg3d-dialogue-visibility";
 import type { StudioBg3dCameraSettings } from "./studio-bg3d-scene-document";
 import { studioSixPassActorForObject } from "./studio-bg3d-six-pass-cast";
 import type { StageDialogueActor } from "./studio-stage-dialogue-pair";
+import { readStageInstanceBounds } from "./studio-stage-instanced-framing";
 
 type Point = StudioBg3dWorldBounds["min"];
 type View = StudioBg3dCameraSettings;
@@ -25,8 +27,7 @@ type Block = { box: Box3; start: number; end: number; side: number };
 // 한 번의 구도 명령 안에서만 쓴다. 배경의 인접한 면을 묶어 모든 광선이 같은 범위를 재사용한다.
 const BLOCK_INDICES = 16 * 3;
 
-function indexSurfaces(meshes: readonly StageVisibilityObstacle[]) {
-  let remaining = STAGE_VISIBILITY_TRIANGLE_BUDGET;
+function indexSurfaces(meshes: readonly StageVisibilityObstacle[], remaining = STAGE_VISIBILITY_TRIANGLE_BUDGET) {
   const surfaces = [];
   const point = new Vector3();
   for (const { mesh, ranges, inverse, weight } of meshes) {
@@ -54,11 +55,40 @@ function indexSurfaces(meshes: readonly StageVisibilityObstacle[]) {
   return { surfaces, remaining };
 }
 
-type Index = NonNullable<ReturnType<typeof indexSurfaces>>;
+type Instances = Map<string, NonNullable<ReturnType<typeof readStageInstanceBounds>>>;
+type Index = NonNullable<ReturnType<typeof indexSurfaces>> & {
+  instances?: Instances;
+  captureRef?: StageCameraHost["captureRef"];
+};
+
+/** 인스턴스는 몸이나 검사할 시선과 경계가 만날 때 한 번만 펼친다.
+ * 임시 메시를 장면에 붙이지 않으며, 원본과 공유하는 지오메트리·재질은 해제하지 않는다. */
+function includeInstances(index: Index, intersects: (box: Box3) => boolean) {
+  if (!index.instances?.size) return true;
+  let objects: Map<string, Object3D> | undefined;
+  for (const [id, instance] of index.instances) {
+    if (!intersects(instance.bounds)) continue;
+    const surface = instance.contactSurface();
+    if (!surface.children.length) return false;
+    objects ??= new Map();
+    objects.set(id, surface);
+    index.instances.delete(id);
+  }
+  if (!objects) return true;
+  const obstacles = stageVisibilityObstacles({
+    captureRef: index.captureRef, primitiveObjectsRef: { current: objects },
+  }, [], []);
+  const extra = obstacles && indexSurfaces(obstacles, index.remaining);
+  if (!extra) return false;
+  index.surfaces.push(...extra.surfaces);
+  index.remaining = extra.remaining;
+  return true;
+}
 
 /** 의자·손·옷깃 접촉과 구분하려고 머리와 몸통의 안쪽만 검사한다. */
 function overlaps(index: Index, centers: readonly Vector3[], radius: number) {
   const core = new Box3().setFromPoints([...centers]).expandByScalar(radius);
+  if (index.instances?.size && !includeInstances(index, box => core.intersectsBox(box))) return;
   const bounds = new Box3(), triangle = new Triangle(), closest = new Vector3();
   const { a, b, c } = triangle;
   for (const { mesh, inverse, blocks, vertex, weight } of index.surfaces) {
@@ -97,6 +127,8 @@ function visibleFrom(index: Index, camera: View, focus: readonly Vector3[], heig
     ray.origin.addScaledVector(ray.direction, near / forward.dot(ray.direction));
     const far = ray.origin.distanceTo(target) - height * 0.048;
     if (!(far > 0)) return;
+    if (index.instances?.size && !includeInstances(index, box => box.containsPoint(ray.origin)
+      || (ray.intersectBox(box, hit) !== null && hit.distanceToSquared(ray.origin) <= far * far))) return;
     for (const { inverse, blocks, vertex, weight } of index.surfaces) {
       local.copy(ray).applyMatrix4(inverse);
       const lengthSq = ray.at(far, end).applyMatrix4(inverse).distanceToSquared(local.origin);
@@ -134,11 +166,11 @@ function visibleFrom(index: Index, camera: View, focus: readonly Vector3[], heig
 /** 가슴·머리가 가구에 들어갔을 때는 시점으로 해결한 것처럼 표시하지 않는다. */
 export function stagePortraitVisibility(
   h: StageCameraHost, actor: StageDialogueActor, subject: Portrait, camera: View,
-  alternative: (yawDegrees: number) => View | null, kind: Kind,
+  alternative: (yawDegrees: number) => View | null, kind: Kind, held?: HeldPortrait,
 ): { status: Status; camera: View } {
   const unknown = { status: "unknown", camera } as const;
   const { anchors, height } = subject;
-  const face = anchors?.eyes ?? anchors?.head;
+  const face = held?.eyes ?? anchors?.eyes ?? anchors?.head;
   const objects = h.primitiveObjectsRef?.current;
   if (!objects || !face || !(height > 0) || !Number.isFinite(height)
     || actor.status !== "ready" || actor.previewOnly || !subject.root.visible) return unknown;
@@ -162,29 +194,55 @@ export function stagePortraitVisibility(
       while (group.parent && studioSixPassActorForObject(group.parent) === source) group = group.parent;
       exclude.add(group);
     }
+    let instances: Instances | undefined;
     for (const model of h.customModels ?? []) {
-      if (model.visible === false || model.id === actor.model?.id) continue;
+      if (model.id === actor.model?.id) continue;
       const object = objects.get(model.id);
-      if (!object || h.failedCloneIds?.has(model.id) || (h.readyCloneIds && !h.readyCloneIds.has(model.id))) return unknown;
-      if (actor.model && model.parentId === actor.model.id && model.handGrip) exclude.add(object);
+      if (model.visible === false || h.effectivelyVisibleLayerIds?.has(model.id) === false) {
+        if (object) exclude.add(object);
+        continue;
+      }
+      if (h.failedCloneIds?.has(model.id) || h.readyCloneIds?.has(model.id) === false) return unknown;
+      if (!object) {
+        const instance = readStageInstanceBounds(h.primitiveObjectsRef, model);
+        if (!instance) return unknown;
+        instances ??= new Map();
+        instances.set(model.id, instance);
+      } else if (actor.model && model.parentId === actor.model.id && model.handGrip) exclude.add(object);
     }
     const obstacles = stageVisibilityObstacles(h, [actor], [subject], exclude);
-    const index = obstacles && indexSurfaces(obstacles);
+    const index: Index | null | undefined = obstacles && indexSurfaces(obstacles);
     if (!index) return unknown;
+    if (instances) {
+      index.instances = instances;
+      index.captureRef = h.captureRef;
+    }
     const overlap = overlaps(index, centers, height * 0.023);
     if (overlap === undefined) return unknown;
     if (overlap) return { status: "overlap", camera };
-    const visible = visibleFrom(index, camera, focus, height, false);
-    if (visible === undefined) return unknown;
-    if (visible) return { status: "clear", camera };
+    const backgroundClear = visibleFrom(index, camera, focus, height, false);
+    if (backgroundClear === undefined) return unknown;
+    const hands = kind === "hands" && held
+      ? heldPortraitViews(held, camera, height, backgroundClear ? alternative : undefined) : undefined;
+    const originalClear = backgroundClear && !hands?.blocked;
+    // 고정·측면 구도는 배경을 피하는 과정에서도 임의로 돌리지 않는다.
+    if (kind === "hands" && held && !hands?.canTurn) return { status: originalClear ? "clear" : "blocked", camera };
+    for (const candidate of hands?.candidates ?? []) {
+      const clear = visibleFrom(index, candidate, focus, height, true);
+      if (clear === undefined) return originalClear ? { status: "clear", camera } : unknown;
+      if (clear) return { status: "adjusted", camera: candidate };
+    }
+    if (originalClear) return { status: "clear", camera };
     // 원래 구도를 유지할지는 얼굴과 가슴으로만 정한다. 새 전신 구도는 허리와 다리도 가리지 않아야 한다.
     if (kind === "figure" && anchors?.hips) {
       const hips = new Vector3(...anchors.hips);
       focus.push(hips, hips.clone().lerp(new Vector3(...subject.base), 0.55));
     }
-    for (const angle of [12, -12, 24, -24, 36, -36]) {
-      const candidate = alternative(angle);
-      if (!candidate) continue;
+    // 소품만 눈을 가리면 고개를 향한 쪽부터 배경을 피할 때보다 좁게 살핀다.
+    const direction = backgroundClear && hands ? hands.towardFace : 1;
+    for (const angle of backgroundClear ? [12, -12, 24, -24] : [12, -12, 24, -24, 36, -36]) {
+      const candidate = alternative(angle * direction);
+      if (!candidate || hands?.covered(candidate)) continue;
       const clear = visibleFrom(index, candidate, focus, height, true);
       if (clear === undefined) return unknown;
       if (clear) return { status: "adjusted", camera: candidate };

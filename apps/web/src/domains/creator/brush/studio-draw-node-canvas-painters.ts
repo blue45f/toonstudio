@@ -9,6 +9,7 @@ import { renderStudioDynamicBrushCoverageMark } from "../studio-dynamic-brush-co
 import {
   planStudioFxBrushPressurePath,
   planStudioFxLuminousRibbonPass,
+  studioFxLuminousRibbonPolygonCount,
   type FxGlitterParticle,
   type FxPastelDab,
   type StudioFxLuminousBrushId,
@@ -435,7 +436,7 @@ export function paintStudioDrawLuminousRibbonPass(
   const ribbonPlan = params.producer && params.retained
     ? params.retained.builder.append({ ...passPlanInput, producer: params.producer })
     : planStudioFxLuminousRibbonPass(passPlanInput);
-  if (ribbonPlan.polygons.length === 0) return;
+  if (studioFxLuminousRibbonPolygonCount(ribbonPlan) === 0) return;
   context.save();
   context.globalAlpha *= ribbonPlan.opacity;
   context.fillStyle = params.passColor;

@@ -1,3 +1,4 @@
+import { studioScenePropInitialYaw } from "../contracts/studio-floor-prop";
 import type { Studio3DObjectInstance, Studio3DPropCatalogEntry } from "./multi-object-layout";
 import { studioRoomObjectSize } from "./studio-room-object-size";
 
@@ -9,7 +10,14 @@ const LIMIT = 10; // 배치 목록의 좌표 슬라이더 범위
 const GAP = 0.06;
 const EPSILON = 1e-8;
 
-function footprint(item: Placement) {
+/** 모델마다 다른 정면을 기준으로 목록과 평면도에 표시할 각도를 구한다. */
+export function studioRoomObjectHeading(item: Placement) {
+  const yaw = item.rotation[1] - (studioScenePropInitialYaw(item.modelUrl, 0) ?? 0);
+  return Math.atan2(Math.sin(yaw), Math.cos(yaw)) * 180 / Math.PI;
+}
+
+/** 배치 간격과 미리보기에서 같은 실측 크기와 회전축을 쓴다. */
+export function studioRoomObjectFootprint(item: Placement) {
   // 실측하지 않은 파일도 바닥 중심 주위에 작은 소품 한 자리만큼은 비워 둔다.
   const [w, h, d] = studioRoomObjectSize(item.modelUrl) ?? [0.24, 0.24, 0.24];
   const [x, y, z] = item.position;
@@ -18,7 +26,7 @@ function footprint(item: Placement) {
   const width = w * Math.abs(sx), height = h * Math.abs(sy), depth = d * Math.abs(sz);
   if (![x, y, z, c, s, width, height, depth].every(Number.isFinite) || Math.min(width, height, depth) <= 0) return null;
   return {
-    x, z, bottom: y, top: y + height,
+    x, z, width, depth, bottom: y, top: y + height,
     axes: [{ x: c, z: -s }, { x: s, z: c }],
     radius(axis: Axis) {
       return (Math.abs(c * axis.x - s * axis.z) * width + Math.abs(s * axis.x + c * axis.z) * depth) / 2;
@@ -30,7 +38,7 @@ function footprint(item: Placement) {
 export function findStudioRoomObjectPosition(
   item: Placement, objects: readonly Studio3DObjectInstance[], support?: Studio3DObjectInstance,
 ): Studio3DObjectInstance["position"] | null {
-  const target = footprint(item);
+  const target = studioRoomObjectFootprint(item);
   if (!target) return null;
   const [x, y, z] = item.position;
   const edges: Edge[] = [
@@ -40,7 +48,7 @@ export function findStudioRoomObjectPosition(
   const regions: (Axis & { min: number; max: number })[][] = [];
   for (const object of objects) {
     if (!object.visible || object === support) continue;
-    const other = footprint(object);
+    const other = studioRoomObjectFootprint(object);
     if (!other) return null;
     // 둥근 상판의 가장자리와 중앙은 수 mm 다르므로 그릇과 받침의 접촉은 허용한다.
     const contact = Math.min(0.005, (target.top - target.bottom) / 2, (other.top - other.bottom) / 2);
@@ -126,7 +134,7 @@ const surfaces = new Map<string, { outline: number | readonly [number, number]; 
   ["/assets/3d/refined-v8/desk.glb", { outline: [0.588, 0.288], top: 0.748916, cableHole: true }],
 ]);
 
-/** 목록에서 자동으로 올린 소품만 받침 기준 좌표를 기억한다. 장면에 전달할 모델에는 넣지 않는다. */
+/** 목록에서 함께 움직일 소품의 받침 기준 좌표다. 장면에 전달할 모델에는 넣지 않는다. */
 export interface StudioRoomTabletopLink {
   readonly tableId: string;
   readonly offset: Placement["position"];
@@ -146,7 +154,7 @@ export function studioRoomTabletopPose(table: Placement, link: StudioRoomTableto
 export function findStudioRoomTabletop(
   item: Placement, objects: readonly Studio3DObjectInstance[], tableId?: string,
 ) {
-  const shape = footprint(item);
+  const shape = studioRoomObjectFootprint(item);
   if (!shape || !studioRoomObjectSize(item.modelUrl)) return null;
   // 소품 방향도 받침을 따라가므로 테이블 좌표계에서 회전한 폭과 깊이를 먼저 잰다.
   const rx = shape.radius({ x: 1, z: 0 }), rz = shape.radius({ x: 0, z: 1 });

@@ -1,7 +1,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
-import Color from "colorjs.io";
+import { wcagContrast } from "culori";
 import { describe, expect, it } from "vitest";
 
 import {
@@ -268,7 +268,7 @@ describe("OKLCH 파싱 및 WCAG 2.1 대비 수학 검증", () => {
     expect(parseOklchColor("not-a-color")).toBeNull();
   });
 
-  it("oklchContrastRatio는 흑백 극단(21:1) · 동일색(1:1)을 만족하고 colorjs.io WCAG21과 0.05 이내로 일치한다", () => {
+  it("oklchContrastRatio는 흑백 극단(21:1) · 동일색(1:1)을 만족하고 culori WCAG21과 0.05 이내로 일치한다", () => {
     expect(oklchContrastRatio("oklch(1 0 0)", "oklch(0 0 0)")).toBeCloseTo(21, 2);
     expect(oklchContrastRatio("oklch(0.5 0.1 28)", "oklch(0.5 0.1 28)")).toBeCloseTo(1, 4);
     expect(oklchRelativeLuminance("oklch(0 0 0)")).toBeCloseTo(0, 5);
@@ -280,11 +280,11 @@ describe("OKLCH 파싱 및 WCAG 2.1 대비 수학 검증", () => {
       const vividInk = SPECTRUM_DOMAIN_PIGMENTS[domainId].vivid.ink;
       const paperInk = SPECTRUM_DOMAIN_PIGMENTS[domainId].paper.ink;
       const calcDark = oklchContrastRatio(vividInk, vividRaised);
-      const refDark = new Color(vividInk).contrast(new Color(vividRaised), "WCAG21");
+      const refDark = wcagContrast(vividInk, vividRaised);
       expect(Math.abs(calcDark - refDark), `dark ${domainId}`).toBeLessThan(0.05);
 
       const calcLight = oklchContrastRatio(paperInk, paperRaised);
-      const refLight = new Color(paperInk).contrast(new Color(paperRaised), "WCAG21");
+      const refLight = wcagContrast(paperInk, paperRaised);
       expect(Math.abs(calcLight - refLight), `light ${domainId}`).toBeLessThan(0.05);
     }
   });

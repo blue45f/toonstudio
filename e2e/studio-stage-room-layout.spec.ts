@@ -144,9 +144,23 @@ for (const [width, height] of [[1440, 900], [375, 812]] as const) {
           const list = layout.getByTestId("stage-layout-objects");
           for (const { label } of furniture) await expect(list).toContainText(label);
           await activate(list.getByRole("button", { name: "칠판 위치 조절", exact: true }));
+          const plan = layout.getByTestId("stage-layout-plan");
+          const marker = plan.locator('g[data-selected="true"][data-object-id]');
+          if (mobile) {
+            await expect(plan).toBeHidden();
+          } else {
+            await expect(plan).toBeVisible();
+            await expect(plan.getByRole("img", { name: "위에서 본 소품의 위치와 방향" })).toBeVisible();
+            await expect(plan.locator("g[data-object-id]")).toHaveCount(5);
+            await expect(marker).toHaveCount(1);
+            await expect(plan.locator("figcaption")).toContainText("칠판");
+          }
+          const start = mobile ? null : await marker.getAttribute("transform");
           const x = list.getByRole("slider", { name: "칠판 X 좌우", exact: true });
           await x.press("ArrowRight");
           await expect(x).toHaveValue("0.01");
+          if (start) await expect(marker).not.toHaveAttribute("transform", start);
+          const moved = mobile ? null : await marker.getAttribute("transform");
           const search = layout.getByRole("searchbox", { name: "소품 검색", exact: true });
           await search.fill("머그컵");
           await expect(search).toHaveValue("머그컵");
@@ -156,11 +170,17 @@ for (const [width, height] of [[1440, 900], [375, 812]] as const) {
           await page.keyboard.press("Escape");
           await expect(summary).toBeFocused();
           await expect(list).toBeHidden();
+          await expect(plan).toBeHidden();
           await activate(summary);
           await expect(list).toBeVisible({ timeout: PREPARE });
           await expect(x).toHaveValue("0.01");
+          if (moved) {
+            await expect(plan).toBeVisible();
+            await expect(marker).toHaveAttribute("transform", moved);
+          }
           // 이어지는 자동 배치·원고 복원은 세트의 원래 좌표로 검증한다.
           await activate(classroom);
+          if (!mobile) await expect(marker).toHaveCount(0);
           const apply = layout.getByTestId("stage-layout-apply");
           await expect(apply).toContainText("5개");
           await expect(apply).toBeEnabled({ timeout: PREPARE });
@@ -180,11 +200,32 @@ for (const [width, height] of [[1440, 900], [375, 812]] as const) {
           }
         });
 
+        const selected = editor.getByRole("combobox", { name: "장면에서 편집할 물체" });
+        const expectSelection = async (id: string) => {
+          await expect(selected).toHaveValue(id, { timeout: PREPARE });
+          const viewport = editor.getByTestId("studio-bg3d-viewport");
+          for (const key of ["selected", "highlighted"]) {
+            await expect(viewport).toHaveAttribute("data-studio-bg3d-viewport-" + key + "-ids", id);
+          }
+          await expect(editor.getByText(/장면이 바뀌었어요.*다시 선택/u)).toHaveCount(0);
+        };
+        // 목록을 순회해 선택 상태를 덮어쓰기 전에 배치 명령이 고른 물체를 먼저 확인한다.
+        await expect(selected.locator("option:enabled")).toHaveCount(6, { timeout: PREPARE });
+        const added = await selected.inputValue();
+        expect(added).toBeTruthy();
+        expect(added).not.toBe(cast[0].id);
+        await expectSelection(added);
         const placed = await inventory(editor, 6);
         expect(placed).toContainEqual(cast[0]);
+        expect(placed.some(item => item.id === added)).toBe(true);
+        await selected.selectOption({ value: added });
+        await expectSelection(added);
         await activate(editor.getByRole("button", { name: "장면 실행 취소", exact: true }));
+        await expectSelection(cast[0].id);
+        await expect(editor.getByText(/장면에 소품 5개를 추가했습니다/u)).toHaveCount(0);
         expect(await inventory(editor, 1)).toEqual(cast);
         await activate(editor.getByRole("button", { name: "장면 다시 실행", exact: true }));
+        await expectSelection(added);
         expect(await inventory(editor, 6)).toEqual(placed);
         await activate(editor.getByRole("button", { name: "장면 전체 보기", exact: true }));
         await renderedStageSample(editor.getByTestId("studio-bg3d-viewport").locator("canvas:visible").first(), undefined, PREPARE);

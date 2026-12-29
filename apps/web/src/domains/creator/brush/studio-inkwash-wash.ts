@@ -21,6 +21,21 @@ import type { DrawEl } from "../studio-element-model";
 
 
 export const STUDIO_INKWASH_WASH_KEY = "studio-inkwash-wash" as const;
+const INKWASH_WASH_GROW_TILE = 256;
+const SIG_F64 = new Float64Array(1);
+const SIG_U32 = new Uint32Array(SIG_F64.buffer);
+
+/** 캔버스·문서·레이어별로 수묵 워시 키를 분리한다. 범위가 없으면 기본 키를 유지한다. */
+export function resolveStudioInkwashWashScopeKey(scope?: Readonly<{
+  documentId?: string | null;
+  layerId?: string | null;
+  canvasId?: string | null;
+}>): string {
+  if (!scope) return STUDIO_INKWASH_WASH_KEY;
+  const parts = [scope.canvasId, scope.documentId, scope.layerId]
+    .filter((part): part is string => typeof part === "string" && part.length > 0);
+  return parts.length > 0 ? `${STUDIO_INKWASH_WASH_KEY}:${parts.join("\u001e")}` : STUDIO_INKWASH_WASH_KEY;
+}
 
 /** Maximum concurrent wash records kept in memory across page/key epochs (LRU). */
 export const STUDIO_INKWASH_WASH_MAX_RECORDS = 8;
@@ -111,9 +126,47 @@ export function getStudioInkwashWash(
 }
 
 export function studioInkwashStrokeSignature(element: DrawEl): string {
-  const points = element.points.join(",");
-  const pressures = (element.pressures ?? []).join(",");
-  return `${element.id}\u001f${element.brush}\u001f${points}\u001f${pressures}`;
+  // 문자열 join(",") 대신 IEEE-754 비트 기준 이중 FNV-1a로 O(N)·무할당 해시를 만든다.
+  let h1 = 0x811c_9dc5;
+  let h2 = 0x0100_0193;
+  const feedWord = (word: number): void => {
+    const w = word >>> 0;
+    h1 = Math.imul(h1 ^ (w & 0xff), 0x0100_0193) >>> 0;
+    h1 = Math.imul(h1 ^ ((w >>> 8) & 0xff), 0x0100_0193) >>> 0;
+    h1 = Math.imul(h1 ^ ((w >>> 16) & 0xff), 0x0100_0193) >>> 0;
+    h1 = Math.imul(h1 ^ (w >>> 24), 0x0100_0193) >>> 0;
+    h2 = Math.imul(h2 ^ w, 0x85eb_ca6b) >>> 0;
+    h2 = ((h2 << 13) | (h2 >>> 19)) >>> 0;
+    h2 = (Math.imul(h2, 0xc2b2_ae35) + 0x9e37_79b1) >>> 0;
+  };
+  const feedNumber = (value: number): void => {
+    if (Number.isNaN(value)) {
+      feedWord(0x7ff8_0000);
+      feedWord(0x0000_0000);
+      return;
+    }
+    SIG_F64[0] = value === 0 ? 0 : value;
+    feedWord(SIG_U32[0]!);
+    feedWord(SIG_U32[1]!);
+  };
+  const points = element.points;
+  const pressures = element.pressures;
+  const pressureCount = pressures?.length ?? 0;
+  feedWord(points.length);
+  for (let i = 0; i < points.length; i += 1) feedNumber(points[i]!);
+  feedWord(0xdead_beef);
+  feedWord(pressureCount);
+  if (pressures) {
+    for (let i = 0; i < pressureCount; i += 1) feedNumber(pressures[i]!);
+  }
+  const digest = `${h1.toString(16).padStart(8, "0")}${h2.toString(16).padStart(8, "0")}`;
+  return `${element.id}\u001f${element.brush}\u001f${points.length}:${pressureCount}\u001f${digest}`;
+}
+
+function alignGrowDimension(current: number, required: number): number {
+  const geometric = current > 0 ? Math.ceil((current * 1.5) / INKWASH_WASH_GROW_TILE) * INKWASH_WASH_GROW_TILE : required;
+  const aligned = Math.ceil(required / INKWASH_WASH_GROW_TILE) * INKWASH_WASH_GROW_TILE;
+  return Math.min(STUDIO_INKWASH_FLUID_MAX_DIMENSION, Math.max(aligned, geometric));
 }
 
 function copySession(
@@ -126,25 +179,21 @@ function copySession(
   const { fluid: dst, fixed: dstFixed } = target;
   const dx = Math.round(offsetX);
   const dy = Math.round(offsetY);
-  for (let y = 0; y < src.height; y += 1) {
-    const ny = y + dy;
-    if (ny < 0 || ny >= dst.height) continue;
-    for (let x = 0; x < src.width; x += 1) {
-      const nx = x + dx;
-      if (nx < 0 || nx >= dst.width) continue;
-      const from = y * src.width + x;
-      const to = ny * dst.width + nx;
-      dst.wet[to] = src.wet[from] ?? 0;
-      const from4 = from * 4;
-      const to4 = to * 4;
-      dst.pigment[to4] = src.pigment[from4] ?? 0;
-      dst.pigment[to4 + 1] = src.pigment[from4 + 1] ?? 0;
-      dst.pigment[to4 + 2] = src.pigment[from4 + 2] ?? 0;
-      dst.pigment[to4 + 3] = src.pigment[from4 + 3] ?? 0;
-      dstFixed[to4] = srcFixed[from4] ?? 0;
-      dstFixed[to4 + 1] = srcFixed[from4 + 1] ?? 0;
-      dstFixed[to4 + 2] = srcFixed[from4 + 2] ?? 0;
-      dstFixed[to4 + 3] = srcFixed[from4 + 3] ?? 0;
+  const srcStartX = Math.max(0, -dx);
+  const srcStartY = Math.max(0, -dy);
+  const copyWidth = Math.min(src.width - srcStartX, dst.width - (srcStartX + dx));
+  const copyHeight = Math.min(src.height - srcStartY, dst.height - (srcStartY + dy));
+  if (copyWidth > 0 && copyHeight > 0) {
+    const dstStartX = srcStartX + dx;
+    const len4 = copyWidth * 4;
+    for (let row = 0; row < copyHeight; row += 1) {
+      const srcRow = (srcStartY + row) * src.width + srcStartX;
+      const dstRow = (srcStartY + row + dy) * dst.width + dstStartX;
+      dst.wet.set(src.wet.subarray(srcRow, srcRow + copyWidth), dstRow);
+      const src4 = srcRow * 4;
+      const dst4 = dstRow * 4;
+      dst.pigment.set(src.pigment.subarray(src4, src4 + len4), dst4);
+      dstFixed.set(srcFixed.subarray(src4, src4 + len4), dst4);
     }
   }
   target.simulationStep = source.simulationStep;
@@ -211,14 +260,14 @@ export function ensureStudioInkwashWash(input: Readonly<{
       existing.originY + existing.session.fluid.height / fieldScale,
       inEndY,
     );
-    let unionWidth = Math.min(
-      STUDIO_INKWASH_FLUID_MAX_DIMENSION,
-      Math.max(inWidth, Math.ceil((unionEndX - unionOriginX) * fieldScale)),
-    );
-    let unionHeight = Math.min(
-      STUDIO_INKWASH_FLUID_MAX_DIMENSION,
-      Math.max(inHeight, Math.ceil((unionEndY - unionOriginY) * fieldScale)),
-    );
+    const neededWidth = Math.max(inWidth, Math.ceil((unionEndX - unionOriginX) * fieldScale));
+    const neededHeight = Math.max(inHeight, Math.ceil((unionEndY - unionOriginY) * fieldScale));
+    let unionWidth = neededWidth > existing.session.fluid.width
+      ? alignGrowDimension(existing.session.fluid.width, neededWidth)
+      : Math.min(STUDIO_INKWASH_FLUID_MAX_DIMENSION, Math.max(existing.session.fluid.width, neededWidth));
+    let unionHeight = neededHeight > existing.session.fluid.height
+      ? alignGrowDimension(existing.session.fluid.height, neededHeight)
+      : Math.min(STUDIO_INKWASH_FLUID_MAX_DIMENSION, Math.max(existing.session.fluid.height, neededHeight));
     if (unionWidth * unionHeight > STUDIO_INKWASH_WASH_MAX_CELLS) {
       const ratio = Math.sqrt(STUDIO_INKWASH_WASH_MAX_CELLS / (unionWidth * unionHeight));
       unionWidth = Math.max(inWidth, Math.floor(unionWidth * ratio));

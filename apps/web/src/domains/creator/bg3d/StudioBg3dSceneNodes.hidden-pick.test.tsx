@@ -81,7 +81,8 @@ const desk = {
   color: "#d9c9a3",
 } as BgPrimitive;
 
-type SurfaceTools = Pick<ComponentProps<typeof BgPrimitiveMesh>, "onSurfacePreview" | "onPaintPointer">;
+type SurfaceTools = Partial<Pick<ComponentProps<typeof BgPrimitiveMesh>,
+  "onSurfacePick" | "onSurfacePreview" | "onPaintPointer" | "onSelect">>;
 type Model = Pick<ComponentProps<typeof BgCustomModelMesh>, "instance" | "cachedRoot" | "contentHash">;
 
 /** 숨긴 물체가 다시 보이거나 포인터 도구가 바뀌면 해당 렌더의 커밋까지 기다린다. */
@@ -134,8 +135,8 @@ async function mountScene() {
             lineArt={false}
             showEdges={false}
             selected={false}
-            onSelect={onSelect}
-            onSurfacePick={onSurfacePick}
+            onSelect={tools.onSelect ?? onSelect}
+            onSurfacePick={tools.onSurfacePick ?? onSurfacePick}
             registerRef={registerRef}
           />
         ))}
@@ -178,6 +179,30 @@ async function mountScene() {
 }
 
 describe("숨긴 도형은 클릭을 가로채지 않는다", () => {
+  it("같은 도형에서 바꾼 도구만 UV와 클릭을 받고, 표면 선택이 처리한 클릭은 뒤 도형으로 새지 않는다", async () => {
+    const scene = await mountScene();
+    const visible = wall(true);
+    const before = { onSelect: vi.fn(), onSurfacePick: vi.fn(() => false), onPaintPointer: vi.fn() };
+    const after = { onSelect: vi.fn(), onSurfacePick: vi.fn(() => true), onPaintPointer: vi.fn() };
+    try {
+      await scene.render([visible, desk], before);
+      await scene.render([visible, desk], after);
+      scene.pointer("pointermove", 1);
+      expect(after.onPaintPointer).toHaveBeenCalledExactlyOnceWith(
+        "wall", expect.objectContaining({ uv: expect.any(THREE.Vector2) }), "move",
+      );
+      await scene.clickCenter();
+      expect(after.onSurfacePick).toHaveBeenCalledExactlyOnceWith("wall", expect.objectContaining({ uv: expect.any(THREE.Vector2) }));
+      expect(after.onSelect).not.toHaveBeenCalled();
+      expect(before.onPaintPointer).not.toHaveBeenCalled();
+      expect(before.onSurfacePick).not.toHaveBeenCalled();
+      expect(before.onSelect).not.toHaveBeenCalled();
+      await scene.render([wall(false), desk], { onSelect: after.onSelect });
+      await scene.clickCenter();
+      expect(after.onSelect).toHaveBeenCalledExactlyOnceWith("desk", false);
+    } finally { scene.dispose(); }
+  });
+
   it("대조군: 보이는 앞벽은 뒤의 책상보다 먼저 클릭을 받는다(이 시험의 클릭이 실제로 도달한다)", async () => {
     const scene = await mountScene();
     try {

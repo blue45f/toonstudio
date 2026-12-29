@@ -73,6 +73,7 @@ import {
 import { applyStudioBg3dThreeRenderSettings } from "./studio-bg3d-three-render-settings";
 import { markStudioBg3dShadowMapDirty } from "./studio-bg3d-shadow-dirty";
 import { useStudioBg3dPbrTextureInvalidation } from "./useStudioBg3dPbrTextureInvalidation";
+import { useStudioBg3dScenePointer } from "./useStudioBg3dScenePointer";
 
 import type { BgPrimitive } from "../studio-background-3d-primitives";
 import type { StudioBg3dPlacementPreviewState } from "./studio-bg3d-placement-session";
@@ -249,10 +250,11 @@ export function BgViewportController({ onReady, viewportElementRef }: { onReady:
 /* 뷰포트 공간감을 위한 그리드+바닥 원반. 씬 데이터(primitives)에는 절대 포함되지 않고
    내보내기(라인아트 캡처) 시에는 항상 숨긴다 — 참조용 뷰포트 보조물일 뿐 결과물이 아니다. */
 export function BgGroundHelper({ visible }: { visible: boolean }) {
+  const [userData] = useState(() => ({ studioBg3dGroundSurfaceId: "stage-plane" }));
   return (
     <group
       ref={registerStudioBg3dCaptureExcludedObject}
-      userData={{ studioBg3dGroundSurfaceId: "stage-plane" }}
+      userData={userData}
       visible={visible}
     >
       <gridHelper args={[40, 40, "#c7ccd6", "#e7e9ee"]} position={[0, -0.001, 0]} />
@@ -308,6 +310,7 @@ export function BgSectionPlaneController({ state }: { state: StudioBg3dSectionPl
 
 /* 160cm non-captured, non-raycast scale guide for judging scene proportions. */
 const BG_SCALE_GUIDE_PARTS = buildStudioBg3dScaleGuideParts();
+const ignoreRay = () => null;
 
 export function BgScaleGuide({ visible }: { visible: boolean }) {
   return (
@@ -315,7 +318,7 @@ export function BgScaleGuide({ visible }: { visible: boolean }) {
       {BG_SCALE_GUIDE_PARTS.map((part) => (
         <mesh
           key={part.name}
-          raycast={() => null}
+          raycast={ignoreRay}
           position={[part.position[0], part.position[1], part.position[2]]}
           scale={[part.scale[0], part.scale[1], part.scale[2]]}
         >
@@ -359,7 +362,7 @@ export function BgPlacementPreview({
       position={center}
       quaternion={orientation}
     >
-      <mesh raycast={() => null} renderOrder={20}>
+      <mesh raycast={ignoreRay} renderOrder={20}>
         <boxGeometry args={safeSize} />
         <meshBasicMaterial
           color={0xf97316}
@@ -368,7 +371,7 @@ export function BgPlacementPreview({
           transparent
         />
       </mesh>
-      <mesh raycast={() => null} renderOrder={21}>
+      <mesh raycast={ignoreRay} renderOrder={21}>
         <boxGeometry args={safeSize} />
         <meshBasicMaterial
           color={0xc2410c}
@@ -501,6 +504,7 @@ function sameStrokePrefix(
 
 function useStudioBg3dPrimitivePaintTexture(prim: BgPrimitive): THREE.CanvasTexture | null {
   const paint = prim.texturePaint ?? null;
+  const invalidate = useThree(state => state.invalidate);
   const gl = useThree((state) => state.gl) as StudioVrmTexturePaintRendererLike | null;
   const dirtySyncRef = useRef<StudioVrmTexturePaintDirtyRectSync | null>(null);
   const cacheRef = useRef<{
@@ -525,6 +529,8 @@ function useStudioBg3dPrimitivePaintTexture(prim: BgPrimitive): THREE.CanvasText
       return;
     }
     if (cached && cached.baseColor === prim.color) {
+      // 이전 획을 지우거나 덧그려도 CanvasTexture 참조는 같다. 픽셀 변경을 직접 알린다.
+      invalidate();
       if (!sameStrokePrefix(cached.strokes, paint.strokes)) {
         cached.surface.setPaint(paint);
         cached.strokes = paint.strokes;
@@ -579,7 +585,7 @@ function useStudioBg3dPrimitivePaintTexture(prim: BgPrimitive): THREE.CanvasText
       renderer: gl,
     });
     setTexture(created);
-  }, [paint, prim.color, gl]);
+  }, [paint, prim.color, gl, invalidate]);
 
   useEffect(() => () => {
     if (cacheRef.current) {
@@ -619,6 +625,24 @@ export function BgPrimitiveMesh({ prim, geometryPool, lineArt, showEdges, select
   }, [prim.id, registerRef]);
 
   const visible = isBgObjectVisible(prim);
+  const userData = useMemo(() => ({
+    studioBg3dEntityId: prim.id, studioBg3dEntityKind: "primitive", studioBg3dSelected: selected,
+  }), [prim.id, selected]);
+  const highlight = useMemo(() => ({
+    studioBg3dSelectionHighlightFor: selected && !lineArt ? prim.id : undefined,
+  }), [prim.id, selected, lineArt]);
+  const pointer = useStudioBg3dScenePointer(visible ? {
+    onClick: e => {
+      e.stopPropagation();
+      if (onSurfacePick(prim.id, e)) return;
+      onSelect(prim.id, e.shiftKey || e.metaKey || e.ctrlKey);
+    },
+    onPointerMove: handlePaintPointer ? event => {
+      onSurfacePreview?.(event);
+      if (event.buttons > 0) handlePaintPointer("move")(event);
+    } : onSurfacePreview,
+    ...(handlePaintPointer ? { onPointerDown: handlePaintPointer("down"), onPointerUp: handlePaintPointer("up") } : {}),
+  } : null);
 
   const presentation = (
     <>
@@ -647,10 +671,10 @@ export function BgPrimitiveMesh({ prim, geometryPool, lineArt, showEdges, select
       {showEdges ? (
         <lineSegments
           ref={registerStudioBg3dCaptureExcludedObject}
-          raycast={() => null}
+          raycast={ignoreRay}
           geometry={edges}
           renderOrder={selected && !lineArt ? 18 : 0}
-          userData={{ studioBg3dSelectionHighlightFor: selected && !lineArt ? prim.id : undefined }}
+          userData={highlight}
         >
           <lineBasicMaterial
             color={selected && !lineArt ? 0x38bdf8 : 0x000000}
@@ -667,25 +691,9 @@ export function BgPrimitiveMesh({ prim, geometryPool, lineArt, showEdges, select
       position={prim.position}
       rotation={prim.rotation}
       scale={prim.scale}
-      userData={{
-        studioBg3dEntityId: prim.id,
-        studioBg3dEntityKind: "primitive",
-        studioBg3dSelected: selected,
-      }}
+      userData={userData}
       visible={visible}
-      {...(visible ? {
-        onClick: (e: ThreeEvent<MouseEvent>) => {
-          e.stopPropagation();
-          if (onSurfacePick(prim.id, e)) return;
-          onSelect(prim.id, e.shiftKey || e.metaKey || e.ctrlKey);
-        },
-        // 측정과 칠하기를 모두 끄면 카메라 회전에 도형 교차 검사가 필요 없다.
-        onPointerMove: handlePaintPointer ? (event: ThreeEvent<PointerEvent>) => {
-          onSurfacePreview?.(event);
-          if (event.buttons > 0) handlePaintPointer("move")(event);
-        } : onSurfacePreview,
-        ...(handlePaintPointer ? { onPointerDown: handlePaintPointer("down"), onPointerUp: handlePaintPointer("up") } : {}),
-      } : {})}
+      {...pointer}
     >
       {prim.billboard ? <StudioBg3dModelFacing mode={prim.billboard}>{presentation}</StudioBg3dModelFacing> : presentation}
       {children}
@@ -723,7 +731,7 @@ export function BgCustomModelInstanceBatch({
 }) {
   const gl = useThree((state) => state.gl);
   const instancesRef = useRef(instances);
-  instancesRef.current = instances;
+  useLayoutEffect(() => { instancesRef.current = instances; }, [instances]);
   const [batch, setBatch] = useState<StudioBg3dThreeInstancingSuccess | null>(null);
   const cloneStatus = useEffectEvent(onCloneStatus);
   const unavailable = useEffectEvent(onUnavailable);
@@ -757,26 +765,21 @@ export function BgCustomModelInstanceBatch({
       cloneStatus(instanceIds, "pending");
     };
   }, [batchKey, sourceRoot, attachmentHash, framingObjectsRef, gl]);
+  const userData = useMemo(() => ({ studioBg3dResolveInstanceId: batch?.resolveInstanceId }), [batch]);
+  const pointer = useStudioBg3dScenePointer(batch ? {
+    onClick: event => {
+      const id = batch.resolveInstanceId(event.instanceId);
+      if (!id) return;
+      event.stopPropagation();
+      if (onSurfacePick(id, event)) return;
+      onSelect(id, event.shiftKey || event.metaKey || event.ctrlKey);
+    },
+    onPointerMove: onSurfacePreview,
+  } : null);
   if (!batch) return null;
   return (
-    <group
-      userData={{
-        studioBg3dResolveInstanceId: (instanceId: number) =>
-          batch.resolveInstanceId(instanceId),
-      }}
-    >
-      <primitive
-        object={batch.root}
-        dispose={null}
-        onClick={(event: ThreeEvent<MouseEvent>) => {
-          const id = batch.resolveInstanceId(event.instanceId);
-          if (!id) return;
-          event.stopPropagation();
-          if (onSurfacePick(id, event)) return;
-          onSelect(id, event.shiftKey || event.metaKey || event.ctrlKey);
-        }}
-        onPointerMove={onSurfacePreview}
-      />
+    <group userData={userData}>
+      <primitive object={batch.root} dispose={null} {...pointer} />
     </group>
   );
 }

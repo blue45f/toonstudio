@@ -1,4 +1,4 @@
-import Color from "colorjs.io";
+import { interpolate, parse, wcagContrast, type Color } from "culori";
 import { describe, expect, it } from "vitest";
 
 import { THEME_PRESETS } from "@/shared/lib/theme-presets";
@@ -26,15 +26,18 @@ function tokensOf(id: string): ReadonlyMap<string, string> {
 }
 
 function color(tokens: ReadonlyMap<string, string>, name: string): Color {
-  return new Color(resolveThemeCustomProperty(tokens, `--color-${name}`));
+  const value = resolveThemeCustomProperty(tokens, `--color-${name}`);
+  const parsed = parse(value);
+  if (!parsed) throw new Error(`색상 파싱 실패: ${name}=${value}`);
+  return parsed;
 }
 
 function tint(base: Color, tone: Color, alpha: number): Color {
-  return base.mix(tone, alpha, { space: "srgb" });
+  return interpolate([base, tone], "rgb")(alpha);
 }
 
 function ratio(foreground: Color, background: Color): number {
-  return foreground.contrast(background, "WCAG21");
+  return wcagContrast(foreground, background);
 }
 
 describe("AI 학습 허용 표기 색 대비", () => {
@@ -64,7 +67,7 @@ describe("AI 학습 허용 표기 색 대비", () => {
   it.each(THEME_PRESETS)("$id: 선택된 옵션 행과 변경 확인 문구의 글자는 4.5:1 이상이다", ({ id }) => {
     const tokens = tokensOf(id);
     const accent = color(tokens, "accent");
-    const alpha = color(tokens, "accent-soft").alpha * 0.7;
+    const alpha = (color(tokens, "accent-soft").alpha ?? 1) * 0.7;
     for (const surface of ["canvas", "card"] as const) {
       const selected = tint(color(tokens, surface), accent, alpha);
       for (const foreground of ["fg", "fg-2", "fg-3"]) {
