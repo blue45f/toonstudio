@@ -66,7 +66,28 @@ export function readDatabaseJobTargets(workflow) {
   return targets.sort();
 }
 
-function requiredOwners(targets, { cwd, resolveTargets, serial, database, databaseJob }) {
+/** 필수 build 작업(전체 체크아웃)이 직접 실행하는 Vitest 대상만 읽는다. sparse 샤드 중복 등록을 막는다. */
+export function readBuildJobTargets(workflow) {
+  const build = workflow.match(/^ {2}build:\n([\s\S]*?)(?=^ {2}[a-z][a-z-]*:\n|$(?![\s\S]))/mu)?.[1];
+  const core = workflow.match(/^ {2}core:\n([\s\S]*?)(?=^ {2}[a-z][a-z-]*:\n|$(?![\s\S]))/mu)?.[1];
+  if (!build || !core?.match(/^ {4}needs: \[[^\n\]]*\bbuild\b[^\n\]]*\]/mu)) {
+    throw new Error("필수 Core build 실행 작업을 확인할 수 없습니다.");
+  }
+  const lines = build.split("\n"), targets = [];
+  for (let index = 0; index < lines.length; index++) {
+    if (!/^ {10,}pnpm exec vitest run(?: \\)?$/u.test(lines[index])) continue;
+    for (let next = index + 1; next < lines.length; next++) {
+      const match = lines[next].match(/^ {10,}((?:apps\/(?:web|admin-web|api)\/src|packages\/contracts\/src|scripts)\/[A-Za-z0-9_./-]+\.(?:test|spec)\.[cm]?[jt]sx?)(?: \\)?$/u);
+      if (!match) break;
+      if (match[1].split("/").includes("..")) throw new Error("잘못된 build 테스트 경로: " + match[1]);
+      targets.push(match[1]);
+    }
+  }
+  if (new Set(targets).size !== targets.length) throw new Error("필수 build 테스트 명령이 중복됐습니다.");
+  return targets.sort();
+}
+
+function requiredOwners(targets, { cwd, resolveTargets, serial, database, databaseJob, buildJob = [] }) {
   const execution = executionTargetsByShard(targets);
   const owners = new Map(), serialSet = new Set(serial), databaseSet = new Set(database);
   const add = (file, owner) => owners.set(file, [...(owners.get(file) ?? []), owner]);
@@ -78,15 +99,16 @@ function requiredOwners(targets, { cwd, resolveTargets, serial, database, databa
   }
   for (const file of serialSet) add(file, "serial");
   for (const file of new Set(databaseJob)) add(file, "database");
+  for (const file of new Set(buildJob)) add(file, "build");
   return owners;
 }
 
 /** 기존 디렉터리/글롭/개별 선택자는 그대로 사용한다. 실제 중복·누락만 판정한다. */
 export function planRegressionRegistration({
   candidates, targets, cwd = ROOT, resolveTargets = resolveRequiredTargets,
-  serial = SERIAL_TEST_FILES, database = CORE_DATABASE_VITEST_TARGETS, databaseJob = database,
+  serial = SERIAL_TEST_FILES, database = CORE_DATABASE_VITEST_TARGETS, databaseJob = database, buildJob = [],
 }) {
-  const owners = requiredOwners(targets, { cwd, resolveTargets, serial, database, databaseJob });
+  const owners = requiredOwners(targets, { cwd, resolveTargets, serial, database, databaseJob, buildJob });
   const missing = [], duplicate = [], dedicated = [];
   for (const file of candidates) {
     const selected = owners.get(file) ?? [];
@@ -107,7 +129,7 @@ export function planRegressionRegistration({
 /** 기존 목록만 바뀐 경우에도 현재 남아 있는 테스트가 필수 소유자를 잃지 못하게 한다. 삭제·이름 변경은 현재 파일 기준으로 제외한다. */
 export function lostRequiredCoverage({
   previous, targets, cwd = ROOT, resolveTargets = resolveRequiredTargets, exists = file => existsSync(resolve(cwd, file)),
-  serial = SERIAL_TEST_FILES, database = CORE_DATABASE_VITEST_TARGETS, databaseJob = database,
+  serial = SERIAL_TEST_FILES, database = CORE_DATABASE_VITEST_TARGETS, databaseJob = database, buildJob = [],
 }) {
   const before = new Set();
   for (const selector of previous) {
@@ -118,7 +140,7 @@ export function lostRequiredCoverage({
       if (!(error instanceof Error) || !error.message.startsWith("core Vitest selector matched no tests:")) throw error;
     }
   }
-  const owners = requiredOwners(targets, { cwd, resolveTargets, serial, database, databaseJob });
+  const owners = requiredOwners(targets, { cwd, resolveTargets, serial, database, databaseJob, buildJob });
   return [...before].sort().flatMap(file => {
     const selected = owners.get(file) ?? [];
     return selected.length === 1 ? [] : [{ file, shards: selected }];
@@ -168,12 +190,14 @@ function main(argv) {
     if (!existsSync(resolve(ROOT, candidate))) throw new Error("추적 대상 회귀의 작업 파일이 없습니다: " + candidate);
   }
   const targets = loadRequiredTargets();
-  const databaseJob = readDatabaseJobTargets(readFileSync(resolve(ROOT, WORKFLOW), "utf8"));
-  const plan = planRegressionRegistration({ candidates, targets, databaseJob });
+  const workflowSource = readFileSync(resolve(ROOT, WORKFLOW), "utf8");
+  const databaseJob = readDatabaseJobTargets(workflowSource);
+  const buildJob = readBuildJobTargets(workflowSource);
+  const plan = planRegressionRegistration({ candidates, targets, databaseJob, buildJob });
   if (manifestChanged) {
     if (!baseline) throw new Error("필수 목록 변경에는 비교 기준 SHA가 필요합니다.");
     const previous = parseRequiredTargets(git(["show", baseline + ":" + MANIFEST]));
-    const lost = lostRequiredCoverage({ previous, targets, databaseJob });
+    const lost = lostRequiredCoverage({ previous, targets, databaseJob, buildJob });
     if (lost.length) throw new Error("변경 전 필수 회귀 소유권이 누락되거나 중복되었습니다:\n" + lost.map(({ file, shards }) => file + " → " + (shards.join(", ") || "누락")).join("\n"));
   }
   if (plan.duplicate.length) {
@@ -198,7 +222,7 @@ function main(argv) {
   const content = plan.targets.join("\n") + "\n";
   parseRequiredTargets(content);
   assertShardManifest(plan.targets);
-  const verified = planRegressionRegistration({ candidates, targets: plan.targets, databaseJob });
+  const verified = planRegressionRegistration({ candidates, targets: plan.targets, databaseJob, buildJob });
   if (verified.missing.length || verified.duplicate.length) throw new Error("새 필수 회귀가 정확히 한 샤드에 수집되지 않았습니다.");
   writeFileSync(resolve(ROOT, MANIFEST), content);
   if (stage) git(["add", "--", MANIFEST]);
