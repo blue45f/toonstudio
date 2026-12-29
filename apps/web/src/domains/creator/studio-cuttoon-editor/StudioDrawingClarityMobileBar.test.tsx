@@ -436,6 +436,27 @@ describe("웹 모바일 기본 상단", () => {
       window.removeEventListener("toonstudio:session-self-check", requested);
     }
   });
+  it("더보기에서 도형을 누르면 모양을 고르는 창을 한 번에 열고 레이어는 검색으로도 연다", () => {
+    const activate = vi.fn();
+    const value = { ...session(), activatePrimaryCanvasTool: activate };
+    show(value);
+    openMore();
+    fireEvent.click(screen.getByRole("button", { name: "도형 그리기" }));
+    expect(activate).toHaveBeenCalledWith("draw", "shape");
+    expect(value.setMobileSheet).toHaveBeenLastCalledWith("draw");
+    openMore();
+    fireEvent.change(screen.getByRole("searchbox", { name: "원고 명령 검색" }), { target: { value: "레이어" } });
+    fireEvent.click(screen.getByRole("button", { name: "레이어·속성 보기" }));
+    expect(value.studioMobileEditingDockHandlers.openInspectorRoute).toHaveBeenCalledOnce();
+  });
+
+  it("검수 잠금에서는 도형으로 전환하지 않는다", () => {
+    show({ ...session(), activatePrimaryCanvasTool: vi.fn(), activeSurfaceReviewLocked: true });
+    openMore();
+    expect(screen.queryByRole("button", { name: "도형 그리기" })).toBeNull();
+    expect(screen.getByRole("button", { name: "레이어·속성 보기" })).toBeTruthy();
+  });
+
   it("메뉴의 페이지·레이어·소재·출력은 기존 모바일 명령을 사용한다", () => {
     const value = session(); show(value);
     more();

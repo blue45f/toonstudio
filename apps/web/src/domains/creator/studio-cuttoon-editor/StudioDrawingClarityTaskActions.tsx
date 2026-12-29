@@ -3,6 +3,7 @@ import { useLayoutEffect, useRef, useState } from "react";
 import type { KeyboardEvent, ReactNode } from "react";
 
 import { ActionIcon } from "@/shared/components/icons/ActionIcon";
+import { matchDrawingPanel } from "@/shared/navigation/drawing-intent";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { StudioDrawingToolDiagram } from "./StudioDrawingToolDiagram";
 import { STUDIO_DRAWING_TASK_ICONS, STUDIO_DRAWING_TASK_ART } from "./studio-drawing-task-icons";
@@ -19,7 +20,7 @@ const cutCountTerms = [...CUT_COUNT_TERMS.ko, ...CUT_COUNT_TERMS.en].map(normali
 
 const TASKS = [
   { id: "document", ko: "원고 관리", en: "Manage draft", ids: ["pages", "preview", "history"] },
-  { id: "drawing", ko: "그리기 도구", en: "Drawing tools", ids: ["character3d", "all", "expanded", "search"] },
+  { id: "drawing", ko: "그리기 도구", en: "Drawing tools", ids: ["layers", "character3d", "all", "expanded", "search"] },
   { id: "output", ko: "내보내기와 협업", en: "Export and collaboration", ids: ["export", "team"] },
   { id: "workspace", ko: "화면과 도움말", en: "Display and help", ids: ["windows", "view", "help", "device", "status"] },
 ] as const;
@@ -29,6 +30,7 @@ const categoryByAction = new Map<string, string>(TASKS.flatMap(task => task.ids.
 const DIRECT_TOOLS = [
   { id: "brush", ko: "브러시", en: "Brush" },
   { id: "fill" },
+  { id: "shape", ko: "도형", en: "Shapes" },
   { id: "layers", ko: "레이어", en: "Layers" },
   { id: "cut", ko: "컷", en: "Cut" },
   { id: "bubble", ko: "말풍선", en: "Speech bubbles" },
@@ -57,6 +59,8 @@ export function StudioDrawingClarityTaskActions({ actions, filterItems, run, qui
   const search = useRef<HTMLInputElement>(null);
   const composing = useRef(false);
   const directTools = DIRECT_TOOLS.flatMap(tool => {
+    // 레이어 단추는 하단에 고정돼 있다. 도형 작업이 가능하면 이 한 칸을 도형에 쓴다.
+    if (tool.id === "layers" && actions.some(item => item.id === "shape")) return [];
     const action = actions.find(item => item.id === tool.id);
     if (!action) return [];
     // 켜고 끄는 명령과 기기별 이름은 그대로 읽어 준다.
@@ -74,7 +78,8 @@ export function StudioDrawingClarityTaskActions({ actions, filterItems, run, qui
   const needle = normalizeStudioSearchText(query);
   const matches = (name: string) => normalizeStudioSearchText(name).includes(needle);
   const wantsCutCount = needle.length > 0 && cutCountTerms.some(alias => alias.includes(needle));
-  const found = needle ? actions.filter(action => matches(action.label) || (action.id === "cut" && wantsCutCount)) : [];
+  const requested = matchDrawingPanel(query);
+  const found = needle ? actions.filter(action => action.id === requested || matches(action.label) || (action.id === "cut" && wantsCutCount)) : [];
   const filters = needle ? filterItems?.filter(item => matches(item.label)) ?? [] : [];
 
   const onSearchKey = (event: KeyboardEvent<HTMLElement>) => {

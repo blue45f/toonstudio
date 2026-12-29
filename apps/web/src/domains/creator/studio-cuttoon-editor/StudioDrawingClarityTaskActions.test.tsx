@@ -23,6 +23,19 @@ function fixture() {
 }
 
 describe("그리기 더보기의 시각 진입과 전체 기능 보존", () => {
+  it.each([["말풍선 넣고 싶어", "bubble"], ["컷을 나누고 싶어요", "cut"], ["ㅁㅍㅅ", "bubble"]])(
+    "‘%s’ 검색 후 Enter를 눌러야 도구가 열린다", (query, id) => {
+      const { actions, run } = fixture();
+      render(<StudioDrawingClarityTaskActions actions={actions} run={run} />);
+      const search = screen.getByRole("searchbox");
+      fireEvent.change(search, { target: { value: query } });
+      fireEvent.keyDown(search, { key: "Enter", isComposing: true });
+      expect(run).not.toHaveBeenCalled();
+      fireEvent.keyDown(search, { key: "Enter" });
+      expect(run).toHaveBeenCalledExactlyOnceWith(actions.find(action => action.id === id));
+    },
+  );
+
   it("원래 브러시·채우기·레이어·말풍선·컷·소재 행동을 분류 이동 없이 부모 실행 경로로 보낸다", () => {
     const { actions, run } = fixture();
     render(<StudioDrawingClarityTaskActions actions={actions} run={run} />);

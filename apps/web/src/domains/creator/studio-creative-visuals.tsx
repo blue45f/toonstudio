@@ -121,23 +121,26 @@ export function StudioShapeKindGlyph({
   className,
   active = false,
   filled = false,
+  ink,
 }: {
   kind: StudioShapeKindVisual;
   className?: string;
   active?: boolean;
   filled?: boolean;
+  ink?: { readonly color: string; readonly opacity: number; readonly width: number };
 }): ReactElement {
   return (
     <svg
       aria-hidden
       width={18}
       height={18}
-      viewBox="0 0 24 24"
+      viewBox={ink ? "-4 -4 32 32" : "0 0 24 24"}
+      style={ink && { color: ink.color, opacity: ink.opacity }}
       className={cn(active ? "text-accent" : "text-fg-2", className)}
       data-studio-shape-glyph={kind}
       fill={filled && kind !== "line" && kind !== "arrow" ? "currentColor" : "none"}
       stroke="currentColor"
-      strokeWidth={2}
+      strokeWidth={ink ? Math.max(0.75, Math.min(7, ink.width * 32 / 44)) : 2}
       strokeLinecap="round"
       strokeLinejoin="round"
     >

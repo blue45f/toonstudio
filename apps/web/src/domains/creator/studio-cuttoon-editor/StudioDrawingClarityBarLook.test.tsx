@@ -47,8 +47,8 @@ describe("에디터 크롬의 면 — 유리 없음·한 가지 단추 꼴", () 
   });
 
   it("메뉴 팝오버의 최소 폭은 route-stage 규칙(min-width:0)보다 구체적이다", () => {
-    expect(clarityCss).toContain(".studio-drawing-row-popover.studio-drawing-menu-popover{min-width:200px;padding:4px}");
-    expect(clarityCss).not.toContain("\n.studio-drawing-menu-popover{min-width:200px");
+    expect(clarityCss).toContain(".studio-drawing-row-popover.studio-drawing-menu-popover{min-width:min(232px,calc(100vw - 1.5rem));padding:6px}");
+    expect(clarityCss).not.toMatch(/\n\.studio-drawing-menu-popover\{min-width:/u);
   });
 
   it("레일·고정 도구의 선택 표시는 채움 한 겹이다", () => {

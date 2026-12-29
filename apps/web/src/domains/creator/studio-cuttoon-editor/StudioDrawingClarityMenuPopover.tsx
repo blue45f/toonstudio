@@ -4,6 +4,9 @@ import type { KeyboardEvent, ReactNode } from "react";
 
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { areTooltipsEnabled, setTooltipsEnabled, subscribeTooltipPreference } from "@/shared/lib/tooltip-preference";
+import { StudioToolArtwork, type StudioArtworkTool } from "../tool-artwork/StudioToolArtwork";
+import type { StudioStandardSevenMenuId } from "../studio-shell/studio-standard-seven-menu-projection";
+import { revealStudioMainMenuItem } from "../workspace/main-menu-viewport";
 import { StudioMainMenu } from "../workspace/StudioMainMenu";
 import type { StudioMainMenuGroup } from "../workspace/StudioMainMenu";
 import { StudioRowPopoverPortal } from "./StudioDrawingOptionsRowControls";
@@ -12,6 +15,16 @@ import type { StudioRowPopoverAnchor } from "./use-studio-row-popover";
 
 /** 메뉴가 body로 띄우는 하위 메뉴. 이 안의 누름·초점은 `메뉴` 팝오버 안쪽으로 본다. */
 const SUBMENU = '[data-studio-main-menu-panel="true"]';
+const menuArt: Readonly<Partial<Record<string, StudioArtworkTool>>> = {
+  file: "projects", edit: "pen", "canvas-layer": "layers", "webtoon-lettering": "bubble",
+  "3d-motion": "model", "collab-ai": "team", "view-help": "fit",
+} satisfies Record<StudioStandardSevenMenuId, StudioArtworkTool>;
+
+function groupIcon(id: string) {
+  const tool = menuArt[id];
+  return tool && <StudioToolArtwork tool={tool} />;
+}
+
 const TRIGGER = "[data-studio-main-menu-trigger]";
 
 /** `⋯` 서랍 맨 위 줄: 첫 화면에서 옮겨 온 단추. 누르면 서랍을 닫고 `⋯` 단추를 복귀 자리로 넘긴다. */
@@ -91,6 +104,7 @@ export function StudioDrawingClarityMenuPopover({
     event.preventDefault();
     event.stopPropagation();
     next.focus({ preventScroll: true });
+    revealStudioMainMenuItem(next, panelRef.current);
   };
 
   const label = bt("메뉴", "Menu");
@@ -119,7 +133,7 @@ export function StudioDrawingClarityMenuPopover({
         }}
       >
         {drawer ? <Ellipsis size={20} strokeWidth={1.75} aria-hidden /> : <Menu size={20} strokeWidth={1.75} aria-hidden />}
-        <span className={drawer ? "sr-only" : undefined}>{label}</span>
+        <span className={drawer ? "studio-drawing-menu-label" : undefined}>{label}</span>
       </button>
       {open ? (
         <StudioRowPopoverPortal panelRef={panelRef}>
@@ -149,8 +163,8 @@ export function StudioDrawingClarityMenuPopover({
                 ))}
               </div>
             ) : null}
-            {drawer ? <StudioTooltipPreferenceToggle label={bt("이름표", "Labels")} /> : null}
-            <StudioMainMenu groups={groups} presentation="quick" surface="action" ariaLabel={ariaLabel} />
+            {drawer ? <StudioTooltipPreferenceToggle label={bt("도구 이름표", "Tooltips")} /> : null}
+            <StudioMainMenu groups={groups} presentation="quick" surface="action" ariaLabel={ariaLabel} renderGroupIcon={groupIcon} />
           </div>
         </StudioRowPopoverPortal>
       ) : null}
@@ -166,6 +180,7 @@ function StudioTooltipPreferenceToggle({ label }: { readonly label: string }) {
       data-studio-tooltip-preference={enabled ? "on" : "off"} onClick={() => setTooltipsEnabled(!enabled)}>
       <MessageSquareText size={20} strokeWidth={1.75} aria-hidden />
       <span>{label}</span>
+      <span aria-hidden="true" className="studio-menu-switch" />
     </button>
   );
 }

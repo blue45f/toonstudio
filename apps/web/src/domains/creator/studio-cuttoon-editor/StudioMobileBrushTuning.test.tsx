@@ -23,6 +23,12 @@ describe("폰 펜 창의 획 미리보기와 굵기", () => {
     expect(strokePath()?.getAttribute("stroke-opacity")).toBe("1");
   });
 
+  it("도형은 선택한 모양을 따로 보여주고 펜 획은 숨긴다", () => {
+    render(<StudioMobileBrushTuning {...base} drawMode="shape" />);
+    expect(strokePath()).toBeNull();
+    expect(screen.getAllByRole("slider")).toHaveLength(2);
+  });
+
   it("굵기를 끄는 동안만 배율을 곱한 실제 크기의 동그라미를 비춘다", () => {
     render(<StudioMobileBrushTuning {...base} />);
     const slider = screen.getByRole("slider", { name: "브러시 굵기 슬라이더" });

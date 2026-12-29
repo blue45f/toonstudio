@@ -43,7 +43,6 @@ import { preloadStudioAssetToolPopoverBody } from "./workspace/tool-belt-lazy-ui
 import { studioTouchGestureHint } from "./studio-cuttoon-editor/studio-palm-rejection";
 import type { StudioTouchTapPreferences } from "./studio-cuttoon-editor/studio-touch-gesture-policy";
 import { StudioToolArtwork } from "./tool-artwork/StudioToolArtwork";
-import { STUDIO_DRAW_SHAPE_PICKER_KINDS } from "./brush/studio-draw-hud";
 import { StudioMobileQuickSwatches } from "./color/StudioMobileQuickSwatches";
 import { StudioMobileBrushTuning } from "./studio-cuttoon-editor/StudioMobileBrushTuning";
 import { resolveStudioBrushPresetOperation } from "./brush/brush";
@@ -122,6 +121,8 @@ import { useI18n, useT } from "@/shared/lib/i18n";
 import { formatI18nTemplate, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
 
+const StudioShapeControls = lazy(() => import("./studio-cuttoon-editor/StudioShapeControls")
+  .then(mod => ({ default: mod.StudioShapeControls })));
 const StudioCanvasGestureGuidePopover = lazy(() => import("./studio-shell/StudioCanvasGestureGuidePopover")
   .then(({ StudioCanvasGestureGuidePopover: Guide }) => ({ default: Guide })));
 
@@ -579,6 +580,7 @@ export const StudioMobileEditingDock = memo(function StudioMobileEditingDock({
   const pixelModeActive = tool === "draw" && drawMode === "pixel";
   const eraserModeActive = tool === "draw" && drawMode === "eraser";
   const shapeModeActive = tool === "draw" && drawMode === "shape";
+  const drawingSheetLabel = shapeModeActive ? bt("도형 설정", "Shape settings") : bt("브러시 설정", "Brush settings");
   const eraserPresetActive = drawMode === "eraser" && resolveStudioBrushPresetOperation(brush) === "erase";
   const activeEraserQuickId = studioQuickEraserId(brush);
   const undoUnavailableTitle = collaborationDocumentLocked ? frozenStatus4Text("studio.frozenStatus4.dock.historyLocked", "공동 작업 문서 잠금을 해제한 뒤 편집 기록을 이동할 수 있어요.") : frozenStatus4Text("studio.frozenStatus4.dock.undoEmpty", "아직 되돌릴 편집 기록이 없어요.");
@@ -919,7 +921,7 @@ export const StudioMobileEditingDock = memo(function StudioMobileEditingDock({
             id={MOBILE_DRAW_SETTINGS_ID}
             ref={drawSheetRef}
             role={drawSettingsVisible ? "dialog" : undefined}
-            aria-label={drawSettingsVisible ? bt("브러시 설정", "Brush settings") : undefined}
+            aria-label={drawSettingsVisible ? drawingSheetLabel : undefined}
             aria-modal={drawSettingsVisible ? false : undefined}
             aria-hidden={drawSettingsVisible ? undefined : true}
             tabIndex={drawSettingsVisible ? -1 : undefined}
@@ -940,7 +942,7 @@ export const StudioMobileEditingDock = memo(function StudioMobileEditingDock({
               <StudioMobileSheetHandle
                 active={mobileSheet === "draw"}
                 kind="draw"
-                label={bt("브러시 설정", "Brush settings")}
+                label={drawingSheetLabel}
                 onDismiss={dismissDrawSettings}
                 onSnapChange={(nextSnap) => { triggerTactileTick(); setDrawSheetSnap(nextSnap); }}
                 sheetRef={drawSheetRef}
@@ -957,7 +959,7 @@ export const StudioMobileEditingDock = memo(function StudioMobileEditingDock({
                   type="button"
                   onClick={dismissDrawSettings}
                   className="grid size-11 place-items-center rounded-xl text-fg-3 hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
-                  aria-label={bt("브러시 설정 닫기", "Close brush settings")}
+                  aria-label={shapeModeActive ? bt("도형 설정 닫기", "Close shape settings") : bt("브러시 설정 닫기", "Close brush settings")}
                   data-autofocus
                 >
                   <X size={16} aria-hidden />
@@ -965,7 +967,18 @@ export const StudioMobileEditingDock = memo(function StudioMobileEditingDock({
               </div>
             </div>
 
-            <div data-studio-mobile-draw-scroll="true" className="min-h-0 flex-1 overflow-y-auto overscroll-contain pr-1">
+            <div key={shapeModeActive ? "shapes" : "brush"} data-studio-mobile-draw-scroll="true" className="min-h-0 flex-1 overflow-y-auto overscroll-contain pr-1">
+            {shapeModeActive && (
+              <div className="mb-3 border-b border-line pb-3" data-studio-mobile-shapes="true">
+                <Suspense fallback={<div className="h-28" role="status">{bt("도형을 여는 중", "Loading shapes")}</div>}>
+                  <StudioShapeControls
+                    picker={StudioShapePickerGrid} drawShape={drawShape} shapeFill={shapeFill}
+                    color={color} brushOpacity={brushOpacity} strokeWidth={strokeWidth} viewScale={viewScale}
+                    setDrawShape={setDrawShape} setShapeFill={setShapeFill}
+                  />
+                </Suspense>
+              </div>
+            )}
             {/* 굵기·색이 시트의 첫 화면에 오도록 유지한다. 이 둘은 캔버스를 보면서 조절하는 값이라
                 프리셋·선 보정보다 먼저 와야 compact 스냅에서도 스크롤 없이 손이 닿는다. */}
             {/* 지금 획 + 굵기 + 투명도 — 큰 터치 슬라이더 */}
@@ -1258,41 +1271,6 @@ export const StudioMobileEditingDock = memo(function StudioMobileEditingDock({
               </>
             ) : null}
 
-            {/* 도형 모양 + 채우기 — Photopea/Canva glyph strip (mobile touch) */}
-            {drawMode === "shape" && (
-              <div className="mt-2.5 border-t border-line/60 pt-2.5">
-                <p className="mb-1.5 text-xs font-semibold uppercase tracking-wider text-fg-3">
-                  {bt("도형 모양", "Shape")}
-                </p>
-                <Suspense fallback={<div className="h-24 rounded-xl bg-raised/40" aria-hidden />}>
-                  <StudioShapePickerGrid
-                    activeKind={drawShape}
-                    filled={shapeFill}
-                    onSelect={(kind) => setDrawShape(kind as DrawShapeKind)}
-                    kinds={STUDIO_DRAW_SHAPE_PICKER_KINDS}
-                    className="grid-cols-4"
-                  />
-                </Suspense>
-                <button
-                  type="button"
-                  aria-pressed={shapeFill}
-                  disabled={drawShape === "line" || drawShape === "arrow"}
-                  title={bt("채우기", "Fill")}
-                  aria-label={bt("도형 채우기", "Fill the shape")}
-                  onClick={() => setShapeFill((v) => !v)}
-                  className={cn(
-                    "mt-2 grid min-h-11 w-full place-items-center rounded-lg border transition-colors",
-                    drawShape === "line" || drawShape === "arrow"
-                      ? "cursor-not-allowed border-line bg-card text-fg-3 opacity-50"
-                      : shapeFill
-                        ? "border-accent/60 bg-accent-soft/50 text-accent"
-                        : "border-line bg-card text-fg-2"
-                  )}
-                >
-                  <PaintBucket size={18} aria-hidden />
-                </button>
-              </div>
-            )}
             </div>
           </div>
         )}

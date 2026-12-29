@@ -29,7 +29,7 @@ const SEVEN = ["파일", "편집", "캔버스/레이어", "웹툰/식자", "3D/�
 
 function sevenGroups(onSave = vi.fn()): StudioMainMenuGroup[] {
   return SEVEN.map((label, index) => ({
-    id: `g${index}`,
+    id: ["file", "edit", "canvas-layer", "webtoon-lettering", "3d-motion", "collab-ai", "view-help"][index]!,
     label,
     items: index === 0
       ? [{ id: "save", label: "저장", onSelect: onSave }, { id: "export", label: "내보내기", onSelect: vi.fn() }]
@@ -47,6 +47,9 @@ describe("간단히 행1 `메뉴` — 표준 7메뉴를 팝오버 하나로", ()
     const menubar = screen.getByRole("menubar", { name: "표준 7대 메뉴" });
     const titles = within(menubar).getAllByRole("menuitem");
     expect(titles.map((title) => title.textContent)).toEqual(SEVEN);
+    expect(titles.map(title => title.querySelector("image")?.dataset.iconArt)).toEqual([
+      "studio", "make", "studio-assets", "bubble", "bg3d", "workspace-team", "fit",
+    ]);
     expect(trigger.getAttribute("aria-expanded")).toBe("true");
     expect(trigger.getAttribute("aria-controls")).toBe(menubar.parentElement?.id);
     await waitFor(() => expect(document.activeElement).toBe(titles[0]));
@@ -166,6 +169,12 @@ describe("간단히 행1 — 메뉴·찾기·캔버스만 보기", () => {
       const menu = within(header).getByRole("button", { name: "메뉴" });
       expect(menu.getAttribute("data-studio-menu-drawer")).toBe("true");
       fireEvent.click(menu);
+      const labels = screen.getByRole("switch", { name: "도구 이름표" });
+      const before = labels.getAttribute("aria-checked");
+      fireEvent.click(labels);
+      expect(labels.getAttribute("aria-checked")).not.toBe(before);
+      fireEvent.click(labels);
+      expect(labels.getAttribute("aria-checked")).toBe(before);
       const find = screen.getByRole("button", { name: `도구나 기능 찾기 ${shortcut}` });
       expect(find.textContent).toContain("찾기");
       expect(find.hasAttribute("title")).toBe(false);

@@ -1388,13 +1388,18 @@ apps/web/src/domains/creator/studio-command-catalog.test.ts
 apps/web/src/domains/creator/studio-cuttoon-editor/StudioCreativeLineartHandoffHost.test.tsx
 apps/web/src/domains/creator/studio-cuttoon-editor/StudioCuttoonEditorSessionDialogs.filter-error.test.tsx
 apps/web/src/domains/creator/studio-cuttoon-editor/StudioDrawingAppBar.test.tsx
+apps/web/src/domains/creator/studio-cuttoon-editor/StudioDrawingClarityBarLook.test.tsx
+apps/web/src/domains/creator/studio-cuttoon-editor/StudioDrawingClarityMenuPopover.test.tsx
 apps/web/src/domains/creator/studio-cuttoon-editor/StudioDrawingClarityMobileBar.test.tsx
 apps/web/src/domains/creator/studio-cuttoon-editor/StudioDrawingClarityMobileHelp.test.tsx
 apps/web/src/domains/creator/studio-cuttoon-editor/StudioDrawingClarityMore.test.tsx
 apps/web/src/domains/creator/studio-cuttoon-editor/StudioDrawingClarityPaneHeading.escape.test.tsx
 apps/web/src/domains/creator/studio-cuttoon-editor/StudioDrawingClarityTaskActions.test.tsx
 apps/web/src/domains/creator/studio-cuttoon-editor/StudioDrawingOptionSegments.test.tsx
+apps/web/src/domains/creator/studio-cuttoon-editor/StudioDrawingQuickErgonomicsBar.test.tsx
+apps/web/src/domains/creator/studio-cuttoon-editor/StudioDrawingShapeMenu.test.tsx
 apps/web/src/domains/creator/studio-cuttoon-editor/StudioFloatingSurface.test.tsx
+apps/web/src/domains/creator/studio-cuttoon-editor/StudioMobileBrushTuning.test.tsx
 apps/web/src/domains/creator/studio-cuttoon-editor/StudioQuickAccessTooltip.test.tsx
 apps/web/src/domains/creator/studio-cuttoon-editor/StudioWorkspaceMenu.applied-device.test.tsx
 apps/web/src/domains/creator/studio-cuttoon-editor/character-image-edits/StudioCharacterQuickControls.test.tsx
@@ -1978,6 +1983,7 @@ apps/web/src/shared/lib/creator-role-workspace-contract.test.ts
 apps/web/src/shared/lib/pwa-file-launch-queue.test.ts
 apps/web/src/shared/lib/theme-presets.test.ts
 apps/web/src/shared/lib/trim-trailing-slashes.test.ts
+apps/web/src/shared/navigation/drawing-intent.test.ts
 apps/web/src/shared/navigation/site-navigation-continuity.test.tsx
 apps/web/tests/vite-react-compiler-runtime-interop.test.ts
 apps/web/tools/browser-harnesses/plasticine-materials/browser-png-illustration.test.mjs

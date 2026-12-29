@@ -73,6 +73,7 @@ type MenuGroupNavigationDirection = "next" | "previous";
 
 function MenuDropdown({
   group,
+  groupIcon,
   surface,
   open,
   onOpen,
@@ -85,6 +86,7 @@ function MenuDropdown({
   t,
 }: {
   group: StudioMainMenuGroup;
+  groupIcon?: ReactNode;
   surface: "primary" | "action";
   open: boolean;
   onOpen: () => void;
@@ -540,7 +542,7 @@ function MenuDropdown({
               : "text-fg-2 hover:bg-raised/80 hover:text-fg"
           )}
         >
-          {group.label}{presentation !== "quick" && group.recommendedForRole ? <span aria-hidden title="직군 핵심 메뉴" className="size-1.5 shrink-0 rounded-full bg-accent/85" /> : null}
+          {groupIcon}{group.label}{presentation !== "quick" && group.recommendedForRole ? <span aria-hidden title="직군 핵심 메뉴" className="size-1.5 shrink-0 rounded-full bg-accent/85" /> : null}
           <ChevronDown
             size={STUDIO_ICON_SIZE.contextMenu}
             aria-hidden
@@ -565,6 +567,7 @@ export function StudioMainMenu({
   ariaLabel,
   surface = "primary",
   presentation = "bar",
+  renderGroupIcon,
   className,
 }: StudioMainMenuProps): ReactElement {
   const t = useT();
@@ -627,6 +630,7 @@ export function StudioMainMenu({
           ) : null}
           <MenuDropdown
             group={group}
+            groupIcon={renderGroupIcon?.(group.id)}
             surface={surface}
             open={openId === group.id}
             barActive={barActive}
