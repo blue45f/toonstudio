@@ -10,6 +10,7 @@ import { readStudioBg3dEditorBindings } from "./studio-bg3d-editor-bindings";
 import * as R from "./studio-bg3d-editor-runtime-bindings";
 import { StudioBg3dSceneOutliner } from "./StudioBg3dSceneOutliner";
 import { createStudioBg3dWorkbenchHostPorts } from "./studio-bg3d-workbench-host-ports";
+import { placeStageCatalogProp } from "./studio-stage-catalog-prop-placement";
 import { createStudioBg3dPrimitiveEditHostPorts } from "./studio-bg3d-primitive-edit-host";
 import { createStudioBg3dSceneGlbHostPorts } from "./studio-bg3d-scene-glb-host"; import { useStudioBg3dSceneSnapshotPorts } from "./studio-bg3d-scene-snapshot-host"; import { createStudioBg3dRenderEffectsPorts } from "./studio-bg3d-render-effects-ports";
 
@@ -553,7 +554,8 @@ export function StudioBg3dEditorSidebarExtras({ h }: { h: StudioBg3dEditorHostBa
                       importProgress={modelImportProgress}
                       isRestoringScene={isRestoringScene}
                       deviceProfileLabel={deviceQuality.profile === "mobile" ? "모바일" : "데스크톱"}
-                      stage={h} onFileChange={handleUploadModelFiles} onImportFiles={h.importMarketplaceModelFiles} localBlendScopeKey={sharedStageSessionScopeKey}
+                      onPlaceCatalogProp={(importFiles, file, entry, signal) => placeStageCatalogProp(h, importFiles, file, entry, signal)}
+                      onFileChange={handleUploadModelFiles} onImportFiles={h.importMarketplaceModelFiles} localBlendScopeKey={sharedStageSessionScopeKey}
                       onCancelImport={() => modelImportAbortRef.current?.abort()}
                       locationChange={h.locationChange}
                       onAdd={addCustomModelToScene} onPlaceWithRecipe={h.placeCustomModelWithRecipe}

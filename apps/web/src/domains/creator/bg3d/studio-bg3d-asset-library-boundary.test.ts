@@ -113,6 +113,10 @@ describe("Studio BG3D asset-library ownership boundary", () => {
     expect(wrapper).toContain("importButton.disabled");
     expect(wrapper).not.toContain("saveVerifiedBg3dModel");
     expect(wrapper).not.toContain("importVerifiedBg3dModelsAtomically");
+    expect(wrapper).toContain("props.onPlaceCatalogProp(props.onImportFiles, file, entry, signal)");
+    const stageOwner = moduleSource("./StudioBg3dEditorSidebarExtras.tsx");
+    expect(stageOwner).toContain('from "./studio-stage-catalog-prop-placement"');
+    expect(stageOwner).toContain("placeStageCatalogProp(h, importFiles, file, entry, signal)");
     // The presets component owns no browser API itself: the module worker that builds GLB
     // meshes is constructed by a renderer-free client module (studio-host-architecture-ratchet
     // keeps `new Worker(` out of creator components).

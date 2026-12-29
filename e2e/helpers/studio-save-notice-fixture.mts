@@ -5,12 +5,12 @@ export const STUDIO_SAVE_NOTICE_FIXTURE_EVENT = "studio-save-notice-fixture";
 /** 안내 데이터만 제어하고 요약 버튼·상세 대화상자·포커스 복귀는 실제 제품 컴포넌트로 검사한다. */
 export async function buildStudioSaveNoticeFixture(): Promise<string> {
   return buildStudioReactFixture(`
-    import { useEffect, useState } from "react";
+    import { useEffect, useLayoutEffect, useState } from "react";
     import { createPortal } from "react-dom";
     import { createRoot } from "react-dom/client";
     import { StudioSaveSyncStatusCenter } from "./domains/creator/StudioSaveSyncStatusCenter";
     import { createEmptyOperationJournal } from "./domains/creator/workspace/operation-recovery-coordinator";
-    import { useEditorStatusSlot, useServiceStatusSlot } from "./shared/lib/modal-status-slot";
+    import { registerEditorSummaryNotice, useEditorStatusSlot, useServiceStatusSlot } from "./shared/lib/modal-status-slot";
 
     const journal = createEmptyOperationJournal("chrome-layout-fixture");
     function NoticeSlots() {
@@ -24,6 +24,12 @@ export async function buildStudioSaveNoticeFixture(): Promise<string> {
         window.addEventListener("${STUDIO_SAVE_NOTICE_FIXTURE_EVENT}", update);
         return () => window.removeEventListener("${STUDIO_SAVE_NOTICE_FIXTURE_EVENT}", update);
       }, []);
+      const editorNoticeTarget = active?.kind === "modal" ? null : editor?.summary ?? null;
+      useLayoutEffect(() => (
+        editorNoticeTarget && messages.length > 0
+          ? registerEditorSummaryNotice(editorNoticeTarget, "chrome-layout-fixture")
+          : undefined
+      ), [editorNoticeTarget, messages.length]);
       if (!editor) return null;
       const summary = active?.kind === "modal" ? active.element : editor.summary;
       return <>
