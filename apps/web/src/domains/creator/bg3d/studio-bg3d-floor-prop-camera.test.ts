@@ -6,6 +6,7 @@ import { createStudioVrmSceneDocument } from "../vrm/studio-vrm-scene-document";
 import { createBgCustomModelInstance } from "../workspace/background-3d-model";
 import { createStudioShared3dSceneSession } from "../workspace/shared-3d-scene-bridge";
 import { applyStudioBg3dViewToThreeCamera } from "./studio-bg3d-camera-application";
+import { fitStudioBg3dCameraToBounds } from "./studio-bg3d-camera-framing";
 import { isStillStudioBg3dNavigationView } from "./studio-bg3d-camera-navigation-history";
 import { resolveStudioBg3dCaptureFrame } from "./studio-bg3d-capture-frame-geometry";
 import { createStudioBg3dHistorySnapshot } from "./studio-bg3d-editor-derivations";
@@ -31,13 +32,14 @@ import { floorPropTarget, placeArrivingFloorProp, type FloorPropHost } from "./s
 import { canFrameIncomingCast } from "./studio-stage-linked-cast";
 
 const portrait: StudioBg3dCameraSettings = { ...defaults.camera, position: [0, 0.85, 2.8], target: [0, 0.85, 0], fovDegrees: 36 };
+const fullBody: StudioBg3dCameraSettings = { ...portrait, fovDegrees: 40, lensShift: [0, 0], twoPointLocked: false };
 const page = { id: "page", canvasW: 720, canvasH: 1280, bg: "#fff", bgGrad: null, groups: [], elements: [] };
 const fetchAsset: typeof fetch = async input => {
   const path = new URL(String(input), "https://toonstudio.test").pathname;
   return new Response(Uint8Array.from(readFileSync(new URL("../../../../public" + path, import.meta.url))));
 };
 
-function fixture(previewAspectRatio?: number | null, camera = portrait) {
+function fixture(previewAspectRatio?: number | null, camera = portrait, propId = "stage-prop-vending-machine") {
   const session = createStudioShared3dSceneSession([{
     elementId: "lead", label: "주연", scene: createStudioVrmSceneDocument(),
     stageTransform: { position: [0, 0, 0], rotationY: 0 },
@@ -79,14 +81,14 @@ function fixture(previewAspectRatio?: number | null, camera = portrait) {
     sharedCharacterCaptureElementIds: [lead.elementId], captureRef: { current: { camera: cameraObject } },
     engineRuntime: { plan: { status: "available" } }, readinessState: { phase: "ready" }, physicsRuntimeSourceRef: { current: scene },
     viewportApiRef: { current: viewport.api }, pendingInitialCameraRef: stageCamera.pendingInitialCameraRef,
-    readOpeningCamera: camera === portrait ? () => portrait : undefined,
+    readOpeningCamera: camera === defaults.camera ? undefined : () => camera,
     cutCopy: previewAspectRatio === undefined ? null : { source: { page, bundleId: "copy" }, frameId: null, previewAspectRatio },
     beginStageImport: () => ({
       signal: new AbortController().signal, isCurrent: () => true, allowInitialCamera: !!readUneditedStudioStageView(stageCamera, scene),
     }),
     importMarketplaceModelFiles: importer,
   };
-  const target = floorPropTarget(host, "stage-prop-vending-machine");
+  const target = floorPropTarget(host, propId);
   if (!target) throw new Error("첫 가구 누락");
   const { entry } = target;
   const record = createStudioBg3dCacheTestRecord("storage", `sha256:${entry.sha256}`);
@@ -103,11 +105,39 @@ function fixture(previewAspectRatio?: number | null, camera = portrait) {
   return { host, target, scene, history, body, viewport, frame, applyView, ctx, importer, cached, cache, key };
 }
 
+/** 상판과 좌판의 둥근 모서리·옆면을 제외하고 실제 윗면 삼각형이 화면에서 차지하는 넓이를 잰다. */
+function projectedTopArea(placed: Group, name: string, camera: PerspectiveCamera) {
+  const mesh = placed.getObjectByName(name);
+  if (!(mesh instanceof Mesh)) throw new Error("가구 윗면 누락");
+  const top = new Box3().setFromObject(mesh, true).max.y;
+  const { geometry } = mesh;
+  const count = geometry.index?.count ?? geometry.getAttribute("position").count;
+  const vertex = (i: number) => mesh.getVertexPosition(geometry.index?.getX(i) ?? i, new Vector3()).applyMatrix4(mesh.matrixWorld);
+  let area = 0;
+  for (let i = 0; i < count; i += 3) {
+    const a = vertex(i), b = vertex(i + 1), c = vertex(i + 2);
+    if (Math.min(a.y, b.y, c.y) < top - 0.0001) continue;
+    a.project(camera);
+    b.project(camera).sub(a);
+    c.project(camera).sub(a);
+    area += Math.abs(b.x * c.y - b.y * c.x) / 2;
+  }
+  return area;
+}
+
 describe("장면에 처음 도착한 인물과 가구의 구도", () => {
   it.each([
-    [16 / 9, undefined, portrait], [375 / 812, 16 / 9, portrait], [16 / 9, null, portrait], [1, undefined, defaults.camera],
-  ] as const)("뷰포트 %f와 복제 비율 %s에서 발끝과 실제 자판기를 함께 담고 한 번에 되돌린다", async (aspect, preview, start) => {
-    const { host, target, scene, history, body, frame, applyView, ctx, importer, cached, cache, key } = fixture(preview, start);
+    ["stage-prop-vending-machine", 16 / 9, undefined, portrait],
+    ["stage-prop-vending-machine", 375 / 812, 16 / 9, portrait],
+    ["stage-prop-vending-machine", 16 / 9, null, portrait],
+    ["stage-prop-vending-machine", 1, undefined, defaults.camera],
+    ["stage-prop-vending-machine", 339 / 280, null, fullBody],
+    ["stage-prop-school-desk", 339 / 280, null, fullBody],
+    ["stage-prop-school-desk", 948 / 722, undefined, fullBody],
+    ["stage-prop-neon-bench", 948 / 722, null, fullBody],
+    ["stage-prop-neon-bench", 339 / 280, 16 / 9, fullBody],
+  ] as const)("%s와 인물 전신을 뷰포트 %f와 복제 비율 %s에 함께 담고 한 번에 되돌린다", async (id, aspect, preview, start) => {
+    const { host, target, scene, history, body, frame, applyView, ctx, importer, cached, cache, key } = fixture(preview, start, id);
     const { root } = await loadStageMesh(target.entry.assetUrl);
     root.scale.setScalar(0.5);
     root.position.set(0.1, -0.15, 0.2);
@@ -155,11 +185,31 @@ describe("장면에 처음 도착한 인물과 가구의 구도", () => {
     if (!safe) throw new Error("촬영 범위 누락");
     const camera = new PerspectiveCamera(50, aspect);
     expect(applyStudioBg3dViewToThreeCamera(camera, null, restored.camera, size)).toBe(true);
+    const actor = new Box3().setFromObject(body, true);
+    const union = actor.clone().union(furniture);
+    const original = fitStudioBg3dCameraToBounds({
+      camera: start, bounds: { min: union.min.toArray(), max: union.max.toArray() },
+      viewportAspect: aspect, exportAspectRatio: safe.aspectRatio, padding: 1.12, minimumRadius: 0.02,
+    });
+    if (!original) throw new Error("비교할 구도 누락");
+    const level = new PerspectiveCamera(50, aspect);
+    expect(applyStudioBg3dViewToThreeCamera(level, null, original, size)).toBe(true);
+    if (id === "stage-prop-vending-machine") {
+      expect(isStillStudioBg3dNavigationView(restored.camera, original)).toBe(true);
+    } else {
+      const direction = new Vector3(...restored.camera.position).sub(new Vector3(...restored.camera.target)).normalize();
+      expect(Math.asin(direction.y) * 180 / Math.PI).toBeCloseTo(12);
+      const surface = id === "stage-prop-school-desk" ? "Desktop_Oak" : "Bench_SeatSlat_3";
+      const area = projectedTopArea(placed, surface, camera);
+      expect(area).toBeGreaterThan(0);
+      expect(area).toBeGreaterThan(1.5 * projectedTopArea(placed, surface, level));
+    }
     let extent = 0;
-    for (const { min, max } of [new Box3().setFromObject(body, true), furniture]) {
+    for (const { min, max } of [actor, furniture]) {
       for (const x of [min.x, max.x]) for (const y of [min.y, max.y]) for (const z of [min.z, max.z]) {
         const point = new Vector3(x, y, z).project(camera);
         expect(Math.abs(point.z)).toBeLessThan(1);
+        expect(Math.abs(point.x)).toBeLessThanOrEqual(Math.abs(new Vector3(x, y, z).project(level).x) + 1e-8);
         extent = Math.max(extent, Math.abs(point.x) * safe.scaleX, Math.abs(point.y) * safe.scaleY);
       }
     }
@@ -168,6 +218,46 @@ describe("장면에 처음 도착한 인물과 가구의 구도", () => {
     expect(stepStudioBg3dCommandHistory(history, "undo")?.state).toMatchObject({ customModels: [], document: scene.document });
     expect(history.historyCommandTimelineRef.current?.canUndo).toBe(false);
     expect(stepStudioBg3dCommandHistory(history, "redo")?.state).toMatchObject({ customModels: [model], document });
+  });
+
+  it("특수 렌즈와 이미 기울어진 구도, 다른 종류의 가구는 원래 방향을 지킨다", () => {
+    const views: StudioBg3dCameraSettings[] = [
+      { ...fullBody, projection: "orthographic", orthographicHeight: 3 },
+      { ...fullBody, twoPointLocked: true }, { ...fullBody, lensShift: [0, 0.05] },
+      { ...fullBody, up: [0.6, 0.8, 0] }, { ...fullBody, zoom: 1.1 },
+      { ...fullBody, fovDegrees: 22 }, { ...fullBody, nearClip: 0.2 },
+      { ...fullBody, position: [0, 1.25, 2.8] }, { ...fullBody, position: [0, 0.45, 2.8] },
+      defaults.camera, fullBody,
+    ];
+    const direction = (view: StudioBg3dCameraSettings) =>
+      new Vector3(...view.position).sub(new Vector3(...view.target)).normalize();
+    for (const view of views) {
+      const id = view === fullBody ? "stage-prop-rune-chest" : "stage-prop-school-desk";
+      const { host, target, cached, frame } = fixture(null, view, id);
+      const model = createBgCustomModelInstance(cached.record.id, 0);
+      const fitted = captureArrivingFloorPropCamera(host, target.entry)?.fitArrivingFloorProp?.(model, cached, {
+        ...frame, orthographicFrustumAtZoomOne: { width: 3, height: 3 },
+      });
+      if (!fitted) throw new Error("기존 구도에 가구를 담지 못했어요.");
+      expect(direction(fitted).distanceTo(direction(view))).toBeLessThan(1e-9);
+    }
+  });
+
+  it("책상을 내려받는 동안 인물 선택을 취소하면 배치와 구도를 모두 취소한다", async () => {
+    const { host, target, ctx, importer, applyView, frame } = fixture(null, fullBody, "stage-prop-school-desk");
+    const done = vi.fn();
+    const deselect: typeof fetch = async input => {
+      const response = await fetchAsset(input);
+      Object.assign(host, { effectiveSelectedSharedCharacterElementId: null });
+      return response;
+    };
+    expect(await placeArrivingFloorProp(host, target, new AbortController().signal, done, deselect)).toBe(false);
+    expect(host.effectiveSelectedSharedCharacterElementId).toBeNull();
+    expect(importer).not.toHaveBeenCalled();
+    expect(ctx.commitImmediateHistoryTransition).not.toHaveBeenCalled();
+    expect(applyView).not.toHaveBeenCalled();
+    expect(frame.view).toEqual(fullBody);
+    expect(done).not.toHaveBeenCalled();
   });
 
   it("초안, 사용자 구도, 편집 이력과 잠금이 있으면 시작할 때와 확정할 때 모두 보존한다", () => {

@@ -5,7 +5,7 @@ import type { StageSpawnSpec } from "./studio-stage-actor-spawner";
 import { resolveStageCameraSubjects } from "./studio-stage-dialogue-pair";
 import { stageSelectionIssue } from "./studio-stage-selection";
 import { createStageModelResolver } from "./studio-stage-model-identity";
-import { tableFrame } from "./studio-stage-tabletop-frame";
+import { tableFrame, tabletopView } from "./studio-stage-tabletop-frame";
 import { findTabletopSpot, stageTabletop, tabletopChoices, type StageTabletop, type TabletopObstacle } from "./studio-stage-tabletop";
 import type { StudioUnifiedStageHostLike } from "./studio-unified-stage-inspector-types";
 
@@ -55,7 +55,8 @@ function touchesSurface(node: Mesh, matrix: Matrix4, space: Box3) {
   return false;
 }
 
-function occupiedAreas(h: StageTabletopHost, target: Object3D, surface: StageTabletop, project: Matrix4, height: number) {
+function occupiedAreas(h: StageTabletopHost, target: Object3D, surface: StageTabletop, project: Matrix4, height: number,
+  view: ReturnType<typeof tabletopView>) {
   const { center: [cx, cz], outline } = surface;
   const [w, d] = typeof outline === "number" ? [outline, outline] : outline;
   const space = new Box3(new Vector3(cx - w, 0.001, cz - d), new Vector3(cx + w, height, cz + d));
@@ -85,6 +86,7 @@ function occupiedAreas(h: StageTabletopHost, target: Object3D, surface: StageTab
       const { min, max } = box;
       if (environment && max.x - min.x > 2 * w && max.z - min.z > 2 * d && !touchesSurface(node, matrix, space)) continue;
       occupied.push([min.x, max.x, min.z, max.z]);
+      if (!environment) view?.include(box);
     }
   };
   for (const model of sceneModels(h)) {
@@ -120,14 +122,19 @@ export function planStageTabletop(h: StageTabletopHost, propId: string) {
   // 자유 배치 소품은 책상 배율과 무관하게 원본 크기로 빈자리를 찾고 그대로 가져온다.
   const authored = item.entry.mount === "free";
   const unit = authored ? 1 : frame.unit;
-  const [width, height, depth] = item.size;
-  const occupied = occupiedAreas(h, root, surface, project, height * unit / scale.y);
+  const width = item.size[0] * unit / scale.x;
+  const worldHeight = item.size[1] * unit;
+  const height = worldHeight / scale.y;
+  const depth = item.size[2] * unit / scale.z;
+  const toWorld = project.clone().invert();
+  const view = tabletopView(h.captureRef?.current?.camera, toWorld, width, height, depth);
+  const occupied = occupiedAreas(h, root, surface, project, height, view);
   if (!occupied) return "unavailable";
-  const spot = findTabletopSpot(surface, width * unit / scale.x, depth * unit / scale.z, occupied);
+  const spot = findTabletopSpot(surface, width, depth, occupied, view?.separation);
   if (!spot) return "full";
-  const positionOffset = new Vector3(spot.x, 0, spot.z).applyMatrix4(project.clone().invert()).toArray();
+  const positionOffset = new Vector3(spot.x, 0, spot.z).applyMatrix4(toWorld).toArray();
   const spec: StageSpawnSpec = {
-    entry: authored ? item.entry : { ...item.entry, furnitureHeightMeters: height * unit },
+    entry: authored ? item.entry : { ...item.entry, furnitureHeightMeters: worldHeight },
     positionOffset,
     rotationYRadians: yaw,
   };

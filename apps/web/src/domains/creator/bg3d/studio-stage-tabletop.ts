@@ -129,12 +129,15 @@ export function tabletopChoices(surface: StageTabletop) {
 }
 
 /** 상판 가운데와 장애물 모서리 옆을 후보로 삼고, 소품 네 귀가 모두 올라가는 가장 가까운 빈칸을 찾는다. */
-export function findTabletopSpot(surface: StageTabletop, width: number, depth: number, occupied: readonly TabletopObstacle[]) {
+export function findTabletopSpot(surface: StageTabletop, width: number, depth: number, occupied: readonly TabletopObstacle[],
+  separation?: (x: number, z: number) => number) {
   const { center: [cx, cz], outline } = surface;
   const halfWidth = width / 2 + 0.005;
   const halfDepth = depth / 2 + 0.005;
   const xRange = (typeof outline === "number" ? outline : outline[0]) - halfWidth;
   const zRange = (typeof outline === "number" ? outline : outline[1]) - halfDepth;
+  const fits = (dx: number, dz: number) => dx <= xRange && dz <= zRange
+    && (typeof outline !== "number" || Math.hypot(dx + halfWidth, dz + halfDepth) <= outline);
   const blocks = [...surface.fixed, ...occupied]
     .map(([x0, x1, z0, z1]) => [x0 - halfWidth, x1 + halfWidth, z0 - halfDepth, z1 + halfDepth] as const)
     .filter(([x0, x1, z0, z1]) => x1 > cx - xRange && x0 < cx + xRange && z1 > cz - zRange && z0 < cz + zRange)
@@ -156,9 +159,25 @@ export function findTabletopSpot(surface: StageTabletop, width: number, depth: n
     const z = front - cz <= cz - back ? front : back;
     const dz = Math.abs(z - cz);
     const distance = dx * dx + dz * dz;
-    if (dz > zRange || best && distance >= best.distance) continue;
-    if (typeof outline === "number" && Math.hypot(dx + halfWidth, dz + halfDepth) > outline) continue;
+    if (!fits(dx, dz) || best && distance >= best.distance) continue;
     best = { x, z, distance };
+  }
+  if (!best || !separation || !occupied.length) return best;
+  let score = separation(best.x, best.z);
+  if (score >= 1) return best;
+  // 가장 가까운 칸이 앞뒤로 겹칠 때만 상판 안쪽을 더 살핀다. 후보를 고정해 카메라의 미세한 흔들림을 배치에 전파하지 않는다.
+  const offsets = [0, -0.3, 0.3, -0.6, 0.6, -0.9, 0.9];
+  for (const u of offsets) for (const v of offsets) {
+    const dx = u * xRange, dz = v * zRange;
+    if (!fits(Math.abs(dx), Math.abs(dz))) continue;
+    const x = cx + dx, z = cz + dz;
+    if (blocks.some(([x0, x1, z0, z1]) => x > x0 && x < x1 && z > z0 && z < z1)) continue;
+    const next = separation(x, z);
+    const distance = dx * dx + dz * dz;
+    if (next > score || next === score && distance < best.distance) {
+      best = { x, z, distance };
+      score = next;
+    }
   }
   return best;
 }

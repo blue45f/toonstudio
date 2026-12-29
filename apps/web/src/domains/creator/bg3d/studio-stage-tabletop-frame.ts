@@ -1,4 +1,4 @@
-import { Box3, Matrix4, Mesh, Vector3, type Object3D } from "three";
+import { Box3, Matrix4, Mesh, OrthographicCamera, PerspectiveCamera, Vector3, type Camera, type Object3D } from "three";
 
 import type { StageTabletop } from "./studio-stage-tabletop";
 
@@ -45,4 +45,34 @@ export function tableFrame(root: Object3D, surface: Pick<StageTabletop, "size" |
   const project = new Matrix4().makeScale(1 / scale.x, 1 / scale.y, 1 / scale.z)
     .multiply(new Matrix4().makeTranslation(-origin.x, -origin.y, -origin.z)).multiply(unrotate);
   return { project, scale, yaw, unit, meshes };
+}
+
+/** 실제 촬영 행렬로 상판 좌표를 투영한다. 책상이 돌아가거나 축마다 배율이 달라도 화면의 좌우를 비교한다. */
+export function tabletopView(camera: Camera | null | undefined, toWorld: Matrix4, width: number, height: number, depth: number) {
+  if (!(camera instanceof PerspectiveCamera || camera instanceof OrthographicCamera)) return;
+  const screen = new Matrix4().multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse).multiply(toWorld);
+  const determinant = screen.determinant();
+  if (!Number.isFinite(determinant) || !determinant) return;
+  const frame = new Box3(new Vector3(-1, -1, -1), new Vector3(1, 1, 1));
+  const projected = new Box3();
+  const spans: [number, number][] = [];
+  return {
+    include(box: Box3) {
+      projected.copy(box).applyMatrix4(screen);
+      const { min, max } = projected;
+      if (min.z >= -1 && max.z <= 1 && frame.intersectsBox(projected)) spans.push([min.x, max.x]);
+    },
+    separation(x: number, z: number) {
+      if (!spans.length) return 1;
+      projected.min.set(x - width / 2, 0, z - depth / 2);
+      projected.max.set(x + width / 2, height, z + depth / 2);
+      projected.applyMatrix4(screen);
+      if (!frame.containsBox(projected)) return -Infinity;
+      const { min, max } = projected;
+      let gap = Infinity;
+      for (const [left, right] of spans) gap = Math.min(gap, Math.max(left - max.x, min.x - right));
+      // 폭의 10%만큼 떨어지면 충분하다. 소수점 오차로 내려받기 전후의 추천 위치가 바뀌지 않게 한다.
+      return Math.min(1, Math.round(100 * gap / (max.x - min.x)) / 10);
+    },
+  };
 }
