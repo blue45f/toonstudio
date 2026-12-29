@@ -358,7 +358,7 @@ describe("StudioMultiObjectLayoutManager", () => {
     expect(manager.getAllObjects()).toEqual([cup, block]);
   });
 
-  it("찻상에서 자리를 비우면 남은 음료를 원래 받침에 복제할 수 있다", () => {
+  it("찻상에 음료를 복제한 뒤에는 원본과 다른 디저트까지 함께 옮기고 돌린다", () => {
     const manager = new StudioMultiObjectLayoutManager();
     const items = manager.loadPreset("dessert_ramen_bar");
     const table = modelIn(items, "round_table"), cup = modelIn(items, "refined-v8/bubble_tea");
@@ -368,6 +368,18 @@ describe("StudioMultiObjectLayoutManager", () => {
     expect(manager.getPlacementObjects().find(item => item.id === copy.id)?.tablePosition).toEqual(table.position);
     expect(copy.position).not.toEqual(cup.position);
     expect(copy.position[1]).toBeGreaterThan(0.7);
+    expect(manager.hasTabletopProps(table.id)).toBe(true);
+    const next = manager.updateTransform(table.id, [1, 0.2, -1], Math.PI / 2);
+    if (!next) throw new Error("찻상을 옮기지 못했습니다.");
+    const placed = manager.getPlacementObjects();
+    for (const prop of [cup, modelIn(items, "refined-v8/ice_cream_cone"), copy]) {
+      const moved = placed.find(item => item.id === prop.id);
+      expect(moved?.tablePosition).toEqual(next.position);
+      expect(moved?.position[0]).toBeCloseTo(1 + prop.position[2]);
+      expect(moved?.position[1]).toBeCloseTo(0.2 + prop.position[1]);
+      expect(moved?.position[2]).toBeCloseTo(-1 - prop.position[0]);
+      expect(moved?.rotation[1]).toBeCloseTo(Math.PI / 2 + prop.rotation[1]);
+    }
   });
 
   it("직접 옮긴 소품은 받침과 분리하고 세트의 복제본도 상판의 빈자리에만 놓는다", () => {
@@ -380,6 +392,7 @@ describe("StudioMultiObjectLayoutManager", () => {
     expect(manager.hasTabletopProps(table.id)).toBe(false);
     // 실제 찻상은 검증한 다섯 자리가 이미 찼다. 상판 바깥으로 밀어내면 허공에 놓인다.
     expect(manager.duplicateObject(cup.id)).toBeNull();
+    expect(manager.hasTabletopProps(table.id)).toBe(false);
     expect(manager.getAllObjects()).toEqual(items);
     expect(support(cup.id)).toEqual(table.position);
     manager.updateTransform(cup.id, [0.22, 0.8, 0.14], 0);
@@ -609,15 +622,30 @@ describe("StudioMultiObjectLayoutManager", () => {
   it.each([
     { id: "polyhaven_vintage_living", stand: "vintage_cabinet_01", props: ["antique_ceramic_vase_01"] },
     { id: "polyhaven_gothic_bedroom", stand: "ClassicNightstand_01", props: ["desk_lamp_arm_01", "brass_vase_03"] },
-  ])("$id 소품 바닥은 협탁이나 수납장 선반에 닿는다", async ({ id, stand, props }) => {
-    const items = new StudioMultiObjectLayoutManager().loadPreset(id);
-    const { scene } = await placedModel(modelIn(items, stand));
+  ])("$id 소품은 협탁이나 수납장 선반에 닿고 받침을 따라 움직인다", async ({ id, stand, props }) => {
+    const manager = new StudioMultiObjectLayoutManager();
+    const items = manager.loadPreset(id, { linkTabletop: true });
+    const table = modelIn(items, stand);
+    const { scene } = await placedModel(table);
     // 배치 위치가 이미 소품의 바닥 중심이므로 무거운 작업등과 화병 대신 받침만 읽는다.
     for (const prop of props) {
       const [x, y, z] = modelIn(items, prop).position;
       const ray = new Raycaster(new Vector3(x, y + 0.01, z), new Vector3(0, -1, 0));
       expect(ray.intersectObject(scene)[0]?.point.y, prop).toBeCloseTo(y, 3);
     }
+    expect(manager.hasTabletopProps(table.id)).toBe(true);
+    manager.updateTransform(table.id, [3, 0.2, 3], table.rotation[1] + Math.PI / 2);
+    const attached = manager.getPlacementObjects().filter(item => item.tablePosition);
+    expect(attached).toHaveLength(props.length);
+    for (const name of props) {
+      const before = modelIn(items, name), moved = modelIn(attached, name);
+      expect(moved.position[0]).toBeCloseTo(3 + before.position[2] - table.position[2], 8);
+      expect(moved.position[1]).toBeCloseTo(0.2 + before.position[1], 8);
+      expect(moved.position[2]).toBeCloseTo(3 - before.position[0] + table.position[0], 8);
+      expect(moved.rotation[1]).toBeCloseTo(before.rotation[1] + Math.PI / 2, 8);
+    }
+    expect(manager.removeObject(table.id)).toBe(true);
+    for (const name of props) expect(modelIn(manager.getAllObjects(), name).position[1]).toBe(0);
   });
 
   it("항구의 텐트 바닥과 네 모서리 위로 하우스보트가 겹치지 않는다", async () => {

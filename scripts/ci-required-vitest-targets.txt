@@ -1915,6 +1915,7 @@ apps/web/src/domains/creator/workspace/studio-2d-lazy-boundary.test.ts
 apps/web/src/domains/creator/workspace/studio-2d-review-content.test.ts
 apps/web/src/domains/creator/workspace/studio-2d-source-size.test.ts
 apps/web/src/domains/creator/workspace/studio-bubble-node-turn.test.tsx
+apps/web/src/domains/creator/workspace/studio-room-tabletop-contacts.test.ts
 apps/web/src/domains/creator/workspace/studio-workspace-inbox-projection.test.ts
 apps/web/src/domains/creator/workspace/studio-workspace-model.test.ts
 apps/web/src/domains/creator/workspace/studio-workspace-project-search.test.ts
