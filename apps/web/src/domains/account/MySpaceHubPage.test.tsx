@@ -310,4 +310,58 @@ describe("표시 밀도 연동 및 텔레메트리·오디오 단순화", () => 
     expect(screen.getByTestId("my-space-guide-audio-player")).toBeTruthy();
     expect(root.querySelectorAll('[data-tone="fill"]')).toHaveLength(1);
   });
+
+  it("오디오 요약 공시를 접거나 간편 밀도로 전환하면 음성 브리핑을 중지하고 버튼 상태를 초기화한다", () => {
+    const speak = vi.fn();
+    const cancel = vi.fn();
+    vi.stubGlobal("speechSynthesis", { speak, cancel });
+    vi.stubGlobal(
+      "SpeechSynthesisUtterance",
+      class {
+        text: string;
+        lang = "";
+        rate = 1;
+        onend: (() => void) | null = null;
+        onerror: (() => void) | null = null;
+        constructor(text: string) {
+          this.text = text;
+        }
+      },
+    );
+
+    renderPage();
+    const disclosure = screen.getByTestId("my-space-telemetry-disclosure") as HTMLDetailsElement;
+    const btn = screen.getByTestId("my-space-telemetry-audio-btn");
+
+    // 1) 직접 공시를 열어 브리핑 실행 후 닫는 경로
+    disclosure.open = true;
+    fireEvent(disclosure, new Event("toggle"));
+    fireEvent.click(btn);
+    expect(btn.getAttribute("aria-pressed")).toBe("true");
+    expect(speak).toHaveBeenCalledTimes(1);
+    cancel.mockClear();
+
+    disclosure.open = false;
+    fireEvent(disclosure, new Event("toggle"));
+    expect(cancel).toHaveBeenCalledTimes(1);
+    expect(btn.getAttribute("aria-pressed")).toBe("false");
+    expect(btn.textContent).toContain("음성 브리핑");
+
+    // 2) 전문가 밀도에서 실행 후 간편 밀도로 바꾸는 경로
+    act(() => {
+      setStudioUiExperienceLevel("expert");
+    });
+    expect(disclosure.open).toBe(true);
+    fireEvent.click(btn);
+    expect(btn.getAttribute("aria-pressed")).toBe("true");
+    cancel.mockClear();
+
+    act(() => {
+      setStudioUiExperienceLevel("simple");
+    });
+    expect(disclosure.open).toBe(false);
+    expect(cancel).toHaveBeenCalledTimes(1);
+    expect(btn.getAttribute("aria-pressed")).toBe("false");
+    expect(btn.textContent).toContain("음성 브리핑");
+  });
 });

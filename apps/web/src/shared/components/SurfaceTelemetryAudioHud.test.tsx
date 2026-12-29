@@ -148,4 +148,56 @@ describe("SurfaceTelemetryAudioHud", () => {
     expect(rects).toHaveLength(1);
     expect(rects[0]?.getAttribute("width")).toBe("360");
   });
+
+  it("active가 false로 바뀌면 진행 중인 음성을 취소하고 재생 버튼을 초기화한다", () => {
+    const speak = vi.fn();
+    const cancel = vi.fn();
+    vi.stubGlobal("speechSynthesis", { speak, cancel });
+    vi.stubGlobal(
+      "SpeechSynthesisUtterance",
+      class {
+        text: string;
+        lang = "";
+        rate = 1;
+        onend: (() => void) | null = null;
+        onerror: (() => void) | null = null;
+        constructor(text: string) {
+          this.text = text;
+        }
+      },
+    );
+
+    const { rerender } = render(
+      <SurfaceTelemetryAudioHud
+        title="활동 분포"
+        active={false}
+        segments={[{ id: "a", label: "항목", value: 3, tone: "good" }]}
+      />,
+    );
+    expect(cancel).not.toHaveBeenCalled();
+
+    rerender(
+      <SurfaceTelemetryAudioHud
+        title="활동 분포"
+        active
+        segments={[{ id: "a", label: "항목", value: 3, tone: "good" }]}
+      />,
+    );
+    const btn = screen.getByTestId("surface-telemetry-audio-btn");
+    fireEvent.click(btn);
+    expect(btn.getAttribute("aria-pressed")).toBe("true");
+    expect(speak).toHaveBeenCalledTimes(1);
+    cancel.mockClear();
+
+    rerender(
+      <SurfaceTelemetryAudioHud
+        title="활동 분포"
+        active={false}
+        segments={[{ id: "a", label: "항목", value: 3, tone: "good" }]}
+      />,
+    );
+    expect(cancel).toHaveBeenCalledTimes(1);
+    expect(btn.getAttribute("aria-pressed")).toBe("false");
+    expect(btn.textContent).toContain("음성 브리핑");
+  });
 });

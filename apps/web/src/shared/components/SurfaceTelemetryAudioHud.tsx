@@ -24,6 +24,8 @@ export interface SurfaceTelemetryAudioHudProps {
   readonly ariaLabel?: string;
   readonly briefLabel?: string;
   readonly stopLabel?: string;
+  /** false로 전환되면 진행 중인 음성 브리핑과 재생 상태를 즉시 정리한다. */
+  readonly active?: boolean;
   readonly testId?: string;
   readonly audioButtonTestId?: string;
   readonly className?: string;
@@ -88,6 +90,12 @@ function playTelemetryChord(dominantTone: SurfaceTelemetryTone, hasWarn: boolean
   }
 }
 
+function cancelSpeechSynthesis(): void {
+  if (typeof window !== "undefined" && "speechSynthesis" in window) {
+    window.speechSynthesis.cancel();
+  }
+}
+
 /**
  * 화면의 숫자 분포와 음성 브리핑. 보조 정보라 그림 머리가 있으면 귀퉁이 단추 안으로 들어가고,
  * 없으면 '숫자로 보기' 한 줄로 접힌다. 화면의 본래 할 일(찾기·고르기·쓰기)이 먼저 보이게 하려는 배치다.
@@ -101,6 +109,7 @@ export function SurfaceTelemetryAudioHud({
   ariaLabel,
   briefLabel,
   stopLabel,
+  active = true,
   testId = "surface-telemetry-audio-hud",
   audioButtonTestId = "surface-telemetry-audio-btn",
   className,
@@ -115,11 +124,19 @@ export function SurfaceTelemetryAudioHud({
   useEffect(() => {
     return () => {
       if (timerRef.current !== null) window.clearTimeout(timerRef.current);
-      if (typeof window !== "undefined" && "speechSynthesis" in window) {
-        window.speechSynthesis.cancel();
-      }
+      cancelSpeechSynthesis();
     };
   }, []);
+
+  useEffect(() => {
+    if (active || !speaking) return;
+    if (timerRef.current !== null) {
+      window.clearTimeout(timerRef.current);
+      timerRef.current = null;
+    }
+    cancelSpeechSynthesis();
+    setSpeaking(false);
+  }, [active, speaking]);
 
   const normalized = segments.map((seg) => ({
     ...seg,
@@ -155,9 +172,7 @@ export function SurfaceTelemetryAudioHud({
       timerRef.current = null;
     }
     if (speaking) {
-      if (typeof window !== "undefined" && "speechSynthesis" in window) {
-        window.speechSynthesis.cancel();
-      }
+      cancelSpeechSynthesis();
       setSpeaking(false);
       return;
     }

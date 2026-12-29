@@ -146,4 +146,60 @@ describe("MyMembershipsPage recurring summary, URL filters & CSV ledger", () => 
     expect(screen.getByTestId("my-memberships-telemetry-hud")).toBe(hudBefore);
     expect(disclosure.contains(hudBefore)).toBe(true);
   });
+
+  it("stops speech briefing and resets HUD state when disclosure closes or density switches to simple", () => {
+    const speak = vi.fn();
+    const cancel = vi.fn();
+    vi.stubGlobal("speechSynthesis", { speak, cancel });
+    vi.stubGlobal(
+      "SpeechSynthesisUtterance",
+      class {
+        text: string;
+        lang = "";
+        rate = 1;
+        onend: (() => void) | null = null;
+        onerror: (() => void) | null = null;
+        constructor(text: string) {
+          this.text = text;
+        }
+      },
+    );
+
+    render(
+      <MemoryRouter initialEntries={["/memberships"]}>
+        <MyMembershipsPage />
+      </MemoryRouter>,
+    );
+
+    const disclosure = screen.getByTestId("my-memberships-telemetry-disclosure") as HTMLDetailsElement;
+    const btn = screen.getByTestId("my-memberships-audio-btn");
+
+    disclosure.open = true;
+    fireEvent(disclosure, new Event("toggle"));
+    fireEvent.click(btn);
+    expect(btn.getAttribute("aria-pressed")).toBe("true");
+    expect(speak).toHaveBeenCalledTimes(1);
+    cancel.mockClear();
+
+    disclosure.open = false;
+    fireEvent(disclosure, new Event("toggle"));
+    expect(cancel).toHaveBeenCalledTimes(1);
+    expect(btn.getAttribute("aria-pressed")).toBe("false");
+    expect(btn.textContent).toContain("음성 브리핑");
+
+    act(() => {
+      setStudioUiExperienceLevel("expert");
+    });
+    fireEvent.click(btn);
+    expect(btn.getAttribute("aria-pressed")).toBe("true");
+    cancel.mockClear();
+
+    act(() => {
+      setStudioUiExperienceLevel("simple");
+    });
+    expect(disclosure.open).toBe(false);
+    expect(cancel).toHaveBeenCalledTimes(1);
+    expect(btn.getAttribute("aria-pressed")).toBe("false");
+    expect(btn.textContent).toContain("음성 브리핑");
+  });
 });
