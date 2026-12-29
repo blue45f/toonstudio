@@ -174,7 +174,7 @@ export class StudioLiveStampOverlayRenderer {
     this.activePressures = [pressure];
     this.consumedSourcePoints = 1;
     this.walker = walker;
-    this.drawFirstPoint(style, x, y, pressure);
+    walker.emittedDabs = this.drawFirstPoint(style, x, y, pressure);
     return true;
   }
 
@@ -286,11 +286,11 @@ export class StudioLiveStampOverlayRenderer {
     x: number,
     y: number,
     pressure: number
-  ): void {
+  ): number {
     const context = this.prepared();
-    if (!context) return;
+    if (!context) return 0;
     try {
-      stampStrokeDot(context, style, x, y, pressure);
+      return stampStrokeDot(context, style, x, y, pressure);
     } finally {
       context.restore();
     }
