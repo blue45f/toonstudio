@@ -592,10 +592,12 @@ apps/web/src/domains/creator/bg3d/studio-stage-bundled-export.test.ts
 apps/web/src/domains/creator/bg3d/studio-stage-character-controls.test.ts
 apps/web/src/domains/creator/bg3d/studio-stage-character-gaze.test.ts
 apps/web/src/domains/creator/bg3d/studio-stage-companion-placement.test.ts
+apps/web/src/domains/creator/bg3d/studio-stage-cone-grip.test.ts
 apps/web/src/domains/creator/bg3d/studio-stage-cone-stand.test.ts
 apps/web/src/domains/creator/bg3d/studio-stage-display-surfaces.test.ts
 apps/web/src/domains/creator/bg3d/studio-stage-face-offsets.test.ts
 apps/web/src/domains/creator/bg3d/studio-stage-floor-prop-clearance.test.ts
+apps/web/src/domains/creator/bg3d/studio-stage-grip-rig.test.ts
 apps/web/src/domains/creator/bg3d/studio-stage-hand-prop.test.ts
 apps/web/src/domains/creator/bg3d/studio-stage-hand-spacing.test.ts
 apps/web/src/domains/creator/bg3d/studio-stage-hand-view.test.ts

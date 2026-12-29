@@ -1,4 +1,4 @@
-import { MathUtils, Matrix4, Quaternion, SkinnedMesh, Vector3, type Object3D } from "three";
+import { MathUtils, Matrix4, Quaternion, SkinnedMesh, Vector3, Vector4, type Object3D } from "three";
 import { clone } from "three/examples/jsm/utils/SkeletonUtils.js";
 
 import type { StudioBg3dPoseLayer } from "./studio-bg3d-scene-document";
@@ -17,6 +17,56 @@ export function handAxes(forward: Vector3, across: Vector3, sign: number) {
 
 export function projectToHand(v: Vector3, axes: Axes) {
   return new Vector3(v.dot(axes.forward), v.dot(axes.across), v.dot(axes.normal));
+}
+
+/** 손에 닿는 부분만 각 뼈의 기준 좌표로 한 번 옮겨 둔다. 얼굴 표정은 손을 움직이지 않는다. */
+function prepareHandSurface(mesh: SkinnedMesh, vertices: readonly { vertex: number }[]) {
+  const { geometry, skeleton } = mesh;
+  const shiftsHand = geometry.morphAttributes.position?.some(target =>
+    !geometry.morphTargetsRelative || vertices.some(({ vertex }) =>
+      target.getX(vertex) !== 0 || target.getY(vertex) !== 0 || target.getZ(vertex) !== 0));
+  if (shiftsHand) {
+    return () => (index: number, point: Vector3) =>
+      mesh.getVertexPosition(vertices[index].vertex, point).applyMatrix4(mesh.matrixWorld);
+  }
+
+  const indices = geometry.getAttribute("skinIndex"), weights = geometry.getAttribute("skinWeight");
+  const position = geometry.getAttribute("position");
+  const base = new Vector4(), local = new Vector4();
+  // 정점마다 영향이 있는 뼈 번호와 가중치를 곱한 기준점(x,y,z,w)을 연속으로 보관한다.
+  const starts = new Uint32Array(vertices.length + 1);
+  const anchors = new Float64Array(vertices.length * 4 * 5);
+  let count = 0;
+  vertices.forEach(({ vertex }, index) => {
+    base.set(position.getX(vertex), position.getY(vertex), position.getZ(vertex), 1).applyMatrix4(mesh.bindMatrix);
+    for (let i = 0; i < 4; i++) {
+      const weight = weights.getComponent(vertex, i);
+      if (weight === 0) continue;
+      const bone = indices.getComponent(vertex, i);
+      local.copy(base).applyMatrix4(skeleton.boneInverses[bone]).multiplyScalar(weight);
+      anchors[count++] = bone;
+      local.toArray(anchors, count);
+      count += 4;
+    }
+    starts[index + 1] = count;
+  });
+
+  const toWorld = new Matrix4();
+  const sample = (index: number, point: Vector3) => {
+    let x = 0, y = 0, z = 0;
+    for (let i = starts[index]; i < starts[index + 1]; i += 5) {
+      const m = skeleton.bones[anchors[i]].matrixWorld.elements;
+      const a = anchors[i + 1], b = anchors[i + 2], c = anchors[i + 3], w = anchors[i + 4];
+      x += m[0] * a + m[4] * b + m[8] * c + m[12] * w;
+      y += m[1] * a + m[5] * b + m[9] * c + m[13] * w;
+      z += m[2] * a + m[6] * b + m[10] * c + m[14] * w;
+    }
+    return point.set(x, y, z).applyMatrix4(toWorld);
+  };
+  return () => {
+    toWorld.multiplyMatrices(mesh.matrixWorld, mesh.bindMatrixInverse);
+    return sample;
+  };
 }
 
 function readCharacter(root: Object3D) {
@@ -55,7 +105,9 @@ function readCharacter(root: Object3D) {
     const keys = new Set([shoulder, elbow, wrist, ...fingers.flat()].map(j => j.key));
     const palm: number[] = [];
     let canTiltWrist = true;
-    const vertices: Array<{ vertex: number; digit: number }> = [];
+    const vertices: Array<{ vertex: number; digit: number; distal: boolean }> = [];
+    const touch: number[][] = [[], [], [], [], []];
+    const tips = new Set(fingers.flatMap(chain => chain.slice(2).map(joint => joint.bone)));
     const v = new Vector3();
     const parts = bones.map(bone => bone.name.includes(hand) ? handDigits.findIndex(digit => bone.name.includes(hand + digit)) : -2);
     const handIndex = bones.indexOf(wrist.bone), thumbTip = bones.indexOf(fingers[0][2].bone);
@@ -72,7 +124,9 @@ function readCharacter(root: Object3D) {
       }
       if (weight < 0.5) continue;
       if (primary === thumbTip) thumbPad.push(vertices.length);
-      vertices.push({ vertex: i, digit: parts[primary] });
+      const digit = parts[primary];
+      if (digit >= 0) touch[digit].push(vertices.length);
+      vertices.push({ vertex: i, digit, distal: tips.has(bones[primary]) });
       if (base < 0.6 && (!canTiltWrist || weight > 0.999)) continue;
       skin.getVertexPosition(i, v).applyMatrix4(skin.matrixWorld).sub(origin);
       const p = projectToHand(v, axes);
@@ -98,9 +152,12 @@ function readCharacter(root: Object3D) {
       edges ??= collectStageHandEdges(skin.geometry, vertices);
       return edges;
     };
-    return { shoulder, elbow, wrist, fingers, sign, keys, vertices, thumbPad, thumbOffset, axes, palmAnchor, canTiltWrist, phoneEdges };
+    let sample: ReturnType<typeof prepareHandSurface> | undefined;
+    const sampleSurface = () => (sample ??= prepareHandSurface(skin, vertices))();
+    return { sampleSurface, touch, shoulder, elbow, wrist, fingers, sign, keys, vertices, thumbPad, thumbOffset, axes, palmAnchor, canTiltWrist, phoneEdges };
   }
-  return { left: arm("left"), right: arm("right"), copy, skin, controller };
+  const left = arm("left"), right = arm("right");
+  return { left, right, copy, skin, controller };
 }
 
 export type StageGripRig = NonNullable<ReturnType<typeof readCharacter>>;
