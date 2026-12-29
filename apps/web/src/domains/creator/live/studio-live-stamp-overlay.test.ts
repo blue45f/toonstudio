@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   drawStampStroke,
   STUDIO_STAMP_BRUSH_DEFAULTS,
+  STUDIO_STAMP_BRUSH_MAX_DABS,
   type StudioStampBrushKind,
   type StudioStampBrushStyle,
 } from "../brush/studio-brush-stamp-engine";
@@ -319,6 +320,36 @@ describe("StudioLiveStampOverlayRenderer", () => {
       expect(renderer.settledStrokeCount).toBe(1);
     }
   );
+
+  it("counts the initial splatter burst against the same cap as committed replay", () => {
+    const recording = recordingCanvas();
+    const renderer = new StudioLiveStampOverlayRenderer();
+    const brushStyle: StudioStampBrushStyle = {
+      ...style("airbrush"),
+      size: 42,
+      spacingRatio: 0.65,
+      mypaintCc0Dynamics: {
+        scatter: 1,
+        scatterPressureResponse: 0,
+        radiusJitter: 0,
+        linearizedFlow: null,
+        linearizeDabsPerPixel: null,
+        burstDroplets: 5,
+      },
+    };
+    const points = [0, 8, 1_000_000, 8, 2_000_000, 8] as const;
+    const pressures = [0.75, 0.75, 0.75] as const;
+    renderer.attach(recording.canvas);
+    renderer.setSurface(SURFACE);
+    expect(renderer.begin(brushStyle, points[0], points[1], pressures[0])).toBe(true);
+    expect(recording.marks).toHaveLength(6);
+    renderer.appendFrom(points.slice(0, 4), pressures.slice(0, 2));
+    renderer.appendFrom(points, pressures);
+    const committed = replayMarks(brushStyle, points, pressures);
+    expect(committed).toHaveLength(STUDIO_STAMP_BRUSH_MAX_DABS);
+    expect(recording.marks).toHaveLength(STUDIO_STAMP_BRUSH_MAX_DABS);
+    expect(recording.marks.slice(-6)).toEqual(committed.slice(-6));
+  });
 
   it("never clears or rewrites an already painted low-alpha prefix during append", () => {
     const recording = recordingCanvas();
