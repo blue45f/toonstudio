@@ -64,6 +64,34 @@ export interface StudioFoleySynthesisProfile {
   readonly releaseRatio: number;
 }
 
+export type MutableStudioFoleySynthesisProfile = {
+  -readonly [K in keyof StudioFoleySynthesisProfile]: StudioFoleySynthesisProfile[K];
+};
+
+export function createMutableFoleySynthesisProfile(): MutableStudioFoleySynthesisProfile {
+  return {
+    soundId: "gpen-ink",
+    channel: "foley",
+    mode: "dual-formant-friction",
+    filterType: "bandpass",
+    baseFrequencyHz: 2440,
+    endFrequencyHz: 2123,
+    filterQ: 3,
+    durationSec: 0.068,
+    peakGain: 0,
+    harmonicHz: null,
+    paperTexture: "manga-kent",
+    noiseTexture: "gritty",
+    bodyFrequencyHz: 710,
+    bodyFilterQ: 2.3,
+    bodyGainRatio: 0.38,
+    stickSlipRateHz: 18,
+    stickSlipDepth01: 0.21,
+    attackRatio: 0.18,
+    releaseRatio: 0.42,
+  };
+}
+
 const clamp = (v: number, min: number, max: number): number =>
   Number.isFinite(v) ? (v < min ? min : v > max ? max : v) : min;
 const clamp01 = (v: number): number => clamp(v, 0, 1);
@@ -136,10 +164,46 @@ export function synthesizeAtelierRoomImpulseResponse(sampleRate: number): Float3
   return ir;
 }
 
-/** 사운드 종류·속도·필압·기울기·5종 종이 질감을 결정론적 Web Audio 물리 파라미터로 계산한다. */
-export function computeFoleySynthesisProfile(
+function assignProfile(
+  out: MutableStudioFoleySynthesisProfile,
   soundId: StudioFoleySoundId,
-  params: StudioFoleyStrokeParams = {},
+  channel: StudioFoleyChannelId,
+  paperId: StudioPaperTextureId,
+  contact: boolean,
+  motionGain: number,
+  mode: StudioFoleySynthesisProfile["mode"],
+  filterType: BiquadFilterType,
+  baseHz: number, endHz: number, q: number, dur: number, gain: number, harmonicHz: number | null,
+  noiseTexture: StudioFoleyNoiseTexture, bodyHz: number | null, bodyQ: number | null, bodyRatio: number,
+  slipRate: number, slipDepth: number, atk = 0.25, rel = 0.44,
+): StudioFoleySynthesisProfile {
+  out.soundId = soundId;
+  out.channel = channel;
+  out.mode = mode;
+  out.filterType = filterType;
+  out.paperTexture = paperId;
+  out.noiseTexture = noiseTexture;
+  out.baseFrequencyHz = Math.round(clamp(baseHz, 80, 12000));
+  out.endFrequencyHz = Math.round(clamp(endHz, 60, 12000));
+  out.filterQ = clamp(q, 0.5, 9);
+  out.durationSec = clamp(contact ? dur * 0.55 : dur, 0.018, 0.35);
+  out.peakGain = clamp01(gain * motionGain);
+  out.harmonicHz = harmonicHz === null ? null : Math.round(harmonicHz);
+  out.bodyFrequencyHz = bodyHz === null ? null : Math.round(bodyHz);
+  out.bodyFilterQ = bodyQ === null ? null : (Number.isFinite(bodyQ) ? bodyQ : null);
+  out.bodyGainRatio = clamp(bodyRatio, 0, 1.2);
+  out.stickSlipRateHz = clamp(slipRate, 0, 140);
+  out.stickSlipDepth01 = clamp(slipDepth, 0, 0.85);
+  out.attackRatio = clamp(contact ? 0.14 : atk, 0.08, 0.45);
+  out.releaseRatio = clamp(rel, 0.12, 0.55);
+  return out;
+}
+
+/** 힙 할당 없이 기존 가변 프로필 버퍼에 결정론적 물리 파라미터를 기록한다. */
+export function fillFoleySynthesisProfile(
+  soundId: StudioFoleySoundId,
+  params: StudioFoleyStrokeParams,
+  out: MutableStudioFoleySynthesisProfile,
 ): StudioFoleySynthesisProfile {
   const v = clamp01(params.speed01 ?? 0.52);
   const p = clamp01(params.pressure01 ?? 0.56);
@@ -150,38 +214,15 @@ export function computeFoleySynthesisProfile(
   const channel = STUDIO_FOLEY_SOUND_CHANNELS[soundId];
   const grainFactor = 0.84 + paper.acousticBrightness01 * 0.26;
   const toothDrag = 0.72 + paper.toothDepth01 * 0.52;
-
   const contact = channel === "foley" && params.phase === "contact";
   const drag = channel === "foley" && params.phase === "drag";
   const motionGain = drag ? 0.26 + 0.84 * Math.sqrt(v) : contact ? 0.66 : 1;
 
-  const make = (
-    mode: StudioFoleySynthesisProfile["mode"],
-    filterType: BiquadFilterType,
-    baseHz: number, endHz: number, q: number, dur: number, gain: number, harmonicHz: number | null,
-    noiseTexture: StudioFoleyNoiseTexture, bodyHz: number | null, bodyQ: number | null, bodyRatio: number,
-    slipRate: number, slipDepth: number, atk = 0.25, rel = 0.44,
-  ): StudioFoleySynthesisProfile => ({
-    soundId, channel, mode, filterType, paperTexture: paper.id, noiseTexture,
-    baseFrequencyHz: Math.round(clamp(baseHz, 80, 12000)),
-    endFrequencyHz: Math.round(clamp(endHz, 60, 12000)),
-    filterQ: Number(clamp(q, 0.5, 9).toFixed(2)),
-    durationSec: Number(clamp(contact ? dur * 0.55 : dur, 0.018, 0.35).toFixed(3)),
-    peakGain: Number(clamp01(gain * motionGain).toFixed(3)),
-    harmonicHz: harmonicHz === null ? null : Math.round(harmonicHz),
-    bodyFrequencyHz: bodyHz === null ? null : Math.round(bodyHz),
-    bodyFilterQ: bodyQ === null ? null : Number(bodyQ.toFixed(2)),
-    bodyGainRatio: Number(clamp(bodyRatio, 0, 1.2).toFixed(3)),
-    stickSlipRateHz: Number(clamp(slipRate, 0, 140).toFixed(1)),
-    stickSlipDepth01: Number(clamp(slipDepth, 0, 0.85).toFixed(3)),
-    attackRatio: Number(clamp(contact ? 0.14 : atk, 0.08, 0.45).toFixed(2)),
-    releaseRatio: Number(clamp(rel, 0.12, 0.55).toFixed(2)),
-  });
-
   switch (soundId) {
     case "gpen-ink": { // 금속 촉 2.5~4.9kHz 어택 스크래치 + 브리스톨 글라이드 + 펜대 중역 공명
       const baseHz = (2440 + v * 1560 + p * 430) * grainFactor;
-      return make(
+      return assignProfile(
+        out, soundId, channel, paper.id, contact, motionGain,
         "dual-formant-friction", "bandpass", baseHz, baseHz * (0.87 - v * 0.04),
         3.0 + (1 - tilt) * 1.85 + paper.toothDepth01 * 1.05, 0.052 + (1 - v) * 0.034,
         0.16 + p * 0.31 + v * 0.18, null, "gritty", 710 + p * 240 + v * 135, 2.3, 0.38 + p * 0.14,
@@ -190,7 +231,8 @@ export function computeFoleySynthesisProfile(
     }
     case "graphite-pencil": { // 4B 흑연 이중 대역 종이결(900~2400Hz) + 260~420Hz 삼나무 배럴 공명
       const baseHz = (980 + paper.grainFrequencyHz * 0.62 + v * 780) * (1 - tilt * 0.34);
-      return make(
+      return assignProfile(
+        out, soundId, channel, paper.id, contact, motionGain,
         "dual-formant-friction", "bandpass", baseHz, baseHz * 0.86,
         2.5 + paper.toothDepth01 * 2.2 - tilt * 1.2, 0.074 + tilt * 0.042,
         (0.18 + p * 0.33 + tilt * 0.16) * toothDrag, null, "pink", 345 + (1 - tilt) * 48 + p * 26, 3.4, 0.46 + tilt * 0.18,
@@ -198,7 +240,8 @@ export function computeFoleySynthesisProfile(
       );
     }
     case "watercolor-sable": // 모래 긁힘 0, 실키한 젖은 모필 저중역(380~860Hz) 부드러운 확산
-      return make(
+      return assignProfile(
+        out, soundId, channel, paper.id, contact, motionGain,
         "dual-formant-friction", "lowpass", 385 + v * 420 + paper.absorbency01 * 150, 290 + v * 260,
         0.7 + paper.capillarySpread01 * 0.32, 0.12 + (1 - v) * 0.065,
         0.13 + p * 0.22 + v * 0.14, null, "velvet", 240 + v * 105 + paper.absorbency01 * 55, 1.05, 0.42,
@@ -206,7 +249,8 @@ export function computeFoleySynthesisProfile(
       );
     case "alcohol-marker": { // 부드러운 펠트팁 1.1~1.9kHz 글라이드 + 따뜻한 저중역 펠트 본체 공명
       const baseHz = 1110 + v * 580 + p * 145 + paper.acousticBrightness01 * 110;
-      return make(
+      return assignProfile(
+        out, soundId, channel, paper.id, contact, motionGain,
         "dual-formant-friction", "bandpass", baseHz, baseHz * 0.91,
         1.55 + (1 - tilt) * 0.65, 0.088 + (1 - v) * 0.04, 0.15 + p * 0.23 + v * 0.15, null, "velvet",
         430 + p * 95 + (1 - tilt) * 35, 2.4, 0.42, 9 + v * 24, 0.06 + paper.toothDepth01 * 0.1, 0.3, 0.48,
@@ -214,7 +258,8 @@ export function computeFoleySynthesisProfile(
     }
     case "charcoal-pastel": { // 거친 목탄/초크 섬유질 드래그 + 바스락거리는 미세 입자 크래클
       const baseHz = (960 + paper.grainFrequencyHz * 0.56 + v * 960) * (1 - tilt * 0.22);
-      return make(
+      return assignProfile(
+        out, soundId, channel, paper.id, contact, motionGain,
         "dual-formant-friction", "bandpass", baseHz, baseHz * 0.84,
         1.15 + paper.toothDepth01 * 1.1 - tilt * 0.35, 0.088 + tilt * 0.045,
         (0.2 + p * 0.34 + tilt * 0.16) * toothDrag, null, "gritty", 260 + p * 130 + paper.toothDepth01 * 90, 1.6, 0.58 + tilt * 0.16,
@@ -222,42 +267,55 @@ export function computeFoleySynthesisProfile(
       );
     }
     case "sumi-ink-brush": // 촉촉한 동양화 붓모 저중역 쓸림 + 모세관 유체 스윕
-      return make(
+      return assignProfile(
+        out, soundId, channel, paper.id, contact, motionGain,
         "dual-formant-friction", "bandpass", 360 + v * 420 + (1 - p) * 140 + paper.absorbency01 * 120,
         280 + v * 280, 1.15 + p * 0.55, 0.108 + (1 - v) * 0.06, 0.16 + p * 0.24 + v * 0.18, null, "velvet",
         1140 + v * 420 + paper.toothDepth01 * 240, 1.8, 0.28 + (1 - p) * 0.14,
         10 + v * 34 * (0.5 + paper.toothDepth01 * 0.6), 0.12 + paper.toothDepth01 * 0.2, 0.3, 0.48,
       );
     case "oil-impasto": // 점성 높은 버터 스크래프 + 리넨 캔버스 직조 저역
-      return make(
+      return assignProfile(
+        out, soundId, channel, paper.id, contact, motionGain,
         "dual-formant-friction", "bandpass", 560 + p * 360 + v * 340 + paper.toothDepth01 * 180,
         400 + p * 220, 2.1 + p * 1.4, 0.095 + p * 0.05, (0.2 + p * 0.34 + tilt * 0.14) * toothDrag, null, "gritty",
         165 + p * 75 + paper.toothDepth01 * 55, 2.8, 0.64 + p * 0.14,
         10 + v * 38 * (0.6 + paper.toothDepth01 * 0.7), 0.34 + paper.toothDepth01 * 0.3 + p * 0.12, 0.26, 0.44,
       );
     case "airbrush":
-      return make(
+      return assignProfile(
+        out, soundId, channel, paper.id, contact, motionGain,
         "dual-formant-friction", "highpass", 1740 + p * 1020 + v * 620, 1520 + p * 780,
         0.68 + v * 0.36, 0.128 + p * 0.056, 0.1 + p * 0.25, null, "velvet",
         860 + p * 310, 1.25, 0.24, 5 + v * 10, 0.03, 0.38, 0.5,
       );
     case "eraser-scrub": // 부드러운 고무-종이 감쇠 마찰(450~950Hz) + 왕복 리듬 변조
-      return make(
+      return assignProfile(
+        out, soundId, channel, paper.id, contact, motionGain,
         "dual-formant-friction", "bandpass", 470 + v * 360 + paper.frictionCoeff * 140, 410 + v * 240,
         1.85 + paper.frictionCoeff * 0.95, 0.082 + (1 - v) * 0.034, (0.17 + p * 0.28 + v * 0.18) * toothDrag, null, "pink",
         305 + v * 125 + p * 85, 1.95, 0.62 + p * 0.16,
         12 + v * 36 * (0.6 + paper.frictionCoeff * 0.6), 0.28 + paper.frictionCoeff * 0.26, 0.26, 0.44,
       );
     case "magnetic-detent": // 초단기(22ms) 따뜻한 목재·자석 디텐트 클릭
-      return make("tone-sweep", "bandpass", 720 + v * 180, 260, 1.6, 0.022, 0.18 + p * 0.1, 860, "pink", null, null, 0, 0, 0, 0.14, 0.52);
+      return assignProfile(out, soundId, channel, paper.id, contact, motionGain, "tone-sweep", "bandpass", 720 + v * 180, 260, 1.6, 0.022, 0.18 + p * 0.1, 860, "pink", null, null, 0, 0, 0, 0.14, 0.52);
     case "bubble-pop": // 부드러운 저역 공명 톡 소리
-      return make("tone-sweep", "bandpass", 240, 560 + p * 140, 1.9, 0.048, 0.2 + p * 0.12, 380, "velvet", null, null, 0, 0, 0, 0.16, 0.52);
+      return assignProfile(out, soundId, channel, paper.id, contact, motionGain, "tone-sweep", "bandpass", 240, 560 + p * 140, 1.9, 0.048, 0.2 + p * 0.12, 380, "velvet", null, null, 0, 0, 0, 0.16, 0.52);
     case "panel-snap": // 32ms 커터·눈금자 스냅
-      return make("latch-transient", "bandpass", 1780, 520, 2.6, 0.032, 0.24 + p * 0.12, 185, "pink", null, null, 0, 0, 0, 0.14, 0.5);
+      return assignProfile(out, soundId, channel, paper.id, contact, motionGain, "latch-transient", "bandpass", 1780, 520, 2.6, 0.032, 0.24 + p * 0.12, 185, "pink", null, null, 0, 0, 0, 0.14, 0.5);
     case "page-turn":
-      return make(
+      return assignProfile(
+        out, soundId, channel, paper.id, contact, motionGain,
         "noise-band", "bandpass", 520 + paper.acousticBrightness01 * 220, 1680 + paper.acousticBrightness01 * 480,
         1.45, 0.175, 0.2 + v * 0.2, null, "pink", null, null, 0, 8 + v * 14, 0.1, 0.24, 0.46,
       );
   }
+}
+
+/** 사운드 종류·속도·필압·기울기·5종 종이 질감을 결정론적 Web Audio 물리 파라미터로 계산한다. */
+export function computeFoleySynthesisProfile(
+  soundId: StudioFoleySoundId,
+  params: StudioFoleyStrokeParams = {},
+): StudioFoleySynthesisProfile {
+  return fillFoleySynthesisProfile(soundId, params, createMutableFoleySynthesisProfile());
 }

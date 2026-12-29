@@ -1,15 +1,15 @@
+import { studioScenePropInitialYaw } from "../contracts/studio-floor-prop";
+import { createStudioCc0SceneObjectInstance, type StudioCc0Asset } from "../assets/cc0-asset-delivery";
 import {
-  createStudioCc0SceneObjectInstance,
-  type StudioCc0Asset,
-} from "../assets/cc0-asset-delivery";
+  findStudioRoomObjectPosition,
+  findStudioRoomTabletop,
+  planStudioRoomCatalogProp,
+  planStudioRoomTableRemoval,
+  studioRoomTabletopPose,
+  type StudioRoomTabletopLink,
+} from "./studio-room-object-spacing";
 
-/**
- * Studio 3D 다중 오브젝트(Multi-Object) 배치 & 룸 레이아웃 모듈.
- *
- * OBJ/FBX/GLTF 외부 3D 프롭 및 배경 소품(책상, 의자, 침대, 건선, 가로등 등)을
- * 3D 씬 내에 다중 배치하고, 실시간 이동·회전·스케일·바닥 스냅 및 레이아웃 프리셋을 관리한다.
- */
-
+/** 여러 소품을 추가하기 전에 목록에서 위치와 방향을 조절한다. */
 export interface Studio3DObjectInstance {
   readonly id: string;
   readonly modelUrl: string;
@@ -20,9 +20,16 @@ export interface Studio3DObjectInstance {
   readonly visible: boolean;
 }
 
+/** 연결된 소품은 가져오기 직전까지 받침 중심의 바닥을 공유한다. */
+export interface StudioRoomPlacementObject extends Studio3DObjectInstance {
+  readonly tablePosition?: Studio3DObjectInstance["position"];
+}
+
 export interface StudioRoomLayoutPreset {
   readonly id: string;
   readonly label: string;
+  /** 실측한 원형 상판의 바닥 높이만 공유할 카탈로그 항목. 목록에서는 서로 독립적으로 편집한다. */
+  readonly tabletop?: { readonly table: string; readonly props: readonly string[] };
   readonly objects: readonly Omit<Studio3DObjectInstance, "id">[];
 }
 
@@ -76,32 +83,34 @@ export interface Studio3DPropCatalogEntry {
   readonly defaultScale: readonly [number, number, number];
 }
 
+const arcadeCabinet = "/assets/3d/arcade_game_cabinet.glb";
+
 /** 룸 및 거리 배경 다중 소품 레이아웃 프리셋. */
 export const STUDIO_ROOM_LAYOUT_PRESETS: readonly StudioRoomLayoutPreset[] = [
   {
     id: "classroom",
-    label: "교실 레이아웃 (책상 6 + 의자 6 + 칠판)",
+    label: "교실 (책상 2 + 의자 2 + 칠판)",
     objects: [
-      { modelUrl: "/assets/3d/refined-v8/blackboard.glb", name: "칠판", position: [0, 1.5, -4], rotation: [0, 0, 0], scale: [1, 1, 1], visible: true },
+      { modelUrl: "/assets/3d/refined-v8/blackboard.glb", name: "칠판", position: [0, 0, -4], rotation: [0, 0, 0], scale: [1, 1, 1], visible: true },
       { modelUrl: "/assets/3d/refined-v8/desk.glb", name: "학생 책상 1", position: [-1.2, 0, -1], rotation: [0, 0, 0], scale: [1, 1, 1], visible: true },
-      { modelUrl: "/assets/3d/refined-v8/chair.glb", name: "학생 의자 1", position: [-1.2, 0, -0.4], rotation: [0, 0, 0], scale: [1, 1, 1], visible: true },
+      { modelUrl: "/assets/3d/refined-v8/chair.glb", name: "학생 의자 1", position: [-1.2, 0, -0.4], rotation: [0, Math.PI, 0], scale: [1, 1, 1], visible: true },
       { modelUrl: "/assets/3d/refined-v8/desk.glb", name: "학생 책상 2", position: [1.2, 0, -1], rotation: [0, 0, 0], scale: [1, 1, 1], visible: true },
-      { modelUrl: "/assets/3d/refined-v8/chair.glb", name: "학생 의자 2", position: [1.2, 0, -0.4], rotation: [0, 0, 0], scale: [1, 1, 1], visible: true },
+      { modelUrl: "/assets/3d/refined-v8/chair.glb", name: "학생 의자 2", position: [1.2, 0, -0.4], rotation: [0, Math.PI, 0], scale: [1, 1, 1], visible: true },
     ],
   },
   {
     id: "cafe",
-    label: "카페 레이아웃 (원형 테이블 2 + 소파 + 램프)",
+    label: "카페 (원형 테이블 + 소파)",
     objects: [
-      { modelUrl: "/assets/3d/round_table.glb", name: "원형 테이블 A", position: [-1.5, 0, 0], rotation: [0, 0, 0], scale: [1, 1, 1], visible: true },
-      { modelUrl: "/assets/3d/refined-v8/sofa.glb", name: "소파 B", position: [1.5, 0, 0.5], rotation: [0, -1.57, 0], scale: [1, 1, 1], visible: true },
+      { modelUrl: "/assets/3d/round_table.glb", name: "원형 테이블", position: [-0.6, 0, 0], rotation: [0, 0, 0], scale: [1, 1, 1], visible: true },
+      { modelUrl: "/assets/3d/refined-v8/sofa.glb", name: "소파", position: [0.6, 0, 0], rotation: [0, -1.57, 0], scale: [1, 1, 1], visible: true },
     ],
   },
 ];
 
 /** Blender 5.2 개선형(refined-v8) 3D 소품 11종 및 전용 썸네일 카탈로그. */
 export const STUDIO_REFINED_V8_PROP_CATALOG: readonly Studio3DPropCatalogEntry[] = Object.freeze([
-  { id: "v8_blackboard", name: "교실 칠판 (v8)", category: "furniture", modelUrl: "/assets/3d/refined-v8/blackboard.glb", thumbnailUrl: "/assets/3d/refined-v8/thumbnails/blackboard.png", defaultPosition: [0, 1.5, -3.5], defaultRotation: [0, 0, 0], defaultScale: [1, 1, 1] },
+  { id: "v8_blackboard", name: "교실 칠판 (v8)", category: "furniture", modelUrl: "/assets/3d/refined-v8/blackboard.glb", thumbnailUrl: "/assets/3d/refined-v8/thumbnails/blackboard.png", defaultPosition: [0, 0, -3.5], defaultRotation: [0, 0, 0], defaultScale: [1, 1, 1] },
   { id: "v8_desk", name: "학생·사무 책상 (v8)", category: "furniture", modelUrl: "/assets/3d/refined-v8/desk.glb", thumbnailUrl: "/assets/3d/refined-v8/thumbnails/desk.png", defaultPosition: [0, 0, 0], defaultRotation: [0, 0, 0], defaultScale: [1, 1, 1] },
   { id: "v8_chair", name: "학생·카페 의자 (v8)", category: "furniture", modelUrl: "/assets/3d/refined-v8/chair.glb", thumbnailUrl: "/assets/3d/refined-v8/thumbnails/chair.png", defaultPosition: [0, 0, 0.6], defaultRotation: [0, 0, 0], defaultScale: [1, 1, 1] },
   { id: "v8_sofa", name: "라운지 소파 (v8)", category: "furniture", modelUrl: "/assets/3d/refined-v8/sofa.glb", thumbnailUrl: "/assets/3d/refined-v8/thumbnails/sofa.png", defaultPosition: [0, 0, 0], defaultRotation: [0, 0, 0], defaultScale: [1, 1, 1] },
@@ -394,24 +403,24 @@ export const STUDIO_BUNDLED_SCENE_PROP_CATALOG: readonly Studio3DPropCatalogEntr
   { id: "prop_wishing_well", name: "판타지 소원 우물", category: "fantasy", modelUrl: "/assets/3d/wishing_well.glb", defaultPosition: [-1.8, 0, -1.8], defaultRotation: [0, 0, 0], defaultScale: [1, 1, 1] },
   { id: "prop_campfire", name: "캠핑 모닥불", category: "fantasy", modelUrl: "/assets/3d/campfire.glb", defaultPosition: [0, 0, 0.6], defaultRotation: [0, 0, 0], defaultScale: [1, 1, 1] },
   { id: "prop_crystal_orb", name: "마법 수정구", category: "fantasy", modelUrl: "/assets/3d/crystal_orb.glb", defaultPosition: [0, 0.9, 0], defaultRotation: [0, 0, 0], defaultScale: [1, 1, 1] },
-  { id: "prop_magic_staff", name: "발광 수정 지팡이", category: "fantasy", modelUrl: "/assets/3d/magic_staff_crystal.glb", defaultPosition: [0.8, 0.9, -0.6], defaultRotation: [0, 0, 0.15], defaultScale: [1, 1, 1] },
-  { id: "prop_magic_wand", name: "별·달 마법 요술봉", category: "fantasy", modelUrl: "/assets/3d/fantasy_magic_wand_staff.glb", defaultPosition: [-0.6, 0.85, -0.4], defaultRotation: [0, 0.2, -0.2], defaultScale: [1, 1, 1] },
-  { id: "prop_magic_grimoire", name: "고대 룬 마도서", category: "fantasy", modelUrl: "/assets/3d/magic_grimoire.glb", defaultPosition: [0.25, 0.82, -0.2], defaultRotation: [0.3, -0.2, 0], defaultScale: [1, 1, 1] },
+  { id: "prop_magic_staff", name: "발광 수정 지팡이", category: "fantasy", modelUrl: "/assets/3d/magic_staff_crystal.glb", defaultPosition: [0.8, 0.9, -0.6], defaultRotation: [0, 0, 0], defaultScale: [1, 1, 1] },
+  { id: "prop_magic_wand", name: "별·달 마법 요술봉", category: "fantasy", modelUrl: "/assets/3d/fantasy_magic_wand_staff.glb", defaultPosition: [-0.6, 0.85, -0.4], defaultRotation: [0, 0.2, 0], defaultScale: [1, 1, 1] },
+  { id: "prop_magic_grimoire", name: "고대 룬 마도서", category: "fantasy", modelUrl: "/assets/3d/magic_grimoire.glb", defaultPosition: [0.25, 0.82, -0.2], defaultRotation: [0, -0.2, 0], defaultScale: [1, 1, 1] },
   { id: "prop_rune_shield", name: "고대 룬 방패", category: "fantasy", modelUrl: "/assets/3d/ancient_rune_shield.glb", defaultPosition: [-1.1, 0.9, -1.2], defaultRotation: [0, 0.35, 0], defaultScale: [1, 1, 1] },
   { id: "prop_medieval_greatsword", name: "중세 룬 대검", category: "fantasy", modelUrl: "/assets/3d/medieval_greatsword.glb", defaultPosition: [1.1, 0.9, -1.2], defaultRotation: [0, -0.35, 0], defaultScale: [1, 1, 1] },
   { id: "prop_medieval_shield", name: "중세 기사 방패", category: "fantasy", modelUrl: "/assets/3d/medieval_shield.glb", defaultPosition: [-1.4, 0.85, -1.5], defaultRotation: [0, 0.25, 0], defaultScale: [1, 1, 1] },
   { id: "prop_wizard_hat", name: "펠트 마법사 모자", category: "fantasy", modelUrl: "/assets/3d/wizard_hat.glb", defaultPosition: [0, 1.05, -0.3], defaultRotation: [0, 0, 0], defaultScale: [1, 1, 1] },
-  { id: "prop_arcade_cabinet", name: "아케이드 게임기", category: "scifi", modelUrl: "/assets/3d/arcade_game_cabinet.glb", defaultPosition: [-1.6, 0, -2.2], defaultRotation: [0, 0, 0], defaultScale: [1, 1, 1] },
+  { id: "prop_arcade_cabinet", name: "아케이드 게임기", category: "scifi", modelUrl: arcadeCabinet, defaultPosition: [-1.6, 0, -2.2], defaultRotation: [0, studioScenePropInitialYaw(arcadeCabinet, 0) ?? 0, 0], defaultScale: [1, 1, 1] },
   { id: "prop_neon_bench", name: "카본 네온 벤치", category: "scifi", modelUrl: "/assets/3d/neom_bench_prop.glb", defaultPosition: [0, 0, -1.2], defaultRotation: [0, 0, 0], defaultScale: [1, 1, 1] },
   { id: "prop_scifi_drone", name: "SF 탐사 드론", category: "scifi", modelUrl: "/assets/3d/scifi_drone_bot.glb", defaultPosition: [1.2, 1.6, -0.8], defaultRotation: [0, -0.5, 0], defaultScale: [1, 1, 1] },
   { id: "prop_mech_turret", name: "메카 에너지 터렛", category: "scifi", modelUrl: "/assets/3d/mech_turret.glb", defaultPosition: [2.0, 0, -1.8], defaultRotation: [0, -0.4, 0], defaultScale: [1, 1, 1] },
   { id: "prop_cyber_hoverbike", name: "사이버 호버바이크", category: "scifi", modelUrl: "/assets/3d/cyberpunk_hoverbike.glb", defaultPosition: [-1.8, 0.2, 0.5], defaultRotation: [0, 0.6, 0], defaultScale: [1, 1, 1] },
   { id: "prop_cyber_motorcycle", name: "사이버펑크 바이크", category: "scifi", modelUrl: "/assets/3d/cyberpunk_motorcycle.glb", defaultPosition: [1.8, 0, 0.5], defaultRotation: [0, -0.6, 0], defaultScale: [1, 1, 1] },
   { id: "prop_steampunk_airship", name: "스팀펑크 비행선", category: "scifi", modelUrl: "/assets/3d/steampunk_airship.glb", defaultPosition: [0, 3.2, -4], defaultRotation: [0, 0.3, 0], defaultScale: [1, 1, 1] },
-  { id: "prop_cyber_katana", name: "사이버 카타나", category: "scifi", modelUrl: "/assets/3d/cyber_katana.glb", defaultPosition: [0.7, 0.95, -0.4], defaultRotation: [0, -0.3, 0.25], defaultScale: [1, 1, 1] },
+  { id: "prop_cyber_katana", name: "사이버 카타나", category: "scifi", modelUrl: "/assets/3d/cyber_katana.glb", defaultPosition: [0.7, 0.95, -0.4], defaultRotation: [0, -0.3, 0], defaultScale: [1, 1, 1] },
   { id: "prop_cyber_sniper", name: "사이버 저격 소총", category: "scifi", modelUrl: "/assets/3d/cyber_sniper_rifle.glb", defaultPosition: [-0.7, 0.95, -0.4], defaultRotation: [0, 0.3, 0], defaultScale: [1, 1, 1] },
   { id: "prop_scifi_laser_gun", name: "SF 레이저 건", category: "scifi", modelUrl: "/assets/3d/scifi_laser_gun.glb", defaultPosition: [0.4, 0.85, 0.1], defaultRotation: [0, -0.4, 0], defaultScale: [1, 1, 1] },
-  { id: "prop_holo_tablet", name: "홀로그램 태블릿", category: "scifi", modelUrl: "/assets/3d/hologram_tablet.glb", defaultPosition: [0, 0.85, 0.2], defaultRotation: [-0.3, 0, 0], defaultScale: [1, 1, 1] },
+  { id: "prop_holo_tablet", name: "홀로그램 태블릿", category: "scifi", modelUrl: "/assets/3d/hologram_tablet.glb", defaultPosition: [0, 0.85, 0.2], defaultRotation: [0, 0, 0], defaultScale: [1, 1, 1] },
   { id: "prop_cyber_visor", name: "사이버 헬멧 바이저", category: "scifi", modelUrl: "/assets/3d/cyber_helmet_visor.glb", defaultPosition: [-0.3, 0.9, 0.1], defaultRotation: [0, 0.2, 0], defaultScale: [1, 1, 1] },
   { id: "prop_cyber_glasses", name: "사이버 고글 안경", category: "scifi", modelUrl: "/assets/3d/cyber_glasses.glb", defaultPosition: [0.3, 0.82, 0.15], defaultRotation: [0, -0.2, 0], defaultScale: [1, 1, 1] },
   { id: "prop_tactical_helmet", name: "SF 택티컬 헬멧", category: "scifi", modelUrl: "/assets/3d/tactical_helmet.glb", defaultPosition: [0, 0.95, -0.2], defaultRotation: [0, 0, 0], defaultScale: [1, 1, 1] },
@@ -444,7 +453,7 @@ export const STUDIO_SCENE_PROP_LAYOUT_PRESETS: readonly StudioRoomLayoutPreset[]
       { modelUrl: "/assets/3d/vending_machine.glb", name: "편의점 자판기", position: [-2.3, 0, -2.0], rotation: [0, 0.25, 0], scale: [1, 1, 1], visible: true },
       { modelUrl: "/assets/3d/refined-v8/traffic_light.glb", name: "도시 신호등", position: [2.8, 0, 0.5], rotation: [0, -0.5, 0], scale: [1, 1, 1], visible: true },
       { modelUrl: "/assets/3d/refined-v8/mailbox.glb", name: "거리 우편함", position: [-1.8, 0, 0.6], rotation: [0, 0.4, 0], scale: [1, 1, 1], visible: true },
-      { modelUrl: "/assets/3d/refined-v8/hanging_sign.glb", name: "가게 현판", position: [0, 2.2, -1.5], rotation: [0, 0, 0], scale: [1, 1, 1], visible: true },
+      { modelUrl: "/assets/3d/refined-v8/hanging_sign.glb", name: "가게 현판", position: [0.6818, 1.04, -1.26], rotation: [0, 0, 0], scale: [1, 1, 1], visible: true },
     ],
   },
   {
@@ -461,7 +470,7 @@ export const STUDIO_SCENE_PROP_LAYOUT_PRESETS: readonly StudioRoomLayoutPreset[]
     id: "scifi_cyber_lounge",
     label: "SF 사이버 작전 라운지 (아케이드 + 네온 벤치 + 드론 + 터렛 + 로봇견)",
     objects: [
-      { modelUrl: "/assets/3d/arcade_game_cabinet.glb", name: "아케이드 캐비닛", position: [-1.8, 0, -2.2], rotation: [0, 0.3, 0], scale: [1, 1, 1], visible: true },
+      { modelUrl: arcadeCabinet, name: "아케이드 캐비닛", position: [-1.8, 0, -2.2], rotation: [0, studioScenePropInitialYaw(arcadeCabinet, 0.3) ?? 0, 0], scale: [1, 1, 1], visible: true },
       { modelUrl: "/assets/3d/neom_bench_prop.glb", name: "카본 네온 벤치", position: [0, 0, -1.5], rotation: [0, 0, 0], scale: [1, 1, 1], visible: true },
       { modelUrl: "/assets/3d/scifi_drone_bot.glb", name: "탐사 드론", position: [1.1, 1.6, -1.0], rotation: [0, -0.4, 0], scale: [1, 1, 1], visible: true },
       { modelUrl: "/assets/3d/mech_turret.glb", name: "메카 터렛", position: [2.1, 0, -1.8], rotation: [0, -0.5, 0], scale: [1, 1, 1], visible: true },
@@ -470,25 +479,28 @@ export const STUDIO_SCENE_PROP_LAYOUT_PRESETS: readonly StudioRoomLayoutPreset[]
   },
   {
     id: "cozy_living_kitchen",
-    label: "클래식 거실·주방 (벽난로 + 괘종시계 + 화분 + 스토브 + 티세트)",
+    tabletop: { table: "prop_round_table", props: ["prop_bonsai_tree", "prop_tea_set"] },
+    label: "거실과 주방 (벽난로 + 괘종시계 + 원형 테이블 + 분재 + 레인지 + 티 세트)",
+    // GLB 하단 중심 기준. 원형 상판 중앙은 0.75125m, 가장자리는 낮아 소품 바닥이 닿는 높이를 각각 사용한다.
     objects: [
       { modelUrl: "/assets/3d/fireplace.glb", name: "벽난로", position: [0, 0, -3.0], rotation: [0, 0, 0], scale: [1, 1, 1], visible: true },
       { modelUrl: "/assets/3d/grandfather_clock.glb", name: "진자 괘종시계", position: [-2.0, 0, -2.6], rotation: [0, 0.2, 0], scale: [1, 1, 1], visible: true },
-      { modelUrl: "/assets/3d/potted_monstera.glb", name: "몬스테라 화분", position: [1.7, 0, -2.2], rotation: [0, 0, 0], scale: [1, 1, 1], visible: true },
-      { modelUrl: "/assets/3d/bonsai_tree.glb", name: "소나무 분재", position: [-1.1, 0.75, -0.8], rotation: [0, 0, 0], scale: [1, 1, 1], visible: true },
+      { modelUrl: "/assets/3d/round_table.glb", name: "원형 테이블", position: [0, 0, -0.6], rotation: [0, 0, 0], scale: [1, 1, 1], visible: true },
+      { modelUrl: "/assets/3d/bonsai_tree.glb", name: "소나무 분재", position: [0.22, 0.7489, -0.715], rotation: [0, 0, 0], scale: [1, 1, 1], visible: true },
       { modelUrl: "/assets/3d/kitchen_stove.glb", name: "4구 레인지", position: [2.4, 0, -1.5], rotation: [0, -1.57, 0], scale: [1, 1, 1], visible: true },
-      { modelUrl: "/assets/3d/tea_set.glb", name: "다기 티 세트", position: [0, 0.75, -0.6], rotation: [0, 0, 0], scale: [1, 1, 1], visible: true },
+      { modelUrl: "/assets/3d/tea_set.glb", name: "다기 티 세트", position: [-0.13, 0.75125, -0.54], rotation: [0, 0, 0], scale: [1, 1, 1], visible: true },
     ],
   },
   {
     id: "dessert_ramen_bar",
-    label: "디저트·라멘 테이블 (원형 테이블 + 라면 + 버블티 + 아이스크림 + 등롱)",
+    tabletop: { table: "prop_round_table", props: ["prop_tea_set", "v8_bubble_tea", "v8_ice_cream_cone"] },
+    label: "디저트 찻상 (원형 테이블 + 티 세트 + 버블티 + 아이스크림 + 의자)",
     objects: [
       { modelUrl: "/assets/3d/round_table.glb", name: "원형 테이블", position: [0, 0, 0], rotation: [0, 0, 0], scale: [1, 1, 1], visible: true },
-      { modelUrl: "/assets/3d/ramen_bowl.glb", name: "라면 그릇", position: [0, 0.78, 0], rotation: [0, 0, 0], scale: [1, 1, 1], visible: true },
-      { modelUrl: "/assets/3d/refined-v8/bubble_tea.glb", name: "버블티", position: [0.32, 0.78, 0.18], rotation: [0, 0, 0], scale: [1, 1, 1], visible: true },
-      { modelUrl: "/assets/3d/refined-v8/ice_cream_cone.glb", name: "아이스크림 콘", position: [-0.32, 0.78, 0.18], rotation: [0, 0, 0], scale: [1, 1, 1], visible: true },
-      { modelUrl: "/assets/3d/paper_lantern.glb", name: "종이 등롱", position: [0, 2.0, -0.8], rotation: [0, 0, 0], scale: [1, 1, 1], visible: true },
+      { modelUrl: "/assets/3d/tea_set.glb", name: "다기 티 세트", position: [0, 0.75125, -0.08], rotation: [0, 0, 0], scale: [1, 1, 1], visible: true },
+      { modelUrl: "/assets/3d/refined-v8/bubble_tea.glb", name: "버블티", position: [0.22, 0.74767, 0.14], rotation: [0, 0, 0], scale: [1, 1, 1], visible: true },
+      { modelUrl: "/assets/3d/refined-v8/ice_cream_cone.glb", name: "아이스크림 콘", position: [-0.22, 0.74715, 0.14], rotation: [0, 0, 0], scale: [1, 1, 1], visible: true },
+      { modelUrl: "/assets/3d/refined-v8/chair.glb", name: "카페 의자", position: [0, 0, -0.76], rotation: [0, 0, 0], scale: [1, 1, 1], visible: true },
     ],
   },
   {
@@ -500,7 +512,7 @@ export const STUDIO_SCENE_PROP_LAYOUT_PRESETS: readonly StudioRoomLayoutPreset[]
       { modelUrl: "/creator-essentials/prop-doorway.glb", name: "출입문 프레임", position: [2.6, 0, -1.8], rotation: [0, -1.57, 0], scale: [1, 1, 1], visible: true },
       { modelUrl: "/creator-essentials/prop-stairs.glb", name: "실내 계단", position: [-2.8, 0, -0.8], rotation: [0, 0, 0], scale: [1, 1, 1], visible: true },
       { modelUrl: "/creator-essentials/prop-desk.glb", name: "서재 책상", position: [0, 0, -0.8], rotation: [0, 0, 0], scale: [1, 1, 1], visible: true },
-      { modelUrl: "/creator-essentials/prop-chair.glb", name: "서재 의자", position: [0, 0, -0.1], rotation: [0, 0, 0], scale: [1, 1, 1], visible: true },
+      { modelUrl: "/creator-essentials/prop-chair.glb", name: "서재 의자", position: [0, 0, -0.1], rotation: [0, Math.PI, 0], scale: [1, 1, 1], visible: true },
     ],
   },
   {
@@ -511,17 +523,18 @@ export const STUDIO_SCENE_PROP_LAYOUT_PRESETS: readonly StudioRoomLayoutPreset[]
       { modelUrl: "/creator-essentials/pose-arm-extension-3d.glb", name: "팔 뻗기 마네킹", position: [1.1, 0, 0.2], rotation: [0, -0.5, 0], scale: [1, 1, 1], visible: true },
       { modelUrl: "/creator-essentials/pose-crouching-3d.glb", name: "웅크리기 마네킹", position: [-0.4, 0, -0.9], rotation: [0, 0.2, 0], scale: [1, 1, 1], visible: true },
       { modelUrl: "/creator-essentials/prop-bench.glb", name: "배경 벤치", position: [1.4, 0, -1.6], rotation: [0, -0.25, 0], scale: [1, 1, 1], visible: true },
-      { modelUrl: "/creator-essentials/pose-seated-3d.glb", name: "착석 마네킹", position: [1.4, 0, -1.5], rotation: [0, -0.25, 0], scale: [1, 1, 1], visible: true },
+      { modelUrl: "/creator-essentials/pose-seated-3d.glb", name: "착석 마네킹", position: [1.353, 0.02501, -1.4159], rotation: [0, -0.25, 0], scale: [1, 1, 1], visible: true },
     ],
   },
   {
     id: "polyhaven_cafe_terrace",
+    tabletop: { table: "ph_coffee_table_round", props: ["ph_tea_set", "ph_croissant"] },
     label: "Poly Haven 2K PBR 카페 테라스 (원형 테이블 + 원목 의자 + 다기 세트 + 크루아상 + 관엽 화분)",
     objects: [
       { modelUrl: "/assets/studio/cc0-20260906/assets/polyhaven-coffee-table-round-01/coffee_table_round_01.glb", name: "원형 커피 테이블", position: [0, 0, -0.5], rotation: [0, 0, 0], scale: [1, 1, 1], visible: true },
-      { modelUrl: "/assets/studio/cc0-20260906/assets/polyhaven-painted-wooden-chair-01/painted_wooden_chair_01.glb", name: "화이트 원목 의자", position: [-0.7, 0, 0.2], rotation: [0, 0.3, 0], scale: [1, 1, 1], visible: true },
-      { modelUrl: "/assets/studio/cc0-20260906/assets/polyhaven-tea-set-01/tea_set_01.glb", name: "클래식 다기 세트", position: [-0.15, 0.52, -0.5], rotation: [0, 0.15, 0], scale: [1, 1, 1], visible: true },
-      { modelUrl: "/assets/studio/cc0-20260906/assets/polyhaven-croissant/croissant.glb", name: "버터 크루아상", position: [0.15, 0.52, -0.45], rotation: [0, -0.25, 0], scale: [1, 1, 1], visible: true },
+      { modelUrl: "/assets/studio/cc0-20260906/assets/polyhaven-painted-wooden-chair-01/painted_wooden_chair_01.glb", name: "화이트 원목 의자", position: [-0.7, 0, 0.2], rotation: [0, 3 * Math.PI / 4, 0], scale: [1, 1, 1], visible: true },
+      { modelUrl: "/assets/studio/cc0-20260906/assets/polyhaven-tea-set-01/tea_set_01.glb", name: "클래식 다기 세트", position: [0, 0.49101, -0.5], rotation: [0, 0, 0], scale: [1, 1, 1], visible: true },
+      { modelUrl: "/assets/studio/cc0-20260906/assets/polyhaven-croissant/croissant.glb", name: "버터 크루아상", position: [0.1, 0.49101, -0.16], rotation: [0, -0.25, 0], scale: [1, 1, 1], visible: true },
       { modelUrl: "/assets/studio/cc0-20260906/assets/polyhaven-potted-plant-02/potted_plant_02.glb", name: "대형 관엽 화분", position: [-1.6, 0, -1.7], rotation: [0, 0.2, 0], scale: [1, 1, 1], visible: true },
     ],
   },
@@ -530,7 +543,7 @@ export const STUDIO_SCENE_PROP_LAYOUT_PRESETS: readonly StudioRoomLayoutPreset[]
     label: "Poly Haven 2K PBR 숲속 야영지 (쓰러진 고목 + 이끼 바위 + 양치식물 + 야생 수풀 + 와인 배럴)",
     objects: [
       { modelUrl: "/assets/studio/cc0-20260906/assets/polyhaven-dead-tree-trunk-02/dead_tree_trunk_02.glb", name: "쓰러진 고목 줄기", position: [-2.4, 0, -2.8], rotation: [0, 0.3, 0], scale: [1, 1, 1], visible: true },
-      { modelUrl: "/assets/studio/cc0-20260906/assets/polyhaven-rock-moss-set-01/rock_moss_set_01.glb", name: "황갈색 이끼 바위", position: [1.9, 0, -2.0], rotation: [0, -0.35, 0], scale: [1, 1, 1], visible: true },
+      { modelUrl: "/assets/studio/cc0-20260906/assets/polyhaven-rock-moss-set-01/rock_moss_set_01.glb", name: "황갈색 이끼 바위", position: [3.65, 0, -3.5], rotation: [0, -0.35, 0], scale: [1, 1, 1], visible: true },
       { modelUrl: "/assets/studio/cc0-20260906/assets/polyhaven-fern-02/fern_02.glb", name: "양치식물 수풀", position: [-1.1, 0, -1.2], rotation: [0, 0.2, 0], scale: [1, 1, 1], visible: true },
       { modelUrl: "/assets/studio/cc0-20260906/assets/polyhaven-shrub-sorrel-01/shrub_sorrel_01.glb", name: "괭이밥 야생 수풀", position: [0.4, 0, -0.8], rotation: [0, 0.5, 0], scale: [1, 1, 1], visible: true },
       { modelUrl: "/assets/studio/cc0-20260906/assets/polyhaven-wine-barrel-01/wine_barrel_01.glb", name: "오크 와인 배럴 통", position: [1.1, 0, -1.1], rotation: [0, 0.15, 0], scale: [1, 1, 1], visible: true },
@@ -541,10 +554,10 @@ export const STUDIO_SCENE_PROP_LAYOUT_PRESETS: readonly StudioRoomLayoutPreset[]
     label: "Poly Haven 2K PBR 빈티지 응접실·서재 (중국풍 소파 + 장식 수납장 + 대형 괘종시계 + 샹들리에 + 도자기 화병 + 명화 액자)",
     objects: [
       { modelUrl: "/assets/studio/cc0-20260906/assets/polyhaven-chinese-sofa/chinese_sofa.glb", name: "중국풍 목제 소파", position: [0, 0, -1.6], rotation: [0, 0, 0], scale: [1, 1, 1], visible: true },
-      { modelUrl: "/assets/studio/cc0-20260906/assets/polyhaven-vintage-cabinet-01/vintage_cabinet_01.glb", name: "클래식 장식 수납장", position: [-1.8, 0, -2.2], rotation: [0, 0.15, 0], scale: [1, 1, 1], visible: true },
+      { modelUrl: "/assets/studio/cc0-20260906/assets/polyhaven-vintage-cabinet-01/vintage_cabinet_01.glb", name: "클래식 장식 수납장", position: [-2.25, 0, -2.2], rotation: [0, 0.15, 0], scale: [1, 1, 1], visible: true },
       { modelUrl: "/assets/studio/cc0-20260906/assets/polyhaven-vintage-grandfather-clock-01/vintage_grandfather_clock_01-alpha-restored-v1.glb", name: "빈티지 대형 괘종시계", position: [1.8, 0, -2.2], rotation: [0, -0.2, 0], scale: [1, 1, 1], visible: true },
       { modelUrl: "/assets/studio/cc0-20260906/assets/polyhaven-chandelier-03/Chandelier_03.glb", name: "실내 장식 샹들리에", position: [0, 2.4, -1.2], rotation: [0, 0, 0], scale: [1, 1, 1], visible: true },
-      { modelUrl: "/assets/studio/cc0-20260906/assets/polyhaven-antique-ceramic-vase-01/antique_ceramic_vase_01.glb", name: "앤티크 도자기 화병", position: [-1.2, 0.78, -1.5], rotation: [0, 0, 0], scale: [1, 1, 1], visible: true },
+      { modelUrl: "/assets/studio/cc0-20260906/assets/polyhaven-antique-ceramic-vase-01/antique_ceramic_vase_01.glb", name: "앤티크 도자기 화병", position: [-1.63, 0.9119, -2.112], rotation: [0, 0, 0], scale: [1, 1, 1], visible: true },
       { modelUrl: "/assets/studio/cc0-20260906/assets/polyhaven-fancy-picture-frame-01/fancy_picture_frame_01.glb", name: "클래식 명화 액자", position: [0, 1.6, -2.5], rotation: [0, 0, 0], scale: [1, 1, 1], visible: true },
     ],
   },
@@ -555,18 +568,18 @@ export const STUDIO_SCENE_PROP_LAYOUT_PRESETS: readonly StudioRoomLayoutPreset[]
       { modelUrl: "/assets/studio/cc0-20260906/assets/polyhaven-gothicbed-01/GothicBed_01.glb", name: "고딕 장식 침대", position: [0, 0, -2.0], rotation: [0, 0, 0], scale: [1, 1, 1], visible: true },
       { modelUrl: "/assets/studio/cc0-20260906/assets/polyhaven-classicnightstand-01/ClassicNightstand_01.glb", name: "클래식 침대 협탁", position: [-1.3, 0, -1.8], rotation: [0, 0, 0], scale: [1, 1, 1], visible: true },
       { modelUrl: "/assets/studio/cc0-20260906/assets/polyhaven-ornate-mirror-01/ornate_mirror_01.glb", name: "바로크 금장 거울", position: [1.5, 1.4, -2.3], rotation: [0, -0.25, 0], scale: [1, 1, 1], visible: true },
-      { modelUrl: "/assets/studio/cc0-20260906/assets/polyhaven-desk-lamp-arm-01/desk_lamp_arm_01.glb", name: "관절형 작업등", position: [-1.3, 0.75, -1.8], rotation: [0, 0.35, 0], scale: [1, 1, 1], visible: true },
-      { modelUrl: "/assets/studio/cc0-20260906/assets/polyhaven-brass-vase-03/brass_vase_03.glb", name: "황동 장식 화병", position: [-1.15, 0.75, -1.75], rotation: [0, 0, 0], scale: [1, 1, 1], visible: true },
+      { modelUrl: "/assets/studio/cc0-20260906/assets/polyhaven-desk-lamp-arm-01/desk_lamp_arm_01.glb", name: "관절형 작업등", position: [-1.3, 0.7, -1.8], rotation: [0, 0.35, 0], scale: [1, 1, 1], visible: true },
+      { modelUrl: "/assets/studio/cc0-20260906/assets/polyhaven-brass-vase-03/brass_vase_03.glb", name: "황동 장식 화병", position: [-1.15, 0.7, -1.75], rotation: [0, 0, 0], scale: [1, 1, 1], visible: true },
     ],
   },
   {
     id: "polyhaven_workshop_garage",
     label: "Poly Haven 2K PBR 정비소·공방 (금속 공구함 + 벤치 바이스 + 폐타이어 + 신호 손전등 + 한국형 소화기 + 골판지 상자)",
     objects: [
-      { modelUrl: "/assets/studio/cc0-20260906/assets/polyhaven-metal-tool-chest/metal_tool_chest.glb", name: "금속 정비 공구함", position: [-0.9, 0.78, -1.2], rotation: [0, 0.15, 0], scale: [1, 1, 1], visible: true },
-      { modelUrl: "/assets/studio/cc0-20260906/assets/polyhaven-bench-vice-01/bench_vice_01.glb", name: "주철 벤치 바이스", position: [0.4, 0.78, -1.1], rotation: [0, -0.2, 0], scale: [1, 1, 1], visible: true },
+      { modelUrl: "/assets/studio/cc0-20260906/assets/polyhaven-metal-tool-chest/metal_tool_chest.glb", name: "금속 정비 공구함", position: [-0.9, 0, -1.2], rotation: [0, 0.15, 0], scale: [1, 1, 1], visible: true },
+      { modelUrl: "/assets/studio/cc0-20260906/assets/polyhaven-bench-vice-01/bench_vice_01.glb", name: "주철 벤치 바이스", position: [0.4, 0, -1.1], rotation: [0, -0.2, 0], scale: [1, 1, 1], visible: true },
       { modelUrl: "/assets/studio/cc0-20260906/assets/polyhaven-old-tyre/old_tyre.glb", name: "폐타이어", position: [-1.8, 0, -1.5], rotation: [0, 0.4, 0], scale: [1, 1, 1], visible: true },
-      { modelUrl: "/assets/studio/cc0-20260906/assets/polyhaven-signal-flashlight/signal_flashlight.glb", name: "신호용 손전등", position: [0.1, 0.78, -0.9], rotation: [0, 0.3, 0], scale: [1, 1, 1], visible: true },
+      { modelUrl: "/assets/studio/cc0-20260906/assets/polyhaven-signal-flashlight/signal_flashlight.glb", name: "신호용 손전등", position: [0.1, 0, -0.9], rotation: [0, 0.3, 0], scale: [1, 1, 1], visible: true },
       { modelUrl: "/assets/studio/cc0-20260906/assets/polyhaven-korean-fire-extinguisher-01/korean_fire_extinguisher_01-mobile-v1.glb", name: "한국형 분말 소화기", position: [1.7, 0, -1.8], rotation: [0, -0.25, 0], scale: [1, 1, 1], visible: true },
       { modelUrl: "/assets/studio/cc0-20260906/assets/polyhaven-cardboard-box-01/cardboard_box_01.glb", name: "골판지 보관 상자", position: [1.2, 0, -1.4], rotation: [0, 0.2, 0], scale: [1, 1, 1], visible: true },
     ],
@@ -600,7 +613,7 @@ export const STUDIO_SCENE_PROP_LAYOUT_PRESETS: readonly StudioRoomLayoutPreset[]
     objects: [
       { modelUrl: "/assets/studio/cc0-20260906/assets/kenney-watercraft/boat-house-a.glb", name: "수상 하우스보트", position: [-2.0, 0, -2.6], rotation: [0, 0.3, 0], scale: [1, 1, 1], visible: true },
       { modelUrl: "/assets/studio/cc0-20260906/assets/kenney-watercraft/boat-sail-a.glb", name: "항구 범선", position: [2.0, 0, -2.8], rotation: [0, -0.35, 0], scale: [1, 1, 1], visible: true },
-      { modelUrl: "/assets/studio/cc0-20260906/assets/kenney-survival/tent-canvas.glb", name: "야영 캔버스 텐트", position: [-1.4, 0, -1.4], rotation: [0, 0.2, 0], scale: [1, 1, 1], visible: true },
+      { modelUrl: "/assets/studio/cc0-20260906/assets/kenney-survival/tent-canvas.glb", name: "야영 캔버스 텐트", position: [-1.35, 0, 0.2], rotation: [0, 0.2, 0], scale: [1, 1, 1], visible: true },
       { modelUrl: "/assets/studio/cc0-20260906/assets/kenney-survival/workbench-anvil.glb", name: "대장간 모루 작업대", position: [1.3, 0, -1.4], rotation: [0, -0.2, 0], scale: [1, 1, 1], visible: true },
       { modelUrl: "/assets/studio/cc0-20260906/assets/kenney-nature/campfire-stones.glb", name: "돌담 야영 모닥불", position: [0, 0, -0.7], rotation: [0, 0, 0], scale: [1, 1, 1], visible: true },
       { modelUrl: "/assets/studio/cc0-20260906/assets/kenney-survival/chest.glb", name: "생존 보급 상자", position: [0.6, 0, -1.1], rotation: [0, -0.3, 0], scale: [1, 1, 1], visible: true },
@@ -610,7 +623,7 @@ export const STUDIO_SCENE_PROP_LAYOUT_PRESETS: readonly StudioRoomLayoutPreset[]
     id: "lumiere_royal_atelier",
     label: "블렌더 5.3 뤼미에르 황실 아틀리에 (나선 대도서관 + 크리스탈 성소 + 천체 오러리 + 파티세리 카트 + 귀족 티아라 흉상)",
     objects: [
-      { modelUrl: "/studio-assets/blender-lumiere-v16/webtoon-grand-spiral-library-rotunda-v16.glb", name: "나선 대도서관 로툰다", position: [0, 0, -3.2], rotation: [0, 0, 0], scale: [1, 1, 1], visible: true },
+      { modelUrl: "/studio-assets/blender-lumiere-v16/webtoon-grand-spiral-library-rotunda-v16.glb", name: "나선 대도서관 로툰다", position: [0, 0, -4.9], rotation: [0, 0, 0], scale: [1, 1, 1], visible: true },
       { modelUrl: "/studio-assets/blender-lumiere-v16/webtoon-crystal-prism-sanctum-altar-v16.glb", name: "크리스탈 프리즘 제단", position: [-1.8, 0, -1.8], rotation: [0, 0.25, 0], scale: [1, 1, 1], visible: true },
       { modelUrl: "/studio-assets/blender-lumiere-v16/webtoon-celestial-chrono-orrery-clock-v16.glb", name: "천체 크로노 오러리", position: [1.8, 0, -1.8], rotation: [0, -0.25, 0], scale: [1, 1, 1], visible: true },
       { modelUrl: "/studio-assets/blender-lumiere-v16/webtoon-parisian-patisserie-display-cart-v16.glb", name: "파티세리 쇼케이스 카트", position: [-1.4, 0, 0.4], rotation: [0, 0.35, 0], scale: [1, 1, 1], visible: true },
@@ -647,6 +660,8 @@ export function listStudio3DPropCatalogByCategory(
 
 export class StudioMultiObjectLayoutManager {
   private readonly instances = new Map<string, Studio3DObjectInstance>();
+  private readonly tabletopLinks = new Map<string, StudioRoomTabletopLink>();
+  private readonly presetContacts = new Map<string, { table: Studio3DObjectInstance; prop: Studio3DObjectInstance }>();
 
   public addObject(item: Omit<Studio3DObjectInstance, "id">): Studio3DObjectInstance {
     const id = `obj_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`;
@@ -664,75 +679,119 @@ export class StudioMultiObjectLayoutManager {
   public addCatalogProp(propId: string): Studio3DObjectInstance | null {
     const entry = findStudio3DPropCatalogEntry(propId);
     if (!entry) return null;
-    const offsetIndex = this.instances.size % 5;
-    const jitterX = (offsetIndex - 2) * 0.25;
-    return this.addObject({
-      modelUrl: entry.modelUrl,
-      name: entry.name,
-      position: [
-        Math.round((entry.defaultPosition[0] + jitterX) * 100) / 100,
-        entry.defaultPosition[1],
-        entry.defaultPosition[2],
-      ],
-      rotation: entry.defaultRotation,
-      scale: entry.defaultScale,
-      visible: true,
-    });
+    let link: StudioRoomTabletopLink | undefined;
+    const item = planStudioRoomCatalogProp(entry, this.getAllObjects(), value => { link = value; });
+    if (!item) return null;
+    const added = this.addObject(item);
+    if (link) this.tabletopLinks.set(added.id, link);
+    return added;
   }
 
-  public updatePosition(id: string, position: readonly [number, number, number]): Studio3DObjectInstance | null {
-    const existing = this.instances.get(id);
-    if (!existing) return null;
-    const updated: Studio3DObjectInstance = { ...existing, position };
-    this.instances.set(id, updated);
+  public hasTabletopProps(tableId: string): boolean {
+    return [...this.tabletopLinks.values()].some(link => link.tableId === tableId);
+  }
+
+  public releaseTabletopProps(tableId: string): void {
+    for (const [id, link] of this.tabletopLinks) {
+      if (link.tableId === tableId) this.tabletopLinks.delete(id);
+    }
+  }
+
+  private applyTransform(updated: Studio3DObjectInstance): Studio3DObjectInstance | null {
+    // 소품이 조절 범위를 벗어날 때는 받침만 움직이거나 일부만 따라가는 일이 없도록 한다.
+    const following: Studio3DObjectInstance[] = [];
+    for (const [id, link] of this.tabletopLinks) {
+      if (link.tableId !== updated.id) continue;
+      const prop = this.instances.get(id);
+      const pose = studioRoomTabletopPose(updated, link);
+      if (!prop || !pose) return null;
+      following.push({ ...prop, ...pose });
+    }
+    this.tabletopLinks.delete(updated.id);
+    this.instances.set(updated.id, updated);
+    for (const prop of following) this.instances.set(prop.id, prop);
     return updated;
   }
 
+  public updateTransform(id: string, position: Studio3DObjectInstance["position"], yawRadians: number): Studio3DObjectInstance | null {
+    const existing = this.instances.get(id);
+    if (!existing || !position.every(Number.isFinite) || !Number.isFinite(yawRadians)) return null;
+    if (existing.rotation[1] === yawRadians && position.every((value, index) => value === existing.position[index])) return existing;
+    return this.applyTransform({ ...existing, position, rotation: [0, yawRadians, 0] });
+  }
+
   public removeObject(id: string): boolean {
+    const dropped = planStudioRoomTableRemoval(this.getAllObjects(), id, prop => this.supportFor(prop.id)?.id === id);
+    if (!dropped) return false;
+    for (const prop of dropped) this.instances.set(prop.id, prop);
+    this.tabletopLinks.delete(id);
+    this.releaseTabletopProps(id);
     return this.instances.delete(id);
   }
 
   public duplicateObject(id: string): Studio3DObjectInstance | null {
     const existing = this.instances.get(id);
     if (!existing) return null;
-
-    const newPos: readonly [number, number, number] = [
-      existing.position[0] + 0.3,
-      existing.position[1],
-      existing.position[2] + 0.3,
-    ];
-
-    return this.addObject({
-      ...existing,
-      name: `${existing.name} (복사본)`,
-      position: newPos,
-    });
+    const copy = { ...existing, name: `${existing.name} (복사본)` };
+    const objects = this.getAllObjects();
+    const table = this.supportFor(id);
+    if (table) {
+      // 받침에 얹힌 소품은 같은 상판 안에서만 복제하고 회전은 받침 기준으로 한 번만 적용한다.
+      const yaw = this.tabletopLinks.get(id)?.yaw ?? copy.rotation[1] - table.rotation[1];
+      const fit = findStudioRoomTabletop({ ...copy, rotation: [0, yaw, 0] }, objects, table.id);
+      if (!fit) return null;
+      const added = this.addObject({ ...copy, ...fit.pose });
+      this.tabletopLinks.set(added.id, fit.link);
+      return added;
+    }
+    const position = findStudioRoomObjectPosition(existing, objects);
+    return position && this.addObject({ ...copy, position });
   }
 
   public snapToFloor(id: string): Studio3DObjectInstance | null {
     const existing = this.instances.get(id);
     if (!existing) return null;
 
-    const snapped: Studio3DObjectInstance = {
+    return this.applyTransform({
       ...existing,
       position: [existing.position[0], 0, existing.position[2]],
-    };
-    this.instances.set(id, snapped);
-    return snapped;
+    });
   }
 
   public getAllObjects(): readonly Studio3DObjectInstance[] {
     return Array.from(this.instances.values());
   }
 
+  private supportFor(id: string) {
+    const link = this.tabletopLinks.get(id);
+    if (link) return this.instances.get(link.tableId);
+    const preset = this.presetContacts.get(id);
+    const inPlace = (item: Studio3DObjectInstance) =>
+      item.position.every((value, axis) => this.instances.get(item.id)?.position[axis] === value);
+    return preset && inPlace(preset.table) && inPlace(preset.prop) ? this.instances.get(preset.table.id) : undefined;
+  }
+
+  public getPlacementObjects(): readonly StudioRoomPlacementObject[] {
+    return this.getAllObjects().map(item => {
+      const table = this.supportFor(item.id);
+      return table ? { ...item, tablePosition: table.position } : item;
+    });
+  }
+
   public loadPreset(presetId: string): readonly Studio3DObjectInstance[] {
     this.instances.clear();
+    this.tabletopLinks.clear();
+    this.presetContacts.clear();
     const preset = ALL_LAYOUT_PRESETS_BY_ID.get(presetId);
     if (!preset) return [];
-
-    for (const obj of preset.objects) {
-      this.addObject(obj);
+    const items = preset.objects.map(obj => this.addObject(obj));
+    if (!preset.tabletop) return items;
+    const catalogItem = (id: string) => items.find(item => item.modelUrl === PROP_CATALOG_BY_ID.get(id)?.modelUrl);
+    const table = catalogItem(preset.tabletop.table);
+    for (const id of preset.tabletop.props) {
+      const prop = catalogItem(id);
+      if (table && prop) this.presetContacts.set(prop.id, { table, prop });
     }
-    return this.getAllObjects();
+    return items;
   }
 }

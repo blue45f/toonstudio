@@ -286,35 +286,46 @@ describe("Track-7 보안·안정성 감사(P0 2건 · P1 4건) 회귀 테스트"
     expect(caught?.message).not.toContain(secretKey);
   });
 
-  it("[P1 #4] StudioLiveFrictionVoice의 NaN speed 안전 정규화, 미이동 직후 release stop 예약, dispose 즉시 stop을 보장한다", () => {
+  it("[P1 #4] StudioLiveFrictionVoice의 NaN speed 안전 정규화, move/release 무정지 영속 풀링, dispose 단일 stop을 보장한다", () => {
     const profile = computeFoleySynthesisProfile("gpen-ink", { phase: "drag", speed01: 0.6, pressure01: 0.7 });
 
-    // 1) NaN speed / NaN panNorm 전달 시 strict AudioParam TypeError 없이 stop()을 정상 예약한다.
+    // 1) NaN speed / NaN panNorm 및 20회 이상 연속 move()에도 strict AudioParam TypeError 없이 source.stop()은 0회다.
     const mock1 = createStrictAudioContext();
     const dest1 = mock1.ctx.createGain();
     const buf1 = mock1.ctx.createBuffer(1, 2048, 44100);
     const voice1 = new StudioLiveFrictionVoice(mock1.ctx, dest1, buf1, profile, 0, () => undefined, Number.NaN);
     expect(() => voice1.move(profile, Number.NaN, Number.NaN)).not.toThrow();
-    expect(mock1.stopCalls.length).toBe(1);
-    expect(Number.isFinite(mock1.stopCalls[0])).toBe(true);
+    for (let i = 0; i < 24; i += 1) {
+      expect(() => voice1.move(profile, (i % 10) / 10, (i % 5) * 0.1 - 0.2)).not.toThrow();
+    }
+    expect(mock1.stopCalls).toHaveLength(0);
+    expect(voice1.isLive()).toBe(true);
+    expect(voice1.isActive()).toBe(true);
     voice1.dispose();
-    // dispose 첫 줄에서 source.stop() 호출 확인
-    expect(mock1.stopCalls.length).toBe(2);
+    // dispose에서만 source.stop()이 정확히 1회 호출되며 중복 dispose는 멱등하게 무시된다.
+    expect(mock1.stopCalls).toHaveLength(1);
+    voice1.dispose();
+    expect(mock1.stopCalls).toHaveLength(1);
+    expect(voice1.isLive()).toBe(false);
 
-    // 2) 생성 직후 move() 없이(stopAt === 0) 바로 release()해도 stop(now + 0.022)를 예약한다.
+    // 2) release()는 source.stop() 없이 level.gain만 0으로 감쇠시키고 영속 풀링 재사용을 위해 isLive()를 유지한다.
     const mock2 = createStrictAudioContext();
     const dest2 = mock2.ctx.createGain();
     const buf2 = mock2.ctx.createBuffer(1, 2048, 44100);
     const voice2 = new StudioLiveFrictionVoice(mock2.ctx, dest2, buf2, profile, 0, () => undefined);
     expect(voice2.isLive()).toBe(true);
+    expect(voice2.isActive()).toBe(false);
+    voice2.move(profile, 0.5, 0);
+    expect(voice2.isActive()).toBe(true);
     voice2.release();
-    expect(mock2.stopCalls).toHaveLength(1);
-    expect(mock2.stopCalls[0]).toBeCloseTo(0.5 + 0.022, 5);
-    expect(voice2.isLive()).toBe(false);
-    // 중복 release()는 멱등하게 무시된다.
+    expect(mock2.stopCalls).toHaveLength(0);
+    expect(voice2.isLive()).toBe(true);
+    expect(voice2.isActive()).toBe(false);
     voice2.release();
-    expect(mock2.stopCalls).toHaveLength(1);
+    expect(mock2.stopCalls).toHaveLength(0);
     voice2.dispose();
+    expect(mock2.stopCalls).toHaveLength(1);
+    expect(voice2.isLive()).toBe(false);
   });
 
   it("[P1 #5] 자이로 센서 결측(null/NaN/Infinity) 입력 시 -85°/-180° 극단값이 아닌 0°로 안전 폴백한다", () => {

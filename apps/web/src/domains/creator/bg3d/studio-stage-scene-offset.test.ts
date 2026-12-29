@@ -2,7 +2,7 @@ import { BoxGeometry, Group, Mesh, MeshBasicMaterial } from "three";
 import { describe, expect, it } from "vitest";
 
 import type { StageSpawnSpec, StudioStageSpawnerHostLike } from "./studio-stage-actor-spawner";
-import { placeStageSetBehindCast, resolveStageSceneOffset, type StageImportLayout } from "./studio-stage-scene-offset";
+import { captureStageImportLayout, placeStageSetBehindCast, resolveStageSceneOffset, type StageImportLayout } from "./studio-stage-scene-offset";
 import { planStageBundleLayout } from "./studio-stage-bundle-layout";
 import { resolveGenreStarterBundleSpawnPlan, STUDIO_STAGE_SELECTABLE_GENRE_STARTER_BUNDLES } from "./studio-stage-mcp-asset-packs";
 import { planWebtoonStageScene, WEBTOON_STAGE_SCENES, webtoonStageModel } from "./studio-stage-webtoon-scenes";
@@ -131,6 +131,22 @@ describe("한 장면을 추가할 때 기존 캐릭터와 배경의 간격", () 
     expect(x).toBeCloseTo(-1.93);
     desk.geometry.dispose();
     desk.material.dispose();
+  });
+
+  it("부모가 움직인 물체의 위아래를 월드 좌표로 전달하고 실측하지 못한 물체는 높이를 추정하지 않는다", () => {
+    const box = new Mesh(new BoxGeometry(1, 1, 1), new MeshBasicMaterial());
+    const parent = new Group().add(box);
+    parent.scale.setScalar(2);
+    parent.position.y = 1.5;
+    try {
+      const layout = captureStageImportLayout({
+        customModels: [{ id: "mounted" }, { id: "waiting" }],
+        primitiveObjectsRef: { current: new Map([["mounted", box]]) },
+      }, "set", undefined, () => "prop");
+      expect(layout?.obstacles).toHaveLength(2);
+      expect(layout?.obstacles[0]).toMatchObject({ bottom: .5, top: 2.5 });
+      expect(layout?.obstacles[1].top).toBeUndefined();
+    } finally { box.geometry.dispose(); box.material.dispose(); }
   });
 
   it("cm 반올림 뒤 작은 틈에 다시 걸리지 않는다", () => {

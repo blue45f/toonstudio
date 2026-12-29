@@ -23,7 +23,89 @@ import {
 } from "./illustration-raster";
 import { shadeIllustrationPixels, type IllustrationLightOptions } from "./illustration-shading";
 
-export type LocalIllustrationTool = "shading" | "remove-background" | "separate-layers" | "upscale";
+export type LocalIllustrationTool =
+  | "shading"
+  | "remove-background"
+  | "separate-layers"
+  | "upscale"
+  | "blue-sketch"
+  | "clean-lineart";
+
+const BLUE_SKETCH_RGB = [0x3b, 0x82, 0xc4] as const;
+const CLEAN_LINEART_RGB = [0x1e, 0x1c, 0x24] as const;
+const BLUE_SUPPRESSION_DELTA = 28;
+const PAPER_LUMA_THRESHOLD = 230;
+const INK_LUMA_THRESHOLD = 135;
+
+/** Luminance를 계산해 에지(Sobel)와 농도를 청색 연필(#3B82C4) 톤으로 변환한다. 원본 픽셀은 보존한다. */
+function convertToBlueSketchPixels(source: IllustrationRaster, signal?: AbortSignal): IllustrationRaster {
+  const { width, height, data: src } = source;
+  const luma = new Float32Array(width * height);
+  for (let y = 0; y < height; y += 1) {
+    throwIfIllustrationAborted(signal);
+    for (let x = 0; x < width; x += 1) {
+      const offset = (y * width + x) * 4;
+      const alpha = src[offset + 3] / 255;
+      if (alpha === 0) {
+        luma[y * width + x] = 255;
+        continue;
+      }
+      const gray = 0.299 * src[offset] + 0.587 * src[offset + 1] + 0.114 * src[offset + 2];
+      luma[y * width + x] = gray * alpha + 255 * (1 - alpha);
+    }
+  }
+  const sample = (x: number, y: number) =>
+    luma[Math.max(0, Math.min(height - 1, y)) * width + Math.max(0, Math.min(width - 1, x))];
+  const out = new Uint8ClampedArray(src.length);
+  for (let y = 0; y < height; y += 1) {
+    throwIfIllustrationAborted(signal);
+    for (let x = 0; x < width; x += 1) {
+      const offset = (y * width + x) * 4;
+      const alpha = src[offset + 3];
+      if (alpha === 0) continue;
+      const tl = sample(x - 1, y - 1), t = sample(x, y - 1), tr = sample(x + 1, y - 1);
+      const l = sample(x - 1, y), r = sample(x + 1, y);
+      const bl = sample(x - 1, y + 1), b = sample(x, y + 1), br = sample(x + 1, y + 1);
+      const gx = -tl + tr - 2 * l + 2 * r - bl + br;
+      const gy = -tl - 2 * t - tr + bl + 2 * b + br;
+      const edge = Math.min(255, Math.hypot(gx, gy) * 0.65);
+      const tone = (255 - luma[y * width + x]) * 0.55;
+      const ratio = Math.min(1, Math.max(0, (edge * 0.9 + tone) / 255));
+      out[offset] = Math.round(255 + (BLUE_SKETCH_RGB[0] - 255) * ratio);
+      out[offset + 1] = Math.round(255 + (BLUE_SKETCH_RGB[1] - 255) * ratio);
+      out[offset + 2] = Math.round(255 + (BLUE_SKETCH_RGB[2] - 255) * ratio);
+      out[offset + 3] = alpha;
+    }
+  }
+  return { width, height, data: out };
+}
+
+/** 청색 밑그림(b - max(r, g) > 28)을 투명하게 억제하고 남은 잉크를 #1E1C24 투명 배경 선화로 정리한다. */
+function cleanLineartPixels(source: IllustrationRaster, signal?: AbortSignal): IllustrationRaster {
+  const { width, height, data: src } = source;
+  const out = new Uint8ClampedArray(src.length);
+  for (let y = 0; y < height; y += 1) {
+    throwIfIllustrationAborted(signal);
+    for (let x = 0; x < width; x += 1) {
+      const offset = (y * width + x) * 4;
+      const r = src[offset], g = src[offset + 1], b = src[offset + 2], a = src[offset + 3];
+      if (a === 0 || b - Math.max(r, g) > BLUE_SUPPRESSION_DELTA) continue;
+      const gray = 0.299 * r + 0.587 * g + 0.114 * b;
+      const eff = gray * (a / 255) + 255 * (1 - a / 255);
+      if (eff >= PAPER_LUMA_THRESHOLD) continue;
+      const strength = eff <= INK_LUMA_THRESHOLD
+        ? 1
+        : (PAPER_LUMA_THRESHOLD - eff) / (PAPER_LUMA_THRESHOLD - INK_LUMA_THRESHOLD);
+      const outAlpha = Math.round(Math.min(1, Math.max(0, strength)) * a);
+      if (outAlpha === 0) continue;
+      out[offset] = CLEAN_LINEART_RGB[0];
+      out[offset + 1] = CLEAN_LINEART_RGB[1];
+      out[offset + 2] = CLEAN_LINEART_RGB[2];
+      out[offset + 3] = outAlpha;
+    }
+  }
+  return { width, height, data: out };
+}
 
 /** 공유 IllustrationOptions와 구조 호환된다. 생성 모델의 옵션은 여기서 읽지 않는다. */
 export interface LocalIllustrationOptions extends IllustrationLightOptions {
@@ -152,12 +234,24 @@ export async function runLocalIllustrationOperation(input: {
 }): Promise<LocalIllustrationResult> {
   const { tool, sourceDataUrl, options, signal } = input;
   throwIfIllustrationAborted(signal);
-  if (!["shading", "remove-background", "separate-layers", "upscale"].includes(tool)) throw new TypeError("지원하지 않는 로컬 작화 도구예요.");
+  if (!["shading", "remove-background", "separate-layers", "upscale", "blue-sketch", "clean-lineart"].includes(tool)) {
+    throw new TypeError("지원하지 않는 로컬 작화 도구예요.");
+  }
   if (typeof options.separateBackground !== "boolean" || typeof options.transparentOutput !== "boolean"
     || options.upscaleFactor !== 2 && options.upscaleFactor !== 4) throw new RangeError("작화 옵션이 올바르지 않아요.");
   const source = await decodeIllustrationImage(sourceDataUrl, signal);
   assertIllustrationRaster(source);
   throwIfIllustrationAborted(signal);
+  if (tool === "blue-sketch") {
+    const sketch = convertToBlueSketchPixels(source, signal);
+    return resultFromPixels([{ ...sketch, name: "청색 스케치", blendMode: "multiply" }], "blue-pencil sketch", sketch,
+      "기기 안에서 원본의 명도와 윤곽을 #3B82C4 청색 연필 러프 스케치 톤으로 변환했어요. 원본 픽셀은 바뀌지 않아요.", signal);
+  }
+  if (tool === "clean-lineart") {
+    const lineart = cleanLineartPixels(source, signal);
+    return resultFromPixels([{ ...lineart, name: "정리 선화", blendMode: "normal" }], "blue-suppression lineart", lineart,
+      "청색 밑그림 성분(b - max(r, g) > 28)을 지우고 투명 배경 위 #1E1C24 선화로 정리했어요. 원본 픽셀은 바뀌지 않아요.", signal);
+  }
   if (tool === "upscale") return upscale(sourceDataUrl, source, options.upscaleFactor, signal);
   if (tool === "shading") {
     const shaded = shadeIllustrationPixels(source, options, signal);

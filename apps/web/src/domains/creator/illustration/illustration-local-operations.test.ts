@@ -201,6 +201,63 @@ describe("로컬 처리 엔진 연결", () => {
     expect(mocks.nanopixel).not.toHaveBeenCalled();
     expect(mocks.close).not.toHaveBeenCalled();
   });
+
+  it("청색 스케치 변환은 투명 픽셀을 유지하면서 윤곽과 어두운 획을 #3B82C4 톤으로 강조한다", async () => {
+    const input: IllustrationRaster = {
+      width: 3,
+      height: 1,
+      data: new Uint8ClampedArray([
+        0, 0, 0, 0,
+        255, 255, 255, 255,
+        0, 0, 0, 255,
+      ]),
+    };
+    const before = input.data.slice();
+    mocks.decode.mockResolvedValue(input);
+    const result = await runLocalIllustrationOperation({ tool: "blue-sketch", sourceDataUrl: SOURCE, options });
+    expect(result.model).toBe("blue-pencil sketch");
+    expect(result.layers).toHaveLength(1);
+    expect(result.layers[0]).toMatchObject({ name: "청색 스케치", blendMode: "multiply", width: 3, height: 1 });
+    const encoded: IllustrationRaster = mocks.encode.mock.calls[0][0];
+    expect([...encoded.data.subarray(0, 4)]).toEqual([0, 0, 0, 0]);
+    const edgeR = encoded.data[4], edgeG = encoded.data[5], edgeB = encoded.data[6];
+    expect(edgeB).toBeGreaterThan(edgeG);
+    expect(edgeG).toBeGreaterThan(edgeR);
+    expect(edgeR).toBeLessThan(255);
+    expect([...encoded.data.subarray(8, 12)]).toEqual([0x3b, 0x82, 0xc4, 255]);
+    expect(input.data).toEqual(before);
+    expect(mocks.foreground).not.toHaveBeenCalled();
+    expect(mocks.upscale).not.toHaveBeenCalled();
+  });
+
+  it("청색 제거 선화 정리는 b - max(r, g) > 28 픽셀과 흰 배경을 투명화하고 선화를 #1E1C24로 남긴다", async () => {
+    const input: IllustrationRaster = {
+      width: 5,
+      height: 1,
+      data: new Uint8ClampedArray([
+        0x3b, 0x82, 0xc4, 255,
+        80, 100, 129, 255,
+        80, 100, 128, 255,
+        255, 255, 255, 255,
+        20, 20, 24, 255,
+      ]),
+    };
+    const before = input.data.slice();
+    mocks.decode.mockResolvedValue(input);
+    const result = await runLocalIllustrationOperation({ tool: "clean-lineart", sourceDataUrl: SOURCE, options });
+    expect(result.model).toBe("blue-suppression lineart");
+    expect(result.layers).toHaveLength(1);
+    expect(result.layers[0]).toMatchObject({ name: "정리 선화", blendMode: "normal", width: 5, height: 1 });
+    const encoded: IllustrationRaster = mocks.encode.mock.calls[0][0];
+    expect([...encoded.data.subarray(0, 4)]).toEqual([0, 0, 0, 0]);
+    expect([...encoded.data.subarray(4, 8)]).toEqual([0, 0, 0, 0]);
+    expect([...encoded.data.subarray(8, 12)]).toEqual([0x1e, 0x1c, 0x24, 255]);
+    expect([...encoded.data.subarray(12, 16)]).toEqual([0, 0, 0, 0]);
+    expect([...encoded.data.subarray(16, 20)]).toEqual([0x1e, 0x1c, 0x24, 255]);
+    expect(input.data).toEqual(before);
+    expect(mocks.foreground).not.toHaveBeenCalled();
+    expect(mocks.upscale).not.toHaveBeenCalled();
+  });
 });
 
 describe("입력과 결과 이미지의 서로 다른 예산", () => {

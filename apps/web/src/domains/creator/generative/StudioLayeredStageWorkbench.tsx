@@ -17,23 +17,14 @@ import { getAuthSessionRevision, getAuthUserId } from "@/domains/auth/public/ses
 import { useAuthActorId } from "@/domains/auth/public/session/use-auth-actor-id";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
-import { useApp } from "@/shared/lib/store"; import { resolveJosa } from "@/shared/lib/resolve-josa";
+import { useApp } from "@/shared/lib/store";
 
 import { StudioDetailSection } from "../components/StudioDetailSection";
 
-import {
-  balloonSafeZoneShortBadgeKo,
-  type BalloonSafeZoneMaskLayout,
-} from "../ai/studio-comfy-balloon-safezone-mask";
-import {
-  stageStudioComfyFaceSheet,
-  stageStudioComfyLineartGuide,
-} from "../ai/studio-comfy-lineart-guide-bridge";
+import type { BalloonSafeZoneMaskLayout } from "../ai/studio-comfy-balloon-safezone-mask";
 import {
   clearStagedContiForLayeredStage,
-  publishComfyRecipeRestoreRequest,
   readStagedContiForLayeredStage,
-  roundtripStageLabelKo,
   subscribeContiForLayeredStage,
   type ContiRoundtripTargetStage,
   type StudioContiToLayeredStagePacket,
@@ -42,31 +33,38 @@ import {
   clampRegion, MAX_WORKBENCH_LAYER_PIXELS, MOOD_LIGHTING_PALETTES, paintStrokeOnLayer, STAGE_METADATA,
   type MoodLightingId, type RegionRectBounds, type RegisteredCharacterSheetEntry, type WorkbenchDocumentState, type WorkbenchRasterLayer,
 } from "./layered-stage-canvas-engine";
+import {
+  applyIncomingContiPacketToWorkbench,
+  downloadActiveLayerComfyRecipeManifest,
+  downloadLayeredStageBlob,
+  exportWorkbenchRecipeSidecarFile,
+  handoffActiveLayerToControlNet,
+  handoffCharacterFaceSheetToComfy,
+  handoffLayerAndCharacterHybridToComfy,
+  importWorkbenchRecipeSidecarFile,
+  restoreActiveLayerComfyRecipe,
+  safeWorkbenchFilenameStem,
+} from "./layered-stage-comfy-handoff";
 import { LayeredStageIllustrationPanels } from "./LayeredStageIllustrationPanels";
 import { LayeredStageArtworkCanvas } from "./LayeredStageArtworkCanvas";
 import { layeredStageDragRegion, type LayeredStageCanvasGesture } from "./layered-stage-canvas-gesture";
 import { LayeredStageBrushInspector } from "./LayeredStageBrushInspector";
 import { LayeredStageCharacterSheetPanel, type CharacterSheetSubmission } from "./LayeredStageCharacterSheetPanel";
 import {
-  importDocumentComfyRecipeSidecarJson,
   loadDocumentLayerRecipes,
-  mergeLayerComfyRecipeMapsWithoutLoss,
-  saveLayerComfyRecipe,
-  serializeDocumentComfyRecipeSidecarJson,
-  serializeLayerComfyRecipeManifestJson,
   type LayerComfyRecipeMap,
 } from "./layered-stage-comfy-recipe-store";
 import { LayeredStageCollabAndGuideControls, LayeredStageControlNetGuideActions } from "./LayeredStageCollabAndGuideControls";
 import { LayeredStageComfyRecipeCard } from "./LayeredStageComfyRecipeCard";
 import { assertWorkbenchLayeredExportFits } from "./layered-stage-export-budget";
 import {
-  activeLayerControlNetGuideDataUrl, assertGeneratedAssetDecodes, assetReference, exportWorkbenchPng, generatedAssetBlob, layerFromGeneratedAsset, layerFromLocalImage, layerFromRoundtripDataUrl, regionReference,
+  assertGeneratedAssetDecodes, assetReference, exportWorkbenchPng, generatedAssetBlob,
+  generatedAssetLayerName, layerFromGeneratedAsset, layerFromLocalImage, regionReference,
 } from "./layered-stage-image-assets";
 import { LayeredStageIncomingContiBanner } from "./LayeredStageIncomingContiBanner";
 import type { IncomingLayeredPsd } from "./LayeredStageIncomingPsdBanner";
 import { LayeredStageLayerDock, type RegionGenerationMode } from "./LayeredStageLayerDock";
 import { LayeredStageDocumentTransferControls } from "./LayeredStageDocumentTransferControls";
-import { captureLayeredStageStorageGuard } from "./layered-stage-storage-authority";
 import { expandLayerForStroke, insertGeneratedStageLayers, isLayerVisible, moveWorkbenchLayer } from "./layered-stage-layer-tree";
 import { exportWorkbenchToLayeredPsd, importLayeredPsdIntoWorkbench } from "./layered-stage-storage-and-psd";
 import { LayeredStageArtworkHeader } from "./LayeredStageArtworkHeader";
@@ -90,17 +88,6 @@ interface WorkbenchProps {
   readonly onActivityChange?: (activity: LayeredStageWorkbenchActivity) => void;
   readonly incomingPsd?: IncomingLayeredPsd;
   readonly onDismissPsd?: (id: string) => void;
-}
-
-function download(blob: Blob, filename: string): void {
-  const url = URL.createObjectURL(blob);
-  const anchor = document.createElement("a");
-  anchor.href = url;
-  anchor.download = filename;
-  document.body.append(anchor);
-  anchor.click();
-  anchor.remove();
-  globalThis.setTimeout(() => URL.revokeObjectURL(url), 30_000);
 }
 
 export function StudioLayeredStageWorkbench(props: WorkbenchProps = {}) {
@@ -193,7 +180,7 @@ function LayeredStageWorkspace({ actorId, documentId, handoffId, projectId, onAc
         throw new Error(bt("요청한 작화 공정과 응답 이미지가 일치하지 않아요.", "The delivered image does not match the requested stage."));
       }
       assertWorkbenchLayeredExportFits(doc, fresh.map((asset) => ({
-        kind: "raster", name: STAGE_METADATA[asset.stage].labelKo + " · " + asset.id.slice(-8),
+        kind: "raster", name: generatedAssetLayerName(asset),
         width: operation.region.width, height: operation.region.height,
       })));
       const layers = await Promise.all(fresh.map((asset) => layerFromGeneratedAsset({
@@ -433,44 +420,23 @@ function LayeredStageWorkspace({ actorId, documentId, handoffId, projectId, onAc
   const exportFile = async (format: "psd" | "psb" | "png") => {
     setLocalError(null);
     try {
-      const name = (doc.title.trim().replace(/[^\w가-힣-]+/gu, "-") || "toonstudio-cut").slice(0, 120);
-      if (format === "png") download(await exportWorkbenchPng(doc), name + ".png");
-      else download(new Blob([new Uint8Array(exportWorkbenchToLayeredPsd(doc, format))],
+      const name = safeWorkbenchFilenameStem(doc.title);
+      if (format === "png") downloadLayeredStageBlob(await exportWorkbenchPng(doc), name + ".png");
+      else downloadLayeredStageBlob(new Blob([new Uint8Array(exportWorkbenchToLayeredPsd(doc, format))],
         { type: "application/octet-stream" }), name + "." + format);
       setNotice(bt("원고 파일을 내보냈어요.", "The artwork file was exported."));
     } catch (cause) { setLocalError(cause instanceof Error ? cause.message : bt("파일을 내보내지 못했어요.", "Could not export the file.")); }
   };
   const exportRecipeSidecar = () => {
     setLocalError(null);
-    try {
-      const name = (doc.title.trim().replace(/[^\w가-힣-]+/gu, "-") || "toonstudio-cut").slice(0, 120);
-      const json = serializeDocumentComfyRecipeSidecarJson({
-        documentId: doc.documentId,
-        documentTitle: doc.title,
-        layers: doc.layers.map((l) => ({ id: l.id, name: l.name, ...(l.kind === "raster" ? { stage: l.stage } : {}) })),
-        recipes: layerRecipes,
-      });
-      download(new Blob([json], { type: "application/json;charset=utf-8" }), `${name}.recipe-manifest.json`);
-      setNotice(bt("사이드카 레시피 매니페스트(.recipe-manifest.json)를 내보냈어요.", "Exported sidecar provenance recipe manifest."));
-    } catch (cause) { setLocalError(cause instanceof Error ? cause.message : bt("레시피 매니페스트를 내보내지 못했어요.", "Could not export recipe manifest.")); }
+    try { setNotice(exportWorkbenchRecipeSidecarFile({ doc, layerRecipes, bt })); }
+    catch (cause) { setLocalError(cause instanceof Error ? cause.message : bt("레시피 매니페스트를 내보내지 못했어요.", "Could not export recipe manifest.")); }
   };
   const importRecipeSidecar = (file: File) => void withPreparation(async () => {
-    const guard = captureLayeredStageStorageGuard(() => {
-      if (!documentState.isCurrentDocument(documentIdentity)) throw new Error("현재 원고가 바뀌어 레시피 가져오기를 중단했어요.");
-    });
-    const rawJson = await file.text();
-    guard.assertCurrent();
-    const imported = await importDocumentComfyRecipeSidecarJson({
-      actorId,
-      targetDocumentId: doc.documentId,
-      targetLayers: doc.layers.map((l) => ({ id: l.id, name: l.name, ...(l.kind === "raster" ? { stage: l.stage } : {}) })),
-      rawJson,
-      assertCurrent: guard.assertCurrent,
-      embeddedRecipes: layerRecipes,
-    });
-    guard.assertCurrent();
-    restoreRecipes(imported.nextRecipes);
-    setNotice(bt(`사이드카 레시피 ${imported.importedCount}건을 검증 후 복원했어요.`, `Restored ${imported.importedCount} sidecar recipe(s).`));
+    setNotice(await importWorkbenchRecipeSidecarFile({
+      file, actorId, documentIdentity, doc, layerRecipes,
+      isCurrentDocument: documentState.isCurrentDocument, restoreRecipes, bt,
+    }));
   });
   const selectStage = (stage: LayeredDrawingStage) => edit((previous) => ({
     ...previous, activeStage: stage,
@@ -498,31 +464,10 @@ function LayeredStageWorkspace({ actorId, documentId, handoffId, projectId, onAc
   };
   const sendActiveLayerToControlNet = () => {
     setLocalError(null);
-    try {
-      const { dataUrl, layerLabelKo } = activeLayerControlNetGuideDataUrl(doc, {
-        balloonSafeZoneLayout,
-      });
-      const maskBadge = balloonSafeZoneShortBadgeKo(balloonSafeZoneLayout);
-      const staged = stageStudioComfyLineartGuide({
-        actorId,
-        origin: "2d-layered-canvas",
-        labelKo: `${doc.title.trim() || "웹툰 원고"} · ${layerLabelKo}`,
-        suggestedFileName: "canvas_layer_guide.png",
-        dataUrl,
-        balloonSafeZoneLayout,
-      });
-      setNotice(
-        bt(
-          `"${layerLabelKo}"(${staged.width}×${staged.height}${maskBadge ? ` · ${maskBadge}` : ""}) 레이어를 파일 저장 없이 시나리오 워크벤치 ControlNet Lineart 가이드로 넘겼어요.`,
-          `Sent layer "${layerLabelKo}" (${staged.width}×${staged.height}) directly to the Scenario Workbench ControlNet Lineart guide.`,
-        ),
-      );
-    } catch (cause) {
-      setLocalError(
-        cause instanceof Error
-          ? cause.message
-          : bt("현재 레이어를 ControlNet 가이드로 변환하지 못했어요.", "Could not stage the current layer as a ControlNet guide."),
-      );
+    try { setNotice(handoffActiveLayerToControlNet({ actorId, doc, balloonSafeZoneLayout, bt })); }
+    catch (cause) {
+      setLocalError(cause instanceof Error ? cause.message
+        : bt("현재 레이어를 ControlNet 가이드로 변환하지 못했어요.", "Could not stage the current layer as a ControlNet guide."));
     }
   };
 
@@ -566,7 +511,7 @@ function LayeredStageWorkspace({ actorId, documentId, handoffId, projectId, onAc
                 locked={locked}
                 hydrating={documentState.hydrating}
                 buttonClass={BUTTON}
-                onDownloadBlob={download}
+                onDownloadBlob={downloadLayeredStageBlob}
                 onRestoreRecipes={restoreRecipes}
                 onSelectColorHex={setSelectedColorHex}
                 onNotice={(msg) => { setLocalError(null); setNotice(msg); }}
@@ -577,7 +522,7 @@ function LayeredStageWorkspace({ actorId, documentId, handoffId, projectId, onAc
             buttonClass={BUTTON} onChangeLayout={setBalloonSafeZoneLayout} onSend={sendActiveLayerToControlNet} />
       <LayeredStageDocumentTransferControls actorId={actorId} documentState={documentState} locked={locked}
         buttonClass={BUTTON} layerRecipes={layerRecipes} onRestoreRecipes={restoreRecipes}
-        incomingPsd={incomingPsd} onDismissPsd={onDismissPsd} onDownloadBlob={download} />
+        incomingPsd={incomingPsd} onDismissPsd={onDismissPsd} onDownloadBlob={downloadLayeredStageBlob} />
       </div>
       {documentState.storageError ? <div role="alert" className="mt-3 rounded-xl border border-bad/40 p-3 text-xs text-fg">
         <p>{documentState.storageError}</p>
@@ -592,38 +537,11 @@ function LayeredStageWorkspace({ actorId, documentId, handoffId, projectId, onAc
         }}
         onApply={(packet: StudioContiToLayeredStagePacket, targetStage: ContiRoundtripTargetStage) =>
           void withPreparation(async () => {
-            const layer = await layerFromRoundtripDataUrl({
-              dataUrl: packet.dataUrl,
-              mime: packet.mime,
-              layerName: `${roundtripStageLabelKo(targetStage)} · ${packet.labelKo}`,
-              targetStage,
-              state: doc,
-            });
-            const usedPixels = doc.layers.reduce(
-              (sum, item) => sum + (item.kind === "raster" ? item.width * item.height : 0),
-              0,
-            );
-            if (usedPixels + layer.width * layer.height > MAX_WORKBENCH_LAYER_PIXELS) {
-              throw new Error(bt("레이어 픽셀 한도를 넘었어요. 원고를 저장한 뒤 크기를 줄여 주세요.", "The layer pixel limit was exceeded."));
-            }
-            assertWorkbenchLayeredExportFits(doc, [
-              { kind: "raster", name: layer.name, width: layer.width, height: layer.height },
-            ]);
-            const nextRecipes = packet.recipeSnapshot
-              ? mergeLayerComfyRecipeMapsWithoutLoss(layerRecipes, { [layer.id]: packet.recipeSnapshot }) : layerRecipes;
-            documentState.edit((previous) => ({ ...previous, activeStage: targetStage, activeLayerId: layer.id,
-              layers: insertGeneratedStageLayers(previous.layers, [layer]), layerRecipes: nextRecipes }));
-            if (packet.recipeSnapshot) {
-              const guard = captureLayeredStageStorageGuard(() => {
-                if (!documentState.isCurrentDocument(documentIdentity)) throw new Error("현재 원고가 바뀌어 레시피 저장을 중단했어요.");
-              });
-              const recipes = await saveLayerComfyRecipe(actorId, doc.documentId, layer.id, packet.recipeSnapshot, guard, layerRecipes);
-              guard.assertCurrent();
-              restoreRecipes(recipes);
-            }
-            clearStagedContiForLayeredStage(actorId, documentId);
-            setIncomingConti(null);
-            setNotice(bt(`역전송된 콘티를 ${roundtripStageLabelKo(targetStage)} 레이어로 삽입했어요. 펜선 수정과 실행 취소·PSD 저장이 모두 그대로 동작해요.`, `Inserted the roundtrip conti into ${targetStage}.`));
+            setNotice(await applyIncomingContiPacketToWorkbench({
+              actorId, documentId, documentIdentity, doc, packet, targetStage, layerRecipes,
+              isCurrentDocument: documentState.isCurrentDocument, editDocument: documentState.edit,
+              restoreRecipes, clearBanner: () => setIncomingConti(null), bt,
+            }));
           })
         }
       />
@@ -632,15 +550,8 @@ function LayeredStageWorkspace({ actorId, documentId, handoffId, projectId, onAc
           layerName={activeLayer.name}
           recipe={layerRecipes[activeLayer.id]!}
           locked={documentState.hydrating}
-          onRestoreToRuntime={(recipe) => {
-            publishComfyRecipeRestoreRequest(recipe, actorId);
-            setNotice(bt(`"${activeLayer.name}" 레이어의 ComfyUI 레시피(${recipe.templateId} · 시드 #${recipe.seed})를 시나리오 런타임으로 복원 요청했어요.`, `Restored ComfyUI recipe (#${recipe.seed}) to Scenario Runtime.`));
-          }}
-          onDownloadManifest={(recipe) => {
-            const json = serializeLayerComfyRecipeManifestJson({ documentId: doc.documentId, documentTitle: doc.title, layerId: activeLayer.id, layerName: activeLayer.name, recipe });
-            download(new Blob([json], { type: "application/json;charset=utf-8" }), `comfy-recipe-${activeLayer.id.slice(0, 24)}.json`);
-            setNotice(bt("선택 레이어의 ComfyUI 레시피 매니페스트(.json)를 저장했어요.", "Saved ComfyUI provenance manifest JSON."));
-          }}
+          onRestoreToRuntime={(recipe) => setNotice(restoreActiveLayerComfyRecipe({ actorId, layerName: activeLayer.name, recipe, bt }))}
+          onDownloadManifest={(recipe) => setNotice(downloadActiveLayerComfyRecipeManifest({ doc, layerId: activeLayer.id, layerName: activeLayer.name, recipe, bt }))}
         />
       ) : null}
       <div className="mt-2 flex items-center gap-1 max-[25rem]:-mx-4 max-[25rem]:gap-0">
@@ -714,7 +625,7 @@ function LayeredStageWorkspace({ actorId, documentId, handoffId, projectId, onAc
             {bt("장", " images")} · {generation.result.settlement.committedCredits}{bt("크레딧 정산", " credits charged")}</p>
           {generation.result.assets.length > 0 ? <div className="flex flex-wrap gap-2">
             {generation.result.assets.map((asset, index) => <button key={asset.id} type="button" className={BUTTON}
-              onClick={() => { try { download(generatedAssetBlob(asset), "generated-" + (index + 1) + (asset.contentType === "image/jpeg" ? ".jpg" : asset.contentType === "image/webp" ? ".webp" : ".png")); }
+              onClick={() => { try { downloadLayeredStageBlob(generatedAssetBlob(asset), "generated-" + (index + 1) + (asset.contentType === "image/jpeg" ? ".jpg" : asset.contentType === "image/webp" ? ".webp" : ".png")); }
                 catch (cause) { setLocalError(cause instanceof Error ? cause.message : bt("원본 이미지를 저장하지 못했어요.", "Could not save the original image.")); } }}>
               {bt("전달 이미지 저장", "Save delivered image")} {index + 1}</button>)}
           </div> : null}
@@ -730,50 +641,13 @@ function LayeredStageWorkspace({ actorId, documentId, handoffId, projectId, onAc
         onGenerate={generateCharacter}
         onSendFaceSheetToComfy={(character: RegisteredCharacterSheetEntry) => {
           setLocalError(null);
-          try {
-            const asset = character.assets.find((a) => a.view === "front" && a.modality === "color")
-              ?? character.assets.find((a) => a.view === "front")
-              ?? character.assets[0];
-            if (!asset) throw new Error(bt("전송할 캐릭터 시트 이미지가 없어요.", "No character sheet image is available."));
-            const staged = stageStudioComfyFaceSheet({
-              actorId,
-              characterName: character.name,
-              view: asset.view ?? "front",
-              modality: asset.modality ?? "color",
-              dataUrl: `data:${asset.contentType};base64,${asset.base64}`,
-            });
-            setNotice(bt(resolveJosa`"${staged.labelKo}"(${staged.width}×${staged.height})을(를) 시나리오 워크벤치 IPAdapter FaceID 기준으로 넘겼어요.`, `Sent "${staged.labelKo}" to IPAdapter FaceID.`));
-          } catch (cause) {
-            setLocalError(cause instanceof Error ? cause.message : bt("캐릭터 시트를 전송하지 못했어요.", "Could not send character sheet."));
-          }
+          try { setNotice(handoffCharacterFaceSheetToComfy({ actorId, character, bt })); }
+          catch (cause) { setLocalError(cause instanceof Error ? cause.message : bt("캐릭터 시트를 전송하지 못했어요.", "Could not send character sheet.")); }
         }}
         onSendLayerAndCharacterHybrid={(character: RegisteredCharacterSheetEntry) => {
           setLocalError(null);
-          try {
-            const asset = character.assets.find((a) => a.view === "front" && a.modality === "color")
-              ?? character.assets.find((a) => a.view === "front")
-              ?? character.assets[0];
-            if (!asset) throw new Error(bt("전송할 캐릭터 시트 이미지가 없어요.", "No character sheet image is available."));
-            const { dataUrl, layerLabelKo } = activeLayerControlNetGuideDataUrl(doc, { balloonSafeZoneLayout });
-            stageStudioComfyLineartGuide({
-              actorId,
-              origin: "2d-layered-canvas",
-              labelKo: `${doc.title.trim() || "웹툰 원고"} · ${layerLabelKo}`,
-              suggestedFileName: "canvas_layer_guide.png",
-              dataUrl,
-              balloonSafeZoneLayout,
-            });
-            const face = stageStudioComfyFaceSheet({
-              actorId,
-              characterName: character.name,
-              view: asset.view ?? "front",
-              modality: asset.modality ?? "color",
-              dataUrl: `data:${asset.contentType};base64,${asset.base64}`,
-            });
-            setNotice(bt(resolveJosa`"${layerLabelKo}" 선화 레이어와 "${face.labelKo}"을(를) 선화·얼굴 복합(Hybrid) 브리지로 동시 전송했어요.`, `Sent layer "${layerLabelKo}" and "${face.labelKo}" for Hybrid lock.`));
-          } catch (cause) {
-            setLocalError(cause instanceof Error ? cause.message : bt("복합 브리지 전송에 실패했어요.", "Hybrid bridge handoff failed."));
-          }
+          try { setNotice(handoffLayerAndCharacterHybridToComfy({ actorId, doc, balloonSafeZoneLayout, character, bt })); }
+          catch (cause) { setLocalError(cause instanceof Error ? cause.message : bt("복합 브리지 전송에 실패했어요.", "Hybrid bridge handoff failed.")); }
         }} /></div>
       <StudioDetailSection title={bt("파일·생성 안내", "File and generation details")} icon={<Info size={16} />} className="mt-4">
         <p className="text-xs leading-5 text-fg-2">{bt(

@@ -36,6 +36,7 @@ const WIDE_VIEWPOINTS = new Map<string, Viewpoint>([
 const DETAIL_VIEWPOINTS = new Map<string, Viewpoint>([
   ["kr_atelier_cafe_interior.glb", { position: [-2.66, 1.64, -0.23] }],
   ["hangang_riverside_pavilion.glb", { position: [0.6, 1.75, 1.99] }],
+  ["rofan_imperial_palace_hall_balcony.glb", { position: [-6.65, 1.6, 4.8] }],
 ]);
 
 function dialogueShot(asset: StudioBg3dEnvironmentAsset) {

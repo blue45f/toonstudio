@@ -41,20 +41,22 @@ describe("selected-layer tools", () => {
     expect(screen.queryByLabelText("선화 불투명도")).toBeNull();
   });
 
-  it("keeps all four generation modes reachable through the named AI section and respects the provider lock", () => {
+  it("keeps all six generation modes reachable through the named AI section and respects the provider lock", () => {
     const input = props();
     const view = render(<LayeredStageLayerDock {...input} />);
     const summary = screen.getByText("AI로 이어 그리기");
     expect(summary.closest("details")?.open).toBe(false);
     fireEvent.click(summary);
-    for (const name of ["선화 생성 (1장)", "채색 생성 (1장)", "선화+채색 동시 (2장)", "영역 배경 추가 (1장)"]) {
+    for (const name of ["스케치 초안 (1장)", "선화 생성 (1장)", "채색 생성 (1장)", "선화+채색 동시 (2장)", "영역 배경 추가 (1장)", "영역 군중 추가 (1장)"]) {
       fireEvent.click(screen.getByRole("button", { name }));
     }
-    expect(vi.mocked(input.onGenerateRegion).mock.calls.map(([mode]) => mode)).toEqual(["lineart", "coloring", "lineart-and-coloring", "background"]);
+    expect(vi.mocked(input.onGenerateRegion).mock.calls.map(([mode]) => mode)).toEqual([
+      "sketch", "lineart", "coloring", "lineart-and-coloring", "background", "crowd",
+    ]);
     view.rerender(<LayeredStageLayerDock {...input} generationDisabledReason="제공자 연결 필요" />);
     expect(screen.getByText("제공자 연결 필요")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "선화 생성 (1장)" }));
-    expect(input.onGenerateRegion).toHaveBeenCalledTimes(4);
+    expect(input.onGenerateRegion).toHaveBeenCalledTimes(6);
     expect((screen.getByLabelText("바꾸고 싶은 모습") as HTMLTextAreaElement).value).toBe("옷깃 수정");
   });
 });

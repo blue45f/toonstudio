@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { isStudioPropModelSelectable } from "../vrm/studio-vrm-prop-quality-policy";
 import {
@@ -80,6 +80,117 @@ const SELECTABLE_COUNT = SELECTABLE_CATEGORIES.reduce((sum, category) => sum + c
 const BUTTON = "min-h-11 min-w-11 rounded-lg border px-2 py-1.5 text-xs font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:opacity-45";
 const SECONDARY = cx(BUTTON, "border-line bg-card text-fg-2 hover:bg-raised hover:text-fg");
 
+function assetName(entry: StudioBg3dEssentialAssetEntry, bt: ReturnType<typeof useBilingual>) {
+  const label = bt(entry.labelKo, entry.labelEn);
+  if (entry.category === "refined-v8-prop-3d") return bt(`${label} · 정밀형`, `${label} · Detailed`);
+  if (resolveStudioBg3dRefinedV8PropCounterpart(entry)) return bt(`${label} · 원본`, `${label} · Original`);
+  return label;
+}
+
+const CatalogCard = memo(function CatalogCard({
+  entry, refined, bt, directPlacement, locked, busyId, showingPreview, setPreviewEntry, handleImport,
+}: {
+  readonly entry: StudioBg3dEssentialAssetEntry;
+  readonly refined: StudioBg3dEssentialAssetEntry | null;
+  readonly bt: ReturnType<typeof useBilingual>;
+  readonly directPlacement: boolean;
+  readonly locked: boolean;
+  readonly busyId: string | null;
+  readonly showingPreview: boolean;
+  readonly setPreviewEntry: (selection: StudioBg3dEssentialAssetEntry | null) => void;
+  readonly handleImport: (item: StudioBg3dEssentialAssetEntry) => Promise<void>;
+}) {
+  const action = (item: StudioBg3dEssentialAssetEntry) => {
+    if (!directPlacement) return bt("파일 가져오기", "Import file");
+    return item.mount === "floor" ? bt("바닥에 배치", "Place on floor") : bt("자유 배치", "Place freely");
+  };
+
+  const name = assetName(entry, bt);
+  const cat = SELECTABLE_CATEGORIES.find(({ id }) => id === entry.category);
+  const previewAction = entry.turnaround2dUrl ? bt("3면도", "Pose sheet") : bt("미리보기", "Preview");
+  return (
+    <div
+      data-testid={`bg3d-essential-item-${entry.id}`}
+      className="flex min-w-0 flex-col gap-2 rounded-lg border border-line bg-panel p-2.5 transition-colors hover:border-accent/45"
+    >
+      <div className="flex min-w-0 items-center gap-2">
+        {entry.previewUrl ? (
+          <img
+            src={entry.previewUrl}
+            alt={name}
+            loading="lazy"
+            decoding="async"
+            className="size-16 shrink-0 rounded-md border border-line/75 bg-card p-0.5 object-contain"
+          />
+        ) : null}
+        <div className="min-w-0 flex-1">
+          <p className="text-xs font-bold leading-relaxed text-fg">{name}</p>
+          {cat ? <p className="text-xs text-fg-2">{entry.license} · {bt(cat.labelKo, cat.labelEn)}</p> : null}
+        </div>
+      </div>
+
+      <div className="mt-auto flex flex-wrap items-stretch gap-1.5">
+        {entry.turnaround2dUrl || (!entry.previewUrl && hasPreviewSource(entry.glbUrl)) ? (
+          <button
+            type="button"
+            disabled={locked}
+            aria-label={`${name} · ${showingPreview ? bt(`${previewAction} 닫기`, `Close ${previewAction}`) : previewAction}`}
+            aria-expanded={showingPreview}
+            data-testid={entry.turnaround2dUrl
+              ? `bg3d-essential-turnaround-btn-${entry.id}`
+              : `bg3d-essential-preview-${entry.id}`}
+            onClick={() => setPreviewEntry(showingPreview ? null : entry)}
+            className={cx(SECONDARY, "flex-auto")}
+          >
+            {showingPreview ? bt("닫기", "Close") : previewAction}
+          </button>
+        ) : null}
+        <button
+          type="button"
+          disabled={locked}
+          aria-label={`${name} · ${action(entry)}`}
+          data-testid={`bg3d-essential-import-${entry.id}`}
+          onClick={() => void handleImport(entry)}
+          className={cx(BUTTON, "flex-auto border-accent/50 bg-accent-soft text-accent hover:bg-accent/20")}
+        >
+          {busyId === entry.id ? bt("전달 중…", "Importing…") : action(entry)}
+        </button>
+      </div>
+
+      {showingPreview && entry.turnaround2dUrl ? (
+        <img
+          data-testid="bg3d-essential-turnaround-viewer"
+          src={entry.turnaround2dUrl}
+          alt={bt(`${name} 3면도 데생 가이드 (정면, 측면, 후면)`, `${name} pose sheet (front, side, back)`)}
+          className="max-h-44 w-full rounded border border-line/60 bg-card object-contain"
+        />
+      ) : null}
+      {showingPreview && !entry.previewUrl && hasPreviewSource(entry.glbUrl) ? (
+        <SelectedModelPreview id={entry.id} url={entry.glbUrl} name={name} />
+      ) : null}
+
+      {refined ? (
+        <button
+          type="button"
+          disabled={locked}
+          data-testid={`bg3d-essential-upgrade-v8-${entry.id}`}
+          aria-label={`${assetName(refined, bt)} · ${action(refined)}`}
+          onClick={() => void handleImport(refined)}
+          className={cx(SECONDARY, "flex items-center gap-2 text-left")}
+        >
+          {refined.previewUrl ? (
+            <img src={refined.previewUrl} alt="" loading="lazy" decoding="async" className="size-14 shrink-0 object-contain" />
+          ) : null}
+          <span className="min-w-0">
+            {assetName(refined, bt)}
+            <span className="block text-accent">{busyId === refined.id ? bt("전달 중…", "Importing…") : action(refined)}</span>
+          </span>
+        </button>
+      ) : null}
+    </div>
+  );
+});
+
 export function StudioBg3dEssentialPosePropPanel({
   disabled = false,
   defaultExpanded = false,
@@ -94,37 +205,39 @@ export function StudioBg3dEssentialPosePropPanel({
   const [busyId, setBusyId] = useState<string | null>(null);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
   const [previewEntry, setPreviewEntry] = useState<StudioBg3dEssentialAssetEntry | null>(null);
-  const pendingImport = useRef<AbortController | null>(null);
+  const pendingImport = useRef<{
+    controller: AbortController;
+    onBusyChange: StudioBg3dEssentialPosePropPanelProps["onBusyChange"];
+  } | null>(null);
   useEffect(() => () => {
-    if (pendingImport.current) {
-      pendingImport.current.abort();
+    const pending = pendingImport.current;
+    if (pending) {
       pendingImport.current = null;
-      onBusyChange?.(false);
+      pending.controller.abort();
+      pending.onBusyChange?.(false);
     }
-  }, [onBusyChange]);
+  }, []);
 
-  const visibleAssets = expanded ? searchStudioBg3dEssentialAssets(category, query).filter(isSelectable) : [];
-  const visibleIds = new Set(visibleAssets.map((entry) => entry.id));
+  const visibleAssets = useMemo(() => {
+    if (!expanded) return [];
+    const matches = searchStudioBg3dEssentialAssets(category, query).filter(isSelectable);
+    const ids = new Set(matches.map((entry) => entry.id));
+    return matches.map((entry) => {
+      const alternate = resolveStudioBg3dRefinedV8PropCounterpart(entry);
+      const refined = alternate && isSelectable(alternate) && !ids.has(alternate.id) ? alternate : null;
+      return { entry, refined };
+    });
+  }, [category, expanded, query]);
   const locked = disabled || busyId !== null;
-  const assetName = (entry: StudioBg3dEssentialAssetEntry) => {
-    const label = bt(entry.labelKo, entry.labelEn);
-    if (entry.category === "refined-v8-prop-3d") return bt(`${label} · 정밀형`, `${label} · Detailed`);
-    if (resolveStudioBg3dRefinedV8PropCounterpart(entry)) return bt(`${label} · 원본`, `${label} · Original`);
-    return label;
-  };
-  const action = (entry: StudioBg3dEssentialAssetEntry) => {
-    if (!directPlacement) return bt("파일 가져오기", "Import file");
-    return entry.mount === "floor" ? bt("바닥에 배치", "Place on floor") : bt("자유 배치", "Place freely");
-  };
 
-  const handleImport = async (entry: StudioBg3dEssentialAssetEntry) => {
+  const handleImport = useCallback(async (entry: StudioBg3dEssentialAssetEntry) => {
     if (disabled || pendingImport.current || !isSelectable(entry)) return;
     const controller = new AbortController();
-    pendingImport.current = controller;
+    pendingImport.current = { controller, onBusyChange };
     setPreviewEntry(null);
     setBusyId(entry.id);
     onBusyChange?.(true);
-    const name = assetName(entry);
+    const name = assetName(entry, bt);
     setStatusMessage(bt(`${name} 모델을 준비하고 있어요.`, `Preparing ${name}.`));
     try {
       const file = await fetchStudioBg3dEssentialGlbAsFile(entry, fetch, controller.signal);
@@ -142,13 +255,13 @@ export function StudioBg3dEssentialPosePropPanel({
       if (controller.signal.aborted) return;
       setStatusMessage(error instanceof Error ? error.message : bt(`${name} 모델을 가져오지 못했어요.`, `Could not import ${name}.`));
     } finally {
-      if (pendingImport.current === controller) {
+      if (pendingImport.current?.controller === controller) {
         pendingImport.current = null;
         setBusyId(null);
         onBusyChange?.(false);
       }
     }
-  };
+  }, [bt, disabled, onBusyChange, onFile]);
 
   const renderFilter = (id: StudioBg3dEssentialAssetCategory | null, label: string, count: number, title?: string) => (
     <button
@@ -227,95 +340,20 @@ export function StudioBg3dEssentialPosePropPanel({
             role="group"
             aria-label={bt("포즈 마네킹 및 필수 소품 목록", "Pose mannequins and props")}
           >
-            {visibleAssets.map((entry) => {
-              const name = assetName(entry);
-              const cat = SELECTABLE_CATEGORIES.find(({ id }) => id === entry.category);
-              const refined = resolveStudioBg3dRefinedV8PropCounterpart(entry);
-              const showingPreview = previewEntry?.id === entry.id;
-              const previewAction = entry.turnaround2dUrl ? bt("3면도", "Pose sheet") : bt("미리보기", "Preview");
-              return (
-                <div
-                  key={entry.id}
-                  data-testid={`bg3d-essential-item-${entry.id}`}
-                  className="flex min-w-0 flex-col gap-2 rounded-lg border border-line bg-panel p-2.5 transition-colors hover:border-accent/45"
-                >
-                  <div className="flex min-w-0 items-center gap-2">
-                    {entry.previewUrl ? (
-                      <img
-                        src={entry.previewUrl}
-                        alt={name}
-                        loading="lazy"
-                        decoding="async"
-                        className="size-16 shrink-0 rounded-md border border-line/75 bg-card p-0.5 object-contain"
-                      />
-                    ) : null}
-                    <div className="min-w-0 flex-1">
-                      <p className="text-xs font-bold leading-relaxed text-fg">{name}</p>
-                      {cat ? <p className="text-xs text-fg-2">{entry.license} · {bt(cat.labelKo, cat.labelEn)}</p> : null}
-                    </div>
-                  </div>
-
-                  <div className="mt-auto flex flex-wrap items-stretch gap-1.5">
-                    {entry.turnaround2dUrl || (!entry.previewUrl && hasPreviewSource(entry.glbUrl)) ? (
-                      <button
-                        type="button"
-                        disabled={locked}
-                        aria-label={`${name} · ${showingPreview ? bt(`${previewAction} 닫기`, `Close ${previewAction}`) : previewAction}`}
-                        aria-expanded={showingPreview}
-                        data-testid={entry.turnaround2dUrl
-                          ? `bg3d-essential-turnaround-btn-${entry.id}`
-                          : `bg3d-essential-preview-${entry.id}`}
-                        onClick={() => setPreviewEntry(showingPreview ? null : entry)}
-                        className={cx(SECONDARY, "flex-auto")}
-                      >
-                        {showingPreview ? bt("닫기", "Close") : previewAction}
-                      </button>
-                    ) : null}
-                    <button
-                      type="button"
-                      disabled={locked}
-                      aria-label={`${name} · ${action(entry)}`}
-                      data-testid={`bg3d-essential-import-${entry.id}`}
-                      onClick={() => void handleImport(entry)}
-                      className={cx(BUTTON, "flex-auto border-accent/50 bg-accent-soft text-accent hover:bg-accent/20")}
-                    >
-                      {busyId === entry.id ? bt("전달 중…", "Importing…") : action(entry)}
-                    </button>
-                  </div>
-
-                  {showingPreview && entry.turnaround2dUrl ? (
-                    <img
-                      data-testid="bg3d-essential-turnaround-viewer"
-                      src={entry.turnaround2dUrl}
-                      alt={bt(`${name} 3면도 데생 가이드 (정면, 측면, 후면)`, `${name} pose sheet (front, side, back)`)}
-                      className="max-h-44 w-full rounded border border-line/60 bg-card object-contain"
-                    />
-                  ) : null}
-                  {showingPreview && !entry.previewUrl && hasPreviewSource(entry.glbUrl) ? (
-                    <SelectedModelPreview id={entry.id} url={entry.glbUrl} name={name} />
-                  ) : null}
-
-                  {refined && isSelectable(refined) && !visibleIds.has(refined.id) ? (
-                    <button
-                      type="button"
-                      disabled={locked}
-                      data-testid={`bg3d-essential-upgrade-v8-${entry.id}`}
-                      aria-label={`${assetName(refined)} · ${action(refined)}`}
-                      onClick={() => void handleImport(refined)}
-                      className={cx(SECONDARY, "flex items-center gap-2 text-left")}
-                    >
-                      {refined.previewUrl ? (
-                        <img src={refined.previewUrl} alt="" loading="lazy" decoding="async" className="size-14 shrink-0 object-contain" />
-                      ) : null}
-                      <span className="min-w-0">
-                        {assetName(refined)}
-                        <span className="block text-accent">{busyId === refined.id ? bt("전달 중…", "Importing…") : action(refined)}</span>
-                      </span>
-                    </button>
-                  ) : null}
-                </div>
-              );
-            })}
+            {visibleAssets.map(({ entry, refined }) => (
+              <CatalogCard
+                key={entry.id}
+                entry={entry}
+                refined={refined}
+                bt={bt}
+                directPlacement={directPlacement}
+                locked={locked}
+                busyId={busyId}
+                showingPreview={previewEntry?.id === entry.id}
+                setPreviewEntry={setPreviewEntry}
+                handleImport={handleImport}
+              />
+            ))}
           </div>
 
           {statusMessage ? (

@@ -8,6 +8,7 @@
 import { ChevronDown, Layers, RefreshCw, ShieldCheck, Compass, Wand2 } from "lucide-react";
 import { useId, useMemo, useState, type ReactElement } from "react";
 
+import type { El } from "../studio-element-model";
 import type { StudioBackgroundApply } from "../workspace/background-presets";
 import { svgToDataUrl } from "../contracts/character-model";
 import { STUDIO_FOCUS_RING } from "../studio-panel-ui";
@@ -18,8 +19,6 @@ import {
   AUTO_BG_THEME_CATALOG,
   composeAutoBgCrowdScene,
   CROWD_DENSITY_LABELS_KO,
-  defaultProtagonistBox,
-  defaultSpeechBubbles,
   getThemeSpec,
   TIME_OF_DAY_LABELS_KO,
   type AutoBgThemeId,
@@ -28,17 +27,39 @@ import {
   type PerspectiveMode,
   type TimeOfDay,
 } from "./auto-bg-crowd-engine";
+import {
+  generateSeparatedAutoBgCrowdLayers,
+  type SeparatedAutoBgCrowdResult,
+} from "./auto-bg-crowd-separated-layers";
 import { AutoBgCrowd3dExportSection } from "./AutoBgCrowd3dExportSection";
+import { extractCanvasCutCrowdContext } from "./canvas-cut-crowd-context";
 
 import { cn } from "@/shared/lib/utils";
+
+export interface SeparatedAutoBgCrowdPlacement {
+  readonly x: number;
+  readonly y: number;
+  readonly width: number;
+  readonly height: number;
+  readonly frameClipId?: string;
+}
 
 export interface StudioAutoBgCrowdDrawerPanelProps {
   readonly canvasW: number;
   readonly canvasH: number;
   readonly onApply: (payload: StudioBackgroundApply) => void;
-  /** 컷 내 주인공 바운딩박스(선택). 미지정 시 표준 중앙 인체 프레임을 기준으로 삼는다. */
+  /** 배경·원경·중경·전경 4개 독립 레이어 분리 삽입 콜백. */
+  readonly onInsertSeparatedLayers?: (
+    scene: SeparatedAutoBgCrowdResult,
+    placement: SeparatedAutoBgCrowdPlacement,
+  ) => boolean | void;
+  /** 현재 캔버스 문서 요소 목록(선택). 지정하면 활성 컷·인물·말풍선 금지 영역을 실시간 계산한다. */
+  readonly canvasElements?: readonly El[];
+  readonly selectedElementId?: string | null;
+  readonly marqueeIds?: readonly string[];
+  /** 컷 내 주인공 바운딩박스(선택). 미지정 시 실시간 캔버스 문맥 또는 표준 중앙 비율을 사용한다. */
   readonly protagonistBox?: CutRect;
-  /** 컷 내 말풍선 영역 목록(선택). 미지정 시 상단 우측 기본 말풍선 영역을 보호한다. */
+  /** 컷 내 말풍선 영역 목록(선택). 미지정 시 실시간 캔버스 문맥 또는 기본 말풍선 영역을 보호한다. */
   readonly speechBubbles?: readonly CutRect[];
   readonly className?: string;
 }
@@ -50,23 +71,38 @@ export function StudioAutoBgCrowdDrawerPanel({
   canvasW,
   canvasH,
   onApply,
+  onInsertSeparatedLayers,
+  canvasElements,
+  selectedElementId,
+  marqueeIds,
   protagonistBox,
   speechBubbles,
   className,
 }: StudioAutoBgCrowdDrawerPanelProps): ReactElement {
-  const safeW = Math.max(160, Math.round(canvasW || 720));
-  const safeH = Math.max(160, Math.round(canvasH || 1080));
+  const cutContext = useMemo(
+    () =>
+      extractCanvasCutCrowdContext({
+        canvasW,
+        canvasH,
+        elements: canvasElements,
+        selectedId: selectedElementId,
+        marqueeIds,
+      }),
+    [canvasW, canvasH, canvasElements, selectedElementId, marqueeIds],
+  );
+  const safeW = cutContext.width;
+  const safeH = cutContext.height;
   const promptInputId = useId();
   const horizonSliderId = useId();
   const haloSliderId = useId();
 
   const effectiveProtagonist = useMemo(
-    () => protagonistBox ?? defaultProtagonistBox(safeW, safeH),
-    [protagonistBox, safeW, safeH],
+    () => protagonistBox ?? cutContext.protagonistBox,
+    [protagonistBox, cutContext.protagonistBox],
   );
   const effectiveBubbles = useMemo(
-    () => speechBubbles ?? defaultSpeechBubbles(safeW, safeH),
-    [speechBubbles, safeW, safeH],
+    () => speechBubbles ?? cutContext.speechBubbleBoxes,
+    [speechBubbles, cutContext.speechBubbleBoxes],
   );
 
   const initialAnalysis = useMemo(
@@ -189,6 +225,44 @@ export function StudioAutoBgCrowdDrawerPanel({
     setStatusMessage(`${activeThemeSpec.labelKo} 투시 배경만 캔버스에 넣었어요.`);
   };
 
+  const handleInsertSeparated = (): void => {
+    if (!onInsertSeparatedLayers) return;
+    const separated = generateSeparatedAutoBgCrowdLayers({
+      width: safeW,
+      height: safeH,
+      theme,
+      timeOfDay,
+      perspectiveMode,
+      vanishingPointX,
+      vanishingPointY,
+      secondaryVanishingPointX,
+      density,
+      protagonistBox: effectiveProtagonist,
+      safeHaloPaddingPx,
+      speechBubbles: effectiveBubbles,
+      seed,
+    });
+    const placement: SeparatedAutoBgCrowdPlacement = {
+      x: cutContext.originX,
+      y: cutContext.originY,
+      width: cutContext.placementWidth,
+      height: cutContext.placementHeight,
+      ...(cutContext.activeFrameId ? { frameClipId: cutContext.activeFrameId } : {}),
+    };
+    const inserted = onInsertSeparatedLayers(separated, placement);
+    if (inserted === false) {
+      setStatusMessage("분리 레이어를 넣지 못했어요. 현재 컷 잠금 상태를 확인해 주세요.");
+      return;
+    }
+    const sepCollisions =
+      separated.collisionAudit.protagonistCollisions +
+      separated.collisionAudit.protagonistSafeHaloCollisions +
+      separated.collisionAudit.speechBubbleCollisions;
+    setStatusMessage(
+      `${activeThemeSpec.labelKo} 배경·원경·중경·전경 4개 레이어를 분리해 넣었어요 (군중 ${separated.members.length}명 · 충돌 ${sepCollisions}건).`,
+    );
+  };
+
   return (
     <section
       aria-label="어울리는 배경과 군중 자동 그리기"
@@ -282,9 +356,12 @@ export function StudioAutoBgCrowdDrawerPanel({
       </div>
 
       {/* 추천 근거 한 줄 요약 */}
-      <p className="rounded-lg border border-line/80 bg-card/80 px-2.5 py-2 text-xs leading-relaxed text-fg-2">
-        {reasoningKo}
-      </p>
+      <div className="flex flex-col gap-1 rounded-lg border border-line/80 bg-card/80 px-2.5 py-2 text-xs leading-relaxed text-fg-2">
+        <p>{reasoningKo}</p>
+        <p className="tabular-nums text-fg-3" data-studio-cut-crowd-context="true">
+          {cutContext.sourceSummaryKo}
+        </p>
+      </div>
 
       {/* 실시간 SVG 미리보기 */}
       <div className="flex flex-col gap-1.5">
@@ -521,7 +598,7 @@ export function StudioAutoBgCrowdDrawerPanel({
           type="button"
           onClick={handleInsertBoth}
           className={cn(
-            "inline-flex min-h-11 w-full items-center justify-center gap-1.5 rounded-xl bg-accent px-3 py-2 text-sm font-bold text-on-accent transition-colors duration-150 hover:bg-accent-2 motion-reduce:transition-none",
+            "inline-flex min-h-11 w-full items-center justify-center gap-1.5 rounded-xl bg-accent px-3 py-2 text-sm font-bold text-on-accent [word-break:keep-all] transition-colors duration-150 hover:bg-accent-2 motion-reduce:transition-none",
             STUDIO_FOCUS_RING,
           )}
         >
@@ -529,11 +606,25 @@ export function StudioAutoBgCrowdDrawerPanel({
           배경·군중 레이어 바로 삽입
         </button>
 
+        {onInsertSeparatedLayers ? (
+          <button
+            type="button"
+            onClick={handleInsertSeparated}
+            className={cn(
+              "inline-flex min-h-11 w-full items-center justify-center gap-1.5 rounded-xl border border-accent/50 bg-accent-soft px-3 py-2 text-xs font-bold text-accent [word-break:keep-all] transition-colors duration-150 hover:bg-accent hover:text-on-accent motion-reduce:transition-none",
+              STUDIO_FOCUS_RING,
+            )}
+          >
+            <Layers size={14} aria-hidden />
+            배경·원경·중경·전경 4층 분리 삽입
+          </button>
+        ) : null}
+
         <button
           type="button"
           onClick={handleInsertBackdropOnly}
           className={cn(
-            "inline-flex min-h-11 w-full items-center justify-center gap-1.5 rounded-xl border border-line bg-card px-3 py-2 text-xs font-semibold text-fg-2 transition-colors duration-150 hover:bg-raised hover:text-fg motion-reduce:transition-none",
+            "inline-flex min-h-11 w-full items-center justify-center gap-1.5 rounded-xl border border-line bg-card px-3 py-2 text-xs font-semibold text-fg-2 [word-break:keep-all] transition-colors duration-150 hover:bg-raised hover:text-fg motion-reduce:transition-none",
             STUDIO_FOCUS_RING,
           )}
         >

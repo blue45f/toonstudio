@@ -1,5 +1,6 @@
 import {
   layeredStageImageReferenceSchema,
+  type LayeredDrawingStage,
   type LayeredStageCommercialRights,
   type LayeredStageGeneratedAsset,
   type RegionGenerationRequest,
@@ -142,6 +143,15 @@ export async function readLocalImageReference(file: File): Promise<ImageReferenc
   } finally { bitmap.close(); }
 }
 
+export function generatedAssetLayerStage(stage: LayeredStageGeneratedAsset["stage"]): LayeredDrawingStage {
+  return stage === "crowd" ? "background" : stage;
+}
+
+export function generatedAssetLayerName(asset: Pick<LayeredStageGeneratedAsset, "id" | "stage">): string {
+  const label = asset.stage === "crowd" ? "군중" : STAGE_METADATA[asset.stage].labelKo;
+  return `${label} · ${asset.id.slice(-8)}`;
+}
+
 export async function layerFromGeneratedAsset(input: {
   readonly asset: LayeredStageGeneratedAsset;
   readonly region: RegionRectBounds;
@@ -157,11 +167,12 @@ export async function layerFromGeneratedAsset(input: {
     const height = Math.max(1, Math.round(bitmap.height * scale));
     target.context.drawImage(bitmap, Math.floor((region.width - width) / 2),
       Math.floor((region.height - height) / 2), width, height);
+    const stage = generatedAssetLayerStage(asset.stage);
     return {
       kind: "raster", id: asset.id, parentId: null,
-      name: STAGE_METADATA[asset.stage].labelKo + " · " + asset.id.slice(-8),
-      stage: asset.stage, visible: true, opacity: 1,
-      blendMode: STAGE_METADATA[asset.stage].defaultBlend,
+      name: generatedAssetLayerName(asset),
+      stage, visible: true, opacity: 1,
+      blendMode: STAGE_METADATA[stage].defaultBlend,
       x: region.x, y: region.y, width: region.width, height: region.height,
       rgba: new Uint8Array(target.context.getImageData(0, 0, region.width, region.height).data),
       sourceAssetId: asset.id, characterId: input.characterId, commercialRights: input.rights,

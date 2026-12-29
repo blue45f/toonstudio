@@ -7,8 +7,16 @@ import { IllustrationReceiptPanel } from "./IllustrationReceiptPanel";
 import { assertIllustrationDimensions } from "./illustration-raster";
 import { captureIllustrationSource, prepareIllustrationLayers } from "./illustration-workbench-bridge";
 
-const tools = { "separate-layers": "layer-separate", "remove-background": "background-remove", upscale: "creative-upscale", shading: null } as const;
+const tools = {
+  "separate-layers": "layer-separate",
+  "remove-background": "background-remove",
+  upscale: "creative-upscale",
+  shading: null,
+  "blue-sketch": null,
+  "clean-lineart": null,
+} as const;
 type Tool = keyof typeof tools;
+const QUICK_ACTION_BUTTON = "inline-flex min-h-11 min-w-11 items-center justify-center rounded-xl border border-line bg-card px-3 text-xs font-semibold text-fg-2 hover:bg-raised focus-visible:outline-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-45";
 
 const lightSliders = [
   { key: "lightAzimuth", ko: "광원 방향", en: "Light direction", max: 360, step: 5, unit: "°" },
@@ -48,8 +56,10 @@ export default function LocalIllustrationPanel({ artwork, region, locked, onAppl
   }, [x, y, width, height]);
   useLayoutEffect(() => { if (locked) operation.current?.abort(); }, [locked]);
   const title = (id: Tool) => {
+    if (id === "shading") return bt("명암 넣기", "Add shading");
+    if (id === "blue-sketch") return bt("청색 스케치", "Blue sketch");
+    if (id === "clean-lineart") return bt("청색 제거 선화", "Clean line art");
     const catalogId = tools[id];
-    if (!catalogId) return bt("명암 넣기", "Add shading");
     const { ko, en } = creativeTool(catalogId).title;
     return bt(ko, en);
   };
@@ -60,8 +70,9 @@ export default function LocalIllustrationPanel({ artwork, region, locked, onAppl
     setError("");
   }
 
-  async function process(apply: boolean) {
+  async function process(apply: boolean, overrideTool?: Tool) {
     if (operation.current || locked) return;
+    const activeTool = overrideTool ?? tool;
     const controller = new AbortController();
     operation.current = controller;
     setBusy(true);
@@ -75,9 +86,9 @@ export default function LocalIllustrationPanel({ artwork, region, locked, onAppl
         setPreview(null);
         assertIllustrationDimensions(target.width, target.height);
         const source = captureIllustrationSource(artwork, target);
-        const result = await runLocalIllustrationOperation({ tool, sourceDataUrl: source.dataUrl, options, signal: controller.signal });
+        const result = await runLocalIllustrationOperation({ tool: activeTool, sourceDataUrl: source.dataUrl, options, signal: controller.signal });
         controller.signal.throwIfAborted();
-        setPreview({ target, result, label: title(tool) });
+        setPreview({ target, result, label: title(activeTool) });
       }
     } catch (cause) {
       if (!controller.signal.aborted) setError(cause instanceof Error ? cause.message : bt("이미지 처리에 실패했어요.", "Image processing failed."));
@@ -88,8 +99,16 @@ export default function LocalIllustrationPanel({ artwork, region, locked, onAppl
   }
 
   const recoveryTarget = target;
-  return <fieldset disabled={locked || busy} aria-busy={busy} className="my-3 flex flex-wrap items-center gap-3 rounded-xl border border-line p-3 text-sm">
+  return <fieldset disabled={locked || busy} aria-busy={busy} className="my-3 flex flex-wrap items-center gap-3 rounded-xl border border-line p-3 text-sm [word-break:keep-all]">
     <legend>{bt("기기에서 작화", "On-device illustration")}</legend>
+    <div className="flex w-full flex-wrap gap-2">
+      <button className={QUICK_ACTION_BUTTON} type="button" onClick={() => { setTool("blue-sketch"); void process(false, "blue-sketch"); }}>
+        {bt("청색 스케치 변환", "Convert to blue sketch")}
+      </button>
+      <button className={QUICK_ACTION_BUTTON} type="button" onClick={() => { setTool("clean-lineart"); void process(false, "clean-lineart"); }}>
+        {bt("청색 제거 선화 정리", "Clean line art (remove blue)")}
+      </button>
+    </div>
     <label>{bt("입력", "Source")} <select className="min-h-11" value={selectionOnly ? "region" : "canvas"}
       onChange={event => { setSelectionOnly(event.target.value === "region"); setPreview(null); }}>
       <option value="region">{bt("선택 영역", "Selection")}</option><option value="canvas">{bt("현재 원고 전체", "Entire canvas")}</option>

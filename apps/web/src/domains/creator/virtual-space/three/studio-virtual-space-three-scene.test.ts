@@ -6,6 +6,7 @@ import { describe, expect, it } from "vitest";
 
 import { STUDIO_VRM_HERO_V1_SAMPLES } from "../../vrm/studio-vrm-hero-catalog-entries";
 import { parseStudioVrmLicenseMetadata } from "../../vrm/studio-vrm-license-metadata";
+import { isStudioPropModelSelectable } from "../../vrm/studio-vrm-prop-quality-policy";
 import {
   BUNDLED_VRM_RIGHTS_BLOCKS,
   isBundledVrmUrlRightsBlocked,
@@ -85,6 +86,17 @@ describe("3D 가상 스튜디오 씬 아키텍처·디오라마·VRM·HDRI 검�
     expect(STUDIO_THREE_HDRI_URLS.day).toMatch(/\.hdr$/u);
     expect(STUDIO_THREE_HDRI_URLS.studio).toMatch(/\.hdr$/u);
     expect(STUDIO_THREE_HDRI_URLS.night).toMatch(/\.hdr$/u);
+  });
+
+  it("캠퍼스 기본 소품에서 형태 결함 모델을 제외하고 로비와 테라스의 각 식물 자리에 분재 하나만 둔다", () => {
+    expect(STUDIO_THREE_PROPS.filter(prop => !isStudioPropModelSelectable(prop.url))).toEqual([]);
+    const url = "/assets/3d/bonsai_tree.glb";
+    for (const plant of [
+      { id: "lobby-plant-east", url, x: 716, y: 240, heightMeters: 1.48, rotationY: -0.3 },
+      { id: "terrace-monstera", url, x: 1596, y: 1564, heightMeters: 1.38, rotationY: -0.2 },
+    ]) {
+      expect(STUDIO_THREE_PROPS.filter(prop => prop.x === plant.x && prop.y === plant.y)).toEqual([plant]);
+    }
   });
 
   it("모든 3D GLB 협업 워크스테이션 소품과 9종 VRM 아바타 경로가 유효하고 권리 차단·고지 의무 제약을 위반하지 않는다", () => {
