@@ -186,7 +186,7 @@ function currentDisplayScene(
   }
   if (runtimeMatchesDocument(host, runtime, document)) return document;
   // 편집기 개정 번호가 없는 완성 문서와 런타임이 어긋나면 임의로 다시 만들지 않는다.
-  if (runtime.revision === undefined) throw new StudioBg3dSceneGlbError("source-changed", "현재 배치와 문서가 달라 이전 장면을 내보내지 않았어요.");
+  if (runtime.revision === undefined) throw new StudioBg3dSceneGlbError("source-changed", "현재 오브젝트의 형상, 배치, 재질이 정본과 달라 이전 장면을 내보내지 않았어요.");
   let projected: StudioBg3dSceneDocument;
   try {
     projected = prepareStudioBg3dTemplateSave({ snapshot: runtime, camera, attachmentByStorageModelId: attachments }).document;
