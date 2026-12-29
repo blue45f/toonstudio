@@ -56,7 +56,7 @@ describe("장면 인물의 손등을 향한 촬영 방향", () => {
       const first = direction(vrm.scene, side);
       const width = position(`${side}IndexProximal`).sub(position(`${side}LittleProximal`)).normalize();
       const projected = (axis: Vector3) => width.clone().projectOnPlane(axis).length();
-      if (file === "sample") expect(projected(new Vector3(0, 0, 1))).toBeLessThan(0.12);
+      if (file === "sample.vrm") expect(projected(new Vector3(0, 0, 1))).toBeLessThan(0.12);
       expect(projected(first)).toBeGreaterThan(0.94);
       const center = position(`${side}MiddleProximal`);
       const other = position(side === "left" ? "rightHand" : "leftHand");
