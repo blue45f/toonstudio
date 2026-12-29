@@ -1113,6 +1113,7 @@ apps/web/src/domains/creator/panel-detect/ui/panel-import-translation-privacy.te
 apps/web/src/domains/creator/planning/StudioEpisodeStoryPage.opening.test.tsx
 apps/web/src/domains/creator/planning/StudioProjectStoryPlanning.handoff.test.tsx
 apps/web/src/domains/creator/planning/StudioProjectStoryPlanning.test.tsx
+apps/web/src/domains/creator/planning/StudioStoryPanelCount.test.tsx
 apps/web/src/domains/creator/planning/story-beats/StoryBeatStoryAtelierWorkbench.test.tsx
 apps/web/src/domains/creator/planning/story-beats/StoryScriptHelperControls.test.tsx
 apps/web/src/domains/creator/planning/story-beats/StorySheetImageExport.test.tsx
