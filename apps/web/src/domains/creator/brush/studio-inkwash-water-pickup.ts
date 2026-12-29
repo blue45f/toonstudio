@@ -11,6 +11,7 @@
 import {
   createStudioInkwashFluidSession,
   depositStudioInkwashFluidStroke,
+  disposeStudioInkwashFluidSession,
   fixStudioInkwashFluid,
   resolveStudioInkwashFluidDisplay,
   stepStudioInkwashFluid,
@@ -232,42 +233,46 @@ export function runInkwashWaterPickupReplay(input: Readonly<{
     width: input.width,
     height: input.height,
   });
-  depositStudioInkwashFluidStroke(session, {
-    tool: "water",
-    samples: input.samples,
-    radius: input.radius,
-    pigmentLoad: 0,
-    wetnessLoad: input.wetnessLoad,
-  });
-  const pickup = pickupStudioInkwashWaterFromSourceCanvas(session, {
-    sourceCanvas: input.source.sourceCanvas,
-    sourceOriginX: input.source.sourceOriginX,
-    sourceOriginY: input.source.sourceOriginY,
-    sourceScale: input.source.sourceScale,
-    originX: input.originX,
-    originY: input.originY,
-    fieldScale: input.fieldScale,
-  });
-  if (pickup.status !== "picked-up") return null;
-  if (input.steps > 0) {
-    stepStudioInkwashFluid(
-      session,
-      input.steps,
-      studioInkwashFluidStepParams({
-        bleed: input.bleed,
-        dryRate: input.dryingRate,
-        chromaticSeparation: input.chromaticSeparation,
-      }),
-      { x0: 0, y0: 0, x1: session.fluid.width, y1: session.fluid.height },
-    );
-  }
-  if (input.commit) fixStudioInkwashFluid(session);
-  return {
-    upload: resolveStudioInkwashFluidDisplay(session, {
+  try {
+    depositStudioInkwashFluidStroke(session, {
+      tool: "water",
+      samples: input.samples,
+      radius: input.radius,
+      pigmentLoad: 0,
+      wetnessLoad: input.wetnessLoad,
+    });
+    const pickup = pickupStudioInkwashWaterFromSourceCanvas(session, {
+      sourceCanvas: input.source.sourceCanvas,
+      sourceOriginX: input.source.sourceOriginX,
+      sourceOriginY: input.source.sourceOriginY,
+      sourceScale: input.source.sourceScale,
       originX: input.originX,
       originY: input.originY,
-    }),
-    fieldDigest: studioInkwashFluidDigest(session),
-    allocatedCells: session.fluid.width * session.fluid.height,
-  };
+      fieldScale: input.fieldScale,
+    });
+    if (pickup.status !== "picked-up") return null;
+    if (input.steps > 0) {
+      stepStudioInkwashFluid(
+        session,
+        input.steps,
+        studioInkwashFluidStepParams({
+          bleed: input.bleed,
+          dryRate: input.dryingRate,
+          chromaticSeparation: input.chromaticSeparation,
+        }),
+        { x0: 0, y0: 0, x1: session.fluid.width, y1: session.fluid.height },
+      );
+    }
+    if (input.commit) fixStudioInkwashFluid(session);
+    return {
+      upload: resolveStudioInkwashFluidDisplay(session, {
+        originX: input.originX,
+        originY: input.originY,
+      }),
+      fieldDigest: studioInkwashFluidDigest(session),
+      allocatedCells: session.fluid.width * session.fluid.height,
+    };
+  } finally {
+    disposeStudioInkwashFluidSession(session);
+  }
 }

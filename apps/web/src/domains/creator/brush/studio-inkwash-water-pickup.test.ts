@@ -1,7 +1,8 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import { paintStudioDrawScreentoneDots } from "./studio-draw-node-canvas-painters";
 import { depositStudioInkwashFluidStroke } from "./studio-inkwash-fluid";
+import { runInkwashWaterPickupReplay } from "./studio-inkwash-water-pickup";
 import {
   createStudioInkwashFluidSession,
   getStudioInkwashWash,
@@ -11,7 +12,10 @@ import {
   studioWetInkBrushDepositsPigment,
   type StudioWetInkSourceCanvas,
 } from "./studio-wet-ink-brush-runtime";
+import { getInkwashWasmRuntimeStats } from "../wasm64/runtime-bridge/studio-inkwash-fluid-wasm-bridge";
+import { setCachedFastKernelsExtRuntimeSlot } from "../wasm64/runtime-bridge/wasm64-cached-runtime-slots";
 
+import type { FastKernelsExtRuntime } from "../wasm64/runtime-bridge/wasm64-fast-kernels-ext-loader";
 import type { StudioShapeDrawContextLike, StudioShapeLike } from "../canvas/studio-stage-handle-types";
 import type { DrawEl } from "../studio-element-model";
 
@@ -134,6 +138,190 @@ describe("inkwash-water-brush 비파괴 sourceCanvas 안료 픽업", () => {
         fieldScale: 4,
       }),
     ).toEqual({ status: "unavailable", reason: "budget-exceeded" });
+  });
+});
+
+interface MockWasmSessionEntry {
+  readonly width: number;
+  readonly height: number;
+  readonly bytes: number;
+  readonly ptrs: readonly [number, number, number, number, number];
+}
+
+function createMockInkwashWasmRuntime(): {
+  readonly runtime: FastKernelsExtRuntime;
+  readonly getCreatedCount: () => number;
+} {
+  const memory = new WebAssembly.Memory({ initial: 2 });
+  let bump = 64;
+  let nextHandle = 1;
+  let createdCount = 0;
+  let allocatedBytes = 0;
+  const sessions = new Map<number, MockWasmSessionEntry>();
+
+  const alloc = (size: number): number => {
+    const aligned = (bump + 15) & ~15;
+    bump = aligned + Math.max(16, size);
+    return aligned;
+  };
+
+  const rawExports: Record<string, unknown> = {
+    memory,
+    wasm_alloc: (size: number) => alloc(Number(size)),
+    wasm_free: () => 0,
+    wasm_inkwash_session_create: (widthRaw: number, heightRaw: number) => {
+      const width = Number(widthRaw) >>> 0;
+      const height = Number(heightRaw) >>> 0;
+      const cells = width * height;
+      const wetBytes = cells * 4;
+      const rgbaBytes = cells * 16;
+      const ptrs: readonly [number, number, number, number, number] = [
+        alloc(wetBytes),
+        alloc(wetBytes),
+        alloc(rgbaBytes),
+        alloc(rgbaBytes),
+        alloc(rgbaBytes),
+      ];
+      const bytes = wetBytes * 2 + rgbaBytes * 3;
+      const handle = nextHandle++;
+      sessions.set(handle, { width, height, bytes, ptrs });
+      createdCount += 1;
+      allocatedBytes += bytes;
+      return handle;
+    },
+    wasm_inkwash_session_destroy: (handleRaw: number) => {
+      const handle = Number(handleRaw) >>> 0;
+      const entry = sessions.get(handle);
+      if (!entry) return 0;
+      sessions.delete(handle);
+      allocatedBytes -= entry.bytes;
+      return 0;
+    },
+    wasm_inkwash_session_live_count: () => sessions.size,
+    wasm_inkwash_session_allocated_bytes: () => allocatedBytes,
+    wasm_inkwash_session_resize: () => 0,
+    wasm_inkwash_session_field_ptr: (handleRaw: number, fieldIdRaw: number) => {
+      const entry = sessions.get(Number(handleRaw) >>> 0);
+      if (!entry) return 0;
+      return entry.ptrs[Number(fieldIdRaw)] ?? 0;
+    },
+    wasm_inkwash_session_deposit_stamp: (
+      handleRaw: number,
+      xRaw: number,
+      yRaw: number,
+      radiusRaw: number,
+      _p0: number,
+      _p1: number,
+      _p2: number,
+      wetnessRaw: number,
+    ) => {
+      const entry = sessions.get(Number(handleRaw) >>> 0);
+      if (!entry) return -1;
+      const wet = new Float32Array(memory.buffer, entry.ptrs[0], entry.width * entry.height);
+      const r = Math.max(1, Number(radiusRaw));
+      const cx = Number(xRaw);
+      const cy = Number(yRaw);
+      const wetness = Number(wetnessRaw);
+      for (let y = 0; y < entry.height; y += 1) {
+        for (let x = 0; x < entry.width; x += 1) {
+          if (Math.hypot(x - cx, y - cy) <= r) {
+            const idx = y * entry.width + x;
+            wet[idx] = Math.max(wet[idx] ?? 0, wetness);
+          }
+        }
+      }
+      return 0;
+    },
+    wasm_inkwash_session_step_zero_velocity: () => 0,
+    wasm_inkwash_session_fix: () => 0,
+    wasm_inkwash_session_read_cell: () => 0,
+    wasm_inkwash_session_digest: () => 0x12345678,
+    wasm_inkwash_session_read_dirty_rgba: (
+      _handle: number,
+      _x0: number,
+      _y0: number,
+      outW: number,
+      outH: number,
+      _pr: number,
+      _pg: number,
+      _pb: number,
+      _strength: number,
+      _sr: number,
+      _sg: number,
+      _sb: number,
+      _lo: number,
+      _hi: number,
+      dstPtr: number,
+    ) => {
+      const out = new Uint8Array(memory.buffer, Number(dstPtr), Number(outW) * Number(outH) * 4);
+      out[0] = 20;
+      out[1] = 35;
+      out[2] = 160;
+      out[3] = 255;
+      return 0;
+    },
+  };
+
+  return {
+    runtime: {
+      backend: "wasm32",
+      memory64Active: false,
+      getRawExports: () => rawExports,
+    } as unknown as FastKernelsExtRuntime,
+    getCreatedCount: () => createdCount,
+  };
+}
+
+describe("runInkwashWaterPickupReplay WASM 세션 해제", () => {
+  afterEach(() => {
+    setCachedFastKernelsExtRuntimeSlot(null);
+  });
+
+  function replayInput(sourceCanvas: StudioWetInkSourceCanvas) {
+    return {
+      width: 16,
+      height: 16,
+      originX: 0,
+      originY: 0,
+      fieldScale: 1,
+      samples: [{ x: 8, y: 8, pressure: 0.9, timeMs: 0 }],
+      radius: 4,
+      wetnessLoad: 1,
+      bleed: 0.5,
+      dryingRate: 0.2,
+      chromaticSeparation: 0.3,
+      steps: 1,
+      commit: true,
+      source: { sourceCanvas },
+    };
+  }
+
+  it.each([
+    {
+      name: "picked-up",
+      canvas: mockSourceCanvas(16, 16, () => [20, 35, 160, 255]),
+      expectResult: true,
+    },
+    {
+      name: "empty",
+      canvas: mockSourceCanvas(16, 16, () => [255, 255, 255, 255]),
+      expectResult: false,
+    },
+    {
+      name: "readback-failed",
+      canvas: mockSourceCanvas(16, 16, () => [0, 0, 0, 255], { throwOnRead: true }),
+      expectResult: false,
+    },
+  ])("$name 경로에서 임시 WASM 세션을 즉시 해제한다", ({ canvas, expectResult }) => {
+    const mock = createMockInkwashWasmRuntime();
+    setCachedFastKernelsExtRuntimeSlot(mock.runtime);
+
+    const result = runInkwashWaterPickupReplay(replayInput(canvas));
+
+    expect(mock.getCreatedCount()).toBe(1);
+    expect(Boolean(result)).toBe(expectResult);
+    expect(getInkwashWasmRuntimeStats()?.liveCount).toBe(0);
+    expect(getInkwashWasmRuntimeStats()?.allocatedBytes).toBe(0);
   });
 });
 
