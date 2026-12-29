@@ -459,7 +459,7 @@ test("3D 인물 매니페스트는 공통 입력이고 실제 장면 모델과 �
   }
 });
 
-test("기반 회귀는 가상 작업실에서 읽는 VRM과 검수 가구만 최초 체크아웃한다", async () => {
+test("기반 회귀는 가상 작업실 VRM·검수 가구와 컷 불러오기 입력만 최초 체크아웃한다", async () => {
   const workflow = suiteSource("ci");
   const block = workflow.slice(workflow.indexOf("\n  static:\n"), workflow.indexOf("\n  serial:\n"));
   const patterns = sparsePatterns(block, { shard: "studio-foundation" });
@@ -480,9 +480,13 @@ test("기반 회귀는 가상 작업실에서 읽는 VRM과 검수 가구만 최
   assert.equal(new Set(furniture).size, 2);
   assert.equal(new Set([...hero, ...legacy]).size, 17);
   const models = [...hero, ...legacy, ...furniture].map((url) => `apps/web/public${url}`);
-  assertTrackedDocumentInputs(models.map((file) => `/${file}`), { cwd: root });
+  const motionImages = ["apps/web/public/assets/studio/samples/rain-harbour-colour.webp",
+    "apps/web/public/assets/studio/samples/rain-letter-colour.webp"];
+  assertTrackedDocumentInputs([...models, ...motionImages].map((file) => `/${file}`), { cwd: root });
+  for (const file of motionImages) assert(!sparsePatterns(block, { shard: "product" }).includes(`/${file}`), file);
   const omitted = ["apps/web/public/vrm/unrelated.vrm", "apps/web/public/vrm/toonstudio-hero-v1/unrelated.vrm",
-    "apps/web/public/assets/3d/toonstudio-props/reviewed-v1/unrelated.glb"];
+    "apps/web/public/assets/3d/toonstudio-props/reviewed-v1/unrelated.glb",
+    "apps/web/public/assets/studio/samples/unrelated.webp"];
   const directory = await fs.mkdtemp(path.join(os.tmpdir(), "foundation-vrm-checkout-"));
   const git = (...args) => execFileSync("git", args, {
     cwd: directory, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"],
@@ -490,7 +494,7 @@ test("기반 회귀는 가상 작업실에서 읽는 VRM과 검수 가구만 최
   }).trim();
   try {
     git("init", "--quiet");
-    for (const file of [...models, "apps/web/public/vrm/LICENSES.md", ...omitted]) {
+    for (const file of [...models, ...motionImages, "apps/web/public/vrm/LICENSES.md", ...omitted]) {
       await fs.mkdir(path.dirname(path.join(directory, file)), { recursive: true });
       await fs.writeFile(path.join(directory, file), "fixture\n");
     }
@@ -500,7 +504,7 @@ test("기반 회귀는 가상 작업실에서 읽는 VRM과 검수 가구만 최
     git("config", "core.sparseCheckoutCone", "false");
     await fs.writeFile(path.join(directory, ".git/info/sparse-checkout"), `${patterns.join("\n")}\n`);
     git("read-tree", "-mu", tree);
-    for (const file of [...models, "apps/web/public/vrm/LICENSES.md"]) assert((await fs.stat(path.join(directory, file))).isFile(), file);
+    for (const file of [...models, ...motionImages, "apps/web/public/vrm/LICENSES.md"]) assert((await fs.stat(path.join(directory, file))).isFile(), file);
     for (const file of omitted) await assert.rejects(fs.access(path.join(directory, file)), { code: "ENOENT" });
   } finally {
     await fs.rm(directory, { recursive: true, force: true });
