@@ -211,6 +211,8 @@ describe("탐색 · 작품 상세 · 통합 랭킹 비비드 & 초직관 UX 계�
     expect(viewport?.getAttribute("data-can-prev")).toBe("true");
     expect(viewport?.getAttribute("data-can-next")).toBe("true");
     expect(viewport?.getAttribute("data-edge-fade")).toBe("both");
+    expect(viewport?.style.maskImage).toMatch(/(?:0\.9|90%)\)/u);
+    expect(viewport?.style.maskImage).not.toContain("transparent");
     const carouselSource = readFileSync(
       resolve(process.cwd(), "apps/web/src/shared/components/ui/carousel.tsx"),
       "utf8",

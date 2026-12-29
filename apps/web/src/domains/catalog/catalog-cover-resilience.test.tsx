@@ -143,7 +143,7 @@ describe("카탈로그 썸네일 프록시·정렬·타이포 폴백 무결성",
 
     const view = render(
       <MemoryRouter>
-        <TitlePoster title={deletedTitle} hideOverlayText size="sm" />
+        <TitlePoster title={deletedTitle} hideOverlayText size="sm" rank={10} />
       </MemoryRouter>,
     );
 
@@ -159,6 +159,10 @@ describe("카탈로그 썸네일 프록시·정렬·타이포 폴백 무결성",
     expect(fallback).not.toBeNull();
     expect(fallback?.textContent).toContain("사라진 연재작");
     expect(fallback?.textContent).toContain("판타지");
+    expect(view.container.querySelector("[data-title-poster-rank]")?.textContent).toBe("10");
+    const genre = fallback?.querySelector("[data-title-poster-genre]");
+    expect(genre?.textContent).toBe("판타지");
+    expect(genre?.classList.contains("text-on-scrim")).toBe(true);
   });
 
   it("DiscoverShelves의 인기·평점·기다무·최신 선반이 모두 네이버 CDN 포함 썸네일과 폴백을 함께 렌더링한다", () => {
