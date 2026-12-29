@@ -75,7 +75,7 @@ function openDocument() {
 }
 function more(task: "document" | "drawing" | "output" | "workspace" = "document") {
   const trigger = screen.getByLabelText("더보기 · 도구와 도움말"); fireEvent.click(trigger);
-  const labels = { document: "원고와 레이어", drawing: "그리기 도구", output: "내보내기와 협업", workspace: "화면과 도움말" };
+  const labels = { document: "원고 관리", drawing: "그리기 도구", output: "내보내기와 협업", workspace: "화면과 도움말" };
   fireEvent.click(screen.getByText("모든 원고 도구"));
   const purposes = screen.getByRole("navigation", { name: "원고 도구 목적 고르기" });
   fireEvent.click(within(purposes).getByRole("button", { name: new RegExp(labels[task]) }));
@@ -438,12 +438,15 @@ describe("웹 모바일 기본 상단", () => {
   });
   it("메뉴의 페이지·레이어·소재·출력은 기존 모바일 명령을 사용한다", () => {
     const value = session(); show(value);
-    more(); fireEvent.click(screen.getByRole("button", { name: "페이지 보기" })); expect(value.setMobileSheet).toHaveBeenLastCalledWith("pages");
-    more(); fireEvent.click(screen.getByRole("button", { name: "레이어·속성 보기" })); expect(value.studioMobileEditingDockHandlers.openInspectorRoute).toHaveBeenCalledWith({ primary: "layers" }, "props");
-    more(); fireEvent.click(screen.getByRole("button", { name: "소재 찾기" })); expect(value.setMenu).toHaveBeenLastCalledWith("asset");
+    more();
+    expect(screen.queryByRole("button", { name: "레이어·속성 보기" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "소재 찾기" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "페이지 보기" })); expect(value.setMobileSheet).toHaveBeenLastCalledWith("pages");
+    openMore(); fireEvent.click(screen.getByRole("button", { name: "레이어·속성 보기" })); expect(value.studioMobileEditingDockHandlers.openInspectorRoute).toHaveBeenCalledWith({ primary: "layers" }, "props");
+    openMore(); fireEvent.click(screen.getByRole("button", { name: "소재 찾기" })); expect(value.setMenu).toHaveBeenLastCalledWith("asset");
     more(); fireEvent.click(screen.getByRole("button", { name: "저장 기록" })); expect(value.setHistoryPanelOpen).toHaveBeenCalledWith(true);
-    more("drawing"); fireEvent.click(screen.getByRole("button", { name: "말풍선·대사" })); expect(value.setMenu).toHaveBeenCalledWith("bubble");
-    more("drawing"); fireEvent.click(screen.getByRole("button", { name: "컷 넣기·나누기" })); expect(value.setMenu).toHaveBeenLastCalledWith("cut");
+    openMore(); fireEvent.click(screen.getByRole("button", { name: "말풍선·대사" })); expect(value.setMenu).toHaveBeenCalledWith("bubble");
+    openMore(); fireEvent.click(screen.getByRole("button", { name: "컷 넣기·나누기" })); expect(value.setMenu).toHaveBeenLastCalledWith("cut");
     more("output"); fireEvent.click(screen.getByRole("button", { name: "원고 내보내기" })); expect(value.setExportMenuOpen).toHaveBeenCalledWith(true);
   });
   it("채우기는 그림 단추로 바로 켜고, 켜진 동안에는 같은 자리에서 끈다", () => {

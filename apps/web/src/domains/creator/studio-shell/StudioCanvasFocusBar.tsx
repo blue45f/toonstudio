@@ -23,6 +23,7 @@ import {
   type MouseEvent,
 } from "react";
 
+import { ActionIcon } from "@/shared/components/icons/ActionIcon";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
 
@@ -236,7 +237,7 @@ export function StudioCanvasFocusBar({
                 : "border-transparent bg-transparent text-fg-2 hover:border-line hover:bg-raised hover:text-fg",
             )}
           >
-            <PenTool size={16} aria-hidden="true" />
+            <ActionIcon icon={PenTool} size={20} />
             <span className="hidden md:inline">{label}</span>
           </button>
         );
@@ -262,7 +263,7 @@ export function StudioCanvasFocusBar({
                 : "border-transparent bg-transparent text-fg-2 hover:border-line hover:bg-raised hover:text-fg",
             )}
           >
-            <Eraser size={16} aria-hidden="true" />
+            <ActionIcon icon={Eraser} size={20} />
             <span className="hidden md:inline">{label}</span>
           </button>
         );
@@ -290,7 +291,7 @@ export function StudioCanvasFocusBar({
                 : "border-transparent bg-transparent text-fg-2 hover:border-line hover:bg-raised hover:text-fg",
             )}
           >
-            <MessageCircle size={16} aria-hidden="true" />
+            <ActionIcon icon={MessageCircle} glyph="bubble" size={20} />
             <span className="hidden md:inline">{label}</span>
           </button>
         );
@@ -313,7 +314,7 @@ export function StudioCanvasFocusBar({
               "border-transparent bg-transparent text-fg-2 hover:border-line hover:bg-raised hover:text-fg",
             )}
           >
-            <Undo2 size={16} aria-hidden="true" />
+            <ActionIcon icon={Undo2} size={20} />
             <span className="hidden md:inline">{label}</span>
           </button>
         );
@@ -368,7 +369,7 @@ export function StudioCanvasFocusBar({
               "border-accent bg-accent text-on-accent hover:bg-accent/90",
             )}
           >
-            <Download size={15} aria-hidden="true" />
+            <ActionIcon icon={Download} glyph="export" size={20} />
             <span className="hidden sm:inline">{label}</span>
           </button>
         );
@@ -430,7 +431,7 @@ export function StudioCanvasFocusBar({
               "border-line bg-card text-fg hover:border-line-strong hover:bg-raised",
             )}
           >
-            <PanelTopOpen size={15} aria-hidden="true" />
+            <ActionIcon icon={PanelTopOpen} glyph="all-menu" size={20} />
             <span className="hidden sm:inline">{showAllToolsLabel}</span>
           </button>
         </div>
@@ -716,7 +717,7 @@ export function StudioCanvasFocusHost() {
           "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
         )}
       >
-        <Focus size={15} aria-hidden="true" />
+        <ActionIcon icon={Focus} size={20} />
         <span>{focusLabel}</span>
       </button>
     );

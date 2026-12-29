@@ -32,6 +32,9 @@ describe("모바일 그리기·손가락 안내", () => {
     expect(text).toBe(studioTouchGestureHint(touch));
     expect(text).toContain("두 손가락으로 톡 치면 되돌려요.");
     expect(text).toContain("세 손가락으로 톡 치면 다시 해요.");
+    const diagrams = screen.getByRole("dialog", { hidden: true }).querySelectorAll("svg[data-gesture]");
+    expect(Array.from(diagrams, (svg) => svg.getAttribute("data-gesture"))).toEqual(["pinch", "tap", "tap", "tap"]);
+    expect(Array.from(diagrams, (svg) => svg.querySelectorAll(".touch-point").length)).toEqual([2, 2, 3, 4]);
     expect(text).not.toMatch(/짧게 탭하면|도구막대를 숨기거나/u);
   });
 
@@ -48,6 +51,7 @@ describe("모바일 그리기·손가락 안내", () => {
     const touch = normalizeStudioAppSettings({ schemaVersion: 2, touch: { twoFinger: "pan-zoom", twoFingerTap: "none", threeFinger: "redo" } }).touch;
     const text = gestureHelp(touch);
     expect(text).toBe(studioTouchGestureHint(touch));
+    expect(document.querySelectorAll('svg[data-gesture="tap"]')).toHaveLength(2);
     expect(text).not.toContain("두 손가락으로 톡 치면 되돌려요.");
     expect(text).toContain("세 손가락으로 톡 치면 다시 해요.");
   });

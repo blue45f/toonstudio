@@ -1368,6 +1368,9 @@ apps/web/src/domains/creator/studio-browser-kv-authority-boundary.test.ts
 apps/web/src/domains/creator/studio-cuttoon-editor/StudioCreativeLineartHandoffHost.test.tsx
 apps/web/src/domains/creator/studio-cuttoon-editor/StudioCuttoonEditorSessionDialogs.filter-error.test.tsx
 apps/web/src/domains/creator/studio-cuttoon-editor/StudioDrawingAppBar.test.tsx
+apps/web/src/domains/creator/studio-cuttoon-editor/StudioDrawingClarityMobileBar.test.tsx
+apps/web/src/domains/creator/studio-cuttoon-editor/StudioDrawingClarityMobileHelp.test.tsx
+apps/web/src/domains/creator/studio-cuttoon-editor/StudioDrawingClarityMore.test.tsx
 apps/web/src/domains/creator/studio-cuttoon-editor/StudioDrawingClarityPaneHeading.escape.test.tsx
 apps/web/src/domains/creator/studio-cuttoon-editor/StudioDrawingClarityTaskActions.test.tsx
 apps/web/src/domains/creator/studio-cuttoon-editor/StudioDrawingOptionSegments.test.tsx
@@ -1389,6 +1392,7 @@ apps/web/src/domains/creator/studio-cuttoon-editor/studio-chrome-ui.test.tsx
 apps/web/src/domains/creator/studio-cuttoon-editor/studio-command-journal-sequence-identity.test.ts
 apps/web/src/domains/creator/studio-cuttoon-editor/studio-command-journal.test.ts
 apps/web/src/domains/creator/studio-cuttoon-editor/studio-creative-lineart-append.test.ts
+apps/web/src/domains/creator/studio-cuttoon-editor/studio-creative-visuals.test.tsx
 apps/web/src/domains/creator/studio-cuttoon-editor/studio-cuttoon-bg3d-insert-cut.test.ts
 apps/web/src/domains/creator/studio-cuttoon-editor/studio-cuttoon-stage-pointers-admission.test.ts
 apps/web/src/domains/creator/studio-cuttoon-editor/studio-cuttoon-stage-pointers-lift-tail.test.tsx
@@ -1401,6 +1405,7 @@ apps/web/src/domains/creator/studio-cuttoon-editor/studio-local-database-worker-
 apps/web/src/domains/creator/studio-cuttoon-editor/studio-local-database-worker-protocol.test.ts
 apps/web/src/domains/creator/studio-cuttoon-editor/studio-macro-recorder.test.ts
 apps/web/src/domains/creator/studio-cuttoon-editor/studio-pending-stroke-pointer-lifecycle.test.ts
+apps/web/src/domains/creator/studio-cuttoon-editor/studio-shape-picker-tooltips.test.tsx
 apps/web/src/domains/creator/studio-cuttoon-editor/studio-touch-gesture-policy.test.ts
 apps/web/src/domains/creator/studio-cuttoon-editor/studio-waiting-stroke-order.test.ts
 apps/web/src/domains/creator/studio-cuttoon-editor/studio-workspace-applied-device.test.tsx
@@ -1422,6 +1427,7 @@ apps/web/src/domains/creator/studio-router/studio-route-registry.test.ts
 apps/web/src/domains/creator/studio-shell/MobileFullEditNotice.test.tsx
 apps/web/src/domains/creator/studio-shell/StudioAssetGovernancePanel.test.tsx
 apps/web/src/domains/creator/studio-shell/StudioCanvasFocusMode.test.tsx
+apps/web/src/domains/creator/studio-shell/StudioCanvasGestureGuidePopover.test.tsx
 apps/web/src/domains/creator/studio-shell/StudioMarketplaceSellerPanel.async-ownership.test.tsx
 apps/web/src/domains/creator/studio-shell/StudioProjectAssistantPanel.test.tsx
 apps/web/src/domains/creator/studio-shell/StudioProjectCreatePage.test.tsx

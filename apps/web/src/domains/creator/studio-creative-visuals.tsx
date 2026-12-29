@@ -3,12 +3,20 @@
  * mini illustrations for tools, not brand clones. Pure presentation.
  */
 /* eslint-disable react-refresh/only-export-components -- shape kind maps + picker kinds shared with StudioPage / options bar */
+import { useEffect, useRef, useState } from "react";
+
 import { r3c07StatusText } from "./studio-panel-extended-status-i18n";
 import { STUDIO_DRAW_SHAPE_PICKER_KINDS as DRAW_SHAPE_PICKER_KINDS } from "./brush/studio-draw-hud";
+import {
+  DEFAULT_SHAPE_PARAMS,
+  pathPointsToSvg,
+  polygonPathPoints,
+  starPathPoints,
+} from "./brush/studio-stroke-shapes";
 import { StudioToolHintTarget } from "./inspector/StudioToolHint";
 
 import type { StudioToolHintSpec } from "./studio-tool-hints";
-import type { ReactElement } from "react";
+import type { KeyboardEvent, ReactElement } from "react";
 
 import { formatI18nTemplate, translateBilingualPair, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
@@ -107,7 +115,7 @@ export function studioDrawShapeToGlyph(
   return "rect";
 }
 
-/** Mini shape icons for smart-shape / shape tool pickers (Photopea/Canva). */
+/** 선과 화살표는 채우기를 켜도 그대로다. 별과 다각형은 캔버스의 기본 꼭짓점을 쓴다. */
 export function StudioShapeKindGlyph({
   kind,
   className,
@@ -119,176 +127,163 @@ export function StudioShapeKindGlyph({
   active?: boolean;
   filled?: boolean;
 }): ReactElement {
-  const stroke = "currentColor";
-  const fill = filled ? "currentColor" : "none";
-  const fillOp = filled ? 0.22 : undefined;
   return (
     <svg
       aria-hidden
       width={18}
       height={18}
-      viewBox="0 0 18 18"
+      viewBox="0 0 24 24"
       className={cn(active ? "text-accent" : "text-fg-2", className)}
       data-studio-shape-glyph={kind}
+      fill={filled && kind !== "line" && kind !== "arrow" ? "currentColor" : "none"}
+      stroke="currentColor"
+      strokeWidth={2}
+      strokeLinecap="round"
+      strokeLinejoin="round"
     >
-      {kind === "line" && (
-        <path d="M3 13 L15 5" fill="none" stroke={stroke} strokeWidth={1.75} strokeLinecap="round" />
-      )}
-      {kind === "rect" && (
-        <rect
-          x={3.5}
-          y={4.5}
-          width={11}
-          height={9}
-          rx={1.5}
-          fill={fill}
-          fillOpacity={fillOp}
-          stroke={stroke}
-          strokeWidth={1.6}
-        />
-      )}
-      {kind === "circle" && (
-        <circle
-          cx={9}
-          cy={9}
-          r={5.2}
-          fill={fill}
-          fillOpacity={fillOp}
-          stroke={stroke}
-          strokeWidth={1.6}
-        />
-      )}
-      {kind === "ellipse" && (
-        <ellipse
-          cx={9}
-          cy={9}
-          rx={6.2}
-          ry={4.5}
-          fill={fill}
-          fillOpacity={fillOp}
-          stroke={stroke}
-          strokeWidth={1.6}
-        />
-      )}
-      {kind === "triangle" && (
-        <path
-          d="M9 3.5 L14.5 14 H3.5 Z"
-          fill={fill}
-          fillOpacity={fillOp}
-          stroke={stroke}
-          strokeWidth={1.6}
-          strokeLinejoin="round"
-        />
-      )}
+      {kind === "line" && <path d="M3 19 21 5" />}
+      {kind === "rect" && <rect x={3} y={5} width={18} height={14} rx={DEFAULT_SHAPE_PARAMS.cornerRadius} />}
+      {kind === "circle" && <circle cx={12} cy={12} r={9} />}
+      {kind === "ellipse" && <ellipse cx={12} cy={12} rx={10} ry={7} />}
+      {kind === "triangle" && <path d="M12 3 22 20H2Z" />}
       {kind === "poly" && (
-        <path
-          d="M9 2.8 L14.2 6.2 L12.8 12.5 H5.2 L3.8 6.2 Z"
-          fill={fill}
-          fillOpacity={fillOp}
-          stroke={stroke}
-          strokeWidth={1.5}
-          strokeLinejoin="round"
-        />
+        <polygon points={pathPointsToSvg(polygonPathPoints(12, 12, 10, DEFAULT_SHAPE_PARAMS.polygonSides))} />
       )}
       {kind === "star" && (
-        <path
-          d="M9 2.5 L10.7 6.8 L15.3 7.1 L11.7 10 L12.9 14.5 L9 12.2 L5.1 14.5 L6.3 10 L2.7 7.1 L7.3 6.8 Z"
-          fill={fill}
-          fillOpacity={fillOp}
-          stroke={stroke}
-          strokeWidth={1.35}
-          strokeLinejoin="round"
-        />
+        <polygon points={pathPointsToSvg(starPathPoints(12, 12.5, 10.5, DEFAULT_SHAPE_PARAMS))} />
       )}
       {kind === "arrow" && (
-        <path
-          d="M3 9 H12 M12 9 L8.5 5.5 M12 9 L8.5 12.5"
-          fill="none"
-          stroke={stroke}
-          strokeWidth={1.65}
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        />
+        <>
+          <path d="M2 12H14" />
+          <path d="M14 8 22 12 14 16Z" fill="currentColor" />
+        </>
       )}
     </svg>
   );
 }
 
-/** Visual shape picker tile grid used in tool options / inspector. */
-export function StudioShapePickerGrid({
+type StudioShapePickerProps = {
+  kinds?: readonly StudioShapePickerItem[];
+  activeKind: string;
+  onSelect: (kind: string) => void;
+  filled?: boolean;
+  showLabels?: boolean;
+  className?: string;
+};
+
+/** 화살표는 설명을 살펴보는 이동만 담당한다. 선택은 버튼의 Enter·Space·클릭에 맡긴다. */
+function moveShapeFocus(event: KeyboardEvent<HTMLButtonElement>, index: number) {
+  const { key, currentTarget } = event;
+  if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey || event.nativeEvent.isComposing) return;
+  if (!["ArrowLeft", "ArrowRight", "ArrowDown", "ArrowUp", "Home", "End"].includes(key)) return;
+  const list = currentTarget.closest('[role="listbox"]');
+  if (!list) return;
+
+  event.preventDefault();
+  event.stopPropagation();
+  const options = list.querySelectorAll<HTMLButtonElement>('[role="option"]');
+  const columns = key === "ArrowUp" || key === "ArrowDown"
+    ? getComputedStyle(list).gridTemplateColumns.split(" ").length
+    : 1;
+  const step = columns < options.length ? columns : 1;
+  let next: number;
+  if (key === "Home") next = 0;
+  else if (key === "End") next = options.length - 1;
+  else if (key === "ArrowLeft" || key === "ArrowUp") next = index - step;
+  else next = index + step;
+  options[next]?.focus();
+}
+
+function StudioShapeOptions({
   kinds = STUDIO_DRAW_SHAPE_PICKER_KINDS,
   activeKind,
   onSelect,
   filled = false,
   showLabels = false,
   className,
-}: {
-  kinds?: readonly StudioShapePickerItem[];
-  activeKind: string;
-  onSelect: (kind: string) => void;
-  /** Preview glyphs with soft fill (when shape fill is on). */
-  filled?: boolean;
-  /** Prefer glyph-only; labels remain available through ARIA and the rich hint. */
-  showLabels?: boolean;
-  className?: string;
-}): ReactElement {
+  strip,
+}: StudioShapePickerProps & { strip: boolean }): ReactElement {
   const bt = useBilingual("studio.shapePicker");
+  const [focusedKind, setFocusedKind] = useState<StudioShapePickerKind | null>(null);
+  const tabStop = Math.max(0, kinds.findIndex((item) => item.kind === (focusedKind ?? activeKind)));
+  const listRef = useRef<HTMLDivElement>(null);
+
+  // 좁은 도구 막대에서 다른 패널로 고른 도형도 보이게 한다. 캔버스나 페이지는 움직이지 않는다.
+  useEffect(() => {
+    const list = listRef.current;
+    if (!strip || !list || list.scrollWidth <= list.clientWidth) return;
+    const selected = list.querySelector('[aria-selected="true"]')?.getBoundingClientRect();
+    if (!selected) return;
+    const view = list.getBoundingClientRect();
+    if (selected.left < view.left) list.scrollLeft += selected.left - view.left;
+    else if (selected.right > view.right) list.scrollLeft += selected.right - view.right;
+  }, [activeKind, strip, kinds, showLabels]);
+
   return (
     <div
-      data-studio-shape-picker="true"
+      ref={listRef}
+      data-studio-shape-picker={strip ? undefined : "true"}
+      data-studio-shape-strip={strip ? "true" : undefined}
       role="listbox"
-      aria-label={bt("도형 종류", "Shapes")}
+      aria-label={strip ? bt("도형 모양", "Shapes") : bt("도형 종류", "Shapes")}
+      aria-orientation={strip ? "horizontal" : undefined}
       className={cn(
-        showLabels ? "grid grid-cols-4 gap-1.5" : "grid grid-cols-4 gap-1 sm:grid-cols-7",
-        className
+        className,
+        "gap-[4px]",
+        strip
+          ? "flex min-w-[44px] max-w-full items-center overflow-x-auto overscroll-x-contain [scrollbar-width:none]"
+          : showLabels
+            ? "grid grid-cols-1 @[172px]:grid-cols-2 @[260px]:grid-cols-3 @[348px]:grid-cols-4"
+            : "grid grid-cols-1 @[92px]:grid-cols-2 @[140px]:grid-cols-3 @[188px]:grid-cols-4 @[332px]:grid-cols-7",
       )}
     >
-      {kinds.map((item) => {
+      {kinds.map((item, index) => {
         const active = activeKind === item.kind;
-        const glyph = studioDrawShapeToGlyph(item.kind);
-        const canFill = item.kind !== "line" && item.kind !== "arrow";
-        const hint = studioShapePickerHint(item);
-        const unavailableReason = shapePickerUnavailableReason(item);
+        const label = shapeName(item);
         return (
           <StudioToolHintTarget
             key={item.kind}
-            hint={hint}
-            preferredSide="left"
-            unavailableReason={unavailableReason}
-            className="w-full"
+            hint={studioShapePickerHint(item)}
+            preferredSide={strip ? "top" : "left"}
+            unavailableReason={shapePickerUnavailableReason(item)}
+            className={strip ? "shrink-0" : "min-w-0"}
           >
             <button
               type="button"
               role="option"
+              aria-label={label}
               aria-selected={active}
-              aria-label={shapeName(item)}
               aria-disabled={item.disabled || undefined}
+              tabIndex={index === tabStop ? 0 : -1}
+              onFocus={() => setFocusedKind(item.kind)}
+              onBlur={() => setFocusedKind(null)}
+              onKeyDown={(event) => moveShapeFocus(event, index)}
               onClick={() => {
                 if (!item.disabled) onSelect(item.kind);
               }}
               className={cn(
-                "flex w-full flex-col items-center gap-1 rounded-xl border transition-[background,border-color,box-shadow,transform] duration-150",
-                "hover:-translate-y-px hover:shadow-sm aria-disabled:cursor-not-allowed aria-disabled:opacity-45 aria-disabled:hover:translate-y-0 aria-disabled:hover:shadow-none",
-                showLabels ? "px-1 py-1.5" : "aspect-square place-items-center p-1.5",
+                "relative flex min-h-[44px] min-w-[44px] items-center justify-center gap-1 rounded-lg border",
+                "focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-fg",
+                "aria-disabled:cursor-not-allowed aria-disabled:opacity-50",
+                strip ? "shrink-0" : "w-full flex-col",
+                showLabels && "px-1.5 py-1 text-xs font-semibold [word-break:keep-all]",
                 active
-                  ? "border-accent/55 bg-accent-soft/50 text-fg shadow-sm ring-1 ring-accent/20"
-                  : "border-line/70 bg-card/90 text-fg-2 hover:border-line hover:bg-raised"
+                  ? "border-accent bg-accent-soft text-fg"
+                  : "border-line/60 bg-card text-fg-2 hover:border-fg-3 hover:bg-raised",
               )}
             >
-              <span
-                className={cn(
-                  "grid place-items-center rounded-lg border",
-                  showLabels ? "size-8" : "size-9",
-                  active
-                    ? "border-accent/40 bg-canvas/50 text-accent"
-                    : "border-line/50 bg-canvas/40"
-                )}
-              >
-                <StudioShapeKindGlyph kind={glyph} active={active} filled={filled && canFill} />
-              </span>
-              {showLabels ? (
-                <span className="text-xs font-bold leading-none tracking-tight">{shapeName(item)}</span>
-              ) : null}
+              <StudioShapeKindGlyph
+                kind={studioDrawShapeToGlyph(item.kind)}
+                active={active}
+                filled={filled}
+                className="size-6 shrink-0"
+              />
+              {showLabels && <span>{label}</span>}
+              {active && (
+                <svg aria-hidden viewBox="0 0 10 10" className="absolute right-0.5 top-0.5 size-2.5 text-accent">
+                  <path d="M1.5 5 4 7.5 8.5 2.5" fill="none" stroke="currentColor" strokeWidth="1.8" />
+                </svg>
+              )}
             </button>
           </StudioToolHintTarget>
         );
@@ -297,83 +292,16 @@ export function StudioShapePickerGrid({
   );
 }
 
-/**
- * Compact horizontal shape chips for tool-options / mobile dock (CSP/Photopea).
- * Glyph-first, label optional — denser than the inspector grid.
- */
-export function StudioShapePickerStrip({
-  kinds = STUDIO_DRAW_SHAPE_PICKER_KINDS,
-  activeKind,
-  onSelect,
-  filled = false,
-  showLabels = false,
-  className,
-}: {
-  kinds?: readonly StudioShapePickerItem[];
-  activeKind: string;
-  onSelect: (kind: string) => void;
-  filled?: boolean;
-  showLabels?: boolean;
-  className?: string;
-}): ReactElement {
-  const bt = useBilingual("studio.shapePicker");
+export function StudioShapePickerGrid(props: StudioShapePickerProps): ReactElement {
   return (
-    <div
-      data-studio-shape-strip="true"
-      role="listbox"
-      aria-label={bt("도형 모양", "Shapes")}
-      className={cn(
-        "flex max-w-full items-center gap-1 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden",
-        className
-      )}
-    >
-      {kinds.map((item) => {
-        const active = activeKind === item.kind;
-        const glyph = studioDrawShapeToGlyph(item.kind);
-        const canFill = item.kind !== "line" && item.kind !== "arrow";
-        const hint = studioShapePickerHint(item);
-        const unavailableReason = shapePickerUnavailableReason(item);
-        return (
-          <StudioToolHintTarget
-            key={item.kind}
-            hint={hint}
-            preferredSide="top"
-            unavailableReason={unavailableReason}
-            className="shrink-0"
-          >
-            <button
-              type="button"
-              role="option"
-              aria-selected={active}
-              aria-label={shapeName(item)}
-              aria-disabled={item.disabled || undefined}
-              onClick={() => {
-                if (!item.disabled) onSelect(item.kind);
-              }}
-              className={cn(
-                "inline-flex h-8 shrink-0 items-center gap-1 rounded-lg border transition-[background,border-color,box-shadow,transform] duration-150",
-                "hover:-translate-y-px aria-disabled:cursor-not-allowed aria-disabled:opacity-45 aria-disabled:hover:translate-y-0",
-                showLabels ? "px-1.5 text-xs font-bold" : "w-8 justify-center px-0",
-                active
-                  ? "border-accent/55 bg-accent-soft/55 text-fg shadow-sm ring-1 ring-accent/20"
-                  : "border-line/70 bg-card/90 text-fg-2 hover:border-line hover:bg-raised"
-              )}
-            >
-              <span
-                className={cn(
-                  "grid size-6 place-items-center rounded-md",
-                  active ? "bg-canvas/40 text-accent" : "text-current"
-                )}
-              >
-                <StudioShapeKindGlyph kind={glyph} active={active} filled={filled && canFill} />
-              </span>
-              {showLabels ? <span className="pr-0.5">{shapeName(item)}</span> : null}
-            </button>
-          </StudioToolHintTarget>
-        );
-      })}
+    <div className="@container min-w-0">
+      <StudioShapeOptions {...props} strip={false} />
     </div>
   );
+}
+
+export function StudioShapePickerStrip(props: StudioShapePickerProps): ReactElement {
+  return <StudioShapeOptions {...props} strip />;
 }
 
 /** Canva/Express size chip — disc radius encodes width (no XS/S/M text). */

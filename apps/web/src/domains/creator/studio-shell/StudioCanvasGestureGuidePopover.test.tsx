@@ -216,7 +216,7 @@ describe("StudioCanvasGestureGuidePopover", () => {
     ]);
   });
 
-  it("StudioMobileEditingDock에서 현재 터치 설정을 제스처 안내 팝오버로 전달한다", () => {
+  it("StudioMobileEditingDock에서 현재 터치 설정을 제스처 안내 팝오버로 전달한다", async () => {
     render(
       <StudioMobileEditingDock
         {...makeDockProps({
@@ -224,7 +224,7 @@ describe("StudioCanvasGestureGuidePopover", () => {
         })}
       />,
     );
-    fireEvent.click(screen.getByRole("button", { name: "터치 제스처 안내" }));
+    fireEvent.click(await screen.findByRole("button", { name: "터치 제스처 안내" }));
     expect(within(screen.getByRole("dialog", { name: "터치 제스처 안내" })).getAllByRole("listitem").map((item) => item.textContent)).toEqual([
       "세 손가락 탭: 실행취소",
       "핀치: 확대·회전",
@@ -232,7 +232,7 @@ describe("StudioCanvasGestureGuidePopover", () => {
     ]);
   });
 
-  it("StudioMobileEditingDock에서 1탭으로 열리고 도구 전환·스냅 시 8ms 촉각 피드백을 보낸다", () => {
+  it("StudioMobileEditingDock에서 1탭으로 열리고 도구 전환·스냅 시 8ms 촉각 피드백을 보낸다", async () => {
     mockReducedMotion(false);
     const vibrate = vi.fn().mockReturnValue(true);
     setNavigatorVibrate(vibrate);
@@ -241,7 +241,7 @@ describe("StudioCanvasGestureGuidePopover", () => {
     render(<StudioMobileEditingDock {...props} />);
 
     // 1탭으로 제스처 안내 열기
-    const gestureTrigger = screen.getByRole("button", { name: "터치 제스처 안내" });
+    const gestureTrigger = await screen.findByRole("button", { name: "터치 제스처 안내" });
     fireEvent.click(gestureTrigger);
     expect(screen.getByRole("dialog", { name: "터치 제스처 안내" })).toBeTruthy();
     expect(vibrate).toHaveBeenCalledWith(8);
