@@ -13,13 +13,16 @@ import { getStudioBg3dBundledProvenance } from "./studio-bg3d-asset-rights-catal
 import type { WebtoonNprQuickLookPreset } from "./studio-bg3d-webtoon-asset-normalizer";
 import { useStudioBg3dAssetRights } from "./useStudioBg3dAssetRights";
 
-import { placeStageCatalogProp, type StudioCatalogPropHost } from "./studio-stage-catalog-prop-placement";
 import { useI18n, useT } from "@/shared/lib/i18n";
 import "../studio-bg3d-panel-status-i18n";
 
 type Props = ComponentProps<typeof ExistingAssetLibraryPanel> & {
-  readonly stage?: StudioCatalogPropHost;
   readonly onImportFiles?: StudioBg3dModelImportActions["importModelFiles"];
+  readonly onPlaceCatalogProp?: (
+    file: File,
+    entry: Parameters<ComponentProps<typeof StudioBg3dEssentialPosePropPanel>["onFile"]>[1],
+    signal: AbortSignal,
+  ) => Promise<boolean>;
   readonly localBlendScopeKey?: string;
   readonly onApplyWebtoonQuickLook?: (preset: WebtoonNprQuickLookPreset) => void;
 };
@@ -163,7 +166,9 @@ export function StudioBg3dAssetLibraryPanelWithPresets(props: Props) {
               if (!props.onImportFiles) return handOffFile(file);
               const terms = { licenseName: entry.license, commercialUse: true, attributionRequired: false };
               if (entry.classification === "prop") {
-                return placeStageCatalogProp(props.stage ?? {}, props.onImportFiles, file, entry, signal);
+                return props.onPlaceCatalogProp
+                  ? props.onPlaceCatalogProp(file, entry, signal)
+                  : handOffFile(file);
               }
               return props.onImportFiles([file], { ...terms, status: "licensed" }, signal);
             }}

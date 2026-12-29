@@ -9,6 +9,7 @@ import { StudioBg3dAssetLibraryPanelWithPresets } from "./StudioBg3dAssetLibrary
 import { runStudioBlenderJob } from "./studio-bg3d-blender-bridge";
 import { prepareStudioBg3dImageCharacter } from "./studio-bg3d-image-character-import";
 import type { StudioBg3dModelImportActions } from "./studio-bg3d-editor-model-import-actions";
+import { placeStageCatalogProp } from "./studio-stage-catalog-prop-placement";
 import { StudioDocumentLayoutContext, type StudioDocumentLayoutRuntime } from "../studio-router/studio-document-layout-context";
 import { StudioLocalToolImportAuthorityContext } from "../toolchain/studio-local-tool-import-authority";
 import { StudioToonBridgeClient } from "../toolchain/studio-toonbridge-client";
@@ -40,7 +41,9 @@ function connection(): StudioToonBridgeConnectionState {
 function fixture(onImportFiles: StudioBg3dModelImportActions["importModelFiles"]): ComponentProps<typeof StudioBg3dAssetLibraryPanelWithPresets> {
   return { entries: [], libraryStatus: "ready", deletingModelId: null, isUploading: false, importProgress: null,
     isRestoringScene: false, deviceProfileLabel: "데스크톱", onFileChange: vi.fn(), onCancelImport: vi.fn(),
-    onAdd: vi.fn(), onDelete: vi.fn(), onImportFiles, localBlendScopeKey: "page-a/background-a" };
+    onAdd: vi.fn(), onDelete: vi.fn(), onImportFiles,
+    onPlaceCatalogProp: (file, entry, signal) => placeStageCatalogProp({}, onImportFiles, file, entry, signal),
+    localBlendScopeKey: "page-a/background-a" };
 }
 function ActualForm({ props, projectId = "project-a" }: { readonly props: ReturnType<typeof fixture>; readonly projectId?: string }) {
   const layout: StudioDocumentLayoutRuntime = { documentKey: `${projectId}/doc`, projectId, documentId: "doc", draftId: null,
