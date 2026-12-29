@@ -518,7 +518,7 @@ test("손등 구도 회귀가 직접 불러오는 VRM은 3D 최초 체크아웃�
   const inputs = sparsePatterns(block, { shard: "studio-3d" });
   const source = await fs.readFile(path.join(root, "apps/web/src/domains/creator/bg3d/studio-stage-hand-view.test.ts"), "utf8");
   const cases = source.match(/it\.each\(\[([\s\S]*?)\]\)/u)?.[1] ?? "";
-  const models = [...cases.matchAll(/\["([\w/-]+)",\s*"[^"]+"\]/gu)].map((match) => `/apps/web/public/vrm/${match[1]}.vrm`);
+  const models = [...cases.matchAll(/\["([\w/-]+\.vrm)",\s*"[^"]+"\]/gu)].map((match) => `/apps/web/public/vrm/${match[1]}`);
   assert.equal(models.length, 3);
   assertTrackedDocumentInputs(models, { cwd: root });
   for (const model of models) assert(inputs.includes(model), `3D 실제 손등 구도 입력 누락: ${model}`);
