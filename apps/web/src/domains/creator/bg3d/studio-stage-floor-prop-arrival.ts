@@ -2,6 +2,8 @@ import {
   readStudioBg3dUnappliedDraft, studioBg3dUnappliedDraftScopeKey, type StudioBg3dUnappliedDraftHostSnapshot,
 } from "./studio-bg3d-draft-session";
 import { combineStudioBg3dAbortSignals } from "./studio-bg3d-modal-operation-coordinator";
+import { captureArrivingFloorPropCamera } from "./studio-bg3d-floor-prop-camera";
+import type { StudioBg3dOpeningCameraHost } from "./studio-bg3d-opening-camera";
 import { STUDIO_STAGE_QUICK_PROP_CATALOG } from "./studio-stage-actor-catalog";
 import { importStageActors, type StudioStageSpawnerHostLike } from "./studio-stage-actor-spawner";
 import { canSelectStudioStageCatalogEntry } from "./studio-stage-catalog-review";
@@ -9,10 +11,13 @@ import { hasStagePlacement } from "./studio-stage-dialogue-pair";
 import { createStageModelResolver } from "./studio-stage-model-identity";
 import type { StudioBackground3DProps } from "./StudioBackground3DTypes";
 
-export type FloorPropHost = StudioStageSpawnerHostLike & Pick<StudioBackground3DProps,
+export type FloorPropHost = StudioStageSpawnerHostLike & Partial<Pick<StudioBg3dOpeningCameraHost,
+  "viewportApiRef" | "pendingInitialCameraRef" | "cameraFrameLocked" | "cameraLensGestureBeforeViewRef"
+  | "cameraNavigation" | "dollyZoom" | "historyCommandTimelineRef" | "cutCopy" | "canUndo" | "canRedo"
+>> & Pick<StudioBackground3DProps,
   "open" | "operation" | "sharedStageSessionScopeKey" | "initialScene" | "initialDataUrl"
 > & Pick<StudioBg3dUnappliedDraftHostSnapshot,
-  "draftSourceSession" | "unappliedDraftOwnerKey" | "unappliedDraftEligible" | "openedUnappliedDraft" | "floorPropDraftId"
+  "draftSourceSession" | "unappliedDraftOwnerKey" | "unappliedDraftEligible" | "openedUnappliedDraft" | "floorPropDraftId" | "readOpeningCamera"
 > & {
   readonly liveSharedSceneSession?: StudioBackground3DProps["sharedSceneSession"];
   readonly primitives?: readonly { readonly id: string }[];
@@ -100,6 +105,8 @@ export async function placeArrivingFloorProp(
     || floorPropArrivalState(host, target) !== "ready") return false;
   const session = host.beginStageImport?.();
   if (!session?.isCurrent() || session.signal.aborted) return false;
+  const camera = !target.draft && session.allowInitialCamera
+    ? captureArrivingFloorPropCamera(host, target.entry) : undefined;
   const combined = combineStudioBg3dAbortSignals([signal, session.signal]);
   const isCurrent = () => !combined.signal.aborted && session.isCurrent()
     && floorPropArrivalState(host, target) === "ready";
@@ -112,6 +119,8 @@ export async function placeArrivingFloorProp(
   };
   const importFiles: typeof importer = async (...args) => {
     if (!isCurrent() || !args[7]?.()) return false;
+    // 위치 후보를 정하기 전에 카메라를 지정하면 인물 옆 자동 배치가 해제된다.
+    if (camera && !args[5] && !args[6] && args[4]?.length === 1 && args[4][0]?.classification === "prop") args[5] = camera;
     args[8] = markPlaced;
     const added = await importer(...args);
     if (added && !combined.signal.aborted) markPlaced();
