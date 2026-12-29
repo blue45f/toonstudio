@@ -421,6 +421,7 @@ describe("/explore 결과 우선 레이아웃", () => {
     expect(within(results).getByText("조건에 맞는 작품이 없어요.")).toBeTruthy();
     const emptyState = within(results).getByTestId("explore-visual-empty-state");
     expect(emptyState.getAttribute("data-vibrant-empty")).toBe("true");
+    expect(emptyState.querySelector(".vp-empty-step-hints")).toBeNull();
     const directReset = within(results).getAllByRole("link", { name: "필터 초기화" }).find((link) => !link.closest("details"));
     expect(directReset?.getAttribute("href")).toBe("/explore");
     expect(emptyState.querySelector("img")?.getAttribute("src")).toBe("/assets/studio/vibrant-sprites/emblem-discover.webp");

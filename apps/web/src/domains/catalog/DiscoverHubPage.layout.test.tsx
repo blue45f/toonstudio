@@ -199,7 +199,10 @@ describe("탐색 허브 작품 우선 배치", () => {
       expect(link.querySelector("img")?.getAttribute("src")).toBe(genreArt(link.textContent ?? ""));
     }
     // 나머지 장르는 더보기로 편다.
-    fireEvent.click(within(genres).getByRole("button", { name: "장르 더보기" }));
+    const expandGenres = within(genres).getByRole("button", { name: "장르 더보기" });
+    expect(expandGenres.classList.contains("min-w-11")).toBe(true);
+    expect(expandGenres.classList.contains("min-h-11")).toBe(true);
+    fireEvent.click(expandGenres);
     expect(within(pictures).getAllByRole("link").map((link) => link.textContent)).toEqual([...GENRES]);
     fireEvent.click(within(genres).getByRole("button", { name: "장르 접기" }));
     expect(within(pictures).getAllByRole("link")).toHaveLength(4);

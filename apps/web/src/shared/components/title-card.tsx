@@ -125,7 +125,7 @@ function CoverStory({ title }: { title: Title }) {
   const bt = useBilingual("title-card");
   if (!title.synopsis) return null;
   return (
-    <div className="pointer-events-none absolute inset-x-0 top-0 z-[5] hidden flex-col gap-1 bg-scrim/85 px-3 pb-10 pt-11 text-xs text-on-scrim opacity-0 transition-opacity duration-200 [mask-image:linear-gradient(to_bottom,black_72%,transparent)] group-hover:opacity-100 group-focus-within:opacity-100 pointer-fine:flex">
+    <div className="pointer-events-none absolute inset-x-0 top-0 z-[5] hidden flex-col gap-1 bg-scrim/85 px-3 pb-10 pt-11 text-xs text-on-scrim invisible opacity-0 transition-opacity duration-200 motion-reduce:transition-none [mask-image:linear-gradient(to_bottom,black_72%,transparent)] group-hover:visible group-hover:opacity-100 group-focus-within:visible group-focus-within:opacity-100 pointer-fine:flex">
       <span className="tabular-nums">
         {bt(STATUS_LABEL[title.status], STATUS_EN[title.status])} · {title.releaseYear}
       </span>

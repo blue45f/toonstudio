@@ -552,7 +552,7 @@ export function ExplorePage() {
           </>
         ) : (
           <VibrantVisualEmptyState
-            pageId="discover" role="region" headingLevel="h3" compact showStepHints dataTestId="explore-visual-empty-state"
+            pageId="discover" role="region" headingLevel="h3" compact dataTestId="explore-visual-empty-state"
             title={bt("조건에 맞는 작품이 없어요.", "No titles match these conditions.")}
             description={hasFilter ? bt("필터를 조금 넓히거나 초기화해 보세요.", "Try widening or resetting the filters.") : bt("다른 장르나 태그로 탐색해 보세요.", "Try exploring other genres or tags.")}
             primaryAction={hasFilter ? { label: bt("필터 초기화", "Reset filters"), href: "/explore" } : { label: bt("다시 시도", "Try again"), onClick: reload }}
