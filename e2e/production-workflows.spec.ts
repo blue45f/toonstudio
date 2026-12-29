@@ -1,6 +1,8 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 
+import { expectReadableControl } from "./helpers/expect-readable-control";
+
 test.beforeEach(async ({ page }) => {
   // 샘플 UI는 API 서버 없이 검사한다. 실제 인증·권한·저장은 별도 PostgreSQL HTTP 통합 검증이 담당한다.
   // 등록한 fixture 외 API는 프록시나 운영 서버로 전달하지 않는다. 뒤의 구체적 route가 먼저 처리된다.
@@ -63,6 +65,23 @@ test("분업 인계 작업함의 실제 검색·차단·보드 연결", async ({
   await detail.click();
   await expect(page.getByRole("dialog", { name: "12화 야간 배경 12컷 외주" })).toBeVisible();
 });
+
+for (const theme of ["light", "dark", "contrast"]) {
+  test(`진행률과 팀 삽화 위의 회차 번호·이름이 선명하게 보인다 (${theme})`, async ({ page }) => {
+    await page.setViewportSize({ width: 375, height: 812 });
+    await page.emulateMedia({ reducedMotion: "reduce", colorScheme: theme === "light" ? "light" : "dark" });
+    await page.addInitScript((preference) => {
+      localStorage.setItem("toonstudio-theme", JSON.stringify({ state: { preference, studioPreference: "inherit" }, version: 0 }));
+    }, theme);
+    await page.goto("/production/projects/sample-project/settings", { waitUntil: "domcontentloaded" });
+    await expect(page.locator("html")).toHaveAttribute("data-design-theme", theme);
+    const current = page.locator('.production-road__stop[data-now="true"] > span');
+    const names = page.locator('.desk-stop__face [data-avatar-kind="monogram"]');
+    await expectReadableControl(current);
+    await expect(names.first()).toBeVisible();
+    for (const label of await names.all()) await expectReadableControl(label);
+  });
+}
 
 test("분업 인계 작업함의 세 테마·모바일·접근성", async ({ page }, testInfo) => {
   await openHandoff(page);
