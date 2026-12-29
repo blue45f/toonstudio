@@ -34,25 +34,34 @@ export function inspectAuditRouteReadiness(root = document) {
   const introOverlayVisible = [...root.querySelectorAll('[data-phase] img[src*="hero-main-intro.webp"], [data-comic-intro][role="dialog"]')].some(visible);
   const state = stage?.getAttribute("data-route-state") ?? "missing";
   const readinessSource = stage?.getAttribute("data-route-readiness-source") ?? "none";
-  // 3D 전용 경로(bg3d 및 3d/dcc/*)는 본문을 body 포털에 그린다. 다른 경로의 임의 팝업은 본문 증거로 쓰지 않는다.
+  // 전용 경로에 연결된 작업실만 본문으로 센다. 다른 화면의 팝업·숨은 렌더러는 제외한다.
   const bg3dRoute = /^\/studio\/(?:(?:work|remix)\/[^/]+\/)?bg3d\/?$/u.test(view.location.pathname);
   const dccRoute = /^\/studio\/(?:(?:work|remix)\/[^/]+\/)?3d(?:\/dcc(?:\/[^/]+)?)?\/?$/u.test(view.location.pathname);
+  const characterRoute = /^\/studio\/(?:(?:work|remix)\/[^/]+\/)?(?:character|poser|canvas\/poser)\/?$/u.test(view.location.pathname);
+  const activePortal = (selector) => [...root.querySelectorAll(selector)]
+    .find((element) => visible(element) && !element.closest('[aria-hidden="true"],[inert]'));
+  const characterRecovery = characterRoute && activePortal(
+    '[data-studio-character-graphics-recovery="true"] [role="alertdialog"][aria-modal="true"] [data-character-shaper-webgl="unsupported"]',
+  );
   const portalCandidate = bg3dRoute
-    ? root.querySelector('[data-testid="studio-bg3d-dialog"]')
+    ? activePortal('[data-testid="studio-bg3d-dialog"]')
     : dccRoute
-      ? root.querySelector('[data-studio-hybrid-dcc-dialog="true"], [data-testid="studio-bg3d-dialog"]')
-      : null;
-  const ownedPortal = stage && visible(portalCandidate) && portalCandidate.getAttribute("aria-hidden") !== "true"
-    && !stage.contains(portalCandidate) ? portalCandidate : null;
+      ? activePortal('[data-studio-hybrid-dcc-dialog="true"], [data-testid="studio-bg3d-dialog"]')
+      : characterRoute
+        ? characterRecovery || activePortal('[data-studio-vrm-dialog="true"][role="dialog"][aria-modal="true"]')
+        : null;
+  const ownedPortal = stage && portalCandidate && !stage.contains(portalCandidate) ? portalCandidate : null;
   const ownedPortalName = ownedPortal
-    ? (bg3dRoute ? "studio-bg3d" : "studio-hybrid-dcc")
+    ? (bg3dRoute ? "studio-bg3d" : characterRoute ? "studio-character" : "studio-hybrid-dcc")
     : null;
   const scopes = stage ? [stage, ...(ownedPortal ? [ownedPortal] : [])] : [];
   const elements = (selector) => [...new Set(scopes.flatMap((scope) => [...scope.querySelectorAll(selector)]))];
   const count = (selector) => elements(selector).filter(visible).length;
-  const gpuRecoveryVisible = (bg3dRoute || dccRoute) && count(
-    '[data-testid="studio-bg3d-recovery-webgl2"], [data-testid="studio-bg3d-recovery-webgpu"], [data-studio-3d-recovery]',
-  ) > 0;
+  const gpuRecoveryVisible = characterRoute
+    ? (Boolean(characterRecovery && [...characterRecovery.querySelectorAll("button")].some(visible)) || count('[data-testid="vrm-webgl-recovery-banner"]') > 0)
+    : (bg3dRoute || dccRoute) && count(
+      '[data-testid="studio-bg3d-recovery-webgl2"], [data-testid="studio-bg3d-recovery-webgpu"], [data-studio-3d-recovery]',
+    ) > 0;
   const adminAccess = stage?.querySelector("[data-admin-access-state]");
   const adminAccessState = visible(adminAccess) ? adminAccess.getAttribute("data-admin-access-state") : null;
   const authGateVisible = adminAccessState === "guest" || adminAccessState === "forbidden"
@@ -77,6 +86,7 @@ export function inspectAuditRouteReadiness(root = document) {
   else if (errorMarkers || adminAccessState === "error" || state === "error") outcome = "error";
   else if (blockedMarkers || authGateVisible || state === "blocked") outcome = "blocked";
   else if (degradedMarkers || gpuRecoveryVisible || state === "degraded") outcome = "degraded";
+  else if (ownedPortal?.getAttribute("aria-busy") === "true") outcome = "pending";
   else if (skeletons && contentElements <= 1) outcome = "skeleton";
   else if (state !== "ready" || !contentElements) outcome = "empty";
   return {
