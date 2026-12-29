@@ -3,7 +3,8 @@ import {
   studioRasterReplayErrorInfoFromCause,
   type StudioRasterReplayErrorInfo,
 } from "./status-i18n/studio-producer-error-i18n-live-raster";
-import { useLayoutEffect, useRef, useState } from "react";
+import { useCallback, useLayoutEffect, useRef, useState } from "react";
+import { createStudioRasterErrorPublicationScope, type StudioRasterErrorCurrent } from "./render/studio-raster-error-publication";
 
 import {
   createStudioRasterHandoffAuthorityKey,
@@ -53,7 +54,7 @@ export interface StudioRasterCrdtSurfaceProps {
   readonly onHandoffCandidateChange?: (candidate: StudioRasterHandoffCandidate | null) => void;
   readonly onConflict?: (operationIds: readonly string[]) => void;
   /** replay 구조화 오류는 {code, params}로 넘기고 표시 지점(StageHost)에서 해석한다(A4 D4, R12). */
-  readonly onError?: (error: string | StudioRasterReplayErrorInfo) => void;
+  readonly onError?: (error: string | StudioRasterReplayErrorInfo, isCurrent: StudioRasterErrorCurrent) => void;
 }
 
 interface ReadyRasterFrame {
@@ -67,7 +68,7 @@ interface StudioRasterSurfaceCallbacks {
   readonly onVisibleOperationIdsChange?: (operationIds: readonly string[]) => void;
   readonly onHandoffCandidateChange?: (candidate: StudioRasterHandoffCandidate | null) => void;
   readonly onConflict?: (operationIds: readonly string[]) => void;
-  readonly onError?: (error: string | StudioRasterReplayErrorInfo) => void;
+  readonly onError?: (error: string | StudioRasterReplayErrorInfo, isCurrent: StudioRasterErrorCurrent) => void;
 }
 
 function sameStringArray(left: readonly string[], right: readonly string[]): boolean {
@@ -111,6 +112,7 @@ export function StudioRasterCrdtSurface({
   const [revision, setRevision] = useState(0);
   const [frame, setFrame] = useState<ReadyRasterFrame | null>(null);
   const generationRef = useRef(0);
+  const [errorPublicationScope] = useState(createStudioRasterErrorPublicationScope);
   const visibleOperationIdsRef = useRef<readonly string[]>([]);
   const sourceOperationsRef = useRef(sourceOperations);
   const handoffRef = useRef(handoff);
@@ -130,6 +132,11 @@ export function StudioRasterCrdtSurface({
     onConflict,
     onError,
   };
+  const reportError = useCallback((error: string | StudioRasterReplayErrorInfo, generation: number, signal: AbortSignal) => {
+    const isFrameCurrent = () => !signal.aborted && generationRef.current === generation;
+    if (!isFrameCurrent()) return;
+    callbacksRef.current.onError?.(error, errorPublicationScope.capture(isFrameCurrent));
+  }, [errorPublicationScope]);
   sourceOperationsRef.current = sourceOperations;
   handoffRef.current = handoff;
   const sourceOperationKey = sourceOperations
@@ -177,6 +184,7 @@ export function StudioRasterCrdtSurface({
   useLayoutEffect(() => {
     const generation = generationRef.current + 1;
     generationRef.current = generation;
+    errorPublicationScope.invalidate();
     const controller = new AbortController();
     publishStudioRasterVisibleOperationIds(visibleOperationIdsRef, callbacksRef, []);
     callbacksRef.current.onHandoffCandidateChange?.(null);
@@ -257,8 +265,9 @@ export function StudioRasterCrdtSurface({
       if (result.conflictedOperationIds.length > 0) {
         if (!active || controller.signal.aborted || generationRef.current !== generation) return;
         callbacksRef.current.onConflict?.(result.conflictedOperationIds);
-        callbacksRef.current.onError?.(
-          `동시 픽셀 편집 ${result.conflictedOperationIds.length}건이 다른 기준 픽셀과 충돌해서 벡터 원본으로 되돌렸어요.`
+        reportError(
+          `동시 픽셀 편집 ${result.conflictedOperationIds.length}건이 다른 기준 픽셀과 충돌해서 벡터 원본으로 되돌렸어요.`,
+          generation, controller.signal
         );
         return;
       }
@@ -311,16 +320,17 @@ export function StudioRasterCrdtSurface({
       setFrame({ generation, result, signal: controller.signal, candidate });
     }).catch((cause: unknown) => {
       if (
-        !active || controller.signal.aborted ||
+        !active || controller.signal.aborted || generationRef.current !== generation ||
         (cause instanceof DOMException && cause.name === "AbortError")
       ) return;
       publishStudioRasterVisibleOperationIds(visibleOperationIdsRef, callbacksRef, []);
       callbacksRef.current.onHandoffCandidateChange?.(null);
-      callbacksRef.current.onError?.(
+      reportError(
         studioRasterReplayErrorInfoFromCause(cause) ??
           (cause instanceof Error
             ? cause.message
-            : panelStatusText("studio.panelStatus.rasterCrdt.replayFailed", "실시간 픽셀 캔버스를 재생하지 못했어요."))
+            : panelStatusText("studio.panelStatus.rasterCrdt.replayFailed", "실시간 픽셀 캔버스를 재생하지 못했어요.")),
+        generation, controller.signal
       );
     });
 
@@ -330,10 +340,12 @@ export function StudioRasterCrdtSurface({
     };
   }, [
     document,
+    errorPublicationScope,
     handoffBaseKey,
     hasViewport,
     hidden,
     revision,
+    reportError,
     sourceOperationKey,
     surfaceId,
     visibleRectHeight,
@@ -375,17 +387,20 @@ export function StudioRasterCrdtSurface({
       signal={frame.signal}
       presentationAuthorized={presentationAuthorized}
       onFrameReady={(generation) => {
-        if (generation !== frame.generation || generationRef.current !== generation) return;
+        if (generation !== frame.generation || generationRef.current !== generation || frame.signal.aborted) return;
+        errorPublicationScope.invalidate();
         callbacksRef.current.onHandoffCandidateChange?.(frame.candidate);
       }}
-      onFrameInvalid={() => {
+      onFrameInvalid={(generation) => {
+        if (generation !== frame.generation || generationRef.current !== generation || frame.signal.aborted) return;
         publishStudioRasterVisibleOperationIds(visibleOperationIdsRef, callbacksRef, []);
         callbacksRef.current.onHandoffCandidateChange?.(null);
       }}
       onPresentationResult={(result) => {
-        if (result.status === "ready" || result.status === "stale") return;
-        callbacksRef.current.onError?.(
-          panelStatusText("studio.panelStatus.rasterCrdt.presentationStopped", {"reason": result.reason}, "실시간 픽셀 표시가 안전하게 중단됐어요 ({reason}).")
+        if (result.status === "ready" || result.status === "stale" || result.generation !== frame.generation) return;
+        reportError(
+          panelStatusText("studio.panelStatus.rasterCrdt.presentationStopped", {"reason": result.reason}, "실시간 픽셀 표시가 안전하게 중단됐어요 ({reason})."),
+          frame.generation, frame.signal
         );
       }}
     />

@@ -22,6 +22,7 @@ import {
 } from "../studio-page-lazy-ui";
 import { colorBlindFilterStyle } from "../color/StudioColorBlindPreview";
 import { resolveStudioRasterReplayErrorAsync } from "../status-i18n/studio-producer-error-i18n-live-raster-loader";
+import { publishStudioRasterErrorMessage } from "../render/studio-raster-error-publication";
 
 import { isStudioBrushCursorMode, studioEraserLatchActive } from "./studio-canvas-cursor";
 import {
@@ -629,14 +630,8 @@ export const StudioCanvasViewportStageHost = memo(function StudioCanvasViewportS
                 authorizedAuthorityKey={studioRasterAuthorizedAuthorityKey}
                 hidden={studioRasterHandoffBlocked}
                 onHandoffCandidateChange={setStudioRasterHandoffCandidate}
-                onError={(error) => {
-                  if (typeof error === "string") {
-                    setError((current) => current ?? error);
-                    return;
-                  }
-                  void resolveStudioRasterReplayErrorAsync(error).then((message) => {
-                    setError((current) => current ?? message);
-                  });
+                onError={(error, isCurrent) => {
+                  void publishStudioRasterErrorMessage(error, isCurrent, resolveStudioRasterReplayErrorAsync, setError);
                 }}
               />
             </Suspense>
