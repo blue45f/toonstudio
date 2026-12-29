@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { BoxGeometry, Group, Mesh, MeshBasicMaterial, PerspectiveCamera, Vector3 } from "three";
 
 import { activateStudioModalSheet } from "../workspace/useStudioModalSheet";
+import { StudioStageSelectionPreview } from "./StudioStageSelectionPreview";
 import { useStageSelectionPreview } from "./useStageSelectionPreview";
 
 const geometries = new Set<BoxGeometry>(), materials = new Set<MeshBasicMaterial>();
@@ -45,6 +46,27 @@ function sample(primitive = false, dialog: HTMLElement | null = null) {
 }
 
 describe("원고 구도를 유지하는 선택 확대", () => {
+  it("손잡이와 장면 위 버튼은 같은 상태를 쓰고 안내는 한 번만 읽는다", () => {
+    const { result } = sample();
+    const controls = (unavailable = false) => {
+      const preview = { ...result.current, unavailable };
+      return <>
+        <StudioStageSelectionPreview preview={preview} inHandle />
+        <StudioStageSelectionPreview preview={preview} />
+      </>;
+    };
+    const view = render(controls());
+    const buttons = () => view.getAllByRole("button", { name: /선택 확대|Inspect selection/u });
+    expect(buttons()).toHaveLength(2);
+    fireEvent.click(buttons()[0]);
+    view.rerender(controls());
+    expect(buttons().every(button => button.getAttribute("aria-pressed") === "true")).toBe(true);
+    fireEvent.click(buttons()[1]);
+    expect(result.current.active).toBe(false);
+    view.rerender(controls(true));
+    expect(view.getAllByRole("status")).toHaveLength(1);
+  });
+
   it.each([true, false])("한 번 잰 영역을 표시용 카메라에서만 확대한다 (도형 %s)", primitive => {
     const { camera, root, host, result, toggle } = sample(primitive);
     const projection = camera.projectionMatrix.clone(), world = camera.matrixWorld.clone();

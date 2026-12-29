@@ -6,7 +6,8 @@ import type { StudioBg3dEditorHostBag } from "./studio-bg3d-editor-host-bag";
 import { useStudioBg3dViewportMode } from "./useStudioBg3dCameraFrameLock";
 import { StudioBg3dCameraNavigationBridge } from "./StudioBg3dCameraNavigationBridge";
 import { StudioBg3dCameraNavigationPanel } from "./StudioBg3dCameraNavigationPanel";
-import { Pin, PinOff, TriangleAlert, X } from "lucide-react";
+import { Pin, PinOff, TriangleAlert } from "lucide-react";
+import { StudioStageSelectionPreview } from "./StudioStageSelectionPreview";
 import { useStageSelectionPreview } from "./useStageSelectionPreview";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { STUDIO_3D_ACTION_LABELS } from "../scene-3d/viewport-ui/studio-3d-terminology";
@@ -107,16 +108,6 @@ export function StudioBg3dEditorViewport({ h, simplified = false, onOpenProSuite
     && !h.renderingThumbnail && !measurementActive && !surfaceSnapArmed && !physicsInteractionLocked
     && !h.actorDetailPreview && !h.hidePlacementTools && !h.framingPreviews?.copyFrame
     && engineRuntime.plan.status === "available" && engineRuntime.canvasStage === "rendered");
-  const previewButton = preview.available && (
-    <button type="button" data-testid="stage-selection-preview" aria-pressed={preview.active}
-      aria-label={bt("선택 확대", "Inspect selection")} onClick={preview.toggle}
-      title={preview.active ? bt("확대 닫기 (Esc)", "Close preview (Esc)")
-        : bt("원고 구도는 그대로 두고 선택한 부분만 크게 보기", "Enlarge the selection without changing the shot")}
-      className="inline-flex min-h-11 min-w-11 shrink-0 touch-manipulation items-center justify-center gap-1 rounded-lg border border-line bg-panel px-2 text-xs font-semibold text-fg shadow-sm hover:border-accent focus-visible:outline-2 focus-visible:outline-accent aria-pressed:border-accent aria-pressed:bg-accent-soft">
-      {preview.active ? <X size={16} aria-hidden /> : <ZoomIn size={16} aria-hidden />}
-      {preview.active ? bt("확대 닫기", "Close preview") : bt("선택 확대", "Inspect selection")}
-    </button>
-  );
   const displayHold = bg3dFrameLoop === "demand" ? stageCaptureDisplayHold(h) : null;
   const viewportTransparent = transparentInsert || renderedBackgroundSettings.mode === "transparent";
   return (
@@ -134,7 +125,7 @@ export function StudioBg3dEditorViewport({ h, simplified = false, onOpenProSuite
             >
               <span className="mr-auto [word-break:keep-all]">{preview.available ? bt("밀어서 도구 보기", "Swipe for tools")
                 : bt("위아래로 밀어 도구와 안내 보기", "Swipe up or down to see tools")}</span>
-              {previewButton}
+              <StudioStageSelectionPreview preview={preview} inHandle />
               {canPin && (
                 <button type="button" data-mobile-pin-control aria-pressed={pinViewport}
                   title={bt("장면을 화면 위에 고정", "Pin the scene above the tools")}
@@ -152,14 +143,7 @@ export function StudioBg3dEditorViewport({ h, simplified = false, onOpenProSuite
             {/* Mobile rows need 304+34px; the tablet rail needs 650+62px including padding. */}
             <div data-bg3d-viewport-frame="true" data-stage-fixed-frame={fixedFrame && true} style={fixedFrame}
               className="relative mx-auto flex h-full max-h-full min-h-[338px] w-full max-w-[min(92vw,960px)] shrink-0 items-center justify-center p-2 sm:min-h-[712px] sm:p-5 lg:max-h-[calc(100dvh-12rem)] lg:min-h-[420px]">
-              {preview.available && (
-                <div className="absolute top-2 left-1/2 z-20 hidden -translate-x-1/2 lg:flex">{previewButton}</div>
-              )}
-              {preview.unavailable && (
-                <div role="status" className="pointer-events-none absolute inset-x-5 top-2 z-20 mx-auto w-fit max-w-[80%] rounded-lg border border-line bg-panel px-3 py-2 text-xs font-medium text-fg shadow-sm [word-break:keep-all] lg:top-14">
-                  {bt("선택한 대상이 화면에 작게 보이도록 구도를 조절해 주세요.", "Frame a smaller, visible selection first.")}
-                </div>
-              )}
+              <StudioStageSelectionPreview preview={preview} />
               <div
                 ref={viewportHostRef}
                 tabIndex={-1} role="application" aria-label={h.smartPlacementViewportLabel}
