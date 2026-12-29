@@ -118,6 +118,9 @@ function validateRequest(
   if (!Number.isFinite(tolerance) || tolerance < 0 || tolerance > 255) {
     throw new RangeError("WebGPU 마술봉 허용 오차는 0..255 범위여야 해요.");
   }
+  if (rgbaReadPitch(w) > Math.min(maxReadbackBytes, MAX_READBACK_BYTES)) {
+    throw new RangeError("WebGPU 마술봉의 한 행이 readback 크기 한도를 넘어요.");
+  }
   const byteLength = w * h * 4;
   if (data.length < byteLength) {
     throw new RangeError("WebGPU 마술봉 픽셀 버퍼 크기가 부족해요.");
@@ -130,8 +133,9 @@ export async function runStudioMagicWandWebGpu(
   options: StudioMagicWandWebGpuOptions = {},
 ): Promise<MagicWandRegion> {
   throwIfAborted(options.signal);
-  const maxReadbackBytes = options.maxReadbackBytes ?? MAX_READBACK_BYTES;
-  const byteLength = validateRequest(request, maxReadbackBytes);
+  const requestedReadbackBytes = options.maxReadbackBytes ?? MAX_READBACK_BYTES;
+  const byteLength = validateRequest(request, requestedReadbackBytes);
+  const maxReadbackBytes = Math.min(requestedReadbackBytes, MAX_READBACK_BYTES);
   const { data, w, h, startX, startY, tolerance, contiguous = true } = request;
 
   let client: StudioMagicWandRasterClientLike;
@@ -176,6 +180,7 @@ export async function runStudioMagicWandWebGpu(
     return Promise.race([promise, abortPromise]);
   };
 
+  let region: MagicWandRegion;
   try {
     throwIfAborted(options.signal);
     const uploadBytes = new Uint8Array(byteLength);
@@ -216,7 +221,7 @@ export async function runStudioMagicWandWebGpu(
     throwIfAborted(options.signal);
 
     const pitch = rgbaReadPitch(w);
-    const maxRowsPerStrip = Math.max(1, Math.floor(maxReadbackBytes / pitch));
+    const maxRowsPerStrip = Math.floor(maxReadbackBytes / pitch);
     const binaryMask = new Uint8Array(w * h);
 
     for (let y = 0; y < h; y += maxRowsPerStrip) {
@@ -241,7 +246,7 @@ export async function runStudioMagicWandWebGpu(
       }
     }
 
-    return traceMaskContours(binaryMask, w, h, startX, startY);
+    region = traceMaskContours(binaryMask, w, h, startX, startY);
   } catch (error) {
     if (aborted) {
       fatalFailure = true;
@@ -262,19 +267,24 @@ export async function runStudioMagicWandWebGpu(
       error,
     );
   } finally {
-    options.signal?.removeEventListener("abort", onAbort);
-    if (!fatalFailure) {
-      const releaseSafe = async (snapshot: SnapshotRef | null): Promise<void> => {
-        if (!snapshot) return;
-        try {
-          await client.run({ type: "release", source: snapshot });
-        } catch {
-          // Ignore cleanup failure after the primary result or error is already settled.
-        }
-      };
-      await releaseSafe(maskSnapshot);
-      await releaseSafe(sourceSnapshot);
+    try {
+      if (!fatalFailure) {
+        const releaseSafe = async (snapshot: SnapshotRef | null): Promise<void> => {
+          if (!snapshot || aborted) return;
+          try {
+            await runWithAbort(client.run({ type: "release", source: snapshot }));
+          } catch {
+            // Snapshot cleanup failure does not replace the original result; abort disposes the worker.
+          }
+        };
+        await releaseSafe(maskSnapshot);
+        await releaseSafe(sourceSnapshot);
+      }
+    } finally {
+      options.signal?.removeEventListener("abort", onAbort);
+      disposeOnce();
     }
-    disposeOnce();
   }
+  if (aborted) throw createAbortError();
+  return region;
 }

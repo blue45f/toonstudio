@@ -173,7 +173,7 @@ describe("runStudioMagicWandWebGpu", () => {
     )).rejects.toMatchObject({ name: "StudioMagicWandWebGpuError" });
     expect(factory).not.toHaveBeenCalled();
 
-    for (const badBytes of [0, -1, Number.NaN, Number.POSITIVE_INFINITY]) {
+    for (const badBytes of [0, -1, 255, Number.NaN, Number.POSITIVE_INFINITY]) {
       await expect(runStudioMagicWandWebGpu(
         { data, w: 8, h: 6, startX: 0, startY: 0, tolerance: 16 },
         { clientFactory: factory, maxReadbackBytes: badBytes },
@@ -240,6 +240,35 @@ describe("runStudioMagicWandWebGpu", () => {
     await expect(runPromise).rejects.toMatchObject({ name: "AbortError" });
     expect(calls.filter((c) => c.type === "release")).toHaveLength(0);
     expect(disposed).toBe(true);
+  });
+
+  it("cancels during a pending snapshot release instead of hanging or returning an obsolete selection", async () => {
+    const data = makeTestImage();
+    const mock = createMockRasterClient();
+    const controller = new AbortController();
+    const releaseStarted = Promise.withResolvers<void>();
+    let releaseCalls = 0;
+    const client: StudioMagicWandRasterClientLike = {
+      async run(payload, bytes) {
+        if (payload.type === "release") {
+          releaseCalls += 1;
+          releaseStarted.resolve();
+          return new Promise<RasterReply>(() => undefined);
+        }
+        return mock.client.run(payload, bytes);
+      },
+      dispose: () => mock.client.dispose(),
+    };
+    const pending = runStudioMagicWandWebGpu(
+      { data, w: 8, h: 6, startX: 0, startY: 0, tolerance: 16 },
+      { clientFactory: () => client, signal: controller.signal },
+    );
+    await releaseStarted.promise;
+    const rejection = expect(pending).rejects.toMatchObject({ name: "AbortError" });
+    controller.abort();
+    await rejection;
+    expect(releaseCalls).toBe(1);
+    expect(mock.isDisposed()).toBe(true);
   });
 
   it("propagates GPU compute and readback errors visibly while releasing snapshots and disposing", async () => {
