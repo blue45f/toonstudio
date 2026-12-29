@@ -367,6 +367,7 @@ apps/web/src/domains/creator/bg3d/StudioStageHandSelection.test.tsx
 apps/web/src/domains/creator/bg3d/StudioStageSeatTools.test.tsx
 apps/web/src/domains/creator/bg3d/StudioStageShotFile.test.tsx
 apps/web/src/domains/creator/bg3d/StudioStageTablePropCamera.test.tsx
+apps/web/src/domains/creator/bg3d/StudioWebtoonStageLibrary.props.test.tsx
 apps/web/src/domains/creator/bg3d/StudioWebtoonWorkshopScene.test.tsx
 apps/web/src/domains/creator/bg3d/studio-3d-ergonomics-and-recovery.test.tsx
 apps/web/src/domains/creator/bg3d/studio-arcade-display.test.ts
@@ -579,6 +580,7 @@ apps/web/src/domains/creator/bg3d/studio-stage-backdrop-placement.test.ts
 apps/web/src/domains/creator/bg3d/studio-stage-backdrop-replacement.test.ts
 apps/web/src/domains/creator/bg3d/studio-stage-backrest-seat.test.ts
 apps/web/src/domains/creator/bg3d/studio-stage-bundled-export.test.ts
+apps/web/src/domains/creator/bg3d/studio-stage-character-controls.test.ts
 apps/web/src/domains/creator/bg3d/studio-stage-companion-placement.test.ts
 apps/web/src/domains/creator/bg3d/studio-stage-display-surfaces.test.ts
 apps/web/src/domains/creator/bg3d/studio-stage-face-offsets.test.ts
