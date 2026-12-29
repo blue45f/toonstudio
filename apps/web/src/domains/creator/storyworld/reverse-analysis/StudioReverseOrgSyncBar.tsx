@@ -6,7 +6,7 @@ import {
 } from "@toonstudio/contracts/org-worldview";
 import type { OrganizationSummary } from "@toonstudio/contracts/production-organization";
 import { CloudUpload, RefreshCw } from "lucide-react";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 import { getApiErrorMessage, httpStatus } from "@/platform/api";
 import type { OrgWorldviewListItem } from "../../production-hub/org-worldview-api";
@@ -55,6 +55,10 @@ export function StudioReverseOrgSyncBar({
   const [loadingOrgs, setLoadingOrgs] = useState(false);
   const [organizations, setOrganizations] = useState<readonly OrganizationSummary[]>([]);
   const [selectedOrgId, setSelectedOrgId] = useState("");
+  const orgScope = useRef({ id: "", generation: 0 });
+  const orgLoadSequence = useRef(0);
+  const retainedWorldview = useRef<{ organizationId: string; id: string } | null>(null);
+  const [worldviewsOrgId, setWorldviewsOrgId] = useState<string | null>(null);
   const [worldviews, setWorldviews] = useState<readonly OrgWorldviewListItem[]>([]);
   const [selectedWorldviewId, setSelectedWorldviewId] = useState(CREATE_NEW_WORLDVIEW_VALUE);
   const [workId, setWorkId] = useState(defaultWorkId);
@@ -64,36 +68,51 @@ export function StudioReverseOrgSyncBar({
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [syncResult, setSyncResult] = useState<ReverseOrgServerSyncResult | null>(null);
 
+  const selectOrganization = useCallback((id: string) => {
+    if (orgScope.current.id === id) return;
+    // 초기 조직 선택에서는 작품 컨텍스트의 기본값을 유지하되, 다른 조직으로 넘기지 않는다.
+    if (orgScope.current.id) setWorkId("");
+    orgScope.current = { id, generation: orgScope.current.generation + 1 };
+    retainedWorldview.current = null;
+    setSelectedOrgId(id);
+    setWorldviewsOrgId(null);
+    setWorldviews([]);
+    setSelectedWorldviewId(CREATE_NEW_WORLDVIEW_VALUE);
+    setSyncResult(null);
+    setErrorMessage(null);
+  }, []);
+
   const loadOrganizationsList = useCallback(async () => {
+    const sequence = ++orgLoadSequence.current;
     setLoadingOrgs(true);
     setAuthMessage(null);
     setErrorMessage(null);
     try {
       const list = await listSyncOrganizations(deps);
+      if (sequence !== orgLoadSequence.current) return;
       setOrganizations(list);
-      setSelectedOrgId((prev) =>
-        list.some((org) => org.id === prev) ? prev : (list[0]?.id ?? ""),
-      );
+      const previous = orgScope.current.id;
+      selectOrganization(list.some(org => org.id === previous) ? previous : (list[0]?.id ?? ""));
     } catch (caught) {
+      if (sequence !== orgLoadSequence.current) return;
+      setOrganizations([]);
+      selectOrganization("");
       const status = extractHttpStatus(caught);
       if (status === 401 || status === 403) {
         setAuthMessage(
           "로그인한 조직 계정에서만 서버 동기화를 쓸 수 있어요. 게스트 모드에서는 위의 '조직 캐릭터 초안 JSON'으로 내려받아 보관해 주세요.",
         );
       } else {
-        setErrorMessage(
-          await getApiErrorMessage(
-            caught,
-            "조직 목록을 불러오지 못했어요. 네트워크 연결을 확인하거나 JSON 초안을 내려받아 주세요.",
-          ),
+        const message = await getApiErrorMessage(
+          caught,
+          "조직 목록을 불러오지 못했어요. 네트워크 연결을 확인하거나 JSON 초안을 내려받아 주세요.",
         );
+        if (sequence === orgLoadSequence.current) setErrorMessage(message);
       }
-      setOrganizations([]);
-      setSelectedOrgId("");
     } finally {
-      setLoadingOrgs(false);
+      if (sequence === orgLoadSequence.current) setLoadingOrgs(false);
     }
-  }, [deps]);
+  }, [deps, selectOrganization]);
 
   useEffect(() => {
     if (!opened) return;
@@ -101,28 +120,30 @@ export function StudioReverseOrgSyncBar({
   }, [opened, loadOrganizationsList]);
 
   useEffect(() => {
-    if (!opened || !selectedOrgId) {
-      setWorldviews([]);
-      setSelectedWorldviewId(CREATE_NEW_WORLDVIEW_VALUE);
-      return;
-    }
+    if (!opened || !selectedOrgId) return;
     let active = true;
+    const scope = orgScope.current;
+    const isCurrent = () => active && scope.id === selectedOrgId && orgScope.current === scope;
+    setWorldviewsOrgId(null);
     listSyncOrgWorldviews(selectedOrgId, deps)
       .then((items) => {
-        if (!active) return;
+        if (!isCurrent()) return;
         setWorldviews(items);
         setSelectedWorldviewId((prev) =>
           prev === CREATE_NEW_WORLDVIEW_VALUE || items.some((item) => item.id === prev)
+            || (retainedWorldview.current?.organizationId === selectedOrgId && retainedWorldview.current.id === prev)
             ? prev
             : CREATE_NEW_WORLDVIEW_VALUE,
         );
+        setWorldviewsOrgId(selectedOrgId);
       })
       .catch(async (caught: unknown) => {
-        if (!active) return;
+        if (!isCurrent()) return;
         setWorldviews([]);
-        setErrorMessage(
-          await getApiErrorMessage(caught, "선택한 조직의 세계관 목록을 불러오지 못했어요."),
-        );
+        const message = await getApiErrorMessage(caught, "선택한 조직의 세계관 목록을 불러오지 못했어요.");
+        if (!isCurrent()) return;
+        setErrorMessage(message);
+        setWorldviewsOrgId(selectedOrgId);
       });
     return () => {
       active = false;
@@ -136,18 +157,28 @@ export function StudioReverseOrgSyncBar({
   const effectivePermission: WorldviewPermission | null = selectedWorldview
     ? selectedWorldview.myPermission
     : (selectedOrg ? orgRoleWorldviewPermission(selectedOrg.role) : null);
-  const canSync = Boolean(selectedOrg) && worldviewPermissionAtLeast(effectivePermission, "edit");
-  const canLinkWork = effectivePermission === "approve";
-
   const hasSelectedWorldviewOption =
-    selectedWorldviewId === CREATE_NEW_WORLDVIEW_VALUE
-    || worldviews.some((item) => item.id === selectedWorldviewId);
+    selectedWorldviewId === CREATE_NEW_WORLDVIEW_VALUE || selectedWorldview !== null;
+  const selectedWorldviewFromSync = retainedWorldview.current?.organizationId === selectedOrgId
+    && retainedWorldview.current.id === selectedWorldviewId;
+  const worldviewListReady = worldviewsOrgId === selectedOrgId;
+  const canSync = Boolean(selectedOrg) && worldviewListReady && !loadingOrgs
+    && (hasSelectedWorldviewOption || selectedWorldviewFromSync)
+    && worldviewPermissionAtLeast(effectivePermission, "edit");
+  const canLinkWork = worldviewListReady && effectivePermission === "approve";
   const targetWorldviewId = selectedWorldviewId === CREATE_NEW_WORLDVIEW_VALUE
     ? null
     : selectedWorldviewId;
 
   const handleSync = async () => {
     if (!selectedOrg || !canSync || syncing) return;
+    const scope = orgScope.current;
+    if (scope.id !== selectedOrg.id) return;
+    const isCurrent = () => orgScope.current === scope;
+    const retain = (id: string) => {
+      retainedWorldview.current = { organizationId: scope.id, id };
+      setSelectedWorldviewId(id);
+    };
     setSyncing(true);
     setErrorMessage(null);
     setSyncResult(null);
@@ -162,9 +193,11 @@ export function StudioReverseOrgSyncBar({
         },
         deps,
       );
+      if (!isCurrent()) return;
       setSyncResult(outcome);
-      setSelectedWorldviewId(outcome.worldviewId);
+      retain(outcome.worldviewId);
       const refreshed = await listSyncOrgWorldviews(selectedOrg.id, deps).catch(() => null);
+      if (!isCurrent()) return;
       if (refreshed) {
         setWorldviews(refreshed);
       } else {
@@ -173,21 +206,22 @@ export function StudioReverseOrgSyncBar({
         );
       }
     } catch (caught) {
+      if (!isCurrent()) return;
       if (caught instanceof ReverseOrgSyncPartialError) {
-        setSelectedWorldviewId(caught.worldviewId);
+        retain(caught.worldviewId);
         const refreshed = await listSyncOrgWorldviews(selectedOrg.id, deps).catch(() => null);
+        if (!isCurrent()) return;
         if (refreshed) setWorldviews(refreshed);
         const baseMessage = await getApiErrorMessage(
           caught.cause ?? caught,
           "조직 서버 동기화를 완료하지 못했어요. 권한과 연결을 확인해 주세요.",
         );
-        setErrorMessage(
+        if (isCurrent()) setErrorMessage(
           `${baseMessage} 만든 세계관을 선택해 두었어요. 다시 동기화하면 이어서 갱신해요.`,
         );
       } else {
-        setErrorMessage(
-          await getApiErrorMessage(caught, "조직 서버 동기화를 완료하지 못했어요. 권한과 연결을 확인해 주세요."),
-        );
+        const message = await getApiErrorMessage(caught, "조직 서버 동기화를 완료하지 못했어요. 권한과 연결을 확인해 주세요.");
+        if (isCurrent()) setErrorMessage(message);
       }
     } finally {
       setSyncing(false);
@@ -261,7 +295,8 @@ export function StudioReverseOrgSyncBar({
                   <select
                     aria-label="동기화할 조직"
                     className="min-h-11 w-full rounded-lg border border-[var(--color-line-strong)] bg-[var(--color-panel)] px-3 text-sm text-[var(--color-fg)]"
-                    onChange={(event) => setSelectedOrgId(event.target.value)}
+                    disabled={syncing || loadingOrgs}
+                    onChange={(event) => { if (!syncing && !loadingOrgs) selectOrganization(event.target.value); }}
                     value={selectedOrgId}
                   >
                     {organizations.map((org) => (
@@ -277,11 +312,17 @@ export function StudioReverseOrgSyncBar({
                   <select
                     aria-label="대상 조직 세계관"
                     className="min-h-11 w-full rounded-lg border border-[var(--color-line-strong)] bg-[var(--color-panel)] px-3 text-sm text-[var(--color-fg)]"
-                    onChange={(event) => setSelectedWorldviewId(event.target.value)}
+                    disabled={syncing || !worldviewListReady}
+                    onChange={(event) => {
+                      if (syncing || !worldviewListReady) return;
+                      const id = event.target.value;
+                      if (id !== retainedWorldview.current?.id) retainedWorldview.current = null;
+                      setSelectedWorldviewId(id);
+                    }}
                     value={selectedWorldviewId}
                   >
                     <option value={CREATE_NEW_WORLDVIEW_VALUE}>새 조직 세계관 만들기</option>
-                    {!hasSelectedWorldviewOption ? (
+                    {!hasSelectedWorldviewOption && selectedWorldviewFromSync ? (
                       <option value={selectedWorldviewId}>
                         방금 동기화한 세계관 ({selectedWorldviewId})
                       </option>
@@ -300,7 +341,7 @@ export function StudioReverseOrgSyncBar({
                 <input
                   aria-label="연결할 작품 ID"
                   className="min-h-11 w-full rounded-lg border border-[var(--color-line-strong)] bg-[var(--color-panel)] px-3 text-sm text-[var(--color-fg)] placeholder:text-[var(--color-fg-2)]"
-                  disabled={!canLinkWork}
+                  disabled={!canLinkWork || syncing}
                   onChange={(event) => setWorkId(event.target.value)}
                   placeholder={canLinkWork ? "예: work-series-01 (비워 두면 작품 연결 생략)" : "승인(approve) 권한일 때만 작품 연결 가능"}
                   type="text"
@@ -311,6 +352,7 @@ export function StudioReverseOrgSyncBar({
               <label className="flex min-h-11 cursor-pointer items-center gap-2 text-[var(--color-fg)]">
                 <input
                   checked={publishSharedLibrary}
+                  disabled={syncing}
                   className="size-4 accent-[var(--color-accent)]"
                   onChange={(event) => setPublishSharedLibrary(event.target.checked)}
                   type="checkbox"
@@ -318,7 +360,10 @@ export function StudioReverseOrgSyncBar({
                 <span>반복 로케이션·소품 메타데이터도 조직 공용 라이브러리에 게시 (중복 자동 건너뜀)</span>
               </label>
 
-              {!canSync && selectedOrg ? (
+              {!worldviewListReady && selectedOrg ? (
+                <p className="text-[var(--color-fg-2)]" role="status">선택한 조직의 세계관 목록을 확인하는 중이에요…</p>
+              ) : null}
+              {worldviewListReady && !loadingOrgs && !canSync && selectedOrg ? (
                 <p className="rounded-lg border border-warn bg-warning-soft p-2.5 text-warn" role="status">
                   현재 조직 역할({selectedOrg.role})은 편집 권한이 없어 서버 동기화를 실행할 수 없어요. 관리자(manager/admin/owner) 권한을 요청하거나 JSON 초안을 공유해 주세요.
                 </p>
