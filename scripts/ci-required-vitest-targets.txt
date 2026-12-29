@@ -231,6 +231,8 @@ apps/web/src/domains/community/components/fan-cafe-incoming-draft.test.tsx
 apps/web/src/domains/community/components/fan-cafe-panel.submission.test.tsx
 apps/web/src/domains/community/creation-share-draft.test.ts
 apps/web/src/domains/community/participation
+apps/web/src/domains/creator-resources/CatalogResearchPage.export.test.tsx
+apps/web/src/domains/creator-resources/CatalogResearchPage.test.tsx
 apps/web/src/domains/creator-resources/open-creation.test.ts
 apps/web/src/domains/creator/StudioInspectorBatchRenameSection.test.tsx
 apps/web/src/domains/creator/StudioInspectorOrderAlignSection.test.tsx
@@ -750,6 +752,7 @@ apps/web/src/domains/creator/brush/wet-paper/studio-wet-paper-host.test.ts
 apps/web/src/domains/creator/canvas/StudioAutoActionsPanel.test.tsx
 apps/web/src/domains/creator/canvas/StudioCanvasStatusRail.test.tsx
 apps/web/src/domains/creator/canvas/StudioCanvasStickyBanners.view-workspace.test.tsx
+apps/web/src/domains/creator/canvas/StudioCompanionRecovery.test.tsx
 apps/web/src/domains/creator/canvas/StudioLayerColorGroup.test.tsx
 apps/web/src/domains/creator/canvas/StudioLiveAdjustmentGroup.test.tsx
 apps/web/src/domains/creator/canvas/StudioRecoveryNotice.test.tsx
@@ -1120,6 +1123,7 @@ apps/web/src/domains/creator/motion-webtoon/scenario-storage-compatibility.test.
 apps/web/src/domains/creator/motion-webtoon/scenario-storage-concurrency.test.ts
 apps/web/src/domains/creator/motion-webtoon/use-scenario-project.test.tsx
 apps/web/src/domains/creator/offline
+apps/web/src/domains/creator/onboarding/StudioCharacterOnboardingPage.test.tsx
 apps/web/src/domains/creator/org-worldview-3d-ecosystem/org-ledger-crypto.test.ts
 apps/web/src/domains/creator/page/StudioPageSpaceSections.test.tsx
 apps/web/src/domains/creator/page/studio-bg3d-retained-page-guard.test.ts
@@ -1359,6 +1363,7 @@ apps/web/src/domains/creator/studio-cuttoon-editor/runtime/studio-public-raster-
 apps/web/src/domains/creator/studio-cuttoon-editor/runtime/useStudioUnloadGuard.test.tsx
 apps/web/src/domains/creator/studio-cuttoon-editor/story-editor-pending-fill.test.tsx
 apps/web/src/domains/creator/studio-cuttoon-editor/studio-align-selected.test.ts
+apps/web/src/domains/creator/studio-cuttoon-editor/studio-chrome-ui.test.tsx
 apps/web/src/domains/creator/studio-cuttoon-editor/studio-command-journal-sequence-identity.test.ts
 apps/web/src/domains/creator/studio-cuttoon-editor/studio-command-journal.test.ts
 apps/web/src/domains/creator/studio-cuttoon-editor/studio-creative-lineart-append.test.ts
@@ -1804,6 +1809,7 @@ apps/web/src/domains/learn/AccessibleWebtoonGuidePage.test.tsx
 apps/web/src/domains/learn/EducationConversationSection.test.tsx
 apps/web/src/domains/learn/EducationConversationShareDialog.test.tsx
 apps/web/src/domains/learn/EducationInstitutionPanel.test.tsx
+apps/web/src/domains/learn/LearnContent.path-navigation.test.tsx
 apps/web/src/domains/learn/LearnSceneHome.test.tsx
 apps/web/src/domains/learn/LearningContractChecklistPage.test.tsx
 apps/web/src/domains/learn/LearningHome.tabs.test.tsx
@@ -1815,6 +1821,7 @@ apps/web/src/domains/learn/learning-glossary-index.test.ts
 apps/web/src/domains/learn/learning-home-classroom.test.tsx
 apps/web/src/domains/learn/learning-model.test.ts
 apps/web/src/domains/learn/learning-paths.test.ts
+apps/web/src/domains/learn/lesson-art.test.ts
 apps/web/src/domains/legal/CustomerSupportChat.test.tsx
 apps/web/src/domains/legal/SitemapPage.test.ts
 apps/web/src/domains/legal/SupportPage.test.tsx
@@ -1877,6 +1884,7 @@ apps/web/src/shared/components/site-experience/node-resolvable-imports.contract.
 apps/web/src/shared/components/title-card.flipbook.test.tsx
 apps/web/src/shared/components/title-card.rating.test.tsx
 apps/web/src/shared/components/title-card.return-focus.test.tsx
+apps/web/src/shared/components/ui/button-utils.test.ts
 apps/web/src/shared/components/ui/chip-touch-target.test.ts
 apps/web/src/shared/components/ui/honesty-badge.test.tsx
 apps/web/src/shared/components/workspace
