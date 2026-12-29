@@ -15,6 +15,7 @@ import { lazyRetry } from "@/shared/lib/lazy-retry";
 import { frozenStatus2Text } from "../status-i18n/studio-collaboration-publish-status-i18n";
 import { resolveStoryworldIssue } from "../status-i18n/studio-producer-error-i18n-storyworld";
 import { StudioStoryworldBibleDocumentsDisclosure } from "./StudioStoryworldBibleDocumentsDisclosure";
+import type { StoryworldEditableKind } from "./studio-storyworld-editing";
 import { StudioStoryworldBoard } from "./StudioStoryworldBoard";
 import { StudioIpExpansionPanel } from "./StudioIpExpansionPanel";
 import { IssueList } from "./StudioStoryworldIssues";
@@ -89,7 +90,7 @@ export function OverviewTab({ project, result, onOpenIssues, onOpenData, onEditE
   readonly result: StoryworldAnalysisResult;
   readonly onOpenIssues: () => void;
   readonly onOpenData: () => void;
-  readonly onEditElement: (kind: "character" | "fact", id: string) => void;
+  readonly onEditElement: (kind: StoryworldEditableKind, id: string) => void;
 }) {
   const blockingIssues = result.issues.filter((issue) => issue.severity === "error").length;
   return (

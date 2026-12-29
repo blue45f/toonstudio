@@ -2,27 +2,18 @@ import {
   AlertTriangle,
   ArrowLeft,
   BadgeCheck,
-  BookOpenCheck,
-  BrainCircuit,
   CircleDot,
-  Compass,
   Download,
   FileJson,
-  GitBranch,
-  Globe2,
   Import,
-  ListChecks,
-  Network,
   RefreshCcw,
-  Settings2,
   ShieldCheck,
   TimerReset,
-  TrendingUp,
-  Users,
 } from "lucide-react";
 import {
   Suspense,
   useEffect,
+  useId,
   useMemo,
   useRef,
   useState,
@@ -42,7 +33,7 @@ import {
   MultiverseTab,
   OverviewTab,
 } from "./StudioStoryworldLabTabs";
-import { StoryworldCausalityVisualHud } from "./StoryworldCausalityVisualHud";
+import { StoryworldCausalityVisualHud, type StoryworldSummaryTarget } from "./StoryworldCausalityVisualHud";
 import { StudioIpExpansionPanel } from "./StudioIpExpansionPanel";
 import { StudioStoryPreRenderContiGate } from "./StudioStoryPreRenderContiGate";
 import { StudioStoryworldSettings, type StoryworldSettingsFocus } from "./StudioStoryworldSettings";
@@ -62,28 +53,30 @@ import { projectStoryworldToStudioProjectStory } from "./studio-storyworld-proje
 import { updateStudioProjectStory } from "../project/project-feature-adapters";
 import {
   STORYWORLD_DEMO_PROJECT,
-  STUDIO_STORYWORLD_SCHEMA_VERSION,
   analyzeStoryworldProject,
   type StoryworldProject,
 } from "./studio-storyworld-causality";
 import "./studio-storyworld-lab.css";
 import "../studio-shell/creator-workflow-surfaces.css";
 
-import { useI18n } from "@/shared/lib/i18n";
+import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { MoreMenu } from "@/shared/components/scene/MoreMenu";
+import { StoryworldNavigation, StoryworldSubtabs } from "./StoryworldNavigation";
+import { useStoryworldSections, type StoryworldTab } from "./use-storyworld-sections";
 import { lazyRetry } from "@/shared/lib/lazy-retry";
 import Link from "@/shared/navigation/router-link";
 import { useDocumentTitle } from "@/shared/seo/use-document-title";
 
 const CHECKER_LENSES = [
-  { id: "timeline-paradox-guard", ko: "타임라인 역설 가드", en: "Timeline Paradox Guard" },
-  { id: "faction-relation-matrix", ko: "세력 관계 매트릭스", en: "Faction Relation Matrix" },
-  { id: "dialogue-45char-pacing", ko: "말풍선 45자 호흡 점검", en: "45-Char Balloon Pacing" },
+  { id: "timeline-paradox-guard", ko: "시간 순서", en: "Timeline" },
+  { id: "faction-relation-matrix", ko: "세력 관계", en: "Factions" },
+  { id: "dialogue-45char-pacing", ko: "말풍선 45자", en: "45-character bubbles" },
 ] as const;
 
 const CANON_SCOPES = [
-  { id: "season1-main-arc", ko: "시즌 1 본편 정사", en: "Season 1 Main Canon" },
-  { id: "spinoff-multiverse", ko: "외전·멀티버스 분기", en: "Spinoff Multiverse" },
-  { id: "foreshadow-payoff-ledger", ko: "복선 회수 원장", en: "Foreshadow Payoff Ledger" },
+  { id: "season1-main-arc", ko: "시즌 1 본편", en: "Season 1" },
+  { id: "spinoff-multiverse", ko: "외전·다른 전개", en: "Side stories" },
+  { id: "foreshadow-payoff-ledger", ko: "복선 회수", en: "Payoffs" },
 ] as const;
 
 // 개연성 점검 허브는 처음 열 때 내려받는다. 랩의 다른 탭을 쓰는 사람의 첫 화면을 무겁게 하지 않기 위해서다.
@@ -99,88 +92,7 @@ export interface StudioStoryworldLabPageProps {
   readonly initialView?: "plausibility" | "settings" | null;
 }
 
-type StoryworldTab =
-  | "plausibility"
-  | "overview"
-  | "settings"
-  | "universe"
-  | "issues"
-  | "multiverse"
-  | "knowledge"
-  | "contracts"
-  | "ip-expansion"
-  | "capabilities"
-  | "json";
-
 type SaveState = "idle" | "saved" | "error";
-
-
-type StoryworldCoreGroupId =
-  | "plausibility"
-  | "plot-timeline"
-  | "characters-relations"
-  | "world-foreshadow";
-
-const TAB_ITEMS: readonly {
-  readonly id: StoryworldTab;
-  readonly label: string;
-  readonly icon: typeof Network;
-}[] = [
-  { id: "plausibility", label: "개연성 점검", icon: ListChecks },
-  { id: "overview", label: "대시보드", icon: Network },
-  { id: "settings", label: "설정 관리", icon: Settings2 },
-  { id: "universe", label: "공유 세계관", icon: Globe2 },
-  { id: "issues", label: "모순·위험", icon: AlertTriangle },
-  { id: "multiverse", label: "다른 전개", icon: GitBranch },
-  { id: "knowledge", label: "인물 지식", icon: Users },
-  { id: "contracts", label: "복선 약속", icon: BookOpenCheck },
-  { id: "ip-expansion", label: "IP 확장 스튜디오", icon: TrendingUp },
-  { id: "capabilities", label: "창의 기능 지도", icon: Compass },
-  { id: "json", label: "설정 파일", icon: FileJson },
-];
-
-const CORE_GROUPS: readonly {
-  readonly id: StoryworldCoreGroupId;
-  readonly label: string;
-  readonly icon: typeof Network;
-  readonly defaultTab: StoryworldTab;
-  readonly tabs: readonly StoryworldTab[];
-}[] = [
-  {
-    id: "plausibility",
-    label: "개연성 점검",
-    icon: ListChecks,
-    defaultTab: "plausibility",
-    tabs: ["plausibility"],
-  },
-  {
-    id: "plot-timeline",
-    label: "플롯·타임라인",
-    icon: Network,
-    defaultTab: "overview",
-    tabs: ["overview", "issues", "multiverse"],
-  },
-  {
-    id: "characters-relations",
-    label: "캐릭터·관계",
-    icon: Users,
-    defaultTab: "settings",
-    tabs: ["settings", "knowledge"],
-  },
-  {
-    id: "world-foreshadow",
-    label: "세계관·복선",
-    icon: Globe2,
-    defaultTab: "contracts",
-    tabs: ["contracts", "universe"],
-  },
-];
-
-const ADVANCED_TABS: readonly StoryworldTab[] = ["json", "ip-expansion", "capabilities"];
-
-function tabItemById(id: StoryworldTab) {
-  return TAB_ITEMS.find((item) => item.id === id) ?? TAB_ITEMS[0]!;
-}
 
 const STORYWORLD_DEMO_SEED_FLAG = "toonSpectrumDemoSeed";
 
@@ -237,93 +149,44 @@ function StoryworldReaContinuityBar({
   readonly canonScope: CanonScopeId;
   readonly setCanonScope: (next: CanonScopeId) => void;
 }) {
-  const lang = useI18n((state) => state.lang);
-  const isKo = lang.startsWith("ko");
-  const pickLang = (ko: string, en: string) => (isKo ? ko : en);
+  const t = useBilingual("storyworld");
   const activeLens = CHECKER_LENSES.find((item) => item.id === checkerLens) ?? CHECKER_LENSES[0];
   const activeScope = CANON_SCOPES.find((item) => item.id === canonScope) ?? CANON_SCOPES[0];
-
+  const optionClass = "min-h-11 min-w-11 rounded-lg border border-line bg-panel px-3 py-2 text-sm text-fg-2 aria-pressed:border-accent aria-pressed:bg-accent-soft aria-pressed:font-semibold aria-pressed:text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
   return (
-    <section
+    <details
       data-testid="storyworld-rea-continuity-bar"
       data-own-control-size=""
-      aria-label={pickLang("스토리월드 연속성 및 정사 범위 워크벤치", "Storyworld Continuity & Canon Scope Workbench")}
-      className="mb-5 break-keep [overflow-wrap:break-word] rounded-2xl border border-line bg-card p-4"
+      className="mb-4 break-keep rounded-xl border border-line bg-panel px-3 text-sm [overflow-wrap:anywhere]"
     >
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div>
-          <p className="font-mono text-xs font-semibold text-accent">
-            {pickLang("세계관 연속성 · 인과 역설 & 복선 원장", "STORYWORLD CONTINUITY · CAUSALITY & FORESHADOW LEDGER")}
-          </p>
-          <p className="mt-1.5 text-xs font-medium leading-[1.6] tracking-[-0.01em] text-fg">
-            {pickLang(
-              "타임라인 역설, 세력 관계, 말풍선 호흡 렌즈와 정사·멀티버스 범위를 교차 점검해요.",
-              "Cross-check timeline paradoxes, faction matrices, and 45-char pacing across canon scopes.",
-            )}
-          </p>
-        </div>
-      </div>
-      <div
-        role="group"
-        aria-label={pickLang("점검 렌즈 프리셋", "Checker Lens Presets")}
-        className="mt-3 flex flex-nowrap items-center gap-2 overflow-x-auto border-t border-line/60 pb-1 pt-3 sm:flex-wrap sm:overflow-visible sm:pb-0"
-      >
-        <span className="shrink-0 text-xs font-semibold text-fg-2">
-          {pickLang("점검 렌즈:", "Checker Lens:")}
+      <summary className="min-h-11 cursor-pointer py-3">
+        <strong className="mr-2">{t("콘티 점검 기준", "Storyboard checks")}</strong>
+        <span className="text-fg-2" data-testid="storyworld-rea-status" aria-live="polite">
+          {t(activeLens.ko, activeLens.en)} · {t(activeScope.ko, activeScope.en)}
         </span>
-        {CHECKER_LENSES.map((item) => (
-          <button
-            key={item.id}
-            type="button"
-            data-testid={`storyworld-rea-lens-${item.id}`}
-            aria-pressed={checkerLens === item.id}
-            onClick={() => setCheckerLens(item.id)}
-            className={
-              checkerLens === item.id
-                ? "min-h-11 min-w-11 shrink-0 whitespace-nowrap rounded-xl bg-accent-soft px-3.5 py-2 text-xs font-semibold text-accent transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-                : "min-h-11 min-w-11 shrink-0 whitespace-nowrap rounded-xl bg-panel px-3.5 py-2 text-xs font-semibold text-fg-2 transition-colors duration-150 hover:bg-raised hover:text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-            }
-          >
-            {pickLang(item.ko, item.en)}
-          </button>
-        ))}
-      </div>
-      <div
-        role="group"
-        aria-label={pickLang("정사 범위 프리셋", "Canon Scope Presets")}
-        className="mt-2 flex flex-nowrap items-center gap-2 overflow-x-auto pb-1 sm:flex-wrap sm:overflow-visible sm:pb-0"
-      >
-        <span className="shrink-0 text-xs font-semibold text-fg-2">
-          {pickLang("정사 범위:", "Canon Scope:")}
-        </span>
-        {CANON_SCOPES.map((item) => (
-          <button
-            key={item.id}
-            type="button"
-            data-testid={`storyworld-rea-scope-${item.id}`}
-            aria-pressed={canonScope === item.id}
-            onClick={() => setCanonScope(item.id)}
-            className={
-              canonScope === item.id
-                ? "min-h-11 min-w-11 shrink-0 whitespace-nowrap rounded-xl bg-accent-soft px-3.5 py-2 text-xs font-semibold text-accent transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-                : "min-h-11 min-w-11 shrink-0 whitespace-nowrap rounded-xl bg-panel px-3.5 py-2 text-xs font-semibold text-fg-2 transition-colors duration-150 hover:bg-raised hover:text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-            }
-          >
-            {pickLang(item.ko, item.en)}
-          </button>
-        ))}
-      </div>
-      <p
-        data-testid="storyworld-rea-status"
-        aria-live="polite"
-        className="mt-3 rounded-xl bg-panel px-3 py-2 font-mono text-xs leading-[1.6] text-fg-2"
-      >
-        {pickLang(
-          `렌즈: ${activeLens.ko} (${checkerLens}) · 범위: ${activeScope.ko} (${canonScope})`,
-          `Lens: ${activeLens.en} (${checkerLens}) · Scope: ${activeScope.en} (${canonScope})`,
-        )}
+      </summary>
+      <p className="mt-1 text-sm leading-relaxed text-fg-2">
+        {t("선택한 항목과 범위는 콘티에서 캔버스나 3D 배경을 열 때 링크에 담겨요.", "Your selections are included in the canvas and 3D links from the storyboard.")}
       </p>
-    </section>
+      <div role="group" aria-label={t("점검 항목", "Check type")} className="my-2 flex flex-wrap items-center gap-2">
+        <span className="text-sm font-semibold text-fg">{t("항목", "Check")}</span>
+        {CHECKER_LENSES.map((item) => (
+          <button key={item.id} type="button" className={optionClass} data-testid={`storyworld-rea-lens-${item.id}`}
+            aria-pressed={checkerLens === item.id} onClick={() => setCheckerLens(item.id)}>
+            {t(item.ko, item.en)}
+          </button>
+        ))}
+      </div>
+      <div role="group" aria-label={t("이야기 범위", "Story scope")} className="mb-3 flex flex-wrap items-center gap-2">
+        <span className="text-sm font-semibold text-fg">{t("범위", "Scope")}</span>
+        {CANON_SCOPES.map((item) => (
+          <button key={item.id} type="button" className={optionClass} data-testid={`storyworld-rea-scope-${item.id}`}
+            aria-pressed={canonScope === item.id} onClick={() => setCanonScope(item.id)}>
+            {t(item.ko, item.en)}
+          </button>
+        ))}
+      </div>
+    </details>
   );
 }
 
@@ -358,7 +221,6 @@ export function StudioStoryworldLabPage(props: StudioStoryworldLabPageProps) {
     return (
       <div className="storyworld-main storyworld-recovery [word-break:keep-all]" data-own-control-size="" aria-busy={error === null}>
         <h1>스토리월드 인과관계 랩</h1>
-        {reaBar}
         <p role={error === null ? "status" : "alert"}>
           {error === null ? frozenStatus2Text("studio.frozenStatus2.world.loadingSettings", "저장된 세계관 설정을 불러오는 중이에요.") : frozenStatus2Text("studio.frozenStatus2.world.loadSettingsFailed", "저장된 설정을 불러오지 못했어요. 저장된 내용은 그대로 뒀어요. 아래 ‘다시 불러오기’를 눌러 주세요. 계속 실패하면 편집기로 돌아가 다시 시작할 수 있어요.")}
         </p>
@@ -403,20 +265,28 @@ function StudioStoryworldLabEditor({
   const [saveState, setSaveState] = useState<SaveState>("idle");
   const [statusText, setStatusText] = useState(frozenStatus2Text("studio.frozenStatus2.world.initialStatus", "세계관 점검 준비됨"));
   const [importWizardOpen, setImportWizardOpen] = useState(false);
-  const [advancedDrawerOpen, setAdvancedDrawerOpen] = useState(false);
+  const [importError, setImportError] = useState<string | null>(null);
+  const t = useBilingual("storyworld");
+  const contentId = useId();
+  const headingRef = useRef<HTMLHeadingElement>(null);
+  const importTitleRef = useRef<HTMLHeadingElement>(null);
+  const fileMenu = useRef<HTMLDivElement>(null);
+  const { group, groups, tabs, current } = useStoryworldSections(activeTab);
+  useEffect(() => {
+    if (importWizardOpen) importTitleRef.current?.focus();
+  }, [importWizardOpen]);
   const importRef = useRef<HTMLInputElement>(null);
-  const activeCoreGroup = CORE_GROUPS.find((group) => group.tabs.includes(activeTab)) ?? null;
-  const isAdvancedTab = ADVANCED_TABS.includes(activeTab);
   const result = useMemo(() => analyzeStoryworldProject(project), [project]);
   const continuityIssues = useMemo(() => analyzeStoryworldContinuity(project), [project]);
+  const issueCount = result.issues.length + continuityIssues.length;
   const backHref = editorHref(workId, remixSourceWorkId);
-  const documentScope = workId !== null ? `작품 ${workId}` : remixSourceWorkId !== null ? `리믹스 ${remixSourceWorkId}` : "로컬 초안";
+  const documentScope = workId !== null ? t(`작품 ${workId}`, `Work ${workId}`) : remixSourceWorkId !== null ? t(`리믹스 ${remixSourceWorkId}`, `Remix ${remixSourceWorkId}`) : t("로컬 초안", "Local draft");
 
   useEffect(() => {
     const previous = document.title;
-    document.title = `${project.title} · 스토리월드 인과관계 랩`;
+    document.title = t(`${project.title} · 스토리월드`, `${project.title} · Storyworld`);
     return () => { document.title = previous; };
-  }, [project.title]);
+  }, [project.title, t]);
 
   useEffect(() => {
     let active = true;
@@ -480,11 +350,26 @@ function StudioStoryworldLabEditor({
     persistDispositions(clearStoryworldIssueDisposition(issueDispositions, issueKey));
   };
 
-  const openInSettings = (kind: "character" | "fact" | "scene", id: string) => {
+  const focusHeading = () => window.requestAnimationFrame(() => headingRef.current?.focus());
+  const openInSettings = (kind: StoryworldSettingsFocus["kind"], id: string) => {
     setSettingsFocus({ kind, id, nonce: Date.now() });
     setActiveTab("settings");
+    focusHeading();
   };
 
+  const openSummaryItem = (target: StoryworldSummaryTarget) => {
+    if (target === "issues") {
+      setActiveTab("issues");
+      focusHeading();
+    } else {
+      const entries = { scene: project.scenes, fact: project.facts, character: project.characters };
+      openInSettings(target, entries[target][0]?.id ?? "");
+    }
+  };
+  const closeImport = () => {
+    setImportWizardOpen(false);
+    fileMenu.current?.querySelector("button")?.focus();
+  };
   const reset = () => {
     setProject(cloneDemoProject());
     setStatusText(frozenStatus2Text("studio.frozenStatus2.world.resetToExample", "예시 세계관으로 되돌렸어요."));
@@ -508,7 +393,7 @@ function StudioStoryworldLabEditor({
       setActiveTab("overview");
       setStatusText(frozenStatus2Text("studio.frozenStatus2.world.importedSettings", { title: next.title }, "‘{title}’ 설정을 불러와 다시 점검했어요. 대시보드에서 결과를 확인하세요."));
     } catch (caught) {
-      setStatusText(frozenStatus2Text("studio.frozenStatus2.world.importFailed", { detail: friendlyStoryworldFileError(caught) }, "불러오지 못했어요. {detail}"));
+      setImportError(frozenStatus2Text("studio.frozenStatus2.world.importFailed", { detail: friendlyStoryworldFileError(caught) }, "불러오지 못했어요. {detail}"));
     }
   };
 
@@ -516,24 +401,27 @@ function StudioStoryworldLabEditor({
     <div className="storyworld-shell [word-break:keep-all]" data-creator-workflow="storyworld">
       <header className="storyworld-topbar" data-own-control-size="">
         <div className="storyworld-topbar__brand">
-          <Link aria-label="Studio 편집기로 돌아가기" className="storyworld-icon-button min-h-11 min-w-11" href={backHref}>
+          <Link aria-label={t("Studio 편집기로 돌아가기", "Back to Studio")} className="storyworld-icon-button min-h-11 min-w-11" href={backHref}>
             <ArrowLeft aria-hidden size={19} />
           </Link>
-          <div className="storyworld-brand-mark" aria-hidden><Network size={20} /></div>
-          <div>
-            <span>TOONSTUDIO</span>
-            <strong>스토리월드 인과관계 랩</strong>
-          </div>
+          <strong>{t("스토리월드", "Storyworld")}</strong>
         </div>
-        <div className="storyworld-topbar__actions" role="group" aria-label="세계관 설정 파일 작업">
+        <div ref={fileMenu} className="storyworld-topbar__actions" role="group" aria-label={t("세계관 설정 파일 작업", "Storyworld files")}>
           <span className={`storyworld-save-state storyworld-save-state--${saveState}`}>
             {saveState === "error" ? <AlertTriangle aria-hidden size={14} /> : <ShieldCheck aria-hidden size={14} />}
             {saveState === "error" ? frozenStatus2Text("studio.frozenStatus2.world.saveFailedBadge", "저장 실패") : saveState === "saved" ? frozenStatus2Text("studio.frozenStatus2.world.savedBadge", "로컬 저장됨") : frozenStatus2Text("studio.frozenStatus2.world.analyzingBadge", "분석 중")}
           </span>
-          <button className="storyworld-button min-h-11" onClick={() => setImportWizardOpen(true)} type="button"><Import aria-hidden size={16} /> 설정 불러오기</button>
-          <button className="storyworld-button min-h-11" onClick={exportProject} type="button"><Download aria-hidden size={16} /> 설정 파일로 저장</button>
-          <button className="storyworld-button min-h-11" onClick={exportReceipt} type="button"><BadgeCheck aria-hidden size={16} /> 점검 기록 저장</button>
-          <input aria-label="세계관 설정 파일 고르기" accept="application/json,.json" className="sr-only" onChange={importProject} ref={importRef} type="file" />
+          <MoreMenu
+            label={t("세계관 파일", "Story files")}
+            text={t("파일", "Files")}
+            icon={FileJson}
+            items={[
+              { id: "open", label: t("설정 불러오기", "Import settings"), icon: Import, onSelect: () => { setImportError(null); setImportWizardOpen(true); }, opensPanel: true },
+              { id: "save", label: t("설정 파일로 저장", "Save settings file"), icon: Download, onSelect: exportProject },
+              { id: "receipt", label: t("점검 기록 저장", "Save check report"), icon: BadgeCheck, onSelect: exportReceipt },
+            ]}
+          />
+          <input aria-label={t("세계관 설정 파일 고르기", "Select a story file")} accept="application/json,.json" hidden onChange={importProject} ref={importRef} type="file" />
         </div>
       </header>
 
@@ -542,62 +430,9 @@ function StudioStoryworldLabEditor({
           <div className="storyworld-project-card">
             <span>{documentScope}</span>
             <strong>{project.title}</strong>
-            <small>{project.id === STORYWORLD_DEMO_PROJECT.id ? "예시 데이터 · " : "이 기기에서 작업 중 · "}{project.scenes.length}개 장면 · {project.characters.length}명 · {project.facts.length}개 사실</small>
+            <small>{isDemoStoryworldSeed(project) ? "예시 데이터 · " : "이 기기에서 작업 중 · "}{project.scenes.length}개 장면 · {project.characters.length}명 · {project.facts.length}개 사실</small>
           </div>
-          <nav aria-label="스토리월드 랩 섹션">
-            {CORE_GROUPS.map((group) => {
-              const Icon = group.icon;
-              const isCurrent = group.tabs.includes(activeTab);
-              const showIssueBadge = group.id === "plot-timeline" && result.issues.length > 0;
-              return (
-                <button
-                  aria-current={isCurrent ? "page" : undefined}
-                  className="min-h-11"
-                  key={group.id}
-                  onClick={() => {
-                    if (!isCurrent) setActiveTab(group.defaultTab);
-                  }}
-                  type="button"
-                >
-                  <Icon aria-hidden size={17} />
-                  <span>{group.label}</span>
-                  {showIssueBadge ? <em>{result.issues.length}</em> : null}
-                </button>
-              );
-            })}
-          </nav>
-          <details
-            className="storyworld-advanced-drawer"
-            data-storyworld-advanced-drawer="true"
-            open={advancedDrawerOpen || isAdvancedTab}
-            onToggle={(event) => {
-              if (event.target === event.currentTarget) {
-                setAdvancedDrawerOpen(event.currentTarget.open);
-              }
-            }}
-          >
-            <summary className="storyworld-advanced-drawer__summary min-h-11">
-              <span>고급 · JSON 설정</span>
-            </summary>
-            <div className="storyworld-advanced-drawer__list" role="group" aria-label="고급 및 설정 파일">
-              {ADVANCED_TABS.map((tabId) => {
-                const tab = tabItemById(tabId);
-                const Icon = tab.icon;
-                return (
-                  <button
-                    aria-current={activeTab === tab.id ? "page" : undefined}
-                    className="storyworld-advanced-drawer__item min-h-11"
-                    key={tab.id}
-                    onClick={() => setActiveTab(tab.id)}
-                    type="button"
-                  >
-                    <Icon aria-hidden size={16} />
-                    <span>{tab.label}</span>
-                  </button>
-                );
-              })}
-            </div>
-          </details>
+          <StoryworldNavigation active={activeTab} groups={groups} tabs={tabs} issueCount={issueCount} onSelect={setActiveTab} />
           <div className="storyworld-sidebar__footer">
             <button className="min-h-11" onClick={reset} type="button"><RefreshCcw aria-hidden size={15} /> 데모 초기화</button>
             <p><TimerReset aria-hidden size={14} /> 분석은 네트워크 없이 이 탭에서 실행돼요.</p>
@@ -605,147 +440,157 @@ function StudioStoryworldLabEditor({
         </aside>
 
         <div className="storyworld-main">
+          {importError && (
+            <div role="alert" className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-line p-3 text-sm text-fg">
+              <p className="m-0">{importError}</p>
+              <button className="storyworld-button min-h-11" type="button" onClick={() => { setImportError(null); setImportWizardOpen(true); }}>
+                {t("다시 고르기", "Choose again")}
+              </button>
+            </div>
+          )}
+          {saveState === "error" && (
+            <div role="alert" className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-line p-3 text-sm text-fg">
+              <p className="m-0">{t("저장에 실패했어요. 이 탭을 닫기 전에 설정 파일을 보관하세요.", "Save failed. Save a settings file before closing this tab.")}</p>
+              <button className="storyworld-button min-h-11" type="button" onClick={exportProject}>{t("설정 파일로 저장", "Save settings file")}</button>
+            </div>
+          )}
           {importWizardOpen ? (
             <section aria-labelledby="storyworld-import-wizard-title" className="storyworld-checkup" data-own-control-size="">
               <div className="storyworld-checkup__heading">
-                <h2 id="storyworld-import-wizard-title">설정 불러오기</h2>
-                <p>현재 설정을 먼저 백업한 뒤 JSON 파일을 선택하면 대시보드에서 즉시 재점검해요.</p>
+                <h2 tabIndex={-1} ref={importTitleRef} id="storyworld-import-wizard-title">{t("설정 불러오기", "Import settings")}</h2>
+                <p>{t("JSON 파일을 열면 지금 설정이 바뀌어요. 필요한 설정은 먼저 파일로 저장하세요.", "Opening a JSON file replaces your settings. Save a copy first if you need one.")}</p>
               </div>
               <div className="storyworld-branch-controls" role="group" aria-label="설정 불러오기 작업">
-                <button className="storyworld-button storyworld-button--primary min-h-11" onClick={() => { setImportWizardOpen(false); importRef.current?.click(); }} type="button">
-                  <Import aria-hidden size={16} /> 파일 고르기
+                <button className="storyworld-button storyworld-button--primary min-h-11" onClick={() => { closeImport(); importRef.current?.click(); }} type="button">
+                  <Import aria-hidden size={16} /> {t("파일 고르기", "Choose file")}
                 </button>
                 <button className="storyworld-button min-h-11" onClick={exportProject} type="button">
-                  <Download aria-hidden size={16} /> 지금 설정 파일로 저장
+                  <Download aria-hidden size={16} /> {t("지금 설정 파일로 저장", "Save current settings")}
                 </button>
-                <button className="storyworld-button min-h-11" onClick={() => setImportWizardOpen(false)} type="button">취소</button>
+                <button className="storyworld-button min-h-11" onClick={closeImport} type="button">{t("취소", "Cancel")}</button>
               </div>
             </section>
           ) : null}
           <div className="storyworld-page-heading">
-            <div>
-              <span className="storyworld-eyebrow">{documentScope} · 원고와 따로 다듬고, 작품 준비도에 반영되는 세계관 설정</span>
-              <h1>{TAB_ITEMS.find((tab) => tab.id === activeTab)?.label}</h1>
-            </div>
-            <div className="storyworld-run-badge">
-              <BrainCircuit aria-hidden size={18} />
-              <span>확인할 점 <strong>{result.issues.length}개</strong></span>
+            <div className="min-w-0">
+              <span className="storyworld-eyebrow">
+                {isDemoStoryworldSeed(project) ? t("예시 작품", "Example") : t("내 작품", "My story")} · {project.title}
+              </span>
+              <h1 ref={headingRef} tabIndex={-1}>{current.label}</h1>
+              {workId && activeTab === "overview" && (
+                <p className="mb-0 mt-2 text-sm leading-relaxed text-fg-2">
+                  {isDemoStoryworldSeed(project)
+                    ? t("이 예시는 작품 준비도에 반영되지 않아요.", "This example does not count toward your project’s readiness.")
+                    : t("원고와 별도로 저장하며 작품 준비도를 점검할 때 사용해요.", "These settings are saved separately and used for readiness checks.")}
+                </p>
+              )}
             </div>
           </div>
 
-          {activeCoreGroup && activeCoreGroup.tabs.length > 1 ? (
-            <div
-              className="storyworld-subtabs"
-              role="tablist"
-              aria-label={`${activeCoreGroup.label} 세부 보기`}
-            >
-              {activeCoreGroup.tabs.map((tabId) => {
-                const tab = tabItemById(tabId);
-                const Icon = tab.icon;
-                return (
-                  <button
-                    key={tab.id}
-                    type="button"
-                    role="tab"
-                    aria-selected={activeTab === tab.id}
-                    onClick={() => setActiveTab(tab.id)}
-                    className="storyworld-subtab min-h-11"
-                  >
-                    <Icon aria-hidden size={15} />
-                    <span>{tab.label}</span>
-                    {tab.id === "issues" && result.issues.length > 0 ? <em>{result.issues.length}</em> : null}
-                  </button>
-                );
-              })}
-            </div>
-          ) : null}
-
-          {reaBar}
-          <StoryworldCausalityVisualHud
-            sceneCount={project.scenes.length}
-            characterCount={project.characters.length}
-            factCount={project.facts.length}
-            issueCount={result.issues.length + continuityIssues.length}
-          />
-
-          {activeTab === "plausibility" ? (
-            <Suspense fallback={<p className="storyworld-empty" role="status">{frozenStatus2Text("studio.frozenStatus2.world.plausibilityLoading", "개연성 점검을 여는 중이에요.")}</p>}>
-              <StudioStoryPlausibilityHub
-                analysis={result}
-                continuityIssues={continuityIssues}
-                dispositions={issueDispositions}
-                isExampleSeed={isDemoStoryworldSeed(project)}
-                onClearDisposition={clearDisposition}
-                onExportProject={exportProject}
+          {group && group.tabs.length > 1 && (
+            <StoryworldSubtabs
+              active={activeTab}
+              contentId={contentId}
+              group={group}
+              tabs={tabs}
+              issueCount={issueCount}
+              onSelect={setActiveTab}
+            />
+          )}
+          <div
+            id={contentId}
+            role={group && group.tabs.length > 1 ? "tabpanel" : undefined}
+            aria-labelledby={group && group.tabs.length > 1 ? `${contentId}-${activeTab}` : undefined}
+          >
+            {activeTab === "overview" && (
+              <StoryworldCausalityVisualHud
+                sceneCount={project.scenes.length}
+                characterCount={project.characters.length}
+                factCount={project.facts.length}
+                issueCount={issueCount}
+                onOpen={openSummaryItem}
+              />
+            )}
+            {(activeTab === "overview" || activeTab === "plausibility") && reaBar}
+            {activeTab === "plausibility" ? (
+              <Suspense fallback={<p className="storyworld-empty" role="status">{frozenStatus2Text("studio.frozenStatus2.world.plausibilityLoading", "개연성 점검을 여는 중이에요.")}</p>}>
+                <StudioStoryPlausibilityHub
+                  analysis={result}
+                  continuityIssues={continuityIssues}
+                  dispositions={issueDispositions}
+                  isExampleSeed={isDemoStoryworldSeed(project)}
+                  onClearDisposition={clearDisposition}
+                  onExportProject={exportProject}
+                  onOpenSettings={openInSettings}
+                  onProjectChange={(next, message, options) => { setProject(options?.restore === true ? next : authoredStoryworldProject(next)); setStatusText(message); }}
+                  onSetDisposition={setDisposition}
+                  project={project}
+                  scopeKey={storageKey}
+                  workId={workId}
+                />
+              </Suspense>
+            ) : null}
+            {activeTab === "overview" ? <OverviewTab onEditElement={openInSettings} onOpenData={() => setActiveTab("json")} onOpenIssues={() => setActiveTab("issues")} project={project} result={result} /> : null}
+            {activeTab === "overview" || activeTab === "plausibility" ? (
+              <StudioStoryPreRenderContiGate
+                canonScope={canonScope}
+                checkerLens={checkerLens}
                 onOpenSettings={openInSettings}
-                onProjectChange={(next, message, options) => { setProject(options?.restore === true ? next : authoredStoryworldProject(next)); setStatusText(message); }}
-                onSetDisposition={setDisposition}
                 project={project}
-                scopeKey={storageKey}
+                remixSourceWorkId={remixSourceWorkId}
+                result={result}
                 workId={workId}
               />
-            </Suspense>
-          ) : null}
-          {activeTab === "overview" ? <OverviewTab onEditElement={openInSettings} onOpenData={() => setActiveTab("json")} onOpenIssues={() => setActiveTab("issues")} project={project} result={result} /> : null}
-          {activeTab === "overview" || activeTab === "plausibility" ? (
-            <StudioStoryPreRenderContiGate
-              canonScope={canonScope}
-              checkerLens={checkerLens}
-              onOpenSettings={openInSettings}
-              project={project}
-              remixSourceWorkId={remixSourceWorkId}
-              result={result}
-              workId={workId}
-            />
-          ) : null}
-          {activeTab === "settings" ? (
-            <StudioStoryworldSettings
-              focusRequest={settingsFocus}
-              onChange={(next) => { setProject(authoredStoryworldProject(next)); setStatusText(frozenStatus2Text("studio.frozenStatus2.world.settingsSaved", "설정을 저장했어요.")); }}
-              project={project}
-            />
-          ) : null}
-          {activeTab === "universe" ? <StudioStoryworldUniverse project={project} scopeKey={storageKey} workId={workId} onProjectChange={(next) => { setProject(authoredStoryworldProject(next)); setStatusText("조직 세계관 캐릭터를 로컬 설정으로 복사했어요."); }} /> : null}
-          {activeTab === "issues" ? (
-            <IssuesTab
-              continuityIssues={continuityIssues}
-              dispositions={issueDispositions}
-              onClearDisposition={clearDisposition}
-              onFixContinuity={(issue) => openInSettings(issue.target.kind, issue.target.id)}
-              onSetDisposition={setDisposition}
-              result={result}
-            />
-          ) : null}
-          {activeTab === "multiverse" ? <MultiverseTab project={project} result={result} /> : null}
-          {activeTab === "knowledge" ? <KnowledgeTab project={project} result={result} /> : null}
-          {activeTab === "contracts" ? <ContractsTab result={result} /> : null}
-          {activeTab === "ip-expansion" ? (
-            <StudioIpExpansionPanel
-              initialProfile={{
-                workTitle: project.title,
-                genre: "스토리월드 연동 웹툰",
-                publishedEpisodes: Math.max(1, project.scenes.length),
-                cumulativeViews: 1_200_000,
-                hasCharacterSheets: project.characters.length > 0,
-                hasStoryBible: project.facts.length > 0,
-                hasCleanRightsBom: true,
-                has3dWorldAssets: true,
-                hasVoiceCastPlan: false,
-              }}
-              onExportPitchBible={(markdown) => {
-                downloadJson(`${project.id}.ip-pitch-bible.json`, { title: project.title, markdown });
-                setStatusText("IP 확장 피치 바이블을 내보냈어요.");
-              }}
-            />
-          ) : null}
-          {activeTab === "capabilities" ? <CapabilitiesTab /> : null}
-          {activeTab === "json" ? <JsonTab onApply={(next) => { setProject(authoredStoryworldProject(next)); setStatusText(frozenStatus2Text("studio.frozenStatus2.world.appliedSettings", "설정 변경을 적용해 다시 점검했어요. 대시보드에서 결과를 확인하세요.")); }} project={project} /> : null}
+            ) : null}
+            {activeTab === "settings" ? (
+              <StudioStoryworldSettings
+                focusRequest={settingsFocus}
+                onChange={(next) => { setProject(authoredStoryworldProject(next)); setStatusText(frozenStatus2Text("studio.frozenStatus2.world.settingsSaved", "설정을 저장했어요.")); }}
+                project={project}
+              />
+            ) : null}
+            {activeTab === "universe" ? <StudioStoryworldUniverse project={project} scopeKey={storageKey} workId={workId} onProjectChange={(next) => { setProject(authoredStoryworldProject(next)); setStatusText("조직 세계관 캐릭터를 로컬 설정으로 복사했어요."); }} /> : null}
+            {activeTab === "issues" ? (
+              <IssuesTab
+                continuityIssues={continuityIssues}
+                dispositions={issueDispositions}
+                onClearDisposition={clearDisposition}
+                onFixContinuity={(issue) => openInSettings(issue.target.kind, issue.target.id)}
+                onSetDisposition={setDisposition}
+                result={result}
+              />
+            ) : null}
+            {activeTab === "multiverse" ? <MultiverseTab project={project} result={result} /> : null}
+            {activeTab === "knowledge" ? <KnowledgeTab project={project} result={result} /> : null}
+            {activeTab === "contracts" ? <ContractsTab result={result} /> : null}
+            {activeTab === "ip-expansion" ? (
+              <StudioIpExpansionPanel
+                initialProfile={{
+                  workTitle: project.title,
+                  genre: "스토리월드 연동 웹툰",
+                  publishedEpisodes: Math.max(1, project.scenes.length),
+                  cumulativeViews: 1_200_000,
+                  hasCharacterSheets: project.characters.length > 0,
+                  hasStoryBible: project.facts.length > 0,
+                  hasCleanRightsBom: true,
+                  has3dWorldAssets: true,
+                  hasVoiceCastPlan: false,
+                }}
+                onExportPitchBible={(markdown) => {
+                  downloadJson(`${project.id}.ip-pitch-bible.json`, { title: project.title, markdown });
+                  setStatusText("IP 확장 피치 바이블을 내보냈어요.");
+                }}
+              />
+            ) : null}
+            {activeTab === "capabilities" ? <CapabilitiesTab /> : null}
+            {activeTab === "json" ? <JsonTab onApply={(next) => { setProject(authoredStoryworldProject(next)); setStatusText(frozenStatus2Text("studio.frozenStatus2.world.appliedSettings", "설정 변경을 적용해 다시 점검했어요. 대시보드에서 결과를 확인하세요.")); }} project={project} /> : null}
+          </div>
         </div>
       </div>
       <div aria-live="polite" className="storyworld-statusbar">
         <CircleDot aria-hidden size={13} />
         <span>{statusText}</span>
-        <span>설정 형식 v{STUDIO_STORYWORLD_SCHEMA_VERSION}</span>
+
       </div>
     </div>
   );

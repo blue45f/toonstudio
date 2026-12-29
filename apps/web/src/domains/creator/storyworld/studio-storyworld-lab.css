@@ -77,9 +77,9 @@
 .storyworld-topbar {
   position: sticky;
   z-index: 40;
-  top: 0;
+  top: var(--site-header-height, 60px);
   display: flex;
-  min-height: 66px;
+  min-height: 64px;
   align-items: center;
   justify-content: space-between;
   gap: 18px;
@@ -92,7 +92,6 @@
 .storyworld-topbar__brand,
 .storyworld-topbar__actions,
 .storyworld-page-heading,
-.storyworld-run-badge,
 .storyworld-panel__heading,
 .storyworld-axis-card__topline,
 .storyworld-proposal__topline,
@@ -108,28 +107,13 @@
   gap: 11px;
 }
 
-.storyworld-topbar__brand > div:last-child {
-  display: grid;
-  min-width: 0;
-  line-height: 1.2;
-}
-
-.storyworld-topbar__brand span {
-  color: var(--storyworld-text-muted);
-  font-size: 0.75rem;
-  font-weight: 750;
-  letter-spacing: 0.08em;
-}
-
 .storyworld-topbar__brand strong {
   overflow: hidden;
-  margin-top: 3px;
-  font-size: 0.98rem;
+  font-size: 1.1rem;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.storyworld-brand-mark,
 .storyworld-icon-button {
   display: inline-flex;
   width: 44px;
@@ -138,13 +122,6 @@
   align-items: center;
   justify-content: center;
   border-radius: 11px;
-}
-
-.storyworld-brand-mark {
-  border: 1px solid color-mix(in oklch, var(--storyworld-accent) 30%, transparent);
-  background: color-mix(in oklch, var(--storyworld-accent) 14%, var(--storyworld-panel));
-  color: var(--storyworld-accent-strong);
-  box-shadow: inset 0 1px 0 color-mix(in oklch, var(--storyworld-text) 12%, transparent);
 }
 
 .storyworld-icon-button {
@@ -248,10 +225,11 @@
 
 .storyworld-sidebar {
   position: sticky;
-  top: 66px;
+  top: calc(var(--site-header-height, 60px) + 66px);
   display: flex;
   width: 236px;
-  height: calc(100dvh - 98px);
+  height: calc(100dvh - var(--site-header-height, 60px) - 98px);
+  overflow-y: auto;
   flex-direction: column;
   border-right: 1px solid color-mix(in oklch, var(--storyworld-text) 7%, transparent);
   background: color-mix(in oklch, var(--storyworld-panel) 82%, transparent);
@@ -310,7 +288,8 @@
   border-color: color-mix(in oklch, var(--storyworld-accent) 32%, transparent);
   background: color-mix(in oklch, var(--storyworld-accent) 12%, transparent);
   box-shadow: inset 2px 0 0 var(--storyworld-accent);
-  color: var(--storyworld-accent-strong);
+  color: var(--storyworld-text);
+  font-weight: 750;
 }
 
 .storyworld-sidebar nav button em {
@@ -368,14 +347,13 @@
 }
 
 .storyworld-page-heading {
-  min-height: 48px;
-  justify-content: space-between;
-  gap: 18px;
-  margin-bottom: 20px;
+  margin-bottom: 14px;
+  overflow-wrap: anywhere;
 }
 
 .storyworld-page-heading h1 {
   margin: 3px 0 0;
+  scroll-margin-block-start: 5rem;
   font-size: clamp(1.45rem, 2.3vw, 2rem);
   letter-spacing: -0.025em;
   line-height: 1.15;
@@ -386,34 +364,6 @@
   font-size: 0.75rem;
   font-weight: 800;
   letter-spacing: 0.08em;
-}
-
-.storyworld-run-badge {
-  max-width: 280px;
-  gap: 8px;
-  border: 1px solid var(--storyworld-border);
-  border-radius: 999px;
-  background: color-mix(in oklch, var(--storyworld-text) 3%, transparent);
-  padding: 7px 11px;
-  color: var(--storyworld-text-muted);
-  font-size: 0.75rem;
-}
-
-.storyworld-run-badge svg {
-  flex: 0 0 auto;
-  color: var(--storyworld-violet);
-}
-
-.storyworld-run-badge span {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.storyworld-run-badge strong {
-  color: var(--storyworld-text);
-  font-family: "SFMono-Regular", Consolas, monospace;
-  font-weight: 650;
 }
 
 .storyworld-tab-stack {
@@ -1438,23 +1388,25 @@
 @media (max-width: 900px) {
   .storyworld-topbar {
     position: relative;
-    align-items: flex-start;
-    flex-direction: column;
+    top: auto;
+    flex-wrap: wrap;
+    gap: 4px;
+    padding: 6px 10px;
+    min-height: 56px;
   }
+  .storyworld-topbar__brand { gap: 6px; }
+  .storyworld-topbar__brand strong { font-size: 1rem; }
+  .storyworld-save-state { padding-inline: 5px; }
 
-  .storyworld-topbar__actions {
-    width: 100%;
-    justify-content: flex-start;
-  }
+  .storyworld-topbar__actions { gap: 4px; margin-inline-start: auto; }
+  .storyworld-topbar__actions .more-menu__trigger { padding-inline: 8px; }
 
   .storyworld-body {
     grid-template-columns: minmax(0, 1fr);
   }
 
   .storyworld-sidebar {
-    position: sticky;
-    z-index: 30;
-    top: 0;
+    position: static;
     width: 100%;
     min-width: 0;
     max-width: 100%;
@@ -1471,22 +1423,24 @@
   }
 
   .storyworld-sidebar nav {
-    display: flex;
-    width: max-content;
-    min-width: 100%;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 
   .storyworld-sidebar nav button {
-    min-width: max-content;
-    grid-template-columns: 19px auto auto;
-    padding: 6px 10px;
+    min-width: 0;
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: center;
+    gap: 4px;
+    font-size: 0.875rem;
+    padding: 7px 2px;
   }
 
   .storyworld-main {
     min-width: 0;
     max-width: 100%;
-    padding-top: 20px;
+    padding-top: 12px;
   }
+  .storyworld-sidebar .storyworld-advanced-drawer { padding: 0; margin: 0; border: 0; }
 
   .storyworld-score-hero {
     grid-template-columns: 140px minmax(0, 1fr);
@@ -1516,22 +1470,21 @@
 }
 
 @media (max-width: 640px) {
-  .storyworld-topbar__actions .storyworld-save-state {
-    width: 100%;
+  .storyworld-main { padding-inline: 12px; }
+  .storyworld-main .storyworld-subtabs {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
+    margin-bottom: 12px;
   }
-
-  .storyworld-topbar__actions .storyworld-button {
-    flex: 1 1 auto;
+  .storyworld-main .storyworld-subtab {
+    min-width: 0;
+    flex-wrap: wrap;
+    justify-content: center;
+    padding-inline: 2px;
+    gap: 4px;
   }
-
-  .storyworld-page-heading {
-    align-items: flex-start;
-    flex-direction: column;
-  }
-
-  .storyworld-run-badge {
-    max-width: 100%;
-  }
+  .storyworld-subtab svg { display: none; }
 
   .storyworld-score-hero {
     grid-template-columns: 1fr;
@@ -1782,6 +1735,7 @@
 
 .storyworld-board-card__topline {
   display: flex;
+  flex-wrap: wrap;
   min-width: 0;
   align-items: center;
   gap: 8px;
@@ -1792,11 +1746,7 @@
   color: var(--storyworld-accent);
 }
 
-.storyworld-board-card__topline strong {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
+.storyworld-board-card__topline strong { overflow-wrap: anywhere; }
 
 .storyworld-board-card__topline code {
   margin-left: auto;
@@ -1902,6 +1852,7 @@
 
 /* ── 설정 관리 탭 ─────────────────────────────── */
 .storyworld-board-card__edit {
+  margin-inline-start: auto;
   flex: 0 0 auto;
   display: inline-flex;
   align-items: center;
@@ -1968,9 +1919,28 @@
   flex: 1 1 220px;
 }
 
-.storyworld-settings-create input {
-  width: 100%;
+.storyworld-settings-create input,
+.storyworld-settings-field :is(input, textarea, select),
+.storyworld-universe-create input,
+.storyworld-universe-add input,
+.storyworld-disposition input {
+  min-inline-size: 0;
+  inline-size: 100%;
+  min-block-size: 44px;
+  padding: 9px 11px;
+  border: 1px solid var(--storyworld-border-strong);
+  border-radius: var(--storyworld-radius-small);
+  color: var(--storyworld-text);
+  background: var(--storyworld-bg);
+  font-size: 1rem;
 }
+.storyworld-settings-field textarea { min-block-size: 6rem; }
+.storyworld-shell input:focus-visible { outline: 2px solid var(--storyworld-accent); outline-offset: 2px; }
+.storyworld-shell :is(.storyworld-settings-checks label, .storyworld-settings-inline-check) {
+  min-block-size: 44px;
+  padding: 6px 0;
+}
+.storyworld-shell input[type="checkbox"] { inline-size: 18px; block-size: 18px; flex: none; accent-color: var(--storyworld-accent); }
 
 .storyworld-settings-layout {
   display: grid;
@@ -1981,12 +1951,17 @@
 
 .storyworld-settings-list {
   display: flex;
+  max-height: max(12rem, calc(100dvh - 16rem));
+  overflow-y: auto;
+  padding: 4px;
+  min-inline-size: 0;
   flex-direction: column;
   gap: 6px;
 }
 
 .storyworld-settings-list > button {
   display: flex;
+  flex-shrink: 0;
   align-items: center;
   justify-content: space-between;
   min-height: 44px;
@@ -2005,16 +1980,9 @@
   background: var(--storyworld-panel-strong);
 }
 
-.storyworld-settings-list > button span {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
+.storyworld-settings-list > button span { overflow-wrap: anywhere; }
 
-.storyworld-settings-list > button code {
-  color: var(--storyworld-text-muted);
-  font-size: 0.75rem;
-}
+.storyworld-settings-list > button code { max-inline-size: 45%; overflow-wrap: anywhere; color: var(--storyworld-text-muted); font-size: 0.75rem; }
 
 .storyworld-settings-form {
   display: flex;
@@ -2046,12 +2014,6 @@
   color: var(--storyworld-text-muted);
 }
 
-.storyworld-settings-field input,
-.storyworld-settings-field select,
-.storyworld-settings-field textarea {
-  width: 100%;
-}
-
 .storyworld-settings-row {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
@@ -2059,6 +2021,7 @@
 }
 
 .storyworld-settings-fieldset {
+  min-inline-size: 0;
   border: 1px solid var(--storyworld-border);
   border-radius: var(--storyworld-radius-small);
   padding: 10px 12px 12px;
@@ -2100,6 +2063,8 @@
 }
 
 .storyworld-settings-checks code {
+  max-width: 45%;
+  overflow-wrap: anywhere;
   margin-left: auto;
   color: var(--storyworld-text-muted);
   font-size: 0.75rem;
@@ -2127,9 +2092,9 @@
 }
 
 @media (max-width: 760px) {
-  .storyworld-settings-layout {
-    grid-template-columns: minmax(0, 1fr);
-  }
+  .storyworld-settings-layout { grid-template-columns: minmax(0, 1fr); }
+  .storyworld-settings-list { max-block-size: 12rem; }
+  .storyworld-settings-create .storyworld-button { flex: 1 1 auto; }
 }
 
 /* ── 공유 세계관 탭 ─────────────────────────────── */
@@ -2351,7 +2316,8 @@
   border-color: color-mix(in oklch, var(--storyworld-accent) 45%, transparent);
   background: color-mix(in oklch, var(--storyworld-accent) 12%, transparent);
   box-shadow: inset 2px 0 0 var(--storyworld-accent);
-  color: var(--storyworld-accent-strong);
+  color: var(--storyworld-text);
+  font-weight: 750;
 }
 
 .storyworld-subtab em {
@@ -2384,6 +2350,8 @@
   font-weight: 600;
   cursor: pointer;
 }
+
+.storyworld-advanced-drawer[open] .storyworld-advanced-drawer__summary svg { transform: rotate(180deg); }
 
 .storyworld-advanced-drawer__summary:hover {
   background: color-mix(in oklch, var(--storyworld-text) 5%, transparent);

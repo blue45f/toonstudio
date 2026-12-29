@@ -195,6 +195,7 @@ describe("StudioStoryPreRenderContiGate", () => {
     );
 
     const gate = await screen.findByTestId("storyworld-prerender-conti-gate", undefined, { timeout: 15_000 });
+    fireEvent.click(screen.getByText("콘티 점검 기준"));
     fireEvent.click(screen.getByTestId("storyworld-rea-lens-dialogue-45char-pacing"));
     fireEvent.click(screen.getByTestId("storyworld-rea-scope-foreshadow-payoff-ledger"));
 

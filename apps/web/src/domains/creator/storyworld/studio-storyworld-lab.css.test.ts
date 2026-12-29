@@ -18,6 +18,7 @@ const COMPONENT_FILES = [
   "StudioStoryworldBoard.tsx",
   "StudioStoryworldIssues.tsx",
   "StudioStoryworldLabPage.tsx",
+  "StoryworldNavigation.tsx",
   "StudioStoryworldLabShared.tsx",
   "StudioStoryworldSettings.tsx",
   "StudioStoryworldUniverse.tsx",
