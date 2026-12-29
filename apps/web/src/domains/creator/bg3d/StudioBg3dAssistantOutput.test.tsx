@@ -144,6 +144,35 @@ describe("현재 구도의 작화 카드", () => {
 });
 
 describe("장면 도우미의 작화 적용", () => {
+  it.each(["insert", "update"] as const)("%s에서 선화 카드를 고르면 기본 억제 강도가 생략돼도 선택 표시를 유지한다", operation => {
+    const host = createHost({ operation, primitives: [{ id: "room" }], insertWithOutputLine: vi.fn() });
+    render(<StudioBg3dSceneAssistantWorkspace h={host} onOpenProfessional={vi.fn()} />);
+    fireEvent.click(screen.getByRole("button", { name: "4. 작화 적용" }));
+    fireEvent.click(screen.getByRole("button", { name: /선화 가이드/u }));
+    expect(host.ltLineSettings?.interiorSuppressionEnabled).toBe(true);
+    expect(host.ltLineSettings?.interiorSuppressionStrength).toBeUndefined();
+    expect(screen.getByRole("button", { name: /선화 가이드/u, pressed: true })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: operation === "insert" ? "현재 컷에 적용" : "현재 컷에 다시 적용" }));
+    expect(host.handleInsert).toHaveBeenCalledOnce();
+    expect(host.insertWithOutputLine).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    { name: "옅은 컬러", patch: { tone: { opacity: 0.25 } } },
+    { name: "재질선만 쓰는 선화", patch: { tone: { mode: "none" } } },
+    { name: "굵은 재질선", patch: { line: { widthPx: 3 } } },
+  ] as const)("새 컷에서 직접 설정한 $name 대신 다른 작화를 적용하지 않는다", ({ patch }) => {
+    const host = createHost({ primitives: [{ id: "room" }], insertWithOutputLine: vi.fn() });
+    host.updateLtStyle(patch);
+    render(<StudioBg3dSceneAssistantWorkspace h={host} onOpenProfessional={vi.fn()} />);
+    fireEvent.click(screen.getByRole("button", { name: "4. 작화 적용" }));
+    expect(screen.getByText("사용자 설정 유지")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "현재 컷에 적용" }));
+    expect(host.handleInsert).toHaveBeenCalledOnce();
+    expect(host.insertWithOutputLine).not.toHaveBeenCalled();
+    expect(host.updateLtStyle).toHaveBeenCalledOnce();
+  });
+
   it.each([
     ["선화 가이드", true, "none", "color", 0],
     ["톤 배경", true, "cel", "grayscale", 0.92],

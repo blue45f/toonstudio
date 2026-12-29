@@ -149,6 +149,22 @@ describe("적용 단계의 현재 장면 파일", () => {
     expect(JSON.stringify(live)).toBe(before);
   });
 
+  it.each(["lt-composite", "psd"] as const)("새 컷의 %s에도 직접 조정한 톤과 재질선을 그대로 담는다", async format => {
+    const { context } = fixture(), source = context.sceneBaseDocument;
+    const live = normalizeStudioBg3dSceneDocument({ ...source, output: {
+      ...source.output, tone: { ...source.output.tone, opacity: 0.25 },
+    } });
+    const before = structuredClone(live.output);
+    const save = createStageShotFileExport({ ...context, readCurrentCanonicalSceneForShot: () => live },
+      options => async () => {
+        const projected = applyStudioBg3dShot(options.readCurrentCanonicalSceneForShot(), "stage-current");
+        expect(projected?.output).toEqual(before);
+        options.setShotBatchRecoverySummary({ completedShots: 1, totalShots: 1, mode: "memory", downloadRequested: true, sceneFile: receiptFor(format) });
+      }, "insert", () => false);
+    await expect(save(format, new AbortController().signal)).resolves.toEqual(receiptFor(format));
+    expect(live.output).toEqual(before);
+  });
+
   it("저장한 컷이 없어도 원고 갱신의 작화 설정을 따르고 다운로드 전의 복구 알림은 성공으로 보지 않는다", async () => {
     const { context } = fixture();
     const live = normalizeStudioBg3dSceneDocument({ ...context.sceneBaseDocument, shots: [] });

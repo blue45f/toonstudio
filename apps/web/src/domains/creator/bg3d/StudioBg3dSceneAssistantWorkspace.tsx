@@ -50,7 +50,7 @@ import {
   resolveStudioBg3dAssistantInsertLineOverride,
   studioBg3dAssistantLineSettings,
   studioBg3dAssistantOutputSettings,
-  studioBg3dAssistantSceneStyle, studioBg3dMatchedOutputStyle,
+  studioBg3dMatchedOutputStyle,
   studioBg3dAssistantStepIndex,
   studioBg3dAssistantStepAction as stepActionLabel,
 } from "./studio-bg3d-scene-assistant";
@@ -282,7 +282,6 @@ export function StudioBg3dSceneAssistantWorkspace({
     = useStageAssistantSheet(h, step, narrow);
   const { readFraming, setCameraChoice, preset: cameraPreset } = useStageCameraChoice(h, framingSelection.scope);
   const currentFraming = readFraming();
-  const outputStyle = studioBg3dAssistantSceneStyle(h);
   const [proLabOpen, setProLabOpen] = useState(false);
   const [placementError, setPlacementError] = useState<string | null>(null);
   const placementRequest = useRef<{ reveal: boolean; cancel?: () => void } | null>(null);
@@ -452,7 +451,7 @@ export function StudioBg3dSceneAssistantWorkspace({
       if (narrow && sheetState === "peek") foldedInsert.current = { previous: h.error, reveal: false };
       if (destination.add) return destination.add();
       // 새 컷의 기본 외곽선만 정리한다. 다시 연 컷은 이미 고른 재질선·깊이선 설정을 그대로 사용한다.
-      const lineOverride = h.operation === "update" ? null : resolveStudioBg3dAssistantInsertLineOverride(outputStyle, h.ltLineSettings);
+      const lineOverride = resolveStudioBg3dAssistantInsertLineOverride(h);
       if (h.insertWithOutputLine && lineOverride) void h.insertWithOutputLine(lineOverride);
       else void h.handleInsert();
       return;
@@ -604,7 +603,7 @@ export function StudioBg3dSceneAssistantWorkspace({
   } else {
     stepContent = (
       <StudioBg3dAssistantFinishStep key={scope} preview={h.outputPreview}
-        outputStyle={studioBg3dMatchedOutputStyle(h, outputStyle)}
+        outputStyle={studioBg3dMatchedOutputStyle(h)}
         busy={busy}
         hasScene={hasScene}
         onOutputStyle={selectOutputStyle}
