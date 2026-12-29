@@ -20,6 +20,8 @@ export default defineConfig({
       name: "chromium-native-camera", grep: /@native-camera/,
       use: {
         browserName: "chromium",
+        // headless_shell은 getUserMedia를 NotSupportedError로 거부하므로 전체 Chromium을 사용한다.
+        channel: "chromium",
         launchOptions: { args: ["--use-fake-device-for-media-stream"] },
       },
     },
