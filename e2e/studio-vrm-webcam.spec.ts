@@ -143,7 +143,12 @@ test("숨긴 사이 권한을 철회하면 복귀 시 멈추고 다시 허용해
 
 // Native browser permissions and MediaStream; only the landmark detector is substituted.
 // The dedicated project provides Chromium's built-in fake device, not a physical camera.
-test("브라우저 실제 카메라 권한과 영상 트랙을 모델 교체와 재시작까지 확인한다", { tag: "@native-camera" }, async ({ page, context, browser }) => {
+test("브라우저 실제 카메라 권한과 영상 트랙을 모델 교체와 재시작까지 확인한다", { tag: "@native-camera" }, async ({ page, context, browser }, info) => {
+  test.skip(
+    info.project.name !== "chromium-native-camera"
+      || !info.project.use.launchOptions?.args?.includes("--use-fake-device-for-media-stream"),
+    "내장 가상 카메라를 사용하는 전용 프로젝트에서만 실행합니다.",
+  );
   const errors: string[] = [];
   page.on("pageerror", error => errors.push(error.message));
   await stubLandmarkDetector(page);
@@ -218,6 +223,11 @@ test("브라우저 실제 카메라 권한과 영상 트랙을 모델 교체와 
 });
 
 test("연속 사용 중 각 구간에 새 포즈가 들어오고 스트림은 하나만 남는다", { tag: "@soak" }, async ({ page }, info) => {
+  test.skip(
+    info.project.name === "chromium-mediapipe"
+      && !info.project.use.launchOptions?.args?.includes("--use-fake-device-for-media-stream"),
+    "실제 검출기 연속 검사는 가상 장치에서만 실행합니다.",
+  );
   const seconds = Number(process.env.STUDIO_WEBCAM_SECONDS ?? 60);
   if (!Number.isSafeInteger(seconds) || seconds < 60) throw new Error("60초 이상으로 설정하세요.");
   test.setTimeout(seconds * 1000 + 90_000);
