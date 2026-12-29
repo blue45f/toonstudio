@@ -22,6 +22,7 @@
     "../../e2e/studio-stage-hand-props.spec.ts",
     "../../e2e/studio-stage-lighting.spec.ts",
     "../../e2e/studio-stage-pair-gaze.spec.ts",
+    "../../e2e/studio-stage-room-layout.spec.ts",
     "../../e2e/studio-stage-seating.spec.ts",
     "../../e2e/studio-stage-workshop.spec.ts",
     "../../e2e/studio-webtoon-scene.spec.ts"
