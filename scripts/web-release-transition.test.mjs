@@ -792,3 +792,116 @@ test("신규 해시 청크의 일시적 no-store 404만 전파 재시도로 수�
     }
   } finally { await fixture.close(); }
 });
+
+test("build-meta.json 재시도는 매회 새 probe nonce를 사용하고 일시 no-store 404 및 지연된 사이드카 예산을 분리한다", async () => {
+  const fixture = await createDeployment();
+  try {
+    const options = await capturedTransition(fixture);
+    const sleepCalls = [];
+    const seenNonces = [];
+    let metaReads = 0;
+    let swReads = 0;
+    fixture.state.fault = ({ url, response }) => {
+      if (url.pathname === "/.vite/build-meta.json" && url.search) {
+        const probe = url.searchParams.get("__toonstudio_release_probe");
+        seenNonces.push(probe);
+        metaReads += 1;
+        // 1회차: 일시적 no-store 404, 2~5회차(4회 > DEFAULT_BUILD_META_RETRY_DELAYS_MS.length): 이전 SHA 잔류
+        if (metaReads === 1) {
+          response.writeHead(404, { "content-type": "text/plain; charset=utf-8", "cache-control": "no-store" });
+          response.end("not yet propagated");
+          return true;
+        }
+        if (metaReads <= 5) {
+          response.writeHead(200, { "content-type": "application/json", "cache-control": "no-cache", "cf-cache-status": "MISS" });
+          response.end(fixture.versions.a.get("/.vite/build-meta.json"));
+          return true;
+        }
+        return false;
+      }
+      if (url.pathname === "/sw.js" && url.search) {
+        swReads += 1;
+        // build-meta.json이 5회 재시도(>= 기본 4회)를 소비한 뒤에도 sw.js가 독립 11초 재시도 예산을 갖는다.
+        if (swReads <= 2) {
+          response.writeHead(200, { "content-type": "application/javascript; charset=utf-8", "cache-control": "no-cache", "cf-cache-status": "MISS" });
+          response.end(fixture.versions.a.get("/sw.js"));
+          return true;
+        }
+      }
+      return false;
+    };
+
+    const converged = await verifyWebReleaseTransition({
+      ...options,
+      preview: false,
+      sleepImpl: async (ms) => { sleepCalls.push(ms); },
+    });
+    assert.equal(converged.ok, true, converged.error ?? "");
+    assert.equal(new Set(seenNonces.slice(0, 6)).size, 6, "build-meta 재시도마다 서로 다른 probe nonce가 사용되어야 한다");
+    assert.deepEqual(sleepCalls, [
+      ...DEFAULT_STALE_BUILD_META_RETRY_DELAYS_MS.slice(0, 5),
+      ...DEFAULT_BUILD_META_RETRY_DELAYS_MS.slice(0, 2),
+    ]);
+    assert.ok(converged.checks.some((c) => c.path === "/.vite/build-meta.json" && c.mode === "revalidated" && c.ok === true && c.propagationRetries === 5));
+    assert.ok(converged.checks.some((c) => c.path === "/sw.js" && c.mode === "revalidated" && c.ok === true && c.propagationRetries === 2));
+
+    // 재시도 소진 오류에는 재시도 횟수와 누적 대기 시간이 포함되고, 캐시 가능/HTML/preview 404는 즉시 실패한다.
+    sleepCalls.length = 0;
+    fixture.state.fault = ({ url, response }) => {
+      if (url.pathname !== "/.vite/build-meta.json" || !url.search) return false;
+      response.writeHead(200, { "content-type": "application/json", "cache-control": "no-cache", "cf-cache-status": "MISS" });
+      response.end(fixture.versions.a.get("/.vite/build-meta.json"));
+      return true;
+    };
+    const exhausted = await verifyWebReleaseTransition({
+      ...options,
+      preview: false,
+      buildMetaRetryDelaysMs: [5, 7],
+      sleepImpl: async (ms) => { sleepCalls.push(ms); },
+    });
+    assert.equal(exhausted.ok, false);
+    assert.match(exhausted.error ?? "", /2회, 12ms 대기/u);
+
+    const immediateMeta404Faults = [
+      {
+        preview: false,
+        fault: ({ url, response }) => {
+          if (url.pathname !== "/.vite/build-meta.json" || !url.search) return false;
+          response.writeHead(404, { "content-type": "text/plain; charset=utf-8", "cache-control": "public, max-age=60" });
+          response.end("cacheable 404");
+          return true;
+        },
+      },
+      {
+        preview: false,
+        fault: ({ url, response }) => {
+          if (url.pathname !== "/.vite/build-meta.json" || !url.search) return false;
+          response.writeHead(404, { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" });
+          response.end("<!doctype html><html>404</html>");
+          return true;
+        },
+      },
+      {
+        preview: true,
+        fault: ({ url, response }) => {
+          if (url.pathname !== "/.vite/build-meta.json" || !url.search) return false;
+          response.writeHead(404, { "content-type": "text/plain; charset=utf-8", "cache-control": "no-store" });
+          response.end("preview 404");
+          return true;
+        },
+      },
+    ];
+    for (const item of immediateMeta404Faults) {
+      sleepCalls.length = 0;
+      fixture.state.fault = item.fault;
+      const failed = await verifyWebReleaseTransition({
+        ...options,
+        preview: item.preview,
+        buildMetaRetryDelaysMs: [10, 20],
+        sleepImpl: async (ms) => { sleepCalls.push(ms); },
+      });
+      assert.equal(failed.ok, false);
+      assert.deepEqual(sleepCalls, []);
+    }
+  } finally { await fixture.close(); }
+});
