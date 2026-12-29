@@ -192,3 +192,55 @@ test("비로그인 관리자 진입은 접근 안내이고 내부 기능 성공�
   await expect(page.locator('[data-admin-access-state="guest"]')).toBeVisible();
   await expect(page.locator('[data-admin-shell="true"]')).toHaveCount(0);
 });
+
+test("관리자 목록을 읽지 못하면 빈 목록 안내를 숨기고, 다시 읽은 뒤에만 결과를 표시한다", async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  await page.addInitScript(() => {
+    localStorage.setItem("toonstudio-lang", JSON.stringify({ state: { lang: "ko" }, version: 0 }));
+  });
+  const user = { id: "admin-list-fixture", name: "검증용 관리자", email: "list@example.test", image: null, role: "admin" };
+  let loaded = false;
+  const queries: (string | null)[] = [];
+  await page.route(isApi, async (route) => {
+    const url = new URL(route.request().url());
+    const path = url.pathname;
+    if (path === "/api/auth/session") return route.fulfill({ json: { authenticated: true, user } });
+    if (path === "/api/admin/me") return route.fulfill({ json: user });
+    if (path === "/api/admin/creator-support/applications") {
+      queries.push(url.searchParams.get("status"));
+      if (loaded) return route.fulfill({ json: { items: [], payout: { ready: false, disabledReason: null } } });
+    }
+    if (loaded && path === "/api/admin/audit-logs") return route.fulfill({ json: { items: [] } });
+    return route.fulfill({ status: 503, json: { error: "목록 조회 실패" } });
+  });
+  for (const [path, empty] of [
+    ["/admin/engagement/announcements/", "등록된 공지사항이나 배너가 없어요."],
+    ["/admin/growth/promotions/", "발급된 프로모션 쿠폰이 없어요."],
+    ["/admin/security/access/", "현재 등록된 차단 IP가 없어요."],
+    ["/admin/security/audit/", "기록된 감사 로그가 없어요."],
+  ]) {
+    await page.goto(path);
+    await expect(page.getByRole("alert").filter({ hasText: "목록 조회 실패" }).first()).toBeVisible();
+    await expect(page.getByText(empty, { exact: true })).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "다시 시도", exact: true }).first()).toBeVisible();
+  }
+  loaded = true;
+  await page.getByRole("button", { name: "다시 시도", exact: true }).click();
+  await expect(page.getByText("기록된 감사 로그가 없어요.")).toBeVisible();
+  await expect(page.getByText("목록 조회 실패")).toHaveCount(0);
+
+  loaded = false;
+  await page.goto("/admin/monetization/creator-support/");
+  await expect(page.getByRole("alert").filter({ hasText: "목록 조회 실패" })).toBeVisible();
+  await expect(page.getByText("지급대행 비활성")).toHaveCount(0);
+  await expect(page.getByRole("status", { name: "불러오는 중" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "접수", exact: true })).toHaveAttribute("aria-pressed", "true");
+  loaded = true;
+  const reviewing = page.getByRole("button", { name: "심사 중", exact: true });
+  await reviewing.click();
+  await expect(reviewing).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByText("조건에 맞는 지원 신청이 없어요.")).toBeVisible();
+  expect(queries.at(-1)).toBe("reviewing");
+  await expect(page.getByText("지급대행 비활성")).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0);
+});

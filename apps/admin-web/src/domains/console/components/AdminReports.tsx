@@ -381,7 +381,7 @@ export function AdminReports({ userId }: AdminReportsProps) {
           </label>
         </div>
 
-        <div className="mt-3 flex gap-2 overflow-x-auto pb-1">
+        <div className="mt-3 flex flex-wrap gap-2 pb-1">
           {statusFilters.map((filter) => (
             <button
               key={filter.value}
@@ -389,16 +389,16 @@ export function AdminReports({ userId }: AdminReportsProps) {
               aria-pressed={statusFilter === filter.value}
               onClick={() => setStatusFilter(filter.value)}
               className={cn(
-                "inline-flex min-h-11 shrink-0 items-center gap-2 rounded-xl border px-3 text-xs font-semibold transition-colors",
+                "inline-flex min-h-11 min-w-11 items-center gap-2 rounded-xl border px-3 text-xs font-semibold transition-colors",
                 statusFilter === filter.value
                   ? "border-accent/50 bg-accent/10 text-accent"
                   : "border-line bg-panel/40 text-fg-3 hover:text-fg",
               )}
             >
               {filter.label}
-              <span className="numeral rounded-full bg-scrim/20 px-1.5 py-0.5 text-xs">
-                {filter.count}
-              </span>
+              {!loading && !error ? (
+                <span className="numeral rounded-full bg-scrim/20 px-1.5 py-0.5 text-xs">{filter.count}</span>
+              ) : null}
             </button>
           ))}
         </div>
@@ -470,7 +470,7 @@ export function AdminReports({ userId }: AdminReportsProps) {
             className={adminButtonClass("ghost")}
             onClick={() => void loadData(true)}
           >
-            {t("common.retry.short")}
+            {t("admin.ui.retry")}
           </button>
         </div>
       ) : null}
@@ -481,7 +481,7 @@ export function AdminReports({ userId }: AdminReportsProps) {
             <div key={index} className="skeleton h-40 rounded-2xl" />
           ))}
         </div>
-      ) : visibleReports.length === 0 ? (
+      ) : error && visibleReports.length === 0 ? null : visibleReports.length === 0 ? (
         <AdminEmptyState
           icon={<Flag size={20} />}
           title={t("admin.reports.empty")}

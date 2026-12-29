@@ -6,6 +6,7 @@ import {
 import { useCallback, useEffect, useState } from "react";
 
 import { adminButtonClass, adminFetch, type AdminApiError } from "../../../platform/http/admin-console-client";
+import { ReadRequestScope } from "../../../platform/http/web-api";
 import { useT } from "../../../shared/lib/i18n";
 import { getCurrentUiLocale, useBilingual } from "../../../shared/lib/i18n-bilingual-copy";
 
@@ -69,7 +70,23 @@ const formatWon = (amount: number) => `₩${amount.toLocaleString(getCurrentUiLo
 export function AdminCreatorSupport({ uid }: { uid: string }) {
   const t = useT();
   const bt = useBilingual("AdminCreatorSupport");
+  const reviewLabels = {
+    all: bt("전체", "All"),
+    submitted: bt("접수", "Submitted"),
+    reviewing: bt("심사 중", "In review"),
+    approved: bt("승인", "Approved"),
+    on_hold: bt("보류", "On hold"),
+    rejected: bt("반려", "Rejected"),
+  } satisfies Record<ReviewStatus | "all", string>;
+  const payoutLabels = {
+    not_ready: bt("준비 중", "Not ready"),
+    contract_required: bt("계약 필요", "Contract required"),
+    kyc_required: bt("본인 확인 필요", "Identity check required"),
+    ready: bt("정산 가능", "Ready"),
+    blocked: bt("정산 중지", "Blocked"),
+  } satisfies Record<PayoutStatus, string>;
   const [filter, setFilter] = useState<ReviewStatus | "all">("submitted");
+  const [listRequests] = useState(() => new ReadRequestScope());
   const [data, setData] = useState<CreatorSupportAdminResponse | null>(null);
   const [error, setError] = useState("");
   const [busyId, setBusyId] = useState("");
@@ -80,13 +97,17 @@ export function AdminCreatorSupport({ uid }: { uid: string }) {
     reviewNote: string;
   }>>({});
   const load = useCallback(() => {
+    const request = listRequests.begin();
     setError("");
+    setData(null);
     const query = filter === "all" ? "" : `?status=${filter}`;
     adminFetch<CreatorSupportAdminResponse>(
       `/creator-support/applications${query}`,
       uid,
+      { signal: request.signal },
     )
       .then((next) => {
+        if (!request.isCurrent()) return;
         setData(next);
         setDrafts(Object.fromEntries(next.items.map((item) => [
           item.id,
@@ -98,12 +119,15 @@ export function AdminCreatorSupport({ uid }: { uid: string }) {
           },
         ])));
       })
-      .catch((requestError: AdminApiError) => setError(requestError.message));
-  }, [filter, uid]);
+      .catch((requestError: AdminApiError) => {
+        if (request.isCurrent()) setError(requestError.message);
+      });
+  }, [filter, uid, listRequests]);
 
   useEffect(() => {
     load();
-  }, [load]);
+    return () => listRequests.cancel();
+  }, [load, listRequests]);
 
   const patchDraft = (
     id: string,
@@ -149,35 +173,36 @@ export function AdminCreatorSupport({ uid }: { uid: string }) {
       <section className="rounded-2xl border border-line bg-card p-5">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
-            <p className="text-xs font-bold tracking-[0.14em] text-accent">
-              CREATOR SUPPORT REVIEW
-            </p>
-            <h2 className="mt-1 text-xl font-bold text-fg">{t("admin.creatorSupport.title")}</h2>
+            <h2 className="text-xl font-bold text-fg">{t("admin.creatorSupport.title")}</h2>
             <p className="mt-2 max-w-3xl text-sm leading-6 text-fg-3">
               {t("admin.creatorSupport.desc")}
             </p>
           </div>
-          <span className={`rounded-full border px-3 py-1 text-xs font-bold ${
-            data?.payout.ready
-              ? "border-accent/40 bg-accent-soft text-accent"
-              : "border-line bg-panel text-fg-3"
-          }`}>
-            {data?.payout.ready ? t("admin.creatorSupport.payoutReady") : t("admin.creatorSupport.payoutInactive")}
-          </span>
+          {data && (
+            <span className={`rounded-full border px-3 py-1 text-xs font-bold ${
+              data.payout.ready
+                ? "border-accent/40 bg-accent-soft text-accent"
+                : "border-line bg-panel text-fg-3"
+            }`}>
+              {data.payout.ready ? t("admin.creatorSupport.payoutReady") : t("admin.creatorSupport.payoutInactive")}
+            </span>
+          )}
         </div>
-        <div className="mt-5 flex flex-wrap gap-2">
+        <div className="mt-5 grid grid-cols-3 gap-2 sm:flex sm:flex-wrap">
           {STATUS_FILTERS.map((value) => (
             <button
               key={value}
               type="button"
+              disabled={Boolean(busyId)}
+              aria-pressed={filter === value}
               onClick={() => setFilter(value)}
-              className={`min-h-11 rounded-full border px-3 py-1 text-xs font-semibold ${
+              className={`min-h-11 min-w-11 rounded-lg border px-2.5 py-1 text-sm font-semibold [overflow-wrap:anywhere] [word-break:keep-all] ${
                 filter === value
                   ? "border-accent bg-accent-soft text-accent"
                   : "border-line bg-panel text-fg-3"
               }`}
             >
-              {value}
+              {reviewLabels[value]}
             </button>
           ))}
         </div>
@@ -196,7 +221,7 @@ export function AdminCreatorSupport({ uid }: { uid: string }) {
       </section>
 
       {!data ? (
-        <AdminSpinner />
+        error ? null : <AdminSpinner />
       ) : data.items.length === 0 ? (
         <AdminEmptyState title={t("admin.creatorSupport.empty")} />
       ) : (
@@ -278,7 +303,7 @@ export function AdminCreatorSupport({ uid }: { uid: string }) {
                         className="mt-1 min-h-11 w-full rounded-lg border border-line bg-card px-3 text-sm text-fg"
                       >
                         {STATUS_FILTERS.filter((value) => value !== "all").map((value) => (
-                          <option key={value} value={value}>{value}</option>
+                          <option key={value} value={value}>{reviewLabels[value]}</option>
                         ))}
                       </select>
                     </label>
@@ -292,7 +317,7 @@ export function AdminCreatorSupport({ uid }: { uid: string }) {
                         className="mt-1 min-h-11 w-full rounded-lg border border-line bg-card px-3 text-sm text-fg"
                       >
                         {PAYOUT_OPTIONS.map((value) => (
-                          <option key={value} value={value}>{value}</option>
+                          <option key={value} value={value}>{payoutLabels[value]}</option>
                         ))}
                       </select>
                     </label>

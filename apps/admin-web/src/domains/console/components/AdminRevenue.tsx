@@ -141,7 +141,7 @@ export function AdminRevenue({ uid }: { uid: string }) {
           title={t("admin.revenue.loadError")}
           body={error}
           onRetry={load}
-          retryLabel={t("common.retry.short")}
+          retryLabel={t("admin.ui.retry")}
         />
       </div>
     );

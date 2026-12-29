@@ -170,7 +170,7 @@ export function AdminSupportAiStatus() {
       {error && (
         <p role="alert" className="text-sm text-danger">
           {error}{" "}
-          <button type="button" onClick={() => void load()} className="font-semibold underline">
+          <button type="button" onClick={() => void load()} className="inline-flex min-h-11 min-w-11 items-center justify-center px-2 font-semibold underline underline-offset-4">
             {t("다시 시도", "Retry")}
           </button>
         </p>

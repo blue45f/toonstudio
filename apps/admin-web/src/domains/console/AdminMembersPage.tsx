@@ -223,7 +223,7 @@ function MemberBoard({ uid, selfId, canManageMembers }: {
         setError(
           requestError instanceof Error
             ? requestError.message
-            : t("admin.members.empty"),
+            : bi("회원 목록을 불러오지 못했어요.", "Could not load members."),
         );
       } finally {
         if (request.isCurrent()) {
@@ -703,7 +703,7 @@ function MemberBoard({ uid, selfId, canManageMembers }: {
             <div key={index} className="skeleton h-16 rounded-xl" />
           ))}
         </div>
-      ) : members.length === 0 ? (
+      ) : error && members.length === 0 ? null : members.length === 0 ? (
         <AdminEmptyState icon={<UsersRound size={20} />} title={t("admin.members.empty")} />
       ) : (
         <AdminMemberTable

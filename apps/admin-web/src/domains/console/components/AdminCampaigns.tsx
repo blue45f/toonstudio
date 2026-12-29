@@ -188,7 +188,7 @@ export function AdminCampaigns({ uid }: { uid: string }) {
         title={t("admin.campaigns.loadError")}
         body={error}
         onRetry={load}
-        retryLabel={t("common.retry.short")}
+        retryLabel={t("admin.ui.retry")}
       />
     );
   }

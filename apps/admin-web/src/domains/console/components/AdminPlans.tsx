@@ -144,7 +144,7 @@ export function AdminPlans({ uid }: { uid: string }) {
           title={t("admin.plans.loadError")}
           body={error}
           onRetry={load}
-          retryLabel={t("common.retry.short")}
+          retryLabel={t("admin.ui.retry")}
         />
       ) : !plans ? (
         <AdminSpinner />

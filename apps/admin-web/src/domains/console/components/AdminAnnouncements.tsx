@@ -354,7 +354,7 @@ export function AdminAnnouncements({ userId }: AdminAnnouncementsProps) {
         </div>
 
         <div
-          className="mt-5 flex gap-2 overflow-x-auto pb-1"
+          className="mt-5 flex flex-wrap gap-2 pb-1"
           aria-label={copy.announcements.filters}
         >
           {statusFilters.map((filter) => (
@@ -364,16 +364,16 @@ export function AdminAnnouncements({ userId }: AdminAnnouncementsProps) {
               aria-pressed={statusFilter === filter.value}
               onClick={() => setStatusFilter(filter.value)}
               className={cn(
-                "inline-flex min-h-10 shrink-0 items-center gap-2 rounded-xl border px-3 text-xs font-medium transition-colors",
+                "inline-flex min-h-11 min-w-11 items-center gap-2 rounded-xl border px-3 text-xs font-medium transition-colors",
                 statusFilter === filter.value
                   ? "border-accent/50 bg-accent/10 text-accent"
                   : "border-line bg-panel/50 text-fg-3 hover:text-fg",
               )}
             >
               {filter.label}
-              <span className="numeral rounded-full bg-scrim/20 px-1.5 py-0.5 text-xs">
-                {filter.count}
-              </span>
+              {!loading && !error ? (
+                <span className="numeral rounded-full bg-scrim/20 px-1.5 py-0.5 text-xs">{filter.count}</span>
+              ) : null}
             </button>
           ))}
         </div>
@@ -390,7 +390,7 @@ export function AdminAnnouncements({ userId }: AdminAnnouncementsProps) {
             className={adminButtonClass("ghost")}
             onClick={() => void loadData(true)}
           >
-            {t("common.retry.short")}
+            {t("admin.ui.retry")}
           </button>
         </div>
       ) : null}
@@ -418,7 +418,7 @@ export function AdminAnnouncements({ userId }: AdminAnnouncementsProps) {
             <div key={index} className="skeleton h-36 rounded-2xl" />
           ))}
         </div>
-      ) : filteredItems.length === 0 ? (
+      ) : error && filteredItems.length === 0 ? null : filteredItems.length === 0 ? (
         <AdminEmptyState
           icon={<Megaphone size={20} />}
           title={

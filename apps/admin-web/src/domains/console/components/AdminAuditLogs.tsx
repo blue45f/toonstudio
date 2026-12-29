@@ -2,6 +2,7 @@ import { History, Search, FileText } from "lucide-react";
 import { useState, useEffect, useCallback } from "react";
 
 import { adminButtonClass, adminFetch, formatDate } from "../../../platform/http/admin-console-client";
+import { ReadRequestScope } from "../../../platform/http/web-api";
 import { useT } from "../../../shared/lib/i18n";
 import { translateBilingualValueForActiveLocale } from "../../../shared/lib/i18n-bilingual-copy";
 
@@ -73,6 +74,7 @@ interface AdminAuditLogsProps {
 }
 
 export function AdminAuditLogs({ userId }: AdminAuditLogsProps) {
+  const [requests] = useState(() => new ReadRequestScope());
   const [logs, setLogs] = useState<AuditLogItem[]>([]);
   const [search, setSearch] = useState("");
   const [loading, setLoading] = useState(true);
@@ -83,24 +85,28 @@ export function AdminAuditLogs({ userId }: AdminAuditLogsProps) {
   const [selectedLog, setSelectedLog] = useState<AuditLogItem | null>(null);
 
   const loadData = useCallback(async () => {
+    const request = requests.begin();
     try {
       setLoading(true);
       setError(null);
       const params = new URLSearchParams();
       if (search.trim()) params.set("search", search.trim());
       const queryStr = params.toString() ? `?${params.toString()}` : "";
-      const res = await adminFetch<{ items: AuditLogItem[] }>(`/audit-logs${queryStr}`, userId);
+      const res = await adminFetch<{ items: AuditLogItem[] }>(`/audit-logs${queryStr}`, userId, { signal: request.signal });
+      if (!request.isCurrent()) return;
       setLogs(res.items ?? []);
     } catch (err) {
+      if (!request.isCurrent()) return;
       setError(err instanceof Error ? err.message : t("admin.auditLogs.loadError"));
     } finally {
-      setLoading(false);
+      if (request.isCurrent()) setLoading(false);
     }
-  }, [userId, search, t]);
+  }, [userId, search, t, requests]);
 
   useEffect(() => {
     void loadData();
-  }, [loadData]);
+    return () => requests.cancel();
+  }, [loadData, requests]);
 
   return (
     <div className="space-y-6">
@@ -142,14 +148,14 @@ export function AdminAuditLogs({ userId }: AdminAuditLogsProps) {
             className={adminButtonClass("ghost")}
             onClick={() => void loadData()}
           >
-            {t("common.retry.short")}
+            {t("admin.ui.retry")}
           </button>
         </div>
       )}
 
       {loading ? (
         <AdminSpinner />
-      ) : logs.length === 0 ? (
+      ) : error && logs.length === 0 ? null : logs.length === 0 ? (
         <AdminEmptyState
           icon={<History size={20} />}
           title={t("admin.auditLogs.empty")}

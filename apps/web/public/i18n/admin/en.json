@@ -668,6 +668,7 @@
   "admin.traffic.visitorsLegend": "Visitors",
   "admin.ui.close": "Close",
   "admin.ui.loading": "Loading",
+  "admin.ui.retry": "Retry",
   "admin.verifications.all": "All",
   "admin.verifications.approve": "Verify",
   "admin.verifications.desc": "Review the public information and contact details of businesses and organizations that want to send goods, video, brand, or licensing offers. Verification is a trust signal and does not guarantee individual contract terms or payment ability.",

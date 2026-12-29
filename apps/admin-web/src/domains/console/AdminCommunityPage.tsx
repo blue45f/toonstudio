@@ -208,7 +208,7 @@ function AssetModerationBoard() {
       {error && <p role="alert" className="mb-3 rounded-lg border border-bad/40 bg-bad/10 px-3 py-2 text-xs text-bad">{error}</p>}
       {loading ? (
         <div className="space-y-2.5">{Array.from({ length: 3 }).map((_, index) => <div key={index} className="skeleton h-40 rounded-xl" />)}</div>
-      ) : items.length === 0 ? (
+      ) : error && items.length === 0 ? null : items.length === 0 ? (
         <AdminEmptyState
           icon={<ShieldAlert size={20} />}
           title={t("admin.community.noAssetReports")}
@@ -542,7 +542,7 @@ function ModerationBoard({ uid }: { uid: string }) {
             <div key={index} className="skeleton h-24 rounded-xl" />
           ))}
         </div>
-      ) : posts.length === 0 ? (
+      ) : error && posts.length === 0 ? null : posts.length === 0 ? (
         <AdminEmptyState
           icon={<MessagesSquare size={20} />}
           title={t("admin.community.noPosts")}
