@@ -11,7 +11,8 @@
  */
 
 import { mixKm7SpectralSrgb8Into } from "../render/studio-webgpu-km7-spectral-core";
-import { createRetouchDabPath, RETOUCH_MOST_DABS, type RetouchDab } from "./retouch-dab-path";
+import { tryWasmSmudgeStrokeInPlace } from "../wasm64/runtime-bridge/studio-wasm64-drawing-tools-bridge";
+import { createRetouchDabPath, hasRetouchDabWeights, RETOUCH_MOST_DABS, type RetouchDab } from "./retouch-dab-path";
 import {
   EMPTY_RETOUCH_STROKE_SESSION,
   trackRetouchTouchedArea,
@@ -419,6 +420,26 @@ export function createSmudgeStrokeSession(
   };
 }
 
+// Rust WASM64 커널(`wasm_smudge_stroke_rgba`) 안전 가드:
+// - 2,000 dab 한도 및 Float32 좌표 안전 범위(|coord| <= 1e7)를 넘는 입력은 JS 세션으로 폴백한다.
+// - Rust 커널은 1/256 서브-LSB 잔차(rest)와 amount > 0.5의 stuck 끌기 항이 없으므로
+//   중간 강도(0.15..0.5) 구간에서만 고속 경로를 사용하고, 약한/강한 강도는 JS 세션으로 폴백한다.
+const RUST_SMUDGE_STEP_RATIO = 0.35;
+const RUST_SMUDGE_MOST_DABS = 2_000;
+const RUST_SMUDGE_MIN_STRENGTH = 0.15;
+const RUST_SMUDGE_MAX_STRENGTH = 0.5;
+const RUST_SMUDGE_MAX_COORD = 1e7;
+let smudgeWasmPointsScratch: Float32Array | null = null;
+
+function smudgeStrokeLength(points: readonly SmudgePixelPoint[]): number {
+  let total = 0;
+  for (let i = 1; i < points.length; i += 1) {
+    const prev = points[i - 1]!, curr = points[i]!;
+    total += Math.hypot(curr.x - prev.x, curr.y - prev.y);
+  }
+  return total;
+}
+
 /**
  * 획 하나를 처음부터 끝까지 문지른다. data(RGBA, w*h*4)를 제자리에서 바꾸고 같은 참조를 돌려준다.
  *
@@ -434,6 +455,48 @@ export function smudgeStroke(
   strength: number,
   options?: SmudgeStrokeOptions,
 ): Uint8ClampedArray {
+  if (points.length < 2 || !Number.isFinite(strength) || strength <= 0 || w <= 0 || h <= 0) return data;
+  const safeRadius = Number.isFinite(radiusPx) ? Math.max(1, radiusPx) : 1;
+  // WASM64 스머지 커널은 둥근 RGB · 균일 필압 · 중간 강도(0.15..0.5) · 2,000 dab 이내의 고속 경로다.
+  if (
+    !options?.tip
+    && options?.mixModel !== "pigment"
+    && !hasRetouchDabWeights(points)
+    && strength >= RUST_SMUDGE_MIN_STRENGTH
+    && strength <= RUST_SMUDGE_MAX_STRENGTH
+    && Number.isInteger(w)
+    && Number.isInteger(h)
+    && data.length >= w * h * 4
+    && points.every(
+      (pt) => Number.isFinite(pt.x) && Number.isFinite(pt.y)
+        && Math.abs(pt.x) <= RUST_SMUDGE_MAX_COORD && Math.abs(pt.y) <= RUST_SMUDGE_MAX_COORD,
+    )
+    && smudgeStrokeLength(points) < safeRadius * RUST_SMUDGE_STEP_RATIO * (RUST_SMUDGE_MOST_DABS - 2)
+  ) {
+    const coordCount = points.length * 2;
+    const ptsXy = coordCount <= 4096
+      ? (smudgeWasmPointsScratch && smudgeWasmPointsScratch.length >= coordCount
+        ? smudgeWasmPointsScratch
+        : (smudgeWasmPointsScratch = new Float32Array(Math.max(coordCount, 256)))).subarray(0, coordCount)
+      : new Float32Array(coordCount);
+    for (let i = 0; i < points.length; i += 1) {
+      ptsXy[i * 2] = points[i]!.x;
+      ptsXy[i * 2 + 1] = points[i]!.y;
+    }
+    const finger = resolveSmudgeFinger(options);
+    if (
+      tryWasmSmudgeStrokeInPlace(data.subarray(0, w * h * 4), w, h, ptsXy, {
+        radiusPx: safeRadius,
+        strength,
+        ...(options?.hardness !== undefined && Number.isFinite(options.hardness) ? { hardness: options.hardness } : {}),
+        ...(finger.amount > 0
+          ? { fingerRgba: [finger.r, finger.g, finger.b, finger.a] as const, fingerAmount: finger.amount, fingerDecay: finger.decay }
+          : {}),
+      })
+    ) {
+      return data;
+    }
+  }
   const session = createSmudgeStrokeSession(data, w, h, radiusPx, strength, options);
   session.extend(points);
   session.finish();

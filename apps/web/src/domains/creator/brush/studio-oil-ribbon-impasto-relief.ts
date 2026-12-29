@@ -24,9 +24,18 @@ import type {
 export const STUDIO_OIL_IMPASTO_RELIEF_OVERLAY_VERSION =
   "oil-impasto-relief-overlay-v1" as const;
 
-/** 반사광은 흰색으로 더하고 홈의 차광은 모든 색 채널을 똑같이 감쇠시킨다. */
-export const STUDIO_OIL_IMPASTO_RELIEF_HIGHLIGHT_COLOR = "#ffffff" as const;
-export const STUDIO_OIL_IMPASTO_RELIEF_SHADOW_COLOR = "#404040" as const;
+/** 반사광은 따뜻한 키라이트(#fff6e5)로, 홈의 차광은 차가운 한색(#34445c)으로 입체 음영을 낸다. */
+export const STUDIO_OIL_IMPASTO_RELIEF_HIGHLIGHT_COLOR = "#fff6e5" as const;
+export const STUDIO_OIL_IMPASTO_RELIEF_SHADOW_COLOR = "#34445c" as const;
+
+export const STUDIO_OIL_IMPASTO_RELIEF_HIGHLIGHT_TONES = Object.freeze([
+  "#ffe8cb", "#ffecd3", "#ffefdb", "#fff2e1",
+  "#fff5e6", "#fff7eb", "#fff9f0", "#fffbf5",
+] as const);
+export const STUDIO_OIL_IMPASTO_RELIEF_SHADOW_TONES = Object.freeze([
+  "#5a6e8a", "#526683", "#4b5e7b", "#435673",
+  "#3c4e6b", "#354663", "#2e3e5b", "#273752",
+] as const);
 
 const COORDINATE_LIMIT = 1_000_000;
 const GEOMETRY_QUANTIZATION = 10_000;
@@ -50,13 +59,17 @@ const IMPASTO_RELIEF_HIGHLIGHT_GAIN = 2.6;
 const IMPASTO_RELIEF_SHADOW_GAIN = 3.6;
 const IMPASTO_RELIEF_MAX_HIGHLIGHT_OPACITY = 0.44;
 const IMPASTO_RELIEF_MAX_SHADOW_OPACITY = 0.34;
-const IMPASTO_RELIEF_OPACITY_BUCKETS = 3;
-const IMPASTO_RELIEF_BUCKET_EDGE_LOW = 0.18;
-const IMPASTO_RELIEF_BUCKET_EDGE_HIGH = 0.45;
+export const STUDIO_OIL_IMPASTO_RELIEF_TONE_LEVELS = 8;
+const IMPASTO_RELIEF_OPACITY_BUCKETS = STUDIO_OIL_IMPASTO_RELIEF_TONE_LEVELS;
+const IMPASTO_RELIEF_BUCKET_EDGES = Object.freeze([
+  0, 0.08, 0.17, 0.28, 0.41, 0.56, 0.72, 0.87, Number.POSITIVE_INFINITY,
+] as const);
 const IMPASTO_RELIEF_MAX_OFFSET_RATIO = 0.94;
 const IMPASTO_RELIEF_DIRTY_CHUNK_STATIONS = 16;
 const IMPASTO_RELIEF_DIRTY_MAX_RECTS = 12;
-const IMPASTO_RELIEF_BUCKET_HYSTERESIS = 0.06;
+const IMPASTO_RELIEF_BUCKET_HYSTERESIS = 0.035;
+const IMPASTO_RELIEF_RIM_SPECULAR_BOOST = 0.055;
+const IMPASTO_RELIEF_RIM_SHADOW_BOOST = 0.03;
 
 function finite(value: unknown, fallback: number): number {
   return typeof value === "number" && Number.isFinite(value) ? value : fallback;
@@ -798,20 +811,19 @@ export interface PlannedImpastoReliefRun {
   readonly runIndex: number;
 }
 
-function bucketEdgeAbove(bucket: number): number {
-  return bucket === 0
-    ? IMPASTO_RELIEF_BUCKET_EDGE_LOW
-    : bucket === 1
-      ? IMPASTO_RELIEF_BUCKET_EDGE_HIGH
-      : Number.POSITIVE_INFINITY;
+function bucketForRatio(ratio: number): number {
+  for (let b = 0; b < IMPASTO_RELIEF_OPACITY_BUCKETS - 1; b += 1) {
+    if (ratio < IMPASTO_RELIEF_BUCKET_EDGES[b + 1]!) return b;
+  }
+  return IMPASTO_RELIEF_OPACITY_BUCKETS - 1;
 }
+function bucketEdgeAbove(bucket: number): number { return IMPASTO_RELIEF_BUCKET_EDGES[bucket + 1]!; }
+function bucketEdgeBelow(bucket: number): number { return IMPASTO_RELIEF_BUCKET_EDGES[bucket]!; }
 
-function bucketEdgeBelow(bucket: number): number {
-  return bucket === 0
-    ? 0
-    : bucket === 1
-      ? IMPASTO_RELIEF_BUCKET_EDGE_LOW
-      : IMPASTO_RELIEF_BUCKET_EDGE_HIGH;
+function resolveActivePlanarLight(): readonly [number, number] {
+  const dir = activeRebelleShadingOverrides().lightDirection ?? [0, -1, 1];
+  const len = Math.hypot(dir[0], dir[1]);
+  return len > 1e-6 ? [dir[0] / len, dir[1] / len] : [0, -1];
 }
 
 
@@ -872,18 +884,15 @@ export function planImpastoReliefOverlayLanes(
   const offsets = new Float64Array(BRISTLE_RUN_STATIONS + 1);
   const bounds = new Float64Array(retained ? runCount * 4 : 0);
 
+  const [lightPlanarX, lightPlanarY] = resolveActivePlanarLight();
   const collectRun = (
-    runStart: number,
-    runEnd: number,
+    runStart: number, runEnd: number,
     pointAt: (station: OilCarrierStation, side: 1 | -1, into: ImpastoReliefPoint) => void,
-    side: 1 | -1,
-    trackIndex: number,
-    runIndex: number
+    side: 1 | -1, trackIndex: number, runIndex: number, isRim = false,
   ): PlannedImpastoReliefRun | undefined => {
     const samples = runEnd - runStart + 1;
     if (samples < 2) return undefined;
-    let strengthSum = 0;
-    let widthSum = 0;
+    let strengthSum = 0, widthSum = 0;
     const box = runIndex * 4;
     for (let index = runStart; index <= runEnd; index += 1) {
       const station = stations[index]!;
@@ -892,31 +901,30 @@ export function planImpastoReliefOverlayLanes(
       const sampleX = station.x + station.normalX * at.sampleOffset;
       const sampleY = station.y + station.normalY * at.sampleOffset;
       if (retained) {
-        if (sampleX < bounds[box]) bounds[box] = sampleX;
-        if (sampleY < bounds[box + 1]) bounds[box + 1] = sampleY;
-        if (sampleX > bounds[box + 2]) bounds[box + 2] = sampleX;
-        if (sampleY > bounds[box + 3]) bounds[box + 3] = sampleY;
+        if (sampleX < bounds[box]!) bounds[box] = sampleX;
+        if (sampleY < bounds[box + 1]!) bounds[box + 1] = sampleY;
+        if (sampleX > bounds[box + 2]!) bounds[box + 2] = sampleX;
+        if (sampleY > bounds[box + 3]!) bounds[box + 3] = sampleY;
       }
-      strengthSum += sampleImpastoReliefShading(field, sampleX, sampleY) - 1;
+      let localStrength = sampleImpastoReliefShading(field, sampleX, sampleY) - 1;
+      // 실제 획 법선(rimSide * normal)이 광원을 향하면 스펙큘러 에지 캐치를, 반대쪽은 차가운 코어 섀도우를 보강한다.
+      if (isRim) {
+        const align = side * station.normalX * lightPlanarX + side * station.normalY * lightPlanarY;
+        if (align > 0.15 && localStrength > 0) localStrength += IMPASTO_RELIEF_RIM_SPECULAR_BOOST * align * align;
+        else if (align < -0.15 && localStrength < 0) localStrength -= IMPASTO_RELIEF_RIM_SHADOW_BOOST * align * align;
+      }
+      strengthSum += localStrength;
       widthSum += at.width;
     }
-    // 약한 구간도 위에서 영역을 기록해야 다음 획이 겹칠 때 다시 음영을 계산한다.
     const strength = strengthSum / samples;
     if (Math.abs(strength) < IMPASTO_RELIEF_MIN_STRENGTH) return undefined;
     const points = new Array<number>(samples * 2);
     for (let slot = 0; slot < samples; slot += 1) {
-      const station = stations[runStart + slot];
-      const offset = offsets[slot];
+      const station = stations[runStart + slot]!, offset = offsets[slot]!;
       points[slot * 2] = quantize(station.x + station.normalX * offset);
       points[slot * 2 + 1] = quantize(station.y + station.normalY * offset);
     }
-    return {
-      points: retained ? Object.freeze(points) : points,
-      strength,
-      width: widthSum / samples,
-      trackIndex,
-      runIndex,
-    };
+    return { points: retained ? Object.freeze(points) : points, strength, width: widthSum / samples, trackIndex, runIndex };
   };
 
   const trackOf = (side: 1 | -1, stripe: number): number =>
@@ -999,43 +1007,31 @@ export function planImpastoReliefOverlayLanes(
   const tracks: (readonly (PlannedImpastoReliefRun | undefined)[])[] = [];
 
   const collectTrack = (
-    trackIndex: number,
-    side: 1 | -1,
-    pointAt: (station: OilCarrierStation, side: 1 | -1, into: ImpastoReliefPoint) => void
+    trackIndex: number, side: 1 | -1,
+    pointAt: (station: OilCarrierStation, side: 1 | -1, into: ImpastoReliefPoint) => void,
+    isRim = false,
   ): void => {
     const kept = cached?.tracks[tracks.length];
     const runs = new Array<PlannedImpastoReliefRun | undefined>(runCount);
     if (kept !== undefined) {
       const carry = Math.min(runCount, kept.length);
-      for (let runIndex = 0; runIndex < carry; runIndex += 1)
-        runs[runIndex] = kept[runIndex];
+      for (let runIndex = 0; runIndex < carry; runIndex += 1) runs[runIndex] = kept[runIndex];
     }
     for (const runIndex of stale) {
       runs[runIndex] = collectRun(
         runIndex * BRISTLE_RUN_STATIONS,
         Math.min(stations.length - 1, (runIndex + 1) * BRISTLE_RUN_STATIONS),
-        pointAt,
-        side,
-        trackIndex,
-        runIndex
+        pointAt, side, trackIndex, runIndex, isRim,
       );
     }
     tracks.push(runs);
   };
 
   for (const side of [1, -1] as const) {
-    for (
-      let bristleIndex = stripeOffset;
-      bristleIndex < bristleCount;
-      bristleIndex += stripeStride
-    ) {
-      collectTrack(
-        trackOf(side, bristleIndex),
-        side,
-        flankPointAt(bristleIndex)
-      );
+    for (let bristleIndex = stripeOffset; bristleIndex < bristleCount; bristleIndex += stripeStride) {
+      collectTrack(trackOf(side, bristleIndex), side, flankPointAt(bristleIndex));
     }
-    collectTrack(trackOf(side, bristleCount), side, rimPointAt);
+    collectTrack(trackOf(side, bristleCount), side, rimPointAt, true);
   }
   retained?.planner.keepRuns(
     shape,
@@ -1044,65 +1040,33 @@ export function planImpastoReliefOverlayLanes(
     cached === null ? 0 : (runCount - stale.length) * tracks.length
   );
 
-  const buckets = new Map<
-    number,
-    {
-      kind: StudioOilRibbonImpastoReliefKind;
-      order: number;
-      runs: PlannedImpastoReliefRun[];
-      opacities: number[];
-    }
-  >();
+  const buckets = new Map<number, {
+    kind: StudioOilRibbonImpastoReliefKind; bucket: number; order: number;
+    runs: PlannedImpastoReliefRun[]; opacities: number[];
+  }>();
   for (const track of tracks) {
     let heldKind: StudioOilRibbonImpastoReliefKind | null = null;
     let heldBucket = 0;
     for (const run of track) {
-      if (run === undefined) {
-        heldKind = null;
-        continue;
-      }
-      const magnitude = Math.abs(run.strength);
-      const kind: StudioOilRibbonImpastoReliefKind =
-        run.strength > 0 ? "highlight" : "shadow";
-      const maxOpacity =
-        kind === "highlight"
-          ? IMPASTO_RELIEF_MAX_HIGHLIGHT_OPACITY
-          : IMPASTO_RELIEF_MAX_SHADOW_OPACITY;
-      const gain =
-        kind === "highlight"
-          ? IMPASTO_RELIEF_HIGHLIGHT_GAIN
-          : IMPASTO_RELIEF_SHADOW_GAIN;
-      const opacity = Math.min(maxOpacity, magnitude * gain);
-      const raw =
-        opacity < maxOpacity * IMPASTO_RELIEF_BUCKET_EDGE_LOW
-          ? 0
-          : opacity < maxOpacity * IMPASTO_RELIEF_BUCKET_EDGE_HIGH
-            ? 1
-            : IMPASTO_RELIEF_OPACITY_BUCKETS - 1;
+      if (run === undefined) { heldKind = null; continue; }
+      const kind: StudioOilRibbonImpastoReliefKind = run.strength > 0 ? "highlight" : "shadow";
+      const maxOpacity = kind === "highlight" ? IMPASTO_RELIEF_MAX_HIGHLIGHT_OPACITY : IMPASTO_RELIEF_MAX_SHADOW_OPACITY;
+      const gain = kind === "highlight" ? IMPASTO_RELIEF_HIGHLIGHT_GAIN : IMPASTO_RELIEF_SHADOW_GAIN;
+      const opacity = Math.min(maxOpacity, Math.abs(run.strength) * gain);
       const ratio = opacity / maxOpacity;
-      const bucket =
-        heldKind !== kind
-          ? raw
-          : raw > heldBucket
-            ? ratio >=
-              bucketEdgeAbove(heldBucket) + IMPASTO_RELIEF_BUCKET_HYSTERESIS
-              ? raw
-              : heldBucket
-            : raw < heldBucket
-              ? ratio <=
-                bucketEdgeBelow(heldBucket) - IMPASTO_RELIEF_BUCKET_HYSTERESIS
-                ? raw
-                : heldBucket
-              : raw;
+      const raw = bucketForRatio(ratio);
+      const bucket = heldKind !== kind
+        ? raw
+        : raw > heldBucket
+          ? (ratio >= bucketEdgeAbove(heldBucket) + IMPASTO_RELIEF_BUCKET_HYSTERESIS ? raw : heldBucket)
+          : raw < heldBucket
+            ? (ratio <= bucketEdgeBelow(heldBucket) - IMPASTO_RELIEF_BUCKET_HYSTERESIS ? raw : heldBucket)
+            : raw;
       heldKind = kind;
       heldBucket = bucket;
-      const order =
-        (kind === "shadow" ? 0 : IMPASTO_RELIEF_OPACITY_BUCKETS) + bucket;
+      const order = (kind === "shadow" ? 0 : IMPASTO_RELIEF_OPACITY_BUCKETS) + bucket;
       let entry = buckets.get(order);
-      if (entry === undefined) {
-        entry = { kind, order, runs: [], opacities: [] };
-        buckets.set(order, entry);
-      }
+      if (entry === undefined) { entry = { kind, bucket, order, runs: [], opacities: [] }; buckets.set(order, entry); }
       entry.runs.push(run);
       entry.opacities.push(opacity);
     }
@@ -1113,16 +1077,17 @@ export function planImpastoReliefOverlayLanes(
     .map((entry) => {
       const welded = weldOrderedReliefRuns(entry.runs);
       const opacity = mean(entry.opacities);
-      // 정반사 하이라이트는 마루 일부만 차지하고, 입사각이 맞아 밝아질 때 넓어진다.
       const footprint = entry.kind === "highlight"
-        ? 0.52 + 0.32 * (opacity / IMPASTO_RELIEF_MAX_HIGHLIGHT_OPACITY) : 1;
+        ? 0.48 + 0.36 * (opacity / IMPASTO_RELIEF_MAX_HIGHLIGHT_OPACITY) : 1;
+      const color = entry.kind === "highlight"
+        ? STUDIO_OIL_IMPASTO_RELIEF_HIGHLIGHT_TONES[entry.bucket]!
+        : STUDIO_OIL_IMPASTO_RELIEF_SHADOW_TONES[entry.bucket]!;
       return Object.freeze({
-        runs: Object.freeze(
-          welded.map((run) => Object.freeze({ points: Object.freeze(run.points) }))
-        ),
+        runs: Object.freeze(welded.map((run) => Object.freeze({ points: Object.freeze(run.points) }))),
         lineWidth: quantize(meanBy(entry.runs, (run) => run.width) * footprint),
         opacity: quantize(opacity),
         kind: entry.kind,
+        color,
       });
     });
   return Object.freeze(lanes);

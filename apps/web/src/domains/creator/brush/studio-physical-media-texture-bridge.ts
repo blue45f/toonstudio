@@ -10,7 +10,7 @@ import {
   type RealMediaTipId, type TipMipSize,
 } from "./baked-tile-cache/real-media-tip-atlas";
 import {
-  applyCrossMediaInteraction, applyImpastoReliefLighting, depositImpastoBristleRidge,
+  applyCrossMediaInteraction, applyImpastoReliefLighting,
   simulateCapillarySoakAndWetEdge, type CrossMediaInteractionMode,
 } from "./paper-wet-physics/wet-soak-impasto-wax-resist";
 import {
@@ -175,7 +175,7 @@ export function acquirePhysicalMediaTileBuffers(tileKey: string, pixelCount: num
 export interface PhysicalMediaTilePassInput {
   readonly rgba: Uint8ClampedArray; readonly width: number; readonly height: number; readonly brushId: string;
   readonly tileKey?: string; readonly worldOriginX?: number; readonly worldOriginY?: number;
-  readonly pigmentRgb?: readonly [number, number, number]; readonly brushRadiusPx?: number;
+  readonly pigmentRgb?: readonly [number, number, number]; readonly brushColor?: string; readonly brushRadiusPx?: number;
   readonly lightAzimuthDeg?: number; readonly seed?: number;
 }
 
@@ -186,11 +186,100 @@ export interface PhysicalMediaTilePassResult {
   readonly tileBuffers: PhysicalMediaTileBuffers;
 }
 
+function clampByte(value: number): number {
+  return !Number.isFinite(value) || value <= 0 ? 0 : value >= 255 ? 255 : Math.round(value);
+}
+
+function parseBrushColorHexRgb(color: string | undefined): readonly [number, number, number] | null {
+  if (typeof color !== "string") return null;
+  const match = /^#([\da-f]{3,4}|[\da-f]{6}|[\da-f]{8})$/iu.exec(color.trim());
+  if (!match) return null;
+  const raw = match[1]!;
+  const hex = raw.length <= 4 ? [...raw].map((ch) => `${ch}${ch}`).join("") : raw;
+  return [Number.parseInt(hex.slice(0, 2), 16), Number.parseInt(hex.slice(2, 4), 16), Number.parseInt(hex.slice(4, 6), 16)];
+}
+
+/** 타일에 실제로 칠해진 안료 색을 우선순위에 따라 해석한다(명시 pigmentRgb → brushColor → 칠해진 픽셀 가중 평균). */
+function resolveTilePigmentRgb(
+  rgba: Uint8ClampedArray,
+  pixelCount: number,
+  pigmentRgb?: readonly [number, number, number],
+  brushColor?: string,
+): readonly [number, number, number] {
+  if (pigmentRgb && Number.isFinite(pigmentRgb[0]) && Number.isFinite(pigmentRgb[1]) && Number.isFinite(pigmentRgb[2])) {
+    return [clampByte(pigmentRgb[0]), clampByte(pigmentRgb[1]), clampByte(pigmentRgb[2])];
+  }
+  const parsed = parseBrushColorHexRgb(brushColor);
+  if (parsed) return parsed;
+  let rSum = 0, gSum = 0, bSum = 0, aSum = 0;
+  for (let i = 0; i < pixelCount; i += 1) {
+    const off = i * 4;
+    const a = rgba[off + 3] ?? 0;
+    if (a <= 0) continue;
+    rSum += (rgba[off] ?? 0) * a;
+    gSum += (rgba[off + 1] ?? 0) * a;
+    bSum += (rgba[off + 2] ?? 0) * a;
+    aSum += a;
+  }
+  if (aSum > 0) return [Math.round(rSum / aSum), Math.round(gSum / aSum), Math.round(bSum / aSum)];
+  return [0, 0, 0];
+}
+
+/** 실제 칠해진 픽셀의 알파·경계 기울기만으로 임파스토 높이장을 누적한다(픽셀 색은 절대 덮어쓰지 않는다). */
+function accumulatePaintedImpastoHeight(
+  rgba: Uint8ClampedArray,
+  heightField: Float32Array,
+  width: number,
+  height: number,
+  reliefDepth: number,
+  brushRadiusPx: number,
+  worldOriginX: number,
+  worldOriginY: number,
+): boolean {
+  const thickness = Math.max(0.1, reliefDepth);
+  const safeRadius = Number.isFinite(brushRadiusPx) ? Math.max(2, brushRadiusPx) : 2;
+  const bristleFreq = (Math.PI * 5) / safeRadius;
+  let hasPainted = false;
+  for (let y = 0; y < height; y += 1) {
+    const row = y * width;
+    const rowUp = (y > 0 ? y - 1 : 0) * width;
+    const rowDn = (y + 1 < height ? y + 1 : height - 1) * width;
+    const wy = worldOriginY + y;
+    for (let x = 0; x < width; x += 1) {
+      const idx = row + x;
+      const a = (rgba[idx * 4 + 3] ?? 0) / 255;
+      if (a <= 0.01) continue;
+      hasPainted = true;
+      const xm = x > 0 ? x - 1 : 0;
+      const xp = x + 1 < width ? x + 1 : width - 1;
+      const gx = ((rgba[(row + xp) * 4 + 3] ?? 0) - (rgba[(row + xm) * 4 + 3] ?? 0)) / 255;
+      const gy = ((rgba[(rowDn + x) * 4 + 3] ?? 0) - (rgba[(rowUp + x) * 4 + 3] ?? 0)) / 255;
+      const gradLen = Math.hypot(gx, gy);
+      const nx = gradLen > 1e-4 ? gx / gradLen : 0;
+      const ny = gradLen > 1e-4 ? gy / gradLen : 1;
+      const across = (worldOriginX + x) * nx + wy * ny;
+      const furrow = 0.78 + 0.22 * Math.cos(across * bristleFreq);
+      const shoulder = 1 + Math.min(0.45, gradLen * 0.75);
+      const localHeight = Math.min(2.5, a * thickness * shoulder * furrow);
+      if (localHeight > (heightField[idx] ?? 0)) heightField[idx] = localHeight;
+    }
+  }
+  return hasPainted;
+}
+
 export function applyPhysicalMediaTilePipeline(input: PhysicalMediaTilePassInput): PhysicalMediaTilePassResult {
-  const { width, height, brushId } = input, pixelCount = width * height;
+  const { width, height, brushId } = input;
   const profile = resolveRecommendedPhysicalMediaProfile(brushId);
+  const validDims = Number.isInteger(width) && width > 0 && Number.isInteger(height) && height > 0;
+  const pixelCount = validDims ? width * height : 0;
   const tileKey = input.tileKey ?? `${brushId}:${Math.round(input.worldOriginX ?? 0)},${Math.round(input.worldOriginY ?? 0)}:${width}x${height}`;
   const state = acquirePhysicalMediaTileBuffers(tileKey, pixelCount);
+  if (!validDims || input.rgba.length < pixelCount * 4) {
+    return {
+      rgba: new Uint8ClampedArray(input.rgba), profile,
+      impastoLitPixels: 0, wetEdgePixelCount: 0, wetEdgeRingRatio: 1, crossMediaAffectedPixels: 0, tileBuffers: state,
+    };
+  }
   let working: Uint8ClampedArray = profile.enableImpasto ? new Uint8ClampedArray(input.rgba) : input.rgba;
   let [impastoLitPixels, wetEdgePixelCount, wetEdgeRingRatio, crossMediaAffectedPixels] = [0, 0, 1, 0];
   const toolMask = profile.crossMediaMode !== null ? acquireToolMask(pixelCount) : null;
@@ -203,15 +292,39 @@ export function applyPhysicalMediaTilePipeline(input: PhysicalMediaTilePassInput
     }
   }
   if (profile.enableImpasto && pixelCount > 0) {
-    depositImpastoBristleRidge(working, state.impastoHeight, width, height, {
-      x0: width * 0.18, y0: height * 0.5, x1: width * 0.82, y1: height * 0.5,
-      radiusPx: Math.max(2, input.brushRadiusPx ?? Math.min(width, height) * 0.16),
-      pigmentRgb: input.pigmentRgb ?? [192, 68, 42], thickness: profile.reliefDepth, bristleCount: 9, opacity: 0.9,
-    });
-    const lit = applyImpastoReliefLighting(working, state.impastoHeight, width, height, {
-      lightAzimuthDeg: input.lightAzimuthDeg ?? 315, reliefDepth: profile.reliefDepth, paperPreset: profile.paperPreset, paperSeed: input.seed ?? 1337,
-    });
-    working = lit.rgba; impastoLitPixels = lit.litPixelCount;
+    const resolvedRadius = typeof input.brushRadiusPx === "number" && Number.isFinite(input.brushRadiusPx)
+      ? Math.max(2, input.brushRadiusPx)
+      : Math.max(2, Math.min(width, height) * 0.16);
+    const painted = accumulatePaintedImpastoHeight(
+      working,
+      state.impastoHeight,
+      width,
+      height,
+      profile.reliefDepth,
+      resolvedRadius,
+      input.worldOriginX ?? 0,
+      input.worldOriginY ?? 0,
+    );
+    if (painted) {
+      const lit = applyImpastoReliefLighting(working, state.impastoHeight, width, height, {
+        lightAzimuthDeg: input.lightAzimuthDeg ?? 315, reliefDepth: profile.reliefDepth, paperPreset: profile.paperPreset, paperSeed: input.seed ?? 1337,
+      });
+      working = lit.rgba;
+      let paintedLitCount = 0;
+      for (let i = 0; i < pixelCount; i += 1) {
+        const off = i * 4;
+        if ((input.rgba[off + 3] ?? 0) === 0) {
+          working[off] = 0; working[off + 1] = 0; working[off + 2] = 0; working[off + 3] = 0;
+        } else if (
+          working[off] !== input.rgba[off]
+          || working[off + 1] !== input.rgba[off + 1]
+          || working[off + 2] !== input.rgba[off + 2]
+        ) {
+          paintedLitCount += 1;
+        }
+      }
+      impastoLitPixels = paintedLitCount;
+    }
   }
   if (profile.enableWetSoak && pixelCount > 0) {
     const soaked = simulateCapillarySoakAndWetEdge(working, width, height, {
@@ -222,10 +335,11 @@ export function applyPhysicalMediaTilePipeline(input: PhysicalMediaTilePassInput
     wetEdgePixelCount = soaked.wetEdgePixelCount; wetEdgeRingRatio = soaked.wetEdgeRingRatio;
   }
   if (profile.crossMediaMode && (profile.crossMediaMode !== "wax-resist" || hasActiveWax(state.waxMask))) {
+    const resolvedPigmentRgb = resolveTilePigmentRgb(input.rgba, pixelCount, input.pigmentRgb, input.brushColor);
     const interacted = applyCrossMediaInteraction({
       mode: profile.crossMediaMode, baseRgba: working, width, height, paperPreset: profile.paperPreset,
       paperSeed: input.seed ?? 1337, waxMask: profile.crossMediaMode === "wax-resist" ? state.waxMask : undefined,
-      watercolorColor: input.pigmentRgb ?? [42, 118, 198],
+      watercolorColor: resolvedPigmentRgb,
       watercolorMask: profile.crossMediaMode === "wax-resist" ? toolMask! : undefined, toolMask: toolMask!, strength: 0.72,
     });
     working = interacted.rgba; crossMediaAffectedPixels = interacted.affectedPixelCount;
@@ -237,7 +351,12 @@ export function applyPhysicalMediaTilePipeline(input: PhysicalMediaTilePassInput
 /** 2D 타일 컨텍스트가 `getImageData`/`putImageData`를 지원하면 실물 물리 질감 파이프라인을 1패스로 적용한다. */
 export function applyPhysicalMediaTileToContext2d(
   context: object,
-  options: { readonly width: number; readonly height: number; readonly brushId: string; readonly worldOriginX: number; readonly worldOriginY: number; readonly seed?: number },
+  options: {
+    readonly width: number; readonly height: number; readonly brushId: string;
+    readonly worldOriginX: number; readonly worldOriginY: number; readonly seed?: number;
+    readonly pigmentRgb?: readonly [number, number, number]; readonly brushColor?: string;
+    readonly brushRadiusPx?: number; readonly lightAzimuthDeg?: number; readonly tileKey?: string;
+  },
 ): PhysicalMediaTilePassResult | null {
   const ctx = context as Partial<{ getImageData(x: number, y: number, w: number, h: number): ImageData; putImageData(img: ImageData, x: number, y: number): void }>;
   if (typeof ctx.getImageData !== "function" || typeof ctx.putImageData !== "function") return null;
@@ -245,7 +364,12 @@ export function applyPhysicalMediaTileToContext2d(
   const h = Math.max(1, Math.floor(options.height));
   try {
     const img = ctx.getImageData(0, 0, w, h);
-    const res = applyPhysicalMediaTilePipeline({ rgba: img.data, width: w, height: h, brushId: options.brushId, worldOriginX: options.worldOriginX, worldOriginY: options.worldOriginY, seed: options.seed });
+    const res = applyPhysicalMediaTilePipeline({
+      rgba: img.data, width: w, height: h, brushId: options.brushId,
+      worldOriginX: options.worldOriginX, worldOriginY: options.worldOriginY, seed: options.seed,
+      pigmentRgb: options.pigmentRgb, brushColor: options.brushColor, brushRadiusPx: options.brushRadiusPx,
+      lightAzimuthDeg: options.lightAzimuthDeg, tileKey: options.tileKey,
+    });
     if (res.impastoLitPixels > 0 || res.wetEdgePixelCount > 0 || res.crossMediaAffectedPixels > 0) {
       img.data.set(res.rgba);
       ctx.putImageData(img, 0, 0);

@@ -51,6 +51,46 @@ describe("sampleStudioBrushPatternFieldV1", () => {
       }
     }
   });
+  it("업그레이드된 3종 패턴은 주기 경계가 연속이고 45° 하프톤·다방향 섬유·직조 교차를 갖춘다", () => {
+    for (const styleId of ["paper-fibre", "canvas-weave", "halftone-dots"] as const) {
+      for (const coord of [0.5, 63.5, 199.5]) {
+        expect(sampleStudioBrushPatternFieldV1(styleId, 0.5, coord)).toBeCloseTo(
+          sampleStudioBrushPatternFieldV1(styleId, SIZE + 0.5, coord),
+          5,
+        );
+        expect(sampleStudioBrushPatternFieldV1(styleId, coord, 0.5)).toBeCloseTo(
+          sampleStudioBrushPatternFieldV1(styleId, coord, SIZE + 0.5),
+          5,
+        );
+      }
+    }
+    // 45° 회전 하프톤: (4, 4) 도트 중심이 0, 대각선으로 반주기 이동한 (12, 12)도 0이고 축 방향 (12, 4)는 밝은 틈이다.
+    expect(sampleStudioBrushPatternFieldV1("halftone-dots", 4, 4)).toBe(0);
+    expect(sampleStudioBrushPatternFieldV1("halftone-dots", 12, 12)).toBeCloseTo(0, 5);
+    expect(sampleStudioBrushPatternFieldV1("halftone-dots", 12, 4)).toBeGreaterThan(0.9);
+
+    // 다방향 펄프 섬유(paper-fibre): 단순 1D 수평 줄무늬가 아니라 가로·세로 변화량이 모두 살아 있다.
+    let dxEnergy = 0, dyEnergy = 0;
+    for (let y = 0; y < 64; y += 1) {
+      for (let x = 0; x < 64; x += 1) {
+        const c = sampleStudioBrushPatternFieldV1("paper-fibre", x + 0.5, y + 0.5);
+        dxEnergy += Math.abs(sampleStudioBrushPatternFieldV1("paper-fibre", x + 1.5, y + 0.5) - c);
+        dyEnergy += Math.abs(sampleStudioBrushPatternFieldV1("paper-fibre", x + 0.5, y + 1.5) - c);
+      }
+    }
+    const fibreRatio = Math.min(dxEnergy, dyEnergy) / Math.max(dxEnergy, dyEnergy);
+    expect(fibreRatio).toBeGreaterThan(0.55);
+
+    // 캔버스 직조(canvas-weave): 위사·경사 교차 봉우리와 어두운 직조 틈새가 뚜렷한 동적 범위를 가진다.
+    const weaveBytes = bakeStudioBrushPatternTileBytes("canvas-weave");
+    let minW = 255, maxW = 0;
+    for (let i = 0; i < weaveBytes.length; i += 1) {
+      const v = weaveBytes[i]!;
+      if (v < minW) minW = v;
+      if (v > maxW) maxW = v;
+    }
+    expect(maxW - minW).toBeGreaterThan(150);
+  });
 });
 
 /** 획은 내장 질감의 이름만 저장한다. 바이트가 바뀌면 이미 그린 그림이 달라지므로 값을 고정한다. */
@@ -62,9 +102,9 @@ const BUILTIN_BYTES: readonly (readonly [StudioBrushBuiltinGrainTileId, string])
   ["paper:newsprint", "84ce68770b3b8b03e9abd6010b883c77f21de7ccd803e44de5224497d4e84631"],
   ["paper:printmaking", "6a420de4bc47c033ad4a50f085a89795161e85eeee61732f32d4475e4a5fa102"],
   ["pattern:noise", "81909d3dabfae93fb1816826e98fb86069a3b5864bcc4965fe57b048ffcdfa2e"],
-  ["pattern:paper-fibre", "629f2e8681b51f3ef649da75bc514b41e6de85dfb06781accc562bd904e78f36"],
-  ["pattern:canvas-weave", "d7df0d36ae8b3485e79a8c81ed37fc49c59ca6dcb8f6068b86110e9d3fcc81f6"],
-  ["pattern:halftone-dots", "2002938a37846856bd5419d37c97849b1700b9596601c1b6f3c3cb8967044408"],
+  ["pattern:paper-fibre", "3a33457e15e2bd7a2dc75a110b40fc9887b9feb28029d0bd698f0476712c4e57"],
+  ["pattern:canvas-weave", "027db2a01e5bce2c091f30493901f07e427d54c27b649407c48c87401d9b3c87"],
+  ["pattern:halftone-dots", "c7349dc8fab395e8d3ca73c14246ca1f588b22b4fa22c3593b16d63aa7f0789d"],
 ];
 
 describe("내장 질감의 바이트", () => {

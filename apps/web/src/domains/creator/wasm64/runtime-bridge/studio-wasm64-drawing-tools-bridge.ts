@@ -19,6 +19,7 @@ import type {
   WasmHealCloneOptions,
   WasmLiquifyFieldOptions,
   WasmRasterAdjustmentKind,
+  WasmSmudgeStrokeOptions,
   WasmStabilizerMode,
 } from "./wasm64-extended-suite-types";
 
@@ -520,6 +521,21 @@ export function tryWasmScanFloodRegionMask(
 ): Uint8Array | null {
   return runWithSuiteOrNull("scan-flood-region", (suite) =>
     suite.scanFloodRegionMask(rgba, width, height, startX, startY, tolerance).mask,
+  );
+}
+
+export function tryWasmSmudgeStrokeInPlace(
+  rgba: Uint8Array | Uint8ClampedArray,
+  width: number,
+  height: number,
+  pointsXy: Float32Array,
+  options: Omit<WasmSmudgeStrokeOptions, "mutateInPlace">,
+): boolean {
+  return (
+    runWithSuiteOrNull("smudge-stroke", (suite) => {
+      suite.smudgeStrokeRgba(rgba, width, height, pointsXy, { ...options, mutateInPlace: true });
+      return true;
+    }) === true
   );
 }
 

@@ -304,9 +304,11 @@ export function paintStudioOilRibbonCarrierOverlay(
     for (const lane of input.carrier.impastoReliefLanes) {
       const highlight = lane.kind === "highlight";
       const comp = highlight ? "screen" : "multiply";
-      const style = highlight
-        ? STUDIO_OIL_IMPASTO_RELIEF_HIGHLIGHT_COLOR
-        : STUDIO_OIL_IMPASTO_RELIEF_SHADOW_COLOR;
+      const style = lane.color ?? (
+        highlight
+          ? STUDIO_OIL_IMPASTO_RELIEF_HIGHLIGHT_COLOR
+          : STUDIO_OIL_IMPASTO_RELIEF_SHADOW_COLOR
+      );
       const alpha = clampUnit(lane.opacity * input.opacity);
       const lw = Math.max(0.12, lane.lineWidth);
       context.globalCompositeOperation = comp;

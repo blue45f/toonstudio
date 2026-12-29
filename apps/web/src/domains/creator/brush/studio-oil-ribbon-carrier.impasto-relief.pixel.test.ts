@@ -36,7 +36,7 @@ function oilLaneSvg(
   )).join("");
   const relief = overlay
     ? (carrier.impastoReliefLanes ?? []).map((lane) => (
-      `<path d="${lane.runs.map((run) => studioOilRibbonPathData(run)).join("")}" fill="none" stroke="${lane.kind === "highlight" ? STUDIO_OIL_IMPASTO_RELIEF_HIGHLIGHT_COLOR : STUDIO_OIL_IMPASTO_RELIEF_SHADOW_COLOR}" stroke-width="${lane.lineWidth}" stroke-linecap="round" stroke-linejoin="round" opacity="${lane.opacity}" style="mix-blend-mode:${lane.kind === "highlight" ? "screen" : "multiply"}"/>`
+      `<path d="${lane.runs.map((run) => studioOilRibbonPathData(run)).join("")}" fill="none" stroke="${lane.color ?? (lane.kind === "highlight" ? STUDIO_OIL_IMPASTO_RELIEF_HIGHLIGHT_COLOR : STUDIO_OIL_IMPASTO_RELIEF_SHADOW_COLOR)}" stroke-width="${lane.lineWidth}" stroke-linecap="round" stroke-linejoin="round" opacity="${lane.opacity}" style="mix-blend-mode:${lane.kind === "highlight" ? "screen" : "multiply"}"/>`
     )).join("")
     : "";
   return [
