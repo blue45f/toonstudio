@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { Box3, BoxGeometry, Group, Mesh, Raycaster, Vector3, type Object3D } from "three";
+import { Box3, BoxGeometry, Group, Mesh, Raycaster, Scene, Vector3, type Object3D } from "three";
 import { MeshoptDecoder } from "three/examples/jsm/libs/meshopt_decoder.module.js";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { describe, expect, it, vi } from "vitest";
@@ -14,6 +14,8 @@ import {
   type StudioBg3dHistoryCommandRefs,
 } from "./studio-bg3d-history-command-adapter";
 import { placeStudioBg3dImportedModel } from "./studio-bg3d-import-placement";
+import { createStudioBg3dThreeStaticInstanceBatch } from "./studio-bg3d-three-instancing";
+import { registerStudioStageFramingBatch } from "./studio-stage-instanced-framing";
 import { potteryWheel, stagePotteryWheel } from "./studio-bg3d-pottery-wheel";
 import { STUDIO_BG3D_REVIEWED_PROPS, STUDIO_BG3D_REVIEWED_PROPS_MOBILE } from "./studio-bg3d-reviewed-prop-catalog";
 import { DEFAULT_STUDIO_BG3D_SCENE_DOCUMENT } from "./studio-bg3d-scene-document";
@@ -323,6 +325,37 @@ describe("상판에 소품 놓기", () => {
     expect(plan({ ...h, primitives: [{ id: "neighbor" }] }).key).toBe(first.key);
     table.rotation.x = 0.35;
     expect(planStageTabletop(h, cup)).toBe("tilted");
+  });
+
+  it("상판 위 반복 소품의 실측 인스턴스 경계를 피하고 미표시 상태는 배치를 보류한다", () => {
+    const table = new Mesh(new BoxGeometry(1.107, 0.72, 0.972));
+    const h = hostFor("sha256:" + prop("korean-pocha-table").sha256, table);
+    const first = plan(h);
+    const positions = [first.position.toArray(), [4, 0, 0], [8, 0, 0]] as const;
+    const blockers = positions.map((position, index) => ({
+      ...createBgCustomModelInstance("storage-obstacle", index + 1),
+      position: [...position] as [number, number, number],
+      rotation: [0, 0, 0] as [number, number, number],
+      scale: [1, 1, 1] as [number, number, number],
+    }));
+    h.customModels.push(...blockers);
+    expect(planStageTabletop(h, cup)).toBe("unavailable");
+    const mesh = new Mesh(new BoxGeometry(0.12, 0.2, 0.12));
+    mesh.position.y = 0.1;
+    const batch = createStudioBg3dThreeStaticInstanceBatch(new Group().add(mesh), blockers);
+    if (!batch.ok) throw new Error(batch.code);
+    const parent = new Scene().add(batch.root);
+    const unregister = registerStudioStageFramingBatch(h.primitiveObjectsRef, batch, blockers);
+    try {
+      const next = plan(h);
+      expect(next.position.distanceTo(first.position)).toBeGreaterThan(0.105);
+      expect(next.position.y).toBeCloseTo(first.position.y);
+      parent.remove(batch.root);
+      expect(planStageTabletop(h, cup)).toBe("unavailable");
+    } finally {
+      unregister();
+      batch.dispose();
+    }
   });
 
   it("바닥과 상판 소품은 인물 착용 목록에서 빼고, 이름·해시 충돌과 숨김·잠금은 거부한다", () => {

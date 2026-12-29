@@ -18,6 +18,8 @@ import { captureStageCompanionPlacement, captureStageFloorPropImport } from "./s
 import type { StudioStageModel } from "./studio-stage-dialogue-pair";
 import { STAGE_SEARCH_PROPS } from "./studio-stage-prop-search";
 import { rememberStageModelFootprint } from "./studio-stage-model-contact";
+import { createStudioBg3dThreeStaticInstanceBatch } from "./studio-bg3d-three-instancing";
+import { registerStudioStageFramingBatch } from "./studio-stage-instanced-framing";
 
 type Point = readonly [number, number, number];
 
@@ -110,6 +112,34 @@ describe("같은 바닥에 반려동물과 독립 소품 배치", () => {
     expect([...h.selectedIdsRef.current]).toEqual(["lead"]);
     h.selectedIdsRef.current.clear();
     expect(call[7]?.()).toBe(false);
+  });
+
+  it("묶어서 그린 기존 소품의 실제 자리를 피하고 아직 표시되지 않거나 해제된 묶음은 기다린다", () => {
+    const { entry, size } = floorProp("school-desk");
+    const h = scene(item("lead", "person", [0, 0, 0]));
+    h.selectedIdsRef.current.add("lead");
+    const placements = [size.radiusMeters + 0.35, 4, 8].map((x, i) => ({
+      id: `bench-${i}`, modelId: "bench-source", position: [x, 0, 0.1] as const,
+      rotation: [0, 0, 0] as const, scale: [1, 1, 1] as const,
+    }));
+    h.customModels.push(...placements);
+    const read = () => captureStageFloorPropImport(h, [{ entry }], true);
+    expect(read()).toBeNull();
+    const batch = createStudioBg3dThreeStaticInstanceBatch(new Group().add(box(0.4, 0.8, 0.4)), placements);
+    if (!batch.ok) throw new Error(batch.code);
+    const parent = new Scene().add(batch.root);
+    const unregister = registerStudioStageFramingBatch(h.primitiveObjectsRef, batch, placements);
+    try {
+      const current = read();
+      expect(current?.positionOffset?.[0]).toBeCloseTo(-size.radiusMeters - 0.35);
+      expect(current?.isCurrent()).toBe(true);
+      parent.remove(batch.root);
+      expect(current?.isCurrent()).toBe(false);
+      expect(read()).toBeNull();
+    } finally {
+      unregister();
+      batch.dispose();
+    }
   });
 
   it("높은 바닥에 자판기를 놓을 때 가구 가져오기가 원본 크기와 밑면 중심, 정면 방향을 보존한다", async () => {
