@@ -185,7 +185,9 @@ function cloneSnapshot(meta) {
   const headers = new Headers(meta.headers);
   // 사전 압축(.br) 스냅샷을 복원할 때도 encodeBody: "manual"을 유지해야 Workers가 이미 압축된
   // 바이트를 다시 압축하지 않는다(Cloudflare caches.default의 원본 바이트 보존 계약과 동일).
-  return new Response(isNullBodyStatus(meta.status) ? null : meta.bodyBytes.slice(0), {
+  // Fetch 명세(Node undici·workerd)상 new Response(ArrayBuffer)는 원본 버퍼를 분리·변경하지 않으므로
+  // .slice(0) 힙 복사를 생략해도 캐시된 스냅샷 바이트가 안전하게 유지된다.
+  return new Response(isNullBodyStatus(meta.status) ? null : meta.bodyBytes, {
     status: meta.status,
     statusText: meta.statusText,
     headers,
@@ -320,10 +322,11 @@ function buildStoredCacheEntry(snapshot, classification, storedAtMs) {
   headers.set(FRESH_UNTIL_HEADER, String(freshUntilMs));
   headers.set(STALE_UNTIL_HEADER, String(staleUntilMs));
   headers.set(STALE_IF_ERROR_UNTIL_HEADER, String(staleIfErrorUntilMs));
-  return new Response(isNullBodyStatus(snapshot.status) ? null : snapshot.bodyBytes.slice(0), {
+  return new Response(isNullBodyStatus(snapshot.status) ? null : snapshot.bodyBytes, {
     status: snapshot.status,
     statusText: snapshot.statusText,
     headers,
+    ...(headers.has("content-encoding") ? { encodeBody: "manual" } : {}),
   });
 }
 
@@ -344,9 +347,14 @@ function buildClientResponse(
   if (edgeFallback) headers.set(EDGE_FALLBACK_HEADER, edgeFallback);
   const body = method === "HEAD" || isNullBodyStatus(source.status)
     ? null
-    : source.bodyBytes !== undefined ? source.bodyBytes.slice(0) : source.body;
+    : source.bodyBytes !== undefined ? source.bodyBytes : source.body;
   if (method === "HEAD" && source.body) void cancelBodySafely(source);
-  return new Response(body, { status: source.status, statusText: source.statusText, headers });
+  return new Response(body, {
+    status: source.status,
+    statusText: source.statusText,
+    headers,
+    ...(headers.has("content-encoding") ? { encodeBody: "manual" } : {}),
+  });
 }
 
 async function readBoundedSnapshot(response, maxCacheableBytes) {
