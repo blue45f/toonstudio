@@ -86,9 +86,9 @@ describe("집중 패널 제목과 실제 원고 단축키의 Escape 소유권", 
     expect(f.cancelCanvasSelectionResize).not.toHaveBeenCalled();
   });
 
-  it("더보기 메뉴의 Escape는 상위 패널을 닫지 않고 다음 Escape만 패널을 닫는다", () => {
+  it("더보기 메뉴의 Escape는 상위 패널을 닫지 않고 다음 Escape만 패널을 닫는다", async () => {
     const f = setup();
-    const more = screen.getByRole("button", { name: "레이어·속성 더보기" });
+    const more = await screen.findByRole("button", { name: "레이어·속성 더보기" });
     fireEvent.click(more);
     const menu = screen.getByRole("menu");
     fireEvent.keyDown(menu, { key: "Escape", code: "Escape" });

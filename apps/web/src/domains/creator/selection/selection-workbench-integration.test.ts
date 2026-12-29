@@ -24,7 +24,9 @@ describe("studio pixel-selection workbench integration", () => {
   it("mounts a safe-area-aware pixel-selection HUD after contextual chrome consolidation", () => {
     const canvasSource = readCreatorFile("studio-cuttoon-editor/StudioCuttoonEditorCanvasColumn.tsx");
     const hudSource = readCreatorFile("StudioPixelSelectionHud.tsx");
-    expect(canvasSource).toContain('from "../StudioPixelSelectionHud"');
+    expect(canvasSource).not.toContain('from "../StudioPixelSelectionHud"');
+    expect(canvasSource).toContain(dynamicImportExpression("../StudioPixelSelectionHud"));
+    expect(canvasSource).toContain('pixelOverlaySel && selected?.type === "image" && !canvasOnlyMode && !canvasInteractionBlocked && !isExporting && !quickMaskArmed');
     expect(canvasSource).toContain("<StudioPixelSelectionHud");
     expect(canvasSource).toContain("stableHandlers={studioOnCanvasSurfaceHandlers}");
     expect(canvasSource).not.toContain("<StudioSelectionContextBar");
