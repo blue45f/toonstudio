@@ -189,7 +189,7 @@ describe("정지 장면의 프레임과 그림자", () => {
 
   it("패널만 바뀌면 쉬고, 카메라와 선택은 화면만 갱신하며, 실제 장면 변경은 시점별로 한 번 반영한다", async () => {
     const app = await mount();
-    const h = host();
+    const h = { ...host() };
     const views = [app.scene, new THREE.Scene(), new THREE.Scene(), new THREE.Scene()];
     const draw = () => app.render(<StudioBg3dDemandShadowController h={h} />);
     const checkShadows = (changed: boolean) => {
