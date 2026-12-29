@@ -6,6 +6,7 @@ import {
   analyzeScriptToStoryboardCuts, composeScriptDraftFromTags, countCutReferencedAssets,
   extractConsistencyAssetSlots, generatePairedCharacterSheetTenPack, importCrossProjectConsistencySlots,
   mapScriptVerbatimToCuts, planEmptyCutBatchQueue, recommendEmptyOrBridgeCutScenes,
+  parseConsistencyAssetsArchive, serializeConsistencyAssetsArchive,
   removeOrClearConsistencySlot, rewriteScriptDraftWithDirection, SCRIPT_WORKBENCH_FORMAT_IDS,
   SCRIPT_WORKBENCH_FORMATS, toggleCutAssetReference, type ConsistencyAssetSlot,
 } from "./cut-script-consistency-workbench-engine";
@@ -115,6 +116,17 @@ describe("cut-script-consistency-workbench-engine", () => {
     const off = toggleCutAssetReference(slots, target.id, "cut-1");
     expect(countCutReferencedAssets(off, "cut-1").character).toBe(0);
     expect(countCutReferencedAssets(toggleCutAssetReference(off, target.id, "cut-1"), "cut-1").character).toBe(1);
+  });
+
+  it("실제 PNG 소재 파일을 교환하고 원본 프로젝트 밖의 컷 참조·위험한 이미지 형식을 가져오지 않는다", () => {
+    const imageDataUrl = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+j4KsAAAAASUVORK5CYII=";
+    const asset: ConsistencyAssetSlot = { id: "asset-a", category: "character", name: "서윤", descriptionKo: "원본 소재", imageDataUrl, referencedCutIds: ["source-cut"], sourceProjectId: "source" };
+    const json = serializeConsistencyAssetsArchive([asset]);
+    expect(parseConsistencyAssetsArchive(json)).toEqual([{ ...asset, referencedCutIds: [] }]);
+    expect(() => serializeConsistencyAssetsArchive([{ ...asset, imageDataUrl: "data:image/svg+xml;base64,AA==" }])).toThrow();
+    expect(() => serializeConsistencyAssetsArchive([{ ...asset, imageDataUrl: "data:image/png;base64,AAAA" }])).toThrow();
+    expect(() => serializeConsistencyAssetsArchive([asset, asset])).toThrow();
+    expect(() => parseConsistencyAssetsArchive('{"schema":"unrelated","slots":[]}')).toThrow();
   });
 
   it("5앵글×2쌍 캐릭터 시트 10장(투명 순수 선화 + 선화 없는 밑색)과 5×2 미리보기 시트를 생성한다", () => {

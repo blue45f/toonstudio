@@ -109,7 +109,8 @@ afterEach(() => {
 describe("StudioCutProductionMannequinEditorTab", () => {
   it("손그림 콘티 역인식, 21체형·4렌즈·5손가락 마네킹 2D 평면화(aiProvenance 없음) 및 종이 깔기·말풍선·컷선을 실행한다", () => {
     const commit = vi.fn();
-    render(<StudioCutProductionDialog model={makeModel(commit)} initialTab="mannequin" onClose={vi.fn()} />);
+    const selected = makeElements().find(el => el.type === "bubble") ?? null;
+    render(<StudioCutProductionDialog model={makeModel(commit, selected)} initialTab="mannequin" onClose={vi.fn()} />);
 
     const dialog = screen.getByRole("dialog");
     expect(dialog.textContent).not.toMatch(/Tripo|Google Flow|aid-raw|plotr|tooning/iu);
@@ -117,7 +118,7 @@ describe("StudioCutProductionMannequinEditorTab", () => {
     const previewImg = screen.getByAltText("컷 카메라 뷰어 3D 마네킹 미리보기") as HTMLImageElement;
     expect(previewImg.src.startsWith("data:image/png;base64,")).toBe(true);
 
-    fireEvent.click(screen.getByRole("button", { name: "손그림 콘티·사진 포즈 역추출 (₩0)" }));
+    fireEvent.click(screen.getByRole("button", { name: "마네킹 예시 포즈 분석 (₩0)" }));
     expect(screen.getByText(/수평선 \d+%/u)).toBeTruthy();
 
     fireEvent.change(screen.getByLabelText("21체형 프리셋"), { target: { value: "fist-foreshortening" } });
@@ -157,7 +158,7 @@ describe("StudioCutProductionMannequinEditorTab", () => {
     expect(commit).toHaveBeenCalledTimes(8);
   });
 
-  it("전역 자막 SRT, 홍보 클린 판, 2×2 시트, 세로 스트립, 듀얼 PSD, 로컬 QR 초대를 실행한다", () => {
+  it("전역 자막 SRT, 홍보 클린 판, 2×2 시트, 세로 스트립, 듀얼 PSD, 로컬 링크 QR을 실행한다", () => {
     const commit = vi.fn();
     const clickSpy = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => undefined);
     const origCreate = URL.createObjectURL;
@@ -176,12 +177,12 @@ describe("StudioCutProductionMannequinEditorTab", () => {
 
       fireEvent.change(screen.getByLabelText("출고 플랫폼 규격"), { target: { value: "kakao-webtoon" } });
       fireEvent.change(screen.getByLabelText("PSD 저장 방식"), { target: { value: "merged-line-and-color" } });
-      fireEvent.click(screen.getByRole("button", { name: "2×2 4컷 시트 PNG" }));
-      fireEvent.click(screen.getByRole("button", { name: "세로 한 장 합치기 PNG" }));
+      fireEvent.click(screen.getByRole("button", { name: "현재 컷 2×2 배치 미리보기 PNG" }));
+      fireEvent.click(screen.getByRole("button", { name: "현재 컷 반복 스트립 PNG" }));
       fireEvent.click(screen.getByRole("button", { name: "듀얼 PSD 내려받기" }));
-      fireEvent.click(screen.getByRole("button", { name: "태블릿 QR 초대 SVG" }));
+      fireEvent.click(screen.getByRole("button", { name: "작업 링크 QR SVG" }));
       expect(clickSpy).toHaveBeenCalledTimes(5);
-      const qrImg = screen.getByAltText("협업 초대 QR 카드 미리보기") as HTMLImageElement;
+      const qrImg = screen.getByAltText("작업 링크 QR 카드 미리보기") as HTMLImageElement;
       expect(qrImg.src.startsWith("data:image/svg+xml;charset=utf-8,")).toBe(true);
     } finally {
       URL.createObjectURL = origCreate;
@@ -189,7 +190,7 @@ describe("StudioCutProductionMannequinEditorTab", () => {
     }
   });
 
-  it("QR 초대는 location 쿼리·해시를 제거하고 실제 프로젝트 제목을 쓰며 134바이트 초과 시 오류를 표시한다", () => {
+  it("링크 QR은 location 쿼리·해시를 제거하고 실제 프로젝트 제목을 쓰며 134바이트 초과 시 오류를 표시한다", () => {
     const clickSpy = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => undefined);
     const origCreate = URL.createObjectURL;
     const origRevoke = URL.revokeObjectURL;
@@ -206,13 +207,16 @@ describe("StudioCutProductionMannequinEditorTab", () => {
           onClose={vi.fn()}
         />,
       );
-      fireEvent.click(screen.getByRole("button", { name: "태블릿 QR 초대 SVG" }));
-      const qrImg = screen.getByAltText("협업 초대 QR 카드 미리보기") as HTMLImageElement;
+      fireEvent.click(screen.getByRole("button", { name: "작업 링크 QR SVG" }));
+      const qrImg = screen.getByAltText("작업 링크 QR 카드 미리보기") as HTMLImageElement;
       const decodedSvg = decodeURIComponent(qrImg.src.replace("data:image/svg+xml;charset=utf-8,", ""));
       expect(decodedSvg).toContain("달빛 연대기");
       expect(decodedSvg).not.toContain("현대 로맨스판타지");
       expect(decodedSvg).not.toContain("secret-token");
       expect(decodedSvg).not.toContain("frag-secret");
+      expect(decodedSvg).toContain("기존 권한");
+      expect(decodedSvg).toContain("권한 부여 아님");
+      expect(decodedSvg).not.toContain("편집 가능");
 
       window.history.replaceState({}, "", `/studio/${"p".repeat(140)}?secret=1`);
       rerender(
@@ -223,9 +227,9 @@ describe("StudioCutProductionMannequinEditorTab", () => {
         />,
       );
       const callsBefore = clickSpy.mock.calls.length;
-      fireEvent.click(screen.getByRole("button", { name: "태블릿 QR 초대 SVG" }));
+      fireEvent.click(screen.getByRole("button", { name: "작업 링크 QR SVG" }));
       expect(clickSpy.mock.calls.length).toBe(callsBefore);
-      expect(screen.queryByAltText("협업 초대 QR 카드 미리보기")).toBeNull();
+      expect(screen.queryByAltText("작업 링크 QR 카드 미리보기")).toBeNull();
       expect(screen.getByRole("alert").textContent).toContain("134바이트");
     } finally {
       window.history.replaceState({}, "", origHref);

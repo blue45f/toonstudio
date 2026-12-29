@@ -27,7 +27,7 @@ import {
   extractPromoCleanPlateAndScript, fitDramaTimelineToVoiceAndLipsync, formatTextStoryboardTxt,
   PAGE_FORMAT_PRESETS, stitchVerticalWebtoonStripRgba, type DualModeCutPsdMode, type PageFormatPresetId,
 } from "./cut-multiformat-export-and-drama-bridge";
-import { buildSampleCharacterCutRgba, triggerBinaryDownload } from "./cut-production-browser-io";
+import { triggerBinaryDownload } from "./cut-production-browser-io";
 import { encodeRgbaToPngDataUrl, planCutProductionKonvaCommit } from "./cut-production-psd-and-canvas-plan";
 import { CUT_MAX_DIMENSION_PX, DEFAULT_CUT_CHARACTER_PALETTE, type CutCharacterPalette } from "./cut-production-types";
 import {
@@ -38,6 +38,7 @@ import {
 } from "./cut-rough-pose-and-scroll-coach-engine";
 import {
   analyzeScriptToStoryboardCuts, composeScriptDraftFromTags, extractConsistencyAssetSlots,
+  MAX_CONSISTENCY_ARCHIVE_BYTES, parseConsistencyAssetsArchive, serializeConsistencyAssetsArchive,
   generatePairedCharacterSheetTenPack, importCrossProjectConsistencySlots, mapScriptVerbatimToCuts,
   planEmptyCutBatchQueue, recommendEmptyOrBridgeCutScenes, removeOrClearConsistencySlot,
   rewriteScriptDraftWithDirection, type ConsistencyAssetSlot, type ScriptWorkbenchFormatId,
@@ -58,6 +59,7 @@ const DEFAULT_SLIDERS: MannequinTo2dSliders = {
 };
 let stampCounter = 0;
 const nextStamp = () => `${Date.now().toString(36)}-${(stampCounter += 1).toString(36)}`;
+
 const DEFAULT_COLLAB_SHARE_URL = "https://www.toonstudio.cloud/studio";
 
 function resolveSafeCollaborationShareUrl(): string {
@@ -84,6 +86,9 @@ export function useStudioCutAllInOneStudioActions(
   const [followUpQuestions, setFollowUpQuestions] = useState<readonly string[]>([]);
   const [cuts, setCuts] = useState(() => analyzeScriptToStoryboardCuts({ text: "[컷 1] 비 오는 옥상, 서연이 우산을 내려놓는다.\n서연: 여기까지 온 이유가 뭐야?\n[컷 2] 민재가 젖은 서약서를 들어 보인다.\n민재: 진실은 네 손에 있었어.", inputMode: "script", format: "webtoon-scroll" }));
   const [slots, setSlots] = useState<ConsistencyAssetSlot[]>(() => extractConsistencyAssetSlots(cuts));
+  const slotsRef = useRef(slots);
+  slotsRef.current = slots;
+  const assetImportSeq = useRef(0);
   const [tenPackPreviewUrl, setTenPackPreviewUrl] = useState<string | null>(null);
   const [multiOutputMode, setMultiOutputMode] = useState<MultiColorOutputMode>("base-shadow-highlight");
   const [stylePresets, setStylePresets] = useState<readonly CustomArtStylePreset[]>([]);
@@ -115,6 +120,7 @@ export function useStudioCutAllInOneStudioActions(
   const [psdMode, setPsdMode] = useState<DualModeCutPsdMode>("scene-folder-separated");
   const [includePaperBg, setIncludePaperBg] = useState(false);
   const [qrInvitePreviewUrl, setQrInvitePreviewUrl] = useState<string | null>(null);
+  const [qrShareUrl, setQrShareUrl] = useState("");
 
   const activePalette: CutCharacterPalette = useMemo(() => (pipe.lockedDna ? {
     ...DEFAULT_CUT_CHARACTER_PALETTE,
@@ -204,12 +210,30 @@ export function useStudioCutAllInOneStudioActions(
     pipe.setStatusMessage(res.action === "cleared-image" ? "슬롯 이미지만 비우고 빈 슬롯으로 되돌렸어요." : "빈 소재 슬롯을 삭제했어요.");
   };
 
-  const fillOrImportCrossProjectSlots = () => {
-    const sampleUrl = encodeRgbaToPngDataUrl(buildSampleCharacterCutRgba(96, 128, activePalette));
-    const external: ConsistencyAssetSlot[] = slots.slice(0, 3).map((s) => ({ ...s, imageDataUrl: sampleUrl, sourceProjectId: "이전 연재 화" }));
-    const res = importCrossProjectConsistencySlots(slots, external);
-    setSlots(res.slots);
-    pipe.setStatusMessage(`타 프로젝트 이름 매칭 가져오기: ${res.filledCount}칸 채움 · ${res.skippedCount}칸 유지`);
+  const fillOrImportCrossProjectSlots = async (file: File) => {
+    if (file.size > MAX_CONSISTENCY_ARCHIVE_BYTES) { pipe.setErrorMessage("소재 파일은 최대 12MB까지 가져올 수 있어요."); return; }
+    const seq = ++assetImportSeq.current;
+    const ticket = model.captureStudioMutationTicket();
+    try {
+      const external = parseConsistencyAssetsArchive(await file.text());
+      if (!mountedRef.current || seq !== assetImportSeq.current) return;
+      if (!model.canApplyStudioMutation(ticket)) { pipe.setErrorMessage("작업 상태가 바뀌어 소재 가져오기를 중단했어요."); return; }
+      const res = importCrossProjectConsistencySlots(slotsRef.current, external, { appendNew: false });
+      setSlots(res.slots);
+      pipe.setErrorMessage(null);
+      pipe.setStatusMessage(`선택한 소재 파일 이름 매칭: ${res.filledCount}칸 채움 · ${res.skippedCount}칸 유지`);
+    } catch (error) {
+      if (!mountedRef.current || seq !== assetImportSeq.current) return;
+      pipe.setErrorMessage(error instanceof Error ? error.message : "소재 파일을 불러오지 못했어요.");
+    }
+  };
+
+  const exportConsistencySlots = () => {
+    try {
+      const json = serializeConsistencyAssetsArchive(slots);
+      triggerBinaryDownload(new TextEncoder().encode(json), "application/json;charset=utf-8", `toonstudio-consistency-assets-${nextStamp()}.json`);
+      pipe.setStatusMessage("현재 소재 파일을 내려받았어요. 다른 작품에서 파일로 가져올 수 있어요.");
+    } catch (error) { pipe.setErrorMessage(error instanceof Error ? error.message : "소재 파일을 만들지 못했어요."); }
   };
 
   const generateCharacterTenPack = () => {
@@ -231,7 +255,7 @@ export function useStudioCutAllInOneStudioActions(
       if (!frame) continue;
       nextElements = planCutProductionKonvaCommit({ existingElements: nextElements, layers: sampleLayers, canvasWidth: clampCutDim(frame.width), canvasHeight: clampCutDim(frame.height), x: frame.x, y: frame.y, idPrefix: `batch-${frame.id}-${nextStamp()}`, frameClipId: frame.id, insertAfterFrameId: frame.id }).elements;
     }
-    commitChecked(nextElements, `빈 컷 ${queuePlan.queuedEmptyFrameIds.length}개만 일괄 채웠어요(기존 완성 컷 ${queuePlan.skippedFilledFrameIds.length}개 보존).`);
+    commitChecked(nextElements, `빈 컷 ${queuePlan.queuedEmptyFrameIds.length}개에 동일한 마네킹 초안을 배치했어요(기존 완성 컷 ${queuePlan.skippedFilledFrameIds.length}개 보존).`);
   };
 
   const runMultiCharacterPinColoring = () => {
@@ -243,7 +267,8 @@ export function useStudioCutAllInOneStudioActions(
   };
 
   const learnAndSaveStylePreset = async () => {
-    const sourceBuf = pipe.referenceRgba ?? pipe.output?.layers.find((l) => l.role === "base-color")?.rgba ?? buildSampleCharacterCutRgba(128, 128, activePalette);
+    const sourceBuf = pipe.referenceRgba ?? pipe.output?.layers.find((l) => l.role === "base-color")?.rgba;
+    if (!sourceBuf) { pipe.setErrorMessage("실제 참고 이미지나 현재 채색 결과가 필요해요."); return; }
     const learned = learnCustomArtStyleFromReferences([sourceBuf], styleLabel.trim() || "내 연재 화풍");
     const seq = ++styleOpSeqRef.current;
     try {
@@ -363,14 +388,14 @@ export function useStudioCutAllInOneStudioActions(
         },
       });
     });
-    pipe.setStatusMessage(`${rough.summaryKo} · ${extracted.summaryKo}`);
+    pipe.setStatusMessage(`${pipe.referenceRgba ? "참고 이미지 추정" : "마네킹 예시 분석"} · ${rough.summaryKo} · ${extracted.summaryKo}`);
   };
 
   const runLiveSketchAndRegionInsert = () => {
     const refined = refineLiveSketchToCleanLineart(getMannequinPreview().rgba, { smoothingPct: assistSnapshot.stabilizerPercent, inkHex: activePalette.inkColor });
     const regionLayer = generateRegionBoundCutLayer({ width: WORK_W, height: WORK_H, region: { x0: 0.14, y0: 0.18, x1: 0.86, y1: 0.88 }, characterPalettes: [activePalette], mode: "character-lineart", labelKo: "지정 영역 선화" });
     const plan = planCutProductionKonvaCommit({ existingElements: model.elements, layers: [refined.layer, regionLayer], canvasWidth: pipe.cutContext.width, canvasHeight: pipe.cutContext.height, x: pipe.cutContext.originX, y: pipe.cutContext.originY, idPrefix: `reg-${nextStamp()}`, ...(pipe.cutContext.activeFrameId ? { frameClipId: pipe.cutContext.activeFrameId, insertAfterFrameId: pipe.cutContext.activeFrameId } : {}) });
-    commitChecked(plan.elements, `라이브 스케치(선 보정 ${assistSnapshot.stabilizerPercent}%) + 영역 지정 선화 2층을 삽입했어요(₩0).`);
+    commitChecked(plan.elements, `마네킹 선화(선 보정 ${assistSnapshot.stabilizerPercent}%) + 고정 영역 예시 2층을 삽입했어요(₩0).`);
   };
 
   const applyPaperSandwichToCanvas = () => {
@@ -388,8 +413,8 @@ export function useStudioCutAllInOneStudioActions(
   };
 
   const applyEmotionBubbleAction = () => {
-    const target = model.selected?.type === "bubble" ? model.selected : model.elements.find((e): e is BubbleEl => e.type === "bubble");
-    if (!target) { pipe.setErrorMessage("적용할 말풍선이 캔버스에 없어요."); return; }
+    const target = model.selected?.type === "bubble" && !model.selected.hidden ? model.selected : null;
+    if (!target) { pipe.setErrorMessage("적용할 말풍선을 먼저 선택해 주세요."); return; }
     const updated = applyEmotionGeometryToBubble(target, bubbleEmotion);
     commitChecked(model.elements.map((e) => (e.id === target.id ? updated : e)), `말풍선에 '${bubbleEmotion}' 감정 기하 프리셋을 적용했어요.`);
   };
@@ -398,16 +423,22 @@ export function useStudioCutAllInOneStudioActions(
     const visibleBubbles = model.elements.filter((e): e is Extract<El, { type: "bubble" }> => e.type === "bubble" && !e.hidden);
     if (visibleBubbles.length === 0) { pipe.setErrorMessage("병합하거나 분리할 말풍선이 없어요."); return; }
     const selectedBubble = model.selected?.type === "bubble" && !model.selected.hidden ? model.selected : null;
-    if (selectedBubble?.variant === "double") {
+    if (!selectedBubble) { pipe.setErrorMessage("병합·분리할 말풍선을 먼저 선택해 주세요."); return; }
+    if (selectedBubble.variant === "double") {
       const [b1, b2] = splitConnectedSpeechBubble(selectedBubble);
       commitChecked(model.elements.flatMap<El>((e) => (e.id === selectedBubble.id ? [b1, b2] : [e])), "선택한 이어진 말풍선을 2개로 분리했어요.");
       return;
     }
     if (visibleBubbles.length >= 2) {
-      const primary = selectedBubble ?? visibleBubbles[0]!;
-      const candidates = visibleBubbles.filter((b) => b.id !== primary.id);
-      const sameFrame = primary.frameClipId ? candidates.filter((b) => b.frameClipId === primary.frameClipId) : [];
-      const pool = sameFrame.length > 0 ? sameFrame : candidates;
+      const primary = selectedBubble;
+      const frameId = (bubble: BubbleEl) => {
+        if (bubble.frameClipId) return model.elements.some(e => e.type === "frame" && !e.hidden && e.id === bubble.frameClipId) ? bubble.frameClipId : null;
+        const cx = bubble.x + bubble.width / 2; const cy = bubble.y + bubble.height / 2;
+        return model.elements.find(e => e.type === "frame" && !e.hidden && cx >= e.x && cx <= e.x + e.width && cy >= e.y && cy <= e.y + e.height)?.id ?? null;
+      };
+      const scope = frameId(primary);
+      const pool = visibleBubbles.filter(b => b.id !== primary.id && scope !== null && frameId(b) === scope && b.groupId === primary.groupId);
+      if (!pool.length) { pipe.setErrorMessage("같은 컷의 인접 말풍선이 필요해요."); return; }
       const cx = primary.x + primary.width * 0.5;
       const cy = primary.y + primary.height * 0.5;
       const secondary = [...pool].sort((a, b) => (
@@ -418,16 +449,16 @@ export function useStudioCutAllInOneStudioActions(
       commitChecked(next, "인접 말풍선 2개를 이어진 말풍선으로 병합했어요.");
       return;
     }
-    const [b1, b2] = splitConnectedSpeechBubble(visibleBubbles[0]!);
-    commitChecked(model.elements.flatMap<El>((e) => (e.id === visibleBubbles[0]!.id ? [b1, b2] : [e])), "말풍선을 2개로 분리했어요.");
+    pipe.setErrorMessage("연결 말풍선을 선택하거나 같은 컷의 두 말풍선이 필요해요.");
   };
 
   const syncBubblesBackAction = () => {
     const frames = model.elements.filter((e): e is FrameEl => e.type === "frame" && !e.hidden);
     const bubbles = model.elements.filter((e): e is BubbleEl => e.type === "bubble");
     const synced = syncCanvasBubbleEditsBackToScript(scriptText, frames, bubbles);
+    if (synced === scriptText) { pipe.setStatusMessage("매핑할 컷 대사가 없거나 변경이 없어요. 원본 대본을 유지했어요."); return; }
     setScriptText(synced);
-    pipe.setStatusMessage(`캔버스 말풍선 ${bubbles.length}개의 수정 대사를 원본 대본에 역반영했어요.`);
+    pipe.setStatusMessage("매핑된 캔버스 말풍선 대사를 원본 대본에 역반영했어요.");
   };
 
   const toggleCutBordersAction = () => {
@@ -470,8 +501,8 @@ export function useStudioCutAllInOneStudioActions(
       if (!b64) { pipe.setErrorMessage("PNG 인코딩에 실패했어요."); return; }
       let bin: Uint8Array;
       try { bin = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0)); } catch { pipe.setErrorMessage("PNG 변환 중 오류가 발생했어요."); return; }
-      triggerBinaryDownload(bin, "image/png", `toonstudio-${kind}-${pageFormatPreset}-${nextStamp()}.png`);
-      pipe.setStatusMessage(kind === "sheet2x2" ? `${fmtSpec.labelKo} 기준 2×2 4컷 시트 PNG를 내려받았어요.` : `${fmtSpec.labelKo} 기준 세로 한 장 이어붙이기 PNG를 내려받았어요.`);
+      triggerBinaryDownload(bin, "image/png", `toonstudio-preview-${kind}-${pageFormatPreset}-${nextStamp()}.png`);
+      pipe.setStatusMessage(`${fmtSpec.labelKo} 배치 미리보기 PNG를 내려받았어요. 현재 이미지 반복 레이아웃이며 실제 여러 컷 출고본은 아니에요.`);
     } else if (kind === "dual-psd") {
       const fmtSpec = PAGE_FORMAT_PRESETS[pageFormatPreset];
       const layers = pipe.output?.layers ?? convertMannequinPreviewToWebtoonLayers(getMannequinPreview(), sliders, activePalette).layers;
@@ -480,22 +511,22 @@ export function useStudioCutAllInOneStudioActions(
       pipe.setStatusMessage(`${fmtSpec.labelKo} 듀얼 모드 PSD(${psd.layerCount}레이어 · 용지 ${includePaperBg ? "포함" : "투명"})를 내려받았어요.`);
     } else if (kind === "qr") {
       try {
+        let shareUrl = resolveSafeCollaborationShareUrl();
+        if (qrShareUrl.trim()) {
+          const url = new URL(qrShareUrl.trim());
+          if (url.protocol !== "https:" || !["www.toonstudio.cloud", "toonstudio.cloud"].includes(url.hostname) || url.username || url.password) {
+            throw new Error("실제 툰스튜디오 HTTPS 링크를 입력해 주세요.");
+          }
+          shareUrl = url.href;
+        }
         const rawTitle = (model.projectTitle || (typeof document !== "undefined" ? document.title : "")).trim();
-        const svg = buildCollaborationQrInviteSvg({
-          shareUrl: resolveSafeCollaborationShareUrl(),
-          projectTitleKo: rawTitle || "협업 프로젝트",
-          roleLabelKo: "편집 가능",
-        });
+        const svg = buildCollaborationQrInviteSvg({ shareUrl, projectTitleKo: rawTitle || "툰스튜디오 작업", roleLabelKo: "기존 권한" });
         setQrInvitePreviewUrl(`data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`);
-        triggerBinaryDownload(enc.encode(svg), "image/svg+xml;charset=utf-8", `toonstudio-collab-qr-${nextStamp()}.svg`);
-        pipe.setStatusMessage("태블릿 협업용 로컬 QR 초대 SVG를 생성하고 내려받았어요.");
-      } catch (err) {
+        triggerBinaryDownload(enc.encode(svg), "image/svg+xml;charset=utf-8", `toonstudio-link-qr-${nextStamp()}.svg`);
+        pipe.setStatusMessage("작업 링크 QR을 내려받았어요. 새로운 협업 권한이나 초대는 만들지 않아요.");
+      } catch (error) {
         setQrInvitePreviewUrl(null);
-        pipe.setErrorMessage(
-          err instanceof Error && err.message
-            ? err.message
-            : "QR 초대 코드를 생성하지 못했어요. 초대 주소 길이를 확인해 주세요.",
-        );
+        pipe.setErrorMessage(error instanceof Error ? error.message : "링크를 확인해 주세요.");
       }
     } else if (kind === "bible") {
       const bundle = exportSeriesBibleAndProvenanceBundle({
@@ -524,10 +555,10 @@ export function useStudioCutAllInOneStudioActions(
     selectionContext, paperGuardMessage, paperPreset, setPaperPreset, assistIds, assistSnapshot,
     effectKind, setEffectKind, bubbleEmotion, setBubbleEmotion, cutBorderEnabled, setCutBorderEnabled,
     cutBorderWidth, setCutBorderWidth, scrollReport, pageFormatPreset, setPageFormatPreset,
-    psdMode, setPsdMode, includePaperBg, setIncludePaperBg, qrInvitePreviewUrl,
+    psdMode, setPsdMode, includePaperBg, setIncludePaperBg, qrInvitePreviewUrl, qrShareUrl, setQrShareUrl,
     toggleAssistId: (id: DrawingAssistQuickPresetId) => setAssistIds((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id])),
     generateTagDraft, applyRewriteDirection, runScriptAnalysis, handleClearOrRemoveSlot,
-    fillOrImportCrossProjectSlots, generateCharacterTenPack, runEmptyCutBatchCommit,
+    fillOrImportCrossProjectSlots, exportConsistencySlots, generateCharacterTenPack, runEmptyCutBatchCommit,
     runMultiCharacterPinColoring, refreshStylePresets, learnAndSaveStylePreset, applySavedStyle, removeSavedStyle,
     propagateStyleToAllFrames, selectBodyPreset, applyHandPreset, applyHairPartKeepColor,
     transferActionTemplatePose, convertMannequinTo2dAndCommit, pasteCompositionAcrossAllCuts,

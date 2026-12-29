@@ -40,7 +40,14 @@ export function StudioCutProductionScriptStyleTab({
             <p className="text-xs text-fg-2">채워진 슬롯의 ✕는 이미지만 비우고, 빈 슬롯의 ✕는 슬롯을 삭제해요.</p>
           </div>
           <div className="flex flex-wrap gap-2">
-            <button type="button" className={BTN} onClick={studio.fillOrImportCrossProjectSlots}>타 작품 이름 매칭 가져오기</button>
+            <label className={BTN}>타 작품 소재 JSON 가져오기
+              <input aria-label="타 작품 소재 JSON 가져오기" type="file" accept="application/json,.json" className="max-w-full text-xs" onChange={e => {
+                const file = e.currentTarget.files?.[0];
+                e.currentTarget.value = "";
+                if (file) void studio.fillOrImportCrossProjectSlots(file);
+              }} />
+            </label>
+            <button type="button" className={BTN} onClick={studio.exportConsistencySlots}>소재 JSON 내보내기</button>
             <button type="button" className={BTN_PRIMARY} onClick={studio.generateCharacterTenPack}>5구도 10장 페어 시트 생성</button>
           </div>
         </div>
@@ -110,7 +117,7 @@ export function StudioCutProductionScriptStyleTab({
           </label>
         </div>
         <label className="block space-y-1 text-xs font-semibold text-fg-2">
-          <span>대본 · 글콘티 입력 ([컷 1] 마커 지원)</span>
+          <span>대본 · 글콘티 입력 ([컷 1] 마커 지원 · 처음 표시된 내용은 편집 가능한 예시)</span>
           <textarea rows={4} value={studio.scriptText} onChange={(e) => studio.setScriptText(e.target.value)} className="w-full rounded-lg border border-line bg-card p-3 text-sm text-fg focus-visible:outline-2 focus-visible:outline-accent" />
         </label>
         <div className="flex flex-wrap gap-2">
@@ -118,7 +125,7 @@ export function StudioCutProductionScriptStyleTab({
           <button type="button" className={BTN} onClick={() => studio.runScriptAnalysis(false)}>대본 분석 ({studio.cuts.length}컷)</button>
           <button type="button" className={BTN} onClick={() => studio.runScriptAnalysis(true)}>대본 1:1 그대로 넣기 (₩0)</button>
           <button type="button" disabled={pipe.locked} className={BTN} onClick={studio.runEmptyCutBatchCommit}>
-            빈 컷 일괄 채우기 ({studio.queuePlan.queuedEmptyFrameIds.length}컷)
+            빈 컷 마네킹 초안 배치 ({studio.queuePlan.queuedEmptyFrameIds.length}컷)
           </button>
           <button type="button" className={BTN} onClick={() => studio.exportMultiformatArtifact("txt")}>글콘티 .txt</button>
         </div>
@@ -144,7 +151,7 @@ export function StudioCutProductionScriptStyleTab({
       </section>
 
       <section className="space-y-3 rounded-xl border border-line bg-card/60 p-3">
-        <h3 className="text-sm font-bold text-fg">3. 다인물 A~F 핀 마킹 자동채색 · SQLite 커스텀 화풍 보관함 · 작품 바이블</h3>
+        <h3 className="text-sm font-bold text-fg">3. 고정 A·B 예시 핀 분리 채색 · SQLite 커스텀 화풍 보관함 · 작품 바이블</h3>
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <div className="space-y-2">
             <label className="block space-y-1 text-xs font-semibold text-fg-2">
@@ -164,12 +171,12 @@ export function StudioCutProductionScriptStyleTab({
               </select>
             </label>
             <button type="button" disabled={pipe.locked} className={BTN_PRIMARY} onClick={studio.runMultiCharacterPinColoring}>
-              인물 A·B 핀 마킹 분리 채색 (₩0)
+              인물 A·B 예시 핀 분리 채색 (₩0)
             </button>
           </div>
           <div className="space-y-2">
             <label className="block space-y-1 text-xs font-semibold text-fg-2">
-              <span>새 커스텀 화풍 이름 (SQLite 저장)</span>
+              <span>현재 참고 이미지·채색 결과에서 화풍 추출 (SQLite 저장)</span>
               <input type="text" value={studio.styleLabel} onChange={(e) => studio.setStyleLabel(e.target.value)} className={INPUT} />
             </label>
             <div className="flex flex-wrap gap-2">

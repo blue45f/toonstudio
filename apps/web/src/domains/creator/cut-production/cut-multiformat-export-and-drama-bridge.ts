@@ -78,7 +78,7 @@ export interface DualModeCutPsdResult extends CutLayeredPsdExportResult {
 export interface CollaborationQrInviteInput {
   readonly shareUrl: string;
   readonly projectTitleKo: string;
-  readonly roleLabelKo: "편집 가능" | "읽기 전용";
+  readonly roleLabelKo: "편집 가능" | "읽기 전용" | "기존 권한";
 }
 
 function fillRgbaSolid(buf: CutRgbaBuffer, rgba: readonly [number, number, number, number]): void {
@@ -465,6 +465,8 @@ export function buildCollaborationQrInviteSvg(input: CollaborationQrInviteInput)
   const cleanUrl = stripAsciiControlChars(input.shareUrl).trim() || "https://www.toonstudio.cloud/studio";
   const safeTitle = escapeXml(input.projectTitleKo.trim() || "제목 없는 프로젝트");
   const safeRole = escapeXml(input.roleLabelKo);
+  const isLinkOnly = input.roleLabelKo === "기존 권한";
+  const qrTitle = isLinkOnly ? "링크 QR" : "협업 초대 QR";
   const urlPreview = escapeXml(cleanUrl.length > 42 ? `${cleanUrl.slice(0, 39)}...` : cleanUrl);
   const { size: grid, modules } = encodeQrMatrixIso18004(cleanUrl);
   const qrBoxPx = 144;
@@ -488,7 +490,7 @@ export function buildCollaborationQrInviteSvg(input: CollaborationQrInviteInput)
     .join("");
   const badgeFill = input.roleLabelKo === "편집 가능" ? "#1F4435" : "#EFECE3";
   const badgeText = input.roleLabelKo === "편집 가능" ? "#FAF8F3" : "#1F4435";
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 320" width="320" height="320" role="img" aria-label="${safeTitle} 협업 초대 QR (${safeRole})">`
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 320" width="320" height="320" role="img" aria-label="${safeTitle} ${qrTitle} (${safeRole})">`
     + `<title>${safeTitle} - ${safeRole}</title>`
     + `<rect x="4" y="4" width="312" height="312" rx="16" fill="#FAF8F3" stroke="#D9D4C7" stroke-width="2"/>`
     + `<text x="24" y="34" font-family="Pretendard,-apple-system,sans-serif" font-size="15" font-weight="700" fill="#1C2420">${safeTitle}</text>`
@@ -498,6 +500,6 @@ export function buildCollaborationQrInviteSvg(input: CollaborationQrInviteInput)
     + `<g data-qr-finders="3">${finders}</g>`
     + `<path data-qr-matrix="true" data-qr-standard="ISO-18004" data-qr-size="${grid}" d="${dataPath}" fill="#1C2420"/>`
     + `<text x="160" y="270" text-anchor="middle" font-family="Pretendard,-apple-system,sans-serif" font-size="11" fill="#4B5550">${urlPreview}</text>`
-    + `<text x="160" y="292" text-anchor="middle" font-family="Pretendard,-apple-system,sans-serif" font-size="11" fill="#68726C">태블릿·모바일 협업 전달용 로컬 초대 카드</text>`
+    + `<text x="160" y="292" text-anchor="middle" font-family="Pretendard,-apple-system,sans-serif" font-size="11" fill="#68726C">${isLinkOnly ? "기존 링크 전달용 · 권한 부여 아님" : "태블릿·모바일 협업 전달용 로컬 초대 카드"}</text>`
     + `</svg>`;
 }

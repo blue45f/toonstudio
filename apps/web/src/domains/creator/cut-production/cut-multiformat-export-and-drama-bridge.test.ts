@@ -156,6 +156,9 @@ describe("cut-multiformat-export-and-drama-bridge", () => {
     expect(svgA).not.toContain("<1화>");
     expect(svgA).toContain("&lt;1화&gt; &amp; &quot;외전&quot;");
     expect(svgA).not.toMatch(/href=|xlink:href=|@import|<script/iu);
+    const linkSvg = buildCollaborationQrInviteSvg({ ...input, roleLabelKo: "기존 권한" });
+    expect(linkSvg).toContain("권한 부여 아님");
+    expect(linkSvg).not.toContain("편집 가능");
     const readOnlySvg = buildCollaborationQrInviteSvg({ ...input, roleLabelKo: "읽기 전용" });
     expect(readOnlySvg).toContain("읽기 전용");
     expect(readOnlySvg).not.toBe(svgA);

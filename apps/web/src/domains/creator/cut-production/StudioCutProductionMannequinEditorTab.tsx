@@ -64,7 +64,7 @@ export function StudioCutProductionMannequinEditorTab({
       <section className="space-y-3 rounded-xl border border-line bg-card/60 p-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h3 className="text-sm font-bold text-fg">1. 선택 문맥 퀵 액션 · 손그림 콘티 역인식 · 영역/라이브 스케치</h3>
+            <h3 className="text-sm font-bold text-fg">1. 선택 문맥 퀵 액션 · 원본/마네킹 포즈 분석 · 선화 연습</h3>
             <p className="text-xs text-fg-2">{studio.selectionContext.summaryKo}</p>
           </div>
           <div className="flex flex-wrap gap-1.5">
@@ -79,8 +79,8 @@ export function StudioCutProductionMannequinEditorTab({
           <p role="alert" className="rounded-lg border border-bad/40 bg-bad/10 px-3 py-2 text-xs text-fg">{studio.paperGuardMessage}</p>
         ) : null}
         <div className="flex flex-wrap gap-2">
-          <button type="button" className={BTN} onClick={studio.runRoughStoryboardAndPhotoPose}>손그림 콘티·사진 포즈 역추출 (₩0)</button>
-          <button type="button" disabled={pipe.locked} className={BTN} onClick={studio.runLiveSketchAndRegionInsert}>라이브 스케치({studio.assistSnapshot.stabilizerPercent}%) + 영역 선화 삽입</button>
+          <button type="button" className={BTN} onClick={studio.runRoughStoryboardAndPhotoPose}>{pipe.referenceRgba ? "손그림 콘티·사진 포즈 추정 (₩0)" : "마네킹 예시 포즈 분석 (₩0)"}</button>
+          <button type="button" disabled={pipe.locked} className={BTN} onClick={studio.runLiveSketchAndRegionInsert}>마네킹 선화 보정({studio.assistSnapshot.stabilizerPercent}%) + 고정 영역 예시 삽입</button>
         </div>
         {studio.roughReport ? (
           <p className="rounded-lg border border-line bg-panel px-3 py-2 text-xs text-fg-2 tabular-nums">
@@ -231,7 +231,7 @@ export function StudioCutProductionMannequinEditorTab({
       <section className="space-y-3 rounded-xl border border-line bg-card/60 p-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h3 className="text-sm font-bold text-fg">4. 스크롤 이탈 오토코치 · 전역 자막 · 멀티포맷 출고 &amp; QR 협업 초대</h3>
+            <h3 className="text-sm font-bold text-fg">4. 스크롤 오토코치 · 전역 자막 · 출력 미리보기 · 작업 링크 QR</h3>
             <p className="text-xs text-fg-2 tabular-nums">
               초반 3스크롤 훅 {studio.scrollReport.firstThreeScrollHookScore}점 · 엔딩 여운 {studio.scrollReport.cliffhangerScore}점 · 위험 {studio.scrollReport.dropoffRisks.length}건
             </p>
@@ -262,13 +262,16 @@ export function StudioCutProductionMannequinEditorTab({
         <div className="flex flex-wrap gap-2">
           <button type="button" className={BTN} onClick={() => studio.exportMultiformatArtifact("srt")}>전역 자막 SRT 내려받기</button>
           <button type="button" disabled={pipe.locked} className={BTN} onClick={() => studio.exportMultiformatArtifact("promo-clean")}>홍보숏폼 무말풍선 클린 판</button>
-          <button type="button" className={BTN} onClick={() => studio.exportMultiformatArtifact("sheet2x2")}>2×2 4컷 시트 PNG</button>
-          <button type="button" className={BTN} onClick={() => studio.exportMultiformatArtifact("strip")}>세로 한 장 합치기 PNG</button>
+          <button type="button" className={BTN} onClick={() => studio.exportMultiformatArtifact("sheet2x2")}>현재 컷 2×2 배치 미리보기 PNG</button>
+          <button type="button" className={BTN} onClick={() => studio.exportMultiformatArtifact("strip")}>현재 컷 반복 스트립 PNG</button>
           <button type="button" className={BTN} onClick={() => studio.exportMultiformatArtifact("dual-psd")}>듀얼 PSD 내려받기</button>
-          <button type="button" className={BTN} onClick={() => studio.exportMultiformatArtifact("qr")}>태블릿 QR 초대 SVG</button>
+          <label className="block w-full text-xs text-fg-2">공유할 기존 링크 (선택, 비우면 현재 주소의 쿼리·해시 제외)
+            <input aria-label="기존 작업 링크" type="url" value={studio.qrShareUrl} onChange={e => studio.setQrShareUrl(e.target.value)} className="min-h-11 w-full rounded-lg border border-line bg-card px-2" />
+          </label>
+          <button type="button" className={BTN} onClick={() => studio.exportMultiformatArtifact("qr")}>작업 링크 QR SVG</button>
         </div>
         {studio.qrInvitePreviewUrl ? (
-          <img src={studio.qrInvitePreviewUrl} alt="협업 초대 QR 카드 미리보기" className="mx-auto max-h-40 rounded-lg border border-line bg-[#FAF8F3] p-1" />
+          <img src={studio.qrInvitePreviewUrl} alt="작업 링크 QR 카드 미리보기" className="mx-auto max-h-40 rounded-lg border border-line bg-[#FAF8F3] p-1" />
         ) : null}
       </section>
     </div>

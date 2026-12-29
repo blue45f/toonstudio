@@ -113,6 +113,12 @@ describe("cut-editor-paper-bubble-context-engine", () => {
     expect(synced).toContain("지호: 새로 고친 대사!");
     expect(synced).toContain("(창밖을 본다)");
     expect(synced).toContain("서연: 두 번째 컷 대사");
+    const partial = syncCanvasBubbleEditsBackToScript(script + "\n지호: 더 뒤에 남은 대사", frames, [makeBubble("c1", "첫 컷 수정", 40, 40)]);
+    expect(partial).toContain("지호: 첫 컷 수정");
+    expect(partial).toContain("서연: 원래 대사");
+    expect(partial).toContain("지호: 더 뒤에 남은 대사");
+    expect(syncCanvasBubbleEditsBackToScript("아직 컷 표시 없는 원본", frames, [baseBubble])).toBe("아직 컷 표시 없는 원본");
+    expect(syncCanvasBubbleEditsBackToScript(script, frames, [])).toBe(script);
 
     const sfx = buildJoinedBubbleSfxTextElement({ text: "콰직!", style: "thriller-slash", x: 80, y: 90 });
     expect(sfx.type).toBe("text");

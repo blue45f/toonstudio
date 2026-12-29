@@ -4,6 +4,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/re
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { StudioCutProductionDialog } from "./StudioCutProductionDialog";
+import { serializeConsistencyAssetsArchive } from "./cut-script-consistency-workbench-engine";
 import type { StudioCutProductionModel } from "./useStudioCutProductionPipeline";
 
 import type { El } from "../studio-element-model";
@@ -83,7 +84,7 @@ afterEach(() => {
 });
 
 describe("StudioCutProductionScriptStyleTab", () => {
-  it("7포맷 대본 작성·1:1 매핑, 3분류 소재 2단계 ✕ 삭제, 5구도 10장 페어 시트, 빈 컷 일괄 채우기를 실행한다", () => {
+  it("7포맷 대본 작성·1:1 매핑, 3분류 소재 2단계 ✕ 삭제, 5구도 10장 페어 시트, 빈 컷 초안 배치를 실행한다", async () => {
     const commit = vi.fn();
     render(<StudioCutProductionDialog model={makeModel(commit)} initialTab="script" onClose={vi.fn()} />);
 
@@ -100,8 +101,15 @@ describe("StudioCutProductionScriptStyleTab", () => {
     fireEvent.click(screen.getByRole("button", { name: "대본 1:1 그대로 넣기 (₩0)" }));
     expect(screen.getByRole("status").textContent).toContain("1:1 매핑");
 
-    fireEvent.click(screen.getByRole("button", { name: "타 작품 이름 매칭 가져오기" }));
-    expect(screen.getByRole("status").textContent).toContain("이름 매칭 가져오기");
+    const empty = screen.getAllByRole("button", { name: /슬롯 삭제/u })[0]!;
+    const name = empty.getAttribute("aria-label")!.replace(" 슬롯 삭제", "");
+    const imageDataUrl = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+j4KsAAAAASUVORK5CYII=";
+    const archive = serializeConsistencyAssetsArchive([{ id: "from-file", category: "character", name, descriptionKo: "실제 파일 소재", imageDataUrl, referencedCutIds: [] }]);
+    const file = new File([archive], "other-project.json", { type: "application/json" });
+    Object.defineProperty(file, "text", { value: async () => archive });
+    fireEvent.change(screen.getByLabelText("타 작품 소재 JSON 가져오기"), { target: { files: [file] } });
+    await waitFor(() => expect(screen.getByRole("status").textContent).toContain("선택한 소재 파일 이름 매칭: 1칸 채움"));
+    expect((screen.getByAltText(`${name} 소재`) as HTMLImageElement).src).toBe(imageDataUrl);
 
     // 2단계 ✕: 채워진 슬롯은 이미지 먼저 비우고, 다시 누르면 슬롯 삭제
     const clearButtons = screen.getAllByRole("button", { name: /이미지 비우기/u });
@@ -117,7 +125,7 @@ describe("StudioCutProductionScriptStyleTab", () => {
     expect(sheetImg.src.startsWith("data:image/png;base64,")).toBe(true);
     expect(sheetImg.className).toContain("bg-[#FAF8F3]");
 
-    fireEvent.click(screen.getByRole("button", { name: /빈 컷 일괄 채우기/u }));
+    fireEvent.click(screen.getByRole("button", { name: /빈 컷 마네킹 초안 배치/u }));
     expect(commit).toHaveBeenCalledTimes(1);
     const committed = commit.mock.calls[0]![0] as El[];
     const addedImages = committed.filter((e) => e.type === "image");
@@ -139,7 +147,7 @@ describe("StudioCutProductionScriptStyleTab", () => {
       render(<StudioCutProductionDialog model={makeModel(commit)} initialTab="script" onClose={vi.fn()} />);
 
       fireEvent.change(screen.getByLabelText("채색 층 분리 모드"), { target: { value: "base-shadow-2step" } });
-      fireEvent.click(screen.getByRole("button", { name: "인물 A·B 핀 마킹 분리 채색 (₩0)" }));
+      fireEvent.click(screen.getByRole("button", { name: "인물 A·B 예시 핀 분리 채색 (₩0)" }));
       expect(screen.getByRole("status").textContent).toContain("base-shadow-2step");
 
       fireEvent.click(screen.getByRole("button", { name: "화풍 학습·저장" }));

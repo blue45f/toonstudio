@@ -238,16 +238,14 @@ export function syncCanvasBubbleEditsBackToScript(
       const cx = b.x + b.width * 0.5; const cy = b.y + b.height * 0.5;
       const idx = b.frameClipId ? sortedFrames.findIndex((f) => f.id === b.frameClipId) : sortedFrames.findIndex((f) => cx >= f.x && cx <= f.x + f.width && cy >= f.y && cy <= f.y + f.height);
       if (idx >= 0) cutNo = idx + 1;
-      else {
-        let best = 0; let bestD = Number.POSITIVE_INFINITY;
-        sortedFrames.forEach((f, i) => { const d = Math.hypot(cx - (f.x + f.width * 0.5), cy - (f.y + f.height * 0.5)); if (d < bestD) { bestD = d; best = i; } });
-        cutNo = best + 1;
-      }
+      else continue;
     }
     perCut.set(cutNo, [...(perCut.get(cutNo) ?? []), b.text.trim().replace(/\s*\n+\s*/gu, " / ")]);
   }
+  if (!perCut.size) return scriptText;
   const lines = scriptText.replace(/\r\n/gu, "\n").split("\n");
   if (!lines.some((line) => CUT_HEADER_RE.test(line))) {
+    if (scriptText.trim()) return scriptText;
     const total = Math.max(sortedFrames.length, ...perCut.keys(), 1);
     return Array.from({ length: total }, (_, idx) => [`[컷 ${idx + 1}]`, ...(perCut.get(idx + 1) ?? [])].join("\n")).join("\n\n").trim();
   }
@@ -258,10 +256,11 @@ export function syncCanvasBubbleEditsBackToScript(
     if (hm) { flush(); currentCut = Number.parseInt(hm[2]!, 10); seenCuts.add(currentCut); cursor = 0; out.push(line); continue; }
     if (currentCut === null || line.trim() === "" || STAGE_LINE_RE.test(line)) { out.push(line); continue; }
     const list = perCut.get(currentCut) ?? [];
-    if (cursor < list.length) {
-      const nextText = list[cursor++]!; const sm = SPEAKER_LINE_RE.exec(line);
-      out.push(sm && !SPEAKER_LINE_RE.test(nextText) ? `${sm[1]}${nextText}` : nextText);
-    }
+    const sm = SPEAKER_LINE_RE.exec(line);
+    if (sm && cursor < list.length) {
+      const nextText = list[cursor++]!;
+      out.push(!SPEAKER_LINE_RE.test(nextText) ? `${sm[1]}${nextText}` : nextText);
+    } else out.push(line);
   }
   flush();
   for (const [cutNo, list] of [...perCut.entries()].sort((a, b) => a[0] - b[0])) {

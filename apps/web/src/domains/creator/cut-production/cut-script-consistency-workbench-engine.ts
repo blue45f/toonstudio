@@ -267,6 +267,66 @@ export function importCrossProjectConsistencySlots(
   return { slots: next, filledCount, skippedCount, addedCount };
 }
 
+export const MAX_CONSISTENCY_ARCHIVE_BYTES = 12 * 1024 * 1024;
+const MAX_CONSISTENCY_IMAGE_LENGTH = 2 * 1024 * 1024;
+const CONSISTENCY_ARCHIVE_SCHEMA = "toonstudio.consistency-assets.v1";
+
+function readConsistencyPngDataUrl(value: unknown): string | null {
+  if (value === null) return null;
+  if (typeof value !== "string" || value.length > MAX_CONSISTENCY_IMAGE_LENGTH
+    || !/^data:image\/png;base64,[A-Za-z0-9+/]+={0,2}$/u.test(value)) {
+    throw new Error("소재 이미지는 크기 제한 내의 PNG만 가져올 수 있어요.");
+  }
+  const data = value.slice("data:image/png;base64,".length);
+  if (data.length % 4 !== 0 || data.length < 32) throw new Error("PNG 소재 데이터가 올바르지 않아요.");
+  const header = atob(data.slice(0, 32));
+  if (header.slice(0, 8) !== "\x89PNG\r\n\x1a\n" || header.slice(12, 16) !== "IHDR") {
+    throw new Error("실제 PNG 소재가 아니에요.");
+  }
+  const u32 = (i: number) => header.charCodeAt(i) * 2 ** 24 + header.charCodeAt(i + 1) * 2 ** 16
+    + header.charCodeAt(i + 2) * 256 + header.charCodeAt(i + 3);
+  const width = u32(16), height = u32(20);
+  assertCutDimensions(width, height);
+  if (width * height > 4_194_304) throw new RangeError("소재 PNG는 최대 419만 픽셀까지 지원해요.");
+  return value;
+}
+
+export function parseConsistencyAssetsArchive(source: string): ConsistencyAssetSlot[] {
+  if (source.length > MAX_CONSISTENCY_ARCHIVE_BYTES || new TextEncoder().encode(source).byteLength > MAX_CONSISTENCY_ARCHIVE_BYTES) {
+    throw new Error("소재 파일은 최대 12MB까지 가져올 수 있어요.");
+  }
+  const root: unknown = JSON.parse(source);
+  if (!root || typeof root !== "object" || !("schema" in root) || root.schema !== CONSISTENCY_ARCHIVE_SCHEMA
+    || !("slots" in root) || !Array.isArray(root.slots) || root.slots.length > 60) {
+    throw new Error("툰스튜디오 소재 내보내기 파일(.json)을 선택해 주세요.");
+  }
+  const ids = new Set<string>();
+  return root.slots.map((value: unknown): ConsistencyAssetSlot => {
+    if (!value || typeof value !== "object") throw new Error("소재 항목이 올바르지 않아요.");
+    const row = value as Record<string, unknown>;
+    const field = (key: string, max: number): string => {
+      const v = row[key];
+      if (typeof v !== "string" || !v.trim() || v.length > max) throw new Error("소재 이름 또는 정본 정보가 올바르지 않아요.");
+      return v;
+    };
+    const id = field("id", 160);
+    if (ids.has(id)) throw new Error("소재 ID가 중복됐어요.");
+    ids.add(id);
+    const category = row.category;
+    if (category !== "character" && category !== "background" && category !== "prop") throw new Error("소재 분류가 올바르지 않아요.");
+    if (typeof row.descriptionKo !== "string" || row.descriptionKo.length > 2000) throw new Error("소재 설명이 올바르지 않아요.");
+    const imageDataUrl = readConsistencyPngDataUrl(row.imageDataUrl);
+    return { id, category, name: field("name", 160), descriptionKo: row.descriptionKo, imageDataUrl,
+      referencedCutIds: [], ...(row.sourceProjectId === undefined ? {} : { sourceProjectId: field("sourceProjectId", 160) }) };
+  });
+}
+
+export function serializeConsistencyAssetsArchive(slots: readonly ConsistencyAssetSlot[]): string {
+  const source = JSON.stringify({ schema: CONSISTENCY_ARCHIVE_SCHEMA, slots: slots.map(({ referencedCutIds: _refs, ...slot }) => slot) });
+  parseConsistencyAssetsArchive(source);
+  return source;
+}
+
 /** 특정 컷에 대한 자산 슬롯 참조 연결을 토글한다. */
 export function toggleCutAssetReference(slots: readonly ConsistencyAssetSlot[], slotId: string, cutId: string): ConsistencyAssetSlot[] {
   return slots.map((s) => s.id !== slotId ? s : { ...s, referencedCutIds: s.referencedCutIds.includes(cutId) ? s.referencedCutIds.filter((id) => id !== cutId) : [...s.referencedCutIds, cutId] });
