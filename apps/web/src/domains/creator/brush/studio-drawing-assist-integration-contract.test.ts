@@ -9,6 +9,7 @@ import { readStudioCuttoonEditorSource } from "../studio-cuttoon-editor/read-stu
 const source = readStudioCuttoonEditorSource();
 const viewportSource = readStudioCanvasViewportStack(import.meta.url, "../canvas/");
 const guideSource = readFileSync(new URL("../canvas/StudioCanvasGuideLayers.tsx", import.meta.url), "utf8");
+const guideLoaderSource = readFileSync(new URL("../canvas/studio-canvas-overlay-loaders.ts", import.meta.url), "utf8");
 const inspectorSource = readStudioInspectorAsideSurface();
 const isometricPanelSource = readFileSync(
   new URL("../StudioIsometricGridPanel.tsx", import.meta.url),
@@ -26,6 +27,7 @@ describe("StudioPage drawing-assist integration contract", () => {
   });
 
   it("keeps panel and canvas guide interactions behind the same edit locks", () => {
+    expect(guideLoaderSource).toMatch(/export const LazyStudioCanvasGuideOverlayLayers = lazyRetry\([\s\S]*?import\("\.\/StudioCanvasGuideLayers"\)\.then\(\(mod\) => \(\{ default: mod\.StudioCanvasGuideOverlayLayers \}\)\)/u);
     expect(inspectorSource).toContain(
       "const drawingAssistControlsDisabled = inspectorInteractionPolicy.page.disabled"
     );
@@ -35,7 +37,7 @@ describe("StudioPage drawing-assist integration contract", () => {
     expect(inspectorSource).toMatch(/<StudioPerspectivePanel[\s\S]*?disabled=\{drawingAssistControlsDisabled\}/u);
     expect(inspectorSource).toMatch(/<StudioIsometricGridPanel[\s\S]*?disabled=\{drawingAssistControlsDisabled\}/u);
     expect(viewportSource).toMatch(
-      /<StudioCanvasGuideOverlayLayers[\s\S]*?drawingAssistDisabled=\{activeSurfaceReviewLocked \|\| saving \|\| masterEditMode\}/u
+      /<LazyStudioCanvasGuideOverlayLayers[\s\S]*?drawingAssistDisabled=\{activeSurfaceReviewLocked \|\| saving \|\| masterEditMode\}/u
     );
     expect(guideSource).toMatch(
       /<StudioPerspectiveOverlay[\s\S]*?disabled=\{drawingAssistDisabled\}/u
@@ -47,7 +49,7 @@ describe("StudioPage drawing-assist integration contract", () => {
 
   it("routes every guide drag through preview, one final commit, and explicit cancellation", () => {
     expect(viewportSource).toMatch(
-      /<StudioCanvasGuideOverlayLayers[\s\S]*?onPreviewVanishingPoint=\{previewVanishingPointById\}[\s\S]*?onCommitVanishingPoint=\{moveVanishingPointById\}[\s\S]*?onPreviewIsometricOrigin=\{previewIsometricOrigin\}[\s\S]*?onCommitIsometricOrigin=\{commitIsometricOrigin\}[\s\S]*?onCancelDrawingAssistPreview=\{cancelStudioDrawingAssistPreview\}/u
+      /<LazyStudioCanvasGuideOverlayLayers[\s\S]*?onPreviewVanishingPoint=\{previewVanishingPointById\}[\s\S]*?onCommitVanishingPoint=\{moveVanishingPointById\}[\s\S]*?onPreviewIsometricOrigin=\{previewIsometricOrigin\}[\s\S]*?onCommitIsometricOrigin=\{commitIsometricOrigin\}[\s\S]*?onCancelDrawingAssistPreview=\{cancelStudioDrawingAssistPreview\}/u
     );
     expect(guideSource).toMatch(
       /<StudioPerspectiveOverlay[\s\S]*?onPreviewPoint=\{onPreviewVanishingPoint\}[\s\S]*?onCommitPoint=\{onCommitVanishingPoint\}[\s\S]*?onCancelPoint=\{onCancelDrawingAssistPreview\}/u
