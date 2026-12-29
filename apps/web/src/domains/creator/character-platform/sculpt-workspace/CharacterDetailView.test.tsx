@@ -67,6 +67,20 @@ const button = (name: string) => screen.getByRole("button", { name });
 const back = () => button("원래 구도로 돌아가기");
 
 describe("캐릭터 작업실의 부위 임시 확대", () => {
+  it("카메라 줄에서 접힌 사선과 상반신을 세부 설정에서 바로 고른다", () => {
+    const { h } = setup("face-shape");
+    const extras = button("세부 카메라 설정 펼치기");
+    fireEvent.click(extras);
+    const select = screen.getByLabelText("부위·방향 확대 검사");
+    for (const [name, value] of [["사선", "threeQuarter"], ["상반신", "bust"]] as const) {
+      expect(button(name).dataset.cameraSecondary).toBe("true");
+      fireEvent.change(select, { target: { value } });
+      expect(h.setActiveCameraId).toHaveBeenLastCalledWith(value);
+    }
+    fireEvent.click(extras);
+    expect(extras.getAttribute("aria-expanded")).toBe("false");
+  });
+
   it.each([false, true])("의상은 직접 확대하고 상의 앞뒤를 바꿔도 처음의 구도로 돌아간다 (장면 편집 %s)", returning => {
     const { inspect, restore, h } = setup("face-shape", returning);
     const presets = screen.getByRole("group", { name: "카메라 프리셋" });
@@ -250,8 +264,9 @@ describe("캐릭터 작업실의 부위 임시 확대", () => {
     fireEvent.click(button("헤어"));
     expect(button("헤어 정면").getAttribute("aria-pressed")).toBe("true");
     const cameras = screen.getByRole("group", { name: "카메라 프리셋" });
-    expect(within(cameras).getAllByRole("button").slice(0, 3).map(item => item.textContent))
-      .toEqual(["헤어 정면", "헤어 측면", "헤어 후면"]);
+    const hairViews = within(cameras).getAllByRole("button").slice(0, 3);
+    expect(hairViews.map(item => item.textContent)).toEqual(["정면", "측면", "후면"]);
+    expect(hairViews.map(item => item.getAttribute("aria-label"))).toEqual(["헤어 정면", "헤어 측면", "헤어 후면"]);
     expect(within(cameras).getByRole("group", { name: "얼굴 방향 비교" })).toBeTruthy();
     fireEvent.click(button("헤어 후면"));
     fireEvent.click(button("얼굴"));

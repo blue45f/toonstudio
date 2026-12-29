@@ -47,6 +47,7 @@ function isCharacterShaperGazeMode(value: string): value is CharacterShaperGazeM
 
 // 부위를 바꿔도 작업 중인 카메라는 고정하고, 해당 부위의 확대 버튼을 첫 칸에 둔다.
 const FACE_VIEWS = ["closeup", "threeQuarter", "front", "bust", "fullBody"] as const;
+const SECONDARY_VIEWS: readonly string[] = ["threeQuarter", "bust"];
 const GROOM_VIEWS: readonly string[] = ["hairFront", "hairProfile", "hairBack"];
 const SLOT_CAMERA_PRESETS: Partial<Record<CharacterSlotKind, readonly string[]>> = {
   "face-shape": FACE_VIEWS,
@@ -97,6 +98,18 @@ export function CharacterShaperCameraControls({ h, compact, slot, frontLight, de
     if (quick.current) quick.current.scrollLeft = 0;
   }, [slotPresets, faceComparison]);
   const quickIds = outfit ? [...outfit, "fullBody"] : slotPresets ?? CHARACTER_SHAPER_CAMERA_PRESET_IDS;
+  // 헤어는 조절할 세 방향을 우선하되, 전신 구도로 복귀한 직후에는 그 선택도 표시한다.
+  const secondaryView = (id: string) => {
+    if (compactDetail) return false;
+    if (slot === "hair") {
+      if (id === "hairProfile") return !faceComparison && activeCameraId === "fullBody";
+      if (id === "fullBody") return faceComparison || activeCameraId !== "fullBody";
+      return id === "bust";
+    }
+    if (faceComparison) return true;
+    if (id === "front") return SECONDARY_VIEWS.includes(activeCameraId);
+    return SECONDARY_VIEWS.includes(id) && id !== activeCameraId;
+  };
   const presets = quickIds
     .filter(id => !faceComparison || id !== "closeup")
     .map((id) => CAMERA_PRESETS.find((preset) => preset.id === id) ?? null)
@@ -106,11 +119,16 @@ export function CharacterShaperCameraControls({ h, compact, slot, frontLight, de
     "disabled:cursor-not-allowed disabled:opacity-40",
     STUDIO_FOCUS_RING,
   );
-  const inspectionViews = slotPresets
-    ? [...STUDIO_VRM_INSPECTION_VIEWS, ...CAMERA_PRESETS.filter((preset) =>
-        CHARACTER_SHAPER_CAMERA_PRESET_IDS.includes(preset.id)
-          && (!quickIds.includes(preset.id) || (detail?.handDetail && preset.id === "fullBody")))]
-    : STUDIO_VRM_INSPECTION_VIEWS;
+  // 좁은 화면에서 접히는 사선·상반신과 손끝 검사 중 숨은 전신도 같은 카메라 명령으로 연결한다.
+  const inspectionViews = [
+    ...STUDIO_VRM_INSPECTION_VIEWS,
+    ...CAMERA_PRESETS.filter(({ id }) => {
+      if (compact && slot === "hair" && id === "hairProfile") return true;
+      if (!CHARACTER_SHAPER_CAMERA_PRESET_IDS.includes(id)) return false;
+      return !quickIds.includes(id) || (compact && (secondaryView(id) || SECONDARY_VIEWS.includes(id)))
+        || (detail?.handDetail && id === "fullBody");
+    }),
+  ];
   const pickCamera = (id: string) => {
     if (detail?.handlePreset(id)) return;
     if (id === baseCameraId) h.handleViewReset();
@@ -161,7 +179,7 @@ export function CharacterShaperCameraControls({ h, compact, slot, frontLight, de
       onChange={(event) => pickCamera(event.currentTarget.value)}
       className={cn(selectClass, compact ? "max-w-full md:max-w-[10.5rem]" : "max-w-[10.5rem]")}
     >
-      <option value="" disabled>부위·방향 확대 검사</option>
+      <option value="" disabled>{compact ? bt("다른 구도", "More views") : bt("부위·방향 확대 검사", "Inspect details")}</option>
       {inspectionViews.map((view) => <option key={view.id} value={view.id}>{view.label}</option>)}
     </select>
   );
@@ -183,6 +201,7 @@ export function CharacterShaperCameraControls({ h, compact, slot, frontLight, de
         ref={quick}
         role="group"
         aria-label="카메라 프리셋"
+        data-hair-comparison={faceComparison && slot === "hair" ? (compactExtrasOpen ? "both" : activeCameraId === "closeup" ? "face" : "hair") : undefined}
         className={cn(
           "flex w-full min-w-0 flex-nowrap items-center gap-1 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden md:w-auto",
           faceComparison ? "md:flex-1" : "md:flex-initial md:flex-wrap md:overflow-visible",
@@ -192,10 +211,11 @@ export function CharacterShaperCameraControls({ h, compact, slot, frontLight, de
         {presets.map((preset) => (
           <button
             key={preset.id}
+            data-camera-secondary={secondaryView(preset.id) || undefined}
             data-grip-full-body={detail?.handDetail && preset.id === "fullBody" ? true : undefined}
             type="button"
             aria-pressed={preset.id === activeCameraId}
-            aria-label={compactDetail && preset.id !== "fullBody" ? cameraLabel(preset) : undefined}
+            aria-label={compact && preset.id !== "fullBody" ? cameraLabel(preset) : undefined}
             aria-describedby={handHint(preset.id) ? `${handHintId}-${preset.id}` : undefined}
             disabled={disabled}
             title={handHint(preset.id) ?? (outfit ? cameraLabel(preset) : `카메라: ${preset.label}`)}
@@ -209,7 +229,7 @@ export function CharacterShaperCameraControls({ h, compact, slot, frontLight, de
               "disabled:cursor-not-allowed",
             )}
           >
-            {compactDetail ? compactLabel(preset.id) : cameraLabel(preset)}
+            {compactDetail || (compact && preset.id.startsWith("hair")) ? compactLabel(preset.id) : cameraLabel(preset)}
           </button>
         ))}
         {detail?.handDetail && (
@@ -254,7 +274,7 @@ export function CharacterShaperCameraControls({ h, compact, slot, frontLight, de
             : "border-line/70 bg-card text-fg-2 hover:bg-raised hover:text-fg",
         )}
       >
-        <Sun size={compactDetail ? 17 : 13} aria-hidden />
+        <Sun size={compact ? 17 : 13} aria-hidden />
         {!compactDetail && <span>정면광</span>}
       </button>
       {compact ? (
@@ -274,9 +294,8 @@ export function CharacterShaperCameraControls({ h, compact, slot, frontLight, de
               : "border-line/70 bg-card text-fg-2 hover:bg-raised hover:text-fg",
           )}
         >
-          <SlidersHorizontal size={compactDetail ? 17 : 13} aria-hidden />
-          {!compactDetail && <span className="min-[361px]:hidden">세부</span>}
-          {!compactDetail && <span className="hidden min-[361px]:inline">세부 카메라</span>}
+          <SlidersHorizontal size={17} aria-hidden />
+          {!compactDetail && <span>{bt("세부", "More")}</span>}
         </button>
       ) : null}
       {!compact ? <span aria-hidden className="hidden h-5 w-px shrink-0 bg-line/70 xl:block" /> : null}
@@ -396,10 +415,10 @@ export function CharacterShaperGazeSelect({
         }}
         className={compactPill ? cn(COMPACT_PILL_SELECT, "flex-1 md:flex-none") : SESSION_SELECT}
       >
-        <option value="cam">{bt("시선: 카메라 응시", "Gaze: follow camera")}</option>
-        <option value="fix">{bt("시선: 정면 고정 (F10)", "Gaze: fixed forward (F10)")}</option>
-        <option value="light">{bt("시선: 광원 하이라이트 추종", "Gaze: follow key light")}</option>
-        <option value="world">{bt("시선: 월드 3×3 그리드 고정", "Gaze: world 3×3 grid")}</option>
+        <option value="cam">{compactPill ? bt("카메라", "Camera") : bt("시선: 카메라 응시", "Gaze: follow camera")}</option>
+        <option value="fix">{compactPill ? bt("정면", "Front") : bt("시선: 정면 고정 (F10)", "Gaze: fixed forward (F10)")}</option>
+        <option value="light">{compactPill ? bt("조명", "Light") : bt("시선: 광원 하이라이트 추종", "Gaze: follow key light")}</option>
+        <option value="world">{compactPill ? bt("지정", "Grid") : bt("시선: 월드 3×3 그리드 고정", "Gaze: world 3×3 grid")}</option>
       </select>
 
       <button

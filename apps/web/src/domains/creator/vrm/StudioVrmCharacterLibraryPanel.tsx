@@ -4,6 +4,7 @@ import {
   ChevronDown,
   ExternalLink,
   Lightbulb,
+  HardDrive,
   Loader2,
   Paintbrush,
   Search,
@@ -139,6 +140,7 @@ export function StudioVrmCharacterLibraryPanel({
     .filter((entry): entry is VrmLibraryEntry => entry !== undefined)
     .slice(0, 6);
   const normalizedQuery = normalizeCharacterSearchText(query);
+  const showRecent = !normalizedQuery && recentEntries.some((entry) => entry.id !== activeModelId || modelStatus !== "ready");
   const filteredEntries = catalogEntries.filter((entry) => {
     const localizedName = displayNameOf(entry);
     return normalizeCharacterSearchText(localizedName).includes(normalizedQuery)
@@ -253,111 +255,50 @@ export function StudioVrmCharacterLibraryPanel({
         type="file"
         onChange={onFileChange}
       />
-      <button
-        type="button"
-        className={cx(CONTROL_BUTTON, "w-full border-accent/50 bg-accent text-on-accent hover:bg-accent/90")}
-        disabled={isUploading}
-        onClick={() => fileInputRef.current?.click()}
-      >
-        {isUploading ? <Loader2 className="animate-spin motion-reduce:animate-none" size={14} aria-hidden /> : <Upload size={14} aria-hidden />}
-        {text("upload")}
-      </button>
-      <div className="tabular-nums">
-        <Studio3dLocalLimitNotice />
+      <div className="flex min-w-0 items-center gap-2">
+        <div className="relative min-w-0 flex-1">
+          <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-fg-3" aria-hidden />
+          <input
+            type="search"
+            value={query}
+            onChange={(event) => {
+              setQuery(event.target.value);
+              setVisibleCount(LIBRARY_BATCH_SIZE);
+            }}
+            placeholder={text("searchPlaceholder")}
+            aria-label={text("search")}
+            spellCheck={false}
+            className="min-h-11 w-full rounded-lg border border-line bg-card py-2 pl-8 pr-2.5 text-base sm:text-xs text-fg placeholder:text-fg-3 transition-[border-color,background-color] duration-150 focus:border-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent motion-reduce:transition-none"
+          />
+        </div>
+        <button
+          type="button"
+          className={cx(CONTROL_BUTTON, "shrink-0 border-line bg-card text-fg hover:bg-raised")}
+          disabled={isUploading}
+          onClick={() => fileInputRef.current?.click()}
+        >
+          {isUploading ? <Loader2 className="animate-spin motion-reduce:animate-none" size={14} aria-hidden /> : <Upload size={14} aria-hidden />}
+          {text("upload")}
+        </button>
       </div>
-      <p className="mt-2 px-0.5 text-xs leading-relaxed text-fg-3 [word-break:keep-all]">
-        {text("policy")}
-      </p>
-
-      <div className="mt-3 divide-y divide-line/60 rounded-xl border border-line bg-card/60">
-        <details className="group/free-vrm px-3">
-          <summary className={cx(DISCLOSURE_SUMMARY, "text-accent")}>
-            <Compass size={13} className="shrink-0" aria-hidden />
-            <span className="min-w-0 [word-break:keep-all]">{text("findFree")}</span>
-            <ChevronDown
-              size={13}
-              className="ml-auto shrink-0 transition-transform duration-150 group-open/free-vrm:rotate-180 motion-reduce:transition-none"
-              aria-hidden
-            />
-          </summary>
-          <div className="pb-3 pt-1">
-            <p className="text-xs leading-normal text-fg-2 [word-break:keep-all]">
-              {text("findFreeIntro")}
-            </p>
-            <div className="mt-2 space-y-1.5">
-              <a
-                href="https://hub.vroid.com"
-                target="_blank"
-                rel="noopener noreferrer"
-                className={EXTERNAL_RESOURCE_LINK}
-              >
-                <span className="flex min-w-0 flex-col">
-                  <span className="flex items-center gap-1 text-xs font-bold text-fg">
-                    VRoid Hub <ExternalLink size={11} className="shrink-0 opacity-60" aria-hidden />
-                  </span>
-                  <span className="truncate text-xs text-fg-3">
-                    {text("hubDescription")}
-                  </span>
-                </span>
-              </a>
-              <a
-                href="https://booth.pm/ko/search/VRM?max_price=0"
-                target="_blank"
-                rel="noopener noreferrer"
-                className={EXTERNAL_RESOURCE_LINK}
-              >
-                <span className="flex min-w-0 flex-col">
-                  <span className="flex items-center gap-1 text-xs font-bold text-fg">
-                    {text("boothName")} <ExternalLink size={11} className="shrink-0 opacity-60" aria-hidden />
-                  </span>
-                  <span className="truncate text-xs text-fg-3">
-                    {text("boothDescription")}
-                  </span>
-                </span>
-              </a>
-            </div>
-          </div>
-        </details>
-
-        <details className="group/authoring px-3">
-          <summary className={cx(DISCLOSURE_SUMMARY, "text-fg")}>
-            <Paintbrush size={13} className="shrink-0 text-accent" aria-hidden />
-            <span className="min-w-0 [word-break:keep-all]">{text("authoring")}</span>
-            <ChevronDown
-              size={13}
-              className="ml-auto shrink-0 text-fg-3 transition-transform duration-150 group-open/authoring:rotate-180 motion-reduce:transition-none"
-              aria-hidden
-            />
-          </summary>
-          <div className="pb-3 pt-1">
-            <p className="text-xs leading-relaxed text-fg-2 [word-break:keep-all]">
-              {text("authoringIntro")}
-            </p>
-
-            <div className="mt-2.5 space-y-1.5 border-t border-line/60 pt-2.5 text-xs text-fg-3 [word-break:keep-all]">
-              <p className="flex items-center gap-1 font-bold text-fg">
-                <Lightbulb size={13} className="shrink-0 text-accent" aria-hidden />
-                {text("guideTitle")}
-              </p>
-              <ol className="list-decimal space-y-1 pl-4 tabular-nums">
-                <li>{text("guideInstall")}</li>
-                <li>{text("guideCustomize")}</li>
-                <li>{text("guideExportBefore")}{" "}<span className="font-bold text-fg">Export as VRM</span>{text("guideExportAfter")}</li>
-                <li>{text("guideUploadBefore")}{" "}<span className="font-semibold text-accent">{text("guideUploadFile")}</span>{text("guideUploadAfter")}</li>
-              </ol>
-            </div>
-
-            <a
-              href="https://vroid.com/studio"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="mt-2.5 inline-flex min-h-11 w-full items-center justify-center gap-1.5 rounded-lg bg-raised px-3 py-2 text-xs font-bold text-fg [word-break:keep-all] transition-[background-color,color] duration-150 hover:bg-line focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent motion-reduce:transition-none"
-            >
-              {text("authoringDownload")} <ExternalLink size={11} className="shrink-0 opacity-70" aria-hidden />
-            </a>
-          </div>
-        </details>
-      </div>
+      <details className="group/conditions mt-1 px-1">
+        <summary className={cx(DISCLOSURE_SUMMARY, "text-fg-2 hover:text-fg")}>
+          <HardDrive size={14} aria-hidden />
+          {text("conditions")}
+          <ChevronDown size={14} className="ml-auto shrink-0 transition-transform duration-150 group-open/conditions:rotate-180 motion-reduce:transition-none" aria-hidden />
+        </summary>
+        <div className="tabular-nums">
+          <Studio3dLocalLimitNotice inline />
+        </div>
+        <p className="mt-2 px-0.5 text-xs leading-relaxed text-fg-3 [word-break:keep-all]">
+          {text("policy")}
+        </p>
+        {!hasUploadedModels ? (
+          <p className="mt-2.5 rounded-lg bg-panel/60 px-3 py-2 text-xs leading-relaxed text-fg-3 [word-break:keep-all]">
+            {t("studio.vrmPanelStatus.characterLibrary.uploadedEmpty", "업로드한 캐릭터가 아직 없어요. 루미로 바로 테스트하거나, 여러 장르의 캐릭터를 만들어 업로드하세요.")}
+          </p>
+        ) : null}
+      </details>
 
       {libraryStatus === "error" && libraryError ? (
         <div className="mt-2 rounded-xl border border-line bg-card/70 px-3 py-2 text-xs leading-relaxed text-fg-3 [word-break:keep-all]" role="alert">
@@ -377,32 +318,10 @@ export function StudioVrmCharacterLibraryPanel({
         </div>
       ) : null}
 
-      {!hasUploadedModels ? (
-        <p className="mt-2.5 rounded-lg bg-panel/60 px-3 py-2 text-xs leading-relaxed text-fg-3 [word-break:keep-all]">
-          {t("studio.vrmPanelStatus.characterLibrary.uploadedEmpty", "업로드한 캐릭터가 아직 없어요. 루미로 바로 테스트하거나, 여러 장르의 캐릭터를 만들어 업로드하세요.")}
-        </p>
-      ) : null}
-
-      <div className="relative mt-3">
-        <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-fg-3" aria-hidden />
-        <input
-          type="search"
-          value={query}
-          onChange={(event) => {
-            setQuery(event.target.value);
-            setVisibleCount(LIBRARY_BATCH_SIZE);
-          }}
-          placeholder={text("searchPlaceholder")}
-          aria-label={text("search")}
-          spellCheck={false}
-          className="min-h-11 w-full rounded-lg border border-line bg-card py-2 pl-8 pr-2.5 text-xs text-fg placeholder:text-fg-3 transition-[border-color,background-color] duration-150 focus:border-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent motion-reduce:transition-none"
-        />
-      </div>
-
-      {recentEntries.length > 0 ? (
-        <div className="mt-3">
-          <p className="mb-1.5 text-xs font-bold text-fg-3 [word-break:keep-all]">{text("recent")}</p>
-          <div className="flex flex-wrap gap-1.5">
+      {showRecent ? (
+        <div className="mt-1 flex items-center gap-2">
+          <p className="shrink-0 text-xs font-bold text-fg-3 [word-break:keep-all]">{text("recent")}</p>
+          <div className="flex min-w-0 flex-wrap gap-1.5 [overflow-wrap:anywhere]">
             {recentEntries.map((entry) => {
               const isActive = entry.id === activeModelId;
               const displayName = displayNameOf(entry);
@@ -428,7 +347,7 @@ export function StudioVrmCharacterLibraryPanel({
         </div>
       ) : null}
 
-      <div className="mt-3 grid grid-cols-2 gap-2">
+      <div className="mt-1 grid grid-cols-2 gap-2">
         {libraryStatus === "loading" ? (
           <div className="col-span-2 rounded-xl border border-line bg-card/60 px-3 py-4 text-center text-xs text-fg-3 [word-break:keep-all]">
             {t("studio.vrmPanelStatus.characterLibrary.loadingCharacters", "저장된 캐릭터를 불러오는 중이에요.")}
@@ -592,7 +511,7 @@ export function StudioVrmCharacterLibraryPanel({
                 <button
                   type="button"
                   aria-label={text("remove", { name: displayName })}
-                  className="absolute right-1.5 top-1.5 grid size-9 place-items-center rounded-lg border border-line bg-panel/90 text-fg-3 transition-[background-color,border-color,color] duration-150 pointer-coarse:size-11 hover:bg-raised hover:text-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:opacity-45 motion-reduce:transition-none"
+                  className="absolute right-1.5 top-1.5 grid size-11 place-items-center rounded-lg border border-line bg-panel/90 text-fg-3 transition-[background-color,border-color,color] duration-150 hover:bg-raised hover:text-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:opacity-45 motion-reduce:transition-none"
                   disabled={isDeleting}
                   onClick={(event) => {
                     event.stopPropagation();
@@ -654,6 +573,96 @@ export function StudioVrmCharacterLibraryPanel({
           {text("showFirst", { count: LIBRARY_BATCH_SIZE })}
         </button>
       ) : null}
+
+      <div className="mt-3 divide-y divide-line/60 rounded-xl border border-line bg-card/60">
+        <details className="group/free-vrm px-3">
+          <summary className={cx(DISCLOSURE_SUMMARY, "text-accent")}>
+            <Compass size={13} className="shrink-0" aria-hidden />
+            <span className="min-w-0 [word-break:keep-all]">{text("findFree")}</span>
+            <ChevronDown
+              size={13}
+              className="ml-auto shrink-0 transition-transform duration-150 group-open/free-vrm:rotate-180 motion-reduce:transition-none"
+              aria-hidden
+            />
+          </summary>
+          <div className="pb-3 pt-1">
+            <p className="text-xs leading-normal text-fg-2 [word-break:keep-all]">
+              {text("findFreeIntro")}
+            </p>
+            <div className="mt-2 space-y-1.5">
+              <a
+                href="https://hub.vroid.com"
+                target="_blank"
+                rel="noopener noreferrer"
+                className={EXTERNAL_RESOURCE_LINK}
+              >
+                <span className="flex min-w-0 flex-col">
+                  <span className="flex items-center gap-1 text-xs font-bold text-fg">
+                    VRoid Hub <ExternalLink size={11} className="shrink-0 opacity-60" aria-hidden />
+                  </span>
+                  <span className="truncate text-xs text-fg-3">
+                    {text("hubDescription")}
+                  </span>
+                </span>
+              </a>
+              <a
+                href="https://booth.pm/ko/search/VRM?max_price=0"
+                target="_blank"
+                rel="noopener noreferrer"
+                className={EXTERNAL_RESOURCE_LINK}
+              >
+                <span className="flex min-w-0 flex-col">
+                  <span className="flex items-center gap-1 text-xs font-bold text-fg">
+                    {text("boothName")} <ExternalLink size={11} className="shrink-0 opacity-60" aria-hidden />
+                  </span>
+                  <span className="truncate text-xs text-fg-3">
+                    {text("boothDescription")}
+                  </span>
+                </span>
+              </a>
+            </div>
+          </div>
+        </details>
+
+        <details className="group/authoring px-3">
+          <summary className={cx(DISCLOSURE_SUMMARY, "text-fg")}>
+            <Paintbrush size={13} className="shrink-0 text-accent" aria-hidden />
+            <span className="min-w-0 [word-break:keep-all]">{text("authoring")}</span>
+            <ChevronDown
+              size={13}
+              className="ml-auto shrink-0 text-fg-3 transition-transform duration-150 group-open/authoring:rotate-180 motion-reduce:transition-none"
+              aria-hidden
+            />
+          </summary>
+          <div className="pb-3 pt-1">
+            <p className="text-xs leading-relaxed text-fg-2 [word-break:keep-all]">
+              {text("authoringIntro")}
+            </p>
+
+            <div className="mt-2.5 space-y-1.5 border-t border-line/60 pt-2.5 text-xs text-fg-3 [word-break:keep-all]">
+              <p className="flex items-center gap-1 font-bold text-fg">
+                <Lightbulb size={13} className="shrink-0 text-accent" aria-hidden />
+                {text("guideTitle")}
+              </p>
+              <ol className="list-decimal space-y-1 pl-4 tabular-nums">
+                <li>{text("guideInstall")}</li>
+                <li>{text("guideCustomize")}</li>
+                <li>{text("guideExportBefore")}{" "}<span className="font-bold text-fg">Export as VRM</span>{text("guideExportAfter")}</li>
+                <li>{text("guideUploadBefore")}{" "}<span className="font-semibold text-accent">{text("guideUploadFile")}</span>{text("guideUploadAfter")}</li>
+              </ol>
+            </div>
+
+            <a
+              href="https://vroid.com/studio"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="mt-2.5 inline-flex min-h-11 w-full items-center justify-center gap-1.5 rounded-lg bg-raised px-3 py-2 text-xs font-bold text-fg [word-break:keep-all] transition-[background-color,color] duration-150 hover:bg-line focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent motion-reduce:transition-none"
+            >
+              {text("authoringDownload")} <ExternalLink size={11} className="shrink-0 opacity-70" aria-hidden />
+            </a>
+          </div>
+        </details>
+      </div>
     </section>
   );
 }

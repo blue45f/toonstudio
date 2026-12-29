@@ -25,6 +25,7 @@
 
 .studio-vrm-camera-tip {
   margin-inline: auto;
+  bottom: 2px;
   max-width: calc(100% - 124px);
   text-align: center;
   word-break: keep-all;

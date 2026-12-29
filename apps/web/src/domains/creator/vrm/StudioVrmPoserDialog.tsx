@@ -146,6 +146,8 @@ export function StudioVrmPoserDialog({ h }: { h: StudioVrmPoserHost }) {
               ref={closeButtonRef}
               type="button"
               aria-label={frame.text("close")}
+              aria-keyshortcuts="Escape"
+              data-app-tooltip-exclude={!isCapturing && !texturePaintStrokeActive}
               title={
                 isCapturing
                   ? frame.text("closeWhileCapturing")

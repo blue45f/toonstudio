@@ -298,11 +298,14 @@ describe("StudioVrmCharacterLibraryPanel", () => {
     const entry = createEntry("current", "수아", "sqlite-opfs");
     const view = renderPanel({ entries: [entry], activeModelId: entry.id, recentCharacterIds: [entry.id] });
     const cards = () => [screen.getByRole("button", { name: "수아" }), screen.getByRole("button", { name: "수아 선택" })];
-    for (const card of cards()) {
+    expect(screen.queryByText("최근 캐릭터")).toBeNull();
+    for (const card of screen.getAllByRole("button", { name: "수아 선택" })) {
       expect(card.hasAttribute("disabled")).toBe(true);
       fireEvent.click(card);
     }
     expect(view.props.onSelect).not.toHaveBeenCalled();
+    view.rerender(<StudioVrmCharacterLibraryPanel {...view.props} modelStatus="loading" />);
+    for (const card of cards()) expect(card.hasAttribute("disabled")).toBe(true);
     view.rerender(<StudioVrmCharacterLibraryPanel {...view.props} modelStatus="error" />);
     for (const card of cards()) {
       expect(card.hasAttribute("disabled")).toBe(false);
@@ -483,7 +486,7 @@ describe("StudioVrmCharacterLibraryPanel", () => {
     expect(onOuterClick).toHaveBeenCalledOnce();
   });
 
-  it("keeps labeled focus affordances and coarse-pointer delete targets", () => {
+  it("포인터 종류와 관계없이 삭제 버튼은 44px 이상이며 검색과 업로드에 초점 표시가 있다", () => {
     renderPanel({ entries: [createEntry("uploaded", "접근성 모델", "sqlite-opfs")] });
 
     const panel = document.querySelector('[role="tabpanel"]');
@@ -496,8 +499,7 @@ describe("StudioVrmCharacterLibraryPanel", () => {
     expect(search.className).toContain("focus-visible:outline");
     expect(search.className).toContain("min-h-11");
     expect(upload.className).toContain("min-h-11");
-    expect(deleteButton.className).toContain("size-9");
-    expect(deleteButton.className).toContain("pointer-coarse:size-11");
+    expect(deleteButton.classList.contains("size-11")).toBe(true);
   });
 
   it("enforces 44px touch targets, explicit reduced-motion transitions, keep-all copy, and flattened disclosures", () => {
@@ -534,6 +536,12 @@ describe("StudioVrmCharacterLibraryPanel", () => {
     const localLimitNotice = screen.getByTestId("studio-3d-local-limit-notice");
     expect(localLimitNotice).toBeTruthy();
     expect(localLimitNotice.parentElement?.className).toContain("tabular-nums");
+    const conditions = localLimitNotice.closest("details");
+    expect(conditions?.open).toBe(false);
+    expect(screen.getByRole("searchbox").closest("details")).toBeNull();
+    fireEvent.click(screen.getByText("저장 용량과 모델 이용 조건"));
+    expect(conditions?.open).toBe(true);
+    expect(conditions?.textContent).toContain("모델 파일을 포함한 보관·내보내기·공유");
     const licenseDetails = view.container.querySelector("[data-studio-vrm-license-authority]");
     expect(licenseDetails).toBeTruthy();
     const bundledNoticeDetails = view.container.querySelector('[data-studio-vrm-bundled-license-notice="alicia"]');

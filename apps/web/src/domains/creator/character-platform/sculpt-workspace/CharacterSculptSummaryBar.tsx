@@ -550,6 +550,8 @@ export function CharacterShaperSummaryBar({
           ref={h.closeButtonRef}
           type="button"
           aria-label="닫기"
+          aria-keyshortcuts="Escape"
+          data-app-tooltip-exclude={!capturing}
           title={capturing ? "캡처가 끝난 뒤 닫을 수 있어요." : "닫기 (Esc)"}
           disabled={capturing}
           onClick={onClose}
