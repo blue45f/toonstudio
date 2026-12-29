@@ -1,5 +1,6 @@
 import { MOTION_EPISODE_MAX_CUTS, MOTION_EPISODE_MAX_MEDIA_BYTES, MOTION_IMAGE_MAX_BYTES } from "./motion-episode-validation";
 import type { MotionEpisode } from "./motion-webtoon-model";
+import { validatedScenarioImage } from "./scenario-runtime-media";
 
 export const MOTION_CUT_IMAGE_TYPES = ["image/png", "image/jpeg", "image/webp"] as const;
 
@@ -33,7 +34,6 @@ export async function readMotionCutImages(
   }
   const urls: string[] = [];
   try {
-    const { validatedScenarioImage } = await import("./scenario-runtime-media");
     for (const file of files) {
       signal.throwIfAborted();
       const bytes = new Uint8Array(await file.arrayBuffer());
