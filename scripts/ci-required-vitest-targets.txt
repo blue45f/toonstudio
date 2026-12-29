@@ -237,6 +237,7 @@ apps/web/src/domains/creator-resources/CatalogResearchPage.export.test.tsx
 apps/web/src/domains/creator-resources/CatalogResearchPage.test.tsx
 apps/web/src/domains/creator-resources/open-creation.test.ts
 apps/web/src/domains/creator/StudioInspectorBatchRenameSection.test.tsx
+apps/web/src/domains/creator/StudioInspectorBubbleAppearanceControls.test.tsx
 apps/web/src/domains/creator/StudioInspectorOrderAlignSection.test.tsx
 apps/web/src/domains/creator/StudioInterchangeLossPreviewDialog.test.tsx
 apps/web/src/domains/creator/StudioMobileEditingDock.test.tsx
@@ -908,6 +909,7 @@ apps/web/src/domains/creator/contracts/studio-legacy-pigment-archive-persistence
 apps/web/src/domains/creator/contracts/studio-stage-render-credit.test.ts
 apps/web/src/domains/creator/contracts/studio-work-asset-contract.test.ts
 apps/web/src/domains/creator/creator-promo-kit/serialization-buffer-planner.test.ts
+apps/web/src/domains/creator/cuttoon-edit/studio-dialogue-shape-insertion.test.ts
 apps/web/src/domains/creator/cuttoon-edit/studio-gap-drag-undo.test.ts
 apps/web/src/domains/creator/cuttoon-edit/studio-host-helpers-edit.test.ts
 apps/web/src/domains/creator/cuttoon-edit/studio-host-publish-continuity-helpers.test.ts
@@ -1072,7 +1074,10 @@ apps/web/src/domains/creator/layer
 apps/web/src/domains/creator/layer/studio-layer-lift-mediapipe-inference.test.ts
 apps/web/src/domains/creator/lettering/StudioBalloonPenAndTailsDrawer.test.tsx
 apps/web/src/domains/creator/lettering/StudioBubbleAutoShrinkPanel.test.tsx
+apps/web/src/domains/creator/lettering/StudioBubbleLibraryPanel.test.tsx
 apps/web/src/domains/creator/lettering/StudioBubbleToolPopoverBody.structure.test.tsx
+apps/web/src/domains/creator/lettering/StudioBubbleToolPopoverBody.test.tsx
+apps/web/src/domains/creator/lettering/StudioBubbleVariantGlyph.test.tsx
 apps/web/src/domains/creator/lettering/StudioDialogueImportReview.test.tsx
 apps/web/src/domains/creator/lettering/StudioDictationMicButton.test.tsx
 apps/web/src/domains/creator/lettering/StudioParametricEmotionBubblePanel.test.tsx
@@ -1086,6 +1091,7 @@ apps/web/src/domains/creator/lettering/studio-balloon-outline-tools.test.ts
 apps/web/src/domains/creator/lettering/studio-balloon-tail-after-change.test.ts
 apps/web/src/domains/creator/lettering/studio-bubble-body.test.ts
 apps/web/src/domains/creator/lettering/studio-bubble-outline-scale.test.ts
+apps/web/src/domains/creator/lettering/studio-bubble-tool-i18n.test.ts
 apps/web/src/domains/creator/lettering/studio-dialogue-translate-qa-snapshot.test.ts
 apps/web/src/domains/creator/lettering/studio-drawn-balloon-bulk-tools.test.ts
 apps/web/src/domains/creator/lettering/studio-localization-qa-character.test.ts

@@ -53,6 +53,7 @@ import { runStudioQuickSelectionStrokeStart } from "../../cuttoon-edit/studio-ho
 import {
   runStudioAddDialogueBubbles, runStudioApplyTranslationDraft
 } from "../../cuttoon-edit/studio-host-assets-catalog-helpers";
+import type { BubbleVariant } from "../../studio-assets";
 import {
   runStudioColorRangeSample, runStudioMagicWandSelectOnTarget, runStudioScanQuickSelectionSession
 } from "../../cuttoon-edit/studio-host-pixel-selection-helpers";
@@ -319,9 +320,9 @@ export function usePixelSelectionSlice({
     }
   }
   // 대사 스크립트 일괄 삽입 — runStudioPageAddDialogueBubbles 단일 shipped 경로.
-  async function addDialogueBubbles(targetFrameId?: string) {
+  async function addDialogueBubbles(targetFrameId?: string, singleShape?: BubbleVariant) {
     await runStudioAddDialogueBubbles({
-      targetFrameId, dialogueScript, comipoActionBusyRef, captureDeferredComipoAction,
+      targetFrameId, singleShape, dialogueScript, comipoActionBusyRef, captureDeferredComipoAction,
       canApplyDeferredComipoAction, studioInsertState, commit, setDialogueScript,
       setMenu, setTool, setError,
       placeFailedMessage: t("studio.hostStatus.dialoguePlaceFailed", "대사를 컷 안에 배치하지 못했어요. 대사 길이를 줄여 보세요."),

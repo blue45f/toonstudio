@@ -1,0 +1,28 @@
+/* 보조색은 표정과 대사의 분위기를 구분한다. 구분에 필요한 외곽선과 점선은 원고와 같다. */
+[data-bubble-glyph] {
+  --bubble-line: var(--spectrum-pigment-collab);
+  --bubble-paper: var(--spectrum-pigment-3d);
+}
+:is([data-bubble-glyph="shout"], [data-bubble-glyph="angry"], [data-bubble-glyph="explosive"]) {
+  --bubble-line: var(--spectrum-pigment-draw);
+  --bubble-paper: var(--spectrum-pigment-character);
+}
+:is([data-bubble-glyph="thought"], [data-bubble-glyph="scared"], [data-bubble-glyph="cloud-soft"]) {
+  --bubble-line: var(--spectrum-pigment-3d);
+  --bubble-paper: var(--spectrum-pigment-collab);
+}
+:is([data-bubble-glyph="double"], [data-bubble-glyph="heart"], [data-bubble-glyph="sparkle-magical"]) {
+  --bubble-line: var(--spectrum-pigment-character);
+  --bubble-paper: var(--spectrum-pigment-draw);
+}
+:is([data-bubble-glyph="whisper"], [data-bubble-glyph="phone"], [data-bubble-glyph="comic-narrative"]) {
+  --bubble-line: var(--spectrum-pigment-market);
+  --bubble-paper: var(--spectrum-pigment-collab);
+}
+
+@media (forced-colors: active), print {
+  svg[data-bubble-glyph] {
+    --bubble-paper: currentColor;
+    --bubble-line: currentColor;
+  }
+}

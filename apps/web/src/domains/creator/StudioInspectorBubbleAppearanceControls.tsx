@@ -7,6 +7,7 @@ import {
 import { studioBubbleOutlineCopy } from "./lettering/studio-bubble-style-names";
 import { BUBBLE_AUTO_SHRINK_MIN_FONT_DEFAULT } from "./lettering/studio-bubble-text-fit";
 import { bubbleAutoShrinkPreview } from "./lettering/studio-bubble-text-runtime";
+import { bubbleVariantPatch } from "./lettering/studio-bubble-insert-outline";
 import { studioBubbleVariantHint, studioBubbleVariantName } from "./lettering/studio-bubble-variant-names";
 import { StudioBubbleVariantGlyph } from "./lettering/StudioBubbleVariantGlyph";
 import { BUBBLE_VARIANTS } from "./studio-assets";
@@ -29,6 +30,7 @@ export type BubbleAppearancePatch = Partial<
   Pick<
     BubbleEl,
     | "variant"
+    | "customShapePoints"
     | "fill"
     | "textFill"
     | "stroke"
@@ -101,16 +103,16 @@ export function StudioInspectorBubbleAppearanceControls({
   return (
     <>
       <div
-        className="mt-2.5 rounded-2xl border border-line/45 bg-gradient-to-b from-card/70 to-canvas/20 p-2.5"
+        className="mt-2.5 rounded-xl border border-line bg-card p-2.5"
         data-studio-bubble-variant-picker="true"
       >
         <p className="mb-0.5 text-xs font-semibold tracking-tight text-fg-2">
           {bt("모양 바꾸기", "Change shape")}
         </p>
         <p className="mb-2 text-xs leading-snug text-fg-3">
-          {bt("같은 대사이어도 말투만 바꿔 보면 분위기가 달라져요.", "The same line can feel different in another balloon.")}
+          {bt("대사는 그대로 두고 모양만 바꿔요.", "Keep the words and change the shape.")}
         </p>
-        <div className="grid grid-cols-3 gap-1 sm:grid-cols-4">
+        <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,4.5rem),1fr))] gap-1">
           {BUBBLE_VARIANTS.map((variant) => {
             const active = selected.variant === variant.id;
             const name = studioBubbleVariantName(bt, variant.id);
@@ -120,7 +122,7 @@ export function StudioInspectorBubbleAppearanceControls({
                 type="button"
                 title={`${name} — ${studioBubbleVariantHint(bt, variant.id)}`}
                 aria-pressed={active}
-                onClick={() => onPatch({ variant: variant.id })}
+                onClick={() => onPatch(bubbleVariantPatch(selected, variant.id))}
                 className={cn(
                   "flex flex-col items-stretch gap-0.5 rounded-xl border p-1.5 text-left transition-[border-color,background,transform,box-shadow] duration-150 ease-out",
                   active
@@ -141,7 +143,7 @@ export function StudioInspectorBubbleAppearanceControls({
                     className={cn("h-7 w-full", active ? "text-accent" : "text-fg-2")}
                   />
                 </span>
-                <span className="truncate text-center text-xs font-semibold text-fg">
+                <span className="text-center text-xs font-semibold text-fg [word-break:keep-all] [overflow-wrap:anywhere]">
                   {name}
                 </span>
               </button>
@@ -151,7 +153,9 @@ export function StudioInspectorBubbleAppearanceControls({
       </div>
 
       <Suspense fallback={<StudioPanelLoading label={t("studio.canvas.panelLoading.bubbleStyle", "말풍선 스타일을 여는 중...")} />}>
-        <StudioBubbleStylePresetPanel selected={selected} onApplyPreset={onPatch} />
+        <StudioBubbleStylePresetPanel selected={selected} onApplyPreset={(preset) => onPatch(
+          preset.variant ? { ...preset, ...bubbleVariantPatch(selected, preset.variant) } : preset,
+        )} />
       </Suspense>
 
       <div className="mt-2 flex items-center justify-between gap-2 text-sm text-fg-2">
