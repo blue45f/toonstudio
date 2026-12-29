@@ -215,6 +215,11 @@ const TOOL_ART = {
     "M5 12v5q7 5 14 0v-5l-7 3Z",
     "m2 10 10-6 10 6-10 5ZM5 12v5q7 5 14 0v-5m3-2v7",
   ],
+  preview: [
+    "M2 12q4-7 10-7t10 7q-4 7-10 7T2 12Z",
+    "M8 12a4 4 0 1 0 8 0 4 4 0 1 0-8 0Z",
+    "M2 12q4-7 10-7t10 7q-4 7-10 7T2 12Zm7 0a3 3 0 1 0 6 0 3 3 0 1 0-6 0Z",
+  ],
   screen: [
     "M3 4h18v13H3Z",
     "m10 7 5 3-5 4Z",
@@ -240,7 +245,7 @@ const ART_BY_DESTINATION: Readonly<Partial<Record<string, ArtId>>> = {
   "/settings": "settings", "/production#review-inbox": "inbox", "/studio?view=archived": "archive",
   "/studio?view=trash": "trash", "/studio/versions": "history", "/studio/manual": "manual",
   "/explore": "compass", "/learn/classroom": "lecture", "/studio/environment": "screen",
-  "/studio/jobs": "list", "/settings/ai": "plug", "/market/fit": "settings", "/cuts": "panel",
+  "/studio/jobs": "list", "/settings/ai": "plug", "/market/fit": "preview", "/cuts": "screen",
   "/market/browse": "materials", "/guide": "compass", "/read/spatial": "screen",
   "/studio/generate": "gallery", "/studio/ai-lab": "chip", "/studio/character-convert": "sheet",
   "/studio/ecosystem": "branch", "/studio/growth-ip": "chart", "/studio/pdf-workbench": "document",

@@ -2,9 +2,10 @@
 import { readFileSync } from "node:fs";
 
 import { cleanup, fireEvent, render } from "@testing-library/react";
-import { Camera, CirclePlus, House, PaintBucket, Rotate3d, Save, Search } from "lucide-react";
+import { Camera, CirclePlus, House, PaintBucket, Pipette, Rotate3d, Save, Search } from "lucide-react";
 import { afterEach, describe, expect, it } from "vitest";
 
+import { SiteToolIcon } from "./SiteToolIcon";
 import { ActionIcon } from "./ActionIcon";
 import { IconArtwork, type ArtworkGlyph } from "./IconArtwork";
 
@@ -66,8 +67,16 @@ describe("작업 아이콘", () => {
     expect(container.querySelector("svg[aria-hidden=true]")).toBeTruthy();
   });
 
+  it("컷츠에는 재생 화면, 원고 위 소재 시험에는 미리보기 그림과 대체 윤곽을 표시한다", () => {
+    for (const [href, glyph] of [["/cuts", "screen"], ["/market/fit", "preview"]] as const) {
+      const { container } = render(<SiteToolIcon href={href} id={href} fallbackIcon={CirclePlus} />);
+      expect(container.querySelector("image")?.dataset.iconArt).toBe(glyph);
+      expect(container.querySelector("path")).not.toBeNull();
+    }
+  });
+
   it("메뉴와 조작부에서 익숙한 기호를 유지한다", () => {
-    const items = [[Search, "explore"], [Camera, "camera"], [Rotate3d, "orbit"], [PaintBucket, "fill"]] as const satisfies readonly (readonly [typeof Camera, ArtworkGlyph])[];
+    const items = [[Search, "explore"], [Camera, "camera"], [Rotate3d, "orbit"], [PaintBucket, "fill"], [Pipette, "dropper"]] as const satisfies readonly (readonly [typeof Camera, ArtworkGlyph])[];
     for (const [icon, glyph] of items) {
       const { container } = render(<ActionIcon icon={icon} />);
       expect(container.querySelector("image")?.dataset.iconArt).toBe(glyph);

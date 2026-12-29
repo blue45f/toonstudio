@@ -550,8 +550,8 @@ export function StudioDrawingQuickErgonomicsBar({
               aria-label={bt("주 색 선택", "Select primary color")}
               aria-describedby={blocked && blockedReason ? blockedReasonId : undefined}
               data-studio-disabled-reason={blocked && blockedReason ? blockedReason : undefined}
-              data-tooltip={bt("색", "Color")}
-              data-tooltip-description={blocked ? undefined : bt("선과 채우기에 쓸 색을 골라요.", "Pick the color for lines and fills.")}
+              data-tooltip={`${bt("주 색", "Main color")} ${normalizedColor.toUpperCase()}`}
+              data-tooltip-description={blocked ? undefined : bt("기기에서 선과 채우기 색을 골라요.", "Use the system picker for lines and fills.")}
               disabled={blocked}
               value={normalizedColor}
               onChange={(event) => s.setColor?.(event.currentTarget.value)}

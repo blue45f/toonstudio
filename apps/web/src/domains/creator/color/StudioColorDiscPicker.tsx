@@ -1,31 +1,19 @@
-/**
- * StudioColorDiscPicker.tsx
- *
- * Procreate & Clip Studio Paint style interactive Color Disc (Color Wheel).
- * Features:
- * - Circular Hue Ring (0..360°) with radial angle tracking.
- * - Central Saturation-Value box with 2D gradient and precision target reticle.
- * - Full touch, pen, and mouse support with PointerEvents and pointer capture.
- * - Keyboard accessible arrow key navigation.
- * - Real-time H/S/V numeric readouts and visual feedback.
- */
+/** 색상환에서 색조를, 안쪽 사각형에서 채도와 명도를 조절한다. */
+import { useEffect, useId, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
 
-import { useCallback, useEffect, useRef, useState, type KeyboardEvent } from "react";
-
-import {
-  hexToHsv,
-  hsvToHex,
-  type HsvColor,
-} from "../studio-color-harmony-engine";
-
+import { hexToHsv, hsvToHex, type HsvColor } from "../studio-color-harmony-engine";
 import { formatI18nTemplate, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+
+import "./studio-color-disc.css";
 
 export interface StudioColorDiscPickerProps {
   readonly value: string;
   readonly onChange: (hex: string) => void;
-  readonly size?: number; // Outer diameter in px (default 210)
+  readonly size?: number;
   readonly className?: string;
 }
+
+const percent = (value: number) => Math.max(0, Math.min(100, Math.round(value * 10) / 10));
 
 export function StudioColorDiscPicker({
   value,
@@ -35,312 +23,118 @@ export function StudioColorDiscPicker({
 }: StudioColorDiscPickerProps) {
   const bt = useBilingual("studio.colorPicker");
   const [hsv, setHsv] = useState<HsvColor>(() => hexToHsv(value));
-  const containerRef = useRef<HTMLDivElement>(null);
-  const isDraggingHueRef = useRef(false);
-  const isDraggingSvRef = useRef(false);
-  const activePointerRef = useRef<number | null>(null);
-  const dragStartRef = useRef({ hsv, color: value });
+  const drag = useRef<{ pointerId: number; target: HTMLButtonElement; hsv: HsvColor; color: string } | null>(null);
+  const keys = useId();
 
-  // Sync internal HSV when external value changes
   useEffect(() => {
-    const nextHsv = hexToHsv(value);
+    const next = hexToHsv(value);
     setHsv((prev) => {
-      // Avoid resetting hue if color is greyscale (where hue becomes 0)
-      if (nextHsv.v === 0) return { ...nextHsv, h: prev.h, s: prev.s };
-      if (nextHsv.s === 0) {
-        return { ...nextHsv, h: prev.h };
-      }
-      return nextHsv;
+      // 직접 고른 HSV를 HEX 반올림 오차로 덮지 않는다. 검정에서 밝기를 되돌릴 때도 색조와 채도를 유지한다.
+      if (hsvToHex(prev.h, prev.s, prev.v) === value.toLowerCase()) return prev;
+      if (next.v === 0) return { ...next, h: prev.h, s: prev.s };
+      return next.s === 0 ? { ...next, h: prev.h } : next;
     });
   }, [value]);
 
-  const radius = size / 2;
-  const ringThickness = Math.round(size * 0.115); // ~24px
-  const innerRadius = radius - ringThickness;
-  const svBoxSize = Math.round(innerRadius * 1.25); // ~114px box inside
-
-  // Calculate Hue Thumb position
-  const hueAngleRad = (hsv.h * Math.PI) / 180;
-  const ringCenterRadius = radius - ringThickness / 2;
-  const hueThumbX = radius + ringCenterRadius * Math.cos(hueAngleRad);
-  const hueThumbY = radius + ringCenterRadius * Math.sin(hueAngleRad);
-
-  // Calculate SV Thumb position within SV box
-  const svThumbX = (hsv.s / 100) * svBoxSize;
-  const svThumbY = (1 - hsv.v / 100) * svBoxSize;
-
-  const updateHueFromPointer = useCallback(
-    (clientX: number, clientY: number) => {
-      const rect = containerRef.current?.getBoundingClientRect();
-      if (!rect) return;
-      const centerX = rect.left + radius;
-      const centerY = rect.top + radius;
-      const dx = clientX - centerX;
-      const dy = clientY - centerY;
-
-      let angleDeg = (Math.atan2(dy, dx) * 180) / Math.PI;
-      if (angleDeg < 0) angleDeg += 360;
-
-      const nextHsv = { ...hsv, h: Math.round(angleDeg) };
-      setHsv(nextHsv);
-      onChange(hsvToHex(nextHsv.h, nextHsv.s, nextHsv.v));
-    },
-    [hsv, onChange, radius]
-  );
-
-  const updateSvFromPointer = useCallback(
-    (clientX: number, clientY: number) => {
-      const box = containerRef.current?.querySelector<HTMLDivElement>("[data-sv-box]");
-      if (!box) return;
-      const rect = box.getBoundingClientRect();
-      if (rect.width <= 0 || rect.height <= 0) return;
-      const clampedX = Math.max(0, Math.min(rect.width, clientX - rect.left));
-      const clampedY = Math.max(0, Math.min(rect.height, clientY - rect.top));
-
-      const s = Math.round((clampedX / rect.width) * 100);
-      const v = Math.round((1 - clampedY / rect.height) * 100);
-
-      const nextHsv = { ...hsv, s, v };
-      setHsv(nextHsv);
-      onChange(hsvToHex(nextHsv.h, nextHsv.s, nextHsv.v));
-    },
-    [hsv, onChange]
-  );
-
-  const handlePointerDown = (event: React.PointerEvent<HTMLDivElement>) => {
-    if (event.button !== 0 || activePointerRef.current !== null) return;
-    const rect = containerRef.current?.getBoundingClientRect();
-    if (!rect) return;
-    const dx = event.clientX - (rect.left + radius);
-    const dy = event.clientY - (rect.top + radius);
-    const dist = Math.hypot(dx, dy);
-
-    // If clicked on the outer ring
-    if (dist >= innerRadius - 4 && dist <= radius + 6) {
-      activePointerRef.current = event.pointerId;
-      dragStartRef.current = { hsv, color: value };
-      isDraggingHueRef.current = true;
-      try { event.currentTarget.setPointerCapture?.(event.pointerId); } catch { /* Detached or limited WebView. */ }
-      updateHueFromPointer(event.clientX, event.clientY);
-    }
+  const publish = (next: HsvColor) => {
+    setHsv(next);
+    onChange(hsvToHex(next.h, next.s, next.v));
   };
 
-  const handleSvPointerDown = (event: React.PointerEvent<HTMLDivElement>) => {
+  function updateFromPointer(event: PointerEvent<HTMLButtonElement>) {
+    const rect = event.currentTarget.getBoundingClientRect();
+    if (rect.width <= 0 || rect.height <= 0) return;
+    const x = (event.clientX - rect.left) / rect.width;
+    const y = (event.clientY - rect.top) / rect.height;
+    if (event.currentTarget.dataset.svBox) {
+      publish({ ...hsv, s: percent(Math.round(x * 100)), v: percent(Math.round((1 - y) * 100)) });
+    } else {
+      const angle = Math.atan2(y - 0.5, x - 0.5) * 180 / Math.PI;
+      publish({ ...hsv, h: (Math.round(angle) + 360) % 360 });
+    }
+  }
+
+  function finishPointer(event: PointerEvent<HTMLButtonElement>) {
+    const start = drag.current;
+    if (!start || start.pointerId !== event.pointerId) return;
+    drag.current = null;
+    if (start.target.hasPointerCapture?.(event.pointerId)) start.target.releasePointerCapture(event.pointerId);
+    if (event.type !== "pointerup") {
+      setHsv(start.hsv);
+      onChange(start.color);
+    }
+  }
+
+  const pointerEvents = {
+    onPointerDown(event: PointerEvent<HTMLButtonElement>) {
+      if (event.button !== 0 || drag.current) return;
+      drag.current = { pointerId: event.pointerId, target: event.currentTarget, hsv, color: value };
+      try { event.currentTarget.setPointerCapture?.(event.pointerId); }
+      catch { /* 포인터 캡처가 없는 웹뷰에서도 영역 안에서 선택할 수 있다. */ }
+      updateFromPointer(event);
+    },
+    onPointerMove(event: PointerEvent<HTMLButtonElement>) {
+      const start = drag.current;
+      if (start && start.pointerId === event.pointerId && start.target === event.currentTarget) updateFromPointer(event);
+    },
+    // 정상 종료 후 따라오는 캡처 해제 이벤트는 이미 비운 drag를 다시 취소하지 않는다.
+    onPointerUp: finishPointer,
+    onPointerCancel: finishPointer,
+    onLostPointerCapture: finishPointer,
+  };
+
+  function handleKeys(event: KeyboardEvent<HTMLButtonElement>) {
+    if (event.nativeEvent.isComposing || event.keyCode === 229 || event.altKey || event.ctrlKey || event.metaKey) return;
+    const { key, shiftKey } = event;
+    const isBox = Boolean(event.currentTarget.dataset.svBox);
+    const step = shiftKey ? (isBox ? 10 : 15) : 2;
+    const horizontal = key === "ArrowRight" ? step : key === "ArrowLeft" ? -step : 0;
+    const vertical = key === "ArrowUp" ? step : key === "ArrowDown" ? -step : 0;
+    if (!horizontal && !vertical && key !== "Home" && key !== "End") return;
+    event.preventDefault();
     event.stopPropagation();
-    if (event.button !== 0 || activePointerRef.current !== null) return;
-    activePointerRef.current = event.pointerId;
-    dragStartRef.current = { hsv, color: value };
-    isDraggingSvRef.current = true;
-    try { event.currentTarget.setPointerCapture?.(event.pointerId); } catch { /* Detached or limited WebView. */ }
-    updateSvFromPointer(event.clientX, event.clientY);
-  };
-
-  const handlePointerMove = (event: React.PointerEvent<HTMLDivElement>) => {
-    if (isDraggingHueRef.current && activePointerRef.current === event.pointerId) {
-      updateHueFromPointer(event.clientX, event.clientY);
+    if (isBox) {
+      const v = key === "Home" ? 0 : key === "End" ? 100 : percent(hsv.v + vertical);
+      publish({ ...hsv, s: percent(hsv.s + horizontal), v });
+    } else {
+      const h = key === "Home" ? 0 : key === "End" ? 360 : Math.round((hsv.h + horizontal + vertical + 360) * 10) % 3600 / 10;
+      publish({ ...hsv, h });
     }
-  };
+  }
 
-  const handleSvPointerMove = (event: React.PointerEvent<HTMLDivElement>) => {
-    if (isDraggingSvRef.current && activePointerRef.current === event.pointerId) {
-      updateSvFromPointer(event.clientX, event.clientY);
-    }
-  };
-
-  const handlePointerUp = (event: React.PointerEvent<HTMLDivElement>) => {
-    if (isDraggingHueRef.current && activePointerRef.current === event.pointerId) {
-      isDraggingHueRef.current = false;
-      activePointerRef.current = null;
-      try {
-        event.currentTarget.releasePointerCapture(event.pointerId);
-      } catch {
-        // Ignore if pointer capture already released
-      }
-    }
-  };
-
-  const handleSvPointerUp = (event: React.PointerEvent<HTMLDivElement>) => {
-    if (isDraggingSvRef.current && activePointerRef.current === event.pointerId) {
-      isDraggingSvRef.current = false;
-      activePointerRef.current = null;
-      try {
-        event.currentTarget.releasePointerCapture(event.pointerId);
-      } catch {
-        // Ignore if pointer capture already released
-      }
-    }
-  };
-
-  const cancelPointer = (event: React.PointerEvent<HTMLDivElement>) => {
-    if (activePointerRef.current !== event.pointerId) return;
-    activePointerRef.current = null;
-    isDraggingHueRef.current = false; isDraggingSvRef.current = false;
-    setHsv(dragStartRef.current.hsv); onChange(dragStartRef.current.color);
-    try { event.currentTarget.releasePointerCapture?.(event.pointerId); } catch { /* Capture already released. */ }
-  };
-
-  const handleHueKeyDown = (e: KeyboardEvent<HTMLButtonElement>) => {
-    if (e.nativeEvent.isComposing || e.keyCode === 229) return;
-    let delta = 0;
-    if (e.key === "ArrowRight" || e.key === "ArrowUp") delta = e.shiftKey ? 15 : 2;
-    if (e.key === "ArrowLeft" || e.key === "ArrowDown") delta = e.shiftKey ? -15 : -2;
-    if (delta !== 0) {
-      e.preventDefault();
-      e.stopPropagation();
-      const nextH = (hsv.h + delta + 360) % 360;
-      const nextHsv = { ...hsv, h: nextH };
-      setHsv(nextHsv);
-      onChange(hsvToHex(nextHsv.h, nextHsv.s, nextHsv.v));
-    }
-  };
-
-  const handleSvKeyDown = (e: KeyboardEvent<HTMLButtonElement>) => {
-    if (e.nativeEvent.isComposing || e.keyCode === 229) return;
-    let ds = 0;
-    let dv = 0;
-    const step = e.shiftKey ? 10 : 2;
-    if (e.key === "ArrowRight") ds = step;
-    if (e.key === "ArrowLeft") ds = -step;
-    if (e.key === "ArrowUp") dv = step;
-    if (e.key === "ArrowDown") dv = -step;
-
-    if (ds !== 0 || dv !== 0) {
-      e.preventDefault();
-      e.stopPropagation();
-      const nextS = Math.max(0, Math.min(100, hsv.s + ds));
-      const nextV = Math.max(0, Math.min(100, hsv.v + dv));
-      const nextHsv = { ...hsv, s: nextS, v: nextV };
-      setHsv(nextHsv);
-      onChange(hsvToHex(nextHsv.h, nextHsv.s, nextHsv.v));
-    }
-  };
-
-  const pureHueColor = `hsl(${hsv.h}, 100%, 50%)`;
+  const angle = hsv.h * Math.PI / 180;
+  const pureHue = `hsl(${hsv.h} 100% 50%)`;
+  const color = hsvToHex(hsv.h, hsv.s, hsv.v);
 
   return (
-    <div className="flex flex-col items-center gap-2">
-      <div
-        ref={containerRef}
-        onPointerDown={handlePointerDown}
-        onPointerMove={handlePointerMove}
-        onPointerUp={handlePointerUp}
-        onPointerCancel={cancelPointer}
-        onLostPointerCapture={cancelPointer}
-        data-studio-color-disc="true"
-        className={`relative mx-auto select-none touch-none ${className ?? ""}`}
-        style={{
-          width: size,
-          height: size,
-        }}
-      >
-        {/* Outer Ring Ambient Glow & Backdrop */}
-        <div
-          className="absolute inset-0 rounded-full shadow-[0_8px_24px_rgba(0,0,0,0.5),inset_0_1px_1px_rgba(255,255,255,0.2)]"
-          style={{
-            background:
-              "conic-gradient(from 90deg, #ff0000, #ffff00, #00ff00, #00ffff, #0000ff, #ff00ff, #ff0000)",
-            WebkitMask: `radial-gradient(circle at center, transparent ${innerRadius - 1}px, black ${innerRadius}px)`,
-            mask: `radial-gradient(circle at center, transparent ${innerRadius - 1}px, black ${innerRadius}px)`,
-          }}
-        />
-
-        {/* Inner boundary rim */}
-        <div
-          className="pointer-events-none absolute rounded-full border border-on-scrim/15"
-          style={{
-            width: innerRadius * 2,
-            height: innerRadius * 2,
-            left: ringThickness,
-            top: ringThickness,
-          }}
-        />
-
-        {/* Outer boundary rim */}
-        <div className="pointer-events-none absolute inset-0 rounded-full border border-scrim/30 shadow-[inset_0_1px_1px_rgba(255,255,255,0.25)]" />
-
-        {/* Hue Thumb (interactive via keyboard and touch) */}
-        <button
-          type="button"
-          role="slider"
+    <div className="flex min-w-0 flex-col items-center gap-2">
+      <div data-studio-color-disc="true" className={`relative mx-auto aspect-square w-full ${className ?? ""}`}
+        style={{ maxWidth: size }}>
+        <button type="button" role="slider" className="studio-color-hue"
           aria-label={bt("색상환 색조 각도", "Hue on the wheel")}
-          aria-valuemin={0}
-          aria-valuemax={360}
-          aria-valuenow={hsv.h}
+          aria-valuemin={0} aria-valuemax={360} aria-valuenow={hsv.h}
           aria-valuetext={formatI18nTemplate(bt("{angle}도", "{angle} degrees"), { angle: hsv.h })}
-          onKeyDown={handleHueKeyDown}
-          className="group absolute size-5 -translate-x-1/2 -translate-y-1/2 cursor-grab rounded-full border-2 border-on-scrim shadow-[0_2px_8px_rgba(0,0,0,0.75),0_0_0_1px_rgba(0,0,0,0.3)] active:scale-125 transition-transform duration-75 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
-          style={{
-            left: hueThumbX,
-            top: hueThumbY,
-            backgroundColor: pureHueColor,
-          }}
-        >
-          <span className="block size-full rounded-full border border-scrim/20 shadow-inner" />
+          onKeyDown={handleKeys} {...pointerEvents}>
+          <span aria-hidden="true" className="studio-color-marker"
+            style={{ left: `${50 + Math.cos(angle) * 44.25}%`, top: `${50 + Math.sin(angle) * 44.25}%`, backgroundColor: pureHue }} />
         </button>
-
-        {/* Central Saturation-Value Square Box */}
-        <div
-          data-sv-box="true"
-          onPointerDown={handleSvPointerDown}
-          onPointerMove={handleSvPointerMove}
-          onPointerUp={handleSvPointerUp}
-          onPointerCancel={cancelPointer}
-          onLostPointerCapture={cancelPointer}
-          className="absolute cursor-crosshair overflow-hidden rounded-xl border border-on-scrim/20 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.15),0_6px_16px_rgba(0,0,0,0.55)] transition-shadow hover:shadow-[0_8px_20px_rgba(0,0,0,0.65)]"
-          style={{
-            width: svBoxSize,
-            height: svBoxSize,
-            left: (size - svBoxSize) / 2,
-            top: (size - svBoxSize) / 2,
-            backgroundColor: pureHueColor,
-          }}
-        >
-          {/* Horizontal White gradient (Saturation 0% to 100%) */}
-          <div
-            className="absolute inset-0"
-            style={{
-              background: "linear-gradient(to right, #ffffff, transparent)",
-            }}
-          />
-          {/* Vertical Black gradient (Value 100% to 0%) */}
-          <div
-            className="absolute inset-0"
-            style={{
-              background: "linear-gradient(to bottom, transparent, #000000)",
-            }}
-          />
-
-          {/* SV Thumb precision crosshair cursor */}
-          <button
-            type="button"
-            role="slider"
-            aria-label={bt("명도 및 채도 선택기", "Brightness and saturation")}
-            aria-valuemin={0}
-            aria-valuemax={100}
-            aria-valuenow={hsv.v}
-            aria-valuetext={formatI18nTemplate(bt("채도 {s}%, 명도 {v}%", "Saturation {s}%, brightness {v}%"), { s: hsv.s, v: hsv.v })}
-            onKeyDown={handleSvKeyDown}
-            className="absolute size-4 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-on-scrim shadow-[0_0_4px_rgba(0,0,0,0.9),0_0_0_1px_rgba(0,0,0,0.4)] active:scale-125 transition-transform duration-75 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
-            style={{
-              left: svThumbX,
-              top: svThumbY,
-              backgroundColor: value,
-            }}
-          >
-            <span className="block size-full rounded-full border border-scrim/30" />
-          </button>
-        </div>
+        <button type="button" role="slider" data-sv-box="true" className="studio-color-sv"
+          style={{ color: pureHue }}
+          aria-label={bt("명도 및 채도 선택기", "Brightness and saturation")} aria-describedby={keys}
+          aria-valuemin={0} aria-valuemax={100} aria-valuenow={hsv.v}
+          aria-valuetext={formatI18nTemplate(bt("채도 {s}%, 명도 {v}%", "Saturation {s}%, brightness {v}%"), { s: hsv.s, v: hsv.v })}
+          onKeyDown={handleKeys} {...pointerEvents}>
+          <span aria-hidden="true" className="studio-color-marker"
+            style={{ left: `${hsv.s}%`, top: `${100 - hsv.v}%`, backgroundColor: color }} />
+        </button>
       </div>
-
-      {/* Floating Readout Pill: Exact H, S, V and Current Color Dot */}
-      <div className="flex items-center gap-2 rounded-full border border-line/60 bg-raised/70 px-2.5 py-0.5 shadow-sm">
-        <span
-          className="size-2.5 rounded-full border border-scrim/20 shadow-sm"
-          style={{ backgroundColor: value }}
-        />
-        <span className="font-mono text-xs font-medium text-fg-2">
-          H <span className="font-semibold text-fg">{hsv.h}°</span> · S <span className="font-semibold text-fg">{hsv.s}%</span> · V <span className="font-semibold text-fg">{hsv.v}%</span>
-        </span>
+      <span id={keys} className="sr-only">
+        {bt("좌우 방향키로 채도, 위아래 방향키로 명도를 바꿔요. Shift를 누르면 크게 바뀌어요.",
+          "Left and right adjust saturation. Up and down adjust brightness. Hold Shift for larger steps.")}
+      </span>
+      <div className="flex flex-wrap items-center justify-center gap-x-2 gap-y-1 text-xs tabular-nums text-fg-2">
+        <span className="studio-color-sample size-4 rounded-full border border-line-strong" aria-hidden="true" style={{ backgroundColor: color }} />
+        <span>H {hsv.h}°</span><span>S {hsv.s}%</span><span>V {hsv.v}%</span>
       </div>
     </div>
   );

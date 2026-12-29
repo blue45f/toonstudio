@@ -719,6 +719,8 @@ apps/web/src/domains/creator/brush/StudioBrushOriginalSourceActions.lifecycle.te
 apps/web/src/domains/creator/brush/StudioBrushOriginalSourceActions.test.tsx
 apps/web/src/domains/creator/brush/StudioBrushTray.test.tsx
 apps/web/src/domains/creator/brush/StudioBrushUnifiedMediaControls.test.tsx
+apps/web/src/domains/creator/brush/StudioColorQuickPicker.test.tsx
+apps/web/src/domains/creator/brush/StudioDualColorWell.test.tsx
 apps/web/src/domains/creator/brush/StudioLegacyPigmentStrokeMigration.test.tsx
 apps/web/src/domains/creator/brush/StudioMaterialBrushShape.legacy.test.tsx
 apps/web/src/domains/creator/brush/StudioNativeBrushDocumentInspector.test.tsx
@@ -927,6 +929,8 @@ apps/web/src/domains/creator/charm/studio-charm-starter-pack.test.ts
 apps/web/src/domains/creator/charm/useStudioCharmLibrary.test.tsx
 apps/web/src/domains/creator/charm/useStudioCharmPopover.test.tsx
 apps/web/src/domains/creator/collab-signoff/collab-signoff-hub.test.tsx
+apps/web/src/domains/creator/color/StudioColorDiscPicker.test.tsx
+apps/web/src/domains/creator/color/StudioColorEditor.interaction.test.tsx
 apps/web/src/domains/creator/color/StudioColorHarmoniesPanel.test.tsx
 apps/web/src/domains/creator/color/StudioColorPopoverAdvanced.test.tsx
 apps/web/src/domains/creator/color/StudioColorProofDialog.drafts.test.tsx
@@ -1487,10 +1491,12 @@ apps/web/src/domains/creator/studio-blend-preview.test.ts
 apps/web/src/domains/creator/studio-browser-kv-authority-boundary.test.ts
 apps/web/src/domains/creator/studio-command-catalog.test.ts
 apps/web/src/domains/creator/studio-cuttoon-editor/StudioBetaNoticeGate.test.tsx
+apps/web/src/domains/creator/studio-cuttoon-editor/StudioColorWheelOverlay.test.tsx
 apps/web/src/domains/creator/studio-cuttoon-editor/StudioCreativeLineartHandoffHost.test.tsx
 apps/web/src/domains/creator/studio-cuttoon-editor/StudioCuttoonEditorSessionDialogs.filter-error.test.tsx
 apps/web/src/domains/creator/studio-cuttoon-editor/StudioDrawingAppBar.test.tsx
 apps/web/src/domains/creator/studio-cuttoon-editor/StudioDrawingClarityBarLook.test.tsx
+apps/web/src/domains/creator/studio-cuttoon-editor/StudioDrawingClarityCoreTools.test.tsx
 apps/web/src/domains/creator/studio-cuttoon-editor/StudioDrawingClarityMenuPopover.test.tsx
 apps/web/src/domains/creator/studio-cuttoon-editor/StudioDrawingClarityMobileBar.test.tsx
 apps/web/src/domains/creator/studio-cuttoon-editor/StudioDrawingClarityMobileHelp.test.tsx

@@ -12,7 +12,7 @@ const GLYPH_BY_ICON: Readonly<Partial<Record<string, ArtworkGlyph>>> = {
   House: "home", Users: "workspace-team", UsersRound: "workspace-team", User: "profile", UserRound: "profile",
   BookOpen: "learn", Library: "library", BookMarked: "manual", GraduationCap: "lecture", Search: "explore",
   PenTool: "make", Brush: "brush", Paintbrush: "brush", PaintbrushVertical: "brush", Palette: "palette",
-  Layers: "studio-assets", Eraser: "eraser", PaintBucket: "fill", Image: "image", Images: "gallery",
+  Layers: "studio-assets", Eraser: "eraser", PaintBucket: "fill", Pipette: "dropper", Image: "image", Images: "gallery",
   Save: "save", Share: "share", Share2: "share", Settings: "settings", Settings2: "settings",
   Trash: "trash", Archive: "archive", History: "history", FileText: "document", Inbox: "inbox",
   Bell: "bell", Info: "info", CircleQuestionMark: "help", Trophy: "trophy", Camera: "camera",
