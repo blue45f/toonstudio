@@ -6,8 +6,8 @@
  */
 // 수익화 i18n 네임스페이스는 셸 번들에서 분리됨 — 페이지 평가 시점에 동기 등록한다.
 import "../../monetization-i18n";
-import { ChartColumn, Check, FileSpreadsheet, Film, Headphones, Info, Link2, LogIn, Music2 } from "lucide-react";
-import { useMemo, useState } from "react";
+import { ChartColumn, Check, ChevronDown, FileSpreadsheet, Film, Headphones, Info, Link2, LogIn, Music2 } from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
 import { useLocation, useSearchParams } from "react-router-dom";
 
 import Link from "@/shared/navigation/router-link";
@@ -15,6 +15,7 @@ import { useSession } from "@/domains/auth/public/session/auth-session-store";
 import { requestAuthModalOpen } from "@/domains/auth/public/session/auth-modal-intent";
 import { useI18n, useT } from "@/shared/lib/i18n";
 import { defineBilingualText } from "@/shared/lib/i18n-bilingual-copy";
+import { useStudioUiExperienceLevel } from "@/shared/lib/studio-ui-experience-level";
 import { cn } from "@/shared/lib/utils";
 import {
   ATELIER_DOMAIN_PAGE_HEROES_24,
@@ -27,7 +28,6 @@ import { AtelierPageVisualHero } from "@/shared/components/AtelierPageVisualHero
 import { LoadingState } from "@/shared/components/LoadingState";
 import { copyText } from "@/shared/lib/copy-text";
 import { buttonClass } from "@/shared/components/ui/button-utils";
-import { SiteDisclosure } from "@/domains/legal/public/site-disclosure";
 import { Container } from "@/shared/components/section";
 import { useDocumentTitle } from "@/shared/seo/use-document-title";
 
@@ -116,10 +116,16 @@ export function CreatorRevenueDashboardPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const periodKey = parsePeriodKey(searchParams.get("period"));
   const { data: session, ready, status } = useSession();
+  const { isExpert } = useStudioUiExperienceLevel();
+  const [simOpen, setSimOpen] = useState(isExpert);
   const [payoutOpen, setPayoutOpen] = useState(false);
   const [linkCopied, setLinkCopied] = useState(false);
   const [linkCopyFailed, setLinkCopyFailed] = useState(false);
   const [activeHeroMedia, setActiveHeroMedia] = useState<"bgm" | "guide" | "reel" | null>(null);
+
+  useEffect(() => {
+    setSimOpen(isExpert);
+  }, [isExpert]);
 
   const setPeriodKey = (next: PeriodKey) => {
     const params = new URLSearchParams(searchParams);
@@ -129,6 +135,24 @@ export function CreatorRevenueDashboardPage() {
   };
 
   const reaPayoutBar = <CreatorRevenueSimulatorPanel isKo={isKo} />;
+  const revenueSimulatorDisclosure = (
+    <details
+      data-testid="revenue-simulator-disclosure"
+      className="group/rev-sim mt-5 rounded-2xl border border-line bg-panel/60 px-4 py-1"
+      open={simOpen}
+      onToggle={(e) => setSimOpen(e.currentTarget.open)}
+    >
+      <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 text-sm font-bold text-fg [&::-webkit-details-marker]:hidden focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent [word-break:keep-all]">
+        <span>{pickLang("정산 시뮬레이터", "Payout simulator")}</span>
+        <ChevronDown
+          size={16}
+          aria-hidden="true"
+          className="shrink-0 text-fg-3 transition-transform duration-150 group-open/rev-sim:rotate-180 motion-reduce:transition-none"
+        />
+      </summary>
+      <div className="border-t border-line/70 py-4">{reaPayoutBar}</div>
+    </details>
+  );
   const revenueVisualHero = (
     <AtelierPageVisualHero
       testId="creator-revenue-visual-hero"
@@ -149,7 +173,7 @@ export function CreatorRevenueDashboardPage() {
           type="button"
           aria-pressed={activeHeroMedia === "bgm"}
           onClick={() => setActiveHeroMedia((prev) => (prev === "bgm" ? null : "bgm"))}
-          className={`${HERO_MEDIA_BTN_CLASS} ${activeHeroMedia === "bgm" ? "border-accent bg-accent text-on-accent" : "border-line bg-card text-fg hover:border-accent"}`}
+          className={`${HERO_MEDIA_BTN_CLASS} ${activeHeroMedia === "bgm" ? "border-accent/60 bg-accent-soft text-accent" : "border-line bg-card text-fg hover:border-accent"}`}
         >
           <Music2 size={14} aria-hidden="true" />
           <span>{pickLang(`${REVENUE_BGM.titleKo} (${REVENUE_BGM.durationLabel})`, `${REVENUE_BGM.titleEn} (${REVENUE_BGM.durationLabel})`)}</span>
@@ -158,7 +182,7 @@ export function CreatorRevenueDashboardPage() {
           type="button"
           aria-pressed={activeHeroMedia === "guide"}
           onClick={() => setActiveHeroMedia((prev) => (prev === "guide" ? null : "guide"))}
-          className={`${HERO_MEDIA_BTN_CLASS} ${activeHeroMedia === "guide" ? "border-accent bg-accent text-on-accent" : "border-line bg-card text-fg hover:border-accent"}`}
+          className={`${HERO_MEDIA_BTN_CLASS} ${activeHeroMedia === "guide" ? "border-accent/60 bg-accent-soft text-accent" : "border-line bg-card text-fg hover:border-accent"}`}
         >
           <Headphones size={14} aria-hidden="true" />
           <span>{pickLang(`${REVENUE_GUIDE.titleKo} (2:00)`, `${REVENUE_GUIDE.titleEn} (2:00)`)}</span>
@@ -167,14 +191,14 @@ export function CreatorRevenueDashboardPage() {
           type="button"
           aria-pressed={activeHeroMedia === "reel"}
           onClick={() => setActiveHeroMedia((prev) => (prev === "reel" ? null : "reel"))}
-          className={`${HERO_MEDIA_BTN_CLASS} ${activeHeroMedia === "reel" ? "border-accent bg-accent text-on-accent" : "border-line bg-card text-fg hover:border-accent"}`}
+          className={`${HERO_MEDIA_BTN_CLASS} ${activeHeroMedia === "reel" ? "border-accent/60 bg-accent-soft text-accent" : "border-line bg-card text-fg hover:border-accent"}`}
         >
           <Film size={14} aria-hidden="true" />
           <span>{pickLang(`${REVENUE_REEL.titleKo} (${REVENUE_REEL.durationLabel})`, `${REVENUE_REEL.titleEn} (${REVENUE_REEL.durationLabel})`)}</span>
         </button>
       </div>
       {activeHeroMedia === "bgm" ? (
-        <div className="rounded-xl border border-line bg-card p-2.5">
+        <div className="rounded-xl bg-panel/70 p-2.5">
           <p className="m-0 mb-1.5 text-xs font-semibold text-fg">
             {pickLang(REVENUE_BGM.titleKo, REVENUE_BGM.titleEn)} · {pickLang(REVENUE_BGM.moodKo, REVENUE_BGM.moodEn)}
           </p>
@@ -184,7 +208,7 @@ export function CreatorRevenueDashboardPage() {
         </div>
       ) : null}
       {activeHeroMedia === "guide" ? (
-        <div className="rounded-xl border border-line bg-card p-2.5">
+        <div className="rounded-xl bg-panel/70 p-2.5">
           <p className="m-0 mb-1.5 text-xs font-semibold text-fg">
             {pickLang(REVENUE_GUIDE.titleKo, REVENUE_GUIDE.titleEn)} · {REVENUE_GUIDE.lufsTarget} LUFS
           </p>
@@ -194,7 +218,7 @@ export function CreatorRevenueDashboardPage() {
         </div>
       ) : null}
       {activeHeroMedia === "reel" ? (
-        <div className="rounded-xl border border-line bg-card p-2.5">
+        <div className="rounded-xl bg-panel/70 p-2.5">
           <p className="m-0 mb-1.5 text-xs font-semibold text-fg">
             {pickLang(REVENUE_REEL.titleKo, REVENUE_REEL.titleEn)} · {pickLang(REVENUE_REEL.badgeKo, REVENUE_REEL.badgeEn)}
           </p>
@@ -254,14 +278,12 @@ export function CreatorRevenueDashboardPage() {
 
   if (!authenticated || !summary) {
     return (
-      <Container className="py-4 sm:py-6">
+      <Container className="py-4 sm:py-6 [word-break:keep-all]">
         <SceneHead scene="jars" size="strip" title={pickLang("수익", "Revenue")} titleId="revenue-title"
           corner={<CreatorMonetizationNav current="/creator/revenue" />}
           action={{ label: pickLang("로그인", "Log in"), icon: LogIn, onSelect: () => requestAuthModalOpen({ reason: "protected-action", source: "creator-revenue", mode: "login" }) }} />
         <div className="mt-5">{revenueVisualHero}</div>
-        <SiteDisclosure title={pickLang("정산 시뮬레이터", "Payout simulator")} className="mt-5">
-          {reaPayoutBar}
-        </SiteDisclosure>
+        {revenueSimulatorDisclosure}
       </Container>
     );
   }
@@ -304,7 +326,7 @@ export function CreatorRevenueDashboardPage() {
   };
 
   return (
-    <Container className="py-4 sm:py-6">
+    <Container className="py-4 sm:py-6 [word-break:keep-all]">
       <SceneHead scene="jars" size="strip" title={pickLang("수익", "Revenue")} titleId="revenue-title"
         corner={<CreatorMonetizationNav current="/creator/revenue" />} />
       <header className="mt-4 flex flex-wrap items-end justify-end gap-3">
@@ -318,7 +340,7 @@ export function CreatorRevenueDashboardPage() {
                 onClick={() => setPeriodKey(key)}
                 aria-pressed={periodKey === key}
                 className={cn(
-                  "min-h-11 min-w-11 rounded-lg px-3 py-1.5 text-sm font-semibold transition-colors",
+                  "min-h-11 min-w-11 rounded-lg px-3 py-1.5 text-sm font-semibold tabular-nums transition-colors duration-150 motion-reduce:transition-none [word-break:keep-all] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
                   periodKey === key ? "bg-accent/15 text-accent" : "text-fg-3 hover:text-fg",
                 )}
               >
@@ -352,17 +374,7 @@ export function CreatorRevenueDashboardPage() {
         </div>
       </header>
 
-      {!getPayoutAvailability().submissionEnabled ? (
-        <p
-          role="status"
-          className="mt-4 flex items-start gap-2 rounded-2xl border border-line bg-panel/50 px-4 py-3 text-sm text-fg-3"
-        >
-          <Info className="mt-0.5 h-4 w-4 shrink-0 text-accent" aria-hidden />
-          <span>{t(SETTLEMENT_NOT_CONNECTED_NOTICE)}</span>
-        </p>
-      ) : null}
-
-      <nav aria-label={t("revenue.dashboard.title")} className="mt-4 flex flex-wrap gap-2">
+      <nav aria-label={t("revenue.dashboard.title")} className="mt-3 flex flex-wrap gap-2">
         <Link href="/creator/membership" className={buttonClass({ variant: "ghost", className: "min-h-11" })}>
           {t(MEMBERSHIP_CTA)}
         </Link>
@@ -374,14 +386,23 @@ export function CreatorRevenueDashboardPage() {
         </Link>
       </nav>
 
-      <div className="mt-4">{revenueVisualHero}</div>
+      {!getPayoutAvailability().submissionEnabled ? (
+        <p
+          role="status"
+          data-testid="revenue-settlement-not-connected-notice"
+          className="mt-4 flex items-start gap-2 rounded-2xl border border-line bg-panel/50 px-4 py-3 text-sm text-fg-3"
+        >
+          <Info className="mt-0.5 h-4 w-4 shrink-0 text-accent" aria-hidden />
+          <span>{t(SETTLEMENT_NOT_CONNECTED_NOTICE)}</span>
+        </p>
+      ) : null}
 
-      <section aria-label={t("revenue.dashboard.summaryTitle")} className="mt-6">
+      <section aria-label={t("revenue.dashboard.summaryTitle")} className="mt-4">
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
           <div className="rounded-2xl border border-line bg-panel/50 p-5 sm:col-span-2">
             <div className="flex flex-wrap items-baseline justify-between gap-2">
               <h2 className="text-sm font-semibold text-fg-3">{t("revenue.dashboard.totalRevenue")}</h2>
-              <p className="text-xs text-fg-3">
+              <p className="text-xs tabular-nums text-fg-3">
                 {t(`revenue.dashboard.period.${periodKey}`)}
                 {" · "}
                 {t("revenue.dashboard.entryCount", { count: summary.entryCount })}
@@ -516,9 +537,8 @@ export function CreatorRevenueDashboardPage() {
       </div>
 
       <PayoutDialog open={payoutOpen} netKrw={netKrw} onClose={() => setPayoutOpen(false)} />
-      <SiteDisclosure title={pickLang("정산 시뮬레이터", "Payout simulator")} className="mt-5">
-        {reaPayoutBar}
-      </SiteDisclosure>
+      <div className="mt-6">{revenueVisualHero}</div>
+      {revenueSimulatorDisclosure}
     </Container>
   );
 }

@@ -1,10 +1,11 @@
 // @vitest-environment jsdom
 
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { useI18n } from "@/shared/lib/i18n";
+import { setStudioUiExperienceLevel } from "@/shared/lib/studio-ui-experience-level";
 
 import { CreatorRevenueDashboardPage } from "./CreatorRevenueDashboardPage";
 
@@ -20,10 +21,12 @@ const initialI18n = useI18n.getState();
 
 beforeEach(() => {
   useI18n.setState({ lang: "ko" });
+  setStudioUiExperienceLevel("simple");
 });
 
 afterEach(() => {
   cleanup();
+  setStudioUiExperienceLevel("simple");
   useI18n.setState(initialI18n);
 });
 
@@ -111,4 +114,44 @@ it("실제 수익 요약을 정산 시뮬레이터보다 먼저 보여 주고 �
   fireEvent.click(screen.getByTestId("revenue-rea-tax-us-w8ben-treaty"));
   expect(screen.getByRole("region", { name: "수익 요약" })).toBe(actual);
   expect(examples.closest("details")?.open).toBe(true);
+});
+
+it("표시 밀도를 simple에서 expert로 전환하면 정산 시뮬레이터가 리마운트 없이 열리고 정직성 고지를 유지한다", () => {
+  render(
+    <MemoryRouter>
+      <CreatorRevenueDashboardPage />
+    </MemoryRouter>,
+  );
+
+  const notice = screen.getByTestId("revenue-settlement-not-connected-notice");
+  const actual = screen.getByRole("region", { name: "수익 요약" });
+  expect(notice.textContent).toContain("정산 연결 전 참고 집계예요");
+  expect(notice.closest("details")).toBeNull();
+  expect(notice.compareDocumentPosition(actual) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+
+  const disclosure = screen.getByTestId("revenue-simulator-disclosure") as HTMLDetailsElement;
+  const simulatorBefore = screen.getByTestId("revenue-dashboard-rea-payout-bar");
+  expect(disclosure.open).toBe(false);
+  expect(disclosure.className).toContain("group/rev-sim");
+
+  fireEvent.click(screen.getByTestId("revenue-rea-tax-us-w8ben-treaty"));
+  expect(screen.getByTestId("revenue-rea-tax-us-w8ben-treaty").getAttribute("aria-pressed")).toBe("true");
+
+  act(() => {
+    setStudioUiExperienceLevel("expert");
+  });
+
+  expect(disclosure.open).toBe(true);
+  expect(screen.getByTestId("revenue-dashboard-rea-payout-bar")).toBe(simulatorBefore);
+  expect(screen.getByTestId("revenue-rea-tax-us-w8ben-treaty").getAttribute("aria-pressed")).toBe("true");
+  expect(screen.getByTestId("revenue-settlement-not-connected-notice").textContent).toContain(
+    "정산 연결 전 참고 집계예요",
+  );
+
+  act(() => {
+    setStudioUiExperienceLevel("simple");
+  });
+
+  expect(disclosure.open).toBe(false);
+  expect(screen.getByTestId("revenue-dashboard-rea-payout-bar")).toBe(simulatorBefore);
 });

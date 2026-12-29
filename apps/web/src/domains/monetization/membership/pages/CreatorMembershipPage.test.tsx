@@ -1,9 +1,10 @@
 // @vitest-environment jsdom
 
-import { cleanup, render, screen } from "@testing-library/react";
+import { act, cleanup, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { useI18n } from "@/shared/lib/i18n";
+import { setStudioUiExperienceLevel } from "@/shared/lib/studio-ui-experience-level";
 
 import type { MembershipTier } from "../models/membership-model";
 import { CreatorMembershipPage } from "./CreatorMembershipPage";
@@ -38,10 +39,12 @@ const initial = useI18n.getState();
 
 beforeEach(() => {
   useI18n.setState({ lang: "ko" });
+  setStudioUiExperienceLevel("simple");
 });
 
 afterEach(() => {
   cleanup();
+  setStudioUiExperienceLevel("simple");
   useI18n.setState(initial);
 });
 
@@ -73,5 +76,34 @@ describe("CreatorMembershipPage", () => {
     render(<CreatorMembershipPage />);
     expect(screen.getByText("Monetization menu")).toBeTruthy();
     expect(screen.getByTestId("creator-membership-annual-projection").textContent).toContain("KRW");
+  });
+
+  it("표시 밀도를 simple에서 expert로 전환하면 후원 등급 계단 공시가 리마운트 없이 동기화된다", () => {
+    const { container } = render(<CreatorMembershipPage />);
+
+    const ladderDisclosure = screen.getByTestId("creator-membership-ladder-disclosure") as HTMLDetailsElement;
+    const ladderBefore = screen.getByTestId("membership-tier-visual-ladder");
+    const previewDetails = container.querySelector("#creator-membership-preview details") as HTMLDetailsElement | null;
+
+    expect(ladderDisclosure.open).toBe(false);
+    expect(ladderDisclosure.className).toContain("group/tier-ladder");
+    expect(previewDetails?.className).toContain("group/tier-preview");
+    expect(screen.getByTestId("creator-membership-annual-projection")).toBeTruthy();
+    expect(screen.getByText("수익화 메뉴")).toBeTruthy();
+
+    act(() => {
+      setStudioUiExperienceLevel("expert");
+    });
+
+    expect(ladderDisclosure.open).toBe(true);
+    expect(screen.getByTestId("membership-tier-visual-ladder")).toBe(ladderBefore);
+    expect(screen.getByTestId("creator-membership-annual-projection")).toBeTruthy();
+
+    act(() => {
+      setStudioUiExperienceLevel("simple");
+    });
+
+    expect(ladderDisclosure.open).toBe(false);
+    expect(screen.getByTestId("membership-tier-visual-ladder")).toBe(ladderBefore);
   });
 });

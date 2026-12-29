@@ -1,10 +1,11 @@
 // @vitest-environment jsdom
 
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter, useLocation } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { useI18n } from "@/shared/lib/i18n";
+import { setStudioUiExperienceLevel } from "@/shared/lib/studio-ui-experience-level";
 
 import type { MembershipSubscription } from "../models/membership-model";
 import { MyMembershipsPage } from "./MyMembershipsPage";
@@ -39,6 +40,7 @@ function LocationOut() {
 
 beforeEach(() => {
   useI18n.setState({ lang: "ko" });
+  setStudioUiExperienceLevel("simple");
   mocks.subscriptions = [
     {
       id: "sub-1",
@@ -67,6 +69,7 @@ beforeEach(() => {
 
 afterEach(() => {
   cleanup();
+  setStudioUiExperienceLevel("simple");
   useI18n.setState({ lang: "ko" });
   vi.restoreAllMocks();
 });
@@ -99,5 +102,43 @@ describe("MyMembershipsPage recurring summary, URL filters & CSV ledger", () => 
     const csv = buildMyMembershipsCsv(mocks.subscriptions, true);
     expect(csv.startsWith("\uFEFF")).toBe(true);
     expect(csv).toContain("sub-1,creator-moon,tier-gold,active,5000");
+  });
+
+  it("syncs telemetry disclosure open state across simple/expert density without unmounting HUD", () => {
+    render(
+      <MemoryRouter initialEntries={["/memberships"]}>
+        <MyMembershipsPage />
+      </MemoryRouter>,
+    );
+
+    const summary = screen.getByTestId("my-memberships-summary");
+    const disclosure = screen.getByTestId("my-memberships-telemetry-disclosure") as HTMLDetailsElement;
+    const hudBefore = screen.getByTestId("my-memberships-telemetry-hud");
+
+    expect(summary.closest("details")).toBeNull();
+    expect(summary.compareDocumentPosition(disclosure) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(disclosure.open).toBe(false);
+    expect(disclosure.className).toContain("group/my-memberships-hud");
+
+    for (const key of ["all", "active", "cancelled", "expired"] as const) {
+      const btn = screen.getByTestId(`my-memberships-filter-${key}`);
+      expect(btn.className).toContain("min-h-11");
+      expect(btn.className).toContain("tabular-nums");
+      expect(btn.className).not.toContain("bg-accent text-on-accent");
+    }
+
+    act(() => {
+      setStudioUiExperienceLevel("expert");
+    });
+
+    expect(disclosure.open).toBe(true);
+    expect(screen.getByTestId("my-memberships-telemetry-hud")).toBe(hudBefore);
+
+    act(() => {
+      setStudioUiExperienceLevel("simple");
+    });
+
+    expect(disclosure.open).toBe(false);
+    expect(screen.getByTestId("my-memberships-telemetry-hud")).toBe(hudBefore);
   });
 });
