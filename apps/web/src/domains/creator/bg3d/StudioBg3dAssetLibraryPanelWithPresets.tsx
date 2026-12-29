@@ -156,14 +156,16 @@ export function StudioBg3dAssetLibraryPanelWithPresets(props: Props) {
           <StudioBg3dEssentialPosePropPanel
             key={props.localBlendScopeKey}
             disabled={panelDisabled}
-            onFile={(file, entry, signal) => props.onImportFiles
-              ? props.onImportFiles([file], {
-                status: "licensed",
-                licenseName: entry.license,
-                commercialUse: true,
-                attributionRequired: false,
-              }, signal)
-              : handOffFile(file)}
+            onFile={(file, entry, signal) => {
+              if (!props.onImportFiles) return handOffFile(file);
+              const terms = { licenseName: entry.license, commercialUse: true, attributionRequired: false };
+              if (entry.mount === "floor") {
+                return props.onImportFiles([file], { ...terms, status: "public-domain" }, signal, entry.mount, [
+                  { classification: "prop", label: bt(entry.labelKo, entry.labelEn) },
+                ]);
+              }
+              return props.onImportFiles([file], { ...terms, status: "licensed" }, signal);
+            }}
             onBusyChange={setPoseBuilding}
           />
         </div>

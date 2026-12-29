@@ -41,6 +41,8 @@ export interface StudioStageActorCatalogEntry {
   readonly defaultHeightMeters: number | null;
   /** 원본 단위 보정이 필요한 가구의 전체 높이. 인물 신장 입력란과 분리한다. */
   readonly furnitureHeightMeters?: number;
+  /** 인물 곁의 빈 공간을 확인하는 원본 치수. 바닥 경계의 대각선 길이를 반으로 나눠 cm 단위로 올림한다. 배율에는 쓰지 않는다. */
+  readonly besideCast?: { readonly radiusMeters: number; readonly heightMeters: number };
   /** 파일 가져오기가 없는 호스트에서 쓸 실제 복합 도형 프리셋 ID. */
   readonly compositePresetId?: string;
   /** 필수 GLB 카탈로그 ID와 매칭되는 경우 지정 */
@@ -284,6 +286,74 @@ export const STUDIO_STAGE_POSE_MANNEQUIN_CATALOG: readonly StudioStageActorCatal
 ]);
 
 export const STUDIO_STAGE_QUICK_PROP_CATALOG: readonly StudioStageActorCatalogEntry[] = Object.freeze([
+  {
+    id: "stage-prop-school-desk",
+    kind: "stage-prop",
+    labelKo: "학교 책상",
+    labelEn: "School Desk",
+    badgeKo: "높이 76cm",
+    badgeEn: "76 cm tall",
+    summaryKo: "수납 선반과 가방 고리가 달린 교실 책상",
+    summaryEn: "A classroom desk with a shelf and a bag hook",
+    assetUrl: "/assets/3d/school_desk.glb",
+    byteLength: 240_652,
+    sha256: "cda558038b0a6517c1d4601b885e5addd9fe594cde27a5e505a620f8bdbfa103",
+    rightsLicenseTier: "CC0-1.0",
+    essentialCatalogId: "original-3d-school-desk",
+    besideCast: { radiusMeters: 0.64, heightMeters: 0.76 },
+    defaultHeightMeters: null,
+  },
+  {
+    id: "stage-prop-vending-machine",
+    kind: "stage-prop",
+    labelKo: "편의점 자판기",
+    labelEn: "Vending Machine",
+    badgeKo: "높이 약 189cm",
+    badgeEn: "About 189 cm tall",
+    summaryKo: "음료 진열창과 결제 패널이 있는 거리 자판기",
+    summaryEn: "A street vending machine with a drink display and a payment panel",
+    assetUrl: "/assets/3d/vending_machine.glb",
+    byteLength: 597_336,
+    sha256: "c260eec10e331561a48dd49163d3d3f8f6e6a3235e485009b86e76a07f178a9e",
+    rightsLicenseTier: "CC0-1.0",
+    essentialCatalogId: "original-3d-vending-machine",
+    besideCast: { radiusMeters: 0.61, heightMeters: 1.8925 },
+    defaultHeightMeters: null,
+  },
+  {
+    id: "stage-prop-neon-bench",
+    kind: "stage-prop",
+    labelKo: "네온 벤치",
+    labelEn: "Neon Bench",
+    badgeKo: "너비 192cm",
+    badgeEn: "192 cm wide",
+    summaryKo: "좌판 가장자리에 네온 조명이 들어오는 벤치",
+    summaryEn: "A bench with a neon strip along the seat",
+    assetUrl: "/assets/3d/neom_bench_prop.glb",
+    byteLength: 338_756,
+    sha256: "2d004cf2058df473b6dae11a35009cad4d904d1b736599bdcdf5ec2c711bd281",
+    rightsLicenseTier: "CC0-1.0",
+    essentialCatalogId: "original-3d-neom-bench-prop",
+    besideCast: { radiusMeters: 1.02, heightMeters: 1.014 },
+    defaultHeightMeters: null,
+  },
+  {
+    id: "stage-prop-rune-chest",
+    kind: "stage-prop",
+    labelKo: "마법 보물상자",
+    labelEn: "Magic Chest",
+    badgeKo: "너비 94cm",
+    badgeEn: "94 cm wide",
+    summaryKo: "금빛 띠와 파란 잠금장식이 달린 보물상자",
+    summaryEn: "A treasure chest with gold bands and a blue clasp",
+    assetUrl: "/assets/3d/fantasy_magic_chest.glb",
+    byteLength: 238_000,
+    sha256: "75eb0c927b105bac622be752e627fddcaf202cfc9689ff02f04746fc77b5ec26",
+    rightsLicenseTier: "CC0-1.0",
+    essentialCatalogId: "original-3d-fantasy-magic-chest",
+    besideCast: { radiusMeters: 0.61, heightMeters: 0.705 },
+    defaultHeightMeters: null,
+  },
   {
     id: "stage-prop-desk-set",
     kind: "stage-prop",

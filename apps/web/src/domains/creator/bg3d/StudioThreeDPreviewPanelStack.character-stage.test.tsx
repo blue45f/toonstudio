@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { StudioThreeDPreviewPanelStack, type StudioThreeDPreviewPanelStackProps } from "../StudioThreeDPreviewPanelStack";
 import { StudioStageCharacterCapture } from "./StudioStageCharacterCapture";
+import { studioBg3dUnappliedDraftScopeKey } from "./studio-bg3d-draft-session";
 import { DEFAULT_STUDIO_BG3D_SCENE_DOCUMENT, type StudioBg3dSceneDocument } from "./studio-bg3d-scene-document";
 import { createStudioBg3dSharedStageEditorState } from "./studio-bg3d-shared-stage-editor-session";
 import { characterStageDestinations, enteringCharacterId, selectedCharacterStage } from "../runtime-leaves/studio-character-stage-entry";
@@ -25,12 +26,16 @@ import type { EditStageCharacter } from "../runtime-leaves/studio-character-stag
 import { normalizeStudioVrmSceneDocument, createStudioVrmSceneDocument } from "../vrm/studio-vrm-scene-document";
 
 import type { StudioCharacterShaperProps } from "../character-platform/sculpt-workspace/StudioCharacterSculpt";
+import type { StudioBackground3DProps } from "./StudioBackground3DTypes";
+import type { StudioCharacterStageCast } from "../contracts/studio-character-stage-cast";
 import type { StudioShared3dSceneSessionModules } from "../runtime-leaves/studio-shared-3d-scene-session-loader";
 import type { ImageEl } from "../studio-element-model";
 import type { PageState } from "../project/page-state";
 
 interface BackgroundProps {
   onEditStageCharacter?: EditStageCharacter;
+  entryFloorProp?: StudioBackground3DProps["entryFloorProp"];
+  floorPropDraftId?: StudioBackground3DProps["floorPropDraftId"];
   sharedSceneSession: StudioShared3dSceneSession;
   sharedStageResolution: StudioShared3dStageResolution;
   sharedStageSessionScopeKey: string;
@@ -147,8 +152,11 @@ function Harness({ initialPage, editedId, documentKey = "draft", inserted = ["gu
       <button type="button" onClick={() => setPage({ ...page, elements: page.elements.map(el =>
         el.id === "extra" ? { ...el, locked: true } : el) })}>원본 잠금</button>
       <button type="button" onClick={() => setPage({ ...page, elements: page.elements.map(el =>
+        el.id === "extra" && el.type === "image" ? { ...el, src: "another.png" } : el) })}>원본 이미지 변경</button>
+      <button type="button" onClick={() => setPage({ ...page, elements: page.elements.map(el =>
         el.id === "extra" ? actor("extra") : el) })}>원본 교체</button>
       <button type="button" onClick={() => setEditing("extra")}>편집 전환</button>
+      <button type="button" onClick={() => { setEditing(editedId ?? "guest"); setShaperOpen(true); }}>같은 인물 편집</button>
       <button type="button" onClick={() => setBgOpen(true)}>배경 열기</button>
       <button type="button" onClick={() => setPage({ ...page, elements: page.elements.filter(el => el.id !== scene.id) })}>배경 삭제</button>
       <button type="button" onClick={() => setPage({ ...page, elements: [...page.elements, actor("later")] })}>동일 이미지 복제</button>
@@ -179,13 +187,13 @@ const shaper = () => ui.shaper.mock.lastCall![0];
 const session = () => ui.background.mock.lastCall![0].sharedSceneSession;
 const cast = () => session().characters.map(c => c.elementId);
 
-async function place(destination?: string) {
+async function place(destination?: string, floorPropId?: string, ensemble?: StudioCharacterStageCast) {
   const callbacks = shaper();
   // 삽입이 먼저 렌더된 경우에도 삽입 직전 ID와 같은 요청의 콜백을 사용해야 한다.
   await act(async () => { expect(await callbacks.onInsert(capture)).toBe(true); });
   await act(async () => {
     callbacks.onClose();
-    callbacks.onOpenBackground?.(png, destination);
+    callbacks.onOpenBackground?.(png, destination, ensemble, floorPropId);
   });
 }
 
@@ -196,6 +204,140 @@ beforeEach(() => {
 afterEach(cleanup);
 
 describe("원고 캐릭터를 배경 장면으로 전달", () => {
+  it.each(["school-desk", "vending-machine", "neon-bench", "rune-chest"])(
+    "%s는 삽입 승인을 기다리고 소비 후에도 같은 새 장면과 주연을 유지한다", async name => {
+      const page = pageWithCast();
+      const view = render(<Harness initialPage={page} delayOpen />);
+      const id = "stage-prop-" + name;
+      await place(undefined, id);
+      expect(ui.background).not.toHaveBeenCalled();
+      view.rerender(<Harness initialPage={page} />);
+      const stage = await screen.findByTestId("stage");
+      const sent = ui.background.mock.lastCall?.[0];
+      const request = sent?.entryFloorProp;
+      if (!sent || !request) throw new Error("소품 전달 누락");
+      expect(request.id).toBe(id);
+      expect(sent.floorPropDraftId).toBe(id);
+      const draftKey = studioBg3dUnappliedDraftScopeKey(sent);
+      expect(draftKey).toBeTruthy();
+      expect(cast()).toEqual(["guest"]);
+      expect(session().enteringCast).toBeUndefined();
+      expect(session().characters[0]?.scene).toEqual(capture.scene);
+      expect(sent.sharedStageSessionScopeKey).not.toBe(JSON.stringify({ pageId: page.id, backgroundBundleId: null, operation: "insert" }));
+      act(request.onConsumed);
+      const current = ui.background.mock.lastCall?.[0];
+      expect(current?.entryFloorProp).toBeUndefined();
+      expect(current?.floorPropDraftId).toBe(id);
+      expect(current && studioBg3dUnappliedDraftScopeKey(current)).toBe(draftKey);
+      expect(current?.sharedStageSessionScopeKey).toBe(sent.sharedStageSessionScopeKey);
+      expect(current?.sharedSceneSession).toBe(sent.sharedSceneSession);
+      expect(screen.getByTestId("stage")).toBe(stage);
+      expect(stage.getAttribute("data-selected")).toBe("guest");
+      fireEvent.click(screen.getByText("배경 닫기"));
+      fireEvent.click(screen.getByText("배경 열기"));
+      expect(ui.background.mock.lastCall?.[0].entryFloorProp).toBeUndefined();
+      expect(ui.background.mock.lastCall?.[0].floorPropDraftId).toBeUndefined();
+      expect(ui.background.mock.lastCall?.[0].sharedStageSessionScopeKey).not.toBe(sent.sharedStageSessionScopeKey);
+    },
+  );
+
+  it.each(["원본 잠금", "원본 이미지 변경"])("%s 뒤 같은 인물을 복원해도 가구 요청은 다시 보내지 않고 초안 키만 유지한다", async change => {
+    render(<Harness initialPage={pageWithCast()} editedId="extra" />);
+    const id = "stage-prop-school-desk";
+    await place(undefined, id);
+    const initial = ui.background.mock.lastCall?.[0];
+    if (!initial?.entryFloorProp) throw new Error("인물 옆 배치 요청 누락");
+    const key = studioBg3dUnappliedDraftScopeKey(initial);
+    expect(key).toBeTruthy();
+    fireEvent.click(screen.getByText(change));
+    if (change === "원본 잠금") expect(ui.background.mock.lastCall?.[0].entryFloorProp).toBeUndefined();
+    else expect(screen.queryByTestId("stage")).toBeNull();
+    ui.background.mockClear();
+    fireEvent.click(screen.getByText("원본 교체"));
+    const restored = ui.background.mock.lastCall?.[0];
+    expect(restored?.floorPropDraftId).toBe(id);
+    expect(restored && studioBg3dUnappliedDraftScopeKey(restored)).toBe(key);
+    expect(ui.background.mock.calls.every(([props]) => !props.entryFloorProp)).toBe(true);
+    fireEvent.click(screen.getByText("배경 닫기"));
+    fireEvent.click(screen.getByText("같은 인물 편집"));
+    await place(undefined, id);
+    expect(ui.background.mock.lastCall?.[0].entryFloorProp?.id).toBe(id);
+  });
+
+  it("인물 세션을 처음 불러오는 동안에는 아직 전달하지 않은 배치 요청을 소비하지 않는다", async () => {
+    let finish: (value: StudioShared3dSceneSessionModules) => void = () => { throw new Error("세션 요청 누락"); };
+    ui.load.mockReturnValueOnce(new Promise(resolve => { finish = resolve; }));
+    render(<Harness initialPage={pageWithCast()} editedId="extra" />);
+    const id = "stage-prop-neon-bench";
+    await place(undefined, id);
+    expect(ui.background).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByText("동일 이미지 복제"));
+    await act(async () => { finish(modules); });
+    expect(ui.background.mock.lastCall?.[0].entryFloorProp?.id).toBe(id);
+  });
+
+  it("같은 인물과 소품을 다시 보내도 앞선 장면의 완료 신호가 새 요청을 지우지 않는다", async () => {
+    render(<Harness initialPage={pageWithCast()} />);
+    const id = "stage-prop-vending-machine";
+    await place(undefined, id);
+    const first = ui.background.mock.lastCall?.[0];
+    if (!first?.entryFloorProp) throw new Error("첫 요청 누락");
+    fireEvent.click(screen.getByText("배경 닫기"));
+    fireEvent.click(screen.getByText("같은 인물 편집"));
+    await place(undefined, id);
+    const next = ui.background.mock.lastCall?.[0];
+    if (!next?.entryFloorProp) throw new Error("다음 요청 누락");
+    expect(next.sharedStageSessionScopeKey).not.toBe(first.sharedStageSessionScopeKey);
+    expect(next.sharedSceneSession.enteringElementId).toBe(first.sharedSceneSession.enteringElementId);
+    expect(studioBg3dUnappliedDraftScopeKey(next)).toBe(studioBg3dUnappliedDraftScopeKey(first));
+    act(first.entryFloorProp.onConsumed);
+    expect(ui.background.mock.lastCall?.[0].entryFloorProp).toBe(next.entryFloorProp);
+    act(next.entryFloorProp.onConsumed);
+    expect(ui.background.mock.lastCall?.[0].entryFloorProp).toBeUndefined();
+    const consumed = ui.background.mock.lastCall?.[0];
+    expect(consumed && studioBg3dUnappliedDraftScopeKey(consumed)).toBe(studioBg3dUnappliedDraftScopeKey(first));
+    fireEvent.click(screen.getByText("배경 닫기"));
+    fireEvent.click(screen.getByText("같은 인물 편집"));
+    await place(undefined, "stage-prop-neon-bench");
+    const changed = ui.background.mock.lastCall?.[0];
+    expect(changed?.floorPropDraftId).toBe("stage-prop-neon-bench");
+    expect(changed && studioBg3dUnappliedDraftScopeKey(changed)).not.toBe(studioBg3dUnappliedDraftScopeKey(first));
+  });
+
+  it.each(["기존 장면", "출연진", "미등록 소품", "원본 교체"])("%s 요청에 새 바닥 소품을 섞지 않는다", async reason => {
+    if (reason === "원본 교체") {
+      ui.load.mockResolvedValueOnce({ ...modules,
+        createStudioShared3dSceneSessionForStage: (...args) => {
+          const current = createStudioShared3dSceneSessionForStage(...args);
+          return { ...current, characters: current.characters.map(item => ({ ...item, runtimeKey: "another-model" })) };
+        },
+      });
+    }
+    render(<Harness initialPage={pageWithCast()} />);
+    const ensemble: StudioCharacterStageCast = {
+      lead: { position: [0, 0, 0], rotationY: 0 },
+      guests: [{ modelId: "partner", position: [1, 0, 0], rotationY: 0, poseId: "relaxed-stand" }],
+    };
+    await place(reason === "기존 장면" ? "city" : undefined,
+      reason === "미등록 소품" ? "stage-prop-desk-set" : "stage-prop-rune-chest",
+      reason === "출연진" ? ensemble : undefined);
+    expect(screen.getByTestId("stage").getAttribute("data-selected")).toBe("guest");
+    expect(ui.background.mock.lastCall?.[0].entryFloorProp).toBeUndefined();
+    if (reason === "기존 장면") expect(cast()).toEqual(["lead", "guest"]);
+    if (reason === "출연진") expect(session().enteringCast).toEqual(ensemble);
+  });
+
+  it("승인 전과 거절 후에는 네온 벤치 요청으로도 장면을 열 수 없다", async () => {
+    render(<Harness initialPage={pageWithCast()} reject />);
+    const callbacks = shaper();
+    const open = () => callbacks.onOpenBackground?.(png, undefined, undefined, "stage-prop-neon-bench");
+    act(open);
+    await act(async () => { expect(await callbacks.onInsert(capture)).toBe(false); });
+    act(open);
+    expect(ui.load).not.toHaveBeenCalled();
+    expect(ui.background).not.toHaveBeenCalled();
+  });
+
   it("잠긴 그룹의 인물도 장면에 유지하되 새 인물만 움직일 수 있다", async () => {
     const page = pageWithCast();
     const groups = [{ id: "folder", name: "고정 배역", locked: true }];

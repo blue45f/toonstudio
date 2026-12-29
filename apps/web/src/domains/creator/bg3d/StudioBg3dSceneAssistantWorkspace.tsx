@@ -201,7 +201,7 @@ function ChooseStep({
                     onDialogue={onSpawnDialogueDuo} onActor={onStageCatalogSpawn} onAdd={onAddModels} />
                 ) : (
                   <div className="grid grid-cols-2 gap-1.5">
-                    {STUDIO_STAGE_QUICK_PROP_CATALOG.map((item) => (
+                    {STUDIO_STAGE_QUICK_PROP_CATALOG.filter(item => !item.besideCast).map((item) => (
                       <button
                         key={item.id}
                         type="button"

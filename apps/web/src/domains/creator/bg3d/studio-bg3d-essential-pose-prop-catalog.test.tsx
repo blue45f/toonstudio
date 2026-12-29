@@ -11,7 +11,9 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { Box3, Vector3 } from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 
+import { StudioMultiObjectPanel } from "../StudioMultiObjectPanel";
 import { STUDIO_VRM_HAIR_CLIPS, getStudioVrmHairClip } from "../vrm/studio-vrm-hair-clips";
+import { StudioMultiObjectLayoutManager } from "../workspace/multi-object-layout";
 
 import v11Provenance from "../../../../public/studio-assets/kitbash-v11/provenance.json";
 import v12Provenance from "../../../../public/studio-assets/blender-hero-v12/provenance.json";
@@ -423,7 +425,7 @@ describe("studio-bg3d-essential-pose-prop-catalog & panels", () => {
     render(<StudioBg3dEssentialPosePropPanel onFile={onFile} />);
 
     expect(screen.getByText(/V11 상부배경 6종 · V12 히어로 4종 · V13 모델러 8종 · V14 정밀배경 6종 · V15 아티잔 8종 · V16 뤼미에르 6종/u)).toBeTruthy();
-    expect(screen.getByRole("heading", { name: /149종/u })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: /147종/u })).toBeTruthy();
     fireEvent.click(screen.getByTestId("bg3d-essential-pose-prop-toggle"));
     expect(screen.getByTestId("bg3d-essential-item-pose-neutral-3d")).toBeTruthy();
     expect(screen.getByTestId("bg3d-essential-item-prop-desk")).toBeTruthy();
@@ -456,6 +458,73 @@ describe("studio-bg3d-essential-pose-prop-catalog & panels", () => {
     });
     expect(screen.getByTestId("bg3d-essential-item-original-3d-street-food-cart")).toBeTruthy();
     expect(screen.queryByTestId("bg3d-essential-item-original-3d-blackboard")).toBeNull();
+  });
+
+  it("원본 모델을 다시 찾을 수 있고 새 배치 목록과 검색에서는 결함이 있는 두 모델만 빠진다", () => {
+    const onFile = vi.fn();
+    render(<StudioBg3dEssentialPosePropPanel onFile={onFile} />);
+    fireEvent.click(screen.getByRole("button", { name: "포즈·소품 147종 열기" }));
+    expect(screen.getByTestId("bg3d-essential-cat-all").textContent).toBe("전체 (147)");
+    expect(screen.getAllByTestId(/^bg3d-essential-item-/u)).toHaveLength(147);
+    expect(screen.getByTestId("bg3d-essential-item-original-3d-atelier-shoulder-bag")).toBeTruthy();
+    expect(screen.getByTestId("bg3d-essential-item-original-3d-fantasy-magic-chest")).toBeTruthy();
+    const search = screen.getByTestId("bg3d-essential-search-input");
+    for (const [slug, category, count] of [
+      ["potted_monstera", "original-scene-prop-3d", 32],
+      ["ramen_bowl", "original-hand-wear-prop-3d", 34],
+    ] as const) {
+      const id = `original-3d-${slug.replaceAll("_", "-")}`;
+      const original = findStudioBg3dEssentialAsset(id);
+      if (!original) throw new Error(`원고 복원용 모델 누락 ${id}`);
+      expect(original).toMatchObject({ category, glbUrl: `/assets/3d/${slug}.glb` });
+      expect(screen.queryByTestId(`bg3d-essential-item-${id}`)).toBeNull();
+      const filter = screen.getByTestId(`bg3d-essential-cat-${category}`);
+      expect(filter.textContent).toContain(`(${count})`);
+      expect(filter.title).toContain(`${count}종`);
+      fireEvent.click(filter);
+      expect(screen.getAllByTestId(/^bg3d-essential-item-/u)).toHaveLength(count);
+      fireEvent.change(search, { target: { value: original.labelKo } });
+      expect(screen.getByText("0종 표시")).toBeTruthy();
+      expect(screen.queryByTestId(`bg3d-essential-import-${id}`)).toBeNull();
+      fireEvent.change(search, { target: { value: "" } });
+      fireEvent.click(screen.getByTestId("bg3d-essential-cat-all"));
+    }
+    expect(onFile).not.toHaveBeenCalled();
+  });
+
+  it("다중 배치 패널에서 두 모델의 신규 추가만 숨기고 배치한 인스턴스의 제거는 유지한다", () => {
+    const manager = new StudioMultiObjectLayoutManager();
+    const plant = manager.addCatalogProp("prop_potted_monstera");
+    const bowl = manager.addCatalogProp("prop_ramen_bowl");
+    if (!plant || !bowl) throw new Error("다중 배치 원본 소품 누락");
+    const props = {
+      objects: [plant, bowl],
+      onObjectsChange: vi.fn(),
+      onDuplicate: vi.fn(),
+      onRemove: vi.fn(),
+      onSnapToFloor: vi.fn(),
+      onApplyRoomPreset: vi.fn(),
+    };
+    const onAddCatalogProp = vi.fn();
+    const { rerender } = render(<StudioMultiObjectPanel {...props} onAddCatalogProp={onAddCatalogProp} />);
+    fireEvent.click(screen.getByText("전체 (288)"));
+    expect(screen.queryByTitle(plant.name)).toBeNull();
+    expect(screen.queryByTitle(bowl.name)).toBeNull();
+    fireEvent.click(screen.getByTitle("마법 보물상자"));
+    expect(onAddCatalogProp).toHaveBeenCalledExactlyOnceWith("prop_magic_chest");
+    fireEvent.click(screen.getByText("가구·일상"));
+    expect(screen.queryByTitle(plant.name)).toBeNull();
+    rerender(<StudioMultiObjectPanel {...props} />);
+    fireEvent.click(screen.getByText("음식·식기"));
+    expect(screen.queryByTitle(bowl.name)).toBeNull();
+    fireEvent.click(screen.getByTitle("세라믹 머그컵"));
+    expect(props.onObjectsChange).toHaveBeenCalledExactlyOnceWith([
+      plant, bowl, expect.objectContaining({ modelUrl: "/assets/3d/everyday_mug.glb" }),
+    ]);
+    for (const object of props.objects) {
+      fireEvent.click(screen.getByLabelText(`${object.name} 삭제`));
+      expect(props.onRemove).toHaveBeenLastCalledWith(object.id);
+    }
   });
 
   it("원본 배경 10종과 Cycles 12세트(48 PNG)를 보존하고 검사를 통과한 장면만 패널에서 선택한다", () => {

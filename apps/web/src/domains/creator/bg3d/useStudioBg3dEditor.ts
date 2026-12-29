@@ -88,6 +88,7 @@ export function useStudioBg3dEditor(props: StudioBackground3DProps) {
     ...useStudioBg3dCameraFrameLock(currentDraftOpenKey),
   });
   h.unappliedDraftOwnerKey = props.unappliedDraftOwnerKey;
+  h.floorPropDraftId = props.floorPropDraftId;
   h.unappliedDraftEligible = unappliedDraftEligible;
   h.openedUnappliedDraft = restoredDraft;
   h.draftSourceSession = props.sharedSceneSession;

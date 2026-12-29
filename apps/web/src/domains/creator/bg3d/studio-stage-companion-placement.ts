@@ -2,11 +2,14 @@ import { Box3, Ray, Triangle, Vector3, type Object3D } from "three";
 
 import { stageSubjectObject } from "./studio-bg3d-camera-composition";
 import { STAGE_VISIBILITY_TRIANGLE_BUDGET, stageVisibilityObstacles } from "./studio-bg3d-dialogue-visibility";
-import type { StudioStageSpawnerHostLike } from "./studio-stage-actor-spawner";
+import { STUDIO_STAGE_QUICK_PROP_CATALOG, type StudioStageActorCatalogEntry } from "./studio-stage-actor-catalog";
+import type { StageSpawnSpec, StudioStageSpawnerHostLike } from "./studio-stage-actor-spawner";
 import { placeStageCast, readStageCastFrame } from "./studio-stage-cast-placement";
+import { findStageCompanion } from "./studio-stage-character-props";
 import { hasStagePlacement, resolveStageCameraSubjects, type StudioStageModel } from "./studio-stage-dialogue-pair";
 import { stageScreenRight, stageTowardCamera } from "./studio-stage-floor-axis";
 import { stageActorTransformCurrent, stageBodySeat, stageFootHeight, stageModelTransformCurrent } from "./studio-stage-floor-contact";
+import { stageFloorPropBodyBounds } from "./studio-stage-floor-prop-clearance";
 import { readStageFloorSurface, readStageSoleOffsets, stageSurfaceRise } from "./studio-stage-floor-surface";
 import { createStageModelResolver } from "./studio-stage-model-identity";
 import { isStageSupportModel, stageSupportRooms, stageSupportYAt } from "./studio-stage-support-surface";
@@ -15,6 +18,21 @@ import type { StudioUnifiedStageHostLike } from "./studio-unified-stage-inspecto
 type Host = StudioStageSpawnerHostLike & Pick<StudioUnifiedStageHostLike,
   "primitives" | "sharedCharacterGroundings" | "captureInFlightRef">;
 type Point = readonly [number, number, number];
+
+/** 파일과 실측치가 일치하는 소품만 등록된 크기로 검사한다. */
+function floorProfile({ entry, gripTarget, surfaceHeightMeters }: StageSpawnSpec) {
+  const pet = findStageCompanion(entry.id);
+  const asset: StudioStageActorCatalogEntry | undefined = pet
+    ?? STUDIO_STAGE_QUICK_PROP_CATALOG.find(item => item.id === entry.id && item.besideCast);
+  if (!asset) return entry.besideCast ? null : undefined;
+  if (gripTarget || surfaceHeightMeters !== undefined || asset.kind !== entry.kind
+    || asset.assetUrl !== entry.assetUrl || asset.sha256 !== entry.sha256 || asset.byteLength !== entry.byteLength
+    || asset.rightsLicenseTier !== entry.rightsLicenseTier || asset.defaultHeightMeters !== entry.defaultHeightMeters
+    || asset.furnitureHeightMeters !== entry.furnitureHeightMeters
+    || asset.besideCast?.radiusMeters !== entry.besideCast?.radiusMeters
+    || asset.besideCast?.heightMeters !== entry.besideCast?.heightMeters) return null;
+  return pet ? { radiusMeters: pet.radiusMeters, heightMeters: pet.furnitureHeightMeters } : asset.besideCast;
+}
 
 // 파일을 읽는 동안 선택을 취소하거나 모델을 다시 불러오면 같은 ID의 새 인물에게 넘기지 않는다.
 function readScene(h: Host) {
@@ -45,6 +63,7 @@ function readScene(h: Host) {
   const scenery = new Map<string, Object3D>();
   const props: Object3D[] = [];
   const key: unknown[] = [h.cutWorkId, h.cutDocumentKey, h.sharedStageSessionScopeKey,
+    h.placementTokenSequenceRef?.current, h.placementSessionRef?.current?.phase,
     [...(selected ?? [])].sort(), h.selectedCustomModel?.id, h.effectiveSelectedSharedCharacterElementId, h.effectiveSelectedSharedCharacter?.elementId,
     lead?.key, actors.map(({ actor, body, soles }) => [actor.key, actor.position, actor.yaw, actor.locked, body?.uuid,
       actor.linked?.runtimeKey, actor.linked?.sourceHash, actor.linked?.placementHash, soles])];
@@ -63,7 +82,9 @@ function readScene(h: Host) {
     if (isStageSupportModel(h, model) || identify(model).kind === "environment") scenery.set(model.id, root);
     else props.push(root);
   }
-  return { live, key: JSON.stringify(key), actors, lead, scenery, props };
+  const stamp = JSON.stringify(key);
+  const isCurrent = (): boolean => h.physicsRuntimeSourceRef?.current === live && readScene(h)?.key === stamp;
+  return { key: stamp, isCurrent, actors, lead, scenery, props };
 }
 
 type Site = { point: Vector3; box: Box3; ray: Ray; distance: number; blocked: boolean };
@@ -101,15 +122,38 @@ function clearSites(scenery: Map<string, Object3D>, sites: Site[]) {
   }
 }
 
-/** 빈 장면만 기본 가져오기에 맡긴다. 안전한 자리가 없는 장면에서는 임의의 원점에 겹쳐 놓지 않는다. */
-export function captureStageCompanionPlacement(h: Host, radiusMeters: number, heightMeters: number) {
-  if (![radiusMeters, heightMeters].every(value => Number.isFinite(value) && value > 0)) return null;
+/** 묶음 구도와 직접 지정한 좌표를 유지하고, 단독으로 고른 소품만 인물 옆에 놓는다. */
+export function captureStageFloorPropImport(h: Host, items: readonly StageSpawnSpec[], automatic: boolean) {
+  const profiles = items.map(floorProfile);
+  if (profiles.includes(null)) return null;
+  const [profile] = profiles, [first] = items;
+  if (!automatic || !profile || items.length !== 1 || first.positionOffset || first.additionalPlacements
+    || first.rotationYRadians !== undefined) return undefined;
   const scene = readScene(h);
   if (!scene) return null;
+  const placement = findFloorPlacement(h, scene, profile.radiusMeters, profile.heightMeters, !!first.entry.besideCast);
+  // 빈 무대에서도 다운로드 중 인물이 들어오면 기본 위치에 겹쳐 놓지 않는다.
+  return placement === undefined ? {
+    positionOffset: undefined, rotationYRadians: undefined, isCurrent: scene.isCurrent,
+  } : placement;
+}
+
+export function captureStageCompanionPlacement(h: Host, radiusMeters: number, heightMeters: number) {
+  const scene = readScene(h);
+  return scene && findFloorPlacement(h, scene, radiusMeters, heightMeters);
+}
+
+/** 빈 장면만 기본 가져오기에 맡긴다. 안전한 자리가 없는 장면에서는 임의의 원점에 겹쳐 놓지 않는다. */
+function findFloorPlacement(
+  h: Host, scene: NonNullable<ReturnType<typeof readScene>>, radiusMeters: number, heightMeters: number, furniture = false,
+) {
+  if (![radiusMeters, heightMeters].every(value => Number.isFinite(value) && value > 0)) return null;
   const { actors, lead, props, scenery } = scene;
   if (!lead && !props.length && !scenery.size) return undefined;
   const occupied = props.map(root => new Box3().setFromObject(root));
   if (occupied.some(box => box.isEmpty())) return null;
+  const bodyBounds = (body?: Object3D) => furniture && body ? stageFloorPropBodyBounds(body) : [];
+  let leadBounds: Box3[] = [];
   const reserve = (x: number, y: number, z: number, r: number) =>
     occupied.push(new Box3(new Vector3(x - r, y, z - r), new Vector3(x + r, y + 1, z + r)));
   let origin: Point = !lead && scenery.size ? placeStageCast(h, [], false)?.[0]?.position ?? [0, 0, 0] : [0, 0, 0];
@@ -126,7 +170,12 @@ export function captureStageCompanionPlacement(h: Host, radiusMeters: number, he
     }
     reserve(feet.x, y, feet.z, 0.22);
     if (seat) reserve(seat.center[0], y, seat.center[2], 0.3);
-    if (actor === lead) origin = feet.toArray();
+    const reach = bodyBounds(body);
+    occupied.push(...reach);
+    if (actor === lead) {
+      origin = feet.toArray();
+      leadBounds = reach;
+    }
   }
   const [x, y, z] = origin;
   let surface = readStageFloorSurface(h, origin);
@@ -143,13 +192,17 @@ export function captureStageCompanionPlacement(h: Host, radiusMeters: number, he
     x: radiusMeters * Math.cos(i * Math.PI / 4), z: radiusMeters * Math.sin(i * Math.PI / 4),
   }));
   const sites: Site[] = [];
+  const r = radiusMeters + 0.03;
+  // 사선 구도에서 긴 가구의 경계 상자 모서리가 인물과 겹쳐도 실측 반경 밖이면 놓을 수 있다.
+  const overlaps = (area: Box3, box: Box3, px: number, pz: number) => area.intersectsBox(box) && (!furniture ||
+    Math.hypot(Math.max(area.min.x - px, 0, px - area.max.x), Math.max(area.min.z - pz, 0, pz - area.max.z)) <= r);
   const offer = (across: number, ahead: number) => {
     const px = x + right.x * across + front.x * ahead, pz = z + right.z * across + front.z * ahead;
     const rise = surface ? stageSurfaceRise(surface, px, pz, ring) : 0;
     if (rise === null || Math.abs(rise) > 0.035) return;
-    const py = (surface?.level ?? 0) + rise, r = radiusMeters + 0.03;
+    const py = (surface?.level ?? 0) + rise;
     const box = new Box3(new Vector3(px - r, py + 0.04, pz - r), new Vector3(px + r, py + heightMeters + 0.025, pz + r));
-    if (occupied.some(area => area.intersectsBox(box))) return;
+    if (occupied.some(area => overlaps(area, box, px, pz))) return;
     const ray = new Ray(new Vector3(x, py + heightMeters * 0.5, z), new Vector3(px - x, 0, pz - z).normalize());
     sites.push({ point: new Vector3(px, py, pz), box, ray, distance: lead ? across ** 2 + ahead ** 2 : 0, blocked: false });
   };
@@ -158,6 +211,19 @@ export function captureStageCompanionPlacement(h: Host, radiusMeters: number, he
   for (const span of [step, step + 0.32]) {
     offer(span, 0.1);
     offer(-span, 0.1);
+    // 팔다리를 뻗으면 정면을 가리기 전에 화면 수평축으로 손발을 지난 자리를 살핀다.
+    if (span === step && leadBounds.length) {
+      for (const sign of [1, -1]) {
+        const dx = sign * right.x, dz = sign * right.z;
+        let reach = 0;
+        for (const { min, max } of leadBounds) {
+          if (min.y > y + heightMeters + 0.025 || max.y < y + 0.04) continue;
+          reach = Math.max(reach, dx * ((dx > 0 ? max : min).x - x) + dz * ((dz > 0 ? max : min).z - z));
+        }
+        const wider = reach + r + 0.01;
+        if (wider > step && wider < 2 * step) offer(sign * wider, 0.1);
+      }
+    }
     offer(0, span);
     offer(span, step);
     offer(-span, step);
@@ -171,6 +237,8 @@ export function captureStageCompanionPlacement(h: Host, radiusMeters: number, he
   return {
     positionOffset: free.point.toArray(),
     rotationYRadians: Math.atan2(front.x, front.z),
-    isCurrent: () => h.physicsRuntimeSourceRef?.current === scene.live && readScene(h)?.key === scene.key,
+    // 다운로드 중 자세가 달라져도 이 자리가 여전히 비어 있으면 배치를 유지한다.
+    isCurrent: () => scene.isCurrent() && !actors.some(({ body }) =>
+      bodyBounds(body).some(area => overlaps(area, free.box, free.point.x, free.point.z))),
   };
 }

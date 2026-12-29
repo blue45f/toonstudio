@@ -1,5 +1,6 @@
 /** 원고에 기록할 포즈를 다듬고 새 장면에 함께 설 상대역을 고른다. */
-import { RotateCcw } from "lucide-react";
+import { ChevronRight, RotateCcw } from "lucide-react";
+import { lazy, Suspense, useEffect, useId, useRef, useState } from "react";
 
 import { STUDIO_FOCUS_RING } from "../../studio-panel-ui";
 
@@ -9,6 +10,7 @@ import { CharacterPoseIntensityControl } from "./CharacterPoseIntensityControl";
 import { computeCharacterBodyMetrics } from "./character-camera-optics-metrics";
 import { CharacterCastSetup } from "./CharacterCastSetup";
 import { InspectorSection as Section } from "./CharacterSculptInspectorParts";
+import { pushCharacterShaperKeyLayer } from "./character-sculpt-ui-model";
 
 import type { CharacterShaperInspectorProps } from "./character-sculpt-ui-contract";
 
@@ -20,6 +22,68 @@ const ROW_BUTTON = cn(
   "transition-colors duration-150 hover:bg-raised hover:text-fg disabled:cursor-not-allowed disabled:opacity-40 motion-reduce:transition-none",
   STUDIO_FOCUS_RING,
 );
+
+const FurniturePlacement = lazy(() => import("./CharacterFurniturePlacement"));
+
+/** 원고에서 현재 주연 한 명만 배치할 때 연다. 다른 원고와 모델에 선택을 넘기지 않는다. */
+export function CharacterFurnitureSection({ h, binding, locked }: {
+  readonly h: CharacterShaperInspectorProps["h"];
+  readonly binding: Pick<CharacterShaperInspectorProps["binding"], "busyReason" | "compareActive" | "previewEntryId">;
+  readonly locked: boolean;
+}) {
+  const bt = useBilingual("CharacterFurniturePlacement");
+  const id = useId();
+  const trigger = useRef<HTMLButtonElement>(null);
+  const section = useRef<HTMLElement>(null);
+  const [open, setOpen] = useState<{ owner?: object; model: string } | null>(null);
+  const setup = h.castSetup;
+  const model = h.activeModelId;
+  const onPlace = h.onPlaceWithProp;
+  const enabled = setup && model && onPlace && !setup.state.enabled && !h.returningToStage && h.status === "ready"
+    && !h.vrmCreativeReadOnly && !h.isCapturing && !locked && !binding.busyReason
+    && !binding.compareActive && !binding.previewEntryId && h.vrm?.scene && setup.state.leadModelId === model;
+  const expanded = Boolean(enabled && open && open.owner === setup.owner && open.model === model);
+  if (open && !expanded) setOpen(null);
+
+  useEffect(() => {
+    if (!expanded) return;
+    return pushCharacterShaperKeyLayer(event => {
+      if (event.key !== "Escape" || !(event.target instanceof Node) || !section.current?.contains(event.target)) return false;
+      event.stopImmediatePropagation();
+      if (!event.isComposing) {
+        event.preventDefault();
+        setOpen(null);
+        trigger.current?.focus();
+      }
+      return true;
+    }, window);
+  }, [expanded]);
+
+  if (!enabled) return null;
+  const title = bt("가구와 함께 배치", "Place with furniture");
+  return (
+    <section ref={section} aria-labelledby={id} data-character-inspector-section={title}
+      className="min-w-0 border-t border-line/60 px-3 py-2 text-xs text-fg [word-break:keep-all] [overflow-wrap:anywhere]">
+      <h3>
+        <button type="button" id={id} ref={trigger} aria-expanded={expanded} aria-controls={id + "-options"}
+          className={cn("flex min-h-11 min-w-11 w-full items-center gap-1.5 rounded-lg text-left text-sm font-bold", STUDIO_FOCUS_RING)}
+          onClick={() => setOpen(expanded ? null : { owner: setup.owner, model })}>
+          <ChevronRight size={14} aria-hidden className={cn("shrink-0", expanded && "rotate-90")} />
+          {title}
+        </button>
+      </h3>
+      <div id={id + "-options"} hidden={!expanded}>
+        {expanded && <Suspense fallback={<p role="status">{bt("가구 목록을 여는 중…", "Loading furniture…")}</p>}>
+          <FurniturePlacement items={h.vrmPropItems} onPlace={entryId => {
+            setOpen(null);
+            trigger.current?.focus({ preventScroll: true });
+            onPlace(entryId);
+          }} />
+        </Suspense>}
+      </div>
+    </section>
+  );
+}
 
 export function CharacterShaperPoseSection({
   h,
@@ -167,6 +231,7 @@ export function CharacterShaperPoseSection({
           </button>
         </Section>
       ) : <CharacterCastSetup h={h} binding={binding} locked={locked} />}
+      <CharacterFurnitureSection h={h} binding={binding} locked={unavailable} />
     </>
   );
 }

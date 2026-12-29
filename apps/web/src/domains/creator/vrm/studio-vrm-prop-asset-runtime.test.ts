@@ -2,6 +2,7 @@ import * as THREE from "three";
 import { describe, expect, it, vi } from "vitest";
 
 import {
+  applyStudioVrmPropRendererQuality,
   cloneStudioVrmPropAssetRoot,
   createStudioVrmPropAssetRuntime,
   disposeStudioVrmPropAssetRoot,
@@ -340,7 +341,37 @@ describe("Studio VRM prop GLTF asset runtime", () => {
     expect(textureDispose).toHaveBeenCalledOnce();
   });
 
-  it("전달된 렌더러의 maxAnisotropy를 복제 소품 텍스처에 적용하고 미전달 시 1로 유지한다", async () => {
+  it("렌더러 없는 추가 임대는 공유 텍스처를 갱신하지 않고 실제 렌더러의 낮은 한도는 적용한다", async () => {
+    const source = createSourceRoot();
+    const loadRoot = vi.fn(async () => source.root);
+    const runtime = createStudioVrmPropAssetRuntime({
+      loadRoot,
+      cloneRoot: cloneStudioVrmPropAssetRoot,
+      disposeRoot: disposeStudioVrmPropAssetRoot,
+      scheduleCleanup: queueMicrotask,
+    });
+
+    const displayed = await runtime.acquire("blender_cyber_katana", SOURCE);
+    applyStudioVrmPropRendererQuality(displayed.object, { getMaxAnisotropy: () => 8 });
+    const version = source.texture.version;
+    const inspection = await runtime.acquire("blender_cyber_katana", SOURCE);
+    expect(inspection.object.children[0]).toMatchObject({ castShadow: true, receiveShadow: true });
+    expect(source.texture.anisotropy).toBe(8);
+    expect(source.texture.version).toBe(version);
+    inspection.release();
+
+    const limited = await runtime.acquire("blender_cyber_katana", SOURCE, {
+      renderer: { getMaxAnisotropy: () => 1 },
+    });
+    expect(loadRoot).toHaveBeenCalledOnce();
+    expect(source.texture.anisotropy).toBe(1);
+    expect(source.texture.version).toBe(version + 1);
+    limited.release();
+    displayed.release();
+    await flushCleanup();
+  });
+
+  it("전달된 렌더러의 maxAnisotropy를 복제 소품 텍스처에 적용하고 새 텍스처는 기본값 1을 유지한다", async () => {
     const rendererSource = createSourceRoot();
     const rendererRuntime = createStudioVrmPropAssetRuntime({
       loadRoot: async () => rendererSource.root,

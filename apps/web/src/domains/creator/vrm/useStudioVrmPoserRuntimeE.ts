@@ -62,6 +62,8 @@ import type { VrmLibraryEntry } from "./vrm-library";
 import { frozenStatus6Text } from "../status-i18n/studio-runtime-ops-status-i18n";
 import { surfacePaintErrorNow } from "./studio-vrm-surface-paint-error-i18n";
 
+type BackgroundSceneCheck = (scene: StudioVrmSceneDocument) => string | null;
+
 export function useStudioVrmPoserRuntimeE(h: StudioVrmPoserAfterPoseEdit) {
   // 장착과 손끝 보정에는 프레임이 필요하므로 화면을 정지하는 isCapturing과 구분한다.
   const [preparingInsert, setPreparingInsert] = useState<number | null>(null);
@@ -293,7 +295,7 @@ export function useStudioVrmPoserRuntimeE(h: StudioVrmPoserAfterPoseEdit) {
     }, presetSelection);
   }
 
-  async function handleInsertFrame(frame?: LinkedCutFrame, afterInsert?: (src: string) => void) {
+  async function handleInsertFrame(frame?: LinkedCutFrame, afterInsert?: (src: string) => void, checkScene?: BackgroundSceneCheck) {
     if (broadcastPreviewActive || isCapturing || isSharingPose || isThumbnailCapturing) return;
     if (h.captureOperationRef.current === "insert") return;
     if (
@@ -591,6 +593,9 @@ export function useStudioVrmPoserRuntimeE(h: StudioVrmPoserAfterPoseEdit) {
           if (!sceneDocument) {
             throw new Error(poserNotice("insertSceneFailed"));
           }
+          // 손 소품과 자세가 확정된 이 요청의 장면만 검사한다. 실패하면 원고와 편집기를 그대로 둔다.
+          const issue = checkScene?.(sceneDocument);
+          if (issue) throw new Error(issue);
           const camera = resolveVrmCaptureCameraForFrame(viewportCamera, sceneDocument, frame, editableFrame);
           releaseCaptureHelpers = acquireVrmCaptureHelperLease({
             subjectOnly: insertBackground.plan.subjectOnly,
@@ -687,6 +692,7 @@ export function useStudioVrmPoserRuntimeE(h: StudioVrmPoserAfterPoseEdit) {
     createCurrentSceneDocument,
     handleInsert: () => { void handleInsertFrame(); },
     handleLinkedCutInsert: handleInsertFrame,
-    handleInsertForBackground: (onAccepted: (src: string) => void) => handleInsertFrame(undefined, onAccepted),
+    handleInsertForBackground: (onAccepted: (src: string) => void, checkScene?: BackgroundSceneCheck) =>
+      handleInsertFrame(undefined, onAccepted, checkScene),
   });
 }

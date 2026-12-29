@@ -92,15 +92,18 @@ function preparePropClone(
   object.name = `prop:${propId}`;
   object.traverse((node) => {
     const mesh = node as THREE.Mesh;
-    if (mesh.isMesh === true && mesh.geometry && !mesh.geometry.getAttribute("normal")) {
+    if (mesh.isMesh !== true) return;
+    if (mesh.geometry && !mesh.geometry.getAttribute("normal")) {
       mesh.geometry.computeVertexNormals();
     }
+    // 자세 보정용 복제본도 화면에 표시된 소품과 텍스처를 공유한다.
+    // 렌더러가 없으면 복제본의 그림자만 설정하고 공유 텍스처의 필터링은 유지한다.
+    if (!renderer) {
+      mesh.castShadow = true;
+      mesh.receiveShadow = true;
+    }
   });
-  applyStudioBg3dRuntimeAssetQuality(object, {
-    castShadow: true,
-    receiveShadow: true,
-    ...(renderer ? { renderer } : {}),
-  });
+  applyStudioVrmPropRendererQuality(object, renderer);
 }
 
 /**
@@ -307,6 +310,7 @@ async function loadStudioVrmPropAssetRoot(url: string, signal: AbortSignal): Pro
       signal.throwIfAborted();
       return loader.loadAsync(request);
     });
+    if (gltf.animations?.length) gltf.scene.animations = gltf.animations;
     return gltf.scene;
   } finally {
     signal.removeEventListener("abort", abort);

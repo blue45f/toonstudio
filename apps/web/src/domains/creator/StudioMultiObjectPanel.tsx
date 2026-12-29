@@ -9,21 +9,21 @@ import { r3c07StatusText } from "./studio-panel-extended-status-i18n";
 import { Box, Copy, GripVertical, Layers, RotateCcw, Trash2 } from "lucide-react";
 import { useState } from "react";
 
+import { isStudioPropModelSelectable } from "./vrm/studio-vrm-prop-quality-policy";
 import {
   STUDIO_3D_PROP_CATEGORY_LABELS,
   STUDIO_BLENDER_ARTISAN_V15_PROP_CATALOG,
   STUDIO_BLENDER_HERO_V12_PROP_CATALOG,
   STUDIO_BLENDER_LUMIERE_V16_PROP_CATALOG,
   STUDIO_BLENDER_PRECISION_BG_V14_PROP_CATALOG,
-  STUDIO_BUNDLED_SCENE_PROP_CATALOG,
   STUDIO_KENNEY_BLOCKOUT_PROP_CATALOG,
   STUDIO_POLYHAVEN_PBR_PROP_CATALOG,
   STUDIO_ROOM_LAYOUT_PRESETS,
   STUDIO_SCENE_PROP_LAYOUT_PRESETS,
-  findStudio3DPropCatalogEntry,
   listStudio3DPropCatalogByCategory,
   type Studio3DObjectInstance,
   type Studio3DPropCatalogCategory,
+  type Studio3DPropCatalogEntry,
 } from "./workspace/multi-object-layout";
 import {
   StudioPanelChip,
@@ -46,6 +46,10 @@ type PropCatalogFilter =
   | "all"
   | Studio3DPropCatalogCategory;
 
+function selectableProps(filter: PropCatalogFilter) {
+  return listStudio3DPropCatalogByCategory(filter).filter(({ modelUrl }) => isStudioPropModelSelectable(modelUrl));
+}
+
 const PROP_CATEGORY_FILTERS: readonly { readonly id: PropCatalogFilter; readonly label: string }[] = [
   { id: "blender-lumiere-v16", label: `블렌더 뤼미에르 V16 (${STUDIO_BLENDER_LUMIERE_V16_PROP_CATALOG.length})` },
   { id: "blender-precision-bg-v14", label: `블렌더 배경 V14 (${STUDIO_BLENDER_PRECISION_BG_V14_PROP_CATALOG.length})` },
@@ -54,7 +58,7 @@ const PROP_CATEGORY_FILTERS: readonly { readonly id: PropCatalogFilter; readonly
   { id: "refined-v8", label: "개선형 v8" },
   { id: "polyhaven-pbr", label: `Poly Haven PBR (${STUDIO_POLYHAVEN_PBR_PROP_CATALOG.length})` },
   { id: "kenney-blockout", label: `Kenney 블록아웃 (${STUDIO_KENNEY_BLOCKOUT_PROP_CATALOG.length})` },
-  { id: "all", label: `전체 (${STUDIO_BUNDLED_SCENE_PROP_CATALOG.length})` },
+  { id: "all", label: `전체 (${selectableProps("all").length})` },
   ...(Object.entries(STUDIO_3D_PROP_CATEGORY_LABELS) as [Studio3DPropCatalogCategory, string][]).map(
     ([id, label]) => ({ id, label }),
   ),
@@ -88,15 +92,13 @@ export function StudioMultiObjectPanel({
 }: StudioMultiObjectPanelProps): ReactElement {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [catalogFilter, setCatalogFilter] = useState<PropCatalogFilter>("refined-v8");
-  const visibleCatalog = listStudio3DPropCatalogByCategory(catalogFilter);
+  const visibleCatalog = selectableProps(catalogFilter);
 
-  const handleAddProp = (propId: string) => {
+  const handleAddProp = (entry: Studio3DPropCatalogEntry) => {
     if (onAddCatalogProp) {
-      onAddCatalogProp(propId);
+      onAddCatalogProp(entry.id);
       return;
     }
-    const entry = findStudio3DPropCatalogEntry(propId);
-    if (!entry) return;
     const offset = ((objects.length % 5) - 2) * 0.25;
     const instance: Studio3DObjectInstance = {
       id: `obj_${entry.id}_${objects.length + 1}`,
@@ -194,7 +196,7 @@ export function StudioMultiObjectPanel({
             <button
               key={prop.id}
               type="button"
-              onClick={() => handleAddProp(prop.id)}
+              onClick={() => handleAddProp(prop)}
               title={prop.name}
               className="flex flex-col items-center gap-1 rounded-md border border-line/60 bg-card/50 p-1.5 text-xs text-fg-2 transition-colors hover:border-accent/60 hover:bg-card"
             >

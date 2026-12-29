@@ -13,6 +13,7 @@ import {
   readStudioBg3dUnappliedDraft,
   resetStudioBg3dUnappliedDraftsForTests,
   resolveStudioBg3dPropsWithUnappliedDraft,
+  saveStudioBg3dUnappliedDraft,
   studioBg3dUnappliedDraftScopeKey,
 } from "./studio-bg3d-draft-session";
 import {
@@ -71,6 +72,119 @@ function castDraft(count = 1) {
 }
 
 describe("원고 인물과 장면을 함께 복구하는 미적용 초안", () => {
+  it.each(["인물만 편집", "마지막 가구 삭제"])("%s 후 기본 구도와 빈 바닥을 유지하고 적용한 초안은 되살리지 않는다", action => {
+    const { session, props, host } = castDraft();
+    const incoming = { ...session, enteringElementId: "actor-0" };
+    const page = { ...props, sharedSceneSession: incoming, unappliedDraftOwnerKey: "owner-page",
+      floorPropDraftId: "stage-prop-school-desk" };
+    const key = studioBg3dUnappliedDraftScopeKey(page);
+    const active = { ...host, ...page, sharedCharacters: incoming.characters, openedUnappliedDraft: null };
+    if (action === "마지막 가구 삭제") {
+      const { host: modelHost, model } = prepareModelDraft(false);
+      expect(persistStudioBg3dUnappliedDraftFromHost({ ...active, customModels: [model],
+        attachmentByStorageModelIdRef: modelHost.attachmentByStorageModelIdRef })).toBe("saved");
+      expect(readStudioBg3dUnappliedDraft(key)?.document.nodes).toHaveLength(1);
+    }
+    const opened = readStudioBg3dUnappliedDraft(key);
+    const sceneBaseDocument = action === "인물만 편집" ? host.sceneBaseDocument : { ...host.sceneBaseDocument,
+      background: { ...host.sceneBaseDocument.background, mode: "color" as const, color: "#234567" } };
+    const empty = { ...active, sceneBaseDocument, openedUnappliedDraft: opened };
+    expect(persistStudioBg3dUnappliedDraftFromHost(empty)).toBe("saved");
+    const next = { ...page, sharedStageSessionScopeKey: "another-window" };
+    const restored = resolveStudioBg3dPropsWithUnappliedDraft(next).restoredDraft;
+    expect(restored?.cast?.changes).toEqual([]);
+    expect(restored?.document.nodes).toEqual([]);
+    expect(restored?.document.background.color).toBe(sceneBaseDocument.background.color);
+    expect(persistStudioBg3dUnappliedDraftFromHost({ ...empty, openedUnappliedDraft: restored, sharedCharacters: [] })).toBe("blocked");
+    expect(readStudioBg3dUnappliedDraft(key)).toBe(restored);
+    expect(resolveStudioBg3dPropsWithUnappliedDraft({ ...next, unappliedDraftOwnerKey: "other-page" }).restoredDraft).toBeNull();
+    clearStudioBg3dUnappliedDraft(key, restored);
+    expect(persistStudioBg3dUnappliedDraftFromHost({ ...empty, openedUnappliedDraft: restored })).toBe("blocked");
+    expect(resolveStudioBg3dPropsWithUnappliedDraft(next).restoredDraft).toBeNull();
+  });
+
+  it("가구만 옮기고 닫은 장면을 같은 인물의 새 창에서 한 번 복원하고 다음 편집도 같은 초안에 남긴다", () => {
+    const { session, props, host, moved } = castDraft();
+    const { host: modelHost, model, attachment } = prepareModelDraft(false);
+    const incoming = { ...session, enteringElementId: "actor-0" };
+    const page = { ...props, sharedSceneSession: incoming, unappliedDraftOwnerKey: "owner-page",
+      floorPropDraftId: "stage-prop-school-desk" };
+    const active = { ...host, ...page, openedUnappliedDraft: null, sharedCharacters: session.characters,
+      customModels: [model], attachmentByStorageModelIdRef: modelHost.attachmentByStorageModelIdRef };
+    const key = studioBg3dUnappliedDraftScopeKey(page);
+    expect(persistStudioBg3dUnappliedDraftFromHost(active)).toBe("saved");
+    const first = readStudioBg3dUnappliedDraft(key);
+    expect(first?.cast?.changes).toEqual([]);
+    const next = { ...page, sharedStageSessionScopeKey: "another-window" };
+    const opened = resolveStudioBg3dPropsWithUnappliedDraft(next);
+    expect(opened.restoredDraft).toBe(first);
+    if (!first) throw new Error("가구 초안 누락");
+    const hydrated = hydrateStudioBg3dDocumentToRuntime({
+      document: first.document, storageModelIdByAttachmentId: new Map([[attachment.id, model.modelId]]),
+    });
+    expect(hydrated.customModels).toMatchObject([{ id: model.id, position: [2, 0, 1] }]);
+    expect(hydrated.customModels[0]?.rotation[1]).toBeCloseTo(0.3);
+    const resumed = { ...active, ...next, openedUnappliedDraft: first, draftSourceSession: incoming,
+      sharedSceneSession: opened.effectiveProps.sharedSceneSession, sharedCharacters: moved };
+    expect(persistStudioBg3dUnappliedDraftFromHost({ ...resumed, isRestoringScene: true })).toBe("skipped");
+    expect(persistStudioBg3dUnappliedDraftFromHost({ ...resumed, sceneRecoveryError: "missing" })).toBe("skipped");
+    expect(readStudioBg3dUnappliedDraft(key)).toBe(first);
+    expect(persistStudioBg3dUnappliedDraftFromHost(resumed)).toBe("saved");
+    const current = resolveStudioBg3dPropsWithUnappliedDraft(next);
+    expect(current.restoredDraft?.cast?.changes).toHaveLength(1);
+    expect(current.effectiveProps.sharedSceneSession.characters[0]?.stageTransform).toEqual(moved[0]?.stageTransform);
+    expect(studioBg3dUnappliedDraftScopeKey({ ...resumed,
+      sharedSceneSession: current.effectiveProps.sharedSceneSession })).toBe(key);
+    // 첫 창의 늦은 닫기·적용은 다음 창의 최신 초안을 지우거나 바꿀 수 없다.
+    expect(persistStudioBg3dUnappliedDraftFromHost(resumed)).toBe("blocked");
+    clearStudioBg3dUnappliedDraft(key, first);
+    expect(readStudioBg3dUnappliedDraft(key)).toBe(current.restoredDraft);
+    clearStudioBg3dUnappliedDraft(key, current.restoredDraft);
+    expect(resolveStudioBg3dPropsWithUnappliedDraft(next, first).unappliedDraftEligible).toBe(false);
+    expect(resolveStudioBg3dPropsWithUnappliedDraft(next)).toMatchObject({ restoredDraft: null, unappliedDraftEligible: true });
+  });
+
+  it("인물·소품·계정·작품·문서가 다르거나 원본 또는 권한을 검증할 수 없으면 가구 초안을 공유하지 않는다", () => {
+    const { session, host, props } = castDraft();
+    const actor = session.characters[0];
+    if (!actor) throw new Error("주연 누락");
+    const incoming = { ...session, enteringElementId: actor.elementId };
+    const page = { ...props, sharedSceneSession: incoming, unappliedDraftOwnerKey: "user-document-page",
+      cutWorkId: "work", floorPropDraftId: "stage-prop-neon-bench" };
+    const key = studioBg3dUnappliedDraftScopeKey(page);
+    expect(persistStudioBg3dUnappliedDraftFromHost({ ...host, ...page })).toBe("saved");
+    const draft = readStudioBg3dUnappliedDraft(key);
+    expect(draft?.cast).toBeDefined();
+    const replacements: StudioShared3dSceneSession[] = [
+      { ...incoming, enteringElementId: "other", characters: [{ ...actor, elementId: "other" }] },
+      { ...incoming, characters: [{ ...actor, sourceHash: "sha256:other" }] },
+      { ...incoming, characters: [{ ...actor, runtimeKey: "changed" }] },
+      { ...incoming, characters: [{ ...actor, modelRuntimeKey: "other-model" }] },
+      { ...incoming, characters: [{ ...actor, locked: true }] },
+      { ...incoming, characters: [{ ...actor, stageTransform: { position: [1, 0, 0], rotationY: 0 } }] },
+      { ...incoming, omittedCharacterCount: 1 }, { ...incoming, characters: [] },
+    ];
+    for (const other of [
+      { ...page, unappliedDraftOwnerKey: "other-owner" }, { ...page, cutWorkId: "other-work" },
+      { ...page, cutDocumentKey: "other-page" }, { ...page, floorPropDraftId: "stage-prop-school-desk" },
+      { ...page, entryFloorProp: { id: "stage-prop-school-desk" } }, { ...page, marketplaceModelId: "other" },
+      { ...page, floorPropDraftId: undefined }, { ...page, floorPropDraftId: "unknown" }, { ...page, floorPropDraftId: null },
+      ...replacements.map(sharedSceneSession => ({ ...page, sharedSceneSession })),
+    ]) {
+      const result = resolveStudioBg3dPropsWithUnappliedDraft(other);
+      expect(result.restoredDraft).toBeNull();
+      expect(result.effectiveProps).not.toHaveProperty("initialScene");
+      clearStudioBg3dUnappliedDraft(studioBg3dUnappliedDraftScopeKey(other), result.restoredDraft);
+      expect(readStudioBg3dUnappliedDraft(key)).toBe(draft);
+    }
+    const unauthenticated = { ...page, floorPropDraftId: null };
+    expect(resolveStudioBg3dPropsWithUnappliedDraft(unauthenticated).unappliedDraftEligible).toBe(false);
+    const unverified = saveStudioBg3dUnappliedDraft(key, { document: DEFAULT_STUDIO_BG3D_SCENE_DOCUMENT });
+    expect(resolveStudioBg3dPropsWithUnappliedDraft(page)).toMatchObject({ restoredDraft: null, unappliedDraftEligible: false });
+    expect(persistStudioBg3dUnappliedDraftFromHost({ ...host, ...page })).toBe("blocked");
+    expect(readStudioBg3dUnappliedDraft(key)).toBe(unverified);
+  });
+
   it("인물만 있는 장면에서 카메라 이동 없이 저장한 구도도 같은 원고에서 다시 연다", () => {
     const { host, session, props } = castDraft(2);
     const shots = ["두 사람", "첫 인물", "두 번째 인물"].map((name, i) => ({

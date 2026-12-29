@@ -1,17 +1,20 @@
 import { readFileSync } from "node:fs";
-import { Box3, BoxGeometry, Group, Mesh, PerspectiveCamera, Scene, Vector3 } from "three";
+import { Bone, Box3, BoxGeometry, Group, Mesh, PerspectiveCamera, Scene, Skeleton, SkinnedMesh, Vector3 } from "three";
 import { describe, expect, it, vi } from "vitest";
 
 import { createStudioVrmSceneDocument } from "../vrm/studio-vrm-scene-document";
 import { createStudioShared3dSceneSession } from "../workspace/shared-3d-scene-bridge";
 import { STUDIO_BG3D_ENVIRONMENT_ASSETS } from "./studio-bg3d-environment-catalog";
+import { createStudioBg3dImportedInstances, planStudioBg3dImportPlacements } from "./studio-bg3d-import-placement";
 import { rememberStagePortraitRig } from "./studio-bg3d-portrait-framing";
 import { DEFAULT_STUDIO_BG3D_SCENE_DOCUMENT } from "./studio-bg3d-scene-document";
 import { registerStudioSixPassActor } from "./studio-bg3d-six-pass-cast";
-import { importStageActors, type StudioStageSpawnerHostLike } from "./studio-stage-actor-spawner";
+import { findStudioStageActorCatalogEntry } from "./studio-stage-actor-catalog";
+import { importStageActors, spawnStageActorOnHost, stagePlacementHint, type StudioStageSpawnerHostLike } from "./studio-stage-actor-spawner";
+import { loadStageMesh } from "./studio-stage-actor.test-fixture";
 import { STAGE_COMPANIONS_BY_MODEL } from "./studio-stage-character-props";
 import { captureStageBundleSelection } from "./studio-stage-catalog-selection";
-import { captureStageCompanionPlacement } from "./studio-stage-companion-placement";
+import { captureStageCompanionPlacement, captureStageFloorPropImport } from "./studio-stage-companion-placement";
 import type { StudioStageModel } from "./studio-stage-dialogue-pair";
 import { rememberStageModelFootprint } from "./studio-stage-model-contact";
 
@@ -58,11 +61,274 @@ function plan(h: Host, radius = 0.18, height = 0.375) {
   return result;
 }
 
-describe("같은 바닥에 반려동물 배치", () => {
+function floorProp(name: string) {
+  const entry = findStudioStageActorCatalogEntry("stage-prop-" + name);
+  if (!entry?.besideCast) throw new Error("인물 옆에 놓을 소품이 없습니다. " + name);
+  return { entry, size: entry.besideCast };
+}
+
+function furniture(h: Host, name = "vending-machine") {
+  const { entry, size } = floorProp(name);
+  const result = captureStageFloorPropImport(h, [{ entry }], true);
+  if (!result?.positionOffset) throw new Error("가구를 놓을 자리가 없습니다. " + name);
+  expect(result.isCurrent()).toBe(true);
+  return { position: result.positionOffset, isCurrent: result.isCurrent, size };
+}
+
+describe("같은 바닥에 반려동물과 독립 소품 배치", () => {
   const fetchAsset: typeof fetch = async input => {
     const path = new URL(String(input), "https://toonstudio.test").pathname;
     return new Response(Uint8Array.from(readFileSync(new URL("../../../../public" + path, import.meta.url))));
   };
+
+  it.each(["school-desk", "vending-machine", "neon-bench", "rune-chest"])("%s는 가구를 피해 선택한 인물 옆에 독립 소품으로 놓는다", async name => {
+    const { entry, size } = floorProp(name);
+    const importer = vi.fn<NonNullable<StudioStageSpawnerHostLike["importMarketplaceModelFiles"]>>().mockResolvedValue(true);
+    const h = { ...scene(item("other", "person", [-2, 0, 0]), item("lead", "person", [2, 0, 0]),
+      item("shelf", "shelf", [2.9, 0, 0], new Group().add(box(0.3, 0.8, 0.3)))), importMarketplaceModelFiles: importer };
+    h.selectedIdsRef.current.add("lead");
+    const before = JSON.stringify(h.customModels);
+    await expect(importStageActors(h, [{ entry }], fetchAsset)).resolves.toBe(true);
+    const call = importer.mock.calls[0];
+    expect(call[3]).toBe("floor");
+    const primary = call[0][0];
+    const [placement] = planStudioBg3dImportPlacements(call[0], new Set<File>(), [
+      { format: "glb", primary, primaryPath: primary.name },
+    ], call[4]);
+    if (!placement) throw new Error("가구 배치 정보 누락");
+    expect(placement.classification).toBe("prop");
+    expect(placement.gripTarget).toBeUndefined();
+    expect(placement.heightMeters).toBeUndefined();
+    expect(placement.position?.[0]).toBeCloseTo(2 - size.radiusMeters - 0.35);
+    expect(placement.position?.[1]).toBe(0);
+    expect(placement.position?.[2]).toBeCloseTo(0.1);
+    expect(placement.rotationYRadians).toBeCloseTo(0);
+    expect(call[5]).toBeUndefined();
+    expect(call[7]?.()).toBe(true);
+    expect(JSON.stringify(h.customModels)).toBe(before);
+    expect([...h.selectedIdsRef.current]).toEqual(["lead"]);
+    h.selectedIdsRef.current.clear();
+    expect(call[7]?.()).toBe(false);
+  });
+
+  it("높은 바닥에 자판기를 놓을 때 가구 가져오기가 원본 크기와 밑면 중심, 정면 방향을 보존한다", async () => {
+    const { entry, size } = floorProp("vending-machine");
+    const importer = vi.fn<NonNullable<StudioStageSpawnerHostLike["importMarketplaceModelFiles"]>>().mockResolvedValue(true);
+    const view = { ...DEFAULT_STUDIO_BG3D_SCENE_DOCUMENT.camera, position: [7, 2, -3] as const, target: [4, 2, -3] as const };
+    const h = { ...scene(room().room, item("lead", "person", [4, 1.12, -3])),
+      viewportApiRef: { current: { readView: () => view } }, importMarketplaceModelFiles: importer };
+    await expect(importStageActors(h, [{ entry }], fetchAsset)).resolves.toBe(true);
+    const [, , , mount, placements] = importer.mock.calls[0];
+    const { root } = await loadStageMesh(entry.assetUrl);
+    root.scale.setScalar(0.5);
+    root.position.set(0.1, -0.15, 0.2);
+    const [model] = createStudioBg3dImportedInstances(entry.id, 2, [1, 1, 1],
+      { root, normalizationScale: 0.5, joints: [] }, mount, placements?.[0]);
+    const placed = new Group().add(root);
+    placed.position.fromArray(model.position);
+    placed.scale.fromArray(model.scale);
+    placed.rotation.y = model.rotation[1];
+    const bounds = new Box3().setFromObject(placed, true), center = bounds.getCenter(new Vector3());
+    expect(bounds.min.y).toBeCloseTo(1.12);
+    expect(bounds.max.y - bounds.min.y).toBeCloseTo(size.heightMeters);
+    expect(center.x).toBeCloseTo(4.1);
+    expect(center.z).toBeCloseTo(-3 - size.radiusMeters - 0.35);
+    expect(placed.rotation.y).toBeCloseTo(Math.PI / 2);
+  });
+
+  it("사선 카메라에서도 긴 벤치를 인물의 바로 옆에 놓고 새 배치 요청이 생기면 자리를 폐기한다", async () => {
+    const { entry, size } = floorProp("neon-bench");
+    const importer = vi.fn<NonNullable<StudioStageSpawnerHostLike["importMarketplaceModelFiles"]>>().mockResolvedValue(true);
+    const view = { ...DEFAULT_STUDIO_BG3D_SCENE_DOCUMENT.camera, position: [3, 2, 3] as const, target: [0, 1, 0] as const };
+    const h = { ...scene(item("lead", "person", [0, 0, 0])), placementTokenSequenceRef: { current: 0 },
+      viewportApiRef: { current: { readView: () => view } }, importMarketplaceModelFiles: importer };
+    await expect(importStageActors(h, [{ entry }], fetchAsset)).resolves.toBe(true);
+    const call = importer.mock.calls[0];
+    const point = call[4]?.[0]?.position;
+    if (!point) throw new Error("벤치 위치 누락");
+    expect((point[0] - point[2]) / Math.SQRT2).toBeCloseTo(size.radiusMeters + 0.35);
+    expect((point[0] + point[2]) / Math.SQRT2).toBeCloseTo(0.1);
+    expect(call[4]?.[0].rotationYRadians).toBeCloseTo(Math.PI / 4);
+    expect(call[7]?.()).toBe(true);
+    h.placementTokenSequenceRef.current++;
+    expect(call[7]?.()).toBe(false);
+  });
+
+  it("발차기 중 뜬 발과 무릎만큼 자판기를 피하고 발 아래에는 낮은 가구를 허용한다", () => {
+    const thigh = new Group(), knee = new Group(), foot = new Group(), toe = new Group();
+    thigh.position.set(0.11, 1.1, 0.1);
+    knee.position.set(0.51, 1.14, 0.1);
+    foot.position.set(0.92, 1.12, 0.1);
+    toe.position.set(1.05, 1.14, 0.1);
+    const rig = new Map([["rightUpperLeg", thigh], ["rightLowerLeg", knee], ["rightFoot", foot], ["rightToes", toe]]);
+    const body = new Group().add(...rig.values());
+    rememberStagePortraitRig(body, { getRawBoneNode: name => rig.get(name) ?? null });
+    const h = scene(item("lead", "person", [0, 0, 0], body));
+    const machine = furniture(h), desk = furniture(h, "school-desk");
+    expect(machine.position[0]).toBeLessThan(0);
+    expect(desk.position[0]).toBeCloseTo(desk.size.radiusMeters + 0.35);
+    foot.position.y = 0.61;
+    expect(desk.isCurrent()).toBe(false);
+    expect(machine.isCurrent()).toBe(true);
+  });
+
+  it("기울인 몸과 머리를 보호하고 다운로드 중 상체가 이동하면 위치를 다시 확인한다", () => {
+    const hips = new Group(), neck = new Group(), head = new Group();
+    hips.position.y = 0.93;
+    neck.position.set(0, 1.4, 0);
+    head.position.set(0, 1.57, 0);
+    const body = new Group().add(hips, neck, head);
+    const rig = new Map([["hips", hips], ["neck", neck], ["head", head]]);
+    rememberStagePortraitRig(body, { getRawBoneNode: name => rig.get(name) ?? null });
+    const h = scene(item("lead", "person", [0, 0, 0], body));
+    const before = furniture(h);
+    expect(before.position[0]).toBeGreaterThan(0);
+    neck.position.set(0.35, 1.27, 0);
+    head.position.set(0.46, 1.41, 0);
+    expect(before.isCurrent()).toBe(false);
+    expect(furniture(h).position[0]).toBeLessThan(0);
+  });
+
+  it("양팔을 펼친 원고 인물은 자판기를 손끝 밖으로 옮기고 낮은 가구와 반려동물의 자리는 유지한다", () => {
+    const joints = new Map<string, Group>();
+    for (const side of ["left", "right"]) {
+      for (const [name, distance] of [["UpperArm", 0.18], ["LowerArm", 0.45], ["Hand", 0.72], ["MiddleDistal", 0.87]] as const) {
+        const node = new Group();
+        node.position.set(side === "left" ? distance : -distance, 1.42, 0);
+        joints.set(side + name, node);
+      }
+    }
+    const body = new Group().add(...joints.values());
+    rememberStagePortraitRig(body, { getRawBoneNode: name => joints.get(name) ?? null });
+    const h = scene(item("lead", "person", [0, 0, 0], body));
+    const { position, size } = furniture(h);
+    expect(Math.abs(position[0]) - size.radiusMeters).toBeGreaterThan(0.87);
+    expect(position[2]).toBeCloseTo(0.1);
+    for (const name of ["neon-bench", "school-desk", "rune-chest"]) {
+      const low = furniture(h, name);
+      expect(low.position[0]).toBeCloseTo(low.size.radiusMeters + 0.35);
+    }
+    expect(plan(h).positionOffset[0]).toBeCloseTo(0.53);
+  });
+
+  it("높은 바닥에서 사선 카메라와 다르게 회전한 배역도 스킨 관절의 월드 좌표로 빈 쪽을 고른다", () => {
+    const wrist = new Bone(), elbow = new Bone(), skin = new SkinnedMesh();
+    wrist.name = "mixamorig:LeftHand";
+    elbow.name = "mixamorig:LeftForeArm";
+    elbow.position.set(0.36, 1.12, 0.14);
+    wrist.position.set(0.22, 0, 0.1);
+    elbow.add(wrist);
+    skin.bind(new Skeleton([elbow, wrist]));
+    const root = new Group().add(elbow, skin);
+    root.scale.setScalar(1.25);
+    const lead = item("lead", "person", [4, 1.12, -3], new Group().add(root), Math.PI / 2);
+    const view = { ...DEFAULT_STUDIO_BG3D_SCENE_DOCUMENT.camera, position: [7, 2, 0] as const, target: [4, 1, -3] as const };
+    const h = { ...scene(room().room, lead), viewportApiRef: { current: { readView: () => view } } };
+    const measure = vi.spyOn(skin, "computeBoundingBox");
+    const { position: [x, y, z], size } = furniture(h);
+    expect((x - 4 - (z + 3)) / Math.SQRT2).toBeCloseTo(-size.radiusMeters - 0.35);
+    expect(y).toBeCloseTo(1.12);
+    expect(measure).not.toHaveBeenCalled();
+  });
+
+  it("다운로드 중 옆 인물이 손을 뻗어도 실제 손 높이에 걸리는 가구만 취소한다", () => {
+    const hand = new Group(), actor = new Group().add(hand);
+    hand.position.set(-0.2, 1.42, 0);
+    rememberStagePortraitRig(actor, { getRawBoneNode: name => name === "rightHand" ? hand : null });
+    const h = scene(item("lead", "person", [0, 0, 0]), item("extra", "person", [2, 0, 0], actor));
+    h.selectedIdsRef.current.add("lead");
+    const machine = furniture(h), desk = furniture(h, "school-desk");
+    hand.position.x = -0.72;
+    expect(machine.isCurrent()).toBe(false);
+    expect(desk.isCurrent()).toBe(true);
+    hand.position.y = 0.6;
+    expect(desk.isCurrent()).toBe(false);
+  });
+
+  it("원고 인물과 같은 그룹에서 손을 따라가는 소품의 위치와 가시성을 반영한다", () => {
+    const { characters: [lead] } = createStudioShared3dSceneSession([{
+      elementId: "hero", label: "서윤", scene: createStudioVrmSceneDocument(),
+      stageTransform: { position: [0, 0, 0], rotationY: 0 },
+    }]);
+    if (!lead) throw new Error("원고 인물 누락");
+    const camera = new PerspectiveCamera(), root = new Group(), held = box(0.45, 0.15, 0.12);
+    root.userData.studioShared3dCharacterElementId = lead.elementId;
+    held.position.set(0.6, 1.1, 0);
+    const actor = new Group().add(root, held);
+    new Scene().add(camera, actor);
+    const remove = registerStudioSixPassActor(actor, lead);
+    try {
+      const h = { ...scene(), captureRef: { current: { camera } }, sharedCharacters: [lead] };
+      expect(furniture(h).position[0]).toBeLessThan(0);
+      held.visible = false;
+      const clear = furniture(h);
+      expect(clear.position[0]).toBeGreaterThan(0);
+      held.visible = true;
+      expect(clear.isCurrent()).toBe(false);
+    } finally {
+      remove?.();
+    }
+  });
+
+  it("빈 무대는 가구 기본 배치를 따르며 직접 지정한 자리와 방향도 유지한다", async () => {
+    const { entry } = floorProp("school-desk");
+    const importer = vi.fn<NonNullable<StudioStageSpawnerHostLike["importMarketplaceModelFiles"]>>().mockResolvedValue(true);
+    const h = { ...scene(), importMarketplaceModelFiles: importer };
+    await expect(importStageActors(h, [{ entry }], fetchAsset)).resolves.toBe(true);
+    const call = importer.mock.calls[0];
+    expect(call[3]).toBe("floor");
+    expect(call[4]?.[0]).not.toHaveProperty("position");
+    expect(call[7]?.()).toBe(true);
+    const arriving = item("lead", "person", [0, 0, 0]);
+    h.customModels.push(arriving.model);
+    h.primitiveObjectsRef.current.set("lead", arriving.group);
+    expect(call[7]?.()).toBe(false);
+    const positionOffset: Point = [2, 1, 0];
+    await expect(importStageActors(h, [{ entry, positionOffset, rotationYRadians: 0.5 }], fetchAsset)).resolves.toBe(true);
+    expect(importer.mock.calls[1][4]).toMatchObject([{ position: positionOffset, rotationYRadians: 0.5 }]);
+  });
+
+  it("잠금·충돌·같은 ID의 다른 파일이나 치수·손 장착 요청은 다운로드 전에 막고 소품 안내를 보인다", async () => {
+    const { entry, size } = floorProp("neon-bench");
+    const fetcher = vi.fn(fetchAsset), importer = vi.fn();
+    const h = { ...scene(item("lead", "person", [0, 0, 0])), importMarketplaceModelFiles: importer };
+    const blocked = scene(item("lead", "person", [0, 0, 0]), item("wall", "wall", [0, 0, 0], new Group().add(box(6, 2, 6))));
+    for (const state of [{ frozenCut: true }, { physicsInteractionLocked: true }, blocked]) {
+      await expect(importStageActors({ ...h, ...state }, [{ entry }], fetcher)).resolves.toBe(false);
+    }
+    for (const change of [{ assetUrl: "/other.glb" }, { byteLength: entry.byteLength + 1 }, { sha256: "a".repeat(64) },
+      { besideCast: { ...size, radiusMeters: 0.1 } }, { besideCast: { ...size, heightMeters: 0.2 } },
+      { furnitureHeightMeters: 0.3 }, { id: "stage-prop-bed" }]) {
+      await expect(importStageActors(h, [{ entry: { ...entry, ...change } }], fetcher)).resolves.toBe(false);
+    }
+    const gripTarget = { assetId: entry.id, actorId: "lead", actorModelId: "person", hand: "left" } as const;
+    await expect(importStageActors(h, [{ entry, gripTarget }], fetcher, () => true)).resolves.toBe(false);
+    const addComposite = vi.fn();
+    await expect(spawnStageActorOnHost({ addComposite }, { ...entry, compositePresetId: "prop_creator_workstation_desk" })).resolves.toBe(false);
+    expect(addComposite).not.toHaveBeenCalled();
+    expect(fetcher).not.toHaveBeenCalled();
+    expect(importer).not.toHaveBeenCalled();
+    expect(stagePlacementHint({ entry }, ko => ko)).toContain("소품을 놓지 못했어요");
+    expect(stagePlacementHint({ entry }, (_, en) => en)).toContain("place the prop");
+  });
+
+  it("소품을 읽는 동안 선택이 바뀌거나 모달 세션이 취소되면 가져오지 않는다", async () => {
+    const { entry } = floorProp("rune-chest");
+    const controller = new AbortController();
+    const importer = vi.fn(), fetcher = vi.fn(fetchAsset);
+    const h = { ...scene(item("lead", "person", [0, 0, 0])), importMarketplaceModelFiles: importer,
+      beginStageImport: () => ({ signal: controller.signal, isCurrent: () => !controller.signal.aborted, allowInitialCamera: false }) };
+    h.selectedIdsRef.current.add("lead");
+    const pending = importStageActors(h, [{ entry }], fetcher);
+    h.selectedIdsRef.current.clear();
+    await expect(pending).resolves.toBe(false);
+    const canceled = importStageActors(h, [{ entry }], fetcher);
+    controller.abort();
+    await expect(canceled).resolves.toBe(false);
+    expect(fetcher).toHaveBeenCalledTimes(2);
+    expect(fetcher.mock.calls[1][1]?.signal).toBe(controller.signal);
+    expect(importer).not.toHaveBeenCalled();
+  });
 
   it("배치 지점과 방향, 파일을 읽은 뒤 적용할 선택 검사를 한 번에 전달한다", async () => {
     const importer = vi.fn<NonNullable<StudioStageSpawnerHostLike["importMarketplaceModelFiles"]>>().mockResolvedValue(true);

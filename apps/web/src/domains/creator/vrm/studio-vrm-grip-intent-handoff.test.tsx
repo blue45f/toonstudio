@@ -177,14 +177,17 @@ it("같은 모델의 실제 의상 표면이 교체되면 새 보정을 기다�
   const model = createAuthoringPoseVrm(), metrics = measuredHands();
   const items = [prop("pencil")], locks: string[] = [];
   const costumeMeshes = [] as const;
-  const dom = renderHook(({ signature, tint, pinned }: { signature: string | null; tint: string; pinned: boolean }) => {
+  const initialProps: { signature: string | null; tint: string; pinned: boolean } = {
+    signature: "old-fit", tint: "#deb182", pinned: false,
+  };
+  const dom = renderHook(({ signature, tint, pinned }: typeof initialProps) => {
     const wardrobeSurfaceReceipts = signature ? { top: { mode: "skinned-shell-v1", signature } } : {};
     const visibility = useStudioVrmGripVisibility({
       costumeState: { hidden: [], recolor: { shirt: tint } },
       wardrobeState: {}, costumeMeshes, wardrobeAutoHide: true, wardrobeSurfaceReceipts,
     }, true);
     return useStudioVrmGripIntent(model, items, metrics, locks, "ni_weight_left", 1, pinned ? "both" : null, visibility);
-  }, { initialProps: { signature: "old-fit", tint: "#deb182", pinned: false } });
+  }, { initialProps });
   try {
     const original = dom.result.current;
     expect(original?.eligible).toEqual(items);
@@ -644,6 +647,34 @@ it("소품 준비부터 원고 수락까지 실행 취소·다시 실행을 막�
     expect(h().viewportCanRedo).toBe(true);
     expect(h().captureOperationRef.current).toBeNull();
     expect(view.resumeOrbit).toHaveBeenCalledOnce();
+  } finally {
+    pixels.mockRestore();
+    png.mockRestore();
+    await view.close();
+  }
+});
+
+it("가구와 함께 배치할 수 없으면 캡처와 원고 저장 전에 멈추고 다음 일반 전송은 허용한다", async () => {
+  const view = await attachmentViewport([]);
+  const h = view.host, next = vi.fn();
+  const pixels = vi.spyOn(raster, "captureStudioVrmRgba").mockReturnValue(new Uint8ClampedArray(4));
+  const png = vi.spyOn(raster, "encodeStudioVrmCapturePngDataUrl").mockResolvedValue("data:image/png;base64,AAAA");
+  try {
+    const state = await view.commit();
+    state.advance(16);
+    act(() => h().setMannequinMode(true));
+    await act(async () => { await h().handleInsertForBackground(next, scene => scene.appearance.mannequin ? "마네킹 해제" : null); });
+    await act(async () => { await vi.waitFor(() => expect(h().captureOperationRef.current).toBeNull()); });
+    expect(h().error).toBe("마네킹 해제");
+    expect(h().mannequinMode).toBe(true);
+    expect(h().isCapturing).toBe(false);
+    expect(view.onInsert).not.toHaveBeenCalled();
+    expect(next).not.toHaveBeenCalled();
+    expect(pixels).not.toHaveBeenCalled();
+    await act(async () => { await h().handleInsertForBackground(next); });
+    await act(async () => { await vi.waitFor(() => expect(next).toHaveBeenCalledOnce()); });
+    expect(view.onInsert).toHaveBeenCalledOnce();
+    expect(pixels).toHaveBeenCalledOnce();
   } finally {
     pixels.mockRestore();
     png.mockRestore();

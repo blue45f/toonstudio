@@ -534,6 +534,7 @@ export function StudioVrmPoserPanelBodyC({ h }: { h: StudioVrmPoserHost }) {
                   inspection={propInspection.state}
                   onInspect={(item) => propInspection.inspect(resolveStudioVrmPropInspectionPreset(item.bone))}
                   onClear={clearVrmProps}
+                  onPlaceWithProp={h.onPlaceWithProp}
                 />
               </div>
 

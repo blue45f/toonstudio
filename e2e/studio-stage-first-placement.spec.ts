@@ -3,8 +3,12 @@ import { writeFile } from "node:fs/promises";
 
 import { expect, test, type Locator } from "@playwright/test";
 
+import { selectStudioLayerThroughNavigator } from "../scripts/lib/studio-shell-interactions";
+
+import { waitForStudioPageRestored } from "./helpers/studio-editor-restore-readiness";
 import { checkStageAssistantLayout, createStudioStageJourney, openStageFilters, openStageGoals,
-  PREPARE, renderedStageSample, waitForStageAssistant } from "./helpers/studio-stage-journey";
+  PREPARE, renderedStageSample, waitForStageAssistant, waitForStageInsertion } from "./helpers/studio-stage-journey";
+import { readStage } from "./helpers/studio-webtoon-scene";
 
 async function floorPosition(assistant: Locator, label: string) {
   await expect(assistant.locator("[data-stage-selected-object]")).toContainText(label, { timeout: PREPARE });
@@ -20,6 +24,101 @@ for (const [width, height] of [[1440, 900], [375, 812]] as const) {
   test.describe(width + "px 빈 장면에서 인물과 가구 배치", () => {
     test.use({ viewport: { width, height }, deviceScaleFactor: 1, hasTouch: mobile, isMobile: mobile,
       serviceWorkers: "block", locale: "ko-KR", reducedMotion: "reduce" });
+
+    test("인물 옆 빈 바닥에 가구를 놓고 원고를 다시 열어도 따로 선택한다", async ({ page, context, baseURL }, info) => {
+      test.setTimeout(480_000);
+      const { prepare, openTool, activate, saveDraft, diagnostics, assertClean } = createStudioStageJourney(baseURL, mobile);
+      const target = mobile ? "학교 책상" : "네온 벤치";
+      const radiusCm = mobile ? 64 : 102;
+      const reveal = async (panel: Locator) => {
+        if (mobile && await panel.getAttribute("data-sheet-state") === "peek") {
+          await activate(panel.getByRole("button", { name: "도구 패널 펼치기", exact: true }));
+        }
+      };
+      const picker = (panel: Locator) => panel.getByRole("combobox", { name: "장면에서 편집할 물체" });
+      const choose = async (panel: Locator, label: string) => {
+        await reveal(panel);
+        const option = picker(panel).locator("option:enabled").filter({ hasText: label });
+        await expect(option).toHaveCount(1, { timeout: PREPARE });
+        const value = await option.getAttribute("value");
+        if (!value) throw new Error(label + "의 독립 물체를 찾을 수 없습니다.");
+        await picker(panel).selectOption(value);
+        return floorPosition(panel, label);
+      };
+      try {
+        await prepare(page, "/studio/draft/floor-prop-" + randomUUID() + "?workspace=draw");
+        const url = page.url();
+        await openTool(page, "bg3d");
+        const dialog = page.getByTestId("studio-bg3d-dialog").filter({ visible: true });
+        const panel = await waitForStageAssistant(dialog, activate);
+        const library = panel.getByTestId("webtoon-stage-library");
+        await openStageGoals(panel, activate);
+        await activate(panel.locator('[data-scene-goal="character"]'));
+        await openStageFilters(library, activate);
+        await activate(library.getByTestId("webtoon-stage-add-seoyun"));
+        await expect(panel).toHaveAttribute("data-step", "arrange", { timeout: PREPARE });
+        const start = await choose(panel, "서윤");
+        await activate(panel.getByRole("button", { name: /^소품\s*가구/u }));
+        await openStageFilters(library, activate);
+        await library.getByRole("combobox", { name: "소품 종류" }).selectOption("furniture");
+        const card = library.getByRole("button", { name: target + " 추가 · 인물 옆에 놓기" });
+        await card.scrollIntoViewIfNeeded();
+        await checkStageAssistantLayout(page, info, "floor-props");
+        await page.screenshot({ path: info.outputPath("floor-props.png") });
+        await activate(card);
+        await expect(panel).toHaveAttribute("data-step", "arrange", { timeout: PREPARE });
+        const placed = await choose(panel, target);
+        expect(Math.hypot(start.x - placed.x, start.z - placed.z)).toBeGreaterThan(radiusCm);
+        expect(await choose(panel, "서윤")).toEqual(start);
+        await activate(panel.getByRole("button", { name: "장면 실행 취소", exact: true }));
+        const items = picker(panel).locator("option:enabled");
+        await expect(items).toHaveCount(1);
+        await expect(items).toContainText("서윤");
+        await activate(panel.getByRole("button", { name: "장면 다시 실행", exact: true }));
+        await expect(items).toHaveCount(2);
+        expect(await choose(panel, target)).toEqual(placed);
+        await activate(panel.getByRole("button", { name: "장면 전체 보기", exact: true }));
+        await renderedStageSample(panel.getByTestId("studio-bg3d-viewport").locator("canvas:visible").first(), undefined, PREPARE);
+        await checkStageAssistantLayout(page, info, "beside-cast");
+        await page.screenshot({ path: info.outputPath("beside-cast.png") });
+        const next = panel.locator(".scene-assistant__primary");
+        for (const step of ["frame", "finish"]) {
+          await activate(next);
+          await expect(panel).toHaveAttribute("data-step", step, { timeout: PREPARE });
+        }
+        await expect(next).toBeEnabled({ timeout: PREPARE });
+        await activate(next);
+        await waitForStageInsertion(dialog, panel, info);
+        const saved = await readStage(page, info, "placed-prop");
+        expect(saved.scene.nodes).toHaveLength(2);
+        const prop = saved.scene.nodes.find(node => node.name.includes(target));
+        if (!prop) throw new Error(target + "을 원고에서 찾지 못했습니다.");
+        expect(prop.handGrip).toBeUndefined();
+        expect(prop.parentId ?? null).toBeNull();
+        await saveDraft(page);
+        await page.close();
+        const fresh = await context.newPage();
+        try {
+          await prepare(fresh, url);
+          await waitForStudioPageRestored(fresh, saved.sheet);
+          await selectStudioLayerThroughNavigator(fresh, saved.layerId);
+          const sheet = fresh.locator('#studio-inspector[data-studio-mobile-sheet="true"]');
+          if (await sheet.isVisible()) await activate(sheet.locator('[data-inspector-control-id="panel.chrome.close"]'));
+          await expect(sheet).toBeHidden();
+          expect((await readStage(fresh, info, "restored-floor-prop")).scene).toEqual(saved.scene);
+          await openTool(fresh, "bg3d");
+          const restored = await waitForStageAssistant(fresh.getByTestId("studio-bg3d-dialog").filter({ visible: true }), activate);
+          expect(await choose(restored, target)).toEqual(placed);
+          expect(await choose(restored, "서윤")).toEqual(start);
+          await fresh.screenshot({ path: info.outputPath("restored-floor-prop.png") });
+        } finally {
+          await fresh.close();
+        }
+        assertClean();
+      } finally {
+        await writeFile(info.outputPath("floor-prop-diagnostics.json"), JSON.stringify(diagnostics, null, 2));
+      }
+    });
 
     for (const actorFirst of [true, false]) {
       const first = actorFirst ? "서윤" : "원목 서랍 책상";

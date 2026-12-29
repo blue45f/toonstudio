@@ -42,6 +42,7 @@ import {
 import { canAutoOrientStudioVrmWrist, restoreStudioVrmBakedPose, studioVrmPoseControlOrder } from "./studio-vrm-pose-bake";
 import { STUDIO_VRM_MATH_SCRATCH_LANES } from "./studio-vrm-math-scratch-pool";
 import { parseVrmProps, type PropInstance } from "./studio-vrm-props";
+import { refreshStudioVrmPropMaterialFx } from "./studio-vrm-prop-material-fx";
 import {
   DEFAULT_STUDIO_VRM_LIGHTING_TONE,
   STUDIO_VRM_LIGHTING_TONES,
@@ -1532,14 +1533,9 @@ export function repairVrmTexturedNearBlackLitFactors(vrm: Pick<VRM, "scene">): n
   return repaired;
 }
 
-/**
- * Recolor VRM mesh slots without destroying native albedo.
- * - Classify per material (VRoid Body mesh holds skin+tops+bottoms together).
- * - No active custom hex → leave materials alone (textures + lit factor).
- * - Never cache mannequin clay or near-black as "native" (black × texture = pure black clothes).
- * - After idle pass, repair any textured near-black lit factors left by races.
- */
+/** 한 메시에 섞인 피부와 의상을 재질별로 염색하고, 모든 피부 재질을 반영한 뒤 소품의 명암을 맞춘다. */
 export function applyVrmCustomColors(vrm: Pick<VRM, "scene">, customColors: Record<string, string>) {
+  let skinChanged = false;
   vrm.scene.traverse((mesh) => {
     if (!isVrmCustomColorMesh(mesh)) return;
     const materials = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
@@ -1573,14 +1569,14 @@ export function applyVrmCustomColors(vrm: Pick<VRM, "scene">, customColors: Reco
         const textureColorApplied = applyVrmCustomColorTexture(colored, customHex);
         colored.color.set(textureColorApplied ? "#ffffff" : customHex);
         // 피부는 그림자 색도 같은 비율로(어두운 텍스처 경로는 그림자 텍스처가 이미 함께 바뀐다).
-        syncVrmSkinToneShade(colored, colored.name, textureColorApplied ? null : customHex);
+        if (syncVrmSkinToneShade(colored, colored.name, textureColorApplied ? null : customHex)) skinChanged = true;
         colored.needsUpdate = true;
         colored.userData.__vrmCustomColorApplied = true;
         return;
       }
 
       restoreVrmCustomColorTexture(colored);
-      syncVrmSkinToneShade(colored, colored.name, null);
+      if (syncVrmSkinToneShade(colored, colored.name, null)) skinChanged = true;
       if (colored.userData.__vrmCustomColorApplied === true && original) {
         colored.color.copy(original);
         colored.needsUpdate = true;
@@ -1591,6 +1587,7 @@ export function applyVrmCustomColors(vrm: Pick<VRM, "scene">, customColors: Reco
 
   // 원본의 검게 변한 텍스처만 보정한다. 사용자가 고른 짙은 의상·소품 색은 유지한다.
   repairVrmTexturedNearBlackLitFactors(vrm);
+  if (skinChanged) refreshStudioVrmPropMaterialFx(vrm, "skin");
 }
 
 // ── 재질 효과(MToon 셰이딩/외곽선/림라이트) ─────────────────────────────
@@ -1613,12 +1610,7 @@ export const DEFAULT_VRM_MATERIAL_FX: VrmMaterialFx = {
   emissiveIntensity: 0,
 };
 
-// MToonMaterial은 트랜지티브 의존성(@pixiv/three-vrm-materials-mtoon이 package.json 직접 의존성이
-// 아님)이라 패키지를 import하지 않고 구조적으로 타이핑한다 — applyVrmCustomColors의
-// `mat as THREE.Material & { color?: THREE.Color }` 패턴과 동일.
-//
-// 유니폼 이름은 WebGL `MToonMaterial` 과 WebGPU `MToonNodeMaterial` 이 동일하므로 아래 본문은
-// 두 구현에 그대로 적용된다. 다른 건 브랜드 플래그뿐이라 판정만 공용 술어에 위임한다.
+// 간접 의존성을 가져오지 않고 WebGL과 WebGPU가 공유하는 MToon 유니폼만 구조적으로 읽는다.
 interface MToonUniformMaterial extends StudioVrmMtoonBrand {
   shadeColorFactor?: THREE.Color;
   outlineColorFactor?: THREE.Color;
@@ -1710,6 +1702,7 @@ export function applyVrmMaterialFx(vrm: VRM, fx: VrmMaterialFx) {
       mat.needsUpdate = true;
     });
   });
+  refreshStudioVrmPropMaterialFx(vrm);
 }
 
 // ── 신규 순수 헬퍼: finger / bodyScale / lighting / full state ─────────────

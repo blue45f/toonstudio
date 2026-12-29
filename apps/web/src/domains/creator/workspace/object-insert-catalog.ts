@@ -15,7 +15,13 @@ import {
   PRIMITIVE_DEFS,
   type BgPrimitiveKind,
 } from "./background-3d-metadata";
-import { isCurrentStudioVrmPropSelectable } from "../vrm/studio-vrm-prop-quality-policy";
+import {
+  listStudioBg3dEssentialAssetsByCategory,
+  resolveStudioBg3dRefinedV8PropCounterpart,
+  type StudioBg3dEssentialAssetEntry,
+} from "../bg3d/studio-bg3d-essential-pose-prop-catalog";
+import { isStudioSceneOnlyProp } from "../vrm/studio-vrm-scene-objects";
+import { isCurrentStudioVrmPropSelectable, isStudioPropModelSelectable } from "../vrm/studio-vrm-prop-quality-policy";
 import { getStudioVrmHairClip } from "../vrm/studio-vrm-hair-clips";
 import { isAiGeneratedVrmPropId } from "../vrm/studio-vrm-prop-assets";
 import {
@@ -41,6 +47,7 @@ export type StudioObjectInsertOpenTarget =
 export type StudioObjectInsertFamily =
   | "primitive"
   | "scene-furniture"
+  | "scene-free-prop"
   | "prop-hand"
   | "prop-head"
   | "prop-body"
@@ -65,6 +72,8 @@ export interface StudioObjectInsertItem {
   /** Optional first-party GLB asset URL backing this 3D item. */
   readonly assetUrl?: string;
   readonly assetLicense?: "CC0-1.0";
+  /** 장면 소품은 BG3D의 동일한 파일명·사용권·바이너리 검증을 사용한다. */
+  readonly sceneProp?: StudioBg3dEssentialAssetEntry;
   /** 생성 AI로 만든 에셋이면 true. 권리·출처를 요약하는 화면(참 선택기 등)이 "AI 생성"으로 알리는 근거다. */
   readonly aiGenerated?: true;
   readonly bundledEnvironmentId?: string;
@@ -185,7 +194,8 @@ const SCENE_FAMILY: Record<string, StudioObjectInsertFamily> = {
 
 const SCENE_FAMILY_LABEL: Record<StudioObjectInsertFamily, string> = {
   primitive: "기본 입체",
-  "scene-furniture": "배경 가구",
+  "scene-furniture": "배경 가구·소품",
+  "scene-free-prop": "자유 배치 소품",
   "prop-hand": "손 소품",
   "prop-head": "머리 소품",
   "prop-body": "몸 소품",
@@ -216,6 +226,46 @@ function matchesQuery(
   return item.keywords.some((keyword) =>
     keyword.toLocaleLowerCase("ko-KR").includes(normalized),
   );
+}
+
+/** 요소 ID와 개정판을 보존하면서, 등록된 장면 모델과 파일이 일치하는 항목만 독립 배치로 연결한다. */
+function routeSceneProps(
+  props: readonly StudioObjectInsertItem[],
+  furniture: readonly StudioObjectInsertItem[],
+): readonly StudioObjectInsertItem[] {
+  const sources = new Map<string, {
+    asset: StudioBg3dEssentialAssetEntry;
+    family: "scene-furniture" | "scene-free-prop";
+  }>();
+  for (const original of listStudioBg3dEssentialAssetsByCategory("original-scene-prop-3d")) {
+    const asset = resolveStudioBg3dRefinedV8PropCounterpart(original) ?? original;
+    if (!isStudioPropModelSelectable(asset.glbUrl)) continue;
+    sources.set(asset.glbUrl, { asset, family: original.mount === "floor" ? "scene-furniture" : "scene-free-prop" });
+  }
+  // 기존 배경 가구를 우선하고 동일한 GLB에는 추가 진입점을 만들지 않는다.
+  for (const item of furniture) {
+    if (item.assetUrl) sources.delete(item.assetUrl);
+  }
+  return props.map((item) => {
+    if (!item.assetUrl || !isStudioSceneOnlyProp(item.sourceId)) return item;
+    const source = sources.get(item.assetUrl);
+    if (!source) return item;
+    sources.delete(item.assetUrl);
+    const { asset, family } = source;
+    return Object.freeze({
+      ...item,
+      kind: "bg3d-scene-prop" as const,
+      openTarget: "bg3d-editor" as const,
+      family,
+      familyLabel: SCENE_FAMILY_LABEL[family],
+      keywords: Object.freeze([item.sourceId, item.label, ...asset.tags, "소품", "배경", "3d"]),
+      hint: family === "scene-furniture"
+        ? "3D 배경의 바닥에 놓고 인물과 따로 움직일 수 있어요."
+        : "3D 배경에서 높이와 위치를 자유롭게 바꿀 수 있어요.",
+      sceneProp: asset,
+      assetLicense: asset.license,
+    });
+  });
 }
 
 function buildCatalog(): readonly StudioObjectInsertItem[] {
@@ -429,7 +479,7 @@ function buildCatalog(): readonly StudioObjectInsertItem[] {
     ),
   ];
 
-  return Object.freeze([...environments, ...sceneFurniture, ...props, ...scenes, ...primitives]);
+  return Object.freeze([...environments, ...sceneFurniture, ...routeSceneProps(props, sceneFurniture), ...scenes, ...primitives]);
 }
 
 let cachedCatalog: readonly StudioObjectInsertItem[] | null = null;
@@ -440,7 +490,8 @@ function registeredObjectInsertItems(): readonly StudioObjectInsertItem[] {
 }
 
 function isSelectableInsertItem(item: StudioObjectInsertItem): boolean {
-  return item.kind !== "vrm-prop" || isCurrentStudioVrmPropSelectable(item.sourceId);
+  return item.kind !== "vrm-prop"
+    || (!isStudioSceneOnlyProp(item.sourceId) && isCurrentStudioVrmPropSelectable(item.sourceId));
 }
 
 let manuscriptCatalog: readonly StudioObjectInsertItem[] | null = null;
@@ -529,7 +580,7 @@ export function planStudioObjectInsertPlacement(input: {
   readonly anchorY?: number;
 }): StudioObjectInsertPlacementPlan | null {
   const item = findStudioObjectInsertItem(input.itemId);
-  if (!item) return null;
+  if (!item || !isSelectableInsertItem(item)) return null;
   const canvasW = Math.max(64, input.canvasWidth);
   const canvasH = Math.max(64, input.canvasHeight);
   const existing = Math.max(0, Math.floor(input.existingCount ?? 0));

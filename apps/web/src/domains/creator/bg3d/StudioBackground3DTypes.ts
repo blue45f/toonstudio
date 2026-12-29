@@ -43,6 +43,10 @@ export interface StudioBackground3DProps {
   onSeedObjectInsertConsumed?: () => void;
   /** Runtime-only page composition. Character documents remain owned by their source layers. */
   sharedSceneSession?: StudioShared3dSceneSession;
+  /** 캐릭터 작업실에서 새 장면으로 한 번만 전달하는 바닥 소품이다. */
+  readonly entryFloorProp?: { readonly id: string; readonly onConsumed: () => void };
+  /** 배치 후에도 초안의 소품을 구별한다. null이면 요청 검증에 실패해 초안을 읽거나 쓰지 않는다. */
+  floorPropDraftId?: string | null;
   onEditStageCharacter?: import("../runtime-leaves/studio-character-stage-edit").EditStageCharacter;
   cutTeamDocument?: boolean;
   cutWorkId?: string;

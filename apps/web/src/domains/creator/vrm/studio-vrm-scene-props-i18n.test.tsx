@@ -142,16 +142,20 @@ describe("웹캠 얼굴 추적의 언어", () => {
   });
 });
 
-it("품질 개선 대기 소품의 안내와 사유를 고른 언어로 보여 준다", () => {
-  const item = createPropInstance("sword", "saved-sword");
+it.each([
+  ["sword", "An early bar-shaped sword"],
+  ["blender_potted_monstera", "The monstera leaves float"],
+  ["blender_ramen_bowl", "The red rim stands upright"],
+])("저장한 %s의 품질 안내와 사유를 고른 언어로 보여 준다", (id, reason) => {
+  const item = createPropInstance(id, `saved-${id}`);
   if (!item) throw new Error("테스트 소품을 만들지 못했어요.");
   render(<StudioVrmPropPanel vrmReady rigMetrics={DEFAULT_VRM_PROP_RIG_METRICS} items={[item]} selectedUid={item.uid}
     onSelect={vi.fn()} onAdd={vi.fn()} onUpdate={vi.fn()} onRemove={vi.fn()} onClear={vi.fn()} />);
   expect(screen.getByRole("note", { name: "소품 품질 안내" }).textContent).toBe(
-    `품질 개선 대기 소품이에요. 기존 장면의 부착과 편집은 유지되지만 새로 추가할 수 없어요. ${STUDIO_VRM_PROP_VISUAL_QUARANTINE["sword"]}`,
+    `품질 개선 대기 소품이에요. 기존 장면의 부착과 편집은 유지되지만 새로 추가할 수 없어요. ${STUDIO_VRM_PROP_VISUAL_QUARANTINE[id]}`,
   );
   setTestLanguage("en");
   const note = screen.getByRole("note", { name: "Prop quality" });
-  expect(note.textContent).toContain("An early bar-shaped sword");
+  expect(note.textContent).toContain(reason);
   expect(hangulTexts(note)).toEqual([]);
 });

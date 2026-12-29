@@ -16,8 +16,9 @@ import { normalizeLighting } from "../contracts/studio-bg3d-scene-document-secti
 import { studioLocationSky } from "./studio-stage-setting-backdrop";
 import { studioStageBackdrop, type StudioStageSkyId } from "./studio-stage-sky";
 import type { BgCustomModelInstance } from "../workspace/background-3d-model";
-import type { BgViewportApi } from "./studio-bg3d-camera-application";
-import type { StudioBg3dPendingCameraTarget } from "./studio-bg3d-camera-history-transition";
+import type { BgViewportApi, StudioBg3dViewportFramingState } from "./studio-bg3d-camera-application";
+import { applyOrDeferStudioBg3dHistoryCamera, type StudioBg3dPendingCameraTarget } from "./studio-bg3d-camera-history-transition";
+import type { StudioBg3dModelRootCacheEntry } from "./studio-bg3d-model-runtime-admission";
 import {
   isFiniteStudioBg3dNavigationView,
   isStillStudioBg3dNavigationView,
@@ -61,6 +62,9 @@ export function commitWithStageModelBindings(
 }
 
 export type StudioStageInitialCamera = Pick<StudioBg3dCameraSettings, "position" | "target" | "fovDegrees"> & {
+  /** 첫 가구가 실제로 놓일 위치를 정한 뒤에만 계산한다. 원고에는 결과 구도만 남긴다. */
+  readonly fitArrivingFloorProp?: (model: BgCustomModelInstance, cached: StudioBg3dModelRootCacheEntry,
+    frame: StudioBg3dViewportFramingState) => StudioBg3dCameraSettings | null;
   readonly atmosphere?: StudioStageSkyId;
   readonly scenery?: StudioStageScenery;
   readonly backdropOnly?: true;
@@ -254,6 +258,20 @@ export function fitStudioStageInitialCamera(
     fovDegrees,
   };
   return isFiniteStudioBg3dNavigationView(view) ? view : null;
+}
+
+function planArrivingFloorPropView(ctx: ImportCommitContext, scene: ImportScene, model: BgCustomModelInstance,
+  fit: NonNullable<StudioStageInitialCamera["fitArrivingFloorProp"]>) {
+  const { stageCamera, modelRootCacheRef } = ctx;
+  const cache = modelRootCacheRef?.current;
+  if (!stageCamera?.viewportApiRef.current || !cache || stageCamera.pendingInitialCameraRef.current) return null;
+  const cached = readStudioBg3dModelCacheEntry(cache, model.modelId, ctx.materialBackend);
+  const frame = cached && readUneditedStudioStageView(stageCamera, scene, true);
+  if (!cached || !frame) return null;
+  const after = fit(model, cached, frame);
+  const anchor = stageCamera.readHistoryCamera?.();
+  const before = anchor && isStillStudioBg3dNavigationView(anchor, frame.view) ? anchor : scene.document.camera;
+  return after && { before, after };
 }
 
 function applyInitialView(ctx: StudioStageImportCameraContext, scene: ImportScene, camera: StudioStageInitialCamera) {
@@ -466,10 +484,13 @@ export function commitStudioBg3dModelImport(
   const customModels = grip
     ? [...current.customModels.map(item => item.id === selected.id ? selected : item), grip[1]]
     : [...current.customModels, ...placements];
-  const view = !beforeReplacement && initialCamera && !initialCamera.backdropOnly && ctx.stageCamera
+  const floorPropView = !beforeReplacement && !grip && placements.length === 1 && initialCamera?.fitArrivingFloorProp
+    ? planArrivingFloorPropView(ctx, current, selected, initialCamera.fitArrivingFloorProp) : null;
+  const initialView = !beforeReplacement && initialCamera && !initialCamera.fitArrivingFloorProp && !initialCamera.backdropOnly && ctx.stageCamera
     ? applyInitialView(ctx.stageCamera, current, initialCamera) : null;
+  const view = floorPropView ?? initialView;
   const backdropOnly = !beforeReplacement && initialCamera?.backdropOnly && ctx.stageCamera?.canDressIncomingCast?.(current);
-  const light = view || backdropOnly ? initialStageLight(current.document, initialCamera) : null;
+  const light = initialView || backdropOnly ? initialStageLight(current.document, initialCamera) : null;
   const document = view || light
     ? { ...current.document, ...light, ...(view ? { camera: view.after } : {}) }
     : current.document;
@@ -483,13 +504,16 @@ export function commitStudioBg3dModelImport(
     ...(view ? { preserveBeforeCamera: true } : {}),
   });
   // 이력 기록에 성공하고 그동안 새 복원 요청이 들어오지 않은 경우에만 다음 뷰포트로 넘긴다.
-  if (view && ctx.stageCamera && ctx.stageCamera.pendingInitialCameraRef.current === view.previousPending) {
-    ctx.stageCamera.pendingInitialCameraRef.current = view.pending;
+  if (initialView && ctx.stageCamera && ctx.stageCamera.pendingInitialCameraRef.current === initialView.previousPending) {
+    ctx.stageCamera.pendingInitialCameraRef.current = initialView.pending;
   }
   ctx.replaceCanonicalDocumentState({
     ...(beforeReplacement && beforeReplacement.primitives.length !== current.primitives.length && { primitives: current.primitives }),
     customModels, ...(view || light || beforeReplacement ? { document } : {}),
   });
+  if (floorPropView && ctx.stageCamera && !ctx.stageCamera.pendingInitialCameraRef.current) {
+    applyOrDeferStudioBg3dHistoryCamera(ctx.stageCamera.viewportApiRef.current, ctx.stageCamera.pendingInitialCameraRef, floorPropView.after);
+  }
   ctx.setSelectedIds(pair ?? new Set([selected.id]));
   ctx.setRefTick((n) => n + 1);
 }

@@ -5,6 +5,7 @@ import { Group } from "three";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import * as catalogReview from "./studio-stage-catalog-review";
+import { STUDIO_STAGE_QUICK_PROP_CATALOG } from "./studio-stage-actor-catalog";
 import { STAGE_COMPANIONS } from "./studio-stage-character-props";
 import { STAGE_BACKDROPS } from "./studio-stage-scenery";
 import { STAGE_TABLE_PROPS } from "./studio-stage-table-props";
@@ -14,7 +15,8 @@ import { StudioWebtoonStageLibrary, type AddWebtoonModels } from "./StudioWebtoo
 import { WEBTOON_STAGE_CAST, WEBTOON_STAGE_PROPS, WEBTOON_STAGE_SCENES, planWebtoonStageScene, type WebtoonStageCast } from "./studio-stage-webtoon-scenes";
 
 const host = { importMarketplaceModelFiles: vi.fn(), deviceQuality: { profile: "mobile" } };
-const propCount = WEBTOON_STAGE_PROPS.length + STAGE_COMPANIONS.length + STAGE_BACKDROPS.length + STAGE_TABLE_PROPS.length + 1;
+const floorProps = STUDIO_STAGE_QUICK_PROP_CATALOG.filter(entry => entry.besideCast);
+const propCount = WEBTOON_STAGE_PROPS.length + STAGE_COMPANIONS.length + STAGE_BACKDROPS.length + STAGE_TABLE_PROPS.length + floorProps.length + 1;
 const linked = {
   elementId: "lead", label: "주인공", runtimeKey: "lead-revision", placementHash: "sha256:placement",
   stageTransform: { position: [1.25, 0, -0.25], rotationY: 0.3 },
@@ -49,8 +51,7 @@ describe("웹툰 장면 선택", () => {
   it.each(["desktop", "mobile"] as const)("%s에서 다시 검수한 온실의 검색·미리보기와 추가에 같은 파일을 쓴다", profile => {
     const add = vi.fn<AddWebtoonModels>(), target = document.createElement("div");
     const h = { ...host, deviceQuality: { profile } };
-    render(<StudioWebtoonStageLibrary h={h} goal="background" busy={false} onAdd={add}
-      preview={{ target, onClose: vi.fn() }} />);
+    render(<StudioWebtoonStageLibrary h={h} goal="background" busy={false} onAdd={add} preview={{ target, onClose: vi.fn() }} />);
     openFilters();
     fireEvent.change(screen.getByRole("searchbox", { name: "장면 검색" }), { target: { value: "유리 온실" } });
     expect(within(target).getByRole("img").getAttribute("alt")).toBe("유리 온실의 비밀");
@@ -72,8 +73,7 @@ describe("웹툰 장면 선택", () => {
     expect(screen.queryByTestId("webtoon-stage-add-orangerie")).toBeNull();
     fireEvent.change(screen.getByRole("searchbox", { name: "건물과 소품 검색" }), { target: { value: "장미 온실" } });
     expect(screen.queryAllByTestId(/^webtoon-stage-add-/u)).toHaveLength(0);
-    rerender(<StudioWebtoonStageLibrary h={h} goal="background" busy={false} onAdd={add}
-      preview={{ target, onClose: vi.fn() }} />);
+    rerender(<StudioWebtoonStageLibrary h={h} goal="background" busy={false} onAdd={add} preview={{ target, onClose: vi.fn() }} />);
     expandCards(selectableScenes.length);
     expect(screen.queryByTestId("webtoon-stage-add-rose-hall")).toBeNull();
     const preview = within(target);
@@ -729,10 +729,9 @@ describe("웹툰 배경과 인물 찾기", () => {
     expect(screen.queryByTestId("webtoon-stage-show-more")).toBeNull();
   });
 
-  it("인물이 있는 소품 서랍에서 반려동물과 공방을 검색하고 각각 따로 놓는다", () => {
-    const add = vi.fn<AddWebtoonModels>();
-    render(<StudioWebtoonStageLibrary h={{ ...host, sharedCharacters: [linked] }}
-      goal="props" busy={false} onAdd={add} />);
+  it("인물이 있는 소품 서랍에서 반려동물과 공방, 가구를 검색하고 각각 따로 놓는다", () => {
+    const add = vi.fn<AddWebtoonModels>(), h = { ...host, sharedCharacters: [linked] };
+    render(<StudioWebtoonStageLibrary h={h} goal="props" busy={false} onAdd={add} />);
     const query = screen.getByRole("searchbox", { name: "건물과 소품 검색" });
     fireEvent.change(query, { target: { value: "반려 동물" } });
     expect(screen.getAllByTestId(/^webtoon-stage-add-/u)).toHaveLength(2);
@@ -742,17 +741,21 @@ describe("웹툰 배경과 인물 찾기", () => {
     fireEvent.change(query, { target: { value: "강아지 scarf" } });
     expect(screen.queryByTestId("webtoon-stage-add-webtoon-ribbon-cat")).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "빨간 스카프 코기 추가 · 인물 옆에 놓기" }));
-    expect(add.mock.calls.map(([, plan]) => plan.map(({ entry }) => entry.id)))
-      .toEqual([["webtoon-ribbon-cat"], ["webtoon-scarf-corgi"]]);
+    expect(add.mock.calls.map(([, plan]) => plan.map(({ entry }) => entry.id))).toEqual([["webtoon-ribbon-cat"], ["webtoon-scarf-corgi"]]);
     fireEvent.change(query, { target: { value: CERAMIC_WORKSHOP.labelEn } });
     fireEvent.click(screen.getByRole("button", { name: /추가 · .+ · CC BY 4\.0$/u }));
     expect(add).toHaveBeenLastCalledWith(CERAMIC_WORKSHOP.labelKo, [{ entry: CERAMIC_WORKSHOP }]);
+    fireEvent.change(screen.getByRole("combobox", { name: "소품 종류" }), { target: { value: "furniture" } });
+    fireEvent.change(query, { target: { value: "가구" } });
+    for (const entry of floorProps) {
+      fireEvent.click(screen.getByRole("button", { name: entry.labelKo + " 추가 · 인물 옆에 놓기" }));
+      expect(add).toHaveBeenLastCalledWith(entry.labelKo, [{ entry }]);
+    }
   });
 
   it("소품은 열두 개씩 준비하고 뒤쪽 항목도 이름·설명으로 바로 찾아 추가한다", () => {
-    const add = vi.fn<AddWebtoonModels>(), importer = vi.fn();
-    const { rerender } = render(<StudioWebtoonStageLibrary h={{ ...host, importMarketplaceModelFiles: importer }}
-      goal="props" busy={false} onAdd={add} />);
+    const add = vi.fn<AddWebtoonModels>(), importer = vi.fn(), h = { ...host, importMarketplaceModelFiles: importer };
+    const { rerender } = render(<StudioWebtoonStageLibrary h={h} goal="props" busy={false} onAdd={add} />);
     expect(screen.getAllByTestId(/^webtoon-stage-add-/u)).toHaveLength(12);
     expect(screen.getByTestId("webtoon-stage-add-station").querySelector("img")?.getAttribute("loading")).toBe("lazy");
     const query = screen.getByRole<HTMLInputElement>("searchbox", { name: "건물과 소품 검색" });

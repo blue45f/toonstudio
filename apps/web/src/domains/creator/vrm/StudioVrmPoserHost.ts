@@ -139,6 +139,7 @@ export type StudioVrmPoserFullHost = ReturnType<typeof import("./useStudioVrmCon
 export type StudioVrmPoserHost = Omit<StudioVrmPoserFullHost, "handleLoadFullLocal"> & {
   handleLoadFullLocal(name: string): boolean | Promise<boolean>;
   thumbnailHair?: AvatarForgeState["hair"];
+  onPlaceWithProp?: (entryId: string) => void;
   onLinkedCutPropStatus?: Parameters<typeof import("./StudioVrmWardrobePropsProjection").StudioVrmPropAttachment>[0]["onAttachmentStatus"];
   onLinkedCutWardrobeStatus?: Parameters<typeof import("./StudioVrmWardrobePropsProjection").StudioVrmWardrobeAttachment>[0]["onAttachmentStatus"];
 };

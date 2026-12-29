@@ -37,17 +37,26 @@ export function useStudioBg3dCatalogModelSeed({ sourceId, ready, sessionKey, imp
           await placeEnvironment(item.bundledEnvironmentId, "floor", { frameEmptyScene: true, indoorLighting: item.family === "scene-interior" });
           return;
         }
-        const response = await fetch(item.assetUrl, { signal });
-        if (!response.ok) throw new Error(`${item.label} 모델을 불러오지 못했어요 (HTTP ${response.status}).`);
-        const blob = await response.blob();
+        let file: File;
+        if (item.sceneProp) {
+          const { fetchStudioBg3dEssentialGlbAsFile } = await import("./studio-bg3d-essential-pose-prop-catalog");
+          if (signal.aborted) return;
+          file = await fetchStudioBg3dEssentialGlbAsFile(item.sceneProp, fetch, signal);
+        } else {
+          const response = await fetch(item.assetUrl, { signal });
+          if (!response.ok) throw new Error(`${item.label} 모델을 불러오지 못했어요 (HTTP ${response.status}).`);
+          const blob = await response.blob();
+          if (signal.aborted) return;
+          file = new File([blob], `${item.label}.glb`, { type: "model/gltf-binary" });
+        }
         if (signal.aborted) return;
-        const file = new File([blob], `${item.label}.glb`, { type: "model/gltf-binary" });
         const placement = item.family === "scene-furniture" && !item.blockout
           ? (item.ceilingHeightMetres === undefined ? "floor" : { ceilingHeightMetres: item.ceilingHeightMetres })
           : undefined;
         const placed = await place([file], {
-          status: "licensed", licenseName: item.assetLicense, commercialUse: true, attributionRequired: false,
-        }, signal, placement);
+          status: item.sceneProp ? "public-domain" : "licensed",
+          licenseName: item.assetLicense, commercialUse: true, attributionRequired: false,
+        }, signal, placement, item.sceneProp ? [{ classification: "prop", label: item.label }] : undefined);
         if (!placed && !signal.aborted) report((previous) => previous ?? `${item.label} 모델을 배치하지 못했어요.`);
       } catch (error) {
         if (!signal.aborted) report(error instanceof Error ? error.message : "배경 모델을 불러오지 못했어요.");

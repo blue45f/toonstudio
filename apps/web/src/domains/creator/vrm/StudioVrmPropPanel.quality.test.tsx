@@ -50,7 +50,7 @@ function addButtonLabels(container: HTMLElement): string[] {
 describe("wearable visual-quality selection policy", () => {
   it("keeps every quarantined ID resolvable and documents its visual defect", () => {
     const entries = Object.entries(STUDIO_VRM_PROP_VISUAL_QUARANTINE);
-    expect(entries).toHaveLength(35);
+    expect(entries).toHaveLength(37);
     for (const [id, reason] of entries) {
       expect(propDefById(id)).toBeDefined();
       expect(isStudioVrmPropSelectable(id)).toBe(false);
@@ -59,30 +59,32 @@ describe("wearable visual-quality selection policy", () => {
     }
   });
 
-  it("excludes quarantined props from both recommendations and the complete catalogue", () => {
+  it("추천과 전체 목록에서 장착 가능한 소품만 추가할 수 있고 장면 소품도 검색할 수 있다", () => {
     const { container } = renderPanel();
     const labels = addButtonLabels(container);
     for (const id of Object.keys(STUDIO_VRM_PROP_VISUAL_QUARANTINE)) {
       expect(labels).not.toContain(`${propDefById(id)!.label} 추가. ${propDefById(id)!.hint}`);
     }
     for (const def of VRM_PROPS.filter((item) => isStudioVrmPropSelectable(item.id))) {
-      expect(labels).toContain(`${def.label} 추가. ${def.hint}`);
+      const action = `${def.label} 추가. ${def.hint}`;
+      if (def.category === "body" && def.id.startsWith("blender_")) expect(labels).not.toContain(action);
+      else expect(labels).toContain(action);
     }
     expect(container.querySelector("summary")?.textContent).toContain(
       `${VRM_PROPS.filter((item) => isStudioVrmPropSelectable(item.id)).length}종`,
     );
   });
 
-  it("does not reintroduce a quarantined prop through text search", () => {
+  it.each(["gloves", "blender_potted_monstera", "blender_ramen_bowl"])("검색해도 %s의 새 장착 버튼을 표시하지 않는다", (id) => {
+    const definition = propDefById(id);
+    if (!definition) throw new Error(`원고 복원용 소품 정의 누락 ${id}`);
     const { container } = renderPanel();
     const details = container.querySelector("details");
     if (details) details.open = true;
     fireEvent.change(screen.getByRole("searchbox", { name: "소품 검색" }), {
-      target: { value: propDefById("gloves")!.label },
+      target: { value: definition.label },
     });
-    expect(addButtonLabels(container)).not.toContain(
-      `${propDefById("gloves")!.label} 추가. ${propDefById("gloves")!.hint}`,
-    );
+    expect(addButtonLabels(container)).not.toContain(`${definition.label} 추가. ${definition.hint}`);
   });
 
   it("adds the upgraded microphone from recommendations with the same stable ID", () => {
@@ -110,7 +112,7 @@ describe("wearable visual-quality selection policy", () => {
   });
 
   it.each(["hanging_sign", "traffic_light", "mailbox", "bubble_tea", "ice_cream_cone", "fox_mask", "robot_pet"])(
-    "keeps a saved %s editable and re-saveable while adding only its explicit new revision",
+    "저장된 %s 편집과 재저장을 유지하고 새 선택은 개선형의 배치 방식에 맞게 안내한다",
     (name) => {
       const oldId = `blender_${name}`;
       const definition = propDefById(oldId)!;
@@ -132,8 +134,17 @@ describe("wearable visual-quality selection policy", () => {
       fireEvent.change(screen.getByRole("searchbox", { name: "소품 검색" }), { target: { value: definition.label } });
       const refined = propDefById(`${oldId}_v8`)!;
       expect(screen.queryByRole("button", { name: `${definition.label} 추가. ${definition.hint}` })).toBeNull();
-      fireEvent.click(screen.getByRole("button", { name: `${refined.label} 추가. ${refined.hint}` }));
-      expect(onAdd).toHaveBeenCalledExactlyOnceWith(`${oldId}_v8`);
+      const action = `${refined.label} 추가. ${refined.hint}`;
+      if (definition.category === "body") {
+        expect(screen.queryByRole("button", { name: action })).toBeNull();
+        const scene = screen.getByRole("region", { name: "장면에 놓을 소품" });
+        expect(scene.textContent).toContain(refined.label);
+        expect(scene.textContent).toContain("3D 배경 > 소품");
+        expect(onAdd).not.toHaveBeenCalled();
+      } else {
+        fireEvent.click(screen.getByRole("button", { name: action }));
+        expect(onAdd).toHaveBeenCalledExactlyOnceWith(`${oldId}_v8`);
+      }
     },
   );
 
