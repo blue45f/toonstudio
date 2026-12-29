@@ -7,8 +7,9 @@ type ReliefRect = Readonly<{ x: number; y: number; width: number; height: number
 
 export function studioLiveReliefPreviewKey(opacity: number, brushId: string): string {
   const { lightAzimuthDeg, lightElevationDeg, metallicPigment } = getStudioRebelleEnvironment();
+  const surface = resolveStudioDocumentPaperSurface();
   const wasm = getStudioWasmDrawingToolsTelemetry();
-  return JSON.stringify([opacity, brushId, getStudioTactileReliefMode(), resolveStudioDocumentPaperSurface().seed,
+  return JSON.stringify([opacity, brushId, getStudioTactileReliefMode(), surface.kind, surface.seed,
     lightAzimuthDeg, lightElevationDeg, metallicPigment, wasm.enabled, wasm.wasmReady, wasm.resolvedUrl]);
 }
 

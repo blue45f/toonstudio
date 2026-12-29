@@ -238,13 +238,6 @@ export function assertStaticCheckoutInputContract(staticJob, repoRoot, typecheck
   const stageSet = new Set(stageInputs);
   assert.equal(stageSet.size, 248 + sceneProps.length);
   assert.ok(stageInputs.every((path) => scenePreviews.includes(path) || !path.includes("*")), "장면 모델은 개별 파일만 허용합니다.");
-  const stageLayoutBlock = staticJob.match(/^ {6}STUDIO_STAGE_LAYOUT_PATHS: \|-\n((?: {8}[^\n]+\n)+)/mu)?.[1];
-  assert.ok(stageLayoutBlock, "STUDIO_STAGE_LAYOUT_PATHS 선언이 필요합니다.");
-  const stageLayoutInputs = stageLayoutBlock.trimEnd().split("\n").map((line) => line.slice(8));
-  const stageLayoutSet = new Set(stageLayoutInputs);
-  assert.equal(stageLayoutInputs.length, 383);
-  assert.equal(stageLayoutSet.size, 383, "방 배치 3D 입력 목록은 중복이 없어야 합니다.");
-  assert.ok(stageLayoutInputs.every((path) => !stageSet.has(path)), "STUDIO_STAGE_LAYOUT_PATHS는 stageInputs와 중복되지 않아야 합니다.");
   const routeVisualInputs = [
     `${asset}studio/generated-backgrounds/gpt25-v1/drama/gpt25-bg-drama-boardroom-vertical-depth/background.png`,
     `${asset}studio/generated-backgrounds/gpt25-v1/romance/gpt25-bg-romance-cherry-path-vertical-depth/background.png`,
@@ -306,7 +299,7 @@ export function assertStaticCheckoutInputContract(staticJob, repoRoot, typecheck
       ...foundationDocumentInputs,
     ],
     "studio-editing": ["/tests/benchmarks/results/libmypaint-fullsize.json"],
-    "studio-3d": [`${asset}3d/environments/authored-v1/`, ...bundleSnapshots, ...stageInputs, ...stageLayoutInputs],
+    "studio-3d": [`${asset}3d/environments/authored-v1/`, ...bundleSnapshots, ...stageInputs],
     "studio-character": [...new Set([
       ...["production-v2", "living-world", "drawn-characters-v1", "ambient-audio", "npc-cast-v1", "npc-cast-v2", "npc-cast-v3", "npc-cast-v4", "characters-lpc-v1", "portraits-v1", "art-v4", "style-packs", "style-packs-v5", "living-town-v6", "imagegen25-v7", "experience-v8", "cinematic-v9", "world-v2", "office-cast-v2", "office-cast-harbor", "office-themes-v1"].map((id) => `${asset}virtual-studio/${id}/`),
       `${asset}virtual-studio/art-v4-manifest.json`,
@@ -340,12 +333,11 @@ export function assertStaticCheckoutInputContract(staticJob, repoRoot, typecheck
   assert.ok(foundationDocumentInputs.every((path) => path.endsWith(".md") && !path.includes("*")), "문서 입력은 정확한 개별 Markdown 파일이어야 합니다.");
   assertTrackedDocumentInputs(foundationDocumentInputs, { cwd: repoRoot });
   const isStageInput = (shard, path) => shard === "studio-3d" && stageSet.has(path);
-  const isStageLayoutInput = (shard, path) => shard === "studio-3d" && stageLayoutSet.has(path);
-  const isOriginalInput = (shard, path) => !isStageInput(shard, path) && !isStageLayoutInput(shard, path) && !heroSet.has(path)
+  const isOriginalInput = (shard, path) => !isStageInput(shard, path) && !heroSet.has(path)
     && !routeVisualSet.has(path) && !foundationDocumentSet.has(path) && !atelierSet.has(path)
     && !foundationOnly.includes(path) && !characterOnly.includes(path) && !wearableInputs.includes(path);
   assert.deepEqual(Object.entries(owned).map(([shard, paths]) => paths.filter((path) => isOriginalInput(shard, path)).length), [13, 5, 1, 3, 99]);
-  assert.deepEqual(Object.values(owned).map((paths) => paths.length), [13, 38 + foundationOnly.length, 1, 3 + stageSet.size + stageLayoutSet.size, 109 + characterOnly.length + wearableInputs.length]);
+  assert.deepEqual(Object.values(owned).map((paths) => paths.length), [13, 38 + foundationOnly.length, 1, 3 + stageSet.size, 109 + characterOnly.length + wearableInputs.length]);
   const declarations = [...expandStageCheckoutInputs(staticJob).matchAll(/\$\{\{ matrix\.shard == '([^']+)' && '([^']+)' \|\| '' \}\}/gu)];
   assert.match(staticJob, /persist-credentials: false/u);
   assert.match(staticJob, /sparse-checkout-cone-mode: false/u);
@@ -379,12 +371,12 @@ export function assertStaticCheckoutInputContract(staticJob, repoRoot, typecheck
     assert.deepEqual(declarations.filter((match) => match[2] === path).map((match) => match[1]).sort(), ["studio-3d", "studio-character"],
       `캐릭터가 착용한 소품은 캐릭터 회귀와 3D 배치 회귀에서만 받습니다. ${path}`);
   }
-  const existing = declarations.filter((match) => !isStageInput(match[1], match[2]) && !isStageLayoutInput(match[1], match[2])
+  const existing = declarations.filter((match) => !isStageInput(match[1], match[2])
     && !foundationOnly.includes(match[2]) && !characterOnly.includes(match[2]) && !wearableInputs.includes(match[2]));
   assert.equal(existing.length, 164, "3D 번들 스냅샷 패턴과 모든 기존 shard 입력을 보존합니다.");
   assert.equal(new Set(existing.map((match) => match[2])).size, 163, "기존 공유 선언을 한 번씩 계산한 경로 수가 일치해야 합니다.");
-  assert.equal(declarations.length, 164 + foundationOnly.length + characterOnly.length + wearableInputs.length + stageInputs.length + stageLayoutInputs.length);
-  assert.equal(new Set(declarations.map((match) => match[2])).size, 163 + foundationOnly.length + characterOnly.length + wearableInputs.length + stageSet.size + stageLayoutSet.size - 17, "hero 9종·AliciaSolid/Erika/Rose/Sendagaya_Shibu/Avatar_Orion·3d/LICENSES.md·refined-v8/LICENSES.md·everyday_backpack.glb는 기존 검사와 공유합니다.");
+  assert.equal(declarations.length, 164 + foundationOnly.length + characterOnly.length + wearableInputs.length + stageInputs.length);
+  assert.equal(new Set(declarations.map((match) => match[2])).size, 163 + foundationOnly.length + characterOnly.length + wearableInputs.length + stageSet.size - 17, "hero 9종·AliciaSolid/Erika/Rose/Sendagaya_Shibu/Avatar_Orion·3d/LICENSES.md·refined-v8/LICENSES.md·everyday_backpack.glb는 기존 검사와 공유합니다.");
   for (const [shard, paths] of Object.entries(owned)) {
     assert.deepEqual(declarations.filter((match) => match[1] === shard).map((match) => match[2]).sort(), [...paths].sort(), shard);
   }

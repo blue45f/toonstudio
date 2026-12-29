@@ -279,7 +279,15 @@ export interface StudioPhysicalMediaBridgePinShape {
 export interface StudioPhysicalMediaBridgeRuntimeApi {
   readonly mixColorsKubelkaMunk: (a: readonly [number, number, number], b: readonly [number, number, number], r: number) => readonly [number, number, number];
   readonly evaluatePhysicalMediaDabModulation: (i: { readonly brushId: string; readonly dabIndex: number; readonly worldX: number; readonly worldY: number; readonly strokeDistancePx: number; readonly diameterPx: number; readonly pressure: number; readonly seed?: number }) => { readonly alphaMultiplier: number };
-  readonly applyPhysicalMediaTileToContext2d: (ctx: object, o: { readonly width: number; readonly height: number; readonly brushId: string; readonly worldOriginX: number; readonly worldOriginY: number; readonly seed?: number }) => unknown;
+  readonly applyPhysicalMediaTileToContext2d: (
+    ctx: object,
+    o: {
+      readonly width: number; readonly height: number; readonly brushId: string;
+      readonly worldOriginX: number; readonly worldOriginY: number; readonly seed?: number;
+      readonly pigmentRgb?: readonly [number, number, number]; readonly brushColor?: string;
+      readonly brushRadiusPx?: number; readonly lightAzimuthDeg?: number; readonly tileKey?: string;
+    },
+  ) => unknown;
   readonly resolveRecommendedPhysicalMediaProfile: (brushId: string) => { readonly brushId: string; readonly tipId: string; readonly paperPreset: string; readonly enableKubelkaMunkMix: boolean; readonly enableImpasto: boolean; readonly enableWetSoak: boolean };
 }
 let preloadPromise: Promise<StudioPhysicalMediaBridgeRuntimeApi> | null = null;

@@ -5,7 +5,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
   STUDIO_OIL_IMPASTO_RELIEF_HIGHLIGHT_COLOR,
+  STUDIO_OIL_IMPASTO_RELIEF_HIGHLIGHT_TONES,
   STUDIO_OIL_IMPASTO_RELIEF_SHADOW_COLOR,
+  STUDIO_OIL_IMPASTO_RELIEF_SHADOW_TONES,
+  STUDIO_OIL_IMPASTO_RELIEF_TONE_LEVELS,
 } from "./studio-oil-ribbon-impasto-relief";
 import { StudioDrawNode } from "./StudioDrawNode";
 
@@ -131,22 +134,32 @@ describe("StudioDrawNode — impastoRelief Canvas 릴리프 오버레이", () =>
     // 유화 바디는 그대로 한 번 채운다.
     expect(context.fills.length).toBeGreaterThan(0);
     // 강모는 안료색, 그늘은 중성 회색이어서 서로 독립적으로 확인할 수 있다.
+    const highlightPalette = new Set<string>([
+      STUDIO_OIL_IMPASTO_RELIEF_HIGHLIGHT_COLOR,
+      ...STUDIO_OIL_IMPASTO_RELIEF_HIGHLIGHT_TONES,
+    ]);
+    const shadowPalette = new Set<string>([
+      STUDIO_OIL_IMPASTO_RELIEF_SHADOW_COLOR,
+      ...STUDIO_OIL_IMPASTO_RELIEF_SHADOW_TONES,
+    ]);
     const bandStrokes = context.strokes.filter(
       ({ composite, style }) => composite === "multiply" && style === "#8b3f31",
     );
     const glints = context.strokes.filter(
-      ({ composite, style }) =>
-        composite === "screen" && style === STUDIO_OIL_IMPASTO_RELIEF_HIGHLIGHT_COLOR,
+      ({ composite, style }) => composite === "screen" && highlightPalette.has(style),
     );
     const coreShadows = context.strokes.filter(
       ({ cap, composite, style }) =>
-        cap === "round" && composite === "multiply" && style === STUDIO_OIL_IMPASTO_RELIEF_SHADOW_COLOR,
+        cap === "round" && composite === "multiply" && shadowPalette.has(style),
     );
     expect(bandStrokes.length).toBeGreaterThan(0);
-    expect(glints.length).toBeGreaterThan(0);
-    expect(coreShadows.length).toBeGreaterThan(0);
-    // (kind × 톤 버킷) 양자화: 글린트는 최대 3 패스.
-    expect(glints.length).toBeLessThanOrEqual(3);
+    expect(glints.length).toBeGreaterThan(3);
+    expect(coreShadows.length).toBeGreaterThan(3);
+    // (kind × 8단계 톤 버킷) 부드러운 다단계 릴리프: 글린트는 최대 8 패스, 평면 흑백(#ffffff/#404040) 금지.
+    expect(glints.length).toBeLessThanOrEqual(STUDIO_OIL_IMPASTO_RELIEF_TONE_LEVELS);
+    expect(coreShadows.length).toBeLessThanOrEqual(STUDIO_OIL_IMPASTO_RELIEF_TONE_LEVELS);
+    expect(glints.every(({ style }) => style !== "#ffffff")).toBe(true);
+    expect(coreShadows.every(({ style }) => style !== "#404040")).toBe(true);
     for (const glint of glints) {
       expect(glint.cap).toBe("round");
       expect(glint.alpha).toBeGreaterThan(0);
@@ -173,7 +186,9 @@ describe("StudioDrawNode — impastoRelief Canvas 릴리프 오버레이", () =>
       expect(context.strokes.every(({ composite }) => composite === "multiply")).toBe(true);
       expect(context.strokes.some(({ composite }) => composite === "screen")).toBe(false);
       expect(context.strokes.some(
-        ({ style }) => style === STUDIO_OIL_IMPASTO_RELIEF_HIGHLIGHT_COLOR,
+        ({ style }) =>
+          style === STUDIO_OIL_IMPASTO_RELIEF_HIGHLIGHT_COLOR
+          || (STUDIO_OIL_IMPASTO_RELIEF_HIGHLIGHT_TONES as readonly string[]).includes(style),
       )).toBe(false);
     },
   );

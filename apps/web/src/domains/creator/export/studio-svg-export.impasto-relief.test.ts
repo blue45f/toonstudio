@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
 
 import { STUDIO_OIL_IMPASTO_RELIEF_OVERLAY_VERSION } from "../brush/studio-oil-ribbon-carrier";
+import {
+  STUDIO_OIL_IMPASTO_RELIEF_HIGHLIGHT_TONES,
+  STUDIO_OIL_IMPASTO_RELIEF_SHADOW_TONES,
+  STUDIO_OIL_IMPASTO_RELIEF_TONE_LEVELS,
+} from "../brush/studio-oil-ribbon-impasto-relief";
 
 import {
   exportPageToSvg,
@@ -45,20 +50,32 @@ describe("SVG export — impastoRelief GGX 릴리프 오버레이 직렬화", ()
     const shadows = [...svg.matchAll(
       /<path data-paint-impasto-relief="shadow"[^>]*\/>/gu,
     )].map(([match]) => match);
-    expect(highlights.length).toBeGreaterThan(0);
-    expect(shadows.length).toBeGreaterThan(0);
-    // (kind × 톤 버킷) 양자화 — 레인당 페인트 1회, 최대 3 + 3.
-    expect(highlights.length + shadows.length).toBeLessThanOrEqual(6);
+    expect(highlights.length).toBeGreaterThan(3);
+    expect(shadows.length).toBeGreaterThan(3);
+    // (kind × 8단계 톤 버킷) 양자화 — 레인당 페인트 1회, 최대 8 + 8.
+    expect(highlights.length + shadows.length).toBeLessThanOrEqual(STUDIO_OIL_IMPASTO_RELIEF_TONE_LEVELS * 2);
+    const highlightStrokes = new Set<string>();
     for (const path of highlights) {
-      expect(path).toContain('stroke="#ffffff"');
+      const m = /stroke="(#[0-9a-f]{6})"/u.exec(path);
+      expect(m).not.toBeNull();
+      expect(STUDIO_OIL_IMPASTO_RELIEF_HIGHLIGHT_TONES).toContain(m![1]);
+      expect(m![1]).not.toBe("#ffffff");
+      highlightStrokes.add(m![1]!);
       expect(path).toContain("mix-blend-mode:screen");
       expect(path).toContain('fill="none"');
     }
+    const shadowStrokes = new Set<string>();
     for (const path of shadows) {
-      expect(path).toContain('stroke="#404040"');
+      const m = /stroke="(#[0-9a-f]{6})"/u.exec(path);
+      expect(m).not.toBeNull();
+      expect(STUDIO_OIL_IMPASTO_RELIEF_SHADOW_TONES).toContain(m![1]);
+      expect(m![1]).not.toBe("#404040");
+      shadowStrokes.add(m![1]!);
       expect(path).toContain("mix-blend-mode:multiply");
       expect(path).toContain('fill="none"');
     }
+    expect(highlightStrokes.size).toBeGreaterThan(3);
+    expect(shadowStrokes.size).toBeGreaterThan(3);
     // 결정성: 같은 문서는 같은 바이트로 직렬화된다.
     expect(exportPageToSvg(page([oilStroke("brush--impasto-relief")])).svg).toBe(svg);
   });

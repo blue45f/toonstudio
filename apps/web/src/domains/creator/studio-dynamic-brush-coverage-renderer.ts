@@ -56,6 +56,7 @@ import {
 import {
   acquireStudioBrushTextureStampSurface,
   clearStudioBrushTextureStampCache,
+  parseStudioBrushTextureStampColor,
   studioBrushTextureAlphaMapIsValid,
   type StudioBrushTextureStampSurfaceFactory,
 } from "./brush/studio-brush-textured-stamp";
@@ -2298,6 +2299,7 @@ function resolveTilePostProcess(options: TilePostProcessOptions, surfacePixels: 
 function applyTilePostProcesses(
   surfaceContext: StudioCoverageSurfaceContext, surfacePixels: number,
   worldOriginX: number, worldOriginY: number, worldScale: number, postProcess: ResolvedTilePostProcess | null,
+  leadMark?: StudioDynamicBrushCoverageMark,
 ): void {
   if (!postProcess) return;
   if (typeof surfaceContext.getImageData !== "function" || typeof surfaceContext.putImageData !== "function") return;
@@ -2313,15 +2315,16 @@ function applyTilePostProcesses(
   if (rt) {
     try {
       const adapter = { getImageData: () => img, putImageData: (next: ImageData) => { if (next !== img) img.data.set(next.data); dirty = true; } };
-      rt.applyPhysicalMediaTileToContext2d(adapter, { width: surfacePixels, height: surfacePixels, brushId, worldOriginX, worldOriginY });
+      const parsed = leadMark ? parseStudioBrushTextureStampColor(leadMark.color) : null;
+      rt.applyPhysicalMediaTileToContext2d(adapter, {
+        width: surfacePixels, height: surfacePixels, brushId, worldOriginX, worldOriginY,
+        ...(parsed ? { pigmentRgb: [parsed[0], parsed[1], parsed[2]] as const } : leadMark ? { brushColor: leadMark.color } : {}),
+        ...(leadMark ? { brushRadiusPx: Math.max(leadMark.radiusX, leadMark.radiusY) * worldScale } : {}),
+      });
     } catch { /* 물리 매체 후처리 실패 시 이전 단계 결과 유지 */ }
   }
-  if (vividStrength > 0) {
-    try { if (applyVividWatercolorEdgeToImageData(img, vividStrength) > 0) dirty = true; } catch { /* 수채 경계 실패 시 이전 단계 결과 유지 */ }
-  }
-  if (dirty) {
-    try { surfaceContext.putImageData(img, 0, 0); } catch { /* 원본 스트로크 보존 */ }
-  }
+  if (vividStrength > 0) { try { if (applyVividWatercolorEdgeToImageData(img, vividStrength) > 0) dirty = true; } catch { /* 수채 경계 실패 시 이전 단계 결과 유지 */ } }
+  if (dirty) { try { surfaceContext.putImageData(img, 0, 0); } catch { /* 원본 스트로크 보존 */ } }
 }
 
 function renderTileMarksToSurfaceContext(
@@ -2335,12 +2338,9 @@ function renderTileMarksToSurfaceContext(
   const tx = bleedPixels - bin.tileX * tilePixels, ty = bleedPixels - bin.tileY * tilePixels;
   surfaceContext.setTransform(plan.scale, 0, 0, plan.scale, tx, ty);
   const canDirectTransform = typeof (surfaceContext as { getTransform?: unknown }).getTransform === "function";
-  let tileBase: Float64Array | null = null;
-  let prevSmooth: boolean | undefined, prevQuality: ImageSmoothingQuality | undefined;
-  let dirtyTransform = false;
+  let tileBase: Float64Array | null = null, prevSmooth: boolean | undefined, prevQuality: ImageSmoothingQuality | undefined, dirtyTransform = false;
+  const markIndexes = bin.markIndexes, idxCount = markIndexes.length;
   try {
-    const markIndexes = bin.markIndexes;
-    const idxCount = markIndexes.length;
     if (canDirectTransform) {
       TILE_BASE_TRANSFORM_SCRATCH[0] = plan.scale; TILE_BASE_TRANSFORM_SCRATCH[1] = 0;
       TILE_BASE_TRANSFORM_SCRATCH[2] = 0; TILE_BASE_TRANSFORM_SCRATCH[3] = plan.scale;
@@ -2362,7 +2362,7 @@ function renderTileMarksToSurfaceContext(
     if (prevSmooth !== undefined) surfaceContext.imageSmoothingEnabled = prevSmooth;
     if (prevQuality !== undefined) surfaceContext.imageSmoothingQuality = prevQuality;
   }
-  applyTilePostProcesses(surfaceContext, surfacePixels, (bin.tileX * tilePixels - bleedPixels) / plan.scale, (bin.tileY * tilePixels - bleedPixels) / plan.scale, plan.scale, postProcess);
+  applyTilePostProcesses(surfaceContext, surfacePixels, (bin.tileX * tilePixels - bleedPixels) / plan.scale, (bin.tileY * tilePixels - bleedPixels) / plan.scale, plan.scale, postProcess, idxCount > 0 ? marks[markIndexes[0]!] : undefined);
 }
 
 function prepareTileSurfaces(

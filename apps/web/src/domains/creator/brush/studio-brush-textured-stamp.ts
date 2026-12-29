@@ -78,6 +78,9 @@ interface StudioBrushTextureTintScratchEntry {
   readonly bytes: number;
   /** Pixels a deferred map is written into; kept so a stroke never allocates them per dab. */
   pixels?: ImageData;
+  /** Last deferred revision/color uploaded to `surface` so identical consecutive dabs skip `putImageData`. */
+  lastDeferredRevision?: string | number;
+  lastDeferredColor?: string;
   lastUsed: number;
 }
 
@@ -417,6 +420,8 @@ function tintTextureSurface(
     target.context.fillStyle = color;
     target.context.fillRect!(0, 0, target.size, target.size);
     target.context.globalCompositeOperation = "source-over";
+    target.lastDeferredRevision = undefined;
+    target.lastDeferredColor = undefined;
     target.lastUsed = ++textureStampCacheClock;
     textureStampTintPasses += 1;
     return true;
@@ -552,10 +557,25 @@ function paintDeferredStamp(
 ): StudioBrushTextureStampSurface | null {
   const scratch = acquireTextureTintScratch(map.size, factory);
   if (!scratch) return null;
+  const revision = map.revision;
+  if (
+    revision !== undefined
+    && scratch.lastDeferredRevision === revision
+    && scratch.lastDeferredColor === color
+  ) {
+    textureStampTintHits += 1;
+    return scratch.surface;
+  }
   try {
     scratch.pixels ??= scratch.context.createImageData(map.size, map.size);
-    if (!writeStampRgba(map, color, scratch.pixels.data)) return null;
+    if (!writeStampRgba(map, color, scratch.pixels.data)) {
+      scratch.lastDeferredRevision = undefined;
+      scratch.lastDeferredColor = undefined;
+      return null;
+    }
     scratch.context.putImageData(scratch.pixels, 0, 0);
+    scratch.lastDeferredRevision = revision;
+    scratch.lastDeferredColor = color;
     return scratch.surface;
   } catch {
     releaseTextureTintScratchEntry(scratch);
