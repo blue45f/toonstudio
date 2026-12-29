@@ -53,6 +53,7 @@ function baseProps(): ComponentProps<typeof StudioBg3dAssetLibraryPanelWithPrese
     onCancelImport: vi.fn(),
     onAdd: vi.fn(),
     onDelete: vi.fn(),
+    onPlaceCatalogProp: vi.fn(async () => true),
     localBlendScopeKey: "page-a/bg-a",
   };
 }
