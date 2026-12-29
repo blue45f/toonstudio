@@ -9,8 +9,8 @@ function visibleIds(document: StudioBg3dSceneDocument) {
 }
 
 /** 고유화된 면은 자기 연결을, 나머지 면은 원본 또는 인스턴스의 공유 재질을 쓴다. */
-function unusedImages(document: StudioBg3dSceneDocument, visible: ReadonlySet<string>, assets?: StudioBg3dSceneGlbSource["assets"]) {
-  const unused = new Set(document.materialEditing?.definitions.filter(def => def.image).map(def => def.id));
+export function unusedSceneGlbMaterialIds(document: StudioBg3dSceneDocument, visible: ReadonlySet<string>, assets?: StudioBg3dSceneGlbSource["assets"]) {
+  const unused = new Set(document.materialEditing?.definitions.map(def => def.id));
   // 재반입한 표시 파일에는 실제 그림이 이미 구워져 있다. 이전 편집용 이미지 사본을 다시 싣지 않는다.
   if (!assets || !unused.size) return unused;
   const roots = new Map([...assets.values()].map(asset => [asset.attachment.hash, asset.root]));
@@ -49,11 +49,12 @@ export function sceneGlbDisplayDocument(document: StudioBg3dSceneDocument, asset
   if (pinned) {
     const shown = new Set([...visibleIds(pinned)].filter(id => visible.has(id)));
     if (shown.size < pinned.nodes.length) {
+      const unused = unusedSceneGlbMaterialIds(pinned, shown, assets);
       includeCut = !pinned.nodes.some(node => !shown.has(node.id) && withoutPaint(node) !== node)
-        && !unusedImages(pinned, shown, assets).size;
+        && !pinned.materialEditing?.definitions.some(def => def.image && unused.has(def.id));
     }
   }
-  const unused = unusedImages(document, visible, assets);
+  const unused = unusedSceneGlbMaterialIds(document, visible, assets);
   return {
     ...rest,
     nodes: document.nodes.map(node => visible.has(node.id) ? node : withoutPaint(node)),

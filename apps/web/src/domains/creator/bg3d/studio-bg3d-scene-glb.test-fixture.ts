@@ -120,7 +120,7 @@ async function loadFixtureVariant(record: Bg3dVerifiedStoredRecord, verification
     genericHints: inspectStudioGeneric3dRuntimeHints(loaded.root, joints) };
 }
 
-function primitiveModelBytes(primitive: BgPrimitive) {
+export function primitiveModelBytes(primitive: BgPrimitive) {
   const converted = convertStudioBg3dPrimitiveToEditableMesh(primitive); if (!converted.ok) throw Error(converted.detail);
   const exported = exportStudioHybridDccMeshGlb({ assetId: primitive.id, sourceRevision: 1, sourceHash: hashStudioEditableMesh(converted.value.mesh), mesh: converted.value.mesh });
   if (!exported.ok) throw Error("실제 모델 exporter 필요");

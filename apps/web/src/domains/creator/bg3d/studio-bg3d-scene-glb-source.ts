@@ -9,6 +9,7 @@ import { normalizeStudioBg3dGlbAttachment, parseStudioBg3dSceneDocument, seriali
 import type { StudioBg3dModelAttachment, StudioBg3dSceneDocument, StudioBg3dSceneNode } from "./studio-bg3d-scene-document-types";
 import type { StudioBg3dPrimitiveEditRuntime } from "./studio-bg3d-primitive-edit-source";
 import { deriveStudioBg3dSessionGlbValidationPolicy } from "./studio-bg3d-session-glb-policy";
+import { unusedSceneGlbMaterialIds } from "./studio-bg3d-scene-glb-display-document";
 import { isStudioBg3dSceneGlbExportAvailable } from "./studio-bg3d-scene-glb-availability";
 
 import { canonicalStudioCommandJson } from "../hardware/command-journal";
@@ -184,11 +185,15 @@ export function captureStudioBg3dSceneGlbSource(host: StudioBg3dSceneGlbExportHo
     const time = host.modelAnimationTimeReadersRef?.current.get(node.id)?.();
     if (time !== undefined && Number.isFinite(time) && time >= 0) animationTimeSecondsByNodeId.set(node.id, time);
   }
+  // 숨긴 모델에서 빌려 온 재질도 표시된 면에 연결돼 있으면 출처와 내보내기 권한을 확인한다.
+  const unused = unusedSceneGlbMaterialIds(document, visible, assets);
+  const knownHashes = new Set([...assets.values()].map(asset => asset.attachment.hash));
   for (const definition of document.materialEditing?.definitions ?? []) {
-    if ([...assets.values()].some((asset) => asset.attachment.hash === definition.source.attachmentHash)) continue;
+    if (unused.has(definition.id) || knownHashes.has(definition.source.attachmentHash)) continue;
     const attachment = document.attachments.find(({ hash }) => hash === definition.source.attachmentHash);
     const asset = sourceAsset(host, attachment, materialBackend, attachment?.name ?? definition.id);
     assets.set(asset.attachment.id, asset);
+    knownHashes.add(asset.attachment.hash);
   }
   if (isMaterialBackendCurrent?.() === false || host.modelRenderer !== rendererRefSnapshot
     || resolveStudioBg3dMaterialBackend({ renderer: host.modelRenderer, materialBackend: host.materialBackend }) !== materialBackend) unavailable();
