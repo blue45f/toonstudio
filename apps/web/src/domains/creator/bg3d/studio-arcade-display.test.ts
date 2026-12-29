@@ -19,8 +19,8 @@ import { createStudioBg3dGltfLoader } from "./studio-bg3d-gltf-loader";
 const bytes = readFileSync(new URL("../../../../public/assets/3d/arcade_game_cabinet.glb", import.meta.url));
 const screen = "Arcade_CRTGlass", title = "Arcade_LitMarquee";
 
-async function cabinet(materialBackend: "webgl" | "webgpu") {
-  const loader = await createStudioBg3dGltfLoader({ materialBackend });
+async function cabinet(materialBackend: "webgl" | "webgpu", source?: { catalogAssetUrl: string; verifiedSha256?: string }) {
+  const loader = await createStudioBg3dGltfLoader({ materialBackend, ...source });
   return (await loader.parseAsync(Uint8Array.from(bytes).buffer, "")).scene;
 }
 
@@ -69,6 +69,21 @@ it.each(["webgl", "webgpu"] as const)("%s의 기울어진 화면과 간판을 �
   expect(pixel(root, title, 37, 18)).toBe(0xffee9b); // ㄹ 아래쪽 왼편
   expect(pixel(root, title, 55, 18)).toBe(0x281353);
   restore?.();
+});
+
+it("목록에서 연 게임기의 판만 밝히고 같은 경로의 편집 원본은 건드리지 않는다", async () => {
+  const { assetUrl: catalogAssetUrl, sha256 } = STUDIO_ARCADE_CABINET;
+  const preview = await cabinet("webgl", { catalogAssetUrl });
+  const editing = await cabinet("webgl", { catalogAssetUrl, verifiedSha256: "sha256:" + sha256 });
+  const other = await cabinet("webgl", { catalogAssetUrl: "https://example.invalid" + catalogAssetUrl });
+  const image = part(preview, screen).material.map;
+  expect(image).toBeInstanceOf(DataTexture);
+  expect(part(preview, title).material.map).toBe(image);
+  expect(pixel(preview, screen, 46, 21)).toBe(0xfff7c9);
+  for (const original of [editing, other]) {
+    expect(part(original, screen).material.map).toBeNull();
+    expect(part(original, title).material.map).toBeNull();
+  }
 });
 
 it("원본과 다른 복제본을 보존하고 표시용 자원만 한 번 해제한 뒤 다시 붙인다", async () => {
