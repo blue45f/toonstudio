@@ -313,7 +313,7 @@ struct DualCompositeParams {
     safe_tile: usize,
     w: usize,
     h: usize,
-    inv_scale: f32,
+    scale: f64,
     eff_strength: f32,
 }
 
@@ -328,7 +328,7 @@ fn composite_dual_rows(
 ) {
     let tile_i = p.safe_tile as isize;
     for y in 0..p.h {
-        let ty = ((y as f32) * p.inv_scale).floor() as isize;
+        let ty = ((y as f64) / p.scale).floor() as isize;
         let tile_row = &texture_tile[(ty.rem_euclid(tile_i) as usize) * p.safe_tile..];
         let row_off = y * p.w;
         let base_row = &base_mask[row_off..row_off + p.w];
@@ -378,7 +378,7 @@ pub fn composite_dual_brush_f32(
     } else {
         1.0
     };
-    let inv_scale = 1.0_f32 / raw_scale.clamp(0.25, 4.0);
+    let eff_scale = f64::from(raw_scale).clamp(0.25, 4.0);
     let eff_strength = clamp01_f32(strength);
     let w = width as usize;
     let h = height as usize;
@@ -387,14 +387,14 @@ pub fn composite_dual_brush_f32(
         safe_tile,
         w,
         h,
-        inv_scale,
+        scale: eff_scale,
         eff_strength,
     };
 
     with_kernel_scratch_result(|pool| {
         let wrapped_x = pool.slice_u32_a(w, false);
         for (x, slot) in wrapped_x.iter_mut().enumerate() {
-            let tx = ((x as f32) * inv_scale).floor() as isize;
+            let tx = ((x as f64) / eff_scale).floor() as isize;
             *slot = tx.rem_euclid(tile_i) as u32;
         }
         match blend_mode {
@@ -652,4 +652,26 @@ pub fn simulate_capillary_soak_rgba(
     });
 
     Ok(metrics)
+}
+
+#[cfg(test)]
+mod dual_texture_index_regression {
+    use super::*;
+
+    #[test]
+    fn fractional_scale_preserves_original_texel_boundary_on_both_axes() {
+        let dim = 8usize;
+        let tile: Vec<f32> = (0..dim * dim).map(|i| ((i / dim + i % dim) % 2) as f32).collect();
+        let base = [1.0; 64];
+        let mut out = [0.0; 64];
+        let scale = 1.2_f32;
+        composite_dual_brush_f32(&base, &tile, 8, 8, 8, 0, 1.0, scale, &mut out).unwrap();
+        for y in 0..dim {
+            for x in 0..dim {
+                let tx = ((x as f64) / f64::from(scale)).floor() as usize % dim;
+                let ty = ((y as f64) / f64::from(scale)).floor() as usize % dim;
+                assert_eq!(out[y * dim + x], tile[ty * dim + tx]);
+            }
+        }
+    }
 }

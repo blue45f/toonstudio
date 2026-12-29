@@ -351,7 +351,8 @@ pub fn apply_impasto_sobel_relief_rgba(
             let gy0 = bot_h[0] + 2.0 * bot_h[0] + bot_h[1] - (top_h[0] + 2.0 * top_h[0] + top_h[1]);
             shade_sobel_scalar(gx0, gy0, raw_row[0], &params, &src_px[0], &mut out_px[0], &mut acc);
         } else {
-            shade_sobel_scalar(0.0, 0.0, raw_row[0], &params, &src_px[0], &mut out_px[0], &mut acc);
+            let gy = 4.0 * (bot_h[0] - top_h[0]);
+            shade_sobel_scalar(0.0, gy, raw_row[0], &params, &src_px[0], &mut out_px[0], &mut acc);
             continue;
         }
 
@@ -779,4 +780,24 @@ pub fn apply_cross_media_rgba(
             },
         ])
     })
+}
+
+#[cfg(test)]
+mod single_column_sobel_regression {
+    use super::*;
+
+    #[test]
+    fn vertical_height_gradient_matches_a_constant_width_two_column_image() {
+        let height = [0.0, 0.5, 1.0];
+        let expanded = [0.0, 0.0, 0.5, 0.5, 1.0, 1.0];
+        let src = [128, 128, 128, 255].repeat(3);
+        let src_wide = [128, 128, 128, 255].repeat(6);
+        let mut out = [0; 12];
+        let mut wide = [0; 24];
+        let params = [90.0, 45.0, 1.0, 0.5, 1.0];
+        apply_impasto_sobel_relief_rgba(&src, &height, &height, 1, 3, &params, &mut out).unwrap();
+        apply_impasto_sobel_relief_rgba(&src_wide, &expanded, &expanded, 2, 3, &params, &mut wide).unwrap();
+        for y in 0..3 { assert_eq!(&out[y * 4..y * 4 + 4], &wide[y * 8..y * 8 + 4]); }
+        assert_ne!(out[0], 128);
+    }
 }
