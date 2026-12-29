@@ -10,7 +10,7 @@ import {
   type EpisodeSequenceDraft, type StoryContinuationSource, type StoryDirection,
 } from "./story-continuation";
 import {
-  draftEpisodeSequence, editSequenceEntry, extendEpisodeSequence, replaceSequenceEvent, reviewedEpisodes, sequenceEntryIssue, sequenceEvents, sequencePanelPreview,
+  draftEpisodeSequence, editSequenceEntry, extendEpisodeSequence, formatSequencePanels, replaceSequenceEvent, reviewedEpisodes, sequenceEntryIssue, sequenceEvents, sequencePanelPreview,
   type SequenceEntry,
 } from "./story-episode-sequence";
 import { MAX_STORY_PANELS } from "./story-panel-count";
@@ -184,6 +184,20 @@ export function StudioEpisodeSequence({ source, sourceId, projectId, available, 
       return issue;
     };
   }, [ko]);
+  // 컷 계획까지 펼쳤을 때만 준비한다. 한 화를 고치면 그 화만 다시 나눈다.
+  const panelPlanFor = useMemo(() => {
+    const cache = new WeakMap<SequenceEntry, string>();
+    return (row: SequenceEntry) => {
+      if (issueFor(row)) return null;
+      const cached = cache.get(row);
+      if (cached) return cached;
+      const plan = sequencePanelPreview(row, ko);
+      if (!plan) return null;
+      const text = formatSequencePanels(plan, ko);
+      cache.set(row, text);
+      return text;
+    };
+  }, [issueFor, ko]);
   const issues = rows.map(issueFor);
   const invalid = issues.findIndex(Boolean);
   const total = rows.reduce((sum, row) => sum + Number(row.count), 0);
@@ -416,7 +430,9 @@ export function StudioEpisodeSequence({ source, sourceId, projectId, available, 
           `The source changed. Copy all drafts, including the ${hidden} set aside.`)}
       </p>}
       <StudioDraftCollection drafts={(stale ? review.rows : rows).map(row => ({
-        label: t(`${row.number}화 · ${row.count}컷`, `Episode ${row.number} · ${row.count} panels`), draft: row.draft,
+        label: row.count ? t(`${row.number}화 · ${row.count}컷`, `Episode ${row.number} · ${row.count} panels`)
+          : t(`${row.number}화`, `Episode ${row.number}`),
+        draft: row.draft, panelPlan: () => panelPlanFor(row),
       }))} />
       {invalid >= 0 && <div role="alert" className="text-fg">
         {t(`${rows[invalid]?.number}화 · ${issues[invalid]}`, `Episode ${rows[invalid]?.number} · ${issues[invalid]}`)}

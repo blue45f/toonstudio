@@ -45,7 +45,8 @@ export function StudioStoryPanelCount({ inputRef, beats, count, onChange, previe
             {inserted ? <strong className="me-2 text-xs">{bt("반응 컷 추가", "New reaction")}</strong> :
               merged && <strong className="me-2 text-xs">{bt(`${merged}컷 합침`, `Merged ${merged}`)}</strong>}
             <span className="whitespace-pre-line">{beat.summary}</span>
-            {beat.dialogue && !beat.summary.includes(beat.dialogue) && <p className="whitespace-pre-line text-fg-2">{beat.dialogue}</p>}
+            {beat.dialogue && !beat.dialogue.split("\n").every(line => beat.summary.includes(line)) &&
+              <p className="whitespace-pre-line text-fg-2">{beat.dialogue}</p>}
           </div>
         </li>;
       })}
