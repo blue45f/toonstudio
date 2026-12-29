@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { readFileSync } from "node:fs";
+import { basename } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { MotionEpisodeHeader } from "./MotionEpisodeHeader";
@@ -11,9 +12,9 @@ import type { MotionEpisode } from "./motion-webtoon-model";
 
 const empty: MotionEpisode = { id: "drawing", titleKo: "편지", titleEn: "Letter", cuts: [], characters: [] };
 
-function sampleFile(name: string) {
-  const data = new Uint8Array(readFileSync("apps/web/public/assets/studio/samples/" + name + ".webp"));
-  const file = new File([data], name + ".webp", { type: "image/webp" });
+function sampleFile(path: string) {
+  const data = new Uint8Array(readFileSync("apps/web/public/brand/ink-tide/" + path));
+  const file = new File([data], basename(path), { type: "image/webp" });
   Object.defineProperty(file, "arrayBuffer", { value: vi.fn(async () => data.buffer) });
   return { file, url: "data:image/webp;base64," + Buffer.from(data).toString("base64") };
 }
@@ -31,10 +32,10 @@ describe("기기에서 컷 그림 불러오기", () => {
   it("한 번에 선택한 그림을 순서대로 한 번만 반영하고 새 주소 확정 전에는 원본을 유지한다", async () => {
     const close = vi.fn();
     vi.stubGlobal("createImageBitmap", vi.fn()
-      .mockResolvedValueOnce({ width: 960, height: 750, close })
-      .mockResolvedValueOnce({ width: 960, height: 840, close }));
-    const first = sampleFile("rain-harbour-colour");
-    const second = sampleFile("rain-letter-colour");
+      .mockResolvedValueOnce({ width: 640, height: 360, close })
+      .mockResolvedValueOnce({ width: 720, height: 1280, close }));
+    const first = sampleFile("scenes/devices-small.webp");
+    const second = sampleFile("cuts/whale-sunset.webp");
     const onChange = vi.fn<(next: MotionEpisode) => void>();
     render(<MotionWebtoonEditor initialEpisode={empty} onChange={onChange} />);
     choose([first.file, second.file]);
@@ -57,8 +58,8 @@ describe("기기에서 컷 그림 불러오기", () => {
   });
 
   it("여러 장 중 하나라도 손상됐으면 기존 컷을 그대로 두고 다시 고를 수 있다", async () => {
-    vi.stubGlobal("createImageBitmap", vi.fn().mockResolvedValue({ width: 960, height: 840, close: vi.fn() }));
-    const valid = sampleFile("rain-letter-colour");
+    vi.stubGlobal("createImageBitmap", vi.fn().mockResolvedValue({ width: 720, height: 1280, close: vi.fn() }));
+    const valid = sampleFile("cuts/whale-sunset.webp");
     const invalid = new File(["bad"], "bad.webp", { type: "image/webp" });
     Object.defineProperty(invalid, "arrayBuffer", { value: async () => new Uint8Array([1, 2, 3]).buffer });
     const onChange = vi.fn<(next: MotionEpisode) => void>();
@@ -77,7 +78,7 @@ describe("기기에서 컷 그림 불러오기", () => {
   });
 
   it("파일 개수, 형식, 개별·누적 용량은 읽기 전에 확인한다", async () => {
-    const file = sampleFile("rain-letter-colour").file;
+    const file = sampleFile("cuts/whale-sunset.webp").file;
     const check = (files: File[]) => readMotionCutImages(empty, files, new AbortController().signal);
     expect(await check(Array<File>(501).fill(file))).toEqual({ ok: false, reason: "count" });
     expect(await check([new File(["svg"], "x.svg", { type: "image/svg+xml" })])).toEqual({ ok: false, reason: "file" });
@@ -91,7 +92,7 @@ describe("기기에서 컷 그림 불러오기", () => {
 
   it("읽기 도중 회차가 바뀌면 늦게 도착한 그림은 추가하지 않는다", async () => {
     const read = Promise.withResolvers<ArrayBuffer>();
-    const { file } = sampleFile("rain-letter-colour");
+    const { file } = sampleFile("cuts/whale-sunset.webp");
     const data = await file.arrayBuffer();
     vi.mocked(file.arrayBuffer).mockClear().mockReturnValueOnce(read.promise);
     const props = { onImages: vi.fn(), onAddBlank: vi.fn(), onDirect: vi.fn(), onSamples: vi.fn(), onBook: vi.fn() };
