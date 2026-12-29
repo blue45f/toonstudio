@@ -35,8 +35,10 @@ export interface StudioDrawingPointerCaptureTarget extends StudioPointerCaptureT
 }
 
 export interface StudioDrawingPointerLayerLike {
-  listening(): boolean;
-  listening(value: boolean): unknown;
+  listening?: {
+    (): boolean;
+    (value: boolean): unknown;
+  };
   getHitCanvas?: () => { readonly width: number; readonly height: number } | null | undefined;
   batchDraw?: () => unknown;
 }
@@ -58,7 +60,7 @@ function suspendStageLayerHitTesting(
     for (let i = previous.length - 1; i >= 0; i -= 1) {
       const entry = previous[i]!;
       try {
-        entry.layer.listening(entry.listening);
+        entry.layer.listening?.(entry.listening);
         const hitCanvas = entry.layer.getHitCanvas?.();
         if (hitCanvas && (hitCanvas.width === 0 || hitCanvas.height === 0)) {
           entry.layer.batchDraw?.();
