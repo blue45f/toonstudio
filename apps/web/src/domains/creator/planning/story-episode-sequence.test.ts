@@ -524,6 +524,39 @@ describe("한 화의 다른 전개", () => {
     expect(restored?.draft.body).toBe(editSequenceEntry(rows, 0, { body: line })[1]?.draft.body);
   });
 
+  it("원래 대사를 다른 장면에 한 번 더 썼다면 취소 뒤 두 대사 모두 직접 쓴 문장으로 보호한다", () => {
+    const [row] = draftEpisodeSequence({ ...input, count: 1, events: event, defaultPanels: 14, finale });
+    if (!row?.reply) throw new Error("원래 대사가 필요해요.");
+    const chosen = previewEpisodeReply(row, "reversal", true, "");
+    if (!chosen?.reply) throw new Error("채택할 대사가 필요해요.");
+    const ending = row.reply.text + "\n" + finale;
+    const [edited] = editSequenceEntry([chosen], 0, { body: chosen.draft.body.replace(finale, ending) });
+    if (!edited) throw new Error("수정한 대본이 필요해요.");
+    const restored = previewEpisodeReply(edited, "restore", true, "");
+    if (!restored) throw new Error("반복한 대사를 보존하고 전개를 취소할 수 있어야 해요.");
+    expect(restored.draft.body).toBe(row.draft.body.replace(finale, ending));
+    expect(restored.reply).toBeUndefined();
+    expect(restored.count).toBe("14");
+    const next = previewEpisodeReply(restored, "relationship", true, "도윤");
+    if (!next?.reply) throw new Error("새 제안이 필요해요.");
+    expect(next.reply.original).toBe("");
+    expect(next.draft.body.split(row.reply.text)).toHaveLength(3);
+    expect(previewEpisodeReply(next, "restore", true, "")?.draft.body).toBe(restored.draft.body);
+  });
+
+  it("채택한 제안 자체를 두 번 썼다면 어느 쪽도 임의로 취소하지 않는다", () => {
+    const [row] = draftEpisodeSequence({ ...input, count: 1, events: event, finale });
+    if (!row) throw new Error("초안이 필요해요.");
+    const chosen = previewEpisodeReply(row, "reversal", true, "");
+    if (!chosen?.reply) throw new Error("채택할 대사가 필요해요.");
+    const body = chosen.draft.body.replace(finale, chosen.reply.text + "\n" + finale);
+    const [edited] = editSequenceEntry([chosen], 0, { body });
+    if (!edited) throw new Error("수정한 대본이 필요해요.");
+    expect(edited.reply).toBeUndefined();
+    expect(previewEpisodeReply(edited, "restore", true, "")).toBeNull();
+    expect(edited.draft.body).toBe(body);
+  });
+
   it("작가가 제안한 대사를 새 결말 장면으로 옮기면 이후 비교나 취소로 지우지 않는다", () => {
     const [row] = draftEpisodeSequence({ ...input, events: event, defaultPanels: 2 });
     if (!row) throw new Error("두 장면 초안이 필요해요.");
