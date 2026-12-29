@@ -319,7 +319,7 @@ export function evaluateStudioCspBenchmarkScorecard(
   ];
 
   const featureMetrics: readonly CspBenchmarkMetricItem[] = [
-    metric("v6-material-graph-slots", "V6 브러시 머티리얼 그래프 슬롯(11슬롯 통합)", "슬롯", 5, 11, false, 2.2),
+    metric("v6-material-graph-slots", "브러시 머티리얼 그래프 슬롯(11슬롯 통합)", "슬롯", 5, 11, false, 2.2),
     metric("multi-engine-lanes", "내재화 브러시 엔진 레인 & 결정론적 리플레이", "레인", 2, 6, false, 2.4),
     metric("multi-device-responsive-ux", "데스크톱·태블릿·모바일 다기종 적응형 UI/UX", "프로파일", 1.2, 3.0, false, 2.5),
     metric("stylus-tilt-dual-brush-engine", "6-DoF 스타일러스(틸트·배럴 롤)·이중 브러시 5모드 엔진", "배율", 1.0, 2.65, false, 2.65),
