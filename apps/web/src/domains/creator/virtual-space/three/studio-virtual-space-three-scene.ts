@@ -44,7 +44,7 @@ export const STUDIO_THREE_PROPS: readonly StudioThreePropSpec[] = Object.freeze(
   { id: "lobby-sofa-east", url: "/assets/3d/refined-v8/sofa.glb", x: 658, y: 448, heightMeters: 1.12, rotationY: -Math.PI * 0.5 },
   { id: "lobby-phone-table", url: "/assets/3d/round_table.glb", x: 626, y: 572, heightMeters: 0.78, rotationY: 0 },
   { id: "lobby-phone-mic", url: "/assets/3d/atelier_microphone.glb", x: 626, y: 572, heightMeters: 0.34, elevationMeters: 0.78, rotationY: -0.3 },
-  { id: "lobby-plant-east", url: "/assets/3d/potted_monstera.glb", x: 716, y: 240, heightMeters: 1.48, rotationY: -0.3 },
+  { id: "lobby-plant-east", url: "/assets/3d/bonsai_tree.glb", x: 716, y: 240, heightMeters: 1.48, rotationY: -0.3 },
 
   // STUDIO (personal-atelier — classroom_art_studio 디오라마 + 드로잉·모니터·라이브 세트)
   { id: "studio-drawing-desk", url: "/assets/3d/refined-v8/desk.glb", x: 1000, y: 556, heightMeters: 1.15, rotationY: 0 },
@@ -117,7 +117,8 @@ export const STUDIO_THREE_PROPS: readonly StudioThreePropSpec[] = Object.freeze(
   { id: "terrace-bench-e", url: "/assets/3d/neom_bench_prop.glb", x: 1734, y: 1496, heightMeters: 0.95, rotationY: -0.32 },
   { id: "terrace-lounge-table", url: "/assets/3d/round_table.glb", x: 1344, y: 1564, heightMeters: 0.78, rotationY: 0 },
   { id: "terrace-lounge-tea", url: "/assets/3d/tea_set.glb", x: 1344, y: 1564, heightMeters: 0.26, elevationMeters: 0.78, rotationY: 0.2 },
-  { id: "terrace-monstera", url: "/assets/3d/potted_monstera.glb", x: 1596, y: 1564, heightMeters: 1.38, rotationY: -0.2 },
+  // 테라스 배치 ID는 유지하고, 잎이 줄기에서 떨어진 화분 대신 광장과 같은 분재를 쓴다.
+  { id: "terrace-monstera", url: "/assets/3d/bonsai_tree.glb", x: 1596, y: 1564, heightMeters: 1.38, rotationY: -0.2 },
   { id: "terrace-sofa-e", url: "/assets/3d/refined-v8/sofa.glb", x: 1684, y: 1612, heightMeters: 1.08, rotationY: -Math.PI * 0.45 },
 
   // GALLERY (review-gallery — fashion_boutique ATELIER 07 디오라마 + 원고 전시 데스크·큐레이션 라운지)
