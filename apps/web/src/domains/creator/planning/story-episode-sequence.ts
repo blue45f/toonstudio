@@ -6,7 +6,8 @@ import {
 } from "./story-continuation";
 import { nextScriptQuote } from "./story-beats/story-script-parser";
 import { minimumPanelCount, previewStoryPanelCount } from "./story-panel-count";
-import { connectStoryProp, sharedStoryProp, storyTurns, type SceneTurn } from "./story-sequence-scenes";
+import { connectStoryProp, sceneReaction, sharedStoryProp, storyTurns } from "./story-sequence-scenes";
+import type { SceneTurn } from "./story-subplots";
 import { matchNamedStudioScene, readStudioStorySceneSources } from "./studio-story-scene-source";
 
 export interface EpisodeSequenceInput {
@@ -79,14 +80,7 @@ function writeEpisode(
   const finale = index === count - 1 ? input.finale.trim() : "";
   const [title, action, dialogue, hook] = turn;
   const subject = ko ? resolveJosa`${lead || "주인공"}은(는)` : lead || "The lead";
-  const reactions = ko ? [
-    "잠시 숨을 고르고 고개를 든다.", "눈앞의 광경을 놓치지 않으려 발걸음을 늦춘다.",
-    "무심코 뻗었던 손을 거둔다.", "짧게 숨을 들이쉬고 주위를 살핀다.", "한 걸음 앞으로 나선다.",
-  ] : [
-    "takes a breath and looks up.", "slows down to take it all in.", "pulls back an outstretched hand.",
-    "inhales and glances around.", "steps forward.",
-  ];
-  const reaction = `${subject} ${reactions[position % reactions.length]}`;
+  const reaction = `${subject} ${sceneReaction(opening, position, ko)}`;
   const scene = (n: number, label: string, ...lines: string[]) =>
     [`${ko ? "장면" : "Scene"} ${n} — ${label}`, ...lines.filter(Boolean)].join("\n");
   const key = event || action;
@@ -110,6 +104,38 @@ function writeEpisode(
   };
 }
 
+/** 작가가 적은 사건과 가져온 기획을 먼저 고정한다. 같은 소품을 쓰는 두 사건 사이만 잇는다. */
+function sequenceAnchors(input: EpisodeSequenceInput, events: readonly string[], opening: string) {
+  const reserved = new Set<number>();
+  const links = new Map<number, SceneTurn>();
+  const endings = new Set<string>();
+  let before = opening, start = 0;
+  const addLinks = (end: number, after: string) => {
+    const prop = input.ko && end > start ? sharedStoryProp(before, after) : "";
+    if (!prop) return;
+    for (let i = start, step = 0; i < end; step++) {
+      const turn = connectStoryProp(prop, input.direction, step);
+      if (!turn) break;
+      if (endings.has(turn[3])) continue;
+      links.set(i, turn);
+      endings.add(turn[3]);
+      reserved.add(i);
+      i++;
+    }
+  };
+  for (let i = 0; i < input.count; i++) {
+    const plan = input.planned?.get(input.source.number + i);
+    const event = events[i];
+    if (!plan && !event) continue;
+    if (event) addLinks(i, event);
+    reserved.add(i);
+    before = plan ? closing(plan.body) : event ?? "";
+    start = i + 1;
+  }
+  if (input.finale.trim()) addLinks(input.count, input.finale);
+  return { reserved, links };
+}
+
 /** 한 편을 쓸 때마다 앞 화의 실제 마지막 대목을 읽는다. 선택한 기획은 새로 쓰지 않는다. */
 export function draftEpisodeSequence(input: EpisodeSequenceInput, prior: readonly SequenceEntry[] = []): SequenceEntry[] {
   const { source, count, planned, ko } = input;
@@ -124,20 +150,20 @@ export function draftEpisodeSequence(input: EpisodeSequenceInput, prior: readonl
   const chosenLead = input.lead.trim();
   let lead = chosenLead || speaker || "";
   let place = location || (ko ? "그 자리" : "Same place");
+  const { reserved, links } = sequenceAnchors(input, events, opening);
   const turns = storyTurns({
-    direction: input.direction, ko, guided, opening, count, prior: prior.map(row => row.summary),
+    direction: input.direction, ko, guided, opening, count, reserved,
+    prior: prior.flatMap(row => [row.summary, closing(row.draft.body)]),
     clues: [source.nextOpening ?? "", location ?? "", opening, recentScript(source.body, 700), source.synopsis.slice(-300), source.logline],
   });
   const rows: SequenceEntry[] = [];
-  let previousEvent = opening, gap = 0;
+  if (turns.length !== count) return rows;
   for (let i = 0; i < count; i++) {
     const number = source.number + i;
     const plan = planned?.get(number);
     const event = events[i] ?? "";
     if (plan && (event || (i === count - 1 && input.finale.trim()))) return [];
-    const nextEvent = events.slice(i + 1).find(Boolean) || input.finale;
-    const prop = ko && !event && !plan ? sharedStoryProp(previousEvent, nextEvent) : "";
-    const turn = (prop ? connectStoryProp(prop, input.direction, gap) : undefined) ?? turns[i]!;
+    const turn = links.get(i) ?? turns[i]!;
     const { draft, linkedOpening, summary: key } = plan ? { draft: plan, linkedOpening: undefined, summary: undefined }
       : writeEpisode(input, i, opening, lead, place, event, turn, prior.length + i);
     const result = reviewScript(draft.body);
@@ -151,8 +177,6 @@ export function draftEpisodeSequence(input: EpisodeSequenceInput, prior: readonl
       lead = chosenLead || context.speaker || lead;
       place = context.location || place;
     }
-    if (event || plan) { previousEvent = event || opening; gap = 0; }
-    else gap++;
   }
   return rows;
 }
