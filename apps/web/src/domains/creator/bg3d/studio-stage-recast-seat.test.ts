@@ -130,6 +130,14 @@ it("등받이에 치마가 걸리거나 좌판이 겹치면 주변 의자로 옮
   expect(same(model)).not.toBeNull();
   expect(same(move(model, 0, 0.006))).toBeNull();
   expect(same({ ...model, rotation: [0, model.rotation[1] + Math.PI, 0] })).toBeNull();
+  const tilted: Model = { ...move(model, 3), rotation: [0.03, model.rotation[1], 0] };
+  expect(same(tilted)).toBe(a.model);
+  // 원점만 멀고 실제 메시가 인물 곁에 있는 의자와 경계를 알 수 없는 의자는 제외하지 않는다.
+  const [sx, sy, sz] = tilted.scale;
+  expect(same({ ...tilted, scale: [sx * 30, sy, sz * 30] })).toBeNull();
+  expect(fitStageRecastSeat(a.model, move(a.model, 3), from, from, [{ ...own, model: tilted }])).toBeNull();
+  expect(same({ ...tilted, parentId: "group" })).toBeNull();
+  expect(fitStageRecastSeat(a.model, a.model, from, from, [{ ...own, model: tilted, root: new Group() }])).toBeNull();
   expect(fitStageRecastSeat(a.model, a.model, from, from, [other, own])).toBeNull();
   const raw = recast(a, b);
   expect(fitStageRecastSeat(a.model, raw, from, to, [own])).toBeNull();

@@ -77,8 +77,9 @@ export function planStageRecast(
   const seats = names.drawing || partner ? [] : before.customModels.flatMap(model => {
     const hash = attachments.get(model.modelId)?.hash;
     const kind = stageCafeFixtureKind(hash) ?? stageBackrestSeatId(hash);
-    return hash && kind && kind !== "linden-tea" && visible.has(model.id)
-      ? [{ model, kind, root: rootOf(model.modelId, hash, false) }] : [];
+    if (!hash || !kind || kind === "linden-tea" || !visible.has(model.id)) return [];
+    // 서 있는 배역은 좌판을 쓰지 않는다. 착석이 확인된 뒤에만 의자 원본과 첨부를 대조한다.
+    return [{ model, kind, get root() { return rootOf(model.modelId, hash, false); } }];
   });
   const plan = planStagePoseWithProps({
     physicsRuntimeSourceRef: ctx.physicsRuntimeSourceRef, modelRootCacheRef: ctx.modelRootCacheRef,

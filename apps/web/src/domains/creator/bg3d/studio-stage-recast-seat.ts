@@ -1,10 +1,11 @@
-import { Group, MathUtils, Quaternion, Vector3, type Object3D } from "three";
+import { Box3, Group, MathUtils, Quaternion, Vector3, type Object3D } from "three";
 
 import { jsonStructuresEqual, MAX_WORLD_COORDINATE } from "../contracts/studio-bg3d-scene-document-primitives";
 import type { BgCustomModelInstance } from "../workspace/background-3d-model";
 import {
   collectStudioBg3dThreeJoints, createStudioBg3dThreePoseController, type StudioBg3dThreeJointDescriptor,
 } from "./studio-background-3d-rig";
+import { measureStudioBg3dModelBounds } from "./studio-bg3d-model-bounds";
 import { cloneStudioBg3dPoseRig, groundBgCustomModelPose } from "./studio-bg3d-pose-grounding";
 import { normalizeStudioBg3dPoseLayer, type StudioBg3dPoseLayer } from "./studio-bg3d-scene-document";
 import { measureStageBackrestSeat, stageBackrestSupportsBody, type StageBackrestChairId } from "./studio-stage-backrest-seat";
@@ -137,11 +138,21 @@ function posedSeat(model: Model, root: Object3D) {
   return support && { support, measure, reach, joints: controller.joints, frame };
 }
 
-function fixture({ kind, model, root }: Seat): StageCafeFixture | null {
-  // 기울어진 의자는 경계의 최고점이 좌판이 아니다. 부모 좌표도 이 시점에는 알 수 없다.
-  if (root.parent || model.morph?.enabled || model.rotation[0] !== 0 || model.rotation[2] !== 0) return null;
+function worldBounds(frame: Object3D) {
+  const box = measureStudioBg3dModelBounds(frame);
+  return [...box.min, ...box.max].every(Number.isFinite)
+    && box.min.x < box.max.x && box.min.y < box.max.y && box.min.z < box.max.z ? box : null;
+}
+
+function fixture({ kind, model, root }: Seat): StageCafeFixture | Box3 | null {
+  if (root.parent || model.morph?.enabled) return null;
   const frame = placed(model, root.clone());
   if (!frame) return null;
+  if (model.rotation[0] !== 0 || model.rotation[2] !== 0) {
+    // 기울어진 등받이 의자는 좌판으로 쓰지 않는다. 실제 경계가 두 배역에서 모두 멀 때만 제외한다.
+    if (kind === "linden-stool" || kind === "caster-wheel-bench" || model.billboard || model.linkedSourceId) return null;
+    return worldBounds(frame);
+  }
   return kind === "linden-stool" || kind === "caster-wheel-bench"
     ? measureStageCafeFixture(kind, frame) : measureStageBackrestSeat(frame, kind);
 }
@@ -216,10 +227,15 @@ export function fitStageRecastSeat(
     if (!after || after === "standing") return null;
     let own: StageCafeFixture | undefined;
     const others: StageCafeFixture[] = [];
+    const tilted: Box3[] = [];
     for (const item of seats) {
       if (item.model.visible === false) continue;
       const chair = fixture(item);
       if (!chair) return null;
+      if (chair instanceof Box3) {
+        tilted.push(chair);
+        continue;
+      }
       const status = stageCafeSeatStatus(before.support, chair);
       if (status === "occupied") return null;
       if (status === "free") others.push(chair);
@@ -234,6 +250,16 @@ export function fitStageRecastSeat(
     if (!fit || others.some(chair => stageCafeSeatStatus(fit.seat, chair) !== "free")) return null;
     if (own && (stageCafeSeatStatus(fit.seat, own) !== "present"
       || Math.abs(fit.seat.center[1] - own.position[1] - own.heightMeters) >= 0.02)) return null;
+    if (tilted.length) {
+      // 원형 의자의 보정도 반영한 뒤, 두 몸과 옷의 외곽에 좌판 반 폭만큼 여유를 둔다.
+      after.frame.position.set(...fit.model.position);
+      after.frame.rotation.set(...fit.model.rotation);
+      const start = worldBounds(before.frame), end = worldBounds(after.frame);
+      if (!start || !end) return null;
+      const margin = Math.max(before.support.width, before.support.depth, fit.seat.width, fit.seat.depth) / 2;
+      const occupied = start.union(end).expandByScalar(margin);
+      if (tilted.some(box => occupied.intersectsBox(box))) return null;
+    }
     return fit.model;
   } catch {
     // 스킨이나 경계를 읽지 못했을 때는 원래 배역과 가구를 그대로 둔다.

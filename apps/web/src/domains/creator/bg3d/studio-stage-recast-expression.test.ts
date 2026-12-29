@@ -31,6 +31,7 @@ import { resolveStageFaceSupport } from "./studio-stage-character-controls";
 import { stageFaceMeasurements } from "./studio-stage-face-measurements";
 import { prepareStageFaceOffsets } from "./studio-stage-face-offsets";
 import { planStagePairedPalms } from "./studio-stage-paired-palm";
+import { findStageCatalogProp } from "./studio-stage-prop-search";
 import { planStageRecast } from "./studio-stage-recast";
 import { readStageHeroExpression, transferStageRecastExpression } from "./studio-stage-recast-expression";
 import { captureStageRecast, stageRecastActor, stageRecastPartner } from "./studio-stage-recast-target";
@@ -240,6 +241,31 @@ it.each(["original-3d-chair", "refined-v8-chair"] as const)("%s의 네 발을 �
   const alone = setup(source, to).plan();
   if (!nearby || !alone) throw new Error("옆자리 의자가 배역 교체를 막았습니다.");
   expect(nearby.customModels).toEqual([alone.customModels[0], adjacent]);
+  const tilted: Model = { ...adjacent, position: [x + 3, y, z], rotation: [0.01, rotation[1], 0] };
+  expect(setup(source, to, { ...chair, model: tilted }).plan()?.customModels).toEqual([alone.customModels[0], tilted]);
+  expect(setup(source, to, { ...chair, model: { ...tilted, locked: false, position } }).plan).toThrow(/배역/u);
+});
+
+it("의자 캐시가 비어 있어도 서 있는 배역은 교체하고 앉은 배역은 그대로 둔다", async () => {
+  const entry = findStageCatalogProp("original-3d-chair");
+  if (!entry) throw new Error("등받이 의자가 없습니다.");
+  const [standing, seated, to, chair] = await Promise.all([
+    load(webtoonStageModel("taeoh", "mobile")), load(webtoonStageModel("taeoh", "mobile"), "chair-seated"),
+    load(webtoonStageModel("eunha", "desktop")), load(entry),
+  ]);
+  chair.model.position = [3, 0, 0];
+  const withoutChair = (actor: Asset) => {
+    const { ctx, plan } = setup(actor, to, chair);
+    expect(ctx.modelRootCacheRef.current.delete(studioBg3dModelCacheKey(chair.model.modelId, "webgl"))).toBe(true);
+    return plan;
+  };
+  const replaceStanding = withoutChair(standing);
+  expect(replaceStanding()?.customModels).toEqual([
+    expect.objectContaining({ id: standing.model.id, modelId: to.model.modelId }), chair.model,
+  ]);
+  const before = structuredClone([seated.model, chair.model]);
+  expect(withoutChair(seated)).toThrow(/배역/u);
+  expect([seated.model, chair.model]).toEqual(before);
 });
 
 it("수동 표정의 적용 여부와 강도를 유지하고 착석 뒤 배역을 다시 바꿔도 같은 의자에 앉는다", async () => {
