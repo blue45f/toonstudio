@@ -98,4 +98,137 @@ describe("reverse-worldview-report-store", () => {
     expect(loadReverseWorldviewReport("temp-scope")).toBeNull();
     expect(events).toEqual([{ scopeKey: "temp-scope", report: null }]);
   });
+
+  it("구독 없이도 다른 탭의 localStorage 저장·삭제가 캐시에 즉시 반영되고 실패 폴백도 이후 변경을 따라간다", () => {
+    const first = makeReport("첫 탭 보고서");
+    const second = makeReport("다른 탭 보고서");
+    const fallback = makeReport("저장 실패 폴백");
+    const afterQuota = makeReport("폴백 이후 타 탭 보고서");
+
+    expect(saveReverseWorldviewReport(first, "sync-scope").persistedToStorage).toBe(true);
+    expect(loadReverseWorldviewReport("sync-scope")?.projectTitle).toBe("첫 탭 보고서");
+
+    localStorage.setItem(reverseReportStorageKey("sync-scope"), JSON.stringify(second));
+    expect(loadReverseWorldviewReport("sync-scope")?.projectTitle).toBe("다른 탭 보고서");
+
+    const setItemSpy = vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+      throw new DOMException("QuotaExceededError", "QuotaExceededError");
+    });
+    expect(saveReverseWorldviewReport(fallback, "sync-scope").persistedToStorage).toBe(false);
+    expect(loadReverseWorldviewReport("sync-scope")?.projectTitle).toBe("저장 실패 폴백");
+
+    setItemSpy.mockRestore();
+    localStorage.setItem(reverseReportStorageKey("sync-scope"), JSON.stringify(afterQuota));
+    expect(loadReverseWorldviewReport("sync-scope")?.projectTitle).toBe("폴백 이후 타 탭 보고서");
+
+    localStorage.removeItem(reverseReportStorageKey("sync-scope"));
+    expect(loadReverseWorldviewReport("sync-scope")).toBeNull();
+  });
+
+  it("일부 scope만 저장되고 default 쓰기가 실패하면 저장된 scope와 폴백 default를 각각 올바르게 관리한다", () => {
+    const report = makeReport("부분 저장 보고서");
+    const defaultReport = makeReport("타 탭 기본 보고서");
+    const defaultKey = reverseReportStorageKey(REVERSE_WORLDVIEW_DEFAULT_SCOPE);
+    const originalSetItem = Storage.prototype.setItem;
+    const setItemSpy = vi.spyOn(Storage.prototype, "setItem").mockImplementation(function (
+      this: Storage,
+      key: string,
+      value: string,
+    ) {
+      if (key === defaultKey) {
+        throw new DOMException("QuotaExceededError", "QuotaExceededError");
+      }
+      originalSetItem.call(this, key, value);
+    });
+
+    const saved = saveReverseWorldviewReport(report, "partial-scope");
+    expect(saved.persistedToStorage).toBe(false);
+    expect(loadReverseWorldviewReport("partial-scope")?.projectTitle).toBe("부분 저장 보고서");
+    expect(loadReverseWorldviewReport()?.projectTitle).toBe("부분 저장 보고서");
+
+    setItemSpy.mockRestore();
+    localStorage.setItem(defaultKey, JSON.stringify(defaultReport));
+    expect(loadReverseWorldviewReport()?.projectTitle).toBe("타 탭 기본 보고서");
+
+    localStorage.removeItem(reverseReportStorageKey("partial-scope"));
+    expect(loadReverseWorldviewReport("partial-scope")).toBeNull();
+  });
+
+  it("지연된 storage 이벤트는 실패 폴백과 실제 최신 원문을 덮어쓰지 않는다", () => {
+    const scope = "event-scope";
+    const key = reverseReportStorageKey(scope);
+    const first = makeReport("이전 타 탭 보고서");
+    const fallback = makeReport("현재 메모리 폴백");
+    const latest = makeReport("실제 최신 타 탭 보고서");
+    saveReverseWorldviewReport(first, scope);
+    const setItemSpy = vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+      throw new DOMException("QuotaExceededError", "QuotaExceededError");
+    });
+    expect(saveReverseWorldviewReport(fallback, scope).persistedToStorage).toBe(false);
+    setItemSpy.mockRestore();
+
+    const received: ReverseWorldviewReportUpdatedDetail[] = [];
+    const unsubscribe = subscribeReverseWorldviewReport(detail => received.push(detail), { scopeKey: scope });
+    const delayed = () => window.dispatchEvent(new StorageEvent("storage", {
+      key, newValue: JSON.stringify(first), storageArea: localStorage,
+    }));
+    try {
+      delayed();
+      expect(received.at(-1)?.report?.projectTitle).toBe("현재 메모리 폴백");
+      expect(loadReverseWorldviewReport(scope)?.projectTitle).toBe("현재 메모리 폴백");
+
+      localStorage.setItem(key, JSON.stringify(latest));
+      delayed();
+      expect(received.at(-1)?.report?.projectTitle).toBe("실제 최신 타 탭 보고서");
+      expect(loadReverseWorldviewReport(scope)?.projectTitle).toBe("실제 최신 타 탭 보고서");
+
+      const getItemSpy = vi.spyOn(Storage.prototype, "getItem").mockImplementation(() => {
+        throw new DOMException("SecurityError", "SecurityError");
+      });
+      delayed();
+      expect(received.at(-1)?.report?.projectTitle).toBe("실제 최신 타 탭 보고서");
+      getItemSpy.mockRestore();
+      expect(loadReverseWorldviewReport(scope)?.projectTitle).toBe("실제 최신 타 탭 보고서");
+
+      window.dispatchEvent(new StorageEvent("storage", {
+        key, newValue: JSON.stringify(first), storageArea: sessionStorage,
+      }));
+      expect(received).toHaveLength(3);
+    } finally {
+      unsubscribe();
+    }
+  });
+
+  it("타 탭 clear 이벤트를 모든 관련 구독에 반영하되 저장되지 않은 폴백은 보존한다", () => {
+    const first = makeReport("삭제할 A");
+    const second = makeReport("삭제할 B");
+    const fallback = makeReport("저장소에 없던 폴백");
+    saveReverseWorldviewReport(first, "clear-a");
+    saveReverseWorldviewReport(second, "clear-b");
+    const setItemSpy = vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+      throw new DOMException("QuotaExceededError", "QuotaExceededError");
+    });
+    expect(saveReverseWorldviewReport(fallback, "clear-fallback").persistedToStorage).toBe(false);
+    setItemSpy.mockRestore();
+
+    const scoped: ReverseWorldviewReportUpdatedDetail[] = [];
+    const all: ReverseWorldviewReportUpdatedDetail[] = [];
+    const unsubscribeScoped = subscribeReverseWorldviewReport(detail => scoped.push(detail), { scopeKey: "clear-a" });
+    const unsubscribeAll = subscribeReverseWorldviewReport(detail => all.push(detail));
+    try {
+      localStorage.clear();
+      window.dispatchEvent(new StorageEvent("storage", { key: null, storageArea: localStorage }));
+      expect(scoped).toEqual([{ scopeKey: "clear-a", report: null }]);
+      expect(all.map(detail => [detail.scopeKey, detail.report?.projectTitle ?? null]).sort()).toEqual([
+        ["clear-a", null], ["clear-b", null], ["clear-fallback", "저장소에 없던 폴백"], ["default", null],
+      ]);
+      expect(loadReverseWorldviewReport("clear-a")).toBeNull();
+      expect(loadReverseWorldviewReport("clear-b")).toBeNull();
+      expect(loadReverseWorldviewReport()).toBeNull();
+      expect(loadReverseWorldviewReport("clear-fallback")?.projectTitle).toBe("저장소에 없던 폴백");
+    } finally {
+      unsubscribeScoped();
+      unsubscribeAll();
+    }
+  });
 });

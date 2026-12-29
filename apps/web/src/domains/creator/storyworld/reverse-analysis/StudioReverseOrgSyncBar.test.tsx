@@ -303,7 +303,8 @@ describe("StudioReverseOrgSyncBar 부분 실패 복구", () => {
       updatedAt: "2026-12-01T00:00:00Z", memberCount: 2, pendingInvites: 0, linkedWorkspaceCount: 0,
     });
     const entry = (organizationId: string, id: string) => ({
-      id, organizationId, title: id, summary: "", revision: 1, myPermission: "approve" as const,
+      id, organizationId, title: id, summary: "", revision: 1, createdBy: "u-1",
+      createdAt: "2026-12-28T00:00:00Z", myPermission: "approve" as const,
       characterCount: 0, linkedWorkCount: 0, updatedAt: "2026-12-28T00:00:00Z",
     });
     const a = entry("org-a", "wv-a");
@@ -374,5 +375,92 @@ describe("StudioReverseOrgSyncBar 부분 실패 복구", () => {
     expect(commandOrgWorldview).not.toHaveBeenCalledWith(
       "org-b", "wv-b", expect.any(Number), expect.objectContaining({ type: "link-work" }),
     );
+  });
+
+  it("조직 전환 후 새 조직의 세계관 목록 조회가 실패해도 이전 조직의 세계관 ID로 동기화하지 않는다", async () => {
+    const report = analyzeReverseWorldview(parseEpisodeSourcesFromText(SAMPLE, "옥상 약속"), {
+      projectTitle: "옥상 약속",
+    });
+    const organization = (id: string) => ({
+      id,
+      name: id,
+      kind: "studio" as const,
+      description: "",
+      ownerUserId: "u-1",
+      revision: 1,
+      role: "owner" as const,
+      createdAt: "2026-12-01T00:00:00Z",
+      updatedAt: "2026-12-01T00:00:00Z",
+      memberCount: 2,
+      pendingInvites: 0,
+      linkedWorkspaceCount: 0,
+    });
+    const getOrgWorldview = vi.fn();
+    const createOrgWorldview = vi.fn().mockResolvedValue({
+      organizationId: "org-b",
+      worldviewId: "wv-b-new",
+      revision: 1,
+    });
+    const commandOrgWorldview = vi.fn().mockRejectedValue(new Error("중단"));
+    const listOrgWorldviews = vi.fn((id: string) =>
+      id === "org-a"
+        ? Promise.resolve({
+            worldviews: [
+              {
+                id: "wv-a",
+                organizationId: "org-a",
+                title: "A 조직 세계관",
+                summary: "",
+                revision: 1,
+                createdBy: "u-1",
+                createdAt: "2026-12-28T00:00:00Z",
+                myPermission: "approve" as const,
+                characterCount: 0,
+                linkedWorkCount: 0,
+                updatedAt: "2026-12-28T00:00:00Z",
+              },
+            ],
+          })
+        : Promise.reject(new Error("org-b 목록 조회 실패")),
+    );
+
+    render(
+      <StudioReverseOrgSyncBar
+        deps={{
+          listOrganizations: vi.fn().mockResolvedValue({
+            organizations: [organization("org-a"), organization("org-b")],
+          }),
+          listOrgWorldviews,
+          createOrgWorldview,
+          getOrgWorldview,
+          commandOrgWorldview,
+          listSharedLibrary: vi.fn(),
+          createSharedLibraryPlacement: vi.fn(),
+        }}
+        report={report}
+      />,
+    );
+
+    fireEvent.click(screen.getByText("조직 서버 세계관 · 공용 라이브러리 동기화"));
+    const orgSelect = () => screen.getByLabelText("동기화할 조직") as HTMLSelectElement;
+    const worldviewSelect = () => screen.getByLabelText("대상 조직 세계관") as HTMLSelectElement;
+    const syncButton = () => screen.getByRole("button", { name: "조직 서버에 동기화" }) as HTMLButtonElement;
+
+    await waitFor(() => expect(syncButton().disabled).toBe(false));
+    fireEvent.change(worldviewSelect(), { target: { value: "wv-a" } });
+    expect(worldviewSelect().value).toBe("wv-a");
+
+    fireEvent.change(orgSelect(), { target: { value: "org-b" } });
+    await waitFor(() => {
+      expect(screen.getByRole("alert").textContent).toContain("org-b 목록 조회 실패");
+    });
+    expect(worldviewSelect().value).toBe("__new__");
+
+    fireEvent.click(syncButton());
+    await waitFor(() => {
+      expect(createOrgWorldview).toHaveBeenCalledTimes(1);
+    });
+    expect(getOrgWorldview).not.toHaveBeenCalledWith("org-b", "wv-a");
+    expect(getOrgWorldview).toHaveBeenLastCalledWith("org-b", "wv-b-new");
   });
 });
