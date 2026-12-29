@@ -3,7 +3,8 @@
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { useI18n } from "@/shared/lib/i18n";
-import { createStudioStoryDevelopmentDocument, storyDevelopmentStorageKey } from "../planning/story-adaptation";
+import * as clipboard from "@/shared/lib/copy-text";
+import { createStudioStoryDevelopmentDocument, storyDevelopmentStorageKey, type StudioStoryDevelopmentDocument } from "../planning/story-adaptation";
 import { readStudioProjectFeatureSuite, studioProjectFeatureSuiteStorageKey } from "../project/project-feature-suite-store";
 import { StudioProjectFeatureSuitePanel } from "./StudioProjectFeatureSuitePanel";
 import { StudioStoryDevelopmentPanel } from "./StudioStoryDevelopmentPanel";
@@ -39,9 +40,150 @@ function showSequence() {
 const button = (name: string | RegExp) => screen.getByRole<HTMLButtonElement>("button", { name });
 const count = () => screen.getByLabelText<HTMLInputElement>("이 대본으로 만들 컷 수");
 const target = (value: string) => fireEvent.change(count(), { target: { value } });
+const saved = (): StudioStoryDevelopmentDocument => JSON.parse(localStorage.getItem(storyDevelopmentStorageKey(PROJECT)) ?? "null");
 
 beforeEach(() => { useI18n.getState().setLang("ko"); localStorage.clear(); sessionStorage.clear(); seed(); });
-afterEach(() => { cleanup(); vi.restoreAllMocks(); localStorage.clear(); sessionStorage.clear(); });
+afterEach(() => {
+  cleanup();
+  window.dispatchEvent(new Event("pagehide"));
+  vi.restoreAllMocks();
+  localStorage.clear();
+  sessionStorage.clear();
+});
+
+describe("한 회차만 다른 전개로 비교하기", () => {
+  const script = () => screen.getByLabelText<HTMLTextAreaElement>("회차별 대본").value;
+  const fill = (label: string, value: string) => fireEvent.change(screen.getByLabelText(label), { target: { value } });
+  const click = (name: string) => fireEvent.click(button(name));
+  const written = "소연이 편지 봉투를 내민다.";
+  const twist = "지우: “잠깐, 이거 내 글씨잖아.”";
+  const open = async () => {
+    const view = render(<StudioStoryDevelopmentPanel projectId={PROJECT} focused onApplyBeats={vi.fn()} />);
+    click("여러 화 미리 짜기");
+    await screen.findByRole("region", { name: "여러 화 미리 짜기" });
+    return view;
+  };
+  const preview = async () => {
+    const view = await open();
+    click("5화");
+    fill("한 화 기본 컷 수", "10");
+    fill("중심인물", "지우");
+    fill("회차별 사건", "책이 사라진다.\n\n" + written);
+    click("전개와 대본 미리보기");
+    click("4화 편집");
+    fill("초안 제목", "편지의 주인");
+    fill("이 화의 목표 컷 수", "14");
+    return view;
+  };
+
+  it("후보를 고르는 중에는 기존 대본만 복사하고 거절하거나 적용을 취소하면 원문이 남는다", async () => {
+    const before = saved();
+    await preview();
+    const body = script();
+    click("초안 5개 모아 보기");
+    const all = () => screen.getByLabelText<HTMLTextAreaElement>("모아 둔 초안").value;
+    const original = all();
+    const copy = vi.spyOn(clipboard, "copyText").mockResolvedValue(true);
+    click("4화 다른 전개 보기");
+    click("반전");
+    expect(screen.getByText(/내 글씨잖아/u)).toBeTruthy();
+    expect(button("대본 5편 추가").disabled).toBe(true);
+    click("초안 모두 복사");
+    expect(await screen.findByText("초안 5개를 복사했어요.")).toBeTruthy();
+    expect(copy).toHaveBeenCalledWith(original);
+    expect(script()).toBe(body);
+    click("기존 대본 유지");
+    expect(document.activeElement).toBe(button("4화 다른 전개 보기"));
+    expect(button("대본 5편 추가").disabled).toBe(false);
+    expect(all()).toBe(original);
+    click("4화 다른 전개 보기");
+    click("반전");
+    click("4화에 적용");
+    expect(script()).toContain(written);
+    expect(script()).toContain(twist);
+    expect(all()).toBe(original.replace(body, script()));
+    expect(screen.getByText("5편 · 총 54컷")).toBeTruthy();
+    expect(saved()).toEqual(before);
+    click("전개 변경 취소");
+    expect(script()).toBe(body);
+    expect(all()).toBe(original);
+    expect(saved()).toEqual(before);
+  });
+
+  it("편수를 다시 늘리고 탭에서 복구한 뒤 저장을 재시도해도 선택한 화에만 새 대사가 남는다", async () => {
+    const before = saved();
+    const view = await preview();
+    const body = script();
+    click("4화 다른 전개 보기");
+    click("반전");
+    click("4화에 적용");
+    const accepted = script();
+    fireEvent.click(screen.getByText("편수 조절"));
+    fill("전체 편수", "2");
+    click("편수 적용");
+    click("5편으로 복원");
+    click("4화 편집");
+    view.unmount();
+    await open();
+    expect(script()).toBe(accepted);
+    click("전개 변경 취소");
+    expect(script()).toBe(body);
+    click("4화 다른 전개 보기");
+    click("반전");
+    click("4화에 적용");
+    const write = vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => { throw new Error("quota"); });
+    click("대본 5편 추가");
+    expect(screen.getByText(/이 초안은 남아 있어요/u)).toBeTruthy();
+    expect(saved()).toEqual(before);
+    expect(script()).toBe(accepted);
+    write.mockRestore();
+    click("대본 5편 추가");
+    const result = saved();
+    expect(result.chapters).toHaveLength(6);
+    expect(result.chapters[0]).toEqual(before.chapters[0]);
+    expect(result.chapters[3]).toMatchObject({ title: "편지의 주인", body: accepted, targetCutCount: 14 });
+    expect(result.chapters.filter(chapter => chapter.body.includes(twist))).toHaveLength(1);
+    expect(JSON.stringify(result)).not.toContain('"reply":');
+  });
+
+  it("제안 뒤 회차·목표·본문을 바꾸거나 기준 언어가 달라지면 이전 확인을 이어 쓰지 않는다", async () => {
+    await preview();
+    const original = script();
+    click("4화 다른 전개 보기");
+    click("3화 편집");
+    expect(screen.queryByText("4화에 적용")).toBeNull();
+    click("4화 편집");
+    expect(screen.queryByText("4화에 적용")).toBeNull();
+    click("4화 다른 전개 보기");
+    fill("이 화의 목표 컷 수", "9");
+    expect(screen.queryByText("4화에 적용")).toBeNull();
+    click("4화 다른 전개 보기");
+    fill("회차별 대본", original + "\n직접 쓴 마지막 문장.");
+    expect(screen.queryByText("4화에 적용")).toBeNull();
+    click("4화 다른 전개 보기");
+    act(() => useI18n.getState().setLang("en"));
+    act(() => useI18n.getState().setLang("ko"));
+    expect(screen.queryByText("4화에 적용")).toBeNull();
+    expect(script()).toBe(original + "\n직접 쓴 마지막 문장.");
+  });
+
+  it("영문 화면에서 제목과 대사를 번역하고 선택한 화만 바꾼다", async () => {
+    useI18n.getState().setLang("en");
+    render(<StudioStoryDevelopmentPanel projectId={PROJECT} focused onApplyBeats={vi.fn()} />);
+    click("Plan several episodes");
+    await screen.findByRole("region", { name: "Plan several episodes" });
+    fill("Lead character", "Mina");
+    fill("Events by episode", "A letter arrives.");
+    click("Preview outline and scripts");
+    click("Explore alternatives for episode 2");
+    click("Twist");
+    click("Apply to episode 2");
+    const script = screen.getByLabelText<HTMLTextAreaElement>("Episode script");
+    expect(script.value).toContain("Mina: “Wait. That’s my handwriting.”");
+    click("Undo story change");
+    expect(script.value).not.toContain("my handwriting");
+  });
+});
 
 describe("집중 대본 화면", () => {
   it("교체 확인 중 다른 탭에서 같은 수의 컷에 대사를 고치면 다시 확인받는다", async () => {
@@ -76,7 +218,7 @@ describe("집중 대본 화면", () => {
     expect(button("3편 · 24컷을 계획에 추가").disabled).toBe(true);
     fireEvent.click(button("목표 컷 수 저장"));
     expect(button("3편 · 30컷을 계획에 추가").disabled).toBe(false);
-    expect(JSON.parse(localStorage.getItem(storyDevelopmentStorageKey(PROJECT)) ?? "null").chapters.slice(1))
+    expect(saved().chapters.slice(1))
       .toMatchObject([{ targetCutCount: 8 }, { targetCutCount: 8 }, { body: revised, targetCutCount: 14 }]);
   });
 

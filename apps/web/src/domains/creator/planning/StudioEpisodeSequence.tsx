@@ -19,6 +19,7 @@ import { interruptedSequence, sequenceScope, useDraftRecovery, type EpisodeSeque
 import { readPlannedScripts } from "./studio-episode-continuation";
 import type { EpisodePlanWithSynopsis } from "./studio-episode-synopsis";
 import { StudioDraftCollection } from "./StudioDraftCollection";
+import { StudioEpisodeAlternative } from "./StudioEpisodeAlternative";
 import { StudioSequenceLength } from "./StudioSequenceLength";
 import { StudioSequenceOutline } from "./StudioSequenceOutline";
 import { StudioStoryPanelCount } from "./StudioStoryPanelCount";
@@ -118,6 +119,7 @@ export function StudioEpisodeSequence({ source, sourceId, projectId, available, 
   const [finale, setFinale] = useState(resumed?.finale ?? "");
   const [selected, setSelected] = useState<ReadonlyMap<number, string>>(() => resumed?.selected ?? new Map());
   const [review, setReview] = useState<EpisodeSequenceReview | null>(resumed?.review ?? null);
+  const [comparison, setComparison] = useState<SequenceEntry | null>(null);
   const [index, setIndex] = useState(resumed?.index ?? 0);
   const editor = useRef<HTMLHeadingElement>(null);
   const hasInput = Boolean(lead || events || finale || panels || selected.size);
@@ -170,6 +172,9 @@ export function StudioEpisodeSequence({ source, sourceId, projectId, available, 
   const rows = review?.rows.slice(0, count) ?? [];
   const hidden = (review?.rows.length ?? 0) - rows.length;
   const current = index < count ? review?.rows[index] : undefined;
+  const comparing = comparison !== null && current === comparison && !stale;
+  // 기준 원고나 언어를 바꿨다가 되돌려도 이전 비교를 다시 열지 않는다.
+  if (comparison && !comparing) setComparison(null);
   // 한 화를 고칠 때마다 다른 화의 컷 나누기까지 다시 계산하지 않는다.
   const issueFor = useMemo(() => {
     const cache = new WeakMap<SequenceEntry, string>();
@@ -188,6 +193,7 @@ export function StudioEpisodeSequence({ source, sourceId, projectId, available, 
 
   const selectRow = (i: number, focusEditor = window.innerWidth < 640) => {
     if (!rows[i]) return;
+    setComparison(null);
     setIndex(i);
     setDiscard(null);
     if (focusEditor) {
@@ -219,20 +225,30 @@ export function StudioEpisodeSequence({ source, sourceId, projectId, available, 
       return;
     }
     setQuantity(String(size));
+    setComparison(null);
     setIndex(Math.min(index, size - 1));
     setReview({ ...review, rows: extended, edited: true });
     setDiscard(null);
     setError("");
   };
-  const edit = (patch: { title?: string; body?: string; count?: string }, target = index) => {
-    if (!review || !rows[target]) return;
-    // 표시 범위 밖의 다음 회차도 아직 손대지 않은 도입이라면 연결한다.
-    setReview({ ...review, rows: editSequenceEntry(review.rows, target, patch), edited: true });
+  const updateRows = (updated: readonly SequenceEntry[]) => {
+    if (!review) return;
+    setReview({ ...review, rows: updated, edited: true });
+    setComparison(null);
     setError("");
     setDiscard(null);
   };
+  const edit = (patch: { title?: string; body?: string; count?: string }, target = index) => {
+    if (!review || !rows[target]) return;
+    // 표시 범위 밖의 다음 회차도 아직 손대지 않은 도입이라면 연결한다.
+    updateRows(editSequenceEntry(review.rows, target, patch));
+  };
+  const chooseReply = (entry: SequenceEntry) => {
+    if (!review || !current || current.draft.episodeId || stale || !currentOwner() || entry.number !== current.number) return;
+    updateRows(review.rows.map((row, i) => i === index ? entry : row));
+  };
   const save = (confirmed = false) => {
-    if (!review || !canAppend || stale || !currentOwner() || invalid >= 0) return;
+    if (!review || !canAppend || comparing || stale || !currentOwner() || invalid >= 0) return;
     if (hidden > 0 && !confirmed) { setDiscard("tail"); return; }
     setDiscard(null);
     const originals = review.originals.filter(({ plan }) => plan.episodeNumber <= last);
@@ -256,6 +272,7 @@ export function StudioEpisodeSequence({ source, sourceId, projectId, available, 
       "Could not save. Check edits in other tabs and storage space, then try again. Your drafts are still here."));
   };
   const leave = (mode: "close" | "restart", confirmed = false) => {
+    setComparison(null);
     if (!confirmed && (review?.edited || (mode === "close" && hasInput))) { setDiscard(mode); return; }
     if (mode === "close") { clearDraft(); onCancel(); }
     else { setResumed(null); setReview(null); setError(""); setDiscard(null); }
@@ -390,6 +407,10 @@ export function StudioEpisodeSequence({ source, sourceId, projectId, available, 
       </label>
       {current.analysis.beats.length > 0 && <StudioStoryPanelCount label={t("이 화의 목표 컷 수", "Panel target for this episode")}
         beats={current.analysis.beats} count={current.count} preview={preview} onChange={count => edit({ count })} />}
+      {!stale && !current.draft.episodeId && current.analysis.beats.length > 0 &&
+        <StudioEpisodeAlternative key={current.number} row={current} rows={review.rows} index={index}
+          ko={ko} lead={lead} open={comparing} onChoose={chooseReply}
+          onOpen={open => { setComparison(open ? current : null); setDiscard(null); }} />}
       {stale && hidden > 0 && <p role="status" className="text-sm text-fg">
         {t(`원고가 바뀌어 저장할 수 없어요. 잠시 빼 둔 ${hidden}편도 함께 복사할 수 있어요.`,
           `The source changed. Copy all drafts, including the ${hidden} set aside.`)}
@@ -420,7 +441,7 @@ export function StudioEpisodeSequence({ source, sourceId, projectId, available, 
             `Saving the first ${count} will discard the other ${hidden} drafts. Existing scripts and plans stay intact.`)}</p>
         <div className="flex flex-wrap gap-2">
           <button type="button" className={choice} onClick={() => setDiscard(null)}>{t("계속 쓰기", "Keep editing")}</button>
-          <button type="button" className={quiet} disabled={invalid >= 0 || stale || !canAppend} onClick={() => save(true)}>
+          <button type="button" className={quiet} disabled={invalid >= 0 || comparing || stale || !canAppend} onClick={() => save(true)}>
             {season?.saveCurrent
               ? t(`현재 화와 앞 ${count}편 저장하고 ${hidden}편 버리기`, `Save this episode and ${count} plans, discard ${hidden}`)
               : t(`앞 ${count}편만 저장하고 ${hidden}편 버리기`, `Save ${count} and discard ${hidden}`)}
@@ -428,7 +449,7 @@ export function StudioEpisodeSequence({ source, sourceId, projectId, available, 
         </div>
       </div>}
       <div className="flex flex-wrap gap-2">
-        <button type="button" className={buttonClass({ className: action })} disabled={invalid >= 0 || stale || !canAppend || discard === "tail"} onClick={() => save()}>
+        <button type="button" className={buttonClass({ className: action })} disabled={invalid >= 0 || comparing || stale || !canAppend || discard === "tail"} onClick={() => save()}>
           {season ? season.saveCurrent ? t(`현재 화 저장하고 기획 ${count}편 추가`, `Save this episode and add ${count} plans`)
             : t(`기획 ${count}편 추가`, `Add ${count} plans`) : t(`대본 ${count}편 추가`, `Add ${count} scripts`)}
         </button>
