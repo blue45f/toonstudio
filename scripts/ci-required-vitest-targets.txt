@@ -749,6 +749,7 @@ apps/web/src/domains/creator/brush/studio-draw-pointer-start-plan-boundary.test.
 apps/web/src/domains/creator/brush/studio-draw-ux.test.ts
 apps/web/src/domains/creator/brush/studio-drawing-main-thread-harden-boundary.test.ts
 apps/web/src/domains/creator/brush/studio-dynamic-brush-coverage-relief-cache.test.ts
+apps/web/src/domains/creator/brush/studio-inkwash-fluid-fast-step.test.ts
 apps/web/src/domains/creator/brush/studio-legacy-pigment-stroke-migration.test.ts
 apps/web/src/domains/creator/brush/studio-material-brush-streaming.test.ts
 apps/web/src/domains/creator/brush/studio-material-product-integration.test.ts
@@ -1102,7 +1103,9 @@ apps/web/src/domains/creator/live/studio-live-acoustic-control.test.ts
 apps/web/src/domains/creator/live/studio-live-adaptive-cursor-transport.test.ts
 apps/web/src/domains/creator/live/studio-live-bg3d-reader-capability.test.ts
 apps/web/src/domains/creator/live/studio-live-collaboration-room.test.ts
+apps/web/src/domains/creator/live/studio-live-dynamic-brush-overlay.cold-start.test.ts
 apps/web/src/domains/creator/live/studio-live-gesture-preview-studio-page-wiring.test.ts
+apps/web/src/domains/creator/live/studio-live-ink-overlay.test.ts
 apps/web/src/domains/creator/live/studio-live-oil-snapshot-tiles.test.ts
 apps/web/src/domains/creator/live/studio-live-oil-underlay-paint-lifecycle.test.ts
 apps/web/src/domains/creator/live/studio-live-p2p-overlay-transport.test.ts
@@ -1392,6 +1395,7 @@ apps/web/src/domains/creator/studio-cuttoon-editor/studio-creative-lineart-appen
 apps/web/src/domains/creator/studio-cuttoon-editor/studio-cuttoon-bg3d-insert-cut.test.ts
 apps/web/src/domains/creator/studio-cuttoon-editor/studio-cuttoon-stage-pointers-admission.test.ts
 apps/web/src/domains/creator/studio-cuttoon-editor/studio-cuttoon-stage-pointers-lift-tail.test.tsx
+apps/web/src/domains/creator/studio-cuttoon-editor/studio-cuttoon-stage-pointers-move-retouch.test.ts
 apps/web/src/domains/creator/studio-cuttoon-editor/studio-drawing-jewel-ux.test.tsx
 apps/web/src/domains/creator/studio-cuttoon-editor/studio-drawing-unslop-overlap-regression.test.tsx
 apps/web/src/domains/creator/studio-cuttoon-editor/studio-extended-blend.test.ts
@@ -1755,6 +1759,7 @@ apps/web/src/domains/creator/workspace/remaining-creative-sqlite-authority-contr
 apps/web/src/domains/creator/workspace/remote-reference-image-client.test.ts
 apps/web/src/domains/creator/workspace/resvg-svg-provider.real.test.ts
 apps/web/src/domains/creator/workspace/resvg-svg-provider.test.ts
+apps/web/src/domains/creator/workspace/retouch-live-surface.test.ts
 apps/web/src/domains/creator/workspace/revision-compare-worker-illustration.test.ts
 apps/web/src/domains/creator/workspace/save-payload-boundary.test.ts
 apps/web/src/domains/creator/workspace/saved-selections.test.ts

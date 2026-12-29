@@ -157,6 +157,23 @@ function liveInkSurfaceResolution(
   });
 }
 
+function applyLiveInkTransform(context: CanvasRenderingContext2D, surface: StudioLiveInkSurface, dpr: number): void {
+  const k = dpr * surface.documentScale;
+  if (surface.flipX) context.setTransform(-k, 0, 0, k, (surface.documentWidth * surface.documentScale - surface.left) * dpr, -surface.top * dpr);
+  else context.setTransform(k, 0, 0, k, -surface.left * dpr, -surface.top * dpr);
+}
+
+function paintRoundDabs(context: CanvasRenderingContext2D, style: StudioLiveInkStrokeStyle, dabs: readonly StudioCausalInkDab[]): void {
+  context.fillStyle = style.color;
+  // Keep source-over per dab: even opaque circles have partially covered antialiased edges.
+  for (let i = 0; i < dabs.length; i += 1) {
+    const dab = dabs[i]!;
+    context.beginPath();
+    context.arc(dab.x, dab.y, dab.radius, 0, Math.PI * 2);
+    context.fill();
+  }
+}
+
 export class StudioLiveInkOverlayRenderer {
   private canvas: HTMLCanvasElement | null = null;
   private context: CanvasRenderingContext2D | null = null;
@@ -185,6 +202,7 @@ export class StudioLiveInkOverlayRenderer {
   private settled: SettledLiveInkStroke[] = [];
   /** Canonical-drawn prefix retained solely for FIFO accounting and therefore not repainted. */
   private suppressedSettledPrefixCount = 0;
+  private strokeSampleScratch: Array<{ x: number; y: number; pressure: number; sourceIndex: number }> = [];
   attach(canvas: HTMLCanvasElement | null): void {
     const previousCanvas = this.canvas;
     releaseStudioLiveOverlayCanvas(previousCanvas, canvas);
@@ -459,6 +477,7 @@ export class StudioLiveInkOverlayRenderer {
     this.resetActiveState();
     this.settled = [];
     this.suppressedSettledPrefixCount = 0;
+    this.strokeSampleScratch.length = 0;
     this.clearRect();
   }
 
@@ -584,13 +603,16 @@ export class StudioLiveInkOverlayRenderer {
     ys: readonly number[],
     ps: readonly number[]
   ): void {
-    if (xs.length === 0) return;
-    const samples: StudioCausalInkSample[] = xs.map((x, sourceIndex) => ({
-      x,
-      y: ys[sourceIndex]!,
-      pressure: resolveStudioInkPressure(ps[sourceIndex], style.pressureModel),
-      sourceIndex,
-    }));
+    const count = xs.length;
+    if (count === 0) return;
+    const samples = this.strokeSampleScratch;
+    samples.length = count;
+    for (let sourceIndex = 0; sourceIndex < count; sourceIndex += 1) {
+      const x = xs[sourceIndex]!, y = ys[sourceIndex]!, pressure = resolveStudioInkPressure(ps[sourceIndex], style.pressureModel);
+      const slot = samples[sourceIndex];
+      if (slot) { slot.x = x; slot.y = y; slot.pressure = pressure; slot.sourceIndex = sourceIndex; }
+      else samples[sourceIndex] = { x, y, pressure, sourceIndex };
+    }
     this.drawDabs(style, planStudioCausalInkDabs({
       samples,
       size: style.strokeWidthDoc,
@@ -607,12 +629,7 @@ export class StudioLiveInkOverlayRenderer {
     if (dabs.length === 0) return;
     const context = this.prepared(style);
     if (!context) return;
-    context.fillStyle = style.color;
-    for (const dab of dabs) {
-      context.beginPath();
-      context.arc(dab.x, dab.y, dab.radius, 0, Math.PI * 2);
-      context.fill();
-    }
+    paintRoundDabs(context, style, dabs);
     context.restore();
   }
 
@@ -632,20 +649,8 @@ export class StudioLiveInkOverlayRenderer {
     const context = this.context;
     const surface = this.surface;
     if (!context || !surface || !this.isNativeSurfaceReady) return null;
-    const k = this.dpr * surface.documentScale;
     context.save();
-    if (surface.flipX) {
-      context.setTransform(
-        -k,
-        0,
-        0,
-        k,
-        (surface.documentWidth * surface.documentScale - surface.left) * this.dpr,
-        -surface.top * this.dpr
-      );
-    } else {
-      context.setTransform(k, 0, 0, k, -surface.left * this.dpr, -surface.top * this.dpr);
-    }
+    applyLiveInkTransform(context, surface, this.dpr);
     context.lineCap = "round";
     context.lineJoin = "round";
     context.strokeStyle = style.color;
@@ -849,27 +854,10 @@ export class StudioLiveInkPredictionRenderer {
     }).dabs.slice(tail.anchor ? 1 : 0);
     if (dabs.length === 0) return;
 
-    const k = this.dpr * surface.documentScale;
     context.save();
-    if (surface.flipX) {
-      context.setTransform(
-        -k,
-        0,
-        0,
-        k,
-        (surface.documentWidth * surface.documentScale - surface.left) * this.dpr,
-        -surface.top * this.dpr
-      );
-    } else {
-      context.setTransform(k, 0, 0, k, -surface.left * this.dpr, -surface.top * this.dpr);
-    }
-    context.fillStyle = style.color;
+    applyLiveInkTransform(context, surface, this.dpr);
     context.globalAlpha = Math.min(1, Math.max(0, style.opacity));
-    for (const dab of dabs) {
-      context.beginPath();
-      context.arc(dab.x, dab.y, dab.radius, 0, Math.PI * 2);
-      context.fill();
-    }
+    paintRoundDabs(context, style, dabs);
     context.restore();
     this.dirtyRect = this.dirtyRectForDabs(dabs, surface);
   }

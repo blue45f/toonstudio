@@ -41,6 +41,41 @@ function pointerSamples(e: StudioKonvaEventLike<MouseEvent | TouchEvent>): { rea
   return at ? [{ at, event }] : [];
 }
 
+interface PendingRafCommit<T> {
+  session: object;
+  value: T;
+  commit: (value: T) => void;
+  isValid: (session: object) => boolean;
+}
+const pendingRafCommits = new WeakMap<object, PendingRafCommit<unknown>>();
+
+function scheduleRafCommit<T>(
+  ref: object,
+  session: object,
+  value: T,
+  commit: (value: T) => void,
+  isValid: (session: object) => boolean,
+): void {
+  if (typeof globalThis.requestAnimationFrame !== "function") {
+    commit(value);
+    return;
+  }
+  const existing = pendingRafCommits.get(ref);
+  if (existing) {
+    existing.session = session;
+    existing.value = value;
+    existing.commit = commit as (value: unknown) => void;
+    existing.isValid = isValid;
+    return;
+  }
+  const pending: PendingRafCommit<unknown> = { session, value, commit: commit as (value: unknown) => void, isValid };
+  pendingRafCommits.set(ref, pending);
+  globalThis.requestAnimationFrame(() => {
+    pendingRafCommits.delete(ref);
+    if (pending.isValid(pending.session)) pending.commit(pending.value);
+  });
+}
+
 /**
  * 픽셀 선택·리터치·마스크 드래그 및 호버 브러시 커서 갱신 분기를 처리한다.
  * 드래그/마퀴가 이벤트를 소비해 상위 `onStageMove`가 즉시 반환해야 하면 `true`를 반환한다.
@@ -118,7 +153,8 @@ export function handleStudioStagePointerRetouchAndCursorMove(
   };
 
   if (pixelDragRef.current) {
-    const pos = e.target.getStage()?.getRelativePointerPosition();
+    const stage = e.target.getStage();
+    const pos = stage?.getRelativePointerPosition();
     if (pos) {
       const session = pixelDragRef.current;
       const norm = canvasPointToNormalized(pos.x, pos.y, session.frame);
@@ -129,7 +165,17 @@ export function handleStudioStagePointerRetouchAndCursorMove(
           translateSelection(session.marqueeMove.baseSelection, dx, dy)
           ?? session.marqueeMove.baseSelection;
         pixelSelRef.current = moved;
-        setPixelSel(moved);
+        scheduleRafCommit(
+          pixelDragRef,
+          session,
+          moved,
+          setPixelSel,
+          (active) => {
+            const container = stage?.container?.();
+            if (container && container.isConnected === false) return false;
+            return pixelDragRef.current === active && Boolean(pixelDragRef.current?.marqueeMove);
+          },
+        );
       } else {
         const aspect = session.frame.height / Math.max(1, session.frame.width);
         const next = updateSelectionDrag(session.drag, norm, {
@@ -148,7 +194,8 @@ export function handleStudioStagePointerRetouchAndCursorMove(
   }
 
   if (polyLassoSessionRef.current && selected?.type === "image" && pixelTool === "poly-lasso") {
-    const pos = e.target.getStage()?.getRelativePointerPosition();
+    const stage = e.target.getStage();
+    const pos = stage?.getRelativePointerPosition();
     if (pos) {
       const frame: SelectionFrame = {
         x: selected.x,
@@ -157,7 +204,18 @@ export function handleStudioStagePointerRetouchAndCursorMove(
         height: selected.height,
         rotation: selected.rotation,
       };
-      setPolyLassoHover(canvasPointToNormalized(pos.x, pos.y, frame));
+      const session = polyLassoSessionRef.current;
+      scheduleRafCommit(
+        polyLassoSessionRef,
+        session,
+        canvasPointToNormalized(pos.x, pos.y, frame),
+        setPolyLassoHover,
+        (active) => {
+          const container = stage?.container?.();
+          if (container && container.isConnected === false) return false;
+          return polyLassoSessionRef.current === active;
+        },
+      );
     }
     return true;
   }

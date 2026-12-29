@@ -2975,4 +2975,20 @@ describe("StudioLiveDynamicBrushOverlayRenderer", () => {
     });
     expect(settledCanvas.recordedComposites).toEqual([]);
   });
+
+  it("requests desynchronized low-latency context only for presentationCanvas", () => {
+    const activeCanvas = recordingCanvas();
+    const presentationCanvas = recordingCanvas();
+    const settledCanvas = recordingCanvas();
+    const activeSpy = vi.spyOn(activeCanvas, "getContext");
+    const presentationSpy = vi.spyOn(presentationCanvas, "getContext");
+    const settledSpy = vi.spyOn(settledCanvas, "getContext");
+
+    const renderer = new StudioLiveDynamicBrushOverlayRenderer();
+    renderer.attach({ activeCanvas, presentationCanvas, settledCanvas });
+
+    expect(activeSpy).toHaveBeenCalledWith("2d", { alpha: true });
+    expect(presentationSpy).toHaveBeenCalledWith("2d", { alpha: true, desynchronized: true });
+    expect(settledSpy).toHaveBeenCalledWith("2d", { alpha: true });
+  });
 });
