@@ -186,6 +186,7 @@ export function CollaborationBoardPage() {
   const activeRole = params.get("role") || "all";
   const [filtersOpen, setFiltersOpen] = useState(false);
   const filterButtonRef = useRef<HTMLButtonElement>(null);
+  const restoreFilterFocus = useRef<HTMLButtonElement | null>(null);
   const filterSheetRef = useRef<HTMLDivElement>(null);
   const filterSheetTitleId = useId();
   const activeFilterCount = FILTER_KEYS.filter((key) => { const value = params.get(key); return Boolean(value && value !== "all"); }).length;
@@ -225,8 +226,9 @@ export function CollaborationBoardPage() {
   }
   // 폰에서는 필터 단추가 공고 보기 목록 안에 있다. 닫으면 연 단추로 초점을 돌려준다.
   function closeFilters() {
+    // 닫힌 DOM이 커밋된 뒤 실제로 열었던 단추로 돌아간다.
+    restoreFilterFocus.current = filterButtonRef.current ?? document.getElementById(VIEW_SWITCH_ID)?.querySelector("button") ?? null;
     setFiltersOpen(false);
-    (filterButtonRef.current ?? document.getElementById(VIEW_SWITCH_ID)?.querySelector("button"))?.focus();
   }
   function handleSelectQuickMatch(scenario: CollaborationQuickMatchScenario) {
     setParams(applyQuickMatchToSearchParams(params, scenario));
@@ -250,8 +252,16 @@ export function CollaborationBoardPage() {
   }
   // 필터 시트 안에서 Escape: 시트를 닫고 초점을 [필터]로 돌려준다.
   useEffect(() => {
+    if (!filtersOpen) {
+      const target = restoreFilterFocus.current;
+      restoreFilterFocus.current = null;
+      // 이동으로 단추가 사라졌거나 사용자가 다른 조작에 초점을 두었다면 빼앗지 않는다.
+      if (target?.isConnected && (document.activeElement === document.body || document.activeElement === target)) target.focus();
+      return;
+    }
+    restoreFilterFocus.current = null;
     const sheet = filterSheetRef.current;
-    if (!filtersOpen || !sheet) return;
+    if (!sheet) return;
     // 열리면 판이 초점을 받는다. 화면이 판까지 따라가고 Escape도 바로 듣는다.
     sheet.focus();
     const handleKeyDown = (event: globalThis.KeyboardEvent) => {

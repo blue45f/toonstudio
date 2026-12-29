@@ -345,6 +345,15 @@ describe("구인·의뢰 게시판 상태", () => {
       fireEvent.click(within(await screen.findByTestId("collab-filter-sheet")).getByRole("button", { name: "닫기" }));
       expect(screen.queryByTestId("collab-filter-sheet")).toBeNull();
       await waitFor(() => expect(document.activeElement).toBe(viewButton()));
+
+      // 키보드 사용자가 판의 닫기 단추까지 이동해도 제거된 단추에 초점이 남지 않는다.
+      chooseFilter();
+      const close = within(await screen.findByTestId("collab-filter-sheet")).getByRole("button", { name: "닫기" });
+      close.focus();
+      expect(document.activeElement).toBe(close);
+      fireEvent.click(close);
+      expect(screen.queryByTestId("collab-filter-sheet")).toBeNull();
+      await waitFor(() => expect(document.activeElement).toBe(viewButton()));
     } finally {
       vi.unstubAllGlobals();
     }
