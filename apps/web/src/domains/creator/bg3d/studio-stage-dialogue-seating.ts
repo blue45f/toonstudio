@@ -93,6 +93,9 @@ export function stageDialogueSeating(host: Host, cast: Cast, models: readonly St
       chairs.push({ sourceType: "customModel", nodeId: chair.id, position: [sx + dx, sy + rise, sz + dz] });
       const to = shiftStageSeat(chair.fixture, dx, rise, dz);
       if (!stageSeatIsLevel(to, rooms)) return null;
+      // 등받이 의자는 회전 요청이 위에서 차단되므로 현재 몸·의상 경계를 평행이동해도 정확하다.
+      // 다른 좌판은 최종 목적지끼리 아래에서 비교한다.
+      if ("base" in chair.fixture && angle === 0 && chair.blocksMove({ x: dx, y: rise, z: dz })) return null;
       destinations.set(chair.id, to);
       moves.push({ chair, to });
     }
