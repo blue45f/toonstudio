@@ -84,10 +84,7 @@ const ASSET_FILTERS: ReadonlyArray<{ id: AssetFilter; label: string }> = [
   { id: "review", label: "확인 필요" },
 ];
 
-const ASSET_CLASSIFICATION_FILTERS: ReadonlyArray<{
-  id: AssetClassificationFilter;
-  label: string;
-}> = [
+const ASSET_CLASSIFICATION_FILTERS: ReadonlyArray<{ id: AssetClassificationFilter; label: string }> = [
   { id: "all", label: "전체" },
   { id: "character", label: "캐릭터" },
   { id: "creature", label: "크리처" },
@@ -95,11 +92,7 @@ const ASSET_CLASSIFICATION_FILTERS: ReadonlyArray<{
   { id: "environment", label: "환경" },
 ];
 
-const RIGHTS_PRESETS: ReadonlyArray<{
-  id: ImportRightsStatus;
-  label: string;
-  description: string;
-}> = [
+const RIGHTS_PRESETS: ReadonlyArray<{ id: ImportRightsStatus; label: string; description: string }> = [
   { id: "owned", label: "직접 제작", description: "내가 만든 모델" },
   { id: "licensed", label: "구매·허가", description: "ACON·웨어하우스 등" },
   { id: "public-domain", label: "공개 이용", description: "퍼블릭 도메인" },
@@ -133,25 +126,17 @@ function cx(...classes: Array<string | false | null | undefined>) {
 }
 
 export function StudioBg3dAssetLibraryPanel({
-  renderLocalImport, entries,
-  classificationByModelId,
-  libraryStatus,
-  deletingModelId, isUploading, importProgress,
-  isRestoringScene,
-  deviceProfileLabel,
-  onFileChange,
-  onCancelImport,
-  locationChange, onAdd, onDelete, rightsViews,
-  rightsLoadState = "ready",
-  onPlaceWithRecipe,
+  renderLocalImport, entries, classificationByModelId, libraryStatus,
+  deletingModelId, isUploading, importProgress, isRestoringScene, deviceProfileLabel,
+  onFileChange, onCancelImport, locationChange, onAdd, onDelete, rightsViews,
+  rightsLoadState = "ready", onPlaceWithRecipe,
 }: StudioBg3dAssetLibraryPanelProps) {
   const t = useT();
   const bt = useBilingual("StudioBg3dEnvironmentUse");
   const change = useStudioBg3dLocationChange(locationChange, isUploading || isRestoringScene || !!deletingModelId);
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<AssetFilter>("all");
-  const [classificationFilter, setClassificationFilter] =
-    useState<AssetClassificationFilter>("all");
+  const [classificationFilter, setClassificationFilter] = useState<AssetClassificationFilter>("all");
   const [visibleCount, setVisibleCount] = useState(ASSET_BATCH_SIZE);
   const [rightsStatus, setRightsStatus] = useState<ImportRightsStatus>("unknown");
   const [commercialUse, setCommercialUse] = useState(false);
@@ -261,19 +246,10 @@ export function StudioBg3dAssetLibraryPanel({
     const environment = getStudioBg3dEnvironmentAsset(entry.id);
     const view = views.get(entry.id);
     return [
-      entry.name,
-      entry.format,
-      entry.statusMessage,
-      environment?.description ?? "",
-      describeStudioBg3dEnvironmentUse(entry, bt) ?? "",
-      ...(environment?.tags ?? []),
-      view?.licenseName ?? "",
-      view?.provider ?? "",
-      view?.author ?? "",
-      ...(view?.sourceNames ?? []),
-    ].some((value) =>
-      value.toLocaleLowerCase("ko-KR").includes(normalizedQuery),
-    );
+      entry.name, entry.format, entry.statusMessage, environment?.description ?? "",
+      describeStudioBg3dEnvironmentUse(entry, bt) ?? "", ...(environment?.tags ?? []),
+      view?.licenseName ?? "", view?.provider ?? "", view?.author ?? "", ...(view?.sourceNames ?? []),
+    ].some((value) => value.toLocaleLowerCase("ko-KR").includes(normalizedQuery));
   });
   // 권리 필터가 모두 꺼져 있으면 이 함수는 입력을 그대로 돌려준다(목록이 사라지지 않는다).
   const filteredEntries = filterStudioBg3dAssetRightsEntries(searchAndStatusMatches, views, rightsFilter);
@@ -318,7 +294,7 @@ export function StudioBg3dAssetLibraryPanel({
           <PackageOpen size={15} className="text-accent" aria-hidden />
           3D 모델
         </h3>
-        <span className="text-right text-xs text-fg-3" aria-live="polite">
+        <span className="text-right text-xs tabular-nums text-fg-3" aria-live="polite">
           표시 {visibleEntries.length}/{filteredEntries.length}개 · {deviceProfileLabel} 기준
         </span>
       </div>
@@ -328,18 +304,13 @@ export function StudioBg3dAssetLibraryPanel({
         data-studio-bg3d-model-import={isUploading || isRestoringScene || deletingModelId !== null || !rightsAreComplete ? "blocked" : "ready"}
         accept={MODEL_FILE_ACCEPT}
         aria-label={translateCurrentStaticSourceText("domains.creator.bg3d.StudioBg3dAssetLibraryPanel", "ko", "3D 모델 및 연결 파일 선택")}
-        hidden
-        multiple
-        type="file"
+        hidden multiple type="file"
         onChange={(event) => {
           // 파일을 지우기 전에 실제로 고른 파일이 있었는지 본다(취소해 빈 선택이면 답을 그대로 둔다).
           const picked = (event.target.files?.length ?? 0) > 0;
           onFileChange(event, importRights);
           // AI 답은 이번에 고른 파일에만 쓴다. 남겨 두면 다음 가져오기에 모르는 새 AI 표기가 조용히 붙는다.
-          if (picked) {
-            setAiGenerated("unknown");
-            setAiTraining("unknown");
-          }
+          if (picked) { setAiGenerated("unknown"); setAiTraining("unknown"); }
         }}
       />
       <button
@@ -358,18 +329,14 @@ export function StudioBg3dAssetLibraryPanel({
             : t("studio.bg3dPanelStatus.assetLibrary.importCancel", "가져오기 취소")
           : t("studio.bg3dPanelStatus.assetLibrary.importModels", "3D 모델 및 연결 파일 가져오기")}
       </button>
-      <details className="group mt-2 rounded-xl border border-line bg-card/60 open:bg-card">
+      <details className="group/bg3d-rights mt-2 rounded-xl border border-line bg-card/60 open:bg-card">
         <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 px-3 py-2 text-xs font-bold text-fg marker:content-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
           <ShieldCheck size={14} className="shrink-0 text-accent" aria-hidden />
           <span className="min-w-0 flex-1 truncate">이용 권리 기록</span>
           <span className="max-w-[60%] shrink truncate text-xs font-semibold text-fg-3" title={rightsHeader}>
             {rightsHeader}
           </span>
-          <ChevronDown
-            size={14}
-            className="shrink-0 text-fg-3 transition-transform duration-200 group-open:rotate-180"
-            aria-hidden
-          />
+          <ChevronDown size={14} className="shrink-0 text-fg-3 transition-transform duration-200 group-open/bg3d-rights:rotate-180 motion-reduce:transition-none" aria-hidden />
         </summary>
 
         <div className="border-t border-line px-3 pb-3 pt-2.5">
@@ -405,10 +372,7 @@ export function StudioBg3dAssetLibraryPanel({
             <label className="mt-2 block text-xs font-bold text-fg-2">
               라이선스·구매처 이름 <span className="text-accent">필수</span>
               <input
-                type="text"
-                value={licenseName}
-                maxLength={160}
-                placeholder="예: ACON3D 구매 라이선스"
+                type="text" value={licenseName} maxLength={160} placeholder="예: ACON3D 구매 라이선스"
                 aria-invalid={!trimmedLicenseName || undefined}
                 className="mt-1 min-h-11 w-full rounded-lg border border-line bg-panel px-2.5 text-xs font-medium text-fg placeholder:text-fg-3 focus-visible:border-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
                 onChange={(event) => setLicenseName(event.target.value)}
@@ -416,45 +380,26 @@ export function StudioBg3dAssetLibraryPanel({
             </label>
           ) : null}
 
-          <label className="mt-2 flex min-h-11 items-center gap-2 rounded-lg border border-line bg-panel px-2.5 text-xs font-semibold text-fg-2">
-            <input
-              type="checkbox"
-              checked={rightsStatus !== "unknown" && commercialUse}
-              disabled={rightsStatus === "unknown"}
-              className="size-4 accent-[var(--color-accent)]"
-              onChange={(event) => setCommercialUse(event.target.checked)}
-            />
+          <label className="mt-2 flex min-h-11 items-center gap-2 rounded-lg bg-panel/80 px-2.5 text-xs font-semibold text-fg-2">
+            <input type="checkbox" checked={rightsStatus !== "unknown" && commercialUse} disabled={rightsStatus === "unknown"} className="size-4 accent-[var(--color-accent)]" onChange={(event) => setCommercialUse(event.target.checked)} />
             상업 작품에 사용할 수 있음
           </label>
-          <label className="mt-1.5 flex min-h-11 items-center gap-2 rounded-lg border border-line bg-panel px-2.5 text-xs font-semibold text-fg-2">
-            <input
-              type="checkbox"
-              checked={attributionRequired}
-              className="size-4 accent-[var(--color-accent)]"
-              onChange={(event) => setAttributionRequired(event.target.checked)}
-            />
+          <label className="mt-1.5 flex min-h-11 items-center gap-2 rounded-lg bg-panel/80 px-2.5 text-xs font-semibold text-fg-2">
+            <input type="checkbox" checked={attributionRequired} className="size-4 accent-[var(--color-accent)]" onChange={(event) => setAttributionRequired(event.target.checked)} />
             작품에 출처 표기가 필요함
           </label>
           {attributionRequired ? (
             <label className="mt-2 block text-xs font-bold text-fg-2">
               출처 표기 문구 <span className="text-accent">필수</span>
               <input
-                type="text"
-                value={attribution}
-                maxLength={160}
-                placeholder="예: 모델 제작자 · 라이선스명"
+                type="text" value={attribution} maxLength={160} placeholder="예: 모델 제작자 · 라이선스명"
                 aria-invalid={!trimmedAttribution || undefined}
                 className="mt-1 min-h-11 w-full rounded-lg border border-line bg-panel px-2.5 text-xs font-medium text-fg placeholder:text-fg-3 focus-visible:border-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
                 onChange={(event) => setAttribution(event.target.value)}
               />
             </label>
           ) : null}
-          <StudioBg3dAssetAiUseFields
-            aiGenerated={aiGenerated}
-            aiTraining={aiTraining}
-            onAiGeneratedChange={setAiGenerated}
-            onAiTrainingChange={setAiTraining}
-          />
+          <StudioBg3dAssetAiUseFields aiGenerated={aiGenerated} aiTraining={aiTraining} onAiGeneratedChange={setAiGenerated} onAiTrainingChange={setAiTraining} />
           {!rightsAreComplete ? (
             <p className="mt-2 text-xs font-semibold leading-relaxed text-accent" role="alert">
               필수 권리 정보를 입력하면 파일을 선택할 수 있어요.
@@ -462,16 +407,15 @@ export function StudioBg3dAssetLibraryPanel({
           ) : null}
         </div>
       </details>
-      <p className="mt-2 rounded-xl border border-line bg-card/60 px-3 py-2 text-xs leading-relaxed text-fg-3">
-        DAE·OBJ를 포함해 GLB, glTF, FBX, STL, PLY, 3DS를 지원해요. glTF의 BIN/텍스처나 OBJ의 MTL/텍스처도 함께 선택하세요.
-        SKP(.skp) 파일도 브라우저 안에서 GLB로 변환해 가져오며, 변환된 모델은 기존 단계 추출(선화, 음영, 밑색) 파이프라인을 그대로 타요. 지원 범위와 한계는 아래 안내를 확인하세요.
-        외부 네트워크 참조 없이 자체 포함 GLB로 변환하고, Worker에서 SHA-256·파일 구조와 기기별
-        삼각형/텍스처 예산을 검사한 뒤 로컬 라이브러리에 저장해요. Meshopt 압축은 별도 WASM
-        Worker에서 풀며 디코딩 후 메모리도 같은 기기 예산으로 제한해요. KTX2/Basis 텍스처는
-        전체 mip 선행 검사 뒤 현재 3D 렌더러에 맞는 형식으로 변환해요.
-        카드의 GLB 저장은 원본 FBX·OBJ를 확장자만 바꾸는 기능이 아니라, 로컬에서 검증·정규화한
-        자체 포함 GLB를 저장 직전에 다시 검사해 내려받는 기능이에요.
-      </p>
+      <details className="group/bg3d-format-guide mt-2 rounded-xl border border-line bg-card/60 px-3 py-1.5">
+        <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 text-xs font-bold text-fg-2 marker:content-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
+          <span>지원 형식 · 로컬 변환 기준</span>
+          <ChevronDown size={14} className="shrink-0 text-fg-3 transition-transform duration-150 group-open/bg3d-format-guide:rotate-180 motion-reduce:transition-none" aria-hidden />
+        </summary>
+        <p className="border-t border-line/70 pb-1.5 pt-2 text-xs leading-relaxed text-fg-3">
+          DAE·OBJ를 포함해 GLB, glTF, FBX, STL, PLY, 3DS를 지원해요. glTF의 BIN/텍스처나 OBJ의 MTL/텍스처도 함께 선택하세요. SKP(.skp) 파일도 브라우저 안에서 GLB로 변환해 가져오며, 변환된 모델은 기존 단계 추출(선화, 음영, 밑색) 파이프라인을 그대로 타요. 지원 범위와 한계는 아래 안내를 확인하세요. 외부 네트워크 참조 없이 자체 포함 GLB로 변환하고, Worker에서 SHA-256·파일 구조와 기기별 삼각형/텍스처 예산을 검사한 뒤 로컬 라이브러리에 저장해요. Meshopt 압축은 별도 WASM Worker에서 풀며 디코딩 후 메모리도 같은 기기 예산으로 제한해요. KTX2/Basis 텍스처는 전체 mip 선행 검사 뒤 현재 3D 렌더러에 맞는 형식으로 변환해요. 카드의 GLB 저장은 원본 FBX·OBJ를 확장자만 바꾸는 기능이 아니라, 로컬에서 검증·정규화한 자체 포함 GLB를 저장 직전에 다시 검사해 내려받는 기능이에요.
+        </p>
+      </details>
       <Studio3dLocalLimitNotice profile={deviceProfileLabel === "모바일" ? "mobile" : "desktop"} includeSkp />
       <StudioBg3dSkpImportPanel />
       {renderLocalImport?.(importRights, rightsAreComplete, () => { setAiGenerated("unknown"); setAiTraining("unknown"); })}
@@ -630,11 +574,8 @@ export function StudioBg3dAssetLibraryPanel({
           const isExporting = exportingModelId === entry.id;
           const bundledEnvironment = getStudioBg3dEnvironmentAsset(entry.id);
           const purpose = describeStudioBg3dEnvironmentUse(entry, bt);
-          const canDownloadCanonicalGlb = entry.source !== "sample"
-            && entry.status === "verified"
-            && entry.canUse
-            && entry.contentHash !== null
-            && entry.byteSize !== null;
+          const canDownloadCanonicalGlb =
+            entry.source !== "sample" && entry.status === "verified" && entry.canUse && entry.contentHash !== null && entry.byteSize !== null;
           const view = views.get(entry.id) ?? buildStudioBg3dAssetRightsView(entry);
           // 예전 배지는 목록 항목의 값만 본다. 새 권리 요약(읽는 중·읽기 실패·미확인·충돌)과 모순되지 않도록, 새 보기도 상업 사용을
           // 허용으로 읽을 때만 긍정 표시를 한다. 그 밖에는 중립 표시다.
@@ -661,7 +602,7 @@ export function StudioBg3dAssetLibraryPanel({
                 disabled={cardBusy || change.disabled(entry.id)}
                 onClick={() => change.active ? void change.select(entry.id, entry.name) : onAdd(entry.id)}
               >
-                <span className="grid aspect-square w-full place-items-center overflow-hidden rounded-lg border border-line/80 bg-panel">
+                <span className="grid aspect-square w-full place-items-center overflow-hidden rounded-lg bg-panel outline-1 -outline-offset-1 outline-black/10 dark:outline-white/10 [[data-theme=light]_&]:outline-black/10 [[data-theme=dark]_&]:outline-white/10 [[data-design-theme=contrast]_&]:outline-line-strong forced-colors:outline-[CanvasText]">
                   {entry.thumbnail ? (
                     <img alt="" className="h-full min-h-0 w-full min-w-0 object-contain" src={entry.thumbnail} />
                   ) : (
@@ -766,16 +707,16 @@ export function StudioBg3dAssetLibraryPanel({
       {hiddenEntryCount > 0 ? (
         <button
           type="button"
-          className={cx(CONTROL_BUTTON, "mt-3 w-full border-line bg-card text-fg-2 hover:bg-raised hover:text-fg")}
+          className={cx(CONTROL_BUTTON, "mt-3 w-full border-line bg-card tabular-nums text-fg-2 hover:bg-raised hover:text-fg")}
           onClick={() => setVisibleCount((count) => count + ASSET_BATCH_SIZE)}
         >
           모델 {Math.min(ASSET_BATCH_SIZE, hiddenEntryCount)}개 더 보기
-          <span className="text-fg-3">· {hiddenEntryCount}개 남음</span>
+          <span className="tabular-nums text-fg-3">· {hiddenEntryCount}개 남음</span>
         </button>
       ) : filteredEntries.length > ASSET_BATCH_SIZE ? (
         <button
           type="button"
-          className={cx(CONTROL_BUTTON, "mt-3 w-full border-line bg-card text-fg-2 hover:bg-raised hover:text-fg")}
+          className={cx(CONTROL_BUTTON, "mt-3 w-full border-line bg-card tabular-nums text-fg-2 hover:bg-raised hover:text-fg")}
           onClick={() => setVisibleCount(ASSET_BATCH_SIZE)}
         >
           처음 {ASSET_BATCH_SIZE}개만 보기

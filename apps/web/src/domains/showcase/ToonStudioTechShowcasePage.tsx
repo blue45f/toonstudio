@@ -1,22 +1,6 @@
 import {
-  BookOpen,
-  Bot,
-  Check,
-  ChevronDown,
-  Code2,
-  Contrast,
-  Copy,
-  Download,
-  Film,
-  Gauge,
-  Layers,
-  Link2,
-  PenTool,
-  Plug,
-  Presentation,
-  RefreshCw,
-  Scale,
-  Terminal,
+  BookOpen, Bot, Check, ChevronDown, Code2, Contrast, Copy, Download, Film,
+  Gauge, Layers, Link2, PenTool, Plug, Presentation, RefreshCw, Scale, Terminal,
 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
@@ -74,6 +58,7 @@ import { PageExtra } from "@/shared/components/scene/PageExtras";
 import { SceneHead } from "@/shared/components/scene/SceneHead";
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import { useI18n } from "@/shared/lib/i18n";
+import { useStudioUiExperienceLevel } from "@/shared/lib/studio-ui-experience-level";
 import { toast } from "@/shared/lib/toast-store";
 import { cn } from "@/shared/lib/utils";
 import {
@@ -83,6 +68,11 @@ import {
 
 import "./showcase-modern-motion.css";
 
+const OUTLINE_ACTION_CLASS =
+  "min-h-11 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent [word-break:keep-all]";
+const SOFT_ACCENT_ACTION_CLASS =
+  `${OUTLINE_ACTION_CLASS} border-accent bg-accent-soft text-accent hover:bg-accent-soft/80 active:bg-accent-soft active:text-accent`;
+
 function pick(text: BilingualText, locale: "ko" | "en"): string {
   return locale === "ko" ? text.ko : text.en;
 }
@@ -91,6 +81,7 @@ export function ToonStudioTechShowcasePage() {
   const lang = useI18n((state) => state.lang);
   const locale: "ko" | "en" = lang === "en" ? "en" : "ko";
   const copy = TECH_SHOWCASE_PAGE_COPY[locale];
+  const { level: experienceLevel, isExpert } = useStudioUiExperienceLevel();
   const [searchParams, setSearchParams] = useSearchParams();
 
   const [activeTab, setActiveTab] = useState<TechTabId>(
@@ -111,7 +102,12 @@ export function ToonStudioTechShowcasePage() {
   const [lastTransition, setLastTransition] = useState<ViewTransitionResult | null>(null);
   const [transitionPulse, setTransitionPulse] = useState(0);
   const [topicsOpen, setTopicsOpen] = useState(false);
+  const [readingGuideOpen, setReadingGuideOpen] = useState<boolean>(isExpert);
   const topicButton = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    setReadingGuideOpen(isExpert);
+  }, [isExpert]);
 
   useEffect(() => {
     const result = installSpeculationRulesOnce();
@@ -233,10 +229,11 @@ export function ToonStudioTechShowcasePage() {
   const techHero = resolveAtelierUltraHeroLocale("eng-tech-showcase", locale);
 
   return (
-    <Container size="wide" className="break-keep py-4 sm:py-8">
+    <Container size="wide" className="[word-break:keep-all] py-4 sm:py-8">
       <div
         data-testid="tech-showcase-page"
         data-showcase-high-contrast={highContrast ? "true" : "false"}
+        data-ui-experience={experienceLevel}
         className="ts-showcase-root space-y-5"
       >
         <SceneHead
@@ -268,20 +265,6 @@ export function ToonStudioTechShowcasePage() {
             activeTab={activeTab}
           />
         </PageExtra>
-        <AtelierPageVisualHero
-          {...techHero}
-          testId="tech-showcase-visual-hero"
-          actions={(
-            <AtelierDockedMediaDeck
-              ko={locale !== "en"}
-              heroPreview={{ src: techHero.imageSrc, alt: techHero.imageAlt }}
-              reel={FLOW_ATELIER_SHOWCASE_REELS_10[5]}
-              overviewVideo={NOTEBOOKLM_ATLAS_VIDEO_OVERVIEWS_4[2]}
-              visualCard={NOTEBOOKLM_ATLAS_COMICS_4[2]}
-              testIdPrefix="tech-showcase-media"
-            />
-          )}
-        />
 
         {/* 지금 주제 하나만 보이고, 누르면 나머지 주제가 펼쳐진다. */}
         <div>
@@ -293,12 +276,16 @@ export function ToonStudioTechShowcasePage() {
           aria-controls="tech-topics"
           aria-label={`${locale === "en" ? "Choose a topic, now" : "주제 고르기, 지금"} ${currentTab.label} ${topicCount}`}
           onClick={() => setTopicsOpen((open) => !open)}
-          className="flex min-h-14 w-full items-center gap-3 rounded-2xl border border-line bg-card px-4 text-left text-base font-bold text-fg transition-colors hover:border-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent sm:w-96"
+          className="flex min-h-14 w-full items-center gap-3 rounded-2xl border border-line bg-card px-4 text-left text-base font-bold text-fg transition-colors duration-150 hover:border-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent motion-reduce:transition-none sm:w-96 [word-break:keep-all]"
         >
           <CurrentTabIcon size={20} aria-hidden="true" className="shrink-0 text-accent" />
           <span className="min-w-0 flex-1 truncate">{currentTab.label}</span>{" "}
           <span className="text-sm font-medium tabular-nums text-fg-2">{topicCount}</span>
-          <ChevronDown size={18} aria-hidden="true" className={topicsOpen ? "rotate-180" : undefined} />
+          <ChevronDown
+            size={18}
+            aria-hidden="true"
+            className={cn("shrink-0 text-fg-3 transition-transform duration-150 motion-reduce:transition-none", topicsOpen && "rotate-180")}
+          />
         </button>
         <div id="tech-topics" hidden={!topicsOpen}>
         <div
@@ -337,9 +324,9 @@ export function ToonStudioTechShowcasePage() {
                   event.currentTarget.parentElement?.querySelector<HTMLButtonElement>(`#tech-tab-${next.id}`)?.focus();
                 }}
                 className={cn(
-                  "inline-flex min-h-11 shrink-0 snap-start items-center gap-2 whitespace-nowrap rounded-lg border px-4 py-2.5 text-xs font-bold transition-colors sm:text-sm",
+                  "inline-flex min-h-11 shrink-0 snap-start items-center gap-2 whitespace-nowrap rounded-lg border px-4 py-2.5 text-xs font-bold transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent motion-reduce:transition-none sm:text-sm [word-break:keep-all]",
                   selected
-                    ? "border-accent bg-card text-fg"
+                    ? "border-accent bg-accent-soft text-fg"
                     : "border-line bg-card text-fg-2 hover:border-line-strong hover:text-fg",
                 )}
               >
@@ -391,10 +378,10 @@ export function ToonStudioTechShowcasePage() {
               aria-labelledby="tech-tab-remotion"
               className="space-y-6"
             >
-              <div className="rounded-3xl border border-line bg-panel p-5 sm:p-6">
+              <div className="rounded-3xl bg-panel p-5 sm:p-6">
                 <div className="flex flex-wrap items-center gap-4">
                   <div className="min-w-0 flex-1">
-                    <h2 id="tech-remotion-heading" className="text-xl font-bold text-fg sm:text-2xl">
+                    <h2 id="tech-remotion-heading" className="text-xl font-bold text-fg sm:text-2xl [word-break:keep-all]">
                       {copy.remotionHeading}
                     </h2>
                     <p className="mt-1 text-sm leading-6 text-fg-2">{copy.remotionSubtitle}</p>
@@ -404,17 +391,17 @@ export function ToonStudioTechShowcasePage() {
                 <ol className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
                   {REMOTION_PIPELINE_STEPS.map((item) => (
                     <li key={item.step} className="rounded-2xl border border-line bg-card p-4">
-                      <p className="font-display text-xs font-bold tracking-[0.1em] text-accent">
+                      <p className="font-display text-xs font-bold tracking-[0.1em] tabular-nums text-accent">
                         {item.step}
                       </p>
-                      <h3 className="mt-1 text-sm font-bold text-fg">{pick(item.title, locale)}</h3>
+                      <h3 className="mt-1 text-sm font-bold text-fg [word-break:keep-all]">{pick(item.title, locale)}</h3>
                       <p className="mt-1.5 text-xs leading-5 text-fg-2">{pick(item.detail, locale)}</p>
                     </li>
                   ))}
                 </ol>
               </div>
 
-              <div className="rounded-3xl border border-line bg-panel p-5 sm:p-6">
+              <div className="rounded-3xl bg-panel p-5 sm:p-6">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex flex-wrap gap-2" role="group" aria-label={copy.tabRemotion}>
                     {REMOTION_CODE_RECIPES.map((recipe) => (
@@ -425,7 +412,7 @@ export function ToonStudioTechShowcasePage() {
                         aria-pressed={activeRecipe.id === recipe.id}
                         onClick={() => handleSelectRecipe(recipe.id)}
                         className={cn(
-                          "min-h-11 rounded-xl border px-3.5 py-2 text-xs font-bold transition-colors",
+                          "min-h-11 rounded-xl border px-3.5 py-2 text-xs font-bold transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent motion-reduce:transition-none [word-break:keep-all]",
                           activeRecipe.id === recipe.id
                             ? "border-accent bg-accent-soft text-accent"
                             : "border-line bg-card text-fg-2 hover:text-fg",
@@ -439,10 +426,8 @@ export function ToonStudioTechShowcasePage() {
                   <button
                     type="button"
                     data-testid="remotion-copy-button"
-                    onClick={() => {
-                      void handleCopyRecipe();
-                    }}
-                    className={buttonClass({ variant: "outline", size: "sm", className: "min-h-11" })}
+                    onClick={() => void handleCopyRecipe()}
+                    className={buttonClass({ variant: "outline", size: "sm", className: OUTLINE_ACTION_CLASS })}
                   >
                     {copyFeedback === copy.copiedCode ? (
                       <Check size={14} aria-hidden="true" />
@@ -483,8 +468,8 @@ export function ToonStudioTechShowcasePage() {
               aria-labelledby="tech-tab-ai-skills"
               className="space-y-6"
             >
-              <div className="rounded-3xl border border-line bg-panel p-5 sm:p-6">
-                <h2 id="tech-ai-heading" className="mt-1 text-xl font-bold text-fg sm:text-2xl">
+              <div className="rounded-3xl bg-panel p-5 sm:p-6">
+                <h2 id="tech-ai-heading" className="mt-1 text-xl font-bold text-fg sm:text-2xl [word-break:keep-all]">
                   {copy.aiHeading}
                 </h2>
                 <p className="mt-1.5 max-w-3xl text-sm leading-6 text-fg-2">{copy.aiSubtitle}</p>
@@ -519,10 +504,10 @@ export function ToonStudioTechShowcasePage() {
               aria-labelledby="tech-tab-chrome-apis"
               className="space-y-6"
             >
-              <div className="rounded-3xl border border-line bg-panel p-5 sm:p-6">
+              <div className="rounded-3xl bg-panel p-5 sm:p-6">
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div>
-                    <h2 id="tech-probe-heading" className="text-xl font-bold text-fg sm:text-2xl">
+                    <h2 id="tech-probe-heading" className="text-xl font-bold text-fg sm:text-2xl [word-break:keep-all]">
                       {copy.probeHeading}
                     </h2>
                     <p className="mt-1 max-w-3xl text-sm leading-6 text-fg-2">{copy.probeSubtitle}</p>
@@ -532,7 +517,7 @@ export function ToonStudioTechShowcasePage() {
                       type="button"
                       data-testid="tech-view-transition-demo"
                       onClick={handleTestViewTransition}
-                      className={buttonClass({ variant: "outline", size: "sm", className: "min-h-11" })}
+                      className={buttonClass({ variant: "outline", size: "sm", className: OUTLINE_ACTION_CLASS })}
                     >
                       <Layers size={14} aria-hidden="true" />
                       {copy.probeTestTransition}
@@ -541,7 +526,7 @@ export function ToonStudioTechShowcasePage() {
                       type="button"
                       data-testid="tech-probe-refresh"
                       onClick={() => setProbe(probeBrowserNextGenWebApis())}
-                      className={buttonClass({ size: "sm", className: "min-h-11" })}
+                      className={buttonClass({ variant: "outline", size: "sm", className: SOFT_ACCENT_ACTION_CLASS })}
                     >
                       <RefreshCw size={14} aria-hidden="true" />
                       {copy.probeRefresh}
@@ -556,7 +541,7 @@ export function ToonStudioTechShowcasePage() {
                   role="status"
                   className="mt-4 flex flex-wrap items-center gap-3 rounded-2xl border border-line bg-card px-4 py-3 text-xs text-fg-2"
                 >
-                  <span className="ts-status-pill ts-status-cool">
+                  <span className="ts-status-pill ts-status-cool tabular-nums">
                     {probe.supportedCount} / {probe.totalCount} APIs
                   </span>
                   <span>
@@ -565,7 +550,7 @@ export function ToonStudioTechShowcasePage() {
                   </span>
                   <span>
                     <strong className="font-semibold text-fg">{copy.probeTransitionLabel}: </strong>
-                    <code className="font-mono text-accent">
+                    <code className="font-mono tabular-nums text-accent">
                       {lastTransition ? `${lastTransition.reason} (#${transitionPulse})` : "idle"}
                     </code>
                   </span>
@@ -616,16 +601,33 @@ export function ToonStudioTechShowcasePage() {
           {visitedTabs.has("papers-rd") ? <TechResearchPapersAndUxPanel locale={locale} active={activeTab === "papers-rd"} labelledBy="tech-tab-papers-rd" /> : null}
         </div>
 
+        <AtelierPageVisualHero
+          {...techHero}
+          testId="tech-showcase-visual-hero"
+          actions={(
+            <AtelierDockedMediaDeck
+              ko={locale !== "en"}
+              heroPreview={{ src: techHero.imageSrc, alt: techHero.imageAlt }}
+              reel={FLOW_ATELIER_SHOWCASE_REELS_10[5]}
+              overviewVideo={NOTEBOOKLM_ATLAS_VIDEO_OVERVIEWS_4[2]}
+              visualCard={NOTEBOOKLM_ATLAS_COMICS_4[2]}
+              testIdPrefix="tech-showcase-media"
+            />
+          )}
+        />
+
         <details
           data-testid="tech-reading-guide"
           aria-labelledby="tech-reading-guide-heading"
-          className="group rounded-2xl border border-line bg-panel/60 px-4 py-1.5"
+          open={readingGuideOpen}
+          onToggle={(event) => setReadingGuideOpen(event.currentTarget.open)}
+          className="group/tech-guide rounded-2xl border border-line bg-panel/60 px-4 py-1.5 [word-break:keep-all]"
         >
-          <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 text-base font-bold text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent sm:text-lg [&::-webkit-details-marker]:hidden">
-            <h2 id="tech-reading-guide-heading" className="m-0 text-base font-bold text-fg sm:text-lg">
+          <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 text-base font-bold text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent sm:text-lg [word-break:keep-all] [&::-webkit-details-marker]:hidden">
+            <h2 id="tech-reading-guide-heading" className="m-0 text-base font-bold text-fg sm:text-lg [word-break:keep-all]">
               {pick(TECH_SHOWCASE_READING_GUIDE.title, locale)}
             </h2>
-            <ChevronDown size={16} aria-hidden="true" className="text-fg-3 transition-transform group-open:rotate-180 motion-reduce:transition-none" />
+            <ChevronDown size={16} aria-hidden="true" className="shrink-0 text-fg-3 transition-transform duration-150 group-open/tech-guide:rotate-180 motion-reduce:transition-none" />
           </summary>
           <div className="pb-2 pt-2">
             <ol className="grid gap-2 sm:grid-cols-2">
@@ -633,15 +635,15 @@ export function ToonStudioTechShowcasePage() {
                 <li key={index} className="flex items-start gap-2.5 text-xs leading-5 text-fg-2 sm:text-sm">
                   <span
                     aria-hidden="true"
-                    className="grid size-6 shrink-0 place-items-center rounded-full bg-raised font-display text-xs font-bold text-accent"
+                    className="grid size-6 shrink-0 place-items-center rounded-full bg-raised font-display text-xs font-bold tabular-nums text-accent"
                   >
                     {index + 1}
                   </span>
-                  <span className="break-keep">{pick(step, locale)}</span>
+                  <span className="[word-break:keep-all]">{pick(step, locale)}</span>
                 </li>
               ))}
             </ol>
-            <p className="mt-3 border-t border-line/60 pt-3 text-xs leading-5 text-fg-3">
+            <p className="mt-3 border-t border-line/60 pt-3 text-xs leading-5 text-fg-3 [word-break:keep-all]">
               {pick(TECH_SHOWCASE_READING_GUIDE.statusNote, locale)}
             </p>
           </div>

@@ -1,4 +1,4 @@
-import { ChevronDown, ListFilter } from "lucide-react";
+import { ChevronDown, ListFilter, ShieldCheck } from "lucide-react";
 import { useRef } from "react";
 
 import { CHIP_BASE, CHIP_OFF, CHIP_ON, FOCUS_RING, NOTICE_TEXT, cx } from "./studio-bg3d-asset-panel-styles";
@@ -36,10 +36,48 @@ export function StudioBg3dAssetRightsFilterBar({
   const summaryRef = useRef<HTMLElement>(null);
   const chosen = (key: StudioBg3dAssetRightsFilterKey): readonly string[] => filter[key] ?? [];
   const activeCount = STUDIO_BG3D_ASSET_RIGHTS_FILTER_GROUPS.reduce((sum, group) => sum + chosen(group.key).length, 0);
+  const commercialAllowedOn = chosen("commercial").includes("allowed");
+  const commercialAllowedCount = counts.commercial.allowed;
+  const commercialQuickCountId = `${controlsId}-commercial-quick-count`;
 
   return (
     <div className="mt-2">
-      <details className="group rounded-xl border border-line bg-card/60 open:bg-card">
+      <button
+        type="button"
+        data-testid="bg3d-commercial-quick-filter"
+        aria-label="상업 이용 가능만"
+        aria-describedby={commercialQuickCountId}
+        aria-pressed={commercialAllowedOn}
+        aria-controls={controlsId}
+        className={cx(
+          "flex min-h-11 w-full items-center justify-between gap-2 rounded-xl border px-3 py-2 text-xs font-bold transition-colors [word-break:keep-all]",
+          FOCUS_RING,
+          commercialAllowedOn
+            ? "border-good/50 bg-good/10 text-good"
+            : "border-line bg-card/60 text-fg-2 hover:bg-raised hover:text-fg",
+        )}
+        onClick={() => onToggle("commercial", "allowed")}
+      >
+        <span className="flex min-w-0 items-center gap-2">
+          <ShieldCheck
+            size={14}
+            className={cx("shrink-0", commercialAllowedOn ? "text-good" : "text-fg-3")}
+            aria-hidden
+          />
+          <span className="truncate">상업 이용 가능만</span>
+        </span>
+        <span
+          id={commercialQuickCountId}
+          className={cx(
+            "shrink-0 rounded-full px-2 py-0.5 text-xs font-semibold tabular-nums",
+            commercialAllowedOn ? "bg-good/15 text-good" : "bg-raised text-fg-2",
+          )}
+        >
+          {commercialAllowedCount}개
+        </span>
+      </button>
+
+      <details className="group/bg3d-rights-filter mt-2 rounded-xl border border-line bg-card/60 open:bg-card">
         <summary
           ref={summaryRef}
           className={cx(
@@ -49,12 +87,12 @@ export function StudioBg3dAssetRightsFilterBar({
         >
           <ListFilter size={14} className="shrink-0 text-accent" aria-hidden />
           <span className="min-w-0 flex-1 truncate">권리 필터</span>
-          <span className="shrink-0 text-xs font-semibold text-fg-3">
+          <span className="shrink-0 text-xs font-semibold tabular-nums text-fg-3">
             {activeCount > 0 ? `${activeCount}개 적용 중` : "전체 보기"}
           </span>
           <ChevronDown
             size={14}
-            className="shrink-0 text-fg-3 transition-transform duration-200 group-open:rotate-180 motion-reduce:transition-none"
+            className="shrink-0 text-fg-3 transition-transform duration-200 group-open/bg3d-rights-filter:rotate-180 motion-reduce:transition-none"
             aria-hidden
           />
         </summary>
@@ -80,7 +118,7 @@ export function StudioBg3dAssetRightsFilterBar({
                       onClick={() => onToggle(group.key, option.value)}
                     >
                       {option.label}
-                      <span className="font-semibold text-fg-3" aria-hidden>{count}</span>
+                      <span className="font-semibold tabular-nums text-fg-3" aria-hidden>{count}</span>
                     </button>
                   );
                 })}
