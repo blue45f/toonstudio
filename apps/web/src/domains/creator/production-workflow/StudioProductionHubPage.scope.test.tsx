@@ -140,7 +140,7 @@ describe("production scope at the actual React page", () => {
     expect(screen.getByRole("link", { name: "원고 열기" }).getAttribute("href")).toBe(
       `/studio/${kind}/chapter-1/canvas`,
     );
-    expect(screen.getByRole("link", { name: "홈" }).getAttribute("href")).toBe(
+    expect(screen.getByRole("link", { name: "할 일" }).getAttribute("href")).toBe(
       `/studio/projects?scope=${kind}%3Achapter-1`,
     );
     if (kind === "work") {
@@ -295,7 +295,9 @@ describe("production scope at the actual React page", () => {
     await screen.findByText("이 기기에 저장됨");
 
     expect(screen.getByText("이 모드에서는 초대 링크를 만들 수 없어요")).toBeTruthy();
-    expect(screen.getByText(/인증 토큰으로 인정하지 않아요/u)).toBeTruthy();
+    expect(screen.getByText(/주소를 보내도 다른 사람에게 원고를 볼 권한이 생기지 않아요/u)).toBeTruthy();
+    expect(screen.getByRole("link", { name: "검토 메모 열기" }).getAttribute("href")).toBe("/studio/remix/chapter-1/review");
+    expect(server.saveWorkspace).not.toHaveBeenCalled();
     expect(database.kvSet).not.toHaveBeenCalled();
   });
 
@@ -304,7 +306,10 @@ describe("production scope at the actual React page", () => {
     await screen.findByText("팀에 저장됨");
 
     expect(screen.getByText("이 링크는 서버에서 검증되지 않았어요")).toBeTruthy();
-    expect(screen.getByText(/권한 부여 안 됨/u)).toBeTruthy();
+    expect(screen.getByText(/팀에 추가되지 않았어요/u)).toBeTruthy();
+    expect(document.body.textContent).not.toContain("ts-local");
+    expect(screen.getByRole("link", { name: "할 일 보기" }).getAttribute("href")).toBe("/studio/projects?scope=work%3Achapter-1");
+    expect(server.saveWorkspace).not.toHaveBeenCalled();
     expect(database.kvSet).not.toHaveBeenCalled();
   });
 
