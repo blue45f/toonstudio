@@ -235,7 +235,7 @@ export function usePoserExtractedPoseHandoff<
       return;
     }
     consumedRefPoseRef.current = refPoseParam;
-    const payload = consumeRefPoseOverlay(window.sessionStorage, refPoseParam);
+    const payload = consumeRefPoseOverlay(refPoseParam);
     if (!payload) return;
     setRefPoseOverlay(payload);
     setRefPoseVisible(true);

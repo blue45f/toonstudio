@@ -190,7 +190,7 @@ describe("reverse-kit cross-surface handoffs (VARCO seedFile · BG3D refCamera �
       attestedAt: "2026-12-28T00:00:00.000Z",
       source: { fileName: "cut.png", mimeType: "image/png", sizeBytes: 120, width: 64, height: 64, sha256: "c".repeat(64) },
     });
-    const staged = stageRefPoseOverlay(sessionStorage, {
+    const staged = stageRefPoseOverlay({
       name: "전투 컷",
       pngDataUrl: VALID_PNG_DATA_URL,
       width: 64,
@@ -281,6 +281,8 @@ describe("reverse-kit cross-surface handoffs (VARCO seedFile · BG3D refCamera �
 
     // 1) ?refPose= 추출 포즈 자동 적용 검증
     await waitFor(() => expect(result.current.activeExpression).toBe("angry"));
+    expect(result.current.handoff.refPoseOverlay?.pngDataUrl).toBe(VALID_PNG_DATA_URL);
+    expect(sessionStorage.getItem(`toonstudio:reverse-kit:ref-pose:${staged.id}`)).toBeNull();
     expect(result.current.handGripRequest.gripId).toBe("fist");
     expect(applyExpression).toHaveBeenCalledWith("angry");
     expect(applyHandGrip).toHaveBeenCalledWith("fist", false);
