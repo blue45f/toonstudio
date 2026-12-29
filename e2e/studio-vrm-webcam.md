@@ -26,7 +26,9 @@ STUDIO_WEBCAM_SECONDS=1800 pnpm exec playwright test --config config/playwright/
 pnpm exec playwright test --config config/playwright/playwright.studio-webcam.config.ts --project chromium-native-camera
 ```
 
-CI는 기존 3개 엔진의 합성 영상 6개와 이 네이티브 가상 장치 검사 1개를 실행한다. 장시간/실제 MediaPipe/실기기 검사는 별도다.
+별도 네이티브 가상 장치 검사에서는 실제 캐릭터 참고 도구 컴포넌트를 제품 웹캠 세션·권한 훅과 연결한다. 브라우저 권한이 이미 허용돼도 앱 동의 취소 시 영상이 시작되지 않는지, 동의 후 새 영상이 나오는지, 사진 탭에서 기존 트랙이 종료되고 사진 선택기가 열리는지, 웹캠 복귀 시 수동 재시작 및 닫기 후 트랙 해제를 확인한다. 최소 검사 호스트이며 실제 3D 모델 또는 전체 편집기는 불러오지 않는다. 사진 선택기를 열기만 하고 파일 읽기나 모델 추론은 하지 않는다.
+
+CI는 기존 3개 엔진의 합성 영상 6개와 네이티브 가상 장치 검사 2개를 실행한다. 장시간/실제 MediaPipe/실기기 검사는 별도다.
 
 ## Chromium 파일 카메라와 실제 MediaPipe
 
