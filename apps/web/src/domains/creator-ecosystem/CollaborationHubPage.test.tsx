@@ -1,8 +1,10 @@
 // @vitest-environment jsdom
 
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+import { setStudioUiExperienceLevel } from "@/shared/lib/studio-ui-experience-level";
 
 import { CollaborationHubPage } from "./CollaborationHubPage";
 
@@ -62,11 +64,18 @@ function renderPage() {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  window.localStorage.clear();
+  setStudioUiExperienceLevel("simple");
   mocks.userId = null;
   mockApiSuccess();
 });
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  window.localStorage.clear();
+  setStudioUiExperienceLevel("simple");
+  vi.unstubAllGlobals();
+});
 
 function chooseScreen(name: string) {
   fireEvent.keyDown(screen.getByRole("button", { name: /협업 작업$/u }), { key: "Enter" });
@@ -130,5 +139,142 @@ describe("협업 허브 페이지", () => {
     chooseScreen("공동 캔버스");
     expect(screen.getByRole("heading", { name: "실시간 공동 캔버스" })).toBeTruthy();
     expect(screen.queryByRole("heading", { name: "협업 가능한 작가" })).toBeNull();
+  });
+
+  it("간편↔전문가 표시 밀도 전환 시 텔레메트리 공시를 리마운트 없이 동기화하고 포털 이탈·중첩 details를 막는다", async () => {
+    mocks.userId = "me";
+    renderPage();
+    const creator = await screen.findByRole("button", { name: /별작가/ });
+    const root = screen.getByTestId("collaboration-hub-root");
+    const disclosure = screen.getByTestId("collaboration-hub-telemetry-disclosure") as HTMLDetailsElement;
+    const summary = disclosure.querySelector("summary");
+    const hud = screen.getByTestId("collaboration-hub-telemetry-hud");
+
+    expect(root.getAttribute("data-ui-experience")).toBe("simple");
+    expect(disclosure.open).toBe(false);
+    expect(disclosure.className).toContain("group/collab-telemetry");
+    expect(disclosure.contains(hud)).toBe(true);
+    expect(disclosure.querySelector("[data-surface-telemetry-fold]")).toBeNull();
+    expect(root.querySelectorAll("details details")).toHaveLength(0);
+    expect(summary?.className).toContain("min-h-11");
+    expect(summary?.querySelector("svg")?.getAttribute("class")).toContain("group-open/collab-telemetry:rotate-180");
+    expect(summary?.querySelector("svg")?.getAttribute("class")).toContain("motion-reduce:transition-none");
+    expect(creator.compareDocumentPosition(disclosure) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+
+    fireEvent.click(creator);
+    const titleInput = screen.getByPlaceholderText("제안 제목");
+    fireEvent.change(titleInput, { target: { value: "밀도 전환 보존 테스트" } });
+
+    act(() => {
+      setStudioUiExperienceLevel("expert");
+    });
+
+    expect(root.getAttribute("data-ui-experience")).toBe("expert");
+    expect(screen.getByTestId("collaboration-hub-telemetry-disclosure")).toBe(disclosure);
+    expect(screen.getByTestId("collaboration-hub-telemetry-hud")).toBe(hud);
+    expect(disclosure.open).toBe(true);
+    expect(disclosure.contains(hud)).toBe(true);
+    expect(screen.getByPlaceholderText("제안 제목")).toBe(titleInput);
+    expect(titleInput).toHaveProperty("value", "밀도 전환 보존 테스트");
+
+    act(() => {
+      setStudioUiExperienceLevel("simple");
+    });
+
+    expect(root.getAttribute("data-ui-experience")).toBe("simple");
+    expect(disclosure.open).toBe(false);
+    expect(screen.getByTestId("collaboration-hub-telemetry-hud")).toBe(hud);
+    expect(disclosure.contains(hud)).toBe(true);
+  });
+
+  it("텔레메트리 공시를 접거나 간편 밀도로 전환하면 진행 중인 음성 브리핑을 즉시 중지한다", async () => {
+    const speak = vi.fn();
+    const cancel = vi.fn();
+    vi.stubGlobal("speechSynthesis", { speak, cancel });
+    vi.stubGlobal(
+      "SpeechSynthesisUtterance",
+      class {
+        text: string;
+        lang = "";
+        rate = 1;
+        onend: (() => void) | null = null;
+        onerror: (() => void) | null = null;
+        constructor(text: string) {
+          this.text = text;
+        }
+      },
+    );
+
+    renderPage();
+    await screen.findByText("별작가");
+    const disclosure = screen.getByTestId("collaboration-hub-telemetry-disclosure") as HTMLDetailsElement;
+    const btn = screen.getByTestId("collaboration-hub-audio-btn");
+
+    // 닫힌 상태(active=false)에서는 재생되지 않는다.
+    fireEvent.click(btn);
+    expect(speak).not.toHaveBeenCalled();
+
+    // 1) 직접 공시를 열어 브리핑 실행 후 접는 경로
+    disclosure.open = true;
+    fireEvent(disclosure, new Event("toggle"));
+    fireEvent.click(btn);
+    expect(btn.getAttribute("aria-pressed")).toBe("true");
+    expect(speak).toHaveBeenCalledTimes(1);
+    cancel.mockClear();
+
+    disclosure.open = false;
+    fireEvent(disclosure, new Event("toggle"));
+    expect(cancel).toHaveBeenCalledTimes(1);
+    expect(btn.getAttribute("aria-pressed")).toBe("false");
+    expect(btn.textContent).toContain("현황 읽어주기");
+
+    // 2) 전문가 밀도에서 실행 후 간편 밀도로 전환하는 경로
+    act(() => {
+      setStudioUiExperienceLevel("expert");
+    });
+    expect(disclosure.open).toBe(true);
+    fireEvent.click(btn);
+    expect(btn.getAttribute("aria-pressed")).toBe("true");
+    cancel.mockClear();
+
+    act(() => {
+      setStudioUiExperienceLevel("simple");
+    });
+    expect(disclosure.open).toBe(false);
+    expect(cancel).toHaveBeenCalledTimes(1);
+    expect(btn.getAttribute("aria-pressed")).toBe("false");
+    expect(btn.textContent).toContain("현황 읽어주기");
+  });
+
+  it("공동 캔버스 링크와 빈 상태 화면 전환 버튼은 소프트 스타일을 써 활성 화면당 채워진 주요 CTA를 최대 1개로 유지한다", async () => {
+    mocks.userId = "me";
+    mocks.apiGet.mockImplementation(async (url: string) => {
+      if (url === "/creator-ecosystem/collaboration/creators") return { items: [] };
+      if (url.endsWith("/me/preferences")) {
+        return { item: { discoverable: false, acceptedTypes: [], acceptUnverified: false, note: "" } };
+      }
+      if (url.endsWith("/me/business-profile")) return { item: null };
+      if (url.endsWith("/me/inbox") || url.endsWith("/me/sent")) return { items: [] };
+      throw new Error(`unexpected url: ${url}`);
+    });
+
+    renderPage();
+    const publishBtn = await screen.findByRole("button", { name: "프로필 공개 설정하기" });
+    expect(publishBtn.className).not.toContain("bg-accent text-on-accent");
+    expect(publishBtn.className).toContain("bg-accent-soft");
+
+    chooseScreen("공동 캔버스");
+    const canvasLink = screen.getByRole("link", { name: "공동 캔버스 열기" });
+    expect(canvasLink.className).not.toContain("bg-accent text-on-accent");
+    expect(canvasLink.className).toContain("bg-accent-soft");
+
+    chooseScreen("제안 작성");
+    const browseBtn = screen.getByRole("button", { name: "작가 목록 보기" });
+    expect(browseBtn.className).not.toContain("bg-accent text-on-accent");
+    expect(browseBtn.className).toContain("bg-accent-soft");
+
+    chooseScreen("수신 설정");
+    const saveSettingsBtn = screen.getByRole("button", { name: "수신 설정 저장" });
+    expect(saveSettingsBtn.className).toContain("bg-accent text-on-accent");
   });
 });
