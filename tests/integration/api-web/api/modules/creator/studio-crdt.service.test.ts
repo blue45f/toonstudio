@@ -170,8 +170,8 @@ function createDrawingAssistDocument() {
           outsidePolicy: "clamp",
         },
       ],
-      activeSnapRulerId: "curve-a",
-      selectedRulerId: "fisheye-a",
+      activeSnapRulerId: "curve-a" as string | null,
+      selectedRulerId: "fisheye-a" as string | null,
     },
   };
 }
@@ -877,9 +877,11 @@ describe("StudioCrdtService", () => {
       ["collapsed curve control polygon", (value) => {
         const curve = value.advanced.rulers[0]!;
         if (curve.type !== "curve") throw new Error("curve fixture missing");
-        curve.p1 = { ...curve.p0 };
-        curve.p2 = { ...curve.p0 };
-        curve.p3 = { ...curve.p0 };
+        const { x, y } = curve.p0;
+        if (x === undefined || y === undefined) throw new Error("curve p0 missing");
+        curve.p1 = { x, y };
+        curve.p2 = { x, y };
+        curve.p3 = { x, y };
       }],
       ["non-canonical fisheye rotation", (value) => {
         const fisheye = value.advanced.rulers[1]!;
