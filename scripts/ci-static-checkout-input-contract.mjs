@@ -212,6 +212,14 @@ export function assertStaticCheckoutInputContract(staticJob, repoRoot, typecheck
     `${asset}3d/environments/refined-v6/seoul_subway_platform.glb`,
     `${asset}3d/environments/refined-v6/stylized_cafe_interior.glb`,
     `${asset}3d/environments/refined-v6/urban_neon_alley.glb`,
+    `${asset}3d/environments/specimen-v1/botanical_illustration_room.glb`,
+    `${asset}3d/environments/boatyard-v1/harbor_boat_repair_shed.glb`,
+    `${asset}3d/environments/riverside-v2/hangang_riverside_pavilion.glb`,
+    `${asset}3d/environments/refined-v6/fantasy_alchemist_workshop_library.glb`,
+    `${asset}3d/environments/refined-v6/fantasy_ruin_courtyard.glb`,
+    `${asset}3d/environments/refined-v6/hospital_emergency_nurse_station.glb`,
+    `${asset}3d/environments/refined-v6/korean_convenience_store_night.glb`,
+    `${asset}3d/environments/refined-v6/scifi_command_corridor.glb`,
     `${asset}3d/environments/webtoon-v7/webtoon_rooftop_utility_platform.glb`,
     `${asset}3d/environments/webtoon-v7/webtoon_street_prop_pack.glb`,
     `${asset}3d/everyday_backpack.glb`,
@@ -238,7 +246,20 @@ export function assertStaticCheckoutInputContract(staticJob, repoRoot, typecheck
     `${asset}studio/cc0-20260906/manifest.json`,
   ];
   const stageSet = new Set(stageInputs);
-  assert.equal(stageSet.size, 250 + sceneProps.length);
+  assert.equal(stageSet.size, 258 + sceneProps.length);
+  // 대화 구도 시험은 actor-marks의 모든 현재 장소를 실제 GLB로 연다.
+  // authored-v1은 이미 소유한 디렉터리 projection을 그대로 사용한다.
+  const marksPath = "apps/web/src/domains/creator/bg3d/studio-stage-actor-marks.ts";
+  const marksSource = spawnSync("git", ["show", `HEAD:${marksPath}`], { cwd: repoRoot, encoding: "utf8" });
+  assert.equal(marksSource.status, 0, marksSource.stderr);
+  const authored = spawnSync("git", ["ls-files", "--", "apps/web/public/assets/3d/environments/authored-v1/"], { cwd: repoRoot, encoding: "utf8" });
+  assert.equal(authored.status, 0, authored.stderr);
+  const venueFiles = new Set([...stageSet, ...authored.stdout.trim().split("\n")]
+    .filter((path) => path.includes("/environments/") && path.endsWith(".glb"))
+    .map((path) => path.split("/").at(-1)));
+  const markFiles = [...marksSource.stdout.matchAll(/\["([^"]+\.glb)",/gu)].map((match) => match[1]);
+  assert.ok(markFiles.length > 0, "대화 구도 장소 목록을 읽지 못했습니다.");
+  assert.deepEqual(markFiles.filter((file) => !venueFiles.has(file)), [], "대화 구도 시험의 실제 장소 GLB가 sparse checkout에 없습니다.");
   assert.ok(stageInputs.every((path) => scenePreviews.includes(path) || !path.includes("*")), "장면 모델은 개별 파일만 허용합니다.");
   const routeVisualInputs = [
     `${asset}studio/generated-backgrounds/gpt25-v1/drama/gpt25-bg-drama-boardroom-vertical-depth/background.png`,
