@@ -817,6 +817,7 @@ apps/web/src/domains/creator/brush/studio-cc0-mypaint-preset-import.test.ts
 apps/web/src/domains/creator/brush/studio-color-range-worker-runtime.test.ts
 apps/web/src/domains/creator/brush/studio-color-range.test.ts
 apps/web/src/domains/creator/brush/studio-draw-node-canvas-painters.fill-rule.test.ts
+apps/web/src/domains/creator/brush/studio-draw-node-stroke-helpers.test.ts
 apps/web/src/domains/creator/brush/studio-draw-object-transform*.test.ts
 apps/web/src/domains/creator/brush/studio-draw-pointer-release-plan-boundary.test.ts
 apps/web/src/domains/creator/brush/studio-draw-pointer-release-plan.test.ts
@@ -826,6 +827,7 @@ apps/web/src/domains/creator/brush/studio-drawing-library-strategy.test.ts
 apps/web/src/domains/creator/brush/studio-drawing-main-thread-harden-boundary.test.ts
 apps/web/src/domains/creator/brush/studio-drawing-pointer-transport.test.ts
 apps/web/src/domains/creator/brush/studio-dynamic-brush-coverage-relief-cache.test.ts
+apps/web/src/domains/creator/brush/studio-fx-glow-bloom-runtime.test.ts
 apps/web/src/domains/creator/brush/studio-fx-luminous-flat-slab.test.ts
 apps/web/src/domains/creator/brush/studio-inkwash-fluid-fast-step.test.ts
 apps/web/src/domains/creator/brush/studio-inkwash-water-pickup.test.ts

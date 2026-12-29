@@ -1549,7 +1549,7 @@ describe("StudioDrawNode orchestration", () => {
     "glow",
     "soft-glow",
   ] as const)(
-    "maps %s pressure identically through one compound fill per pass without butt-segment seams",
+    "maps %s pressure identically through compound fills without butt-segment seams",
     (brush) => {
       const renderPressure = (
         pressure: number,
@@ -1613,8 +1613,15 @@ describe("StudioDrawNode orchestration", () => {
       expect(Math.max(...heavy.fillAlphas)).toBeGreaterThan(
         Math.max(...light.fillAlphas),
       );
-      expect(heavy.fillCount).toBe(luminousPassCount(brush, 12));
-      expect(heavy.colorPreservingShapeCount).toBe(heavy.fillCount);
+      if (brush === "neon") {
+        expect(heavy.fillCount).toBe(luminousPassCount(brush, 12));
+        expect(heavy.colorPreservingShapeCount).toBe(heavy.fillCount);
+      } else {
+        // Glow / soft-glow mount 1 single Shape; without offscreen Canvas2D in jsdom it falls
+        // back cleanly to the 3 (glow) or 4 (soft-glow) base rings.
+        expect(heavy.colorPreservingShapeCount).toBe(1);
+        expect(heavy.fillCount).toBe(brush === "soft-glow" ? 4 : 3);
+      }
       expect(heavy.strokeCount).toBe(0);
       expect(heavy.capCount).toBe(0);
       expect(liveHeavy).toEqual(heavy);
@@ -1630,7 +1637,7 @@ describe("StudioDrawNode orchestration", () => {
     "glow",
     "soft-glow",
   ] as const)(
-    "shares the exact %s compound ribbon geometry between active, retained and SVG rendering",
+    "shares exact %s ribbon geometry between active and retained rendering (and SVG for neon)",
     (brush) => {
       const element = drawEl({
         id: `luminous-ribbon-parity-${brush}`,
@@ -1652,19 +1659,26 @@ describe("StudioDrawNode orchestration", () => {
           <StudioDrawNode activeDraft={activeDraft} el={element} />,
         );
         const context = new AliasSceneContext();
-        for (const shape of captured("Shape")) {
+        const shapes = captured("Shape");
+        for (const shape of shapes) {
           const sceneFunc = shape.props.sceneFunc as (
             context: CanvasRenderingContext2D,
           ) => void;
           context.globalAlpha = 1;
           sceneFunc(context as unknown as CanvasRenderingContext2D);
         }
+        const shapeOpacity = typeof shapes[0]?.props.opacity === "number"
+          ? shapes[0].props.opacity
+          : undefined;
         const groupOpacity = Number(
-          captured("Group").find(
+          shapeOpacity
+          ?? captured("Group").find(
             (group) => typeof group.props.opacity === "number",
-          )?.props.opacity ?? 1,
+          )?.props.opacity
+          ?? 1,
         );
         const result = {
+          shapeCount: shapes.length,
           alphas: context.fillAlphas.map(
             (alpha) => Math.round(alpha * groupOpacity * 1_000_000) / 1_000_000,
           ),
@@ -1699,13 +1713,21 @@ describe("StudioDrawNode orchestration", () => {
       );
 
       expect(active).toEqual(retained);
-      expect(svgPaths).toEqual(active.paths);
-      expect(svgAlphas).toEqual(active.alphas);
-      expect(active.paths).toHaveLength(luminousPassCount(brush, 14));
+      if (brush === "neon") {
+        expect(svgPaths).toEqual(active.paths);
+        expect(svgAlphas).toEqual(active.alphas);
+        expect(active.paths).toHaveLength(luminousPassCount(brush, 14));
+      } else {
+        // Canvas glow/soft-glow mounts 1 Shape (3-4 fallback rings in jsdom); SVG export keeps the
+        // intact 48-shell vector contract from `planGlowBrushPasses`.
+        expect(active.shapeCount).toBe(1);
+        expect(active.paths).toHaveLength(brush === "soft-glow" ? 4 : 3);
+        expect(svgPaths).toHaveLength(luminousPassCount(brush, 14));
+      }
       expect(exported.match(
         /data-luminous-ribbon="single-fill"[^>]*data-luminous-composite="source-over"/gu,
       ))
-        .toHaveLength(active.paths.length);
+        .toHaveLength(svgPaths.length);
       expect(exported.match(
         /<g[^>]*data-luminous-composite="source-over"/gu,
       )).toHaveLength(1);
@@ -1791,7 +1813,9 @@ describe("StudioDrawNode orchestration", () => {
       render(<StudioDrawNode el={elementAt(sampleCount)} />);
       const settled = paintCapturedShapes();
 
-      expect(live.paths).toHaveLength(luminousPassCount(brush, 14));
+      expect(live.paths).toHaveLength(
+        brush === "neon" ? luminousPassCount(brush, 14) : brush === "soft-glow" ? 4 : 3,
+      );
       expect(live).toEqual(settled);
     },
   );
