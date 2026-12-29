@@ -7,9 +7,9 @@
   - [brush-studio-v6-recipe-dedupe.ts](../../apps/web/src/domains/creator/brush/stroke-sandbox/brush-studio-recipe-dedupe.ts)
   - [studio-brush-canonical-dedupe.ts](../../apps/web/src/domains/creator/brush/studio-brush-canonical-dedupe.ts)
   - [studio-brush-authoring-hierarchy.ts](../../apps/web/src/domains/creator/brush/studio-brush-authoring-hierarchy.ts)
-  - [studio-canonical-filter-registry.ts](../../apps/web/src/domains/creator/filter/studio-canonical-filter-registry.ts)
-  - [StudioLegacyFilterCompatibilityDrawer.tsx](../../apps/web/src/domains/creator/filter/StudioLegacyFilterCompatibilityDrawer.tsx)
-  - [StudioCanonicalFilterNotice.tsx](../../apps/web/src/domains/creator/filter/StudioCanonicalFilterNotice.tsx)
+  - `studio-canonical-filter-registry.ts` (제거됨 — 2026-12-29 레거시 필터 정리)
+  - `StudioLegacyFilterCompatibilityDrawer.tsx` (제거됨 — 2026-12-29 레거시 필터 정리)
+  - `StudioCanonicalFilterNotice.tsx` (제거됨 — 2026-12-29 레거시 필터 정리)
   - [StudioImageAdjustmentsPanel.tsx](../../apps/web/src/domains/creator/workspace/StudioImageAdjustmentsPanel.tsx)
   - [StudioBrushStudio.tsx](../../apps/web/src/domains/creator/brush/StudioBrushStudio.tsx)
   - [StudioBrushEngineMixer.tsx](../../apps/web/src/domains/creator/brush/StudioBrushEngineMixer.tsx)
@@ -74,9 +74,9 @@
   - CSP REA 필터 사양(`CSP_REA_ALL_FILTER_SPECS`): **46종** 중 **42종**이 스마트 필터 정본 엔진과 기능 중복, **4종**은 고유 레이어 변환/외곽선 작업.
   - 이미지 보정 인스펙터(`StudioImageAdjustmentsPanel.tsx`): 최상위 아코디언 **31개**가 평면 나열되어 있었으며, 이 중 **21개 개별 레거시 필터 패널**(`StudioImageFilterPanel` 18필드, `StudioBlurPanel`, `StudioClarityPanel`, `StudioDetailPanel`, `StudioDistortPanel`, `StudioPhotoFilterPanel`, `StudioOutlinePanel` 등)이 스마트 필터 스택·레이어 스타일(`selected.outline` 이중 편집 포함)과 직접 겹쳤다.
 - **통합 조치**:
-  1. [studio-canonical-filter-registry.ts](../../apps/web/src/domains/creator/filter/studio-canonical-filter-registry.ts)를 신설해 10대 정본 기능군, 다이얼로그 6종 별칭, CSP REA 46종(정본 42 + 고유 4), KM7 분광 필터 4종, 레거시 인스펙터 패널 21종을 단일 정본 ID 체계로 통합했다.
-  2. [StudioLegacyFilterCompatibilityDrawer.tsx](../../apps/web/src/domains/creator/filter/StudioLegacyFilterCompatibilityDrawer.tsx)로 중복 레거시 패널 21종을 단일 접이식 서랍으로 격리해 최상위 노출을 31개 → 11개 정본 섹션 + 1개 호환 서랍으로 단순화했다. 기존 문서에 레거시 필터 값이 저장된 경우 적용 건수 배지와 함께 자동 전개되어 하위 호환 편집이 깨지지 않는다.
-  3. [StudioCanonicalFilterNotice.tsx](../../apps/web/src/domains/creator/filter/StudioCanonicalFilterNotice.tsx)를 `StudioImageFilterPanel`, `StudioPhotoFilterPanel`, `StudioBlurPanel`, `StudioClarityPanel`, `StudioDetailPanel`, `StudioDistortPanel`에 연결해 각 패널에서 정본 비파괴 필터 경로를 일관되게 안내한다.
+  1. `studio-canonical-filter-registry.ts`(제거됨)를 신설해 10대 정본 기능군, 다이얼로그 6종 별칭, CSP REA 46종(정본 42 + 고유 4), KM7 분광 필터 4종, 레거시 인스펙터 패널 21종을 단일 정본 ID 체계로 통합했다.
+  2. `StudioLegacyFilterCompatibilityDrawer.tsx`(제거됨)로 중복 레거시 패널 21종을 단일 접이식 서랍으로 격리해 최상위 노출을 31개 → 11개 정본 섹션 + 1개 호환 서랍으로 단순화했다. 기존 문서에 레거시 필터 값이 저장된 경우 적용 건수 배지와 함께 자동 전개되어 하위 호환 편집이 깨지지 않는다.
+  3. `StudioCanonicalFilterNotice.tsx`(제거됨)를 `StudioImageFilterPanel`, `StudioPhotoFilterPanel`, `StudioBlurPanel`, `StudioClarityPanel`, `StudioDetailPanel`, `StudioDistortPanel`에 연결해 각 패널에서 정본 비파괴 필터 경로를 일관되게 안내한다.
   4. [studio-filter-catalog.ts](../../apps/web/src/domains/creator/filter/studio-filter-catalog.ts)의 `tileable-blur` 중복 키워드(`"타일러블 블러"`)를 정리했다.
 
 ### 2.3 커스텀 브러시 제작 툴 역할 계층 일원화
