@@ -266,11 +266,13 @@ describe("Studio lazy panel stack boundary", () => {
     expect(accessGate).toContain("return false;");
   });
 
-  it("keeps all seven modal loading overlays colocated with their Suspense owners", () => {
+  it("keeps all nine modal loading overlays colocated with their Suspense owners", () => {
     const stack = moduleEdges("../StudioThreeDPreviewPanelStack.tsx").source;
     const retained = moduleEdges("../bg3d/StudioBg3dRetainedOwnerHost.tsx");
     const retainedBg3dHost = retained.source;
     const contracts = [
+      ["CharacterLoadingOverlay", "3D 캐릭터 작업실을 여는 중"],
+      ["ReaderPreviewLoadingOverlay", "독자 미리보기를 여는 중"],
       ["PoserLoadingOverlay", "포저를 여는 중"],
       ["MannequinLoadingOverlay", "3D 데생 인형을 여는 중"],
       ["TimelapseLoadingOverlay", "타임랩스 도구를 여는 중"],
@@ -280,8 +282,9 @@ describe("Studio lazy panel stack boundary", () => {
     ] as const;
 
     for (const [name, label] of contracts) {
-      expect(stack).toContain(`function ${name}()`);
-      expect(stack).toContain(label);
+      const body = stack.split(`function ${name}()`)[1]?.split("\n}")[0];
+      expect(body).toContain("<PanelLoadingOverlay scene=");
+      expect(body).toContain(label);
       expect(stack).toContain(`<Suspense fallback={<${name} />}>`);
     }
     const overlay = retained.syntax.statements.find((node): node is ts.FunctionDeclaration =>
@@ -297,8 +300,13 @@ describe("Studio lazy panel stack boundary", () => {
     expect(retainedBg3dHost).toContain(
       "<Suspense fallback={lease.logicalOpen ? <Bg3DRetainedLoadingOverlay /> : null}>",
     );
-    expect(`${stack}\n${retainedBg3dHost}`.match(/aria-live="polite"/g)).toHaveLength(7);
-    expect(stack.match(/<Loader2\b/g)).toHaveLength(6);
+    const sharedOverlay = stack.split("function PanelLoadingOverlay(")[1]?.split("\n}")[0];
+    expect(sharedOverlay).toContain('role="status" aria-live="polite"');
+    expect(sharedOverlay).toContain('data-route-pending="studio-panel"');
+    expect(sharedOverlay).toContain("createPortal(");
+    expect(sharedOverlay).toContain('getElementById("studio-app-shell")?.parentElement');
+    expect(sharedOverlay).toContain("<Loader2");
+    expect(sharedOverlay).toContain("motion-reduce:animate-none");
     // BG3D는 단계별 준비 안내와 장면 아이콘으로 로딩을 표시한다.
     expect(attributes).toMatchObject({ role: "status", "aria-live": "polite", "aria-busy": "true" });
     expect(retainedBg3dHost.match(/<Boxes\b/g)).toHaveLength(1);
