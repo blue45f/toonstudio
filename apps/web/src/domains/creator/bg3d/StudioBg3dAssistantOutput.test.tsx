@@ -15,7 +15,7 @@ vi.mock("./StudioBg3dEditorViewport", () => ({
 }));
 
 vi.mock("./studio-bg3d-lt-style-preview-canvas", () => ({ paintStudioBg3dLtPreview: vi.fn() }));
-afterEach(() => { cleanup(); vi.mocked(paintStudioBg3dLtPreview).mockReset(); });
+afterEach(() => { cleanup(); vi.unstubAllGlobals(); vi.mocked(paintStudioBg3dLtPreview).mockReset(); });
 
 function comparisons(phase: StudioBg3dOutputPreviewSnapshot["phase"]) {
   const snapshot: StudioBg3dOutputPreviewSnapshot = {
@@ -31,6 +31,53 @@ function comparisons(phase: StudioBg3dOutputPreviewSnapshot["phase"]) {
 describe("현재 구도의 작화 카드", () => {
   const cards = (preview: StudioBg3dOutputPreviewPorts, busy = false) => <StudioBg3dOutputStyleCards
     preview={preview} busy={busy} outputStyle="color" onOutputStyle={vi.fn()} hasScene />;
+
+  it.each(["완료", "직접 스크롤", "다른 초점", "키보드", "취소", "실패", "이미 노출", "데스크톱"])(
+    "작화 비교 %s 시 요청한 휴대폰에서만 조작을 방해하지 않고 두 줄을 한 번 보여 준다", mode => {
+      vi.stubGlobal("matchMedia", () => ({
+        matches: mode !== "데스크톱", addEventListener: vi.fn(), removeEventListener: vi.fn(),
+      }));
+      const sheet = (phase: StudioBg3dOutputPreviewSnapshot["phase"]) => (
+        <div className="scene-assistant__panel-scroll">
+          {cards(comparisons(phase))}
+          <button type="button">다른 설정</button>
+        </div>
+      );
+      const view = render(sheet("idle"));
+      const panel = view.container.querySelector<HTMLElement>(".scene-assistant__panel-scroll");
+      const grid = view.container.querySelector<HTMLElement>(".scene-assistant__output-grid");
+      if (!panel || !grid) throw new Error("작화 선택 영역이 없습니다.");
+      vi.spyOn(panel, "getBoundingClientRect").mockReturnValue(new DOMRect(10, 535, 355, 211));
+      vi.spyOn(grid, "getBoundingClientRect").mockReturnValue(new DOMRect(22, mode === "이미 노출" ? 540 : 695, 331, 194));
+      const compare = screen.getByRole("button", { name: "현재 구도 비교" });
+      if (mode === "키보드") {
+        compare.focus();
+        vi.spyOn(compare, "matches").mockReturnValue(true);
+      }
+      fireEvent.click(compare);
+      view.rerender(sheet("pending"));
+      expect(panel.scrollTop).toBe(0);
+      if (mode === "직접 스크롤") panel.scrollTop = 50;
+      if (mode === "다른 초점") screen.getByRole("button", { name: "다른 설정" }).focus();
+      if (mode === "취소") fireEvent.click(screen.getByRole("button", { name: "비교 취소" }));
+      if (mode === "실패") vi.mocked(paintStudioBg3dLtPreview).mockImplementationOnce(() => { throw new Error("2D"); });
+      const focus = document.activeElement;
+      view.rerender(sheet("ready"));
+      expect(panel.scrollTop).toBe(mode === "완료" ? 147 : mode === "직접 스크롤" ? 50 : 0);
+      expect(document.activeElement).toBe(focus);
+      panel.scrollTop = 22;
+      view.rerender(sheet("ready"));
+      expect(panel.scrollTop).toBe(22);
+    },
+  );
+
+  it("작화 이름과 설명을 구분하고 빈 축소본의 이유도 단추에 연결한다", () => {
+    const view = render(cards(comparisons("idle")));
+    expect(screen.getByRole("button", { name: "톤 배경", description: /흑백 원고/u })).toBeTruthy();
+    view.rerender(cards(comparisons("ready")));
+    expect(screen.getByRole("button", { name: "선화 가이드", description: /보이는 선이 없어요/u })
+      .querySelector("small[data-empty]")).toBeTruthy();
+  });
 
   it("네 예시부터 보여 주고 비교를 눌러도 원고와 작화 선택을 바꾸지 않는다", () => {
     const preview = comparisons("idle");
@@ -144,6 +191,36 @@ describe("현재 구도의 작화 카드", () => {
 });
 
 describe("장면 도우미의 작화 적용", () => {
+  it("짧은 세로 화면에서는 작화 단계 번호만 본문과 함께 움직이고 적용 단추는 남긴다", () => {
+    vi.stubGlobal("matchMedia", (query: string) => ({
+      matches: query === "(max-width: 1023px)" || query === "(orientation: portrait) and (max-height: 680px)",
+      addEventListener: vi.fn(), removeEventListener: vi.fn(),
+    }));
+    const host = createHost({ primitives: [{ id: "room" }], outputPreview: comparisons("idle") });
+    const view = render(<StudioBg3dSceneAssistantWorkspace h={host} onOpenProfessional={vi.fn()} />);
+    fireEvent.click(screen.getByRole("button", { name: "4. 작화 적용" }));
+    const panel = view.container.querySelector(".scene-assistant__panel-scroll");
+    expect(panel?.contains(screen.getByRole("button", { name: "4. 작화 적용" }))).toBe(true);
+    expect(panel?.contains(screen.getByRole("button", { name: "현재 컷에 적용" }))).toBe(false);
+  });
+
+  it("물리 미리보기가 일시 정지된 동안에는 작화 선택과 선화 화면을 함께 잠근다", () => {
+    const host = createHost({
+      primitives: [{ id: "room" }], outputPreview: comparisons("idle"), physicsInteractionLocked: true, insertBlocked: true,
+    });
+    render(<StudioBg3dSceneAssistantWorkspace h={host} onOpenProfessional={vi.fn()} />);
+    fireEvent.click(screen.getByRole("button", { name: "4. 작화 적용" }));
+    expect(screen.getByText(/물리 미리보기를 종료하면 작화를/u)).toBeTruthy();
+    for (const name of ["현재 구도 비교", "컬러 배경", "선화 가이드", "톤 배경", "참고 이미지"]) {
+      const button = screen.getByRole("button", { name });
+      expect(button.hasAttribute("disabled")).toBe(true);
+      fireEvent.click(button);
+    }
+    expect(host.outputPreview?.requestStyles).not.toHaveBeenCalled();
+    expect(host.setLineArtPreview).not.toHaveBeenCalled();
+    expect(host.updateLtStyle).not.toHaveBeenCalled();
+  });
+
   it.each(["insert", "update"] as const)("%s에서 선화 카드를 고르면 기본 억제 강도가 생략돼도 선택 표시를 유지한다", operation => {
     const host = createHost({ operation, primitives: [{ id: "room" }], insertWithOutputLine: vi.fn() });
     render(<StudioBg3dSceneAssistantWorkspace h={host} onOpenProfessional={vi.fn()} />);

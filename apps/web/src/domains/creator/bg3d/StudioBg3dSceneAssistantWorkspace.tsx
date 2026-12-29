@@ -434,6 +434,7 @@ export function StudioBg3dSceneAssistantWorkspace({
   };
 
   const selectOutputStyle = (style: StudioBg3dAssistantOutputStyle) => {
+    if (h.physicsInteractionLocked) return;
     const settings = studioBg3dAssistantOutputSettings(style);
     h.setLineArtPreview(settings.lineArtPreview);
     h.updateLtStyle({ tone: settings.tone, line: studioBg3dAssistantLineSettings(style) });
@@ -604,7 +605,7 @@ export function StudioBg3dSceneAssistantWorkspace({
     stepContent = (
       <StudioBg3dAssistantFinishStep key={scope} preview={h.outputPreview}
         outputStyle={studioBg3dMatchedOutputStyle(h)}
-        busy={busy}
+        busy={busy} physicsLocked={Boolean(h.physicsInteractionLocked)}
         hasScene={hasScene}
         onOutputStyle={selectOutputStyle}
         aspectControls={aspectControls}
@@ -709,7 +710,7 @@ export function StudioBg3dSceneAssistantWorkspace({
 
       <StudioStageAssistantPanel
         title={STUDIO_BG3D_ASSISTANT_STEPS[studioBg3dAssistantStepIndex(step)]?.label}
-        arrange={step === "arrange" && !placementActive}
+        arrange={step === "arrange" && !placementActive} finish={step === "finish"}
         detail={detailLabel}
         steps={<AssistantStepper picking={picking} step={step} onStepChange={changeStep} finishDisabled={placementActive} />}
         onDetail={picking && detailTab === "templates" ? undefined : () => openDetail(detailTab)}

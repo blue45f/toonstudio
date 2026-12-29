@@ -11,6 +11,7 @@ interface StudioBg3dAssistantFinishStepProps {
   readonly preview?: StudioBg3dOutputPreviewPorts;
   readonly outputStyle: StudioBg3dAssistantOutputStyle | null;
   readonly busy: boolean;
+  readonly physicsLocked?: boolean;
   readonly hasScene: boolean;
   readonly onOutputStyle: (style: StudioBg3dAssistantOutputStyle) => void;
   readonly aspectControls: ReactNode;
@@ -27,6 +28,7 @@ export function StudioBg3dAssistantFinishStep({
   outputStyle,
   preview,
   busy,
+  physicsLocked = false,
   hasScene,
   onOutputStyle,
   aspectControls,
@@ -44,7 +46,7 @@ export function StudioBg3dAssistantFinishStep({
   return (
     <div className="scene-assistant__step-body" data-step="finish">
       <StudioBg3dOutputStyleCards preview={preview} outputStyle={outputStyle}
-        busy={busy} hasScene={hasScene} onOutputStyle={onOutputStyle} />
+        busy={busy} physicsLocked={physicsLocked} hasScene={hasScene} onOutputStyle={onOutputStyle} />
 
       <section className="scene-assistant__apply-benefits">
         {aspectControls}
