@@ -7,7 +7,7 @@
 // 수익화 i18n 네임스페이스는 셸 번들에서 분리됨 — 페이지 평가 시점에 동기 등록한다.
 import { QueryInput } from "@/shared/components/QueryInput";
 import "../../monetization-i18n";
-import { Crown, FileSpreadsheet, LogIn, Search } from "lucide-react";
+import { ChevronDown, Crown, FileSpreadsheet, LogIn, Search } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 
@@ -17,6 +17,7 @@ import { StatePicture } from "@/domains/auth/public/StatePicture";
 import { SceneHead } from "@/shared/components/scene/SceneHead";
 import { useI18n, useT } from "@/shared/lib/i18n";
 import { defineBilingualText, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { useStudioUiExperienceLevel } from "@/shared/lib/studio-ui-experience-level";
 import { cn } from "@/shared/lib/utils";
 import { ATELIER_DOMAIN_PAGE_HEROES_24 } from "@/shared/audio/atelier-saturation-media-packs";
 import { ActionableEmptyState } from "@/shared/components/ActionableEmptyState";
@@ -50,7 +51,13 @@ export function MyMembershipsPage() {
   const searchQuery = searchParams.get("q") ?? "";
 
   const { data: session, ready, status } = useSession();
+  const { isExpert } = useStudioUiExperienceLevel();
+  const [hudOpen, setHudOpen] = useState(isExpert);
   const [subscriptions, setSubscriptions] = useState<readonly MembershipSubscription[]>([]);
+
+  useEffect(() => {
+    setHudOpen(isExpert);
+  }, [isExpert]);
 
   const memberId = session?.user.id ?? null;
   const authenticated = ready && status === "authenticated" && Boolean(memberId);
@@ -151,6 +158,22 @@ export function MyMembershipsPage() {
     );
   }
 
+  const membershipsVisualHero = (
+    <AtelierPageVisualHero
+      testId="my-memberships-visual-hero"
+      imageSrc={MY_MEMBERSHIPS_HERO.src}
+      imageAlt={bt(MY_MEMBERSHIPS_HERO.altKo, MY_MEMBERSHIPS_HERO.altEn)}
+      eyebrow={bt(MY_MEMBERSHIPS_HERO.eyebrowKo, MY_MEMBERSHIPS_HERO.eyebrowEn)}
+      title={bt(MY_MEMBERSHIPS_HERO.titleKo, MY_MEMBERSHIPS_HERO.titleEn)}
+      subtitle={bt(MY_MEMBERSHIPS_HERO.subtitleKo, MY_MEMBERSHIPS_HERO.subtitleEn)}
+      chips={heroChips}
+      disclosureLabel={bt("구독·결제 안내", "Subscription & billing guide")}
+      disclosureCount={1}
+    >
+      <p className="m-0">{t("membership.myPage.subtitle")}</p>
+    </AtelierPageVisualHero>
+  );
+
   return (
     <Container className="py-4 sm:py-6 [word-break:keep-all]">
       <SceneHead
@@ -164,33 +187,20 @@ export function MyMembershipsPage() {
           : []}
       />
 
-      <div className="mt-5">
-        <AtelierPageVisualHero
-          testId="my-memberships-visual-hero"
-          imageSrc={MY_MEMBERSHIPS_HERO.src}
-          imageAlt={bt(MY_MEMBERSHIPS_HERO.altKo, MY_MEMBERSHIPS_HERO.altEn)}
-          eyebrow={bt(MY_MEMBERSHIPS_HERO.eyebrowKo, MY_MEMBERSHIPS_HERO.eyebrowEn)}
-          title={bt(MY_MEMBERSHIPS_HERO.titleKo, MY_MEMBERSHIPS_HERO.titleEn)}
-          subtitle={bt(MY_MEMBERSHIPS_HERO.subtitleKo, MY_MEMBERSHIPS_HERO.subtitleEn)}
-          chips={heroChips}
-          disclosureLabel={bt("구독·결제 안내", "Subscription & billing guide")}
-          disclosureCount={1}
-        >
-          <p className="m-0">{t("membership.myPage.subtitle")}</p>
-        </AtelierPageVisualHero>
-      </div>
-
       {subscriptions.length === 0 ? (
-        <ActionableEmptyState
-          art="generic"
-          className="mt-6"
-          icon={Crown}
-          title={t("membership.myPage.emptyTitle")}
-          description={t("membership.myPage.emptyBody")}
-          primary={{ href: "/discover", label: t(BROWSE_CTA) }}
-        />
+        <>
+          <div className="mt-5">{membershipsVisualHero}</div>
+          <ActionableEmptyState
+            art="generic"
+            className="mt-6"
+            icon={Crown}
+            title={t("membership.myPage.emptyTitle")}
+            description={t("membership.myPage.emptyBody")}
+            primary={{ href: "/discover", label: t(BROWSE_CTA) }}
+          />
+        </>
       ) : (
-        <div className="mt-6 space-y-4">
+        <div className="mt-5 space-y-4">
           <div
             data-testid="my-memberships-summary"
             className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-line bg-panel/60 p-4"
@@ -205,26 +215,13 @@ export function MyMembershipsPage() {
                   : `${summary.monthlySpend.toLocaleString("en-US")} KRW`}
               </p>
             </div>
-            <p className="text-xs text-fg-2">
+            <p className="text-xs tabular-nums text-fg-2">
               {bt(
                 `구독 중 ${summary.activeCount}건 · 해지 예정 ${summary.cancelledCount}건 · 만료 ${summary.expiredCount}건`,
                 `Active ${summary.activeCount} · Cancelled ${summary.cancelledCount} · Expired ${summary.expiredCount}`,
               )}
             </p>
           </div>
-
-          <SurfaceTelemetryAudioHud
-            testId="my-memberships-telemetry-hud"
-            audioButtonTestId="my-memberships-audio-btn"
-            locale={isKo ? "ko" : "en"}
-            title={bt("멤버십 상태 분포", "Membership status split")}
-            summaryBadge={bt(`총 ${summary.total}건`, `${summary.total} total`)}
-            segments={[
-              { id: "active", label: bt("유효 구독", "Active subs"), value: summary.activeCount, tone: "good" },
-              { id: "cancelled", label: bt("해지 대기", "Cancelling"), value: summary.cancelledCount, tone: "warn" },
-              { id: "expired", label: bt("만료 이력", "Expired"), value: summary.expiredCount, tone: "muted" },
-            ]}
-          />
 
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div role="group" aria-label={bt("구독 상태 필터", "Filter by subscription status")} className="flex flex-wrap gap-1.5">
@@ -241,9 +238,9 @@ export function MyMembershipsPage() {
                   aria-pressed={statusFilter === key}
                   onClick={() => updateFilter("status", key)}
                   className={cn(
-                    "min-h-11 rounded-full border px-3 text-xs font-semibold transition-colors",
+                    "min-h-11 rounded-full border px-3 text-xs font-semibold tabular-nums transition-colors duration-150 motion-reduce:transition-none [word-break:keep-all] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
                     statusFilter === key
-                      ? "border-accent bg-accent text-on-accent"
+                      ? "border-accent/60 bg-accent-soft text-accent"
                       : "border-line bg-card text-fg-2 hover:border-accent/45",
                   )}
                 >
@@ -280,6 +277,40 @@ export function MyMembershipsPage() {
               ))}
             </div>
           )}
+
+          <details
+            data-testid="my-memberships-telemetry-disclosure"
+            className="group/my-memberships-hud rounded-2xl border border-line bg-panel/50 px-3.5 py-1"
+            open={hudOpen}
+            onToggle={(e) => setHudOpen(e.currentTarget.open)}
+          >
+            <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 text-xs font-semibold text-fg-2 [&::-webkit-details-marker]:hidden focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
+              <span className="tabular-nums">
+                {bt("멤버십 상태 분포 · 오디오 요약", "Membership status split & audio summary")}
+              </span>
+              <ChevronDown
+                size={15}
+                aria-hidden="true"
+                className="shrink-0 text-fg-3 transition-transform duration-150 group-open/my-memberships-hud:rotate-180 motion-reduce:transition-none"
+              />
+            </summary>
+            <div data-page-extras-panel="" className="border-t border-line/70 py-3">
+              <SurfaceTelemetryAudioHud
+                testId="my-memberships-telemetry-hud"
+                audioButtonTestId="my-memberships-audio-btn"
+                locale={isKo ? "ko" : "en"}
+                title={bt("멤버십 상태 분포", "Membership status split")}
+                summaryBadge={bt(`총 ${summary.total}건`, `${summary.total} total`)}
+                segments={[
+                  { id: "active", label: bt("유효 구독", "Active subs"), value: summary.activeCount, tone: "good" },
+                  { id: "cancelled", label: bt("해지 대기", "Cancelling"), value: summary.cancelledCount, tone: "warn" },
+                  { id: "expired", label: bt("만료 이력", "Expired"), value: summary.expiredCount, tone: "muted" },
+                ]}
+              />
+            </div>
+          </details>
+
+          <div className="mt-5">{membershipsVisualHero}</div>
         </div>
       )}
     </Container>

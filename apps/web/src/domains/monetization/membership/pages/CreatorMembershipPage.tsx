@@ -27,6 +27,7 @@ import { StatePicture } from "@/domains/auth/public/StatePicture";
 import { SceneHead } from "@/shared/components/scene/SceneHead";
 import { useI18n, useT } from "@/shared/lib/i18n";
 import { defineBilingualText } from "@/shared/lib/i18n-bilingual-copy";
+import { useStudioUiExperienceLevel } from "@/shared/lib/studio-ui-experience-level";
 import { cn } from "@/shared/lib/utils";
 import { AtelierPageVisualHero } from "@/shared/components/AtelierPageVisualHero";
 import { LoadingState } from "@/shared/components/LoadingState";
@@ -76,7 +77,13 @@ function CreatorMembershipPageContent({
   const isKo = lang.startsWith("ko");
   const pickLang = (ko: string, en: string) => (isKo ? ko : en);
   const { data: session, ready, status } = useSession();
+  const { isExpert } = useStudioUiExperienceLevel();
+  const [tierLadderOpen, setTierLadderOpen] = useState(isExpert);
   const [tiers, setTiers] = useState<readonly MembershipTier[]>([]);
+
+  useEffect(() => {
+    setTierLadderOpen(isExpert);
+  }, [isExpert]);
   const [showEditor, setShowEditor] = useState(false);
   const [editingTier, setEditingTier] = useState<MembershipTier | null>(null);
   const [tierFilter, setTierFilter] = useState<CreatorTierStatusFilter>(() => {
@@ -202,6 +209,46 @@ function CreatorMembershipPageContent({
   const formattedMonthly = isKo
     ? formatMembershipKrw(monthlyRecurring)
     : `${monthlyRecurring.toLocaleString("en-US")} KRW`;
+  const membershipVisualHero = (
+    <AtelierPageVisualHero
+      testId="creator-membership-visual-hero"
+      imageSrc="/brand/atelier-page-heroes/hero-creator-membership.webp"
+      imageAlt={pickLang(
+        "팬 후원 등급 카드와 정기 수익 흐름을 한눈에 정리한 창작자 멤버십 일러스트",
+        "Illustration of creator membership tier cards and monthly recurring revenue overview",
+      )}
+      eyebrow={pickLang("창작자 후원 · 정기 멤버십", "Creator membership · recurring")}
+      title={pickLang("후원 등급 한눈에 관리", "Manage supporter tiers clearly")}
+      subtitle={pickLang(
+        "팬 후원 등급을 만들고 월 정기 수익을 바로 확인해요.",
+        "Create fan supporter tiers and track monthly recurring revenue at a glance.",
+      )}
+      chips={
+        tiers.length > 0
+          ? [
+              { label: t("membership.creatorPage.statTiers"), value: String(tiers.length) },
+              { label: t("membership.creatorPage.statMembers"), value: String(totalMembers) },
+              { label: t("membership.creatorPage.statMonthly"), value: formattedMonthly },
+            ]
+          : [
+              { label: t("membership.creatorPage.statTiers"), value: "0" },
+              { label: pickLang("상태", "Status"), value: pickLang("준비 중", "Draft") },
+            ]
+      }
+      disclosureLabel={pickLang("운영·연간 환산 수익 안내", "Guide & annualized projection")}
+      disclosureCount={tiers.length > 0 ? 2 : 1}
+    >
+      <p className="m-0">{t("membership.creatorPage.subtitle")}</p>
+      {tiers.length > 0 && (
+        <p data-testid="creator-membership-annual-projection" className="m-0 font-semibold tabular-nums text-fg">
+          {pickLang(
+            `연간 환산 약 ${formatMembershipKrw(annualRecurring)}`,
+            `Annualized ~${annualRecurring.toLocaleString("en-US")} KRW`,
+          )}
+        </p>
+      )}
+    </AtelierPageVisualHero>
+  );
 
   return (
     <Container className="space-y-5 py-4 sm:py-6 [word-break:keep-all]">
@@ -219,51 +266,15 @@ function CreatorMembershipPageContent({
         ]}
       />
 
-      <AtelierPageVisualHero
-        imageSrc="/brand/atelier-page-heroes/hero-creator-membership.webp"
-        imageAlt={pickLang(
-          "팬 후원 등급 카드와 정기 수익 흐름을 한눈에 정리한 창작자 멤버십 일러스트",
-          "Illustration of creator membership tier cards and monthly recurring revenue overview",
-        )}
-        eyebrow={pickLang("창작자 후원 · 정기 멤버십", "Creator membership · recurring")}
-        title={pickLang("후원 등급 한눈에 관리", "Manage supporter tiers clearly")}
-        subtitle={pickLang(
-          "팬 후원 등급을 만들고 월 정기 수익을 바로 확인해요.",
-          "Create fan supporter tiers and track monthly recurring revenue at a glance.",
-        )}
-        chips={
-          tiers.length > 0
-            ? [
-                { label: t("membership.creatorPage.statTiers"), value: String(tiers.length) },
-                { label: t("membership.creatorPage.statMembers"), value: String(totalMembers) },
-                { label: t("membership.creatorPage.statMonthly"), value: formattedMonthly },
-              ]
-            : [
-                { label: t("membership.creatorPage.statTiers"), value: "0" },
-                { label: pickLang("상태", "Status"), value: pickLang("준비 중", "Draft") },
-              ]
-        }
-        disclosureLabel={pickLang("운영·연간 환산 수익 안내", "Guide & annualized projection")}
-        disclosureCount={tiers.length > 0 ? 2 : 1}
-      >
-        <p className="m-0">{t("membership.creatorPage.subtitle")}</p>
-        {tiers.length > 0 && (
-          <p data-testid="creator-membership-annual-projection" className="m-0 font-semibold tabular-nums text-fg">
-            {pickLang(
-              `연간 환산 약 ${formatMembershipKrw(annualRecurring)}`,
-              `Annualized ~${annualRecurring.toLocaleString("en-US")} KRW`,
-            )}
-          </p>
-        )}
-      </AtelierPageVisualHero>
+      {tiers.length === 0 ? membershipVisualHero : null}
 
       {tiers.length > 0 && (
         <div role="status" className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
-          <span className="inline-flex items-center gap-1.5 font-semibold text-fg">
+          <span className="inline-flex items-center gap-1.5 font-semibold tabular-nums text-fg">
             <Eye className="h-4 w-4 text-accent" aria-hidden />
             {t("membership.creatorPage.statusActive", { count: tiers.filter((tier) => tier.isActive).length })}
           </span>
-          <a href="#creator-membership-preview" className="inline-flex min-h-11 items-center rounded-lg px-2 font-semibold text-accent hover:underline">
+          <a href="#creator-membership-preview" className="inline-flex min-h-11 items-center rounded-lg px-2 font-semibold text-accent hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
             {t("membership.creatorPage.previewTitle")}
           </a>
         </div>
@@ -299,9 +310,9 @@ function CreatorMembershipPageContent({
                     syncWindowUrl(key, tierQuery);
                   }}
                   className={cn(
-                    "min-h-11 rounded-full border px-3 text-xs font-semibold transition-colors",
+                    "min-h-11 rounded-full border px-3 text-xs font-semibold tabular-nums transition-colors duration-150 motion-reduce:transition-none [word-break:keep-all] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
                     tierFilter === key
-                      ? "border-accent bg-accent text-on-accent"
+                      ? "border-accent/60 bg-accent-soft text-accent"
                       : "border-line bg-card text-fg-2 hover:border-accent/45",
                   )}
                 >
@@ -386,8 +397,15 @@ function CreatorMembershipPageContent({
         )}
       </section>
 
+      {tiers.length > 0 ? membershipVisualHero : null}
+
       {tiers.length > 0 && (
-        <details className="group rounded-2xl border border-line bg-panel/60 px-3 py-1">
+        <details
+          data-testid="creator-membership-ladder-disclosure"
+          className="group/tier-ladder border-y border-line bg-transparent px-1 py-1"
+          open={tierLadderOpen}
+          onToggle={(e) => setTierLadderOpen(e.currentTarget.open)}
+        >
           <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 text-xs font-semibold text-fg-2 [&::-webkit-details-marker]:hidden focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
             <span>
               {pickLang("후원 등급 계단 · 수익 분포 도식", "Supporter tier staircase & contribution map")}
@@ -395,10 +413,10 @@ function CreatorMembershipPageContent({
             <ChevronDown
               size={15}
               aria-hidden="true"
-              className="shrink-0 transition-transform duration-150 group-open:rotate-180 motion-reduce:transition-none"
+              className="shrink-0 transition-transform duration-150 group-open/tier-ladder:rotate-180 motion-reduce:transition-none"
             />
           </summary>
-          <div className="border-t border-line/70 pb-3">
+          <div className="pb-3">
             <MembershipTierVisualLadder
               tiers={tiers}
               monthlyRecurring={monthlyRecurring}
@@ -410,7 +428,7 @@ function CreatorMembershipPageContent({
 
       {tiers.length > 0 && (
         <section id="creator-membership-preview" aria-label={t("membership.creatorPage.previewTitle")} className="mt-6 scroll-mt-24">
-          <details className="group rounded-2xl border border-line bg-card px-4 py-1">
+          <details className="group/tier-preview border-y border-line bg-transparent px-1 py-1">
             <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 text-sm font-bold text-fg [&::-webkit-details-marker]:hidden focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
               <span className="inline-flex items-center gap-2">
                 <Eye className="h-4 w-4 text-accent" aria-hidden />
@@ -419,10 +437,10 @@ function CreatorMembershipPageContent({
               <ChevronDown
                 size={15}
                 aria-hidden="true"
-                className="shrink-0 transition-transform duration-150 group-open:rotate-180 motion-reduce:transition-none"
+                className="shrink-0 transition-transform duration-150 group-open/tier-preview:rotate-180 motion-reduce:transition-none"
               />
             </summary>
-            <div className="border-t border-line/70 py-4">
+            <div className="py-4">
               <p className="m-0 text-sm text-fg-3">{t("membership.creatorPage.previewBody")}</p>
               {tiers.some((tier) => tier.isActive) ? (
                 <div className="mt-4 grid gap-4 md:grid-cols-2 xl:grid-cols-3">

@@ -1,4 +1,4 @@
-import { Compass, FileSpreadsheet, FolderInput, Headphones, Link2, Play, Plus, Search, X } from "lucide-react";
+import { ChevronDown, Compass, FileSpreadsheet, FolderInput, Headphones, Link2, Play, Plus, Search, X } from "lucide-react";
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
 
@@ -11,6 +11,7 @@ import { AtelierPageVisualHero } from "@/shared/components/AtelierPageVisualHero
 import { SurfaceTelemetryAudioHud } from "@/shared/components/SurfaceTelemetryAudioHud";
 import { Container } from "@/shared/components/section";
 import { PictureGrid, PictureTile } from "@/shared/components/scene/PictureTile";
+import { PAGE_EXTRAS_PANEL } from "@/shared/components/scene/page-extras-host";
 import { SceneHead } from "@/shared/components/scene/SceneHead";
 import type { MoreItem } from "@/shared/components/scene/MoreMenu";
 import {
@@ -22,6 +23,7 @@ import {
 import { useI18n } from "@/shared/lib/i18n";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { useApp, useHydrated } from "@/shared/lib/store";
+import { useStudioUiExperienceLevel } from "@/shared/lib/studio-ui-experience-level";
 import Link from "@/shared/navigation/router-link";
 import { useDocumentTitle } from "@/shared/seo/use-document-title";
 
@@ -87,10 +89,15 @@ export function MySpaceHubPage() {
   const [finderFocus, setFinderFocus] = useState(false);
   const [copied, setCopied] = useState(false);
   const [audioOpen, setAudioOpen] = useState(false);
+  const { level: experienceLevel, isExpert } = useStudioUiExperienceLevel();
+  const [telemetryOpen, setTelemetryOpen] = useState(isExpert);
   const copyTimer = useRef<number | undefined>(undefined);
   const continuity = useSyncExternalStore(subscribeCreatorContinuity, getCreatorContinuitySnapshot, getCreatorContinuityServerSnapshot);
 
   useEffect(() => () => window.clearTimeout(copyTimer.current), []);
+  useEffect(() => {
+    setTelemetryOpen(isExpert);
+  }, [isExpert]);
   useDocumentTitle(bt("내 공간", "My Space"));
 
   const counts = hydrated
@@ -172,7 +179,7 @@ export function MySpaceHubPage() {
 
   return (
     <Container size="wide" className="py-3 sm:py-6">
-      <div data-testid="my-space-hub-root" className="my-space">
+      <div data-testid="my-space-hub-root" data-ui-experience={experienceLevel} className="my-space">
         <SceneHead
           scene={recent ? "desk" : "courier"}
           title={bt("내 공간", "My Space")}
@@ -185,11 +192,67 @@ export function MySpaceHubPage() {
           {recent ? (
             <p className="my-space__recent" data-testid="my-space-recent">
               <strong data-testid="my-space-recent-title">{recentName}</strong>
-              {when ? <span>{when}</span> : null}
+              {when ? <span className="tabular-nums">{when}</span> : null}
             </p>
           ) : null}
         </SceneHead>
 
+        {finderOpen ? (
+          <MySpaceFinder
+            role={role}
+            query={query}
+            focusOnOpen={finderFocus}
+            onRole={(next: MySpaceCategory) => writeParams({ role: next })}
+            onQuery={(next) => writeParams({ q: next || null }, true)}
+            onReset={() => writeParams({ role: "all", q: null })}
+            onClose={closeFinder}
+          />
+        ) : null}
+
+        <PictureGrid min="9.5rem" label={bt("바로가기", "Shortcuts")} className="my-space__tiles">
+          {MY_SPACE_TILES.map((tile) => {
+            const entry = findMySpaceDestination(tile.href);
+            return <PictureTile key={tile.href} to={tile.href} {...("art" in tile ? { art: <ObjectArt name={tile.art} /> } : { scene: tile.scene })} label={bt(entry.ko, entry.en)} />;
+          })}
+        </PictureGrid>
+        <MySpaceRecords
+          hydrated={hydrated}
+          records={[
+            { id: "reads", label: bt("읽음", "Read"), count: counts.reads },
+            { id: "ratings", label: bt("평가", "Rated"), count: counts.ratings },
+            { id: "collections", label: bt("모음", "Lists"), count: counts.collections },
+            { id: "work", label: bt("작업", "Work"), count: creatorRecent },
+          ]}
+        />
+        <details
+          data-testid="my-space-telemetry-disclosure"
+          className="group/myspace-telemetry mt-3 rounded-2xl border border-line bg-panel/50 px-3.5 py-1"
+          open={telemetryOpen}
+          onToggle={(event) => setTelemetryOpen(event.currentTarget.open)}
+        >
+          <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 text-sm font-semibold text-fg [&::-webkit-details-marker]:hidden focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent [word-break:keep-all]">
+            <span>{bt("내 공간 활동 분포 · 오디오 요약", "My Space activity balance & audio")}</span>
+            <ChevronDown
+              size={16}
+              aria-hidden="true"
+              className="shrink-0 text-fg-2 transition-transform duration-150 group-open/myspace-telemetry:rotate-180 motion-reduce:transition-none"
+            />
+          </summary>
+          <div className="pb-3 pt-1" {...{ [PAGE_EXTRAS_PANEL]: "" }}>
+            <SurfaceTelemetryAudioHud
+              testId="my-space-telemetry-hud"
+              audioButtonTestId="my-space-telemetry-audio-btn"
+              locale={locale}
+              title={bt("내 공간 활동 밸런스", "My Space activity balance")}
+              summaryBadge={recent ? bt("최근 세션 활성", "Recent active") : bt("새 시작 대기", "Ready to start")}
+              segments={[
+                { id: "reads", label: bt("감상", "Reads"), value: counts.reads, tone: "accent" },
+                { id: "ratings", label: bt("평가·모음", "Ratings & lists"), value: counts.ratings + counts.collections, tone: "cool" },
+                { id: "work", label: bt("창작 동선", "Creator steps"), value: creatorRecent, tone: "good" },
+              ]}
+            />
+          </div>
+        </details>
         <div className="my-4">
           <AtelierPageVisualHero
             testId="my-space-atelier-visual-hero"
@@ -205,7 +268,7 @@ export function MySpaceHubPage() {
             disclosureLabel={pick("오디오 가이드 · 로컬 보관 안내", "Audio guide & local storage notes")}
             disclosureCount={2}
           >
-            <p className="m-0">
+            <p className="m-0 [word-break:keep-all]">
               {pick(
                 "최근 작업 동선과 감상 기록은 기기에 먼저 보관되며, 더보기 메뉴에서 언제든 주소 복사나 CSV 백업을 실행할 수 있어요.",
                 "Recent sessions and reading activity stay stored on this device first, with link copy and CSV backup available anytime in More.",
@@ -214,7 +277,7 @@ export function MySpaceHubPage() {
             {MY_SPACE_AUDIO_GUIDE ? (
               <div className="grid gap-2 rounded-xl border border-line bg-card p-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="font-semibold text-fg">
+                  <span className="font-semibold text-fg [word-break:keep-all]">
                     {pick(MY_SPACE_AUDIO_GUIDE.titleKo, MY_SPACE_AUDIO_GUIDE.titleEn)}
                   </span>
                   <button
@@ -224,7 +287,7 @@ export function MySpaceHubPage() {
                     onClick={() => setAudioOpen((open) => !open)}
                     className={`${AUDIO_TOGGLE_BTN_CLASS} ${
                       audioOpen
-                        ? "border-accent bg-accent text-on-accent"
+                        ? "border-accent/60 bg-accent-soft text-accent"
                         : "border-line bg-panel text-fg hover:border-accent hover:bg-accent-soft hover:text-accent"
                     }`}
                   >
@@ -255,47 +318,6 @@ export function MySpaceHubPage() {
             ) : null}
           </AtelierPageVisualHero>
         </div>
-
-        {finderOpen ? (
-          <MySpaceFinder
-            role={role}
-            query={query}
-            focusOnOpen={finderFocus}
-            onRole={(next: MySpaceCategory) => writeParams({ role: next })}
-            onQuery={(next) => writeParams({ q: next || null }, true)}
-            onReset={() => writeParams({ role: "all", q: null })}
-            onClose={closeFinder}
-          />
-        ) : null}
-
-        <PictureGrid min="9.5rem" label={bt("바로가기", "Shortcuts")} className="my-space__tiles">
-          {MY_SPACE_TILES.map((tile) => {
-            const entry = findMySpaceDestination(tile.href);
-            return <PictureTile key={tile.href} to={tile.href} {...("art" in tile ? { art: <ObjectArt name={tile.art} /> } : { scene: tile.scene })} label={bt(entry.ko, entry.en)} />;
-          })}
-        </PictureGrid>
-        <MySpaceRecords
-          hydrated={hydrated}
-          records={[
-            { id: "reads", label: bt("읽음", "Read"), count: counts.reads },
-            { id: "ratings", label: bt("평가", "Rated"), count: counts.ratings },
-            { id: "collections", label: bt("모음", "Lists"), count: counts.collections },
-            { id: "work", label: bt("작업", "Work"), count: creatorRecent },
-          ]}
-        />
-        <SurfaceTelemetryAudioHud
-          className="mt-3"
-          testId="my-space-telemetry-hud"
-          audioButtonTestId="my-space-telemetry-audio-btn"
-          locale={locale}
-          title={bt("내 공간 활동 밸런스", "My Space activity balance")}
-          summaryBadge={recent ? bt("최근 세션 활성", "Recent active") : bt("새 시작 대기", "Ready to start")}
-          segments={[
-            { id: "reads", label: bt("감상", "Reads"), value: counts.reads, tone: "accent" },
-            { id: "ratings", label: bt("평가·모음", "Ratings & lists"), value: counts.ratings + counts.collections, tone: "cool" },
-            { id: "work", label: bt("창작 동선", "Creator steps"), value: creatorRecent, tone: "good" },
-          ]}
-        />
         {sessionStatus === "authenticated" ? null : (
           <p className="my-space__local" data-testid="my-space-local-note">
             {bt("이 기기에만 저장", "Saved on this device only")}

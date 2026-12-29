@@ -1,10 +1,11 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { MemoryRouter, useLocation } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import { ToonStudioTechShowcasePage } from "./ToonStudioTechShowcasePage";
 import { useI18n } from "@/shared/lib/i18n";
+import { setStudioUiExperienceLevel } from "@/shared/lib/studio-ui-experience-level";
 
 const TAB_IDS = ["presentation", "architecture", "remotion", "ai-skills", "chrome-apis", "llm-mcp-api", "papers-rd"] as const;
 function LocationProbe() {
@@ -32,8 +33,15 @@ function assertPanelRelations(selected: typeof TAB_IDS[number]) {
   expect(screen.getAllByRole("tabpanel")).toHaveLength(1);
 }
 
-beforeEach(() => useI18n.getState().setLang("ko"));
-afterEach(() => { cleanup(); useI18n.getState().setLang("ko"); });
+beforeEach(() => {
+  useI18n.getState().setLang("ko");
+  setStudioUiExperienceLevel("simple");
+});
+afterEach(() => {
+  cleanup();
+  useI18n.getState().setLang("ko");
+  setStudioUiExperienceLevel("simple");
+});
 
 describe("기술 쇼케이스 탭과 펼침 접근성", () => {
   it("미방문·방문 패널 모두 유효한 탭 참조를 유지하고 한 패널만 노출한다", () => {
@@ -128,11 +136,89 @@ describe("기술 쇼케이스 탭과 펼침 접근성", () => {
   it("주제 줄은 접혀 있다가 단추로 펼치고, 고르면 접히며 초점이 단추로 돌아온다", () => {
     renderShowcase();
     const picker = screen.getByRole("button", { name: /^주제 고르기, 지금 아키텍처 지도 \d+\/\d+$/u });
+    const chevron = picker.querySelector("svg:last-of-type");
+    expect(chevron?.getAttribute("class") ?? "").toContain("transition-transform");
+    expect(chevron?.getAttribute("class") ?? "").toContain("duration-150");
+    expect(chevron?.getAttribute("class") ?? "").toContain("motion-reduce:transition-none");
     expect(screen.queryByRole("tablist")).toBeNull();
     fireEvent.click(picker);
+    expect(chevron?.getAttribute("class") ?? "").toContain("rotate-180");
     fireEvent.click(within(screen.getByRole("tablist")).getByRole("tab", { name: "Remotion 파이프라인" }));
     expect(screen.queryByRole("tablist")).toBeNull();
     expect(document.activeElement).toBe(picker);
     assertPanelRelations("remotion");
+  });
+
+  it("간편·전문가 표시 밀도 전환 시 읽기 가이드를 동기화하고 발표·검색 탭 DOM 노드를 리마운트하지 않는다", () => {
+    renderShowcase();
+    const root = screen.getByTestId("tech-showcase-page");
+    const guide = screen.getByTestId("tech-reading-guide") as HTMLDetailsElement;
+    const guideSummary = guide.querySelector("summary");
+    const guideChevron = guideSummary?.querySelector("svg");
+
+    expect(root.getAttribute("data-ui-experience")).toBe("simple");
+    expect(guide.open).toBe(false);
+    expect(guide.className).toContain("group/tech-guide");
+    expect(guideSummary?.className ?? "").toContain("min-h-11");
+    expect(guideSummary?.className ?? "").toContain("focus-visible:outline");
+    expect(guideSummary?.className ?? "").toContain("[word-break:keep-all]");
+    expect(guideChevron?.getAttribute("class") ?? "").toContain("group-open/tech-guide:rotate-180");
+    expect(guideChevron?.getAttribute("class") ?? "").toContain("motion-reduce:transition-none");
+
+    // 발표 탭 상태와 DOM 노드 참조 확보
+    fireEvent.click(tab("presentation"));
+    fireEvent.click(screen.getByTestId("tech-deck-next"));
+    const counter = screen.getByTestId("tech-deck-counter");
+    const glossaryInput = screen.getByTestId("tech-glossary-search");
+    fireEvent.change(glossaryInput, { target: { value: "WebGPU" } });
+    expect(counter.textContent).toBe("02 / 18");
+
+    // 전문가 모드 전환: 읽기 가이드가 열리고 탭 패널 DOM 노드는 그대로 유지된다.
+    act(() => {
+      setStudioUiExperienceLevel("expert");
+    });
+    expect(root.getAttribute("data-ui-experience")).toBe("expert");
+    expect(guide.open).toBe(true);
+    expect(screen.getByTestId("tech-deck-counter")).toBe(counter);
+    expect(screen.getByTestId("tech-glossary-search")).toBe(glossaryInput);
+    expect(counter.textContent).toBe("02 / 18");
+    expect(glossaryInput.getAttribute("value")).toBe("WebGPU");
+
+    // 간편 모드 복귀: 읽기 가이드가 닫히고 탭 패널 DOM 노드는 여전히 동일하다.
+    act(() => {
+      setStudioUiExperienceLevel("simple");
+    });
+    expect(root.getAttribute("data-ui-experience")).toBe("simple");
+    expect(guide.open).toBe(false);
+    expect(screen.getByTestId("tech-deck-counter")).toBe(counter);
+    expect(screen.getByTestId("tech-glossary-search")).toBe(glossaryInput);
+
+    // 간편 모드에서 사용자가 직접 읽기 가이드를 열면 onToggle로 열림 상태를 유지한다.
+    if (!guideSummary) throw new Error("tech-reading-guide summary가 없습니다.");
+    fireEvent.click(guideSummary);
+    fireEvent(guide, new Event("toggle"));
+    expect(guide.open).toBe(true);
+    fireEvent.click(screen.getByTestId("tech-topic-picker"));
+    expect(guide.open).toBe(true);
+  });
+
+  it("시각 히어로가 탭 스테이지 아래(읽기 가이드 바로 위)에 배치되고 보조 실행 버튼이 주요 CTA와 경쟁하지 않는다", () => {
+    renderShowcase();
+    const root = screen.getByTestId("tech-showcase-page");
+    const stage = root.querySelector(".ts-showcase-stage");
+    const guide = screen.getByTestId("tech-reading-guide");
+
+    expect(screen.getByTestId("tech-showcase-visual-hero")).toBeTruthy();
+    expect(screen.getByTestId("tech-hero-visual-deck")).toBeTruthy();
+    expect(stage?.nextElementSibling?.hasAttribute("data-page-extra-anchor")).toBe(true);
+    expect(stage?.nextElementSibling?.nextElementSibling).toBe(guide);
+
+    fireEvent.click(tab("chrome-apis"));
+    const refreshBtn = screen.getByTestId("tech-probe-refresh");
+    expect(refreshBtn.className).toContain("min-h-11");
+    expect(refreshBtn.className).toContain("focus-visible:outline");
+    expect(refreshBtn.className).toContain("[word-break:keep-all]");
+    expect(refreshBtn.className).not.toMatch(/(?:^|\s)bg-accent(?:\s|$)/u);
+    expect(refreshBtn.className).not.toMatch(/(?:^|\s)text-on-accent(?:\s|$)/u);
   });
 });
