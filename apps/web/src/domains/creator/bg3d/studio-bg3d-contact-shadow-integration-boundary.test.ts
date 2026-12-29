@@ -46,7 +46,8 @@ describe("Studio BG3D shared-character contact-shadow integration boundary", () 
   it("uses a separate identity registry for depth and rejects overlays from grounding", () => {
     const exclusion = source("./studio-bg3d-capture-exclusion.ts");
     const depth = source("./studio-bg3d-lt-three-depth.ts");
-    const character = source("./StudioBg3dSharedVrmCharacter.tsx");
+    const character = source("./studio-bg3d-vrm-ground-contact.ts");
+    expect(source("./StudioBg3dSharedVrmCharacter.tsx")).toContain('from "./studio-bg3d-vrm-ground-contact"');
 
     expect(exclusion).toContain("const captureExcludedObjects = new WeakSet");
     expect(exclusion).toContain("const depthExcludedObjects = new WeakSet");
