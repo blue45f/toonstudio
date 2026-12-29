@@ -12,10 +12,63 @@ pub const MIN_GZIP_BYTES: usize = 1024;
 const LZ77_HASH_SIZE: usize = 1 << 14;
 const LZ77_HASH_MASK: usize = LZ77_HASH_SIZE - 1;
 
+struct Lz77Scratch {
+    gen: u32,
+    head: Vec<u64>,
+}
+
+impl Lz77Scratch {
+    fn new() -> Self {
+        Self {
+            gen: 0,
+            head: vec![0_u64; LZ77_HASH_SIZE],
+        }
+    }
+
+    #[inline]
+    fn next_generation(&mut self) -> u64 {
+        if self.gen == u32::MAX {
+            self.head.fill(0);
+            self.gen = 1;
+        } else {
+            self.gen += 1;
+        }
+        u64::from(self.gen) << 32
+    }
+}
+
 thread_local! {
-    // 워커 스레드별 64 KiB LZ77 해시 테이블을 재사용해 응답당 힙 할당을 제거한다.
-    static LZ77_HEAD_SCRATCH: RefCell<Vec<u32>> =
-        RefCell::new(vec![u32::MAX; LZ77_HASH_SIZE]);
+    // 워커 스레드별 세대 태그 LZ77 해시 테이블을 재사용해 응답당 64 KiB memset과 힙 할당을 제거한다.
+    static LZ77_HEAD_SCRATCH: RefCell<Lz77Scratch> =
+        RefCell::new(Lz77Scratch::new());
+}
+
+#[inline]
+fn match_len_u64(a: &[u8], b: &[u8]) -> usize {
+    let limit = a.len().min(b.len());
+    let mut l = 0usize;
+    for (ca, cb) in a[..limit]
+        .as_chunks::<8>()
+        .0
+        .iter()
+        .zip(b[..limit].as_chunks::<8>().0.iter())
+    {
+        let va = u64::from_ne_bytes(*ca);
+        let vb = u64::from_ne_bytes(*cb);
+        if va != vb {
+            let diff = va ^ vb;
+            #[cfg(target_endian = "little")]
+            let common = (diff.trailing_zeros() / 8) as usize;
+            #[cfg(target_endian = "big")]
+            let common = (diff.leading_zeros() / 8) as usize;
+            return l + common;
+        }
+        l += 8;
+    }
+    while l < limit && a[l] == b[l] {
+        l += 1;
+    }
+    l
 }
 
 /// `Accept-Encoding` 헤더의 `q`-가중치를 파싱해 클라이언트가 `gzip`을 수락하는지 판정한다.
@@ -152,29 +205,27 @@ pub fn deflate_fixed_huffman(input: &[u8]) -> Vec<u8> {
     bw.write_bits(1, 1); // BFINAL = 1
     bw.write_bits(1, 2); // BTYPE = 01 (Fixed Huffman)
 
-    LZ77_HEAD_SCRATCH.with_borrow_mut(|head| {
-        head.fill(u32::MAX);
+    LZ77_HEAD_SCRATCH.with_borrow_mut(|scratch| {
+        let gen_tag = scratch.next_generation();
+        let head = &mut scratch.head;
         let mut pos = 0usize;
         let n = input.len();
         while pos < n {
             let mut best_len = 0usize;
             let mut best_dist = 0usize;
-            if pos + 3 <= n {
+            if pos + 3 <= n && pos < u32::MAX as usize {
                 let h = ((usize::from(input[pos]) << 10)
                     ^ (usize::from(input[pos + 1]) << 5)
                     ^ usize::from(input[pos + 2]))
                     & LZ77_HASH_MASK;
                 let prev = head[h];
-                head[h] = pos as u32;
-                if prev != u32::MAX {
-                    let p = prev as usize;
+                head[h] = gen_tag | (pos as u64);
+                if (prev & 0xffff_ffff_0000_0000) == gen_tag {
+                    let p = (prev & 0xffff_ffff) as usize;
                     let dist = pos - p;
                     if (1..=32_768).contains(&dist) {
                         let max_l = (n - pos).min(258);
-                        let mut l = 0usize;
-                        while l < max_l && input[p + l] == input[pos + l] {
-                            l += 1;
-                        }
+                        let l = match_len_u64(&input[p..p + max_l], &input[pos..pos + max_l]);
                         if l >= 3 {
                             best_len = l;
                             best_dist = dist;
@@ -193,14 +244,14 @@ pub fn deflate_fixed_huffman(input: &[u8]) -> Vec<u8> {
                 if dbits > 0 {
                     bw.write_bits(dextra, dbits);
                 }
-                let end = (pos + best_len).min(n);
+                let end = (pos + best_len).min(n).min(u32::MAX as usize);
                 for k in (pos + 1)..end {
                     if k + 3 <= n {
                         let h = ((usize::from(input[k]) << 10)
                             ^ (usize::from(input[k + 1]) << 5)
                             ^ usize::from(input[k + 2]))
                             & LZ77_HASH_MASK;
-                        head[h] = k as u32;
+                        head[h] = gen_tag | (k as u64);
                     }
                 }
                 pos += best_len;
@@ -322,5 +373,52 @@ mod tests {
             noise_payload
         );
         assert!(inflate_gzip(&gz_empty).expect("inflate empty").is_empty());
+    }
+
+    #[test]
+    fn gzip_generation_scratch_and_u64_matcher_roundtrip_all_shapes() {
+        // Generation wrap resets table cleanly instead of colliding with stale gen=1 entries.
+        let mut scratch = Lz77Scratch::new();
+        let g1 = scratch.next_generation();
+        scratch.head[42] = g1 | 99;
+        scratch.gen = u32::MAX;
+        let g_wrap = scratch.next_generation();
+        assert_eq!(g_wrap, 1_u64 << 32);
+        assert_eq!(scratch.head[42], 0);
+
+        // Exact 8-byte word boundaries in match_len_u64.
+        assert_eq!(match_len_u64(b"abcdefghijkl", b"abcdefghijkl"), 12);
+        assert_eq!(match_len_u64(b"abcdefghijkl", b"abcdefgXijkl"), 7);
+        assert_eq!(match_len_u64(b"abcdefghijkl", b"abcdefghXklm"), 8);
+        assert_eq!(match_len_u64(b"abcd", b"abce"), 3);
+
+        // Empty, tiny, repetitive, pseudo-random, and >64 KiB payloads.
+        let mut cases: Vec<Vec<u8>> = vec![
+            vec![],
+            vec![b'x'],
+            b"ab".to_vec(),
+            b"abc".to_vec(),
+            b"short-17-byte-msg".to_vec(),
+            vec![b'A'; 4_096],
+            b"01234567".repeat(512),
+            b"pattern-9".repeat(700),
+            (0..4_096_u32)
+                .map(|i| ((i.wrapping_mul(1_664_525).wrapping_add(1_013_904_223)) >> 24) as u8)
+                .collect(),
+        ];
+        let mut large = Vec::with_capacity(96 * 1024);
+        large.extend_from_slice(&b"toonstudio-lz77-block-".repeat(2_000));
+        for i in 0..(48 * 1024_u32) {
+            large.push(((i.wrapping_mul(2_246_822_519).wrapping_add(326_648_991)) >> 23) as u8);
+        }
+        large.extend_from_slice(&b"toonstudio-lz77-block-".repeat(200));
+        assert!(large.len() > 64 * 1024);
+        cases.push(large);
+
+        for (idx, payload) in cases.iter().enumerate() {
+            let gz = gzip_compress(payload);
+            let roundtrip = inflate_gzip(&gz).unwrap_or_else(|e| panic!("case {idx} failed: {e}"));
+            assert_eq!(&roundtrip, payload, "case {idx} mismatch");
+        }
     }
 }

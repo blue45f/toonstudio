@@ -31,6 +31,7 @@ import { useStudioBg3dModelSurfaceMaterials } from "./useStudioBg3dModelSurfaceM
 import { StudioBg3dModelFacing } from "./StudioBg3dModelFacing";
 import type { StudioBg3dMaterialRendering } from "./useStudioBg3dMaterialRendering";
 import { isBgObjectVisible } from "./studio-bg3d-object-ops";
+import { markStudioBg3dShadowMapDirty } from "./studio-bg3d-shadow-dirty";
 import { synchronizeStudioBg3dRootMatrix } from "./studio-bg3d-render-optimization";
 import {
   type StudioBg3dInstanceMissingTextureState,
@@ -326,8 +327,9 @@ export function BgCustomModelMesh({ instance, cachedRoot, contentHash, coneStand
   useEffect(() => {
     if (!selectionRef.current) return;
     selectionRef.current.invalidate();
+    markStudioBg3dShadowMapDirty(renderer);
     invalidate();
-  }, [editableClone, instance.animation, instance.constraints, instance.morph, instance.pose, interaction.boundsRevision, invalidate]);
+  }, [editableClone, instance.animation, instance.constraints, instance.morph, instance.pose, interaction.boundsRevision, invalidate, renderer]);
   // 모든 모델의 상대적인 순서는 유지하고, 같은 프레임의 발 그림자를 쓰기 전에 포즈를 갱신한다.
   useFrame(({ clock, camera, size }, deltaSeconds) => {
     const run = animationRunRef.current;
@@ -361,6 +363,7 @@ export function BgCustomModelMesh({ instance, cachedRoot, contentHash, coneStand
           editableClone.poseController.applyConstraints(constraintsRef.current);
           editableClone.morphController.applyFromRestWeights(morphRef.current);
         }
+        markStudioBg3dShadowMapDirty(renderer);
       }
       (lastConstraintWorldMatrixRef.current ??= new THREE.Matrix4()).copy(group.matrixWorld);
       return;
@@ -431,6 +434,7 @@ export function BgCustomModelMesh({ instance, cachedRoot, contentHash, coneStand
     editableClone.poseController.applyToCurrentPose(poseRef.current);
     editableClone.poseController.applyConstraints(constraintsRef.current);
     editableClone.morphController.applyToCurrentWeights(morphRef.current);
+    markStudioBg3dShadowMapDirty(renderer);
     if (!run.completed && isStudioBg3dAnimationOnceComplete(timing)) {
       run.completed = true;
       onAnimationComplete(instance.id, timeSeconds);

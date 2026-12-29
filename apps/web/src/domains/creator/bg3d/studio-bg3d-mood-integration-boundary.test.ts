@@ -67,12 +67,13 @@ describe("Studio BG3D mood/render integration boundary", () => {
     expect(background3dSource).toContain("type: THREE.PCFShadowMap");
     expect(background3dSource).not.toContain("type: THREE.PCFSoftShadowMap");
     expect(background3dSource).toContain("fitStudioBg3dDirectionalShadowFrustum({");
-    expect(background3dSource).toContain("shadow-normalBias={fit.normalBias}");
-    expect(background3dSource).toContain("shadow-radius={radius}");
-    expect(background3dSource).toContain("shadow-camera-far={fit.far}");
+    expect(background3dSource).toContain("if (!castShadow) {");
+    expect(background3dSource).toContain("light.shadow.normalBias = fitNormalBias;");
+    expect(background3dSource).toContain("light.shadow.radius = radius;");
+    expect(background3dSource).toContain("shadowCamera.far = fitFar;");
     expect(background3dSource).toContain("far={mainCameraFarClip}");
     expect(background3dSource).toContain("maxDistance={mainCameraMaxOrbitDistance}");
-    expect(background3dSource).toContain("shadow-camera-left={fit.left}");
+    expect(background3dSource).toContain("shadowCamera.left = fitLeft;");
     expect(background3dSource).toContain("readStudioBg3dShadowModelLocalBounds(");
     expect(background3dSource).toContain("<mesh receiveShadow rotation-x={-Math.PI / 2}");
     expect(background3dSource).toContain("<meshStandardMaterial");

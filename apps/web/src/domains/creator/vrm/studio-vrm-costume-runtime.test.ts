@@ -171,6 +171,10 @@ describe("Studio VRM baked costume runtime", () => {
     expect(poserSource).toContain('from "./studio-vrm-costume-runtime"');
     expect(poserSource).toContain("collectStudioVrmCostumeMeshes(");
     expect(poserSource).toContain("applyStudioVrmCostumeState(");
+    const viewport = readFileSync(new URL("./StudioVrmPoserViewport.tsx", import.meta.url), "utf8");
+    const shadowDeps = viewport.match(/<StudioVrmDemandShadowController[^>]*sceneDeps=\{\[([^\]]+)\]/u)?.[1];
+    expect(shadowDeps).toContain("h.costumeState");
+    expect(shadowDeps).toContain("h.wardrobeAutoHide");
     expect(poserSource).not.toMatch(/\b(?:interface|type) CostumeMeshEntry\b/u);
     expect(poserSource).not.toMatch(/\bfunction collectCostumeMeshes\b/u);
     expect(poserSource).not.toMatch(/\bfunction applyCostumeState\b/u);

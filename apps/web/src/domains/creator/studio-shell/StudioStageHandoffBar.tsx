@@ -167,7 +167,9 @@ export function StudioStageHandoffBar({
                   <strong>{title}</strong>
                   <span>{action}</span>
                 </span>
-                <ArrowRight className="webtoon-route__arrow" size={16} aria-hidden="true" />
+                <svg className="webtoon-route__arrow" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
+                  <path d="M2 8h12m-5-5 5 5-5 5" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" />
+                </svg>
               </Link>
             </li>
           );

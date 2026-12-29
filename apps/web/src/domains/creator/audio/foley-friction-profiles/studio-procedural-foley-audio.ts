@@ -162,6 +162,10 @@ export class StudioFoleyAudioEngine {
   private resumePromise: Promise<void> | null = null;
   private suspendInFlight = false;
   private resumeAfterSuspend = false;
+  private idleSuspended = false;
+  private pendingUiWake: { kind: StudioUiMicroFoleyKind; options: { readonly panNorm?: number; readonly intensity01?: number } } | null = null;
+  private pendingContactWake: { soundId: StudioFoleySoundId; params: StudioFoleyStrokeParams } | null = null;
+  private pendingDragWake: { soundId: StudioFoleySoundId; params: StudioFoleyStrokeParams } | null = null;
   private disposed = false;
   private grainSequence = 0;
 
@@ -194,7 +198,7 @@ export class StudioFoleyAudioEngine {
     this.muted = target.muted;
     this.channels = { foley: target.foley, ui: target.ui, ambience: target.ambience };
     this.syncGainNodes();
-    if (this.muted) { this.endStroke(); this.stopAmbience(); }
+    if (this.muted) { this.pendingUiWake = null; this.endStroke(); this.stopAmbience(); }
     return this.getMixerState();
   }
 
@@ -208,7 +212,7 @@ export class StudioFoleyAudioEngine {
   setMuted(muted: boolean): StudioFoleyMixerState {
     this.muted = muted;
     this.syncGainNodes();
-    if (muted) { this.endStroke(); this.stopAmbience(); }
+    if (muted) { this.pendingUiWake = null; this.endStroke(); this.stopAmbience(); }
     return this.getMixerState();
   }
 
@@ -243,7 +247,12 @@ export class StudioFoleyAudioEngine {
       return { played: false, soundId, channel, effectiveGain, profile: { ...profile }, reason: "no-audio-context" };
     }
     if (ctx.state === "suspended" || this.suspendInFlight) {
-      this.requestResume(ctx);
+      if (this.idleSuspended) {
+        const pending = { soundId, params: { ...params } };
+        if (params.phase === "drag") this.pendingDragWake = pending;
+        else this.pendingContactWake = pending;
+      }
+      void this.requestResume(ctx);
       return { played: false, soundId, channel, effectiveGain: 0, profile: { ...profile }, reason: "suspended" };
     }
     this.lastTriggerAtMs.set(soundId, now);
@@ -316,7 +325,8 @@ export class StudioFoleyAudioEngine {
       return { played: false, kind, durationMs: spec.durationMs, effectiveGain: 0, reason: "no-audio-context" };
     }
     if (ctx.state === "suspended" || this.suspendInFlight) {
-      this.requestResume(ctx);
+      if (this.idleSuspended) this.pendingUiWake = { kind, options: { ...options } };
+      void this.requestResume(ctx);
       return { played: false, kind, durationMs: spec.durationMs, effectiveGain: 0, reason: "suspended" };
     }
     this.lastUiMicroTriggerAtMs.set(kind, now);
@@ -339,6 +349,8 @@ export class StudioFoleyAudioEngine {
   }
 
   endStroke(options?: { readonly emitLiftClick?: boolean; readonly panNorm?: number; readonly substrate?: StudioWritingSubstrateId | null }): void {
+    this.pendingContactWake = null;
+    this.pendingDragWake = null;
     const hadFeel = this.hasLastStrokeFeel;
     this.hasLastStrokeFeel = false;
     this.friction?.release();
@@ -375,9 +387,26 @@ export class StudioFoleyAudioEngine {
     if (typeof ctx.resume !== "function") return Promise.resolve();
     const p = Promise.resolve(ctx.resume())
       .catch(() => undefined)
-      .finally(() => { if (this.ctx === ctx && this.resumePromise === p) this.resumePromise = null; });
+      .finally(() => {
+        if (this.ctx !== ctx || this.resumePromise !== p) return;
+        this.resumePromise = null;
+        if (!this.suspendInFlight) this.flushIdleWake(ctx);
+      });
     this.resumePromise = p;
     return p;
+  }
+
+  private flushIdleWake(ctx: AudioContext): void {
+    const ui = this.pendingUiWake, contact = this.pendingContactWake, drag = this.pendingDragWake;
+    this.pendingUiWake = null; this.pendingContactWake = null; this.pendingDragWake = null;
+    if (this.disposed || this.ctx !== ctx || ctx.state !== "running") return;
+    this.idleSuspended = false;
+    if (!this.muted) {
+      if (contact) this.triggerSound(contact.soundId, contact.params);
+      if (drag) this.triggerSound(drag.soundId, drag.params);
+      if (ui) this.triggerUiMicroFoley(ui.kind, ui.options);
+    }
+    if (this.friction === null && this.ambienceSource === null) this.scheduleIdleSuspend();
   }
 
   private scheduleIdleSuspend(): void {
@@ -391,6 +420,7 @@ export class StudioFoleyAudioEngine {
       const activeCtx = this.ctx;
       if (activeCtx && activeCtx.state === "running" && typeof activeCtx.suspend === "function") {
         this.suspendInFlight = true;
+        this.idleSuspended = true;
         this.resumeAfterSuspend = false;
         void Promise.resolve(activeCtx.suspend())
           .catch(() => undefined)
@@ -401,6 +431,8 @@ export class StudioFoleyAudioEngine {
             this.resumeAfterSuspend = false;
             if (shouldWake && activeCtx.state === "suspended" && typeof activeCtx.resume === "function") {
               void this.requestResume(activeCtx);
+            } else if (shouldWake && activeCtx.state === "running" && !this.resumePromise) {
+              this.flushIdleWake(activeCtx);
             }
           });
       }
@@ -456,6 +488,8 @@ export class StudioFoleyAudioEngine {
     this.resumePromise = null;
     this.suspendInFlight = false;
     this.resumeAfterSuspend = false;
+    this.idleSuspended = false;
+    this.pendingUiWake = null; this.pendingContactWake = null; this.pendingDragWake = null;
     this.stopAmbience();
     this.frictionPool.clear();
     for (const cleanupVoice of [...this.activeVoiceCleanups]) cleanupVoice();

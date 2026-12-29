@@ -71,6 +71,7 @@ import {
   type StudioBg3dThreeInstancingSuccess,
 } from "./studio-bg3d-three-instancing";
 import { applyStudioBg3dThreeRenderSettings } from "./studio-bg3d-three-render-settings";
+import { markStudioBg3dShadowMapDirty } from "./studio-bg3d-shadow-dirty";
 import { useStudioBg3dPbrTextureInvalidation } from "./useStudioBg3dPbrTextureInvalidation";
 
 import type { BgPrimitive } from "../studio-background-3d-primitives";
@@ -110,6 +111,7 @@ export function StudioBg3dThreeRenderSettingsController({
   const gl = useThree((state) => state.gl);
   useLayoutEffect(() => {
     applyStudioBg3dThreeRenderSettings(gl, render);
+    markStudioBg3dShadowMapDirty(gl);
   }, [gl, render]);
   return null;
 }
@@ -295,7 +297,11 @@ export function BgSectionPlaneController({ state }: { state: StudioBg3dSectionPl
   const { enabled, axis, offset, flip } = state;
   useEffect(() => {
     applyBg3dSectionClippingPlanes(gl, { enabled, axis, offset, flip });
-    return () => clearBg3dSectionClippingPlanes(gl);
+    markStudioBg3dShadowMapDirty(gl);
+    return () => {
+      clearBg3dSectionClippingPlanes(gl);
+      markStudioBg3dShadowMapDirty(gl);
+    };
   }, [gl, enabled, axis, offset, flip]);
   return null;
 }
@@ -715,6 +721,7 @@ export function BgCustomModelInstanceBatch({
   ) => void;
   onUnavailable: (problem: StudioBg3dThreeInstancingFailure) => void;
 }) {
+  const gl = useThree((state) => state.gl);
   const instancesRef = useRef(instances);
   instancesRef.current = instances;
   const [batch, setBatch] = useState<StudioBg3dThreeInstancingSuccess | null>(null);
@@ -741,13 +748,15 @@ export function BgCustomModelInstanceBatch({
     }
     const unregisterFraming = registerStudioStageFramingBatch(framingObjectsRef, result, currentInstances);
     setBatch(result);
+    markStudioBg3dShadowMapDirty(gl);
     cloneStatus(instanceIds, "ready");
     return () => {
       unregisterFraming();
       result.dispose();
+      markStudioBg3dShadowMapDirty(gl);
       cloneStatus(instanceIds, "pending");
     };
-  }, [batchKey, sourceRoot, attachmentHash, framingObjectsRef]);
+  }, [batchKey, sourceRoot, attachmentHash, framingObjectsRef, gl]);
   if (!batch) return null;
   return (
     <group

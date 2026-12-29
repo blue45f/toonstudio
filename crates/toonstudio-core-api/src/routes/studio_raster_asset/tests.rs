@@ -17,8 +17,8 @@ use super::multipart::{
     STUDIO_RASTER_ASSET_MAX_BYTES, STUDIO_RASTER_ASSET_MAX_WRITE_CONTEXT_BYTES,
 };
 use super::pg17_repo::{
-    check_work_raster_quota, plan_orphan_cleanup, resolve_access, RasterCleanupCandidate,
-    RasterCleanupReceipt, RasterRepoError, CHECK_SCOPED_POLICY_TABLE_SQL,
+    check_work_raster_quota, decode_tx_err, plan_orphan_cleanup, resolve_access,
+    RasterCleanupCandidate, RasterCleanupReceipt, RasterRepoError, CHECK_SCOPED_POLICY_TABLE_SQL,
     DELETE_RASTER_ASSET_EXACT_SQL, INSERT_RASTER_ASSET_RETURNING_SQL,
     LOCK_WORK_OWNER_FOR_UPDATE_SQL, SELECT_COLLAB_FOR_SHARE_SQL, SELECT_COLLAB_RO_SQL,
     SELECT_CRDT_SNAPSHOT_BYTES_SQL, SELECT_CRDT_UPDATE_BYTES_SQL,
@@ -28,7 +28,7 @@ use super::pg17_repo::{
 };
 use super::png_validate::{admit_raster_payload, verify_stored_png_integrity};
 use super::{
-    handle, is_admission_opted_in, is_raster_asset_item_path, matches_path,
+    handle, is_admission_opted_in, is_raster_asset_item_path, map_repo_err, matches_path,
     ADMISSION_DISABLED_MSG, LOGIN_REQUIRED_MSG, STUDIO_RASTER_ASSET_ADMISSION_OPT_IN_TOKEN,
 };
 use crate::aes_gcm::VerifiedSession;
@@ -568,6 +568,17 @@ fn cleanup_rules_quotas_acl_fail_closed_503_and_sql_hygiene() {
     ));
     assert_eq!(plan_orphan_cleanup(Some(&cand), "u1", &receipt, false), Ok(true));
 
+    // 제한 편집자는 원래 업로드의 보상 정리만 할 수 있고 일반 편집 권한은 그대로 없다.
+    for role in ["viewer", "commenter"] {
+        assert_eq!(resolve_access("u1", "owner", Some("u1"), Some(role), Some("active")), (true, false));
+        assert_eq!(plan_orphan_cleanup(Some(&cand), "u1", &receipt, false), Ok(true));
+    }
+    let source = include_str!("pg17_repo.rs");
+    let cleanup = source.split("pub fn delete_unreferenced_raster_asset(").nth(1).unwrap();
+    assert!(cleanup.contains("lock_scoped_work_tx(&tx, &actor, &receipt.work_id, true)"));
+    assert!(cleanup.contains("plan_orphan_cleanup(existing.as_ref(), &actor, &receipt, durably_referenced)"));
+    assert!(cleanup.contains("DELETE_RASTER_ASSET_EXACT_SQL"));
+
     // Fail-closed 503 when PG17 pool is absent.
     let state = mk_state(Some(STUDIO_RASTER_ASSET_ADMISSION_OPT_IN_TOKEN));
     let png = valid_rgba_png(2, 2);
@@ -627,4 +638,78 @@ fn cleanup_rules_quotas_acl_fail_closed_503_and_sql_hygiene() {
         SELECT_RASTER_META_SQL,
         SELECT_RASTER_CONTENT_SQL,
     ]);
+}
+
+#[test]
+fn scoped_write_context_maps_policy_conflict_409_forbidden_403_and_reaches_pg17_pool() {
+    use crate::pg_rw::PgRwError;
+
+    // PgRwError::Conflict(studio_scoped_policy_changed) -> HTTP 409 with code & policyVersion preserved.
+    let conflict_err = map_repo_err(decode_tx_err(PgRwError::Conflict {
+        code: Some("studio_scoped_policy_changed".into()),
+        message: "policy changed".into(),
+        details: Some(json!({ "policyVersion": 7 })),
+    }));
+    assert_eq!(conflict_err.status, 409);
+    assert_eq!(conflict_err.body["code"], "studio_scoped_policy_changed");
+    assert_eq!(conflict_err.body["policyVersion"], 7);
+
+    // PgRwError::Forbidden -> HTTP 403.
+    let forbidden_err = map_repo_err(decode_tx_err(PgRwError::Forbidden("denied".into())));
+    assert_eq!(forbidden_err.status, 403);
+
+    // Valid writeContext with empty creations/restorations bypasses the removed 503 stub and hits PG17 pool gate.
+    let state = mk_state(Some(STUDIO_RASTER_ASSET_ADMISSION_OPT_IN_TOKEN));
+    let png = valid_rgba_png(2, 2);
+    let sha = sha256_hex(&png);
+    let path = format!("/api/creator/works/w1/raster-assets/{sha}");
+    let wc_ok_req = mk_req(
+        HttpMethod::Put,
+        &path,
+        vec![("content-type", "multipart/form-data; boundary=BND")],
+        multipart_body(
+            "BND",
+            &[
+                ("writeContext", None, None, valid_write_context_json().as_bytes()),
+                ("file", Some("t.png"), Some("image/png"), &png),
+            ],
+        ),
+    );
+    let err = handle(&state, &wc_ok_req, &mk_ctx(Some("u1")))
+        .err()
+        .expect("expected pool-absent 503");
+    assert_eq!(err.status, 503);
+    assert_ne!(
+        err.body.get("code").and_then(serde_json::Value::as_str),
+        Some("studio_raster_scoped_write_unavailable")
+    );
+
+    // Non-empty creations/restorations must still reject with 403.
+    let non_empty_wc = json!({
+        "version": 1,
+        "policyVersion": 2,
+        "grantIds": ["grant-1"],
+        "creations": [{ "kind": "surface", "id": "s1", "targetId": "t1" }],
+        "restorations": []
+    })
+    .to_string();
+    let wc_denied_req = mk_req(
+        HttpMethod::Put,
+        &path,
+        vec![("content-type", "multipart/form-data; boundary=BND")],
+        multipart_body(
+            "BND",
+            &[
+                ("writeContext", None, None, non_empty_wc.as_bytes()),
+                ("file", Some("t.png"), Some("image/png"), &png),
+            ],
+        ),
+    );
+    assert_eq!(
+        handle(&state, &wc_denied_req, &mk_ctx(Some("u1")))
+            .err()
+            .expect("expected 403")
+            .status,
+        403
+    );
 }

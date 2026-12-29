@@ -13,7 +13,6 @@ import {
   TOONSTUDIO_NAVIGATION_GROUPS,
   TOONSTUDIO_PRIMARY_NAVIGATION,
   UNIFIED_MOBILE_TABS,
-  effectiveNavigationTier,
   mobileSiteTabsForPath,
   primarySiteNavigationForPath,
   siteNavigationContextForPath,
@@ -23,6 +22,7 @@ import {
   siteNavigationLocale,
   siteNavigationText,
 } from "./site-navigation";
+import { effectiveNavigationTier } from "./site-navigation-order";
 
 describe("site navigation information architecture", () => {
   it("separates creation and discovery into distinct product navigation", () => {

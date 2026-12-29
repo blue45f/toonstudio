@@ -8,6 +8,7 @@ import { parseStudioBg3dSectionPlanes, type StudioBg3dSectionPlane, type StudioB
 import { useStudioBg3dCaptureEnvironmentReporter } from "./studio-bg3d-capture-environment-context";
 import { registerStudioBg3dCaptureExcludedObject } from "./studio-bg3d-capture-exclusion";
 import { mountStudioBg3dSectionRuntime, type StudioBg3dSectionStatus } from "./studio-bg3d-section-runtime";
+import { markStudioBg3dShadowMapDirty } from "./studio-bg3d-shadow-dirty";
 
 function PlaneIndicator({ plane }: { readonly plane: StudioBg3dSectionPlane }) {
   const material = useMemo(() => new THREE.ShaderMaterial({
@@ -42,8 +43,8 @@ export function StudioBg3dSectionPlanes({ planes, points = [], transient = false
   const json = JSON.stringify(planes ?? []), stable = useMemo(() => parseStudioBg3dSectionPlanes(JSON.parse(json)), [json]);
   const runtime = useRef<ReturnType<typeof mountStudioBg3dSectionRuntime> | null>(null);
   useLayoutEffect(() => {
-    const current = mountStudioBg3dSectionRuntime(scene, gl, stable, reportStatus, { transient }); runtime.current = current; invalidate();
-    return () => { if (runtime.current === current) runtime.current = null; current.dispose(); invalidate(); };
+    const current = mountStudioBg3dSectionRuntime(scene, gl, stable, reportStatus, { transient }); runtime.current = current; markStudioBg3dShadowMapDirty(gl); invalidate();
+    return () => { if (runtime.current === current) runtime.current = null; current.dispose(); markStudioBg3dShadowMapDirty(gl); invalidate(); };
   }, [gl, invalidate, scene, stable, transient]);
   useEffect(() => {
     const current = runtime.current;

@@ -67,24 +67,15 @@
   --tool-wash: var(--spectrum-pigment-collab-soft, var(--color-accent-soft));
 }
 
-/* Lucide 폴백 도구에는 7색 안료 듀오톤 칩 백킹으로 통일된 입체감을 부여한다. */
+/* 바탕을 덧대지 않아 모든 도구의 실제 그림 크기가 같다. */
 .studio-tool-art[data-studio-tool-art-layer="chip"] {
-  padding: 2px;
-  background:
-    radial-gradient(
-      circle at 24% 18%,
-      color-mix(in oklch, var(--spectrum-gallery-paper, var(--color-card)) 22%, transparent) 0%,
-      transparent 48%
-    ),
-    radial-gradient(
-      circle at 78% 28%,
-      color-mix(in oklch, var(--tool-secondary) 28%, transparent) 0%,
-      transparent 62%
-    ),
-    var(--tool-wash);
-  box-shadow:
-    var(--atelier-specular-top, inset 0 1px 0 color-mix(in oklch, var(--spectrum-gallery-paper, var(--color-card)) 24%, transparent)),
-    0 1px 2px color-mix(in oklch, var(--spectrum-gallery-ebony, var(--color-fg)) 14%, transparent);
+  padding: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.studio-tool-art__glyph > [data-icon-lines] > :nth-child(even) {
+  stroke: var(--tool-secondary);
 }
 
 .studio-tool-art > svg {

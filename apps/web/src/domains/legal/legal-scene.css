@@ -30,7 +30,7 @@
 .legal-scene__search input {
   flex: 1 1 auto;
   min-inline-size: 0;
-  min-block-size: 2.5rem;
+  min-block-size: 2.75rem;
   border: 0;
   background: transparent;
   color: var(--color-fg);

@@ -153,14 +153,17 @@ describe("목적 화면으로 여는 드로잉 더보기", () => {
     expect(source.getAttribute("aria-controls")).toBe(dialog.id);
     expect(nativeEvents).toEqual(["show"]);
     expect(getActiveServiceStatusSlot()?.element.closest("dialog")).toBe(dialog);
-    expect(dialog.querySelectorAll('[data-studio-clarity-action]')).toHaveLength(2);
+    expect(dialog.querySelectorAll('[data-studio-drawing-shortcut]')).toHaveLength(2);
     expect(screen.getByText("모든 원고 도구").closest("details")?.open).toBe(false);
     fireEvent.click(screen.getByText("모든 원고 도구"));
     expect(screen.getByRole("navigation", { name: "원고 도구 목적 고르기" })).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: /원고와 레이어/ }));
+    expect(screen.queryByRole("button", { name: /원고 관리/ })).toBeNull();
     expect(dialog.querySelectorAll('[data-studio-clarity-action]')).toHaveLength(3);
     expect(screen.getByRole("button", { name: "레이어" })).toBeTruthy();
     expect(screen.queryByRole("button", { name: "보기 설정" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "페이지와 컷" }));
+    expect(nativeEvents).toEqual(["show", "close"]);
+    expect(source.getAttribute("aria-expanded")).toBe("false");
   });
   it("내부 포인터는 닫기를 선행하지 않고 native를 닫은 뒤 원본 트리거로 실제 행동을 한 번 실행한다", () => {
     const next = document.createElement("button"); next.textContent = "다음 작업"; document.body.append(next);
@@ -186,6 +189,25 @@ describe("목적 화면으로 여는 드로잉 더보기", () => {
       expect(run).toHaveBeenCalledTimes(1); expect(getActiveServiceStatusSlot()).toBeNull();
     } finally { next.remove(); }
   });
+  it("한글 조합 중에는 시트를 유지하고 검색어를 지운 다음 Escape에서만 닫는다", () => {
+    const run = vi.fn();
+    render(tasks(run));
+    const source = trigger();
+    fireEvent.click(source);
+    const search = screen.getByRole("searchbox");
+    search.focus();
+    fireEvent.change(search, { target: { value: "페이지" } });
+    fireEvent.keyDown(search, { key: "Escape", isComposing: true });
+    expect(screen.getByDisplayValue("페이지")).toBe(search);
+    fireEvent.keyDown(search, { key: "Escape" });
+    expect(screen.getByDisplayValue("")).toBe(search);
+    expect(nativeEvents).toEqual(["show"]);
+    fireEvent.keyDown(search, { key: "Escape" });
+    expect(nativeEvents).toEqual(["show", "close"]);
+    expect(document.activeElement).toBe(source);
+    expect(run).not.toHaveBeenCalled();
+  });
+
   it("첫 Escape는 행동을 실행하지 않고 같은 더보기로 돌아가며 modal 자리를 정리한다", () => {
     const run = vi.fn(); render(tasks(run)); const source = trigger(); source.focus(); fireEvent.click(source);
     fireEvent.click(screen.getByText("모든 원고 도구"));

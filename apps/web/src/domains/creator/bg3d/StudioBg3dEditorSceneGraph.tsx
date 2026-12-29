@@ -43,6 +43,7 @@ import {
 } from "./studio-bg3d-hdri-environment";
 import { StudioBg3dTrackCamera } from "./StudioBg3dTrackCamera";
 import { hasStudioBg3dEntityTransformChanged } from "./studio-bg3d-multi-transform";
+import { markStudioBg3dShadowMapDirty } from "./studio-bg3d-shadow-dirty";
 import { StudioBg3dAttachedTransformControls } from "./StudioBg3dAttachedTransformControls";
 import { StudioBg3dSharedCharacterGizmoBridge } from "./StudioBg3dSharedCharacterGizmoBridge";
 import { canUseStudioBg3dOrbit } from "./useStudioBg3dCameraFrameLock";
@@ -487,6 +488,7 @@ export function bindStudioBg3dEditorSceneGraph(h: StudioBg3dEditorHostBag) {
                   onDragCancel={() => {
                     draggingEntityIdsRef.current = EMPTY_DRAGGING_ENTITY_IDS;
                     setIsTransforming(false);
+                    markStudioBg3dShadowMapDirty(h.modelRendererRef?.current);
                     if (h.gizmoDragBeforeHistoryRef) {
                       h.gizmoDragBeforeHistoryRef.current = null;
                     }
@@ -497,6 +499,7 @@ export function bindStudioBg3dEditorSceneGraph(h: StudioBg3dEditorHostBag) {
                     const target = event?.target as { readonly axis?: string | null } | undefined;
                     if (transformMode === "translate") h.inferenceDrag?.update(target?.axis ?? null);
                     applyMultiSelectDelta(false);
+                    markStudioBg3dShadowMapDirty(h.modelRendererRef?.current);
                     if (selectedIds.size >= 1 && firstSelectedId) {
                       publishLocalStudioBg3dSelectedSceneObjectGizmoPoses(
                         selectedIds,

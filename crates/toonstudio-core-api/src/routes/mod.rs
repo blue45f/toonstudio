@@ -626,6 +626,31 @@ pub fn dispatch_websocket_upgrade(
     }
 }
 
+pub(crate) fn dispatch_proxy_websocket_upgrade(
+    req: &HttpRequest,
+    writer: std::net::TcpStream,
+    buffered_tail: &[u8],
+    state: &CoreState,
+    request_id: String,
+    stop: &Arc<std::sync::atomic::AtomicBool>,
+    slot: crate::http_server::WsSlotGuard,
+) {
+    let ctx = RequestContext {
+        request_id,
+        auth_user: None,
+        auth_source: None,
+    };
+    strangler_proxy::handle_websocket_upgrade_with_slot(
+        req,
+        writer,
+        buffered_tail,
+        &state.config,
+        &ctx,
+        stop,
+        slot,
+    );
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

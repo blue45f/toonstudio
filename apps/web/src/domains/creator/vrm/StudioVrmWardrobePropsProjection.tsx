@@ -1,6 +1,7 @@
 import { attachStudioVrmBlazerUnderarm } from "./studio-vrm-blazer-underarm";
 import { measureSpineInHips, studioVrmGarmentPartMatrix } from "./studio-vrm-garment-part-frame";
-import { createPortal, useFrame } from "@react-three/fiber";
+import { createPortal, useFrame, useThree } from "@react-three/fiber";
+import { markStudioVrmShadowMapDirty } from "./studio-vrm-shadow-dirty";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
@@ -262,6 +263,7 @@ export function StudioVrmPropAttachment({
     };
   }, [secondaryActive, secondaryBone, secondaryGripState, vrm]);
 
+  const gl = useThree((state) => state.gl);
   useLayoutEffect(() => {
     if (!object) return;
     if (instance.rig) {
@@ -277,7 +279,8 @@ export function StudioVrmPropAttachment({
       );
       object.scale.setScalar(instance.scale);
     }
-  }, [object, instance.position, instance.rig, instance.rotationDeg, instance.scale]);
+    markStudioVrmShadowMapDirty(gl);
+  }, [gl, object, instance.position, instance.rig, instance.rotationDeg, instance.scale]);
 
   useEffect(() => {
     if (!proceduralObject) return;
@@ -340,10 +343,12 @@ export function StudioVrmPropAttachment({
         return;
       }
 
+      let secondaryMoved: boolean;
       if (!secondaryTargetInitializedRef.current) {
         secondaryTargetSmoothedRef.current.copy(rawTarget);
         secondaryTargetQuaternionSmoothedRef.current.copy(rawTargetQuaternion);
         secondaryTargetInitializedRef.current = true;
+        secondaryMoved = true;
       } else {
         // 프레임률 무관 지수 감쇠 + 초당 최대 이동 클램프. 매 프레임 clone 대신 스크래치 벡터를
         // 재사용해 GC 러시로 인한 미세 프레임 드랍도 제거한다.
@@ -356,8 +361,19 @@ export function StudioVrmPropAttachment({
         if (jump > maxStep) {
           next.sub(secondaryTargetSmoothedRef.current).setLength(maxStep).add(secondaryTargetSmoothedRef.current);
         }
+        const posMoved = next.distanceToSquared(secondaryTargetSmoothedRef.current) > 1e-10;
         secondaryTargetSmoothedRef.current.copy(next);
-        secondaryTargetQuaternionSmoothedRef.current.slerp(rawTargetQuaternion, blend);
+        const quat = secondaryTargetQuaternionSmoothedRef.current;
+        const prevQx = quat.x;
+        const prevQy = quat.y;
+        const prevQz = quat.z;
+        const prevQw = quat.w;
+        quat.slerp(rawTargetQuaternion, blend);
+        const quatMoved = Math.abs(quat.x - prevQx) > 1e-5
+          || Math.abs(quat.y - prevQy) > 1e-5
+          || Math.abs(quat.z - prevQz) > 1e-5
+          || Math.abs(quat.w - prevQw) > 1e-5;
+        secondaryMoved = posMoved || quatMoved;
       }
       const target = secondaryTargetSmoothedRef.current;
       const targetQuaternion = secondaryTargetQuaternionSmoothedRef.current;
@@ -369,6 +385,7 @@ export function StudioVrmPropAttachment({
         secondary.elbowHint,
         { targetQuaternion, state: secondaryGripState, fadeBeyondReach: resolved.anchorId === "cover-grip" }
       );
+      if (applied && secondaryMoved) markStudioVrmShadowMapDirty(gl);
       reportAttachmentStatus(applied ? "ready" : "unavailable");
     } else {
       reportAttachmentStatus("ready");

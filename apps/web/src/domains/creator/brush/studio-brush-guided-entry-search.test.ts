@@ -15,7 +15,7 @@ describe("unified Brush Studio command search", () => {
       "목적별 브러시 제작실",
       "브러시 연구실",
       "브러시 제작실",
-      "Brush Studio V6",
+      "Full Brush Studio",
     ]) {
       expect(ids(query), query).toContain("brush.lab");
     }

@@ -31,6 +31,8 @@ describe("그리기 더보기의 시각 진입과 전체 기능 보존", () => {
     for (const action of actions.slice(0, 6)) {
       const button = screen.getByRole("button", { name: action.label });
       expect(button.getAttribute("data-studio-drawing-shortcut")).toBe(action.id);
+      const art = action.id === "cut" ? "frame" : action.id === "assets" ? "references" : action.id;
+      expect(button.querySelector(`[data-studio-tool-art="${art}"]`)).toBeTruthy();
       expect(button.querySelector(`[data-studio-tool-diagram="${action.id}"]`)?.getAttribute("aria-hidden")).toBe("true");
       fireEvent.click(button);
       expect(run).toHaveBeenLastCalledWith(action);
@@ -61,7 +63,8 @@ describe("그리기 더보기의 시각 진입과 전체 기능 보존", () => {
 
   it("분류와 뒤로 이동에서 초점을 보존하고 추가된 원래 명령까지 찾을 수 있다", async () => {
     const { actions, run } = fixture();
-    render(<StudioDrawingClarityTaskActions actions={actions} run={run} />);
+    const help = { id: "help", label: "사용 방법", run: vi.fn() };
+    render(<StudioDrawingClarityTaskActions actions={[...actions, help]} run={run} />);
     fireEvent.click(screen.getByText("모든 원고 도구"));
     const workspace = screen.getByRole("button", { name: "화면과 도움말" });
     fireEvent.click(workspace);
@@ -73,9 +76,88 @@ describe("그리기 더보기의 시각 진입과 전체 기능 보존", () => {
     fireEvent.click(screen.getByRole("button", { name: "원고 도구 분류로 돌아가기" }));
     await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("button", { name: "화면과 도움말" })));
     expect(screen.getByText("모든 원고 도구").closest("details")?.open).toBe(true);
-    fireEvent.click(screen.getByRole("button", { name: "내보내기와 협업" }));
+    expect(screen.queryByRole("button", { name: "내보내기와 협업" })).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "내보내기" }));
     expect(run).toHaveBeenLastCalledWith(actions[6]);
+  });
+
+  it("바로 여는 도구를 분류에서 반복하지 않고 남은 도구 한 개는 바로 실행한다", () => {
+    const { actions, run } = fixture();
+    const pages = { id: "pages", label: "페이지 보기", run: vi.fn() };
+    const view = render(<StudioDrawingClarityTaskActions actions={[...actions, pages]} run={run} />);
+    fireEvent.click(screen.getByText("모든 원고 도구"));
+    expect(screen.queryByRole("button", { name: "원고 관리" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "그리기 도구" })).toBeNull();
+    for (const action of actions) expect(screen.getAllByRole("button", { name: action.label })).toHaveLength(1);
+    fireEvent.click(screen.getByRole("button", { name: "페이지 보기" }));
+    expect(run).toHaveBeenCalledExactlyOnceWith(pages);
+    expect(pages.run).not.toHaveBeenCalled();
+    view.rerender(<StudioDrawingClarityTaskActions actions={actions.slice(0, 7)} run={run} />);
+    expect(screen.queryByText("모든 원고 도구")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "내보내기" }));
+    expect(run).toHaveBeenLastCalledWith(actions[6]);
+    view.rerender(<StudioDrawingClarityTaskActions actions={actions.slice(0, 6)} run={run} />);
+    expect(screen.queryByRole("navigation")).toBeNull();
+  });
+
+  it("한글 조합을 마치기 전에는 Enter·방향키·Escape를 검색 명령으로 처리하지 않는다", () => {
+    const { actions, run } = fixture();
+    render(<StudioDrawingClarityTaskActions actions={actions} run={run} />);
+    const search = screen.getByRole("searchbox");
+    search.focus();
+    fireEvent.compositionStart(search);
+    fireEvent.change(search, { target: { value: "소재" } });
+    for (const key of ["Enter", "ArrowDown", "Escape"]) fireEvent.keyDown(search, { key });
+    fireEvent.compositionEnd(search);
+    fireEvent.keyDown(search, { key: "Enter", isComposing: true });
+    fireEvent.keyDown(search, { key: "Enter", keyCode: 229 });
+    expect(screen.getByDisplayValue("소재")).toBe(search);
+    expect(document.activeElement).toBe(search);
+    expect(run).not.toHaveBeenCalled();
+    fireEvent.keyDown(search, { key: "Enter" });
+    expect(run).toHaveBeenCalledExactlyOnceWith(actions[5]);
+  });
+
+  it("검색 결과가 여럿이면 화살표로 사용 가능한 항목만 옮기고 Escape로 검색창에 복귀한다", () => {
+    const { actions, run } = fixture();
+    const onSelect = vi.fn();
+    render(<StudioDrawingClarityTaskActions actions={actions} run={run} filterItems={[
+      { id: "light", label: "약한 블러", onSelect },
+      { id: "disabled", label: "잉크 블러", onSelect, disabled: true },
+      { id: "strong", label: "진한 블러", onSelect },
+    ]} />);
+    const search = screen.getByRole("searchbox");
+    const press = (key: string) => fireEvent.keyDown(document.activeElement ?? search, { key });
+    search.focus();
+    fireEvent.change(search, { target: { value: "블러" } });
+    press("Enter");
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "약한 블러" }));
+    press("ArrowDown");
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "진한 블러" }));
+    press("ArrowUp");
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "약한 블러" }));
+    press("Escape");
+    expect(document.activeElement).toBe(search);
+    expect(screen.queryByRole("button", { name: "약한 블러" })).toBeNull();
+    expect(screen.getByRole("button", { name: "브러시 설정" })).toBeTruthy();
+    expect(run).not.toHaveBeenCalled();
+    expect(onSelect).not.toHaveBeenCalled();
+  });
+
+  it("그리기 바로가기만 남아도 필터 선택과 사용 제한을 보존한다", () => {
+    const { actions, run } = fixture();
+    const onSelect = vi.fn();
+    render(<StudioDrawingClarityTaskActions actions={actions.slice(0, 6)} run={run} filterItems={[
+      { id: "blur", label: "가우시안 블러", onSelect },
+      { id: "ink", label: "잉크 블러", onSelect, disabled: true, unavailableReason: "레이어를 선택하세요" },
+    ]} />);
+    const select = screen.getByRole("combobox", { name: "필터 선택" });
+    expect(screen.getByRole("option", { name: "잉크 블러 — 레이어를 선택하세요" }).hasAttribute("disabled")).toBe(true);
+    fireEvent.change(select, { target: { value: "ink" } });
+    expect(run).not.toHaveBeenCalled();
+    fireEvent.change(select, { target: { value: "blur" } });
+    expect(run).toHaveBeenCalledExactlyOnceWith({ id: "blur", label: "가우시안 블러", run: onSelect });
+    expect(onSelect).not.toHaveBeenCalled();
   });
 
   it.each(["컷 수 조절", "컷수", "컷 줄이기", "컷 늘리기", "컷 수 줄이기", "컷수 늘리기", "컷 개수", "Adjust panel count", "Fewer panels", "More panels"])(

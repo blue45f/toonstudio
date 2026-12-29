@@ -132,8 +132,8 @@ function routePolicy(
 export const PUBLIC_READ_ROUTE_POLICIES = Object.freeze([
   routePolicy("health-live", "exact", "/api/health/live", 10, 30),
   routePolicy("health-live", "exact", "/api/health", 10, 30),
-  routePolicy("studio-ai-modes", "exact", "/api/studio/ai/modes", 300, 1800, null, 86400),
-  routePolicy("studio-ai-openai-status", "exact", "/api/studio-ai/openai-assist/status", 30, 120, null, 3600),
+  routePolicy("studio-ai-modes", "exact", "/api/studio/ai/modes", 60, 900, 300, 86400),
+  routePolicy("studio-ai-openai-status", "exact", "/api/studio-ai/openai-assist/status", 60, 900, 300, 86400),
   routePolicy("studio-ai-free-quota-status", "exact", "/api/studio/ai/free-quota-status", 30, 120, null, 3600),
   routePolicy("catalog", "prefix", "/api/catalog", 120, 3600, 600, 86400),
   routePolicy("rankings", "prefix", "/api/rankings", 60, 1800, 300, 86400),

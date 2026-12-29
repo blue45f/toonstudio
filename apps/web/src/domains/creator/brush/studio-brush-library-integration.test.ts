@@ -58,7 +58,7 @@ describe("Studio V6 complete brush library integration", () => {
     })).toEqual(STUDIO_V6_BRUSH_CATALOG_ITEMS);
     const searched = filterStudioBrushCatalogItems({
       operation: "paint",
-      query: "신형",
+      query: "물리 재료",
       includeV6: true,
     });
     expect(searched).toHaveLength(expectedV6RecipeCount);

@@ -3,6 +3,7 @@ import { useEffect, useEffectEvent, useMemo } from "react";
 import { parseStudioBg3dLocalLights, type StudioBg3dLocalLight } from "../contracts/studio-bg3d-local-lights";
 import { useStudioBg3dCaptureEnvironmentReporter } from "./studio-bg3d-capture-environment-context";
 import { mountStudioBg3dLocalLights } from "./studio-bg3d-local-light-runtime";
+import { markStudioBg3dShadowMapDirty } from "./studio-bg3d-shadow-dirty";
 
 export function StudioBg3dLocalLights({ lights, shadows, shadowMapSize, onError }: {
   readonly lights?: readonly StudioBg3dLocalLight[]; readonly shadows: boolean; readonly shadowMapSize: number;
@@ -26,8 +27,9 @@ export function StudioBg3dLocalLights({ lights, shadows, shadowMapSize, onError 
       return reporter.report("local-lights", { ready: Promise.resolve(false), isApplied: () => false });
     }
     const stop = reporter.report("local-lights", { ready: Promise.resolve(true), isApplied: binding.isApplied });
+    markStudioBg3dShadowMapDirty(gl);
     invalidate();
-    return () => { stop(); binding.dispose(); invalidate(); };
+    return () => { stop(); binding.dispose(); markStudioBg3dShadowMapDirty(gl); invalidate(); };
   }, [gl, invalidate, reporter, scene, shadowMapSize, shadows, stable]);
   return null;
 }

@@ -1,12 +1,15 @@
-import { describe, expect, it } from "vitest";
+import * as jsBase64 from "js-base64";
+import { describe, expect, it, vi } from "vitest";
 
 import {
   createStudioCrdtBinarySelectionRequest,
   createStudioCrdtBinarySyncRequest,
   createStudioCrdtBinaryUpdateRequest,
   parseStudioCrdtBinaryRemoteUpdate,
+  parseStudioCrdtBinaryRemoteUpdateRaw,
   parseStudioCrdtBinarySelection,
   parseStudioCrdtBinarySyncResponse,
+  parseStudioCrdtBinarySyncResponseRaw,
   parseStudioCrdtBinaryUpdateAck,
   parseStudioCrdtWireAdvertisement,
   STUDIO_CRDT_BINARY_WIRE_FORMAT,
@@ -19,12 +22,23 @@ import {
   encodeStudioCrdtStateVector,
   encodeStudioCrdtUpdate,
   STUDIO_CRDT_PROTOCOL_VERSION,
+  STUDIO_CRDT_SYNC_MAX_BYTES,
+  STUDIO_CRDT_UPDATE_MAX_BYTES,
 } from "./studio-crdt-protocol";
 
 import {
   encodeStudioCrdtBinaryEnvelope,
   fragmentStudioCrdtBinarySyncEnvelope,
 } from "@/shared/lib/studio-crdt-binary-envelope";
+
+vi.mock("js-base64", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("js-base64")>();
+  return {
+    ...actual,
+    fromUint8Array: vi.fn(actual.fromUint8Array),
+    toUint8Array: vi.fn(actual.toUint8Array),
+  };
+});
 
 const WORK_ID = "work-1";
 const REQUEST_ID = "request-1";
@@ -237,5 +251,133 @@ describe("studio CRDT binary client wire", () => {
       serverSequence: "10",
       update: corrupted,
     }, { expectedWorkId: WORK_ID })).toBeNull();
+  });
+
+  it("parses raw sync responses and remote updates with exact contract parity and zero base64 round-trips", () => {
+    const diff = new Uint8Array(90_000);
+    diff[0] = 23;
+    diff[diff.length - 1] = 101;
+    const fragments = fragmentStudioCrdtBinarySyncEnvelope(
+      encodeStudioCrdtBinaryEnvelope("sync-diff", diff)
+    );
+    const serverVector = Uint8Array.of(11, 12, 13);
+    const wireBytes = fragments.reduce((sum, fragment) => sum + fragment.byteLength, 0);
+    const syncFrame = {
+      protocolVersion: STUDIO_CRDT_PROTOCOL_VERSION,
+      wireVersion: STUDIO_CRDT_BINARY_WIRE_VERSION,
+      workId: WORK_ID,
+      requestId: REQUEST_ID,
+      transferId: TRANSFER_ID,
+      fragments,
+      fragmentCount: fragments.length,
+      wireBytes,
+      totalBytes: diff.byteLength,
+      serverStateVector: encodeStudioCrdtBinaryEnvelope("state-vector", serverVector),
+      serverSequence: "42",
+      readerCapabilities: ["bg3d.six-pass"],
+      requiredReaderCapabilities: ["bg3d.six-pass"],
+      artifactScope: "work" as const,
+    };
+    const updateBytes = Uint8Array.of(41, 42, 43);
+    const remoteFrame = {
+      protocolVersion: STUDIO_CRDT_PROTOCOL_VERSION,
+      wireVersion: STUDIO_CRDT_BINARY_WIRE_VERSION,
+      workId: WORK_ID,
+      updateId: UPDATE_ID,
+      serverSequence: "10",
+      update: encodeStudioCrdtBinaryEnvelope("update", updateBytes),
+      requiredReaderCapabilities: ["bg3d.six-pass"],
+    };
+
+    const toBase64Mock = vi.mocked(jsBase64.fromUint8Array);
+    const fromBase64Mock = vi.mocked(jsBase64.toUint8Array);
+    toBase64Mock.mockClear();
+    fromBase64Mock.mockClear();
+
+    const rawSync = parseStudioCrdtBinarySyncResponseRaw(syncFrame, { expectedWorkId: WORK_ID });
+    const rawRemote = parseStudioCrdtBinaryRemoteUpdateRaw(remoteFrame, { expectedWorkId: WORK_ID });
+
+    expect(toBase64Mock).not.toHaveBeenCalled();
+    expect(fromBase64Mock).not.toHaveBeenCalled();
+    expect(rawSync).not.toBeNull();
+    expect(rawSync?.diff).toEqual(diff);
+    expect(rawSync?.serverStateVector).toEqual(serverVector);
+    expect(rawSync?.totalBytes).toBe(diff.byteLength);
+    expect(rawSync?.readerCapabilities).toEqual(["bg3d.six-pass"]);
+    expect(rawSync?.requiredReaderCapabilities).toEqual(["bg3d.six-pass"]);
+    expect(rawSync?.artifactScope).toBe("work");
+    expect(rawRemote).not.toBeNull();
+    expect(rawRemote?.update).toEqual(updateBytes);
+    expect(rawRemote?.requiredReaderCapabilities).toEqual(["bg3d.six-pass"]);
+
+    const projectedSync = parseStudioCrdtBinarySyncResponse(syncFrame, { expectedWorkId: WORK_ID });
+    expect(decodeStudioCrdtSyncChunks(projectedSync!.chunks, projectedSync!.totalBytes)).toEqual(diff);
+    expect(decodeStudioCrdtStateVector(projectedSync!.serverStateVector)).toEqual(serverVector);
+
+    const corruptedRemote = encodeStudioCrdtBinaryEnvelope("update", updateBytes);
+    corruptedRemote[corruptedRemote.length - 1] ^= 0xff;
+    const wrongKind = encodeStudioCrdtBinaryEnvelope("state-vector", updateBytes);
+    const oversizedHeader = new Uint8Array(24 + STUDIO_CRDT_UPDATE_MAX_BYTES + 1);
+    const invalidCases: Array<[unknown, boolean]> = [
+      // sync: invalid framing, mismatched byte lengths, invalid reader metadata, oversized, unsafe ids
+      [{ ...syncFrame, fragments: [fragments[1], fragments[0], fragments[2]] }, true],
+      [{ ...syncFrame, wireBytes: wireBytes + 1 }, true],
+      [{ ...syncFrame, totalBytes: diff.byteLength - 1 }, true],
+      [{ ...syncFrame, totalBytes: 0 }, true],
+      [{ ...syncFrame, totalBytes: STUDIO_CRDT_SYNC_MAX_BYTES + 1 }, true],
+      [{ ...syncFrame, serverSequence: "01" }, true],
+      [{ ...syncFrame, transferId: "not-a-uuid" }, true],
+      [{ ...syncFrame, requestId: "bad id" }, true],
+      [{ ...syncFrame, requiredReaderCapabilities: ["INVALID CAP"] }, true],
+      [{ ...syncFrame, artifactScope: "global" }, true],
+      [{ ...syncFrame, extraField: true }, true],
+      [{ ...syncFrame, serverStateVector: encodeStudioCrdtBinaryEnvelope("update", serverVector) }, true],
+      [{ ...syncFrame, workId: "bad work id" }, true],
+      // remote: invalid framing, wrong kind, oversized, invalid reader metadata, invalid sequence/uuid
+      [{ ...remoteFrame, update: corruptedRemote }, false],
+      [{ ...remoteFrame, update: wrongKind }, false],
+      [{ ...remoteFrame, update: oversizedHeader }, false],
+      [{ ...remoteFrame, serverSequence: "01" }, false],
+      [{ ...remoteFrame, updateId: "not-a-uuid" }, false],
+      [{ ...remoteFrame, requiredReaderCapabilities: ["dup", "dup"] }, false],
+      [{ ...remoteFrame, extraField: 1 }, false],
+    ];
+    for (const [candidate, isSync] of invalidCases) {
+      const workId = isSync ? String((candidate as { workId?: unknown }).workId ?? WORK_ID) : WORK_ID;
+      if (isSync) {
+        expect(parseStudioCrdtBinarySyncResponseRaw(candidate, { expectedWorkId: workId })).toBeNull();
+        expect(parseStudioCrdtBinarySyncResponse(candidate, { expectedWorkId: workId })).toBeNull();
+      } else {
+        expect(parseStudioCrdtBinaryRemoteUpdateRaw(candidate, { expectedWorkId: workId })).toBeNull();
+        expect(parseStudioCrdtBinaryRemoteUpdate(candidate, { expectedWorkId: workId })).toBeNull();
+      }
+    }
+
+    // getter가 검증 이후 다른 값을 돌려줘도 스냅샷된 단일 값만 사용한다.
+    let seqReads = 0;
+    const flippingSync = { ...syncFrame };
+    Object.defineProperty(flippingSync, "serverSequence", {
+      enumerable: true,
+      get() {
+        seqReads += 1;
+        return seqReads === 1 ? "42" : "999";
+      },
+    });
+    const snappedSync = parseStudioCrdtBinarySyncResponseRaw(flippingSync, { expectedWorkId: WORK_ID });
+    expect(snappedSync?.serverSequence).toBe("42");
+    expect(seqReads).toBe(1);
+
+    let remoteCapReads = 0;
+    const flippingRemote = { ...remoteFrame };
+    Object.defineProperty(flippingRemote, "requiredReaderCapabilities", {
+      enumerable: true,
+      get() {
+        remoteCapReads += 1;
+        return remoteCapReads === 1 ? ["bg3d.six-pass"] : ["INVALID CAP"];
+      },
+    });
+    const snappedRemote = parseStudioCrdtBinaryRemoteUpdateRaw(flippingRemote, { expectedWorkId: WORK_ID });
+    expect(snappedRemote?.requiredReaderCapabilities).toEqual(["bg3d.six-pass"]);
+    expect(remoteCapReads).toBe(1);
   });
 });

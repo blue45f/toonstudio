@@ -10,7 +10,7 @@ use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::Arc;
 use std::time::Duration;
 
-const MAX_WS_TUNNELS: usize = 256;
+pub(crate) const MAX_WS_TUNNELS: usize = 256;
 
 use super::strangler_proxy_upstream::{
     read_upstream_body, read_upstream_head, UpstreamOrigin, UpstreamStream, MAX_HTTP_HEAD_BYTES,
@@ -483,12 +483,57 @@ pub fn is_websocket_upgrade_request(req: &HttpRequest) -> bool {
 
 pub fn handle_websocket_upgrade(
     req: &HttpRequest,
+    client_stream: TcpStream,
+    buffered_tail: &[u8],
+    config: &ServerConfig,
+    ctx: &RequestContext,
+    stop: &Arc<AtomicBool>,
+    active_ws: &Arc<AtomicUsize>,
+) {
+    handle_websocket_upgrade_inner(
+        req,
+        client_stream,
+        buffered_tail,
+        config,
+        ctx,
+        stop,
+        active_ws,
+        None,
+    );
+}
+
+pub(crate) fn handle_websocket_upgrade_with_slot(
+    req: &HttpRequest,
+    client_stream: TcpStream,
+    buffered_tail: &[u8],
+    config: &ServerConfig,
+    ctx: &RequestContext,
+    stop: &Arc<AtomicBool>,
+    slot: crate::http_server::WsSlotGuard,
+) {
+    let active_ws = slot.counter();
+    handle_websocket_upgrade_inner(
+        req,
+        client_stream,
+        buffered_tail,
+        config,
+        ctx,
+        stop,
+        &active_ws,
+        Some(slot),
+    );
+}
+
+#[allow(clippy::too_many_arguments)]
+fn handle_websocket_upgrade_inner(
+    req: &HttpRequest,
     mut client_stream: TcpStream,
     buffered_tail: &[u8],
     config: &ServerConfig,
     ctx: &RequestContext,
     stop: &Arc<AtomicBool>,
     active_ws: &Arc<AtomicUsize>,
+    pre_reserved_slot: Option<crate::http_server::WsSlotGuard>,
 ) {
     let target = match sanitize_upstream_origin_target(req) {
         Ok(t) => t,
@@ -512,7 +557,7 @@ pub fn handle_websocket_upgrade(
         write_ws_api_error(&mut client_stream, req, err, ctx, config);
         return;
     };
-    if active_ws.load(Ordering::SeqCst) >= MAX_WS_TUNNELS {
+    if pre_reserved_slot.is_none() && active_ws.load(Ordering::SeqCst) >= MAX_WS_TUNNELS {
         let err = ApiError::new(
             503,
             json!({ "code": "WS_TUNNEL_LIMIT_REACHED", "retryable": true }),
@@ -609,18 +654,24 @@ pub fn handle_websocket_upgrade(
     let _ = client_stream.set_write_timeout(None);
     let _ = upstream.set_write_timeout(None);
     let stop_clone = Arc::clone(stop);
-    let active_clone = Arc::clone(active_ws);
-    active_clone.fetch_add(1, Ordering::SeqCst);
-    if std::thread::Builder::new()
+    let slot_guard = match pre_reserved_slot {
+        Some(slot) => slot,
+        None => match crate::http_server::try_acquire_ws_slot(active_ws, MAX_WS_TUNNELS) {
+            Some(slot) => slot,
+            None => {
+                let err = ApiError::new(
+                    503,
+                    json!({ "code": "WS_TUNNEL_LIMIT_REACHED", "retryable": true }),
+                );
+                write_ws_api_error(&mut client_stream, req, err, ctx, config);
+                return;
+            }
+        },
+    };
+    let _ = std::thread::Builder::new()
         .name("ws-tunnel".into())
         .spawn(move || {
-            struct ActiveWsGuard(Arc<AtomicUsize>);
-            impl Drop for ActiveWsGuard {
-                fn drop(&mut self) {
-                    self.0.fetch_sub(1, Ordering::SeqCst);
-                }
-            }
-            let _guard = ActiveWsGuard(active_clone);
+            let _guard = slot_guard;
             let Ok(client_read) = client_stream.try_clone() else {
                 return;
             };
@@ -632,11 +683,7 @@ pub fn handle_websocket_upgrade(
                 s.spawn(move || pump_ws_half(client_read, upstream_write, stop_ref));
                 pump_ws_half(upstream, client_stream, stop_ref);
             });
-        })
-        .is_err()
-    {
-        active_ws.fetch_sub(1, Ordering::SeqCst);
-    }
+        });
 }
 
 fn pump_ws_half(mut reader: TcpStream, mut writer: TcpStream, stop: &AtomicBool) {

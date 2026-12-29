@@ -535,17 +535,64 @@ describe("Studio live stroke Foley & feel bridge", () => {
     expect(audio.ctx.state).toBe("suspended");
 
     clockMs += 5100;
+    const beforeContact = vi.mocked(audio.ctx.createBufferSource).mock.calls.length;
     controller.onStrokeStart({ x: 20, y: 20, pressure: 0.7, timestampMs: clockMs, brushId: "gpen" });
     await Promise.resolve();
     await Promise.resolve();
     await Promise.resolve();
     expect(audio.resume).toHaveBeenCalledOnce();
     expect(audio.ctx.state).toBe("running");
+    expect(vi.mocked(audio.ctx.createBufferSource).mock.calls.length).toBeGreaterThan(beforeContact);
     clockMs += 40;
     const resumedMove = controller.onStrokeMove({ x: 80, y: 20, pressure: 0.7, timestampMs: clockMs, brushId: "gpen" });
     expect(resumedMove?.played).toBe(true);
     expect(dragSource.stop).not.toHaveBeenCalled();
     controller.dispose();
+  });
+
+  it("유휴 절전 후 단발 UI 효과음을 재생하고 다시 절전한다", async () => {
+    vi.useFakeTimers();
+    const audio = createMockAudioContext("running");
+    const engine = createStudioFoleyAudioEngine({ initialPreset: "lively-asmr", audioContextFactory: () => audio.ctx });
+    expect(await engine.unlock()).toBe(true);
+    await vi.advanceTimersByTimeAsync(STUDIO_FOLEY_IDLE_SUSPEND_MS);
+    expect(audio.ctx.state).toBe("suspended");
+    const before = vi.mocked(audio.ctx.createBufferSource).mock.calls.length;
+    engine.triggerUiMicroFoley("undo");
+    for (let i = 0; i < 10; i += 1) await Promise.resolve();
+    expect(audio.ctx.state).toBe("running");
+    expect(vi.mocked(audio.ctx.createBufferSource).mock.calls.length).toBeGreaterThan(before);
+    await vi.advanceTimersByTimeAsync(STUDIO_FOLEY_IDLE_SUSPEND_MS);
+    expect(audio.ctx.state).toBe("suspended");
+    expect(audio.suspend).toHaveBeenCalledTimes(2);
+    engine.dispose();
+  });
+
+  it("늦은 유휴 복귀에서 끝난 획과 음소거된 요청을 다시 재생하지 않는다", async () => {
+    vi.useFakeTimers();
+    const base = createMockAudioContext("running");
+    let state: AudioContextState = "running";
+    const gate = Promise.withResolvers<void>();
+    const ctx = Object.assign({}, base.ctx, {
+      suspend: vi.fn(async () => { state = "suspended"; }),
+      resume: vi.fn(async () => { await gate.promise; state = "running"; }),
+    });
+    Object.defineProperty(ctx, "state", { get: () => state, configurable: true });
+    const engine = createStudioFoleyAudioEngine({
+      initialPreset: "lively-asmr", audioContextFactory: () => ctx as unknown as AudioContext,
+    });
+    expect(await engine.unlock()).toBe(true);
+    await vi.advanceTimersByTimeAsync(STUDIO_FOLEY_IDLE_SUSPEND_MS);
+    const before = vi.mocked(base.ctx.createBufferSource).mock.calls.length;
+    engine.triggerSound("gpen-ink", { phase: "contact" });
+    engine.endStroke();
+    engine.triggerUiMicroFoley("undo");
+    engine.setMuted(true);
+    gate.resolve();
+    for (let i = 0; i < 10; i += 1) await Promise.resolve();
+    expect(state).toBe("running");
+    expect(vi.mocked(base.ctx.createBufferSource).mock.calls.length).toBe(before);
+    engine.dispose();
   });
 
   it("silent-focus + nib VFX off 시 즉시 단락되고, 브러시 정규식 매핑은 획당 1회·세션 캐시로 재사용되며, 9매체×5기판 모두 toFixed 없이 유한 파라미터를 만든다", () => {

@@ -51,10 +51,37 @@ function sceneObjects(scene: THREE.Scene): THREE.Object3D[] {
 }
 const NO_SCOPE: Lease = Object.freeze({ apply: () => () => {}, assertCurrent() {}, dispose() {} });
 
+/** 전체 출력도 수요 기반 뷰포트의 그림자 캐시와 분리한다. */
+function beginUnscopedShadowLease(scene: THREE.Scene, renderer: StudioBg3dShadowUpdateOwner): Lease {
+  if (leases.has(scene)) throw new StudioBg3dOutputScopeError("다른 객체 범위 출력을 먼저 마쳐 주세요.");
+  if (renderer.shadowMap?.autoUpdate !== false) return NO_SCOPE;
+  const shadows = createStudioBg3dOutputScopeShadows(scene, renderer);
+  let closed = false, depth = 0, restore: (() => void) | null = null;
+  const lease: Lease = {
+    assertCurrent() { if (closed) throw new StudioBg3dOutputScopeError("출력 그림자 범위가 종료됐어요."); },
+    apply() {
+      lease.assertCurrent();
+      if (depth === 0) restore = shadows.apply();
+      depth += 1;
+      let released = false;
+      return () => {
+        if (released || closed) return; released = true; depth -= 1;
+        if (depth === 0) { const reset = restore; restore = null; reset?.(); }
+      };
+    },
+    dispose() {
+      if (closed) return; closed = true;
+      if (leases.get(scene) === lease) leases.delete(scene);
+      try { restore?.(); } finally { restore = null; shadows.dispose(); }
+    },
+  };
+  leases.set(scene, lease); return lease;
+}
+
 /** 한 일반 캡처 또는 타일 세션 동안 정본 범위·객체 동일성을 동결한다. */
 export function beginStudioBg3dOutputObjectScope(scene: THREE.Scene, renderer: StudioBg3dShadowUpdateOwner): Lease {
   const entry = entries.get(scene), settings = entry?.settings;
-  if (!settings) return NO_SCOPE;
+  if (!settings) return beginUnscopedShadowLease(scene, renderer);
   if (leases.has(scene)) throw new StudioBg3dOutputScopeError("다른 객체 범위 출력을 먼저 마쳐 주세요.");
   const objects = sceneObjects(scene), selected = new Set(settings.nodeIds);
   const roots = objects.filter((object) => owners.has(object));

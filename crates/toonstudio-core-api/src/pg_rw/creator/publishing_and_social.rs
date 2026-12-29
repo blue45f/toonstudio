@@ -384,7 +384,7 @@ pub fn cancel_scheduled_publication(
 ) -> Result<Value, PgRwError> {
     let actor = require_actor_id(actor_id)?;
     let wid = normalize_id(work_id, MAX_ID_UTF16_LEN, WORK_NOT_FOUND_MSG)?;
-    pool.with_rw_tx(move |tx| {
+    let res = pool.with_rw_tx(move |tx| {
         Box::pin(async move {
             let (locked_actor, work) = lock_user_then_work_tx(tx, &actor, &wid).await?;
             if work.is_deleted {
@@ -473,7 +473,13 @@ pub fn cancel_scheduled_publication(
             .map_err(map_creator_pg_error)?;
             Ok(json!({ "workId": wid, "source": "legacy", "state": "unpublished" }))
         })
-    })
+    });
+    if let Ok(ref val) = res {
+        if let Some(wid) = val.get("workId").and_then(Value::as_str) {
+            crate::routes::studio_stroke_access::invalidate_work_access(wid);
+        }
+    }
+    res
 }
 
 pub fn list_external_publications(

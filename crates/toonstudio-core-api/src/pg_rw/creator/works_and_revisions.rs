@@ -352,7 +352,8 @@ pub fn update_work_with_revision(
     let snapshot = build_snapshot_json(&payload);
     let title = payload.title.trim().to_string();
     let description = payload.description.trim().to_string();
-    pool.with_rw_tx(move |tx| {
+    let wid_inv = wid.clone();
+    let res = pool.with_rw_tx(move |tx| {
         Box::pin(async move {
             let (locked_actor, work) = lock_user_then_work_tx(tx, &actor, &wid).await?;
             if work.is_deleted { return Err(PgRwError::NotFound(WORK_NOT_FOUND_MSG.to_string())); }
@@ -370,7 +371,11 @@ pub fn update_work_with_revision(
             tx.execute(PRUNE_OLD_REVISIONS_SQL, &[&wid, &MAX_REVISION_RETENTION]).await.map_err(map_creator_pg_error)?;
             Ok(json!({ "id": wid, "revision": new_rev, "updatedAt": updated.try_get::<_, Option<String>>(1).map_err(decode_err)? }))
         })
-    })
+    });
+    if res.is_ok() {
+        crate::routes::studio_stroke_access::invalidate_work_access(&wid_inv);
+    }
+    res
 }
 
 pub fn list_work_revisions(pool: &PgRwPool, actor_id: &str, work_id: &str, limit: Option<i64>) -> Result<Value, PgRwError> {
@@ -424,7 +429,8 @@ pub fn restore_work_revision(
     let actor = require_actor_id(actor_id)?;
     let wid = normalize_id(work_id, MAX_ID_UTF16_LEN, WORK_NOT_FOUND_MSG)?;
     if expected_revision < 1 || target_revision < 1 { return Err(PgRwError::BadRequest(INVALID_INPUT_MSG.to_string())); }
-    pool.with_rw_tx(move |tx| {
+    let wid_inv = wid.clone();
+    let res = pool.with_rw_tx(move |tx| {
         Box::pin(async move {
             let (locked_actor, work) = lock_user_then_work_tx(tx, &actor, &wid).await?;
             if work.is_deleted { return Err(PgRwError::NotFound(WORK_NOT_FOUND_MSG.to_string())); }
@@ -452,7 +458,11 @@ pub fn restore_work_revision(
             tx.execute(PRUNE_OLD_REVISIONS_SQL, &[&wid, &MAX_REVISION_RETENTION]).await.map_err(map_creator_pg_error)?;
             Ok(json!({ "id": wid, "revision": new_rev, "restoredFromRevision": target_revision, "updatedAt": updated.try_get::<_, Option<String>>(1).map_err(decode_err)? }))
         })
-    })
+    });
+    if res.is_ok() {
+        crate::routes::studio_stroke_access::invalidate_work_access(&wid_inv);
+    }
+    res
 }
 
 #[cfg(test)]

@@ -7,6 +7,8 @@ import {
   type LucideIcon,
 } from "lucide-react";
 
+import { IconArtwork } from "@/shared/components/icons/IconArtwork";
+
 import "./StudioToolArtwork.css";
 
 /** 도구 키마다 고유 선 글리프(lucide)를 보존한다. */
@@ -148,10 +150,15 @@ const CORE_TOOL_GLYPHS: Readonly<Partial<Record<StudioArtworkTool, TriLayerToolG
   ],
 };
 
-/**
- * 스튜디오 도구 아이콘. 핵심 19종은 3계층 컬러 듀오톤 SVG(굵기 1.75),
- * 나머지 도구는 Lucide 글리프 + 7색 도구군 안료 듀오톤 칩으로 그린다.
- */
+/** 다른 화면과 역할이 같은 도구는 같은 그림을 쓴다. 값이 없으면 도구 이름과 그림 이름이 일치한다. */
+const TOOL_PRINT: Readonly<Partial<Record<StudioArtworkTool, string>>> = {
+  pen: "make", color: "palette", layers: "studio-assets", frame: "comic",
+  character: "shaper", mannequin: "pose", search: "explore", team: "workspace-team",
+  projects: "studio", tools: "all-menu", space: "virtual-studio", model: "bg3d",
+  sound: "audio", drawingDesk: "write", storyboard: "draft", performer: "profile",
+  environment: "scene", manuscript: "document",
+};
+
 export function StudioToolArtwork({
   tool,
   className = "",
@@ -173,27 +180,26 @@ export function StudioToolArtwork({
       data-tool-family={family}
       aria-hidden="true"
     >
-      {triLayer ? (
-        <svg
-          className={`studio-tool-art__glyph studio-tool-art__glyph--${tool}`}
-          viewBox="0 0 24 24"
-          width="24"
-          height="24"
-          fill="none"
-          stroke="var(--tool-primary, currentColor)"
-          strokeWidth={1.75}
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          aria-hidden="true"
-          focusable="false"
-        >
+      <svg
+        className={`studio-tool-art__glyph studio-tool-art__glyph--${tool}`}
+        viewBox="0 0 24 24"
+        width="24"
+        height="24"
+        fill="none"
+        stroke="var(--tool-primary, currentColor)"
+        strokeWidth={1.75}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        aria-hidden="true"
+        focusable="false"
+      >
+        <IconArtwork glyph={TOOL_PRINT[tool] ?? tool} />
+        {triLayer ? <>
           <path data-tool-layer="wash" d={triLayer[0]} fill="var(--tool-wash)" stroke="none" />
           <path data-tool-layer="secondary" d={triLayer[1]} fill="var(--tool-secondary)" stroke="none" />
           <path data-tool-layer="primary" d={triLayer[2]} stroke="var(--tool-primary)" fill="none" />
-        </svg>
-      ) : (
-        <Glyph strokeWidth={1.75} aria-hidden="true" focusable="false" />
-      )}
+        </> : <Glyph data-icon-lines="" size={24} strokeWidth={1.75} aria-hidden="true" focusable="false" />}
+      </svg>
     </span>
   );
 }

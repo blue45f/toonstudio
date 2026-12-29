@@ -11,7 +11,7 @@ import { useUi } from "@/shared/lib/ui-store";
 
 import { CommandPaletteHost } from "../command-palette-host";
 import { SiteMenuDestinations } from "../SiteMenuDestinations";
-import { resolveNavigationGroupsFor } from "../site-navigation";
+import { resolveNavigationGroupsFor } from "../site-navigation-order";
 import { PageRoleAndJourneyNavigator } from "./PageRoleAndJourneyNavigator";
 import { WorkspaceNavigation } from "./WorkspaceNavigation";
 import { WorkspaceTaskFrame } from "./WorkspaceTaskFrame";

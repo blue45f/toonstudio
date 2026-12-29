@@ -26,6 +26,15 @@
   --studio-3d-icon-accent: var(--spectrum-pigment-collab, var(--color-good));
 }
 
+@media (forced-colors: none) and (prefers-contrast: no-preference) {
+  :root:not([data-design-theme="contrast"]) .studio-3d-tool-icon > :is(path, circle, rect, ellipse) {
+    stroke: color-mix(in oklch, currentColor 55%, var(--studio-3d-icon-accent));
+  }
+  :root:not([data-design-theme="contrast"]) .studio-3d-tool-icon > :is(path, circle, rect, ellipse):nth-child(even) {
+    stroke: var(--spectrum-pigment-3d, currentColor);
+  }
+}
+
 /* 선택된 도구에서 액센트를 전경과 조화롭게 강조한다. */
 [aria-current="true"] .studio-3d-tool-icon,
 [aria-pressed="true"] .studio-3d-tool-icon,
