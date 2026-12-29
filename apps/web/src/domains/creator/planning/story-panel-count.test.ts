@@ -8,6 +8,51 @@ const plan = buildStudioStoryAdaptationPlan(source);
 const beats = plan.beats.map((beat, i) => ({ ...beat, episodeId: "water", characterIds: [`actor-${i}`] }));
 
 describe("대본과 현재 컷 계획의 분량 조절", () => {
+  it.each([true, false])("마지막 대사와 반전 앞에 여운이나 정답을 먼저 넣지 않는다 (한국어 %s)", ko => {
+    const first = { ...beats[0]!, dialogue: "", kind: "reveal" as const, summary: "열쇠 안에 숨은 사진이 드러난다." };
+    const spoken = { ...first, kind: "dialogue" as const, dialogue: "바로 너야.", summary: "이름을 부른다." };
+    const cases = [
+      { beat: first, lead: ko ? "바로 위" : "hidden", follow: ko ? "드러난 부분" : "newly revealed" },
+      { beat: spoken, lead: ko ? "직전" : "before the last line", follow: ko ? "말이 끝난" : "without the speech balloon" },
+    ];
+    for (const { beat, lead, follow } of cases) {
+      const rest = { ...first, order: 1, id: "after", kind: "transition" as const, summary: "며칠 뒤" };
+      const before = previewStoryPanelCount([beat], 4, ko)?.beats;
+      const after = previewStoryPanelCount([beat, rest], 8, ko)?.beats;
+      expect(before?.at(-1)).toEqual({ ...beat, order: 3 });
+      expect(before?.[0]?.summary).toContain(lead);
+      expect(after?.[1]?.summary).toContain(follow);
+      expect(before?.slice(0, -1).every(cut => !cut.dialogue && !cut.summary.includes("열쇠"))).toBe(true);
+    }
+  });
+
+  it.each([
+    ["손가락을 오므린다.", "손끝", "fingertips"],
+    ["골목에서 종소리가 들린다.", "소리", "sound"],
+    ["작은 불빛이 반짝인다.", "빛", "light"],
+  ])("지문에 맞는 무대사 연출을 제안한다 — %s", (summary, korean, english) => {
+    const scene = [{ ...beats[0]!, summary, dialogue: "" }, beats[1]!];
+    for (const ko of [true, false]) {
+      const panel = previewStoryPanelCount(scene, 10, ko)?.beats[1];
+      expect(panel?.summary).toContain(ko ? korean : english);
+      expect(panel?.dialogue).toBe("");
+      expect(panel?.summary).toBe(panel?.suggestedReaction);
+    }
+  });
+
+  it("다섯 컷을 60컷으로 늘려도 같은 연출만 반복하지 않고 원래 분량으로 돌아간다", () => {
+    for (const ko of [true, false]) {
+      const expanded = previewStoryPanelCount(beats, 60, ko);
+      if (!expanded) throw new Error("60컷 계획이 필요합니다.");
+      const cues = expanded.beats.flatMap(item => item.suggestedReaction ? [item.suggestedReaction] : []);
+      expect(cues).toHaveLength(55);
+      expect(new Set(cues).size).toBeGreaterThanOrEqual(30);
+      expect(cues.every(line => line.trim() && line.length < 100 && !/누구야|나야|두 사람|상대의/u.test(line))).toBe(true);
+      expect(previewStoryPanelCount(structuredClone(beats), 60, ko)).toEqual(expanded);
+      expect(previewStoryPanelCount(expanded.beats, beats.length, ko)?.beats).toEqual(beats);
+    }
+  });
+
   it("한 컷뿐인 회차와 연속한 여러 회차를 늘려도 마지막 대사 뒤에 반응 컷을 붙이지 않는다", () => {
     const closing = { ...beats[0]!, id: "closing", order: 0, sourceChapterId: "a", dialogue: "범인은 나야." };
     const other = { ...closing, id: "second", order: 1, sourceChapterId: "b", dialogue: "누구세요?" };

@@ -1,3 +1,4 @@
+import { panelDirectionPicker } from "./story-panel-direction";
 import type { StudioStoryBeat } from "./storyboard-planner";
 
 export const MAX_STORY_PANELS = 180;
@@ -109,13 +110,7 @@ function planInserts(beats: readonly StudioStoryBeat[], target: number, ko: bool
     do { value = `reaction-panel-${++sequence}`; } while (used.has(value));
     return value;
   };
-  const cues = ko ? [
-    "상대의 표정을 가까이 잡고 한 박자 쉰다.", "시선이 닿은 곳을 보여 준다.", "손끝의 작은 움직임을 따라간다.",
-    "같은 공간을 멀리서 잡아 두 사람 사이의 거리를 보여 준다.", "대사 없이 주변의 변화를 한 컷 더 보여 준다.",
-  ] : [
-    "Hold on the listener’s expression.", "Cut to what catches their eye.", "Follow a small movement of the hand.",
-    "Pull back to show the distance between them.", "Let a silent change in the surroundings register.",
-  ];
+  const directions = panelDirectionPicker(beats, ko);
   starts.forEach((start, group) => {
     const end = endOf(group);
     const followingBeat = beats[end + 1];
@@ -130,11 +125,11 @@ function planInserts(beats: readonly StudioStoryBeat[], target: number, ko: bool
     };
     if (!before) original();
     const following = (before ? beat : followingBeat)?.summary;
-    for (let i = 0; i < (counts[group] ?? 0); i++) {
+    const count = counts[group] ?? 0;
+    const suggest = count ? directions(beat, before) : null;
+    for (let i = 0; suggest && i < count; i++) {
       // 마지막 대사 앞에는 앞뒤 컷에 배정한 반응이 나란히 놓일 수 있다.
-      const preceding = next.at(-1)?.summary;
-      const choices = cues.filter(cue => cue !== preceding && cue !== following);
-      const cue = choices[(sequence + (beat.dialogue ? 0 : beat.kind === "action" ? 2 : 1)) % choices.length]!;
+      const cue = suggest(next.at(-1)?.summary, following);
       next.push({
         ...beat, id: id(), order: next.length, dialogue: "", kind: "reaction",
         summary: cue, suggestedReaction: cue,
