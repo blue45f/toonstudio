@@ -32,7 +32,6 @@ describe("Studio route registry", () => {
       "generate",
       "ai-lab",
       "story-tools",
-      "ai-runtime",
       "character-convert",
       "ecosystem",
       "growth-ip",
@@ -40,6 +39,8 @@ describe("Studio route registry", () => {
       "jobs",
       "pdf-workbench",
     ]);
+    expect(studioRoutePath("ai-runtime")).toBe("/studio/ai-runtime");
+    expect(STUDIO_DISCOVERY_ROUTE_IDS).not.toContain("ai-runtime");
     for (const id of STUDIO_DISCOVERY_ROUTE_IDS) {
       const registration = studioRouteRegistration(id);
       expect(studioRoutePath(id)).toBe(registration.pattern);

@@ -149,6 +149,16 @@ describe("작업 홈의 첫 행동과 상태 안내", () => {
     expect(toolbox).not.toBeNull();
     const tools = container.querySelector<HTMLElement>('[data-studio-specialist-tools="true"]');
     expect(tools?.closest("details")).toBe(toolbox);
+    const quickLinks = toolbox!.querySelectorAll("[data-studio-specialty-quick-launch] a");
+    expect(Array.from(quickLinks, (link) => link.getAttribute("href"))).toEqual([
+      "/studio/bg3d", "/studio/poser", "/studio/easy-comic", "/studio/motion-webtoon", "/studio/storyworld",
+    ]);
+    for (const link of quickLinks) {
+      expect(link.querySelector('.scene-panel__frame[aria-hidden="true"] img')?.getAttribute("alt")).toBe("");
+      expect(link.querySelector("video")).toBeNull();
+    }
+    expect(within(tools!).getByRole("link", { name: "외부 AI 연결" }).getAttribute("href")).toBe("/studio/ai-lab");
+    expect(tools!.querySelector('a[href="/studio/ai-runtime"]')).toBeNull();
     // 통합 검색과 더보기에 아직 없는 경로라 여기에서 빠지면 들어갈 길이 없다.
     expect(within(tools!).getByRole("link", { name: "PDF 워크벤치" }).getAttribute("href")).toBe("/studio/pdf-workbench");
     expect(within(tools!).getByRole("link", { name: "공간 웹툰 감상" }).getAttribute("href")).toBe("/read/spatial");

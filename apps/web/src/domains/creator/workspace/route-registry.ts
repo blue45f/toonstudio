@@ -148,7 +148,6 @@ export const STUDIO_DISCOVERY_ROUTE_IDS = Object.freeze([
   "generate",
   "ai-lab",
   "story-tools",
-  "ai-runtime",
   "character-convert",
   "ecosystem",
   "growth-ip",

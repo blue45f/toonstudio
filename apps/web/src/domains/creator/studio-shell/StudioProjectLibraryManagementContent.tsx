@@ -3,6 +3,7 @@ import { Archive, ArrowRight, ChevronDown, FileUp, FileText, GraduationCap, Layo
 import { useEffect, useLayoutEffect, useRef, useState, type ComponentProps } from "react";
 
 import Link from "@/shared/navigation/router-link";
+import { ScenePanel } from "@/shared/components/scene/ScenePanel";
 import { SceneHead } from "@/shared/components/scene/SceneHead";
 import { WorkflowIllustration } from "@/shared/components/site-experience/WorkflowIllustration";
 import { buttonClass } from "@/shared/components/ui/button-utils";
@@ -269,32 +270,23 @@ export function StudioProjectLibraryManagementContent({
       <summary><WorkflowIllustration kind="assets" decorative /><span>{bi("도구 모음", "All tools")}</span><ChevronDown size={18} aria-hidden="true" /></summary>
       <div className="studio-library-toolbox-body">
         {quickStartOptions}
-      <nav
-        aria-label={bi("전문 작업실 바로 열기", "Direct specialty studios")}
-        data-studio-specialty-quick-launch="true"
-        className="flex flex-wrap items-center gap-2 rounded-2xl border border-line bg-panel px-4 py-3"
-      >
-        {[
-          { href: "/studio/bg3d", ko: "3D 배경 · 구도", en: "3D Scenes", domain: "3d", icon: "/brand/toonstudio-premium-icons/background.webp" },
-          { href: "/studio/poser", ko: "3D 포즈", en: "3D Pose", domain: "character", icon: "/brand/toonstudio-premium-icons/character.webp" },
-          { href: "/studio/easy-comic", ko: "쉬운 웹툰 · 4컷", en: "Easy Comic", domain: "draw", icon: "/brand/toonstudio-premium-icons/create.webp" },
-          { href: "/studio/motion-webtoon", ko: "모션 웹툰", en: "Motion Webtoon", domain: "market", icon: "/brand/toonstudio-premium-icons/canvas.webp" },
-          { href: "/studio/storyworld", ko: "스토리월드", en: "Storyworld", domain: "collab", icon: "/brand/toonstudio-premium-icons/story.webp" },
-        ].map((item) => (
-          <Link
-            key={item.href}
-            href={item.href}
-            data-spectrum-domain={item.domain}
-            className="atelier-kinetic-pill focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent [word-break:keep-all]"
-          >
-            <img src={item.icon} alt="" width={20} height={20} loading="lazy" decoding="async" aria-hidden="true" className="size-5 shrink-0 object-contain" />
-            <span>{bi(item.ko, item.en)}</span>
-            <ArrowRight size={14} aria-hidden="true" className="text-fg-2" />
-          </Link>
-        ))}
-      </nav>
-      <StudioProjectLibraryWorkflowDrawer />
-      <StudioProjectLibrarySpecialistTools />
+        <nav aria-label={bi("전문 작업실 바로 열기", "Direct specialty studios")} data-studio-specialty-quick-launch="true" className="studio-library-specialty">
+          {([
+            { href: "/studio/bg3d", ko: "3D 배경 · 구도", en: "3D Scenes", scene: "vanish" },
+            { href: "/studio/poser", ko: "3D 포즈", en: "3D Pose", scene: "pose" },
+            { href: "/studio/easy-comic", ko: "쉬운 웹툰 · 4컷", en: "Easy Comic", scene: "chase" },
+            { href: "/studio/motion-webtoon", ko: "모션 웹툰", en: "Motion Webtoon", scene: "leap" },
+            { href: "/studio/storyworld", ko: "스토리월드", en: "Storyworld", scene: "popup" },
+          ] as const).map((item) => (
+            <Link key={item.href} href={item.href}>
+              <ScenePanel scene={item.scene} ratio="wide" playback="hover" decorative />
+              <span>{bi(item.ko, item.en)}</span>
+              <ArrowRight size={16} aria-hidden="true" />
+            </Link>
+          ))}
+        </nav>
+        <StudioProjectLibraryWorkflowDrawer />
+        <StudioProjectLibrarySpecialistTools />
       </div>
     </details>
   );
