@@ -1,4 +1,4 @@
-import { Film, Headphones, Images, KeyRound, Layers, ListFilter, Mail, Play, ShieldCheck, Trash2, X } from "lucide-react";
+import { ChevronDown, Film, Headphones, Images, KeyRound, Layers, ListFilter, Mail, Play, ShieldCheck, Trash2, X } from "lucide-react";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { Link, useLocation } from "react-router-dom";
 
@@ -30,6 +30,7 @@ import { AtelierPageVisualHero } from "@/shared/components/AtelierPageVisualHero
 import { PageExtra } from "@/shared/components/scene/PageExtras";
 import "@/shared/components/scene/scene.css";
 import { useI18n } from "@/shared/lib/i18n";
+import { useStudioUiExperienceLevel } from "@/shared/lib/studio-ui-experience-level";
 import { useDocumentTitle } from "@/shared/seo/use-document-title";
 import { Container } from "@/shared/components/section";
 
@@ -47,6 +48,8 @@ const API_KEY_AUDIO_GUIDE = NOTEBOOKLM_HORIZON_AUDIO_GUIDES_4[2];
 const API_KEY_VIDEO_OVERVIEW = NOTEBOOKLM_HORIZON_VIDEO_OVERVIEWS_4[2];
 const MEDIA_TOGGLE_CLASS =
   "inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-semibold transition-colors duration-150 motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent [word-break:keep-all]";
+const THUMB_INSET_OUTLINE =
+  "outline-1 -outline-offset-1 outline-black/10 dark:outline-white/10 [[data-theme=light]_&]:outline-black/10 [[data-theme=dark]_&]:outline-white/10 [[data-design-theme=contrast]_&]:outline-line-strong forced-colors:outline-[CanvasText]";
 
 function browserSessionStorage(): Storage | null {
   try {
@@ -170,6 +173,12 @@ export function ApiKeyHubPage() {
   const [sessionClearedNotice, setSessionClearedNotice] = useState(false);
   const [videoOpen, setVideoOpen] = useState(false);
   const [audioOpen, setAudioOpen] = useState(false);
+  const { level, isExpert } = useStudioUiExperienceLevel();
+  const [guideOpen, setGuideOpen] = useState(isExpert);
+
+  useEffect(() => {
+    setGuideOpen(isExpert);
+  }, [isExpert]);
 
   const { configuration } = useUserAi();
   const aiSummary = summarizeAiKeyStatus(configuration);
@@ -207,7 +216,12 @@ export function ApiKeyHubPage() {
   };
 
   return (
-    <Container size="wide" className="py-4 sm:py-7">
+    <Container
+      size="wide"
+      data-testid="api-key-hub-root"
+      data-ui-experience={level}
+      className="py-4 sm:py-7 [word-break:keep-all]"
+    >
       <IntegrationSceneHead
         scene="lock"
         size="strip"
@@ -247,13 +261,187 @@ export function ApiKeyHubPage() {
         </p>
       </PageExtra>
 
-      <div>
+      {sessionClearedNotice ? (
+        <p role="status" className="mb-3 text-sm font-medium text-accent">
+          {ko ? "현재 탭에 저장된 세션 키를 모두 비웠어요." : "Cleared all session keys stored in this tab."}
+        </p>
+      ) : null}
+
+      <section hidden={Boolean(selectedKey)} aria-label={ko ? "내 연결 상태" : "My connection status"}>
+        <div className="mb-3 flex min-h-11 flex-wrap items-center gap-3">
+          <p className="text-sm font-bold text-fg tabular-nums" role="status">
+            {ko
+              ? `${hubSummary.totalCount}개 중 ${hubSummary.configuredCount}개 연결됨`
+              : `${hubSummary.configuredCount} of ${hubSummary.totalCount} connected`}
+          </p>
+          {activeFilter ? (
+            <button
+              type="button"
+              data-testid="api-key-hub-filter-reset"
+              onClick={() => setStatusFilter("all")}
+              className="inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-lg px-3 text-sm font-semibold text-accent transition-colors duration-150 hover:bg-raised motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+            >
+              {ko ? activeFilter.ko : activeFilter.en}
+              <X size={14} aria-hidden />
+              <span className="sr-only">{ko ? "조건 지우기" : "Clear filter"}</span>
+            </button>
+          ) : null}
+        </div>
+
+        {filteredGuideItems.length === 0 ? (
+          <SceneEmpty
+            scene="key"
+            text={statusFilter === "connected"
+              ? ko ? "현재 연결된 서비스 키가 없어요." : "No service keys are currently connected."
+              : ko ? "모든 서비스 키가 연결돼 있어요." : "All service keys are connected."}
+          />
+        ) : (
+          <ul className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+            {filteredGuideItems.map((item) => {
+              const connected = stateByGuideId[item.id];
+              return (
+                <li key={item.id} className="min-w-0">
+                  <Link to={keyHref(item.id)} state={location.state} className="picture-tile" data-key-tile={item.id}>
+                    <span className="picture-tile__art" data-ratio="photo">
+                      <img src={item.art} alt="" width={480} height={480} decoding="async" className={`size-full object-cover ${THUMB_INSET_OUTLINE}`} />
+                    </span>
+                    <span className="picture-tile__label">
+                      <span>{ko ? item.name.ko : item.name.en}</span>{" "}
+                      <span className={`picture-tile__note inline-flex items-center gap-1.5 ${connected ? "text-good" : ""}`}>
+                        <span aria-hidden className={`size-2 shrink-0 rounded-full ${connected ? "bg-good" : "border border-line-strong"}`} />
+                        {connected ? (ko ? "연결됨" : "Connected") : ko ? "미연결" : "Not connected"}
+                      </span>
+                    </span>
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </section>
+
+      {selectedKey ? (
+        <Link
+          to={{ pathname: location.pathname, search: keyParams.toString(), hash: "" }}
+          state={location.state}
+          className="mb-4 inline-flex min-h-11 items-center rounded-xl border border-line px-4 text-sm font-bold text-accent transition-colors duration-150 hover:border-accent hover:bg-accent-soft motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+        >
+          {ko ? "다른 서비스 선택" : "Choose another service"}
+        </Link>
+      ) : null}
+      <section
+        className="grid max-w-3xl gap-4"
+        aria-label={ko ? "연동 키 목록" : "Integration keys"}
+      >
+        <div hidden={selectedKey !== "api-key-ai"}><AiKeyStatusCard /></div>
+        <div hidden={selectedKey !== "api-key-unsplash"}><UnsplashKeyConnectCard /></div>
+        <div hidden={selectedKey !== "api-key-resend"}><ResendKeyConnectCard /></div>
+        <div hidden={selectedKey !== "api-key-fal"}><FalKeyConnectCard /></div>
+      </section>
+
+      <PageExtra>
+        <ApiKeyVaultVisualHud
+          slots={[
+            { id: "ai", shortLabel: "AI", connected: connectionStates.ai },
+            { id: "unsplash", shortLabel: "Unsplash", connected: connectionStates.unsplash },
+            { id: "resend", shortLabel: "Resend", connected: connectionStates.resend },
+            { id: "fal", shortLabel: "fal.ai", connected: connectionStates.fal },
+          ]}
+        />
+        <details
+          data-testid="api-key-hub-guide-disclosure"
+          open={guideOpen}
+          onToggle={(event) => setGuideOpen(event.currentTarget.open)}
+          className="group/api-key-guide mb-4 rounded-xl border border-line bg-card px-4 py-1"
+        >
+          <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 text-sm font-bold text-fg-2 transition-colors duration-150 hover:text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent motion-reduce:transition-none [word-break:keep-all] [&::-webkit-details-marker]:hidden">
+            {ko ? "키별 용도·보관·전송 안내" : "Key use, storage and transmission"}
+            <ChevronDown
+              size={16}
+              aria-hidden="true"
+              className="shrink-0 text-fg-3 transition-transform duration-150 group-open/api-key-guide:rotate-180 motion-reduce:transition-none"
+            />
+          </summary>
+          <div className="space-y-6 border-t border-line/70 py-4">
+            <section aria-label={ko ? "키별 용도 안내" : "What each key unlocks"}>
+              <h2 className="font-bold text-fg">
+                {ko ? "어떤 키가 무슨 기능을 켜나요?" : "What does each key unlock?"}
+              </h2>
+              <ul className="mt-4 grid gap-3 md:grid-cols-2">
+                {KEY_GUIDE.map((item) => {
+                  const Icon = item.icon;
+                  return (
+                    <li key={item.id} className="rounded-xl bg-panel/70 p-4">
+                      <div className="flex items-center gap-2.5">
+                        <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-accent-soft text-accent">
+                          <Icon size={16} aria-hidden />
+                        </span>
+                        <h3 className="text-sm font-bold text-fg">{ko ? item.name.ko : item.name.en}</h3>
+                      </div>
+                      <p className="mt-2.5 text-sm leading-6 text-fg-2">
+                        {ko ? item.unlocks.ko : item.unlocks.en}
+                      </p>
+                      <Link
+                        to={keyHref(item.id)}
+                        state={location.state}
+                        className="mt-2 inline-flex min-h-11 items-center text-sm font-bold text-accent transition-colors duration-150 hover:underline motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                      >
+                        {ko ? "키 카드로 이동" : "Go to the key card"}
+                      </Link>
+                    </li>
+                  );
+                })}
+              </ul>
+            </section>
+
+            <section
+              className="border-t border-line/70 pt-5"
+              aria-label={ko ? "보안 안내" : "Security notice"}
+            >
+              <div className="flex items-start gap-3">
+                <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-accent-soft text-accent">
+                  <ShieldCheck size={18} aria-hidden />
+                </span>
+                <div className="min-w-0 flex-1">
+                  <h2 className="font-bold text-fg">{ko ? "키는 내 브라우저에만" : "Keys stay in your browser"}</h2>
+                  <p className="mt-1 text-sm leading-6 text-fg-2 [word-break:keep-all]">
+                    {ko
+                      ? "AI 키는 메모리 전용 또는 암호화 보관함에, Unsplash·Resend·fal 키는 현재 탭 세션에만 저장돼요. 키가 서버에 보관되지는 않지만, Resend 키는 뉴스레터 발송 순간에만 서버 릴레이로 한 번 전달되고, fal 키는 학습·생성 순간에 브라우저에서 fal로 직접 전송돼요. 키를 다른 사람과 공유하지 마세요."
+                      : "AI keys live in memory or an encrypted vault; the Unsplash, Resend and fal keys live in this tab's session only. Keys are never stored on ToonStudio servers, though the Resend key is passed to the sending relay once, at the moment you send a newsletter, and the fal key is sent from your browser directly to fal when you train or generate. Never share your keys."}
+                  </p>
+                  <p
+                    data-testid="api-key-hub-openrouter-notice"
+                    className="mt-2 text-xs leading-5 text-fg-2 [word-break:keep-all]"
+                  >
+                    {ko
+                      ? 'OpenRouter 개인 키(BYOK)는 ZDR · 학습 거부(data_collection: "deny") · 저장 안 함(store: false) · 자동 우회 차단(allow_fallbacks: false) 원칙을 지키며, 수동 동의 전에는 외부로 전송하지 않아요.'
+                      : 'OpenRouter BYOK stays fail-closed with ZDR, data_collection: "deny", store: false, and allow_fallbacks: false. Nothing is sent externally before manual user consent.'}
+                  </p>
+                  <svg viewBox="0 0 600 56" className="mt-3 w-full max-w-2xl" aria-hidden="true">
+                    <rect x="0" y="6" width="188" height="44" rx="10" fill="var(--color-card)" stroke="var(--color-good)" strokeOpacity="0.5" strokeWidth="1.2" />
+                    <text x="94" y="24" textAnchor="middle" fill="var(--color-good)" fontSize="10" fontWeight="700">{ko ? "1. 메모리 전용" : "1. Memory Only"}</text>
+                    <text x="94" y="39" textAnchor="middle" fill="var(--color-fg-2)" fontSize="9.5">{ko ? "새로고침 시 즉시 소멸" : "Cleared on reload"}</text>
+                    <rect x="206" y="6" width="188" height="44" rx="10" fill="var(--color-card)" stroke="var(--color-accent)" strokeOpacity="0.5" strokeWidth="1.2" />
+                    <text x="300" y="24" textAnchor="middle" fill="var(--color-accent)" fontSize="10" fontWeight="700">{ko ? "2. 현재 탭 세션" : "2. Tab Session"}</text>
+                    <text x="300" y="39" textAnchor="middle" fill="var(--color-fg-2)" fontSize="9.5">{ko ? "탭 종료 시 자동 폐기" : "Cleared on tab close"}</text>
+                    <rect x="412" y="6" width="188" height="44" rx="10" fill="var(--color-card)" stroke="var(--color-line-strong)" strokeWidth="1.2" />
+                    <text x="506" y="24" textAnchor="middle" fill="var(--color-fg)" fontSize="10" fontWeight="700">{ko ? "3. 암호화 보관함" : "3. Encrypted Vault"}</text>
+                    <text x="506" y="39" textAnchor="middle" fill="var(--color-fg-2)" fontSize="9.5">{ko ? "서버 저장 없이 로컬 암복호" : "Client-side sealed vault"}</text>
+                  </svg>
+                </div>
+              </div>
+            </section>
+          </div>
+        </details>
+      </PageExtra>
+
+      <div className="mt-6">
         <AtelierPageVisualHero
           {...heroCopy}
           testId="api-key-hub-atelier-hero"
           disclosureCount={3}
         >
-          <p className="m-0">
+          <p className="m-0 [word-break:keep-all]">
             {ko
               ? "키를 저장하지 않아도 기본 무료 기능으로 작업할 수 있으며, 등록한 키는 로컬 경계 안에서만 사용되고 언제든 지울 수 있어요."
               : "Built-in free features stay usable without keys; any saved key stays inside local browser boundaries and can be cleared anytime."}
@@ -267,7 +455,7 @@ export function ApiKeyHubPage() {
                 onClick={() => setVideoOpen((open) => !open)}
                 className={`${MEDIA_TOGGLE_CLASS} ${
                   videoOpen
-                    ? "border-accent bg-accent text-on-accent"
+                    ? "border-accent/60 bg-accent-soft text-accent"
                     : "border-line bg-card text-fg hover:border-accent hover:bg-accent-soft hover:text-accent"
                 }`}
               >
@@ -292,7 +480,7 @@ export function ApiKeyHubPage() {
                 onClick={() => setAudioOpen((open) => !open)}
                 className={`${MEDIA_TOGGLE_CLASS} ${
                   audioOpen
-                    ? "border-accent bg-accent text-on-accent"
+                    ? "border-accent/60 bg-accent-soft text-accent"
                     : "border-line bg-card text-fg hover:border-accent hover:bg-accent-soft hover:text-accent"
                 }`}
               >
@@ -319,7 +507,7 @@ export function ApiKeyHubPage() {
               poster={API_KEY_VIDEO_OVERVIEW.posterSrc}
               src={API_KEY_VIDEO_OVERVIEW.videoSrc}
               aria-label={ko ? API_KEY_VIDEO_OVERVIEW.titleKo : API_KEY_VIDEO_OVERVIEW.titleEn}
-              className="aspect-video w-full max-w-lg rounded-xl border border-line bg-card"
+              className={`aspect-video w-full max-w-lg rounded-xl bg-card ${THUMB_INSET_OUTLINE}`}
             >
               <track
                 kind="captions"
@@ -350,152 +538,6 @@ export function ApiKeyHubPage() {
           ) : null}
         </AtelierPageVisualHero>
       </div>
-
-      <PageExtra>
-        <ApiKeyVaultVisualHud
-          slots={[
-            { id: "ai", shortLabel: "AI", connected: connectionStates.ai },
-            { id: "unsplash", shortLabel: "Unsplash", connected: connectionStates.unsplash },
-            { id: "resend", shortLabel: "Resend", connected: connectionStates.resend },
-            { id: "fal", shortLabel: "fal.ai", connected: connectionStates.fal },
-          ]}
-        />
-      <details className="mb-4 rounded-xl border border-line bg-panel px-4">
-        <summary className="flex min-h-11 cursor-pointer items-center text-sm font-bold text-fg-2">{ko ? "키별 용도·보관·전송 안내" : "Key use, storage and transmission"}</summary>
-      <section
-        className="mb-6 rounded-2xl border border-line bg-panel/50 p-4 sm:p-5"
-        aria-label={ko ? "키별 용도 안내" : "What each key unlocks"}
-      >
-        <h2 className="font-bold text-fg">
-          {ko ? "어떤 키가 무슨 기능을 켜나요?" : "What does each key unlock?"}
-        </h2>
-        <ul className="mt-4 grid gap-3 md:grid-cols-2">
-          {KEY_GUIDE.map((item) => {
-            const Icon = item.icon;
-            return (
-              <li key={item.id} className="rounded-xl border border-line bg-card/60 p-4">
-                <div className="flex items-center gap-2.5">
-                  <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-accent-soft text-accent">
-                    <Icon size={16} aria-hidden />
-                  </span>
-                  <h3 className="text-sm font-bold text-fg">{ko ? item.name.ko : item.name.en}</h3>
-                </div>
-                <p className="mt-2.5 text-sm leading-6 text-fg-2">
-                  {ko ? item.unlocks.ko : item.unlocks.en}
-                </p>
-                <Link
-                  to={keyHref(item.id)} state={location.state}
-                  className="mt-2 inline-flex min-h-11 items-center text-sm font-bold text-accent"
-                >
-                  {ko ? "키 카드로 이동" : "Go to the key card"}
-                </Link>
-              </li>
-            );
-          })}
-        </ul>
-      </section>
-
-      <section
-        className="mb-6 rounded-2xl border border-line bg-panel/50 p-4"
-        aria-label={ko ? "보안 안내" : "Security notice"}
-      >
-        <div className="flex items-start gap-3">
-          <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-accent-soft text-accent">
-            <ShieldCheck size={18} aria-hidden />
-          </span>
-          <div className="min-w-0 flex-1">
-            <h2 className="font-bold text-fg">{ko ? "키는 내 브라우저에만" : "Keys stay in your browser"}</h2>
-            <p className="mt-1 text-sm leading-6 text-fg-2 [word-break:keep-all]">
-              {ko
-                ? "AI 키는 메모리 전용 또는 암호화 보관함에, Unsplash·Resend·fal 키는 현재 탭 세션에만 저장돼요. 키가 서버에 보관되지는 않지만, Resend 키는 뉴스레터 발송 순간에만 서버 릴레이로 한 번 전달되고, fal 키는 학습·생성 순간에 브라우저에서 fal로 직접 전송돼요. 키를 다른 사람과 공유하지 마세요."
-                : "AI keys live in memory or an encrypted vault; the Unsplash, Resend and fal keys live in this tab's session only. Keys are never stored on ToonStudio servers, though the Resend key is passed to the sending relay once, at the moment you send a newsletter, and the fal key is sent from your browser directly to fal when you train or generate. Never share your keys."}
-            </p>
-            <svg viewBox="0 0 600 56" className="mt-3 w-full max-w-2xl" aria-hidden="true">
-              <rect x="0" y="6" width="188" height="44" rx="10" fill="var(--color-card)" stroke="var(--color-good)" strokeOpacity="0.5" strokeWidth="1.2" />
-              <text x="94" y="24" textAnchor="middle" fill="var(--color-good)" fontSize="10" fontWeight="700">{ko ? "1. 메모리 전용" : "1. Memory Only"}</text>
-              <text x="94" y="39" textAnchor="middle" fill="var(--color-fg-2)" fontSize="9.5">{ko ? "새로고침 시 즉시 소멸" : "Cleared on reload"}</text>
-              <rect x="206" y="6" width="188" height="44" rx="10" fill="var(--color-card)" stroke="var(--color-accent)" strokeOpacity="0.5" strokeWidth="1.2" />
-              <text x="300" y="24" textAnchor="middle" fill="var(--color-accent)" fontSize="10" fontWeight="700">{ko ? "2. 현재 탭 세션" : "2. Tab Session"}</text>
-              <text x="300" y="39" textAnchor="middle" fill="var(--color-fg-2)" fontSize="9.5">{ko ? "탭 종료 시 자동 폐기" : "Cleared on tab close"}</text>
-              <rect x="412" y="6" width="188" height="44" rx="10" fill="var(--color-card)" stroke="var(--color-line-strong)" strokeWidth="1.2" />
-              <text x="506" y="24" textAnchor="middle" fill="var(--color-fg)" fontSize="10" fontWeight="700">{ko ? "3. 암호화 보관함" : "3. Encrypted Vault"}</text>
-              <text x="506" y="39" textAnchor="middle" fill="var(--color-fg-2)" fontSize="9.5">{ko ? "서버 저장 없이 로컬 암복호" : "Client-side sealed vault"}</text>
-            </svg>
-          </div>
-        </div>
-      </section>
-      </details>
-      </PageExtra>
-
-      {sessionClearedNotice ? (
-        <p role="status" className="mb-3 text-sm font-medium text-accent">
-          {ko ? "현재 탭에 저장된 세션 키를 모두 비웠어요." : "Cleared all session keys stored in this tab."}
-        </p>
-      ) : null}
-
-      <section hidden={Boolean(selectedKey)} aria-label={ko ? "내 연결 상태" : "My connection status"}>
-        <div className="mb-3 flex min-h-11 flex-wrap items-center gap-3">
-          <p className="text-sm font-bold text-fg" role="status">
-            {ko
-              ? `${hubSummary.totalCount}개 중 ${hubSummary.configuredCount}개 연결됨`
-              : `${hubSummary.configuredCount} of ${hubSummary.totalCount} connected`}
-          </p>
-          {activeFilter ? (
-            <button
-              type="button"
-              data-testid="api-key-hub-filter-reset"
-              onClick={() => setStatusFilter("all")}
-              className="inline-flex min-h-11 items-center gap-1.5 rounded-lg px-3 text-sm font-semibold text-accent hover:bg-raised"
-            >
-              {ko ? activeFilter.ko : activeFilter.en}
-              <X size={14} aria-hidden />
-              <span className="sr-only">{ko ? "조건 지우기" : "Clear filter"}</span>
-            </button>
-          ) : null}
-        </div>
-
-        {filteredGuideItems.length === 0 ? (
-          <SceneEmpty
-            scene="key"
-            text={statusFilter === "connected"
-              ? ko ? "현재 연결된 서비스 키가 없어요." : "No service keys are currently connected."
-              : ko ? "모든 서비스 키가 연결돼 있어요." : "All service keys are connected."}
-          />
-        ) : (
-          <ul className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-            {filteredGuideItems.map((item) => {
-              const connected = stateByGuideId[item.id];
-              return (
-                <li key={item.id} className="min-w-0">
-                  <Link to={keyHref(item.id)} state={location.state} className="picture-tile" data-key-tile={item.id}>
-                    <span className="picture-tile__art" data-ratio="photo">
-                      <img src={item.art} alt="" width={480} height={480} decoding="async" className="size-full object-cover" />
-                    </span>
-                    <span className="picture-tile__label">
-                      <span>{ko ? item.name.ko : item.name.en}</span>{" "}
-                      <span className={`picture-tile__note inline-flex items-center gap-1.5 ${connected ? "text-good" : ""}`}>
-                        <span aria-hidden className={`size-2 shrink-0 rounded-full ${connected ? "bg-good" : "border border-line-strong"}`} />
-                        {connected ? (ko ? "연결됨" : "Connected") : ko ? "미연결" : "Not connected"}
-                      </span>
-                    </span>
-                  </Link>
-                </li>
-              );
-            })}
-          </ul>
-        )}
-      </section>
-
-      {selectedKey ? <Link to={{ pathname: location.pathname, search: keyParams.toString(), hash: "" }} state={location.state} className="mb-4 inline-flex min-h-11 items-center rounded-xl border border-line px-4 text-sm font-bold text-accent">{ko ? "다른 서비스 선택" : "Choose another service"}</Link> : null}
-      <section
-        className="grid max-w-3xl gap-4"
-        aria-label={ko ? "연동 키 목록" : "Integration keys"}
-      >
-        <div hidden={selectedKey !== "api-key-ai"}><AiKeyStatusCard /></div>
-        <div hidden={selectedKey !== "api-key-unsplash"}><UnsplashKeyConnectCard /></div>
-        <div hidden={selectedKey !== "api-key-resend"}><ResendKeyConnectCard /></div>
-        <div hidden={selectedKey !== "api-key-fal"}><FalKeyConnectCard /></div>
-      </section>
 
     </Container>
   );

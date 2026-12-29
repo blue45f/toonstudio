@@ -1,4 +1,4 @@
-import { ArrowUpRight, BookOpen, Check, Compass, FileSpreadsheet, Film, Headphones, Link2, Play, Search, X } from "lucide-react";
+import { ArrowUpRight, BookOpen, Check, ChevronDown, Compass, FileSpreadsheet, Film, Headphones, Link2, Play, Search, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { useLocation, useSearchParams } from "react-router-dom";
 
@@ -10,6 +10,7 @@ import {
   NOTEBOOKLM_ECOSYSTEM_VIDEO_OVERVIEWS_5,
 } from "@/shared/audio/atelier-ecosystem-media-packs";
 import { AtelierPageVisualHero } from "@/shared/components/AtelierPageVisualHero";
+import { PAGE_EXTRAS_PANEL } from "@/shared/components/scene/page-extras-host";
 import { SurfaceTelemetryAudioHud } from "@/shared/components/SurfaceTelemetryAudioHud";
 import { copyText } from "@/shared/lib/copy-text";
 import { MoreMenu } from "@/shared/components/scene/MoreMenu";
@@ -17,6 +18,7 @@ import type { MoreItem } from "@/shared/components/scene/MoreMenu";
 import { ScenePanel } from "@/shared/components/scene/ScenePanel";
 import type { SceneId } from "@/shared/components/scene/scene-media";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { useStudioUiExperienceLevel } from "@/shared/lib/studio-ui-experience-level";
 
 
 const SCOPE = "domains.creator-ecosystem.EducationHubPage";
@@ -133,8 +135,14 @@ export function EducationHubPage() {
   const [copyEduState, setCopyEduState] = useState<"idle" | "copied" | "failed">("idle");
   const [heroVideoOpen, setHeroVideoOpen] = useState(false);
   const [heroAudioOpen, setHeroAudioOpen] = useState(false);
+  const { level: experienceLevel, isExpert } = useStudioUiExperienceLevel();
+  const [telemetryOpen, setTelemetryOpen] = useState(isExpert);
   const copyTimerRef = useRef<number | null>(null);
   const isEn = bt("ko", "en") === "en";
+
+  useEffect(() => {
+    setTelemetryOpen(isExpert);
+  }, [isExpert]);
 
   useEffect(() => () => {
     if (copyTimerRef.current !== null) window.clearTimeout(copyTimerRef.current);
@@ -207,6 +215,7 @@ export function EducationHubPage() {
   ];
 
   return (
+    <div data-testid="education-hub-root" data-ui-experience={experienceLevel}>
     <CreatorEcosystemLayout
       scene="artclass"
       title={bt("성장 · 교육", "Growth")}
@@ -217,6 +226,140 @@ export function EducationHubPage() {
       action={{ label: bt("지원사업", "Grants"), to: "/opportunities?q=웹툰", icon: Compass }}
       more={more}
     >
+      <section className="grid gap-3">
+        <div className="flex items-center gap-2">
+          <label className="relative block min-w-0 flex-1">
+            <span className="sr-only">{bt("교육기관 검색", "Search institutions")}</span>
+            <Search
+              size={18}
+              className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-fg-3"
+              aria-hidden="true"
+            />
+            <input
+              type="search"
+              value={query}
+              onChange={(event) => syncEducationParams(kind, event.target.value)}
+              placeholder={bt("웹툰, 콘티, 취업, AI, 지역 등으로 검색", "Search by webtoon, storyboard, jobs, AI, region…")}
+              className="min-h-11 w-full rounded-lg border border-line bg-canvas pl-10 pr-3 text-sm text-fg"
+            />
+          </label>
+          <MoreMenu
+            label={`${bt("교육기관 유형", "Institution type")}: ${kindLabel(kind)}`}
+            text={kind === "all" ? bt("기관 유형", "Type") : kindLabel(kind)}
+            items={(Object.keys(KIND_KO) as EducationKind[]).map((value) => ({
+              id: value, label: kindLabel(value), scene: KIND_SCENE[value], active: kind === value, onSelect: () => syncEducationParams(value, query),
+            }))}
+          />
+        </div>
+      </section>
+
+      <section className="grid gap-4 md:grid-cols-2">
+        {items.map((item) => {
+          return (
+            <article key={item.id} className="overflow-hidden rounded-2xl border border-line bg-panel">
+              <div className="relative h-28 overflow-hidden sm:h-32">
+                <ScenePanel scene={KIND_SCENE[item.kind]} ratio="fill" playback="still" decorative />
+              </div>
+              <div className="p-5">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="rounded-full bg-accent-soft px-3 py-1 text-xs font-bold text-accent">
+                    {kindLabel(item.kind)}
+                  </span>
+                  <span className="text-xs text-fg-3">{item.region}</span>
+                </div>
+                <h2 className="mt-3 text-xl font-bold [word-break:keep-all]">{item.name}</h2>
+                <details className="group/edu-detail mt-3 border-t border-line/70 pt-1">
+                  <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 text-sm font-bold text-fg-2 [&::-webkit-details-marker]:hidden focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent [word-break:keep-all]">
+                    <span>{bt("소개", "About")}</span>
+                    <ChevronDown
+                      size={15}
+                      aria-hidden="true"
+                      className="shrink-0 text-fg-3 transition-transform duration-150 group-open/edu-detail:rotate-180 motion-reduce:transition-none"
+                    />
+                  </summary>
+                  <div className="pt-1">
+                    <p className="text-sm leading-6 text-fg-2 [word-break:keep-all]">{item.summary}</p>
+                    {item.currentProgram ? (
+                      <p className="mt-3 rounded-lg bg-raised p-3 text-xs leading-5 text-fg-2 [word-break:keep-all]">
+                        {bt("현재 확인", "Currently")}: {item.currentProgram}
+                      </p>
+                    ) : null}
+                    <div className="mt-3 flex flex-wrap gap-2">
+                      {item.focus.map((tag) => (
+                        <span key={tag} className="rounded-full border border-line px-2.5 py-1 text-xs text-fg-2">
+                          #{tag}
+                        </span>
+                      ))}
+                    </div>
+                    <a
+                      href={item.sourceUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="mt-2 inline-flex min-h-11 items-center gap-1 font-bold text-accent"
+                    >
+                      {item.sourceLabel}<ArrowUpRight size={15} aria-hidden="true" />
+                    </a>
+                  </div>
+                </details>
+                <div className="mt-3 flex flex-wrap items-center gap-4 text-sm">
+                  <span className="text-xs tabular-nums text-fg-3">{bt("공식 정보 확인", "Official info verified")} {item.verifiedAt}</span>
+                </div>
+              </div>
+            </article>
+          );
+        })}
+      </section>
+
+      {!items.length ? (
+        <div className="flex flex-col items-center gap-4 rounded-2xl border border-dashed border-line bg-panel px-6 py-12 text-center">
+          <ScenePanel scene="lost" playback="still" decorative className="w-full max-w-xs" />
+          <div>
+            <h2 className="text-lg font-bold [word-break:keep-all]">{bt("조건에 맞는 교육기관이 없어요", "No institutions match")}</h2>
+            <p className="mx-auto mt-2 max-w-md text-sm leading-6 text-fg-2 [word-break:keep-all]">
+              {bt("다른 키워드나 유형을 선택해 보세요.", "Try a different keyword or type.")}
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => syncEducationParams("all", "")}
+            className="inline-flex min-h-11 items-center rounded-xl border border-accent/60 bg-accent-soft px-5 text-sm font-bold text-accent transition-colors hover:bg-accent-soft/80 motion-reduce:transition-none [word-break:keep-all]"
+          >
+            {bt("검색 초기화", "Clear search")}
+          </button>
+        </div>
+      ) : null}
+
+      <details
+        data-testid="education-hub-telemetry-disclosure"
+        className="group/edu-telemetry rounded-2xl border border-line bg-panel/50 px-3.5 py-1"
+        open={telemetryOpen}
+        onToggle={(event) => setTelemetryOpen(event.currentTarget.open)}
+      >
+        <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 text-sm font-semibold text-fg [&::-webkit-details-marker]:hidden focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent [word-break:keep-all]">
+          <span>{bt("교육 과정 유형 분포 · 오디오 요약", "Institution type split & audio")}</span>
+          <ChevronDown
+            size={16}
+            aria-hidden="true"
+            className="shrink-0 text-fg-2 transition-transform duration-150 group-open/edu-telemetry:rotate-180 motion-reduce:transition-none"
+          />
+        </summary>
+        <div className="border-t border-line/70 py-3" {...{ [PAGE_EXTRAS_PANEL]: "" }}>
+          <SurfaceTelemetryAudioHud
+            testId="education-hub-telemetry-hud"
+            audioButtonTestId="education-hub-audio-btn"
+            active={telemetryOpen}
+            locale={isEn ? "en" : "ko"}
+            title={bt("교육 과정 유형 분포", "Institution type split")}
+            summaryBadge={bt(`${items.length}개 기관`, `${items.length} listed`)}
+            segments={[
+              { id: "univ", label: bt("대학 과정", "University"), value: items.filter((i) => i.kind === "university").length, tone: "good" },
+              { id: "pub", label: bt("공공·직업", "Public & academy"), value: items.filter((i) => i.kind === "public" || i.kind === "academy").length, tone: "accent" },
+              { id: "online", label: bt("혼합·AI", "Hybrid & AI"), value: items.filter((i) => i.kind === "online").length, tone: "cool" },
+            ]}
+          />
+        </div>
+      </details>
+
       <AtelierPageVisualHero
         testId="education-hub-atelier-hero"
         imageSrc={EDUCATION_HERO.src}
@@ -234,7 +377,7 @@ export function EducationHubPage() {
         <div className="grid gap-3 md:grid-cols-2">
           {CAREER_VIDEO_GUIDE ? (
             <article className="flex flex-col gap-2.5 overflow-hidden rounded-xl border border-line bg-card p-3">
-              <div className="overflow-hidden rounded-lg border border-line bg-panel">
+              <div className="overflow-hidden rounded-lg bg-panel outline-1 -outline-offset-1 outline-black/10 dark:outline-white/10 [[data-theme=light]_&]:outline-black/10 [[data-theme=dark]_&]:outline-white/10">
                 {heroVideoOpen ? (
                   <video
                     data-testid="education-hub-career-video"
@@ -282,7 +425,7 @@ export function EducationHubPage() {
                 data-testid="education-hub-video-toggle"
                 aria-pressed={heroVideoOpen}
                 onClick={() => setHeroVideoOpen((prev) => !prev)}
-                className={`${HERO_MEDIA_BTN} w-fit ${heroVideoOpen ? "border-accent bg-accent text-on-accent" : "border-line bg-panel text-fg hover:border-accent hover:bg-accent-soft hover:text-accent"}`}
+                className={`${HERO_MEDIA_BTN} w-fit ${heroVideoOpen ? "border-accent/60 bg-accent-soft text-accent" : "border-line bg-panel text-fg hover:border-accent hover:bg-accent-soft hover:text-accent"}`}
               >
                 {heroVideoOpen ? <X size={13} aria-hidden="true" /> : <Film size={13} aria-hidden="true" />}
                 <span>{heroVideoOpen ? bt("영상 닫기", "Close video") : bt("커리어 영상 보기", "Watch career brief")}</span>
@@ -314,7 +457,7 @@ export function EducationHubPage() {
                   data-testid="education-hub-guide-audio-toggle"
                   aria-pressed={heroAudioOpen}
                   onClick={() => setHeroAudioOpen((prev) => !prev)}
-                  className={`${HERO_MEDIA_BTN} ${heroAudioOpen ? "border-accent bg-accent text-on-accent" : "border-line bg-panel text-fg hover:border-accent hover:bg-accent-soft hover:text-accent"}`}
+                  className={`${HERO_MEDIA_BTN} ${heroAudioOpen ? "border-accent/60 bg-accent-soft text-accent" : "border-line bg-panel text-fg hover:border-accent hover:bg-accent-soft hover:text-accent"}`}
                 >
                   {heroAudioOpen ? <X size={13} aria-hidden="true" /> : <Play size={13} aria-hidden="true" />}
                   <span>{heroAudioOpen ? bt("오디오 닫기", "Close audio") : bt("오디오 브리핑 듣기", "Listen to briefing")}</span>
@@ -343,114 +486,7 @@ export function EducationHubPage() {
         </div>
       </AtelierPageVisualHero>
 
-      <section className="grid gap-3">
-        <div className="flex items-center gap-2">
-        <label className="relative block min-w-0 flex-1">
-          <span className="sr-only">{bt("교육기관 검색", "Search institutions")}</span>
-          <Search
-            size={18}
-            className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-fg-3"
-            aria-hidden="true"
-          />
-          <input
-            type="search"
-            value={query}
-            onChange={(event) => syncEducationParams(kind, event.target.value)}
-            placeholder={bt("웹툰, 콘티, 취업, AI, 지역 등으로 검색", "Search by webtoon, storyboard, jobs, AI, region…")}
-            className="min-h-11 w-full rounded-lg border border-line bg-canvas pl-10 pr-3 text-sm text-fg"
-          />
-        </label>
-          <MoreMenu
-            label={`${bt("교육기관 유형", "Institution type")}: ${kindLabel(kind)}`}
-            text={kind === "all" ? bt("기관 유형", "Type") : kindLabel(kind)}
-            items={(Object.keys(KIND_KO) as EducationKind[]).map((value) => ({
-              id: value, label: kindLabel(value), scene: KIND_SCENE[value], active: kind === value, onSelect: () => syncEducationParams(value, query),
-            }))}
-          />
-        </div>
-        {items.length > 0 ? (
-          <SurfaceTelemetryAudioHud
-            testId="education-hub-telemetry-hud"
-            audioButtonTestId="education-hub-audio-btn"
-            locale={bt("ko", "en") === "en" ? "en" : "ko"}
-            title={bt("교육 과정 유형 분포", "Institution type split")}
-            summaryBadge={bt(`${items.length}개 기관`, `${items.length} listed`)}
-            segments={[
-              { id: "univ", label: bt("대학 과정", "University"), value: items.filter((i) => i.kind === "university").length, tone: "good" },
-              { id: "pub", label: bt("공공·직업", "Public & academy"), value: items.filter((i) => i.kind === "public" || i.kind === "academy").length, tone: "accent" },
-              { id: "online", label: bt("혼합·AI", "Hybrid & AI"), value: items.filter((i) => i.kind === "online").length, tone: "cool" },
-            ]}
-          />
-        ) : null}
-      </section>
-
-      <section className="grid gap-4 md:grid-cols-2">
-        {items.map((item) => {
-          return (
-            <article key={item.id} className="overflow-hidden rounded-2xl border border-line bg-panel">
-              <div className="relative h-28 overflow-hidden sm:h-32">
-                <ScenePanel scene={KIND_SCENE[item.kind]} ratio="fill" playback="still" decorative />
-              </div>
-              <div className="p-5">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="rounded-full bg-accent-soft px-3 py-1 text-xs font-bold text-accent">
-                    {kindLabel(item.kind)}
-                  </span>
-                  <span className="text-xs text-fg-3">{item.region}</span>
-                </div>
-                <h2 className="mt-3 break-keep text-xl font-bold">{item.name}</h2>
-                <details className="mt-3">
-                  <summary className="flex min-h-11 cursor-pointer items-center text-sm font-bold text-fg-2">{bt("소개", "About")}</summary>
-                  <p className="text-sm leading-6 text-fg-2">{item.summary}</p>
-                  {item.currentProgram ? (
-                    <p className="mt-3 rounded-lg bg-raised p-3 text-xs leading-5 text-fg-2">
-                      {bt("현재 확인", "Currently")}: {item.currentProgram}
-                    </p>
-                  ) : null}
-                  <div className="mt-3 flex flex-wrap gap-2">
-                    {item.focus.map((tag) => (
-                      <span key={tag} className="rounded-full border border-line px-2.5 py-1 text-xs text-fg-2">
-                        #{tag}
-                      </span>
-                    ))}
-                  </div>
-                  <a
-                    href={item.sourceUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="mt-2 inline-flex min-h-11 items-center gap-1 font-bold text-accent"
-                  >
-                    {item.sourceLabel}<ArrowUpRight size={15} aria-hidden="true" />
-                  </a>
-                </details>
-                <div className="mt-3 flex flex-wrap items-center gap-4 text-sm">
-                  <span className="text-xs text-fg-3">{bt("공식 정보 확인", "Official info verified")} {item.verifiedAt}</span>
-                </div>
-              </div>
-            </article>
-          );
-        })}
-      </section>
-
-      {!items.length ? (
-        <div className="flex flex-col items-center gap-4 rounded-2xl border border-dashed border-line bg-panel px-6 py-12 text-center">
-          <ScenePanel scene="lost" playback="still" decorative className="w-full max-w-xs" />
-          <div>
-            <h2 className="text-lg font-bold">{bt("조건에 맞는 교육기관이 없어요", "No institutions match")}</h2>
-            <p className="mx-auto mt-2 max-w-md text-sm leading-6 text-fg-2">
-              {bt("다른 키워드나 유형을 선택해 보세요.", "Try a different keyword or type.")}
-            </p>
-          </div>
-          <button
-            type="button"
-            onClick={() => syncEducationParams("all", "")}
-            className="inline-flex min-h-11 items-center rounded-xl bg-accent px-5 text-sm font-bold text-on-accent"
-          >
-            {bt("검색 초기화", "Clear search")}
-          </button>
-        </div>
-      ) : null}
-
     </CreatorEcosystemLayout>
+    </div>
   );
 }

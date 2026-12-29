@@ -1,13 +1,18 @@
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { Box3, BoxGeometry, Group, Mesh, MeshBasicMaterial, Raycaster, SkinnedMesh, Vector3, type Object3D } from "three";
-import { expect, it } from "vitest";
+import { expect, it, vi } from "vitest";
 
 import {
   computeAutoFitScale, createBgCustomModelInstance, measureBg3dObjectSize, type BgCustomModelInstance,
 } from "../workspace/background-3d-model";
 import { collectStudioBg3dThreeJoints, createStudioBg3dThreePoseController } from "./studio-background-3d-rig";
 import { createHost } from "./studio-bg3d-assistant-test-host";
+import { planStageCastSeparation } from "./studio-stage-cast-separation";
+import { resolveStageCast } from "./studio-stage-dialogue-pair";
+import { stageDialogueSeating } from "./studio-stage-dialogue-seating";
+import { findStageCatalogProp } from "./studio-stage-prop-search";
+import type { StudioUnifiedStageHostLike } from "./studio-unified-stage-inspector-types";
 import { STUDIO_BG3D_ENVIRONMENT_ASSETS } from "./studio-bg3d-environment-catalog";
 import { registerStudioBg3dCaptureExcludedObject } from "./studio-bg3d-capture-exclusion";
 import { placeStudioBg3dImportedModel } from "./studio-bg3d-import-placement";
@@ -163,6 +168,142 @@ it.each(ids)("%s 복원 후 인물만 선택해도 의자와 함께 이동하고
   expect(stageSeatedCompanion(host, actor.body, next.customModels)).toMatchObject({ id: restored.id, fixture: { kind: id } });
   group.position.x += 0.1;
   expect(stageSeatedCompanion(host, actor.body, next.customModels)).toBe("blocked");
+});
+
+it("대화 배역의 간격을 벌릴 때 등받이 의자와 몸을 일반 가구 안으로 옮기지 않는다", async () => {
+  const actor = await seated("dojin", "mobile");
+  const { host, person, restored, chair } = await placed(actor, original);
+  const guest = { ...person, id: "guest", position: [actor.seat.center[0] + 0.3, person.position[1], actor.seat.center[2]] as [number, number, number] };
+  const guestBody = new Group();
+  guestBody.position.fromArray(guest.position);
+  guestBody.rotation.set(...guest.rotation);
+  guestBody.scale.fromArray(guest.scale);
+  host.primitiveObjectsRef.current.set(guest.id, guestBody);
+  const models = [...host.customModels, guest];
+  const commit = vi.fn(() => true);
+  const stage = { ...host, open: true, customModels: models, commitStageFormation: commit } satisfies StudioUnifiedStageHostLike;
+  const [lead, other] = resolveStageCast(stage).pair;
+  if (!lead || !other) throw new Error("대화 배역 누락");
+  const selection = [lead.key, other.key] as const;
+  const open = planStageCastSeparation(stage, selection, models);
+  const target = open.patches?.find(patch => patch.nodeId === restored.id);
+  if (!target) throw new Error("등받이 의자의 평행이동 누락");
+  const dx = target.position[0] - restored.position[0], dz = target.position[2] - restored.position[2];
+  const length = Math.hypot(dx, dz);
+  expect(length).toBeGreaterThan(0.1);
+  const entry = findStageCatalogProp("original-3d-neom-bench-prop");
+  if (!entry) throw new Error("일반 가구 정보 누락");
+  const margin = chair.radius + 0.04;
+  const obstacle = {
+    ...createBgCustomModelInstance("obstacle-source", 3), id: "obstacle",
+    rotation: [0, 0, 0] as [number, number, number], scale: [1, 1, 1] as [number, number, number],
+    position: [chair.base[0] + dx + dx / length * margin, chair.base[1] + 0.4,
+      chair.base[2] + dz + dz / length * margin] as [number, number, number],
+  };
+  const obstacleBody = new Group().add(new Mesh(new BoxGeometry(0.14, 0.8, 0.14)));
+  obstacleBody.position.fromArray(obstacle.position);
+  obstacleBody.rotation.set(...obstacle.rotation);
+  obstacleBody.scale.fromArray(obstacle.scale);
+  host.primitiveObjectsRef.current.set(obstacle.id, obstacleBody);
+  host.attachmentByStorageModelIdRef.current.set(obstacle.modelId, { hash: "sha256:" + entry.sha256 });
+  host.genericModelClassifications.set(obstacle.modelId, "prop");
+  const blockedModels = [...models, obstacle];
+  const before = JSON.stringify(blockedModels);
+  expect(planStageCastSeparation({ ...stage, customModels: blockedModels }, selection, blockedModels)).toEqual({ reason: "unavailable" });
+  expect(JSON.stringify(blockedModels)).toBe(before);
+  expect(commit).not.toHaveBeenCalled();
+  expect(host.selectedIds).toEqual(new Set([person.id]));
+  const far = { ...obstacle, position: [obstacle.position[0] + 5, obstacle.position[1], obstacle.position[2]] as [number, number, number] };
+  obstacleBody.position.fromArray(far.position);
+  const clearModels = [...models, far];
+  expect(planStageCastSeparation({ ...stage, customModels: clearModels }, selection, clearModels)).toEqual(open);
+  obstacleBody.position.fromArray(obstacle.position);
+  obstacleBody.visible = false;
+  expect(planStageCastSeparation({ ...stage, customModels: blockedModels }, selection, blockedModels)).toEqual(open);
+});
+
+it("등받이 의자에 앉은 두 배역이 함께 평행이동할 때 상대가 비운 의자 자리는 통과하고 최종 겹침·고정 의자는 차단한다", async () => {
+  const actorA = await seated("dojin", "mobile");
+  const actorB = await seated("dojin", "mobile");
+  const placedA = await placed(actorA, original);
+  const placedB = await placed(actorB, original);
+  const gap = 0.6;
+  const personB = {
+    ...placedB.person, id: "person-b",
+    position: [placedB.person.position[0] + gap, placedB.person.position[1], placedB.person.position[2]] as [number, number, number],
+  };
+  const chairB = {
+    ...placedB.restored, id: "chair-b",
+    position: [placedB.restored.position[0] + gap, placedB.restored.position[1], placedB.restored.position[2]] as [number, number, number],
+  };
+  actorB.body.position.set(...personB.position);
+  actorB.body.updateMatrixWorld(true);
+  placedB.group.position.set(...chairB.position);
+  placedB.group.updateMatrixWorld(true);
+  const models = [...placedA.host.customModels, personB, chairB];
+  const primitiveObjectsRef = {
+    current: new Map([
+      ...placedA.host.primitiveObjectsRef.current,
+      [personB.id, actorB.body],
+      [chairB.id, placedB.group],
+    ]),
+  };
+  const genericModelClassifications = new Map([
+    ...placedA.host.genericModelClassifications,
+    [personB.modelId, "character"],
+    [chairB.modelId, "prop"],
+  ]);
+  const attachmentByStorageModelIdRef = {
+    current: new Map([
+      ...placedA.host.attachmentByStorageModelIdRef.current,
+      ...placedB.host.attachmentByStorageModelIdRef.current,
+    ]),
+  };
+  const stage = createHost({
+    customModels: models,
+    selectedIds: new Set([placedA.person.id, personB.id]),
+    genericModelClassifications,
+    primitiveObjectsRef,
+    attachmentByStorageModelIdRef,
+  });
+  const seating = stageDialogueSeating(stage, resolveStageCast(stage), models);
+  const seatB = measureStageBackrestSeat(placedB.group, original);
+  if (!seatB) throw new Error("두 번째 의자 좌판 누락");
+
+  // chairA가 chairB가 비운 자리(+0.6m)로 함께 이동하면 허용된다.
+  const slide = seating.place([
+    { sourceType: "customModel", nodeId: placedA.person.id, position: [actorA.seat.center[0] + gap, placedA.person.position[1], actorA.seat.center[2]], rotationY: actorA.seat.rotationY },
+    { sourceType: "customModel", nodeId: personB.id, position: [seatB.position[0] + gap, personB.position[1], seatB.position[2]], rotationY: seatB.rotationYRadians },
+  ], []);
+  expect(slide).not.toBeNull();
+  expect(slide?.map(patch => patch.nodeId)).toEqual([placedA.person.id, personB.id, placedA.restored.id, chairB.id]);
+
+  // chairB가 움직이지 않은 채 chairA가 최종적으로 겹치면 차단된다.
+  const collide = seating.place([
+    { sourceType: "customModel", nodeId: placedA.person.id, position: [actorA.seat.center[0] + gap, placedA.person.position[1], actorA.seat.center[2]], rotationY: actorA.seat.rotationY },
+    { sourceType: "customModel", nodeId: personB.id, position: [seatB.position[0], personB.position[1], seatB.position[2]], rotationY: seatB.rotationYRadians },
+  ], []);
+  expect(collide).toBeNull();
+
+  // 두 배역이 함께 움직이더라도 동행하지 않는 고정 등받이 의자가 목적지에 있으면 차단된다.
+  const chairC = {
+    ...placedB.restored, id: "chair-c",
+    position: [placedA.restored.position[0] + gap * 2, placedA.restored.position[1], placedA.restored.position[2]] as [number, number, number],
+  };
+  const groupC = placedB.group.clone();
+  groupC.position.set(...chairC.position);
+  groupC.updateMatrixWorld(true);
+  const modelsWithFixed = [...models, chairC];
+  const stageWithFixed = createHost({
+    ...stage,
+    customModels: modelsWithFixed,
+    primitiveObjectsRef: { current: new Map([...primitiveObjectsRef.current, [chairC.id, groupC]]) },
+  });
+  const blockedByFixed = stageDialogueSeating(stageWithFixed, resolveStageCast(stageWithFixed), modelsWithFixed).place([
+    { sourceType: "customModel", nodeId: placedA.person.id, position: [actorA.seat.center[0] + gap, placedA.person.position[1], actorA.seat.center[2]], rotationY: actorA.seat.rotationY },
+    { sourceType: "customModel", nodeId: personB.id, position: [seatB.position[0] + gap, personB.position[1], seatB.position[2]], rotationY: seatB.rotationYRadians },
+  ], []);
+  expect(blockedByFixed).toBeNull();
 });
 
 it("의자의 접점이 같아도 등받이 방향이 다르거나 옷이 등판에 걸리면 동행하지 않는다", async () => {

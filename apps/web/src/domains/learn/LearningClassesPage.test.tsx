@@ -1,9 +1,11 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { useAssetPointsStore, type AssetPointEvent } from "@/domains/account/public/asset-points";
+import { useI18n } from "@/shared/lib/i18n";
+import { setStudioUiExperienceLevel } from "@/shared/lib/studio-ui-experience-level";
 
 import { LearnPage } from "./LearnPage";
 import { CLASS_ENROLLMENT_STORAGE_KEY, classEnrollmentStorageKey } from "./learning-classes";
@@ -79,11 +81,16 @@ beforeEach(() => {
   mocks.session.data = null;
   mocks.session.status = "unauthenticated";
   useAssetPointsStore.getState().resetForTests();
+  setStudioUiExperienceLevel("simple");
+  useI18n.setState({ lang: "ko" });
 });
 
 afterEach(() => {
   cleanup();
   window.localStorage.clear();
+  setStudioUiExperienceLevel("simple");
+  useI18n.setState({ lang: "ko" });
+  vi.unstubAllGlobals();
 });
 
 describe("클래스 페이지", () => {
@@ -174,5 +181,116 @@ describe("클래스 페이지", () => {
     expect(storedEnrollments()["visual-finish-class"]?.pointPricePaid).toBe(0);
     expect(storedPointEvents()).toHaveLength(0);
     expect(screen.queryByRole("button", { name: "포인트 사용하고 등록" })).toBeNull();
+  });
+
+  it("간편↔전문가 밀도 전환 시 텔레메트리 공시가 리마운트 없이 동기화되고 포털 이탈·중첩 details가 없다", () => {
+    const { container } = renderClasses();
+    const root = screen.getByTestId("learning-classes-root");
+    const disclosure = screen.getByTestId("learning-classes-telemetry-disclosure") as HTMLDetailsElement;
+    const summary = disclosure.querySelector("summary");
+    const hud = screen.getByTestId("learning-classes-telemetry-hud");
+
+    expect(root.getAttribute("data-ui-experience")).toBe("simple");
+    expect(disclosure.open).toBe(false);
+    expect(disclosure.contains(hud)).toBe(true);
+    expect(summary?.className).toContain("min-h-11");
+    expect(disclosure.querySelector("summary svg")?.getAttribute("class")).toContain("group-open/classes-telemetry:rotate-180");
+    expect(disclosure.querySelector("summary svg")?.getAttribute("class")).toContain("motion-reduce:transition-none");
+    expect(root.querySelectorAll("details details")).toHaveLength(0);
+
+    // 클래스 카드 목록 뒤에 텔레메트리 공시와 시각 히어로 앵커가 위치한다.
+    const grid = container.querySelector(".learn-class-grid")!;
+    expect(grid.compareDocumentPosition(disclosure) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+
+    act(() => {
+      setStudioUiExperienceLevel("expert");
+    });
+    expect(root.getAttribute("data-ui-experience")).toBe("expert");
+    expect(screen.getByTestId("learning-classes-telemetry-disclosure")).toBe(disclosure);
+    expect(disclosure.open).toBe(true);
+
+    act(() => {
+      setStudioUiExperienceLevel("simple");
+    });
+    expect(root.getAttribute("data-ui-experience")).toBe("simple");
+    expect(disclosure.open).toBe(false);
+  });
+
+  it("오디오·영상 미디어 토글 활성 시 보조 소프트 스타일을 쓰고 주 CTA와 경쟁하지 않는다", () => {
+    const { container } = renderClasses();
+    const audioToggle = screen.getByTestId("learning-classes-guide-audio-toggle");
+    const videoToggle = screen.getByTestId("learning-classes-overview-video-toggle");
+
+    fireEvent.click(audioToggle);
+    fireEvent.click(videoToggle);
+
+    for (const toggle of [audioToggle, videoToggle]) {
+      expect(toggle.getAttribute("aria-pressed")).toBe("true");
+      expect(toggle.className).toContain("border-accent/60");
+      expect(toggle.className).toContain("bg-accent-soft");
+      expect(toggle.className).toContain("text-accent");
+      expect(toggle.className).not.toContain("text-on-accent");
+    }
+
+    const videoEl = container.querySelector("video");
+    expect(videoEl?.className).toContain("outline-1");
+    expect(videoEl?.className).toContain("-outline-offset-1");
+    expect(container.querySelectorAll('[data-tone="fill"]')).toHaveLength(1);
+  });
+
+  it("텔레메트리 공시를 접거나 간편 밀도로 전환하면 음성 브리핑을 즉시 중지하고 영문 모드에서 한글이 남지 않는다", () => {
+    const speak = vi.fn();
+    const cancel = vi.fn();
+    vi.stubGlobal("speechSynthesis", { speak, cancel });
+    vi.stubGlobal(
+      "SpeechSynthesisUtterance",
+      class {
+        text: string;
+        lang = "";
+        rate = 1;
+        onend: (() => void) | null = null;
+        onerror: (() => void) | null = null;
+        constructor(text: string) {
+          this.text = text;
+        }
+      },
+    );
+
+    renderClasses();
+    const disclosure = screen.getByTestId("learning-classes-telemetry-disclosure") as HTMLDetailsElement;
+    const btn = screen.getByTestId("learning-classes-audio-btn");
+
+    disclosure.open = true;
+    fireEvent(disclosure, new Event("toggle"));
+    fireEvent.click(btn);
+    expect(btn.getAttribute("aria-pressed")).toBe("true");
+    expect(speak).toHaveBeenCalledTimes(1);
+    cancel.mockClear();
+
+    disclosure.open = false;
+    fireEvent(disclosure, new Event("toggle"));
+    expect(cancel).toHaveBeenCalledTimes(1);
+    expect(btn.getAttribute("aria-pressed")).toBe("false");
+
+    act(() => {
+      setStudioUiExperienceLevel("expert");
+    });
+    expect(disclosure.open).toBe(true);
+    fireEvent.click(btn);
+    expect(btn.getAttribute("aria-pressed")).toBe("true");
+    cancel.mockClear();
+
+    act(() => {
+      setStudioUiExperienceLevel("simple");
+    });
+    expect(disclosure.open).toBe(false);
+    expect(cancel).toHaveBeenCalledTimes(1);
+    expect(btn.getAttribute("aria-pressed")).toBe("false");
+
+    act(() => {
+      useI18n.setState({ lang: "en" });
+    });
+    expect(disclosure.textContent).toContain("Class breakdown & audio summary");
+    expect(disclosure.textContent).not.toMatch(/[가-힣]/u);
   });
 });

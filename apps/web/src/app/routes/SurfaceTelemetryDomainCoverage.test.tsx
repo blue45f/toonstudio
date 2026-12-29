@@ -59,6 +59,24 @@ vi.mock("@/shared/components/contract-review/LazyContractReviewChecklist", () =>
 
 const spokenUtterances: Array<{ text: string; lang: string }> = [];
 
+function openClosedTelemetryDisclosures(hud: HTMLElement): void {
+  let details = hud.closest("details");
+  while (details) {
+    if (!details.open) {
+      details.open = true;
+      fireEvent(details, new Event("toggle"));
+    }
+    details = details.parentElement?.closest("details") ?? null;
+  }
+}
+
+function clickTelemetryAudio(hud: HTMLElement, button?: HTMLElement): void {
+  openClosedTelemetryDisclosures(hud);
+  const previousCount = spokenUtterances.length;
+  fireEvent.click(button ?? within(hud).getByRole("button"));
+  expect(spokenUtterances.length).toBeGreaterThan(previousCount);
+}
+
 beforeEach(() => {
   window.localStorage.clear();
   useNewsletterStore.getState().resetForTests();
@@ -110,7 +128,7 @@ describe("전 도메인 시청각 텔레메트리 HUD 커버리지 검증", () =
 
     const btn = screen.getByTestId("benchmark-hub-audio-btn");
     expect(btn.className).toContain("min-h-11");
-    fireEvent.click(btn);
+    clickTelemetryAudio(hud, btn);
     expect(spokenUtterances.at(-1)?.lang).toBe("en-US");
     expect(spokenUtterances.at(-1)?.text).not.toMatch(/[가-힣]/u);
     hubView.unmount();
@@ -122,7 +140,7 @@ describe("전 도메인 시청각 텔레메트리 HUD 커버리지 검증", () =
     );
     const detailHud = screen.getByTestId("benchmark-detail-telemetry-hud");
     expect(detailHud.textContent).not.toMatch(/[가-힣]/u);
-    fireEvent.click(screen.getByTestId("benchmark-detail-audio-btn"));
+    clickTelemetryAudio(detailHud, screen.getByTestId("benchmark-detail-audio-btn"));
     expect(spokenUtterances.at(-1)?.lang).toBe("en-US");
     expect(spokenUtterances.at(-1)?.text).not.toMatch(/[가-힣]/u);
     detailView.unmount();
@@ -139,7 +157,7 @@ describe("전 도메인 시청각 텔레메트리 HUD 커버리지 검증", () =
     expect(hud.querySelectorAll("svg[viewBox='0 0 360 10'] rect").length).toBeGreaterThanOrEqual(1);
     const btn = within(hud).getByRole("button");
     expect(btn.className).toContain("min-h-11");
-    fireEvent.click(btn);
+    clickTelemetryAudio(hud, btn);
     expect(spokenUtterances.at(-1)?.lang).toBe("ko-KR");
   });
 
@@ -154,7 +172,7 @@ describe("전 도메인 시청각 텔레메트리 HUD 커버리지 검증", () =
     expect(hud.textContent).toContain("기본 범위");
     fireEvent.change(screen.getByTestId("fandom-work-tag-input"), { target: { value: "서코_행사" } });
     expect(hud.textContent).toContain("#서코_행사");
-    fireEvent.click(screen.getByTestId("fandom-cosplay-audio-btn"));
+    clickTelemetryAudio(hud, screen.getByTestId("fandom-cosplay-audio-btn"));
     expect(spokenUtterances.at(-1)?.text).toContain("팬덤 동의·크레딧 기준 현황");
     fandomView.unmount();
 
@@ -169,7 +187,7 @@ describe("전 도메인 시청각 텔레메트리 HUD 커버리지 검증", () =
     fireEvent.click(screen.getByRole("menuitemcheckbox", { name: "대학 · 학과" }));
     expect(screen.getByRole("button", { name: /교육기관 유형/u }).textContent).toBe("대학 · 학과");
     expect(eduHud.textContent).toContain("1개 기관");
-    fireEvent.click(screen.getByTestId("education-hub-audio-btn"));
+    clickTelemetryAudio(eduHud, screen.getByTestId("education-hub-audio-btn"));
     expect(spokenUtterances.at(-1)?.lang).toBe("ko-KR");
   });
 
@@ -185,7 +203,7 @@ describe("전 도메인 시청각 텔레메트리 HUD 커버리지 검증", () =
     fireEvent.keyDown(screen.getByRole("button", { name: "더보기" }), { key: "Enter" });
     fireEvent.click(screen.getByRole("menuitem", { name: "모두 끄기" }));
     expect(hud.querySelectorAll("svg[viewBox='0 0 360 10'] rect").length).toBe(1);
-    fireEvent.click(within(hud).getByRole("button"));
+    clickTelemetryAudio(hud);
     expect(spokenUtterances.at(-1)?.lang).toBe("ko-KR");
     notifView.unmount();
 
@@ -196,7 +214,7 @@ describe("전 도메인 시청각 텔레메트리 HUD 커버리지 검증", () =
     );
     const aiHud = screen.getByTestId("ai-settings-telemetry-hud");
     expect(aiHud.textContent).toContain("어시스턴트");
-    fireEvent.click(screen.getByTestId("ai-settings-audio-btn"));
+    clickTelemetryAudio(aiHud, screen.getByTestId("ai-settings-audio-btn"));
     expect(spokenUtterances.at(-1)?.text).toContain("AI 설정 구역 현황");
     aiView.unmount();
 
@@ -208,7 +226,7 @@ describe("전 도메인 시청각 텔레메트리 HUD 커버리지 검증", () =
     );
     const spaceHud = screen.getByTestId("my-space-telemetry-hud");
     expect(spaceHud.textContent).not.toMatch(/[가-힣]/u);
-    fireEvent.click(screen.getByTestId("my-space-telemetry-audio-btn"));
+    clickTelemetryAudio(spaceHud, screen.getByTestId("my-space-telemetry-audio-btn"));
     expect(spokenUtterances.at(-1)?.lang).toBe("en-US");
     expect(spokenUtterances.at(-1)?.text).not.toMatch(/[가-힣]/u);
   });
@@ -223,7 +241,7 @@ describe("전 도메인 시청각 텔레메트리 HUD 커버리지 검증", () =
     expect(contractHud.textContent).toContain("RS 70:30");
     fireEvent.click(screen.getByTestId("contract-rea-rs-60-40"));
     expect(contractHud.textContent).toContain("RS 60:40");
-    fireEvent.click(screen.getByTestId("contract-checklist-audio-btn"));
+    clickTelemetryAudio(contractHud, screen.getByTestId("contract-checklist-audio-btn"));
     expect(spokenUtterances.at(-1)?.text).toContain("60%");
     contractView.unmount();
 
@@ -234,7 +252,7 @@ describe("전 도메인 시청각 텔레메트리 HUD 커버리지 검증", () =
     );
     const dirHud = screen.getByTestId("direction-learning-telemetry-hud");
     expect(dirHud.querySelectorAll("svg[viewBox='0 0 360 10'] rect").length).toBeGreaterThanOrEqual(1);
-    fireEvent.click(screen.getByTestId("direction-learning-audio-btn"));
+    clickTelemetryAudio(dirHud, screen.getByTestId("direction-learning-audio-btn"));
     expect(spokenUtterances.at(-1)?.lang).toBe("ko-KR");
   });
 
@@ -247,7 +265,7 @@ describe("전 도메인 시청각 텔레메트리 HUD 커버리지 검증", () =
     );
     const readerHud = screen.getByTestId("my-newsletters-telemetry-hud");
     expect(readerHud.querySelectorAll("svg[viewBox='0 0 360 10'] rect").length).toBeGreaterThanOrEqual(1);
-    fireEvent.click(within(readerHud).getByRole("button"));
+    clickTelemetryAudio(readerHud);
     expect(spokenUtterances.at(-1)?.lang).toBe("ko-KR");
     readerView.unmount();
 
@@ -259,7 +277,7 @@ describe("전 도메인 시청각 텔레메트리 HUD 커버리지 검증", () =
     );
     const composeHud = screen.getByTestId("newsletter-compose-telemetry-hud");
     expect(composeHud.textContent).toContain("준비 1/3");
-    fireEvent.click(screen.getByTestId("newsletter-compose-audio-btn"));
+    clickTelemetryAudio(composeHud, screen.getByTestId("newsletter-compose-audio-btn"));
     expect(spokenUtterances.at(-1)?.text).toContain("발송 준비·수신 현황");
   });
 
@@ -271,7 +289,7 @@ describe("전 도메인 시청각 텔레메트리 HUD 커버리지 검증", () =
     );
     const centerHud = screen.getByTestId("notification-center-telemetry-hud");
     expect(centerHud.querySelectorAll("svg[viewBox='0 0 360 10'] rect").length).toBeGreaterThanOrEqual(1);
-    fireEvent.click(within(centerHud).getByRole("button"));
+    clickTelemetryAudio(centerHud);
     expect(spokenUtterances.at(-1)?.lang).toBe("ko-KR");
     centerView.unmount();
 
@@ -282,7 +300,7 @@ describe("전 도메인 시청각 텔레메트리 HUD 커버리지 검증", () =
     );
     const growthHud = screen.getByTestId("creator-growth-telemetry-hud");
     expect(growthHud.querySelectorAll("svg[viewBox='0 0 360 10'] rect").length).toBeGreaterThanOrEqual(1);
-    fireEvent.click(within(growthHud).getByRole("button"));
+    clickTelemetryAudio(growthHud);
     expect(spokenUtterances.at(-1)?.text).toContain("성장 실험 상태 분포");
   });
 
@@ -295,7 +313,7 @@ describe("전 도메인 시청각 텔레메트리 HUD 커버리지 검증", () =
     );
     const compareHud = screen.getByTestId("competitor-comparison-telemetry-hud");
     expect(compareHud.textContent).not.toMatch(/[가-힣]/u);
-    fireEvent.click(within(compareHud).getByRole("button"));
+    clickTelemetryAudio(compareHud);
     expect(spokenUtterances.at(-1)?.lang).toBe("en-US");
     expect(spokenUtterances.at(-1)?.text).not.toMatch(/[가-힣]/u);
     compareView.unmount();
@@ -316,7 +334,7 @@ describe("전 도메인 시청각 텔레메트리 HUD 커버리지 검증", () =
     );
     const irHud = screen.getByTestId("ir-pitch-telemetry-hud");
     expect(irHud.textContent).not.toMatch(/[가-힣]/u);
-    fireEvent.click(within(irHud).getByRole("button"));
+    clickTelemetryAudio(irHud);
     expect(spokenUtterances.at(-1)?.lang).toBe("en-US");
   });
 
@@ -329,7 +347,7 @@ describe("전 도메인 시청각 텔레메트리 HUD 커버리지 검증", () =
     );
     const cartHud = screen.getByTestId("market-cart-telemetry-hud");
     expect(cartHud.textContent).not.toMatch(/[가-힣]/u);
-    fireEvent.click(within(cartHud).getByRole("button"));
+    clickTelemetryAudio(cartHud);
     expect(spokenUtterances.at(-1)?.lang).toBe("en-US");
     expect(spokenUtterances.at(-1)?.text).not.toMatch(/[가-힣]/u);
     cartView.unmount();
@@ -342,7 +360,7 @@ describe("전 도메인 시청각 텔레메트리 HUD 커버리지 검증", () =
     );
     const sellerHud = screen.getByTestId("market-seller-telemetry-hud");
     expect(sellerHud.querySelectorAll("svg[viewBox='0 0 360 10'] rect").length).toBeGreaterThanOrEqual(1);
-    fireEvent.click(within(sellerHud).getByRole("button"));
+    clickTelemetryAudio(sellerHud);
     expect(spokenUtterances.at(-1)?.lang).toBe("ko-KR");
   });
 
@@ -355,7 +373,7 @@ describe("전 도메인 시청각 텔레메트리 HUD 커버리지 검증", () =
     );
     const ssoHud = screen.getByTestId("sso-login-telemetry-hud");
     expect(ssoHud.textContent).not.toMatch(/[가-힣]/u);
-    fireEvent.click(screen.getByTestId("sso-login-telemetry-audio-btn"));
+    clickTelemetryAudio(ssoHud, screen.getByTestId("sso-login-telemetry-audio-btn"));
     expect(spokenUtterances.at(-1)?.lang).toBe("en-US");
     expect(spokenUtterances.at(-1)?.text).not.toMatch(/[가-힣]/u);
     ssoView.unmount();
@@ -371,7 +389,7 @@ describe("전 도메인 시청각 텔레메트리 HUD 커버리지 검증", () =
     );
     const noticeHud = screen.getByTestId("author-notices-telemetry-hud");
     expect(noticeHud.textContent).not.toMatch(/[가-힣]/u);
-    fireEvent.click(screen.getByTestId("author-notices-telemetry-audio-btn"));
+    clickTelemetryAudio(noticeHud, screen.getByTestId("author-notices-telemetry-audio-btn"));
     expect(spokenUtterances.at(-1)?.lang).toBe("en-US");
     expect(spokenUtterances.at(-1)?.text).not.toMatch(/[가-힣]/u);
     noticeView.unmount();
@@ -383,7 +401,7 @@ describe("전 도메인 시청각 텔레메트리 HUD 커버리지 검증", () =
     );
     const mentorHud = screen.getByTestId("creator-mentor-telemetry-hud");
     expect(mentorHud.textContent).not.toMatch(/[가-힣]/u);
-    fireEvent.click(screen.getByTestId("creator-mentor-telemetry-audio-btn"));
+    clickTelemetryAudio(mentorHud, screen.getByTestId("creator-mentor-telemetry-audio-btn"));
     expect(spokenUtterances.at(-1)?.lang).toBe("en-US");
     expect(spokenUtterances.at(-1)?.text).not.toMatch(/[가-힣]/u);
   });
@@ -399,7 +417,7 @@ describe("전 도메인 시청각 텔레메트리 HUD 커버리지 검증", () =
     expect(recHud.textContent).not.toMatch(/[가-힣]/u);
     fireEvent.click(recHud.querySelector("[data-segment-id='pool']")!);
     expect(screen.getByTestId("recommend-telemetry-hud-spotlight").getAttribute("data-pinned")).toBe("true");
-    fireEvent.click(screen.getByTestId("recommend-telemetry-audio-btn"));
+    clickTelemetryAudio(recHud, screen.getByTestId("recommend-telemetry-audio-btn"));
     expect(spokenUtterances.at(-1)?.text).toContain("Focus Quick genre pool");
     expect(spokenUtterances.at(-1)?.text).not.toMatch(/[가-힣]/u);
     recView.unmount();
@@ -444,7 +462,7 @@ describe("전 도메인 시청각 텔레메트리 HUD 커버리지 검증", () =
     );
     const sculptHud = screen.getByTestId("character-sculpt-telemetry-hud");
     expect(sculptHud.textContent).not.toMatch(/[가-힣]/u);
-    fireEvent.click(screen.getByTestId("character-sculpt-telemetry-audio-btn"));
+    clickTelemetryAudio(sculptHud, screen.getByTestId("character-sculpt-telemetry-audio-btn"));
     expect(spokenUtterances.at(-1)?.lang).toBe("en-US");
     expect(spokenUtterances.at(-1)?.text).not.toMatch(/[가-힣]/u);
   });

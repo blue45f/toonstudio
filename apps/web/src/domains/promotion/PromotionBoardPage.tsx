@@ -1,5 +1,5 @@
 import { Bookmark, Clapperboard, Download, Film, Images, Link2, PenLine, Play, RefreshCw, Search, ShieldCheck, SlidersHorizontal, UsersRound, X } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, useLocation, useSearchParams } from "react-router-dom";
 
 import { PROMOTION_GENRES, PROMOTION_KINDS, PROMOTION_STAGES } from "@toonstudio/contracts/promotion";
@@ -32,6 +32,7 @@ import { SiteContextualSubNav } from "@/shared/components/site-contextual-subnav
 import { normalizeLocaleCode, useI18n } from "@/shared/lib/i18n";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { useApp } from "@/shared/lib/store";
+import { useStudioUiExperienceLevel } from "@/shared/lib/studio-ui-experience-level";
 import { cn } from "@/shared/lib/utils";
 import { useDocumentTitle } from "@/shared/seo/use-document-title";
 
@@ -54,6 +55,15 @@ export function PromotionBoardPage() {
   const [params, setParams] = useSearchParams(), [search, setSearch] = useState(params.get("q") ?? "");
   const promoChannel = parsePromotionChannelParam(params.get("channel"));
   const hookWindow = parsePromotionHookWindowParam(params.get("hook"));
+  const { level: experienceLevel, isExpert } = useStudioUiExperienceLevel();
+  const hasFunnelParams = params.has("channel") || params.has("hook");
+  const [plannerOpen, setPlannerOpen] = useState(() => hasFunnelParams || isExpert);
+  const prevExpertRef = useRef(isExpert);
+  useEffect(() => {
+    if (prevExpertRef.current === isExpert) return;
+    prevExpertRef.current = isExpert;
+    setPlannerOpen(isExpert);
+  }, [isExpert]);
   const paramQuery = params.get("q") ?? "";
   useEffect(() => {
     setSearch(paramQuery);
@@ -215,7 +225,7 @@ export function PromotionBoardPage() {
     hookWindowOptions.find((item) => item.id === hookWindow) ?? hookWindowOptions[0]!;
 
   return (
-    <div className="pc-shell" data-own-control-size="">
+    <div data-testid="promotion-board-root" data-ui-experience={experienceLevel} className="pc-shell" data-own-control-size="">
       <CampusObjectSource objects={publicPosts.map((post) => ({
         id: post.id,
         title: post.title,
@@ -273,23 +283,6 @@ export function PromotionBoardPage() {
           </span>
         </Link>
       ) : null}
-      <AtelierPageVisualHero
-          testId="promotion-board-visual-hero"
-          imageSrc={PROMOTION_HERO.src}
-          imageAlt={bt(PROMOTION_HERO.altKo, PROMOTION_HERO.altEn)}
-          eyebrow={bt(PROMOTION_HERO.eyebrowKo, PROMOTION_HERO.eyebrowEn)}
-          title={bt(PROMOTION_HERO.titleKo, PROMOTION_HERO.titleEn)}
-          subtitle={bt(PROMOTION_HERO.subtitleKo, PROMOTION_HERO.subtitleEn)}
-          chips={PROMOTION_HERO.chips.map((chip) => ({
-            label: bt(chip.labelKo, chip.labelEn),
-            value: bt(chip.valueKo, chip.valueEn),
-          }))}
-          disclosureLabel={bt("홍보 게시 원칙 · 공정 노출 기준", "Showcase rules & fair listing")}
-          disclosureCount={2}
-        >
-          <p className="m-0">{bt("유료 상단 노출 없이 최신 등록순으로 공개되며, 읽기는 누구나 가능해요.", "Posts appear newest-first with no paid boosts, and anyone can browse freely.")}</p>
-          <p className="m-0">{bt("등록·댓글·저장은 로그인 후 이용할 수 있고, 도용·스팸·괴롭힘 게시물은 신고할 수 있어요.", "Sign in to post, comment, or save; report plagiarism, spam, or harassment anytime.")}</p>
-        </AtelierPageVisualHero>
       <section aria-labelledby="pc-discover-title">
         <h2 id="pc-discover-title" className="sr-only">{bt("작품 찾기", "Find works")}</h2>
         {feed.page?.items.length || filters.size > 0 ? <>
@@ -325,7 +318,7 @@ export function PromotionBoardPage() {
                 type="button"
                 data-testid={`promotion-remove-chip-${chip.key}`}
                 onClick={() => removeSingleFilter(chip.key)}
-                className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-accent/45 bg-accent-soft px-3 text-xs font-semibold text-accent transition-colors hover:border-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-accent/45 bg-accent-soft px-3 text-xs font-semibold text-accent transition-colors motion-reduce:transition-none hover:border-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
               >
                 <span>{chip.label}</span>
                 <X size={13} aria-hidden="true" />
@@ -363,8 +356,15 @@ export function PromotionBoardPage() {
           </div>
         )}
       </section>
-      <SiteDisclosure title={bt("예고편 구성 도우미", "Teaser planner")} icon={Clapperboard} badge={4} className="mt-8"
-        defaultOpen={params.has("channel") || params.has("hook")}>
+      <SiteDisclosure
+        id="promotion-teaser-planner-disclosure"
+        title={bt("예고편 구성 도우미", "Teaser planner")}
+        icon={Clapperboard}
+        badge={4}
+        className="mt-8"
+        open={plannerOpen}
+        onToggle={setPlannerOpen}
+      >
       <section
         data-testid="promotion-rea-launch-funnel-bar"
         data-own-control-size=""
@@ -393,7 +393,7 @@ export function PromotionBoardPage() {
           </span>
         </div>
 
-        <div className="mt-3 rounded-xl border border-line bg-card/80 px-3 py-2.5">
+        <div className="mt-3 rounded-xl bg-card/80 px-3 py-2.5">
           <svg
             viewBox="0 0 640 84"
             className="h-auto w-full text-fg-2"
@@ -494,9 +494,9 @@ export function PromotionBoardPage() {
                   aria-pressed={promoChannel === item.id}
                   onClick={() => setPromoChannel(item.id)}
                   className={cn(
-                    "inline-flex min-h-11 min-w-11 items-center justify-center rounded-full border px-3.5 py-2 text-xs font-semibold transition-colors motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
+                    "inline-flex min-h-11 min-w-11 items-center justify-center rounded-full border px-3.5 py-2 text-xs font-semibold transition-colors motion-reduce:transition-none [word-break:keep-all] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
                     promoChannel === item.id
-                      ? "border-accent bg-accent text-on-accent"
+                      ? "border-accent/60 bg-accent-soft text-accent"
                       : "border-line bg-card text-fg-2 hover:border-line-strong hover:text-fg",
                   )}
                 >
@@ -519,9 +519,9 @@ export function PromotionBoardPage() {
                   aria-pressed={hookWindow === item.id}
                   onClick={() => setHookWindow(item.id)}
                   className={cn(
-                    "inline-flex min-h-11 min-w-11 items-center justify-center rounded-full border px-3.5 py-2 text-xs font-semibold transition-colors motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
+                    "inline-flex min-h-11 min-w-11 items-center justify-center rounded-full border px-3.5 py-2 text-xs font-semibold transition-colors motion-reduce:transition-none [word-break:keep-all] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
                     hookWindow === item.id
-                      ? "border-accent bg-accent text-on-accent"
+                      ? "border-accent/60 bg-accent-soft text-accent"
                       : "border-line bg-card text-fg-2 hover:border-line-strong hover:text-fg",
                   )}
                 >
@@ -534,7 +534,7 @@ export function PromotionBoardPage() {
 
         <div
           data-testid="promotion-rea-launch-funnel-status"
-          className="mt-3 rounded-xl border border-line bg-card px-3.5 py-2.5 text-xs leading-relaxed text-fg-2 [word-break:keep-all]"
+          className="mt-3 rounded-xl bg-card px-3.5 py-2.5 text-xs leading-relaxed text-fg-2 [word-break:keep-all]"
         >
           <span className="font-bold text-fg">{activeChannel.label}</span>
           {" · "}
@@ -561,6 +561,25 @@ export function PromotionBoardPage() {
         />
       </section>
       </SiteDisclosure>
+      <div className="mt-6">
+        <AtelierPageVisualHero
+          testId="promotion-board-visual-hero"
+          imageSrc={PROMOTION_HERO.src}
+          imageAlt={bt(PROMOTION_HERO.altKo, PROMOTION_HERO.altEn)}
+          eyebrow={bt(PROMOTION_HERO.eyebrowKo, PROMOTION_HERO.eyebrowEn)}
+          title={bt(PROMOTION_HERO.titleKo, PROMOTION_HERO.titleEn)}
+          subtitle={bt(PROMOTION_HERO.subtitleKo, PROMOTION_HERO.subtitleEn)}
+          chips={PROMOTION_HERO.chips.map((chip) => ({
+            label: bt(chip.labelKo, chip.labelEn),
+            value: bt(chip.valueKo, chip.valueEn),
+          }))}
+          disclosureLabel={bt("홍보 게시 원칙 · 공정 노출 기준", "Showcase rules & fair listing")}
+          disclosureCount={2}
+        >
+          <p className="m-0 [word-break:keep-all]">{bt("유료 상단 노출 없이 최신 등록순으로 공개되며, 읽기는 누구나 가능해요.", "Posts appear newest-first with no paid boosts, and anyone can browse freely.")}</p>
+          <p className="m-0 [word-break:keep-all]">{bt("등록·댓글·저장은 로그인 후 이용할 수 있고, 도용·스팸·괴롭힘 게시물은 신고할 수 있어요.", "Sign in to post, comment, or save; report plagiarism, spam, or harassment anytime.")}</p>
+        </AtelierPageVisualHero>
+      </div>
     </div>
   );
 }

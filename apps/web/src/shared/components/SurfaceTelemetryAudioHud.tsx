@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { AudioSpectrumMeter } from "./AudioSpectrumMeter";
 import { PageExtra } from "./scene/PageExtras";
 import { cn } from "@/shared/lib/utils";
+import { cancelSpeechSynthesis, claimTelemetrySpeech, releaseTelemetrySpeech, type TelemetrySpeechSession } from "@/shared/lib/telemetry-speech-session";
 
 export type SurfaceTelemetryTone = "good" | "accent" | "cool" | "warn" | "muted";
 
@@ -87,32 +88,6 @@ function playTelemetryChord(dominantTone: SurfaceTelemetryTone, hasWarn: boolean
     }, 480);
   } catch {
     // Ignore unsupported Web Audio environments
-  }
-}
-
-interface TelemetrySpeechSession {
-  readonly stop: () => void;
-}
-
-// speechSynthesis.cancel()은 전역이므로 실제 음성을 소유한 HUD만 정리한다.
-let currentTelemetrySpeech: TelemetrySpeechSession | null = null;
-
-function claimTelemetrySpeech(stop: () => void): TelemetrySpeechSession {
-  currentTelemetrySpeech?.stop();
-  const session = { stop };
-  currentTelemetrySpeech = session;
-  return session;
-}
-
-function releaseTelemetrySpeech(session: TelemetrySpeechSession | null): boolean {
-  if (!session || currentTelemetrySpeech !== session) return false;
-  currentTelemetrySpeech = null;
-  return true;
-}
-
-function cancelSpeechSynthesis(): void {
-  if (typeof window !== "undefined" && "speechSynthesis" in window) {
-    window.speechSynthesis.cancel();
   }
 }
 

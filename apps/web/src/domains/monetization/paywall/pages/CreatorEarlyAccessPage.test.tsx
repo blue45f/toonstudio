@@ -1,7 +1,9 @@
 // @vitest-environment jsdom
 
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+import { setStudioUiExperienceLevel } from "@/shared/lib/studio-ui-experience-level";
 
 import { CreatorEarlyAccessPage } from "./CreatorEarlyAccessPage";
 
@@ -23,9 +25,11 @@ vi.mock("@/domains/auth/public/session/auth-modal-intent", () => ({
   requestAuthModalOpen: vi.fn(),
 }));
 
+const langMock = vi.hoisted(() => ({ current: "ko" }));
+
 vi.mock("@/shared/lib/i18n", () => ({
   useT: () => (key: string) => key,
-  getLang: () => "ko",
+  getLang: () => langMock.current,
   registerI18nLocaleEntries: vi.fn(),
   registerI18nEnglishSourceEntries: vi.fn(),
 }));
@@ -57,9 +61,18 @@ vi.mock("../models/paywall-store", () => ({
   deleteEarlyAccessPolicy: vi.fn(),
 }));
 
+beforeEach(() => {
+  window.localStorage.clear();
+  langMock.current = "ko";
+  setStudioUiExperienceLevel("simple");
+});
+
 afterEach(() => {
   cleanup();
   upsertMock.mockReset();
+  window.localStorage.clear();
+  langMock.current = "ko";
+  setStudioUiExperienceLevel("simple");
 });
 
 describe("CreatorEarlyAccessPage", () => {
@@ -134,5 +147,102 @@ describe("CreatorEarlyAccessPage", () => {
     expect(screen.getByText(/paywall\.creatorPage\.statusDaysRange/)).toBeTruthy();
     expect(screen.queryByText(/paywall\.creatorPage\.statusDaysSingle/)).toBeNull();
     expect(screen.getByTestId("early-access-cut-divider-preview").textContent).toContain("1~4컷");
+  });
+
+  it("간편↔전문가 표시 밀도 전환 시 리마운트 없이 타임라인 공시와 폼 입력을 동기화한다", () => {
+    sessionMock.current = {
+      data: { user: { id: "creator-1" } },
+      ready: true,
+      status: "authenticated",
+    };
+    policiesMock.current = [
+      { id: "p1", creatorId: "creator-1", titleId: "work-a", titleName: "작품 A", enabled: true, earlyAccessDays: 14, previewCutCount: 4, createdAt: "2026-01-01T00:00:00.000Z", updatedAt: "2026-01-01T00:00:00.000Z" },
+    ];
+
+    const { container } = render(<CreatorEarlyAccessPage />);
+    const root = container.querySelector("[data-ui-experience]");
+    const disclosure = screen.getByTestId("eap-timeline-disclosure") as HTMLDetailsElement;
+    const summary = disclosure.querySelector("summary");
+    const titleInput = screen.getByLabelText("paywall.creatorPage.titleNameLabel") as HTMLInputElement;
+
+    fireEvent.change(titleInput, { target: { value: "임시 입력 작품" } });
+
+    expect(root?.getAttribute("data-ui-experience")).toBe("simple");
+    expect(disclosure.open).toBe(false);
+    expect(summary?.className).toContain("min-h-11");
+    expect(disclosure.querySelector("summary svg")?.getAttribute("class")).toContain("group-open/eap-timeline:rotate-180");
+    expect(disclosure.querySelector("summary svg")?.getAttribute("class")).toContain("motion-reduce:transition-none");
+    expect(container.querySelectorAll("details details")).toHaveLength(0);
+
+    act(() => {
+      setStudioUiExperienceLevel("expert");
+    });
+
+    expect(root?.getAttribute("data-ui-experience")).toBe("expert");
+    expect(screen.getByTestId("eap-timeline-disclosure")).toBe(disclosure);
+    expect(disclosure.open).toBe(true);
+    expect((screen.getByLabelText("paywall.creatorPage.titleNameLabel") as HTMLInputElement).value).toBe("임시 입력 작품");
+
+    act(() => {
+      setStudioUiExperienceLevel("simple");
+    });
+
+    expect(root?.getAttribute("data-ui-experience")).toBe("simple");
+    expect(disclosure.open).toBe(false);
+  });
+
+  it("오디오 토글·기간 프리셋·상태 필터 활성 칩은 부드러운 강조 스타일을 쓰고 히어로는 정책 폼 아래에 배치된다", () => {
+    sessionMock.current = {
+      data: { user: { id: "creator-1" } },
+      ready: true,
+      status: "authenticated",
+    };
+    policiesMock.current = [
+      { id: "p1", creatorId: "creator-1", titleId: "work-a", titleName: "작품 A", enabled: true, earlyAccessDays: 14, previewCutCount: 4, createdAt: "2026-01-01T00:00:00.000Z", updatedAt: "2026-01-01T00:00:00.000Z" },
+    ];
+
+    const { container } = render(<CreatorEarlyAccessPage />);
+
+    const activePreset = screen.getByTestId("eap-preset-days-14");
+    expect(activePreset.getAttribute("aria-pressed")).toBe("true");
+    expect(activePreset.className).toContain("border-accent/60");
+    expect(activePreset.className).toContain("bg-accent-soft");
+    expect(activePreset.className).toContain("text-accent");
+    expect(activePreset.className).not.toContain("text-on-accent");
+
+    const activeFilter = screen.getByTestId("eap-filter-all");
+    expect(activeFilter.getAttribute("aria-pressed")).toBe("true");
+    expect(activeFilter.className).toContain("border-accent/60");
+    expect(activeFilter.className).toContain("bg-accent-soft");
+    expect(activeFilter.className).toContain("text-accent");
+    expect(activeFilter.className).not.toContain("text-on-accent");
+
+    const audioToggle = screen.getByTestId("eap-guide-audio-toggle");
+    fireEvent.click(audioToggle);
+    expect(audioToggle.getAttribute("aria-pressed")).toBe("true");
+    expect(audioToggle.className).toContain("border-accent/60");
+    expect(audioToggle.className).toContain("bg-accent-soft");
+    expect(audioToggle.className).toContain("text-accent");
+    expect(audioToggle.className).not.toContain("text-on-accent");
+
+    const formSection = screen.getByRole("region", { name: "paywall.creatorPage.formTitle" });
+    const heroAnchor = container.querySelectorAll("[data-page-extra-anchor]")[0];
+    expect(heroAnchor).toBeTruthy();
+    expect(Boolean(formSection.compareDocumentPosition(heroAnchor) & Node.DOCUMENT_POSITION_FOLLOWING)).toBe(true);
+  });
+
+  it("영문 로케일에서는 타임라인 공시 요약에 한글이 섞이지 않는다", () => {
+    langMock.current = "en";
+    sessionMock.current = {
+      data: { user: { id: "creator-1" } },
+      ready: true,
+      status: "authenticated",
+    };
+    policiesMock.current = [];
+
+    render(<CreatorEarlyAccessPage />);
+    const summaryText = screen.getByTestId("eap-timeline-disclosure").querySelector("summary")?.textContent ?? "";
+    expect(summaryText).toContain("Live release timeline");
+    expect(summaryText).not.toMatch(/[가-힣]/u);
   });
 });

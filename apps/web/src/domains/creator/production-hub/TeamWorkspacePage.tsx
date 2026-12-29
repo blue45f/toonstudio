@@ -57,6 +57,7 @@ import {
   type MemberRoleFilter,
 } from "./team-workspace-csv";
 import { getCurrentUiLocale, formatI18nTemplate, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { useStudioUiExperienceLevel } from "@/shared/lib/studio-ui-experience-level";
 import {
   createStudioSpatialInviteFragment,
   type StudioSpatialInviteContext,
@@ -213,10 +214,15 @@ function SignedOutTeamIntro() {
 /** TeamAccessGuide 내부에도 단일 <details>가 있으므로 바깥 토글은 버튼으로 구성해 중첩 <details> 0건을 유지한다. */
 function TeamRoleGuideDisclosure() {
   const bt = useBilingual("TeamWorkspacePage");
-  const [open, setOpen] = useState(false);
+  const { isExpert } = useStudioUiExperienceLevel();
+  const [open, setOpen] = useState(isExpert);
+  useEffect(() => {
+    setOpen(isExpert);
+  }, [isExpert]);
   return <section className="rounded-2xl" style={ATELIER_WARM_STYLES.cardPaper}>
       <button
         type="button"
+        data-testid="team-role-guide-toggle"
         aria-expanded={open}
         aria-controls="team-role-guide-panel"
         onClick={() => setOpen((current) => !current)}
@@ -276,6 +282,12 @@ function TeamWorkspaceConsole({ userId }: { userId: string | null }) {
   const [busy, setBusy] = useState(false);
   const [loading, setLoading] = useState(true);
   const [refresh, setRefresh] = useState(0);
+  const { level: experienceLevel, isExpert } = useStudioUiExperienceLevel();
+  const [renameOpen, setRenameOpen] = useState(isExpert);
+
+  useEffect(() => {
+    setRenameOpen(isExpert);
+  }, [isExpert]);
 
   const selectMemberRoleFilter = (nextRole: MemberRoleFilter) => {
     setCopiedTeamUrl("idle");
@@ -391,7 +403,7 @@ function TeamWorkspaceConsole({ userId }: { userId: string | null }) {
           { label: bt("작품 권한", "Project access"), value: bt("분리", "Separate") },
         ];
   const onboardingRouteState = onboarding ? { collaborationOnboarding: onboarding } : undefined;
-  return <div data-creator-workflow="team" data-route-ready="team-workspace" className="min-h-dvh bg-canvas px-4 py-4 text-fg sm:py-6">
+  return <div data-testid="team-workspace-root" data-creator-workflow="team" data-route-ready="team-workspace" data-ui-experience={experienceLevel} className="min-h-dvh bg-canvas px-4 py-4 text-fg sm:py-6">
     <div className="mx-auto max-w-6xl space-y-5">
     <SceneHead
       scene="crew"
@@ -411,18 +423,6 @@ function TeamWorkspaceConsole({ userId }: { userId: string | null }) {
       ]}
     />
     {copiedTeamUrl === "idle" ? null : <p role="status" className="text-sm text-fg-2">{copiedTeamUrl === "copied" ? bt("팀 관리 링크 복사됨", "Copied link") : bt("복사하지 못했어요. 주소창에서 직접 복사해 주세요", "Copy failed. Copy it from the address bar")}</p>}
-    <AtelierPageVisualHero
-      imageSrc="/brand/atelier-page-heroes/hero-team-workspace.webp"
-      imageAlt={bt("햇살이 드는 작업실의 원목 제도대 주위에 세 명의 창작자가 모여 콘티 시트를 함께 검토하는 수채화 일러스트", "Watercolor studio where three creators gather around a wooden drafting table reviewing storyboard sheets")}
-      eyebrow={bt("사람·권한", "People & access")}
-      title={bt("한곳에서 팀과 작품 권한 정리", "Organize teams and project access")}
-      subtitle={bt("팀 소속과 작품별 원고 권한을 분리해 안전하게 협업해요.", "Collaborate safely by keeping team membership separate from manuscript access.")}
-      chips={heroChips}
-      disclosureLabel={bt("팀 관리 운영 안내", "Workspace operation guide")}
-      disclosureCount={1}
-    >
-      <p>{operationPolicy?.notice ?? bt("팀에 누가 있는지, 누가 어떤 작품을 열 수 있는지 정해요.", "Decide who is on the team and which projects each person can open.")}</p>
-    </AtelierPageVisualHero>
     {error && <div role="alert" className="flex flex-wrap items-center gap-3 rounded-xl border border-bad p-4"><span>{error}</span><button type="button" className="inline-flex min-h-11 items-center px-2 underline" onClick={() => setRefresh((value) => value + 1)}>{bt("새로고침", "Refresh")}</button></div>}
     {notice && <p role="status">{notice}</p>}
     {operationPolicy && !operationPolicy.features["team-workspace"].enabled && <p role="status">{operationPolicy.features["team-workspace"].reason} {bt("기존 자료 조회와 접근 회수는 계속할 수 있어요.", "Existing data reads and access recovery remain available.")}</p>}
@@ -477,10 +477,15 @@ function TeamWorkspaceConsole({ userId }: { userId: string | null }) {
           <AtelierProcessRibbon />
           <AtelierTeamFlowStrip />
         </div>
-        {manager && <details className="group rounded-xl bg-panel/75">
+        {manager && <details
+          data-testid="team-rename-disclosure"
+          className="group/team-invite rounded-xl bg-panel/75"
+          open={renameOpen}
+          onToggle={(event) => setRenameOpen(event.currentTarget.open)}
+        >
           <summary className={`flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 rounded-xl px-3.5 text-sm font-semibold text-fg transition-colors hover:bg-raised motion-reduce:transition-none [word-break:keep-all] [&::-webkit-details-marker]:hidden ${focusOutlineClass}`}>
             <span>{bt("팀 이름 바꾸기", "Rename team")}</span>
-            <ChevronDown className="size-4 shrink-0 text-fg-2 transition-transform group-open:rotate-180 motion-reduce:transition-none" aria-hidden="true" />
+            <ChevronDown className="size-4 shrink-0 text-fg-2 transition-transform group-open/team-invite:rotate-180 motion-reduce:transition-none" aria-hidden="true" />
           </summary>
           <form className="flex flex-wrap gap-3 border-t border-line/40 p-3.5" onSubmit={(event) => { event.preventDefault(); void run(() => command({ type: "rename", name })); }}>
             <label className="flex flex-col gap-2 text-sm font-semibold [word-break:keep-all]">{bt("팀 이름", "Team name")}<input required maxLength={20} value={name} onChange={(event) => setName(event.target.value)} className={fieldClass} /></label>
@@ -525,10 +530,11 @@ function TeamWorkspaceConsole({ userId }: { userId: string | null }) {
           <button
             key={roleOption.id}
             type="button"
+            data-testid={`team-member-role-filter-${roleOption.id}`}
             aria-pressed={memberRoleFilter === roleOption.id}
             onClick={() => selectMemberRoleFilter(roleOption.id)}
             className={`min-h-11 rounded-full border px-3.5 text-xs font-semibold transition-colors motion-reduce:transition-none [word-break:keep-all] ${focusOutlineClass} ${
-              memberRoleFilter === roleOption.id ? "border-accent bg-accent text-on-accent" : "border-line bg-panel text-fg-2 hover:text-fg"
+              memberRoleFilter === roleOption.id ? "border-accent/60 bg-accent-soft text-accent" : "border-line bg-panel text-fg-2 hover:text-fg"
             }`}
           >
             {bt(roleOption.ko, roleOption.en)}
@@ -549,7 +555,7 @@ function TeamWorkspaceConsole({ userId }: { userId: string | null }) {
       </ProductionHubDisclosure></Card>}
     {detail.workspace.role !== "guest" && <MemberWorkAccessPanel members={detail.members} projects={detail.projects} workspaceRoleLabels={ROLE_LABELS} />}
     {manager && <Card id="team-invite" title={bt("구성원 초대", "Invite members")}><div className="mb-4 rounded-2xl p-3" style={ATELIER_WARM_STYLES.cardPaper}>
-      <div className="flex gap-2 overflow-x-auto pb-1">{PRODUCTION_ROLE_PRESETS.map((preset) => <button key={preset.id} type="button" aria-pressed={invitePreset.id === preset.id} className={`min-h-11 shrink-0 rounded-lg px-3 text-xs font-bold transition-colors motion-reduce:transition-none [word-break:keep-all] ${focusOutlineClass} ${invitePreset.id === preset.id ? "bg-accent text-on-accent" : "bg-card text-fg-2 hover:bg-raised"}`} onClick={() => { const next = new URLSearchParams(searchParams); next.set("rolePreset", preset.id); setSearchParams(next, { replace: true }); const tier = tierFromPreset(preset); setInviteTierId(tier.id); setInviteProjectRole(tier.projectRole); }}>{bt(preset.label, PRESET_LABELS_EN[preset.id])}</button>)}</div>
+      <div className="flex gap-2 overflow-x-auto pb-1">{PRODUCTION_ROLE_PRESETS.map((preset) => <button key={preset.id} type="button" data-testid={`team-invite-preset-${preset.id}`} aria-pressed={invitePreset.id === preset.id} className={`min-h-11 shrink-0 rounded-lg border px-3 text-xs font-bold transition-colors motion-reduce:transition-none [word-break:keep-all] ${focusOutlineClass} ${invitePreset.id === preset.id ? "border-accent/60 bg-accent-soft text-accent" : "border-line bg-card text-fg-2 hover:bg-raised"}`} onClick={() => { const next = new URLSearchParams(searchParams); next.set("rolePreset", preset.id); setSearchParams(next, { replace: true }); const tier = tierFromPreset(preset); setInviteTierId(tier.id); setInviteProjectRole(tier.projectRole); }}>{bt(preset.label, PRESET_LABELS_EN[preset.id])}</button>)}</div>
       <ProductionHubDisclosure className="mt-2 border-0" label={bt("프리셋 허용·차단 범위", "Preset permissions & scope")} count={4}>
         <p className="font-semibold text-fg">{bt("초대 프리셋: 초대할 사람의 권한 묶음을 고르세요. 초대하기 전에 실제 워크스페이스 역할과 할 수 있는 일을 확인할 수 있어요.", "Invite preset · pick a permission bundle for the invitee. Check the actual workspace role and allowed actions before inviting.")}</p>
         <p>{bt("허용:", "Allowed:")} {invitePreset.allowedActions.join(" · ")}</p>
@@ -614,5 +620,18 @@ function TeamWorkspaceConsole({ userId }: { userId: string | null }) {
     {usage && <UsageCard usage={usage} />}
     {detail.workspace.role !== "owner" && <button type="button" disabled={busy} className={buttonClass({ variant: "outline", className: "min-h-11" })} onClick={() => { if (window.confirm(bt("이 워크스페이스에서 나갈까요? 따로 받은 작품 접근 권한은 그대로예요.", "Leave this workspace? Your separate project access stays."))) void run(() => command({ type: "remove-member", userId })); }}>{bt("워크스페이스 나가기", "Leave workspace")}</button>}
     </>}</>}
+    <AtelierPageVisualHero
+      testId="team-workspace-visual-hero"
+      imageSrc="/brand/atelier-page-heroes/hero-team-workspace.webp"
+      imageAlt={bt("햇살이 드는 작업실의 원목 제도대 주위에 세 명의 창작자가 모여 콘티 시트를 함께 검토하는 수채화 일러스트", "Watercolor studio where three creators gather around a wooden drafting table reviewing storyboard sheets")}
+      eyebrow={bt("사람·권한", "People & access")}
+      title={bt("한곳에서 팀과 작품 권한 정리", "Organize teams and project access")}
+      subtitle={bt("팀 소속과 작품별 원고 권한을 분리해 안전하게 협업해요.", "Collaborate safely by keeping team membership separate from manuscript access.")}
+      chips={heroChips}
+      disclosureLabel={bt("팀 관리 운영 안내", "Workspace operation guide")}
+      disclosureCount={1}
+    >
+      <p>{operationPolicy?.notice ?? bt("팀에 누가 있는지, 누가 어떤 작품을 열 수 있는지 정해요.", "Decide who is on the team and which projects each person can open.")}</p>
+    </AtelierPageVisualHero>
     </div></div>;
 }

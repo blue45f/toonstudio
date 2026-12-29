@@ -1,9 +1,10 @@
 import { Volume2, Workflow } from "lucide-react";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { AudioSpectrumMeter } from "@/shared/components/AudioSpectrumMeter";
 import { useI18n } from "@/shared/lib/i18n";
 import { cn } from "@/shared/lib/utils";
+import { cancelSpeechSynthesis, claimTelemetrySpeech, releaseTelemetrySpeech, type TelemetrySpeechSession } from "@/shared/lib/telemetry-speech-session";
 
 import type {
   IntegrationRecipeDraft,
@@ -14,6 +15,7 @@ export interface AutomationRecipeVisualHudProps {
   readonly recipes: readonly IntegrationRecipeDraft[];
   readonly validations: Readonly<Record<string, IntegrationRecipeValidation>>;
   readonly className?: string;
+  readonly active?: boolean;
 }
 
 function playAutomationDiagnosticTone(hasErrors: boolean): void {
@@ -51,21 +53,31 @@ export function AutomationRecipeVisualHud({
   recipes,
   validations,
   className,
+  active = true,
 }: AutomationRecipeVisualHudProps) {
   const lang = useI18n((state) => state.lang);
   const ko = lang.toLowerCase().startsWith("ko");
   const [speaking, setSpeaking] = useState(false);
   const [pulseKey, setPulseKey] = useState(0);
   const timerRef = useRef<number | null>(null);
+  const speechRef = useRef<TelemetrySpeechSession | null>(null);
+
+  const stopBrief = useCallback((updateDisplay = true) => {
+    if (timerRef.current !== null) {
+      window.clearTimeout(timerRef.current);
+      timerRef.current = null;
+    }
+    const session = speechRef.current;
+    speechRef.current = null;
+    if (releaseTelemetrySpeech(session)) cancelSpeechSynthesis();
+    if (updateDisplay) setSpeaking(false);
+  }, []);
+
+  useEffect(() => () => stopBrief(false), [stopBrief]);
 
   useEffect(() => {
-    return () => {
-      if (timerRef.current !== null) window.clearTimeout(timerRef.current);
-      if (typeof window !== "undefined" && "speechSynthesis" in window) {
-        window.speechSynthesis.cancel();
-      }
-    };
-  }, []);
+    if (!active) stopBrief();
+  }, [active, stopBrief]);
 
   const counts = useMemo(() => {
     let executable = 0;
@@ -120,15 +132,9 @@ export function AutomationRecipeVisualHud({
   ] as const;
 
   const handleAudioBrief = () => {
-    if (timerRef.current !== null) {
-      window.clearTimeout(timerRef.current);
-      timerRef.current = null;
-    }
+    if (!active) return;
     if (speaking) {
-      if (typeof window !== "undefined" && "speechSynthesis" in window) {
-        window.speechSynthesis.cancel();
-      }
-      setSpeaking(false);
+      stopBrief();
       return;
     }
 
@@ -146,20 +152,33 @@ export function AutomationRecipeVisualHud({
       typeof SpeechSynthesisUtterance !== "undefined"
     ) {
       try {
-        window.speechSynthesis.cancel();
         const utter = new SpeechSynthesisUtterance(script);
         utter.lang = ko ? "ko-KR" : "en-US";
         utter.rate = 1.04;
-        utter.onend = () => setSpeaking(false);
-        utter.onerror = () => setSpeaking(false);
+        const session = claimTelemetrySpeech(() => stopBrief());
+        speechRef.current = session;
+        const finish = () => {
+          // 이전 음성의 늦은 종료·오류 콜백은 새 브리핑 상태를 바꾸지 않는다.
+          if (speechRef.current !== session) return;
+          speechRef.current = null;
+          releaseTelemetrySpeech(session);
+          setSpeaking(false);
+        };
+        utter.onend = finish;
+        utter.onerror = finish;
         window.speechSynthesis.speak(utter);
-        timerRef.current = window.setTimeout(() => setSpeaking(false), 4500);
+        // 실제 음성은 길이에 상관없이 종료 사건 또는 직접 중지할 때까지 유지한다.
         return;
       } catch {
-        // Fallback timer below
+        releaseTelemetrySpeech(speechRef.current);
+        speechRef.current = null;
+        // 음성을 사용할 수 없을 때만 아래 짧은 시각 피드백을 사용한다.
       }
     }
-    timerRef.current = window.setTimeout(() => setSpeaking(false), 1200);
+    timerRef.current = window.setTimeout(() => {
+      timerRef.current = null;
+      setSpeaking(false);
+    }, 1200);
   };
 
   let cursorX = 0;
