@@ -163,17 +163,18 @@ function createReader({ baseUrl, fetchImpl = fetch, timeoutMs = 20_000 }) {
   requireCondition(Number.isSafeInteger(timeoutMs) && timeoutMs >= 1 && timeoutMs <= 60_000, "요청 제한 시간은 1~60000ms여야 합니다.");
   let total = 0;
   const observations = [];
-  const nonce = randomUUID();
   const deadline = Date.now() + 10 * 60 * 1000;
   function discardObservation(observation) {
     const idx = observations.indexOf(observation);
     if (idx >= 0) observations.splice(idx, 1);
   }
-  async function readWithObservation(path, mode = "revalidated", missing = false, probeNonce = nonce) {
+  async function readWithObservation(path, mode = "revalidated", missing = false, probeNonce) {
     requireCondition(Date.now() < deadline, "전체 HTTP 검사 제한 시간 10분을 초과했습니다.");
     requireCondition(SIDECARS.includes(path) || TRANSITION_ROUTES.includes(path) || codePath(path.slice(1)) === path, "허용되지 않은 검사 경로입니다.");
     const url = new URL(path, base);
-    if (mode === "revalidated") url.searchParams.set("__toonstudio_release_probe", probeNonce);
+    // Every independent revalidated read starts with a fresh cache key, even after
+    // an earlier retry converged. Canonical reads remain completely unchanged.
+    if (mode === "revalidated") url.searchParams.set("__toonstudio_release_probe", probeNonce ?? randomUUID());
     const observation = { path, mode, ok: false };
     observations.push(observation);
     const controller = new AbortController();
@@ -376,7 +377,7 @@ async function readLiveLayout(reader, expectedSha, {
   let sidecarRetries = 0;
   for (;;) {
     const entries = new Map();
-    const sidecarProbeNonce = sidecarRetries > 0 ? randomUUID() : undefined;
+    const sidecarProbeNonce = randomUUID();
     const result = await pool(otherSidecars, async (path) => {
       entries.set(path, await reader.readWithObservation(path, "revalidated", false, sidecarProbeNonce));
     }, concurrency);

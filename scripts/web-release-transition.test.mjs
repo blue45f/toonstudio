@@ -905,3 +905,47 @@ test("build-meta.json 재시도는 매회 새 probe nonce를 사용하고 일시
     }
   } finally { await fixture.close(); }
 });
+
+test("수렴한 build-meta와 사이드카를 다시 검사해도 첫 probe의 오래된 캐시 키를 재사용하지 않는다", async () => {
+  const fixture = await createDeployment();
+  try {
+    const options = await capturedTransition(fixture);
+    const probeReads = new Map([
+      ["/.vite/build-meta.json", []],
+      ["/sw.js", []],
+    ]);
+    const sleepCalls = [];
+    fixture.state.fault = ({ url, response }) => {
+      const seen = probeReads.get(url.pathname);
+      const probe = url.searchParams.get("__toonstudio_release_probe");
+      if (!seen || !probe) return false;
+      // 같은 키에는 몇 번 요청하든 이전 배포가 남아 있다. 새 키만 대상 배포를 반환한다.
+      const stale = seen.length === 0 || probe === seen[0];
+      seen.push(probe);
+      if (!stale) return false;
+      response.writeHead(200, { "content-type": contentType(url.pathname), "cache-control": "no-cache", "cf-cache-status": "HIT" });
+      response.end(fixture.versions.a.get(url.pathname));
+      return true;
+    };
+    const result = await verifyWebReleaseTransition({
+      ...options,
+      preview: false,
+      buildMetaRetryDelaysMs: [10, 20],
+      sleepImpl: async (ms) => { sleepCalls.push(ms); },
+    });
+    assert.equal(result.ok, true, result.error ?? "");
+    assert.deepEqual(sleepCalls, [10, 10]);
+    assert.ok(result.checks.every(({ ok }) => ok === true));
+    assert.equal(probeReads.get("/.vite/build-meta.json").length, 4);
+    assert.equal(probeReads.get("/sw.js").length, 3);
+    for (const [path, seen] of probeReads) {
+      assert.equal(new Set(seen).size, seen.length, path);
+      const expected = options.target.files.find(file => file.path === path);
+      assert.ok(expected);
+      const checks = result.checks.filter(check => check.path === path);
+      assert.ok(checks.some(check => check.mode === "canonical" && check.sha256 === expected.sha256));
+      assert.ok(checks.some(check => check.mode === "revalidated" && check.propagationRetries === 1));
+      assert.ok(checks.every(check => check.sha256 === expected.sha256));
+    }
+  } finally { await fixture.close(); }
+});
