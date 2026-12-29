@@ -144,8 +144,7 @@ describe("MotionWebtoonPage", () => {
       expect(screen.getByTestId("mw-export-custom-bgm-badge").textContent).toContain("new-session.wav");
 
       // 에디터 내부에서 새 샘플 회차로 바꿔도 이미 적용한 BGM을 이어받지 않는다.
-      fireEvent.keyDown(screen.getByRole("button", { name: "더보기" }), { key: "Enter" });
-      fireEvent.click(screen.getByRole("menuitem", { name: "샘플 컷 열기" }));
+      fireEvent.click(screen.getByRole("button", { name: "샘플 3컷 자동 연출" }));
       expect((screen.getByPlaceholderText("회차 제목") as HTMLInputElement).value).toBe("샘플 회차");
       expect(screen.queryByTestId("motion-flow-music-receipt")).toBeNull();
       expect(screen.queryByTestId("mw-export-custom-bgm-badge")).toBeNull();

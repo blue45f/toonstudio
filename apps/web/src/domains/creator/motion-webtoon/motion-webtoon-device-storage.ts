@@ -2,10 +2,9 @@ import { z } from "zod";
 import type { StudioAsyncKeyValueStore } from "../workspace/local-database";
 import type { StudioOpfsAssetStore } from "../storage/opfs-asset-store";
 import type { MotionEpisode } from "./motion-webtoon-model";
-import { decodeMotionRasterDataUrl, encodeMotionRasterDataUrl, MOTION_IMAGE_MAX_BYTES, motionEpisodeSchema, parseMotionEpisode, validateMotionRasterBytes } from "./motion-episode-validation";
+import { decodeMotionRasterDataUrl, encodeMotionRasterDataUrl, MOTION_EPISODE_MAX_MEDIA_BYTES, MOTION_IMAGE_MAX_BYTES, motionEpisodeSchema, parseMotionEpisode, validateMotionRasterBytes } from "./motion-episode-validation";
 
 const NAMESPACE = "studio-motion-episodes";
-const MAX_EPISODE_MEDIA_BYTES = 128 * 1024 * 1024;
 const MAX_METADATA_CHARS = 8 * 1024 * 1024;
 const refSchema = z.object({ hash: z.string().regex(/^sha256:[a-f0-9]{64}$/u), bytes: z.number().int().min(4).max(MOTION_IMAGE_MAX_BYTES), mime: z.enum(["image/png", "image/jpeg", "image/webp"]) });
 const recordSchema = z.object({ schemaVersion: z.literal(1), episode: motionEpisodeSchema, images: z.record(z.string(), refSchema), savedAtIso: z.string().datetime() });
@@ -66,7 +65,7 @@ export function createMotionEpisodeDeviceRepository(options: {
           }
           if (raster) {
             mediaBytes += raster.bytes.byteLength;
-            if (mediaBytes > MAX_EPISODE_MEDIA_BYTES) throw new Error("회차 이미지 합계가 저장 한도를 넘습니다.");
+            if (mediaBytes > MOTION_EPISODE_MAX_MEDIA_BYTES) throw new Error("회차 이미지 합계가 저장 한도를 넘습니다.");
             cas ??= await assets();
             const result = await cas.put(raster.bytes, { mime: raster.mime });
             const verified = await cas.get(result.ref.hash, { verify: true });
@@ -100,7 +99,7 @@ export function createMotionEpisodeDeviceRepository(options: {
         const ref = record.images[cut.id];
         if (!ref) { cuts.push(cut); continue; }
         totalBytes += ref.bytes;
-        if (totalBytes > MAX_EPISODE_MEDIA_BYTES) throw new Error("회차 이미지 합계가 저장 한도를 넘습니다.");
+        if (totalBytes > MOTION_EPISODE_MAX_MEDIA_BYTES) throw new Error("회차 이미지 합계가 저장 한도를 넘습니다.");
         cas ??= await assets();
         const bytes = await cas.get(ref.hash, { verify: true });
         if (!bytes || bytes.byteLength !== ref.bytes) throw new Error("저장한 컷 이미지가 없거나 손상됐습니다.");

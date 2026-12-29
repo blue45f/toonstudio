@@ -1,16 +1,16 @@
 /** 모션 웹툰 에디터 — 컷·연출·카메라 시선 포커스·BGM·대사·숏폼 내보내기를 통합 편집한다. */
 
-import { BookOpen, Clapperboard, ClipboardCheck, Play, SlidersHorizontal } from "lucide-react";
+import { ClipboardCheck, SlidersHorizontal } from "lucide-react";
 import type { JSX, ReactNode } from "react";
 import { Suspense, useEffect, useMemo, useState } from "react";
 
 import { lazyRetry } from "@/shared/lib/lazy-retry";
 
-import { ScenePanel } from "@/shared/components/scene/ScenePanel";
 import { SiteDisclosure } from "@/domains/legal/public/site-disclosure";
 import type { MoreItem } from "@/shared/components/scene/MoreMenu";
 import { PageExtra } from "@/shared/components/scene/PageExtras";
-import { SceneHead } from "@/shared/components/scene/SceneHead";
+import { MotionEpisodeHeader } from "./MotionEpisodeHeader";
+import { MotionCutImageField } from "./MotionCutImageField";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { VOICE_CHARACTER_PRESET_IDS, getVoiceCharacterPreset } from "@/shared/voice/voice-character-presets";
 
@@ -236,11 +236,12 @@ export function MotionWebtoonEditor(props: MotionWebtoonEditorProps): JSX.Elemen
     window.setTimeout(() => setAiNotice(false), 5000);
   };
 
-  /** 히어로 핵심 액션: 컷이 없으면 샘플을 깔고 AI 연출까지 한 번에. */
   const hasCuts = episode.cuts.length > 0;
 
   const handleHeroCta = () => {
-    if (episode.cuts.length === 0) {
+    setEditOpen(true);
+    if (!hasCuts) {
+      setSampleBackup({ episode, aspectRatio });
       const samples = sampleEpisode();
       setSelectedCutId(samples.cuts[0]?.id ?? null);
       runAiDirectOn(samples);
@@ -250,7 +251,9 @@ export function MotionWebtoonEditor(props: MotionWebtoonEditorProps): JSX.Elemen
   };
 
   const loadSamples = () => {
-    if (episode.cuts.length > 0) setSampleBackup({ episode, aspectRatio });
+    setAiNotice(false);
+    setEditOpen(true);
+    setSampleBackup({ episode, aspectRatio });
     const samples = sampleEpisode();
     update(samples);
     setSelectedCutId(samples.cuts[0]?.id ?? null);
@@ -261,14 +264,20 @@ export function MotionWebtoonEditor(props: MotionWebtoonEditorProps): JSX.Elemen
     update(sampleBackup.episode);
     setAspectRatio(sampleBackup.aspectRatio);
     setSelectedCutId(sampleBackup.episode.cuts[0]?.id ?? null);
+    setAiNotice(false);
+    setEditOpen(null);
     setSampleBackup(null);
   };
 
-  const addCut = () => {
-    const cut = emptyCut(episode.cuts.length);
-    update({ ...episode, cuts: [...episode.cuts, cut] });
-    setSelectedCutId(cut.id);
+  const addImages = (urls: readonly string[]) => {
+    const added = urls.map((imageUrl, index) => ({ ...emptyCut(episode.cuts.length + index), imageUrl }));
+    if (!added[0]) return;
+    update({ ...episode, cuts: [...episode.cuts, ...added] });
+    setSelectedCutId(added[0].id);
+    setEditOpen(true);
   };
+
+  const addCut = () => addImages([""]);
 
   const removeCut = (cutId: string) => {
     const cuts = episode.cuts.filter((cut) => cut.id !== cutId);
@@ -328,19 +337,15 @@ export function MotionWebtoonEditor(props: MotionWebtoonEditorProps): JSX.Elemen
 
   return (
     <div className="mw-editor">
-      <SceneHead
-        scene="zoetrope"
-        size="strip"
-        title={t(L.heroTitle.titleKo, L.heroTitle.titleEn)}
-        action={{ label: t(L.heroCta.titleKo, L.heroCta.titleEn), icon: Clapperboard, onSelect: handleHeroCta }}
-        moreLabel={t("더보기", "More")}
-        more={[
-          { id: "samples", label: t(L.heroSecondary.titleKo, L.heroSecondary.titleEn), icon: Play, onSelect: loadSamples },
-          { id: "motion-book", label: t("모션북 · 역자산 2.5D", "Motion Book · 2.5D"), icon: BookOpen, onSelect: () => setMotionBookOpen(true) },
-          ...(props.headMore ?? []),
-        ]}
+      <MotionEpisodeHeader
+        episode={episode}
+        more={props.headMore}
+        onImages={addImages}
+        onAddBlank={addCut}
+        onDirect={handleHeroCta}
+        onSamples={loadSamples}
+        onBook={() => setMotionBookOpen(true)}
       />
-      <div className="mb-2 flex justify-end"><button type="button" className="mw-btn mw-btn-small mw-btn-touch min-h-11" onClick={() => setMotionBookOpen(true)}><BookOpen size={15} aria-hidden="true" /><span>{t("모션북 · 역자산 2.5D", "Motion Book · 2.5D")}</span></button></div>
       {props.headNotice}
       <PageExtra>
         <p className="m-0 text-sm leading-6 text-fg-2">{t(L.heroSubtitle.titleKo, L.heroSubtitle.titleEn)}</p>
@@ -392,16 +397,6 @@ export function MotionWebtoonEditor(props: MotionWebtoonEditorProps): JSX.Elemen
               </li>
             ))}
           </ul>
-        </div>
-      )}
-
-      {hasCuts ? null : (
-        <div className="mx-auto my-6 grid w-full max-w-md justify-items-center gap-3 text-center">
-          <ScenePanel scene="ninepanels" ratio="photo" decorative className="w-full overflow-hidden rounded-2xl" />
-          <h2 className="m-0 text-base font-semibold text-fg [word-break:keep-all]">{t(L.emptyEpisodeTitle.titleKo, L.emptyEpisodeTitle.titleEn)}</h2>
-          <button type="button" className="mw-empty-action" onClick={addCut}>
-            {t(L.emptyEpisodeAction.titleKo, L.emptyEpisodeAction.titleEn)}
-          </button>
         </div>
       )}
 
@@ -485,15 +480,11 @@ export function MotionWebtoonEditor(props: MotionWebtoonEditorProps): JSX.Elemen
                   {t(L.removeCut.titleKo, L.removeCut.titleEn)}
                 </button>
               </div>
-              <label className="mw-field">
-                <span>{t(L.imageUrlLabel.titleKo, L.imageUrlLabel.titleEn)}</span>
-                <input
-                  type="url"
-                  value={selectedCut.imageUrl}
-                  onChange={(e) => updateCut(selectedCut.id, { imageUrl: e.target.value })}
-                  placeholder="https://…"
-                />
-              </label>
+              <MotionCutImageField
+                key={selectedCut.id}
+                url={selectedCut.imageUrl}
+                onChange={(imageUrl) => updateCut(selectedCut.id, { imageUrl })}
+              />
               <MotionWebtoonCameraFocusPicker
                 cut={selectedCut}
                 onChangeDirection={(nextDirection) => updateCut(selectedCut.id, { direction: nextDirection })}

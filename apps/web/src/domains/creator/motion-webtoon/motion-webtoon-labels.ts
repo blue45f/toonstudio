@@ -105,26 +105,23 @@ export const MOTION_WEBTOON_UI_LABELS = {
   // 히어로
   heroTitle: label("모션 웹툰", "Motion webtoon"),
   heroSubtitle: label(
-    "컷 이미지를 올리면 AI가 카메라, BGM, 대사 음성을 입혀 줘요. 클릭 한 번으로 완성하세요.",
-    "Upload your cuts and AI adds camera work, BGM, and dialogue voices. Finish it in one click.",
+    "그림을 추가한 뒤 자동 연출로 카메라 움직임과 소리를 정하세요.",
+    "Add your images, then use Auto-direct to set camera moves and sound.",
   ),
   heroCta: label("자동 연출", "Auto-direct"),
   heroCtaHint: label(
-    "컷이 없어도 괜찮아요. 샘플 컷으로 바로 시작해요.",
-    "No cuts yet? We'll start you with sample cuts.",
+    "그림을 준비하기 전에는 샘플 3컷으로 연출을 시험해 보세요.",
+    "Try directing three sample cuts while you prepare your images.",
   ),
   heroSecondary: label("샘플 컷 열기", "Open sample cuts"),
   // 3단계 안내
-  step1Title: label("컷 올리기", "Upload cuts"),
-  step1Desc: label("웹툰 컷 이미지 URL을 순서대로 등록하세요.", "Register your webtoon cut image URLs in order."),
+  step1Title: label("그림 불러오기", "Add images"),
+  step1Desc: label("여러 장을 고르면 선택한 순서대로 컷이 생겨요.", "Choose several images to add one cut per image, in order."),
   step2Title: label("AI 자동 연출", "AI auto-direction"),
   step2Desc: label("대사 감정을 읽어 BGM, 카메라, 음성을 한 번에 입혀요.", "AI reads dialogue emotion and adds BGM, camera, and voices at once."),
   step3Title: label("미리보기·공유", "Preview & share"),
   step3Desc: label("바로 재생해 보고 링크로 공유하세요.", "Play it right away and share the link."),
   // 빈 상태 · 다음 행동
-  emptyEpisodeTitle: label("아직 컷이 없어요", "No cuts yet"),
-  emptyEpisodeAction: label("첫 컷 추가하기", "Add your first cut"),
-  emptyEpisodeAlt: label("또는 위의 AI 자동 연출 버튼을 눌러 샘플로 시작하세요.", "Or press the AI auto-direct button above to start with samples."),
   emptyDialogueTitle: label("대사가 없어요", "No dialogue yet"),
   emptyDialogueAction: label("첫 대사 추가하기", "Add the first line"),
   noCharacterHint: label("캐릭터를 먼저 등록하면 대사에 음성이 입혀져요.", "Register a character first to give dialogue a voice."),
