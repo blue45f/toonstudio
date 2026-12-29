@@ -3,6 +3,8 @@ import { GLTFExporter } from "three/examples/jsm/exporters/GLTFExporter.js";
 import { readStudioVrmExportGlb, writeStudioVrmExportGlb } from "../vrm/studio-vrm-export-glb-container";
 import { revalidateStoredBg3dModelForRendering } from "./bg3d-model-library";
 import { buildStudioBg3dSceneGlbGraph, type StudioBg3dSceneGlbModelRoot } from "./studio-bg3d-scene-glb-graph";
+import { markScenePresentation } from "./studio-bg3d-scene-glb-presentation";
+import { sceneGlbDisplayDocument } from "./studio-bg3d-scene-glb-display-document";
 import { createStudioBg3dSceneGlbCamera, finalizeStudioBg3dSceneGlbCamera } from "./studio-bg3d-scene-glb-camera";
 import { StudioBg3dSceneGlbError, type StudioBg3dSceneGlbSource } from "./studio-bg3d-scene-glb-source";
 import { assertStudioBg3dPreExportBudgets } from "./studio-bg3d-pre-export-budget";
@@ -36,14 +38,17 @@ export interface StudioBg3dSceneGlbArtifactOptions {
   readonly exportProvenance?: StudioBg3dSceneGlbExportProvenance;
 }
 
-function addDirectionalLight(scene: Object3D, name: string, light: StudioBg3dSceneGlbSource["document"]["lighting"]["key"]): void {
+function addDirectionalLight(scene: Object3D, role: "key" | "fill", light: StudioBg3dSceneGlbSource["document"]["lighting"]["key"]): void {
   const result = new DirectionalLight(light.color, light.intensity);
-  result.name = name;
+  result.name = role === "key" ? "ToonStudio 주광" : "ToonStudio 보조광";
+  markScenePresentation(result, role);
   result.position.set(...light.direction);
   result.target.position.set(0, 0, 0);
   result.lookAt(result.target.position);
   // glTF의 광선은 노드의 로컬 -Z를 향한다. exporter가 같은 방향을 기록하는 target 계약을 만든다.
   result.target.position.set(0, 0, -1);
+  // GLTFLoader가 이 목표점을 다시 만든다. 예산에는 포함하되 파일에는 광원의 회전만 기록한다.
+  result.target.visible = false;
   result.add(result.target);
   result.castShadow = light.castsShadow;
   scene.add(result);
@@ -84,7 +89,8 @@ export async function createStudioBg3dSceneGlbArtifact(source: StudioBg3dSceneGl
     usedBytes += validated.verifiedBytes.byteLength;
     modelRoots.set(attachmentId, { root: asset.root, animations: asset.entry.animations, sourceBytes: Uint8Array.from(validated.verifiedBytes) });
   }
-  const graph = await buildStudioBg3dSceneGlbGraph({ document: source.document, modelRoots,
+  const displayDocument = sceneGlbDisplayDocument(source.document, source.assets);
+  const graph = await buildStudioBg3dSceneGlbGraph({ document: displayDocument, modelRoots,
     animationTimeSecondsByNodeId: source.animationTimeSecondsByNodeId, signal: options.signal, metalRoughPacking: "deferred-owned" });
   if (!graph.ok) {
     const names = (graph.nodeIds ?? []).slice(0, 5).map((id) => source.document.nodes.find((node) => node.id === id)?.name).filter(Boolean);
@@ -101,14 +107,15 @@ export async function createStudioBg3dSceneGlbArtifact(source: StudioBg3dSceneGl
       maximumRgbaBytes: source.policy.budgets[source.policy.profile].textures.maxTotalBytes });
     disposeImages = images.dispose;
     graph.scene.name = options.name.trim() || "ToonStudio 장면";
+    markScenePresentation(camera.value.camera, "camera");
     graph.scene.add(camera.value.camera);
-    addDirectionalLight(graph.scene, "ToonStudio 주광", source.document.lighting.key);
-    addDirectionalLight(graph.scene, "ToonStudio 보조광", source.document.lighting.fill);
+    addDirectionalLight(graph.scene, "key", source.document.lighting.key);
+    addDirectionalLight(graph.scene, "fill", source.document.lighting.fill);
     graph.scene.userData = { ...graph.scene.userData, toonstudioSceneExport: {
       format: "toonstudio.bg3d-scene-glb", version: 1, units: "meters", upAxis: "Y",
       geometryScope: "effectively-visible", hiddenNodeIds: [...graph.hiddenNodeIds],
       sectionPlaneMetadataOnly: source.sectionPlane,
-      sceneDocument: structuredClone(source.document), sourceMetadata: graph.sourceMetadata,
+      sceneDocument: structuredClone(displayDocument), sourceMetadata: graph.sourceMetadata,
       animationState: graph.animationState,
       billboardPolicy: "frozen-at-export-camera",
       presentationMetadataOnly: ["background", "ambient-and-environment-lighting", "render-and-output-effects", "section-clipping", "shadow-settings"],

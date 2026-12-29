@@ -1,3 +1,4 @@
+import { isArcadeLights } from "./studio-arcade-lights";
 import { decodeStudioSixPassCoverageShadow, studioSixPassCoverageShadow } from "./studio-bg3d-six-pass-actor-material";
 import { studioBg3dGeometryAlphaCutoff } from "./studio-bg3d-alpha-geometry";
 import { isStudioBg3dAlphaShadowOwner } from "./studio-bg3d-alpha-shadows";
@@ -141,6 +142,11 @@ export async function captureStudioBg3dThreeSixPassPlanes(input: {
       ? (coverageAlpha ? studioSixPassCoverageShadow(source, base.map) : new StudioBg3dWireShadowMaterial({ color: 0x000000, opacity: 1, side: source.side }))
       : new THREE.MeshBasicMaterial({ color: base.color, map: base.map,
         vertexColors: base.vertexColors, side: source.side, opacity: 1 });
+    // 화면과 간판은 같은 그림을 두 번 쓴다. 밑색의 선형 계수만 합쳐 그림은 한 번만 읽는다.
+    if (pass === "albedo" && material instanceof THREE.MeshBasicMaterial && base instanceof THREE.MeshStandardMaterial
+      && base.map && base.map === base.emissiveMap && isArcadeLights(base.map)) {
+      material.color.copy(base.emissive).multiplyScalar(base.emissiveIntensity).add(base.color);
+    }
     if (material instanceof THREE.MeshBasicMaterial && studioBg3dGeometryAlphaCutoff(source) > 0) {
       material.map = base.map;
       material.alphaMap = "alphaMap" in base && base.alphaMap instanceof THREE.Texture ? base.alphaMap : null;

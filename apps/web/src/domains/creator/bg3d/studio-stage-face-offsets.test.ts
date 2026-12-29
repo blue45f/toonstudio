@@ -10,6 +10,7 @@ import { createStudioBg3dGltfLoader } from "./studio-bg3d-gltf-loader";
 import { prepareStageHandSurface } from "./studio-stage-hand-surface";
 import { isStageFaceLayer } from "./studio-stage-face-binding";
 import { prepareStageFaceOffsets } from "./studio-stage-face-offsets";
+import { prepareStageIrisSurface } from "./studio-stage-iris-surface";
 import { collectStudioBg3dThreeMorphTargets } from "./studio-background-3d-rig";
 import { resolveStageFaceSupport } from "./studio-stage-character-controls";
 import { WEBTOON_STAGE_CAST, webtoonStageModel, type WebtoonStageActor } from "./studio-stage-webtoon-scenes";
@@ -122,6 +123,22 @@ describe.each(["desktop", "mobile"] as const)("배역별 표정 · %s", profile 
       expect(Buffer.compare(Buffer.from(applied), Buffer.from(color.array))).toBe(0);
     },
   );
+  it("검증된 교한만 로더에서 손·표정과 함께 홍채를 한 번 준비한다", async () => {
+    const { scene, mesh, hash } = await parse("kyohan-ink", profile, false);
+    const loaded = await parse("kyohan-ink", profile);
+    const surface = (skin: SkinnedMesh) => {
+      const { position, normal, color } = skin.geometry.attributes;
+      return createHash("sha256").update(position.array).update(normal.array).update(color.array).digest("hex");
+    };
+    prepareStageHandSurface(scene, hash);
+    prepareStageFaceOffsets(scene, hash);
+    const ready = surface(loaded.mesh);
+    expect(surface(mesh)).not.toBe(ready);
+    prepareStageIrisSurface(scene, hash);
+    expect(surface(mesh)).toBe(ready);
+    prepareStageIrisSurface(loaded.scene, hash);
+    expect(surface(loaded.mesh)).toBe(ready);
+  });
   it.each(WEBTOON_STAGE_CAST)("%s의 두 표정 축에서 입과 눈썹 바깥의 정점을 보존한다", async name => {
     const { scene, mesh, hash } = await parse(name, profile);
     const targets = collectStudioBg3dThreeMorphTargets(scene);

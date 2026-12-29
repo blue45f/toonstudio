@@ -10,7 +10,7 @@ import { createStudioBg3dPrimitiveEditLineArtAdapter } from "./studio-bg3d-primi
 import type { StudioBg3dMaterialRendering } from "./useStudioBg3dMaterialRendering";
 import { installStudioBg3dAlphaShadows } from "./studio-bg3d-alpha-shadows";
 import { attachStageConeStand, shouldShowStageConeStand } from "./studio-stage-cone-stand";
-import { attachStageCaseNote } from "./studio-stage-case-note";
+import { attachStageDisplayDetails } from "./studio-stage-display-details";
 
 export function useStudioBg3dModelSurfaceMaterials(input: {
   readonly clone: StudioBg3dEditableThreeClone | null;
@@ -36,19 +36,29 @@ export function useStudioBg3dModelSurfaceMaterials(input: {
     showConeStand]);
   const token = useMemo(() => ({ materialToken, modelTexturePaint }), [materialToken, modelTexturePaint]);
   const active = useRef<{
-    materialToken: object;
+    materialToken: typeof materialToken;
     paint?: ReturnType<typeof applyStudioBg3dGlbTexturePaint>;
     dispose: () => void;
   } | null>(null);
+  // 같은 복제본의 그림을 교체하는 동안에는 직전 표면을 보여 준다. 새 그림이 준비되기 전에는
+  // 아래의 token이 달라져 캡처는 대기한다. 원본·세션·렌더러가 바뀌면 즉시 정리한다.
   useLayoutEffect(() => () => {
     active.current?.dispose();
     active.current = null;
-  }, [materialToken]);
+  }, [clone, sourceRoot, id, modelId, hash, renderer]);
   const [receipt, setReceipt] = useState<{ token: object; status: "ready" | "failed" } | null>(null);
   useLayoutEffect(() => {
     const { materialToken, modelTexturePaint } = token;
     const { clone, sourceRoot, id, materialOverride, materialSlots, hash, status, editing, sources, images, missingTextures, lineArt, renderer } = materialToken;
-    if (!clone || !sourceRoot || status === "pending") return;
+    if (!clone || !sourceRoot) return;
+    if (status === "pending") {
+      const previous = active.current;
+      if (previous?.materialToken.sources && previous.materialToken.sources !== sources) {
+        previous.dispose();
+        active.current = null;
+      }
+      return;
+    }
     const cleanup: (() => void)[] = [];
     const dispose = () => { for (const release of cleanup.splice(0).reverse()) release(); };
     try {
@@ -83,11 +93,9 @@ export function useStudioBg3dModelSurfaceMaterials(input: {
       }
       // 사용자 재질 슬롯과 채색 대상은 원본 GLB에만 연결한다.
       if (materialToken.showConeStand) cleanup.push(attachStageConeStand(clone.root));
-      // 한 장의 재질에 책상과 게시판이 함께 담겨 있어 직접 편집한 원고는 덮지 않는다.
-      if (!materialOverride && !modelTexturePaint && !editedSurface) {
-        const release = attachStageCaseNote(clone.root, hash);
-        if (release) cleanup.push(release);
-      }
+      const release = attachStageDisplayDetails(clone.root, hash,
+        materialOverride || modelTexturePaint ? "whole" : editedSurface ? "surfaces" : "none");
+      if (release) cleanup.push(release);
       const lineAdapter = createStudioBg3dPrimitiveEditLineArtAdapter(clone.root);
       cleanup.push(() => lineAdapter.dispose());
       lineAdapter.setEnabled(lineArt === true);

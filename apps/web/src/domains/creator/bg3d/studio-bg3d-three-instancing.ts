@@ -1,4 +1,6 @@
 import * as THREE from "three";
+import { lightArcadeBatch } from "./studio-arcade-display";
+import { STUDIO_ARCADE_CABINET } from "./studio-catalog-prop-surface";
 import { combineStageDisplaySurfaces } from "./studio-stage-display-surfaces";
 import { canCombineStageProp } from "./studio-stage-prop-search";
 import { createStageCaseNote } from "./studio-stage-case-note";
@@ -225,10 +227,23 @@ export function createStudioBg3dThreeStaticInstanceBatch(
     sourceMeshes.push(note.mesh);
   }
   const sourceDrawCalls = sourceMeshes.reduce((total, mesh) => total + renderPassCount(mesh), 0) * placements.length;
-  const display = attachmentHash && canCombineStageProp({ hash: attachmentHash })
-    ? combineStageDisplaySurfaces(sourceMeshes) : null;
-  const drawMeshes = display
-    ? [...sourceMeshes.filter(mesh => !display.originals.has(mesh)), ...display.combined.keys()]
+  const releaseLights = attachmentHash === "sha256:" + STUDIO_ARCADE_CABINET.sha256
+    ? lightArcadeBatch(sourceMeshes) : undefined;
+  let display: ReturnType<typeof combineStageDisplaySurfaces> | undefined;
+  const disposeSurfaces = () => {
+    display?.dispose();
+    releaseLights?.();
+    note?.dispose();
+  };
+  try {
+    if (attachmentHash && canCombineStageProp({ hash: attachmentHash })) display = combineStageDisplaySurfaces(sourceMeshes);
+  } catch (error) {
+    disposeSurfaces();
+    throw error;
+  }
+  const originals = display?.originals;
+  const drawMeshes = display && originals
+    ? [...sourceMeshes.filter(mesh => !originals.has(mesh)), ...display.combined.keys()]
     : sourceMeshes;
   // 비균일 배율과 회전을 곱해 전단이 생기면 인스턴스 셰이더가 법선을 잘못 변환한다.
   const excludedScales = new Set<string>();
@@ -240,8 +255,7 @@ export function createStudioBg3dThreeStaticInstanceBatch(
     }
   }
   if (excludedScales.size) {
-    note?.dispose();
-    display?.dispose();
+    disposeSurfaces();
     return { ok: false, code: "unsupported-renderable", excludedScales: [...excludedScales] };
   }
   const partBounds = new Map<THREE.InstancedMesh, readonly { box: THREE.Box3; matrix: THREE.Matrix4 }[]>();
@@ -280,8 +294,7 @@ export function createStudioBg3dThreeStaticInstanceBatch(
     }
   } catch (error) {
     for (const created of meshes) created.dispose();
-    note?.dispose();
-    display?.dispose();
+    disposeSurfaces();
     root.clear();
     throw error;
   }
@@ -309,8 +322,7 @@ export function createStudioBg3dThreeStaticInstanceBatch(
       disposed = true;
       partBounds.clear();
       for (const mesh of meshes) mesh.dispose();
-      note?.dispose();
-      display?.dispose();
+      disposeSurfaces();
       root.clear();
     },
   });
