@@ -5,6 +5,7 @@
  * 즉시 소환·배치·변형·포즈 조정되도록 검증된 1st-party 번들 경로만 수록한다.
  */
 
+import { STUDIO_VENDING_MACHINE } from "./studio-vending-machine";
 import { editions } from "../../../../public/vrm/toonstudio-hero-v1/manifest.json";
 import { resolveBundledVrmDisplayName } from "../vrm/studio-vrm-display-name";
 import {
@@ -313,9 +314,7 @@ export const STUDIO_STAGE_QUICK_PROP_CATALOG: readonly StudioStageActorCatalogEn
     badgeEn: "About 189 cm tall",
     summaryKo: "음료 진열창과 결제 패널이 있는 거리 자판기",
     summaryEn: "A street vending machine with a drink display and a payment panel",
-    assetUrl: "/assets/3d/vending_machine.glb",
-    byteLength: 597_336,
-    sha256: "c260eec10e331561a48dd49163d3d3f8f6e6a3235e485009b86e76a07f178a9e",
+    ...STUDIO_VENDING_MACHINE,
     rightsLicenseTier: "CC0-1.0",
     essentialCatalogId: "original-3d-vending-machine",
     besideCast: { radiusMeters: 0.61, heightMeters: 1.8925 },

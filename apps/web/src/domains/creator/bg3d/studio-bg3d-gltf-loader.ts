@@ -1,6 +1,7 @@
 /** GLB의 일반·검증된 소비자가 같은 backend용 MToon parser를 지연 생성한다. */
 import type { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 
+import { prepareCatalogProductBay } from "./studio-vending-machine";
 import { prepareStudioVrmPortraitSurface } from "../vrm/studio-vrm-portrait-surface";
 import { resolveStudioBg3dMaterialBackend, type StudioBg3dMaterialBackendRequest } from "./studio-bg3d-model-material-variant";
 import { restoreStudioBg3dSkpNodeVisibility } from "./studio-bg3d-skp-node-source";
@@ -10,6 +11,7 @@ export interface CreateStudioBg3dGltfLoaderOptions extends StudioBg3dMaterialBac
   /** 기본 경로에서는 실제 LoadingManager만 허용한다. 가짜 로더는 기존 factory 주입구를 사용한다. */
   readonly manager?: unknown;
   readonly verifiedSha256?: string;
+  readonly catalogAssetUrl?: string;
 }
 export async function createStudioBg3dGltfLoader(options: CreateStudioBg3dGltfLoaderOptions = {}): Promise<GLTFLoader> {
   const backend = resolveStudioBg3dMaterialBackend(options);
@@ -39,7 +41,7 @@ export async function createStudioBg3dGltfLoader(options: CreateStudioBg3dGltfLo
         handSurface?.prepareStageHandSurface(result.scene, options.verifiedSha256);
         faceOffsets?.prepareStageFaceOffsets(result.scene, options.verifiedSha256);
       }
-      return Promise.resolve();
+      return prepareCatalogProductBay(result.scene, options) ?? Promise.resolve();
     },
   }));
   return loader;

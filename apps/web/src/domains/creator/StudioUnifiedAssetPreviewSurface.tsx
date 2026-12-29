@@ -117,7 +117,7 @@ async function createThreePreviewObject(
   if (source.kind === "gltf") {
     const { createStudioBg3dGltfLoader } = await import("./bg3d/studio-bg3d-gltf-loader");
     if (cancelled()) return null;
-    const loader = await createStudioBg3dGltfLoader();
+    const loader = await createStudioBg3dGltfLoader({ catalogAssetUrl: source.url });
     if (cancelled()) return null;
     return (await loader.loadAsync(source.url)).scene;
   }
