@@ -123,8 +123,8 @@ export type StudioDialogueTranslatePanelProps = {
   onDraftChange: (id: string, text: string) => void;
   onApplyDraft: () => void;
   onDiscardDraft: () => void;
-  /** 재생성 없이 이미 만들어진 번역 사이를 토글(로케일 칩 클릭). */
-  onSwitchLocale: (locale: string) => void;
+  /** 재생성 없이 이미 만들어진 번역 사이를 토글(로케일 칩 클릭). base를 넘기면 페이지 커밋과 활성 로케일 갱신을 1회로 묶는다. */
+  onSwitchLocale: (locale: string, base?: readonly PageState[]) => boolean | void;
   onClose: () => void;
   /** Stable local/server document scope used to isolate translation-memory entries. */
   workScope?: string;

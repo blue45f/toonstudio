@@ -186,9 +186,24 @@ describe("reverse-episode-batch-factory", () => {
     expect(recurringCluster).toBeDefined();
     expect(recurringCluster?.cutOrders).toEqual([1, 3]);
 
-    // 일괄 저장 검증
+    // 일괄 저장 검증 (PNG 자산 저장소 + 메타데이터 + 반복 로케이션 연결)
     const serialStore = makeKvStore();
     const locationStore = makeKvStore();
+    const persistedImages: { id: string; dataUrl: string; width: number; height: number; kind?: string }[] = [];
+    const saveAssetMock = async (input: { name: string; dataUrl: string; width: number; height: number; kind?: string }) => {
+      const id = `stored-bg-${persistedImages.length + 1}`;
+      persistedImages.push({ id, dataUrl: input.dataUrl, width: input.width, height: input.height, kind: input.kind });
+      return {
+        id,
+        name: input.name,
+        dataUrl: input.dataUrl,
+        width: input.width,
+        height: input.height,
+        kind: input.kind,
+        createdAt: 5_000,
+        contentHash: `sha256:${String(persistedImages.length).repeat(64).slice(0, 64)}` as const,
+      };
+    };
     const saved = await batchSaveEpisodeReverseAssets(
       {
         episodeNumber: decomposed.episodeNumber,
@@ -200,19 +215,41 @@ describe("reverse-episode-batch-factory", () => {
         ],
         now: () => 5_000,
       },
-      { serialStore, locationStore },
+      { serialStore, locationStore, saveAsset: saveAssetMock },
     );
 
+    expect(persistedImages).toHaveLength(3);
+    expect(persistedImages.every((img) => img.dataUrl === PNG_1PX && img.kind === "serial-bg")).toBe(true);
     expect(saved.savedAssets).toHaveLength(3);
+    expect(saved.savedAssets.map((a) => a.assetId)).toEqual(["stored-bg-1", "stored-bg-2", "stored-bg-3"]);
     expect(saved.savedLocations).toHaveLength(1);
     expect(saved.savedLocations[0]!.nameKo).toBe("학교 옥상 노을");
     expect(saved.savedLocations[0]!.appearances).toEqual([3]);
-    expect(saved.savedLocations[0]!.bgAssetIds).toHaveLength(2);
+    expect(saved.savedLocations[0]!.bgAssetIds).toEqual(["stored-bg-1", "stored-bg-3"]);
     expect(saved.savedLocations[0]!.cameraEstimate).toBeDefined();
     expect(saved.savedLocations[0]!.verifiedCommercial).toBe(false);
 
     expect(await listSerialReverseAssetMetadata("serial-bg", serialStore)).toHaveLength(3);
     expect(await listRecurringLocations(locationStore)).toHaveLength(1);
+
+    // 반복 장소를 선택해도 일부 컷 또는 모든 컷을 자산 저장에서 제외할 수 있다.
+    for (const selectedCuts of [[decomposed.cuts[0]!], []]) {
+      const partialSerial = makeKvStore();
+      const partialLocations = makeKvStore();
+      const previousCount = persistedImages.length;
+      const partial = await batchSaveEpisodeReverseAssets({
+        episodeNumber: decomposed.episodeNumber,
+        sourceRights: decomposed.sourceRights,
+        selectedCuts: selectedCuts.map((cut) => ({ cut })),
+        selectedClusters: [{ cluster: recurringCluster!, nameKo: "학교 옥상 노을" }],
+      }, { serialStore: partialSerial, locationStore: partialLocations, saveAsset: saveAssetMock });
+      expect(persistedImages).toHaveLength(previousCount + selectedCuts.length);
+      expect(partial.savedAssets).toHaveLength(selectedCuts.length);
+      expect(partial.savedLocations[0]?.bgAssetIds).toEqual(partial.savedAssets.map((asset) => asset.assetId));
+      expect(partial.savedLocations[0]?.appearanceCount).toBe(2);
+      expect((await listRecurringLocations(partialLocations))[0]?.bgAssetIds)
+        .toEqual(partial.savedAssets.map((asset) => asset.assetId));
+    }
   });
 
   it("clusterSimilarEpisodeCuts 는 임계값 이하 컷만 반복 군집으로 묶는다", () => {
@@ -294,8 +331,18 @@ describe("reverse-episode-batch-factory", () => {
 
     const serialStore = makeKvStore();
     const locationStore = makeKvStore();
+    const saveAssetMock = async (input: { name: string; dataUrl: string; width: number; height: number; kind?: string }) => ({
+      id: `stored-${input.name}`,
+      name: input.name,
+      dataUrl: input.dataUrl,
+      width: input.width,
+      height: input.height,
+      kind: input.kind,
+      createdAt: 1_000,
+      contentHash: `sha256:${"f".repeat(64)}` as const,
+    });
 
-    await batchSaveEpisodeReverseAssets(
+    const ep1Saved = await batchSaveEpisodeReverseAssets(
       {
         episodeNumber: 1,
         sourceRights,
@@ -319,7 +366,7 @@ describe("reverse-episode-batch-factory", () => {
         ],
         now: () => 1_000,
       },
-      { serialStore, locationStore },
+      { serialStore, locationStore, saveAsset: saveAssetMock },
     );
 
     const ep2Saved = await batchSaveEpisodeReverseAssets(
@@ -345,7 +392,7 @@ describe("reverse-episode-batch-factory", () => {
         ],
         now: () => 2_000,
       },
-      { serialStore, locationStore },
+      { serialStore, locationStore, saveAsset: saveAssetMock },
     );
 
     expect(ep2Saved.savedLocations).toHaveLength(1);
@@ -353,7 +400,7 @@ describe("reverse-episode-batch-factory", () => {
     expect(merged.appearances).toEqual([1, 2]);
     expect(merged.appearanceCount).toBe(4);
     expect(merged.bgAssetIds).toEqual(
-      [ep1Cut1.cutId, ep1Cut2.cutId, ep2Cut1.cutId, ep2Cut2.cutId].sort(),
+      [...ep1Saved.savedAssets, ...ep2Saved.savedAssets].map((a) => a.assetId).sort(),
     );
     expect(merged.lightingNote).toBe("노을 역광");
     expect(merged.paletteHex).toEqual(["#334155", "#d97757"]);

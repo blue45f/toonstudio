@@ -418,4 +418,53 @@ describe("cleanBakedPagesAndPromoteOcrBubbles", () => {
     expect(restored[0]!.elements.some((el) => el.id.startsWith("ocr:img-1-vision-"))).toBe(false);
     expect(restored[0]!.dialogueI18n).toBeUndefined();
   });
+
+  it("OCR 이후 요소 이미지 src가 교체된 경우 ONNX·Vision 모두 지우기와 대사 승격을 건너뛰고 재인식을 안내한다", async () => {
+    const replacedPage = makeBakedPage({ src: "data:image/png;base64,REPLACED_NEW_ART" });
+    const eraseOnnxBlocks = vi.fn();
+    const decodeImageRgba = vi.fn();
+    const onnxSources = createStudioDialogueOcrDraftSources({
+      sourceElementId: "img-1",
+      pageId: "page-1",
+      knownSrcs: new Set(["data:image/png;base64,ORIGINAL"]),
+      result: { width: 720, height: 1200, blocks: [makeOnnxBlock("bubble-text", "b1", "옛 대사")] },
+    });
+
+    const onnxResult = await cleanBakedPagesAndPromoteOcrBubbles(
+      {
+        pages: [replacedPage],
+        ocrSourcesByPageId: { "page-1": { kind: "onnx", sources: onnxSources } },
+        rightsConfirmed: true,
+      },
+      { eraseOnnxBlocks, decodeImageRgba },
+    );
+
+    expect(eraseOnnxBlocks).not.toHaveBeenCalled();
+    expect(decodeImageRgba).not.toHaveBeenCalled();
+    expect(onnxResult.cleanedImageCount).toBe(0);
+    expect(onnxResult.promotedBubbleCount).toBe(0);
+    expect(onnxResult.issues[0]?.error).toContain("다시 OCR 인식");
+    expect((onnxResult.pages[0]!.elements[0] as ImageEl).src).toBe("data:image/png;base64,REPLACED_NEW_ART");
+
+    const visionResult = await cleanBakedPagesAndPromoteOcrBubbles(
+      {
+        pages: [replacedPage],
+        ocrSourcesByPageId: {
+          "page-1": {
+            kind: "vision",
+            sourceElementId: "img-1",
+            sourceSrc: "data:image/png;base64,ORIGINAL",
+            blocks: [{ text: "옛 효과음", kind: "free-text", box: { x: 0.1, y: 0.1, width: 0.2, height: 0.1 } }],
+          },
+        },
+        rightsConfirmed: true,
+      },
+      { eraseOnnxBlocks, decodeImageRgba },
+    );
+
+    expect(decodeImageRgba).not.toHaveBeenCalled();
+    expect(visionResult.cleanedImageCount).toBe(0);
+    expect(visionResult.promotedBubbleCount).toBe(0);
+    expect(visionResult.issues[0]?.error).toContain("다시 OCR 인식");
+  });
 });

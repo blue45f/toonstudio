@@ -152,6 +152,12 @@ describe("renderLocalizedEpisodeCompositeImages", () => {
       translate: vi.fn(),
       rotate: vi.fn(),
       fillRect: vi.fn(),
+      beginPath: vi.fn(),
+      rect: vi.fn(),
+      moveTo: vi.fn(),
+      lineTo: vi.fn(),
+      closePath: vi.fn(),
+      clip: vi.fn(),
       createLinearGradient: vi.fn(() => ({ addColorStop: vi.fn() })),
       drawImage: vi.fn((...args: unknown[]) => drawCalls.push(args)),
       fillStyle: "" as string | CanvasGradient,
@@ -226,6 +232,12 @@ describe("renderLocalizedEpisodeCompositeImages", () => {
       translate: vi.fn(),
       rotate: vi.fn(),
       fillRect: vi.fn(),
+      beginPath: vi.fn(),
+      rect: vi.fn(),
+      moveTo: vi.fn(),
+      lineTo: vi.fn(),
+      closePath: vi.fn(),
+      clip: vi.fn(),
       createLinearGradient: vi.fn(() => ({ addColorStop: vi.fn() })),
       drawImage: vi.fn((img: { src?: string }) => {
         drawImageSources.push(img.src ?? "");
@@ -365,6 +377,115 @@ describe("renderLocalizedEpisodeCompositeImages", () => {
       expect(createUrl).toHaveBeenCalledTimes(2);
       expect(revokeUrl).toHaveBeenNthCalledWith(1, "blob:svg-frame-bg");
       expect(revokeUrl).toHaveBeenNthCalledWith(2, "blob:svg-overlay");
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it("패널 안 래스터 이미지에는 문서 좌표계 패널 클리핑(사각형·다각형)을 적용하고 noClip이면 클리핑을 생략한다", async () => {
+    const ops: string[] = [];
+    const mockCtx = {
+      save: vi.fn(() => ops.push("save")),
+      restore: vi.fn(() => ops.push("restore")),
+      scale: vi.fn(),
+      translate: vi.fn((x: number, y: number) => ops.push(`translate:${x},${y}`)),
+      rotate: vi.fn(),
+      fillRect: vi.fn(),
+      beginPath: vi.fn(() => ops.push("beginPath")),
+      rect: vi.fn((x: number, y: number, w: number, h: number) => ops.push(`rect:${x},${y},${w},${h}`)),
+      moveTo: vi.fn((x: number, y: number) => ops.push(`moveTo:${x},${y}`)),
+      lineTo: vi.fn((x: number, y: number) => ops.push(`lineTo:${x},${y}`)),
+      closePath: vi.fn(() => ops.push("closePath")),
+      clip: vi.fn(() => ops.push("clip")),
+      createLinearGradient: vi.fn(() => ({ addColorStop: vi.fn() })),
+      drawImage: vi.fn((img: { src?: string }) => ops.push(`draw:${img.src ?? ""}`)),
+      fillStyle: "" as string | CanvasGradient,
+      globalAlpha: 1,
+    };
+    const origCreateElement = document.createElement.bind(document);
+    vi.spyOn(document, "createElement").mockImplementation(((tagName: string) => {
+      if (tagName === "canvas") {
+        return {
+          width: 0,
+          height: 0,
+          getContext: () => mockCtx,
+          toBlob: (cb: BlobCallback, mime?: string) => cb(new Blob([VALID_PNG_BYTES], { type: mime ?? "image/png" })),
+        } as unknown as HTMLCanvasElement;
+      }
+      return origCreateElement(tagName);
+    }) as typeof document.createElement);
+    class FakeImage {
+      crossOrigin = "";
+      onload: (() => void) | null = null;
+      onerror: (() => void) | null = null;
+      private _src = "";
+      get src() { return this._src; }
+      set src(value: string) { this._src = value; ops.push(`load:${value}`); queueMicrotask(() => this.onload?.()); }
+    }
+    vi.stubGlobal("Image", FakeImage);
+    vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:svg");
+    vi.spyOn(URL, "revokeObjectURL").mockImplementation(() => undefined);
+    const exportSvg = vi.fn(() => ({
+      svg: '<svg xmlns="http://www.w3.org/2000/svg" width="720" height="1200"></svg>',
+      skipped: [],
+      fontFamilies: [],
+      caveats: [],
+      elementCount: 1,
+    }));
+
+    const page: PageState = {
+      id: "page-clip",
+      canvasW: 720,
+      canvasH: 1200,
+      bg: "#ffffff",
+      bgGrad: ["#ffffff", "#ffffff"],
+      groups: [],
+      elements: [
+        { id: "f-poly", type: "frame", x: 100, y: 100, width: 400, height: 300, points: [0, 0, 400, 0, 360, 300, 40, 300] },
+        { id: "img-clipped", type: "image", src: "data:image/png;base64,CLIP", x: 60, y: 80, width: 480, height: 360, rotation: 0 },
+        { id: "img-noclip", type: "image", src: "data:image/png;base64,FREE", x: 60, y: 80, width: 480, height: 360, rotation: 0, noClip: true },
+        { id: "f-hidden", type: "frame", x: 100, y: 600, width: 400, height: 300, hidden: true },
+        { id: "img-hidden-frame", type: "image", src: "data:image/png;base64,HIDDEN_FRAME", x: 100, y: 600, width: 400, height: 300, frameClipId: "f-hidden" },
+        { id: "img-free-hidden-frame", type: "image", src: "data:image/png;base64,FREE_HIDDEN_FRAME", x: 100, y: 600, width: 400, height: 300, frameClipId: "f-hidden", noClip: true },
+        { id: "img-hidden-layer", type: "image", src: "data:image/png;base64,HIDDEN_LAYER", x: 100, y: 100, width: 400, height: 300, hidden: true, noClip: true },
+      ],
+    };
+
+    try {
+      await renderLocalizedEpisodeCompositeImages(
+        { pagesByLocale: { ko: [page] }, locales: ["ko"], format: "png" },
+        { exportSvg },
+      );
+      // 다각형 패널 좌표가 문서 좌표계로 변환돼 translate/drawImage 전에 clip된다.
+      const clipIdx = ops.indexOf("clip");
+      const firstDrawIdx = ops.indexOf("draw:data:image/png;base64,CLIP");
+      const firstTranslateIdx = ops.indexOf("translate:60,80");
+      expect(clipIdx).toBeGreaterThan(-1);
+      expect(ops).toContain("moveTo:100,100");
+      expect(ops).toContain("lineTo:460,400");
+      expect(ops).toContain("closePath");
+      expect(clipIdx).toBeLessThan(firstTranslateIdx);
+      expect(firstTranslateIdx).toBeLessThan(firstDrawIdx);
+      // 숨겨진 컷에 명시 연결한 이미지와 숨긴 이미지 레이어는 로드조차 하지 않는다.
+      for (const src of ["HIDDEN_FRAME", "HIDDEN_LAYER"]) {
+        expect(ops).not.toContain(`load:data:image/png;base64,${src}`);
+        expect(ops).not.toContain(`draw:data:image/png;base64,${src}`);
+      }
+      // noClip이면 숨겨진 컷에 연결돼 있어도 원본 SVG 계약처럼 그린다.
+      expect(ops).toContain("draw:data:image/png;base64,FREE");
+      expect(ops).toContain("draw:data:image/png;base64,FREE_HIDDEN_FRAME");
+      expect(mockCtx.clip).toHaveBeenCalledTimes(1);
+
+      // 숨긴 컷과 달리 실제로 끊긴 참조는 여전히 실패한다.
+      const brokenPage: PageState = { ...page, elements: [
+        ...page.elements,
+        { id: "img-missing-frame", type: "image", src: "data:image/png;base64,MISSING_FRAME", x: 100, y: 100, width: 400, height: 300, frameClipId: "missing-frame" },
+      ] };
+      await expect(renderLocalizedEpisodeCompositeImages(
+        { pagesByLocale: { ko: [brokenPage] }, locales: ["ko"], format: "png" },
+        { exportSvg },
+      )).rejects.toThrow("원고에 연결된 컷을 찾을 수 없어요");
+      expect(ops).not.toContain("load:data:image/png;base64,MISSING_FRAME");
     } finally {
       vi.unstubAllGlobals();
     }
