@@ -10,6 +10,7 @@ import { runInNewContext } from "node:vm";
 import { parse } from "yaml";
 import { assertTrackedDocumentInputs, fixtureGitEnvironment, sparsePatterns } from "./ci-checkout-test-helpers.mjs";
 import { executionTargetsByShard } from "./ci-core-regression-shards-impl.mjs";
+import { readBuildJobTargets } from "./ci-regression-registration.mjs";
 import { resolveRequiredTargets } from "./run-core-vitest.mjs";
 import { assertCompleteCoverage, parseArguments, partitionFiles } from "./typecheck-shards.mjs";
 
@@ -598,7 +599,7 @@ test("실제 방 배치와 배경 회귀의 원본·썸네일·원장은 3D 최�
   assert.deepEqual(fixtures.filter(file => !inputs.has(file)), [], "3D 회귀의 실제 입력 누락");
 });
 
-test("방 배치 전체 카탈로그의 원본과 미리보기는 3D 레인에만 체크아웃한다", async () => {
+test("방 배치 전체 카탈로그는 필수 전체 체크아웃 build에서 한 번만 검사한다", async () => {
   const workflow = suiteSource("ci");
   const block = workflow.slice(workflow.indexOf("\n  static:\n"), workflow.indexOf("\n  serial:\n"));
   const source = await fs.readFile(path.join(root, "apps/web/src/domains/creator/workspace/multi-object-layout.ts"), "utf8");
@@ -608,12 +609,17 @@ test("방 배치 전체 카탈로그의 원본과 미리보기는 3D 레인에�
   const foundation = new Set(sparsePatterns(block, { shard: "studio-foundation" }));
   assert(paths.length > 400, "실제 원본·썸네일 카탈로그를 발견하지 못했습니다.");
   assertTrackedDocumentInputs(paths, { cwd: root });
-  assert.deepEqual(paths.filter(file => !stage.has(file)), [], "방 배치 카탈로그 입력 누락");
+  const build = workflow.match(/^ {2}build:\n([\s\S]*?)(?=^ {2}[a-z][a-z-]*:\n|$(?![\s\S]))/mu)?.[1];
+  assert.ok(build);
+  assert.match(build, /uses: actions\/checkout@/u);
+  assert.doesNotMatch(build, /sparse-checkout:/u);
+  assert(!stage.has("/apps/web/public/assets/studio/cc0-20260906/assets/polyhaven-coffee-table-round-01/coffee_table_round_01.glb"));
+  assert(!workflow.includes("STUDIO_STAGE_LAYOUT_PATHS"), "전체 카탈로그를 sparse 레인에서 다시 받지 않습니다.");
   assert(!foundation.has("/apps/web/public/assets/studio/cc0-20260906/assets/polyhaven-coffee-table-round-01/coffee_table_round_01.glb"));
   const target = "apps/web/src/domains/creator/workspace/multi-object-layout.test.ts";
   const execution = executionTargetsByShard();
-  assert(execution["studio-3d"].includes(target));
-  assert(!execution["studio-foundation"].includes(target));
+  assert(readBuildJobTargets(workflow).includes(target));
+  assert(Object.values(execution).every(targets => !targets.includes(target)), "필수 build 회귀의 static 중복 실행");
 });
 
 test("린트·타입·회귀 체크아웃은 정적 환경 JSON을 보존하고 퇴역한 mcp-free-v1 의존이 없음을 확인한다", async () => {

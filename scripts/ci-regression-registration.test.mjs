@@ -106,7 +106,7 @@ test("실제 필수 build 작업(전체 체크아웃)의 3D 소품 회귀는 spa
   assert.deepEqual(result.missing, []);
   assert.deepEqual(result.duplicate, []);
   const duplicate = planRegressionRegistration({ candidates: [propPackTargets[2]], targets: [propPackTargets[2]], databaseJob: [], buildJob, database: [], serial: [], resolveTargets: values => values });
-  assert.deepEqual(duplicate.duplicate, [{ file: propPackTargets[2], shards: ["studio-foundation", "build"] }]);
+  assert.deepEqual(duplicate.duplicate, [{ file: propPackTargets[2], shards: ["studio-3d", "build"] }]);
 });
 
 test("목록만 변경해 살아 있는 기존 테스트가 사라지면 차단하고 글롭 전환·삭제는 허용한다", () => {
