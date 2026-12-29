@@ -3,7 +3,7 @@ import { MeshBVH } from "three-mesh-bvh";
 import { expect, it } from "vitest";
 
 import { createBgCustomModelInstance, type BgCustomModelInstance } from "../workspace/background-3d-model";
-import { loadStageActor, loadStageMesh } from "./studio-stage-actor.test-fixture";
+import { expectGripFingerBends, loadStageActor, loadStageMesh } from "./studio-stage-actor.test-fixture";
 import { coneRadius } from "./studio-stage-cone-grip";
 import { readStageGripRig } from "./studio-stage-grip-rig";
 import { stageGripShape } from "./studio-stage-grip-shapes";
@@ -68,29 +68,40 @@ function transform(model: BgCustomModelInstance) {
 
 function inspect(
   root: Object3D, actor: BgCustomModelInstance, prop: BgCustomModelInstance, side: "left" | "right",
-  profile: Awaited<ReturnType<typeof coneProfile>>,
+  profile: Awaited<ReturnType<typeof coneProfile>>, label: string,
 ) {
   const rig = readStageGripRig(root);
   if (!rig) throw new Error("손 관절이 없어요.");
   rig.controller.applyFromRestPose(actor.pose);
   rig.copy.updateMatrixWorld(true);
   const scale = prop.scale[0];
+  expectGripFingerBends(rig.skin, side, label);
   const local = transform(prop).invert().multiply(transform(actor)).multiply(rig.skin.matrixWorld);
   const v = new Vector3();
   const gaps = new Array<number>(6).fill(Infinity);
+  const [thumb, index] = rig[side].fingers;
+  const { skinIndex, skinWeight } = rig.skin.geometry.attributes;
+  let thumbTip = Infinity, indexTip = Infinity;
   let indexHeight = -Infinity, creamSurface = Infinity;
   for (const { vertex, digit } of rig[side].vertices) {
     rig.skin.getVertexPosition(vertex, v).applyMatrix4(local);
     if (digit === 1) indexHeight = Math.max(indexHeight, v.y);
     if (v.y >= profile.cream) creamSurface = Math.min(creamSurface, profile.gap(v) * scale);
     if (v.y < 0 || v.y > 0.14) continue;
-    gaps[digit + 1] = Math.min(gaps[digit + 1], profile.gap(v) * scale);
+    const gap = profile.gap(v) * scale;
+    gaps[digit + 1] = Math.min(gaps[digit + 1], gap);
+    // 뼈 끝 사이의 거리와 별개로 세 번째 마디가 움직이는 피부가 콘에 닿는지 잰다.
+    if (digit !== 0 && digit !== 1) continue;
+    let strongest = 0;
+    for (let i = 1; i < 4; i++) if (skinWeight.getComponent(vertex, i) > skinWeight.getComponent(vertex, strongest)) strongest = i;
+    const bone = rig.skin.skeleton.bones[skinIndex.getComponent(vertex, strongest)];
+    if (bone === thumb[2].bone) thumbTip = Math.min(thumbTip, gap);
+    if (bone === index[2].bone) indexTip = Math.min(indexTip, gap);
   }
-  const [thumb, index] = rig[side].fingers;
   const a = thumb[3].bone.getWorldPosition(new Vector3());
   const b = index[3].bone.getWorldPosition(new Vector3());
   return {
-    nearest: Math.min(...gaps), farthestFinger: Math.max(...gaps.slice(1)),
+    nearest: Math.min(...gaps), farthestFinger: Math.max(...gaps.slice(1)), thumbTip, indexTip,
     creamSurface, creamGap: (profile.cream - indexHeight) * scale, tipGap: a.distanceTo(b),
   };
 }
@@ -114,12 +125,14 @@ it.each(["desktop", "mobile"] as const)("%s 배역 22명이 양손으로 콘을 
       if (!right) throw new Error(name + " 오른손 젤라토 배치 실패");
       expect(right[0].pose?.joints).toHaveLength(36);
       for (const [side, prop] of [["left", left[1]], ["right", right[1]]] as const) {
-        const sample = inspect(root, right[0], prop, side, surface);
+        const sample = inspect(root, right[0], prop, side, surface, "cone/" + device + "/" + name);
         const detail = JSON.stringify({ name, side, scale, ...sample });
         const front = new Vector3(0, 0, 1).applyEuler(new Euler(...prop.rotation));
         expect(front.dot(new Vector3(0, 0, 1).applyEuler(new Euler(...actor.rotation))), detail).toBeCloseTo(1, 6);
         expect(sample.nearest, detail).toBeGreaterThan(-0.0015);
         expect(sample.farthestFinger, detail).toBeLessThan(0.004);
+        expect(sample.thumbTip, detail).toBeLessThan(0.005);
+        expect(sample.indexTip, detail).toBeLessThan(0.005);
         expect(sample.creamGap, detail).toBeGreaterThan(0.01);
         expect(sample.creamSurface, detail).toBeGreaterThan(0);
         expect(sample.tipGap, detail).toBeGreaterThan(0.01);

@@ -11,7 +11,7 @@ type Interval = readonly [start: number, end: number];
 const CLEARANCE = 0.08;
 
 type Classify = (model: StudioStageModel) => "cast" | "prop" | null;
-type Obstacle = FloorBox & { readonly cast: boolean; readonly bottom?: number };
+type Obstacle = FloorBox & { readonly cast: boolean; readonly bottom?: number; readonly top?: number };
 
 function layoutBoxes(host: StudioStageSpawnerHostLike, classify?: Classify): Obstacle[] {
   const boxes: Obstacle[] = [];
@@ -33,7 +33,8 @@ function layoutBoxes(host: StudioStageSpawnerHostLike, classify?: Classify): Obs
       if (classify && !cast && max.y <= 0.01) continue;
       if ([min.x, max.x, min.z, max.z].every(Number.isFinite)) {
         boxes.push({
-          cast, bottom: min.y, x: (max.x + min.x) / 2, z: (max.z + min.z) / 2,
+          cast, bottom: min.y, top: Number.isFinite(max.y) ? max.y : undefined,
+          x: (max.x + min.x) / 2, z: (max.z + min.z) / 2,
           halfWidth: (max.x - min.x) / 2, halfDepth: (max.z - min.z) / 2,
         });
         continue;
@@ -66,7 +67,7 @@ function footprint({ positionOffset, rotationYRadians = 0, footprintMeters }: St
 }
 
 /** 0에서 시작해 서로 이어지는 충돌 구간의 끝까지만 이동한다. */
-function firstFree(intervals: Interval[], sign: 1 | -1): number {
+export function firstFreeStageOffset(intervals: Interval[], sign: 1 | -1): number {
   const sorted = intervals.map(([lo, hi]): Interval => sign > 0 ? [lo, hi] : [-hi, -lo])
     .sort(([a], [b]) => a - b);
   let distance = 0;
@@ -79,9 +80,9 @@ function firstFree(intervals: Interval[], sign: 1 | -1): number {
 }
 
 export function nearestStageLateralOffset(intervals: Interval[]) {
-  const right = firstFree(intervals, 1);
+  const right = firstFreeStageOffset(intervals, 1);
   if (!right) return 0;
-  const left = firstFree(intervals, -1);
+  const left = firstFreeStageOffset(intervals, -1);
   return -left < right ? left : right;
 }
 
@@ -117,7 +118,7 @@ export function resolveStageSceneOffset(
   if (!lateral) return [0, 0, 0];
   // 원고에서 가져온 인물이 벽에 걸칠 때에는 배경만 조금 더 뒤로 민다.
   if (actors.every(({ entry }) => entry.kind === "stage-prop")) {
-    const back = firstFree(backward, -1);
+    const back = firstFreeStageOffset(backward, -1);
     if (-back < Math.abs(lateral) && back >= -1.5) return [0, 0, back];
   }
   return [lateral, 0, 0];
@@ -164,7 +165,7 @@ export function captureStageImportLayout(
     if (d < distance) { distance = d; x = box.x; z = box.z; }
   }
   const obstacles = visible.map(box => ({
-    cast: box.cast, bottom: box.bottom,
+    cast: box.cast, bottom: box.bottom, top: box.top,
     x: (box.x - x) * right.x + (box.z - z) * right.z,
     z: (box.x - x) * toward.x + (box.z - z) * toward.z,
     halfWidth: Math.abs(right.x) * box.halfWidth + Math.abs(right.z) * box.halfDepth,

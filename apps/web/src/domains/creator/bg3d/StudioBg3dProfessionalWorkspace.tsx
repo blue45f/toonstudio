@@ -57,10 +57,8 @@ import {
   type StudioBg3dWorkspacePanel,
 } from "./studio-bg3d-professional-workspace-layout";
 import { StudioBg3dAssetShelf, type AssetShelfEntry, type Bg3dShelfStageId } from "./StudioBg3dAssetShelf";
-import {
-  StudioBg3dHeroCutawaySection,
-  type StudioBg3dWallCutawayChangeEvent,
-} from "./StudioBg3dHeroCutawaySection";
+import { StudioBg3dHeroCutawaySection, type StudioBg3dWallCutawayChangeEvent } from "./StudioBg3dHeroCutawaySection";
+import type { StageRoomTarget } from "./StudioStageRoomLayout";
 import type { StageTemplateSupport, StageTemplateTransfer } from "./studio-stage-template-pose";
 import { useStudioBg3dShelfPlacement } from "./useStudioBg3dShelfPlacement";
 import type { HeroBg3dDeliveryResolution } from "./studio-bg3d-hero-tier-selector";
@@ -111,6 +109,7 @@ interface StudioBg3dProfessionalWorkspaceProps {
   readonly onGroundSnap?: () => StudioBg3dGroundResult;
   readonly hasGroundTarget?: boolean;
   readonly onSelectReverseShot?: (shot: Axis180ShotSpec) => void;
+  readonly roomPlacement?: StageRoomTarget;
   readonly onTransferTemplatePose?: StageTemplateTransfer;
   readonly supportsTemplatePose?: StageTemplateSupport;
 }
@@ -174,6 +173,7 @@ export function StudioBg3dProfessionalWorkspace({
   onGroundSnap,
   hasGroundTarget = Boolean(onGroundSnap),
   onSelectReverseShot,
+  roomPlacement,
   onTransferTemplatePose,
   supportsTemplatePose,
 }: StudioBg3dProfessionalWorkspaceProps) {
@@ -655,6 +655,7 @@ export function StudioBg3dProfessionalWorkspace({
             onChangeAxisSide={setAxisSide}
             onSelectShotSpec={onSelectReverseShot}
             onGroundSnap={handleTriggerGroundSnap}
+            roomPlacement={roomPlacement}
             onTransferPose={onTransferTemplatePose}
             supportsTemplatePose={supportsTemplatePose}
             activeAtmosphereId={activeAtmosphereId} targetDocumentId={targetDocumentId} targetCutIndex={targetCutIndex} onBakeToManuscriptCut={onBakeToManuscriptCut}

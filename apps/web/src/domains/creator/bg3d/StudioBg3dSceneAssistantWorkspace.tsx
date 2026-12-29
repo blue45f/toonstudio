@@ -61,6 +61,8 @@ import type { StudioBg3dEditorHostBag } from "./studio-bg3d-editor-host-bag";
 import { StudioStageCastShelf } from "./StudioStageCastShelf";
 import { StudioWebtoonStageLibrary } from "./StudioWebtoonStageLibrary";
 import { StudioStageAssistantLibrary } from "./StudioStageAssistantLibrary";
+import { StudioStageRoomDisclosure, StudioStageRoomNotice } from "./StudioStageRoomDisclosure";
+import type { StageRoomTarget } from "./StudioStageRoomLayout";
 import { StudioStagePrivateAssets } from "./StudioStagePrivateAssets";
 import type { AddStudioStageModels } from "./StudioStageCatalogPlacement";
 import { stageRecastFailure } from "./studio-stage-recast-target";
@@ -80,6 +82,7 @@ const LazyStudio3dWebtoonProPanel = lazy(() => import("../scene-3d/dcc-rig-inter
 
 interface StudioBg3dSceneAssistantWorkspaceProps {
   readonly pendingPose?: boolean;
+  readonly roomPlacement?: StageRoomTarget;
   readonly detailMemory?: StageActorDetailMemory;
   readonly h: StudioBg3dSceneAssistantHost;
   readonly onOpenProfessional: (tab: StudioBg3dDetailTab) => void;
@@ -88,7 +91,7 @@ interface StudioBg3dSceneAssistantWorkspaceProps {
 }
 
 function ChooseStep({
-  h, preview, onAddModels, cast, onCastChange, goal, showGoals,
+  h, preview, onAddModels, cast, onCastChange, goal, showGoals, roomPicker,
   selectedSceneId, assets, busy, replacesScene, canSpawnStageCatalog,
   onGoalChange, onSceneSelect, onAssetAdd, onLocationChanged, onBrowsePlaces,
   onStageCatalogSpawn, onSpawnDialogueDuo, onOpenProfessional,
@@ -100,6 +103,7 @@ function ChooseStep({
   readonly onCastChange: (next: WebtoonStageCast | null) => void;
   readonly goal: StudioBg3dAssistantGoal;
   readonly showGoals: boolean;
+  readonly roomPicker: ReactNode;
   readonly selectedSceneId: string | null;
   readonly assets: readonly AssistantAsset[];
   readonly busy: boolean;
@@ -133,6 +137,7 @@ function ChooseStep({
   return (
     <div className="scene-assistant__step-body" data-step="choose">
       {showGoals && <GoalPicker goal={goal} onChange={next => { if (next !== goal) change.cancel(); onGoalChange(next); }} />}
+      {roomPicker}
       <StudioStageAssistantLibrary key={goal} h={h} goal={goal} busy={busy || change.pending}
         preview={preview} onBrowse={() => { change.cancel(); onBrowsePlaces(); }} onAdd={onAddModels} onFilePlaced={() => onLocationChanged(true)}>
         {goal === "background" && assets.length > 0 && (h.initialLocation || h.locationChange?.keepLinkedActor) ? (
@@ -151,14 +156,8 @@ function ChooseStep({
 
         <StudioWebtoonStageLibrary preview={preview} h={h} busy={busy || change.pending} goal={goal} onAdd={onAddModels} cast={cast} onCastChange={onCastChange} />
 
-        {goal === "background" ? (
-          <StudioBg3dAssistantScenePicker
-            selectedTemplateId={selectedSceneId}
-            busy={busy || change.pending}
-            hasScene={replacesScene}
-            onSelect={onSceneSelect}
-          />
-        ) : null}
+        {goal === "background" && <StudioBg3dAssistantScenePicker selectedTemplateId={selectedSceneId}
+          busy={busy || change.pending} hasScene={replacesScene} onSelect={onSceneSelect} />}
         {goal === "background" && assets.length > 0 ? (
           <section ref={places} tabIndex={-1} aria-labelledby="scene-assistant-env-assets-title">
             <div className="scene-assistant__section-title">
@@ -247,13 +246,15 @@ function ChooseStep({
   );
 }
 export function StudioBg3dSceneAssistantWorkspace({
-  h, onOpenProfessional, viewport, onHostChange, detailMemory, pendingPose = false,
+  h, onOpenProfessional, viewport, onHostChange, detailMemory, roomPlacement, pendingPose = false,
 }: StudioBg3dSceneAssistantWorkspaceProps) {
   const bt = useBilingual("StudioBg3dSceneAssistantWorkspace");
   const editor = h as unknown as StudioBg3dEditorHostBag;
   const dialoguePair = useStageDialoguePair(h);
   const framingSelection = useStageFramingSelection(h);
   const [preparingModel, setPreparingModel] = useState<string | null>(null);
+  const [placingRoom, setPlacingRoom] = useState(false);
+  const [roomMessage, setRoomMessage] = useState("");
   const [, refreshMutableHost] = useReducer((revision: number) => revision + 1, 0);
   const incomingModel = Boolean(useContext(StudioGeneratedModelContext)?.incoming) || pendingPose;
   const startWithCast = startsWithLinkedCast(h);
@@ -317,7 +318,7 @@ export function StudioBg3dSceneAssistantWorkspace({
     h.isCapturing || h.renderingThumbnail || restoringScene || readinessPhase === "initializing" || h.isUploadingModel
     || h.isBatchRenderingShots || h.applyingTemplateId || h.deletingModelId,
   );
-  const busy = incomingModel || activeTaskBusy || readinessPhase === "error" || preparingModel !== null;
+  const busy = incomingModel || activeTaskBusy || readinessPhase === "error" || preparingModel !== null || placingRoom;
   const canPreview = step === "choose" && goal === "background" && !hasScene && !placementActive && !busy && !h.error
     && !waitingForCast && !h.sharedCharacters?.length && !h.canRedo && Boolean(h.importMarketplaceModelFiles)
     && !h.immersiveSceneActive && readinessPhase === "ready";
@@ -334,6 +335,7 @@ export function StudioBg3dSceneAssistantWorkspace({
   const { scope } = framingSelection;
   useLayoutEffect(() => {
     setPlacementError(null);
+    if (!modalOpen || step !== "arrange") setRoomMessage("");
     return () => {
       const request = placementRequest.current;
       placementRequest.current = null;
@@ -516,20 +518,19 @@ export function StudioBg3dSceneAssistantWorkspace({
 
   if (step === "choose") {
     stepContent = (
-      <ChooseStep
-        h={h} preview={preview}
-        cast={cast}
-        onCastChange={setCast}
+      <ChooseStep h={h} preview={preview} cast={cast} onCastChange={setCast}
+        roomPicker={modalOpen && goal === "props" && roomPlacement && !placementActive ? (
+          <StudioStageRoomDisclosure key={JSON.stringify([scope, roomPlacement.sessionKey])} roomPlacement={roomPlacement} busy={busy && !placingRoom}
+            onOpen={() => setSheetState("full")} onPendingChange={setPlacingRoom}
+            onStatusMessage={message => { setRoomMessage(message); setStep("arrange"); setSheetState("half"); }} />
+        ) : null}
         onAddModels={(label, models, isCurrent) => spawnCast(label, () => isCurrent
           ? importStageActors(h, models, undefined, isCurrent) : importStageActors(h, models),
           !models[0]?.initialCamera && !(models.length === 1 && usesStageActorOpeningView(models[0].entry)),
           stagePlacementHint(models[0], bt))}
         goal={goal} showGoals={!picking || goalsOpen}
         selectedSceneId={studioBg3dAssistantLocationId(h.primitives ?? [])}
-        assets={assistantAssets}
-        busy={busy}
-        replacesScene={replacesScene}
-        canSpawnStageCatalog={canSpawnStageCatalog}
+        assets={assistantAssets} busy={busy} replacesScene={replacesScene} canSpawnStageCatalog={canSpawnStageCatalog}
         onGoalChange={next => { setGoal(next); setGoalsOpen(false); goalToggle.current?.focus({ preventScroll: true }); }}
         onSceneSelect={replaceWithScene}
         onBrowsePlaces={() => setSheetState("full")} onAssetAdd={addAsset}
@@ -537,8 +538,7 @@ export function StudioBg3dSceneAssistantWorkspace({
         onStageCatalogSpawn={(entry) => {
           void spawnCast(bt(entry.labelKo, entry.labelEn), () => spawnStageActorOnHost(h, entry), !usesStageActorOpeningView(entry));
         }}
-        onSpawnDialogueDuo={addPair}
-        onOpenProfessional={() => openDetail("models")}
+        onSpawnDialogueDuo={addPair} onOpenProfessional={() => openDetail("models")}
       />
     );
   } else if (step === "arrange") {
@@ -551,9 +551,7 @@ export function StudioBg3dSceneAssistantWorkspace({
           target: previewTarget, track: editor.mainViewTrackRef,
           onOpen: revealStage,
         } : undefined}
-        selectedCount={selectedCount} objectCount={objectCount}
-        placementActive={placementActive}
-        busy={busy}
+        selectedCount={selectedCount} objectCount={objectCount} placementActive={placementActive} busy={busy}
         onRecast={items => void spawnCast(bt("새 배역", "New character"), () => importStageActors(h, items), false, stageRecastFailure(items[0], bt))}
         onAddFurniture={(label, models, isCurrent) => void spawnCast(label, () => importStageActors(h, models, undefined, isCurrent), false)}
         onReturnToChoose={returnToChoose}
@@ -722,6 +720,7 @@ export function StudioBg3dSceneAssistantWorkspace({
         {inlineSteps => <>
         <div className="scene-assistant__panel-scroll" ref={panelScrollRef}>
           {inlineSteps}
+          {step === "arrange" && roomMessage && <StudioStageRoomNotice message={roomMessage} />}
           <StudioBg3dAssistantHostReadinessBanner host={h} hasDraftScene={hasScene} />
           {destination.control}
           <StudioStageSourceRefresh disabled={insertDisabled} onApply={step === "finish" || h.cutCopy ? undefined : () => h.handleInsert()} />
