@@ -241,6 +241,29 @@ describe("한 회차만 다른 전개로 비교하기", () => {
     expect(saved()).toEqual(before);
   });
 
+  it("4화에서 원래 대사를 한 번 더 쓴 뒤 전개만 취소하면 두 대사와 목표 컷 수가 함께 저장된다", async () => {
+    const before = saved();
+    await preview();
+    const body = script();
+    const lines = body.split("\n");
+    const original = lines[lines.indexOf(written) + 1];
+    if (!original?.startsWith("지우:")) throw new Error("핵심 사건 다음에 지우의 대사가 필요해요.");
+    const repeat = (text: string) => text.replace(/[^\n]+$/u, last => original + "\n" + last);
+    click("4화 다른 전개 보기");
+    click("반전");
+    click("4화에 적용");
+    expect(script()).toContain(twist);
+    fill("회차별 대본", repeat(script()));
+    click("전개 변경 취소");
+    expect(script()).toBe(repeat(body));
+    expect(screen.getByText("5편 · 총 54컷")).toBeTruthy();
+    expect(saved()).toEqual(before);
+    click("대본 5편 추가");
+    const result = saved();
+    expect(result.chapters[0]).toEqual(before.chapters[0]);
+    expect(result.chapters[3]).toMatchObject({ title: "편지의 주인", body: repeat(body), targetCutCount: 14 });
+  });
+
   it("편수를 다시 늘리고 탭에서 복구한 뒤 저장을 재시도해도 선택한 화에만 새 대사가 남는다", async () => {
     const before = saved();
     const view = await preview();
