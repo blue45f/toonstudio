@@ -47,6 +47,39 @@ function createRenderer(canvasRect: DOMRect) {
 }
 
 describe("Studio BG3D View 그리기", () => {
+  it.each([false, true])("얼굴을 확인하는 화면에만 손 소품을 숨기고 렌더 오류 뒤에도 복원한다 (WebGPU %s)", gpu => {
+    const rect = domRect(0, 0, 339, 205);
+    const { renderer } = createRenderer(rect);
+    const placement = placeStudioBg3dViewOnRenderer(renderer, rect);
+    const camera = new PerspectiveCamera(45), scene = new Scene(), actor = new Group(), other = new Group();
+    const flower = new Group(), hidden = new Group(), loose = new Group(), bag = new Group();
+    const portrait = { actorId: "actor", propIds: ["flower", "hidden", "loose"], objects: {
+      current: new Map(Object.entries({ actor, flower, hidden, loose, bag })),
+    } };
+    hidden.visible = false;
+    scene.add(actor, other);
+    actor.add(flower, hidden, bag);
+    other.add(loose);
+    Object.assign(renderer, { isWebGPURenderer: gpu, getRenderTarget: () => null });
+    const render = vi.mocked(renderer.render);
+    const draw = () => drawStudioBg3dView(renderer, camera, scene, placement, false, undefined, portrait);
+    const checkFrame = () => {
+      expect([flower.visible, hidden.visible, loose.visible, bag.visible]).toEqual([false, false, true, true]);
+    };
+    render.mockImplementationOnce(checkFrame);
+    expect(draw()).toBe(true);
+    expect(flower.visible).toBe(true);
+    render.mockImplementationOnce(() => { checkFrame(); throw new Error("frame"); });
+    expect(draw).toThrow("frame");
+    expect([flower.visible, hidden.visible]).toEqual([true, false]);
+    render.mockImplementation(() => { expect(flower.visible).toBe(true); });
+    actor.removeFromParent();
+    expect(draw()).toBe(false);
+    scene.add(actor);
+    Object.assign(renderer, { getRenderTarget: () => ({}) });
+    expect(draw()).toBe(false);
+  });
+
   it.each([false, true])("트랙 크기를 맞춘 후 사본만 확대하고 원고 인물과 정지 화면 선은 유지한다 (WebGPU %s)", gpu => {
     const rect = domRect(0, 0, 339, 205);
     const { renderer } = createRenderer(rect);

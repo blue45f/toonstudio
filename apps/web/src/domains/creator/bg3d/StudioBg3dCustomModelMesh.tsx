@@ -47,6 +47,7 @@ interface BgCustomModelMeshProps {
   animations: readonly THREE.AnimationClip[];
   selected: boolean;
   hideSelectionOutline?: boolean;
+  ignorePointer?: boolean;
   capturing: boolean;
   lineArt?: boolean;
   targetFps: number;
@@ -87,7 +88,7 @@ function studioBg3dMatricesDiffer(
   );
 }
 
-export function BgCustomModelMesh({ instance, cachedRoot, contentHash, coneStandWorld, animations, selected, hideSelectionOutline, capturing, lineArt, targetFps, lodBias, onSelect, onSurfacePick, onComponentInteract, onSurfacePreview, onPaintPointer, registerRef, registerAnimationTime, registerRigBake, onAnimationComplete, onCloneStatus, missingTextureState, materialRendering, children }: BgCustomModelMeshProps) {
+export function BgCustomModelMesh({ instance, cachedRoot, contentHash, coneStandWorld, animations, selected, hideSelectionOutline, ignorePointer, capturing, lineArt, targetFps, lodBias, onSelect, onSurfacePick, onComponentInteract, onSurfacePreview, onPaintPointer, registerRef, registerAnimationTime, registerRigBake, onAnimationComplete, onCloneStatus, missingTextureState, materialRendering, children }: BgCustomModelMeshProps) {
   // 소품을 포함한 배치 그룹은 유지한다. 배역을 바꾸거나 되돌릴 때 이전 복제본이
   // 새 배역의 재질·포즈에 한 프레임이라도 연결되지 않도록 렌더 시점에 구분한다.
   const source = useMemo(() => ({ id: instance.id, modelId: instance.modelId, root: cachedRoot, contentHash }),
@@ -455,7 +456,7 @@ export function BgCustomModelMesh({ instance, cachedRoot, contentHash, coneStand
         studioBg3dSelected: selected,
       }}
       visible={visible}
-      {...(visible ? {
+      {...(visible && !ignorePointer ? {
         onClick: (e: ThreeEvent<MouseEvent>) => {
           e.stopPropagation();
           if (onSurfacePick(instance.id, e)) return;

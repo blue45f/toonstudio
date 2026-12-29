@@ -147,6 +147,7 @@ export function bindStudioBg3dEditorSceneGraph(h: StudioBg3dEditorHostBag) {
         animations={entry?.animations ?? EMPTY_THREE_ANIMATION_CLIPS}
         selected={editingPlacement && selectedIds.has(id)}
         hideSelectionOutline={Boolean(h.actorDetailPreview)}
+        ignorePointer={Boolean(!effectiveIsQuadView && instance.handGrip && h.actorDetailPreview?.portrait?.propIds.includes(id))}
         capturing={isCapturing}
         lineArt={lineArtPreview}
         targetFps={deviceQuality.targetFps}

@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
 import { act, cleanup, render } from "@testing-library/react";
-import { PerspectiveCamera, Raycaster, Scene, Vector2 } from "three";
+import { Group, PerspectiveCamera, Raycaster, Scene, Vector2 } from "three";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { StudioBg3dCanvasView } from "./StudioBg3dCanvasView";
@@ -109,6 +109,27 @@ afterEach(() => {
 });
 
 describe("Studio BG3D CanvasView", () => {
+  it("얼굴 앞 소품이 구도 사진 복사 직전에 다시 나타나고 복사 대기 중에도 남는다", () => {
+    const rect = new DOMRect(0, 0, 339, 205), v = mount(rect, rect);
+    Object.assign(v.renderer, { getRenderTarget: () => null });
+    const actor = new Group(), flower = new Group();
+    v.portalScene.add(actor);
+    actor.add(flower);
+    const portrait = { actorId: "actor", propIds: ["flower"], objects: { current: new Map(Object.entries({ actor, flower })) } };
+    const visible: boolean[] = [];
+    vi.mocked(v.renderer.render).mockImplementation(() => { visible.push(flower.visible); });
+    const copy = vi.fn().mockReturnValueOnce("retry");
+    v.rerender(<StudioBg3dCanvasView track={v.track} portrait={portrait}><mesh /></StudioBg3dCanvasView>);
+    v.frame();
+    expect(flower.visible).toBe(true);
+    v.rerender(<StudioBg3dCanvasView track={v.track} portrait={portrait} copyFrame={copy}><mesh /></StudioBg3dCanvasView>);
+    v.frame(); v.frame();
+    expect(copy).toHaveBeenCalledTimes(2);
+    v.rerender(<StudioBg3dCanvasView track={v.track} portrait={portrait}><mesh /></StudioBg3dCanvasView>);
+    v.frame();
+    expect(visible).toEqual([false, true, true, false]);
+  });
+
   it("선택 확대 전환만으로 demand 화면을 깨우며 구도 사진 복사와 재시도에는 원본만 쓴다", () => {
     const rect = new DOMRect(0, 0, 339, 205);
     const v = mount(rect, rect);

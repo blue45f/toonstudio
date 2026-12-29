@@ -38,6 +38,34 @@ function setup() {
 }
 
 describe("장면에서 인물의 세부 구도를 살펴보기", () => {
+  it("얼굴 정면을 찾은 경우에만 선택 인물이 들고 있는 소품을 표시에서 빼고 분리 시 해제한다", () => {
+    const { h, resolve, applied } = setup();
+    const actor = { id: "actor", modelId: "lead" };
+    const flower = { id: "flower", modelId: "bouquet", parentId: "actor", handGrip: { side: "left" as const } };
+    const hidden = { ...flower, id: "cup", visible: false, handGrip: { side: "right" as const } };
+    const other = { ...flower, id: "other", parentId: "friend" };
+    const initialProps: Host = { ...h, selectedCustomModel: actor, primitiveObjectsRef: { current: new Map() },
+      customModels: [actor, flower, hidden, other] };
+    resolve.mockReturnValueOnce({ ok: true, original, camera: face, angleApplied: false })
+      .mockReturnValue({ ok: true, original, camera: face, angleApplied: true });
+    const { result, rerender } = renderHook((host: Host) => {
+      const frame = useStudioBg3dCameraFrameLock("page");
+      return { frame, detail: useStageActorDetailView({ ...host, ...frame }, false, applied) };
+    }, { initialProps });
+    act(() => { result.current.frame.setAssistantStep("arrange"); });
+    for (const [align, omitted] of [[true, false], [true, true], [false, false], [true, true]] as const) {
+      act(() => { result.current.detail.focus("headshot", align); });
+      const preview = result.current.frame.actorDetailPreview;
+      expect(result.current.detail.facePropsHidden).toBe(omitted);
+      if (omitted) expect(preview?.portrait).toMatchObject({ actorId: actor.id, propIds: [flower.id] });
+      else expect(preview?.portrait).toBeUndefined();
+    }
+    rerender({ ...initialProps, customModels: [actor, other] });
+    expect(result.current.frame.actorDetailPreview).toBeNull();
+    expect(result.current.detail.restore).not.toBeNull();
+    expect(result.current.detail.facePropsHidden).toBe(false);
+  });
+
   it("다섯 상세 구도에서만 도구를 가리고 선택·이동·수동 구도 변경 뒤에도 최초 구도를 복원한다", () => {
     const { h, resolve, applied, updateCameraLens } = setup();
     let view = original;

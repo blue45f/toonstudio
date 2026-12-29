@@ -47,11 +47,17 @@ function handTarget(h: Host, shot: StageActorDetailShot | undefined, slots: Slot
   return [held, turns];
 }
 
+function visibleHandProps(h: Host) {
+  const held = readStageHeldProps(h, h.selectedCustomModel?.id);
+  return Object.values(held).flatMap(prop => prop && prop.visible !== false
+    && h.effectivelyVisibleLayerIds?.has(prop.id) !== false ? [prop.id] : []);
+}
+
 function detailSelection(h: Host, shot: StageActorDetailShot | undefined, slots: Slots) {
   const model = h.selectedCustomModel, source = h.effectiveSelectedSharedCharacter;
   return JSON.stringify([model?.id, model?.modelId, model?.position, model?.rotation, model?.scale,
     source?.elementId, source?.runtimeKey, source?.placementHash, [...(h.selectedIds ?? [])], h.transformMode,
-    handTarget(h, shot, slots)]);
+    shot === "headshot" ? visibleHandProps(h) : handTarget(h, shot, slots)]);
 }
 
 function detailScope(h: Scope) {
@@ -113,7 +119,10 @@ export function useStageActorDetailView(h: Host, busy: boolean, onApplied: () =>
     if (!apply(h, result.camera)) return "framing";
     const hand = shot === "leftHand" || shot === "rightHand";
     const angled = (shot === "sideView" || align && (hand || face)) && result.angleApplied !== false;
+    const actorId = h.selectedCustomModel?.id, objects = h.primitiveObjectsRef;
+    const propIds = face && align && result.angleApplied ? visibleHandProps(h) : [];
     setPreview({ shot, target: detailSelection(h, shot, slots),
+      ...(actorId && objects && propIds.length && { portrait: { actorId, propIds, objects } }),
       view: copyStudioBg3dNavigationView(h.viewportApiRef?.current?.readView?.() ?? result.camera) });
     setSaved(first => ({
       scope, owner,
@@ -136,11 +145,13 @@ export function useStageActorDetailView(h: Host, busy: boolean, onApplied: () =>
   return { disabled, focus, clear, restore: bookmark ? restore : null, activeShot,
     activeHandAligned: bookmark?.handAligned,
     activeFaceAligned: bookmark?.faceAligned,
+    facePropsHidden: Boolean(active && preview.portrait),
     faceAngleKept: activeShot === "headshot" && bookmark?.faceAligned === true && !bookmark.angle,
     handAngleKept: (activeShot === "leftHand" || activeShot === "rightHand") && bookmark?.handAligned === true && !bookmark.angle };
 }
 
-export type StageActorDetailView = Omit<ReturnType<typeof useStageActorDetailView>, "activeShot" | "activeHandAligned" | "handAngleKept" | "activeFaceAligned" | "faceAngleKept"> & {
+export type StageActorDetailView = Omit<ReturnType<typeof useStageActorDetailView>, "activeShot" | "activeHandAligned" | "handAngleKept" | "activeFaceAligned" | "faceAngleKept" | "facePropsHidden"> & {
+  readonly facePropsHidden?: boolean;
   readonly activeShot?: StageActorDetailShot | null;
   readonly activeFaceAligned?: boolean;
   readonly faceAngleKept?: boolean;

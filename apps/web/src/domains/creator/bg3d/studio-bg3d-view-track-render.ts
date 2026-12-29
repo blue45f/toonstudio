@@ -10,6 +10,7 @@ import { resizeStudioBg3dAuthoredOrthographicFrustum, usesStudioBg3dTrackPixels 
 import { subscribeStudioBg3dViewportLayoutChange } from "./studio-bg3d-viewport-layout-events";
 
 import type { Camera, Object3D } from "three";
+import type { StageActorDetailPreview } from "./studio-bg3d-actor-detail";
 
 import type { StudioBg3dViewPlacement, StudioBg3dViewRect } from "./studio-bg3d-view-track-geometry";
 
@@ -262,7 +263,21 @@ function finishViewport(renderer: StudioBg3dViewRenderer, previousAutoClear: boo
   renderer.autoClear = previousAutoClear;
 }
 
-/** 확대 사본을 그린 경우에만 true를 반환한다. 이 프레임을 원고 삽입 대기 화면으로 재사용하지 않는다. */
+// 손에 든 소품만 한 프레임에서 뺀다. 분리한 소품이나 다른 장면의 물체는 건드리지 않는다.
+function portraitForeground(scene: Scene, portrait: NonNullable<StageActorDetailPreview["portrait"]>) {
+  const objects = portrait.objects.current;
+  const actor = objects.get(portrait.actorId);
+  if (!actor) return [];
+  let parent = actor.parent;
+  while (parent && parent !== scene) parent = parent.parent;
+  if (!parent) return [];
+  return portrait.propIds.flatMap(id => {
+    const item = objects.get(id);
+    return item?.visible && item.parent === actor ? [item] : [];
+  });
+}
+
+/** 표시 전용 구도는 원고 삽입 대기 화면으로 재사용하지 않는다. */
 export function drawStudioBg3dView(
   renderer: StudioBg3dViewRenderer,
   camera: Camera,
@@ -270,23 +285,27 @@ export function drawStudioBg3dView(
   placement: StudioBg3dViewPlacement,
   stillInk = false,
   selectionPreview?: (camera: Camera) => Camera | null,
+  portrait?: StageActorDetailPreview["portrait"],
 ): boolean {
   if (placement.isOffscreen) return false;
   const display = syncStudioBg3dViewCamera(camera, placement);
-  const live = (stillInk || !!selectionPreview) && display === camera && scene instanceof Scene
+  const live = (stillInk || !!selectionPreview || !!portrait) && display === camera && scene instanceof Scene
     && !scene.overrideMaterial && !renderer.xr?.isPresenting && renderer.getRenderTarget?.() === null;
   const view = live ? selectionPreview?.(camera) ?? display : display;
+  const foreground = live && portrait && view === display ? portraitForeground(scene, portrait) : null;
   const previousAutoClear = applyViewport(renderer, placement);
   let restoreHelpers: (() => void) | undefined;
   try {
+    foreground?.forEach(item => { item.visible = false; });
     if (live && view !== display) restoreHelpers = hideStudioBg3dCaptureHelpers(scene, "editor-only");
     // 촬영용 렌즈와 후처리의 깊이·발광 패스에는 표시용 굵기가 넘어가지 않아야 한다.
     if (stillInk && live && !hasStudioBg3dRenderEffects(readStudioBg3dRenderEffects(scene))) {
       const pixels = placement.height * (renderer.getPixelRatio?.() ?? 1);
       renderStudioBg3dStillColor(renderer, scene, view, renderer.isWebGPURenderer ? Math.floor(pixels) : Math.round(pixels));
     } else renderer.render(scene, view);
-    return view !== display;
+    return view !== display || Boolean(foreground?.length);
   } finally {
+    foreground?.forEach(item => { item.visible = true; });
     restoreHelpers?.();
     finishViewport(renderer, previousAutoClear);
   }

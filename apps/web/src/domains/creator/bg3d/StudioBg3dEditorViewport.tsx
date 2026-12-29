@@ -316,6 +316,7 @@ export function StudioBg3dEditorViewport({ h, simplified = false, onOpenProSuite
                   <View
                     key="studio-bg3d-main-view"
                     selectionPreview={preview.render}
+                    portrait={!effectiveIsQuadView && !isCapturing && !h.renderingThumbnail ? h.actorDetailPreview?.portrait : undefined}
                     stillInkCamera={canShowStageStillInk(h) && (simplified || !turntableRunning || turntablePaused)
                       && sharedCharacters.some(actor => actor.scene.model.source === "bundled")
                       ? h.cameraNavigation?.controller : undefined}

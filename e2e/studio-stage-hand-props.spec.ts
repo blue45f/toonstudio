@@ -12,6 +12,20 @@ import { openStageFilters,
 } from "./helpers/studio-stage-journey";
 import { readStage } from "./helpers/studio-webtoon-scene";
 
+// 시안의 얼굴 중앙을 덮던 작약은 48×32 표본 중 이 영역의 절반 이상을 차지했다.
+// 촬영 각도에서 머리카락만 보이는 경우도 분리해 검사한다.
+function faceAboveFlowers(frame: number[]) {
+  let petals = 0, hair = 0, samples = 0;
+  for (let y = 10; y < 24; y++) for (let x = 15; x < 33; x++) {
+    const i = (y * 48 + x) * 4;
+    const r = frame[i], g = frame[i + 1], b = frame[i + 2];
+    if (r > 145 && r - g > 36 && g - b < 11) petals++;
+    if (r < 115 && g < 91 && b < 89) hair++;
+    samples++;
+  }
+  return petals < samples * 0.2 && hair < samples * 0.6;
+}
+
 async function expectPortrait(change: Locator, name: string) {
   await expect(change).toContainText(name, { timeout: PREPARE });
   await expect.poll(() => change.evaluate(button => {
@@ -639,10 +653,15 @@ for (const [width, height] of [[1440, 900], [375, 812]] as const) {
         const faceAngle = editor.getByRole("button", { name: "얼굴 정면", exact: true });
         await expect(faceAngle).toHaveAttribute("aria-pressed", "true");
         await expect(faceAngle).toBeInViewport({ ratio: 0.98 });
+        await expect(faceAngle).toHaveAccessibleDescription(/표정을 볼 때만/u);
+        await expect.poll(async () => faceAboveFlowers(await frameSample(canvas)), {
+          message: "꽃과 머리카락이 얼굴 전체를 가리지 않아야 합니다.", timeout: PREPARE,
+        }).toBe(true);
         const face = await frameSample(canvas);
         await page.screenshot({ path: info.outputPath("face.png") });
         await activate(faceAngle);
         await expect(faceAngle).toHaveAttribute("aria-pressed", "false");
+        await expect(faceAngle).not.toHaveAccessibleDescription(/표정을 볼 때만/u);
         await expect.poll(async () => changedArea(face, await frameSample(canvas)), { timeout: PREPARE }).toBeGreaterThan(0.06);
         await page.screenshot({ path: info.outputPath("face-from-shot.png") });
         await activate(faceAngle);

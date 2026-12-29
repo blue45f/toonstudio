@@ -15,6 +15,11 @@ import { createStageModelResolver, stageWebtoonActorForHash } from "./studio-sta
 export type StageActorDetailShot = "figure" | "sideView" | "headshot" | "leftHand" | "rightHand";
 /** 원래 구도로 돌아갈 기록과 별도로, 편집 도구를 잠시 가릴 동안만 보관한다. */
 export interface StageActorDetailPreview {
+  readonly portrait?: {
+    readonly actorId: string;
+    readonly propIds: readonly string[];
+    readonly objects: { readonly current: ReadonlyMap<string, Object3D> };
+  };
   readonly shot: StageActorDetailShot;
   readonly target: string;
   readonly view: StudioBg3dCameraSettings;

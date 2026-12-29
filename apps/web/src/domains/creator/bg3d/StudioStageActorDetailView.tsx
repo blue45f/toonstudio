@@ -31,7 +31,7 @@ export function StageActorDetailTools({ detail, locked, handSelection }: {
   const adjustable = viewedFace ? "headshot" : viewedHand;
   const alignFace = detail.activeFaceAligned ?? true;
   const aligned = viewedFace ? alignFace : alignHand;
-  const angleHint = adjustable && aligned && (viewedFace ? detail.faceAngleKept : detail.handAngleKept) ? angleHintId : undefined;
+  const angleHint = adjustable && aligned && (viewedFace ? detail.faceAngleKept || detail.facePropsHidden : detail.handAngleKept) ? angleHintId : undefined;
   const hints = {
     selection: bt("화면에서 인물 한 명을 선택하세요.", "Select one character on the stage."),
     hidden: bt("인물과 소품을 보이게 한 뒤 다시 시도하세요.", "Show the character and prop, then retry."),
@@ -90,7 +90,8 @@ export function StageActorDetailTools({ detail, locked, handSelection }: {
       })}
     </div>
     {angleHint && <p id={angleHint} role="status" className="text-xs leading-relaxed text-fg-2">
-      {viewedFace ? bt("정면을 찾기 어려워 기존 각도로 확대했어요.", "Couldn’t find the front of the face. Kept the original angle.")
+      {detail.facePropsHidden ? bt("표정을 볼 때만 손 소품을 숨겨요. 촬영에는 그대로 나옵니다.", "Handheld props are hidden for this face check. They still appear in the shot.")
+        : viewedFace ? bt("정면을 찾기 어려워 기존 각도로 확대했어요.", "Couldn’t find the front of the face. Kept the original angle.")
         : bt("손등을 향하기 어려워 기존 각도로 확대했어요.", "Couldn’t face the back of the hand. Zoomed in from the original angle.")}
     </p>}
     {(locked || failed) && <p role="status" className="text-xs leading-relaxed text-fg-2">
