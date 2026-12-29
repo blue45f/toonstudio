@@ -1,11 +1,13 @@
 // @vitest-environment jsdom
 
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { useI18n } from "@/shared/lib/i18n";
 import { createStudioStoryDevelopmentDocument, storyDevelopmentStorageKey } from "../planning/story-adaptation";
+import { readStudioProjectFeatureSuite, studioProjectFeatureSuiteStorageKey } from "../project/project-feature-suite-store";
+import { StudioProjectFeatureSuitePanel } from "./StudioProjectFeatureSuitePanel";
 import { StudioStoryDevelopmentPanel } from "./StudioStoryDevelopmentPanel";
 
-vi.mock("@/shared/lib/i18n-bilingual-copy", () => ({ useBilingual: () => (ko: string) => ko }));
 const PROJECT = "focused-script-test";
 const SOURCE = "비 오는 서점에서 학생이 고양이를 만난다. 학생은 고양이에게 담요를 덮어 준다.";
 
@@ -22,10 +24,110 @@ function openAnalysis() {
   fireEvent.click(screen.getByText("대본을 새 컷 계획으로 나누기 (선택)"));
 }
 
-beforeEach(() => { window.localStorage.clear(); seed(); });
-afterEach(() => { cleanup(); vi.restoreAllMocks(); window.localStorage.clear(); });
+function showSequence() {
+  const draft = seed();
+  const chapters = [2, 3, 4].map(episodeNumber => ({
+    id: `chapter-${episodeNumber}`, episodeNumber, title: "서점", body: SOURCE,
+    sequenceId: "bookshop", status: "draft", targetCutCount: 8,
+  }));
+  window.localStorage.setItem(storyDevelopmentStorageKey(PROJECT), JSON.stringify({
+    ...draft, chapters: [...draft.chapters, ...chapters], lastEditedChapterId: "chapter-4",
+  }));
+  render(<StudioProjectFeatureSuitePanel projectId={PROJECT} section="story" view="script" locale="ko" focusedStory />);
+}
+
+const button = (name: string | RegExp) => screen.getByRole<HTMLButtonElement>("button", { name });
+const count = () => screen.getByLabelText<HTMLInputElement>("이 대본으로 만들 컷 수");
+const target = (value: string) => fireEvent.change(count(), { target: { value } });
+
+beforeEach(() => { useI18n.getState().setLang("ko"); localStorage.clear(); sessionStorage.clear(); seed(); });
+afterEach(() => { cleanup(); vi.restoreAllMocks(); localStorage.clear(); sessionStorage.clear(); });
 
 describe("집중 대본 화면", () => {
+  it("교체 확인 중 다른 탭에서 같은 수의 컷에 대사를 고치면 다시 확인받는다", async () => {
+    showSequence();
+    await screen.findByText("이 회차 컷 나누기");
+    openAnalysis();
+    fireEvent.click(button("새 컷 계획으로 교체"));
+    expect(button("확인하고 교체")).toBeTruthy();
+    const key = studioProjectFeatureSuiteStorageKey(PROJECT);
+    const state = readStudioProjectFeatureSuite(localStorage, PROJECT);
+    if (!state?.storyBeats.length) throw new Error("기존 컷이 필요해요.");
+    const oldValue = localStorage.getItem(key);
+    const storyBeats = state.storyBeats.map((beat, i) => i ? beat : { ...beat, dialogue: "다른 탭에서 쓴 대사" });
+    const newValue = JSON.stringify({ ...state, storyBeats });
+    localStorage.setItem(key, newValue);
+    act(() => { window.dispatchEvent(new StorageEvent("storage", { key, storageArea: localStorage, oldValue, newValue })); });
+    expect(screen.queryByRole("button", { name: "확인하고 교체" })).toBeNull();
+    expect(screen.getByText(/확인하는 동안 컷 계획이 바뀌었어요/u)).toBeTruthy();
+    expect(localStorage.getItem(key)).toBe(newValue);
+    fireEvent.click(button("새 컷 계획으로 교체"));
+    fireEvent.click(button("취소"));
+    expect(localStorage.getItem(key)).toBe(newValue);
+  });
+
+  it("대본을 교정해도 입력한 목표가 남고 저장 전에는 이전 목표로 여러 화를 추가할 수 없다", async () => {
+    showSequence();
+    await screen.findByText("3편 · 24컷을 계획에 추가");
+    target("14");
+    const revised = SOURCE.replace("학생", "은서");
+    fireEvent.change(screen.getByLabelText("대본"), { target: { value: revised } });
+    expect(count().value).toBe("14");
+    expect(button("3편 · 24컷을 계획에 추가").disabled).toBe(true);
+    fireEvent.click(button("목표 컷 수 저장"));
+    expect(button("3편 · 30컷을 계획에 추가").disabled).toBe(false);
+    expect(JSON.parse(localStorage.getItem(storyDevelopmentStorageKey(PROJECT)) ?? "null").chapters.slice(1))
+      .toMatchObject([{ targetCutCount: 8 }, { targetCutCount: 8 }, { body: revised, targetCutCount: 14 }]);
+  });
+
+  it("같은 묶음의 회차를 오가며 저장하지 않은 목표를 각각 확인하고 복원한다", async () => {
+    showSequence();
+    const add = await screen.findByRole<HTMLButtonElement>("button", { name: "3편 · 24컷을 계획에 추가" });
+    target("14");
+    fireEvent.click(button(/^2화 · 서점 /u));
+    expect(count().value).toBe("8");
+    expect(add.disabled).toBe(true);
+    target("6");
+    expect(screen.getByText("목표 컷 수를 저장하지 않은 회차가 2편 있어요.")).toBeTruthy();
+    fireEvent.click(button("목표 확인 · 4화 · 서점"));
+    expect(count().value).toBe("14");
+    fireEvent.click(button("저장한 8컷으로 되돌리기"));
+    expect(add.disabled).toBe(true);
+    fireEvent.click(button(/^2화 · 서점 /u));
+    expect(count().value).toBe("6");
+    fireEvent.click(button("목표 컷 수 저장"));
+    expect(button("3편 · 22컷을 계획에 추가").disabled).toBe(false);
+  });
+
+  it("빈 목표가 남은 회차를 찾아 복원하고 일괄 추가 취소 뒤에도 새 입력을 보존한다", async () => {
+    showSequence();
+    const add = await screen.findByRole<HTMLButtonElement>("button", { name: "3편 · 24컷을 계획에 추가" });
+    target("");
+    fireEvent.click(button(/^3화 · 서점 /u));
+    expect(add.disabled).toBe(true);
+    fireEvent.click(button("목표 확인 · 4화 · 서점"));
+    expect(count().value).toBe("");
+    fireEvent.click(button("저장한 8컷으로 되돌리기"));
+    fireEvent.click(add);
+    target("11");
+    fireEvent.click(button(/^3화 · 서점 /u));
+    fireEvent.click(button("여러 화 컷 추가 취소"));
+    expect(button("3편 · 24컷을 계획에 추가").disabled).toBe(true);
+    fireEvent.click(button("목표 확인 · 4화 · 서점"));
+    expect(count().value).toBe("11");
+  });
+
+  it("저장된 목표가 없는 대본은 직접 입력과 자동 계산을 오갈 수 있다", () => {
+    render(<StudioStoryDevelopmentPanel projectId={PROJECT} focused onApplyBeats={vi.fn()} />);
+    openAnalysis();
+    const initial = count().value;
+    target("12");
+    fireEvent.change(screen.getByLabelText("대본"), { target: { value: SOURCE + " 서점 문이 열린다." } });
+    expect(count().value).toBe("12");
+    fireEvent.click(button("대본에서 계산한 컷 수로 되돌리기"));
+    expect(Number(count().value)).toBeGreaterThan(Number(initial));
+  });
+
   it("대본과 현재 컷 수를 먼저 보여 주고 재분석·작품 설정을 접어 둔다", () => {
     render(<StudioStoryDevelopmentPanel projectId={PROJECT} focused currentPanelCount={8} onApplyBeats={vi.fn()} />);
     expect(screen.getByRole("heading", { name: "내 대본" })).toBeTruthy();
