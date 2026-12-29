@@ -85,7 +85,6 @@ registerI18nLocaleEntries("ko", {
   "studio.frozenStatus3.hub.saveFailed": "제작 운영 데이터를 저장하지 못했어요.",
   "studio.frozenStatus3.hub.pinNeedsSavedWork": "검수 핀이 있는 회차로 이동하려면 저장된 작품에서 열어 주세요.",
   "studio.frozenStatus3.hub.projectNotFound": "연결된 제작 프로젝트를 찾지 못해 회차 룸으로 이동하지 못했어요.",
-  "studio.frozenStatus3.hub.verifySaveNeeded": "저장 상태 확인이 필요해요.",
 });
 registerI18nLocaleEntries("en", {
   "studio.frozenStatus3.hub.persistenceLoading": "Checking save status",
@@ -102,7 +101,6 @@ registerI18nLocaleEntries("en", {
   "studio.frozenStatus3.hub.saveFailed": "Could not save the production data.",
   "studio.frozenStatus3.hub.pinNeedsSavedWork": "Open it from a saved work to go to the episode with the review pin.",
   "studio.frozenStatus3.hub.projectNotFound": "Could not find the linked production project, so the episode room was not opened.",
-  "studio.frozenStatus3.hub.verifySaveNeeded": "The save status needs to be checked.",
 });
 
 // ── StudioLiveCollaborationProvider
