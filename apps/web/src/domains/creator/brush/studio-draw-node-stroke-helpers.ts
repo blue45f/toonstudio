@@ -70,7 +70,10 @@ import {
 } from "./studio-calligraphy-ribbon";
 import type { StudioDrawPencilPassPlan } from "./studio-draw-node-canvas-painters";
 import { studioOilFamilyPlanFields } from "./studio-fluid-paint-reference";
-import { studioFxLuminousDraftRetentionFits } from "./studio-fx-luminous-retained-path";
+import {
+  STUDIO_FX_GLOW_BLOOM_RETAINED_PASS_COUNT,
+  studioFxLuminousDraftRetentionFits,
+} from "./studio-fx-luminous-retained-path";
 import { resolveStudioOilMemoizedDabPaintMetrics } from "./studio-oil-commit-cache";
 import type { StudioOilRibbonCarrierPlan } from "./studio-oil-ribbon-carrier";
 import { studioPencilAliasPassPoints } from "./studio-pencil-alias-passes";
@@ -644,6 +647,7 @@ export interface StudioLuminousBrushRenderPlan {
   readonly tension: number;
   readonly isCanonicalPressure: boolean;
   readonly retainLuminousPasses: boolean;
+  readonly useGlowBloom: boolean;
   readonly passes: readonly StudioLuminousPassSpec[];
 }
 
@@ -665,24 +669,20 @@ export function planStudioLuminousBrushRender(params: {
   });
   const isNeon = params.family === "neon";
   const soft = !isNeon && (params.el.brush ?? "glow") === "soft-glow";
-  const brushId: StudioFxLuminousBrushId = isNeon
-    ? "neon"
-    : soft
-      ? "soft-glow"
-      : "glow";
-  const rawPasses = isNeon
-    ? planNeonBrushPasses(params.strokeWidth)
-    : planGlowBrushPasses(params.strokeWidth, soft);
+  const brushId: StudioFxLuminousBrushId = isNeon ? "neon" : soft ? "soft-glow" : "glow";
+  const isCanonicalPressure =
+    params.el.materialPressureModel === STUDIO_MATERIAL_PRESSURE_MODEL_CANONICAL_V1;
+  const useGlowBloom = !isNeon && isCanonicalPressure && renderPath.points.length > 2;
+  const rawPasses = useGlowBloom
+    ? []
+    : isNeon ? planNeonBrushPasses(params.strokeWidth) : planGlowBrushPasses(params.strokeWidth, soft);
   const retainLuminousPasses = studioFxLuminousDraftRetentionFits(
     params.activeDraft,
     renderPath.points.length,
-    rawPasses.length,
+    useGlowBloom ? STUDIO_FX_GLOW_BLOOM_RETAINED_PASS_COUNT : rawPasses.length,
     params.symmetryVariationCount,
   );
-  const isCanonicalPressure =
-    params.el.materialPressureModel
-    === STUDIO_MATERIAL_PRESSURE_MODEL_CANONICAL_V1;
-  const tapPressure = isCanonicalPressure
+  const tapPressure = isCanonicalPressure && !useGlowBloom
     ? resolveStudioFxBrushTapPressureResponse(
         brushId,
         params.el.pressures?.[0],
@@ -690,54 +690,42 @@ export function planStudioLuminousBrushRender(params: {
         params.el.materialMinimumDiameterRatio,
       )
     : null;
-  const passes: StudioLuminousPassSpec[] = rawPasses.map((pass, passIndex) => {
-    const luminousCore = isNeon
-      ? "tone" in pass && pass.tone === "white-core"
-      : passIndex === rawPasses.length - 1;
-    const passColor =
-      isNeon && luminousCore
-        ? studioLuminousCoreColor(params.stroke)
-        : params.stroke;
-    const legacyLineWidth = Math.max(0.5, params.strokeWidth * pass.widthScale);
-    const legacyTapRadius = Math.max(0.25, legacyLineWidth * 0.5);
-    const tapPassPressure = tapPressure
-      ? resolveStudioFxPressurePassResponse(
-          tapPressure,
-          pass.widthScale,
-          luminousCore,
-        )
-      : null;
-    const canonicalTapRadius = tapPassPressure
-      ? Math.max(
-          0.25,
-          params.strokeWidth
-          * pass.widthScale
-          * tapPassPressure.widthScale
-          * 0.5,
-        )
-      : legacyTapRadius;
-    const canonicalTapOpacity = tapPassPressure
-      ? Math.min(1, pass.opacity * tapPassPressure.opacityScale)
-      : pass.opacity;
-    return {
-      passIndex,
-      passColor,
-      widthScale: pass.widthScale,
-      opacity: pass.opacity,
-      luminousCore,
-      legacyLineWidth,
-      legacyTapRadius,
-      canonicalTapRadius,
-      canonicalTapOpacity,
-    };
-  });
+  const passes: StudioLuminousPassSpec[] = useGlowBloom
+    ? [{
+        passIndex: 0,
+        passColor: params.stroke,
+        widthScale: soft ? 0.85 : 1.05,
+        opacity: soft ? 0.92 : 0.95,
+        luminousCore: true,
+        legacyLineWidth: Math.max(0.5, params.strokeWidth * (soft ? 0.85 : 1.05)),
+        legacyTapRadius: Math.max(0.25, params.strokeWidth * (soft ? 0.85 : 1.05) * 0.5),
+        canonicalTapRadius: Math.max(0.25, params.strokeWidth * (soft ? 0.85 : 1.05) * 0.5),
+        canonicalTapOpacity: soft ? 0.92 : 0.95,
+      }]
+    : rawPasses.map((pass, passIndex) => {
+        const luminousCore = isNeon
+          ? "tone" in pass && pass.tone === "white-core"
+          : passIndex === rawPasses.length - 1;
+        const passColor = isNeon && luminousCore ? studioLuminousCoreColor(params.stroke) : params.stroke;
+        const legacyLineWidth = Math.max(0.5, params.strokeWidth * pass.widthScale);
+        const legacyTapRadius = Math.max(0.25, legacyLineWidth * 0.5);
+        const tapPassPressure = tapPressure
+          ? resolveStudioFxPressurePassResponse(tapPressure, pass.widthScale, luminousCore)
+          : null;
+        const canonicalTapRadius = tapPassPressure
+          ? Math.max(0.25, params.strokeWidth * pass.widthScale * tapPassPressure.widthScale * 0.5)
+          : legacyTapRadius;
+        const canonicalTapOpacity = tapPassPressure
+          ? Math.min(1, pass.opacity * tapPassPressure.opacityScale)
+          : pass.opacity;
+        return {
+          passIndex, passColor, widthScale: pass.widthScale, opacity: pass.opacity, luminousCore,
+          legacyLineWidth, legacyTapRadius, canonicalTapRadius, canonicalTapOpacity,
+        };
+      });
   return {
-    brushId,
-    points: renderPath.points,
-    tension: renderPath.tension,
-    isCanonicalPressure,
-    retainLuminousPasses,
-    passes,
+    brushId, points: renderPath.points, tension: renderPath.tension,
+    isCanonicalPressure, retainLuminousPasses, useGlowBloom, passes,
   };
 }
 

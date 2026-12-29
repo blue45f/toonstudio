@@ -142,10 +142,8 @@ import {
   getSymmetricPoints,
   resolveStudioCausalInkDrawContract,
 } from "./studio-draw-rendering";
-import {
-  createStudioFxLuminousRetainedPass,
-  type StudioFxLuminousRetainedPass,
-} from "./studio-fx-luminous-retained-path";
+import { paintStudioDrawGlowBloom, releaseStudioFxGlowBloomRetainedCache } from "./studio-fx-glow-bloom-runtime";
+import { createStudioFxLuminousRetainedPass, type StudioFxLuminousRetainedPass } from "./studio-fx-luminous-retained-path";
 import { resolveStudioDrawTapRadius } from "./studio-live-visible-tap";
 import {
   paintStudioOilCommitConsistent,
@@ -544,6 +542,7 @@ export const StudioDrawNode = memo(function StudioDrawNode({
     return () => {
       releaseStudioOilRibbonDraftPlanners(el.id); releaseStudioOilRibbonIncrementalCache(el.id);
       releaseOilBrushDabDraftPlanners(el.id); releaseGlitterBrushDraftPlanners(el.id);
+      if (luminousPasses.current) for (const pass of luminousPasses.current.values()) releaseStudioFxGlowBloomRetainedCache(pass);
       luminousPasses.current = null;
     };
   }, [activeDraft, el.id]);
@@ -1815,19 +1814,10 @@ export const StudioDrawNode = memo(function StudioDrawNode({
             );
           }
 
-          if (
-            (brushFamily === "neon" || brushFamily === "glow")
-            && el.mode !== "eraser"
-          ) {
+          if ((brushFamily === "neon" || brushFamily === "glow") && el.mode !== "eraser") {
             const luminousPlan = planStudioLuminousBrushRender({
-              family: brushFamily,
-              el,
-              points,
-              stroke,
-              strokeWidth,
-              renderSampleDistance,
-              activeDraft,
-              symmetryVariationCount: symmetricVariations.length,
+              family: brushFamily, el, points, stroke, strokeWidth,
+              renderSampleDistance, activeDraft, symmetryVariationCount: symmetricVariations.length,
             });
             if (!luminousPlan.isCanonicalPressure) {
               return (
@@ -1835,31 +1825,46 @@ export const StudioDrawNode = memo(function StudioDrawNode({
                   {luminousPlan.passes.map((pass) =>
                     luminousPlan.points.length === 2 ? (
                       <KCircle
-                        key={pass.passIndex}
-                        x={luminousPlan.points[0]}
-                        y={luminousPlan.points[1]}
-                        radius={pass.legacyTapRadius}
-                        fill={pass.passColor}
-                        opacity={pass.opacity}
-                        globalCompositeOperation={STUDIO_FX_LUMINOUS_COMPOSITE_OPERATION}
-                        listening={false}
+                        key={pass.passIndex} x={luminousPlan.points[0]} y={luminousPlan.points[1]}
+                        radius={pass.legacyTapRadius} fill={pass.passColor} opacity={pass.opacity}
+                        globalCompositeOperation={STUDIO_FX_LUMINOUS_COMPOSITE_OPERATION} listening={false}
                       />
                     ) : (
                       <Line
-                        key={pass.passIndex}
-                        points={luminousPlan.points}
-                        stroke={pass.passColor}
-                        strokeWidth={pass.legacyLineWidth}
-                        opacity={pass.opacity}
-                        lineCap="round"
-                        lineJoin="round"
-                        tension={luminousPlan.tension}
-                        globalCompositeOperation={STUDIO_FX_LUMINOUS_COMPOSITE_OPERATION}
-                        listening={false}
+                        key={pass.passIndex} points={luminousPlan.points} stroke={pass.passColor}
+                        strokeWidth={pass.legacyLineWidth} opacity={pass.opacity}
+                        lineCap="round" lineJoin="round" tension={luminousPlan.tension}
+                        globalCompositeOperation={STUDIO_FX_LUMINOUS_COMPOSITE_OPERATION} listening={false}
                       />
                     ),
                   )}
                 </Group>
+              );
+            }
+            if (luminousPlan.useGlowBloom) {
+              const bloomBrushId = luminousPlan.brushId === "soft-glow" ? "soft-glow" : "glow";
+              return (
+                <Shape
+                  key={index}
+                  opacity={opacity}
+                  sceneFunc={(context, shape) => {
+                    const producer = activeDraft ? fxPressurePathBuilderForVariation(index) : null;
+                    const retained = producer ? fxLuminousRetainedPass(index, 0, luminousPlan.retainLuminousPasses) : null;
+                    const ns = typeof shape?.getAbsoluteScale === "function" ? shape.getAbsoluteScale() : null;
+                    const pr = typeof context.getCanvas === "function" ? context.getCanvas().getPixelRatio() : 1;
+                    const dpr = pr * (ns ? Math.max(Math.abs(ns.x), Math.abs(ns.y)) : 1);
+                    paintStudioDrawGlowBloom(context, {
+                      brushId: bloomBrushId, points: luminousPlan.points, pressures: el.pressures,
+                      pressureModel: el.materialPressureModel, minimumDiameterRatio: el.materialMinimumDiameterRatio,
+                      tension: luminousPlan.tension, baseWidth: strokeWidth, strokeColor: stroke,
+                      devicePixelsPerUnit: Number.isFinite(dpr) && dpr > 0 ? dpr : 1, producer, retained,
+                      cacheKey: activeDraft ? undefined : `${el.id}:${index}`,
+                    });
+                  }}
+                  globalCompositeOperation={STUDIO_FX_LUMINOUS_COMPOSITE_OPERATION}
+                  listening={false}
+                  perfectDrawEnabled={false}
+                />
               );
             }
             return (
@@ -1867,43 +1872,24 @@ export const StudioDrawNode = memo(function StudioDrawNode({
                 {luminousPlan.passes.map((pass) =>
                   luminousPlan.points.length === 2 ? (
                     <KCircle
-                      key={pass.passIndex}
-                      x={luminousPlan.points[0]}
-                      y={luminousPlan.points[1]}
-                      radius={pass.canonicalTapRadius}
-                      fill={pass.passColor}
-                      opacity={pass.canonicalTapOpacity}
-                      globalCompositeOperation={STUDIO_FX_LUMINOUS_COMPOSITE_OPERATION}
-                      listening={false}
+                      key={pass.passIndex} x={luminousPlan.points[0]} y={luminousPlan.points[1]}
+                      radius={pass.canonicalTapRadius} fill={pass.passColor} opacity={pass.canonicalTapOpacity}
+                      globalCompositeOperation={STUDIO_FX_LUMINOUS_COMPOSITE_OPERATION} listening={false}
                     />
                   ) : (
                     <Shape
                       key={pass.passIndex}
                       sceneFunc={(context) => {
-                        const producer = activeDraft
-                          ? fxPressurePathBuilderForVariation(index)
-                          : null;
+                        const producer = activeDraft ? fxPressurePathBuilderForVariation(index) : null;
                         const retained = producer
-                          ? fxLuminousRetainedPass(
-                              index,
-                              pass.passIndex,
-                              luminousPlan.retainLuminousPasses,
-                            )
+                          ? fxLuminousRetainedPass(index, pass.passIndex, luminousPlan.retainLuminousPasses)
                           : null;
                         paintStudioDrawLuminousRibbonPass(context, {
-                          brushId: luminousPlan.brushId,
-                          points: luminousPlan.points,
-                          pressures: el.pressures,
-                          pressureModel: el.materialPressureModel,
-                          minimumDiameterRatio: el.materialMinimumDiameterRatio,
-                          tension: luminousPlan.tension,
-                          baseWidth: strokeWidth,
-                          passWidthScale: pass.widthScale,
-                          passOpacity: pass.opacity,
-                          passColor: pass.passColor,
-                          luminousCore: pass.luminousCore,
-                          producer,
-                          retained,
+                          brushId: luminousPlan.brushId, points: luminousPlan.points, pressures: el.pressures,
+                          pressureModel: el.materialPressureModel, minimumDiameterRatio: el.materialMinimumDiameterRatio,
+                          tension: luminousPlan.tension, baseWidth: strokeWidth, passWidthScale: pass.widthScale,
+                          passOpacity: pass.opacity, passColor: pass.passColor, luminousCore: pass.luminousCore,
+                          producer, retained,
                         });
                       }}
                       globalCompositeOperation={STUDIO_FX_LUMINOUS_COMPOSITE_OPERATION}

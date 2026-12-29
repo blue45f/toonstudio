@@ -1,11 +1,10 @@
 /**
  * Retained-path painting for the luminous ribbon families (neon / glow / soft-glow).
  *
- * A luminous brush draws one compound fill per halo pass, and glow expands its three declared
- * rings into 48 composited shells. Re-tracing every shell's whole polygon list on every pointer
- * move is what made a single radius-150 circle cost 34.8 s of planning and tracing (measured with
- * no canvas, node 24); the incremental ribbon builder makes all but the stroke's tail append-only,
- * and this module is what turns that promise into retained device work.
+ * A luminous brush draws one compound fill per halo pass. Previously glow expanded its declared
+ * rings into 48 composited shells and retained 48 separate `Path2D` instances; glow/soft-glow on
+ * Canvas2D now retains 1 single core `Path2D` pass and synthesizes its smooth halo via the
+ * pooled downsampled bloom runtime (`studio-fx-glow-bloom-runtime.ts`).
  */
 import {
   studioFxLuminousRibbonPolygonCount,
@@ -70,6 +69,12 @@ export function createStudioFxLuminousRetainedPass(
 export const STUDIO_FX_LUMINOUS_RETAINED_DRAFT_SECTION_PASSES = 160_000;
 
 /**
+ * Glow / soft-glow canvas bloom retains only a single core ribbon `Path2D` pass instead of 48
+ * concentric shell passes.
+ */
+export const STUDIO_FX_GLOW_BLOOM_RETAINED_PASS_COUNT = 1;
+
+/**
  * Whether a live draft may retain its luminous passes.
  *
  * A symmetry fan wider than the retained-planner limit is the cyclic worst case the oil bed
@@ -91,6 +96,46 @@ export function studioFxLuminousDraftRetentionFits(
 }
 
 /**
+ * Updates and returns a single non-zero compound `Path2D` for a retained luminous pass.
+ *
+ * Newly promoted stable polygons are appended once into `retained.stablePath`; when a volatile
+ * tail remains, it is copied into a fresh frame `Path2D` so overlapping prefix/tail geometry is
+ * filled once (preventing `a + a(1-a)` seam doubling).
+ */
+export function resolveStudioFxLuminousRetainedFramePath(
+  plan: StudioFxLuminousRibbonPassPlan,
+  retained: StudioFxLuminousRetainedPass | null,
+): Path2D | null {
+  if (!retained || typeof Path2D === "undefined") return null;
+  const generation = retained.builder.generation();
+  const polygonCount = studioFxLuminousRibbonPolygonCount(plan);
+  const stable = Math.min(retained.builder.stablePolygonCount(), polygonCount);
+  if (
+    retained.stablePath === null
+    || retained.generation !== generation
+    || retained.stablePolygonCount > stable
+  ) {
+    retained.stablePath = new Path2D();
+    retained.stablePolygonCount = 0;
+    retained.generation = generation;
+  }
+  if (stable > retained.stablePolygonCount) {
+    traceStudioFxLuminousRibbonPassRange(
+      retained.stablePath,
+      plan,
+      retained.stablePolygonCount,
+      stable,
+    );
+    retained.stablePolygonCount = stable;
+  }
+  if (stable >= polygonCount) return retained.stablePath;
+  const frame = new Path2D();
+  if (stable > 0) frame.addPath(retained.stablePath);
+  traceStudioFxLuminousRibbonPassRange(frame, plan, stable, polygonCount);
+  return frame;
+}
+
+/**
  * Fills one luminous pass as a single non-zero compound path.
  *
  * With a retained entry the append-only prefix lives in a kept `Path2D` and only the volatile tail
@@ -105,44 +150,10 @@ export function fillStudioFxLuminousRibbonPass(
   plan: StudioFxLuminousRibbonPassPlan,
   retained: StudioFxLuminousRetainedPass | null,
 ): void {
-  if (retained && typeof Path2D !== "undefined") {
-    const generation = retained.builder.generation();
-    const polygonCount = studioFxLuminousRibbonPolygonCount(plan);
-    const stable = Math.min(retained.builder.stablePolygonCount(), polygonCount);
-    if (
-      retained.stablePath === null
-      || retained.generation !== generation
-      || retained.stablePolygonCount > stable
-    ) {
-      retained.stablePath = new Path2D();
-      retained.stablePolygonCount = 0;
-      retained.generation = generation;
-    }
-    if (stable > retained.stablePolygonCount) {
-      traceStudioFxLuminousRibbonPassRange(
-        retained.stablePath,
-        plan,
-        retained.stablePolygonCount,
-        stable,
-      );
-      retained.stablePolygonCount = stable;
-    }
+  const path = resolveStudioFxLuminousRetainedFramePath(plan, retained);
+  if (path) {
     try {
-      if (stable >= polygonCount) {
-        context.fill(retained.stablePath, "nonzero");
-        return;
-      }
-      const frame = new Path2D();
-      if (stable > 0) {
-        frame.addPath(retained.stablePath);
-      }
-      traceStudioFxLuminousRibbonPassRange(
-        frame,
-        plan,
-        stable,
-        polygonCount,
-      );
-      context.fill(frame, "nonzero");
+      context.fill(path, "nonzero");
       return;
     } catch {
       // Fallback for mock contexts that do not accept Path2D in fill()
