@@ -1,8 +1,10 @@
 // @vitest-environment jsdom
 
-import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter, useLocation, useNavigate } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+import { setStudioUiExperienceLevel } from "@/shared/lib/studio-ui-experience-level";
 
 import { MySpaceHubPage } from "./MySpaceHubPage";
 import { MY_SPACE_DESTINATIONS, MY_SPACE_TILES } from "./my-space-destinations";
@@ -99,6 +101,8 @@ function openMore() {
 
 beforeEach(() => {
   phone();
+  window.localStorage.clear();
+  setStudioUiExperienceLevel("simple");
   fixtures.continuity.recent = [];
   fixtures.app.reads = {};
   fixtures.app.ratings = {};
@@ -109,6 +113,8 @@ beforeEach(() => {
 
 afterEach(() => {
   cleanup();
+  window.localStorage.clear();
+  setStudioUiExperienceLevel("simple");
   vi.unstubAllGlobals();
 });
 
@@ -254,5 +260,54 @@ describe("바로가기 찾기", () => {
     fireEvent.keyDown(screen.getByTestId("my-space-destination-search"), { key: "Escape" });
     expect(screen.queryByTestId("my-space-finder")).toBeNull();
     expect(screen.getByTestId("my-space-route").textContent).toBe("/my");
+  });
+});
+
+describe("표시 밀도 연동 및 텔레메트리·오디오 단순화", () => {
+  it("간편 모드에서는 활동 분포 공시가 닫혀 있고 전문가 전환 시 리마운트 없이 동기화된다", () => {
+    renderPage();
+    const root = screen.getByTestId("my-space-hub-root");
+    const disclosure = screen.getByTestId("my-space-telemetry-disclosure") as HTMLDetailsElement;
+    const summary = disclosure.querySelector("summary");
+    const hud = screen.getByTestId("my-space-telemetry-hud");
+
+    expect(root.getAttribute("data-ui-experience")).toBe("simple");
+    expect(disclosure.open).toBe(false);
+    expect(disclosure.contains(hud)).toBe(true);
+    expect(summary?.className).toContain("min-h-11");
+    expect(disclosure.querySelector("summary svg")?.getAttribute("class")).toContain("group-open/myspace-telemetry:rotate-180");
+    expect(disclosure.querySelector("summary svg")?.getAttribute("class")).toContain("motion-reduce:transition-none");
+    expect(root.querySelectorAll("details details")).toHaveLength(0);
+
+    act(() => {
+      setStudioUiExperienceLevel("expert");
+    });
+
+    expect(root.getAttribute("data-ui-experience")).toBe("expert");
+    expect(screen.getByTestId("my-space-telemetry-disclosure")).toBe(disclosure);
+    expect(disclosure.open).toBe(true);
+
+    act(() => {
+      setStudioUiExperienceLevel("simple");
+    });
+
+    expect(root.getAttribute("data-ui-experience")).toBe("simple");
+    expect(disclosure.open).toBe(false);
+  });
+
+  it("오디오 가이드 토글 활성 시 보조 칩 스타일을 쓰고 주 CTA 채움 단추와 경쟁하지 않는다", () => {
+    renderPage();
+    const root = screen.getByTestId("my-space-hub-root");
+    const toggle = screen.getByTestId("my-space-guide-audio-toggle");
+    expect(toggle.getAttribute("aria-pressed")).toBe("false");
+
+    fireEvent.click(toggle);
+    expect(toggle.getAttribute("aria-pressed")).toBe("true");
+    expect(toggle.className).toContain("border-accent/60");
+    expect(toggle.className).toContain("bg-accent-soft");
+    expect(toggle.className).toContain("text-accent");
+    expect(toggle.className).not.toContain("text-on-accent");
+    expect(screen.getByTestId("my-space-guide-audio-player")).toBeTruthy();
+    expect(root.querySelectorAll('[data-tone="fill"]')).toHaveLength(1);
   });
 });
