@@ -119,6 +119,8 @@ describe("MyMembershipsPage recurring summary, URL filters & CSV ledger", () => 
     expect(summary.compareDocumentPosition(disclosure) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(disclosure.open).toBe(false);
     expect(disclosure.className).toContain("group/my-memberships-hud");
+    expect(disclosure.contains(hudBefore)).toBe(true);
+    expect(disclosure.querySelector("[data-surface-telemetry-fold]")).toBeNull();
 
     for (const key of ["all", "active", "cancelled", "expired"] as const) {
       const btn = screen.getByTestId(`my-memberships-filter-${key}`);
@@ -133,6 +135,8 @@ describe("MyMembershipsPage recurring summary, URL filters & CSV ledger", () => 
 
     expect(disclosure.open).toBe(true);
     expect(screen.getByTestId("my-memberships-telemetry-hud")).toBe(hudBefore);
+    expect(disclosure.contains(hudBefore)).toBe(true);
+    expect(disclosure.querySelector("[data-surface-telemetry-fold]")).toBeNull();
 
     act(() => {
       setStudioUiExperienceLevel("simple");
@@ -140,5 +144,6 @@ describe("MyMembershipsPage recurring summary, URL filters & CSV ledger", () => 
 
     expect(disclosure.open).toBe(false);
     expect(screen.getByTestId("my-memberships-telemetry-hud")).toBe(hudBefore);
+    expect(disclosure.contains(hudBefore)).toBe(true);
   });
 });

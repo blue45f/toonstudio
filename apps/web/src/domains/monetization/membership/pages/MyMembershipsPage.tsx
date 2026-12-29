@@ -294,7 +294,7 @@ export function MyMembershipsPage() {
                 className="shrink-0 text-fg-3 transition-transform duration-150 group-open/my-memberships-hud:rotate-180 motion-reduce:transition-none"
               />
             </summary>
-            <div className="border-t border-line/70 py-3">
+            <div data-page-extras-panel="" className="border-t border-line/70 py-3">
               <SurfaceTelemetryAudioHud
                 testId="my-memberships-telemetry-hud"
                 audioButtonTestId="my-memberships-audio-btn"

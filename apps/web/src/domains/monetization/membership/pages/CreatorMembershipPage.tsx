@@ -402,7 +402,7 @@ function CreatorMembershipPageContent({
       {tiers.length > 0 && (
         <details
           data-testid="creator-membership-ladder-disclosure"
-          className="group/tier-ladder rounded-2xl border border-line bg-panel/60 px-3 py-1"
+          className="group/tier-ladder border-y border-line bg-transparent px-1 py-1"
           open={tierLadderOpen}
           onToggle={(e) => setTierLadderOpen(e.currentTarget.open)}
         >
@@ -416,7 +416,7 @@ function CreatorMembershipPageContent({
               className="shrink-0 transition-transform duration-150 group-open/tier-ladder:rotate-180 motion-reduce:transition-none"
             />
           </summary>
-          <div className="border-t border-line/70 pb-3">
+          <div className="pb-3">
             <MembershipTierVisualLadder
               tiers={tiers}
               monthlyRecurring={monthlyRecurring}
@@ -428,7 +428,7 @@ function CreatorMembershipPageContent({
 
       {tiers.length > 0 && (
         <section id="creator-membership-preview" aria-label={t("membership.creatorPage.previewTitle")} className="mt-6 scroll-mt-24">
-          <details className="group/tier-preview rounded-2xl border border-line bg-card px-4 py-1">
+          <details className="group/tier-preview border-y border-line bg-transparent px-1 py-1">
             <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 text-sm font-bold text-fg [&::-webkit-details-marker]:hidden focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
               <span className="inline-flex items-center gap-2">
                 <Eye className="h-4 w-4 text-accent" aria-hidden />
@@ -440,7 +440,7 @@ function CreatorMembershipPageContent({
                 className="shrink-0 transition-transform duration-150 group-open/tier-preview:rotate-180 motion-reduce:transition-none"
               />
             </summary>
-            <div className="border-t border-line/70 py-4">
+            <div className="py-4">
               <p className="m-0 text-sm text-fg-3">{t("membership.creatorPage.previewBody")}</p>
               {tiers.some((tier) => tier.isActive) ? (
                 <div className="mt-4 grid gap-4 md:grid-cols-2 xl:grid-cols-3">

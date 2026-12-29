@@ -87,7 +87,11 @@ describe("CreatorMembershipPage", () => {
 
     expect(ladderDisclosure.open).toBe(false);
     expect(ladderDisclosure.className).toContain("group/tier-ladder");
+    expect(ladderDisclosure.className).toContain("border-y");
+    expect(ladderDisclosure.className).not.toContain("rounded-2xl");
     expect(previewDetails?.className).toContain("group/tier-preview");
+    expect(previewDetails?.className).toContain("border-y");
+    expect(previewDetails?.className).not.toContain("rounded-2xl");
     expect(screen.getByTestId("creator-membership-annual-projection")).toBeTruthy();
     expect(screen.getByText("수익화 메뉴")).toBeTruthy();
 
