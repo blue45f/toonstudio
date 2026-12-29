@@ -351,6 +351,34 @@ describe("Layered stage 실제 생성 오케스트레이션", () => {
     expect(result).toMatchObject({ status: "failed", assets: [], failures: [{ code: "LAYERED_STAGE_REFERENCE_UNAVAILABLE", retryable: true }] });
     expect(images.generate).not.toHaveBeenCalled();
   });
+
+  it("스케치 초안과 영역 군중 요청은 각 전용 프롬프트로 전달되고 최대 4단계까지 허용한다", async () => {
+    const { service, images } = setup();
+    const sketchResult = await service.generateRegion("owner", { ...region, targetStages: ["sketch"] }, "layered-stage-sketch-key");
+    expect(sketchResult.status).toBe("complete");
+    expect(sketchResult.assets.map((asset) => asset.stage)).toEqual(["sketch"]);
+    expect(images.generate.mock.calls[0]?.[1].prompt).toContain("rough Korean webtoon composition sketch draft");
+    expect(images.generate.mock.calls[0]?.[1].prompt).toContain("blue pencil");
+
+    const crowdResult = await service.generateRegion("owner", { ...region, targetStages: ["crowd"] }, "layered-stage-crowd-key");
+    expect(crowdResult.status).toBe("complete");
+    expect(crowdResult.assets.map((asset) => asset.stage)).toEqual(["crowd"]);
+    expect(images.generate.mock.calls[1]?.[1].prompt).toContain("background crowd extras");
+    expect(images.generate.mock.calls[1]?.[1].prompt).toContain("hero focal area");
+    expect(images.generate.mock.calls[1]?.[1].prompt).toContain("speech balloon safe margins");
+
+    const fourStages = await service.generateRegion(
+      "owner",
+      { ...region, targetStages: ["sketch", "lineart", "coloring", "background"] },
+      "layered-stage-four-key",
+    );
+    expect(fourStages.assets.map((asset) => asset.stage)).toEqual(["sketch", "lineart", "coloring", "background"]);
+    await expect(service.generateRegion(
+      "owner",
+      { ...region, targetStages: ["sketch", "lineart", "coloring", "background", "crowd"] },
+      "layered-stage-five-key",
+    )).rejects.toBeInstanceOf(BadRequestException);
+  });
 });
 
 

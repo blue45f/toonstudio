@@ -14,6 +14,7 @@ export function coneRadius(height: number) {
 /** 한 손의 이번 배치에만 쓰는 보정값이다. 장면이나 원본 리그에는 기록하지 않는다. */
 export class StageConeGrip {
   private readonly thumbSlope: number;
+  private readonly narrow: number;
   private readonly maxHeight: number;
   private readonly thumbTurn: number;
   private lift = 1;
@@ -22,13 +23,15 @@ export class StageConeGrip {
 
   constructor(arm: StageGripRig["left"], scale: number, center: Vector3) {
     // 작은 콘은 손을 조금 내려 검지가 윗단을 넘지 않도록 한다.
-    center.y += Math.max(0, 0.9 - scale) * 0.03;
+    // 가는 콘일수록 엄지는 올리고 네 손가락은 내려 검지와 엄지 사이의 공간을 남긴다.
+    this.narrow = 1 - MathUtils.smoothstep(scale, 0.72, 0.94);
+    center.y += Math.max(0, 0.9 - scale) * 0.024;
     this.thumbTurn = -0.73 + 0.35 * (1 - MathUtils.smoothstep(scale, 0.72, 0.98));
-    this.maxHeight = Math.min(0.14, coneGripShape.height + 0.05 / scale);
+    this.maxHeight = Math.min(0.142, coneGripShape.height + 0.05 / scale);
     const [thumb, index] = arm.fingers;
     const rise = index[0].position.clone().sub(thumb[0].position).dot(arm.axes.across) + 0.014;
     // 검지 위를 향해 엄지 끝 두 마디만 살짝 올려, 가는 콘을 감싸도 두 손끝이 교차하지 않게 한다.
-    this.thumbSlope = 1.65 * MathUtils.clamp(rise / thumb[3].position.distanceTo(thumb[0].position), 0, 0.42);
+    this.thumbSlope = (1.65 + 0.22 * this.narrow) * MathUtils.clamp(rise / thumb[3].position.distanceTo(thumb[0].position), 0, 0.42);
   }
 
   /** 크림과 닿을 수 있는 엄지 표면만 추적한다. 바깥으로 벌어진 쪽은 높아도 무방하다. */
@@ -47,7 +50,10 @@ export class StageConeGrip {
         direction.set(Math.cos(this.bend + limit), 0, Math.sin(this.bend + limit));
       }
     }
-    direction.y = digit === 0 ? (joint === 0 ? 0.01 : this.thumbSlope * this.lift) : -0.025;
+    // 검지는 중지보다 조금 덜 내려 두 손가락의 피부가 포개지지 않게 한다.
+    direction.y = digit === 0
+      ? (joint === 0 ? 0.01 : this.thumbSlope * this.lift)
+      : -0.025 - this.narrow * (digit === 1 ? 0.049 : 0.072);
   }
 
   /** 다섯 손가락이 닿았으면 종료한다. 엄지와 검지가 함께 움직이는 피부는 손바닥과의 간격도 조정한다. */

@@ -10,8 +10,8 @@ import {
   regionGenerationRequestSchema, resolveEffectiveGenerationQuality,
   type LayeredStageCharacterSheetRequest, type LayeredStageCommercialRights,
   type LayeredStageGeneratedAsset, type LayeredStageGenerationFailure,
-  type LayeredStageGenerationResponse, type LayeredStageImageReference,
-  type LayeredStageStatus, type RegionGenerationRequest,
+  type LayeredStageGenerationResponse, type LayeredStageGenerationTarget,
+  type LayeredStageImageReference, type LayeredStageStatus, type RegionGenerationRequest,
 } from "@toonstudio/contracts/layered-stage-pipeline";
 import { decode, encodePng, Image } from "image-js";
 import { decode as decodeJpegPixels } from "jpeg-js";
@@ -40,6 +40,14 @@ interface LayeredStageImageGenerator {
   status(): ReturnType<StudioAiImageService["status"]>;
   generate(userId: string, input: StudioAiImageRequest, key: string, signal?: AbortSignal): Promise<StudioAiImageGenerationResponse>;
 }
+
+const REGION_STAGE_INSTRUCTIONS: Readonly<Record<LayeredStageGenerationTarget, string>> = {
+  sketch: "Draw a rough Korean webtoon composition sketch draft in light blue pencil lines on a clean white background. Focus on rough staging, gesture, camera framing, and silhouette blocking without final ink or color fills.",
+  lineart: "Draw only clean black line art on a white background, without colors.",
+  coloring: "Draw the completed colored illustration with clear character colors.",
+  background: "Draw only the scene background without characters.",
+  crowd: "Draw subtle Korean webtoon background crowd extras matching the scene perspective and muted background contrast. Keep the hero focal area and speech balloon safe margins open and unobstructed.",
+};
 
 function digest(value: unknown): string {
   return createHash("sha256").update(JSON.stringify(value)).digest("hex");
@@ -181,10 +189,7 @@ export class StudioLayeredStageLedgerService {
   }
 
   private regionImageRequest(input: RegionGenerationRequest, step: LayeredStageJobStep, references: LayeredStageImageReference[]): StudioAiImageRequest {
-    const instruction = step.stage === "lineart"
-      ? "Draw only clean black line art on a white background, without colors."
-      : step.stage === "coloring" ? "Draw the completed colored illustration with clear character colors."
-        : "Draw only the scene background without characters.";
+    const instruction = REGION_STAGE_INSTRUCTIONS[step.stage];
     return this.imageRequest(`${instruction}\nCreate a single webtoon region for compositing. Do not add text or labels.\nScene: ${input.sceneInstruction}`, references);
   }
 

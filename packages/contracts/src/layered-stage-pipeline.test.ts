@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  LAYERED_DRAWING_STAGES,
+  LAYERED_STAGE_GENERATION_TARGETS,
   layeredStageCommercialRightsSchema,
   layeredStageStatusSchema,
   layeredStageGeneratedAssetSchema,
@@ -182,5 +184,23 @@ describe("서버 권위 생성 계약", () => {
   it("사용량 CSV의 공백·BOM 뒤 수식도 중화한다", () => {
     const row = sanitizeStudioUsageForManager({ memberId: "u", displayName: "\uFEFF  =1+1", email: "person@example.test", role: "creator", seatTier: "studio-pro", seatAssignmentSummary: "개인", requestedAtIso: "2026-12-08T00:00:00Z", processingStatus: "delivered", creditsUsed: 0 });
     expect(formatStudioManagerUsageCsv([row])).toContain("'\uFEFF  =1+1");
+  });
+
+  it("스케치·군중 생성 대상을 지원하고 4개 상한과 구도·모달리티 정합성을 검증한다", () => {
+    expect(LAYERED_DRAWING_STAGES).toEqual(["sketch", "lineart", "coloring", "background"]);
+    expect(LAYERED_STAGE_GENERATION_TARGETS).toEqual(["sketch", "lineart", "coloring", "background", "crowd"]);
+    expect(regionGenerationRequestSchema.safeParse({ ...request, targetStages: ["sketch", "lineart", "coloring", "background"] }).success).toBe(true);
+    expect(regionGenerationRequestSchema.safeParse({ ...request, targetStages: ["crowd"] }).success).toBe(true);
+    expect(regionGenerationRequestSchema.safeParse({ ...request, targetStages: ["sketch", "lineart", "coloring", "background", "crowd"] }).success).toBe(false);
+    expect(layeredStageGeneratedAssetSchema.safeParse({ ...asset, id: "asset-sketch", stage: "sketch" }).success).toBe(true);
+    expect(layeredStageGeneratedAssetSchema.safeParse({ ...asset, id: "asset-crowd", stage: "crowd" }).success).toBe(true);
+    expect(layeredStageGeneratedAssetSchema.safeParse({ ...asset, id: "asset-sketch-view", stage: "sketch", view: "front", modality: "lineart" }).success).toBe(false);
+    expect(layeredStageGeneratedAssetSchema.safeParse({ ...asset, id: "asset-crowd-view", stage: "crowd", view: "front", modality: "color" }).success).toBe(false);
+    expect(layeredStageGenerationResponseSchema.safeParse({
+      ...response,
+      status: "partial",
+      assets: [{ ...asset, id: "asset-sketch", stage: "sketch" }],
+      failures: [{ stage: "crowd", code: "UNAVAILABLE", message: "잠시 사용할 수 없어요.", retryable: true }],
+    }).success).toBe(true);
   });
 });

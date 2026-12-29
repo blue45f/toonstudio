@@ -98,7 +98,7 @@ describe("한 회차만 다른 전개로 비교하기", () => {
     expect(all().split(twist)).toHaveLength(3);
     click("대본과 컷 계획 복사");
     expect(await screen.findByText("대본 5편과 컷 계획을 복사했어요.")).toBeTruthy();
-    expect(copy).toHaveBeenCalledWith(all());
+    expect(copy).toHaveBeenCalledWith(all(), expect.any(AbortSignal));
     fill("회차별 대본", "장면 1 — 역\n지우: “가자.”\n민아: “잠깐.”");
     fill("이 화의 목표 컷 수", "1");
     expect(screen.queryByText("대본 5편과 컷 계획을 복사했어요.")).toBeNull();
@@ -150,6 +150,50 @@ describe("한 회차만 다른 전개로 비교하기", () => {
     expect(screen.getByText(/직접 선택해 복사하세요/u)).toBeTruthy();
   });
 
+  it("이전 초안의 복사 요청이 늦게 거절돼도 새로 복사한 대본을 덮어쓰지 않는다", async () => {
+    const first = Promise.withResolvers<void>();
+    const changed = Promise.withResolvers<void>();
+    const writeText = vi.fn<(value: string) => Promise<void>>()
+      .mockReturnValueOnce(first.promise).mockResolvedValueOnce(undefined)
+      .mockReturnValueOnce(changed.promise).mockRejectedValue(new Error("denied"));
+    const retry = vi.fn(() => true);
+    const previous = Object.getOwnPropertyDescriptor(document, "execCommand");
+    const collection = (body: string) => <StudioDraftCollection drafts={[{
+      label: "4화", draft: { title: "편지", body }, panelPlan: () => "컷 계획\n1컷 " + body,
+    }]} />;
+    const start = () => {
+      click("초안 복사 준비");
+      click("컷 계획 함께 보기");
+      click("대본과 컷 계획 복사");
+    };
+    vi.stubGlobal("navigator", { clipboard: { writeText } });
+    Object.defineProperty(document, "execCommand", { configurable: true, value: retry });
+    try {
+      const original = render(collection("옛 대본"));
+      start();
+      original.unmount();
+      const next = render(collection("새 대본"));
+      start();
+      expect(await screen.findByText("대본 1편과 컷 계획을 복사했어요.")).toBeTruthy();
+      expect(writeText).toHaveBeenLastCalledWith(expect.stringContaining("1컷 새 대본"));
+      await act(async () => { first.reject(new Error("denied")); });
+      expect(retry).not.toHaveBeenCalled();
+
+      click("대본과 컷 계획 복사");
+      next.rerender(collection("고친 대본"));
+      next.rerender(collection("새 대본"));
+      await act(async () => { changed.reject(new Error("denied")); });
+      expect(retry).not.toHaveBeenCalled();
+      click("대본과 컷 계획 복사");
+      expect(await screen.findByText("대본 1편과 컷 계획을 복사했어요.")).toBeTruthy();
+      expect(retry).toHaveBeenCalledExactlyOnceWith("copy");
+    } finally {
+      vi.unstubAllGlobals();
+      if (previous) Object.defineProperty(document, "execCommand", previous);
+      else Reflect.deleteProperty(document, "execCommand");
+    }
+  });
+
   it("일반 초안은 컷 표시를 추가하지 않고 긴 원문은 줄바꿈만 화면에 맞춰 복사한다", async () => {
     const body = "첫 줄\r\n" + "봄".repeat(119_970) + "\r마지막 🚆";
     const draft = { title: "새벽", body };
@@ -159,7 +203,7 @@ describe("한 회차만 다른 전개로 비교하기", () => {
     expect(screen.queryByText("컷 계획 함께 보기")).toBeNull();
     click("초안 복사");
     expect(await screen.findByText("초안 1개를 복사했어요.")).toBeTruthy();
-    expect(copy).toHaveBeenCalledWith("[반전] 새벽\n\n" + body.replace(/\r\n?/gu, "\n"));
+    expect(copy).toHaveBeenCalledWith("[반전] 새벽\n\n" + body.replace(/\r\n?/gu, "\n"), expect.any(AbortSignal));
     expect(draft.body).toBe(body);
   });
 
@@ -177,7 +221,7 @@ describe("한 회차만 다른 전개로 비교하기", () => {
     expect(button("대본 5편 추가").disabled).toBe(true);
     click("초안 모두 복사");
     expect(await screen.findByText("초안 5개를 복사했어요.")).toBeTruthy();
-    expect(copy).toHaveBeenCalledWith(original);
+    expect(copy).toHaveBeenCalledWith(original, expect.any(AbortSignal));
     expect(script()).toBe(body);
     click("기존 대본 유지");
     expect(document.activeElement).toBe(button("4화 다른 전개 보기"));

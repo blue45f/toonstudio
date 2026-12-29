@@ -16,6 +16,9 @@ import {
 } from "lucide-react";
 import React, { Suspense, useEffect, useRef, useState, type ReactElement, type ReactNode } from "react";
 
+import type { El } from "./studio-element-model";
+import type { SeparatedAutoBgCrowdResult } from "./auto-bg-crowd/auto-bg-crowd-separated-layers";
+import type { SeparatedAutoBgCrowdPlacement } from "./auto-bg-crowd/StudioAutoBgCrowdDrawerPanel";
 import {
   findStudioBackgroundPreset,
   listStudioBackgroundPresets,
@@ -56,6 +59,15 @@ export interface StudioBackgroundPanelProps {
   /** Current gradient stops when page uses gradient fill (optional, for status). */
   currentBgGrad?: string[] | null;
   onApply: (payload: StudioBackgroundApply) => void;
+  /** 배경·원경·중경·전경 4개 독립 레이어 분리 삽입 콜백. */
+  onInsertSeparatedLayers?: (
+    scene: SeparatedAutoBgCrowdResult,
+    placement: SeparatedAutoBgCrowdPlacement,
+  ) => boolean | void;
+  /** 현재 캔버스 문서 요소 목록(선택). 자동 배경·군중이 활성 컷·인물·말풍선을 읽어 반영한다. */
+  canvasElements?: readonly El[];
+  selectedElementId?: string | null;
+  marqueeIds?: readonly string[];
   /** 사진→선화 배경 배치 커밋. 지정하면 채우기 탭에 사진 LT 표면이 붙는다. */
   onPlacePhotoLtBackground?: (placement: StudioPhotoLtBackgroundPlacement) => void;
   /** Canvas size resizer slot (StudioCanvasResizer). */
@@ -126,6 +138,10 @@ export function StudioBackgroundPanel({
   currentBg,
   currentBgGrad = null,
   onApply,
+  onInsertSeparatedLayers,
+  canvasElements,
+  selectedElementId,
+  marqueeIds,
   onPlacePhotoLtBackground,
   sizeSlot,
   initialTab = "fill",
@@ -367,6 +383,10 @@ export function StudioBackgroundPanel({
                     canvasW={canvasW}
                     canvasH={canvasH}
                     onApply={onApply}
+                    onInsertSeparatedLayers={onInsertSeparatedLayers}
+                    canvasElements={canvasElements}
+                    selectedElementId={selectedElementId}
+                    marqueeIds={marqueeIds}
                   />
                 </Suspense>
               </div>

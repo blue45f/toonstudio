@@ -27,26 +27,27 @@ export function StudioDraftCollection({ drafts }: { readonly drafts: readonly Co
   const [busy, setBusy] = useState(false);
   const [feedback, setFeedback] = useState<"copied" | "selected" | "manual" | null>(null);
   const area = useRef<HTMLTextAreaElement>(null);
-  const request = useRef(0);
+  const request = useRef<AbortController | null>(null);
   const count = drafts.length;
   const open = view !== "closed";
   const withPanels = view === "panels";
   const { text, invalid } = useMemo(() => open ? collectDrafts(drafts, withPanels) : { text: "", invalid: null },
     [drafts, open, withPanels]);
   useLayoutEffect(() => {
-    // 다른 화를 고쳤다가 원래 값으로 돌아온 경우도 이전 요청의 결과로 초점을 옮기지 않는다.
-    request.current++;
     setFeedback(null);
+    // 닫았거나 한 번이라도 고친 초안은 복사를 재시도하거나 편집기 초점을 옮기지 않는다.
+    return () => request.current?.abort();
   }, [text]);
   const copyAll = async () => {
     if (busy) return;
     const initialFocus = document.activeElement;
-    const id = ++request.current;
+    const controller = new AbortController();
+    request.current = controller;
     setBusy(true);
     setFeedback(null);
-    const ok = await copyText(text);
+    const ok = await copyText(text, controller.signal);
     setBusy(false);
-    if (id !== request.current || area.current?.value !== text) return;
+    if (controller.signal.aborted || area.current?.value !== text) return;
     if (ok) setFeedback("copied");
     else if (document.activeElement === initialFocus || document.activeElement === document.body) {
       area.current.focus();

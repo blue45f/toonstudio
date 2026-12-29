@@ -50,7 +50,7 @@ async function scene(file: string) {
 type DialogueActor = Awaited<ReturnType<typeof dialogueActor>>;
 
 async function dialogueSpace(file: string, actors: DialogueActor[]) {
-  const { host, frame, asset } = await scene(file);
+  const { host, frame, asset, world } = await scene(file);
   const room = { ...createBgCustomModelInstance("storage", 2), id: "room" };
   const document = DEFAULT_STUDIO_BG3D_SCENE_DOCUMENT;
   const customModels = [room, ...actors.map(item => item.model)];
@@ -67,7 +67,7 @@ async function dialogueSpace(file: string, actors: DialogueActor[]) {
   const request = stageDialogueFrameRequest(ctx, customModels);
   if (!request) throw new Error(file + "에 배치할 두 인물을 찾을 수 없습니다.");
   const viewport = { view: frame(asset.camera), viewportAspect: 1.6 };
-  return { ctx, request, customModels, viewport };
+  return { ctx, request, customModels, viewport, world };
 }
 
 describe("두 인물의 대화 구도", () => {
@@ -90,13 +90,20 @@ describe("두 인물의 대화 구도", () => {
     const actors = [await dialogueActor("romance-female", 0), await dialogueActor("romance-male", 1)];
     const metrics = actors.map(({ root }) => measureStudioBg3dPlacementAsset(root));
     const venues = [...locations, ...STUDIO_BG3D_ENVIRONMENT_ASSETS_HERO_V1_MOBILE];
+    // 배경의 세부 컷과 달리 자동 대화는 인물 눈높이에서 시작한다.
+    const dialogueEyes = new Map<string, Point>([
+      ["coastal_signal_station.glb", [1.2786, 3.34, 0.2763]],
+      ["rofan_imperial_palace_hall_balcony.glb", [-6.65, 1.6, 4.8]],
+    ]);
     for (const { fileName } of venues) {
-      const { ctx, request, customModels, viewport } = await dialogueSpace(fileName, actors);
+      const { ctx, request, customModels, viewport, world } = await dialogueSpace(fileName, actors);
+      const eye = dialogueEyes.get(fileName.replace(/-mobile\.glb$/u, ".glb"));
       for (const viewportAspect of [1.6, 375 / 812]) {
         const result = planStageDialogueFrame(ctx, request, { ...viewport, viewportAspect }, "webgl");
         if (!result) throw new Error(fileName + " " + viewportAspect);
         expect(result.models[0]).toBe(customModels[0]);
         const { view } = result;
+        if (eye) expect(new Vector3(...view.position).distanceTo(new Vector3(...world(eye))), fileName).toBeLessThan(0.001);
         const camera = new PerspectiveCamera(view.fovDegrees, viewportAspect, view.nearClip, 500);
         camera.position.fromArray(view.position);
         camera.lookAt(...view.target);
@@ -167,6 +174,7 @@ describe("장소 안 인물 배치", () => {
 
   it.each([
     "fashion_boutique.glb",
+    "rofan_imperial_palace_hall_balcony.glb",
     "police_interview_room.glb",
     "webtoon_rooftop_utility_platform.glb",
     "webtoon_street_prop_pack.glb",
@@ -195,12 +203,15 @@ describe("장소 안 인물 배치", () => {
         const mark = places[index]!;
         expect(mark.revealRoomId).toBeUndefined();
         expect(new Vector3(...mark.position).distanceTo(new Vector3(...world(point)))).toBeLessThan(0.001);
-        for (const y of [0.08, 1.85]) {
-          const ndc = new Vector3(point[0], point[1] + y, point[2]).project(camera);
+        const project = (y: number) => new Vector3(point[0], point[1] + y, point[2]).project(camera);
+        const feet = project(0.08), head = project(1.85);
+        for (const ndc of [feet, head]) {
           expect(Math.abs(ndc.x)).toBeLessThan(1);
           expect(Math.abs(ndc.y)).toBeLessThan(1);
           expect(Math.abs(ndc.z)).toBeLessThan(1);
         }
+        // 발코니에서는 두 인물 각각 원고 높이의 절반 이상을 차지해야 한다.
+        if (fileName === "rofan_imperial_palace_hall_balcony.glb") expect(head.y - feet.y).toBeGreaterThan(1);
       });
     }
   });

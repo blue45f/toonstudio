@@ -472,6 +472,15 @@ for (const [width, height] of [[1440, 900], [375, 812]] as const) {
         for (const label of ["서윤", "별 리본 고양이", "빨간 스카프 코기"]) {
           await expect(picker.locator("option").filter({ hasText: label })).toHaveCount(1);
         }
+        const primary = editor.locator(".scene-assistant__primary");
+        await expect(editor).toHaveAttribute("data-assistant-readiness", "ready", { timeout: PREPARE });
+        await expect(primary).toBeEnabled({ timeout: PREPARE });
+        // 저동작 설정의 짧은 전환도 글자와 배경에 서로 다른 프레임의 색을 남길 수 있다.
+        const colorTransitions = await primary.evaluate(button =>
+          [button, ...button.querySelectorAll("span")].flatMap(node =>
+            getComputedStyle(node).transitionProperty.split(/,\s*/u).filter(name =>
+              ["all", "background", "background-color", "color"].includes(name))));
+        expect(colorTransitions).toEqual([]);
         await checkStageAssistantLayout(page, info, "walk");
         await page.screenshot({ path: info.outputPath("walk.png") });
         await activate(editor.getByRole("group", { name: "선택 인물 바로 가기" }).getByRole("button", { name: "소품 바로 가기" }));
@@ -501,7 +510,6 @@ for (const [width, height] of [[1440, 900], [375, 812]] as const) {
         await page.screenshot({ path: info.outputPath("gelato.png") });
         await activate(back);
         await expect(back).toHaveCount(0);
-        const primary = editor.locator(".scene-assistant__primary");
         await activate(primary);
         await expect(editor).toHaveAttribute("data-step", "frame");
         await editor.getByRole("combobox", { name: "삽입 비율" }).selectOption("16-9");

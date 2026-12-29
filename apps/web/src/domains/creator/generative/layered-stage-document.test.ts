@@ -66,6 +66,33 @@ describe("레이어 원고의 순서·폴더·픽셀 보존", () => {
     expect(insertGeneratedStageLayers(once, [delivered])).toHaveLength(initial.layers.length + 1);
   });
 
+  it("생성된 스케치와 군중 레이어는 선화·스케치·채색·배경 순서에 맞춰 배치한다", () => {
+    const initial = createInitialWorkbenchState(1, 1);
+    const sketchLayer: WorkbenchRasterLayer = {
+      ...raster("gen-sketch", [59, 130, 196, 255]),
+      stage: "sketch",
+      blendMode: "multiply",
+      name: "스케치 · 12345678",
+      sourceAssetId: "gen-sketch",
+    };
+    const crowdLayer: WorkbenchRasterLayer = {
+      ...raster("gen-crowd", [120, 120, 120, 255]),
+      stage: "background",
+      blendMode: "normal",
+      name: "군중 · abcdef12",
+      sourceAssetId: "gen-crowd",
+    };
+    const result = insertGeneratedStageLayers(initial.layers, [sketchLayer, crowdLayer]);
+    expect(result.map((layer) => layer.id)).toEqual([
+      "layer-lineart",
+      "gen-sketch",
+      "layer-sketch",
+      "layer-coloring",
+      "gen-crowd",
+      "layer-background",
+    ]);
+  });
+
   it("잘린 래스터를 획이 닿는 범위로 확장하며 원래 픽셀을 유지한다", () => {
     const original = { ...raster("cropped", [255, 0, 0, 255]), x: 3, y: 3 };
     const expanded = expandLayerForStroke(original, [{ x: 1, y: 1, widthPx: 1 }], 8, 8);

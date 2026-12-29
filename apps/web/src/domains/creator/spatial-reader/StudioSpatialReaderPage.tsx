@@ -605,14 +605,6 @@ export function StudioSpatialReaderPage() {
           <div
             data-testid="spatial-reader-viewer-stage"
             className="[&_#spatial-reader-book-title]:whitespace-normal [&_#spatial-reader-book-title]:break-words [&_#spatial-reader-book-title]:[overflow-wrap:anywhere] [&_#spatial-reader-book-title]:text-clip"
-            onErrorCapture={(event) => {
-              const target = event.target;
-              if (!(target instanceof HTMLImageElement)) return;
-              const failedSrc = target.getAttribute("src") ?? "";
-              const matched = book.panels.find((item) => item.src === failedSrc) ?? panel;
-              if (!matched) return;
-              setBrokenPanelIds((prev) => (prev.includes(matched.id) ? prev : [...prev, matched.id]));
-            }}
           >
             <SpatialReaderViewer
               book={viewerBook}
@@ -625,6 +617,11 @@ export function StudioSpatialReaderPage() {
               audioRef={audio}
               headingRef={viewerHeading}
               captionUrl={captionUrl}
+              onPanelImageError={(panelId, src) => {
+                // 원본 컷의 오류만 기록한다. 같은 이미지 주소를 공유하는 다른 컷이나 대체 이미지는 바꾸지 않는다.
+                if (!bookRef.current?.panels.some((item) => item.id === panelId && item.src === src)) return;
+                setBrokenPanelIds((prev) => prev.includes(panelId) ? prev : [...prev, panelId]);
+              }}
               onView={(next) => {
                 setView(next);
                 if (next === "2d") setAuto(false);

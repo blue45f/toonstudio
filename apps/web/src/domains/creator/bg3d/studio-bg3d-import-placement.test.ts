@@ -292,6 +292,36 @@ describe("같은 GLB 소품의 첫 배치와 추가 위치", () => {
   const plan = (item: StudioBg3dImportPlacement, format: "glb" | "skp" | "obj" = "glb", vrm = false) =>
     planStudioBg3dImportPlacements([file], new Set(vrm ? [file] : []), [{ primary: file, primaryPath: file.name, format }], [item]);
 
+  it("원본 미터 단위의 의자 두 개를 하나의 파일에서 각각 바닥 중앙에 놓는다", () => {
+    const copy = { position: [2, 0.25, 1], rotationYRadians: Math.PI } as const;
+    const [request] = plan({
+      classification: "prop", position: [-2, 0, 1], rotationYRadians: 0, additionalPlacements: [copy],
+    });
+    const mesh = new Mesh(new BoxGeometry(0.6, 1.2, 0.4), new MeshBasicMaterial());
+    mesh.position.set(0.1, 0.65, 0.2);
+    const root = new Group().add(mesh);
+    try {
+      const items = createStudioBg3dImportedInstances("chair", 0, [1, 1, 1], { root, joints: [] }, "free", request);
+      expect(items).toHaveLength(2);
+      expect(items[0]?.id).not.toBe(items[1]?.id);
+      for (const [index, item] of items.entries()) {
+        expect(item.scale).toEqual([1, 1, 1]);
+        expect(item.rotation[1]).toBe(index ? Math.PI : 0);
+        const model = new Group().add(root.clone());
+        model.rotation.y = item.rotation[1];
+        model.position.fromArray(item.position);
+        const box = new Box3().setFromObject(model);
+        const center = box.getCenter(new Vector3());
+        expect(center.x).toBeCloseTo(index ? 2 : -2, 6);
+        expect(center.z).toBeCloseTo(1, 6);
+        expect(box.min.y).toBeCloseTo(index ? 0.25 : 0, 6);
+      }
+    } finally {
+      mesh.geometry.dispose();
+      mesh.material.dispose();
+    }
+  });
+
   it("위치를 복사해 두고 추가 노드만 계산하며 기존 배경 교체에는 쓰지 않는다", () => {
     const position: [number, number, number] = [1, 0, 1];
     const additionalPlacements = [{ ...seat, position }];
@@ -327,6 +357,8 @@ describe("같은 GLB 소품의 첫 배치와 추가 위치", () => {
 
   it.each<StudioBg3dImportPlacement>([
     { ...placement, position: undefined }, { ...placement, heightMeters: undefined },
+    { ...placement, additionalPlacements: [{ ...seat, heightMeters: undefined }] },
+    { ...placement, heightMeters: undefined, additionalPlacements: [{ ...seat, heightMeters: undefined }, seat] },
     { ...placement, additionalPlacements: [] }, { ...placement, additionalPlacements: [seat, seat, seat] },
     { ...placement, additionalPlacements: [seat, { ...seat, heightMeters: 0 }] },
     { ...placement, additionalPlacements: [{ ...seat, heightMeters: 10_001 }] },

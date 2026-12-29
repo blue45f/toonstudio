@@ -262,4 +262,29 @@ describe("studio-cuttoon-stage-pointers-publish: onRawPreviewMove", () => {
     expect(harness.updateBrushCursor).toHaveBeenCalledTimes(1);
     expect(harness.updateStrokeGuide).toHaveBeenCalledWith(90, 110, true);
   });
+
+  it("short-circuits foley onStrokeMove before invoking it when foley and nib VFX are both inactive", () => {
+    const key = Symbol.for("toonstudio.liveStrokeFoleyBridge");
+    const hostGlobal = globalThis as Record<PropertyKey, unknown>;
+    const prev = hostGlobal[key];
+    const onStrokeMove = vi.fn();
+    let active = false;
+    hostGlobal[key] = {
+      isLiveFoleyOrNibVfxActive: () => active,
+      studioLiveStrokeFoley: { onStrokeMove, onStrokeEnd: vi.fn() },
+    };
+    try {
+      const harness = createHarness({ pointerType: "pen", pointerId: 17 });
+      const move = pointerEvent("pointermove", { pointerType: "pen", pointerId: 17, clientX: 60, clientY: 80, timeStamp: 20 });
+      harness.ports.onAuthoritativeMove(move);
+      expect(onStrokeMove).not.toHaveBeenCalled();
+
+      active = true;
+      harness.ports.onAuthoritativeMove(move);
+      expect(onStrokeMove).toHaveBeenCalledTimes(1);
+    } finally {
+      if (prev === undefined) delete hostGlobal[key];
+      else hostGlobal[key] = prev;
+    }
+  });
 });
