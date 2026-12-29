@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
+import { formatStudioDeviceLossDrillStatus } from "./studio-device-loss-drill-status";
 import {
   SabSpscPointerRingView, StudioMainThreadPointerProducer,
   allocateSabSpscPointerRingBuffer, type ZeroVdomHudSnapshot,
@@ -443,5 +444,21 @@ describe("StudioOffscreenWgslCowRenderLoop", () => {
     } finally {
       km8Spy.mockRestore();
     }
+  });
+});
+
+
+describe("GPU 복구 증거 표시", () => {
+  it("CRC 미검증 또는 슬랩 누수 불변식 실패는 통과로 표시하지 않는다", () => {
+    const native = formatStudioDeviceLossDrillStatus({ crcParityMatched: null, zeroCowSlabLeakVerified: true, recoveryFrames: 3 });
+    expect(native).toContain("전체 픽셀 일치 미검증");
+    expect(native).not.toContain("통과");
+    const failed = formatStudioDeviceLossDrillStatus({ crcParityMatched: true, zeroCowSlabLeakVerified: false, recoveryFrames: 3 });
+    expect(failed).toContain("검증 실패");
+    expect(failed).not.toMatch(/통과|누수 0건/u);
+    const verified = formatStudioDeviceLossDrillStatus({ crcParityMatched: true, zeroCowSlabLeakVerified: true, recoveryFrames: 3 });
+    expect(verified).toContain("CRC32 일치");
+    expect(verified).toContain("통과");
+    expect(formatStudioDeviceLossDrillStatus({ crcParityMatched: false, zeroCowSlabLeakVerified: true, recoveryFrames: 3 })).not.toContain("통과");
   });
 });
