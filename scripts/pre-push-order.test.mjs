@@ -122,10 +122,17 @@ test("API 무관 프런트엔드 전용 푸시는 변경 범위 웹 타입 검�
   assert.equal(webOnly.calls.includes("--filter @webtoon-nest/api run typecheck"), false);
   assert.match(webOnly.diagnostic, /@webtoon-nest\/api 타입 검사를 생략/u);
 
-  for (const apiPath of ["apps/api/src/main.ts", "packages/contracts/src/index.ts", "scripts/admin-database-contract.mjs", "tsconfig.json"]) {
+  for (const apiPath of ["apps/api/src/main.ts", "packages/contracts/src/index.ts", "scripts/admin-database-contract.mjs", "tsconfig.json", "crates/tooling/helper.ts", "crates/tooling/Widget.jsx", "crates/tooling/HELPER.TS", "crates/tooling/config.JSON"]) {
     const result = runHook({ changedAuditPath: apiPath });
     assert.equal(result.status, 0, `${apiPath}: ${result.diagnostic}`);
     assert.equal(result.calls.includes("--filter @webtoon-nest/api run typecheck"), true, apiPath);
+  }
+
+  for (const nonApiPath of ["crates/toonstudio-core-api/src/main.rs", "deploy/core-api/Dockerfile", "deploy/core-api/entrypoint.sh"]) {
+    const result = runHook({ changedAuditPath: nonApiPath });
+    assert.equal(result.status, 0, `${nonApiPath}: ${result.diagnostic}`);
+    assert.equal(result.calls.includes("--filter @webtoon-nest/api run typecheck"), false, nonApiPath);
+    assert.match(result.diagnostic, /@webtoon-nest\/api 타입 검사를 생략/u, nonApiPath);
   }
 });
 

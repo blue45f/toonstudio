@@ -30,6 +30,8 @@ export interface StudioOilRibbonImpastoReliefLane {
   readonly lineWidth: number;
   readonly opacity: number;
   readonly kind: StudioOilRibbonImpastoReliefKind;
+  /** 단계별 난색 하이라이트 / 한색 섀도우 톤 색. 생략 시 기본 상수를 쓴다. */
+  readonly color?: string;
 }
 
 export type StudioOilRibbonImpastoReliefKind = "highlight" | "shadow";

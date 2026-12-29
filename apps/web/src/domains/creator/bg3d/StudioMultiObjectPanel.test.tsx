@@ -22,6 +22,61 @@ function panelProps(objects: readonly Studio3DObjectInstance[] = []) {
 }
 
 describe("소품 배치 목록", () => {
+  it("교실 평면도는 목록과 같은 번호·방향을 쓰고 위치와 배율이 바뀌면 실측 크기로 다시 그린다", () => {
+    const items = new StudioMultiObjectLayoutManager().loadPreset("classroom");
+    const [board, desk, chair] = items;
+    if (!board || !desk || !chair) throw new Error("칠판과 학생 책상, 의자가 필요합니다.");
+    const props = panelProps(items);
+    const { rerender } = render(<StudioMultiObjectPanel {...props} />);
+    const plan = screen.getByTestId("stage-layout-plan");
+    expect(plan.querySelectorAll("[data-object-id]")).toHaveLength(5);
+    expect(plan.querySelector("canvas, button, input")).toBeNull();
+    function shape(id: string) {
+      const group = Array.from(plan.querySelectorAll("[data-object-id]")).find(node => node.getAttribute("data-object-id") === id);
+      const rect = group?.querySelector("rect");
+      const pose = group?.getAttribute("transform")?.match(/^translate\((\S+) (\S+)\) rotate\((\S+)\)$/u);
+      if (!rect || !pose) throw new Error("도면에서 소품을 찾지 못했습니다.");
+      return { x: Number(pose[1]), z: Number(pose[2]), angle: Number(pose[3]),
+        width: Number(rect.getAttribute("width")), depth: Number(rect.getAttribute("height")) };
+    }
+    const before = shape(desk.id);
+    expect(before.width).toBeCloseTo(before.depth * 2);
+    expect(shape(board.id).x - before.x).toBeCloseTo(before.width);
+    expect(shape(board.id).z).toBeLessThan(before.z);
+    expect(shape(chair.id).z - before.z).toBeCloseTo(before.depth);
+    expect(Math.abs(shape(chair.id).angle)).toBeCloseTo(180);
+
+    fireEvent.click(screen.getByLabelText("학생 책상 1 위치 조절"));
+    expect(plan.querySelector("[data-selected=true]")?.getAttribute("data-object-id")).toBe(desk.id);
+    expect(plan.querySelector("figcaption")?.textContent).toContain("2. 학생 책상 1");
+    const moved: Studio3DObjectInstance = { ...desk, position: [-0.8, 0.5, -1], scale: [1.2, 1, 0.7], rotation: [0, Math.PI / 12, 0] };
+    rerender(<StudioMultiObjectPanel {...props} objects={items.map(item => item === desk ? moved : item)} />);
+    const after = shape(desk.id);
+    expect(after.x).toBeGreaterThan(before.x);
+    expect(after.angle).toBeCloseTo(-15);
+    expect(after.width).toBeCloseTo(before.width * 1.2);
+    expect(after.depth).toBeCloseTo(before.depth * 0.7);
+    expect(plan.querySelector("figcaption")?.textContent).toContain("높이 0.500 m · 15°");
+    expect(props.onObjectsChange).not.toHaveBeenCalled();
+    rerender(<StudioMultiObjectPanel {...props} objects={[]} />);
+    expect(screen.queryByTestId("stage-layout-plan")).toBeNull();
+  });
+
+  it("원본의 앞면이 반대인 게임기도 정면으로 그리며 겹친 번호는 선택한 소품을 우선한다", () => {
+    const game = new StudioMultiObjectLayoutManager().addCatalogProp("prop_arcade_cabinet");
+    if (!game) throw new Error("게임기가 필요합니다.");
+    const copy = { ...game, id: "copy", name: "두 번째 게임기" };
+    const props = panelProps([game, copy, { ...game, id: "hidden", visible: false }]);
+    render(<StudioMultiObjectPanel {...props} />);
+    const plan = screen.getByTestId("stage-layout-plan");
+    expect(plan.querySelectorAll("[data-object-id]")).toHaveLength(2);
+    expect(plan.querySelectorAll("text")).toHaveLength(1);
+    fireEvent.click(screen.getByLabelText("두 번째 게임기 위치 조절"));
+    expect(plan.querySelector("text")?.textContent).toBe("2");
+    expect(plan.querySelector("[data-selected=true]")?.getAttribute("transform")).toContain("rotate(0)");
+    expect(props.onObjectsChange).not.toHaveBeenCalled();
+  });
+
   it("장면 세트는 기존 ID로 불러오고 원고에 넣을 목록만 수정한다", () => {
     const manager = new StudioMultiObjectLayoutManager();
     const props = panelProps();

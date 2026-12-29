@@ -211,6 +211,86 @@ where
     })
 }
 
+/// 작품별 CRDT advisory lock 아래에서 권한 검사(재전송 포함)·검증·영수증/귀속 기록을 단일 트랜잭션으로 수행한다.
+pub fn append_update_with_auth_tx<A, V, FA, FR, FV, FI>(
+    pool: &PgRwPool,
+    input: AppendCrdtUpdateInput,
+    authorize_tx: FA,
+    on_replay_tx: FR,
+    validate_tx: FV,
+    after_insert_tx: FI,
+) -> Result<(AppendCrdtUpdateResult, Option<V>), PgRwError>
+where
+    A: Send + 'static,
+    V: Send + 'static,
+    FA: for<'a> FnOnce(
+            &'a Transaction<'_>,
+            &'a str,
+        ) -> Pin<Box<dyn Future<Output = Result<A, PgRwError>> + Send + 'a>>
+        + Send
+        + 'static,
+    FR: for<'a> FnOnce(
+            &'a Transaction<'_>,
+            &'a A,
+            &'a super::crdt_store::CrdtUpdateReceiptRecord,
+        ) -> Pin<Box<dyn Future<Output = Result<(), PgRwError>> + Send + 'a>>
+        + Send
+        + 'static,
+    FV: for<'a> FnOnce(
+            &'a Transaction<'_>,
+            &'a CrdtHydrationState,
+            &'a A,
+        ) -> Pin<Box<dyn Future<Output = Result<V, PgRwError>> + Send + 'a>>
+        + Send
+        + 'static,
+    FI: for<'a> FnOnce(
+            &'a Transaction<'_>,
+            &'a A,
+            &'a super::crdt_store::CrdtUpdateReceiptRecord,
+            &'a V,
+        ) -> Pin<Box<dyn Future<Output = Result<(), PgRwError>> + Send + 'a>>
+        + Send
+        + 'static,
+{
+    let work = validate_work_id(&input.work_id, INVALID_INPUT_MSG)?;
+    let update_id = validate_bounded_id(&input.update_id, 1, STUDIO_CRDT_UPDATE_ID_MAX_CHARS, INVALID_INPUT_MSG)?;
+    parse_iso_utc_ms(&input.created_at, INVALID_INPUT_MSG)?;
+    if input.payload.is_empty() || input.payload.len() > STUDIO_CRDT_UPDATE_MAX_BYTES {
+        return Err(PgRwError::BadRequest(INVALID_INPUT_MSG.into()));
+    }
+    let actor = match input.actor_user_id.as_deref() {
+        Some(a) => Some(validate_bounded_id(a, 1, STUDIO_CRDT_UPDATE_ID_MAX_CHARS, INVALID_INPUT_MSG)?),
+        None => None,
+    };
+    let expected_hash = sha256(&input.payload);
+    let expected_hash_hex = crate::crypto::sha256_hex(&input.payload);
+    pool.with_rw_tx(move |tx| {
+        Box::pin(async move {
+            acquire_work_lock(tx, ADVISORY_LOCK_CRDT_SQL, &work, CRDT_UNAVAILABLE_MSG).await?;
+            let auth = authorize_tx(tx, &expected_hash_hex).await?;
+            let map_u = |e| map_pg_unavailable(e, CRDT_UNAVAILABLE_MSG);
+            if let Some(existing) = tx.query_opt(SELECT_RECEIPT_SQL, &[&work, &update_id]).await.map_err(map_u)? {
+                let receipt = decode_receipt(&existing)?;
+                assert_receipt_matches(&receipt, &expected_hash, actor.as_deref())?;
+                on_replay_tx(tx, &auth, &receipt).await?;
+                return Ok((AppendCrdtUpdateResult { inserted: false, receipt }, None));
+            }
+            let current = load_document_tx(tx, &work, None).await?;
+            let validated = validate_tx(tx, &current, &auth).await?;
+            if let Some(receipt) = persist_receipt_and_update_tx(tx, &work, &update_id, actor.as_deref(), &input.payload, &input.created_at).await? {
+                after_insert_tx(tx, &auth, &receipt, &validated).await?;
+                return Ok((AppendCrdtUpdateResult { inserted: true, receipt }, Some(validated)));
+            }
+            let conflicting = tx.query_opt(SELECT_RECEIPT_SQL, &[&work, &update_id]).await.map_err(map_u)?
+                .ok_or_else(|| unavailable(CRDT_UNAVAILABLE_MSG))?;
+            let receipt = decode_receipt(&conflicting)?;
+            assert_receipt_matches(&receipt, &expected_hash, actor.as_deref())?;
+            on_replay_tx(tx, &auth, &receipt).await?;
+            Ok((AppendCrdtUpdateResult { inserted: false, receipt }, None))
+        })
+    })
+}
+
 #[cfg(test)]
 mod tests {
     use serde_json::json;

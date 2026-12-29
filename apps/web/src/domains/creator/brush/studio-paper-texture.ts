@@ -468,6 +468,47 @@ function octaveCells(baseCells: number, axisLength: number, factor: number, octa
   return Math.max(1, Math.min(Math.round(axisLength), Math.round(scaled)));
 }
 
+function wrapUnit(value: number): number {
+  const mod = value % 1;
+  return mod < 0 ? mod + 1 : mod;
+}
+
+/** Seamless plain-weave warp/weft thread domes with per-thread width variation and crevice gaps. */
+function wovenCanvasMicrostructure(u: number, v: number, threads: number, seed: number): number {
+  const gxRaw = u * threads, gyRaw = v * threads;
+  const warpSway = (periodicValueNoise(u, v, threads, 4, seed + 17) - 0.5) * 0.11;
+  const weftSway = (periodicValueNoise(u, v, 4, threads, seed + 29) - 0.5) * 0.11;
+  const gx = gxRaw + warpSway, gy = gyRaw + weftSway;
+  const cx = wrapIndex(Math.floor(gx), threads), cy = wrapIndex(Math.floor(gy), threads);
+  const lu = wrapUnit(gx), lv = wrapUnit(gy);
+  const wJitter = 0.78 + 0.18 * paperHash(cx, 0, seed + 7);
+  const fJitter = 0.78 + 0.18 * paperHash(0, cy, seed + 13);
+  const du = (Math.abs(lu - 0.5) * 2) / wJitter, dv = (Math.abs(lv - 0.5) * 2) / fJitter;
+  const cW = du >= 1 ? 0 : Math.pow(1 - du * du, 0.65), cF = dv >= 1 ? 0 : Math.pow(1 - dv * dv, 0.65);
+  const over = ((cx + cy) & 1) === 0;
+  const hW = cW * (over ? 0.56 + 0.44 * Math.sin(Math.PI * lv) : 0.18 + 0.24 * (1 - Math.sin(Math.PI * lv)));
+  const hF = cF * (over ? 0.18 + 0.24 * (1 - Math.sin(Math.PI * lu)) : 0.56 + 0.44 * Math.sin(Math.PI * lu));
+  const cover = Math.max(cW, cF);
+  const yarn = periodicValueNoise(u, v, threads * 2, threads * 2, seed + 41);
+  return clampUnit(0.16 + Math.max(hW, hF) * 0.76 - (1 - cover) * 0.24 + (yarn - 0.5) * 0.08 * cover);
+}
+
+/** Seamless multi-directional curved organic bast/pulp fibres on the unit torus. */
+function curvedFibreMicrostructure(u: number, v: number, density: number, seed: number, clumpWeight: number): number {
+  const wu = u + (periodicValueNoise(u, v, 4, 4, seed + 3) - 0.5) * 0.14;
+  const wv = v + (periodicValueNoise(u + 0.37, v + 0.19, 4, 4, seed + 11) - 0.5) * 0.14;
+  const ridge = (n: number): number => {
+    const r = Math.max(0, 1 - Math.abs(n * 2 - 1) * 2.05);
+    return r * r;
+  };
+  const dA = Math.max(12, Math.round(density)), dB = Math.max(8, Math.round(density * 0.58));
+  const f0 = ridge(periodicValueNoise(wrapUnit(wu), wrapUnit(wv), 4, dA, seed + 19));
+  const f1 = ridge(periodicValueNoise(wrapUnit(wu * 2 + wv), wrapUnit(-wu + wv * 2), 2, dB, seed + 23));
+  const f2 = ridge(periodicValueNoise(wrapUnit(wu + wv * 2), wrapUnit(-wu * 2 + wv), 2, dB, seed + 31));
+  const node = periodicValueNoise(u, v, 14, 14, seed + 37);
+  return clampUnit(0.34 + (f0 * 0.42 + f1 * 0.32 + f2 * 0.26) * 0.56 + (node - 0.5) * clumpWeight);
+}
+
 /**
  * Kind-specific micro-structure layered on top of fBm.
  * All terms are seamless in u,v ∈ [0,1) so large canvases tile without seams.
@@ -480,45 +521,16 @@ function specialtyMicrostructure(
   seed: number,
 ): number {
   switch (kind) {
-    case "canvas": {
-      // Orthogonal warp/weft with slight yarn irregularity — stronger than pure fBm "roughness".
-      const warp = Math.sin(u * Math.PI * 2 * 18 + seed * 0.01);
-      const weft = Math.sin(v * Math.PI * 2 * 18 + seed * 0.013);
-      const yarn = periodicValueNoise(u, v, 36, 36, seed + 17);
-      const crossing = warp * weft;
-      return 0.5 + 0.28 * crossing + 0.12 * yarn + 0.08 * (warp * 0.5 + weft * 0.5);
-    }
-    case "linen-canvas": {
-      // Tighter linen weave than cotton canvas.
-      const warp = Math.sin(u * Math.PI * 2 * 26 + seed * 0.009);
-      const weft = Math.sin(v * Math.PI * 2 * 26 + seed * 0.011);
-      const yarn = periodicValueNoise(u, v, 48, 48, seed + 19);
-      return 0.5 + 0.24 * warp * weft + 0.1 * yarn + 0.06 * (warp + weft) * 0.5;
-    }
-    case "washi": {
-      // Long kozo-like fibres: anisotropic streaks + sparse nodes where fibres cross.
-      const fibreA = periodicValueNoise(u, v, 6, 48, seed + 3);
-      const fibreB = periodicValueNoise(u + 0.17, v, 5, 52, seed + 11);
-      const node = periodicValueNoise(u, v, 14, 14, seed + 23);
-      const ridge = Math.max(0, fibreA - 0.55) * 1.4 + Math.max(0, fibreB - 0.58) * 1.2;
-      return clampUnit(0.42 + ridge * 0.55 + (node - 0.5) * 0.12);
-    }
-    case "rice-paper": {
-      // Finer long fibres than washi — thin oriental calligraphy sheet.
-      const fibreA = periodicValueNoise(u, v, 5, 56, seed + 4);
-      const fibreB = periodicValueNoise(u + 0.11, v, 4, 60, seed + 12);
-      const veil = periodicValueNoise(u, v, 22, 22, seed + 28);
-      const ridge = Math.max(0, fibreA - 0.52) * 1.5 + Math.max(0, fibreB - 0.54) * 1.3;
-      return clampUnit(0.4 + ridge * 0.5 + (veil - 0.5) * 0.1);
-    }
-    case "mulberry": {
-      // Thicker, more open bast fibres than washi.
-      const fibreA = periodicValueNoise(u, v, 7, 40, seed + 6);
-      const fibreB = periodicValueNoise(u + 0.2, v, 6, 44, seed + 14);
-      const clump = periodicValueNoise(u, v, 11, 11, seed + 30);
-      const ridge = Math.max(0, fibreA - 0.48) * 1.55 + Math.max(0, fibreB - 0.5) * 1.35;
-      return clampUnit(0.38 + ridge * 0.58 + Math.max(0, clump - 0.62) * 0.35);
-    }
+    case "canvas":
+      return wovenCanvasMicrostructure(u, v, 18, seed);
+    case "linen-canvas":
+      return wovenCanvasMicrostructure(u, v, 26, seed + 5);
+    case "washi":
+      return curvedFibreMicrostructure(u, v, 34, seed, 0.14);
+    case "rice-paper":
+      return curvedFibreMicrostructure(u, v, 42, seed + 4, 0.1);
+    case "mulberry":
+      return curvedFibreMicrostructure(u, v, 26, seed + 6, 0.24);
     case "charcoal": {
       // Sparse deep tooth beds for dry media lodging — heavy-tailed pores, not uniform noise.
       const bed = periodicValueNoise(u, v, 10, 10, seed + 7);
@@ -608,49 +620,22 @@ function specialtyMicrostructure(
 
 function specialtyMixWeight(kind: PaperGrainKind): number {
   switch (kind) {
-    case "canvas":
-      return 0.42;
-    case "linen-canvas":
-      return 0.4;
-    case "washi":
-      return 0.38;
-    case "rice-paper":
-      return 0.4;
-    case "mulberry":
-      return 0.42;
-    case "charcoal":
-      return 0.4;
-    case "sanded-pastel":
-      return 0.46;
-    case "kraft":
-      return 0.28;
-    case "newsprint":
-      return 0.24;
-    case "pastel-board":
-      return 0.32;
-    case "bristol":
-      return 0.18;
-    case "marker-pad":
-      return 0.14;
-    case "manga-paper":
-      return 0.2;
-    case "cotton-rag":
-      return 0.34;
-    case "watercolor-block":
-      return 0.3;
-    case "cold-press":
-      return 0.26;
-    case "rough":
-      return 0.36;
-    case "toned-tan":
-    case "toned-gray":
-      return 0.26;
-    case "vellum":
-      return 0.2;
-    case "hot-press":
-      return 0.1;
-    default:
-      return 0;
+    case "canvas": case "mulberry": return 0.42;
+    case "linen-canvas": case "rice-paper": case "charcoal": return 0.4;
+    case "washi": return 0.38;
+    case "sanded-pastel": return 0.46;
+    case "rough": return 0.36;
+    case "cotton-rag": return 0.34;
+    case "pastel-board": return 0.32;
+    case "watercolor-block": return 0.3;
+    case "kraft": return 0.28;
+    case "cold-press": case "toned-tan": case "toned-gray": return 0.26;
+    case "newsprint": return 0.24;
+    case "manga-paper": case "vellum": return 0.2;
+    case "bristol": return 0.18;
+    case "marker-pad": return 0.14;
+    case "hot-press": return 0.1;
+    default: return 0;
   }
 }
 

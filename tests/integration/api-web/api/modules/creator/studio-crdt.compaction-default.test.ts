@@ -1,7 +1,7 @@
-import { fromUint8Array, toUint8Array } from "js-base64";
 import { afterEach, describe, expect, it } from "vitest";
 import * as Y from "yjs";
 
+import { encodeBase64 as fromUint8Array, decodeBase64 as toUint8Array } from "../../../../../../apps/api/src/modules/creator/studio-base64";
 import { STUDIO_CRDT_UPDATE_MAX_BYTES } from "../../../../../../apps/api/src/modules/creator/studio-crdt.repository";
 import {
   StudioCrdtUpdateIdConflictError,

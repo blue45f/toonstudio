@@ -146,30 +146,43 @@ fn fails_closed_on_corruption_write_context_conflict_and_invalid_inputs() {
     let pool = closed_pool();
     let store = Pg17CrdtPersistenceStore::new(Arc::clone(&pool));
     assert!(store.is_durable());
-    assert!(!store.supports_scoped_write());
+    assert!(store.supports_scoped_write());
 
-    // writeContext가 실린 요청은 DB 호출 전에 forbidden으로 거절한다.
-    let scoped = CrdtApplyUpdateInput {
+    // 잘못된 writeContext는 DB 호출 전에 forbidden으로 fail-closed 거절한다.
+    let bad_scoped = CrdtApplyUpdateInput {
         work_id: "w-1".into(),
         update_id: VALID_UUID.into(),
         actor_user_id: "u-1".into(),
         payload: EMPTY_UPDATE.to_vec(),
         reader_capabilities: vec![],
-        has_write_context: true,
+        write_context: Some(serde_json::json!({ "version": 99 })),
         now_ms: 1_760_000_000_000,
     };
-    assert_eq!(store.apply_update(&scoped), Err(CrdtStoreError::Forbidden));
+    assert_eq!(store.apply_update(&bad_scoped), Err(CrdtStoreError::Forbidden));
+
+    // 유효한 writeContext는 DB 권한/효과 admission 경로로 진입해 비가용 DB에서는 Internal로 fail-closed 거절한다.
+    let valid_scoped = CrdtApplyUpdateInput {
+        write_context: Some(serde_json::json!({
+            "version": 1,
+            "policyVersion": 1,
+            "grantIds": ["g-1"],
+            "creations": [],
+            "restorations": [],
+        })),
+        ..bad_scoped.clone()
+    };
+    assert_eq!(store.apply_update(&valid_scoped), Err(CrdtStoreError::Internal));
 
     // 잘못된 UUID / 페이로드 / State Vector / workId는 invalid_payload로 거절한다.
-    let mut bad_uuid = scoped.clone();
-    bad_uuid.has_write_context = false;
+    let mut bad_uuid = bad_scoped.clone();
+    bad_uuid.write_context = None;
     bad_uuid.update_id = "not-a-uuid".into();
     assert_eq!(
         store.apply_update(&bad_uuid),
         Err(CrdtStoreError::InvalidPayload)
     );
-    let mut bad_payload = scoped.clone();
-    bad_payload.has_write_context = false;
+    let mut bad_payload = bad_scoped.clone();
+    bad_payload.write_context = None;
     bad_payload.payload = vec![0x01, 0xff];
     assert_eq!(
         store.apply_update(&bad_payload),

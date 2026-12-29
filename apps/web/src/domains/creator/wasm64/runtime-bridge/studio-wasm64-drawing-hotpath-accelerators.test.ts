@@ -14,6 +14,7 @@ import {
 import {
   tryWasmLuminousBodyPolygon,
   tryWasmLuminousExtrudeSections,
+  tryWasmLuminousExtrudeSectionsFlat,
   tryWasmLuminousRoundCap,
   tryWasmKm16PigmentMix,
   tryWasmKm16PigmentMixBatch,
@@ -203,6 +204,44 @@ describe("drawing hot-path WASM accelerators", () => {
     console.log(`[BENCH][luminous-body-${samples}] wasm=${wasmMs.toFixed(3)}ms js=${jsMs.toFixed(3)}ms`);
     expect(wasmMs).toBeGreaterThan(0);
     expect(jsMs).toBeGreaterThan(0);
+  });
+
+  it("matches boxed extrude output bit-for-bit in the flat buffer accelerator without aliasing", () => {
+    const sectionsA = new Float32Array(64 * 6);
+    const sectionsB = new Float32Array(64 * 6);
+    for (let i = 0; i < 64; i += 1) {
+      sectionsA.set([i * 1.5, i * -0.7, 3 + (i % 7), i * 1.5 + 12, i * 0.4, 2 + (i % 5)], i * 6);
+      sectionsB.set([i * -2, i * 3.1, 8, i * -2 + 4, i * 3.1 + 9, 6], i * 6);
+    }
+    const flatOut = new Float32Array(64 * 8);
+
+    // Unready runtime returns 0 without mutating caller buffer.
+    setCachedFastKernelsExtRuntimeSlot(null);
+    flatOut.fill(77);
+    expect(tryWasmLuminousExtrudeSectionsFlat(sectionsA, flatOut)).toBe(0);
+    expect(flatOut[0]).toBe(77);
+
+    setCachedFastKernelsExtRuntimeSlot(runtime);
+    expect(tryWasmLuminousExtrudeSectionsFlat(new Float32Array(5), flatOut)).toBe(0);
+    expect(tryWasmLuminousExtrudeSectionsFlat(sectionsA, new Float32Array(64 * 8 - 1))).toBe(0);
+
+    const boxedA = tryWasmLuminousExtrudeSections(sectionsA);
+    expect(boxedA).not.toBeNull();
+    expect(tryWasmLuminousExtrudeSectionsFlat(sectionsA, flatOut)).toBe(64);
+    for (let i = 0; i < 64; i += 1) {
+      for (let k = 0; k < 8; k += 1) {
+        expect(Object.is(flatOut[i * 8 + k], boxedA![i]![k])).toBe(true);
+      }
+    }
+
+    const boxedB = tryWasmLuminousExtrudeSections(sectionsB);
+    expect(boxedB).not.toBeNull();
+    expect(tryWasmLuminousExtrudeSectionsFlat(sectionsB, flatOut)).toBe(64);
+    for (let i = 0; i < 64; i += 1) {
+      for (let k = 0; k < 8; k += 1) {
+        expect(Object.is(flatOut[i * 8 + k], boxedB![i]![k])).toBe(true);
+      }
+    }
   });
 
   it("measures oil band assignment against the TypeScript fallback", () => {

@@ -1,7 +1,8 @@
 import { StudioBg3dModelMaterialPanel } from "./StudioBg3dModelMaterialPanel";
-import { useState } from "react";
+import { useId, useState } from "react";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
-import { stageHeldJointSide } from "./studio-stage-grip-occupancy";
+import { StudioStagePoseLayer } from "./StudioStagePoseLayer";
+import { hasStageHeldProp, stageHeldJointSide, stageProtectedPoseReset } from "./studio-stage-grip-occupancy";
 import { stageSelectionNotice } from "./studio-stage-selection";
 
 import {
@@ -30,11 +31,7 @@ import type {
 } from "./studio-bg3d-scene-document";
 import type { StudioBg3dSemanticMaterialClassificationResult, StudioBg3dSemanticMaterialConfidence } from "./studio-bg3d-semantic-materials";
 
-type StudioBg3dPanelAnimationClip = Readonly<{
-  uuid: string;
-  name: string;
-  duration: number;
-}>;
+type StudioBg3dPanelAnimationClip = Readonly<{ uuid: string; name: string; duration: number }>;
 type BgPanelTab = "shapes" | "templates" | "layers" | "view" | "lt" | "models";
 
 interface StudioBg3dShapesPanelContext {
@@ -94,6 +91,7 @@ interface StudioBg3dShapesPanelContext {
   readonly surfacePresets: readonly import("./studio-bg3d-surface-presets").StudioBg3dSurfacePreset[];
   readonly selectedCustomModel: BgCustomModelInstance | null;
   readonly customModels: readonly BgCustomModelInstance[];
+  readonly effectivelyVisibleLayerIds: ReadonlySet<string>;
   readonly selectedModelCacheEntry?: { readonly glbDiagnostics?: StudioBg3dGlbUnitAxisReport } | null;
   readonly toggleCustomModelFlag: (id: string, flag: "visible" | "locked") => void;
   readonly canPlaceSelectedModelRecipe: boolean;
@@ -144,7 +142,7 @@ interface StudioBg3dShapesPanelContext {
   readonly activePanelTab: BgPanelTab;
   readonly selectedAnimationDuration: number;
   readonly modelAnimationTimeReadersRef: import("react").RefObject<Map<string, () => number>>;
-  readonly updateCustomModelPose: (id: string, update: StudioBg3dPoseLayer | null | ((current: StudioBg3dPoseLayer) => StudioBg3dPoseLayer)) => void;
+  readonly updateCustomModelPose: (id: string, update: import("./studio-bg3d-custom-model-updaters").CustomModelPoseUpdateInput) => boolean;
   readonly DEFAULT_STUDIO_BG3D_POSE_LAYER: StudioBg3dPoseLayer;
   readonly selectedPoseJoint: import( "./studio-bg3d-scene-document").StudioBg3dJointPoseOverride | undefined;
   readonly commitSelectedPoseOverride: (next: Omit<StudioBg3dPoseLayer["joints"][number], "jointKey"> | null) => void;
@@ -166,6 +164,7 @@ export interface StudioBg3dShapesPanelProps {
 
 export function StudioBg3dShapesPanel({ disabled = false, hidden, context }: StudioBg3dShapesPanelProps) {
   const bt = useBilingual("StudioBg3dShapesPanel");
+  const gripHintId = useId();
   const [showProceduralBlockouts, setShowProceduralBlockouts] = useState(false);
   const [showCompositeBlockouts, setShowCompositeBlockouts] = useState(false);
   const [pushPullAxis, setPushPullAxis] = useState<StudioBg3dPushPullAxis>("y");
@@ -257,7 +256,6 @@ export function StudioBg3dShapesPanel({ disabled = false, hidden, context }: Stu
     selectedIkDefaultTarget,
     selectedIkDefaultPole,
     STUDIO_BG3D_MAX_TWO_BONE_IK_CONSTRAINTS,
-    selectedRigBakeDisabledReason,
     bakeCustomModelRigConstraints,
     selectedModelAnimations,
     updateCustomModelAnimation,
@@ -282,6 +280,10 @@ export function StudioBg3dShapesPanel({ disabled = false, hidden, context }: Stu
     selectedMorphOverride,
   } = context;
   const heldSide = selectedCustomModel && stageHeldJointSide(context, selectedCustomModel.id, selectedModelJoints, selectedPoseJointKey);
+  const gripping = !!selectedCustomModel && hasStageHeldProp(context.customModels, selectedCustomModel.id);
+  const gripNotice = gripping ? bt("손에 든 소품을 모두 분리하면 에임과 IK를 적용할 수 있어요.", "Detach all handheld props to apply aim and IK constraints.") : null;
+  const activeRigLocked = gripping && !!selectedCustomModel?.constraints?.enabled;
+  const selectedRigBakeDisabledReason = gripNotice ?? context.selectedRigBakeDisabledReason;
   const heldProp = Boolean(selectedCustomModel?.handGrip);
   const modelLocked = heldProp ? isBgObjectLocked(selectedCustomModel) : selectedIsLocked;
   return (
@@ -786,13 +788,16 @@ export function StudioBg3dShapesPanel({ disabled = false, hidden, context }: Stu
                         }}
                       />
                       <Vec3Field
-                        label="크기"
+                        label={gripping ? bt("크기 · 세 축 연동", "Scale · linked axes") : "크기"}
+                        touchFriendly
                         values={selectedCustomModel.scale}
                         step={0.1}
                         precision={2}
                         onCommit={(i, v) => {
-                          const next: [number, number, number] = [...selectedCustomModel.scale];
-                          next[i] = Math.max(0.01, v);
+                          const size = Math.max(0.01, v);
+                          const next: [number, number, number] = gripping && !selectedCustomModel.parentId
+                            ? [size, size, size] : [...selectedCustomModel.scale];
+                          next[i] = size;
                           updateCustomModelTransform(selectedCustomModel.id, { scale: next });
                         }}
                       />
@@ -896,12 +901,11 @@ export function StudioBg3dShapesPanel({ disabled = false, hidden, context }: Stu
                           <label className="flex min-h-11 items-center gap-2 text-xs font-semibold text-fg-2 sm:min-h-8 pointer-coarse:min-h-11">
                             <input
                               type="checkbox"
-                              disabled={selectedModelJoints.length === 0}
+                              disabled={selectedModelJoints.length === 0 || (gripping && !selectedCustomModel.constraints)}
+                              aria-describedby={gripping ? gripHintId : undefined}
                               checked={Boolean(selectedCustomModel.constraints)}
-                              onChange={(event) => updateCustomModelConstraints(
-                                selectedCustomModel.id,
-                                event.target.checked ? { ...DEFAULT_STUDIO_BG3D_CONSTRAINT_LAYER } : null,
-                              )}
+                              onChange={(event) => updateCustomModelConstraints(selectedCustomModel.id,
+                                event.target.checked ? { ...DEFAULT_STUDIO_BG3D_CONSTRAINT_LAYER } : null)}
                             />
                             리그 제약
                           </label>
@@ -909,8 +913,8 @@ export function StudioBg3dShapesPanel({ disabled = false, hidden, context }: Stu
                             시선 {selectedAimConstraints.length} · 손발 고정 {selectedTwoBoneIkConstraints.length}
                           </span>
                         </div>
-                        <p className="text-[11px] leading-snug text-fg-3 [word-break:keep-all]">
-                          캐릭터가 특정 물체를 쳐다보거나 손·발 위치를 바닥·소품에 자동으로 맞출 때 켜세요.
+                        <p id={gripHintId} className="text-xs leading-relaxed text-fg-2 [word-break:keep-all]">
+                          {gripNotice ?? "캐릭터가 특정 물체를 쳐다보거나 손·발 위치를 바닥·소품에 자동으로 맞출 때 켜세요."}
                         </p>
 
                         {selectedCustomModel.constraints && selectedModelJoints.length > 0 ? (
@@ -934,7 +938,7 @@ export function StudioBg3dShapesPanel({ disabled = false, hidden, context }: Stu
                               <button
                                 type="button"
                                 className="h-11 rounded-lg border border-line bg-panel px-2 text-xs font-semibold text-fg-2 hover:bg-raised disabled:opacity-50 sm:h-8 pointer-coarse:h-11"
-                                disabled={!selectedAimConstraint}
+                                disabled={activeRigLocked || !selectedAimConstraint}
                                 onClick={() => commitSelectedAimConstraint(null)}
                               >
                                 에임 해제
@@ -945,12 +949,10 @@ export function StudioBg3dShapesPanel({ disabled = false, hidden, context }: Stu
                               values={[...(selectedAimConstraint?.target ?? [0, 1, 1])]}
                               step={0.1}
                               precision={2}
-                              disabled={selectedAimSuppressedByIk}
+                              disabled={activeRigLocked || selectedAimSuppressedByIk}
                               touchFriendly
                               onCommit={(axis, value) => {
-                                const target: [number, number, number] = [
-                                  ...(selectedAimConstraint?.target ?? [0, 1, 1]),
-                                ];
+                                const target: [number, number, number] = [...(selectedAimConstraint?.target ?? [0, 1, 1])];
                                 target[axis] = Math.max(-10_000, Math.min(10_000, value));
                                 commitSelectedAimConstraint({
                                   target,
@@ -964,7 +966,7 @@ export function StudioBg3dShapesPanel({ disabled = false, hidden, context }: Stu
                                 정면으로 돌릴 축
                                 <select
                                   className="h-11 w-full rounded-lg border border-line bg-panel px-2 text-xs text-fg sm:h-8 pointer-coarse:h-11"
-                                  disabled={selectedAimSuppressedByIk}
+                                  disabled={activeRigLocked || selectedAimSuppressedByIk}
                                   value={selectedAimConstraint?.axis ?? "+z"}
                                   onChange={(event) => commitSelectedAimConstraint({
                                     target: [...(selectedAimConstraint?.target ?? [0, 1, 1])],
@@ -982,7 +984,7 @@ export function StudioBg3dShapesPanel({ disabled = false, hidden, context }: Stu
                                 <input
                                   className="block h-11 w-full sm:h-8 pointer-coarse:h-11"
                                   type="range"
-                                  disabled={selectedAimSuppressedByIk}
+                                  disabled={activeRigLocked || selectedAimSuppressedByIk}
                                   min="0"
                                   max="1"
                                   step="0.01"
@@ -1031,7 +1033,7 @@ export function StudioBg3dShapesPanel({ disabled = false, hidden, context }: Stu
                                       type="button"
                                       className="h-11 rounded-lg border border-line bg-panel px-2 text-xs font-semibold text-fg-2 hover:bg-raised disabled:opacity-50 sm:h-8 pointer-coarse:h-11"
                                       disabled={
-                                        !selectedIkUpperJoint || !selectedIkMiddleJoint || !selectedIkEndJoint ||
+                                        activeRigLocked || !selectedIkUpperJoint || !selectedIkMiddleJoint || !selectedIkEndJoint ||
                                         (!selectedTwoBoneIkConstraint && (
                                           selectedIkLimitReached || selectedIkHasOverlap ||
                                           !selectedIkTransformSupported
@@ -1075,12 +1077,10 @@ export function StudioBg3dShapesPanel({ disabled = false, hidden, context }: Stu
                                   ) : null}
                                   <Vec3Field
                                     label="끝 위치 타깃"
-                                    values={[
-                                      ...(selectedTwoBoneIkConstraint?.target ?? selectedIkDefaultTarget),
-                                    ]}
+                                    values={[...(selectedTwoBoneIkConstraint?.target ?? selectedIkDefaultTarget)]}
                                     step={0.05}
                                     precision={2}
-                                    disabled={!selectedTwoBoneIkConstraint}
+                                    disabled={activeRigLocked || !selectedTwoBoneIkConstraint}
                                     touchFriendly
                                     onCommit={(axis, value) => {
                                       if (!selectedTwoBoneIkConstraint) return;
@@ -1099,12 +1099,10 @@ export function StudioBg3dShapesPanel({ disabled = false, hidden, context }: Stu
                                   />
                                   <Vec3Field
                                     label="굽힘 폴 타깃"
-                                    values={[
-                                      ...(selectedTwoBoneIkConstraint?.poleTarget ?? selectedIkDefaultPole),
-                                    ]}
+                                    values={[...(selectedTwoBoneIkConstraint?.poleTarget ?? selectedIkDefaultPole)]}
                                     step={0.05}
                                     precision={2}
-                                    disabled={!selectedTwoBoneIkConstraint}
+                                    disabled={activeRigLocked || !selectedTwoBoneIkConstraint}
                                     touchFriendly
                                     onCommit={(axis, value) => {
                                       if (!selectedTwoBoneIkConstraint) return;
@@ -1129,7 +1127,7 @@ export function StudioBg3dShapesPanel({ disabled = false, hidden, context }: Stu
                                       min="0"
                                       max="1"
                                       step="0.01"
-                                      disabled={!selectedTwoBoneIkConstraint}
+                                      disabled={activeRigLocked || !selectedTwoBoneIkConstraint}
                                       value={selectedTwoBoneIkConstraint?.weight ?? 1}
                                       onChange={(event) => {
                                         if (!selectedTwoBoneIkConstraint) return;
@@ -1157,6 +1155,8 @@ export function StudioBg3dShapesPanel({ disabled = false, hidden, context }: Stu
                               <input
                                 type="checkbox"
                                 checked={selectedCustomModel.constraints.enabled}
+                                disabled={gripping && !selectedCustomModel.constraints.enabled}
+                                aria-describedby={gripping ? gripHintId : undefined}
                                 onChange={(event) => updateCustomModelConstraints(
                                   selectedCustomModel.id,
                                   (current) => ({ ...current, enabled: event.target.checked }),
@@ -1317,117 +1317,48 @@ export function StudioBg3dShapesPanel({ disabled = false, hidden, context }: Stu
                         )}
                       </div>
 
-                      <div className="space-y-2 rounded-xl border border-line bg-card/55 p-2.5">
-                        <div className="flex items-center justify-between gap-2">
-                          <label className="flex items-center gap-2 text-xs font-semibold text-fg-2">
-                            <input
-                              type="checkbox"
-                              disabled={selectedModelJoints.length === 0}
-                              checked={Boolean(selectedCustomModel.pose)}
-                              onChange={(event) => updateCustomModelPose(
-                                selectedCustomModel.id,
-                                event.target.checked ? { ...DEFAULT_STUDIO_BG3D_POSE_LAYER } : null,
-                              )}
-                            />
-                            비파괴 포즈 레이어
-                          </label>
-                          <span className="text-xs tabular-nums text-fg-3">
-                            {selectedModelJoints.length}개 조인트
-                          </span>
+                      <StudioStagePoseLayer key={selectedCustomModel.id} pose={selectedCustomModel.pose} initial={DEFAULT_STUDIO_BG3D_POSE_LAYER}
+                        gripping={gripping} jointCount={selectedModelJoints.length}
+                        protectedReset={gripping ? stageProtectedPoseReset(context, selectedCustomModel, selectedModelJoints) : undefined}
+                        onChange={next => updateCustomModelPose(selectedCustomModel.id, next)}>
+                        <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-2">
+                          <select
+                            aria-label={bt("포즈 조인트", "Pose joint")}
+                            className="h-11 min-w-0 rounded-lg border border-line bg-panel px-2 text-xs text-fg"
+                            value={selectedPoseJointKey}
+                            onChange={(event) => setPoseJointSelection({ modelId: selectedCustomModel.id, key: event.target.value })}>
+                            {selectedModelJoints.map((joint) => (
+                              <option key={joint.key} value={joint.key}>
+                                {joint.name} · S{joint.skinIndex + 1}/J{joint.jointIndex + 1}
+                              </option>
+                            ))}
+                          </select>
+                          <button type="button"
+                            className="min-h-11 rounded-lg border border-line bg-panel px-2 text-xs font-semibold text-fg-2 hover:bg-raised disabled:opacity-50"
+                            disabled={!selectedPoseJoint || Boolean(heldSide)}
+                            onClick={() => commitSelectedPoseOverride(null)}
+                          >
+                            {bt("조인트 초기화", "Reset joint")}
+                          </button>
                         </div>
-
-                        {selectedCustomModel.pose && selectedModelJoints.length > 0 ? (
-                          <div className="space-y-2 border-t border-line/70 pt-2">
-                            <div className="grid grid-cols-[1fr_auto] gap-2">
-                              <select
-                                aria-label="포즈 조인트"
-                                className="h-11 min-w-0 rounded-lg border border-line bg-panel px-2 text-xs text-fg sm:h-8 pointer-coarse:h-11"
-                                value={selectedPoseJointKey}
-                                onChange={(event) => setPoseJointSelection({ modelId: selectedCustomModel.id, key: event.target.value })}>
-                                {selectedModelJoints.map((joint) => (
-                                  <option key={joint.key} value={joint.key}>
-                                    {joint.name} · S{joint.skinIndex + 1}/J{joint.jointIndex + 1}
-                                  </option>
-                                ))}
-                              </select>
-                              <button type="button"
-                                className="min-h-11 rounded-lg border border-line bg-panel px-2 text-xs font-semibold text-fg-2 hover:bg-raised disabled:opacity-50"
-                                disabled={!selectedPoseJoint || Boolean(heldSide)}
-                                onClick={() => commitSelectedPoseOverride(null)}
-                              >
-                                조인트 초기화
-                              </button>
-                            </div>
-                            {heldSide && <p role="status" className="text-xs leading-relaxed text-fg-2 [word-break:keep-all]">
-                              {heldSide === "left"
-                                ? bt("‘인물에 소품 맞추기’에서 왼손 소품을 분리하면 조절할 수 있어요.", "Detach the left-hand prop in Attach props to edit this joint.")
-                                : bt("‘인물에 소품 맞추기’에서 오른손 소품을 분리하면 조절할 수 있어요.", "Detach the right-hand prop in Attach props to edit this joint.")}
-                            </p>}
-                            <Vec3Field
-                              label="회전 오프셋"
-                              disabled={Boolean(heldSide)}
-                              values={selectedPoseEulerDegrees}
-                              step={1} precision={1} suffix="°"
-                              onCommit={(axis, value) => {
-                                const nextEuler: [number, number, number] = [...selectedPoseEulerDegrees];
-                                nextEuler[axis] = Math.max(-180, Math.min(180, value));
-                                const rotationOffset = eulerDegreesToQuaternion(nextEuler);
-                                commitSelectedPoseOverride({ rotationOffset });
-                              }}
-                            />
-                            <label className="grid grid-cols-[4.5rem_1fr_2.5rem] items-center gap-2 text-xs text-fg-3">
-                              강도
-                              <input
-                                type="range"
-                                min="0"
-                                max="1"
-                                step="0.01"
-                                value={selectedCustomModel.pose.weight}
-                                onChange={(event) => updateCustomModelPose(
-                                  selectedCustomModel.id,
-                                  (current) => ({ ...current, weight: Number(event.target.value) }),
-                                )}
-                              />
-                              <span className="text-right tabular-nums text-fg-2">
-                                {Math.round(selectedCustomModel.pose.weight * 100)}%
-                              </span>
-                            </label>
-                            <div className="flex items-center justify-between gap-2">
-                              <label className="flex items-center gap-1.5 text-xs text-fg-2">
-                                <input
-                                  type="checkbox"
-                                  checked={selectedCustomModel.pose.enabled}
-                                  onChange={(event) => updateCustomModelPose(
-                                    selectedCustomModel.id,
-                                    (current) => ({ ...current, enabled: event.target.checked }),
-                                  )}
-                                />
-                                레이어 적용
-                              </label>
-                              <button
-                                type="button"
-                                className="text-xs font-semibold text-accent hover:underline"
-                                onClick={() => updateCustomModelPose(
-                                  selectedCustomModel.id,
-                                  { ...DEFAULT_STUDIO_BG3D_POSE_LAYER },
-                                )}
-                              >
-                                전체 포즈 초기화
-                              </button>
-                            </div>
-                            <p className="text-xs leading-relaxed text-fg-3">
-                              애니메이션 또는 원본 휴지 자세를 먼저 계산한 뒤 로컬 회전 오프셋을 더해요.
-                              원본 리깅과 클립은 변경하지 않아요.
-                            </p>
-                          </div>
-                        ) : (
-                          <p className="text-xs leading-relaxed text-fg-3">
-                            {selectedModelJoints.length > 0
-                              ? "활성화하면 본별 회전 오프셋과 혼합 강도를 이 배치에 저장해요."
-                              : "이 모델에는 편집 가능한 스킨 조인트가 없어요."}
-                          </p>
-                        )}
-                      </div>
+                        {heldSide && <p role="status" className="text-xs leading-relaxed text-fg-2 [word-break:keep-all]">
+                          {heldSide === "left"
+                            ? bt("‘인물에 소품 맞추기’에서 왼손 소품을 분리하면 조절할 수 있어요.", "Detach the left-hand prop in Attach props to edit this joint.")
+                            : bt("‘인물에 소품 맞추기’에서 오른손 소품을 분리하면 조절할 수 있어요.", "Detach the right-hand prop in Attach props to edit this joint.")}
+                        </p>}
+                        <Vec3Field
+                          label={bt("회전 오프셋", "Rotation offset")}
+                          disabled={Boolean(heldSide)} touchFriendly
+                          values={selectedPoseEulerDegrees}
+                          step={1} precision={1} suffix="°"
+                          onCommit={(axis, value) => {
+                            const nextEuler: [number, number, number] = [...selectedPoseEulerDegrees];
+                            nextEuler[axis] = Math.max(-180, Math.min(180, value));
+                            const rotationOffset = eulerDegreesToQuaternion(nextEuler);
+                            commitSelectedPoseOverride({ rotationOffset });
+                          }}
+                        />
+                      </StudioStagePoseLayer>
 
                       <div className="space-y-2 rounded-xl border border-line bg-card/55 p-2.5">
                         <div className="flex items-center justify-between gap-2">

@@ -9,7 +9,7 @@ use super::pg17_shared::{
     public_or_private_read_json, require_actor_401, require_visible_work_pg17,
     sanitize_creator_json, with_no_store_err,
 };
-use super::pg17_works::{merge_work_payload, opt_i32, opt_str};
+use super::pg17_works::{opt_i32, opt_str, parse_reader_capabilities};
 use crate::http_types::{HttpMethod, HttpRequest, HttpResponse};
 use crate::pg_rw::creator::collaborators as pg_collab;
 use crate::pg_rw::creator::role_directory as pg_roles;
@@ -449,47 +449,34 @@ fn get_team_doc(
     }
 }
 
-fn patch_team_doc(
-    pool: &PgRwPool,
-    work_id: &str,
-    req: &HttpRequest,
-    ctx: &RequestContext,
-) -> Result<HttpResponse, ApiError> {
+pub(super) fn parse_optional_expected_revision(body: &Value) -> Result<Option<i32>, ApiError> {
+    let bad = |msg: &str| with_no_store_err(ApiError::bad_request(msg));
+    let parse_one = |v: &Value| {
+        v.as_i64().filter(|r| (1..=i32::MAX as i64).contains(r)).and_then(|r| i32::try_from(r).ok())
+            .ok_or_else(|| bad("expectedRevision은 1 이상의 정수여야 해요."))
+    };
+    let exp = body.get("expectedRevision").map(parse_one).transpose()?;
+    let base = body.get("baseRevision").map(parse_one).transpose()?;
+    if let (Some(e), Some(b)) = (exp, base) {
+        if e != b { return Err(bad("expectedRevision과 baseRevision 값이 서로 달라요.")); }
+    }
+    Ok(exp.or(base))
+}
+
+fn patch_team_doc(pool: &PgRwPool, work_id: &str, req: &HttpRequest, ctx: &RequestContext) -> Result<HttpResponse, ApiError> {
     let actor = require_actor_401(ctx)?;
     let work = require_visible_work_pg17(pool, work_id, Some(actor))?;
     if work.get("userId").and_then(Value::as_str) != Some(actor) {
-        return Err(with_no_store_err(ApiError::forbidden(
-            "공동 문서를 수정할 권한이 없어요.",
-        )));
+        return Err(with_no_store_err(ApiError::forbidden("공동 문서를 수정할 권한이 없어요.")));
     }
     let body = parse_json_no_store(req)?;
-    let expected_rev = body
-        .get("expectedRevision")
-        .or_else(|| body.get("baseRevision"))
-        .and_then(Value::as_i64)
-        .and_then(|v| i32::try_from(v).ok())
-        .or_else(|| {
-            work.get("revision")
-                .and_then(Value::as_i64)
-                .and_then(|v| i32::try_from(v).ok())
-        })
-        .unwrap_or(1);
-    let doc = body
-        .get("document")
-        .cloned()
-        .unwrap_or_else(|| body.clone());
-    let payload = merge_work_payload(&work, &json!({ "doc": doc }));
-    let updated = pg_works::update_work_with_revision(pool, actor, work_id, expected_rev, payload)
+    let expected_rev = parse_optional_expected_revision(&body)?;
+    let doc = body.get("document").cloned().unwrap_or_else(|| body.clone());
+    let reader_capabilities = parse_reader_capabilities(&body)?;
+    let patch = pg_works::WorkUpdatePatch { doc: Some(doc), reader_capabilities, ..Default::default() };
+    let updated = pg_works::update_work_with_revision_checked(pool, actor, work_id, expected_rev, patch)
         .map_err(map_pg_rw_err)?;
-    Ok(clean_json_resp(
-        200,
-        json!({
-            "workId": work_id,
-            "version": updated.get("revision"),
-            "updatedBy": actor,
-            "updatedAt": updated.get("updatedAt"),
-        }),
-    ))
+    Ok(clean_json_resp(200, json!({ "workId": work_id, "version": updated.get("revision"), "updatedBy": actor, "updatedAt": updated.get("updatedAt") })))
 }
 
 fn get_team_activity(

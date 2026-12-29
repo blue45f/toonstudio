@@ -57,6 +57,7 @@ function contactSurface(batch: StudioBg3dThreeInstancingSuccess, index: number, 
   for (const source of batch.meshes) {
     if (source.parent !== batch.root || !source.visible || index >= source.count) continue;
     const mesh = new Mesh(source.geometry, source.material);
+    mesh.layers.mask = source.layers.mask;
     mesh.matrixAutoUpdate = false;
     source.getMatrixAt(index, mesh.matrix);
     mesh.matrix.premultiply(source.matrixWorld).premultiply(inverse);

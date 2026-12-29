@@ -48,7 +48,8 @@ export function StudioStageRoomDisclosure({ roomPlacement, busy, onOpen, onClose
     return () => panel.removeEventListener("keydown", closeOnEscape);
   }, [expanded, collapse]);
 
-  return <details className="min-w-0 rounded-xl border border-line bg-card" data-testid="stage-room-layout"
+  return <details className={"min-w-0 rounded-xl border border-line bg-card" + (!simple && expanded ? " xl:col-span-full" : "")}
+    data-testid="stage-room-layout"
     data-studio-shortcut-boundary="true" data-studio-escape-scope={expanded ? "true" : undefined}
     onToggle={event => {
       if (event.target !== event.currentTarget) return;
@@ -72,7 +73,7 @@ export function StudioStageRoomDisclosure({ roomPlacement, busy, onOpen, onClose
         <ChevronDown size={16} className={expanded ? "shrink-0 rotate-180" : "shrink-0"} aria-hidden />
       </span>
     </summary>
-    {mode !== "unused" && <div hidden={!expanded} className="border-t border-line p-2.5">
+    {mode !== "unused" && <div hidden={!expanded} className={"border-t border-line p-2.5" + (simple ? "" : " @container/roomplan")}>
       <Suspense fallback={<p role="status" className="text-xs text-fg-2">{bt("소품 목록을 불러오고 있어요…", "Loading props…")}</p>}>
         <LazyRoomLayout roomPlacement={busy ? undefined : roomPlacement} expanded={expanded}
           onPendingChange={onPendingChange} onStatusMessage={onStatusMessage} onClose={onClose ?? (() => collapse(true))} />

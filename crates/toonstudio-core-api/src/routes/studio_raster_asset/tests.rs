@@ -18,12 +18,12 @@ use super::multipart::{
 };
 use super::pg17_repo::{
     check_work_raster_quota, decode_tx_err, plan_orphan_cleanup, resolve_access,
-    RasterCleanupCandidate, RasterCleanupReceipt, RasterRepoError, CHECK_SCOPED_POLICY_TABLE_SQL,
+    RasterCleanupCandidate, RasterCleanupReceipt, RasterRepoError,
     DELETE_RASTER_ASSET_EXACT_SQL, INSERT_RASTER_ASSET_RETURNING_SQL,
     LOCK_WORK_OWNER_FOR_UPDATE_SQL, SELECT_COLLAB_FOR_SHARE_SQL, SELECT_COLLAB_RO_SQL,
     SELECT_CRDT_SNAPSHOT_BYTES_SQL, SELECT_CRDT_UPDATE_BYTES_SQL,
     SELECT_RASTER_CLEANUP_CANDIDATE_SQL, SELECT_RASTER_CONTENT_SQL, SELECT_RASTER_META_SQL,
-    SELECT_RASTER_USAGE_SQL, SELECT_ROLE_PIPELINE_ENABLED_SQL, SELECT_WORK_OWNER_RO_SQL,
+    SELECT_RASTER_USAGE_SQL, SELECT_WORK_OWNER_RO_SQL,
     STUDIO_RASTER_ASSET_MAX_ASSETS_PER_WORK, STUDIO_RASTER_ASSET_MAX_TOTAL_BYTES_PER_WORK,
 };
 use super::png_validate::{admit_raster_payload, verify_stored_png_integrity};
@@ -621,8 +621,6 @@ fn cleanup_rules_quotas_acl_fail_closed_503_and_sql_hygiene() {
         SELECT_WORK_OWNER_RO_SQL,
         SELECT_COLLAB_FOR_SHARE_SQL,
         SELECT_COLLAB_RO_SQL,
-        CHECK_SCOPED_POLICY_TABLE_SQL,
-        SELECT_ROLE_PIPELINE_ENABLED_SQL,
         SELECT_RASTER_META_SQL,
         SELECT_RASTER_CONTENT_SQL,
         SELECT_RASTER_USAGE_SQL,
@@ -712,4 +710,47 @@ fn scoped_write_context_maps_policy_conflict_409_forbidden_403_and_reaches_pg17_
             .status,
         403
     );
+}
+
+#[test]
+fn orphan_cleanup_preserves_original_uploader_compensation_and_denies_foreign_or_referenced() {
+    let receipt = RasterCleanupReceipt {
+        work_id: "w1".into(),
+        asset_id: ASSET_A.into(),
+        sha256: ASSET_A.into(),
+        media_type: "image/png".into(),
+        width: 2,
+        height: 2,
+        byte_length: 68,
+    };
+    let candidate = |uploaded_by: Option<&str>| RasterCleanupCandidate {
+        asset_id: ASSET_A.into(),
+        sha256: ASSET_A.into(),
+        media_type: "image/png".into(),
+        width: 2,
+        height: 2,
+        byte_length: 68,
+        uploaded_by: uploaded_by.map(str::to_string),
+    };
+    // 원래 업로더(제한 편집 viewer/commenter 포함) + 미참조 -> 삭제 허용.
+    assert_eq!(
+        plan_orphan_cleanup(Some(&candidate(Some("viewer-uploader"))), "viewer-uploader", &receipt, false),
+        Ok(true)
+    );
+    // 다른 계정·업로더 미기록(null) -> 403 거부.
+    assert!(matches!(
+        plan_orphan_cleanup(Some(&candidate(Some("viewer-uploader"))), "foreign-user", &receipt, false),
+        Err(RasterRepoError::Forbidden(_))
+    ));
+    assert!(matches!(
+        plan_orphan_cleanup(Some(&candidate(None)), "viewer-uploader", &receipt, false),
+        Err(RasterRepoError::Forbidden(_))
+    ));
+    // CRDT 내구 참조가 남아 있으면 원래 업로더여도 409 충돌.
+    assert!(matches!(
+        plan_orphan_cleanup(Some(&candidate(Some("viewer-uploader"))), "viewer-uploader", &receipt, true),
+        Err(RasterRepoError::Conflict(_))
+    ));
+    // SQL은 정확한 uploadedBy = $8::text 바인딩을 유지한다.
+    assert!(DELETE_RASTER_ASSET_EXACT_SQL.contains(r#""uploadedBy" = $8::text"#));
 }

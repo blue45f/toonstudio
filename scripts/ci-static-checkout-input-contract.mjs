@@ -108,7 +108,6 @@ export function assertStaticCheckoutInputContract(staticJob, repoRoot, typecheck
   // 손·발·천의 실제 모델 회귀는 이 여섯 hero 모델만 character shard에서 추가로 읽는다.
   const characterHeroInputs = ["academy-female-blazer", "academy-male", "rofan-duke", "rofan-empress", "romance-female", "romance-male"]
     .map((id) => `/apps/web/public/vrm/toonstudio-hero-v1/${id}.vrm`);
-  const characterHeroSet = new Set(characterHeroInputs);
   const scenes = `${asset}3d/webtoon-scenes/`;
   // 표정 선택기 회귀는 poses와 별도로 실제 배역 표정 WebP도 읽는다.
   const scenePreviews = [`${scenes}*.webp`, `${scenes}catalog/*.webp`, `${scenes}previews/*.webp`, `${scenes}poses/*.webp`, `${scenes}expressions/*.webp`];
@@ -172,9 +171,72 @@ export function assertStaticCheckoutInputContract(staticJob, repoRoot, typecheck
     `${asset}3d/toonstudio-props/workshop/workshop-greeting.png`,
     `${scenes}webtoon-scene-manifest.json`, ...scenePreviews,
     ...sceneModels.flatMap((id) => ["desktop", "mobile"].map((profile) => `${scenes}${id}-${profile}.glb`)),
+    // 실제 3D 배치·접촉·소품 목록 회귀(#4487)가 읽는 원본 GLB·썸네일·원장.
+    `${asset}3d/LICENSES.md`,
+    `${asset}3d/ancient_rune_shield.glb`,
+    `${asset}3d/atelier_beanie.glb`,
+    `${asset}3d/atelier_beret.glb`,
+    `${asset}3d/atelier_camera.glb`,
+    `${asset}3d/atelier_headphones.glb`,
+    `${asset}3d/atelier_medical_bag.glb`,
+    `${asset}3d/atelier_microphone.glb`,
+    `${asset}3d/atelier_ribbon.glb`,
+    `${asset}3d/atelier_shoulder_bag.glb`,
+    `${asset}3d/atelier_sunglasses.glb`,
+    `${asset}3d/crystal_orb.glb`,
+    `${asset}3d/cyber_glasses.glb`,
+    `${asset}3d/cyber_helmet_visor.glb`,
+    `${asset}3d/cyber_katana.glb`,
+    `${asset}3d/cyber_sniper_rifle.glb`,
+    `${asset}3d/environments/expansion-v1/police_interview_room.glb`,
+    `${asset}3d/environments/expansion-v2/fashion_boutique.glb`,
+    `${asset}3d/environments/hero-v1/kr_atelier_cafe_interior-mobile.glb`,
+    `${asset}3d/environments/hero-v1/kr_highschool_classroom_corridor-mobile.glb`,
+    `${asset}3d/environments/hero-v1/kr_modern_apartment_living-mobile.glb`,
+    `${asset}3d/environments/hero-v1/kr_school_rooftop_hero-mobile.glb`,
+    `${asset}3d/environments/hero-v1/kr_seoul_alley_street_hero-mobile.glb`,
+    `${asset}3d/environments/hero-v1/material-restored/kr_atelier_cafe_interior.glb`,
+    `${asset}3d/environments/hero-v1/material-restored/kr_highschool_classroom_corridor.glb`,
+    `${asset}3d/environments/hero-v1/material-restored/kr_modern_apartment_living.glb`,
+    `${asset}3d/environments/hero-v1/material-restored/kr_school_rooftop_hero.glb`,
+    `${asset}3d/environments/hero-v1/material-restored/kr_seoul_alley_street_hero.glb`,
+    `${asset}3d/environments/hero-v1/material-restored/rofan_imperial_palace_hall_balcony.glb`,
+    `${asset}3d/environments/hero-v1/rofan_imperial_palace_hall_balcony-mobile.glb`,
+    `${asset}3d/environments/hero-v1/thumbnails/kr_atelier_cafe_interior.png`,
+    `${asset}3d/environments/hero-v1/thumbnails/kr_highschool_classroom_corridor.png`,
+    `${asset}3d/environments/hero-v1/thumbnails/kr_modern_apartment_living.png`,
+    `${asset}3d/environments/hero-v1/thumbnails/kr_school_rooftop_hero.png`,
+    `${asset}3d/environments/hero-v1/thumbnails/kr_seoul_alley_street_hero.png`,
+    `${asset}3d/environments/hero-v1/thumbnails/rofan_imperial_palace_hall_balcony.png`,
+    `${asset}3d/environments/refined-v6/classroom_art_studio.glb`,
+    `${asset}3d/environments/refined-v6/seoul_subway_platform.glb`,
+    `${asset}3d/environments/webtoon-v7/webtoon_rooftop_utility_platform.glb`,
+    `${asset}3d/environments/webtoon-v7/webtoon_street_prop_pack.glb`,
+    `${asset}3d/everyday_backpack.glb`,
+    `${asset}3d/everyday_book.glb`,
+    `${asset}3d/everyday_cap.glb`,
+    `${asset}3d/everyday_glasses.glb`,
+    `${asset}3d/everyday_mug.glb`,
+    `${asset}3d/fantasy_magic_wand_staff.glb`,
+    `${asset}3d/hologram_tablet.glb`,
+    `${asset}3d/magic_grimoire.glb`,
+    `${asset}3d/magic_staff_crystal.glb`,
+    `${asset}3d/medical_stethoscope.glb`,
+    `${asset}3d/medieval_greatsword.glb`,
+    `${asset}3d/medieval_shield.glb`,
+    `${asset}3d/modern_smartphone_prop.glb`,
+    `${asset}3d/paper_lantern.glb`,
+    `${asset}3d/refined-v8/LICENSES.md`,
+    `${asset}3d/refined-v8/bubble_tea.glb`,
+    `${asset}3d/refined-v8/fox_mask.glb`,
+    `${asset}3d/refined-v8/ice_cream_cone.glb`,
+    `${asset}3d/scifi_laser_gun.glb`,
+    `${asset}3d/tactical_helmet.glb`,
+    `${asset}3d/wizard_hat.glb`,
+    `${asset}studio/cc0-20260906/manifest.json`,
   ];
   const stageSet = new Set(stageInputs);
-  assert.equal(stageSet.size, 186 + sceneProps.length);
+  assert.equal(stageSet.size, 248 + sceneProps.length);
   assert.ok(stageInputs.every((path) => scenePreviews.includes(path) || !path.includes("*")), "장면 모델은 개별 파일만 허용합니다.");
   const routeVisualInputs = [
     `${asset}studio/generated-backgrounds/gpt25-v1/drama/gpt25-bg-drama-boardroom-vertical-depth/background.png`,
@@ -216,7 +278,8 @@ export function assertStaticCheckoutInputContract(staticJob, repoRoot, typecheck
   const wearableInputs = [`${asset}3d/everyday_backpack.glb`];
   const deskInputs = ["study-desk", "reading-lamp"].map((id) => `${asset}3d/toonstudio-props/reviewed-v1/${id}-mobile.glb`);
   const motionInputs = ["rain-harbour-colour", "rain-letter-colour"].map((id) => `${asset}studio/samples/${id}.webp`);
-  const foundationOnly = [...deskInputs, ...motionInputs];
+  const characterOnly = [...deskInputs];
+  const foundationOnly = [...motionInputs];
   const atelierInputs = [`${asset}atelier/`];
   const atelierSet = new Set(atelierInputs);
   const owned = {
@@ -227,25 +290,33 @@ export function assertStaticCheckoutInputContract(staticJob, repoRoot, typecheck
     ].map((path) => asset + path), "/apps/web/public/vrm/LICENSES.md",
     "/tests/benchmarks/results/app-startup-perf.json", "/tests/benchmarks/results/i18n-fix.json"],
     "studio-foundation": [
-      ...["production-v2", "living-world", "drawn-characters-v1", "ambient-audio", "npc-cast-v1", "npc-cast-v2", "npc-cast-v3", "npc-cast-v4", "characters-lpc-v1", "portraits-v1", "art-v4", "style-packs", "style-packs-v5", "living-town-v6", "imagegen25-v7", "experience-v8", "cinematic-v9", "world-v2", "office-cast-v2", "office-cast-harbor", "office-themes-v1"].map((id) => `${asset}virtual-studio/${id}/`),
-      `${asset}virtual-studio/art-v4-manifest.json`, `${asset}studio/props/`,
+      `${asset}studio/props/`,
       `${asset}studio/vibrant-sprites/`,
-      `${asset}virtual-studio/toon-office-v1/characters/`, `${asset}studio/illustration-20260926/`,
-      `${asset}studio/bundle-renders-v1/`, `${asset}studio/bundle-scenes-v1/`, `${asset}virtual-studio/bundle-decor-v1/`,
-      ...foundationInputs,
-      ...atelierInputs,
+      `${asset}studio/illustration-20260926/`,
+      `${asset}studio/bundle-renders-v1/`, `${asset}studio/bundle-scenes-v1/`,
       ...foundationOnly,
-      ...heroInputs,
       ...routeVisualInputs,
       ...foundationDocumentInputs,
     ],
     "studio-editing": ["/tests/benchmarks/results/libmypaint-fullsize.json"],
     "studio-3d": [`${asset}3d/environments/authored-v1/`, ...bundleSnapshots, ...stageInputs],
-    "studio-character": [...wearableInputs, ...[
-      "Sendagaya_Shibu", "Sendagaya_Shino", "Sakurada_Fumiriya", "AliciaSolid", "Darkness_Shibu", "Jimmy", "Jennifer",
-      // 머리 · 손발 · 팔 길이나 엄지 · 보조 뼈가 다른 몸에서 자세를 재는 회귀 입력이다.
-      "Teddy", "Nightmare", "CoolRamen", "Witch", "Astronaut", "BluePixie", "Seed_san", "Avatar_Orion", "Erika", "Rose",
-    ].map((id) => `/apps/web/public/vrm/${id}.vrm`), ...characterHeroInputs],
+    "studio-character": [...new Set([
+      ...["production-v2", "living-world", "drawn-characters-v1", "ambient-audio", "npc-cast-v1", "npc-cast-v2", "npc-cast-v3", "npc-cast-v4", "characters-lpc-v1", "portraits-v1", "art-v4", "style-packs", "style-packs-v5", "living-town-v6", "imagegen25-v7", "experience-v8", "cinematic-v9", "world-v2", "office-cast-v2", "office-cast-harbor", "office-themes-v1"].map((id) => `${asset}virtual-studio/${id}/`),
+      `${asset}virtual-studio/art-v4-manifest.json`,
+      `${asset}virtual-studio/toon-office-v1/characters/`,
+      `${asset}virtual-studio/bundle-decor-v1/`,
+      ...foundationInputs,
+      ...atelierInputs,
+      ...characterOnly,
+      ...heroInputs,
+      ...wearableInputs,
+      ...[
+        "Sendagaya_Shibu", "Sendagaya_Shino", "Sakurada_Fumiriya", "AliciaSolid", "Darkness_Shibu", "Jimmy", "Jennifer",
+        // 머리 · 손발 · 팔 길이나 엄지 · 보조 뼈가 다른 몸에서 자세를 재는 회귀 입력이다.
+        "Teddy", "Nightmare", "CoolRamen", "Witch", "Astronaut", "BluePixie", "Seed_san", "Avatar_Orion", "Erika", "Rose",
+      ].map((id) => `/apps/web/public/vrm/${id}.vrm`),
+      ...characterHeroInputs,
+    ])],
   };
   assert.equal(foundationInputs.length, 64);
   assert.equal(new Set(foundationInputs).size, 64);
@@ -263,9 +334,10 @@ export function assertStaticCheckoutInputContract(staticJob, repoRoot, typecheck
   assertTrackedDocumentInputs(foundationDocumentInputs, { cwd: repoRoot });
   const isStageInput = (shard, path) => shard === "studio-3d" && stageSet.has(path);
   const isOriginalInput = (shard, path) => !isStageInput(shard, path) && !heroSet.has(path)
-    && !routeVisualSet.has(path) && !foundationDocumentSet.has(path) && !atelierSet.has(path) && !foundationOnly.includes(path) && !wearableInputs.includes(path);
-  assert.deepEqual(Object.entries(owned).map(([shard, paths]) => paths.filter((path) => isOriginalInput(shard, path)).length), [13, 93, 1, 3, 17]);
-  assert.deepEqual(Object.values(owned).map((paths) => paths.length), [13, 136 + foundationOnly.length, 1, 3 + stageSet.size, 23 + wearableInputs.length]);
+    && !routeVisualSet.has(path) && !foundationDocumentSet.has(path) && !atelierSet.has(path)
+    && !foundationOnly.includes(path) && !characterOnly.includes(path) && !wearableInputs.includes(path);
+  assert.deepEqual(Object.entries(owned).map(([shard, paths]) => paths.filter((path) => isOriginalInput(shard, path)).length), [13, 5, 1, 3, 99]);
+  assert.deepEqual(Object.values(owned).map((paths) => paths.length), [13, 38 + foundationOnly.length, 1, 3 + stageSet.size, 109 + characterOnly.length + wearableInputs.length]);
   const declarations = [...expandStageCheckoutInputs(staticJob).matchAll(/\$\{\{ matrix\.shard == '([^']+)' && '([^']+)' \|\| '' \}\}/gu)];
   assert.match(staticJob, /persist-credentials: false/u);
   assert.match(staticJob, /sparse-checkout-cone-mode: false/u);
@@ -273,12 +345,12 @@ export function assertStaticCheckoutInputContract(staticJob, repoRoot, typecheck
   const heroDeclarations = declarations.filter((match) => heroSet.has(match[2]));
   for (const path of heroInputs) {
     assert.deepEqual(heroDeclarations.filter((match) => match[2] === path).map((match) => match[1]).sort(),
-      characterHeroSet.has(path) ? ["studio-3d", "studio-character", "studio-foundation"] : ["studio-3d", "studio-foundation"],
+      ["studio-3d", "studio-character"],
       `각 실제 모델 검사 shard는 같은 hero 모델을 정확히 한 번씩 받아야 합니다: ${path}`);
   }
   const routeVisualDeclarations = declarations.filter((match) => routeVisualSet.has(match[2]));
   const foundationDocumentDeclarations = declarations.filter((match) => foundationDocumentSet.has(match[2]));
-  assert.equal(originalDeclarations.length, 127, "브러시 품질 판정 자료와 기존 회귀 입력을 보존합니다.");
+  assert.equal(originalDeclarations.length, 121, "브러시 품질 판정 자료와 기존 회귀 입력을 보존합니다.");
   assert.equal(new Set(originalDeclarations.map((match) => match[2])).size, 120, "기존에 공유하던 라이선스·VRM과 두 스냅샷 패턴을 반영한 경로 수입니다.");
   assert.deepEqual(routeVisualDeclarations.map((match) => match[2]).sort(), [...routeVisualInputs].sort());
   assert.ok(routeVisualDeclarations.every((match) => match[1] === "studio-foundation"), "페이지 시각 입력은 foundation만 소유해야 합니다.");
@@ -286,21 +358,25 @@ export function assertStaticCheckoutInputContract(staticJob, repoRoot, typecheck
   assert.ok(foundationDocumentDeclarations.every((match) => match[1] === "studio-foundation"), "추가 문서 선언은 foundation만 소유해야 합니다.");
   const atelierDeclarations = declarations.filter((match) => atelierSet.has(match[2]));
   assert.deepEqual(atelierDeclarations.map((match) => match[2]), atelierInputs, "Atelier 예제 아트는 정확히 한 번 선언합니다.");
-  assert.ok(atelierDeclarations.every((match) => match[1] === "studio-foundation"), "Atelier 예제 아트는 foundation만 소유합니다.");
+  assert.ok(atelierDeclarations.every((match) => match[1] === "studio-character"), "Atelier 예제 아트는 character만 소유합니다.");
   for (const path of foundationOnly) {
     assert.deepEqual(declarations.filter((match) => match[2] === path).map((match) => match[1]), ["studio-foundation"],
-      `책상 배치와 컷 불러오기 자료는 foundation에서 한 번씩만 받습니다. ${path}`);
+      `컷 불러오기 자료는 foundation에서 한 번씩만 받습니다. ${path}`);
+  }
+  for (const path of characterOnly) {
+    assert.deepEqual(declarations.filter((match) => match[2] === path).map((match) => match[1]), ["studio-character"],
+      `책상 배치 자료는 character에서 한 번씩만 받습니다. ${path}`);
   }
   for (const path of wearableInputs) {
-    assert.deepEqual(declarations.filter((match) => match[2] === path).map((match) => match[1]), ["studio-character"],
-      `캐릭터가 착용한 소품은 해당 회귀에 한 번만 받습니다. ${path}`);
+    assert.deepEqual(declarations.filter((match) => match[2] === path).map((match) => match[1]).sort(), ["studio-3d", "studio-character"],
+      `캐릭터가 착용한 소품은 캐릭터 회귀와 3D 배치 회귀에서만 받습니다. ${path}`);
   }
   const existing = declarations.filter((match) => !isStageInput(match[1], match[2])
-    && !foundationOnly.includes(match[2]) && !wearableInputs.includes(match[2]));
-  assert.equal(existing.length, 176, "3D 번들 스냅샷 패턴과 모든 기존 shard 입력을 보존합니다.");
+    && !foundationOnly.includes(match[2]) && !characterOnly.includes(match[2]) && !wearableInputs.includes(match[2]));
+  assert.equal(existing.length, 164, "3D 번들 스냅샷 패턴과 모든 기존 shard 입력을 보존합니다.");
   assert.equal(new Set(existing.map((match) => match[2])).size, 163, "기존 공유 선언을 한 번씩 계산한 경로 수가 일치해야 합니다.");
-  assert.equal(declarations.length, 176 + foundationOnly.length + wearableInputs.length + stageInputs.length);
-  assert.equal(new Set(declarations.map((match) => match[2])).size, 163 + foundationOnly.length + wearableInputs.length + stageSet.size - 14, "hero 9종과 AliciaSolid·Erika·Rose·Sendagaya_Shibu·Avatar_Orion은 기존 검사와 공유합니다.");
+  assert.equal(declarations.length, 164 + foundationOnly.length + characterOnly.length + wearableInputs.length + stageInputs.length);
+  assert.equal(new Set(declarations.map((match) => match[2])).size, 163 + foundationOnly.length + characterOnly.length + wearableInputs.length + stageSet.size - 17, "hero 9종·AliciaSolid/Erika/Rose/Sendagaya_Shibu/Avatar_Orion·3d/LICENSES.md·refined-v8/LICENSES.md·everyday_backpack.glb는 기존 검사와 공유합니다.");
   for (const [shard, paths] of Object.entries(owned)) {
     assert.deepEqual(declarations.filter((match) => match[1] === shard).map((match) => match[2]).sort(), [...paths].sort(), shard);
   }
@@ -367,7 +443,7 @@ export function assertStaticCheckoutInputContract(staticJob, repoRoot, typecheck
           assert.equal(existsSync(join(root, input(path))), ownedByShard || sharedPackLicense || sharedProductDocument, `${shard}: ${owner} 입력 경계 ${path}`);
         }
       }
-      for (const file of atelierThemeFiles) assert.equal(existsSync(join(root, file)), shard === "studio-foundation", `${shard}: 작업실 테마 이미지 ${file}`);
+      for (const file of atelierThemeFiles) assert.equal(existsSync(join(root, file)), shard === "studio-character", `${shard}: 작업실 테마 이미지 ${file}`);
       for (const file of unrelated) assert.equal(existsSync(join(root, file)), false, `${shard}: 무관한 대형 자산 ${file}`);
       for (const file of unrelatedDocuments) assert.equal(existsSync(join(root, file)), shard === "product", `${shard}: 기존 product 외의 무관한 문서 ${file}`);
     }

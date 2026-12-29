@@ -1,3 +1,7 @@
+import {
+  canBatchBrushStudioV6MaterialContext,
+  renderBrushStudioV6MaterialMarksBatched,
+} from "./brush-studio-material-canvas-batch";
 import { BrushStudioV6MaterialPaletteCache } from "./brush-studio-material-palette-cache";
 import { brushStudioV6MaterialExecutionForNode } from "./brush-studio-license-profile";
 import { brushStudioV6Topology } from "./brush-studio-topology-catalog";
@@ -648,6 +652,10 @@ export function createBrushStudioV6MaterialStroke(
 }
 
 export function renderBrushStudioV6MaterialMarks(context: CanvasRenderingContext2D, marks: readonly BrushStudioV6MaterialMark[]): void {
+  if (canBatchBrushStudioV6MaterialContext(context)) {
+    renderBrushStudioV6MaterialMarksBatched(context, marks);
+    return;
+  }
   context.save();
   const inheritedAlpha = context.globalAlpha;
   for (const mark of marks) {

@@ -2,16 +2,13 @@
 //! `RealtimeHub`와 PostgreSQL 17 `creator_work_crdt_*`(`0005`, `0012`, `0015`)를 연결하는
 //! 순수 Rust Yjs v1 영속 저장소 어댑터.
 
-use std::sync::{Arc, Mutex};
+use std::sync::Arc;
 
-use crate::crypto::format_iso8601_utc;
 use crate::pg_rw::studio_live::crdt_store::{
-    compact, AppendCrdtUpdateInput, CompactCrdtInput, CrdtHydrationState,
+    compact, CompactCrdtInput, CrdtHydrationState,
     STUDIO_CRDT_SNAPSHOT_MAX_BYTES, STUDIO_CRDT_UPDATE_MAX_BYTES,
 };
-use crate::pg_rw::studio_live::crdt_tx_append::{
-    append_update_tx, load_hydration_and_db_readers_ro, query_work_db_readers_tx,
-};
+use crate::pg_rw::studio_live::crdt_tx_append::load_hydration_and_db_readers_ro;
 use crate::pg_rw::{PgRwError, PgRwPool};
 use crate::realtime::crdt_bridge::{MAX_CRDT_STATE_VECTOR_BYTES, MAX_CRDT_SYNC_DIFF_BYTES};
 use crate::realtime::sio::crdt_state::{
@@ -19,8 +16,7 @@ use crate::realtime::sio::crdt_state::{
     CrdtSyncPayload,
 };
 use crate::realtime::sio::pg17_crdt_db_admission::{
-    merge_canonical_readers, verify_crdt_candidate_db_admissions_tx, AppendedRasterAssetCheck,
-    CrdtDbAdmissionInput,
+    merge_canonical_readers, AppendedRasterAssetCheck,
 };
 use crate::realtime::sio::pg17_crdt_guards::{
     check_deletion_root_monotonicity, check_no_client_raster_checkpoint_write,
@@ -40,13 +36,13 @@ use crate::realtime::sio::pg17_crdt_shared3d_guards::{
     check_shared3d_bg3d_r8_transition, update_mentions_shared3d_bg3d_r8,
     validate_shared3d_bg3d_r8_state,
 };
-use crate::realtime::sio::room_types::{has_control_char, is_valid_rfc_uuid, MAX_WORK_ID_LEN};
+use crate::realtime::sio::room_types::{has_control_char, MAX_WORK_ID_LEN};
 use crate::realtime::yjs_protocol_v1;
 
 /// 스냅샷 컴팩션 트리거 임계치: 미압축 업데이트 64건 또는 누적 2 MiB 이상.
 pub const CRDT_COMPACT_UPDATE_THRESHOLD: usize = 64;
 pub const CRDT_COMPACT_BYTES_THRESHOLD: usize = 2 * 1024 * 1024;
-const MAX_ACTOR_ID_CHARS: usize = 160;
+pub(super) const MAX_ACTOR_ID_CHARS: usize = 160;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct ValidatedHydration {
@@ -84,7 +80,7 @@ impl Pg17CrdtPersistenceStore {
     }
 }
 
-fn is_valid_bounded_id(raw: &str, max_chars: usize) -> bool {
+pub(super) fn is_valid_bounded_id(raw: &str, max_chars: usize) -> bool {
     let trimmed = raw.trim();
     !trimmed.is_empty()
         && trimmed == raw
@@ -397,7 +393,7 @@ pub(crate) fn validate_candidate_against_hydration_with_db_readers(
     })
 }
 
-pub(crate) fn try_compact_best_effort(
+pub(super) fn try_compact_best_effort(
     pool: &PgRwPool,
     work_id: &str,
     snapshot: Vec<u8>,
@@ -422,7 +418,7 @@ pub(crate) fn try_compact_best_effort(
     .unwrap_or(false)
 }
 
-fn map_read_pg_error(err: PgRwError) -> CrdtStoreError {
+pub(super) fn map_read_pg_error(err: PgRwError) -> CrdtStoreError {
     match err {
         PgRwError::BadRequest(_) => CrdtStoreError::InvalidPayload,
         PgRwError::Forbidden(_) | PgRwError::Unauthorized(_) | PgRwError::NotFound(_) => {
@@ -434,7 +430,7 @@ fn map_read_pg_error(err: PgRwError) -> CrdtStoreError {
     }
 }
 
-fn map_append_pg_error(err: PgRwError) -> CrdtStoreError {
+pub(super) fn map_append_pg_error(err: PgRwError) -> CrdtStoreError {
     match err {
         PgRwError::Conflict { .. } => CrdtStoreError::UpdateIdConflict,
         other => map_read_pg_error(other),
@@ -447,7 +443,7 @@ impl CrdtPersistenceStore for Pg17CrdtPersistenceStore {
     }
 
     fn supports_scoped_write(&self) -> bool {
-        false
+        true
     }
 
     fn sync_bytes(
@@ -477,173 +473,11 @@ impl CrdtPersistenceStore for Pg17CrdtPersistenceStore {
         &self,
         input: &CrdtApplyUpdateInput,
     ) -> Result<CrdtApplyUpdateOutput, CrdtStoreError> {
-        if input.has_write_context {
-            return Err(CrdtStoreError::Forbidden);
-        }
-        if !is_valid_bounded_id(&input.work_id, MAX_WORK_ID_LEN)
-            || !is_valid_rfc_uuid(&input.update_id)
-            || !is_valid_bounded_id(&input.actor_user_id, MAX_ACTOR_ID_CHARS)
-            || input.payload.is_empty()
-            || input.payload.len() > STUDIO_CRDT_UPDATE_MAX_BYTES
-            || decode_yjs_v1_strict(&input.payload).is_err()
-        {
-            return Err(CrdtStoreError::InvalidPayload);
-        }
-        let created_at = format_iso8601_utc(input.now_ms);
-        let work_id_for_validate = input.work_id.clone();
-        let payload_for_validate = input.payload.clone();
-        let readers_for_validate = input.reader_capabilities.clone();
-        let actor_for_validate = input.actor_user_id.clone();
-        let captured_err: Arc<Mutex<Option<CrdtStoreError>>> = Arc::new(Mutex::new(None));
-        let captured_val: Arc<Mutex<Option<CandidateValidation>>> = Arc::new(Mutex::new(None));
-        let err_slot = Arc::clone(&captured_err);
-        let val_slot = Arc::clone(&captured_val);
-        let res = append_update_tx(
+        super::pg17_crdt_store_scoped::apply_update_pg17(
             &self.pool,
-            AppendCrdtUpdateInput {
-                work_id: input.work_id.clone(),
-                update_id: input.update_id.clone(),
-                actor_user_id: Some(input.actor_user_id.clone()),
-                payload: input.payload.clone(),
-                created_at: created_at.clone(),
-            },
-            move |tx, hydration| {
-                Box::pin(async move {
-                    let initial_db_readers =
-                        match query_work_db_readers_tx(tx, &work_id_for_validate).await {
-                            Ok(readers) => readers,
-                            Err(pg_err) => {
-                                if let Ok(mut guard) = err_slot.lock() {
-                                    *guard = Some(map_read_pg_error(pg_err));
-                                }
-                                return Err(PgRwError::Unavailable(
-                                    "crdt initial db reader query failed".into(),
-                                ));
-                            }
-                        };
-                    let mut validated = match validate_candidate_against_hydration_with_db_readers(
-                        hydration,
-                        &initial_db_readers,
-                        &payload_for_validate,
-                        &readers_for_validate,
-                        &actor_for_validate,
-                    ) {
-                        Ok(val) => val,
-                        Err(err) => {
-                            if let Ok(mut guard) = err_slot.lock() {
-                                *guard = Some(err);
-                            }
-                            return Err(PgRwError::Unavailable("crdt validation rejected".into()));
-                        }
-                    };
-                    let db_readers = match verify_crdt_candidate_db_admissions_tx(
-                        tx,
-                        &CrdtDbAdmissionInput {
-                            work_id: &work_id_for_validate,
-                            actor_user_id: &actor_for_validate,
-                            before_update: &validated.before_update,
-                            candidate_update: &validated.candidate_update,
-                            merged_update: &validated.merged_update,
-                            reader_capabilities: &readers_for_validate,
-                            appended_raster_assets: &validated.appended_raster_assets,
-                        },
-                    )
-                    .await
-                    {
-                        Ok(readers) => readers,
-                        Err(err) => {
-                            if let Ok(mut guard) = err_slot.lock() {
-                                *guard = Some(err);
-                            }
-                            return Err(PgRwError::Unavailable(
-                                "crdt db admission rejected".into(),
-                            ));
-                        }
-                    };
-                    let merged_required = merge_canonical_readers(&[
-                        &validated.required_reader_capabilities,
-                        &db_readers,
-                    ]);
-                    if let Err(err) =
-                        enforce_reader_capabilities(&merged_required, &readers_for_validate)
-                    {
-                        if let Ok(mut guard) = err_slot.lock() {
-                            *guard = Some(err);
-                        }
-                        return Err(PgRwError::Unavailable(
-                            "crdt reader capability rejected".into(),
-                        ));
-                    }
-                    validated.required_reader_capabilities = merged_required;
-                    if let Ok(mut guard) = val_slot.lock() {
-                        *guard = Some(validated);
-                    }
-                    Ok(())
-                })
-            },
-        );
-        let appended = match res {
-            Ok(out) => out,
-            Err(pg_err) => {
-                if let Some(err) = captured_err.lock().ok().and_then(|mut g| g.take()) {
-                    return Err(err);
-                }
-                return Err(map_append_pg_error(pg_err));
-            }
-        };
-        let server_sequence =
-            u64::try_from(appended.receipt.sequence).map_err(|_| CrdtStoreError::StorageCorruption)?;
-        if appended.inserted {
-            let validation = captured_val
-                .lock()
-                .ok()
-                .and_then(|mut g| g.take())
-                .ok_or(CrdtStoreError::Internal)?;
-            if validation.should_compact {
-                let _ = try_compact_best_effort(
-                    &self.pool,
-                    &input.work_id,
-                    validation.merged_state,
-                    appended.receipt.sequence,
-                    created_at,
-                );
-            }
-            let _ = self.checkpoint_scheduler.maybe_enqueue(
-                &self.pool,
-                &input.work_id,
-                &validation.merged_update,
-                appended.receipt.sequence,
-                input.now_ms,
-            );
-            Ok(CrdtApplyUpdateOutput {
-                update_id: input.update_id.clone(),
-                server_sequence,
-                server_state_vector: validation.server_state_vector,
-                applied_payload: input.payload.clone(),
-                duplicate: false,
-                required_reader_capabilities: validation.required_reader_capabilities,
-            })
-        } else {
-            let (hydration, db_readers) = load_hydration_and_db_readers_ro(&self.pool, &input.work_id)
-                .map_err(map_read_pg_error)?;
-            let validated = validate_and_merge_hydration(&hydration)?;
-            let required_reader_capabilities = merge_canonical_readers(&[
-                &validated.required_reader_capabilities,
-                &db_readers,
-            ]);
-            enforce_reader_capabilities(
-                &required_reader_capabilities,
-                &input.reader_capabilities,
-            )?;
-            Ok(CrdtApplyUpdateOutput {
-                update_id: input.update_id.clone(),
-                server_sequence,
-                server_state_vector: validated.server_state_vector,
-                applied_payload: input.payload.clone(),
-                duplicate: true,
-                required_reader_capabilities,
-            })
-        }
+            &self.checkpoint_scheduler,
+            input,
+        )
     }
 }
 

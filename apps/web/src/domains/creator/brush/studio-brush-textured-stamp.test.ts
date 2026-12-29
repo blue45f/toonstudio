@@ -11,6 +11,7 @@ import {
   type StudioBrushTextureStampSurface,
   type StudioBrushTextureStampSurfaceContext,
 } from "./studio-brush-textured-stamp";
+import { deferStudioBrushTipAlphaMap } from "./studio-brush-deferred-alpha-map";
 import { buildStudioBrushTipAlphaMap } from "./studio-brush-tip-stamp";
 
 import type { StudioBrushTipAlphaMap } from "./studio-brush-tip-stamp";
@@ -446,5 +447,38 @@ describe("studio full alpha-tip textured stamp", () => {
     expect(studioBrushTextureStampCacheStats().maskEntries).toBeLessThanOrEqual(
       STUDIO_BRUSH_TEXTURE_STAMP_CACHE_ENTRY_LIMIT,
     );
+  });
+
+  it("동일 리비전·색상의 지연 도장은 스크래치 서피스를 재사용해 putImageData 재업로드를 생략한다", () => {
+    let putCalls = 0;
+    let factoryCalls = 0;
+    const factory = (width: number, height: number): StudioBrushTextureStampSurface => {
+      factoryCalls += 1;
+      const surface = new PixelSurface(width, height);
+      const origPut = surface.context.putImageData.bind(surface.context);
+      surface.context.putImageData = (imageData: ImageData) => {
+        putCalls += 1;
+        origPut(imageData);
+      };
+      return surface as unknown as StudioBrushTextureStampSurface;
+    };
+    const baseMap = sparseCornerMap();
+    const baseAlphas = baseMap.alphas;
+    let firstSurface: StudioBrushTextureStampSurface | null = null;
+    for (let i = 0; i < 50; i += 1) {
+      const deferred = deferStudioBrushTipAlphaMap(
+        baseMap,
+        8,
+        () => "rolling-grain-same",
+        () => baseAlphas,
+      );
+      const surf = acquireStudioBrushTextureStampSurface(deferred, "#224466", factory);
+      expect(surf).not.toBeNull();
+      if (!firstSurface) firstSurface = surf;
+      else expect(surf).toBe(firstSurface);
+    }
+    expect(factoryCalls).toBe(1);
+    expect(putCalls).toBe(1);
+    expect(studioBrushTextureStampCacheStats().tintHits).toBe(49);
   });
 });

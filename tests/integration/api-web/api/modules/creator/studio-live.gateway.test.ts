@@ -1,9 +1,9 @@
 import { studioLiveLockResourcesConflict } from "@toonstudio/contracts/studio-live-lock-resource";
-import { fromUint8Array } from "js-base64";
 import { describe, expect, it, vi } from "vitest";
 import * as Y from "yjs";
 
 import { CreatorCollaborationRepository } from "../../../../../../apps/api/src/modules/creator/creator-collaboration.repository";
+import { encodeBase64 as fromUint8Array } from "../../../../../../apps/api/src/modules/creator/studio-base64";
 import {
   StudioCrdtBackpressureError,
   StudioCrdtStorageCorruptionError,

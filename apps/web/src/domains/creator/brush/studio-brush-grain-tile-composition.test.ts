@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
 
-import { studioBrushDabMapSize, deferStudioBrushGrainTileAlphaMap } from "./studio-brush-grain-tile-composition";
+import {
+  clearStudioBrushGrainCompositionCache,
+  deferStudioBrushGrainTileAlphaMap,
+  studioBrushDabMapSize,
+  studioBrushGrainCompositionCacheStats,
+} from "./studio-brush-grain-tile-composition";
 import {
   STUDIO_BRUSH_GRAIN_TILE_CELLS,
   resolveStudioBrushGrainTileTexels,
@@ -211,5 +216,90 @@ describe("그릴 때 만드는 자국", () => {
       strokeOriginX: 3, strokeOriginY: 5, strokeSeed: 77, erasing: false,
     }).revision;
     expect(secondRev).not.toBe(firstRev);
+  });
+
+  it("캔버스 고정·획 고정 굴리기(movement=1)는 시드 충돌 없이 99%+ 캐시 적중하고 서로 다른 획 시드를 분리한다", () => {
+    clearStudioBrushGrainCompositionCache();
+    let baseline: Float32Array | null = null;
+    for (let i = 0; i < 200; i += 1) {
+      const map = mapOf({ movement: 1 }, { centerX: 20 + i * 3.25, centerY: 18 + i * 1.5 });
+      const alphas = map.alphas;
+      if (!baseline) baseline = new Float32Array(alphas);
+      else expect(alphas).toEqual(baseline);
+    }
+    const stats = studioBrushGrainCompositionCacheStats();
+    expect(stats.hits).toBe(199);
+    expect(stats.misses).toBe(1);
+    expect(stats.bufferAllocations).toBe(1);
+
+    // MAJOR #1 회귀: stroke-fixed + movement >= 1 + texture 미지정에서도 strokeSeed가 다르면 키·픽셀이 충돌하지 않는다.
+    const sfA1 = mapOf({ space: "stroke-fixed", movement: 1 }, { strokeSeed: 101, centerX: 12, centerY: 18 });
+    const sfA2 = mapOf({ space: "stroke-fixed", movement: 1 }, { strokeSeed: 101, centerX: 94, centerY: 61 });
+    const sfB = mapOf({ space: "stroke-fixed", movement: 1 }, { strokeSeed: 202, centerX: 12, centerY: 18 });
+    expect(sfA2.revision).toBe(sfA1.revision);
+    expect(sfA2.alphas).toBe(sfA1.alphas);
+    expect(sfB.revision).not.toBe(sfA1.revision);
+    expect(sfB.alphas).not.toEqual(sfA1.alphas);
+  });
+
+  it("LRU 캐시가 64개를 넘어 퇴출돼도 호출자가 보관한 Float32Array를 덮어쓰지 않고 주기 반복 위상은 적중한다", () => {
+    clearStudioBrushGrainCompositionCache();
+    const retained: Array<{ ref: Float32Array; snapshot: Float32Array }> = [];
+    for (let i = 0; i < 80; i += 1) {
+      const map = mapOf({}, { centerX: 10 + i * 1.37, centerY: 22 + (i % 7) * 0.91 });
+      const ref = map.alphas;
+      expect(ref.length).toBe(32 * 32);
+      retained.push({ ref, snapshot: new Float32Array(ref) });
+    }
+    const stats = studioBrushGrainCompositionCacheStats();
+    expect(stats.entries).toBeLessThanOrEqual(64);
+    expect(stats.bufferAllocations).toBe(80);
+
+    // 퇴출된 앞쪽 16개를 포함해 보관된 80개 버퍼가 단 1바이트도 훼손(앨리어싱)되지 않았다.
+    for (const { ref, snapshot } of retained) {
+      expect(ref).toEqual(snapshot);
+    }
+
+    // 타일 한 주기만큼 이동한 좌표는 같은 감긴 위상으로 캐시에 즉시 적중한다.
+    const beforeHits = studioBrushGrainCompositionCacheStats().hits;
+    const last = mapOf({}, { centerX: 10 + 79 * 1.37, centerY: 22 + (79 % 7) * 0.91 });
+    const wrapped = mapOf({}, { centerX: 10 + 79 * 1.37 + 8 * STUDIO_BRUSH_GRAIN_TILE_CELLS, centerY: 22 + (79 % 7) * 0.91 });
+    expect(wrapped.revision).toBe(last.revision);
+    expect(wrapped.alphas).toBe(last.alphas);
+    expect(studioBrushGrainCompositionCacheStats().hits).toBeGreaterThan(beforeHits);
+
+    // 캐시된 값과 초기화 직후 재계산 값이 완전히 일치한다.
+    const cachedCopy = new Float32Array(last.alphas);
+    clearStudioBrushGrainCompositionCache();
+    const fresh = mapOf({}, { centerX: 10 + 79 * 1.37, centerY: 22 + (79 % 7) * 0.91 });
+    expect(fresh.alphas).toEqual(cachedCopy);
+  });
+
+  it("고주파 질감을 작은 도장으로 다운샘플링할 때 밉맵 프리필터가 서브픽셀 깜빡임 없이 부드러운 평균 농도를 유지한다", () => {
+    clearStudioBrushGrainCompositionCache();
+    // 64×64 고주파 1px 체커보드 타일
+    const checker = new Uint8Array(64 * 64);
+    for (let y = 0; y < 64; y += 1) {
+      for (let x = 0; x < 64; x += 1) checker[y * 64 + x] = ((x + y) & 1) === 0 ? 255 : 0;
+    }
+    const tile = encodeStudioBrushGrainPicture(64, 64, checker);
+    // scale=0.25 -> footprintTexels가 > 2이므로 밉맵 프리필터 경로가 활성화된다.
+    const means: number[] = [];
+    for (let step = 0; step < 8; step += 1) {
+      const map = mapOf({ tile, amount: 1, contrast: 0, scale: 0.25 }, {
+        centerX: 10 + step * 0.31, centerY: 12 + step * 0.19, radiusX: 4, radiusY: 4,
+      });
+      let sum = 0;
+      for (let k = 0; k < map.alphas.length; k += 1) {
+        const v = map.alphas[k]!;
+        expect(v).toBeGreaterThanOrEqual(0);
+        expect(v).toBeLessThanOrEqual(1);
+        sum += v;
+      }
+      means.push(sum / map.alphas.length);
+    }
+    const spread = Math.max(...means) - Math.min(...means);
+    expect(spread).toBeLessThan(0.08);
+    expect(means[0]!).toBeCloseTo(0.5, 1);
   });
 });

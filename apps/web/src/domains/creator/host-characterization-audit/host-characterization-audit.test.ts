@@ -236,25 +236,19 @@ describe("host-characterization-audit: Wave 1~2 레거시 npm 7종 프로덕션 
       expect(status?.prodImportCount).toBe(0);
       expect(status?.prodImportFiles).toEqual([]);
       expect(status?.ratchetClean).toBe(true);
-      if (pkgName === "bezier-js") {
+      if (pkgName === "bezier-js" || pkgName === "lazy-brush" || pkgName === "colorjs.io") {
         expect(status?.manifestSection).toBe("unlisted");
         expect(status?.manifestVersion).toBeNull();
+        expect(status?.testImportCount).toBe(0);
+        expect(status?.readyForManifestRemoval).toBe(true);
       } else {
-        expect(status?.manifestSection).toBe("dependencies");
+        expect(status?.manifestSection).toBe("devDependencies");
         expect(status?.manifestVersion).toBeTruthy();
       }
     }
 
-    // 제거한 bezier-js와 제거 후보 lazy-brush는 프로덕션·테스트 모두 0건이다.
-    const bezierStatus = workspaceRatchetReport.packages.find((p) => p.packageName === "bezier-js");
-    const lazyBrushStatus = workspaceRatchetReport.packages.find((p) => p.packageName === "lazy-brush");
-    expect(bezierStatus?.readyForManifestRemoval).toBe(true);
-    expect(lazyBrushStatus?.readyForManifestRemoval).toBe(true);
-
-    // 패리티·대비 검증 테스트 전용 오라클 참조는 testImportCount로만 집계되고 프로덕션 래칫을 오염시키지 않는다
-    const colorJsStatus = workspaceRatchetReport.packages.find((p) => p.packageName === "colorjs.io");
+    // 패리티 테스트 전용 오라클 참조는 testImportCount로만 집계되고 프로덕션 래칫을 오염시키지 않는다.
     const rbushStatus = workspaceRatchetReport.packages.find((p) => p.packageName === "rbush");
-    expect(colorJsStatus?.testImportCount).toBeGreaterThan(0);
     expect(rbushStatus?.testImportCount).toBeGreaterThan(0);
   });
 

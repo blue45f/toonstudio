@@ -38,6 +38,7 @@ pub(crate) struct CrdtDbAdmissionInput<'a> {
     pub merged_update: &'a YjsUpdate,
     pub reader_capabilities: &'a [String],
     pub appended_raster_assets: &'a [AppendedRasterAssetCheck],
+    pub allow_scoped_view: bool,
 }
 
 /// `creator_work.doc` JSONB에서 필수 reader capability를 추출한다(`crdt_tx_append` 공용 로직).
@@ -80,6 +81,7 @@ pub(crate) async fn verify_crdt_candidate_db_admissions_tx(
         input.work_id,
         input.actor_user_id,
         input.appended_raster_assets,
+        input.allow_scoped_view,
     )
     .await?;
 
@@ -89,6 +91,7 @@ pub(crate) async fn verify_crdt_candidate_db_admissions_tx(
         input.actor_user_id,
         input.before_update,
         input.merged_update,
+        input.allow_scoped_view,
     )
     .await?;
 

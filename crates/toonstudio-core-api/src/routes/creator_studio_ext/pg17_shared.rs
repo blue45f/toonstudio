@@ -113,7 +113,31 @@ pub(crate) fn map_production_save_err(err: PgRwError) -> ApiError {
 pub(crate) fn map_pg_rw_err(err: PgRwError) -> ApiError {
     let mapped = match err {
         PgRwError::Unauthorized(m) => ApiError::unauthorized(None, &m),
-        PgRwError::Forbidden(m) => ApiError::forbidden(&m),
+        PgRwError::Forbidden(m) => {
+            use crate::pg_rw::creator::scoped_write_effects::ScopedWriteDeniedCode;
+            let matched = [
+                ScopedWriteDeniedCode::Scope,
+                ScopedWriteDeniedCode::Context,
+                ScopedWriteDeniedCode::Policy,
+                ScopedWriteDeniedCode::Ambiguous,
+                ScopedWriteDeniedCode::Unresolved,
+            ]
+            .into_iter()
+            .find(|c| c.message() == m);
+            if let Some(code) = matched {
+                ApiError::new(
+                    403,
+                    json!({
+                        "statusCode": 403,
+                        "error": "Forbidden",
+                        "code": code.full_code(),
+                        "message": m,
+                    }),
+                )
+            } else {
+                ApiError::forbidden(&m)
+            }
+        }
         PgRwError::NotFound(m) => ApiError::not_found(&m),
         PgRwError::BadRequest(m) => ApiError::bad_request(&m),
         PgRwError::Conflict {

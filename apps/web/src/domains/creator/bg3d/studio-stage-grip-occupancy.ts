@@ -4,6 +4,7 @@ import type { StageHumanoidBoneSlot } from "./studio-stage-pose-presets";
 import type { StudioUnifiedStageHostLike } from "./studio-unified-stage-inspector-types";
 import type { StudioBg3dThreeJointDescriptor } from "./studio-background-3d-rig";
 import type { StudioBg3dResolvedRigSelection } from "./studio-bg3d-rig-selection";
+import type { StudioBg3dConstraintLayer, StudioBg3dPoseLayer } from "./studio-bg3d-scene-document";
 
 type Host = Pick<StudioUnifiedStageHostLike,
   "customModels" | "getCustomModels" | "physicsRuntimeSourceRef" | "selectedCustomModel" |
@@ -43,6 +44,15 @@ export function readStageGripTarget(h: Host, actorId: string) {
   return { actor, models, poseReady: !pose || (pose.enabled && pose.weight === 1) };
 }
 
+/** 에임과 IK는 쥐기 포즈 뒤에 적용되므로 인물에 붙은 소품이 손을 따라가지 못한다. */
+export function stageConstraintsBlockGrip(layer: StudioBg3dConstraintLayer | null | undefined) {
+  return Boolean(layer?.enabled && (layer.aims.length || layer.twoBoneIks.length));
+}
+
+export function hasStageHeldProp(models: readonly Pick<StudioStageModel, "parentId" | "handGrip">[], actorId: string) {
+  return models.some(model => model.parentId === actorId && model.handGrip);
+}
+
 /** 잠그거나 숨긴 소품도 분리하기 전에는 쥐기 동작이 해당 팔과 손가락을 제어한다. */
 export function readStageHeldProps(h: Host, actorId: string | undefined) {
   const held: Partial<Record<Side, StudioStageModel>> = {};
@@ -68,6 +78,39 @@ export function canEditStageHands(h: Host, actor: StudioStageModel, targets: rea
   return targets.every(side => !held[side]);
 }
 
+function armJointSide(name: string): Side | undefined {
+  const arm = /^(?:mixamorig:?)?(Left|Right)(?:Arm|ForeArm|Hand(?:(?:Thumb|Index|Middle|Ring|Pinky)[1-4])?)$/u.exec(name);
+  if (arm) return arm[1] === "Left" ? "left" : "right";
+}
+
+/** 잠그거나 숨긴 소품은 다시 쥐지 않는다. keepHeldPose가 독립적으로 바꿀 수 있는 관절만 초기화한다. */
+export function stageProtectedPoseReset(
+  h: Host & { readonly effectivelyVisibleLayerIds?: ReadonlySet<string> },
+  actor: StudioStageModel, joints: readonly Joint[],
+) {
+  const pose = actor.pose;
+  if (!pose) return;
+  const held = readStageHeldProps(h, actor.id);
+  if (!sides.some(side => {
+    const prop = held[side];
+    return prop && (prop.locked || prop.visible === false || h.effectivelyVisibleLayerIds?.has(prop.id) === false);
+  })) return;
+
+  const independent = new Set<string>();
+  for (const joint of joints) {
+    if (joint.key !== joint.canonicalKey) continue;
+    const side = armJointSide(joint.name);
+    if (side ? !held[side] : /^(?:mixamorig:?)?(?:Neck|Head)$/u.test(joint.name)) independent.add(joint.canonicalKey);
+  }
+  const kept = pose.joints.filter(joint => !independent.has(joint.jointKey));
+  return {
+    freeSide: sides.find(side => !held[side]),
+    canReset: kept.length < pose.joints.length,
+    // 소품을 분리하거나 손을 바꾼 직후에는 이전 자세를 덮지 않는다. 관절만 넘겨 이력 한 건으로 기록한다.
+    update: (current: StudioBg3dPoseLayer) => current === pose ? { joints: kept, soleLift: current.soleLift } : current,
+  };
+}
+
 /** 전문가 탭은 손가락 끝과 같은 뼈의 다른 스킨 키도 노출한다. 쥐기 계산에서 쓰는 뼈만 구분한다. */
 export function stageHeldJointSide(h: Host, actorId: string, joints: readonly Joint[], key: string) {
   const held = readStageHeldProps(h, actorId);
@@ -75,10 +118,8 @@ export function stageHeldJointSide(h: Host, actorId: string, joints: readonly Jo
   const selected = joints.find(joint => joint.key === key);
   if (!selected) return;
   const joint = selected.key === selected.canonicalKey ? selected : joints.find(item => item.key === selected.canonicalKey);
-  const arm = /^(?:mixamorig:?)?(Left|Right)(?:Arm|ForeArm|Hand(?:(?:Thumb|Index|Middle|Ring|Pinky)[1-4])?)$/u.exec(joint?.name ?? "");
-  if (!arm) return;
-  const side = arm[1] === "Left" ? "left" : "right";
-  return held[side] ? side : undefined;
+  const side = joint && armJointSide(joint.name);
+  return side && held[side] ? side : undefined;
 }
 
 /** 전문가 탭은 다중 선택의 첫 개체를 편집한다. 같은 순번의 다른 배역이나 다른 관절로 입력을 넘기지 않는다. */

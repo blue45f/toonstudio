@@ -33,6 +33,18 @@ jobs:
           ref: ${{ inputs.ref }}
           fetch-depth: 0
           persist-credentials: false
+          filter: blob:none
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /*
+            !/apps/web/public/
+            !/artifacts/
+            !/data/*
+            /data/catalog/
+            !/docs/
+            !/tests/*
+            /tests/integration/
+            !/e2e/
 
       - name: Verify exact main release identity
         shell: bash

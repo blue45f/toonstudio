@@ -29,6 +29,22 @@ function job(name) {
   return block;
 }
 
+test("CI 최적화는 전체 시크릿 검사와 독립 DB 실행·릴리스 workspace를 유지한다", () => {
+  const lint = job("lint");
+  const secret = lint.split(/(?=^ {6}- )/mu).filter(step => step.startsWith("      - name: Secret scan\n"));
+  assert.equal(secret.length, 1);
+  assert.match(secret[0], /^ {8}run: pnpm run quality:secrets$/mu);
+  assert.doesNotMatch(secret[0], /^ {8}if:/mu, "PR에서도 전체 검사를 생략하지 않습니다.");
+
+  const diagnostic = readFileSync(new URL("../.github/workflows/full-test-diagnostic.yml", import.meta.url), "utf8");
+  const bootstrap = diagnostic.split(/(?=^ {6}- )/mu).find(step => step.startsWith("      - name: Bootstrap a fresh disposable database with the runtime role boundary\n"));
+  assert.ok(bootstrap);
+  assert.doesNotMatch(bootstrap, /^ {8}if:/mu, "서로 다른 PostgreSQL 서비스가 초기 권한·스키마 없이 실행되면 안 됩니다.");
+  assert.match(bootstrap, /bootstrap-empty-production-database\.mjs --execute --allow-loopback/u);
+  const release = readFileSync(new URL("../.github/workflows/api-container-release.yml", import.meta.url), "utf8");
+  assert.match(release, /^ {12}!\/tests\/\*\n {12}\/tests\/integration\/$/mu, "frozen workspace install에 참여하는 integration package는 보존해야 합니다.");
+});
+
 function parseVitestShellArguments(command) {
   const usesContinuation = /\\\r?\n/u.test(command);
   const args = [];
@@ -344,7 +360,7 @@ test("호스팅 full 검사와 Market의 SDK 정리는 실제 shell과 가짜 �
   const market = suiteSource("market-cc0-delivery");
   const marketJob = market.slice(market.indexOf("\n  verify:\n"));
   const bodies = [];
-  const blocks = [...["build", "database", "a11y", "serial"].map((name) => [name, job(name)]), ["market verify", marketJob]];
+  const blocks = [...["build", "a11y"].map((name) => [name, job(name)]), ["market verify", marketJob]];
   for (const [name, block] of blocks) {
     const step = block.split(/(?=^ {6}- )/mu).find((entry) => entry.startsWith(`      - name: ${stepName}\n`));
     assert.ok(step, `${name}: 체크아웃 전 공간 확보 단계 누락`);
@@ -373,9 +389,9 @@ test("호스팅 full 검사와 Market의 SDK 정리는 실제 shell과 가짜 �
     assert.match(body, /available_bytes < 21474836480/u);
     bodies.push(body);
   }
-  assert.equal(bodies.length, 5);
-  assert.ok(bodies.every((body) => body === bodies[0]), "다섯 검사는 같은 안전 경계를 사용해야 합니다.");
-  assert.equal(source.split(removal).length - 1, 4);
+  assert.equal(bodies.length, 3);
+  assert.ok(bodies.every((body) => body === bodies[0]), "세 검사는 같은 안전 경계를 사용해야 합니다.");
+  assert.equal(source.split(removal).length - 1, 2);
   assert.equal(market.split(removal).length - 1, 1);
   assert.ok(market.includes("node --import tsx scripts/generate-market-cc0-catalog.mts --check"));
   for (const target of ["studio-entry-redirect", "marketplace-catalog-open", "studio-host-architecture-ratchet", "studio-pixel-selection-scene-target", "studio-marketplace-cc0-catalog", "community-marketplace", "marketplace-deep-link", "studio-creator-pack-runtime", "StudioCommunityMarketplacePanel.race", "cc0-asset-delivery", "StudioCommunityMarketplacePanel", "MarketResourceDetailArticle"]) {
@@ -383,7 +399,7 @@ test("호스팅 full 검사와 Market의 SDK 정리는 실제 shell과 가짜 �
   }
   assert.match(market, /pnpm exec vitest run/u);
   assert.doesNotMatch(market, /continue-on-error|\|\| true/u);
-  for (const name of ["static", "lint", "typecheck"]) assert.ok(!job(name).includes(stepName));
+  for (const name of ["static", "lint", "typecheck", "serial", "database"]) assert.ok(!job(name).includes(stepName));
   const root = realpathSync(mkdtempSync(join(tmpdir(), "hosted-sdk-cleanup-contract-")));
   const bin = join(root, "bin");
   const workspace = join(root, "workspace");
@@ -779,6 +795,7 @@ test("초기 checkout은 foundation의 실제 아트만 포함하고 다른 검�
   ];
   const excluded = [...requiredArt, ...unrelatedArt];
   const staticJob = job("static");
+  const characterPatterns = sparsePatterns(staticJob, { shard: "studio-character" });
   const foundationPatterns = sparsePatterns(staticJob, { shard: "studio-foundation" });
   for (const pattern of [
     "/apps/web/public/assets/virtual-studio/production-v2/",
@@ -800,8 +817,8 @@ test("초기 checkout은 foundation의 실제 아트만 포함하고 다른 검�
     "/apps/web/public/assets/virtual-studio/experience-v8/",
     "/apps/web/public/assets/virtual-studio/cinematic-v9/",
     "/apps/web/public/assets/virtual-studio/world-v2/",
-    "/apps/web/public/assets/studio/props/",
-  ]) assert.ok(foundationPatterns.includes(pattern), `초기 foundation 아트 누락: ${pattern}`);
+  ]) assert.ok(characterPatterns.includes(pattern), `초기 character 아트 누락: ${pattern}`);
+  assert.ok(foundationPatterns.includes("/apps/web/public/assets/studio/props/"), "초기 foundation 기본 소품 누락");
   assert.doesNotMatch(staticJob, /git sparse-checkout add/u, "정적 입력은 인증이 살아 있는 최초 checkout에서 준비해야 합니다.");
   assert.ok(requiredTargets.includes("scripts/verify-virtual-studio-art-manifest.test.mjs"),
     "the full build art gate does not replace the existing foundation art regression target");
@@ -843,10 +860,14 @@ test("초기 checkout은 foundation의 실제 아트만 포함하고 다른 검�
       for (const file of excluded) assert.equal(existsSync(join(scratch, file)), false,
         `${lane} must not download artwork/model binaries: ${file}`);
     }
+    writeFileSync(join(scratch, ".git/info/sparse-checkout"), `${characterPatterns.join("\n")}\n`);
+    git("read-tree", "-mu", "HEAD");
+    for (const file of [world, ...requiredArt.filter((entry) => entry.includes("/virtual-studio/"))]) assert.ok(existsSync(join(scratch, file)),
+      `character must retain virtual-space art test input: ${file}`);
     writeFileSync(join(scratch, ".git/info/sparse-checkout"), `${foundationPatterns.join("\n")}\n`);
     git("read-tree", "-mu", "HEAD");
-    for (const file of [world, ...requiredArt]) assert.ok(existsSync(join(scratch, file)),
-      `foundation must retain its real art test input: ${file}`);
+    for (const file of [world, ...requiredArt.filter((entry) => entry.includes("/studio/props/"))]) assert.ok(existsSync(join(scratch, file)),
+      `foundation must retain studio props art test input: ${file}`);
     for (const file of unrelatedArt) assert.equal(existsSync(join(scratch, file)), false,
       `foundation must still exclude unrelated artwork/models: ${file}`);
   } finally {
@@ -933,8 +954,8 @@ test("다섯 shard는 foundation 64개·character 실물 VRM 23개·hero 모델 
   assertStaticCheckoutInputContract(job("static"), repoRoot, job("typecheck"));
   const atelier = "        /apps/web/public/assets/atelier/\n";
   assert.equal(job("static").split(atelier).length, 2);
-  const ownership = "studio-foundation' && env.STUDIO_FOUNDATION_PATHS";
-  for (const [from, to] of [[atelier, ""], [atelier, atelier.repeat(2)], [ownership, ownership.replace("foundation", "editing")]]) {
+  const ownership = "studio-character' && env.STUDIO_CHARACTER_PATHS";
+  for (const [from, to] of [[atelier, ""], [atelier, atelier.repeat(2)], [ownership, ownership.replace("character", "editing")]]) {
     assert.throws(() => assertStaticCheckoutInputContract(job("static").replace(from, to), repoRoot, job("typecheck")), { code: "ERR_ASSERTION" },
       "Atelier 선언의 누락·중복·다른 shard 소유를 거부해야 합니다.");
   }
@@ -960,8 +981,9 @@ test("필수 정적·lint·타입 checkout은 실제 3D import 메타데이터�
     ...["refined-v6", "expansion-v1", "webtoon-v7"].map((pack) => `apps/web/public/assets/3d/environments/${pack}/manifest.json`),
     ...environmentCatalogInputs(),
   ])];
+  const stageOwnedModel = "apps/web/public/assets/3d/environments/webtoon-v7/webtoon_rooftop_utility_platform.glb";
   const models = [...new Set([
-    ...["refined-v6/hospital_reception.glb", "expansion-v1/library_reading_room.glb", "webtoon-v7/webtoon_rooftop_utility_platform.glb", "unrelated/large.glb"].map((file) => `apps/web/public/assets/3d/environments/${file}`),
+    ...["refined-v6/hospital_reception.glb", "expansion-v1/library_reading_room.glb", "webtoon-v7/webtoon_rooftop_utility_platform.glb", "webtoon-v7/unrelated-model.glb", "unrelated/large.glb"].map((file) => `apps/web/public/assets/3d/environments/${file}`),
     ...["boatyard-v1", "coast-v1", "specimen-v1", "glasshouse-v1"].map((pack) => `apps/web/public/assets/3d/environments/${pack}/unrelated-model.glb`),
   ])];
   const scratch = mkdtempSync(join(tmpdir(), "core-3d-manifests-"));
@@ -978,7 +1000,10 @@ test("필수 정적·lint·타입 checkout은 실제 3D import 메타데이터�
     for (const { label, patterns } of checkouts) {
       writeFileSync(join(scratch, ".git/info/sparse-checkout"), `${patterns.join("\n")}\n`); git("read-tree", "-mu", "HEAD");
       for (const file of manifests) assert.ok(existsSync(join(scratch, file)), `${label}: missing 3D import: ${file}`);
-      for (const file of models) assert.equal(existsSync(join(scratch, file)), false, `${label}: unrelated binary admitted: ${file}`);
+      for (const file of models) {
+        const expected = label === "studio-3d" && file === stageOwnedModel;
+        assert.equal(existsSync(join(scratch, file)), expected, `${label}: unexpected binary presence: ${file}`);
+      }
     }
   } finally { rmSync(scratch, { recursive: true, force: true }); }
 });
@@ -1010,7 +1035,11 @@ test("번들 sparse checkout은 작은 manifest와 실제 회귀가 읽는 래�
   const excluded = [...["studio/bundle-v2/private-model.glb", "studio/unrelated/large.webp", "3d/unrelated/model.glb", "3d/environments/bundle-v1/unrelated-large.glb"].map((path) => prefix + path), "apps/web/public/vrm/unrelated.vrm"];
   const requiredPatterns = roots.map((root) => `/${prefix}${root}/`);
   const foundationPatterns = sparsePatterns(job("static"), { shard: "studio-foundation" });
-  for (const path of requiredPatterns) assert.ok(foundationPatterns.includes(path), `초기 번들 본문 누락: ${path}`);
+  const characterPatterns = sparsePatterns(job("static"), { shard: "studio-character" });
+  for (const path of requiredPatterns) {
+    const ownerPatterns = path.includes("bundle-decor-v1") ? characterPatterns : foundationPatterns;
+    assert.ok(ownerPatterns.includes(path), `초기 번들 본문 누락: ${path}`);
+  }
   const scratch = mkdtempSync(join(tmpdir(), "core-bundle-sparse-"));
   const git = (...args) => {
     const result = spawnSync("git", args, { cwd: scratch, env: fixtureGitEnvironment(scratch), encoding: "utf8" });
@@ -1035,7 +1064,9 @@ test("번들 sparse checkout은 작은 manifest와 실제 회귀가 읽는 래�
       for (const file of rasters) assert.equal(existsSync(join(scratch, file)), false, `${lane}: 무관한 래스터 다운로드 ${file}`);
     }
     apply(job("static"), { shard: "studio-foundation" });
-    for (const file of [...manifests, ...metadata, ...rasters]) assert.ok(existsSync(join(scratch, file)), `foundation 입력 누락 ${file}`);
+    for (const file of [...manifests, ...metadata, ...rasters.filter((entry) => !entry.includes("bundle-decor-v1"))]) assert.ok(existsSync(join(scratch, file)), `foundation 입력 누락 ${file}`);
+    apply(job("static"), { shard: "studio-character" });
+    for (const file of [...manifests, ...metadata, ...rasters.filter((entry) => entry.includes("bundle-decor-v1"))]) assert.ok(existsSync(join(scratch, file)), `character 번들 장식 입력 누락 ${file}`);
     const focused = suiteSource("toonstudio-session-goals");
     apply(focused);
     for (const file of [...rasters, ...relatedOriginalInputs]) assert.equal(existsSync(join(scratch, file)), false, `manual smoke의 불필요한 번들 본문 ${file}`);

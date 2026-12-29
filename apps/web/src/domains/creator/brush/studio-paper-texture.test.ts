@@ -162,6 +162,26 @@ describe("createPaperHeightField", () => {
     const field = createPaperHeightField({ kind: "hot-press", params: { octaves: 3 } });
     expect(field.params).toEqual({ ...PAPER_TEXTURE_PRESETS["hot-press"], octaves: 3 });
   });
+
+  it("리넨 캔버스 직조와 한지·닥지 다방향 곡선 섬유가 경계 연속이며 방향성 왜곡이 없다", () => {
+    for (const kind of ["linen-canvas", "washi", "mulberry", "rice-paper"] as const) {
+      const field = createPaperHeightField({ kind, width: 64, height: 64, seed: 11 });
+      for (let i = 0; i < 64; i += 1) {
+        expect(samplePaperHeight(field, 0, i)).toBe(samplePaperHeight(field, 64, i));
+        expect(samplePaperHeight(field, i, 0)).toBe(samplePaperHeight(field, i, 64));
+      }
+      let dx = 0, dy = 0;
+      for (let y = 0; y < 64; y += 1) {
+        for (let x = 0; x < 64; x += 1) {
+          const c = samplePaperHeight(field, x, y);
+          dx += Math.abs(samplePaperHeight(field, x + 1, y) - c);
+          dy += Math.abs(samplePaperHeight(field, x, y + 1) - c);
+        }
+      }
+      // 가로·세로 변화량 비율이 극단적 1D 줄무늬로 치우치지 않는다.
+      expect(Math.min(dx, dy) / Math.max(dx, dy), kind).toBeGreaterThan(0.55);
+    }
+  });
 });
 
 function xSample(y: number): number {

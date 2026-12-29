@@ -7,15 +7,25 @@ import type {
   StudioFxPressurePathSegment,
 } from "./studio-fx-brush-pressure-path";
 import {
-  POINT_EPS,
-  TAU,
   clamp,
   finiteNumber,
+  POINT_EPS,
 } from "./studio-fx-brush-sampling";
 import {
+  createFxLuminousPolygonSlab,
+  getFxLuminousPlanSlab,
+  pushFxLuminousBodyFromSection,
+  pushFxLuminousBodyQuad,
+  pushFxLuminousCirclePolygon,
+  readFxLuminousSlabPolygons,
+  registerFxLuminousPlanSlab,
+  traceFxLuminousPolygonSlabRange,
+  truncateFxLuminousPolygonSlab,
+  type FxLuminousPolygonSlab,
+} from "./studio-fx-luminous-polygon-slab";
+import {
   isWasmHotpathAcceleratorReady,
-  tryWasmLuminousBodyPolygon,
-  tryWasmLuminousExtrudeSections,
+  tryWasmLuminousExtrudeSectionsFlat,
 } from "../wasm64/runtime-bridge/studio-wasm64-drawing-hotpath-accelerators";
 
 export type StudioFxLuminousBrushId = "neon" | "glow" | "soft-glow";
@@ -73,7 +83,7 @@ const FX_SECTION_STRIDE = 7;
 export interface FxLuminousPlanState {
   sectionData: Float64Array;
   sectionCount: number;
-  readonly polygons: StudioFxLuminousRibbonPolygon[];
+  readonly slab: FxLuminousPolygonSlab;
   openRunStart: number;
   bodyJoinCount: number;
   capped: boolean;
@@ -92,20 +102,12 @@ const FX_LUMINOUS_RIBBON_VERSION =
   "studio-fx-luminous-ribbon-v1" as const;
 const FX_LUMINOUS_MAX_FLATTENED_SEGMENTS = 262_144;
 const FX_LUMINOUS_MAX_SUBDIVISIONS = 16;
-const FX_LUMINOUS_ROUND_STEPS = 24;
-const FX_LUMINOUS_QUANTIZE_SCALE = 10_000;
 const POINT_EPS_SQ = POINT_EPS * POINT_EPS;
 
 function fastHypot2(dx: number, dy: number): number {
   if (dx === 0 && dy === 0) return 0;
   const s = dx * dx + dy * dy;
   return s > 1e-300 && s < 1e300 ? Math.sqrt(s) : Math.hypot(dx, dy);
-}
-
-function quantizeFxLuminous(value: number): number {
-  const result = Math.round(value * FX_LUMINOUS_QUANTIZE_SCALE)
-    / FX_LUMINOUS_QUANTIZE_SCALE;
-  return result === 0 ? 0 : result;
 }
 
 let pointScratchX = 0;
@@ -279,10 +281,11 @@ function populateBatchSegmentResponses(
 }
 
 export function createFxLuminousPlanState(initialSectionCapacity = 16): FxLuminousPlanState {
+  const cap = Math.max(4, initialSectionCapacity);
   return {
-    sectionData: new Float64Array(Math.max(4, initialSectionCapacity) * FX_SECTION_STRIDE),
+    sectionData: new Float64Array(cap * FX_SECTION_STRIDE),
     sectionCount: 0,
-    polygons: [],
+    slab: createFxLuminousPolygonSlab(cap),
     openRunStart: 0,
     bodyJoinCount: 0,
     capped: false,
@@ -417,172 +420,54 @@ export function appendFxLuminousSections(
   }
 }
 
-const FX_LUMINOUS_ROUND_COS = new Float64Array(FX_LUMINOUS_ROUND_STEPS);
-const FX_LUMINOUS_ROUND_SIN = new Float64Array(FX_LUMINOUS_ROUND_STEPS);
-for (let step = 0; step < FX_LUMINOUS_ROUND_STEPS; step += 1) {
-  const angle = TAU * step / FX_LUMINOUS_ROUND_STEPS;
-  FX_LUMINOUS_ROUND_COS[step] = Math.cos(angle);
-  FX_LUMINOUS_ROUND_SIN[step] = Math.sin(angle);
-}
-
 let luminousBatchedSectionsScratch = new Float32Array(0);
-
-function fxLuminousPolygonSignedArea(points: readonly number[]): number {
-  const len = points.length;
-  if (len < 6) return 0;
-  let area = 0;
-  for (let index = 0; index + 3 < len; index += 2) {
-    area += points[index]! * points[index + 3]!
-      - points[index + 2]! * points[index + 1]!;
-  }
-  area += points[len - 2]! * points[1]! - points[0]! * points[len - 1]!;
-  return area * 0.5;
-}
-
-function normalizeWindingInPlace(
-  points: number[],
-  freeze: boolean,
-): readonly number[] {
-  if (fxLuminousPolygonSignedArea(points) < 0) {
-    let left = 0;
-    let right = points.length - 2;
-    while (left < right) {
-      const lx = points[left]!;
-      const ly = points[left + 1]!;
-      points[left] = points[right]!;
-      points[left + 1] = points[right + 1]!;
-      points[right] = lx;
-      points[right + 1] = ly;
-      left += 2;
-      right -= 2;
-    }
-  }
-  return freeze ? Object.freeze(points) : points;
-}
-
-function fxLuminousBodyPolygonCoords(
-  fromX: number,
-  fromY: number,
-  toX: number,
-  toY: number,
-  fromRadius: number,
-  toRadius: number,
-  length: number,
-  wasmReady: boolean,
-  freeze: boolean,
-): readonly number[] {
-  if (wasmReady) {
-    const accelerated = tryWasmLuminousBodyPolygon(
-      fromX,
-      fromY,
-      fromRadius,
-      toX,
-      toY,
-      toRadius,
-    );
-    if (accelerated) return accelerated;
-  }
-  const dx = toX - fromX;
-  const dy = toY - fromY;
-  const invLen = 1 / length;
-  const normalX = -dy * invLen;
-  const normalY = dx * invLen;
-  const r0x = normalX * fromRadius;
-  const r0y = normalY * fromRadius;
-  const r1x = normalX * toRadius;
-  const r1y = normalY * toRadius;
-  const points = [
-    quantizeFxLuminous(fromX - r0x),
-    quantizeFxLuminous(fromY - r0y),
-    quantizeFxLuminous(toX - r1x),
-    quantizeFxLuminous(toY - r1y),
-    quantizeFxLuminous(toX + r1x),
-    quantizeFxLuminous(toY + r1y),
-    quantizeFxLuminous(fromX + r0x),
-    quantizeFxLuminous(fromY + r0y),
-  ];
-  return normalizeWindingInPlace(points, freeze);
-}
-
-function fxLuminousRoundPolygonCoords(
-  cx: number,
-  cy: number,
-  radius: number,
-  _wasmReady: boolean,
-  freeze: boolean,
-): readonly number[] {
-  const points = new Array<number>(FX_LUMINOUS_ROUND_STEPS * 2);
-  for (let step = 0; step < FX_LUMINOUS_ROUND_STEPS; step += 1) {
-    const offset = step * 2;
-    points[offset] = quantizeFxLuminous(cx + FX_LUMINOUS_ROUND_COS[step]! * radius);
-    points[offset + 1] = quantizeFxLuminous(cy + FX_LUMINOUS_ROUND_SIN[step]! * radius);
-  }
-  if (radius >= 0.01) {
-    return freeze ? Object.freeze(points) : points;
-  }
-  return normalizeWindingInPlace(points, freeze);
-}
-
-function makePolygon(
-  points: readonly number[],
-  role: StudioFxLuminousRibbonRole,
-  freeze: boolean,
-): StudioFxLuminousRibbonPolygon {
-  const poly: StudioFxLuminousRibbonPolygon = { points, role };
-  return freeze ? Object.freeze(poly) : poly;
-}
+let luminousBatchedBodiesScratch = new Float32Array(0);
 
 function pushFxLuminousRunCaps(
-  polygons: StudioFxLuminousRibbonPolygon[],
+  slab: FxLuminousPolygonSlab,
   sectionData: Float64Array,
   firstIndex: number,
   lastIndex: number,
-  wasmReady: boolean,
-  freeze: boolean,
 ): void {
   const firstBase = firstIndex * FX_SECTION_STRIDE;
   const lastBase = lastIndex * FX_SECTION_STRIDE;
-  polygons.push(
-    makePolygon(
-      fxLuminousRoundPolygonCoords(
-        sectionData[firstBase]!,
-        sectionData[firstBase + 1]!,
-        sectionData[firstBase + 4]!,
-        wasmReady,
-        freeze,
-      ),
-      "start-cap",
-      freeze,
-    ),
-    makePolygon(
-      fxLuminousRoundPolygonCoords(
-        sectionData[lastBase + 2]!,
-        sectionData[lastBase + 3]!,
-        sectionData[lastBase + 5]!,
-        wasmReady,
-        freeze,
-      ),
-      "end-cap",
-      freeze,
-    ),
+  pushFxLuminousCirclePolygon(
+    slab,
+    sectionData[firstBase]!,
+    sectionData[firstBase + 1]!,
+    sectionData[firstBase + 4]!,
+    "start-cap",
+  );
+  pushFxLuminousCirclePolygon(
+    slab,
+    sectionData[lastBase + 2]!,
+    sectionData[lastBase + 3]!,
+    sectionData[lastBase + 5]!,
+    "end-cap",
   );
 }
 
 export function appendFxLuminousRunPolygons(
   state: FxLuminousPlanState,
   fromSectionIndex: number,
-  freezePolygons = true,
 ): void {
-  const { polygons, sectionData, sectionCount } = state;
-  polygons.length = state.bodyJoinCount;
+  const { slab, sectionData, sectionCount } = state;
+  truncateFxLuminousPolygonSlab(slab, state.bodyJoinCount);
   const remaining = sectionCount - fromSectionIndex;
   const wasmReady = remaining > 0 && isWasmHotpathAcceleratorReady();
-  let batchedBodies: readonly (readonly number[])[] | null = null;
+  let emittedBodies = 0;
+  let batchedBodies: Float32Array | null = null;
   if (wasmReady) {
     const neededFloats = remaining * 6;
     if (luminousBatchedSectionsScratch.length < neededFloats) {
       luminousBatchedSectionsScratch = new Float32Array(
         Math.max(96, luminousBatchedSectionsScratch.length * 2, neededFloats),
+      );
+    }
+    const neededBodyFloats = remaining * 8;
+    if (luminousBatchedBodiesScratch.length < neededBodyFloats) {
+      luminousBatchedBodiesScratch = new Float32Array(
+        Math.max(128, luminousBatchedBodiesScratch.length * 2, neededBodyFloats),
       );
     }
     const batchedSections = luminousBatchedSectionsScratch.subarray(0, neededFloats);
@@ -596,8 +481,10 @@ export function appendFxLuminousRunPolygons(
       batchedSections[offset + 4] = sectionData[base + 3]!;
       batchedSections[offset + 5] = sectionData[base + 5]!;
     }
-    batchedBodies = tryWasmLuminousExtrudeSections(batchedSections);
+    batchedBodies = luminousBatchedBodiesScratch.subarray(0, neededBodyFloats);
+    emittedBodies = tryWasmLuminousExtrudeSectionsFlat(batchedSections, batchedBodies);
   }
+  const hasBatchBodies = emittedBodies === remaining && batchedBodies !== null;
   for (let index = fromSectionIndex; index < sectionCount; index += 1) {
     const base = index * FX_SECTION_STRIDE;
     const fromX = sectionData[base]!;
@@ -613,58 +500,49 @@ export function appendFxLuminousRunPolygons(
       const prevToX = sectionData[prevBase + 2]!;
       const prevToY = sectionData[prevBase + 3]!;
       if (!fxLuminousSameCoords(prevToX, prevToY, fromX, fromY)) {
-        pushFxLuminousRunCaps(
-          polygons,
-          sectionData,
-          state.openRunStart,
-          index - 1,
-          wasmReady,
-          freezePolygons,
-        );
+        pushFxLuminousRunCaps(slab, sectionData, state.openRunStart, index - 1);
         state.openRunStart = index;
       }
     }
-    polygons.push(makePolygon(
-      batchedBodies?.[index - fromSectionIndex]
-        ?? fxLuminousBodyPolygonCoords(
-          fromX,
-          fromY,
-          toX,
-          toY,
-          fromRadius,
-          toRadius,
-          length,
-          wasmReady,
-          freezePolygons,
-        ),
-      "body",
-      freezePolygons,
-    ));
+    if (hasBatchBodies && batchedBodies !== null) {
+      const outOffset = (index - fromSectionIndex) * 8;
+      pushFxLuminousBodyQuad(
+        slab,
+        batchedBodies[outOffset]!,
+        batchedBodies[outOffset + 1]!,
+        batchedBodies[outOffset + 2]!,
+        batchedBodies[outOffset + 3]!,
+        batchedBodies[outOffset + 4]!,
+        batchedBodies[outOffset + 5]!,
+        batchedBodies[outOffset + 6]!,
+        batchedBodies[outOffset + 7]!,
+      );
+    } else {
+      pushFxLuminousBodyFromSection(
+        slab,
+        fromX,
+        fromY,
+        toX,
+        toY,
+        fromRadius,
+        toRadius,
+        length,
+      );
+    }
     if (index > 0 && index > state.openRunStart) {
       const prevBase = (index - 1) * FX_SECTION_STRIDE;
-      polygons.push(makePolygon(
-        fxLuminousRoundPolygonCoords(
-          sectionData[prevBase + 2]!,
-          sectionData[prevBase + 3]!,
-          Math.max(sectionData[prevBase + 5]!, fromRadius),
-          wasmReady,
-          freezePolygons,
-        ),
+      pushFxLuminousCirclePolygon(
+        slab,
+        sectionData[prevBase + 2]!,
+        sectionData[prevBase + 3]!,
+        Math.max(sectionData[prevBase + 5]!, fromRadius),
         "join",
-        freezePolygons,
-      ));
+      );
     }
-    state.bodyJoinCount = polygons.length;
+    state.bodyJoinCount = slab.polygonCount;
   }
   if (sectionCount > 0) {
-    pushFxLuminousRunCaps(
-      polygons,
-      sectionData,
-      state.openRunStart,
-      sectionCount - 1,
-      wasmReady,
-      freezePolygons,
-    );
+    pushFxLuminousRunCaps(slab, sectionData, state.openRunStart, sectionCount - 1);
   }
 }
 
@@ -693,9 +571,10 @@ export function sealFxLuminousRibbonPassPlan(
   pressurePath: StudioFxPressurePathPlan,
   config: FxLuminousPassConfig,
   state: FxLuminousPlanState,
-  polygons: readonly StudioFxLuminousRibbonPolygon[],
+  freezePolygons = false,
 ): StudioFxLuminousRibbonPassPlan {
-  return {
+  const slab = state.slab;
+  const plan: StudioFxLuminousRibbonPassPlan = {
     kind: "studio-fx-luminous-ribbon-pass",
     version: FX_LUMINOUS_RIBBON_VERSION,
     brushId,
@@ -713,8 +592,22 @@ export function sealFxLuminousRibbonPassPlan(
       0,
       1,
     ),
-    polygons,
+    get polygons(): readonly StudioFxLuminousRibbonPolygon[] {
+      return readFxLuminousSlabPolygons(slab, freezePolygons);
+    },
   };
+  registerFxLuminousPlanSlab(plan, slab);
+  return plan;
+}
+
+/**
+ * Returns the polygon count of a luminous pass without forcing lazy `plan.polygons` materialization.
+ */
+export function studioFxLuminousRibbonPolygonCount(
+  plan: StudioFxLuminousRibbonPassPlan,
+): number {
+  const slab = getFxLuminousPlanSlab(plan);
+  return slab ? slab.polygonCount : plan.polygons.length;
 }
 
 /**
@@ -729,7 +622,7 @@ export function planStudioFxLuminousRibbonPass(input: {
   readonly luminousCore?: boolean;
 }): StudioFxLuminousRibbonPassPlan {
   const config = resolveFxLuminousPassConfig(input);
-  const state = createFxLuminousPlanState(Math.max(4, input.pressurePath.segments.length * 2));
+  const state = createFxLuminousPlanState(Math.max(4, input.pressurePath.segments.length));
   if (config.baseWidth > 0 && input.pressurePath.segments.length > 0) {
     const segCount = populateBatchSegmentResponses(
       input.pressurePath,
@@ -745,14 +638,14 @@ export function planStudioFxLuminousRibbonPass(input: {
       0,
       segCount,
     );
-    appendFxLuminousRunPolygons(state, 0, true);
+    appendFxLuminousRunPolygons(state, 0);
   }
   return Object.freeze(sealFxLuminousRibbonPassPlan(
     input.brushId,
     input.pressurePath,
     config,
     state,
-    Object.freeze(state.polygons),
+    true,
   ));
 }
 
@@ -763,7 +656,12 @@ export function traceStudioFxLuminousRibbonPass(
   sink: StudioFxLuminousRibbonPathSink,
   plan: StudioFxLuminousRibbonPassPlan,
 ): void {
-  traceStudioFxLuminousRibbonPassRange(sink, plan, 0, plan.polygons.length);
+  traceStudioFxLuminousRibbonPassRange(
+    sink,
+    plan,
+    0,
+    studioFxLuminousRibbonPolygonCount(plan),
+  );
 }
 
 /**
@@ -775,6 +673,11 @@ export function traceStudioFxLuminousRibbonPassRange(
   fromPolygonIndex: number,
   toPolygonIndex: number,
 ): void {
+  const slab = getFxLuminousPlanSlab(plan);
+  if (slab) {
+    traceFxLuminousPolygonSlabRange(sink, slab, fromPolygonIndex, toPolygonIndex);
+    return;
+  }
   const polygons = plan.polygons;
   const from = Math.max(0, Math.min(fromPolygonIndex, polygons.length));
   const to = Math.max(from, Math.min(toPolygonIndex, polygons.length));

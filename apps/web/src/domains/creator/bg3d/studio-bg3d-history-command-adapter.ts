@@ -11,6 +11,7 @@ import {
   createStudioBg3dHistorySnapshot,
   type StudioBg3dHistorySnapshot,
 } from "./studio-bg3d-editor-derivations";
+import { copyHistorySelection } from "./studio-bg3d-history-selection";
 
 export const STUDIO_BG3D_HISTORY_MAX_SNAPSHOTS = 60;
 
@@ -43,7 +44,7 @@ export interface StudioBg3dHistoryTransitionReceipt {
 function cloneHistorySnapshot(
   snapshot: Readonly<StudioBg3dHistorySnapshot>,
 ): StudioBg3dHistorySnapshot {
-  return createStudioBg3dHistorySnapshot(snapshot);
+  return copyHistorySelection(snapshot, createStudioBg3dHistorySnapshot(snapshot));
 }
 
 function createTimeline(
@@ -165,7 +166,7 @@ export function commitStudioBg3dHistoryTransition(
     id: input.commandId ?? "bg3d.history.immediate-edit",
     label: input.label ?? "3D edit",
     source: input.source ?? "inspector",
-    nextState: atHistoryCamera(inheritSharedPlacement(input.after, before), before),
+    nextState: copyHistorySelection(input.after, atHistoryCamera(inheritSharedPlacement(input.after, before), before)),
     clone: cloneHistorySnapshot,
   }));
   syncLegacyRefs(refs, timeline);
@@ -198,7 +199,7 @@ export function commitStudioBg3dDebouncedHistory(
     if (readStudioBg3dSharedPlacementStep(refs, "redo") && hashStudioBg3dCommandState(next) === anchorHash) {
       next = timeline.readState();
     } else {
-      timeline.rebaseCurrent(anchor);
+      timeline.rebaseCurrent(copyHistorySelection(current, anchor));
     }
   }
   const commandCommit = timeline.commit(createStudioBg3dReplacementCommand({

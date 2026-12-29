@@ -8,7 +8,7 @@ use super::pg17_shared::{
     parse_optional_json_no_store, parse_query_i64, require_actor_401, require_visible_work_pg17,
     with_no_store_err,
 };
-use super::pg17_works::{merge_work_payload, opt_i32, opt_str};
+use super::pg17_works::{opt_i32, opt_str};
 use crate::crypto::{format_iso8601_utc, random_uuid_v4, sha256_hex, unix_timestamp_ms};
 use crate::http_types::HttpRequest;
 use crate::http_types::HttpResponse;
@@ -146,8 +146,11 @@ pub(super) fn unpublish_work(
         return Err(with_no_store_err(ApiError::forbidden("권한이 없어요.")));
     }
     let expected_rev = opt_i32(&work, "revision").unwrap_or(1);
-    let payload = merge_work_payload(&work, &json!({ "status": "draft" }));
-    let _ = pg_works::update_work_with_revision(pool, actor, id, expected_rev, payload)
+    let patch = pg_works::WorkUpdatePatch {
+        status: Some("draft".to_string()),
+        ..Default::default()
+    };
+    let _ = pg_works::update_work_with_revision_checked(pool, actor, id, Some(expected_rev), patch)
         .map_err(map_pg_rw_err)?;
     Ok(clean_json_resp(200, json!({ "ok": true })))
 }

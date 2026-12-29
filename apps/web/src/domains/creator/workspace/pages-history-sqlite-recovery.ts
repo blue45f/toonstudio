@@ -1,4 +1,4 @@
-import { fromUint8Array, toUint8Array } from "js-base64";
+import { decodeStandardBase64, encodeStandardBase64 } from "@/shared/lib/standard-base64";
 
 import { calculateStudioCrc32 } from "../studio-crc32";
 import { createStudioSqliteValidationCache } from "./pages-history-sqlite-validation-cache";
@@ -117,7 +117,7 @@ function parseStoredEntry(
   }
   let bytes: Uint8Array;
   try {
-    bytes = toUint8Array(decoded.payloadBase64);
+    bytes = decodeStandardBase64(decoded.payloadBase64);
   } catch {
     return null;
   }
@@ -435,7 +435,7 @@ export class StudioPagesHistorySqliteRecovery implements StudioPagesHistoryRecov
           kind === "checkpoint"
             ? (input as StudioOpfsRecoveryCheckpointInput).compactThroughSequence
             : null,
-        payloadBase64: fromUint8Array(bytes),
+        payloadBase64: encodeStandardBase64(bytes),
         byteLength: bytes.byteLength,
         payloadCrc32,
       });
