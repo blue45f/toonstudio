@@ -722,6 +722,7 @@ apps/web/src/domains/creator/brush/StudioBrushUnifiedMediaControls.test.tsx
 apps/web/src/domains/creator/brush/StudioLegacyPigmentStrokeMigration.test.tsx
 apps/web/src/domains/creator/brush/StudioMaterialBrushShape.legacy.test.tsx
 apps/web/src/domains/creator/brush/StudioNativeBrushDocumentInspector.test.tsx
+apps/web/src/domains/creator/brush/StudioPreciseNumberInput.test.tsx
 apps/web/src/domains/creator/brush/drawing-controls-english.test.tsx
 apps/web/src/domains/creator/brush/drawing-panel-english.test.tsx
 apps/web/src/domains/creator/brush/drawing-tool-dedupe-contract.test.ts
