@@ -87,8 +87,10 @@ describe("Studio production command center boundary", () => {
     expect(hubSource).toContain('mode === "demo"');
     expect(workspaceSource).toContain('demoValues[0] === "1"');
     expect(workspaceSource).toContain('input.scopeKey === "draft"');
-    expect(hubSource).toContain("권한 부여 안 됨");
-    expect(hubSource).toContain("인증 토큰으로 인정하지 않아요");
+    expect(hubSource).toContain("이 링크는 서버에서 검증되지 않았어요");
+    expect(hubSource).toContain("팀에 추가되지 않았어요.");
+    expect(hubSource).toContain("주소를 보내도 다른 사람에게 원고를 볼 권한이 생기지 않아요.");
+    expect(hubSource).not.toContain("inviteParameter.slice");
     expect(hubSource).not.toContain("navigator.clipboard.writeText");
   });
 });
