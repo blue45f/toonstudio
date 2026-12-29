@@ -18,6 +18,7 @@
     "../../e2e/studio-posed-figures-to-stage.spec.ts",
     "../../e2e/studio-stage-display-surface.spec.ts",
     "../../e2e/studio-stage-first-placement.spec.ts",
+    "../../e2e/studio-stage-gestures.spec.ts",
     "../../e2e/studio-stage-hand-props.spec.ts",
     "../../e2e/studio-stage-lighting.spec.ts",
     "../../e2e/studio-stage-pair-gaze.spec.ts",

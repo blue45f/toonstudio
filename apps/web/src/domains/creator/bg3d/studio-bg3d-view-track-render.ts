@@ -4,6 +4,7 @@ import { hasStudioBg3dRenderEffects } from "../contracts/studio-bg3d-render-effe
 import { readStudioBg3dRenderEffects } from "./studio-bg3d-render-effects-registry";
 import { renderStudioBg3dStillColor } from "./studio-bg3d-manuscript-ink";
 import { studioBg3dDisplayLensDuringCapture } from "./studio-bg3d-capture-frame-view-offset";
+import { hideStudioBg3dCaptureHelpers } from "./studio-bg3d-capture-exclusion";
 import { placeStudioBg3dViewTrack } from "./studio-bg3d-view-track-geometry";
 import { resizeStudioBg3dAuthoredOrthographicFrustum, usesStudioBg3dTrackPixels } from "./studio-bg3d-orthographic-frustum";
 import { subscribeStudioBg3dViewportLayoutChange } from "./studio-bg3d-viewport-layout-events";
@@ -17,6 +18,7 @@ export interface StudioBg3dViewRenderer {
   autoClear: boolean;
   readonly domElement: Pick<HTMLCanvasElement, "getBoundingClientRect"> & Partial<Pick<HTMLCanvasElement, "width" | "height">>;
   readonly isWebGPURenderer?: boolean;
+  readonly xr?: { readonly isPresenting: boolean };
   getDrawingBufferSize?(target: Vector2): Vector2;
   getPixelRatio?(): number;
   getRenderTarget?(): unknown;
@@ -260,25 +262,32 @@ function finishViewport(renderer: StudioBg3dViewRenderer, previousAutoClear: boo
   renderer.autoClear = previousAutoClear;
 }
 
-/** 트랙 칸 하나에 장면을 그린다. 호출자가 화면 밖이 아님을 이미 확인했다. */
+/** 확대 사본을 그린 경우에만 true를 반환한다. 이 프레임을 원고 삽입 대기 화면으로 재사용하지 않는다. */
 export function drawStudioBg3dView(
   renderer: StudioBg3dViewRenderer,
   camera: Camera,
   scene: Object3D,
   placement: StudioBg3dViewPlacement,
   stillInk = false,
-): void {
-  if (placement.isOffscreen) return;
+  selectionPreview?: (camera: Camera) => Camera | null,
+): boolean {
+  if (placement.isOffscreen) return false;
   const display = syncStudioBg3dViewCamera(camera, placement);
+  const live = (stillInk || !!selectionPreview) && display === camera && scene instanceof Scene
+    && !scene.overrideMaterial && !renderer.xr?.isPresenting && renderer.getRenderTarget?.() === null;
+  const view = live ? selectionPreview?.(camera) ?? display : display;
   const previousAutoClear = applyViewport(renderer, placement);
+  let restoreHelpers: (() => void) | undefined;
   try {
+    if (live && view !== display) restoreHelpers = hideStudioBg3dCaptureHelpers(scene, "editor-only");
     // 촬영용 렌즈와 후처리의 깊이·발광 패스에는 표시용 굵기가 넘어가지 않아야 한다.
-    if (stillInk && display === camera && renderer.getRenderTarget?.() === null && scene instanceof Scene
-      && !scene.overrideMaterial && !hasStudioBg3dRenderEffects(readStudioBg3dRenderEffects(scene))) {
+    if (stillInk && live && !hasStudioBg3dRenderEffects(readStudioBg3dRenderEffects(scene))) {
       const pixels = placement.height * (renderer.getPixelRatio?.() ?? 1);
-      renderStudioBg3dStillColor(renderer, scene, display, renderer.isWebGPURenderer ? Math.floor(pixels) : Math.round(pixels));
-    } else renderer.render(scene, display);
+      renderStudioBg3dStillColor(renderer, scene, view, renderer.isWebGPURenderer ? Math.floor(pixels) : Math.round(pixels));
+    } else renderer.render(scene, view);
+    return view !== display;
   } finally {
+    restoreHelpers?.();
     finishViewport(renderer, previousAutoClear);
   }
 }

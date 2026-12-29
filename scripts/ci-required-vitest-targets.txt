@@ -312,6 +312,7 @@ apps/web/src/domains/creator/bg3d/StudioBg3dAttachedTransformControls.lifecycle.
 apps/web/src/domains/creator/bg3d/StudioBg3dBundleThemePackPanel.test.tsx
 apps/web/src/domains/creator/bg3d/StudioBg3dCameraNavigationBridge.test.tsx
 apps/web/src/domains/creator/bg3d/StudioBg3dCameraNavigationPanel.test.tsx
+apps/web/src/domains/creator/bg3d/StudioBg3dCanvasView.test.tsx
 apps/web/src/domains/creator/bg3d/StudioBg3dCaptureInteractionBoundary.test.tsx
 apps/web/src/domains/creator/bg3d/StudioBg3dCinematicDirectorPanel.cut-aspect.test.tsx
 apps/web/src/domains/creator/bg3d/StudioBg3dCinematicDirectorPanel.test.tsx
@@ -571,6 +572,7 @@ apps/web/src/domains/creator/bg3d/studio-bg3d-three-webgl-capture.test.ts
 apps/web/src/domains/creator/bg3d/studio-bg3d-three-webgpu-capture.test.ts
 apps/web/src/domains/creator/bg3d/studio-bg3d-tiled-artifacts.test.ts
 apps/web/src/domains/creator/bg3d/studio-bg3d-tiled-client.test.ts
+apps/web/src/domains/creator/bg3d/studio-bg3d-view-track-render.test.ts
 apps/web/src/domains/creator/bg3d/studio-bg3d-wall-probe.room-cutaway.test.ts
 apps/web/src/domains/creator/bg3d/studio-bg3d-wall-probe.test.ts
 apps/web/src/domains/creator/bg3d/studio-bg3d-webtoon-atmosphere-and-cutaway.test.tsx
@@ -601,6 +603,7 @@ apps/web/src/domains/creator/bg3d/studio-stage-mcp-asset-packs.test.ts
 apps/web/src/domains/creator/bg3d/studio-stage-numbered-fingers.test.ts
 apps/web/src/domains/creator/bg3d/studio-stage-numbered-pose.test.ts
 apps/web/src/domains/creator/bg3d/studio-stage-pair-gaze.test.ts
+apps/web/src/domains/creator/bg3d/studio-stage-preview-crop.test.ts
 apps/web/src/domains/creator/bg3d/studio-stage-prop-rights.test.ts
 apps/web/src/domains/creator/bg3d/studio-stage-satchel-grip.test.ts
 apps/web/src/domains/creator/bg3d/studio-stage-scenery.test.ts
@@ -613,6 +616,7 @@ apps/web/src/domains/creator/bg3d/studio-stage-workshop-fingers.test.ts
 apps/web/src/domains/creator/bg3d/studio-stage-workshop-grounding.test.ts
 apps/web/src/domains/creator/bg3d/studio-stage-workshop.test.ts
 apps/web/src/domains/creator/bg3d/studio-vending-display.test.ts
+apps/web/src/domains/creator/bg3d/useStageSelectionPreview.test.tsx
 apps/web/src/domains/creator/bg3d/useStudioBg3dAssetRights.test.tsx
 apps/web/src/domains/creator/bg3d/useStudioBg3dDollyZoom.test.tsx
 apps/web/src/domains/creator/bg3d/useStudioBg3dGlbTexturePaintHost.test.tsx

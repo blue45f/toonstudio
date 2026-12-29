@@ -1,11 +1,12 @@
 import { randomUUID } from "node:crypto";
 
-import { expect, test } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
+import { decodePng } from "image-js";
 
 import { openStudioBg3dProfessionalMode } from "../scripts/lib/studio-bg3d-ui-interactions";
 
-import { openStageFilters,
-  changedArea, checkStageAssistantLayout, createStudioStageJourney, frameSample,
+import {
+  changedArea, checkStageAssistantLayout, createStudioStageJourney, frameSample, openStageFilters, openStageGoals,
   PREPARE, renderedStageSample, waitForStageAssistant,
 } from "./helpers/studio-stage-journey";
 
@@ -14,23 +15,102 @@ test.use({
   serviceWorkers: "block", locale: "ko-KR", reducedMotion: "reduce",
 });
 
+async function openGestureFrame(page: Page, { prepare, openTool, activate }: ReturnType<typeof createStudioStageJourney>,
+  scene: "창가" | "우체통" = "창가") {
+  await prepare(page, "/studio/draft/gestures-" + randomUUID() + "?workspace=draw");
+  await openTool(page, "bg3d");
+  const dialog = page.getByTestId("studio-bg3d-dialog").filter({ visible: true });
+  const editor = await waitForStageAssistant(dialog, activate);
+  const library = editor.getByTestId("webtoon-stage-library");
+  if (scene === "우체통") {
+    await openStageGoals(editor, activate);
+    await activate(editor.locator('[data-scene-goal="props"]'));
+  }
+  await openStageFilters(library, activate);
+  if (scene === "우체통") {
+    const search = library.getByRole("searchbox", { name: "건물과 소품 검색" });
+    await search.fill("거리 우체통");
+    await search.blur();
+    await activate(library.getByTestId("webtoon-stage-add-refined-v8-mailbox"));
+  } else {
+    await library.getByRole("searchbox", { name: "장면 검색" }).fill("아침 창가");
+    await activate(library.getByTestId("webtoon-stage-add-window-call"));
+  }
+  await expect(editor).toHaveAttribute("data-step", "arrange", { timeout: PREPARE });
+  if (scene === "우체통") {
+    if (await editor.getAttribute("data-sheet-state") === "peek") {
+      await activate(editor.getByRole("button", { name: "도구 패널 펼치기", exact: true }));
+    }
+    const picker = editor.getByRole("combobox", { name: "장면에서 편집할 물체" });
+    const item = picker.locator("option:enabled");
+    await expect(item).toHaveText([/거리 우체통/u], { timeout: PREPARE });
+    const value = await item.getAttribute("value");
+    if (!value) throw new Error("우체통의 장면 식별자가 없습니다.");
+    await picker.selectOption(value);
+  }
+  await activate(editor.locator(".scene-assistant__primary"));
+  await expect(editor).toHaveAttribute("data-step", "frame");
+  return { dialog, editor };
+}
+
+async function expectActionTarget(button: Locator) {
+  await expect(button).toBeEnabled({ timeout: PREPARE });
+  await expect.poll(() => button.evaluate(node => {
+    const { left, top, width, height } = node.getBoundingClientRect();
+    const hit = document.elementFromPoint(left + width / 2, top + height / 2);
+    return { fingerSize: width >= 44 && height >= 44, hit: node.contains(hit) ? true : hit?.tagName ?? null };
+  })).toEqual({ fingerSize: true, hit: true });
+}
+
+test("장면 고정 상태에서 뷰포트 추가 도구의 선택 맞춤을 탭한다", async ({ page, baseURL }, info) => {
+  test.setTimeout(300_000);
+  const journey = createStudioStageJourney(baseURL, true);
+  try {
+    const { dialog } = await openGestureFrame(page, journey);
+    await openStudioBg3dProfessionalMode(dialog, PREPARE);
+    const pin = dialog.getByRole("button", { name: "장면 고정", exact: true });
+    await expect(pin).toHaveAttribute("aria-pressed", "true");
+    const viewport = dialog.getByTestId("studio-bg3d-viewport");
+    const canvas = viewport.locator("canvas:visible").first();
+    const selection = "data-studio-bg3d-viewport-selected-ids";
+    await expect(viewport).toHaveAttribute(selection, /.+/u, { timeout: PREPARE });
+    const before = await renderedStageSample(canvas, undefined, PREPARE);
+    const selected = await viewport.getAttribute(selection);
+    if (!selected) throw new Error("선택 맞춤에 사용할 물체가 없습니다.");
+
+    async function tapButton(button: Locator) {
+      await expectActionTarget(button);
+      await button.tap();
+    }
+    const more = dialog.getByRole("button", { name: "뷰포트 추가 도구", exact: true });
+    const tools = page.getByRole("group", { name: "모바일 3D 뷰포트 추가 도구", exact: true });
+    await tapButton(more);
+    await expect(more).toHaveAttribute("aria-expanded", "true");
+    await expect(tools).toBeVisible();
+    await expect(pin).toHaveAttribute("aria-pressed", "true");
+    await page.screenshot({ path: info.outputPath("pinned-tools.png") });
+    await tapButton(tools.getByRole("button", { name: "선택 맞춤", exact: true }));
+    await expect(tools).toBeHidden();
+    await expect(more).toHaveAttribute("aria-expanded", "false");
+    await expect(more).toBeFocused();
+    await renderedStageSample(canvas, before, PREPARE);
+    await expect(pin).toHaveAttribute("aria-pressed", "true");
+    await expect(viewport).toHaveAttribute(selection, selected);
+    await page.screenshot({ path: info.outputPath("pinned-selection.png") });
+    journey.assertClean();
+  } finally {
+    await info.attach("stage-diagnostics", { body: JSON.stringify(journey.diagnostics, null, 2), contentType: "application/json" });
+  }
+});
+
 test("휴대폰에서 고정을 풀고 같은 3D 화면을 연속으로 돌리고 두 손가락으로 확대한다",
   async ({ page, baseURL, context }, info) => {
     test.setTimeout(300_000);
-    const { prepare, openTool, activate, assertClean, diagnostics } = createStudioStageJourney(baseURL, true);
+    const journey = createStudioStageJourney(baseURL, true);
+    const { activate, assertClean, diagnostics } = journey;
     const session = await context.newCDPSession(page);
     try {
-      await prepare(page, "/studio/draft/gestures-" + randomUUID() + "?workspace=draw");
-      await openTool(page, "bg3d");
-      const dialog = page.getByTestId("studio-bg3d-dialog").filter({ visible: true });
-      const editor = await waitForStageAssistant(dialog, activate);
-      const library = editor.getByTestId("webtoon-stage-library");
-      await openStageFilters(library, activate);
-      await library.getByRole("searchbox", { name: "장면 검색" }).fill("아침 창가");
-      await activate(library.getByTestId("webtoon-stage-add-window-call"));
-      await expect(editor).toHaveAttribute("data-step", "arrange", { timeout: PREPARE });
-      await activate(editor.locator(".scene-assistant__primary"));
-      await expect(editor).toHaveAttribute("data-step", "frame");
+      const { dialog, editor } = await openGestureFrame(page, journey);
       const viewport = editor.getByTestId("studio-bg3d-viewport");
       const canvas = viewport.locator("canvas:visible").first();
       const history = dialog.getByRole("group", { name: "카메라 시점 기록" });
@@ -169,3 +249,126 @@ test("휴대폰에서 고정을 풀고 같은 3D 화면을 연속으로 돌리�
     }
   },
 );
+
+// 정밀형 우체통의 붉은 몸체는 나무 기둥 위에 있다. 가장자리 도구와 바닥의 변형 축은 세지 않는다.
+function mailboxProjection(png: Buffer) {
+  const image = decodePng(png).convertColor("RGBA");
+  const { width, height } = image;
+  const { data } = image.getRawImage();
+  let pixels = 0, span = 0, rows = 0, columns = 0;
+  for (let y = Math.floor(height * 0.04); y < height / 2; y++) {
+    let red = 0, rowX = 0;
+    for (let x = Math.floor(width * 0.2); x < width * 0.8; x++) {
+      const i = (y * width + x) * 4;
+      const r = data[i], g = data[i + 1], b = data[i + 2];
+      if (r > 70 && r > g * 1.38 && r > b * 1.38 && r - g > 32) {
+        red++;
+        rowX += x;
+      }
+    }
+    if (red < 3) continue;
+    pixels += red;
+    span = Math.max(span, red);
+    rows += y * red;
+    columns += rowX;
+  }
+  const count = Math.max(1, pixels);
+  return { pixels, span, centerX: columns / count / width, centerY: rows / count / height };
+}
+
+type Mailbox = ReturnType<typeof mailboxProjection>;
+
+function sameMailbox(a: Mailbox, b: Mailbox) {
+  return Math.abs(a.pixels - b.pixels) <= a.pixels * 0.1 && Math.abs(a.span - b.span) <= Math.max(2, a.span * 0.1)
+    && Math.abs(a.centerX - b.centerX) < 0.015 && Math.abs(a.centerY - b.centerY) < 0.015;
+}
+
+async function visibleMailbox(canvas: Locator, matches: (frame: Mailbox) => boolean = () => true) {
+  let current: Mailbox = { pixels: 0, span: 0, centerX: 0, centerY: 0 };
+  await expect.poll(async () => {
+    const prior = current;
+    current = mailboxProjection(await canvas.screenshot({ scale: "css" }));
+    return current.pixels >= 24 && sameMailbox(prior, current) && matches(current) ? "ready" : current;
+  }, { timeout: 30_000, message: "우체통의 붉은 몸체가 목표 구도에서 안정적으로 보이는지 확인합니다." }).toBe("ready");
+  return current;
+}
+
+for (const [width, height] of [[375, 812], [1440, 900]] as const) {
+  const mobile = width === 375;
+  test.describe(width + "px 정밀 편집", () => {
+    test.use({ viewport: { width, height }, isMobile: mobile, hasTouch: mobile });
+
+    test("선택 확대에서 소품을 살펴보고 카메라와 실행 취소 기록을 유지한다", async ({ page, baseURL }, info) => {
+      test.setTimeout(300_000);
+      const journey = createStudioStageJourney(baseURL, mobile);
+      const { activate } = journey;
+      try {
+        const { dialog, editor } = await openGestureFrame(page, journey, "우체통");
+        const viewport = dialog.getByTestId("studio-bg3d-viewport");
+        const canvas = viewport.locator("canvas:visible").first();
+        const selection = "data-studio-bg3d-viewport-selected-ids";
+        await expect(viewport).toHaveAttribute(selection, /.+/u, { timeout: PREPARE });
+        const selected = await viewport.getAttribute(selection);
+        if (!selected) throw new Error("확대할 우체통이 선택되지 않았습니다.");
+
+        // 실제 카메라 조정을 마지막 편집으로 남긴다. 두 번 물러나 선택물이 화면의 65%보다 작게 보이게 한다.
+        const farther = editor.getByRole("button", { name: "더 멀리", exact: true });
+        const initial = await visibleMailbox(canvas);
+        await activate(farther);
+        const near = await visibleMailbox(canvas, frame => frame.pixels < initial.pixels * 0.9);
+        await activate(farther);
+        const far = await visibleMailbox(canvas, frame => frame.pixels < near.pixels * 0.9);
+
+        await openStudioBg3dProfessionalMode(dialog, PREPARE);
+        const preview = dialog.getByTestId("stage-selection-preview").filter({ visible: true });
+        await expect(preview).toHaveAccessibleName("선택 확대");
+        await expect(preview).toHaveAttribute("aria-pressed", "false");
+        await expectActionTarget(preview);
+        await expect(preview).toBeInViewport({ ratio: 0.99 });
+        await expect(viewport).toHaveAttribute(selection, selected);
+        await expect(canvas).toBeInViewport({ ratio: 0.95 });
+        const before = await visibleMailbox(canvas);
+        const bounds = await canvas.boundingBox();
+        if (!bounds || bounds.width < 240 || bounds.height < 144) throw new Error("확대할 뷰포트가 너무 작습니다.");
+        await page.screenshot({ path: info.outputPath("selection-before.png") });
+
+        await activate(preview);
+        await expect(preview).toHaveAttribute("aria-pressed", "true");
+        await expect(viewport).toHaveAttribute("data-stage-selection-preview", "true");
+        await expect(viewport).toHaveJSProperty("inert", true);
+        await expect(viewport).toHaveAttribute(selection, selected);
+        await expectActionTarget(preview);
+        const enlarged = await visibleMailbox(canvas, frame => frame.pixels > before.pixels * 1.3 && frame.span > before.span * 1.1);
+        await expect(canvas).toBeInViewport({ ratio: 0.95 });
+        expect(await canvas.boundingBox()).toMatchObject({ width: bounds.width, height: bounds.height });
+        await page.screenshot({ path: info.outputPath("selection-enlarged.png") });
+        if (mobile) await activate(preview);
+        else await page.keyboard.press("Escape");
+        await expect(preview).toHaveAttribute("aria-pressed", "false");
+        await expect(viewport).not.toHaveAttribute("data-stage-selection-preview", "true");
+        await expect(viewport).toHaveJSProperty("inert", false);
+        await expect(viewport).toHaveAttribute(selection, selected);
+        const restored = await visibleMailbox(canvas, frame => sameMailbox(before, frame));
+        await info.attach("selection-projections", { body: JSON.stringify({ before, enlarged, restored }), contentType: "application/json" });
+
+        await activate(dialog.getByRole("button", { name: "간편", exact: true }));
+        const assistant = await waitForStageAssistant(dialog, activate);
+        if (await assistant.getAttribute("data-step") === "arrange") {
+          await activate(assistant.locator(".scene-assistant__primary"));
+        }
+        await expect(assistant).toHaveAttribute("data-step", "frame");
+        const redo = assistant.getByRole("button", { name: "장면 다시 실행", exact: true });
+        await expect(redo).toBeDisabled();
+        await visibleMailbox(canvas, frame => sameMailbox(far, frame));
+        await activate(assistant.getByRole("button", { name: "장면 실행 취소", exact: true }));
+        await visibleMailbox(canvas, frame => sameMailbox(near, frame));
+        await activate(redo);
+        await visibleMailbox(canvas, frame => sameMailbox(far, frame));
+        await expect(redo).toBeDisabled();
+        journey.assertClean();
+      } finally {
+        await info.attach("stage-diagnostics", { body: JSON.stringify(journey.diagnostics, null, 2), contentType: "application/json" });
+      }
+    });
+  });
+}

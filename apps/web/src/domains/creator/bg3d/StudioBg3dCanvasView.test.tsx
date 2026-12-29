@@ -7,6 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { StudioBg3dCanvasView } from "./StudioBg3dCanvasView";
 import { createCameraNavigationFixture } from "./studio-bg3d-camera-navigation.test-fixture";
 import { installStudioBg3dFrameBackpressure } from "./studio-bg3d-frame-backpressure";
+import { StudioBg3dInsertDisplayContext } from "./studio-bg3d-insert-display";
 import { notifyStudioBg3dViewportLayoutChange } from "./studio-bg3d-viewport-layout-events";
 
 const harness = vi.hoisted(() => ({
@@ -108,6 +109,76 @@ afterEach(() => {
 });
 
 describe("Studio BG3D CanvasView", () => {
+  it("선택 확대 전환만으로 demand 화면을 깨우며 구도 사진 복사와 재시도에는 원본만 쓴다", () => {
+    const rect = new DOMRect(0, 0, 339, 205);
+    const v = mount(rect, rect);
+    Object.assign(v.renderer, { getRenderTarget: () => null });
+    const lens = v.camera.clone();
+    lens.zoom = 3;
+    lens.updateProjectionMatrix();
+    const preview = vi.fn(() => lens);
+    const copy = vi.fn().mockReturnValueOnce("retry");
+    const view = (enabled: boolean, copying = false) => (
+      <StudioBg3dCanvasView track={v.track} selectionPreview={enabled ? preview : undefined}
+        copyFrame={copying ? copy : undefined}><mesh /></StudioBg3dCanvasView>
+    );
+    v.invalidate.mockClear();
+    v.rerender(view(true));
+    expect(v.invalidate).toHaveBeenCalledOnce();
+    v.frame();
+    expect(preview).toHaveBeenCalledExactlyOnceWith(v.camera);
+    expect(v.renderer.render).toHaveBeenLastCalledWith(v.portalScene, lens);
+    expect(v.camera.zoom).toBe(1);
+    v.rerender(view(true, true));
+    v.invalidate.mockClear();
+    v.frame(); v.frame();
+    expect(v.invalidate).toHaveBeenCalledOnce();
+    expect(preview).toHaveBeenCalledOnce();
+    expect(copy).toHaveBeenCalledTimes(2);
+    for (const index of [1, 2]) {
+      expect(v.renderer.render).toHaveBeenNthCalledWith(index + 1, v.portalScene, v.camera);
+      expect(copy).toHaveBeenNthCalledWith(index, v.renderer.domElement, v.camera);
+    }
+    v.rerender(view(true));
+    v.frame();
+    expect(v.renderer.render).toHaveBeenLastCalledWith(v.portalScene, lens);
+    v.invalidate.mockClear();
+    v.rerender(view(false));
+    expect(v.invalidate).toHaveBeenCalledOnce();
+    v.frame();
+    expect(v.renderer.render).toHaveBeenLastCalledWith(v.portalScene, v.camera);
+    expect(preview).toHaveBeenCalledTimes(2);
+  });
+
+  it.each([false, true])("삽입을 시작하면 확대한 직전 프레임을 버리고 대기를 마친 뒤 확대를 재개한다 (WebGPU %s)", gpu => {
+    const rect = new DOMRect(0, 0, 375, 205);
+    const v = mount(rect, rect);
+    Object.assign(v.renderer, { isWebGLRenderer: !gpu, isWebGPURenderer: gpu, getRenderTarget: () => null });
+    const lens = v.camera.clone();
+    const preview = vi.fn(() => lens);
+    const controller = new AbortController();
+    const update = (signal: AbortSignal | null) => v.rerender(
+      <StudioBg3dInsertDisplayContext.Provider value={signal}>
+        <StudioBg3dCanvasView track={v.track} selectionPreview={preview}><mesh /></StudioBg3dCanvasView>
+      </StudioBg3dInsertDisplayContext.Provider>,
+    );
+    update(null);
+    v.frame();
+    expect(v.renderer.render).toHaveBeenLastCalledWith(v.portalScene, lens);
+    update(controller.signal);
+    v.frame(); v.frame();
+    expect(preview).toHaveBeenCalledOnce();
+    // WebGL은 원본을 한 번 그리면 같은 트랙의 다음 대기 프레임에서 재사용한다.
+    expect(v.renderer.render).toHaveBeenCalledTimes(gpu ? 3 : 2);
+    expect(v.renderer.render).toHaveBeenLastCalledWith(v.portalScene, v.camera);
+    v.invalidate.mockClear();
+    act(() => controller.abort());
+    expect(v.invalidate).toHaveBeenCalledOnce();
+    v.frame();
+    expect(preview).toHaveBeenCalledTimes(2);
+    expect(v.renderer.render).toHaveBeenLastCalledWith(v.portalScene, lens);
+  });
+
   it("정밀 편집 배치(트랙 top 589 > 캔버스 높이 380)에서도 프레임마다 그린다", () => {
     const { renderer, camera, portalScene, frame } = mount(
       new DOMRect(316, 590, 677.109375, 380),
