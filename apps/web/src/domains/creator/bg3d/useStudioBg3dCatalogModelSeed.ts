@@ -3,10 +3,11 @@ import { useEffect, useEffectEvent } from "react";
 import type { Dispatch, SetStateAction } from "react";
 
 import type { StudioBg3dModelImportActions } from "./studio-bg3d-editor-model-import-actions";
-import { placeStageCatalogProp, type StudioCatalogPropHost } from "./studio-stage-catalog-prop-placement";
+import { placeStageCatalogProp, type captureStageCatalogPropCamera, type StudioCatalogPropHost } from "./studio-stage-catalog-prop-placement";
 
 interface CatalogModelSeedOptions {
   readonly stage?: StudioCatalogPropHost;
+  readonly capturePropCamera?: () => ReturnType<typeof captureStageCatalogPropCamera>;
   readonly sourceId?: string | null;
   readonly ready: boolean;
   readonly sessionKey: string;
@@ -17,9 +18,12 @@ interface CatalogModelSeedOptions {
 }
 
 /** 같은 GLB 업로드 경로가 원본 저장·기기별 검증·장면 노드와 실행 취소를 함께 소유한다. */
-export function useStudioBg3dCatalogModelSeed({ stage, sourceId, ready, sessionKey, importModelFiles, placeBundledEnvironment, consume, setError }: CatalogModelSeedOptions) {
+export function useStudioBg3dCatalogModelSeed({
+  stage, capturePropCamera, sourceId, ready, sessionKey, importModelFiles, placeBundledEnvironment, consume, setError,
+}: CatalogModelSeedOptions) {
   const place = useEffectEvent(importModelFiles);
   const currentStage = useEffectEvent(() => stage ?? {});
+  const captureCamera = useEffectEvent(() => capturePropCamera?.());
   const placeEnvironment = useEffectEvent(placeBundledEnvironment);
   const report = useEffectEvent(setError);
   const finish = useEffectEvent(() => consume?.());
@@ -29,6 +33,7 @@ export function useStudioBg3dCatalogModelSeed({ stage, sourceId, ready, sessionK
     const { signal } = controller;
     void (async () => {
       try {
+        const camera = captureCamera();
         const { findStudioBg3dModelInsertBySourceId } = await import("../workspace/object-insert-catalog");
         if (signal.aborted) return;
         const item = findStudioBg3dModelInsertBySourceId(sourceId);
@@ -46,7 +51,7 @@ export function useStudioBg3dCatalogModelSeed({ stage, sourceId, ready, sessionK
           if (signal.aborted) return;
           const file = await fetchStudioBg3dEssentialGlbAsFile(item.sceneProp, fetch, signal);
           if (signal.aborted) return;
-          placed = await placeStageCatalogProp(currentStage(), place, file, item.sceneProp, signal);
+          placed = await placeStageCatalogProp(currentStage(), place, file, item.sceneProp, signal, camera);
         } else {
           const response = await fetch(item.assetUrl, { signal });
           if (!response.ok) throw new Error(`${item.label} 모델을 불러오지 못했어요 (HTTP ${response.status}).`);

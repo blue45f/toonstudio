@@ -43,6 +43,7 @@ async function schoolDeskCard(page: Page, activate: Activate, info: TestInfo) {
   // 좁은 화면에서는 분류 줄과 카드 목록이 서로 다른 스크롤 영역이다.
   await card.evaluate(button => button.scrollIntoView({ block: "center", inline: "nearest" }));
   await expect(card).toBeInViewport({ ratio: 0.98 });
+  await expect(card.locator('svg[viewBox="0 0 96 60"]')).toBeVisible();
   await checkStudioToolLayout(page, info, "desk-card", '[data-studio-elements-3d-results="true"]');
   await page.screenshot({ path: info.outputPath("desk-card.png") });
   return card;

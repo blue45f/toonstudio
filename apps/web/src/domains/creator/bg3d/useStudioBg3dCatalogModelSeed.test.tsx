@@ -43,6 +43,26 @@ function sceneModelSelection(itemId: string) {
 }
 
 describe("요소 패널 가구 배치", () => {
+  it("학교 책상 파일을 받기 전에 첫 구도를 기록하고 검증된 소품의 배치 검사와 함께 넘긴다", async () => {
+    const options = controls();
+    const initial = { position: [1, 1, 1], target: [0, 0, 0], fovDegrees: 36, fitArrivingFloorProp: () => null } as const;
+    const frame = vi.fn(() => initial);
+    const capturePropCamera = vi.fn(() => frame);
+    const bytes = readFileSync(join(import.meta.dirname, "../../../../public/assets/3d/school_desk.glb"));
+    const download = vi.fn(async () => new Response(new Uint8Array(bytes)));
+    vi.stubGlobal("fetch", download);
+    renderHook(() => useStudioBg3dCatalogModelSeed({ ...options, capturePropCamera, sourceId: "blender_school_desk" }));
+    await waitFor(() => expect(options.consume).toHaveBeenCalledTimes(1));
+    expect(capturePropCamera).toHaveBeenCalledBefore(download);
+    expect(frame).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ id: "stage-prop-school-desk" }));
+    const [, , , mount, placements, camera, replacement, current] = options.importModelFiles.mock.calls[0];
+    expect(mount).toBe("floor");
+    expect(placements).toEqual([{ classification: "prop", label: expect.any(String) }]);
+    expect(camera).toBe(initial);
+    expect(replacement).toBeUndefined();
+    expect(current?.()).toBe(true);
+  });
+
   it("클릭과 드롭의 동일한 seed를 렌더러 준비 후 장면 가져오기 경로에 한 번 전달한다", async () => {
     const { item, seed } = sceneModelSelection("obj-furniture-chair_v8");
     expect(resolveStudioBg3dObjectSeed("box")).toEqual({ seedPrimitiveKind: "box", seedModelSourceId: null });
