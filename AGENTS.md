@@ -56,6 +56,7 @@
 - 허용 `type`은 `build`, `chore`, `ci`, `docs`, `feat`, `fix`, `perf`, `refactor`, `revert`, `style`, `test`다.
 - 하나의 커밋에 하나의 논리적 변경만 담고, 공유 브랜치에서 임의 `amend`·`rebase`·`reset`·`force push`를 하지 않는다.
 - `--no-verify`, CI 우회, 테스트 삭제·`skip`으로 실패를 숨기지 않는다.
+- 앱 Web/Admin/API의 표준 단위 회귀와 공유 계약 회귀는 변경·추가된 테스트와 변경 소스의 동명 테스트를 커밋 훅에서 발견해 필수 CI 목록에 자동 등록한다. 기존 디렉터리·글롭 선택자는 재사용하고, 원격 PR은 실제 샤드 선택에서 누락·중복을 차단한다. 명시적인 DB·성능·브라우저·Node 전용 레인은 기존 소유 경로로 검증한다. 필요 시 `node scripts/ci-regression-registration.mjs --staged --write --stage`로 등록을 재생성한다.
 - **머지 없이 PR을 닫을 때:** 먼저 최신 `main`과 PR의 마지막 커밋을 비교해 빠진 변경이 없는지 확인한다. 대체된 PR·커밋 링크, 닫는 이유, 검증한 범위와 미확인·남은 작업을 **해당 PR의 Conversation 댓글**에 남기고 나서 닫는다. 닫힘과 병합은 구분해 보고한다. 누락된 변경이나 진행 중인 새 푸시가 있으면 확인할 때까지 닫지 않는다.
 - PR 병합 자체는 배포가 아니다. 운영 배포는 8절의 상시 승인 범위(`deploy/STANDING_APPROVAL.json`) 안에서 자율 수행하며, 치명적 파괴 변경만 사용자 명시 승인을 받는다.
 
