@@ -32,6 +32,8 @@ interface RecordedContextState {
   readonly lineCap: CanvasLineCap;
   readonly lineJoin: CanvasLineJoin;
   readonly composite: GlobalCompositeOperation;
+  readonly smoothing: boolean;
+  readonly quality: ImageSmoothingQuality;
 }
 
 function rounded(value: number): number {
@@ -52,9 +54,13 @@ function recordingCanvas() {
   let lineJoin: CanvasLineJoin = "miter";
   let composite: GlobalCompositeOperation = "source-over";
   let pathArc: { x: number; y: number; radius: number } | null = null;
+  let smoothing = false;
+  let quality: ImageSmoothingQuality = "high";
+  const sampling: Array<{ smoothing: boolean; quality: ImageSmoothingQuality }> = [];
 
   const record = (kind: RecordedMark["kind"]): void => {
     if (!pathArc) return;
+    sampling.push({ smoothing, quality });
     marks.push({
       kind,
       x: rounded(pathArc.x),
@@ -77,7 +83,7 @@ function recordingCanvas() {
         strokeStyle,
         lineCap,
         lineJoin,
-        composite,
+        composite, smoothing, quality,
       });
     },
     restore: () => {
@@ -90,7 +96,13 @@ function recordingCanvas() {
       lineCap = state.lineCap;
       lineJoin = state.lineJoin;
       composite = state.composite;
+      smoothing = state.smoothing;
+      quality = state.quality;
     },
+    get imageSmoothingEnabled() { return smoothing; },
+    set imageSmoothingEnabled(value: boolean) { smoothing = value; },
+    get imageSmoothingQuality() { return quality; },
+    set imageSmoothingQuality(value: ImageSmoothingQuality) { quality = value; },
     setTransform,
     clearRect,
     createRadialGradient: () => ({ addColorStop: () => undefined } as unknown as CanvasGradient),
@@ -150,7 +162,7 @@ function recordingCanvas() {
     height: 0,
     getContext: () => context,
   } as unknown as HTMLCanvasElement;
-  return { canvas, clearRect, context, marks, setTransform };
+  return { canvas, clearRect, context, marks, setTransform, sampling };
 }
 
 const SURFACE: StudioLiveInkSurface = {
@@ -211,6 +223,18 @@ afterEach(() => {
 });
 
 describe("StudioLiveStampOverlayRenderer", () => {
+  it("uses canonical low-quality smoothing for every live grain dab and restores caller state", () => {
+    const recording = recordingCanvas();
+    const renderer = new StudioLiveStampOverlayRenderer();
+    renderer.attach(recording.canvas);
+    renderer.setSurface(SURFACE);
+    beginAndAppend(renderer, style("pencil"), POINTS, PRESSURES);
+    expect(recording.sampling.length).toBeGreaterThan(0);
+    expect(recording.sampling.every((sample) => sample.smoothing && sample.quality === "low")).toBe(true);
+    expect(recording.context.imageSmoothingEnabled).toBe(false);
+    expect(recording.context.imageSmoothingQuality).toBe("high");
+  });
+
   it("does not authorize native geometry when a 2D context is unavailable", () => {
     const canvas = {
       width: 0,
