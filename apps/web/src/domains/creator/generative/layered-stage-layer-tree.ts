@@ -120,6 +120,10 @@ export function insertGeneratedStageLayers(
       index = result.findIndex((item) => item.parentId === null
         && (item.stage === "coloring" || item.stage === "background"));
       if (index < 0) index = result.length;
+    } else if (layer.stage === "sketch") {
+      index = result.findIndex((item) => item.parentId === null
+        && (item.stage === "sketch" || item.stage === "coloring" || item.stage === "background"));
+      if (index < 0) index = result.length;
     }
     result.splice(index, 0, root);
   }

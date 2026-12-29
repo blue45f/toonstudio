@@ -129,6 +129,7 @@ apps/api/src/modules/studio-ai/studio-ai-capabilities.test.ts
 apps/api/src/modules/studio-ai/studio-ai-cloudflare-media.test.ts
 apps/api/src/modules/studio-ai/studio-ai-provider.test.ts
 apps/api/src/modules/studio-ai/studio-ai-text.facade.test.ts
+apps/api/src/modules/studio-ai/studio-layered-stage-ledger.service.test.ts
 apps/api/src/modules/studio-ai/studio-meshy-lifecycle.test.ts
 apps/api/src/modules/studio-ai/studio-meshy-protocol.test.ts
 apps/api/src/modules/studio-ai/studio-meshy-provider.test.ts
@@ -314,6 +315,8 @@ apps/web/src/domains/creator/assistant/webtoon-tension-map-docs.test.ts
 apps/web/src/domains/creator/assistant/webtoon-tension-map-source.test.ts
 apps/web/src/domains/creator/assistant/webtoon-tension-map.test.ts
 apps/web/src/domains/creator/audio/foley-friction-profiles/studio-vibrant-studio-fx.test.tsx
+apps/web/src/domains/creator/auto-bg-crowd/__tests__/auto-bg-crowd-separated-layers.test.ts
+apps/web/src/domains/creator/auto-bg-crowd/__tests__/canvas-cut-crowd-context.test.ts
 apps/web/src/domains/creator/auto-qa-continuity/auto-qa-continuity.test.tsx
 apps/web/src/domains/creator/auto-qa-layout-spec/auto-qa-layout-spec.test.tsx
 apps/web/src/domains/creator/auto-qa-pixel-engine/auto-qa-pixel-engine.test.tsx
@@ -815,6 +818,7 @@ apps/web/src/domains/creator/canvas/StudioCompanionRecovery.test.tsx
 apps/web/src/domains/creator/canvas/StudioLayerColorGroup.test.tsx
 apps/web/src/domains/creator/canvas/StudioLiveAdjustmentGroup.test.tsx
 apps/web/src/domains/creator/canvas/StudioRecoveryNotice.test.tsx
+apps/web/src/domains/creator/canvas/StudioSceneToolPopoverBody.crowd-lt.test.tsx
 apps/web/src/domains/creator/canvas/StudioTimelineTrackCopyBar.test.tsx
 apps/web/src/domains/creator/canvas/canvas-surroundings-english.test.tsx
 apps/web/src/domains/creator/canvas/focus-lines-reach.test.tsx
@@ -930,6 +934,33 @@ apps/web/src/domains/creator/contracts/studio-legacy-pigment-archive-persistence
 apps/web/src/domains/creator/contracts/studio-stage-render-credit.test.ts
 apps/web/src/domains/creator/contracts/studio-work-asset-contract.test.ts
 apps/web/src/domains/creator/creator-promo-kit/serialization-buffer-planner.test.ts
+apps/web/src/domains/creator/cut-production/StudioCutProductionCharacterTab.test.tsx
+apps/web/src/domains/creator/cut-production/StudioCutProductionDialog.test.tsx
+apps/web/src/domains/creator/cut-production/StudioCutProductionDirectorTab.test.tsx
+apps/web/src/domains/creator/cut-production/StudioCutProductionWorldviewTab.test.tsx
+apps/web/src/domains/creator/cut-production/cut-3d-relight-bridge.test.ts
+apps/web/src/domains/creator/cut-production/cut-3d-to-2d-flattener.test.ts
+apps/web/src/domains/creator/cut-production/cut-character-aging-engine.test.ts
+apps/web/src/domains/creator/cut-production/cut-cloth-hair-wind-engine.test.ts
+apps/web/src/domains/creator/cut-production/cut-consistency-qa-autofix.test.ts
+apps/web/src/domains/creator/cut-production/cut-episode-continuity-auditor.test.ts
+apps/web/src/domains/creator/cut-production/cut-era-style-transfer-engine.test.ts
+apps/web/src/domains/creator/cut-production/cut-facial-expression-engine.test.ts
+apps/web/src/domains/creator/cut-production/cut-foreground-fx-and-batch.test.ts
+apps/web/src/domains/creator/cut-production/cut-genre-fx-and-gesture-engine.test.ts
+apps/web/src/domains/creator/cut-production/cut-gesture-region-tools.test.ts
+apps/web/src/domains/creator/cut-production/cut-hand-prop-gaze-engine.test.ts
+apps/web/src/domains/creator/cut-production/cut-layered-coloring-engine.test.ts
+apps/web/src/domains/creator/cut-production/cut-lineart-extractor.test.ts
+apps/web/src/domains/creator/cut-production/cut-localization-motion-bridge.test.ts
+apps/web/src/domains/creator/cut-production/cut-production-psd-and-canvas-plan.test.ts
+apps/web/src/domains/creator/cut-production/cut-scene-director-engine.test.ts
+apps/web/src/domains/creator/cut-production/cut-season-environment-engine.test.ts
+apps/web/src/domains/creator/cut-production/cut-sketch-draft-engine.test.ts
+apps/web/src/domains/creator/cut-production/cut-turnaround-wardrobe-engine.test.ts
+apps/web/src/domains/creator/cut-production/cut-voice-lipsync-timeline-engine.test.ts
+apps/web/src/domains/creator/cut-production/serial-asset-drawer-store.test.ts
+apps/web/src/domains/creator/cut-production/serial-worldview-wiki-engine.test.ts
 apps/web/src/domains/creator/cuttoon-edit/studio-gap-drag-undo.test.ts
 apps/web/src/domains/creator/cuttoon-edit/studio-host-helpers-edit.test.ts
 apps/web/src/domains/creator/cuttoon-edit/studio-host-publish-continuity-helpers.test.ts
@@ -973,6 +1004,7 @@ apps/web/src/domains/creator/generative/CreativeRegionEditor.test.tsx
 apps/web/src/domains/creator/generative/CreativeShotPlanner.test.tsx
 apps/web/src/domains/creator/generative/GeneratedClipEditor.test.tsx
 apps/web/src/domains/creator/generative/GeneratedVideoProviderPanel.test.tsx
+apps/web/src/domains/creator/generative/LayeredStageLayerDock.test.tsx
 apps/web/src/domains/creator/generative/LayeredStageLegacyImportControls.test.tsx
 apps/web/src/domains/creator/generative/LayeredStageStorageRecoveryControls.test.tsx
 apps/web/src/domains/creator/generative/MotionWorkflowPanel.test.tsx
@@ -1023,6 +1055,7 @@ apps/web/src/domains/creator/generative/layered-collab-and-perspective-ui.test.t
 apps/web/src/domains/creator/generative/layered-stage-comfy-recipe-store.test.ts
 apps/web/src/domains/creator/generative/layered-stage-document-snapshot.test.ts
 apps/web/src/domains/creator/generative/layered-stage-document.test.ts
+apps/web/src/domains/creator/generative/layered-stage-image-assets.test.ts
 apps/web/src/domains/creator/generative/layered-stage-sqlite-storage.test.ts
 apps/web/src/domains/creator/generative/layered-stage-storage-authority.test.ts
 apps/web/src/domains/creator/generative/layered-stage-storage-compatibility.test.ts
@@ -1067,6 +1100,7 @@ apps/web/src/domains/creator/illustration/IllustrationFalRequestsPanel.test.tsx
 apps/web/src/domains/creator/illustration/IllustrationToolControls.test.tsx
 apps/web/src/domains/creator/illustration/IllustrationToolsPanel.favorites.test.tsx
 apps/web/src/domains/creator/illustration/IllustrationTrainedModelSelector.test.tsx
+apps/web/src/domains/creator/illustration/LocalIllustrationPanel.test.tsx
 apps/web/src/domains/creator/illustration/illustration-caption.test.ts
 apps/web/src/domains/creator/illustration/illustration-color-layers.test.ts
 apps/web/src/domains/creator/illustration/illustration-fal-queue.test.ts
@@ -1372,6 +1406,8 @@ apps/web/src/domains/creator/selection/studio-layers-at-point.test.ts
 apps/web/src/domains/creator/selection/studio-saved-selections-project.test.ts
 apps/web/src/domains/creator/selection/studio-selection-exact-mask.test.ts
 apps/web/src/domains/creator/selection/studio-selection-source-browser.test.ts
+apps/web/src/domains/creator/serial-asset-automation/serial-3d-lift-and-reshoot.test.ts
+apps/web/src/domains/creator/serial-asset-automation/serial-cut-reverse-extractor.test.ts
 apps/web/src/domains/creator/shading/StudioNormalCelControls.test.tsx
 apps/web/src/domains/creator/shading/studio-depth-normal-map.test.ts
 apps/web/src/domains/creator/shading/studio-depth-normal-refinement.test.ts
@@ -1385,6 +1421,7 @@ apps/web/src/domains/creator/shading/studio-normal-lighting-commit.test.ts
 apps/web/src/domains/creator/shading/studio-normal-lighting-history.test.tsx
 apps/web/src/domains/creator/shading/studio-normal-lighting-runtime.test.ts
 apps/web/src/domains/creator/shading/studio-normal-lighting.test.ts
+apps/web/src/domains/creator/spatial-reader/StudioSpatialReaderPage.export.test.tsx
 apps/web/src/domains/creator/spatial-reader/StudioSpatialReaderPage.test.tsx
 apps/web/src/domains/creator/status-i18n/status-dictionary-core-split-contract.test.ts
 apps/web/src/domains/creator/status-i18n/studio-brush-canvas-core-loading.test.ts
@@ -1409,6 +1446,7 @@ apps/web/src/domains/creator/storyworld/StoryworldCausalityVisualHud.test.tsx
 apps/web/src/domains/creator/storyworld/StudioStoryPreRenderContiGate.test.tsx
 apps/web/src/domains/creator/storyworld/StudioStoryworldLabPage.plausibility.test.tsx
 apps/web/src/domains/creator/storyworld/StudioStoryworldLabPage.test.tsx
+apps/web/src/domains/creator/storyworld/reverse-analysis/StudioReverseWorldviewPanel.test.tsx
 apps/web/src/domains/creator/storyworld/studio-storyworld-lab.css.test.ts
 apps/web/src/domains/creator/studio-blend-preview.test.ts
 apps/web/src/domains/creator/studio-browser-kv-authority-boundary.test.ts
@@ -2034,6 +2072,7 @@ packages/contracts/src/creator-marketplace-procedural-recipes.test.ts
 packages/contracts/src/final-submission
 packages/contracts/src/fortune/fortune-engine.security.test.ts
 packages/contracts/src/fortune/fortune-observatory.test.ts
+packages/contracts/src/layered-stage-pipeline.test.ts
 packages/contracts/src/production-workflow.test.ts
 packages/contracts/src/production/notification-digest.test.ts
 packages/contracts/src/production/operations-control.test.ts
