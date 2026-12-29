@@ -52,6 +52,8 @@ import type { StudioCuttoonStagePointersHost } from "./studio-cuttoon-stage-poin
 import type { StudioCuttoonStagePointersApi } from "./studio-cuttoon-stage-pointers-api";
 import type { StudioLiveStrokeFoleyBridgeRuntime } from "./studio-live-stroke-foley-bridge";
 
+const LIVE_FOLEY_BRIDGE_KEY = Symbol.for("toonstudio.liveStrokeFoleyBridge");
+
 export function createStudioCuttoonStagePointerMoveHandler(
   h: StudioCuttoonStagePointersHost,
   api: StudioCuttoonStagePointersApi,
@@ -415,21 +417,22 @@ export function createStudioCuttoonStagePointerMoveHandler(
     const stage = e.target.getStage();
     const foleyPos = stage?.getRelativePointerPosition();
     if (foleyPos && drawingRef.current) {
-      (
-        (globalThis as Record<PropertyKey, unknown>)[
-          Symbol.for("toonstudio.liveStrokeFoleyBridge")
-        ] as StudioLiveStrokeFoleyBridgeRuntime | undefined
-      )?.studioLiveStrokeFoley.onStrokeMove({
-        x: foleyPos.x,
-        y: foleyPos.y,
-        pressure: pointerEvent.pressure,
-        tiltX: pointerEvent.tiltX,
-        tiltY: pointerEvent.tiltY,
-        timestampMs: pointerEvent.timeStamp,
-        brushId: drawingRef.current.brushCatalogId ?? drawingRef.current.brush,
-        drawMode: drawingRef.current.mode,
-        canvasWidthPx: canvasW,
-      });
+      const foleyBridge = (globalThis as Record<PropertyKey, unknown>)[
+        LIVE_FOLEY_BRIDGE_KEY
+      ] as StudioLiveStrokeFoleyBridgeRuntime | undefined;
+      if (foleyBridge?.isLiveFoleyOrNibVfxActive()) {
+        foleyBridge.studioLiveStrokeFoley.onStrokeMove({
+          x: foleyPos.x,
+          y: foleyPos.y,
+          pressure: pointerEvent.pressure,
+          tiltX: pointerEvent.tiltX,
+          tiltY: pointerEvent.tiltY,
+          timestampMs: pointerEvent.timeStamp,
+          brushId: drawingRef.current.brushCatalogId ?? drawingRef.current.brush,
+          drawMode: drawingRef.current.mode,
+          canvasWidthPx: canvasW,
+        });
+      }
     }
     if (stage) updateActiveShapeEndpoint(stage, pointerEvent, true);
   }

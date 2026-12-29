@@ -44,6 +44,7 @@ export function dispatchLiveNibVfxSample(sample: NibVfxPointerSample): void {
 }
 
 export const getLiveNibVfxMode = (): NibTactileVfxMode => liveNibVfxMode;
+export const isLiveNibVfxActive = (): boolean => liveNibVfxMode !== "off";
 
 export const setLiveNibVfxMode = (mode: NibTactileVfxMode): NibTactileVfxMode => {
   const next: NibTactileVfxMode = mode === "vivid" || mode === "off" || mode === "subtle" ? mode : "subtle";

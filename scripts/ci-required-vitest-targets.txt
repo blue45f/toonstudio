@@ -1009,6 +1009,7 @@ apps/web/src/domains/creator/generative/use-layered-stage-document-recovery.test
 apps/web/src/domains/creator/generative/use-layered-stage-document.test.tsx
 apps/web/src/domains/creator/generative/use-media-inference.test.tsx
 apps/web/src/domains/creator/growth-ip/sections/GrowthExpansionSections.test.tsx
+apps/web/src/domains/creator/gyro-canvas-acoustic-motion/studio-tactile-motion-security.test.ts
 apps/web/src/domains/creator/handoff-envelope
 apps/web/src/domains/creator/hardware/StudioMobileEditingDockPeek.test.ts
 apps/web/src/domains/creator/hardware/mobile-editing-dock-boundary.test.ts
@@ -1418,11 +1419,13 @@ apps/web/src/domains/creator/studio-cuttoon-editor/studio-cuttoon-bg3d-insert-cu
 apps/web/src/domains/creator/studio-cuttoon-editor/studio-cuttoon-stage-pointers-admission.test.ts
 apps/web/src/domains/creator/studio-cuttoon-editor/studio-cuttoon-stage-pointers-lift-tail.test.tsx
 apps/web/src/domains/creator/studio-cuttoon-editor/studio-cuttoon-stage-pointers-move-retouch.test.ts
+apps/web/src/domains/creator/studio-cuttoon-editor/studio-cuttoon-stage-pointers-publish.test.ts
 apps/web/src/domains/creator/studio-cuttoon-editor/studio-drawing-jewel-ux.test.tsx
 apps/web/src/domains/creator/studio-cuttoon-editor/studio-drawing-unslop-overlap-regression.test.tsx
 apps/web/src/domains/creator/studio-cuttoon-editor/studio-extended-blend.test.ts
 apps/web/src/domains/creator/studio-cuttoon-editor/studio-frame-gutter-contents.test.ts
 apps/web/src/domains/creator/studio-cuttoon-editor/studio-image-trace-browser-budget.test.ts
+apps/web/src/domains/creator/studio-cuttoon-editor/studio-live-stroke-foley-bridge.test.ts
 apps/web/src/domains/creator/studio-cuttoon-editor/studio-local-database-worker-host.test.ts
 apps/web/src/domains/creator/studio-cuttoon-editor/studio-local-database-worker-protocol.test.ts
 apps/web/src/domains/creator/studio-cuttoon-editor/studio-macro-recorder.test.ts

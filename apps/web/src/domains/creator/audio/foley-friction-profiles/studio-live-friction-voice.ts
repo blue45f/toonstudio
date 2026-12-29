@@ -27,6 +27,7 @@ export interface StudioTiltTimbreShift {
   readonly combinedTilt01: number; readonly frequencyScale: number; readonly qScale: number;
   readonly bodyGainScale: number; readonly tineResonanceHz: number; readonly tineResonanceGainDb: number;
 }
+type MutableTiltTimbreShift = { -readonly [K in keyof StudioTiltTimbreShift]: StudioTiltTimbreShift[K] };
 export interface StudioLiveFrictionMoveOptions {
   readonly substrate?: StudioWritingSubstrateId | null; readonly tilt01?: number; readonly gyroTiltDeg?: number; readonly pressure01?: number;
   /** 직전 샘플 대비 이동 거리(px) — 공간 영역 종이 섬유 미세 요철 위상을 전진시킨다. */
@@ -55,24 +56,34 @@ export function getWritingSubstrateAcousticProfile(substrate?: StudioWritingSubs
 export function normalizeCanvasStereoPan(xPx: number, canvasWidthPx?: number): number {
   if (!Number.isFinite(xPx) || typeof canvasWidthPx !== "number" || !Number.isFinite(canvasWidthPx) || canvasWidthPx <= 0) return 0;
   const norm = clamp(xPx / canvasWidthPx, 0, 1) * 2 - 1;
-  return Number(clamp(norm * STUDIO_LIVE_MAX_STEREO_PAN, -STUDIO_LIVE_MAX_STEREO_PAN, STUDIO_LIVE_MAX_STEREO_PAN).toFixed(3));
+  return Math.round(clamp(norm * STUDIO_LIVE_MAX_STEREO_PAN, -STUDIO_LIVE_MAX_STEREO_PAN, STUDIO_LIVE_MAX_STEREO_PAN) * 1000) / 1000;
 }
 
-/** 펜 기울기와 기기 자이로 기울기(deg)를 연속 음색 전이 파라미터로 변환한다. */
-export function computeTiltTimbreShift(tilt01 = 0.2, gyroTiltDeg = 0, substrate?: StudioWritingSubstrateId | null): StudioTiltTimbreShift {
+function fillTiltTimbreShift(
+  tilt01: number,
+  gyroTiltDeg: number,
+  substrate: StudioWritingSubstrateId | null | undefined,
+  out: MutableTiltTimbreShift,
+): StudioTiltTimbreShift {
   const sub = getWritingSubstrateAcousticProfile(substrate);
   const penTilt = clamp(tilt01, 0, 1);
   const gyroNorm = clamp(Math.abs(Number.isFinite(gyroTiltDeg) ? gyroTiltDeg : 0) / 75, 0, 1);
   const combinedTilt01 = clamp(penTilt * 0.72 + gyroNorm * 0.28, 0, 1);
   const cosineBlend = 0.5 * (1 - Math.cos(Math.PI * combinedTilt01));
-  return {
-    combinedTilt01,
-    frequencyScale: Number((sub.resonanceShiftRatio * (1 - cosineBlend * sub.tiltDarkening01)).toFixed(4)),
-    qScale: Number(clamp(1.06 - cosineBlend * 0.34, 0.62, 1.15).toFixed(4)),
-    bodyGainScale: Number((1 + cosineBlend * 0.28).toFixed(4)),
-    tineResonanceHz: Math.round(clamp((3950 - cosineBlend * 1150) * sub.resonanceShiftRatio, 2400, 5800)),
-    tineResonanceGainDb: Number(clamp(sub.tineResonanceBoostDb * (1 - cosineBlend * 0.45), 0.4, 5.5).toFixed(2)),
-  };
+  out.combinedTilt01 = combinedTilt01;
+  out.frequencyScale = sub.resonanceShiftRatio * (1 - cosineBlend * sub.tiltDarkening01);
+  out.qScale = clamp(1.06 - cosineBlend * 0.34, 0.62, 1.15);
+  out.bodyGainScale = 1 + cosineBlend * 0.28;
+  out.tineResonanceHz = Math.round(clamp((3950 - cosineBlend * 1150) * sub.resonanceShiftRatio, 2400, 5800));
+  out.tineResonanceGainDb = clamp(sub.tineResonanceBoostDb * (1 - cosineBlend * 0.45), 0.4, 5.5);
+  return out;
+}
+
+/** 펜 기울기와 기기 자이로 기울기(deg)를 연속 음색 전이 파라미터로 변환한다. */
+export function computeTiltTimbreShift(tilt01 = 0.2, gyroTiltDeg = 0, substrate?: StudioWritingSubstrateId | null): StudioTiltTimbreShift {
+  return fillTiltTimbreShift(tilt01, gyroTiltDeg, substrate, {
+    combinedTilt01: 0, frequencyScale: 1, qScale: 1, bodyGainScale: 1, tineResonanceHz: 3950, tineResonanceGainDb: 2,
+  });
 }
 
 /** 시작·끝이 정확히 0인 무클릭 Hann 윈도우 트랜지언트 엔벨로프를 생성한다. */
@@ -268,6 +279,60 @@ interface SecondaryGrainBandPlan {
   readonly gainRatio: number;
   readonly glideTauSec: number;
 }
+type MutableSecondaryGrainBandPlan = { -readonly [K in keyof SecondaryGrainBandPlan]: SecondaryGrainBandPlan[K] };
+
+function assignSecondaryBand(
+  out: MutableSecondaryGrainBandPlan,
+  frequencyHz: number,
+  q: number,
+  gainRatio: number,
+  glideTauSec: number,
+): SecondaryGrainBandPlan {
+  out.frequencyHz = frequencyHz;
+  out.q = q;
+  out.gainRatio = gainRatio;
+  out.glideTauSec = glideTauSec;
+  return out;
+}
+
+function fillSecondaryGrainBand(
+  soundId: StudioFoleySynthesisProfile["soundId"],
+  speed01: number,
+  pressure01: number,
+  tilt01: number,
+  reversal01: number,
+  out: MutableSecondaryGrainBandPlan,
+): SecondaryGrainBandPlan {
+  const v = clamp(speed01, 0, 1);
+  const p = clamp(pressure01, 0, 1);
+  const t = clamp(tilt01, 0, 1);
+  const rev = clamp(reversal01, 0, 1);
+  switch (soundId) {
+    case "graphite-pencil":
+      // 4B 흑연 2차 종이결 대역(1.55~2.35kHz) + 연필 해칭 반전 강조
+      return assignSecondaryBand(out, clamp((1620 + v * 580 + p * 180) * (1 - t * 0.22), 1150, 2400), clamp(2.8 - t * 0.85, 1.4, 3.8), clamp(0.42 + p * 0.22 + rev * 0.14, 0.2, 0.78), 0.011);
+    case "gpen-ink":
+      // 브리스톨·켄트지 위 매끄러운 젖은 잉크 글라이드 대역(1.25~2.15kHz)
+      return assignSecondaryBand(out, clamp(1320 + v * 680 + p * 160, 1200, 2200), clamp(1.9 + (1 - t) * 0.6, 1.4, 3.0), clamp(0.46 + v * 0.24, 0.28, 0.76), 0.009);
+    case "alcohol-marker":
+    case "watercolor-sable":
+    case "sumi-ink-brush":
+      // 부드러운 펠트·붓모 저중역 확산(420~1060Hz), 완만한 엔벨로프
+      return assignSecondaryBand(out, clamp(460 + v * 460 + p * 120, 380, 1100), 0.85, clamp(0.38 + p * 0.16, 0.22, 0.62), 0.022);
+    case "airbrush":
+      // 에어브러시 미세 공기 확산(900~1750Hz)
+      return assignSecondaryBand(out, clamp(920 + p * 540 + v * 280, 760, 1850), 0.72, clamp(0.28 + p * 0.2, 0.15, 0.52), 0.024);
+    case "eraser-scrub":
+      // 부드러운 고무-종이 감쇠 마찰(460~940Hz) + 방향 반전(왕복 문지르기) 시 마찰 깊이 상승
+      return assignSecondaryBand(out, clamp(520 + v * 340 - rev * 110 + p * 80, 420, 950), clamp(1.7 + rev * 0.75, 1.2, 2.9), clamp(0.48 + p * 0.2 + rev * 0.34, 0.3, 0.96), 0.013);
+    case "charcoal-pastel":
+      return assignSecondaryBand(out, clamp((1360 + v * 720) * (1 - t * 0.2), 950, 2250), 1.55, clamp(0.46 + p * 0.22 + rev * 0.12, 0.25, 0.82), 0.012);
+    case "oil-impasto":
+      return assignSecondaryBand(out, clamp(680 + v * 420 + p * 210, 520, 1400), 1.45, clamp(0.44 + p * 0.24, 0.25, 0.76), 0.016);
+    default:
+      return assignSecondaryBand(out, 1100, 1.4, 0.3, 0.014);
+  }
+}
 
 /** 매체별 2차 공명 대역(연필 이중 종이결·G펜 브리스톨 글라이드·마커/수채 확산·지우개 왕복 마찰)을 계산한다. */
 export function resolveSecondaryGrainBand(
@@ -277,75 +342,16 @@ export function resolveSecondaryGrainBand(
   tilt01: number,
   reversal01: number,
 ): SecondaryGrainBandPlan {
-  const v = clamp(speed01, 0, 1);
-  const p = clamp(pressure01, 0, 1);
-  const t = clamp(tilt01, 0, 1);
-  const rev = clamp(reversal01, 0, 1);
-  switch (soundId) {
-    case "graphite-pencil":
-      // 4B 흑연 2차 종이결 대역(1.55~2.35kHz) + 연필 해칭 반전 강조
-      return {
-        frequencyHz: clamp((1620 + v * 580 + p * 180) * (1 - t * 0.22), 1150, 2400),
-        q: clamp(2.8 - t * 0.85, 1.4, 3.8),
-        gainRatio: clamp(0.42 + p * 0.22 + rev * 0.14, 0.2, 0.78),
-        glideTauSec: 0.011,
-      };
-    case "gpen-ink":
-      // 브리스톨·켄트지 위 매끄러운 젖은 잉크 글라이드 대역(1.25~2.15kHz)
-      return {
-        frequencyHz: clamp(1320 + v * 680 + p * 160, 1200, 2200),
-        q: clamp(1.9 + (1 - t) * 0.6, 1.4, 3.0),
-        gainRatio: clamp(0.46 + v * 0.24, 0.28, 0.76),
-        glideTauSec: 0.009,
-      };
-    case "alcohol-marker":
-    case "watercolor-sable":
-    case "sumi-ink-brush":
-      // 부드러운 펠트·붓모 저중역 확산(420~1060Hz), 완만한 엔벨로프
-      return {
-        frequencyHz: clamp(460 + v * 460 + p * 120, 380, 1100),
-        q: 0.85,
-        gainRatio: clamp(0.38 + p * 0.16, 0.22, 0.62),
-        glideTauSec: 0.022,
-      };
-    case "airbrush":
-      // 에어브러시 미세 공기 확산(900~1750Hz)
-      return {
-        frequencyHz: clamp(920 + p * 540 + v * 280, 760, 1850),
-        q: 0.72,
-        gainRatio: clamp(0.28 + p * 0.2, 0.15, 0.52),
-        glideTauSec: 0.024,
-      };
-    case "eraser-scrub":
-      // 부드러운 고무-종이 감쇠 마찰(460~940Hz) + 방향 반전(왕복 문지르기) 시 마찰 깊이 상승
-      return {
-        frequencyHz: clamp(520 + v * 340 - rev * 110 + p * 80, 420, 950),
-        q: clamp(1.7 + rev * 0.75, 1.2, 2.9),
-        gainRatio: clamp(0.48 + p * 0.2 + rev * 0.34, 0.3, 0.96),
-        glideTauSec: 0.013,
-      };
-    case "charcoal-pastel":
-      return {
-        frequencyHz: clamp((1360 + v * 720) * (1 - t * 0.2), 950, 2250),
-        q: 1.55,
-        gainRatio: clamp(0.46 + p * 0.22 + rev * 0.12, 0.25, 0.82),
-        glideTauSec: 0.012,
-      };
-    case "oil-impasto":
-      return {
-        frequencyHz: clamp(680 + v * 420 + p * 210, 520, 1400),
-        q: 1.45,
-        gainRatio: clamp(0.44 + p * 0.24, 0.25, 0.76),
-        glideTauSec: 0.016,
-      };
-    default:
-      return { frequencyHz: 1100, q: 1.4, gainRatio: 0.3, glideTauSec: 0.014 };
-  }
+  return fillSecondaryGrainBand(soundId, speed01, pressure01, tilt01, reversal01, {
+    frequencyHz: 1100, q: 1.4, gainRatio: 0.3, glideTauSec: 0.014,
+  });
 }
 
-/** 한 획의 연속 마찰음. 다중 대역 종이결 공명·닙 갈라짐 피크·공간 섬유 지터·스테레오 팬을 통합한다. */
+/** 영속 풀링 루핑 마찰음 그래프. `move()`·`release()`는 `level.gain`만 변조하고 `dispose()`에서만 정지한다. */
 export class StudioLiveFrictionVoice {
-  readonly soundId: StudioFoleySynthesisProfile["soundId"];
+  readonly texture: StudioFoleyNoiseTexture;
+  private currentSoundId: StudioFoleySynthesisProfile["soundId"];
+  private currentFilterType: BiquadFilterType;
   private readonly ctx: AudioContext;
   private readonly source: AudioBufferSourceNode;
   private readonly scratch: BiquadFilterNode;
@@ -356,16 +362,24 @@ export class StudioLiveFrictionVoice {
   private readonly bodyGain: GainNode;
   private readonly level: GainNode;
   private readonly panner: StereoPannerNode | null;
+  private readonly scratchShift: MutableTiltTimbreShift = {
+    combinedTilt01: 0, frequencyScale: 1, qScale: 1, bodyGainScale: 1, tineResonanceHz: 3950, tineResonanceGainDb: 2,
+  };
+  private readonly scratchSecondary: MutableSecondaryGrainBandPlan = {
+    frequencyHz: 1100, q: 1.4, gainRatio: 0.3, glideTauSec: 0.014,
+  };
   private fiberPhasePx = 0;
-  private stopAt = 0;
-  private ended = false;
+  private active = false;
+  private disposed = false;
 
   constructor(
     ctx: AudioContext, destination: GainNode, buffer: AudioBuffer, profile: StudioFoleySynthesisProfile,
     offsetSec: number, onEnded: () => void, initialPanNorm = 0,
   ) {
     this.ctx = ctx;
-    this.soundId = profile.soundId;
+    this.texture = profile.noiseTexture;
+    this.currentSoundId = profile.soundId;
+    this.currentFilterType = profile.filterType;
     this.source = ctx.createBufferSource();
     this.source.buffer = buffer;
     this.source.loop = true;
@@ -388,7 +402,7 @@ export class StudioLiveFrictionVoice {
     this.nibResonance.frequency.setValueAtTime(3850, now);
     this.nibResonance.Q.setValueAtTime(4.2, now);
     if (this.nibResonance.gain) this.nibResonance.gain.setValueAtTime(0, now);
-    const initialGrain = resolveSecondaryGrainBand(profile.soundId, 0.45, 0.5, 0.2, 0);
+    const initialGrain = fillSecondaryGrainBand(profile.soundId, 0.45, 0.5, 0.2, 0, this.scratchSecondary);
     this.grainDetail.frequency.setValueAtTime(initialGrain.frequencyHz, now);
     this.grainDetail.Q.setValueAtTime(initialGrain.q, now);
     this.grainDetailGain.gain.setValueAtTime(initialGrain.gainRatio, now);
@@ -408,14 +422,25 @@ export class StudioLiveFrictionVoice {
     this.source.start(now, safeOffset);
   }
 
-  isLive(): boolean { return !this.ended && (this.stopAt === 0 || this.ctx.currentTime < this.stopAt); }
+  get soundId(): StudioFoleySynthesisProfile["soundId"] { return this.currentSoundId; }
+  isLive(): boolean { return !this.disposed; }
+  isActive(): boolean { return this.active && !this.disposed; }
   hasStereoPanner(): boolean { return this.panner !== null; }
 
   move(profile: StudioFoleySynthesisProfile, speed: number, panNorm = 0, feel: StudioLiveFrictionMoveOptions = {}): void {
-    if (this.ended) return;
+    if (this.disposed) return;
+    if (this.currentSoundId !== profile.soundId) {
+      this.currentSoundId = profile.soundId;
+      this.fiberPhasePx = 0;
+    }
+    if (this.currentFilterType !== profile.filterType) {
+      this.scratch.type = profile.filterType;
+      this.currentFilterType = profile.filterType;
+    }
+    this.active = true;
     const now = Number.isFinite(this.ctx.currentTime) ? this.ctx.currentTime : 0;
     const safeSpeed = clamp(speed, 0, 1);
-    const shift = computeTiltTimbreShift(feel.tilt01, feel.gyroTiltDeg, feel.substrate);
+    const shift = fillTiltTimbreShift(feel.tilt01 ?? 0.2, feel.gyroTiltDeg ?? 0, feel.substrate, this.scratchShift);
     const pressure01 = clamp(feel.pressure01 ?? 0.56, 0, 1);
     const reversal01 = clamp(feel.reversal01 ?? 0, 0, 1);
     const stepPx = clamp(feel.stepDistancePx ?? (2 + safeSpeed * 24), 0.2, 160);
@@ -429,7 +454,7 @@ export class StudioLiveFrictionVoice {
     const freqJitter = 1 + fiberWave * (dryMedia ? 0.042 : 0.018);
     const gainJitter = 1 + fiberWave * (dryMedia ? 0.1 : profile.soundId === "eraser-scrub" ? 0.08 : 0.04);
 
-    const secondary = resolveSecondaryGrainBand(profile.soundId, safeSpeed, pressure01, shift.combinedTilt01, reversal01);
+    const secondary = fillSecondaryGrainBand(profile.soundId, safeSpeed, pressure01, shift.combinedTilt01, reversal01, this.scratchSecondary);
     const tau = secondary.glideTauSec;
     const resonanceGainDb = profile.soundId === "gpen-ink"
       ? shift.tineResonanceGainDb * (0.68 + pressure01 * 0.52)
@@ -461,34 +486,43 @@ export class StudioLiveFrictionVoice {
     const safeRel = clamp(profile.releaseRatio, 0.05, 1);
     const softMedia =
       profile.soundId === "watercolor-sable" || profile.soundId === "alcohol-marker" || profile.soundId === "airbrush" || profile.soundId === "sumi-ink-brush";
+    const attackTau = softMedia ? 0.012 : 0.007;
+    const releaseTau = Math.max(0.018, (safeDur * safeRel) / 3);
     const attackSec = softMedia ? 0.024 : 0.015;
     const holdSec = softMedia ? 0.095 : 0.082;
     const gain = this.level.gain;
     hold(gain, now);
     try {
-      gain.linearRampToValueAtTime(safePeak, now + attackSec);
-      gain.setValueAtTime(safePeak, now + holdSec);
-      const fadeEnd = now + holdSec + safeDur * safeRel;
-      gain.linearRampToValueAtTime(0, fadeEnd);
-      this.stopAt = fadeEnd + 0.004;
-      this.source.stop(this.stopAt);
-    } catch { /* 정지 경합 상태 무시 */ }
+      if (typeof gain.setTargetAtTime === "function") {
+        gain.setTargetAtTime(safePeak, now, attackTau);
+        gain.setTargetAtTime(0, now + holdSec, releaseTau);
+      } else {
+        gain.linearRampToValueAtTime(safePeak, now + attackSec);
+        gain.setValueAtTime(safePeak, now + holdSec);
+        gain.linearRampToValueAtTime(0, now + holdSec + safeDur * safeRel);
+      }
+    } catch { /* 부분 mock 무시 */ }
   }
 
   release(): void {
-    if (this.ended) return;
-    this.ended = true;
+    if (this.disposed) return;
+    this.active = false;
+    this.fiberPhasePx = 0;
     const now = Number.isFinite(this.ctx.currentTime) ? this.ctx.currentTime : 0;
-    hold(this.level.gain, now);
-    try { this.level.gain.linearRampToValueAtTime(0, now + 0.018); } catch { /* 무시 */ }
-    this.stopAt = now + 0.022;
-    try { this.source.stop(this.stopAt); } catch { /* 이미 정지됨 */ }
+    const gain = this.level.gain;
+    hold(gain, now);
+    try {
+      if (typeof gain.setTargetAtTime === "function") gain.setTargetAtTime(0, now, 0.006);
+      else gain.linearRampToValueAtTime(0, now + 0.018);
+    } catch { /* 무시 */ }
   }
 
   dispose(): void {
-    try { this.source.stop(); } catch { /* 이미 정지됨 */ }
-    this.ended = true;
+    if (this.disposed) return;
+    this.disposed = true;
+    this.active = false;
     this.source.onended = null;
+    try { this.source.stop(); } catch { /* 이미 정지됨 */ }
     for (const node of [
       this.source, this.scratch, this.nibResonance, this.grainDetail, this.grainDetailGain,
       this.body, this.bodyGain, this.level, this.panner,

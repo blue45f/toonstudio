@@ -13,7 +13,8 @@ import {
   type StudioUiMicroFoleyKind, type StudioUiMicroFoleyResult,
 } from "./studio-foley-micro-transients";
 import {
-  buildRaisedCosineStickSlipEnvelope, computeFoleySynthesisProfile, STUDIO_FOLEY_SOUND_CHANNELS,
+  buildRaisedCosineStickSlipEnvelope, computeFoleySynthesisProfile, createMutableFoleySynthesisProfile,
+  fillFoleySynthesisProfile, STUDIO_FOLEY_SOUND_CHANNELS,
   STUDIO_FOLEY_SOUND_IDS, synthesizeAtelierRoomImpulseResponse,
   type StudioFoleyChannelId, type StudioFoleyNoiseTexture, type StudioFoleyPresetId,
   type StudioFoleySoundId, type StudioFoleyStrokeParams, type StudioFoleySynthesisProfile,
@@ -30,6 +31,8 @@ export type {
 
 /** 기계적 반복 주기를 제거하기 위한 절차적 노이즈 버퍼 길이(초). */
 export const STUDIO_FOLEY_NOISE_BUFFER_SEC = 2.6 as const;
+/** 마지막 획 종료 후 `ConvolverNode` 유휴 CPU를 0%로 낮추는 자동 `ctx.suspend()` 대기 시간(ms). */
+export const STUDIO_FOLEY_IDLE_SUSPEND_MS = 5000 as const;
 
 export interface StudioFoleyMixerPreset {
   readonly id: StudioFoleyPresetId;
@@ -115,6 +118,7 @@ export interface StudioFoleyAudioEngineOptions {
   readonly initialPreset?: StudioFoleyPresetId;
   readonly audioContextFactory?: () => AudioContext | null;
   readonly minTriggerIntervalMs?: number;
+  readonly idleSuspendDelayMs?: number;
   readonly nowMs?: () => number;
 }
 
@@ -129,6 +133,7 @@ function defaultAudioContextFactory(): AudioContext | null {
 export class StudioFoleyAudioEngine {
   private readonly contextFactory: () => AudioContext | null;
   private readonly minTriggerIntervalMs: number;
+  private readonly idleSuspendDelayMs: number;
   private readonly nowMs: () => number;
 
   private ctx: AudioContext | null = null;
@@ -139,12 +144,28 @@ export class StudioFoleyAudioEngine {
   private roomReturnFilter: BiquadFilterNode | null = null;
   private channelGains: Record<StudioFoleyChannelId, GainNode> | null = null;
   private readonly noiseBuffers = new Map<StudioFoleyNoiseTexture, AudioBuffer>();
+  private readonly frictionPool = new Map<string, StudioLiveFrictionVoice>();
+  private readonly scratchProfile = createMutableFoleySynthesisProfile();
+  private readonly scratchFeel: {
+    panNorm: number; substrate: StudioWritingSubstrateId | null; pressure01: number; tilt01: number;
+    gyroTiltDeg: number; stepDistancePx: number | undefined; reversal01: number | undefined;
+  } = { panNorm: 0, substrate: null, pressure01: 0.56, tilt01: 0.22, gyroTiltDeg: 0, stepDistancePx: undefined, reversal01: undefined };
+  private readonly lastStrokeFeelSnapshot: {
+    panNorm: number; substrate: StudioWritingSubstrateId | null; pressure01: number; tilt01: number; gyroTiltDeg: number;
+  } = { panNorm: 0, substrate: null, pressure01: 0.56, tilt01: 0.22, gyroTiltDeg: 0 };
+  private hasLastStrokeFeel = false;
   private friction: StudioLiveFrictionVoice | null = null;
-  private lastStrokeFeel: { panNorm: number; substrate: StudioWritingSubstrateId | null; pressure01: number; tilt01: number; gyroTiltDeg: number } | null = null;
+  private idleSuspendTimer: ReturnType<typeof setTimeout> | null = null;
   private ambienceSource: AudioBufferSourceNode | null = null;
   private ambienceFilter: BiquadFilterNode | null = null;
   private activeVoiceCleanups = new Set<() => void>();
-  private resumeInFlight = false;
+  private resumePromise: Promise<void> | null = null;
+  private suspendInFlight = false;
+  private resumeAfterSuspend = false;
+  private idleSuspended = false;
+  private pendingUiWake: { kind: StudioUiMicroFoleyKind; options: { readonly panNorm?: number; readonly intensity01?: number } } | null = null;
+  private pendingContactWake: { soundId: StudioFoleySoundId; params: StudioFoleyStrokeParams } | null = null;
+  private pendingDragWake: { soundId: StudioFoleySoundId; params: StudioFoleyStrokeParams } | null = null;
   private disposed = false;
   private grainSequence = 0;
 
@@ -157,6 +178,7 @@ export class StudioFoleyAudioEngine {
   constructor(options: StudioFoleyAudioEngineOptions = {}) {
     this.contextFactory = options.audioContextFactory ?? defaultAudioContextFactory;
     this.minTriggerIntervalMs = Math.max(0, options.minTriggerIntervalMs ?? 16);
+    this.idleSuspendDelayMs = Math.max(0, options.idleSuspendDelayMs ?? STUDIO_FOLEY_IDLE_SUSPEND_MS);
     this.nowMs = options.nowMs ?? (() => Date.now());
     const initial = STUDIO_FOLEY_PRESETS[options.initialPreset ?? "quiet-atelier"];
     this.preset = initial.id;
@@ -176,12 +198,12 @@ export class StudioFoleyAudioEngine {
     this.muted = target.muted;
     this.channels = { foley: target.foley, ui: target.ui, ambience: target.ambience };
     this.syncGainNodes();
-    if (this.muted) { this.endStroke(); this.stopAmbience(); }
+    if (this.muted) { this.pendingUiWake = null; this.endStroke(); this.stopAmbience(); }
     return this.getMixerState();
   }
 
   setChannelVolume(channel: StudioFoleyChannelId, volume01: number): StudioFoleyMixerState {
-    this.channels[channel] = Number(clamp01(volume01).toFixed(3));
+    this.channels[channel] = Math.round(clamp01(volume01) * 1000) / 1000;
     if (this.channels[channel] > 0 && this.preset === "silent-focus" && !this.muted) this.preset = "quiet-atelier";
     this.syncGainNodes();
     return this.getMixerState();
@@ -190,79 +212,92 @@ export class StudioFoleyAudioEngine {
   setMuted(muted: boolean): StudioFoleyMixerState {
     this.muted = muted;
     this.syncGainNodes();
-    if (muted) { this.endStroke(); this.stopAmbience(); }
+    if (muted) { this.pendingUiWake = null; this.endStroke(); this.stopAmbience(); }
     return this.getMixerState();
   }
 
   async unlock(): Promise<boolean> {
     if (this.disposed) return false;
+    this.clearIdleSuspendTimer();
     const ctx = this.ensureContext();
     if (!ctx) return false;
-    if (ctx.state === "suspended" && typeof ctx.resume === "function") {
-      try { await ctx.resume(); } catch { return false; }
+    if ((ctx.state === "suspended" || this.suspendInFlight) && typeof ctx.resume === "function") {
+      try { await this.requestResume(ctx); } catch { return false; }
+    }
+    if (!this.disposed && ctx.state === "running" && this.friction === null && this.ambienceSource === null) {
+      this.scheduleIdleSuspend();
     }
     return ctx.state === "running";
   }
 
   triggerSound(soundId: StudioFoleySoundId, params: StudioFoleyStrokeParams = {}): StudioFoleyTriggerResult {
-    const profile = computeFoleySynthesisProfile(soundId, params);
+    const profile = fillFoleySynthesisProfile(soundId, params, this.scratchProfile);
     const channel = profile.channel;
-    if (this.disposed || this.muted) return { played: false, soundId, channel, effectiveGain: 0, profile, reason: "muted" };
-    const effectiveGain = Number((profile.peakGain * this.channels[channel]).toFixed(4));
-    if (effectiveGain <= 0.0005) return { played: false, soundId, channel, effectiveGain: 0, profile, reason: "zero-gain" };
+    if (this.disposed || this.muted) return { played: false, soundId, channel, effectiveGain: 0, profile: { ...profile }, reason: "muted" };
+    const effectiveGain = profile.peakGain * this.channels[channel];
+    if (effectiveGain <= 0.0005) return { played: false, soundId, channel, effectiveGain: 0, profile: { ...profile }, reason: "zero-gain" };
     const now = this.nowMs();
     const prevAt = this.lastTriggerAtMs.get(soundId);
     if (prevAt !== undefined && now - prevAt < this.minTriggerIntervalMs) {
-      return { played: false, soundId, channel, effectiveGain, profile, reason: "rate-limited" };
+      return { played: false, soundId, channel, effectiveGain, profile: { ...profile }, reason: "rate-limited" };
     }
+    this.clearIdleSuspendTimer();
     const ctx = this.ensureContext();
     if (!ctx || !this.channelGains || ctx.state === "closed") {
-      return { played: false, soundId, channel, effectiveGain, profile, reason: "no-audio-context" };
+      return { played: false, soundId, channel, effectiveGain, profile: { ...profile }, reason: "no-audio-context" };
     }
-    if (ctx.state === "suspended") {
-      if (!this.resumeInFlight && typeof ctx.resume === "function") {
-        this.resumeInFlight = true;
-        void Promise.resolve(ctx.resume()).catch(() => undefined).finally(() => { this.resumeInFlight = false; });
+    if (ctx.state === "suspended" || this.suspendInFlight) {
+      if (this.idleSuspended) {
+        const pending = { soundId, params: { ...params } };
+        if (params.phase === "drag") this.pendingDragWake = pending;
+        else this.pendingContactWake = pending;
       }
-      return { played: false, soundId, channel, effectiveGain: 0, profile, reason: "suspended" };
+      void this.requestResume(ctx);
+      return { played: false, soundId, channel, effectiveGain: 0, profile: { ...profile }, reason: "suspended" };
     }
     this.lastTriggerAtMs.set(soundId, now);
-    const feel = {
-      panNorm: params.panNorm ?? 0,
-      substrate: params.surfaceSubstrate ?? null,
-      pressure01: clamp01(params.pressure01 ?? 0.56),
-      tilt01: clamp01(params.tilt01 ?? 0.22),
-      gyroTiltDeg: params.gyroTiltDeg ?? 0,
-      stepDistancePx: params.stepDistancePx,
-      reversal01: params.reversal01,
-    };
+    const feel = this.scratchFeel;
+    feel.panNorm = params.panNorm ?? 0;
+    feel.substrate = params.surfaceSubstrate ?? null;
+    feel.pressure01 = clamp01(params.pressure01 ?? 0.56);
+    feel.tilt01 = clamp01(params.tilt01 ?? 0.22);
+    feel.gyroTiltDeg = params.gyroTiltDeg ?? 0;
+    feel.stepDistancePx = params.stepDistancePx;
+    feel.reversal01 = params.reversal01;
     try {
       if (params.phase === "drag" && profile.mode === "dual-formant-friction") {
-        if (this.friction?.soundId !== soundId || !this.friction.isLive()) {
-          this.endStroke();
-          const buffer = this.ensureNoiseBuffer(ctx, profile.noiseTexture);
+        const texture = profile.noiseTexture;
+        const poolKey = `${texture}:${profile.filterType}`;
+        let voice = this.frictionPool.get(poolKey);
+        if (this.friction && this.friction !== voice) this.friction.release();
+        if (!voice || !voice.isLive()) {
+          const buffer = this.ensureNoiseBuffer(ctx, texture);
           const variation = this.computeGrainVariation(soundId, STUDIO_FOLEY_NOISE_BUFFER_SEC, 0);
-          const voice = new StudioLiveFrictionVoice(ctx, this.channelGains[channel], buffer, profile, variation.offsetSec, () => {
+          const created = new StudioLiveFrictionVoice(ctx, this.channelGains[channel], buffer, profile, variation.offsetSec, () => {
             this.activeVoiceCleanups.delete(cleanup);
-            if (this.friction === voice) this.friction = null;
+            if (this.frictionPool.get(poolKey) === created) this.frictionPool.delete(poolKey);
+            if (this.friction === created) this.friction = null;
           }, feel.panNorm);
-          const cleanup = () => voice.dispose();
+          const cleanup = () => created.dispose();
           this.activeVoiceCleanups.add(cleanup);
-          this.friction = voice;
+          this.frictionPool.set(poolKey, created);
+          voice = created;
         }
-        this.lastStrokeFeel = feel;
-        this.friction.move(profile, clamp01(params.speed01 ?? 0.52), feel.panNorm, feel);
+        this.friction = voice;
+        this.saveLastStrokeFeel(feel);
+        voice.move(profile, clamp01(params.speed01 ?? 0.52), feel.panNorm, feel);
       } else {
         if (params.phase === "contact" && profile.mode === "dual-formant-friction") {
-          this.lastStrokeFeel = feel;
+          this.saveLastStrokeFeel(feel);
           triggerDeskContactThump(ctx, this.channelGains[channel], { ...feel, registerCleanup: (fn) => this.trackCleanup(fn) });
         }
         this.synthesizeVoice(ctx, this.channelGains[channel], profile);
+        if (this.friction === null) this.scheduleIdleSuspend();
       }
     } catch {
-      return { played: false, soundId, channel, effectiveGain: 0, profile, reason: "suspended" };
+      return { played: false, soundId, channel, effectiveGain: 0, profile: { ...profile }, reason: "suspended" };
     }
-    return { played: true, soundId, channel, effectiveGain, profile, reason: "played" };
+    return { played: true, soundId, channel, effectiveGain, profile: { ...profile }, reason: "played" };
   }
 
   /** Undo/Redo/Panel Cut/Stamp/Tool Switch 전용 초단기(< 35ms) 종이 탭·펜 클릭 마이크로 Foley를 재생한다. */
@@ -275,7 +310,7 @@ export class StudioFoleyAudioEngine {
       return { played: false, kind, durationMs: spec.durationMs, effectiveGain: 0, reason: "muted" };
     }
     const uiGain = this.channels.ui;
-    const effectiveGain = Number((spec.peakGain * uiGain).toFixed(4));
+    const effectiveGain = spec.peakGain * uiGain;
     if (effectiveGain <= 0.0005) {
       return { played: false, kind, durationMs: spec.durationMs, effectiveGain: 0, reason: "zero-gain" };
     }
@@ -284,15 +319,14 @@ export class StudioFoleyAudioEngine {
     if (prevAt !== undefined && now - prevAt < Math.max(24, this.minTriggerIntervalMs)) {
       return { played: false, kind, durationMs: spec.durationMs, effectiveGain, reason: "rate-limited" };
     }
+    this.clearIdleSuspendTimer();
     const ctx = this.ensureContext();
     if (!ctx || !this.channelGains || ctx.state === "closed") {
       return { played: false, kind, durationMs: spec.durationMs, effectiveGain: 0, reason: "no-audio-context" };
     }
-    if (ctx.state === "suspended") {
-      if (!this.resumeInFlight && typeof ctx.resume === "function") {
-        this.resumeInFlight = true;
-        void Promise.resolve(ctx.resume()).catch(() => undefined).finally(() => { this.resumeInFlight = false; });
-      }
+    if (ctx.state === "suspended" || this.suspendInFlight) {
+      if (this.idleSuspended) this.pendingUiWake = { kind, options: { ...options } };
+      void this.requestResume(ctx);
       return { played: false, kind, durationMs: spec.durationMs, effectiveGain: 0, reason: "suspended" };
     }
     this.lastUiMicroTriggerAtMs.set(kind, now);
@@ -304,6 +338,7 @@ export class StudioFoleyAudioEngine {
       bufferOffsetSec: variation.offsetSec,
       registerCleanup: (fn) => this.trackCleanup(fn),
     });
+    if (played && this.friction === null) this.scheduleIdleSuspend();
     return {
       played,
       kind,
@@ -314,16 +349,94 @@ export class StudioFoleyAudioEngine {
   }
 
   endStroke(options?: { readonly emitLiftClick?: boolean; readonly panNorm?: number; readonly substrate?: StudioWritingSubstrateId | null }): void {
-    const prevFeel = this.lastStrokeFeel;
-    this.lastStrokeFeel = null;
+    this.pendingContactWake = null;
+    this.pendingDragWake = null;
+    const hadFeel = this.hasLastStrokeFeel;
+    this.hasLastStrokeFeel = false;
     this.friction?.release();
     this.friction = null;
-    if (options?.emitLiftClick && prevFeel && !this.disposed && !this.muted && this.ctx?.state === "running" && this.channelGains) {
+    if (options?.emitLiftClick && hadFeel && !this.disposed && !this.muted && this.ctx?.state === "running" && this.channelGains) {
+      const snap = this.lastStrokeFeelSnapshot;
       triggerNibLiftClick(this.ctx, this.channelGains.foley, {
-        ...prevFeel, panNorm: options.panNorm ?? prevFeel.panNorm, substrate: options.substrate ?? prevFeel.substrate,
+        ...snap, panNorm: options.panNorm ?? snap.panNorm, substrate: options.substrate ?? snap.substrate,
         registerCleanup: (fn) => this.trackCleanup(fn),
       });
     }
+    this.scheduleIdleSuspend();
+  }
+
+  private saveLastStrokeFeel(feel: { panNorm: number; substrate: StudioWritingSubstrateId | null; pressure01: number; tilt01: number; gyroTiltDeg: number }): void {
+    this.lastStrokeFeelSnapshot.panNorm = feel.panNorm;
+    this.lastStrokeFeelSnapshot.substrate = feel.substrate;
+    this.lastStrokeFeelSnapshot.pressure01 = feel.pressure01;
+    this.lastStrokeFeelSnapshot.tilt01 = feel.tilt01;
+    this.lastStrokeFeelSnapshot.gyroTiltDeg = feel.gyroTiltDeg;
+    this.hasLastStrokeFeel = true;
+  }
+
+  private clearIdleSuspendTimer(): void {
+    if (this.idleSuspendTimer !== null) {
+      clearTimeout(this.idleSuspendTimer);
+      this.idleSuspendTimer = null;
+    }
+  }
+
+  private requestResume(ctx: AudioContext): Promise<void> {
+    if (this.suspendInFlight) this.resumeAfterSuspend = true;
+    if (this.resumePromise) return this.resumePromise;
+    if (typeof ctx.resume !== "function") return Promise.resolve();
+    const p = Promise.resolve(ctx.resume())
+      .catch(() => undefined)
+      .finally(() => {
+        if (this.ctx !== ctx || this.resumePromise !== p) return;
+        this.resumePromise = null;
+        if (!this.suspendInFlight) this.flushIdleWake(ctx);
+      });
+    this.resumePromise = p;
+    return p;
+  }
+
+  private flushIdleWake(ctx: AudioContext): void {
+    const ui = this.pendingUiWake, contact = this.pendingContactWake, drag = this.pendingDragWake;
+    this.pendingUiWake = null; this.pendingContactWake = null; this.pendingDragWake = null;
+    if (this.disposed || this.ctx !== ctx || ctx.state !== "running") return;
+    this.idleSuspended = false;
+    if (!this.muted) {
+      if (contact) this.triggerSound(contact.soundId, contact.params);
+      if (drag) this.triggerSound(drag.soundId, drag.params);
+      if (ui) this.triggerUiMicroFoley(ui.kind, ui.options);
+    }
+    if (this.friction === null && this.ambienceSource === null) this.scheduleIdleSuspend();
+  }
+
+  private scheduleIdleSuspend(): void {
+    this.clearIdleSuspendTimer();
+    if (this.disposed || this.ambienceSource !== null) return;
+    const ctx = this.ctx;
+    if (!ctx || ctx.state !== "running" || typeof ctx.suspend !== "function") return;
+    this.idleSuspendTimer = setTimeout(() => {
+      this.idleSuspendTimer = null;
+      if (this.disposed || this.friction !== null || this.ambienceSource !== null || this.suspendInFlight) return;
+      const activeCtx = this.ctx;
+      if (activeCtx && activeCtx.state === "running" && typeof activeCtx.suspend === "function") {
+        this.suspendInFlight = true;
+        this.idleSuspended = true;
+        this.resumeAfterSuspend = false;
+        void Promise.resolve(activeCtx.suspend())
+          .catch(() => undefined)
+          .finally(() => {
+            if (this.ctx !== activeCtx) return;
+            this.suspendInFlight = false;
+            const shouldWake = !this.disposed && (this.resumeAfterSuspend || this.friction !== null || this.ambienceSource !== null);
+            this.resumeAfterSuspend = false;
+            if (shouldWake && activeCtx.state === "suspended" && typeof activeCtx.resume === "function") {
+              void this.requestResume(activeCtx);
+            } else if (shouldWake && activeCtx.state === "running" && !this.resumePromise) {
+              this.flushIdleWake(activeCtx);
+            }
+          });
+      }
+    }, this.idleSuspendDelayMs);
   }
 
   private trackCleanup(fn: () => void): () => void {
@@ -333,9 +446,14 @@ export class StudioFoleyAudioEngine {
 
   startAmbience(): boolean {
     if (this.disposed || this.muted || this.channels.ambience <= 0) return false;
-    if (this.ambienceSource) return true;
+    this.clearIdleSuspendTimer();
+    if (this.ambienceSource) {
+      if (this.ctx && (this.ctx.state === "suspended" || this.suspendInFlight)) this.requestResume(this.ctx);
+      return true;
+    }
     const ctx = this.ensureContext();
     if (!ctx || !this.channelGains) return false;
+    if (ctx.state === "suspended" || this.suspendInFlight) this.requestResume(ctx);
     const src = ctx.createBufferSource();
     src.buffer = this.ensureNoiseBuffer(ctx, "velvet");
     src.loopStart = 256 / ctx.sampleRate;
@@ -360,13 +478,20 @@ export class StudioFoleyAudioEngine {
     }
     this.ambienceSource = null;
     this.ambienceFilter = null;
+    if (this.friction === null) this.scheduleIdleSuspend();
   }
 
   dispose(): void {
     if (this.disposed) return;
     this.disposed = true;
-    this.resumeInFlight = false;
+    this.clearIdleSuspendTimer();
+    this.resumePromise = null;
+    this.suspendInFlight = false;
+    this.resumeAfterSuspend = false;
+    this.idleSuspended = false;
+    this.pendingUiWake = null; this.pendingContactWake = null; this.pendingDragWake = null;
     this.stopAmbience();
+    this.frictionPool.clear();
     for (const cleanupVoice of [...this.activeVoiceCleanups]) cleanupVoice();
     this.activeVoiceCleanups.clear();
     this.lastTriggerAtMs.clear();
@@ -389,7 +514,7 @@ export class StudioFoleyAudioEngine {
     this.ctx = null;
     this.noiseBuffers.clear();
     this.friction = null;
-    this.lastStrokeFeel = null;
+    this.hasLastStrokeFeel = false;
   }
 
   private ensureContext(): AudioContext | null {
@@ -485,17 +610,17 @@ export class StudioFoleyAudioEngine {
     // 황금비 라운드-로빈 + 결정론적 해시 섭동으로 연속 그레인 간 오프셋 겹침·offset=0 반복 제거
     const usableSpan = Math.max(0, bufferDurSec - grainDurSec - 0.08);
     const goldenPos = (this.grainSequence * 0.6180339887498949 + (h & 0xffff) / 655360) % 1;
-    const offsetSec = usableSpan > 0 ? Number((goldenPos * usableSpan).toFixed(4)) : 0;
+    const offsetSec = usableSpan > 0 ? goldenPos * usableSpan : 0;
     const u1 = (h & 0xff) / 127.5 - 1;
     const u2 = ((h >>> 8) & 0xff) / 127.5 - 1;
     const u3 = ((h >>> 16) & 0xff) / 127.5 - 1;
     const u4 = ((h >>> 24) & 0xff) / 127.5 - 1;
     return {
       offsetSec,
-      pitchRate: Number((1 + u1 * 0.032).toFixed(4)),
-      formantScale: Number((1 + u2 * 0.035).toFixed(4)),
-      qScale: Number((1 + u3 * 0.04).toFixed(4)),
-      gainJitter: Number((1 + u4 * 0.045).toFixed(4)),
+      pitchRate: 1 + u1 * 0.032,
+      formantScale: 1 + u2 * 0.035,
+      qScale: 1 + u3 * 0.04,
+      gainJitter: 1 + u4 * 0.045,
       stickSlipPhaseRad: ((h >>> 24) / 256) * Math.PI * 2,
     };
   }
