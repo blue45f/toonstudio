@@ -173,6 +173,7 @@ apps/web/config/vite-pigment-license-boundary.test.ts
 apps/web/src/app/app-floating-controls-startup.test.ts
 apps/web/src/app/app-shell-skip-link-visibility.test.ts
 apps/web/src/app/i18n-source-coverage.test.ts
+apps/web/src/app/routes/SurfaceTelemetryDomainCoverage.test.tsx
 apps/web/src/app/routes/branching-cuttoon-route.test.ts
 apps/web/src/app/routes/groups/community-participation-route.test.tsx
 apps/web/src/app/routes/groups/creator-brush-lab-route-contract.test.ts
@@ -584,6 +585,7 @@ apps/web/src/domains/creator/bg3d/studio-stage-character-controls.test.ts
 apps/web/src/domains/creator/bg3d/studio-stage-companion-placement.test.ts
 apps/web/src/domains/creator/bg3d/studio-stage-display-surfaces.test.ts
 apps/web/src/domains/creator/bg3d/studio-stage-face-offsets.test.ts
+apps/web/src/domains/creator/bg3d/studio-stage-floor-prop-clearance.test.ts
 apps/web/src/domains/creator/bg3d/studio-stage-iris-surface.test.ts
 apps/web/src/domains/creator/bg3d/studio-stage-mascot-pair.test.ts
 apps/web/src/domains/creator/bg3d/studio-stage-mcp-asset-packs.test.ts
@@ -1805,6 +1807,7 @@ apps/web/src/shared/catalog/catalog-pagination.test.ts
 apps/web/src/shared/components/AccessibleTooltipLayer.test.tsx
 apps/web/src/shared/components/CreatorExperienceModeSwitch.test.tsx
 apps/web/src/shared/components/LanguagePicker.test.tsx
+apps/web/src/shared/components/SurfaceTelemetryAudioHud.test.tsx
 apps/web/src/shared/components/accessible-tooltip-placement.test.ts
 apps/web/src/shared/components/comments/threaded-comment-section.hash.test.tsx
 apps/web/src/shared/components/contract-review/ContractReviewChecklist.test.tsx
