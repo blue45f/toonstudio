@@ -47,6 +47,8 @@ describe("useApiResource fetch 계약", () => {
     await fetchApiResource("/api/community/posts/1/replies", "실패");
     await fetchApiResource("/api/community/boards", "실패");
     await fetchApiResource("/api/membership/growth-milestones", "실패");
+    // 운영 정책 오버라이드를 사용하는 인증 카탈로그 요청을 보존한다.
+    await fetchApiResource("/api/membership/catalog", "실패");
 
     for (const call of mockFetch.mock.calls) {
       const request = call[0] as unknown as Request;
@@ -63,7 +65,6 @@ describe("useApiResource fetch 계약", () => {
     globalThis.fetch = mockFetch as unknown as typeof fetch;
 
     const publicPaths = [
-      "/api/membership/catalog",
       "/api/membership/decorations/catalog",
       "/api/commerce/config",
       "/api/creator-resources/providers",

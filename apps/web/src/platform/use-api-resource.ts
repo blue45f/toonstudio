@@ -8,6 +8,7 @@ import { isAbortError } from "@/platform/api-error";
 // Rust Core API가 쿠키·세션·개인화 없이 비개인화 공개 응답을 돌려주는 읽기 경로만 허용한다.
 // 작품 상세(/api/titles/:slug), 리뷰·커뮤니티(/api/community/boards), 성장 마일스톤(/api/membership/growth-milestones)은
 // 로그인 시 viewer_id/auth_user에 의존하므로 여기 넣지 않는다.
+// 멤버십 정책 카탈로그는 인증 요청에서 운영 정책 오버라이드를 읽으므로 기본 공개 카탈로그로 대체하지 않는다.
 const PUBLIC_CATALOG_EXACT_PATHS = new Set([
   "/api/home",
   "/api/explore",
@@ -19,7 +20,6 @@ const PUBLIC_CATALOG_EXACT_PATHS = new Set([
   "/api/titles",
   "/api/search",
   "/api/fortune/characters",
-  "/api/membership/catalog",
   "/api/membership/decorations/catalog",
   "/api/commerce/config",
   "/api/creator-resources/providers",
