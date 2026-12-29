@@ -420,7 +420,7 @@ describe("renderLocalizedEpisodeCompositeImages", () => {
       onerror: (() => void) | null = null;
       private _src = "";
       get src() { return this._src; }
-      set src(value: string) { this._src = value; queueMicrotask(() => this.onload?.()); }
+      set src(value: string) { this._src = value; ops.push(`load:${value}`); queueMicrotask(() => this.onload?.()); }
     }
     vi.stubGlobal("Image", FakeImage);
     vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:svg");
@@ -444,6 +444,10 @@ describe("renderLocalizedEpisodeCompositeImages", () => {
         { id: "f-poly", type: "frame", x: 100, y: 100, width: 400, height: 300, points: [0, 0, 400, 0, 360, 300, 40, 300] },
         { id: "img-clipped", type: "image", src: "data:image/png;base64,CLIP", x: 60, y: 80, width: 480, height: 360, rotation: 0 },
         { id: "img-noclip", type: "image", src: "data:image/png;base64,FREE", x: 60, y: 80, width: 480, height: 360, rotation: 0, noClip: true },
+        { id: "f-hidden", type: "frame", x: 100, y: 600, width: 400, height: 300, hidden: true },
+        { id: "img-hidden-frame", type: "image", src: "data:image/png;base64,HIDDEN_FRAME", x: 100, y: 600, width: 400, height: 300, frameClipId: "f-hidden" },
+        { id: "img-free-hidden-frame", type: "image", src: "data:image/png;base64,FREE_HIDDEN_FRAME", x: 100, y: 600, width: 400, height: 300, frameClipId: "f-hidden", noClip: true },
+        { id: "img-hidden-layer", type: "image", src: "data:image/png;base64,HIDDEN_LAYER", x: 100, y: 100, width: 400, height: 300, hidden: true, noClip: true },
       ],
     };
 
@@ -462,8 +466,26 @@ describe("renderLocalizedEpisodeCompositeImages", () => {
       expect(ops).toContain("closePath");
       expect(clipIdx).toBeLessThan(firstTranslateIdx);
       expect(firstTranslateIdx).toBeLessThan(firstDrawIdx);
-      // noClip 이미지는 clip 없이 한 번만 clip이 호출된다.
+      // 숨겨진 컷에 명시 연결한 이미지와 숨긴 이미지 레이어는 로드조차 하지 않는다.
+      for (const src of ["HIDDEN_FRAME", "HIDDEN_LAYER"]) {
+        expect(ops).not.toContain(`load:data:image/png;base64,${src}`);
+        expect(ops).not.toContain(`draw:data:image/png;base64,${src}`);
+      }
+      // noClip이면 숨겨진 컷에 연결돼 있어도 원본 SVG 계약처럼 그린다.
+      expect(ops).toContain("draw:data:image/png;base64,FREE");
+      expect(ops).toContain("draw:data:image/png;base64,FREE_HIDDEN_FRAME");
       expect(mockCtx.clip).toHaveBeenCalledTimes(1);
+
+      // 숨긴 컷과 달리 실제로 끊긴 참조는 여전히 실패한다.
+      const brokenPage: PageState = { ...page, elements: [
+        ...page.elements,
+        { id: "img-missing-frame", type: "image", src: "data:image/png;base64,MISSING_FRAME", x: 100, y: 100, width: 400, height: 300, frameClipId: "missing-frame" },
+      ] };
+      await expect(renderLocalizedEpisodeCompositeImages(
+        { pagesByLocale: { ko: [brokenPage] }, locales: ["ko"], format: "png" },
+        { exportSvg },
+      )).rejects.toThrow("원고에 연결된 컷을 찾을 수 없어요");
+      expect(ops).not.toContain("load:data:image/png;base64,MISSING_FRAME");
     } finally {
       vi.unstubAllGlobals();
     }

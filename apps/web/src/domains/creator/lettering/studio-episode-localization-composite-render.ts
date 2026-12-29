@@ -5,7 +5,7 @@
  *   프레임 배경을 투명화한 비이미지(말풍선·텍스트·프레임 테두리) SVG 오버레이 순으로 합성한다.
  * - `canvas.toBlob`으로 PNG 또는 WebP 바이트를 생성하고, 매직 바이트 시그니처를 검증한다.
  */
-import { studioFrameClip, type StudioFrameGeometry } from "@toonstudio/studio-project-model/frame-clip";
+import { isStudioFrameClipHidden, studioFrameClip, type StudioFrameGeometry } from "@toonstudio/studio-project-model/frame-clip";
 
 import { containingPanel } from "../export/studio-svg-export-elements";
 import { isEffectivelyHidden } from "../layer/layers";
@@ -293,7 +293,8 @@ async function defaultRasterizeCompositePage(
     const visibleFrames = clipPanels.filter((el) => !isEffectivelyHidden(el, groups));
     const visibleImages = request.page.elements.filter(
       (el): el is ImageEl =>
-        el.type === "image" && el.adjustmentLayer === undefined && !isEffectivelyHidden(el, groups),
+        el.type === "image" && el.adjustmentLayer === undefined && !isEffectivelyHidden(el, groups)
+        && !isStudioFrameClipHidden(el, clipPanels),
     );
     const nonImageElements = request.page.elements.filter(
       (el): el is Exclude<typeof el, ImageEl | Extract<typeof el, { type: "adjustment" }>> =>
