@@ -30,6 +30,8 @@ import { ProductionCreateProjectEntry } from "./ProductionCreateProjectEntry";
 import { ProductionGrandAtelierCollabHub } from "./ProductionGrandAtelierCollabHub";
 import { ProductionMyReviewTriageSection } from "./ProductionMyReviewTriageSection";
 import { ProductionModuleVisualGrid, ProductionVisualFlowBoard } from "./ProductionVisualFlowBoard";
+import { ProductionDayAction } from "./ProductionDayAction";
+import { selectProductionDayTasks, useProductionToday } from "./production-day-tasks";
 import { ProductionManuscriptWall } from "./ProductionManuscriptWall";
 import { ProductionLandingExtras, type ExtraPanel, type ExtraPanelId } from "./ProductionLandingExtras";
 import { LandingLazySectionErrorBoundary } from "./ProductionLandingLazySection";
@@ -141,7 +143,8 @@ const INBOX_BUCKETS: Readonly<Record<ProductionPersonalInboxItem["bucket"], { re
 function PortfolioSection({
   projects,
   selection,
-  inboxItems,
+  dayTasks,
+  anchoredAction,
   loading,
   error,
   onRetry,
@@ -153,7 +156,8 @@ function PortfolioSection({
 }: {
   readonly projects: readonly ProductionProjectSummary[];
   readonly selection: ReturnType<typeof selectSeries>;
-  readonly inboxItems: readonly ProductionPersonalInboxItem[];
+  readonly dayTasks: ReturnType<typeof selectProductionDayTasks>;
+  readonly anchoredAction: ReactNode;
   readonly loading: boolean;
   readonly error: string | null;
   readonly onRetry: () => void;
@@ -181,8 +185,10 @@ function PortfolioSection({
     );
   };
 
-  const selectedTasks = inboxItems.filter((item) => projectIds.has(item.projectId));
-  const reviewTaskCount = selectedTasks.filter((item) => item.bucket === "review").length;
+  const { next, remaining: selectedTasks } = dayTasks;
+  const taskCount = selectedTasks.length + (next ? 1 : 0);
+  const initialRows = next ? 7 : 8;
+  const reviewTaskCount = selectedTasks.filter((item) => item.bucket === "review").length + (next?.bucket === "review" ? 1 : 0);
   const selectedNotices = healthFilter === "all"
     ? collabItems
     : collabItems.filter((item) => item.target.projectId && projectIds.has(item.target.projectId));
@@ -225,12 +231,17 @@ function PortfolioSection({
                   <ProductionPill tone="warning" className="tabular-nums">{formatI18nTemplate(bt("승인 {v0}", "{v0} to approve"), { v0: reviewTaskCount })}</ProductionPill>
                 ) : null}
                 <span title={bt("마감일은 한국 시간 기준이에요.", "Due dates use Korea Standard Time (KST).")}>
-                  <ProductionPill tone="accent" className="tabular-nums">{selectedTasks.length} · KST</ProductionPill>
+                  <ProductionPill tone="accent" className="tabular-nums">{taskCount} · KST</ProductionPill>
                 </span>
               </span>
             </div>
-            <div className="mt-3 grid gap-2 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4">
-              {selectedTasks.slice(0, expandedTasks ? selectedTasks.length : 8).map((item) => {
+            {anchoredAction ?? (next ? (
+              <a href="#production-next-task" className="inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-accent hover:underline">
+                {bt("지금 할 일 보기", "Go to next task")}
+              </a>
+            ) : null)}
+            <div className="mt-3 grid gap-2 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4 empty:hidden">
+              {selectedTasks.slice(0, expandedTasks ? selectedTasks.length : initialRows).map((item) => {
                 const bucket = INBOX_BUCKETS[item.bucket];
                 const processLabel = PRODUCTION_PROCESS_LABELS[canonicalProductionProcessKey(item.processKey)];
                 return (
@@ -256,15 +267,15 @@ function PortfolioSection({
                   </Link>
                 );
               })}
-              {selectedTasks.length === 0 && visibleProjects.length > 0 ? (
+              {taskCount === 0 && visibleProjects.length > 0 ? (
                 <p className="col-span-full text-sm text-fg-2">{bt("맡은 일 없음", "No tasks")}</p>
               ) : null}
             </div>
-            {selectedTasks.length > 8 ? (
+            {selectedTasks.length > initialRows ? (
               <button type="button" aria-expanded={expandedTasks} onClick={() => setExpandedTasks((open) => !open)}
                 className={buttonClass({ variant: "outline", size: "sm", className: "mt-3 min-h-11" })}>
                 {expandedTasks ? bt("할 일 접기", "Show fewer tasks")
-                  : formatI18nTemplate(bt("할 일 {v0}건 더 보기", "Show {v0} more tasks"), { v0: selectedTasks.length - 8 })}
+                  : formatI18nTemplate(bt("할 일 {v0}건 더 보기", "Show {v0} more tasks"), { v0: selectedTasks.length - initialRows })}
               </button>
             ) : null}
             <details className="group/notices mt-3 rounded-xl border border-line">
@@ -519,9 +530,13 @@ function SeriesHome({ userId }: { readonly userId: string | null }) {
   };
 
   const locale = bt("ko", "en") === "ko" ? "ko" : "en";
-  const today = new Date();
+  const today = useProductionToday();
   const hasProjects = Boolean(userId) && !projectsLoading && !projectsError && projects.length > 0;
   const selectedTasks = inboxItems.filter((item) => selection.projectIds.has(item.projectId));
+  const dayTasks = selectProductionDayTasks(selection.visible, selectedTasks, today);
+  // 검수 알림으로 열면 초점이 가는 작업함 안에서, 평소에는 원고 벽 위에서 같은 일을 한 번만 보여 준다.
+  const openInbox = hash === `#${REVIEW_INBOX_ID}`;
+  const dayAction = hasProjects && dayTasks.next ? <ProductionDayAction item={dayTasks.next} today={today} /> : null;
   const wallPages = hasProjects
     ? wallFromTasks(selectedTasks, locale)
     : userId && (projectsLoading || projectsError) ? [] : exampleWall(demoAggregate.episodes, demoAggregate.title, today, locale);
@@ -618,6 +633,7 @@ function SeriesHome({ userId }: { readonly userId: string | null }) {
           <PageExtrasDock control={extras.control} inMenu={more.length > 0} />
         </header>
         <div className="production-home__action">{action}</div>
+        {!openInbox && dayAction}
         <ProductionManuscriptWall
           pages={wallPages}
           releases={hasProjects ? wallReleases(selection.visible) : []}
@@ -630,7 +646,8 @@ function SeriesHome({ userId }: { readonly userId: string | null }) {
           <div className="production-home__rest"><PortfolioSection
             projects={projects}
             selection={selection}
-            inboxItems={inboxItems}
+            dayTasks={dayTasks}
+            anchoredAction={openInbox ? dayAction : null}
             loading={projectsLoading}
             error={projectsError}
             onRetry={() => setProjectsReloadToken((token) => token + 1)}

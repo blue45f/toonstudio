@@ -5,6 +5,8 @@ import { MemoryRouter } from "react-router-dom";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import type { ProductionPersonalInboxItem, ProductionProjectSummary } from "./production-dashboard-api";
+import { ProductionDayAction } from "./ProductionDayAction";
+import { selectProductionDayTasks, useProductionToday } from "./production-day-tasks";
 import { ProductionLandingOverview } from "./ProductionLandingOverview";
 import { selectSeries } from "./series-status";
 
@@ -58,7 +60,7 @@ const PROJECTS: readonly ProductionProjectSummary[] = [
   }),
 ];
 
-const INBOX: readonly ProductionPersonalInboxItem[] = [{
+const TASK: ProductionPersonalInboxItem = {
   bucket: "dueToday",
   projectId: "project-a",
   projectTitle: "작품 A",
@@ -69,7 +71,15 @@ const INBOX: readonly ProductionPersonalInboxItem[] = [{
   dueAt: "2026-09-17T09:00:00.000Z",
   estimateHours: 6,
   episodeId: "episode-18",
-}];
+};
+const INBOX = [TASK];
+const TODAY = new Date("2026-09-17T00:00:00Z");
+
+function CurrentTask() {
+  const today = useProductionToday();
+  const { next } = selectProductionDayTasks(PROJECTS, INBOX, today);
+  return <ProductionDayAction item={next} today={today} />;
+}
 
 describe("ProductionLandingOverview", () => {
   afterEach(() => {
@@ -112,11 +122,93 @@ describe("ProductionLandingOverview", () => {
     expect(screen.queryByRole("link", { name: /다음 공개 작품 A/u })).toBeNull();
   });
 
-  it("다음 행동은 작업함의 첫 항목 하나만 골라 그 작업으로 연결한다", () => {
-    render(<MemoryRouter><ProductionLandingOverview projects={PROJECTS} inboxItems={INBOX} /></MemoryRouter>);
-    const link = screen.getByRole("link", { name: /18화 선화 마무리/u });
-    expect(link.getAttribute("href")).toBe("/production/projects/project-a/production?task=task-1");
-    expect(screen.getByText("오늘 제출")).toBeTruthy();
+  it("오늘 그릴 일은 한 번만 보이고 배정 내용과 작품 캔버스를 따로 연다", () => {
+    const tasks: ProductionPersonalInboxItem[] = [
+      { ...TASK, taskId: "later", dueAt: "2026-09-19", bucket: "ready", status: "ready" },
+      TASK,
+      { ...TASK, bucket: "inProgress" },
+    ];
+    const { next, remaining } = selectProductionDayTasks([project({ workId: "work/A ?" })], tasks, TODAY);
+    expect(remaining.map((item) => item.taskId)).toEqual(["later"]);
+    expect(tasks.map((item) => item.taskId)).toEqual(["later", "task-1", "task-1"]);
+    render(<MemoryRouter>
+      <ProductionDayAction item={next} today={TODAY} />
+      <ProductionLandingOverview projects={PROJECTS} inboxItems={tasks} />
+    </MemoryRouter>);
+    expect(screen.getAllByText("18화 선화 마무리")).toHaveLength(1);
+    expect(screen.getByRole("link", { name: /18화 선화 마무리/u }).getAttribute("href"))
+      .toBe("/production/projects/project-a/production?task=task-1");
+    expect(screen.getByRole("link", { name: /캔버스 열기/u }).getAttribute("href"))
+      .toBe("/studio/work/work%2FA%20%3F/canvas");
+    expect(screen.getByText(/오늘 마감.*18:00 KST/u)).toBeTruthy();
+    expect(screen.getByRole("listitem", { name: "선화 2건" })).toBeTruthy();
+  });
+
+  it("서버의 오늘 분류가 오래돼도 한국 날짜와 실제 마감 시각으로 다음 작업을 다시 고른다", () => {
+    const tasks: ProductionPersonalInboxItem[] = [
+      { ...TASK, taskId: "past", dueAt: "2026-09-16" },
+      { ...TASK, taskId: "late-day", bucket: "inProgress", dueAt: "2026-09-17T14:00:00Z" },
+      { ...TASK, taskId: "tomorrow", bucket: "inProgress", dueAt: "2026-09-17T15:00:00Z" },
+      { ...TASK, bucket: "inProgress" },
+    ];
+    expect(selectProductionDayTasks(PROJECTS, tasks, TODAY).next?.taskId).toBe("task-1");
+    expect(selectProductionDayTasks(PROJECTS, tasks, new Date("2026-09-17T15:00:00Z")).next?.taskId).toBe("tomorrow");
+  });
+
+  it("작품이 없거나 작업이 끝났으면 추천을 만들지 않는다", () => {
+    const finished = ["approved", "done", "cancelled", "out-of-scope"].map((status) => ({ ...TASK, status }));
+    for (const { next, remaining } of [
+      selectProductionDayTasks([], INBOX, TODAY),
+      selectProductionDayTasks(PROJECTS, [], TODAY),
+      selectProductionDayTasks(PROJECTS, finished, TODAY),
+    ]) {
+      expect(next).toBeNull();
+      expect(remaining).toEqual([]);
+    }
+    const { container } = render(<MemoryRouter><ProductionDayAction item={null} today={TODAY} /></MemoryRouter>);
+    expect(container.firstChild).toBeNull();
+  });
+
+  it("편집할 수 없는 작업과 선행 작업 대기는 목록에만 두고 보이지 않는 작품은 제외한다", () => {
+    const reader = project({ projectId: "reader",
+      access: { view: true, comment: false, edit: false, manage: false, owner: false, role: "viewer" },
+    });
+    const hidden = project({ projectId: "hidden",
+      access: { view: false, comment: false, edit: false, manage: false, owner: false, role: null },
+    });
+    const { next, remaining } = selectProductionDayTasks([...PROJECTS, reader, hidden], [
+      { ...TASK, projectId: "hidden" },
+      { ...TASK, projectId: "reader" },
+      TASK,
+      { ...TASK, bucket: "waitingInput" },
+      { ...TASK, taskId: "blocked", status: "blocked" },
+      { ...TASK, taskId: "paused", status: "paused" },
+    ], TODAY);
+    expect(next).toBeNull();
+    expect(remaining.map((item) => [item.projectId, item.bucket])).toEqual([
+      ["reader", "dueToday"], ["project-a", "waitingInput"], ["project-a", "dueToday"], ["project-a", "dueToday"],
+    ]);
+  });
+
+  it("진행 중인 일은 마감이 없어도 열고, 잘못된 날짜를 오늘로 표시하지 않는다", () => {
+    const { next } = selectProductionDayTasks(PROJECTS, [{
+      ...TASK, dueAt: "2026-02-30", processKey: "rights-preflight", episodeId: null,
+    }], TODAY);
+    render(<MemoryRouter><ProductionDayAction item={next} today={TODAY} /></MemoryRouter>);
+    expect(screen.getByText("마감 미정")).toBeTruthy();
+    expect(screen.getAllByRole("link")).toHaveLength(1);
+    expect(screen.getByRole("link", { name: /작업 열기/u }).getAttribute("href"))
+      .toBe("/production/projects/project-a/production?task=task-1");
+  });
+
+  it("페이지를 열어 둔 동안 한국 시각 자정에 오늘 마감이 지난 마감으로 바뀐다", () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-09-17T14:59:59Z"));
+    render(<MemoryRouter><CurrentTask /></MemoryRouter>);
+    expect(screen.getByText(/오늘 마감/u)).toBeTruthy();
+    act(() => { vi.advanceTimersByTime(1100); });
+    expect(screen.getByText(/마감 지남/u)).toBeTruthy();
+    expect(screen.queryByText(/오늘 마감/u)).toBeNull();
   });
 
   it("막힌 지점은 합산과 가장 막힌 작품의 막힘 필터 링크를 보여 준다", () => {
