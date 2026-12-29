@@ -1,5 +1,6 @@
 import {
-  Box3, BoxGeometry, Group, Matrix4, Mesh, MeshStandardMaterial, Object3D, OrthographicCamera, PerspectiveCamera, PointLight, Scene,
+  Box3, BoxGeometry, DirectionalLight, Group, Matrix4, Mesh, MeshStandardMaterial, Object3D,
+  OrthographicCamera, PerspectiveCamera, PointLight, Scene, Vector3,
 } from "three";
 import { GLTFExporter } from "three/examples/jsm/exporters/GLTFExporter.js";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
@@ -120,6 +121,43 @@ describe("현재 사용자 장면의 실제 GLB artifact 왕복", () => {
     }
   });
 
+  it("평면 125개와 촬영 장비를 기본 256노드 한도에서 저장한 뒤 같은 예산으로 다시 연다", async () => {
+    const f = await createSceneGlbFixture(false);
+    // 평면마다 그룹과 메시가 있고, 장면 루트와 카메라, 두 방향광과 각각의 목표점을 더하면 256개다.
+    const primitives = Array.from({ length: 125 }, (_, index) => ({
+      ...f.primitive, id: `plane-${index}`, kind: "plane" as const,
+    }));
+    f.runtime.current = { ...f.runtime.current, primitives };
+    f.refresh();
+    const signal = new AbortController().signal;
+    const source = captureStudioBg3dSceneGlbSource(f.host, signal);
+    expect(source.policy.budgets[source.policy.profile].complexity.maxNodes).toBe(256);
+    const artifact = await createStudioBg3dSceneGlbArtifact(source, {
+      name: "평면과 조명", signal, validationBackend: "direct", provenanceAuthority: f.authority,
+      assertCurrent: () => assertStudioBg3dSceneGlbSourceCurrent(f.host, source, signal),
+    });
+    expect(artifact.exportedNodeCount).toBe(125);
+    const imported = await createSceneGlbFixture(artifact.bytes);
+    if (!imported.entry || !imported.record) throw Error("검증 후 다시 불러온 모델 필요");
+    expect(imported.record.validatorMetrics).toMatchObject({ nodes: 253, lights: 2 });
+    expect(imported.entry.metrics).toMatchObject({ nodes: 256, lights: 2 });
+    expect(imported.entry.root.getObjectsByProperty("isMesh", true)).toHaveLength(125);
+    expect(imported.entry.root.getObjectsByProperty("isLight", true)).toHaveLength(0);
+    expect(imported.entry.root.getObjectsByProperty("isCamera", true)).toHaveLength(0);
+
+    // 파일에 -Z 목표점이 이미 있으면 로딩 직후 258개다. 촬영 장비를 빼기 전에 원본 한도를 검사한다.
+    const embedded = readStudioVrmExportGlb(artifact.bytes);
+    const nodes = embedded.json.nodes;
+    if (!Array.isArray(nodes)) throw Error("장면 노드 필요");
+    const lamps = nodes.filter(node => isRecord(node) && isRecord(node.extensions) && node.extensions.KHR_lights_punctual);
+    expect(lamps).toHaveLength(2);
+    for (const lamp of lamps) {
+      record(lamp).children = [nodes.length];
+      nodes.push({ translation: [0, 0, -1] });
+    }
+    await expect(createSceneGlbFixture(writeStudioVrmExportGlb(embedded))).rejects.toThrow("node-budget-exceeded");
+  });
+
   it("부모의 비균일 TRS·자식 모델의 캐시 k·재질·권리·현재 직교 구도를 실제 파일에 보존한다", async () => {
     const f = await createSceneGlbFixture();
     const model = f.models[0], entry = f.entry;
@@ -149,6 +187,17 @@ describe("현재 사용자 장면의 실제 GLB artifact 왕복", () => {
     expect(meshCount).toBeGreaterThan(0);
     const camera = gltf.cameras[0]; if (!(camera instanceof OrthographicCamera)) throw Error("직교 카메라 필요");
     expect(camera.top - camera.bottom).toBe(4); expect(camera.right - camera.left).toBeCloseTo(64 / 9, 12);
+    for (const role of ["key", "fill"] as const) {
+      const light = gltf.scene.children.find(node => node.userData.toonstudioScenePresentation === role);
+      if (!(light instanceof DirectionalLight)) throw Error(`${role} 방향광 필요`);
+      const lighting = source.document.lighting[role];
+      expect(light.children).toHaveLength(1);
+      expect(light.children[0]).toBe(light.target);
+      expect(light.intensity).toBeCloseTo(lighting.intensity, 10);
+      expect(`#${light.color.getHexString()}`).toBe(lighting.color.toLowerCase());
+      const ray = light.target.getWorldPosition(new Vector3()).sub(light.getWorldPosition(new Vector3())).normalize();
+      expect(ray.distanceTo(new Vector3(...lighting.direction).normalize().negate())).toBeLessThan(1e-6);
+    }
     const json = readStudioVrmExportGlb(artifact.bytes).json;
     expect(record(json.asset).copyright).toBe("시험 원저작자");
     const scenes = json.scenes; if (!Array.isArray(scenes)) throw Error("실제 scene JSON 필요");

@@ -47,6 +47,8 @@ function addDirectionalLight(scene: Object3D, role: "key" | "fill", light: Studi
   result.lookAt(result.target.position);
   // glTF의 광선은 노드의 로컬 -Z를 향한다. exporter가 같은 방향을 기록하는 target 계약을 만든다.
   result.target.position.set(0, 0, -1);
+  // GLTFLoader가 이 목표점을 다시 만든다. 예산에는 포함하되 파일에는 광원의 회전만 기록한다.
+  result.target.visible = false;
   result.add(result.target);
   result.castShadow = light.castsShadow;
   scene.add(result);
