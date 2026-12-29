@@ -288,10 +288,14 @@ test.describe("mobile shell accessibility", () => {
     await expect(page).toHaveURL(/\/learn$/u);
     await expect(page.getByRole("dialog")).toHaveCount(0);
 
-    // 연결된 키보드에서는 페이지 검색 팔레트도 같은 목적지로 이어진다.
+    // 메뉴 검색에서 이동한 뒤 뒤로 돌아오면 메뉴와 검색어가 먼저 복원된다. 닫고 나서 전역 팔레트를 연다.
     await page.goBack({ waitUntil: "domcontentloaded" });
     await expect(page).toHaveURL(/\/about\/technology$/u);
     await expect(page.locator('.route-stage[data-route-state="ready"]')).toBeVisible();
+    await expect(dialog).toBeVisible();
+    await expect(dialog.getByRole("searchbox", { name: "어떤 작업을 찾으세요?", exact: true })).toHaveValue("배우기");
+    await page.keyboard.press("Escape");
+    await expect(page.getByRole("dialog")).toHaveCount(0);
     await page.keyboard.press("Control+k");
     const palette = page.getByRole("dialog").filter({ has: page.locator("#command-palette-mode-pages") });
     await expect(palette).toBeVisible();
