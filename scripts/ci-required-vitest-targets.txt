@@ -736,6 +736,9 @@ apps/web/src/domains/creator/brush/StudioBrushOriginalSourceActions.test.tsx
 apps/web/src/domains/creator/brush/StudioBrushTray.test.tsx
 apps/web/src/domains/creator/brush/StudioBrushUnifiedMediaControls.test.tsx
 apps/web/src/domains/creator/brush/StudioDrawNode.impasto-relief.test.tsx
+apps/web/src/domains/creator/brush/StudioDrawNode.oil-wet-into-wet.test.tsx
+apps/web/src/domains/creator/brush/StudioDrawNode.test.tsx
+apps/web/src/domains/creator/brush/StudioDrawNode.wet-paper-environment.test.tsx
 apps/web/src/domains/creator/brush/StudioLegacyPigmentStrokeMigration.test.tsx
 apps/web/src/domains/creator/brush/StudioMaterialBrushShape.legacy.test.tsx
 apps/web/src/domains/creator/brush/StudioNativeBrushDocumentInspector.test.tsx
@@ -808,6 +811,7 @@ apps/web/src/domains/creator/brush/studio-brush-selection.prewarm.test.ts
 apps/web/src/domains/creator/brush/studio-brush-semantic-evidence.test.ts
 apps/web/src/domains/creator/brush/studio-brush-semantic-quality.test.ts
 apps/web/src/domains/creator/brush/studio-brush-textured-stamp.test.ts
+apps/web/src/domains/creator/brush/studio-causal-ink-canvas.test.ts
 apps/web/src/domains/creator/brush/studio-color-range-worker-runtime.test.ts
 apps/web/src/domains/creator/brush/studio-color-range.test.ts
 apps/web/src/domains/creator/brush/studio-draw-node-canvas-painters.fill-rule.test.ts
@@ -821,6 +825,7 @@ apps/web/src/domains/creator/brush/studio-drawing-pointer-transport.test.ts
 apps/web/src/domains/creator/brush/studio-dynamic-brush-coverage-relief-cache.test.ts
 apps/web/src/domains/creator/brush/studio-fx-luminous-flat-slab.test.ts
 apps/web/src/domains/creator/brush/studio-inkwash-fluid-fast-step.test.ts
+apps/web/src/domains/creator/brush/studio-inkwash-water-pickup.test.ts
 apps/web/src/domains/creator/brush/studio-legacy-pigment-stroke-migration.test.ts
 apps/web/src/domains/creator/brush/studio-material-brush-runtime.test.ts
 apps/web/src/domains/creator/brush/studio-material-brush-streaming.test.ts
@@ -843,9 +848,11 @@ apps/web/src/domains/creator/brush/studio-paper-texture.test.ts
 apps/web/src/domains/creator/brush/studio-pending-catalog-input.test.ts
 apps/web/src/domains/creator/brush/studio-physical-media-texture-bridge.test.ts
 apps/web/src/domains/creator/brush/studio-project-file-brush-version.test.ts
+apps/web/src/domains/creator/brush/studio-screentone-dots-incremental.test.ts
 apps/web/src/domains/creator/brush/studio-stroke-surface-route-wiring-boundary.test.ts
 apps/web/src/domains/creator/brush/studio-tactile-physical-relief-runtime.test.ts
 apps/web/src/domains/creator/brush/studio-watercolor-and-bristle-enhancements.test.ts
+apps/web/src/domains/creator/brush/studio-wet-ink-brush-runtime.test.ts
 apps/web/src/domains/creator/brush/studio-wet-mix-latent.test.ts
 apps/web/src/domains/creator/brush/studio-wet-wash-live-pipeline.test.ts
 apps/web/src/domains/creator/brush/wet-paper/StudioDrawNode.wet-live.test.tsx

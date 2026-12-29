@@ -46,6 +46,7 @@ import {
   upsertStudioInkwashWashStroke,
 } from "./studio-inkwash-wash";
 import { watercolorBrushSeedFromKey } from "./studio-watercolor-brush";
+import { runInkwashWaterPickupReplay, type StudioWetInkSourceCanvas } from "./studio-inkwash-water-pickup";
 import {
   createStudioWetInkField,
   depositStudioWetInkStroke,
@@ -86,11 +87,13 @@ export type StudioWetInkBrushId =
 export type StudioWetInkBrushReplayPhase = "live" | "committed";
 
 export interface StudioWetInkBrushReplayOptions {
-  /**
-   * Live vs committed. Watercolor/ink-wash keep byte-identical physics across phases.
-   * InkWash pen/water use committed as the dry-commit (fix/settle) of the shared wash.
-   */
+  /** Live vs committed; InkWash pen/water fix/settle on committed. */
   readonly phase: StudioWetInkBrushReplayPhase;
+  /** Optional non-destructive source snapshot for `inkwash-water-brush` pigment pickup (<= 512×512). */
+  readonly sourceCanvas?: StudioWetInkSourceCanvas;
+  readonly sourceOriginX?: number;
+  readonly sourceOriginY?: number;
+  readonly sourceScale?: number;
 }
 
 export type StudioWetInkBrushPlanUnavailableReason =
@@ -432,21 +435,7 @@ function fieldMaterial(
   brushId: StudioWetInkBrushId,
 ): StudioWetInkBrushPhysicalMaterial {
   if (brushId === "inkwash-water-brush") {
-    return {
-      absorption: 0.005,
-      bleed: 0.58,
-      chromatography: 0.5,
-      dryingRate: 0.022,
-      edgeDarkening: 0.42,
-      fixationRate: 0.04,
-      granulation: 0.55,
-      hardness: 0.2,
-      paperRoughness: 0.62,
-      pigmentLoad: 0,
-      waterLoad: 1.55,
-      wetnessLoad: 1,
-      spectralAbsorption: STUDIO_INKWASH_SPECTRA_PRESETS["indigo-wash"],
-    };
+    return { absorption: 0.005, bleed: 0.58, chromatography: 0.5, dryingRate: 0.022, edgeDarkening: 0.42, fixationRate: 0.04, granulation: 0.55, hardness: 0.2, paperRoughness: 0.62, pigmentLoad: 0, waterLoad: 1.55, wetnessLoad: 1, spectralAbsorption: STUDIO_INKWASH_SPECTRA_PRESETS["indigo-wash"] };
   }
   if (brushId === "inkwash-bleed-wash") {
     return {
@@ -637,20 +626,9 @@ export function depositStudioInkwashWashElement(
   return true;
 }
 
-export {
-  createStudioInkwashFluidSession,
-  depositStudioInkwashFluidStamp,
-  fixStudioInkwashFluid,
-  readStudioInkwashFluidCell,
-  stepStudioInkwashFluid,
-} from "./studio-inkwash-fluid";
-export {
-  commitStudioInkwashWash,
-  getStudioInkwashWash,
-  readStudioInkwashWashDocumentCell,
-  resetStudioInkwashWash,
-  STUDIO_INKWASH_WASH_KEY,
-} from "./studio-inkwash-wash";
+export { createStudioInkwashFluidSession, depositStudioInkwashFluidStamp, fixStudioInkwashFluid, readStudioInkwashFluidCell, stepStudioInkwashFluid } from "./studio-inkwash-fluid";
+export { commitStudioInkwashWash, getStudioInkwashWash, readStudioInkwashWashDocumentCell, resetStudioInkwashWash, STUDIO_INKWASH_WASH_KEY } from "./studio-inkwash-wash";
+export { pickupStudioInkwashWaterFromSourceCanvas, STUDIO_INKWASH_WATER_PICKUP_MAX_DIMENSION, type StudioInkWashWaterPickupResult, type StudioWetInkSourceCanvas } from "./studio-inkwash-water-pickup";
 
 export type { StudioInkwashFluidSession } from "./studio-inkwash-fluid";
 export type { StudioInkwashFluidBrushId };
@@ -789,6 +767,23 @@ function planInkwashFluidReplay(input: Readonly<{
   const cells = geometry.width * geometry.height;
   if (cells > STUDIO_WET_INK_BRUSH_MAX_CELLS) {
     return planFailure("field-budget", "InkWash fluid field exceeds the cell budget.");
+  }
+  if (brushId === "inkwash-water-brush" && options.sourceCanvas) {
+    const originX = geometry.originCellX / STUDIO_WET_INK_BRUSH_FIELD_SCALE;
+    const originY = geometry.originCellY / STUDIO_WET_INK_BRUSH_FIELD_SCALE;
+    const picked = runInkwashWaterPickupReplay({
+      width: geometry.width, height: geometry.height, originX, originY,
+      fieldScale: STUDIO_WET_INK_BRUSH_FIELD_SCALE, samples: geometry.samples,
+      radius: recipe.baseWidth * STUDIO_WET_INK_BRUSH_FIELD_SCALE * 0.5,
+      wetnessLoad: recipe.material.wetnessLoad, bleed: recipe.material.bleed,
+      dryingRate: recipe.material.dryingRate, chromaticSeparation: recipe.material.chromatography ?? 0.5,
+      steps: INKWASH_CPU_STAM_STEPS, commit: options.phase === "committed",
+      source: { sourceCanvas: options.sourceCanvas, sourceOriginX: options.sourceOriginX, sourceOriginY: options.sourceOriginY, sourceScale: options.sourceScale },
+    });
+    if (picked) {
+      if (picked.upload.rgba.byteLength > STUDIO_WET_INK_BRUSH_MAX_UPLOAD_BYTES) return planFailure("upload-budget", "InkWash fluid upload exceeds the byte budget.");
+      return { ok: true, value: { runtimeVersion: STUDIO_WET_INK_BRUSH_RUNTIME_VERSION, phase: options.phase, brushId, strokeId: element.id, revision: snapshotRevision(element), seed: recipe.seed, fieldDigest: picked.fieldDigest, fieldScale: STUDIO_WET_INK_BRUSH_FIELD_SCALE, originX, originY, compositeOpacity: recipe.compositeOpacity, uploads: [picked.upload], allocatedCells: picked.allocatedCells, simulationSteps: INKWASH_CPU_STAM_STEPS } };
+    }
   }
   const wash = applyInkwashElementToWash(element, recipe, geometry, options.phase);
   if (!wash) {
