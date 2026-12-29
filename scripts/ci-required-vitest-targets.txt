@@ -1393,6 +1393,7 @@ apps/web/src/domains/creator/render/studio-thumbnail-fonts.test.tsx
 apps/web/src/domains/creator/render/studio-thumbnail-lettering.test.ts
 apps/web/src/domains/creator/render/studio-thumbnail-native-blend.test.tsx
 apps/web/src/domains/creator/render/studio-thumbnail-paint.test.tsx
+apps/web/src/domains/creator/render/studio-vello-hub-canvas-target.test.ts
 apps/web/src/domains/creator/render/studio-webgpu-advanced-live-integration.test.ts
 apps/web/src/domains/creator/render/studio-webgpu-live-receipt-starvation.test.ts
 apps/web/src/domains/creator/render/useStudioDecodedRasterImage.test.tsx

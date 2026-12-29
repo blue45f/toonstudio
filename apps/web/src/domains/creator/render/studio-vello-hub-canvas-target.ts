@@ -40,6 +40,16 @@ function applyCanvasPlacement(
   canvas.style.height = `${placement.height}px`;
 }
 
+function isGpuCanvasContext(value: RenderingContext | null): value is GPUCanvasContext {
+  return (
+    value !== null
+    && "configure" in value
+    && typeof value.configure === "function"
+    && "getCurrentTexture" in value
+    && typeof value.getCurrentTexture === "function"
+  );
+}
+
 function styleHubCanvas(canvas: HTMLCanvasElement): void {
   canvas.setAttribute("aria-hidden", "true");
   canvas.dataset.studioVelloHubSurface = "frame-graph";
@@ -286,11 +296,12 @@ export function createStudioVelloHubCanvasTarget(
       applyCanvasPlacement(canvas, island.placement, frame.width, frame.height);
 
       if (frame.kind === "texture") {
-        const context = canvas.getContext("webgpu");
-        if (!context || typeof GPUTextureUsage === "undefined") {
+        const rawContext = canvas.getContext("webgpu");
+        if (!isGpuCanvasContext(rawContext) || typeof GPUTextureUsage === "undefined") {
           frame.release();
           throw new Error("VelloHub WebGPU canvas context unavailable");
         }
+        const context = rawContext;
         webgpuContextBound = true;
         try {
           if (
@@ -334,7 +345,7 @@ export function createStudioVelloHubCanvasTarget(
 
       if (configuredDevice && typeof GPUTextureUsage !== "undefined") {
         const context = canvas.getContext("webgpu");
-        if (!context) throw new Error("VelloHub WebGPU canvas context unavailable");
+        if (!isGpuCanvasContext(context)) throw new Error("VelloHub WebGPU canvas context unavailable");
         presentPixelsOnGpu(frame, configuredDevice, context);
         markPrimary(frame.backendId);
         return;
