@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { CatalogResearchPage } from "./CatalogResearchPage";
@@ -84,12 +84,23 @@ describe("catalog research user journeys", () => {
     fireEvent.click(screen.getByRole("button", { name: "작품 01 비교 선택" }));
     const bar = screen.getByRole("complementary", { name: "내 비교 보드" });
     expect(bar.textContent).toContain("내 비교 보드 2/4");
+    expect(within(bar).getByRole("heading").getAttribute("aria-live")).toBe("polite");
+    expect(within(bar).getByRole("link", { name: "비교로 기획 시작" }).getAttribute("href")).toContain("compare=");
+    expect(within(bar).queryByRole("button", { name: "비교 목록 CSV 내보내기" })).toBeNull();
+    expect(within(bar).queryByRole("button", { name: "검색·비교 링크 복사" })).toBeNull();
     expect(bar.textContent).toContain("작품 00");
     fireEvent.click(screen.getByRole("button", { name: "작품 00 비교에서 제거" }));
     expect(screen.getByRole("complementary", { name: "내 비교 보드" }).textContent).toContain("내 비교 보드 1/4");
-    // 작품 카드에는 장르 스펙트럼 커버가 붙는다(장식 영역이라 제목은 본문 제목이 담당).
     const firstCard = screen.getByRole("button", { name: "작품 01 비교 선택" }).closest("article");
-    expect(firstCard?.querySelector("[aria-hidden='true']")).toBeTruthy();
+    const heading = screen.getByRole("link", { name: "작품 01" });
+    expect(firstCard?.contains(heading)).toBe(true);
+    expect(heading.getAttribute("href")).toBe("/title/w1");
+    expect(heading.querySelector('[aria-hidden="true"] img[alt=""]')?.getAttribute("src")).toBe("/brand/ink-tide/genres/action.webp");
+    expect(heading.textContent).toContain("액션");
+    expect(heading.textContent).toContain("작품 01");
+    fireEvent.click(within(bar).getByRole("button", { name: "선택 비우기" }));
+    expect(screen.queryByRole("complementary", { name: "내 비교 보드" })).toBeNull();
+    expect(screen.getByRole("button", { name: "작품 01 비교 선택" }).getAttribute("aria-pressed")).toBe("false");
   });
   it("shows a failed index and allows retry", async () => {
     load.mockRejectedValueOnce(new Error("연결 실패")); page(); expect(await screen.findByRole("alert")).toBeTruthy();

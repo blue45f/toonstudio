@@ -1,4 +1,4 @@
-import { BookOpen, ChevronDown, Download, Link2, NotebookPen, SlidersHorizontal, X } from "lucide-react";
+import { BookOpen, ChevronDown, Download, Link2, ListX, NotebookPen, SlidersHorizontal, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { Link, useLocation, useSearchParams } from "react-router-dom";
@@ -23,7 +23,8 @@ import { SiteDisclosure } from "@/domains/legal/public/site-disclosure";
 import { PageExtra } from "@/shared/components/scene/PageExtras";
 import { StaggerReveal } from "@/shared/components/stagger-reveal";
 import { GenreSpectrum } from "@/shared/components/ui/spectrum-bar";
-import { genreColor, spectrumGradient } from "@/shared/lib/genre-color";
+import { genreArt } from "@/shared/lib/genre-art";
+import { genreColor } from "@/shared/lib/genre-color";
 import { PLATFORM_LIST } from "@/shared/lib/platforms";
 import { SearchExamples } from "@/shared/components/SearchExamples";
 import { MoreMenu } from "@/shared/components/scene/MoreMenu";
@@ -69,20 +70,30 @@ function Distribution({ title, rows, total, onSelect, platform = false, spectrum
       <span aria-hidden="true" className="mt-2 block h-1.5 overflow-hidden rounded-full bg-raised"><span className={`block h-full rounded-full ${spectrum || platform ? "" : "bg-accent"}`} style={{ width: `${row.share}%`, background: spectrum ? safeGenreColor(row.name, 0.72) : platform ? platformColor(row.name) : undefined }} /></span></button>)}</div>
     {!rows.length && <p className="mt-4 text-sm text-fg-2">{tx("이 조건에서 집계할 분류가 없어요.")}</p>}</section>;
 }
-function WorkCover({ work }: { work: ResearchWork }) {
-  // 실제 표지가 없는 색인이라 장르 스펙트럼 그라디언트 + 제목 타이포가 정직한 커버다.
-  const seedGenres = work.genres.length ? work.genres : [work.type];
-  const glyph = work.title.trim().charAt(0) || "툰";
+function WorkHeading({ work }: { work: ResearchWork }) {
+  // 색인에는 표지가 없어 장르를 설명하는 그림과 작품 제목을 분리한다.
+  const art = work.genres.map(genreArt).find(Boolean);
+  const format = work.type === "webtoon" ? tx("웹툰") : tx("웹소설");
+  const genres = work.genres.map(genreName).join(" · ");
   return (
-    <div aria-hidden="true" className="relative overflow-hidden rounded-xl bg-scrim" style={{ backgroundImage: spectrumGradient(seedGenres, 135) }}>
-      <span className="absolute inset-0 bg-gradient-to-t from-scrim/60 via-scrim/10 to-transparent" />
-      <span className="absolute -right-3 -top-8 select-none text-[5.5rem] font-bold leading-none text-on-scrim/25">{glyph}</span>
-      <div className="relative flex aspect-[2/3] flex-col justify-end p-4">
-        <p className="text-xs font-bold uppercase tracking-wide text-on-scrim/85">{work.genres.map(genreName).join(" · ") || (work.type === "webtoon" ? tx("웹툰") : tx("웹소설"))}</p>
-        <p className="mt-1.5 line-clamp-2 text-[1.35rem] font-bold leading-tight text-on-scrim">{work.title}</p>
-      </div>
-      <GenreSpectrum genres={work.genres} height={5} className="relative rounded-none" />
-    </div>
+    <h3 className="m-0 min-w-0 flex-1">
+      <Link
+        to={`/title/${encodeURIComponent(work.slug)}`}
+        aria-label={work.title}
+        className="block rounded-xl focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+      >
+        <div className="overflow-hidden rounded-xl bg-raised" aria-hidden="true">
+          <img
+            src={art ?? (work.type === "webtoon" ? "/brand/ink-tide/formats/four-cut.webp" : "/brand/ink-tide/jobs/story.webp")}
+            width={480} height={480} alt="" loading="lazy" decoding="async"
+            className="block aspect-[16/9] h-auto w-full object-cover"
+          />
+          <GenreSpectrum genres={work.genres} height={4} />
+        </div>
+        <span className="mt-2.5 block text-xs font-medium leading-5 text-fg-2 [word-break:keep-all]">{genres || format}</span>
+        <span className="mt-1 block text-base font-semibold leading-snug text-fg [overflow-wrap:anywhere] [word-break:keep-all] sm:text-lg">{work.title}</span>
+      </Link>
+    </h3>
   );
 }
 function WorkMetadata({ work }: { work: ResearchWork }) {
@@ -250,8 +261,8 @@ export function CatalogResearchPage() {
             description={tx("검색어를 줄이거나 장르·태그 조건을 해제해 보세요.")}
             action={<button type="button" className={RESOURCE_BUTTON} onClick={() => setParams(ids.length ? { compare: ids.join(",") } : {})}>{tx("검색어·조건 초기화")}</button>}
           /></div>}
-          <div className="grid grid-cols-2 gap-x-4 gap-y-6 md:grid-cols-3 xl:grid-cols-5">{displayed.map((work) => <article key={work.id} className="flex min-w-0 flex-col gap-3">
-            <h3 className="m-0"><Link to={`/title/${encodeURIComponent(work.slug)}`} aria-label={work.title} className="block rounded-xl focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"><WorkCover work={work} /></Link></h3>
+          <div className="grid grid-cols-2 gap-x-4 gap-y-6 md:grid-cols-3 xl:grid-cols-5">{displayed.map((work) => <article key={work.id} className="flex min-w-0 flex-col gap-2">
+            <WorkHeading work={work} />
             <button type="button" className={`${RESOURCE_BUTTON} ${ids.includes(work.id) ? "bg-accent-soft text-accent" : ""}`} aria-label={formatI18nTemplate(tx("{v0} 비교 선택"), { v0: work.title })} aria-pressed={ids.includes(work.id)} onClick={() => toggle(work)} disabled={!ids.includes(work.id) && ids.length >= RESEARCH_LIMIT}>{tx(ids.includes(work.id) ? "비교에서 빼기" : "비교에 담기")}</button>
             <details className="resource-refine"><summary aria-label={formatI18nTemplate(bt("{v0} 정보", "{v0} details"), { v0: work.title })}>{bt("정보", "Details")}<ChevronDown size={16} aria-hidden="true" /></summary>
             <WorkMetadata work={work} />
@@ -280,32 +291,34 @@ export function CatalogResearchPage() {
           <summary className="flex min-h-11 cursor-pointer list-none items-center gap-1 text-xs font-semibold text-fg-3 [&::-webkit-details-marker]:hidden">{tx("비교 보드 안내")}<ChevronDown size={15} aria-hidden="true" className="transition-transform duration-150 group-open/guide:rotate-180 motion-reduce:transition-none" /></summary>
           <p className="pb-3 text-sm leading-7 text-fg-2">{tx("공통 장르와 서로 다른 태그를 비교하고, 작품 상세에서 원문을 확인하세요. 선택 작품은 검색 조건이 바뀌어도 유지돼요.")}</p>
         </details>
-        <div className="mt-5 grid gap-4 md:grid-cols-2 xl:grid-cols-4">{selected.map((work) => <article key={work.id} className="min-w-0 rounded-xl bg-raised/65 p-4"><h3 className="break-words font-bold"><Link to={`/title/${encodeURIComponent(work.slug)}`} className="inline-flex min-h-11 items-center hover:underline">{work.title}</Link></h3><WorkMetadata work={work} /><p className="mt-3 break-words text-sm leading-7 text-fg-2">{work.tags.map(tagName).join(" · ") || tx("태그 미상")}</p><button type="button" className={`${RESOURCE_BUTTON} mt-4`} aria-label={formatI18nTemplate(tx("{v0} 비교에서 제거"), { v0: work.title })} onClick={() => toggle(work)}>{tx("선택 해제")}</button></article>)}</div>
+        <div className="mt-5 grid gap-4 md:grid-cols-2 xl:grid-cols-4">{selected.map((work) => <article key={work.id} className="min-w-0 rounded-xl bg-raised/65 p-4"><h3 className="break-words font-bold"><Link to={`/title/${encodeURIComponent(work.slug)}`} className="inline-flex min-h-11 min-w-11 items-center hover:underline">{work.title}</Link></h3><WorkMetadata work={work} /><p className="mt-3 break-words text-sm leading-7 text-fg-2">{work.tags.map(tagName).join(" · ") || tx("태그 미상")}</p><button type="button" className={`${RESOURCE_BUTTON} mt-4`} aria-label={formatI18nTemplate(tx("{v0} 비교에서 제거"), { v0: work.title })} onClick={() => toggle(work)}>{tx("선택 해제")}</button></article>)}</div>
         {!selected.length && <p className="mt-5 text-sm text-fg-2">{tx("작품 탐색에서 비교에 담기를 누르세요. 작품을 선택하지 않고도 기획 노트를 작성할 수 있어요.")}</p>}
         {ids.length > selected.length && <p role="status" className="mt-4 text-sm text-fg-2">{formatI18nTemplate(tx("선택 중 {v0}편은 현재 색인에 없거나 연령 필터로 숨겨져 있어요. 선택 비우기로 정리하거나 검색 화면에서 연령 필터를 확인하세요."), { v0: ids.length - selected.length })}</p>}
         <div className="mt-5 flex flex-wrap gap-2">{selected.length ? <><button type="button" className={RESOURCE_BUTTON} onClick={() => void share()}>{tx("검색·비교 링크 복사")}</button><button type="button" className={RESOURCE_BUTTON} onClick={exportSelected}>{tx("비교 목록 CSV 내보내기")}</button></> : null}{ids.length ? <button type="button" className={RESOURCE_BUTTON} onClick={() => setSelection([])}>{tx("선택 비우기")}</button> : null}</div>
         {message && <p role="status" className="mt-4 text-sm leading-7">{message}</p>}
       </section>
       ) : selected.length > 0 ? (
-      <aside className="sticky bottom-[var(--site-float-base,1rem)] z-40 mx-auto max-w-5xl rounded-2xl border border-accent/40 bg-canvas/95 p-3 shadow-2xl sm:p-4" aria-label={tx("내 비교 보드")}>
-        <div className="flex flex-wrap items-center gap-2">
-          <h2 className="text-sm font-bold">{formatI18nTemplate(tx("내 비교 보드 {v0}/4"), { v0: selected.length })}</h2>
-          <div className="flex min-w-0 flex-1 flex-wrap items-center gap-1.5">
+      <aside className="sticky bottom-[var(--site-float-base,1rem)] z-40 mx-auto max-w-5xl rounded-xl border border-line-strong bg-canvas p-2 shadow-lg" aria-label={tx("내 비교 보드")}>
+        <div className="grid grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-1.5 sm:grid-cols-[auto_minmax(0,1fr)_auto_auto]">
+          <h2 aria-live="polite" className="px-1 text-sm font-semibold tabular-nums [word-break:keep-all]">
+            {formatI18nTemplate(tx("내 비교 보드 {v0}/4"), { v0: selected.length })}
+          </h2>
+          <div className="col-span-full row-start-2 flex min-w-0 gap-2 overflow-x-auto overscroll-x-contain sm:col-span-1 sm:row-start-1 sm:col-start-2">
             {selected.map((work) => (
-              <span key={work.id} className="inline-flex max-w-64 items-center gap-1 rounded-full border border-line bg-panel py-0.5 pl-3 pr-0.5 text-xs font-semibold text-fg">
-                <span className="truncate">{work.title}</span>
-                <button type="button" className="grid size-11 shrink-0 place-items-center rounded-full transition hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent" aria-label={formatI18nTemplate(tx("{v0} 비교에서 제거"), { v0: work.title })} onClick={() => toggle(work)}>
-                  <X size={14} aria-hidden="true" />
+              <span key={work.id} className="inline-flex max-w-48 shrink-0 items-center gap-1 rounded-lg bg-panel pl-3 text-xs font-semibold text-fg">
+                <span className="truncate" title={work.title}>{work.title}</span>
+                <button type="button" className="grid size-11 shrink-0 place-items-center rounded-lg hover:bg-raised focus-visible:outline focus-visible:-outline-offset-2 focus-visible:outline-accent"
+                  aria-label={formatI18nTemplate(tx("{v0} 비교에서 제거"), { v0: work.title })} onClick={() => toggle(work)}>
+                  <X size={16} aria-hidden="true" />
                 </button>
               </span>
             ))}
           </div>
-        </div>
-        <div className="mt-3 flex flex-wrap gap-2">
           <Link to={`/research/catalog/notebook${suffix}`} className={`${RESOURCE_BUTTON} bg-accent text-on-accent`}>{tx("비교로 기획 시작")}</Link>
-          <button type="button" className={RESOURCE_BUTTON} onClick={exportSelected}>{tx("비교 목록 CSV 내보내기")}</button>
-          <button type="button" className={RESOURCE_BUTTON} onClick={() => void share()}>{tx("검색·비교 링크 복사")}</button>
-          <button type="button" className={RESOURCE_BUTTON} onClick={() => setSelection([])}>{tx("선택 비우기")}</button>
+          <button type="button" onClick={() => setSelection([])} aria-label={tx("선택 비우기")} title={tx("선택 비우기")}
+            className="grid size-11 place-items-center rounded-lg text-fg-2 hover:bg-raised focus-visible:outline focus-visible:outline-accent">
+            <ListX size={20} aria-hidden="true" />
+          </button>
         </div>
         {ids.length > selected.length && <p role="status" className="mt-3 text-sm text-fg-2">{formatI18nTemplate(tx("선택 중 {v0}편은 현재 색인에 없거나 연령 필터로 숨겨져 있어요. 선택 비우기로 정리하거나 검색 화면에서 연령 필터를 확인하세요."), { v0: ids.length - selected.length })}</p>}
         {message && <p role="status" className="mt-3 text-sm leading-7">{message}</p>}
