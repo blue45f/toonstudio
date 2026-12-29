@@ -209,21 +209,31 @@ export function replaceSequenceEvent(row: SequenceEntry, text: string) {
 }
 
 // 문장 일부나 여러 줄 대사 안에서 같은 글자가 발견돼도 자동 교체하지 않는다.
-function replyOffset(body: string, text: string) {
+function findReply(body: string, text: string) {
   const block = "\n" + text + "\n";
   const start = body.indexOf(block);
-  if (start < 0 || start !== body.lastIndexOf(block)) return -1;
+  if (start < 0 || start !== body.lastIndexOf(block)) return null;
   const lines = readStoryScriptLines(body);
   const first = lines.findIndex(line => line.start === start + 1);
-  return first >= 0 && text.split("\n").every((part, i) => lines[first + i]?.text === part) ? start : -1;
+  if (first < 0 || !text.split("\n").every((part, i) => lines[first + i]?.text === part)) return null;
+  let scene = 0, heading = "";
+  for (const line of lines) {
+    if (line.start >= start) break;
+    if (line.text.includes("\n")) continue;
+    const match = matchNamedStudioScene(line.text);
+    if (match) { scene++; heading = match.heading; }
+  }
+  return { start, scene, heading };
 }
 
 function unchangedReply(row: SequenceEntry, body: string) {
   if (!row.reply) return undefined;
   const before = row.draft.body;
-  const start = replyOffset(before, row.reply.text);
-  if (start < 0 || replyOffset(body, row.reply.text) < 0) return undefined;
-  return body.startsWith(before.slice(0, start + row.reply.text.length + 2)) || body.endsWith(before.slice(start))
+  const old = findReply(before, row.reply.text);
+  const current = findReply(body, row.reply.text);
+  // 장면을 옮겨 결말 등으로 채택한 문장은 내용이 같더라도 작가가 쓴 부분으로 보호한다.
+  if (!old || !current || old.scene !== current.scene || old.heading !== current.heading) return undefined;
+  return body.startsWith(before.slice(0, old.start + row.reply.text.length + 2)) || body.endsWith(before.slice(old.start))
     ? row.reply : undefined;
 }
 
@@ -231,8 +241,9 @@ function replyLocation(row: SequenceEntry, lead: string) {
   const { body, episodeId } = row.draft;
   if (episodeId || body.includes("\r")) return null;
   if (row.reply) {
-    const start = replyOffset(body, row.reply.text);
-    return start < 0 ? null : { start, end: start + 1 + row.reply.text.length, speaker: row.reply.speaker };
+    const location = findReply(body, row.reply.text);
+    if (!location) return null;
+    return { start: location.start, end: location.start + 1 + row.reply.text.length, speaker: row.reply.speaker };
   }
   // 작가가 직접 쓴 대본은 세 장면 경계가 명확할 때만 두 번째 장면 끝에 덧붙인다.
   const { headings } = readStudioStorySceneSources(body);
@@ -280,7 +291,7 @@ export function previewEpisodeReply(
   const replacement = body.slice(0, start) + (text ? "\n" + text : "") + body.slice(end);
   const { body: updated, linkedOpening } = connectOpening(row, replacement);
   if (updated.length > MAX_STORY_SCRIPT_CHARS || closing(body) !== closing(updated)) return null;
-  if (text && replyOffset(updated, text) < 0) return null;
+  if (text && !findReply(updated, text)) return null;
   const reply = text ? { text, speaker, ...(!restore && { original }) } : undefined;
   return { ...row, draft: { ...row.draft, body: updated }, ...reviewScript(updated, row.summary), reply, linkedOpening };
 }

@@ -524,6 +524,22 @@ describe("한 화의 다른 전개", () => {
     expect(restored?.draft.body).toBe(editSequenceEntry(rows, 0, { body: line })[1]?.draft.body);
   });
 
+  it("작가가 제안한 대사를 새 결말 장면으로 옮기면 이후 비교나 취소로 지우지 않는다", () => {
+    const [row] = draftEpisodeSequence({ ...input, events: event, defaultPanels: 2 });
+    if (!row) throw new Error("두 장면 초안이 필요해요.");
+    const selected = previewEpisodeReply(row, "reversal", true, "");
+    if (!selected?.reply) throw new Error("채택할 대사가 필요해요.");
+    const newEnding = "장면 3 — 문밖\n" + selected.reply.text;
+    const body = selected.draft.body.replace(selected.reply.text, newEnding);
+    const [moved] = editSequenceEntry([selected], 0, { body, count: "3" });
+    if (!moved) throw new Error("장면을 옮긴 초안이 필요해요.");
+    expect(moved.analysis.scenes).toHaveLength(3);
+    expect(previewEpisodeReply(moved, "restore", true, "")).toBeNull();
+    const extra = previewEpisodeReply(moved, "clue", true, "");
+    expect(extra?.draft.body).toContain(newEnding);
+    expect(extra?.reply?.original).toBe("");
+  });
+
   it.each([
     ["나", "메신저 입력 표시가 깜빡인다.", true, /나가 |빛의 간격/u],
     ["I", "Someone plays the last note.", false, /I \w+s\b|paper|name here/iu],
