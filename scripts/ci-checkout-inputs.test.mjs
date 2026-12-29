@@ -310,10 +310,11 @@ test("Creative 화면은 실제 공간 배경 PNG만 최초 체크아웃하고 �
   }
 });
 
-test("3D·캐릭터 작업의 목록에는 중복과 동적 경로를 허용하지 않고 다른 작업에 전달하지 않는다", () => {
+test("3D·캐릭터·기반 작업의 목록에는 중복과 동적 경로를 허용하지 않고 다른 작업에 전달하지 않는다", () => {
   for (const [name, shard, file] of [
     ["STUDIO_STAGE_PATHS", "studio-3d", "/apps/web/public/assets/3d/webtoon-scenes/mint-mobile.glb"],
     ["STUDIO_CHARACTER_PATHS", "studio-character", "/apps/web/public/vrm/Teddy.vrm"],
+    ["STUDIO_FOUNDATION_PATHS", "studio-foundation", "/apps/web/public/assets/studio/samples/rain-letter-colour.webp"],
   ]) {
     const sample = [
       "    env:", `      ${name}: |-`, "        " + file,

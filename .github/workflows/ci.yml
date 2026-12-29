@@ -723,6 +723,10 @@ jobs:
         /apps/web/public/assets/3d/webtoon-scenes/sunset-books-desktop.glb
         /apps/web/public/assets/3d/webtoon-scenes/sunset-books-mobile.glb
       # 캐릭터 회귀가 읽는 백팩과 실제 VRM. 머리 · 손발 · 팔 길이나 엄지 · 보조 뼈 · 다리의 휨이 다른 몸과, 직접 만든 옷을 입은 몸이다.
+      STUDIO_FOUNDATION_PATHS: |-
+        /apps/web/public/assets/atelier/
+        /apps/web/public/assets/studio/samples/rain-harbour-colour.webp
+        /apps/web/public/assets/studio/samples/rain-letter-colour.webp
       STUDIO_CHARACTER_PATHS: |-
         /apps/web/public/assets/3d/everyday_backpack.glb
         /apps/web/public/vrm/Sendagaya_Shibu.vrm
@@ -768,9 +772,7 @@ jobs:
             !/apps/web/public/assets/
             /apps/web/public/assets/virtual-studio/world/
             /apps/web/public/assets/reference-rebuild/
-            ${{ matrix.shard == 'studio-foundation' && '/apps/web/public/assets/atelier/' || '' }}
-            ${{ matrix.shard == 'studio-foundation' && '/apps/web/public/assets/studio/samples/rain-harbour-colour.webp' || '' }}
-            ${{ matrix.shard == 'studio-foundation' && '/apps/web/public/assets/studio/samples/rain-letter-colour.webp' || '' }}
+            ${{ matrix.shard == 'studio-foundation' && env.STUDIO_FOUNDATION_PATHS || '' }}
             /apps/web/public/assets/3d/environments/refined-v6/manifest.json
             /apps/web/public/assets/3d/environments/refined-v6/render-passes-report.json
             /apps/web/public/assets/3d/environments/expansion-v1/manifest.json
