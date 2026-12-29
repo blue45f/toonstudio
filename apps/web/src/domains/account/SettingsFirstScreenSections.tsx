@@ -33,8 +33,8 @@ const CREATOR_QUICK_SETTINGS = [
   {
     to: "/settings/role",
     icon: Briefcase,
-    ko: "내 직군·작업환경",
-    en: "Role & workspace",
+    ko: "작업 환경",
+    en: "Workspace",
     descKo: "맡은 공정에 맞춰 기본 배치를 골라요",
     descEn: "Match layout to your role and stage",
   },
@@ -60,20 +60,20 @@ export function SettingsQuickCards() {
       <section
         aria-label={bi("전 페이지 표시 밀도", "Display density across pages")}
         data-testid="settings-ui-experience-section"
-        className="flex flex-col gap-3 rounded-2xl border border-line bg-card px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between"
+        className="grid min-w-0 grid-cols-[1fr_auto] items-center gap-x-3 gap-y-1 border-y border-line py-3 sm:grid-rows-2"
       >
-        <div className="min-w-0 space-y-1">
-          <p className="m-0 text-sm font-semibold text-fg">
+        <div className="contents">
+          <p className="m-0 text-base font-semibold text-fg">
             {bi("표시 밀도", "Display density")}
           </p>
-          <p className="m-0 text-xs leading-relaxed text-fg-2">
+          <p className="col-span-full row-start-2 m-0 text-sm leading-relaxed text-fg-2 sm:col-span-1">
             {isExpert
               ? bi(
-                  "보조 메타와 고급 도구 구역까지 바로 펼쳐서 보여 줘요. 권리·요금·AI 안전 고지는 항상 유지돼요.",
-                  "Expands secondary metadata and advanced tool sections. Rights, pricing, and AI safety notices stay visible.",
+                  "세부 정보와 고급 도구도 펼쳐 둬요. 권리·요금·AI 안전 안내는 항상 보여요.",
+                  "Shows details and advanced tools. Rights, pricing, and AI safety notices stay visible.",
                 )
               : bi(
-                  "핵심 항목만 먼저 보여 줘요. 권리·요금·AI 안전 고지는 두 모드 모두 유지돼요.",
+                  "자주 쓰는 항목부터 보여요. 권리·요금·AI 안전 안내는 항상 보여요.",
                   "Shows essential items first. Rights, pricing, and AI safety notices stay visible in both modes.",
                 )}
           </p>
@@ -82,7 +82,7 @@ export function SettingsQuickCards() {
           role="group"
           aria-label={bi("표시 밀도 선택", "Choose display density")}
           data-testid="settings-ui-experience-toggle"
-          className="inline-flex shrink-0 items-center gap-1 self-start rounded-xl bg-raised p-1 sm:self-center"
+          className="col-start-2 row-start-1 inline-flex items-center gap-1 rounded-xl bg-raised p-1 sm:row-span-2"
         >
           {DENSITY_OPTIONS.map((option) => {
             const active = level === option.id;
@@ -93,9 +93,9 @@ export function SettingsQuickCards() {
                 aria-pressed={active}
                 data-testid={`settings-ui-experience-${option.id}`}
                 onClick={() => setStudioUiExperienceLevel(option.id)}
-                className={`inline-flex min-h-11 min-w-20 items-center justify-center rounded-lg px-4 text-sm font-semibold transition-[background-color,color,transform] duration-150 active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent motion-reduce:transition-none [word-break:keep-all] ${
+                className={`inline-flex min-h-11 min-w-16 items-center justify-center rounded-lg px-2 sm:px-4 text-sm font-semibold transition-[background-color,color,transform] duration-150 active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent motion-reduce:transition-none [word-break:keep-all] ${
                   active
-                    ? "bg-accent text-on-accent"
+                    ? "bg-panel text-fg shadow-sm ring-1 ring-line-strong"
                     : "bg-transparent text-fg hover:bg-card"
                 }`}
               >
@@ -111,28 +111,18 @@ export function SettingsQuickCards() {
         data-testid="settings-creator-quick-links"
         className="[word-break:keep-all]"
       >
-        <p className="mb-2 text-xs font-semibold text-fg-2 [word-break:keep-all]">
-          {bi("자주 쓰는 창작 설정 바로가기", "Quick creator settings")}
-        </p>
-        <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
+        <div className="settings-quick-links">
           {CREATOR_QUICK_SETTINGS.map((item) => {
             const Icon = item.icon;
             return (
               <Link
                 key={item.to}
                 to={item.to}
-                className="flex min-h-11 flex-col justify-between gap-1 rounded-2xl border border-line bg-card px-4 py-3 text-fg no-underline transition-[border-color,transform] duration-150 hover:-translate-y-0.5 hover:border-accent active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent motion-reduce:transition-none [word-break:keep-all]"
+                aria-description={bi(item.descKo, item.descEn)}
+                className="inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-xl border border-line bg-panel px-2 text-center text-sm font-semibold text-fg no-underline transition-colors hover:border-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent motion-reduce:transition-none"
               >
-                <span className="flex items-center justify-between gap-2 text-sm font-semibold text-fg">
-                  <span className="inline-flex items-center gap-1.5">
-                    <Icon size={15} aria-hidden="true" className="shrink-0 text-accent" />
-                    <span>{bi(item.ko, item.en)}</span>
-                  </span>
-                  <ArrowRight size={14} aria-hidden="true" className="shrink-0 text-fg-2" />
-                </span>
-                <span className="text-xs leading-relaxed text-fg-2">
-                  {bi(item.descKo, item.descEn)}
-                </span>
+                <Icon size={16} aria-hidden="true" className="shrink-0 text-accent" />
+                {bi(item.ko, item.en)}
               </Link>
             );
           })}

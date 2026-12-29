@@ -148,19 +148,18 @@
   grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: 0.5rem;
 }
+.settings-tiles .picture-tile__art { border-radius: 0.625rem; overflow: hidden; }
 @media (max-width: 47.99rem) {
-  .settings-tiles {
-    grid-auto-flow: column;
-    grid-template-columns: none;
-    grid-auto-columns: 6.5rem;
-    overflow-x: auto;
-    overscroll-behavior-x: contain;
-    scroll-snap-type: x mandatory;
-    scrollbar-width: none;
-    padding-block-end: 0.25rem;
-  }
-  .settings-tiles::-webkit-scrollbar { display: none; }
-  .settings-tiles > * { scroll-snap-align: start; }
+  .settings-tiles { gap: 0.5rem; }
+  .settings-tiles .settings-tile { gap: 0.5rem; min-block-size: 2.75rem; }
+  .settings-tiles .picture-tile__label { justify-content: center; font-size: 0.875rem; text-align: center; overflow-wrap: anywhere; }
+  .settings-tiles .picture-tile__art[data-ratio] { aspect-ratio: 5 / 4; }
+}
+@media (max-width: 29rem) {
+  .settings-tiles:lang(en) { grid-template-columns: repeat(6, minmax(0, 1fr)); row-gap: 1rem; }
+  .settings-tiles:lang(en) > * { grid-column: span 2; }
+  .settings-tiles:lang(en) > :nth-child(4) { grid-column: 2 / span 2; }
+  .settings-tiles:lang(en) .picture-tile__art[data-ratio] { aspect-ratio: 2 / 1; }
 }
 .settings-tile[aria-selected="true"] .picture-tile__art { outline: 3px solid var(--color-accent); outline-offset: 3px; }
 .settings-tile[aria-selected="true"] .picture-tile__label { color: var(--color-fg); }

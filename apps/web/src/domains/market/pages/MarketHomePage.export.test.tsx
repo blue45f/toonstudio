@@ -186,7 +186,7 @@ describe("MarketHomePage ?preset & ?rights deep-link init + curated CSV export",
         <MarketHomePage />
       </MemoryRouter>,
     );
-    moreAction("거르기");
+    fireEvent.click(screen.getByRole("button", { name: "거르기" }));
     fireEvent.click(within(await screen.findByRole("dialog", { name: "거르기" })).getByRole("button", { name: "No-AI" }));
     expect(screen.getByTestId("resource-bg-city-01")).toBeTruthy();
     expect(screen.queryByTestId("resource-brush-ai-02")).toBeNull();

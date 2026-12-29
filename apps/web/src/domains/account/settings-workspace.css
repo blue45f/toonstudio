@@ -44,13 +44,21 @@
   line-height: 1.55;
   text-wrap: pretty;
 }
+.settings-scene .settings-finder { min-inline-size: 0; flex: 1 1 0; }
+.settings-quick-links { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.settings-quick-links > a { flex: 1 1 auto; overflow-wrap: anywhere; }
+@media (max-width: 47.99rem) {
+  .settings-scene .settings-finder { flex-basis: 100%; }
+  .settings-quick-links { gap: 0.375rem; }
+}
 .settings-finder-field {
   display: flex;
   align-items: center;
   gap: .65rem;
   min-height: 3.25rem;
-  border-bottom: 2px solid var(--folio-ink);
-  background: var(--folio-paper);
+  border: 1px solid var(--color-line-strong);
+  border-radius: 0.75rem;
+  background: var(--color-panel);
   padding-inline-start: .75rem;
 }
 .settings-finder-field > svg { color: var(--folio-action); flex: none; }

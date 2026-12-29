@@ -74,17 +74,12 @@ function openSheet(name: string) {
   return within(screen.getByRole("dialog", { name }));
 }
 
-/** 첫 화면의 거르기는 더보기 안에 있다. 한 번 열었거나 켜진 조건이 있으면 단추가 따로 나온다. */
 function openFilter() {
-  if (!screen.queryByRole("button", { name: "거르기" })) {
-    fireEvent.click(openSheet("더보기").getByRole("button", { name: "거르기" }));
-    return screen.findByRole("dialog", { name: "거르기" }).then((sheet) => within(sheet));
-  }
-  return Promise.resolve(openSheet("거르기"));
+  return openSheet("거르기");
 }
 
 async function choose(name: string) {
-  fireEvent.click((await openFilter()).getByRole("button", { name }));
+  fireEvent.click(openFilter().getByRole("button", { name }));
 }
 
 function marks() {
@@ -365,7 +360,9 @@ it.each(["buy", "explore", "sell", "guide"] as const)("명시적 ?section=%s 목
   const backLink = screen.getByRole("link", { name: "마켓 · 소재 찾기로 이동" });
   expect(backLink.getAttribute("href")).toBe("/market");
   expect(backLink.getAttribute("aria-label")).toContain(backLink.textContent ?? "");
-  const others = openSheet("다른 화면").getAllByRole("button").map((button) => button.textContent)
+  const sheet = openSheet("다른 화면");
+  expect(sheet.getByRole("button", { name: "메뉴 닫기" })).toBeTruthy();
+  const others = within(sheet.getByRole("list")).getAllByRole("button").map((button) => button.textContent)
     // 소개·소리·숫자는 다른 화면이 아니라 이 화면의 소개 판을 연다.
     .filter((label) => label !== "소개·소리·숫자");
   expect(others).toHaveLength(2);
@@ -492,9 +489,10 @@ it("고른 종류의 실제 일치 결과만 표시한다", async () => {
 it("거르기는 탭을 가장하지 않고, 켜짐을 알리는 버튼 하나의 목록에 전체·이용 조건·종류·추천 목표를 담는다", async () => {
   useResources.mockReturnValue(marketPage());
   render(<MemoryRouter><MarketHomePage /></MemoryRouter>);
-  const sheet = await openFilter();
+  const sheet = openFilter();
   expect(sheet.queryByRole("tab")).toBeNull();
-  const labels = sheet.getAllByRole("button").map((button) => button.textContent);
+  expect(sheet.getByRole("button", { name: "메뉴 닫기" })).toBeTruthy();
+  const labels = sheet.getAllByRole("button").filter((button) => button.hasAttribute("aria-pressed")).map((button) => button.textContent);
   expect(labels).toEqual([
     "전체", "무료·CC0", "상업 허용", "No-AI", "팀 공유",
     "브러시", "3D 배경", "3D 인물", "톤·효과", "추천",
@@ -503,7 +501,7 @@ it("거르기는 탭을 가장하지 않고, 켜짐을 알리는 버튼 하나�
   expect(sheet.getAllByRole("button").filter((button) => button.getAttribute("aria-pressed") === "true").map((button) => button.textContent))
     .toEqual(["전체"]);
   fireEvent.click(sheet.getByRole("button", { name: "3D 배경" }));
-  const again = await openFilter();
+  const again = openFilter();
   expect(again.getByRole("button", { name: "3D 배경" }).getAttribute("aria-pressed")).toBe("true");
   expect(again.getByRole("button", { name: /전체$/u }).getAttribute("aria-pressed")).toBe("false");
 });

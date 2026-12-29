@@ -86,7 +86,7 @@ export function WorkspaceTaskFrame({ route, owner = "local", children, campusMod
           {narrow ? null : <span className="site-header__beta" data-site-brand-beta="true">BETA</span>}
         </span>
         <nav className="sr-only focus-within:not-sr-only focus-within:fixed focus-within:left-3 focus-within:top-3 focus-within:z-[300] focus-within:flex focus-within:min-h-11 focus-within:items-center focus-within:gap-2 focus-within:rounded-xl focus-within:border focus-within:border-line-strong focus-within:bg-raised focus-within:px-4 focus-within:text-sm focus-within:font-semibold" data-slot="breadcrumb" aria-label={bt("현재 위치", "Current location")}>
-          <Link href={route.section === "explore" ? "/hub" : route.section === "support" ? homeHref : "/studio"}>{route.section === "explore" ? bt("둘러보기", "Explore") : route.section === "support" ? bt("작업 홈", "Work home") : bt("내 작업", "My work")}</Link>
+          <Link className="inline-flex min-h-11 min-w-11 items-center justify-center" href={route.section === "explore" ? "/hub" : route.section === "support" ? homeHref : "/studio"}>{route.section === "explore" ? bt("둘러보기", "Explore") : route.section === "support" ? bt("작업 홈", "Work home") : bt("내 작업", "My work")}</Link>
           <span aria-current="page">{bt(route.titleKo, route.titleEn)}</span>
         </nav>
         <div className="workspace-utilities">

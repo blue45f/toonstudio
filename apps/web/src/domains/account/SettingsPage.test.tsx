@@ -38,8 +38,8 @@ function chooseMore(name: string | RegExp, role: "menuitem" | "menuitemcheckbox"
 }
 
 async function openFinder() {
-  chooseMore("설정 찾기");
   const input = screen.getByRole<HTMLInputElement>("searchbox", { name: "설정 검색" });
+  input.focus();
   await waitFor(() => expect(document.activeElement).toBe(input));
   return input;
 }
@@ -173,15 +173,21 @@ describe("설정 화면 탭", () => {
     renderSettings();
     fireEvent.keyDown(screen.getByRole("button", { name: "더보기" }), { key: "Enter" });
     const hrefs = screen.getAllByRole("menuitem").map((item) => item.getAttribute("href")).filter(Boolean);
+    expect(screen.getByRole("menuitem", { name: "작업실 열기" }).getAttribute("href")).toBe("/studio");
     expect(hrefs).toEqual(expect.arrayContaining(["/me?tab=profile", "/membership", "/membership/usage", "/settings/ai", "/settings/api-keys", "/settings/integrations", "/settings/notifications", "/settings/role"]));
   });
 });
 
 describe("설정 검색", () => {
-  it("처음에는 닫혀 있고 더보기의 설정 찾기로 열면 입력칸에 바로 쓴다", async () => {
+  it("처음부터 제목 곁에 검색칸이 보이고 다른 작업 중에는 초점을 빼앗지 않는다", async () => {
     renderSettings();
-    expect(screen.queryByRole("searchbox", { name: "설정 검색" })).toBeNull();
-    await openFinder();
+    const input = screen.getByRole("searchbox", { name: "설정 검색" });
+    expect(input.closest(".settings-scene")).toBeTruthy();
+    expect(document.activeElement).not.toBe(input);
+    expect(await openFinder()).toBe(input);
+    fireEvent.change(input, { target: { value: "알림" } });
+    screen.getByRole("button", { name: "더보기" }).focus();
+    expect(await openFinder()).toBe(input);
   });
 
   it("한글 조합 중에는 이동하지 않고 조합을 마친 뒤 효과음 설정에 초점을 맞춘다", async () => {
@@ -333,10 +339,10 @@ describe("설정 검색", () => {
     expect(screen.queryByRole("heading", { name: "데이터" })).toBeNull();
   });
 
-  it("첫 화면은 단일 주 CTA·핵심 작업환경 카드·3개 빠른 설정 카드를 유지하고, 보조 설정과 OpenRouter 보호 원칙은 접힌 단일 깊이 <details>에 둔다", () => {
+  it("첫 화면은 검색과 핵심 작업환경 카드·바로가기 3개를 유지하고, 보조 설정과 OpenRouter 보호 원칙은 접힌 단일 깊이 <details>에 둔다", () => {
     const { container } = renderSettings("/settings");
 
-    expect(screen.getByRole("link", { name: "작업실 열기" }).getAttribute("href")).toBe("/studio");
+    expect(screen.getByRole("searchbox", { name: "설정 검색" })).toBeTruthy();
     expect(screen.getByTestId("settings-core-workspace-card")).toBeTruthy();
 
     const quickNav = screen.getByTestId("settings-creator-quick-links");

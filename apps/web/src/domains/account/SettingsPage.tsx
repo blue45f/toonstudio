@@ -1,4 +1,4 @@
-import { ArrowRight, ChevronDown, Star, SlidersHorizontal, ShieldCheck, Trash2, Check, Download, Upload, Clock, SearchX, UserCog, ChevronRight, RefreshCw, LayoutGrid, Link2, Search, FileSpreadsheet } from "lucide-react";
+import { ArrowRight, ChevronDown, Star, SlidersHorizontal, ShieldCheck, Trash2, Check, Download, Upload, Clock, SearchX, UserCog, ChevronRight, RefreshCw, LayoutGrid, Link2, FileSpreadsheet } from "lucide-react";
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 
@@ -100,7 +100,6 @@ export function SettingsPage() {
   const t = useT();
   const { regionPreferences, regionStatus, regionMessage, retryRegionSync, changeRegionPreference } = useRegionSettingsSync({ lang, setLang, userId });
   const [saveNotice, setSaveNotice] = useState(false);
-  const [finderOpen, setFinderOpen] = useState(false);
   const saveNoticeTimer = useRef<number | undefined>(undefined);
   const scaleOptions: { id: RatingScale; label: string }[] = [
     { id: "star", label: t("settings.rating.star") },
@@ -295,7 +294,7 @@ export function SettingsPage() {
   };
 
   const more: MoreItem[] = [
-    { label: bi("설정 찾기", "Find a setting"), icon: Search, group: "view", onSelect: () => setFinderOpen(true) },
+    { label: bi("작업실 열기", "Open Studio"), icon: ArrowRight, group: "view", to: "/studio" },
     { label: showAll ? bi("탭으로 보기", "Switch to tabs") : bi("전체 보기", "View all"), icon: LayoutGrid, group: "view", active: showAll, onSelect: () => setShowAll((prev) => !prev) },
     { label: linkCopied ? bi("복사됨", "Copied") : bi("주소 복사", "Copy link"), icon: linkCopied ? Check : Link2, group: "view", onSelect: () => { void copyCurrentSectionLink(); } },
     { label: bi("프로필", "Profile"), group: "account", to: "/me?tab=profile" },
@@ -319,23 +318,20 @@ export function SettingsPage() {
         size="strip"
         title={t("settings.title")}
         titleId="settings-page-title"
-        action={{ label: bi("작업실 열기", "Open Studio"), icon: ArrowRight, to: "/studio" }}
         more={more}
         moreLabel={bi("더보기", "More")}
         className="settings-scene"
-      />
-      {copyState === "failed" ? (
-        <p role="status" className="settings-copy-error [word-break:keep-all]">
-          {bi("복사하지 못했어요. 주소창에서 복사해 주세요.", "Copy failed. Copy it from the address bar.")}
-        </p>
-      ) : null}
-      {finderOpen ? (
+      >
         <SettingsSearchPanel
-          focusOnOpen
           advancedOpen={advancedOpen}
           toggleAdvancedGroup={toggleAdvancedGroup}
           openAnchor={handleOpenAnchor}
         />
+      </SceneHead>
+      {copyState === "failed" ? (
+        <p role="status" className="settings-copy-error [word-break:keep-all]">
+          {bi("복사하지 못했어요. 주소창에서 복사해 주세요.", "Copy failed. Copy it from the address bar.")}
+        </p>
       ) : null}
       <div className="mb-4">
         <AtelierPageVisualHero

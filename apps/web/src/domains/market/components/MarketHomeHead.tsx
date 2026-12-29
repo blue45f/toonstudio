@@ -1,5 +1,5 @@
-import { Check, Shapes, ShieldCheck, SlidersHorizontal, Target, X } from "lucide-react";
-import { useState, type ReactNode } from "react";
+import { Shapes, ShieldCheck, Target, X } from "lucide-react";
+import type { ReactNode } from "react";
 
 import { MARKET_RIGHTS_MARKS } from "../models/market-kind-tiles";
 import { MARKET_BEGINNER_GOALS, type MarketBeginnerGoal, type MarketBeginnerGoalId } from "../models/market-beginner-starter";
@@ -65,11 +65,7 @@ export interface MarketHomeHeadProps {
   readonly more: readonly MoreItem[];
 }
 
-/**
- * 마켓 머리: 제목 하나, 돋보기 한 칸, 더보기 하나. 거르기는 더보기의 첫 항목이다.
- * 한 번 열었거나 켜진 조건이 있으면 거르기 단추가 따로 나와 다음부터 바로 열린다.
- * 켜진 조건만 모양이 다른 작은 표식으로 아래에 남는다.
- */
+/** 검색과 거르기는 늘 같은 자리에 두고, 고른 조건은 각각 지울 수 있게 한다. */
 export function MarketHomeHead({
   searchDraft, onSearchDraft, rights, onRights, presetId, onPreset, onClearPreset, goalId, onGoal, onClearGoal, onClearAll, more,
 }: MarketHomeHeadProps) {
@@ -81,30 +77,27 @@ export function MarketHomeHead({
   const extras = usePageExtrasMenu();
 
   const hasMarks = Boolean(activeRights) || Boolean(activeGoal) || presetMark !== null;
-  // 한 번 나온 거르기 단추는 조건을 모두 지워도 남는다. 목록을 닫을 때 초점이 돌아갈 자리다.
-  const [showFilter, setShowFilter] = useState(hasMarks);
-  const [filterRequested, setFilterRequested] = useState(false);
-  if (hasMarks && !showFilter) setShowFilter(true);
-  const filterEntry: MoreItem = { id: "filter", label: t("거르기", "Filter"), icon: SlidersHorizontal, opensPanel: true, onSelect: () => { setFilterRequested(true); setShowFilter(true); } };
-
-  // 한 목록 안에서 무리를 아이콘으로 나눈다: 방패=이용 조건, 도형=종류, 과녁=추천 목표. 켜진 것은 체크.
+  const filterLabel = t("거르기", "Filter");
   const filterItems: MoreItem[] = [
-    { label: t("전체", "All"), icon: hasMarks ? undefined : Check, active: !hasMarks, onSelect: onClearAll },
+    { label: t("전체", "All"), active: !hasMarks, onSelect: onClearAll },
     ...MARKET_RIGHTS_MARKS.map((mark) => ({
+      group: "rights", groupLabel: t("이용 조건", "Usage rights"),
       label: t(mark.ko, mark.en),
-      icon: rights === mark.id && !activeGoal ? Check : ShieldCheck,
+      icon: ShieldCheck,
       active: rights === mark.id && !activeGoal,
       onSelect: () => onRights(rights === mark.id && !activeGoal ? "all" : mark.id),
     })),
     ...(Object.keys(PRESET_MARKS) as Exclude<MarketEcosystemPresetId, "all">[]).map((id) => ({
+      group: "kinds", groupLabel: t("소재 종류", "Material type"),
       label: t(PRESET_MARKS[id][0], PRESET_MARKS[id][1]),
-      icon: presetId === id && !activeGoal ? Check : Shapes,
+      icon: Shapes,
       active: presetId === id && !activeGoal,
       onSelect: () => onPreset(presetId === id && !activeGoal ? "all" : id),
     })),
     ...MARKET_BEGINNER_GOALS.map((goal) => ({
+      group: "goals", groupLabel: t("작업별 추천", "By task"),
       label: t(goal.labelKo, goal.labelEn),
-      icon: goal.id === goalId ? Check : Target,
+      icon: Target,
       active: goal.id === goalId,
       onSelect: () => (goal.id === goalId ? onClearGoal() : onGoal(goal)),
     })),
@@ -116,8 +109,8 @@ export function MarketHomeHead({
         <h1 className="market-home-head__title" tabIndex={-1}>{t("소재 마켓", "Materials")}</h1>
         <MarketHomeSearch className="market-home-head__search" queryValue={searchDraft} onQueryChange={onSearchDraft} />
         <div className="market-home-head__tools">
-          {showFilter ? <MoreMenu label={t("거르기", "Filter")} icon={SlidersHorizontal} items={filterItems} className="market-home-head__filter" defaultOpen={filterRequested} /> : null}
-          <MoreMenu label={t("더보기", "More")} items={extras.append(showFilter ? more : [filterEntry, ...more])} />
+          <MoreMenu label={filterLabel} text={filterLabel} items={filterItems} className="market-home-head__filter" />
+          <MoreMenu label={t("더보기", "More")} items={extras.append(more)} />
         </div>
       </div>
       {hasMarks ? (
