@@ -1,3 +1,5 @@
+// ADR-0018 explicit JS reference/oracle & pre-WASM provider for zero-velocity InkWash stepping.
+// Rust WASM64/WASM32 SIMD128 twin: crates/studio-wasm64-fast-kernels/src/inkwash_fluid_kernel.rs
 import { STUDIO_LIVING_INK_FLUID_DEFAULTS as D, studioLivingInkEvaporationMultiplier as evap } from "../studio-living-ink-execution-protocol";
 import { studioLivingInkReferenceChroma as chroma, type StudioLivingInkFluidReferenceField as RF, type StudioLivingInkFluidReferenceRegion as RR, type StudioLivingInkFluidReferenceStepParams as RP } from "../studio-living-ink-fluid-reference";
 

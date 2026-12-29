@@ -10,10 +10,8 @@
 
 import { mapStudioBrushAliasPressure } from "../brush/studio-brush-alias-profile";
 import {
-  createStudioInkwashFluidPreviewPlanner,
-  createStudioInkwashFluidSession,
-  depositStudioInkwashFluidStamp,
-  depositStudioInkwashFluidStroke,
+  createStudioInkwashFluidPreviewPlanner, createStudioInkwashFluidSession,
+  depositStudioInkwashFluidStamp, depositStudioInkwashFluidStroke, disposeStudioInkwashFluidSession,
   planStudioInkwashFluidPreviewStamps,
   resolveStudioInkwashFluidDisplay,
   studioInkwashActiveRegionSteps,
@@ -1587,7 +1585,7 @@ export class StudioLiveWetInkOverlayRenderer {
   }
 
   private resetActiveState(): void {
-    this.activeInkwash?.previewTiles.clear();
+    if (this.activeInkwash) { for (const t of this.activeInkwash.previewTiles.values()) disposeStudioInkwashFluidSession(t.session); this.activeInkwash.previewTiles.clear(); }
     this.active = null;
     this.activeInkwash = null;
     this.setActiveCanvasOpacity(1);

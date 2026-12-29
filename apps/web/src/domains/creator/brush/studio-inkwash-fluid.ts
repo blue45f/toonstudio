@@ -10,7 +10,15 @@
 import {
   STUDIO_LIVING_INK_EXECUTION_LIMITS,
   STUDIO_LIVING_INK_FLUID_DEFAULTS,
+  studioLivingInkCoarseVelocityGrid,
 } from "../studio-living-ink-execution-protocol";
+import {
+  STUDIO_INKWASH_WASM_MAX_CELLS,
+  createInkwashFluidWasmSession,
+  type InkwashFluidWasmSession,
+  type StudioInkwashFluidBackend,
+  type StudioInkwashFluidBackendPreference,
+} from "../wasm64/runtime-bridge/studio-inkwash-fluid-wasm-bridge";
 import {
   createStudioLivingInkFluidReference,
   projectStudioLivingInkReference,
@@ -66,11 +74,15 @@ const PAPER = Object.freeze({ r: 0.965, g: 0.956, b: 0.932 });
 const FIELD_MAX = STUDIO_INKWASH_FLUID_MAX_DIMENSION;
 const HASH_OFFSET = 0x811c9dc5;
 const HASH_PRIME = 0x01000193;
+export type { StudioInkwashFluidBackend, StudioInkwashFluidBackendPreference };
+
 export interface StudioInkwashFluidSession {
   readonly version: typeof STUDIO_INKWASH_FLUID_VERSION;
+  readonly backend: StudioInkwashFluidBackend;
   readonly fluid: StudioLivingInkFluidReferenceField;
   /** Settled optical density (RGBA interleaved). Fix/settle copies mobile pigment here. */
   readonly fixed: Float32Array;
+  readonly wasmSession?: InkwashFluidWasmSession | null;
   simulationStep: number;
   revision: number;
 }
@@ -99,25 +111,113 @@ function clampDimension(value: number): number {
   return Math.max(8, Math.min(FIELD_MAX, Math.floor(value)));
 }
 
+function createWasmBackedFluidField(
+  width: number,
+  height: number,
+  coarseBase: number,
+  wasmSession: InkwashFluidWasmSession,
+): StudioLivingInkFluidReferenceField {
+  const coarse = studioLivingInkCoarseVelocityGrid(width, height, coarseBase);
+  const coarseCells = coarse.width * coarse.height;
+  const field = {
+    coarseWidth: coarse.width,
+    coarseHeight: coarse.height,
+    coarseScale: coarse.scale,
+    velocity: new Float32Array(coarseCells * 2),
+    velocityScratch: new Float32Array(coarseCells * 2),
+    pressure: new Float32Array(coarseCells),
+    pressureScratch: new Float32Array(coarseCells),
+    divergence: new Float32Array(coarseCells),
+    curl: new Float32Array(coarseCells),
+  };
+  Object.defineProperties(field, {
+    width: { get: () => wasmSession.width, enumerable: true },
+    height: { get: () => wasmSession.height, enumerable: true },
+    wet: { get: () => wasmSession.getFieldView(0), enumerable: true },
+    wetScratch: { get: () => wasmSession.getFieldView(1), enumerable: true },
+    pigment: { get: () => wasmSession.getFieldView(2), enumerable: true },
+    pigmentScratch: { get: () => wasmSession.getFieldView(3), enumerable: true },
+  });
+  return Object.freeze(field) as StudioLivingInkFluidReferenceField;
+}
+
 export function createStudioInkwashFluidSession(options: Readonly<{
   width: number;
   height: number;
   coarseBase?: number;
+  backend?: StudioInkwashFluidBackendPreference;
 }>): StudioInkwashFluidSession {
   const width = clampDimension(options.width);
   const height = clampDimension(options.height);
+  const coarseBase = options.coarseBase ?? 128;
+  const wasmSession = createInkwashFluidWasmSession(width, height, options.backend ?? "auto");
+  if (wasmSession) {
+    const session = {
+      version: STUDIO_INKWASH_FLUID_VERSION,
+      backend: wasmSession.backend,
+      fluid: createWasmBackedFluidField(width, height, coarseBase, wasmSession),
+      wasmSession,
+      simulationStep: 0,
+      revision: 0,
+    };
+    Object.defineProperty(session, "fixed", {
+      get: () => wasmSession.getFieldView(4),
+      enumerable: true,
+    });
+    return session as StudioInkwashFluidSession;
+  }
   const fluid = createStudioLivingInkFluidReference({
     width,
     height,
-    coarseBase: options.coarseBase ?? 128,
+    coarseBase,
   });
   return {
     version: STUDIO_INKWASH_FLUID_VERSION,
+    backend: "js",
     fluid,
     fixed: new Float32Array(width * height * 4),
+    wasmSession: null,
     simulationStep: 0,
     revision: 0,
   };
+}
+
+export function disposeStudioInkwashFluidSession(
+  session: StudioInkwashFluidSession | null | undefined,
+): void {
+  session?.wasmSession?.destroy();
+}
+
+export function resizeStudioInkwashFluidSession(
+  source: StudioInkwashFluidSession,
+  width: number,
+  height: number,
+  offsetX: number,
+  offsetY: number,
+  coarseBase = 128,
+): StudioInkwashFluidSession | null {
+  const wasm = source.wasmSession;
+  if (!wasm || wasm.isDisposed()) return null;
+  const nextW = clampDimension(width);
+  const nextH = clampDimension(height);
+  const cells = nextW * nextH;
+  if (!Number.isSafeInteger(cells) || cells <= 0 || cells > STUDIO_INKWASH_WASM_MAX_CELLS) {
+    return null;
+  }
+  wasm.resize(nextW, nextH, offsetX, offsetY);
+  const session = {
+    version: STUDIO_INKWASH_FLUID_VERSION,
+    backend: wasm.backend,
+    fluid: createWasmBackedFluidField(nextW, nextH, coarseBase, wasm),
+    wasmSession: wasm,
+    simulationStep: source.simulationStep,
+    revision: source.revision + 1,
+  };
+  Object.defineProperty(session, "fixed", {
+    get: () => wasm.getFieldView(4),
+    enumerable: true,
+  });
+  return session as StudioInkwashFluidSession;
 }
 
 function gaussianWeight(dx: number, dy: number, radius: number): number {
@@ -137,33 +237,37 @@ export function depositStudioInkwashFluidStamp(
   if (!finite(stamp.x) || !finite(stamp.y)) return;
   const { fluid } = session;
   const radius = Math.max(0.5, finite(stamp.radius) ? stamp.radius : 0.5);
-  const reach = radius * 2;
-  const left = Math.max(0, Math.floor(stamp.x - reach));
-  const right = Math.min(fluid.width - 1, Math.ceil(stamp.x + reach));
-  const bottom = Math.max(0, Math.floor(stamp.y - reach));
-  const top = Math.min(fluid.height - 1, Math.ceil(stamp.y + reach));
   const p0 = finite(stamp.pigment[0]) ? stamp.pigment[0] : 0;
   const p1 = finite(stamp.pigment[1]) ? stamp.pigment[1] : 0;
   const p2 = finite(stamp.pigment[2]) ? stamp.pigment[2] : 0;
-  const hasPigment = p0 > 0 || p1 > 0 || p2 > 0;
   const wetness = clamp(stamp.wetness, 0, STUDIO_LIVING_INK_FLUID_DEFAULTS.wetCeiling);
-  for (let y = bottom; y <= top; y += 1) {
-    for (let x = left; x <= right; x += 1) {
-      const dx = x + 0.5 - stamp.x;
-      const dy = y + 0.5 - stamp.y;
-      const weight = gaussianWeight(dx, dy, radius);
-      if (weight < 1e-4) continue;
-      const cell = y * fluid.width + x;
-      if (hasPigment) {
-        const base = cell * 4;
-        fluid.pigment[base] = (fluid.pigment[base] ?? 0) + p0 * weight;
-        fluid.pigment[base + 1] = (fluid.pigment[base + 1] ?? 0) + p1 * weight;
-        fluid.pigment[base + 2] = (fluid.pigment[base + 2] ?? 0) + p2 * weight;
-      }
-      if (wetness > 0) {
-        const nextWet = wetness * weight;
-        const current = fluid.wet[cell] ?? 0;
-        if (nextWet > current) fluid.wet[cell] = nextWet;
+  if (session.wasmSession) {
+    session.wasmSession.depositStamp(stamp.x, stamp.y, radius, p0, p1, p2, wetness);
+  } else {
+    const reach = radius * 2;
+    const left = Math.max(0, Math.floor(stamp.x - reach));
+    const right = Math.min(fluid.width - 1, Math.ceil(stamp.x + reach));
+    const bottom = Math.max(0, Math.floor(stamp.y - reach));
+    const top = Math.min(fluid.height - 1, Math.ceil(stamp.y + reach));
+    const hasPigment = p0 > 0 || p1 > 0 || p2 > 0;
+    for (let y = bottom; y <= top; y += 1) {
+      for (let x = left; x <= right; x += 1) {
+        const dx = x + 0.5 - stamp.x;
+        const dy = y + 0.5 - stamp.y;
+        const weight = gaussianWeight(dx, dy, radius);
+        if (weight < 1e-4) continue;
+        const cell = y * fluid.width + x;
+        if (hasPigment) {
+          const base = cell * 4;
+          fluid.pigment[base] = (fluid.pigment[base] ?? 0) + p0 * weight;
+          fluid.pigment[base + 1] = (fluid.pigment[base + 1] ?? 0) + p1 * weight;
+          fluid.pigment[base + 2] = (fluid.pigment[base + 2] ?? 0) + p2 * weight;
+        }
+        if (wetness > 0) {
+          const nextWet = wetness * weight;
+          const current = fluid.wet[cell] ?? 0;
+          if (nextWet > current) fluid.wet[cell] = nextWet;
+        }
       }
     }
   }
@@ -399,7 +503,21 @@ export function stepStudioInkwashFluid(
     return { divergenceBefore: d, divergenceAfter: d };
   }
   if (isStudioInkwashVelocityZero(session.fluid.velocity)) {
-    stepZeroVelocityInkwashFluid(session.fluid, count, params, region);
+    if (session.wasmSession) {
+      session.wasmSession.stepZeroVelocity(
+        count,
+        params.dt,
+        params.bleed,
+        params.dryRate,
+        params.chromaticSeparation,
+        params.capillaryCreep,
+        params.fixing === true,
+        params.transport !== false,
+        region,
+      );
+    } else {
+      stepZeroVelocityInkwashFluid(session.fluid, count, params, region);
+    }
     session.simulationStep += count;
     session.revision += 1;
     return { divergenceBefore: 0, divergenceAfter: 0 };
@@ -422,6 +540,12 @@ export function stepStudioInkwashFluid(
  */
 export function fixStudioInkwashFluid(session: StudioInkwashFluidSession): void {
   const { fluid, fixed } = session;
+  if (session.wasmSession) {
+    session.wasmSession.fix();
+    fluid.velocity.fill(0);
+    session.revision += 1;
+    return;
+  }
   const pigment = fluid.pigment;
   for (let index = 0; index < pigment.length; index += 1) {
     const mobile = pigment[index] ?? 0;
@@ -450,13 +574,26 @@ export function readStudioInkwashFluidCell(
   ) {
     return null;
   }
-  const cell = y * fluid.width + x;
-  const base = cell * 4;
   const uvx = (x + 0.5) / fluid.width;
   const uvy = (y + 0.5) / fluid.height;
   const cx = Math.min(fluid.coarseWidth - 1, Math.max(0, Math.floor(uvx * fluid.coarseWidth)));
   const cy = Math.min(fluid.coarseHeight - 1, Math.max(0, Math.floor(uvy * fluid.coarseHeight)));
   const velocityIndex = (cy * fluid.coarseWidth + cx) * 2;
+  if (session.wasmSession) {
+    const cellData = session.wasmSession.readCell(x, y);
+    if (!cellData) return null;
+    return {
+      wet: cellData.wet,
+      mobile: cellData.mobile,
+      fixed: cellData.fixed,
+      velocity: [
+        fluid.velocity[velocityIndex] ?? 0,
+        fluid.velocity[velocityIndex + 1] ?? 0,
+      ],
+    };
+  }
+  const cell = y * fluid.width + x;
+  const base = cell * 4;
   return {
     wet: fluid.wet[cell] ?? 0,
     mobile: [
@@ -499,22 +636,34 @@ export function resolveStudioInkwashFluidDisplay(
   const outW = Math.max(1, x1 - x0);
   const outH = Math.max(1, y1 - y0);
   const { lo, hi } = STUDIO_WET_INK_INKWASH_DISPLAY.wetSheenGate;
-  const rgba = rasterizeInkwashDisplayRgba(
-    width,
-    height,
-    x0,
-    y0,
-    outW,
-    outH,
-    pigment,
-    fixed,
-    wet,
-    PAPER,
-    STUDIO_WET_INK_INKWASH_DISPLAY.beerLambertStrength,
-    STUDIO_WET_INK_INKWASH_DISPLAY.wetSheen,
-    lo,
-    hi,
-  );
+  const rgba = session.wasmSession
+    ? session.wasmSession.readDirtyRgba(
+        x0,
+        y0,
+        outW,
+        outH,
+        PAPER,
+        STUDIO_WET_INK_INKWASH_DISPLAY.beerLambertStrength,
+        STUDIO_WET_INK_INKWASH_DISPLAY.wetSheen,
+        lo,
+        hi,
+      )
+    : rasterizeInkwashDisplayRgba(
+        width,
+        height,
+        x0,
+        y0,
+        outW,
+        outH,
+        pigment,
+        fixed,
+        wet,
+        PAPER,
+        STUDIO_WET_INK_INKWASH_DISPLAY.beerLambertStrength,
+        STUDIO_WET_INK_INKWASH_DISPLAY.wetSheen,
+        lo,
+        hi,
+      );
   return {
     tileX: 0,
     tileY: 0,
@@ -540,6 +689,9 @@ const feedDigest = (hash: number, value: number): number => {
   return Math.imul(Math.imul(n ^ ((bits >>> 8) & 0xff), HASH_PRIME) ^ (bits & 0xff), HASH_PRIME) >>> 0;
 };
 export function studioInkwashFluidDigest(session: StudioInkwashFluidSession): string {
+  if (session.wasmSession) {
+    return session.wasmSession.digest(session.simulationStep, session.revision);
+  }
   let hash = feedDigest(feedDigest(HASH_OFFSET, session.simulationStep), session.revision);
   const { fluid, fixed } = session;
   for (let i = 0; i < fluid.wet.length; i += 8) hash = feedDigest(hash, fluid.wet[i] ?? 0);

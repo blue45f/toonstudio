@@ -8,8 +8,10 @@
 import {
   STUDIO_INKWASH_FLUID_MAX_DIMENSION,
   createStudioInkwashFluidSession,
+  disposeStudioInkwashFluidSession,
   fixStudioInkwashFluid,
   readStudioInkwashFluidCell,
+  resizeStudioInkwashFluidSession,
   resolveStudioInkwashFluidDisplay,
   stepStudioInkwashFluid,
   studioInkwashFluidDigest,
@@ -89,6 +91,7 @@ export function setAsideStudioInkwashWash(): () => void {
   washes.clear();
   studioInkwashDocument.seenIds = new Set();
   return () => {
+    for (const record of washes.values()) disposeStudioInkwashFluidSession(record.session);
     washes.clear();
     for (const [key, record] of kept) washes.set(key, record);
     studioInkwashDocument.seenIds = seenIds;
@@ -108,7 +111,17 @@ function snapshot(record: StudioInkwashWashRecord): StudioInkwashWash {
 }
 
 export function resetStudioInkwashWash(key: string = STUDIO_INKWASH_WASH_KEY): void {
-  washes.delete(key);
+  const existingRaw = washes.get(key);
+  let existing = existingRaw;
+  if (existingRaw?.session.wasmSession?.isDisposed()) {
+    washes.delete(key);
+    disposeStudioInkwashFluidSession(existingRaw.session);
+    existing = undefined;
+  }
+  if (existing) {
+    washes.delete(key);
+    disposeStudioInkwashFluidSession(existing.session);
+  }
 }
 
 export function studioInkwashWashRecordCountForTests(): number {
@@ -225,7 +238,13 @@ export function ensureStudioInkwashWash(input: Readonly<{
     inHeight = Math.max(8, Math.floor(inHeight * ratio));
   }
 
-  const existing = washes.get(key);
+  const existingRaw = washes.get(key);
+  let existing = existingRaw;
+  if (existingRaw?.session.wasmSession?.isDisposed()) {
+    washes.delete(key);
+    disposeStudioInkwashFluidSession(existingRaw.session);
+    existing = undefined;
+  }
   if (
     existing
     && (input.pageEpoch === undefined || Object.is(existing.pageEpoch, input.pageEpoch))
@@ -295,14 +314,43 @@ export function ensureStudioInkwashWash(input: Readonly<{
     }
   }
 
-  const session = createStudioInkwashFluidSession({ width, height });
-  if (existing && Object.is(existing.pageEpoch, input.pageEpoch ?? existing.pageEpoch) && existing.fieldScale === fieldScale) {
+  let session: StudioInkwashFluidSession;
+  if (
+    existing
+    && Object.is(existing.pageEpoch, input.pageEpoch ?? existing.pageEpoch)
+    && existing.fieldScale === fieldScale
+    && existing.session.wasmSession != null
+    && !existing.session.wasmSession.isDisposed()
+  ) {
     const offsetX = (existing.originX - originX) * fieldScale;
     const offsetY = (existing.originY - originY) * fieldScale;
-    copySession(existing.session, session, offsetX, offsetY);
+    session = resizeStudioInkwashFluidSession(existing.session, width, height, offsetX, offsetY)
+      ?? createStudioInkwashFluidSession({ width, height });
+    if (session !== existing.session && session.wasmSession !== existing.session.wasmSession) {
+      try {
+        copySession(existing.session, session, offsetX, offsetY);
+      } catch (error) {
+        disposeStudioInkwashFluidSession(session);
+        throw error;
+      }
+      disposeStudioInkwashFluidSession(existing.session);
+    }
+  } else {
+    session = createStudioInkwashFluidSession({ width, height });
+    if (existing && Object.is(existing.pageEpoch, input.pageEpoch ?? existing.pageEpoch) && existing.fieldScale === fieldScale) {
+      const offsetX = (existing.originX - originX) * fieldScale;
+      const offsetY = (existing.originY - originY) * fieldScale;
+      try {
+        copySession(existing.session, session, offsetX, offsetY);
+      } catch (error) {
+        disposeStudioInkwashFluidSession(session);
+        throw error;
+      }
+    }
+    if (existing) disposeStudioInkwashFluidSession(existing.session);
   }
 
-  const sameEpoch = existing && Object.is(existing.pageEpoch, input.pageEpoch ?? existing.pageEpoch);
+  const sameEpoch = existing != null && Object.is(existing.pageEpoch, input.pageEpoch ?? existing.pageEpoch);
   const record: StudioInkwashWashRecord = {
     key,
     pageEpoch: input.pageEpoch ?? existing?.pageEpoch ?? null,
@@ -310,8 +358,8 @@ export function ensureStudioInkwashWash(input: Readonly<{
     originX,
     originY,
     fieldScale,
-    journal: sameEpoch ? existing.journal : [],
-    applied: sameEpoch ? existing.applied : new Map(),
+    journal: sameEpoch && existing ? existing.journal : [],
+    applied: sameEpoch && existing ? existing.applied : new Map(),
     displayCache: null,
     digestCache: null,
   };
@@ -319,7 +367,11 @@ export function ensureStudioInkwashWash(input: Readonly<{
     washes.delete(key);
   } else if (washes.size >= STUDIO_INKWASH_WASH_MAX_RECORDS) {
     const oldestKey = washes.keys().next().value;
-    if (oldestKey !== undefined) washes.delete(oldestKey);
+    if (oldestKey !== undefined) {
+      const oldest = washes.get(oldestKey);
+      washes.delete(oldestKey);
+      disposeStudioInkwashFluidSession(oldest?.session);
+    }
   }
   washes.set(key, record);
   return snapshot(record);

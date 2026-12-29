@@ -112,3 +112,6 @@ pub use simd_spatial_codec::*;
 
 mod drawing_hotpath;
 pub use drawing_hotpath::*;
+
+mod inkwash_fluid;
+pub use inkwash_fluid::*;
