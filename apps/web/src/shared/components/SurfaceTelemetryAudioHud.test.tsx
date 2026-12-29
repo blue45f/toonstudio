@@ -250,6 +250,34 @@ describe("SurfaceTelemetryAudioHud", () => {
     }
   });
 
+  it("음성 시작에 실패한 HUD는 잠시 표시만 유지하며 다른 HUD의 재생에 관여하지 않는다", () => {
+    vi.useFakeTimers();
+    try {
+      const speak = vi.fn().mockImplementationOnce(() => { throw new Error("speech unavailable"); });
+      const cancel = vi.fn();
+      vi.stubGlobal("speechSynthesis", { speak, cancel });
+      vi.stubGlobal("SpeechSynthesisUtterance", class {});
+      const { unmount } = render(<>
+        <SurfaceTelemetryAudioHud title="첫 HUD" audioButtonTestId="first-audio" segments={[]} />
+        <SurfaceTelemetryAudioHud title="둘째 HUD" audioButtonTestId="second-audio" segments={[]} />
+      </>);
+      const first = screen.getByTestId("first-audio");
+      const second = screen.getByTestId("second-audio");
+      fireEvent.click(first);
+      fireEvent.click(second);
+      expect(speak).toHaveBeenCalledTimes(2);
+      expect(first.getAttribute("aria-pressed")).toBe("true");
+      act(() => { vi.advanceTimersByTime(1100); });
+      expect(first.getAttribute("aria-pressed")).toBe("false");
+      expect(second.getAttribute("aria-pressed")).toBe("true");
+      expect(cancel).not.toHaveBeenCalled();
+      unmount();
+      expect(cancel).toHaveBeenCalledTimes(1);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("다른 HUD가 새 브리핑을 맡으면 이전 HUD나 처음부터 닫힌 HUD는 새 음성을 취소하지 않는다", () => {
     const speak = vi.fn<(utterance: SpeechSynthesisUtterance) => void>();
     const cancel = vi.fn();

@@ -97,6 +97,19 @@ interface TelemetrySpeechSession {
 // speechSynthesis.cancel()은 전역이므로 실제 음성을 소유한 HUD만 정리한다.
 let currentTelemetrySpeech: TelemetrySpeechSession | null = null;
 
+function claimTelemetrySpeech(stop: () => void): TelemetrySpeechSession {
+  currentTelemetrySpeech?.stop();
+  const session = { stop };
+  currentTelemetrySpeech = session;
+  return session;
+}
+
+function releaseTelemetrySpeech(session: TelemetrySpeechSession | null): boolean {
+  if (!session || currentTelemetrySpeech !== session) return false;
+  currentTelemetrySpeech = null;
+  return true;
+}
+
 function cancelSpeechSynthesis(): void {
   if (typeof window !== "undefined" && "speechSynthesis" in window) {
     window.speechSynthesis.cancel();
@@ -136,10 +149,7 @@ export function SurfaceTelemetryAudioHud({
     }
     const session = speechRef.current;
     speechRef.current = null;
-    if (session && currentTelemetrySpeech === session) {
-      currentTelemetrySpeech = null;
-      cancelSpeechSynthesis();
-    }
+    if (releaseTelemetrySpeech(session)) cancelSpeechSynthesis();
     if (updateDisplay) setSpeaking(false);
   }, []);
 
@@ -213,15 +223,13 @@ export function SurfaceTelemetryAudioHud({
         const utter = new SpeechSynthesisUtterance(script);
         utter.lang = ko ? "ko-KR" : "en-US";
         utter.rate = 1.04;
-        currentTelemetrySpeech?.stop();
-        const session: TelemetrySpeechSession = { stop: () => stopBrief() };
+        const session = claimTelemetrySpeech(() => stopBrief());
         speechRef.current = session;
-        currentTelemetrySpeech = session;
         const finish = () => {
           // 이전 음성의 늦은 종료·오류 콜백은 새 브리핑 상태를 바꾸지 않는다.
           if (speechRef.current !== session) return;
           speechRef.current = null;
-          if (currentTelemetrySpeech === session) currentTelemetrySpeech = null;
+          releaseTelemetrySpeech(session);
           setSpeaking(false);
         };
         utter.onend = finish;
@@ -230,7 +238,7 @@ export function SurfaceTelemetryAudioHud({
         // 실제 음성은 길이에 상관없이 종료 사건 또는 직접 중지할 때까지 유지한다.
         return;
       } catch {
-        if (speechRef.current && currentTelemetrySpeech === speechRef.current) currentTelemetrySpeech = null;
+        releaseTelemetrySpeech(speechRef.current);
         speechRef.current = null;
         // 음성을 사용할 수 없을 때만 아래 짧은 시각 피드백을 사용한다.
       }
