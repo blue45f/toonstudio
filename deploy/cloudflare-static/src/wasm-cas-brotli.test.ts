@@ -177,6 +177,27 @@ describe("WASM CAS R2 .wasm.br 사전 압축 전달", () => {
     expect(get).toHaveBeenCalledWith(WASM_KEY, undefined);
   });
 
+  it("인코딩 표식이 잘못된 캐시를 소비하지 않고 정확한 R2 변형으로 복구한다", async () => {
+    const { gateway, env, get, edgeCache } = setupGateway({ withEdgeCache: true });
+    await edgeCache!.put(new Request(`${ORIGIN}/__r2-edge-cache/${WASM_KEY}`), new Response(BR_BYTES, {
+      headers: { "content-type": "application/wasm", "x-toonstudio-wasm-cas-encoding": "br" },
+    }));
+    await edgeCache!.put(new Request(`${ORIGIN}/__r2-edge-cache/${WASM_KEY}.manual-br`), new Response(BR_BYTES, {
+      headers: { "content-type": "application/wasm", "x-toonstudio-wasm-cas-encoding": "br" },
+    }));
+    const raw = await gateway(new Request(`${ORIGIN}${WASM_PATH}`, { headers: { "accept-encoding": "identity" } }), env);
+    expect(raw.headers.get("x-toonstudio-large-asset-source")).toBe("r2");
+    expect(raw.headers.get("content-encoding")).toBeNull();
+    expect(raw.headers.get("cache-control")).toContain("no-transform");
+    expect(new Uint8Array(await raw.arrayBuffer())).toEqual(RAW_BYTES);
+    const br = await gateway(new Request(`${ORIGIN}${WASM_PATH}`, { headers: { "accept-encoding": "br" } }), env);
+    expect(br.headers.get("x-toonstudio-large-asset-source")).toBe("r2");
+    expect(br.headers.get("content-encoding")).toBe("br");
+    expect(br.headers.get("cache-control")).toContain("no-transform");
+    expect(new Uint8Array(await br.arrayBuffer())).toEqual(BR_BYTES);
+    expect(get).toHaveBeenCalledTimes(2);
+  });
+
   it("Range 요청은 Accept-Encoding: br이 있어도 원본 .wasm 206을 반환한다", async () => {
     const { gateway, env, get } = setupGateway({ includeBrotli: true });
     const response = await gateway(new Request(`${ORIGIN}${WASM_PATH}`, {
@@ -199,12 +220,12 @@ describe("WASM CAS R2 .wasm.br 사전 압축 전달", () => {
     const cacheKey = new Request(`${ORIGIN}/__r2-edge-cache/${WASM_KEY}.manual-br`);
     await edgeCache.put(cacheKey, new Response(BR_BYTES, {
       status: 200,
-      headers: { "content-type": "application/wasm", etag: `"${WASM_SHA}-br"` },
+      headers: { "content-type": "application/wasm", "content-encoding": "br", "x-toonstudio-wasm-cas-encoding": "br", etag: `"${WASM_SHA}-br"` },
     }));
     const matchSpy = vi.spyOn(edgeCache, "match").mockResolvedValueOnce({
       status: 200,
       statusText: "OK",
-      headers: new Headers({ "content-type": "application/wasm", etag: `"${WASM_SHA}-br"` }),
+      headers: new Headers({ "content-type": "application/wasm", "content-encoding": "br", "x-toonstudio-wasm-cas-encoding": "br", etag: `"${WASM_SHA}-br"` }),
       body: makeSpyStream(),
     } as Response);
 
@@ -313,7 +334,7 @@ describe("WASM CAS R2 .wasm.br 사전 압축 전달", () => {
     expect(brFirst.status).toBe(200);
     expect(brFirst.headers.get("x-toonstudio-large-asset-source")).toBe("r2");
     expect(brFirst.headers.get("cloudflare-cdn-cache-control")).toBeNull();
-    expect(brFirst.headers.get("cache-control")).toBe("public, max-age=31536000, immutable");
+    expect(brFirst.headers.get("cache-control")).toBe("public, max-age=31536000, immutable, no-transform");
     expect(brFirst.headers.get("content-encoding")).toBe("br");
     expect(brFirst.headers.get("vary")).toBe("Accept-Encoding");
     expect(new Uint8Array(await brFirst.arrayBuffer())).toEqual(BR_BYTES);
@@ -324,6 +345,7 @@ describe("WASM CAS R2 .wasm.br 사전 압축 전달", () => {
     expect(brSecond.headers.get("x-toonstudio-edge-cache")).toBe("HIT");
     expect(brSecond.headers.get("cloudflare-cdn-cache-control")).toBeNull();
     expect(brSecond.headers.get("content-encoding")).toBe("br");
+    expect(brSecond.headers.get("cache-control")).toContain("no-transform");
     expect(brSecond.headers.get("vary")).toBe("Accept-Encoding");
     expect(new Uint8Array(await brSecond.arrayBuffer())).toEqual(BR_BYTES);
     expect(get).toHaveBeenCalledTimes(1);
@@ -339,6 +361,7 @@ describe("WASM CAS R2 .wasm.br 사전 압축 전달", () => {
     expect(rawSecond.headers.get("x-toonstudio-large-asset-source")).toBe("edge-cache");
     expect(rawSecond.headers.get("x-toonstudio-edge-cache")).toBe("HIT");
     expect(rawSecond.headers.get("cloudflare-cdn-cache-control")).toBeNull();
+    expect(rawSecond.headers.get("cache-control")).toContain("no-transform");
     expect(new Uint8Array(await rawSecond.arrayBuffer())).toEqual(RAW_BYTES);
     expect(get).toHaveBeenCalledTimes(2);
   });
