@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { SITE_NAVIGATION_ITEMS, TOONSTUDIO_MOBILE_TABS, TOONSTUDIO_PRIMARY_NAVIGATION } from "../site-navigation";
 import { supportsRoutePurposeScene } from "../site-experience/site-experience-policy";
-import { workspaceNavigationActiveId, workspaceNavigationContext, workspaceNavigationHref } from "./workspace-navigation-model";
+import { workspaceNavigationActiveId } from "./workspace-active-destination";
+import { workspaceNavigationContext, workspaceNavigationHref } from "./workspace-navigation-model";
 
 describe("studio-first navigation contract", () => {
   it.each([

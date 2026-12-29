@@ -1,6 +1,7 @@
 import { Eraser, Menu, MessageCircle, PenTool, Undo2, X } from "lucide-react";
 import { useCallback, useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
 
+import { ActionIcon } from "@/shared/components/icons/ActionIcon";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
 
@@ -203,13 +204,13 @@ export function StudioMobileThumbArcBar() {
   const renderIcon = (id: ThumbArcActionId) => {
     switch (id) {
       case "pen":
-        return <PenTool size={18} aria-hidden="true" />;
+        return <ActionIcon icon={PenTool} size={22} />;
       case "eraser":
-        return <Eraser size={18} aria-hidden="true" />;
+        return <ActionIcon icon={Eraser} size={22} />;
       case "bubble":
-        return <MessageCircle size={18} aria-hidden="true" />;
+        return <ActionIcon icon={MessageCircle} glyph="bubble" size={22} />;
       case "undo":
-        return <Undo2 size={18} aria-hidden="true" />;
+        return <ActionIcon icon={Undo2} size={22} />;
     }
   };
 
@@ -297,7 +298,7 @@ export function StudioMobileThumbArcBar() {
           )}
         >
           {expanded ? <X size={18} aria-hidden="true" /> : <>
-            <Menu size={18} aria-hidden="true" />
+            <ActionIcon icon={Menu} glyph="all-menu" size={22} />
             <span>{bt("도구", "Tools")}</span>
           </>}
         </button>

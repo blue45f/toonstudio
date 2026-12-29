@@ -1,4 +1,4 @@
-/* The native tools dialog keeps its position when reduced motion disables transforms. */
+/* 모션을 줄여도 가운데 정렬은 그대로 둔다. */
 @media (min-width: 640px) {
   .studio-drawing-task-dialog[data-studio-drawing-task="tools"] {
     inset: 0;
@@ -8,24 +8,54 @@
   }
 }
 
+/* 한 손으로 쓰는 여섯 동작과 바로 아래 도구의 열을 맞춘다. */
+[data-studio-drawing-task-browser] .studio-drawing-task-quick-row {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-auto-flow: row;
+  overflow-wrap: anywhere;
+}
+[data-studio-drawing-task-browser] .studio-drawing-task-quick-row :is(button[aria-pressed="true"]) {
+  box-shadow: inset 0 0 0 1px var(--color-accent);
+  background: var(--color-accent-soft);
+}
+[data-studio-drawing-task-browser] .studio-drawing-task-quick-row [data-studio-more-quick-mode] button {
+  grid-column: 1 / -1;
+}
+@media (min-width: 640px) {
+  [data-studio-drawing-task-browser] .studio-drawing-task-quick-row {
+    grid-template-columns: repeat(auto-fit, minmax(75px, 1fr));
+  }
+}
+
 .studio-drawing-direct-tools {
   display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin-block: 12px;
+}
+
+.studio-drawing-direct-tools:has(> :is(:nth-child(2), :nth-child(4)):last-child) {
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0.65rem;
-  margin-block: 0.8rem;
 }
 
 .studio-drawing-direct-tool {
+  --studio-tool-art-size: 32px;
   display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
   min-width: 44px;
   min-height: 44px;
-  flex-direction: column;
-  overflow: hidden;
+  padding: 10px 4px;
   border: 1px solid var(--color-line);
-  border-radius: 0.85rem;
+  border-radius: 12px;
   background: var(--color-card);
   color: var(--color-fg);
-  text-align: start;
+  font-size: 0.875rem;
+  font-weight: 600;
+  line-height: 1.4;
+  text-align: center;
   word-break: keep-all;
   overflow-wrap: anywhere;
 }
@@ -35,33 +65,11 @@
   background: var(--color-raised);
 }
 
-.studio-drawing-direct-tool:focus-visible,
-.studio-drawing-all-tools > summary:focus-visible {
-  outline: 2px solid var(--color-accent);
-  outline-offset: 3px;
-}
-
-.studio-drawing-direct-tool > .studio-drawing-tool-diagram {
-  width: 100%;
-  height: clamp(4rem, 13vw, 5.5rem);
-  background: var(--color-panel);
-}
-
-.studio-drawing-direct-caption {
-  display: flex;
-  min-height: 44px;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.4rem;
-  padding: 0.5rem 0.65rem;
-  font-size: 0.875rem;
-  font-weight: 650;
-  line-height: 1.4;
-}
-
-.studio-drawing-direct-caption > svg {
-  flex-shrink: 0;
-  color: var(--color-fg-3);
+.studio-drawing-tool-diagram,
+.studio-drawing-task-action > .studio-drawing-tool-diagram {
+  display: inline-flex;
+  flex: none;
+  pointer-events: none;
 }
 
 .studio-drawing-all-tools > summary {
@@ -70,10 +78,10 @@
   min-height: 44px;
   align-items: center;
   justify-content: space-between;
-  gap: 0.5rem;
+  gap: 8px;
   cursor: pointer;
-  border-radius: 0.65rem;
-  padding: 0.5rem;
+  border-radius: 8px;
+  padding: 8px;
   color: var(--color-fg-2);
   font-size: 0.875rem;
   font-weight: 600;
@@ -89,86 +97,52 @@
   rotate: 180deg;
 }
 
-.studio-drawing-tool-diagram {
-  display: block;
-  flex-shrink: 0;
+.studio-drawing-task-grid .studio-drawing-task-purpose,
+.studio-drawing-task-grid .studio-drawing-task-action {
+  display: flex;
+  align-items: center;
+  min-height: 52px;
+  padding: 10px 12px;
+  gap: 10px;
+  border: 1px solid var(--color-line);
+  border-radius: 10px;
+}
+
+.studio-drawing-task-grid > :only-child {
+  grid-column: 1 / -1;
+}
+
+.studio-drawing-task-grid strong {
+  flex: 1;
+  font-size: 0.875rem;
+}
+
+.studio-drawing-task-grid > div {
   min-width: 0;
-  color: var(--studio-diagram-ink, var(--color-fg-2));
-  pointer-events: none;
 }
 
-.studio-drawing-task-action-visual > .studio-drawing-tool-diagram {
-  color: var(--studio-diagram-ink, var(--color-fg-2));
+.studio-drawing-task-grid > *,
+[data-studio-drawing-task-browser] .studio-drawing-task-action {
+  overflow-wrap: anywhere;
 }
 
+.studio-drawing-task-grid button > svg:last-child,
 .studio-drawing-task-action-visual > .studio-drawing-task-icon {
-  justify-self: center;
+  flex-shrink: 0;
   color: var(--color-fg-2);
 }
 
-.studio-drawing-task-action-visual > .studio-drawing-tool-diagram-compact {
-  width: 20px;
-  height: 16px;
+.studio-drawing-task-action-visual {
+  --studio-tool-art-size: 20px;
 }
 
-.studio-drawing-tool-diagram-compact {
-  width: 58px;
-  height: 40px;
-}
-
-.studio-drawing-task-action.studio-drawing-task-action-visual {
-  display: grid;
-  grid-template-columns: 20px minmax(0, 1fr) 18px;
-  align-items: center;
-  min-height: 56px;
-  gap: 12px;
-  word-break: keep-all;
-}
-
-.studio-drawing-all-tools .studio-drawing-task-purpose {
-  min-height: 64px;
-  grid-template-columns: 58px minmax(0, 1fr);
-  grid-template-rows: auto;
-}
-
-.studio-drawing-task-category-heading > .studio-drawing-tool-diagram {
-  width: 44px;
-  height: 32px;
-}
-
-.studio-drawing-diagram-ink {
-  stroke-dasharray: 1;
-  stroke-dashoffset: 0;
-}
-
-/* 탐색 의도가 있을 때만 한 번 획을 보여 주고, 기본 상태는 완성된 정지 도식이다. */
-@media (prefers-reduced-motion: no-preference) {
-  .studio-drawing-direct-tool:focus-visible .studio-drawing-diagram-ink,
-  .studio-drawing-task-action-visual:focus-visible .studio-drawing-diagram-ink {
-    animation: studio-drawing-tool-stroke 450ms ease-out 1;
-  }
-}
-
-@media (prefers-reduced-motion: no-preference) and (hover: hover) {
-  .studio-drawing-direct-tool:hover .studio-drawing-diagram-ink {
-    animation: studio-drawing-tool-stroke 450ms ease-out 1;
-  }
-}
-
-@keyframes studio-drawing-tool-stroke {
-  from { stroke-dashoffset: 1; }
-  to { stroke-dashoffset: 0; }
+[data-studio-drawing-task-browser] :is(button, summary, select):focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
 }
 
 @media (forced-colors: active) {
-  .studio-drawing-tool-diagram {
-    --studio-diagram-paper: Canvas;
-    --studio-diagram-accent: Highlight;
-    --studio-diagram-soft: Canvas;
-    --studio-diagram-ink: CanvasText;
-  }
-  .studio-drawing-direct-tool:focus-visible,
-  .studio-drawing-all-tools > summary:focus-visible {
+  [data-studio-drawing-task-browser] :is(button, summary, select):focus-visible {
     outline-color: Highlight;
   }
 }

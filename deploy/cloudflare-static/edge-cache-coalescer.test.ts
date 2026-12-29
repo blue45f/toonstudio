@@ -535,4 +535,73 @@ describe("workerd caches.default Vary 정규화 및 원본 Vary 복원", () => {
     expect(second.headers.get(ORIGINAL_VARY_HEADER)).toBeNull();
     expect(originFetch).toHaveBeenCalledTimes(2);
   });
+
+  it("zero-copy 스냅샷에서 동시 다중 조회와 호출자 버퍼 변조 뒤에도 캐시 바이트가 손상되지 않고 content-encoding 응답을 보존한다", async () => {
+    const cache = createMemoryEdgeCache();
+    const shield = createEdgeApiCacheCoalescer({ cache });
+    const payload = new Uint8Array([0x54, 0x53, 0x01, 0x02, 0x7f, 0x80, 0xfe, 0xff]);
+    const endpoint = "https://www.toonstudio.cloud/api/catalog/brushes";
+    const originFetch = vi.fn(async () => new Response(payload, {
+      status: 200,
+      headers: {
+        "content-type": "application/octet-stream",
+        "cache-control": PUBLIC_CACHE_CONTROL,
+      },
+    }));
+
+    const first = await shield.handle(new Request(endpoint), originFetch);
+    expect(first.headers.get(EDGE_CACHE_HEADER)).toBe("MISS");
+    const firstBytes = new Uint8Array(await first.arrayBuffer());
+    expect(firstBytes).toEqual(payload);
+    firstBytes.fill(0);
+
+    const concurrentHits = await Promise.all(
+      Array.from({ length: 8 }, () => shield.handle(new Request(endpoint), originFetch)),
+    );
+    const buffers = await Promise.all(concurrentHits.map(async (res) => {
+      expect(res.headers.get(EDGE_CACHE_HEADER)).toBe("HIT");
+      return new Uint8Array(await res.arrayBuffer());
+    }));
+    for (const view of buffers) {
+      expect(view).toEqual(payload);
+      view.fill(0xaa);
+    }
+
+    const finalHit = await shield.handle(new Request(endpoint), originFetch);
+    expect(new Uint8Array(await finalHit.arrayBuffer())).toEqual(payload);
+    expect(originFetch).toHaveBeenCalledTimes(1);
+
+    // content-encoding: br 응답이 shield.handle() 전체 경로(MISS→COALESCED→HIT)를 거쳐도 원본 압축 바이트를 보존한다.
+    const rawCompressed = new Uint8Array([0x8b, 0x01, 0x80, 0x61, 0x62, 0x03]);
+    const brEndpoint = "https://www.toonstudio.cloud/api/catalog/br-item";
+    const brEntered = createGate();
+    const brRelease = createGate();
+    const brOrigin = vi.fn(async () => {
+      brEntered.release();
+      await brRelease.promise;
+      return new Response(rawCompressed, {
+        status: 200,
+        headers: {
+          "content-encoding": "br",
+          "content-type": "application/json",
+          "cache-control": PUBLIC_CACHE_CONTROL,
+        },
+        encodeBody: "manual",
+      } as ResponseInit);
+    });
+    const brLeader = shield.handle(new Request(brEndpoint), brOrigin);
+    await brEntered.promise;
+    const brFollower = shield.handle(new Request(brEndpoint), brOrigin);
+    brRelease.release();
+    const [brMiss, brCoalesced] = await Promise.all([brLeader, brFollower]);
+    const brHit = await shield.handle(new Request(brEndpoint), brOrigin);
+    expect(brOrigin).toHaveBeenCalledTimes(1);
+    expect(brMiss.headers.get(EDGE_CACHE_HEADER)).toBe("MISS");
+    expect(brCoalesced.headers.get(EDGE_CACHE_HEADER)).toBe("COALESCED");
+    expect(brHit.headers.get(EDGE_CACHE_HEADER)).toBe("HIT");
+    for (const res of [brMiss, brCoalesced, brHit]) {
+      expect(res.headers.get("content-encoding")).toBe("br");
+      expect(new Uint8Array(await res.arrayBuffer())).toEqual(rawCompressed);
+    }
+  });
 });

@@ -320,7 +320,7 @@ export function useStudioVrmPoserRuntimeE(h: StudioVrmPoserAfterPoseEdit) {
       return;
     }
     if (texturePaintSurfaceStrokeActive) {
-      setError(frozenStatus6Text("studio.frozenStatus6.vrmRuntimeE.surfaceStrokeBusy", "V12 UV 표면 획의 저장 또는 취소가 끝난 뒤 이 포즈를 추가해 주세요."));
+      setError(frozenStatus6Text("studio.frozenStatus6.vrmRuntimeE.surfaceStrokeBusy", "UV 표면 획의 저장 또는 취소가 끝난 뒤 이 포즈를 추가해 주세요."));
       setStatus("ready");
       return;
     }

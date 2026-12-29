@@ -75,6 +75,7 @@ export interface StudioBg3dLiveLightRigPoseSyncOptions {
   readonly intensity: number;
   readonly castShadow: boolean;
   readonly invalidate: () => void;
+  readonly onShadowDirty?: () => void;
   readonly enabled?: boolean;
   readonly localActorId?: number | null;
 }
@@ -247,6 +248,7 @@ export function useStudioBg3dLiveLightRigPoseSync(
     if (preview.cameraUp) {
       if (light.shadow.camera.up.equals(preview.cameraUp)) light.shadow.camera.up.set(...fit.cameraUp);
       light.shadow.needsUpdate = true;
+      liveRef.current.onShadowDirty?.();
     }
     light.updateMatrixWorld(true);
     invalidate();
@@ -318,6 +320,7 @@ export function useStudioBg3dLiveLightRigPoseSync(
       else preview.cameraUp.set(0, 0, 1);
       light.shadow.camera.up.copy(preview.cameraUp);
       light.shadow.needsUpdate = true;
+      current.onShadowDirty?.();
     }
     current.invalidate();
     return true;

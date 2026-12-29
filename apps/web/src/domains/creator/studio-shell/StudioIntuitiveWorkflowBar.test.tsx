@@ -153,13 +153,85 @@ describe("StudioIntuitiveWorkflowBar", () => {
     expect(input.value).toBe("");
   });
 
+  it("작화에서 검수로 이어지는 기존 제작 순서와 도구 추천 순위를 구분한다", () => {
+    renderBar("fast");
+    const steps = screen.getByRole("list", { name: "제작 순서" });
+    const current = within(steps).getByRole("link", { current: "step" });
+    expect(current.getAttribute("data-handoff-stage-link")).toBe("main-studio");
+    const next = current.closest("li")?.nextElementSibling?.querySelector("a");
+    expect(next?.getAttribute("data-handoff-stage-link")).toBe("team-review");
+    expect(next?.getAttribute("href")).toBe(screen.getByRole("link", { name: /다음은 검수/u }).getAttribute("href"));
+    fireEvent.click(screen.getByRole("button", { name: "포즈 잡기" }));
+    expect(within(steps).getByRole("link", { current: "step" })).toBe(current);
+    expect(screen.getByRole("list", { name: "작업 도구" }).querySelector("[aria-current]")).toBeNull();
+  });
+
+  it("추천 그림과 이름이 하나의 링크를 이루고 결과 개수와 사용 팁을 함께 알린다", () => {
+    renderBar();
+    const search = screen.getByRole("search");
+    const input = within(search).getByRole("textbox");
+    fireEvent.change(input, { target: { value: "말풍선" } });
+    const results = within(search).getByRole("list", { name: "작업 도구" });
+    const link = within(results).getByRole("link", { name: /쉬운 웹툰.*추천/u });
+    expect(search.querySelectorAll('a[href="/studio/easy-comic"]')).toHaveLength(1);
+    expect(link.querySelector('[data-studio-tool-art="storyboard"]')?.getAttribute("aria-hidden")).toBe("true");
+    expect(link.querySelector("button, summary, a")).toBeNull();
+    expect(link.getAttribute("data-workflow-top-match-link")).toBe("true");
+    expect(document.getElementById(input.getAttribute("aria-controls") ?? "")?.contains(results)).toBe(true);
+    expect(search.querySelector('[aria-live="polite"]')?.textContent).toContain(`검색 결과 ${results.children.length}개`);
+    const tip = results.querySelector("summary");
+    expect(tip?.textContent).toContain("쉬운 웹툰");
+    expect(link.contains(tip)).toBe(false);
+  });
+
+  it("검색에서 아래 화살표로 추천에 이동하고 Esc와 지우기는 입력란에 초점을 돌린다", () => {
+    renderBar();
+    const input = screen.getByRole<HTMLInputElement>("textbox");
+    input.focus();
+    fireEvent.change(input, { target: { value: "포즈" } });
+    fireEvent.keyDown(input, { key: "ArrowDown", isComposing: true });
+    expect(document.activeElement).toBe(input);
+    fireEvent.keyDown(input, { key: "ArrowDown" });
+    const link = screen.getByRole("link", { name: /3D 포즈.*추천/u });
+    expect(document.activeElement).toBe(link);
+    fireEvent.keyDown(link, { key: "Escape" });
+    expect(document.activeElement).toBe(input);
+    expect(input.value).toBe("");
+    fireEvent.change(input, { target: { value: "포즈" } });
+    const clear = screen.getByRole("button", { name: "제작 목표 검색어 지우기" });
+    clear.focus();
+    fireEvent.click(clear);
+    expect(input.value).toBe("");
+    expect(document.activeElement).toBe(input);
+  });
+
+  it("검색 중 Enter는 첫 결과만 열고 한글 조합·수정 키·빈 검색에는 반응하지 않는다", () => {
+    renderBar();
+    const input = screen.getByRole("textbox");
+    const launch = vi.spyOn(HTMLElement.prototype, "click").mockImplementation(() => undefined);
+    fireEvent.keyDown(input, { key: "Enter" });
+    fireEvent.change(input, { target: { value: "없는제작의도999" } });
+    fireEvent.keyDown(input, { key: "Enter" });
+    fireEvent.change(input, { target: { value: "예고편" } });
+    fireEvent.keyDown(input, { key: "Enter", isComposing: true });
+    fireEvent.keyDown(input, { key: "Enter", ctrlKey: true });
+    expect(launch).not.toHaveBeenCalled();
+    fireEvent.keyDown(input, { key: "Enter" });
+    expect(launch).toHaveBeenCalledTimes(1);
+    expect(launch.mock.contexts[0]).toBe(screen.getByRole("link", { name: /예고편과 더빙.*추천/u }));
+  });
+
   it("shows a clean recovery reset button when an intent query matches no stage", () => {
     const { container } = renderBar();
     const input = screen.getByRole<HTMLInputElement>("textbox", { name: "지금 하고 싶은 일 찾기" });
     fireEvent.change(input, { target: { value: "없는제작의도999" } });
 
     expect(container.querySelector('[data-workflow-empty-intent="true"]')).not.toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "도구 모두 보기" }));
+    expect(screen.getByText("검색 결과 0개")).toBeTruthy();
+    const reset = screen.getByRole("button", { name: "도구 모두 보기" });
+    reset.focus();
+    fireEvent.click(reset);
+    expect(document.activeElement).toBe(input);
     expect(input.value).toBe("");
     expect(container.querySelector('[data-workflow-empty-intent="true"]')).toBeNull();
     expect(container.querySelectorAll("[data-workflow-stage]")).toHaveLength(5);
@@ -208,6 +280,18 @@ describe("StudioIntuitiveWorkflowBar", () => {
     expect(barSource).not.toMatch(
       /\b(?:bg|text|border|ring|from|to|via|shadow|accent)-(?:white|black|slate|amber|rose|sky|emerald|violet|fuchsia|red|green|blue|yellow|orange|indigo|purple|pink|cyan|teal|zinc|gray|neutral)(?:-[0-9]{2,3})?(?:\/[0-9]+)?|\b(?:bg|text|border)-\[#[0-9a-fA-F]{3,8}\]/u,
     );
+  });
+
+  it("제작 순서 도식은 테마 색을 따르고 강제 색상과 모션 감소를 지원한다", () => {
+    const css = readFileSync(resolve(process.cwd(), "apps/web/src/domains/creator/studio-shell/studio-intuitive-workflow.css"), "utf8");
+    expect(css).toContain('@container webtoon-route');
+    expect(css).toContain('[aria-current="step"] .webtoon-route__arrow');
+    expect(css).toContain('var(--color-on-accent)');
+    expect(css).toContain('@media (forced-colors: active)');
+    expect(css).not.toMatch(/#[a-f0-9]{3,8}\b|(?:rgb|hsl|oklch)a?\(/iu);
+    const [base, animated] = css.split("@media (prefers-reduced-motion: no-preference)");
+    expect(base).not.toMatch(/\b(?:transition|animation):/u);
+    expect(animated).toContain("transition: background-color");
   });
 
   it("renders the studio lobby preview thumbnail with explicit dimensions and onError safe fallback", () => {

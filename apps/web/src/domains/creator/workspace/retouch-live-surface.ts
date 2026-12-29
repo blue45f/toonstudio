@@ -152,11 +152,16 @@ export function openRetouchLiveSurface({ load, flipX, flipY, onPatch, onFailure,
     if (fresh.length === 0 && last && last !== stroke.lastSent) fresh.push(last);
     stroke.lastSent = fresh.at(-1) ?? stroke.lastSent;
     const samples = new Float64Array(fresh.length * 4);
-    fresh.forEach((point, index) => {
+    for (let index = 0; index < fresh.length; index += 1) {
+      const point = fresh[index]!;
       const own = flipNormalizedPoint(point, flipX, flipY);
       const { size = 1, strength = 1 } = stroke.input.weigh?.(point.pressure) ?? {};
-      samples.set([own.x * width, own.y * height, size, strength], index * 4);
-    });
+      const base = index * 4;
+      samples[base] = own.x * width;
+      samples[base + 1] = own.y * height;
+      samples[base + 2] = size;
+      samples[base + 3] = strength;
+    }
     return samples;
   };
 
@@ -190,9 +195,25 @@ export function openRetouchLiveSurface({ load, flipX, flipY, onPatch, onFailure,
     }
     const context = stroke.canvas.getContext("2d");
     if (!context) throw new Error("캔버스를 만들 수 없어요.");
-    const part = context.createImageData(rect.width, rect.height);
-    part.data.set(pixels);
-    context.putImageData(part, rect.x, rect.y);
+    const expectedBytes = rect.width * rect.height * 4;
+    let putDirect = false;
+    if (
+      typeof ImageData === "function"
+      && pixels.buffer instanceof ArrayBuffer
+      && pixels.byteLength === expectedBytes
+    ) {
+      try {
+        context.putImageData(new ImageData(pixels, rect.width, rect.height), rect.x, rect.y);
+        putDirect = true;
+      } catch {
+        putDirect = false;
+      }
+    }
+    if (!putDirect) {
+      const part = context.createImageData(rect.width, rect.height);
+      part.data.set(pixels);
+      context.putImageData(part, rect.x, rect.y);
+    }
     stroke.touched = stroke.touched ? unionRetouchDirtyRect(stroke.touched, rect) : rect;
     onPatch({ image: stroke.canvas, rect, margin: stroke.margin, pixels });
   };

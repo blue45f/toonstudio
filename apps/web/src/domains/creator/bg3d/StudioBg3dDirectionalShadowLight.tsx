@@ -1,7 +1,8 @@
 import { useThree } from "@react-three/fiber";
-import { Fragment, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { Fragment, useCallback, useLayoutEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
 
+import { markStudioBg3dShadowMapDirty } from "./studio-bg3d-shadow-dirty";
 import type { StudioBg3dDirectionalShadowFit } from "./studio-bg3d-shadow-frustum";
 import {
   useStudioBg3dLiveLightRigPoseSync,
@@ -33,7 +34,13 @@ export function StudioBg3dDirectionalShadowLight({
   localActorId?: number | null;
 }) {
   const lightRef = useRef<THREE.DirectionalLight>(null);
+  const prevCastShadowRef = useRef(castShadow);
+  const prevMapSizeRef = useRef<{ light: THREE.DirectionalLight; width: number; height: number } | null>(null);
+  const gl = useThree((state) => state.gl);
   const invalidate = useThree((state) => state.invalidate);
+  const markShadowDirty = useCallback(() => {
+    markStudioBg3dShadowMapDirty(gl);
+  }, [gl]);
   const [target] = useState(() => {
     const object = new THREE.Object3D();
     object.name = "ToonStudioDirectionalShadowTarget";
@@ -47,6 +54,7 @@ export function StudioBg3dDirectionalShadowLight({
     intensity,
     castShadow,
     invalidate,
+    onShadowDirty: markShadowDirty,
     enabled: slot !== undefined && liveSyncEnabled !== false,
     localActorId,
   });
@@ -86,6 +94,12 @@ export function StudioBg3dDirectionalShadowLight({
     target.updateMatrixWorld(true);
     light.target = target;
     light.updateMatrixWorld(true);
+    const wasCastingShadow = prevCastShadowRef.current;
+    prevCastShadowRef.current = castShadow;
+    if (!castShadow) {
+      if (wasCastingShadow) markStudioBg3dShadowMapDirty(gl);
+      return;
+    }
     const shadowCamera = light.shadow.camera;
     shadowCamera.left = fitLeft;
     shadowCamera.right = fitRight;
@@ -98,9 +112,25 @@ export function StudioBg3dDirectionalShadowLight({
     light.shadow.bias = fitBias;
     light.shadow.normalBias = fitNormalBias;
     light.shadow.radius = radius;
-    light.shadow.mapSize.set(fitMapSize, fitMapSize);
+    const prevMapSize = prevMapSizeRef.current;
+    const resizedSinceLastCommit = Boolean(
+      prevMapSize
+      && prevMapSize.light === light
+      && (prevMapSize.width !== fitMapSize || prevMapSize.height !== fitMapSize),
+    );
+    if (resizedSinceLastCommit || light.shadow.mapSize.x !== fitMapSize || light.shadow.mapSize.y !== fitMapSize) {
+      light.shadow.map?.dispose();
+      light.shadow.map = null;
+      light.shadow.mapPass?.dispose();
+      light.shadow.mapPass = null;
+      light.shadow.mapSize.set(fitMapSize, fitMapSize);
+    }
+    prevMapSizeRef.current = { light, width: fitMapSize, height: fitMapSize };
     light.shadow.needsUpdate = true;
+    markStudioBg3dShadowMapDirty(gl);
   }, [
+    castShadow,
+    gl,
     fitPosX,
     fitPosY,
     fitPosZ,
@@ -134,17 +164,6 @@ export function StudioBg3dDirectionalShadowLight({
         intensity={intensity}
         position={stablePosition}
         target={target}
-        shadow-bias={fit.bias}
-        shadow-camera-bottom={fit.bottom}
-        shadow-camera-far={fit.far}
-        shadow-camera-left={fit.left}
-        shadow-camera-near={fit.near}
-        shadow-camera-right={fit.right}
-        shadow-camera-top={fit.top}
-        shadow-normalBias={fit.normalBias}
-        shadow-radius={radius}
-        shadow-mapSize-height={fit.mapSize}
-        shadow-mapSize-width={fit.mapSize}
       />
     </Fragment>
   );

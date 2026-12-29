@@ -10,7 +10,8 @@ import {
 import { choseongOf, isChoseongQuery } from "@/shared/lib/hangul";
 import { CREATION_JOURNEY_EXPLORE_MORE_LINKS, resolveCreationJourneyGroupMeta } from "./creation-journey-groups";
 import { HEADER_PRIMARY_NAVIGATION, headerNavigationChildren } from "./site-header-navigation";
-import { resolveNavigationOrder, type SiteNavigationItem } from "./site-navigation";
+import { type SiteNavigationItem } from "./site-navigation";
+import { resolveNavigationOrder } from "./site-navigation-order";
 import { SITE_TOOL_DESTINATIONS, siteTaskNames } from "./site-tool-catalog";
 import { CORE_SURFACE_QUICK_LINKS } from "./workspace/page-role-journey-map";
 

@@ -491,7 +491,7 @@ pub fn execute_workspace_command(
     let (mid, expected_rev, cmd) = command.normalize()?;
     let canonical = canonical_workspace_request(&ws_id, &cmd)?;
     let action = format!("workspace.{}", cmd.type_name());
-    pool.with_rw_tx(move |tx| {
+    let res = pool.with_rw_tx(move |tx| {
         Box::pin(async move {
             begin_team_write_tx(tx).await?;
             let lock_users: Vec<String> = match &cmd {
@@ -513,7 +513,7 @@ pub fn execute_workspace_command(
                 return Err(PgRwError::Forbidden(WORKSPACE_MANAGE_REQUIRED_MSG.to_string()));
             }
             if let Some(replay) = read_receipt_tx(tx, &actor, &mid, &canonical).await? {
-                return Ok(replay);
+                return Ok((replay, None));
             }
             if i64::from(ws.revision) != expected_rev {
                 return Err(conflict_err(
@@ -536,7 +536,17 @@ pub fn execute_workspace_command(
             record_mutation_tx(tx, &ws_id, &actor, &mid, &canonical, &result, &action, &target, next_rev)
                 .await?;
             verify_owner_constraints_tx(tx).await?;
-            Ok(result)
+            let invalidated_work = transferring_work.then_some(target);
+            Ok((result, invalidated_work))
         })
-    })
+    });
+    match res {
+        Ok((result, invalidated_work)) => {
+            if let Some(work_id) = invalidated_work {
+                crate::routes::studio_stroke_access::invalidate_work_access(&work_id);
+            }
+            Ok(result)
+        }
+        Err(err) => Err(err),
+    }
 }

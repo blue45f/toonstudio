@@ -7,7 +7,9 @@
 //! `public."user"`를 잠금 없는 순수 `SELECT`(`PgRwPool::with_query_client`)로 조회한다.
 //! PG17 풀이 없거나 조회가 실패하면 `503`으로 fail-closed 한다.
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeSet, HashMap, VecDeque};
+use std::sync::{LazyLock, Mutex};
+use std::time::Instant;
 
 use tokio_postgres::Row;
 
@@ -23,8 +25,11 @@ const CACHE_CONTROL_PRIVATE: &str = "private, no-store, max-age=0";
 const MAX_ID_CHARS: usize = 160;
 const UNAVAILABLE_ERR_MSG: &str = "실시간 스트로크 권한 저장소를 사용할 수 없어요.";
 
-const SELECT_STROKE_ACCESS_SQL: &str = r#"SELECT w."userId"::text, w."status"::text, w."hidden", d."status"::text, d."ownerUserId"::text, CASE WHEN d."expiresAt" IS NOT NULL THEN (d."expiresAt" > clk.ts) ELSE NULL END, c."role"::text, c."status"::text FROM public."creator_work" AS w CROSS JOIN (SELECT clock_timestamp() AS ts) AS clk INNER JOIN public."user" AS u ON u."id" = $2::text AND u."status" = 'active' AND u."mergedIntoUserId" IS NULL AND u."deletedAt" IS NULL LEFT JOIN public."creator_draft_collaboration_room" AS d ON d."workId" = w."id" LEFT JOIN public."creator_work_collaborator" AS c ON c."workId" = w."id" AND c."userId" = $2::text WHERE w."id" = $1::text AND w."deletedAt" IS NULL LIMIT 1"#;
-const SELECT_STROKE_ACCESS_BATCH_SQL: &str = r#"SELECT a.user_id::text, w."userId"::text, w."status"::text, w."hidden", d."status"::text, d."ownerUserId"::text, CASE WHEN d."expiresAt" IS NOT NULL THEN (d."expiresAt" > clk.ts) ELSE NULL END, c."role"::text, c."status"::text FROM public."creator_work" AS w CROSS JOIN (SELECT clock_timestamp() AS ts) AS clk CROSS JOIN unnest($2::text[]) AS a(user_id) INNER JOIN public."user" AS u ON u."id" = a.user_id AND u."status" = 'active' AND u."mergedIntoUserId" IS NULL AND u."deletedAt" IS NULL LEFT JOIN public."creator_draft_collaboration_room" AS d ON d."workId" = w."id" LEFT JOIN public."creator_work_collaborator" AS c ON c."workId" = w."id" AND c."userId" = a.user_id WHERE w."id" = $1::text AND w."deletedAt" IS NULL"#;
+pub(crate) const ACCESS_CACHE_MAX_ENTRIES: usize = 4_096;
+pub(crate) const ACCESS_CACHE_TTL_MS: i64 = 2_000;
+
+const SELECT_STROKE_ACCESS_SQL: &str = r#"SELECT w."userId"::text, w."status"::text, w."hidden", d."status"::text, d."ownerUserId"::text, CASE WHEN d."expiresAt" IS NOT NULL THEN (d."expiresAt" > clk.ts) ELSE NULL END, c."role"::text, c."status"::text, CASE WHEN d."expiresAt" IS NOT NULL AND d."expiresAt" > clk.ts THEN CASE WHEN d."expiresAt" - clk.ts >= interval '2 seconds' THEN 2000::bigint ELSE GREATEST(0::bigint, FLOOR(EXTRACT(EPOCH FROM (d."expiresAt" - clk.ts)) * 1000)::bigint) END ELSE NULL END FROM public."creator_work" AS w CROSS JOIN (SELECT clock_timestamp() AS ts) AS clk INNER JOIN public."user" AS u ON u."id" = $2::text AND u."status" = 'active' AND u."mergedIntoUserId" IS NULL AND u."deletedAt" IS NULL LEFT JOIN public."creator_draft_collaboration_room" AS d ON d."workId" = w."id" LEFT JOIN public."creator_work_collaborator" AS c ON c."workId" = w."id" AND c."userId" = $2::text WHERE w."id" = $1::text AND w."deletedAt" IS NULL LIMIT 1"#;
+const SELECT_STROKE_ACCESS_BATCH_SQL: &str = r#"SELECT a.user_id::text, w."userId"::text, w."status"::text, w."hidden", d."status"::text, d."ownerUserId"::text, CASE WHEN d."expiresAt" IS NOT NULL THEN (d."expiresAt" > clk.ts) ELSE NULL END, c."role"::text, c."status"::text, CASE WHEN d."expiresAt" IS NOT NULL AND d."expiresAt" > clk.ts THEN CASE WHEN d."expiresAt" - clk.ts >= interval '2 seconds' THEN 2000::bigint ELSE GREATEST(0::bigint, FLOOR(EXTRACT(EPOCH FROM (d."expiresAt" - clk.ts)) * 1000)::bigint) END ELSE NULL END FROM public."creator_work" AS w CROSS JOIN (SELECT clock_timestamp() AS ts) AS clk CROSS JOIN unnest($2::text[]) AS a(user_id) INNER JOIN public."user" AS u ON u."id" = a.user_id AND u."status" = 'active' AND u."mergedIntoUserId" IS NULL AND u."deletedAt" IS NULL LEFT JOIN public."creator_draft_collaboration_room" AS d ON d."workId" = w."id" LEFT JOIN public."creator_work_collaborator" AS c ON c."workId" = w."id" AND c."userId" = a.user_id WHERE w."id" = $1::text AND w."deletedAt" IS NULL"#;
 
 struct PgStrokeAccessRow {
     owner_user_id: String,
@@ -35,6 +40,153 @@ struct PgStrokeAccessRow {
     draft_unexpired: Option<bool>,
     collab_role: Option<String>,
     collab_status: Option<String>,
+    draft_remaining_ms: Option<i64>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+struct AccessCacheKey {
+    work_id: String,
+    user_id: String,
+    write: bool,
+}
+
+struct PositiveAccessCache {
+    max_entries: usize,
+    epoch: u64,
+    next_seq: u64,
+    entries: HashMap<AccessCacheKey, (i64, u64)>,
+    order: VecDeque<(u64, AccessCacheKey)>,
+}
+
+impl PositiveAccessCache {
+    fn new(max_entries: usize) -> Self {
+        Self {
+            max_entries: max_entries.max(1),
+            epoch: 0,
+            next_seq: 0,
+            entries: HashMap::with_capacity(max_entries.min(256)),
+            order: VecDeque::with_capacity(max_entries.min(256)),
+        }
+    }
+
+    fn is_granted(&mut self, work_id: &str, user_id: &str, write: bool, now_ms: i64) -> bool {
+        let key = AccessCacheKey {
+            work_id: work_id.to_owned(),
+            user_id: user_id.to_owned(),
+            write,
+        };
+        match self.entries.get(&key).copied() {
+            Some((expires_at_ms, _)) if expires_at_ms > now_ms => true,
+            Some(_) => {
+                self.entries.remove(&key);
+                false
+            }
+            None => false,
+        }
+    }
+
+    fn insert_positive(
+        &mut self,
+        work_id: &str,
+        user_id: &str,
+        write: bool,
+        expires_at_ms: i64,
+        now_ms: i64,
+    ) {
+        if expires_at_ms <= now_ms {
+            return;
+        }
+        let key = AccessCacheKey {
+            work_id: work_id.to_owned(),
+            user_id: user_id.to_owned(),
+            write,
+        };
+        if !self.entries.contains_key(&key) && self.entries.len() >= self.max_entries {
+            self.evict_for_new_entry(now_ms);
+        }
+        self.next_seq = self.next_seq.wrapping_add(1);
+        let seq = self.next_seq;
+        self.entries.insert(key.clone(), (expires_at_ms, seq));
+        self.order.push_back((seq, key));
+        if self.order.len() > self.max_entries.saturating_mul(2) {
+            self.compact_order(now_ms);
+        }
+    }
+
+    fn evict_for_new_entry(&mut self, now_ms: i64) {
+        self.entries.retain(|_, (exp, _)| *exp > now_ms);
+        while self.entries.len() >= self.max_entries {
+            let Some((seq, old_key)) = self.order.pop_front() else {
+                self.entries.clear();
+                break;
+            };
+            if self
+                .entries
+                .get(&old_key)
+                .is_some_and(|&(_, cur_seq)| cur_seq == seq)
+            {
+                self.entries.remove(&old_key);
+            }
+        }
+    }
+
+    fn compact_order(&mut self, now_ms: i64) {
+        self.entries.retain(|_, (exp, _)| *exp > now_ms);
+        let mut kept = VecDeque::with_capacity(self.entries.len());
+        while let Some((seq, key)) = self.order.pop_front() {
+            if self
+                .entries
+                .get(&key)
+                .is_some_and(|&(exp, cur_seq)| cur_seq == seq && exp > now_ms)
+            {
+                kept.push_back((seq, key));
+            }
+        }
+        self.order = kept;
+    }
+
+    fn invalidate_work(&mut self, work_id: &str) {
+        self.epoch = self.epoch.wrapping_add(1);
+        self.entries.retain(|k, _| k.work_id != work_id);
+    }
+}
+
+static ACCESS_CACHE_ORIGIN: LazyLock<Instant> = LazyLock::new(Instant::now);
+static POSITIVE_ACCESS_CACHE: LazyLock<Mutex<PositiveAccessCache>> =
+    LazyLock::new(|| Mutex::new(PositiveAccessCache::new(ACCESS_CACHE_MAX_ENTRIES)));
+
+fn cache_now_ms() -> i64 {
+    ACCESS_CACHE_ORIGIN
+        .elapsed()
+        .as_millis()
+        .min(i64::MAX as u128) as i64
+}
+
+fn compute_positive_grant_expiry_ms(
+    now_ms: i64,
+    draft_status: Option<&str>,
+    draft_room_expires_at_ms: Option<i64>,
+) -> Option<i64> {
+    let default_exp = now_ms.saturating_add(ACCESS_CACHE_TTL_MS);
+    match draft_status {
+        None | Some("promoted") => Some(default_exp),
+        Some("active") => {
+            let room_exp = draft_room_expires_at_ms?;
+            if room_exp <= now_ms {
+                return None;
+            }
+            Some(default_exp.min(room_exp))
+        }
+        Some(_) => None,
+    }
+}
+
+/// 작품의 멤버십·초안 협업방 변경 커밋 직후 이 인스턴스의 긍정 권한 캐시를 즉시 무효화한다.
+/// 다중 인스턴스 환경에서는 2초 TTL과 `draft_remaining_ms` 상한으로 자연 만료된다.
+pub(crate) fn invalidate_work_access(work_id: &str) {
+    if let Ok(mut cache) = POSITIVE_ACCESS_CACHE.lock() {
+        cache.invalidate_work(work_id);
+    }
 }
 
 fn private_no_store_err(mut err: ApiError) -> ApiError {
@@ -103,6 +255,7 @@ fn decode_pg_access_row(row: &Row, offset: usize) -> Result<PgStrokeAccessRow, P
         draft_unexpired: row.try_get(offset + 5).map_err(err)?,
         collab_role: row.try_get(offset + 6).map_err(err)?,
         collab_status: row.try_get(offset + 7).map_err(err)?,
+        draft_remaining_ms: row.try_get(offset + 8).map_err(err)?,
     })
 }
 
@@ -156,22 +309,53 @@ pub(crate) fn has_access_pg17(
     if !is_valid_id(user_id) || !is_valid_id(work_id) {
         return Ok(false);
     }
+    let started_ms = cache_now_ms();
+    let req_epoch = if let Ok(mut cache) = POSITIVE_ACCESS_CACHE.lock() {
+        if cache.is_granted(work_id, user_id, write, started_ms) {
+            return Ok(true);
+        }
+        Some(cache.epoch)
+    } else {
+        None
+    };
     let actor = user_id.to_owned();
     let work = work_id.to_owned();
-    pool.with_query_client(move |client| {
-        Box::pin(async move {
-            let Some(row) = client
-                .query_opt(SELECT_STROKE_ACCESS_SQL, &[&work, &actor])
-                .await
-                .map_err(|_| PgRwError::Unavailable(UNAVAILABLE_ERR_MSG.into()))?
-            else {
-                return Ok(false);
-            };
-            let decoded = decode_pg_access_row(&row, 0)?;
-            Ok(has_pg_stroke_access(&actor, &decoded, write))
+    let grant_expiry_ms = pool
+        .with_query_client(move |client| {
+            Box::pin(async move {
+                let Some(row) = client
+                    .query_opt(SELECT_STROKE_ACCESS_SQL, &[&work, &actor])
+                    .await
+                    .map_err(|_| PgRwError::Unavailable(UNAVAILABLE_ERR_MSG.into()))?
+                else {
+                    return Ok(None);
+                };
+                let decoded = decode_pg_access_row(&row, 0)?;
+                if !has_pg_stroke_access(&actor, &decoded, write) {
+                    return Ok(None);
+                }
+                let draft_exp = decoded
+                    .draft_remaining_ms
+                    .map(|rem| started_ms.saturating_add(rem.max(0)));
+                Ok(Some(compute_positive_grant_expiry_ms(
+                    started_ms,
+                    decoded.draft_status.as_deref(),
+                    draft_exp,
+                )))
+            })
         })
-    })
-    .map_err(|_| unavailable_error())
+        .map_err(|_| unavailable_error())?;
+    let Some(maybe_exp) = grant_expiry_ms else {
+        return Ok(false);
+    };
+    if let (Some(exp), Some(epoch)) = (maybe_exp, req_epoch) {
+        if let Ok(mut cache) = POSITIVE_ACCESS_CACHE.lock() {
+            if cache.epoch == epoch {
+                cache.insert_positive(work_id, user_id, write, exp, cache_now_ms());
+            }
+        }
+    }
+    Ok(true)
 }
 
 pub(crate) fn require_access_pg17(
@@ -206,28 +390,69 @@ pub(crate) fn filter_authorized_actors_pg17(
     if unique.is_empty() {
         return Ok(BTreeSet::new());
     }
-    let work = work_id.to_owned();
-    let actors: Vec<String> = unique.into_iter().collect();
-    pool.with_query_client(move |client| {
-        Box::pin(async move {
-            let rows = client
-                .query(SELECT_STROKE_ACCESS_BATCH_SQL, &[&work, &actors])
-                .await
-                .map_err(|_| PgRwError::Unavailable(UNAVAILABLE_ERR_MSG.into()))?;
-            let mut allowed = BTreeSet::new();
-            for row in &rows {
-                let actor: String = row
-                    .try_get(0)
-                    .map_err(|_| PgRwError::Unavailable(UNAVAILABLE_ERR_MSG.into()))?;
-                let decoded = decode_pg_access_row(row, 1)?;
-                if has_pg_stroke_access(&actor, &decoded, write) {
-                    allowed.insert(actor);
-                }
+    let started_ms = cache_now_ms();
+    let mut allowed = BTreeSet::new();
+    let mut misses = Vec::new();
+    let req_epoch = if let Ok(mut cache) = POSITIVE_ACCESS_CACHE.lock() {
+        for actor_id in unique {
+            if cache.is_granted(work_id, &actor_id, write, started_ms) {
+                allowed.insert(actor_id);
+            } else {
+                misses.push(actor_id);
             }
-            Ok(allowed)
+        }
+        Some(cache.epoch)
+    } else {
+        misses = unique.into_iter().collect();
+        None
+    };
+    if misses.is_empty() {
+        return Ok(allowed);
+    }
+    let work = work_id.to_owned();
+    let fetched = pool
+        .with_query_client(move |client| {
+            Box::pin(async move {
+                let rows = client
+                    .query(SELECT_STROKE_ACCESS_BATCH_SQL, &[&work, &misses])
+                    .await
+                    .map_err(|_| PgRwError::Unavailable(UNAVAILABLE_ERR_MSG.into()))?;
+                let mut granted = Vec::new();
+                for row in &rows {
+                    let actor: String = row
+                        .try_get(0)
+                        .map_err(|_| PgRwError::Unavailable(UNAVAILABLE_ERR_MSG.into()))?;
+                    let decoded = decode_pg_access_row(row, 1)?;
+                    if has_pg_stroke_access(&actor, &decoded, write) {
+                        let draft_exp = decoded
+                            .draft_remaining_ms
+                            .map(|rem| started_ms.saturating_add(rem.max(0)));
+                        let exp = compute_positive_grant_expiry_ms(
+                            started_ms,
+                            decoded.draft_status.as_deref(),
+                            draft_exp,
+                        );
+                        granted.push((actor, exp));
+                    }
+                }
+                Ok(granted)
+            })
         })
-    })
-    .map_err(|_| unavailable_error())
+        .map_err(|_| unavailable_error())?;
+    let insert_now = cache_now_ms();
+    let mut cache_guard = req_epoch.and_then(|epoch| {
+        POSITIVE_ACCESS_CACHE
+            .lock()
+            .ok()
+            .filter(|c| c.epoch == epoch)
+    });
+    for (actor, maybe_exp) in fetched {
+        if let (Some(exp), Some(cache)) = (maybe_exp, cache_guard.as_deref_mut()) {
+            cache.insert_positive(work_id, &actor, write, exp, insert_now);
+        }
+        allowed.insert(actor);
+    }
+    Ok(allowed)
 }
 
 /// `pg17_active == true`일 때는 인메모리 상태를 절대 조회하지 않고 PG17 풀 부재·오류 시 `503`을 반환한다.
@@ -326,6 +551,7 @@ mod tests {
             draft_unexpired: None,
             collab_role: collab_role.map(str::to_owned),
             collab_status: collab_status.map(str::to_owned),
+            draft_remaining_ms: None,
         }
     }
 
@@ -465,5 +691,77 @@ mod tests {
         assert!(!is_pg17_stroke_access_active(&cfg));
         cfg.runtime_mode = CoreRuntimeMode::RustPg17Runtime;
         assert!(is_pg17_stroke_access_active(&cfg));
+    }
+
+    #[test]
+    fn positive_access_cache_enforces_ttl_draft_clamping_no_negative_caching_and_eviction() {
+        let mut cache = PositiveAccessCache::new(ACCESS_CACHE_MAX_ENTRIES);
+        let t0 = 10_000_i64;
+
+        // Standard grant expires strictly at t0 + 2_000 ms.
+        let std_exp = compute_positive_grant_expiry_ms(t0, None, None).expect("standard ttl");
+        assert_eq!(std_exp, t0 + ACCESS_CACHE_TTL_MS);
+        cache.insert_positive("work-1", "u1", false, std_exp, t0);
+        assert!(cache.is_granted("work-1", "u1", false, t0));
+        assert!(cache.is_granted("work-1", "u1", false, t0 + ACCESS_CACHE_TTL_MS - 1));
+        assert!(!cache.is_granted("work-1", "u1", true, t0)); // write bit isolated
+        assert!(!cache.is_granted("work-1", "u1", false, t0 + ACCESS_CACHE_TTL_MS));
+
+        // Active draft room clamps expiry to min(now + 2_000, draft_room_expires_at_ms).
+        let short_room = compute_positive_grant_expiry_ms(t0, Some("active"), Some(t0 + 450))
+            .expect("clamped ttl");
+        assert_eq!(short_room, t0 + 450);
+        let long_room = compute_positive_grant_expiry_ms(t0, Some("active"), Some(t0 + 60_000))
+            .expect("capped ttl");
+        assert_eq!(long_room, t0 + ACCESS_CACHE_TTL_MS);
+        assert_eq!(
+            compute_positive_grant_expiry_ms(t0, Some("active"), Some(t0)),
+            None
+        );
+        assert_eq!(compute_positive_grant_expiry_ms(t0, Some("active"), None), None);
+        assert_eq!(
+            compute_positive_grant_expiry_ms(t0, Some("revoked"), Some(t0 + 60_000)),
+            None
+        );
+        assert_eq!(
+            compute_positive_grant_expiry_ms(t0, Some("promoted"), Some(t0 + 10)),
+            Some(t0 + ACCESS_CACHE_TTL_MS)
+        );
+
+        // Expired/zero-TTL inserts and denials are never cached.
+        cache.insert_positive("work-denied", "u2", false, t0, t0);
+        assert!(!cache.is_granted("work-denied", "u2", false, t0));
+        cache.insert_positive("work-1", "u3", false, short_room, t0);
+        assert!(cache.is_granted("work-1", "u3", false, t0 + 449));
+        assert!(!cache.is_granted("work-1", "u3", false, t0 + 450));
+
+        // Invalidation drops all entries for that work and bumps epoch.
+        let prev_epoch = cache.epoch;
+        cache.insert_positive("work-a", "u1", false, t0 + 2_000, t0);
+        cache.insert_positive("work-b", "u1", false, t0 + 2_000, t0);
+        cache.invalidate_work("work-a");
+        assert_ne!(cache.epoch, prev_epoch);
+        assert!(!cache.is_granted("work-a", "u1", false, t0));
+        assert!(cache.is_granted("work-b", "u1", false, t0));
+
+        // Bounded eviction at 4,096 entries.
+        let mut bounded = PositiveAccessCache::new(ACCESS_CACHE_MAX_ENTRIES);
+        for i in 0..(ACCESS_CACHE_MAX_ENTRIES + 5) {
+            bounded.insert_positive(&format!("w-{i}"), "u", false, t0 + 2_000, t0);
+        }
+        assert_eq!(bounded.entries.len(), ACCESS_CACHE_MAX_ENTRIES);
+        assert!(!bounded.is_granted("w-0", "u", false, t0));
+        assert!(!bounded.is_granted("w-4", "u", false, t0));
+        assert!(bounded.is_granted("w-5", "u", false, t0));
+        assert!(bounded.is_granted(&format!("w-{}", ACCESS_CACHE_MAX_ENTRIES + 4), "u", false, t0));
+
+        // Global invalidation clears cached entries via public helper.
+        if let Ok(mut global) = POSITIVE_ACCESS_CACHE.lock() {
+            global.insert_positive("global-work", "u1", false, cache_now_ms() + 2_000, cache_now_ms());
+        }
+        invalidate_work_access("global-work");
+        if let Ok(mut global) = POSITIVE_ACCESS_CACHE.lock() {
+            assert!(!global.is_granted("global-work", "u1", false, cache_now_ms()));
+        }
     }
 }

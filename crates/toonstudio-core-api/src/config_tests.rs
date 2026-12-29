@@ -236,10 +236,20 @@ fn parses_core_runtime_mode_pg17_domains_and_fail_closed_guards() {
     assert!(pg17_default.is_pg17_domain_enabled("business-inquiry"));
     assert!(pg17_default.is_pg17_domain_enabled("commerce"));
     assert!(pg17_default.is_pg17_domain_enabled("admin"));
+    assert_eq!(pg17_default.pg_rw_settings.as_ref().unwrap().max_size, 6);
+    assert_eq!(pg17_default.pg_read_settings.as_ref().unwrap().max_size, 2);
     assert_eq!(
         pg17_default.effective_pg17_domains(),
         crate::pg_rw::PG17_DIRECT_READY_DOMAINS
     );
+
+    assert_eq!(parse_rw_pool_max(None).unwrap(), 6);
+    assert_eq!(parse_rw_pool_max(Some("   ")).unwrap(), 6);
+    assert_eq!(parse_rw_pool_max(Some("0")).unwrap(), 1);
+    assert_eq!(parse_rw_pool_max(Some("8")).unwrap(), 8);
+    assert_eq!(parse_rw_pool_max(Some("12")).unwrap(), 10);
+    assert_eq!(parse_rw_pool_max(Some("32")).unwrap(), 10);
+    assert!(parse_rw_pool_max(Some("bad")).is_err());
 
     let bad_rw_max = ServerConfig::from_env_map(|k| match k {
         "CORE_API_RUNTIME_MODE" => Some("rust-pg17-runtime".into()),

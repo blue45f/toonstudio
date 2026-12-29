@@ -1,5 +1,5 @@
 import { ChevronDown, PanelTop } from "lucide-react";
-import { useId, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent } from "react";
+import { Suspense, useId, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent } from "react";
 
 import { SpectrumNavIcon } from "./icons/SpectrumNavIcon";
 import { resolveSpectrumNavDomain } from "./icons/spectrum-nav-domain";
@@ -13,6 +13,11 @@ import { resolveShellJourneySummary } from "./workspace/page-role-journey-shell-
 
 import Link from "@/shared/navigation/router-link";
 import { cx } from "@/shared/lib/cx";
+import { lazyRetry } from "@/shared/lib/lazy-retry";
+
+const SiteToolIcon = lazyRetry(() => import("./icons/SiteToolIcon").then(({ SiteToolIcon }) => ({
+  default: SiteToolIcon,
+})), "HeaderToolIcon");
 
 /** Tab은 머리글을 순서대로 지난다. ↓로 열면 첫 항목으로 이동하고 Esc로 닫으면 원래 링크로 돌아온다. */
 export function HeaderPrimaryNavigationEntry({
@@ -174,7 +179,11 @@ export function HeaderPrimaryNavigationEntry({
                           data-icon-scale="sm"
                           aria-hidden="true"
                         >
-                          <SpectrumNavIcon id={child.id} href={child.href} domain={childDomain} fallbackIcon={ChildIcon} size={16} strokeWidth={1.65} bare />
+                          {open ? (
+                            <Suspense fallback={<ChildIcon aria-hidden="true" size={18} />}>
+                              <SiteToolIcon id={child.id} href={child.href} domain={childDomain} fallbackIcon={ChildIcon} size={18} bare />
+                            </Suspense>
+                          ) : <ChildIcon aria-hidden="true" size={18} />}
                         </span>
                         <span className="min-w-0">
                           <span className="site-header__panel-label">{siteNavigationText(child.label, locale)}</span>

@@ -67,6 +67,8 @@ use crate::pg_read::{
 };
 use crate::pg_tls::{build_tls_client_config, parse_pg_dsn, redact_pg_error_text, ParsedPgDsn};
 
+pub const DEFAULT_PG_RW_POOL_MAX: usize = 6;
+pub const MAX_PG_RW_POOL_MAX: usize = 10;
 const QUERY_TIMEOUT: Duration = Duration::from_secs(6);
 const APPLICATION_NAME: &str = "toonstudio-core-api-rust-pg17-rw";
 const RW_STARTUP_OPTIONS: &str = "-c statement_timeout=4500";
@@ -413,7 +415,7 @@ impl PgRwPool {
             build_tls_client_config(parsed.tls_mode, &extra_refs, settings.cert_sha256_pin)
                 .map_err(PgRwError::InvalidConfig)?;
         let pg_cfg = build_tokio_pg_config(&parsed);
-        let max_size = settings.max_size.clamp(1, 10);
+        let max_size = settings.max_size.clamp(1, MAX_PG_RW_POOL_MAX);
         let pool = build_deadpool(pg_cfg, tls_cfg, max_size, &settings.dsn)
             .map_err(|e| PgRwError::InvalidConfig(e.to_string()))?;
         let runtime = RuntimeBuilder::new_multi_thread()
@@ -576,7 +578,8 @@ mod tests {
             cert_sha256_pin: None,
         })
         .unwrap();
-        assert_eq!(pool.max_size(), 10);
+        assert_eq!(pool.max_size(), MAX_PG_RW_POOL_MAX);
+        assert_eq!(DEFAULT_PG_RW_POOL_MAX, 6);
         let dbg = format!("{pool:?}");
         assert!(!dbg.contains("rwS3cr@tPass"));
         assert!(!dbg.contains("rwS3cr%40tPass"));

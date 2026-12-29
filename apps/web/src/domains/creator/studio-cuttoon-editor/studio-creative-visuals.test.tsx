@@ -42,7 +42,7 @@ describe("studio creative visuals", () => {
     expect(html).not.toContain('title="');
   });
 
-  it("renders a commercial shape picker grid (glyph-first by default)", () => {
+  it("기본 도형 선택기는 이름을 도움말과 접근성 레이블로 제공한다", () => {
     const html = renderToStaticMarkup(
       <StudioShapePickerGrid
         activeKind="rect"
@@ -61,6 +61,22 @@ describe("studio creative visuals", () => {
     expect(html).not.toContain('title="');
     // Default is icon-first — no visible text label node for kinds
     expect(html).not.toMatch(/>사각형</);
+  });
+
+  it("채우기를 켜도 선과 화살표의 모양은 바뀌지 않는다", () => {
+    for (const kind of ["line", "arrow"] as const) {
+      const outline = renderToStaticMarkup(<StudioShapeKindGlyph kind={kind} />);
+      expect(renderToStaticMarkup(<StudioShapeKindGlyph kind={kind} filled />)).toBe(outline);
+    }
+  });
+
+  it("기본 다각형은 육각형이고 별은 다섯 꼭짓점과 사이의 다섯 점으로 그린다", () => {
+    const shapePoints = (kind: "poly" | "star") => {
+      const html = renderToStaticMarkup(<StudioShapeKindGlyph kind={kind} />);
+      return html.match(/<polygon points="([^"]+)"/u)?.[1]?.split(" ");
+    };
+    expect(shapePoints("poly")).toHaveLength(6);
+    expect(shapePoints("star")).toHaveLength(10);
   });
 
   it("assigns every canonical shape a distinct, explicit motion-coach variant", () => {

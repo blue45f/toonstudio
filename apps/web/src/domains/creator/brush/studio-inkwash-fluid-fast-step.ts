@@ -3,17 +3,24 @@ import { studioLivingInkReferenceChroma as chroma, type StudioLivingInkFluidRefe
 
 const BS = 4, BM = 15, W_MIN = D.pigmentWetGate.minimum, IW = 1 / Math.max(1e-8, D.pigmentWetGate.maximum - W_MIN);
 const LE = new Uint16Array(new Uint8Array([1, 0]).buffer)[0] === 1;
+const EXP_LUT_MAX = 12, EXP_LUT_SIZE = 4096, EXP_LUT_SCALE = EXP_LUT_SIZE / EXP_LUT_MAX;
+const EXP_LUT_H = EXP_LUT_MAX / EXP_LUT_SIZE, EXP_LUT_H2_HALF = 0.5 * EXP_LUT_H * EXP_LUT_H;
+const EXP_LUT = new Float64Array(EXP_LUT_SIZE);
+for (let i = 0; i < EXP_LUT_SIZE; i += 1) EXP_LUT[i] = Math.exp(-i * EXP_LUT_H);
 type St = readonly [Int32Array, Int32Array, Float64Array];
 let mC: Uint32Array<ArrayBuffer> = new Uint32Array(0), aC: Uint32Array<ArrayBuffer> = new Uint32Array(0), vS: Int32Array<ArrayBuffer> = new Int32Array(0), vE: Int32Array<ArrayBuffer> = new Int32Array(0);
 let pB: Uint8Array<ArrayBuffer> = new Uint8Array(0), nB: Uint8Array<ArrayBuffer> = new Uint8Array(0), rO: Uint8Array<ArrayBuffer> = new Uint8Array(0), pR: Uint8Array<ArrayBuffer> = new Uint8Array(0), nR: Uint8Array<ArrayBuffer> = new Uint8Array(0);
+const stPool: [Int32Array<ArrayBuffer>, Int32Array<ArrayBuffer>, Float64Array<ArrayBuffer>][] = Array.from({ length: 8 }, () => [new Int32Array(0), new Int32Array(0), new Float64Array(0)]);
 const u32 = (x: Uint32Array<ArrayBuffer>, n: number): Uint32Array<ArrayBuffer> => x.length >= n ? x : new Uint32Array(Math.max(n, x.length * 2, 1024));
 const i32 = (x: Int32Array<ArrayBuffer>, n: number): Int32Array<ArrayBuffer> => x.length >= n ? x : new Int32Array(Math.max(n, x.length * 2, 1024));
 const u8 = (x: Uint8Array<ArrayBuffer>, n: number): Uint8Array<ArrayBuffer> => x.length >= n ? x : new Uint8Array(Math.max(n, x.length * 2, 1024));
+const f64 = (x: Float64Array<ArrayBuffer>, n: number): Float64Array<ArrayBuffer> => x.length >= n ? x : new Float64Array(Math.max(n, x.length * 2, 1024));
 const cl = (v: number, l: number, h: number): number => v < l ? l : v > h ? h : v;
-function st1(s: number, e: number, sz: number, o: number, st: number): St {
-  const n = Math.max(0, e - s), a = new Int32Array(n), b = new Int32Array(n), f = new Float64Array(n), t = 1 / sz;
+function st1(slot: number, s: number, e: number, sz: number, o: number, st: number): St {
+  const n = Math.max(0, e - s), buf = stPool[slot]!, a = i32(buf[0], n), b = i32(buf[1], n), f = f64(buf[2], n), t = 1 / sz;
+  buf[0] = a; buf[1] = b; buf[2] = f;
   for (let i = 0; i < n; i += 1) { const p = cl(cl((s + i + 0.5) * t + o, 0, 1) * sz - 0.5, 0, sz - 1), k = Math.floor(p); a[i] = k * st; b[i] = Math.min(k + 1, sz - 1) * st; f[i] = p - k; }
-  return [a, b, f];
+  return buf;
 }
 function sC(d: Float32Array, w: number, h: number, mw: number, mh: number, ux: number, uy: number, ch: number): number {
   const px = cl(cl(ux, 0, 1) * w - 0.5, 0, mw), py = cl(cl(uy, 0, 1) * h - 0.5, 0, mh), x0 = px | 0, y0 = py | 0, x1 = x0 < mw ? x0 + 1 : mw, y1 = y0 < mh ? y0 + 1 : mh, fx = px - x0, fy = py - y0, r0 = y0 * w, r1 = y1 * w;
@@ -36,8 +43,8 @@ export function stepZeroVelocityInkwashFluid(f: RF, cnt: number, pm: RP, reg?: R
   const pbx0 = px0 >> BS, pbx1 = (px1 + BM) >> BS, gbW = Math.max(1, pbx1 - pbx0), grH = Math.max(1, py1 - py0), ibx0 = x0 >> BS, ibx1 = (x1 + BM) >> BS;
   pB = u8(pB, grH * gbW); nB = u8(nB, grH * gbW); rO = u8(rO, gbW); pR = u8(pR, grH); nR = u8(nR, grH); pB.fill(0, 0, grH * gbW); pR.fill(0, 0, grH);
   for (let y = py0; y < py1; y += 1) { const r = y * w, gb = (y - py0) * gbW; let a = 0; for (let x = px0; x < px1; x += 1) if (wet[r + x]! > 0) { pB[gb + ((x >> BS) - pbx0)] = 1; a = 1; } pR[y - py0] = a; }
-  const [exA, exB, exF] = st1(x0, x1, w, rx, 1), [wxA, wxB, wxF] = st1(x0, x1, w, -rx, 1), [feA, feB, feF] = st1(x0, x1, w, fx, 1), [fwA, fwB, fwF] = st1(x0, x1, w, -fx, 1);
-  const [nyA_, nyB_, nyF_] = st1(y0, y1, h, ry, w), [syA_, syB_, syF_] = st1(y0, y1, h, -ry, w), [fnA_, fnB_, fnF_] = st1(y0, y1, h, fy, w), [fsA_, fsB_, fsF_] = st1(y0, y1, h, -fy, w);
+  const [exA, exB, exF] = st1(0, x0, x1, w, rx, 1), [wxA, wxB, wxF] = st1(1, x0, x1, w, -rx, 1), [feA, feB, feF] = st1(2, x0, x1, w, fx, 1), [fwA, fwB, fwF] = st1(3, x0, x1, w, -fx, 1);
+  const [nyA_, nyB_, nyF_] = st1(4, y0, y1, h, ry, w), [syA_, syB_, syF_] = st1(5, y0, y1, h, -ry, w), [fnA_, fnB_, fnF_] = st1(6, y0, y1, h, fy, w), [fsA_, fsB_, fsF_] = st1(7, y0, y1, h, -fy, w);
   const maxC = Math.min((x1 - x0) * (y1 - y0), 65_536); mC = u32(mC, maxC); aC = u32(aC, maxC); vS = i32(vS, Math.min((y1 - y0) * Math.max(1, ibx1 - ibx0), 16_384)); vE = i32(vE, vS.length);
   const sep = cl(pm.chromaticSeparation, 0, 1), tpG = D.pigmentTransportBase + pm.bleed * D.pigmentTransportBleedGain, capC = D.pigmentCapillaryBase + pm.capillaryCreep * D.pigmentCapillaryGain;
   const c0 = chr[0], c1 = chr[1], c2 = chr[2], gSh = c1 * D.chromaGreenShiftScale, bSh = c2 * D.chromaBlueShiftScale, wR = D.pigmentWhiteChannelGain, doTp = pm.transport !== false;
@@ -116,7 +123,7 @@ export function rasterizeInkwashDisplayRgba(
   const rgba = new Uint8ClampedArray(outW * outH * 4), eR = bC(paper.r * 255), eG = bC(paper.g * 255), eB = bC(paper.b * 255), inv = 1 / Math.max(1e-8, hi - lo);
   const inB = LE && x0 >= 0 && y0 >= 0 && x0 + outW <= w && y0 + outH <= h;
   if (inB) new Uint32Array(rgba.buffer).fill(((eB << 16) | (eG << 8) | eR) >>> 0);
-  const pR = paper.r * 255, pG = paper.g * 255, pB2 = paper.b * 255, shR = sh.r, shG = sh.g, shB = sh.b;
+  const pR = paper.r * 255, pG = paper.g * 255, pB2 = paper.b * 255, shR = sh.r, shG = sh.g, shB = sh.b, kStr = str * EXP_LUT_SCALE;
   for (let y = 0; y < outH; y += 1) {
     const sy = y0 + y; if (sy < 0 || sy >= h) continue;
     const row = sy * w, outRow = y * outW;
@@ -125,7 +132,10 @@ export function rasterizeInkwashDisplayRgba(
       const idx = row + sx, b = idx * 4, dR = (pig[b] ?? 0) + (fix[b] ?? 0), dG = (pig[b + 1] ?? 0) + (fix[b + 1] ?? 0), dB = (pig[b + 2] ?? 0) + (fix[b + 2] ?? 0), wt = wet[idx] ?? 0;
       if (dR === 0 && dG === 0 && dB === 0 && wt <= lo) { if (!inB) { const d = (outRow + x) * 4; rgba[d] = eR; rgba[d + 1] = eG; rgba[d + 2] = eB; } continue; }
       const d = (outRow + x) * 4, g = cl((wt - lo) * inv, 0, 1);
-      const e0 = dR === 0 ? 1 : Math.exp(-dR * str), e1 = dG === dR ? e0 : dG === 0 ? 1 : Math.exp(-dG * str), e2 = dB === dR ? e0 : dB === dG ? e1 : dB === 0 ? 1 : Math.exp(-dB * str);
+      let e0 = 1, e1 = 1, e2 = 1;
+      if (dR !== 0) { const p = dR * kStr; if (p >= EXP_LUT_SIZE) e0 = 0; else if (p > 0) { const k = p | 0, u = p - k; e0 = EXP_LUT[k]! * (1 - u * (EXP_LUT_H - u * EXP_LUT_H2_HALF)); } else e0 = Math.exp(-dR * str); }
+      if (dG === dR) e1 = e0; else if (dG !== 0) { const p = dG * kStr; if (p >= EXP_LUT_SIZE) e1 = 0; else if (p > 0) { const k = p | 0, u = p - k; e1 = EXP_LUT[k]! * (1 - u * (EXP_LUT_H - u * EXP_LUT_H2_HALF)); } else e1 = Math.exp(-dG * str); }
+      if (dB === dR) e2 = e0; else if (dB === dG) e2 = e1; else if (dB !== 0) { const p = dB * kStr; if (p >= EXP_LUT_SIZE) e2 = 0; else if (p > 0) { const k = p | 0, u = p - k; e2 = EXP_LUT[k]! * (1 - u * (EXP_LUT_H - u * EXP_LUT_H2_HALF)); } else e2 = Math.exp(-dB * str); }
       const tR = e0 * (1 - g * shR), tG = e1 * (1 - g * shG), tB = e2 * (1 - g * shB);
       rgba[d] = bC(pR * tR); rgba[d + 1] = bC(pG * tG); rgba[d + 2] = bC(pB2 * tB); rgba[d + 3] = bC((1 - Math.min(tR, tG, tB)) * 255);
     }

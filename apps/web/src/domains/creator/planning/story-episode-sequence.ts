@@ -6,7 +6,7 @@ import {
 } from "./story-continuation";
 import { nextScriptQuote, readStoryScriptLines } from "./story-beats/story-script-parser";
 import { episodeReplyText } from "./story-episode-reply";
-import { minimumPanelCount, previewStoryPanelCount } from "./story-panel-count";
+import { joinedPanelNumbers, minimumPanelCount, previewStoryPanelCount, type StoryPanelPreview } from "./story-panel-count";
 import { connectStoryProp, sceneReaction, sharedStoryProp, storyTurns } from "./story-sequence-scenes";
 import type { SceneTurn } from "./story-subplots";
 import { matchNamedStudioScene, readStudioStorySceneSources } from "./studio-story-scene-source";
@@ -324,6 +324,19 @@ export function editSequenceEntry(
 
 export function sequencePanelPreview(row: SequenceEntry, ko: boolean) {
   return previewStoryPanelCount(row.analysis.beats, Number(row.count), ko);
+}
+
+/** 대본에서 나눈 컷은 지문에 화자와 대사가 들어 있다. 합친 컷의 대사를 다시 붙이지 않는다. */
+export function formatSequencePanels(preview: StoryPanelPreview, ko: boolean) {
+  const lines = preview.beats.map((beat, i) => {
+    const origin = preview.origins[i];
+    const merged = origin && origin.first !== origin.last && joinedPanelNumbers(origin.first, origin.last, preview.removed);
+    const note = origin?.inserted ? (ko ? " (반응)" : " (reaction)")
+      : merged ? (ko ? ` (${merged}컷 합침)` : ` (merged ${merged})`) : "";
+    const number = ko ? `${i + 1}컷` : `Panel ${i + 1}`;
+    return `${number}${note}  ${beat.summary.replaceAll("\n", "\n    ")}`;
+  });
+  return [ko ? "컷 계획" : "Panel plan", ...lines].join("\n");
 }
 
 export function sequenceEntryIssue(row: SequenceEntry, ko: boolean) {

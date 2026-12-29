@@ -730,11 +730,6 @@ function StudioBrushProfileCard({
         <div className="min-w-0 flex-1">
           <div className="flex min-w-0 items-center gap-1.5">
             <strong className="truncate text-xs text-fg">{item.name}</strong>
-            {nextGen ? (
-              <span className="shrink-0 rounded-full bg-accent/15 px-1.5 py-0.5 text-xs font-bold text-accent">
-                V6
-              </span>
-            ) : null}
             <span data-studio-brush-kind-badge={item.mediaGroup} className="shrink-0 rounded-full bg-raised px-1.5 py-0.5 text-xs font-bold text-fg-2">
               {kindLabel}
             </span>
@@ -1339,7 +1334,7 @@ export function StudioBrushLibrarySheet({
               </select>
             </label>
             <p className="text-xs leading-relaxed text-fg-2 [word-break:keep-all]">
-              {`브러시 ${operationCatalogCount}종 · 신형 ${STUDIO_BRUSH_LIBRARY_COUNTS.v6}종 · 품질 검증 ${qualityFirstCatalogCount}종 우선 · 재질 ${materialTabCount}갈래`}
+              {`브러시 ${operationCatalogCount}종 · 물리 재료 ${STUDIO_BRUSH_LIBRARY_COUNTS.v6}종 · 품질 검증 ${qualityFirstCatalogCount}종 우선 · 재질 ${materialTabCount}갈래`}
             </p>
           </StudioBrushCatalogOptions>
         ) : null}

@@ -27,7 +27,7 @@ import { PictureGrid } from "@/shared/components/scene/PictureTile";
 import { SiteTaskTile } from "@/shared/components/SiteTaskTile";
 import { SceneHead } from "@/shared/components/scene/SceneHead";
 import type { SceneId } from "@/shared/components/scene/scene-media";
-import { SpectrumNavIcon } from "@/shared/components/icons/SpectrumNavIcon";
+import { SiteToolIcon } from "@/shared/components/icons/SiteToolIcon";
 import { useI18n } from "@/shared/lib/i18n";
 import { useUi } from "@/shared/lib/ui-store";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
@@ -59,7 +59,7 @@ function MenuDestination({ item, compact = false }: { readonly item: SiteNavigat
     title={compact ? description : undefined}
     className="sitemap-menu-destination"
   >
-    <SpectrumNavIcon id={item.id} href={item.href} fallbackIcon={Icon} size={20} strokeWidth={1.7} badge tone="domain" />
+    <SiteToolIcon id={item.id} href={item.href} fallbackIcon={Icon} size={20} strokeWidth={1.7} badge tone="domain" />
     <span><strong>{siteNavigationText(item.label, locale)}</strong>{compact ? null : <small>{description}</small>}</span>
   </Link>;
 }

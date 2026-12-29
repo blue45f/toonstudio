@@ -113,7 +113,7 @@ pub fn provision_draft_room(
         "tags": [], "format": "cuttoon", "pages": [], "doc": {}, "status": "draft",
         "seriesId": Value::Null, "episodeNo": Value::Null, "challengeId": Value::Null, "remixFromId": Value::Null,
     });
-    pool.with_rw_tx(move |tx| {
+    let res = pool.with_rw_tx(move |tx| {
         Box::pin(async move {
             let _ = require_active_user_for_share_tx(tx, &actor).await?;
             if let Some(existing) = tx
@@ -148,7 +148,13 @@ pub fn provision_draft_room(
             })?;
             decode_draft_room_row(&row)
         })
-    })
+    });
+    if let Ok(ref val) = res {
+        if let Some(created_wid) = val.get("workId").and_then(Value::as_str) {
+            crate::routes::studio_stroke_access::invalidate_work_access(created_wid);
+        }
+    }
+    res
 }
 
 pub fn get_draft_room_by_work(pool: &PgRwPool, actor_id: &str, work_id: &str) -> Result<Value, PgRwError> {
@@ -188,7 +194,8 @@ pub fn promote_draft_room(pool: &PgRwPool, actor_id: &str, input: PromoteDraftRo
     {
         return Err(PgRwError::BadRequest(INVALID_INPUT_MSG.to_string()));
     }
-    pool.with_rw_tx(move |tx| {
+    let wid_inv = wid.clone();
+    let res = pool.with_rw_tx(move |tx| {
         Box::pin(async move {
             let (locked_actor, work) = lock_user_then_work_tx(tx, &actor, &wid).await?;
             if work.is_deleted { return Err(PgRwError::NotFound(WORK_NOT_FOUND_MSG.to_string())); }
@@ -221,7 +228,11 @@ pub fn promote_draft_room(pool: &PgRwPool, actor_id: &str, input: PromoteDraftRo
             ]).await.map_err(map_creator_pg_error)?;
             decode_draft_room_row(&promoted)
         })
-    })
+    });
+    if res.is_ok() {
+        crate::routes::studio_stroke_access::invalidate_work_access(&wid_inv);
+    }
+    res
 }
 
 #[cfg(test)]

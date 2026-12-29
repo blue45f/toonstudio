@@ -6,7 +6,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { useI18n } from "@/shared/lib/i18n";
 import { SiteMenuDestinations } from "./SiteMenuDestinations";
 import { CREATOR_JOURNEY_STAGES, CORE_SURFACE_QUICK_LINKS } from "./workspace/page-role-journey-map";
-import { resolveNavigationGroupsFor } from "./site-navigation";
+import { resolveNavigationGroupsFor } from "./site-navigation-order";
 import { EXTRA_SITE_MENU_DESTINATIONS, searchSiteMenu } from "./site-menu-search";
 
 afterEach(() => { cleanup(); useI18n.getState().setLang("ko"); });

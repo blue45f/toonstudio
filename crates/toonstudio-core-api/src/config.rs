@@ -517,6 +517,17 @@ where
     resolve_pg_settings_with_pool_env(get, name, "RUST_PG_READ_POOL_MAX")
 }
 
+pub fn parse_rw_pool_max(raw: Option<&str>) -> Result<usize, String> {
+    let trimmed = raw.map(str::trim).unwrap_or("");
+    if trimmed.is_empty() {
+        return Ok(crate::pg_rw::DEFAULT_PG_RW_POOL_MAX);
+    }
+    let parsed: usize = trimmed
+        .parse()
+        .map_err(|_| format!("invalid RUST_PG_RW_POOL_MAX value: {trimmed}"))?;
+    Ok(parsed.clamp(1, crate::pg_rw::MAX_PG_RW_POOL_MAX))
+}
+
 fn resolve_pg_settings_with_pool_env<F>(
     get: &F,
     name: &str,
@@ -530,9 +541,13 @@ where
     };
     let connection_mode = parse_connection_mode(get("WEBDEX_PG_CONNECTION_MODE").as_deref())
         .map_err(ConfigError::InvalidDatabaseUrl)?;
-    let max_size = parse_pool_max(get(pool_max_env).as_deref()).map_err(|e| {
-        ConfigError::InvalidDatabaseUrl(e.replace("RUST_PG_READ_POOL_MAX", pool_max_env))
-    })?;
+    let max_size = if pool_max_env == "RUST_PG_RW_POOL_MAX" {
+        parse_rw_pool_max(get(pool_max_env).as_deref())
+    } else {
+        parse_pool_max(get(pool_max_env).as_deref())
+            .map_err(|e| e.replace("RUST_PG_READ_POOL_MAX", pool_max_env))
+    }
+    .map_err(ConfigError::InvalidDatabaseUrl)?;
     let cert_sha256_pin = parse_cert_sha256_pin(get("RUST_PG_TLS_CERT_SHA256").as_deref())
         .map_err(ConfigError::InvalidDatabaseUrl)?;
     let extra_ca_paths: Vec<String> = ["NODE_EXTRA_CA_CERTS", "PGSSLROOTCERT"]

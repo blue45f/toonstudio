@@ -2192,6 +2192,7 @@ describe("명료한 그리기의 기존 모바일 도크 재사용", () => {
     const primary = document.querySelector<HTMLElement>('[data-studio-mobile-primary-actions="true"]'); if (!primary) throw new Error("모바일 기본 도구가 없습니다.");
     expect(primary.children).toHaveLength(7); expect(primary.className).toContain("grid-cols-7");
     expect(primary.closest("nav")?.getAttribute("data-studio-mobile-primary-layout")).toBe("simple");
+    expect(screen.queryByRole("button", { name: "터치 제스처 안내" })).toBeNull();
     const tools = within(primary), names = [...primary.querySelectorAll("button, summary")].map((el) => el.getAttribute("aria-label") ?? el.textContent?.trim());
     expect(names.slice(0, 6)).toEqual(["펜", "지우개", "브러시 색상", "되돌리기", "다시 하기", "레이어 열기"]);
     expect(tools.queryByRole("button", { name: "브러시" })).toBeNull(); expect(document.getElementById("studio-drawing-clarity-history-slot")).toBeNull();

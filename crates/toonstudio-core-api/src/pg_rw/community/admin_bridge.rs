@@ -405,7 +405,9 @@ pub fn admin_set_content_visibility(
     if tid.is_empty() {
         return Err(PgRwError::BadRequest(TARGET_MISSING_MSG.into()));
     }
-    pool.with_rw_tx(move |tx| {
+    let is_work = target_type == "creator_work";
+    let tid_inv = tid.clone();
+    let res = pool.with_rw_tx(move |tx| {
         Box::pin(async move {
             if tx.query_opt(sql, &[&hidden, &tid]).await
                 .map_err(|e| map_pg_unavailable("community.admin.set_visibility", e))?.is_none()
@@ -414,7 +416,11 @@ pub fn admin_set_content_visibility(
             }
             Ok(json!({ "ok": true, "id": tid, "hidden": hidden }))
         })
-    })
+    });
+    if is_work && res.is_ok() {
+        crate::routes::studio_stroke_access::invalidate_work_access(&tid_inv);
+    }
+    res
 }
 
 #[cfg(test)]

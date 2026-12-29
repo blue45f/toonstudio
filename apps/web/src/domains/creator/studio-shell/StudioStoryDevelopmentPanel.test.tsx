@@ -4,6 +4,7 @@ import { act, cleanup, fireEvent, render, screen } from "@testing-library/react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { useI18n } from "@/shared/lib/i18n";
 import * as clipboard from "@/shared/lib/copy-text";
+import { StudioDraftCollection } from "../planning/StudioDraftCollection";
 import { createStudioStoryDevelopmentDocument, storyDevelopmentStorageKey, type StudioStoryDevelopmentDocument } from "../planning/story-adaptation";
 import { readStudioProjectFeatureSuite, studioProjectFeatureSuiteStorageKey } from "../project/project-feature-suite-store";
 import { StudioProjectFeatureSuitePanel } from "./StudioProjectFeatureSuitePanel";
@@ -75,6 +76,92 @@ describe("한 회차만 다른 전개로 비교하기", () => {
     fill("이 화의 목표 컷 수", "14");
     return view;
   };
+
+  it("선택한 다섯 화의 대본 뒤에 회차별 컷을 붙이고 채택한 대사와 바뀐 목표만 반영한다", async () => {
+    const before = saved();
+    await preview();
+    const copy = vi.spyOn(clipboard, "copyText").mockResolvedValue(true);
+    click("초안 5개 모아 보기");
+    const all = () => screen.getByLabelText<HTMLTextAreaElement>("모아 둔 초안").value;
+    const scripts = all();
+    expect(scripts).not.toContain("\n컷 계획\n");
+    click("컷 계획 함께 보기");
+    const rows = all().split("\n\n────────\n\n");
+    expect(rows.map(row => row.split("\n\n컷 계획\n")[0]).join("\n\n────────\n\n")).toBe(scripts);
+    expect(rows.map(row => row.match(/^\d+컷 /gmu)?.length)).toEqual([10, 10, 14, 10, 10]);
+    expect(rows.every(row => row.includes("\n컷 계획\n1컷 "))).toBe(true);
+    expect(rows[2]).toContain("컷 (반응)");
+    click("4화 다른 전개 보기");
+    click("반전");
+    expect(all()).not.toContain(twist);
+    click("4화에 적용");
+    expect(all().split(twist)).toHaveLength(3);
+    click("대본과 컷 계획 복사");
+    expect(await screen.findByText("대본 5편과 컷 계획을 복사했어요.")).toBeTruthy();
+    expect(copy).toHaveBeenCalledWith(all());
+    fill("회차별 대본", "장면 1 — 역\n지우: “가자.”\n민아: “잠깐.”");
+    fill("이 화의 목표 컷 수", "1");
+    expect(screen.queryByText("대본 5편과 컷 계획을 복사했어요.")).toBeNull();
+    const plan = all().split("\n\n────────\n\n")[2]?.split("\n컷 계획\n")[1];
+    expect(plan).toBe("1컷 (1–2컷 합침)  지우: “가자.”\n    민아: “잠깐.”");
+    const merged = screen.getByRole("list", { name: "컷 조절 미리보기" });
+    expect(merged.textContent?.match(/가자\.|잠깐\./gu)).toEqual(["가자.", "잠깐."]);
+    fill("이 화의 목표 컷 수", "");
+    expect(screen.queryByRole("button", { name: "대본과 컷 계획 복사" })).toBeNull();
+    expect(screen.getByText(/4화.*컷 계획을 만들 수 없어요/u)).toBeTruthy();
+    click("대본만 보기");
+    expect(all()).toContain("민아: “잠깐.”");
+    expect(all()).not.toContain("\n컷 계획\n");
+    expect(saved()).toEqual(before);
+    expect(readStudioProjectFeatureSuite(localStorage, PROJECT)?.storyBeats ?? []).toEqual([]);
+  });
+
+  it("복사 실패 시 대본과 컷 계획을 함께 선택하고 뒤늦은 응답으로 새 편집의 초점을 바꾸지 않는다", async () => {
+    await preview();
+    const pending = Promise.withResolvers<boolean>();
+    const copy = vi.spyOn(clipboard, "copyText").mockReturnValueOnce(pending.promise).mockResolvedValue(false);
+    click("초안 5개 모아 보기");
+    click("컷 계획 함께 보기");
+    click("대본과 컷 계획 복사");
+    expect(button("복사 중…").disabled).toBe(true);
+    click("대본만 보기");
+    expect(button("복사 중…").disabled).toBe(true);
+    click("컷 계획 함께 보기");
+    const input = screen.getByLabelText("이 화의 목표 컷 수");
+    input.focus();
+    fill("이 화의 목표 컷 수", "12");
+    fill("이 화의 목표 컷 수", "14");
+    await act(async () => { pending.resolve(false); await pending.promise; });
+    expect(document.activeElement).toBe(input);
+    expect(screen.queryByText(/자동 복사가 안 돼서/u)).toBeNull();
+    click("대본과 컷 계획 복사");
+    expect(await screen.findByText(/자동 복사가 안 돼서/u)).toBeTruthy();
+    const area = screen.getByLabelText<HTMLTextAreaElement>("모아 둔 초안");
+    expect(document.activeElement).toBe(area);
+    expect(area.value.slice(area.selectionStart, area.selectionEnd)).toBe(copy.mock.calls[1]?.[0]);
+    const delayed = Promise.withResolvers<boolean>();
+    copy.mockReturnValueOnce(delayed.promise);
+    click("대본과 컷 계획 복사");
+    click("5화 편집");
+    const other = screen.getByLabelText("회차별 대본");
+    other.focus();
+    await act(async () => { delayed.resolve(false); await delayed.promise; });
+    expect(document.activeElement).toBe(other);
+    expect(screen.getByText(/직접 선택해 복사하세요/u)).toBeTruthy();
+  });
+
+  it("일반 초안은 컷 표시를 추가하지 않고 긴 원문은 줄바꿈만 화면에 맞춰 복사한다", async () => {
+    const body = "첫 줄\r\n" + "봄".repeat(119_970) + "\r마지막 🚆";
+    const draft = { title: "새벽", body };
+    const copy = vi.spyOn(clipboard, "copyText").mockResolvedValue(true);
+    render(<StudioDraftCollection drafts={[{ label: "반전", draft }]} />);
+    click("초안 복사 준비");
+    expect(screen.queryByText("컷 계획 함께 보기")).toBeNull();
+    click("초안 복사");
+    expect(await screen.findByText("초안 1개를 복사했어요.")).toBeTruthy();
+    expect(copy).toHaveBeenCalledWith("[반전] 새벽\n\n" + body.replace(/\r\n?/gu, "\n"));
+    expect(draft.body).toBe(body);
+  });
 
   it("후보를 고르는 중에는 기존 대본만 복사하고 거절하거나 적용을 취소하면 원문이 남는다", async () => {
     const before = saved();

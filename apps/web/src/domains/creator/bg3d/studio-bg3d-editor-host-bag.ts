@@ -227,7 +227,7 @@ export type StudioBg3dEditorHostBag = StudioBg3dEditorPropFields & Omit<StudioBg
   resolveBg3dTemplateMigrationErrorByCode: typeof resolveBg3dTemplateMigrationErrorByCode;
   primitiveGeometryPool: StudioBg3dPrimitiveGeometryPool;
   adaptiveDprScale: number; setAdaptiveDprScale: StateSetter<number>;
-  engineFrameTimeMs: number | null; setEngineFrameTimeMs: StateSetter<number | null>;
+  frameTimeStore: import("./bg3d-frame-time-store").Bg3dFrameTimeStore;
   wallCutawayConfig: Bg3dWallCutawayConfig; setWallCutawayConfig: StateSetter<Bg3dWallCutawayConfig>;
   sectionCapSummary: StudioBg3dSectionCapSummary | null; setSectionCapSummary: StateSetter<StudioBg3dSectionCapSummary | null>;
   sharedCharacterCaptureAuthorityDraft: ReturnType<typeof studioBg3dCaptureCharacterAuthorityDraft> | null;

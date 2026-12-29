@@ -263,4 +263,80 @@ describe("긋는 동안 보이는 픽셀 획", () => {
     expect(h.worker.release).toHaveBeenCalledOnce();
     expect(await stroke.finish(line(0.4))).toEqual({ status: "failed" });
   });
+
+  it("uses direct ImageData when available and falls back to createImageData if absent or rejected", async () => {
+    const rect = { x: 2, y: 3, width: 4, height: 2 };
+    const pixels = new Uint8ClampedArray(rect.width * rect.height * 4).fill(128);
+    const makeCanvas = (putImpl: (data: ImageData, x: number, y: number) => void) => {
+      const createImageData = vi.fn((w: number, h: number) => ({
+        data: new Uint8ClampedArray(w * h * 4),
+        width: w,
+        height: h,
+      }));
+      const putImageData = vi.fn(putImpl);
+      const ctx = { drawImage: vi.fn(), createImageData, putImageData };
+      return {
+        canvas: { width: W, height: H, getContext: () => ctx } as unknown as HTMLCanvasElement,
+        createImageData,
+        putImageData,
+      };
+    };
+    const emitPatch = async (mock: ReturnType<typeof makeCanvas>) => {
+      const inbox: RetouchLiveWorkerRequest[] = [];
+      const worker: RetouchLiveWorker = {
+        onmessage: null,
+        onerror: null,
+        postMessage: (m) => { inbox.push(m); },
+        release: vi.fn(),
+      };
+      const surface = openRetouchLiveSurface({
+        load: async () => ({ image: ground(), width: W, height: H }),
+        flipX: false, flipY: false, onPatch: () => undefined, onFailure: vi.fn(),
+        platform: {
+          createWorker: () => worker,
+          createCanvas: () => mock.canvas,
+          createBitmap: async (source) => source as unknown as ImageBitmap,
+        },
+      });
+      for (let i = 0; i < 8; i += 1) await Promise.resolve();
+      const stroke = surface.beginStroke({ tool: wetMix, margin: () => 2 });
+      stroke.update([{ x: 0.2, y: 0.2 }]);
+      const begin = inbox.find((m) => m.type === "begin")!;
+      worker.onmessage?.({ data: { type: "patch", stroke: begin.stroke, rect, data: pixels, done: true } } as unknown as MessageEvent<RetouchLiveWorkerResponse>);
+      surface.dispose();
+    };
+
+    class FakeImageData {
+      constructor(public readonly data: Uint8ClampedArray, public readonly width: number, public readonly height: number) {}
+    }
+    vi.stubGlobal("ImageData", FakeImageData);
+    try {
+      const direct = makeCanvas(() => undefined);
+      await emitPatch(direct);
+      expect(direct.createImageData).not.toHaveBeenCalled();
+      expect(direct.putImageData).toHaveBeenCalledOnce();
+      expect(direct.putImageData.mock.calls[0]![0]).toBeInstanceOf(FakeImageData);
+      expect(direct.putImageData.mock.calls[0]![0].data).toBe(pixels);
+
+      let thrown = false;
+      const rejected = makeCanvas(() => {
+        if (!thrown) { thrown = true; throw new TypeError("unsupported"); }
+      });
+      await emitPatch(rejected);
+      expect(rejected.createImageData).toHaveBeenCalledOnce();
+      expect(rejected.putImageData).toHaveBeenCalledTimes(2);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+
+    vi.stubGlobal("ImageData", undefined);
+    try {
+      const fallback = makeCanvas(() => undefined);
+      await emitPatch(fallback);
+      expect(fallback.createImageData).toHaveBeenCalledOnce();
+      expect(fallback.putImageData).toHaveBeenCalledOnce();
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
 });

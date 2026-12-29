@@ -140,6 +140,16 @@
   word-break: keep-all;
   overflow-wrap: anywhere;
 }
+.site-menu-task__sublink .spectrum-nav-badge.spectrum-duotone-icon[data-icon-scale],
+.site-menu-results .spectrum-nav-badge.spectrum-duotone-icon[data-icon-scale] {
+  --spectrum-duotone-box: 1.75rem;
+  background: transparent;
+}
+.site-menu-task__sublink .spectrum-nav-badge.spectrum-duotone-icon > svg,
+.site-menu-results .spectrum-nav-badge.spectrum-duotone-icon > svg {
+  width: 100%;
+  height: 100%;
+}
 .site-menu-task__sublink > span:last-child { min-inline-size: 0; }
 .site-menu-task__sublink:is([aria-current], :hover, :focus-visible) {
   color: var(--folio-action);

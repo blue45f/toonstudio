@@ -179,3 +179,35 @@
     border-color: Highlight;
   }
 }
+
+.icon-ink-definitions {
+  position: absolute;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+/* 운영 화면에서도 도구의 모양과 글자색은 유지하고 각 부품에 색을 입힌다. */
+@media (forced-colors: none) and (prefers-contrast: no-preference) {
+  svg.lucide:not(.animate-spin, .bg-accent svg, .bg-bad svg, .bg-good svg, .text-on-accent svg, .admin-embedded-legacy svg) {
+    --icon-body: var(--color-cool);
+    --icon-mark: var(--color-warn);
+    --icon-line: url(#ink-edge) currentColor;
+    stroke: var(--icon-body);
+
+    &:is(.lucide-trash-2, .lucide-ban, .lucide-flag, .lucide-shield-alert, .lucide-triangle-alert) {
+      --icon-body: var(--color-bad);
+      --icon-mark: var(--color-warn);
+      --icon-line: url(#ink-flag) currentColor;
+    }
+    &:is(.lucide-credit-card, .lucide-dollar-sign, .lucide-receipt, .lucide-book-open, .lucide-shield-check) {
+      --icon-body: var(--color-good);
+      --icon-mark: var(--color-cool);
+      --icon-line: url(#ink-ledger) currentColor;
+    }
+    & > :is(rect, circle, polygon, ellipse) {
+      fill: color-mix(in oklch, var(--icon-mark) 22%, transparent);
+    }
+    & > :nth-child(even) { stroke: var(--icon-mark); }
+    & > :only-child { stroke: var(--icon-line); }
+  }
+}
