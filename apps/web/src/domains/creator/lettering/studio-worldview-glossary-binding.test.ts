@@ -170,6 +170,41 @@ describe("studio-worldview-glossary-binding", () => {
     expect(bound.glossaryText).not.toContain("강민수:");
   });
 
+  it("다른 탭에서 localStorage 보고서를 저장·삭제하면 구독 없이도 용어집 바인딩 읽기에 즉시 반영된다", () => {
+    const first = makeSampleReport();
+    expect(saveReverseWorldviewReport(first).persistedToStorage).toBe(true);
+    const firstBound = bindReverseWorldviewToGlossary({ currentGlossary: "" });
+    expect(firstBound.ok).toBe(true);
+    expect(firstBound.glossaryText).toContain("강민수:");
+
+    const updated: ReverseWorldviewReport = {
+      ...makeSampleReport(),
+      projectTitle: "다른 탭 새 분석",
+      characters: [
+        {
+          id: "c-tab2",
+          name: "윤서아",
+          aliases: [],
+          mentionCount: 20,
+          dialogueLineCount: 12,
+          episodeNumbers: [1],
+          basis: "measured",
+          evidence: [],
+        },
+      ],
+    };
+    localStorage.setItem(REVERSE_WORLDVIEW_REPORT_STORAGE_KEY, JSON.stringify(updated));
+    const secondBound = bindReverseWorldviewToGlossary({ currentGlossary: "" });
+    expect(secondBound.ok).toBe(true);
+    expect(secondBound.sourceTitle).toBe("다른 탭 새 분석");
+    expect(secondBound.glossaryText).toContain("윤서아:");
+    expect(secondBound.glossaryText).not.toContain("강민수:");
+
+    localStorage.removeItem(REVERSE_WORLDVIEW_REPORT_STORAGE_KEY);
+    expect(loadSavedReverseWorldviewReport()).toBeNull();
+    expect(bindReverseWorldviewToGlossary({ currentGlossary: "" }).ok).toBe(false);
+  });
+
   it("기존 사용자 규칙은 대소문자 무시로 보존하고 인물 카드 번역은 원문: 번역명, 미정 항목은 원문:과 말투 메모로 합친다", () => {
     const res = bindReverseWorldviewToGlossary({
       currentGlossary: "강민수: Kang Min-su\n# 기존 작가 메모",
