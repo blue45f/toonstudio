@@ -495,6 +495,7 @@ apps/web/src/domains/creator/bg3d/studio-bg3d-glb-unit-axis-diagnostics.test.tsx
 apps/web/src/domains/creator/bg3d/studio-bg3d-gltf-loader.test.ts
 apps/web/src/domains/creator/bg3d/studio-bg3d-grade-plates-production.test.ts
 apps/web/src/domains/creator/bg3d/studio-bg3d-hero-catalog-entries.test.ts
+apps/web/src/domains/creator/bg3d/studio-bg3d-history-command-adapter.test.ts
 apps/web/src/domains/creator/bg3d/studio-bg3d-image-character-asset.test.ts
 apps/web/src/domains/creator/bg3d/studio-bg3d-image-character-glb.test.ts
 apps/web/src/domains/creator/bg3d/studio-bg3d-import-ai-use.lazy-copy.test.ts
@@ -534,6 +535,7 @@ apps/web/src/domains/creator/bg3d/studio-bg3d-missing-texture-host.test.tsx
 apps/web/src/domains/creator/bg3d/studio-bg3d-model-facing-editor.test.ts
 apps/web/src/domains/creator/bg3d/studio-bg3d-model-import-canonical.test.tsx
 apps/web/src/domains/creator/bg3d/studio-bg3d-model-metric-placement.test.ts
+apps/web/src/domains/creator/bg3d/studio-bg3d-model-thumbnail-integration-boundary.test.ts
 apps/web/src/domains/creator/bg3d/studio-bg3d-mood-integration-boundary.test.ts
 apps/web/src/domains/creator/bg3d/studio-bg3d-object-clipboard-cache.test.ts
 apps/web/src/domains/creator/bg3d/studio-bg3d-object-clipboard-controller.test.ts
@@ -581,6 +583,7 @@ apps/web/src/domains/creator/bg3d/studio-bg3d-section-geometry.test.ts
 apps/web/src/domains/creator/bg3d/studio-bg3d-section-keyboard.test.ts
 apps/web/src/domains/creator/bg3d/studio-bg3d-section-runtime.test.ts
 apps/web/src/domains/creator/bg3d/studio-bg3d-section-transform.test.ts
+apps/web/src/domains/creator/bg3d/studio-bg3d-selection-history.test.tsx
 apps/web/src/domains/creator/bg3d/studio-bg3d-session-model-fallback.test.ts
 apps/web/src/domains/creator/bg3d/studio-bg3d-shadow-frustum.test.ts
 apps/web/src/domains/creator/bg3d/studio-bg3d-shared-vrm-runtime.test.ts
@@ -612,6 +615,7 @@ apps/web/src/domains/creator/bg3d/studio-bg3d-smart-placement-geometry.test.ts
 apps/web/src/domains/creator/bg3d/studio-bg3d-smart-placement-input.test.ts
 apps/web/src/domains/creator/bg3d/studio-bg3d-smart-placement-preview.test.ts
 apps/web/src/domains/creator/bg3d/studio-bg3d-smart-placement-selection.test.tsx
+apps/web/src/domains/creator/bg3d/studio-bg3d-stage-import.test.ts
 apps/web/src/domains/creator/bg3d/studio-bg3d-straight-alpha-output-pass.test.ts
 apps/web/src/domains/creator/bg3d/studio-bg3d-street-builder.test.ts
 apps/web/src/domains/creator/bg3d/studio-bg3d-three-instancing.test.ts

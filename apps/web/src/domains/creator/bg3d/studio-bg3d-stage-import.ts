@@ -481,6 +481,7 @@ export function commitStudioBg3dModelImport(
   const selected = grip?.[0] ?? placements[placements.length - 1];
   if (!selected) return;
   const pair = grip || beforeReplacement ? null : importedDrawingPair(ctx, placements);
+  const selection = pair ?? new Set([selected.id]);
   const customModels = grip
     ? [...current.customModels.map(item => item.id === selected.id ? selected : item), grip[1]]
     : [...current.customModels, ...placements];
@@ -501,6 +502,7 @@ export function commitStudioBg3dModelImport(
   ctx.commitImmediateHistoryTransition(current.primitives, customModels, document, before, {
     commandId: grip ? "studio.bg3d.hand.prop" : beforeReplacement ? "studio.bg3d.model.replace-background" : "studio.bg3d.model.import",
     label: grip ? "손에 소품 들기" : beforeReplacement ? "선택한 배경 교체" : "3D 모델 가져오기", source: "menu",
+    ...(!beforeReplacement && !grip && { selectionAfter: selection }),
     ...(view ? { preserveBeforeCamera: true } : {}),
   });
   // 이력 기록에 성공하고 그동안 새 복원 요청이 들어오지 않은 경우에만 다음 뷰포트로 넘긴다.
@@ -514,6 +516,6 @@ export function commitStudioBg3dModelImport(
   if (floorPropView && ctx.stageCamera && !ctx.stageCamera.pendingInitialCameraRef.current) {
     applyOrDeferStudioBg3dHistoryCamera(ctx.stageCamera.viewportApiRef.current, ctx.stageCamera.pendingInitialCameraRef, floorPropView.after);
   }
-  ctx.setSelectedIds(pair ?? new Set([selected.id]));
+  ctx.setSelectedIds(selection);
   ctx.setRefTick((n) => n + 1);
 }
