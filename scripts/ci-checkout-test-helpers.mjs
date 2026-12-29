@@ -10,7 +10,7 @@ const STAGE_CHECKOUT_LISTS = Object.freeze({
   STUDIO_FOUNDATION_PATHS: "matrix\\.shard == 'studio-foundation'",
 });
 
-/** 긴 조건식 대신 작업 env로 전달하는 정적 3D·캐릭터 목록만 개별 조건으로 펼친다. */
+/** 긴 조건식 대신 작업 env로 전달하는 정적 자산 목록만 개별 조건으로 펼친다. */
 export function expandStageCheckoutInputs(source) {
   return Object.entries(STAGE_CHECKOUT_LISTS).reduce((block, [name, conditions]) => {
     if (!block.includes(name)) return block;
