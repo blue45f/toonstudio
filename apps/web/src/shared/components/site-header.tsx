@@ -1,3 +1,4 @@
+import { useSiteMenuReturn } from "./site-menu-return";
 import { LAYOUT_SITE_NAVIGATION } from "./layout/layout-site-navigation";
 import {
   translateBilingualValueForActiveLocale,
@@ -171,6 +172,16 @@ export function SiteHeader({
   useEffect(() => {
     setMenuOpen(false);
   }, [pathname]);
+  const reopenMenu = useCallback(() => {
+    cancelFocusReturn();
+    menuReturnFocusRef.current = isMobileNavigationViewport
+      ? document.querySelector<HTMLButtonElement>('[data-mobile-tab="all-menu"]')
+      : triggerRef.current;
+    setMenuRequested(true);
+    setMenuOpen(true);
+  }, [cancelFocusReturn, isMobileNavigationViewport]);
+  const returnTo = useSiteMenuReturn(menuOpen, reopenMenu);
+
 
   useEffect(() => {
     let frame = 0;
@@ -295,6 +306,7 @@ export function SiteHeader({
         <Suspense fallback={isMobileNavigationViewport && !hideBottomTabs ? <MobileNavigationFallback /> : null}>
           <MobileHeaderNavigation
             menuOpen={menuOpen}
+            returnTo={returnTo}
             menuId={menuId}
             panelRef={panelRef}
             closeMenu={closeMenu}

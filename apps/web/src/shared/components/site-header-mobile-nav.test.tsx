@@ -142,20 +142,9 @@ describe("모바일 전체 메뉴", () => {
     expect(dialog.querySelector('a[href="/play"]')).not.toBeNull();
   });
 
-  it("3대 창작 여정 그룹(그리기·연재/팀·소재/배움)을 표시하고 보조 링크는 닫힌 단일 깊이 더 둘러보기로 접는다", async () => {
+  it("검색과 그림을 먼저 보여주고 세 그룹의 보조 링크는 아래 더 둘러보기에서 한 번에 펼친다", async () => {
     await renderReadyMenu(true, vi.fn(), "/production");
     const dialog = screen.getByRole("dialog");
-    const journeySection = within(dialog).getByRole("region", { name: "창작 여정 3그룹" });
-    const journeyItems = [...journeySection.querySelectorAll<HTMLElement>("[data-journey-group]")];
-    expect(journeyItems.map((el) => el.getAttribute("data-journey-group"))).toEqual([
-      "draw", "series-team", "assets-learn",
-    ]);
-    expect(journeyItems.map((el) => el.querySelector("p")?.textContent)).toEqual([
-      "그리기", "연재/팀", "소재/배움",
-    ]);
-    expect(journeySection.querySelectorAll('[data-active="true"]')).toHaveLength(1);
-    expect(journeySection.querySelector('[data-active="true"]')?.getAttribute("data-journey-group")).toBe("series-team");
-
     const allDetails = [...dialog.querySelectorAll<HTMLDetailsElement>("details")];
     expect(allDetails).toHaveLength(1);
     const exploreMore = allDetails[0]!;
@@ -165,6 +154,23 @@ describe("모바일 전체 메뉴", () => {
     const summary = exploreMore.querySelector("summary");
     expect(summary?.textContent).toContain("더 둘러보기");
     expect(summary?.className).toContain("min-h-11");
+
+    const search = within(dialog).getByRole("searchbox");
+    const tiles = within(dialog).getByRole("group", { name: "목적별 메뉴" });
+    expect(search.compareDocumentPosition(tiles) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(tiles.compareDocumentPosition(exploreMore) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    fireEvent.click(summary!);
+    expect(exploreMore.open).toBe(true);
+    const journeySection = within(dialog).getByRole("region", { name: "보조 도구와 자료" });
+    const journeyItems = [...journeySection.querySelectorAll<HTMLElement>("[data-journey-group]")];
+    expect(journeyItems.map((el) => el.getAttribute("data-journey-group"))).toEqual([
+      "draw", "series-team", "assets-learn",
+    ]);
+    expect(journeyItems.map((el) => el.querySelector("p")?.textContent)).toEqual([
+      "그리기", "연재/팀", "소재/배움",
+    ]);
+    expect(journeySection.querySelectorAll('[data-active="true"]')).toHaveLength(1);
+    expect(journeySection.querySelector('[data-active="true"]')?.getAttribute("data-journey-group")).toBe("series-team");
 
     const groupedLinks = [...exploreMore.querySelectorAll<HTMLElement>("[data-explore-journey-group]")];
     expect(groupedLinks.map((el) => el.getAttribute("data-explore-journey-group"))).toEqual([
@@ -254,7 +260,9 @@ describe("모바일 전체 메뉴", () => {
     expect(document.body.style.overflow).toBe("hidden");
 
     const first = within(dialog).getByRole("link", { name: "도움말" });
-    const last = within(dialog).getByRole("button", { name: "베타 안내" });
+    const last = dialog.querySelector("summary");
+    if (!last) throw new Error("보조 도구를 펼칠 단추가 필요합니다.");
+    expect(last.textContent).toContain("더 둘러보기");
     last.focus();
     fireEvent.keyDown(last, { key: "Tab" });
     expect(document.activeElement).toBe(first);

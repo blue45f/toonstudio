@@ -1,3 +1,4 @@
+import { useSiteMenuReturn } from "../site-menu-return";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useLocation } from "react-router-dom";
@@ -78,6 +79,7 @@ export function WorkspaceMenuNavigation({ activeId, context }: {
   }, []);
   useEffect(() => { setOpen(false); }, [location.key]);
   useEffect(() => { if (!mobile && open) closeMenu(); }, [mobile, open, closeMenu]);
+  const returnTo = useSiteMenuReturn(open, openMenu, mobile && !!Menu);
   const path = canonicalSitePath(location.pathname);
   const currentStage = resolveShellJourneySummary(path).stageNumber;
   const isActive = (href: string, exact = false) => {
@@ -91,7 +93,7 @@ export function WorkspaceMenuNavigation({ activeId, context }: {
       onOpenMenu={mobile && Menu ? openMenu : undefined} menuOpen={open} menuId={menuId} />
     {/* 닫힐 때도 mount를 유지해야 공통 음악 handoff가 배경 차단 정리 뒤 실행된다. */}
     {mobile && Menu && typeof document !== "undefined" ? createPortal(
-      <Menu menuOpen={open} menuId={menuId} panelRef={panel}
+      <Menu menuOpen={open} returnTo={returnTo} menuId={menuId} panelRef={panel}
         closeMenu={closeMenu} closeForUtility={closeWithoutFocus}
         isActive={isActive} isPurposeActive={isPurposeActive}
         currentPurposeHref={siteMobilePurposeHref(path)} hideBottomTabs isMobileViewport />

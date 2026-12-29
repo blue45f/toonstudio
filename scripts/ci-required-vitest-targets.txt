@@ -1847,6 +1847,8 @@ apps/web/src/domains/learn/learning-model.test.ts
 apps/web/src/domains/learn/learning-paths.test.ts
 apps/web/src/domains/learn/lesson-art.test.ts
 apps/web/src/domains/legal/CustomerSupportChat.test.tsx
+apps/web/src/domains/legal/SitemapMenu.test.tsx
+apps/web/src/domains/legal/SitemapPage.export.test.tsx
 apps/web/src/domains/legal/SitemapPage.test.ts
 apps/web/src/domains/legal/SupportPage.test.tsx
 apps/web/src/domains/legal/technology/EngineeringLibrariesPage.test.tsx
@@ -1890,6 +1892,7 @@ apps/web/src/shared/components/AccessibleTooltipLayer.test.tsx
 apps/web/src/shared/components/AtelierFoldedPageGuide.test.tsx
 apps/web/src/shared/components/CreatorExperienceModeSwitch.test.tsx
 apps/web/src/shared/components/LanguagePicker.test.tsx
+apps/web/src/shared/components/SiteMenuDestinations.test.tsx
 apps/web/src/shared/components/SurfaceTelemetryAudioHud.test.tsx
 apps/web/src/shared/components/accessible-tooltip-placement.test.ts
 apps/web/src/shared/components/comments/threaded-comment-section.hash.test.tsx
@@ -1898,6 +1901,7 @@ apps/web/src/shared/components/contract-review/LazyContractReviewChecklist.error
 apps/web/src/shared/components/contract-review/LazyContractReviewChecklist.test.tsx
 apps/web/src/shared/components/contract-review/contract-review-answer-store.test.ts
 apps/web/src/shared/components/contract-review/contract-review-checklist.test.ts
+apps/web/src/shared/components/icons/SpectrumNavIcon.contract.test.tsx
 apps/web/src/shared/components/mobile-panel/mobile-panel.test.tsx
 apps/web/src/shared/components/mobile-route-density-contract.test.ts
 apps/web/src/shared/components/page-entrance/PageEntrance.test.tsx
@@ -1906,6 +1910,8 @@ apps/web/src/shared/components/route-purpose-scene.contract.test.ts
 apps/web/src/shared/components/scene/scene-kit.test.tsx
 apps/web/src/shared/components/site-beta-strip.contract.test.ts
 apps/web/src/shared/components/site-experience/node-resolvable-imports.contract.test.ts
+apps/web/src/shared/components/site-header-mobile-nav.test.tsx
+apps/web/src/shared/components/site-menu-return.test.tsx
 apps/web/src/shared/components/title-card.flipbook.test.tsx
 apps/web/src/shared/components/title-card.rating.test.tsx
 apps/web/src/shared/components/title-card.return-focus.test.tsx

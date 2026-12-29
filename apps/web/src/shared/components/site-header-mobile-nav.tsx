@@ -1,3 +1,4 @@
+import type { SiteMenuReturn } from "./site-menu-return";
 import {
   translateBilingualValueForActiveLocale,
   useBilingualI18nRevision,
@@ -73,6 +74,7 @@ function prefersReducedMotion(): boolean {
 }
 
 interface MobileHeaderNavigationProps {
+  returnTo?: SiteMenuReturn | null;
   menuOpen: boolean;
   menuId: string;
   panelRef: RefObject<HTMLDivElement | null>;
@@ -163,6 +165,7 @@ function isolateMenuBranch(overlay: HTMLElement): () => void {
 
 /** Render context-aware mobile tabs and the accessible full-navigation dialog. */
 export function MobileHeaderNavigation({
+  returnTo,
   menuOpen,
   menuId,
   panelRef,
@@ -450,73 +453,61 @@ export function MobileHeaderNavigation({
               </div>
             </div>
             <nav aria-label={bi("전체 서비스 메뉴", "All service navigation")} className="site-menu-navigation">
-              {SiteMenuDestinations ? <>
-                <section
-                  aria-label={bi("창작 여정 3그룹", "Three creative journeys")}
-                  data-creation-journey-groups="true"
-                  className="mb-3 grid grid-cols-3 gap-2 border-b border-line pb-2.5"
-                >
-                  {CREATION_JOURNEY_GROUPS.map((group) => {
-                    const active = activeJourneyGroupId === group.id;
-                    return (
-                      <div
-                        key={group.id}
-                        data-journey-group={group.id}
-                        data-active={active ? "true" : undefined}
-                        className={cx(
-                          "min-w-0 border-b-2 pb-1 [word-break:keep-all]",
-                          active ? "border-accent text-fg" : "border-transparent text-fg-2",
-                        )}
+              {SiteMenuDestinations ? (
+                <SiteMenuDestinations returnTo={returnTo} locale={locale} currentGroupId={currentGroupId}
+                  currentPathname={pathname} isActive={isActive} menuId={menuId}
+                  reservedDestinationHrefs={["/sitemap/all", "/settings", "/help"]}
+                  lead={workspaceTools} personalEnd={<SiteMenuInstallShortcut onLeave={closeMenu} />}
+                  related={
+                    <details
+                      data-site-menu-explore-more="true"
+                      className="group mt-3 border-t border-line pt-1"
+                    >
+                      <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 px-1 text-sm font-semibold text-fg [word-break:keep-all] [&::-webkit-details-marker]:hidden hover:text-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent">
+                        <span>{bi("더 둘러보기", "Explore more")}</span>
+                        <ChevronDown
+                          size={16}
+                          strokeWidth={1.8}
+                          aria-hidden="true"
+                          className="shrink-0 text-fg-2 transition-[transform] duration-150 group-open:rotate-180 motion-reduce:transition-none"
+                        />
+                      </summary>
+                      <section
+                        aria-label={bi("보조 도구와 자료", "Extra tools and resources")}
+                        data-creation-journey-groups="true"
+                        className="mt-2 grid grid-cols-1 gap-3 sm:grid-cols-3"
                       >
-                        <p className="text-xs font-semibold leading-tight">{bi(group.koLabel, group.enLabel)}</p>
-                        <p className="mt-0.5 text-xs leading-tight text-fg-2">{bi(group.koSummary, group.enSummary)}</p>
-                      </div>
-                    );
-                  })}
-                </section>
-                <details
-                  data-site-menu-explore-more="true"
-                  className="group mb-3 border-b border-line pb-2"
+                        {CREATION_JOURNEY_GROUPS.map((group) => {
+                          const items = CREATION_JOURNEY_EXPLORE_MORE_LINKS.filter((entry) => entry.groupId === group.id);
+                          return (
+                            <div
+                              key={group.id} data-explore-journey-group={group.id}
+                              data-journey-group={group.id} data-active={activeJourneyGroupId === group.id ? "true" : undefined}
+                              className="min-w-0 space-y-1"
+                            >
+                              <p className="px-1 text-xs font-semibold text-fg-2 [word-break:keep-all]">
+                                {bi(group.koLabel, group.enLabel)}
+                              </p>
+                              <ul className="space-y-0.5">
+                                {items.map((entry) => (
+                                  <li key={entry.href}>
+                                    <Link
+                                      href={entry.href}
+                                      aria-current={isActive(entry.href, true) ? "page" : undefined}
+                                      className="flex min-h-11 items-center rounded-md px-1 text-sm text-fg [word-break:keep-all] hover:bg-raised hover:text-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
+                                    >
+                                      {bi(entry.koLabel, entry.enLabel)}
+                                    </Link>
+                                  </li>
+                                ))}
+                              </ul>
+                            </div>
+                          );
+                        })}
+                      </section>
+                    </details>
+                  }
                 >
-                  <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 px-1 text-sm font-semibold text-fg [word-break:keep-all] [&::-webkit-details-marker]:hidden hover:text-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent">
-                    <span>{bi("더 둘러보기", "Explore more")}</span>
-                    <ChevronDown
-                      size={16}
-                      strokeWidth={1.8}
-                      aria-hidden="true"
-                      className="shrink-0 text-fg-2 transition-[transform] duration-150 group-open:rotate-180 motion-reduce:transition-none"
-                    />
-                  </summary>
-                  <div className="mt-2 grid grid-cols-1 gap-3 sm:grid-cols-3">
-                    {CREATION_JOURNEY_GROUPS.map((group) => {
-                      const items = CREATION_JOURNEY_EXPLORE_MORE_LINKS.filter((entry) => entry.groupId === group.id);
-                      return (
-                        <div key={group.id} data-explore-journey-group={group.id} className="min-w-0 space-y-1">
-                          <p className="px-1 text-xs font-semibold text-fg-2 [word-break:keep-all]">
-                            {bi(group.koLabel, group.enLabel)}
-                          </p>
-                          <ul className="space-y-0.5">
-                            {items.map((entry) => (
-                              <li key={entry.href}>
-                                <Link
-                                  href={entry.href}
-                                  aria-current={isActive(entry.href, true) ? "page" : undefined}
-                                  className="flex min-h-11 items-center rounded-md px-1 text-sm text-fg [word-break:keep-all] hover:bg-raised hover:text-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
-                                >
-                                  {bi(entry.koLabel, entry.enLabel)}
-                                </Link>
-                              </li>
-                            ))}
-                          </ul>
-                        </div>
-                      );
-                    })}
-                  </div>
-                </details>
-                <SiteMenuDestinations locale={locale} currentGroupId={currentGroupId}
-                currentPathname={pathname} isActive={isActive} menuId={menuId}
-                reservedDestinationHrefs={["/sitemap/all", "/settings", "/help"]}
-                lead={workspaceTools} personalEnd={<SiteMenuInstallShortcut onLeave={closeMenu} />}>
                 <Link href="/sitemap/all" aria-current={isActive("/sitemap/all", true) ? "page" : undefined} className="site-menu-dock__item">
                   <LayoutGrid size={22} strokeWidth={1.8} aria-hidden="true" />
                   <span>{bi("전체 기능", "All tools")}</span>
@@ -540,7 +531,7 @@ export function MobileHeaderNavigation({
                   </button>}
                 </SiteMenuUtilities>
               </SiteMenuDestinations>
-              </> : <div data-site-menu-loading className="space-y-3 p-4">
+              ) : <div data-site-menu-loading className="space-y-3 p-4">
                 {menuLoadFailed
                   ? <LoadErrorLine title={bi("메뉴를 불러오지 못했어요.", "Couldn't load the menu.")} onRetry={() => {
                     // 재시도 버튼을 지우기 전에 유지되는 닫기 버튼으로 초점을 옮긴다.
@@ -599,8 +590,8 @@ export function MobileHeaderNavigation({
                     href={item.href}
                     domain={tabDomain}
                     fallbackIcon={Icon}
-                    size={20}
-                    strokeWidth={active ? 2 : 1.75}
+                    size={22}
+                    strokeWidth={active ? 2 : 1.8}
                     bare
                   />
                 </span>
