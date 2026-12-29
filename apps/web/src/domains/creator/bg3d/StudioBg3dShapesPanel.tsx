@@ -2,7 +2,7 @@ import { StudioBg3dModelMaterialPanel } from "./StudioBg3dModelMaterialPanel";
 import { useId, useState } from "react";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { StudioStagePoseLayer } from "./StudioStagePoseLayer";
-import { hasStageHeldProp, stageHeldJointSide } from "./studio-stage-grip-occupancy";
+import { hasStageHeldProp, stageHeldJointSide, stageProtectedPoseReset } from "./studio-stage-grip-occupancy";
 import { stageSelectionNotice } from "./studio-stage-selection";
 
 import {
@@ -31,11 +31,7 @@ import type {
 } from "./studio-bg3d-scene-document";
 import type { StudioBg3dSemanticMaterialClassificationResult, StudioBg3dSemanticMaterialConfidence } from "./studio-bg3d-semantic-materials";
 
-type StudioBg3dPanelAnimationClip = Readonly<{
-  uuid: string;
-  name: string;
-  duration: number;
-}>;
+type StudioBg3dPanelAnimationClip = Readonly<{ uuid: string; name: string; duration: number }>;
 type BgPanelTab = "shapes" | "templates" | "layers" | "view" | "lt" | "models";
 
 interface StudioBg3dShapesPanelContext {
@@ -95,6 +91,7 @@ interface StudioBg3dShapesPanelContext {
   readonly surfacePresets: readonly import("./studio-bg3d-surface-presets").StudioBg3dSurfacePreset[];
   readonly selectedCustomModel: BgCustomModelInstance | null;
   readonly customModels: readonly BgCustomModelInstance[];
+  readonly effectivelyVisibleLayerIds: ReadonlySet<string>;
   readonly selectedModelCacheEntry?: { readonly glbDiagnostics?: StudioBg3dGlbUnitAxisReport } | null;
   readonly toggleCustomModelFlag: (id: string, flag: "visible" | "locked") => void;
   readonly canPlaceSelectedModelRecipe: boolean;
@@ -145,7 +142,7 @@ interface StudioBg3dShapesPanelContext {
   readonly activePanelTab: BgPanelTab;
   readonly selectedAnimationDuration: number;
   readonly modelAnimationTimeReadersRef: import("react").RefObject<Map<string, () => number>>;
-  readonly updateCustomModelPose: (id: string, update: StudioBg3dPoseLayer | null | ((current: StudioBg3dPoseLayer) => StudioBg3dPoseLayer)) => void;
+  readonly updateCustomModelPose: (id: string, update: import("./studio-bg3d-custom-model-updaters").CustomModelPoseUpdateInput) => boolean;
   readonly DEFAULT_STUDIO_BG3D_POSE_LAYER: StudioBg3dPoseLayer;
   readonly selectedPoseJoint: import( "./studio-bg3d-scene-document").StudioBg3dJointPoseOverride | undefined;
   readonly commitSelectedPoseOverride: (next: Omit<StudioBg3dPoseLayer["joints"][number], "jointKey"> | null) => void;
@@ -1320,8 +1317,9 @@ export function StudioBg3dShapesPanel({ disabled = false, hidden, context }: Stu
                         )}
                       </div>
 
-                      <StudioStagePoseLayer pose={selectedCustomModel.pose} initial={DEFAULT_STUDIO_BG3D_POSE_LAYER}
+                      <StudioStagePoseLayer key={selectedCustomModel.id} pose={selectedCustomModel.pose} initial={DEFAULT_STUDIO_BG3D_POSE_LAYER}
                         gripping={gripping} jointCount={selectedModelJoints.length}
+                        protectedReset={gripping ? stageProtectedPoseReset(context, selectedCustomModel, selectedModelJoints) : undefined}
                         onChange={next => updateCustomModelPose(selectedCustomModel.id, next)}>
                         <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-2">
                           <select

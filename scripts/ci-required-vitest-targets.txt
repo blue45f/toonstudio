@@ -346,6 +346,7 @@ apps/web/src/domains/creator/bg3d/StudioBg3dDirectionalShadowLight.test.tsx
 apps/web/src/domains/creator/bg3d/StudioBg3dDistanceStyleControls.test.tsx
 apps/web/src/domains/creator/bg3d/StudioBg3dDollyZoomControls.test.tsx
 apps/web/src/domains/creator/bg3d/StudioBg3dEditorModal.compositor.test.tsx
+apps/web/src/domains/creator/bg3d/StudioBg3dEditorSidebar.i18n.test.tsx
 apps/web/src/domains/creator/bg3d/StudioBg3dEditorViewport.alert-gate.test.ts
 apps/web/src/domains/creator/bg3d/StudioBg3dEnvironmentCameraButton.test.tsx
 apps/web/src/domains/creator/bg3d/StudioBg3dEssentialPosePropPanel.test.tsx
