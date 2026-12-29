@@ -104,36 +104,49 @@ export function quantizeStampTipBakeRadius(
   return 64;
 }
 
-const PARSED_COLOR_CACHE = new Map<string, Readonly<{ r: number; g: number; b: number }>>();
+const PARSED_COLOR_CACHE = new Map<string, Readonly<{ r: number; g: number; b: number; a: number }>>();
+
+function parseAlphaComponent(raw: string | undefined): number {
+  if (!raw) return 1;
+  const value = raw.endsWith("%") ? Number.parseFloat(raw.slice(0, -1)) / 100 : Number.parseFloat(raw);
+  return Number.isFinite(value) ? clamp01(value) : 1;
+}
 
 function parseCssRgbColor(
   color: string,
-): Readonly<{ r: number; g: number; b: number }> | null {
+): Readonly<{ r: number; g: number; b: number; a: number }> | null {
   const cached = PARSED_COLOR_CACHE.get(color);
   if (cached) {
     PARSED_COLOR_CACHE.delete(color);
     PARSED_COLOR_CACHE.set(color, cached);
     return cached;
   }
-  const hex = /^#([\da-f]{3}|[\da-f]{6})$/iu.exec(color.trim());
-  let result: { r: number; g: number; b: number } | null = null;
+  const trimmed = color.trim();
+  const hex = /^#([\da-f]{3,4}|[\da-f]{6}|[\da-f]{8})$/iu.exec(trimmed);
+  let result: { r: number; g: number; b: number; a: number } | null = null;
   if (hex) {
     const raw = hex[1]!;
-    const full = raw.length === 3
-      ? `${raw[0]}${raw[0]}${raw[1]}${raw[1]}${raw[2]}${raw[2]}`
+    const full = raw.length === 3 || raw.length === 4
+      ? [...raw].map((ch) => ch + ch).join("")
       : raw;
     result = {
       r: Number.parseInt(full.slice(0, 2), 16),
       g: Number.parseInt(full.slice(2, 4), 16),
       b: Number.parseInt(full.slice(4, 6), 16),
+      a: full.length === 8 ? Number.parseInt(full.slice(6, 8), 16) / 255 : 1,
     };
   } else {
-    const rgb = /^rgba?\(\s*([\d.]+)\s*,\s*([\d.]+)\s*,\s*([\d.]+)/iu.exec(color);
-    if (rgb) {
+    const rgbComma = /^rgba?\(\s*([\d.]+)\s*,\s*([\d.]+)\s*,\s*([\d.]+)(?:\s*,\s*([\d.]+%?))?\s*\)$/iu.exec(trimmed);
+    const rgbSpace = rgbComma
+      ? null
+      : /^rgba?\(\s*([\d.]+)\s+([\d.]+)\s+([\d.]+)(?:\s*\/\s*([\d.]+%?))?\s*\)$/iu.exec(trimmed);
+    const match = rgbComma ?? rgbSpace;
+    if (match) {
       result = {
-        r: Math.round(Number(rgb[1])),
-        g: Math.round(Number(rgb[2])),
-        b: Math.round(Number(rgb[3])),
+        r: Math.round(Number(match[1])),
+        g: Math.round(Number(match[2])),
+        b: Math.round(Number(match[3])),
+        a: parseAlphaComponent(match[4]),
       };
     }
   }
@@ -445,6 +458,40 @@ export interface StudioStampCachedTipEntry {
   readonly phase: number;
 }
 
+function rgbaWithAlpha(color: string, stopAlpha: number): string {
+  const rgba = parseCssRgbColor(color);
+  if (!rgba) return stopAlpha <= 0 ? "transparent" : color;
+  return `rgba(${rgba.r},${rgba.g},${rgba.b},${clamp01(rgba.a * stopAlpha)})`;
+}
+
+/**
+ * Hardness-scaled falloff shared by `mypaint` baked tips and fallback arcs.
+ * Low hardness (`ink-blot` h=0.28) feathers smoothly without coin-stack rings,
+ * medium hardness (`h=0.60`) keeps natural body, and high hardness (`oil-paint` h>=0.75)
+ * preserves the crisp solid plateau out to 0.80 with a clean outer feather.
+ */
+export function applyMypaintSoftGradientStops(gradient: CanvasGradient, color: string, hardness: number): void {
+  const h = clamp01(hardness);
+  const baseMid = 0.15 + h * 0.65;
+  const crispMix = smoothstep01(0.35, 0.75, h);
+  const midStop = baseMid + crispMix * (0.8 - baseMid);
+  const outerStop = midStop + (1 - midStop) * 0.5;
+  const midAlpha = 0.85 + crispMix * 0.15;
+  const outerAlpha = 0.35 + crispMix * 0.15;
+  gradient.addColorStop(0, color);
+  gradient.addColorStop(midStop, rgbaWithAlpha(color, midAlpha));
+  gradient.addColorStop(outerStop, rgbaWithAlpha(color, outerAlpha));
+  gradient.addColorStop(1, rgbaWithAlpha(color, 0));
+}
+
+/** Softer wet-edge body gradient shared by watercolor fallback paths when textured tips are unavailable. */
+export function applyWatercolorFallbackGradientStops(gradient: CanvasGradient, color: string): void {
+  gradient.addColorStop(0, color);
+  gradient.addColorStop(0.55, rgbaWithAlpha(color, 0.68));
+  gradient.addColorStop(0.82, rgbaWithAlpha(color, 0.34));
+  gradient.addColorStop(1, rgbaWithAlpha(color, 0));
+}
+
 const dabTipCanvasCache = new Map<string, StudioStampCachedTipEntry>();
 let cacheHits = 0;
 let cacheMisses = 0;
@@ -524,25 +571,29 @@ export function getCachedDabTipEntry(
     const baked = rasterizeOssTexturedTip(ctx, kind, color, r, roundedHardness, tipSeed, phase);
     if (!baked) {
       const gradient = ctx.createRadialGradient(cx, cy, r * roundedHardness * 0.85, cx, cy, r);
-      gradient.addColorStop(0, color);
-      gradient.addColorStop(1, "transparent");
+      if (kind === "watercolor") applyWatercolorFallbackGradientStops(gradient, color);
+      else {
+        gradient.addColorStop(0, color);
+        gradient.addColorStop(1, "transparent");
+      }
       ctx.fillStyle = gradient;
       ctx.beginPath();
       ctx.arc(cx, cy, r, 0, Math.PI * 2);
       ctx.fill();
       if (kind === "watercolor") {
+        const prevAlpha = ctx.globalAlpha;
+        ctx.globalAlpha = 0.08;
         ctx.strokeStyle = color;
-        ctx.lineWidth = Math.max(0.25, r * 0.06);
+        ctx.lineWidth = Math.max(0.5, r * 0.18);
         ctx.beginPath();
-        ctx.arc(cx, cy, r * 0.94, 0, Math.PI * 2);
+        ctx.arc(cx, cy, r * 0.88, 0, Math.PI * 2);
         ctx.stroke();
+        ctx.globalAlpha = prevAlpha;
       }
     }
   } else if (kind === "mypaint") {
     const gradient = ctx.createRadialGradient(cx, cy, r * roundedHardness * 0.5, cx, cy, r);
-    gradient.addColorStop(0, color);
-    gradient.addColorStop(0.8, color);
-    gradient.addColorStop(1, "transparent");
+    applyMypaintSoftGradientStops(gradient, color, roundedHardness);
     ctx.fillStyle = gradient;
     ctx.beginPath();
     ctx.arc(cx, cy, r, 0, Math.PI * 2);

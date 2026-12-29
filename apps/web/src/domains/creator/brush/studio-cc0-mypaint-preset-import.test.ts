@@ -133,8 +133,14 @@ describe("studio-cc0-mypaint-preset-import-v1", () => {
       const basic = entry.verbatim["dabs_per_basic_radius"]?.baseValue ?? 0;
       const rawPerDiameter = (actual + basic) * 2;
       expect(entry.mapped.dabsPerPixel).toBeCloseTo(Math.max(1, rawPerDiameter), 6);
-      const expectedSpacing = Math.min(4, Math.max(0.03, 1 / Math.max(1e-6, rawPerDiameter)));
+      const expectedSpacing = entry.presetId === "splatter"
+        ? 0.65
+        : Math.min(4, Math.max(0.03, 1 / Math.max(1e-6, rawPerDiameter)));
       expect(entry.mapped.spacingRatio).toBeCloseTo(expectedSpacing, 2);
+      if (entry.presetId === "splatter") {
+        // Verbatim splatter-02.myb stays untouched while the distance walker emits burst stations.
+        expect(entry.mapped.burstDroplets).toBe(5);
+      }
       const linearize = entry.verbatim["opaque_linearize"]?.baseValue ?? 0;
       expect(entry.mapped.opaqueLinearize).toBe(linearize);
       expect(entry.mapped.flow).toBeGreaterThan(0);
@@ -343,20 +349,26 @@ describe("studio-cc0-mypaint-preset-import-v1", () => {
     const { points, pressures } = serpentineStroke(80);
     const splatter = resolvePresetStyle("mypaint-cc0--splatter");
     const plan = planStudioStampBrushDabs(splatter, points, pressures);
-    expect(plan.length).toBeGreaterThan(1);
-    // dynamics 를 벗긴 쌍둥이 스타일과 비교 — 산란·반경 지터가 실제로 배치를 바꿔야 한다.
+    const burst = splatter.mypaintCc0Dynamics!.burstDroplets ?? 0;
+    expect(burst).toBe(5);
+    expect(plan.length).toBeGreaterThan(8);
+    // dynamics 를 벗긴 쌍둥이 스타일과 비교 — 주 스탬프는 버스트 위성 없이 동일 스테이션 수여야 한다.
     const { mypaintCc0Dynamics: _stripped, ...bare } = splatter;
     const bareStyle = bare as StudioStampBrushStyle;
     const barePlan = planStudioStampBrushDabs(bareStyle, points, pressures);
-    expect(barePlan.length).toBe(plan.length);
-    const moved = plan.filter((dab, index) => {
+    const stride = 1 + burst;
+    expect(plan.length).toBe(barePlan.length * stride);
+    const primary = plan.filter((_, index) => index % stride === 0);
+    const moved = primary.filter((dab, index) => {
       const reference = barePlan[index]!;
       return dab.x !== reference.x || dab.y !== reference.y;
     });
     expect(moved.length, "scatter must displace dabs").toBeGreaterThan(0);
-    const resized = plan.filter((dab, index) => dab.radius !== barePlan[index]!.radius);
+    const resized = primary.filter((dab, index) => dab.radius !== barePlan[index]!.radius);
     expect(resized.length, "radius jitter must vary dab radii").toBeGreaterThan(0);
-    // 같은 인덱스 시드 → 재계획해도 동일 배치(결정성).
+    // 위성 방울은 200px 직선에서도 밀집 버스트를 만들어야 한다.
+    const straightPlan = planStudioStampBrushDabs(splatter, [0, 0, 200, 0], [0.75, 0.75]);
+    expect(straightPlan.length).toBeGreaterThan(16);
     expect(planStudioStampBrushDabs(splatter, points, pressures)).toEqual(plan);
     // 카부라(산란·지터 0)는 경로 위에 정확히 남는다.
     const kabura = resolvePresetStyle("mypaint-cc0--kabura");

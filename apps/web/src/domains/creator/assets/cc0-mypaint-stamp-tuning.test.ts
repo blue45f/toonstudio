@@ -32,8 +32,11 @@ describe("cc0-mypaint-stamp-tuning bit-exact parity", () => {
       expect(isStudioCc0MypaintPresetBrushId(entry.brushId)).toBe(true);
       expect(resolveStudioCc0MypaintStampBrushKind(entry.brushId)).toBe(entry.kind);
       expect(studioCc0MypaintPresetUsesIntentionalDiscreteCarrier(entry.brushId)).toBe(
-        entry.mapped.spacingRatio >= 1,
+        entry.mapped.spacingRatio >= 1 || (entry.mapped.burstDroplets ?? 0) > 0,
       );
+      if (entry.presetId === "splatter") {
+        expect(studioCc0MypaintPresetUsesIntentionalDiscreteCarrier(entry.brushId)).toBe(true);
+      }
 
       const tuning = resolveStudioCc0MypaintStampTuning(entry.brushId);
       expect(tuning, entry.brushId).not.toBeNull();
@@ -54,6 +57,7 @@ describe("cc0-mypaint-stamp-tuning bit-exact parity", () => {
       expect(Object.is(tuning!.reliefBody, entry.mapped.reliefBody), `${entry.brushId}.reliefBody`).toBe(true);
       expect(Object.is(tuning!.ellipticalRatio, entry.mapped.ellipticalRatio), `${entry.brushId}.ellipticalRatio`).toBe(true);
       expect(Object.is(tuning!.ellipticalAngleDegrees, entry.mapped.ellipticalAngleDegrees), `${entry.brushId}.ellipticalAngleDegrees`).toBe(true);
+      expect(Object.is(tuning!.burstDroplets, entry.mapped.burstDroplets), `${entry.brushId}.burstDroplets`).toBe(true);
 
       if (entry.mapped.flowPressureResponse === undefined) {
         expect(tuning!.flowPressureResponse).toBeUndefined();

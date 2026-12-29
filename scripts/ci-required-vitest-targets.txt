@@ -308,6 +308,7 @@ apps/web/src/domains/creator/anchor-consistency/ui/AnchorLabPage.set.test.tsx
 apps/web/src/domains/creator/animatic/studio-animatic-subtitles.redos.test.ts
 apps/web/src/domains/creator/animatic/studio-animatic-subtitles.test.ts
 apps/web/src/domains/creator/assets/asset-library-sqlite-opfs-product-boundary.test.ts
+apps/web/src/domains/creator/assets/cc0-mypaint-stamp-tuning.test.ts
 apps/web/src/domains/creator/assets/marketplace-catalog-open.test.ts
 apps/web/src/domains/creator/assets/marketplace-cc0-provenance.test.ts
 apps/web/src/domains/creator/assistant/StudioWebtoonTensionMapEntry.test.tsx
@@ -808,6 +809,7 @@ apps/web/src/domains/creator/brush/studio-brush-selection.prewarm.test.ts
 apps/web/src/domains/creator/brush/studio-brush-semantic-evidence.test.ts
 apps/web/src/domains/creator/brush/studio-brush-semantic-quality.test.ts
 apps/web/src/domains/creator/brush/studio-brush-textured-stamp.test.ts
+apps/web/src/domains/creator/brush/studio-cc0-mypaint-preset-import.test.ts
 apps/web/src/domains/creator/brush/studio-color-range-worker-runtime.test.ts
 apps/web/src/domains/creator/brush/studio-color-range.test.ts
 apps/web/src/domains/creator/brush/studio-draw-node-canvas-painters.fill-rule.test.ts
@@ -839,10 +841,12 @@ apps/web/src/domains/creator/brush/studio-oil-ribbon-carrier.relief-field.test.t
 apps/web/src/domains/creator/brush/studio-oil-ribbon-carrier.relief-tile.test.ts
 apps/web/src/domains/creator/brush/studio-oil-ribbon-carrier.test.ts
 apps/web/src/domains/creator/brush/studio-oil-ribbon-paint.test.ts
+apps/web/src/domains/creator/brush/studio-oss-brush-kernels.test.ts
 apps/web/src/domains/creator/brush/studio-paper-texture.test.ts
 apps/web/src/domains/creator/brush/studio-pending-catalog-input.test.ts
 apps/web/src/domains/creator/brush/studio-physical-media-texture-bridge.test.ts
 apps/web/src/domains/creator/brush/studio-project-file-brush-version.test.ts
+apps/web/src/domains/creator/brush/studio-stamp-chisel-nib.test.ts
 apps/web/src/domains/creator/brush/studio-stroke-surface-route-wiring-boundary.test.ts
 apps/web/src/domains/creator/brush/studio-tactile-physical-relief-runtime.test.ts
 apps/web/src/domains/creator/brush/studio-watercolor-and-bristle-enhancements.test.ts

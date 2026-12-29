@@ -280,10 +280,11 @@ export const STUDIO_CC0_MYPAINT_PRESET_IMPORTS: readonly StudioCc0MypaintPresetI
         slow_tracking: { baseValue: 1 },
       },
       {
-        spacingRatio: 4, flow: 0.575, hardness: 0.88, minSizeRatio: 1, sizeScale: 1,
+        spacingRatio: 0.65, flow: 0.575, hardness: 0.88, minSizeRatio: 1, sizeScale: 1,
         scatter: 2, scatterPressureResponse: 0, radiusJitter: 1.5, opaqueLinearize: 0.9, dabsPerPixel: 1,
+        burstDroplets: 5,
       },
-      "tracking_noise 12 (input-path wobble) is recorded, not executed — scatter 2 + radius jitter 1.5 carry the burst.",
+      "tracking_noise 12 and dabs_per_second are recorded verbatim and not executed by the distance walker; spacingRatio is lowered from the raw 4-diameter floor to 0.65 with 5 deterministic satellite burst droplets per station (equal-area scatter + power-law radius decay).",
     ),
     preset(
       "ink-blot",
