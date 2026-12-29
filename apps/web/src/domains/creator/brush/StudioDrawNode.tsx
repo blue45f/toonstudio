@@ -1624,7 +1624,7 @@ export const StudioDrawNode = memo(function StudioDrawNode({
               <Shape
                 key={index}
                 sceneFunc={(context, shape) => {
-                  paintStudioDrawScreentoneDots(context, shape, dots, dotR);
+                  paintStudioDrawScreentoneDots(context, shape, dots, dotR, stroke);
                 }}
                 fill={stroke}
                 opacity={opacity}

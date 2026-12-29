@@ -1758,50 +1758,69 @@ export function gpenSegmentWidths(pressures: number[], baseWidth: number): numbe
   });
 }
 
+const SCREENTONE_GRID_KEY_BIAS = 1 << 20;
+const SCREENTONE_GRID_KEY_STRIDE = SCREENTONE_GRID_KEY_BIAS * 2;
+
+function stampScreentoneHoneycombAt(
+  cx: number, cy: number, r: number, p: number,
+  seen: Set<number>, dots: number[], recordKeys: number[] | null,
+): void {
+  const minIx = Math.floor((cx - r) / p);
+  const maxIx = Math.ceil((cx + r) / p);
+  const minIy = Math.floor((cy - r) / p);
+  const maxIy = Math.ceil((cy + r) / p);
+  const r2 = r * r;
+  let matched = false;
+  for (let iy = minIy; iy <= maxIy; iy++) {
+    // 음수 행에서도 -0 없이 일관된 0/1 패리티를 얻기 위해 비트 연산을 쓴다.
+    const rowOffset = ((iy & 1) === 0 ? 0 : 0.5) * p;
+    for (let ix = minIx; ix <= maxIx; ix++) {
+      const dx = ix * p + rowOffset;
+      const dy = iy * p;
+      if ((dx - cx) * (dx - cx) + (dy - cy) * (dy - cy) > r2) continue;
+      matched = true;
+      const key = (iy + SCREENTONE_GRID_KEY_BIAS) * SCREENTONE_GRID_KEY_STRIDE + (ix + SCREENTONE_GRID_KEY_BIAS);
+      if (seen.has(key)) continue;
+      seen.add(key);
+      if (recordKeys) recordKeys.push(key);
+      dots.push(dx, dy);
+    }
+  }
+  if (matched) return;
+  // 반지름이 허니컴 덮임 반경(0.625 * pitch)보다 작은 탭이 빈 획으로 사라지지 않도록 최근접 격자점을 찍는다.
+  const baseIy = Math.round(cy / p);
+  const altIy = cy >= baseIy * p ? baseIy + 1 : baseIy - 1;
+  let bestIx = 0, bestIy = baseIy, bestDx = 0, bestDy = 0, bestD2 = Infinity;
+  for (const iy of [baseIy, altIy]) {
+    const rowOffset = ((iy & 1) === 0 ? 0 : 0.5) * p;
+    const ix = Math.round((cx - rowOffset) / p);
+    const dx = ix * p + rowOffset;
+    const dy = iy * p;
+    const d2 = (dx - cx) * (dx - cx) + (dy - cy) * (dy - cy);
+    if (d2 < bestD2) { bestD2 = d2; bestIx = ix; bestIy = iy; bestDx = dx; bestDy = dy; }
+  }
+  const key = (bestIy + SCREENTONE_GRID_KEY_BIAS) * SCREENTONE_GRID_KEY_STRIDE + (bestIx + SCREENTONE_GRID_KEY_BIAS);
+  if (seen.has(key)) return;
+  seen.add(key);
+  if (recordKeys) recordKeys.push(key);
+  dots.push(bestDx, bestDy);
+}
+
 /**
- * 스크린톤(도트) 브러시 — 폴리라인을 따라 "전역 격자에 정렬된" 도트 좌표를 생성.
- * 격자 정렬 덕분에 겹쳐 칠해도 망점 패턴이 균일하게 메워진다(겹침 중복 제거).
+ * 스크린톤(도트) 브러시 — 폴리라인을 따라 전역 격자에 정렬된 도트 좌표를 생성.
  * 반환: [x0, y0, x1, y1, ...] 평탄 배열. 결정적(랜덤 없음).
  */
 export function screentoneDotsForStroke(points: number[], brushRadius: number, pitch: number): number[] {
   const r = Math.max(1, brushRadius);
   const p = Math.max(2, pitch);
   if (points.length < 2) return [];
-
-  // 격자 인덱스(ix, iy)를 정수 하나로 패킹 — 문자열 키(`${ix}:${iy}`) 대신 숫자 Set을 써서
-  // 스트로크당 수천 번 호출되는 해시 경로에서 문자열 할당/해싱 비용을 없앤다.
-  // 망점 격자는 이 바이어스 범위(±1,048,576칸)에 절대 도달하지 않는다.
-  const GRID_KEY_BIAS = 1 << 20;
-  const GRID_KEY_STRIDE = GRID_KEY_BIAS * 2;
   const seen = new Set<number>();
   const dots: number[] = [];
-
-  const stampAt = (cx: number, cy: number) => {
-    const minIx = Math.floor((cx - r) / p);
-    const maxIx = Math.ceil((cx + r) / p);
-    const minIy = Math.floor((cy - r) / p);
-    const maxIy = Math.ceil((cy + r) / p);
-    for (let iy = minIy; iy <= maxIy; iy++) {
-      // 홀수 행은 반 피치 어긋난 허니컴 배열(망점 느낌).
-      const rowOffset = (iy % 2 === 0 ? 0 : 0.5) * p;
-      for (let ix = minIx; ix <= maxIx; ix++) {
-        const dx = ix * p + rowOffset;
-        const dy = iy * p;
-        if ((dx - cx) * (dx - cx) + (dy - cy) * (dy - cy) > r * r) continue;
-        const key = (iy + GRID_KEY_BIAS) * GRID_KEY_STRIDE + (ix + GRID_KEY_BIAS);
-        if (seen.has(key)) continue;
-        seen.add(key);
-        dots.push(dx, dy);
-      }
-    }
-  };
-
-  // 폴리라인을 일정 간격으로 리샘플하며 도장 찍기.
   const step = Math.max(1, r * 0.5);
   let prevX = points[0];
   let prevY = points[1];
   if (prevX === undefined || prevY === undefined) return [];
-  stampAt(prevX, prevY);
+  stampScreentoneHoneycombAt(prevX, prevY, r, p, seen, dots, null);
   let carried = 0;
 
   for (let i = 2; i < points.length; i += 2) {
@@ -1813,14 +1832,14 @@ export function screentoneDotsForStroke(points: number[], brushRadius: number, p
     let traveled = step - carried;
     while (traveled <= segLen) {
       const t = traveled / segLen;
-      stampAt(prevX + (x - prevX) * t, prevY + (y - prevY) * t);
+      stampScreentoneHoneycombAt(prevX + (x - prevX) * t, prevY + (y - prevY) * t, r, p, seen, dots, null);
       traveled += step;
     }
     carried = segLen - (traveled - step);
     prevX = x;
     prevY = y;
   }
-  stampAt(prevX, prevY);
+  stampScreentoneHoneycombAt(prevX, prevY, r, p, seen, dots, null);
 
   return dots;
 }
@@ -1828,33 +1847,17 @@ export function screentoneDotsForStroke(points: number[], brushRadius: number, p
 export interface StudioIncrementalScreentoneDotsBuilder {
   /**
    * 자라나는 획의 현재 스냅샷을 소비하고 배치 `screentoneDotsForStroke`와 값·순서가 정확히
-   * 같은 도트 배열을 돌려준다(같은 도장/중복제거 워크를 같은 순서로 잇는다). 이미 소비한 raw
-   * prefix 는 다시 읽지 않으며(마지막 소비 쌍 하나로 O(1) 검증), 되돌리기·재작성·반지름/피치
-   * 변경이 감지되면 전체를 다시 만든다. 유일한 소급점은 배치가 매 호출 끝에 찍는 끝점 도장
-   * 하나다 — 그 도장의 도트와 격자 키를 기록해 두고 다음 호출에서 걷어낸 뒤 이어 걷는다.
-   * 반환 배열은 내부 보관 배열이므로 수정하면 안 된다.
+   * 같은 도트 배열을 돌려준다. 반환 배열은 내부 보관 배열이므로 수정하면 안 된다.
    */
   plan(points: readonly number[], brushRadius: number, pitch: number): number[];
 }
 
 export function createStudioIncrementalScreentoneDotsBuilder(): StudioIncrementalScreentoneDotsBuilder {
-  let configR = 0;
-  let configP = 0;
+  let configR = 0, configP = 0, consumedPairs = 0, lastRawX = 0, lastRawY = 0;
+  let prevX = 0, prevY = 0, carried = 0, endStampDotStart = 0;
   const seen = new Set<number>();
   const dots: number[] = [];
-  let consumedPairs = 0;
-  let lastRawX = 0;
-  let lastRawY = 0;
-  let prevX = 0;
-  let prevY = 0;
-  let carried = 0;
-  /** 지난 호출의 끝점 도장이 추가한 도트 수와 격자 키 — 다음 호출에서 되돌린다. */
-  let endStampDotStart = 0;
   const endStampKeys: number[] = [];
-
-  const GRID_KEY_BIAS = 1 << 20;
-  const GRID_KEY_STRIDE = GRID_KEY_BIAS * 2;
-
   const reset = (): void => {
     seen.clear();
     dots.length = 0;
@@ -1863,92 +1866,45 @@ export function createStudioIncrementalScreentoneDotsBuilder(): StudioIncrementa
     endStampDotStart = 0;
     endStampKeys.length = 0;
   };
-
-  /** 배치 `stampAt` 그대로 — recordKeys 가 있으면 새로 추가한 격자 키를 기록한다. */
-  const stampAt = (cx: number, cy: number, recordKeys: number[] | null): void => {
-    const r = configR;
-    const p = configP;
-    const minIx = Math.floor((cx - r) / p);
-    const maxIx = Math.ceil((cx + r) / p);
-    const minIy = Math.floor((cy - r) / p);
-    const maxIy = Math.ceil((cy + r) / p);
-    for (let iy = minIy; iy <= maxIy; iy++) {
-      const rowOffset = (iy % 2 === 0 ? 0 : 0.5) * p;
-      for (let ix = minIx; ix <= maxIx; ix++) {
-        const dx = ix * p + rowOffset;
-        const dy = iy * p;
-        if ((dx - cx) * (dx - cx) + (dy - cy) * (dy - cy) > r * r) continue;
-        const key = (iy + GRID_KEY_BIAS) * GRID_KEY_STRIDE + (ix + GRID_KEY_BIAS);
-        if (seen.has(key)) continue;
-        seen.add(key);
-        if (recordKeys) recordKeys.push(key);
-        dots.push(dx, dy);
-      }
-    }
-  };
-
   return {
     plan(points, brushRadius, pitch) {
       const r = Math.max(1, brushRadius);
       const p = Math.max(2, pitch);
       const pairCount = Math.floor(points.length / 2);
-      if (points.length < 2) {
-        reset();
-        configR = r;
-        configP = p;
-        return [];
-      }
+      if (points.length < 2) { reset(); configR = r; configP = p; return []; }
       if (r !== configR || p !== configP || pairCount < consumedPairs) {
-        reset();
-        configR = r;
-        configP = p;
+        reset(); configR = r; configP = p;
       }
       if (consumedPairs > 0) {
         const lastIndex = consumedPairs - 1;
-        if (
-          points[lastIndex * 2] !== lastRawX
-          || points[lastIndex * 2 + 1] !== lastRawY
-        ) {
-          reset();
-        }
+        if (points[lastIndex * 2] !== lastRawX || points[lastIndex * 2 + 1] !== lastRawY) reset();
       }
-
-      // 휘발 꼬리 되돌리기: 지난 호출의 끝점 도장을 걷는다.
       for (const key of endStampKeys) seen.delete(key);
       endStampKeys.length = 0;
       dots.length = endStampDotStart;
-
       const step = Math.max(1, r * 0.5);
       for (let index = consumedPairs; index < pairCount; index += 1) {
-        const x = points[index * 2]!;
-        const y = points[index * 2 + 1]!;
+        const x = points[index * 2]!, y = points[index * 2 + 1]!;
         if (index === 0) {
-          prevX = x;
-          prevY = y;
-          stampAt(prevX, prevY, null);
+          prevX = x; prevY = y;
+          stampScreentoneHoneycombAt(prevX, prevY, r, p, seen, dots, null);
         } else {
-          // 배치 루프 본문 그대로(carried 이월식 포함 — 비트 동일 재생).
           const segLen = Math.hypot(x - prevX, y - prevY);
           if (segLen !== 0) {
             let traveled = step - carried;
             while (traveled <= segLen) {
               const t = traveled / segLen;
-              stampAt(prevX + (x - prevX) * t, prevY + (y - prevY) * t, null);
+              stampScreentoneHoneycombAt(prevX + (x - prevX) * t, prevY + (y - prevY) * t, r, p, seen, dots, null);
               traveled += step;
             }
             carried = segLen - (traveled - step);
-            prevX = x;
-            prevY = y;
+            prevX = x; prevY = y;
           }
         }
-        lastRawX = x;
-        lastRawY = y;
-        consumedPairs = index + 1;
+        lastRawX = x; lastRawY = y; consumedPairs = index + 1;
       }
-
-      // 끝점 도장(휘발): 도트/키를 기록해 다음 호출이 걷을 수 있게 한다.
       endStampDotStart = dots.length;
-      stampAt(prevX, prevY, endStampKeys);
+      stampScreentoneHoneycombAt(prevX, prevY, r, p, seen, dots, endStampKeys);
       return dots;
     },
   };
