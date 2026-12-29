@@ -48,7 +48,11 @@ try {
   await page.getByRole("heading", { name: "매뉴얼", exact: true, level: 1 }).waitFor();
   assert.match(await page.title(), /스튜디오 매뉴얼/);
   await editorMap.waitFor();
-  assert.equal(await editorMap.getByRole("button", { pressed: false }).count(), 5);
+  const mapRegions = editorMap.locator(".manual-map__grid").getByRole("button");
+  assert.equal(await mapRegions.count(), 5);
+  assert.deepEqual(await mapRegions.evaluateAll((buttons) => buttons.map((button) => [button.getAttribute("aria-label"), button.getAttribute("aria-pressed")])), [
+    ["상단 바", "false"], ["도구 레일", "false"], ["캔버스", "false"], ["레이어·속성 패널", "false"], ["페이지 스트립", "false"],
+  ]);
   const rail = editorMap.getByRole("button", { name: "도구 레일", exact: true });
   await rail.click();
   assert.equal(await rail.getAttribute("aria-pressed"), "true");
