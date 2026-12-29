@@ -84,6 +84,16 @@ export const STAGE_SEARCH_PROPS: readonly StudioStageActorCatalogEntry[] = files
   return entries;
 });
 
+// 검증된 장면은 첨부 해시로, 정적 요소 카드는 내장 경로로만 원본을 판별한다.
+const displayProps = [...STAGE_SEARCH_PROPS, ...STUDIO_STAGE_QUICK_PROP_CATALOG]
+  .filter(item => item.besideCast && item.rightsLicenseTier === "CC0-1.0");
+const displayHashes = new Set(displayProps.map(item => "sha256:" + item.sha256));
+const displayUrls = new Set<string>(displayProps.map(item => item.assetUrl));
+
+export function canCombineStageProp(identity: { readonly hash: string } | { readonly url: string }) {
+  return "hash" in identity ? displayHashes.has(identity.hash) : displayUrls.has(identity.url);
+}
+
 export function findStageCatalogProp(catalogId: string) {
   return STAGE_SEARCH_PROPS.find(entry => entry.id === catalogId)
     ?? STUDIO_STAGE_QUICK_PROP_CATALOG.find(entry => entry.besideCast && entry.essentialCatalogId === catalogId);

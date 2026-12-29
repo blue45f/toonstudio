@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState, type PointerEvent, type RefObject
 
 import { StudioSceneTemplateMap } from "./catalog/StudioSceneTemplateMap";
 import { svgToDataUrl } from "./contracts/character-model";
+import { studioScenePropInitialYaw } from "./contracts/studio-floor-prop";
 
 import type {
   StudioUnifiedAssetRichPreview,
@@ -119,7 +120,9 @@ async function createThreePreviewObject(
     if (cancelled()) return null;
     const loader = await createStudioBg3dGltfLoader({ catalogAssetUrl: source.url });
     if (cancelled()) return null;
-    return (await loader.loadAsync(source.url)).scene;
+    const loaded = await loader.loadAsync(source.url);
+    if (loaded.animations?.length) loaded.scene.animations = loaded.animations;
+    return loaded.scene;
   }
 
   if (source.kind === "scene-template") {
@@ -241,6 +244,7 @@ function ThreePreview({
     let frame = 0;
     let resizeObserver: ResizeObserver | null = null;
     let cleanObject: Object3D | null = null;
+    let releaseSurfaces: (() => void) | undefined;
     let renderer: import("three").WebGLRenderer | null = null;
     let controls: import("three/examples/jsm/controls/OrbitControls.js").OrbitControls | null = null;
     let detachControlEvents: (() => void) | null = null;
@@ -256,6 +260,8 @@ function ThreePreview({
       detachControlEvents = null;
       controls?.dispose();
       controls = null;
+      releaseSurfaces?.();
+      releaseSurfaces = undefined;
       if (cleanObject) disposeObject(cleanObject);
       cleanObject = null;
       renderer?.domElement.removeEventListener("webglcontextlost", fail);
@@ -295,6 +301,10 @@ function ThreePreview({
         const scene = new THREE.Scene();
         scene.background = new THREE.Color(mode === "thumbnail" ? "#eef2f7" : "#e8edf4");
         const camera = new THREE.PerspectiveCamera(34, 1, 0.01, 1_000);
+        // 한 번만 그리는 정지 썸네일은 추가 모듈과 버퍼를 만들지 않는다.
+        const prepareDisplay = source.kind === "gltf" && (mode === "interactive" || retainThumbnailRenderer)
+          ? (await import("./bg3d/studio-stage-turntable")).prepareStageTurntable : undefined;
+        if (cancelled) return;
         const object = await createThreePreviewObject(source, () => cancelled);
         if (!object) {
           fail();
@@ -305,10 +315,14 @@ function ThreePreview({
           return;
         }
         cleanObject = object;
-        const turntable = retainThumbnailRenderer ? new THREE.Group() : object;
+        const initialYaw = source.kind === "gltf" ? studioScenePropInitialYaw(source.url) ?? 0 : 0;
+        const turntable = retainThumbnailRenderer || initialYaw ? new THREE.Group() : object;
         if (turntable !== object) turntable.add(object);
         scene.add(turntable);
         const radius = fitCameraToObject(THREE, object, camera);
+        if (source.kind === "gltf") {
+          releaseSurfaces = prepareDisplay?.(source.url, object, turntable === object ? scene : turntable);
+        }
 
         scene.add(new THREE.HemisphereLight(0xffffff, 0x75839a, 2.25));
         const key = new THREE.DirectionalLight(0xffffff, 3.2);
@@ -331,6 +345,8 @@ function ThreePreview({
           renderer?.render(scene, camera);
         };
         resize();
+        // 원본의 중심을 잡은 뒤 받침만 돌린다. 포스터와 회전 조작의 0°가 같은 면이다.
+        if (initialYaw) turntable.rotation.y = initialYaw;
 
         if (mode === "thumbnail") {
           const cached = getThreePoster(cacheKey);
@@ -351,7 +367,7 @@ function ThreePreview({
           const renderThumbnail = () => {
             frame = 0;
             if (cancelled || !renderer) return;
-            turntable.rotation.y = thumbnailRotationRef.current;
+            turntable.rotation.y = initialYaw + thumbnailRotationRef.current;
             try {
               render();
             } catch {

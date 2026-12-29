@@ -56,6 +56,7 @@ export function readStudioStageFramingBatchBounds(
     const local = new Box3();
     const instance = new Matrix4();
     const world = new Matrix4();
+    const partWorld = new Matrix4();
     for (const mesh of batch.meshes) {
       if (mesh.parent !== batch.root || !mesh.visible || index >= mesh.count) continue;
       if (!mesh.geometry.boundingBox) mesh.geometry.computeBoundingBox();
@@ -63,7 +64,12 @@ export function readStudioStageFramingBatchBounds(
       mesh.getMatrixAt(index, instance);
       world.multiplyMatrices(mesh.matrixWorld, instance);
       if (project) world.premultiply(project);
-      bounds.union(local.copy(mesh.geometry.boundingBox).applyMatrix4(world));
+      const parts = batch.partBounds.get(mesh);
+      if (parts) {
+        for (const { box, matrix } of parts) {
+          bounds.union(local.copy(box).applyMatrix4(partWorld.multiplyMatrices(world, matrix)));
+        }
+      } else bounds.union(local.copy(mesh.geometry.boundingBox).applyMatrix4(world));
     }
     if (bounds.isEmpty()) continue;
     return { min: bounds.min.toArray() as [number, number, number], max: bounds.max.toArray() as [number, number, number] };

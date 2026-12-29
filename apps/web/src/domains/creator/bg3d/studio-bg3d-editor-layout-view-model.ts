@@ -7,6 +7,7 @@ import { readStudioBg3dEditorBindings } from "./studio-bg3d-editor-bindings";
 import * as R from "./studio-bg3d-editor-runtime-bindings";
 import type { BgCustomModelInstance, BgPrimitive, StudioBg3dLayerListItem, StudioToolHintSpec } from "./studio-bg3d-editor-runtime-bindings";
 import { shouldRenderStudioBg3dPrimitiveEditLineArtIndividually } from "./studio-bg3d-primitive-edit-material-runtime";
+import { isStudioBg3dBatchExcluded } from "./studio-bg3d-three-instancing";
 import { stageSelectionIssue } from "./studio-stage-selection";
 import { stageFramingAspectRatio } from "./studio-bg3d-camera-composition";
 import { resolveStudioBg3dInsertQualityPlan, STUDIO_BG3D_INSERT_MIN_EDGE } from "./studio-bg3d-insert-quality-policy";
@@ -15,6 +16,24 @@ import { isStudioBg3dTagHidden, projectStudioBg3dTagVisibility, readStudioBg3dHi
 import { resolveStudioBg3dStableEntityLabels } from "./studio-bg3d-instance-naming";
 import { hasStudioBg3dMissingTextures } from "./studio-bg3d-glb-missing-textures";
 import { hasStudioBg3dSkpInteractiveSource } from "./studio-bg3d-skp-interaction-runtime";
+import { shouldShowStageConeStand } from "./studio-stage-cone-stand";
+
+export function groupStudioBg3dStaticInstances(candidates: readonly BgCustomModelInstance[], contentHash: string) {
+  const groups: BgCustomModelInstance[][] = [];
+  if (candidates.length < 3) return groups;
+  let instances: BgCustomModelInstance[] = [];
+  for (const model of candidates) {
+    // 바닥에 세운 젤라토 받침은 원본에 없고 개별 복제본에만 붙는다.
+    if (shouldShowStageConeStand(contentHash, model)) continue;
+    instances.push(model);
+    if (instances.length === 1_024) {
+      groups.push(instances);
+      instances = [];
+    }
+  }
+  if (instances.length >= 3) groups.push(instances);
+  return groups;
+}
 
 export function bindStudioBg3dEditorLayoutViewModel(h: StudioBg3dEditorHostBag) {
   const {
@@ -35,7 +54,7 @@ export function bindStudioBg3dEditorLayoutViewModel(h: StudioBg3dEditorHostBag) 
     activePanelTab, ltUserPresetPayload, ltPreferredPresetId, ltManagedUserPresetId,
     isBatchRenderingShots, sunRigConfig, measurementActive, snapSettings, surfaceSnapArmed, layerQuery,
     customModels, modelLibrary, placementSession, isUploadingModel, deletingModelId, isRestoringScene,
-    isSavingTemplate, applyingTemplateId, failedCloneIds, readyCloneIds, unbatchableModelIds,
+    isSavingTemplate, applyingTemplateId, failedCloneIds, readyCloneIds, excludedBatchKeys,
     sceneBaseDocument, savedShots, shotBatchSelectedIds, selectedShotBatchPasses, skyPresetId,
     insertBackgroundIntent, transparentInsert, viewportHostRef, viewportBoxSize, primitiveObjectsRef,
     modelRootCacheRef, captureInFlightRef, destructiveMutationGuardRef, deviceQuality, hasCloneFailure,
@@ -331,7 +350,8 @@ export function bindStudioBg3dEditorLayoutViewModel(h: StudioBg3dEditorHostBag) 
   for (const model of renderCustomModels) {
     const cacheEntry = R.readStudioBg3dModelCacheEntry(modelRootCacheRef.current, model.modelId, h.engineRuntime?.plan?.backend);
     if (
-      !cacheEntry || model.billboard !== undefined || sceneBaseDocument.output.objectScope != null || activePanelTab === "models" || sceneBaseDocument.materialEditing !== undefined || unbatchableModelIds.has(model.modelId) || !isBgObjectVisible(model) ||
+      !cacheEntry || model.billboard !== undefined || sceneBaseDocument.output.objectScope != null || activePanelTab === "models" || sceneBaseDocument.materialEditing !== undefined || !isBgObjectVisible(model) ||
+      isStudioBg3dBatchExcluded(excludedBatchKeys, cacheEntry.root, model.scale) ||
       hasStudioBg3dMissingTextures(cacheEntry.root) ||
       model.skpInteractions !== undefined || hasStudioBg3dSkpInteractiveSource(cacheEntry.root) ||
       shouldRenderStudioBg3dPrimitiveEditLineArtIndividually(cacheEntry.root, lineArtPreview) ||
@@ -354,18 +374,16 @@ export function bindStudioBg3dEditorLayoutViewModel(h: StudioBg3dEditorHostBag) 
   }[] = [];
   const batchedNodeIds = new Set<string>();
   for (const [modelId, candidates] of batchCandidatesByModelId) {
-    const sourceRoot = R.readStudioBg3dModelCacheEntry(modelRootCacheRef.current, modelId, h.engineRuntime?.plan?.backend)?.root;
-    if (!sourceRoot) continue;
-    for (let offset = 0; offset < candidates.length; offset += 1_024) {
-      const instances = candidates.slice(offset, offset + 1_024);
-      if (instances.length < 3) continue;
+    const entry = R.readStudioBg3dModelCacheEntry(modelRootCacheRef.current, modelId, h.engineRuntime?.plan?.backend);
+    if (!entry) continue;
+    for (const instances of groupStudioBg3dStaticInstances(candidates, entry.record.contentHash)) {
       const key = instances.map((instance) => [
         instance.id,
         ...instance.position,
         ...instance.rotation,
         ...instance.scale,
       ].join(":")).join("|");
-      staticModelBatches.push({ key, modelId, sourceRoot, instances });
+      staticModelBatches.push({ key, modelId, sourceRoot: entry.root, instances });
       for (const instance of instances) batchedNodeIds.add(instance.id);
     }
   }
