@@ -1,8 +1,10 @@
 import { potteryWheel, stagePotteryWheel } from "./studio-bg3d-pottery-wheel";
 import { STUDIO_BG3D_REVIEWED_PROPS, STUDIO_BG3D_REVIEWED_PROPS_MOBILE } from "./studio-bg3d-reviewed-prop-catalog";
+import type { StudioStageActorCatalogEntry } from "./studio-stage-actor-catalog";
 import { canSelectStudioStageCatalogEntry } from "./studio-stage-catalog-review";
 import { isStageHandProp } from "./studio-stage-grip-shapes";
 import { STUDIO_STAGE_VERIFIED_PROP_PACK } from "./studio-stage-mcp-prop-catalog";
+import { findStageCatalogProp } from "./studio-stage-prop-search";
 import { TABLE_PROP_MODELS } from "./studio-stage-table-props";
 import { webtoonStageModel } from "./studio-stage-webtoon-scenes";
 
@@ -19,6 +21,9 @@ export type TabletopObstacle = readonly [left: number, right: number, back: numb
 // 원본의 앞뒤 방향을 유지한 실측 외곽(m). 노트북은 높이 22cm로 열었을 때의 크기다.
 const items = {
   ...TABLE_PROP_MODELS,
+  // 쟁반과 화분 밖으로 나온 주전자와 잎까지 포함한다. 높이는 검색 목록의 실측값을 쓴다.
+  "original-3d-tea-set": { footprint: [0.37, 0.22] },
+  "original-3d-bonsai-tree": { footprint: [0.236, 0.12001] },
   "pottery-wheel": { size: potteryWheel.bounds, ko: stagePotteryWheel.labelKo, en: stagePotteryWheel.labelEn },
   "iced-coffee-cup": { size: [0.099, 0.2, 0.099], ko: "아이스 커피", en: "Iced coffee" },
   "smartphone-tripod": { size: [0.197, 0.29, 0.157], ko: "미니 삼각대", en: "Phone tripod" },
@@ -49,6 +54,27 @@ const study: StageTabletop = {
   choices: ["pottery-wheel", "eclipse-key", "cafe-handled-cup", "album-camera", "clay-flower-vase", "ceramic-courier", "open-laptop", "iced-coffee-cup", "atelier-desk-lamp", "fantasy-lantern", "fantasy-grimoire", "smartphone-tripod"],
 };
 const surfaces = new Map<string, StageTabletop>();
+const deskChoices = [
+  "original-3d-tea-set", "original-3d-bonsai-tree", "open-laptop", "iced-coffee-cup",
+  "smartphone-tripod", "album-camera", "cafe-handled-cup", "convenience-bento-tray",
+] as const;
+
+function registerCatalogDesk(id: string, dimensions: Pick<StageTabletop, "size" | "top" | "outline" | "fixed">) {
+  const desk = findStageCatalogProp(id);
+  if (desk) surfaces.set("sha256:" + desk.sha256, { ...dimensions, center: [0, 0], choices: deskChoices });
+}
+
+// 수납 선반과 가방 고리는 상판 아래에 있다. 둥글게 깎은 테두리는 받침에서 뺀다.
+registerCatalogDesk("original-3d-school-desk", {
+  size: [1.1, 0.76, 0.65], top: 0.76, outline: [0.528, 0.303], fixed: [],
+});
+// 표준 책상의 최고점은 전선 홀의 테두리다. 판면 높이와 피해야 하는 테두리 위치를 따로 잰다.
+registerCatalogDesk("original-3d-desk", {
+  size: [1.2, 0.753608, 0.6], top: 0.748, outline: [0.582, 0.282], fixed: [[0.38, 0.46, -0.25, -0.17]],
+});
+registerCatalogDesk("refined-v8-desk", {
+  size: [1.2, 0.753608, 0.6], top: 0.748916, outline: [0.588, 0.288], fixed: [[0.411, 0.475, -0.242, -0.181]],
+});
 for (const tier of ["desktop", "mobile"] as const) {
   surfaces.set("sha256:" + webtoonStageModel("linden-tea", tier).sha256, tea);
 }
@@ -84,9 +110,17 @@ export function stageTabletop(hash: string) {
   return surfaces.get(hash);
 }
 
+type TabletopChoice = { entry: StudioStageActorCatalogEntry; size: Dimensions; ko: string; en: string };
+
 export function tabletopChoices(surface: StageTabletop) {
-  return surface.choices.flatMap(id => {
+  return surface.choices.flatMap<TabletopChoice>(id => {
     const item = items[id];
+    if ("footprint" in item) {
+      const entry = findStageCatalogProp(id);
+      if (!entry?.besideCast || entry.mount !== "free" || !canSelectStudioStageCatalogEntry(entry)) return [];
+      const [width, depth] = item.footprint;
+      return [{ entry, size: [width, entry.besideCast.heightMeters, depth], ko: entry.labelKo, en: entry.labelEn }];
+    }
     const entry = "asset" in item ? item.entry : id === stagePotteryWheel.id ? stagePotteryWheel : props.get("meshy-prop-" + id);
     if (!entry || !canSelectStudioStageCatalogEntry(entry)) return [];
     const dimensions = "asset" in item ? { size: item.asset.bounds, ko: entry.labelKo, en: entry.labelEn } : item;

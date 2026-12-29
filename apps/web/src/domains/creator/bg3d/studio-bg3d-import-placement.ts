@@ -432,9 +432,12 @@ export function placeStudioBg3dImportedModel(
   placement: StudioBg3dImportPlacement | undefined,
   bounds?: ReturnType<typeof measureStudioBg3dPlacementAsset>,
 ): BgCustomModelInstance {
+  // 자유 배치에서 방향만 고른 경우에는 원본 기준점 주위로 돌린다. 지정한 좌표에는 바닥 중앙을 맞춘다.
   if (!placement || (placement.classification !== "character" && !placement.position
-    && placement.rotationYRadians === undefined && placement.heightMeters === undefined)) {
-    return mount ? placeStudioBg3dCatalogFurniture(instance, cached, mount) : instance;
+    && (placement.rotationYRadians === undefined || mount === "free") && placement.heightMeters === undefined)) {
+    const placed = mount ? placeStudioBg3dCatalogFurniture(instance, cached, mount) : instance;
+    return placement?.rotationYRadians === undefined ? placed
+      : { ...placed, rotation: [0, placement.rotationYRadians % (2 * Math.PI), 0] };
   }
   const { size, localInsertionPoint } = bounds ?? measureStudioBg3dPlacementAsset(cached.root);
   const scale = placement.heightMeters === undefined

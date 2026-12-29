@@ -15,7 +15,10 @@ import { useStudioBg3dCatalogModelSeed } from "./useStudioBg3dCatalogModelSeed";
 
 import type { StudioBg3dModelImportActions } from "./studio-bg3d-editor-model-import-actions";
 
-afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
+import { useI18n } from "@/shared/lib/i18n";
+
+const initialLang = useI18n.getState().lang;
+afterEach(() => { cleanup(); vi.unstubAllGlobals(); useI18n.setState({ lang: initialLang }); });
 
 function controls() {
   return {
@@ -44,7 +47,8 @@ describe("요소 패널 가구 배치", () => {
     const { item, seed } = sceneModelSelection("obj-furniture-chair_v8");
     expect(resolveStudioBg3dObjectSeed("box")).toEqual({ seedPrimitiveKind: "box", seedModelSourceId: null });
     const options = controls();
-    const fetcher = vi.fn(async () => new Response(new Uint8Array([103, 108, 84, 70])));
+    const bytes = readFileSync(join(import.meta.dirname, "../../../../public/assets/3d/refined-v8/chair.glb"));
+    const fetcher = vi.fn(async () => new Response(new Uint8Array(bytes)));
     vi.stubGlobal("fetch", fetcher);
     const h = renderHook(({ ready }) => useStudioBg3dCatalogModelSeed({ ...options, ready, sourceId: seed.seedModelSourceId }),
       { wrapper: StrictMode, initialProps: { ready: false } });
@@ -53,20 +57,27 @@ describe("요소 패널 가구 배치", () => {
     await waitFor(() => expect(options.consume).toHaveBeenCalledTimes(1));
     expect(fetcher).toHaveBeenCalledWith(item.assetUrl, { signal: expect.any(AbortSignal) });
     expect(options.importModelFiles).toHaveBeenCalledTimes(1);
-    const [files, rights, , mount] = options.importModelFiles.mock.calls[0];
+    const [files, rights, , mount, descriptors, , , guard] = options.importModelFiles.mock.calls[0];
     expect(mount).toBe("floor");
-    expect(files[0].name).toBe(`${item.label}.glb`);
+    expect(files[0].name).toBe("ToonStudio-refined-v8-chair.glb");
+    expect(files[0].size).toBe(bytes.byteLength);
+    expect(descriptors).toEqual([{ classification: "prop", label: item.sceneProp?.labelKo }]);
+    expect(guard).toEqual(expect.any(Function));
     expect(rights?.licenseName).toBe("CC0-1.0");
     expect(options.setError).not.toHaveBeenCalled();
   });
 
   it.each([
-    ["blender_neon_bench", "neom_bench_prop", "original-3d-neom-bench-prop", "floor"],
-    ["blender_scifi_drone", "scifi_drone_bot", "original-3d-scifi-drone-bot", undefined],
-    ["blender_robot_pet_v8", "refined-v8/robot_pet", "refined-v8-robot-pet", "floor"],
-    ["blender_hanging_sign_v8", "refined-v8/hanging_sign", "refined-v8-hanging-sign", undefined],
-  ] as const)("%s 클릭·드롭은 등록된 CC0 모델 하나를 독립 소품으로 배치한다", async (sourceId, path, fileId, mount) => {
+    ["blender_neon_bench", "neom_bench_prop", "original-3d-neom-bench-prop", "floor", 0],
+    ["blender_scifi_drone", "scifi_drone_bot", "original-3d-scifi-drone-bot", "free", 1.18],
+    ["blender_robot_pet_v8", "refined-v8/robot_pet", "refined-v8-robot-pet", "floor", 0],
+    ["blender_hanging_sign_v8", "refined-v8/hanging_sign", "refined-v8-hanging-sign", "free", 1.73],
+  ] as const)("%s 클릭·드롭은 등록된 CC0 모델 하나를 독립 소품으로 배치한다", async (sourceId, path, fileId, mount, lift) => {
     const { item, seed } = sceneModelSelection(`obj-prop-${sourceId}`);
+    if (!item.sceneProp) throw new Error("장면 소품의 프리셋이 없습니다.");
+    const lang = sourceId === "blender_hanging_sign_v8" ? "en" : "ko";
+    useI18n.setState({ lang });
+    const label = lang === "en" ? item.sceneProp.labelEn : item.sceneProp.labelKo;
     const options = controls();
     const url = `/assets/3d/${path}.glb`;
     const bytes = readFileSync(join(import.meta.dirname, "../../../../public", url));
@@ -78,10 +89,35 @@ describe("요소 패널 가구 배치", () => {
     expect(options.importModelFiles).toHaveBeenCalledExactlyOnceWith(
       [expect.objectContaining({ name: `ToonStudio-${fileId}.glb`, type: "model/gltf-binary", size: bytes.byteLength })],
       { status: "public-domain", licenseName: "CC0-1.0", commercialUse: true, attributionRequired: false },
-      expect.any(AbortSignal), mount, [{ classification: "prop", label: item.label }],
+      expect.any(AbortSignal), mount, [{ classification: "prop", label, ...(lift && { position: [0, lift, 0] }) }],
+      undefined, undefined, expect.any(Function),
     );
     expect(options.placeBundledEnvironment).not.toHaveBeenCalled();
     expect(options.setError).not.toHaveBeenCalled();
+  });
+
+  it("파일 크기가 같아도 등록한 모델과 내용이 다르면 실측값을 적용하지 않는다", async () => {
+    const options = controls();
+    const bytes = new Uint8Array(readFileSync(join(import.meta.dirname, "../../../../public/assets/3d/school_desk.glb")));
+    bytes[bytes.length - 1] ^= 1;
+    vi.stubGlobal("fetch", vi.fn(async () => new Response(bytes)));
+    renderHook(() => useStudioBg3dCatalogModelSeed({ ...options, sourceId: "blender_school_desk" }));
+    await waitFor(() => expect(options.consume).toHaveBeenCalledTimes(1));
+    expect(options.setError).toHaveBeenCalledWith(expect.stringContaining("일치하지 않아요"));
+    expect(options.importModelFiles).not.toHaveBeenCalled();
+  });
+
+  it("인물이 로드되지 않은 상태에서 가구를 임의의 원점에 놓지 않는다", async () => {
+    const options = controls();
+    const bytes = readFileSync(join(import.meta.dirname, "../../../../public/assets/3d/school_desk.glb"));
+    vi.stubGlobal("fetch", vi.fn(async () => new Response(new Uint8Array(bytes))));
+    renderHook(() => useStudioBg3dCatalogModelSeed({
+      ...options, sourceId: "blender_school_desk",
+      stage: { customModels: [{ id: "lead", modelId: "figure" }], readyCloneIds: new Set() },
+    }));
+    await waitFor(() => expect(options.consume).toHaveBeenCalledTimes(1));
+    expect(options.setError).toHaveBeenCalledWith(expect.stringContaining("빈자리"));
+    expect(options.importModelFiles).not.toHaveBeenCalled();
   });
 
   it("카탈로그 소품의 GLB 헤더가 잘못되면 원고에 추가하지 않는다", async () => {

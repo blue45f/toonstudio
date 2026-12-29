@@ -27,7 +27,7 @@ import { captureStageBackdropReplacement } from "./studio-stage-backdrop-replace
 import { findStageCompanion } from "./studio-stage-character-props";
 import { captureStageFloorPropImport } from "./studio-stage-companion-placement";
 import type { StudioStageImportSession, StudioStageInitialCamera } from "./studio-bg3d-stage-import";
-import { sha256HexPortable } from "../studio-sha256";
+import { sha256HexInBackground } from "../studio-sha256";
 import { commitStageFormationOnHost, type StageFormation, type StageFormationPatch } from "./studio-stage-formation";
 import {
   hasStagePlacement, resolveStageCast, stageDialoguePlacementIssue,
@@ -233,12 +233,6 @@ export async function prepareStageModelFilesWithVrmSupport(
   return { files: prepared, hadVrm: vrmFiles.size > 0, vrmFiles };
 }
 
-async function stageAssetSha256(buffer: ArrayBuffer): Promise<string> {
-  if (!globalThis.crypto?.subtle) return sha256HexPortable(new Uint8Array(buffer));
-  const digest = await globalThis.crypto.subtle.digest("SHA-256", buffer);
-  return Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, "0")).join("");
-}
-
 export async function fetchStageActorEntryAsFile(
   entry: StudioStageActorCatalogEntry,
   fetchImpl: typeof fetch = fetch,
@@ -268,7 +262,7 @@ export async function fetchStageActorEntryAsFile(
   if (rawBuffer.byteLength !== entry.byteLength
     || header.getUint32(0, true) !== GLB_MAGIC || header.getUint32(4, true) !== GLB_VERSION
     || header.getUint32(8, true) !== rawBuffer.byteLength || header.getUint32(16, true) !== GLB_JSON_CHUNK_TYPE
-    || await stageAssetSha256(rawBuffer) !== entry.sha256) {
+    || await sha256HexInBackground(new Uint8Array(rawBuffer)) !== entry.sha256) {
     throw new Error(`3D 에셋의 원본과 내려받은 파일이 일치하지 않아요. ${entry.labelKo}`);
   }
   // 원본을 검증한 뒤 가져오기 경계에서 한 번만 정규화해야 VRM 출처를 잃지 않는다.
@@ -498,7 +492,7 @@ export async function importStageActors(
       ? { ...proposedCamera, backdropOnly: true } : undefined;
   const beforeIds = new Set(before.map((item) => item.id));
   const duo = actors.length === 2;
-  const furniture = actors[0]?.entry.kind === "stage-prop" && licenseName === "CC0-1.0";
+  const mount = first.entry.kind === "stage-prop" && licenseName === "CC0-1.0" ? first.entry.mount ?? "floor" : undefined;
   const occupied = onlyProps ? [] : occupiedStagePositions(host);
   // 사용자가 정한 자리·방향·연기와 원고에 연결된 출연진은 그대로 둔다.
   const arrival = automatic && !duo && !occupied.length && !host.sharedCharacters?.length
@@ -557,7 +551,7 @@ export async function importStageActors(
     // 여러 원본의 표기는 각 파일에 연결한 검증 레코드에서 읽는다.
     ...(licenseName === "CC BY 4.0" ? { aiGenerated: "yes", ...(actors.length === 1 && { attribution: first.entry.attribution }) } as const : {}),
     ...(licenseName === "paid-api-commercial" ? { aiGenerated: "yes", aiTraining: "prohibited" } as const : {}),
-  }, session?.signal, furniture ? "floor" : undefined, placements, initialCamera, ...guards);
+  }, session?.signal, mount, placements, initialCamera, ...guards);
   if (!imported || (session && !session.isCurrent())) return false;
 
   // React 렌더 시점의 정적 배열은 성공 직후에도 이전 값이다. 실시간 목록이 있을 때만 결과를 교차 확인한다.

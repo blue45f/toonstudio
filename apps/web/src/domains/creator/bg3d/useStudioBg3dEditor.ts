@@ -616,6 +616,7 @@ export function useStudioBg3dEditor(props: StudioBackground3DProps) {
   useStudioBg3dEditorRestoreEffects(h);
   useStudioBg3dOpeningCamera(h, props.marketplaceModelId ? null : currentDraftOpenKey, stageDownloadRef);
   useStudioBg3dCatalogModelSeed({
+    stage: h,
     sourceId: props.seedModelSourceId,
     ready: Boolean(h.open && h.modelRenderer && !h.isRestoringScene),
     sessionKey: props.sharedStageSessionScopeKey,

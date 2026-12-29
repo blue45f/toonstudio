@@ -80,6 +80,44 @@ describe("studio unified asset rich preview contract", () => {
     }
   });
 
+  it("장면 소품 30종은 배치할 GLB로 회전 미리보기를 열고 기존 썸네일을 유지한다", () => {
+    const items = buildStudioUnifiedAssetCatalog({ elements: [], nativeTools: [] });
+    const urls = new Set<string>();
+    for (const item of items) {
+      if (item.source.kind !== "object-3d") continue;
+      const { sceneProp, sourceId, thumbnailUrl } = item.source.value;
+      if (!sceneProp) continue;
+      expect(resolveStudioUnifiedAssetRichPreview(item), item.id).toMatchObject({
+        kind: "three",
+        source: { kind: "gltf", url: sceneProp.glbUrl, propId: sourceId },
+        cacheKey: `gltf:${sceneProp.glbUrl}`,
+      });
+      if (thumbnailUrl) expect(item.preview).toEqual({ kind: "image", src: thumbnailUrl });
+      urls.add(sceneProp.glbUrl);
+    }
+    expect(urls.size).toBe(30);
+    expect(urls.has("/assets/3d/vending_machine.glb")).toBe(true);
+    expect(urls.has("/assets/3d/refined-v8/desk.glb")).toBe(true);
+  });
+
+  it("배치할 원본과 다른 파일이나 외부 주소를 카드에서 열지 않는다", () => {
+    const item = buildStudioUnifiedAssetCatalog({ elements: [], nativeTools: [] })
+      .find(({ id }) => id === "3d:obj-prop-blender_vending_machine");
+    if (item?.source.kind !== "object-3d") throw new Error("자판기 요소가 없습니다.");
+    const object = item.source.value;
+    const sceneProp = object.sceneProp;
+    if (!sceneProp) throw new Error("자판기 원본이 없습니다.");
+    for (const [assetUrl, glbUrl] of [
+      ["/assets/3d/school_desk.glb", sceneProp.glbUrl],
+      ["https://example.invalid/model.glb", "https://example.invalid/model.glb"],
+    ] as const) {
+      expect(resolveStudioUnifiedAssetRichPreview({
+        ...item,
+        source: { kind: "object-3d", value: { ...object, assetUrl, sceneProp: { ...sceneProp, glbUrl } } },
+      })).toMatchObject({ kind: "generated-poster", reason: "invalid-source" });
+    }
+  });
+
   it("keeps 2D image and vector originals as visual previews", () => {
     const [background, element] = buildStudioUnifiedAssetCatalog({
       backgrounds: [{

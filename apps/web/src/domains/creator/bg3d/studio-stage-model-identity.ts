@@ -1,3 +1,4 @@
+import { STAGE_SEARCH_PROPS } from "./studio-stage-prop-search";
 import { STAGE_GRIP_CATALOG } from "./studio-stage-grip-catalog";
 import { WEBTOON_STAGE_FOLDER } from "./studio-stage-illustrated-models";
 import { WORKSHOP_CAST } from "./studio-stage-workshop";
@@ -61,6 +62,7 @@ for (const entry of STUDIO_STAGE_ALL_ACTOR_ENTRIES) {
   indexEntry(entry, entry.kind === "stage-prop" ? "prop" : "character", grip?.id);
 }
 for (const entry of STUDIO_STAGE_TRIPO_SET_PACK) indexEntry(entry, "environment");
+for (const entry of STAGE_SEARCH_PROPS) indexEntry(entry, "prop");
 for (const entry of STUDIO_STAGE_CATALOG_PROPS) indexEntry(entry, "prop", entry.id);
 // 원고 속 원본은 이름을 바꿔도 같은 배경으로 취급한다. 새로 추가할 파일은 카탈로그가 결정한다.
 for (const { model, sourceSha256 } of STUDIO_STAGE_INSPECTED_SETS) {

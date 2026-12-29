@@ -116,7 +116,10 @@ export function planStageTabletop(h: StageTabletopHost, propId: string) {
   if (!item || !root) return "unavailable";
   const frame = tableFrame(root, surface);
   if (!frame) return "tilted";
-  const { project, scale, yaw, unit } = frame;
+  const { project, scale, yaw } = frame;
+  // 자유 배치 소품은 책상 배율과 무관하게 원본 크기로 빈자리를 찾고 그대로 가져온다.
+  const authored = item.entry.mount === "free";
+  const unit = authored ? 1 : frame.unit;
   const [width, height, depth] = item.size;
   const occupied = occupiedAreas(h, root, surface, project, height * unit / scale.y);
   if (!occupied) return "unavailable";
@@ -124,7 +127,7 @@ export function planStageTabletop(h: StageTabletopHost, propId: string) {
   if (!spot) return "full";
   const positionOffset = new Vector3(spot.x, 0, spot.z).applyMatrix4(project.clone().invert()).toArray();
   const spec: StageSpawnSpec = {
-    entry: { ...item.entry, furnitureHeightMeters: height * unit },
+    entry: authored ? item.entry : { ...item.entry, furnitureHeightMeters: height * unit },
     positionOffset,
     rotationYRadians: yaw,
   };

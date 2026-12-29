@@ -41,8 +41,9 @@ export interface StudioStageActorCatalogEntry {
   readonly defaultHeightMeters: number | null;
   /** 원본 단위 보정이 필요한 가구의 전체 높이. 인물 신장 입력란과 분리한다. */
   readonly furnitureHeightMeters?: number;
+  readonly mount?: "floor" | "free";
   /** 인물 곁의 빈 공간을 확인하는 원본 치수. 바닥 경계의 대각선 길이를 반으로 나눠 cm 단위로 올림한다. 배율에는 쓰지 않는다. */
-  readonly besideCast?: { readonly radiusMeters: number; readonly heightMeters: number };
+  readonly besideCast?: { readonly radiusMeters: number; readonly heightMeters: number; readonly liftMeters?: number };
   /** 파일 가져오기가 없는 호스트에서 쓸 실제 복합 도형 프리셋 ID. */
   readonly compositePresetId?: string;
   /** 필수 GLB 카탈로그 ID와 매칭되는 경우 지정 */

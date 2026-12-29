@@ -243,10 +243,15 @@ function routeSceneProps(
     sources.set(asset.glbUrl, { asset, family: original.mount === "floor" ? "scene-furniture" : "scene-free-prop" });
   }
   // 기존 배경 가구를 우선하고 동일한 GLB에는 추가 진입점을 만들지 않는다.
-  for (const item of furniture) {
-    if (item.assetUrl) sources.delete(item.assetUrl);
-  }
-  return props.map((item) => {
+  const registered = furniture.map((item) => {
+    if (!item.assetUrl) return item;
+    const source = sources.get(item.assetUrl);
+    sources.delete(item.assetUrl);
+    return source && source.family === item.family && source.asset.license === item.assetLicense
+      ? Object.freeze({ ...item, sceneProp: source.asset })
+      : item;
+  });
+  const independent = props.map((item) => {
     if (!item.assetUrl || !isStudioSceneOnlyProp(item.sourceId)) return item;
     const source = sources.get(item.assetUrl);
     if (!source) return item;
@@ -266,6 +271,7 @@ function routeSceneProps(
       assetLicense: asset.license,
     });
   });
+  return [...registered, ...independent];
 }
 
 function buildCatalog(): readonly StudioObjectInsertItem[] {
@@ -479,7 +485,7 @@ function buildCatalog(): readonly StudioObjectInsertItem[] {
     ),
   ];
 
-  return Object.freeze([...environments, ...sceneFurniture, ...routeSceneProps(props, sceneFurniture), ...scenes, ...primitives]);
+  return Object.freeze([...environments, ...routeSceneProps(props, sceneFurniture), ...scenes, ...primitives]);
 }
 
 let cachedCatalog: readonly StudioObjectInsertItem[] | null = null;

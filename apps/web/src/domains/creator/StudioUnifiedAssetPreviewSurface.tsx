@@ -1,6 +1,6 @@
 import { r3c07StatusText } from "./studio-panel-extended-status-i18n";
 import { Box, Rotate3d, TriangleAlert } from "lucide-react";
-import { useEffect, useMemo, useRef, useState, type RefObject } from "react";
+import { useEffect, useMemo, useRef, useState, type PointerEvent, type RefObject } from "react";
 
 import { StudioSceneTemplateMap } from "./catalog/StudioSceneTemplateMap";
 import { svgToDataUrl } from "./contracts/character-model";
@@ -16,6 +16,7 @@ import type {
 } from "three";
 
 import { cn } from "@/shared/lib/utils";
+import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 
 interface ThreePosterCacheEntry {
   readonly value: string;
@@ -57,12 +58,12 @@ function cacheThreePoster(key: string, value: string): void {
   }
 }
 
-function canvasToDataUrlAsync(
+async function canvasToDataUrlAsync(
   canvas: HTMLCanvasElement,
   type: string,
   quality?: number,
 ): Promise<string> {
-  if (typeof canvas.toBlob !== "function") return Promise.resolve(canvas.toDataURL(type, quality));
+  if (typeof canvas.toBlob !== "function") return canvas.toDataURL(type, quality);
   return new Promise((resolve, reject) => {
     canvas.toBlob((blob) => {
       if (!blob) {
@@ -77,7 +78,7 @@ function canvasToDataUrlAsync(
   });
 }
 
-function disposeMaterial(material: Material): void {
+function disposeMaterial(material: Material, textures: Set<Texture>): void {
   for (const value of Object.values(material)) {
     if (
       value
@@ -85,28 +86,39 @@ function disposeMaterial(material: Material): void {
       && "isTexture" in value
       && (value as Texture).isTexture
     ) {
-      (value as Texture).dispose();
+      textures.add(value as Texture);
     }
   }
   material.dispose();
 }
 
 function disposeObject(root: Object3D): void {
+  const geometries = new Set<{ dispose(): void }>();
+  const materials = new Set<Material>();
+  const textures = new Set<Texture>();
   root.traverse((node) => {
     const mesh = node as Object3D & {
       geometry?: { dispose(): void };
       material?: Material | Material[];
     };
-    mesh.geometry?.dispose();
-    if (Array.isArray(mesh.material)) mesh.material.forEach(disposeMaterial);
-    else if (mesh.material) disposeMaterial(mesh.material);
+    if (mesh.geometry) geometries.add(mesh.geometry);
+    if (Array.isArray(mesh.material)) mesh.material.forEach(material => materials.add(material));
+    else if (mesh.material) materials.add(mesh.material);
   });
+  for (const geometry of geometries) geometry.dispose();
+  for (const material of materials) disposeMaterial(material, textures);
+  for (const texture of textures) texture.dispose();
 }
 
-async function createThreePreviewObject(source: StudioUnifiedThreePreviewSource): Promise<Object3D> {
+async function createThreePreviewObject(
+  source: StudioUnifiedThreePreviewSource,
+  cancelled: () => boolean,
+): Promise<Object3D | null> {
   if (source.kind === "gltf") {
     const { createStudioBg3dGltfLoader } = await import("./bg3d/studio-bg3d-gltf-loader");
+    if (cancelled()) return null;
     const loader = await createStudioBg3dGltfLoader();
+    if (cancelled()) return null;
     return (await loader.loadAsync(source.url)).scene;
   }
 
@@ -183,25 +195,30 @@ function ThreePreview({
   preview,
   mode,
   className,
+  retainThumbnailRenderer,
 }: {
   readonly preview: Extract<StudioUnifiedAssetRichPreview, { kind: "three" }>;
   readonly mode: "thumbnail" | "interactive";
   readonly className?: string;
+  readonly retainThumbnailRenderer: boolean;
 }) {
+  const bt = useBilingual("StudioUnifiedAssetPreviewSurface");
   const hostRef = useRef<HTMLDivElement>(null);
   const canvasHostRef = useRef<HTMLDivElement>(null);
   const requestRenderRef = useRef<(() => void) | null>(null);
   const active = useIntersectionActivation(hostRef, mode === "interactive");
-  const cachedPoster = mode === "thumbnail"
-    ? getThreePoster(preview.cacheKey)
-    : null;
-  const [poster, setPoster] = useState<string | null>(cachedPoster);
+  // cacheKey가 바뀌면 새 미리보기로 교체된다. 같은 모델의 라벨·부모 렌더는 로드를 다시 시작하지 않는다.
+  const { cacheKey } = preview;
+  const [source] = useState(preview.source);
+  const [poster, setPoster] = useState(() => mode === "thumbnail" ? getThreePoster(cacheKey) : null);
   const [scrubbing, setScrubbing] = useState(false);
-  const thumbnailRotationRef = useRef(Math.PI / 5);
-  const wakeRendererRef = useRef<(() => void) | null>(null);
-  const [state, setState] = useState<"idle" | "loading" | "ready" | "error">(
-    cachedPoster ? "ready" : "idle",
-  );
+  const [requested, setRequested] = useState(!poster);
+  const [attempt, setAttempt] = useState(0);
+  const [degrees, setDegrees] = useState(0);
+  const thumbnailRotationRef = useRef(0);
+  const [state, setState] = useState<"idle" | "loading" | "ready" | "error">("idle");
+  const needsRenderer = active && (mode === "interactive"
+    || (retainThumbnailRenderer ? requested : !poster || scrubbing));
   const initialAutoRotate = useMemo(() => {
     if (mode !== "interactive" || typeof window === "undefined") return false;
     return typeof window.matchMedia !== "function"
@@ -216,7 +233,7 @@ function ThreePreview({
   }, [autoRotate]);
 
   useEffect(() => {
-    if (!active || (mode === "thumbnail" && poster && !scrubbing)) return undefined;
+    if (!needsRenderer) return undefined;
     const hostNode = canvasHostRef.current;
     if (!hostNode) return undefined;
     const host: HTMLDivElement = hostNode;
@@ -227,6 +244,32 @@ function ThreePreview({
     let renderer: import("three").WebGLRenderer | null = null;
     let controls: import("three/examples/jsm/controls/OrbitControls.js").OrbitControls | null = null;
     let detachControlEvents: (() => void) | null = null;
+
+    function release(contextLost = false) {
+      if (cancelled) return;
+      cancelled = true;
+      requestRenderRef.current = null;
+      cancelAnimationFrame(frame);
+      resizeObserver?.disconnect();
+      resizeObserver = null;
+      detachControlEvents?.();
+      detachControlEvents = null;
+      controls?.dispose();
+      controls = null;
+      if (cleanObject) disposeObject(cleanObject);
+      cleanObject = null;
+      renderer?.domElement.removeEventListener("webglcontextlost", fail);
+      renderer?.dispose();
+      if (!contextLost) renderer?.forceContextLoss();
+      renderer = null;
+      host.replaceChildren();
+    }
+
+    function fail(event?: Event) {
+      if (cancelled) return;
+      release(event?.type === "webglcontextlost");
+      setState("error");
+    }
 
     async function start(): Promise<void> {
       setState("loading");
@@ -244,20 +287,27 @@ function ThreePreview({
         renderer.toneMapping = THREE.ACESFilmicToneMapping;
         renderer.toneMappingExposure = 1.05;
         renderer.shadowMap.enabled = mode === "interactive";
-        renderer.domElement.className = "size-full touch-none";
+        renderer.domElement.className = retainThumbnailRenderer ? "size-full pointer-events-none" : "size-full touch-none";
         renderer.domElement.setAttribute("aria-hidden", "true");
+        renderer.domElement.addEventListener("webglcontextlost", fail);
         host.replaceChildren(renderer.domElement);
 
         const scene = new THREE.Scene();
         scene.background = new THREE.Color(mode === "thumbnail" ? "#eef2f7" : "#e8edf4");
         const camera = new THREE.PerspectiveCamera(34, 1, 0.01, 1_000);
-        const object = await createThreePreviewObject(preview.source);
+        const object = await createThreePreviewObject(source, () => cancelled);
+        if (!object) {
+          fail();
+          return;
+        }
         if (cancelled) {
           disposeObject(object);
           return;
         }
         cleanObject = object;
-        scene.add(object);
+        const turntable = retainThumbnailRenderer ? new THREE.Group() : object;
+        if (turntable !== object) turntable.add(object);
+        scene.add(turntable);
         const radius = fitCameraToObject(THREE, object, camera);
 
         scene.add(new THREE.HemisphereLight(0xffffff, 0x75839a, 2.25));
@@ -283,20 +333,30 @@ function ThreePreview({
         resize();
 
         if (mode === "thumbnail") {
-          if (!poster) {
+          const cached = getThreePoster(cacheKey);
+          if (cached) {
+            setPoster(cached);
+          } else {
             render();
-            const nextPoster = await canvasToDataUrlAsync(renderer.domElement, "image/webp", 0.86);
             if (cancelled) return;
-            cacheThreePoster(preview.cacheKey, nextPoster);
-            setPoster(nextPoster);
-            setState("ready");
-            return;
+            // 포스터를 인코딩하는 동안에도 선택한 모델은 이미 회전할 수 있다.
+            void canvasToDataUrlAsync(renderer.domElement, "image/webp", 0.86).then(nextPoster => {
+              if (cancelled) return;
+              cacheThreePoster(cacheKey, nextPoster);
+              setPoster(nextPoster);
+            }, () => {
+              if (!retainThumbnailRenderer) fail();
+            });
           }
           const renderThumbnail = () => {
             frame = 0;
             if (cancelled || !renderer) return;
-            object.rotation.y = thumbnailRotationRef.current;
-            render();
+            turntable.rotation.y = thumbnailRotationRef.current;
+            try {
+              render();
+            } catch {
+              fail();
+            }
           };
           const requestThumbnailRender = () => {
             if (cancelled || frame !== 0) return;
@@ -306,12 +366,13 @@ function ThreePreview({
           resizeObserver = typeof ResizeObserver === "undefined"
             ? null
             : new ResizeObserver(() => {
+              if (cancelled) return;
               resize();
               requestThumbnailRender();
             });
           resizeObserver?.observe(host);
           setState("ready");
-          requestThumbnailRender();
+          if (cached || thumbnailRotationRef.current !== 0) renderThumbnail();
           return;
         }
 
@@ -374,55 +435,82 @@ function ThreePreview({
         setState("ready");
         requestInteractiveRender();
       } catch {
-        if (!cancelled) setState("error");
+        fail();
       }
     }
 
     void start();
-    return () => {
-      cancelled = true;
-      requestRenderRef.current = null;
-      cancelAnimationFrame(frame);
-      wakeRendererRef.current = null;
-      resizeObserver?.disconnect();
-      detachControlEvents?.();
-      controls?.dispose();
-      if (cleanObject) disposeObject(cleanObject);
-      renderer?.dispose();
-      renderer?.forceContextLoss();
-      host.replaceChildren();
-    };
-  }, [active, mode, poster, preview, scrubbing]);
+    return release;
+  }, [needsRenderer, mode, cacheKey, source, retainThumbnailRenderer, attempt]);
+
+  const rotating = retainThumbnailRenderer && state !== "error";
+  const showPoster = state !== "ready" || (!retainThumbnailRenderer && !scrubbing);
+  const displayState = poster && showPoster && state !== "error" ? "ready" : state;
+
+  function rotate(next: number) {
+    const clamped = Math.max(-180, Math.min(180, Math.round(next)));
+    if (retainThumbnailRenderer) {
+      setRequested(true);
+      setDegrees(clamped);
+    }
+    thumbnailRotationRef.current = clamped * Math.PI / 180;
+    requestRenderRef.current?.();
+  }
+
+  function rotateAtPointer(event: PointerEvent<HTMLDivElement>) {
+    const bounds = event.currentTarget.getBoundingClientRect();
+    if (bounds.width > 0) rotate((event.clientX - bounds.left) / bounds.width * 360 - 180);
+  }
 
   return (
     <div
       ref={hostRef}
       className={cn(
         "relative grid size-full min-h-32 place-items-center overflow-hidden bg-gradient-to-br from-raised via-panel to-canvas",
+        rotating && "touch-pan-y cursor-ew-resize focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent",
         className,
       )}
-      role={mode === "thumbnail" ? "img" : "group"}
-      aria-label={preview.alt}
-      onPointerEnter={mode === "thumbnail" ? () => setScrubbing(true) : undefined}
-      onPointerLeave={mode === "thumbnail" ? () => setScrubbing(false) : undefined}
-      onPointerMove={mode === "thumbnail" ? (event) => {
-        const bounds = event.currentTarget.getBoundingClientRect();
-        const progress = bounds.width > 0
-          ? (event.clientX - bounds.left) / bounds.width
-          : 0.5;
-        thumbnailRotationRef.current = (progress * Math.PI * 2) - Math.PI;
-        requestRenderRef.current?.();
+      role={rotating ? "slider" : mode === "thumbnail" && !retainThumbnailRenderer ? "img" : "group"}
+      aria-label={rotating ? `${preview.alt} ${bt("회전", "rotation")}` : preview.alt}
+      aria-valuemin={rotating ? -180 : undefined}
+      aria-valuemax={rotating ? 180 : undefined}
+      aria-valuenow={rotating ? degrees : undefined}
+      aria-valuetext={rotating ? `${degrees}°` : undefined}
+      tabIndex={rotating ? 0 : undefined}
+      onKeyDown={rotating ? event => {
+        let next: number;
+        switch (event.key) {
+          case "ArrowLeft": case "ArrowDown": next = degrees - 15; break;
+          case "ArrowRight": case "ArrowUp": next = degrees + 15; break;
+          case "Home": next = -180; break;
+          case "End": next = 180; break;
+          default: return;
+        }
+        event.preventDefault();
+        event.stopPropagation();
+        rotate(next);
       } : undefined}
+      onPointerEnter={mode === "thumbnail" ? () => {
+        if (!retainThumbnailRenderer && poster) setState("loading");
+        setScrubbing(true);
+      } : undefined}
+      onPointerLeave={mode === "thumbnail" ? () => setScrubbing(false) : undefined}
+      onPointerCancel={mode === "thumbnail" ? () => setScrubbing(false) : undefined}
+      onPointerDown={rotating ? event => {
+        event.currentTarget.setPointerCapture?.(event.pointerId);
+        rotateAtPointer(event);
+      } : undefined}
+      onPointerMove={mode === "thumbnail" && state !== "error" ? rotateAtPointer : undefined}
       data-studio-three-preview={preview.cacheKey}
       data-preview-mode={mode}
-      data-preview-state={state}
+      data-preview-state={displayState}
       data-preview-scrubbing={scrubbing ? "true" : "false"}
     >
       <div ref={canvasHostRef} className="absolute inset-0" aria-hidden />
-      {poster && !(mode === "thumbnail" && scrubbing) ? (
-        <img src={poster} alt="" className="size-full object-contain" draggable={false} />
+      {showPoster && poster ? (
+        <img src={poster} alt="" className="pointer-events-none absolute inset-0 size-full object-contain" draggable={false} />
       ) : null}
-      {state === "idle" || state === "loading" ? (
+      {displayState === "idle" || displayState === "loading" ? (
         <div className="absolute inset-0 grid place-items-center text-fg-3" aria-hidden>
           {state === "loading" ? (
             <span data-slot="skeleton" className="skeleton block size-3/4 max-h-40 max-w-40 rounded-2xl" />
@@ -434,21 +522,32 @@ function ThreePreview({
         </div>
       ) : null}
       {state === "error" ? (
-        <div className="absolute inset-0 grid place-items-center p-4 text-center text-xs text-fg-3">
-          <div>
-            <TriangleAlert size={22} className="mx-auto mb-2 text-warn" aria-hidden />
-            <p className="font-semibold text-fg-2">{r3c07StatusText("studio.panelStatus.r3c07.unifiedPreview.previewFailed", "3D 미리보기를 표시하지 못했어요")}</p>
-            <p className="mt-1">선택한 모델은 3D 편집기에서 계속 열 수 있어요.</p>
-          </div>
+        <div className={cn("absolute inset-0 grid justify-items-center gap-2 p-2 text-center text-xs text-fg-2 [word-break:keep-all]", poster ? "content-end" : "content-center")}>
+          {!poster && (
+            <div role="status">
+              <TriangleAlert size={22} className="mx-auto mb-2 text-warn" aria-hidden />
+              <p className="font-semibold">{r3c07StatusText("studio.panelStatus.r3c07.unifiedPreview.previewFailed", "3D 미리보기를 표시하지 못했어요")}</p>
+              <p className="mt-1">{bt("선택한 모델은 3D 편집기에서 계속 열 수 있어요.", "You can still open this model in the 3D editor.")}</p>
+            </div>
+          )}
+          {retainThumbnailRenderer && (
+            <button
+              type="button"
+              className="min-h-11 min-w-11 rounded-lg border border-line bg-panel px-3 font-semibold text-fg focus-visible:outline-2 focus-visible:outline-accent"
+              onClick={() => setAttempt(value => value + 1)}
+            >
+              {poster ? bt("회전 다시 시도", "Retry rotation") : bt("미리보기 다시 시도", "Retry preview")}
+            </button>
+          )}
         </div>
       ) : null}
-      {mode === "thumbnail" && poster && state === "ready" ? (
+      {mode === "thumbnail" && displayState === "ready" ? (
         <span
           className="pointer-events-none absolute bottom-2 right-2 inline-flex items-center gap-1 rounded-full border border-line bg-panel/80 px-2 py-1 text-xs font-bold text-fg-2 shadow-sm"
           aria-hidden
         >
           <Rotate3d size={12} />
-          {scrubbing ? "좌우로 움직여 회전" : "360°"}
+          {scrubbing ? bt("좌우로 움직여 회전", "Move sideways to rotate") : "360°"}
         </span>
       ) : null}
       {mode === "interactive" && state === "ready" ? (
@@ -458,7 +557,6 @@ function ThreePreview({
             const next = !autoRotateRef.current;
             autoRotateRef.current = next;
             setAutoRotate(next);
-            wakeRendererRef.current?.();
           }}
           aria-pressed={autoRotate}
           className="absolute bottom-3 right-3 inline-flex min-h-10 items-center gap-1.5 rounded-full border border-line bg-panel/85 px-3 text-xs font-semibold text-fg shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
@@ -500,13 +598,25 @@ export function StudioUnifiedAssetPreviewSurface({
   preview,
   mode = "thumbnail",
   className,
+  retainThumbnailRenderer = false,
 }: {
   readonly preview: StudioUnifiedAssetRichPreview;
   readonly mode?: "thumbnail" | "interactive";
   readonly className?: string;
+  /** 한 번에 하나만 여는 원본 GLB에만 사용한다. 목록은 포스터가 준비되면 즉시 해제한다. */
+  readonly retainThumbnailRenderer?: boolean;
 }) {
   if (preview.kind === "three") {
-    return <ThreePreview preview={preview} mode={mode} className={className} />;
+    const retain = retainThumbnailRenderer && mode === "thumbnail" && preview.source.kind === "gltf";
+    return (
+      <ThreePreview
+        key={`${mode}:${retain}:${preview.cacheKey}`}
+        preview={preview}
+        mode={mode}
+        className={className}
+        retainThumbnailRenderer={retain}
+      />
+    );
   }
   if (preview.kind === "scene-template") {
     return (

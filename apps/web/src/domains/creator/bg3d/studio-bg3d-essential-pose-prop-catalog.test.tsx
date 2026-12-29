@@ -52,6 +52,12 @@ import { clampStudioBg3dRoomSpec } from "./studio-bg3d-room-builder";
 
 const WEB_PUBLIC_DIR = path.resolve(import.meta.dirname, "../../../../public");
 
+vi.mock("../StudioUnifiedAssetPreviewSurface", () => ({
+  StudioUnifiedAssetPreviewSurface: ({ preview }: { preview: { source: { url: string }; cacheKey: string } }) => (
+    <div data-testid="selected-prop-preview" data-source={preview.source.url} data-cache-key={preview.cacheKey} />
+  ),
+}));
+
 describe("studio-bg3d-essential-pose-prop-catalog & panels", () => {
   afterEach(() => {
     cleanup();
@@ -424,7 +430,7 @@ describe("studio-bg3d-essential-pose-prop-catalog & panels", () => {
     const onFile = vi.fn();
     render(<StudioBg3dEssentialPosePropPanel onFile={onFile} />);
 
-    expect(screen.getByText(/V11 상부배경 6종 · V12 히어로 4종 · V13 모델러 8종 · V14 정밀배경 6종 · V15 아티잔 8종 · V16 뤼미에르 6종/u)).toBeTruthy();
+    expect(screen.getByText(/포즈 3면도와 소품 미리보기/u)).toBeTruthy();
     expect(screen.getByRole("heading", { name: /147종/u })).toBeTruthy();
     fireEvent.click(screen.getByTestId("bg3d-essential-pose-prop-toggle"));
     expect(screen.getByTestId("bg3d-essential-item-pose-neutral-3d")).toBeTruthy();
@@ -439,15 +445,15 @@ describe("studio-bg3d-essential-pose-prop-catalog & panels", () => {
     fireEvent.click(screen.getByTestId("bg3d-essential-cat-kitbash-v10-prop-3d"));
     expect(screen.getByTestId("bg3d-essential-item-kitbash-v10-alley-ac-meter-pipe-wall-v10")).toBeTruthy();
 
-    fireEvent.click(screen.getByRole("button", { name: "블렌더 상부 배경 V11 (6)" }));
+    fireEvent.click(screen.getByRole("button", { name: "천장·벽면 소품 (6)" }));
     expect(screen.getByTestId("bg3d-essential-item-kitbash-v11-window-venetian-blind-pelmet")).toBeTruthy();
-    expect(screen.getAllByText("CC0-1.0 · V11 상부배경")).toHaveLength(6);
+    expect(screen.getAllByText("CC0-1.0 · 천장·벽면 소품")).toHaveLength(6);
     expect(screen.getByText("6종 표시")).toBeTruthy();
     expect(screen.queryByTestId("bg3d-essential-item-kitbash-v10-alley-ac-meter-pipe-wall-v10")).toBeNull();
 
-    fireEvent.click(screen.getByRole("button", { name: "블렌더 정밀 배경 베이 V14 (6)" }));
+    fireEvent.click(screen.getByRole("button", { name: "건물·복도·승강장 (6)" }));
     expect(screen.getByTestId("bg3d-essential-item-blender-precision-bg-v14-modern-corner-bakery-cafe-bay-v14")).toBeTruthy();
-    expect(screen.getAllByText("CC0-1.0 · V14 정밀배경")).toHaveLength(6);
+    expect(screen.getAllByText("CC0-1.0 · 건물·복도·승강장")).toHaveLength(6);
 
     fireEvent.click(screen.getByTestId("bg3d-essential-cat-original-scene-prop-3d"));
     expect(screen.queryByTestId("bg3d-essential-item-pose-neutral-3d")).toBeNull();
@@ -458,6 +464,46 @@ describe("studio-bg3d-essential-pose-prop-catalog & panels", () => {
     });
     expect(screen.getByTestId("bg3d-essential-item-original-3d-street-food-cart")).toBeTruthy();
     expect(screen.queryByTestId("bg3d-essential-item-original-3d-blackboard")).toBeNull();
+  });
+
+  it("원본 사진을 다른 모델로 대체하지 않고 선택한 GLB 한 개만 미리 본다", async () => {
+    const onFile = vi.fn();
+    render(<StudioBg3dEssentialPosePropPanel defaultExpanded onFile={onFile} />);
+    expect(screen.queryByTestId("selected-prop-preview")).toBeNull();
+    const original = screen.getByTestId("bg3d-essential-item-original-3d-mailbox");
+    const refined = screen.getByTestId("bg3d-essential-item-refined-v8-mailbox");
+    expect(original.querySelector("img")).toBeNull();
+    expect(refined.querySelector("img")?.getAttribute("src")).toBe("/assets/3d/refined-v8/thumbnails/mailbox.png");
+    expect(screen.queryByTestId("bg3d-essential-upgrade-v8-original-3d-mailbox")).toBeNull();
+    fireEvent.click(screen.getByTestId("bg3d-essential-preview-original-3d-mailbox"));
+    const preview = await screen.findByTestId("selected-prop-preview");
+    expect(preview.getAttribute("data-source")).toBe("/assets/3d/mailbox.glb");
+    expect(preview.getAttribute("data-cache-key")).toBe("gltf:/assets/3d/mailbox.glb");
+    fireEvent.click(screen.getByTestId("bg3d-essential-preview-original-3d-royal-throne"));
+    expect((await screen.findByTestId("selected-prop-preview")).getAttribute("data-source")).toBe("/assets/3d/royal_throne.glb");
+    fireEvent.click(screen.getByTestId("bg3d-essential-cat-original-scene-prop-3d"));
+    expect(screen.queryByTestId("selected-prop-preview")).toBeNull();
+    const shortcut = screen.getByTestId("bg3d-essential-upgrade-v8-original-3d-mailbox");
+    expect(shortcut.querySelector("img")?.getAttribute("src")).toBe("/assets/3d/refined-v8/thumbnails/mailbox.png");
+    expect(shortcut.getAttribute("aria-label")).toBe("거리 우체통 · 정밀형 · 바닥에 배치");
+    expect(onFile).not.toHaveBeenCalled();
+  });
+
+  it("모든 가져오기 버튼은 모델과 배치 방식을 구분하고 버전 표기 없이 좁은 패널에 맞춘다", () => {
+    render(<StudioBg3dEssentialPosePropPanel defaultExpanded onFile={vi.fn()} />);
+    const panel = screen.getByTestId("bg3d-essential-pose-prop-panel");
+    expect(panel.textContent).not.toMatch(/\bv\d+\b/iu);
+    expect(panel.querySelector(".truncate")).toBeNull();
+    expect(screen.getByTestId("bg3d-essential-item-prop-desk").parentElement?.className).toContain("auto-fit");
+    for (const button of panel.querySelectorAll("button")) {
+      expect(button.classList.contains("min-h-11")).toBe(true);
+      expect(button.classList.contains("min-w-11")).toBe(true);
+    }
+    const actions = screen.getAllByTestId(/^bg3d-essential-import-/u).map(button => button.getAttribute("aria-label"));
+    expect(new Set(actions).size).toBe(147);
+    expect(actions).toContain("거리 우편함 · 원본 · 바닥에 배치");
+    expect(actions).toContain("상점 돌출 간판 · 정밀형 · 자유 배치");
+    expect(actions).toContain("축제 여우 가면 · 정밀형 · 자유 배치");
   });
 
   it("원본 모델을 다시 찾을 수 있고 새 배치 목록과 검색에서는 결함이 있는 두 모델만 빠진다", () => {
@@ -608,6 +654,14 @@ describe("studio-bg3d-essential-pose-prop-catalog & panels", () => {
       "refined-v8-blackboard",
     );
     expect(resolveStudioBg3dRefinedV8PropCounterpart("refined-v8-blackboard")).toBeNull();
+    for (const original of matchingOriginals) {
+      const refined = resolveStudioBg3dRefinedV8PropCounterpart(original);
+      if (!refined) throw new Error(original.id + " 정밀형 누락");
+      expect(original.previewUrl).toBeNull();
+      expect(refined.previewUrl).toBe(refined.glbUrl.replace("/refined-v8/", "/refined-v8/thumbnails/").replace(".glb", ".png"));
+      expect(refined.mount).toBe(original.mount);
+      expect(refined.classification).toBe(original.classification);
+    }
 
     const basePlan = buildStudioBg3dCyclesCompositorLayerPlan(
       "ts-bg3d-compact_apartment_interior-v6",

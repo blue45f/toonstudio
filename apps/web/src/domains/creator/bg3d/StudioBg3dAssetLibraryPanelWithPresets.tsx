@@ -13,10 +13,12 @@ import { getStudioBg3dBundledProvenance } from "./studio-bg3d-asset-rights-catal
 import type { WebtoonNprQuickLookPreset } from "./studio-bg3d-webtoon-asset-normalizer";
 import { useStudioBg3dAssetRights } from "./useStudioBg3dAssetRights";
 
+import { placeStageCatalogProp, type StudioCatalogPropHost } from "./studio-stage-catalog-prop-placement";
 import { useI18n, useT } from "@/shared/lib/i18n";
 import "../studio-bg3d-panel-status-i18n";
 
 type Props = ComponentProps<typeof ExistingAssetLibraryPanel> & {
+  readonly stage?: StudioCatalogPropHost;
   readonly onImportFiles?: StudioBg3dModelImportActions["importModelFiles"];
   readonly localBlendScopeKey?: string;
   readonly onApplyWebtoonQuickLook?: (preset: WebtoonNprQuickLookPreset) => void;
@@ -133,7 +135,7 @@ export function StudioBg3dAssetLibraryPanelWithPresets(props: Props) {
               if (prev) setRebuildBuilding(false);
               return !prev;
             })}
-            className="flex min-h-11 w-full items-center justify-between rounded-lg bg-panel px-3 text-xs font-semibold text-fg-2 hover:bg-raised hover:text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+            className="flex min-h-11 min-w-11 w-full items-center justify-between rounded-lg bg-panel px-3 text-xs font-semibold text-fg-2 hover:bg-raised hover:text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
           >
             <span>{bt("환경 · 테마 팩 · 재구성 도구", "Environments · theme packs · rebuild")}</span>
             <span aria-hidden="true">{extraToolsOpen ? "−" : "+"}</span>
@@ -147,7 +149,7 @@ export function StudioBg3dAssetLibraryPanelWithPresets(props: Props) {
       >
         <summary
           data-testid="bg3d-asset-presets-summary"
-          className="flex min-h-11 cursor-pointer list-none items-center justify-between rounded-lg bg-panel px-3 py-2 text-xs font-semibold text-fg hover:bg-raised focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent marker:content-none"
+          className="flex min-h-11 min-w-11 cursor-pointer list-none items-center justify-between rounded-lg bg-panel px-3 py-2 text-xs font-semibold text-fg hover:bg-raised focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent marker:content-none"
         >
           <span>{bt("포즈 · 소품 프리셋", "Pose · prop presets")}</span>
           <span className="text-fg-2" aria-hidden="true">▾</span>
@@ -156,13 +158,12 @@ export function StudioBg3dAssetLibraryPanelWithPresets(props: Props) {
           <StudioBg3dEssentialPosePropPanel
             key={props.localBlendScopeKey}
             disabled={panelDisabled}
+            directPlacement={Boolean(props.onImportFiles)}
             onFile={(file, entry, signal) => {
               if (!props.onImportFiles) return handOffFile(file);
               const terms = { licenseName: entry.license, commercialUse: true, attributionRequired: false };
-              if (entry.mount === "floor") {
-                return props.onImportFiles([file], { ...terms, status: "public-domain" }, signal, entry.mount, [
-                  { classification: "prop", label: bt(entry.labelKo, entry.labelEn) },
-                ]);
+              if (entry.classification === "prop") {
+                return placeStageCatalogProp(props.stage ?? {}, props.onImportFiles, file, entry, signal);
               }
               return props.onImportFiles([file], { ...terms, status: "licensed" }, signal);
             }}

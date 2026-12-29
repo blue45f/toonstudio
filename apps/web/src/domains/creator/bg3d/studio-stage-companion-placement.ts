@@ -5,6 +5,7 @@ import { STAGE_VISIBILITY_TRIANGLE_BUDGET, stageVisibilityObstacles } from "./st
 import { STUDIO_STAGE_QUICK_PROP_CATALOG, type StudioStageActorCatalogEntry } from "./studio-stage-actor-catalog";
 import type { StageSpawnSpec, StudioStageSpawnerHostLike } from "./studio-stage-actor-spawner";
 import { placeStageCast, readStageCastFrame } from "./studio-stage-cast-placement";
+import { STAGE_SEARCH_PROPS } from "./studio-stage-prop-search";
 import { findStageCompanion } from "./studio-stage-character-props";
 import { hasStagePlacement, resolveStageCameraSubjects, type StudioStageModel } from "./studio-stage-dialogue-pair";
 import { stageScreenRight, stageTowardCamera } from "./studio-stage-floor-axis";
@@ -23,14 +24,16 @@ type Point = readonly [number, number, number];
 function floorProfile({ entry, gripTarget, surfaceHeightMeters }: StageSpawnSpec) {
   const pet = findStageCompanion(entry.id);
   const asset: StudioStageActorCatalogEntry | undefined = pet
-    ?? STUDIO_STAGE_QUICK_PROP_CATALOG.find(item => item.id === entry.id && item.besideCast);
+    ?? STUDIO_STAGE_QUICK_PROP_CATALOG.find(item => item.id === entry.id && item.besideCast)
+    ?? STAGE_SEARCH_PROPS.find(item => item.id === entry.id);
   if (!asset) return entry.besideCast ? null : undefined;
-  if (gripTarget || surfaceHeightMeters !== undefined || asset.kind !== entry.kind
+  if (gripTarget || surfaceHeightMeters !== undefined || asset.kind !== entry.kind || asset.mount !== entry.mount
     || asset.assetUrl !== entry.assetUrl || asset.sha256 !== entry.sha256 || asset.byteLength !== entry.byteLength
     || asset.rightsLicenseTier !== entry.rightsLicenseTier || asset.defaultHeightMeters !== entry.defaultHeightMeters
     || asset.furnitureHeightMeters !== entry.furnitureHeightMeters
     || asset.besideCast?.radiusMeters !== entry.besideCast?.radiusMeters
-    || asset.besideCast?.heightMeters !== entry.besideCast?.heightMeters) return null;
+    || asset.besideCast?.heightMeters !== entry.besideCast?.heightMeters
+    || asset.besideCast?.liftMeters !== entry.besideCast?.liftMeters) return null;
   return pet ? { radiusMeters: pet.radiusMeters, heightMeters: pet.furnitureHeightMeters } : asset.besideCast;
 }
 
@@ -131,10 +134,11 @@ export function captureStageFloorPropImport(h: Host, items: readonly StageSpawnS
     || first.rotationYRadians !== undefined) return undefined;
   const scene = readScene(h);
   if (!scene) return null;
-  const placement = findFloorPlacement(h, scene, profile.radiusMeters, profile.heightMeters, !!first.entry.besideCast);
+  const lift = first.entry.besideCast?.liftMeters ?? 0;
+  const placement = findFloorPlacement(h, scene, profile.radiusMeters, profile.heightMeters, !!first.entry.besideCast, lift);
   // 빈 무대에서도 다운로드 중 인물이 들어오면 기본 위치에 겹쳐 놓지 않는다.
   return placement === undefined ? {
-    positionOffset: undefined, rotationYRadians: undefined, isCurrent: scene.isCurrent,
+    positionOffset: lift ? [0, lift, 0] as const : undefined, rotationYRadians: undefined, isCurrent: scene.isCurrent,
   } : placement;
 }
 
@@ -145,7 +149,7 @@ export function captureStageCompanionPlacement(h: Host, radiusMeters: number, he
 
 /** 빈 장면만 기본 가져오기에 맡긴다. 안전한 자리가 없는 장면에서는 임의의 원점에 겹쳐 놓지 않는다. */
 function findFloorPlacement(
-  h: Host, scene: NonNullable<ReturnType<typeof readScene>>, radiusMeters: number, heightMeters: number, furniture = false,
+  h: Host, scene: NonNullable<ReturnType<typeof readScene>>, radiusMeters: number, heightMeters: number, furniture = false, lift = 0,
 ) {
   if (![radiusMeters, heightMeters].every(value => Number.isFinite(value) && value > 0)) return null;
   const { actors, lead, props, scenery } = scene;
@@ -200,7 +204,7 @@ function findFloorPlacement(
     const px = x + right.x * across + front.x * ahead, pz = z + right.z * across + front.z * ahead;
     const rise = surface ? stageSurfaceRise(surface, px, pz, ring) : 0;
     if (rise === null || Math.abs(rise) > 0.035) return;
-    const py = (surface?.level ?? 0) + rise;
+    const py = (surface?.level ?? 0) + rise + lift;
     const box = new Box3(new Vector3(px - r, py + 0.04, pz - r), new Vector3(px + r, py + heightMeters + 0.025, pz + r));
     if (occupied.some(area => overlaps(area, box, px, pz))) return;
     const ray = new Ray(new Vector3(x, py + heightMeters * 0.5, z), new Vector3(px - x, 0, pz - z).normalize());
@@ -217,7 +221,7 @@ function findFloorPlacement(
         const dx = sign * right.x, dz = sign * right.z;
         let reach = 0;
         for (const { min, max } of leadBounds) {
-          if (min.y > y + heightMeters + 0.025 || max.y < y + 0.04) continue;
+          if (min.y > y + lift + heightMeters + 0.025 || max.y < y + lift + 0.04) continue;
           reach = Math.max(reach, dx * ((dx > 0 ? max : min).x - x) + dz * ((dz > 0 ? max : min).z - z));
         }
         const wider = reach + r + 0.01;

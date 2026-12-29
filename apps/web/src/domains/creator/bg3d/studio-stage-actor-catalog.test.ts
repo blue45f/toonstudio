@@ -12,6 +12,8 @@ import { computeStudioBg3dAutoFitScale } from "./studio-bg3d-model-scale-contrac
 import { STUDIO_STAGE_QUICK_PROP_CATALOG } from "./studio-stage-actor-catalog";
 import { loadStageMesh, reopenStageActors } from "./studio-stage-actor.test-fixture";
 
+import { STAGE_SEARCH_PROPS } from "./studio-stage-prop-search";
+
 const objects = STUDIO_STAGE_QUICK_PROP_CATALOG.filter(entry => entry.besideCast);
 
 describe("인물 곁에 놓는 실물 크기 소품", () => {
@@ -29,7 +31,7 @@ describe("인물 곁에 놓는 실물 크기 소품", () => {
     }
   });
 
-  it.each(objects)("$labelKo 원본의 경계로 빈자리를 확인하고 다시 연 장면에서도 크기와 바닥 접점을 유지한다", async entry => {
+  it.each([...objects, ...STAGE_SEARCH_PROPS])("$labelKo 원본의 경계로 빈자리를 확인하고 다시 연 장면에서도 크기와 배치 기준점을 유지한다", async entry => {
     const bytes = readFileSync(join(import.meta.dirname, "../../../../public", entry.assetUrl));
     expect(bytes.byteLength).toBe(entry.byteLength);
     expect(createHash("sha256").update(bytes).digest("hex")).toBe(entry.sha256);
@@ -41,8 +43,10 @@ describe("인물 곁에 놓는 실물 크기 소품", () => {
     const normalizationScale = computeStudioBg3dAutoFitScale(size);
     root.scale.setScalar(normalizationScale);
     const source = createBgCustomModelInstance(entry.id, 1, [1, 1, 1]);
-    const placed = placeStudioBg3dImportedModel(source, { root, normalizationScale, joints: [] }, "floor", {
+    const lift = entry.besideCast?.liftMeters ?? 0;
+    const placed = placeStudioBg3dImportedModel(source, { root, normalizationScale, joints: [] }, entry.mount ?? "floor", {
       classification: "prop", label: entry.labelKo,
+      ...(entry.mount === "free" && { position: [source.position[0], lift, source.position[2]] as const }),
     });
     const [restored] = reopenStageActors([placed], [entry]);
     if (!restored) throw new Error(entry.labelKo + " 복원 누락");
@@ -55,7 +59,7 @@ describe("인물 곁에 놓는 실물 크기 소품", () => {
     const measured = measureStudioBg3dPlacementAsset(group);
     expect(measured.size).toEqual(size.map(value => expect.closeTo(value, 5)));
     expect(measured.localInsertionPoint).toEqual([
-      expect.closeTo(source.position[0], 5), expect.closeTo(0, 5), expect.closeTo(source.position[2], 5),
+      expect.closeTo(source.position[0], 5), expect.closeTo(lift, 5), expect.closeTo(source.position[2], 5),
     ]);
   });
 

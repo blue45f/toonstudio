@@ -21,6 +21,8 @@ import { StudioStageBackdropReplacement } from "./StudioStageBackdropReplacement
 import { STAGE_BACKDROPS } from "./studio-stage-scenery";
 import { frameStageTableProp } from "./studio-stage-table-prop-camera";
 import { STAGE_TABLE_PROPS } from "./studio-stage-table-props";
+import { stagePropIllustration } from "./StudioScenePropIllustration";
+import { STAGE_SEARCH_PROPS } from "./studio-stage-prop-search";
 import { StudioStagePoseTile } from "./StudioStagePoseTile";
 import { STAGE_POSE_TILES } from "./useStageActingPoses";
 import { StudioWebtoonCastPicker } from "./StudioWebtoonCastPicker";
@@ -63,6 +65,7 @@ const propCards = [
   ...singleProps.map(({ entry }) => entry), ...STAGE_BACKDROPS.slice(1).map(({ entry }) => entry),
   ...WEBTOON_STAGE_PROPS.slice(1),
 ];
+const searchableProps = [...propCards, ...STAGE_SEARCH_PROPS];
 const propFilters = ["backdrop", "furniture", "tabletop", "companion"] as const;
 type PropFilter = (typeof propFilters)[number];
 type LibraryFilter = Scenery | PropFilter;
@@ -71,26 +74,12 @@ const filterNames = {
   tabletop: ["탁상 소품", "Tabletop"], companion: ["반려동물", "Pets"],
 } as const;
 
-function propFilter(id: string): PropFilter {
+function propFilter(id: string, mount: StudioStageActorCatalogEntry["mount"]): PropFilter {
   if (findStageCompanion(id)) return "companion";
-  if (floorProps.some(entry => entry.id === id)) return "furniture";
+  if (mount === "floor" || floorProps.some(entry => entry.id === id)) return "furniture";
+  if (id === "original-3d-tea-set" || id === "original-3d-bonsai-tree") return "tabletop";
   if (id === WORKSHOP_SEAT.entry.id || id === "linden-stool" || id === "linden-tea" || id === "mint") return "furniture";
   return STAGE_TABLE_PROPS.some(({ entry }) => entry.id === id) ? "tabletop" : "backdrop";
-}
-
-// 미리보기 사진이 없는 가구도 모양으로 구별할 수 있게 한다.
-const floorPropIcons: Readonly<Record<string, string>> = {
-  "stage-prop-school-desk": "M19 22l8-9h42l8 9v5H19zM19 22h58M25 27v22h5V27m36 0v22h5V27M30 37h36M44 32h8",
-  "stage-prop-vending-machine": "M31 7h34v45H31zM36 12h24v18H36zM36 21h24M41 17v1m7-1v1m7-1v1M41 26v1m7-1v1m7-1v1M55 35h5M38 41h20v6H38z",
-  "stage-prop-neon-bench": "M18 14h60v13H18zM18 21h60M23 27v5l-8 6v4h66v-4l-8-6v-5M23 32h50M15 38h66M23 42v6h5v-6m40 0v6h5v-6",
-  "stage-prop-rune-chest": "M21 48V26q0-14 11-14h32q11 0 11 14v22zM21 28h21m12 0h21M42 24h12v12H42zM48 29v2M31 48V28q0-16 7-16m27 36V28q0-16-7-16M21 43h54",
-};
-function floorPropIcon(id: string) {
-  const path = floorPropIcons[id];
-  return path ? <svg aria-hidden viewBox="0 0 96 60" className="aspect-[80/51] w-full bg-accent-soft text-accent"
-    fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
-    <path d={path} />
-  </svg> : undefined;
 }
 
 const workshopTitle = ["공방에서 나눈 첫인사", "A first greeting in the workshop"] as const;
@@ -243,6 +232,8 @@ function WebtoonStageChoices({ h, busy, goal, onAdd, target, template, cast, onC
   const replacing = setting ? bt(`${setting.length}개`, `${setting.length} selected`) : replaceTarget ? targetName
     : template ? bt("현재 배경", "Current set") : null;
   const replaceId = replaceTarget?.id;
+  const terms = searchTerms(query);
+  const modelsToBrowse = character ? castCards : goal === "props" && terms.length ? searchableProps : propCards;
   // 검색 입력과 미리보기 이동 때마다 배역·카메라 계획을 다시 만들지 않는다.
   const catalog = useMemo(() => (background
     ? WEBTOON_STAGE_SCENES.map(scene => {
@@ -266,13 +257,13 @@ function WebtoonStageChoices({ h, busy, goal, onAdd, target, template, cast, onC
           ...webtoonStageIllustration(scene.id, withCast, cast, people.length),
         };
       })
-    : (character ? castCards : propCards).map(model => {
+    : modelsToBrowse.map(model => {
         const entry: StudioStageActorCatalogEntry = typeof model === "string" ? webtoonStageModel(model, profile) : model;
         const models = [{ entry }];
         const source = entry.rightsLicenseTier === "CC BY 4.0"
           ? findAttributedStageModel("sha256:" + entry.sha256)?.provenance : undefined;
         const keywords: string[] = source ? [source.attribution] : [];
-        if (entry.besideCast) keywords.push(...filterNames.furniture);
+        if (entry.besideCast && entry.mount !== "free") keywords.push(...filterNames.furniture);
         if (source) {
           const asset = character ? WORKSHOP_ASSETS.find(item => item.id === entry.id)
             : propsWithSource.find(item => item.entry.id === entry.id)?.asset;
@@ -280,17 +271,16 @@ function WebtoonStageChoices({ h, busy, goal, onAdd, target, template, cast, onC
         }
         const height = entry.defaultHeightMeters ? `${Math.round(entry.defaultHeightMeters * 100)} cm · ` : "";
         const caption = source ? `${height}${source.author} · ${source.license}`
-          : hasActors && (entry.besideCast || findStageCompanion(entry.id)) ? bt("인물 옆에 놓기", "Place beside cast") : bt(entry.badgeKo, entry.badgeEn);
+          : hasActors && ((entry.besideCast && !entry.mount) || findStageCompanion(entry.id)) ? bt("인물 옆에 놓기", "Place beside cast") : bt(entry.badgeKo, entry.badgeEn);
         return {
           id: typeof model === "string" ? model : model.id,
           label: bt(entry.labelKo, entry.labelEn), caption, models,
           thumbnail: entry.thumbnailUrl, fullSource: undefined, layers: undefined,
-          scenery: character ? undefined : propFilter(typeof model === "string" ? model : model.id),
+          scenery: character ? undefined : propFilter(typeof model === "string" ? model : model.id, entry.mount),
           text: searchText(models, ...keywords),
         };
       })).filter(({ models }) => models.every(({ entry }) => canSelectStudioStageCatalogEntry(entry))),
-    [anchor, background, bt, cast, character, fitting, hasActors, linked, profile, replaceId, setting, template, withCast]);
-  const terms = searchTerms(query);
+    [anchor, background, bt, cast, character, fitting, hasActors, linked, modelsToBrowse, profile, replaceId, setting, template, withCast]);
   const filtered = terms.length > 0 || Boolean(space);
   const cards = filtered ? catalog.filter(item =>
     (!space || item.scenery === space) && terms.every(term => item.text.includes(term))) : catalog;
@@ -379,7 +369,7 @@ function WebtoonStageChoices({ h, busy, goal, onAdd, target, template, cast, onC
     return <StudioStageAddCard key={id} testId={`webtoon-stage-add-${id}`}
       onPreview={active ? () => setPreviewId(id) : undefined}
       previewing={active?.id === id}
-      thumbnail={choice.thumbnail ?? floorPropIcon(id)} layers={layers} label={label} caption={choice.caption} disabled={disabled}
+      thumbnail={choice.thumbnail ?? stagePropIllustration(id)} layers={layers} label={label} caption={choice.caption} disabled={disabled}
       {...(replacing ? { replaceTarget: replacing } : {})}
       onAdd={() => addModels(label, choice.models)} />;
   };

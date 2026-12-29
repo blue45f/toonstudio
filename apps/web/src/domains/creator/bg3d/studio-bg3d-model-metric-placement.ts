@@ -69,7 +69,8 @@ function checkedMetricBounds(cached: MetricModelCache, scale: number): Box3 {
   return bounds;
 }
 
-export type StudioBg3dCatalogMount = "floor" | { readonly ceilingHeightMetres: number };
+/** 자유 배치도 원본 미터 단위를 쓰되 모델의 기준점을 바닥이나 천장으로 옮기지 않는다. */
+export type StudioBg3dCatalogMount = "floor" | "free" | { readonly ceilingHeightMetres: number };
 
 /** 원고용 가구의 미터 축척과 실제 접점을 인스턴스에 기록한다. 공유 모델의 정점·캐시는 수정하지 않는다. */
 export function placeStudioBg3dCatalogFurniture(
@@ -77,6 +78,7 @@ export function placeStudioBg3dCatalogFurniture(
 ): BgCustomModelInstance {
   const scale = resolveStudioBg3dMetricInstanceScale("authored-metres", cached);
   const bounds = checkedMetricBounds(cached, scale[0]);
+  if (mount === "free") return { ...instance, scale };
   const center = bounds.getCenter(new Vector3());
   return {
     ...instance,

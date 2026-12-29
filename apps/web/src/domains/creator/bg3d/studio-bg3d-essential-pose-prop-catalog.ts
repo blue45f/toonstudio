@@ -1,21 +1,4 @@
-/**
- * Studio BG3D 필수 3D 포즈 마네킹(8종) · 필수 건축 소품(8종) · Refined V8 히어로 소품(11종) ·
- * Blender 5.2 Kitbash V9 고밀도 배경/캐릭터 조형(6종) ·
- * ToonStudio 오리지널 배경/가구/거대 소품(33종) · 오리지널 일상/착용/무기 소품(35종) 통합 카탈로그.
- *
- * `apps/web/public/creator-essentials/*.glb` (16종),
- * `apps/web/public/assets/3d/refined-v8/*.glb` (11종),
- * `apps/web/public/assets/3d/kitbash-v9/*.glb` (6종),
- * `apps/web/public/assets/3d/kitbash-v10/*.glb` (8종),
- * `apps/web/public/studio-assets/kitbash-v11/*.glb` (6종),
- * `apps/web/public/studio-assets/blender-hero-v12/*.glb` (4종),
- * `apps/web/public/studio-assets/blender-modeler-kit-v13/*.glb` (8종),
- * `apps/web/public/studio-assets/blender-precision-bg-v14/*.glb` (6종),
- * `apps/web/public/studio-assets/blender-artisan-v15/*.glb` (8종),
- * `apps/web/public/assets/3d/*.glb` (68종)의 총 137종 CC0-1.0 1st-party GLB 모델을
- * 3D 배경 편집기(BG3D) 에셋 라이브러리에서 원클릭으로 가져와 배치할 수 있게 한다.
- */
-
+/** 배경 편집기의 포즈와 소품 원본. 표시 이름을 바꿔도 모델 ID, 저장 파일명, 배포 경로는 유지한다. */
 export type StudioBg3dEssentialAssetCategory =
   | "pose-3d"
   | "essential-prop-3d"
@@ -49,80 +32,80 @@ export const STUDIO_BG3D_ESSENTIAL_ASSET_CATEGORIES: readonly StudioBg3dEssentia
     },
     {
       id: "essential-prop-3d",
-      labelKo: "필수 건축 소품",
-      labelEn: "Essential Architectural Props",
+      labelKo: "건축 기본 소품",
+      labelEn: "Architectural Basics",
       descriptionKo: "책상, 의자, 벤치, 책장, 가로등, 창문벽, 문틀, 계단 8종 경량 배경 모듈",
     },
     {
       id: "refined-v8-prop-3d",
-      labelKo: "고품질 히어로 소품 V8",
-      labelEn: "Refined Hero Props V8",
+      labelKo: "정밀 소품",
+      labelEn: "Detailed Props",
       descriptionKo: "칠판, 신호등, 우체통, 소파, 버블티, 여우가면, 로봇펫 등 11종 디테일 소품",
     },
     {
       id: "kitbash-v9-prop-3d",
-      labelKo: "블렌더 킷배시 V9",
-      labelEn: "Blender Kitbash V9",
+      labelKo: "상점·거리·조형물",
+      labelEn: "Storefronts, Streets & Sculptures",
       descriptionKo: "편의점 파사드·전신주 변압기·옥상 공조기·카페 어닝 부스·각성 포털·캐릭터 조형 흉상 6종",
     },
     {
       id: "kitbash-v10-prop-3d",
-      labelKo: "블렌더 배경 오브젝트 V10",
-      labelEn: "Blender Background Objects V10",
+      labelKo: "생활 공간·설비",
+      labelEn: "Interiors & Fixtures",
       descriptionKo: "골목 2단 실외기·지하철 개찰구·듀얼모니터 데스크, 분리수거함, 교실 칠판사물함·한옥 장독대·병원 대기석·판타지 서가 8종",
     },
     {
       id: "kitbash-v11-prop-3d",
-      labelKo: "블렌더 상부 배경 V11",
-      labelEn: "Blender Upper Background Objects V11",
+      labelKo: "천장·벽면 소품",
+      labelEn: "Ceiling & Wall Fixtures",
       descriptionKo: "천장 공조·레일 조명·1500mm 블라인드·돌출 간판·교실 방송 스피커와 프로젝터·한옥 처마 6종",
     },
     {
       id: "blender-hero-v12-prop-3d",
-      labelKo: "블렌더 플래그십 히어로 V12",
-      labelEn: "Blender Flagship Hero Props V12",
+      labelKo: "흉상·카페·판타지",
+      labelEn: "Busts, Cafes & Fantasy",
       descriptionKo: "웹툰 두상 흉상·판타지 각성 룬 대검 제단·모던 에스프레소 카페 바·헌터 홀로 게이트 터미널 4종",
     },
     {
       id: "blender-modeler-kit-v13-prop-3d",
-      labelKo: "블렌더 모델러 스타터 V13",
-      labelEn: "Blender Modeler Starter Kit V13",
+      labelKo: "조형·건축 모듈",
+      labelEn: "Sculpting & Architecture",
       descriptionKo: "웹툰 조형 두상 베이스·모듈러 석조 아치 창문·나선 계단 코어·거리 벤치 및 가로등 세트 8종",
     },
     {
       id: "blender-precision-bg-v14-prop-3d",
-      labelKo: "블렌더 정밀 배경 베이 V14",
-      labelEn: "Blender Precision Background Bays V14",
+      labelKo: "건물·복도·승강장",
+      labelEn: "Buildings, Hallways & Platforms",
       descriptionKo: "베이커리 카페 파사드·고등학교 창측 복도·로판 볼트 열주 회랑·오피스텔 복층 코너·지하철 승강장 스크린도어·옥상 계단실 난간 6종",
     },
     {
       id: "blender-artisan-v15-prop-3d",
-      labelKo: "블렌더 아티잔 아틀리에 V15",
-      labelEn: "Blender Artisan Atelier V15",
-      descriptionKo: "스타일라이즈 주인공 흉상·천상 먹빛 아스트롤라베·로열 온실 돔 가제보·제도 이젤, 티파티, 마도서, 마이크 8종",
+      labelKo: "인물·작업실·무대",
+      labelEn: "Characters, Studios & Stages",
+      descriptionKo: "스타일라이즈 주인공 흉상·천상 먹빛 아스트롤라베·로열 온실 돔 가제보·작업 책상, 티파티, 마도서, 마이크 8종",
     },
     {
       id: "blender-lumiere-v16-prop-3d",
-      labelKo: "블렌더 5.3 뤼미에르 아틀리에 V16",
-      labelEn: "Blender 5.3 Lumiere Atelier V16",
+      labelKo: "궁전·도서관·정자",
+      labelEn: "Palaces, Libraries & Pavilions",
       descriptionKo: "귀족 티아라 흉상·분산 크리스탈 제단·나선 대도서관 로툰다·파리 파티세리 카트·천체 오러리·달빛 한옥 연꽃 정자 6종",
     },
     {
       id: "meshy-hero-v1-prop-3d",
-      labelKo: "Meshy PBR 히어로 소품 V1",
-      labelEn: "Meshy PBR Hero Props V1",
-      descriptionKo: "웹툰 작가 펜타블렛 풀 데스크·학생 백팩 2종 실사·웹툰 겸용 PBR GLB 소품 (GLBForge 100점)",
+      labelKo: "작가 책상·학생 가방",
+      labelEn: "Artist Desk & Student Backpack",
+      descriptionKo: "펜 태블릿이 있는 웹툰 작가 책상과 학생 백팩 2종",
     },
     {
       id: "original-scene-prop-3d",
-      labelKo: "배경, 가구, 거대 소품",
-      labelEn: "Original Scene & Furniture Props",
+      labelKo: "배경·가구·탈것",
+      labelEn: "Scenery, Furniture & Vehicles",
       descriptionKo: "칠판, 원형테이블, 자판기, 포장마차, 벽난로, 호버바이크, 비행선 등 33종 배경 배치용 소품",
     },
     {
       id: "original-hand-wear-prop-3d",
-      labelKo: "일상, 착용, 무기 소품",
-      labelEn: "Original Everyday, Wearable & Weapon Props",
+      labelKo: "일상·착용·무기",
+      labelEn: "Everyday Items, Wearables & Weapons",
       descriptionKo: "스마트폰, 머그컵, 아틀리에 모자/가방/카메라·사이버 카타나·마법 지팡이 등 35종 소품",
     },
   ]);
@@ -138,6 +121,7 @@ export interface StudioBg3dEssentialAssetEntry {
   readonly turnaround2dUrl: string | null;
   readonly fileName: string;
   readonly license: "CC0-1.0";
+  readonly classification?: "prop";
   readonly mount?: "floor";
   readonly tags: readonly string[];
 }
@@ -168,37 +152,37 @@ const RAW_ESSENTIAL_PROP_ROWS: readonly RawAssetRow[] = [
 ];
 
 const RAW_REFINED_V8_ROWS: readonly RawAssetRow[] = [
-  ["blackboard", "교실 칠판 (V8)", "Classroom Blackboard V8"],
-  ["desk", "교실·서재 책상 (V8)", "Study Desk V8"],
-  ["chair", "원목 의자 (V8)", "Wooden Chair V8"],
-  ["sofa", "라운지 소파 (V8)", "Lounge Sofa V8"],
-  ["hanging_sign", "상점 돌출 간판 (V8)", "Hanging Shop Sign V8"],
-  ["traffic_light", "보행자 신호등 (V8)", "Traffic Light V8"],
-  ["mailbox", "거리 우체통 (V8)", "Street Mailbox V8"],
-  ["bubble_tea", "버블티 컵 (V8)", "Bubble Tea Cup V8"],
-  ["ice_cream_cone", "아이스크림 콘 (V8)", "Ice Cream Cone V8"],
-  ["fox_mask", "축제 여우 가면 (V8)", "Festival Fox Mask V8"],
-  ["robot_pet", "반려 로봇 펫 (V8)", "Companion Robot Pet V8"],
+  ["blackboard", "교실 칠판", "Classroom Blackboard"],
+  ["desk", "교실·서재 책상", "Study Desk"],
+  ["chair", "원목 의자", "Wooden Chair"],
+  ["sofa", "라운지 소파", "Lounge Sofa"],
+  ["hanging_sign", "상점 돌출 간판", "Hanging Shop Sign"],
+  ["traffic_light", "보행자 신호등", "Traffic Light"],
+  ["mailbox", "거리 우체통", "Street Mailbox"],
+  ["bubble_tea", "버블티 컵", "Bubble Tea Cup"],
+  ["ice_cream_cone", "아이스크림 콘", "Ice Cream Cone"],
+  ["fox_mask", "축제 여우 가면", "Festival Fox Mask"],
+  ["robot_pet", "반려 로봇", "Companion Robot Pet"],
 ];
 
 const RAW_KITBASH_V9_ROWS: readonly RawAssetRow[] = [
-  ["convenience_storefront_v9", "편의점·상가 파사드 모듈 (V9)", "Convenience Storefront Facade V9"],
-  ["urban_utility_pole_cluster_v9", "도심 전신주, 변압기, 가로등 (V9)", "Urban Utility Pole Cluster V9"],
-  ["rooftop_hvac_watertank_rig_v9", "옥상 공조기, 물탱크, 배관 설비 (V9)", "Rooftop HVAC & Water Tank Rig V9"],
-  ["cafe_terrace_kiosk_set_v9", "오픈 카페 어닝 부스·테라스 (V9)", "Open Cafe Terrace Kiosk V9"],
-  ["arcane_portal_sanctum_v9", "각성 룬 관문·성소 제단 (V9)", "Arcane Portal Sanctum V9"],
-  ["stylized_hero_mannequin_bust_v9", "8등신 캐릭터 조형 마네킹 흉상 (V9)", "Stylized Hero Mannequin Bust V9"],
+  ["convenience_storefront_v9", "편의점·상가 파사드 모듈", "Convenience Storefront Facade"],
+  ["urban_utility_pole_cluster_v9", "도심 전신주, 변압기, 가로등", "Urban Utility Pole Cluster"],
+  ["rooftop_hvac_watertank_rig_v9", "옥상 공조기, 물탱크, 배관 설비", "Rooftop HVAC & Water Tank Rig"],
+  ["cafe_terrace_kiosk_set_v9", "오픈 카페 어닝 부스·테라스", "Open Cafe Terrace Kiosk"],
+  ["arcane_portal_sanctum_v9", "각성 룬 관문·성소 제단", "Arcane Portal Sanctum"],
+  ["stylized_hero_mannequin_bust_v9", "8등신 캐릭터 조형 마네킹 흉상", "Stylized Hero Mannequin Bust"],
 ];
 
 const RAW_KITBASH_V10_ROWS: readonly RawAssetRow[] = [
-  ["alley_ac_meter_pipe_wall_v10", "골목 2단 실외기·가스배관 세트 (V10)", "Alley Dual AC & Gas Meter Rig V10"],
-  ["subway_turnstile_gate_set_v10", "지하철 개찰구·교통카드 플랩 게이트 (V10)", "Subway Turnstile Flap Gate Set V10"],
-  ["creator_dual_monitor_desk_v10", "웹툰 작업실 듀얼모니터·액정태블릿 데스크 (V10)", "Creator Dual Monitor & Pen Display Desk V10"],
-  ["street_recycling_station_a_board_v10", "도심 분리수거 스테이션, 입간판, 볼라드 (V10)", "Street Recycling Station & A-Board V10"],
-  ["classroom_podium_locker_wall_v10", "교실 와이드 칠판, 교탁, 3×3 사물함 (V10)", "Classroom Blackboard Podium & Lockers V10"],
-  ["hanok_jangdokdae_courtyard_v10", "한옥 장독대 석단·옹기 군락, 석등, 기와담장 (V10)", "Hanok Jangdokdae Courtyard & Lantern V10"],
-  ["hospital_corridor_station_v10", "병원 복도 대기석·수액 폴대·호출 보드 (V10)", "Hospital Corridor Bench & IV Pole Set V10"],
-  ["fantasy_alchemy_bookshelf_rack_v10", "판타지 마탑 아치 서가, 포션, 촛대 세트 (V10)", "Fantasy Gothic Bookshelf & Alchemy Rack V10"],
+  ["alley_ac_meter_pipe_wall_v10", "골목 2단 실외기·가스배관 세트", "Alley Dual AC & Gas Meter Rig"],
+  ["subway_turnstile_gate_set_v10", "지하철 개찰구·교통카드 플랩 게이트", "Subway Turnstile Flap Gate Set"],
+  ["creator_dual_monitor_desk_v10", "웹툰 작업실 듀얼모니터·액정태블릿 데스크", "Creator Dual Monitor & Pen Display Desk"],
+  ["street_recycling_station_a_board_v10", "도심 분리수거 스테이션, 입간판, 볼라드", "Street Recycling Station & A-Board"],
+  ["classroom_podium_locker_wall_v10", "교실 와이드 칠판, 교탁, 3×3 사물함", "Classroom Blackboard Podium & Lockers"],
+  ["hanok_jangdokdae_courtyard_v10", "한옥 장독대 석단·옹기 군락, 석등, 기와담장", "Hanok Jangdokdae Courtyard & Lantern"],
+  ["hospital_corridor_station_v10", "병원 복도 대기석·수액 폴대·호출 보드", "Hospital Corridor Bench & IV Pole Set"],
+  ["fantasy_alchemy_bookshelf_rack_v10", "판타지 마탑 아치 서가, 포션, 촛대 세트", "Fantasy Gothic Bookshelf & Alchemy Rack"],
 ];
 
 const RAW_KITBASH_V11_ROWS: readonly RawAssetRow[] = [
@@ -211,67 +195,51 @@ const RAW_KITBASH_V11_ROWS: readonly RawAssetRow[] = [
 ];
 
 const RAW_BLENDER_HERO_V12_ROWS: readonly RawAssetRow[] = [
-  ["webtoon-shaper-anime-bust-v12", "웹툰 주인공 두상·흉상 (V12)", "Webtoon Hero Bust V12"],
-  ["fantasy-runic-sword-altar-v12", "로판·판타지 각성 룬 대검 제단 (V12)", "Fantasy Runic Greatsword Altar V12"],
-  ["modern-cafe-espresso-bar-v12", "모던 에스프레소 카페 바·쇼케이스 (V12)", "Modern Cafe Espresso Bar & Showcase V12"],
-  ["hunter-gate-holo-terminal-v12", "헌터 각성 포털 링·홀로 터미널 (V12)", "Hunter Gate Portal & Holo Terminal V12"],
+  ["webtoon-shaper-anime-bust-v12", "웹툰 주인공 두상·흉상", "Webtoon Hero Bust"],
+  ["fantasy-runic-sword-altar-v12", "로판·판타지 각성 룬 대검 제단", "Fantasy Runic Greatsword Altar"],
+  ["modern-cafe-espresso-bar-v12", "모던 에스프레소 카페 바·쇼케이스", "Modern Cafe Espresso Bar & Showcase"],
+  ["hunter-gate-holo-terminal-v12", "헌터 각성 포털 링·홀로 터미널", "Hunter Gate Portal & Holo Terminal"],
 ];
 
 const RAW_BLENDER_MODELER_KIT_V13_ROWS: readonly RawAssetRow[] = [
-  ["webtoon-sculpt-head-basemesh-v13", "웹툰 캐릭터 두상·흉상 조형 베이스메시 (V13)", "Webtoon Sculpt Head & Bust Basemesh V13"],
-  ["webtoon-modular-arch-window-v13", "아카데미·로판 고딕 아치 석조 창호 모듈 (V13)", "Modular Gothic Stone Arch Window V13"],
-  ["webtoon-spiral-stair-core-v13", "모듈러 나선형 계단·황동 난간 코어 (V13)", "Spiral Stair & Brass Handrail Core V13"],
-  ["webtoon-street-bench-lamp-v13", "유럽풍 거리 원목 벤치·빅토리안 가로등 세트 (V13)", "Street Teak Bench & Victorian Lamp V13"],
-  ["webtoon-ornate-clocktower-gear-core-v13", "오르골·시계탑 정밀 기어 아스트롤라베 코어 (V13)", "Ornate Clocktower Gear & Astrolabe Core V13"],
-  ["webtoon-hanok-paljak-pavilion-bay-v13", "전통 한옥 배흘림기둥·처마 정자 모듈 (V13)", "Traditional Hanok Paljak Pavilion Bay V13"],
-  ["webtoon-creator-ergonomic-chair-desk-v13", "웹툰 작가 모션데스크·인체공학 체어 세트 (V13)", "Creator Motion Desk & Ergonomic Chair V13"],
-  ["webtoon-fantasy-potion-apothecary-cabinet-v13", "판타지 연금술 포션 진열장·약재함 (V13)", "Fantasy Potion Apothecary Cabinet V13"],
+  ["webtoon-sculpt-head-basemesh-v13", "웹툰 캐릭터 두상·흉상 조형 베이스메시", "Webtoon Sculpt Head & Bust Basemesh"],
+  ["webtoon-modular-arch-window-v13", "아카데미·로판 고딕 아치 석조 창호 모듈", "Modular Gothic Stone Arch Window"],
+  ["webtoon-spiral-stair-core-v13", "모듈러 나선형 계단·황동 난간 코어", "Spiral Stair & Brass Handrail Core"],
+  ["webtoon-street-bench-lamp-v13", "유럽풍 거리 원목 벤치·빅토리안 가로등 세트", "Street Teak Bench & Victorian Lamp"],
+  ["webtoon-ornate-clocktower-gear-core-v13", "오르골·시계탑 정밀 기어 아스트롤라베 코어", "Ornate Clocktower Gear & Astrolabe Core"],
+  ["webtoon-hanok-paljak-pavilion-bay-v13", "전통 한옥 배흘림기둥·처마 정자 모듈", "Traditional Hanok Paljak Pavilion Bay"],
+  ["webtoon-creator-ergonomic-chair-desk-v13", "웹툰 작가 모션데스크·인체공학 체어 세트", "Creator Motion Desk & Ergonomic Chair"],
+  ["webtoon-fantasy-potion-apothecary-cabinet-v13", "판타지 연금술 포션 진열장·약재함", "Fantasy Potion Apothecary Cabinet"],
 ];
 
 const RAW_BLENDER_PRECISION_BG_V14_ROWS: readonly RawAssetRow[] = [
-  ["modern-corner-bakery-cafe-bay-v14", "모던 코너 베이커리·카페 통창 파사드 베이 (V14)", "Modern Corner Bakery & Cafe Facade Bay V14"],
-  ["korean-highschool-window-corridor-bay-v14", "한국 고등학교 교실·복도 창측 정밀 베이 (V14)", "Korean High-School Classroom & Corridor Bay V14"],
-  ["rofan-grand-vault-colonnade-bay-v14", "로판 황궁 리브 볼트·코린트 열주 회랑 베이 (V14)", "Imperial Rib-Vault Colonnade Bay V14"],
-  ["modern-officetel-studio-loft-bay-v14", "현대 오피스텔·원룸 복층 창가 코너 베이 (V14)", "Modern Officetel Studio Corner Bay V14"],
-  ["subway-platform-screen-door-bay-v14", "도시 지하철 승강장 스크린도어·안전선 정밀 베이 (V14)", "Subway Platform Screen-Door Bay V14"],
-  ["rooftop-sunset-parapet-stairhouse-v14", "학교·빌딩 옥상 계단실·난간 펜스 베이 (V14)", "Rooftop Stairhouse & Parapet Fence Bay V14"],
+  ["modern-corner-bakery-cafe-bay-v14", "모던 코너 베이커리·카페 통창 파사드 베이", "Modern Corner Bakery & Cafe Facade Bay"],
+  ["korean-highschool-window-corridor-bay-v14", "한국 고등학교 교실·복도 창측 정밀 베이", "Korean High-School Classroom & Corridor Bay"],
+  ["rofan-grand-vault-colonnade-bay-v14", "로판 황궁 리브 볼트·코린트 열주 회랑 베이", "Imperial Rib-Vault Colonnade Bay"],
+  ["modern-officetel-studio-loft-bay-v14", "현대 오피스텔·원룸 복층 창가 코너 베이", "Modern Officetel Studio Corner Bay"],
+  ["subway-platform-screen-door-bay-v14", "도시 지하철 승강장 스크린도어·안전선 정밀 베이", "Subway Platform Screen-Door Bay"],
+  ["rooftop-sunset-parapet-stairhouse-v14", "학교·빌딩 옥상 계단실·난간 펜스 베이", "Rooftop Stairhouse & Parapet Fence Bay"],
 ];
 
 const RAW_BLENDER_ARTISAN_V15_ROWS: readonly RawAssetRow[] = [
-  ["webtoon-stylized-protagonist-bust-v15", "웹툰 스타일라이즈 여주인공 두상·흉상 (V15)", "Webtoon Stylized Protagonist Bust V15"],
-  ["webtoon-male-lead-hunter-bust-v15", "판타지 헌터 남주인공 두상·흉상 (V15)", "Webtoon Male-Lead Hunter Bust V15"],
-  ["webtoon-celestial-ink-astrolabe-turntable-v15", "천상 먹빛 아스트롤라베 회전대 (V15)", "Celestial Ink Astrolabe Turntable V15"],
-  ["webtoon-royal-conservatory-dome-gazebo-v15", "로열 온실 돔 가제보 정자 (V15)", "Royal Conservatory Dome Gazebo V15"],
+  ["webtoon-stylized-protagonist-bust-v15", "웹툰 스타일라이즈 여주인공 두상·흉상", "Webtoon Stylized Protagonist Bust"],
+  ["webtoon-male-lead-hunter-bust-v15", "판타지 헌터 남주인공 두상·흉상", "Webtoon Male-Lead Hunter Bust"],
+  ["webtoon-celestial-ink-astrolabe-turntable-v15", "천상 먹빛 아스트롤라베 회전대", "Celestial Ink Astrolabe Turntable"],
+  ["webtoon-royal-conservatory-dome-gazebo-v15", "로열 온실 돔 가제보 정자", "Royal Conservatory Dome Gazebo"],
   ["webtoon-artisan-drafting-easel-lamp-v15", "웹툰 작업 책상 · 액정 태블릿과 황동 작업등", "Webtoon Drawing Desk, Pen Display, Stylus & Articulated Task Lamp"],
-  ["webtoon-rofan-imperial-tea-carriage-table-v15", "로판 황실 3단 티파티 다과 테이블 (V15)", "Rofan Imperial Tea-Party Table V15"],
-  ["webtoon-arcane-grimoire-magic-circle-pedestal-v15", "아케인 마도서·마법진 성소 제단 (V15)", "Arcane Grimoire Magic-Circle Pedestal V15"],
-  ["webtoon-kpop-stage-crown-mic-stand-v15", "아이돌 크라운 스탠드 마이크 세트 (V15)", "K-Pop Stage Crown Mic Stand V15"],
+  ["webtoon-rofan-imperial-tea-carriage-table-v15", "로판 황실 3단 티파티 다과 테이블", "Rofan Imperial Tea-Party Table"],
+  ["webtoon-arcane-grimoire-magic-circle-pedestal-v15", "아케인 마도서·마법진 성소 제단", "Arcane Grimoire Magic-Circle Pedestal"],
+  ["webtoon-kpop-stage-crown-mic-stand-v15", "아이돌 크라운 스탠드 마이크 세트", "K-Pop Stage Crown Mic Stand"],
 ];
 
 const RAW_BLENDER_LUMIERE_V16_ROWS: readonly RawAssetRow[] = [
-  ["webtoon-aristocrat-tiara-bust-v16", "로판 귀족 티아라 여주인공 두상·흉상 (V16)", "Webtoon Aristocrat Tiara Heroine Bust V16"],
-  ["webtoon-crystal-prism-sanctum-altar-v16", "오픈PBR 크리스탈 프리즘 성소 제단 (V16)", "OpenPBR Crystal Prism Sanctum Altar V16"],
-  ["webtoon-grand-spiral-library-rotunda-v16", "나선 대도서관 로툰다 2층 아치 서가 (V16)", "Grand Spiral Library Rotunda V16"],
-  ["webtoon-parisian-patisserie-display-cart-v16", "파리지앵 파티세리 디저트 유리 쇼케이스 카트 (V16)", "Parisian Patisserie Display Cart V16"],
-  ["webtoon-celestial-chrono-orrery-clock-v16", "천체 크로노 오러리 아밀러리 시계탑 코어 (V16)", "Celestial Chrono Orrery Clock V16"],
-  ["webtoon-moonlight-hanok-lotus-lantern-pavilion-v16", "달빛 한옥 연꽃 등롱 팔작 정자 (V16)", "Moonlight Hanok Lotus Lantern Pavilion V16"],
+  ["webtoon-aristocrat-tiara-bust-v16", "로판 귀족 티아라 여주인공 두상·흉상", "Webtoon Aristocrat Tiara Heroine Bust"],
+  ["webtoon-crystal-prism-sanctum-altar-v16", "오픈PBR 크리스탈 프리즘 성소 제단", "OpenPBR Crystal Prism Sanctum Altar"],
+  ["webtoon-grand-spiral-library-rotunda-v16", "나선 대도서관 로툰다 2층 아치 서가", "Grand Spiral Library Rotunda"],
+  ["webtoon-parisian-patisserie-display-cart-v16", "파리지앵 파티세리 디저트 유리 쇼케이스 카트", "Parisian Patisserie Display Cart"],
+  ["webtoon-celestial-chrono-orrery-clock-v16", "천체 크로노 오러리 아밀러리 시계탑 코어", "Celestial Chrono Orrery Clock"],
+  ["webtoon-moonlight-hanok-lotus-lantern-pavilion-v16", "달빛 한옥 연꽃 등롱 팔작 정자", "Moonlight Hanok Lotus Lantern Pavilion"],
 ];
-
-const REFINED_V8_THUMBNAIL_SLUGS = new Set(RAW_REFINED_V8_ROWS.map(([slug]) => slug));
-
-const ESSENTIAL_PREVIEW_FALLBACK_BY_SLUG: Readonly<Record<string, string>> = Object.freeze({
-  school_desk: "/creator-essentials/prop-desk.preview.png",
-  neom_bench_prop: "/creator-essentials/prop-bench.preview.png",
-  street_lamp: "/creator-essentials/prop-streetlamp.preview.png",
-  royal_throne: "/creator-essentials/prop-chair.preview.png",
-});
-
-function resolveOriginal3dPreviewUrl(slug: string): string | null {
-  if (REFINED_V8_THUMBNAIL_SLUGS.has(slug)) {
-    return `/assets/3d/refined-v8/thumbnails/${slug}.png`;
-  }
-  return ESSENTIAL_PREVIEW_FALLBACK_BY_SLUG[slug] ?? null;
-}
 
 /** `apps/web/public/assets/3d/*.glb` 배경·가구·거대 소품 33종 (Core Furniture v1 5종 포함). */
 const RAW_ORIGINAL_SCENE_PROP_ROWS: readonly OriginalPropRow[] = [
@@ -312,13 +280,13 @@ const RAW_ORIGINAL_SCENE_PROP_ROWS: readonly OriginalPropRow[] = [
 
 const RAW_MESHY_HERO_V1_ROWS: readonly RawAssetRow[] = [
   ["artist_desk", "웹툰 작가 액정타블렛 풀 데스크", "Korean Webtoon Artist Studio Desk Set"],
-  ["student_backpack", "교복 학생 백팩 (PBR)", "Student Casual Backpack (PBR)"],
+  ["student_backpack", "교복용 학생 백팩", "Student Casual Backpack"],
 ];
 
 /** `apps/web/public/assets/3d/*.glb` 일상·착용·무기 소품 35종 (Story/Mapped/Everyday/Atelier/V6). */
 const RAW_ORIGINAL_HAND_WEAR_PROP_ROWS: readonly RawAssetRow[] = [
-  ["modern_smartphone_prop", "모던 OLED 스마트폰 v2", "Modern OLED Smartphone v2"],
-  ["cyber_glasses", "HUD 사이버 고글 안경 v2", "HUD Cyber Visor Glasses v2"],
+  ["modern_smartphone_prop", "모던 OLED 스마트폰", "Modern OLED Smartphone"],
+  ["cyber_glasses", "HUD 사이버 고글 안경", "HUD Cyber Visor Glasses"],
   ["everyday_mug", "일상 도자기 머그컵", "Everyday Ceramic Mug"],
   ["everyday_book", "일상 하드커버 단행본 책", "Everyday Hardcover Book"],
   ["everyday_cap", "일상 캐주얼 캡모자", "Everyday Casual Baseball Cap"],
@@ -354,12 +322,19 @@ const RAW_ORIGINAL_HAND_WEAR_PROP_ROWS: readonly RawAssetRow[] = [
   ["wizard_hat", "가죽 밴드 펠트 마법사 모자", "Felt Wizard Hat"],
 ];
 
+// 요소 목록도 원본 장면 소품의 바닥 배치 여부를 사용한다. 같은 모델의 정밀형도 이 값을 공유한다.
+const SCENE_PLACEMENT_BY_SLUG = new Map(
+  RAW_ORIGINAL_SCENE_PROP_ROWS.map(([slug, , , mount]) =>
+    [slug, { classification: "prop", ...(mount && { mount }) }] as const,
+  ),
+);
+
 function mapOriginal3dRows(
   rows: readonly OriginalPropRow[],
   category: "original-scene-prop-3d" | "original-hand-wear-prop-3d",
   defaultTags: readonly string[],
 ): readonly StudioBg3dEssentialAssetEntry[] {
-  return rows.map(([slug, labelKo, labelEn, mount, keywords = []]): StudioBg3dEssentialAssetEntry => {
+  return rows.map(([slug, labelKo, labelEn, , keywords = []]): StudioBg3dEssentialAssetEntry => {
     const normalizedSlug = slug.replace(/_/gu, "-");
     return Object.freeze({
       id: `original-3d-${normalizedSlug}`,
@@ -367,8 +342,9 @@ function mapOriginal3dRows(
       labelKo,
       labelEn,
       glbUrl: `/assets/3d/${slug}.glb`,
-      ...(mount && { mount }),
-      previewUrl: resolveOriginal3dPreviewUrl(slug),
+      ...SCENE_PLACEMENT_BY_SLUG.get(slug),
+      // 전용 사진이 없는 원본은 목록에서 선택한 GLB만 직접 미리 본다.
+      previewUrl: null,
       turnaround2dUrl: null,
       fileName: `ToonStudio-original-3d-${normalizedSlug}.glb`,
       license: "CC0-1.0",
@@ -412,6 +388,7 @@ export const STUDIO_BG3D_ESSENTIAL_POSE_PROP_CATALOG: readonly StudioBg3dEssenti
       return Object.freeze({
         id: `refined-v8-${normalizedSlug}`,
         category: "refined-v8-prop-3d",
+        ...SCENE_PLACEMENT_BY_SLUG.get(slug),
         labelKo,
         labelEn,
         glbUrl: `/assets/3d/refined-v8/${slug}.glb`,
@@ -419,7 +396,7 @@ export const STUDIO_BG3D_ESSENTIAL_POSE_PROP_CATALOG: readonly StudioBg3dEssenti
         turnaround2dUrl: null,
         fileName: `ToonStudio-refined-v8-${normalizedSlug}.glb`,
         license: "CC0-1.0",
-        tags: Object.freeze(["background", "prop", "refined-v8", "히어로소품", slug, normalizedSlug, labelKo, labelEn]),
+        tags: Object.freeze(["background", "prop", "refined-v8", "정밀 소품", "히어로소품", slug, normalizedSlug, labelKo, labelEn]),
       });
     }),
     ...RAW_KITBASH_V9_ROWS.map(([slug, labelKo, labelEn]): StudioBg3dEssentialAssetEntry => {
@@ -601,7 +578,7 @@ export function searchStudioBg3dEssentialAssets(
 }
 
 /**
- * 오리지널 `/assets/3d/<slug>.glb` 소품에 대응하는 V8 고품질 히어로 리파인판
+ * 원본 `/assets/3d/<slug>.glb` 소품에 대응하는 정밀형
  * (`/assets/3d/refined-v8/<slug>.glb`, 11종)이 존재하면 반환한다.
  */
 export function resolveStudioBg3dRefinedV8PropCounterpart(
@@ -638,6 +615,18 @@ export async function fetchStudioBg3dEssentialGlbAsFile(
   const header = new DataView(bytes);
   if (header.getUint32(0, true) !== GLB_MAGIC || header.getUint32(4, true) !== 2) {
     throw new Error(`유효한 glTF 2.0 바이너리(GLB) 헤더가 아니에요: ${entry.labelKo}`);
+  }
+  if (entry.classification === "prop") {
+    const { findStageCatalogProp } = await import("./studio-stage-prop-search");
+    const model = findStageCatalogProp(entry.id);
+    if (model) {
+      const { sha256HexInBackground } = await import("../studio-sha256");
+      if (entry.glbUrl !== model.assetUrl || bytes.byteLength !== model.byteLength
+        || await sha256HexInBackground(new Uint8Array(bytes)) !== model.sha256) {
+        throw new Error(`등록한 원본과 내려받은 파일이 일치하지 않아요. ${entry.labelKo}`);
+      }
+    }
+    signal?.throwIfAborted();
   }
   return new File([bytes], entry.fileName, { type: "model/gltf-binary" });
 }
