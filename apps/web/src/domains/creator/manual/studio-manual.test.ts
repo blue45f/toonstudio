@@ -198,6 +198,8 @@ describe("Studio user manual content", () => {
     expect(step("episode-flow", "episode-sequence", 4)).toContain("목표 컷 수 저장");
     expect(sequence?.note).toContain("먼저 편수를 복원");
     expect(sequence?.note).toContain("초안 복사 준비");
+    expect(sequence?.note).toContain("컷 계획 함께 보기");
+    expect(sequence?.note).toContain("대본과 컷 계획 복사");
     const cutTools = step("getting-started", "page-cut-count", 0);
     expect(cutTools).toContain("모든 도구 보기");
     expect(cutTools).toContain("컷·말풍선");

@@ -73,6 +73,13 @@ describe("회차 기획에서 기존 원고로 이어가기", () => {
     expect(third).toContain("서연: “잠깐, 이거 내 글씨잖아.”");
     click("4화 편집");
     const fourth = body();
+    click("초안 3개 모아 보기");
+    click("컷 계획 함께 보기");
+    const collected = screen.getByLabelText<HTMLTextAreaElement>("모아 둔 초안").value;
+    const episode = collected.split("\n\n────────\n\n")[1];
+    expect(episode).toContain(`\n\n${third}\n\n컷 계획\n`);
+    expect(episode?.match(/^\d+컷 /gmu)).toHaveLength(19);
+    expect(readStudioProjectPlanning(localStorage, project.id)).toEqual(before);
     click("기획 3편 추가");
     const plans = readStudioProjectPlanning(localStorage, project.id)?.plans;
     expect(plans?.[0]).toEqual(before?.plans[0]);

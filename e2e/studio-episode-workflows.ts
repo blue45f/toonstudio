@@ -118,8 +118,30 @@ export async function checkEpisodeSequence(page: Page, info: TestInfo) {
   const last = await body.inputValue();
   expect(last.endsWith(finale)).toBe(true);
   await planner.getByRole("button", { name: "초안 5개 모아 보기" }).click();
-  const all = await planner.getByRole("textbox", { name: "모아 둔 초안" }).inputValue();
+  const collection = planner.getByRole("textbox", { name: "모아 둔 초안" });
+  const all = await collection.inputValue();
   expect(all).toContain(`[4화 · 14컷] 4화 · 편지의 주인\n\n${edited}`);
+  await planner.getByRole("button", { name: "컷 계획 함께 보기" }).click();
+  const plans = (await collection.inputValue()).split("\n\n────────\n\n");
+  expect(plans.map(row => row.match(/^\d+컷 /gmu)?.length)).toEqual([10, 10, 14, 10, 10]);
+  expect(plans[2]).toContain("14컷  소연: “다음 역에서 만나.”");
+  expect(plans.at(-1)).toContain(`10컷  ${finale}`);
+  await expect(planner.getByRole("button", { name: "대본과 컷 계획 복사" })).toBeVisible();
+  // 4화의 마지막 컷까지 입력 칸을 스크롤해 회차마다 컷 번호가 다시 시작하는 위치를 함께 남긴다.
+  await collection.focus();
+  await collection.evaluate((el: HTMLTextAreaElement) => {
+    const end = el.value.indexOf("14컷  소연");
+    el.setSelectionRange(end, end);
+  });
+  await collection.press("ArrowDown");
+  await collection.evaluate(el => {
+    el.scrollTop += el.clientHeight / 3;
+    el.scrollIntoView({ block: "center" });
+  });
+  await checkPage(page, info, "다섯 화 대본과 컷 계획", surface);
+  await planner.getByRole("button", { name: "대본만 보기" }).click();
+  await expect(collection).toHaveValue(all);
+  await expect(status).toHaveText(before);
   await planner.getByRole("button", { name: "대본 5편 추가" }).click();
   await expect(script).toHaveValue(last);
   await expect(status).toHaveText(before);
