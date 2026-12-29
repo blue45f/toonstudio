@@ -29,6 +29,22 @@ function job(name) {
   return block;
 }
 
+test("CI 최적화는 전체 시크릿 검사와 독립 DB 실행·릴리스 workspace를 유지한다", () => {
+  const lint = job("lint");
+  const secret = lint.split(/(?=^ {6}- )/mu).filter(step => step.startsWith("      - name: Secret scan\n"));
+  assert.equal(secret.length, 1);
+  assert.match(secret[0], /^ {8}run: pnpm run quality:secrets$/mu);
+  assert.doesNotMatch(secret[0], /^ {8}if:/mu, "PR에서도 전체 검사를 생략하지 않습니다.");
+
+  const diagnostic = readFileSync(new URL("../.github/workflows/full-test-diagnostic.yml", import.meta.url), "utf8");
+  const bootstrap = diagnostic.split(/(?=^ {6}- )/mu).find(step => step.startsWith("      - name: Bootstrap a fresh disposable database with the runtime role boundary\n"));
+  assert.ok(bootstrap);
+  assert.doesNotMatch(bootstrap, /^ {8}if:/mu, "서로 다른 PostgreSQL 서비스가 초기 권한·스키마 없이 실행되면 안 됩니다.");
+  assert.match(bootstrap, /bootstrap-empty-production-database\.mjs --execute --allow-loopback/u);
+  const release = readFileSync(new URL("../.github/workflows/api-container-release.yml", import.meta.url), "utf8");
+  assert.match(release, /^ {12}!\/tests\/\*\n {12}\/tests\/integration\/$/mu, "frozen workspace install에 참여하는 integration package는 보존해야 합니다.");
+});
+
 function parseVitestShellArguments(command) {
   const usesContinuation = /\\\r?\n/u.test(command);
   const args = [];
