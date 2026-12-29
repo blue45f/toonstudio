@@ -473,7 +473,7 @@
   cursor: pointer;
 }
 
-.more-menu__sheet .more-menu__item { min-block-size: 3.125rem; }
+.more-menu__sheet .more-menu__item { min-block-size: 3.5rem; }
 
 /* 그림판: 그림이 있는 항목은 칸으로, 없는 항목은 아래 한 줄로 놓는다. */
 .more-menu__list[data-pictures="true"],
