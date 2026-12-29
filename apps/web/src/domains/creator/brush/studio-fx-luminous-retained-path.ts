@@ -8,6 +8,7 @@
  * and this module is what turns that promise into retained device work.
  */
 import {
+  studioFxLuminousRibbonPolygonCount,
   traceStudioFxLuminousRibbonPass,
   traceStudioFxLuminousRibbonPassRange,
   type StudioFxLuminousRibbonPassPlan,
@@ -106,7 +107,8 @@ export function fillStudioFxLuminousRibbonPass(
 ): void {
   if (retained && typeof Path2D !== "undefined") {
     const generation = retained.builder.generation();
-    const stable = retained.builder.stablePolygonCount();
+    const polygonCount = studioFxLuminousRibbonPolygonCount(plan);
+    const stable = Math.min(retained.builder.stablePolygonCount(), polygonCount);
     if (
       retained.stablePath === null
       || retained.generation !== generation
@@ -126,13 +128,19 @@ export function fillStudioFxLuminousRibbonPass(
       retained.stablePolygonCount = stable;
     }
     try {
+      if (stable >= polygonCount) {
+        context.fill(retained.stablePath, "nonzero");
+        return;
+      }
       const frame = new Path2D();
-      frame.addPath(retained.stablePath);
+      if (stable > 0) {
+        frame.addPath(retained.stablePath);
+      }
       traceStudioFxLuminousRibbonPassRange(
         frame,
         plan,
         stable,
-        plan.polygons.length,
+        polygonCount,
       );
       context.fill(frame, "nonzero");
       return;

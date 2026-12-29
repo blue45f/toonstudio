@@ -138,6 +138,38 @@ function bloomPassRadii(size: number): [number, number, number] {
  *
  * Uint8ClampedArray가 반올림·0..255 클램프를 처리한다. 알파(+3)는 보존. 작은 이미지도 안전.
  */
+// 1024x1024 RGBA(버퍼당 16 MiB, 최대 48 MiB)까지만 모듈 스크래치를 유지해
+// 대형 단발 호출로 인한 상주 메모리 증가를 막고, 초과 크기는 호출마다 새 버퍼를 할당하되
+// blurTmp 하나를 그 호출 내의 3패스 박스블러에서 공유한다.
+const MAX_RETAINED_GLOW_SCRATCH_FLOATS = 1024 * 1024 * 4;
+let glowBrightScratch = new Float32Array(0);
+let glowBlurredScratch = new Float32Array(0);
+let glowBlurTmpScratch = new Float32Array(0);
+
+function acquireGlowBuffers(len: number): {
+  bright: Float32Array;
+  blurred: Float32Array;
+  blurTmp: Float32Array;
+} {
+  if (len <= MAX_RETAINED_GLOW_SCRATCH_FLOATS) {
+    if (glowBrightScratch.length < len) {
+      glowBrightScratch = new Float32Array(len);
+      glowBlurredScratch = new Float32Array(len);
+      glowBlurTmpScratch = new Float32Array(len);
+    }
+    return {
+      bright: glowBrightScratch.subarray(0, len),
+      blurred: glowBlurredScratch.subarray(0, len),
+      blurTmp: glowBlurTmpScratch.subarray(0, len),
+    };
+  }
+  return {
+    bright: new Float32Array(len),
+    blurred: new Float32Array(len),
+    blurTmp: new Float32Array(len),
+  };
+}
+
 export function applyGlow(img: StudioImageDataLike, g: Glow): void {
   if (isIdentityGlow(g)) return;
   const { data, width, height } = img;
@@ -149,13 +181,20 @@ export function applyGlow(img: StudioImageDataLike, g: Glow): void {
   const tint = tinted ? hexChannels(g.color) : { r: 0, g: 0, b: 0 };
 
   // --- 1) 밝은 레이어: threshold 이상 = 1, 니 구간은 부분 가중, 그 아래 0 ---
-  const bright = new Float32Array(data.length);
+  const { bright, blurred, blurTmp } = acquireGlowBuffers(data.length);
+  let hasBright = false;
   for (let i = 0; i < data.length; i += 4) {
     const r = data[i]!;
     const gg = data[i + 1]!;
     const b = data[i + 2]!;
     const lum = LUMA_R * r + LUMA_G * gg + LUMA_B * b;
-    if (lum <= kneeLo) continue; // 니 아래 어두운 픽셀은 0(이미 초기값)
+    if (lum <= kneeLo) {
+      bright[i] = 0;
+      bright[i + 1] = 0;
+      bright[i + 2] = 0;
+      continue;
+    }
+    hasBright = true;
     const w = smoothstep01((lum - kneeLo) / GLOW_KNEE); // cut 이상이면 1
     if (tinted) {
       // 단색 글로우 — 추출 휘도 비율(L/255)·니 가중으로 칠해 밝을수록 진하게.
@@ -170,15 +209,15 @@ export function applyGlow(img: StudioImageDataLike, g: Glow): void {
       bright[i + 2] = b * w;
     }
   }
+  if (!hasBright) return;
 
   // --- 2) 밝은 레이어를 합계 반경 size의 3패스로 번지게(가우시안형 프로파일) ---
-  // bright ↔ blurred 두 버퍼를 핑퐁하며 0이 아닌 반경 패스만 실행. 마지막 결과가 bloom.
-  const blurred = new Float32Array(data.length);
+  // bright ↔ blurred 두 버퍼를 핑퐁하고 blurTmp는 3패스 모두 재사용한다.
   let bloom: Float32Array = bright;
   for (const r of bloomPassRadii(g.size)) {
     if (r <= 0) continue;
     const target = bloom === bright ? blurred : bright;
-    boxBlurRgb(bloom, target, width, height, r);
+    boxBlurRgb(bloom, target, width, height, r, blurTmp);
     bloom = target;
   }
 
