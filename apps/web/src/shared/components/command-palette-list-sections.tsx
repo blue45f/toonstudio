@@ -7,7 +7,7 @@ import { TRENDING_TAG_EN } from "./command-palette-copy-en";
 import { PALETTE_MODE_TABS, TRENDING_TAGS, type PALETTE_STUDIO_TOOLS, type palettePagesForLocale } from "./command-palette-data";
 import type { PaletteMode } from "./command-palette-types";
 import { MiniPoster } from "./rank-row";
-import { SpectrumNavIcon } from "./icons/SpectrumNavIcon";
+import { SiteToolIcon } from "./icons/SiteToolIcon";
 import { RatingInline } from "./ui/stars";
 import type { UnifiedSearchItem } from "./unified-search";
 
@@ -431,7 +431,7 @@ export function CommandPaletteTailSections({
               onSelect={() => onExecuteStudioTool(tool.id)}
               className="group flex min-h-11 cursor-pointer items-center gap-3 rounded-lg px-2.5 py-2 text-sm text-fg transition-colors data-[selected=true]:bg-raised"
             >
-              <SpectrumNavIcon id={tool.id} domain="draw" fallbackIcon={tool.icon} size={15} strokeWidth={1.7} badge scale="sm" />
+              <SiteToolIcon id={tool.id} domain="draw" fallbackIcon={tool.icon} size={15} strokeWidth={1.7} badge scale="sm" />
               <div className="min-w-0 flex-1">
                 <span className="font-medium text-fg break-keep">{tool.name}</span>
                 <p className="truncate text-xs text-fg-3">{tool.tip}</p>
@@ -512,7 +512,7 @@ export function CommandPaletteTailSections({
                 onSelect={() => onNavigate(item.href, effectiveQuery)}
                 className="flex min-h-11 cursor-pointer items-center gap-3 rounded-lg px-2.5 py-2 text-sm text-fg transition-colors data-[selected=true]:bg-raised"
               >
-                <SpectrumNavIcon id={iconId} href={item.href} fallbackIcon={Icon} size={15} strokeWidth={1.7} badge scale="sm" />
+                <SiteToolIcon id={iconId} href={item.href} fallbackIcon={Icon} size={15} strokeWidth={1.7} badge scale="sm" />
                 <div className="min-w-0 flex-1">
                   <span className="font-medium text-fg">{item.title}</span>
                   {item.description ? <span className="ml-2 text-xs text-fg-3">{item.description}</span> : null}
@@ -531,7 +531,7 @@ export function CommandPaletteTailSections({
             onSelect={() => onNavigate(unifiedAssetsMoreHref, effectiveQuery)}
             className="flex min-h-11 cursor-pointer items-center gap-3 rounded-lg px-2.5 py-2 text-sm font-semibold text-accent transition-colors data-[selected=true]:bg-accent-soft"
           >
-            <SpectrumNavIcon id="market" fallbackIcon={Store} size={15} strokeWidth={1.7} badge scale="sm" />
+            <SiteToolIcon id="market" fallbackIcon={Store} size={15} strokeWidth={1.7} badge scale="sm" />
             <span>{formatI18nTemplate(bi("소재 마켓에서 '{query}' 찾기", "Find '{query}' in the asset market"), { query: effectiveQuery })}</span>
             <ExternalLink size={12} className="ml-auto" />
           </Command.Item>
@@ -553,7 +553,7 @@ export function CommandPaletteTailSections({
                 onSelect={() => onNavigate(page.href)}
                 className="flex min-h-11 cursor-pointer items-center gap-3 rounded-lg px-2.5 py-2 text-sm text-fg transition-colors data-[selected=true]:bg-raised"
               >
-                <SpectrumNavIcon id={page.id} href={page.href} fallbackIcon={Icon} size={15} strokeWidth={1.7} badge scale="sm" />
+                <SiteToolIcon id={page.id} href={page.href} fallbackIcon={Icon} size={15} strokeWidth={1.7} badge scale="sm" />
                 <div className="min-w-0 flex-1">
                   <span className="font-medium text-fg">{page.title}</span>
                   <span className="ml-2 text-xs text-fg-3">

@@ -17,12 +17,12 @@ import Link from "@/shared/navigation/router-link";
 import {
   SITE_NAVIGATION_ITEMS,
   SITE_UTILITY_NAVIGATION,
-  resolveNavigationGroupsFor,
   siteNavigationText,
   type SiteNavigationItem,
   type SiteNavigationLocale,
 } from "./site-navigation";
-import { SpectrumNavIcon } from "./icons/SpectrumNavIcon";
+import { resolveNavigationGroupsFor } from "./site-navigation-order";
+import { SiteToolIcon } from "./icons/SiteToolIcon";
 import { PictureGrid } from "./scene/PictureTile";
 import { rememberMenuItem, type SiteMenuReturn } from "./site-menu-return";
 import { SitePurposeGraphic, SiteTaskTile } from "./SiteTaskTile";
@@ -232,7 +232,7 @@ export function SiteMenuDestinations({
     const Icon = item.icon;
     return <li key={item.id}>
       <Link {...itemReturn(item.id)} href={item.href} aria-label={siteNavigationText(item.label, locale)} onKeyDown={navigateResults} aria-current={currentResult === item ? "page" : undefined}>
-        <SpectrumNavIcon id={item.id} href={item.href} fallbackIcon={Icon} size={18} strokeWidth={1.7} badge scale="sm" />
+        <SiteToolIcon id={item.id} href={item.href} fallbackIcon={Icon} size={18} strokeWidth={1.7} badge scale="sm" />
         <span><strong>{siteNavigationText(item.label, locale)}</strong><small>{siteNavigationText(item.description, locale)}</small></span>
         <ChevronRight size={16} aria-hidden="true" />
       </Link>
@@ -251,7 +251,7 @@ export function SiteMenuDestinations({
             aria-current={item === currentDirect ? "page" : undefined}
             className="site-menu-task__sublink"
           >
-            <SpectrumNavIcon id={item.id} href={item.href} fallbackIcon={item.icon} size={18} strokeWidth={1.7} badge scale="sm" />
+            <SiteToolIcon id={item.id} href={item.href} fallbackIcon={item.icon} size={18} strokeWidth={1.7} badge scale="sm" />
             <span>{itemLabel}</span>
           </Link>
         </li>;
@@ -355,13 +355,13 @@ export function SiteMenuDestinations({
             className="site-menu-dock__item"
             data-menu-primary={item.id}
           >
-            <Icon size={22} strokeWidth={1.8} aria-hidden="true" />
+            <SiteToolIcon id={item.id} href={item.href} fallbackIcon={Icon} size={24} bare />
             <span>{short ? bt(short[0], short[1]) : label}</span>
           </Link>;
         })}
         {personalUtilityItems.length > 0 ? <div data-menu-opener={PERSONAL_GROUP_ID}>
           <button type="button" className="site-menu-dock__item" onClick={() => setOpenGroupId(PERSONAL_GROUP_ID)}>
-            <UserRound size={22} strokeWidth={1.8} aria-hidden="true" />
+            <SiteToolIcon id="site-menu-account" fallbackIcon={UserRound} size={24} bare />
             <span>{personalLabel}</span>
           </button>
         </div> : null}

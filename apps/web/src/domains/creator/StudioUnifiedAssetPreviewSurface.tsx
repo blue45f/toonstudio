@@ -1,3 +1,4 @@
+import { ActionIcon } from "@/shared/components/icons/ActionIcon";
 import { r3c07StatusText } from "./studio-panel-extended-status-i18n";
 import { Box, Rotate3d, TriangleAlert } from "lucide-react";
 import { useEffect, useMemo, useRef, useState, type PointerEvent, type RefObject } from "react";
@@ -568,7 +569,7 @@ function ThreePreview({
           className="pointer-events-none absolute bottom-2 right-2 inline-flex items-center gap-1 rounded-full border border-line bg-panel/80 px-2 py-1 text-xs font-bold text-fg-2 shadow-sm"
           aria-hidden
         >
-          <Rotate3d size={12} />
+          <ActionIcon icon={Rotate3d} size={18} />
           {scrubbing ? bt("좌우로 움직여 회전", "Move sideways to rotate") : "360°"}
         </span>
       ) : null}
@@ -581,10 +582,10 @@ function ThreePreview({
             setAutoRotate(next);
           }}
           aria-pressed={autoRotate}
-          className="absolute bottom-3 right-3 inline-flex min-h-10 items-center gap-1.5 rounded-full border border-line bg-panel/85 px-3 text-xs font-semibold text-fg shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+          className="absolute bottom-3 right-3 inline-flex min-h-11 items-center gap-1.5 rounded-full border border-line bg-panel/85 px-3 text-xs font-semibold text-fg shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
         >
-          <Rotate3d size={15} aria-hidden />
-          {autoRotate ? "자동 회전 끄기" : "자동 회전"}
+          <ActionIcon icon={Rotate3d} />
+          {autoRotate ? bt("자동 회전 끄기", "Stop rotating") : bt("자동 회전", "Auto-rotate")}
         </button>
       ) : null}
     </div>

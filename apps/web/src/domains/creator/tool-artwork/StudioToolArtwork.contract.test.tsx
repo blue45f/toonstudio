@@ -37,10 +37,11 @@ describe("StudioToolArtwork & 크리에이터 도메인 다층 컬러 SVG 아이
       expect(host?.querySelectorAll("img")).toHaveLength(0);
       const svg = host?.querySelector(":scope > svg");
       expect(svg?.getAttribute("stroke-width")).toBe("1.75");
+      expect(svg?.querySelector("image")?.getAttribute("data-icon-art")).toBeTruthy();
       expect(svg?.querySelector('[data-tool-layer="wash"]')).not.toBeNull();
       expect(svg?.querySelector('[data-tool-layer="secondary"]')).not.toBeNull();
       expect(svg?.querySelector('[data-tool-layer="primary"]')).not.toBeNull();
-      outlines.add(svg!.innerHTML);
+      outlines.add(svg!.querySelector('[data-tool-layer="primary"]')!.getAttribute("d")!);
       unmount();
     }
     expect(outlines.size).toBe(CORE_STUDIO_TOOLS.length);

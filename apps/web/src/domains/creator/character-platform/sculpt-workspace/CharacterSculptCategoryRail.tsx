@@ -13,11 +13,25 @@ import {
 
 import type { CharacterSlotKind } from "./character-sculpt-contract";
 import type { CharacterShaperBinding } from "./character-sculpt-ui-contract";
-import type { KeyboardEvent } from "react";
+import type { KeyboardEvent, ReactNode } from "react";
 
+import { IconArtwork } from "@/shared/components/icons/IconArtwork";
 import { useT } from "@/shared/lib/i18n";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import "./character-hand-targets.css";
+
+function PartIcon({ slot, size, children }: {
+  readonly slot: CharacterSlotKind;
+  readonly size: number;
+  readonly children: ReactNode;
+}) {
+  return (
+    <svg className="character-part-icon" viewBox="0 0 24 24" width={size} height={size} aria-hidden="true" focusable="false">
+      <IconArtwork glyph={slot} />
+      <g data-icon-lines="">{children}</g>
+    </svg>
+  );
+}
 
 /** 방향키·Home/End로 목록 안의 다음 위치를 고른다. 다른 키는 null. */
 function nextRovingIndex(key: string, index: number, count: number): number | null {
@@ -70,7 +84,9 @@ export function CharacterShaperCategoryRail({ activeSlot, onSelectSlot, binding,
         aria-current={selected ? "true" : undefined} aria-pressed={selected}
         tabIndex={selected ? 0 : -1}
         onClick={() => onSelectSlot(selected ? activeSlot : category.slots[0])}>
-        <span className="character-category-rail__icon"><Studio3dToolIcon name={category.icon} size={23} /></span>
+        <span className="character-category-rail__icon">
+          <PartIcon slot={category.icon} size={27}><Studio3dToolIcon name={category.icon} size={24} /></PartIcon>
+        </span>
         <span>{t(`studio.character.categories.${category.id}`, category.label)}</span>
         {changed ? <span className="sr-only">{bt("변경됨", "Changed")}</span> : null}
       </button>;
@@ -174,7 +190,7 @@ export function CharacterShaperSubslotTabs({ activeSlot, onSelectSlot, binding, 
         title={`${label}${meta?.hint ? ` · ${meta.hint}` : ""}${hotkey ? ` (${hotkey})` : ""}`}
         onClick={() => chooseSlot(slot)}>
         <span className="character-subslot-tabs__icon">
-          <Icon size={15} aria-hidden />
+          <PartIcon slot={slot} size={20}><Icon size={24} aria-hidden /></PartIcon>
           {changed ? <span aria-hidden className="character-subslot-tabs__dot" /> : null}
         </span>
         <span className="character-subslot-tabs__label">{label}</span>

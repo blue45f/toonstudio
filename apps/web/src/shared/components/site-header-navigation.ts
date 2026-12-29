@@ -12,7 +12,7 @@ import {
   type SiteNavigationText,
 } from "./site-navigation";
 import { isDiscoverPurposeRoute } from "./site-public-routes";
-import { workspaceNavigationActiveId } from "./workspace/workspace-navigation-model";
+import { workspaceNavigationActiveId } from "./workspace/workspace-active-destination";
 
 import { canonicalSitePath } from "@/shared/lib/site-route-authority";
 

@@ -1,3 +1,4 @@
+import { ActionIcon } from "@/shared/components/icons/ActionIcon";
 import { StudioBg3dSectionPanel } from "./StudioBg3dSectionPanel";
 import { StudioBg3dShotList, type StudioBg3dShotOutputViewport } from "./StudioBg3dShotList";
 import type { StudioBg3dShotAspectCommand } from "./studio-bg3d-shot-aspect-authoring";
@@ -238,7 +239,7 @@ export function StudioBg3dAiReferenceAction({
             aria-hidden
           />
         ) : (
-          <CameraIcon size={14} aria-hidden />
+          <ActionIcon icon={CameraIcon} size={19} />
         )}
         {translateCurrentStaticSourceText("domains.creator.bg3d.StudioBg3dViewPanelContent", "ko", "현재 샷으로 AI 시안")}</button>
       <p

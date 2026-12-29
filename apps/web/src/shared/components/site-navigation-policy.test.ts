@@ -1,11 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-import {
-  SITE_NAVIGATION_ITEMS,
-  effectiveNavigationTier,
-  resolveNavigationFor,
-  type SiteNavigationExposureContext,
-} from "./site-navigation";
+import { SITE_NAVIGATION_ITEMS } from "./site-navigation";
+import { effectiveNavigationTier, resolveNavigationFor, type SiteNavigationExposureContext } from "./site-navigation-order";
 
 const GUEST: SiteNavigationExposureContext = { signedIn: false, hasTeam: false, hasProject: false, isSeller: false };
 const MEMBER: SiteNavigationExposureContext = { signedIn: true, hasTeam: false, hasProject: false, isSeller: false };

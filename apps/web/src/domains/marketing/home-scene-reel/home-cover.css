@@ -99,8 +99,8 @@ html:has(.home-cover) { scrollbar-gutter: stable; }
   display: inline-grid;
   place-items: center;
   flex: none;
-  inline-size: 1.25rem;
-  block-size: 1.25rem;
+  inline-size: 1.5rem;
+  block-size: 1.5rem;
 }
 .home-cover__icon > svg { inline-size: 100%; block-size: 100%; }
 .home-cover .home-cover__start[data-tone="fill"] {

@@ -11,11 +11,11 @@ import { SITE_TOOL_DESTINATIONS, siteTaskNames } from "./site-tool-catalog";
 import {
   SITE_NAVIGATION_GROUPS,
   SITE_NAVIGATION_ITEMS,
-  resolveNavigationOrder,
   siteNavigationGroupForPath,
   siteNavigationLocale,
   siteNavigationText,
 } from "./site-navigation";
+import { resolveNavigationOrder } from "./site-navigation-order";
 
 export const PALETTE_MODE_TABS: { id: PaletteMode; label: string; prefix?: string }[] = [
   { id: "all", label: "전체" },

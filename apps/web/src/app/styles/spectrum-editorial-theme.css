@@ -24,6 +24,14 @@
   --spectrum-gallery-ebony: oklch(0.145 0.005 65);
   --spectrum-gallery-paper: oklch(0.98 0.006 85);
 
+  /* 인쇄 그림의 넓은 면에 쓰는 안료. 윤곽선과 글자는 각 표면의 전경색을 따른다. */
+  --spectrum-ink-coral: oklch(0.723 0.176 32);
+  --spectrum-ink-honey: oklch(0.855 0.153 84);
+  --spectrum-ink-aqua: oklch(0.788 0.128 185);
+  --spectrum-ink-sky: oklch(0.715 0.142 244);
+  --spectrum-ink-leaf: oklch(0.789 0.168 144);
+  --spectrum-ink-rose: oklch(0.758 0.162 356);
+
   /* 5대 도메인 아티스트 안료 시그니처 (다크 갤러리 기본 기준 · WCAG AA >= 4.5:1) */
   --spectrum-pigment-draw: oklch(0.715 0.165 28);
   --spectrum-pigment-draw-soft: oklch(0.715 0.165 28 / 0.14);

@@ -1462,6 +1462,7 @@ apps/web/src/domains/creator/team-collab/studio-scoped-write-authority.test.ts
 apps/web/src/domains/creator/team-collab/studio-scoped-write-client.test.ts
 apps/web/src/domains/creator/template/StudioCutToolPopoverBody.test.tsx
 apps/web/src/domains/creator/timeline/StudioAnimTimelinePanel.test.tsx
+apps/web/src/domains/creator/tool-artwork/StudioToolArtwork.contract.test.tsx
 apps/web/src/domains/creator/vector/studio-node-edit-pointer-ownership.test.tsx
 apps/web/src/domains/creator/virtual-space
 apps/web/src/domains/creator/virtual-space/StudioReviewPolicyHistory.test.tsx
@@ -1851,6 +1852,8 @@ apps/web/src/domains/learn/learning-model.test.ts
 apps/web/src/domains/learn/learning-paths.test.ts
 apps/web/src/domains/learn/lesson-art.test.ts
 apps/web/src/domains/legal/CustomerSupportChat.test.tsx
+apps/web/src/domains/legal/SitemapDirectoryPage.export.test.tsx
+apps/web/src/domains/legal/SitemapDirectoryPage.visual-hub.test.tsx
 apps/web/src/domains/legal/SitemapMenu.test.tsx
 apps/web/src/domains/legal/SitemapPage.export.test.tsx
 apps/web/src/domains/legal/SitemapPage.test.ts
@@ -1897,14 +1900,17 @@ apps/web/src/shared/components/AtelierFoldedPageGuide.test.tsx
 apps/web/src/shared/components/CreatorExperienceModeSwitch.test.tsx
 apps/web/src/shared/components/LanguagePicker.test.tsx
 apps/web/src/shared/components/SiteMenuDestinations.test.tsx
+apps/web/src/shared/components/SiteMenuUtilities.test.tsx
 apps/web/src/shared/components/SurfaceTelemetryAudioHud.test.tsx
 apps/web/src/shared/components/accessible-tooltip-placement.test.ts
+apps/web/src/shared/components/command-palette-data.test.ts
 apps/web/src/shared/components/comments/threaded-comment-section.hash.test.tsx
 apps/web/src/shared/components/contract-review/ContractReviewChecklist.test.tsx
 apps/web/src/shared/components/contract-review/LazyContractReviewChecklist.error.test.tsx
 apps/web/src/shared/components/contract-review/LazyContractReviewChecklist.test.tsx
 apps/web/src/shared/components/contract-review/contract-review-answer-store.test.ts
 apps/web/src/shared/components/contract-review/contract-review-checklist.test.ts
+apps/web/src/shared/components/icons/IconArtwork.test.tsx
 apps/web/src/shared/components/icons/SpectrumNavIcon.contract.test.tsx
 apps/web/src/shared/components/mobile-panel/mobile-panel.test.tsx
 apps/web/src/shared/components/mobile-route-density-contract.test.ts
@@ -1914,8 +1920,12 @@ apps/web/src/shared/components/route-purpose-scene.contract.test.ts
 apps/web/src/shared/components/scene/scene-kit.test.tsx
 apps/web/src/shared/components/site-beta-strip.contract.test.ts
 apps/web/src/shared/components/site-experience/node-resolvable-imports.contract.test.ts
+apps/web/src/shared/components/site-footer.test.tsx
 apps/web/src/shared/components/site-header-mobile-nav.test.tsx
 apps/web/src/shared/components/site-menu-return.test.tsx
+apps/web/src/shared/components/site-navigation-policy.test.ts
+apps/web/src/shared/components/site-navigation-tier-rendering.test.ts
+apps/web/src/shared/components/site-navigation.test.ts
 apps/web/src/shared/components/title-card.flipbook.test.tsx
 apps/web/src/shared/components/title-card.rating.test.tsx
 apps/web/src/shared/components/title-card.return-focus.test.tsx
@@ -1934,6 +1944,7 @@ apps/web/src/shared/lib/creator-role-workspace-contract.test.ts
 apps/web/src/shared/lib/pwa-file-launch-queue.test.ts
 apps/web/src/shared/lib/theme-presets.test.ts
 apps/web/src/shared/lib/trim-trailing-slashes.test.ts
+apps/web/src/shared/navigation/site-navigation-continuity.test.tsx
 apps/web/tests/vite-react-compiler-runtime-interop.test.ts
 apps/web/tools/browser-harnesses/plasticine-materials/browser-png-illustration.test.mjs
 apps/web/tools/browser-harnesses/studio-p2p-direct-diagnostics.test.ts
