@@ -1371,6 +1371,7 @@ apps/web/src/domains/creator/studio-cuttoon-editor/StudioDrawingAppBar.test.tsx
 apps/web/src/domains/creator/studio-cuttoon-editor/StudioDrawingClarityPaneHeading.escape.test.tsx
 apps/web/src/domains/creator/studio-cuttoon-editor/StudioDrawingClarityTaskActions.test.tsx
 apps/web/src/domains/creator/studio-cuttoon-editor/StudioDrawingOptionSegments.test.tsx
+apps/web/src/domains/creator/studio-cuttoon-editor/StudioFloatingSurface.test.tsx
 apps/web/src/domains/creator/studio-cuttoon-editor/StudioQuickAccessTooltip.test.tsx
 apps/web/src/domains/creator/studio-cuttoon-editor/StudioWorkspaceMenu.applied-device.test.tsx
 apps/web/src/domains/creator/studio-cuttoon-editor/character-image-edits/StudioCharacterQuickControls.test.tsx
