@@ -432,7 +432,14 @@ export function useStudioCutAllInOneStudioActions(
     if (visibleBubbles.length >= 2) {
       const primary = selectedBubble;
       const frameId = (bubble: BubbleEl) => {
-        if (bubble.frameClipId) return model.elements.some(e => e.type === "frame" && !e.hidden && e.id === bubble.frameClipId) ? bubble.frameClipId : null;
+        const clipId = "frameClipId" in bubble && typeof bubble.frameClipId === "string"
+          ? bubble.frameClipId
+          : null;
+        if (clipId) {
+          return model.elements.some((e) => e.type === "frame" && !e.hidden && e.id === clipId)
+            ? clipId
+            : null;
+        }
         const cx = bubble.x + bubble.width / 2; const cy = bubble.y + bubble.height / 2;
         return model.elements.find(e => e.type === "frame" && !e.hidden && cx >= e.x && cx <= e.x + e.width && cy >= e.y && cy <= e.y + e.height)?.id ?? null;
       };
