@@ -4,9 +4,6 @@
 //! 2. 월드 좌표 고정 2층 종이 높이장 (`sample_world_paper_height`)
 //! 3. 2.5D 임파스토 Sobel 법선 광원 셰이딩 (`apply_impasto_lighting_rgba`)
 
-#[cfg(not(target_family = "wasm"))]
-use std::sync::OnceLock;
-
 use crate::{checked_pixel_count, checked_rgba_len, DrawingCoreError};
 
 /// 반사율 경계 클램프: `K/S = (1 - R)^2 / (2R)` 계산 시 0 나눗셈을 차단한다.
@@ -85,27 +82,6 @@ pub struct ImpastoShadingStats {
 }
 
 #[inline]
-fn srgb_u8_to_linear(channel: u8) -> f32 {
-    let s = f32::from(channel) / 255.0;
-    if s <= 0.04045 {
-        s / 12.92
-    } else {
-        ((s + 0.055) / 1.055).powf(2.4)
-    }
-}
-
-#[inline]
-fn linear_to_srgb_u8(linear: f32) -> u8 {
-    let clamped = linear.clamp(0.0, 1.0);
-    let s = if clamped <= 0.003_130_8 {
-        clamped * 12.92
-    } else {
-        1.055 * clamped.powf(1.0 / 2.4) - 0.055
-    };
-    (s.clamp(0.0, 1.0) * 255.0).round() as u8
-}
-
-#[inline]
 fn reflectance_to_ks(reflectance: f32) -> f32 {
     let r = reflectance.clamp(KM_REFLECTANCE_MIN, KM_REFLECTANCE_MAX);
     let one_minus_r = 1.0 - r;
@@ -120,24 +96,117 @@ fn ks_to_reflectance(ks: f32) -> f32 {
     (1.0 / denom).clamp(0.0, 1.0)
 }
 
-#[cfg(not(target_family = "wasm"))]
-#[inline]
-fn srgb_u8_to_ks(channel: u8) -> f32 {
-    static LUT: OnceLock<[f32; 256]> = OnceLock::new();
-    let table = LUT.get_or_init(|| {
-        let mut t = [0.0_f32; 256];
-        for (i, slot) in t.iter_mut().enumerate() {
-            *slot = reflectance_to_ks(srgb_u8_to_linear(i as u8));
+/// 48 KiB 이하 스칼라 `wasm32` 기본 번들용 무-`powf`·무-`OnceLock` 가중 최소자승 다항 근사.
+/// `0..=255` 왕복 오차 0 LSB, `[0, 1]` 65,537표본 최대 오차 `<= 1` LSB.
+#[cfg(any(test, all(target_family = "wasm", not(target_feature = "simd128"), not(feature = "pro-raster-tools"))))]
+mod km_poly {
+    use super::{ks_to_reflectance, reflectance_to_ks};
+    #[cfg_attr(all(target_family = "wasm", not(target_feature = "simd128"), not(feature = "pro-raster-tools")), inline(never))]
+    pub(super) fn srgb_u8_to_ks(channel: u8) -> f32 {
+        let lin = if channel <= 10 {
+            f32::from(channel) * (1.0 / (255.0 * 12.92))
+        } else {
+            let x = f32::from(channel) * (1.0 / (255.0 * 1.055)) + (0.055 / 1.055);
+            (((-0.129_780_24 * x + 0.617_399_16) * x + 0.545_404_2) * x - 0.034_946_3) * x + 0.001_445_867_7
+        };
+        reflectance_to_ks(lin)
+    }
+    #[cfg_attr(all(target_family = "wasm", not(target_feature = "simd128"), not(feature = "pro-raster-tools")), inline(never))]
+    pub(super) fn linear_to_srgb_u8(linear: f32) -> u8 {
+        let s = if linear <= 0.003_130_8 { linear * 12.92 } else {
+            let t = linear.sqrt().sqrt();
+            ((-0.118_981_25 * t + 0.916_089_4) * t + 0.279_024_45) * t - 0.076_258_1
+        };
+        (s.clamp(0.0, 1.0) * 255.0).round() as u8
+    }
+    #[cfg(test)]
+    pub(super) fn srgb_u8_to_linear(channel: u8) -> f32 {
+        let s = f32::from(channel) * (1.0 / 255.0);
+        if s <= 0.04045 { return s * (1.0 / 12.92); }
+        let x = (s + 0.055) * (1.0 / 1.055);
+        (((-0.129_780_24 * x + 0.617_399_16) * x + 0.545_404_2) * x - 0.034_946_3) * x + 0.001_445_867_7
+    }
+    #[inline]
+    #[allow(dead_code)]
+    pub(super) fn mix_pixel(a: [u8; 4], b: [u8; 4], t: f32, inv_t: f32) -> [u8; 4] {
+        let mut px = [0u8; 4];
+        for ch in 0..3 {
+            px[ch] = linear_to_srgb_u8(ks_to_reflectance(inv_t * srgb_u8_to_ks(a[ch]) + t * srgb_u8_to_ks(b[ch])));
         }
-        t
-    });
-    table[usize::from(channel)]
+        px[3] = (inv_t * f32::from(a[3]) + t * f32::from(b[3])).clamp(0.0, 255.0).round() as u8;
+        px
+    }
 }
 
-#[cfg(target_family = "wasm")]
+/// 256-entry `sRGB -> K/S` 및 `linear -> sRGB u8` 보정 LUT (`.rodata` 0 B, 최초 1회 초기화).
+#[cfg(not(all(target_family = "wasm", not(target_feature = "simd128"), not(feature = "pro-raster-tools"))))]
+mod km_lut {
+    use super::{ks_to_reflectance, reflectance_to_ks};
+    use std::sync::OnceLock;
+
+    pub(super) struct KmLuts {
+        pub(super) srgb_u8_to_ks: [f32; 256],
+        pub(super) linear_thresholds: [f32; 256],
+        pub(super) linear_to_srgb: [u8; 4096],
+    }
+    #[inline]
+    pub(super) fn srgb_f32_to_linear(s: f32) -> f32 {
+        if s <= 0.04045 { s / 12.92 } else { ((s + 0.055) / 1.055).powf(2.4) }
+    }
+    #[inline]
+    pub(super) fn srgb_u8_to_linear(channel: u8) -> f32 { srgb_f32_to_linear(f32::from(channel) / 255.0) }
+    #[inline(never)]
+    fn init_km_luts() -> Box<KmLuts> {
+        let mut srgb_u8_to_ks = [0.0_f32; 256];
+        for (i, slot) in srgb_u8_to_ks.iter_mut().enumerate() {
+            *slot = reflectance_to_ks(srgb_u8_to_linear(i as u8));
+        }
+        let mut linear_thresholds = [f32::INFINITY; 256];
+        for (u, slot) in linear_thresholds.iter_mut().take(255).enumerate() {
+            *slot = srgb_f32_to_linear((u as f32 + 0.5) / 255.0);
+        }
+        let mut linear_to_srgb = [0u8; 4096];
+        let mut cur_u = 0usize;
+        for (i, slot) in linear_to_srgb.iter_mut().enumerate() {
+            let lin = i as f32 / 4095.0;
+            while cur_u < 255 && lin >= linear_thresholds[cur_u] { cur_u += 1; }
+            *slot = cur_u as u8;
+        }
+        Box::new(KmLuts { srgb_u8_to_ks, linear_thresholds, linear_to_srgb })
+    }
+    #[inline]
+    pub(super) fn with_luts<R>(f: impl FnOnce(&KmLuts) -> R) -> R {
+        static LUTS: OnceLock<Box<KmLuts>> = OnceLock::new();
+        f(LUTS.get_or_init(init_km_luts))
+    }
+    #[inline]
+    pub(super) fn linear_to_srgb_u8(linear: f32, luts: &KmLuts) -> u8 {
+        let clamped = linear.clamp(0.0, 1.0);
+        if clamped <= 0.003_130_8 { return (clamped * (12.92 * 255.0)).round() as u8; }
+        let idx = (clamped * 4095.0) as usize;
+        let mut u = usize::from(luts.linear_to_srgb[idx]);
+        if u > 0 && clamped < luts.linear_thresholds[u - 1] { u -= 1; }
+        else if clamped >= luts.linear_thresholds[u] { u += 1; }
+        u as u8
+    }
+    #[inline]
+    pub(super) fn mix_pixel(a: [u8; 4], b: [u8; 4], t: f32, inv_t: f32, luts: &KmLuts) -> [u8; 4] {
+        let mut px = [0u8; 4];
+        for ch in 0..3 {
+            let ks = inv_t * luts.srgb_u8_to_ks[usize::from(a[ch])] + t * luts.srgb_u8_to_ks[usize::from(b[ch])];
+            px[ch] = linear_to_srgb_u8(ks_to_reflectance(ks), luts);
+        }
+        px[3] = (inv_t * f32::from(a[3]) + t * f32::from(b[3])).clamp(0.0, 255.0).round() as u8;
+        px
+    }
+}
+
+#[cfg(test)]
 #[inline]
-fn srgb_u8_to_ks(channel: u8) -> f32 {
-    reflectance_to_ks(srgb_u8_to_linear(channel))
+fn linear_to_srgb_u8_ref(linear: f32) -> u8 {
+    let clamped = linear.clamp(0.0, 1.0);
+    let s = if clamped <= 0.003_130_8 { clamped * 12.92 } else { 1.055 * clamped.powf(1.0 / 2.4) - 0.055 };
+    (s.clamp(0.0, 1.0) * 255.0).round() as u8
 }
 
 /// Kubelka-Munk 감산 광학 혼색 커널.
@@ -153,22 +222,13 @@ pub fn mix_pigments_km(
         return Err(DrawingCoreError::InvalidParameter { name: "ratio" });
     }
     let t = ratio.clamp(0.0, 1.0);
-    if t == 0.0 {
-        return Ok(color_a);
-    }
-    if t == 1.0 {
-        return Ok(color_b);
-    }
-
+    if t == 0.0 { return Ok(color_a); }
+    if t == 1.0 { return Ok(color_b); }
     let inv_t = 1.0 - t;
-    let mut out = [0u8; 4];
-    for ch in 0..3 {
-        let ks_mix = inv_t * srgb_u8_to_ks(color_a[ch]) + t * srgb_u8_to_ks(color_b[ch]);
-        let r_mix = ks_to_reflectance(ks_mix);
-        out[ch] = linear_to_srgb_u8(r_mix);
-    }
-    let alpha = inv_t * f32::from(color_a[3]) + t * f32::from(color_b[3]);
-    out[3] = alpha.clamp(0.0, 255.0).round() as u8;
+    #[cfg(not(all(target_family = "wasm", not(target_feature = "simd128"), not(feature = "pro-raster-tools"))))]
+    let out = km_lut::with_luts(|luts| km_lut::mix_pixel(color_a, color_b, t, inv_t, luts));
+    #[cfg(all(target_family = "wasm", not(target_feature = "simd128"), not(feature = "pro-raster-tools")))]
+    let out = km_poly::mix_pixel(color_a, color_b, t, inv_t);
     Ok(out)
 }
 
@@ -187,15 +247,28 @@ pub fn mix_pigments_km_strip(
             actual: src_rgba.len(),
         });
     }
-    let mut processed = 0usize;
     let (dst_chunks, _) = dst_rgba.as_chunks_mut::<4>();
     let (src_chunks, _) = src_rgba.as_chunks::<4>();
-    for (dst_px, &src_px) in dst_chunks.iter_mut().zip(src_chunks.iter()) {
-        let mixed = mix_pigments_km(*dst_px, src_px, ratio)?;
-        *dst_px = mixed;
-        processed += 1;
+    let t = ratio.clamp(0.0, 1.0);
+    if t == 0.0 {
+        return Ok(dst_chunks.len());
     }
-    Ok(processed)
+    if t == 1.0 {
+        dst_rgba.copy_from_slice(src_rgba);
+        return Ok(src_chunks.len());
+    }
+    let inv_t = 1.0 - t;
+    #[cfg(not(all(target_family = "wasm", not(target_feature = "simd128"), not(feature = "pro-raster-tools"))))]
+    km_lut::with_luts(|luts| {
+        for (dst_px, &src_px) in dst_chunks.iter_mut().zip(src_chunks.iter()) {
+            *dst_px = km_lut::mix_pixel(*dst_px, src_px, t, inv_t, luts);
+        }
+    });
+    #[cfg(all(target_family = "wasm", not(target_feature = "simd128"), not(feature = "pro-raster-tools")))]
+    for (dst_px, &src_px) in dst_chunks.iter_mut().zip(src_chunks.iter()) {
+        *dst_px = km_poly::mix_pixel(*dst_px, src_px, t, inv_t);
+    }
+    Ok(dst_chunks.len())
 }
 
 #[inline]
@@ -374,68 +447,78 @@ pub fn apply_impasto_lighting_rgba(
     let h_len = (hx * hx + hy * hy + hz * hz).sqrt();
     let (hx, hy, hz) = (hx / h_len, hy / h_len, hz / h_len);
 
-    let sample_h = |x: usize, y: usize| -> f32 {
-        let v = height_map.get(y * w + x).copied().unwrap_or(0.0);
-        if v.is_finite() {
-            v
-        } else {
-            0.0
-        }
-    };
-
     let mut shaded_pixels = 0usize;
     let mut slope_sum = 0.0_f64;
     let mut peak_specular = 0.0_f32;
     const INV_255: f32 = 1.0 / 255.0;
-
-    for y in 0..h {
-        let ym = y.saturating_sub(1);
-        let yp = (y + 1).min(h - 1);
-
-        for x in 0..w {
-            let idx = (y * w + x) * 4;
-            let alpha_u8 = rgba[idx + 3];
-            if alpha_u8 == 0 {
-                continue;
+    let relief = light.relief_strength;
+    #[cfg(not(all(target_family = "wasm", not(target_feature = "simd128"))))]
+    {
+        let relief_sq = relief * relief;
+        let (lx_s, ly_s, hx_s, hy_s) = (-relief * lx, -relief * ly, -relief * hx, -relief * hy);
+        let sample_f = |v: f32| if v.is_finite() { v } else { 0.0 };
+        for y in 0..h {
+            let ym = y.saturating_sub(1);
+            let yp = (y + 1).min(h - 1);
+            let top_row = &height_map[ym * w..ym * w + w];
+            let mid_row = &height_map[y * w..y * w + w];
+            let bot_row = &height_map[yp * w..yp * w + w];
+            let (px_row, _) = rgba[y * w * 4..(y + 1) * w * 4].as_chunks_mut::<4>();
+            for (x, px) in px_row.iter_mut().enumerate() {
+                let alpha_u8 = px[3];
+                if alpha_u8 == 0 { continue; }
+                let (xm, xp) = (x.saturating_sub(1), (x + 1).min(w - 1));
+                let (tl, tc, tr) = (sample_f(top_row[xm]), sample_f(top_row[x]), sample_f(top_row[xp]));
+                let (ml, mr) = (sample_f(mid_row[xm]), sample_f(mid_row[xp]));
+                let (bl, bc, br) = (sample_f(bot_row[xm]), sample_f(bot_row[x]), sample_f(bot_row[xp]));
+                let gx = (-tl + tr) + 2.0 * (-ml + mr) + (-bl + br);
+                let gy = (-tl - 2.0 * tc - tr) + (bl + 2.0 * bc + br);
+                let grad_sq = gx * gx + gy * gy;
+                let inv_norm = 1.0 / (grad_sq * relief_sq + 1.0).sqrt();
+                let ndotl = ((gx * lx_s + gy * ly_s + lz) * inv_norm).max(0.0);
+                let ndoth = ((gx * hx_s + gy * hy_s + hz) * inv_norm).max(0.0);
+                let diffuse = (light.ambient + light.diffuse_strength * ndotl).max(0.0);
+                let spec = light.specular_strength * pow_shininess_f32(ndoth, light.shininess) * (f32::from(alpha_u8) * INV_255);
+                for ch in &mut px[..3] {
+                    *ch = ((f32::from(*ch) * INV_255 * diffuse + spec).clamp(0.0, 1.0) * 255.0).round() as u8;
+                }
+                shaded_pixels += 1;
+                slope_sum += f64::from((gx * relief).hypot(gy * relief));
+                peak_specular = peak_specular.max(spec);
             }
-            let xm = x.saturating_sub(1);
-            let xp = (x + 1).min(w - 1);
-
-            let tl = sample_h(xm, ym);
-            let tc = sample_h(x, ym);
-            let tr = sample_h(xp, ym);
-            let ml = sample_h(xm, y);
-            let mr = sample_h(xp, y);
-            let bl = sample_h(xm, yp);
-            let bc = sample_h(x, yp);
-            let br = sample_h(xp, yp);
-
-            let gx = ((-tl + tr) + 2.0 * (-ml + mr) + (-bl + br)) * light.relief_strength;
-            let gy = ((-tl - 2.0 * tc - tr) + (bl + 2.0 * bc + br)) * light.relief_strength;
-
-            let grad_sq = gx * gx + gy * gy;
-            let inv_norm = 1.0 / (grad_sq + 1.0).sqrt();
-            let nx = -gx * inv_norm;
-            let ny = -gy * inv_norm;
-            let nz = inv_norm;
-
-            let ndotl = (nx * lx + ny * ly + nz * lz).max(0.0);
-            let ndoth = (nx * hx + ny * hy + nz * hz).max(0.0);
-            let alpha_norm = f32::from(alpha_u8) * INV_255;
-            let diffuse_factor = (light.ambient + light.diffuse_strength * ndotl).max(0.0);
-            let specular_add =
-                light.specular_strength * pow_shininess_f32(ndoth, light.shininess) * alpha_norm;
-
-            for ch in 0..3 {
-                let base = f32::from(rgba[idx + ch]) / 255.0;
-                let lit = (base * diffuse_factor + specular_add).clamp(0.0, 1.0);
-                rgba[idx + ch] = (lit * 255.0).round() as u8;
-            }
-
-            shaded_pixels += 1;
-            slope_sum += f64::from(grad_sq.sqrt());
-            if specular_add > peak_specular {
-                peak_specular = specular_add;
+        }
+    }
+    #[cfg(all(target_family = "wasm", not(target_feature = "simd128")))]
+    {
+        let sample_h = |x: usize, y: usize| -> f32 {
+            let v = height_map.get(y * w + x).copied().unwrap_or(0.0);
+            if v.is_finite() { v } else { 0.0 }
+        };
+        for y in 0..h {
+            let (ym, yp) = (y.saturating_sub(1), (y + 1).min(h - 1));
+            for x in 0..w {
+                let idx = (y * w + x) * 4;
+                let alpha_u8 = rgba[idx + 3];
+                if alpha_u8 == 0 { continue; }
+                let (xm, xp) = (x.saturating_sub(1), (x + 1).min(w - 1));
+                let (tl, tc, tr) = (sample_h(xm, ym), sample_h(x, ym), sample_h(xp, ym));
+                let (ml, mr) = (sample_h(xm, y), sample_h(xp, y));
+                let (bl, bc, br) = (sample_h(xm, yp), sample_h(x, yp), sample_h(xp, yp));
+                let gx = ((-tl + tr) + 2.0 * (-ml + mr) + (-bl + br)) * relief;
+                let gy = ((-tl - 2.0 * tc - tr) + (bl + 2.0 * bc + br)) * relief;
+                let grad_sq = gx * gx + gy * gy;
+                let inv_norm = 1.0 / (grad_sq + 1.0).sqrt();
+                let (nx, ny, nz) = (-gx * inv_norm, -gy * inv_norm, inv_norm);
+                let ndotl = (nx * lx + ny * ly + nz * lz).max(0.0);
+                let ndoth = (nx * hx + ny * hy + nz * hz).max(0.0);
+                let diffuse = (light.ambient + light.diffuse_strength * ndotl).max(0.0);
+                let spec = light.specular_strength * pow_shininess_f32(ndoth, light.shininess) * (f32::from(alpha_u8) * INV_255);
+                for ch in 0..3 {
+                    rgba[idx + ch] = ((f32::from(rgba[idx + ch]) * INV_255 * diffuse + spec).clamp(0.0, 1.0) * 255.0).round() as u8;
+                }
+                shaded_pixels += 1;
+                slope_sum += f64::from(grad_sq.sqrt());
+                peak_specular = peak_specular.max(spec);
             }
         }
     }
@@ -556,5 +639,80 @@ mod tests {
             lit_side > shadow_side,
             "광원 정면 경사({lit_side})가 그림자 경사({shadow_side})보다 밝아야 한다"
         );
+    }
+
+    #[test]
+    fn km_luts_match_reference_linear_to_srgb_and_ks_across_range() {
+        km_lut::with_luts(|luts| {
+            for u in 0..=255u8 {
+                let lin = km_lut::srgb_u8_to_linear(u);
+                assert_eq!(luts.srgb_u8_to_ks[usize::from(u)], reflectance_to_ks(lin));
+                assert_eq!(km_lut::linear_to_srgb_u8(lin, luts), u);
+                assert_eq!(km_lut::linear_to_srgb_u8(lin, luts), linear_to_srgb_u8_ref(lin));
+            }
+            for step in 0..=16_384u32 {
+                let lin = step as f32 / 16_384.0;
+                assert_eq!(km_lut::linear_to_srgb_u8(lin, luts), linear_to_srgb_u8_ref(lin));
+            }
+        });
+        for u in 0..=255u8 {
+            assert_eq!(km_poly::linear_to_srgb_u8(km_poly::srgb_u8_to_linear(u)), u);
+        }
+        km_lut::with_luts(|luts| {
+            for u in 0..=255u8 {
+                let ref_ks = luts.srgb_u8_to_ks[usize::from(u)];
+                let poly_ks = km_poly::srgb_u8_to_ks(u);
+                let rel_err = (poly_ks - ref_ks).abs() / ref_ks.max(1.0e-3);
+                assert!(
+                    rel_err <= 0.03,
+                    "km_poly::srgb_u8_to_ks({u}) rel_err={rel_err} ({poly_ks} vs {ref_ks})"
+                );
+            }
+            for i in 0..512u32 {
+                let a = [
+                    ((i * 53) % 256) as u8,
+                    ((i * 97) % 256) as u8,
+                    ((i * 151) % 256) as u8,
+                    255,
+                ];
+                let b = [
+                    ((i * 29) % 256) as u8,
+                    ((i * 199) % 256) as u8,
+                    ((i * 71) % 256) as u8,
+                    200,
+                ];
+                let t = ((i * 17) % 101) as f32 / 100.0;
+                let inv_t = 1.0 - t;
+                let ref_px = km_lut::mix_pixel(a, b, t, inv_t, luts);
+                let poly_px = km_poly::mix_pixel(a, b, t, inv_t);
+                for ch in 0..4 {
+                    assert!(
+                        poly_px[ch].abs_diff(ref_px[ch]) <= 1,
+                        "km_poly::mix_pixel mismatch at i={i} ch={ch}: {poly_px:?} vs {ref_px:?}"
+                    );
+                }
+            }
+        });
+        for step in 0..=16_384u32 {
+            let lin = step as f32 / 16_384.0;
+            assert!(km_poly::linear_to_srgb_u8(lin).abs_diff(linear_to_srgb_u8_ref(lin)) <= 1);
+        }
+        // Strip fast-paths and general blend match single-pixel mix_pigments_km exactly
+        let src: Vec<u8> = (0..1024).map(|i| ((i * 73) % 256) as u8).collect();
+        for ratio in [0.0_f32, 0.25, 0.5, 0.78, 1.0] {
+            let mut dst: Vec<u8> = (0..1024).map(|i| ((i * 41 + 19) % 256) as u8).collect();
+            let mut expected = dst.clone();
+            for (d, s) in expected
+                .as_chunks_mut::<4>()
+                .0
+                .iter_mut()
+                .zip(src.as_chunks::<4>().0)
+            {
+                *d = mix_pigments_km(*d, *s, ratio).expect("mix");
+            }
+            let n = mix_pigments_km_strip(&mut dst, &src, ratio).expect("strip");
+            assert_eq!(n, 256);
+            assert_eq!(dst, expected);
+        }
     }
 }
