@@ -110,7 +110,33 @@ export async function checkEpisodeSequence(page: Page, info: TestInfo) {
   await expect(fourth).toContainText("컷 계획 14컷");
   await expect(add).toHaveCount(0);
   await fourth.click();
-  await editor.getByRole("button", { name: "여러 화 컷 추가 취소" }).click();
+  // 4화의 목표를 입력한 탭에 1화 컷만 남아도, 조절 대상이 저절로 넘어가면 안 된다.
+  const second = await page.context().newPage();
+  try {
+    await second.goto(page.url(), { waitUntil: "domcontentloaded" });
+    const other = second.getByRole("region", { name: "내 대본" });
+    await other.getByRole("button", { name: /^4화 · 편지의 주인/u }).click();
+    await other.getByRole("button", { name: "컷 수 조절", exact: true }).click();
+    const panel = other.getByRole("region", { name: "현재 컷 계획 조절" });
+    const count = panel.getByRole("spinbutton", { name: "현재 계획의 목표 컷 수" });
+    await expect(count).toHaveValue("14");
+    await count.fill("8");
+    const apply = panel.getByRole("button", { name: "컷 수 적용" });
+    await expect(apply).toBeEnabled();
+    await page.bringToFront();
+    await editor.getByRole("button", { name: "여러 화 컷 추가 취소" }).click();
+    await second.bringToFront();
+    await expect(panel.getByRole("alert")).toContainText("현재 회차에 남은 컷이 없어요");
+    await expect(apply).toHaveCount(0);
+    await panel.evaluate(el => el.scrollIntoView({ block: "center" }));
+    await checkPage(second, info, "다른 탭에서 바뀐 컷 계획", '[aria-label="현재 컷 계획 조절"]');
+    await panel.getByRole("button", { name: "바뀐 컷 계획 확인" }).click();
+    await expect(count).toHaveValue(String(base));
+    await expect(apply).toBeDisabled();
+    await expect(other.getByRole("textbox", { name: "대본", exact: true })).toHaveValue(edited);
+  } finally {
+    await second.close();
+  }
   await expect(status).toHaveText(before);
   await expect(add).toBeEnabled();
   await page.reload({ waitUntil: "domcontentloaded" });

@@ -5,6 +5,9 @@
  * 명사는 뒤에 조사만 올 때, 동사는 그 말의 어미가 이어질 때만 찾은 것으로 본다. 영어 대본의 낱말도 함께 찾는다.
  */
 
+/** ‘손바닥만 한 책’처럼 크기를 비유하는 말은 손동작의 근거로 삼지 않는다. */
+export const handDetail = /(?:손끝|손바닥|손가락|손등|손목)(?!\s*(?:만\s*(?:한|하|했|큼)|크기))|\b(?:hands?|fingers?|wrist|palm)\b(?![-\s]+(?:siz(?:e|ed)|tree|oil|print)\b)/iu;
+
 export type ScriptCueId =
   | "cry" | "grief" | "startle" | "anger" | "smile" | "resolve" | "fear"
   | "fight" | "blade" | "blast" | "shoot" | "aim" | "run" | "detail" | "place" | "shift"

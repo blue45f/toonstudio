@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { createEmptyPlotrDocument } from "./story-beat-device-store";
-import { parseScriptToPlotrCuts } from "./story-beat-script-cut-engine";
+import { mergePlotrCutWithNext, parseScriptToPlotrCuts, updateCutDialoguePreservingSource } from "./story-beat-script-cut-engine";
+import { reconcileStoryCuts } from "./story-cut-reconciliation";
 import { planStoryCutCount, storyCutCountSource } from "./story-cut-count";
 import { validateStoryDocument } from "./story-document-validation";
 import { analyzeScriptToCutsWithDepth } from "./story-hand-drawn-conti-analysis";
@@ -17,6 +18,36 @@ const cuts = parseScriptToPlotrCuts({ script: rawScript, format: "webtoon", inpu
 const doc = { ...createEmptyPlotrDocument("cut-count"), rawScript, cuts };
 
 describe("글 콘티 컷 수 조절", () => {
+  it("원고 앞에 대사를 넣어 다시 나누고 3→5→2컷으로 바꿔도 한 말풍선씩 수정한다", () => {
+    const analyze = (rawScript: string) => analyzeScriptToCutsWithDepth({ doc: { ...doc, rawScript, cuts: [] }, depth: "concise" }).cuts;
+    const original = analyze("1컷: 유리가 돌아선다.\n유리: “잠깐만.”\n2컷: 문이 닫힌다.");
+    const edited = updateCutDialoguePreservingSource(original, original[0]!.id, original[0]!.dialogues[0]!.id, "기다려 줘.");
+    const script = "1컷: 지우가 멈춘다.\n지우: “왜?”\n2컷: 유리가 돌아선다.\n유리: “잠깐만.”\n3컷: 문이 닫힌다.";
+    const revised = reconcileStoryCuts(edited, analyze(script));
+    expect(revised.flatMap(cut => cut.dialogues.map(line => line.text))).toEqual(["왜?", "기다려 줘."]);
+    const expanded = planStoryCutCount({ ...doc, rawScript: script, cuts: revised }, 5, true);
+    if (!expanded) throw new Error("5컷 계획이 필요합니다.");
+    const reduced = planStoryCutCount(validateStoryDocument({ ...doc, rawScript: script, cuts: expanded.cuts }), 2, true);
+    if (!reduced) throw new Error("2컷 계획이 필요합니다.");
+    const saved = validateStoryDocument({ ...doc, rawScript: script, cuts: reduced.cuts });
+    const first = saved.cuts[0]!;
+    expect(first.dialogues).toHaveLength(2);
+    const changed = updateCutDialoguePreservingSource(saved.cuts, first.id, first.dialogues[0]!.id, "무슨 일인데?");
+    expect(changed[0]?.dialogues.map(line => [line.speaker, line.text])).toEqual([["지우", "무슨 일인데?"], ["유리", "기다려 줘."]]);
+    expect(saved.rawScript).toBe(script);
+  });
+
+  it("수동 병합에서도 중복된 대사 번호만 바꾸고 뒤에 있는 고유 번호를 피한다", () => {
+    const line = cuts[0]!.dialogues[0]!;
+    const a = { ...cuts[0]!, dialogues: [line] };
+    const b = { ...cuts[1]!, dialogues: [{ ...line, text: "둘" }, { ...line, id: "dlg-merged-1", text: "셋" }] };
+    const merged = mergePlotrCutWithNext([a, b], a.id)[0]!;
+    expect(new Set(merged.dialogues.map(item => item.id)).size).toBe(3);
+    expect(merged.dialogues[0]).toEqual(line);
+    expect(merged.dialogues[2]).toEqual(b.dialogues[1]);
+    expect(b.dialogues[0]?.id).toBe(line.id);
+  });
+
   it("마지막 한 컷과 이어 그린 그림 묶음은 반응을 더해도 끝에 둔다", () => {
     const original = storyProductionDocument();
     const single = { ...original, cuts: [original.cuts[0]!] };

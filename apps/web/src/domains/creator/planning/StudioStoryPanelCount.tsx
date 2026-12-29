@@ -54,6 +54,7 @@ export function StudioStoryPanelCount({ inputRef, beats, count, onChange, previe
 }
 
 type Change = { readonly before: readonly StudioStoryBeat[]; readonly after: readonly StudioStoryBeat[] };
+type PanelTarget = { readonly value: string; readonly source: readonly StudioStoryBeat[] };
 
 export function StudioCurrentPanelCount({ beats, chapterId, chapterTitle, onReplace }: {
   readonly beats: readonly StudioStoryBeat[];
@@ -63,7 +64,7 @@ export function StudioCurrentPanelCount({ beats, chapterId, chapterTitle, onRepl
 }) {
   const bt = useBilingual("StudioCurrentPanelCount");
   const ko = useI18n(state => state.lang).startsWith("ko");
-  const [count, setCount] = useState<string | null>(null);
+  const [entry, setEntry] = useState<PanelTarget | null>(null);
   const [undo, setUndo] = useState<Change | null>(null);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
@@ -73,9 +74,33 @@ export function StudioCurrentPanelCount({ beats, chapterId, chapterTitle, onRepl
   const chapterOnly = chooseScope && !wholeProject;
   const selected = chapterOnly ? chapter : beats;
   const boundaries = chapterOnly ? segments : undefined;
-  const target = count ?? String(selected.length);
-  const preview = useMemo(() => previewStoryPanelCount(selected, Number(target), ko, { segments: boundaries }), [selected, target, ko, boundaries]);
+  // 현재 화의 컷이 사라져도 입력한 목표가 작품 전체에 적용되지 않도록, 미리 본 계획을 함께 기억한다.
+  const source = entry?.source;
+  const stale = useMemo(() => source && source !== beats && JSON.stringify(source) !== JSON.stringify(beats), [source, beats]);
+  const target = entry?.value ?? String(selected.length);
+  const preview = useMemo(() => stale ? null : previewStoryPanelCount(selected, Number(target), ko, { segments: boundaries }),
+    [selected, target, ko, boundaries, stale]);
   const canUndo = useMemo(() => undo && JSON.stringify(beats) === JSON.stringify(undo.after), [beats, undo]);
+  const changeScope = (whole: boolean) => {
+    setWholeProject(whole);
+    setEntry(null);
+    setNotice("");
+    setError("");
+  };
+  const label = bt("현재 컷 계획 조절", "Adjust current panel plan");
+  const panel = "mt-2 space-y-3 rounded-xl border border-line-strong bg-card p-3 sm:p-4";
+  if (stale) return <section aria-label={label} className={panel}>
+    <p role="alert" className="text-sm leading-6 text-fg [word-break:keep-all]">
+      {chapter.length === 0 && source?.some(beat => beat.sourceChapterId === chapterId)
+        ? bt("현재 회차에 남은 컷이 없어요. 입력한 목표는 다른 회차에 적용하지 않았어요.",
+          "This episode no longer has panels. Your target was not applied to other episodes.")
+        : bt("편집하는 동안 컷 계획이 바뀌었어요. 새 계획을 확인한 뒤 목표 컷 수를 다시 입력해 주세요.",
+          "The panel plan changed while you were editing. Review it and enter your target again.")}
+    </p>
+    <button type="button" className={buttonClass({ variant: "outline", className: "min-h-11" })} onClick={() => changeScope(false)}>
+      {bt("바뀐 컷 계획 확인", "Review updated plan")}
+    </button>
+  </section>;
   const replace = (next: readonly StudioStoryBeat[], undoing: boolean) => {
     if (!onReplace(next)) {
       setError(bt("저장하지 못했어요. 다른 탭에서 바뀐 내용이나 저장 공간을 확인해 주세요.", "Not saved. Check edits in another tab or your storage."));
@@ -83,22 +108,24 @@ export function StudioCurrentPanelCount({ beats, chapterId, chapterTitle, onRepl
     }
     setUndo(undoing ? null : { before: beats, after: next });
     setError("");
-    setCount(null);
+    setEntry(null);
     setNotice(undoing ? bt("조절 전 컷 계획으로 돌아왔어요.", "Restored the previous plan.") :
       chapterOnly ? bt(`현재 회차를 ${target}컷으로 조절했어요. 작품 전체는 ${next.length}컷이에요.`, `This chapter now has ${target} panels, ${next.length} in the project.`) : bt(`컷 계획을 ${next.length}컷으로 저장했어요.`, `Saved a ${next.length}-panel plan.`));
   };
-  return <section aria-label={bt("현재 컷 계획 조절", "Adjust current panel plan")} className="mt-2 space-y-3 rounded-xl border border-line-strong bg-card p-3 sm:p-4">
+  return <section aria-label={label} className={panel}>
+    {!chapter.length && <p className="text-sm text-fg">{bt("현재 회차에 연결된 컷이 없어 작품 전체를 조절해요.",
+      "This episode has no linked panels. Adjustments apply to the entire project.")}</p>}
     {chooseScope && <label className="block text-sm font-semibold text-fg">
       {bt("조절할 범위", "Adjust panels in")}
       <select value={wholeProject ? "project" : "chapter"} className="mt-1 block min-h-11 w-full min-w-0 rounded-lg border border-line-strong bg-panel px-2"
-        onChange={event => { setWholeProject(event.target.value === "project"); setCount(null); setNotice(""); setError(""); }}>
+        onChange={event => changeScope(event.target.value === "project")}>
         <option value="chapter">{bt(`현재 회차 · ${chapterTitle} (${chapter.length}컷)`, `Current chapter · ${chapterTitle} (${chapter.length} panels)`)}</option>
         <option value="project">{bt(`작품 전체 (${beats.length}컷)`, `Entire project (${beats.length} panels)`)}</option>
       </select>
     </label>}
     <StudioStoryPanelCount label={bt("현재 계획의 목표 컷 수", "Target panels for the current plan")}
       beats={selected} count={target} preview={preview} segments={boundaries}
-      onChange={value => { setCount(value); setError(""); setNotice(""); }} />
+      onChange={value => { setEntry({ value, source: beats }); setError(""); setNotice(""); }} />
     {boundaries && new Set(boundaries.values()).size > 1 && <p className="text-xs leading-relaxed text-fg-2 [word-break:keep-all]">
       {bt("사이에 다른 컷이 있어요. 대사 순서를 지키기 위해 이어진 컷끼리만 합쳐요.", "Other panels sit between these scenes. Only consecutive panels can be merged so dialogue stays in order.")}
     </p>}

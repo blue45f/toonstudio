@@ -449,6 +449,23 @@ export function splitPlotrCut(
   return retimeStoryCuts(combined);
 }
 
+/** 재분해로 번호가 겹친 말풍선도 합친 컷 안에서 하나씩 편집할 수 있게 한다. */
+function mergeDialogues(lines: readonly PlotrCutDialogue[]): readonly PlotrCutDialogue[] {
+  const reserved = new Set(lines.map(line => line.id));
+  if (reserved.size === lines.length) return Object.freeze(lines);
+  const seen = new Set<string>();
+  let suffix = 0;
+  return Object.freeze(lines.map(line => {
+    if (!seen.has(line.id)) {
+      seen.add(line.id);
+      return line;
+    }
+    let id: string;
+    do { id = `dlg-merged-${++suffix}`; } while (reserved.has(id));
+    return Object.freeze({ ...line, id });
+  }));
+}
+
 export function mergePlotrCutWithNext(
   cuts: readonly PlotrCutCard[],
   cutId: string,
@@ -465,7 +482,7 @@ export function mergePlotrCutWithNext(
     scriptNumber: undefined,
     parsedCamera: undefined,
     actionSummary: `${a.actionSummary} ${b.actionSummary}`.trim(),
-    dialogues: Object.freeze([...a.dialogues, ...b.dialogues]),
+    dialogues: mergeDialogues([...a.dialogues, ...b.dialogues]),
     referencedAssetIds: Object.freeze(mergedRefs),
     tensionScore: Math.max(a.tensionScore, b.tensionScore),
     ...(a.durationSec || b.durationSec ? { durationSec: (a.durationSec ?? 0) + (b.durationSec ?? 0) } : {}),
