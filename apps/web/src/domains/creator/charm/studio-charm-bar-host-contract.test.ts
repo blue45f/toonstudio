@@ -4,6 +4,7 @@ import ts from "typescript";
 import { beforeAll, describe, expect, it } from "vitest";
 
 import { readStudioCuttoonEditorHostSource } from "../studio-cuttoon-editor/read-studio-cuttoon-editor-source";
+import { bubbleInsertOutline } from "../lettering/studio-bubble-insert-outline";
 import { studioBubbleSpawnSize } from "../lettering/studio-bubble-spawn-size";
 import { BUBBLE_VARIANTS } from "../studio-assets";
 import { isStudioUndoRedoChord, shouldHandleStudioEditEvent } from "../studio-edit-controls";
@@ -47,12 +48,12 @@ const CHARM_INSERT_COMMANDS: readonly { readonly name: string; readonly writes: 
  * `studio-charm-host-writes.test-support.ts` 에 있다. 목록에 없는 새 호출이 생기면 시험이 실패한다:
  * 그 호출이 문서를 바꾸는지(되돌리기 한 단계가 유지되는지) 확인한 뒤 여기에 더한다.
  * `reject`·`resolve`·`String` 은 파일을 읽는 Promise 콜백 안의 호출이다. `t` 는 실패 안내 문구를 만드는 번역 함수라 문서를 바꾸지 않는다.
- * `studioBubbleSpawnSize` 는 변종마다 말풍선 크기를 돌려주는 순수 함수라 문서를 바꾸지 않는다.
+ * `studioBubbleSpawnSize`와 `bubbleInsertOutline`은 크기와 윤곽 좌표만 계산한다. 둘의 호출 범위는 아래에서 검사한다.
  */
 const REVIEWED_CALLEES: Readonly<Record<string, readonly string[]>> = {
   addRenderedImage: ["setError", "createCanvasImageElement", "uid", "nextAssetInsertionPlacement", "addEl"],
   addSticker: ["setMenu", "spawnCenter", "addEl", "uid", "triggerStudioUiMicroFoleyIfLoaded"],
-  addBubble: ["setMenu", "studioBubbleSpawnSize", "spawnCenter", "uid", "addEl", "setPendingLetteringEdit"],
+  addBubble: ["setMenu", "studioBubbleSpawnSize", "bubbleInsertOutline", "spawnCenter", "uid", "addEl", "setPendingLetteringEdit"],
   addBuiltinRasterAsset: [
     "acrossStudioStrokes",
     "captureStudioMutationTicket",
@@ -495,6 +496,27 @@ describe("참 바 호스트 계약: 놓이는 크기(격자 스냅의 전제)", 
     };
     countCalls(sizeModule);
     expect(nestedCalls, "studioBubbleSpawnSize 는 부수효과 호출 없는 순수 크기표여야 한다").toBe(0);
+  });
+
+  it("말풍선 윤곽은 좌표 배열만 만들며 미리보기와 원고가 같은 점을 공유하지 않는다", () => {
+    const module = sourceFileOf("../lettering/studio-bubble-insert-outline.ts");
+    const [outline] = findFunctions(module, "bubbleInsertOutline");
+    if (!outline?.body) throw new Error("말풍선 윤곽 계산식이 없습니다.");
+    const calls: string[] = [];
+    const collectCalls = (node: ts.Node): void => {
+      if (ts.isCallExpression(node)) calls.push(node.expression.getText(module));
+      ts.forEachChild(node, collectCalls);
+    };
+    collectCalls(outline.body);
+    expect(calls).toEqual(["PROFILES[variant]?.map"]);
+    expect(bubbleInsertOutline("explosive", 300, 150)).toHaveLength(64);
+    for (const { id } of BUBBLE_VARIANTS) {
+      const { width, height } = studioBubbleSpawnSize(id);
+      const preview = bubbleInsertOutline(id, width, height);
+      const inserted = bubbleInsertOutline(id, width, height);
+      expect(inserted).toEqual(preview);
+      if (preview) expect(inserted).not.toBe(preview);
+    }
   });
 
   it("참 바가 격자에 맞추는 말풍선 크기가 변종마다 호스트가 놓는 크기와 같다", () => {
