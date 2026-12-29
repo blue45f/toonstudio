@@ -331,7 +331,7 @@ function openDraft({ incoming, consumed, update }: ReturnType<typeof stage>, wit
 
 it("초안에서 책상의 이름을 바꾸고 숨겨도 복원 후 다시 다운로드하거나 배치하지 않는다", async () => {
   const current = stage();
-  const { panel, update, begin, consumed, importer } = current;
+  const { panel, update, begin, consumed, importer, statuses, retry, lead } = current;
   const { props, opening } = openDraft(current, true);
   update({ isRestoringScene: true });
   const mounted = render(panel(props));
@@ -339,7 +339,17 @@ it("초안에서 책상의 이름을 바꾸고 숨겨도 복원 후 다시 다�
   update({ isRestoringScene: false, sceneRecoveryError: "missing" });
   mounted.rerender(panel(props));
   expect(screen.queryByRole("button", { name: "이어서 편집" })).toBeNull();
-  update({ sceneRecoveryError: null });
+  update({ sceneRecoveryError: null, sharedCharacterStatuses: statuses("loading") });
+  mounted.rerender(panel(props));
+  expect(screen.getByRole("status").textContent).toContain("복원된 인물과 소품을 확인하고 있어요");
+  expect(screen.queryByRole("button", { name: "인물 옆에 추가" })).toBeNull();
+  update({ sharedCharacterStatuses: statuses("unavailable") });
+  mounted.rerender(panel(props));
+  expect(screen.getByRole("alert").textContent).toContain("인물을 불러오지 못했어요");
+  expect(screen.queryByRole("button", { name: "인물 옆에 추가" })).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: "인물 다시 불러오기" }));
+  expect(retry).toHaveBeenCalledExactlyOnceWith(lead.runtimeKey);
+  update({ sharedCharacterStatuses: statuses("ready") });
   mounted.rerender(panel(props));
   const proceed = screen.getByRole("button", { name: "이어서 편집" });
   expect(document.activeElement).toBe(proceed);
@@ -351,6 +361,23 @@ it("초안에서 책상의 이름을 바꾸고 숨겨도 복원 후 다시 다�
   mounted.rerender(panel(resumed));
   expect(resolveStudioBg3dOpening(resumed, opening)).toBe(opening);
   expect(screen.queryByRole("dialog", { name: "장면 초안" })).toBeNull();
+  expect(consumed).toHaveBeenCalledOnce();
+  expect(begin).not.toHaveBeenCalled();
+  expect(download).not.toHaveBeenCalled();
+  expect(importer).not.toHaveBeenCalled();
+});
+
+it.each(["없음", "다른 모델"] as const)("저장본의 책상이 실제 복원 장면에 %s 상태면 복원 성공을 표시하거나 중복 추가하지 않는다", async action => {
+  const current = stage();
+  const { panel, update, begin, consumed, importer } = current;
+  const { props, desk } = openDraft(current, true);
+  update({ customModels: action === "없음" ? [] : [{ ...desk, modelId: "different-storage" }] });
+  render(panel(props));
+  expect(screen.getByRole("alert").textContent).toContain("초안의 인물이나 소품 복원을 확인하지 못했어요");
+  expect(screen.queryByText(/이 인물과 소품으로 작업하던 장면을 열었어요/)).toBeNull();
+  expect(screen.queryByRole("button", { name: "인물 옆에 추가" })).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: "이어서 편집" }));
+  await act(async () => {});
   expect(consumed).toHaveBeenCalledOnce();
   expect(begin).not.toHaveBeenCalled();
   expect(download).not.toHaveBeenCalled();

@@ -82,7 +82,6 @@ export function floorPropArrivalState(host: FloorPropHost, target: Target) {
   if (target.draft) {
     if (!target.draft.cast || !host.initialScene || host.openedUnappliedDraft !== target.draft
       || actor.placementHash !== target.lead.placementHash) return "blocked";
-    if (target.placed) return "placed";
   } else if (host.initialScene || host.openedUnappliedDraft || host.primitives?.length || host.customModels?.length
     || scene?.customModels?.length || scene?.primitives?.length || host.getCustomModels?.()?.length) return "blocked";
   const status = host.sharedCharacterStatuses?.[actor.runtimeKey];
@@ -90,6 +89,8 @@ export function floorPropArrivalState(host: FloorPropHost, target: Target) {
   if (status !== "ready" || host.isRestoringScene || host.readinessState?.phase !== "ready"
     || host.engineRuntime?.plan.status !== "available" || !host.captureRef?.current?.camera) return "loading";
   if (target.draft && !matchesRestoredObjects(host, target)) return "blocked";
+  // 저장본에 있던 소품은 주연과 실제 복원 물체가 일치한 뒤에만 복원 완료로 나타낸다.
+  if (target.placed) return "placed";
   const captured = host.sharedCharacterCaptureElementIds;
   return captured?.length === 1 && captured[0] === actor.elementId && !host.sharedStageUpdateBlockedReason
     && !host.physicsInteractionLocked && host.effectiveSelectedSharedCharacterElementId === actor.elementId

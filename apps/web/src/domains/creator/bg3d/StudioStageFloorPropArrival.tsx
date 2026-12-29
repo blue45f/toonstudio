@@ -115,9 +115,13 @@ function Arrival({ host, request, onRetryLead, incomingPose, resumeDraft }: Prop
       ? <p role="status">{bt("이 인물과 소품으로 작업하던 장면을 열었어요. 소품은 새로 추가하지 않았어요.",
         "We reopened your draft with this character and prop. No extra prop was added.")}</p>
       : phase === "blocked"
-      ? <p role="alert">{bt("인물이나 장면이 잠겼거나 바뀌어 소품을 놓지 않았어요.", "The character or scene is locked or has changed. The prop wasn’t added.")}</p>
+      ? <p role="alert">{resumeDraft && target?.placed
+        ? bt("초안의 인물이나 소품 복원을 확인하지 못했어요. 소품은 새로 추가하지 않았어요.", "Couldn’t verify the restored character or prop. No extra prop was added.")
+        : bt("인물이나 장면이 잠겼거나 바뀌어 소품을 놓지 않았어요.", "The character or scene is locked or has changed. The prop wasn’t added.")}</p>
       : unavailable
       ? <p role="alert">{bt("인물을 불러오지 못했어요. 원고에 저장한 인물은 그대로예요.", "Couldn’t load the character. Your character is saved in the manuscript.")}</p>
+      : phase === "review" && target?.placed
+      ? <p role="status">{bt("복원된 인물과 소품을 확인하고 있어요.", "Checking the restored character and prop.")}</p>
       : phase === "review"
       ? <p role="status">{bt("이 초안에는 선택한 소품이 없어요. 그대로 편집하거나 인물 옆에 추가할 수 있어요.",
         "This draft doesn’t include the selected prop. Keep editing or add it beside the character.")}</p>
@@ -133,7 +137,7 @@ function Arrival({ host, request, onRetryLead, incomingPose, resumeDraft }: Prop
           : resumeDraft ? bt("이어서 편집", "Continue editing")
           : unavailable || phase === "blocked" ? bt("장면으로 이동", "Continue to scene") : bt("인물만 편집", "Edit character only")}
       </button>
-      {phase === "review" && !unavailable && status !== "placed" && (
+      {phase === "review" && !unavailable && !target?.placed && status !== "placed" && (
         <button type="button" disabled={!ready}
           className="min-h-11 min-w-11 rounded-xl bg-accent-soft px-3 font-semibold text-accent disabled:opacity-60"
           onClick={() => {
