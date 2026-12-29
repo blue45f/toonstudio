@@ -1,5 +1,5 @@
-import { Download, Eye, FlaskConical, FlipHorizontal2, ImagePlus, Layers3, PenTool, ShieldCheck } from "lucide-react";
-import { useState } from "react";
+import { ChevronDown, Download, Eye, FlaskConical, FlipHorizontal2, ImagePlus, Layers3, PenTool, ShieldCheck } from "lucide-react";
+import { useEffect, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { SiteDisclosure } from "@/domains/legal/public/site-disclosure";
 import {
@@ -10,9 +10,11 @@ import {
 import { AtelierDockedMediaDeck } from "@/shared/components/AtelierDockedMediaDeck";
 import { AtelierPageVisualHero } from "@/shared/components/AtelierPageVisualHero";
 import { PageExtra } from "@/shared/components/scene/PageExtras";
+import { PAGE_EXTRAS_PANEL } from "@/shared/components/scene/page-extras-host";
 import { SurfaceTelemetryAudioHud } from "@/shared/components/SurfaceTelemetryAudioHud";
 import { useI18n } from "@/shared/lib/i18n";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { useStudioUiExperienceLevel } from "@/shared/lib/studio-ui-experience-level";
 import { MotionReveal } from "@/shared/motion-assets";
 import { useDocumentTitle } from "@/shared/seo/use-document-title";
 
@@ -76,9 +78,17 @@ const STEPS: readonly {
   },
 ] as const;
 
+const THUMB_OUTLINE_CLASS =
+  "outline-1 -outline-offset-1 outline-black/10 dark:outline-white/10 [[data-theme=light]_&]:outline-black/10 [[data-theme=dark]_&]:outline-white/10";
+
 export function TracePracticePage() {
   const t = useBilingual("domains.learn.TracePracticePage");
   const locale: "ko" | "en" = useI18n((state) => state.lang.toLowerCase().startsWith("ko")) ? "ko" : "en";
+  const { level: experienceLevel, isExpert } = useStudioUiExperienceLevel();
+  const [telemetryOpen, setTelemetryOpen] = useState(isExpert);
+  useEffect(() => {
+    setTelemetryOpen(isExpert);
+  }, [isExpert]);
   const traceHeroBase = resolveAtelierUltraHeroLocale("trace-practice-sheet", locale);
   const traceHero = {
     ...traceHeroBase,
@@ -93,7 +103,7 @@ export function TracePracticePage() {
   const [guideId, setGuideId] = useState<TraceGuideCheckId>(() =>
     parseTraceGuideCheckParam(searchParams.get("guide")),
   );
-  useDocumentTitle("따라 그리기 연습");
+  useDocumentTitle(t("따라 그리기 연습", "Trace practice"));
 
   const practiceFocus = PRACTICE_FOCUS.find((item) => item.id === focusId) ?? PRACTICE_FOCUS[0];
   const guideCheck = GUIDE_CHECKS.find((item) => item.id === guideId) ?? GUIDE_CHECKS[1];
@@ -129,7 +139,11 @@ export function TracePracticePage() {
     downloadTracePracticeCsv("toonstudio-trace-practice-guide.csv", csv);
   };
 
-  return <div className="learn-page pb-10">
+  return <div
+    data-testid="trace-practice-root"
+    data-ui-experience={experienceLevel}
+    className="learn-page pb-10 [word-break:keep-all]"
+  >
     <LearnSceneHead
       scene="trace"
       title={t("따라 그리기", "Trace practice")}
@@ -140,48 +154,24 @@ export function TracePracticePage() {
         { id: "trace-csv", label: t("따라 그리기 가이드 CSV", "Export trace guide CSV"), icon: Download, onSelect: handleExportTraceCsv },
       ]}
     />
-    <AtelierPageVisualHero
-      {...traceHero}
-      testId="trace-practice-visual-hero"
-      actions={
-        <AtelierDockedMediaDeck
-          ko={locale !== "en"}
-          heroPreview={{ src: traceHero.imageSrc, alt: traceHero.imageAlt }}
-          reel={FLOW_ATELIER_SHOWCASE_REELS_10[8]}
-          visualCard={GEMINI_ULTRA_STUDIO_VIGNETTES_16[7]}
-          testIdPrefix="trace-media"
-        />
-      }
-    />
-    <PageExtra>
-      <p className="text-sm leading-7 text-fg-2">
-        {t("연습을 시작해 참고 이미지를 고른 뒤 ‘이 이미지로 따라 그리기’를 누르세요. 이미지를 가이드로 보며 내 원고에 직접 그릴 수 있어요.", "Start practicing, choose a reference image, then select ‘Trace this image’. Draw on your own manuscript while using the image as a guide.")}
-      </p>
-      <TraceDirectionVisualStrip variant="trace" />
-    </PageExtra>
     <MotionReveal className="mt-6">
       <section aria-label={t("따라 그리기 흐름 요약", "How tracing works")}>
         <ol className="learn-trace-steps">
           {STEPS.map((step, index) => (
             <li key={step.title}>
-              <img src={`/brand/ink-tide/${step.art}.webp`} alt="" width={480} height={480} loading="lazy" decoding="async" />
+              <img
+                src={`/brand/ink-tide/${step.art}.webp`}
+                alt=""
+                width={480}
+                height={480}
+                loading="lazy"
+                decoding="async"
+                className={THUMB_OUTLINE_CLASS}
+              />
               <span><span className="text-accent tabular-nums">{index + 1}</span> {t(step.title, step.titleEn)}</span>
             </li>
           ))}
         </ol>
-        <SurfaceTelemetryAudioHud
-          testId="trace-practice-telemetry-hud"
-          audioButtonTestId="trace-practice-audio-btn"
-          locale={t("ko", "en") === "en" ? "en" : "ko"}
-          className="mt-5"
-          title={t("따라 그리기 실습 단계·모드 구성", "Trace practice steps & guide modes")}
-          summaryBadge={t(practiceFocus.ko, practiceFocus.en)}
-          segments={[
-            { id: "steps", label: t("핵심 단계", "Core steps"), value: STEPS.length, tone: "good" },
-            { id: "focus", label: t("연습 목표", "Focus presets"), value: PRACTICE_FOCUS.length, tone: "accent" },
-            { id: "guides", label: t("가이드 보기", "Guide modes"), value: GUIDE_CHECKS.length, tone: "cool" },
-          ]}
-        />
       </section>
     </MotionReveal>
     <SiteDisclosure className="mt-6" title={t("연습 방법과 도구", "Practice methods and tools")} badge={<span className="text-sm text-fg-2 tabular-nums">{PRACTICE_FOCUS.length + GUIDE_CHECKS.length}</span>}>
@@ -193,14 +183,14 @@ export function TracePracticePage() {
           {PRACTICE_FOCUS.map((item) => <button
             key={item.id} type="button" aria-pressed={practiceFocus.id === item.id}
             onClick={() => selectFocus(item.id)}
-            className={`inline-flex min-h-11 items-center rounded-full border px-3 py-2 text-sm font-semibold transition-colors motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${practiceFocus.id === item.id ? "border-accent bg-accent text-on-accent" : "border-line bg-card text-fg-2 hover:border-accent/50"}`}
+            className={`inline-flex min-h-11 items-center rounded-full border px-3 py-2 text-sm font-semibold [word-break:keep-all] transition-colors duration-150 motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${practiceFocus.id === item.id ? "border-accent/60 bg-accent-soft text-accent" : "border-line bg-card text-fg-2 hover:border-accent/50"}`}
           >{t(item.ko, item.en)}</button>)}
         </div>
         <div className="mt-3 flex flex-wrap gap-2" role="group" aria-label={t("가이드 보기 참고", "Suggested guide checks")}>
           {GUIDE_CHECKS.map((item) => <button
             key={item.id} type="button" aria-pressed={guideCheck.id === item.id}
             onClick={() => selectGuide(item.id)}
-            className={`inline-flex min-h-11 items-center rounded-full border px-3 py-2 text-sm font-semibold transition-colors motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${guideCheck.id === item.id ? "border-accent bg-accent text-on-accent" : "border-line bg-card text-fg-2 hover:border-accent/50"}`}
+            className={`inline-flex min-h-11 items-center rounded-full border px-3 py-2 text-sm font-semibold [word-break:keep-all] transition-colors duration-150 motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${guideCheck.id === item.id ? "border-accent/60 bg-accent-soft text-accent" : "border-line bg-card text-fg-2 hover:border-accent/50"}`}
           >{t(item.ko, item.en)}</button>)}
         </div>
         <div role="status" className="mt-4 rounded-xl bg-card p-4 text-sm leading-7 text-fg-2">
@@ -210,17 +200,17 @@ export function TracePracticePage() {
       </section>
       <MotionReveal className="mt-6">
         <section className="grid gap-3 lg:grid-cols-3" aria-label={t("따라 그리기 흐름", "Tracing steps")}>
-          {STEPS.map(({ icon: Icon, title, titleEn, body, bodyEn }, index) => <article key={title} className="rounded-2xl border border-line bg-card p-5">
+          {STEPS.map(({ icon: Icon, title, titleEn, body, bodyEn }, index) => <article key={title} className="rounded-2xl bg-card p-5">
             <div className="flex items-center gap-3">
               <span className="grid size-10 place-items-center rounded-xl bg-accent-soft text-accent"><Icon size={19} aria-hidden="true" /></span>
             </div>
-            <p className="mt-4 text-xs font-bold tracking-wide text-fg-3">STEP {index + 1}</p>
+            <p className="mt-4 text-xs font-bold tracking-wide text-fg-3 tabular-nums">STEP {index + 1}</p>
             <h2 className="mt-2 text-lg font-bold text-fg">{t(title, titleEn)}</h2>
             <p className="mt-2 text-sm leading-7 text-fg-2">{t(body, bodyEn)}</p>
           </article>)}
         </section>
       </MotionReveal>
-      <section className="mt-6 rounded-2xl border border-line bg-panel p-5">
+      <section className="mt-6 border-t border-line/70 pt-5">
         <div>
           <h2 className="flex items-center gap-2 text-lg font-bold"><FlipHorizontal2 size={18} className="text-accent" />{t("연습 도구", "Practice tools")}</h2>
           <ul className="mt-3 space-y-2 text-sm leading-7 text-fg-2">
@@ -243,5 +233,56 @@ export function TracePracticePage() {
         </p>
       </div>
     </SiteDisclosure>
+    <details
+      data-testid="trace-practice-telemetry-disclosure"
+      className="group/trace-telemetry mt-4 rounded-2xl border border-line bg-panel/50 px-3.5 py-1"
+      open={telemetryOpen}
+      onToggle={(event) => setTelemetryOpen(event.currentTarget.open)}
+    >
+      <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 text-sm font-semibold text-fg [word-break:keep-all] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent [&::-webkit-details-marker]:hidden">
+        <span>{t("따라 그리기 실습 구성 · 오디오 요약", "Trace practice breakdown & audio summary")}</span>
+        <ChevronDown
+          size={16}
+          aria-hidden="true"
+          className="shrink-0 text-fg-2 transition-transform duration-150 group-open/trace-telemetry:rotate-180 motion-reduce:transition-none"
+        />
+      </summary>
+      <div className="border-t border-line/70 pb-3 pt-2" {...{ [PAGE_EXTRAS_PANEL]: "" }}>
+        <SurfaceTelemetryAudioHud
+          testId="trace-practice-telemetry-hud"
+          audioButtonTestId="trace-practice-audio-btn"
+          active={telemetryOpen}
+          locale={locale}
+          title={t("따라 그리기 실습 단계·모드 구성", "Trace practice steps & guide modes")}
+          summaryBadge={t(practiceFocus.ko, practiceFocus.en)}
+          segments={[
+            { id: "steps", label: t("핵심 단계", "Core steps"), value: STEPS.length, tone: "good" },
+            { id: "focus", label: t("연습 목표", "Focus presets"), value: PRACTICE_FOCUS.length, tone: "accent" },
+            { id: "guides", label: t("가이드 보기", "Guide modes"), value: GUIDE_CHECKS.length, tone: "cool" },
+          ]}
+        />
+      </div>
+    </details>
+    <div className="mt-5">
+      <AtelierPageVisualHero
+        {...traceHero}
+        testId="trace-practice-visual-hero"
+        actions={
+          <AtelierDockedMediaDeck
+            ko={locale !== "en"}
+            heroPreview={{ src: traceHero.imageSrc, alt: traceHero.imageAlt }}
+            reel={FLOW_ATELIER_SHOWCASE_REELS_10[8]}
+            visualCard={GEMINI_ULTRA_STUDIO_VIGNETTES_16[7]}
+            testIdPrefix="trace-media"
+          />
+        }
+      />
+    </div>
+    <PageExtra>
+      <p className="text-sm leading-7 text-fg-2 [word-break:keep-all]">
+        {t("연습을 시작해 참고 이미지를 고른 뒤 ‘이 이미지로 따라 그리기’를 누르세요. 이미지를 가이드로 보며 내 원고에 직접 그릴 수 있어요.", "Start practicing, choose a reference image, then select ‘Trace this image’. Draw on your own manuscript while using the image as a guide.")}
+      </p>
+      <TraceDirectionVisualStrip variant="trace" />
+    </PageExtra>
   </div>;
 }

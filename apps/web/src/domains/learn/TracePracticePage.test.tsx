@@ -1,14 +1,24 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { useI18n } from "@/shared/lib/i18n-core";
+import { setStudioUiExperienceLevel } from "@/shared/lib/studio-ui-experience-level";
 import { TracePracticePage } from "./TracePracticePage";
 import { LearnPage } from "./LearnPage";
 import { currentHrefs, openLearnNeighbors } from "./learn-scene-head.test-support";
 
-beforeEach(() => { useI18n.setState({ lang: "ko" }); });
-afterEach(() => { cleanup(); useI18n.setState({ lang: "ko" }); });
+beforeEach(() => {
+  window.localStorage.clear();
+  setStudioUiExperienceLevel("simple");
+  useI18n.setState({ lang: "ko" });
+});
+afterEach(() => {
+  cleanup();
+  setStudioUiExperienceLevel("simple");
+  useI18n.setState({ lang: "ko" });
+  vi.unstubAllGlobals();
+});
 
 function openSuggestions() {
   const summary = screen.getByText("연습 방법과 도구");
@@ -75,7 +85,7 @@ describe("따라 그리기 실습 안내", () => {
     expect(currentHrefs(openLearnNeighbors())).toEqual(["/learn/trace"]);
   });
 
-  it("참고 선택은 44px 터치 영역과 명암·포커스·모션 토큰을 유지한다", () => {
+  it("참고 선택은 44px 터치 영역과 보조 소프트 활성·포커스·모션 토큰을 유지한다", () => {
     render(<MemoryRouter><TracePracticePage /></MemoryRouter>);
     const guide = openSuggestions();
     for (const button of guide.getAllByRole("button")) {
@@ -83,13 +93,16 @@ describe("따라 그리기 실습 안내", () => {
       expect(button.className).toContain("motion-reduce:transition-none");
       expect(button.className).toContain("focus-visible:outline-2");
       if (button.getAttribute("aria-pressed") === "true") {
-        expect(button.className).toContain("text-on-accent");
+        expect(button.className).toContain("border-accent/60");
+        expect(button.className).toContain("bg-accent-soft");
+        expect(button.className).toContain("text-accent");
+        expect(button.className).not.toContain("text-on-accent");
         expect(button.className).not.toContain("text-white");
       }
     }
   });
 
-  it("영어에서도 참고 선택의 범위와 수동 설정 안내를 번역해 보여준다", () => {
+  it("영어에서도 참고 선택과 텔레메트리 요약에 한국어가 남지 않는다", () => {
     useI18n.setState({ lang: "en" });
     render(<MemoryRouter><TracePracticePage /></MemoryRouter>);
     fireEvent.click(screen.getByText("Practice methods and tools"));
@@ -98,5 +111,89 @@ describe("따라 그리기 실습 안내", () => {
     fireEvent.click(guide.getByRole("button", { name: "Faint guide" }));
     expect(guide.getByRole("status").textContent).toContain("Lower the guide opacity in Studio");
     expect(guide.getByRole("status").textContent).not.toContain("legacyUi.");
+    const disclosure = screen.getByTestId("trace-practice-telemetry-disclosure");
+    expect(disclosure.textContent).toContain("Trace practice breakdown & audio summary");
+    expect(disclosure.textContent).not.toMatch(/[가-힣]/u);
+  });
+
+  it("간편↔전문가 밀도 전환 시 텔레메트리 공시가 리마운트 없이 동기화되고 음성 중지·포털 비이탈·썸네일 선을 지킨다", () => {
+    const speak = vi.fn();
+    const cancel = vi.fn();
+    vi.stubGlobal("speechSynthesis", { speak, cancel });
+    vi.stubGlobal(
+      "SpeechSynthesisUtterance",
+      class {
+        text: string;
+        lang = "";
+        rate = 1;
+        onend: (() => void) | null = null;
+        onerror: (() => void) | null = null;
+        constructor(text: string) {
+          this.text = text;
+        }
+      },
+    );
+
+    const { container } = render(<MemoryRouter><TracePracticePage /></MemoryRouter>);
+    const root = screen.getByTestId("trace-practice-root");
+    const disclosure = screen.getByTestId("trace-practice-telemetry-disclosure") as HTMLDetailsElement;
+    const summary = disclosure.querySelector("summary");
+    const hud = screen.getByTestId("trace-practice-telemetry-hud");
+    const btn = screen.getByTestId("trace-practice-audio-btn");
+
+    expect(root.getAttribute("data-ui-experience")).toBe("simple");
+    expect(disclosure.open).toBe(false);
+    expect(disclosure.contains(hud)).toBe(true);
+    expect(summary?.className).toContain("min-h-11");
+    expect(disclosure.querySelector("summary svg")?.getAttribute("class")).toContain("group-open/trace-telemetry:rotate-180");
+    expect(disclosure.querySelector("summary svg")?.getAttribute("class")).toContain("motion-reduce:transition-none");
+    expect(root.querySelectorAll("details details")).toHaveLength(0);
+
+    // 3단계 썸네일에 1px 테마 대응 안쪽 선이 적용된다.
+    const stepImgs = container.querySelectorAll(".learn-trace-steps img");
+    expect(stepImgs.length).toBe(3);
+    for (const img of stepImgs) {
+      expect(img.className).toContain("outline-1");
+      expect(img.className).toContain("-outline-offset-1");
+      expect(img.className).toContain("outline-black/10");
+      expect(img.className).toContain("dark:outline-white/10");
+    }
+
+    // 드릴 선택 접기 뒤에 텔레메트리 공시가 위치한다.
+    const practiceSummary = screen.getByText("연습 방법과 도구");
+    expect(practiceSummary.compareDocumentPosition(disclosure) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+
+    // 공시 열기 -> 음성 브리핑 시작 -> 접기 시 즉시 중지
+    disclosure.open = true;
+    fireEvent(disclosure, new Event("toggle"));
+    fireEvent.click(btn);
+    expect(btn.getAttribute("aria-pressed")).toBe("true");
+    expect(speak).toHaveBeenCalledTimes(1);
+    cancel.mockClear();
+
+    disclosure.open = false;
+    fireEvent(disclosure, new Event("toggle"));
+    expect(cancel).toHaveBeenCalledTimes(1);
+    expect(btn.getAttribute("aria-pressed")).toBe("false");
+
+    // 전문가 전환 -> 리마운트 없이 열림 -> 간편 복귀 시 중지
+    act(() => {
+      setStudioUiExperienceLevel("expert");
+    });
+    expect(root.getAttribute("data-ui-experience")).toBe("expert");
+    expect(screen.getByTestId("trace-practice-telemetry-disclosure")).toBe(disclosure);
+    expect(disclosure.open).toBe(true);
+
+    fireEvent.click(btn);
+    expect(btn.getAttribute("aria-pressed")).toBe("true");
+    cancel.mockClear();
+
+    act(() => {
+      setStudioUiExperienceLevel("simple");
+    });
+    expect(root.getAttribute("data-ui-experience")).toBe("simple");
+    expect(disclosure.open).toBe(false);
+    expect(cancel).toHaveBeenCalledTimes(1);
+    expect(btn.getAttribute("aria-pressed")).toBe("false");
   });
 });
