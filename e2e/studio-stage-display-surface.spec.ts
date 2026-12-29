@@ -223,6 +223,10 @@ async function replaceScreen(panel: Locator, activate: Activate) {
   await activate(panel.getByRole("button", { name: "공유 재질에 적용", exact: true }));
   await expect(panel.getByRole("status").filter({ hasText: "재질을 적용했어요" })).toBeVisible({ timeout: PREPARE });
   await expect(panel.getByRole("checkbox", { name: "교체 이미지 제거" })).toBeEnabled({ timeout: PREPARE });
+  // 편집 기록이 바뀐 시점과 새 이미지가 풀려 화면에 그려지는 시점은 다르다.
+  const dialog = panel.page().getByTestId("studio-bg3d-dialog").filter({ visible: true });
+  await expect(dialog.getByRole("button", { name: "컬러 배경 추가", exact: true })).toBeEnabled({ timeout: PREPARE });
+  await renderedStageSample(dialog.getByTestId("studio-bg3d-viewport").locator("canvas:visible").first(), undefined, PREPARE);
 }
 
 async function importScene(dialog: Locator, input: Awaited<ReturnType<typeof exportScene>>["input"], activate: Activate) {

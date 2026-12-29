@@ -36,19 +36,29 @@ export function useStudioBg3dModelSurfaceMaterials(input: {
     showConeStand]);
   const token = useMemo(() => ({ materialToken, modelTexturePaint }), [materialToken, modelTexturePaint]);
   const active = useRef<{
-    materialToken: object;
+    materialToken: typeof materialToken;
     paint?: ReturnType<typeof applyStudioBg3dGlbTexturePaint>;
     dispose: () => void;
   } | null>(null);
+  // 같은 복제본의 그림을 교체하는 동안에는 직전 표면을 보여 준다. 새 그림이 준비되기 전에는
+  // 아래의 token이 달라져 캡처는 대기한다. 원본·세션·렌더러가 바뀌면 즉시 정리한다.
   useLayoutEffect(() => () => {
     active.current?.dispose();
     active.current = null;
-  }, [materialToken]);
+  }, [clone, sourceRoot, id, modelId, hash, renderer]);
   const [receipt, setReceipt] = useState<{ token: object; status: "ready" | "failed" } | null>(null);
   useLayoutEffect(() => {
     const { materialToken, modelTexturePaint } = token;
     const { clone, sourceRoot, id, materialOverride, materialSlots, hash, status, editing, sources, images, missingTextures, lineArt, renderer } = materialToken;
-    if (!clone || !sourceRoot || status === "pending") return;
+    if (!clone || !sourceRoot) return;
+    if (status === "pending") {
+      const previous = active.current;
+      if (previous?.materialToken.sources && previous.materialToken.sources !== sources) {
+        previous.dispose();
+        active.current = null;
+      }
+      return;
+    }
     const cleanup: (() => void)[] = [];
     const dispose = () => { for (const release of cleanup.splice(0).reverse()) release(); };
     try {

@@ -91,6 +91,9 @@ describe("뷰포트 재질 준비·복원", () => {
     expect(arcadeSurface(original.clone.root).map).toBeNull();
     view.rerender(input);
     expect(arcadeSurface(original.clone.root).map).toBeInstanceOf(THREE.DataTexture);
+    const previous = arcadeSurface(original.clone.root).map;
+    if (!previous) throw new Error("교체 전 간판이 없어요.");
+    const retire = vi.spyOn(previous, "dispose");
 
     const unique = planStudioBg3dMaterialEdit(document, original.sources, { type: "unique", target: crt });
     const target = collectStudioBg3dMaterialRows(unique.document, original.sources).find(row => row.key === crt.key);
@@ -98,6 +101,11 @@ describe("뷰포트 재질 준비·복원", () => {
     const edited = planStudioBg3dMaterialEdit(unique.document, original.sources, { type: "edit", target,
       definition: { ...target.definition, image: MATERIAL_TEST_PNG,
         settings: { ...target.definition.settings, colorMode: "replace", color: "#335577", colorStrength: 1 } } });
+    view.rerender({ ...input, rendering: { ...rendering, status: "pending", editing: edited.document.materialEditing } });
+    expect(view.result.current).toBe("pending");
+    expect(arcadeSurface(original.clone.root).map).toBe(previous);
+    expect(arcadeSurface(original.clone.root, "Arcade_LitMarquee").map).toBe(previous);
+    expect(retire).not.toHaveBeenCalled();
     const saved = serializeStudioBg3dSceneDocument(edited.document);
     const reopened = saved && parseStudioBg3dSceneDocument(saved);
     if (!reopened) throw new Error("편집한 원고 재개방 실패");
@@ -118,6 +126,7 @@ describe("뷰포트 재질 준비·복원", () => {
       attachmentHashes: new Map([[restored.modelId, hash]]), sources: fresh.sources, editing: reopened.materialEditing, images: images.textures } });
     expect(view.result.current).toBe("ready");
     expect(release).toHaveBeenCalledOnce();
+    expect(retire).toHaveBeenCalledOnce();
     expect(arcadeSurface(original.clone.root).map).toBeNull();
     const graph = await buildStudioBg3dSceneGlbGraph({ document: reopened, modelRoots: new Map([[attachment.id,
       { root: fresh.root, animations: fresh.animations, sourceBytes }]]) });
@@ -318,6 +327,16 @@ describe("뷰포트 재질 준비·복원", () => {
     const release = vi.spyOn(material, "dispose");
     view.rerender({ rendering: { ...ready, attachmentHashes: new Map(ready.attachmentHashes) } });
     expect(release).not.toHaveBeenCalled();
+    const pending = { ...ready, status: "pending" } as const;
+    view.rerender({ rendering: pending });
+    expect(view.result.current).toBe("pending");
+    expect(release).not.toHaveBeenCalled();
+    expect(Array.isArray(target.material) && target.material[0]).toBe(material);
+    // 같은 해시라도 원본 집합을 새로 연결하면 이전 세션의 재질은 남기지 않는다.
+    view.rerender({ rendering: { ...pending, sources: new Map(f.sources) } });
+    expect(view.result.current).toBe("pending");
+    expect(target.material).toBe(before);
+    expect(release).toHaveBeenCalledOnce();
     view.rerender({ rendering: { ...ready, attachmentHashes: new Map() } });
     expect(view.result.current).toBe("failed"); expect(target.material).toBe(before);
     expect(release).toHaveBeenCalledOnce();
