@@ -574,6 +574,7 @@ apps/web/src/domains/creator/bg3d/studio-stage-backdrop-replacement.test.ts
 apps/web/src/domains/creator/bg3d/studio-stage-backrest-seat.test.ts
 apps/web/src/domains/creator/bg3d/studio-stage-bundled-export.test.ts
 apps/web/src/domains/creator/bg3d/studio-stage-companion-placement.test.ts
+apps/web/src/domains/creator/bg3d/studio-stage-floor-prop-clearance.test.ts
 apps/web/src/domains/creator/bg3d/studio-stage-mascot-pair.test.ts
 apps/web/src/domains/creator/bg3d/studio-stage-mcp-asset-packs.test.ts
 apps/web/src/domains/creator/bg3d/studio-stage-numbered-fingers.test.ts
