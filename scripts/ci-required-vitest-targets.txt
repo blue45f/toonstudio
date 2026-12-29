@@ -226,6 +226,7 @@ apps/web/src/domains/creator/StudioInspectorBatchRenameSection.test.tsx
 apps/web/src/domains/creator/StudioInspectorOrderAlignSection.test.tsx
 apps/web/src/domains/creator/StudioInterchangeLossPreviewDialog.test.tsx
 apps/web/src/domains/creator/StudioMobileEditingDock.test.tsx
+apps/web/src/domains/creator/StudioMultiObjectPanel.test.tsx
 apps/web/src/domains/creator/StudioSelectionWorkbenchPanel.test.tsx
 apps/web/src/domains/creator/StudioWorkspaceMenu.test.tsx
 apps/web/src/domains/creator/a11y/use-studio-window-keyboard-focus.test.tsx
@@ -609,6 +610,7 @@ apps/web/src/domains/creator/bg3d/studio-stage-hand-prop.test.ts
 apps/web/src/domains/creator/bg3d/studio-stage-hand-spacing.test.ts
 apps/web/src/domains/creator/bg3d/studio-stage-hand-view.test.ts
 apps/web/src/domains/creator/bg3d/studio-stage-iris-surface.test.ts
+apps/web/src/domains/creator/bg3d/studio-stage-layout-catalog.test.ts
 apps/web/src/domains/creator/bg3d/studio-stage-mascot-pair.test.ts
 apps/web/src/domains/creator/bg3d/studio-stage-mcp-asset-packs.test.ts
 apps/web/src/domains/creator/bg3d/studio-stage-numbered-fingers.test.ts
@@ -1662,6 +1664,7 @@ apps/web/src/domains/creator/workspace/mobile-dock-english.test.tsx
 apps/web/src/domains/creator/workspace/mode-handoff.test.ts
 apps/web/src/domains/creator/workspace/multi-light-surface-provider-boundary.test.ts
 apps/web/src/domains/creator/workspace/multi-light-surface-worker-boundary.test.ts
+apps/web/src/domains/creator/workspace/multi-object-layout.test.ts
 apps/web/src/domains/creator/workspace/multi-selection-color.test.ts
 apps/web/src/domains/creator/workspace/natural-transform-integration.test.ts
 apps/web/src/domains/creator/workspace/node-edit.test.ts
