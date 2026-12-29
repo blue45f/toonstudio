@@ -8,8 +8,8 @@ const declarations = (selectorEnd: string): string =>
   [...css.matchAll(/([^{}]+)\{([^{}]*)\}/gu)].find(([, selector = ""]) => selector.trim().endsWith(selectorEnd))?.[2]?.replace(/\s+/gu, " ").trim() ?? "";
 
 describe("첫 방문 안내가 편집기 위에 놓일 때", () => {
-  it("안내가 열려 있으면 집중 도구 모음을 편집 영역 상단에 배치한다", () => {
-    expect(declarations('.site-notice-slot:not(:empty)) .route-stage > [data-studio-canvas-focus-bar="true"]')).toContain("position: absolute;");
+  it("경로와 도구 사이에 래퍼가 있어도 고정된 집중 도구 모음만 안내 아래에 맞춘다", () => {
+    expect(declarations('.site-notice-slot:not(:empty)) .route-stage [data-studio-focus-pinned="true"]')).toContain("position: absolute;");
   });
 
   it("편집기는 화면 전체가 아니라 안내 아래 남은 높이만 쓴다", () => {

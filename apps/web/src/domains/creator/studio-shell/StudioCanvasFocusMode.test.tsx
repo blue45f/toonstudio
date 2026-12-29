@@ -162,10 +162,13 @@ describe("StudioCanvasFocusBar", () => {
       onExport: vi.fn(),
       onShowAllTools: vi.fn(),
     };
-    const { container } = render(<StudioCanvasFocusBar {...callbacks} />);
+    const { container, rerender } = render(<StudioCanvasFocusBar {...callbacks} />);
 
     const bar = container.querySelector<HTMLElement>('[data-studio-canvas-focus-bar="true"]');
     expect(bar).not.toBeNull();
+    expect(bar?.hasAttribute("data-studio-focus-pinned")).toBe(false);
+    rerender(<StudioCanvasFocusBar {...callbacks} pinned />);
+    expect(bar?.getAttribute("data-studio-focus-pinned")).toBe("true");
     expect(bar?.getAttribute("data-studio-single-bar-height")).toBe("44");
     expect(bar?.className).toContain("h-11");
     expect(bar?.className).toContain("min-h-11");

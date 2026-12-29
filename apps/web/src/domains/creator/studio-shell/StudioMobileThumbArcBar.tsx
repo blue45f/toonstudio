@@ -287,16 +287,19 @@ export function StudioMobileThumbArcBar() {
           aria-controls={expanded ? menuId : undefined}
           onClick={() => setExpanded((prev) => !prev)}
           className={cn(
-            "inline-flex min-h-11 min-w-11 items-center justify-center rounded-full border px-0",
+            "inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-full border",
             "text-xs font-semibold [word-break:keep-all] shadow-[var(--elevation-2)]",
             "transition-colors duration-150 motion-reduce:transition-none",
             "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
             expanded
-              ? "border-accent bg-accent text-on-accent"
-              : "border-line bg-panel text-fg hover:border-line-strong hover:bg-raised",
+              ? "border-accent bg-accent px-0 text-on-accent"
+              : "border-line bg-panel px-3 text-fg hover:border-line-strong hover:bg-raised",
           )}
         >
-          {expanded ? <X size={18} aria-hidden="true" /> : <Menu size={18} aria-hidden="true" />}
+          {expanded ? <X size={18} aria-hidden="true" /> : <>
+            <Menu size={18} aria-hidden="true" />
+            <span>{bt("도구", "Tools")}</span>
+          </>}
         </button>
       </div>
     </nav>

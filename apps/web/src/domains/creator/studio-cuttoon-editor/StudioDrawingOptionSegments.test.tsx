@@ -18,7 +18,7 @@ const session: StudioDrawingErgonomicsSession = {
 };
 
 describe("`옵션` 팝오버의 그림 단추와 더보기", () => {
-  it("`옵션`은 보정·필압·대칭만 먼저 보이고 나머지는 `더보기`에 켜진 개수와 함께 접는다. 값마다 그림이 있고 글자는 고른 값만 보인다", () => {
+  it("보정·필압·대칭을 먼저 보여 주고 접힌 도구의 종류와 켜진 개수를 알린다", () => {
     render(<StudioDrawingQuickErgonomicsBar session={session} />);
     const options = screen.getByRole("button", { name: /^옵션 · / });
     fireEvent.click(options);
@@ -26,6 +26,8 @@ describe("`옵션` 팝오버의 그림 단추와 더보기", () => {
     const more = popover.querySelector<HTMLDetailsElement>("details[data-studio-option-more]");
     if (!more) throw new Error("더보기 접기 누락");
     expect(more.open).toBe(false);
+    expect(more.querySelector("summary")?.getAttribute("aria-label")).toMatch(/^필기음·펜촉·재질/u);
+    expect(more.querySelector("summary")?.textContent).toContain("필기음·펜촉·재질");
     const front = [...popover.querySelectorAll("button,summary,input")].filter((control) => control === more.querySelector("summary") || !more.contains(control));
     expect(front.length).toBeLessThanOrEqual(18);
     expect([...popover.querySelectorAll("[data-studio-option-segments]")].filter((row) => !more.contains(row)).map((row) => row.getAttribute("data-studio-option-segments")))

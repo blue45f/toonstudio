@@ -63,6 +63,7 @@ describe("StudioMobileThumbArcBar", () => {
     expect(nav?.className).toContain("right-");
 
     const trigger = screen.getByRole("button", { name: "빠른 도구 열기" });
+    expect(trigger.textContent).toBe("도구");
     expect(trigger.className).toContain("min-h-11");
     expect(trigger.className).toContain("min-w-11");
     expect(trigger.getAttribute("aria-expanded")).toBe("false");

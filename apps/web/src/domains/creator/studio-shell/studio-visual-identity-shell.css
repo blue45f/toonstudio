@@ -43,6 +43,22 @@
   transition-property: border-color, transform;
 }
 
+/* 8개를 나란히 놓을 수 없는 폭에서는 보기 교정만 오른쪽 아래 줄에 둔다. */
+@media (width < 23.375rem) {
+  [data-studio-focus-pinned="true"],
+  [data-studio-focus-pinned="true"] > div { gap: 0; }
+}
+@media (20rem <= width < 22.5rem) {
+  [data-studio-focus-pinned="true"] { overflow: visible; }
+  [data-studio-focus-pinned="true"] [data-studio-focus-proof-trigger="true"] {
+    position: absolute;
+    inset-inline-end: 0.5rem;
+    inset-block-start: calc(100% + 0.5rem);
+    background: var(--color-panel);
+    border-color: var(--color-line-strong);
+  }
+}
+
 /* 상단 메뉴바는 44px 단일 컨텍스트 바 높이와 z-index < 80 계약을 지킨다. */
 /* 전체 화면 3D 배경·캐릭터·브러시 작업실(및 로딩 게이트)이 열린 동안 뒤에 깔린 2D 셸과 부유 크롬의 겹침 노출을 차단한다. */
 body:has(
@@ -497,7 +513,8 @@ body:has(
 
 /* 집중 캔버스 기본 모드: 단일 44px 상단 바만 남기고 보조 레일·패널·하단 서랍을 숨겨 캔버스 면적 90% 이상을 확보한다. */
 :root[data-studio-canvas-focus-mode="focus"] #studio-app-shell[data-studio-editor="true"] {
-  padding-top: 44px;
+  --studio-focus-toolbar-height: 44px;
+  padding-top: var(--studio-focus-toolbar-height);
 }
 
 :root[data-studio-canvas-focus-mode="focus"] :is(

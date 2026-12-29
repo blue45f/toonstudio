@@ -382,6 +382,7 @@ export function StudioCanvasFocusBar({
         role="region"
         aria-label={bt("집중 캔버스 도구 모음", "Focus canvas toolbar")}
         data-studio-canvas-focus-bar="true"
+        data-studio-focus-pinned={pinned || undefined}
         data-studio-single-bar-height="44"
         data-studio-focus-core-count={STUDIO_CANVAS_FOCUS_CORE_ACTIONS.length}
         className={cn(
