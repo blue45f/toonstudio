@@ -19,3 +19,27 @@
     border: 2px solid Highlight;
   }
 }
+
+.studio-drawing-pixel-tools {
+  margin-block: 10px;
+  font-size: .875rem;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+.studio-drawing-pixel-tools h4 { font-weight: 650; }
+.studio-drawing-pixel-tools .studio-drawing-direct-tools {
+  grid-template-columns: repeat(auto-fit, minmax(min(76px, 100%), 1fr));
+  margin-block: 6px;
+}
+.studio-drawing-pixel-tools .studio-drawing-direct-tool {
+  position: relative;
+  padding: 8px 4px;
+  font-size: .8125rem;
+}
+.studio-drawing-pixel-tools button[aria-pressed="true"] {
+  background: var(--color-accent-soft);
+  border-color: var(--color-accent);
+}
+.studio-drawing-pixel-tools :is(button:disabled, p) { color: var(--color-fg-2); }
+.studio-drawing-pixel-tools button:disabled { cursor: not-allowed; }
+.studio-drawing-pixel-tools button:disabled svg { filter: grayscale(1); }

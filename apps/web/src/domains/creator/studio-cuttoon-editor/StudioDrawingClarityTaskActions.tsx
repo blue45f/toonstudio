@@ -1,10 +1,11 @@
-import { ArrowLeft, ArrowUpRight, ChevronDown, ChevronRight, Search } from "lucide-react";
-import { useLayoutEffect, useRef, useState } from "react";
+import { ArrowLeft, ArrowUpRight, Check, ChevronDown, ChevronRight, Search } from "lucide-react";
+import { useId, useLayoutEffect, useRef, useState } from "react";
 import type { KeyboardEvent, ReactNode } from "react";
 
 import { ActionIcon } from "@/shared/components/icons/ActionIcon";
 import { matchDrawingPanel } from "@/shared/navigation/drawing-intent";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { findDrawingPixelTools } from "./studio-drawing-pixel-tools";
 import { StudioDrawingToolDiagram } from "./StudioDrawingToolDiagram";
 import { STUDIO_DRAWING_TASK_ICONS, STUDIO_DRAWING_TASK_ART } from "./studio-drawing-task-icons";
 import { StudioMobileQuickModeSlot } from "./StudioMobileQuickModeSlot";
@@ -39,9 +40,10 @@ const DIRECT_TOOLS = [
 ] as const;
 
 /** 자주 쓰는 원래 행동은 한 번에 열고, 나머지는 목적이나 검색으로 찾는다. 실행 권위는 기존 native 종료 흐름에 둔다. */
-export function StudioDrawingClarityTaskActions({ actions, filterItems, run, quick = [], quickNode, onQuickNode, quickModeSlot = false }: {
+export function StudioDrawingClarityTaskActions({ actions, filterItems, selectionItems = [], run, quick = [], quickNode, onQuickNode, quickModeSlot = false }: {
   readonly actions: readonly StudioDrawingClarityAction[];
   readonly filterItems?: readonly StudioMainMenuItem[];
+  readonly selectionItems?: readonly StudioMainMenuItem[];
   readonly run: (action: StudioDrawingClarityAction) => void;
   /** 원고 도구 아래에 둘 미리보기·공유·화면 설정. */
   readonly quick?: readonly StudioDrawingClarityQuickAction[];
@@ -70,11 +72,14 @@ export function StudioDrawingClarityTaskActions({ actions, filterItems, run, qui
     return [{ action, label }];
   });
   const remaining = actions.filter(action => !directTools.some(tool => tool.action.id === action.id));
+  const reasonId = useId();
+  const pixelTools = findDrawingPixelTools(selectionItems, query);
   const groups = TASKS.map(task => ({
     ...task,
     actions: remaining.filter(action => (categoryByAction.get(action.id) ?? "workspace") === task.id),
+    hasPixelTools: task.id === "drawing" && pixelTools.length > 0,
     hasFilters: task.id === "drawing" && Boolean(filterItems?.length),
-  })).filter(task => task.actions.length || task.hasFilters);
+  })).filter(task => task.actions.length || task.hasFilters || task.hasPixelTools);
   const active = groups.find(task => task.id === taskId);
   const needle = normalizeStudioSearchText(query);
   const matches = (name: string) => normalizeStudioSearchText(name).includes(needle);
@@ -83,7 +88,7 @@ export function StudioDrawingClarityTaskActions({ actions, filterItems, run, qui
   const found = needle ? actions.filter(action => action.id === requested || matches(action.label) || (action.id === "cut" && wantsCutCount)) : [];
   const filters = needle ? filterItems?.filter(item => matches(item.label)) ?? [] : [];
   const quickMatches = needle ? quick.filter(item => matches(item.label) && !found.some(action => action.id === item.id)) : [];
-  const resultCount = found.length + filters.length + quickMatches.length;
+  const resultCount = pixelTools.length + found.length + filters.length + quickMatches.length;
 
   const onSearchKey = (event: KeyboardEvent<HTMLElement>) => {
     if (composing.current || event.nativeEvent.isComposing || event.nativeEvent.keyCode === 229) {
@@ -146,11 +151,32 @@ export function StudioDrawingClarityTaskActions({ actions, filterItems, run, qui
       </select>
     </label>
   ) : null;
+  const pixelChoices = () => {
+    if (!pixelTools.length) return null;
+    const reasons = [...new Set(pixelTools.flatMap(({ item }) =>
+      item.disabled && item.unavailableReason ? [item.unavailableReason] : []))];
+    return <section className="studio-drawing-pixel-tools" aria-labelledby={reasonId + "-label"}>
+      <h4 id={reasonId + "-label"}>{bt("그린 부분 선택", "Select pixels")}</h4>
+      <div className="studio-drawing-direct-tools">
+        {pixelTools.map(({ id, glyph, item }) => {
+          const label = item.labelEn ? bt(item.label, item.labelEn) : item.label;
+          return <button type="button" key={id} data-studio-pixel-tool={id} className="studio-drawing-direct-tool"
+            aria-pressed={item.checked} disabled={item.disabled} onKeyDown={needle ? onSearchKey : undefined}
+            aria-describedby={item.disabled && item.unavailableReason ? reasonId + reasons.indexOf(item.unavailableReason) : undefined}
+            onClick={() => run({ id, label, run: item.onSelect })}>
+            {item.icon && <ActionIcon icon={item.icon} glyph={glyph} size={26} />}
+            <span>{label}</span>{item.checked && <Check className="absolute right-1 top-1" size={16} aria-hidden />}
+          </button>;
+        })}
+      </div>
+      {reasons.map((reason, index) => <p key={reason} id={reasonId + index}>{reason}</p>)}
+    </section>;
+  };
   const choices = !active && !needle && <nav aria-label={bt("원고 도구 목적 고르기", "Choose a draft task")} className="studio-drawing-task-grid">
     {groups.map(task => {
       const [only] = task.actions;
-      if (!only) return <div key={task.id}>{filterChoice()}</div>;
-      if (task.actions.length === 1 && !task.hasFilters) return actionRow(only);
+      if (!only && !task.hasPixelTools) return <div key={task.id}>{filterChoice()}</div>;
+      if (only && task.actions.length === 1 && !task.hasFilters && !task.hasPixelTools) return actionRow(only);
       return <button key={task.id} type="button" className="studio-drawing-task-purpose"
         data-drawing-task-category={task.id} onClick={() => { setAllToolsOpen(true); setTaskId(task.id); }}>
         <StudioDrawingToolDiagram tool={task.id} /><strong>{bt(task.ko, task.en)}</strong><ChevronRight size={16} aria-hidden />
@@ -171,9 +197,11 @@ export function StudioDrawingClarityTaskActions({ actions, filterItems, run, qui
         <StudioDrawingToolDiagram tool={active.id} /><h3 ref={heading} tabIndex={-1}>{bt(active.ko, active.en)}</h3>
       </header>
       {active.hasFilters && filterChoice()}
+      {active.hasPixelTools && pixelChoices()}
       <div className="studio-drawing-task-list">{active.actions.map(actionRow)}</div>
     </> : needle ? <div className="studio-drawing-task-list">
       {found.map(actionRow)}
+      {pixelChoices()}
       {filters.map(item => <button type="button" key={item.id} disabled={item.disabled} className="studio-drawing-task-action" onKeyDown={onSearchKey}
         onClick={() => run({ id: item.id, label: item.label, run: item.onSelect })}>
         <span>{item.label}{item.disabled && item.unavailableReason ? ` — ${item.unavailableReason}` : ""}</span><ArrowUpRight size={18} aria-hidden />

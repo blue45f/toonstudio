@@ -5,8 +5,8 @@ import { buffer } from "node:stream/consumers";
 import { expect, type Page } from "@playwright/test";
 import { decodePng } from "image-js";
 
-
 import { STUDIO_FILTER_DIALOG_CATALOG } from "../apps/web/src/domains/creator/filter/studio-filter-catalog";
+import { waitForStudioDrawingReady } from "../scripts/lib/studio-drawing-readiness";
 import { openStudioExportPanel, openStudioLayerNavigator, openStudioMainMenu, showStudioProjectWindowTools } from "../scripts/lib/studio-shell-interactions";
 
 import { test } from "./fixtures/studio-durable-test";
@@ -59,6 +59,7 @@ async function readPagePreview(page: Page) {
 }
 
 async function drawTestStroke(page: Page, mobile: boolean) {
+  await waitForStudioDrawingReady(page, { requireFullTools: true, timeoutMs: 90_000 });
   const pen = mobile
     ? page.locator('[data-studio-mobile-editing-dock="true"]').getByRole("button", { name: "펜", exact: true })
     : page.locator('[data-studio-rail-tool-id="pen"]');
@@ -89,6 +90,47 @@ async function drawTestStroke(page: Page, mobile: boolean) {
   await page.mouse.up();
   await expect(page.getByRole("button", { name: /^(되돌리기 · 실행취소|되돌리기)$/u }).filter({ visible: true })).toBeEnabled();
 }
+
+test("320px 원고에서 그린 부분을 검색으로 선택하고 가로 이동 없이 경계를 조절한다", { tag: "@drawing-canvas" }, async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  await page.goto(`/studio/draft/drawing-filter-entry-${randomUUID()}?uiMode=full`, { waitUntil: "domcontentloaded" });
+  await drawTestStroke(page, true);
+  await page.locator('[data-studio-clarity-more-trigger="true"]').filter({ visible: true }).click();
+  const tasks = page.getByRole("dialog", { name: "원고 도구" });
+  const search = tasks.getByRole("searchbox");
+  await search.fill("영역 선택");
+  await expect(tasks.locator("[data-studio-pixel-tool]")).toHaveCount(6);
+  await search.fill("네모 선택");
+  await expect(tasks.getByRole("button", { name: "사각 선택" })).toBeEnabled();
+  await search.press("Enter");
+  await expect(tasks).toBeHidden();
+  const viewport = page.locator("[data-studio-canvas-viewport]").first();
+  await expect(viewport).toHaveAttribute("data-studio-canvas-input-state", "ready");
+  const bounds = await viewport.boundingBox();
+  if (!bounds) throw new Error("선택 영역을 그릴 캔버스를 찾을 수 없습니다.");
+  await page.mouse.move(bounds.x + bounds.width * .32, bounds.y + bounds.height * .38);
+  await page.mouse.down();
+  await page.mouse.move(bounds.x + bounds.width * .68, bounds.y + bounds.height * .57, { steps: 18 });
+  await page.mouse.up();
+  const hud = page.getByRole("toolbar", { name: "픽셀 선택 빠른 작업" });
+  await expect(hud).toBeVisible({ timeout: 15_000 });
+  const feather = hud.getByRole("spinbutton", { name: "선택 페더 픽셀" });
+  await expect.poll(() => hud.evaluate(node => {
+    const box = node.getBoundingClientRect();
+    const controls = Array.from(node.querySelectorAll("button, input"));
+    return controls.filter(control => {
+      const rect = control.getBoundingClientRect();
+      return rect.width >= 44 && rect.height >= 44 && rect.left >= Math.max(0, box.left)
+        && rect.right <= Math.min(innerWidth, box.right) && rect.top >= box.top && rect.bottom <= box.bottom
+        && control.contains(document.elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2));
+    }).length;
+  })).toBe(12);
+  await feather.fill("8");
+  await feather.press("Enter");
+  await expect(feather).toHaveAttribute("aria-valuetext", "8px");
+  await hud.getByRole("button", { name: "픽셀 선택 해제" }).click();
+  await expect(hud).toBeHidden();
+});
 
 test("데스크톱 원고 상단의 실행 취소·다시 실행과 메뉴가 겹치지 않는다", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 960 });

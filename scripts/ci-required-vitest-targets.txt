@@ -824,6 +824,7 @@ apps/web/src/domains/creator/canvas/StudioCanvasStatusRail.test.tsx
 apps/web/src/domains/creator/canvas/StudioCanvasStickyBanners.view-workspace.test.tsx
 apps/web/src/domains/creator/canvas/StudioCanvasViewportToolLayers.print-frames.test.tsx
 apps/web/src/domains/creator/canvas/StudioCompanionRecovery.test.tsx
+apps/web/src/domains/creator/canvas/StudioDrawingShortcutNoticeLayer.test.tsx
 apps/web/src/domains/creator/canvas/StudioLayerColorGroup.test.tsx
 apps/web/src/domains/creator/canvas/StudioLiveAdjustmentGroup.test.tsx
 apps/web/src/domains/creator/canvas/StudioPixelSelectionHud.test.tsx
@@ -1548,6 +1549,7 @@ apps/web/src/domains/creator/studio-cuttoon-editor/studio-workspace-applied-devi
 apps/web/src/domains/creator/studio-dynamic-brush-coverage-renderer.test.ts
 apps/web/src/domains/creator/studio-editor-document-source.test.ts
 apps/web/src/domains/creator/studio-host-architecture-ratchet.test.ts
+apps/web/src/domains/creator/studio-host-status-i18n.test.ts
 apps/web/src/domains/creator/studio-integration-closure.test.ts
 apps/web/src/domains/creator/studio-mobile-immersive.test.ts
 apps/web/src/domains/creator/studio-psd-import.test.ts

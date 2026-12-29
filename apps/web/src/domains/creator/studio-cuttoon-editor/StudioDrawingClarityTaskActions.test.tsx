@@ -24,6 +24,56 @@ function fixture() {
 }
 
 describe("그리기 더보기의 시각 진입과 전체 기능 보존", () => {
+  it.each([
+    ["네모 선택", "marquee-rect"], ["사각형을 선택하고 싶어", "marquee-rect"],
+    ["ㅅㄱㅅㅌ", "marquee-rect"], ["select circle", "marquee-ellipse"],
+    ["동그라미", "marquee-ellipse"], ["자유 선택", "lasso"], ["다각형", "poly-lasso"],
+    ["마술봉", "magic-wand"], ["비슷한 색", "color-range"],
+  ])("‘%s’에서 Enter로 실제 선택 도구 하나만 실행한다", (query, id) => {
+    const { actions, run } = fixture();
+    const onSelect = vi.fn();
+    const selectionItems = ["marquee-rect", "marquee-ellipse", "lasso", "poly-lasso", "magic-wand", "color-range"].map(tool =>
+      ({ id: tool, commandId: `tool.${tool}`, label: tool, checked: false, onSelect }));
+    render(<StudioDrawingClarityTaskActions actions={actions} run={run}
+      selectionItems={[...selectionItems, ...selectionItems, { id: "other", label: query, onSelect }]} />);
+    const search = screen.getByRole("searchbox");
+    expect(document.querySelectorAll("[data-studio-pixel-tool]")).toHaveLength(0);
+    fireEvent.change(search, { target: { value: query } });
+    expect(document.querySelectorAll("[data-studio-pixel-tool]")).toHaveLength(1);
+    fireEvent.keyDown(search, { key: "Enter", isComposing: true });
+    expect(run).not.toHaveBeenCalled();
+    fireEvent.keyDown(search, { key: "Enter" });
+    expect(run).toHaveBeenCalledExactlyOnceWith({ id, label: id, run: onSelect });
+    expect(onSelect).not.toHaveBeenCalled();
+  });
+
+  it("영역 선택은 그리기 도구 안에서 현재 모드와 사용할 수 없는 이유를 보여 준다", () => {
+    const { run } = fixture();
+    const onSelect = vi.fn();
+    const unavailableReason = "먼저 선을 그려 주세요.";
+    render(<StudioDrawingClarityTaskActions actions={[]} run={run} selectionItems={[
+      { id: "lasso", label: "올가미", commandId: "tool.lasso", checked: true, onSelect },
+      { id: "magic-wand", label: "마술봉", commandId: "tool.magic-wand", onSelect, disabled: true, unavailableReason },
+      { id: "poly-lasso", label: "다각형 올가미", commandId: "tool.poly-lasso", onSelect, disabled: true, unavailableReason },
+    ]} />);
+    fireEvent.click(screen.getByRole("button", { name: "그리기 도구" }));
+    const blocked = screen.getByRole("button", { name: "마술봉" });
+    expect(blocked).toHaveProperty("disabled", true);
+    expect(screen.getAllByText(unavailableReason)).toHaveLength(1);
+    expect(blocked.getAttribute("aria-describedby")).toBe(screen.getByText(unavailableReason).id);
+    fireEvent.click(blocked);
+    expect(run).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "올가미", pressed: true }));
+    expect(run).toHaveBeenCalledExactlyOnceWith({ id: "lasso", label: "올가미", run: onSelect });
+    fireEvent.click(screen.getByRole("button", { name: "원고 도구 분류로 돌아가기" }));
+    const search = screen.getByRole("searchbox");
+    fireEvent.change(search, { target: { value: "영역을 고르고 싶어" } });
+    expect(document.querySelectorAll("[data-studio-pixel-tool]")).toHaveLength(3);
+    fireEvent.change(search, { target: { value: "마술봉" } });
+    fireEvent.keyDown(search, { key: "Enter" });
+    expect(run).toHaveBeenCalledTimes(1);
+  });
+
   it.each([["말풍선 넣고 싶어", "bubble"], ["컷을 나누고 싶어요", "cut"], ["ㅁㅍㅅ", "bubble"]])(
     "‘%s’ 검색 후 Enter를 눌러야 도구가 열린다", (query, id) => {
       const { actions, run } = fixture();

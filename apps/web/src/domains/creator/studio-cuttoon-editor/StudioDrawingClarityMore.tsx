@@ -25,12 +25,13 @@ export interface StudioDrawingClarityQuickAction extends StudioDrawingClarityAct
 }
 
 /** 화면 크기가 달라져도 같은 이름과 실제 명령을 가진 더보기 하나를 유지한다. */
-export function StudioDrawingClarityMore({ id, hostId, purpose, actions, filterItems, triggerRef, panel, presentation = "menu", quick, quickNode, quickModeSlot, onSearchAll }: {
+export function StudioDrawingClarityMore({ id, hostId, purpose, actions, filterItems, selectionItems, triggerRef, panel, presentation = "menu", quick, quickNode, quickModeSlot, onSearchAll }: {
   readonly id: string;
   readonly hostId: string;
   readonly purpose: string;
   readonly actions: readonly StudioDrawingClarityAction[];
   readonly filterItems?: readonly StudioMainMenuItem[];
+  readonly selectionItems?: readonly StudioMainMenuItem[];
   readonly triggerRef?: RefObject<HTMLElement | null>;
   readonly panel?: string | null;
   readonly presentation?: "menu" | "tasks";
@@ -137,7 +138,7 @@ export function StudioDrawingClarityMore({ id, hostId, purpose, actions, filterI
   return <>{host ? createPortal(menu, host) : menu}
     {open && presentation === "tasks" && typeof document !== "undefined" ? createPortal(<StudioDrawingClarityTaskDialog id={id}
       title={bt("원고 도구", "Draft tools")} kind="tools" returnFocus={() => trigger.current} onClose={() => setOpen(false)}>
-      {(finish) => <><StudioDrawingClarityTaskActions actions={actions} filterItems={filterItems} quick={quick} quickNode={quickNode} quickModeSlot={quickModeSlot}
+      {(finish) => <><StudioDrawingClarityTaskActions actions={actions} filterItems={filterItems} selectionItems={selectionItems} quick={quick} quickNode={quickNode} quickModeSlot={quickModeSlot}
         onQuickNode={() => finish()} run={(action) => {
           const source = trigger.current;
           if (source) finish(() => action.run(source), action.id === "character3d" || action.id === "expanded");
