@@ -1,0 +1,124 @@
+import { describe, expect, it } from "vitest";
+import type { BubbleEl, DrawEl, El, FrameEl, TextEl } from "../studio-element-model";
+import { buildWorldviewWikiMarkdown, extractSerialWorldviewWiki } from "./serial-worldview-wiki-engine";
+
+const makeFrame = (id: string, x: number, y: number, width = 800, height = 600, extra: Partial<FrameEl> = {}): FrameEl => ({
+  id, type: "frame", x, y, width, height, ...extra,
+});
+const makeBubble = (id: string, text: string, x: number, y: number, extra: Partial<BubbleEl> = {}): BubbleEl => ({
+  id, type: "bubble", variant: "speech", text, x, y, width: 220, height: 100, fill: "#ffffff", textFill: "#111111", rotation: 0, ...extra,
+});
+const makeText = (id: string, text: string, x: number, y: number, extra: Partial<TextEl> = {}): TextEl => ({
+  id, type: "text", text, x, y, width: 180, fontSize: 24, fill: "#111111", rotation: 0, ...extra,
+});
+
+describe("serial-worldview-wiki-engine", () => {
+  it("빈 요소나 숨김 컷만 있을 때도 안전하게 기본 위키와 마크다운을 생성한다", () => {
+    const stroke: DrawEl = { id: "d-1", type: "draw", points: [0, 0, 40, 40], stroke: "#000000", strokeWidth: 2 };
+    const report = extractSerialWorldviewWiki({ elements: [stroke, { ...makeFrame("f-hidden", 0, 0), hidden: true }] });
+    expect(report.frameCount).toBe(0);
+    expect(report.inferredEraKo).toBe("현대·미정");
+    expect(report.characters).toEqual([]);
+    expect(report.worldRules).toEqual([]);
+    expect(report.shortformCrops).toEqual([]);
+    expect(report.interactiveBranches).toEqual([]);
+    expect(report.markdown).toContain("# 연재 작품 위키");
+    expect(report.markdown).toContain("분석 컷 수: 0컷");
+  });
+
+  it("컷 요소와 추가 대본에서 인물 어투·감정 톤·시대·장소·소품·복선을 결정론적으로 추출한다", () => {
+    const elements: El[] = [
+      makeFrame("f-1", 0, 0, 800, 600, { bgColor: "#141824", storyBeat: { type: "inciting", summary: "한양 주막의 비밀 서찰" } }),
+      makeBubble("b-1", "나리, 그 서찰의 비밀을 알고 계십니까?", 80, 120, { tail: "left" }),
+      makeBubble("b-2", "당장 내놔! 그 반지는 내 거야!", 520, 180, { tail: "right", variant: "shout" }),
+      makeFrame("f-2", 0, 700, 800, 600, { bgColor: "#1e2230", storyBeat: { type: "turn", summary: "봉인된 단서 발견" } }),
+      makeBubble("b-3", "나레이션: 비가 내리는 밤, 오래된 약속이 흔들렸다.", 100, 800, { variant: "box" }),
+      makeText("t-1", "탁!", 400, 920),
+    ];
+    const extraScriptText = [
+      "지우: 괜찮아요, 단서는 제가 꼭 지키겠습니다.",
+      "지우: 아직 늦지 않았어!",
+      "내레이션: 멀리서 포졸들의 발소리가 들렸다.",
+    ].join("\n");
+    const report = extractSerialWorldviewWiki({ titleKo: "달빛 서찰", elements, extraScriptText });
+    expect(report.titleKo).toBe("달빛 서찰");
+    expect(report.frameCount).toBe(2);
+    expect(report.inferredEraKo).toBe("조선·사극");
+    expect(report.characters.find((c) => c.nameKo === "화자 A (좌측)")?.speechStyleKo).toBe("존댓말");
+    expect(report.characters.find((c) => c.nameKo === "화자 B (우측)")?.speechStyleKo).toBe("반말");
+    expect(report.characters.find((c) => c.nameKo === "화자 B (우측)")?.dominantToneKo).toBe("격양·분노");
+    expect(report.characters.find((c) => c.nameKo === "지우")?.speechStyleKo).toBe("혼용");
+    expect(report.characters.find((c) => c.nameKo === "내레이션")).toBeUndefined();
+    expect(report.worldRules.some((r) => r.category === "장소" && r.labelKo === "주막")).toBe(true);
+    expect(report.worldRules.some((r) => r.category === "소품" && r.labelKo === "서찰")).toBe(true);
+    expect(report.worldRules.some((r) => r.category === "소품" && r.labelKo === "반지")).toBe(true);
+    expect(report.worldRules.some((r) => r.category === "복선" && r.labelKo === "비밀")).toBe(true);
+    expect(report.soundtrackCueKo).toContain("BPM");
+    expect(report.interactiveBranches.length).toBeGreaterThanOrEqual(1);
+    expect(report.markdown).toBe(buildWorldviewWikiMarkdown({ ...report }));
+  });
+
+  it("9:16 숏폼 크롭 좌표는 컷 경계 안에 유지되고 강조 말풍선 쪽으로 정렬된다", () => {
+    const wideFrame = makeFrame("f-wide", 100, 200, 1200, 640);
+    const tallFrame = makeFrame("f-tall", 100, 900, 450, 1200);
+    const report = extractSerialWorldviewWiki({
+      elements: [
+        wideFrame,
+        makeBubble("b-shout", "지금 당장 피해!", 1020, 460, { width: 200, height: 100, variant: "angry" }),
+        tallFrame,
+      ],
+    });
+    const wideCrop = report.shortformCrops.find((c) => c.frameId === "f-wide");
+    const tallCrop = report.shortformCrops.find((c) => c.frameId === "f-tall");
+    expect(wideCrop).toBeDefined();
+    expect(tallCrop).toBeDefined();
+    if (!wideCrop || !tallCrop) return;
+    expect(wideCrop.cropW / wideCrop.cropH).toBeCloseTo(9 / 16, 2);
+    expect(wideCrop.cropX).toBeGreaterThanOrEqual(wideFrame.x);
+    expect(wideCrop.cropX + wideCrop.cropW).toBeLessThanOrEqual(wideFrame.x + wideFrame.width);
+    expect(wideCrop.cropX).toBeGreaterThan(wideFrame.x + 500);
+    expect(tallCrop.cropW).toBe(tallFrame.width);
+    expect(tallCrop.cropY).toBeGreaterThanOrEqual(tallFrame.y);
+    expect(tallCrop.cropY + tallCrop.cropH).toBeLessThanOrEqual(tallFrame.y + tallFrame.height);
+    expect(tallCrop.reasonKo).toContain("중앙");
+  });
+
+  it("연속 대사 밀집과 무언 컷 연속 및 미약한 엔딩에 독자 이탈 완화 팁을 제시한다", () => {
+    const elements: El[] = [
+      makeFrame("f-1", 0, 0),
+      makeBubble("b-1", "첫 번째 설명입니다.", 40, 40),
+      makeBubble("b-2", "두 번째 설명입니다.", 40, 160),
+      makeBubble("b-3", "세 번째 설명입니다.", 40, 280),
+      makeBubble("b-4", "네 번째 설명입니다.", 40, 400),
+      makeFrame("f-2", 0, 700),
+      makeBubble("b-5", "또 설명을 계속합니다.", 40, 740),
+      makeBubble("b-6", "계속 긴 문장입니다.", 40, 860),
+      makeBubble("b-7", "세 번째 줄입니다.", 40, 980),
+      makeBubble("b-8", "네 번째 줄입니다.", 40, 1100),
+      makeFrame("f-3", 0, 1400),
+      makeFrame("f-4", 0, 2100),
+      makeFrame("f-5", 0, 2800),
+    ];
+    const report = extractSerialWorldviewWiki({ elements });
+    expect(report.readerRetentionTipsKo.some((t) => t.includes("호흡 컷"))).toBe(true);
+    expect(report.readerRetentionTipsKo.some((t) => t.includes("무언 컷"))).toBe(true);
+    expect(report.readerRetentionTipsKo.some((t) => t.includes("마지막 컷"))).toBe(true);
+  });
+
+  it("동일 입력에 대해 결정론적으로 같은 결과를 내고 우측 꼬리·소품·장소를 추출한다", () => {
+    const input = {
+      titleKo: "열쇠와 서고",
+      elements: [
+        makeFrame("f-a", 0, 0, 800, 600),
+        makeBubble("b-a", "도서관 열쇠를 잃어버렸어요.", 80, 100, { tailDirection: "right" }),
+      ] as readonly El[],
+    };
+    const first = extractSerialWorldviewWiki(input);
+    const second = extractSerialWorldviewWiki(input);
+    expect(first).toEqual(second);
+    expect(first.worldRules.some((r) => r.category === "장소" && r.labelKo === "도서관")).toBe(true);
+    expect(first.worldRules.some((r) => r.category === "소품" && r.labelKo === "열쇠")).toBe(true);
+    expect(first.markdown).toContain("## 등장 인물·성격 DNA");
+    expect(first.markdown).toContain("## 9:16 숏폼 크롭 가이드");
+  });
+});

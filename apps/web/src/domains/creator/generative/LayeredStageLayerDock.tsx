@@ -14,7 +14,7 @@ import type { LayeredStageDescriptionSource } from "./LayeredStageDescriptionHan
 import { MOOD_LIGHTING_PALETTES, type MoodLightingId, type WorkbenchLayer } from "./layered-stage-canvas-engine";
 import { canMoveWorkbenchLayer, layerDepth } from "./layered-stage-layer-tree";
 
-export type RegionGenerationMode = "lineart" | "coloring" | "lineart-and-coloring" | "background";
+export type RegionGenerationMode = "sketch" | "lineart" | "coloring" | "lineart-and-coloring" | "background" | "crowd";
 const DescriptionHandoff = lazyRetry(
   () => import("./LayeredStageDescriptionHandoff"),
   "LayeredStageDescriptionHandoff",
@@ -60,13 +60,15 @@ export function LayeredStageLayerDock(props: LayeredStageLayerDockProps) {
   }
 
   const modes: readonly { readonly id: RegionGenerationMode; readonly label: string }[] = [
+    { id: "sketch", label: bt("스케치 초안 (1장)", "Sketch draft (1 image)") },
     { id: "lineart", label: bt("선화 생성 (1장)", "Generate line art (1 image)") },
     { id: "coloring", label: bt("채색 생성 (1장)", "Generate color (1 image)") },
     { id: "lineart-and-coloring", label: bt("선화+채색 동시 (2장)", "Line art and color (2 images)") },
     { id: "background", label: bt("영역 배경 추가 (1장)", "Generate background (1 image)") },
+    { id: "crowd", label: bt("영역 군중 추가 (1장)", "Generate crowd (1 image)") },
   ];
   return (
-    <aside className="min-w-0 rounded-2xl bg-panel p-3.5" aria-label={bt("레이어와 영역 생성", "Layers and region generation")}>
+    <aside className="min-w-0 rounded-2xl bg-panel p-3.5 [word-break:keep-all]" aria-label={bt("레이어와 영역 생성", "Layers and region generation")}>
       <h3 className="mb-3 flex items-center gap-2 text-sm font-bold text-fg">
         <Layers size={16} aria-hidden="true" />
         {bt("레이어", "Layers")} ({props.layers.filter((layer) => layer.kind === "raster").length})

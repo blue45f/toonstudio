@@ -66,6 +66,28 @@ describe("생성·가져온 이미지의 바이트와 캔버스 경계", () => {
     expect(close).toHaveBeenCalledTimes(1);
   });
 
+  it("스케치 결과는 multiply 혼합으로, 군중 결과는 배경 단계의 군중 · <id> 이름으로 배치한다", async () => {
+    const sketchLayer = await layerFromGeneratedAsset({
+      ...input(),
+      asset: layeredTestAsset({ id: "asset_sketch_12345678", stage: "sketch" }),
+    });
+    expect(sketchLayer).toMatchObject({
+      stage: "sketch",
+      blendMode: "multiply",
+      name: "스케치 · 12345678",
+    });
+
+    const crowdLayer = await layerFromGeneratedAsset({
+      ...input(),
+      asset: layeredTestAsset({ id: "asset_crowd_abcdef12", stage: "crowd" }),
+    });
+    expect(crowdLayer).toMatchObject({
+      stage: "background",
+      blendMode: "normal",
+      name: "군중 · abcdef12",
+    });
+  });
+
   it("그리기 실패도 거부하고 비트맵을 해제한다", async () => {
     drawImage.mockImplementation(() => { throw new Error("draw failed"); });
     await expect(layerFromGeneratedAsset(input())).rejects.toThrow("draw failed");

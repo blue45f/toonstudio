@@ -21,6 +21,9 @@ import {
 import { STUDIO_FOCUS_RING } from "./studio-panel-ui";
 import { StudioPanelLoading } from "./StudioLazySurfaceFallback";
 
+import type { StudioPhotoLtBackgroundPlacement } from "./lt-convert/StudioPhotoLtBackgroundPanel";
+import type { SeparatedAutoBgCrowdResult } from "./auto-bg-crowd/auto-bg-crowd-separated-layers";
+import type { SeparatedAutoBgCrowdPlacement } from "./auto-bg-crowd/StudioAutoBgCrowdDrawerPanel";
 import type { StudioMenu } from "./workspace/editor-tool-model";
 import type { StudioToolBeltContentProps } from "./StudioToolBeltContent";
 
@@ -69,11 +72,72 @@ export function StudioSceneToolPopoverBody({
   } = toolBelt;
   const {
     addBgScene,
+    addRenderedImage,
     addTone,
     applyMagicResizePreset,
     applyStudioBackgroundFill,
     setCanvasH,
   } = toolBelt.stableHandlers;
+
+  const isBackgroundEditLocked =
+    masterEditMode || toolBelt.activeSurfaceReviewLocked || Boolean(toolBelt.collaborationDocumentLocked);
+
+  const handlePlacePhotoLtBackground = (placement: StudioPhotoLtBackgroundPlacement): void => {
+    if (isBackgroundEditLocked || typeof addRenderedImage !== "function") return;
+    for (const layer of placement.layers) {
+      const added = addRenderedImage(
+        layer.src,
+        layer.sourceWidth,
+        layer.sourceHeight,
+        undefined,
+        false,
+        {
+          name: layer.name,
+          x: layer.x,
+          y: layer.y,
+          width: layer.width,
+          height: layer.height,
+          rotation: 0,
+          locked: true,
+          noClip: true,
+          layerRole: layer.kind === "lt-convert-tone" ? "tone" : "lineart",
+        },
+      );
+      if (!added) return;
+    }
+  };
+
+  const handleInsertSeparatedLayers = (
+    result: SeparatedAutoBgCrowdResult,
+    placement: SeparatedAutoBgCrowdPlacement,
+  ): boolean => {
+    if (isBackgroundEditLocked || typeof addRenderedImage !== "function") return false;
+    let insertedCount = 0;
+    for (const layer of result.layers) {
+      const added = addRenderedImage(
+        layer.dataUrl,
+        layer.width,
+        layer.height,
+        undefined,
+        false,
+        {
+          name: layer.name,
+          x: placement.x,
+          y: placement.y,
+          width: placement.width,
+          height: placement.height,
+          rotation: 0,
+          locked: layer.key === "backdrop",
+          noClip: !placement.frameClipId,
+          ...(placement.frameClipId ? { frameClipId: placement.frameClipId } : {}),
+          layerRole: layer.layerRole,
+        },
+      );
+      if (!added) break;
+      insertedCount += 1;
+    }
+    return insertedCount === result.layers.length;
+  };
 
   const closeAnd = (open: () => void) => {
     setMenu(null);
@@ -150,9 +214,14 @@ export function StudioSceneToolPopoverBody({
             canvasH={canvasH}
             currentBg={bg}
             currentBgGrad={bgGrad}
+            canvasElements={toolBelt.activePage.elements}
+            selectedElementId={toolBelt.selected?.id ?? null}
+            marqueeIds={toolBelt.marqueeIds}
             onApply={(payload) => {
               void applyStudioBackgroundFill(payload);
             }}
+            onInsertSeparatedLayers={handleInsertSeparatedLayers}
+            onPlacePhotoLtBackground={isBackgroundEditLocked ? undefined : handlePlacePhotoLtBackground}
             sizeSlot={
               <StudioCanvasResizer
                 pageId={toolBelt.activePage.id}

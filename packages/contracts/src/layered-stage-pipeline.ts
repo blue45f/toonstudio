@@ -9,6 +9,9 @@ import { z } from "zod";
 export const LAYERED_DRAWING_STAGES = ["sketch", "lineart", "coloring", "background"] as const;
 export type LayeredDrawingStage = (typeof LAYERED_DRAWING_STAGES)[number];
 
+export const LAYERED_STAGE_GENERATION_TARGETS = ["sketch", "lineart", "coloring", "background", "crowd"] as const;
+export type LayeredStageGenerationTarget = (typeof LAYERED_STAGE_GENERATION_TARGETS)[number];
+
 export const GENERATION_QUALITY_TIERS = ["standard", "high", "xhigh", "max"] as const;
 export type GenerationQualityTier = (typeof GENERATION_QUALITY_TIERS)[number];
 
@@ -148,9 +151,9 @@ export const regionGenerationRequestSchema = z
     requestId: safeIdentifier,
     projectId: safeIdentifier,
     targetStages: z
-      .array(z.enum(["lineart", "coloring", "background"]))
+      .array(z.enum(LAYERED_STAGE_GENERATION_TARGETS))
       .min(1)
-      .max(3)
+      .max(4)
       .refine((stages) => new Set(stages).size === stages.length, { message: "같은 작화 단계를 중복 요청할 수 없어요." }),
     regionMask: regionSelectionMaskSchema,
     characterId: safeIdentifier.nullable(),
@@ -304,7 +307,7 @@ export const layeredStageCharacterSheetRequestSchema = z.object({
 });
 export type LayeredStageCharacterSheetRequest = z.infer<typeof layeredStageCharacterSheetRequestSchema>;
 
-export type LayeredStageGeneratedStage = Exclude<LayeredDrawingStage, "sketch">;
+export type LayeredStageGeneratedStage = LayeredStageGenerationTarget;
 export interface LayeredStageGeneratedAsset {
   readonly id: string;
   readonly stage: LayeredStageGeneratedStage;
@@ -374,7 +377,7 @@ export const layeredStageCommercialRightsSchema: z.ZodType<LayeredStageCommercia
 
 export const layeredStageGeneratedAssetSchema: z.ZodType<LayeredStageGeneratedAsset> = z.object({
   id: safeIdentifier,
-  stage: z.enum(["lineart", "coloring", "background"]),
+  stage: z.enum(LAYERED_STAGE_GENERATION_TARGETS),
   view: z.enum(CHARACTER_TURNAROUND_VIEWS).optional(),
   modality: z.enum(["lineart", "color"]).optional(),
   base64: z.string().min(4).max(8 * 1024 * 1024).regex(/^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/u),
@@ -387,7 +390,7 @@ export const layeredStageGeneratedAssetSchema: z.ZodType<LayeredStageGeneratedAs
 });
 
 const layeredStageFailureSchema: z.ZodType<LayeredStageGenerationFailure> = z.object({
-  stage: z.enum(["lineart", "coloring", "background"]), view: z.enum(CHARACTER_TURNAROUND_VIEWS).optional(),
+  stage: z.enum(LAYERED_STAGE_GENERATION_TARGETS), view: z.enum(CHARACTER_TURNAROUND_VIEWS).optional(),
   modality: z.enum(["lineart", "color"]).optional(), code: nonemptyTrimmed(100), message: nonemptyTrimmed(600), retryable: z.boolean(),
 }).strict();
 

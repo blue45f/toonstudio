@@ -22,6 +22,7 @@ import {
   buildReverseWorldviewBibleMarkdown,
   buildStoryworldMergePatch,
 } from "./reverse-worldview-export";
+import { openStudioCutProductionDialog } from "../../cut-production/studio-cut-production-open";
 import { saveReverseWorldviewReport } from "./reverse-worldview-report-store";
 import {
   BasisBadge,
@@ -266,6 +267,17 @@ function StudioReverseWorldviewPanelContent({
           </button>
           <button className="storyworld-button min-h-11 px-3 text-sm" onClick={() => fileInputRef.current?.click()} type="button">
             <FileUp aria-hidden size={15} /> TXT·MD·JSON 불러오기
+          </button>
+          <button
+            className="storyworld-button min-h-11 px-3 text-sm"
+            onClick={() => {
+              if (!openStudioCutProductionDialog("worldview")) {
+                setStatusMessage("에디터 캔버스 화면(/studio)에서 열어 주세요.");
+              }
+            }}
+            type="button"
+          >
+            컷 제작실 · 시대·변주·위키
           </button>
           <input
             accept=".txt,.md,.json,text/plain,text/markdown,application/json"
