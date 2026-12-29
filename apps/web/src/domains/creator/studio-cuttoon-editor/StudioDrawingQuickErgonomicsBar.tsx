@@ -53,6 +53,7 @@ import {
 } from "./studio-live-stroke-foley-bridge";
 import { cycleLiveNibVfxMode } from "./studio-live-nib-vfx-bridge";
 import { cycleStudioTactileReliefMode } from "../brush/studio-tactile-physical-relief-runtime";
+import { StudioDrawingShapeMenu } from "./StudioDrawingShapeMenu";
 import { StudioDrawingOptionsPopoverFrame, StudioDrawingZoomMenu } from "./StudioDrawingOptionsRowControls";
 import { StudioDrawingEngineStatusChip, StudioDrawingOptionSegments } from "./StudioDrawingOptionSegments";
 import { StudioDrawingTransparentColorButton } from "./StudioDrawingTransparentColorButton";
@@ -88,7 +89,7 @@ export type StudioDrawingErgonomicsSession = Pick<
   | "bg3dOpen"
   | "exportMenuOpen"
   | "setExportMenuOpen"
-> & StudioQuickActionSession & {
+> & StudioQuickActionSession & Partial<Pick<StudioCuttoonEditorViewSession, "drawShape" | "shapeFill" | "setDrawShape" | "setShapeFill">> & {
   readonly groups?: StudioCuttoonEditorViewSession["groups"];
   readonly masterEditMode?: boolean;
   readonly studioInspectorAsideHandlers?: Pick<StudioCuttoonEditorViewSession["studioInspectorAsideHandlers"], "handleLayerNavigatorAction">;
@@ -429,19 +430,25 @@ export function StudioDrawingQuickErgonomicsBar({
           type="button"
           className="studio-drawing-ergonomics-chip"
           disabled={blocked}
-          aria-expanded={brushCatalogOpen}
-          aria-haspopup="dialog"
+          aria-expanded={activeDrawMode === "shape" ? undefined : brushCatalogOpen}
+          aria-haspopup={activeDrawMode === "shape" ? undefined : "dialog"}
           aria-describedby={blocked && blockedReason ? blockedReasonId : undefined}
           data-studio-disabled-reason={blocked && blockedReason ? blockedReason : undefined}
           aria-label={
-            activeDrawMode === "eraser"
+            activeDrawMode === "shape"
+              ? bt("펜으로 돌아가기", "Return to pen")
+              : activeDrawMode === "eraser"
               ? `${bt("현재 도구", "Current tool")} ${activeBrushName}, ${roundedWidth}px, ${bt("지우기 강도", "Erase opacity")} ${opacityPercent}%, ${bt("지우개 선택 열기", "Open eraser picker")}`
               : `${bt("현재 도구", "Current tool")} ${activeBrushName}, ${roundedWidth}px, ${bt("불투명도", "Opacity")} ${opacityPercent}%, ${bt("브러시 선택 열기", "Open brush picker")}`
           }
           data-studio-brush-active-pill="true"
-          data-studio-active-tool-summary={activeDrawMode === "eraser" ? "eraser" : "pen"}
+          data-studio-active-tool-summary={activeDrawMode === "eraser" ? "eraser" : activeDrawMode === "shape" ? "shape" : "pen"}
           data-studio-core-draw-control="brush"
           onClick={(event) => {
+            if (activeDrawMode === "shape") {
+              s.activatePrimaryCanvasTool("draw", "pen");
+              return;
+            }
             if (s.tool !== "draw") {
               s.activatePrimaryCanvasTool("draw", "pen");
             }
@@ -451,7 +458,7 @@ export function StudioDrawingQuickErgonomicsBar({
             }
             clarity?.open("brush", event.currentTarget);
           }}
-          data-tooltip={bt("브러시", "Brushes")}
+          data-tooltip={activeDrawMode === "shape" ? bt("펜으로 돌아가기", "Return to pen") : bt("브러시", "Brushes")}
           data-tooltip-description={blocked ? undefined : bt("펜과 지우개 종류를 골라요.", "Pick a pen or eraser.")}
         >
           <span
@@ -462,7 +469,7 @@ export function StudioDrawingQuickErgonomicsBar({
               opacity: opacityPercent / 100,
             }}
           />
-          <span className="studio-drawing-brush-label">{bt("브러시", "Brushes")}</span><span className="studio-drawing-brush-name">{activeBrushName}</span>
+          <span className="studio-drawing-brush-label">{bt("브러시", "Brushes")}</span><span className="studio-drawing-brush-name">{activeDrawMode === "shape" ? bt("펜으로", "Pen") : activeBrushName}</span>
           <StudioToolArtwork tool={activeDrawMode === "eraser" ? "eraser" : activeDrawMode === "pen" ? "pen" : "brush"} className="studio-brush-picker-art" />
         </button> : null}
 
@@ -552,6 +559,15 @@ export function StudioDrawingQuickErgonomicsBar({
           </span>
         ) : null}
         {activeDrawMode === "pen" ? <StudioDrawingTransparentColorButton settings={s.appSettings} disabledReason={blockedReason} disabledReasonId={blockedReasonId} /> : null}
+        {!optionsInline && (activeDrawMode === "pen" || activeDrawMode === "shape")
+          && s.drawShape && s.setDrawShape && s.setShapeFill && s.shapeFill !== undefined ? (
+          <StudioDrawingShapeMenu
+            active={activeDrawMode === "shape"} disabled={blocked} disabledReasonId={blocked && blockedReason ? blockedReasonId : undefined}
+            activatePrimaryCanvasTool={s.activatePrimaryCanvasTool} drawShape={s.drawShape} shapeFill={s.shapeFill}
+            setDrawShape={s.setDrawShape} setShapeFill={s.setShapeFill} color={normalizedColor}
+            brushOpacity={s.brushOpacity ?? 1} strokeWidth={s.strokeWidth} viewScale={s.effScale}
+          />
+        ) : null}
         {optionsInline ? null : optionsStrip}
       </div>
 

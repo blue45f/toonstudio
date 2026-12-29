@@ -624,9 +624,9 @@ body:has([data-studio-mobile-thumb-arc]) [data-studio-gesture-guide-trigger] {
 }
 body:has([data-studio-mobile-thumb-arc-expanded="true"]) [data-studio-gesture-guide-root] { display: none; }
 /* 집중 화면의 아래쪽은 선택 도구가 사용한다. 전체 도구에서는 하단 도크까지 비운다. */
-:root:not([data-studio-canvas-focus-mode="focus"]) body:has(:is([data-studio-mobile-selection-actions], [data-studio-mobile-fill-bar])) [data-studio-mobile-thumb-arc] {
+:root:not([data-studio-canvas-focus-mode="focus"]) body:has(:is([data-studio-mobile-selection-actions], [data-studio-mobile-fill-bar])) :is([data-studio-mobile-thumb-arc], [data-studio-canvas-focus-return-mobile]) {
   bottom: calc(max(var(--studio-canvas-bottom-inset, 4.5rem), var(--studio-mobile-dock-measured-height, 4rem)) + env(safe-area-inset-bottom, 0px) + 5rem);
 }
-body:has([data-studio-selection-more][aria-expanded="true"]) [data-studio-mobile-thumb-arc] {
+body:has([data-studio-selection-more][aria-expanded="true"]) :is([data-studio-mobile-thumb-arc], [data-studio-canvas-focus-return-mobile]) {
   visibility: hidden;
 }

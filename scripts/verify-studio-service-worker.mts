@@ -254,7 +254,7 @@ async function verifyMobileUpdatePrompt(page: Page): Promise<void> {
 
   await page.locator('[data-studio-clarity-more-trigger="true"]:visible').tap();
   await page.getByText("모든 원고 도구", { exact: true }).tap();
-  await page.getByRole("button", { name: /원고와 레이어/ }).tap();
+  await page.getByRole("button", { name: "원고 관리", exact: true }).tap();
   await page.getByRole("button", { name: "페이지 보기", exact: true }).tap();
   const pages = page.getByRole("dialog", { name: "페이지 목록" });
   const handle = pages.locator('[data-studio-sheet-kind="pages"]');

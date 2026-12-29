@@ -1,6 +1,8 @@
-import { MessageCircle, SlidersHorizontal } from "lucide-react";
+import { BookOpen } from "lucide-react";
 import {
   useEffect,
+  useId,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -10,6 +12,11 @@ import {
 
 import { StudioAiEmotionBubbleMatcher } from "../ai/studio-ai-emotion-bubble-matcher";
 
+import { parseDialogueScript } from "../studio-dialogue";
+import { isEffectivelyHidden, isEffectivelyLocked } from "../layer/layers";
+import { studioBubbleVariantName } from "./studio-bubble-variant-names";
+import { segmentGraphemes } from "./studio-kinsoku-line-break";
+import { StudioBubbleTaskBar, type BubbleTask } from "./StudioBubbleTaskBar";
 import { StudioBubbleLibraryPanel } from "./StudioBubbleLibraryPanel";
 import { StudioBubblePresetEditorPanel } from "./StudioBubblePresetEditorPanel";
 import { StudioBubbleScenePlacementDisclosure } from "./StudioBubbleScenePlacementDisclosure";
@@ -34,11 +41,14 @@ import {
 import type { StudioToolBeltContentProps } from "../StudioToolBeltContent";
 import { BUBBLE_VARIANTS, type BubbleVariant } from "../studio-assets";
 
+import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { isImeKeyboardEvent } from "@/shared/lib/palette-ime-guard";
 import { useT } from "@/shared/lib/i18n";
 import { withLineBreaks } from "@/shared/lib/text";
 import { cn } from "@/shared/lib/utils";
 
 import "./studio-bubble-tool-i18n";
+import "./studio-bubble-tasks.css";
 
 export interface StudioBubbleToolPopoverBodyProps {
   readonly toolBelt: StudioToolBeltContentProps;
@@ -77,9 +87,30 @@ export function StudioBubbleToolPopoverBody({
     addDialogueBubbles,
     openFeatureTutorial,
   } = toolBelt.stableHandlers;
-  const selectedFrame = toolBelt.selected?.type === "frame" && !toolBelt.selected.locked
-    && !toolBelt.selected.hidden ? toolBelt.selected : null;
   const t = useT();
+  const bt = useBilingual("studio.bubble");
+  const prefix = useId();
+  const root = useRef<HTMLDivElement>(null);
+  const [task, setTask] = useState<BubbleTask>(() => dialogueScript.trim() ? "script" : "shape");
+  const focusSearch = useRef(false);
+  const groups = toolBelt.activePage.groups ?? [];
+  const selectedFrame = toolBelt.selected?.type === "frame" && !isEffectivelyLocked(toolBelt.selected, groups)
+    && !isEffectivelyHidden(toolBelt.selected, groups) ? toolBelt.selected : null;
+  const lockReason = toolBelt.activeSurfaceReviewLocked
+    ? bt("검수 잠금을 풀면 말풍선을 넣을 수 있어요.", "Unlock the review to insert bubbles.")
+    : toolBelt.pageEditLocked || toolBelt.collaborationDocumentLocked
+      ? bt("편집 잠금을 풀면 말풍선을 넣을 수 있어요.", "Unlock editing to insert bubbles.")
+      : null;
+  const locked = !!lockReason;
+  const panel = (mode: BubbleTask) => ({
+    role: "tabpanel", id: `${prefix}-panel-${mode}`, "aria-labelledby": `${prefix}-tab-${mode}`, hidden: task !== mode,
+  });
+  useLayoutEffect(() => {
+    if (!focusSearch.current || task !== "library") return;
+    focusSearch.current = false;
+    root.current?.querySelector<HTMLInputElement>("[data-studio-bubble-library-search='true']")?.focus();
+  }, [task]);
+
   const preferencesRef = useRef<BubbleLibraryPreferences>(
     EMPTY_BUBBLE_LIBRARY_PREFERENCES,
   );
@@ -112,7 +143,10 @@ export function StudioBubbleToolPopoverBody({
     return () => window.removeEventListener("storage", syncAcrossTabs);
   }, []);
 
+  // 미리보기는 일부만 읽고, 실제 삽입은 편집기의 전체 대사 처리 경로에 맡긴다.
+  const lines = useMemo(() => parseDialogueScript(dialogueScript.slice(0, 4096)).slice(0, 4), [dialogueScript]);
   const recommendation = useMemo(() => {
+    if (dialogueScript.length > 4096 || lines.length !== 1 || lines[0]?.kind !== "speech") return null;
     const sample = dialogueSampleForBubbleRecommendation(dialogueScript);
     if (!sample) return null;
     const matched = BUBBLE_RECOMMENDER.match(sample);
@@ -125,10 +159,9 @@ export function StudioBubbleToolPopoverBody({
     if (!variant) return null;
     return {
       variant,
-      confidenceScore: matched.confidenceScore,
       needsHumanReview: matched.needsHumanReview,
     };
-  }, [dialogueScript]);
+  }, [dialogueScript, lines]);
 
   const commitPreferences = (
     update: (current: BubbleLibraryPreferences) => BubbleLibraryPreferences,
@@ -144,23 +177,32 @@ export function StudioBubbleToolPopoverBody({
   };
 
   const insertBubble = (id: BubbleVariant) => {
-    addBubble(id, undefined, true);
-    markBubbleUsed(id);
+    if (locked) return;
+    if (addBubble(id, undefined, true) !== false) markBubbleUsed(id);
   };
 
   const insertBubbleAt = (id: BubbleVariant, at: { readonly x: number; readonly y: number }) => {
-    addBubble(id, { x: at.x, y: at.y }, true);
-    markBubbleUsed(id);
+    if (locked) return;
+    if (addBubble(id, { x: at.x, y: at.y }, true) !== false) markBubbleUsed(id);
   };
 
   const insertDialogueScript = () => {
-    if (!dialogueScript.trim()) return;
+    if (locked || !dialogueScript.trim()) return;
     void addDialogueBubbles();
+  };
+
+  const openSearch = () => {
+    if (task === "library") {
+      root.current?.querySelector<HTMLInputElement>("[data-studio-bubble-library-search='true']")?.focus();
+      return;
+    }
+    focusSearch.current = true;
+    setTask("library");
   };
 
   const handleBoundaryKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     if (
-      event.defaultPrevented ||
+      event.defaultPrevented || isImeKeyboardEvent(event) ||
       event.key !== "/" ||
       event.metaKey ||
       event.ctrlKey ||
@@ -175,117 +217,77 @@ export function StudioBubbleToolPopoverBody({
     ) {
       return;
     }
-    const searchInput = event.currentTarget.querySelector<HTMLInputElement>(
-      "[data-studio-bubble-library-search='true']",
-    );
-    if (!searchInput) return;
     event.preventDefault();
     event.stopPropagation();
-    searchInput.focus();
+    openSearch();
   };
 
-  const livePreviewSample = useMemo(() => {
-    const firstLine = dialogueScript
-      .split(/\r?\n/u)
-      .map((line) => line.replace(/^[^:：]{1,12}[:：]\s*/u, "").trim())
-      .find((line) => line.length > 0);
-    return (firstLine ?? "잠깐만!").slice(0, 12);
-  }, [dialogueScript]);
-
-  const livePreviewVariants = useMemo(() => BUBBLE_VARIANTS.slice(0, 12), []);
+  const sample = recommendation ? lines[0]?.text : undefined;
+  const preview = useMemo(() => segmentGraphemes(sample ?? "").slice(0, 3), [sample]);
+  const chooseShape = (id: BubbleVariant) => {
+    if (locked) return;
+    if (sample) void addDialogueBubbles(selectedFrame?.id, id);
+    else insertBubble(id);
+  };
 
   return (
-    <div
-      data-studio-shortcut-boundary="true"
-      data-studio-bubble-library="true"
-      onKeyDown={handleBoundaryKeyDown}
-    >
-      <div className="border-b border-line bg-panel px-3 py-3 shadow-[var(--atelier-specular-top)]">
-        <div className="flex items-start gap-2.5">
-          <span className="grid size-10 shrink-0 place-items-center rounded-[var(--atelier-radius-inner,10px)] border border-accent/25 bg-accent-soft text-accent shadow-[var(--atelier-active-bevel)]">
-            <MessageCircle size={18} aria-hidden strokeWidth={1.75} />
-          </span>
-          <div className="min-w-0 pt-0.5">
-            <p className="text-sm font-semibold tracking-tight text-fg">
-              {localizeText(t, "말풍선 골라 넣기", "studio.bubble.title")}
-            </p>
-            <p className="mt-0.5 text-xs leading-relaxed text-fg-3">
-              {localizeText(
-                t,
-                "장면에 맞는 목소리를 고르면 돼요. 대충 골라도 나중에 바꿀 수 있어요.",
-                "studio.bubble.description",
-              )}
-            </p>
-            <button
-              type="button"
-              onClick={() => {
-                setMenu(null);
-                openFeatureTutorial("bubble");
-              }}
-              className="mt-1 inline-flex min-h-11 items-center text-xs font-medium text-accent underline-offset-2 transition-colors hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-            >
-              {localizeText(t, "말풍선 튜토리얼 보기", "studio.bubble.tutorial")}
-            </button>
+    <div ref={root} data-studio-shortcut-boundary="true" data-studio-bubble-library="true" onKeyDown={handleBoundaryKeyDown}>
+      <StudioBubbleTaskBar prefix={prefix} task={task} onChange={setTask} />
+      {lockReason && <p role="status" className="mx-3 mt-2 rounded-lg border border-line bg-card p-2 text-sm text-fg">{lockReason}</p>}
+      <div {...panel("shape")}>
+        <section
+          aria-label={localizeText(t, "말풍선 모양 미리보기", "studio.bubble.livePreview")}
+          data-studio-bubble-live-preview-strip="true"
+          className="space-y-2 p-3"
+        >
+          <p className="text-sm leading-relaxed text-fg-2">
+            {sample
+              ? bt("모양을 고르면 이 대사가 들어가요.", "Choose a shape to insert this line.")
+              : localizeText(t, "모양을 고른 뒤 원고에서 대사를 써요.", "studio.bubble.livePreviewHeading")}
+            {sample && <strong className="mt-1 block truncate text-fg">{sample}</strong>}
+          </p>
+          <div role="group" aria-label={localizeText(t, "말풍선 골라 넣기", "studio.bubble.title")} className="bubble-choices">
+            {(sample ? BUBBLE_VARIANTS : BUBBLE_VARIANTS.slice(0, 12)).map(({ id }) => {
+              const name = studioBubbleVariantName(bt, id);
+              return (
+                <button key={id} type="button" disabled={locked} data-studio-bubble-live-preview={id}
+                  title={bt(`${name} 모양 넣기`, `Insert ${name}`)} onClick={() => chooseShape(id)}>
+                  <StudioBubbleVariantGlyph variant={id} sample={preview} />
+                  <span>{name}</span>
+                </button>
+              );
+            })}
           </div>
-        </div>
+          {!sample && <button type="button" onClick={openSearch}
+            className="min-h-11 w-full rounded-lg border border-line bg-card px-2 text-sm font-semibold text-fg hover:bg-raised">
+            {bt(`전체 ${BUBBLE_VARIANTS.length}개와 즐겨찾기 보기`, `All ${BUBBLE_VARIANTS.length} shapes and favorites`)}
+          </button>}
+          {!sample && <StudioBubbleScenePlacementDisclosure frame={locked ? null : selectedFrame} elements={toolBelt.elements}
+            variant="speech" sampleText={bt("잠깐만!", "Wait!")} onInsertBubble={insertBubbleAt} />}
+        </section>
       </div>
 
-      <div className="space-y-2 border-b border-line bg-canvas/35 px-2.5 py-2.5">
-        <div className="flex items-start justify-between gap-2">
-          <div>
-            <p className="text-xs font-semibold text-fg-2">
-              {localizeText(t, "대사를 바로 입력", "studio.bubble.subtitle")}
-            </p>
-            <p className="mt-0.5 text-xs leading-snug text-fg-3">
-              <span>
-                {localizeText(
-                  t,
-                  "한 줄에 한 마디. ",
-                  "studio.bubble.subtitleHint.first",
-                )}
-              </span>
-              <span className="text-fg-2">
-                {localizeText(
-                  t,
-                  "이름: 대사",
-                  "studio.bubble.subtitleHint.speaker",
-                )}
-              </span>
-              <span>
-                {localizeText(
-                  t,
-                  "면 화자 자동, ",
-                  "studio.bubble.subtitleHint.second",
-                )}
-              </span>
-              <span className="text-fg-2">
-                {localizeText(
-                  t,
-                  "(지문)",
-                  "studio.bubble.subtitleHint.parentheses",
-                )}
-              </span>
-              <span>
-                {localizeText(
-                  t,
-                  "은 나레이션.",
-                  "studio.bubble.subtitleHint.third",
-                )}
-              </span>
-            </p>
-          </div>
-          <kbd className="shrink-0 rounded-md border border-line bg-card px-1.5 py-1 font-mono text-xs font-medium text-fg-3">
-            ⌘/Ctrl+Enter
-          </kbd>
+      <div {...panel("script")} className="space-y-2 p-3">
+        <div className="flex flex-wrap items-center justify-between gap-1">
+          <label className="text-sm font-semibold text-fg" htmlFor={`${prefix}-script`}>
+            {localizeText(t, "대사를 바로 입력", "studio.bubble.subtitle")}
+          </label>
+          <kbd className="font-mono text-xs font-medium text-fg-3 pointer-coarse:hidden">⌘/Ctrl+Enter</kbd>
         </div>
-        <textarea
+        <p id={`${prefix}-hint`} className="text-xs leading-relaxed text-fg-2">
+          {bt("한 줄에 한마디씩 써요. 이름 뒤에 콜론을 붙이면 화자를 나누고, 괄호 안의 글은 내레이션으로 넣어요.",
+            "Write one line at a time. Put a colon after each speaker’s name and use parentheses for narration.")}
+        </p>
+        <textarea id={`${prefix}-script`} aria-describedby={`${prefix}-hint`} aria-keyshortcuts="Control+Enter Meta+Enter"
           value={dialogueScript}
           onChange={(event: ChangeEvent<HTMLTextAreaElement>) =>
             setDialogueScript(event.target.value)
           }
           onKeyDown={(event: KeyboardEvent<HTMLTextAreaElement>) => {
+            if (event.defaultPrevented || isImeKeyboardEvent(event) || event.shiftKey || event.altKey) return;
             if ((event.metaKey || event.ctrlKey) && event.key === "Enter") {
               event.preventDefault();
+              event.stopPropagation();
               insertDialogueScript();
             }
           }}
@@ -297,16 +299,27 @@ export function StudioBubbleToolPopoverBody({
           spellCheck
           rows={3}
           aria-label={localizeText(t, "대사 스크립트", "studio.bubble.inputAria")}
-          className="w-full resize-y rounded-xl border border-line bg-card px-2.5 py-2 text-xs leading-relaxed text-fg outline-none transition-colors placeholder:text-fg-3/80 focus:border-accent focus:bg-card"
+          className="w-full resize-y rounded-xl border border-line bg-card px-2.5 py-2 text-base leading-relaxed text-fg placeholder:text-fg-3 focus:border-accent"
         />
 
+        {lines.length > 0 && (
+          <ol className="bubble-script-flow" aria-label={bt("대사 순서 미리보기", "Reading order preview")}>
+            {lines.slice(0, 3).map((line, i) => (
+              <li key={i} data-side={line.kind === "narration" ? "narration" : line.side}>
+                {line.speaker && <b>{line.speaker}</b>}
+                <span>{line.text}</span>
+              </li>
+            ))}
+            {(lines.length > 3 || dialogueScript.length > 4096) && <li>{bt("첫 세 줄까지 미리 봐요.", "Showing up to three lines.")}</li>}
+          </ol>
+        )}
         {recommendation ? (
           <div
             data-studio-bubble-recommendation={recommendation.variant.id}
             className="flex items-center gap-2 rounded-xl border border-accent/25 bg-accent-soft/35 p-2"
           >
             <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-card text-accent ring-1 ring-accent/20">
-              <SlidersHorizontal size={16} aria-hidden />
+              <StudioBubbleVariantGlyph variant={recommendation.variant.id} className="h-8 w-9" />
             </span>
             <div className="min-w-0 flex-1">
               <p className="text-xs font-semibold text-fg">
@@ -316,8 +329,8 @@ export function StudioBubbleToolPopoverBody({
                   "studio.bubble.recommendation.title",
                 )}
               </p>
-              <p className="truncate text-xs text-fg-3 tabular-nums">
-                {recommendation.variant.label} · {recommendation.confidenceScore}% ·{" "}
+              <p className="text-xs leading-relaxed text-fg-2 tabular-nums">
+                {studioBubbleVariantName(bt, recommendation.variant.id)} ·{" "}
                 {localizeText(
                   t,
                   "기기 안에서 분석",
@@ -334,7 +347,8 @@ export function StudioBubbleToolPopoverBody({
             </div>
             <button
               type="button"
-              onClick={() => insertBubble(recommendation.variant.id)}
+              disabled={locked}
+              onClick={() => chooseShape(recommendation.variant.id)}
               className="min-h-11 shrink-0 rounded-xl border border-accent/25 bg-card px-3 text-xs font-semibold text-accent transition-colors hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
             >
               {localizeText(
@@ -349,10 +363,10 @@ export function StudioBubbleToolPopoverBody({
         <button
           type="button"
           onClick={insertDialogueScript}
-          disabled={!dialogueScript.trim()}
+          disabled={locked || !dialogueScript.trim()}
           className={cn(
             "min-h-11 w-full rounded-xl px-2 text-xs font-semibold transition-colors duration-150",
-            dialogueScript.trim()
+            !locked && dialogueScript.trim()
               ? "bg-accent text-on-accent shadow-[var(--atelier-active-bevel)] hover:opacity-95"
               : "cursor-not-allowed bg-card text-fg-3 ring-1 ring-line",
           )}
@@ -362,14 +376,14 @@ export function StudioBubbleToolPopoverBody({
         {selectedFrame && (
           <button
             type="button"
-            disabled={!dialogueScript.trim()}
+            disabled={locked || !dialogueScript.trim()}
             onClick={() => { void addDialogueBubbles(selectedFrame.id); }}
             className="min-h-11 w-full rounded-xl border border-line bg-card px-2 text-xs font-semibold enabled:hover:bg-raised disabled:opacity-50"
           >
             {localizeText(t, "선택한 컷에 대사 넣기", "studio.bubble.insertSelectedFrame")}
           </button>
         )}
-        <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-2">
+        <div className="grid grid-cols-2 gap-1.5">
           <button
             type="button"
             onClick={() => {
@@ -389,99 +403,61 @@ export function StudioBubbleToolPopoverBody({
             }}
             className="min-h-11 rounded-xl border border-line bg-card px-2 text-xs font-medium text-fg-2 transition-colors hover:bg-raised hover:text-fg"
           >
-            {localizeText(t, "번역 (자동 무료 AI)", "studio.bubble.translate")}
+            {localizeText(t, "번역 (내 API 키)", "studio.bubble.translate")}
           </button>
         </div>
       </div>
 
-      <section
-        aria-label={localizeText(t, "실시간 12종 말풍선 SVG 미리보기", "studio.bubble.livePreview")}
-        data-studio-bubble-live-preview-strip="true"
-        className="border-b border-line bg-panel/70 px-2.5 py-2.5"
-      >
-        <div className="mb-1.5 flex items-center justify-between gap-2">
-          <span className="text-xs font-semibold text-fg-2">
-            {localizeText(t, "실시간 12종 미리보기", "studio.bubble.livePreviewHeading")}
-          </span>
-          <span className="truncate text-xs text-fg-3">“{livePreviewSample}”</span>
-        </div>
-        <div role="group" aria-label="12종 말풍선 즉시 삽입" className="grid grid-cols-3 gap-1.5">
-          {livePreviewVariants.map((variant) => (
-            <button
-              key={variant.id}
-              type="button"
-              data-studio-bubble-live-preview={variant.id}
-              onClick={() => insertBubble(variant.id)}
-              title={`${variant.label} — "${livePreviewSample}" 즉시 넣기`}
-              className="group flex min-h-14 flex-col items-center justify-center gap-0.5 rounded-[var(--atelier-radius-inner,10px)] border border-line bg-card px-1.5 py-1.5 text-fg shadow-[var(--atelier-specular-top)] transition-colors hover:border-accent hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-            >
-              <span className="relative flex h-9 w-14 items-center justify-center">
-                <StudioBubbleVariantGlyph
-                  variant={variant.id}
-                  className="h-9 w-14 text-fg-2 transition-colors group-hover:text-accent"
-                />
-                <span
-                  aria-hidden="true"
-                  className="pointer-events-none absolute inset-x-1 top-1/2 -translate-y-1/2 truncate text-center text-xs font-semibold text-fg"
-                >
-                  {livePreviewSample.slice(0, 4)}
-                </span>
-              </span>
-              <span className="max-w-full truncate text-xs font-medium text-fg-2 group-hover:text-fg">
-                {variant.label}
-              </span>
-            </button>
-          ))}
-        </div>
-      </section>
+      <div {...panel("library")}>
+        <p
+          id="studio-bubble-placement-help"
+          className="mx-2.5 mt-2.5 rounded-xl border border-accent/20 bg-accent-soft/35 px-2.5 py-2 text-xs leading-relaxed text-fg-2"
+        >
+          <strong className="font-semibold text-fg">
+            {localizeText(t, "클릭·탭", "studio.bubble.placementHelp.title")}
+          </strong>
+          {localizeText(t, "는 선택 컷 또는 현재 화면에 스마트 배치하고,", "studio.bubble.placementHelp.when")}
+          <strong className="font-semibold text-fg">
+            {localizeText(t, "끌어 놓기", "studio.bubble.placementHelp.drag")}
+          </strong>
+          {localizeText(t, "는 포인터 위치에 배치해요. ", "studio.bubble.placementHelp.dragHint")}
+          {localizeText(t, "드래그는 ", "studio.bubble.placementHelp.dragEscapeLead")}
+          <kbd className="font-semibold">Esc</kbd>
+          {localizeText(t, "로 취소할 수 있어요.", "studio.bubble.placementHelp.cancelHint")}
+        </p>
 
-      <p
-        id="studio-bubble-placement-help"
-        className="mx-2.5 mt-2.5 rounded-xl border border-accent/20 bg-accent-soft/35 px-2.5 py-2 text-xs leading-relaxed text-fg-2"
-      >
-        <strong className="font-semibold text-fg">
-          {localizeText(t, "클릭·탭", "studio.bubble.placementHelp.title")}
-        </strong>
-        {localizeText(t, "는 선택 컷 또는 현재 화면에 스마트 배치하고,", "studio.bubble.placementHelp.when")}
-        <strong className="font-semibold text-fg">
-          {localizeText(t, "끌어 놓기", "studio.bubble.placementHelp.drag")}
-        </strong>
-        {localizeText(t, "는 포인터 위치에 배치해요. ", "studio.bubble.placementHelp.dragHint")}
-        {localizeText(t, "드래그는 ", "studio.bubble.placementHelp.dragEscapeLead")}
-        <kbd className="font-semibold">Esc</kbd>
-        {localizeText(t, "로 취소할 수 있어요.", "studio.bubble.placementHelp.cancelHint")}
-      </p>
+        <StudioBubbleLibraryPanel
+          insertionDisabled={locked}
+          preferences={preferences}
+          onInsertBubble={insertBubble}
+          onMarkBubbleUsed={markBubbleUsed}
+          onToggleFavorite={(id) => commitPreferences((current) => toggleBubbleFavorite(current, id))}
+        />
+      </div>
+      <div {...panel("style")}>
+        <fieldset className="m-0 min-w-0 border-0 p-0" disabled={locked}>
+          <StudioParametricEmotionBubblePanel onInsertBalloon={locked ? undefined : addShapedBubble} />
 
-      <StudioParametricEmotionBubblePanel onInsertBalloon={addShapedBubble} />
+          <StudioSmartBubbleCharacterPanel
+            onInsertBubble={insertBubble}
+            onInsertFrame={locked ? undefined : toolBelt.stableHandlers.addEditableFrame}
+            onApplyArtboard={locked ? undefined : toolBelt.stableHandlers.applyStudioArtboardSize}
+            onInsertAsset={(asset) => {
+              if (locked) return false;
+              return addCatalogElement(asset);
+            }}
+            insertionDisabled={locked}
+            insertionTargetKey={toolBelt.activePage.id}
+          />
 
-      <StudioSmartBubbleCharacterPanel
-        onInsertBubble={insertBubble}
-        onInsertFrame={toolBelt.stableHandlers.addEditableFrame}
-        onApplyArtboard={toolBelt.stableHandlers.applyStudioArtboardSize}
-        onInsertAsset={(asset) => {
-          if (toolBelt.activeSurfaceReviewLocked || toolBelt.pageEditLocked || toolBelt.collaborationDocumentLocked) return false;
-          return addCatalogElement(asset);
-        }}
-        insertionDisabled={toolBelt.activeSurfaceReviewLocked || toolBelt.pageEditLocked || toolBelt.collaborationDocumentLocked}
-        insertionTargetKey={toolBelt.activePage.id}
-      />
-
-      <StudioBubblePresetEditorPanel onInsertBubble={insertBubble} />
-
-      <StudioBubbleLibraryPanel
-        preferences={preferences}
-        onInsertBubble={insertBubble}
-        onMarkBubbleUsed={markBubbleUsed}
-        onToggleFavorite={(id) => commitPreferences((current) => toggleBubbleFavorite(current, id))}
-      />
-
-      <StudioBubbleScenePlacementDisclosure
-        frame={selectedFrame}
-        elements={toolBelt.elements}
-        variant={recommendation?.variant.id ?? "speech"}
-        sampleText={livePreviewSample}
-        onInsertBubble={insertBubbleAt}
-      />
+          <StudioBubblePresetEditorPanel onInsertBubble={insertBubble} />
+        </fieldset>
+      </div>
+      <button type="button" className="inline-flex min-h-11 w-full items-center justify-center gap-1.5 border-t border-line px-3 text-sm text-accent hover:bg-raised"
+        onClick={() => { setMenu(null); openFeatureTutorial("bubble"); }}>
+        <BookOpen size={18} aria-hidden />
+        {localizeText(t, "말풍선 튜토리얼 보기", "studio.bubble.tutorial")}
+      </button>
     </div>
   );
 }

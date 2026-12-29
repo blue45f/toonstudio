@@ -9,12 +9,12 @@ import {
 } from "@/shared/audio/atelier-ecosystem-media-packs";
 import { AtelierPageVisualHero } from "@/shared/components/AtelierPageVisualHero";
 import { GoogleVidsWalkthroughDock } from "@/shared/components/GoogleVidsWalkthroughDock";
-import { PictureGrid, PictureTile } from "@/shared/components/scene/PictureTile";
 import type { MoreItem } from "@/shared/components/scene/MoreMenu";
 import { SceneHead } from "@/shared/components/scene/SceneHead";
 import { Container } from "@/shared/components/section";
 import { SiteContextualSubNav } from "@/shared/components/site-contextual-subnav";
 import { VisualStepGuide, type VisualStepGuideStep } from "@/shared/components/VisualStepGuide";
+import { GuideActionSteps } from "./GuideActionSteps";
 import { GuideUxComplexityScorecardCard } from "./GuideUxComplexityScorecardCard";
 import Link from "@/shared/navigation/router-link";
 import { PLATFORMS } from "@/shared/lib/platforms";
@@ -274,6 +274,7 @@ export function GuidePage() {
       icon: copiedUrl ? Check : Link2,
       onSelect: () => void handleCopyGuideUrl(),
     },
+    { id: "search", label: pickLang("찾기", "Find"), to: "/search", icon: Search },
     { id: "manual", label: pickLang("창작 스튜디오 제작 매뉴얼", "Creator Studio Manual"), to: "/studio/manual", icon: BookOpen },
     { id: "about", label: t("guide.cta.about"), to: "/about", icon: Info },
   ];
@@ -282,42 +283,30 @@ export function GuidePage() {
     <Container size="prose" className="py-4 sm:py-6 [word-break:keep-all]">
       <SceneHead
         scene="crossroads"
-        size="hero"
+        size="strip"
         title={pickLang("길잡이", "Guide")}
         titleId="guide-title"
-        action={{ label: pickLang("찾기", "Find"), to: "/search", icon: Search }}
         more={guideMore}
         moreLabel={pickLang("더보기", "More")}
         corner={<SiteContextualSubNav pathnameOverride="/guide" />}
       />
 
-      <nav
-        aria-label={pickLang("빠른 시작 바로가기", "Quick start shortcuts")}
-        data-testid="guide-quick-start-bar"
-        className="mt-4 flex flex-wrap gap-2"
-      >
+      <GuideActionSteps />
+
+      <nav aria-label={pickLang("작품과 도움말", "Explore and get help")}
+        className="mt-3 flex flex-wrap gap-x-2 border-t border-line pt-3">
         {[
-          { href: "/discover", ko: "작품 둘러보기", en: "Browse titles" },
-          { href: "/studio", ko: "바로 그리기", en: "Start drawing" },
-          { href: "/about/workflow", ko: "5단계 제작 흐름", en: "5-step workflow" },
-        ].map((item) => (
-          <Link
-            key={item.href}
-            href={item.href}
-            className="inline-flex min-h-11 flex-1 items-center justify-between gap-2 rounded-xl border border-line bg-panel px-4 text-sm font-semibold text-fg transition-colors duration-150 hover:border-accent hover:bg-accent-soft hover:text-accent motion-reduce:transition-none [word-break:keep-all] sm:flex-initial"
-          >
-            <span>{pickLang(item.ko, item.en)}</span>
-            <ArrowRight size={14} aria-hidden="true" className="shrink-0" />
+          { href: "/discover", label: pickLang("둘러보기", "Browse") },
+          { href: "/ranking", label: pickLang("랭킹", "Ranking") },
+          { href: "/about/workflow", label: pickLang("5단계 제작 흐름", "5-step workflow") },
+          { href: "/help", label: pickLang("도움말", "Help") },
+        ].map(({ href, label }) => (
+          <Link key={href} href={href}
+            className="inline-flex min-h-11 min-w-11 items-center rounded-lg px-2 text-sm font-semibold text-fg-2 hover:bg-raised hover:text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-fg">
+            {label}
           </Link>
         ))}
       </nav>
-
-      <PictureGrid label={pickLang("하고 싶은 일", "What to do")} min="8rem" className="mt-4">
-        <PictureTile label={pickLang("랭킹", "Ranking")} scene="weigh" ratio="wide" to="/ranking" />
-        <PictureTile label={pickLang("둘러보기", "Browse")} scene="map" ratio="wide" to="/discover" />
-        <PictureTile label={pickLang("그리기", "Draw")} scene="train" ratio="wide" to="/studio" />
-        <PictureTile label={pickLang("도움말", "Help")} scene="story" ratio="wide" to="/help" />
-      </PictureGrid>
 
       <div className="mt-4">
         <AtelierPageVisualHero

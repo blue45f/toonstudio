@@ -2,7 +2,7 @@ import { StudioToolArtwork, type StudioArtworkTool } from "../tool-artwork/Studi
 
 /** 원고 명령과 분류의 그림을 도구 막대와 같은 이름으로 연결한다. */
 const artwork: Readonly<Record<string, StudioArtworkTool>> = {
-  brush: "brush", fill: "fill", layers: "layers", bubble: "bubble", cut: "frame", assets: "references",
+  brush: "brush", fill: "fill", shape: "shapes", layers: "layers", bubble: "bubble", cut: "frame", assets: "references",
   document: "projects", drawing: "drawingDesk", output: "manuscript", workspace: "tools",
 };
 

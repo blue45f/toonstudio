@@ -26,7 +26,7 @@ import { SiteToolIcon } from "./icons/SiteToolIcon";
 import { PictureGrid } from "./scene/PictureTile";
 import { rememberMenuItem, type SiteMenuReturn } from "./site-menu-return";
 import { SitePurposeGraphic, SiteTaskTile } from "./SiteTaskTile";
-import { EXTRA_SITE_MENU_DESTINATIONS, searchSiteMenu } from "./site-menu-search";
+import { EXTRA_SITE_MENU_DESTINATIONS, searchDrawingShortcut, searchSiteMenu } from "./site-menu-search";
 import "./site-menu.css";
 import "./site-menu-progressive.css";
 
@@ -108,7 +108,11 @@ export function SiteMenuDestinations({
   const resultList = useRef<HTMLDivElement>(null);
   const extraResultsId = `${menuId}-more-results`;
   const searching = query.trim().length > 0;
-  const results = useMemo(() => searchSiteMenu(query), [query]);
+  const results = useMemo(() => {
+    const shortcut = searchDrawingShortcut(query);
+    const destinations = searchSiteMenu(query);
+    return shortcut ? [shortcut, ...destinations] : destinations;
+  }, [query]);
   // 보관함·휴지통은 같은 경로에 딸린 별도 보기다. 가장 구체적인 목적지만 현재로 읽는다.
   const view = useMemo(() => new URLSearchParams(location.search).get("view"), [location.search]);
   let currentResult: (typeof results)[number] | undefined;

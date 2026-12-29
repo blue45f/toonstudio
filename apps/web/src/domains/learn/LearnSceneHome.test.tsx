@@ -1,12 +1,15 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
-import { MemoryRouter, useLocation } from "react-router-dom";
+import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { useI18n } from "@/shared/lib/i18n";
 
 import { LESSONS } from "./learning-content";
-import { emptyProgress, type LearningProgress } from "./learning-model";
+import { emptyProgress, type LearningProgress, type Lesson } from "./learning-model";
+import { buildSessionPlan, getPathLessons, recommendLearningPath } from "./learning-paths";
+import { DEFAULT_LEARNING_PROFILE, saveLearningProfile } from "./learning-profile";
+import { LearnPage as LearnContent } from "./LearnContent";
 import { LearningHome } from "./LearningHome";
 import { isLearnSceneHome } from "./learn-home-mode";
 
@@ -19,7 +22,24 @@ function LocationProbe() {
 }
 
 function mount(url = "/learn") {
-  return render(<MemoryRouter initialEntries={[url]}><LearningHome /><LocationProbe /></MemoryRouter>);
+  return render(
+    <MemoryRouter initialEntries={[url]}>
+      <Routes>
+        <Route path="/learn" element={<LearningHome />} />
+        <Route path="/learn/*" element={<LearnContent />} />
+      </Routes>
+      <LocationProbe />
+    </MemoryRouter>,
+  );
+}
+
+function recordChecks(lesson: Lesson, completed = true) {
+  state.progress.lessons[lesson.id] = {
+    checks: lesson.checks.map((_, index) => index),
+    answer: lesson.quiz.answer,
+    notes: "",
+    completed,
+  };
 }
 
 function openMenu(name: string) {
@@ -57,9 +77,13 @@ describe("/learn 장면 첫 화면", () => {
     const grid = screen.getByRole("group", { name: "강의 목록" });
     const tiles = within(grid).getAllByRole("link");
     expect(tiles).toHaveLength(Math.min(3, LESSONS.length));
-    expect(tiles[0]?.getAttribute("aria-label")).toContain(`약 ${LESSONS[0]?.minutes}분`);
-    // 걸리는 시간은 점이 아니라 숫자로 보인다.
-    expect(tiles[0]?.querySelector(".picture-tile__note")?.textContent).toBe(`약 ${LESSONS[0]?.minutes}분`);
+    const [today, ...others] = getPathLessons(recommendLearningPath("first-episode", "starter"));
+    expect(container.querySelector(".learn-scene-next__title")?.textContent).toBe(today?.title);
+    expect(tiles.map((tile) => tile.getAttribute("href"))).toEqual(
+      others.map(({ id }) => `/learn/lessons/${id}?from=first-three-panels`),
+    );
+    expect(tiles[0]?.getAttribute("aria-label")).toContain(`약 ${others[0]?.minutes}분`);
+    expect(tiles[0]?.querySelector(".picture-tile__note")?.textContent).toBe(`약 ${others[0]?.minutes}분`);
 
     const catalog = screen.getByTestId("learn-scene-catalog-disclosure") as HTMLDetailsElement;
     expect(catalog.open).toBe(false);
@@ -80,10 +104,85 @@ describe("/learn 장면 첫 화면", () => {
     expect(cuts.querySelector('[data-state="in-progress"]')).toBeTruthy();
   });
 
+  it("앞 강의를 건너뛰면 저장한 계획이 고른 강의의 그림·진도·도착 위치가 일치한다", () => {
+    const profile = { ...DEFAULT_LEARNING_PROFILE, goal: "visual", level: "growing", sessionMinutes: 15 } as const;
+    expect(saveLearningProfile(localStorage, profile)).toBe(true);
+    const path = recommendLearningPath(profile.goal, profile.level);
+    const active = getPathLessons(path)[2];
+    if (!active) throw new Error("그림 경로의 세 번째 강의가 없습니다.");
+    state.progress.lessons[active.id] = { checks: [0], answer: null, notes: "연습 중인 메모", completed: false };
+    const [planned] = buildSessionPlan(path, state.progress, profile.sessionMinutes);
+    expect(planned?.id).toBe("color-layers");
+
+    const { container } = mount();
+    const current = screen.getByRole("link", { name: "이어서 배우기" });
+    const href = `/learn/lessons/${active.id}?from=${path.id}`;
+    expect(current.getAttribute("href")).toBe(href);
+    expect(container.querySelector(".learn-scene-next__title")?.textContent).toBe(planned?.title);
+    expect(container.querySelector(".scene-head img")?.getAttribute("src")).toMatch(/\/layer\.webp$/u);
+    expect(screen.getByText("3강")).toBeTruthy();
+    expect(screen.getByText("자가 확인 25%")).toBeTruthy();
+    const cuts = screen.getByRole("img", { name: /추천 경로 4컷 중 0컷 완료/u });
+    const steps = Array.from(cuts.querySelectorAll("[data-state]"));
+    expect(steps.map((step) => step.hasAttribute("data-next"))).toEqual([false, false, true, false]);
+    expect(steps[2]?.querySelector<HTMLElement>(".learn-next-lesson__fill")?.style.inlineSize).toBe("25%");
+    expect(screen.queryByText("연습 중인 메모")).toBeNull();
+
+    fireEvent.click(current);
+    expect(screen.getByTestId("location").textContent).toBe(href);
+    expect(screen.getByRole("heading", { level: 1, name: active.title })).toBeTruthy();
+    expect(screen.getByRole("navigation", { name: "수업 단계" }).textContent).toContain("자가 점검 25%");
+    expect(screen.getByRole("link", { name: /3\/4 수업/u }).getAttribute("href")).toBe(`/learn/paths/${path.id}`);
+  });
+
+  it("메모만 있거나 자가 확인을 마쳐도 직접 완료를 기록하기 전에는 진행 중이다", () => {
+    const [first, second] = getPathLessons(recommendLearningPath("first-episode", "starter"));
+    if (!first || !second) throw new Error("첫 두 강의가 필요합니다.");
+    state.progress.lessons[first.id] = { checks: [], answer: null, notes: "미공개 원고", completed: false };
+    recordChecks(second, false);
+    mount();
+    expect(screen.getByText("실습 메모 있음")).toBeTruthy();
+    expect(screen.queryByText("미공개 원고")).toBeNull();
+    expect(screen.getByRole("link", { name: "이어서 배우기" }).getAttribute("href")).toContain(first.id);
+    expect(screen.getByRole("link", { name: /완료 표시만 남음/u }).getAttribute("href")).toContain(second.id);
+    const cuts = screen.getByRole("img", { name: /추천 경로 4컷 중 0컷 완료/u });
+    expect(cuts.querySelectorAll('[data-state="in-progress"]')).toHaveLength(2);
+    expect(cuts.querySelectorAll("[data-next]")).toHaveLength(1);
+    expect(cuts.querySelectorAll('[data-state="completed"]')).toHaveLength(0);
+  });
+
+  it("진행 중인 강의가 없으면 남은 강의를 시작하고 경로를 마치면 복습한다", () => {
+    const path = recommendLearningPath("first-episode", "starter");
+    const [first, ...others] = getPathLessons(path);
+    if (!first) throw new Error("첫 강의가 필요합니다.");
+    recordChecks(first);
+    const { unmount } = mount();
+    expect(screen.getByRole("link", { name: "다음 강의 시작" }).getAttribute("href"))
+      .toBe(`/learn/lessons/${others[0]?.id}?from=${path.id}`);
+    expect(screen.queryByRole("link", { name: "첫 강의 시작" })).toBeNull();
+    unmount();
+    others.forEach((lesson) => recordChecks(lesson));
+    mount();
+    expect(screen.getByRole("link", { name: "복습하기" }).getAttribute("href"))
+      .toBe(`/learn/lessons/${first.id}?from=${path.id}`);
+    const cuts = screen.getByRole("img", { name: /추천 경로 4컷 중 4컷 완료/u });
+    expect(cuts.querySelector("[data-next]")).toBeNull();
+    expect(cuts.querySelectorAll('[data-state="completed"] svg')).toHaveLength(4);
+  });
+
+  it("경로 밖의 강의도 필터에서 열고, 실제 추천 경로에만 돌아갈 주소를 붙인다", () => {
+    state.progress.lessons.inking = { checks: [0], answer: null, notes: "", completed: false };
+    mount("/learn?show=doing");
+    const grid = screen.getByRole("group", { name: "강의 목록" });
+    expect(within(grid).getByRole("link").getAttribute("href")).toBe("/learn/lessons/inking");
+    expect(screen.getByRole("link", { name: "첫 강의 시작" }).getAttribute("href"))
+      .toBe("/learn/lessons/story-board?from=first-three-panels");
+  });
+
   it("닫힌 details 안에서 거르기 하나로 강의를 고르고 Escape로 접으면 summary로 초점이 돌아온다", () => {
     const first = LESSONS[0];
     if (!first) throw new Error("강의 없음");
-    state.progress.lessons[first.id] = { checks: [], answer: null, notes: "", completed: true };
+    recordChecks(first);
     mount();
     const catalog = screen.getByTestId("learn-scene-catalog-disclosure") as HTMLDetailsElement;
     const summary = catalog.querySelector("summary")!;
@@ -141,12 +240,28 @@ describe("/learn 장면 첫 화면", () => {
 
   it("영문 모드에서 첫 화면 조작과 접기 라벨에 한글이 남지 않는다", () => {
     act(() => useI18n.setState({ lang: "en" }));
-    mount();
+    const { container } = mount();
     expect(screen.getByRole("heading", { level: 1, name: "Learn" })).toBeTruthy();
     expect(screen.getByRole("link", { name: "Start the first lesson" })).toBeTruthy();
-    const summary = screen.getByTestId("learn-scene-catalog-disclosure").querySelector("summary");
-    expect(summary?.textContent).toContain("Browse all lessons & filter");
-    expect(summary?.textContent ?? "").not.toMatch(/[가-힣]/u);
+    expect(screen.getByText("From one sentence to three panels")).toBeTruthy();
+    expect(screen.getByText("Today’s lesson")).toBeTruthy();
+    expect(screen.getByText("0/4 done")).toBeTruthy();
+    const catalog = screen.getByTestId("learn-scene-catalog-disclosure");
+    const summary = catalog.querySelector("summary");
+    if (!summary) throw new Error("강의 목록을 열 수 없습니다.");
+    expect(summary.textContent).toContain("Browse all lessons & filter");
+    expect(summary.textContent).not.toMatch(/[가-힣]/u);
+    fireEvent.click(summary);
+    for (let page = 0; page < LESSONS.length; page += 1) {
+      const more = within(catalog).queryByRole("button", { name: /^Show \d+ more$/u });
+      if (!more) break;
+      fireEvent.click(more);
+    }
+    const links = Array.from(container.querySelectorAll<HTMLAnchorElement>('a[href^="/learn/lessons/"]'));
+    expect(links.map(({ pathname }) => pathname).sort()).toEqual(
+      LESSONS.map(({ id }) => `/learn/lessons/${id}`).sort(),
+    );
+    for (const link of links) expect(link.textContent).not.toMatch(/[가-힣]/u);
   });
 
   it("허브 주소로 오면 예전 탭 허브를 그대로 연다", () => {

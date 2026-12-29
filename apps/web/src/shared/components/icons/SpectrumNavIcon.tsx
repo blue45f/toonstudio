@@ -109,7 +109,7 @@ const TASK_GLYPHS: Readonly<Partial<Record<string, string>>> = {
 };
 
 const ALIAS: Readonly<Record<string, string>> = {
-  "workspace-home": "home", "shortcut-canvas": "make", "shortcut-character": "shaper",
+  "open-cut": "comic", "workspace-home": "home", "shortcut-canvas": "make", "shortcut-character": "shaper",
   "shortcut-bg3d": "bg3d", "shortcut-assets": "studio-assets", "shortcut-virtual-studio": "virtual-studio",
   "shortcut-team": "workspace-team", create: "make", "studio-hub": "studio", "start-create": "studio",
   discover: "explore", "discover-hub": "explore", "discover-inspire": "explore",

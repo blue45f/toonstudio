@@ -8,6 +8,7 @@ import {
   StudioShapePickerStrip,
   STUDIO_DRAW_SHAPE_PICKER_KINDS,
 } from "../studio-creative-visuals";
+import { StudioShapeControls } from "./StudioShapeControls";
 import { StudioToolHintPreferencesProvider } from "../inspector/StudioToolHint";
 
 import type { ReactElement } from "react";
@@ -218,5 +219,40 @@ describe("Studio shape picker rich hints", () => {
     expect(screen.getByRole("tooltip").textContent).toContain(
       "현재 작업 상태에서는 이 도형을 사용할 수 없어요."
     );
+  });
+});
+
+describe("도형을 고르는 동안 보이는 견본", () => {
+  it("모양·색·굵기와 채우기를 함께 표시하고 선과 화살표는 채우기를 잠근다", async () => {
+    const setShapeFill = vi.fn(), setDrawShape = vi.fn();
+    const props = { setDrawShape, setShapeFill, color: "tomato", strokeWidth: 4, brushOpacity: 0.6, shapeFill: true, viewScale: 0.5 };
+    const show = (drawShape: "arrow" | "line" | "rect" | "star") => withCompactHints(
+      <StudioShapeControls {...props} drawShape={drawShape} />,
+    );
+    const view = render(show("star"));
+    await screen.findByRole("option", { name: "별" });
+    const preview = screen.getByRole("img", { name: "도형 미리보기 · 4px · 60%" });
+    const shape = preview.querySelector<SVGElement>('[data-studio-shape-glyph="star"]');
+    expect(shape?.style.color).toBe("tomato");
+    expect(shape?.style.opacity).toBe("0.6");
+    expect(Number(shape?.getAttribute("stroke-width"))).toBeCloseTo(2 * 32 / 44);
+    expect(shape?.getAttribute("fill")).toBe("currentColor");
+    const fill = screen.getByRole("button", { name: "도형 채우기" });
+    expect(fill.getAttribute("aria-pressed")).toBe("true");
+    fireEvent.click(fill);
+    expect(setShapeFill).toHaveBeenCalledOnce();
+    fireEvent.click(screen.getByRole("option", { name: "화살표" }));
+    expect(setDrawShape).toHaveBeenCalledExactlyOnceWith("arrow");
+    for (const kind of ["arrow", "line"] as const) {
+      view.rerender(show(kind));
+      expect(fill.getAttribute("aria-pressed")).toBe("false");
+      expect(fill.hasAttribute("disabled")).toBe(true);
+      expect(preview.querySelector("svg")?.getAttribute("fill")).toBe("none");
+      fireEvent.click(fill);
+      expect(setShapeFill).toHaveBeenCalledOnce();
+    }
+    view.rerender(show("rect"));
+    expect(fill.getAttribute("aria-pressed")).toBe("true");
+    expect(fill.hasAttribute("disabled")).toBe(false);
   });
 });

@@ -1,11 +1,12 @@
-import { Columns2, Combine, Plus, Rows2, SlidersHorizontal, SquareSplitHorizontal } from "lucide-react";
-import { useId } from "react";
+import { SlidersHorizontal } from "lucide-react";
+import { Fragment, useId, useState } from "react";
 import type { ReactNode } from "react";
 
 import { pickStudioCutsToMerge, studioCutMergeGateCopy } from "../canvas/studio-cut-merge-gate";
 import { isEffectivelyHidden, isEffectivelyLocked } from "../layer/layers";
 import { requestStudioInspectorFocus } from "../studio-inspector-focus";
 import { STUDIO_DESKTOP_FLOATING_QUERY } from "../workspace/StudioDesktopFloatingSurface";
+import { CutActionPicture } from "./StudioCutPictures";
 import { StudioCutCount } from "./StudioCutCount";
 import { StudioCutLayoutList } from "./StudioCutLayoutList";
 
@@ -15,12 +16,16 @@ import { buttonClass } from "@/shared/components/ui/button-utils";
 import { useMediaQuery } from "@/shared/hooks/use-media-query";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 
-const ACTION = buttonClass({ size: "sm", variant: "outline", className: "min-h-11 w-full min-w-0 justify-center gap-1.5 whitespace-normal" });
+const ACTION = buttonClass({
+  size: "sm", variant: "outline",
+  className: "h-auto min-h-16 w-full min-w-0 flex-wrap justify-center gap-1.5 whitespace-normal rounded-xl px-2 py-2 text-sm [word-break:keep-all]",
+});
+type Section = "add" | "split" | "merge" | "layouts";
 
 function CutSection({ title, note, children }: { readonly title: string; readonly note?: string; readonly children: ReactNode }) {
   const id = useId();
   return (
-    <section aria-labelledby={id} className="grid min-w-0 gap-2">
+    <section aria-labelledby={id} className="grid min-w-0 gap-2 [word-break:keep-all]">
       <div className="grid gap-0.5">
         <h3 id={id} className="text-sm font-semibold text-fg">{title}</h3>
         {note ? <p className="text-xs leading-relaxed text-fg-3">{note}</p> : null}
@@ -37,6 +42,10 @@ function CutSection({ title, note, children }: { readonly title: string; readonl
  * 좁은 화면에서는 창이 원고를 덮으므로 넣거나 나눈 뒤 닫아 결과를 보여 준다.
  */
 export function StudioCutToolPopoverBody({ toolBelt }: { readonly toolBelt: StudioToolBeltContentProps }) {
+  return <CutChoices key={toolBelt.activePage.id} toolBelt={toolBelt} />;
+}
+
+function CutChoices({ toolBelt }: { readonly toolBelt: StudioToolBeltContentProps }) {
   const bt = useBilingual("studio.cutTool");
   const besideCanvas = useMediaQuery(STUDIO_DESKTOP_FLOATING_QUERY);
   const lockId = useId(), splitReasonId = useId(), mergeReasonId = useId();
@@ -63,6 +72,13 @@ export function StudioCutToolPopoverBody({ toolBelt }: { readonly toolBelt: Stud
   const mergeReason = lockReason || typeof toMerge !== "string" ? null : studioCutMergeGateCopy(toMerge);
   const mergeDescription = lockReason ? lockId : mergeReason ? mergeReasonId : undefined;
 
+  // 여는 순간 한 번 정한다. 원고 옆에서 여러 번 눌러도 같은 자리에 같은 버튼이 남는다.
+  const [order] = useState<readonly Section[]>(() => {
+    if (!mergeDescription) return ["merge", "add", "split", "layouts"];
+    if (!splitDescription) return ["split", "add", "merge", "layouts"];
+    if (toolBelt.elements.length === 0) return ["add", "layouts", "split", "merge"];
+    return ["add", "split", "merge", "layouts"];
+  });
   const change = (run: () => void) => () => {
     run();
     if (!besideCanvas) setMenu(null);
@@ -73,34 +89,33 @@ export function StudioCutToolPopoverBody({ toolBelt }: { readonly toolBelt: Stud
     requestStudioInspectorFocus("element.cut-frame");
   };
 
-  return (
-    <div data-studio-cut-tool="true" className="grid min-w-0 gap-5 p-2">
-      {lockReason ? <p id={lockId} role="status" className="rounded-lg border border-line bg-card px-3 py-2 text-xs text-fg-2">{lockReason}</p> : null}
-
+  const sections = {
+    add: (
       <CutSection
         title={bt("컷 넣기", "Add cuts")}
-        note={bt("맨 아래 컷 다음에 페이지 너비로 놓고, 자리가 모자라면 캔버스를 늘려요.", "New cuts go below the last one at full page width. The canvas grows if it runs out of room.")}
+        note={bt("마지막 컷 아래에 넣어요. 자리가 모자라면 원고가 자동으로 늘어나요.", "New cuts go below the last one. The canvas grows if needed.")}
       >
-        <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,9rem),1fr))] gap-2">
+        <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,8rem),1fr))] gap-2">
           <button type="button" className={ACTION} disabled={Boolean(lockReason)} aria-describedby={lockReason ? lockId : undefined} onClick={change(stableHandlers.addFrame)}>
-            <Plus size={16} aria-hidden />{bt("컷 추가", "Add cut")}
+            <CutActionPicture action="add" />{bt("컷 추가", "Add cut")}
           </button>
           <button type="button" className={ACTION} disabled={Boolean(lockReason)} aria-describedby={lockReason ? lockId : undefined} onClick={change(stableHandlers.addDiagonalSplit)}>
-            <SquareSplitHorizontal size={16} aria-hidden />{bt("사선 컷", "Diagonal pair")}
+            <CutActionPicture action="diagonal" />{bt("사선 컷", "Diagonal pair")}
           </button>
         </div>
         <StudioCutCount key={toolBelt.activePage.id} pageId={toolBelt.activePage.id} elements={toolBelt.elements}
           height={toolBelt.activePage.canvasH} disabled={Boolean(lockReason)} onApply={stableHandlers.setPageCutCount}
           onDone={() => { if (!besideCanvas) setMenu(null); }} />
       </CutSection>
-
+    ),
+    split: (
       <CutSection title={bt("고른 컷 나누기", "Split the selected cut")}>
-        <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,9rem),1fr))] gap-2">
+        <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,8rem),1fr))] gap-2">
           <button type="button" className={ACTION} disabled={Boolean(splitDescription)} aria-describedby={splitDescription} onClick={change(() => stableHandlers.splitFrameSelected("vertical"))}>
-            <Columns2 size={16} aria-hidden />{bt("세로로 분할", "Split side by side")}
+            <CutActionPicture action="vertical" />{bt("세로로 분할", "Split side by side")}
           </button>
           <button type="button" className={ACTION} disabled={Boolean(splitDescription)} aria-describedby={splitDescription} onClick={change(() => stableHandlers.splitFrameSelected("horizontal"))}>
-            <Rows2 size={16} aria-hidden />{bt("가로로 분할", "Split top and bottom")}
+            <CutActionPicture action="horizontal" />{bt("가로로 분할", "Split top and bottom")}
           </button>
         </div>
         {splitReason ? <p id={splitReasonId} className="text-xs text-fg-3">{splitReason}</p> : null}
@@ -110,17 +125,19 @@ export function StudioCutToolPopoverBody({ toolBelt }: { readonly toolBelt: Stud
           </button>
         ) : null}
       </CutSection>
-
+    ),
+    merge: (
       <CutSection
         title={bt("컷 합치기", "Merge cuts")}
-        note={bt("이웃한 컷 둘을 사이 간격까지 메워 한 컷으로 만들어요. 그림은 옮기거나 지우지 않아요.", "Turns two neighboring cuts into one and fills the gap between them. Your art isn't moved or removed.")}
+        note={bt("이웃한 두 컷과 그 사이를 합쳐요. 그림은 제자리에 남아요.", "Turns two neighboring cuts into one and fills the gap between them. Your art isn't moved or removed.")}
       >
         <button type="button" className={ACTION} disabled={Boolean(mergeDescription)} aria-describedby={mergeDescription} onClick={change(stableHandlers.mergeSelectedCuts)}>
-          <Combine size={16} aria-hidden />{bt("고른 두 컷 합치기", "Merge the two selected cuts")}
+          <CutActionPicture action="merge" />{bt("고른 두 컷 합치기", "Merge the two selected cuts")}
         </button>
         {mergeReason ? <p id={mergeReasonId} className="text-xs text-fg-3">{mergeReason}</p> : null}
       </CutSection>
-
+    ),
+    layouts: (
       <CutSection
         title={bt("컷 템플릿", "Cut layouts")}
         note={toolBelt.elements.length > 0
@@ -132,6 +149,12 @@ export function StudioCutToolPopoverBody({ toolBelt }: { readonly toolBelt: Stud
           disabledReasonId={lockReason ? lockId : undefined} onApply={(layout) => { void stableHandlers.applyPanelLayout(layout); }}
         />
       </CutSection>
+    ),
+  } satisfies Record<Section, ReactNode>;
+  return (
+    <div data-studio-cut-tool="true" className="grid min-w-0 gap-4 p-3">
+      {lockReason ? <p id={lockId} role="status" className="rounded-lg border border-line bg-card px-3 py-2 text-xs text-fg-2">{lockReason}</p> : null}
+      {order.map((name) => <Fragment key={name}>{sections[name]}</Fragment>)}
     </div>
   );
 }

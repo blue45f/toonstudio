@@ -36,6 +36,7 @@ import type { OnionSkinSettings } from "../timeline/frame-animation";
 import type { StudioMainMenuSurfaceHandlerBundle } from "../studio-main-menu-surface-bindings";
 import {
   projectStudioDocumentRectToClient,
+  type StudioDocumentRectProjectionInput,
   type StudioSurfaceRect,
 } from "../studio-oncanvas-command-surfaces";
 import type { StudioQuickActionId } from "../studio-quick-actions";
@@ -580,25 +581,13 @@ export function buildStudioOnCanvasSurfaceHandlers({
         ? { left: rect.left, top: rect.top, width: rect.width, height: rect.height }
         : null;
     },
-    getSelectionRect: (): StudioSurfaceRect | null => {
+    getSelectionRect: (area?: StudioDocumentRectProjectionInput["rect"]): StudioSurfaceRect | null => {
       const host = zoomHostRef.current;
       if (!host?.isConnected || canvasH <= 0) return null;
       const ids = currentCanvasSelectionIds();
       if (ids.length === 0) return null;
-      let minX = Number.POSITIVE_INFINITY;
-      let minY = Number.POSITIVE_INFINITY;
-      let maxX = Number.NEGATIVE_INFINITY;
-      let maxY = Number.NEGATIVE_INFINITY;
-      for (const id of ids) {
-        const element = elementById.get(id);
-        if (!element) continue;
-        const bounds = elBounds(element);
-        minX = Math.min(minX, bounds.x);
-        minY = Math.min(minY, bounds.y);
-        maxX = Math.max(maxX, bounds.x + bounds.w);
-        maxY = Math.max(maxY, bounds.y + bounds.h);
-      }
-      if (!Number.isFinite(minX) || !Number.isFinite(minY)) return null;
+      const rect = area ?? selectedElementBounds(ids, elementById);
+      if (!rect) return null;
       const hostRect = host.getBoundingClientRect();
       if (!(hostRect.width > 0) || !(hostRect.height > 0)) return null;
       return projectStudioDocumentRectToClient({
@@ -606,9 +595,27 @@ export function buildStudioOnCanvasSurfaceHandlers({
         documentHeight: canvasH,
         canvasFlipH,
         canvasRotation,
-        rect: { x: minX, y: minY, w: maxX - minX, h: maxY - minY },
+        rect,
         hostRect: { left: hostRect.left, top: hostRect.top, width: hostRect.width, height: hostRect.height },
       });
     },
   };
+}
+
+function selectedElementBounds(ids: readonly string[], elementById: ReadonlyMap<string, El>) {
+  let minX = Number.POSITIVE_INFINITY;
+  let minY = Number.POSITIVE_INFINITY;
+  let maxX = Number.NEGATIVE_INFINITY;
+  let maxY = Number.NEGATIVE_INFINITY;
+  for (const id of ids) {
+    const element = elementById.get(id);
+    if (!element) continue;
+    const bounds = elBounds(element);
+    minX = Math.min(minX, bounds.x);
+    minY = Math.min(minY, bounds.y);
+    maxX = Math.max(maxX, bounds.x + bounds.w);
+    maxY = Math.max(maxY, bounds.y + bounds.h);
+  }
+  if (!Number.isFinite(minX) || !Number.isFinite(minY)) return null;
+  return { x: minX, y: minY, w: maxX - minX, h: maxY - minY };
 }

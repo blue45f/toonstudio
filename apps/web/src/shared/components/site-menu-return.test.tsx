@@ -1,8 +1,11 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { rememberMenuItem, takeMenuReturn } from "./site-menu-return";
+import { StrictMode, useCallback, useEffect, useState } from "react";
+import { MemoryRouter, useLocation } from "react-router-dom";
+
+import { rememberMenuItem, takeMenuReturn, useSiteMenuReturn } from "./site-menu-return";
 
 const selected = { group: null, query: "포즈", expanded: true, itemId: "poser" };
 const initial = { usr: { page: "works" }, key: "browse", idx: 3 };
@@ -65,4 +68,26 @@ describe("메뉴에서 방문한 화면에서 돌아오기", () => {
     expect(() => fireEvent.click(link)).not.toThrow();
     expect(takeMenuReturn()).toBeNull();
   });
+});
+
+function MenuHost() {
+  const { pathname } = useLocation();
+  const [open, setOpen] = useState(false);
+  useEffect(() => setOpen(false), [pathname]);
+  const show = useCallback(() => setOpen(true), []);
+  const item = useSiteMenuReturn(open, show);
+  return open
+    ? <button type="button" onClick={() => setOpen(false)}>{item?.query}</button>
+    : <button type="button" onClick={show}>메뉴 열기</button>;
+}
+
+it("작업실에서 전체 문서를 다시 여는 경우에도 돌아온 검색어를 한 번만 사용한다", async () => {
+  fireEvent.click(menuLink());
+  cleanup();
+  render(<StrictMode><MemoryRouter><MenuHost /></MemoryRouter></StrictMode>);
+  await waitFor(() => expect(screen.getByRole("button").textContent).toBe("포즈"));
+  expect(takeMenuReturn()).toBeNull();
+  fireEvent.click(screen.getByRole("button"));
+  fireEvent.click(screen.getByRole("button", { name: "메뉴 열기" }));
+  expect(screen.getByRole("button").textContent).toBe("");
 });

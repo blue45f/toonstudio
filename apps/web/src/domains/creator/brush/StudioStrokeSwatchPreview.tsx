@@ -3,6 +3,8 @@ import { useId, type ReactElement } from "react";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
 
+import { studioSwatchBackground } from "./studio-swatch-background";
+
 const VIEW_WIDTH = 320;
 const VIEW_HEIGHT = 64;
 /** 상자를 넘치지 않는 가장 굵은 획. 더 굵은 값은 캔버스 위 동그라미가 보여 준다. */
@@ -33,11 +35,7 @@ export function StudioStrokeSwatchPreview({ color, width, opacity, viewScale = 1
     <div
       data-studio-stroke-preview={erase ? "erase" : "paint"}
       className={cn("overflow-hidden rounded-xl border border-line [forced-color-adjust:none]", className)}
-      style={{
-        backgroundColor: "var(--color-on-scrim)",
-        backgroundImage: "conic-gradient(color-mix(in oklch, var(--color-on-scrim) 84%, var(--color-scrim)) 25%, transparent 0 50%, color-mix(in oklch, var(--color-on-scrim) 84%, var(--color-scrim)) 0 75%, transparent 0)",
-        backgroundSize: "16px 16px",
-      }}
+      style={studioSwatchBackground}
     >
       <svg
         role="img"

@@ -4,6 +4,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { ReactNode, RefObject } from "react";
 import { createPortal } from "react-dom";
 
+import { ActionIcon } from "@/shared/components/icons/ActionIcon";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { useStudioChromePortalTarget } from "../studio-shell/use-studio-chrome-portal-target";
 import { StudioDrawingClarityTaskDialog } from "./StudioDrawingClarityTaskDialog";
@@ -16,7 +17,7 @@ export interface StudioDrawingClarityAction {
   readonly run: (trigger: HTMLElement) => void;
 }
 
-/** 더보기 시트 맨 위 한 줄에 아이콘과 함께 두는 명령. */
+/** 더보기의 보조 작업과 검색 결과에서 같은 그림으로 보여 주는 명령. */
 export interface StudioDrawingClarityQuickAction extends StudioDrawingClarityAction {
   readonly icon: LucideIcon;
   readonly pressed?: boolean;
@@ -33,7 +34,7 @@ export function StudioDrawingClarityMore({ id, hostId, purpose, actions, filterI
   readonly triggerRef?: RefObject<HTMLElement | null>;
   readonly panel?: string | null;
   readonly presentation?: "menu" | "tasks";
-  /** tasks 시트 맨 위 한 줄. */
+  /** 그리기 도구와 분류 아래의 보조 작업. */
   readonly quick?: readonly StudioDrawingClarityQuickAction[];
   readonly quickNode?: ReactNode;
   readonly quickModeSlot?: boolean;
@@ -142,7 +143,7 @@ export function StudioDrawingClarityMore({ id, hostId, purpose, actions, filterI
           if (source) finish(() => action.run(source), action.id === "character3d" || action.id === "expanded");
         }} />
         {onSearchAll ? <button type="button" className="studio-drawing-task-action" data-studio-more-search-all="true" onClick={() => finish(onSearchAll)}>
-          <Search size={18} aria-hidden /><span className="flex-1">{bt("모든 명령에서 찾기", "Search all commands")}</span><ArrowUpRight size={18} aria-hidden /></button> : null}</>}
+          <ActionIcon icon={Search} /><span className="flex-1">{bt("모든 명령에서 찾기", "Search all commands")}</span><ArrowUpRight size={18} aria-hidden /></button> : null}</>}
     </StudioDrawingClarityTaskDialog>, document.body) : null}
   </>;
 }

@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { MemoryRouter } from "react-router-dom";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import { GuidePage } from "./GuidePage";
@@ -39,7 +39,7 @@ describe("GuidePage i18n", () => {
     expect(screen.getAllByText("산식 보기").length).toBe(4);
   });
 
-  it("첫 화면에 목차 앵커와 산식 규모 요약이 있다", () => {
+  it("랭킹 계산법에 목차 앵커와 산식 규모 요약이 있다", () => {
     renderGuide();
     const nav = screen.getByRole("navigation", { name: "이 페이지에서 확인하는 것" });
     const hrefs = [...nav.querySelectorAll("a")].map((a) => a.getAttribute("href"));
@@ -47,20 +47,50 @@ describe("GuidePage i18n", () => {
     // 요약 수치는 본문이 읽는 단일 출처(lib/ranking.ts)와 같은 값이어야 한다.
     expect(screen.getByText("순위를 떠받치는 장치")).toBeTruthy();
     expect(screen.getByText("도달 가중을 매기는 플랫폼")).toBeTruthy();
-    // 하고 싶은 일 그림 타일이 곧바로 그 화면으로 보낸다.
-    const tiles = [...document.querySelectorAll<HTMLAnchorElement>(".picture-grid a.picture-tile")];
-    expect(tiles.map((a) => [a.textContent, a.getAttribute("href")])).toEqual([
-      ["랭킹", "/ranking"],
-      ["둘러보기", "/discover"],
-      ["그리기", "/studio"],
-      ["도움말", "/help"],
+  });
+
+  it("새 원고·브러시·저장 안내를 순서대로 연결하고 기존 작업과 구분한다", () => {
+    renderGuide();
+    const quick = within(screen.getByRole("navigation", { name: "첫 그림 그리기" }));
+    const steps = within(quick.getByRole("list")).getAllByRole("link");
+    expect(steps.map((link) => link.getAttribute("href"))).toEqual([
+      "/create", "/studio/manual/brushes", "/studio/manual/save-recovery",
     ]);
+    expect(steps.map((link) => link.querySelector("img")?.getAttribute("alt"))).toEqual(["", "", ""]);
+    expect(quick.getByRole("link", { name: "새 그림 시작", description: /‘그리기’를 눌러/u })).toBe(steps[0]);
+    expect(quick.getByRole("link", { name: "브러시 사용법" })).toBe(steps[1]);
+    expect(quick.getByRole("link", { name: "저장 확인법", description: /저장이 끝난 뒤/u })).toBe(steps[2]);
+    expect(quick.getByRole("link", { name: "내 작업 이어서 그리기" }).getAttribute("href")).toBe("/studio");
+
+    const explore = within(screen.getByRole("navigation", { name: "작품과 도움말" }));
+    const links = [...quick.getAllByRole("link"), ...explore.getAllByRole("link")];
+    expect(links.map((link) => link.getAttribute("href"))).toEqual([
+      "/create", "/studio/manual/brushes", "/studio/manual/save-recovery", "/studio",
+      "/discover", "/ranking", "/about/workflow", "/help",
+    ]);
+  });
+
+  it("첫 행동으로 새 작업 선택 화면을 연다", () => {
+    render(
+      <MemoryRouter initialEntries={["/guide"]}>
+        <Routes>
+          <Route path="/guide" element={<GuidePage />} />
+          <Route path="/create" element={<h1>작품 시작</h1>} />
+        </Routes>
+      </MemoryRouter>,
+    );
+    fireEvent.click(screen.getByRole("link", { name: "새 그림 시작" }));
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("작품 시작");
   });
 
   it("영어에서는 사전의 영어 문구로 렌더되고 한국어가 남지 않는다", () => {
     useI18n.setState({ lang: "en" });
     const { container } = renderGuide();
     expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Guide");
+    const quick = within(screen.getByRole("navigation", { name: "Your first drawing" }));
+    expect(quick.getByRole("link", { name: "Start a drawing", description: /Choose Draw/u }).getAttribute("href")).toBe("/create");
+    expect(quick.getByRole("link", { name: "Continue a saved drawing" }).getAttribute("href")).toBe("/studio");
+    expect(screen.getByTestId("guide-quick-start-bar").textContent).not.toMatch(/[가-힣]/u);
     expect(document.querySelector("#guide-method > summary")?.textContent).toBe("How rankings are calculated");
     expect(screen.getByText("The four mechanisms behind the rankings")).toBeTruthy();
     expect(screen.getByText("Popular now")).toBeTruthy();
@@ -86,6 +116,7 @@ describe("GuidePage i18n", () => {
     }
 
     fireEvent.keyDown(screen.getByRole("button", { name: "더보기" }), { key: "Enter" });
+    expect(screen.getByRole("menuitem", { name: /찾기/u }).getAttribute("href")).toBe("/search");
     const manualLink = screen.getByRole("menuitem", { name: /창작 스튜디오 제작 매뉴얼/u });
     expect(manualLink.getAttribute("href")).toBe("/studio/manual");
   });

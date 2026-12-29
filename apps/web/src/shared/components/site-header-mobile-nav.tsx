@@ -455,7 +455,10 @@ export function MobileHeaderNavigation({
             </div>
             <nav aria-label={bi("전체 서비스 메뉴", "All service navigation")} className="site-menu-navigation">
               {SiteMenuDestinations ? (
-                <SiteMenuDestinations returnTo={returnTo} locale={locale} currentGroupId={currentGroupId}
+                <SiteMenuDestinations
+                  // 닫힘 동작이 끝나기 전에 돌아와도, 비어 있는 퇴장 화면과 돌아온 검색은 구분한다.
+                  key={returnTo?.itemId}
+                  returnTo={returnTo} locale={locale} currentGroupId={currentGroupId}
                   currentPathname={pathname} isActive={isActive} menuId={menuId}
                   reservedDestinationHrefs={["/sitemap/all", "/settings", "/help"]}
                   lead={workspaceTools} personalEnd={<SiteMenuInstallShortcut onLeave={closeMenu} />}

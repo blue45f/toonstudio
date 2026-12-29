@@ -1409,6 +1409,9 @@ test("제작 보드의 실제 브라우저 검증과 증거가 필수 접근성 
   assert.match(a11y, /^ {6}NODE_OPTIONS: --max-old-space-size=4096$/mu);
   assert.match(a11y, /run: pnpm exec playwright test --config config\/playwright\/playwright\.production-workflows\.config\.ts/u);
   assert.match(a11y, /path: \.qa\/production-workflows/u);
+  const productionBrowserConfig = readFileSync(new URL("../config/playwright/playwright.production-workflows.config.ts", import.meta.url), "utf8");
+  assert.match(productionBrowserConfig, /\{ name: "drawing-tool-entry", testMatch: "studio-drawing-tool-entry\.spec\.ts" \}/u);
+  assert.ok(existsSync(new URL("../e2e/studio-drawing-tool-entry.spec.ts", import.meta.url)));
   assert.ok(a11y.indexOf("pnpm run test:a11y") < a11y.indexOf("config/playwright/playwright.production-workflows.config.ts"));
   assert.doesNotMatch(a11y, /continue-on-error|\|\| true/u);
 

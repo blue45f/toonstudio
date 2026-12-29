@@ -19,11 +19,15 @@ import { StudioCommentThreadPopover, StudioPointCommentComposer, StudioCanvasRul
 import { STUDIO_TRANSIENT_PEN_INK_SURFACE_ENABLED } from "../project/page-shell-runtime";
 import { StudioScrollViewportSubscriber } from "../workspace/StudioScrollViewportSubscriber";
 import { StudioLessonMissionBarSlot } from "./StudioLessonMissionBarSlot";
-import { StudioPixelSelectionHud } from "../StudioPixelSelectionHud";
 import { SELECTION_EXPAND_DEFAULT, expandContractSelection, setSelectionFeather, toggleSelectionInvert, type PixelSelection } from "../studio-selection-tools";
 import { cn } from "@/shared/lib/utils";
 import { isStudioCharacterElement } from "./studio-character-element";
 import type { StudioCuttoonEditorViewSession } from "./StudioCuttoonEditorViewSession";
+
+const StudioPixelSelectionHud = lazyRetry(
+  () => import("../StudioPixelSelectionHud").then((module) => ({ default: module.StudioPixelSelectionHud })),
+  "StudioPixelSelectionHud",
+);
 
 const LazyStudioEdgeQuickSlidersAndHoldEyedropper = lazyRetry(
   () => import("../drawing/StudioEdgeQuickSlidersAndHoldEyedropper").then((mod) => ({ default: mod.StudioEdgeQuickSlidersAndHoldEyedropper })),
@@ -552,61 +556,59 @@ export function StudioCuttoonEditorCanvasColumn(s: StudioCuttoonEditorViewSessio
             />
           </Suspense>
         ) : null}
-        <StudioPixelSelectionHud
-          visible={
-            !!pixelOverlaySel
-            && selected?.type === "image"
-            && !canvasOnlyMode
-            && !canvasInteractionBlocked
-            && !isExporting
-            && !quickMaskArmed
-          }
-          selection={pixelOverlaySel}
-          operation={s.pixelCombine}
-          busy={s.pixelBusy}
-          readOnly={activeSurfaceReviewLocked || pageEditLocked}
-          stableHandlers={studioOnCanvasSurfaceHandlers}
-          onOperationChange={s.setPixelCombine}
-          onExpand={() => {
-            s.commitPixelSelectionState(
-              (selection: PixelSelection | null) => expandContractSelection(selection, SELECTION_EXPAND_DEFAULT),
-              "transform",
-            );
-          }}
-          onContract={() => {
-            s.commitPixelSelectionState(
-              (selection: PixelSelection | null) => expandContractSelection(selection, -SELECTION_EXPAND_DEFAULT),
-              "transform",
-            );
-          }}
-          onSmooth={() => {
-            void import("../selection/selection-refinement")
-              .then(({ smoothPixelSelection }) => {
+        {pixelOverlaySel && selected?.type === "image" && !canvasOnlyMode && !canvasInteractionBlocked && !isExporting && !quickMaskArmed ? (
+          <Suspense fallback={null}>
+            <StudioPixelSelectionHud
+              visible
+              selection={pixelOverlaySel}
+              frame={pixelOverlayFrame}
+              operation={s.pixelCombine}
+              busy={s.pixelBusy}
+              readOnly={activeSurfaceReviewLocked || pageEditLocked}
+              stableHandlers={studioOnCanvasSurfaceHandlers}
+              onOperationChange={s.setPixelCombine}
+              onExpand={() => {
                 s.commitPixelSelectionState(
-                  (selection: PixelSelection | null) => smoothPixelSelection(selection, { passes: 2, strength: 0.26 }),
+                  (selection: PixelSelection | null) => expandContractSelection(selection, SELECTION_EXPAND_DEFAULT),
                   "transform",
                 );
-              })
-              .catch(() => undefined);
-          }}
-          onFeatherChange={(featherPx) => {
-            s.commitPixelSelectionState(
-              (selection: PixelSelection | null) => selection ? setSelectionFeather(selection, featherPx) : selection,
-              "feather",
-              "hud-feather",
-            );
-          }}
-          onInvert={() => {
-            s.commitPixelSelectionState(
-              (selection: PixelSelection | null) => selection ? toggleSelectionInvert(selection) : selection,
-              "invert",
-            );
-          }}
-          onClear={() => {
-            s.studioLeftToolRailHandlers.clearPolyLassoDraft();
-            s.commitPixelSelectionState(null, "clear");
-          }}
-        />
+              }}
+              onContract={() => {
+                s.commitPixelSelectionState(
+                  (selection: PixelSelection | null) => expandContractSelection(selection, -SELECTION_EXPAND_DEFAULT),
+                  "transform",
+                );
+              }}
+              onSmooth={() => {
+                void import("../selection/selection-refinement")
+                  .then(({ smoothPixelSelection }) => {
+                    s.commitPixelSelectionState(
+                      (selection: PixelSelection | null) => smoothPixelSelection(selection, { passes: 2, strength: 0.26 }),
+                      "transform",
+                    );
+                  })
+                  .catch(() => undefined);
+              }}
+              onFeatherChange={(featherPx) => {
+                s.commitPixelSelectionState(
+                  (selection: PixelSelection | null) => selection ? setSelectionFeather(selection, featherPx) : selection,
+                  "feather",
+                  "hud-feather",
+                );
+              }}
+              onInvert={() => {
+                s.commitPixelSelectionState(
+                  (selection: PixelSelection | null) => selection ? toggleSelectionInvert(selection) : selection,
+                  "invert",
+                );
+              }}
+              onClear={() => {
+                s.studioLeftToolRailHandlers.clearPolyLassoDraft();
+                s.commitPixelSelectionState(null, "clear");
+              }}
+            />
+          </Suspense>
+        ) : null}
         {!isExporting && !canvasOnlyMode && charAvailable ? (
           <div data-studio-shortcut-boundary="true" className={cn("pointer-events-none absolute right-3 z-[35] flex max-w-[calc(100%-1.5rem)] flex-col items-end gap-2", showRulers ? "top-7" : "top-3")}>
             <button

@@ -11,7 +11,7 @@ import { studioRowPopoverAnchor, useStudioRowPopoverDismiss, type StudioRowPopov
  */
 export function StudioRowPopoverPortal({ panelRef, children }: { readonly panelRef: RefObject<HTMLDivElement | null>; readonly children: ReactNode }) {
   useEffect(() => {
-    const frame = requestAnimationFrame(() => panelRef.current?.querySelector<HTMLElement>("button:not(:disabled),input:not(:disabled)")?.focus({ preventScroll: true }));
+    const frame = requestAnimationFrame(() => panelRef.current?.querySelector<HTMLElement>("button:not(:disabled):not([tabindex='-1']),input:not(:disabled)")?.focus({ preventScroll: true }));
     return () => cancelAnimationFrame(frame);
   }, [panelRef]);
   if (typeof document === "undefined") return null;

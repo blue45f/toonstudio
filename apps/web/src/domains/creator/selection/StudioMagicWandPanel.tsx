@@ -11,7 +11,9 @@
  * 선택도 결국 같은 PixelSelection 이므로 여기서 중복 컨트롤을 두지 않는다(의도적 설계).
  * 틈 닫기와 참조 선화는 magic-wand-options 에 적고, 스캔이 그 값을 읽는다.
  */
-import { Loader2, Wand2 } from "lucide-react";
+import { Loader2, Wand } from "lucide-react";
+
+import { ActionIcon } from "@/shared/components/icons/ActionIcon";
 
 import { MAGIC_WAND_TOLERANCE_RANGE } from "../studio-magic-wand";
 import { StudioSliderRow, StudioToggleChip } from "../studio-panel-ui";
@@ -49,7 +51,6 @@ export function StudioMagicWandPanel({
     <div className="mt-2.5 space-y-2 rounded-xl border border-line bg-card/45 p-2.5 [word-break:keep-all]">
       <div className="flex items-center justify-between gap-2">
         <p className="flex items-center gap-1.5 text-xs font-semibold text-fg-3 tracking-wider">
-          <Wand2 size={12} aria-hidden />
           {bt("마술봉 자동 선택", "Magic wand")}
         </p>
         {busy && <Loader2 size={13} className="animate-spin text-accent" aria-hidden />}
@@ -62,7 +63,7 @@ export function StudioMagicWandPanel({
           title={bt("켠 뒤 이미지를 클릭하면 비슷한 색으로 이어진 영역이 자동으로 선택돼요.", "Turn it on, then click the image to select a connected area of a similar color.")}
         >
           <span className="inline-flex items-center gap-1">
-            <Wand2 className="size-3" aria-hidden />
+            <ActionIcon icon={Wand} size={20} />
             {bt("마술봉으로 선택", "Select with the wand")}
           </span>
         </StudioToggleChip>

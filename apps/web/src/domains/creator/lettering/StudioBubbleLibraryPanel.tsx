@@ -1,13 +1,7 @@
 import { Clock3, Search, Star, X } from "lucide-react";
-import {
-  useMemo,
-  useRef,
-  useState,
-  type ChangeEvent,
-  type DragEvent,
-  type KeyboardEvent,
-} from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 
+import type { BubbleVariant } from "../studio-assets";
 import { writeStudioInsertDragPayload } from "../workspace/insert-drag-writer";
 
 import { StudioBubbleVariantGlyph } from "./StudioBubbleVariantGlyph";
@@ -18,16 +12,17 @@ import {
   getBubbleLibraryVariant,
   type BubbleLibraryPreferences,
 } from "./studio-bubble-library";
-
-import type { BubbleVariant } from "../studio-assets";
+import { studioBubbleVariantHint, studioBubbleVariantName } from "./studio-bubble-variant-names";
 
 import { useT } from "@/shared/lib/i18n";
-import { cn } from "@/shared/lib/utils";
+import { getCurrentUiLocale, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 
 import "./studio-bubble-tool-i18n";
+import "./studio-bubble-library-panel.css";
 
 export interface StudioBubbleLibraryPanelProps {
   readonly preferences: BubbleLibraryPreferences;
+  readonly insertionDisabled?: boolean;
   readonly onInsertBubble: (id: BubbleVariant) => void;
   readonly onMarkBubbleUsed: (id: BubbleVariant) => void;
   readonly onToggleFavorite: (id: BubbleVariant) => void;
@@ -40,257 +35,202 @@ function localizeText(t: (key: string, fallback?: string) => string, fallback: s
 
 export function StudioBubbleLibraryPanel({
   preferences,
+  insertionDisabled = false,
   onInsertBubble,
   onMarkBubbleUsed,
   onToggleFavorite,
 }: StudioBubbleLibraryPanelProps) {
   const t = useT();
+  const bt = useBilingual("StudioBubbleLibraryPanel");
   const searchInputRef = useRef<HTMLInputElement>(null);
+  const filterRef = useRef<HTMLButtonElement>(null);
+  const resultsRef = useRef<HTMLDivElement>(null);
+  const focusFavorite = useRef<BubbleVariant | null>(null);
+  const dragging = useRef<BubbleVariant | null>(null);
   const [query, setQuery] = useState("");
   const [favoritesOnly, setFavoritesOnly] = useState(false);
-  const sections = useMemo(
-    () =>
-      buildBubbleLibrarySections({
-        query,
-        favoritesOnly,
-        preferences,
-      }),
-    [favoritesOnly, preferences, query],
-  );
-  const visibleVariantCount = useMemo(
-    () => countUniqueBubbleLibraryVariants(sections),
-    [sections],
-  );
-  const lastUsedVariant = getBubbleLibraryVariant(preferences.recentIds[0]);
-  const chooseHint = localizeText(
-    t,
-    "클릭·탭하면 선택 컷/현재 화면에, 끌면 놓은 위치에 추가돼요",
-    "studio.bubble.chooseHint",
-  );
+
+  const sections = useMemo(() => {
+    const options = { query, favoritesOnly, preferences };
+    const matches = buildBubbleLibrarySections(options);
+    if (matches.length || !query.trim()) return matches;
+
+    // 기존 초성·동의어 검색에 없는 번역 이름과 쓰임으로도 찾을 수 있다.
+    const term = query.trim().normalize("NFKC").toLowerCase();
+    return buildBubbleLibrarySections({ ...options, query: "" }).flatMap((section) => {
+      const variants = section.variants.filter(({ id }) =>
+        [studioBubbleVariantName(bt, id), studioBubbleVariantHint(bt, id)]
+          .some((text) => text.normalize("NFKC").toLowerCase().includes(term)),
+      );
+      return variants.length ? [{ ...section, variants }] : [];
+    });
+  }, [bt, favoritesOnly, preferences, query]);
+
+  useEffect(() => {
+    if (insertionDisabled) dragging.current = null;
+  }, [insertionDisabled]);
+
+  // 별을 누르면 항목이 다른 구역으로 옮겨진다. 필터에서 사라졌다면 필터로 돌아간다.
+  useEffect(() => {
+    const id = focusFavorite.current;
+    if (!id) return;
+    focusFavorite.current = null;
+    const moved = resultsRef.current?.querySelector<HTMLButtonElement>(`[data-studio-bubble-favorite="${id}"]`);
+    (moved ?? filterRef.current)?.focus();
+  }, [preferences.favoriteIds]);
+
+  const last = getBubbleLibraryVariant(preferences.recentIds[0]);
+  const repeatLabel = localizeText(t, "최근 다시 넣기", "studio.bubble.library.repeatLast");
+  const favoritesLabel = localizeText(t, "즐겨찾기", "studio.bubble.library.favorites");
+  const sectionNames: Readonly<Record<string, string>> = {
+    favorites: favoritesLabel,
+    recent: bt("최근 사용", "Recently used"),
+    "group:대사": bt("대사", "Dialogue"),
+    "group:감정": bt("감정", "Emotions"),
+    "group:연출·UI": bt("연출·UI", "Effects & UI"),
+    "group:other": bt("기타", "Other"),
+  };
+  const chooseHint = insertionDisabled
+    ? bt("편집이 잠겨 있어요.", "Editing is locked.")
+    : localizeText(t, bt("클릭·탭하면 선택 컷/현재 화면에, 끌면 놓은 위치에 추가돼요",
+      "Click or tap to insert, or drag to place."), "studio.bubble.chooseHint");
+  const clearSearch = () => {
+    setQuery("");
+    searchInputRef.current?.focus();
+  };
 
   return (
-    <>
-      <div className="space-y-2.5 border-b border-line/50 px-2.5 py-2.5">
-        <div role="search" className="relative">
-          <Search
-            size={15}
-            aria-hidden
-            className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-fg-3"
-          />
-          <input
-            ref={searchInputRef}
-            data-studio-bubble-library-search="true"
-            value={query}
-            onChange={(event: ChangeEvent<HTMLInputElement>) =>
-              setQuery(event.target.value)
+    <div className="studio-bubble-library" lang={getCurrentUiLocale()}>
+      <div role="search" className="studio-bubble-library__search">
+        <Search size={16} aria-hidden />
+        <input
+          ref={searchInputRef}
+          data-studio-bubble-library-search="true"
+          value={query}
+          onChange={(event) => setQuery(event.target.value)}
+          onKeyDown={(event) => {
+            if (event.nativeEvent.isComposing || event.nativeEvent.keyCode === 229) return;
+            if (event.key === "Escape" && query) {
+              event.preventDefault();
+              event.stopPropagation();
+              clearSearch();
+            } else if (event.key === "ArrowDown" && !event.altKey && !event.ctrlKey && !event.metaKey) {
+              event.preventDefault();
+              event.stopPropagation();
+              resultsRef.current?.querySelector<HTMLButtonElement>("button:enabled")?.focus();
             }
-            onKeyDown={(event: KeyboardEvent<HTMLInputElement>) => {
-              if (event.key === "Escape" && query) {
-                event.preventDefault();
-                event.stopPropagation();
-                setQuery("");
-              }
-            }}
-            maxLength={BUBBLE_LIBRARY_QUERY_LIMIT}
-            autoComplete="off"
-            aria-label={localizeText(
-              t,
-              "말풍선 이름, 감정 또는 용도 검색",
-              "studio.bubble.library.searchAria",
-            )}
-            aria-controls="studio-bubble-library-results"
-            aria-keyshortcuts="/"
-            placeholder={localizeText(
-              t,
-              "이름·감정·용도 검색",
-              "studio.bubble.library.searchPlaceholder",
-            )}
-            className="min-h-11 w-full rounded-xl border border-line/60 bg-card/80 py-2 pl-9 pr-12 text-xs text-fg outline-none transition-colors placeholder:text-fg-3/80 focus:border-accent/45 focus:bg-card"
-          />
-          {query ? (
-            <button
-              type="button"
-              onClick={() => {
-                setQuery("");
-                searchInputRef.current?.focus();
-              }}
-              aria-label={localizeText(
-                t,
-                "말풍선 검색어 지우기",
-                "studio.bubble.library.clearSearch",
-              )}
-              className="absolute right-0 top-0 grid size-11 place-items-center rounded-xl text-fg-3 transition-colors hover:bg-raised hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-accent"
-            >
-              <X size={15} aria-hidden />
-            </button>
-          ) : (
-            <kbd className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 rounded border border-line/60 bg-canvas/70 px-1.5 py-0.5 text-xs font-medium text-fg-3">
-              /
-            </kbd>
-          )}
-        </div>
-
-        <div className="flex flex-wrap items-center gap-1.5">
-          <button
-            type="button"
-            data-studio-bubble-favorites-filter="true"
-            aria-pressed={favoritesOnly}
-            onClick={() => setFavoritesOnly((current) => !current)}
-            className={cn(
-              "inline-flex min-h-11 items-center gap-1.5 rounded-xl border px-2.5 text-xs font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
-              favoritesOnly
-                ? "border-accent/35 bg-accent-soft text-accent"
-                : "border-line/60 bg-card/70 text-fg-2 hover:bg-raised",
-            )}
-          >
-            <Star
-              size={14}
-              aria-hidden
-              fill={favoritesOnly ? "currentColor" : "none"}
-            />
-            {localizeText(t, "즐겨찾기", "studio.bubble.library.favorites")}
-            <span className="tabular-nums text-fg-3">
-              {preferences.favoriteIds.length}
-            </span>
+          }}
+          maxLength={BUBBLE_LIBRARY_QUERY_LIMIT}
+          autoComplete="off"
+          aria-label={localizeText(t, "말풍선 이름, 감정 또는 용도 검색", "studio.bubble.library.searchAria")}
+          aria-controls="studio-bubble-library-results"
+          aria-keyshortcuts="/"
+          placeholder={localizeText(t, "이름·감정·용도 검색", "studio.bubble.library.searchPlaceholder")}
+        />
+        {query ? (
+          <button type="button" onClick={clearSearch}
+            aria-label={localizeText(t, "말풍선 검색어 지우기", "studio.bubble.library.clearSearch")}>
+            <X size={17} aria-hidden />
           </button>
-
-          {lastUsedVariant ? (
-            <button
-              type="button"
-              data-studio-bubble-repeat-last={lastUsedVariant.id}
-              onClick={() => onInsertBubble(lastUsedVariant.id)}
-              className="inline-flex min-h-11 min-w-0 items-center gap-1.5 rounded-xl border border-line/60 bg-card/70 px-2.5 text-xs font-medium text-fg-2 transition-colors hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-            >
-              <Clock3 size={14} aria-hidden className="shrink-0" />
-              <span className="truncate">
-                {localizeText(
-                  t,
-                  "최근 다시 넣기",
-                  "studio.bubble.library.repeatLast",
-                )}{" "}
-                · {lastUsedVariant.label}
-              </span>
-            </button>
-          ) : null}
-
-          <span
-            role="status"
-            aria-live="polite"
-            data-studio-bubble-result-count="true"
-            className="ml-auto inline-flex min-h-11 items-center text-xs tabular-nums text-fg-3"
-          >
-            {visibleVariantCount}
-            {localizeText(t, "개", "studio.bubble.library.countSuffix")}
-          </span>
-        </div>
+        ) : <kbd aria-hidden>/</kbd>}
       </div>
 
-      {/* 결과 영역은 구역(group)이다. list 는 구역마다 따로 둔다 — list 안에 group 을 끼우면
-          aria-required-children/-parent 위반이고, listitem 이 list 밖으로 밀려 항목 수가 낭독되지 않는다. */}
+      <div className="studio-bubble-library__tools">
+        <button
+          type="button"
+          ref={filterRef}
+          data-studio-bubble-favorites-filter="true"
+          aria-pressed={favoritesOnly}
+          aria-controls="studio-bubble-library-results"
+          onClick={() => setFavoritesOnly((current) => !current)}
+        >
+          <Star size={16} aria-hidden fill={favoritesOnly ? "currentColor" : "none"} />
+          {favoritesLabel} {preferences.favoriteIds.length}
+        </button>
+        {last ? (
+          <button
+            type="button"
+            disabled={insertionDisabled}
+            data-studio-bubble-repeat-last={last.id}
+            onClick={() => onInsertBubble(last.id)}
+            aria-label={`${repeatLabel} · ${studioBubbleVariantName(bt, last.id)}`}
+            title={insertionDisabled ? chooseHint : `${repeatLabel} · ${studioBubbleVariantName(bt, last.id)}`}
+          >
+            <Clock3 size={16} aria-hidden />
+            <span>{repeatLabel}</span>
+            <StudioBubbleVariantGlyph variant={last.id} className="studio-bubble-library__last" />
+          </button>
+        ) : null}
+        <span role="status" aria-live="polite" aria-atomic="true" data-studio-bubble-result-count="true">
+          {countUniqueBubbleLibraryVariants(sections)}{localizeText(t, "개", "studio.bubble.library.countSuffix")}
+        </span>
+      </div>
+
       <div
+        ref={resultsRef}
         id="studio-bubble-library-results"
-        className="space-y-3 p-2.5"
         role="group"
-        aria-label={localizeText(t, "말풍선 종류", "studio.bubble.kindMenuAria")}
+        aria-label={localizeText(t, bt("말풍선 종류", "Bubble types"), "studio.bubble.kindMenuAria")}
       >
         {sections.length > 0 ? (
-          sections.map((section, sectionIndex) => (
-            <section
-              key={section.id}
-              role="group"
-              aria-labelledby={`studio-bubble-section-${sectionIndex}`}
-            >
-              <h3
-                id={`studio-bubble-section-${sectionIndex}`}
-                className="mb-1.5 flex items-center gap-1.5 px-1 text-xs font-semibold text-fg-3"
-              >
-                {section.kind === "favorite" ? (
-                  <Star
-                    size={11}
-                    aria-hidden
-                    fill="currentColor"
-                    className="text-accent"
-                  />
-                ) : section.kind === "recent" ? (
-                  <Clock3 size={11} aria-hidden className="text-accent" />
-                ) : (
-                  <span
-                    className="inline-block size-1 rounded-full bg-accent/55"
-                    aria-hidden
-                  />
-                )}
-                {section.label}
+          sections.map((section, index) => (
+            <section key={section.id} role="group" aria-labelledby={`studio-bubble-section-${index}`}>
+              <h3 id={`studio-bubble-section-${index}`}>
+                {section.kind === "favorite" ? <Star size={14} aria-hidden fill="currentColor" /> : null}
+                {section.kind === "recent" ? <Clock3 size={14} aria-hidden /> : null}
+                {sectionNames[section.id] ?? section.label}
               </h3>
-              <div
-                role="list"
-                aria-labelledby={`studio-bubble-section-${sectionIndex}`}
-                className="grid grid-cols-2 gap-1.5 sm:grid-cols-3"
-              >
-                {section.variants.map((variant) => {
-                  const favorite = preferences.favoriteIds.includes(variant.id);
+              <div role="list" aria-labelledby={`studio-bubble-section-${index}`}>
+                {section.variants.map(({ id }) => {
+                  const favorite = preferences.favoriteIds.includes(id);
+                  const name = studioBubbleVariantName(bt, id);
+                  const hint = studioBubbleVariantHint(bt, id);
+                  const toggleLabel = localizeText(
+                    t,
+                    favorite ? "즐겨찾기 해제" : "즐겨찾기에 추가",
+                    favorite ? "studio.bubble.library.unfavorite" : "studio.bubble.library.favorite",
+                  );
                   return (
-                    <div
-                      key={variant.id}
-                      role="listitem"
-                      data-studio-bubble-variant={variant.id}
-                      className="group relative min-h-[5.75rem] overflow-hidden rounded-2xl border border-line/55 bg-gradient-to-b from-card/90 to-canvas/30 shadow-[inset_0_1px_0_oklch(0.95_0.02_85_/_0.04)] transition-[border-color,background,transform,box-shadow] duration-200 ease-out hover:-translate-y-px hover:border-accent/40 hover:bg-raised/80 hover:shadow-sm focus-within:border-accent/45"
-                    >
+                    <div key={id} role="listitem" data-studio-bubble-variant={id}>
                       <button
                         type="button"
-                        onClick={() => onInsertBubble(variant.id)}
-                        draggable
-                        onDragStart={(event: DragEvent<HTMLButtonElement>) => {
-                          writeStudioInsertDragPayload(event.dataTransfer, {
-                            kind: "bubble",
-                            variant: variant.id,
-                          });
+                        className="studio-bubble-library__insert"
+                        disabled={insertionDisabled}
+                        draggable={!insertionDisabled}
+                        onClick={() => onInsertBubble(id)}
+                        onDragStart={(event) => {
+                          if (insertionDisabled) {
+                            event.preventDefault();
+                            return;
+                          }
+                          writeStudioInsertDragPayload(event.dataTransfer, { kind: "bubble", variant: id });
+                          dragging.current = id;
                         }}
-                        onDragEnd={(event: DragEvent<HTMLButtonElement>) => {
-                          if (event.dataTransfer.dropEffect !== "none") {
-                            onMarkBubbleUsed(variant.id);
+                        onDragEnd={(event) => {
+                          const startedHere = dragging.current === id;
+                          dragging.current = null;
+                          if (startedHere && !insertionDisabled && event.dataTransfer.dropEffect !== "none") {
+                            onMarkBubbleUsed(id);
                           }
                         }}
                         aria-describedby="studio-bubble-placement-help"
-                        title={`${variant.label} — ${chooseHint}`}
-                        className="group/card flex min-h-[5.75rem] w-full flex-col p-2 pr-11 text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-accent active:translate-y-0"
+                        title={`${name} · ${hint} — ${chooseHint}`}
                       >
-                        <span className="flex h-12 items-center justify-center rounded-xl bg-canvas/45 ring-1 ring-line/35 transition-colors group-hover/card:bg-accent-soft/25 group-hover/card:ring-accent/20">
-                          <StudioBubbleVariantGlyph
-                            variant={variant.id}
-                            className="h-10 w-full text-fg-2 transition-colors duration-200 group-hover/card:text-accent"
-                          />
-                        </span>
-                        <span className="mt-1.5 block text-[0.78rem] font-semibold tracking-tight text-fg">
-                          {variant.label}
-                        </span>
-                        <span className="mt-0.5 block text-xs leading-snug text-fg-3">
-                          {variant.hint}
-                        </span>
+                        <StudioBubbleVariantGlyph variant={id} className="studio-bubble-library__glyph" />
+                        {name}
                       </button>
                       <button
                         type="button"
-                        data-studio-bubble-favorite={variant.id}
+                        data-studio-bubble-favorite={id}
                         aria-pressed={favorite}
-                        aria-label={`${variant.label} ${localizeText(
-                          t,
-                          favorite ? "즐겨찾기 해제" : "즐겨찾기에 추가",
-                          favorite
-                            ? "studio.bubble.library.unfavorite"
-                            : "studio.bubble.library.favorite",
-                        )}`}
-                        onClick={() => onToggleFavorite(variant.id)}
-                        className={cn(
-                          "absolute right-0 top-0 z-10 grid size-11 place-items-center rounded-xl transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-3px] focus-visible:outline-accent",
-                          favorite
-                            ? "text-accent hover:bg-accent-soft/70"
-                            : "text-fg-3 hover:bg-raised hover:text-accent",
-                        )}
+                        aria-label={`${name} · ${toggleLabel}`}
+                        title={toggleLabel}
+                        onClick={(event) => {
+                          if (document.activeElement === event.currentTarget) focusFavorite.current = id;
+                          onToggleFavorite(id);
+                        }}
                       >
-                        <Star
-                          size={15}
-                          aria-hidden
-                          fill={favorite ? "currentColor" : "none"}
-                        />
+                        <Star size={17} aria-hidden fill={favorite ? "currentColor" : "none"} />
                       </button>
                     </div>
                   );
@@ -299,39 +239,27 @@ export function StudioBubbleLibraryPanel({
             </section>
           ))
         ) : (
-          <div className="rounded-2xl border border-dashed border-line/70 bg-canvas/30 px-4 py-6 text-center">
-            <p className="text-xs font-semibold text-fg-2">
+          <div className="studio-bubble-library__empty">
+            <strong>
               {localizeText(
                 t,
-                favoritesOnly
-                  ? "조건에 맞는 즐겨찾기가 없어요"
-                  : "검색 결과가 없어요",
-                favoritesOnly
-                  ? "studio.bubble.library.emptyFavorites"
-                  : "studio.bubble.library.emptySearch",
+                favoritesOnly ? "조건에 맞는 즐겨찾기가 없어요" : "검색 결과가 없어요",
+                favoritesOnly ? "studio.bubble.library.emptyFavorites" : "studio.bubble.library.emptySearch",
               )}
-            </p>
-            <p className="mt-1 text-xs leading-relaxed text-fg-3">
-              {localizeText(
-                t,
-                "감정·용도·한국어/영어 키워드로 다시 찾아보세요.",
-                "studio.bubble.library.emptyHint",
-              )}
-            </p>
+            </strong>
+            <p>{localizeText(t, "감정·용도·한국어/영어 키워드로 다시 찾아보세요.", "studio.bubble.library.emptyHint")}</p>
             <button
               type="button"
               onClick={() => {
-                setQuery("");
                 setFavoritesOnly(false);
-                searchInputRef.current?.focus();
+                clearSearch();
               }}
-              className="mt-3 min-h-11 rounded-xl border border-line/60 bg-card px-3 text-xs font-semibold text-fg-2 transition-colors hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
             >
               {localizeText(t, "전체 말풍선 보기", "studio.bubble.library.reset")}
             </button>
           </div>
         )}
       </div>
-    </>
+    </div>
   );
 }

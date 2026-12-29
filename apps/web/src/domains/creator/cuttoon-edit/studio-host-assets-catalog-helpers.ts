@@ -5,6 +5,7 @@ import type { CreatorAssetReportReason } from "@/shared/lib/creator-asset-contra
 import type { CreatorMarketplaceResourceRecord } from "@/shared/lib/creator-marketplace-resource-contract";
 
 import { collectDialogueItems } from "../lettering/studio-dialogue-batch";
+import { bubbleVariantPatch } from "../lettering/studio-bubble-insert-outline";
 import { applyDialogueTranslations, switchDialogueLocale } from "../lettering/studio-dialogue-locales";
 import {
   createStudioAssetFavoriteId,
@@ -15,6 +16,7 @@ import type { StudioPageInsertState } from "../workspace/quick-comic-shipped";
 import type { StudioCreatorPackDefinition } from "../workspace/creator-pack-catalog";
 import type { Tool } from "../workspace/editor-tool-model";
 import type { El } from "../studio-element-model";
+import type { BubbleVariant } from "../studio-assets";
 import { uid } from "../workspace/studio-id";
 import { loadStudioComipoShipped } from "../studio-page-lazy-ui";
 import type { StudioMenuAssetLoaderEntry } from "../project/page-menu-asset-loaders";
@@ -331,6 +333,7 @@ export async function runStudioReportSharedAsset({
 
 export async function runStudioAddDialogueBubbles<TDeferredAction>({
   targetFrameId,
+  singleShape,
   dialogueScript,
   comipoActionBusyRef,
   captureDeferredComipoAction,
@@ -345,6 +348,7 @@ export async function runStudioAddDialogueBubbles<TDeferredAction>({
   engineLoadFailedMessage,
 }: {
   readonly targetFrameId?: string;
+  readonly singleShape?: BubbleVariant;
   readonly dialogueScript: string;
   readonly comipoActionBusyRef: MutableRefObject<boolean>;
   readonly captureDeferredComipoAction: () => TDeferredAction;
@@ -366,12 +370,24 @@ export async function runStudioAddDialogueBubbles<TDeferredAction>({
   try {
     const { runStudioPageAddDialogueBubbles } = await loadStudioComipoShipped();
     if (!canApplyDeferredComipoAction(deferredAction)) return;
-    const result = runStudioPageAddDialogueBubbles(studioInsertState(), script, uid, targetFrameId);
+    const state = studioInsertState();
+    const result = runStudioPageAddDialogueBubbles(state, script, uid, targetFrameId);
     if (!result.ok) {
       setError(placeFailedMessage);
       return;
     }
-    if (!commit(result.elements as El[])) return;
+    let elements = result.elements as El[];
+    // 한 줄에 직접 고른 모양만 적용한다. 기존 말풍선과 내레이션은 손대지 않는다.
+    if (singleShape) {
+      const original = new Set(state.elements.map(element => element.id));
+      const inserted = elements.filter(element => element.type === "bubble" && !original.has(element.id));
+      const line = inserted[0];
+      if (inserted.length === 1 && line?.type === "bubble" && line.variant === "speech") {
+        const shaped = { ...line, ...bubbleVariantPatch(line, singleShape) };
+        elements = elements.map(element => element === line ? shaped : element);
+      }
+    }
+    if (!commit(elements)) return;
     setDialogueScript((current) => (current === script ? "" : current));
     setMenu(null);
     setTool("select");

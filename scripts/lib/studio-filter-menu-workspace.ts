@@ -36,6 +36,8 @@ export async function prepareFilterMenuWorkspace(page: Page, timeoutMs = 10_000)
       invariant(await back.count() === 1, "필터 검증의 화면과 도움말 목적은 하나여야 합니다: 분류로 돌아가기 버튼을 확인하세요");
       await back.click({ timeout: remaining() });
     }
+    const disclosure = tools.locator("details.studio-drawing-all-tools:not([open]) > summary");
+    if (await disclosure.isVisible()) await disclosure.click({ timeout: remaining() });
     invariant(await workspace.count() === 1, "필터 검증의 화면과 도움말 목적은 하나여야 합니다");
     await workspace.click({ timeout: remaining() });
     await tools.locator('[data-studio-clarity-action="windows"]').click({ timeout: remaining() });

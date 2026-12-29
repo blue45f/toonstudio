@@ -35,7 +35,7 @@ export type StudioDrawingClarityMobileSession = Omit<StudioDrawingDocumentPopove
   "title" | "studioMenubarActivePageLabel" | "studioMainMenuGroups" | "setMobileSheet" | "setMenu" | "location" | "activePageIndex"
   | "mobileSheet" | "setHistoryPanelOpen" | "setExportMenuOpen" | "setTeamPanelOpen" | "setTutorialHubOpen" | "appSettings" | "saveSyncStore"
   | "mobileImmersive" | "mobileQuickActionsButton" | "workspaceControlSide">
-  & Partial<Pick<StudioCuttoonEditorViewSession, "tool" | "activatePrimaryCanvasTool" | "advancedFillActive" | "studioLeftToolRailHandlers" | "zoom" | "effScale" | "zoomLocked" | "viewTransformSuppressed">>
+  & Partial<Pick<StudioCuttoonEditorViewSession, "activeSurfaceReviewLocked" | "pageEditLocked" | "tool" | "activatePrimaryCanvasTool" | "advancedFillActive" | "studioLeftToolRailHandlers" | "zoom" | "effScale" | "zoomLocked" | "viewTransformSuppressed">>
   & Omit<StudioMobileOptionCommandSession, "studioOptionsBarsHandlers">
   & {
     readonly studioOptionsBarsHandlers?: StudioMobileOptionCommandSession["studioOptionsBarsHandlers"];
@@ -160,6 +160,13 @@ export function StudioDrawingClarityMobileBar({
         quick={quick} quickNode={s.mobileQuickActionsButton} quickModeSlot onSearchAll={openSearch} actions={[
         { id: "pages", label: bt("페이지 보기", "View pages"), run: () => s.setMobileSheet("pages") },
         { id: "layers", label: bt("레이어·속성 보기", "View layers and properties"), run: openInspector },
+        ...(s.activatePrimaryCanvasTool && !s.activeSurfaceReviewLocked && !s.pageEditLocked ? [{
+          id: "shape", label: bt("도형 그리기", "Draw shapes"), run: () => {
+            s.setMenu(null);
+            s.activatePrimaryCanvasTool?.("draw", "shape");
+            s.setMobileSheet("draw");
+          },
+        }] : []),
         { id: "history", label: bt("저장 기록", "Save history"), run: () => { s.setMobileSheet(null); s.setHistoryPanelOpen?.(true); } },
         ...(toggleFill ? [{ id: "fill", label: s.advancedFillActive ? bt("채우기 끄기", "Turn off fill") : bt("채우기", "Fill"), run: () => { s.setMobileSheet(null); toggleFill(); } }] : []),
         { id: "cut", label: bt("컷 넣기·나누기", "Add and split cuts"), run: () => { s.setMobileSheet(null); preloadStudioCutToolPopoverBody(); s.setMenu("cut"); } },

@@ -11,6 +11,8 @@ import type { ProductionPersonalInboxItem, ProductionProjectSummary } from "./pr
 import { createProductionDemoProject } from "./production-demo";
 import { resetProductionDemoSession } from "./production-demo-adapter";
 import { ProductionProjectPage } from "./ProductionHubPage";
+import { ProductionDayAction } from "./ProductionDayAction";
+import { selectProductionDayTasks } from "./production-day-tasks";
 import { ProductionLandingOverview } from "./ProductionLandingOverview";
 import { ProductionOverviewNextActionCard } from "./ProductionOverviewNextActionCard";
 import { ProductionOverviewSurface } from "./ProductionOverviewSurface";
@@ -116,9 +118,10 @@ afterEach(() => {
 });
 
 describe("제작 관리 첫 화면 다음 행동 1개·상태 카드 3개 이하·단일 깊이 접기 계약", () => {
-  it("ProductionLandingOverview는 지금 할 일 카드 1개, 상태 카드 3개, 닫힌 단일 깊이 상세 지표 표를 렌더링한다", () => {
+  it("연재 관리와 펼친 현황을 합쳐 지금 할 일 카드 1개, 상태 카드 3개, 닫힌 단일 깊이 상세 지표 표를 렌더링한다", () => {
     const { container } = render(
       <MemoryRouter>
+        <ProductionDayAction item={selectProductionDayTasks(SAMPLE_PROJECTS, SAMPLE_INBOX, new Date()).next} today={new Date()} />
         <ProductionLandingOverview projects={SAMPLE_PROJECTS} inboxItems={SAMPLE_INBOX} />
       </MemoryRouter>,
     );
@@ -266,6 +269,7 @@ describe("제작 관리 첫 화면 다음 행동 1개·상태 카드 3개 이하
 
     const landing = render(
       <MemoryRouter>
+        <ProductionDayAction item={selectProductionDayTasks(SAMPLE_PROJECTS, SAMPLE_INBOX, new Date()).next} today={new Date()} />
         <ProductionLandingOverview projects={SAMPLE_PROJECTS} inboxItems={SAMPLE_INBOX} />
       </MemoryRouter>,
     );

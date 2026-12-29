@@ -74,18 +74,21 @@ async function inspectTaskMenu(page: Page, dock: Locator) {
   await menu.locator("details.studio-drawing-all-tools:not([open]) > summary").click();
   await menu.locator('[data-drawing-task-category="document"]').click();
   const pageAction = menu.locator('[data-studio-clarity-action="pages"]');
-  const layersAction = menu.locator('[data-studio-clarity-action="layers"]');
   await pageAction.waitFor({ state: "visible" });
-  const documentActionsReady = await layersAction.isVisible();
+  const documentActionsReady = await menu.locator('[data-studio-clarity-action="history"]').isVisible();
+  await menu.getByRole("button", { name: "원고 도구 분류로 돌아가기" }).click();
+  await menu.getByRole("searchbox", { name: "원고 명령 검색" }).fill("레이어");
+  const layersReady = await menu.locator('[data-studio-clarity-action="layers"]').isVisible();
+  await menu.getByRole("searchbox", { name: "원고 명령 검색" }).clear();
   await page.keyboard.press("Escape");
   await menu.waitFor({ state: "hidden" });
   const triggerHandle = await trigger.elementHandle();
   const focusRestored = triggerHandle && await page.waitForFunction(element => element === document.activeElement,
     triggerHandle, { timeout: 3000 }).then(() => true, () => false);
-  const ok = categoryNames.join(",") === "document,drawing,output,workspace" && documentActionsReady && geometry.focusWithin && focusRestored === true &&
+  const ok = categoryNames.join(",") === "document,drawing,output,workspace" && documentActionsReady && layersReady && geometry.focusWithin && focusRestored === true &&
     geometry.left >= -0.5 && geometry.right <= geometry.width + 0.5 && geometry.top >= -0.5 &&
     geometry.bottom <= geometry.height + 0.5 && geometry.scrollWidth <= geometry.clientWidth + 1;
-  return { categoryNames, documentActionsReady, geometry, focusRestored, ok };
+  return { categoryNames, documentActionsReady, layersReady, geometry, focusRestored, ok };
 }
 
 type IntegratedOptions = {

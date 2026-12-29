@@ -137,7 +137,12 @@ describe("ProductionLandingPage portfolio", () => {
           expect(anchor?.closest("[hidden]")).toBeNull();
         });
         const anchor = document.activeElement;
-        if (mode === "member") expect(anchor?.textContent).toBe("내가 맡은 일");
+        if (mode === "member") {
+          expect(anchor?.textContent).toBe("내가 맡은 일");
+          const inbox = anchor?.closest("section");
+          expect(inbox?.querySelectorAll('[data-production-next-action="landing"]')).toHaveLength(1);
+          expect(screen.getAllByText("18화 선화 마무리")).toHaveLength(1);
+        }
         if (mode === "error") expect(anchor?.getAttribute("role")).toBe("alert");
         if (sample) {
           fireEvent.keyDown(screen.getByRole("button", { name: "검수, 제작 도구" }), { key: "Enter" });
@@ -197,14 +202,18 @@ describe("ProductionLandingPage portfolio", () => {
     // The heading belongs to the loading shell; both API results settle before cards appear.
     expect(await screen.findByText("위험한 연재작")).toBeTruthy();
     expect(screen.getByText("내가 맡은 일")).toBeTruthy();
-    // 개요의 "다음 행동"이 작업함 첫 항목을 한 번 더 승격해 보여 주므로 두 곳에 나타난다.
+    const next = screen.getByRole("region", { name: "지금 할 일" });
+    expect(next.textContent).toContain("18화 선화 마무리");
+    expect(within(next).getByRole("link", { name: /캔버스 열기/u }).getAttribute("href")).toBe("/studio/work/work-risk/canvas");
+    expect(screen.queryByText("맡은 일 없음")).toBeNull();
+    // 작업함과 현황을 모두 열어도 추천 작업은 한 번만 나타난다.
     // 현황은 펼치기 전에는 그리지 않는다.
     expect(screen.queryByText("오늘의 제작 현황")).toBeNull();
     expect(screen.getAllByText("18화 선화 마무리")).toHaveLength(1);
     fireEvent.keyDown(screen.getByRole("button", { name: "제작 도구" }), { key: "Enter" });
     fireEvent.click(screen.getByRole("menuitemcheckbox", { name: "현황" }));
     expect(screen.getByText("오늘의 제작 현황")).toBeTruthy();
-    expect(screen.getAllByText("18화 선화 마무리")).toHaveLength(2);
+    expect(screen.getAllByText("18화 선화 마무리")).toHaveLength(1);
     const row = within(screen.getByRole("article", { name: "위험한 연재작" }));
     expect(row.getAllByRole("link").map((link) => link.getAttribute("href"))).toEqual([
       "/production/projects/project-risk/overview", "/production/projects/project-risk/episodes",

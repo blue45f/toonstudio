@@ -106,6 +106,7 @@ export interface StudioMainMenuProps {
   surface?: "primary" | "action";
   /** 여러 줄 메뉴에서는 옆 명령을 가리는 동작 미리보기를 열지 않는다. */
   presentation?: "bar" | "panel" | "quick";
+  readonly renderGroupIcon?: (groupId: string) => import("react").ReactNode;
   className?: string;
 }
 

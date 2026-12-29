@@ -8,6 +8,7 @@ import { triggerStudioUiMicroFoleyIfLoaded } from "../../studio-cuttoon-editor/s
 import { useStudioPageViewControls } from "../../canvas/studio-page-view-controller";
 import { routeStudioCompanionHistory } from "../../team-collab/studio-scoped-history";
 import type { BubbleVariant } from "../../studio-assets";
+import { bubbleInsertOutline } from "../../lettering/studio-bubble-insert-outline";
 import { studioBubbleSpawnSize } from "../../lettering/studio-bubble-spawn-size";
 import type { StudioShapedBalloon } from "../../lettering/studio-shaped-balloon";
 import { visibleElBounds } from "../../workspace/element-geometry";
@@ -617,7 +618,6 @@ export function useCanvasInsertionSlice({
     at?: { x: number; y: number },
     editImmediately = false
   ) {
-    setMenu(null);
     let fill = "#ffffff";
     let textFill = "#111111";
     let text = "대사를 입력";
@@ -654,6 +654,7 @@ export function useCanvasInsertionSlice({
       id: uid(),
       type: "bubble",
       variant,
+      customShapePoints: bubbleInsertOutline(variant, width, height),
       text,
       x: cx - width / 2,
       y: cy - height / 2,
@@ -663,10 +664,11 @@ export function useCanvasInsertionSlice({
       textFill,
       rotation: 0,
     };
+    if (!addEl(element)) return false;
     lastLetteringInsertRef.current = { kind: "bubble", variant };
-    if (addEl(element) && editImmediately) {
-      setPendingLetteringEdit({ elementId: element.id, pageId: activePage.id });
-    }
+    setMenu(null);
+    if (editImmediately) setPendingLetteringEdit({ elementId: element.id, pageId: activePage.id });
+    return true;
   }
   function addShapedBubble(balloon: StudioShapedBalloon): boolean {
     const shaped: El = { ...balloon, id: uid(), type: "bubble", x: 0, y: 0, rotation: 0 };

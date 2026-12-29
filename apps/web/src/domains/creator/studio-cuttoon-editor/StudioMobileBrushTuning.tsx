@@ -59,7 +59,9 @@ export function StudioMobileBrushTuning({ drawMode, color, strokeWidth, brushOpa
   const endSizeDrag = () => setGhostY(null);
   return (
     <div className="mb-2.5 space-y-1.5" data-studio-mobile-brush-tuning="true">
-      <StudioStrokeSwatchPreview color={color} width={drawMode === "pixel" ? 1 : strokeWidth} opacity={shownOpacity} viewScale={viewScale} erase={erase} />
+      {drawMode !== "shape" && (
+        <StudioStrokeSwatchPreview color={color} width={drawMode === "pixel" ? 1 : strokeWidth} opacity={shownOpacity} viewScale={viewScale} erase={erase} />
+      )}
       {drawMode !== "pixel" ? (
         <TuningRow
           label={erase ? bt("지우개 굵기", "Eraser size") : bt("굵기", "Size")}

@@ -7,7 +7,9 @@ import {
   StudioPixelSelectionHud,
   type StudioPixelSelectionHudPlacementHandlers,
 } from "../StudioPixelSelectionHud";
+import { hangulOnScreen, showStudioIn } from "../__fixtures__/studio-english-screen.test-support";
 import {
+  SELECTION_OPERATION_MODES,
   emptyPixelSelection,
   rectSelectionPolygon,
 } from "../studio-selection-tools";
@@ -90,6 +92,7 @@ beforeEach(() => {
 
 afterEach(() => {
   cleanup();
+  showStudioIn("ko");
   document.body.replaceChildren();
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
@@ -102,6 +105,17 @@ function flushFrames() {
 }
 
 describe("StudioPixelSelectionHud", () => {
+  it("이미지 전체가 아닌 회전한 점선의 네 모서리를 기준으로 위치를 정한다", () => {
+    const getSelectionRect = vi.fn<StudioPixelSelectionHudPlacementHandlers["getSelectionRect"]>(() => SELECTION_RECT);
+    renderHud({ frame: { x: 400, y: 200, width: 300, height: 100, rotation: 90 } }, placementHandlers({ getSelectionRect }));
+    flushFrames();
+    const bounds = getSelectionRect.mock.calls[0]?.[0];
+    expect(bounds?.x).toBeCloseTo(310);
+    expect(bounds?.y).toBeCloseTo(230);
+    expect(bounds?.w).toBeCloseTo(70);
+    expect(bounds?.h).toBeCloseTo(210);
+  });
+
   it("anchors the professional selection actions beside the selected image", () => {
     renderHud();
     flushFrames();
@@ -116,6 +130,37 @@ describe("StudioPixelSelectionHud", () => {
     expect(screen.getByRole("button", { name: "픽셀 선택 경계 스무딩" })).toBeTruthy();
     expect(screen.getByRole("spinbutton", { name: "선택 페더 픽셀" })).toHaveProperty("value", "4");
     expect(hud.textContent).toContain("1개 · 70% × 70% · 페더 4px");
+  });
+
+  it("pairs each resulting silhouette with its actual operation and shortcut", () => {
+    const { callbacks } = renderHud({ operation: "subtract" });
+    flushFrames();
+    const paths = new Set<string>();
+    for (const { id, label, shortcut } of SELECTION_OPERATION_MODES) {
+      const button = screen.getByRole("button", { name: `다음 선택: ${label}` });
+      expect(button.getAttribute("aria-pressed")).toBe(String(id === "subtract"));
+      const icon = button.querySelector(`[data-studio-selection-operation="${id}"]`);
+      expect(icon?.getAttribute("aria-hidden")).toBe("true");
+      const path = icon?.querySelector("path")?.getAttribute("d");
+      if (!path) throw new Error(`선택 결과 그림 누락: ${id}`);
+      paths.add(path);
+      if (shortcut) expect(button.title).toContain(shortcut);
+      fireEvent.click(button);
+      expect(callbacks.onOperationChange).toHaveBeenLastCalledWith(id);
+    }
+    expect(paths.size).toBe(4);
+    expect(callbacks.onClear).not.toHaveBeenCalled();
+  });
+
+  it("switches the labels, hints, and accessible summary to English in place", () => {
+    renderHud();
+    flushFrames();
+    showStudioIn("en");
+    const hud = screen.getByRole("toolbar", { name: "Pixel selection quick actions" });
+    expect(hangulOnScreen(hud)).toEqual([]);
+    expect(screen.getByRole("button", { name: "Next selection: Intersect" }).title).toContain("Shift+Alt");
+    expect(hud.textContent).toContain("1 area · 70% × 70% · Feather 4px");
+    expect(screen.getByRole("spinbutton", { name: "Selection feather in pixels" })).toHaveProperty("value", "4");
   });
 
   it("routes mode, boundary, feather, invert, and clear commands without canvas bubbling", () => {
@@ -153,14 +198,83 @@ describe("StudioPixelSelectionHud", () => {
     expect(hudNode().textContent).toContain("전체 이미지 · 페더 0px");
   });
 
-  it("locks every mutation on busy or review-locked surfaces", () => {
-    renderHud({ readOnly: true });
+  it.each([{ readOnly: true }, { busy: true }])("locks every mutation when %o", (lock) => {
+    const { callbacks } = renderHud(lock);
     flushFrames();
 
     for (const button of screen.getAllByRole("button")) {
       expect(button).toHaveProperty("disabled", true);
+      fireEvent.click(button);
     }
-    expect(screen.getByRole("spinbutton", { name: "선택 페더 픽셀" })).toHaveProperty("disabled", true);
+    const input = screen.getByRole("spinbutton", { name: "선택 페더 픽셀" });
+    expect(input).toHaveProperty("disabled", true);
+    fireEvent.change(input, { target: { value: "20" } });
+    for (const handler of Object.values(callbacks)) expect(handler).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    { featherPx: 1, action: "줄이기", next: 0 },
+    { featherPx: 59, action: "늘리기", next: 60 },
+  ])("clamps feather steps starting at $featherPx px", ({ featherPx, action, next }) => {
+    const { callbacks } = renderHud({ selection: { ...selection, featherPx } });
+    flushFrames();
+    fireEvent.click(screen.getByRole("button", { name: `선택 페더 2픽셀 ${action}` }));
+    expect(callbacks.onFeatherChange).toHaveBeenCalledWith(next);
+  });
+
+  it("uses one placement frame for an input burst and avoids the collaboration dock", () => {
+    const dock = document.createElement("div");
+    dock.dataset.studioPresenceDock = "true";
+    dock.getBoundingClientRect = () => new DOMRect(440, 300, 480, 48);
+    document.body.append(dock);
+    const getCanvasRect = vi.fn(() => CANVAS_RECT);
+    renderHud({}, placementHandlers({ getCanvasRect }));
+    flushFrames();
+    const hud = hudNode();
+    expect(hud.dataset.studioPixelSelectionHudSide).toBe("bottom");
+    expect(hud.style.transform).toBe("translate3d(440px, 552px, 0px)");
+    for (let i = 0; i < 5; i += 1) fireEvent.pointerMove(window);
+    expect(rafQueue).toHaveLength(1);
+    flushFrames();
+    expect(getCanvasRect).toHaveBeenCalledTimes(2);
+    expect(hudNode()).toBe(hud);
+  });
+
+  it("fits a narrow visible canvas before measuring the portaled bar", () => {
+    vi.stubGlobal("innerWidth", 320);
+    renderHud({}, placementHandlers({
+      getCanvasRect: () => ({ ...CANVAS_RECT, left: 0, width: 320 }),
+      getSelectionRect: () => ({ ...SELECTION_RECT, left: 40 }),
+    }));
+    const hud = hudNode();
+    Object.defineProperty(hud, "offsetWidth", {
+      get: () => Math.min(480, Number.parseFloat(hud.style.maxWidth) || 480),
+    });
+    flushFrames();
+    expect(hud.style.maxWidth).toBe("304px");
+    expect(hud.style.visibility).toBe("visible");
+    expect(hud.style.transform).toBe("translate3d(8px, 300px, 0px)");
+  });
+
+  it("avoids covering a small selection near the top even if the toolbar is wider than the reach budget", () => {
+    renderHud({}, placementHandlers({
+      getSelectionRect: () => ({ left: 580, top: 58, width: 18, height: 16 }),
+    }));
+    flushFrames();
+    expect(hudNode().dataset.studioPixelSelectionHudSide).toBe("bottom");
+    expect(hudNode().style.transform).toBe("translate3d(349px, 86px, 0px)");
+  });
+
+  it("starts placement when the first usable area arrives without toggling visibility", () => {
+    const { rerender, callbacks, stableHandlers } = renderHud({ selection: null });
+    expect(rafQueue).toHaveLength(0);
+    rerender(
+      <StudioPixelSelectionHud
+        visible selection={selection} operation="replace" stableHandlers={stableHandlers} {...callbacks}
+      />,
+    );
+    flushFrames();
+    expect(hudNode().style.visibility).toBe("visible");
   });
 
   it("hides when projection is unavailable and renders nothing without a usable selection", () => {

@@ -45,9 +45,11 @@ test("선택한 두 번째 컷에만 대사를 추가하고 원고 순서와 저
   await page.locator('[data-studio-rail-tool-id="panel"]').click();
   await page.getByRole("button", { name: "말풍선", exact: true }).filter({ visible: true }).first().click();
   const panel = page.locator('[data-studio-tool-popover="bubble-menu"]:visible');
+  await panel.getByRole("tab", { name: "대사", exact: true }).click();
   const insert = panel.getByRole("button", { name: "선택한 컷에 대사 넣기" });
   await expect(insert).toBeDisabled();
   await panel.locator("textarea").fill("민수: 빗소리야.\n지영: 우산은 여기 있어.");
+  await expect(panel.locator(".bubble-script-flow li")).toHaveCount(2);
   await info.attach("선택 컷과 대사", { body: await panel.screenshot(), contentType: "image/png" });
   await insert.click();
   await expect(panel).toBeHidden();
@@ -102,10 +104,10 @@ test.describe("터치 원고의 사선 컷", () => {
     await expect(frame).toHaveAttribute("aria-selected", "true");
     await page.getByRole("dialog", { name: "작업 패널" }).getByRole("button", { name: "설정 닫기" }).tap();
     await page.locator('[data-studio-clarity-more-trigger="true"]:visible').tap();
-    await page.locator("details.studio-drawing-all-tools:not([open]) > summary").tap();
-    await page.locator('[data-drawing-task-category="drawing"]:visible').tap();
-    await page.getByRole("button", { name: "말풍선·대사", exact: true }).tap();
+    await page.getByRole("group", { name: "바로 여는 그리기 도구" })
+      .getByRole("button", { name: "말풍선·대사", exact: true }).tap();
     const panel = page.locator('[data-studio-tool-popover="bubble-menu"]:visible');
+    await panel.getByRole("tab", { name: "대사", exact: true }).tap();
     await panel.locator("textarea").fill("민수: 비가 와.\n지영: 우산을 가져왔어.");
     await panel.getByRole("button", { name: "선택한 컷에 대사 넣기" }).tap();
     await expect(panel).toBeHidden();
@@ -126,6 +128,48 @@ test.describe("터치 원고의 사선 컷", () => {
     expect((await archive(page)).payload.data.pagesList).toEqual(updated);
   });
 });
+
+for (const [label, variant] of [["추천 모양", "whisper"], ["직접 고른 모양", "explosive"]] as const) {
+  test(`${label}에 입력한 대사를 넣고 한 번에 되돌리거나 저장할 수 있다`, async ({ page }) => {
+    test.setTimeout(180_000);
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto(`/studio/draft/dialogue-shape-${variant}`, { waitUntil: "domcontentloaded" });
+    const canvas = page.locator("[data-studio-canvas-viewport]").first();
+    await expect(canvas).toHaveAttribute("data-studio-canvas-input-state", "ready", { timeout: 90_000 });
+    const baseline = (await archive(page)).payload.data.pagesList;
+    const menu = await openStudioMainMenu(page, "text");
+    await menu.locator('[data-studio-menu-item-id="bubble"]').press("Enter");
+    const panel = page.locator('[data-studio-tool-popover="bubble-menu"]:visible');
+    await panel.getByRole("tab", { name: "대사", exact: true }).click();
+    const line = "쉿, 이건 우리 둘만의 비밀이야...";
+    await panel.getByRole("textbox", { name: "대사 스크립트" }).fill(`지영: ${line}`);
+    const hint = panel.locator('[data-studio-bubble-recommendation="whisper"]');
+    await expect(hint).toBeVisible();
+    if (variant === "whisper") {
+      await hint.getByRole("button", { name: "추천 넣기", exact: true }).click();
+    } else {
+      await panel.getByRole("tab", { name: "모양", exact: true }).click();
+      await panel.getByRole("button", { name: "임팩트 폭발", exact: true }).click();
+    }
+    await expect(panel).toBeHidden();
+    const updated = (await archive(page)).payload.data.pagesList;
+    const elements = updated[0].elements;
+    // 빈 원고에는 첫 컷과 대사를 한 번에 넣는다.
+    expect(baseline[0].elements).toEqual([]);
+    expect(elements).toMatchObject([{ type: "frame" }, { type: "bubble", variant, text: line }]);
+    if (variant === "explosive") expect(elements[1].customShapePoints).toHaveLength(64);
+    for (const [id, expected] of [["undo", baseline], ["redo", updated]] as const) {
+      const edit = await openStudioMainMenu(page, "edit");
+      await edit.locator(`[data-studio-menu-item-id="${id}"]`).click();
+      expect((await archive(page)).payload.data.pagesList).toEqual(expected);
+    }
+    const save = await openStudioMainMenu(page, "file");
+    await save.locator('[data-studio-menu-item-id="save-draft"]').click();
+    await page.reload({ waitUntil: "domcontentloaded" });
+    await expect(canvas).toHaveAttribute("data-studio-canvas-input-state", "ready", { timeout: 90_000 });
+    expect((await archive(page)).payload.data.pagesList).toEqual(updated);
+  });
+}
 
 test("좁은 데스크톱 레이어 행에서 44px 조작과 이름이 겹치지 않는다", async ({ page }) => {
   test.setTimeout(180_000);

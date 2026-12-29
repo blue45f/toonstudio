@@ -32,8 +32,8 @@ registerI18nLocaleEntries("ko", {
   "studio.bubble.recommendation.localOnly": "기기 안에서 분석",
   "studio.bubble.recommendation.review": "확인 권장",
   "studio.bubble.recommendation.insert": "추천 넣기",
-  "studio.bubble.livePreview": "실시간 12종 말풍선 SVG 미리보기",
-  "studio.bubble.livePreviewHeading": "실시간 12종 미리보기",
+  "studio.bubble.livePreview": "말풍선 모양 미리보기",
+  "studio.bubble.livePreviewHeading": "모양을 고른 뒤 원고에서 대사를 써요.",
   // 컷 안 말풍선 자리 추천 (StudioBubbleScenePlacementDisclosure)
   "studio.bubble.scenePlacement.summary": "컷 안 말풍선 자리 추천",
   "studio.bubble.scenePlacement.scope": "인물은 알아보지 않아요. 선택한 컷 안의 말풍선·글자·그림을 피해 빈 자리를 골라요.",
@@ -62,8 +62,8 @@ registerI18nLocaleEntries("en", {
   "studio.bubble.recommendation.localOnly": "Analyzed on this device",
   "studio.bubble.recommendation.review": "Review recommended",
   "studio.bubble.recommendation.insert": "Insert suggestion",
-  "studio.bubble.livePreview": "Live SVG preview of 12 bubble types",
-  "studio.bubble.livePreviewHeading": "Live preview · 12 types",
+  "studio.bubble.livePreview": "Bubble shape preview",
+  "studio.bubble.livePreviewHeading": "Pick a shape, then type on the canvas.",
   // 컷 안 말풍선 자리 추천 (StudioBubbleScenePlacementDisclosure)
   "studio.bubble.scenePlacement.summary": "Suggest a bubble spot in the panel",
   "studio.bubble.scenePlacement.scope": "Characters aren't recognized. It picks an empty spot that avoids the bubbles, text and images already in the selected panel.",

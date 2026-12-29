@@ -39,7 +39,6 @@ import { useStudioClarityTabletShell } from "./use-studio-clarity-tablet-shell";
 import { parseStudioWorkspaceRoute } from "../project/workspace-route";
 import { runStudioStageTransition as runStageViewTransition } from "./StudioDrawingClarityBarStageTransition";
 import { useStudioManualSaveConfirm } from "./StudioDrawingClarityBarSaveConfirm";
-import { StudioDrawingClarityPaneMenu } from "./StudioDrawingClarityBarPaneMenu";
 import { useStudioLivePresence } from "../live/studio-live-collaboration-context";
 import {
   StudioDrawingPreviewContext,
@@ -55,6 +54,10 @@ import "./StudioDrawingClarity.css";
 import "./StudioDrawingJewelChrome.css";
 import "./StudioDrawingClarityBarLook.css";
 
+const LazyStudioDrawingClarityPaneMenu = lazyRetry(
+  () => import("./StudioDrawingClarityBarPaneMenu").then((module) => ({ default: module.StudioDrawingClarityPaneMenu })),
+  "StudioDrawingClarityBarPaneMenu",
+);
 const LazyStudioDrawingClarityExport = lazyRetry(
   () => import("./StudioDrawingClarityExport").then((module) => ({ default: module.StudioDrawingClarityExport })),
   "StudioDrawingClarityExport",
@@ -495,7 +498,11 @@ export function StudioDrawingClarityPaneHeading({ panel }: { readonly panel: Stu
   const title = panel === "layers" ? bt("레이어·속성", "Layers and properties") : panel === "brush" ? bt("펜·브러시", "Pens and brushes") : bt("페이지", "Pages");
   return <header className="studio-drawing-clarity-pane-heading" data-studio-shortcut-boundary="true"><h2 tabIndex={-1} data-clarity-pane-heading>{title}</h2>
     <span className="studio-drawing-clarity-pane-heading-actions">
-      {panel === "layers" ? <StudioDrawingClarityPaneMenu paneLabel={title} /> : null}
+      {panel === "layers" ? (
+        <Suspense fallback={<span className="studio-drawing-clarity-button" data-studio-clarity-pane-more="true" aria-hidden="true" />}>
+          <LazyStudioDrawingClarityPaneMenu paneLabel={title} />
+        </Suspense>
+      ) : null}
       <button type="button" className="studio-drawing-clarity-button" onClick={() => clarity?.close()} aria-label={`${title} · ${bt("닫기", "Close")}`}><X size={18} aria-hidden /></button>
     </span></header>;
 }

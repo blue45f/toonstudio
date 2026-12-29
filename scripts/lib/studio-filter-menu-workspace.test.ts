@@ -4,9 +4,9 @@ import { prepareFilterMenuWorkspace } from "./studio-filter-menu-workspace";
 
 import type { Page } from "playwright";
 
-function fixture({ simple = true, projectOpen = false, moreCount = 1, workspaceCount = 1, dialogOpen = false, category = false, backCount = 1, backError, changedUrl, changedDensity, menuError, closeError, advanceMs = 0, focused = false }: {
+function fixture({ collapsed = false, simple = true, projectOpen = false, moreCount = 1, workspaceCount = 1, dialogOpen = false, category = false, backCount = 1, backError, changedUrl, changedDensity, menuError, closeError, advanceMs = 0, focused = false }: {
   simple?: boolean; moreCount?: number; workspaceCount?: number; changedUrl?: string; changedDensity?: string;
-  projectOpen?: boolean;
+  projectOpen?: boolean; collapsed?: boolean;
   dialogOpen?: boolean; category?: boolean; backCount?: number; backError?: Error;
   menuError?: Error; closeError?: Error; advanceMs?: number; focused?: boolean;
 } = {}) {
@@ -48,6 +48,14 @@ function fixture({ simple = true, projectOpen = false, moreCount = 1, workspaceC
     }),
     locator: (selector: string) => {
       if (selector === '[data-studio-clarity-action="windows"]') return project;
+      if (selector === "details.studio-drawing-all-tools:not([open]) > summary") return {
+        isVisible: async () => collapsed,
+        click: async (options: { timeout: number }) => {
+          step(options);
+          collapsed = false;
+          calls.push("show-categories");
+        },
+      };
       expect(selector).toBe('[data-drawing-task-category="workspace"]');
       return workspace;
     },
@@ -104,6 +112,11 @@ describe("실제 원고 도구 목적을 통한 필터 프로젝트 패널 준�
     expect(f.state.url).toBe(originalUrl); expect(f.state.density).toBe(originalDensity);
     expect(f.state.simple).toBe(true);
     expect(f.more.click.mock.calls[0]?.[0]).not.toHaveProperty("force");
+  });
+  it("분류가 접혀 있으면 먼저 모든 원고 도구를 펼친다", async () => {
+    const f = fixture({ collapsed: true });
+    await expect(prepareFilterMenuWorkspace(f.page)).resolves.toBe(true);
+    expect(f.calls).toEqual(["more", "dialog-visible", "show-categories", "workspace", "project", "dialog-hidden", "menu-visible"]);
   });
   it("집중 캔버스가 더보기를 숨겼으면 실제 전체 도구 전환 후 원래 경로와 유일한 메뉴를 검증한다", async () => {
     const f = fixture({ focused: true });

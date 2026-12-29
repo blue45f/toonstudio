@@ -6,6 +6,8 @@ export default defineConfig({
     { testMatch: ["production-workflows.spec.ts", "production-submission-visual-review.spec.ts", "production-voice-review.spec.ts", "studio-manuscript-offline-chrome.spec.ts"] },
     // 기존 제작 검사를 모두 유지하고, 다음 화 초안과 컷 계획을 저장한 뒤 다시 여는 두 화면을 함께 검사한다.
     { name: "episode-drafts", testMatch: "studio-episode-drafts.spec.ts", grep: /@episode-draft\b/u },
+    // 검색에서 원고 도구를 열고 돌아가는 모바일 흐름 및 실제 도형 실행 취소.
+    { name: "drawing-tool-entry", testMatch: "studio-drawing-tool-entry.spec.ts" },
   ],
   workers: process.env.CI ? 2 : 4,
   fullyParallel: true,

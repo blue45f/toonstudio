@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { Minimize2, Share2 } from "lucide-react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { StudioDrawingClarityTaskActions } from "./StudioDrawingClarityTaskActions";
@@ -23,6 +24,69 @@ function fixture() {
 }
 
 describe("그리기 더보기의 시각 진입과 전체 기능 보존", () => {
+  it.each([["말풍선 넣고 싶어", "bubble"], ["컷을 나누고 싶어요", "cut"], ["ㅁㅍㅅ", "bubble"]])(
+    "‘%s’ 검색 후 Enter를 눌러야 도구가 열린다", (query, id) => {
+      const { actions, run } = fixture();
+      render(<StudioDrawingClarityTaskActions actions={actions} run={run} />);
+      const search = screen.getByRole("searchbox");
+      fireEvent.change(search, { target: { value: query } });
+      fireEvent.keyDown(search, { key: "Enter", isComposing: true });
+      expect(run).not.toHaveBeenCalled();
+      fireEvent.keyDown(search, { key: "Enter" });
+      expect(run).toHaveBeenCalledExactlyOnceWith(actions.find(action => action.id === id));
+    },
+  );
+
+  it("원고 도구 뒤에 보조 작업을 두고 검색할 때는 일치하는 동작만 같은 경로로 실행한다", () => {
+    const { actions, run } = fixture();
+    const share = { id: "share", label: "공유", run: vi.fn() };
+    const shape = { id: "shape", label: "도형 그리기", run: vi.fn() };
+    const view = render(<StudioDrawingClarityTaskActions actions={[...actions, shape]} run={run}
+      quick={[{ ...share, icon: Share2 }]} quickNode={<button type="button">엄지 메뉴</button>} />);
+    const search = screen.getByRole("searchbox");
+    const tools = screen.getByRole("group", { name: "바로 여는 그리기 도구" });
+    expect([...tools.querySelectorAll("button")].map(button => button.dataset.studioDrawingShortcut))
+      .toEqual(["brush", "fill", "shape", "cut", "bubble", "assets"]);
+    const all = screen.getByText("모든 원고 도구");
+    expect(all.compareDocumentPosition(screen.getByRole("button", { name: "공유" })) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+
+    search.focus();
+    fireEvent.change(search, { target: { value: "도형" } });
+    expect(screen.getAllByRole("button")).toEqual([screen.getByRole("button", { name: "도형 그리기" })]);
+    expect(screen.queryByRole("group", { name: "자주 쓰는 작업" })).toBeNull();
+    fireEvent.change(search, { target: { value: "공유" } });
+    expect(view.container.querySelectorAll('[data-studio-more-quick="share"]')).toHaveLength(1);
+    expect(screen.queryByRole("button", { name: "엄지 메뉴" })).toBeNull();
+    expect(screen.queryByRole("status")).toBeNull();
+    fireEvent.keyDown(search, { key: "Enter", isComposing: true });
+    expect(run).not.toHaveBeenCalled();
+    fireEvent.keyDown(search, { key: "Enter" });
+    expect(run).toHaveBeenCalledExactlyOnceWith(share);
+    expect(share.run).not.toHaveBeenCalled();
+    fireEvent.keyDown(search, { key: "Escape" });
+    expect(document.activeElement).toBe(search);
+    expect(screen.getByRole("button", { name: "엄지 메뉴" })).toBeTruthy();
+  });
+
+  it("도구와 필터가 먼저 검색되고 보조 작업까지 방향키로 다녀올 수 있다", () => {
+    const run = vi.fn();
+    render(<StudioDrawingClarityTaskActions run={run}
+      actions={[{ id: "view", label: "화면과 작업 환경", run: vi.fn() }]}
+      filterItems={[{ id: "blur", label: "화면 흐리기", onSelect: vi.fn() }]}
+      quick={[{ id: "app-mode", label: "전체 화면 끄기", pressed: true, icon: Minimize2, run: vi.fn() }]} />);
+    const search = screen.getByRole("searchbox");
+    search.focus();
+    fireEvent.change(search, { target: { value: "화면" } });
+    fireEvent.keyDown(search, { key: "Enter" });
+    for (const name of ["화면과 작업 환경", "화면 흐리기", "전체 화면 끄기"]) {
+      const current = screen.getByRole("button", { name });
+      expect(document.activeElement).toBe(current);
+      fireEvent.keyDown(current, { key: "ArrowDown" });
+    }
+    expect(document.activeElement).toBe(search);
+    expect(run).not.toHaveBeenCalled();
+  });
+
   it("원래 브러시·채우기·레이어·말풍선·컷·소재 행동을 분류 이동 없이 부모 실행 경로로 보낸다", () => {
     const { actions, run } = fixture();
     render(<StudioDrawingClarityTaskActions actions={actions} run={run} />);

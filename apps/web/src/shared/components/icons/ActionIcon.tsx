@@ -7,7 +7,7 @@ const GLYPH_BY_ICON: Readonly<Partial<Record<string, ArtworkGlyph>>> = {
   Eye: "preview", Maximize2: "expand", Minimize2: "collapse", Undo2: "undo", Redo2: "redo",
   SlidersHorizontal: "adjustments", Focus: "focus", Copy: "duplicate", Scissors: "scissors",
   FlipHorizontal: "flipX", FlipVertical: "flipY", CaretsToAxisDashedHorizontal: "flipX",
-  CaretsToAxisDashedVertical: "flipY", Lock: "lock", LockOpen: "unlock", WandSparkles: "magic", Ruler: "ruler",
+  CaretsToAxisDashedVertical: "flipY", Lock: "lock", LockOpen: "unlock", Wand: "magic", Ruler: "ruler",
   Hand: "hand", Lasso: "lasso", Layers2: "studio-assets", Smartphone: "phone", Cpu: "chip",
   House: "home", Users: "workspace-team", UsersRound: "workspace-team", User: "profile", UserRound: "profile",
   BookOpen: "learn", Library: "library", BookMarked: "manual", GraduationCap: "lecture", Search: "explore",

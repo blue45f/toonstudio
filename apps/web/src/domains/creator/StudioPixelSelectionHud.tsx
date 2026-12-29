@@ -7,27 +7,37 @@ import {
   Compass,
   X,
 } from "lucide-react";
-import { memo, useEffect, useRef } from "react";
+import { memo, useEffect, useId, useMemo, useRef } from "react";
 import { createPortal } from "react-dom";
 
+import { selectionModeCopy } from "./selection/selection-tool-copy";
+import { StudioSelectionOperationIcon } from "./selection/StudioSelectionOperationIcon";
 import {
   planStudioSelectionContextBarPlacement,
   studioOnCanvasSafeArea,
+  type StudioDocumentRectProjectionInput,
   type StudioSurfaceRect,
 } from "./studio-oncanvas-command-surfaces";
 import {
   SELECTION_FEATHER_RANGE,
   SELECTION_OPERATION_MODES,
   isSelectionUsable,
+  normalizedPointToCanvas,
   selectionBoundsNorm,
   type PixelSelection,
+  type SelectionFrame,
   type SelectionOperationMode,
 } from "./studio-selection-tools";
-import { cn } from "@/shared/lib/utils";
+import { ActionIcon } from "@/shared/components/icons/ActionIcon";
+import { formatI18nTemplate, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+
+import "./selection/studio-pixel-selection-hud.css";
+
+type DocumentBounds = StudioDocumentRectProjectionInput["rect"];
 
 export interface StudioPixelSelectionHudPlacementHandlers {
-  /** Pixel-selection owner bounds in client coordinates. */
-  getSelectionRect: () => StudioSurfaceRect | null;
+  /** 점선의 원고 좌표를 화면으로 옮긴다. 프레임이 없을 때만 요소 경계를 쓴다. */
+  getSelectionRect: (area?: DocumentBounds) => StudioSurfaceRect | null;
   /** Canvas host bounds in client coordinates. */
   getCanvasRect: () => StudioSurfaceRect | null;
 }
@@ -35,6 +45,7 @@ export interface StudioPixelSelectionHudPlacementHandlers {
 export interface StudioPixelSelectionHudProps {
   readonly visible: boolean;
   readonly selection: PixelSelection | null;
+  readonly frame?: SelectionFrame | null;
   readonly operation: SelectionOperationMode;
   readonly busy?: boolean;
   readonly readOnly?: boolean;
@@ -48,12 +59,6 @@ export interface StudioPixelSelectionHudProps {
   readonly onClear: () => void;
 }
 
-const BUTTON_CLASS = cn(
-  "inline-flex min-h-8 shrink-0 touch-manipulation items-center justify-center gap-1 rounded-md border border-line bg-card px-2 text-xs font-medium text-fg-2 shadow-sm transition",
-  "hover:border-accent/50 hover:text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/60",
-  "disabled:cursor-not-allowed disabled:opacity-40 pointer-coarse:min-h-11",
-);
-
 function viewportRect(): StudioSurfaceRect {
   const visual = globalThis.visualViewport;
   return {
@@ -64,14 +69,27 @@ function viewportRect(): StudioSurfaceRect {
   };
 }
 
-function boundarySummary(selection: PixelSelection): string {
-  const bounds = selectionBoundsNorm(selection);
-  if (!bounds) return "선택 없음";
+function selectedArea(bounds: DocumentBounds | null, frame?: SelectionFrame | null): DocumentBounds | undefined {
+  if (!bounds || !frame) return;
+  // 점선 레이어와 같은 원점으로 네 모서리를 회전한 뒤, 캔버스의 회전·반전은 투영기에 맡긴다.
+  const { x, y, w, h } = bounds;
+  const points = [{ x, y }, { x: x + w, y }, { x, y: y + h }, { x: x + w, y: y + h }]
+    .map(point => normalizedPointToCanvas(point, frame));
+  const xs = points.map(p => p.x);
+  const ys = points.map(p => p.y);
+  const left = Math.min(...xs);
+  const top = Math.min(...ys);
+  return { x: left, y: top, w: Math.max(...xs) - left, h: Math.max(...ys) - top };
+}
+
+function boundarySummary(selection: PixelSelection, bounds: DocumentBounds | null, bt: ReturnType<typeof useBilingual>): string {
+  if (!bounds) return bt("선택 없음", "No selection");
   const width = Math.max(0, Math.round(bounds.w * 100));
   const height = Math.max(0, Math.round(bounds.h * 100));
-  return selection.invert && selection.subpaths.length === 0
-    ? "전체 이미지"
-    : `${selection.subpaths.length}개 · ${width}% × ${height}%`;
+  const count = selection.subpaths.length;
+  if (selection.invert && !count) return bt("전체 이미지", "Entire image");
+  const areas = count === 1 ? bt("1개", "1 area") : formatI18nTemplate(bt("{count}개", "{count} areas"), { count });
+  return `${areas} · ${width}% × ${height}%`;
 }
 
 /**
@@ -82,6 +100,7 @@ function boundarySummary(selection: PixelSelection): string {
 export const StudioPixelSelectionHud = memo(function StudioPixelSelectionHud({
   visible,
   selection,
+  frame: imageFrame,
   operation,
   busy = false,
   readOnly = false,
@@ -94,11 +113,16 @@ export const StudioPixelSelectionHud = memo(function StudioPixelSelectionHud({
   onInvert,
   onClear,
 }: StudioPixelSelectionHudProps) {
+  const bt = useBilingual("StudioPixelSelectionHud");
+  const summaryId = useId();
+  const shown = visible && isSelectionUsable(selection) && typeof globalThis.document !== "undefined";
   const hudRef = useRef<HTMLDivElement | null>(null);
   const scheduleRef = useRef<(() => void) | null>(null);
+  const bounds = useMemo(() => selectionBoundsNorm(selection), [selection]);
+  const areaRef = useRef<DocumentBounds | undefined>(undefined);
 
   useEffect(() => {
-    if (!visible) return;
+    if (!shown) return;
     const node = hudRef.current;
     if (!node) return;
 
@@ -116,9 +140,19 @@ export const StudioPixelSelectionHud = memo(function StudioPixelSelectionHud({
     const paint = () => {
       frame = 0;
       if (disposed) return;
-      const selectionRect = stableHandlers.getSelectionRect();
+      const selectionRect = stableHandlers.getSelectionRect(areaRef.current);
       const canvasRect = stableHandlers.getCanvasRect();
-      if (!selectionRect || !canvasRect || node.offsetWidth === 0 || node.offsetHeight === 0) {
+      if (!selectionRect || !canvasRect) {
+        hide();
+        return;
+      }
+
+      // 확대하거나 옆 패널을 열면 화면보다 실제로 쓸 수 있는 캔버스가 좁아진다.
+      const safeArea = studioOnCanvasSafeArea(canvasRect, viewportRect());
+      const maxWidth = `${Math.floor(safeArea.width)}px`;
+      if (node.style.maxWidth !== maxWidth) node.style.maxWidth = maxWidth;
+      const bar = { width: node.offsetWidth, height: node.offsetHeight };
+      if (!bar.width || !bar.height || bar.width > safeArea.width || bar.height > safeArea.height) {
         hide();
         return;
       }
@@ -136,13 +170,14 @@ export const StudioPixelSelectionHud = memo(function StudioPixelSelectionHud({
 
       const placement = planStudioSelectionContextBarPlacement({
         selection: selectionRect,
-        bar: { width: node.offsetWidth, height: node.offsetHeight },
-        safeArea: studioOnCanvasSafeArea(canvasRect, viewportRect()),
-        obstacles: dockObstacle ? [dockObstacle] : [],
+        bar,
+        safeArea,
+        // 협업 도구가 없을 때는 좁은 선택이 화면 상단에 가려지지 않도록 한다.
+        obstacles: dockObstacle ? [dockObstacle] : [selectionRect],
       });
       node.style.visibility = "visible";
       node.style.pointerEvents = "auto";
-      node.style.transform = `translate3d(${Math.round(placement.rect.left)}px, ${Math.round(placement.rect.top)}px, 0)`;
+      node.style.transform = `translate3d(${Math.round(placement.rect.left)}px, ${Math.round(placement.rect.top)}px, 0px)`;
       node.dataset.studioPixelSelectionHudSide = placement.side;
       node.dataset.studioPixelSelectionHudWithinBudget = placement.withinBudget ? "true" : "false";
     };
@@ -179,29 +214,29 @@ export const StudioPixelSelectionHud = memo(function StudioPixelSelectionHud({
       globalThis.visualViewport?.removeEventListener("resize", schedule);
       globalThis.visualViewport?.removeEventListener("scroll", schedule);
     };
-  }, [stableHandlers, visible]);
+  }, [stableHandlers, shown]);
 
   useEffect(() => {
-    if (visible && selection) scheduleRef.current?.();
-  }, [selection, visible]);
+    areaRef.current = selectedArea(bounds, imageFrame);
+    if (shown) scheduleRef.current?.();
+  }, [bounds, imageFrame, shown]);
 
-  if (
-    !visible
-    || !selection
-    || !isSelectionUsable(selection)
-    || typeof globalThis.document === "undefined"
-  ) {
-    return null;
-  }
+  if (!shown || !selection) return null;
 
   const locked = busy || readOnly;
   const noVectorBoundary = selection.invert && selection.subpaths.length === 0;
+  const lockedReason = readOnly
+    ? bt("읽기 전용에서는 선택을 바꿀 수 없어요.", "Selections are locked in read-only mode.")
+    : busy ? bt("작업을 마칠 때까지 기다려 주세요.", "Wait for the current action to finish.") : undefined;
+  const boundaryReason = lockedReason ?? (noVectorBoundary
+    ? bt("이미지 안에 영역을 그리면 경계를 조절할 수 있어요.", "Draw an area inside the image to adjust its boundary.")
+    : undefined);
   const feather = Math.min(
     SELECTION_FEATHER_RANGE.max,
     Math.max(SELECTION_FEATHER_RANGE.min, Math.round(selection.featherPx)),
   );
   const changeFeather = (value: number) => {
-    if (!Number.isFinite(value)) return;
+    if (locked || !Number.isFinite(value)) return;
     const next = Math.min(
       SELECTION_FEATHER_RANGE.max,
       Math.max(SELECTION_FEATHER_RANGE.min, Math.round(value)),
@@ -209,153 +244,145 @@ export const StudioPixelSelectionHud = memo(function StudioPixelSelectionHud({
     if (next !== feather) onFeatherChange(next);
   };
 
+  const summary = `${boundarySummary(selection, bounds, bt)} · ${bt("페더", "Feather")} ${feather}px`;
+  const decreaseFeather = bt("선택 페더 2픽셀 줄이기", "Decrease feather by 2 pixels");
+  const increaseFeather = bt("선택 페더 2픽셀 늘리기", "Increase feather by 2 pixels");
+
   return createPortal(
     <div
       ref={hudRef}
       role="toolbar"
-      aria-label="픽셀 선택 빠른 작업"
+      aria-label={bt("픽셀 선택 빠른 작업", "Pixel selection quick actions")}
+      aria-describedby={summaryId}
       aria-busy={busy}
+      title={lockedReason ?? summary}
       data-studio-pixel-selection-hud="true"
       data-studio-shortcut-boundary="true"
       style={{
         position: "fixed",
         left: 0,
         top: 0,
-        transform: "translate3d(-9999px, -9999px, 0)",
+        transform: "translate3d(-9999px, -9999px, 0px)",
         visibility: "hidden",
       }}
-      className="z-[48] flex w-max max-w-[calc(100vw-1rem)] items-center gap-1.5 overflow-x-auto rounded-xl border border-line/90 bg-bg/95 p-1.5 shadow-2xl supports-[backdrop-filter]:bg-bg/85"
+      className="studio-pixel-selection-hud z-[48] rounded-xl border border-line bg-bg text-xs text-fg shadow-lg"
       onPointerDown={(event) => event.stopPropagation()}
       onClick={(event) => event.stopPropagation()}
       onKeyDown={(event) => event.stopPropagation()}
     >
-      <div className="hidden shrink-0 border-r border-line px-2 sm:block">
-        <span className="block text-xs font-semibold uppercase tracking-wide text-fg-3">
-          픽셀 선택
-        </span>
-        <span className="block whitespace-nowrap text-xs text-fg-2">
-          {boundarySummary(selection)} · 페더 {feather}px
-        </span>
-      </div>
-
-      <div
-        className="flex shrink-0 items-center gap-0.5 rounded-lg border border-line bg-card/70 p-0.5"
-        role="group"
-        aria-label="다음 선택 작업"
-      >
-        {SELECTION_OPERATION_MODES.map((candidate) => (
-          <button
-            key={candidate.id}
-            type="button"
-            className={cn(
-              "min-h-7 rounded-md px-2 text-xs font-medium transition pointer-coarse:min-h-10",
-              operation === candidate.id
-                ? "bg-accent text-on-accent shadow-sm"
-                : "text-fg-3 hover:bg-accent/10 hover:text-fg",
-              "disabled:cursor-not-allowed disabled:opacity-40",
-            )}
-            aria-label={`다음 선택: ${candidate.label}`}
-            aria-pressed={operation === candidate.id}
-            title={candidate.shortcut ? `${candidate.tip} (${candidate.shortcut})` : candidate.tip}
-            disabled={locked}
-            onClick={() => onOperationChange(candidate.id)}
-          >
-            {candidate.label}
-          </button>
-        ))}
-      </div>
-
-      <button
-        type="button"
-        className={BUTTON_CLASS}
-        disabled={locked || noVectorBoundary}
-        onClick={onExpand}
-        aria-label="픽셀 선택 경계 확장"
-        title="선택 경계를 기본 간격만큼 확장"
-      >
-        <Maximize2 className="size-3.5" aria-hidden="true" />
-        확장
-      </button>
-      <button
-        type="button"
-        className={BUTTON_CLASS}
-        disabled={locked || noVectorBoundary}
-        onClick={onContract}
-        aria-label="픽셀 선택 경계 축소"
-        title="선택 경계를 기본 간격만큼 축소"
-      >
-        <Minimize2 className="size-3.5" aria-hidden="true" />
-        축소
-      </button>
-      <button
-        type="button"
-        className={BUTTON_CLASS}
-        disabled={locked || noVectorBoundary}
-        onClick={onSmooth}
-        aria-label="픽셀 선택 경계 스무딩"
-        title="선택 경계의 지터를 줄이고 면적과 중심을 보존"
-      >
-        <Compass className="size-3.5" aria-hidden="true" />
-        스무딩
-      </button>
-
-      <div
-        className="flex shrink-0 items-center gap-0.5 rounded-lg border border-line bg-card/70 p-0.5"
-        role="group"
-        aria-label="선택 페더 조절"
-      >
+      <span className="sr-only" id={summaryId}>{summary} {lockedReason}</span>
+      <div className="studio-pixel-selection-actions">
+        <div role="group" aria-label={bt("다음 선택 작업", "Next selection operation")}>
+          {SELECTION_OPERATION_MODES.map(({ id, shortcut }) => {
+            const { name, tip } = selectionModeCopy(bt, id);
+            const description = lockedReason ?? (shortcut ? `${tip} (${shortcut})` : tip);
+            return (
+              <button
+                key={id}
+                type="button"
+                aria-label={`${bt("다음 선택", "Next selection")}: ${name}`}
+                aria-pressed={operation === id}
+                aria-describedby={`${summaryId}-${id}`}
+                title={description}
+                disabled={locked}
+                onClick={() => onOperationChange(id)}
+              >
+                <StudioSelectionOperationIcon operation={id} />
+                {name}
+                <span id={`${summaryId}-${id}`} hidden>{description}</span>
+              </button>
+            );
+          })}
+        </div>
         <button
           type="button"
-          className="grid size-7 place-items-center rounded-md text-fg-3 transition hover:bg-accent/10 hover:text-fg disabled:opacity-40 pointer-coarse:size-10"
-          disabled={locked || feather <= SELECTION_FEATHER_RANGE.min}
-          onClick={() => changeFeather(feather - 2)}
-          aria-label="선택 페더 2픽셀 줄이기"
-        >
-          <Minus className="size-3.5" aria-hidden="true" />
-        </button>
-        <input
-          type="number"
-          min={SELECTION_FEATHER_RANGE.min}
-          max={SELECTION_FEATHER_RANGE.max}
-          step={SELECTION_FEATHER_RANGE.step}
-          value={feather}
-          inputMode="numeric"
           disabled={locked}
-          onChange={(event) => changeFeather(event.currentTarget.valueAsNumber)}
-          aria-label="선택 페더 픽셀"
-          className="h-7 w-12 rounded border border-transparent bg-transparent px-1 text-center text-xs tabular-nums text-fg-2 outline-none hover:border-line focus:border-accent disabled:opacity-40 pointer-coarse:h-10"
-        />
-        <span className="pr-0.5 text-xs text-fg-3" aria-hidden="true">px</span>
-        <button
-          type="button"
-          className="grid size-7 place-items-center rounded-md text-fg-3 transition hover:bg-accent/10 hover:text-fg disabled:opacity-40 pointer-coarse:size-10"
-          disabled={locked || feather >= SELECTION_FEATHER_RANGE.max}
-          onClick={() => changeFeather(feather + 2)}
-          aria-label="선택 페더 2픽셀 늘리기"
+          onClick={onInvert}
+          aria-label={bt("픽셀 선택 반전", "Invert pixel selection")}
+          title={lockedReason ?? bt("선택한 곳과 선택하지 않은 곳을 맞바꿔요.", "Swap selected and unselected areas.")}
         >
-          <Plus className="size-3.5" aria-hidden="true" />
+          <ActionIcon icon={Contrast} />
+          {bt("반전", "Invert")}
         </button>
+        <div role="group" aria-label={bt("선택 경계 조절", "Adjust selection boundary")} aria-describedby={boundaryReason ? `${summaryId}-boundary` : undefined}>
+          {boundaryReason && <span id={`${summaryId}-boundary`} hidden>{boundaryReason}</span>}
+          <button
+            type="button"
+            disabled={locked || noVectorBoundary}
+            onClick={onExpand}
+            aria-label={bt("픽셀 선택 경계 확장", "Expand pixel selection")}
+            title={boundaryReason ?? bt("선택 경계를 바깥으로 넓혀요.", "Move the selection edge outward.")}
+          >
+            <ActionIcon icon={Maximize2} />
+            {bt("확장", "Expand")}
+          </button>
+          <button
+            type="button"
+            disabled={locked || noVectorBoundary}
+            onClick={onContract}
+            aria-label={bt("픽셀 선택 경계 축소", "Contract pixel selection")}
+            title={boundaryReason ?? bt("선택 경계를 안쪽으로 좁혀요.", "Move the selection edge inward.")}
+          >
+            <ActionIcon icon={Minimize2} />
+            {bt("축소", "Contract")}
+          </button>
+          <button
+            type="button"
+            disabled={locked || noVectorBoundary}
+            onClick={onSmooth}
+            aria-label={bt("픽셀 선택 경계 스무딩", "Smooth pixel selection")}
+            title={boundaryReason ?? bt("울퉁불퉁한 경계를 부드럽게 다듬어요.", "Smooth out uneven selection edges.")}
+          >
+            <ActionIcon icon={Compass} />
+            {bt("스무딩", "Smooth")}
+          </button>
+        </div>
+        <div role="group" aria-label={bt("선택 페더 조절", "Adjust selection feather")}>
+          <button
+            type="button"
+            disabled={locked || feather <= SELECTION_FEATHER_RANGE.min}
+            onClick={() => changeFeather(feather - 2)}
+            aria-label={decreaseFeather}
+            title={lockedReason ?? decreaseFeather}
+          >
+            <ActionIcon icon={Minus} />
+          </button>
+          <label className="relative min-h-11 min-w-12 px-1 text-center">
+            <span className="pointer-events-none relative z-10">{bt("페더 (px)", "Feather (px)")}</span>
+            <input
+              type="number"
+              min={SELECTION_FEATHER_RANGE.min}
+              max={SELECTION_FEATHER_RANGE.max}
+              step={SELECTION_FEATHER_RANGE.step}
+              value={feather}
+              inputMode="numeric"
+              disabled={locked}
+              onChange={(event) => changeFeather(event.currentTarget.valueAsNumber)}
+              aria-label={bt("선택 페더 픽셀", "Selection feather in pixels")}
+              title={lockedReason ?? bt("가장자리가 번지는 폭을 조절해요.", "Set how far the edge fades.")}
+              className="absolute inset-0 w-full rounded-md border border-line bg-card pt-4 text-center text-base tabular-nums"
+            />
+          </label>
+          <button
+            type="button"
+            disabled={locked || feather >= SELECTION_FEATHER_RANGE.max}
+            onClick={() => changeFeather(feather + 2)}
+            aria-label={increaseFeather}
+            title={lockedReason ?? increaseFeather}
+          >
+            <ActionIcon icon={Plus} />
+          </button>
+        </div>
       </div>
-
       <button
         type="button"
-        className={BUTTON_CLASS}
-        disabled={locked}
-        onClick={onInvert}
-        aria-label="픽셀 선택 반전"
-      >
-        <Contrast className="size-3.5" aria-hidden="true" />
-        반전
-      </button>
-      <button
-        type="button"
-        className={cn(BUTTON_CLASS, "text-danger hover:border-danger/50 hover:text-danger")}
         disabled={locked}
         onClick={onClear}
-        aria-label="픽셀 선택 해제"
+        aria-label={bt("픽셀 선택 해제", "Clear pixel selection")}
+        title={lockedReason ?? bt("그림은 그대로 두고 선택만 풀어요.", "Clear the selection without changing pixels.")}
       >
-        <X className="size-3.5" aria-hidden="true" />
-        해제
+        <ActionIcon icon={X} />
+        {bt("해제", "Clear")}
       </button>
     </div>,
     globalThis.document.body,
