@@ -1,26 +1,15 @@
 import { QueryInput } from "@/shared/components/QueryInput";
 import type { CommerceOrderPublicEntry, CommerceOrderStatus } from "@toonstudio/contracts/commerce";
 import {
-  Check,
-  CheckCircle2,
-  Clock,
-  Coins,
-  Copy,
-  FileSpreadsheet,
-  Headphones,
-  Library,
-  LoaderCircle,
-  LogIn,
-  RefreshCw,
-  Search,
-  ShieldAlert,
-  XCircle,
+  Check, CheckCircle2, ChevronDown, Clock, Coins, Copy, FileSpreadsheet,
+  Headphones, Library, LoaderCircle, LogIn, RefreshCw, Search, ShieldAlert, XCircle,
 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 
 import { StatePicture } from "@/domains/auth/public/StatePicture";
 import { PageExtra } from "@/shared/components/scene/PageExtras";
+import { PAGE_EXTRAS_PANEL } from "@/shared/components/scene/page-extras-host";
 import { SceneHead } from "@/shared/components/scene/SceneHead";
 import { copyText } from "@/shared/lib/copy-text";
 import type { CreatorMarketplaceResourceRecord } from "@/shared/lib/creator-marketplace-resource-contract";
@@ -30,6 +19,7 @@ import { MarketNavHeader } from "../components/MarketNavHeader";
 import { MarketOrderReceiptDialog } from "../components/MarketOrderReceiptDialog";
 import { MarketOrderResourceActions, MarketOrderResourceBadge } from "../components/MarketOrderResourceActions";
 import { MarketQuickPreviewDialog } from "../components/MarketQuickPreviewDialog";
+import { MarketResourceCover } from "../components/MarketResourceCover";
 import { syncMembershipWalletOverview } from "../models/market-credit-payment";
 import { formatMarketDateTime } from "../models/market-kind";
 import { buildMarketOrdersCsv } from "../models/market-orders-csv";
@@ -37,16 +27,14 @@ import { getCreatorMarketplaceResource } from "../remotes/market-resource-remote
 
 import { requestAuthModalOpen } from "@/domains/auth/public/session/auth-modal-intent";
 import { useSession } from "@/domains/auth/public/session/auth-session-store";
-import {
-  ATELIER_ECOSYSTEM_PAGE_HEROES_24,
-  NOTEBOOKLM_ECOSYSTEM_AUDIO_GUIDES_4,
-} from "@/shared/audio/atelier-ecosystem-media-packs";
+import { ATELIER_ECOSYSTEM_PAGE_HEROES_24, NOTEBOOKLM_ECOSYSTEM_AUDIO_GUIDES_4 } from "@/shared/audio/atelier-ecosystem-media-packs";
 import { AtelierPageVisualHero } from "@/shared/components/AtelierPageVisualHero";
 import { SurfaceTelemetryAudioHud } from "@/shared/components/SurfaceTelemetryAudioHud";
 import { Container } from "@/shared/components/section";
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { useI18n } from "@/shared/lib/i18n";
+import { useStudioUiExperienceLevel } from "@/shared/lib/studio-ui-experience-level";
 import { cn } from "@/shared/lib/utils";
 import Link from "@/shared/navigation/router-link";
 import { useDocumentTitle, useMetaDescription } from "@/shared/seo/use-document-title";
@@ -90,6 +78,8 @@ const ORDERS_AUDIO_GUIDE =
   NOTEBOOKLM_ECOSYSTEM_AUDIO_GUIDES_4[0];
 const HERO_MEDIA_BTN_CLASS =
   "inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-semibold transition-colors duration-150 motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent [word-break:keep-all]";
+const ORDER_THUMB_OUTLINE_CLASS =
+  "relative h-16 w-24 shrink-0 overflow-hidden rounded-xl bg-panel outline-1 -outline-offset-1 outline-black/10 dark:outline-white/10 [[data-theme=light]_&]:outline-black/10 [[data-theme=dark]_&]:outline-white/10 [[data-design-theme=contrast]_&]:outline-line-strong forced-colors:outline-[CanvasText]";
 const KRW_FMT = new Intl.NumberFormat("ko-KR");
 const formatKrw = (amount: number): string => `₩${KRW_FMT.format(amount)}`;
 
@@ -134,12 +124,14 @@ export function MarketOrdersPage() {
   );
 
   const { data: session, ready, status: sessionStatus } = useSession();
+  const { level: experienceLevel, isExpert } = useStudioUiExperienceLevel();
   const userId = ready && sessionStatus === "authenticated" ? (session.user.id ?? null) : null;
 
   const [orderState, setOrderState] = useState<MarketOrdersState>(EMPTY_ORDERS_STATE);
   const [copiedOrderId, setCopiedOrderId] = useState<string | null>(null);
   const [failedOrderCopyId, setFailedOrderCopyId] = useState<string | null>(null);
   const [ordersAudioOpen, setOrdersAudioOpen] = useState(false);
+  const [telemetryOpen, setTelemetryOpen] = useState(isExpert);
   const [resolvedResources, setResolvedResources] = useState<Readonly<Record<string, CreatorMarketplaceResourceRecord>>>({});
   const [quickPreviewRecord, setQuickPreviewRecord] = useState<CreatorMarketplaceResourceRecord | null>(null);
   const [receiptDialog, setReceiptDialog] = useState<{
@@ -152,6 +144,10 @@ export function MarketOrdersPage() {
   const { orders, config, loading, error } = orderState.ownerId === userId
     ? orderState
     : { ...EMPTY_ORDERS_STATE, loading: userId !== null };
+
+  useEffect(() => {
+    setTelemetryOpen(isExpert);
+  }, [isExpert]);
 
   useEffect(() => {
     attemptedResourceIdsRef.current.clear();
@@ -357,16 +353,17 @@ export function MarketOrdersPage() {
         <div className="flex flex-wrap gap-2">
           <button
             type="button"
+            data-testid="market-orders-guide-audio-toggle"
             aria-pressed={ordersAudioOpen}
             onClick={() => setOrdersAudioOpen((open) => !open)}
-            className={`${HERO_MEDIA_BTN_CLASS} ${ordersAudioOpen ? "border-accent bg-accent text-on-accent" : "border-line bg-card text-fg hover:border-accent"}`}
+            className={`${HERO_MEDIA_BTN_CLASS} ${ordersAudioOpen ? "border-accent/60 bg-accent-soft text-accent" : "border-line bg-card text-fg hover:border-accent"}`}
           >
             <Headphones size={14} aria-hidden="true" />
             <span>{t(ORDERS_AUDIO_GUIDE.titleKo, ORDERS_AUDIO_GUIDE.titleEn)}</span>
           </button>
         </div>
         {ordersAudioOpen ? (
-          <div className="rounded-xl border border-line bg-card p-2.5">
+          <div className="rounded-xl bg-panel/60 p-2.5">
             <audio controls preload="none" src={ORDERS_AUDIO_GUIDE.src} aria-label={t(ORDERS_AUDIO_GUIDE.titleKo, ORDERS_AUDIO_GUIDE.titleEn)} className="w-full">
               <track kind="captions" src={ORDERS_AUDIO_GUIDE.captionsSrc} srcLang="ko" label={t("한국어 자막", "Korean captions")} default />
             </audio>
@@ -377,7 +374,7 @@ export function MarketOrdersPage() {
   );
 
   return (
-    <Container size="wide" className="py-4 sm:py-6">
+    <Container size="wide" data-ui-experience={experienceLevel} className="py-4 sm:py-6 [word-break:keep-all]">
       <SceneHead
         scene="record"
         size="strip"
@@ -428,19 +425,19 @@ export function MarketOrdersPage() {
           <dl className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
             <div className="rounded-2xl border border-line bg-card p-4">
               <dt className="text-xs font-semibold text-fg-3">{t("전체 주문", "Total orders")}</dt>
-              <dd className="numeral tnum mt-1 text-xl font-bold text-fg">{summary.totalCount}</dd>
+              <dd className="numeral tnum mt-1 text-xl font-bold tabular-nums text-fg">{summary.totalCount}</dd>
             </div>
             <div className="rounded-2xl border border-line bg-card p-4">
               <dt className="text-xs font-semibold text-fg-3">{t("결제 완료", "Completed")}</dt>
-              <dd className="numeral tnum mt-1 text-xl font-bold text-good">{summary.completedCount}</dd>
+              <dd className="numeral tnum mt-1 text-xl font-bold tabular-nums text-good">{summary.completedCount}</dd>
             </div>
             <div className="rounded-2xl border border-line bg-card p-4">
               <dt className="text-xs font-semibold text-fg-3">{t("진행·입금 대기", "Pending")}</dt>
-              <dd className="numeral tnum mt-1 text-xl font-bold text-fg">{summary.pendingCount}</dd>
+              <dd className="numeral tnum mt-1 text-xl font-bold tabular-nums text-fg">{summary.pendingCount}</dd>
             </div>
             <div className="rounded-2xl border border-line bg-card p-4">
               <dt className="text-xs font-semibold text-fg-3">{t("환불 반영 결제액", "Net paid after refunds")}</dt>
-              <dd className="numeral tnum mt-1 text-xl font-bold text-accent">
+              <dd className="numeral tnum mt-1 text-xl font-bold tabular-nums text-accent">
                 {summary.confirmedNetPaidKrw === null ? t("금액 확인 필요", "Amount unavailable") : formatKrw(summary.confirmedNetPaidKrw)}
               </dd>
               <dd className="mt-1 text-xs leading-relaxed text-fg-3">
@@ -451,19 +448,33 @@ export function MarketOrdersPage() {
             </div>
           </dl>
 
-          <SurfaceTelemetryAudioHud
-            testId="market-orders-telemetry-hud"
-            locale={isKo ? "ko" : "en"}
-            title={t("주문 상태 분포", "Order status distribution")}
-            summaryBadge={t(`전체 ${summary.totalCount}건`, `${summary.totalCount} orders`)}
-            className="mt-4"
-            segments={[
-              { id: "done", label: t("결제 완료", "Paid"), value: summary.completedCount, tone: "good" },
-              { id: "pending", label: t("결제 대기", "Pending"), value: summary.pendingCount, tone: "accent" },
-              { id: "refund", label: t("부분 환불", "Partial refund"), value: summary.partiallyRefundedCount, tone: "cool" },
-              { id: "canceled", label: t("취소·실패", "Canceled"), value: summary.canceledCount, tone: summary.canceledCount > 0 ? "warn" : "muted" },
-            ]}
-          />
+          <details
+            data-testid="market-orders-telemetry-disclosure"
+            className="group/market-orders-hud mt-4 rounded-2xl border border-line bg-panel/50 px-3.5 py-1"
+            open={telemetryOpen}
+            onToggle={(event) => setTelemetryOpen(event.currentTarget.open)}
+          >
+            <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 text-sm font-semibold text-fg [&::-webkit-details-marker]:hidden focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent [word-break:keep-all]">
+              <span>{t("주문 상태 분포 · 오디오 요약", "Order status distribution & audio summary")}</span>
+              <ChevronDown size={16} aria-hidden="true" className="shrink-0 text-fg-2 transition-transform duration-150 group-open/market-orders-hud:rotate-180 motion-reduce:transition-none" />
+            </summary>
+            <div className="pb-3 pt-1" {...{ [PAGE_EXTRAS_PANEL]: "" }}>
+              <SurfaceTelemetryAudioHud
+                testId="market-orders-telemetry-hud"
+                audioButtonTestId="market-orders-telemetry-audio-btn"
+                active={telemetryOpen}
+                locale={isKo ? "ko" : "en"}
+                title={t("주문 상태 분포", "Order status distribution")}
+                summaryBadge={t(`전체 ${summary.totalCount}건`, `${summary.totalCount} orders`)}
+                segments={[
+                  { id: "done", label: t("결제 완료", "Paid"), value: summary.completedCount, tone: "good" },
+                  { id: "pending", label: t("결제 대기", "Pending"), value: summary.pendingCount, tone: "accent" },
+                  { id: "refund", label: t("부분 환불", "Partial refund"), value: summary.partiallyRefundedCount, tone: "cool" },
+                  { id: "canceled", label: t("취소·실패", "Canceled"), value: summary.canceledCount, tone: summary.canceledCount > 0 ? "warn" : "muted" },
+                ]}
+              />
+            </div>
+          </details>
 
           <div className="mt-5 flex flex-col gap-3 rounded-2xl border border-line bg-panel p-3.5 lg:flex-row lg:items-center lg:justify-between">
             <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label={t("주문 상태 필터", "Order status filter")}>
@@ -485,12 +496,12 @@ export function MarketOrdersPage() {
                     aria-pressed={active}
                     onClick={() => updateOrderParams({ status: id })}
                     className={cn(
-                      "inline-flex min-h-11 items-center gap-1.5 rounded-full border px-3 text-xs font-semibold transition-colors",
-                      active ? "border-accent bg-accent text-on-accent" : "border-line bg-card text-fg-2 hover:text-fg",
+                      "inline-flex min-h-11 items-center gap-1.5 rounded-full border px-3 text-xs font-semibold transition-colors motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
+                      active ? "border-accent/60 bg-accent-soft text-accent" : "border-line bg-card text-fg-2 hover:text-fg",
                     )}
                   >
                     <span>{label}</span>
-                    <span className="numeral tnum opacity-80">{count}</span>
+                    <span className="numeral tnum tabular-nums opacity-80">{count}</span>
                   </button>
                 );
               })}
@@ -622,52 +633,59 @@ export function MarketOrdersPage() {
                 const creditAmount = isStudioCreditOrder ? (order.creditAmount ?? Math.round(order.amount / 10)) : null;
 
                 return (
-                  <li key={order.orderId} className="rounded-2xl border border-line bg-card p-4 transition-colors hover:border-line-strong sm:p-5">
+                  <li key={order.orderId} className="rounded-2xl border border-line bg-card p-4 transition-colors motion-reduce:transition-none hover:border-line-strong sm:p-5">
                     <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                      <div className="min-w-0 flex-1">
-                        <div className="flex flex-wrap items-center gap-2">
-                          <span className={cn("inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-xs font-bold", badge.className)}>
-                            <BadgeIcon className="size-3.5" aria-hidden="true" />
-                            {badge.label}
-                          </span>
-                          <span className="font-mono text-xs text-fg-3">#{order.orderId}</span>
-                          <button
-                            type="button"
-                            data-testid={`market-order-copy-${order.orderId}`}
-                            onClick={() => void handleCopyOrderId(order.orderId)}
-                            className="inline-flex min-h-11 items-center gap-1 rounded-lg border border-line bg-panel px-2.5 text-xs font-semibold text-fg-2 hover:text-fg"
-                            aria-label={
-                              isCopied
-                                ? t(`복사됨 · 주문번호 ${order.orderId}`, `Copied · order ID ${order.orderId}`)
-                                : t(`번호 복사 · 주문번호 ${order.orderId}`, `Copy ID · order ${order.orderId}`)
-                            }
-                          >
-                            {isCopied ? <Check className="size-3 text-good" aria-hidden="true" /> : <Copy className="size-3" aria-hidden="true" />}
-                            {isCopied ? t("복사됨", "Copied") : t("번호 복사", "Copy ID")}
-                          </button>
-                          {failedOrderCopyId === order.orderId ? (
-                            <span role="status" className="text-xs text-fg-2">
-                              {t("복사하지 못했어요. 위 주문번호를 직접 선택해 주세요.", "Could not copy. Select the order ID above instead.")}
+                      <div className="flex min-w-0 flex-1 items-start gap-3">
+                        {resolvedRecord ? (
+                          <div aria-hidden="true" data-testid={`market-order-thumb-${order.orderId}`} className={ORDER_THUMB_OUTLINE_CLASS}>
+                            <MarketResourceCover record={resolvedRecord} />
+                          </div>
+                        ) : null}
+                        <div className="min-w-0 flex-1">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <span className={cn("inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-xs font-bold", badge.className)}>
+                              <BadgeIcon className="size-3.5" aria-hidden="true" />
+                              {badge.label}
                             </span>
-                          ) : null}
-                          {order.providerMode && order.providerMode !== "live" ? (
-                            <span className="rounded bg-raised px-1.5 py-0.5 text-xs font-semibold text-fg-3">
-                              {providerModeLabel(order.providerMode, t)}
-                            </span>
-                          ) : null}
-                          <MarketOrderResourceBadge record={resolvedRecord} />
-                        </div>
+                            <span className="font-mono text-xs tabular-nums text-fg-3">#{order.orderId}</span>
+                            <button
+                              type="button"
+                              data-testid={`market-order-copy-${order.orderId}`}
+                              onClick={() => void handleCopyOrderId(order.orderId)}
+                              className="inline-flex min-h-11 items-center gap-1 rounded-lg border border-line bg-panel px-2.5 text-xs font-semibold text-fg-2 transition-colors motion-reduce:transition-none hover:text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                              aria-label={
+                                isCopied
+                                  ? t(`복사됨 · 주문번호 ${order.orderId}`, `Copied · order ID ${order.orderId}`)
+                                  : t(`번호 복사 · 주문번호 ${order.orderId}`, `Copy ID · order ${order.orderId}`)
+                              }
+                            >
+                              {isCopied ? <Check className="size-3 text-good" aria-hidden="true" /> : <Copy className="size-3" aria-hidden="true" />}
+                              {isCopied ? t("복사됨", "Copied") : t("번호 복사", "Copy ID")}
+                            </button>
+                            {failedOrderCopyId === order.orderId ? (
+                              <span role="status" className="text-xs text-fg-2">
+                                {t("복사하지 못했어요. 위 주문번호를 직접 선택해 주세요.", "Could not copy. Select the order ID above instead.")}
+                              </span>
+                            ) : null}
+                            {order.providerMode && order.providerMode !== "live" ? (
+                              <span className="rounded bg-raised px-1.5 py-0.5 text-xs font-semibold text-fg-3">
+                                {providerModeLabel(order.providerMode, t)}
+                              </span>
+                            ) : null}
+                            <MarketOrderResourceBadge record={resolvedRecord} />
+                          </div>
 
-                        <h2 className="mt-1.5 truncate text-base font-bold text-fg">{order.productName}</h2>
+                          <h2 className="mt-1.5 truncate text-base font-bold text-fg">{order.productName}</h2>
 
-                        <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-fg-3">
-                          <span>{methodLabel}</span>
-                          {creditAmount !== null ? <span className="tabular-nums">{KRW_FMT.format(creditAmount)} C</span> : null}
-                          {timestamp ? (
-                            <span>
-                              {order.canceledAt ? t("취소 시각", "Canceled") : t("승인 시각", "Approved")}: {formatMarketDateTime(timestamp)}
-                            </span>
-                          ) : null}
+                          <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-fg-3">
+                            <span>{methodLabel}</span>
+                            {creditAmount !== null ? <span className="tabular-nums">{KRW_FMT.format(creditAmount)} C</span> : null}
+                            {timestamp ? (
+                              <span className="tabular-nums">
+                                {order.canceledAt ? t("취소 시각", "Canceled") : t("승인 시각", "Approved")}: {formatMarketDateTime(timestamp)}
+                              </span>
+                            ) : null}
+                          </div>
                         </div>
                       </div>
 
@@ -675,12 +693,12 @@ export function MarketOrdersPage() {
                         {partiallyRefunded ? (
                           <div className="space-y-0.5 sm:text-right">
                             <p className="text-xs text-fg-3">{t("환불 후 결제액", "Paid after refund")}</p>
-                            <p className="numeral tnum text-lg font-extrabold text-fg">
+                            <p className="numeral tnum text-lg font-extrabold tabular-nums text-fg">
                               {refundBalance === null ? t("금액 확인 필요", "Amount unavailable") : formatKrw(refundBalance)}
                             </p>
                           </div>
                         ) : (
-                          <p className="numeral tnum text-lg font-extrabold text-fg">{formatKrw(order.balanceAmount ?? order.amount)}</p>
+                          <p className="numeral tnum text-lg font-extrabold tabular-nums text-fg">{formatKrw(order.balanceAmount ?? order.amount)}</p>
                         )}
                         <MarketOrderResourceActions
                           order={order}
