@@ -4,10 +4,10 @@ import {
 } from "three";
 
 import { rememberArcadeLights } from "./studio-arcade-lights";
+import { arcadeAtlas, arcadeAtlasPoint, arcadeFront, arcadeGlass as glass, arcadeMarquee as sign } from "./studio-arcade-panel";
+import { isStudioBg3dEditedSurfaceMaterial } from "./studio-bg3d-material-capture-policy";
 
-const width = 128, height = 96;
-const glass = { left: 16, top: 0, w: 96, h: 68 };
-const sign = { left: 3, top: 72, w: 122, h: 24 };
+const { width, height } = arcadeAtlas;
 type Rect = (x: number, y: number, w: number, h: number, color: number) => void;
 const gold = 0xffee9b, mint = 0x96fffa, cream = 0xfff7c9, night = 0x110f30;
 
@@ -112,16 +112,13 @@ function nightLights() {
 
 function panel(root: Object3D, name: string) {
   const mesh = root.getObjectByName(name);
-  if (!(mesh instanceof Mesh) || !(mesh.material instanceof MeshStandardMaterial)
-    || mesh.material.map || mesh.material.emissiveMap) return;
+  if (!(mesh instanceof Mesh) || Array.isArray(mesh.material)) return;
   const geometry: BufferGeometry = mesh.geometry;
-  const { position, normal, uv } = geometry.attributes;
-  if (position?.count !== 384 || normal?.count !== position.count || uv?.count !== position.count) return;
-  const front: number[] = [];
-  for (let i = 0; i < normal.count; i++) {
-    if (normal.getZ(i) < -0.999 && position.getZ(i) < 0) front.push(i);
-  }
-  if (front.length !== 4) return;
+  const front = arcadeFront(geometry);
+  if (!front) return;
+  // 한쪽만 고유화해도 다른 쪽의 간판이나 화면은 유지한다.
+  if (isStudioBg3dEditedSurfaceMaterial(mesh.material)) return null;
+  if (!(mesh.material instanceof MeshStandardMaterial) || mesh.material.map || mesh.material.emissiveMap) return;
   return { mesh, geometry, front, material: mesh.material };
 }
 
@@ -131,9 +128,8 @@ function project({ geometry, front }: NonNullable<ReturnType<typeof panel>>, are
   // -Z 정면에서 화면 오른쪽은 로컬 -X다. 굽은 테두리에는 그림이 번지지 않게 빈 칸을 쓴다.
   for (let i = 0; i < uv.count; i++) uv.setXY(i, 0.05, 0.25);
   for (const i of front) {
-    const x = area.left + (position.getX(i) > 0 ? 0.5 : area.w - 0.5);
-    const y = area.top + (position.getY(i) > 0 ? 0.5 : area.h - 0.5);
-    uv.setXY(i, x / width, y / height);
+    const [u, v] = arcadeAtlasPoint(position, i, area);
+    uv.setXY(i, u, v);
   }
   uv.needsUpdate = true;
   return copy;
@@ -177,25 +173,29 @@ function displayMaterial(source: MeshStandardMaterial, atlas: DataTexture, forGl
 /** 검증한 게임기의 표시용 복제본에만 붙인다. 원본과 버튼·동전 투입구의 공유 자원은 건드리지 않는다. */
 export function lightArcadeDisplay(root: Object3D, target: "viewport" | "glb" = "viewport"): (() => void) | undefined {
   const screen = panel(root, "Arcade_CRTGlass"), title = panel(root, "Arcade_LitMarquee");
-  if (!screen || !title) return;
-  const screenGeometry = project(screen, glass), titleGeometry = project(title, sign);
+  if (screen === undefined || title === undefined) return;
+  const panels = [
+    ...(screen ? [{ ...screen, copy: project(screen, glass) }] : []),
+    ...(title ? [{ ...title, copy: project(title, sign) }] : []),
+  ];
+  if (!panels.length) return;
   const atlas = nightLights();
-  const light = displayMaterial(screen.material, atlas, target === "glb");
+  const light = displayMaterial(panels[0].material, atlas, target === "glb");
   light.name = "별밤 화면과 간판";
-  screen.mesh.geometry = screenGeometry;
-  title.mesh.geometry = titleGeometry;
-  screen.mesh.material = title.mesh.material = light;
+  for (const { mesh, copy } of panels) {
+    mesh.geometry = copy;
+    mesh.material = light;
+  }
   let disposed = false;
   return () => {
     if (disposed) return;
     disposed = true;
     // 장식이 붙어 있는 동안 별도로 교체된 재질이나 기하는 그 소유자에게 남긴다.
-    if (screen.mesh.geometry === screenGeometry) screen.mesh.geometry = screen.geometry;
-    if (title.mesh.geometry === titleGeometry) title.mesh.geometry = title.geometry;
-    if (screen.mesh.material === light) screen.mesh.material = screen.material;
-    if (title.mesh.material === light) title.mesh.material = title.material;
-    screenGeometry.dispose();
-    titleGeometry.dispose();
+    for (const { mesh, geometry, material, copy } of panels) {
+      if (mesh.geometry === copy) mesh.geometry = geometry;
+      if (mesh.material === light) mesh.material = material;
+      copy.dispose();
+    }
     light.dispose();
     atlas.dispose();
   };

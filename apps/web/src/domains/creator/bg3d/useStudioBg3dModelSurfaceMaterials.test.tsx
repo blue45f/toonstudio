@@ -128,7 +128,27 @@ describe("뷰포트 재질 준비·복원", () => {
       expect(material.color.getHexString()).toBe("335577");
       expect(material.map?.image).toMatchObject({ width: 1, height: 1, data: new Uint8Array([255, 0, 0, 255]) });
       expect(material.emissiveMap).toBeNull();
-      expect(arcadeSurface(root, "Arcade_LitMarquee").map).toBeNull();
+      expect(material.emissive.getHex()).toBe(0);
+      const screen = root.getObjectByName("Arcade_CRTGlass");
+      if (!(screen instanceof THREE.Mesh)) throw Error("CRT 표면 누락");
+      const geometry: THREE.BufferGeometry = screen.geometry;
+      const { position, uv, normal } = geometry.attributes;
+      let count = 0;
+      for (let i = 0; i < uv.count; i++) {
+        if (normal.getZ(i) >= -0.999 || position.getZ(i) >= 0) continue;
+        expect(uv.getX(i)).toBeCloseTo(position.getX(i) > 0 ? 0 : 1, 6);
+        expect(uv.getY(i)).toBeCloseTo(position.getY(i) > 0 ? 0 : 1, 6);
+        count++;
+      }
+      expect(count).toBe(4);
+      // CRT만 바꿔도 간판 장식은 유지된다. 버튼은 간판과 같은 원본을 쓰지만 그림 대상이 아니다.
+      const marquee = root.getObjectByName("Arcade_LitMarquee");
+      if (!(marquee instanceof THREE.Mesh)) throw Error("간판 표면 누락");
+      const panel: THREE.Material = marquee.material;
+      if (!(panel instanceof THREE.MeshStandardMaterial || panel instanceof THREE.MeshBasicMaterial)) throw Error("간판 재질 누락");
+      expect(panel.map?.image).toMatchObject({ width: 128, height: 96 });
+      expect(panel.map).not.toBe(material.map);
+      expect(arcadeSurface(root, "Arcade_ActionButton_1_1").map).toBeNull();
     }
     view.unmount();
     expect(arcadeSurface(fresh.root).map).toBeNull();

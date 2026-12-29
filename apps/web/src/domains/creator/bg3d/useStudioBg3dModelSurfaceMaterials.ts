@@ -83,7 +83,8 @@ export function useStudioBg3dModelSurfaceMaterials(input: {
       }
       // 사용자 재질 슬롯과 채색 대상은 원본 GLB에만 연결한다.
       if (materialToken.showConeStand) cleanup.push(attachStageConeStand(clone.root));
-      const release = attachStageDisplayDetails(clone.root, hash, Boolean(materialOverride || modelTexturePaint || editedSurface));
+      const release = attachStageDisplayDetails(clone.root, hash,
+        materialOverride || modelTexturePaint ? "whole" : editedSurface ? "surfaces" : "none");
       if (release) cleanup.push(release);
       const lineAdapter = createStudioBg3dPrimitiveEditLineArtAdapter(clone.root);
       cleanup.push(() => lineAdapter.dispose());

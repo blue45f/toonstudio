@@ -1,8 +1,8 @@
 import { createHash, randomUUID } from "node:crypto";
 import { buffer } from "node:stream/consumers";
 
-import { NodeIO } from "@gltf-transform/core";
-import { ALL_EXTENSIONS, type Light } from "@gltf-transform/extensions";
+import { NodeIO, type Primitive } from "@gltf-transform/core";
+import { ALL_EXTENSIONS, type EmissiveStrength, type Light } from "@gltf-transform/extensions";
 import { expect, test, type Download, type Locator, type Page } from "@playwright/test";
 import { decodePng } from "image-js";
 import { Color } from "three";
@@ -40,8 +40,32 @@ async function screenImage(page: Page) {
   return { name: "직접-그린-게임기-화면.png", mimeType: "image/png", buffer: Buffer.from(png, "base64") };
 }
 
-type SceneName = "arcade-default" | "arcade-scene" | "arcade-reimport";
+type SceneName = "arcade-default" | "arcade-scene" | "arcade-reimport" | "arcade-repainted";
 type Activate = (button: Locator) => Promise<void>;
+
+/** -Z에서 보는 좌상단은 로컬 +X, +Y다. 정점 순서와 무관하게 실제 앞면 네 곳을 확인한다. */
+function checkPanelUv(primitive: Primitive, [left, top, right, bottom]: readonly [number, number, number, number]) {
+  const position = primitive.getAttribute("POSITION"), normal = primitive.getAttribute("NORMAL");
+  const texture = primitive.getMaterial()?.getBaseColorTextureInfo();
+  if (!position || !normal || !texture) throw new Error("게임기 앞면의 형상 또는 그림이 없습니다.");
+  expect(texture.getExtension("KHR_texture_transform")).toBeNull();
+  const uv = primitive.getAttribute("TEXCOORD_" + texture.getTexCoord());
+  const array = uv?.getArray();
+  if (!uv || !array?.length) throw new Error("게임기 앞면의 이미지 좌표가 없습니다.");
+  const corners = new Set<number>();
+  for (let i = 0; i < position.getCount(); i++) {
+    const [x, y, z] = position.getElement(i, [0, 0, 0]);
+    if (z >= 0 || normal.getElement(i, [0, 0, 0])[2] >= -0.999) continue;
+    const corner = (x > 0 ? 0 : 1) + (y > 0 ? 0 : 2);
+    expect(corners.has(corner)).toBe(false);
+    corners.add(corner);
+    const [u, v] = uv.getElement(i, [0, 0]);
+    expect(u).toBeCloseTo(x > 0 ? left : right, 6);
+    expect(v).toBeCloseTo(y > 0 ? top : bottom, 6);
+  }
+  expect(corners.size).toBe(4);
+  return Array.from(array);
+}
 
 async function checkSceneGlb(file: Download, name: SceneName) {
   expect(file.suggestedFilename()).toBe(name + ".glb");
@@ -86,48 +110,51 @@ async function checkSceneGlb(file: Download, name: SceneName) {
     return { primitive, material };
   };
   const { primitive, material: crt } = surface("Arcade_CRTGlass");
-  const texture = crt.getBaseColorTextureInfo();
-  if (!texture) throw new Error("게임기 화면에 그림이 연결되지 않았어요.");
-  const uv = primitive.getAttribute("TEXCOORD_" + texture.getTexCoord())?.getArray();
-  if (!uv?.length) throw new Error("게임기 화면의 이미지 좌표가 없습니다.");
+  const uv = checkPanelUv(primitive, name === "arcade-default"
+    ? [16.5 / 128, 0.5 / 96, 111.5 / 128, 67.5 / 96] : [0, 0, 1, 1]);
   const checked = {
     input: { name: file.suggestedFilename(), mimeType: declared.mimeType, buffer: bytes },
-    hash: "sha256:" + declared.sha256, uv: Array.from(uv), metadata: stage.getExtras().toonstudioSceneExport,
+    hash: "sha256:" + declared.sha256, uv, metadata: stage.getExtras().toonstudioSceneExport,
   };
-  const marquee = surface("Arcade_LitMarquee").material;
+  const { primitive: sign, material: marquee } = surface("Arcade_LitMarquee");
   const button = surface("Arcade_ActionButton_1_1").material;
   expect(button).not.toBe(crt);
   expect(button.getBaseColorTexture()).toBeNull();
   expect(button.getEmissiveTexture()).toBeNull();
-  if (name === "arcade-default") {
-    const atlas = crt.getBaseColorTexture();
-    const image = atlas?.getImage();
-    if (!image) throw new Error("기본 게임기의 화면과 간판 그림이 없습니다.");
-    for (const display of [crt, marquee]) {
-      expect(display.getBaseColorTexture()).toBe(atlas);
-      expect(display.getEmissiveTexture()).toBeNull();
-      expect(display.getEmissiveFactor()).toEqual([0, 0, 0]);
+  const atlas = marquee.getBaseColorTexture();
+  const night = atlas?.getImage();
+  if (!night) throw new Error("게임기 간판의 밤 그림이 없습니다.");
+  const lights = decodePng(night).convertColor("RGBA");
+  expect([lights.width, lights.height]).toEqual([128, 96]);
+  expect(lights.getPixel(62, 21)).toEqual([255, 247, 201, 255]); // 화면의 달
+  expect(lights.getPixel(68, 75)).toEqual([150, 255, 250, 255]); // 간판의 ‘밤’
+  checkPanelUv(sign, [3.5 / 128, 72.5 / 96, 124.5 / 128, 95.5 / 96]);
+  for (const display of [crt, marquee]) {
+    expect(display.getEmissiveTexture()).toBeNull();
+    if (display === marquee || name === "arcade-default" || name === "arcade-repainted") {
       expect(display.getExtension("KHR_materials_unlit")).toBeTruthy();
+      expect(display.getEmissiveFactor()).toEqual([0, 0, 0]);
+    } else {
+      const strength = display.getExtension<EmissiveStrength>("KHR_materials_emissive_strength")?.getEmissiveStrength() ?? 1;
+      expect(display.getEmissiveFactor().map(channel => channel * strength)).toEqual([0, 0, 0]);
+    }
+    if (display === marquee || name === "arcade-default") {
       for (const channel of display.getBaseColorFactor().slice(0, 3)) expect(channel).toBeCloseTo(0.865, 5);
     }
-    const lights = decodePng(image).convertColor("RGBA");
-    expect([lights.width, lights.height]).toEqual([128, 96]);
-    expect(lights.getPixel(62, 21)).toEqual([255, 247, 201, 255]); // 화면의 달
-    expect(lights.getPixel(68, 75)).toEqual([150, 255, 250, 255]); // 간판의 ‘밤’
+  }
+  if (name === "arcade-default") {
+    expect(crt.getBaseColorTexture()).toBe(atlas);
     return checked;
   }
   const [r, g, b, alpha] = crt.getBaseColorFactor();
   expect("#" + new Color(r, g, b).getHexString()).toBe(color);
   expect(alpha).toBe(1);
-  expect(crt.getEmissiveTexture()).toBeNull();
   const image = crt.getBaseColorTexture()?.getImage();
   if (!image) throw new Error("게임기 화면에 교체한 이미지가 연결되지 않았어요.");
   const decoded = decodePng(image).convertColor("RGBA").getRawImage();
   expect([decoded.width, decoded.height]).toEqual([2, 2]);
   expect(Array.from(decoded.data)).toEqual(pixels);
   expect(marquee).not.toBe(crt);
-  expect(marquee.getBaseColorTexture()).toBeNull();
-  expect(marquee.getEmissiveTexture()).toBeNull();
   return checked;
 }
 
@@ -186,6 +213,18 @@ async function selectCrtSurface(dialog: Locator) {
   return panel;
 }
 
+async function replaceScreen(panel: Locator, activate: Activate) {
+  await activate(panel.getByRole("button", { name: "선택 표면 고유화", exact: true }));
+  await expect(panel.getByRole("status").filter({ hasText: "선택한 표면만 별도 재질로" })).toBeVisible();
+  await panel.getByRole("combobox", { name: "색상 방식", exact: true }).selectOption({ label: "색상 덮어쓰기" });
+  await panel.getByLabel("재질 색상", { exact: true }).fill(color);
+  await panel.getByLabel("색상 강도", { exact: true }).fill("1");
+  await panel.getByLabel(/재질 이미지 교체/u).setInputFiles(await screenImage(panel.page()));
+  await activate(panel.getByRole("button", { name: "공유 재질에 적용", exact: true }));
+  await expect(panel.getByRole("status").filter({ hasText: "재질을 적용했어요" })).toBeVisible({ timeout: PREPARE });
+  await expect(panel.getByRole("checkbox", { name: "교체 이미지 제거" })).toBeEnabled({ timeout: PREPARE });
+}
+
 async function importScene(dialog: Locator, input: Awaited<ReturnType<typeof exportScene>>["input"], activate: Activate) {
   await openProfessionalView(dialog, activate);
   await selectBg3dUiTask(dialog, "models");
@@ -205,7 +244,7 @@ async function importScene(dialog: Locator, input: Awaited<ReturnType<typeof exp
   await picker.setInputFiles(input);
   await expect(viewport).toHaveAttribute("data-studio-bg3d-viewport-selected-ids", /^[^,]+$/u, { timeout: PREPARE });
   await expect(library).toHaveAttribute("aria-busy", "false", { timeout: PREPARE });
-  await selectCrtSurface(dialog);
+  return selectCrtSurface(dialog);
 }
 
 for (const [width, height] of [[1440, 900], [375, 812]] as const) {
@@ -248,21 +287,13 @@ for (const [width, height] of [[1440, 900], [375, 812]] as const) {
           await renderedStageSample(viewport.locator("canvas:visible").first(), undefined, PREPARE);
           return selected;
         });
-        await test.step("편집 전 표시 장면 GLB에서 화면과 간판의 발광 그림 확인", async () => {
+        const original = await test.step("편집 전 표시 장면 GLB에서 화면과 간판의 밤 그림 확인", async () => {
           await openProfessionalView(dialog, activate);
-          await exportScene(dialog, "arcade-default", activate);
+          return exportScene(dialog, "arcade-default", activate);
         });
         await test.step("화면을 고유화하고 색상과 네 모서리 그림 교체", async () => {
           const panel = await selectScreen(dialog, id, activate);
-          await activate(panel.getByRole("button", { name: "선택 표면 고유화", exact: true }));
-          await expect(panel.getByRole("status").filter({ hasText: "선택한 표면만 별도 재질로" })).toBeVisible();
-          await panel.getByRole("combobox", { name: "색상 방식", exact: true }).selectOption({ label: "색상 덮어쓰기" });
-          await panel.getByLabel("재질 색상", { exact: true }).fill(color);
-          await panel.getByLabel("색상 강도", { exact: true }).fill("1");
-          await panel.getByLabel(/재질 이미지 교체/u).setInputFiles(await screenImage(page));
-          await activate(panel.getByRole("button", { name: "공유 재질에 적용", exact: true }));
-          await expect(panel.getByRole("status").filter({ hasText: "재질을 적용했어요" })).toBeVisible({ timeout: PREPARE });
-          await expect(panel.getByRole("checkbox", { name: "교체 이미지 제거" })).toBeEnabled({ timeout: PREPARE });
+          await replaceScreen(panel, activate);
           await page.screenshot({ path: info.outputPath("edited-screen.png") });
         });
         const saved = await test.step("원고에 적용하고 기기에 저장", async () => {
@@ -314,6 +345,23 @@ for (const [width, height] of [[1440, 900], [375, 812]] as const) {
             sceneDocument: {
               nodes: [{ kind: "model" }],
               attachments: [{ hash: edited.hash, rights: { status: "owned" } }],
+            },
+          });
+        });
+        await current.close();
+        current = await context.newPage();
+        await test.step("기본 GLB를 새 원고로 가져와 화면만 다시 칠해도 간판과 무조명 재질 유지", async () => {
+          await prepare(current, "/studio/draft/arcade-repaint-" + randomUUID() + "?workspace=draw");
+          await openTool(current, "bg3d");
+          const imported = current.getByTestId("studio-bg3d-dialog").filter({ visible: true });
+          const panel = await importScene(imported, original.input, activate);
+          await replaceScreen(panel, activate);
+          await current.screenshot({ path: info.outputPath("repainted-screen.png") });
+          const repainted = await exportScene(imported, "arcade-repainted", activate);
+          expect(repainted.metadata).toMatchObject({
+            sceneDocument: {
+              nodes: [{ kind: "model", materialSlots: [{ surfaceId: expect.any(String) }] }],
+              attachments: [{ hash: original.hash, rights: { status: "owned" } }],
             },
           });
         });

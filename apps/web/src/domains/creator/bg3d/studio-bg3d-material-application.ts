@@ -1,5 +1,6 @@
 /** 선택한 슬롯의 렌더 재질만 교체한다. 사전 준비가 모두 끝나기 전에는 실제 메시를 변경하지 않는다. */
 import * as THREE from "three";
+import { prepareArcadePicture } from "./studio-arcade-panel";
 import { studioBg3dImplicitMaterialId, type StudioBg3dMaterialDefinition, type StudioBg3dMaterialEditing, type StudioBg3dMaterialInstance } from "../contracts/studio-bg3d-material-editing";
 import type { StudioBg3dMaterialSlotBinding } from "../contracts/studio-bg3d-material-slots";
 import { applyStudioBg3dMaterialOverride } from "./studio-bg3d-material-overrides";
@@ -60,10 +61,16 @@ export function applyStudioBg3dSurfaceMaterials(input: StudioBg3dMaterialApplica
   const slots = collectStudioBg3dMaterialSlots(input.sourceRoot);
   const mats = new Set<THREE.Material>(), textures = new Set<THREE.Texture>();
   const changes = new Map<THREE.Mesh, { original: THREE.Material | THREE.Material[]; next: THREE.Material | THREE.Material[] }>();
+  const pictures = new Map<THREE.Mesh, { original: THREE.BufferGeometry; image: THREE.BufferGeometry }>();
   let appliedSlots = 0, disposed = false, installed = false;
   const dispose = () => {
     if (disposed) return; disposed = true;
     if (installed) for (const [mesh, change] of changes) if (mesh.material === change.next) mesh.material = change.original;
+    for (const [mesh, { original, image }] of pictures) {
+      if (mesh.geometry === image) mesh.geometry = original;
+      image.dispose();
+    }
+    pictures.clear();
     for (const texture of textures) texture.dispose();
     for (const material of mats) material.dispose();
     changes.clear(); textures.clear(); mats.clear();
@@ -87,6 +94,10 @@ export function applyStudioBg3dSurfaceMaterials(input: StudioBg3dMaterialApplica
       applyStudioBg3dMaterialOverride(source, material, definition.settings);
       material.vertexColors = studioBg3dSurfaceVertexColors(slot, source);
       applyTextures(material, definition, input.images, textures);
+      if (definition.image) {
+        const image = prepareArcadePicture(slot, input.attachmentHash, material, definition);
+        if (image) pictures.set(mesh, { original: mesh.geometry, image });
+      }
       markStudioBg3dEditedSurfaceMaterial(material);
       const change = changes.get(mesh) ?? { original: mesh.material, next: Array.isArray(mesh.material) ? [...mesh.material] : mesh.material };
       if (Array.isArray(change.next)) {
@@ -98,6 +109,7 @@ export function applyStudioBg3dSurfaceMaterials(input: StudioBg3dMaterialApplica
       }
       changes.set(mesh, change); appliedSlots += 1;
     }
+    for (const [mesh, picture] of pictures) mesh.geometry = picture.image;
     for (const [mesh, change] of changes) mesh.material = change.next;
     installed = true;
     return { appliedSlots, dispose };

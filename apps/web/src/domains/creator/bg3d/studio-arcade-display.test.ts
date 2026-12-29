@@ -1,10 +1,15 @@
 import { readFileSync } from "node:fs";
 import {
-  Box3, DataTexture, LinearMipmapLinearFilter, Mesh, MeshStandardMaterial, NearestFilter, Raycaster,
+  Box3, ClampToEdgeWrapping, DataTexture, LinearMipmapLinearFilter, Mesh, MeshStandardMaterial, NearestFilter, Raycaster, RepeatWrapping,
   SRGBColorSpace, Vector3, type BufferGeometry, type Object3D,
 } from "three";
 import { expect, it, vi } from "vitest";
 
+import { createStudioBg3dImplicitMaterialDefinition } from "../contracts/studio-bg3d-material-editing";
+import { applyStudioBg3dSurfaceMaterials } from "./studio-bg3d-material-application";
+import { MATERIAL_TEST_PNG } from "./studio-bg3d-material-editing.test-fixture";
+import { collectStudioBg3dMaterialSlots } from "./studio-bg3d-material-slots";
+import { STUDIO_ARCADE_CABINET } from "./studio-catalog-prop-surface";
 import { lightArcadeDisplay } from "./studio-arcade-display";
 import { createStudioBg3dGltfLoader } from "./studio-bg3d-gltf-loader";
 
@@ -119,6 +124,63 @@ it("장식이 붙은 뒤 사용자가 바꾼 화면 재질은 해제 시에도 �
   expect(crt.mesh.material).toBe(replacement);
   expect(crt.mesh.geometry).toBe(crt.geometry);
   replacement.dispose();
+});
+
+it("교체한 화면만 원래의 파란 발광을 빼고, 다른 면의 재질과 직접 설정한 발광·반복은 보존한다", async () => {
+  const sourceRoot = await cabinet("webgl");
+  const root = sourceRoot.clone(true), original = part(sourceRoot, screen);
+  const slots = collectStudioBg3dMaterialSlots(sourceRoot);
+  const crt = slots.find(slot => slot.mesh.name === screen), sign = slots.find(slot => slot.mesh.name === title);
+  if (!crt || !sign) throw new Error("게임기 표면 누락");
+  const { surfaceId } = crt;
+  const hash = "sha256:" + STUDIO_ARCADE_CABINET.sha256;
+  const image = new DataTexture(new Uint8Array([0, 0, 255, 255]), 1, 1);
+  image.wrapS = image.wrapT = RepeatWrapping;
+  function apply(attachmentHash: string, materialKey: string, adjust = false) {
+    const base = createStudioBg3dImplicitMaterialDefinition({ attachmentHash, materialKey });
+    const definition = { ...base, image: MATERIAL_TEST_PNG, ...(adjust ? {
+      uv: { ...base.uv, scaleX: 2 },
+      settings: { ...base.settings, emissiveIntensity: 0.43, emissiveColor: "#112233" },
+    } : {}) };
+    return applyStudioBg3dSurfaceMaterials({
+      root, sourceRoot, attachmentHash, sources: new Map([[attachmentHash, sourceRoot]]),
+      images: new Map([[MATERIAL_TEST_PNG.dataUrl, image]]), editing: { version: 1, definitions: [definition] },
+      bindings: [{ surfaceId, materialId: definition.id }],
+    });
+  }
+  const foreign = apply("sha256:" + "a".repeat(64), crt.materialKey);
+  expect(part(root, screen).geometry).toBe(original.geometry);
+  expect(part(root, screen).material.emissive).toEqual(original.material.emissive);
+  foreign.dispose();
+
+  const first = apply(hash, crt.materialKey);
+  const edited = part(root, screen);
+  expect(edited.geometry).not.toBe(original.geometry);
+  expect(edited.material.map?.wrapS).toBe(ClampToEdgeWrapping);
+  expect(edited.material.color.getHex()).toBe(0xffffff);
+  expect(edited.material.emissive.getHex()).toBe(0);
+  const release = vi.spyOn(edited.geometry, "dispose");
+  first.dispose();
+  first.dispose();
+  expect(release).toHaveBeenCalledOnce();
+  expect(part(root, screen).geometry).toBe(original.geometry);
+  expect(part(root, screen).material).toBe(original.material);
+  expect(image.wrapS).toBe(RepeatWrapping);
+
+  const custom = apply(hash, crt.materialKey, true);
+  const { material } = part(root, screen);
+  expect(material.emissiveIntensity).toBeCloseTo(0.43);
+  expect(material.emissive.getHex()).toBe(0x112233);
+  expect(material.map?.wrapS).toBe(RepeatWrapping);
+  expect(material.map?.matrix.elements[0]).toBe(2);
+  custom.dispose();
+
+  const borrowed = apply(hash, sign.materialKey);
+  const marquee = part(sourceRoot, title).material;
+  expect(part(root, screen).material.emissiveIntensity).toBe(marquee.emissiveIntensity);
+  expect(part(root, screen).material.color).toEqual(marquee.color);
+  borrowed.dispose();
+  image.dispose();
 });
 
 it("앞면 정보가 맞지 않으면 두 판 모두 원래 상태를 유지한다", async () => {
