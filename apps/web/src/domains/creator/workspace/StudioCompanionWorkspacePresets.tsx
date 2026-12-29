@@ -143,7 +143,7 @@ export function StudioCompanionWorkspacePresets({
                 "group flex min-h-14 w-full items-center gap-2.5 rounded-xl border px-2.5 py-2 text-left outline-none",
                 "transition-[border-color,background-color,box-shadow,color] duration-200 ease-out-expo motion-reduce:transition-none",
                 "focus-visible:ring-2 focus-visible:ring-accent/70 focus-visible:ring-offset-2 focus-visible:ring-offset-panel",
-                "disabled:cursor-not-allowed disabled:opacity-45",
+                "disabled:cursor-not-allowed disabled:border-dashed disabled:bg-raised disabled:text-(--color-disabled-fg)",
                 active
                   ? "border-accent/55 bg-accent-soft text-fg ring-1 ring-accent/20"
                   : "border-line/70 bg-card text-fg-2 hover:border-line-strong hover:bg-raised hover:text-fg"
