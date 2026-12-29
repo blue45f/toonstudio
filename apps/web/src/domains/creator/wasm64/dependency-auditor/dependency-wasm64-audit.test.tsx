@@ -60,6 +60,10 @@ describe("1. 실제 저장소 정본 정합성 검증", () => {
     };
     expect(MEASURED_DEPENDENCY_AUDIT_CATALOG).toHaveLength(23);
     for (const entry of MEASURED_DEPENDENCY_AUDIT_CATALOG) {
+      if (entry.packageName === "pixi.js") {
+        expect(rootPkg.dependencies[entry.packageName]).toBeUndefined();
+        continue;
+      }
       expect(rootPkg.dependencies[entry.packageName]).toBe(entry.version);
     }
   });
@@ -125,11 +129,11 @@ describe("2. 카탈로그 불변식 및 중복 의존성군 구조", () => {
       .filter((entry) => entry.prodImportFileCount === 0)
       .map((entry) => entry.packageName);
     expect(new Set(removedFromProduction)).toEqual(
-      new Set(LEGACY_WASM64_RATCHET_PACKAGES.filter((name) => name !== "bezier-js")),
+      new Set([...LEGACY_WASM64_RATCHET_PACKAGES.filter((name) => name !== "bezier-js"), "pixi.js"]),
     );
     expect(
       MEASURED_DEPENDENCY_AUDIT_CATALOG.filter((entry) => entry.importFileCount === 0).map((entry) => entry.packageName),
-    ).toEqual(["lazy-brush"]);
+    ).toEqual(["pixi.js", "lazy-brush"]);
     expect(getDependencyAuditEntry("bezier-js")).toBeUndefined();
   });
 

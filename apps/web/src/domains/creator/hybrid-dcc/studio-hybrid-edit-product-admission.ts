@@ -57,7 +57,7 @@ export const STUDIO_HYBRID_EDIT_PRODUCT_SURFACES = Object.freeze({
   "object-pick-spatial-index":
     "StudioPage marquee → selectIdsByMarquee (RBush primary) · pickObjectIdAtPoint for point hits",
   "pixi-selectable-overlay":
-    "createHybridPixiEditOverlayHost → createStudioPixiSceneProvider dedicated overlay",
+    "createHybridPixiEditOverlayHost → createStudioNativeSceneOverlayProvider dedicated overlay",
 } as const satisfies Record<StudioHybridEditProductSurface, string>);
 
 /**

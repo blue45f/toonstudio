@@ -12,8 +12,8 @@
  * package's global declarations out of its type universe: loading them reorders
  * lib.dom's HTMLCanvasElement overloads and breaks unrelated Canvas2D test mocks
  * (see `shared/types/vendor/canvaskit-wasm-shim.d.ts`). It is also not a direct
- * dependency — it only reaches the lockfile transitively via canvaskit-wasm and
- * pixi.js — so a bare `/// <reference types="@webgpu/types" />` would not resolve
+ * dependency — it only reaches the lockfile transitively via canvaskit-wasm —
+ * so a bare `/// <reference types="@webgpu/types" />` would not resolve
  * from the root under pnpm's isolated node_modules.
  *
  * This file therefore declares only the five flag-constant objects, with member

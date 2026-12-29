@@ -171,7 +171,7 @@ renderer-neutral canonical 모델을 권위로 두고, 아래 엔진을 교체 �
 | --- | --- |
 | Raw WebGPU / WGSL | RGBA16F 브러시 타일, 레이어 합성, 필터, readback·device-loss replay의 기본 픽셀 권위 |
 | `canvaskit-wasm` (Skia) | 정밀 벡터, 패스, 텍스트, PDF/출판 렌더링과 CPU/GPU 품질 기준 |
-| `pixi.js` | 별도 투명 surface의 GPU scene graph, z-order, 선택, hover, custom hit-area와 transform overlay |
+| `native-canvas2d-overlay` (`studio-native-scene-overlay-provider.ts`) | 별도 투명 Canvas 2D surface의 `pointer-events: none` 선택 오버레이(2D 컨텍스트 부재 시 fail-closed, 기존 `pixi.js` 제거) |
 | `konva` + `react-konva` | 오브젝트, 텍스트, 말풍선의 선택/변형/히트테스트 overlay. 문서나 브러시 픽셀 권위는 맡지 않음 |
 | `paper` + `polygon-clipping` | Bézier 교차, 스무딩, 단순화, 부울 같은 경로 기하 계산. 화면 renderer가 아니라 동적으로 격리한 vector geometry provider |
 | Vello 0.10 Classic + `vello_hybrid` 0.2 | 같은 StudioGpuFabric `GPUDevice`를 채택하는 명시 선택형 벡터 provider. Classic과 실제 sparse-strip Hybrid는 별도 backend이며, 지원하지 않는 text, mask, filter 조합은 GPU 제출 전에 fail-closed되고 다른 엔진으로 자동 재시도하지 않음 |

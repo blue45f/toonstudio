@@ -286,23 +286,23 @@ const TWO_D_ROWS: readonly EngineeringMapRow[] = [
   {
     id: "pixijs",
     name: "PixiJS",
-    status: "live",
+    status: "retired",
     link: { title: "PixiJS", url: "https://pixijs.com/" },
     asOf: AS_OF,
     cells: {
       role: t(
-        "Konva 위에 투명 캔버스를 겹쳐, 선택한 요소의 테두리와 옅은 면만 GPU로 그립니다(마우스 올림 강조·클릭 판정·변형 핸들은 Konva). CanvasKit 섬이 페이지를 legacy로 판정할 때만 켜집니다.",
-        "A transparent canvas layered over Konva that draws only the outline and a light fill of the selected elements on the GPU (hover highlights, hit-testing and transform handles stay with Konva). It is mounted only when the CanvasKit island rates the page as legacy.",
+        "이전에는 Konva 위에 투명 캔버스를 겹쳐 선택 오버레이를 그렸으나, 제로 의존성 네이티브 Canvas 2D 오버레이(studio-native-scene-overlay-provider.ts)로 교체하고 pixi.js 의존성을 제거했습니다.",
+        "Previously drew selection overlays on a transparent canvas over Konva; replaced with the zero-dependency native Canvas 2D overlay (studio-native-scene-overlay-provider.ts) and removed pixi.js.",
       ),
       license: same("MIT"),
-      mode: t("런타임 · 지연 로드", "Runtime · lazy"),
+      mode: t("제거됨 · 네이티브 대체", "Removed · native replacement"),
       note: t(
-        "문서·브러시 픽셀의 권위는 없고 '선택 오버레이 섬'만 단독 소유합니다(렌더러 역할 원장). 같은 권위를 두 엔진이 나눠 갖지 않는 것이 이 저장소의 규칙입니다(ADR-0003).",
-        "It has no authority over document or brush pixels; it is the sole owner of just one thing, the selection-overlay island (renderer role ledger). Never letting two engines share one authority is a rule of this repository (ADR-0003).",
+        "문서·브러시 픽셀의 권위는 없고 '선택 오버레이 섬'은 이제 native-canvas2d-overlay가 단독 소유합니다(렌더러 역할 원장, ADR-0003).",
+        "No authority over document or brush pixels; native-canvas2d-overlay now solely owns the selection-overlay island (renderer role ledger, ADR-0003).",
       ),
     },
     evidence: [
-      "apps/web/src/domains/creator/render/studio-pixi-scene-provider.ts",
+      "apps/web/src/domains/creator/render/studio-native-scene-overlay-provider.ts",
       "apps/web/src/domains/creator/workspace/StudioPixiSceneOverlayHost.tsx",
       "docs/engines/renderer-roles.md",
       "docs/adr/0003-one-primary-surface-owner.md",
