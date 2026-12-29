@@ -1,0 +1,68 @@
+.guide-steps {
+  --guide-number: 1.75rem;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+
+.guide-steps li {
+  position: relative;
+}
+
+/* 숫자 사이를 한 줄로 이어 그림과 설명을 한 순서로 읽게 한다. */
+.guide-steps li::before {
+  content: "";
+  position: absolute;
+  inset-inline-start: calc(0.5rem + var(--guide-number) / 2);
+  inset-block: 0;
+  border-inline-start: 1px solid var(--color-line-strong);
+  pointer-events: none;
+}
+
+.guide-steps li:first-child::before { inset-block-start: 50%; }
+.guide-steps li:last-child::before { inset-block-end: 50%; }
+
+.guide-steps__link {
+  display: grid;
+  grid-template-columns: var(--guide-number) clamp(4rem, 20vw, 9rem) minmax(0, 1fr) auto;
+  align-items: center;
+  gap: clamp(0.5rem, 2vw, 1.25rem);
+  min-block-size: 44px;
+  padding: 0.625rem 0.5rem;
+  border-radius: 0.75rem;
+  color: var(--color-fg);
+}
+
+.guide-steps__number {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  inline-size: var(--guide-number);
+  block-size: var(--guide-number);
+  border: 1px solid var(--color-line-strong);
+  border-radius: 50%;
+  background: var(--color-panel);
+  font-weight: 700;
+}
+
+.guide-steps li:first-child .guide-steps__number {
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+  border-color: var(--color-accent);
+}
+
+.guide-steps a:is(:hover, :focus-visible) {
+  background: var(--color-raised);
+}
+
+.guide-steps a:focus-visible {
+  outline: 2px solid var(--color-fg);
+  outline-offset: 2px;
+}
+
+@media (forced-colors: active) {
+  .guide-steps li::before,
+  .guide-steps .guide-steps__number {
+    border-color: CanvasText;
+  }
+}
