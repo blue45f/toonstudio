@@ -32,6 +32,8 @@ type RawStorageRead =
   | { readonly readable: false };
 
 const memoryReportCache = new Map<string, CachedReportEntry>();
+// 같은 clear 이벤트를 받는 여러 구독자가 앞선 구독자의 캐시 삭제에 영향을 받지 않게 한다.
+const clearedScopesByEvent = new WeakMap<Event, readonly string[]>();
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
@@ -262,23 +264,23 @@ export function subscribeReverseWorldviewReport(
 
   const handleStorage = (event: Event) => {
     const storageEvent = event as StorageEvent;
-    if (!storageEvent.key || !storageEvent.key.startsWith(REVERSE_WORLDVIEW_REPORT_STORAGE_PREFIX)) return;
-    const changedScope = storageEvent.key.slice(REVERSE_WORLDVIEW_REPORT_STORAGE_PREFIX.length);
-    if (filterScope && changedScope !== filterScope) return;
-    if (!storageEvent.newValue) {
-      memoryReportCache.delete(changedScope);
-      listener({ scopeKey: changedScope, report: null });
+    if (storageEvent.storageArea && storageEvent.storageArea !== resolveBrowserStorage()) return;
+    if (storageEvent.key === null) {
+      let scopes = clearedScopesByEvent.get(event);
+      if (!scopes) {
+        scopes = [...new Set([REVERSE_WORLDVIEW_DEFAULT_SCOPE, ...memoryReportCache.keys()])];
+        clearedScopesByEvent.set(event, scopes);
+      }
+      for (const scope of filterScope ? [filterScope] : scopes) {
+        listener({ scopeKey: scope, report: readReportFromStorage(scope) });
+      }
       return;
     }
-    try {
-      const parsed = unwrapStoredReport(JSON.parse(storageEvent.newValue));
-      if (parsed) {
-        memoryReportCache.set(changedScope, { report: parsed, storageRaw: storageEvent.newValue });
-        listener({ scopeKey: changedScope, report: parsed });
-      }
-    } catch (error) {
-      void error;
-    }
+    if (!storageEvent.key.startsWith(REVERSE_WORLDVIEW_REPORT_STORAGE_PREFIX)) return;
+    const changedScope = storageEvent.key.slice(REVERSE_WORLDVIEW_REPORT_STORAGE_PREFIX.length);
+    if (filterScope && changedScope !== filterScope) return;
+    // 지연된 이벤트의 newValue 대신 실제 원문으로 읽어 최신 저장과 실패 폴백을 보호한다.
+    listener({ scopeKey: changedScope, report: readReportFromStorage(changedScope) });
   };
 
   target.addEventListener(REVERSE_WORLDVIEW_REPORT_UPDATED_EVENT, handleCustom);
