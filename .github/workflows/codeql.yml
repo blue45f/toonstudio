@@ -12,7 +12,7 @@ on:
         type: boolean
         default: false
   # 매일 03:17 UTC(비정시·비피크)로 Linux 기준 분석을 실행하고,
-  # Swift(macOS 26)는 매주 월요일 05:43 UTC에만 분리 실행해 러너 용량 경합을 줄인다.
+  # Swift(macOS 26)는 주간 고정 실행과 입력 변경 시 일일 실행으로 러너 경합을 줄인다.
   schedule:
     - cron: "17 3 * * *"
     - cron: "43 5 * * 1"
@@ -24,7 +24,7 @@ permissions:
 # 그 사이 쌓인 대기 실행은 GitHub 가 최신 하나로 합친다. PR 분석은 새 커밋이 오면 이전 것을 취소한다.
 # scripts/cleanup-superseded-actions-runs.mjs 도 main push 의 이 워크플로 실행은 취소하지 않는다.
 concurrency:
-  group: codeql-${{ github.event_name }}-${{ github.event.pull_request.number || github.ref }}
+  group: codeql-${{ github.event_name }}-${{ github.event.pull_request.number || github.ref }}${{ github.event_name == 'schedule' && github.event.schedule == '43 5 * * 1' && '-swift' || '' }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
@@ -76,7 +76,52 @@ jobs:
         with:
           category: "/language:${{ matrix.language }}"
 
+  swift-needed:
+    name: Check Swift analysis input identity
+    if: github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.run_swift == true)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: read
+      contents: read
+    outputs:
+      run: ${{ steps.decision.outputs.run }}
+    steps:
+      - id: decision
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENT_NAME: ${{ github.event_name }}
+          SCHEDULE: ${{ github.event.schedule }}
+        run: |
+          set -euo pipefail
+          # 일치하는 성공 영수증이 없거나 조회가 실패하면 기존 일일 분석을 유지한다.
+          run=true
+          signature() {
+            local root apps mobile
+            root="$(gh api "repos/$GITHUB_REPOSITORY/git/trees/$1")" || return 1
+            apps="$(jq -er '.tree[] | select(.path == "apps") | .sha' <<< "$root")" || return 1
+            mobile="$(gh api "repos/$GITHUB_REPOSITORY/git/trees/$apps" --jq '.tree[] | select(.path == "mobile") | .sha')" || return 1
+            [[ "$mobile" =~ ^[0-9a-f]{40}$ ]] || return 1
+            printf "%s\n" "$mobile"
+            jq -cer '[.tree[] | select(.path == "pnpm-lock.yaml" or .path == "pnpm-workspace.yaml" or .path == "package.json" or .path == "patches" or .path == ".github") | {path,sha}] | sort_by(.path) | select(any(.[]; .path == "pnpm-lock.yaml") and any(.[]; .path == "pnpm-workspace.yaml") and any(.[]; .path == "package.json"))' <<< "$root"
+          }
+          if [[ "$EVENT_NAME" == schedule && "$SCHEDULE" == "17 3 * * *" ]]; then
+            if candidates="$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/codeql.yml/runs?branch=main&per_page=30" --jq '.workflow_runs[] | [.id,.head_sha] | @tsv')"; then
+              while IFS=$'\t' read -r run_id previous; do
+                [[ "$run_id" =~ ^[0-9]+$ && "$previous" =~ ^[0-9a-f]{40}$ ]] || continue
+                if ! receipt="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run_id/jobs?per_page=100" --jq '[.jobs[] | select(.name == "Analyze (swift)" and .conclusion == "success")] | length')"; then break; fi
+                [[ "$receipt" == 1 ]] || continue
+                if current_sig="$(signature "$GITHUB_SHA")" && previous_sig="$(signature "$previous")" && [[ "$current_sig" == "$previous_sig" ]]; then
+                  run=false
+                fi
+                break
+              done <<< "$candidates"
+            fi
+          fi
+          printf "run=%s\n" "$run" >> "$GITHUB_OUTPUT"
   analyze-swift:
+    needs: swift-needed
     name: Analyze (swift)
     # CodeQL은 Xcode 27(Swift 6.4)·macOS 27에서 빌드 추적을 지원하지 않는다
     # (github/codeql#22742, GitHub Community Discussion #210464). xcode-27 러너에서는
@@ -96,8 +141,8 @@ jobs:
     # macOS 러너 비용이 Linux의 10배이고 Swift 코드가 4개 파일(Capacitor 래퍼)에
     # 불과하며, 최근 일일 실행이 macos-26 arm64 러너 용량 부족으로 연속 취소됐다
     # (run 52245185983, 52287194540, 52507434343 — steps=0). 주간 스케줄
-    # (43 5 * * 1)과 main 수동 실행(run_swift=true)에서만 분석한다.
-    if: (github.event_name == 'schedule' && github.event.schedule == '43 5 * * 1') || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.run_swift == true)
+    # (43 5 * * 1)·main 수동 실행 및 기존 성공 분석과 입력이 다른 일일 실행에서만 분석한다.
+    if: needs.swift-needed.result == 'success' && needs.swift-needed.outputs.run == 'true'
     timeout-minutes: 60
     permissions:
       actions: read
