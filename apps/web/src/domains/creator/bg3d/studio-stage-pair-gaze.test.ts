@@ -219,7 +219,8 @@ describe("선택한 손의 소품 바라보기", () => {
     live.current = { ...live.current, customModels: [...pair] };
     expect(commitStagePairGaze(host, action)).toBe("blocked");
     expect(commit).toHaveBeenCalledOnce();
-    expect(commitStagePairGaze(host, { ...action, target: { ...action.target, side: "right" } })).toBe("applied");
+    const right = { ...action.target, side: "right" } as const;
+    expect(commitStagePairGaze(host, { ...action, target: right })).toBe("applied");
   });
 
   it("휴대폰이 15cm보다 가까운 경우와 1m 넘게 떨어져도 38도 한도로 볼 수 없는 경우를 구분한다", async () => {
