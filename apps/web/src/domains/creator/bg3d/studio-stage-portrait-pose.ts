@@ -1,5 +1,6 @@
 import { Euler, MathUtils, Matrix4, Quaternion, Vector3 } from "three";
 
+import type { SeatedArmFit } from "./studio-stage-arm-contact";
 import { stagePalmBasis } from "./studio-stage-illustrated-hands";
 import type { StageHumanoidBoneSlot, StageJointDescriptorLike, StudioStageActingPosePreset } from "./studio-stage-pose-presets";
 
@@ -201,9 +202,12 @@ function applyTurn(parent: Quaternion, bone: Frame, turns: readonly Turn[]) {
 // 어깨에서 팔 전체를 돌린 뒤 손목만 반대로 돌려 팔꿈치 굽힘과 손등의 방향을 보존한다.
 function swingArm(
   changes: Offset[], slots: Slots, turns: readonly Turn[], chest: Quaternion,
-  side: Side, degrees: number, seated = false,
+  side: Side, fit: number | SeatedArmFit,
 ) {
-  if (!Number.isFinite(degrees) || degrees <= 0 || degrees > 30) return;
+  if (typeof fit === "number") {
+    if (!Number.isFinite(fit) || fit <= 0 || fit > 30) return;
+  } else if (fit.length !== 5 || fit.every(value => value === 0)
+    || fit.some(value => !Number.isFinite(value) || Math.abs(value) > 30)) return;
   const arm = frame(slots.get(`${side}UpperArm`));
   const elbow = frame(slots.get(`${side}LowerArm`));
   const wrist = frame(slots.get(`${side}Hand`));
@@ -212,10 +216,14 @@ function swingArm(
   const lower = upper && applyTurn(upper.clone(), elbow, turns);
   const hand = lower && applyTurn(lower.clone(), wrist, turns);
   if (!upper || !lower || !hand) return;
-  // +Z가 정면이다. 앉을 때는 무릎 위로 들고, 서 있을 때는 몸 바깥으로 연다.
-  const outward = rotation(seated ? [-degrees, 0, 0] : [0, 0, side === "left" ? degrees : -degrees]);
-  add(changes, arm, chest, upper.premultiply(outward));
-  add(changes, wrist, lower.premultiply(outward), hand);
+  // 팔은 손이 놓일 곳까지 옮기고 손목은 허벅지에 손바닥이 닿는 기울기로 따로 돌린다.
+  const [shoulderX, shoulderZ, wristX, wristY, wristZ] = typeof fit === "number"
+    ? [0, side === "left" ? fit : -fit, 0, 0, 0]
+    : fit;
+  const shoulder = rotation([shoulderX, 0, shoulderZ]);
+  if (wristX || wristY || wristZ) hand.premultiply(rotation([wristX, wristY, wristZ]));
+  add(changes, arm, chest, upper.premultiply(shoulder));
+  add(changes, wrist, lower.premultiply(shoulder), hand);
 }
 
 /** 검수한 옷의 두께는 새 연기 자세를 만들 때 한 번만 반영한다. */
@@ -238,8 +246,8 @@ export function fitStageArms(
     applyTurn(chest, bone, turns);
   }
   const changes: Offset[] = [];
-  swingArm(changes, slots, turns, chest, "left", left, seated);
-  swingArm(changes, slots, turns, chest, "right", right, seated);
+  swingArm(changes, slots, turns, chest, "left", left);
+  swingArm(changes, slots, turns, chest, "right", right);
   return turns.map(turn => changes.find(change => change.jointKey === turn.jointKey) ?? turn);
 }
 
