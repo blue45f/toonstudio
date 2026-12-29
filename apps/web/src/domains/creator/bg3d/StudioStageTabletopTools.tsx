@@ -2,6 +2,7 @@
 // 호스트가 같은 참조로 최신 선택과 배치 위치를 전달할 수 있다.
 import { useLayoutEffect, useRef, useState } from "react";
 
+import { stagePropIllustration } from "./StudioScenePropIllustration";
 import { StudioStageAddCard } from "./StudioStageAddCard";
 import type { AddStageFurniture } from "./StudioStageSeatTools";
 import { tabletopChoices, type StageTabletop } from "./studio-stage-tabletop";
@@ -105,7 +106,7 @@ function TabletopChoices({ h, busy, onAdd, surface }: Props & { readonly surface
             : dimension;
           const card = <StudioStageAddCard key={entry.id} testId={"studio-tabletop-" + entry.id} label={label}
             caption={caption} horizontal={Boolean(entry.attribution)}
-            thumbnail={entry.thumbnailUrl ?? WEBTOON_STAGE_FOLDER + "/catalog/" + entry.id + ".webp"}
+            thumbnail={entry.thumbnailUrl ?? stagePropIllustration(entry.id) ?? WEBTOON_STAGE_FOLDER + "/catalog/" + entry.id + ".webp"}
             disabled={Boolean(disabled)} onAdd={() => place(entry.id, label)} />;
           if (!entry.attribution) return card;
           return <div key={entry.id} className="col-span-full grid min-w-0 gap-1">

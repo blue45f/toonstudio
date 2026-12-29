@@ -3,7 +3,7 @@ import { ATTRIBUTED_STAGE_MODELS, findAttributedStageModel, matchesAttributedPro
 import { injectPngRightsTextChunk } from "../export/studio-png-rights-chunk-codec";
 import { studioBg3dDocumentRequiresSixPassReader } from "../contracts/studio-bg3d-six-pass-settings";
 import { resolveStudioBg3dShotCaptureSize, STUDIO_BG3D_LT_CAPTURE_MIN_HEIGHT } from "./studio-bg3d-lt-capture-size";
-import { resolveStudioBg3dAssistantInsertLineOverride, studioBg3dAssistantSceneStyle } from "./studio-bg3d-scene-assistant";
+import { resolveStudioBg3dAssistantInsertLineOverride } from "./studio-bg3d-scene-assistant";
 import { captureStudioBg3dShot, type StudioBg3dSceneDocument } from "./studio-bg3d-scene-document";
 import type { StudioBg3dShotBatchImage, StudioBg3dShotBatchLayeredPsd } from "./studio-bg3d-shot-batch";
 import type { createStudioBg3dShotBatchExportRunner, StudioBg3dShotBatchExportRunContext, StudioBg3dShotBatchProgress } from "./studio-bg3d-shot-batch-export-run";
@@ -148,8 +148,9 @@ export async function creditedStageShotArchivePsds(
 function currentShot(source: StudioBg3dSceneDocument, operation: "insert" | "update", format: StageShotFileFormat) {
   const { shots: _shots, activeShotId: _active, ...scene } = source;
   const { line, tone } = scene.output;
-  const override = operation === "update" || format === "beauty" ? null : resolveStudioBg3dAssistantInsertLineOverride(
-    studioBg3dAssistantSceneStyle({ operation, ltLineSettings: line, ltToneSettings: tone }), line);
+  const override = format === "beauty" ? null : resolveStudioBg3dAssistantInsertLineOverride({
+    operation, ltLineSettings: line, ltToneSettings: tone,
+  });
   // 편집기의 삽입 표시·미리보기와 같은 기준으로 원고의 투명 배경을 촬영 계획에도 고정한다.
   const output = {
     ...scene.output, line: override ? { ...line, ...override } : line,

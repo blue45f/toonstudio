@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 
 import { isStudioPropModelSelectable } from "../vrm/studio-vrm-prop-quality-policy";
 import {
@@ -12,45 +12,54 @@ import {
 } from "./studio-bg3d-essential-pose-prop-catalog";
 
 import { cx } from "@/shared/lib/cx";
+import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 
 export interface StudioBg3dEssentialPosePropPanelProps {
   readonly disabled?: boolean;
   readonly defaultExpanded?: boolean;
+  readonly directPlacement?: boolean;
   readonly onFile: (file: File, entry: StudioBg3dEssentialAssetEntry, signal: AbortSignal) => void | Promise<boolean>;
   readonly onBusyChange?: (busy: boolean) => void;
 }
 
-function categoryShortLabel(category: StudioBg3dEssentialAssetCategory): string {
-  switch (category) {
-    case "pose-3d":
-      return "3D 포즈";
-    case "essential-prop-3d":
-      return "건축 소품";
-    case "refined-v8-prop-3d":
-      return "V8 히어로";
-    case "kitbash-v9-prop-3d":
-      return "V9 킷배시";
-    case "kitbash-v10-prop-3d":
-      return "V10 배경소품";
-    case "kitbash-v11-prop-3d":
-      return "V11 상부배경";
-    case "blender-hero-v12-prop-3d":
-      return "V12 히어로";
-    case "blender-modeler-kit-v13-prop-3d":
-      return "V13 모델러";
-    case "blender-precision-bg-v14-prop-3d":
-      return "V14 정밀배경";
-    case "blender-artisan-v15-prop-3d":
-      return "V15 아티잔";
-    case "blender-lumiere-v16-prop-3d":
-      return "V16 뤼미에르";
-    case "meshy-hero-v1-prop-3d":
-      return "Meshy V1";
-    case "original-scene-prop-3d":
-      return "배경·가구";
-    case "original-hand-wear-prop-3d":
-      return "일상·착용";
+function hasPreviewSource(url: string): url is `/assets/3d/${string}.glb` {
+  return /^\/assets\/3d\/[a-z0-9_-]+(?:\/[a-z0-9_-]+)*\.glb$/u.test(url);
+}
+
+// 전용 이미지가 없는 원본은 선택한 GLB 하나만 그린다. 미리보기 로딩 실패가 가져오기를 막지 않게 한다.
+function SelectedModelPreview({ url, id, name }: {
+  readonly url: `/assets/3d/${string}.glb`;
+  readonly id: string;
+  readonly name: string;
+}) {
+  const bt = useBilingual("StudioBg3dEssentialPosePropPanel");
+  const [surface, setSurface] = useState<typeof import("../StudioUnifiedAssetPreviewSurface") | "failed" | null>(null);
+  useEffect(() => {
+    let active = true;
+    void import("../StudioUnifiedAssetPreviewSurface").then(
+      (module) => { if (active) setSurface(module); },
+      () => { if (active) setSurface("failed"); },
+    );
+    return () => { active = false; };
+  }, []);
+  const preview = useMemo(() => ({
+    kind: "three",
+    source: { kind: "gltf", url, propId: id },
+    cacheKey: `gltf:${url}`,
+    alt: name,
+    facts: [],
+  } as const), [url, id, name]);
+  if (!surface || surface === "failed") {
+    return (
+      <p role="status" className="text-xs text-fg-2">
+        {surface === "failed"
+          ? bt("미리보기를 열지 못했어요. 닫고 다시 열거나 바로 가져올 수 있어요.", "Preview unavailable. Close and reopen to retry, or import the model directly.")
+          : bt("모델을 불러오는 중…", "Loading model…")}
+      </p>
+    );
   }
+  const { StudioUnifiedAssetPreviewSurface } = surface;
+  return <div className="h-48 min-w-0"><StudioUnifiedAssetPreviewSurface preview={preview} mode="thumbnail" retainThumbnailRenderer /></div>;
 }
 
 function isSelectable(entry: StudioBg3dEssentialAssetEntry): boolean {
@@ -68,21 +77,23 @@ const SELECTABLE_CATEGORIES = STUDIO_BG3D_ESSENTIAL_ASSET_CATEGORIES.map((catego
   };
 });
 const SELECTABLE_COUNT = SELECTABLE_CATEGORIES.reduce((sum, category) => sum + category.count, 0);
-const CATEGORY_SUMMARY = SELECTABLE_CATEGORIES.map(({ id, count }) => `${categoryShortLabel(id)} ${count}종`).join(" · ");
+const BUTTON = "min-h-11 min-w-11 rounded-lg border px-2 py-1.5 text-xs font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:opacity-45";
+const SECONDARY = cx(BUTTON, "border-line bg-card text-fg-2 hover:bg-raised hover:text-fg");
 
 export function StudioBg3dEssentialPosePropPanel({
   disabled = false,
   defaultExpanded = false,
+  directPlacement = true,
   onFile,
   onBusyChange,
 }: StudioBg3dEssentialPosePropPanelProps) {
+  const bt = useBilingual("StudioBg3dEssentialPosePropPanel");
   const [expanded, setExpanded] = useState(defaultExpanded);
   const [category, setCategory] = useState<StudioBg3dEssentialAssetCategory | null>(null);
   const [query, setQuery] = useState("");
   const [busyId, setBusyId] = useState<string | null>(null);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
-  const [activeTurnaroundEntry, setActiveTurnaroundEntry] =
-    useState<StudioBg3dEssentialAssetEntry | null>(null);
+  const [previewEntry, setPreviewEntry] = useState<StudioBg3dEssentialAssetEntry | null>(null);
   const pendingImport = useRef<AbortController | null>(null);
   useEffect(() => () => {
     if (pendingImport.current) {
@@ -92,30 +103,44 @@ export function StudioBg3dEssentialPosePropPanel({
     }
   }, [onBusyChange]);
 
-  const visibleAssets = searchStudioBg3dEssentialAssets(category, query).filter(isSelectable);
+  const visibleAssets = expanded ? searchStudioBg3dEssentialAssets(category, query).filter(isSelectable) : [];
+  const visibleIds = new Set(visibleAssets.map((entry) => entry.id));
+  const locked = disabled || busyId !== null;
+  const assetName = (entry: StudioBg3dEssentialAssetEntry) => {
+    const label = bt(entry.labelKo, entry.labelEn);
+    if (entry.category === "refined-v8-prop-3d") return bt(`${label} · 정밀형`, `${label} · Detailed`);
+    if (resolveStudioBg3dRefinedV8PropCounterpart(entry)) return bt(`${label} · 원본`, `${label} · Original`);
+    return label;
+  };
+  const action = (entry: StudioBg3dEssentialAssetEntry) => {
+    if (!directPlacement) return bt("파일 가져오기", "Import file");
+    return entry.mount === "floor" ? bt("바닥에 배치", "Place on floor") : bt("자유 배치", "Place freely");
+  };
 
   const handleImport = async (entry: StudioBg3dEssentialAssetEntry) => {
     if (disabled || pendingImport.current || !isSelectable(entry)) return;
     const controller = new AbortController();
     pendingImport.current = controller;
+    setPreviewEntry(null);
     setBusyId(entry.id);
     onBusyChange?.(true);
-    setStatusMessage(`${entry.labelKo} GLB 모델을 준비하고 있어요...`);
+    const name = assetName(entry);
+    setStatusMessage(bt(`${name} 모델을 준비하고 있어요.`, `Preparing ${name}.`));
     try {
       const file = await fetchStudioBg3dEssentialGlbAsFile(entry, fetch, controller.signal);
       if (controller.signal.aborted) return;
       const imported = await onFile(file, entry, controller.signal);
       if (controller.signal.aborted) return;
       if (imported === false) {
-        setStatusMessage(`${entry.labelKo} 가져오기를 마치지 못했어요. 모델 목록의 안내를 확인해 주세요.`);
+        setStatusMessage(bt(`${name} 가져오기를 마치지 못했어요. 모델 목록의 안내를 확인해 주세요.`, `Could not import ${name}. Check the model list for details.`));
       } else {
-        setStatusMessage(imported ? `${entry.labelKo} 모델을 가져왔어요.` : `${entry.labelKo} 모델을 가져오기 경로로 전달했어요.`);
+        setStatusMessage(imported
+          ? bt(`${name} 모델을 가져왔어요.`, `Imported ${name}.`)
+          : bt(`${name} 모델을 가져오기 경로로 전달했어요.`, `Sent ${name} for import.`));
       }
     } catch (error) {
       if (controller.signal.aborted) return;
-      setStatusMessage(
-        error instanceof Error ? error.message : `${entry.labelKo} 모델을 가져오지 못했어요.`,
-      );
+      setStatusMessage(error instanceof Error ? error.message : bt(`${name} 모델을 가져오지 못했어요.`, `Could not import ${name}.`));
     } finally {
       if (pendingImport.current === controller) {
         pendingImport.current = null;
@@ -125,19 +150,36 @@ export function StudioBg3dEssentialPosePropPanel({
     }
   };
 
+  const renderFilter = (id: StudioBg3dEssentialAssetCategory | null, label: string, count: number, title?: string) => (
+    <button
+      key={id ?? "all"}
+      type="button"
+      disabled={locked}
+      aria-pressed={category === id}
+      data-testid={`bg3d-essential-cat-${id ?? "all"}`}
+      title={title}
+      onClick={() => { setCategory(id); setPreviewEntry(null); }}
+      className={cx(BUTTON, "max-w-full rounded-full", category === id
+        ? "border-accent/60 bg-accent-soft text-accent"
+        : "border-line bg-panel text-fg-2 hover:bg-raised hover:text-fg")}
+    >
+      {label} ({count})
+    </button>
+  );
+
   return (
     <section
       data-testid="bg3d-essential-pose-prop-panel"
-      aria-label="필수 포즈 마네킹 및 히어로 소품 라이브러리"
-      className="mt-3 rounded-xl border border-line bg-card/85 p-3 tabular-nums"
+      aria-label={bt("포즈·소품 라이브러리", "Pose and prop library")}
+      className="mt-3 min-w-0 rounded-xl border border-line bg-card/85 p-3 tabular-nums [overflow-wrap:anywhere] [word-break:keep-all]"
     >
-      <div className="flex items-center justify-between gap-2">
-        <div>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="min-w-0">
           <h4 className="text-xs font-bold text-fg">
-            3D 인체 포즈 마네킹 · 필수 건축/히어로/오리지널 소품 ({SELECTABLE_COUNT}종)
+            {bt(`3D 포즈와 소품 ${SELECTABLE_COUNT}종`, `${SELECTABLE_COUNT} 3D poses and props`)}
           </h4>
-          <p className="mt-0.5 text-xs text-fg-3">
-            {CATEGORY_SUMMARY} (CC0 1.0)
+          <p className="mt-0.5 text-xs text-fg-2">
+            {bt("포즈 3면도와 소품 미리보기", "Pose sheets and prop previews")} · CC0-1.0
           </p>
         </div>
         <button
@@ -145,182 +187,139 @@ export function StudioBg3dEssentialPosePropPanel({
           disabled={disabled && busyId === null}
           aria-expanded={expanded}
           data-testid="bg3d-essential-pose-prop-toggle"
-          onClick={() => setExpanded((prev) => !prev)}
-          className="min-h-11 shrink-0 rounded-lg border border-line bg-panel px-3 py-2 text-xs font-semibold text-fg-2 transition-colors hover:bg-raised hover:text-fg disabled:opacity-45"
+          onClick={() => { setExpanded(!expanded); setPreviewEntry(null); }}
+          className={SECONDARY}
         >
-          {expanded ? "카탈로그 접기" : `포즈·소품 ${SELECTABLE_COUNT}종 열기`}
+          {expanded ? bt("카탈로그 접기", "Close catalog") : bt(`포즈·소품 ${SELECTABLE_COUNT}종 열기`, `Browse ${SELECTABLE_COUNT} poses and props`)}
         </button>
       </div>
 
       {expanded ? (
         <div className="mt-2.5 space-y-2.5 border-t border-line/70 pt-2.5">
-          {/* Category Filter Chips */}
-          <div className="flex flex-wrap gap-1.5" role="group" aria-label="포즈·소품 분류 필터">
-            <button
-              type="button"
-              disabled={disabled || busyId !== null}
-              aria-pressed={category === null}
-              data-testid="bg3d-essential-cat-all"
-              onClick={() => setCategory(null)}
-              className={cx(
-                "min-h-11 rounded-full border px-3 py-1.5 text-xs font-semibold transition-colors",
-                category === null
-                  ? "border-accent/60 bg-accent-soft text-accent"
-                  : "border-line bg-panel text-fg-3 hover:bg-raised hover:text-fg",
-              )}
-            >
-              전체 ({SELECTABLE_COUNT})
-            </button>
-            {SELECTABLE_CATEGORIES.map((cat) => {
-              return (
-                <button
-                  key={cat.id}
-                  type="button"
-                  disabled={disabled || busyId !== null}
-                  aria-pressed={category === cat.id}
-                  data-testid={`bg3d-essential-cat-${cat.id}`}
-                  title={cat.descriptionKo}
-                  onClick={() => setCategory(cat.id)}
-                  className={cx(
-                    "min-h-11 rounded-full border px-3 py-1.5 text-xs font-semibold transition-colors",
-                    category === cat.id
-                      ? "border-accent/60 bg-accent-soft text-accent"
-                      : "border-line bg-panel text-fg-3 hover:bg-raised hover:text-fg",
-                  )}
-                >
-                  {cat.labelKo} ({cat.count})
-                </button>
-              );
-            })}
+          <div className="flex flex-wrap gap-1.5" role="group" aria-label={bt("포즈·소품 분류 필터", "Filter poses and props")}>
+            {renderFilter(null, bt("전체", "All"), SELECTABLE_COUNT)}
+            {SELECTABLE_CATEGORIES.map((cat) => renderFilter(
+              cat.id, bt(cat.labelKo, cat.labelEn), cat.count, bt(cat.descriptionKo, cat.labelEn),
+            ))}
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <input
               type="search"
               value={query}
-              disabled={disabled || busyId !== null}
-              aria-label="포즈·소품 이름 검색"
+              disabled={locked}
+              aria-label={bt("포즈·소품 이름 검색", "Search poses and props by name")}
               data-testid="bg3d-essential-search-input"
-              placeholder="흉상, 에스프레소, 칠판, 책상, 소파, 포장마차, 카타나..."
-              onChange={(event) => setQuery(event.target.value)}
-              className="min-h-11 w-full rounded-lg border border-line bg-panel px-3 py-2 text-xs text-fg placeholder:text-fg-3 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-accent"
+              placeholder={bt("칠판, 우편함, 책상", "Blackboard, mailbox, desk")}
+              onChange={(event) => { setQuery(event.target.value); setPreviewEntry(null); }}
+              className="min-h-11 min-w-0 flex-[1_1_9rem] rounded-lg border border-line bg-panel px-3 py-2 text-xs text-fg placeholder:text-fg-3 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-accent"
             />
-            <span className="shrink-0 text-xs text-fg-3">
-              {visibleAssets.length}종 표시
+            <span aria-live="polite" className="text-xs text-fg-2">
+              {bt(`${visibleAssets.length}종 표시`, `${visibleAssets.length} results`)}
             </span>
           </div>
-
-          {activeTurnaroundEntry?.turnaround2dUrl ? (
-            <div
-              data-testid="bg3d-essential-turnaround-viewer"
-              className="rounded-lg border border-accent/40 bg-panel p-2"
-            >
-              <div className="mb-1.5 flex items-center justify-between gap-2">
-                <span className="text-xs font-bold text-fg">
-                  {activeTurnaroundEntry.labelKo} · 3면도 데생 가이드 (정면, 측면, 후면)
-                </span>
-                <button
-                  type="button"
-                  onClick={() => setActiveTurnaroundEntry(null)}
-                  className="text-xs font-semibold text-fg-3 hover:text-fg"
-                >
-                  닫기
-                </button>
-              </div>
-              <img
-                src={activeTurnaroundEntry.turnaround2dUrl}
-                alt={`${activeTurnaroundEntry.labelKo} 3면도 데생 가이드`}
-                className="max-h-36 w-full rounded border border-line/60 bg-card object-contain"
-              />
-            </div>
+          {!visibleAssets.length ? (
+            <p className="text-xs text-fg-2">{bt("다른 이름을 입력하거나 분류를 바꿔 보세요.", "Try a different name or category.")}</p>
           ) : null}
 
           <div
-            className="grid max-h-64 grid-cols-2 gap-1.5 overflow-y-auto pr-1"
+            className="grid max-h-96 grid-cols-[repeat(auto-fit,minmax(min(100%,15rem),1fr))] gap-2 overflow-y-auto p-1"
             role="group"
-            aria-label="포즈 마네킹 및 필수 소품 목록"
+            aria-label={bt("포즈 마네킹 및 필수 소품 목록", "Pose mannequins and props")}
           >
             {visibleAssets.map((entry) => {
-              const isBusy = busyId === entry.id;
-              const refinedCounterpart = resolveStudioBg3dRefinedV8PropCounterpart(entry);
+              const name = assetName(entry);
+              const cat = SELECTABLE_CATEGORIES.find(({ id }) => id === entry.category);
+              const refined = resolveStudioBg3dRefinedV8PropCounterpart(entry);
+              const showingPreview = previewEntry?.id === entry.id;
+              const previewAction = entry.turnaround2dUrl ? bt("3면도", "Pose sheet") : bt("미리보기", "Preview");
               return (
                 <div
                   key={entry.id}
                   data-testid={`bg3d-essential-item-${entry.id}`}
-                  className="flex flex-col justify-between gap-2 rounded-lg border border-line bg-panel p-2.5 transition-colors hover:border-accent/45"
+                  className="flex min-w-0 flex-col gap-2 rounded-lg border border-line bg-panel p-2.5 transition-colors hover:border-accent/45"
                 >
-                  <div className="flex items-center gap-2">
+                  <div className="flex min-w-0 items-center gap-2">
                     {entry.previewUrl ? (
                       <img
                         src={entry.previewUrl}
-                        alt={entry.labelKo}
+                        alt={name}
                         loading="lazy"
-                        className="size-12 shrink-0 rounded-md border border-line/75 bg-card p-0.5 object-contain"
+                        decoding="async"
+                        className="size-16 shrink-0 rounded-md border border-line/75 bg-card p-0.5 object-contain"
                       />
-                    ) : (
-                      <div
-                        aria-hidden="true"
-                        className="grid size-10 shrink-0 place-items-center rounded border border-line/60 bg-card text-xs font-bold text-accent"
-                      >
-                        GLB
-                      </div>
-                    )}
+                    ) : null}
                     <div className="min-w-0 flex-1">
-                      <p className="truncate text-xs font-bold text-fg">{entry.labelKo}</p>
-                      <p className="truncate text-xs text-fg-3">
-                        {entry.license} · {categoryShortLabel(entry.category)}
-                      </p>
+                      <p className="text-xs font-bold leading-relaxed text-fg">{name}</p>
+                      {cat ? <p className="text-xs text-fg-2">{entry.license} · {bt(cat.labelKo, cat.labelEn)}</p> : null}
                     </div>
                   </div>
-                  <div className="flex items-center gap-1">
+
+                  <div className="mt-auto flex flex-wrap items-stretch gap-1.5">
+                    {entry.turnaround2dUrl || (!entry.previewUrl && hasPreviewSource(entry.glbUrl)) ? (
+                      <button
+                        type="button"
+                        disabled={locked}
+                        aria-label={`${name} · ${showingPreview ? bt(`${previewAction} 닫기`, `Close ${previewAction}`) : previewAction}`}
+                        aria-expanded={showingPreview}
+                        data-testid={entry.turnaround2dUrl
+                          ? `bg3d-essential-turnaround-btn-${entry.id}`
+                          : `bg3d-essential-preview-${entry.id}`}
+                        onClick={() => setPreviewEntry(showingPreview ? null : entry)}
+                        className={cx(SECONDARY, "flex-auto")}
+                      >
+                        {showingPreview ? bt("닫기", "Close") : previewAction}
+                      </button>
+                    ) : null}
                     <button
                       type="button"
-                      disabled={disabled || busyId !== null}
+                      disabled={locked}
+                      aria-label={`${name} · ${action(entry)}`}
                       data-testid={`bg3d-essential-import-${entry.id}`}
                       onClick={() => void handleImport(entry)}
-                      className="min-h-11 flex-1 rounded border border-accent/50 bg-accent-soft px-2 py-1.5 text-xs font-bold text-accent transition-colors hover:bg-accent/20 disabled:opacity-45"
+                      className={cx(BUTTON, "flex-auto border-accent/50 bg-accent-soft text-accent hover:bg-accent/20")}
                     >
-                      {isBusy ? "전달 중..." : "3D 장면에 가져오기"}
+                      {busyId === entry.id ? bt("전달 중…", "Importing…") : action(entry)}
                     </button>
-                    {refinedCounterpart ? (
-                      <button
-                        type="button"
-                        disabled={disabled || busyId !== null}
-                        data-testid={`bg3d-essential-upgrade-v8-${entry.id}`}
-                        title={`${refinedCounterpart.labelKo} 고품질 히어로 모델로 가져오기`}
-                        onClick={() => void handleImport(refinedCounterpart)}
-                        className="min-h-11 min-w-11 rounded border border-accent/40 bg-card px-2 py-1.5 text-xs font-semibold text-accent hover:bg-accent-soft disabled:opacity-45"
-                      >
-                        V8 고품질본
-                      </button>
-                    ) : null}
-                    {entry.turnaround2dUrl ? (
-                      <button
-                        type="button"
-                        data-testid={`bg3d-essential-turnaround-btn-${entry.id}`}
-                        title="정면, 측면, 후면 3면도 데생 가이드 보기"
-                        onClick={() =>
-                          setActiveTurnaroundEntry((prev) =>
-                            prev?.id === entry.id ? null : entry,
-                          )
-                        }
-                        className="min-h-11 min-w-11 rounded border border-line bg-card px-2 py-1.5 text-xs font-semibold text-fg-2 hover:bg-raised hover:text-fg"
-                      >
-                        3면도
-                      </button>
-                    ) : null}
                   </div>
+
+                  {showingPreview && entry.turnaround2dUrl ? (
+                    <img
+                      data-testid="bg3d-essential-turnaround-viewer"
+                      src={entry.turnaround2dUrl}
+                      alt={bt(`${name} 3면도 데생 가이드 (정면, 측면, 후면)`, `${name} pose sheet (front, side, back)`)}
+                      className="max-h-44 w-full rounded border border-line/60 bg-card object-contain"
+                    />
+                  ) : null}
+                  {showingPreview && !entry.previewUrl && hasPreviewSource(entry.glbUrl) ? (
+                    <SelectedModelPreview id={entry.id} url={entry.glbUrl} name={name} />
+                  ) : null}
+
+                  {refined && isSelectable(refined) && !visibleIds.has(refined.id) ? (
+                    <button
+                      type="button"
+                      disabled={locked}
+                      data-testid={`bg3d-essential-upgrade-v8-${entry.id}`}
+                      aria-label={`${assetName(refined)} · ${action(refined)}`}
+                      onClick={() => void handleImport(refined)}
+                      className={cx(SECONDARY, "flex items-center gap-2 text-left")}
+                    >
+                      {refined.previewUrl ? (
+                        <img src={refined.previewUrl} alt="" loading="lazy" decoding="async" className="size-14 shrink-0 object-contain" />
+                      ) : null}
+                      <span className="min-w-0">
+                        {assetName(refined)}
+                        <span className="block text-accent">{busyId === refined.id ? bt("전달 중…", "Importing…") : action(refined)}</span>
+                      </span>
+                    </button>
+                  ) : null}
                 </div>
               );
             })}
           </div>
 
           {statusMessage ? (
-            <p
-              role="status"
-              data-testid="bg3d-essential-status"
-              className="text-xs text-fg-3"
-            >
+            <p role="status" data-testid="bg3d-essential-status" className="text-xs text-fg-2">
               {statusMessage}
             </p>
           ) : null}

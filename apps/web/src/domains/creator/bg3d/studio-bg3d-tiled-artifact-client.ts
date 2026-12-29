@@ -82,6 +82,7 @@ export async function buildStudioBg3dTiledImages(input: {
   readonly background: { readonly color: string; readonly alpha: number };
   readonly includeDepth: boolean;
   readonly includeNormals: boolean;
+  readonly manuscriptCastInk?: true;
   readonly signal?: AbortSignal;
   readonly expectedEnvironmentFingerprint?: string;
   readonly assertCurrent?: () => void | Promise<void>;
@@ -98,6 +99,7 @@ export async function buildStudioBg3dTiledImages(input: {
   // Snapshot canonical setting records; queued UI edits must not change an output's meaning.
   const ownedOptions = structuredClone(options);
   const background = { ...input.background };
+  const ink = input.manuscriptCastInk ? { manuscriptCastInk: true } : {};
   if (!input.adapter.createTiledCapture)
     throw new Error("This renderer does not support exact tiled capture.");
   const environmentReady = acquireStudioBg3dCaptureEnvironmentForAdapter(input.adapter, input);
@@ -245,6 +247,7 @@ export async function buildStudioBg3dTiledImages(input: {
           background,
           includeDepth: input.includeDepth,
           ...(input.includeNormals ? { includeNormals: true } : {}),
+          ...ink,
         },
         { signal: input.signal, timeoutMs: deadline },
       ).finally(submission.wait);

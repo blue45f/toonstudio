@@ -1,9 +1,10 @@
 import type { StudioBg3dLtStylePatch } from "./studio-bg3d-lt-style-edit";
+import type { StudioBg3dOutputPreviewPorts } from "./studio-bg3d-output-preview";
 import type { StageNudgeAxis } from "./studio-bg3d-selection-nudge";
 import type { StageDialogueSequence } from "./studio-stage-dialogue-sequence";
 import type { StageFramingExportPort } from "./studio-stage-framing-export";
 import type { StageShotFilePort } from "./studio-stage-shot-file";
-import type { StudioBg3dAssistantStep } from "./studio-bg3d-scene-assistant";
+import type { StudioBg3dAssistantStep, StudioBg3dAssistantStyleInput } from "./studio-bg3d-scene-assistant";
 import type { StageCameraHost } from "./studio-bg3d-camera-composition";
 import type { StudioBg3dAssistantAssetItem as AssistantAsset } from "./StudioBg3dSceneAssistantChrome";
 import type { StudioBg3dAssistantReadinessHostLike } from "./StudioBg3dAssistantReadinessBanner";
@@ -99,8 +100,8 @@ export interface StudioBg3dSceneAssistantHost extends StudioBg3dAssistantReadine
   readonly captureStageTemplateSwitch?: StudioStageSpawnerHostLike["captureStageTemplateSwitch"];
   readonly transformMode?: "translate" | "rotate" | "scale";
   readonly lineArtPreview?: boolean;
-  readonly ltLineSettings?: { readonly enabled?: boolean; readonly depthEnabled?: boolean; readonly textureLineEnabled?: boolean };
-  readonly ltToneSettings?: { readonly mode?: string; readonly type?: string; readonly opacity?: number };
+  readonly ltLineSettings?: StudioBg3dAssistantStyleInput["ltLineSettings"];
+  readonly ltToneSettings?: StudioBg3dAssistantStyleInput["ltToneSettings"];
   readonly transparentInsert?: boolean;
   readonly outputScope?: StudioBg3dOutputScopePorts;
   readonly compositionGuideMode?: StudioBg3dCompositionGuideMode;
@@ -110,6 +111,7 @@ export interface StudioBg3dSceneAssistantHost extends StudioBg3dAssistantReadine
   readonly captureCurrentFraming?: () => void;
   readonly saveDialogueSequence?: (sequence: StageDialogueSequence) => boolean;
   readonly savedShots?: readonly StudioBg3dShot[];
+  readonly outputPreview?: StudioBg3dOutputPreviewPorts;
   readonly framingPreviews?: Pick<StudioBg3dShotThumbnails, "images" | "remove"> & {
     readonly request: (shotId: string) => void;
     readonly makePhotos?: (job: import("./studio-stage-framing-photos").StageFramingPhotoRequest) => Promise<number>;
@@ -222,7 +224,7 @@ export function readAssistantHostSnapshot(h: StudioBg3dSceneAssistantHost): stri
     h.genericModelClassifications?.size ?? 0,
     h.transformMode ?? "",
     h.lineArtPreview ? 1 : 0,
-    h.ltLineSettings?.enabled, h.ltLineSettings?.depthEnabled, h.ltLineSettings?.textureLineEnabled,
+    JSON.stringify(h.ltLineSettings),
     h.ltToneSettings?.mode, h.ltToneSettings?.type, h.ltToneSettings?.opacity,
     h.transparentInsert ? 1 : 0,
     h.outputScope?.settings ? [h.outputScope.settings.mode, h.outputScope.settings.nodeIds,
@@ -237,6 +239,7 @@ export function readAssistantHostSnapshot(h: StudioBg3dSceneAssistantHost): stri
     h.savedShots?.map(({ id, name, camera, dialogue, output }) =>
       [id, name, camera?.projection, camera?.fovDegrees, camera?.position, camera?.target, Boolean(camera),
         dialogue?.subject, dialogue?.firstOnLeft, JSON.stringify(dialogue?.actorKeys), output?.exportAspectRatio].join(":")).join(",") ?? "",
+    h.outputPreview?.snapshot.phase, h.outputPreview?.snapshot.styleRequest, h.outputPreview?.unavailable,
     h.framingPreviews?.images.map(image => image.url).join(",") ?? "",
     h.shotThumbnails?.images.map(image => image.url + Number(image.stale)).join(",") ?? "",
     h.placementActive ? 1 : 0,

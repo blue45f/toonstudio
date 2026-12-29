@@ -553,7 +553,7 @@ export function StudioBg3dEditorSidebarExtras({ h }: { h: StudioBg3dEditorHostBa
                       importProgress={modelImportProgress}
                       isRestoringScene={isRestoringScene}
                       deviceProfileLabel={deviceQuality.profile === "mobile" ? "모바일" : "데스크톱"}
-                      onFileChange={handleUploadModelFiles} onImportFiles={h.importMarketplaceModelFiles} localBlendScopeKey={sharedStageSessionScopeKey}
+                      stage={h} onFileChange={handleUploadModelFiles} onImportFiles={h.importMarketplaceModelFiles} localBlendScopeKey={sharedStageSessionScopeKey}
                       onCancelImport={() => modelImportAbortRef.current?.abort()}
                       locationChange={h.locationChange}
                       onAdd={addCustomModelToScene} onPlaceWithRecipe={h.placeCustomModelWithRecipe}

@@ -5,7 +5,7 @@
  */
 import { r3c07StatusText } from "./studio-panel-extended-status-i18n";
 import { Box, Eye, Grip, MessageCircle, MousePointer2, Search, Compass, Star, X } from "lucide-react";
-import { useEffect, useId, useRef, useState, type DragEvent, type ReactElement } from "react";
+import { lazy, Suspense, useEffect, useId, useRef, useState, type DragEvent, type ReactElement } from "react";
 
 import { queryStudioCatalog, type StudioCatalogOrientation, type StudioCatalogSort } from "./catalog/studio-catalog-query";
 import { StudioCatalogControls, StudioCatalogStorageNotice, STUDIO_CATALOG_CONTROL, STUDIO_CATALOG_PRIMARY_CONTROL } from "./catalog/StudioCatalogControls";
@@ -45,7 +45,16 @@ import { StudioSvgAssetPreview } from "./StudioSvgAssetPreview";
 import type { StudioCatalogPreferencesRepository } from "./catalog/studio-catalog-preferences";
 import type { StudioSvgProductTournament } from "./workspace/svg-vello-product-router";
 
+import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
+
+function PropPlaceholder() {
+  return <Box size={22} aria-hidden />;
+}
+
+const PropThumbnail = lazy<typeof import("./assets/StudioElementPropThumbnail").default>(() =>
+  import("./assets/StudioElementPropThumbnail").catch(() => ({ default: PropPlaceholder })),
+);
 
 export interface StudioElementsObjectInsertRequest {
   readonly item: StudioObjectInsertItem;
@@ -158,6 +167,7 @@ export function StudioElementsPanel({
   acquireCatalogPreferences,
   className,
 }: StudioElementsPanelProps): ReactElement {
+  const bt = useBilingual("StudioElementsPanel");
   const resultsId = useId();
   const placementHelpId = useId();
   const [surface, setSurface] = useState<"vector" | "object3d">("vector");
@@ -212,6 +222,11 @@ export function StudioElementsPanel({
   function resetCatalogFilters() { setQuery(""); setCategory("all"); setOrientation("all"); setFavoritesOnly(false); setVisibleLimit(60); }
   useEffect(() => { setVisibleLimit(60); }, [category, query, sort, orientation, favoritesOnly, objectFamily, surface]);
   const objectFamilies = listStudioObjectInsertFamilies();
+  const objectActions = {
+    "bg3d-editor": bt("3D 배경에 놓기", "Place in 3D background"),
+    "bg3d-templates": bt("장면 열기", "Open scene"),
+    "vrm-poser": bt("인물 편집 열기", "Open character editor"),
+  };
   const objectItems = showObject3d
     ? filterStudioObjectInsertItems({
         query,
@@ -276,7 +291,7 @@ export function StudioElementsPanel({
 
   return (
     <div
-      className={cn("grid gap-2", className)}
+      className={cn("grid min-w-0 grid-cols-1 gap-2", className)}
       data-studio-elements-panel="true"
       data-studio-ui-preferences-authority={preferenceAuthority}
     >
@@ -286,9 +301,10 @@ export function StudioElementsPanel({
           <p className="text-xs font-semibold text-fg">
             {surface === "object3d" ? "요소 · 3D 오브젝트" : "요소 · 도형"}
           </p>
-          <p className="text-xs leading-snug text-fg-3">
+          <p className="text-xs leading-snug text-fg-3 [word-break:keep-all]">
             {surface === "object3d"
-              ? "기본 입체, 소품, 씬 템플릿을 찾아 BG3D나 VRM 도구로 바로 열어요."
+              ? bt("가구는 3D 배경에 놓고, 손에 들거나 착용할 소품은 인물 편집에서 열어요.",
+                "Place furniture in a 3D background or open handheld items and accessories in the character editor.")
               : "도형·컷 패널·효과음·효과선·배경 패턴을 찾아 이미지로 배치해요. 배치한 뒤 선을 따로 편집할 수는 없어요."}
           </p>
         </div>
@@ -423,7 +439,7 @@ export function StudioElementsPanel({
               aria-selected={objectFamily === "all"}
               onClick={() => setObjectFamily("all")}
               className={cn(
-                "min-h-10 min-h-11 shrink-0 rounded-full border px-2.5 text-xs font-medium pointer-coarse:min-h-11",
+                "min-h-11 min-w-11 shrink-0 rounded-full border px-2.5 text-xs font-medium",
                 STUDIO_EASE,
                 STUDIO_FOCUS_RING,
                 objectFamily === "all"
@@ -441,7 +457,7 @@ export function StudioElementsPanel({
                 aria-selected={objectFamily === family.id}
                 onClick={() => setObjectFamily(family.id)}
                 className={cn(
-                  "min-h-10 min-h-11 shrink-0 rounded-full border px-2.5 text-xs font-medium pointer-coarse:min-h-11",
+                  "min-h-11 min-w-11 shrink-0 rounded-full border px-2.5 text-xs font-medium",
                   STUDIO_EASE,
                   STUDIO_FOCUS_RING,
                   objectFamily === family.id
@@ -464,56 +480,60 @@ export function StudioElementsPanel({
             id={resultsId}
             role="tabpanel"
             data-studio-elements-3d-results="true"
-            className="grid max-h-72 auto-rows-max grid-cols-2 content-start gap-1.5 overflow-y-auto overscroll-contain pr-0.5 [scrollbar-width:thin]"
+            className="grid max-h-72 min-w-0 auto-rows-max grid-cols-[repeat(auto-fill,minmax(min(100%,15rem),1fr))] content-start gap-1.5 overflow-y-auto overscroll-contain pr-0.5 [scrollbar-width:thin]"
           >
             {objectItems.length === 0 ? (
-              <div className="col-span-2 flex h-24 flex-col items-center justify-center rounded-lg border border-dashed border-line text-center">
+              <div className="col-span-full flex h-24 flex-col items-center justify-center rounded-lg border border-dashed border-line text-center">
                 <p className="text-xs font-semibold text-fg-2">{r3c07StatusText("studio.panelStatus.r3c07.elements.searchEmpty", "검색 결과가 없어요")}</p>
                 <p className="mt-1 text-xs text-fg-3">
-                  ‘검’, ‘교실’, ‘상자’처럼 소품·씬·도형 이름으로 찾아보세요.
+                  {bt("‘책상’, ‘교실’, ‘상자’처럼 소품이나 장면 이름으로 찾아보세요.", "Try a prop or scene name, like desk, classroom or box.")}
                 </p>
               </div>
             ) : (
-              objectItems.slice(0, visibleLimit).map((item) => (
-                <button
-                  key={item.id}
-                  type="button"
-                  title={item.hint ?? item.label}
-                  aria-label={`${item.label}, ${item.familyLabel}`}
-                  data-studio-object-insert={item.id}
-                  data-studio-object-open-target={item.openTarget}
-                  draggable
-                  onDragStart={(event) => handleObjectDragStart(event, item)}
-                  onClick={() => handlePickObject(item)}
-                  className={cn(
-                    "group flex min-h-[4.5rem] flex-col items-start justify-center gap-0.5 rounded-lg border border-line bg-card px-2 py-1.5 text-left",
-                    STUDIO_EASE,
-                    STUDIO_FOCUS_RING,
-                    "hover:border-accent/45 hover:bg-raised",
-                  )}
-                >
-                  {item.thumbnailUrl && (
-                    <img src={item.thumbnailUrl} alt="" loading="lazy" decoding="async" draggable={false}
-                      className={cn("mb-1 h-20 w-full shrink-0 rounded-md bg-raised", item.bundledEnvironmentId ? "object-cover" : "object-contain")} />
-                  )}
-                  <span className="text-xs font-semibold text-fg">{item.label}</span>
-                  <span className="text-xs text-fg-3">{item.familyLabel}</span>
-                  <span className="inline-flex w-full items-center justify-between gap-1 text-xs font-medium text-accent">
-                    <span>
-                      {item.openTarget === "vrm-poser"
-                        ? "VRM 포저 열기"
-                        : item.openTarget === "bg3d-templates"
-                          ? "BG3D 템플릿"
-                          : "BG3D 편집기"}
+              objectItems.slice(0, visibleLimit).map((item) => {
+                const prop = item.family === "scene-furniture" || item.family === "scene-free-prop";
+                const action = objectActions[item.openTarget];
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    title={item.hint ?? item.label}
+                    aria-label={`${item.label}, ${item.familyLabel}, ${action}`}
+                    data-studio-object-insert={item.id}
+                    data-studio-object-open-target={item.openTarget}
+                    draggable
+                    onDragStart={(event) => handleObjectDragStart(event, item)}
+                    onClick={() => handlePickObject(item)}
+                    className={cn(
+                      "group flex min-h-[4.5rem] min-w-0 rounded-lg border border-line bg-card px-2 py-1.5 text-left [overflow-wrap:anywhere] [word-break:keep-all]",
+                      prop ? "items-center gap-2" : "flex-col justify-center gap-0.5",
+                      STUDIO_EASE,
+                      STUDIO_FOCUS_RING,
+                      "hover:border-accent/45 hover:bg-raised",
+                    )}
+                  >
+                    {prop ? (
+                      <span aria-hidden className="pointer-events-none relative grid aspect-[80/51] w-[36%] max-w-24 shrink-0 place-items-center overflow-hidden rounded-md bg-accent-soft text-accent">
+                        <Suspense fallback={<PropPlaceholder />}>
+                          <PropThumbnail item={item} />
+                        </Suspense>
+                      </span>
+                    ) : item.thumbnailUrl && (
+                      <img src={item.thumbnailUrl} alt="" loading="lazy" decoding="async" draggable={false}
+                        className={cn("mb-1 h-20 w-full shrink-0 rounded-md bg-raised", item.bundledEnvironmentId ? "object-cover" : "object-contain")} />
+                    )}
+                    <span className="flex min-w-0 flex-auto flex-col justify-center gap-0.5">
+                      <span className="text-xs font-semibold text-fg">{item.label}</span>
+                      <span className="text-xs text-fg-2">{item.familyLabel}</span>
+                      <span className="inline-flex w-full items-center justify-between gap-1 text-xs font-medium text-accent">
+                        {action}
+                        <Grip size={10} aria-hidden
+                          className="shrink-0 opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100 pointer-coarse:opacity-60" />
+                      </span>
                     </span>
-                    <Grip
-                      size={10}
-                      aria-hidden
-                      className="shrink-0 opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100 pointer-coarse:opacity-60"
-                    />
-                  </span>
-                </button>
-              ))
+                  </button>
+                );
+              })
             )}
           </div>
           {objectItems.length > visibleLimit && <button type="button" className={STUDIO_CATALOG_CONTROL} onClick={() => setVisibleLimit((limit) => limit + 60)}>더 보기 ({visibleLimit}/{objectItems.length})</button>}

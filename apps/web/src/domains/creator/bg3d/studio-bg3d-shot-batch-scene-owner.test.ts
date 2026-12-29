@@ -4,8 +4,10 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { createShotThumbnailFixture } from "./studio-bg3d-shot-thumbnail.test-fixture";
 import { createStudioBg3dShotBatchExportRunner, type StudioBg3dShotBatchExportRunContext, type StudioBg3dShotBatchProgress } from "./studio-bg3d-shot-batch-export-run";
 import { useI18n } from "@/shared/lib/i18n-core";
+import { DEFAULT_STUDIO_BG3D_SIX_PASS_LT } from "../contracts/studio-bg3d-six-pass-settings";
 import { describeShotBatchRecovery } from "./studio-bg3d-shot-batch-recovery-notice";
 import { createStudioBg3dShotBatchRecoveryStore } from "./studio-bg3d-shot-batch-recovery-store";
+import { hydrateStudioBg3dShotBatchPlan } from "./studio-bg3d-shot-batch-plan";
 import { createStudioBg3dShotBatchSceneOwner } from "./studio-bg3d-shot-batch-scene-owner";
 import { createStageFramingExport, markedFramingOverviewLayout, projectMarkedFraming } from "./studio-stage-framing-export";
 import { createStageShotFileExport, selectStageShotFile, stageShotPsdHeight } from "./studio-stage-shot-file";
@@ -147,6 +149,22 @@ describe("적용 단계의 현재 장면 파일", () => {
     expect(JSON.stringify(live)).toBe(before);
   });
 
+  it.each(["lt-composite", "psd"] as const)("새 컷의 %s에도 직접 조정한 톤과 재질선을 그대로 담는다", async format => {
+    const { context } = fixture(), source = context.sceneBaseDocument;
+    const live = normalizeStudioBg3dSceneDocument({ ...source, output: {
+      ...source.output, tone: { ...source.output.tone, opacity: 0.25 },
+    } });
+    const before = structuredClone(live.output);
+    const save = createStageShotFileExport({ ...context, readCurrentCanonicalSceneForShot: () => live },
+      options => async () => {
+        const projected = applyStudioBg3dShot(options.readCurrentCanonicalSceneForShot(), "stage-current");
+        expect(projected?.output).toEqual(before);
+        options.setShotBatchRecoverySummary({ completedShots: 1, totalShots: 1, mode: "memory", downloadRequested: true, sceneFile: receiptFor(format) });
+      }, "insert", () => false);
+    await expect(save(format, new AbortController().signal)).resolves.toEqual(receiptFor(format));
+    expect(live.output).toEqual(before);
+  });
+
   it("저장한 컷이 없어도 원고 갱신의 작화 설정을 따르고 다운로드 전의 복구 알림은 성공으로 보지 않는다", async () => {
     const { context } = fixture();
     const live = normalizeStudioBg3dSceneDocument({ ...context.sceneBaseDocument, shots: [] });
@@ -180,6 +198,50 @@ describe("적용 단계의 현재 장면 파일", () => {
       }, "update", () => false);
     await expect(save(format, new AbortController().signal)).resolves.toEqual(receiptFor(format));
     expect(live.output.transparentBackground).toBe(false);
+  });
+
+  it.each([
+    { format: "lt-composite", bundled: true, included: true, expected: true },
+    { format: "psd", bundled: true, included: true, expected: true },
+    { format: "beauty", bundled: true, included: true, expected: undefined },
+    { format: "lt-composite", bundled: false, included: true, expected: undefined },
+    { format: "psd", bundled: true, included: false, expected: undefined },
+  ] as const)("$format에서 번들 인물=$bundled, 촬영 포함=$included 조건을 복구 계획과 실제 외곽선 요청에 함께 적용한다", async ({
+    format, bundled, included, expected,
+  }) => {
+    const s = fixture(), controller = new AbortController();
+    const hash = `sha256:${"a".repeat(64)}` as const;
+    const authority: StudioBg3dSharedCharacterCaptureAuthorityInput = {
+      revision: 1, includeCharactersInCapture: included, readinessPhase: "ready",
+      expectedCharacters: [{ elementId: "hero", sourceHash: hash, placementHash: hash, runtimeKey: `hero:${hash}`, modelRuntimeKey: `hero:${hash}` }],
+      capturableElementIds: ["hero"], previewOnlyElementIds: [], pendingElementIds: [], unavailableElementIds: [],
+    };
+    const save = createStageShotFileExport({
+      ...s.context, isBundledActor: id => bundled && id === "hero",
+      acquireSharedCharacterCaptureAuthority: () => acquireStudioBg3dSharedCharacterCaptureAuthorityLease(authority),
+      verifySharedCharacterCaptureAuthority: (lease, checkpoint) =>
+        verifyStudioBg3dSharedCharacterCaptureAuthorityLease(lease, authority, checkpoint),
+    }, createStudioBg3dShotBatchExportRunner, "insert", () => false);
+    const run = save(format, controller.signal);
+    const request = await s.waitForSubmission();
+    const owner = s.context.shotBatchRecoveryRef.current?.plan.captureOwner;
+    controller.abort();
+    s.gpu.reject(new DOMException("촬영 취소", "AbortError"));
+    await expect(run).resolves.toBe("cancelled");
+    expect(owner).toBeDefined();
+    expect(owner?.manuscriptCastInk).toBe(expected);
+    expect(request.manuscriptCastInk).toBe(expected);
+    expect(s.complete).not.toHaveBeenCalled();
+  });
+
+  it("6패스 원고의 작화 파일은 일반 외곽선 요청을 시작하지 않는다", async () => {
+    const s = fixture(), source = s.context.sceneBaseDocument;
+    const save = createStageShotFileExport({
+      ...s.context, isBundledActor: () => true,
+      readCurrentCanonicalSceneForShot: () => ({ ...source, output: { ...source.output, sixPassLt: DEFAULT_STUDIO_BG3D_SIX_PASS_LT } }),
+    }, createStudioBg3dShotBatchExportRunner, "insert", () => false);
+    await expect(save("lt-composite", new AbortController().signal)).resolves.toBe("stopped");
+    expect(s.capture).not.toHaveBeenCalled();
   });
 
   it("권한이 사라지면 캡처와 파일 요청을 시작하지 않는다", async () => {
@@ -550,6 +612,30 @@ describe("도우미의 표시한 구도 렌더", () => {
 });
 
 describe("실제 컷 배치의 상위 복원 소유권", () => {
+  it("배경만 투명한 원고의 카메라 컷은 선화 촬영과 재개 계획 모두 투명하게 유지한다", async () => {
+    const s = fixture(), source = s.context.sceneBaseDocument;
+    const document = normalizeStudioBg3dSceneDocument({
+      ...source, background: { ...source.background, mode: "transparent" },
+      output: { ...source.output, transparentBackground: false, line: { ...source.output.line, enabled: true } },
+    });
+    const run = createStudioBg3dShotBatchExportRunner({
+      ...s.context, readCurrentCanonicalSceneForShot: () => document, selectedShotBatchPasses: ["main-line"],
+    })();
+    const request = await s.waitForSubmission();
+    const background = s.presentation.background;
+    const plan = s.context.shotBatchRecoveryRef.current?.plan;
+    s.context.shotBatchAbortRef.current?.abort();
+    s.settle(request);
+    await run;
+
+    expect(request.background.alpha).toBe(0);
+    expect(background).toMatchObject({ transparent: true, background: { mode: "transparent" } });
+    expect(plan?.shots[0].capture.background).toEqual(request.background);
+    expect(await hydrateStudioBg3dShotBatchPlan(plan)).toEqual(plan);
+    expect(document.output.transparentBackground).toBe(false);
+    expect(s.presentation.background).toBeNull();
+  });
+
   it("복구 조회 뒤 인물 위치가 바뀌면 이전 계획의 사진을 사용하지 않고 제어권을 돌려준다", async () => {
     const s = fixture(), view = s.f.readView();
     const store = s.context.shotBatchRecoveryStoreRef.current;

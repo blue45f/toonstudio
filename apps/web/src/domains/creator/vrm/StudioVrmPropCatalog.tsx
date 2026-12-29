@@ -42,7 +42,7 @@ interface CatalogProps extends ScenePropsOptions {
 }
 
 function searchKey(text: string) {
-  return text.toLocaleLowerCase("ko-KR").replace(/\s+/gu, "");
+  return text.toLocaleLowerCase("ko-KR").replace(/[\s·]+/gu, "");
 }
 
 // 검색은 같은 창에서 하되 장면 전용 모델은 원래의 부착 부위로 분류하지 않는다.
@@ -53,6 +53,7 @@ const catalog = VRM_PROPS.filter(({ id }) => isStudioVrmPropSelectable(id)).map(
     ? ["가구", "장면", "배경", "furniture", "scene"]
     : [PROP_CATEGORY_LABELS[definition.category], definition.category];
   if (definition.id === "blender_magic_chest") keywords.push("룬 보물상자", "rune chest", "treasure chest");
+  if (definition.id === "blender_mailbox_v8") keywords.push("거리 우편함", "거리 우체통", "street mailbox", "street post mailbox");
   const english = handPropLabel(definition.id, (_, en) => en);
   return {
     definition,
@@ -155,7 +156,8 @@ function SceneProps({ definitions, showNames, items, vrmReady, onPlaceWithProp, 
       )}
       {other.length > 0 && (
         <div className="leading-relaxed text-fg-2">
-          <p>{bt("3D 배경 > 소품에서 가구와 배경 소품을 인물과 따로 놓을 수 있어요.", "Place furniture and other objects independently in 3D Background > Props.")}</p>
+          <p>{bt("3D 배경 > 소품 또는 원고의 ‘요소’에서 이름으로 검색해 인물과 따로 놓으세요.",
+            "Search by name in 3D Background > Props or in Elements to place these objects separately from the character.")}</p>
           {showNames && (
             <ul className="mt-1.5 grid grid-cols-[repeat(auto-fit,minmax(min(100%,7rem),1fr))] gap-x-2 gap-y-1 font-semibold">
               {other.map(({ id }) => <li key={id}>{handPropLabel(id, bt)}</li>)}

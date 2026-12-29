@@ -35,6 +35,58 @@ function setup() {
 }
 
 describe("실제 프로덕션 출력 패스의 임시 보기", () => {
+  it("작화 카드가 촬영 중이면 출력 패스가 임대를 가로채거나 취소하지 않는다", async () => {
+    vi.useFakeTimers();
+    const f = setup();
+    const session = { ...f.preview, snapshot: { ...f.preview.snapshot, styleRequest: true, phase: "pending" as const } };
+    const view = render(f.tree(session));
+    expect(view.container.querySelector("[data-bg3d-output-preview-interactive]")).toBeNull();
+    fireEvent.focus(screen.getByRole("checkbox", { name: "법선" }));
+    await act(async () => vi.advanceTimersByTimeAsync(500));
+    expect(f.preview.request).not.toHaveBeenCalled();
+    view.unmount();
+    expect(f.preview.cancel).not.toHaveBeenCalled();
+    expect(f.preview.clear).not.toHaveBeenCalled();
+  });
+
+  it("완성된 작화 카드는 출력 패스 hover·focus로 교체하지 않고 명시 요청이나 작화 해제 뒤에만 촬영한다", async () => {
+    vi.useFakeTimers();
+    const f = setup();
+    const ready: StudioBg3dOutputPreviewPorts = {
+      ...f.preview,
+      snapshot: { phase: "ready", error: null, styleRequest: true,
+        result: { width: 1, height: 1, isCurrent: () => true, passes: new Map(),
+          stylePlates: { color: [], reference: [], line: [], tone: [] } } },
+    };
+    const view = render(f.tree(ready));
+    fireEvent.pointerEnter(screen.getByText("깊이").closest("label")?.parentElement ?? screen.getByText("깊이"));
+    await act(async () => vi.advanceTimersByTimeAsync(500));
+    fireEvent.focus(screen.getByRole("checkbox", { name: "법선" }));
+    await act(async () => vi.advanceTimersByTimeAsync(500));
+    expect(f.preview.request).not.toHaveBeenCalled();
+    expect(f.preview.cancel).not.toHaveBeenCalled();
+    expect(f.preview.clear).not.toHaveBeenCalled();
+
+    // 사용자가 눈 버튼을 직접 누르면 정상적으로 일반 패스를 요청할 수 있다.
+    fireEvent.click(screen.getByRole("button", { name: "법선 미리보기" }));
+    expect(f.preview.request).toHaveBeenCalledOnce();
+    fireEvent.click(screen.getByRole("button", { name: "출력 미리보기 닫기" }));
+    expect(f.preview.cancel).not.toHaveBeenCalled();
+
+    // 작화 카드의 명시 해제나 변경된 구도가 IDLE을 만들면 일반 hover/focus를 다시 허용한다.
+    view.rerender(f.tree());
+    fireEvent.focus(screen.getByRole("checkbox", { name: "깊이" }));
+    await act(async () => vi.advanceTimersByTimeAsync(350));
+    expect(f.preview.request).toHaveBeenCalledTimes(2);
+
+    // 카메라 이동은 IDLE 대신 styleRequest가 남은 STALE로 바뀔 수도 있다.
+    view.rerender(f.tree({ ...ready, snapshot: { phase: "stale", result: null, error: null, styleRequest: true } }));
+    fireEvent.focus(screen.getByRole("checkbox", { name: "법선" }));
+    await act(async () => vi.advanceTimersByTimeAsync(350));
+    expect(f.preview.request).toHaveBeenCalledTimes(3);
+    expect(f.batch.setPassSelected).not.toHaveBeenCalled();
+  });
+
   it("hover·focus로 미리보기를 요청하지만 출력 선택과 장면 명령을 실행하지 않는다", async () => {
     vi.useFakeTimers(); const f = setup(); render(f.tree());
     fireEvent.pointerEnter(screen.getByText("깊이").closest("label")?.parentElement ?? screen.getByText("깊이"));

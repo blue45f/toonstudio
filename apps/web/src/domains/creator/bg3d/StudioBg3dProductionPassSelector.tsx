@@ -62,24 +62,28 @@ export function StudioBg3dProductionPassSelector({ batch, locked: externallyLock
   const [focused, setFocused] = useState<StudioBg3dShotBatchPass | null>(null);
   const [pinned, setPinned] = useState<StudioBg3dShotBatchPass | null>(null);
   const activePass = previewActive ? hovered ?? focused ?? pinned : null;
-  const phase = preview?.snapshot.phase;
+  const styles = preview?.snapshot.styleRequest;
+  const readyStyleComparison = styles && preview.snapshot.phase === "ready";
+  const phase = styles && preview.snapshot.phase !== "pending" ? "idle" : preview?.snapshot.phase;
   const reason = preview?.unavailable;
   const request = useEffectEvent(() => preview?.request());
-  const cancel = useEffectEvent(() => preview?.cancel());
-  const clear = useEffectEvent(() => preview?.clear());
+  const cancel = useEffectEvent(() => { if (!preview?.snapshot.styleRequest) preview?.cancel(); });
+  const clear = useEffectEvent(() => { if (!preview?.snapshot.styleRequest) preview?.clear(); });
   useEffect(() => {
     if (previewActive) return;
     setHovered(null); setFocused(null); setPinned(null); clear();
   }, [previewActive]);
   useEffect(() => {
     if (!activePass) { cancel(); return; }
-    if (reason || phase !== "idle") return;
+    // 자동 hover/focus는 완성된 작화 카드를 교체하지 않는다. 눈 버튼이나 다시 촬영은 명시 요청이다.
+    if (readyStyleComparison || reason || phase !== "idle") return;
     const timer = setTimeout(request, 350);
     return () => clearTimeout(timer);
-  }, [activePass, reason, phase]);
+  }, [activePass, reason, phase, readyStyleComparison]);
   useEffect(() => () => clear(), []);
   const dismiss = () => {
-    setHovered(null); setFocused(null); setPinned(null); preview?.cancel();
+    setHovered(null); setFocused(null); setPinned(null);
+    if (!styles) preview?.cancel();
     if (trigger.current && document.activeElement !== trigger.current) {
       returningFocus.current = true; trigger.current.focus({ preventScroll: true }); returningFocus.current = false;
     }
@@ -88,11 +92,12 @@ export function StudioBg3dProductionPassSelector({ batch, locked: externallyLock
     touch.current = false;
     if (event.key === "Escape" && activePass) { event.preventDefault(); event.stopPropagation(); dismiss(); }
   };
-  const result = preview?.snapshot.result;
+  const result = styles ? null : preview?.snapshot.result;
   const pass = activePass ? result?.passes.get(activePass) : undefined;
-  const ownCapture = phase === "pending";
+  const ownCapture = !styles && phase === "pending";
 
   return <fieldset className="m-0 grid min-w-0 gap-2 border-0 p-0 [word-break:keep-all]"
+    data-studio-escape-scope={activePass ? true : undefined}
     data-bg3d-output-preview-interactive={ownCapture && previewActive || undefined}
     aria-label={copy("출력 패스와 미리보기", "Output passes and preview")}
     onPointerLeave={() => setHovered(null)}

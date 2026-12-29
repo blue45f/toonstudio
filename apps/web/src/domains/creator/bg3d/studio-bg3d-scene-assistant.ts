@@ -1,3 +1,7 @@
+import { DEFAULT_STUDIO_BG3D_RAW_DOCUMENT } from "../contracts/studio-bg3d-scene-document-defaults";
+import { resolveStudioBg3dInteriorSuppression } from "./studio-bg3d-line-output-rules";
+import type { StudioBg3dLineOutputSettings } from "./studio-bg3d-scene-document-types";
+
 export type StudioBg3dAssistantStep = "choose" | "arrange" | "frame" | "finish";
 export type StudioBg3dAssistantGoal = "background" | "character" | "props";
 export type StudioBg3dAssistantSheetState = "peek" | "half" | "full";
@@ -211,20 +215,15 @@ export function studioBg3dSavedOutputStyle(
   return "color";
 }
 
-/** 새 컷의 기본 재질선은 첫 삽입에서 끈다. 표시도 실제 삽입 결과에 맞춘다. */
-export function studioBg3dAssistantSceneStyle(host: {
+export interface StudioBg3dAssistantStyleInput {
   readonly operation?: string;
-  readonly ltLineSettings?: { readonly enabled?: boolean; readonly depthEnabled?: boolean; readonly textureLineEnabled?: boolean };
+  readonly ltLineSettings?: Partial<StudioBg3dLineOutputSettings>;
   readonly ltToneSettings?: { readonly mode?: string; readonly type?: string; readonly opacity?: number };
-}): StudioBg3dAssistantOutputStyle {
-  const { ltLineSettings: line, ltToneSettings: tone } = host;
-  if (host.operation !== "update" && line?.textureLineEnabled && line.depthEnabled === false
-    && (!tone || (tone.mode === "flat" && tone.type === "color" && tone.opacity === 1))) return "color";
-  return studioBg3dSavedOutputStyle(line, tone);
 }
 
 export function studioBg3dAssistantLineSettings(style: StudioBg3dAssistantOutputStyle) {
-  if (style === "line") {
+  // 흑백과 선화를 번갈아 골라도 먼저 고른 카드에 따라 내부선의 진하기가 달라지지 않는다.
+  if (style === "line" || style === "tone") {
     return {
       enabled: true,
       depthEnabled: true,
@@ -234,14 +233,6 @@ export function studioBg3dAssistantLineSettings(style: StudioBg3dAssistantOutput
       interiorSuppressionStrength: 0.6,
     };
   }
-  if (style === "tone") {
-    return {
-      enabled: true,
-      depthEnabled: true,
-      depthOutlineOnly: true,
-      textureLineEnabled: false,
-    };
-  }
   // 컬러 배경·참고 이미지는 기본 선화·재질선(Sobel/Laplacian)이 텍스처를 검게 뭉개지 않도록 선화를 끈다.
   return {
     enabled: false,
@@ -249,25 +240,34 @@ export function studioBg3dAssistantLineSettings(style: StudioBg3dAssistantOutput
   };
 }
 
-export function resolveStudioBg3dAssistantInsertLineOverride(
-  style: StudioBg3dAssistantOutputStyle,
-  currentLine:
-    | {
-        readonly enabled?: boolean;
-        readonly depthEnabled?: boolean;
-        readonly textureLineEnabled?: boolean;
-      }
-    | undefined,
-) {
-  const suppressDefaultLineCrush =
-    (style === "color" || style === "reference") && currentLine?.enabled !== false;
-  const refineDefaultLineContour =
-    (style === "line" || style === "tone")
-    && currentLine?.textureLineEnabled === true
-    && currentLine?.depthEnabled === false;
-  return suppressDefaultLineCrush || refineDefaultLineContour
-    ? studioBg3dAssistantLineSettings(style)
-    : null;
+/** 새 컷의 기본 컬러에서만 재질선을 끈다. 직접 조정한 선이나 톤은 카드 선택 전까지 유지한다. */
+export function resolveStudioBg3dAssistantInsertLineOverride(host: StudioBg3dAssistantStyleInput) {
+  const { ltLineSettings: line, ltToneSettings: tone } = host;
+  if (host.operation === "update" || !line?.enabled || !line.textureLineEnabled || line.depthEnabled !== false) return null;
+  const defaults = DEFAULT_STUDIO_BG3D_RAW_DOCUMENT.output;
+  if (tone && (tone.mode !== defaults.tone.mode || tone.type !== defaults.tone.type || tone.opacity !== defaults.tone.opacity)) return null;
+  const defaultLine: Readonly<Record<string, unknown>> = defaults.line;
+  if (Object.entries(line).some(([key, value]) => value !== defaultLine[key])) return null;
+  return studioBg3dAssistantLineSettings("color");
+}
+
+/** 카드가 바꾸는 값만 대조한다. 숨은 톤 설정과 그대로 유지하는 펜 두께는 비교 대상이 아니다. */
+export function studioBg3dMatchedOutputStyle(host: StudioBg3dAssistantStyleInput): StudioBg3dAssistantOutputStyle | null {
+  const active = resolveStudioBg3dAssistantInsertLineOverride(host) ?? host.ltLineSettings;
+  const tone = host.ltToneSettings;
+  const style = studioBg3dSavedOutputStyle(active, tone);
+  const preset = studioBg3dAssistantOutputSettings(style).tone;
+  if (tone && (tone.mode !== preset.mode || (preset.mode !== "none"
+    && (tone.type !== preset.type || tone.opacity !== preset.opacity)))) return null;
+  const desired = studioBg3dAssistantLineSettings(style);
+  if (!desired.enabled) return active?.enabled ? null : style;
+  if (!active?.enabled || active.depthEnabled !== desired.depthEnabled || active.depthOutlineOnly !== desired.depthOutlineOnly
+    || active.textureLineEnabled !== desired.textureLineEnabled) return null;
+  if (desired.interiorSuppressionEnabled) {
+    const suppression = resolveStudioBg3dInteriorSuppression(active);
+    if (!suppression.active || suppression.strength !== desired.interiorSuppressionStrength) return null;
+  }
+  return style;
 }
 
 /** 단계마다 하나뿐인 큰 단추의 이름. */

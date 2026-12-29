@@ -44,6 +44,7 @@ import { bindStudioBg3dEditorLayoutViewModel } from "./studio-bg3d-editor-layout
 import { attachStudioBg3dEditorHosts } from "./studio-bg3d-editor-attach-hosts";
 import { bindStudioBg3dEditorSceneGraph } from "./StudioBg3dEditorSceneGraph";
 import { useStudioBg3dCatalogModelSeed } from "./useStudioBg3dCatalogModelSeed";
+import { captureStageCatalogPropCamera } from "./studio-stage-catalog-prop-placement";
 import { useStudioBg3dPendingCanvasDrop } from "./useStudioBg3dPendingCanvasDrop";
 import { useStudioBg3dEditorEffects } from "./useStudioBg3dEditorEffects";
 import { useStudioBg3dEditorRestoreEffects } from "./useStudioBg3dEditorRestoreEffects";
@@ -454,6 +455,8 @@ export function useStudioBg3dEditor(props: StudioBackground3DProps) {
   });
   h.outputPreview = useStudioBg3dOutputPreview({
     sceneReady: !h.insertBlocked,
+    destinationAspectRatio: h.cutCopy?.previewAspectRatio,
+    isBundledActor: id => h.sharedCharacters.some(actor => actor.elementId === id && actor.scene.model.source === "bundled"),
     recoveryCeiling: h.recoveryQuality?.active === true,
     open: Boolean(h.open), sessionKey: currentDraftOpenKey ?? "closed", quadView: Boolean(h.effectiveIsQuadView), immersive: Boolean(h.immersiveSceneActive),
     busy: h.isCapturing || h.isBatchRenderingShots || h.isRestoringScene || h.physicsInteractionLocked || h.isTransforming || h.placementActive
@@ -616,6 +619,8 @@ export function useStudioBg3dEditor(props: StudioBackground3DProps) {
   useStudioBg3dEditorRestoreEffects(h);
   useStudioBg3dOpeningCamera(h, props.marketplaceModelId ? null : currentDraftOpenKey, stageDownloadRef);
   useStudioBg3dCatalogModelSeed({
+    stage: h,
+    capturePropCamera: () => captureStageCatalogPropCamera(h),
     sourceId: props.seedModelSourceId,
     ready: Boolean(h.open && h.modelRenderer && !h.isRestoringScene),
     sessionKey: props.sharedStageSessionScopeKey,

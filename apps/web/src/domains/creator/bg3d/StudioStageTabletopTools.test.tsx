@@ -12,6 +12,7 @@ import { stageImportScene } from "./studio-bg3d-selected-model-replacement";
 import { STAGE_TABLE_PROPS } from "./studio-stage-table-props";
 import { STUDIO_STAGE_MESHY_PROP_PACK } from "./studio-stage-mcp-prop-catalog";
 import type { AddStageFurniture } from "./StudioStageSeatTools";
+import { findStageCatalogProp } from "./studio-stage-prop-search";
 import { StudioStageTabletopTools } from "./StudioStageTabletopTools";
 import { StudioUnifiedStageInspector } from "./StudioUnifiedStageInspector";
 
@@ -42,6 +43,20 @@ function makeScene() {
 }
 
 describe("선택한 가구의 소품 도구", () => {
+  it("학교 책상의 티 세트와 분재는 없는 미리보기 주소를 요청하지 않고 실측 폭과 선화를 표시한다", () => {
+    const desk = findStageCatalogProp("original-3d-school-desk");
+    if (!desk) throw new Error("학교 책상 누락");
+    const { h } = makeScene();
+    h.modelLibrary[0].contentHash = desk.sha256;
+    render(<StudioStageTabletopTools h={h} busy={false} onAdd={vi.fn()} />);
+    for (const [item, width] of [["tea-set", 37], ["bonsai-tree", 24]] as const) {
+      const card = screen.getByTestId("studio-tabletop-original-3d-" + item);
+      expect(card.getAttribute("aria-label")).toContain(`기본 너비 ${width}cm`);
+      expect(card.querySelector("img")).toBeNull();
+      expect(card.querySelector('svg[viewBox="0 0 96 60"] path')?.getAttribute("d")).toBeTruthy();
+    }
+  });
+
   it.each(STAGE_TABLE_PROPS)("$entry.labelKo의 미리보기, 출처와 실제 치수가 하나의 원본을 가리킨다", ({ entry, asset }) => {
     const { h, model } = makeScene();
     const desk = STUDIO_BG3D_REVIEWED_PROPS_MOBILE.find(item => item.fileName === "study-desk-mobile.glb");

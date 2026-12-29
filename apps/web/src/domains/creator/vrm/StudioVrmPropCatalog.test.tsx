@@ -110,6 +110,21 @@ describe("인물과 장면 소품 배치", () => {
     expect(onAdd).not.toHaveBeenCalled();
   });
 
+  it("우편함과 우체통으로 같은 개선형을 찾고 장착이나 저장 없이 장면 검색 경로를 안내한다", () => {
+    const { onAdd, onPlaceWithProp } = panel();
+    const input = search();
+    for (const value of ["우편함", "거리 우편함", "거리우체통", "우편함 개선형", "street mailbox"]) {
+      fireEvent.change(input, { target: { value } });
+      expect(scene().getByText("우편함 · 개선형")).toBeTruthy();
+      expect(scene().getByText(/3D 배경 > 소품.*‘요소’.*검색/u)).toBeTruthy();
+      expect(scene().queryAllByRole("button")).toHaveLength(0);
+    }
+    setTestLanguage("en");
+    expect(screen.getByText(/Search by name in 3D Background > Props or in Elements/u)).toBeTruthy();
+    expect(onAdd).not.toHaveBeenCalled();
+    expect(onPlaceWithProp).not.toHaveBeenCalled();
+  });
+
   it("검색으로 장면과 몸에 착용할 소품을 구분하고 검색어를 바꾸면 이전 저장 확인을 닫는다", () => {
     const { onAdd, onPlaceWithProp } = panel();
     const input = search();

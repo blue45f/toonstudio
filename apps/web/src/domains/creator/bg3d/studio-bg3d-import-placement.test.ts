@@ -65,6 +65,33 @@ function armRig(leftSign: number, scaleX: number) {
 }
 
 describe("원본 모델과 배치 정보의 연결", () => {
+  it("자유 배치에서는 방향만 바꿔도 높이를 유지하고, 좌표가 있으면 그곳에 실측 바닥 중앙을 놓는다", () => {
+    const mesh = new Mesh(new BoxGeometry(0.4, 0.2, 0.25), new MeshBasicMaterial());
+    mesh.position.set(0.05, 0.3, -0.1);
+    const root = new Group().add(mesh);
+    root.scale.setScalar(5);
+    const cache = { root, normalizationScale: 5, joints: [] };
+    const rotated = { classification: "prop", rotationYRadians: Math.PI / 2 } as const;
+    const place = (target: StudioBg3dImportPlacement) =>
+      createStudioBg3dImportedInstances("tea-set", 1, [1, 1, 1], cache, "free", target)[0];
+    expect(place(rotated)).toMatchObject({ position: [0.8, 0, 0], rotation: [0, Math.PI / 2, 0], scale: [0.2, 0.2, 0.2] });
+    const model = place({ ...rotated, position: [2, 0.75, -1] });
+    const placed = new Group().add(root.clone());
+    placed.position.fromArray(model.position);
+    placed.rotation.set(...model.rotation);
+    placed.scale.fromArray(model.scale);
+    const bounds = new Box3().setFromObject(placed);
+    const center = bounds.getCenter(new Vector3());
+    expect(center.x).toBeCloseTo(2);
+    expect(bounds.min.y).toBeCloseTo(0.75);
+    expect(center.z).toBeCloseTo(-1);
+    expect(bounds.getSize(new Vector3()).z).toBeCloseTo(0.4);
+    root.scale.y = 2;
+    expect(() => place({ classification: "prop" })).toThrow(StudioBg3dModelMetricPolicyError);
+    mesh.geometry.dispose();
+    mesh.material.dispose();
+  });
+
   it("생성 모델과 사용자 파일은 목적과 실제 높이를 유지하며 원본 반출 권한을 구분한다", () => {
     const input = new File(["body"], "actor.glb", { type: "model/gltf-binary" });
     const file = { primary: input, primaryPath: input.name, format: "glb" } as const;

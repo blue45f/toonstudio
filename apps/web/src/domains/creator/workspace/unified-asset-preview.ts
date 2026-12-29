@@ -86,6 +86,10 @@ function isBgPrimitiveKind(value: string): value is BgPrimitiveKind {
   return Object.prototype.hasOwnProperty.call(PRIMITIVE_DEFS, value);
 }
 
+function isScenePropPreviewUrl(url: string): url is `/assets/3d/${string}.glb` {
+  return /^\/assets\/3d\/[a-z0-9_-]+(?:\/[a-z0-9_-]+)*\.glb$/u.test(url);
+}
+
 function generatedPoster(
   item: StudioUnifiedAssetItem,
   reason: "native-tool" | "missing-source" | "invalid-source",
@@ -132,6 +136,21 @@ export function resolveStudioUnifiedAssetRichPreview(
       `${object.defaultWidth} × ${object.defaultHeight}px 기본 배치`,
       "회전·확대 미리보기",
     ]);
+
+    if (object.kind === "bg3d-scene-prop" && object.sceneProp) {
+      // 실제 배치에 쓰는 카탈로그 원본과 요소 카드가 같은 파일을 가리킬 때만 연다.
+      const { glbUrl, license } = object.sceneProp;
+      if (glbUrl !== object.assetUrl || license !== object.assetLicense || !isScenePropPreviewUrl(glbUrl)) {
+        return generatedPoster(item, "invalid-source");
+      }
+      return {
+        kind: "three",
+        source: { kind: "gltf", url: glbUrl, propId: object.sourceId },
+        cacheKey: `gltf:${glbUrl}`,
+        alt: `${item.title} 3D 모델 미리보기`,
+        facts: Object.freeze([...commonFacts, "GLB 원본 모델"]),
+      };
+    }
 
     if (object.kind === "vrm-prop") {
       const definition = propDefById(object.sourceId);

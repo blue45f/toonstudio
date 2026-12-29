@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { createStudioUiPreferencesRepository } from "../studio-ui-preferences-sqlite";
 import { StudioElementsPanel } from "../StudioElementsPanel";
+import { listStudioObjectInsertItems } from "../workspace/object-insert-catalog";
 
 import type {
   StudioSvgProductDecision,
@@ -171,6 +172,74 @@ describe("StudioElementsPanel expanded catalog UX", () => {
       width: expect.any(Number),
       height: expect.any(Number),
     });
+  });
+
+  it("배경 가구와 자유 배치 소품은 모델을 열기 전에 원본별 선화나 썸네일을 보여 준다", async () => {
+    const onOpenObjectInsert = vi.fn();
+    render(<StudioElementsPanel onAdd={vi.fn()} onOpenObjectInsert={onOpenObjectInsert}
+      acquireUiPreferences={stablePreferences.acquire} />);
+    fireEvent.click(screen.getByRole("tab", { name: "3D 오브젝트" }));
+    const props = listStudioObjectInsertItems().filter(item => item.sceneProp);
+    expect(props).toHaveLength(30);
+    for (const family of ["scene-furniture", "scene-free-prop"] as const) {
+      const items = props.filter(item => item.family === family);
+      const first = items[0];
+      if (!first) throw new Error("분류에 장면 소품이 없습니다.");
+      fireEvent.click(screen.getByRole("tab", { name: new RegExp(`^${first.familyLabel}`, "u") }));
+      await waitFor(() => {
+        for (const item of items) {
+          const tile = document.querySelector(`[data-studio-object-insert="${item.id}"]`);
+          expect(tile?.getAttribute("aria-label")).toBe(`${item.label}, ${item.familyLabel}, 3D 배경에 놓기`);
+          if (item.thumbnailUrl) {
+            const image = tile?.querySelector("img");
+            expect(image?.getAttribute("src")).toBe(item.thumbnailUrl);
+            expect(image?.getAttribute("loading")).toBe("lazy");
+            expect(image?.draggable).toBe(false);
+          } else {
+            expect(tile?.querySelector('svg[aria-hidden="true"][viewBox="0 0 96 60"] path'), item.id).toBeTruthy();
+          }
+        }
+      });
+    }
+    expect(document.querySelector("[data-studio-elements-3d-results] canvas")).toBeNull();
+    expect(onOpenObjectInsert).not.toHaveBeenCalled();
+  });
+
+  it("학교 책상 카드를 누르거나 끌면 같은 배경 소품을 선택한다", async () => {
+    const onOpenObjectInsert = vi.fn();
+    render(<StudioElementsPanel onAdd={vi.fn()} onOpenObjectInsert={onOpenObjectInsert}
+      acquireUiPreferences={stablePreferences.acquire} />);
+    fireEvent.click(screen.getByRole("tab", { name: "3D 오브젝트" }));
+    fireEvent.change(screen.getByRole("searchbox", { name: "3D 오브젝트 검색" }), { target: { value: "학교 책상" } });
+    const desk = screen.getByRole("button", { name: /^학교 책상, 배경 가구·소품/u });
+    await waitFor(() => expect(desk.querySelector('svg[viewBox="0 0 96 60"]')).toBeTruthy());
+    expect(desk.textContent).toContain("3D 배경에 놓기");
+    const setData = vi.fn();
+    fireEvent.dragStart(desk, { dataTransfer: { effectAllowed: "none", setData } });
+    const target = { openTarget: "bg3d-editor", sourceId: "blender_school_desk" };
+    expect(JSON.parse(setData.mock.calls[0]?.[1])).toMatchObject(target);
+    fireEvent.click(desk);
+    expect(onOpenObjectInsert).toHaveBeenCalledOnce();
+    expect(onOpenObjectInsert.mock.calls[0]?.[0].plan).toMatchObject(target);
+  });
+
+  it("이미지를 읽지 못해도 카드의 이름과 배치 대상을 유지한다", async () => {
+    const onOpenObjectInsert = vi.fn();
+    render(<StudioElementsPanel onAdd={vi.fn()} onOpenObjectInsert={onOpenObjectInsert}
+      acquireUiPreferences={stablePreferences.acquire} />);
+    fireEvent.click(screen.getByRole("tab", { name: "3D 오브젝트" }));
+    fireEvent.click(screen.getByRole("tab", { name: /^배경 가구·소품/u }));
+    const desk = document.querySelector('[data-studio-object-insert="obj-furniture-desk_v8"]');
+    if (!desk) throw new Error("책상 카드가 없습니다.");
+    const name = desk.getAttribute("aria-label");
+    await waitFor(() => expect(desk.querySelector("img")).toBeTruthy());
+    const image = desk.querySelector("img");
+    if (!image) throw new Error("책상 이미지가 없습니다.");
+    fireEvent.error(image);
+    expect(desk.querySelector("img")).toBeNull();
+    expect(desk.getAttribute("aria-label")).toBe(name);
+    fireEvent.click(desk);
+    expect(onOpenObjectInsert.mock.calls[0]?.[0].plan).toMatchObject({ openTarget: "bg3d-editor", sourceId: "desk_v8" });
   });
 
   it("exports 3D object tiles through the object-insert drag contract with openTarget", () => {

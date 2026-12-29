@@ -50,7 +50,7 @@ import {
   resolveStudioBg3dAssistantInsertLineOverride,
   studioBg3dAssistantLineSettings,
   studioBg3dAssistantOutputSettings,
-  studioBg3dAssistantSceneStyle,
+  studioBg3dMatchedOutputStyle,
   studioBg3dAssistantStepIndex,
   studioBg3dAssistantStepAction as stepActionLabel,
 } from "./studio-bg3d-scene-assistant";
@@ -282,7 +282,6 @@ export function StudioBg3dSceneAssistantWorkspace({
     = useStageAssistantSheet(h, step, narrow);
   const { readFraming, setCameraChoice, preset: cameraPreset } = useStageCameraChoice(h, framingSelection.scope);
   const currentFraming = readFraming();
-  const outputStyle = studioBg3dAssistantSceneStyle(h);
   const [proLabOpen, setProLabOpen] = useState(false);
   const [placementError, setPlacementError] = useState<string | null>(null);
   const placementRequest = useRef<{ reveal: boolean; cancel?: () => void } | null>(null);
@@ -435,6 +434,7 @@ export function StudioBg3dSceneAssistantWorkspace({
   };
 
   const selectOutputStyle = (style: StudioBg3dAssistantOutputStyle) => {
+    if (h.physicsInteractionLocked) return;
     const settings = studioBg3dAssistantOutputSettings(style);
     h.setLineArtPreview(settings.lineArtPreview);
     h.updateLtStyle({ tone: settings.tone, line: studioBg3dAssistantLineSettings(style) });
@@ -452,7 +452,7 @@ export function StudioBg3dSceneAssistantWorkspace({
       if (narrow && sheetState === "peek") foldedInsert.current = { previous: h.error, reveal: false };
       if (destination.add) return destination.add();
       // 새 컷의 기본 외곽선만 정리한다. 다시 연 컷은 이미 고른 재질선·깊이선 설정을 그대로 사용한다.
-      const lineOverride = h.operation === "update" ? null : resolveStudioBg3dAssistantInsertLineOverride(outputStyle, h.ltLineSettings);
+      const lineOverride = resolveStudioBg3dAssistantInsertLineOverride(h);
       if (h.insertWithOutputLine && lineOverride) void h.insertWithOutputLine(lineOverride);
       else void h.handleInsert();
       return;
@@ -603,9 +603,9 @@ export function StudioBg3dSceneAssistantWorkspace({
     );
   } else {
     stepContent = (
-      <StudioBg3dAssistantFinishStep
-        outputStyle={outputStyle}
-        busy={busy}
+      <StudioBg3dAssistantFinishStep key={scope} preview={h.outputPreview}
+        outputStyle={studioBg3dMatchedOutputStyle(h)}
+        busy={busy} physicsLocked={Boolean(h.physicsInteractionLocked)}
         hasScene={hasScene}
         onOutputStyle={selectOutputStyle}
         aspectControls={aspectControls}
@@ -710,7 +710,7 @@ export function StudioBg3dSceneAssistantWorkspace({
 
       <StudioStageAssistantPanel
         title={STUDIO_BG3D_ASSISTANT_STEPS[studioBg3dAssistantStepIndex(step)]?.label}
-        arrange={step === "arrange" && !placementActive}
+        arrange={step === "arrange" && !placementActive} finish={step === "finish"}
         detail={detailLabel}
         steps={<AssistantStepper picking={picking} step={step} onStepChange={changeStep} finishDisabled={placementActive} />}
         onDetail={picking && detailTab === "templates" ? undefined : () => openDetail(detailTab)}

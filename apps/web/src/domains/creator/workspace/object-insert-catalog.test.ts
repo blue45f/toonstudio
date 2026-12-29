@@ -137,6 +137,7 @@ describe("studio object insert catalog (Canva-style 3D elements)", () => {
       expect(entry?.kind).toBe("bg3d-scene-prop");
       expect(entry?.family).toBe("scene-furniture");
       expect(entry?.assetUrl).toBe(`/assets/3d/refined-v8/${name}.glb`);
+      expect(entry?.sceneProp).toMatchObject({ id: `refined-v8-${name}`, glbUrl: entry?.assetUrl, license: "CC0-1.0" });
       expect(entry?.thumbnailUrl).toBe(`/assets/3d/refined-v8/thumbnails/${name}.png`);
       const placement = planStudioObjectInsertPlacement({ itemId: id, canvasWidth: 800, canvasHeight: 1200 });
       expect(placement?.sourceId).toBe(`${name}_v8`);
@@ -144,8 +145,8 @@ describe("studio object insert catalog (Canva-style 3D elements)", () => {
     }
 
     const sceneProps = filterStudioObjectInsertItems({ kind: "bg3d-scene-prop", family: "scene-furniture", limit: 200 });
-    expect(sceneProps.filter((item) => !item.sceneProp)).toHaveLength(24);
-    expect(sceneProps.filter((item) => item.sceneProp)).toHaveLength(20);
+    expect(sceneProps.filter((item) => !item.sceneProp)).toHaveLength(20);
+    expect(sceneProps.filter((item) => item.sceneProp)).toHaveLength(24);
     expect(listStudioObjectInsertItems().some((item) => item.blockout)).toBe(false);
     for (const ceId of ["bench", "bookshelf", "chair", "desk", "doorway", "stairs", "streetlamp", "window-wall"]) {
       const entry = findStudioObjectInsertItem(`obj-furniture-ce_${ceId}`);
@@ -167,7 +168,10 @@ describe("studio object insert catalog (Canva-style 3D elements)", () => {
 
   it("장면 전용 소품은 같은 파일을 한 번만 노출하고 바닥형과 자유 배치를 구분한다", () => {
     const items = listStudioObjectInsertItems();
-    const models = items.filter((item) => item.sceneProp);
+    const registered = items.filter((item) => item.sceneProp);
+    expect(registered).toHaveLength(30);
+    expect(new Set(registered.map((item) => item.assetUrl)).size).toBe(registered.length);
+    const models = registered.filter((item) => item.id.startsWith("obj-prop-"));
     const sceneProps = VRM_PROPS.filter(({ id, geometrySource }) => isStudioSceneOnlyProp(id)
       && geometrySource.kind === "gltf" && isStudioPropModelSelectable(geometrySource.url));
     expect(models).toHaveLength(26);

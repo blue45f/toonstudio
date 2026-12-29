@@ -109,6 +109,7 @@ export interface StudioBg3dShotBatchExportRunContext extends StudioBg3dShotBatch
   readonly markedFramingExport?: boolean;
   readonly readStageAutomaticAspect?: () => number | null | undefined;
   readonly currentSceneFile?: StageShotFileFormat;
+  readonly isBundledActor?: (elementId: string) => boolean;
   readonly sceneFileCancelled?: () => boolean;
   readonly setCaptureBackgroundSnapshot: Dispatch<SetStateAction<StudioBg3dCaptureBackgroundSnapshot | null>>;
   readonly setCustomModels: (value: BgCustomModelInstance[]) => void;
@@ -121,8 +122,7 @@ export interface StudioBg3dShotBatchExportRunContext extends StudioBg3dShotBatch
   readonly setShotBatchRecoverySummary: (
     value: StudioBg3dShotBatchRecoverySummary | null,
   ) => void;
-  readonly acquireSharedCharacterCaptureAuthority: () =>
-    StudioBg3dSharedCharacterCaptureAuthorityLeaseResult | null;
+  readonly acquireSharedCharacterCaptureAuthority: () => StudioBg3dSharedCharacterCaptureAuthorityLeaseResult | null;
   readonly readCurrentCanonicalSceneForShot: () => StudioBg3dSceneDocument | null;
   readonly validateRecoveryAccess: (
     scope: StudioBg3dShotBatchRecoveryScope,

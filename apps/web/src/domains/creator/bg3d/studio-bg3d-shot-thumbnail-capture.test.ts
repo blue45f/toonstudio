@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { PerspectiveCamera } from "three";
 import { captureStudioBg3dShotThumbnails, studioBg3dShotThumbnailSize, type StudioBg3dShotThumbnailCapturePorts } from "./studio-bg3d-shot-thumbnail-capture";
 import { createShotThumbnailFixture } from "./studio-bg3d-shot-thumbnail.test-fixture";
-import { serializeStudioBg3dSceneDocument, type StudioBg3dSceneDocument } from "./studio-bg3d-scene-document";
+import { normalizeStudioBg3dSceneDocument, serializeStudioBg3dSceneDocument, type StudioBg3dSceneDocument } from "./studio-bg3d-scene-document";
 import { registerStudioBg3dCaptureEnvironmentAdapter } from "./studio-bg3d-capture-environment-adapter";
 import { acquireStudioBg3dCaptureEnvironmentReceipt, publishStudioBg3dCaptureEnvironment } from "./studio-bg3d-capture-environment-receipt";
 import { createStudioBg3dCaptureDocumentEnvironmentFingerprint } from "./studio-bg3d-capture-document-environment";
@@ -58,6 +58,20 @@ function holdSubmission(r: ReturnType<typeof request>) {
 }
 
 describe("실제 카메라와 캡처 경계를 사용하는 컷 썸네일", () => {
+  it("출력 투명도를 켜지 않아도 배경만 투명한 컷을 구분하고 다음 컷의 하늘을 복원한다", async () => {
+    const r = request(), source = r.fixture.original.document;
+    const document = normalizeStudioBg3dSceneDocument({
+      ...source, background: { ...source.background, mode: "sky-preset" },
+      output: { ...source.output, transparentBackground: false },
+      shots: source.shots?.map(shot => shot.id === "portrait" ? { ...shot, background: { mode: "transparent" } } : shot),
+    });
+    r.fixture.ports.replaceScene({ document });
+    const capture = vi.spyOn(r.adapter, "capture");
+    await captureStudioBg3dShotThumbnails(r.input);
+    expect(capture.mock.calls.map(([request]) => request.background.alpha)).toEqual([0, 1]);
+    expect(r.fixture.ports.readScene().document).toBe(document);
+  });
+
   it("다른 투영·컷 비율의 세계 점 crop을 확인하고 원본 문서·가시성·구도를 복원한다", async () => {
     const r = request(), beforeBytes = serializeStudioBg3dSceneDocument(r.fixture.original.document);
     const beforeView = r.fixture.readView(), beforeProjection = r.fixture.readCamera().projectionMatrix.clone();

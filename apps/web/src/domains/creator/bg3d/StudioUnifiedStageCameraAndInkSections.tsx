@@ -2,7 +2,7 @@
 import {
   studioBg3dAssistantLineSettings,
   studioBg3dAssistantOutputSettings,
-  studioBg3dAssistantSceneStyle,
+  studioBg3dMatchedOutputStyle,
 } from "./studio-bg3d-scene-assistant";
 import { Compass, Eye, EyeOff, Film, MessageSquarePlus, Network, PenTool, SunMedium, Wand2 } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
@@ -407,7 +407,7 @@ export function StudioUnifiedStageInkSection({
   controlIdPrefix,
   onBakeToManuscriptCut,
 }: StageInkSectionProps) {
-  const outputStyle = studioBg3dAssistantSceneStyle(h);
+  const outputStyle = studioBg3dMatchedOutputStyle(h);
   const selectStyle = (style: "color" | "tone" | "line") => {
     if (busy || !h.updateLtStyle) return;
     const settings = studioBg3dAssistantOutputSettings(style);

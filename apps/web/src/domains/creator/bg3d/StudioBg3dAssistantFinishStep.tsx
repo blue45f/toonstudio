@@ -1,16 +1,17 @@
-import { Check, Save, SunMedium } from "lucide-react";
+import { Check, Save } from "lucide-react";
 import { useId, type ReactNode } from "react";
 
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 
-import {
-  STUDIO_BG3D_ASSISTANT_OUTPUT_STYLES,
-  type StudioBg3dAssistantOutputStyle,
-} from "./studio-bg3d-scene-assistant";
+import type { StudioBg3dOutputPreviewPorts } from "./studio-bg3d-output-preview";
+import type { StudioBg3dAssistantOutputStyle } from "./studio-bg3d-scene-assistant";
+import { StudioBg3dOutputStyleCards } from "./StudioBg3dOutputStyleCards";
 
 interface StudioBg3dAssistantFinishStepProps {
-  readonly outputStyle: StudioBg3dAssistantOutputStyle;
+  readonly preview?: StudioBg3dOutputPreviewPorts;
+  readonly outputStyle: StudioBg3dAssistantOutputStyle | null;
   readonly busy: boolean;
+  readonly physicsLocked?: boolean;
   readonly hasScene: boolean;
   readonly onOutputStyle: (style: StudioBg3dAssistantOutputStyle) => void;
   readonly aspectControls: ReactNode;
@@ -25,7 +26,9 @@ interface StudioBg3dAssistantFinishStepProps {
 
 export function StudioBg3dAssistantFinishStep({
   outputStyle,
+  preview,
   busy,
+  physicsLocked = false,
   hasScene,
   onOutputStyle,
   aspectControls,
@@ -42,40 +45,8 @@ export function StudioBg3dAssistantFinishStep({
 
   return (
     <div className="scene-assistant__step-body" data-step="finish">
-      <section className="scene-assistant__finish-hero">
-        <div className="scene-assistant__finish-art" aria-hidden>
-          <span className="color" /><span className="line" /><span className="tone" />
-        </div>
-        <div>
-          <p><SunMedium size={13} aria-hidden /> 웹툰 적용 준비</p>
-          <h3>어떤 모습으로 넣을까요?</h3>
-          <span>적용 후에도 연결된 장면을 다시 열어 구도와 스타일을 바꿀 수 있어요.</span>
-        </div>
-      </section>
-
-      <section aria-labelledby="scene-assistant-output-title">
-        <div className="scene-assistant__section-title compact">
-          <h4 id="scene-assistant-output-title">작화 스타일</h4>
-          <span aria-live="polite">{bt("선택한 스타일", "Selected")} · {STUDIO_BG3D_ASSISTANT_OUTPUT_STYLES.find(style => style.id === outputStyle)?.label}</span>
-        </div>
-        <div className="scene-assistant__output-grid">
-          {STUDIO_BG3D_ASSISTANT_OUTPUT_STYLES.map((style) => (
-            <button
-              key={style.id}
-              type="button"
-              aria-pressed={outputStyle === style.id}
-              disabled={busy}
-              onClick={() => onOutputStyle(style.id)}
-            >
-              <span className={`scene-assistant__output-preview is-${style.id}`} aria-hidden>
-                <span /><span /><span />
-              </span>
-              <span><strong>{style.label}</strong><small>{style.description}</small></span>
-              {outputStyle === style.id ? <Check size={15} aria-hidden /> : null}
-            </button>
-          ))}
-        </div>
-      </section>
+      <StudioBg3dOutputStyleCards preview={preview} outputStyle={outputStyle}
+        busy={busy} physicsLocked={physicsLocked} hasScene={hasScene} onOutputStyle={onOutputStyle} />
 
       <section className="scene-assistant__apply-benefits">
         {aspectControls}

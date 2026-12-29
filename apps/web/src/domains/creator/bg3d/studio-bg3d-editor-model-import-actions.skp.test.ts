@@ -325,6 +325,40 @@ describe("importModelFiles with a SketchUp file", () => {
     expect(upload).toMatchObject({ position: [0.8, 0, 0], scale: [1, 1, 1] });
   });
 
+  it.each([false, true])("자유 배치 소품의 실측 크기와 원본 기준점만 복원한다 (기존 연결 %s)", async existing => {
+    const h = harness();
+    const input = file("tea_set.glb");
+    runtime.plan.mockReturnValue({ ...planOf(), items: [{ primary: input, format: "glb", primaryPath: input.name }] });
+    const mesh = new Mesh(new BoxGeometry(0.4, 0.2, 0.25), new MeshBasicMaterial());
+    mesh.position.set(0.05, 0.3, -0.1);
+    const root = new Group().add(mesh);
+    root.scale.setScalar(5);
+    runtime.admit.mockResolvedValue({ root, normalizationScale: 5, joints: [] });
+    if (existing) {
+      const prior = attachmentFor(storedRecord("model-1"));
+      h.context.attachmentByStorageModelIdRef.current.set("model-1", prior);
+      h.context.storageModelIdByAttachmentIdRef.current.set(prior.id, "model-1");
+      h.context.genericModelClassifications.set("model-1", "prop");
+    }
+
+    const placement = [{ classification: "prop", label: "찻주전자 티 세트" }] as const;
+    expect(await h.actions().importModelFiles([input], RIGHTS, undefined, "free", placement)).toBe(true);
+    const source = h.context.attachmentByStorageModelIdRef.current.get("model-1");
+    expect(source.metricPolicy).toBe(existing ? undefined : "authored-metres");
+    const first = h.context.physicsRuntimeSourceRef.current.customModels[0];
+    expect(first).toMatchObject({ position: [0, 0, 0], scale: [0.2, 0.2, 0.2] });
+
+    // 같은 파일의 수동 가져오기는 이 소품에 적용한 배율이나 접지 규칙을 물려받지 않는다.
+    expect(await h.actions().importModelFiles([input], RIGHTS)).toBe(true);
+    expect(h.context.physicsRuntimeSourceRef.current.customModels).toMatchObject([
+      first, { position: [0.8, 0, 0], scale: [1, 1, 1] },
+    ]);
+    expect(h.context.attachmentByStorageModelIdRef.current.size).toBe(1);
+    expect(root.scale.toArray()).toEqual([5, 5, 5]);
+    mesh.geometry.dispose();
+    mesh.material.dispose();
+  });
+
   it("기존 연결 정책을 유지하며 새 천장등의 상단만 설치 높이에 맞춘다", async () => {
     const h = harness();
     const prior = attachmentFor(storedRecord("model-1"));

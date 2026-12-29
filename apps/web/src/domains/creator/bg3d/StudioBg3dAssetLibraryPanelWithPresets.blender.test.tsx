@@ -1,4 +1,6 @@
 // @vitest-environment jsdom
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ComponentProps } from "react";
@@ -101,8 +103,10 @@ describe("기본 제공 소품 가져오기", () => {
   const importDesk = () => {
     fireEvent.click(screen.getByTestId("bg3d-essential-pose-prop-toggle"));
     fireEvent.change(screen.getByLabelText("포즈·소품 이름 검색"), { target: { value: "웹툰 작업 책상" } });
-    fireEvent.click(screen.getByRole("button", { name: "3D 장면에 가져오기" }));
+    fireEvent.click(screen.getByRole("button", { name: "웹툰 작업 책상 · 액정 태블릿과 황동 작업등 · 자유 배치" }));
   };
+  const catalogResponse = (path: string) =>
+    new Response(new Uint8Array(readFileSync(join(import.meta.dirname, "../../../../public/assets/3d", path + ".glb"))));
   const deskResponse = () => {
     const bytes = new ArrayBuffer(24);
     const header = new DataView(bytes);
@@ -128,7 +132,7 @@ describe("기본 제공 소품 가져오기", () => {
 
   it("바닥용 프리셋은 원본 크기의 독립 소품 한 개로 가져온다", async () => {
     const importFiles = vi.fn<StudioBg3dModelImportActions["importModelFiles"]>(async () => true);
-    vi.stubGlobal("fetch", vi.fn(async () => deskResponse()));
+    vi.stubGlobal("fetch", vi.fn(async () => catalogResponse("fantasy_magic_chest")));
     render(<ActualForm props={fixture(importFiles)} />);
     fireEvent.click(screen.getByTestId("bg3d-essential-pose-prop-toggle"));
     fireEvent.click(screen.getByTestId("bg3d-essential-import-original-3d-fantasy-magic-chest"));
@@ -136,8 +140,42 @@ describe("기본 제공 소품 가져오기", () => {
       [expect.objectContaining({ name: "ToonStudio-original-3d-fantasy-magic-chest.glb" })],
       { status: "public-domain", licenseName: "CC0-1.0", commercialUse: true, attributionRequired: false },
       expect.any(AbortSignal), "floor", [{ classification: "prop", label: "마법 보물상자" }],
+      undefined, undefined, expect.any(Function),
     ));
     expect(importFiles).toHaveBeenCalledOnce();
+  });
+
+  it.each([
+    ["거리 우편함 · 원본 · 바닥에 배치", "mailbox", "original-3d-mailbox", "floor", "거리 우편함"],
+    ["거리 우체통 · 정밀형 · 바닥에 배치", "refined-v8/mailbox", "refined-v8-mailbox", "floor", "거리 우체통"],
+    ["상점 돌출 간판 · 정밀형 · 자유 배치", "refined-v8/hanging_sign", "refined-v8-hanging-sign", "free", "상점 돌출 간판"],
+  ] as const)("%s 버튼과 실제 소품 파일·배치가 일치한다", async (name, path, id, mount, label) => {
+    const importFiles = vi.fn<StudioBg3dModelImportActions["importModelFiles"]>(async () => true);
+    const download = vi.fn<typeof fetch>(async () => catalogResponse(path));
+    vi.stubGlobal("fetch", download);
+    render(<ActualForm props={fixture(importFiles)} />);
+    fireEvent.click(screen.getByTestId("bg3d-asset-presets-summary"));
+    fireEvent.click(screen.getByTestId("bg3d-essential-pose-prop-toggle"));
+    fireEvent.click(screen.getByTestId("bg3d-essential-cat-original-scene-prop-3d"));
+    fireEvent.click(screen.getByRole("button", { name }));
+    await waitFor(() => expect(importFiles).toHaveBeenCalledOnce());
+    expect(download).toHaveBeenCalledWith(`/assets/3d/${path}.glb`, { signal: expect.any(AbortSignal) });
+    expect(importFiles).toHaveBeenCalledWith(
+      [expect.objectContaining({ name: `ToonStudio-${id}.glb` })],
+      { status: "public-domain", licenseName: "CC0-1.0", commercialUse: true, attributionRequired: false },
+      download.mock.calls[0]?.[1]?.signal, mount, [{
+        classification: "prop", label, ...(mount === "free" && { position: [0, 1.73, 0] }),
+      }], undefined, undefined, expect.any(Function),
+    );
+  });
+
+  it("파일 입력만 지원할 때는 자동 바닥 배치를 안내하지 않는다", () => {
+    const { onImportFiles: _onImportFiles, ...props } = fixture(vi.fn());
+    render(<ActualForm props={props} />);
+    fireEvent.click(screen.getByTestId("bg3d-essential-pose-prop-toggle"));
+    const action = screen.getByTestId("bg3d-essential-import-refined-v8-mailbox");
+    expect(action.getAttribute("aria-label")).toBe("거리 우체통 · 정밀형 · 파일 가져오기");
+    expect(action.textContent).toBe("파일 가져오기");
   });
 
   it("다운로드 중 작업 대상이 바뀌면 새 장면에 소품을 넘기지 않는다", async () => {

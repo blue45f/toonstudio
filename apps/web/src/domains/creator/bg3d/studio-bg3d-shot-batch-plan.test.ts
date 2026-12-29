@@ -182,6 +182,23 @@ afterEach(() => {
 });
 
 describe("Studio BG3D shot batch plan v2", () => {
+  it("같은 원고와 배역이라도 외곽선을 보정한 작화는 무보정 결과를 재사용하지 않는다", async () => {
+    const shots = [SHOTS[0]];
+    const base = options(shots, { characterDigest: "a".repeat(64), passes: ["lt-composite"] });
+    const corrected = { ...base, capture: { ...base.capture, owner: { ...base.capture.owner, manuscriptCastInk: true as const } } };
+    const plain = await createStudioBg3dShotBatchPlan(shots, base);
+    const ink = await createStudioBg3dShotBatchPlan(shots, corrected);
+    if (!plain.ok || !ink.ok) throw new Error("같은 원고의 두 촬영 계획이 필요해요.");
+    expect(plain.plan.captureOwner).not.toHaveProperty("manuscriptCastInk");
+    expect(ink.plan.sourceDigest).toBe(plain.plan.sourceDigest);
+    expect(ink.plan.characterDigest).toBe(plain.plan.characterDigest);
+    expect(ink.plan.resumeKey).not.toBe(plain.plan.resumeKey);
+    expect(await hydrateStudioBg3dShotBatchPlan(ink.plan)).toEqual(ink.plan);
+    expect(await hydrateStudioBg3dShotBatchPlan({ ...ink.plan, captureOwner: plain.plan.captureOwner })).toBeNull();
+    expect(await createStudioBg3dShotBatchPlan(shots, { ...corrected, characterDigest: null })).toMatchObject({ ok: false, code: "invalid-capture" });
+    expect(await createStudioBg3dShotBatchPlan(shots, { ...corrected, passes: ["beauty"] })).toMatchObject({ ok: false, code: "invalid-capture" });
+  });
+
   it("컷별 단색과 투명도는 배치 계획·복구에 남고 하늘색으로 바뀐 캡처 요청은 거부한다", async () => {
     const document = parseStudioBg3dSceneDocument(sourceRevisionForShots());
     if (!document) throw new Error("시험용 컷 문서가 없습니다.");

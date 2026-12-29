@@ -27,11 +27,12 @@ interface Props {
   readonly onDetail?: () => void;
   readonly action?: ReactNode;
   readonly arrange: boolean;
+  readonly finish?: boolean;
   /** 작은 세로 화면에서는 단계 버튼을 스크롤 영역의 첫 줄로 옮긴다. */
   readonly children: (inlineSteps: ReactNode) => ReactNode;
 }
 
-export function StudioStageAssistantPanel({ title, handle, steps, detail, onDetail, action, arrange, children }: Props) {
+export function StudioStageAssistantPanel({ title, handle, steps, detail, onDetail, action, arrange, finish = false, children }: Props) {
   const bt = useBilingual("StudioStageAssistantPanel");
   const [targets, setTargets] = useState<Targets>({});
   const register = useCallback((tool: StageToolName, node: HTMLElement | null) => {
@@ -53,7 +54,7 @@ export function StudioStageAssistantPanel({ title, handle, steps, detail, onDeta
     </button>
   );
 
-  const scrollSteps = shortPortrait && showTools;
+  const scrollSteps = shortPortrait && (showTools || finish);
   const navigation = besideSteps ? <div className="scene-assistant__compact-steps">{steps}{precision}</div> : steps;
   const aside = useRef<HTMLElement>(null);
   const anchors = useMemo(() => arrange ? { register, showTools } : null, [arrange, register, showTools]);

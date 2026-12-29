@@ -4,12 +4,13 @@ import { Armchair } from "lucide-react";
 import { useLayoutEffect, useRef, useState } from "react";
 
 import { STUDIO_FOCUS_RING } from "../studio-panel-ui";
-import { readStageCafeFurniture, stageActorTransformCurrent, stageBodySeat } from "./studio-stage-floor-contact";
+import { stageActorTransformCurrent, stageBodySeat, stageModelTransformCurrent } from "./studio-stage-floor-contact";
 import { stageSubjectObject } from "./studio-bg3d-camera-composition";
 import { chooseStageAssetProfile } from "./studio-stage-asset-profile";
 import { planStageCafeSeating } from "./studio-stage-cafe-seating";
 import { canSelectStudioStageCatalogEntry } from "./studio-stage-catalog-review";
 import type { StageDialogueActor } from "./studio-stage-dialogue-pair";
+import { readStageSeatClearance } from "./studio-stage-seat-clearance";
 import type { StageCafeFixture } from "./studio-stage-seat-fixtures";
 import type { StageSeatSupport } from "./studio-stage-seat-support";
 import { stageSupportRooms } from "./studio-stage-support-surface";
@@ -28,19 +29,28 @@ export type AddStageFurniture = (label: string, models: readonly StageSpawnSpec[
 
 /** 내려받는 동안 인물을 바꾸거나 가구를 움직였으면 이전 자리에 배치하지 않는다. */
 function readSelection({ h, targets }: Selection, piece: Piece) {
-  if (h.isTransforming || h.physicsInteractionLocked || h.isRestoringScene) return null;
+  if (!h.open || h.frozenCut || h.isTransforming || h.physicsInteractionLocked || h.isRestoringScene
+    || h.isCapturing || h.captureInFlightRef?.current || h.isBatchRenderingShots || h.sharedStageUpdateBlockedReason) return null;
+  const models = h.getCustomModels?.() ?? h.physicsRuntimeSourceRef?.current?.customModels ?? h.customModels ?? [];
   const seats: StageSeatSupport[] = [];
+  const actors: unknown[] = [];
   for (const actor of targets) {
     const object = stageSubjectObject(h, actor);
     if (!object || actor.previewOnly || actor.status !== "ready" || !stageActorTransformCurrent(actor, object, h)) return null;
+    if (actor.model) {
+      const current = models.find(item => item.id === actor.model?.id);
+      if (!current || current.modelId !== actor.model.modelId || !stageModelTransformCurrent(current, object)) return null;
+    }
+    actors.push([actor.key, object.uuid, actor.linked?.runtimeKey, actor.linked?.sourceHash, actor.linked?.placementHash]);
     const seat = stageBodySeat(object);
     if (seat) seats.push(seat);
   }
-  const existing = readStageCafeFurniture(h);
-  if (!existing) return null;
-  const key = JSON.stringify([targets.map(actor => actor.key), seats, existing],
+  const clearance = readStageSeatClearance(h, models);
+  if (!clearance) return null;
+  const { existing, blocksPlacement } = clearance;
+  const key = JSON.stringify([h.sharedStageSessionScopeKey, h.operation, h.cutWorkId, h.cutDocumentKey, clearance.key, actors, seats, existing],
     (_, value: unknown) => typeof value === "number" ? Math.round(value * 1000) : value);
-  const selection = { seats, existing, profile: chooseStageAssetProfile(h) };
+  const selection = { seats, existing, profile: chooseStageAssetProfile(h), blocksPlacement };
   const result = piece === "caster-wheel-bench"
     ? planStageCafeSeating({ ...selection, table: false, stool: piece, rooms: stageSupportRooms(h) })
     : planStageCafeSeating({ ...selection, table: piece === "linden-tea" });
