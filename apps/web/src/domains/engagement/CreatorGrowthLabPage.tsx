@@ -2,6 +2,7 @@ import { QueryInput } from "@/shared/components/QueryInput";
 import { engagementStatusText } from "./engagement-status-i18n";
 import {
   CheckCircle2,
+  ChevronDown,
   CirclePause,
   FileSpreadsheet,
   Headphones,
@@ -19,7 +20,7 @@ import {
   Video,
   X,
 } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 
 import { CreatorGrowthExperimentForm } from "./CreatorGrowthExperimentForm";
@@ -42,8 +43,8 @@ import {
   NOTEBOOKLM_ECOSYSTEM_AUDIO_GUIDES_4,
   NOTEBOOKLM_ECOSYSTEM_VIDEO_OVERVIEWS_5,
 } from "@/shared/audio/atelier-ecosystem-media-packs";
-import { SiteDisclosure } from "@/domains/legal/public/site-disclosure";
 import { PageExtra } from "@/shared/components/scene/PageExtras";
+import { PAGE_EXTRAS_PANEL } from "@/shared/components/scene/page-extras-host";
 import { ScenePanel } from "@/shared/components/scene/ScenePanel";
 import { SceneHead } from "@/shared/components/scene/SceneHead";
 import { AtelierPageVisualHero } from "@/shared/components/AtelierPageVisualHero";
@@ -52,6 +53,7 @@ import { Container } from "@/shared/components/section";
 import { useDocumentTitle, useMetaRobots } from "@/shared/seo/use-document-title";
 import { useI18n } from "@/shared/lib/i18n";
 import { NOINDEX_PRIVATE_ROBOTS } from "@/shared/lib/seo-route-policy";
+import { useStudioUiExperienceLevel } from "@/shared/lib/studio-ui-experience-level";
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import { cn } from "@/shared/lib/utils";
 
@@ -181,7 +183,7 @@ function AudienceFunnel({ experiment }: { readonly experiment: GrowthExperiment 
         {rows.map(([label, count]) => (
           <li key={label} className="inline-flex items-center gap-1.5 rounded-lg border border-line bg-card px-2.5 py-1">
             <span className="font-semibold text-fg-2">{label}</span>
-            <strong className="numeral text-fg">{count.toLocaleString("ko-KR")}</strong>
+            <strong className="numeral tabular-nums text-fg">{count.toLocaleString("ko-KR")}</strong>
           </li>
         ))}
       </ul>
@@ -205,7 +207,7 @@ function ProjectGrowthDashboard({ experiments, isKo }: { readonly experiments: r
       {steps.map(([label, count]) => (
         <div key={label} className="grid min-w-0 gap-1.5 text-center">
           <dt className="order-3 text-xs text-fg-2">{label}</dt>
-          <dd className="numeral order-1 m-0 text-sm font-bold text-fg sm:text-base">{count.toLocaleString(isKo ? "ko-KR" : "en-US")}</dd>
+          <dd className="numeral order-1 m-0 text-sm font-bold tabular-nums text-fg sm:text-base">{count.toLocaleString(isKo ? "ko-KR" : "en-US")}</dd>
           <dd aria-hidden="true" className="order-2 m-0 flex h-20 items-end overflow-hidden rounded-lg bg-panel">
             <span className="block w-full rounded-lg bg-accent" style={{ height: `${Math.max(3, (count / maximum) * 100)}%` }} />
           </dd>
@@ -315,7 +317,7 @@ function ExperimentCard({ experiment }: { readonly experiment: GrowthExperiment 
             <section key={result.variantId} className="rounded-2xl border border-line bg-panel p-4">
               <div className="flex items-center justify-between gap-3">
                 <h3 className="font-bold text-fg">{result.label}</h3>
-                <span className="text-xs text-fg-3">노출 {result.sample.toLocaleString("ko-KR")}</span>
+                <span className="text-xs tabular-nums text-fg-3">노출 {result.sample.toLocaleString("ko-KR")}</span>
               </div>
               {variant.note ? (
                 <p
@@ -326,10 +328,10 @@ function ExperimentCard({ experiment }: { readonly experiment: GrowthExperiment 
                 </p>
               ) : null}
               <dl className="mt-4 grid grid-cols-2 gap-2 text-xs sm:grid-cols-4">
-                <div className="rounded-xl bg-card p-3"><dt className="text-fg-3">열기율</dt><dd className="mt-1 font-bold text-fg">{percent(result.openRate)}</dd></div>
-                <div className="rounded-xl bg-card p-3"><dt className="text-fg-3">시작률</dt><dd className="mt-1 font-bold text-fg">{percent(result.startRate)}</dd></div>
-                <div className="rounded-xl bg-card p-3"><dt className="text-fg-3">완독률</dt><dd className="mt-1 font-bold text-fg">{percent(result.completionRate)}</dd></div>
-                <div className="rounded-xl bg-card p-3"><dt className="text-fg-3">구독률</dt><dd className="mt-1 font-bold text-fg">{percent(result.subscribeRate)}</dd></div>
+                <div className="rounded-xl bg-card p-3"><dt className="text-fg-3">열기율</dt><dd className="mt-1 font-bold tabular-nums text-fg">{percent(result.openRate)}</dd></div>
+                <div className="rounded-xl bg-card p-3"><dt className="text-fg-3">시작률</dt><dd className="mt-1 font-bold tabular-nums text-fg">{percent(result.startRate)}</dd></div>
+                <div className="rounded-xl bg-card p-3"><dt className="text-fg-3">완독률</dt><dd className="mt-1 font-bold tabular-nums text-fg">{percent(result.completionRate)}</dd></div>
+                <div className="rounded-xl bg-card p-3"><dt className="text-fg-3">구독률</dt><dd className="mt-1 font-bold tabular-nums text-fg">{percent(result.subscribeRate)}</dd></div>
               </dl>
               <div className="mt-4 flex flex-wrap gap-1.5">
                 {EVENT_BUTTONS.map((item) => (
@@ -382,6 +384,13 @@ export function CreatorGrowthLabPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const [videoOpen, setVideoOpen] = useState(false);
   const [audioOpen, setAudioOpen] = useState(false);
+  const { level: experienceLevel, isExpert } = useStudioUiExperienceLevel();
+  const [telemetryOpen, setTelemetryOpen] = useState(isExpert);
+  const [readerSimulatorOpen, setReaderSimulatorOpen] = useState(false);
+
+  useEffect(() => {
+    setTelemetryOpen(isExpert);
+  }, [isExpert]);
   const linkedProjectId = searchParams.get("projectId")?.trim() || null;
   const projectId = linkedProjectId ?? "local-project";
   const statusFilter = parseGrowthStatusFilter(searchParams.get("status"));
@@ -431,7 +440,12 @@ export function CreatorGrowthLabPage() {
   };
 
   return (
-    <Container size="wide" className="py-4 sm:py-6">
+    <Container
+      size="wide"
+      data-testid="creator-growth-lab-root"
+      data-ui-experience={experienceLevel}
+      className="py-4 sm:py-6"
+    >
       <SceneHead
         scene="grow"
         size="strip"
@@ -450,150 +464,6 @@ export function CreatorGrowthLabPage() {
       ) : null}
       {formOpen ? <CreatorGrowthExperimentForm projectId={projectId} onClose={() => setFormOpen(false)} /> : null}
 
-        <AtelierPageVisualHero
-          testId="creator-growth-atelier-visual-hero"
-          imageSrc={GROWTH_HERO.src}
-          imageAlt={pick(GROWTH_HERO.altKo, GROWTH_HERO.altEn)}
-          eyebrow={pick(GROWTH_HERO.eyebrowKo, GROWTH_HERO.eyebrowEn)}
-          title={pick(GROWTH_HERO.titleKo, GROWTH_HERO.titleEn)}
-          subtitle={pick(GROWTH_HERO.subtitleKo, GROWTH_HERO.subtitleEn)}
-          chips={GROWTH_HERO.chips.map((chip) => ({
-            label: pick(chip.labelKo, chip.labelEn),
-            value: pick(chip.valueKo, chip.valueEn),
-          }))}
-          disclosureLabel={pick("판정 원칙 · 동영상·오디오 브리핑", "Evaluation rules, video & audio briefings")}
-          disclosureCount={3}
-        >
-          <p className="m-0">
-            {pick(
-              "표본과 통계적 차이가 충분할 때만 방향성을 판정하며 이 브라우저에 저장돼요. 클릭률 단독 자동 채택 없이 완독·구독 흐름을 함께 비교해요.",
-              "Direction is called only once sample size and statistical contrast are sufficient, saved locally without CTR-only auto-selection.",
-            )}
-          </p>
-          <div className="grid gap-3 md:grid-cols-2">
-            {GROWTH_VIDEO_BRIEF ? (
-              <div className="grid gap-2 rounded-xl border border-line bg-card p-3">
-                <div className="overflow-hidden rounded-lg border border-line bg-canvas">
-                  {videoOpen ? (
-                    <video
-                      data-testid="creator-growth-video-player"
-                      controls
-                      preload="none"
-                      playsInline
-                      poster={GROWTH_VIDEO_BRIEF.posterSrc}
-                      src={GROWTH_VIDEO_BRIEF.videoSrc}
-                      aria-label={pick(GROWTH_VIDEO_BRIEF.titleKo, GROWTH_VIDEO_BRIEF.titleEn)}
-                      className="aspect-video w-full object-cover"
-                    >
-                      <track
-                        kind="captions"
-                        src="/audio/notebooklm-guides/guide-motion-camera.vtt"
-                        srcLang={isKo ? "ko" : "en"}
-                        label={pick("동영상 브리핑 자막", "Video briefing captions")}
-                        default
-                      />
-                    </video>
-                  ) : (
-                    <img
-                      src={GROWTH_VIDEO_BRIEF.posterSrc}
-                      alt={pick(GROWTH_VIDEO_BRIEF.titleKo, GROWTH_VIDEO_BRIEF.titleEn)}
-                      width={768}
-                      height={432}
-                      loading="lazy"
-                      decoding="async"
-                      className="aspect-video w-full object-cover"
-                    />
-                  )}
-                </div>
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="font-semibold text-fg">
-                    {pick(GROWTH_VIDEO_BRIEF.titleKo, GROWTH_VIDEO_BRIEF.titleEn)} ({GROWTH_VIDEO_BRIEF.durationLabel})
-                  </span>
-                  <button
-                    type="button"
-                    data-testid="creator-growth-video-toggle"
-                    aria-pressed={videoOpen}
-                    onClick={() => setVideoOpen((open) => !open)}
-                    className={`${MEDIA_TOGGLE_BTN_CLASS} ${
-                      videoOpen
-                        ? "border-accent bg-accent text-on-accent"
-                        : "border-line bg-panel text-fg hover:border-accent hover:bg-accent-soft hover:text-accent"
-                    }`}
-                  >
-                    {videoOpen ? <X size={14} aria-hidden="true" /> : <Video size={14} aria-hidden="true" />}
-                    <span>{videoOpen ? pick("영상 닫기", "Close video") : pick("동영상 브리핑 재생", "Play video brief")}</span>
-                  </button>
-                </div>
-              </div>
-            ) : null}
-            {GROWTH_AUDIO_GUIDE ? (
-              <div className="flex flex-col justify-between gap-2 rounded-xl border border-line bg-card p-3">
-                <div className="overflow-hidden rounded-lg border border-line bg-canvas">
-                  <img
-                    src={GROWTH_AUDIO_GUIDE.cover}
-                    alt={pick(GROWTH_AUDIO_GUIDE.titleKo, GROWTH_AUDIO_GUIDE.titleEn)}
-                    width={640}
-                    height={360}
-                    loading="lazy"
-                    decoding="async"
-                    className="aspect-video w-full object-cover"
-                  />
-                </div>
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="font-semibold text-fg">
-                    {pick(GROWTH_AUDIO_GUIDE.titleKo, GROWTH_AUDIO_GUIDE.titleEn)}
-                  </span>
-                  <button
-                    type="button"
-                    data-testid="creator-growth-audio-toggle"
-                    aria-pressed={audioOpen}
-                    onClick={() => setAudioOpen((open) => !open)}
-                    className={`${MEDIA_TOGGLE_BTN_CLASS} ${
-                      audioOpen
-                        ? "border-accent bg-accent text-on-accent"
-                        : "border-line bg-panel text-fg hover:border-accent hover:bg-accent-soft hover:text-accent"
-                    }`}
-                  >
-                    {audioOpen ? <X size={14} aria-hidden="true" /> : <Play size={14} aria-hidden="true" />}
-                    <Headphones size={14} aria-hidden="true" />
-                    <span>{audioOpen ? pick("오디오 닫기", "Close audio") : pick("오디오 가이드 듣기", "Listen to audio guide")}</span>
-                  </button>
-                </div>
-                {audioOpen ? (
-                  <audio
-                    data-testid="creator-growth-audio-player"
-                    controls
-                    preload="none"
-                    src={GROWTH_AUDIO_GUIDE.src}
-                    aria-label={pick(GROWTH_AUDIO_GUIDE.titleKo, GROWTH_AUDIO_GUIDE.titleEn)}
-                    className="w-full"
-                  >
-                    <track
-                      kind="captions"
-                      src={GROWTH_AUDIO_GUIDE.captionsSrc}
-                      srcLang={isKo ? "ko" : "en"}
-                      label={pick("오디오 가이드 자막", "Audio guide captions")}
-                      default
-                    />
-                  </audio>
-                ) : null}
-              </div>
-            ) : null}
-          </div>
-        </AtelierPageVisualHero>
-
-      <SurfaceTelemetryAudioHud
-        testId="creator-growth-telemetry-hud"
-        title="성장 실험 상태 분포"
-        summaryBadge={`전체 ${experiments.length}건 · 표시 ${visibleExperiments.length}건`}
-        className="mt-5"
-        segments={[
-          { id: "running", label: "진행 중", value: experiments.filter((e) => e.status === "running").length, unit: "건", tone: "good" },
-          { id: "completed", label: "종료", value: experiments.filter((e) => e.status === "completed").length, unit: "건", tone: "accent" },
-          { id: "pending", label: "초안·정지", value: experiments.filter((e) => e.status === "draft" || e.status === "paused").length, unit: "건", tone: "cool" },
-        ]}
-      />
-
       {experiments.length > 0 ? (
         <div className="mt-5"><ProjectGrowthDashboard experiments={experiments} isKo={isKo} /></div>
       ) : null}
@@ -611,9 +481,9 @@ export function CreatorGrowthLabPage() {
                   aria-pressed={active}
                   onClick={() => syncFilterParams({ status: opt.id })}
                   className={cn(
-                    "inline-flex min-h-11 items-center rounded-xl border px-3 text-xs font-bold transition-colors break-keep",
+                    "inline-flex min-h-11 items-center rounded-xl border px-3 text-xs font-bold transition-colors motion-reduce:transition-none [word-break:keep-all]",
                     active
-                      ? "border-accent bg-accent-soft text-accent"
+                      ? "border-accent/60 bg-accent-soft text-accent"
                       : "border-line bg-card text-fg-2 hover:border-line-strong hover:text-fg",
                   )}
                 >
@@ -662,9 +532,208 @@ export function CreatorGrowthLabPage() {
           ) : visibleExperiments.map((experiment) => <ExperimentCard key={experiment.id} experiment={experiment} />)}
       </div>
 
-      <SiteDisclosure className="mt-6" icon={UsersRound} title={pick("독자 반응 미리 보기", "Preview reader reactions")}>
-        <ReaderInsightSimulatorPanel />
-      </SiteDisclosure>
+      <details
+        data-testid="creator-growth-telemetry-disclosure"
+        className="group/growth-hud mt-6 rounded-2xl border border-line bg-panel/50 px-3.5 py-1"
+        open={telemetryOpen}
+        onToggle={(event) => setTelemetryOpen(event.currentTarget.open)}
+      >
+        <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 text-sm font-semibold text-fg [&::-webkit-details-marker]:hidden focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent [word-break:keep-all]">
+          <span className="tabular-nums">
+            {pick("성장 실험 상태 분포 · 오디오 요약", "Experiment status split & audio summary")}
+          </span>
+          <ChevronDown
+            size={16}
+            aria-hidden="true"
+            className="shrink-0 text-fg-2 transition-transform duration-150 group-open/growth-hud:rotate-180 motion-reduce:transition-none"
+          />
+        </summary>
+        <div className="border-t border-line/70 py-3" {...{ [PAGE_EXTRAS_PANEL]: "" }}>
+          <SurfaceTelemetryAudioHud
+            testId="creator-growth-telemetry-hud"
+            audioButtonTestId="creator-growth-telemetry-audio-btn"
+            active={telemetryOpen}
+            locale={isKo ? "ko" : "en"}
+            title={pick("성장 실험 상태 분포", "Growth experiment status split")}
+            summaryBadge={pick(
+              `전체 ${experiments.length}건 · 표시 ${visibleExperiments.length}건`,
+              `${experiments.length} total · ${visibleExperiments.length} shown`,
+            )}
+            segments={[
+              { id: "running", label: pick("진행 중", "Running"), value: experiments.filter((e) => e.status === "running").length, unit: pick("건", ""), tone: "good" },
+              { id: "completed", label: pick("종료", "Completed"), value: experiments.filter((e) => e.status === "completed").length, unit: pick("건", ""), tone: "accent" },
+              { id: "pending", label: pick("초안·정지", "Draft & paused"), value: experiments.filter((e) => e.status === "draft" || e.status === "paused").length, unit: pick("건", ""), tone: "cool" },
+            ]}
+          />
+        </div>
+      </details>
+
+      {/* ReaderInsightSimulatorPanel 내부에 단일 <details>가 있으므로 바깥 토글은 버튼으로 구성해 중첩 <details> 0건을 유지한다. */}
+      <section className="mt-6 scroll-mt-24 rounded-2xl border border-line bg-panel/60">
+        <button
+          type="button"
+          data-testid="creator-growth-reader-simulator-toggle"
+          aria-expanded={readerSimulatorOpen}
+          aria-controls="creator-growth-reader-simulator-panel"
+          onClick={() => setReaderSimulatorOpen((open) => !open)}
+          className="flex min-h-14 w-full cursor-pointer items-center gap-3 rounded-2xl px-4 py-2.5 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70 [word-break:keep-all]"
+        >
+          <span className="grid size-9 shrink-0 place-items-center rounded-xl border border-line bg-card text-accent">
+            <UsersRound size={17} aria-hidden="true" />
+          </span>
+          <strong className="min-w-0 flex-1 break-keep text-sm font-bold text-fg sm:text-base">
+            {pick("독자 반응 미리 보기", "Preview reader reactions")}
+          </strong>
+          <ChevronDown
+            size={18}
+            aria-hidden="true"
+            className={cn(
+              "shrink-0 text-accent transition-transform motion-reduce:transition-none",
+              readerSimulatorOpen && "rotate-180",
+            )}
+          />
+        </button>
+        <div
+          id="creator-growth-reader-simulator-panel"
+          className={readerSimulatorOpen ? "border-t border-line p-4 sm:p-5" : "hidden"}
+        >
+          <ReaderInsightSimulatorPanel />
+        </div>
+      </section>
+
+      <div className="mt-6">
+        <AtelierPageVisualHero
+          testId="creator-growth-atelier-visual-hero"
+          imageSrc={GROWTH_HERO.src}
+          imageAlt={pick(GROWTH_HERO.altKo, GROWTH_HERO.altEn)}
+          eyebrow={pick(GROWTH_HERO.eyebrowKo, GROWTH_HERO.eyebrowEn)}
+          title={pick(GROWTH_HERO.titleKo, GROWTH_HERO.titleEn)}
+          subtitle={pick(GROWTH_HERO.subtitleKo, GROWTH_HERO.subtitleEn)}
+          chips={GROWTH_HERO.chips.map((chip) => ({
+            label: pick(chip.labelKo, chip.labelEn),
+            value: pick(chip.valueKo, chip.valueEn),
+          }))}
+          disclosureLabel={pick("판정 원칙 · 동영상·오디오 브리핑", "Evaluation rules, video & audio briefings")}
+          disclosureCount={3}
+        >
+          <p className="m-0 [word-break:keep-all]">
+            {pick(
+              "표본과 통계적 차이가 충분할 때만 방향성을 판정하며 이 브라우저에 저장돼요. 클릭률 단독 자동 채택 없이 완독·구독 흐름을 함께 비교해요.",
+              "Direction is called only once sample size and statistical contrast are sufficient, saved locally without CTR-only auto-selection.",
+            )}
+          </p>
+          <div className="grid gap-3 md:grid-cols-2">
+            {GROWTH_VIDEO_BRIEF ? (
+              <div className="grid gap-2 rounded-xl border border-line bg-card p-3">
+                <div className="overflow-hidden rounded-lg bg-canvas ring-1 ring-inset ring-line/40">
+                  {videoOpen ? (
+                    <video
+                      data-testid="creator-growth-video-player"
+                      controls
+                      preload="none"
+                      playsInline
+                      poster={GROWTH_VIDEO_BRIEF.posterSrc}
+                      src={GROWTH_VIDEO_BRIEF.videoSrc}
+                      aria-label={pick(GROWTH_VIDEO_BRIEF.titleKo, GROWTH_VIDEO_BRIEF.titleEn)}
+                      className="aspect-video w-full object-cover"
+                    >
+                      <track
+                        kind="captions"
+                        src="/audio/notebooklm-guides/guide-motion-camera.vtt"
+                        srcLang={isKo ? "ko" : "en"}
+                        label={pick("동영상 브리핑 자막", "Video briefing captions")}
+                        default
+                      />
+                    </video>
+                  ) : (
+                    <img
+                      src={GROWTH_VIDEO_BRIEF.posterSrc}
+                      alt={pick(GROWTH_VIDEO_BRIEF.titleKo, GROWTH_VIDEO_BRIEF.titleEn)}
+                      width={768}
+                      height={432}
+                      loading="lazy"
+                      decoding="async"
+                      className="aspect-video w-full object-cover"
+                    />
+                  )}
+                </div>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="font-semibold text-fg [word-break:keep-all]">
+                    {pick(GROWTH_VIDEO_BRIEF.titleKo, GROWTH_VIDEO_BRIEF.titleEn)} ({GROWTH_VIDEO_BRIEF.durationLabel})
+                  </span>
+                  <button
+                    type="button"
+                    data-testid="creator-growth-video-toggle"
+                    aria-pressed={videoOpen}
+                    onClick={() => setVideoOpen((open) => !open)}
+                    className={`${MEDIA_TOGGLE_BTN_CLASS} ${
+                      videoOpen
+                        ? "border-accent/60 bg-accent-soft text-accent"
+                        : "border-line bg-panel text-fg hover:border-accent hover:bg-accent-soft hover:text-accent"
+                    }`}
+                  >
+                    {videoOpen ? <X size={14} aria-hidden="true" /> : <Video size={14} aria-hidden="true" />}
+                    <span>{videoOpen ? pick("영상 닫기", "Close video") : pick("동영상 브리핑 재생", "Play video brief")}</span>
+                  </button>
+                </div>
+              </div>
+            ) : null}
+            {GROWTH_AUDIO_GUIDE ? (
+              <div className="flex flex-col justify-between gap-2 rounded-xl border border-line bg-card p-3">
+                <div className="overflow-hidden rounded-lg bg-canvas ring-1 ring-inset ring-line/40">
+                  <img
+                    src={GROWTH_AUDIO_GUIDE.cover}
+                    alt={pick(GROWTH_AUDIO_GUIDE.titleKo, GROWTH_AUDIO_GUIDE.titleEn)}
+                    width={640}
+                    height={360}
+                    loading="lazy"
+                    decoding="async"
+                    className="aspect-video w-full object-cover"
+                  />
+                </div>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="font-semibold text-fg [word-break:keep-all]">
+                    {pick(GROWTH_AUDIO_GUIDE.titleKo, GROWTH_AUDIO_GUIDE.titleEn)}
+                  </span>
+                  <button
+                    type="button"
+                    data-testid="creator-growth-audio-toggle"
+                    aria-pressed={audioOpen}
+                    onClick={() => setAudioOpen((open) => !open)}
+                    className={`${MEDIA_TOGGLE_BTN_CLASS} ${
+                      audioOpen
+                        ? "border-accent/60 bg-accent-soft text-accent"
+                        : "border-line bg-panel text-fg hover:border-accent hover:bg-accent-soft hover:text-accent"
+                    }`}
+                  >
+                    {audioOpen ? <X size={14} aria-hidden="true" /> : <Play size={14} aria-hidden="true" />}
+                    <Headphones size={14} aria-hidden="true" />
+                    <span>{audioOpen ? pick("오디오 닫기", "Close audio") : pick("오디오 가이드 듣기", "Listen to audio guide")}</span>
+                  </button>
+                </div>
+                {audioOpen ? (
+                  <audio
+                    data-testid="creator-growth-audio-player"
+                    controls
+                    preload="none"
+                    src={GROWTH_AUDIO_GUIDE.src}
+                    aria-label={pick(GROWTH_AUDIO_GUIDE.titleKo, GROWTH_AUDIO_GUIDE.titleEn)}
+                    className="w-full"
+                  >
+                    <track
+                      kind="captions"
+                      src={GROWTH_AUDIO_GUIDE.captionsSrc}
+                      srcLang={isKo ? "ko" : "en"}
+                      label={pick("오디오 가이드 자막", "Audio guide captions")}
+                      default
+                    />
+                  </audio>
+                ) : null}
+              </div>
+            ) : null}
+          </div>
+        </AtelierPageVisualHero>
+      </div>
     </Container>
   );
 }

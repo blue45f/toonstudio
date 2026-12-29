@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { initialOperationPolicy, resolveOperationPolicy } from "@toonstudio/contracts/operation-policy";
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { FREE_USAGE_POLICY } from "@toonstudio/contracts/production-workspace";
@@ -8,6 +8,7 @@ import { TeamWorkspacePage } from "./TeamWorkspacePage";
 import { TeamWorkspaceJoinPage } from "./TeamWorkspaceJoinPage";
 import { saveCollaborationOnboarding } from "@/shared/lib/collaboration-onboarding";
 import { useI18n } from "@/shared/lib/i18n";
+import { setStudioUiExperienceLevel } from "@/shared/lib/studio-ui-experience-level";
 
 function openMore() {
   fireEvent.keyDown(screen.getByRole("button", { name: "더보기" }), { key: "Enter" });
@@ -38,7 +39,7 @@ function App({ path = "/production/workspaces" }: { path?: string }) {
   </Routes></MemoryRouter>;
 }
 beforeEach(() => {
-  vi.clearAllMocks(); mocks.userId = "owner"; sessionStorage.clear();
+  vi.clearAllMocks(); mocks.userId = "owner"; sessionStorage.clear(); localStorage.clear(); setStudioUiExperienceLevel("simple");
   mocks.operation.mockResolvedValue(resolveOperationPolicy({ revision: 0, draft: initialOperationPolicy(), updatedAt: "2026-09-22T00:00:00Z" }, null, new Date()));
   mocks.list.mockResolvedValue({ workspaces: [workspace] });
   mocks.detail.mockResolvedValue({ workspace, projects: [{ id: "project-a", workId: "work-a", title: "검수 원고" }],
@@ -54,7 +55,7 @@ beforeEach(() => {
   // 이 스위트는 조각 취급 자체를 검증한다 — 미리보기는 기본적으로 닿지 않는 상태로 둔다.
   mocks.preview.mockRejectedValue(new Error("미리보기를 사용할 수 없습니다."));
 });
-afterEach(() => { cleanup(); sessionStorage.clear(); window.history.replaceState({}, "", "/"); useI18n.getState().setLang("ko"); });
+afterEach(() => { cleanup(); sessionStorage.clear(); localStorage.clear(); setStudioUiExperienceLevel("simple"); window.history.replaceState({}, "", "/"); useI18n.getState().setLang("ko"); });
 describe("free team workspace UI", () => {
   it("does not fetch private team data when signed out", () => {
     mocks.userId = null; render(<App />);
@@ -279,5 +280,86 @@ describe("free team workspace UI", () => {
     const body = [...(view.container.querySelector("[data-creator-workflow]")?.children[0]?.children ?? [])].filter((node) => node !== nav);
     expect(body.length).toBeGreaterThan(1);
     expect(body.map((node) => node.textContent ?? "").join(" ")).not.toMatch(/[가-힣]/u);
+  });
+
+  it("syncs density without remounting, softens active filter/preset chips, moves hero below invite work area, and keeps zero nested details", async () => {
+    render(<App path="/team/people/team-a" />);
+    await screen.findByRole("heading", { name: "구성원 초대" });
+
+    const root = screen.getByTestId("team-workspace-root");
+    const renameDisclosure = screen.getByTestId("team-rename-disclosure") as HTMLDetailsElement;
+    const renameSummary = renameDisclosure.querySelector("summary");
+    const renameChevron = renameDisclosure.querySelector("summary svg");
+    const inviteSection = document.getElementById("team-invite");
+    const heroAnchors = root.querySelectorAll("[data-page-extra-anchor]");
+    const heroAnchor = heroAnchors[heroAnchors.length - 1];
+
+    expect(root.getAttribute("data-ui-experience")).toBe("simple");
+    expect(renameDisclosure.open).toBe(false);
+    expect(renameDisclosure.className).toContain("group/team-invite");
+    expect(renameSummary?.className).toContain("min-h-11");
+    expect(renameChevron?.getAttribute("class")).toContain("group-open/team-invite:rotate-180");
+    expect(renameChevron?.getAttribute("class")).toContain("motion-reduce:transition-none");
+    expect(root.querySelectorAll("details details")).toHaveLength(0);
+
+    expect(inviteSection).toBeTruthy();
+    expect(heroAnchor).toBeTruthy();
+    expect(
+      inviteSection!.compareDocumentPosition(heroAnchor!) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+
+    const activeRoleFilter = screen.getByTestId("team-member-role-filter-all");
+    expect(activeRoleFilter.getAttribute("aria-pressed")).toBe("true");
+    expect(activeRoleFilter.className).toContain("border-accent/60");
+    expect(activeRoleFilter.className).toContain("bg-accent-soft");
+    expect(activeRoleFilter.className).toContain("text-accent");
+    expect(activeRoleFilter.className).not.toContain("text-on-accent");
+    expect(activeRoleFilter.className).toContain("min-h-11");
+
+    const activePreset = screen.getByTestId("team-invite-preset-invite-story-writer");
+    expect(activePreset.getAttribute("aria-pressed")).toBe("true");
+    expect(activePreset.className).toContain("border-accent/60");
+    expect(activePreset.className).toContain("bg-accent-soft");
+    expect(activePreset.className).toContain("text-accent");
+    expect(activePreset.className).not.toContain("text-on-accent");
+    expect(activePreset.className).toContain("min-h-11");
+
+    act(() => {
+      setStudioUiExperienceLevel("expert");
+    });
+    expect(root.getAttribute("data-ui-experience")).toBe("expert");
+    expect(screen.getByTestId("team-rename-disclosure")).toBe(renameDisclosure);
+    expect(renameDisclosure.open).toBe(true);
+
+    act(() => {
+      setStudioUiExperienceLevel("simple");
+    });
+    expect(root.getAttribute("data-ui-experience")).toBe("simple");
+    expect(screen.getByTestId("team-rename-disclosure")).toBe(renameDisclosure);
+    expect(renameDisclosure.open).toBe(false);
+  });
+
+  it("syncs the button-backed role guide disclosure with density while preserving zero nested details around TeamAccessGuide", async () => {
+    render(<App path="/team/people" />);
+    await screen.findByText("비공개 검수 팀");
+
+    const root = screen.getByTestId("team-workspace-root");
+    const guideBtn = screen.getByTestId("team-role-guide-toggle");
+    expect(root.getAttribute("data-ui-experience")).toBe("simple");
+    expect(guideBtn.getAttribute("aria-expanded")).toBe("false");
+    expect(root.querySelectorAll("details details")).toHaveLength(0);
+
+    act(() => {
+      setStudioUiExperienceLevel("expert");
+    });
+    expect(root.getAttribute("data-ui-experience")).toBe("expert");
+    expect(screen.getByTestId("team-role-guide-toggle")).toBe(guideBtn);
+    expect(guideBtn.getAttribute("aria-expanded")).toBe("true");
+    expect(root.querySelectorAll("details details")).toHaveLength(0);
+
+    act(() => {
+      setStudioUiExperienceLevel("simple");
+    });
+    expect(guideBtn.getAttribute("aria-expanded")).toBe("false");
   });
 });

@@ -1,4 +1,4 @@
-import { Download, Film, GraduationCap, Headphones, Play } from "lucide-react";
+import { ChevronDown, Download, Film, GraduationCap, Headphones, Play } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 
@@ -11,10 +11,12 @@ import {
   NOTEBOOKLM_CLARITY_VIDEO_OVERVIEWS_4,
 } from "@/shared/audio/atelier-clarity-media-packs";
 import { AtelierPageVisualHero } from "@/shared/components/AtelierPageVisualHero";
+import { PAGE_EXTRAS_PANEL } from "@/shared/components/scene/page-extras-host";
 import { SiteDisclosure } from "@/domains/legal/public/site-disclosure";
 import { SurfaceTelemetryAudioHud } from "@/shared/components/SurfaceTelemetryAudioHud";
 import { useI18n } from "@/shared/lib/i18n";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { useStudioUiExperienceLevel } from "@/shared/lib/studio-ui-experience-level";
 
 import { LearnFilterRow } from "./LearnFilterRow";
 import { LearnSceneHead } from "./LearnSceneHead";
@@ -59,6 +61,8 @@ const CLASSES_VIDEO_OVERVIEW = NOTEBOOKLM_CLARITY_VIDEO_OVERVIEWS_4[3];
 const EMPTY_CAPTIONS_VTT = "data:text/vtt;charset=utf-8,WEBVTT";
 const HERO_MEDIA_BTN_CLASS =
   "inline-flex min-h-11 items-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-semibold transition-colors duration-150 motion-reduce:transition-none [word-break:keep-all] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
+const THUMB_OUTLINE_CLASS =
+  "outline-1 -outline-offset-1 outline-black/10 dark:outline-white/10 [[data-theme=light]_&]:outline-black/10 [[data-theme=dark]_&]:outline-white/10";
 
 function browserStorage(): Storage | null {
   return typeof window === "undefined" ? null : window.localStorage;
@@ -163,7 +167,7 @@ function ClassCard({
   }
 
   return (
-    <article className="learn-class-card" aria-labelledby={`class-${product.id}-title`}>
+    <article className="learn-class-card [word-break:keep-all]" aria-labelledby={`class-${product.id}-title`}>
       <div className="learn-class-card-top">
         <span className="learn-tag">{bt(...LEVEL_LABELS[product.level])}</span>
         <span className="learn-small">{product.instructor}</span>
@@ -171,7 +175,7 @@ function ClassCard({
       <h2 id={`class-${product.id}-title`}>{product.title}</h2>
 
       <SiteDisclosure
-        className="learn-class-details"
+        className="learn-class-details border-0 bg-raised/45"
         title={bt("커리큘럼", "Curriculum")}
         badge={<span className="learn-class-meta tabular-nums">{bt(`${product.curriculum.length}주 · ${lessonsDone}/${lessonIds.length}`, `${product.curriculum.length} wk · ${lessonsDone}/${lessonIds.length}`)}</span>}
       >
@@ -202,23 +206,23 @@ function ClassCard({
         <ul className="learn-class-outcomes">
           {product.outcomes.map((outcome) => <li key={outcome}>{outcome}</li>)}
         </ul>
-        <p className="learn-class-progress" role="status">{bt(`연결 강좌 ${lessonsDone}/${lessonIds.length} 완료`, `${lessonsDone}/${lessonIds.length} linked lessons done`)}</p>
+        <p className="learn-class-progress tabular-nums" role="status">{bt(`연결 강좌 ${lessonsDone}/${lessonIds.length} 완료`, `${lessonsDone}/${lessonIds.length} linked lessons done`)}</p>
       </SiteDisclosure>
 
       <div className="learn-class-buybox">
         <div className="learn-class-price">
-          <strong>{isFree ? bt("무료", "Free") : formatPoints(product.pointPrice)}</strong>
+          <strong className="tabular-nums">{isFree ? bt("무료", "Free") : formatPoints(product.pointPrice)}</strong>
           <span className="learn-class-price-note">{isFree ? bt("포인트 없이 바로 등록", "No points needed") : bt("활동 포인트로 등록", "Enroll with activity points")}</span>
         </div>
 
         {enrolledAt ? (
           <div className="learn-class-enrolled">
-            <p role="status">{bt("수강 중", "Enrolled")}{enrolledDate ? ` · ${bt(`${enrolledDate} 등록`, enrolledDate)}` : ""}</p>
+            <p className="tabular-nums" role="status">{bt("수강 중", "Enrolled")}{enrolledDate ? ` · ${bt(`${enrolledDate} 등록`, enrolledDate)}` : ""}</p>
             <button type="button" className="learn-secondary min-h-11" onClick={handleCancel}>{bt("수강 취소", "Cancel enrollment")}</button>
           </div>
         ) : stage === "confirming" ? (
           <div className="learn-class-confirm" role="group" aria-label={bt(`${product.title} 등록 확인`, `Confirm enrollment: ${product.title}`)}>
-            <p>
+            <p className="tabular-nums">
               {bt("등록하면", "Enrolling uses")} <strong>{formatPoints(product.pointPrice)}</strong>{bt("가 차감돼요.", ".")}{" "}
               {bt(
                 `현재 잔액 ${formatPoints(balance)} → 등록 후 ${formatPoints(balance - product.pointPrice)}. 현금 결제는 없어요.`,
@@ -236,7 +240,7 @@ function ClassCard({
           </div>
         ) : stage === "insufficient" ? (
           <div className="learn-class-confirm" role="group" aria-label={bt(`${product.title} 포인트 부족 안내`, `Not enough points: ${product.title}`)}>
-            <p>
+            <p className="tabular-nums">
               {bt("포인트가", "You are short by")} <strong>{formatPoints(missingPoints)}</strong>{isKo ? " " : ""}{bt("부족해요.", ".")}{" "}
               {bt(
                 `필요 ${formatPoints(product.pointPrice)} · 현재 잔액 ${formatPoints(shortageBalance)}.`,
@@ -292,8 +296,16 @@ export function LearningClassesPage() {
   const [warning, setWarning] = useState("");
   const [guideAudioOpen, setGuideAudioOpen] = useState(false);
   const [overviewVideoOpen, setOverviewVideoOpen] = useState(false);
+  const { level: experienceLevel, isExpert } = useStudioUiExperienceLevel();
+  const [telemetryOpen, setTelemetryOpen] = useState(isExpert);
 
-  useEffect(() => { document.title = "클래스 · 툰스튜디오 아카데미"; }, []);
+  useEffect(() => {
+    setTelemetryOpen(isExpert);
+  }, [isExpert]);
+
+  useEffect(() => {
+    document.title = isKo ? "클래스 · 툰스튜디오 아카데미" : "Classes · ToonStudio Academy";
+  }, [isKo]);
 
   const selectLevelFilter = (nextLevel: ClassLevelFilter) => {
     setLevelFilter(nextLevel);
@@ -363,7 +375,12 @@ export function LearningClassesPage() {
   ).length;
 
   return (
-    <div className="learn-page learn-classes-page" lang="ko">
+    <div
+      data-testid="learning-classes-root"
+      data-ui-experience={experienceLevel}
+      className="learn-page learn-classes-page [word-break:keep-all]"
+      lang={isKo ? "ko" : "en"}
+    >
       <LearnSceneHead
         scene="calendar"
         title={bt("클래스", "Classes")}
@@ -386,7 +403,57 @@ export function LearningClassesPage() {
         ]}
       />
 
-      <AtelierPageVisualHero
+      {warning && <p className="learn-caution" role="status">{warning}</p>}
+      {enrolledCount > 0 && <p className="learn-small tabular-nums" role="status">{bt(`내 수강 클래스 ${enrolledCount}건 · 등록 내역은 이 브라우저에 저장돼요.`, `${enrolledCount} enrolled · saved in this browser.`)}</p>}
+
+      <div className="learn-class-grid">
+        {visibleProducts.map((product) => (
+          <ClassCard
+            key={product.id}
+            product={product}
+            enrolledAt={getActiveEnrollment(enrollments, product.id)?.enrolledAt ?? null}
+            balance={balance}
+            learningStore={learningStore}
+            onEnroll={handleEnroll}
+            onCancel={handleCancel}
+          />
+        ))}
+      </div>
+
+      <details
+        data-testid="learning-classes-telemetry-disclosure"
+        className="group/classes-telemetry mt-6 rounded-2xl border border-line bg-panel/50 px-3.5 py-1"
+        open={telemetryOpen}
+        onToggle={(event) => setTelemetryOpen(event.currentTarget.open)}
+      >
+        <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 text-sm font-semibold text-fg [word-break:keep-all] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent [&::-webkit-details-marker]:hidden">
+          <span>{bt("클래스 구성 · 오디오 요약", "Class breakdown & audio summary")}</span>
+          <ChevronDown
+            size={16}
+            aria-hidden="true"
+            className="shrink-0 text-fg-2 transition-transform duration-150 group-open/classes-telemetry:rotate-180 motion-reduce:transition-none"
+          />
+        </summary>
+        <div className="border-t border-line/70 pb-3 pt-2" {...{ [PAGE_EXTRAS_PANEL]: "" }}>
+          <SurfaceTelemetryAudioHud
+            testId="learning-classes-telemetry-hud"
+            audioButtonTestId="learning-classes-audio-btn"
+            active={telemetryOpen}
+            title={bt("클래스 구성·등록 분포", "Class and enrollment breakdown")}
+            summaryBadge={bt(`표시 ${visibleProducts.length}개`, `${visibleProducts.length} shown`)}
+            locale={isKo ? "ko" : "en"}
+            segments={[
+              { id: "enrolled", label: bt("등록 과정", "Enrolled"), value: enrolledCount, unit: isKo ? "건" : undefined, tone: "good" },
+              { id: "free", label: bt("무료 과정", "Free classes"), value: freeClassCount, unit: isKo ? "개" : undefined, tone: "accent" },
+              { id: "point", label: bt("포인트 과정", "Point classes"), value: pointClassCount, unit: isKo ? "개" : undefined, tone: "cool" },
+              { id: "done", label: bt("완료 연결 강좌", "Linked lessons done"), value: completedLinkedLessons, unit: isKo ? "개" : undefined, tone: "good" },
+            ]}
+          />
+        </div>
+      </details>
+
+      <div className="mt-6">
+        <AtelierPageVisualHero
           testId="learning-classes-visual-hero"
           imageSrc={CLASSES_HERO.src}
           imageAlt={bt(CLASSES_HERO.altKo, CLASSES_HERO.altEn)}
@@ -414,67 +481,40 @@ export function LearningClassesPage() {
           <div className="flex flex-wrap gap-2 pt-1">
             <button
               type="button"
+              data-testid="learning-classes-guide-audio-toggle"
               aria-pressed={guideAudioOpen}
               onClick={() => setGuideAudioOpen((open) => !open)}
-              className={`${HERO_MEDIA_BTN_CLASS} ${guideAudioOpen ? "border-accent bg-accent text-on-accent" : "border-line bg-card text-fg hover:border-accent"}`}
+              className={`${HERO_MEDIA_BTN_CLASS} ${guideAudioOpen ? "border-accent/60 bg-accent-soft text-accent" : "border-line bg-card text-fg hover:border-accent"}`}
             >
               <Headphones size={14} aria-hidden="true" />
               <span>{bt(CLASSES_AUDIO_GUIDE.titleKo, CLASSES_AUDIO_GUIDE.titleEn)}</span>
             </button>
             <button
               type="button"
+              data-testid="learning-classes-overview-video-toggle"
               aria-pressed={overviewVideoOpen}
               onClick={() => setOverviewVideoOpen((open) => !open)}
-              className={`${HERO_MEDIA_BTN_CLASS} ${overviewVideoOpen ? "border-accent bg-accent text-on-accent" : "border-line bg-card text-fg hover:border-accent"}`}
+              className={`${HERO_MEDIA_BTN_CLASS} ${overviewVideoOpen ? "border-accent/60 bg-accent-soft text-accent" : "border-line bg-card text-fg hover:border-accent"}`}
             >
               <Film size={14} aria-hidden="true" />
               <span>{bt(`${CLASSES_VIDEO_OVERVIEW.titleKo} (${CLASSES_VIDEO_OVERVIEW.durationLabel})`, `${CLASSES_VIDEO_OVERVIEW.titleEn} (${CLASSES_VIDEO_OVERVIEW.durationLabel})`)}</span>
             </button>
           </div>
           {guideAudioOpen ? (
-            <div className="rounded-xl border border-line bg-card p-2.5">
+            <div className="rounded-xl bg-card p-2.5">
               <audio controls preload="none" src={CLASSES_AUDIO_GUIDE.src} aria-label={bt(CLASSES_AUDIO_GUIDE.titleKo, CLASSES_AUDIO_GUIDE.titleEn)} className="w-full">
                 <track kind="captions" src={CLASSES_AUDIO_GUIDE.captionsSrc} srcLang="ko" label={bt("한국어 자막", "Korean captions")} default />
               </audio>
             </div>
           ) : null}
           {overviewVideoOpen ? (
-            <div className="rounded-xl border border-line bg-card p-2.5">
-              <video controls playsInline preload="none" poster={CLASSES_VIDEO_OVERVIEW.posterSrc} src={CLASSES_VIDEO_OVERVIEW.videoSrc} aria-label={bt(CLASSES_VIDEO_OVERVIEW.titleKo, CLASSES_VIDEO_OVERVIEW.titleEn)} className="aspect-video w-full rounded-lg bg-panel object-cover">
+            <div className="rounded-xl bg-card p-2.5">
+              <video controls playsInline preload="none" poster={CLASSES_VIDEO_OVERVIEW.posterSrc} src={CLASSES_VIDEO_OVERVIEW.videoSrc} aria-label={bt(CLASSES_VIDEO_OVERVIEW.titleKo, CLASSES_VIDEO_OVERVIEW.titleEn)} className={`aspect-video w-full rounded-lg bg-panel object-cover ${THUMB_OUTLINE_CLASS}`}>
                 <track kind="captions" src={EMPTY_CAPTIONS_VTT} srcLang={isKo ? "ko" : "en"} label={bt("자막", "Captions")} />
               </video>
             </div>
           ) : null}
-      </AtelierPageVisualHero>
-
-      <SurfaceTelemetryAudioHud
-        testId="learning-classes-telemetry-hud"
-        title={bt("클래스 구성·등록 분포", "Class and enrollment breakdown")}
-        summaryBadge={bt(`표시 ${visibleProducts.length}개`, `${visibleProducts.length} shown`)}
-        locale={isKo ? "ko" : "en"}
-        segments={[
-          { id: "enrolled", label: bt("등록 과정", "Enrolled"), value: enrolledCount, unit: isKo ? "건" : undefined, tone: "good" },
-          { id: "free", label: bt("무료 과정", "Free classes"), value: freeClassCount, unit: isKo ? "개" : undefined, tone: "accent" },
-          { id: "point", label: bt("포인트 과정", "Point classes"), value: pointClassCount, unit: isKo ? "개" : undefined, tone: "cool" },
-          { id: "done", label: bt("완료 연결 강좌", "Linked lessons done"), value: completedLinkedLessons, unit: isKo ? "개" : undefined, tone: "good" },
-        ]}
-      />
-
-      {warning && <p className="learn-caution" role="status">{warning}</p>}
-      {enrolledCount > 0 && <p className="learn-small" role="status">{bt(`내 수강 클래스 ${enrolledCount}건 · 등록 내역은 이 브라우저에 저장돼요.`, `${enrolledCount} enrolled · saved in this browser.`)}</p>}
-
-      <div className="learn-class-grid">
-        {visibleProducts.map((product) => (
-          <ClassCard
-            key={product.id}
-            product={product}
-            enrolledAt={getActiveEnrollment(enrollments, product.id)?.enrolledAt ?? null}
-            balance={balance}
-            learningStore={learningStore}
-            onEnroll={handleEnroll}
-            onCancel={handleCancel}
-          />
-        ))}
+        </AtelierPageVisualHero>
       </div>
 
     </div>
