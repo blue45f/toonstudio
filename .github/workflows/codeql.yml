@@ -6,9 +6,16 @@ on:
     types: [opened, synchronize, reopened, closed]
   # 취소된 기준 분석은 진단용 더미 커밋 없이 main에서 다시 시작한다.
   workflow_dispatch:
-  # 매일 03:17 UTC(비정시·비피크)로 main 기준 분석을 실행해 PR별 push 러너 경합을 줄인다.
+    inputs:
+      run_swift:
+        description: "Swift(macOS 26) 분석 포함 여부"
+        type: boolean
+        default: false
+  # 매일 03:17 UTC(비정시·비피크)로 Linux 기준 분석을 실행하고,
+  # Swift(macOS 26)는 매주 월요일 05:43 UTC에만 분리 실행해 러너 용량 경합을 줄인다.
   schedule:
     - cron: "17 3 * * *"
+    - cron: "43 5 * * 1"
 
 permissions:
   contents: read
@@ -28,7 +35,8 @@ jobs:
     name: Analyze
     # 수동 트리거는 GitHub UI에서 브랜치를 선택할 수 있으므로 기준 분석은 main에 한정한다.
     # PR 종료(닫힘·병합) 이벤트는 동일 PR 동시성 그룹으로 이전 실행을 즉시 취소하고 러너를 쓰지 않고 건너뛴다.
-    if: (github.event_name != 'pull_request' || github.event.action != 'closed') && (github.event_name != 'workflow_dispatch' || github.ref == 'refs/heads/main')
+    # 주간 Swift 전용 스케줄(43 5 * * 1)에서는 Linux 5개 언어 분석을 중복 실행하지 않는다.
+    if: (github.event_name != 'pull_request' || github.event.action != 'closed') && (github.event_name != 'workflow_dispatch' || github.ref == 'refs/heads/main') && (github.event_name != 'schedule' || github.event.schedule != '43 5 * * 1')
     runs-on: ubuntu-latest
     # javascript-typescript 분석은 이 모노레포에서 180분 상한에 걸려
     # SARIF 업로드 전에 취소됐다(run 51565716956, 51771994340).
@@ -86,8 +94,10 @@ jobs:
     # 2026-09-18 default setup Swift 구성에서 빌드가 실패했다. 수동 빌드에서는
     # 이 두 전처리 단계를 명시적으로 실행한다.
     # macOS 러너 비용이 Linux의 10배이고 Swift 코드가 4개 파일(Capacitor 래퍼)에
-    # 불과해 PR마다 돌리지 않고 main push·수동 main 재실행·주간 스케줄에서만 분석한다.
-    if: github.event_name != 'pull_request' && (github.event_name != 'workflow_dispatch' || github.ref == 'refs/heads/main')
+    # 불과하며, 최근 일일 실행이 macos-26 arm64 러너 용량 부족으로 연속 취소됐다
+    # (run 52245185983, 52287194540, 52507434343 — steps=0). 주간 스케줄
+    # (43 5 * * 1)과 main 수동 실행(run_swift=true)에서만 분석한다.
+    if: (github.event_name == 'schedule' && github.event.schedule == '43 5 * * 1') || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.run_swift == true)
     timeout-minutes: 60
     permissions:
       actions: read

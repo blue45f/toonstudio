@@ -39,17 +39,25 @@ test("Swift 분석은 빌드 추적이 가능한 macOS 26 러너와 Xcode 26 툴
 
 test("CodeQL은 더미 커밋 없이 main 기준 분석을 다시 실행할 수 있다", () => {
   assert.ok(Object.hasOwn(workflow.on, "workflow_dispatch"));
+  assert.deepEqual(workflow.on.workflow_dispatch.inputs.run_swift, {
+    description: "Swift(macOS 26) 분석 포함 여부",
+    type: "boolean",
+    default: false,
+  });
   assert.equal(Object.hasOwn(workflow.on, "push"), false);
-  assert.deepEqual(workflow.on.schedule, [{ cron: "17 3 * * *" }]);
+  assert.deepEqual(workflow.on.schedule, [
+    { cron: "17 3 * * *" },
+    { cron: "43 5 * * 1" },
+  ]);
   assert.deepEqual(workflow.on.pull_request.branches, ["main"]);
   assert.deepEqual(workflow.on.pull_request.types, ["opened", "synchronize", "reopened", "closed"]);
   assert.equal(
     workflow.jobs.analyze.if,
-    "(github.event_name != 'pull_request' || github.event.action != 'closed') && (github.event_name != 'workflow_dispatch' || github.ref == 'refs/heads/main')",
+    "(github.event_name != 'pull_request' || github.event.action != 'closed') && (github.event_name != 'workflow_dispatch' || github.ref == 'refs/heads/main') && (github.event_name != 'schedule' || github.event.schedule != '43 5 * * 1')",
   );
   assert.equal(
     workflow.jobs["analyze-swift"].if,
-    "github.event_name != 'pull_request' && (github.event_name != 'workflow_dispatch' || github.ref == 'refs/heads/main')",
+    "(github.event_name == 'schedule' && github.event.schedule == '43 5 * * 1') || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.run_swift == true)",
   );
   assert.equal(
     workflow.concurrency.group,
