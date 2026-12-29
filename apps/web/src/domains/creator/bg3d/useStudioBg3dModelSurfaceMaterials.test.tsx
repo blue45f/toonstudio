@@ -24,6 +24,7 @@ import { DEFAULT_STUDIO_BG3D_MATERIAL_OVERRIDE, type StudioBg3dModelTexturePaint
 import { reopenStageActors } from "./studio-stage-actor.test-fixture";
 import { STUDIO_STAGE_TRIPO_SET_PACK } from "./studio-stage-mcp-asset-packs";
 import { STAGE_GELATO } from "./studio-stage-character-props";
+import { stageConeStandWorldMatrix } from "./studio-stage-cone-stand";
 
 const disposals: (() => void)[] = [];
 afterEach(() => { cleanup(); for (const dispose of disposals.splice(0).reverse()) dispose(); vi.restoreAllMocks(); });
@@ -225,11 +226,27 @@ describe("뷰포트 재질 준비·복원", () => {
     const geometry = vi.spyOn(stand.geometry, "dispose"), material = vi.spyOn(stand.material, "dispose");
     view.rerender({ ...input, instance: { ...input.instance, position: [1, 0, -1], rotation: [0, 1, 0] } });
     expect(clone.root.children[original]).toBe(stand);
+    const child: typeof input.instance = { ...input.instance, parentId: "pivot", position: [0, -1, 0] };
+    const moveParent = (height: number, tilt: number) => {
+      const coneStandWorld = stageConeStandWorldMatrix("sha256:" + STAGE_GELATO.sha256, child,
+        () => ({ id: "pivot", position: [0, height, 0], rotation: [tilt, 0, 0], scale: [1, 1, 1] }));
+      view.rerender({ ...input, instance: child, coneStandWorld });
+    };
+    moveParent(1, 0);
+    expect(clone.root.children[original]).toBe(stand);
     view.rerender({ ...input, instance: { ...input.instance, parentId: "actor", handGrip: { side: "left", before: [] } } });
     expect(clone.root.children).toHaveLength(original);
     expect(geometry).toHaveBeenCalledOnce();
     expect(material).toHaveBeenCalledOnce();
     view.rerender(input);
+    expect(clone.root.children).toHaveLength(original + 1);
+    moveParent(1.5, 0);
+    expect(clone.root.children).toHaveLength(original);
+    moveParent(1, 0);
+    expect(clone.root.children).toHaveLength(original + 1);
+    moveParent(1, 0.3);
+    expect(clone.root.children).toHaveLength(original);
+    moveParent(1, 0);
     expect(clone.root.children).toHaveLength(original + 1);
     expect(f.a.root.children).toHaveLength(original);
     view.unmount();

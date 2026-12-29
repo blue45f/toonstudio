@@ -12,6 +12,20 @@ import { openStageFilters,
 } from "./helpers/studio-stage-journey";
 import { readStage } from "./helpers/studio-webtoon-scene";
 
+// 시안의 얼굴 중앙을 덮던 작약은 48×32 표본 중 이 영역의 절반 이상을 차지했다.
+// 촬영 각도에서 머리카락만 보이는 경우도 분리해 검사한다.
+function faceAboveFlowers(frame: number[]) {
+  let petals = 0, hair = 0, samples = 0;
+  for (let y = 10; y < 24; y++) for (let x = 15; x < 33; x++) {
+    const i = (y * 48 + x) * 4;
+    const r = frame[i], g = frame[i + 1], b = frame[i + 2];
+    if (r > 145 && r - g > 36 && g - b < 11) petals++;
+    if (r < 115 && g < 91 && b < 89) hair++;
+    samples++;
+  }
+  return petals < samples * 0.2 && hair < samples * 0.6;
+}
+
 async function expectPortrait(change: Locator, name: string) {
   await expect(change).toContainText(name, { timeout: PREPARE });
   await expect.poll(() => change.evaluate(button => {
@@ -329,6 +343,29 @@ for (const [width, height] of [[1440, 900], [375, 812]] as const) {
           await checkStageAssistantLayout(page, info, "recast-result");
           await page.screenshot({ path: info.outputPath("recast-result.png") });
         });
+        await test.step("양손의 소품을 그대로 두고 휴대폰을 본 뒤 고갯짓만 되돌렸다 다시 적용한다", async () => {
+          await activate(shortcut("소품"));
+          await activate(left);
+          const phone = panel.getByRole("button", { name: "휴대폰 쪽으로 고개 돌리기" });
+          await expect(phone).toBeEnabled({ timeout: PREPARE });
+          await expect(phone).toBeInViewport({ ratio: 0.98 });
+          await activate(phone);
+          await expect(panel.getByRole("status").filter({ hasText: "휴대폰 쪽으로 고개를 돌렸어요" })).toBeVisible();
+          await expect(left).toContainText("휴대폰");
+          await expect(right).toContainText("아이스 커피");
+          await checkStageAssistantLayout(page, info, "look-at-phone");
+          await page.screenshot({ path: info.outputPath("look-at-phone.png") });
+          await undo(editor);
+          await expect(picker.locator("option:checked")).toContainText(replacement);
+          await expect(left).toContainText("휴대폰");
+          await expect(right).toContainText("아이스 커피");
+          await redo(editor);
+          await expect(phone).toBeEnabled();
+          await activate(right);
+          await expect(phone).toHaveCount(0);
+          await activate(left);
+          await expect(phone).toBeEnabled();
+        });
         const primary = editor.locator(".scene-assistant__primary");
         await activate(primary);
         await expect(editor).toHaveAttribute("data-step", "frame");
@@ -588,6 +625,16 @@ for (const [width, height] of [[1440, 900], [375, 812]] as const) {
         await expect(left).toContainText("작약 꽃다발", { timeout: PREPARE });
 
         await expect(frame("얼굴")).toBeEnabled({ timeout: PREPARE });
+        await activate(tools.getByRole("button", { name: "소품 바로 가기" }));
+        await activate(left);
+        const look = panel.getByRole("button", { name: "작약 꽃다발 쪽으로 고개 돌리기" });
+        await expect(look).toBeEnabled({ timeout: PREPARE });
+        await expect(look).toBeInViewport({ ratio: 0.98 });
+        await activate(look);
+        await expect(panel.getByRole("status").filter({ hasText: "꽃다발 쪽으로 고개를 돌렸어요" })).toBeVisible();
+        await expect(left).toContainText("작약 꽃다발");
+        await checkStageAssistantLayout(page, info, "look-at-flowers");
+        await page.screenshot({ path: info.outputPath("look-at-flowers.png") });
         const zoom = tools.getByRole("button", { name: "확대 바로 가기" });
         await activate(zoom);
         await expect(editor.getByRole("region", { name: "자세 살펴보기" })).toBeFocused();
@@ -603,9 +650,25 @@ for (const [width, height] of [[1440, 900], [375, 812]] as const) {
         await expect(frame("왼손")).toHaveAttribute("aria-current", "true");
         await expect(frame("왼손")).toHaveAttribute("aria-pressed", "false");
         await expect(angle).toHaveCount(0);
+        const faceAngle = editor.getByRole("button", { name: "얼굴 정면", exact: true });
+        await expect(faceAngle).toHaveAttribute("aria-pressed", "true");
+        await expect(faceAngle).toBeInViewport({ ratio: 0.98 });
+        await expect(faceAngle).toHaveAccessibleDescription(/표정을 볼 때만/u);
+        await expect.poll(async () => faceAboveFlowers(await frameSample(canvas)), {
+          message: "꽃과 머리카락이 얼굴 전체를 가리지 않아야 합니다.", timeout: PREPARE,
+        }).toBe(true);
         const face = await frameSample(canvas);
         await page.screenshot({ path: info.outputPath("face.png") });
+        await activate(faceAngle);
+        await expect(faceAngle).toHaveAttribute("aria-pressed", "false");
+        await expect(faceAngle).not.toHaveAccessibleDescription(/표정을 볼 때만/u);
+        await expect.poll(async () => changedArea(face, await frameSample(canvas)), { timeout: PREPARE }).toBeGreaterThan(0.06);
+        await page.screenshot({ path: info.outputPath("face-from-shot.png") });
+        await activate(faceAngle);
+        await expect(faceAngle).toHaveAttribute("aria-pressed", "true");
+        await expect.poll(async () => changedArea(face, await frameSample(canvas)), { timeout: PREPARE }).toBeLessThan(0.045);
         await activate(frame("왼손"));
+        await expect(faceAngle).toHaveCount(0);
         await expect.poll(async () => changedArea(face, await frameSample(canvas)), { timeout: PREPARE }).toBeGreaterThan(0.12);
         await expectCloseUp("왼손");
         await expect(angle).toHaveAttribute("aria-pressed", "true");

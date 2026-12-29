@@ -24,7 +24,12 @@ import {
 } from "../character-platform/silhouette-audit/character-sculpt-unified-engine";
 
 vi.mock("./StudioBg3dEditorSidebar", () => ({
-  StudioBg3dEditorSidebar: () => <div data-testid="mock-pro-full-sidebar">전체 전문가 탭</div>,
+  StudioBg3dEditorSidebar: ({ h }: { h: { physicsInteractionLocked?: boolean } }) => (
+    <div data-testid="mock-pro-full-sidebar" role="tablist" aria-label="전체 전문가 탭" inert={h.physicsInteractionLocked}>
+      <button type="button" role="tab" aria-controls="bg3d-panel-body" aria-selected="false">조명</button>
+      <button type="button" role="tab" aria-controls="bg3d-panel-body" aria-selected="true">카메라</button>
+    </div>
+  ),
 }));
 
 afterEach(() => {
@@ -365,22 +370,62 @@ describe("StudioUnifiedStageInspector", () => {
     second.geometry.dispose();
   });
 
-  it("supports progressive disclosure to full 6-tab pro controls and returns cleanly", () => {
+  it("키보드로 세부 도구를 열면 선택한 탭으로, 돌아오면 여는 버튼으로 포커스를 옮긴다", () => {
     const h = createMockHost();
-    render(
-      <StudioUnifiedStageInspector
-        h={h}
-        activeStage="shot"
-        onSelectStage={vi.fn()}
-      />,
-    );
-
-    fireEvent.click(screen.getByTestId("unified-stage-open-full-pro-tabs"));
+    render(<StudioUnifiedStageInspector h={h} activeStage="shot" onSelectStage={vi.fn()} />);
+    const open = screen.getByTestId("unified-stage-open-full-pro-tabs");
+    open.focus();
+    fireEvent.click(open, { detail: 0 });
     expect(h.handlePanelTabChange).toHaveBeenCalledWith("view");
     expect(screen.getByTestId("mock-pro-full-sidebar")).toBeTruthy();
-
-    fireEvent.click(screen.getByTestId("unified-stage-return-streamlined-btn"));
+    expect(document.activeElement).toBe(screen.getByRole("tab", { selected: true }));
+    const back = screen.getByTestId("unified-stage-return-streamlined-btn");
+    back.focus();
+    fireEvent.click(back, { detail: 0 });
     expect(screen.getByTestId("studio-unified-stage-inspector")).toBeTruthy();
+    expect(document.activeElement).toBe(screen.getByTestId("unified-stage-open-full-pro-tabs"));
+  });
+
+  it("호스트가 전환 중 직접 지정한 포커스를 보존한다", () => {
+    render(<button type="button">장면 도구</button>);
+    const target = screen.getByText("장면 도구");
+    const h = createMockHost({ handlePanelTabChange: () => target.focus() });
+    render(<StudioUnifiedStageInspector h={h} activeStage="shot" onSelectStage={vi.fn()} />);
+    fireEvent.click(screen.getByTestId("unified-stage-open-full-pro-tabs"));
+    expect(document.activeElement).toBe(target);
+  });
+
+  it("포인터로 전환하면 스크롤을 유지하고 선택 탭이 잠겼을 때 복귀 버튼에 포커스를 둔다", () => {
+    const h = createMockHost({ physicsInteractionLocked: true });
+    render(<StudioUnifiedStageInspector h={h} activeStage="shot" onSelectStage={vi.fn()} />);
+    const focus = vi.spyOn(HTMLElement.prototype, "focus");
+    try {
+      fireEvent.click(screen.getByTestId("unified-stage-open-full-pro-tabs"), { detail: 1 });
+      const back = screen.getByTestId("unified-stage-return-streamlined-btn");
+      expect(document.activeElement).toBe(back);
+      expect(focus).toHaveBeenLastCalledWith({ preventScroll: true });
+      fireEvent.click(back, { detail: 1 });
+      expect(document.activeElement).toBe(screen.getByTestId("unified-stage-open-full-pro-tabs"));
+      expect(focus).toHaveBeenLastCalledWith({ preventScroll: true });
+    } finally {
+      focus.mockRestore();
+    }
+  });
+
+  it("호스트가 요청한 초기 탭이나 작업 단계가 자동으로 바뀔 때 포커스를 가져오지 않는다", () => {
+    const h = createMockHost();
+    const view = (stage: "shot" | "pose") =>
+      <StudioUnifiedStageInspector h={h} activeStage={stage} initialFullTabsOpen onSelectStage={vi.fn()} />;
+    const { rerender } = render(view("shot"));
+    expect(document.activeElement).toBe(document.body);
+    const requested = screen.getByRole("tab", { selected: false });
+    requested.focus();
+    rerender(view("shot"));
+    expect(document.activeElement).toBe(requested);
+    rerender(view("pose"));
+    expect(screen.getByTestId("unified-stage-open-full-pro-tabs")).toBeTruthy();
+    expect(document.activeElement).toBe(document.body);
+    expect(h.handlePanelTabChange).not.toHaveBeenCalled();
   });
 
   it("빠른 설정표는 체형만 안내하며 기존 모델·배율·선화·조명을 그대로 둔다", () => {

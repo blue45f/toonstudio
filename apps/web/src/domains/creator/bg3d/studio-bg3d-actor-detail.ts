@@ -3,6 +3,7 @@ import { Mesh, SkinnedMesh, Vector3, type Object3D } from "three";
 import { createStageActorDetailFit, type StageDetailAngle } from "./studio-bg3d-actor-detail-fit";
 import { stageSubjectObject, type StageCameraHost } from "./studio-bg3d-camera-composition";
 import { isStudioBg3dRendererHelper } from "./studio-bg3d-capture-exclusion";
+import { readStageFaceViewDirection } from "./studio-stage-face-view";
 import { readStagePortraitRig } from "./studio-bg3d-portrait-framing";
 import type { StudioBg3dCameraSettings } from "./studio-bg3d-scene-document";
 import type { StudioStageSpawnerHostLike } from "./studio-stage-actor-spawner";
@@ -14,6 +15,11 @@ import { createStageModelResolver, stageWebtoonActorForHash } from "./studio-sta
 export type StageActorDetailShot = "figure" | "sideView" | "headshot" | "leftHand" | "rightHand";
 /** 원래 구도로 돌아갈 기록과 별도로, 편집 도구를 잠시 가릴 동안만 보관한다. */
 export interface StageActorDetailPreview {
+  readonly portrait?: {
+    readonly actorId: string;
+    readonly propIds: readonly string[];
+    readonly objects: { readonly current: ReadonlyMap<string, Object3D> };
+  };
   readonly shot: StageActorDetailShot;
   readonly target: string;
   readonly view: StudioBg3dCameraSettings;
@@ -165,6 +171,7 @@ function actorSkin(h: Host, root: Object3D) {
 
 interface DetailOptions {
   readonly handView: boolean;
+  readonly faceView?: boolean;
   readonly previous?: StageDetailAngle;
 }
 
@@ -197,6 +204,7 @@ function sideViewDirection(body: Object3D) {
 function detailFit(h: Host, shot: StageActorDetailShot, body: Object3D, options?: DetailOptions) {
   const side = shot === "leftHand" ? "left" : shot === "rightHand" ? "right" : null;
   const direction = shot === "sideView" ? sideViewDirection(body)
+    : options?.faceView && shot === "headshot" ? readStageFaceViewDirection(body)
     : options?.handView && side ? readStageHandViewDirection(body, side) : null;
   if (shot === "sideView" && !direction) return "joint";
   return createStageActorDetailFit(h, shot === "figure" || shot === "sideView" ? 1.12 : 1.2, direction, options?.previous);

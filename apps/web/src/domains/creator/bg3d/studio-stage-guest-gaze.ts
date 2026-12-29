@@ -131,23 +131,39 @@ function withGaze(actor: Actor, turn: Quaternion) {
   return same ? model : { ...model, pose };
 }
 
-/** 상대 얼굴의 실측 월드 좌표를 향해 목·머리만 돌린다. 최초 배치와 수동 지시가 같은 기준을 쓴다. */
+/** 실측한 월드 좌표를 향해 목·머리만 돌린다. */
 export function planStageGuestGaze(
   subject: Subject, point: readonly [number, number, number],
-  // 최초 배치에서 키 차이가 클 때만 상하 한도까지 기울인다. 수동 지시에서는 거리를 안내한다.
-  options?: { readonly clampPitch: boolean },
+  options?: { readonly clampPitch: boolean } | { readonly held: true; readonly screenNormal?: Vector3 },
 ): BgCustomModelInstance | "blocked" | "pose" | "distance" | "turn" {
   if (!isFiniteVec3(point) || !isWithinWorldBounds(point)) return "blocked";
+  const held = options && "held" in options ? options : undefined;
+  if (held && !stageWebtoonEyeOffset(subject.contentHash)) return "blocked";
   const actor = readActor(subject);
   if (!actor) return "blocked";
   if (actor === "pose") return "pose";
+  // 화면은 원본 인물 기준 15cm까지 가까이 본다. 다른 소품은 상대 얼굴과 같은 20cm를 지킨다.
+  const minDistance = held ? (held.screenNormal ? 0.15 : 0.2) * subject.model.scale[0] * subject.root.scale.x : 0.2;
+  const clampPitch = options && ("held" in options || options.clampPitch);
   let turn = new Quaternion();
-  for (let i = 0; i < 6; i++) {
+  for (let i = 0; i < (held ? 18 : 6); i++) {
     const delta = new Vector3(...point).sub(face(actor, turn));
-    if (!delta.toArray().every(Number.isFinite) || delta.lengthSq() < 0.2 ** 2) return "distance";
-    const next = look(actor, delta, options?.clampPitch);
+    if (held?.screenNormal && delta.dot(held.screenNormal) >= 0) return "turn";
+    if (!delta.toArray().every(Number.isFinite) || delta.lengthSq() < minDistance ** 2) return "distance";
+    const next = look(actor, delta, clampPitch);
     if (typeof next === "string") return next;
-    turn = next;
+    if (!held) turn = next;
+    else if (turn.dot(next) > 1 - 1e-14) { turn = next; break; }
+    else turn.slerp(next, 0.66);
+  }
+  if (held) {
+    const delta = new Vector3(...point).sub(face(actor, turn));
+    if (held.screenNormal && delta.dot(held.screenNormal) >= 0) return "turn";
+    if (delta.lengthSq() < minDistance ** 2) return "distance";
+    // 아래쪽을 보는 자연스러운 한도(38도)에서 조금 모자라면 고개만 가까이 맞춘다.
+    // 지나치게 숙여야 하는 구도에는 부분적인 회전도 남기지 않는다.
+    const forward = new Vector3(0, 0, 1).applyQuaternion(turn).transformDirection(actor.world);
+    if (forward.angleTo(delta) > MathUtils.degToRad(12)) return "turn";
   }
   return withGaze(actor, turn) ?? "pose";
 }

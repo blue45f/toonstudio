@@ -7,6 +7,8 @@ import { StudioStageGripTools } from "./StudioStageGripTools";
 import type { AddStageFurniture } from "./StudioStageSeatTools";
 import type { StudioStageModel } from "./studio-stage-dialogue-pair";
 import type { StageHandPropRequest } from "./studio-stage-hand-prop";
+import type { StagePairGazeCommand } from "./studio-stage-pair-gaze";
+import { STAGE_GRIP_CATALOG } from "./studio-stage-grip-catalog";
 import { STUDIO_STAGE_MESHY_PROP_PACK } from "./studio-stage-mcp-prop-catalog";
 import { webtoonStageModel } from "./studio-stage-webtoon-scenes";
 import { useI18n } from "@/shared/lib/i18n";
@@ -32,6 +34,7 @@ function setup() {
     genericModelClassifications: new Map([[actor.modelId, "character"], [prop.modelId, "prop"]]),
     importMarketplaceModelFiles: vi.fn(async () => true),
     commitStageHandProp: vi.fn<(command: StageHandPropRequest) => boolean>(() => true),
+    commitStagePairGaze: vi.fn<StagePairGazeCommand>(() => "applied"),
   };
   const props = { h, actorId: actor.id, onAdd: vi.fn<AddStageFurniture>(), busy: false };
   return { props, models, h, actor, entry, prop };
@@ -193,7 +196,11 @@ describe("장면 도우미에서 소품을 쥐고 다른 손으로 옮기기", (
     const left = hands.getByRole("button", { name: /^Left hand/u });
     expect(left.textContent).toContain("Iced coffee");
     expect(hands.getByRole("button", { name: /^Right hand/u }).textContent).toContain("Phone");
+    fireEvent.click(screen.getByRole("button", { name: "Turn head toward the phone" }));
+    expect(screen.getByRole("status").textContent).toContain("Turned toward the phone");
     fireEvent.click(left);
+    expect(screen.queryByRole("button", { name: /Turn head/u })).toBeNull();
+    expect(screen.getByRole("status").textContent).not.toContain("phone");
     expect(left.getAttribute("aria-pressed")).toBe("true");
     expect(screen.getByRole("button", { name: "Move to right" }).hasAttribute("disabled")).toBe(true);
     expect(screen.queryByRole("button", { name: /^Add /u })).toBeNull();
@@ -207,6 +214,119 @@ describe("장면 도우미에서 소품을 쥐고 다른 손으로 옮기기", (
     fireEvent.click(screen.getByRole("button", { name: "Detach from hand" }));
     expect(h.commitStageHandProp).toHaveBeenLastCalledWith(expect.objectContaining({ hand: "left", propId: "cup", release: true }));
     expect(props.onAdd).not.toHaveBeenCalled();
+  });
+
+  it("선택한 손의 휴대폰이나 작약 꽃다발 쪽으로 한 번만 고개를 돌리고 손과 배역이 바뀌면 결과를 지운다", () => {
+    const { props, models, h, actor, prop } = setup();
+    const bouquet = STAGE_GRIP_CATALOG.find(item => item.kind === "bouquet");
+    if (!bouquet) throw new Error("작약 꽃다발 정보가 빠졌어요.");
+    h.modelLibrary.push({ id: "flowers", contentHash: bouquet.hash });
+    h.genericModelClassifications.set("flowers", "prop");
+    models.push(
+      { ...prop, parentId: actor.id, handGrip: { side: "right" } },
+      { id: "held-flowers", modelId: "flowers", parentId: actor.id, handGrip: { side: "left" } },
+    );
+    const view = render(<StudioStageGripTools {...props} />);
+    const phone = screen.getByRole("button", { name: "휴대폰 쪽으로 고개 돌리기" });
+    expect(phone.hasAttribute("aria-pressed")).toBe(false);
+    expect(h.commitStagePairGaze).not.toHaveBeenCalled();
+    const actors = [{ ...actor, contentHash: h.modelLibrary[0].contentHash }];
+    h.commitStagePairGaze.mockImplementationOnce(() => {
+      models[0] = { ...actor, pose: { enabled: true, weight: 1, joints: [] } };
+      return "applied";
+    });
+    phone.focus();
+    fireEvent.click(phone);
+    expect(document.activeElement).toBe(phone);
+    expect(h.commitStagePairGaze).toHaveBeenCalledExactlyOnceWith({
+      mode: "held", actors, target: { id: prop.id, modelId: prop.modelId, contentHash: h.modelLibrary[1].contentHash, side: "right" },
+    });
+    expect(screen.getByRole("status").textContent).toContain("휴대폰 쪽으로 고개를 돌렸어요");
+    expect(phone.getAttribute("aria-describedby")).toBe(screen.getByRole("status").id);
+    const choose = (name: RegExp) => fireEvent.click(within(screen.getByRole("group", { name: "소품을 들 손" })).getByRole("button", { name }));
+    choose(/^왼손/u);
+    expect(screen.getByRole("status").textContent).not.toContain("휴대폰");
+    choose(/^오른손/u);
+    expect(screen.getByRole("status").textContent).not.toContain("돌렸어요");
+    choose(/^왼손/u);
+    expect(h.commitStagePairGaze).toHaveBeenCalledOnce();
+    fireEvent.click(screen.getByRole("button", { name: "작약 꽃다발 쪽으로 고개 돌리기" }));
+    expect(h.commitStagePairGaze).toHaveBeenLastCalledWith({
+      mode: "held", actors, target: { id: "held-flowers", modelId: "flowers", contentHash: bouquet.hash, side: "left" },
+    });
+    expect(screen.getByRole("status").textContent).toContain("꽃다발 쪽으로 고개를 돌렸어요");
+    h.modelLibrary[0].contentHash = "sha256:" + webtoonStageModel("dojin", "mobile").sha256;
+    view.rerender(<StudioStageGripTools {...props} />);
+    expect(screen.getByRole("status").textContent).not.toContain("돌렸어요");
+    expect(h.commitStagePairGaze).toHaveBeenCalledTimes(2);
+    expect(h.commitStageHandProp).not.toHaveBeenCalled();
+    expect(props.onAdd).not.toHaveBeenCalled();
+  });
+
+  it("그린 뒤 바뀐 배역·소품과 잠긴 소품에는 시선을 보내지 않고 거절 이유를 알린다", () => {
+    const { props, models, h, actor, prop } = setup();
+    const held: StudioStageModel = { ...prop, parentId: actor.id, handGrip: { side: "right" } };
+    models.push(held);
+    const view = render(<StudioStageGripTools {...props} />);
+    const turn = () => screen.getByRole("button", { name: "휴대폰 쪽으로 고개 돌리기" });
+    const initial = h.modelLibrary[0].contentHash;
+    h.modelLibrary[0].contentHash = "sha256:" + webtoonStageModel("dojin", "desktop").sha256;
+    fireEvent.click(turn());
+    h.modelLibrary[0].contentHash = initial;
+    models[1] = { ...held, id: "replacement" };
+    fireEvent.click(turn());
+    models[1] = { ...held, locked: true };
+    view.rerender(<StudioStageGripTools {...props} />);
+    expect(turn()).toHaveProperty("disabled", true);
+    models[1] = held;
+    view.rerender(<StudioStageGripTools {...props} h={{ ...h, frozenCut: true }} />);
+    expect(turn()).toHaveProperty("disabled", true);
+    expect(h.commitStagePairGaze).not.toHaveBeenCalled();
+    view.rerender(<StudioStageGripTools {...props} />);
+    for (const [result, message] of [["turn", "자세"], ["distance", "가까워요"], ["pose", "100%"], ["blocked", "잠금"], ["unchanged", "이미"]] as const) {
+      h.commitStagePairGaze.mockReturnValueOnce(result);
+      fireEvent.click(turn());
+      expect(screen.getByRole("status").textContent).toContain(message);
+    }
+    models[1] = prop;
+    view.rerender(<StudioStageGripTools {...props} />);
+    expect(screen.queryByRole("button", { name: /고개 돌리기/u })).toBeNull();
+    expect(screen.queryByText(/이미 소품/u)).toBeNull();
+  });
+
+  it("소품을 옮기거나 분리한 뒤에는 선택한 손에 초점을 두고 가려진 조작 줄만 다시 보인다", () => {
+    const { props, models, h, actor, prop } = setup();
+    models.push({ ...prop, parentId: actor.id, handGrip: { side: "right" } });
+    h.commitStageHandProp.mockImplementation(({ hand, release }) => {
+      models[1] = release ? prop : { ...prop, parentId: actor.id, handGrip: { side: hand } };
+      return true;
+    });
+    const editor = () => <div className="scene-assistant__panel-scroll" data-testid="scroll">
+      <StudioStageGripTools {...props} />
+    </div>;
+    const view = render(editor());
+    const scroll = screen.getByTestId("scroll");
+    const hands = screen.getByRole("group", { name: "소품을 들 손" });
+    const left = within(hands).getByRole("button", { name: "왼손" });
+    const section = screen.getByTestId("stage-grip-tools");
+    vi.spyOn(scroll, "getBoundingClientRect").mockReturnValue(new DOMRect(0, 100, 331, 212));
+    vi.spyOn(section, "getBoundingClientRect").mockReturnValue(new DOMRect(0, 60, 331, 150));
+    const handRow = vi.spyOn(hands, "getBoundingClientRect").mockReturnValue(new DOMRect(0, 84, 331, 44));
+    scroll.scrollTop = 100;
+    fireEvent.click(screen.getByRole("button", { name: "왼손으로 옮기기" }));
+    expect(left.getAttribute("aria-pressed")).toBe("true");
+    expect(document.activeElement).toBe(left);
+    expect(scroll.scrollTop).toBeLessThan(100);
+    const aligned = scroll.scrollTop;
+    handRow.mockReturnValue(new DOMRect(0, 126, 331, 44));
+    const detach = screen.getByRole("button", { name: "손에서 분리" });
+    detach.focus();
+    fireEvent.click(detach);
+    view.rerender(editor());
+    expect(document.activeElement).toBe(left);
+    expect(left.textContent).not.toContain("휴대폰");
+    expect(scroll.scrollTop).toBe(aligned);
+    expect(h.commitStagePairGaze).not.toHaveBeenCalled();
   });
 
   it("잠긴 배역이나 이름만 비슷한 외부 모델에는 정밀 쥐기를 제안하지 않는다", () => {

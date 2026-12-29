@@ -65,19 +65,53 @@ function body(clone: StudioBg3dEditableThreeClone): StudioMToonMaterial {
 }
 function mount(root: THREE.Group, billboard?: "camera", children?: ReactNode) {
   const status = vi.fn(), registerRigBake = vi.fn();
-  const element = (cachedRoot: THREE.Group | undefined, view: { modelId?: string; selected?: boolean; hideSelectionOutline?: boolean; capturing?: boolean; lineArt?: boolean; visible?: boolean } = {}) => <BgCustomModelMesh
+  const registerRef = vi.fn<(id: string, group: THREE.Group | null) => void>();
+  const element = (cachedRoot: THREE.Group | undefined, view: { modelId?: string; selected?: boolean; hideSelectionOutline?: boolean; ignorePointer?: boolean; capturing?: boolean; lineArt?: boolean; visible?: boolean } = {}) => <BgCustomModelMesh
     instance={{ id: "placement", modelId: view.modelId ?? "model", visible: view.visible ?? true, position: [0, 0, 0], rotation: [0, 0, 0], scale: [1, 1, 1], ...(billboard ? { billboard } : {}) }} cachedRoot={cachedRoot}
     animations={[]} selected={Boolean(view.selected)} capturing={Boolean(view.capturing)} lineArt={Boolean(view.lineArt)} targetFps={30} lodBias={1} onSelect={vi.fn()} onSurfacePick={() => false}
-    hideSelectionOutline={view.hideSelectionOutline}
-    registerRef={vi.fn()} registerAnimationTime={vi.fn()} registerRigBake={registerRigBake} onAnimationComplete={vi.fn()} onCloneStatus={status}
+    hideSelectionOutline={view.hideSelectionOutline} ignorePointer={view.ignorePointer}
+    registerRef={registerRef} registerAnimationTime={vi.fn()} registerRigBake={registerRigBake} onAnimationComplete={vi.fn()} onCloneStatus={status}
   >{children}</BgCustomModelMesh>;
-  return { view: render(element(root)), status, element, registerRigBake };
+  return { view: render(element(root)), status, element, registerRigBake, registerRef };
 }
 async function finish(pending: PromiseWithResolvers<StudioBg3dEditableThreeClone>, clone: StudioBg3dEditableThreeClone) {
   await act(async () => { pending.resolve(clone); await pending.promise; });
 }
 
 describe("actual BG3D component의 MToon 인스턴스 수명", () => {
+  it("정면 확인 중 가린 소품만 통과해 뒤쪽 물체와 인물을 선택하고 종료 시 소품 선택을 복원한다", async () => {
+    const source = fixture(), clone = await actualClone(source.root), pending = Promise.withResolvers<StudioBg3dEditableThreeClone>();
+    f.clone.mockReturnValue(pending.promise);
+    const host = mount(source.root);
+    await finish(pending, clone);
+    const prop = host.registerRef.mock.calls.at(-1)?.[1];
+    const front = clone.root.children[0];
+    if (!prop || !(front instanceof THREE.Mesh)) throw new Error("소품 그룹과 메시가 필요합니다.");
+    // DOM 대역에서는 인물과 손 소품의 실제 Three 계층을 직접 연결한다.
+    const actor = new THREE.Group(), face = new THREE.Mesh(front.geometry, front.material), behind = new THREE.Mesh(front.geometry, front.material);
+    face.position.x = 2;
+    behind.position.z = -2;
+    prop.add(clone.root);
+    actor.add(face, prop);
+    actor.updateMatrixWorld(true);
+    behind.updateMatrixWorld(true);
+    const pick = (x: number) => new THREE.Raycaster(new THREE.Vector3(x, 0, 3), new THREE.Vector3(0, 0, -1))
+      .intersectObjects([actor, behind], true)[0]?.object;
+    expect(pick(0.1)).toBe(front);
+    host.view.rerender(host.element(source.root, { ignorePointer: true }));
+    expect(pick(0.1)).toBe(behind);
+    expect(pick(2.1)).toBe(face);
+    expect(prop.visible).toBe(true);
+    expect(clone.root.parent).toBe(prop);
+    host.view.rerender(host.element(source.root));
+    expect(prop.raycast).toBe(THREE.Group.prototype.raycast);
+    expect(pick(0.1)).toBe(front);
+    expect(f.clone).toHaveBeenCalledOnce();
+    host.view.rerender(host.element(source.root, { ignorePointer: true }));
+    host.view.unmount();
+    expect(prop.raycast).toBe(THREE.Group.prototype.raycast);
+  });
+
   it("선택한 복제본에만 선을 연결하고 숨김·선화·캡처·선택 해제·언마운트에서 제거한다", async () => {
     const source = fixture(), clone = await actualClone(source.root), pending = Promise.withResolvers<StudioBg3dEditableThreeClone>();
     f.clone.mockReturnValue(pending.promise);

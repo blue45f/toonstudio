@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useId, useLayoutEffect, useRef, useState } from "react";
 
 import { STUDIO_3D_ACTION_LABELS } from "../scene-3d/viewport-ui/studio-3d-terminology";
 import { cn } from "@/shared/lib/utils";
@@ -64,35 +64,82 @@ export function StudioBg3dMobileViewportToolbar({
 }: StudioBg3dMobileViewportToolbarProps) {
   const bt = useBilingual("StudioBg3dMobileViewportToolbar");
   const [moreOpen, setMoreOpen] = useState(false);
+  const popoverId = useId();
   const anchorRef = useRef<HTMLDivElement | null>(null);
   const triggerRef = useRef<HTMLButtonElement | null>(null);
   const popoverRef = useRef<HTMLDivElement | null>(null);
+  const close = useCallback(() => {
+    setMoreOpen(false);
+    triggerRef.current?.focus({ preventScroll: true });
+  }, []);
+  const run = (action: () => void) => () => {
+    action();
+    close();
+  };
 
-  useEffect(() => {
-    if (!moreOpen) return;
-    popoverRef.current?.focus();
+  useLayoutEffect(() => {
+    const anchor = anchorRef.current;
+    const popover = popoverRef.current;
+    if (!moreOpen || !anchor || !popover) return;
+    const workspace = anchor.closest("[data-bg3d-professional-workspace]");
+    const pane = anchor.closest("[data-bg3d-professional-viewport]");
+    const frame = anchor.closest('[data-mobile-scene-pin="true"]')?.querySelector("[data-bg3d-viewport-frame]");
+    const screen = window.visualViewport;
+    // 고정 장면에서는 뷰포트가 display: contents가 되어 바깥 작업 영역만 메뉴를 자른다.
+    const position = () => {
+      const rect = anchor.getBoundingClientRect();
+      const outer = workspace?.getBoundingClientRect();
+      const inner = pane?.getBoundingClientRect();
+      const top = Math.max(screen?.offsetTop ?? 0, outer?.top ?? 0, inner?.height ? inner.top : 0);
+      const bottom = Math.min(screen ? screen.offsetTop + screen.height : window.innerHeight,
+        outer?.height ? outer.bottom : Infinity, inner?.height ? inner.bottom : Infinity);
+      // 메뉴는 장면 위에 열리지만, 여는 버튼까지 장면 뒤로 넘어가면 스크롤을 따라가지 않는다.
+      const covered = Math.max(top, frame?.getBoundingClientRect().bottom ?? 0);
+      if (rect.height ? rect.bottom <= covered || rect.top >= bottom : getComputedStyle(anchor).display === "none") {
+        setMoreOpen(false);
+        return;
+      }
+      const above = rect.top - top - 8;
+      const below = bottom - rect.bottom - 8;
+      const flip = above < popover.scrollHeight + 2 && below > above;
+      popover.dataset.side = flip ? "below" : "above";
+      popover.style.maxHeight = `${Math.max(0, Math.floor(flip ? below : above))}px`;
+    };
+    position();
+    const first = popover.querySelector<HTMLButtonElement>("button:enabled");
+    (first ?? popover).focus({ preventScroll: true });
+    if (first && first.offsetTop + first.offsetHeight > popover.clientHeight) popover.scrollTop = first.offsetTop;
     const onKeyDownCapture = (event: KeyboardEvent) => {
-      if (event.key !== "Escape") return;
+      if (event.key !== "Escape" || event.isComposing) return;
       event.preventDefault();
       event.stopPropagation();
-      setMoreOpen(false);
-      triggerRef.current?.focus();
+      close();
     };
-    const onPointerDownCapture = (event: PointerEvent) => {
-      const target = event.target as Node | null;
-      if (target && anchorRef.current?.contains(target)) return;
+    const closeOutside = (event: Event) => {
+      const target = event.target;
+      if (target instanceof Node && (popover.contains(target) || triggerRef.current?.contains(target))) return;
       setMoreOpen(false);
     };
     document.addEventListener("keydown", onKeyDownCapture, true);
-    document.addEventListener("pointerdown", onPointerDownCapture, true);
+    document.addEventListener("pointerdown", closeOutside, true);
+    document.addEventListener("focusin", closeOutside, true);
+    workspace?.addEventListener("scroll", position);
+    window.addEventListener("resize", position);
+    screen?.addEventListener("resize", position);
+    screen?.addEventListener("scroll", position);
     return () => {
       document.removeEventListener("keydown", onKeyDownCapture, true);
-      document.removeEventListener("pointerdown", onPointerDownCapture, true);
+      document.removeEventListener("pointerdown", closeOutside, true);
+      document.removeEventListener("focusin", closeOutside, true);
+      workspace?.removeEventListener("scroll", position);
+      window.removeEventListener("resize", position);
+      screen?.removeEventListener("resize", position);
+      screen?.removeEventListener("scroll", position);
     };
-  }, [moreOpen]);
+  }, [moreOpen, close]);
 
   const btnBase =
-    "inline-flex min-h-11 shrink-0 items-center justify-center rounded-lg border border-line bg-card px-2.5 text-xs font-semibold text-fg-2 [word-break:keep-all] transition-colors duration-150 hover:border-accent/60 hover:text-fg disabled:cursor-not-allowed disabled:opacity-40 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent";
+    "inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-lg border border-line bg-card px-2.5 max-[360px]:px-1 text-xs font-semibold text-fg-2 [word-break:keep-all] transition-colors duration-150 hover:border-accent/60 hover:text-fg disabled:cursor-not-allowed disabled:opacity-40 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent";
 
   return (
     <div
@@ -100,7 +147,7 @@ export function StudioBg3dMobileViewportToolbar({
       role="toolbar"
       aria-label="모바일 3D 뷰포트 도구"
       data-testid="bg3d-mobile-viewport-toolbar"
-      className="relative mx-2 mb-2 flex shrink-0 items-center justify-between gap-1 rounded-xl border border-line bg-panel p-1 shadow-sm sm:hidden"
+      className="relative mx-2 mb-2 flex shrink-0 items-center justify-between gap-1 rounded-xl border border-line bg-panel p-1 shadow-sm max-[360px]:mx-0 sm:hidden"
     >
       <div className="flex min-w-0 items-center gap-1" role="group" aria-label="변형 도구">
         {MODE_OPTIONS.map((option) => {
@@ -152,10 +199,12 @@ export function StudioBg3dMobileViewportToolbar({
           ref={triggerRef}
           type="button"
           aria-expanded={moreOpen}
+          aria-controls={moreOpen ? popoverId : undefined}
+          data-studio-escape-scope={moreOpen || undefined}
           aria-label="뷰포트 추가 도구"
           data-testid="bg3d-mobile-viewport-more-btn"
           disabled={controlsDisabled}
-          onClick={() => setMoreOpen((prev) => !prev)}
+          onClick={moreOpen ? close : () => setMoreOpen(true)}
           className={cn(
             btnBase,
             "px-2",
@@ -169,12 +218,14 @@ export function StudioBg3dMobileViewportToolbar({
       {moreOpen ? (
         <div
           ref={popoverRef}
+          id={popoverId}
           tabIndex={-1}
           role="group"
           aria-label="모바일 3D 뷰포트 추가 도구"
           data-studio-escape-scope="true"
+          data-studio-shortcut-boundary="true"
           data-testid="bg3d-mobile-viewport-more-popover"
-          className="absolute right-0 bottom-[calc(100%+0.4rem)] z-40 grid w-[min(90vw,18rem)] grid-cols-2 gap-1.5 rounded-2xl border border-line bg-panel p-2 shadow-xl focus:outline-none"
+          className="absolute right-0 z-[48] grid w-[min(90vw,18rem)] max-w-full grid-cols-2 gap-1.5 overflow-y-auto overscroll-contain rounded-2xl border border-line bg-panel p-2 shadow-xl focus:outline-none data-[side=above]:bottom-[calc(100%+6px)] data-[side=below]:top-[calc(100%+6px)]"
         >
           {[
             { id: "undo", label: bt("장면 실행 취소", "Undo scene change"), available: canUndo, run: onUndo },
@@ -186,12 +237,8 @@ export function StudioBg3dMobileViewportToolbar({
               aria-label={action.label}
               data-testid={`bg3d-mobile-scene-${action.id}`}
               disabled={controlsDisabled || !action.available}
-              className={cn(btnBase, "min-w-11")}
-              onClick={() => {
-                action.run();
-                setMoreOpen(false);
-                triggerRef.current?.focus();
-              }}
+              className={btnBase}
+              onClick={run(action.run)}
             >
               {action.label}
             </button>
@@ -200,10 +247,7 @@ export function StudioBg3dMobileViewportToolbar({
             type="button"
             aria-pressed={transformSpace === "local"}
             disabled={controlsDisabled}
-            onClick={() => {
-              onToggleTransformSpace();
-              setMoreOpen(false);
-            }}
+            onClick={run(onToggleTransformSpace)}
             className={cn(btnBase, transformSpace === "local" && "border-accent bg-accent-soft text-accent")}
           >
             {transformSpace === "local" ? STUDIO_3D_ACTION_LABELS.objectAxis : STUDIO_3D_ACTION_LABELS.worldAxis}
@@ -211,10 +255,7 @@ export function StudioBg3dMobileViewportToolbar({
           <button
             type="button"
             disabled={controlsDisabled || Boolean(groundDisabledReason)}
-            onClick={() => {
-              onGroundSelected();
-              setMoreOpen(false);
-            }}
+            onClick={run(onGroundSelected)}
             className={btnBase}
           >
             {STUDIO_3D_ACTION_LABELS.groundToFloor}
@@ -222,10 +263,7 @@ export function StudioBg3dMobileViewportToolbar({
           <button
             type="button"
             disabled={controlsDisabled || Boolean(focusDisabledReason)}
-            onClick={() => {
-              onFocusSelected();
-              setMoreOpen(false);
-            }}
+            onClick={run(onFocusSelected)}
             className={btnBase}
           >
             선택 맞춤
@@ -234,10 +272,7 @@ export function StudioBg3dMobileViewportToolbar({
             type="button"
             aria-pressed={snapEnabled}
             disabled={controlsDisabled}
-            onClick={() => {
-              onToggleSnap();
-              setMoreOpen(false);
-            }}
+            onClick={run(onToggleSnap)}
             className={cn(btnBase, snapEnabled && "border-accent bg-accent-soft text-accent")}
           >
             스냅 {snapEnabled ? "켜짐" : "꺼짐"}
@@ -246,10 +281,7 @@ export function StudioBg3dMobileViewportToolbar({
             type="button"
             aria-pressed={compositionGuideActive}
             disabled={controlsDisabled}
-            onClick={() => {
-              onCycleCompositionGuide();
-              setMoreOpen(false);
-            }}
+            onClick={run(onCycleCompositionGuide)}
             className={cn(btnBase, compositionGuideActive && "border-accent bg-accent-soft text-accent")}
           >
             구도 가이드
@@ -258,10 +290,7 @@ export function StudioBg3dMobileViewportToolbar({
             type="button"
             aria-pressed={isQuadView}
             disabled={controlsDisabled}
-            onClick={() => {
-              onToggleQuadView();
-              setMoreOpen(false);
-            }}
+            onClick={run(onToggleQuadView)}
             className={cn(btnBase, isQuadView && "border-accent bg-accent-soft text-accent")}
           >
             4분할 뷰

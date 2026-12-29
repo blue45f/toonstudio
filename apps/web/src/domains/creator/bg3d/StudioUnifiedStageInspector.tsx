@@ -8,19 +8,8 @@
  * 고급 전문가 제어(방 빌더·물리·IK·6패스 등)는 하단 프로 디스클로저로 손실 없이 접근할 수 있다.
  */
 
-import {
-  Copy,
-  Focus,
-  Loader2,
-  Magnet,
-  Move3d,
-  MoveDown,
-  Rotate3d,
-  Scaling,
-  SlidersHorizontal,
-  Trash2,
-} from "lucide-react";
-import { useId, useMemo, useRef, useState, type ChangeEvent } from "react";
+import { Copy, Focus, Loader2, Magnet, Move3d, MoveDown, Rotate3d, Scaling, SlidersHorizontal, Trash2 } from "lucide-react";
+import { useId, useLayoutEffect, useMemo, useRef, useState, type ChangeEvent } from "react";
 
 import { STUDIO_3D_ACTION_LABELS } from "../scene-3d/viewport-ui/studio-3d-terminology";
 import { DEFAULT_STUDIO_BG3D_SIX_PASS_LT_SETTINGS } from "../contracts/studio-bg3d-six-pass-settings";
@@ -42,10 +31,7 @@ import { StudioUnifiedStageInkSection, StudioUnifiedStageShotSection } from "./S
 import { useStageDialoguePair } from "./useStageDialoguePair";
 import { StudioUnifiedStageCastSection } from "./StudioUnifiedStageCastSection";
 import { StudioUnifiedStageRigAndCroquisSection } from "./StudioUnifiedStageRigAndCroquisSection";
-import {
-  STAGE_NAV_ITEMS,
-  type StudioUnifiedStageInspectorProps,
-} from "./studio-unified-stage-inspector-types";
+import { STAGE_NAV_ITEMS, type StudioUnifiedStageInspectorProps } from "./studio-unified-stage-inspector-types";
 import { isStudioStageCastModel, type StudioStageActorCatalogEntry } from "./studio-stage-actor-catalog";
 import {
   applySelectedCharacterHeightMeters,
@@ -106,6 +92,21 @@ export function StudioUnifiedStageInspector({
     initialFullTabsOpen || (activeStage === "shot" && Boolean(readStorySceneCues())) ? activeStage : null,
   );
   if (fullTabsStage !== null && fullTabsStage !== activeStage) setFullTabsStage(null);
+  const inspectorToggle = useRef<HTMLButtonElement>(null);
+  const pendingFocus = useRef<{ stage: typeof activeStage; preventScroll: boolean } | null>(null);
+  const switchInspector = (stage: typeof fullTabsStage, detail: number) => {
+    pendingFocus.current = { stage: activeStage, preventScroll: detail > 0 };
+    setFullTabsStage(stage);
+  };
+  useLayoutEffect(() => {
+    const request = pendingFocus.current;
+    pendingFocus.current = null;
+    const button = inspectorToggle.current;
+    if (!button || request?.stage !== activeStage || button.ownerDocument.activeElement !== button.ownerDocument.body) return;
+    const tab = button.closest("[data-stage-inspector-full]")
+      ?.querySelector<HTMLButtonElement>('[aria-controls="bg3d-panel-body"][aria-selected="true"]:enabled');
+    (tab && !tab.closest("[inert]") ? tab : button).focus({ preventScroll: request.preventScroll });
+  }, [activeStage, fullTabsStage]);
   const [socketBindings, setSocketBindings] = useState<Readonly<Record<string, UnifiedSceneSocketBinding>>>({});
 
   // 에디터 호스트가 같은 객체의 최신 선택과 로딩 상태를 노출할 수 있다.
@@ -396,9 +397,9 @@ export function StudioUnifiedStageInspector({
             {bt("전문가 전체 속성 (6탭)", "Full Pro Inspector (6 Tabs)")}
           </span>
           <button
-            type="button"
+            type="button" ref={inspectorToggle}
             data-testid="unified-stage-return-streamlined-btn"
-            onClick={() => setFullTabsStage(null)}
+            onClick={event => switchInspector(null, event.detail)}
             className="inline-flex min-h-11 items-center gap-1 rounded-lg border border-accent bg-accent-soft px-2.5 text-xs font-semibold text-accent transition-colors hover:bg-accent hover:text-on-accent [word-break:keep-all]"
           >
             {bt("통합 간편 인스펙터로 돌아가기", "Back to Unified Inspector")}
@@ -505,15 +506,15 @@ export function StudioUnifiedStageInspector({
             })}
           </div>
           <button
-            type="button" data-testid="unified-stage-open-full-pro-tabs"
+            type="button" ref={inspectorToggle} data-testid="unified-stage-open-full-pro-tabs"
             title={bt("세부 전문가 도구 전체 열기 (방 빌더·물리·IK·6패스)", "Open Full Pro Controls (Room Builder, IK, Physics, 6-Pass)")}
             aria-label={bt("세부 도구 열기", "Open full controls")}
-            onClick={() => {
+            onClick={event => {
               if (activeStage === "build") h.handlePanelTabChange?.("templates");
               else if (activeStage === "pose") h.handlePanelTabChange?.("shapes");
               else if (activeStage === "shot") h.handlePanelTabChange?.("view");
               else h.handlePanelTabChange?.("lt");
-              setFullTabsStage(activeStage);
+              switchInspector(activeStage, event.detail);
             }}
             className="flex min-h-11 min-w-11 shrink-0 flex-col items-center justify-center gap-0.5 rounded-lg border border-line bg-card px-1 text-xs font-semibold text-fg-2 hover:border-accent hover:text-fg"
           >

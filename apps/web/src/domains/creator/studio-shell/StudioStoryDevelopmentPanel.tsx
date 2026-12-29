@@ -167,7 +167,7 @@ function ProjectScript({ projectId, onApplyBeats, focused = false, currentBeats,
   const lastStored = useRef(initial.raw);
   const ko = useI18n(state => state.lang).startsWith("ko");
   const [adjusting, setAdjusting] = useState(false);
-  const [analysisCount, setAnalysisCount] = useState<string | null>(null);
+  const [draftCounts, setDraftCounts] = useState<ReadonlyMap<string, string>>(() => new Map());
   const [drafting, setDrafting] = useState(false);
   const [sequencing, setSequencing] = useState(false);
   const [sequenceError, setSequenceError] = useState("");
@@ -177,7 +177,14 @@ function ProjectScript({ projectId, onApplyBeats, focused = false, currentBeats,
   const [selectedChapterId, setSelectedChapterId] = useState(() => currentStoryChapter(projectId, development));
   const [notice, setNotice] = useState<string | null>(null);
   const [saveState, setSaveState] = useState<"saving" | "saved" | "failed">("saving");
-  const [pending, setPending] = useState<ScriptPlanAction | null>(null);
+  const [confirmation, setConfirmation] = useState<{
+    action: ScriptPlanAction; beats: readonly StudioStoryBeat[] | undefined; count: number;
+  } | null>(null);
+  const setPending = (action: ScriptPlanAction | null) =>
+    setConfirmation(action ? { action, beats: currentBeats, count: currentPanelCount } : null);
+  // 같은 컷 수로 대사만 고쳐도 다른 탭에서 받은 계획에는 이전 확인을 적용하지 않는다.
+  const pending = confirmation?.count === currentPanelCount && confirmation.beats === currentBeats
+    ? confirmation.action : null;
   const [removing, setRemoving] = useState<StudioStoryChapter | null>(null);
   const [replan, setReplan] = useState<{ before: readonly StudioStoryBeat[]; after: readonly StudioStoryBeat[]; sequenceId?: string } | null>(null);
   const [planRevision, setPlanRevision] = useState(0);
@@ -203,6 +210,7 @@ function ProjectScript({ projectId, onApplyBeats, focused = false, currentBeats,
   const selectedCards = typeof window === "undefined" ? [] : new URLSearchParams(window.location.search).getAll("boardCard");
   const rawPlan = useMemo(() => buildStudioStoryAdaptationPlan(chapter?.body ?? ""), [chapter?.body]);
   const complete = !incompleteStoryPlan(rawPlan);
+  const analysisCount = chapter && draftCounts.get(chapter.id);
   const target = analysisCount ?? String(chapter?.targetCutCount ?? rawPlan.beats.length);
   const preview = useMemo(() => previewStoryPanelCount(rawPlan.beats, Number(target), ko), [rawPlan, target, ko]);
   const plan = useMemo(() => preview && preview.beats.length !== rawPlan.beats.length
@@ -220,7 +228,9 @@ function ProjectScript({ projectId, onApplyBeats, focused = false, currentBeats,
   const remaining = MAX_STORY_CHAPTERS - development.chapters.length;
   const recoveryOnly = remaining === 0 && Boolean(interruptedSequence(sequenceScope(projectId, chapter.id, false)));
   const unplanned = currentBeats !== undefined && chapterCount === 0;
-  const targetChanged = unplanned && chapter.targetCutCount !== undefined && Number(target) !== chapter.targetCutCount;
+  const unsaved = waiting.filter(item => draftCounts.has(item.id) && Number(draftCounts.get(item.id)) !== item.targetCutCount);
+  const targetChanged = unsaved.includes(chapter);
+  const nextUnsaved = unsaved.find(item => item !== chapter);
   const preferAppend = unplanned && currentPanelCount > 0;
   const insertAt = currentBeats ? chapterPanelPosition(currentBeats, development.chapters, chapter.id) : currentPanelCount;
   const beforePanel = insertAt < currentPanelCount ? insertAt + 1 : null;
@@ -240,6 +250,18 @@ function ProjectScript({ projectId, onApplyBeats, focused = false, currentBeats,
   };
   const nextNumber = nextChapterNumber(development.chapters);
 
+  const setAnalysisCount = (value: string | null) => {
+    setDraftCounts(counts => {
+      const next = new Map(counts);
+      if (value === null) next.delete(chapter.id);
+      else next.set(chapter.id, value);
+      return next;
+    });
+    setPending(null);
+    setNotice(null);
+    setSequenceError("");
+  };
+
   const patchDevelopment = (patch: Partial<StudioStoryDevelopmentDocument>) => {
     setSaveState("saving");
     setPending(null);
@@ -247,7 +269,6 @@ function ProjectScript({ projectId, onApplyBeats, focused = false, currentBeats,
     setNotice(null);
   };
   const patchChapter = (patch: Partial<StudioStoryChapter>) => {
-    if (patch.body !== undefined) setAnalysisCount(null);
     setChapterNotice("");
     setSaveState("saving");
     setPending(null);
@@ -280,7 +301,6 @@ function ProjectScript({ projectId, onApplyBeats, focused = false, currentBeats,
     setSequencing(false);
     setSequenceError("");
     setAdjusting(false);
-    setAnalysisCount(null);
     setChapterNotice("");
     setSelectedChapterId(id);
     setReplan(previous => previous?.sequenceId ? previous : null);
@@ -339,6 +359,7 @@ function ProjectScript({ projectId, onApplyBeats, focused = false, currentBeats,
       return;
     }
     setDevelopment(document);
+    setAnalysisCount(null);
     selectChapter(remaining[0]?.id ?? "");
   };
 
@@ -357,7 +378,7 @@ function ProjectScript({ projectId, onApplyBeats, focused = false, currentBeats,
     return true;
   };
   const applySequence = () => {
-    if (!chapter.sequenceId || !currentBeats) return;
+    if (!chapter.sequenceId || !currentBeats || unsaved.length || saveState !== "saved") return;
     const result = planStudioSequence(development.chapters, currentBeats, chapter.sequenceId, ko);
     if (!result) return;
     if (result.error) {
@@ -583,7 +604,7 @@ function ProjectScript({ projectId, onApplyBeats, focused = false, currentBeats,
                 {waiting.map(item => <li key={item.id}>{displayTitle(item)} · {bt(`${item.targetCutCount}컷`, `${item.targetCutCount} panels`)}</li>)}
               </ol>
             </details>
-            <button type="button" disabled={saveState !== "saved" || targetChanged}
+            <button type="button" disabled={saveState !== "saved" || unsaved.length > 0}
               className={buttonClass({ className: "min-h-11 h-auto whitespace-normal py-2" })} onClick={applySequence}>
               {bt(`${waiting.length}편 · ${waitingPanels}컷을 계획에 추가`, `Add ${waitingPanels} panels for ${waiting.length} episodes`)}
             </button>
@@ -592,8 +613,16 @@ function ProjectScript({ projectId, onApplyBeats, focused = false, currentBeats,
                 ? bt("확정한 회차예요. 목표 컷 수를 바꾸려면 회차 상태를 초안으로 바꿔 주세요.", "Switch this locked episode to draft to save a different target.")
                 : bt("이 회차의 바뀐 목표 컷 수를 먼저 저장해 주세요.", "Save this episode’s new target first.")}</p>
               <button type="button" className={buttonClass({ variant: "outline", className: "min-h-11" })}
-                onClick={() => { setAnalysisCount(null); setPending(null); setNotice(null); setSequenceError(""); }}>
+                onClick={() => setAnalysisCount(null)}>
                 {bt(`저장한 ${chapter.targetCutCount}컷으로 되돌리기`, `Restore saved target of ${chapter.targetCutCount} panels`)}
+              </button>
+            </div>}
+            {nextUnsaved && <div className="space-y-2 [overflow-wrap:anywhere]">
+              <p>{bt(`목표 컷 수를 저장하지 않은 회차가 ${unsaved.length}편 있어요.`,
+                `Episodes with unsaved panel targets: ${unsaved.length}`)}</p>
+              <button type="button" className={buttonClass({ variant: "outline", className: "h-auto min-h-11 max-w-full whitespace-normal" })}
+                onClick={() => { selectChapter(nextUnsaved.id); requestAnimationFrame(openScriptCount); }}>
+                {bt(`목표 확인 · ${displayTitle(nextUnsaved)}`, `Review target for ${displayTitle(nextUnsaved)}`)}
               </button>
             </div>}
             {sequenceError && <p role="alert">{sequenceError}</p>}
@@ -652,7 +681,7 @@ function ProjectScript({ projectId, onApplyBeats, focused = false, currentBeats,
           {rawPlan.beats.length > 0 && <div className="mt-4">
             <StudioStoryPanelCount inputRef={scriptCountRef} label={bt("이 대본으로 만들 컷 수", "Panels for this script")} count={target}
               beats={rawPlan.beats} preview={preview}
-              onChange={value => { setAnalysisCount(value); setPending(null); setNotice(null); setSequenceError(""); }} />
+              onChange={setAnalysisCount} />
             {chapter.targetCutCount !== undefined && chapter.status !== "locked" && <button type="button"
               className={buttonClass({ variant: "outline", className: "mt-2 min-h-11" })}
               disabled={!complete || !preview || Number(target) === chapter.targetCutCount || saveState !== "saved"}
@@ -660,6 +689,10 @@ function ProjectScript({ projectId, onApplyBeats, focused = false, currentBeats,
               {bt("목표 컷 수 저장", "Save panel target")}
             </button>}
           </div>}
+          {analysisCount !== undefined && chapter.targetCutCount === undefined && <button type="button"
+            className={buttonClass({ variant: "outline", className: "mt-2 min-h-11" })} onClick={() => setAnalysisCount(null)}>
+            {bt("대본에서 계산한 컷 수로 되돌리기", "Use the automatic panel count")}
+          </button>}
           {!complete && <p role="alert" className="mt-2 text-sm text-fg">
             {bt("대본 뒷부분이 컷 계획에서 빠져요. 대본을 나눈 뒤 다시 시도해 주세요.",
               "The entire script does not fit the panel plan. Split the script before applying it.")}
@@ -671,6 +704,10 @@ function ProjectScript({ projectId, onApplyBeats, focused = false, currentBeats,
           ) : null}
           {notice ? <p role="status" className="mt-3 rounded-xl border border-success/30 bg-success-soft/15 px-3 py-2 text-xs font-semibold text-success">{notice}</p> : null}
 
+          {confirmation && !pending && <p role="status" className="mt-2 text-sm text-fg">
+            {bt("확인하는 동안 컷 계획이 바뀌었어요. 최신 내용을 확인하고 다시 선택해 주세요.",
+              "The panel plan changed. Review the latest edits and choose the action again.")}
+          </p>}
           <StudioScriptPlanActions current={currentPanelCount} chapterCount={chapterCount} target={complete && preview ? plan.beats.length : null}
             insertBefore={beforePanel} available={available.length} focused={focused} preferAppend={preferAppend} pending={pending} setPending={setPending}
             onApply={apply} onUndo={replan?.sequenceId ? undefined : undoReplan} onExport={exportWriterRoom} />

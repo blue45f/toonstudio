@@ -49,12 +49,14 @@ const {
   applyStudioBg3dLinkedCharacterState,
   loadStudioBg3dLinkedVrm,
 } = await import("./studio-bg3d-shared-vrm-runtime");
+const { studioBg3dVrmAssemblyKey, studioBg3dVrmPlacementKey } = await import("./studio-bg3d-vrm-placement");
 const {
   measureStudioBg3dSharedCharacterGroundAnchors,
   measureStudioBg3dSharedCharacterGroundContact,
   raycastStudioBg3dSharedCharacterGroundSurface,
+  resolveCurrentAppearanceGrounding,
   selectStudioBg3dSharedCharacterSupportPoint,
-} = await import("./StudioBg3dSharedVrmCharacter");
+} = await import("./studio-bg3d-vrm-ground-contact");
 
 function happyExpression(weight: number) {
   return {
@@ -218,6 +220,14 @@ function createSkinnedShoes() {
   };
 }
 
+function placedActor(x: number, rotationY = 0, scene = createStudioVrmSceneDocument()) {
+  const [actor] = createStudioShared3dSceneSession([{
+    elementId: "actor", scene, stageTransform: { position: [x, 0, 0], rotationY },
+  }]).characters;
+  if (!actor) throw new Error("배치할 배우가 필요합니다.");
+  return actor;
+}
+
 describe("Studio BG3D linked VRM runtime", () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -318,6 +328,38 @@ describe("Studio BG3D linked VRM runtime", () => {
     mesh.raycast(new THREE.Raycaster(), intersects);
     expect(intersects).toHaveLength(0);
     expect(mesh.raycast).not.toBe(THREE.Mesh.prototype.raycast);
+  });
+
+  it("같은 원고를 평행 이동할 때만 외형을 재사용하고 새 위치의 발밑을 다시 찾는다", () => {
+    const base = placedActor(0), moved = placedActor(0.1);
+    expect(studioBg3dVrmAssemblyKey(moved)).toBe(studioBg3dVrmAssemblyKey(base));
+    expect(studioBg3dVrmPlacementKey(moved)).not.toBe(studioBg3dVrmPlacementKey(base));
+    expect(studioBg3dVrmAssemblyKey(placedActor(0, 0.25))).not.toBe(studioBg3dVrmAssemblyKey(base));
+    const smile = placedActor(0, 0, { ...base.scene, expressions: { happy: 0.8 } });
+    expect(studioBg3dVrmAssemblyKey(smile)).not.toBe(studioBg3dVrmAssemblyKey(base));
+
+    const vrm = createSkinnedShoes(), background = new THREE.Scene();
+    for (const actor of [base, moved, base]) {
+      vrm.scene.position.set(...actor.stageTransform.position);
+      vrm.scene.updateMatrixWorld(true);
+      const feet = measureStudioBg3dSharedCharacterGroundContact(vrm, false);
+      const result = resolveCurrentAppearanceGrounding(feet, actor, background);
+      if (!result.ok) throw new Error("발의 접지점을 확인하지 못했습니다.");
+      expect(result.receipt.identity.placementHash).toBe(actor.placementHash);
+      expect(result.receipt.surface.point[0]).toBeCloseTo(0.4 + actor.stageTransform.position[0], 6);
+    }
+  });
+
+  it("양손으로 든 책은 이전 보조 손의 월드 좌표를 재사용하지 않는다", () => {
+    const book = createPropInstance("book", "shared-book");
+    if (!book?.rig) throw new Error("양손으로 들 수 있는 책이 필요합니다.");
+    book.rig = { ...book.rig, secondary: { enabled: true, anchorId: "secondary", bone: "rightHand", influence: 0.65 } };
+    const scene = normalizeStudioVrmSceneDocument({ ...createStudioVrmSceneDocument(), props: serializeVrmProps([book]) });
+    const actor = placedActor(0, 0, scene);
+    expect(actor.compatibility.appearanceProjection.handProps).toMatchObject({
+      status: "supported", props: [{ secondaryHand: { influence: 0.65 } }],
+    });
+    expect(studioBg3dVrmAssemblyKey(placedActor(0.1, 0, scene))).not.toBe(studioBg3dVrmAssemblyKey(actor));
   });
 
   it("applies Stage placement last while retaining source pose, expression and model state", () => {

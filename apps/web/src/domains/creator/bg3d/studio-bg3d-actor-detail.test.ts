@@ -4,6 +4,8 @@ import { describe, expect, it } from "vitest";
 
 import { createBgCustomModelInstance, type BgCustomModelInstance } from "../workspace/background-3d-model";
 import { createStudioBg3dThreePoseController } from "./studio-background-3d-rig";
+import { rememberStagePortraitRig } from "./studio-bg3d-portrait-framing";
+import { readStageFaceViewDirection } from "./studio-stage-face-view";
 import { resolveStageActorDetail, type StageActorDetailShot } from "./studio-bg3d-actor-detail";
 import { createStageActorDetailFit } from "./studio-bg3d-actor-detail-fit";
 import { applyStudioBg3dViewToThreeCamera } from "./studio-bg3d-camera-application";
@@ -138,6 +140,56 @@ const direction = (camera: StudioBg3dCameraSettings) =>
   new Vector3(...camera.position).sub(new Vector3(...camera.target)).normalize();
 
 describe("선택 인물 구도", () => {
+  it("원고 인물은 눈동자가 돌아가도 얼굴을 향하고, 인물 밖의 눈이나 겹친 눈은 거절한다", () => {
+    const root = new Group(), head = new Group(), neck = new Group(), leftEye = new Group(), rightEye = new Group();
+    root.add(neck);
+    neck.add(head);
+    head.position.y = 0.1;
+    head.rotation.y = 0.9;
+    head.add(leftEye, rightEye);
+    leftEye.rotation.y = -1.2;
+    leftEye.position.set(0.03, 0.08, 0.08);
+    rightEye.position.set(-0.03, 0.08, 0.08);
+    const bones = new Map([["head", head], ["neck", neck], ["leftEye", leftEye], ["rightEye", rightEye]]);
+    rememberStagePortraitRig(root, { getRawBoneNode: key => bones.get(key) ?? null });
+    for (const scale of [-1, 1]) {
+      root.scale.x = scale;
+      root.updateMatrixWorld(true);
+      const toward = new Vector3(scale * Math.sin(0.9), 0, Math.cos(0.9));
+      expect(readStageFaceViewDirection(root)?.distanceTo(toward)).toBeLessThan(1e-10);
+    }
+    rightEye.position.copy(leftEye.position);
+    root.updateMatrixWorld(true);
+    expect(readStageFaceViewDirection(root)).toBeNull();
+    root.add(rightEye);
+    rightEye.position.x = -0.03;
+    root.updateMatrixWorld(true);
+    expect(readStageFaceViewDirection(root)).toBeNull();
+  });
+
+  it.each(["desktop", "mobile"] as const)("%s 고개를 돌린 배역의 얼굴을 마주 보고 전신으로 돌아갈 때는 촬영 방향을 복원한다", async profile => {
+    const { host, body, group } = await stage(profile);
+    const head = body.skeleton.bones.find(bone => bone.name.endsWith("Head"));
+    if (!head) throw new Error("머리 관절이 없습니다.");
+    head.rotateY(0.85);
+    group.parent?.updateMatrixWorld(true);
+    const before = head.matrixWorld.clone();
+    const viewed = resolveStageActorDetail(host, "headshot", { handView: true, faceView: true });
+    if (!viewed.ok) throw new Error(viewed.reason);
+    expect(viewed.angleApplied).toBe(true);
+    expect(head.matrixWorld.equals(before)).toBe(true);
+    const axis = direction(viewed.camera);
+    const front = readStageFaceViewDirection(body);
+    expect(front?.distanceTo(axis)).toBeLessThan(1e-8);
+    expect(direction(view).distanceTo(axis)).toBeGreaterThan(0.2);
+    for (const shot of ["figure", "headshot"] as const) {
+      const normal = resolveStageActorDetail({ ...host, ...framing(viewed.camera) }, shot, {
+        handView: false, faceView: false, previous: { before: view, after: viewed.camera },
+      });
+      if (!normal.ok) throw new Error(normal.reason);
+      expect(direction(normal.camera).distanceTo(direction(view))).toBeLessThan(1e-8);
+    }
+  });
   it("손등 방향을 찾지 못하거나 수평 잠금과 맞지 않으면 이전 각도로 확대하고 회전 여부를 구분한다", () => {
     const locked: StudioBg3dCameraSettings = {
       ...view, position: [0, 1.1, 4], up: [0, 1, 0], twoPointLocked: true,

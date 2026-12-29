@@ -2,11 +2,20 @@ import { VRMSpringBoneManager, type VRM } from "@pixiv/three-vrm";
 
 import { HAIR_MOTION_KEYS } from "../vrm/studio-vrm-hair-motion";
 import {
-  applyVrmSpringBonePhysics, DEFAULT_VRM_PHYSICS, isHairSpringJoint, settleVrmPhysics,
+  applyVrmSpringBonePhysics, DEFAULT_VRM_PHYSICS, hasVrmHairJoints, isHairSpringJoint, settleVrmPhysics,
 } from "../vrm/studio-vrm-physics";
 
 import type { AvatarForgeState } from "../vrm/studio-vrm-avatar-forge";
 import type { StudioShared3dCharacterSource } from "../workspace/shared-3d-scene-bridge";
+
+const HEAD_POSE_BONES = ["hips", "spine", "chest", "upperChest", "neck", "head"] as const;
+
+function hasHeadPose(pose: StudioShared3dCharacterSource["scene"]["pose"]) {
+  // 정지 자세를 저장할 때도 0 회전과 미세한 변환 오차가 남을 수 있다.
+  const changed = (value: number) => Math.abs(value) > 1e-6;
+  return HEAD_POSE_BONES.some(name => pose.bones[name]?.rotation.some(changed))
+    || pose.translations.spine.some(changed);
+}
 
 /** 배우 복제본 하나에만 정착 결과를 보관한다. 비율을 다시 잴 때는 원래 관절 회전에서 시작한다. */
 export function createStudioBg3dActorHair(vrm: VRM) {
@@ -23,11 +32,13 @@ export function createStudioBg3dActorHair(vrm: VRM) {
 
   function prepare(source: StudioShared3dCharacterSource, forge: AvatarForgeState) {
     const { hair, face } = forge;
-    if (hair.replaceOriginal || !HAIR_MOTION_KEYS.some(key => hair[key] !== undefined)) {
+    const { physics, pose, appearance } = source.scene;
+    // 100%는 저장 시 생략된다. 고개를 기울인 컷은 원본 관절의 중력만으로도 머리 모양이 달라진다.
+    const customized = HAIR_MOTION_KEYS.some(key => hair[key] !== undefined);
+    if (hair.replaceOriginal || (!customized && (!hasHeadPose(pose) || !hasVrmHairJoints(vrm)))) {
       reset();
       return undefined;
     }
-    const { physics, pose, appearance } = source.scene;
     // 머리와 충돌체의 상대 위치, 중력 방향에 영향을 주는 값만 비교한다.
     const key = JSON.stringify([
       HAIR_MOTION_KEYS.map(field => hair[field]), physics, pose.bones, pose.translations.hips,

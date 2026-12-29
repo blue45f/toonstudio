@@ -41,6 +41,7 @@ import {
   type StudioVrmWardrobeSurfaceReceipt,
 } from "../vrm/StudioVrmWardrobePropsProjection";
 
+import { studioBg3dVrmAssemblyKey, studioBg3dVrmPlacementKey } from "./studio-bg3d-vrm-placement";
 import type {
   StudioBg3dLinkedVrmPreparedState,
   StudioBg3dLinkedVrmRuntimeOwner,
@@ -76,7 +77,10 @@ interface AttachmentFailureSignal {
   readonly detail: string;
 }
 
-type MountedAppearance = StudioBg3dLinkedVrmPreparedState & { readonly mountId: number };
+type MountedAppearance = StudioBg3dLinkedVrmPreparedState & {
+  readonly mountId: number;
+  readonly drawing: ReturnType<typeof studioActorVisibleDrawing>;
+};
 
 let linkedAppearanceGeneration = 0;
 
@@ -86,14 +90,6 @@ function allocateLinkedAppearanceGeneration(): number {
   }
   linkedAppearanceGeneration += 1;
   return linkedAppearanceGeneration;
-}
-
-function projectionIdentityKey(source: StudioShared3dCharacterSource): string {
-  return JSON.stringify([
-    source.runtimeKey,
-    source.placementHash,
-    source.compatibility.appearanceProjection.signature,
-  ]);
 }
 
 function applyProjectionCostume({
@@ -143,6 +139,7 @@ function StudioBg3dSharedVrmReadinessGate({
   preparedIdentityKey,
   rigRevision,
   registry,
+  drawingRef,
   baseProjectionRef,
   attachmentFailureRef,
   onAttachmentsReady,
@@ -155,6 +152,7 @@ function StudioBg3dSharedVrmReadinessGate({
   preparedIdentityKey: string;
   rigRevision: number;
   registry: AttachmentRegistry;
+  drawingRef: RefObject<ReturnType<typeof createStudioActorDrawing> | null> | null;
   baseProjectionRef: RefObject<BaseProjectionState>;
   attachmentFailureRef: RefObject<AttachmentFailureSignal | null>;
   onAttachmentsReady: () => boolean;
@@ -163,6 +161,7 @@ function StudioBg3dSharedVrmReadinessGate({
 }) {
   const invalidate = useThree((state) => state.invalidate);
   const [run] = useState(() => ({
+    position: source.stageTransform.position,
     result: createStudioVrmLinkedAppearanceReadinessPlan(
       source.compatibility.appearanceProjection,
       {
@@ -179,19 +178,6 @@ function StudioBg3dSharedVrmReadinessGate({
   const activeRef = useRef(false);
   const settledRef = useRef<"ready" | "unavailable" | null>(null);
   const attachmentsActivatedRef = useRef(false);
-  const webgpu = useThree(state => state.gl && "isWebGPURenderer" in state.gl && state.gl.isWebGPURenderer === true);
-  // 이 컴포넌트는 컷의 원본 해시·배치·준비 세대마다 별도 키로 마운트한다.
-  const [drawing] = useState(() => studioActorVisibleDrawing(source.scene.characterDrawing));
-  const drawingRef = useRef<ReturnType<typeof createStudioActorDrawing> | null>(null);
-  useLayoutEffect(() => {
-    if (!drawing) return;
-    const owned = createStudioActorDrawing(vrm, drawing, webgpu, invalidate);
-    drawingRef.current = owned;
-    return () => {
-      owned.dispose();
-      drawingRef.current = null;
-    };
-  }, [vrm, drawing, webgpu, invalidate]);
 
   useLayoutEffect(() => {
     onStatusRef.current = onStatus;
@@ -204,12 +190,19 @@ function StudioBg3dSharedVrmReadinessGate({
       settledRef.current = "unavailable";
       onStatusRef.current("unavailable");
     } else {
+      // 외형을 유지한 이동도 현재 원고의 절대 좌표를 적용한 뒤 두 프레임을 새로 확인한다.
+      const [x, y, z] = run.position;
+      const { position } = vrm.scene;
+      if (position.x !== x || position.y !== y || position.z !== z) {
+        position.set(x, y, z);
+        vrm.scene.updateMatrixWorld(true);
+      }
       invalidate();
     }
     return () => {
       activeRef.current = false;
     };
-  }, [invalidate, run]);
+  }, [invalidate, run, vrm]);
 
   function finishUnavailable() {
     if (settledRef.current === "unavailable") return;
@@ -348,7 +341,7 @@ function StudioBg3dSharedVrmReadinessGate({
       return;
     }
     // 눈 하이라이트, 펜선과 가닥이 모두 붙기 전에는 준비 완료나 캡처를 허용하지 않는다.
-    if (drawing) {
+    if (drawingRef) {
       const status = drawingRef.current?.check();
       if (status === "unavailable") {
         failRuntime("drawing-unavailable", "이 배우의 눈 하이라이트, 3D 펜선 또는 헤어를 표시하지 못했어요.");
@@ -413,7 +406,8 @@ export function StudioBg3dSharedVrmAppearanceRuntime({
   const invalidate = useThree((state) => state.invalidate);
   const renderer = useThree((state) =>
     ((state as { readonly gl?: StudioBg3dRuntimeAssetQualityInput["renderer"] }).gl ?? null));
-  const identityKey = projectionIdentityKey(source);
+  const identityKey = studioBg3dVrmAssemblyKey(source);
+  const placementKey = studioBg3dVrmPlacementKey(source);
   const projection = source.compatibility.appearanceProjection;
   const fullySupported = projection.wardrobe.status !== "unsupported"
     && projection.handProps.status !== "unsupported";
@@ -480,7 +474,8 @@ export function StudioBg3dSharedVrmAppearanceRuntime({
     };
     setPrepared(null);
     setAttachmentsQuarantined(false);
-    onStatusRef.current(identityKey, "loading");
+    const report = (status: ProjectionStatus) => onStatusRef.current(studioBg3dVrmPlacementKey(preparedSource), status);
+    report("loading");
     try {
       if (runtimeOwner.vrm !== vrm) throw new Error("stale-vrm-runtime-owner");
       const result = runtimeOwner.prepare(preparedSource, identityKey, {
@@ -494,7 +489,7 @@ export function StudioBg3dSharedVrmAppearanceRuntime({
           rigRevision: null,
           status: "unavailable",
         };
-        onStatusRef.current(identityKey, "unavailable");
+        report("unavailable");
         invalidate();
         return;
       }
@@ -512,7 +507,7 @@ export function StudioBg3dSharedVrmAppearanceRuntime({
           rigRevision: null,
           status: "unavailable",
         };
-        onStatusRef.current(identityKey, "unavailable");
+        report("unavailable");
         invalidate();
         return;
       }
@@ -529,11 +524,14 @@ export function StudioBg3dSharedVrmAppearanceRuntime({
           rigRevision: null,
           status: "unavailable",
         };
-        onStatusRef.current(identityKey, "unavailable");
+        report("unavailable");
         invalidate();
         return;
       }
-      const mounted = { ...result.prepared, mountId: allocateLinkedAppearanceGeneration() };
+      const mounted = {
+        ...result.prepared, mountId: allocateLinkedAppearanceGeneration(),
+        drawing: studioActorVisibleDrawing(preparedSource.scene.characterDrawing),
+      };
       activeMountRef.current = mounted;
       baseProjectionRef.current = {
         identityKey,
@@ -549,7 +547,7 @@ export function StudioBg3dSharedVrmAppearanceRuntime({
         rigRevision: null,
         status: "unavailable",
       };
-      onStatusRef.current(identityKey, "unavailable");
+      report("unavailable");
     }
     invalidate();
   }, [
@@ -566,6 +564,18 @@ export function StudioBg3dSharedVrmAppearanceRuntime({
     && activeMountRef.current === prepared
     ? prepared
     : null;
+  const webgpu = useThree(state => state.gl && "isWebGPURenderer" in state.gl && state.gl.isWebGPURenderer === true);
+  const drawing = preparedForIdentity?.drawing;
+  const drawingRef = useRef<ReturnType<typeof createStudioActorDrawing> | null>(null);
+  useLayoutEffect(() => {
+    if (!drawing) return;
+    const owned = createStudioActorDrawing(vrm, drawing, webgpu, invalidate);
+    drawingRef.current = owned;
+    return () => {
+      owned.dispose();
+      drawingRef.current = null;
+    };
+  }, [vrm, drawing, webgpu, invalidate, preparedForIdentity]);
   const fitReport = preparedForIdentity?.wardrobe.fit;
   const basePropMetrics = preparedForIdentity?.propRigMetrics;
   const bodyScale = source.scene.appearance.bodyScale;
@@ -614,6 +624,7 @@ export function StudioBg3dSharedVrmAppearanceRuntime({
 
   function handleAttachmentsReady(): boolean {
     if (!preparedForIdentity || activeMountRef.current !== preparedForIdentity) return false;
+    if (activatedAppearanceRef.current === preparedForIdentity) return true;
     if (preparedForIdentity.settleHair?.() === false) return false;
     if (!applyProjectionCostume({
       source,
@@ -653,7 +664,7 @@ export function StudioBg3dSharedVrmAppearanceRuntime({
         setAttachmentsQuarantined(true);
       }
     }
-    onStatusRef.current(identityKey, status);
+    onStatus(placementKey, status);
   }
 
   const handlePropAttachmentStatus = useCallback((
@@ -678,11 +689,11 @@ export function StudioBg3dSharedVrmAppearanceRuntime({
     invalidate();
   }, [identityKey, invalidate, preparedForIdentity]);
 
-  function handleWardrobeAttachmentStatus(
+  const handleWardrobeAttachmentStatus = useCallback((
     slot: WardrobeSlot,
     itemId: string,
     status: StudioVrmProjectionAttachmentStatus,
-  ) {
+  ) => {
     if (!preparedForIdentity || activeMountRef.current !== preparedForIdentity) return;
     const registry = registryRef.current.wardrobe;
     if (status === "detached") {
@@ -698,7 +709,7 @@ export function StudioBg3dSharedVrmAppearanceRuntime({
       };
     }
     invalidate();
-  }
+  }, [identityKey, invalidate, preparedForIdentity]);
 
   return (
     <Fragment key={preparedForIdentity?.mountId}>
@@ -755,13 +766,14 @@ export function StudioBg3dSharedVrmAppearanceRuntime({
       ) : null}
       {preparedForIdentity ? (
         <StudioBg3dSharedVrmReadinessGate
-          key={preparedForIdentity.preparedIdentityKey}
+          key={placementKey}
           vrm={vrm}
           source={source}
           identityKey={identityKey}
           preparedIdentityKey={preparedForIdentity.preparedIdentityKey}
           rigRevision={preparedForIdentity.rigRevision}
           registry={registryRef.current}
+          drawingRef={drawing ? drawingRef : null}
           baseProjectionRef={baseProjectionRef}
           attachmentFailureRef={attachmentFailureRef}
           onAttachmentsReady={handleAttachmentsReady}

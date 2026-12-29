@@ -512,6 +512,18 @@ test("기반 회귀는 가상 작업실 VRM·검수 가구와 컷 불러오기 �
   }
 });
 
+test("손등 구도 회귀가 직접 불러오는 VRM은 3D 최초 체크아웃에 포함된다", async () => {
+  const workflow = suiteSource("ci");
+  const block = workflow.slice(workflow.indexOf("\n  static:\n"), workflow.indexOf("\n  serial:\n"));
+  const inputs = sparsePatterns(block, { shard: "studio-3d" });
+  const source = await fs.readFile(path.join(root, "apps/web/src/domains/creator/bg3d/studio-stage-hand-view.test.ts"), "utf8");
+  const cases = source.match(/it\.each\(\[([\s\S]*?)\]\)/u)?.[1] ?? "";
+  const models = [...cases.matchAll(/\["([\w/-]+)",\s*"[^"]+"\]/gu)].map((match) => `/apps/web/public/vrm/${match[1]}.vrm`);
+  assert.equal(models.length, 3);
+  assertTrackedDocumentInputs(models, { cwd: root });
+  for (const model of models) assert(inputs.includes(model), `3D 실제 손등 구도 입력 누락: ${model}`);
+});
+
 test("회귀 묶음은 시험이 불러오는 캐릭터를 모두 내려받는다", async () => {
   // 저장소를 다 받은 곳에서는 통과하고 CI에서만 파일이 없어 실패하는 시험을 미리 찾는다.
   const workflow = suiteSource("ci");
