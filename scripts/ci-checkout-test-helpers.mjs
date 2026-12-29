@@ -7,6 +7,7 @@ import { fileURLToPath } from "node:url";
 const STAGE_CHECKOUT_LISTS = Object.freeze({
   STUDIO_STAGE_PATHS: "matrix\\.shard == 'studio-3d'|github\\.event_name == 'pull_request'",
   STUDIO_CHARACTER_PATHS: "matrix\\.shard == 'studio-character'",
+  STUDIO_FOUNDATION_PATHS: "matrix\\.shard == 'studio-foundation'",
 });
 
 /** 긴 조건식 대신 작업 env로 전달하는 정적 3D·캐릭터 목록만 개별 조건으로 펼친다. */
