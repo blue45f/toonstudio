@@ -351,7 +351,7 @@ for (const [width, height] of [[375, 812], [1440, 900]] as const) {
         const restored = await visibleMailbox(canvas, frame => sameMailbox(before, frame));
         await info.attach("selection-projections", { body: JSON.stringify({ before, enlarged, restored }), contentType: "application/json" });
 
-        await activate(dialog.getByRole("button", { name: "간편", exact: true }));
+        await activate(dialog.getByRole("button", { name: mobile ? "간편" : "장면 도우미", exact: true }));
         const assistant = await waitForStageAssistant(dialog, activate);
         if (await assistant.getAttribute("data-step") === "arrange") {
           await activate(assistant.locator(".scene-assistant__primary"));
