@@ -333,7 +333,51 @@ describe("Studio BG3D linked VRM proportion owner", () => {
     expect(serializeStudioVrmSceneDocument(source.scene)).toBe(saved);
   });
 
-  it("원본을 감추면 정착을 생략하고 표시할 관절이 없는 배우는 준비 완료로 넘기지 않는다", () => {
+  it("머리 움직임을 100%로 되돌려도 고개를 기울인 컷은 원래 중력으로 한 번만 정착한다", () => {
+    const base = createStudioVrmSceneDocument(), forge = createAvatarForgeState();
+    const tilted = (motionGravity: number, replaceOriginal = false) => sourceWithScene({
+      ...base, pose: { ...base.pose, bones: { head: { rotation: [0, 0, 0.8] } } },
+      appearance: { ...base.appearance, avatarForge: serializeAvatarForgeState({
+        ...forge, hair: { ...forge.hair, replaceOriginal, motionGravity },
+      }) },
+    });
+    const standard = tilted(1), saved = serializeStudioVrmSceneDocument(standard.scene);
+    const actor = actorWithSprings(), editor = actorWithSprings();
+    const advance = vi.spyOn(actor.hair, "update");
+    const created = createStudioBg3dLinkedVrmRuntimeOwner(actor.vrm, standard.modelRuntimeKey);
+    if (!created.ok) throw new Error(created.detail);
+    const prepare = (source: StudioShared3dCharacterSource) => {
+      const result = created.owner.prepare(source, source.runtimeKey);
+      if (!result.ok) throw new Error(result.detail);
+      return result.prepared.settleHair;
+    };
+    expect(prepare(sourceWithScene({
+      ...base, pose: { ...base.pose, bones: { head: { rotation: [1e-10, 0, 0] }, leftHand: { rotation: [0, 0, 0.5] } } },
+    }))).toBeUndefined();
+    const custom = prepare(tilted(0.5));
+    actor.poseHead(0.8);
+    expect(custom?.()).toBe(true);
+    const settle = prepare(standard);
+    expect(custom?.()).toBe(false);
+    expect(actor.hair.bone.quaternion.toArray()).toEqual([0, 0, 0, 1]);
+    actor.poseHead(0.8);
+    editor.poseHead(0.8);
+    settleVrmPhysics(editor.vrm);
+    expect(settle?.()).toBe(true);
+    expect(actor.hair.bone.quaternion.angleTo(editor.hair.bone.quaternion)).toBeLessThan(1e-6);
+    expect(actor.hair.bone.quaternion.angleTo(new THREE.Quaternion())).toBeGreaterThan(0.01);
+    expect(settle?.()).toBe(true);
+    expect(prepare(sourceWithScene(standard.scene, 1.2))?.()).toBe(true);
+    expect(advance.mock.calls.filter(([delta]) => delta > 0)).toHaveLength(2 * PHYSICS_SETTLE_STEPS);
+    expect(actor.skirt.bone.quaternion.toArray()).toEqual([0, 0, 0, 1]);
+    expect(actor.pin.bone.quaternion.toArray()).toEqual([0, 0, 0, 1]);
+    expect(prepare(tilted(1, true))).toBeUndefined();
+    expect(actor.hair.bone.quaternion.toArray()).toEqual([0, 0, 0, 1]);
+    expect(serializeStudioVrmSceneDocument(standard.scene)).toBe(saved);
+    created.owner.dispose();
+  });
+
+  it("원본을 감추면 정착을 생략하고 표시할 관절이 없는 배우는 명시한 배율이 있을 때만 준비를 거절한다", () => {
     const base = createStudioVrmSceneDocument(), forge = createAvatarForgeState();
     const source = (replaceOriginal: boolean) => sourceWithScene({
       ...base, appearance: { ...base.appearance, avatarForge: serializeAvatarForgeState({
@@ -342,6 +386,11 @@ describe("Studio BG3D linked VRM proportion owner", () => {
     });
     const actor = createStudioBg3dLinkedVrmRuntimeOwner(runtimeVrm(), source(false).modelRuntimeKey);
     if (!actor.ok) throw new Error(actor.detail);
+    const tilted = actor.owner.prepare(sourceWithScene({
+      ...base, pose: { ...base.pose, bones: { neck: { rotation: [0.5, 0, 0] } } },
+    }), "tilted");
+    if (!tilted.ok) throw new Error(tilted.detail);
+    expect(tilted.prepared.settleHair).toBeUndefined();
     const hidden = actor.owner.prepare(source(true), "hidden");
     const shown = actor.owner.prepare(source(false), "shown");
     if (!hidden.ok || !shown.ok) throw new Error("배우의 원본 머리를 준비하지 못했습니다.");

@@ -3,7 +3,7 @@
 
 import { createPortal, useFrame, useThree } from "@react-three/fiber";
 import { useContext, useEffect, useEffectEvent, useLayoutEffect, useReducer, useRef, useState } from "react";
-import { Scene } from "three";
+import { Scene, type Camera } from "three";
 
 import { canCopyStudioBg3dFrame } from "./studio-bg3d-frame-backpressure";
 import { deferBusyStageDisplay } from "../scene-3d/studio-3d-software-frame-queue";
@@ -41,6 +41,8 @@ import type { StudioStageFrameCopy } from "./useStudioStageFramingPreviews";
  */
 interface StudioBg3dCanvasViewProps {
   readonly track: RefObject<HTMLElement | null>;
+  readonly portrait?: import("./studio-bg3d-actor-detail").StageActorDetailPreview["portrait"];
+  readonly selectionPreview?: ((camera: Camera) => Camera | null) | undefined;
   readonly stillInkCamera?: Pick<StudioBg3dCameraNavigationController, "getSnapshot" | "isSettledView"> | undefined;
   readonly copyFrame?: StudioStageFrameCopy | undefined;
   readonly visible?: boolean;
@@ -55,7 +57,7 @@ interface TrackBox {
   readonly left: number;
 }
 
-interface ContainerProps extends Pick<StudioBg3dCanvasViewProps, "stillInkCamera"> {
+interface ContainerProps extends Pick<StudioBg3dCanvasViewProps, "stillInkCamera" | "selectionPreview" | "portrait"> {
   readonly visible: boolean;
   readonly copyFrame?: StudioStageFrameCopy | undefined;
   readonly scene: Scene;
@@ -66,7 +68,7 @@ interface ContainerProps extends Pick<StudioBg3dCanvasViewProps, "stillInkCamera
   readonly children?: ReactNode;
 }
 
-function Container({ visible, scene, index, track, trackRectCache, trackBox, children, copyFrame, stillInkCamera }: ContainerProps) {
+function Container({ visible, scene, index, track, trackRectCache, trackBox, children, copyFrame, stillInkCamera, selectionPreview, portrait }: ContainerProps) {
   const rootState = useThree();
   const insertion = useContext(StudioBg3dInsertDisplayContext);
   const presented = useRef<{
@@ -175,11 +177,13 @@ function Container({ visible, scene, index, track, trackRectCache, trackBox, chi
       clearStudioBg3dViewFrame(renderer);
     }
     // demand 모드에서도 드래그와 관성 이동은 계속된다. 앞선 카메라 관측이 확정한 프레임만 쓴다.
-    const shot = stillInkCamera && !copyFrame && (!insertion || insertion.aborted) && state.frameloop === "demand" && !state.gl.xr?.isPresenting
+    const editing = !copyFrame && (!insertion || insertion.aborted);
+    const shot = stillInkCamera && editing && state.frameloop === "demand" && !state.gl.xr?.isPresenting
       ? stillInkCamera.getSnapshot() : null;
     const still = Boolean(shot?.view && stillInkCamera?.isSettledView(shot.view, shot.activeShotId));
-    drawStudioBg3dView(renderer, state.camera, children ? state.scene : scene, placement, still);
-    if (isStudioBg3dWebGLDisplay(state.gl) && state.gl.getRenderTarget() === null) {
+    const previewOnly = drawStudioBg3dView(renderer, state.camera, children ? state.scene : scene,
+      placement, still, editing ? selectionPreview : undefined, editing ? portrait : undefined);
+    if (!previewOnly && isStudioBg3dWebGLDisplay(state.gl) && state.gl.getRenderTarget() === null) {
       presented.current = { renderer: state.gl, camera: state.camera, canvas, width: canvas.width, height: canvas.height, placement };
     }
     // WebGPU가 제출을 미룬 프레임은 대기열이 비면 다시 그리므로 복사 재시도 횟수를 쓰지 않는다.
@@ -204,7 +208,7 @@ function Container({ visible, scene, index, track, trackRectCache, trackBox, chi
   useLayoutEffect(() => {
     // demand 루프도 위치만 바뀐 트랙을 새로 그리도록 명시적으로 깨운다.
     if (visible) requestFrame();
-  }, [visible, copyFrame, trackBox, insertion]);
+  }, [visible, copyFrame, trackBox, insertion, selectionPreview, portrait]);
 
   const connectEvents = useEffectEvent((connected: HTMLElement | undefined) => {
     const previous = rootState.get().events.connected;
@@ -234,6 +238,8 @@ export function StudioBg3dCanvasView({
   track,
   copyFrame,
   stillInkCamera,
+  selectionPreview,
+  portrait,
   visible = true,
   index = 1,
   children,
@@ -292,6 +298,8 @@ export function StudioBg3dCanvasView({
           index={index}
           copyFrame={copyFrame}
           stillInkCamera={stillInkCamera}
+          selectionPreview={selectionPreview}
+          portrait={portrait}
         >
           {children}
         </Container>,

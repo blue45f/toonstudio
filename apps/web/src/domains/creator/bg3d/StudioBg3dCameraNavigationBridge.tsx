@@ -58,6 +58,7 @@ export function StudioBg3dCameraNavigationBridge({
   const scene = useThree(state => state.scene), invalidate = useThree(state => state.invalidate);
   const owner = useMemo(() => ({ camera, controls }), [camera, controls]);
   const mapTime = useRef(0), connected = useRef(false), waitingSince = useRef<number | null>(null);
+  const observationNotices = useRef<number | null>(null);
   const localGesturingRef = useRef(false);
   const { controller, readViewFor, blocked } = navigation;
   const orbitControls = isOrbitNavigationSignals(controls) && controls.object === camera ? controls : null;
@@ -114,7 +115,11 @@ export function StudioBg3dCameraNavigationBridge({
       invalidate();
     };
     controls.addEventListener("start", start); controls.addEventListener("end", end); controls.addEventListener("change", invalidate);
-    const unsubscribe = controller.subscribe(() => invalidate()); invalidate();
+    const unsubscribe = controller.subscribe(() => {
+      if (observationNotices.current === null) invalidate();
+      else observationNotices.current += 1;
+    });
+    invalidate();
     return () => {
       connected.current = false;
       localGesturingRef.current = false;
@@ -155,7 +160,21 @@ export function StudioBg3dCameraNavigationBridge({
         ? { ...before, orthographicHeight: view.orthographicHeight } : before;
       if (!sameStudioBg3dNavigationView(view, reference)) detailHost.setActorDetailPreview?.(null);
     }
-    if (controller.observe(owner, view, now, stopMomentum)) invalidate();
+    // 관측 뒤 같은 프레임에서 뷰를 그린다. 안정화 알림 하나만으로 다음 프레임을 다시 요청하지 않는다.
+    const before = controller.getSnapshot();
+    const outer = observationNotices.current;
+    observationNotices.current = 0;
+    let retry: boolean | undefined;
+    try {
+      retry = controller.observe(owner, view, now, stopMomentum);
+    } finally {
+      const notices = observationNotices.current;
+      observationNotices.current = outer;
+      // 구독자가 동기적으로 다른 구도를 적용하거나 이력 복원을 시작했다면 다시 관측해야 한다.
+      const settled = retry === false && notices === 1 && !before.restoring
+        && controller.getSnapshot().view !== before.view && controller.isSettledView(view, before.activeShotId);
+      if (retry || (notices && !settled)) invalidate();
+    }
     publishCurrentCamera(now);
     if (controller.getSnapshot().mapOpen && (controller.getSnapshot().map === null || now - mapTime.current > 500) && !controller.getSnapshot().restoring) {
       mapTime.current = now; controller.setMap(collectStudioBg3dMinimapSnapshot(scene));

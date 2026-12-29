@@ -6,7 +6,7 @@ import type { StudioBg3dSceneAssistantHost } from "./studio-bg3d-assistant-host"
 import { copyStudioBg3dNavigationView, sameStudioBg3dNavigationView } from "./studio-bg3d-camera-navigation-history";
 import type { StudioBg3dCameraSettings } from "./studio-bg3d-scene-document";
 import { readStageHeldProps } from "./studio-stage-grip-occupancy";
-import { resolveStageHumanoidJointMap } from "./studio-stage-pose-presets";
+import { resolveStageHumanoidJointMap, type StageHumanoidBoneSlot } from "./studio-stage-pose-presets";
 
 export type StageDetailFailure = Extract<StageActorDetailResult, { ok: false }>["reason"];
 type Host = Pick<StudioBg3dSceneAssistantHost,
@@ -21,11 +21,33 @@ interface Bookmark {
   readonly view: StudioBg3dCameraSettings;
   readonly angle?: StageDetailAngle;
   readonly handAligned?: boolean;
+  readonly faceAligned?: boolean;
 }
 
 type Slots = ReturnType<typeof resolveStageHumanoidJointMap> | undefined;
 
-// 손가락은 확대 상태에서 편집한다. 확대할 때 함께 담은 소품과 그쪽 팔의 회전만 비교한다.
+// 손가락이나 표정을 바꿔도 확대를 유지한다. 해당 부위와 몸통을 잇는 관절의 회전만 추적한다.
+function jointTurns(h: Host, slots: Slots, targets: readonly StageHumanoidBoneSlot[]) {
+  const pose = h.selectedCustomModel?.pose;
+  if (!pose?.enabled || !pose.weight || !slots) return [];
+  const keys = new Set<string>();
+  for (const slot of targets) {
+    let joint = slots.get(slot);
+    while (joint && !keys.has(joint.key)) {
+      keys.add(joint.key);
+      const parent = joint.parentKey;
+      joint = parent ? h.selectedModelJoints?.find(item => item.key === parent) : undefined;
+    }
+  }
+  return Array.from(keys).flatMap(key => {
+    const rotation = pose.joints.find(turn => turn.jointKey === key)?.rotationOffset;
+    if (!rotation || (!rotation[0] && !rotation[1] && !rotation[2])) return [];
+    // 같은 회전의 부호 반전과 정규화 오차는 무시한다.
+    const sign = (rotation[3] || rotation[0] || rotation[1] || rotation[2]) < 0 ? -1 : 1;
+    return [[key, pose.weight, ...rotation.map(value => Math.round(value * sign * 1e6))]];
+  });
+}
+
 function handTarget(h: Host, shot: StageActorDetailShot | undefined, slots: Slots) {
   const actor = h.selectedCustomModel;
   if (!actor || (shot !== "leftHand" && shot !== "rightHand")) return;
@@ -33,24 +55,22 @@ function handTarget(h: Host, shot: StageActorDetailShot | undefined, slots: Slot
   const prop = readStageHeldProps(h, actor.id)[side];
   const held = prop && prop.visible !== false && h.effectivelyVisibleLayerIds?.has(prop.id) !== false
     ? [prop.id, prop.modelId, prop.position, prop.rotation, prop.scale] : null;
-  const pose = actor.pose;
-  const arm = [slots?.get(`${side}UpperArm`), slots?.get(`${side}LowerArm`), slots?.get(shot)];
-  const turns = arm.map(joint => {
-    if (!joint || !pose?.enabled || !pose.weight) return;
-    const rotation = pose.joints.find(turn => turn.jointKey === joint.key)?.rotationOffset;
-    if (!rotation || (!rotation[0] && !rotation[1] && !rotation[2])) return;
-    // 같은 회전의 부호 반전과 정규화 오차는 무시한다.
-    const sign = (rotation[3] || rotation[0] || rotation[1] || rotation[2]) < 0 ? -1 : 1;
-    return [pose.weight, ...rotation.map(value => Math.round(value * sign * 1e6))];
-  });
-  return [held, turns];
+  return [held, jointTurns(h, slots, [shot, `${side}LowerArm`, `${side}UpperArm`])];
+}
+
+function visibleHandProps(h: Host) {
+  const held = readStageHeldProps(h, h.selectedCustomModel?.id);
+  return Object.values(held).flatMap(prop => prop && prop.visible !== false
+    && h.effectivelyVisibleLayerIds?.has(prop.id) !== false ? [prop.id] : []);
 }
 
 function detailSelection(h: Host, shot: StageActorDetailShot | undefined, slots: Slots) {
   const model = h.selectedCustomModel, source = h.effectiveSelectedSharedCharacter;
   return JSON.stringify([model?.id, model?.modelId, model?.position, model?.rotation, model?.scale,
     source?.elementId, source?.runtimeKey, source?.placementHash, [...(h.selectedIds ?? [])], h.transformMode,
-    handTarget(h, shot, slots)]);
+    shot === "headshot"
+      ? [visibleHandProps(h), jointTurns(h, slots, ["head", "neck", "chest", "spine", "hips"])]
+      : handTarget(h, shot, slots)]);
 }
 
 function detailScope(h: Scope) {
@@ -102,21 +122,26 @@ export function useStageActorDetailView(h: Host, busy: boolean, onApplied: () =>
   const blocked = () => busy || !h.updateCameraLens || Boolean(h.frozenCut || h.cameraFrameLocked || h.isTransforming);
   const disabled = !scope || blocked();
   const canApply = () => !blocked() && scope === detailScope(h);
-  const focus = (shot: StageActorDetailShot, handView = true): StageDetailFailure | null => {
+  const focus = (shot: StageActorDetailShot, align = true): StageDetailFailure | null => {
     if (!scope || !canApply()) return "unavailable";
     if (target !== detailSelection(h, preview?.shot, slots)) return "selection";
     const previous = bookmark?.angle;
-    const result = resolveStageActorDetail(h, shot, { handView, previous });
+    const face = shot === "headshot";
+    const result = resolveStageActorDetail(h, shot, { handView: align, ...(face && { faceView: align }), previous });
     if (!result.ok) return result.reason;
     if (!apply(h, result.camera)) return "framing";
     const hand = shot === "leftHand" || shot === "rightHand";
-    const angled = (shot === "sideView" || handView && hand) && result.angleApplied !== false;
+    const angled = (shot === "sideView" || align && (hand || face)) && result.angleApplied !== false;
+    const actorId = h.selectedCustomModel?.id, objects = h.primitiveObjectsRef;
+    const propIds = face && align && result.angleApplied ? visibleHandProps(h) : [];
     setPreview({ shot, target: detailSelection(h, shot, slots),
+      ...(actorId && objects && propIds.length && { portrait: { actorId, propIds, objects } }),
       view: copyStudioBg3dNavigationView(h.viewportApiRef?.current?.readView?.() ?? result.camera) });
     setSaved(first => ({
       scope, owner,
       view: first?.scope === scope && first.owner === owner ? first.view : result.original,
-      handAligned: hand ? handView : first?.handAligned,
+      handAligned: hand ? align : first?.handAligned,
+      faceAligned: face ? align : first?.faceAligned,
       ...(angled ? { angle: { before: result.original, after: result.camera } } : {}),
     }));
     onApplied();
@@ -132,11 +157,17 @@ export function useStageActorDetailView(h: Host, busy: boolean, onApplied: () =>
   const activeShot = active ? preview.shot : null;
   return { disabled, focus, clear, restore: bookmark ? restore : null, activeShot,
     activeHandAligned: bookmark?.handAligned,
+    activeFaceAligned: bookmark?.faceAligned,
+    facePropsHidden: Boolean(active && preview.portrait),
+    faceAngleKept: activeShot === "headshot" && bookmark?.faceAligned === true && !bookmark.angle,
     handAngleKept: (activeShot === "leftHand" || activeShot === "rightHand") && bookmark?.handAligned === true && !bookmark.angle };
 }
 
-export type StageActorDetailView = Omit<ReturnType<typeof useStageActorDetailView>, "activeShot" | "activeHandAligned" | "handAngleKept"> & {
+export type StageActorDetailView = Omit<ReturnType<typeof useStageActorDetailView>, "activeShot" | "activeHandAligned" | "handAngleKept" | "activeFaceAligned" | "faceAngleKept" | "facePropsHidden"> & {
+  readonly facePropsHidden?: boolean;
   readonly activeShot?: StageActorDetailShot | null;
+  readonly activeFaceAligned?: boolean;
+  readonly faceAngleKept?: boolean;
   readonly activeHandAligned?: boolean;
   readonly handAngleKept?: boolean;
 };

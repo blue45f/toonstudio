@@ -45,9 +45,10 @@ function targetArm(changes: PoseChange[], arm: Arm, kind: Kind) {
       ? handAxes(new Vector3(-sign * 0.12, -0.21, 1), new Vector3(sign * 0.17, 1, 0.23), sign)
       : handAxes(new Vector3(-sign * 0.13, 0, 1), up, sign);
   const upper = elbow.position.clone().sub(shoulder.position), lower = wrist.position.clone().sub(elbow.position);
-  // 팔꿈치를 몸통 옆에 두고 전완은 앞쪽으로 뻗어 양손 소품이 가슴 중앙에서 포개지지 않게 한다.
-  const upperGoal = new Vector3(sign * (kind === "bouquet" ? 0.44 : 0.34), -0.95, phone ? 0.32 : 0.23);
-  const lowerGoal = phone ? new Vector3(-sign * 0.085, 0.54, 0.8)
+  // 화면을 읽을 수 있는 높이로 팔꿈치를 들어 올리면서 반대 손의 소품과 사선에서도 떨어뜨린다.
+  const upperGoal = phone ? new Vector3(sign * 0.54, -0.95, 1.24)
+    : new Vector3(sign * (kind === "bouquet" ? 0.44 : 0.34), -0.95, 0.23);
+  const lowerGoal = phone ? new Vector3(sign * 0.025, 0.5, 0.8)
     : kind === "bouquet" ? new Vector3(sign * 0.4, 0.22, 0.97)
       : new Vector3(sign * 0.07, kind === "cone" ? 0.52 : 0.3, 0.94);
   const shoulderTurn = basis(upperGoal, lowerGoal).multiply(basis(upper, front).invert());

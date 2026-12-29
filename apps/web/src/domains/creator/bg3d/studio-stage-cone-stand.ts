@@ -1,20 +1,53 @@
-import { BufferGeometry, Color, Float32BufferAttribute, Mesh, MeshStandardMaterial, type Object3D } from "three";
+import { BufferGeometry, Color, Float32BufferAttribute, Mesh, MeshStandardMaterial, type Matrix4, type Object3D } from "three";
 
 import { STAGE_GELATO } from "./studio-stage-character-props";
+import { calculateStudioBg3dThreeWorldMatrix, type StudioBg3dThreeHierarchyEntity } from "./studio-bg3d-three-hierarchy";
+import { STUDIO_BG3D_SCENE_DOCUMENT_MAX_NODES } from "../contracts/studio-bg3d-scene-document-constants";
 import type { StudioBg3dHandGrip, StudioBg3dTransform } from "./studio-bg3d-scene-document-types";
 
 const gelatoHash = "sha256:" + STAGE_GELATO.sha256;
+const floorTolerance = 0.1;
+const uprightCosine = 0.99999;
 
 interface DisplayPose extends Pick<StudioBg3dTransform, "position" | "rotation"> {
+  readonly parentId?: string | null;
   readonly handGrip?: StudioBg3dHandGrip;
 }
 
+/** 편집 중에는 부모가 있는 젤라토의 조상만 읽는다. 끊어지거나 순환한 계층의 높이는 추측하지 않는다. */
+export function stageConeStandWorldMatrix(
+  hash: string | undefined,
+  model: StudioBg3dThreeHierarchyEntity & DisplayPose,
+  findParent: (id: string) => StudioBg3dThreeHierarchyEntity | undefined,
+): Matrix4 | null {
+  if (hash !== gelatoHash || model.handGrip || !model.parentId) return null;
+  const chain: StudioBg3dThreeHierarchyEntity[] = [model];
+  const seen = new Set([model.id]);
+  let parentId: string | null | undefined = model.parentId;
+  while (parentId) {
+    if (seen.has(parentId) || chain.length >= STUDIO_BG3D_SCENE_DOCUMENT_MAX_NODES) return null;
+    const parent = findParent(parentId);
+    if (!parent || parent.id !== parentId) return null;
+    seen.add(parentId);
+    chain.push(parent);
+    parentId = parent.parentId;
+  }
+  return calculateStudioBg3dThreeWorldMatrix(chain, model.id);
+}
+
 /** 손을 놓아도 소품은 손 높이에 남는다. 바닥 가까이 세운 경우에만 받침이 필요하다. */
-export function shouldShowStageConeStand(hash: string | undefined, pose: DisplayPose) {
-  if (hash !== gelatoHash || pose.handGrip || !(Math.abs(pose.position[1]) <= 0.1)) return false;
+export function shouldShowStageConeStand(hash: string | undefined, pose: DisplayPose, world?: Matrix4 | null) {
+  if (hash !== gelatoHash || pose.handGrip) return false;
+  if (pose.parentId) {
+    if (!world || !world.elements.every(Number.isFinite) || Math.abs(world.elements[13]) > floorTolerance) return false;
+    // 부모의 축척을 제거한 월드 상향 축을 비교한다. 기울어진 부모를 자식이 상쇄할 수도 있다.
+    const e = world.elements;
+    return e[5] / Math.hypot(e[4], e[5], e[6]) > uprightCosine;
+  }
+  if (!(Math.abs(pose.position[1]) <= floorTolerance)) return false;
   const [x, y, z] = pose.rotation;
   // XYZ 회전 후 위를 향하는 축의 Y 성분. 뒤로 돌린 콘의 [π, 0, π]도 수직이다.
-  return Math.cos(x) * Math.cos(z) - Math.sin(x) * Math.sin(y) * Math.sin(z) > 0.99999;
+  return Math.cos(x) * Math.cos(z) - Math.sin(x) * Math.sin(y) * Math.sin(z) > uprightCosine;
 }
 
 const porcelain = 0xfff5e5;

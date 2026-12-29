@@ -7,6 +7,8 @@ import { useStudioBg3dViewportMode } from "./useStudioBg3dCameraFrameLock";
 import { StudioBg3dCameraNavigationBridge } from "./StudioBg3dCameraNavigationBridge";
 import { StudioBg3dCameraNavigationPanel } from "./StudioBg3dCameraNavigationPanel";
 import { Pin, PinOff, TriangleAlert } from "lucide-react";
+import { StudioStageSelectionPreview } from "./StudioStageSelectionPreview";
+import { useStageSelectionPreview } from "./useStageSelectionPreview";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { STUDIO_3D_ACTION_LABELS } from "../scene-3d/viewport-ui/studio-3d-terminology";
 import { STUDIO_BG3D_TRANSPARENT_CHECKERBOARD_STYLE } from "./studio-bg3d-editor-ui";
@@ -101,6 +103,11 @@ export function StudioBg3dEditorViewport({ h, simplified = false, onOpenProSuite
   const canPin = !simplified && !immersiveSceneActive && !placementActive && !sceneIsEmpty;
   useBg3dLayoutFlag("mobileScenePin", canPin && pinViewport);
   const turntablePaused = cameraFrameLocked || isCapturing || isTransforming || physicsInteractionLocked || placementActive || measurementActive || immersiveSceneActive;
+  const preview = useStageSelectionPreview(h, canPin && open && !effectiveIsQuadView
+    && !isTransforming && !turntableRunning && !isCapturing && !isBatchRenderingShots && !isRestoringScene
+    && !h.renderingThumbnail && !measurementActive && !surfaceSnapArmed && !physicsInteractionLocked
+    && !h.actorDetailPreview && !h.hidePlacementTools && !h.framingPreviews?.copyFrame
+    && engineRuntime.plan.status === "available" && engineRuntime.canvasStage === "rendered");
   const displayHold = bg3dFrameLoop === "demand" ? stageCaptureDisplayHold(h) : null;
   const viewportTransparent = transparentInsert || renderedBackgroundSettings.mode === "transparent";
   return (
@@ -116,7 +123,9 @@ export function StudioBg3dEditorViewport({ h, simplified = false, onOpenProSuite
               data-testid="bg3d-scroll-handle"
               className="sticky top-0 z-40 flex h-11 min-h-11 shrink-0 touch-pan-y items-center justify-center border-b border-line bg-panel px-3 text-xs font-medium text-fg-2 lg:hidden"
             >
-              <span>{bt("위아래로 밀어 도구와 안내 보기", "Swipe up or down to see tools")}</span>
+              <span className="mr-auto [word-break:keep-all]">{preview.available ? bt("밀어서 도구 보기", "Swipe for tools")
+                : bt("위아래로 밀어 도구와 안내 보기", "Swipe up or down to see tools")}</span>
+              <StudioStageSelectionPreview preview={preview} inHandle />
               {canPin && (
                 <button type="button" data-mobile-pin-control aria-pressed={pinViewport}
                   title={bt("장면을 화면 위에 고정", "Pin the scene above the tools")}
@@ -134,6 +143,7 @@ export function StudioBg3dEditorViewport({ h, simplified = false, onOpenProSuite
             {/* Mobile rows need 304+34px; the tablet rail needs 650+62px including padding. */}
             <div data-bg3d-viewport-frame="true" data-stage-fixed-frame={fixedFrame && true} style={fixedFrame}
               className="relative mx-auto flex h-full max-h-full min-h-[338px] w-full max-w-[min(92vw,960px)] shrink-0 items-center justify-center p-2 sm:min-h-[712px] sm:p-5 lg:max-h-[calc(100dvh-12rem)] lg:min-h-[420px]">
+              <StudioStageSelectionPreview preview={preview} />
               <div
                 ref={viewportHostRef}
                 tabIndex={-1} role="application" aria-label={h.smartPlacementViewportLabel}
@@ -142,10 +152,11 @@ export function StudioBg3dEditorViewport({ h, simplified = false, onOpenProSuite
                 data-studio-bg3d-viewport-selected-ids={[...selectedIds].join(",")}
                 data-stage-actor-detail={h.actorDetailPreview?.shot}
                 data-studio-bg3d-viewport-highlighted-ids={h.actorDetailPreview ? "" : [...selectedIds].filter((id: string) => primitiveById.has(id) || customModelById.has(id)).join(",")}
-                inert={immersiveSceneActive || undefined}
+                data-stage-selection-preview={preview.active || undefined}
+                inert={immersiveSceneActive || preview.active || undefined}
                 style={viewportTransparent ? STUDIO_BG3D_TRANSPARENT_CHECKERBOARD_STYLE : undefined}
                 // Three 조작기가 포인터를 놓을 때마다 인라인 touch-action을 지우므로 이벤트를 받는 영역에 고정한다.
-                className={cx(engineRuntime.plan.status === "available" && "touch-none!", "relative aspect-video h-full max-h-full min-h-0 w-auto max-w-full overflow-hidden rounded-xl border border-line/80 shadow-[inset_0_0_0_1px_oklch(1_0_0/0.04)] lg:min-h-[360px]", !viewportTransparent && "bg-card")}
+                className={cx(preview.active && "[&_[data-bg3d-viewport-control]]:hidden!", engineRuntime.plan.status === "available" && "touch-none!", "relative aspect-video h-full max-h-full min-h-0 w-auto max-w-full overflow-hidden rounded-xl border border-line/80 shadow-[inset_0_0_0_1px_oklch(1_0_0/0.04)] lg:min-h-[360px]", !viewportTransparent && "bg-card")}
               >
                 {effectiveIsQuadView && (
                   <div data-bg3d-quad-view className="absolute inset-0 grid grid-cols-2 grid-rows-2 divide-x divide-y divide-line/80">
@@ -232,7 +243,7 @@ export function StudioBg3dEditorViewport({ h, simplified = false, onOpenProSuite
                     gl.setClearColor(viewportTransparent ? "#000000" : renderedBackgroundSettings.mode === "color" ? renderedBackgroundSettings.color : getSkyPreset(renderedSkyPresetId).clearColor, viewportTransparent ? 0 : 1);
                   }}
                   onPointerMissed={(event: MouseEvent) => {
-                    if (immersiveSceneActive) return;
+                    if (immersiveSceneActive || preview.active) return;
                     if (h.hidePlacementTools || isStudioBg3dViewportControlTarget(event.target)) return;
                     if (placementActive) return;
                     if (surfaceSnapArmedRef.current) {
@@ -288,6 +299,8 @@ export function StudioBg3dEditorViewport({ h, simplified = false, onOpenProSuite
                   ) : null}
                   <View
                     key="studio-bg3d-main-view"
+                    selectionPreview={preview.render}
+                    portrait={!effectiveIsQuadView && !isCapturing && !h.renderingThumbnail ? h.actorDetailPreview?.portrait : undefined}
                     stillInkCamera={canShowStageStillInk(h) && (simplified || !turntableRunning || turntablePaused)
                       && sharedCharacters.some(actor => actor.scene.model.source === "bundled")
                       ? h.cameraNavigation?.controller : undefined}
@@ -341,7 +354,7 @@ export function StudioBg3dEditorViewport({ h, simplified = false, onOpenProSuite
                       ? modelRenderer.domElement : null} />
                 ) : null}
 
-                {!immersiveSceneActive && !effectiveIsQuadView && !isCapturing && viewportBoxSize && ltCaptureSafeFrame ? (
+                {!preview.active && !immersiveSceneActive && !effectiveIsQuadView && !isCapturing && viewportBoxSize && ltCaptureSafeFrame ? (
                   <>
                     <StudioBg3dCaptureFrameOverlay frame={ltCaptureSafeFrame} label={fixedFrame ? undefined : ltCaptureAspectLabel} />
                     {!h.hideCompositionGuides && (
@@ -620,7 +633,7 @@ export function StudioBg3dEditorViewport({ h, simplified = false, onOpenProSuite
                 </output>
               </div>
             </div>
-            {!immersiveSceneActive && !placementActive ? (
+            {!preview.active && !immersiveSceneActive && !placementActive ? (
               <StudioBg3dMobileViewportToolbar
                 transformMode={transformMode} transformSpace={transformSpace}
                 lineArtPreview={Boolean(lineArtPreview)}

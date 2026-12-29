@@ -79,9 +79,11 @@ describe("선택한 인물의 편집 도구로 이동", () => {
       expect(current()).toEqual([screen.getByRole("button", { name: side })]);
       expect(screen.queryByRole("button", { name: angle })).toBeNull();
       rerender(view("headshot"));
-      expect(current()).toEqual([screen.getByRole("button", { name: face })]);
+      const frontLabel = lang === "ko" ? "얼굴 정면" : "Face front";
+      expect(current()).toEqual([screen.getByRole("button", { name: frontLabel }), screen.getByRole("button", { name: face })]);
       expect(screen.queryByRole("button", { name: angle })).toBeNull();
       rerender(view("leftHand", false));
+      expect(screen.queryByRole("button", { name: frontLabel })).toBeNull();
       expect(current()).toEqual([screen.getByRole("button", { name: hand })]);
       fireEvent.click(screen.getByRole("button", { name: angle, pressed: false }));
       expect(focus).toHaveBeenCalledWith("leftHand", true);

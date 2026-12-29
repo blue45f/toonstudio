@@ -1,8 +1,9 @@
 // @vitest-environment jsdom
 
-import { cleanup, fireEvent, render } from "@testing-library/react";
+import { act, cleanup, fireEvent, render } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { STUDIO_3D_ACTION_LABELS } from "../scene-3d/viewport-ui/studio-3d-terminology";
 import { StudioBg3dMobileViewportToolbar, type StudioBg3dMobileViewportToolbarProps } from "./StudioBg3dMobileViewportToolbar";
 
 import { createStudioBg3dMobileViewportControls } from "./studio-bg3d-mobile-viewport-controls";
@@ -26,6 +27,78 @@ function createProps(overrides: Partial<StudioBg3dMobileViewportToolbarProps> = 
 }
 
 describe("모바일 3D 장면 이력 도구", () => {
+  it("고정 장면 위에서 도구를 펼치고 스크롤과 좁은 작업 영역에 맞춰 방향과 높이를 바꾼다", () => {
+    const view = render(
+      <div data-bg3d-professional-workspace="" data-testid="workspace">
+        <div data-bg3d-professional-viewport="" data-mobile-scene-pin="true">
+          <div data-bg3d-viewport-frame="" data-testid="frame" />
+          <StudioBg3dMobileViewportToolbar {...createProps({ canUndo: true })} />
+        </div>
+      </div>,
+    );
+    const workspace = view.getByTestId("workspace");
+    const toolbar = view.getByTestId("bg3d-mobile-viewport-toolbar");
+    const bounds = vi.spyOn(workspace, "getBoundingClientRect").mockReturnValue(new DOMRect(8, 104, 357, 620));
+    const anchor = vi.spyOn(toolbar, "getBoundingClientRect").mockReturnValue(new DOMRect(16, 367, 341, 54));
+    const trigger = view.getByTestId("bg3d-mobile-viewport-more-btn");
+    fireEvent.click(trigger);
+    const popover = view.getByTestId("bg3d-mobile-viewport-more-popover");
+    expect(trigger.getAttribute("aria-controls")).toBe(popover.id);
+    expect(document.activeElement).toBe(view.getByTestId("bg3d-mobile-scene-undo"));
+    expect(popover.classList.contains("z-[48]")).toBe(true);
+    expect(popover.dataset.side).toBe("above");
+    expect(popover.style.maxHeight).toBe("255px");
+    Object.defineProperty(popover, "scrollHeight", { value: 210 });
+    anchor.mockReturnValue(new DOMRect(16, 142, 341, 54));
+    fireEvent.scroll(workspace);
+    expect(popover.dataset.side).toBe("below");
+    bounds.mockReturnValue(new DOMRect(8, 104, 357, 220));
+    fireEvent.resize(window);
+    expect(popover.style.maxHeight).toBe("120px");
+    fireEvent.scroll(popover);
+    expect(trigger.getAttribute("aria-expanded")).toBe("true");
+    vi.spyOn(view.getByTestId("frame"), "getBoundingClientRect").mockReturnValue(new DOMRect(8, 148, 357, 176));
+    fireEvent.scroll(workspace);
+    expect(trigger.getAttribute("aria-expanded")).toBe("false");
+  });
+
+  it.each([
+    [STUDIO_3D_ACTION_LABELS.worldAxis, "onToggleTransformSpace"],
+    [STUDIO_3D_ACTION_LABELS.groundToFloor, "onGroundSelected"],
+    ["선택 맞춤", "onFocusSelected"],
+    ["스냅 꺼짐", "onToggleSnap"],
+    ["구도 가이드", "onCycleCompositionGuide"],
+    ["4분할 뷰", "onToggleQuadView"],
+  ] as const)("%s 도구를 누르면 한 번만 실행하고 더보기로 초점을 돌려준다", (label, action) => {
+    const props = createProps();
+    const view = render(<StudioBg3dMobileViewportToolbar {...props} />);
+    const trigger = view.getByTestId("bg3d-mobile-viewport-more-btn");
+    const focus = vi.spyOn(trigger, "focus");
+    fireEvent.click(trigger);
+    expect(document.activeElement).toBe(view.getByRole("button", { name: STUDIO_3D_ACTION_LABELS.worldAxis }));
+    const control = view.getByRole("button", { name: label });
+    fireEvent.pointerDown(control, { pointerType: "touch" });
+    fireEvent.click(control);
+    expect(props[action]).toHaveBeenCalledOnce();
+    expect(document.activeElement).toBe(trigger);
+    expect(focus).toHaveBeenCalledWith({ preventScroll: true });
+    expect(trigger.getAttribute("aria-expanded")).toBe("false");
+  });
+
+  it("바깥으로 키보드와 터치가 이동하면 새 대상의 초점을 빼앗지 않는다", () => {
+    const view = render(<><StudioBg3dMobileViewportToolbar {...createProps()} /><button type="button">다른 도구</button></>);
+    const trigger = view.getByTestId("bg3d-mobile-viewport-more-btn");
+    const outside = view.getByRole("button", { name: "다른 도구" });
+    fireEvent.click(trigger);
+    act(() => outside.focus());
+    expect(trigger.getAttribute("aria-expanded")).toBe("false");
+    expect(document.activeElement).toBe(outside);
+    fireEvent.click(trigger);
+    fireEvent.pointerDown(outside, { pointerType: "touch" });
+    expect(trigger.getAttribute("aria-expanded")).toBe("false");
+    expect(document.activeElement).not.toBe(trigger);
+  });
+
   it("장면 이력이 비어 있으면 두 명령을 비활성화하고 콜백을 호출하지 않는다", () => {
     const props = createProps();
     const view = render(<StudioBg3dMobileViewportToolbar {...props} />);

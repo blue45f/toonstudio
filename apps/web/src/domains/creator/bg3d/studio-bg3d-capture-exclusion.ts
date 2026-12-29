@@ -61,14 +61,17 @@ export function hideStudioBg3dCaptureExcludedObjects(scene: THREE.Scene): () => 
   };
 }
 
-/** 라이브 마스크는 진행 중인 비동기 출력의 선택 범위를 새로 적용하지 않는다. */
-export function hideStudioBg3dCaptureHelpers(scene: THREE.Scene): () => void {
+/** 라이브 마스크에는 비동기 출력 범위를 적용하지 않는다. 선택 확대에서는 원고 연결 인물도 그대로 보인다. */
+export function hideStudioBg3dCaptureHelpers(scene: THREE.Scene, mode: "capture" | "editor-only" = "capture"): () => void {
   const previousVisibility: Array<{ object: THREE.Object3D; visible: boolean }> = [];
-  scene.traverse((object) => {
-    if (!isStudioBg3dCaptureExcludedObject(object)) return;
+  const hide = (object: THREE.Object3D) => {
+    const excluded = mode === "editor-only" ? captureExcludedObjects.has(object) : isStudioBg3dCaptureExcludedObject(object);
+    if (!excluded) return;
     previousVisibility.push({ object, visible: object.visible });
     object.visible = false;
-  });
+  };
+  if (mode === "editor-only") scene.traverseVisible(hide);
+  else scene.traverse(hide);
   return () => {
     for (const { object, visible } of previousVisibility) object.visible = visible;
   };

@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
 import { MToonMaterial } from "@pixiv/three-vrm";
-import { Bone, BoxGeometry, Color, Group, Mesh, OrthographicCamera, PerspectiveCamera, Scene } from "three";
+import { Bone, BoxGeometry, Color, Group, Mesh, MeshBasicMaterial, OrthographicCamera, PerspectiveCamera, Scene, type Camera } from "three";
 import { describe, expect, it, vi } from "vitest";
 
 import {
@@ -15,6 +15,11 @@ import {
 import type { StudioBg3dViewRenderer } from "./studio-bg3d-view-track-render";
 import { resolveStudioBg3dCaptureFrame } from "./studio-bg3d-capture-frame-geometry";
 import { applyStudioBg3dCaptureFrameViewOffset, studioBg3dDisplayLensDuringCapture } from "./studio-bg3d-capture-frame-view-offset";
+import {
+  hideStudioBg3dCaptureHelpers,
+  registerStudioBg3dCaptureExcludedObject,
+  registerStudioBg3dPreviewCharacterGroup,
+} from "./studio-bg3d-capture-exclusion";
 import { DEFAULT_STUDIO_BG3D_RENDER_EFFECTS } from "../contracts/studio-bg3d-render-effects";
 import { registerStudioBg3dManuscriptActor } from "./studio-bg3d-manuscript-ink";
 import { registerStudioBg3dRenderEffects } from "./studio-bg3d-render-effects-registry";
@@ -42,6 +47,149 @@ function createRenderer(canvasRect: DOMRect) {
 }
 
 describe("Studio BG3D View 그리기", () => {
+  it.each([false, true])("얼굴을 확인하는 화면에만 손 소품을 숨기고 렌더 오류 뒤에도 복원한다 (WebGPU %s)", gpu => {
+    const rect = domRect(0, 0, 339, 205);
+    const { renderer } = createRenderer(rect);
+    const placement = placeStudioBg3dViewOnRenderer(renderer, rect);
+    const camera = new PerspectiveCamera(45), scene = new Scene(), actor = new Group(), other = new Group();
+    const flower = new Group(), hidden = new Group(), loose = new Group(), bag = new Group();
+    const portrait = { actorId: "actor", propIds: ["flower", "hidden", "loose"], objects: {
+      current: new Map(Object.entries({ actor, flower, hidden, loose, bag })),
+    } };
+    hidden.visible = false;
+    scene.add(actor, other);
+    actor.add(flower, hidden, bag);
+    other.add(loose);
+    Object.assign(renderer, { isWebGPURenderer: gpu, getRenderTarget: () => null });
+    const render = vi.mocked(renderer.render);
+    const draw = () => drawStudioBg3dView(renderer, camera, scene, placement, false, undefined, portrait);
+    const checkFrame = () => {
+      expect([flower.visible, hidden.visible, loose.visible, bag.visible]).toEqual([false, false, true, true]);
+    };
+    render.mockImplementationOnce(checkFrame);
+    expect(draw()).toBe(true);
+    expect(flower.visible).toBe(true);
+    render.mockImplementationOnce(() => { checkFrame(); throw new Error("frame"); });
+    expect(draw).toThrow("frame");
+    expect([flower.visible, hidden.visible]).toEqual([true, false]);
+    render.mockImplementation(() => { expect(flower.visible).toBe(true); });
+    actor.removeFromParent();
+    expect(draw()).toBe(false);
+    scene.add(actor);
+    Object.assign(renderer, { getRenderTarget: () => ({}) });
+    expect(draw()).toBe(false);
+  });
+
+  it.each([false, true])("트랙 크기를 맞춘 후 사본만 확대하고 원고 인물과 정지 화면 선은 유지한다 (WebGPU %s)", gpu => {
+    const rect = domRect(0, 0, 339, 205);
+    const { renderer } = createRenderer(rect);
+    Object.assign(renderer, { isWebGPURenderer: gpu, getRenderTarget: () => null });
+    const placement = placeStudioBg3dViewOnRenderer(renderer, rect);
+    const scene = new Scene(), camera = new PerspectiveCamera(45), copy = camera.clone();
+    const helper = new Group(), hidden = new Group(), actor = new Group(), ordinary = new Group();
+    registerStudioBg3dCaptureExcludedObject(helper);
+    registerStudioBg3dCaptureExcludedObject(hidden);
+    hidden.visible = false;
+    const release = registerStudioBg3dPreviewCharacterGroup(actor);
+    scene.add(actor, helper, hidden, ordinary);
+    const preview = vi.fn((source: Camera) => {
+      expect(source).toBe(camera);
+      expect(camera.aspect).toBeCloseTo(339 / 205);
+      copy.copy(camera, false);
+      copy.zoom = 3;
+      copy.updateProjectionMatrix();
+      return copy;
+    });
+    const scan = vi.spyOn(scene, "traverse");
+    const viewportScan = vi.spyOn(scene, "traverseVisible");
+    const render = vi.mocked(renderer.render);
+    render.mockImplementationOnce((drawn, view) => {
+      expect(drawn).toBe(scene);
+      expect(view).toBe(copy);
+      expect(helper.visible).toBe(false);
+      expect(hidden.visible).toBe(false);
+      expect(actor.visible && ordinary.visible).toBe(true);
+    });
+    try {
+      expect(drawStudioBg3dView(renderer, camera, scene, placement, true, preview)).toBe(true);
+      expect(preview).toHaveBeenCalledOnce();
+      expect(render).toHaveBeenCalledOnce();
+      expect(scan).toHaveBeenCalledOnce();
+      expect(viewportScan).toHaveBeenCalledOnce();
+      expect(camera.zoom).toBe(1);
+      expect(helper.visible).toBe(true);
+      expect(hidden.visible).toBe(false);
+      // 선택이 화면 밖이거나 원래 카메라를 그대로 돌려주면 편집 표시도 유지한다.
+      for (const result of [null, camera]) {
+        expect(drawStudioBg3dView(renderer, camera, scene, placement, false, () => result)).toBe(false);
+        expect(render).toHaveBeenLastCalledWith(scene, camera);
+      }
+      expect(viewportScan).toHaveBeenCalledOnce();
+      const restore = hideStudioBg3dCaptureHelpers(scene);
+      expect(helper.visible || actor.visible).toBe(false);
+      restore();
+      expect(helper.visible && actor.visible).toBe(true);
+    } finally { release?.(); }
+  });
+
+  it("렌더 타깃·XR·특수 재질·화면 밖·촬영 중인 렌즈에는 확대를 요청하지 않는다", () => {
+    const rect = domRect(0, 0, 375, 205);
+    const { renderer } = createRenderer(rect);
+    const placement = placeStudioBg3dViewOnRenderer(renderer, rect);
+    const camera = new PerspectiveCamera(45, 375 / 205), scene = new Scene();
+    const preview = vi.fn(() => camera.clone());
+    const draw = () => drawStudioBg3dView(renderer, camera, scene, placement, false, preview);
+    // 기본 타깃임을 확인할 수 없는 렌더러도 확대하지 않는다.
+    draw();
+    renderer.getRenderTarget = () => ({});
+    draw();
+    renderer.getRenderTarget = () => null;
+    const xr = { isPresenting: true };
+    Object.assign(renderer, { xr });
+    draw();
+    xr.isPresenting = false;
+    scene.overrideMaterial = new MeshBasicMaterial();
+    draw();
+    scene.overrideMaterial.dispose();
+    scene.overrideMaterial = null;
+    drawStudioBg3dView(renderer, camera, scene, { ...placement, isOffscreen: true }, false, preview);
+    expect(renderer.render).toHaveBeenCalledTimes(4);
+    const frame = resolveStudioBg3dCaptureFrame({ viewportWidth: 375, viewportHeight: 205, aspectRatio: 9 / 16 });
+    if (!frame) throw new Error("촬영 구도가 필요합니다.");
+    const release = applyStudioBg3dCaptureFrameViewOffset(camera, frame, { width: 375, height: 205 });
+    if (!release) throw new Error("출력용 렌즈가 필요합니다.");
+    const projection = camera.projectionMatrix.clone();
+    try {
+      draw();
+      expect(vi.mocked(renderer.render).mock.calls.at(-1)?.[1]).not.toBe(camera);
+      expect(camera.projectionMatrix.equals(projection)).toBe(true);
+      expect(preview).not.toHaveBeenCalled();
+    } finally { release(); }
+    draw();
+    expect(preview).toHaveBeenCalledOnce();
+  });
+
+  it("확대 화면을 그리다 실패해도 격자·선택선과 렌더러 상태를 복구한다", () => {
+    const rect = domRect(0, 0, 375, 205);
+    const { renderer } = createRenderer(rect);
+    renderer.getRenderTarget = () => null;
+    const placement = placeStudioBg3dViewOnRenderer(renderer, rect);
+    const camera = new OrthographicCamera(), scene = new Scene(), helper = new Group();
+    scene.add(helper);
+    registerStudioBg3dCaptureExcludedObject(helper);
+    vi.mocked(renderer.render).mockImplementationOnce(() => {
+      expect(helper.visible).toBe(false);
+      throw new Error("render interrupted");
+    });
+    expect(() => drawStudioBg3dView(renderer, camera, scene, placement, true, () => camera.clone()))
+      .toThrow("render interrupted");
+    expect(helper.visible).toBe(true);
+    expect(renderer.autoClear).toBe(true);
+    expect(renderer.setScissorTest).toHaveBeenLastCalledWith(false);
+    drawStudioBg3dView(renderer, camera, scene, placement);
+    expect(renderer.render).toHaveBeenLastCalledWith(scene, camera);
+  });
+
   it.each(["perspective", "orthographic"] as const)("%s의 세로 컷 촬영 중 같은 카메라를 화면 비율로 덮지 않는다", kind => {
     const { renderer } = createRenderer(domRect(1, 1, 339, 255.953125));
     const placement = placeStudioBg3dViewOnRenderer(renderer, domRect(0, 0, 341, 257.953125));

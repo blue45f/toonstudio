@@ -16,6 +16,7 @@ export function useStudioBg3dModelSurfaceMaterials(input: {
   readonly clone: StudioBg3dEditableThreeClone | null;
   readonly sourceRoot: THREE.Object3D | undefined;
   readonly instance: BgCustomModelInstance;
+  readonly coneStandWorld?: THREE.Matrix4 | null;
   readonly rendering?: StudioBg3dMaterialRendering;
   readonly missingTextures?: StudioBg3dInstanceMissingTextureState;
   readonly lineArt?: boolean;
@@ -24,7 +25,7 @@ export function useStudioBg3dModelSurfaceMaterials(input: {
   const { clone, sourceRoot, rendering, missingTextures, lineArt, renderer } = input;
   const { id, modelId, materialOverride, materialSlots, modelTexturePaint } = input.instance;
   const hash = rendering?.attachmentHashes.get(modelId);
-  const showConeStand = shouldShowStageConeStand(hash, input.instance);
+  const showConeStand = shouldShowStageConeStand(hash, input.instance, input.coneStandWorld);
   const status = rendering?.status, editing = rendering?.editing;
   // 연결할 표면이 없는 모델은 다른 모델의 원본 목록이나 이미지의 교체에 의존하지 않는다.
   const sources = editing || materialSlots ? rendering?.sources : undefined;
