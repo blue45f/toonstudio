@@ -11,7 +11,7 @@ import {
   Workflow,
   X,
 } from "lucide-react";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 
 import { getApiErrorMessage } from "@/platform/api";
@@ -87,20 +87,11 @@ export function AutomationHubPage() {
   const [audioOpen, setAudioOpen] = useState(false);
   const { level, isExpert } = useStudioUiExperienceLevel();
   const [pipelineHudOpen, setPipelineHudOpen] = useState(isExpert);
-  const prevPipelineOpenRef = useRef(isExpert);
   const [ownerKey, setOwnerKey] = useState(() => getAuthUserId() ?? "guest");
 
   useEffect(() => {
     setPipelineHudOpen(isExpert);
   }, [isExpert]);
-
-  useEffect(() => {
-    const wasOpen = prevPipelineOpenRef.current;
-    prevPipelineOpenRef.current = pipelineHudOpen;
-    if (wasOpen && !pipelineHudOpen && typeof window !== "undefined" && "speechSynthesis" in window) {
-      window.speechSynthesis.cancel();
-    }
-  }, [pipelineHudOpen]);
 
   useEffect(() => {
     const syncOwner = (session: Session) => {
@@ -502,6 +493,7 @@ export function AutomationHubPage() {
                 </summary>
                 <div className="border-t border-line/70 pb-3 pt-3" {...{ [PAGE_EXTRAS_PANEL]: "" }}>
                   <AutomationRecipeVisualHud
+                    active={pipelineHudOpen}
                     recipes={recipes}
                     validations={validations}
                     className="mb-0 rounded-none border-0 bg-transparent p-0 sm:p-0"

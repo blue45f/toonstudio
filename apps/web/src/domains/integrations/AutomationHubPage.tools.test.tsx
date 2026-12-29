@@ -5,10 +5,12 @@ import { MemoryRouter, useLocation } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { useI18n } from "@/shared/lib/i18n";
+import { SurfaceTelemetryAudioHud } from "@/shared/components/SurfaceTelemetryAudioHud";
 import { setStudioUiExperienceLevel } from "@/shared/lib/studio-ui-experience-level";
 
 import type { IntegrationRecipeTemplate } from "./integration-platform-types";
 import { AutomationHubPage } from "./AutomationHubPage";
+import { AutomationRecipeVisualHud } from "./AutomationRecipeVisualHud";
 import { buildAutomationRecipesCsv } from "./automation-recipes-csv";
 
 const templates: readonly IntegrationRecipeTemplate[] = [
@@ -165,18 +167,39 @@ describe("AutomationHubPage batch validation, URL filter & CSV export", () => {
     expect(disclosure.open).toBe(true);
     expect(screen.getByDisplayValue("검수 일정 초안 유지")).toBe(recipeInput);
 
-    // 브리핑 재생 중 간편 밀도로 돌아가면 음성을 중단하고 공시를 닫는다.
-    fireEvent.click(screen.getByTestId("automation-recipe-audio-btn"));
-    expect(speak).toHaveBeenCalledTimes(1);
-    cancel.mockClear();
+    // 음성을 시작하지 않고 밀도만 바꾸면 다른 화면의 음성을 취소하지 않는다.
+    const brief = screen.getByTestId("automation-recipe-audio-btn");
+    act(() => { setStudioUiExperienceLevel("simple"); });
+    expect(cancel).not.toHaveBeenCalled();
+    fireEvent.click(brief);
+    expect(speak).not.toHaveBeenCalled();
+    act(() => { setStudioUiExperienceLevel("expert"); });
+    expect(disclosure.open).toBe(true);
 
-    act(() => {
-      setStudioUiExperienceLevel("simple");
-    });
+    // 실제 음성이 오래 이어져도 공시를 닫으면 중지하고 버튼을 초기화한다.
+    vi.useFakeTimers();
+    try {
+      fireEvent.click(brief);
+      expect(speak).toHaveBeenCalledTimes(1);
+      act(() => { vi.advanceTimersByTime(6000); });
+      expect(brief.getAttribute("aria-pressed")).toBe("true");
+      expect(cancel).not.toHaveBeenCalled();
+      act(() => { setStudioUiExperienceLevel("simple"); });
+      expect(root.getAttribute("data-ui-experience")).toBe("simple");
+      expect(disclosure.open).toBe(false);
+      expect(cancel).toHaveBeenCalledTimes(1);
+      expect(brief.getAttribute("aria-pressed")).toBe("false");
 
-    expect(root.getAttribute("data-ui-experience")).toBe("simple");
-    expect(disclosure.open).toBe(false);
-    expect(cancel).toHaveBeenCalledTimes(1);
+      act(() => { setStudioUiExperienceLevel("expert"); });
+      fireEvent.click(brief);
+      expect(speak).toHaveBeenCalledTimes(2);
+      disclosure.open = false;
+      fireEvent(disclosure, new Event("toggle"));
+      expect(cancel).toHaveBeenCalledTimes(2);
+      expect(brief.getAttribute("aria-pressed")).toBe("false");
+    } finally {
+      vi.useRealTimers();
+    }
 
     // 필터 칩과 오디오 가이드 토글 활성 상태는 보조 톤을 사용해 주 CTA(구성 저장)와 경쟁하지 않는다.
     const filterAll = screen.getByTestId("automation-filter-all");
@@ -202,5 +225,35 @@ describe("AutomationHubPage batch validation, URL filter & CSV export", () => {
     expect(audioToggle.className).not.toContain("text-on-accent");
     expect(screen.getByTestId("automation-hub-guide-audio-player")).toBeTruthy();
     expect(container.querySelectorAll('[data-tone="fill"]')).toHaveLength(1);
+  });
+
+  it("자동화 HUD와 공용 HUD가 하나의 음성 소유권을 공유하고 이전 HUD를 닫아도 새 음성을 그대로 둔다", () => {
+    const speak = vi.fn();
+    const cancel = vi.fn();
+    vi.stubGlobal("speechSynthesis", { speak, cancel });
+    vi.stubGlobal("SpeechSynthesisUtterance", class {});
+    const show = (shared: boolean, active: boolean) => <>
+      {shared ? <SurfaceTelemetryAudioHud key="shared" title="공용 HUD" segments={[]} /> : null}
+      <AutomationRecipeVisualHud key="automation" active={active} recipes={[]} validations={{}} />
+    </>;
+    const { rerender, unmount } = render(show(true, false));
+    fireEvent.click(screen.getByTestId("surface-telemetry-audio-btn"));
+    expect(speak).toHaveBeenCalledTimes(1);
+    expect(cancel).not.toHaveBeenCalled();
+    rerender(show(true, true));
+    rerender(show(true, false));
+    expect(cancel).not.toHaveBeenCalled();
+    expect(screen.getByTestId("surface-telemetry-audio-btn").getAttribute("aria-pressed")).toBe("true");
+
+    rerender(show(true, true));
+    fireEvent.click(screen.getByTestId("automation-recipe-audio-btn"));
+    expect(speak).toHaveBeenCalledTimes(2);
+    expect(cancel).toHaveBeenCalledTimes(1);
+    expect(screen.getByTestId("surface-telemetry-audio-btn").getAttribute("aria-pressed")).toBe("false");
+    rerender(show(false, true));
+    expect(cancel).toHaveBeenCalledTimes(1);
+    expect(screen.getByTestId("automation-recipe-audio-btn").getAttribute("aria-pressed")).toBe("true");
+    unmount();
+    expect(cancel).toHaveBeenCalledTimes(2);
   });
 });
