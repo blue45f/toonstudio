@@ -475,13 +475,13 @@ readonly StudioBrushBackendIntegrationAudit[] = Object.freeze([
   },
   {
     id: "pixi-scene-overlay",
-    implementation: "studio-pixi-scene-provider",
+    implementation: "studio-native-scene-overlay-provider",
     connection: "not-a-brush-backend",
     phases: ["scene-overlay"],
     asynchronous: true,
     defaultAvailability: "unavailable",
     brushPixelAuthority: false,
-    evidence: "Pixi owns a pointer-inactive selectable overlay and must never rasterize brush paint.",
+    evidence: "Zero-dependency Canvas 2D owns a pointer-inactive selectable overlay and must never rasterize brush paint (pixi.js removed).",
   },
 ]);
 

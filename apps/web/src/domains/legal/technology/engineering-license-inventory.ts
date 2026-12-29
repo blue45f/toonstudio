@@ -1,7 +1,8 @@
 /**
  * 설치 라이브러리의 라이선스 기록.
  *
- * 2026-11-05 변경: 2026-10-07 스냅샷에서 외부 mixbox와 wasm-vips를 제외했다(잔존 115개).
+ * 2026-11-05 변경: 2026-10-07 스냅샷에서 외부 mixbox와 wasm-vips를 제외했다.
+ * 2026-12-29 변경: pixi.js를 제거해 제로 의존성 Canvas 2D 오버레이로 대체했다(잔존 114개).
  * 전체 재수집 결과의 124개와 신규·버전 차분은 이 표에 아직 반영하지 않았다.
  * 현재 전체 의존성 증거는 수집 스크립트와 빌드 생성 고지를 확인한다.
  *
@@ -506,14 +507,6 @@ export const ENGINEERING_LIBRARY_LICENSES: readonly EngineeringLibraryLicense[] 
     url: "https://phaser.io",
     surface: "web",
     role: { ko: "가상 스튜디오 2D 월드 엔진", en: "2D world engine for the virtual studio" },
-  },
-  {
-    name: "pixi.js",
-    version: "8.19.0",
-    license: "MIT",
-    url: "https://pixijs.com/",
-    surface: "web",
-    role: { ko: "2D 렌더링 표면", en: "2D rendering surface" },
   },
   {
     name: "polygon-clipping",

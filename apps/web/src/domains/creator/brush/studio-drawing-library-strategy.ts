@@ -43,7 +43,7 @@ export type StudioDrawingLibraryDecision =
   | "isolated-live-natural-media-provider-active-30-routes"
   | "isolated-settled-only-provider"
   | "runtime-object-selection-overlay"
-  | "isolated-gpu-scene-overlay-provider"
+  | "isolated-gpu-scene-overlay-provider" | "replaced-by-native-canvas2d-overlay"
   | "isolated-worker-path-quality-provider"
   | "isolated-vector-geometry-provider"
   | "poc-vector-tessellation-provider"
@@ -191,14 +191,14 @@ export const STUDIO_DRAWING_LIBRARY_STRATEGIES: readonly StudioDrawingLibraryStr
       packageName: "pixi.js",
       license: "MIT",
       productLayer: "object-selection-overlay",
-      decision: "isolated-gpu-scene-overlay-provider",
-      runtimeInstallation: "installed-isolated-provider",
+      decision: "replaced-by-native-canvas2d-overlay",
+      runtimeInstallation: "not-installed-rejected",
       maintenanceNote:
-        "pixi.js 8.19 is installed with a lazy, explicitly selected WebGPU or WebGL selectable-scene provider. StudioPixiSceneOverlayHost uses an always-on mount for the WebGPU lane on the canvas stage for selection overlays (pointer-inactive) and fails closed if it is unavailable.",
+        "pixi.js has been removed from package.json. StudioPixiSceneOverlayHost and createHybridPixiEditOverlayHost now use the zero-dependency Canvas 2D studio-native-scene-overlay-provider.ts (pointer-inactive) and fail closed when a 2D context is unavailable.",
       riskNotes: [
         "It owns only a dedicated transparent pointer-inactive overlay canvas; the document, selection commands and hit-test meaning remain ToonStudio-owned.",
         "It must never rasterize live or committed brush paint or share another renderer's GPUCanvasContext.",
-        "Always-on host is a presentation overlay only; Konva remains the interactive selection/transform authority.",
+        "The overlay host is a presentation overlay only; Konva remains the interactive selection/transform authority.",
       ],
     }),
     strategy({
@@ -699,14 +699,14 @@ readonly StudioDrawingSourceAuditEntry[] = Object.freeze([
     displayName: "PixiJS",
     sourceKind: "open-source",
     officialSource: "https://github.com/pixijs/pixijs",
-    versionEvidence: "manifest ^8.19.0; resolved 8.19.0",
+    versionEvidence: "removed from package.json (previously ^8.24.0)",
     license: "MIT",
     activity: "active",
-    disposition: "adopted-opt-in",
-    codePolicy: "isolated-runtime",
+    disposition: "excluded",
+    codePolicy: "excluded-from-product-code",
     brushAuthorityOverlap: "scene-model-overlap",
     rationale:
-      "The explicitly selected WebGPU selectable overlay provider is isolated and mounted by StudioPixiSceneOverlayHost; it stays a pointer-inactive presentation overlay while Konva keeps selection and transform authority, and it never switches to WebGL during the same operation.",
+      "Replaced by the zero-dependency Canvas 2D studio-native-scene-overlay-provider.ts mounted by StudioPixiSceneOverlayHost; it stays a pointer-inactive presentation overlay while Konva keeps selection and transform authority.",
   }),
   sourceAudit({
     id: "paper",
