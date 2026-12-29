@@ -756,6 +756,7 @@ apps/web/src/domains/creator/canvas/StudioCompanionRecovery.test.tsx
 apps/web/src/domains/creator/canvas/StudioLayerColorGroup.test.tsx
 apps/web/src/domains/creator/canvas/StudioLiveAdjustmentGroup.test.tsx
 apps/web/src/domains/creator/canvas/StudioRecoveryNotice.test.tsx
+apps/web/src/domains/creator/canvas/StudioTimelineTrackCopyBar.test.tsx
 apps/web/src/domains/creator/canvas/canvas-surroundings-english.test.tsx
 apps/web/src/domains/creator/canvas/focus-lines-reach.test.tsx
 apps/web/src/domains/creator/canvas/studio-canvas-image-io-boundary.test.ts
@@ -1392,10 +1393,12 @@ apps/web/src/domains/creator/studio-router/StudioHomeEntryRoute.test.tsx
 apps/web/src/domains/creator/studio-router/StudioRouteCollaborationGateway.test.tsx
 apps/web/src/domains/creator/studio-router/StudioRouteEntryContracts.test.tsx
 apps/web/src/domains/creator/studio-router/routes/StudioEditorOpeningCover.test.tsx
+apps/web/src/domains/creator/studio-router/routes/StudioEditorRoute.local-source.test.tsx
 apps/web/src/domains/creator/studio-router/studio-production-command-center-boundary.test.ts
 apps/web/src/domains/creator/studio-router/studio-route-manifest.home-boundary.test.ts
 apps/web/src/domains/creator/studio-router/studio-route-manifest.test.ts
 apps/web/src/domains/creator/studio-router/studio-route-registry.test.ts
+apps/web/src/domains/creator/studio-shell/MobileFullEditNotice.test.tsx
 apps/web/src/domains/creator/studio-shell/StudioAssetGovernancePanel.test.tsx
 apps/web/src/domains/creator/studio-shell/StudioCanvasFocusMode.test.tsx
 apps/web/src/domains/creator/studio-shell/StudioMarketplaceSellerPanel.async-ownership.test.tsx
@@ -1435,6 +1438,7 @@ apps/web/src/domains/creator/team-collab/studio-scoped-shared-document-client.te
 apps/web/src/domains/creator/team-collab/studio-scoped-write-authority.test.ts
 apps/web/src/domains/creator/team-collab/studio-scoped-write-client.test.ts
 apps/web/src/domains/creator/template/StudioCutToolPopoverBody.test.tsx
+apps/web/src/domains/creator/timeline/StudioAnimTimelinePanel.test.tsx
 apps/web/src/domains/creator/vector/studio-node-edit-pointer-ownership.test.tsx
 apps/web/src/domains/creator/virtual-space
 apps/web/src/domains/creator/virtual-space/StudioReviewPolicyHistory.test.tsx

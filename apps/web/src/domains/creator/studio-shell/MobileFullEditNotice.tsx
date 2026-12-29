@@ -22,7 +22,7 @@ export const MOBILE_FULL_EDIT_NOTICE_QUERY = STUDIO_TOUCH_NARROW_QUERY;
 export const MOBILE_TOUCH_TABLET_NOTICE_QUERY = STUDIO_TOUCH_TABLET_QUERY;
 
 export interface MobileFullEditNoticeProps {
-  /** 캔버스는 작업을 먼저 보여 주고, 사용자가 기기 안내를 선택하면 제한을 펼친다. */
+  /** 첫 그리기나 타임라인을 가리지 않도록 기기 안내를 누르면 제한을 펼친다. */
   readonly startCollapsed?: boolean;
   /** 표면별 닫힘 기억 키. 예: "studio-editor-canvas". */
   readonly surfaceId: string;

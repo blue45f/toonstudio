@@ -167,12 +167,14 @@ describe("StudioAnimTimelinePanel motion coach", () => {
     expect(html).toContain("이미지(SVG) 저장");
   });
 
-  it("pins the mobile timeline to the viewport while preserving desktop canvas placement", () => {
-    expect(source).toContain('className="fixed inset-x-2 top-16 z-40');
-    expect(source).toContain("max-h-[calc(100svh-5rem)]");
-    expect(source).toContain("sm:absolute sm:inset-x-auto sm:right-3 sm:top-3");
-    expect(source).toContain("sm:w-[min(46rem,calc(100%-1.5rem))]");
-    expect(source).not.toContain('className="absolute right-3 top-3 z-40');
+  it("타임라인은 실제 작업 영역 안에 놓고 트랙이 하나면 복사 창을 띄우지 않는다", () => {
+    const html = renderTimeline(12);
+    expect(html).toContain('data-studio-anim-timeline="true"');
+    expect(html).toContain('class="absolute inset-x-2 top-2 z-40');
+    expect(html).toContain("max-h-[calc(100%-1rem)]");
+    expect(html).toContain("sm:inset-x-auto sm:right-3 sm:top-3");
+    expect(html).toContain("sm:w-[min(46rem,calc(100%-1.5rem))]");
+    expect(html).not.toContain('data-testid="timeline-track-copy"');
   });
 });
 
