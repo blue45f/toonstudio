@@ -24,6 +24,7 @@ import {
   type StudioStampBrushStyle,
   type StudioStampOssTexturedTipKind,
 } from "./studio-brush-stamp-engine";
+import { applyMypaintSoftGradientStops } from "./studio-brush-dry-tooth-cache";
 
 /** canvas2d 호출을 기록하는 가짜 컨텍스트 — 픽셀 대신 dab 시퀀스로 검증한다. */
 interface RecordedDab {
@@ -782,6 +783,104 @@ describe("studio stamp brush engine — cached tip blit footprint", () => {
       throw new Error("simulated stroke failure");
     };
     expect(() => drawStudioStampBrushDabs(rec.context, wcStyle, dabs)).toThrow("simulated stroke failure");
+    expect(rec.context.strokeStyle).toBe("#123456");
+    expect(rec.context.lineWidth).toBe(3.5);
+    expect(rec.context.globalAlpha).toBe(0.65);
+    expect(rec.context.fillStyle).toBe("#fedcba");
+  });
+
+  it("uses hardness-scaled soft gradient stops for mypaint without softening crisp oil paint", () => {
+    const capture = (color: string, hardness: number) => {
+      const stops: Array<{ offset: number; color: string }> = [];
+      applyMypaintSoftGradientStops(
+        { addColorStop: (offset: number, c: string) => stops.push({ offset, color: c }) } as CanvasGradient,
+        color,
+        hardness,
+      );
+      return stops;
+    };
+    const low = capture("#1d3557", 0.28);
+    expect(low).toHaveLength(4);
+    expect(low[1]!.offset).toBeCloseTo(0.15 + 0.28 * 0.65, 6);
+    expect(low[1]!.color).toBe("rgba(29,53,87,0.85)");
+    expect(low[2]!.color).toBe("rgba(29,53,87,0.35)");
+    expect(low[3]!.color).toBe("rgba(29,53,87,0)");
+
+    // High hardness (oil-paint h=0.80) keeps the crisp 0.80 plateau intact.
+    const high = capture("#1d3557", 0.8);
+    expect(high[1]!.offset).toBeCloseTo(0.8, 6);
+    expect(high[1]!.color).toBe("rgba(29,53,87,1)");
+    expect(high[2]!.offset).toBeCloseTo(0.9, 6);
+
+    // Medium hardness (h=0.60) retains stronger body than low hardness while feathering smoothly.
+    const mid = capture("#1d3557", 0.6);
+    expect(mid[1]!.offset).toBeGreaterThan(0.68);
+    expect(mid[1]!.offset).toBeLessThan(0.78);
+
+    // Input alpha is multiplied rather than discarded across CSS hex/rgba syntaxes.
+    expect(capture("rgba(20, 40, 60, 0.5)", 0.28)[1]!.color).toBe("rgba(20,40,60,0.425)");
+    expect(capture("rgb(20 40 60 / 50%)", 0.28)[1]!.color).toBe("rgba(20,40,60,0.425)");
+    expect(capture("#11223380", 0.28)[1]!.color).toBe(`rgba(17,34,51,${(0x80 / 255) * 0.85})`);
+    expect(capture("#1238", 0.28)[1]!.color).toBe(`rgba(17,34,51,${(0x88 / 255) * 0.85})`);
+  });
+
+  it("bounds splatter burst satellites strictly by maximumDabs across single and multi-segment strokes", () => {
+    const splatter = resolveStudioStampBrushStyle(
+      "airbrush",
+      { color: "#1d3557", size: 42, opacity: 0.7 },
+      null,
+      "mypaint-cc0--splatter",
+    );
+    const points = [0, 0, 80, 0, 160, 0, 240, 0];
+    const pressures = [0.75, 0.75, 0.75, 0.75];
+
+    for (const limit of [1, 2, 3, 4, 5, 7, 15]) {
+      const planned = planStudioStampBrushDabs(splatter, points, pressures, limit);
+      const rendered = recordingContext();
+      drawStampStroke(rendered.context, splatter, points, pressures, limit);
+      const incremental = recordingContext();
+      const dotCount = stampStrokeDot(incremental.context, splatter, points[0]!, points[1]!, pressures[0]!, limit);
+      const state = beginStampWalker(points[0]!, points[1]!, pressures[0]!);
+      state.stampIndex = 1;
+      state.emittedDabs = dotCount;
+      for (let i = 1; i < pressures.length; i += 1) {
+        walkStampSegment(incremental.context, splatter, state, points[i * 2]!, points[i * 2 + 1]!, pressures[i]!, limit);
+        if ((state.emittedDabs ?? state.stampIndex) >= limit) break;
+      }
+      expect(planned).toHaveLength(limit);
+      expect(rendered.dabs).toHaveLength(limit);
+      expect(incremental.dabs).toHaveLength(limit);
+      expect(rendered.dabs).toEqual(planned.map(({ x, y, radius, alpha }) => ({ x, y, r: radius, alpha })));
+      expect(incremental.dabs).toEqual(rendered.dabs);
+    }
+
+    // Satellite indices live in the high-bit namespace and never collide with primary indices.
+    const full = planStudioStampBrushDabs(splatter, points, pressures);
+    const primaryIndices = new Set(full.filter((_, index) => index % 6 === 0).map((dab) => dab.index));
+    const satIndices = full.filter((_, index) => index % 6 !== 0).map((dab) => dab.index);
+    expect(satIndices.every((index) => index >= 0x4000_0000 && !primaryIndices.has(index))).toBe(true);
+  });
+
+  it("restores strokeStyle and lineWidth on stampStrokeDot with watercolor and burst paths", () => {
+    const wcStyle = style("watercolor", { color: "#114488", size: 16 });
+    const burstWcStyle: StudioStampBrushStyle = {
+      ...wcStyle,
+      mypaintCc0Dynamics: {
+        scatter: 1,
+        scatterPressureResponse: 0,
+        radiusJitter: 0,
+        linearizedFlow: null,
+        linearizeDabsPerPixel: null,
+        burstDroplets: 3,
+      },
+    };
+    const rec = recordingContext();
+    rec.context.globalAlpha = 0.65;
+    rec.context.fillStyle = "#fedcba";
+    rec.context.strokeStyle = "#123456";
+    rec.context.lineWidth = 3.5;
+    const count = stampStrokeDot(rec.context, burstWcStyle, 10, 10, 0.7, 4);
+    expect(count).toBe(4);
     expect(rec.context.strokeStyle).toBe("#123456");
     expect(rec.context.lineWidth).toBe(3.5);
     expect(rec.context.globalAlpha).toBe(0.65);

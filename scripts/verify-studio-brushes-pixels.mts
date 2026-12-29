@@ -47,10 +47,10 @@ const DISCRETE_GESTURE_MINIMUM_LENGTH_PX = 54;
 /**
  * Stations a discrete carrier's gesture must span — the first mark plus two more. Three is the
  * smallest count that survives the failure this replaces: with one station the verdict is decided
- * by where that single dab's scatter and radius jitter happened to land, which is exactly how
- * mypaint-cc0--splatter (spacing 4 diameters = 168 px at its 42 px default width) produced ZERO
- * changed pixels under both a 54 px and a 90 px flick. Three stations also make the short route no
- * weaker than the long route, which already proves that carrier paints over 300 px.
+ * by where that single dab's scatter and radius jitter happened to land, which is historically how
+ * mypaint-cc0--splatter (when spacing was 4 diameters = 168 px at 42 px width, before spacingRatio
+ * was lowered to 0.65 with burst satellites) produced ZERO changed pixels under a 54-90 px flick.
+ * Three stations also make the short route no weaker than the long route.
  */
 const DISCRETE_GESTURE_STATIONS = 3;
 

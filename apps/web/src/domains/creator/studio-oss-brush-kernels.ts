@@ -244,8 +244,8 @@ export function studioOssSprayTipCoverage(
 }
 
 /**
- * Watercolor wet-edge ring coverage (Expresii/Kleki wash feel via soft ring).
- * Core soft body + thin darker rim — structural, not a numeric opacity tweak.
+ * Watercolor wet-edge coverage (Expresii/Kleki wash feel without a dead moat).
+ * Full smooth body shoulder + granulated wide wet rim that tapers cleanly to the outer edge.
  */
 export function studioOssWatercolorTipCoverage(
   normalizedX: number,
@@ -258,10 +258,11 @@ export function studioOssWatercolorTipCoverage(
   const r = Math.hypot(nx, ny);
   if (r >= 1) return 0;
   const hard = clamp01(hardness);
-  const body = (1 - r) ** (1.1 + (1 - hard) * 2.2);
+  const body = Math.max(0, 1 - r * r) ** (0.65 + (1 - hard) * 0.9);
   const granulation =
     studioOssValueNoise2d(nx * 11, ny * 11, seed ^ 0xd4) * 0.35 + 0.65;
-  const edge = Math.exp(-((r - 0.92) ** 2) / 0.0045) * 0.24;
+  const outerTaper = r > 0.92 ? (1 - r) / 0.08 : 1;
+  const edge = Math.exp(-((r - 0.88) ** 2) / 0.028) * 0.18 * granulation * outerTaper;
   return clamp01(body * granulation + edge);
 }
 

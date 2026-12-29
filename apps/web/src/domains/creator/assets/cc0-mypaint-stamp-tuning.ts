@@ -41,6 +41,8 @@ export interface StudioCc0MypaintStampTuning {
   readonly ellipticalAngleDegrees?: number;
   /** Pressure response of `opaque`/`opaque_multiply`, normalised to 1 at pressure 0.5. */
   readonly flowPressureResponse?: readonly number[];
+  /** Deterministic satellite droplets emitted per station for burst splatter presets. */
+  readonly burstDroplets?: number;
 }
 
 /** Style-resident dynamics the stamp planner executes for a cc0 preset (absent = legacy path). */
@@ -54,6 +56,7 @@ export interface StudioCc0MypaintDabDynamicsStyle {
   readonly linearizeDabsPerPixel: number | null;
   readonly reliefBody?: boolean;
   readonly flowPressureResponse?: readonly number[];
+  readonly burstDroplets?: number;
 }
 
 // ---------------------------------------------------------------------------
@@ -120,6 +123,9 @@ export function resolveStudioCc0MypaintDabDynamicsStyle(
     ...(tuning.flowPressureResponse
       ? { flowPressureResponse: tuning.flowPressureResponse }
       : {}),
+    ...(tuning.burstDroplets && tuning.burstDroplets > 0
+      ? { burstDroplets: tuning.burstDroplets }
+      : {}),
   });
 }
 
@@ -159,7 +165,9 @@ function runtimeEntry(
     `${STUDIO_CC0_MYPAINT_PRESET_BRUSH_ID_PREFIX}${presetId}`,
     Object.freeze({
       kind,
-      discreteCarrier: frozenTuning.spacingRatio >= DISCRETE_SPACING_RATIO,
+      discreteCarrier:
+        frozenTuning.spacingRatio >= DISCRETE_SPACING_RATIO
+        || (frozenTuning.burstDroplets ?? 0) > 0,
       tuning: frozenTuning,
     }),
   ];
@@ -187,8 +195,9 @@ const RUNTIME_TUNING_BY_BRUSH_ID: ReadonlyMap<string, StudioCc0MypaintRuntimeTun
     flowPressureResponse: [0, 0.11284722222222222, 0.22916666666666669, 0.34895833333333337, 0.47222222222222227, 0.5989583333333334, 0.7291666666666666, 0.8628472222222222, 1, 1.140625, 1.284722222222222, 1.4322916666666667, 1.5833333333333333, 1.7378472222222223, 1.8958333333333335, 2.0572916666666665, 2.2222222222222223],
   }),
   runtimeEntry("splatter", "airbrush", {
-    spacingRatio: 4, flow: 0.575, hardness: 0.88, minSizeRatio: 1, sizeScale: 1,
+    spacingRatio: 0.65, flow: 0.575, hardness: 0.88, minSizeRatio: 1, sizeScale: 1,
     scatter: 2, scatterPressureResponse: 0, radiusJitter: 1.5, opaqueLinearize: 0.9, dabsPerPixel: 1,
+    burstDroplets: 5,
     flowPressureResponse: [0.3478260869565218, 0.4293478260869566, 0.5108695652173914, 0.5923913043478262, 0.673913043478261, 0.7554347826086957, 0.8369565217391305, 0.9184782608695652, 1, 1.0815217391304348, 1.1630434782608696, 1.2445652173913044, 1.3260869565217392, 1.4076086956521738, 1.4891304347826086, 1.5706521739130435, 1.6521739130434783],
   }),
   runtimeEntry("ink-blot", "mypaint", {

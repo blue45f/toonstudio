@@ -69,6 +69,31 @@ describe("studio OSS brush kernels (verified hybrid)", () => {
     // Edge band is non-zero and distinct from empty exterior.
     expect(nearEdge).toBeGreaterThan(0);
     expect(far).toBeGreaterThanOrEqual(0);
+    expect(far).toBeLessThan(nearEdge);
+  });
+
+  it("keeps watercolor wash body fuller than the rim (no white railroad dead moat)", () => {
+    const meanAtRadius = (radius: number, hardness: number): number => {
+      let sum = 0;
+      const samples = 24;
+      for (let i = 0; i < samples; i += 1) {
+        const angle = (i / samples) * Math.PI * 2;
+        sum += studioOssWatercolorTipCoverage(
+          Math.cos(angle) * radius,
+          Math.sin(angle) * radius,
+          11,
+          hardness,
+        );
+      }
+      return sum / samples;
+    };
+    for (const hardness of [0.18, 0.23, 0.28]) {
+      const inner = meanAtRadius(0.7, hardness);
+      const rim88 = meanAtRadius(0.88, hardness);
+      const rim92 = meanAtRadius(0.92, hardness);
+      expect(inner / rim88, `h=${hardness} r=0.70/0.88`).toBeGreaterThan(1.0);
+      expect(inner / rim92, `h=${hardness} r=0.70/0.92`).toBeGreaterThan(1.0);
+    }
   });
 
   it("never invents white glitter on dark paint-film oil", () => {

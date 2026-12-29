@@ -88,4 +88,35 @@ describe("Studio stamp chisel nib", () => {
     expect(kabura.chisel).toBe(false);
     expect(kabura.swing).toBeLessThan(1.01);
   });
+
+  it("packs high-velocity chisel stations tightly enough to prevent Venetian-blind gaps", () => {
+    const cases = [
+      { id: "mypaint-cc0--calligraphy", size: 15 },
+      { id: "mypaint-cc0--marker-fat", size: 24 },
+      { id: "mypaint-cc0--marker-small", size: 10 },
+      { id: "mypaint-cc0--knife", size: 22 },
+    ] as const;
+    for (const entry of cases) {
+      const kind = resolveStudioStampBrushKind(entry.id)!;
+      const style = resolveStudioStampBrushStyle(
+        kind,
+        { color: "#1d3557", size: entry.size, opacity: 1 },
+        null,
+        entry.id,
+      );
+      const ratio = style.mypaintCc0Dynamics!.ellipticalRatio!;
+      // Two 100px steps force maximum velocity thinning (0.35x radius).
+      const dabs = planStudioStampBrushDabs(style, [0, 0, 100, 0, 200, 0], [0.8, 0.8, 0.8]);
+      expect(dabs.length, entry.id).toBeGreaterThan(20);
+      for (let i = 1; i < dabs.length; i += 1) {
+        const prev = dabs[i - 1]!;
+        const curr = dabs[i]!;
+        const step = Math.hypot(curr.x - prev.x, curr.y - prev.y);
+        const minorDiameter = (Math.max(prev.radius, curr.radius) * 2) / ratio;
+        expect(step, `${entry.id} dab ${i}`).toBeLessThanOrEqual(
+          Math.max(0.15, 0.45 * minorDiameter) + 1e-6,
+        );
+      }
+    }
+  });
 });
