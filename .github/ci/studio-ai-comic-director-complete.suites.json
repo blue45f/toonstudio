@@ -567,6 +567,8 @@
       ],
       "paths": [
         "apps/web/src/domains/creator/vrm/**",
+        "apps/web/src/domains/creator/character-platform/sculpt-workspace/CharacterSculptReferenceDrawer.tsx",
+        "apps/web/src/domains/creator/character-platform/sculpt-workspace/character-sculpt-ui-contract.ts",
         "apps/web/tools/browser-harnesses/studio-webcam*",
         "e2e/studio-vrm-webcam.spec.ts",
         "config/playwright/playwright.studio-webcam.config.ts",
@@ -588,6 +590,8 @@
       ],
       "paths": [
         "apps/web/src/domains/creator/vrm/**",
+        "apps/web/src/domains/creator/character-platform/sculpt-workspace/CharacterSculptReferenceDrawer.tsx",
+        "apps/web/src/domains/creator/character-platform/sculpt-workspace/character-sculpt-ui-contract.ts",
         "apps/web/tools/browser-harnesses/studio-webcam*",
         "e2e/studio-vrm-webcam.spec.ts",
         "config/playwright/playwright.studio-webcam.config.ts",
