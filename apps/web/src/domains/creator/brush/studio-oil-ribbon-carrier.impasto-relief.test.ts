@@ -11,6 +11,11 @@ import {
   type StudioOilRibbonImpastoReliefKind,
 } from "./studio-oil-ribbon-carrier";
 import {
+  STUDIO_OIL_IMPASTO_RELIEF_HIGHLIGHT_TONES,
+  STUDIO_OIL_IMPASTO_RELIEF_SHADOW_TONES,
+  STUDIO_OIL_IMPASTO_RELIEF_TONE_LEVELS,
+} from "./studio-oil-ribbon-impasto-relief";
+import {
   evaluateStudioCalibratedBudget,
   evaluateStudioCalibratedDetection,
   STUDIO_PERF_CALIBRATION_MAX_GROWTH,
@@ -104,7 +109,7 @@ const SCRIBBLE_PLANS_PER_SAMPLE = 2;
  * 측정 편차를 고려해 기존 상한을 각각 2.76 → 2.40배, 14.85 → 9.30배로 낮춘다.
  * 성능 저하 허용 비율(1.5배)과 2배 지연을 검출하는 검사는 그대로 둔다.
  */
-const LONG_STROKE_OVERLAY_RATIO = 1.6;
+const LONG_STROKE_OVERLAY_RATIO = 1.45;
 const SCRIBBLE_OVERLAY_RATIO = 6.2;
 
 /** Kept live so no plan in a timed window can be optimized away as dead code. */
@@ -218,8 +223,9 @@ describe("studio oil ribbon carrier — impasto relief overlay (impastoRelief pr
     const lanes = relief.impastoReliefLanes;
     expect(lanes).toBeDefined();
     expect(lanes!.length).toBeGreaterThan(0);
-    // Bounded (kind × tone bucket) quantisation: one paint pass per lane, at most 3 + 3.
-    expect(lanes!.length).toBeLessThanOrEqual(6);
+    // Bounded (kind × 8-level smooth tone ramp) quantisation: one paint pass per lane, at most 8 + 8.
+    expect(lanes!.length).toBeGreaterThan(6);
+    expect(lanes!.length).toBeLessThanOrEqual(STUDIO_OIL_IMPASTO_RELIEF_TONE_LEVELS * 2);
     const kinds = new Set(lanes!.map(({ kind }) => kind));
     expect(kinds.has("highlight")).toBe(true);
     expect(kinds.has("shadow")).toBe(true);
@@ -227,6 +233,12 @@ describe("studio oil ribbon carrier — impasto relief overlay (impastoRelief pr
       expect(lane.lineWidth).toBeGreaterThan(0);
       expect(lane.opacity).toBeGreaterThan(0);
       expect(lane.opacity).toBeLessThanOrEqual(0.44);
+      expect(lane.color).toBeDefined();
+      if (lane.kind === "highlight") {
+        expect(STUDIO_OIL_IMPASTO_RELIEF_HIGHLIGHT_TONES).toContain(lane.color);
+      } else {
+        expect(STUDIO_OIL_IMPASTO_RELIEF_SHADOW_TONES).toContain(lane.color);
+      }
       expect(lane.runs.length).toBeGreaterThan(0);
       for (const run of lane.runs) {
         expect(run.points.length % 2).toBe(0);
@@ -242,7 +254,7 @@ describe("studio oil ribbon carrier — impasto relief overlay (impastoRelief pr
       JSON.stringify(planStudioOilRibbonCarrier(dabs, { impastoRelief: { enabled: true } })),
     ).toBe(JSON.stringify(relief));
     expect(STUDIO_OIL_IMPASTO_RELIEF_OVERLAY_VERSION).toBe("oil-impasto-relief-overlay-v1");
-    expect(STUDIO_OIL_IMPASTO_RELIEF_HIGHLIGHT_COLOR).toBe("#ffffff");
+    expect(STUDIO_OIL_IMPASTO_RELIEF_HIGHLIGHT_COLOR).toBe("#fff6e5");
   });
 
   it("orients relief by the dli light (0, −1, 1): glints sit above their shadows", () => {
@@ -420,28 +432,20 @@ describe("studio oil ribbon carrier — impasto relief overlay (impastoRelief pr
     );
 
     for (const [label, work] of [["long", long], ["scribble", scribble]] as const) {
-      expect(work.reliefLanes, label).toBeGreaterThan(0);
-      expect(work.reliefLanes, label).toBeLessThanOrEqual(6);
+      expect(work.reliefLanes, label).toBeGreaterThan(6);
+      expect(work.reliefLanes, label).toBeLessThanOrEqual(STUDIO_OIL_IMPASTO_RELIEF_TONE_LEVELS * 2);
       expect(work.bristleLanes, label).toBeLessThanOrEqual(30);
       expect(work.bristleRuns, label).toBeLessThanOrEqual(6_200);
       expect(work.bristleVertices, label).toBeLessThanOrEqual(160_000);
     }
-    expect(long.reliefRuns).toBeLessThanOrEqual(160);
-    expect(long.reliefVertices).toBeLessThanOrEqual(9_700);
-    // The scribble crosses itself, so it quantises into ~8x more (but shorter) relief runs than
-    // the long stroke while painting FEWER vertices. Both directions are pinned: run count is
-    // where a de-quantisation bug would explode, vertex count is where a splat-density bug would.
-    expect(scribble.reliefRuns).toBeLessThanOrEqual(1_200);
-    expect(scribble.reliefVertices).toBeLessThanOrEqual(6_300);
-    // FLOORS, because a ceiling cannot see relief that stopped existing. `impastoHairStride`
-    // divides by the grid cell through a `floor`, so anything that coarsens the cell resolves
-    // fewer hairs and silently deletes ridges — rounding `impastoReliefCell` to the rung ABOVE
-    // `natural` instead of below took a straight capped stroke from 43 rasterised ridge runs to
-    // 20, and every assertion above stayed green through it. Measured 114/8842 and 1176/5213;
-    // these sit ~20% under, which a halving cannot clear.
-    expect(long.reliefRuns).toBeGreaterThanOrEqual(90);
+    // 8단계 톤 분할 실측: long 15 lanes / 292 runs / 9095 vertices, scribble 15 / 1856 / 8536.
+    expect(long.reliefRuns).toBeLessThanOrEqual(380);
+    expect(long.reliefVertices).toBeLessThanOrEqual(11_500);
+    expect(scribble.reliefRuns).toBeLessThanOrEqual(2_400);
+    expect(scribble.reliefVertices).toBeLessThanOrEqual(10_800);
+    expect(long.reliefRuns).toBeGreaterThanOrEqual(200);
     expect(long.reliefVertices).toBeGreaterThanOrEqual(7_000);
-    expect(scribble.reliefRuns).toBeGreaterThanOrEqual(940);
-    expect(scribble.reliefVertices).toBeGreaterThanOrEqual(4_100);
+    expect(scribble.reliefRuns).toBeGreaterThanOrEqual(1_400);
+    expect(scribble.reliefVertices).toBeGreaterThanOrEqual(6_500);
   });
 });

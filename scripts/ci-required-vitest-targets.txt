@@ -733,6 +733,7 @@ apps/web/src/domains/creator/brush/StudioBrushOriginalSourceActions.lifecycle.te
 apps/web/src/domains/creator/brush/StudioBrushOriginalSourceActions.test.tsx
 apps/web/src/domains/creator/brush/StudioBrushTray.test.tsx
 apps/web/src/domains/creator/brush/StudioBrushUnifiedMediaControls.test.tsx
+apps/web/src/domains/creator/brush/StudioDrawNode.impasto-relief.test.tsx
 apps/web/src/domains/creator/brush/StudioLegacyPigmentStrokeMigration.test.tsx
 apps/web/src/domains/creator/brush/StudioMaterialBrushShape.legacy.test.tsx
 apps/web/src/domains/creator/brush/StudioNativeBrushDocumentInspector.test.tsx
@@ -784,6 +785,8 @@ apps/web/src/domains/creator/brush/studio-brush-catalog-names.test.ts
 apps/web/src/domains/creator/brush/studio-brush-composite-settings.test.ts
 apps/web/src/domains/creator/brush/studio-brush-composition-runtime-boundary.test.ts
 apps/web/src/domains/creator/brush/studio-brush-composition-runtime.test.ts
+apps/web/src/domains/creator/brush/studio-brush-grain-tile-composition.test.ts
+apps/web/src/domains/creator/brush/studio-brush-grain-tile-fields.test.ts
 apps/web/src/domains/creator/brush/studio-brush-guided-entry-search.test.ts
 apps/web/src/domains/creator/brush/studio-brush-library-integration.test.ts
 apps/web/src/domains/creator/brush/studio-brush-library.test.ts
@@ -802,6 +805,7 @@ apps/web/src/domains/creator/brush/studio-brush-selection-snapshot.test.ts
 apps/web/src/domains/creator/brush/studio-brush-selection.prewarm.test.ts
 apps/web/src/domains/creator/brush/studio-brush-semantic-evidence.test.ts
 apps/web/src/domains/creator/brush/studio-brush-semantic-quality.test.ts
+apps/web/src/domains/creator/brush/studio-brush-textured-stamp.test.ts
 apps/web/src/domains/creator/brush/studio-color-range-worker-runtime.test.ts
 apps/web/src/domains/creator/brush/studio-color-range.test.ts
 apps/web/src/domains/creator/brush/studio-draw-node-canvas-painters.fill-rule.test.ts
@@ -826,9 +830,16 @@ apps/web/src/domains/creator/brush/studio-native-brush-document.test.ts
 apps/web/src/domains/creator/brush/studio-native-brush-editor-bridge.test.ts
 apps/web/src/domains/creator/brush/studio-native-brush-output-validation.test.ts
 apps/web/src/domains/creator/brush/studio-native-brush-probe.test.ts
+apps/web/src/domains/creator/brush/studio-oil-ribbon-carrier.impasto-relief.pixel.test.ts
+apps/web/src/domains/creator/brush/studio-oil-ribbon-carrier.relief-tile.test.ts
+apps/web/src/domains/creator/brush/studio-oil-ribbon-paint.test.ts
+apps/web/src/domains/creator/brush/studio-paper-texture.test.ts
 apps/web/src/domains/creator/brush/studio-pending-catalog-input.test.ts
+apps/web/src/domains/creator/brush/studio-physical-media-texture-bridge.test.ts
 apps/web/src/domains/creator/brush/studio-project-file-brush-version.test.ts
 apps/web/src/domains/creator/brush/studio-stroke-surface-route-wiring-boundary.test.ts
+apps/web/src/domains/creator/brush/studio-tactile-physical-relief-runtime.test.ts
+apps/web/src/domains/creator/brush/studio-watercolor-and-bristle-enhancements.test.ts
 apps/web/src/domains/creator/brush/studio-wet-mix-latent.test.ts
 apps/web/src/domains/creator/brush/studio-wet-wash-live-pipeline.test.ts
 apps/web/src/domains/creator/brush/wet-paper/StudioDrawNode.wet-live.test.tsx
@@ -1728,6 +1739,7 @@ apps/web/src/domains/creator/wasm64/autonomous-overnight-finishing-qa/autonomous
 apps/web/src/domains/creator/wasm64/onnx-generative-off.test.ts
 apps/web/src/domains/creator/wasm64/parallax-sfx-storyboard-sync/wasm64-parallax-sfx-storyboard-sync.test.ts
 apps/web/src/domains/creator/wasm64/runtime-bridge/studio-wasm64-drawing-hotpath-accelerators.test.ts
+apps/web/src/domains/creator/wasm64/runtime-bridge/studio-wasm64-drawing-tools-bridge.test.ts
 apps/web/src/domains/creator/wasm64/voice-lipsync-viseme-cut-rig/voice-lipsync-viseme-cut-rig.test.ts
 apps/web/src/domains/creator/work-session
 apps/web/src/domains/creator/work-session/StudioSessionEvidencePanel.test.tsx
@@ -1943,6 +1955,7 @@ apps/web/src/domains/creator/workspace/smart-shape-brush-effect-canvas.test.tsx
 apps/web/src/domains/creator/workspace/smart-shape-edit.test.ts
 apps/web/src/domains/creator/workspace/smoke-core.test.ts
 apps/web/src/domains/creator/workspace/smudge-browser.test.ts
+apps/web/src/domains/creator/workspace/smudge-wasm.test.ts
 apps/web/src/domains/creator/workspace/smudge.test.ts
 apps/web/src/domains/creator/workspace/source-hydration-recovery-boundary.test.ts
 apps/web/src/domains/creator/workspace/spectral-pigment-mixing-provider-boundary.test.ts

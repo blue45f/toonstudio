@@ -1,5 +1,10 @@
 import { afterEach, describe, expect, it } from "vitest";
 
+import { studioLiveReliefPreviewKey } from "../live/studio-live-dynamic-relief-preview-receipt";
+import {
+  resetStudioDocumentPaperSurface,
+  setStudioDocumentPaperSurface,
+} from "./studio-paper-granulation-runtime";
 import {
   applyStudioTactilePhysicalReliefToRgba,
   applyStudioTactileReliefToTileContext,
@@ -40,6 +45,7 @@ function createSoftCircleRgba(
 describe("studio-tactile-physical-relief-runtime", () => {
   afterEach(() => {
     resetStudioTactileReliefRuntimeForTests();
+    resetStudioDocumentPaperSurface();
   });
 
   it("매체별 브러시 ID를 정확한 2.5D 실물 질감 프로파일로 매핑하고 선화 펜은 무변형으로 유지한다", () => {
@@ -278,5 +284,184 @@ describe("studio-tactile-physical-relief-runtime", () => {
       // Active corner pixel still shaded without error.
       expect(out[3]).toBe(220);
     }
+  });
+
+  it("문서 종이 종류(bristol · cold-press · rough · linen-canvas · washi · sanded-pastel)마다 고유한 요철 높이장과 릴리프를 만든다", () => {
+    const kinds = ["bristol", "cold-press", "rough", "linen-canvas", "washi", "sanded-pastel"] as const;
+    const size = 40;
+    const base = new Uint8ClampedArray(size * size * 4);
+    for (let i = 0; i < size * size; i += 1) {
+      base[i * 4] = 84; base[i * 4 + 1] = 84; base[i * 4 + 2] = 90; base[i * 4 + 3] = 160;
+    }
+    const outputs = new Map<string, Uint8ClampedArray>();
+    const toothStd = new Map<string, number>();
+
+    for (const kind of kinds) {
+      setStudioDocumentPaperSurface({ kind, seed: 13 });
+      const buf = new Uint8ClampedArray(base);
+      applyStudioTactilePhysicalReliefToRgba(buf, {
+        width: size, height: size, profile: "dry-contact-tooth", mode: "sculpted",
+      });
+      outputs.set(kind, buf);
+
+      let sum = 0, sumSq = 0;
+      const n = 32 * 32;
+      for (let y = 0; y < 32; y += 1) {
+        for (let x = 0; x < 32; x += 1) {
+          const t = sampleDeterministicPaperToothHeight(x, y, 13, kind);
+          sum += t; sumSq += t * t;
+        }
+      }
+      toothStd.set(kind, Math.sqrt(Math.max(0, sumSq / n - (sum / n) ** 2)));
+    }
+
+    // 매끈한 브리스톨지는 거친 황목(rough)보다 요철 표준편차가 뚜렷이 작아야 한다.
+    expect(toothStd.get("bristol")!).toBeLessThan(toothStd.get("rough")! * 0.55);
+
+    // 모든 종이 쌍이 실질적으로 다른 릴리프 픽셀을 생성한다.
+    for (let i = 0; i < kinds.length; i += 1) {
+      for (let j = i + 1; j < kinds.length; j += 1) {
+        const a = outputs.get(kinds[i]!)!;
+        const b = outputs.get(kinds[j]!)!;
+        let totalDiff = 0;
+        for (let k = 0; k < a.length; k += 1) totalDiff += Math.abs(a[k]! - b[k]!);
+        expect(totalDiff / (size * size), `${kinds[i]} vs ${kinds[j]}`).toBeGreaterThan(2);
+      }
+    }
+  });
+
+  it("임파스토 붓결은 22.4° 고정 사선이 아니라 실제 획 방향(가로·세로)을 따라 이방성으로 정렬되며 인접 타일 경계에 이음새가 없다", () => {
+    const paintDomedStroke = (w: number, h: number, horizontal: boolean): Uint8ClampedArray => {
+      const rgba = new Uint8ClampedArray(w * h * 4);
+      const halfSpan = 8;
+      const center = (horizontal ? h : w) * 0.5;
+      for (let y = 0; y < h; y += 1) {
+        for (let x = 0; x < w; x += 1) {
+          const along = horizontal ? x : y;
+          const across = Math.abs((horizontal ? y : x) - center);
+          if (along < 4 || along >= (horizontal ? w : h) - 4 || across >= halfSpan) continue;
+          const profile = Math.cos((across / halfSpan) * (Math.PI * 0.5));
+          const p = (y * w + x) * 4;
+          rgba[p] = 148; rgba[p + 1] = 112; rgba[p + 2] = 92;
+          rgba[p + 3] = Math.round(90 + 155 * profile);
+        }
+      }
+      return rgba;
+    };
+    const luma = (buf: Uint8ClampedArray, w: number, x: number, y: number): number => {
+      const p = (y * w + x) * 4;
+      return 0.299 * buf[p]! + 0.587 * buf[p + 1]! + 0.114 * buf[p + 2]!;
+    };
+
+    const hBuf = paintDomedStroke(80, 28, true);
+    applyStudioTactilePhysicalReliefToRgba(hBuf, {
+      width: 80, height: 28, profile: "impasto-oil", mode: "vivid", paperKind: "bristol", paperSeed: 5,
+    });
+    let hDx = 0, hDy = 0;
+    for (let y = 8; y < 20; y += 1) {
+      for (let x = 14; x < 66; x += 1) {
+        hDx += Math.abs(luma(hBuf, 80, x + 1, y) - luma(hBuf, 80, x, y));
+        hDy += Math.abs(luma(hBuf, 80, x, y + 1) - luma(hBuf, 80, x, y));
+      }
+    }
+    // 가로 획: 붓결 이랑이 가로로 뻗으므로 세로(수직) 방향 명암 변화가 가로 방향보다 커야 한다.
+    expect(hDy).toBeGreaterThan(hDx * 1.4);
+
+    const vBuf = paintDomedStroke(28, 80, false);
+    applyStudioTactilePhysicalReliefToRgba(vBuf, {
+      width: 28, height: 80, profile: "impasto-oil", mode: "vivid", paperKind: "bristol", paperSeed: 5,
+    });
+    let vDx = 0, vDy = 0;
+    for (let y = 14; y < 66; y += 1) {
+      for (let x = 8; x < 20; x += 1) {
+        vDx += Math.abs(luma(vBuf, 28, x + 1, y) - luma(vBuf, 28, x, y));
+        vDy += Math.abs(luma(vBuf, 28, x, y + 1) - luma(vBuf, 28, x, y));
+      }
+    }
+    // 세로 획: 붓결 이랑이 세로로 뻗으므로 가로(수평) 방향 명암 변화가 세로 방향보다 커야 한다.
+    expect(vDx).toBeGreaterThan(vDy * 1.4);
+
+    // MAJOR #3 회귀: 큰 월드 좌표(wx=10000)에서 한 가로 획을 두 인접 서브타일(4px 블리드)로 나눠 렌더링해도 경계 이음새가 0이다.
+    const fullW = 96, fullH = 28;
+    const baseFull = paintDomedStroke(fullW, fullH, true);
+    const fullOut = new Uint8ClampedArray(baseFull);
+    applyStudioTactilePhysicalReliefToRgba(fullOut, {
+      width: fullW, height: fullH, profile: "impasto-oil", mode: "vivid",
+      worldOriginX: 10_000, worldOriginY: 4_000, worldScale: 1, paperKind: "cold-press", paperSeed: 17,
+    });
+    const cropRect = (sx: number, sw: number): Uint8ClampedArray => {
+      const sub = new Uint8ClampedArray(sw * fullH * 4);
+      for (let y = 0; y < fullH; y += 1) {
+        sub.set(baseFull.subarray((y * fullW + sx) * 4, (y * fullW + sx + sw) * 4), y * sw * 4);
+      }
+      return sub;
+    };
+    const bleed = 4, splitX = 48;
+    const leftSub = cropRect(0, splitX + bleed);
+    applyStudioTactilePhysicalReliefToRgba(leftSub, {
+      width: splitX + bleed, height: fullH, profile: "impasto-oil", mode: "vivid",
+      worldOriginX: 10_000, worldOriginY: 4_000, worldScale: 1, paperKind: "cold-press", paperSeed: 17,
+      innerX: 0, innerY: 0, innerWidth: splitX, innerHeight: fullH,
+    });
+    const rightSub = cropRect(splitX - bleed, fullW - (splitX - bleed));
+    const rightW = fullW - (splitX - bleed);
+    applyStudioTactilePhysicalReliefToRgba(rightSub, {
+      width: rightW, height: fullH, profile: "impasto-oil", mode: "vivid",
+      worldOriginX: 10_000 + (splitX - bleed), worldOriginY: 4_000, worldScale: 1, paperKind: "cold-press", paperSeed: 17,
+      innerX: bleed, innerY: 0, innerWidth: fullW - splitX, innerHeight: fullH,
+    });
+    for (let y = 0; y < fullH; y += 1) {
+      for (let x = splitX - 2; x < splitX; x += 1) {
+        const lOff = (y * (splitX + bleed) + x) * 4, fOff = (y * fullW + x) * 4;
+        expect(Array.from(leftSub.subarray(lOff, lOff + 4))).toEqual(Array.from(fullOut.subarray(fOff, fOff + 4)));
+      }
+      for (let x = splitX; x < splitX + 2; x += 1) {
+        const rOff = (y * rightW + (x - (splitX - bleed))) * 4, fOff = (y * fullW + x) * 4;
+        expect(Array.from(rightSub.subarray(rOff, rOff + 4))).toEqual(Array.from(fullOut.subarray(fOff, fOff + 4)));
+      }
+    }
+  });
+
+  it("라이브 릴리프 프리뷰 캐시 키는 같은 paper.seed라도 paper.kind가 달라지면 갱신된다", () => {
+    setStudioTactileReliefMode("sculpted");
+    setStudioDocumentPaperSurface({ kind: "bristol", seed: 13 });
+    const bristolKey = studioLiveReliefPreviewKey(1, "oil");
+    setStudioDocumentPaperSurface({ kind: "rough", seed: 13 });
+    const roughKey = studioLiveReliefPreviewKey(1, "oil");
+    setStudioDocumentPaperSurface({ kind: "linen-canvas", seed: 13 });
+    const linenKey = studioLiveReliefPreviewKey(1, "oil");
+    expect(new Set([bristolKey, roughKey, linenKey]).size).toBe(3);
+  });
+
+  it("어두운 유화 안료에서도 무채 회색 대신 난색 하이라이트(#FFF6E5)와 채도 보존 한색 섀도우(#C8D8F0)를 만든다", () => {
+    const size = 64;
+    const baseColor: readonly [number, number, number] = [92, 86, 108];
+    const rgba = createSoftCircleRgba(size, baseColor, 240);
+    applyStudioTactilePhysicalReliefToRgba(rgba, {
+      width: size, height: size, profile: "impasto-oil", mode: "vivid", paperSeed: 7,
+    });
+
+    let warmLitCount = 0, warmRedBias = 0;
+    let coolShadowCount = 0, coolBlueRetention = 0;
+    const baseLuma = 0.299 * baseColor[0] + 0.587 * baseColor[1] + 0.114 * baseColor[2];
+    for (let y = 12; y < size - 12; y += 1) {
+      for (let x = 12; x < size - 12; x += 1) {
+        const p = (y * size + x) * 4;
+        if ((rgba[p + 3] ?? 0) < 120) continue;
+        const r = rgba[p]!, g = rgba[p + 1]!, b = rgba[p + 2]!;
+        const lum = 0.299 * r + 0.587 * g + 0.114 * b;
+        if (lum > baseLuma + 10) {
+          warmLitCount += 1;
+          warmRedBias += (r - baseColor[0]) - (b - baseColor[2]);
+        } else if (lum < baseLuma - 10) {
+          coolShadowCount += 1;
+          coolBlueRetention += b / baseColor[2] - r / baseColor[0];
+        }
+      }
+    }
+    expect(warmLitCount).toBeGreaterThan(25);
+    expect(coolShadowCount).toBeGreaterThan(25);
+    expect(warmRedBias / warmLitCount).toBeGreaterThan(1.5);
+    expect(coolBlueRetention / coolShadowCount).toBeGreaterThan(0.02);
   });
 });
