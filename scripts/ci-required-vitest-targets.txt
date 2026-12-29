@@ -1147,6 +1147,7 @@ apps/web/src/domains/creator/layer
 apps/web/src/domains/creator/layer/studio-layer-lift-mediapipe-inference.test.ts
 apps/web/src/domains/creator/lettering/StudioBalloonPenAndTailsDrawer.test.tsx
 apps/web/src/domains/creator/lettering/StudioBubbleAutoShrinkPanel.test.tsx
+apps/web/src/domains/creator/lettering/StudioBubbleEmotionGallery.test.tsx
 apps/web/src/domains/creator/lettering/StudioBubbleLibraryPanel.test.tsx
 apps/web/src/domains/creator/lettering/StudioBubbleToolPopoverBody.structure.test.tsx
 apps/web/src/domains/creator/lettering/StudioBubbleToolPopoverBody.test.tsx
@@ -1156,7 +1157,11 @@ apps/web/src/domains/creator/lettering/StudioDictationMicButton.test.tsx
 apps/web/src/domains/creator/lettering/StudioParametricEmotionBubblePanel.test.tsx
 apps/web/src/domains/creator/lettering/StudioSfxPicker.test.tsx
 apps/web/src/domains/creator/lettering/StudioStrokeToBalloonCard.test.tsx
+apps/web/src/domains/creator/lettering/StudioTextEditOverlay.test.tsx
 apps/web/src/domains/creator/lettering/StudioTranslationCharacterCardSection.test.tsx
+apps/web/src/domains/creator/lettering/__tests__/StudioSmartBubbleCharacterPanel.insertion.test.tsx
+apps/web/src/domains/creator/lettering/__tests__/bubble-preset-editor.test.tsx
+apps/web/src/domains/creator/lettering/__tests__/studio-smart-editor-magic-suite.test.tsx
 apps/web/src/domains/creator/lettering/cut-sheet-ink.test.ts
 apps/web/src/domains/creator/lettering/slant-gutter-carries-artwork.test.ts
 apps/web/src/domains/creator/lettering/slant-gutter-tool.test.tsx
@@ -1446,6 +1451,7 @@ apps/web/src/domains/creator/shading/studio-normal-lighting-commit.test.ts
 apps/web/src/domains/creator/shading/studio-normal-lighting-history.test.tsx
 apps/web/src/domains/creator/shading/studio-normal-lighting-runtime.test.ts
 apps/web/src/domains/creator/shading/studio-normal-lighting.test.ts
+apps/web/src/domains/creator/shortcuts/studio-shortcut-conflict-guide.test.tsx
 apps/web/src/domains/creator/spatial-reader/StudioSpatialReaderPage.export.test.tsx
 apps/web/src/domains/creator/spatial-reader/StudioSpatialReaderPage.test.tsx
 apps/web/src/domains/creator/status-i18n/creator-rest-status-i18n.test.ts

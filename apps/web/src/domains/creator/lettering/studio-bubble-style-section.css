@@ -1,0 +1,45 @@
+[data-studio-tool-popover="bubble-menu"] {
+  /* 맨 위에 붙는 제목과 아래의 넣기 버튼 사이로 키보드 초점을 보낸다. */
+  scroll-padding-block: calc(3.5rem + 1px) 0.5rem;
+}
+@media (min-height: 28rem) {
+  [data-studio-tool-popover="bubble-menu"]:has(.bubble-style-section[open] .bubble-insert) {
+    scroll-padding-block-end: 3.75rem;
+  }
+}
+
+.bubble-style-section {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  word-break: keep-all;
+}
+.bubble-style-section > summary:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 1px;
+}
+.bubble-style-section[data-bubble-style="vector"] .bubble-style-icon { color: var(--color-cool); }
+.bubble-style-section[data-bubble-style="presets"] .bubble-style-icon { color: var(--color-good); }
+.bubble-style-section > summary::-webkit-details-marker { display: none; }
+.bubble-style-section[open] > summary .bubble-style-arrow { transform: rotate(90deg); }
+@media (prefers-reduced-motion: no-preference) {
+  .bubble-style-arrow { transition: transform 150ms ease-out; }
+}
+
+/* 고른 윤곽에만 색을 입힌다. 큰 미리보기의 색과 선은 원고와 같다. */
+.bubble-style-icon {
+  display: grid;
+  place-items: center;
+  flex: 0 0 36px;
+  height: 36px;
+  color: var(--color-accent);
+}
+.bubble-style-icon svg {
+  width: 100%;
+  height: 32px;
+  fill: var(--color-accent-soft);
+  filter: drop-shadow(1px 2px 0 color-mix(in oklch, var(--color-cool) 50%, transparent));
+}
+
+@media (forced-colors: active) {
+  .bubble-style-icon svg { filter: none; fill: Canvas; color: CanvasText; }
+}
