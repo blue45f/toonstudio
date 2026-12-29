@@ -16,8 +16,8 @@ import { createEmptyStudioPublicationAnalyticsDocument } from "../apps/web/src/d
 import { createEmptyStudioReleaseSchedule } from "../apps/web/src/domains/creator/workspace/release-schedule";
 import { buildStudioSavePayload } from "../apps/web/src/domains/creator/workspace/save-payload";
 
-import { prepareFilterMenuWorkspace } from "./lib/studio-filter-menu-workspace";
 import { ensureStudioFullTools } from "./lib/studio-drawing-readiness";
+import { prepareFilterMenuWorkspace } from "./lib/studio-filter-menu-workspace";
 import { openStudioLayerNavigator } from "./lib/studio-shell-interactions";
 import { openStudioProjectCenter } from "./lib/studio-verifier-entry-points";
 
