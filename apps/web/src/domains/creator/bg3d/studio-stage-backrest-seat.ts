@@ -1,4 +1,6 @@
-import { Matrix4, Mesh, Raycaster, Vector3, type Object3D } from "three";
+import { InstancedMesh, Matrix4, Mesh, Raycaster, SkinnedMesh, Vector3, type Object3D } from "three";
+
+import { isStudioBg3dRendererHelper } from "./studio-bg3d-capture-exclusion";
 
 import type { StageSpawnSpec } from "./studio-stage-actor-spawner";
 import { stageContactFootprint } from "./studio-stage-model-contact";
@@ -81,6 +83,8 @@ export function stageBackrestSupportsBody(body: Object3D, seat: StageSeatSupport
 function clearsChair(root: Object3D, seat: StageSeatSupport, chair: Chair, scale: number) {
   const skin = findStageContactSkin(root);
   if (!skin) return false;
+  root.parent?.updateWorldMatrix(true, false);
+  root.updateMatrixWorld(true);
   const [x, y, z] = seat.center;
   const project = new Matrix4().makeTranslation(0, 0, chair.anchorZ)
     .multiply(new Matrix4().makeScale(1 / scale, 1 / scale, 1 / scale))
@@ -94,30 +98,55 @@ function clearsChair(root: Object3D, seat: StageSeatSupport, chair: Chair, scale
     if (point.setFromMatrixPosition(leg.knee.matrixWorld).applyMatrix4(project).z < 0.225) return false;
   }
   const local = new Matrix4(), pending = [root];
-  let left = false, right = false;
+  let left = false, right = false, nodes = 4096, vertices = 300_000, indices = 1_200_000;
+  // Only drawn material ranges belong to the visible actor. A hidden fitted costume must not block its chair.
   while (pending.length) {
     const node = pending.pop();
-    if (!node?.visible || node.userData.studioBg3dRendererOverlay || node.userData.studioBg3dSelectionHighlightFor) continue;
+    if (--nodes < 0) return false;
+    if (!node?.visible || isStudioBg3dRendererHelper(node)) continue;
     if (node !== root && node.userData.studioBg3dEntityId && node.userData.studioBg3dEntityId !== root.userData.studioBg3dEntityId) continue;
+    if (pending.length + node.children.length > nodes) return false;
     pending.push(...node.children);
     if (!(node instanceof Mesh)) continue;
+    const { geometry, material } = node;
+    const materials = Array.isArray(material) ? material : [material];
+    const drawn = (m: (typeof materials)[number] | undefined) => Boolean(m?.visible && m.opacity > 0);
+    if (!materials.some(drawn)) continue;
+    const position = geometry.getAttribute("position"), index = geometry.index;
+    const count = index?.count ?? position?.count ?? 0;
+    if (!count || !position || position.itemSize < 3 || position.count > vertices || node instanceof InstancedMesh
+      || geometry.groups.length > 128 || !node.matrixWorld.elements.every(Number.isFinite)) return false;
+    if (node instanceof SkinnedMesh && (!node.skeleton || !geometry.getAttribute("skinIndex")
+      || !geometry.getAttribute("skinWeight"))) return false;
+    vertices -= position.count;
     local.multiplyMatrices(project, node.matrixWorld);
-    const count = node.geometry.getAttribute("position")?.count;
-    if (!count) return false;
-    for (let i = 0; i < count; i++) {
-      node.getVertexPosition(i, point).applyMatrix4(local);
-      const across = Math.abs(point.x), height = point.y + chair.top;
-      if (!Number.isFinite(across + height + point.z)) return false;
-      if (across > 0.214 || height > chair.size[1] + 0.005) continue;
-      // 정강이와 긴 옷자락은 좌판·앞다리를 통과할 수 없다. 양쪽 골반 아래에는 지지가 있어야 한다.
-      if (point.y < -0.012 && point.z < 0.205) return false;
-      if (node === skin.body && point.y <= 0.015 && across > 0.02 && across < 0.17 && Math.abs(point.z) < 0.16) {
-        if (point.x < 0) left = true;
-        else right = true;
+    const seen = new Uint8Array(position.count);
+    const groups = Array.isArray(material) ? geometry.groups : [{ start: 0, count, materialIndex: 0 }];
+    for (const group of groups) {
+      if (!drawn(materials[group.materialIndex ?? 0])) continue;
+      const start = Math.max(group.start, geometry.drawRange.start);
+      const end = Math.min(group.start + group.count, count, geometry.drawRange.start + geometry.drawRange.count);
+      if (!Number.isInteger(start) || !Number.isInteger(end) || start < 0 || end > count) return false;
+      for (let offset = start; offset < start + Math.floor(Math.max(0, end - start) / 3) * 3; offset++) {
+        if (--indices < 0) return false;
+        const i = index ? index.getX(offset) : offset;
+        if (!Number.isInteger(i) || i < 0 || i >= position.count) return false;
+        if (seen[i]) continue;
+        seen[i] = 1;
+        try { node.getVertexPosition(i, point).applyMatrix4(local); } catch { return false; }
+        const across = Math.abs(point.x), height = point.y + chair.top;
+        if (!Number.isFinite(across + height + point.z)) return false;
+        if (across > 0.214 || height > chair.size[1] + 0.005) continue;
+        // 정강이와 긴 옷자락은 좌판·앞다리를 통과할 수 없다. 양쪽 골반 아래에는 지지가 있어야 한다.
+        if (point.y < -0.012 && point.z < 0.205) return false;
+        if (node === skin.body && point.y <= 0.015 && across > 0.02 && across < 0.17 && Math.abs(point.z) < 0.16) {
+          if (point.x < 0) left = true;
+          else right = true;
+        }
+        // 옆기둥과 실제 등판 높이가 다르다. 아래가 빈 등받이까지 막힌 판으로 간주하지 않는다.
+        if (across >= 0.142 && point.z < chair.postFront + 0.006) return false;
+        if (height >= chair.panelBottom - 0.006 && point.z < chair.panelFront + 0.006) return false;
       }
-      // 옆기둥과 실제 등판 높이가 다르다. 아래가 빈 등받이까지 막힌 판으로 간주하지 않는다.
-      if (across >= 0.142 && point.z < chair.postFront + 0.006) return false;
-      if (height >= chair.panelBottom - 0.006 && point.z < chair.panelFront + 0.006) return false;
     }
   }
   return left && right;

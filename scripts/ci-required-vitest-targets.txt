@@ -566,6 +566,7 @@ apps/web/src/domains/creator/bg3d/studio-marketplace-procedural-scene.test.ts
 apps/web/src/domains/creator/bg3d/studio-stage-actor-spawner.test.ts
 apps/web/src/domains/creator/bg3d/studio-stage-backdrop-placement.test.ts
 apps/web/src/domains/creator/bg3d/studio-stage-backdrop-replacement.test.ts
+apps/web/src/domains/creator/bg3d/studio-stage-backrest-seat.test.ts
 apps/web/src/domains/creator/bg3d/studio-stage-bundled-export.test.ts
 apps/web/src/domains/creator/bg3d/studio-stage-companion-placement.test.ts
 apps/web/src/domains/creator/bg3d/studio-stage-mascot-pair.test.ts
@@ -575,6 +576,7 @@ apps/web/src/domains/creator/bg3d/studio-stage-numbered-pose.test.ts
 apps/web/src/domains/creator/bg3d/studio-stage-prop-rights.test.ts
 apps/web/src/domains/creator/bg3d/studio-stage-satchel-grip.test.ts
 apps/web/src/domains/creator/bg3d/studio-stage-scenery.test.ts
+apps/web/src/domains/creator/bg3d/studio-stage-seat-clearance.test.ts
 apps/web/src/domains/creator/bg3d/studio-stage-shot-psd-credit.test.ts
 apps/web/src/domains/creator/bg3d/studio-stage-webtoon-scenes.test.ts
 apps/web/src/domains/creator/bg3d/studio-stage-workshop-fingers.test.ts

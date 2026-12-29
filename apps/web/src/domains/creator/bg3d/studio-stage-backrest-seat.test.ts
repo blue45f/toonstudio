@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
-import { Box3, BoxGeometry, Group, Mesh, Raycaster, Vector3, type Object3D } from "three";
+import { Box3, BoxGeometry, Group, Mesh, MeshBasicMaterial, Raycaster, SkinnedMesh, Vector3, type Object3D } from "three";
 import { expect, it } from "vitest";
 
 import {
@@ -9,6 +9,7 @@ import {
 import { collectStudioBg3dThreeJoints, createStudioBg3dThreePoseController } from "./studio-background-3d-rig";
 import { createHost } from "./studio-bg3d-assistant-test-host";
 import { STUDIO_BG3D_ENVIRONMENT_ASSETS } from "./studio-bg3d-environment-catalog";
+import { registerStudioBg3dCaptureExcludedObject } from "./studio-bg3d-capture-exclusion";
 import { placeStudioBg3dImportedModel } from "./studio-bg3d-import-placement";
 import { measureStudioBg3dModelBounds } from "./studio-bg3d-model-bounds";
 import { DEFAULT_STUDIO_BG3D_SCENE_DOCUMENT as document } from "./studio-bg3d-scene-document";
@@ -175,10 +176,14 @@ it("의자의 접점이 같아도 등받이 방향이 다르거나 옷이 등판
   expect(stageSeatedCompanion(host, actor.body, [person, rotated])).toBe("blocked");
   group.position.set(...restored.position);
   group.rotation.set(...restored.rotation);
-  const cloth = new Mesh(new BoxGeometry(0.04, 0.04, 0.04));
+  const cloth = new Mesh(new BoxGeometry(0.04, 0.04, 0.04), new MeshBasicMaterial());
   const { center: [x, y, z], rotationY } = actor.seat;
   cloth.position.copy(actor.root.worldToLocal(new Vector3(x - Math.sin(rotationY) * 0.26, y + 0.14, z - Math.cos(rotationY) * 0.26)));
   actor.root.add(cloth);
+  expect(stageSeatedCompanion(host, actor.body)).toBe("blocked");
+  cloth.material.visible = false;
+  expect(stageSeatedCompanion(host, actor.body)).toMatchObject({ id: restored.id });
+  cloth.material.visible = true;
   expect(stageSeatedCompanion(host, actor.body)).toBe("blocked");
   cloth.visible = false;
   expect(stageSeatedCompanion(host, actor.body)).toMatchObject({ id: restored.id });
@@ -238,7 +243,7 @@ it("불완전한 접점과 뒤늦게 움직인 배역, 등받이나 좌판을 �
   body.position.z += 0.1;
   expect(plan()).toBeNull();
   body.position.z -= 0.1;
-  const cloth = new Mesh(new BoxGeometry(0.04, 0.04, 0.04));
+  const cloth = new Mesh(new BoxGeometry(0.04, 0.04, 0.04), new MeshBasicMaterial());
   root.add(cloth);
   const [x, y, z] = seat.center;
   for (const [lift, behind] of [[0.14, 0.26], [-0.035, 0]]) {
@@ -247,6 +252,22 @@ it("불완전한 접점과 뒤늦게 움직인 배역, 등받이나 좌판을 �
     )));
     expect(plan()).toBeNull();
   }
+  cloth.material.visible = false;
+  expect(plan()).not.toBeNull();
+  cloth.material.visible = true;
+  expect(plan()).toBeNull();
+  cloth.geometry.setDrawRange(0, 0);
+  expect(plan()).not.toBeNull();
+  cloth.geometry.setDrawRange(0, Infinity);
+  expect(plan()).toBeNull();
   cloth.visible = false;
+  expect(plan()).not.toBeNull();
+  cloth.visible = true;
+  registerStudioBg3dCaptureExcludedObject(cloth);
+  expect(plan()).not.toBeNull();
+  const incomplete = new SkinnedMesh(new BoxGeometry(0.04, 0.04, 0.04));
+  root.add(incomplete);
+  expect(plan()).toBeNull();
+  incomplete.visible = false;
   expect(plan()).not.toBeNull();
 });
