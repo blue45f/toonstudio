@@ -22,6 +22,7 @@ import { SCENE_PROPS, SceneProp3D } from "./studio-vrm-procedural-scene-props";
 import { WARDROBE_SLOTS } from "./studio-vrm-wardrobe";
 import { vrmBonesFaceBack } from "./vrm-forward-axis-normalizer";
 import { VrmActor } from "./StudioVrmActor";
+import { StudioVrmDemandShadowController } from "./StudioVrmDemandShadowController";
 import { StudioVrmStillInk } from "./StudioVrmStillInk";
 import { StudioVrmAvatarForge } from "./StudioVrmAvatarForge";
 import { StudioVrmBroadcastPreviewBridge } from "./StudioVrmBroadcastPreview";
@@ -378,9 +379,10 @@ export function StudioVrmPoserViewport({ h, presentation = "poser", framingPoseI
                   gl={{ alpha: true, antialias: !h.vrmLowQualityMode && gpuTier !== "low", powerPreference: h.vrmLowQualityMode ? "low-power" : "high-performance" }}
                   onCreated={({ gl }) => {
                     gl.outputColorSpace = THREE.SRGBColorSpace; gl.toneMapping = THREE.ACESFilmicToneMapping; gl.toneMappingExposure = 1.0;
-                    gl.setClearColor(0x000000, 0); gl.setClearAlpha(0);
+                    gl.shadowMap.autoUpdate = false; gl.shadowMap.needsUpdate = true; gl.setClearColor(0x000000, 0); gl.setClearAlpha(0);
                   }}
                 >
+                  <StudioVrmDemandShadowController activeMotion={Boolean(idleAnimation || physicsPreview || webcamActive || jointHandleInteracting || isViewportHandIkDragging || persistentIkReconciling)} sceneDeps={[vrm, bodyRotation, bodyScale, customBones, customYOffset, poseTranslations, expressionWeights, fingerEdits, proportionRigRevision, avatarForgeState, avatarForgeReferencePreviewActive, lighting, lightingTone, envVariant, mannequinMode, activeProps, propAttachments, vrmPropItems, h.costumeState, h.wardrobeAutoHide, wardrobeState, wardrobeFitReport, captureActive, broadcastPreviewReceipt, idleAnimation, physicsPreview, webcamActive]} />
                   <StudioVrmCanvasSizeSync dpr={canvasDpr} paused={captureActive} />
                   {previewDisplay && vrm ? (
                     <StudioVrmStillInk vrm={vrm} refineInk={refineInk} movingPreview={movingPreview} captureOperationRef={h.captureOperationRef} />

@@ -27,21 +27,28 @@ type Localize = (ko: string, en: string) => string;
 const koreanOnly: Localize = (ko) => ko;
 
 /** 설정에 켜진 동작만 사람 말로 안내한다. `localize`를 넘기면 영어 화면에서도 맞는 문구가 나온다. */
+export function studioTouchGestureSteps(
+  preferences: StudioTouchTapPreferences,
+  localize: Localize = koreanOnly,
+) {
+  const hints: { fingers: 2 | 3 | 4; pinch?: boolean; label: string }[] = [];
+  if (preferences.twoFinger === "pan-zoom") {
+    hints.push({ fingers: 2, pinch: true, label: localize("두 손가락으로 캔버스를 이동·확대해요.", "Use two fingers to pan and zoom the canvas.") });
+  }
+  if (resolveStudioTouchTapAction(2, preferences) === "undo") {
+    hints.push({ fingers: 2, label: localize("두 손가락으로 톡 치면 되돌려요.", "Tap with two fingers to undo.") });
+  }
+  const three = resolveStudioTouchTapAction(3, preferences);
+  if (three === "redo") hints.push({ fingers: 3, label: localize("세 손가락으로 톡 치면 다시 해요.", "Tap with three fingers to redo.") });
+  else if (three === "undo") hints.push({ fingers: 3, label: localize("세 손가락으로 톡 치면 되돌려요.", "Tap with three fingers to undo.") });
+  else if (three === "toggle-ui") hints.push({ fingers: 3, label: localize("세 손가락으로 톡 치면 캔버스만 보기를 켜거나 꺼요.", "Tap with three fingers to turn Canvas only on or off.") });
+  hints.push({ fingers: 4, label: localize("네 손가락으로 톡 치면 캔버스만 보기를 켜거나 꺼요.", "Tap with four fingers to turn Canvas only on or off.") });
+  return hints;
+}
+
 export function studioTouchGestureHint(
   preferences: StudioTouchTapPreferences,
   localize: Localize = koreanOnly,
 ): string {
-  const hints: string[] = [];
-  if (preferences.twoFinger === "pan-zoom") {
-    hints.push(localize("두 손가락으로 캔버스를 이동·확대해요.", "Use two fingers to pan and zoom the canvas."));
-  }
-  if (resolveStudioTouchTapAction(2, preferences) === "undo") {
-    hints.push(localize("두 손가락으로 톡 치면 되돌려요.", "Tap with two fingers to undo."));
-  }
-  const three = resolveStudioTouchTapAction(3, preferences);
-  if (three === "redo") hints.push(localize("세 손가락으로 톡 치면 다시 해요.", "Tap with three fingers to redo."));
-  else if (three === "undo") hints.push(localize("세 손가락으로 톡 치면 되돌려요.", "Tap with three fingers to undo."));
-  else if (three === "toggle-ui") hints.push(localize("세 손가락으로 톡 치면 캔버스만 보기를 켜거나 꺼요.", "Tap with three fingers to turn Canvas only on or off."));
-  hints.push(localize("네 손가락으로 톡 치면 캔버스만 보기를 켜거나 꺼요.", "Tap with four fingers to turn Canvas only on or off."));
-  return hints.join(" ");
+  return studioTouchGestureSteps(preferences, localize).map(({ label }) => label).join(" ");
 }

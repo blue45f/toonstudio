@@ -41,7 +41,7 @@ export const BRUSH_STUDIO_V6_TEXTURE_RECIPE_SEEDS: readonly BrushStudioV6RecipeS
       "texture-chalk",
       "분필 질감",
       BRUSH_STUDIO_V6_TEXTURE_RECIPE_GROUP,
-      "노이즈 패턴을 height 결합으로 눌러 골에만 분필 가루가 앉는 질감. 가볍게 긋면 끊기고 세게 누르면 면이 찬다. 텍스처 스펙은 BRUSH_STUDIO_V6_TEXTURE_RECIPE_SPECS(texture-chalk)와 연동.",
+      "노이즈 패턴을 height 결합으로 눌러 골에만 분필 가루가 앉는 질감. 가볍게 긋면 끊기고 세게 누르면 면이 찬다.",
       {
         slots: {
           carrier: "carrier-libmypaint-dabs",
@@ -59,7 +59,7 @@ export const BRUSH_STUDIO_V6_TEXTURE_RECIPE_SEEDS: readonly BrushStudioV6RecipeS
       "texture-canvas-oil",
       "캔버스 유화",
       BRUSH_STUDIO_V6_TEXTURE_RECIPE_GROUP,
-      "캔버스 직조 패턴을 overlay 결합으로 얹어 실의 올이 안료 위로 드러나는 유화. 두껍게 쌓을수록 직조가 또렷해진다. 텍스처 스펙은 BRUSH_STUDIO_V6_TEXTURE_RECIPE_SPECS(texture-canvas-oil)와 연동.",
+      "캔버스 직조 패턴을 overlay 결합으로 얹어 실의 올이 안료 위로 드러나는 유화. 두껍게 쌓을수록 직조가 또렷해진다.",
       {
         slots: {
           motion: "motion-brush-inertia",
@@ -88,7 +88,7 @@ export const BRUSH_STUDIO_V6_TEXTURE_RECIPE_SEEDS: readonly BrushStudioV6RecipeS
       "texture-halftone-tone",
       "망점 톤",
       BRUSH_STUDIO_V6_TEXTURE_RECIPE_GROUP,
-      "망점 도트 패턴을 height 결합으로 읽어 도트 중심(패턴 골)에만 잉크가 닿는 톤 브러시. 문서 좌표 고정이라 확대·이동에도 위상이 흔들리지 않는다. 텍스처 스펙은 BRUSH_STUDIO_V6_TEXTURE_RECIPE_SPECS(texture-halftone-tone)와 연동.",
+      "망점 도트 패턴을 height 결합으로 읽어 도트 중심(패턴 골)에만 잉크가 닿는 톤 브러시. 문서 좌표 고정이라 확대·이동에도 위상이 흔들리지 않는다.",
       {
         slots: {
           motion: "motion-direct",
@@ -106,7 +106,7 @@ export const BRUSH_STUDIO_V6_TEXTURE_RECIPE_SEEDS: readonly BrushStudioV6RecipeS
       "texture-rough-charcoal",
       "거친 목탄",
       BRUSH_STUDIO_V6_TEXTURE_RECIPE_GROUP,
-      "낮은 깊이의 height 결합과 큰 깊이 흔들림으로 획마다 닿는 면이 달라지는 거친 목탄. 종이 골에만 가루가 남아 옆으로 문지르면 번진다. 텍스처 스펙은 BRUSH_STUDIO_V6_TEXTURE_RECIPE_SPECS(texture-rough-charcoal)와 연동.",
+      "낮은 깊이의 height 결합과 큰 깊이 흔들림으로 획마다 닿는 면이 달라지는 거친 목탄. 종이 골에만 가루가 남아 옆으로 문지르면 번진다.",
       {
         slots: {
           carrier: "carrier-libmypaint-dabs",
@@ -125,7 +125,7 @@ export const BRUSH_STUDIO_V6_TEXTURE_RECIPE_SEEDS: readonly BrushStudioV6RecipeS
       "texture-fibre-pencil",
       "종이 섬유 연필",
       BRUSH_STUDIO_V6_TEXTURE_RECIPE_GROUP,
-      "종이 섬유 패턴을 linear-height 결합으로 읽어 섬유 결을 따라 흑연이 걸리는 연필. 가벼운 해칭에서 결이 가장 잘 드러난다. 텍스처 스펙은 BRUSH_STUDIO_V6_TEXTURE_RECIPE_SPECS(texture-fibre-pencil)와 연동.",
+      "종이 섬유 패턴을 linear-height 결합으로 읽어 섬유 결을 따라 흑연이 걸리는 연필. 가벼운 해칭에서 결이 가장 잘 드러난다.",
       {
         slots: {
           carrier: "carrier-webgpu-ribbon",
@@ -143,7 +143,7 @@ export const BRUSH_STUDIO_V6_TEXTURE_RECIPE_SEEDS: readonly BrushStudioV6RecipeS
       "texture-granule-wash",
       "과립 워시",
       BRUSH_STUDIO_V6_TEXTURE_RECIPE_GROUP,
-      "노이즈 패턴을 subtract 결합으로 덜어내 안료가 과립처럼 빠져나간 자리가 남는 워시. 물이 마른 뒤의 침전 질감을 가볍게 흉내 낸다. 텍스처 스펙은 BRUSH_STUDIO_V6_TEXTURE_RECIPE_SPECS(texture-granule-wash)와 연동.",
+      "노이즈 패턴을 subtract 결합으로 덜어내 안료가 과립처럼 빠져나간 자리가 남는 워시. 물이 마른 뒤의 침전 질감을 가볍게 흉내 낸다.",
       {
         slots: {
           carrier: "carrier-hokusai-dabs",

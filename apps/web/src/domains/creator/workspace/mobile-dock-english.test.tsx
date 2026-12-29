@@ -2,7 +2,7 @@
 
 /** 휴대폰 아래 막대와 거기서 여는 칸(고른 요소의 빠른 작업, 그리기 설정, 색각 검수 등)에 영어 화면에서 한국어가 남지 않는지 지킨다. */
 
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { hangulOnScreen, showStudioIn } from "../__fixtures__/studio-english-screen.test-support";
@@ -72,16 +72,23 @@ describe("영어 화면의 휴대폰 아래 막대", () => {
     expect(hangulOnScreen(container)).toEqual([]);
   });
 
-  it.each<[string, Record<string, unknown>, string]>([
-    ["그림", { selected: PICTURE, advancedFillUnsupportedReason: "잠긴 레이어는 채울 수 없어요." }, "Fill"],
-    ["잠긴 그림", { selected: PICTURE, selectionLocked: true }, "Unlock"],
-    ["말풍선", { selected: { ...PICTURE, type: "bubble", variant: "speech", text: "Hi" }, selectionTextEditLabel: "대사 편집" }, "Edit dialogue"],
-    ["글자", { selected: { ...PICTURE, type: "text", text: "Hi" }, selectionTextEditLabel: "글자 편집" }, "Edit text"],
-    ["여러 요소", { marqueeIds: ["a", "b"] }, "Delete 2"],
-  ])("고른 것이 %s일 때 빠른 작업이 모두 영어다", (_name, over, button) => {
+  it.each<[string, Record<string, unknown>, string, "toolbar" | "more"]>([
+    ["그림", { selected: PICTURE, advancedFillUnsupportedReason: "잠긴 레이어는 채울 수 없어요." }, "Fill", "more"],
+    ["잠긴 그림", { selected: PICTURE, selectionLocked: true }, "Unlock", "more"],
+    ["말풍선", { selected: { ...PICTURE, type: "bubble", variant: "speech", text: "Hi" }, selectionTextEditLabel: "대사 편집" }, "Edit dialogue", "toolbar"],
+    ["글자", { selected: { ...PICTURE, type: "text", text: "Hi" }, selectionTextEditLabel: "글자 편집" }, "Edit text", "toolbar"],
+    ["여러 요소", { marqueeIds: ["a", "b"] }, "Delete 2", "more"],
+  ])("고른 것이 %s일 때 빠른 작업이 모두 영어다", (_name, over, button, location) => {
     const { container } = dock({ tool: "select", ...over });
-    expect(screen.getByRole("toolbar", { name: "Quick actions for the selection" })).toBeTruthy();
-    expect(screen.getByRole("button", { name: button })).toBeTruthy();
+    const toolbar = within(screen.getByRole("toolbar", { name: "Quick actions for the selection" }));
+    const more = toolbar.getByRole("button", { name: "More", expanded: false });
+    if (location === "more") {
+      expect(toolbar.queryByRole("button", { name: button })).toBeNull();
+      expect(hangulOnScreen(container)).toEqual([]);
+      fireEvent.click(more);
+      expect(more.getAttribute("aria-expanded")).toBe("true");
+    }
+    expect(toolbar.getByRole("button", { name: button })).toBeTruthy();
     expect(hangulOnScreen(container)).toEqual([]);
   });
 

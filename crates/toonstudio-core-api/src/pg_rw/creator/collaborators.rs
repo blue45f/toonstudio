@@ -152,7 +152,8 @@ pub fn invite_collaborator(
     }
     let role_owned = role.to_string();
     let invitation_id = random_uuid_v4();
-    pool.with_rw_tx(move |tx| {
+    let wid_inv = wid.clone();
+    let res = pool.with_rw_tx(move |tx| {
         Box::pin(async move {
             let _ = require_active_user_for_share_tx(tx, &actor).await?;
             let Some(access) = tx.query_opt(LOCK_WORK_ACCESS_FOR_UPDATE_SQL, &[&wid, &actor]).await.map_err(map_creator_pg_error)? else {
@@ -192,7 +193,11 @@ pub fn invite_collaborator(
                 "eventSequence": ev.try_get::<_, i64>(0).map_err(decode_err)?,
             }))
         })
-    })
+    });
+    if res.is_ok() {
+        crate::routes::studio_stroke_access::invalidate_work_access(&wid_inv);
+    }
+    res
 }
 
 pub fn respond_collaborator_invite(
@@ -206,7 +211,8 @@ pub fn respond_collaborator_invite(
     let wid = normalize_id(work_id, MAX_ID_UTF16_LEN, WORK_NOT_FOUND_MSG)?;
     let inv = normalize_id(invitation_id, MAX_ID_UTF16_LEN, INVALID_INVITE_MSG)?;
     let (next_status, action) = if accept { ("active", "accept") } else { ("declined", "decline") };
-    pool.with_rw_tx(move |tx| {
+    let wid_inv = wid.clone();
+    let res = pool.with_rw_tx(move |tx| {
         Box::pin(async move {
             let _ = require_active_user_for_share_tx(tx, &actor).await?;
             if tx.query_opt(LOCK_WORK_ACCESS_FOR_UPDATE_SQL, &[&wid, &actor]).await.map_err(map_creator_pg_error)?.is_none() {
@@ -222,7 +228,11 @@ pub fn respond_collaborator_invite(
             tx.execute(INSERT_COLLAB_EVENT_SQL, &[&ev_id, &wid, &actor, &actor, &action, &before, &after]).await.map_err(map_creator_pg_error)?;
             Ok(json!({ "workId": wid, "userId": actor, "role": role, "status": next_status, "respondedAt": row.try_get::<_, String>(2).map_err(decode_err)? }))
         })
-    })
+    });
+    if res.is_ok() {
+        crate::routes::studio_stroke_access::invalidate_work_access(&wid_inv);
+    }
+    res
 }
 
 pub fn change_collaborator_role(
@@ -237,7 +247,8 @@ pub fn change_collaborator_role(
     let target = normalize_id(target_user_id, MAX_ID_UTF16_LEN, COLLAB_NOT_FOUND_MSG)?;
     if !is_valid_collaborator_role(next_role) { return Err(PgRwError::BadRequest(INVALID_INPUT_MSG.to_string())); }
     let role_owned = next_role.to_string();
-    pool.with_rw_tx(move |tx| {
+    let wid_inv = wid.clone();
+    let res = pool.with_rw_tx(move |tx| {
         Box::pin(async move {
             let _ = require_active_user_for_share_tx(tx, &actor).await?;
             let Some(access) = tx.query_opt(LOCK_WORK_ACCESS_FOR_UPDATE_SQL, &[&wid, &actor]).await.map_err(map_creator_pg_error)? else {
@@ -268,7 +279,11 @@ pub fn change_collaborator_role(
                 "updatedAt": row.try_get::<_, String>(2).map_err(decode_err)?,
             }))
         })
-    })
+    });
+    if res.is_ok() {
+        crate::routes::studio_stroke_access::invalidate_work_access(&wid_inv);
+    }
+    res
 }
 
 pub fn remove_collaborator(
@@ -280,7 +295,8 @@ pub fn remove_collaborator(
     let actor = require_actor_id(actor_id)?;
     let wid = normalize_id(work_id, MAX_ID_UTF16_LEN, WORK_NOT_FOUND_MSG)?;
     let target = normalize_id(target_user_id, MAX_ID_UTF16_LEN, COLLAB_NOT_FOUND_MSG)?;
-    pool.with_rw_tx(move |tx| {
+    let wid_inv = wid.clone();
+    let res = pool.with_rw_tx(move |tx| {
         Box::pin(async move {
             let _ = require_active_user_for_share_tx(tx, &actor).await?;
             let Some(access) = tx.query_opt(LOCK_WORK_ACCESS_FOR_UPDATE_SQL, &[&wid, &actor]).await.map_err(map_creator_pg_error)? else {
@@ -303,7 +319,11 @@ pub fn remove_collaborator(
             tx.execute(INSERT_COLLAB_EVENT_SQL, &[&ev_id, &wid, &actor, &target, &"remove", &before, &Option::<Value>::None]).await.map_err(map_creator_pg_error)?;
             Ok(json!({ "workId": wid, "userId": target, "removed": true }))
         })
-    })
+    });
+    if res.is_ok() {
+        crate::routes::studio_stroke_access::invalidate_work_access(&wid_inv);
+    }
+    res
 }
 
 fn decode_shared_works_cursor(cursor: &str) -> Result<(String, String), PgRwError> {

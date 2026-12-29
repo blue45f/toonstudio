@@ -1,16 +1,14 @@
 import { describe, expect, it } from "vitest";
 
+import { SITE_NAVIGATION_GROUPS, SITE_NAVIGATION_ITEMS, SITE_UTILITY_NAVIGATION } from "./site-navigation";
 import {
   DIRECTORY_NAVIGATION_EXPOSURE_CONTEXT,
   NAVIGATION_TIER_RANK,
-  SITE_NAVIGATION_GROUPS,
-  SITE_NAVIGATION_ITEMS,
-  SITE_UTILITY_NAVIGATION,
   directoryNavigationOrder,
   effectiveNavigationTier,
   resolveNavigationGroupsFor,
   resolveNavigationOrder,
-} from "./site-navigation";
+} from "./site-navigation-order";
 
 /**
  * S1-3 판정: 모바일 메뉴·푸터·⌘K 세 디렉터리 렌더러가 같은 정책 함수를

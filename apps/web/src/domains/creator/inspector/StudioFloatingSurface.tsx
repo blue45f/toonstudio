@@ -660,11 +660,7 @@ export const StudioFloatingSurface = forwardRef<
     height: displayedRect.height,
     zIndex: resolvedZIndex,
     transform: "translate3d(0, 0, 0)",
-    willChange: dragging
-      ? "transform"
-      : resizing
-        ? "left, top, width, height"
-        : undefined,
+    willChange: dragging ? "transform" : resizing ? "left, top, width, height" : undefined,
   } satisfies CSSProperties;
 
   return (
@@ -972,29 +968,33 @@ export const StudioFloatingSurface = forwardRef<
         {children}
       </div>
 
-      {!minimized ? RESIZE_HANDLES.map((handle) => (
-        <button
-          key={handle.edge}
-          type="button"
-          disabled={committedLayout.sizeLocked}
-          aria-label={resizeHandleAriaLabel(label, handle.label)}
-          aria-keyshortcuts="Alt+ArrowUp Alt+ArrowDown Alt+ArrowLeft Alt+ArrowRight"
-          data-studio-floating-surface-resize-handle={handle.edge}
-          className={cn(
-            "absolute z-20 touch-none border-0 bg-transparent p-0 disabled:cursor-not-allowed",
-            handle.className,
-            handle.edge === "se" && [
-              "rounded-tl-md after:absolute after:bottom-1 after:right-1 after:size-2.5 after:border-b-2 after:border-r-2 after:border-fg-3/70",
-              "hover:bg-raised focus-visible:bg-raised",
-            ],
-            STUDIO_EASE,
-            STUDIO_FOCUS_RING,
-          )}
-          onKeyDown={(event) => handleResizeKeyDown(event, handle.edge)}
-          onPointerDown={(event: ReactPointerEvent<HTMLButtonElement>) =>
-            beginPointerSession(event, "resize", handle.edge, handle.cursor)}
-        />
-      )) : null}
+      {/* 가장자리 손잡이만 고유 크기를 써서 제목 표시줄의 버튼을 가리지 않는다. */}
+      {!minimized && (
+        <div data-own-control-size="true" className="contents">
+          {RESIZE_HANDLES.map((handle) => (
+            <button
+              key={handle.edge}
+              type="button"
+              disabled={committedLayout.sizeLocked}
+              aria-label={resizeHandleAriaLabel(label, handle.label)}
+              aria-keyshortcuts="Alt+ArrowUp Alt+ArrowDown Alt+ArrowLeft Alt+ArrowRight"
+              data-studio-floating-surface-resize-handle={handle.edge}
+              className={cn(
+                "absolute z-20 touch-none border-0 bg-transparent p-0 disabled:cursor-not-allowed",
+                handle.className,
+                handle.edge === "se" && [
+                  "rounded-tl-md after:absolute after:bottom-1 after:right-1 after:size-2.5 after:border-b-2 after:border-r-2 after:border-fg-3/70",
+                  "hover:bg-raised focus-visible:bg-raised",
+                ],
+                STUDIO_EASE,
+                STUDIO_FOCUS_RING,
+              )}
+              onKeyDown={(event) => handleResizeKeyDown(event, handle.edge)}
+              onPointerDown={(event) => beginPointerSession(event, "resize", handle.edge, handle.cursor)}
+            />
+          ))}
+        </div>
+      )}
     </div>
   );
 });

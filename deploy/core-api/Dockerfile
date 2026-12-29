@@ -2,10 +2,11 @@
 
 FROM rust:1.97.0-bookworm@sha256:8fa55b2f3ddf97471ab6a767bfa3f37e6bad0986ba823e75fea57e2a2a5c3073 AS rust-builder
 WORKDIR /build
-# The image context can omit the workspace root. Match server-release, not
-# panic=abort: http_server isolates handler panics at the request boundary.
-ENV CARGO_PROFILE_RELEASE_LTO=fat \
-    CARGO_PROFILE_RELEASE_CODEGEN_UNITS=1 \
+# The image context can omit the workspace root. Use Thin-LTO with 4 codegen units
+# for balanced build speed and binary perf, keeping panic=unwind so http_server
+# isolates handler panics at the request boundary.
+ENV CARGO_PROFILE_RELEASE_LTO=thin \
+    CARGO_PROFILE_RELEASE_CODEGEN_UNITS=4 \
     CARGO_PROFILE_RELEASE_STRIP=true \
     CARGO_PROFILE_RELEASE_PANIC=unwind
 

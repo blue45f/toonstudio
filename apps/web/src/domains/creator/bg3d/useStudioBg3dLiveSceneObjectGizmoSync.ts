@@ -13,6 +13,7 @@ import {
   computeStudioSpatialEntityTag16,
   StudioSpatialPoseInterpolator,
 } from "../live/studio-live-spatial-pose-interpolator";
+import { markStudioBg3dShadowMapDirty } from "./studio-bg3d-shadow-dirty";
 
 export const STUDIO_BG3D_SCENE_OBJECT_TAG_PREFIX = "bg3d-object:" as const;
 export const STUDIO_BG3D_SCENE_OBJECT_AXIS_MIN = -10_000 as const;
@@ -588,6 +589,11 @@ export function StudioBg3dSceneObjectLiveGizmoBridge({
   localActorId = null,
 }: StudioBg3dSceneObjectLiveGizmoBridgeProps): null {
   const invalidate = useThree((state) => state.invalidate);
+  const gl = useThree((state) => state.gl);
+  const invalidateWithShadow = useCallback(() => {
+    markStudioBg3dShadowMapDirty(gl);
+    invalidate();
+  }, [gl, invalidate]);
   const resolvedCanonicalEntities = useMemo(() => {
     if (canonicalEntities) return canonicalEntities;
     if (!primitives?.length && !customModels?.length) return EMPTY_CANONICAL_ENTITIES;
@@ -601,7 +607,7 @@ export function StudioBg3dSceneObjectLiveGizmoBridge({
     draggingEntityIdsRef,
     draggingEntityIdRef,
     canonicalEntities: resolvedCanonicalEntities,
-    invalidate,
+    invalidate: invalidateWithShadow,
     enabled,
     localActorId,
   });

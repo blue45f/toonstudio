@@ -1,7 +1,8 @@
-import { useFrame } from "@react-three/fiber";
+import { useFrame, useThree } from "@react-three/fiber";
 import { useLayoutEffect, useRef } from "react";
 
 import { createStudioVrmBackpackStraps } from "./studio-vrm-backpack-straps";
+import { markStudioVrmShadowMapDirty } from "./studio-vrm-shadow-dirty";
 
 import type { PropMetricSource } from "./studio-vrm-prop-sockets";
 import type { StudioVrmPropAttachment } from "./StudioVrmWardrobePropsProjection";
@@ -16,6 +17,7 @@ export function useStudioVrmBackpackStraps(
   source: PropMetricSource | undefined, paused: boolean,
   renderer: Attachment["renderer"], onProjectionMount: Attachment["onProjectionMount"],
 ) {
+  const gl = useThree((state) => state.gl);
   const straps = useRef<ReturnType<typeof createStudioVrmBackpackStraps>>(null);
   useLayoutEffect(() => {
     if (!object || item.propId !== "backpack") return;
@@ -29,6 +31,9 @@ export function useStudioVrmBackpackStraps(
   }, [vrm, object, item, source, renderer, onProjectionMount]);
   // 소품의 월드 변환(-2), 정규화 자세의 원본 본 전송(-1)이 끝난 뒤 옷을 표집한다.
   useFrame(() => {
-    if (!paused) straps.current?.update();
+    if (!paused && straps.current) {
+      straps.current.update();
+      markStudioVrmShadowMapDirty(gl ?? renderer);
+    }
   });
 }

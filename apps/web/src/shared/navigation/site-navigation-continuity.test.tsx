@@ -14,7 +14,7 @@ import {
   CREATOR_JOURNEY_STAGES,
   resolveShellJourneySummary,
 } from "@/shared/components/workspace/page-role-journey-shell-lite";
-import { workspaceNavigationActiveId } from "@/shared/components/workspace/workspace-navigation-model";
+import { workspaceNavigationActiveId } from "@/shared/components/workspace/workspace-active-destination";
 import { useI18n } from "@/shared/lib/i18n-core";
 import {
   clearRememberedCatalogReturnForTest,

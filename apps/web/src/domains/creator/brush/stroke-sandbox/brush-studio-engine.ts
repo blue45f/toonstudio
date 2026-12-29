@@ -91,7 +91,7 @@ const LABELS: Readonly<Record<string, string>> = Object.freeze({
   "pigment-paint": "맑은 물감",
   "pigment-km7-spectral": "7밴드 분광 KM (WebGPU)",
 
-  "input-pointer-v3": "Pointer Input V3", "motion-direct": "Direct", "motion-adaptive-ema": "Adaptive EMA", "motion-spring": "Spring", "motion-google-ink": "Google Ink Modeler", "motion-brush-inertia": "Brush Inertia", "motion-lazy-leash": "Lazy Leash",
+  "input-pointer-v3": "고정밀 포인터 입력", "motion-direct": "Direct", "motion-adaptive-ema": "Adaptive EMA", "motion-spring": "Spring", "motion-google-ink": "Google Ink Modeler", "motion-brush-inertia": "Brush Inertia", "motion-lazy-leash": "Lazy Leash",
   "carrier-webgpu-centerline": "WebGPU Centerline", "carrier-perfect-outline": "Perfect Freehand Outline", "carrier-google-mesh": "Google Ink Mesh", "carrier-webgpu-ribbon": "WebGPU Tilt Ribbon", "carrier-libmypaint-dabs": "libmypaint Dabs", "carrier-hokusai-dabs": "Hokusai Dabs", "carrier-krita-hairy": "Krita Hairy Carrier", "carrier-webgpu-particles": "WebGPU Particle Stream", "carrier-p5-flow": "p5.brush Flow Carrier",
   "tip-round-sdf": "Round SDF", "tip-chisel-sdf": "Chisel SDF", "tip-grain-exemplar": "Captured Grain Tip", "tip-krita-dual": "Krita Dual Tip", "tip-pigment-normal": "Normal-mapped Tip", "tip-motif-atlas": "Motif Atlas",
   "surface-smooth": "Smooth Film", "surface-kent": "Kent Paper", "surface-coldpress": "Cold-press Watercolor", "surface-printmaking": "Printmaking Tooth", "surface-linen": "Linen Canvas", "surface-porous": "Porous Fiber", "surface-realbrush": "Captured Material Surface", "deposit-watercolor": "Capillary Watercolor Deposit",

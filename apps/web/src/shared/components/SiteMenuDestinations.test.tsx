@@ -6,7 +6,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { useI18n } from "@/shared/lib/i18n";
 import { SiteMenuDestinations } from "./SiteMenuDestinations";
 import { CREATOR_JOURNEY_STAGES, CORE_SURFACE_QUICK_LINKS } from "./workspace/page-role-journey-map";
-import { resolveNavigationGroupsFor } from "./site-navigation";
+import { resolveNavigationGroupsFor } from "./site-navigation-order";
 import { EXTRA_SITE_MENU_DESTINATIONS, searchSiteMenu } from "./site-menu-search";
 
 afterEach(() => { cleanup(); useI18n.getState().setLang("ko"); });
@@ -39,7 +39,15 @@ describe("목적별 메뉴 검색", () => {
 
   it.each([
     ["콘티 쓰기", "/studio/story-tools"], ["말풍선", "/studio/comic"],
-    ["ㅁ ㅍ ㅅ", "/studio/comic"], ["ㅂㄹㅅ", "/studio/assets/brushes/new"],
+    ["ㅁ ㅍ ㅅ", "/studio/comic"], ["ㅂㄹㅅ", "/studio/brushes"],
+    ["글쓰기", "/studio/stories"], ["소설 쓰기", "/studio/stories"],
+    ["브러시", "/studio/brushes"], ["브러시 만들기", "/studio/assets/brushes/new"],
+    ["말풍선 넣고 싶어", "/studio/comic"], ["소설 쓰고 싶어요", "/studio/stories"],
+    ["내보내는 법", "/studio/publish"], ["팀 검수하고 싶어요", "/production"],
+    ["타임라인", "/studio/animation"], ["캐릭터 시트", "/studio/character"],
+    ["브랜드 필름", "/brand-film"], ["AI 창작 실험실", "/studio/ai-lab"],
+    ["승인 요청", "/production#review-inbox"], ["팀·권한", "/team/people"],
+    ["소재 탐색", "/market/browse"], ["변경 기록", "/studio/versions"],
     ["원고 가져오기", "/studio/import"], ["speech bubble", "/studio/comic"],
     ["연재 관리", "/production"], ["회차 마감", "/production"], ["마감", "/production"],
     ["팀 검수", "/production"], ["작품 운영", "/production"], ["deadline", "/production"],
@@ -171,11 +179,16 @@ describe("목적별 메뉴 검색", () => {
     const { container } = render(<MemoryRouter><SiteMenuDestinations locale="ko" currentGroupId={null} isActive={() => false} menuId="compact-menu" /></MemoryRouter>);
     expect(screen.getAllByRole("link").map((link) => link.getAttribute("href"))).toEqual(["/create", "/studio"]);
     const tiles = within(screen.getByRole("group", { name: "목적별 메뉴" })).getAllByRole("button");
-    expect(tiles.map((tile) => tile.textContent)).toEqual(["원고", "3D", "연재", "소재", "작품", "커뮤니티"]);
+    expect(tiles.map((tile) => tile.textContent)).toEqual(["그리기·쓰기", "3D 연출", "연재·팀", "소재·배움", "작품", "커뮤니티"]);
     // 화면에서 뺀 정식 이름과 설명은 화면 읽기 이름에 남는다.
-    expect(tiles[0]?.getAttribute("aria-label")).toBe("원고. 원고 제작. 콘티를 짜고 컷과 말풍선 그리기");
+    expect(tiles[0]?.getAttribute("aria-label")).toBe("그리기·쓰기. 원고 제작. 콘티를 짜고 컷과 말풍선 그리기");
     const pictures = tiles.map((tile) => tile.querySelector("img")?.getAttribute("src"));
     expect(new Set(pictures).size).toBe(6);
+    const firstPlate = tiles[0]?.querySelector("img");
+    if (!firstPlate) throw new Error("그리기 타일에 그림이 필요합니다.");
+    expect(firstPlate.getAttribute("src")).toContain("/navigation/ink-pen.webp");
+    fireEvent.error(firstPlate);
+    expect(tiles[0]?.querySelector("img")?.getAttribute("src")).not.toBe(pictures[0]);
 
     const stageTile = tiles[1];
     if (!stageTile) throw new Error("3D 타일이 필요합니다.");
@@ -211,14 +224,14 @@ describe("목적별 메뉴 검색", () => {
     const current = container.querySelectorAll(".site-menu-tile[aria-current]");
     expect(current).toHaveLength(1);
     expect(current[0]?.getAttribute("data-menu-opener")).toBe("grow");
-    const tile = within(current[0] as HTMLElement).getByRole("button", { name: /^소재\. 지금 여기\./u });
+    const tile = within(current[0] as HTMLElement).getByRole("button", { name: /^소재·배움\. 지금 여기\./u });
     const input = screen.getByRole("searchbox");
     fireEvent.change(input, { target: { value: "랭킹" } });
     expect(screen.getByRole("link", { name: "랭킹" }).getAttribute("href")).toBe("/ranking");
     fireEvent.click(screen.getByRole("button", { name: "메뉴 검색 지우기" }));
     expect(document.activeElement).toBe(input);
     expect(tile.isConnected).toBe(false);
-    fireEvent.click(screen.getByRole("button", { name: /^소재\. 지금 여기\./u }));
+    fireEvent.click(screen.getByRole("button", { name: /^소재·배움\. 지금 여기\./u }));
     expect(screen.getByRole("link", { name: "소재 마켓" }).getAttribute("aria-current")).toBe("page");
   });
 
@@ -230,7 +243,7 @@ describe("목적별 메뉴 검색", () => {
     }
   });
 
-  it("작품 찾기·배움 목적 묶음에 아틀리에 내비 아이콘을 연결하고 로드 실패 시 SVG로 폴백한다", () => {
+  it("타일과 묶음 안에서 같은 그림을 쓰고 불러오지 못하면 SVG로 안내한다", () => {
     const { container } = render(
       <MemoryRouter>
         <SiteMenuDestinations locale="ko" currentGroupId={null} isActive={() => false} menuId="atelier-icons-menu" />
@@ -238,14 +251,19 @@ describe("목적별 메뉴 검색", () => {
     );
     expect(container.querySelectorAll(".site-purpose-graphic[data-spectrum-domain]")).toHaveLength(6);
 
+    for (const group of resolveNavigationGroupsFor()) {
+      const tile = container.querySelector<HTMLImageElement>(`[data-menu-opener="${group.id}"] img`);
+      const header = container.querySelector<HTMLImageElement>(`[data-menu-group="${group.id}"] .site-purpose-graphic img`);
+      expect(header?.src).toBe(tile?.src);
+    }
     const discoverImg = container.querySelector<HTMLImageElement>(
       '[data-menu-group="discover"] .site-purpose-graphic img',
     );
     const growImg = container.querySelector<HTMLImageElement>(
       '[data-menu-group="grow"] .site-purpose-graphic img',
     );
-    expect(discoverImg?.getAttribute("src")).toBe("/brand/atelier-scenes/icon-nav-discover-cuts.webp");
-    expect(growImg?.getAttribute("src")).toBe("/brand/atelier-scenes/icon-nav-learn-collab.webp");
+    expect(discoverImg?.getAttribute("src")).toBe("/brand/ink-tide/navigation/open-book.webp");
+    expect(growImg?.getAttribute("src")).toBe("/brand/ink-tide/navigation/palette.webp");
     for (const img of [discoverImg, growImg]) {
       expect(img?.getAttribute("alt")).toBe("");
       expect(img?.getAttribute("aria-hidden")).toBe("true");

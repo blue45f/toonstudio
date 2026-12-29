@@ -310,9 +310,9 @@
   nav[data-site-product].site-bottom-tabs .site-bottom-tabs__grid [data-mobile-tab="make"] .site-bottom-tabs__icon {
     width: 44px;
     height: 28px;
-    border-radius: 999px;
-    background: color-mix(in oklch, var(--spectrum-icon-wash, var(--color-panel)) 55%, transparent);
-    color: var(--spectrum-icon-primary, var(--color-fg-2));
+    border-radius: 0.55rem;
+    background: transparent;
+    color: var(--color-fg-2);
     box-shadow: none;
   }
   nav[data-site-product].site-bottom-tabs .site-bottom-tabs__grid .site-bottom-tabs__link .site-bottom-tabs__icon svg {
@@ -325,9 +325,9 @@
   }
   nav[data-site-product].site-bottom-tabs .site-bottom-tabs__grid .site-bottom-tabs__link:is([aria-current="page"], [aria-current="true"], [aria-expanded="true"]) .site-bottom-tabs__icon,
   nav[data-site-product].site-bottom-tabs .site-bottom-tabs__grid [data-mobile-tab="make"]:is([aria-current="page"], [aria-current="true"]) .site-bottom-tabs__icon {
-    background: var(--spectrum-icon-wash, var(--color-panel));
-    border-color: var(--spectrum-domain-pigment-border, var(--color-line));
-    color: var(--spectrum-icon-primary, var(--color-accent));
+    background: color-mix(in oklch, var(--color-accent) 13%, transparent);
+    border-color: color-mix(in oklch, var(--color-accent) 45%, transparent);
+    color: var(--color-accent);
     box-shadow: none;
   }
   nav[data-site-product].site-bottom-tabs .site-bottom-tabs__grid .site-bottom-tabs__link:is([aria-current="page"], [aria-current="true"], [aria-expanded="true"]) .site-bottom-tabs__icon svg {

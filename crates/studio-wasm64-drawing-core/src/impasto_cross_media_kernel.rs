@@ -36,6 +36,29 @@ fn smoothstep(edge0: f64, edge1: f64, x: f64) -> f64 {
     t * t * (3.0 - 2.0 * t)
 }
 #[inline]
+fn js_clamp_byte_f32(v: f32) -> u8 {
+    if !v.is_finite() || v <= 0.0 {
+        0
+    } else if v >= 255.0 {
+        255
+    } else {
+        (v + 0.5).floor() as u8
+    }
+}
+#[inline]
+fn smoothstep_f32(edge0: f32, inv_span: f32, x: f32) -> f32 {
+    let t = ((x - edge0) * inv_span).clamp(0.0, 1.0);
+    t * t * (3.0 - 2.0 * t)
+}
+#[inline]
+fn pow22_f32(x: f32) -> f32 {
+    let p2 = x * x;
+    let p4 = p2 * p2;
+    let p8 = p4 * p4;
+    let p16 = p8 * p8;
+    p16 * p4 * p2
+}
+#[inline]
 fn pixel_luminance_255(r: u8, g: u8, b: u8) -> f64 {
     0.2126 * f64::from(r) + 0.7152 * f64::from(g) + 0.0722 * f64::from(b)
 }
@@ -56,78 +79,206 @@ pub fn deposit_impasto_bristle_ridge(
             actual: rgba.len(),
         });
     }
-    let (x0, y0, x1, y1) = (
-        f64::from(params_11[0]),
-        f64::from(params_11[1]),
-        f64::from(params_11[2]),
-        f64::from(params_11[3]),
-    );
+    let opacity = clamp01(f64::from(params_11[10])) as f32;
+    if opacity <= 0.01 {
+        return Ok(0);
+    }
+    let (x0, y0, x1, y1) = (params_11[0], params_11[1], params_11[2], params_11[3]);
     let dx = x1 - x0;
     let dy = y1 - y0;
     let length = dx.hypot(dy);
     let steps = ((length * 1.4).ceil() as usize).max(1);
+    let inv_steps = 1.0_f32 / (steps as f32);
     let (nx, ny) = if length > 1e-4 {
         (-dy / length, dx / length)
     } else {
-        (0.0, 1.0)
+        (0.0_f32, 1.0_f32)
     };
-    let radius = f64::from(params_11[4]).max(1.5);
-    let (pig_r, pig_g, pig_b) = (
-        f64::from(params_11[5]),
-        f64::from(params_11[6]),
-        f64::from(params_11[7]),
-    );
-    let thickness = f64::from(params_11[8]).max(0.1);
-    let bristles = ((f64::from(params_11[9]) + 0.5).floor()).max(3.0);
-    let opacity = clamp01(f64::from(params_11[10]));
-    let r_ceil = radius.ceil() + 1.0;
+    let radius = params_11[4].max(1.5);
+    let radius_sq = radius * radius;
+    let inv_radius = 1.0_f32 / radius;
+    let (pig_r, pig_g, pig_b) = (params_11[5], params_11[6], params_11[7]);
+    let thickness = params_11[8].max(0.1);
+    let bristles = ((params_11[9] + 0.5).floor()).max(3.0);
+    let furrow_freq = std::f32::consts::PI * bristles * inv_radius;
+    let nx_freq = nx * furrow_freq;
+    let ny_freq = ny * furrow_freq;
+    const INV_SH_SIGMA: f32 = 1.0 / 0.16;
+    const INV_SPAN_H: f32 = 1.0 / (1.0 - 0.86);
+    const INV_SPAN_A: f32 = 1.0 / (1.0 - 0.78);
+    let w_u = width as usize;
     let w_i = width as isize;
     let h_i = height as isize;
+    let r_ceil = radius.ceil() + 1.0;
     let mut touched = 0usize;
 
     for s in 0..=steps {
-        let t = (s as f64) / (steps as f64);
+        let t = (s as f32) * inv_steps;
         let cx = x0 + dx * t;
         let cy = y0 + dy * t;
-        let min_x = ((cx - r_ceil).floor() as isize).max(0);
-        let max_x = ((cx + r_ceil).ceil() as isize).min(w_i - 1);
         let min_y = ((cy - r_ceil).floor() as isize).max(0);
         let max_y = ((cy + r_ceil).ceil() as isize).min(h_i - 1);
 
         for py in min_y..=max_y {
-            let row = (py as usize) * (width as usize);
+            let ry = (py as f32) + 0.5 - cy;
+            let ry_sq = ry * ry;
+            if ry_sq > radius_sq {
+                continue;
+            }
+            let half_w = (radius_sq - ry_sq).sqrt();
+            let min_x = ((cx - half_w - 0.5).ceil() as isize).max(0);
+            let max_x = ((cx + half_w - 0.5).floor() as isize).min(w_i - 1);
+            if min_x > max_x {
+                continue;
+            }
+            let ry_ny_freq = ry * ny_freq;
+            let row = (py as usize) * w_u;
             for px in min_x..=max_x {
-                let rx = (px as f64) + 0.5 - cx;
-                let ry = (py as f64) + 0.5 - cy;
-                let dist = rx.hypot(ry);
-                if dist > radius {
+                let rx = (px as f32) + 0.5 - cx;
+                let dist_sq = rx * rx + ry_sq;
+                if dist_sq > radius_sq {
                     continue;
                 }
-                let norm = dist / radius;
-                let furrow = 0.62 + 0.38 * (((rx * nx + ry * ny) / radius) * PI * bristles).cos();
-                let shoulder = 1.0 - norm * norm * 0.55
-                    + (-(((norm - 0.72) / 0.16) * ((norm - 0.72) / 0.16))).exp() * 0.45;
-                let local_h = thickness * shoulder * furrow * (1.0 - smoothstep(0.86, 1.0, norm));
-                let alpha = opacity * (1.0 - smoothstep(0.78, 1.0, norm));
+                let norm = dist_sq.sqrt() * inv_radius;
+                let alpha = if norm <= 0.78 {
+                    opacity
+                } else {
+                    opacity * (1.0 - smoothstep_f32(0.78, INV_SPAN_A, norm))
+                };
                 if alpha <= 0.01 {
                     continue;
                 }
+                let furrow = 0.62 + 0.38 * (rx * nx_freq + ry_ny_freq).cos();
+                let sh_d = (norm - 0.72) * INV_SH_SIGMA;
+                let shoulder = 1.0 - norm * norm * 0.55 + (-(sh_d * sh_d)).exp() * 0.45;
+                let edge_h = if norm <= 0.86 {
+                    1.0
+                } else {
+                    1.0 - smoothstep_f32(0.86, INV_SPAN_H, norm)
+                };
+                let local_h = thickness * shoulder * furrow * edge_h;
                 let idx = row + (px as usize);
-                if local_h > f64::from(height_field[idx]) {
-                    height_field[idx] = local_h.min(2.5) as f32;
+                if local_h > height_field[idx] {
+                    height_field[idx] = local_h.min(2.5);
                 }
+                let inv_a = 1.0 - alpha;
                 let off = idx * 4;
-                rgba[off] = js_clamp_byte(pig_r * alpha + f64::from(rgba[off]) * (1.0 - alpha));
-                rgba[off + 1] =
-                    js_clamp_byte(pig_g * alpha + f64::from(rgba[off + 1]) * (1.0 - alpha));
-                rgba[off + 2] =
-                    js_clamp_byte(pig_b * alpha + f64::from(rgba[off + 2]) * (1.0 - alpha));
+                rgba[off] = js_clamp_byte_f32(pig_r * alpha + f32::from(rgba[off]) * inv_a);
+                rgba[off + 1] = js_clamp_byte_f32(pig_g * alpha + f32::from(rgba[off + 1]) * inv_a);
+                rgba[off + 2] = js_clamp_byte_f32(pig_b * alpha + f32::from(rgba[off + 2]) * inv_a);
                 rgba[off + 3] = 255;
                 touched += 1;
             }
         }
     }
     Ok(touched)
+}
+
+#[derive(Clone, Copy)]
+struct SobelReliefParams {
+    relief_scale_sq: f32,
+    lx_s: f32, ly_s: f32, lz_f: f32,
+    hx_s: f32, hy_s: f32, hz_f: f32,
+    relief_depth_f: f32, spec_str_f: f32, shd_str_f: f32,
+}
+
+#[derive(Default)]
+struct SobelReliefAccum { lit_px: u32, hi_px: u32, sh_px: u32, max_boost: f32, max_drop: f32 }
+
+impl SobelReliefAccum {
+    #[inline]
+    fn write_pixel(&mut self, sr_px: &[u8; 4], out_px: &mut [u8; 4], shift: f32) {
+        let (sr, sg, sb) = (sr_px[0], sr_px[1], sr_px[2]);
+        let adj = shift + 0.5;
+        let or = (f32::from(sr) + adj).floor().clamp(0.0, 255.0) as u8;
+        let og = (f32::from(sg) + adj).floor().clamp(0.0, 255.0) as u8;
+        let ob = (f32::from(sb) + adj).floor().clamp(0.0, 255.0) as u8;
+        out_px[0] = or; out_px[1] = og; out_px[2] = ob;
+        let luma_diff = 0.2126 * (f32::from(or) - f32::from(sr))
+            + 0.7152 * (f32::from(og) - f32::from(sg))
+            + 0.0722 * (f32::from(ob) - f32::from(sb));
+        self.lit_px += 1;
+        if luma_diff > 2.5 {
+            self.hi_px += 1;
+            self.max_boost = self.max_boost.max(luma_diff);
+        } else if luma_diff < -2.5 {
+            self.sh_px += 1;
+            self.max_drop = self.max_drop.max(-luma_diff);
+        }
+    }
+}
+
+#[inline]
+fn shade_sobel_scalar(
+    gx: f32, gy: f32, center_h: f32, p: &SobelReliefParams,
+    sr_px: &[u8; 4], out_px: &mut [u8; 4], acc: &mut SobelReliefAccum,
+) {
+    let slope_sq = gx * gx + gy * gy;
+    if center_h <= 0.002 && slope_sq <= 4.0e-6 { return; }
+    let slope_mag = slope_sq.sqrt();
+    let inv_n = 1.0 / (slope_sq * p.relief_scale_sq + 1.0).sqrt();
+    let diffuse_delta = ((gx * p.lx_s + gy * p.ly_s + p.lz_f) * inv_n).clamp(0.0, 1.0) - p.lz_f;
+    let ndoth = ((gx * p.hx_s + gy * p.hy_s + p.hz_f) * inv_n).clamp(0.0, 1.0);
+    let spec = pow22_f32(ndoth) * p.spec_str_f
+        * (slope_mag * 1.45).clamp(0.0, 1.0) * (center_h * 1.35 + 0.15).clamp(0.0, 1.0);
+    let diff_shift = if diffuse_delta >= 0.0 { diffuse_delta * 68.0 } else { diffuse_delta * 82.0 * p.shd_str_f };
+    acc.write_pixel(sr_px, out_px, diff_shift * p.relief_depth_f + spec * 104.0);
+}
+
+#[cfg(all(target_arch = "wasm32", target_feature = "simd128"))]
+#[inline]
+#[allow(clippy::too_many_arguments)]
+fn shade_sobel_interior_simd128(
+    top_h: &[f32], mid_h: &[f32], bot_h: &[f32], raw_row: &[f32],
+    src_px: &[[u8; 4]], out_px: &mut [[u8; 4]], p: &SobelReliefParams, acc: &mut SobelReliefAccum,
+) -> usize {
+    use core::arch::wasm32::*;
+    let w_u = raw_row.len();
+    let (zero, one, two) = (f32x4_splat(0.0), f32x4_splat(1.0), f32x4_splat(2.0));
+    let (eps_h, eps_s, rel_sq) = (f32x4_splat(0.002), f32x4_splat(4.0e-6), f32x4_splat(p.relief_scale_sq));
+    let (lx_s, ly_s, lz_v) = (f32x4_splat(p.lx_s), f32x4_splat(p.ly_s), f32x4_splat(p.lz_f));
+    let (hx_s, hy_s, hz_v) = (f32x4_splat(p.hx_s), f32x4_splat(p.hy_s), f32x4_splat(p.hz_f));
+    let (spec_v, rel_d) = (f32x4_splat(p.spec_str_f), f32x4_splat(p.relief_depth_f));
+    let (pos_g, neg_g) = (f32x4_splat(68.0), f32x4_splat(82.0 * p.shd_str_f));
+    let mut x = 1usize;
+    while x + 4 < w_u {
+        let ch = f32x4(raw_row[x], raw_row[x + 1], raw_row[x + 2], raw_row[x + 3]);
+        let tl = f32x4(top_h[x - 1], top_h[x], top_h[x + 1], top_h[x + 2]);
+        let tc = f32x4(top_h[x], top_h[x + 1], top_h[x + 2], top_h[x + 3]);
+        let tr = f32x4(top_h[x + 1], top_h[x + 2], top_h[x + 3], top_h[x + 4]);
+        let ml = f32x4(mid_h[x - 1], mid_h[x], mid_h[x + 1], mid_h[x + 2]);
+        let mr = f32x4(mid_h[x + 1], mid_h[x + 2], mid_h[x + 3], mid_h[x + 4]);
+        let bl = f32x4(bot_h[x - 1], bot_h[x], bot_h[x + 1], bot_h[x + 2]);
+        let bc = f32x4(bot_h[x], bot_h[x + 1], bot_h[x + 2], bot_h[x + 3]);
+        let br = f32x4(bot_h[x + 1], bot_h[x + 2], bot_h[x + 3], bot_h[x + 4]);
+        let gx = f32x4_sub(f32x4_add(f32x4_add(tr, br), f32x4_mul(two, mr)), f32x4_add(f32x4_add(tl, bl), f32x4_mul(two, ml)));
+        let gy = f32x4_sub(f32x4_add(f32x4_add(bl, br), f32x4_mul(two, bc)), f32x4_add(f32x4_add(tl, tr), f32x4_mul(two, tc)));
+        let slope_sq = f32x4_add(f32x4_mul(gx, gx), f32x4_mul(gy, gy));
+        let active = v128_or(f32x4_gt(ch, eps_h), f32x4_gt(slope_sq, eps_s));
+        if !v128_any_true(active) { x += 4; continue; }
+        let slope_mag = f32x4_sqrt(slope_sq);
+        let inv_n = f32x4_div(one, f32x4_sqrt(f32x4_add(f32x4_mul(slope_sq, rel_sq), one)));
+        let dot_l = f32x4_mul(f32x4_add(f32x4_add(f32x4_mul(gx, lx_s), f32x4_mul(gy, ly_s)), lz_v), inv_n);
+        let diff_d = f32x4_sub(f32x4_pmin(f32x4_pmax(dot_l, zero), one), lz_v);
+        let dot_h = f32x4_mul(f32x4_add(f32x4_add(f32x4_mul(gx, hx_s), f32x4_mul(gy, hy_s)), hz_v), inv_n);
+        let nh = f32x4_pmin(f32x4_pmax(dot_h, zero), one);
+        let nh2 = f32x4_mul(nh, nh);
+        let nh4 = f32x4_mul(nh2, nh2);
+        let nh8 = f32x4_mul(nh4, nh4);
+        let nh22 = f32x4_mul(f32x4_mul(f32x4_mul(nh8, nh8), nh4), nh2);
+        let s_f = f32x4_pmin(f32x4_pmax(f32x4_mul(slope_mag, f32x4_splat(1.45)), zero), one);
+        let h_f = f32x4_pmin(f32x4_pmax(f32x4_add(f32x4_mul(ch, f32x4_splat(1.35)), f32x4_splat(0.15)), zero), one);
+        let spec = f32x4_mul(f32x4_mul(f32x4_mul(nh22, spec_v), s_f), h_f);
+        let gain = v128_bitselect(pos_g, neg_g, f32x4_ge(diff_d, zero));
+        let shift = f32x4_add(f32x4_mul(f32x4_mul(diff_d, gain), rel_d), f32x4_mul(spec, f32x4_splat(104.0)));
+        let m = i32x4_bitmask(active);
+        if (m & 1) != 0 { acc.write_pixel(&src_px[x], &mut out_px[x], f32x4_extract_lane::<0>(shift)); }
+        if (m & 2) != 0 { acc.write_pixel(&src_px[x + 1], &mut out_px[x + 1], f32x4_extract_lane::<1>(shift)); }
+        if (m & 4) != 0 { acc.write_pixel(&src_px[x + 2], &mut out_px[x + 2], f32x4_extract_lane::<2>(shift)); }
+        if (m & 8) != 0 { acc.write_pixel(&src_px[x + 3], &mut out_px[x + 3], f32x4_extract_lane::<3>(shift)); }
+        x += 4;
+    }
+    x
 }
 
 /// 2.5D 임파스토 3×3 Sobel 법선 실시간 광원 하이라이트·그림자 합성.
@@ -166,21 +317,22 @@ pub fn apply_impasto_sobel_relief_rgba(
     let h_len = (lx * lx + ly * ly + (lz + 1.0) * (lz + 1.0)).sqrt();
     let (hx, hy, hz) = (lx / h_len, ly / h_len, (lz + 1.0) / h_len);
     let relief_scale = (2.6 * relief_depth) as f32;
-    let relief_scale_sq = relief_scale * relief_scale;
-    let (lx_f, ly_f, lz_f) = (lx as f32, ly as f32, lz as f32);
-    let (hx_f, hy_f, hz_f) = (hx as f32, hy as f32, hz as f32);
-    let relief_depth_f = relief_depth as f32;
-    let spec_str_f = specular_strength as f32;
-    let shd_str_f = shadow_strength as f32;
+    let params = SobelReliefParams {
+        relief_scale_sq: relief_scale * relief_scale,
+        lx_s: -relief_scale * lx as f32,
+        ly_s: -relief_scale * ly as f32,
+        lz_f: lz as f32,
+        hx_s: -relief_scale * hx as f32,
+        hy_s: -relief_scale * hy as f32,
+        hz_f: hz as f32,
+        relief_depth_f: relief_depth as f32,
+        spec_str_f: specular_strength as f32,
+        shd_str_f: shadow_strength as f32,
+    };
 
     let w_u = width as usize;
     let h_u = height as usize;
-
-    let mut lit_px = 0u32;
-    let mut hi_px = 0u32;
-    let mut sh_px = 0u32;
-    let mut max_boost = 0.0_f32;
-    let mut max_drop = 0.0_f32;
+    let mut acc = SobelReliefAccum::default();
 
     for y in 0..h_u {
         let ym = y.saturating_sub(1);
@@ -191,77 +343,48 @@ pub fn apply_impasto_sobel_relief_rgba(
         let row = y * w_u;
         let raw_row = &raw_height[row..row + w_u];
         let rgba_row_off = row * 4;
-        let src_row = &src_rgba[rgba_row_off..rgba_row_off + w_u * 4];
-        let out_row = &mut out_rgba[rgba_row_off..rgba_row_off + w_u * 4];
-        for (x, (sr_px, out_px)) in src_row
-            .as_chunks::<4>()
-            .0
-            .iter()
-            .zip(out_row.as_chunks_mut::<4>().0.iter_mut())
-            .enumerate()
-        {
-            let center_h = raw_row[x];
-            let xm = x.saturating_sub(1);
-            let xp = (x + 1).min(w_u - 1);
-            let gx =
-                top_h[xp] + 2.0 * mid_h[xp] + bot_h[xp] - (top_h[xm] + 2.0 * mid_h[xm] + bot_h[xm]);
-            let gy =
-                bot_h[xm] + 2.0 * bot_h[x] + bot_h[xp] - (top_h[xm] + 2.0 * top_h[x] + top_h[xp]);
-            let slope_sq = gx * gx + gy * gy;
-            // slope_mag <= 0.002 동치 임계값으로 평탄 픽셀 제곱근 계산 자체를 건너뛴다.
-            if center_h <= 0.002 && slope_sq <= 4.0e-6 {
-                continue;
-            }
+        let (src_px, _) = src_rgba[rgba_row_off..rgba_row_off + w_u * 4].as_chunks::<4>();
+        let (out_px, _) = out_rgba[rgba_row_off..rgba_row_off + w_u * 4].as_chunks_mut::<4>();
 
-            let slope_mag = slope_sq.sqrt();
-            let inv_n = 1.0 / (slope_sq * relief_scale_sq + 1.0).sqrt();
-            let nx = -gx * relief_scale * inv_n;
-            let ny = -gy * relief_scale * inv_n;
-            let diffuse_delta = (nx * lx_f + ny * ly_f + inv_n * lz_f).clamp(0.0, 1.0) - lz_f;
-            let ndoth = (nx * hx_f + ny * hy_f + inv_n * hz_f).clamp(0.0, 1.0);
-            let spec = ndoth.powi(22)
-                * spec_str_f
-                * (slope_mag * 1.45).clamp(0.0, 1.0)
-                * (center_h * 1.35 + 0.15).clamp(0.0, 1.0);
-            let diff_shift = if diffuse_delta >= 0.0 {
-                diffuse_delta * 68.0
-            } else {
-                diffuse_delta * 82.0 * shd_str_f
-            };
-            let shift = diff_shift * relief_depth_f + spec * 104.0;
-
-            let (sr, sg, sb) = (sr_px[0], sr_px[1], sr_px[2]);
-            let or = (f32::from(sr) + shift + 0.5).floor().clamp(0.0, 255.0) as u8;
-            let og = (f32::from(sg) + shift + 0.5).floor().clamp(0.0, 255.0) as u8;
-            let ob = (f32::from(sb) + shift + 0.5).floor().clamp(0.0, 255.0) as u8;
-            out_px[0] = or;
-            out_px[1] = og;
-            out_px[2] = ob;
-
-            let luma_diff = 0.2126 * (f32::from(or) - f32::from(sr))
-                + 0.7152 * (f32::from(og) - f32::from(sg))
-                + 0.0722 * (f32::from(ob) - f32::from(sb));
-            lit_px += 1;
-            if luma_diff > 2.5 {
-                hi_px += 1;
-                if luma_diff > max_boost {
-                    max_boost = luma_diff;
-                }
-            } else if luma_diff < -2.5 {
-                sh_px += 1;
-                if -luma_diff > max_drop {
-                    max_drop = -luma_diff;
-                }
-            }
+        if w_u >= 2 {
+            let gx0 = top_h[1] + 2.0 * mid_h[1] + bot_h[1] - (top_h[0] + 2.0 * mid_h[0] + bot_h[0]);
+            let gy0 = bot_h[0] + 2.0 * bot_h[0] + bot_h[1] - (top_h[0] + 2.0 * top_h[0] + top_h[1]);
+            shade_sobel_scalar(gx0, gy0, raw_row[0], &params, &src_px[0], &mut out_px[0], &mut acc);
+        } else {
+            let gy = 4.0 * (bot_h[0] - top_h[0]);
+            shade_sobel_scalar(0.0, gy, raw_row[0], &params, &src_px[0], &mut out_px[0], &mut acc);
+            continue;
         }
+
+        #[cfg(all(target_arch = "wasm32", target_feature = "simd128"))]
+        let x_start = shade_sobel_interior_simd128(
+            top_h, mid_h, bot_h, raw_row, src_px, out_px, &params, &mut acc,
+        );
+        #[cfg(not(all(target_arch = "wasm32", target_feature = "simd128")))]
+        let x_start = 1usize;
+
+        for x in x_start..(w_u - 1) {
+            let gx = top_h[x + 1] + 2.0 * mid_h[x + 1] + bot_h[x + 1]
+                - (top_h[x - 1] + 2.0 * mid_h[x - 1] + bot_h[x - 1]);
+            let gy = bot_h[x - 1] + 2.0 * bot_h[x] + bot_h[x + 1]
+                - (top_h[x - 1] + 2.0 * top_h[x] + top_h[x + 1]);
+            shade_sobel_scalar(gx, gy, raw_row[x], &params, &src_px[x], &mut out_px[x], &mut acc);
+        }
+
+        let xr = w_u - 1;
+        let gxr = top_h[xr] + 2.0 * mid_h[xr] + bot_h[xr]
+            - (top_h[xr - 1] + 2.0 * mid_h[xr - 1] + bot_h[xr - 1]);
+        let gyr = bot_h[xr - 1] + 2.0 * bot_h[xr] + bot_h[xr]
+            - (top_h[xr - 1] + 2.0 * top_h[xr] + top_h[xr]);
+        shade_sobel_scalar(gxr, gyr, raw_row[xr], &params, &src_px[xr], &mut out_px[xr], &mut acc);
     }
 
     Ok([
-        lit_px as f32,
-        hi_px as f32,
-        sh_px as f32,
-        max_boost,
-        max_drop,
+        acc.lit_px as f32,
+        acc.hi_px as f32,
+        acc.sh_px as f32,
+        acc.max_boost,
+        acc.max_drop,
     ])
 }
 
@@ -657,4 +780,24 @@ pub fn apply_cross_media_rgba(
             },
         ])
     })
+}
+
+#[cfg(test)]
+mod single_column_sobel_regression {
+    use super::*;
+
+    #[test]
+    fn vertical_height_gradient_matches_a_constant_width_two_column_image() {
+        let height = [0.0, 0.5, 1.0];
+        let expanded = [0.0, 0.0, 0.5, 0.5, 1.0, 1.0];
+        let src = [128, 128, 128, 255].repeat(3);
+        let src_wide = [128, 128, 128, 255].repeat(6);
+        let mut out = [0; 12];
+        let mut wide = [0; 24];
+        let params = [90.0, 45.0, 1.0, 0.5, 1.0];
+        apply_impasto_sobel_relief_rgba(&src, &height, &height, 1, 3, &params, &mut out).unwrap();
+        apply_impasto_sobel_relief_rgba(&src_wide, &expanded, &expanded, 2, 3, &params, &mut wide).unwrap();
+        for y in 0..3 { assert_eq!(&out[y * 4..y * 4 + 4], &wide[y * 8..y * 8 + 4]); }
+        assert_ne!(out[0], 128);
+    }
 }

@@ -213,7 +213,9 @@ pub fn set_content_visibility(
         return Err(PgRwError::BadRequest(TARGET_MISSING_MSG.into()));
     }
     let ctype = content_type.to_string();
-    pool.with_rw_tx(move |tx| {
+    let is_work = content_type == "creator_work";
+    let cid_inv = cid.clone();
+    let res = pool.with_rw_tx(move |tx| {
         Box::pin(async move {
             let client = PgRwClient::Tx(tx);
             let actor = require_staff(&client, &actor_uid, true).await?;
@@ -223,7 +225,11 @@ pub fn set_content_visibility(
             insert_audit(&client, &actor, "CONTENT_VISIBILITY_CHANGE", &ctype, Some(&cid), &json!({ "hidden": hidden })).await?;
             Ok(json!({ "ok": true, "id": cid, "hidden": hidden }))
         })
-    })
+    });
+    if is_work && res.is_ok() {
+        crate::routes::studio_stroke_access::invalidate_work_access(&cid_inv);
+    }
+    res
 }
 
 /// 2. `GET /api/admin/community/posts` (비잠금 RO 조회)

@@ -14,6 +14,7 @@ import type { StudioBg3dHistoryCommandTimeline } from "./studio-bg3d-history-com
 import { rememberStudioBg3dCameraBeforeViewportRemount } from "./studio-bg3d-camera-history-transition";
 import { readStudioBg3dSceneMeasurements } from "./studio-bg3d-scene-measurements";
 import { DEFAULT_BG3D_WALL_CUTAWAY_CONFIG, type Bg3dWallCutawayConfig } from "./studio-bg3d-wall-cutaway-runtime";
+import { createBg3dFrameTimeStore } from "./bg3d-frame-time-store";
 import type { StudioBg3dSectionCapSummary } from "./studio-bg3d-section-cap-coordination";
 
 export function useStudioBg3dEditorState(props: StudioBackground3DProps, { openingScene, targetCut }: Pick<StudioBg3dEditorHostBag, "openingScene" | "targetCut">) {
@@ -44,7 +45,7 @@ export function useStudioBg3dEditorState(props: StudioBackground3DProps, { openi
   if (!open && cutCopy) setCutCopy(null);
   const [primitiveGeometryPool] = useState(() => new StudioBg3dPrimitiveGeometryPool());
   const [adaptiveDprScale, setAdaptiveDprScale] = useState(1);
-  const [engineFrameTimeMs, setEngineFrameTimeMs] = useState<number | null>(null);
+  const [frameTimeStore] = useState(() => createBg3dFrameTimeStore());
   const [wallCutawayConfig, setWallCutawayConfig] = useState<Bg3dWallCutawayConfig>(DEFAULT_BG3D_WALL_CUTAWAY_CONFIG);
   const [sectionCapSummary, setSectionCapSummary] = useState<StudioBg3dSectionCapSummary | null>(null);
   const {
@@ -450,8 +451,7 @@ export function useStudioBg3dEditorState(props: StudioBackground3DProps, { openi
     primitiveGeometryPool,
     adaptiveDprScale,
     setAdaptiveDprScale,
-    engineFrameTimeMs,
-    setEngineFrameTimeMs,
+    frameTimeStore,
     sharedCharacterCaptureAuthorityDraft,
     sharedCharacterCaptureAuthorityPayloadKey,
     sharedCharacterCaptureAuthorityRef,

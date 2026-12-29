@@ -24,6 +24,15 @@ describe("실제 모델의 카메라 방향과 캡처 복원", () => {
     expect(new THREE.Vector3().setFromMatrixColumn(result, 1).toArray()).toEqual([0, 3, 0]);
     expect(result.determinant()).toBeCloseTo(-6); expect(result.elements.every(Number.isFinite)).toBe(true);
   });
+  it("실제 표시 행렬이 변할 때만 그림자 갱신 신호를 반환한다", () => {
+    const display = new THREE.Group(), release = registerStudioBg3dBillboard(display, "camera");
+    const view = camera(), rotation = display.quaternion.clone();
+    expect(updateStudioBg3dBillboard(display, view)).toBe(true);
+    expect(updateStudioBg3dBillboard(display, view)).toBe(false);
+    expect(updateStudioBg3dBillboard(display, camera([-5, 1, 2]))).toBe(true);
+    expect(display.quaternion.equals(rotation)).toBe(true);
+    release();
+  });
   it("캡처·중첩 캡처가 실제 카메라를 적용한 뒤 이전 뷰포트 행렬·등록 상태를 순서대로 복원한다", () => {
     const scene = new THREE.Scene(), parent = new THREE.Group(), display = new THREE.Group(); scene.add(parent); parent.add(display);
     parent.scale.set(2, 3, 4); parent.rotation.set(0.2, 0.5, 0.3); parent.position.set(1, 0, 2);

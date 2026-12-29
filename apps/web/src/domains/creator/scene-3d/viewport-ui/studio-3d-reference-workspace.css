@@ -169,7 +169,7 @@
 .character-category-rail button { position: relative; display: flex; min-width: 0; min-height: 56px; flex-direction: column; align-items: center; justify-content: center; gap: 4px; border: 1px solid transparent; border-radius: 8px; color: var(--color-fg-3); font-size: 12px; font-weight: 650; }
 .character-category-rail button[aria-pressed="true"] { color: var(--color-fg); background: var(--color-accent-soft); }
 .character-category-rail button[aria-pressed="true"]::after { position: absolute; right: 20%; bottom: -5px; left: 20%; height: 3px; border-radius: 3px; background: var(--color-accent); content: ""; }
-.character-category-rail__icon { display: grid; place-items: center; width: 29px; height: 28px; border-radius: 8px; background: linear-gradient(145deg, color-mix(in srgb, var(--color-fg) 10%, transparent), transparent); color: var(--color-fg-2); }
+.character-category-rail__icon { display: grid; place-items: center; width: 29px; height: 28px; border-radius: 8px; background: transparent; color: var(--color-fg-2); }
 .character-category-rail button[aria-pressed="true"] .character-category-rail__icon { color: var(--color-accent); }
 /* 카테고리 안의 세부 부위 탭. 15개 슬롯을 한 줄에 몰아넣지 않고 지금 카테고리의 부위만 보인다. */
 .character-subslot-tabs { display: flex; flex-shrink: 0; gap: 4px; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; padding: 7px 10px; border-bottom: 1px solid var(--color-line); background: var(--color-panel); scroll-padding-inline: 10px; }

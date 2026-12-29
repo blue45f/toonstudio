@@ -303,6 +303,36 @@ describe("Three WebGL Studio 3D capture adapter", () => {
     expect(f.scene.backgroundRotation).toEqual(initialRotation);
   });
 
+  it("rebakes an unscoped export without viewport-only shadow casters and preserves the viewport cache", async () => {
+    const readback = deferred<THREE.TypedArray>(), f = fixture({ readback: readback.promise });
+    const helper = new THREE.Group(), light = new THREE.DirectionalLight();
+    const viewportMap = new THREE.WebGLRenderTarget(8, 8), outputMap = new THREE.WebGLRenderTarget(8, 8);
+    const disposeViewport = vi.spyOn(viewportMap, "dispose"), disposeOutput = vi.spyOn(outputMap, "dispose");
+    light.castShadow = true; light.shadow.map = viewportMap;
+    registerStudioBg3dCaptureExcludedObject(helper);
+    f.scene.add(helper, light);
+    vi.mocked(f.renderer.render).mockImplementation((renderedScene) => {
+      if (renderedScene !== f.scene) return;
+      expect(helper.visible).toBe(false);
+      expect(f.renderer.shadowMap.autoUpdate).toBe(true);
+      expect(light.shadow.map).not.toBe(viewportMap);
+      light.shadow.map = outputMap;
+    });
+    const pending = captureStudioBg3dRaster(f.adapter, {
+      width: 2, height: 2, background: { color: "#ffffff", alpha: 1 }, includeDepth: false,
+    });
+    expect(f.renderer.render).toHaveBeenCalled();
+    expect(helper.visible).toBe(true);
+    expect(light.shadow.map).toBe(viewportMap);
+    expect(f.renderer.shadowMap.autoUpdate).toBe(false);
+    expect(disposeOutput).not.toHaveBeenCalled();
+    readback.resolve(new Uint8Array(16));
+    await pending;
+    expect(disposeOutput).toHaveBeenCalledOnce();
+    expect(disposeViewport).not.toHaveBeenCalled();
+    viewportMap.dispose();
+  });
+
   it("restores renderer and helper visibility before color/depth GPU fences settle", async () => {
     const colorReadback = deferred<THREE.TypedArray>();
     const depthReadback = deferred<Float32Array>();

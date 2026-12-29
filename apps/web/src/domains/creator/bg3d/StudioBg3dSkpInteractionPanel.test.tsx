@@ -9,7 +9,10 @@ import type { StudioBg3dSkpInteractionPorts } from "./useStudioBg3dSkpInteractio
 import { STUDIO_BG3D_SKP_NODE_SOURCE_KEY } from "./studio-bg3d-skp-node-source";
 
 const frame = vi.hoisted(() => ({ tick: null as ((state: { invalidate(): void }, delta: number) => void) | null }));
-vi.mock("@react-three/fiber", () => ({ useFrame: (tick: NonNullable<typeof frame.tick>) => { frame.tick = tick; } }));
+vi.mock("@react-three/fiber", () => ({
+  useFrame: (tick: NonNullable<typeof frame.tick>) => { frame.tick = tick; },
+  useThree: (select: (state: { gl: object }) => unknown) => select({ gl: {} }),
+}));
 afterEach(() => { cleanup(); frame.tick = null; });
 
 describe("구성요소 패널 입력", () => {

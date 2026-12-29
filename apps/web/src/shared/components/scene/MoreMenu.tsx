@@ -7,6 +7,7 @@ import type { KeyboardEvent as ReactKeyboardEvent, PointerEvent as ReactPointerE
 
 import { useMediaQuery } from "@/shared/hooks/use-media-query";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { ActionIcon } from "../icons/ActionIcon";
 import { cn } from "@/shared/lib/utils";
 import Link from "@/shared/navigation/router-link";
 
@@ -152,7 +153,7 @@ function ItemBody({ item, pictured }: { readonly item: MoreItem; readonly pictur
   }
   return (
     <>
-      {Icon ? <Icon size={20} aria-hidden="true" /> : pictured ? null : <span className="more-menu__blank" aria-hidden="true" />}
+      {Icon ? <ActionIcon icon={Icon} /> : pictured ? null : <span className="more-menu__blank" aria-hidden="true" />}
       <span>{item.label}</span>
       {item.active ? <Check className="more-menu__check" size={20} strokeWidth={3} aria-hidden="true" /> : null}
     </>
@@ -160,7 +161,7 @@ function ItemBody({ item, pictured }: { readonly item: MoreItem; readonly pictur
 }
 
 function TriggerBody({ icon: Icon = MoreHorizontal, text }: Pick<MoreMenuProps, "icon" | "text">) {
-  if (!text) return <Icon size={22} aria-hidden="true" />;
+  if (!text) return <ActionIcon icon={Icon} size={22} />;
   return (
     <>
       <span>{text}</span>

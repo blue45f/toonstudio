@@ -1,0 +1,11 @@
+/* 실제 그림이 준비될 때까지, 인쇄할 때와 고대비 모드에서는 같은 위치의 선 그림을 쓴다. */
+:is(.action-icon, .spectrum-nav-svg, .character-part-icon, .studio-tool-art__glyph) { overflow: hidden; }
+.icon-artwork { opacity: 0; pointer-events: none; }
+@media screen and (forced-colors: none) and (prefers-contrast: no-preference) {
+  :root:not([data-design-theme="contrast"]) .icon-artwork[data-ready="true"] {
+    opacity: 1;
+  }
+  :root:not([data-design-theme="contrast"]) .icon-artwork[data-ready="true"] ~ :is(path, [data-icon-lines]) {
+    visibility: hidden;
+  }
+}

@@ -47,8 +47,8 @@ describe("Studio shape picker rich hints", () => {
     expect(screen.getByRole("tooltip").textContent).toContain("수평, 수직, 45°");
     expect(line.getAttribute("aria-describedby")).toBeTruthy();
 
-    fireEvent.blur(line, { relatedTarget: rectangle });
-    fireEvent.focus(rectangle, { relatedTarget: line });
+    fireEvent.keyDown(line, { key: "ArrowRight" });
+    expect(document.activeElement).toBe(rectangle);
     expect(screen.getAllByRole("tooltip")).toHaveLength(1);
     expect(screen.getByRole("tooltip").textContent).toContain("정사각형");
     expect(document.body.textContent).not.toContain("수평, 수직, 45°");
@@ -64,14 +64,106 @@ describe("Studio shape picker rich hints", () => {
       />
     ));
     const star = screen.getByRole("option", { name: "별" });
+    const ellipse = screen.getByRole("option", { name: "타원" });
 
     expect(star.tagName).toBe("BUTTON");
+    expect(ellipse.tabIndex).toBe(0);
+    expect(star.tabIndex).toBe(-1);
+    fireEvent.keyDown(ellipse, { key: "ArrowRight" });
+    expect(document.activeElement).toBe(star);
     expect(star.tabIndex).toBe(0);
-    fireEvent.focus(star);
+    expect(ellipse.tabIndex).toBe(-1);
+    expect(ellipse.getAttribute("aria-selected")).toBe("true");
+    expect(onSelect).not.toHaveBeenCalled();
     expect(screen.getByRole("tooltip").textContent).toContain("별 꼭짓점과 안쪽 반경");
     fireEvent.click(star);
     expect(onSelect).toHaveBeenCalledOnce();
     expect(onSelect).toHaveBeenCalledWith("star");
+  });
+
+  it("그리드 열 수에 따라 위아래로 이동하고 밖으로 나갔다 돌아오면 활성 도형부터 시작한다", () => {
+    const onSelect = vi.fn();
+    render(withCompactHints(<StudioShapePickerGrid activeKind="rect" onSelect={onSelect} />));
+    const list = screen.getByRole("listbox");
+    list.style.gridTemplateColumns = "48px 48px 48px 48px";
+    const rect = screen.getByRole("option", { name: "사각형" });
+    const triangle = screen.getByRole("option", { name: "삼각형" });
+    expect(fireEvent.keyDown(rect, { key: "ArrowDown" })).toBe(false);
+    expect(document.activeElement).toBe(triangle);
+    fireEvent.keyDown(triangle, { key: "ArrowDown" });
+    expect(document.activeElement).toBe(triangle);
+    fireEvent.keyDown(triangle, { key: "ArrowUp" });
+    expect(document.activeElement).toBe(rect);
+    fireEvent.keyDown(rect, { key: "End" });
+    const polygon = screen.getByRole("option", { name: "다각형" });
+    expect(document.activeElement).toBe(polygon);
+    fireEvent.keyDown(polygon, { key: "Home" });
+    const line = screen.getByRole("option", { name: "선" });
+    expect(document.activeElement).toBe(line);
+    fireEvent.blur(line);
+    expect(rect.tabIndex).toBe(0);
+    expect(line.tabIndex).toBe(-1);
+    expect(onSelect).not.toHaveBeenCalled();
+  });
+
+  it("도구 막대에서 선택과 채우기를 바꿔도 목록의 순서와 이름은 유지된다", () => {
+    const onSelect = vi.fn();
+    const { rerender } = render(<StudioShapePickerStrip activeKind="line" onSelect={onSelect} />);
+    const options = screen.getAllByRole("option");
+    expect(options.map((item) => item.getAttribute("aria-label"))).toEqual(
+      STUDIO_DRAW_SHAPE_PICKER_KINDS.map(({ label }) => label),
+    );
+    expect(options.every((item) => item.querySelector("svg")?.getAttribute("fill") === "none")).toBe(true);
+    rerender(<StudioShapePickerStrip activeKind="polygon" onSelect={onSelect} filled showLabels />);
+    const selected = screen.getByRole("option", { selected: true });
+    expect(selected.textContent).toBe("다각형");
+    expect(options.map((item) => item.querySelector("[data-studio-shape-glyph]")?.getAttribute("fill"))).toEqual([
+      "none", "currentColor", "currentColor", "currentColor", "none", "currentColor", "currentColor",
+    ]);
+    expect(screen.getByRole("listbox").querySelector("[stroke-dasharray]")).toBeNull();
+    expect(screen.getAllByRole("option").filter((item) => item.tabIndex === 0)).toEqual([selected]);
+    expect(onSelect).not.toHaveBeenCalled();
+  });
+
+  it("다른 패널에서 고른 도형이 가려져 있으면 좁은 막대만 필요한 만큼 옮긴다", () => {
+    const onSelect = vi.fn();
+    const { rerender } = render(<StudioShapePickerStrip activeKind="line" onSelect={onSelect} />);
+    const list = screen.getByRole("listbox");
+    Object.defineProperties(list, { scrollWidth: { value: 332 }, clientWidth: { value: 140 } });
+    list.getBoundingClientRect = () => new DOMRect(20, 0, 140, 44);
+    const polygon = screen.getByRole("option", { name: "다각형" });
+    polygon.getBoundingClientRect = () => new DOMRect(308, 0, 44, 44);
+    rerender(<StudioShapePickerStrip activeKind="polygon" onSelect={onSelect} />);
+    expect(list.scrollLeft).toBe(192);
+    expect(document.activeElement).not.toBe(polygon);
+    const line = screen.getByRole("option", { name: "선" });
+    line.getBoundingClientRect = () => new DOMRect(-172, 0, 44, 44);
+    rerender(<StudioShapePickerStrip activeKind="line" onSelect={onSelect} />);
+    expect(list.scrollLeft).toBe(0);
+    expect(onSelect).not.toHaveBeenCalled();
+  });
+
+  it("막힌 도형도 방향키로 이유를 확인하되 다른 단축키와 선택을 가로채지 않는다", () => {
+    const onSelect = vi.fn();
+    render(withCompactHints(
+      <StudioShapePickerStrip
+        activeKind="line"
+        onSelect={onSelect}
+        kinds={[
+          { kind: "line", label: "선" },
+          { kind: "star", label: "별", disabled: true, unavailableReason: "레이어가 잠겨 있어요." },
+        ]}
+      />
+    ));
+    const line = screen.getByRole("option", { name: "선" });
+    const star = screen.getByRole("option", { name: "별" });
+    expect(fireEvent.keyDown(line, { key: "ArrowRight" })).toBe(false);
+    expect(document.activeElement).toBe(star);
+    expect(screen.getByRole("tooltip").textContent).toContain("레이어가 잠겨 있어요.");
+    fireEvent.click(star);
+    expect(onSelect).not.toHaveBeenCalled();
+    expect(fireEvent.keyDown(star, { key: "ArrowLeft", ctrlKey: true })).toBe(true);
+    expect(document.activeElement).toBe(star);
   });
 
   it.each([

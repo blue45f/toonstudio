@@ -1,5 +1,6 @@
 /** 도크와 메뉴, 문맥 막대의 단추. 편집기의 뼈대는 `chrome-ui.tsx`에 있다. */
 
+import { ActionIcon } from "@/shared/components/icons/ActionIcon";
 import { frozenStatus5Text } from "../status-i18n/studio-viewport-chrome-status-i18n";
 import {
   forwardRef,
@@ -246,10 +247,9 @@ export const StudioDockButton = forwardRef<
     >
       {swatch ??
         (Icon ? (
-          <Icon
+          <ActionIcon icon={Icon}
             size={STUDIO_ICON_SIZE.dock}
             strokeWidth={STUDIO_ICON_STROKE}
-            aria-hidden
             className={cn(
               studioChromeIconClass({
                 tone: danger ? "danger" : "default",

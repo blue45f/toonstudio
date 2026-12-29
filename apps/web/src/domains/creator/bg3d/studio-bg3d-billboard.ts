@@ -35,13 +35,16 @@ export function studioBg3dBillboardWorldMatrix(base: THREE.Matrix4, pivot: THREE
   return world;
 }
 
-function orient(object: THREE.Object3D, entry: Registration, camera: THREE.Camera): void {
+function orient(object: THREE.Object3D, entry: Registration, camera: THREE.Camera): boolean {
   object.parent?.updateWorldMatrix(true, false);
   const parent = object.parent?.matrixWorld ?? new THREE.Matrix4();
   if (Math.abs(parent.determinant()) < 1e-15) throw new Error("배율이 없는 부모 아래에서는 카메라 방향을 정할 수 없어요.");
   const base = new THREE.Matrix4().multiplyMatrices(parent, entry.rest);
-  object.matrix.copy(parent).invert().multiply(studioBg3dBillboardWorldMatrix(base, entry.pivot, camera, entry.mode));
+  const world = studioBg3dBillboardWorldMatrix(base, entry.pivot, camera, entry.mode);
+  const next = base.copy(parent).invert().multiply(world), changed = !object.matrix.equals(next);
+  object.matrix.copy(next);
   object.matrixAutoUpdate = false; object.matrixWorldNeedsUpdate = true; object.updateWorldMatrix(false, true);
+  return changed;
 }
 
 export function registerStudioBg3dBillboard(object: THREE.Object3D, mode: StudioBg3dBillboardMode, pivot = new THREE.Vector3()): () => void {
@@ -55,8 +58,8 @@ export function registerStudioBg3dBillboard(object: THREE.Object3D, mode: Studio
     object.matrixWorldNeedsUpdate = true; object.updateWorldMatrix(false, true);
   };
 }
-export function updateStudioBg3dBillboard(object: THREE.Object3D, camera: THREE.Camera): void {
-  const entry = registrations.get(object); if (entry) orient(object, entry, camera);
+export function updateStudioBg3dBillboard(object: THREE.Object3D, camera: THREE.Camera): boolean {
+  const entry = registrations.get(object); return entry ? orient(object, entry, camera) : false;
 }
 
 /** 소유한 편집 미리보기만 등록을 복제한다. 업로드한 extras는 등록 근거로 사용하지 않는다. */

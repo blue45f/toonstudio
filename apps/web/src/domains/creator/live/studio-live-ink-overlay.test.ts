@@ -34,21 +34,29 @@ function rounded(value: number): number {
 /** Records the exact round-dab footprint without depending on a native canvas implementation. */
 function recordingCanvas() {
   const dabs: RecordedDab[] = [];
+  const moveTos: { x: number; y: number }[] = [];
   const clearRect = vi.fn();
-  let current: RecordedDab | null = null;
+  let beginPathCalls = 0;
+  let fillCalls = 0;
+  let pathDabs: RecordedDab[] = [];
   const context = {
     save: () => undefined,
     restore: () => undefined,
     setTransform: () => undefined,
     clearRect,
     beginPath: () => {
-      current = null;
+      beginPathCalls += 1;
+      pathDabs = [];
+    },
+    moveTo: (x: number, y: number) => {
+      moveTos.push({ x: rounded(x), y: rounded(y) });
     },
     arc: (x: number, y: number, radius: number) => {
-      current = { x: rounded(x), y: rounded(y), radius: rounded(radius) };
+      pathDabs.push({ x: rounded(x), y: rounded(y), radius: rounded(radius) });
     },
     fill: () => {
-      if (current) dabs.push(current);
+      fillCalls += 1;
+      dabs.push(...pathDabs);
     },
     lineCap: "butt",
     lineJoin: "miter",
@@ -61,7 +69,13 @@ function recordingCanvas() {
     height: 0,
     getContext: () => context,
   } as unknown as HTMLCanvasElement;
-  return { canvas, clearRect, dabs };
+  const stats = () => ({ beginPathCalls, fillCalls });
+  const resetStats = () => {
+    beginPathCalls = 0;
+    fillCalls = 0;
+    moveTos.length = 0;
+  };
+  return { canvas, clearRect, dabs, moveTos, stats, resetStats };
 }
 
 const SURFACE: StudioLiveInkSurface = {
@@ -686,6 +700,73 @@ describe("StudioLiveInkOverlayRenderer", () => {
     expect(renderer.resetActive()).toBe(false);
     expect(recording.clearRect).not.toHaveBeenCalled();
   });
+
+  it.each([0.72, 0.9995])("preserves per-dab antialias compositing for opaque and opacity %s", (opacity) => {
+    const opaque = recordingCanvas();
+    const opaqueRenderer = new StudioLiveInkOverlayRenderer();
+    opaqueRenderer.attach(opaque.canvas);
+    opaqueRenderer.setSurface(SURFACE);
+    opaque.resetStats();
+    opaqueRenderer.begin(STYLE, 0, 0, 0.5);
+    opaqueRenderer.appendFrom([0, 0, 20, 0], [0.5, 0.5]);
+    const opaqueFirst = opaque.dabs.length;
+    opaque.resetStats();
+    opaqueRenderer.end();
+    opaqueRenderer.setSurface({ ...SURFACE, width: 110 });
+    expect(opaque.dabs.length).toBe(opaqueFirst * 2);
+    expect(opaque.stats()).toEqual({ beginPathCalls: opaqueFirst, fillCalls: opaqueFirst });
+    expect(opaque.moveTos).toHaveLength(0);
+    expect(opaque.dabs.slice(opaqueFirst)).toEqual(opaque.dabs.slice(0, opaqueFirst));
+
+    const translucent = recordingCanvas();
+    const translucentRenderer = new StudioLiveInkOverlayRenderer();
+    translucentRenderer.attach(translucent.canvas);
+    translucentRenderer.setSurface(SURFACE);
+    addStroke(translucentRenderer, [0, 0, 20, 0], [0.5, 0.5], { ...STYLE, opacity });
+    const translucentCount = translucent.dabs.length;
+    translucent.resetStats();
+    translucentRenderer.setSurface({ ...SURFACE, width: 110 });
+    expect(translucent.stats()).toEqual({
+      beginPathCalls: translucentCount,
+      fillCalls: translucentCount,
+    });
+    expect(translucent.moveTos).toHaveLength(0);
+
+    for (const color of ["rgba(0,0,0,0.4)", "#00000066"]) {
+      const alphaColor = recordingCanvas();
+      const alphaRenderer = new StudioLiveInkOverlayRenderer();
+      alphaRenderer.attach(alphaColor.canvas);
+      alphaRenderer.setSurface(SURFACE);
+      addStroke(alphaRenderer, [0, 0, 20, 0], [0.5, 0.5], { ...STYLE, opacity: 1, color });
+      const count = alphaColor.dabs.length;
+      alphaColor.resetStats();
+      alphaRenderer.setSurface({ ...SURFACE, width: 110 });
+      expect(alphaColor.stats(), color).toEqual({ beginPathCalls: count, fillCalls: count });
+      expect(alphaColor.moveTos, color).toHaveLength(0);
+    }
+  });
+
+  it("reuses stroke sample scratch accurately across varying replay lengths", () => {
+    const recording = recordingCanvas();
+    const renderer = new StudioLiveInkOverlayRenderer();
+    renderer.attach(recording.canvas);
+    renderer.setSurface(SURFACE);
+    const longPts = [0, 0, 10, 0, 20, 4, 30, 8, 40, 2];
+    const longP = [0.2, 0.4, 0.6, 0.8, 1];
+    const shortPts = [5, 5, 15, 5];
+    const shortP = [0.5, 0.7];
+    addStroke(renderer, longPts, longP);
+    addStroke(renderer, shortPts, shortP);
+    addStroke(renderer, longPts, longP);
+
+    recording.dabs.length = 0;
+    renderer.setSurface({ ...SURFACE, width: 120 });
+    expect(recording.dabs).toEqual([
+      ...canonicalStrokeDabs(longPts, longP),
+      ...canonicalStrokeDabs(shortPts, shortP),
+      ...canonicalStrokeDabs(longPts, longP),
+    ]);
+  });
 });
 
 describe("StudioLiveInkPredictionRenderer", () => {
@@ -853,5 +934,57 @@ describe("StudioLiveInkPredictionRenderer", () => {
 
     expect(recording.dabs[0]).toMatchObject({ x: 4, y: 6, radius: 3.25 });
     expect(recording.dabs.at(-1)).toMatchObject({ x: 12, y: 10, radius: 6.75 });
+  });
+
+  it.each([0.5, 0.9995])("preserves per-dab prediction compositing for opaque and opacity %s", (opacity) => {
+    const opaque = recordingCanvas();
+    const opaquePred = new StudioLiveInkPredictionRenderer();
+    opaquePred.attach(opaque.canvas);
+    opaquePred.setSurface(SURFACE);
+    opaque.resetStats();
+    opaquePred.apply({
+      kind: "replace",
+      anchor: { x: 0, y: 0, pressure: 0.5 },
+      samples: [{ x: 16, y: 0, pressure: 0.75 }],
+    }, STYLE);
+    expect(opaque.dabs.length).toBeGreaterThan(1);
+    expect(opaque.stats()).toEqual({ beginPathCalls: opaque.dabs.length, fillCalls: opaque.dabs.length });
+    expect(opaque.moveTos).toHaveLength(0);
+
+    const translucent = recordingCanvas();
+    const translucentPred = new StudioLiveInkPredictionRenderer();
+    translucentPred.attach(translucent.canvas);
+    translucentPred.setSurface(SURFACE);
+    translucent.resetStats();
+    translucentPred.apply({
+      kind: "replace",
+      anchor: { x: 0, y: 0, pressure: 0.5 },
+      samples: [{ x: 16, y: 0, pressure: 0.75 }],
+    }, { ...STYLE, opacity });
+    expect(translucent.dabs.length).toBeGreaterThan(1);
+    expect(translucent.stats()).toEqual({
+      beginPathCalls: translucent.dabs.length,
+      fillCalls: translucent.dabs.length,
+    });
+    expect(translucent.moveTos).toHaveLength(0);
+
+    for (const color of ["rgba(0,0,0,0.4)", "#00000066"]) {
+      const alphaColor = recordingCanvas();
+      const alphaPred = new StudioLiveInkPredictionRenderer();
+      alphaPred.attach(alphaColor.canvas);
+      alphaPred.setSurface(SURFACE);
+      alphaColor.resetStats();
+      alphaPred.apply({
+        kind: "replace",
+        anchor: { x: 0, y: 0, pressure: 0.5 },
+        samples: [{ x: 16, y: 0, pressure: 0.75 }],
+      }, { ...STYLE, opacity: 1, color });
+      expect(alphaColor.dabs.length, color).toBeGreaterThan(1);
+      expect(alphaColor.stats(), color).toEqual({
+        beginPathCalls: alphaColor.dabs.length,
+        fillCalls: alphaColor.dabs.length,
+      });
+      expect(alphaColor.moveTos, color).toHaveLength(0);
+    }
   });
 });

@@ -5,29 +5,15 @@
 .spectrum-nav-badge.spectrum-duotone-icon {
   --spectrum-duotone-box: 1.875rem;
   flex: 0 0 auto;
-  border: 1px solid var(--spectrum-domain-pigment-border, var(--color-line));
-  border-radius: 0.5625rem;
-  background:
-    radial-gradient(
-      circle at 26% 18%,
-      oklch(1 0 0 / 0.24) 0%,
-      transparent 48%
-    ),
-    radial-gradient(
-      circle at 78% 78%,
-      color-mix(in oklch, var(--spectrum-icon-secondary, var(--color-warn)) 24%, transparent) 0%,
-      transparent 62%
-    ),
-    color-mix(in oklch, var(--spectrum-icon-wash, var(--color-accent-soft)) 92%, var(--color-card));
-  box-shadow:
-    inset 0 1px 0 oklch(1 0 0 / 0.34),
-    inset 0 -1px 0 oklch(0.14 0.008 68 / 0.1),
-    0 1px 3px oklch(0.14 0.008 68 / 0.16);
-  transition:
-    transform 160ms cubic-bezier(0.22, 1, 0.36, 1),
-    border-color 160ms ease,
-    background-color 160ms ease,
-    box-shadow 160ms ease;
+  /* 일반 아이콘 크기가 바깥 상자에 적용돼 그림까지 두 번 작아지지 않게 한다. */
+  inline-size: var(--spectrum-duotone-box);
+  block-size: var(--spectrum-duotone-box);
+  color: var(--spectrum-icon-primary, var(--color-fg));
+  border: 0;
+  border-radius: 0.5rem;
+  background: var(--spectrum-icon-wash, var(--color-accent-soft));
+  box-shadow: none;
+  transition: transform 160ms var(--ease-out-expo);
 }
 .spectrum-nav-badge.spectrum-duotone-icon[data-icon-scale="sm"] {
   --spectrum-duotone-box: 1.625rem;
@@ -41,33 +27,22 @@
   border-radius: 0.6875rem;
 }
 .spectrum-nav-badge.spectrum-duotone-icon > svg {
-  width: 66%;
-  height: 66%;
+  width: 76%;
+  height: 76%;
 }
-
-/* 채움 CTA(on-accent) 표면 위에서는 안료 충돌을 피하고 전경 대비 >= 4.5:1을 지킨다. */
 .spectrum-nav-badge.spectrum-duotone-icon[data-nav-tone="on-accent"] {
   --spectrum-icon-primary: currentColor;
-  --spectrum-icon-secondary: color-mix(in oklch, currentColor 74%, transparent);
-  --spectrum-icon-wash: color-mix(in oklch, currentColor 22%, transparent);
-  border-color: color-mix(in oklch, currentColor 32%, transparent);
-  background: color-mix(in oklch, currentColor 14%, transparent);
+  --spectrum-icon-secondary: currentColor;
+  --spectrum-icon-wash: transparent;
   color: inherit;
-  box-shadow: inset 0 1px 0 color-mix(in oklch, currentColor 24%, transparent);
+  background: transparent;
 }
-:is(a, button, summary):hover .spectrum-nav-badge.spectrum-duotone-icon {
-  transform: translateY(-1.5px);
-  border-color: var(--spectrum-domain-pigment, var(--color-accent));
-  box-shadow:
-    inset 0 1px 0 oklch(1 0 0 / 0.4),
-    0 5px 12px -4px var(--spectrum-domain-pigment-ring, color-mix(in oklch, var(--spectrum-domain-pigment, var(--color-accent)) 32%, transparent));
-}
-:is(a, button, summary):hover .spectrum-nav-badge.spectrum-duotone-icon[data-nav-tone="on-accent"] {
-  border-color: color-mix(in oklch, currentColor 48%, transparent);
-  box-shadow: inset 0 1px 0 color-mix(in oklch, currentColor 32%, transparent);
+@media (hover: hover) and (pointer: fine) {
+  :is(a, button, summary):hover .spectrum-nav-badge.spectrum-duotone-icon {
+    transform: translateY(-1px);
+  }
 }
 
-/* 3계층 다층 컬러 SVG 레이어 (bare·badge 공용) */
 .spectrum-nav-svg {
   display: block;
   flex-shrink: 0;
@@ -92,7 +67,82 @@
 .spectrum-nav-svg--on-accent [data-duotone-layer="secondary"] { fill: currentColor; fill-opacity: 0.58; }
 .spectrum-nav-svg--on-accent [data-duotone-layer="wash"] { fill: currentColor; fill-opacity: 0.2; }
 
-/* 모바일 하단 4독 활성 도메인 필 */
+/* 실루엣의 바깥선은 항상 바탕과 대비시킨다. 내부의 두 면은 같은 기능이면 같은 색이다. */
+@media (forced-colors: none) and (prefers-contrast: no-preference) {
+  :root:not([data-design-theme="contrast"]) .spectrum-nav-svg[data-spectrum-glyph] {
+    --icon-body: var(--spectrum-ink-sky);
+    --icon-detail: var(--spectrum-ink-honey);
+    --icon-outline: color-mix(in oklch, var(--color-fg) 84%, var(--spectrum-pigment-3d));
+    --icon-trim: var(--spectrum-ink-coral);
+
+    &:is([data-spectrum-glyph="home"], [data-spectrum-glyph="learn"], [data-spectrum-glyph="write"], [data-spectrum-glyph="library"], [data-spectrum-glyph="personal"]) {
+      --icon-body: var(--spectrum-ink-honey);
+      --icon-detail: var(--spectrum-ink-coral);
+      --icon-trim: var(--spectrum-ink-sky);
+    }
+    &:is([data-spectrum-glyph="make"], [data-spectrum-glyph="shaper"], [data-spectrum-glyph="market"], [data-spectrum-glyph="motion"]) {
+      --icon-body: var(--spectrum-ink-coral);
+      --icon-detail: var(--spectrum-ink-honey);
+      --icon-trim: var(--spectrum-ink-aqua);
+    }
+    &:is([data-spectrum-glyph="production"], [data-spectrum-glyph="studio-assets"], [data-spectrum-glyph="community"], [data-spectrum-glyph="brush"], [data-spectrum-glyph="virtual-studio"]) {
+      --icon-body: var(--spectrum-ink-aqua);
+      --icon-detail: var(--spectrum-ink-coral);
+      --icon-trim: var(--spectrum-ink-honey);
+    }
+    &:is([data-spectrum-glyph="studio"], [data-spectrum-glyph="palette"], [data-spectrum-glyph="rest"]) {
+      --icon-body: var(--spectrum-ink-honey);
+      --icon-detail: var(--spectrum-ink-aqua);
+      --icon-trim: var(--spectrum-ink-coral);
+    }
+    &:is([data-spectrum-glyph="workspace-team"], [data-spectrum-glyph="all-menu"], [data-spectrum-glyph="publish"]) {
+      --icon-body: var(--spectrum-ink-leaf);
+      --icon-detail: var(--spectrum-ink-honey);
+      --icon-trim: var(--spectrum-ink-rose);
+    }
+    &:is([data-spectrum-glyph="gallery"], [data-spectrum-glyph="info"], [data-spectrum-glyph="podium"], [data-spectrum-glyph="chip"]) {
+      --icon-body: var(--spectrum-ink-sky);
+      --icon-detail: var(--spectrum-ink-honey);
+      --icon-trim: var(--spectrum-ink-rose);
+    }
+    &:is([data-spectrum-glyph="compass"], [data-spectrum-glyph="install"], [data-spectrum-glyph="manual"], [data-spectrum-glyph="screen"], [data-spectrum-glyph="materials"]) {
+      --icon-body: var(--spectrum-ink-leaf);
+      --icon-detail: var(--spectrum-ink-sky);
+      --icon-trim: var(--spectrum-ink-honey);
+    }
+    &:is([data-spectrum-glyph="document"], [data-spectrum-glyph="chart"], [data-spectrum-glyph="support"], [data-spectrum-glyph="pick"], [data-spectrum-glyph="trash"]) {
+      --icon-body: var(--spectrum-ink-coral);
+      --icon-detail: var(--spectrum-ink-honey);
+      --icon-trim: var(--spectrum-ink-sky);
+    }
+    &:is([data-spectrum-glyph="trophy"], [data-spectrum-glyph="draft"], [data-spectrum-glyph="sheet"], [data-spectrum-glyph="game"], [data-spectrum-glyph="import"], [data-spectrum-glyph="help"], [data-spectrum-glyph="audio"], [data-spectrum-glyph="sun"], [data-spectrum-glyph="history"]) {
+      --icon-body: var(--spectrum-ink-honey);
+      --icon-detail: var(--spectrum-ink-coral);
+      --icon-trim: var(--spectrum-ink-aqua);
+    }
+    &:is([data-spectrum-glyph="branch"], [data-spectrum-glyph="pose"], [data-spectrum-glyph="inbox"], [data-spectrum-glyph="phone"], [data-spectrum-glyph="plug"], [data-spectrum-glyph="review"], [data-spectrum-glyph="research"], [data-spectrum-glyph="archive"], [data-spectrum-glyph="settings"], [data-spectrum-glyph="fortune"]) {
+      --icon-body: var(--spectrum-ink-aqua);
+      --icon-detail: var(--spectrum-ink-honey);
+      --icon-trim: var(--spectrum-ink-coral);
+    }
+    &:is([data-spectrum-glyph="panel"], [data-spectrum-glyph="case"], [data-spectrum-glyph="list"], [data-spectrum-glyph="lecture"], [data-spectrum-glyph="profile"], [data-spectrum-glyph="bell"], [data-spectrum-glyph="watch"], [data-spectrum-glyph="growth"]) {
+      --icon-body: var(--spectrum-ink-sky);
+      --icon-detail: var(--spectrum-ink-coral);
+      --icon-trim: var(--spectrum-ink-honey);
+    }
+    &.spectrum-nav-svg--on-accent {
+      --icon-outline: currentColor;
+      --icon-body: var(--spectrum-ink-honey);
+      --icon-detail: var(--spectrum-ink-aqua);
+    }
+    & [data-duotone-layer="wash"] { fill: var(--icon-body); fill-opacity: 1; stroke: none; }
+    & [data-duotone-layer="secondary"] { fill: var(--icon-detail); fill-opacity: 1; stroke: none; }
+    & [data-duotone-layer="primary"] { stroke: var(--icon-outline); fill: none; stroke-width: 1.55; }
+    & [data-duotone-layer="trim"] { fill: var(--icon-trim); stroke: none; }
+  }
+}
+
+/* 하단 탭에서 현재 위치를 가리키는 바탕 */
 .site-bottom-tabs__icon[data-spectrum-domain] {
   border-radius: 0.625rem;
   border: 1px solid transparent;
@@ -103,14 +153,8 @@
 }
 .site-bottom-tabs__icon[data-spectrum-domain][data-tab-active="true"] {
   border-color: var(--spectrum-domain-pigment-border, var(--color-line));
-  background:
-    radial-gradient(
-      circle at 76% 22%,
-      color-mix(in oklch, var(--spectrum-icon-secondary) 24%, transparent) 0%,
-      transparent 60%
-    ),
-    var(--spectrum-icon-wash);
-  box-shadow: inset 0 1px 0 oklch(1 0 0 / 0.22);
+  background: var(--spectrum-icon-wash);
+  box-shadow: none;
 }
 
 /* 작업공간 레일 아이콘 도메인 안료 림 */

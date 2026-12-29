@@ -22,6 +22,39 @@ use crate::security_middleware::{
 const MAX_QUEUE_CAPACITY: usize = 512;
 const MAX_KEEPALIVE_REQUESTS: usize = 1_000;
 const MAX_RETAINED_HEAD_BUF_BYTES: usize = 16 * 1024;
+const WS_THREAD_STACK_BYTES: usize = 1024 * 1024;
+
+pub(crate) struct WsSlotGuard(Arc<AtomicUsize>);
+
+impl WsSlotGuard {
+    pub(crate) fn counter(&self) -> Arc<AtomicUsize> {
+        Arc::clone(&self.0)
+    }
+}
+
+impl Drop for WsSlotGuard {
+    fn drop(&mut self) {
+        self.0.fetch_sub(1, Ordering::SeqCst);
+    }
+}
+
+pub(crate) fn try_acquire_ws_slot(active_ws: &Arc<AtomicUsize>, limit: usize) -> Option<WsSlotGuard> {
+    let mut current = active_ws.load(Ordering::SeqCst);
+    loop {
+        if current >= limit {
+            return None;
+        }
+        match active_ws.compare_exchange_weak(
+            current,
+            current + 1,
+            Ordering::SeqCst,
+            Ordering::SeqCst,
+        ) {
+            Ok(_) => return Some(WsSlotGuard(Arc::clone(active_ws))),
+            Err(observed) => current = observed,
+        }
+    }
+}
 
 struct QueueState {
     streams: VecDeque<(TcpStream, Instant)>,
@@ -156,6 +189,7 @@ pub fn serve_blocking(listener: TcpListener, state: Arc<CoreState>) -> std::io::
     for worker in workers {
         let _ = worker.join();
     }
+    drain_ws_tunnels(&active_ws);
     state.storage.flush_durability();
     Ok(())
 }
@@ -277,9 +311,106 @@ fn send_busy_503(stream: &mut TcpStream) -> std::io::Result<()> {
     }
 }
 
+fn write_ws_busy_503(writer: &mut TcpStream, req: &HttpRequest, started: Instant) {
+    let _request = http_metrics::begin(req, started);
+    http_metrics::lane("rust_ws");
+    let failed = writer.write_all(BUSY_503_RESPONSE).is_err();
+    http_metrics::finish(503, failed, 0);
+}
+
+fn write_ws_early_response(
+    writer: &mut TcpStream,
+    req: &HttpRequest,
+    started: Instant,
+    res: HttpResponse,
+    head_buf: &mut Vec<u8>,
+) {
+    let _request = http_metrics::begin(req, started);
+    http_metrics::lane("rust_ws");
+    let status = res.status;
+    let result = write_http_response_with_buf(writer, false, res, false, head_buf);
+    http_metrics::finish(status, result.is_err(), 0);
+}
+
+struct WsOffload {
+    req: HttpRequest,
+    writer: TcpStream,
+    tail: Vec<u8>,
+    is_native_ws: bool,
+    started: Instant,
+}
+
+fn offload_websocket_upgrade(
+    job: WsOffload,
+    state: &Arc<CoreState>,
+    stop: &Arc<AtomicBool>,
+    active_ws: &Arc<AtomicUsize>,
+    head_buf: &mut Vec<u8>,
+) {
+    let WsOffload { req, mut writer, tail, is_native_ws, started } = job;
+    let request_id = resolve_request_id(&req);
+    if let Some(res) = check_edge_origin_auth(&req, &state.config, &request_id) {
+        write_ws_early_response(&mut writer, &req, started, res, head_buf);
+        return;
+    }
+    if let Some(mut res) = check_runtime_role_guard(&req, &state.config, &request_id) {
+        apply_cors_headers(&req, &mut res, &state.config);
+        write_ws_early_response(&mut writer, &req, started, res, head_buf);
+        return;
+    }
+    if stop.load(Ordering::SeqCst) {
+        write_ws_busy_503(&mut writer, &req, started);
+        return;
+    }
+    let ws_limit = if is_native_ws {
+        crate::realtime::MAX_NATIVE_WS_CONNECTIONS
+    } else {
+        strangler_proxy::MAX_WS_TUNNELS
+    };
+    let Some(slot_guard) = try_acquire_ws_slot(active_ws, ws_limit) else {
+        write_ws_busy_503(&mut writer, &req, started);
+        return;
+    };
+    let Ok(mut fallback_writer) = writer.try_clone() else {
+        drop(slot_guard);
+        write_ws_busy_503(&mut writer, &req, started);
+        return;
+    };
+    let (ws_state, ws_stop) = (Arc::clone(state), Arc::clone(stop));
+    let spawn_res = thread::Builder::new()
+        .name("core-api-ws".into())
+        .stack_size(WS_THREAD_STACK_BYTES)
+        .spawn(move || {
+            let _ws_request = http_metrics::begin(&req, started);
+            http_metrics::lane("rust_ws");
+            if ws_stop.load(Ordering::SeqCst) {
+                let failed = writer.write_all(BUSY_503_RESPONSE).is_err();
+                http_metrics::finish(503, failed, 0);
+                return;
+            }
+            let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+                if is_native_ws {
+                    let _slot_guard = slot_guard;
+                    let local_ws = Arc::new(AtomicUsize::new(0));
+                    crate::routes::dispatch_websocket_upgrade(
+                        &req, writer, &tail, &ws_state, request_id, &ws_stop, &local_ws,
+                    );
+                } else {
+                    crate::routes::dispatch_proxy_websocket_upgrade(
+                        &req, writer, &tail, &ws_state, request_id, &ws_stop, slot_guard,
+                    );
+                }
+            }));
+        });
+    if spawn_res.is_err() {
+        let failed = fallback_writer.write_all(BUSY_503_RESPONSE).is_err();
+        http_metrics::boundary("ws_spawn", started.elapsed(), 503, failed);
+    }
+}
+
 fn handle_connection(
     stream: TcpStream,
-    state: &CoreState,
+    state: &Arc<CoreState>,
     stop: &Arc<AtomicBool>,
     active_ws: &Arc<AtomicUsize>,
 ) {
@@ -357,50 +488,17 @@ fn handle_connection(
                 break;
             }
             ReadOutcome::Ready { req, keep_alive } => {
-                let _request = http_metrics::begin(&req, started);
-                if crate::realtime::is_native_ws_upgrade_request(&req, &state.config)
-                    || strangler_proxy::is_websocket_upgrade_request(&req)
-                {
-                    http_metrics::lane("rust_ws");
-                    let request_id = resolve_request_id(&req);
-                    if let Some(res) = check_edge_origin_auth(&req, &state.config, &request_id) {
-                        let status = res.status;
-                        let result = write_http_response_with_buf(
-                            &mut writer,
-                            false,
-                            res,
-                            false,
-                            &mut head_buf,
-                        );
-                        http_metrics::finish(status, result.is_err(), 0);
-                        break;
-                    }
-                    if let Some(mut res) =
-                        check_runtime_role_guard(&req, &state.config, &request_id)
-                    {
-                        apply_cors_headers(&req, &mut res, &state.config);
-                        let status = res.status;
-                        let result = write_http_response_with_buf(
-                            &mut writer,
-                            false,
-                            res,
-                            false,
-                            &mut head_buf,
-                        );
-                        http_metrics::finish(status, result.is_err(), 0);
-                        break;
-                    }
-                    crate::routes::dispatch_websocket_upgrade(
-                        &req,
-                        writer,
-                        reader.buffer(),
-                        state,
-                        request_id,
-                        stop,
-                        active_ws,
-                    );
+                let is_native_ws =
+                    crate::realtime::is_native_ws_upgrade_request(&req, &state.config);
+                let is_proxy_ws =
+                    !is_native_ws && strangler_proxy::is_websocket_upgrade_request(&req);
+                if is_native_ws || is_proxy_ws {
+                    let tail = reader.buffer().to_vec();
+                    let job = WsOffload { req, writer, tail, is_native_ws, started };
+                    offload_websocket_upgrade(job, state, stop, active_ws, &mut head_buf);
                     break;
                 }
+                let _request = http_metrics::begin(&req, started);
                 let is_head = req.method == HttpMethod::Head;
                 let res = match std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
                     let _dispatch = http_metrics::stage("dispatch");
@@ -492,106 +590,5 @@ fn build_parse_error(
 use crate::http_server_write::write_http_response_with_buf;
 
 #[cfg(test)]
-mod tests {
-    use super::{
-        accept_loop, clamped_worker_count, send_busy_503, QueueState, WorkerPool,
-        BUSY_503_RESPONSE,
-    };
-    const BUSY_503_BODY: &[u8] =
-        br#"{"statusCode":503,"error":"Service Unavailable","message":"Request could not be completed"}"#;
-    use std::collections::VecDeque;
-    use std::io::{ErrorKind, Read};
-    use std::net::{TcpListener, TcpStream};
-    use std::sync::atomic::{AtomicBool, Ordering};
-    use std::sync::{Arc, Condvar, Mutex};
-    use std::thread;
-    use std::time::{Duration, Instant};
-
-    #[test]
-    fn worker_count_clamp_matches_config_bounds() {
-        assert_eq!(clamped_worker_count(0), 2);
-        assert_eq!(clamped_worker_count(1), 2);
-        assert_eq!(clamped_worker_count(2), 2);
-        assert_eq!(clamped_worker_count(64), 64);
-        assert_eq!(clamped_worker_count(96), 96);
-        assert_eq!(clamped_worker_count(128), 128);
-        assert_eq!(clamped_worker_count(256), 128);
-    }
-
-    #[test]
-    fn busy_503_response_constant_matches_body_length_and_payload() {
-        let expected = format!(
-            "HTTP/1.1 503 Service Unavailable\r\nContent-Type: application/json; charset=utf-8\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{}",
-            BUSY_503_BODY.len(),
-            std::str::from_utf8(BUSY_503_BODY).expect("utf-8 busy 503 body"),
-        );
-        assert_eq!(BUSY_503_RESPONSE, expected.as_bytes());
-        let parsed: serde_json::Value =
-            serde_json::from_slice(BUSY_503_BODY).expect("valid busy 503 json");
-        assert_eq!(parsed["statusCode"], 503);
-        assert_eq!(parsed["error"], "Service Unavailable");
-    }
-
-    #[test]
-    fn send_busy_503_sets_nonblocking_and_does_not_stall_acceptor() {
-        let listener = TcpListener::bind("127.0.0.1:0").expect("bind loopback");
-        let addr = listener.local_addr().expect("local addr");
-        let mut client = TcpStream::connect(addr).expect("connect client");
-        let (mut server_stream, _) = listener.accept().expect("accept stream");
-        send_busy_503(&mut server_stream).expect("write busy 503");
-
-        // send_busy_503 이후 소켓이 논블로킹 상태여서 침묵 피어 read가 즉시 WouldBlock을 돌려줘야 한다.
-        let mut probe = [0_u8; 1];
-        let err = server_stream.read(&mut probe).expect_err("peer sent nothing");
-        assert_eq!(err.kind(), ErrorKind::WouldBlock);
-        drop(server_stream);
-
-        let mut raw = Vec::new();
-        client
-            .set_read_timeout(Some(Duration::from_secs(1)))
-            .expect("set timeout");
-        client.read_to_end(&mut raw).expect("read 503 response");
-        assert_eq!(raw, BUSY_503_RESPONSE);
-
-        // 과부하 거절 경로에서 첫 번째 침묵 클라이언트가 뒤따르는 클라이언트 수락을 막지 않는다.
-        let overload_listener = TcpListener::bind("127.0.0.1:0").expect("bind overload");
-        let overload_addr = overload_listener.local_addr().expect("overload addr");
-        let stop = Arc::new(AtomicBool::new(false));
-        let pool = Arc::new(WorkerPool {
-            queue: Mutex::new(QueueState {
-                streams: VecDeque::new(),
-                shutdown: true,
-            }),
-            cond: Condvar::new(),
-        });
-        let acceptor_stop = Arc::clone(&stop);
-        let acceptor_pool = Arc::clone(&pool);
-        let handle = thread::spawn(move || accept_loop(overload_listener, acceptor_stop, acceptor_pool));
-
-        let mut stalled_client = TcpStream::connect(overload_addr).expect("connect stalled");
-        let started = Instant::now();
-        let mut second_client = TcpStream::connect(overload_addr).expect("connect second");
-        second_client
-            .set_read_timeout(Some(Duration::from_secs(1)))
-            .expect("set second timeout");
-        let mut second_raw = Vec::new();
-        second_client
-            .read_to_end(&mut second_raw)
-            .expect("read second 503");
-        assert_eq!(second_raw, BUSY_503_RESPONSE);
-        assert!(started.elapsed() < Duration::from_millis(500));
-
-        let mut stalled_raw = Vec::new();
-        stalled_client
-            .set_read_timeout(Some(Duration::from_secs(1)))
-            .expect("set stalled timeout");
-        stalled_client
-            .read_to_end(&mut stalled_raw)
-            .expect("read stalled 503");
-        assert_eq!(stalled_raw, BUSY_503_RESPONSE);
-
-        stop.store(true, Ordering::SeqCst);
-        let _ = TcpStream::connect_timeout(&overload_addr, Duration::from_millis(200));
-        handle.join().expect("join acceptor");
-    }
-}
+#[path = "http_server_tests.rs"]
+mod tests;

@@ -23,10 +23,11 @@ import { usePaletteImeGuard } from "@/shared/lib/palette-ime-guard";
 import { searchSiteMenu, supplementalMenuDestinations } from "@/shared/components/site-menu-search";
 import type { MoreItem } from "@/shared/components/scene/MoreMenu";
 import { PageExtra } from "@/shared/components/scene/PageExtras";
-import { PictureGrid, PictureTile } from "@/shared/components/scene/PictureTile";
+import { PictureGrid } from "@/shared/components/scene/PictureTile";
+import { SiteTaskTile } from "@/shared/components/SiteTaskTile";
 import { SceneHead } from "@/shared/components/scene/SceneHead";
 import type { SceneId } from "@/shared/components/scene/scene-media";
-import { SpectrumNavIcon } from "@/shared/components/icons/SpectrumNavIcon";
+import { SiteToolIcon } from "@/shared/components/icons/SiteToolIcon";
 import { useI18n } from "@/shared/lib/i18n";
 import { useUi } from "@/shared/lib/ui-store";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
@@ -58,20 +59,20 @@ function MenuDestination({ item, compact = false }: { readonly item: SiteNavigat
     title={compact ? description : undefined}
     className="sitemap-menu-destination"
   >
-    <SpectrumNavIcon id={item.id} href={item.href} fallbackIcon={Icon} size={20} strokeWidth={1.7} badge tone="domain" />
+    <SiteToolIcon id={item.id} href={item.href} fallbackIcon={Icon} size={20} strokeWidth={1.7} badge tone="domain" />
     <span><strong>{siteNavigationText(item.label, locale)}</strong>{compact ? null : <small>{description}</small>}</span>
   </Link>;
 }
 
 /** 목적마다 한 장면. 그림 아래에는 짧은 이름만 둔다. */
-const SECTION_LOOK: Readonly<Record<string, { readonly scene: SceneId; readonly ko: string; readonly en: string }>> = {
-  create: { scene: "desk", ko: "그리기", en: "Draw" },
-  stage3d: { scene: "engine", ko: "3D", en: "3D" },
-  publish: { scene: "harbor", ko: "연재·팀", en: "Publish" },
-  grow: { scene: "lesson", ko: "소재·배움", en: "Learn" },
-  discover: { scene: "gallery", ko: "작품", en: "Works" },
-  connect: { scene: "together", ko: "커뮤니티", en: "Community" },
-  personal: { scene: "key", ko: "내 공간", en: "My space" },
+const SECTION_SCENES: Readonly<Partial<Record<string, SceneId>>> = {
+  create: "desk",
+  stage3d: "engine",
+  publish: "harbor",
+  grow: "lesson",
+  discover: "gallery",
+  connect: "together",
+  personal: "key",
 };
 
 const PERSONAL_SECTION_GROUP: SiteNavigationGroup = {
@@ -253,11 +254,9 @@ export function SitemapPage() {
     </div> : (
       <nav aria-label={bt("목적별 메뉴", "Menus by purpose")}>
         <PictureGrid min="9rem">
-          {SITE_NAVIGATION_GROUPS.map((group) => {
-            const look = SECTION_LOOK[group.id];
-            const name = siteNavigationText(group.label, locale);
-            return <PictureTile key={group.id} to={`/sitemap/${group.id}`} scene={look?.scene ?? "door"} ratio="wide" label={look ? bt(look.ko, look.en) : name} description={name} />;
-          })}
+          {SITE_NAVIGATION_GROUPS.map((group) => (
+            <SiteTaskTile key={group.id} group={group} locale={langKey} to={`/sitemap/${group.id}`} />
+          ))}
         </PictureGrid>
       </nav>
     )}
@@ -311,7 +310,7 @@ export function SitemapSectionPage() {
 
   return <div className="legal-scene" data-sitemap-view="section">
     <SceneHead
-      scene={group ? SECTION_LOOK[group.id]?.scene ?? "door" : "lost"}
+      scene={group ? SECTION_SCENES[group.id] ?? "door" : "lost"}
       size="strip"
       title={group ? siteNavigationText(group.label, locale) : bt("메뉴를 찾을 수 없어요", "Menu not found")}
       corner={<Link href="/sitemap" className="sitemap-menu-back"><ArrowLeft size={18} aria-hidden="true" />{bt("전체 메뉴", "All menus")}</Link>}
@@ -321,7 +320,7 @@ export function SitemapSectionPage() {
     {group ? <nav className="sitemap-menu-destinations" aria-label={siteNavigationText(group.label, locale)}>
       {group.items.map((item) => <MenuDestination key={item.id} item={item} compact />)}
     </nav> : null}
-    {extra.length ? <details className="legal-fold">
+    {extra.length ? <details key={group?.id} className="legal-fold" open>
       <summary><h2 className="text-base font-bold">{bt("관련 도구", "Related tools")}</h2><span className="legal-fold__count">{extra.length}</span></summary>
       <div className="sitemap-entry-list">{extra.map((item) => <MenuDestination key={item.id} item={item} />)}</div>
     </details> : null}

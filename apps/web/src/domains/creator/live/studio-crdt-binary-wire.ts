@@ -5,10 +5,11 @@ import {
   encodeStudioCrdtStateVector,
   encodeStudioCrdtSyncChunks,
   encodeStudioCrdtUpdate,
-  parseStudioCrdtRemoteUpdate,
-  parseStudioCrdtSyncResponse,
   parseStudioCrdtUpdateAck,
   STUDIO_CRDT_PROTOCOL_VERSION,
+  STUDIO_CRDT_STATE_VECTOR_MAX_BYTES,
+  STUDIO_CRDT_SYNC_MAX_BYTES,
+  STUDIO_CRDT_UPDATE_MAX_BYTES,
   type StudioCrdtRemoteUpdate,
   type StudioCrdtSyncRequest,
   type StudioCrdtSyncResponse,
@@ -20,6 +21,7 @@ import {
   decodeStudioCrdtBinaryEnvelope,
   encodeStudioCrdtBinaryEnvelope,
   reassembleStudioCrdtBinarySyncEnvelope,
+  STUDIO_CRDT_BINARY_HEADER_BYTES,
 } from "@/shared/lib/studio-crdt-binary-envelope";
 import type { StudioScopedWriteContext } from "@toonstudio/contracts/studio-scoped-write";
 
@@ -73,6 +75,31 @@ export interface StudioCrdtBinaryUpdateRequest extends StudioCrdtReaderMetadata 
   update: Uint8Array;
 }
 
+export interface StudioCrdtBinarySyncResponseRaw extends StudioCrdtReaderMetadata {
+  protocolVersion: typeof STUDIO_CRDT_PROTOCOL_VERSION;
+  wireVersion: typeof STUDIO_CRDT_BINARY_WIRE_VERSION;
+  workId: string;
+  requestId: string;
+  transferId: string;
+  diff: Uint8Array;
+  totalBytes: number;
+  serverStateVector: Uint8Array;
+  serverSequence: string;
+}
+
+export interface StudioCrdtBinaryRemoteUpdateRaw extends StudioCrdtReaderMetadata {
+  protocolVersion: typeof STUDIO_CRDT_PROTOCOL_VERSION;
+  wireVersion: typeof STUDIO_CRDT_BINARY_WIRE_VERSION;
+  workId: string;
+  updateId: string;
+  serverSequence: string;
+  update: Uint8Array;
+}
+
+const MAX_ID_LENGTH = 160;
+const MAX_SEQUENCE_DIGITS = 20;
+const SAFE_ID_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._:@/-]*$/u;
+const DECIMAL_SEQUENCE_PATTERN = /^(?:0|[1-9][0-9]*)$/u;
 const UUID_PATTERN =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/iu;
 
@@ -85,6 +112,23 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 function hasExactKeys(value: Record<string, unknown>, keys: readonly string[]): boolean {
   const ownKeys = Object.keys(value);
   return ownKeys.length === keys.length && keys.every((key) => Object.hasOwn(value, key));
+}
+
+function isSafeId(value: unknown): value is string {
+  return (
+    typeof value === "string" &&
+    value.length > 0 &&
+    value.length <= MAX_ID_LENGTH &&
+    SAFE_ID_PATTERN.test(value)
+  );
+}
+
+function isSequence(value: unknown): value is string {
+  return (
+    typeof value === "string" &&
+    value.length <= MAX_SEQUENCE_DIGITS &&
+    DECIMAL_SEQUENCE_PATTERN.test(value)
+  );
 }
 
 function isUuid(value: unknown): value is string {
@@ -178,12 +222,28 @@ export function createStudioCrdtBinarySyncRequest(
   };
 }
 
-export function parseStudioCrdtBinarySyncResponse(
+export function parseStudioCrdtBinarySyncResponseRaw(
   value: unknown,
   options: { expectedWorkId: string }
-): StudioCrdtSyncResponse | null {
+): StudioCrdtBinarySyncResponseRaw | null {
+  if (!isRecord(value)) return null;
+  // getter 기반 객체가 검증 이후 다른 값을 반환하지 않도록 모든 필드를 한 번만 스냅샷한다.
+  const protocolVersion = value.protocolVersion;
+  const wireVersion = value.wireVersion;
+  const workId = value.workId;
+  const requestId = value.requestId;
+  const transferId = value.transferId;
+  const fragments = value.fragments;
+  const fragmentCount = value.fragmentCount;
+  const wireBytes = value.wireBytes;
+  const totalBytes = value.totalBytes;
+  const serverStateVectorSource = value.serverStateVector;
+  const serverSequence = value.serverSequence;
+  const readerKeys = studioCrdtReaderMetadataKeys(value);
+  const readerSnapshot: Record<string, unknown> = {};
+  for (const key of readerKeys) readerSnapshot[key] = value[key];
+
   if (
-    !isRecord(value) ||
     !hasExactKeys(value, [
       "protocolVersion",
       "wireVersion",
@@ -195,48 +255,87 @@ export function parseStudioCrdtBinarySyncResponse(
       "wireBytes",
       "totalBytes",
       "serverStateVector",
-      "serverSequence", ...studioCrdtReaderMetadataKeys(value),
+      "serverSequence", ...readerKeys,
     ]) ||
-    !hasBinaryCommonContract(value, options.expectedWorkId) || !validStudioCrdtReaderMetadata(value) ||
-    !Array.isArray(value.fragments) ||
-    typeof value.fragmentCount !== "number" ||
-    !Number.isSafeInteger(value.fragmentCount) ||
-    value.fragmentCount !== value.fragments.length ||
-    typeof value.wireBytes !== "number" ||
-    !Number.isSafeInteger(value.wireBytes) ||
-    typeof value.totalBytes !== "number" ||
-    !Number.isSafeInteger(value.totalBytes)
+    !hasBinaryCommonContract({ protocolVersion, wireVersion, workId }, options.expectedWorkId) ||
+    !isSafeId(workId) ||
+    !validStudioCrdtReaderMetadata(readerSnapshot) ||
+    !isSafeId(requestId) ||
+    !isUuid(transferId) ||
+    !isSequence(serverSequence) ||
+    !Array.isArray(fragments) ||
+    typeof fragmentCount !== "number" ||
+    !Number.isSafeInteger(fragmentCount) ||
+    fragmentCount !== fragments.length ||
+    typeof wireBytes !== "number" ||
+    !Number.isSafeInteger(wireBytes) ||
+    typeof totalBytes !== "number" ||
+    !Number.isSafeInteger(totalBytes) ||
+    totalBytes < 1 ||
+    totalBytes > STUDIO_CRDT_SYNC_MAX_BYTES
   ) {
     return null;
   }
 
   try {
-    const envelope = reassembleStudioCrdtBinarySyncEnvelope(
-      value.fragments,
-      value.wireBytes
-    );
-    const diff = decodeStudioCrdtBinaryEnvelope(envelope, "sync-diff").bytes;
-    if (diff.byteLength !== value.totalBytes) return null;
+    // reassembleStudioCrdtBinarySyncEnvelope가 새 소유 버퍼에 sync-diff 헤더·길이·CRC32 검증을 끝내므로
+    // subarray로 바로 잘라 최대 16 MiB 버퍼의 중복 CRC32·복사를 피한다.
+    const envelope = reassembleStudioCrdtBinarySyncEnvelope(fragments, wireBytes);
+    const diff = envelope.subarray(STUDIO_CRDT_BINARY_HEADER_BYTES);
+    if (
+      diff.byteLength !== totalBytes ||
+      diff.byteLength < 1 ||
+      diff.byteLength > STUDIO_CRDT_SYNC_MAX_BYTES
+    ) {
+      return null;
+    }
     const serverStateVector = decodeStudioCrdtBinaryEnvelope(
-      value.serverStateVector,
+      serverStateVectorSource,
       "state-vector"
     ).bytes;
-    const chunks = encodeStudioCrdtSyncChunks(diff);
-    return parseStudioCrdtSyncResponse(
-      {
-        protocolVersion: STUDIO_CRDT_PROTOCOL_VERSION,
-        workId: value.workId,
-        requestId: value.requestId,
-        transferId: value.transferId,
-        chunks,
-        chunkCount: chunks.length,
-        totalBytes: diff.byteLength,
-        serverStateVector: encodeStudioCrdtStateVector(serverStateVector),
-        serverSequence: value.serverSequence,
-        ...studioCrdtReaderMetadata(value as StudioCrdtReaderMetadata),
-      },
-      options
-    );
+    if (
+      serverStateVector.byteLength === 0 ||
+      serverStateVector.byteLength > STUDIO_CRDT_STATE_VECTOR_MAX_BYTES
+    ) {
+      return null;
+    }
+    return {
+      protocolVersion: STUDIO_CRDT_PROTOCOL_VERSION,
+      wireVersion: STUDIO_CRDT_BINARY_WIRE_VERSION,
+      workId,
+      requestId,
+      transferId,
+      diff,
+      totalBytes: diff.byteLength,
+      serverStateVector,
+      serverSequence,
+      ...studioCrdtReaderMetadata(readerSnapshot as StudioCrdtReaderMetadata),
+    };
+  } catch {
+    return null;
+  }
+}
+
+export function parseStudioCrdtBinarySyncResponse(
+  value: unknown,
+  options: { expectedWorkId: string }
+): StudioCrdtSyncResponse | null {
+  const raw = parseStudioCrdtBinarySyncResponseRaw(value, options);
+  if (!raw) return null;
+  try {
+    const chunks = encodeStudioCrdtSyncChunks(raw.diff);
+    return {
+      protocolVersion: STUDIO_CRDT_PROTOCOL_VERSION,
+      workId: raw.workId,
+      requestId: raw.requestId,
+      transferId: raw.transferId,
+      chunks,
+      chunkCount: chunks.length,
+      totalBytes: raw.totalBytes,
+      serverStateVector: encodeStudioCrdtStateVector(raw.serverStateVector),
+      serverSequence: raw.serverSequence,
+      ...studioCrdtReaderMetadata(raw),
+    };
   } catch {
     return null;
   }
@@ -292,37 +391,73 @@ export function parseStudioCrdtBinaryUpdateAck(
   );
 }
 
-export function parseStudioCrdtBinaryRemoteUpdate(
+export function parseStudioCrdtBinaryRemoteUpdateRaw(
   value: unknown,
   options: { expectedWorkId: string }
-): StudioCrdtRemoteUpdate | null {
+): StudioCrdtBinaryRemoteUpdateRaw | null {
+  if (!isRecord(value)) return null;
+  // getter 기반 객체의 검증 후 값 변조(TOCTOU)를 막기 위해 모든 필드를 한 번만 읽는다.
+  const protocolVersion = value.protocolVersion;
+  const wireVersion = value.wireVersion;
+  const workId = value.workId;
+  const updateId = value.updateId;
+  const serverSequence = value.serverSequence;
+  const updateSource = value.update;
+  const readerKeys = studioCrdtReaderMetadataKeys(value);
+  const readerSnapshot: Record<string, unknown> = {};
+  for (const key of readerKeys) readerSnapshot[key] = value[key];
+
   if (
-    !isRecord(value) ||
     !hasExactKeys(value, [
       "protocolVersion",
       "wireVersion",
       "workId",
       "updateId",
-      "serverSequence", ...studioCrdtReaderMetadataKeys(value),
+      "serverSequence", ...readerKeys,
       "update",
     ]) ||
-    !hasBinaryCommonContract(value, options.expectedWorkId) || !validStudioCrdtReaderMetadata(value)
+    !hasBinaryCommonContract({ protocolVersion, wireVersion, workId }, options.expectedWorkId) ||
+    !isSafeId(workId) ||
+    !validStudioCrdtReaderMetadata(readerSnapshot) ||
+    !isUuid(updateId) ||
+    !isSequence(serverSequence)
   ) {
     return null;
   }
   try {
-    const update = decodeStudioCrdtBinaryEnvelope(value.update, "update").bytes;
-    return parseStudioCrdtRemoteUpdate(
-      {
-        protocolVersion: STUDIO_CRDT_PROTOCOL_VERSION,
-        workId: value.workId,
-        updateId: value.updateId,
-        serverSequence: value.serverSequence,
-        ...studioCrdtReaderMetadata(value as StudioCrdtReaderMetadata),
-        update: encodeStudioCrdtUpdate(update),
-      },
-      options
-    );
+    const update = decodeStudioCrdtBinaryEnvelope(updateSource, "update").bytes;
+    if (update.byteLength === 0 || update.byteLength > STUDIO_CRDT_UPDATE_MAX_BYTES) {
+      return null;
+    }
+    return {
+      protocolVersion: STUDIO_CRDT_PROTOCOL_VERSION,
+      wireVersion: STUDIO_CRDT_BINARY_WIRE_VERSION,
+      workId,
+      updateId,
+      serverSequence,
+      update,
+      ...studioCrdtReaderMetadata(readerSnapshot as StudioCrdtReaderMetadata),
+    };
+  } catch {
+    return null;
+  }
+}
+
+export function parseStudioCrdtBinaryRemoteUpdate(
+  value: unknown,
+  options: { expectedWorkId: string }
+): StudioCrdtRemoteUpdate | null {
+  const raw = parseStudioCrdtBinaryRemoteUpdateRaw(value, options);
+  if (!raw) return null;
+  try {
+    return {
+      protocolVersion: STUDIO_CRDT_PROTOCOL_VERSION,
+      workId: raw.workId,
+      updateId: raw.updateId,
+      serverSequence: raw.serverSequence,
+      update: encodeStudioCrdtUpdate(raw.update),
+      ...studioCrdtReaderMetadata(raw),
+    };
   } catch {
     return null;
   }

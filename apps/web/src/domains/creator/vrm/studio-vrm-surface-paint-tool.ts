@@ -112,7 +112,7 @@ const INITIAL_SNAPSHOT: StudioVrmSurfacePaintToolSnapshot = Object.freeze({
   status: "ready",
   activePointerId: null,
   sampleCount: 0,
-  message: frozenStatus6Text("studio.frozenStatus6.surfacePaint.brushReady", "V12 UV 브러시가 준비됐어요."),
+  message: frozenStatus6Text("studio.frozenStatus6.surfacePaint.brushReady", "UV 브러시가 준비됐어요."),
   errorCode: null,
   lastCommit: null,
 });
@@ -240,7 +240,7 @@ export function createStudioVrmSurfaceBrushProgram(
   const effectiveMinSize = settings.pressureMode === "none" ? 1 : settings.minSize;
   const brushProgram: BrushProgramIR = {
     id: STUDIO_VRM_SURFACE_PAINT_TOOL_ID,
-    name: "Studio VRM V12 surface round",
+    name: "Studio VRM surface round",
     stabilizer: { kind: "none", strength: 0, predictionMs: 0 },
     sizeDynamics: [{ input: "pressure", curve: [0, 1], min: effectiveMinSize, max: 1 }],
     flowDynamics: [{ input: "constant", curve: [0, 1], min: settings.flow, max: settings.flow }],
@@ -353,7 +353,7 @@ function inspectRuntimeAdmission(
     return Object.freeze({
       status: "unavailable",
       reason: "runtime-unavailable",
-      message: frozenStatus6Text("studio.frozenStatus6.surfacePaint.runtimeEnded", "선택한 V12 UV 표면 브러시 runtime이 이미 종료됐어요."),
+      message: frozenStatus6Text("studio.frozenStatus6.surfacePaint.runtimeEnded", "선택한 UV 표면 브러시 runtime이 이미 종료됐어요."),
     });
   }
   if (
@@ -364,14 +364,14 @@ function inspectRuntimeAdmission(
     return Object.freeze({
       status: "unavailable",
       reason: "busy",
-      message: frozenStatus6Text("studio.frozenStatus6.surfacePaint.runtimeBusy", "선택한 V12 UV 표면 브러시 runtime이 다른 표면 작업을 처리 중이에요."),
+      message: frozenStatus6Text("studio.frozenStatus6.surfacePaint.runtimeBusy", "선택한 UV 표면 브러시 runtime이 다른 표면 작업을 처리 중이에요."),
     });
   }
   if (snapshot.status === "invalid") {
     return Object.freeze({
       status: "unavailable",
       reason: "runtime-invalid",
-      message: frozenStatus6Text("studio.frozenStatus6.surfacePaint.targetInvalid", "선택한 V12 UV 표면 브러시 runtime의 현재 텍스처 대상이 유효하지 않아요."),
+      message: frozenStatus6Text("studio.frozenStatus6.surfacePaint.targetInvalid", "선택한 UV 표면 브러시 runtime의 현재 텍스처 대상이 유효하지 않아요."),
     });
   }
   return null;
@@ -424,7 +424,7 @@ export class StudioVrmSurfacePaintTool {
       return createBeginFailureReceipt({
         status: "unavailable",
         reason: "tool-disposed",
-        message: frozenStatus6Text("studio.frozenStatus6.surfacePaint.toolEnded", "선택한 V12 UV 표면 브러시 도구가 이미 종료됐어요."),
+        message: frozenStatus6Text("studio.frozenStatus6.surfacePaint.toolEnded", "선택한 UV 표면 브러시 도구가 이미 종료됐어요."),
       }, this.snapshot.lastCommit);
     }
     if (this.active) {
@@ -433,7 +433,7 @@ export class StudioVrmSurfacePaintTool {
       return createBeginFailureReceipt({
         status: "unavailable",
         reason: "busy",
-        message: frozenStatus6Text("studio.frozenStatus6.surfacePaint.previousStrokeActive", "이전 V12 UV 표면 획이 아직 끝나지 않았어요."),
+        message: frozenStatus6Text("studio.frozenStatus6.surfacePaint.previousStrokeActive", "이전 UV 표면 획이 아직 끝나지 않았어요."),
       }, this.snapshot.lastCommit);
     }
     const runtime = input.runtime;
@@ -441,7 +441,7 @@ export class StudioVrmSurfacePaintTool {
       const receipt = createBeginFailureReceipt({
         status: "unavailable",
         reason: "runtime-unavailable",
-        message: frozenStatus6Text("studio.frozenStatus6.surfacePaint.providerDisconnected", "선택한 V12 UV 표면 브러시 provider가 연결되지 않았어요."),
+        message: frozenStatus6Text("studio.frozenStatus6.surfacePaint.providerDisconnected", "선택한 UV 표면 브러시 provider가 연결되지 않았어요."),
       }, this.snapshot.lastCommit);
       this.publish({
         status: receipt.status,
@@ -512,7 +512,7 @@ export class StudioVrmSurfacePaintTool {
       status: "collecting",
       activePointerId: input.sample.pointerId,
       sampleCount: 1,
-      message: frozenStatus6Text("studio.frozenStatus6.surfacePaint.collectingStroke", "V12 UV 획을 수집 중이에요. 포인터를 놓으면 한 번에 아틀라스에 저장해요."),
+      message: frozenStatus6Text("studio.frozenStatus6.surfacePaint.collectingStroke", "UV 획을 수집 중이에요. 포인터를 놓으면 한 번에 아틀라스에 저장해요."),
       errorCode: null,
     });
     return Object.freeze({
@@ -551,7 +551,7 @@ export class StudioVrmSurfacePaintTool {
       status: "collecting",
       activePointerId: active.pointerId,
       sampleCount: active.samples.length,
-      message: frozenStatus6Text("studio.frozenStatus6.surfacePaint.collectingStroke", "V12 UV 획을 수집 중이에요. 포인터를 놓으면 한 번에 아틀라스에 저장해요."),
+      message: frozenStatus6Text("studio.frozenStatus6.surfacePaint.collectingStroke", "UV 획을 수집 중이에요. 포인터를 놓으면 한 번에 아틀라스에 저장해요."),
       errorCode: null,
     });
     return true;
@@ -596,7 +596,7 @@ export class StudioVrmSurfacePaintTool {
         status: "error",
         activePointerId: null,
         sampleCount: 0,
-        message: frozenStatus6Text("studio.frozenStatus6.surfacePaint.strokeDataFailed", "V12 획 데이터를 만들 수 없어 표면을 변경하지 않았어요."),
+        message: frozenStatus6Text("studio.frozenStatus6.surfacePaint.strokeDataFailed", "획 데이터를 만들 수 없어 표면을 변경하지 않았어요."),
         errorCode: "invalid-input",
       });
       return Object.freeze({ ok: false, cancelled: false, error });
@@ -628,7 +628,7 @@ export class StudioVrmSurfacePaintTool {
           status: "ready",
           activePointerId: null,
           sampleCount: 0,
-          message: `V12 UV 획을 ${execution.receipt.runs}개 chart run으로 저장했어요.`,
+          message: `UV 획을 ${execution.receipt.runs}개 chart run으로 저장했어요.`,
           errorCode: null,
           lastCommit: Object.freeze({
             strokeId: built.stroke.id,
@@ -655,7 +655,7 @@ export class StudioVrmSurfacePaintTool {
             status: "ready",
             activePointerId: null,
             sampleCount: 0,
-            message: frozenStatus6Text("studio.frozenStatus6.surfacePaint.strokeCanceled", "V12 UV 획을 취소해 아틀라스와 실행 취소 기록을 그대로 유지했어요."),
+            message: frozenStatus6Text("studio.frozenStatus6.surfacePaint.strokeCanceled", "UV 획을 취소해 아틀라스와 실행 취소 기록을 그대로 유지했어요."),
             errorCode: null,
           });
         } else {
@@ -691,7 +691,7 @@ export class StudioVrmSurfacePaintTool {
           status: "cancelling",
           activePointerId: active.pointerId,
           sampleCount: active.samples.length,
-          message: frozenStatus6Text("studio.frozenStatus6.surfacePaint.strokeCanceling", "진행 중인 V12 UV 획을 원자적으로 취소하는 중이에요."),
+          message: frozenStatus6Text("studio.frozenStatus6.surfacePaint.strokeCanceling", "진행 중인 UV 획을 원자적으로 취소하는 중이에요."),
           errorCode: null,
         });
       }
@@ -706,7 +706,7 @@ export class StudioVrmSurfacePaintTool {
         sampleCount: 0,
         message: deviceFailure
           ? surfacePaintStatusNow("deviceLost")
-          : frozenStatus6Text("studio.frozenStatus6.surfacePaint.strokeCanceled", "V12 UV 획을 취소해 아틀라스와 실행 취소 기록을 그대로 유지했어요."),
+          : frozenStatus6Text("studio.frozenStatus6.surfacePaint.strokeCanceled", "UV 획을 취소해 아틀라스와 실행 취소 기록을 그대로 유지했어요."),
         errorCode: deviceFailure ? "device-failure" : null,
       });
     }
