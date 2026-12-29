@@ -9,7 +9,7 @@ const root = fileURLToPath(new URL("../", import.meta.url));
 const publicRoot = resolve(root, "apps/web/public");
 const legacyBrandRoot = "brand/spectrum-ribbon-v2";
 const brandRoot = "brand/jewel-atelier-v1";
-const defaultInstallColor = "#0c1016";
+const defaultInstallColor = "#12100e";
 const pngSizes = new Map([
   ["favicon-32.png", 32], ["favicon-96.png", 96],
   ["apple-touch-icon.png", 180], ["icon-192.png", 192],

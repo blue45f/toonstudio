@@ -63,24 +63,24 @@
 
 @theme {
   /* 기본 테마를 읽기 전의 잉크색 바탕 */
-  --color-canvas: oklch(0.172 0.015 260);
+  --color-canvas: oklch(0.174 0.006 64);
   /* 뷰어 — 테마와 무관하게 항상 어두운 남색인 읽기 캔버스(별빛 테마 캔버스보다 한 단계 어둡게) */
   --color-reader-canvas: oklch(0.095 0.018 265);
   --color-reader-panel: oklch(0.14 0.02 265);
-  --color-panel: oklch(0.199 0.016 260);
-  --color-card: oklch(0.220 0.017 260);
-  --color-raised: oklch(0.247 0.018 260);
-  --color-line: oklch(0.347 0.018 260);
-  --color-line-strong: oklch(0.561 0.017 260);
-  --color-fg: oklch(0.969 0.006 86);
-  --color-fg-2: oklch(0.811 0.014 253);
-  --color-fg-3: oklch(0.724 0.021 253);
+  --color-panel: oklch(0.202 0.007 66);
+  --color-card: oklch(0.219 0.008 64);
+  --color-raised: oklch(0.251 0.009 64);
+  --color-line: oklch(0.345 0.011 68);
+  --color-line-strong: oklch(0.57 0.012 69);
+  --color-fg: oklch(0.97 0.009 86);
+  --color-fg-2: oklch(0.815 0.011 78);
+  --color-fg-3: oklch(0.727 0.013 73);
 
-  /* 실행 버튼과 현재 위치를 표시하는 파랑 */
-  --color-accent: oklch(0.805 0.108 262);
-  --color-accent-2: oklch(0.869 0.072 254);
-  --color-accent-soft: oklch(0.805 0.108 262 / 0.15);
-  --color-on-accent: oklch(0.17 0.024 262);
+  /* 실행 버튼과 현재 위치를 표시하는 주홍 */
+  --color-accent: oklch(0.748 0.166 40);
+  --color-accent-2: oklch(0.816 0.121 45);
+  --color-accent-soft: oklch(0.748 0.166 40 / 0.15);
+  --color-on-accent: oklch(0.17 0.008 63);
   /* 밝은 시맨틱 배경 위 글자 — on-scrim(near-white)을 쓰면 다크에서 대비가 무너진다 */
   --color-on-good: oklch(0.17 0.03 150);
   --color-on-bad: oklch(0.17 0.03 25);
@@ -190,13 +190,13 @@
   --color-card: oklch(0.999 0.001 88);
   --color-raised: oklch(0.953 0.007 88);
   --color-line: oklch(0.859 0.009 88);
-  --color-line-strong: oklch(0.585 0.012 256);
-  --color-fg: oklch(0.208 0.023 261);
-  --color-fg-2: oklch(0.391 0.024 260);
-  --color-fg-3: oklch(0.462 0.019 260);
-  --color-accent: oklch(0.467 0.213 263);
-  --color-accent-2: oklch(0.394 0.179 262);
-  --color-accent-soft: oklch(0.467 0.213 263 / 0.09);
+  --color-line-strong: oklch(0.572 0.015 67);
+  --color-fg: oklch(0.20 0.009 60);
+  --color-fg-2: oklch(0.382 0.014 66);
+  --color-fg-3: oklch(0.453 0.014 63);
+  --color-accent: oklch(0.477 0.163 34);
+  --color-accent-2: oklch(0.407 0.137 34);
+  --color-accent-soft: oklch(0.477 0.163 34 / 0.09);
   --color-on-accent: oklch(1 0 0);
   --color-on-good: oklch(1 0 0);
   --color-on-bad: oklch(1 0 0);
