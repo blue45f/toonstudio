@@ -37,9 +37,9 @@ import { useStageActingPoses } from "./useStageActingPoses";
 import type { StudioBg3dSceneAssistantHost } from "./StudioBg3dSceneAssistantWorkspace";
 
 const TRANSFORM_ACTIONS = Object.freeze([
-  { id: "translate", label: STUDIO_BG3D_ASSISTANT_TRANSFORM_LABELS.translate, icon: Move3d },
-  { id: "rotate", label: STUDIO_BG3D_ASSISTANT_TRANSFORM_LABELS.rotate, icon: Rotate3d },
-  { id: "scale", label: STUDIO_BG3D_ASSISTANT_TRANSFORM_LABELS.scale, icon: Scaling },
+  { id: "translate", label: STUDIO_BG3D_ASSISTANT_TRANSFORM_LABELS.translate, english: "Move", icon: Move3d },
+  { id: "rotate", label: STUDIO_BG3D_ASSISTANT_TRANSFORM_LABELS.rotate, english: "Rotate", icon: Rotate3d },
+  { id: "scale", label: STUDIO_BG3D_ASSISTANT_TRANSFORM_LABELS.scale, english: "Scale", icon: Scaling },
 ] as const);
 
 interface SceneAssistantArrangeStepProps {
@@ -203,11 +203,12 @@ export function SceneAssistantArrangeStep({
                 <button
                   key={action.id}
                   type="button"
+                  className={detail && canFrameActor ? "max-sm:min-h-15!" : undefined}
                   aria-pressed={h.transformMode === action.id}
                   disabled={editBlocked}
                   onClick={() => h.setTransformMode(action.id)}
                 >
-                  <Icon size={18} aria-hidden /><span>{action.label}</span>
+                  <Icon size={18} aria-hidden /><span>{bt(action.label, action.english)}</span>
                 </button>
               );
             })}

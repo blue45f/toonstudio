@@ -140,7 +140,8 @@ export function StudioBg3dEditorViewport({ h, simplified = false, onOpenProSuite
                 data-testid="studio-bg3d-viewport" data-bg3d-recovery-quality={h.recoveryQuality?.active ? "low" : "normal"} data-bg3d-quality-dpr={deviceQuality.effectiveDpr} data-bg3d-adaptive-dpr-scale={adaptiveDprScale}
                 data-bg3d-transparent-preview={viewportTransparent ? "true" : undefined}
                 data-studio-bg3d-viewport-selected-ids={[...selectedIds].join(",")}
-                data-studio-bg3d-viewport-highlighted-ids={[...selectedIds].filter((id: string) => primitiveById.has(id) || customModelById.has(id)).join(",")}
+                data-stage-actor-detail={h.actorDetailPreview?.shot}
+                data-studio-bg3d-viewport-highlighted-ids={h.actorDetailPreview ? "" : [...selectedIds].filter((id: string) => primitiveById.has(id) || customModelById.has(id)).join(",")}
                 inert={immersiveSceneActive || undefined}
                 style={viewportTransparent ? STUDIO_BG3D_TRANSPARENT_CHECKERBOARD_STYLE : undefined}
                 // Three 조작기가 포인터를 놓을 때마다 인라인 touch-action을 지우므로 이벤트를 받는 영역에 고정한다.
@@ -303,7 +304,10 @@ export function StudioBg3dEditorViewport({ h, simplified = false, onOpenProSuite
                     {!immersiveSceneActive ? (
                       <Fragment>
                         <CaptureBridge onCaptureUpdate={onCaptureUpdate} />
-                        <BgViewportController onReady={h.dollyZoom?.onViewportReady ?? handleViewportReady} viewportElementRef={mainViewTrackRef} />{h.cameraNavigation ? <StudioBg3dCameraNavigationBridge navigation={h.cameraNavigation} captureInFlightRef={h.captureInFlightRef} frameLocked={cameraFrameLocked} simplified={simplified} /> : null}
+                        <BgViewportController onReady={h.dollyZoom?.onViewportReady ?? handleViewportReady} viewportElementRef={mainViewTrackRef} />
+                        {h.cameraNavigation ? <StudioBg3dCameraNavigationBridge navigation={h.cameraNavigation}
+                          captureInFlightRef={h.captureInFlightRef} frameLocked={cameraFrameLocked} simplified={simplified}
+                          detailHost={simplified ? h : undefined} /> : null}
                       </Fragment>
                     ) : null}
                     {mainScenePresentationNode}

@@ -94,6 +94,8 @@ export function bindStudioBg3dEditorSceneGraph(h: StudioBg3dEditorHostBag) {
     transformSpace,
   } = readStudioBg3dEditorBindings(R, h);
   const editingPlacement = !h.hidePlacementTools || placementActive;
+  // 자세를 볼 때도 다른 물체를 눌러 편집할 수 있도록 선택과 조작기 표시를 분리한다.
+  const showTransform = editingPlacement && !h.actorDetailPreview;
   const outlineSet = editingPlacement && !isCapturing && !immersiveSceneActive && !physicsInteractionLocked && !lineArtPreview
     && isWholeStudioBg3dSet(selectedIds, primitives);
   const selectForEditing = editingPlacement ? selectSceneEntity : ignoreSelection;
@@ -141,6 +143,7 @@ export function bindStudioBg3dEditorSceneGraph(h: StudioBg3dEditorHostBag) {
         materialRendering={h.materialEditor?.rendering}
         animations={entry?.animations ?? EMPTY_THREE_ANIMATION_CLIPS}
         selected={editingPlacement && selectedIds.has(id)}
+        hideSelectionOutline={Boolean(h.actorDetailPreview)}
         capturing={isCapturing}
         lineArt={lineArtPreview}
         targetFps={deviceQuality.targetFps}
@@ -195,7 +198,7 @@ export function bindStudioBg3dEditorSceneGraph(h: StudioBg3dEditorHostBag) {
       contactShadows={!showContacts ? "off" : stageFloor ? "all" : "background"}
       groundingResults={sharedCharacterGroundings}
       surfaceRevision={sharedCharacterGroundSurfaceRevision}
-      selectedElementId={editingPlacement ? effectiveSelectedSharedCharacterElementId : null}
+      selectedElementId={showTransform ? effectiveSelectedSharedCharacterElementId : null}
       selectedGroupRef={selectedCharacterGroup}
       painting={Boolean(h.handlePrimitiveTexturePaintPointer || h.handleModelTexturePaintPointer)}
       onSelect={(elementId: string) => {
@@ -358,7 +361,7 @@ export function bindStudioBg3dEditorSceneGraph(h: StudioBg3dEditorHostBag) {
           attachments={h.attachmentByStorageModelIdRef} visibleIds={effectivelyVisibleLayerIds}
           classes={h.genericModelClassifications} softOnly={!deviceQuality.shadows || deviceQuality.profile === "mobile"} />
       )}
-      {editingPlacement && !immersiveSceneActive &&
+      {showTransform && !immersiveSceneActive &&
       !isCapturing &&
       !physicsInteractionLocked &&
       !surfaceSnapArmed &&
@@ -504,7 +507,7 @@ export function bindStudioBg3dEditorSceneGraph(h: StudioBg3dEditorHostBag) {
             );
           })()}
         </group>
-      ) : editingPlacement && !immersiveSceneActive &&
+      ) : showTransform && !immersiveSceneActive &&
         !isCapturing &&
         !physicsInteractionLocked &&
         !surfaceSnapArmed &&

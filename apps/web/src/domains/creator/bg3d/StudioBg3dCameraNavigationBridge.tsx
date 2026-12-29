@@ -4,6 +4,8 @@ import { Camera, Quaternion, Vector3 } from "three";
 
 import { collectStudioBg3dMinimapSnapshot } from "./studio-bg3d-minimap-geometry";
 import { withoutStudioBg3dOrbitMomentum } from "./studio-bg3d-camera-application";
+import { sameStudioBg3dNavigationView } from "./studio-bg3d-camera-navigation-history";
+import type { StudioBg3dSceneAssistantHost } from "./studio-bg3d-assistant-host";
 import { bindStudioStageCameraGesture } from "./studio-stage-camera-gesture";
 import type { StudioBg3dCameraNavigation } from "./useStudioBg3dCameraNavigation";
 import { useStudioBg3dLiveSpatialPoseSync } from "./useStudioBg3dLiveSpatialPoseSync";
@@ -39,12 +41,14 @@ export function StudioBg3dCameraNavigationBridge({
   captureInFlightRef,
   frameLocked = false,
   simplified = false,
+  detailHost,
   liveSpatialPoseSync,
 }: {
   readonly navigation: StudioBg3dCameraNavigation;
   readonly captureInFlightRef?: React.RefObject<boolean>;
   readonly frameLocked?: boolean;
   readonly simplified?: boolean;
+  readonly detailHost?: Pick<StudioBg3dSceneAssistantHost, "actorDetailPreview" | "setActorDetailPreview" | "isCapturing">;
   readonly liveSpatialPoseSync?: {
     readonly enabled?: boolean;
     readonly applyRemoteCamera?: boolean;
@@ -143,6 +147,14 @@ export function StudioBg3dCameraNavigationBridge({
       return;
     }
     waitingSince.current = null;
+    // OrbitControls의 start는 손가락이 닿기만 해도 온다. 실제로 구도가 바뀐 프레임에서만 조작기를 복구한다.
+    if (!frameLocked && detailHost?.actorDetailPreview && !detailHost.isCapturing) {
+      const before = detailHost.actorDetailPreview.view;
+      // 이력은 높이 없는 평행 카메라에 화면 높이를 채운다. 이 보정 자체는 이동이 아니다.
+      const reference = before.projection === "orthographic" && before.orthographicHeight === undefined
+        ? { ...before, orthographicHeight: view.orthographicHeight } : before;
+      if (!sameStudioBg3dNavigationView(view, reference)) detailHost.setActorDetailPreview?.(null);
+    }
     if (controller.observe(owner, view, now, stopMomentum)) invalidate();
     publishCurrentCamera(now);
     if (controller.getSnapshot().mapOpen && (controller.getSnapshot().map === null || now - mapTime.current > 500) && !controller.getSnapshot().restoring) {

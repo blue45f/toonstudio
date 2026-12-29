@@ -107,6 +107,8 @@ export interface StudioBg3dSceneAssistantHost extends StudioBg3dAssistantReadine
   readonly compositionGuideMode?: StudioBg3dCompositionGuideMode;
   readonly setCompositionGuideMode?: (mode: StudioBg3dCompositionGuideMode) => void;
   readonly setAssistantStep?: (step: StudioBg3dAssistantStep | null) => void;
+  readonly actorDetailPreview?: import("./studio-bg3d-actor-detail").StageActorDetailPreview | null;
+  readonly setActorDetailPreview?: (preview: import("./studio-bg3d-actor-detail").StageActorDetailPreview | null) => void;
   readonly cameraFrameLocked?: boolean;
   readonly captureCurrentFraming?: () => void;
   readonly saveDialogueSequence?: (sequence: StageDialogueSequence) => boolean;
@@ -225,6 +227,7 @@ export function readAssistantHostSnapshot(h: StudioBg3dSceneAssistantHost): stri
     h.modelLibrary?.length ?? 0,
     h.genericModelClassifications?.size ?? 0,
     h.transformMode ?? "",
+    h.actorDetailPreview?.shot ?? "",
     h.lineArtPreview ? 1 : 0,
     JSON.stringify(h.ltLineSettings),
     h.ltToneSettings?.mode, h.ltToneSettings?.type, h.ltToneSettings?.opacity,

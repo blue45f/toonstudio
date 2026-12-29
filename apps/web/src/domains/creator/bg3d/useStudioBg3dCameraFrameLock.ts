@@ -1,4 +1,5 @@
 import { useCallback, useLayoutEffect, useRef, useState } from "react";
+import type { StageActorDetailPreview } from "./studio-bg3d-actor-detail";
 import { copyStudioBg3dNavigationView, isFiniteStudioBg3dNavigationView } from "./studio-bg3d-camera-navigation-history";
 import { readStudioBg3dViewportMutationRevision } from "./studio-bg3d-viewport-mutation";
 import type { StudioBg3dCompositionGuideMode } from "./studio-bg3d-composition-guide";
@@ -26,11 +27,12 @@ interface FrameState {
   readonly session: string | null;
   readonly cameraFrameLocked: boolean;
   readonly assistantStep: StudioBg3dAssistantStep | null;
+  readonly actorDetailPreview: StageActorDetailPreview | null;
   readonly compositionGuideMode: StudioBg3dCompositionGuideMode;
 }
 
 function initialFrameState(session: string | null): FrameState {
-  return { session, assistantStep: null, cameraFrameLocked: false, compositionGuideMode: "none" };
+  return { session, assistantStep: null, actorDetailPreview: null, cameraFrameLocked: false, compositionGuideMode: "none" };
 }
 
 /** 구도 고정과 안내선은 현재 세션에서만 유효하며 원고나 카메라 이력에는 저장하지 않는다. */
@@ -44,7 +46,11 @@ export function useStudioBg3dCameraFrameLock(session: string | null) {
   }, [session]);
   const setAssistantStep = useCallback((step: StudioBg3dAssistantStep | null) => {
     setSaved(previous => session !== null && previous.session === session && previous.assistantStep !== step
-      ? { ...previous, assistantStep: step } : previous);
+      ? { ...previous, assistantStep: step, actorDetailPreview: null } : previous);
+  }, [session]);
+  const setActorDetailPreview = useCallback((preview: StageActorDetailPreview | null) => {
+    setSaved(previous => session !== null && previous.session === session && previous.assistantStep === "arrange"
+      && previous.actorDetailPreview !== preview ? { ...previous, actorDetailPreview: preview } : previous);
   }, [session]);
   const setCompositionGuideMode = useCallback((mode: StudioBg3dCompositionGuideMode) => {
     setSaved(previous => session !== null && previous.session === session && previous.compositionGuideMode !== mode
@@ -55,6 +61,8 @@ export function useStudioBg3dCameraFrameLock(session: string | null) {
     hidePlacementTools: current.assistantStep !== null && current.assistantStep !== "arrange",
     hideCompositionGuides: current.assistantStep === "finish",
     setAssistantStep,
+    actorDetailPreview: current.actorDetailPreview,
+    setActorDetailPreview,
     cameraFrameLocked: current.cameraFrameLocked,
     compositionGuideMode: current.compositionGuideMode,
     setCameraFrameLocked,

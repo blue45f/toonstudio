@@ -178,10 +178,18 @@ for (const [width, height] of [[1440, 900], [375, 812]] as const) {
           await expect(back).toBeVisible();
           const angled = await renderedStageSample(canvas, undefined, PREPARE);
           expect(changedArea(front, angled)).toBeGreaterThan(0.055);
+          await expect(view.getByRole("button", { pressed: true })).toHaveAccessibleName("옆모습 보기");
+          await expect(panel.getByRole("button", { name: "손등 맞춤", exact: true })).toHaveCount(0);
+          if (mobile) {
+            const buttons = view.getByRole("button");
+            await expect(buttons).toHaveCount(5);
+            await Promise.all((await buttons.all()).map(button => expect(button).toBeInViewport({ ratio: 0.98 })));
+          }
           await page.screenshot({ path: info.outputPath("backrest-profile.png") });
           await activate(back);
           await expect(back).toHaveCount(0);
           await expect.poll(async () => changedArea(front, await frameSample(canvas)), { timeout: PREPARE }).toBeLessThan(0.04);
+          await expect(view.getByRole("button", { pressed: false })).toHaveCount(5);
           expect(await sceneObjects(picker(panel), 2)).toEqual(furnished);
         });
         const positions = async (root: Locator) => {

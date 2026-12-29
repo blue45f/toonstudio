@@ -11,11 +11,16 @@ interface SleeveFit {
 
 type Pair = readonly [left: number, right: number];
 
+// 인물 정면을 +Z로 두고 상완과 손목의 기준 각도를 각각 도 단위로 보정한다.
+export type SeatedArmFit = readonly [
+  shoulderX: number, shoulderZ: number, wristX: number, wristY: number, wristZ: number,
+];
+
 export interface StageArmClearance {
   readonly stand: Pair;
   readonly dialogue: number;
   readonly point: number;
-  readonly lap?: Pair;
+  readonly lap?: readonly [left: SeatedArmFit, right: SeatedArmFit];
 }
 
 interface ArmContact {
@@ -32,9 +37,9 @@ export function rememberStageArmContact(
   geometry: BufferGeometry, { waistContact, freeArmDegrees, armClearance, crossedSleeves }: ArmContact,
 ): void {
   const { stand, dialogue, point, lap } = armClearance;
-  const angles = [freeArmDegrees, ...stand, dialogue, point, ...(lap ?? [])];
+  const angles = [freeArmDegrees, ...stand, dialogue, point];
   const { LeftForeArm, RightForeArm, LeftArm, RightArm } = crossedSleeves;
-  const turns = [LeftForeArm, RightForeArm, LeftArm, RightArm];
+  const turns = [LeftForeArm, RightForeArm, LeftArm, RightArm, ...(lap ?? [])];
   if (turns.every(turn => turn === undefined || turn.every(value => Number.isFinite(value) && Math.abs(value) <= 30))
     && Number.isFinite(waistContact) && waistContact >= 0.25 && waistContact <= 0.85
     && angles.every(angle => Number.isFinite(angle) && angle >= 0 && angle <= 30)) {

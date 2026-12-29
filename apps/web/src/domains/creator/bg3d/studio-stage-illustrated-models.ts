@@ -4,7 +4,8 @@ import { ILLUSTRATED_STAGE_FILES } from "../contracts/studio-stage-licensed-mode
  * 장면에 배치할 원본의 실제 크기와 기기별 무결성 정보.
  * waistContact는 두 해상도의 겉옷·손끝이 닿는 거리 중 큰 값을 위팔과 아래팔 길이의 합으로 나눈 값이다.
  * freeArmDegrees는 짝다리 자세로 손을 펴거나 쥘 때 옷을 스치지 않도록 반대쪽 위팔을 바깥으로 여는 각도다.
- * armClearance는 기본 서기 양팔, 대화와 지목의 빈팔을 여는 각도다. lap은 무릎에서 들어 올리는 각도다.
+ * armClearance는 기본 서기 양팔, 대화와 지목의 빈팔을 여는 각도다.
+ * lap은 앉은 자세에서 왼쪽, 오른쪽 순으로 위팔(X·Z)과 손목(X·Y·Z)을 따로 맞추는 각도다.
  * 두 기기에서 같은 관절을 쓰도록 각 의상과 손 표면을 실측해 더 큰 여유가 필요한 값을 쓴다.
  * crossedSleeves는 팔짱을 꼈을 때 손과 반대 소매 사이를 1~5mm로 맞춘 관절별 X·Z 회전(도)이다.
  * 아래팔의 길이 축(Y)은 비틀지 않고, 소매나 손과 옷이 겹칠 때만 위팔도 조정한다.
@@ -15,7 +16,10 @@ import { ILLUSTRATED_STAGE_FILES } from "../contracts/studio-stage-licensed-mode
 export const illustrated = {
   seoyun: {
     waistContact: 0.712, freeArmDegrees: 12,
-    armClearance: { stand: [10.25, 6.75], dialogue: 10.5, point: 4.75, lap: [8, 8.5] },
+    armClearance: { stand: [10.25, 6.75], dialogue: 10.5, point: 4.75, lap: [
+      [1.7, 0.3, -14.9, 0.7, 3.9],
+      [2.2, 4.05, -15.65, 5.1, -9.4],
+    ] },
     crossedSleeves: { LeftForeArm: [2.44, 3.1], RightForeArm: [-3.07, -7.17] },
     kind: "rigged-character", height: 1.65, labelKo: "서윤", labelEn: "Seoyun",
     summaryKo: "산호색 카디건", summaryEn: "Coral cardigan",
@@ -23,7 +27,10 @@ export const illustrated = {
   },
   dojin: {
     waistContact: 0.670, freeArmDegrees: 7,
-    armClearance: { stand: [4.25, 2.25], dialogue: 4.25, point: 0, lap: [5.5, 6.25] },
+    armClearance: { stand: [4.25, 2.25], dialogue: 4.25, point: 0, lap: [
+      [1.65, -2.5, -13.95, 8.1, 8.35],
+      [2.55, 2.4, -16, -2.4, 4.85],
+    ] },
     crossedSleeves: { LeftForeArm: [0.1, 1.79], RightForeArm: [-3.84, -4.09] },
     kind: "rigged-character", height: 1.75, labelKo: "도진", labelEn: "Dojin",
     summaryKo: "딥 그린 재킷", summaryEn: "Forest jacket",
@@ -46,7 +53,10 @@ export const illustrated = {
   },
   miryeo: {
     waistContact: 0.546, freeArmDegrees: 6,
-    armClearance: { stand: [6.75, 4.25], dialogue: 5.25, point: 1.75, lap: [5.75, 1.5] },
+    armClearance: { stand: [6.75, 4.25], dialogue: 5.25, point: 1.75, lap: [
+      [1.35, 4.8, -10.25, -4.45, -1.6],
+      [-0.7, -0.75, 3.25, -4.95, 5.8],
+    ] },
     crossedSleeves: { LeftForeArm: [-0.51, 2.32], RightForeArm: [-2.19, -3.17] },
     kind: "rigged-character", height: 1.69, labelKo: "미려", labelEn: "Miryeo",
     summaryKo: "비취색 승마복과 금빛 자수", summaryEn: "Jade riding outfit",
@@ -54,7 +64,10 @@ export const illustrated = {
   },
   hajun: {
     waistContact: 0.516, freeArmDegrees: 5,
-    armClearance: { stand: [6.25, 4.75], dialogue: 5.25, point: 1, lap: [5.5, 6] },
+    armClearance: { stand: [6.25, 4.75], dialogue: 5.25, point: 1, lap: [
+      [3.8, 0.2, -19.28, 3.05, 9.98],
+      [3.57, 1.75, -15.91, 5.35, -10.2],
+    ] },
     crossedSleeves: { LeftForeArm: [0.33, 0], RightForeArm: [-3.25, -4.58] },
     kind: "rigged-character", height: 1.84, labelKo: "하준", labelEn: "Hajun",
     summaryKo: "은발과 남색 제복", summaryEn: "Navy court uniform",
@@ -77,7 +90,10 @@ export const illustrated = {
   },
   eunha: {
     waistContact: 0.601, freeArmDegrees: 8,
-    armClearance: { stand: [7.25, 5.75], dialogue: 6.75, point: 0, lap: [3.75, 5.75] },
+    armClearance: { stand: [7.25, 5.75], dialogue: 6.75, point: 0, lap: [
+      [2.1, 2.2, -6.6, 7.1, 1.6],
+      [-0.95, -1.9, -5.6, -2.25, -5.15],
+    ] },
     crossedSleeves: { LeftForeArm: [0.74, 1.42], RightForeArm: [-1.66, -4.87] },
     kind: "rigged-character", height: 1.72, labelKo: "은하", labelEn: "Eunha",
     summaryKo: "구름 웨이브와 아이보리 재킷", summaryEn: "Curly bob and ivory blazer",
@@ -121,7 +137,10 @@ export const illustrated = {
   taeoh: {
     thumbContact: [0.132, 0.132],
     waistContact: 0.608, freeArmDegrees: 6,
-    armClearance: { stand: [7.25, 5.25], dialogue: 5.5, point: 1.25, lap: [5.75, 5.25] },
+    armClearance: { stand: [7.25, 5.25], dialogue: 5.5, point: 1.25, lap: [
+      [3.05, 0.6, -16.48, -1.1, 6.95],
+      [3.2, -3.8, -16, 8.25, -8.6],
+    ] },
     crossedSleeves: { LeftForeArm: [-0.31, -0.55], RightForeArm: [-3.35, -3.39] },
     kind: "rigged-character", height: 1.83, labelKo: "태오", labelEn: "Taeoh",
     summaryKo: "밤색 정장과 하늘색 셔츠", summaryEn: "Coffee suit and blue shirt",
@@ -130,7 +149,10 @@ export const illustrated = {
   seoha: {
     thumbContact: [0.275, 0.385],
     waistContact: 0.584, freeArmDegrees: 13,
-    armClearance: { stand: [9, 12.5], dialogue: 8.25, point: 3 },
+    armClearance: { stand: [9, 12.5], dialogue: 8.25, point: 3, lap: [
+      [0, 0, 0, 0, 0],
+      [2.55, 1.75, -3.8, -1.55, 0.55],
+    ] },
     crossedSleeves: { LeftForeArm: [2.68, -1.78], RightForeArm: [-4.14, 0.63] },
     kind: "rigged-character", height: 1.62, labelKo: "서하", labelEn: "Seoha",
     summaryKo: "민트색 앞치마와 올림머리", summaryEn: "Mint apron and updo",
@@ -147,7 +169,10 @@ export const illustrated = {
   },
   haeri: {
     waistContact: 0.474, freeArmDegrees: 10,
-    armClearance: { stand: [7.5, 9], dialogue: 7.5, point: 6.75 },
+    armClearance: { stand: [7.5, 9], dialogue: 7.5, point: 6.75, lap: [
+      [4.4, 0, -4.2, 5.65, -5.9],
+      [5.63, 2.01, -6.25, -3.65, 1.87],
+    ] },
     crossedSleeves: { LeftForeArm: [-9.63, -1.68], RightForeArm: [-3.07, -0.6], LeftArm: [2.12, -1.68], RightArm: [-0.31, 2.62] },
     kind: "rigged-character", height: 1.58, labelKo: "해리", labelEn: "Haeri",
     summaryKo: "노란 니트와 초승달 핀", summaryEn: "Lemon sweater and crescent pin",
@@ -156,7 +181,10 @@ export const illustrated = {
   dohun: {
     thumbContact: [0.035, 0.395],
     waistContact: 0.587, freeArmDegrees: 8,
-    armClearance: { stand: [5.5, 5.5], dialogue: 5, point: 0.5 },
+    armClearance: { stand: [5.5, 5.5], dialogue: 5, point: 0.5, lap: [
+      [0.65, -1.35, -0.45, 2.85, -1.3],
+      [0, 0, 0, 0, 0],
+    ] },
     crossedSleeves: { LeftForeArm: [-0.08, -0.04], RightForeArm: [-3.43, 1.76] },
     kind: "rigged-character", height: 1.72, labelKo: "도훈", labelEn: "Dohun",
     summaryKo: "하늘색 조끼와 은빛 머리", summaryEn: "Blue vest and silver hair",
@@ -164,7 +192,10 @@ export const illustrated = {
   },
   hyeonju: {
     waistContact: 0.398, freeArmDegrees: 6,
-    armClearance: { stand: [3.75, 3.75], dialogue: 3.25, point: 0 },
+    armClearance: { stand: [3.75, 3.75], dialogue: 3.25, point: 0, lap: [
+      [0, 0, 0, 0, 0],
+      [1.45, -0.8, -0.15, -4.55, 6.35],
+    ] },
     crossedSleeves: { LeftForeArm: [-9.48, -8.06], RightForeArm: [5.97, 0.8], LeftArm: [3.18, -2.91], RightArm: [1.12, 3.69] },
     kind: "rigged-character", height: 1.68, labelKo: "현주", labelEn: "Hyeonju",
     summaryKo: "네이비 정장과 흰 폴라", summaryEn: "Navy suit and white turtleneck",
@@ -173,7 +204,10 @@ export const illustrated = {
   harim: {
     thumbContact: [0.155, 0.215],
     waistContact: 0.606, freeArmDegrees: 7,
-    armClearance: { stand: [4.5, 4.25], dialogue: 4.75, point: 1.75 },
+    armClearance: { stand: [4.5, 4.25], dialogue: 4.75, point: 1.75, lap: [
+      [1.5, -2.6, -1.45, 3.55, 0.9],
+      [1.35, 1.55, -0.35, -5.8, 2.25],
+    ] },
     crossedSleeves: { LeftForeArm: [5.55, -4.43], RightForeArm: [7.23, 0.45] },
     kind: "rigged-character", height: 1.76, labelKo: "하림", labelEn: "Harim",
     summaryKo: "아이보리 야구 점퍼", summaryEn: "Ivory varsity jacket",
@@ -182,7 +216,10 @@ export const illustrated = {
   "chaeon-ink": {
     thumbContact: [0.155, 0.235],
     waistContact: 0.492, freeArmDegrees: 9,
-    armClearance: { stand: [9, 10.25], dialogue: 9.25, point: 5.75 },
+    armClearance: { stand: [9, 10.25], dialogue: 9.25, point: 5.75, lap: [
+      [1.65, -4.75, -4.2, 5, 3.25],
+      [0, 0, 0, 0, 0],
+    ] },
     crossedSleeves: { LeftForeArm: [-3.33, -0.28], RightForeArm: [-2.45, -1.34], LeftArm: [0.7, -0.57], RightArm: [-2.35, 0.1] },
     kind: "rigged-character", height: 1.64, labelKo: "채온", labelEn: "Chaeon",
     summaryKo: "라벤더 단발과 궁정 제복", summaryEn: "Lilac bob and palace uniform",
@@ -191,7 +228,10 @@ export const illustrated = {
   "kyohan-ink": {
     thumbContact: [0.125, 0.215],
     waistContact: 0.454, freeArmDegrees: 7,
-    armClearance: { stand: [4.25, 5.25], dialogue: 4, point: 0 },
+    armClearance: { stand: [4.25, 5.25], dialogue: 4, point: 0, lap: [
+      [0.05, -3.2, -0.1, 5.25, 5.05],
+      [1.05, 3.35, -0.85, -6, -2.65],
+    ] },
     crossedSleeves: { LeftForeArm: [8.82, -5.07], RightForeArm: [2.21, -0.54], LeftArm: [4.79, -1.76], RightArm: [2.61, 4.06] },
     kind: "rigged-character", height: 1.81, labelKo: "교한", labelEn: "Gyohan",
     summaryKo: "와인색 연미복과 브로치", summaryEn: "Burgundy tailcoat and brooch",
@@ -200,7 +240,10 @@ export const illustrated = {
   hyeon: {
     thumbContact: [0.275, 0.335],
     waistContact: 0.485, freeArmDegrees: 6,
-    armClearance: { stand: [4.25, 4.5], dialogue: 3.25, point: 0 },
+    armClearance: { stand: [4.25, 4.5], dialogue: 3.25, point: 0, lap: [
+      [0.85, -3.37, -0.89, 6.45, 4.55],
+      [1.25, 1.9, -1.7, -4.6, -0.4],
+    ] },
     crossedSleeves: { LeftForeArm: [1.41, -0.62], RightForeArm: [-2.95, 6.64] },
     kind: "rigged-character", height: 1.86, labelKo: "현", labelEn: "Hyeon",
     summaryKo: "갈색 재킷과 청색 셔츠", summaryEn: "Brown jacket and blue shirt",
@@ -209,7 +252,10 @@ export const illustrated = {
   sian: {
     thumbContact: [0.275, 0.385],
     waistContact: 0.462, freeArmDegrees: 9,
-    armClearance: { stand: [6.5, 7.5], dialogue: 6, point: 2.5 },
+    armClearance: { stand: [6.5, 7.5], dialogue: 6, point: 2.5, lap: [
+      [0.9, -4.75, -2.4, 6.95, 4.85],
+      [1.25, 4.8, -2.3, -5.2, -2.1],
+    ] },
     crossedSleeves: { LeftForeArm: [-7.76, -9.12], RightForeArm: [7.6, -3.2], LeftArm: [5.95, -2.34], RightArm: [1.86, 5.66] },
     kind: "rigged-character", height: 1.66, labelKo: "시안", labelEn: "Sian",
     summaryKo: "청록색 재킷과 단발", summaryEn: "Teal jacket and bob",
@@ -217,7 +263,10 @@ export const illustrated = {
   },
   dahye: {
     waistContact: 0.547, freeArmDegrees: 21,
-    armClearance: { stand: [20.25, 21.25], dialogue: 20.5, point: 15.5 },
+    armClearance: { stand: [20.25, 21.25], dialogue: 20.5, point: 15.5, lap: [
+      [5.66, -3.15, -10.52, 0.67, -6],
+      [9.9, 1.2, -13.41, -9, 8],
+    ] },
     crossedSleeves: { LeftForeArm: [0.25, -7.53], RightForeArm: [3.57, 3.03], LeftArm: [2.75, -0.28], RightArm: [-1.36, 2.24] },
     kind: "rigged-character", height: 1.67, labelKo: "다혜", labelEn: "Dahye",
     summaryKo: "꽃 자수 저고리와 남색 치마", summaryEn: "Floral jeogori and navy skirt",
@@ -243,7 +292,10 @@ export const illustrated = {
   minjun: {
     thumbContact: [0.245, 0.275],
     waistContact: 0.443, freeArmDegrees: 6,
-    armClearance: { stand: [4.5, 5.25], dialogue: 3.5, point: 0 },
+    armClearance: { stand: [4.5, 5.25], dialogue: 3.5, point: 0, lap: [
+      [0.95, -3.2, -1.35, 3.75, 3.25],
+      [2.4, 3, -2.85, -6, 3.05],
+    ] },
     crossedSleeves: { LeftForeArm: [1.81, 0.29], RightForeArm: [-1.42, 3.41] },
     kind: "rigged-character", height: 1.83, labelKo: "민준", labelEn: "Minjun",
     summaryKo: "버건디 조끼와 걷어 올린 소매", summaryEn: "Wine waistcoat and rolled sleeves",
@@ -261,7 +313,10 @@ export const illustrated = {
   wonjae: {
     thumbContact: [0.375, 0.395],
     waistContact: 0.505, freeArmDegrees: 0,
-    armClearance: { stand: [0.5, 0], dialogue: 0.5, point: 0, lap: [0, 0.5] },
+    armClearance: { stand: [0.5, 0], dialogue: 0.5, point: 0, lap: [
+      [0, 0, 0, 0, 0],
+      [-0.5, 0, 0, 0, 0],
+    ] },
     crossedSleeves: { LeftForeArm: [2.43, 2.34], RightForeArm: [-6.6, -0.91], LeftArm: [-0.32, 0.34], RightArm: [-0.94, -0.56] },
     kind: "rigged-character", height: 1.765, labelKo: "원재", labelEn: "Wonjae",
     summaryKo: "회색 재킷과 밤색 폴라", summaryEn: "Charcoal jacket and chestnut turtleneck",

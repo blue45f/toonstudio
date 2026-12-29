@@ -22,6 +22,64 @@ afterEach(() => {
 });
 
 describe("OrbitControls와 카메라 이력의 실제 이벤트 연결", () => {
+  it.each(["perspective", "orthographic"] as const)("%s에서 손을 대거나 터치를 취소해도 상세 구도를 유지하고 실제로 끌면 해제한다", projection => {
+    const f = createCameraNavigationFixture(), scene = new Scene(), invalidate = vi.fn();
+    const viewport = f.controls.domElement;
+    if (!(viewport instanceof HTMLElement)) throw new Error("터치할 뷰포트가 없습니다.");
+    document.body.append(viewport);
+    Object.defineProperty(viewport, "clientHeight", { value: 320 });
+    viewport.setPointerCapture = vi.fn();
+    viewport.releasePointerCapture = vi.fn();
+    portal.read = () => ({ camera: f.camera, controls: f.controls, scene, invalidate });
+    const captureInFlightRef = { current: false };
+    const setActorDetailPreview = vi.fn();
+    const detailHost = {
+      actorDetailPreview: { shot: "leftHand" as const, target: "actor", view: { ...f.read(), projection } },
+      setActorDetailPreview,
+    };
+    const navigation = projection === "perspective" ? f.navigation : {
+      ...f.navigation, readViewFor: () => ({ ...f.read(), projection, orthographicHeight: 320 }),
+    };
+    const mounted = render(<StudioBg3dCameraNavigationBridge navigation={navigation} simplified
+      detailHost={detailHost} captureInFlightRef={captureInFlightRef} />);
+    const touch = (type: string, x = 100) => viewport.dispatchEvent(new PointerEvent(type, {
+      pointerId: 1, pointerType: "touch", clientX: x, clientY: 80, bubbles: true,
+    }));
+    try {
+      act(() => {
+        touch("pointerdown");
+        portal.frame();
+        touch("pointercancel");
+        portal.frame();
+        touch("pointerdown");
+        touch("pointerup");
+        portal.frame();
+      });
+      expect(setActorDetailPreview).not.toHaveBeenCalled();
+      act(() => {
+        const before = f.camera.position.clone();
+        captureInFlightRef.current = true;
+        f.camera.position.x += 1;
+        portal.frame();
+        f.camera.position.copy(before);
+        captureInFlightRef.current = false;
+        portal.frame();
+      });
+      expect(setActorDetailPreview).not.toHaveBeenCalled();
+      act(() => {
+        touch("pointerdown");
+        touch("pointermove", 140);
+        touch("pointerup", 140);
+        portal.frame();
+      });
+      expect(setActorDetailPreview).toHaveBeenCalledExactlyOnceWith(null);
+    } finally {
+      mounted.unmount();
+      f.dispose();
+      viewport.remove();
+    }
+  });
+
   it("촬영이 시작된 프레임부터 자동 갱신을 막고 기존 잠금과 촬영 후 조작을 보존한다", () => {
     const f = createCameraNavigationFixture(), scene = new Scene(), invalidate = vi.fn();
     portal.read = () => ({ camera: f.camera, controls: f.controls, scene, invalidate });

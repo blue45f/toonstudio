@@ -215,6 +215,8 @@ export type StudioBg3dEditorHostBag = StudioBg3dEditorPropFields & Omit<StudioBg
   immersiveCameraNode?: ReactNode;
   mainScenePresentationNode?: ReactNode;
   hidePlacementTools?: boolean;
+  actorDetailPreview?: import("./studio-bg3d-actor-detail").StageActorDetailPreview | null;
+  setActorDetailPreview?: (preview: import("./studio-bg3d-actor-detail").StageActorDetailPreview | null) => void;
   hideCompositionGuides?: boolean;
   showSceneParts?: (ids: readonly string[]) => void;
   open: boolean; operation: "insert" | "update"; seedSceneTemplateId: string | null; seedPrimitiveKind: BgPrimitiveKind | null;

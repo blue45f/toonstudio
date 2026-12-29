@@ -24,6 +24,7 @@ function handSurface(root: Object3D, side: "left" | "right") {
   const sleevePattern = side === "left" ? /Left(?:Shoulder|Arm|ForeArm)/u : /Right(?:Shoulder|Arm|ForeArm)/u;
   const groups = skin.skeleton.bones.map(bone => handPattern.test(bone.name) ? 1 : sleevePattern.test(bone.name) ? 2 : 0);
   const parts = new Uint8Array(position.count);
+  const primaryBone = new Uint16Array(position.count);
   const body: number[] = [], hand: number[] = [];
   const vertices = new Float32Array(position.count * 3);
   const vertex = new Vector3();
@@ -31,7 +32,8 @@ function handSurface(root: Object3D, side: "left" | "right") {
   for (let i = 0; i < position.count; i++) {
     let part = 0;
     for (let j = 1; j < 4; j++) if (skinWeight.getComponent(i, j) > skinWeight.getComponent(i, part)) part = j;
-    parts[i] = groups[skinIndex.getComponent(i, part)];
+    primaryBone[i] = skinIndex.getComponent(i, part);
+    parts[i] = groups[primaryBone[i]];
     update(i);
   }
   for (let i = 0; i < index.length; i += 3) {
@@ -68,6 +70,21 @@ function handSurface(root: Object3D, side: "left" | "right") {
     computeBoundsTree.call(palm);
     return surface.closestPointToGeometry(palm, new Matrix4(), undefined, undefined, 0, 0.02)?.distance ?? Infinity;
   };
+  const lapSupport = (scale: number) => {
+    let palmGap = Infinity;
+    const supported = new Set<string>();
+    for (const i of fingers) {
+      const name = skin.skeleton.bones[primaryBone[i]].name;
+      const digit = /Hand(Thumb|Index|Middle|Ring|Pinky)/u.exec(name)?.[1];
+      if (digit && supported.has(digit)) continue;
+      const closest = surface.closestPointToPoint(vertex.fromArray(vertices, 3 * i), undefined, 0, 0.015 / scale);
+      if (!closest) continue;
+      const distance = closest.distance * scale;
+      if (!digit) palmGap = Math.min(palmGap, distance);
+      else if (distance <= 0.01) supported.add(digit);
+    }
+    return { palmGap, fingerCount: supported.size };
+  };
   const visibleFromSide = () => {
     const ray = new Ray(new Vector3(), new Vector3(side === "left" ? 1 : -1, 0, 0));
     for (const i of fingers) {
@@ -76,7 +93,7 @@ function handSurface(root: Object3D, side: "left" | "right") {
     }
     return false;
   };
-  return { intersects, gap, visibleFromSide };
+  return { intersects, gap, lapSupport, visibleFromSide };
 }
 
 describe.each(["desktop", "mobile"] as const)("공개 배역의 손과 의상 · %s", profile => {
@@ -102,6 +119,10 @@ describe.each(["desktop", "mobile"] as const)("공개 배역의 손과 의상 ·
         if (seated) {
           // 손을 과하게 들어 올려 충돌 검사만 통과하는 경우를 막는다.
           expect(check.gap() * actor.scale[0], label).toBeLessThan(0.006);
+          // 손끝 하나만 옷에 닿은 채 손바닥이 공중에 뜨는 자세를 막는다.
+          const support = check.lapSupport(actor.scale[0]);
+          expect(support.palmGap, label).toBeLessThan(0.015);
+          expect(support.fingerCount, label).toBeGreaterThanOrEqual(2);
         } else {
           // 손 전체가 한복 안에 빠지면 삼각형끼리 교차하지 않아도 바깥쪽 광선이 막힌다.
           expect(check.visibleFromSide(), label).toBe(true);

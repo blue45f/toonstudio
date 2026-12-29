@@ -4,6 +4,7 @@ import { act, cleanup, fireEvent, render, screen, within } from "@testing-librar
 import { StrictMode, useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { useI18n } from "@/shared/lib/i18n";
 import { activateStudioModalSheet } from "../workspace/useStudioModalSheet";
 import { SheetHandle } from "./StudioBg3dSceneAssistantChrome";
 import { StageActorDetailTools } from "./StudioStageActorDetailView";
@@ -11,6 +12,7 @@ import { StudioStageAssistantPanel } from "./StudioStageAssistantPanel";
 import { StudioStageRecastPicker } from "./StudioStageRecastPicker";
 import { createStudioBg3dSceneKeyboardHandler } from "./studio-bg3d-scene-keyboard";
 import { webtoonStageModel, type WebtoonStageActor } from "./studio-stage-webtoon-scenes";
+import type { StageActorDetailView } from "./useStageActorDetailView";
 import { useStageToolAnchor } from "./useStageToolAnchor";
 
 afterEach(cleanup);
@@ -60,6 +62,67 @@ function Fixture({ ready = true, arrange = true, onDetail = vi.fn() }) {
 
 const bar = () => screen.getByRole("group", { name: "선택 인물 바로 가기" });
 describe("선택한 인물의 편집 도구로 이동", () => {
+  it.each([
+    ["ko", "옆모습 보기", "얼굴 크게 보기", "왼손 크게 보기", "손등 맞춤"],
+    ["en", "Frame side view", "Frame face", "Frame left hand", "Hand angle"],
+  ] as const)("%s에서 실제 구도만 표시하고 카메라를 직접 옮기면 손등 맞춤도 감춘다", (lang, side, face, hand, angle) => {
+    const previous = useI18n.getState().lang;
+    useI18n.setState({ lang });
+    try {
+      const focus = vi.fn<StageActorDetailView["focus"]>(() => null);
+      const view = (activeShot: StageActorDetailView["activeShot"], activeHandAligned = true) =>
+        <StageActorDetailTools locked={false} detail={{
+          activeShot, activeHandAligned, focus, restore: () => true, clear: vi.fn(), disabled: false,
+        }} />;
+      const { rerender } = render(view("sideView"));
+      const current = () => screen.queryAllByRole("button", { pressed: true });
+      expect(current()).toEqual([screen.getByRole("button", { name: side })]);
+      expect(screen.queryByRole("button", { name: angle })).toBeNull();
+      rerender(view("headshot"));
+      expect(current()).toEqual([screen.getByRole("button", { name: face })]);
+      expect(screen.queryByRole("button", { name: angle })).toBeNull();
+      rerender(view("leftHand", false));
+      expect(current()).toEqual([screen.getByRole("button", { name: hand })]);
+      fireEvent.click(screen.getByRole("button", { name: angle, pressed: false }));
+      expect(focus).toHaveBeenCalledWith("leftHand", true);
+      rerender(view(null));
+      expect(current()).toHaveLength(0);
+      expect(screen.queryByRole("button", { name: angle })).toBeNull();
+      expect(focus).toHaveBeenCalledOnce();
+    } finally { useI18n.setState({ lang: previous }); }
+  });
+
+  it("좁은 화면에서 구도를 직접 눌러도 바로 가기와 같은 위치에 도구를 맞추고 다른 스크롤은 유지한다", () => {
+    let narrow = true;
+    vi.stubGlobal("matchMedia", (query: string) => ({
+      get matches() { return narrow && query.includes("max-width: 1023px"); },
+      addEventListener: vi.fn(), removeEventListener: vi.fn(),
+    }));
+    try {
+      const { container } = render(<ActorTools actor="seoyun" />);
+      const content = container.querySelector<HTMLElement>(".scene-assistant__panel-scroll");
+      const panel = container.querySelector<HTMLElement>(".scene-assistant__panel");
+      if (!content || !panel) throw new Error("배치 패널이 없어요.");
+      const section = screen.getByRole("region", { name: "자세 살펴보기" });
+      vi.spyOn(content, "getBoundingClientRect").mockReturnValue(new DOMRect(8, 534, 358, 212));
+      vi.spyOn(section, "getBoundingClientRect").mockImplementation(() => new DOMRect(22, 562 - content.scrollTop, 330, 102));
+      const side = screen.getByRole("button", { name: "옆모습 보기" });
+      side.focus();
+      fireEvent.click(side, { detail: 1 });
+      expect(content.scrollTop).toBe(26);
+      expect(document.activeElement).toBe(side);
+      fireEvent.click(within(bar()).getByRole("button", { name: "확대 바로 가기" }));
+      expect(content.scrollTop).toBe(26);
+      expect(document.activeElement).toBe(section);
+      narrow = false;
+      content.scrollTop = 5;
+      fireEvent.click(side);
+      expect(content.scrollTop).toBe(5);
+      expect(panel.scrollTop).toBe(0);
+      expect(window.scrollY).toBe(0);
+    } finally { vi.unstubAllGlobals(); }
+  });
+
   it("바로 가기와 도구에서 누른 삭제 키는 장면의 인물을 지우지 않는다", () => {
     render(<ActorTools actor="seoyun" />);
     const deleteSelected = vi.fn();

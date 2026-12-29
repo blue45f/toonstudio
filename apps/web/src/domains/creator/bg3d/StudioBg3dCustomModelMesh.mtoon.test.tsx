@@ -65,9 +65,10 @@ function body(clone: StudioBg3dEditableThreeClone): StudioMToonMaterial {
 }
 function mount(root: THREE.Group, billboard?: "camera", children?: ReactNode) {
   const status = vi.fn(), registerRigBake = vi.fn();
-  const element = (cachedRoot: THREE.Group | undefined, view: { modelId?: string; selected?: boolean; capturing?: boolean; lineArt?: boolean; visible?: boolean } = {}) => <BgCustomModelMesh
+  const element = (cachedRoot: THREE.Group | undefined, view: { modelId?: string; selected?: boolean; hideSelectionOutline?: boolean; capturing?: boolean; lineArt?: boolean; visible?: boolean } = {}) => <BgCustomModelMesh
     instance={{ id: "placement", modelId: view.modelId ?? "model", visible: view.visible ?? true, position: [0, 0, 0], rotation: [0, 0, 0], scale: [1, 1, 1], ...(billboard ? { billboard } : {}) }} cachedRoot={cachedRoot}
     animations={[]} selected={Boolean(view.selected)} capturing={Boolean(view.capturing)} lineArt={Boolean(view.lineArt)} targetFps={30} lodBias={1} onSelect={vi.fn()} onSurfacePick={() => false}
+    hideSelectionOutline={view.hideSelectionOutline}
     registerRef={vi.fn()} registerAnimationTime={vi.fn()} registerRigBake={registerRigBake} onAnimationComplete={vi.fn()} onCloneStatus={status}
   >{children}</BgCustomModelMesh>;
   return { view: render(element(root)), status, element, registerRigBake };
@@ -88,7 +89,8 @@ describe("actual BG3D component의 MToon 인스턴스 수명", () => {
     releases.push(() => { clone.root.removeFromParent(); });
     const line = () => scene.getObjectByProperty("isLineSegments", true);
     expect(line()).toBeUndefined();
-    for (const mode of [{ selected: true, visible: false }, { selected: true, lineArt: true }, { selected: true, capturing: true }, { selected: false }]) {
+    for (const mode of [{ selected: true, hideSelectionOutline: true }, { selected: true, visible: false },
+      { selected: true, lineArt: true }, { selected: true, capturing: true }, { selected: false }]) {
       host.view.rerender(host.element(source.root, { selected: true }));
       expect(line()?.userData.studioBg3dSelectionHighlightFor).toBe("placement");
       host.view.rerender(host.element(source.root, mode));
