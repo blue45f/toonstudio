@@ -541,6 +541,7 @@ jobs:
         /apps/web/public/assets/3d/environments/hero-v1/thumbnails/rofan_imperial_palace_hall_balcony.png
         /apps/web/public/assets/3d/environments/refined-v6/classroom_art_studio.glb
         /apps/web/public/assets/3d/environments/refined-v6/seoul_subway_platform.glb
+        /apps/web/public/assets/3d/environments/refined-v6/stylized_cafe_interior.glb
         /apps/web/public/assets/3d/environments/webtoon-v7/webtoon_rooftop_utility_platform.glb
         /apps/web/public/assets/3d/environments/webtoon-v7/webtoon_street_prop_pack.glb
         /apps/web/public/assets/3d/everyday_backpack.glb
@@ -948,6 +949,8 @@ jobs:
             ${{ matrix.shard == 'studio-foundation' && '/apps/web/public/assets/studio/illustration-20260926/' || '' }}
             ${{ matrix.shard == 'studio-foundation' && '/apps/web/public/assets/studio/bundle-renders-v1/' || '' }}
             ${{ matrix.shard == 'studio-foundation' && '/apps/web/public/assets/studio/bundle-scenes-v1/' || '' }}
+            ${{ matrix.shard == 'studio-foundation' && '/apps/web/public/assets/virtual-studio/bundle-decor-v1/' || '' }}
+            ${{ matrix.shard == 'studio-foundation' && '/apps/web/public/assets/3d/environments/bundle-v1/deploy-index.b90b58fd4c87e9fddb2e39a7f1cbeb75ce93f0bc19f4f1cc053ac696e55e377c.json' || '' }}
             ${{ matrix.shard == 'studio-character' && '/apps/web/public/assets/virtual-studio/bundle-decor-v1/' || '' }}
             ${{ matrix.shard == 'studio-character' && '/apps/web/public/assets/3d/toonstudio-props/reviewed-v1/study-desk-mobile.glb' || '' }}
             ${{ matrix.shard == 'studio-character' && '/apps/web/public/assets/3d/toonstudio-props/reviewed-v1/reading-lamp-mobile.glb' || '' }}
