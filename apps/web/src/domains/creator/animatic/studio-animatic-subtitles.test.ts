@@ -17,6 +17,7 @@ import {
   buildStudioAnimaticSubtitleTrack,
   exportStudioAnimaticSubtitlesToSrt,
   exportStudioAnimaticSubtitlesToVtt,
+  formatGlobalSpanSubtitlesSrtAndVtt,
   formatStudioAnimaticSubtitleTimestamp,
   parseStudioAnimaticSubtitles,
   retimeStudioAnimaticSubtitleCue,
@@ -199,5 +200,99 @@ describe("animatic subtitle import round-trip", () => {
   it("rejects content without readable cues", () => {
     const parsed = parseStudioAnimaticSubtitles("자막이 아닌 메모\n그냥 텍스트");
     expect(parsed.ok).toBe(false);
+  });
+});
+
+describe("global cross-segment subtitle spanning", () => {
+  const LONG_SPAN_PAGES: StudioAnimaticPageLike[] = [
+    {
+      id: "span-p1",
+      name: "도입",
+      canvasH: 1_200,
+      elements: [
+        {
+          id: "frame-1",
+          type: "frame",
+          x: 20,
+          y: 20,
+          width: 680,
+          height: 500,
+        },
+        {
+          id: "bubble-long",
+          type: "bubble",
+          x: 60,
+          y: 80,
+          width: 400,
+          height: 120,
+          speaker: "해설",
+          text: "이 대사는 첫 컷의 길이를 훌쩍 넘어 다음 무대사 컷까지 자연스럽게 이어지는 긴 내레이션입니다.",
+        },
+        {
+          id: "frame-2",
+          type: "frame",
+          x: 20,
+          y: 600,
+          width: 680,
+          height: 500,
+        },
+      ],
+    },
+    {
+      id: "span-p2",
+      name: "마무리",
+      canvasH: 900,
+      elements: [{ id: "bubble-end", type: "bubble", text: "짧은 응답", speaker: "수진" }],
+    },
+  ];
+
+  function createLongSpanDocument(): StudioAnimaticDocument {
+    const created = createStudioAnimaticFromPages(LONG_SPAN_PAGES, { workScope: "episode-span" });
+    if (!created.ok) throw new Error(resolveStudioAnimaticError(created.error));
+    return created.document;
+  }
+
+  it("clamps long cues to the segment end by default and spans cuts when allowCrossSegmentGlobalSpan is true", () => {
+    const doc = createLongSpanDocument();
+    const planned = planStudioAnimaticPreview(doc);
+    if (!planned.ok) throw new Error("plan");
+    const firstSegEnd = planned.plan.segments[0]!.endMs;
+
+    const clamped = buildStudioAnimaticSubtitleTrack(doc);
+    expect(clamped.ok).toBe(true);
+    if (!clamped.ok) return;
+    expect(clamped.cues[0]!.endMs).toBeLessThanOrEqual(firstSegEnd);
+
+    const spanned = buildStudioAnimaticSubtitleTrack(doc, { allowCrossSegmentGlobalSpan: true });
+    expect(spanned.ok).toBe(true);
+    if (!spanned.ok) return;
+    expect(spanned.cues[0]!.endMs).toBeGreaterThan(firstSegEnd);
+    expect(spanned.cues[0]!.endMs).toBeLessThanOrEqual(spanned.cues[1]!.startMs);
+    expect(spanned.cues[0]!.endMs).toBeLessThanOrEqual(planned.plan.totalDurationMs);
+  });
+
+  it("exports global-span SRT and WebVTT with crossCutSpanCount and preserves timings on round-trip", () => {
+    const doc = createLongSpanDocument();
+    const bundle = formatGlobalSpanSubtitlesSrtAndVtt(doc);
+    expect(bundle.ok).toBe(true);
+    if (!bundle.ok) return;
+
+    expect(bundle.crossCutSpanCount).toBe(1);
+    expect(bundle.cues).toHaveLength(2);
+    expect(bundle.vtt.startsWith("WEBVTT\n\n")).toBe(true);
+
+    const parsedSrt = parseStudioAnimaticSubtitles(bundle.srt, "srt");
+    const parsedVtt = parseStudioAnimaticSubtitles(bundle.vtt, "vtt");
+    expect(parsedSrt.ok).toBe(true);
+    expect(parsedVtt.ok).toBe(true);
+    if (!parsedSrt.ok || !parsedVtt.ok) return;
+
+    expect(parsedSrt.cues[0]).toEqual({
+      startMs: bundle.cues[0]!.startMs,
+      endMs: bundle.cues[0]!.endMs,
+      text: bundle.cues[0]!.text,
+      speaker: "해설",
+    });
+    expect(parsedVtt.cues).toEqual(parsedSrt.cues);
   });
 });

@@ -47,6 +47,16 @@ export interface StudioAnimaticSubtitleBuildOptions {
   readonly includeSfx?: boolean;
   readonly minDurationMs?: number;
   readonly charsPerSecond?: number;
+  /** true면 자막 끝 시각을 현재 컷 끝이 아니라 전체 타임라인 끝까지 허용한다. 기본 false. */
+  readonly allowCrossSegmentGlobalSpan?: boolean;
+}
+
+export interface StudioAnimaticGlobalSpanSubtitlesResult {
+  readonly ok: true;
+  readonly srt: string;
+  readonly vtt: string;
+  readonly cues: readonly StudioAnimaticSubtitleCue[];
+  readonly crossCutSpanCount: number;
 }
 
 export interface StudioAnimaticSubtitleFile {
@@ -116,7 +126,7 @@ export function normalizeStudioAnimaticSubtitleTrack(
 
 /**
  * 애니매틱 문서의 대사 cue를 절대 시간 자막 큐로 변환한다.
- * 컷 경계는 미리보기 계획(plan)이 정본이며, 자막은 자기 컷을 벗어나지 않는다.
+ * 컷 경계는 미리보기 계획(plan)이 정본이며, 기본값에서는 자기 컷을 벗어나지 않고 `allowCrossSegmentGlobalSpan`이 켜지면 전체 러닝타임까지 이어질 수 있다.
  */
 export function buildStudioAnimaticSubtitleTrack(
   document: StudioAnimaticDocument,
@@ -133,6 +143,7 @@ export function buildStudioAnimaticSubtitleTrack(
     1,
     60
   );
+  const allowCrossSegmentGlobalSpan = options.allowCrossSegmentGlobalSpan === true;
   const cues: StudioAnimaticSubtitleCue[] = [];
   for (const segment of document.segments) {
     const window = planned.plan.segments.find((item) => item.segmentId === segment.id);
@@ -144,7 +155,8 @@ export function buildStudioAnimaticSubtitleTrack(
       if (cue.kind === "sfx" && !options.includeSfx) continue;
       const startMs = clamp(window.startMs + cue.offsetMs, window.startMs, window.endMs);
       const readingMs = Math.ceil((cue.text.length / charsPerSecond) * 1_000);
-      const endMs = Math.min(window.endMs, startMs + (cue.subtitleDurationMs ?? Math.max(minDurationMs, readingMs)));
+      const maxEndMs = allowCrossSegmentGlobalSpan ? planned.plan.totalDurationMs : window.endMs;
+      const endMs = Math.min(maxEndMs, startMs + (cue.subtitleDurationMs ?? Math.max(minDurationMs, readingMs)));
       cues.push({
         id: `${segment.id}:${cue.id}`,
         segmentId: segment.id,
@@ -293,6 +305,41 @@ export function buildStudioAnimaticSubtitleFileFromTrack(
       ? exportStudioAnimaticSubtitlesToSrt(normalized)
       : exportStudioAnimaticSubtitlesToVtt(normalized);
   return { ok: true, format, content, bytes: utf8Bytes(content), cues: normalized };
+}
+
+/**
+ * 컷 경계를 넘어 이어지는 전역 자막 트랙을 생성하고 SRT·WebVTT 문자열과 컷 횡단 개수를 반환한다.
+ */
+export function formatGlobalSpanSubtitlesSrtAndVtt(
+  document: StudioAnimaticDocument,
+  options: StudioAnimaticSubtitleBuildOptions = {}
+): StudioAnimaticGlobalSpanSubtitlesResult | StudioAnimaticFailure {
+  const planned = planStudioAnimaticPreview(document);
+  if (!planned.ok) return planned;
+  const allowCrossSegmentGlobalSpan = options.allowCrossSegmentGlobalSpan ?? true;
+  const track = buildStudioAnimaticSubtitleTrack(document, {
+    ...options,
+    allowCrossSegmentGlobalSpan,
+  });
+  if (!track.ok) return track;
+  const segmentEndById = new Map(planned.plan.segments.map((item) => [item.segmentId, item.endMs]));
+  const lastSegmentIndex = planned.plan.segments.length - 1;
+  let crossCutSpanCount = 0;
+  if (allowCrossSegmentGlobalSpan) {
+    for (const cue of track.cues) {
+      const segEnd = segmentEndById.get(cue.segmentId);
+      if (cue.segmentIndex < lastSegmentIndex && segEnd !== undefined && cue.endMs > segEnd) {
+        crossCutSpanCount += 1;
+      }
+    }
+  }
+  return {
+    ok: true,
+    srt: exportStudioAnimaticSubtitlesToSrt(track.cues),
+    vtt: exportStudioAnimaticSubtitlesToVtt(track.cues),
+    cues: track.cues,
+    crossCutSpanCount,
+  };
 }
 
 const TIMESTAMP_PATTERN =
