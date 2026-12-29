@@ -13,7 +13,7 @@ interface Entry {
 const registrations = new WeakMap<object, Map<string, Set<Entry>>>();
 const placementKey = (model: StudioStageModel) => JSON.stringify([model.modelId, model.position, model.rotation, model.scale]);
 
-/** Framing-only view of actual rendered batches; never register a batch as an editable object. */
+/** 실제로 그린 인스턴스의 경계만 제공한다. 인스턴스 묶음을 편집 가능한 복제본으로 등록하지 않는다. */
 export function registerStudioStageFramingBatch(owner: object, batch: StudioBg3dThreeInstancingSuccess, placements: readonly Placement[]): () => void {
   const registry = registrations.get(owner) ?? new Map<string, Set<Entry>>();
   registrations.set(owner, registry);
@@ -35,7 +35,11 @@ export function registerStudioStageFramingBatch(owner: object, batch: StudioBg3d
   };
 }
 
-export function readStudioStageFramingBatchBounds(owner: object | undefined, model: StudioStageModel): StudioBg3dCameraFramingBounds | null {
+export function readStudioStageFramingBatchBounds(
+  owner: object | undefined,
+  model: StudioStageModel,
+  project?: Matrix4,
+): StudioBg3dCameraFramingBounds | null {
   if (!owner || model.visible === false || model.parentId) return null;
   const key = placementKey(model);
   for (const { batch, index, placementKey: registeredKey } of registrations.get(owner)?.get(model.id) ?? []) {
@@ -58,6 +62,7 @@ export function readStudioStageFramingBatchBounds(owner: object | undefined, mod
       if (!mesh.geometry.boundingBox || mesh.geometry.boundingBox.isEmpty()) continue;
       mesh.getMatrixAt(index, instance);
       world.multiplyMatrices(mesh.matrixWorld, instance);
+      if (project) world.premultiply(project);
       bounds.union(local.copy(mesh.geometry.boundingBox).applyMatrix4(world));
     }
     if (bounds.isEmpty()) continue;

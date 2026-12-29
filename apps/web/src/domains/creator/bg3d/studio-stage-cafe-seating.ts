@@ -14,6 +14,7 @@ type SeatRequest = {
   readonly existing: readonly StageCafeFixture[];
   readonly profile: StudioBg3dDeviceProfile;
   readonly rooms?: readonly SupportRoom[];
+  readonly blocksPlacement?: (target: StageCafeFixture) => boolean;
 } & (
   // 찻상을 함께 가져올 때는 같은 이용 조건의 의자만 새로 추가한다. 기존 의자는 종류에 관계없이 유지한다.
   | { readonly table: boolean; readonly stool?: "linden-stool" }
@@ -79,7 +80,7 @@ function facing(a: StageSeatSupport, b: StageSeatSupport) {
 }
 
 /** 이미 놓은 의자를 옮기지 않는다. 좌판의 접점과 찻잔이 마주 보는 축은 장면의 월드 좌표로 계산한다. */
-export function planStageCafeSeating({ seats, existing, profile, table, stool = "linden-stool", rooms = [] }: SeatRequest) {
+export function planStageCafeSeating({ seats, existing, profile, table, stool = "linden-stool", rooms = [], blocksPlacement }: SeatRequest) {
   if (!seats.length || seats.length > 2) return { reason: "pose" } as const;
   const [a, b] = seats;
   if (!a || table && !b) return { reason: "pair" } as const;
@@ -96,7 +97,9 @@ export function planStageCafeSeating({ seats, existing, profile, table, stool = 
   if (b && between < radii[0] + radii[1] + 0.02) return { reason: "overlap" } as const;
 
   const result: StageSpawnSpec[] = [];
-  if (status.includes("occupied")) return { reason: "occupied" } as const;
+  if (status.some((item, i) => item === "occupied" || (item === "free" && blocksPlacement?.(targets[i])))) {
+    return { reason: "occupied" } as const;
+  }
   const missing = chairs.filter((_, i) => status[i] === "free");
   const workshop = stool === "caster-wheel-bench";
   if (workshop && missing.some(chair => !stageSeatIsLevel({
@@ -122,8 +125,9 @@ export function planStageCafeSeating({ seats, existing, profile, table, stool = 
       Math.min(...chairs.map(chair => chair.position[1])),
       (a.center[2] + b.center[2]) / 2,
     ];
-    const desk = siteStatus(existing, { kind: "linden-tea", position, heightMeters: height });
-    if (desk === "occupied") return { reason: "occupied" } as const;
+    const target: StageCafeFixture = { kind: "linden-tea", position, heightMeters: height };
+    const desk = siteStatus(existing, target);
+    if (desk === "occupied" || (desk === "free" && blocksPlacement?.(target))) return { reason: "occupied" } as const;
     if (desk === "free") {
       const entry = webtoonStageModel("linden-tea", profile);
       result.push({
