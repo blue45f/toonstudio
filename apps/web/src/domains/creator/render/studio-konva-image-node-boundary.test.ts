@@ -242,7 +242,11 @@ describe("Studio Konva image node boundary", () => {
       "./workspace/image-filter-worker-client",
       // M1 GPU 필터 경로 — Worker 디스패치 앞에서 시도하는 지연 청크(폴백은 기존 Worker).
       "./render/studio-gpu-filter-apply",
+      "./filter/studio-filter-island-plan",
     ]);
+    expect(imageNode.valueImports).not.toContain("./filter/studio-filter-island-plan");
+    expect(imageNode.source).toContain("if (!hasFilters || gpuFilterModuleSettled) return;");
+    expect(imageNode.source).toContain('Promise.all([import("./render/studio-gpu-filter-apply"), import("./filter/studio-filter-island-plan")])');
     // 원본을 푸는 일은 전용 hook이 맡는다. 임대 원본은 필요한 그림이 있을 때만 읽는다.
     expect(moduleShape("./useStudioDecodedRasterImage.ts").dynamicImports).toEqual(["./studio-raster-source-lease"]);
     expect(

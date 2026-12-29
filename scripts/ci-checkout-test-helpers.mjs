@@ -6,6 +6,7 @@ import { fileURLToPath } from "node:url";
 /** 작업 env로 전달하는 정적 목록과 그 목록을 받을 수 있는 조건. */
 const STAGE_CHECKOUT_LISTS = Object.freeze({
   STUDIO_STAGE_PATHS: "matrix\\.shard == 'studio-3d'|github\\.event_name == 'pull_request'",
+  STUDIO_STAGE_LAYOUT_PATHS: "matrix\\.shard == 'studio-3d'",
   STUDIO_CHARACTER_PATHS: "matrix\\.shard == 'studio-character'",
   STUDIO_FOUNDATION_PATHS: "matrix\\.shard == 'studio-foundation'",
 });

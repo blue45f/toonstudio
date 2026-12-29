@@ -126,6 +126,7 @@ test("semantic sharding keeps expensive domains isolated", () => {
     ["apps/web/src/domains/creator/brush/StudioBrushTray.test.tsx", "studio-editing"],
     ["apps/web/src/domains/creator/live/studio-live-transform-draft-store.test.ts", "studio-editing"],
     ["apps/web/src/domains/creator/bg3d/studio-bg3d-camera-selection.test.ts", "studio-3d"],
+    ["apps/web/src/domains/creator/workspace/multi-object-layout.test.ts", "studio-3d"],
     ["apps/web/src/domains/creator/vrm/studio-vrm-wardrobe.test.ts", "studio-character"],
     ["apps/web/src/domains/creator/character-platform/sculpt-workspace/character-sculpt-export.test.ts", "studio-character"],
   ]);
