@@ -1,4 +1,7 @@
-import { Box3, Group, Matrix4, Mesh, Object3D, OrthographicCamera, PerspectiveCamera } from "three";
+import {
+  Box3, BoxGeometry, Group, Matrix4, Mesh, MeshStandardMaterial, Object3D, OrthographicCamera, PerspectiveCamera, PointLight, Scene,
+} from "three";
+import { GLTFExporter } from "three/examples/jsm/exporters/GLTFExporter.js";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { readStudioVrmExportGlb, writeStudioVrmExportGlb } from "../vrm/studio-vrm-export-glb-container";
@@ -30,7 +33,83 @@ function exportedNode(scene: Object3D, id: string): Object3D {
 function sameMatrix(actual: Matrix4, expected: Matrix4) { actual.elements.forEach((value, index) => expect(value).toBeCloseTo(expected.elements[index], 11)); }
 function sameBounds(actual: Box3, expected: Box3) { for (const key of ["min", "max"] as const) actual[key].toArray().forEach((value, index) => expect(value).toBeCloseTo(expected[key].toArray()[index], 6)); }
 
+async function userModelWithCameraAndLight() {
+  const scene = new Scene(), box = new Mesh(new BoxGeometry(), new MeshStandardMaterial());
+  const lens = new PerspectiveCamera(47, 1.5, 0.1, 90), lamp = new PointLight(0xffbb55, 3.5, 7);
+  lens.position.set(1, 2, 3);
+  lamp.position.set(-2, 1, 0);
+  scene.add(box, lens, lamp);
+  try {
+    const bytes = await new GLTFExporter().parseAsync(scene, { binary: true });
+    if (!(bytes instanceof ArrayBuffer)) throw Error("사용자 모델 GLB 필요");
+    return new Uint8Array(bytes);
+  } finally {
+    box.geometry.dispose();
+    box.material.dispose();
+  }
+}
+
 describe("현재 사용자 장면의 실제 GLB artifact 왕복", () => {
+  it.each([
+    { label: "도형 한 개", userModel: false },
+    { label: "사용자 원근 카메라와 점광원이 있는 모델", userModel: true },
+  ])("$label 장면을 두 번 다시 가져와도 카메라와 조명이 중복되지 않고 원본이 유지된다", async ({ userModel }) => {
+    let file: Uint8Array | false = userModel ? await userModelWithCameraAndLight() : false;
+    let previousHash: string | undefined;
+    const signal = new AbortController().signal;
+    for (const zoom of [1, 2, 4]) {
+      const original = file && Uint8Array.from(file);
+      const f = await createSceneGlbFixture(file);
+      if (!f.framing.current) throw Error("장면 카메라 필요");
+      f.framing.current = { ...f.framing.current, view: { ...f.framing.current.view, zoom } };
+      if (original) {
+        if (!f.entry || !f.record) throw Error("검증 후 다시 불러온 모델 필요");
+        if (previousHash) expect(f.record.contentHash).toBe(previousHash);
+        // 원본 파일의 검증 기록은 저장 당시의 조명까지 포함한다.
+        expect(f.record.validatorMetrics.lights).toBe((userModel ? 1 : 0) + (previousHash ? 2 : 0));
+        const cameras = f.entry.root.getObjectsByProperty("isCamera", true);
+        const lights = f.entry.root.getObjectsByProperty("isLight", true);
+        expect(cameras).toHaveLength(userModel ? 1 : 0);
+        expect(lights).toHaveLength(userModel ? 1 : 0);
+        if (userModel) {
+          const [lens] = cameras, [lamp] = lights;
+          if (!(lens instanceof PerspectiveCamera) || !(lamp instanceof PointLight)) throw Error("사용자 카메라와 점광원 필요");
+          expect(lens.fov).toBeCloseTo(47);
+          expect(lens.position.toArray()).toEqual([1, 2, 3]);
+          expect(lamp.position.toArray()).toEqual([-2, 1, 0]);
+          expect(lamp.intensity).toBe(3.5);
+        }
+      }
+      const source = captureStudioBg3dSceneGlbSource(f.host, signal);
+      const artifact = await createStudioBg3dSceneGlbArtifact(source, {
+        name: "다시 연 장면", signal, validationBackend: "direct", provenanceAuthority: f.authority,
+        assertCurrent: () => assertStudioBg3dSceneGlbSourceCurrent(f.host, source, signal),
+      });
+      const json = readStudioVrmExportGlb(artifact.bytes).json;
+      expect(json.meshes).toHaveLength(1);
+      expect(json.cameras).toHaveLength(userModel ? 2 : 1);
+      expect(json.cameras).toContainEqual(expect.objectContaining({
+        type: "orthographic", orthographic: expect.objectContaining({ ymag: 4 / zoom }),
+      }));
+      const lights = record(record(json.extensions).KHR_lights_punctual).lights;
+      expect(lights).toHaveLength(userModel ? 3 : 2);
+      for (const { intensity } of [source.document.lighting.key, source.document.lighting.fill]) {
+        expect(lights).toContainEqual(expect.objectContaining({ type: "directional", intensity }));
+      }
+      if (userModel) {
+        expect(json.cameras).toContainEqual(expect.objectContaining({ type: "perspective" }));
+        expect(lights).toContainEqual(expect.objectContaining({ type: "point", intensity: 3.5, range: 7 }));
+      }
+      if (original && f.record) {
+        expect(file).toEqual(original);
+        expect(await f.record.blob.arrayBuffer()).toEqual(original.buffer);
+        expect(f.mutationAttempts).not.toHaveBeenCalled();
+      }
+      file = artifact.bytes;
+      previousHash = artifact.contentHash;
+    }
+  });
+
   it("부모의 비균일 TRS·자식 모델의 캐시 k·재질·권리·현재 직교 구도를 실제 파일에 보존한다", async () => {
     const f = await createSceneGlbFixture();
     const model = f.models[0], entry = f.entry;

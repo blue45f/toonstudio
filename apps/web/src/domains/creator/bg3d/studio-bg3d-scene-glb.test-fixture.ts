@@ -120,29 +120,34 @@ async function loadFixtureVariant(record: Bg3dVerifiedStoredRecord, verification
     genericHints: inspectStudioGeneric3dRuntimeHints(loaded.root, joints) };
 }
 
-/** 실제 도형·exporter·strict validator·backend별 verified loader를 쓴다. GPU 렌더 또는 저장소 쓰기 증거는 아니다. */
-export async function createSceneGlbFixture(withModel = true, backend: StudioBg3dMaterialBackend = "webgl") {
+function primitiveModelBytes(primitive: BgPrimitive) {
+  const converted = convertStudioBg3dPrimitiveToEditableMesh(primitive); if (!converted.ok) throw Error(converted.detail);
+  const exported = exportStudioHybridDccMeshGlb({ assetId: primitive.id, sourceRevision: 1, sourceHash: hashStudioEditableMesh(converted.value.mesh), mesh: converted.value.mesh });
+  if (!exported.ok) throw Error("실제 모델 exporter 필요");
+  const material = writeStudioBg3dPrimitiveEditMaterialGlb(exported.bytes, primitive.color); if (!material.ok) throw Error(material.messageKo);
+  return material.bytes;
+}
+
+/** GLB를 주면 빈 장면에 그 파일만 넣고, 도형과 같은 검증·캐시 경로를 거친다. */
+export async function createSceneGlbFixture(model: boolean | Uint8Array = true, backend: StudioBg3dMaterialBackend = "webgl") {
   const storage = readOnlySceneModelAuthority();
   const base = createDefaultStudioBg3dSceneDocument();
   const primitive: BgPrimitive = { id: "scene-primitive", kind: "box", name: "현재 상자", color: "#8d6378",
     position: [2, 0.5, -1], rotation: [0.1, 0.3, 0.2], scale: [2, 1, 3], locked: true };
-  const primitives = [primitive], models: BgCustomModelInstance[] = [];
+  const primitives = typeof model === "boolean" ? [primitive] : [], models: BgCustomModelInstance[] = [];
   const cache = new Map<string, StudioBg3dModelRootCacheEntry>(), attachments = new Map<string, StudioBg3dModelAttachment>(), reverse = new Map<string, string>();
   let entry: StudioBg3dModelRootCacheEntry | null = null, record: Bg3dVerifiedStoredRecord | null = null;
   let verification: StudioBg3dGlbValidationSuccess | null = null;
-  if (withModel) {
-    const converted = convertStudioBg3dPrimitiveToEditableMesh(primitive); if (!converted.ok) throw Error(converted.detail);
-    const exported = exportStudioHybridDccMeshGlb({ assetId: primitive.id, sourceRevision: 1, sourceHash: hashStudioEditableMesh(converted.value.mesh), mesh: converted.value.mesh });
-    if (!exported.ok) throw Error("실제 모델 exporter 필요");
-    const material = writeStudioBg3dPrimitiveEditMaterialGlb(exported.bytes, primitive.color); if (!material.ok) throw Error(material.messageKo);
-    const bytes = material.bytes, digest = await crypto.subtle.digest("SHA-256", bytes);
+  if (model) {
+    const bytes = model === true ? primitiveModelBytes(primitive) : Uint8Array.from(model);
+    const digest = await crypto.subtle.digest("SHA-256", bytes);
     const contentHash: `sha256:${string}` = `sha256:${Array.from(new Uint8Array(digest), (value) => value.toString(16).padStart(2, "0")).join("")}`;
     const verified = await validateStudioBg3dGlb(bytes, { profile: "desktop", budgets: DEFAULT_STUDIO_BG3D_GLB_BUDGET_PROFILES,
       declared: { sha256: contentHash, byteSize: bytes.byteLength, mimeType: "model/gltf-binary" }, cumulative: { usedBytes: 0, maximumBytes: 100 * 1024 * 1024 } });
     if (!verified.ok) throw Error(verified.code);
     verification = verified;
     const sourceRestriction = parseStudioBg3dModelSourceRestriction({ version: 1, modelFileExport: "allowed",
-      origin: { kind: "studio-generated", recordId: "stored-scene-model", sha256: contentHash }, parent: null });
+      origin: { kind: model === true ? "studio-generated" : "user-file", recordId: "stored-scene-model", sha256: contentHash }, parent: null });
     if (!sourceRestriction) throw Error("자체 제작 fixture 출처 필요");
     record = { id: "stored-scene-model", name: "원본 모델.glb", storageVersion: 2, format: "glb", thumbnail: null,
       blob: new Blob([bytes], { type: "model/gltf-binary" }), createdAt: 1, updatedAt: 1, contentHash, byteSize: bytes.byteLength,

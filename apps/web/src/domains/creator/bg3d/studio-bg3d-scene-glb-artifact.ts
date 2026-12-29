@@ -3,6 +3,7 @@ import { GLTFExporter } from "three/examples/jsm/exporters/GLTFExporter.js";
 import { readStudioVrmExportGlb, writeStudioVrmExportGlb } from "../vrm/studio-vrm-export-glb-container";
 import { revalidateStoredBg3dModelForRendering } from "./bg3d-model-library";
 import { buildStudioBg3dSceneGlbGraph, type StudioBg3dSceneGlbModelRoot } from "./studio-bg3d-scene-glb-graph";
+import { markScenePresentation } from "./studio-bg3d-scene-glb-presentation";
 import { createStudioBg3dSceneGlbCamera, finalizeStudioBg3dSceneGlbCamera } from "./studio-bg3d-scene-glb-camera";
 import { StudioBg3dSceneGlbError, type StudioBg3dSceneGlbSource } from "./studio-bg3d-scene-glb-source";
 import { assertStudioBg3dPreExportBudgets } from "./studio-bg3d-pre-export-budget";
@@ -36,9 +37,10 @@ export interface StudioBg3dSceneGlbArtifactOptions {
   readonly exportProvenance?: StudioBg3dSceneGlbExportProvenance;
 }
 
-function addDirectionalLight(scene: Object3D, name: string, light: StudioBg3dSceneGlbSource["document"]["lighting"]["key"]): void {
+function addDirectionalLight(scene: Object3D, role: "key" | "fill", light: StudioBg3dSceneGlbSource["document"]["lighting"]["key"]): void {
   const result = new DirectionalLight(light.color, light.intensity);
-  result.name = name;
+  result.name = role === "key" ? "ToonStudio 주광" : "ToonStudio 보조광";
+  markScenePresentation(result, role);
   result.position.set(...light.direction);
   result.target.position.set(0, 0, 0);
   result.lookAt(result.target.position);
@@ -101,9 +103,10 @@ export async function createStudioBg3dSceneGlbArtifact(source: StudioBg3dSceneGl
       maximumRgbaBytes: source.policy.budgets[source.policy.profile].textures.maxTotalBytes });
     disposeImages = images.dispose;
     graph.scene.name = options.name.trim() || "ToonStudio 장면";
+    markScenePresentation(camera.value.camera, "camera");
     graph.scene.add(camera.value.camera);
-    addDirectionalLight(graph.scene, "ToonStudio 주광", source.document.lighting.key);
-    addDirectionalLight(graph.scene, "ToonStudio 보조광", source.document.lighting.fill);
+    addDirectionalLight(graph.scene, "key", source.document.lighting.key);
+    addDirectionalLight(graph.scene, "fill", source.document.lighting.fill);
     graph.scene.userData = { ...graph.scene.userData, toonstudioSceneExport: {
       format: "toonstudio.bg3d-scene-glb", version: 1, units: "meters", upAxis: "Y",
       geometryScope: "effectively-visible", hiddenNodeIds: [...graph.hiddenNodeIds],
