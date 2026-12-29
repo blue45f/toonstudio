@@ -958,13 +958,13 @@ export class StudioLiveDynamicBrushOverlayRenderer {
     this.presentationCanvas = nextPresentation;
     this.settledCanvas = nextSettled;
     this.activeContext = this.activeCanvas
-      ? acquireStudioLowLatencyCanvas2dContext(this.activeCanvas)
+      ? this.activeCanvas.getContext("2d", { alpha: true })
       : null;
     this.presentationContext = this.presentationCanvas
       ? acquireStudioLowLatencyCanvas2dContext(this.presentationCanvas)
       : null;
     this.settledContext = this.settledCanvas
-      ? acquireStudioLowLatencyCanvas2dContext(this.settledCanvas)
+      ? this.settledCanvas.getContext("2d", { alpha: true })
       : null;
     this.applySurface();
     if (this.active || this.settled.length > 0) this.replay();
