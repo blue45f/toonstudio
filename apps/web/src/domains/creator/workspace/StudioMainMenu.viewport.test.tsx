@@ -108,21 +108,42 @@ describe("StudioMainMenu viewport integration", () => {
   it("subscribes to visual viewport changes, coalesces frames and removes listeners", async () => {
     const viewport = Object.assign(new EventTarget(), { offsetLeft: 0, offsetTop: 0, width: 320, height: 300 });
     vi.stubGlobal("visualViewport", viewport);
+    const add = vi.spyOn(viewport, "addEventListener");
     const remove = vi.spyOn(viewport, "removeEventListener");
+    // Own the entire animation-frame lifecycle, including the surface's initial mount frame.
+    // A native frame scheduled before the spy could otherwise run between resize and scroll.
+    const frames = new Map<number, FrameRequestCallback>();
+    let nextFrame = 1;
+    const request = vi.spyOn(window, "requestAnimationFrame").mockImplementation((callback) => {
+      const id = nextFrame++;
+      frames.set(id, callback);
+      return id;
+    });
+    vi.spyOn(window, "cancelAnimationFrame").mockImplementation((id) => { frames.delete(id); });
+    const flushFrames = async () => {
+      const pending = [...frames.values()];
+      frames.clear();
+      await act(async () => { for (const frame of pending) frame(0); });
+    };
     const trigger = await mountMenu();
     const menu = await open(trigger);
-    const frames: FrameRequestCallback[] = [];
-    const request = vi.spyOn(window, "requestAnimationFrame").mockImplementation((callback) => frames.push(callback));
-    // 메뉴의 자리와 떠 있는 창의 한계는 저마다 화면을 듣는다. 이어진 이벤트가 프레임을 더 요청하지 않는지만 본다.
+    // The menu defers outside-dismiss registration; wait until both viewport owners listen.
+    await vi.waitFor(() => {
+      expect(add.mock.calls.filter(([type]) => type === "resize")).toHaveLength(2);
+      expect(add.mock.calls.filter(([type]) => type === "scroll")).toHaveLength(2);
+    });
+    await flushFrames();
+    request.mockClear();
+    // Both independent viewport owners coalesce the next resize/scroll into one frame each.
     await act(async () => {
       viewport.height = 160;
       viewport.dispatchEvent(new Event("resize"));
     });
     const requested = request.mock.calls.length;
-    expect(requested).toBeGreaterThan(0);
+    expect(requested).toBe(2);
     await act(async () => { viewport.dispatchEvent(new Event("scroll")); });
     expect(request).toHaveBeenCalledTimes(requested);
-    await act(async () => { for (const frame of frames) frame(0); });
+    await flushFrames();
     expect(Number.parseFloat(menu.style.top)).toBeGreaterThanOrEqual(52);
     expect(Number.parseFloat(menu.style.height)).toBeLessThanOrEqual(100);
     await act(async () => root?.unmount());
