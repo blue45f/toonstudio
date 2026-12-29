@@ -17,10 +17,11 @@ import {
   type StudioBg3dHistoryCommandRefs,
 } from "./studio-bg3d-history-command-adapter";
 import { DEFAULT_STUDIO_BG3D_SNAP_SETTINGS } from "./studio-bg3d-object-ops";
-import { DEFAULT_STUDIO_BG3D_SCENE_DOCUMENT } from "./studio-bg3d-scene-document";
+import { DEFAULT_STUDIO_BG3D_SCENE_DOCUMENT, type StudioBg3dConstraintLayer } from "./studio-bg3d-scene-document";
 import { scheduleStudioBg3dSceneHistoryCheckpoint } from "./studio-bg3d-scene-history-checkpoint";
 import { studioBg3dModelCacheKey, studioBg3dModelRuntimeVariant } from "./studio-bg3d-model-material-variant";
 import { loadStageActor, loadStageMesh } from "./studio-stage-actor.test-fixture";
+import { readStageGripRig } from "./studio-stage-grip-rig";
 import type { planStageGripRelease } from "./studio-stage-hand-prop";
 import { STUDIO_STAGE_VERIFIED_PROP_PACK } from "./studio-stage-mcp-prop-catalog";
 import type { StudioBg3dEditorHostBag } from "./studio-bg3d-editor-host-bag";
@@ -223,6 +224,10 @@ describe("모델 변환 호스트와 실제 정본 훅의 게시 경계", () => 
     });
     expect(result.current.canonical.liveSceneRef.current).toBe(before);
     expect(immediateHistory).not.toHaveBeenCalled();
+    act(() => { transform(result.current.host, actor.id, "scale", 0, 1.25); });
+    expect(liveModels(result.current.host)[0].scale).toEqual([1.25, 1.25, 1.25]);
+    act(() => { transform(result.current.host, actor.id, { scale: [1.25, 1, 1.25] }); });
+    expect(liveModels(result.current.host)[0].scale).toEqual([1, 1, 1]);
     act(() => { transform(result.current.host, actor.id, { position: [2, 1, 3] }, { snap: false }); });
     const [moved, item] = liveModels(result.current.host);
     expect(moved.position).toEqual([2, 1, 3]);
@@ -233,6 +238,156 @@ describe("모델 변환 호스트와 실제 정본 훅의 게시 경계", () => 
     expect(selectedModel(result.current.host)?.handGrip).toBeUndefined();
     act(() => { transform(result.current.host, model.id, "position", 0, 0.75); });
     expect(selectedModel(result.current.host)?.position).toEqual([0.75, 1, 3]);
+  });
+
+  it.each(["actor", "table", "parent", "child-first"] as const)(
+    "소품을 쥔 인물이 있으면 %s 순서로 드래그해도 배율을 한 번만 상속하고 취소하면 처음으로 돌아온다",
+    order => {
+      const { result, model, immediateHistory, rerender } = fixture({ snap: true });
+      const nested = order === "parent" || order === "child-first";
+      const table = { ...model, id: "table", scale: [2, 1, 1] as [number, number, number] };
+      const actor = { ...model, id: "actor", parentId: nested ? table.id : undefined };
+      const phone = { ...model, id: "phone", parentId: actor.id, rotation: [0.3, 0, 0.45] as [number, number, number],
+        handGrip: { side: "right" as const, before: [] } };
+      const selected = order === "child-first" ? [actor, table] : order === "table" ? [table, actor]
+        : order === "parent" ? [table] : [actor];
+      const [driver] = selected;
+      const { editor: h, objects } = result.current;
+      act(() => h.replaceCanonicalDocumentState({ customModels: [actor, table, phone] }));
+      const start = h.physicsRuntimeSourceRef.current;
+      const driverObject = new Group(), other = new Group();
+      const frame = driver.id === actor.id ? other : driverObject;
+      const person = driver.id === actor.id ? driverObject : other;
+      objects.set(table.id, frame);
+      objects.set(actor.id, person);
+      frame.scale.fromArray(table.scale);
+      if (nested) frame.add(person);
+      frame.updateMatrixWorld(true);
+      person.updateMatrixWorld(true);
+      const ids = result.current.selected;
+      ids.clear();
+      for (const item of selected) ids.add(item.id);
+      const initial = (object: Group) => ({ worldMatrix: object.matrixWorld.clone() });
+      Object.assign(h, {
+        firstSelectedId: driver.id, selectedIds: ids, selectedIdsRef: { current: ids }, transformMode: "scale",
+        primitiveById: new Map(), customModelById: new Map(start.customModels.map(item => [item.id, item])),
+        dragInitialFirstTransformRef: { current: initial(driverObject) },
+        dragInitialSelectedTransformsRef: { current: new Map([[actor.id, initial(person)], [table.id, initial(frame)]]) },
+        gizmoDragBeforeHistoryRef: { current: createStudioBg3dHistorySnapshot(start) },
+      });
+      rerender({ open: true, rendererReady: true, isRestoringScene: false, dollyActive: false, snap: true });
+      const delta = h.applyMultiSelectDelta;
+      const drag = (by: number) => {
+        driverObject.scale.fromArray(driver.scale);
+        driverObject.scale.x *= by;
+        act(() => { delta(false); delta(true); });
+        const [changed, base, item] = h.physicsRuntimeSourceRef.current.customModels;
+        const factor = order === "actor" ? 1 : by;
+        expect(base.scale).toEqual([2 * factor, factor, factor]);
+        expect(changed.scale).toEqual(nested ? [1, 1, 1] : [by, by, by]);
+        expect(item).toEqual(start.customModels[2]);
+        expect(driverObject.scale.toArray()).toEqual(driver.id === actor.id ? changed.scale : base.scale);
+      };
+      drag(1.5);
+      drag(0.75);
+      drag(1);
+      expect(immediateHistory).not.toHaveBeenCalled();
+    },
+  );
+
+  it("두 손의 소품을 모두 분리해야 에임·IK를 켤 수 있고 분리를 취소하면 다시 보호한다", async () => {
+    const { root, entry } = await loadStageActor("hajun", "mobile");
+    const rig = readStageGripRig(root);
+    const phone = STUDIO_STAGE_VERIFIED_PROP_PACK.find(item => item.id === "meshy-prop-handheld-smartphone");
+    const cup = STUDIO_STAGE_VERIFIED_PROP_PACK.find(item => item.id === "meshy-prop-iced-coffee-cup");
+    if (!rig || !phone || !cup) throw new Error("양손 관절과 휴대폰·커피 원본이 필요합니다.");
+    const assets = [[entry, root], [phone, (await loadStageMesh(phone.assetUrl)).root], [cup, (await loadStageMesh(cup.assetUrl)).root]] as const;
+    const cache = new Map(assets.map(([asset, mesh]) => [studioBg3dModelCacheKey(asset.id, "webgl"), {
+      record: { id: asset.id, contentHash: "sha256:" + asset.sha256 }, root: mesh, runtimeVariant: studioBg3dModelRuntimeVariant("webgl"),
+    }]));
+    const refs: StudioBg3dHistoryCommandRefs = {
+      historyRef: { current: [] }, historyIndexRef: { current: -1 }, historyCommandTimelineRef: { current: null },
+    };
+    const { result, model } = fixture({}, { current: cache }, refs);
+    const h = result.current.editor;
+    const live = () => h.physicsRuntimeSourceRef.current;
+    const aim: StudioBg3dConstraintLayer = { enabled: true, twoBoneIks: [],
+      aims: [{ jointKey: rig.left.elbow.key, target: [1, 1, 0], axis: "+z", weight: 1 }] };
+    const ik: StudioBg3dConstraintLayer = { enabled: true, aims: [], twoBoneIks: [{
+      upperJointKey: rig.right.shoulder.key, middleJointKey: rig.right.elbow.key, endJointKey: rig.right.wrist.key,
+      target: [0, 1, 1], poleTarget: [1, 0, 0], weight: 1,
+    }] };
+    const disabled = { ...aim, enabled: false };
+    const actor = { ...model, modelId: entry.id, constraints: disabled,
+      pose: { enabled: true, weight: 1, joints: [{ jointKey: rig.left.elbow.key,
+        rotationOffset: [0, 0, 0, 1] as [number, number, number, number] }] } };
+    const left = { actorId: actor.id, actorModelId: entry.id, propId: "phone", propModelId: phone.id, assetId: phone.id, hand: "left" } as const;
+    const right = { ...left, propId: "cup", propModelId: cup.id, assetId: cup.id, hand: "right" } as const;
+    act(() => { h.replaceCanonicalDocumentState({ customModels: [
+      actor, { ...model, id: left.propId, modelId: phone.id }, { ...model, id: right.propId, modelId: cup.id },
+    ] }); });
+    const timeline = resetStudioBg3dCommandHistory(refs, createStudioBg3dHistorySnapshot(live()));
+    const update = h.updateCustomModelConstraints;
+    const expectBlocked = () => {
+      const before = live();
+      update(actor.id, current => ({ ...current, enabled: true }));
+      update(actor.id, ik);
+      h.bakeCustomModelRigConstraints(actor.id);
+      expect(h.updateCustomModelPose(actor.id, null)).toBe(false);
+      expect(h.updateCustomModelPose(actor.id, current => ({ ...current, weight: 0.5 }))).toBe(false);
+      expect(h.updateCustomModelPose(actor.id, current => ({ ...current, enabled: false }))).toBe(false);
+      expect(live()).toBe(before);
+      expect(h.getSelectedCustomModel()?.constraints).toEqual(disabled);
+    };
+    act(() => {
+      expect(h.commitStageHandProp(left)).toBe(true);
+      expect(h.commitStageHandProp(right)).toBe(true);
+      expectBlocked();
+    });
+    const both = live().customModels;
+    expect(timeline.cursor).toBe(2);
+    act(() => {
+      expect(h.commitStageHandProp({ ...left, release: true })).toBe(true);
+      expectBlocked();
+    });
+    const one = live().customModels;
+    expect(one[1].handGrip).toBeUndefined();
+    expect(one[2].handGrip?.side).toBe("right");
+    act(() => { expect(h.commitStageHandProp({ ...right, release: true })).toBe(true); });
+    expect(timeline.cursor).toBe(4);
+    act(() => { h.doUndo(); expectBlocked(); });
+    expect(live().customModels).toEqual(one);
+    act(() => h.doUndo());
+    expect(live().customModels).toEqual(both);
+    act(() => h.doRedo());
+    act(() => h.doRedo());
+    act(() => update(actor.id, current => ({ ...current, enabled: true })));
+    expect(h.getSelectedCustomModel()?.constraints).toEqual(aim);
+    act(() => update(actor.id, ik));
+    expect(h.getSelectedCustomModel()?.constraints).toEqual(ik);
+    act(() => { expect(h.commitStageHandProp(right)).toBe(false); });
+    expect(timeline.cursor).toBe(4);
+  });
+
+  it("숨겨 둔 소품도 손을 점유하지만 기존 제약을 끄거나 지울 수 있고 다른 인물은 편집한다", () => {
+    const { result, model } = fixture();
+    const h = result.current.editor;
+    const constraints: StudioBg3dConstraintLayer = { enabled: true, twoBoneIks: [],
+      aims: [{ jointKey: "skin-0:joint-1", target: [0, 1, 1], axis: "+z", weight: 1 }] };
+    const other = { ...model, id: "other" };
+    act(() => { h.replaceCanonicalDocumentState({ customModels: [
+      { ...model, constraints }, other, { ...model, id: "hidden", locked: true, visible: false,
+        parentId: model.id, handGrip: { side: "left", before: [] } },
+    ] }); });
+    act(() => {
+      h.updateCustomModelConstraints(model.id, current => ({ ...current, enabled: false }));
+      h.updateCustomModelConstraints(model.id, constraints);
+      h.updateCustomModelConstraints(other.id, constraints);
+    });
+    expect(h.getSelectedCustomModel()?.constraints).toEqual({ ...constraints, enabled: false });
+    expect(h.getCustomModels().find(item => item.id === other.id)?.constraints).toEqual(constraints);
+    act(() => h.updateCustomModelConstraints(model.id, null));
+    expect(h.getSelectedCustomModel()?.constraints).toBeUndefined();
   });
 
   it("접지 전에 선택한 인물과 받침의 원격 위치를 동시에 복원하고 확정 위치만 기록한다", () => {

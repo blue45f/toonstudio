@@ -14,6 +14,7 @@ import { calculateStudioBg3dThreeReparentTransform } from "./studio-bg3d-three-h
 import { planStageHandPropPose, releaseStageArm } from "./studio-stage-hand-prop-pose";
 import { readStageGripRig } from "./studio-stage-grip-rig";
 import { STAGE_GRIP_CATALOG } from "./studio-stage-grip-catalog";
+import { stageConstraintsBlockGrip } from "./studio-stage-grip-occupancy";
 import { stageLiveSelectionIssue } from "./studio-stage-selection";
 import { supportsStageHandGrip } from "./studio-stage-model-identity";
 
@@ -50,7 +51,7 @@ type GripPlanHost = Omit<HandPropHost, "commitImmediateHistoryTransition" | "rep
 function editable(h: GripPlanHost, model: BgCustomModelInstance, storageId: string) {
   const { id, constraints } = model;
   if (model.modelId !== storageId || !storageId.trim() || model.parentId != null || model.linkedSourceId
-    || model.animation || constraints?.enabled && (constraints.aims.length || constraints.twoBoneIks.length)
+    || model.animation || stageConstraintsBlockGrip(constraints)
     || h.readyCloneIds?.has(id) === false || h.failedCloneIds?.has(id) || h.effectivelyVisibleLayerIds?.has(id) === false
     || !isWithinWorldBounds(model.position) || !isFiniteVec3(model.rotation) || !isFiniteVec3(model.scale)
     || !model.scale.every(value => value > 0 && Math.abs(value - model.scale[0]) < 1e-8)) return null;

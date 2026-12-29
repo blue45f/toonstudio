@@ -12,6 +12,8 @@ import { stageTabletopContacts } from "./studio-stage-tabletop-selection";
 import type { StudioBg3dGroundResult } from "./studio-bg3d-ground-command";
 import { commitStagePairGaze, type StagePairGazeRequest } from "./studio-stage-pair-gaze";
 import { commitStageHandProp, planStageGripRelease, planStagePoseWithProps, type StageHandPropRequest } from "./studio-stage-hand-prop";
+import { stageGripScaleRequired, stageUniformGripScale } from "./studio-stage-grip-scale";
+import { hasStageHeldProp, stageConstraintsBlockGrip } from "./studio-stage-grip-occupancy";
 import { readStudioBg3dEditorBindings } from "./studio-bg3d-editor-bindings";
 import * as R from "./studio-bg3d-editor-runtime-bindings";
 import { useStudioBg3dOutputObjectRegistry } from "./useStudioBg3dOutputObjectRegistry";
@@ -57,6 +59,31 @@ export function attachStudioBg3dEditorTransformHost(h: StudioBg3dEditorHostBag) 
     const firstObj = primitiveObjectsRef.current.get(firstSelectedId!);
     const initialFirst = dragInitialFirstTransformRef.current;
     if (!firstObj || !initialFirst) return;
+    const live = physicsRuntimeSourceRef.current;
+    const hasSelectedTransformDriverAncestor = (item: BgPrimitive | BgCustomModelInstance) =>
+      hasStudioBg3dSelectedAncestor(
+        item,
+        selectedIds,
+        (id: string) => primitiveById.get(id) ?? customModelById.get(id),
+        (ancestor: BgPrimitive | BgCustomModelInstance) => !isBgObjectTransformBlocked(ancestor),
+      );
+    let gripWorld: typeof firstObj.matrixWorld | undefined;
+    let inherited = false;
+    if (transformMode === "scale" && stageGripScaleRequired(live, selectedIds)) {
+      // 크기 모드에는 종료 시 위치·각도 스냅이 없다. 자식 기즈모의 복구값을 새 배율로 읽지 않는다.
+      if (snap) return;
+      const before = h.gizmoDragBeforeHistoryRef?.current;
+      const source = live.customModels.find(item => item.id === firstSelectedId)
+        ?? live.primitives.find(item => item.id === firstSelectedId);
+      const start = before?.customModels.find(item => item.id === firstSelectedId)?.scale
+        ?? before?.primitives.find(item => item.id === firstSelectedId)?.scale;
+      if (!source || !start) return;
+      const scale = stageUniformGripScale(start, firstObj.scale.toArray(), source.scale);
+      inherited = hasSelectedTransformDriverAncestor(source);
+      // 자식부터 고른 경우에도 시작 월드 행렬에서 한 번만 확대한다. 선택한 부모가 같은 배율을 물려준다.
+      gripWorld = initialFirst.worldMatrix.clone().scale(firstObj.scale.clone().setScalar(scale[0] / start[0]));
+      firstObj.scale.fromArray(inherited ? start : scale);
+    }
     firstObj.updateWorldMatrix(true, false);
     firstObj.parent?.updateWorldMatrix(true, false);
     const driverLocal = resolveStudioBg3dModeAwareDriverTransform(
@@ -69,20 +96,13 @@ export function attachStudioBg3dEditorTransformHost(h: StudioBg3dEditorHostBag) 
       snap,
       snapSettings,
     );
-    const effectiveDriverWorldMatrix = snap && snapSettings.enabled
+    const effectiveDriverWorldMatrix = gripWorld ?? (snap && snapSettings.enabled
       ? composeStudioBg3dDriverWorldMatrix(driverLocal, firstObj.parent?.matrixWorld ?? null)
-      : firstObj.matrixWorld;
-    const hasSelectedTransformDriverAncestor = (item: BgPrimitive | BgCustomModelInstance) =>
-      hasStudioBg3dSelectedAncestor(
-        item,
-        selectedIds,
-        (id: string) => primitiveById.get(id) ?? customModelById.get(id),
-        (ancestor: BgPrimitive | BgCustomModelInstance) => !isBgObjectTransformBlocked(ancestor),
-      );
+      : firstObj.matrixWorld);
 
     const patchTransform = (item: BgPrimitive | BgCustomModelInstance, isFirst: boolean) => {
       if (isFirst) {
-        return { ...item, ...driverLocal };
+        return inherited ? item : { ...item, ...driverLocal };
       }
       const initial = dragInitialSelectedTransformsRef.current.get(item.id);
       const object = primitiveObjectsRef.current.get(item.id);
@@ -97,7 +117,6 @@ export function attachStudioBg3dEditorTransformHost(h: StudioBg3dEditorHostBag) 
       return targetLocal ? { ...item, ...targetLocal } : item;
     };
 
-    const live = physicsRuntimeSourceRef.current;
     const nextPrimitives = live.primitives.map((p: BgPrimitive) => {
       if (
         !selectedIds.has(p.id) ||
@@ -129,6 +148,9 @@ export function attachStudioBg3dEditorTransformHost(h: StudioBg3dEditorHostBag) 
         if (p.id !== id) return p;
         if (isBgObjectTransformBlocked(p)) return p;
         const next = { ...p, ...patch };
+        if (patch.scale && stageGripScaleRequired(physicsRuntimeSourceRef.current, new Set([id]))) {
+          next.scale = stageUniformGripScale(p.scale, patch.scale, p.scale);
+        }
         if (shouldSnap && (patch.position || patch.rotation)) {
           const snapped = applyStudioBg3dSnapToTransform(
             {
@@ -161,6 +183,17 @@ export function attachStudioBg3dEditorTransformHost(h: StudioBg3dEditorHostBag) 
     if (typeof patchOrField === "string" && (typeof optionsOrAxis !== "number" || typeof axisValue !== "number" || !Number.isFinite(axisValue))) return;
     const model = physicsRuntimeSourceRef.current.customModels.find(item => item.id === id);
     if (!model || isBgObjectTransformBlocked(model)) return;
+    const live = physicsRuntimeSourceRef.current;
+    const resizing = typeof patchOrField === "string" ? patchOrField === "scale" : Boolean(patchOrField.scale);
+    if (resizing && stageGripScaleRequired(live, new Set([id]))) {
+      const patch = typeof patchOrField === "string" ? {} : patchOrField;
+      const raw: [number, number, number] = [...(patch.scale ?? model.scale)];
+      if (typeof optionsOrAxis === "number" && axisValue !== undefined) raw[optionsOrAxis] = axisValue;
+      // 축별 편집은 현재 비율을 지킨다. 이미 찌그러진 최상위 배역에 명시한 균일 크기는 그대로 복구한다.
+      const uniform = patch.scale && !model.parentId && raw.every(value => value === raw[0]) && hasStageHeldProp(live.customModels, id);
+      const scale = stageUniformGripScale(uniform ? [1, 1, 1] : model.scale, raw, model.scale);
+      patchOrField = { ...patch, scale };
+    }
     setCustomModels((prev: BgCustomModelInstance[]) =>
       applyBgCustomModelTransformUpdate(prev, id, patchOrField, optionsOrAxis, axisValue, snapSettings),
     );
@@ -208,6 +241,7 @@ export function attachStudioBg3dEditorTransformHost(h: StudioBg3dEditorHostBag) 
   h.finishStageHandGesture = id => finishStageCharacterGesture(h, "hand", id);
   h.updateCustomModelPose = (id: string, update: CustomModelPoseUpdateInput, edit) => {
     if (!canEditRig() || (edit && stageTransformBlocked())) return false;
+    if (update === null && hasStageHeldProp(physicsRuntimeSourceRef.current.customModels, id)) return false;
     if (!edit) finishStageCharacterGesture(h);
     const live = physicsRuntimeSourceRef.current;
     const plan = planStagePoseWithProps(handEditContext(), id, models =>
@@ -226,22 +260,24 @@ export function attachStudioBg3dEditorTransformHost(h: StudioBg3dEditorHostBag) 
     id: string,
     update: StudioBg3dConstraintLayer | null | ((current: StudioBg3dConstraintLayer) => StudioBg3dConstraintLayer),
   ) {
-    setCustomModels((previous: BgCustomModelInstance[]) => previous.map((model: BgCustomModelInstance) => {
-      if (model.id !== id) return model;
-      if (update === null) return { ...model, constraints: undefined };
+    setCustomModels((previous: BgCustomModelInstance[]) => {
+      const index = previous.findIndex(model => model.id === id);
+      const model = previous[index];
+      if (!model) return previous;
       const current: StudioBg3dConstraintLayer = model.constraints
         ? {
             ...model.constraints,
             aims: Array.isArray(model.constraints.aims) ? model.constraints.aims : [],
-            twoBoneIks: Array.isArray(model.constraints.twoBoneIks)
-              ? model.constraints.twoBoneIks
-              : [],
+            twoBoneIks: Array.isArray(model.constraints.twoBoneIks) ? model.constraints.twoBoneIks : [],
           }
         : DEFAULT_STUDIO_BG3D_CONSTRAINT_LAYER;
       const constraints = typeof update === "function" ? update(current) : update;
-      return {
+      // 같은 입력 안에서 소품을 들거나 분리했을 수 있다. 거절하면 정본과 이력 모두 그대로 둔다.
+      if (stageConstraintsBlockGrip(constraints) && hasStageHeldProp(previous, id)) return previous;
+      const next = previous.slice();
+      next[index] = {
         ...model,
-        constraints: {
+        constraints: constraints ? {
           ...constraints,
           aims: constraints.aims.map((aim) => ({ ...aim, target: [...aim.target] })),
           twoBoneIks: constraints.twoBoneIks.map((ik) => ({
@@ -249,9 +285,10 @@ export function attachStudioBg3dEditorTransformHost(h: StudioBg3dEditorHostBag) 
             target: [...ik.target],
             poleTarget: [...ik.poleTarget],
           })),
-        },
+        } : undefined,
       };
-    }));
+      return next;
+    });
   }
   h.updateCustomModelConstraints = updateCustomModelConstraints;
   function reparentSceneEntity(id: string, nextParentId: string | null): void {
@@ -298,6 +335,7 @@ export function attachStudioBg3dEditorTransformHost(h: StudioBg3dEditorHostBag) 
   h.reparentSceneEntity = reparentSceneEntity;
   function bakeCustomModelRigConstraints(id: string): void {
     if (
+      hasStageHeldProp(physicsRuntimeSourceRef.current.customModels, id) ||
       captureInFlightRef.current || isCapturing || isRestoringScene ||
       isStudioBg3dPhysicsTransientPhase(physicsPhaseRef.current)
     ) return;

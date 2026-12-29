@@ -4,6 +4,7 @@ import type { StageHumanoidBoneSlot } from "./studio-stage-pose-presets";
 import type { StudioUnifiedStageHostLike } from "./studio-unified-stage-inspector-types";
 import type { StudioBg3dThreeJointDescriptor } from "./studio-background-3d-rig";
 import type { StudioBg3dResolvedRigSelection } from "./studio-bg3d-rig-selection";
+import type { StudioBg3dConstraintLayer } from "./studio-bg3d-scene-document";
 
 type Host = Pick<StudioUnifiedStageHostLike,
   "customModels" | "getCustomModels" | "physicsRuntimeSourceRef" | "selectedCustomModel" |
@@ -41,6 +42,15 @@ export function readStageGripTarget(h: Host, actorId: string) {
     : h.getSelectedCustomModel?.() ?? h.selectedCustomModel;
   const pose = selected?.id === actorId && selected.modelId === actor?.modelId ? selected.pose : undefined;
   return { actor, models, poseReady: !pose || (pose.enabled && pose.weight === 1) };
+}
+
+/** 에임과 IK는 쥐기 포즈 뒤에 적용되므로 인물에 붙은 소품이 손을 따라가지 못한다. */
+export function stageConstraintsBlockGrip(layer: StudioBg3dConstraintLayer | null | undefined) {
+  return Boolean(layer?.enabled && (layer.aims.length || layer.twoBoneIks.length));
+}
+
+export function hasStageHeldProp(models: readonly Pick<StudioStageModel, "parentId" | "handGrip">[], actorId: string) {
+  return models.some(model => model.parentId === actorId && model.handGrip);
 }
 
 /** 잠그거나 숨긴 소품도 분리하기 전에는 쥐기 동작이 해당 팔과 손가락을 제어한다. */
