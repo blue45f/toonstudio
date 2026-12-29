@@ -17,7 +17,8 @@ import { measureStudioBg3dModelBounds } from "./studio-bg3d-model-bounds";
 import { rememberStagePortraitRig } from "./studio-bg3d-portrait-framing";
 import { DEFAULT_STUDIO_BG3D_SCENE_DOCUMENT as document } from "./studio-bg3d-scene-document";
 import { planStudioBg3dSelectionNudge } from "./studio-bg3d-selection-nudge";
-import { loadStageActor } from "./studio-stage-actor.test-fixture";
+import { createStudioBg3dThreeStaticInstanceBatch } from "./studio-bg3d-three-instancing";
+import { loadStageActor, loadStageMesh } from "./studio-stage-actor.test-fixture";
 import { resolveStageCameraSubjects, resolveStageCast } from "./studio-stage-dialogue-pair";
 import { arrangeStageDialogueOnHost, turnStageDialoguePairOnHost } from "./studio-stage-actor-spawner";
 import { planStageCastSeparation } from "./studio-stage-cast-separation";
@@ -28,7 +29,9 @@ import { readStageCafeFurniture, seatedShift, stageFloorMovingIds, stageFootHeig
 import { stageFloorStep, type StagePlanShift } from "./studio-stage-floor-axis";
 import { resolveStageFloorSurfaceTarget } from "./studio-stage-floor-surface";
 import { resolveStageFloorTarget } from "./studio-stage-floor-target";
+import { registerStudioStageFramingBatch } from "./studio-stage-instanced-framing";
 import { readStageVerticalExtent, rememberStageModelFootprint } from "./studio-stage-model-contact";
+import { findStageCatalogProp } from "./studio-stage-prop-search";
 import { planStageCafeSeating } from "./studio-stage-cafe-seating";
 import { placedWorkshopSeat } from "./studio-stage-seat.test-fixture";
 import { stageSupportRooms } from "./studio-stage-support-surface";
@@ -406,6 +409,94 @@ describe("현재 발 높이와 의자 접촉을 유지하는 화면 이동", () 
     expect(resolveStageFloorShift(context(host), { ...left, across: 1 })).toEqual({ ...left, across: 1, seatId: stool.id });
     place(limit - 0.15, height + 0.1);
     expect(resolveStageFloorShift(context(host), left)).toEqual({ ...left, seatId: stool.id });
+  });
+
+  it("자판기 안으로 의자를 밀거나 옷만 닿는 이동을 막고 이미 겹친 의자는 빼낸다", async () => {
+    const { h, group, model, stool, seat, x, z } = await seatedFixture();
+    const entry = findStageCatalogProp("original-3d-vending-machine");
+    if (!entry) throw new Error("자판기 누락");
+    const { root } = await loadStageMesh(entry.assetUrl);
+    const { min, max } = measureStudioBg3dModelBounds(root);
+    root.position.sub(new Vector3((min.x + max.x) / 2, min.y, (min.z + max.z) / 2));
+    const machine = new Group().add(root);
+    const prop = createBgCustomModelInstance(entry.id, 2);
+    const models = [...h.customModels, prop], ids = new Set([model.id]);
+    h.primitiveObjectsRef.current.set(prop.id, machine);
+    const host = createHost({ ...h, customModels: models, selectedIds: ids,
+      modelLibrary: [...h.modelLibrary, { id: entry.id, name: "매점", canUse: true, thumbnail: null, contentHash: "sha256:" + entry.sha256 }],
+    });
+    const place = (distance: number, lift = 0) => {
+      machine.position.set(x + distance, seat.floorY + lift, z);
+      machine.updateMatrixWorld(true);
+      prop.position = machine.position.toArray();
+    };
+    const target = { ...left, across: 24 }, command = { ...target, seatId: stool.id };
+    place(4);
+    expect(resolveStageFloorShift(context(host), target)).toEqual(command);
+    place(2.4);
+    expect(stageFloorMovingIds(host, models, ids, command, 1).size).toBe(0);
+    expect(resolveStageFloorShift(context(host), target)).toBe("seat");
+    expect(resolveStageFloorShift(context({ ...host, effectivelyVisibleLayerIds: new Set([model.id, stool.id]) }), target)).toEqual(command);
+    const near = { ...left, across: 12 };
+    expect(resolveStageFloorShift(context(host), near)).toEqual({ ...near, seatId: stool.id });
+    const sleeve = new Mesh(new BoxGeometry(0.2, 0.2, 0.2));
+    sleeve.position.copy(group.worldToLocal(new Vector3(x + 1.2, seat.floorY + 0.85, z)));
+    group.add(sleeve);
+    const read = vi.spyOn(sleeve, "getVertexPosition");
+    const frame = context(host);
+    expect(resolveStageFloorShift(frame, near)).toBe("seat");
+    const calls = read.mock.calls.length;
+    expect(calls).toBeGreaterThan(0);
+    expect(resolveStageFloorShift(frame, left)).toEqual({ ...left, seatId: stool.id });
+    expect(read.mock.calls).toHaveLength(calls);
+    group.remove(sleeve);
+    place(2.4, 3);
+    expect(resolveStageFloorShift(context(host), target)).toEqual(command);
+    place((max.x - min.x) / 2 + 0.05);
+    const touching = context(host);
+    expect(resolveStageFloorShift(touching, { ...left, across: 1 })).toBe("seat");
+    expect(resolveStageFloorShift(touching, left)).toEqual({ ...left, seatId: stool.id });
+  });
+
+  it("회전해 묶어 그린 벤치의 각 자리와 사이의 빈틈을 구별하고 적용 전에 위치를 다시 확인한다", async () => {
+    const { h, group, model, seat, stool, x, z } = await seatedFixture();
+    const entry = findStageCatalogProp("original-3d-neom-bench-prop");
+    if (!entry) throw new Error("벤치 누락");
+    const items = [2, 6, 10].map((distance, index) => ({
+      ...createBgCustomModelInstance(entry.id, index + 2), position: [x + distance, seat.floorY + 0.2, z],
+      rotation: [0, Math.PI / 4, 0], scale: [1, 1, 1],
+    } as const));
+    const batch = createStudioBg3dThreeStaticInstanceBatch(new Group().add(new Mesh(new BoxGeometry(2, 0.4, 0.4))), items);
+    if (!batch.ok) throw new Error(batch.code);
+    new Scene().add(batch.root);
+    const unregister = registerStudioStageFramingBatch(h.primitiveObjectsRef, batch, items);
+    try {
+      const models = [...h.customModels, ...items];
+      const host = { ...h, customModels: models,
+        modelLibrary: [...h.modelLibrary, { id: entry.id, name: entry.labelKo, canUse: true, thumbnail: null, contentHash: "sha256:" + entry.sha256 }],
+      };
+      const attached = stageSeatedCompanion(host, group);
+      for (const across of [20, 60, 100]) {
+        expect(seatedShift(attached, { ...left, across: across + 6, depth: -6 })).toBeNull();
+        expect(seatedShift(attached, { ...left, across: across + 6, depth: 6 })?.seatId).toBe(stool.id);
+      }
+      const command = { ...left, across: 40, seatId: stool.id };
+      const ids = new Set([model.id]);
+      expect(stageFloorMovingIds(host, models, ids, command, 1)).toEqual(new Set([model.id, stool.id]));
+      // 묶음은 정적 행렬을 쓴다. 실제 화면의 배치가 바뀐 상태를 재현한다.
+      batch.root.position.x += 2;
+      batch.root.updateMatrix();
+      expect(stageFloorMovingIds(host, models, ids, command, 1).size).toBe(0);
+      // 같은 자리에 경계가 5cm만 남으면 평지 이동은 막되 단차를 따라 올라갈 수 있다.
+      batch.root.position.y -= 0.35;
+      batch.root.updateMatrix();
+      const low = stageSeatedCompanion(host, group);
+      expect(seatedShift(low, command)).toBeNull();
+      expect(seatedShift(low, { ...command, rise: 0.2 })?.seatId).toBe(stool.id);
+    } finally {
+      unregister();
+      batch.dispose();
+    }
   });
 
   it("찻상을 불러오는 동안에도 준비된 의자는 옮기고 좌판이 없을 때는 짐작하지 않는다", async () => {

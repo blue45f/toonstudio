@@ -11,6 +11,7 @@ import { stageFloorStep, type StagePlanShift } from "./studio-stage-floor-axis";
 import { readStageInstanceBounds } from "./studio-stage-instanced-framing";
 import { readStageVerticalExtent, stageContactFootprint } from "./studio-stage-model-contact";
 import { createStageModelResolver } from "./studio-stage-model-identity";
+import { createStageSeatMoveCheck } from "./studio-stage-seat-obstacles";
 import { findStageContactSkin, measureStageSeatSupport, measureStageWebtoonSoleY, type StageSeatSupport } from "./studio-stage-seat-support";
 import { measureStageCafeFixture, stageCafeFixtureKind, stageSeatIsLevel, type StageCafeFixture } from "./studio-stage-seat-fixtures";
 import { isStageSupportModel, stageSupportRooms } from "./studio-stage-support-surface";
@@ -35,6 +36,7 @@ type Companion = {
   readonly seat: StageSeatSupport;
   readonly fixture: Fixture;
   readonly others: readonly Fixture[];
+  readonly blocksMove: ReturnType<typeof createStageSeatMoveCheck>;
 } | "blocked" | null;
 
 /** 원점이 모델마다 달라 보관함 해시와 실제 화면에 놓인 가구의 경계를 함께 확인한다. */
@@ -190,7 +192,8 @@ export function stageSeatedCompanion(
   // 같은 의자라도 끄는 동안 원고나 실물 좌판이 움직였으면 처음 위치에서 계산한 이동을 버린다.
   const key = JSON.stringify([id, model?.modelId, model?.position, model?.rotation, model?.scale,
     h.primitiveObjectsRef?.current.get(id)?.uuid, own]);
-  return { id, key, seat, fixture: own, others: items.filter(item => item.id !== id) };
+  const blocksMove = createStageSeatMoveCheck(h, models ?? [], stageModelTransformCurrent, group, own);
+  return { id, key, seat, fixture: own, others: items.filter(item => item.id !== id), blocksMove };
 }
 
 export function seatedShift(companion: Companion, shift: StagePlanShift): StagePlanShift | null {
@@ -199,7 +202,8 @@ export function seatedShift(companion: Companion, shift: StagePlanShift): StageP
   if (companion === "blocked" || !step) return null;
   const { fixture, id, others } = companion;
   const moved = shiftStageSeat(fixture, step.x, step.y ?? 0, step.z);
-  return others.some(item => blockedStageSeatMove(fixture, moved, item)) ? null : { ...shift, seatId: id };
+  if (others.some(item => blockedStageSeatMove(fixture, moved, item)) || companion.blocksMove(step)) return null;
+  return { ...shift, seatId: id };
 }
 
 /** 화면에 남은 방과 원고의 위치가 다르면 의자 다리의 단차를 판단하지 않는다. */
