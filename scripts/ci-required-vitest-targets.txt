@@ -450,6 +450,7 @@ apps/web/src/domains/creator/bg3d/studio-bg3d-framed-tiled-settlement.test.ts
 apps/web/src/domains/creator/bg3d/studio-bg3d-genre-scene-pack-links.test.ts
 apps/web/src/domains/creator/bg3d/studio-bg3d-geographic-sun.test.ts
 apps/web/src/domains/creator/bg3d/studio-bg3d-glb-unit-axis-diagnostics.test.tsx
+apps/web/src/domains/creator/bg3d/studio-bg3d-gltf-loader.test.ts
 apps/web/src/domains/creator/bg3d/studio-bg3d-grade-plates-production.test.ts
 apps/web/src/domains/creator/bg3d/studio-bg3d-image-character-asset.test.ts
 apps/web/src/domains/creator/bg3d/studio-bg3d-image-character-glb.test.ts
@@ -586,6 +587,7 @@ apps/web/src/domains/creator/bg3d/studio-campfire.test.ts
 apps/web/src/domains/creator/bg3d/studio-linked-3d-render-document.test.ts
 apps/web/src/domains/creator/bg3d/studio-marketplace-procedural-reference.test.ts
 apps/web/src/domains/creator/bg3d/studio-marketplace-procedural-scene.test.ts
+apps/web/src/domains/creator/bg3d/studio-stage-actor-catalog.test.ts
 apps/web/src/domains/creator/bg3d/studio-stage-actor-spawner.test.ts
 apps/web/src/domains/creator/bg3d/studio-stage-backdrop-placement.test.ts
 apps/web/src/domains/creator/bg3d/studio-stage-backdrop-replacement.test.ts
@@ -1481,6 +1483,7 @@ apps/web/src/domains/creator/vrm/studio-vrm-pose-solver-limbs.test.ts
 apps/web/src/domains/creator/vrm/studio-vrm-poser-frame-i18n.test.tsx
 apps/web/src/domains/creator/vrm/studio-vrm-preset-limbs.test.ts
 apps/web/src/domains/creator/vrm/studio-vrm-preset-retarget.test.ts
+apps/web/src/domains/creator/vrm/studio-vrm-prop-asset-runtime.test.ts
 apps/web/src/domains/creator/vrm/studio-vrm-raster-capture.test.ts
 apps/web/src/domains/creator/vrm/studio-vrm-rendered-fingers.test.ts
 apps/web/src/domains/creator/vrm/studio-vrm-scene-props-i18n.test.tsx
