@@ -105,16 +105,16 @@ describe("공개 홈 — 한 편의 짧은 웹툰", () => {
     const bands = [...(root?.querySelectorAll("[data-home-band]") ?? [])].map((band) => band.getAttribute("data-home-band"));
     expect(bands).toEqual(["hero", "start", "try", "finale"]);
     expect(root?.querySelectorAll("details")).toHaveLength(0);
-    const narration = root?.querySelector('[data-home-band="hero"] .home-cover__narration');
-    expect([...narration?.querySelectorAll("p") ?? []].map((paragraph) => paragraph.textContent?.trim())).toEqual([
+    const hero = root?.querySelector('[data-home-band="hero"]');
+    expect([...hero?.querySelectorAll("p") ?? []].map((paragraph) => paragraph.textContent?.trim())).toEqual([
       "웹툰을 그리고, 함께 고치고, 마감을 챙겨요.",
       "베타 운영 중 · 지금은 결제 없음 · 1인 개발",
     ]);
     expect(root?.querySelectorAll("p")).toHaveLength(2);
     expect(screen.getAllByRole("heading", { level: 2 }).map((heading) => heading.textContent)).toEqual(["해보기", "연재"]);
-    // 예전 장면 탭·재생 단추·증거 밴드는 남지 않는다.
+    // 단편은 직접 선택해야 열리며 별도의 도구막대가 없다.
     expect(screen.queryByRole("toolbar")).toBeNull();
-    expect(screen.queryByRole("button", { name: /재생/u })).toBeNull();
+    expect(screen.getByRole("button", { name: /8초 단편 보기/u })).toBeTruthy();
     expect(root?.querySelector('[data-home-band="proof"]')).toBeNull();
   });
 
@@ -130,7 +130,7 @@ describe("공개 홈 — 한 편의 짧은 웹툰", () => {
     expect(within(finale).getByRole("link", { name: "새 작품" }).getAttribute("href")).toBe("/create");
   });
 
-  it("장면 컷은 컷 전체가 누르는 자리 하나이고, 옛 시작 세 갈래와 예시 검토로 간다", async () => {
+  it("장면 컷은 컷 전체가 누르는 자리 하나이고, 연습장·이야기·예시 검토로 간다", async () => {
     await dashboard();
     const cuts = screen.getByRole("region", { name: "장면" });
     const links = within(cuts).getAllByRole("link");
@@ -139,7 +139,7 @@ describe("공개 홈 — 한 편의 짧은 웹툰", () => {
       "/create?intent=my-story",
       "/production/projects/sample-project/overview",
     ]);
-    expect(links.map((link) => link.querySelector(".home-cut__tag")?.textContent)).toEqual(["그리기", "이야기", "함께"]);
+    expect(links.map((link) => link.querySelector(".home-cut__tag")?.textContent)).toEqual(["여기서 그려 보기", "이야기로 시작하기", "팀 작업 둘러보기"]);
     for (const item of cuts.querySelectorAll("li")) expect(item.querySelectorAll("a")).toHaveLength(1);
     // 그림은 장식이라 낭독하지 않는다.
     for (const image of cuts.querySelectorAll("img")) expect(image.getAttribute("alt")).toBe("");

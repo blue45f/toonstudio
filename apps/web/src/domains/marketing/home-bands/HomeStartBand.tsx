@@ -25,7 +25,7 @@ function CutBody({ cut }: { readonly cut: HomeStoryCut }) {
   return (
     <>
       <span className="home-cut__scene" aria-hidden="true">
-        <ScenePanel scene={cut.scene} ratio="fill" decorative />
+        <ScenePanel scene={cut.scene} ratio="banner" playback="hover" decorative />
       </span>
       <span className="home-cut__tag">
         <span>{bi(cut.label.ko, cut.label.en)}</span>

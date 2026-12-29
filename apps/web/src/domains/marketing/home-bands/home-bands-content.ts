@@ -82,7 +82,7 @@ export interface HomeStoryCut {
   readonly scene: SceneId;
   readonly href: string;
   readonly edge: HomeCutEdge;
-  /** 그림 위 이름표(2~4자). */
+  /** 그림을 누르면 할 수 있는 일. */
   readonly label: HomeBandCopy;
   /** 화면 읽기에 들려줄 행선지. */
   readonly name: HomeBandCopy;
@@ -94,24 +94,24 @@ export const HOME_STORY_CUTS: readonly HomeStoryCut[] = [
     scene: "draw",
     href: `#${HOME_TRY_ANCHOR}`,
     edge: "rise",
-    label: { ko: "그리기", en: "Draw" },
-    name: { ko: "그리기: 이 쪽에서 바로 그려 보기", en: "Draw: try it right on this page" },
+    label: { ko: "여기서 그려 보기", en: "Try drawing here" },
+    name: { ko: "여기서 그려 보기, 아래 연습장으로 이동", en: "Try drawing here, jump to the sketchpad" },
   },
   {
     id: "story",
     scene: "story",
     href: "/create?intent=my-story",
     edge: "fall",
-    label: { ko: "이야기", en: "Story" },
-    name: { ko: "이야기: 콘티와 대사부터 만들기", en: "Story: start with a storyboard and dialogue" },
+    label: { ko: "이야기로 시작하기", en: "Start with a story" },
+    name: { ko: "이야기로 시작하기, 콘티와 대사 만들기", en: "Start with a story, plan panels and dialogue" },
   },
   {
     id: "crew",
     scene: "chase",
     href: "/production/projects/sample-project/overview",
     edge: "rise",
-    label: { ko: "함께", en: "Team" },
-    name: { ko: "함께: 예시 팀의 검토·승인 열어 보기", en: "Team: open a sample team's review and approval" },
+    label: { ko: "팀 작업 둘러보기", en: "Explore team projects" },
+    name: { ko: "팀 작업 둘러보기, 예시 프로젝트 검토와 승인", en: "Explore team projects, review and approve a sample" },
   },
 ];
 

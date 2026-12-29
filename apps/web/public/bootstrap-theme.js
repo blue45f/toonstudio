@@ -72,7 +72,7 @@
         cover.imageSrcset = media("(width < 768px)").matches
           ? base + "-portrait-450.webp 450w, " + base + "-portrait-810.webp 810w, " + base + "-portrait-1422.webp 1422w"
           : base + "-1280.webp 1280w, " + base + "-1920.webp 1920w, " + base + "-2720.webp 2720w";
-        cover.imageSizes = "100vw";
+        cover.imageSizes = "(min-width: 768px) 65vw, 100vw";
         document.head.appendChild(cover);
       }
     }

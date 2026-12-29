@@ -67,11 +67,13 @@ describe("공개 홈 = 한 편의 짧은 웹툰", () => {
     expect(dashboard).not.toContain("HomeTenSecondProofStrip");
   });
 
-  it("장면 컷은 셋이고 컷마다 2~4글자 이름표 하나와 갈 곳 하나만 있다", () => {
+  it("장면마다 다른 행동을 짧게 적고 갈 곳을 하나씩 연결한다", () => {
     expect(HOME_STORY_CUTS.map((cut) => cut.scene)).toEqual(["draw", "story", "chase"]);
+    expect(HOME_STORY_CUTS.map((cut) => cut.href)).toEqual(["#home-try", "/create?intent=my-story", "/production/projects/sample-project/overview"]);
+    expect(new Set(HOME_STORY_CUTS.map((cut) => cut.label.ko)).size).toBe(3);
     for (const cut of HOME_STORY_CUTS) {
-      expect([...cut.label.ko].length, cut.id).toBeGreaterThanOrEqual(2);
-      expect([...cut.label.ko].length, cut.id).toBeLessThanOrEqual(4);
+      expect(cut.label.ko, cut.id).toMatch(/(?:보기|하기)$/u);
+      expect([...cut.label.ko].length, cut.id).toBeLessThanOrEqual(10);
       expect(cut.label.en).not.toMatch(/[가-힣]/u);
       // 접근성 이름은 보이는 이름표로 시작한다(보이는 글과 읽는 이름이 어긋나지 않게).
       expect(cut.name.ko.startsWith(cut.label.ko), cut.id).toBe(true);

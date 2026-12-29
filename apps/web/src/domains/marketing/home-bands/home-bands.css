@@ -2,8 +2,8 @@
  * 원시 색·전체 전환·보라 금지. 종이와 먹(내레이션 칸)은 테마와 무관한 원고 색이다.
  */
 .home-story {
-  --home-slant: clamp(1.75rem, 7vw, 5.5rem);
-  --home-gutter: 0.625rem;
+  --home-slant: 0.875rem;
+  --home-gutter: 0.3125rem;
   display: grid;
   inline-size: 100%;
   min-inline-size: 0;
@@ -13,7 +13,6 @@
 }
 
 /* 내레이션 칸(이름표): 그림 위에 걸친 종이 상자 */
-.home-cut__tag,
 .home-try__tag,
 .home-finale__narration {
   display: inline-flex;
@@ -46,7 +45,7 @@
   --bl: 100%;
   --br: 100%;
   position: relative;
-  block-size: clamp(22rem, 64svh, 40rem);
+  block-size: clamp(8rem, 16svh, 12rem);
   margin-block-start: calc(var(--home-gutter) - var(--home-slant));
   clip-path: polygon(0 var(--tl), 100% var(--tr), 100% var(--br), 0 var(--bl));
 }
@@ -77,19 +76,24 @@
 
 .home-cut__tag {
   position: absolute;
-  z-index: 1;
-  inset-block-end: calc(var(--home-slant) + 1rem);
-  inset-inline-start: 1rem;
-  transition: transform 160ms var(--ease-out-expo), box-shadow 160ms var(--ease-out-expo);
+  inset: auto 0 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 2.5rem 1.25rem calc(var(--home-slant) + 0.875rem);
+  background: linear-gradient(transparent, color-mix(in oklch, var(--color-scrim) 76%, transparent) 43%, var(--color-scrim));
+  color: var(--color-on-scrim);
+  font-size: clamp(1.125rem, 1.5vw, 1.5rem);
+  font-weight: 700;
+  line-height: 1.3;
+  letter-spacing: -0.02em;
+  word-break: keep-all;
 }
-
-.home-cut:nth-child(even) .home-cut__tag { inset-inline: auto 1rem; }
-.home-cut[data-cut="draw"] .home-cut__tag { inset-block: calc(var(--home-slant) * 0.5 + 1rem) auto; }
-.home-cut:last-child .home-cut__tag { inset-block-end: 1.25rem; }
-
-.home-cut__link:active .home-cut__tag { transform: translate(3px, 3px); box-shadow: 1px 1px 0 0 var(--color-scrim); transition-duration: 60ms; }
+.home-cut__tag > svg { flex: none; }
 .home-cut__link:focus-visible { outline: none; }
-.home-cut__link:focus-visible .home-cut__tag { outline: 3px solid var(--color-accent); outline-offset: 3px; }
+.home-cut__link:focus-visible .home-cut__tag > span { outline: 3px solid currentColor; outline-offset: 4px; }
+.home-cut__link:active .home-cut__tag > svg { transform: translateY(2px); }
 
 /* 스크롤에 붙어 그림이 조금 움직인다. 지원하지 않거나 움직임을 줄이면 정지. */
 @supports (animation-timeline: view()) {
@@ -125,7 +129,7 @@
   position: relative;
   isolation: isolate;
   overflow: hidden;
-  block-size: clamp(26rem, 78svh, 44rem);
+  block-size: clamp(21rem, 52svh, 35rem);
   background: var(--color-scrim);
 }
 
@@ -160,15 +164,17 @@
   color: var(--color-scrim);
 }
 
-@media (hover: hover) and (pointer: fine) {
-  .home-cut__link:hover .home-cut__tag { transform: translate(-2px, -2px); box-shadow: 6px 6px 0 0 var(--color-scrim); }
-  .home-cut__link:hover .home-cut__scene { transform: scale(1.02); }
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .home-cut__tag > svg { transition: transform 160ms var(--ease-out-expo); }
+  .home-cuts[data-home-motion="on"] .home-cut__link:hover .home-cut__tag > svg { transform: translateX(0.375rem); }
+  .home-cuts[data-home-motion="on"] .home-cut[data-cut="draw"] .home-cut__link:hover .home-cut__tag > svg { transform: translateY(0.25rem); }
 }
 
 @media (min-width: 48rem) {
-  .home-cut { block-size: clamp(26rem, 74svh, 46rem); }
-  .home-cut__tag { inset-inline-start: clamp(1.5rem, 6vw, 6rem); padding: 0.5rem 1.25rem 0.5625rem; box-shadow: 6px 6px 0 0 var(--color-scrim); }
-  .home-cut:nth-child(even) .home-cut__tag { inset-inline: auto clamp(1.5rem, 6vw, 6rem); }
+  .home-cuts__list { grid-template-columns: 1fr 1.14fr 1fr; gap: var(--home-gutter); }
+  .home-cut { margin: 0; block-size: clamp(10rem, 24svh, 19rem); clip-path: none; overflow: hidden; }
+  .home-cut .home-cut__scene { inset: 0; animation: none; }
+  .home-cut__tag { padding: 3.5rem clamp(1rem, 2.1vw, 2.5rem) 1.5rem; }
   .home-try { justify-items: center; }
   .home-try__tag { justify-self: center; }
   .home-try__stage { max-inline-size: min(52rem, calc((100svh - var(--site-header-height, 60px) - 16rem) * 4 / 3)); }
@@ -176,46 +182,16 @@
   .home-finale__dock { inset-inline: clamp(1.5rem, 6vw, 6rem) auto; inset-block-end: 2.5rem; inline-size: min(24rem, 40vw); }
 }
 
-/* 넓은 화면에서는 세 가지 진입점을 한 줄에, 좁은 화면에서는 웹툰 판형으로 읽는다. */
-@media (width >= 1024px) {
-  .home-cuts__list {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: clamp(0.75rem, 1.5vw, 1.5rem);
-    max-inline-size: 100rem;
-    box-sizing: border-box;
-    margin-inline: auto;
-    padding: 1rem clamp(1.5rem, 6vw, 6rem) 0;
-  }
-  .home-cut {
-    margin: 0;
-    block-size: auto;
-    aspect-ratio: 16 / 10;
-    clip-path: none;
-    overflow: hidden;
-    border: 1px solid var(--color-line);
-    border-radius: 0.75rem;
-    background: var(--color-card);
-  }
-  .home-cut .home-cut__scene { inset: 0; animation: none; }
-  .home-cuts .home-cut .home-cut__tag {
-    inset: 0.875rem auto auto 0.875rem;
-    max-inline-size: calc(100% - 1.75rem);
-    font-size: clamp(1rem, 1.5vw, 1.375rem);
-    border-radius: 0.375rem;
-    white-space: normal;
-  }
-}
-
 @media (prefers-reduced-motion: reduce) {
   .home-cut__scene,
-  .home-cut__tag { transition: none; animation: none; }
+  .home-cut__tag > svg { transition: none; animation: none; transform: none; }
 }
 
+.home-story :is(.home-try__tag, .home-finale__title) { color: var(--color-scrim); }
+
 @media (forced-colors: active) {
+  .home-cut__tag { padding-block-start: 0.75rem; }
   .home-cut__tag,
   .home-try__tag,
   .home-finale__narration { border-color: CanvasText; background: Canvas; color: CanvasText; }
 }
-
-/* 제목 색은 둘레의 제목 규칙과 무관하게 원고 먹으로 고정한다. */
-.home-story :is(.home-try__tag, .home-finale__title) { color: var(--color-scrim); }
