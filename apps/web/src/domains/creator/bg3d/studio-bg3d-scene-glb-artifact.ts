@@ -4,6 +4,7 @@ import { readStudioVrmExportGlb, writeStudioVrmExportGlb } from "../vrm/studio-v
 import { revalidateStoredBg3dModelForRendering } from "./bg3d-model-library";
 import { buildStudioBg3dSceneGlbGraph, type StudioBg3dSceneGlbModelRoot } from "./studio-bg3d-scene-glb-graph";
 import { markScenePresentation } from "./studio-bg3d-scene-glb-presentation";
+import { sceneGlbDisplayDocument } from "./studio-bg3d-scene-glb-display-document";
 import { createStudioBg3dSceneGlbCamera, finalizeStudioBg3dSceneGlbCamera } from "./studio-bg3d-scene-glb-camera";
 import { StudioBg3dSceneGlbError, type StudioBg3dSceneGlbSource } from "./studio-bg3d-scene-glb-source";
 import { assertStudioBg3dPreExportBudgets } from "./studio-bg3d-pre-export-budget";
@@ -86,7 +87,8 @@ export async function createStudioBg3dSceneGlbArtifact(source: StudioBg3dSceneGl
     usedBytes += validated.verifiedBytes.byteLength;
     modelRoots.set(attachmentId, { root: asset.root, animations: asset.entry.animations, sourceBytes: Uint8Array.from(validated.verifiedBytes) });
   }
-  const graph = await buildStudioBg3dSceneGlbGraph({ document: source.document, modelRoots,
+  const displayDocument = sceneGlbDisplayDocument(source.document, source.assets);
+  const graph = await buildStudioBg3dSceneGlbGraph({ document: displayDocument, modelRoots,
     animationTimeSecondsByNodeId: source.animationTimeSecondsByNodeId, signal: options.signal, metalRoughPacking: "deferred-owned" });
   if (!graph.ok) {
     const names = (graph.nodeIds ?? []).slice(0, 5).map((id) => source.document.nodes.find((node) => node.id === id)?.name).filter(Boolean);
@@ -111,7 +113,7 @@ export async function createStudioBg3dSceneGlbArtifact(source: StudioBg3dSceneGl
       format: "toonstudio.bg3d-scene-glb", version: 1, units: "meters", upAxis: "Y",
       geometryScope: "effectively-visible", hiddenNodeIds: [...graph.hiddenNodeIds],
       sectionPlaneMetadataOnly: source.sectionPlane,
-      sceneDocument: structuredClone(source.document), sourceMetadata: graph.sourceMetadata,
+      sceneDocument: structuredClone(displayDocument), sourceMetadata: graph.sourceMetadata,
       animationState: graph.animationState,
       billboardPolicy: "frozen-at-export-camera",
       presentationMetadataOnly: ["background", "ambient-and-environment-lighting", "render-and-output-effects", "section-clipping", "shadow-settings"],

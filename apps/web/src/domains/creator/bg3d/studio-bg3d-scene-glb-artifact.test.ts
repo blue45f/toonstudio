@@ -4,8 +4,14 @@ import {
 import { GLTFExporter } from "three/examples/jsm/exporters/GLTFExporter.js";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { createStudioScene3dDocument } from "../scene-3d/core-runtime/studio-scene3d-document";
+import { createStudioScene3dVersionedCut } from "../scene-3d/core-runtime/studio-scene3d-shot-versions";
 import { readStudioVrmExportGlb, writeStudioVrmExportGlb } from "../vrm/studio-vrm-export-glb-container";
+import { MATERIAL_TEST_PNG } from "./studio-bg3d-material-editing.test-fixture";
+import { collectStudioBg3dMaterialRows } from "./studio-bg3d-material-editing-plan";
+import { normalizeStudioBg3dTexturePaintPayload, serializeStudioBg3dSceneDocument } from "./studio-bg3d-scene-document";
 import { createStudioBg3dSceneGlbArtifact } from "./studio-bg3d-scene-glb-artifact";
+import { sceneGlbDisplayDocument } from "./studio-bg3d-scene-glb-display-document";
 import { assertStudioBg3dSceneGlbSourceCurrent, captureStudioBg3dSceneGlbSource } from "./studio-bg3d-scene-glb-source";
 import { createSceneGlbFixture, disposeSceneGlbFixtures, emptySceneGlbFixtureBundleCatalog } from "./studio-bg3d-scene-glb.test-fixture";
 import { calculateStudioBg3dThreeWorldMatrix } from "./studio-bg3d-three-hierarchy";
@@ -25,6 +31,10 @@ beforeEach(() => {
 afterEach(() => { disposeSceneGlbFixtures(); resetStudioBg3dBundleThemePacksCache(); vi.unstubAllGlobals(); vi.restoreAllMocks(); });
 function isRecord(value: unknown): value is Record<string, unknown> { return typeof value === "object" && value !== null && !Array.isArray(value); }
 function record(value: unknown): Record<string, unknown> { if (!isRecord(value)) throw Error("JSON 객체 필요"); return value; }
+function sceneExtras(json: Record<string, unknown>) {
+  if (!Array.isArray(json.scenes)) throw Error("장면 목록 필요");
+  return record(record(json.scenes[0]).extras);
+}
 function exportedNode(scene: Object3D, id: string): Object3D {
   let found: Object3D | undefined;
   scene.traverse((object) => { const marker: unknown = object.userData.toonstudioSceneNode; if (typeof marker === "object" && marker !== null && "id" in marker && marker.id === id) found = object; });
@@ -165,6 +175,93 @@ describe("현재 사용자 장면의 실제 GLB artifact 왕복", () => {
     const metadata = record(gltf.scene.userData.toonstudioSceneExport);
     expect(metadata.hiddenNodeIds).toEqual(expect.arrayContaining([hidden.id, model.id]));
     expect(record(metadata.sceneDocument).nodes).toHaveLength(3);
+  });
+  it("태그로 숨긴 부모와 자식의 획·교체 이미지·고정 컷 원본은 내보내거나 다시 담지 않는다", async () => {
+    const f = await createSceneGlbFixture(), model = f.models[0];
+    if (!model || !f.entry || !f.record) throw Error("검증된 원본 필요");
+    const [row] = collectStudioBg3dMaterialRows(f.runtime.current.document, new Map([[f.record.contentHash, f.entry.root]]));
+    if (!row) throw Error("실제 재질 표면 필요");
+    const paint = { version: 1, strokes: [{ color: "#a185c3", size: 0.2, opacity: 1, points: [[0.25, 0.5]] }] } as const;
+    const parent = { ...f.primitive, id: "private-parent", tags: ["비공개"], texturePaint: paint };
+    f.runtime.current = { ...f.runtime.current, primitives: [f.primitive, parent],
+      customModels: [{ ...model, parentId: parent.id, modelTexturePaint: { version: 1, targets: [{ targetKey: "mesh-0", paint }] } }] };
+    f.refresh();
+    const document = { ...f.runtime.current.document, meta: { hiddenTags: ["비공개"] },
+      materialEditing: { version: 1, definitions: [{ ...row.definition, image: MATERIAL_TEST_PNG }] } } as const;
+    const pinnedVersionedCut = createStudioScene3dVersionedCut({ id: "cut:paint", name: "고정 그림",
+      scene: createStudioScene3dDocument("fixture", "2026-11-19T00:00:00Z"), characters: {}, legacyBg3d: document });
+    f.runtime.current = { ...f.runtime.current, document: { ...document, pinnedVersionedCut } };
+    const before = serializeStudioBg3dSceneDocument(f.runtime.current.document);
+    expect(before).toContain(MATERIAL_TEST_PNG.dataUrl);
+    expect(before).toContain("modelTexturePaint");
+    expect(before).toContain("texturePaint");
+    const signal = new AbortController().signal;
+    const source = captureStudioBg3dSceneGlbSource(f.host, signal);
+    const artifact = await createStudioBg3dSceneGlbArtifact(source, { name: "표시한 도형만", signal, validationBackend: "direct",
+      provenanceAuthority: f.authority, assertCurrent: () => assertStudioBg3dSceneGlbSourceCurrent(f.host, source, signal) });
+    const original = readStudioVrmExportGlb(artifact.bytes);
+    const extras = sceneExtras(original.json), meta = record(extras.toonstudioSceneExport);
+    expect(artifact.hiddenNodeCount).toBe(2);
+    expect(meta.hiddenNodeIds).toEqual(expect.arrayContaining([parent.id, model.id]));
+    expect(meta.sceneDocument).toMatchObject({ attachments: [{ rights: f.record.rights }] });
+    expect(meta.sceneDocument).not.toHaveProperty("pinnedVersionedCut");
+    expect(serializeStudioBg3dSceneDocument(meta.sceneDocument)).not.toBeNull();
+    expect(JSON.stringify(original.json)).not.toContain(MATERIAL_TEST_PNG.dataUrl);
+    expect(JSON.stringify(original.json)).not.toContain(paint.strokes[0].color);
+    expect(serializeStudioBg3dSceneDocument(f.runtime.current.document)).toBe(before);
+    expect(source.document.pinnedVersionedCut?.sourceHash).toBe(pinnedVersionedCut.sourceHash);
+
+    // 편집 정본을 통째로 기록했던 파일도 다시 열어 본다. 사용자 고유 속성은 같은 키를 써도 그대로 둔다.
+    meta.sceneDocument = source.document;
+    extras.custom = { image: "내 이미지", texturePaint: "내 기록", toonstudioSceneExport: { format: "사용자 형식" } };
+    const bytes = writeStudioVrmExportGlb(original);
+    const imported = await createSceneGlbFixture(bytes);
+    const reloaded = captureStudioBg3dSceneGlbSource(imported.host, signal);
+    const repeated = await createStudioBg3dSceneGlbArtifact(reloaded, { name: "다시 저장", signal, validationBackend: "direct",
+      provenanceAuthority: imported.authority, assertCurrent: () => assertStudioBg3dSceneGlbSourceCurrent(imported.host, reloaded, signal) });
+    const output = readStudioVrmExportGlb(repeated.bytes).json;
+    expect(JSON.stringify(output)).not.toContain(MATERIAL_TEST_PNG.dataUrl);
+    expect(JSON.stringify(output)).not.toContain(paint.strokes[0].color);
+    const history = record(sceneExtras(output).toonstudioSceneExport).sourceMetadata;
+    expect(history).toMatchObject([{ metadata: { indexed: { scenes: [{ extras: {
+      custom: extras.custom, toonstudioSceneExport: { sceneDocument: { attachments: [{ rights: f.record.rights }] } },
+    } }] } } }]);
+    expect(await imported.record?.blob.arrayBuffer()).toEqual(Uint8Array.from(bytes).buffer);
+  });
+
+  it("같은 모델에서 표시된 실제 표면의 공유·고유 재질 이미지와 획, 공개 고정 컷을 보존한다", async () => {
+    const f = await createSceneGlbFixture();
+    if (!f.record || !f.entry) throw Error("검증된 원본 필요");
+    const source = captureStudioBg3dSceneGlbSource(f.host, new AbortController().signal);
+    const [row] = collectStudioBg3dMaterialRows(source.document, new Map([[f.record.contentHash, f.entry.root]]));
+    if (!row) throw Error("실제 재질 표면 필요");
+    const shared = { ...row.definition, image: MATERIAL_TEST_PNG };
+    const unique = { ...shared, id: "local:1" };
+    const binding = [{ surfaceId: row.surfaceId, materialId: unique.id }];
+    // 실제 그리기와 같이 UV를 1/4096 단위로 기록한 획부터 보존 여부를 비교한다.
+    const paint = normalizeStudioBg3dTexturePaintPayload({
+      version: 1, strokes: [{ color: "#123456", size: 0.1, opacity: 1, points: [[0.1, 0.2]] }],
+    });
+    if (!paint) throw Error("표시할 정본 페인트 획 필요");
+    const visible = { ...row.node, modelTexturePaint: { version: 1, targets: [{ targetKey: "mesh-0", paint }] } } as const;
+    const hidden = { ...row.node, id: "private", visible: false, materialSlots: binding };
+    const pinnedVersionedCut = createStudioScene3dVersionedCut({ id: "cut:public", name: "공개 컷",
+      scene: createStudioScene3dDocument("fixture", "2026-11-19T00:00:00Z"), characters: {}, legacyBg3d: source.document });
+    const document = { ...source.document, nodes: [visible, hidden], pinnedVersionedCut,
+      materialEditing: { version: 1, definitions: [shared, unique] } } as const;
+    expect(serializeStudioBg3dSceneDocument(document)).not.toBeNull();
+    const implicit = sceneGlbDisplayDocument(document, source.assets);
+    expect(implicit.materialEditing?.definitions[0]?.image).toEqual(MATERIAL_TEST_PNG);
+    expect(implicit.materialEditing?.definitions[1]).not.toHaveProperty("image");
+    expect(implicit.nodes[0]).toEqual(visible);
+    expect(implicit.pinnedVersionedCut).toBe(pinnedVersionedCut);
+    expect(serializeStudioBg3dSceneDocument(implicit)).not.toBeNull();
+    const bound = { ...document, nodes: [{ ...visible, materialSlots: binding }, hidden] };
+    expect(serializeStudioBg3dSceneDocument(bound)).not.toBeNull();
+    const explicit = sceneGlbDisplayDocument(bound, source.assets);
+    expect(explicit.materialEditing?.definitions[1]?.image).toEqual(MATERIAL_TEST_PNG);
+    expect(explicit.nodes[0]).toMatchObject({ materialSlots: binding, modelTexturePaint: visible.modelTexturePaint });
+    expect(serializeStudioBg3dSceneDocument(explicit)).not.toBeNull();
   });
   it("실제 원본 바이트 손상과 비영 렌즈 이동은 성공 파일을 반환하지 않는다", async () => {
     const f = await createSceneGlbFixture(); if (!f.framing.current || !f.entry || !f.record) throw Error("모델·카메라 필요");
