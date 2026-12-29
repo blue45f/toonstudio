@@ -8,6 +8,7 @@ import type { PersonalCloudConnectionStatus, PersonalCloudProviderId } from "../
 import { PERSONAL_CLOUD_CONNECTION_PROVIDER_ORDER, usePersonalCloudConnections } from "./usePersonalCloudConnections";
 
 const scheduleMacrotask = globalThis.setTimeout;
+const scheduleCheckPhase = globalThis.setImmediate;
 
 interface Deferred<T> {
   readonly promise: Promise<T>;
@@ -106,6 +107,13 @@ interface WindowlessSettlement<T> {
  * 포착된 예외·미처리 rejection을 stack 기준으로 hook setter와 React 패시브 스케줄러로 구분한다.
  */
 async function settleWithoutWindow<T>(task: () => Promise<T> | T): Promise<WindowlessSettlement<T>> {
+  // Node의 React Scheduler는 setImmediate를 사용한다. 타이머 한 턴만으로는
+  // raw unmount 뒤 남은 Scheduler 콜백이 완료됐는지 보장하지 못한다.
+  // DOM을 제거하기 전에 현재 및 이어지는 check phase를 통과시킨다.
+  for (let turn = 0; turn < 2; turn += 1) {
+    await new Promise<void>((resolve) => { scheduleCheckPhase(resolve); });
+    await Promise.resolve();
+  }
   const unhandledRejections: ClassifiedWindowlessError[] = [];
   const uncaughtExceptions: ClassifiedWindowlessError[] = [];
   const onUnhandledRejection = (reason: unknown) => {
