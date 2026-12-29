@@ -8,8 +8,11 @@ import { CUT_FOREGROUND_FX_LABELS, CUT_FOREGROUND_FX_STYLES } from "./cut-foregr
 import { CUT_LIGHTING_LABELS, CUT_LIGHTING_MOODS, CUT_POSE_LABELS, CUT_POSE_PRESETS } from "./cut-production-types";
 import { StudioCutProductionCharacterTab } from "./StudioCutProductionCharacterTab";
 import { StudioCutProductionDirectorTab } from "./StudioCutProductionDirectorTab";
+import { StudioCutProductionMannequinEditorTab } from "./StudioCutProductionMannequinEditorTab";
+import { StudioCutProductionScriptStyleTab } from "./StudioCutProductionScriptStyleTab";
 import { StudioCutProductionSerial3dTab } from "./StudioCutProductionSerial3dTab";
 import { StudioCutProductionWorldviewTab } from "./StudioCutProductionWorldviewTab";
+import { useStudioCutAllInOneStudioActions } from "./useStudioCutAllInOneStudioActions";
 import { useStudioCutCharacterActions } from "./useStudioCutCharacterActions";
 import { useStudioCutDirectorActions } from "./useStudioCutDirectorActions";
 import { useStudioCutProductionPipeline, type CutExecutionEngine, type StudioCutProductionModel } from "./useStudioCutProductionPipeline";
@@ -36,6 +39,7 @@ export function StudioCutProductionDialog({
   if (typeof document !== "undefined" && !rootRef.current) rootRef.current = document.body;
   const [wipePct, setWipePct] = useState(50);
   const pipe = useStudioCutProductionPipeline(model, initialTab);
+  const studio = useStudioCutAllInOneStudioActions(model, pipe);
   const director = useStudioCutDirectorActions(model, pipe);
   const character = useStudioCutCharacterActions(model, pipe);
   const worldview = useStudioCutWorldviewActions(model, pipe);
@@ -59,6 +63,8 @@ export function StudioCutProductionDialog({
   const panelId = `${titleId}-panel`;
   const tabs: readonly { id: StudioCutProductionTabId; label: string }[] = [
     { id: "cut", label: "5단계 컷 작화" },
+    { id: "script", label: "대본 · 소재 · 화풍" },
+    { id: "mannequin", label: "3D 마네킹 · 보조" },
     { id: "director", label: "연출 · 특수효과" },
     { id: "character", label: "표정 · 포즈 · 연속성" },
     { id: "worldview", label: "세계관 · 변주 · 3D→2D" },
@@ -94,11 +100,11 @@ export function StudioCutProductionDialog({
           <div className="flex items-start justify-between gap-2">
             <div className="min-w-0">
               <h2 id={titleId} className="text-base font-bold [text-wrap:balance]">5단계 컷 작화 · 연재 3D 재촬영</h2>
-              <p className="text-xs text-fg-2 tabular-nums">{pipe.cutContext.sourceSummaryKo}</p>
+              <p className="text-xs text-fg-2 tabular-nums">{pipe.cutContext.sourceSummaryKo} · {studio.selectionContext.summaryKo}</p>
             </div>
             <button type="button" className={`${BTN} shrink-0`} onClick={onClose}>닫기</button>
           </div>
-          <div role="tablist" aria-label="작화 작업 탭" className="flex gap-1.5 overflow-x-auto pb-0.5">
+          <div role="tablist" aria-label="작화 작업 탭" className="flex flex-wrap gap-1.5 pb-0.5">
             {tabs.map((tab) => (
               <button
                 key={tab.id}
@@ -110,7 +116,7 @@ export function StudioCutProductionDialog({
                 aria-controls={panelId}
                 tabIndex={pipe.activeTab === tab.id ? 0 : -1}
                 onKeyDown={handleTabKeyDown}
-                className={`${pipe.activeTab === tab.id ? BTN_PRIMARY : BTN} shrink-0 whitespace-nowrap`}
+                className={`${pipe.activeTab === tab.id ? BTN_PRIMARY : BTN} shrink-0 whitespace-nowrap px-2.5 text-xs`}
                 onClick={() => pipe.setActiveTab(tab.id)}
               >
                 {tab.label}
@@ -132,6 +138,10 @@ export function StudioCutProductionDialog({
 
           {pipe.activeTab === "serial3d" ? (
             <StudioCutProductionSerial3dTab pipe={pipe} director={director} />
+          ) : pipe.activeTab === "script" ? (
+            <StudioCutProductionScriptStyleTab pipe={pipe} studio={studio} />
+          ) : pipe.activeTab === "mannequin" ? (
+            <StudioCutProductionMannequinEditorTab pipe={pipe} studio={studio} />
           ) : pipe.activeTab === "worldview" ? (
             <StudioCutProductionWorldviewTab pipe={pipe} worldview={worldview} />
           ) : pipe.activeTab === "character" ? (
