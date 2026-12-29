@@ -10,7 +10,7 @@ import { STUDIO_VRM_HAIR_CLIPS } from "./studio-vrm-hair-clips";
 import { STUDIO_VRM_PROP_ASSET_REVISIONS } from "./studio-vrm-prop-asset-revisions";
 import { STUDIO_VRM_TRIPO_PROP_ASSET_REVISIONS } from "./studio-vrm-tripo-prop-revisions";
 
-import { prepareCatalogPropSurface } from "../bg3d/studio-catalog-prop-surface";
+import { prepareCatalogPropSurface } from "../bg3d/studio-catalog-prop-loader";
 import type { PropGltfGeometrySource } from "./studio-vrm-props";
 
 export interface StudioVrmPropAssetAcquireOptions {

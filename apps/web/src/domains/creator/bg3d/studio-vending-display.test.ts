@@ -5,7 +5,8 @@ import { Box3, DataTexture, Mesh, MeshPhysicalMaterial, MeshStandardMaterial, Ra
 import { describe, expect, it } from "vitest";
 
 import { createStudioBg3dGltfLoader } from "./studio-bg3d-gltf-loader";
-import { STUDIO_VENDING_MACHINE, prepareCatalogPropSurface } from "./studio-catalog-prop-surface";
+import { prepareCatalogPropSurface } from "./studio-catalog-prop-loader";
+import { STUDIO_VENDING_MACHINE } from "./studio-catalog-prop-surface";
 
 const { assetUrl, byteLength, sha256 } = STUDIO_VENDING_MACHINE;
 const bytes = readFileSync(join(import.meta.dirname, "../../../../public", assetUrl));

@@ -5,7 +5,8 @@ import { Box3, DataTexture, Mesh, MeshStandardMaterial, Vector3, type Object3D }
 import { describe, expect, it } from "vitest";
 
 import { createStudioBg3dGltfLoader } from "./studio-bg3d-gltf-loader";
-import { prepareCatalogPropSurface, STUDIO_CAMPFIRE } from "./studio-catalog-prop-surface";
+import { prepareCatalogPropSurface } from "./studio-catalog-prop-loader";
+import { STUDIO_CAMPFIRE } from "./studio-catalog-prop-surface";
 import { combineStageDisplaySurfaces } from "./studio-stage-display-surfaces";
 import { findStageCatalogProp } from "./studio-stage-prop-search";
 
