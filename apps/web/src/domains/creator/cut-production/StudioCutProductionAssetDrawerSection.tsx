@@ -26,18 +26,25 @@ export function StudioCutProductionAssetDrawerSection({
       <section className="space-y-3 rounded-xl border border-line bg-card/60 p-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h3 className="text-sm font-bold text-fg">3. 내 작품 에셋 서랍 (로컬 영구 보관)</h3>
-            <p className="text-xs text-fg-2">추출한 화풍 DNA와 대표 팔레트를 브라우저에 최대 24개까지 저장해요.</p>
+            <h3 className="text-sm font-bold text-fg">3. 내 작품 에셋 서랍 (이 기기에 저장)</h3>
+            <p className="text-xs text-fg-2">화풍 DNA와 대표 팔레트를 이 기기의 SQLite 저장소에 최대 24개까지 저장해요. 팀과 공유되지 않아요.</p>
           </div>
-          <button type="button" disabled={!pipe.extractedDna} className={BTN} onClick={director.saveCurrentDnaToDrawer}>
+          <button type="button" disabled={!pipe.extractedDna || director.drawerBusy} className={BTN} onClick={director.saveCurrentDnaToDrawer}>
             현재 DNA 서랍에 저장
           </button>
         </div>
-        {director.drawerEntries.length === 0 ? (
+        {director.drawerError ? (
+          <div className="flex flex-wrap items-center gap-2 text-xs text-fg-2">
+            <p role="alert">{director.drawerError}</p>
+            <button type="button" className={BTN} disabled={director.drawerBusy} onClick={director.retryDrawerLoad}>서랍 다시 읽기</button>
+          </div>
+        ) : null}
+        {director.drawerBusy ? <p role="status" className="text-xs text-fg-2">에셋 서랍 처리 중…</p> : null}
+        {director.drawerEntries.length === 0 ? (!director.drawerError && !director.drawerBusy ? (
           <p className="rounded-lg border border-line bg-panel px-3 py-2 text-xs text-fg-2">
             아직 저장된 항목이 없어요. 위에서 샘플 컷이나 연재 컷을 분석한 뒤 저장해 보세요.
           </p>
-        ) : (
+        ) : null) : (
           <ul className="space-y-2">
             {director.drawerEntries.map((entry) => (
               <li key={entry.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-line bg-panel p-2.5 text-xs">
@@ -52,7 +59,7 @@ export function StudioCutProductionAssetDrawerSection({
                 </div>
                 <div className="flex gap-1.5">
                   <button type="button" aria-label={`${entry.labelKo} 적용`} className={BTN} onClick={() => director.applyDrawerEntry(entry)}>적용</button>
-                  <button type="button" aria-label={`${entry.labelKo} 삭제`} className={BTN} onClick={() => director.removeDrawerEntry(entry.id)}>삭제</button>
+                  <button type="button" aria-label={`${entry.labelKo} 삭제`} disabled={director.drawerBusy} className={BTN} onClick={() => director.removeDrawerEntry(entry.id)}>삭제</button>
                 </div>
               </li>
             ))}
