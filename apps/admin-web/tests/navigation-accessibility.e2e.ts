@@ -108,6 +108,9 @@ for (const { name, background, media } of displays) {
     const notice = dashboard.locator('[data-admin-notice="true"]');
     await expect(notice.getByRole("heading", { name: /지표를 불러오지 못했어요/ })).toBeVisible();
     await expect(notice.getByRole("button")).toBeEnabled();
+    await expect(shell.locator("header [data-admin-environment]")).toBeVisible();
+    await expect(shell.locator('header [data-admin-command-trigger]')).toContainText("검색");
+    expect(await notice.evaluate((el) => el.getBoundingClientRect().bottom < window.innerHeight)).toBe(true);
     if (background) {
       const painted = await readPaintedColors(page);
       expect(painted.background).toBe(background);
@@ -154,6 +157,15 @@ for (const { name, background, media } of displays) {
     const input = palette.getByRole("combobox");
     await expect(input).toBeFocused();
     await expect(input).toHaveAccessibleName(/\S/u);
+    await expect(input).toHaveAttribute("placeholder", "메뉴나 작업 검색");
+    const items = palette.getByRole("option");
+    await expect(items.first()).toBeVisible();
+    expect(await items.evaluateAll((options) => options.every((el) => el.getBoundingClientRect().height >= 44))).toBe(true);
+    await page.setViewportSize({ width: 320, height: 568 });
+    await expect(palette.getByRole("button", { name: "명령 팔레트 닫기" })).toBeInViewport();
+    await input.fill("로그");
+    await expect(palette.getByRole("option", { name: "감사 로그" })).toBeVisible();
+    await input.clear();
     await input.press("Shift+Tab");
     await expect(palette.getByRole("button", { name: "명령 팔레트 닫기" })).toBeFocused();
     await page.keyboard.press("Escape");

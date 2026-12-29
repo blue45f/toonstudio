@@ -82,13 +82,13 @@ export function AdminQuickPalette({ userId }: AdminQuickPaletteProps) {
   };
 
   const itemClass =
-    "flex min-h-10 cursor-pointer items-center gap-3 rounded-xl px-3 text-sm text-fg-2 outline-none transition-colors data-[selected=true]:bg-accent/10 data-[selected=true]:text-accent";
+    "flex min-h-11 cursor-pointer items-center gap-3 rounded-lg px-3 py-1 text-sm [word-break:keep-all] text-fg-2 outline-none transition-colors data-[selected=true]:bg-accent/10 data-[selected=true]:text-accent";
 
   const overlay =
     open && typeof document !== "undefined"
       ? createPortal(
           <Dialog.Overlay
-            className="fixed inset-0 z-[110] flex items-start justify-center bg-scrim/65 p-4 pt-[10vh]"
+            className="fixed inset-0 z-[110] flex items-start justify-center bg-scrim/65 p-2 pt-[max(0.5rem,env(safe-area-inset-top))] sm:p-4 sm:pt-[10dvh]"
             role="presentation"
             onMouseDown={(event) => {
               if (event.currentTarget === event.target) close();
@@ -104,13 +104,13 @@ export function AdminQuickPalette({ userId }: AdminQuickPaletteProps) {
             >
               <Dialog.Title className="sr-only">{t("admin.palette.trigger")}</Dialog.Title>
               <Command label={t("admin.palette.placeholder")} className="bg-transparent text-fg">
-                <div className="flex items-center gap-2 border-b border-line px-4">
-                  <Search className="text-fg-3" size={17} />
+                <div className="flex items-center gap-2 border-b border-line pl-4 pr-2">
+                  <Search className="shrink-0 text-fg-3" size={17} aria-hidden="true" />
                   <Command.Input
                     ref={inputRef}
                     aria-label={t("admin.palette.placeholder")}
                     placeholder={t("admin.palette.placeholder")}
-                    className="min-h-14 flex-1 bg-transparent text-sm text-fg outline-none placeholder:text-fg-3"
+                    className="min-h-14 min-w-0 flex-1 bg-transparent text-base text-fg outline-none placeholder:text-fg-3"
                   />
                   <button
                     type="button"
@@ -122,7 +122,7 @@ export function AdminQuickPalette({ userId }: AdminQuickPaletteProps) {
                   </button>
                 </div>
 
-                <Command.List className="max-h-[65vh] overflow-y-auto p-2">
+                <Command.List className="max-h-[min(65dvh,calc(100dvh-6rem))] overflow-y-auto overscroll-contain p-2">
                   <Command.Empty className="px-4 py-10 text-center text-sm text-fg-3">
                     {t("admin.palette.empty")}
                   </Command.Empty>
@@ -203,17 +203,18 @@ export function AdminQuickPalette({ userId }: AdminQuickPaletteProps) {
         data-admin-command-trigger="true"
         ref={triggerRef}
         type="button"
-        className="inline-flex min-h-11 min-w-11 items-center gap-2 rounded-xl border border-line bg-card px-3 text-xs font-medium text-fg-2 transition-colors hover:border-line-strong hover:text-fg"
+        className="inline-flex min-h-11 min-w-11 items-center gap-2 rounded-lg border border-line bg-card px-3 text-sm font-medium text-fg-2 transition-colors hover:border-line-strong hover:text-fg"
         aria-label={t("admin.palette.trigger")}
         aria-haspopup="dialog"
         aria-expanded={open}
       >
-        <Search size={14} />
+        <Search size={16} aria-hidden="true" />
+        <span className="sm:hidden">{lang.toLowerCase().startsWith("ko") ? "검색" : "Search"}</span>
         <span className="hidden sm:inline">
           {t("admin.palette.trigger")}
         </span>
         <kbd className="hidden rounded border border-line bg-raised px-1.5 py-0.5 font-mono text-xs text-fg-3 md:inline">
-          ⌘K
+          {typeof navigator !== "undefined" && /Mac|iPhone|iPad/u.test(navigator.platform) ? "⌘K" : "Ctrl K"}
         </kbd>
       </button>
       </Dialog.Trigger>

@@ -144,17 +144,16 @@ export function AdminNotice({
 }) {
   const t = useBilingual("admin-ui");
   return (
-    <section data-admin-notice="true" className="rounded-2xl border border-line bg-card p-6">
+    <section data-admin-notice="true" className="rounded-xl border border-line bg-card">
       <div className="admin-notice-visual" aria-hidden="true">
-        <span className="admin-notice-emblem"><ShieldCheck size={24} strokeWidth={1.8} /></span>
-        <span>ADMIN OPERATIONS</span>
+        {onRetry ? <RefreshCw size={22} /> : <ShieldCheck size={24} />}
       </div>
       <div className="admin-notice-copy">
-        <p className="admin-notice-kicker">TOONSTUDIO CONTROL CENTER</p>
+        <p className="admin-notice-kicker">{onRetry ? t("불러오기 실패", "Couldn’t load data") : t("ToonStudio 관리자", "ToonStudio Admin")}</p>
         <h2 className="text-lg font-semibold text-fg">{title}</h2>
         <p className="mt-2 max-w-xl text-sm leading-relaxed text-fg-3">{body}</p>
         {onRetry ? (
-          <button type="button" className={cn(adminButtonClass("ghost"), "mt-4")} onClick={onRetry}>
+          <button type="button" className={cn(adminButtonClass("ghost"), "mt-4 self-start")} onClick={onRetry}>
             <RotateCcw size={14} aria-hidden="true" />
             {retryLabel ?? t("다시 시도", "Retry")}
           </button>

@@ -88,7 +88,7 @@ function AdminNavigation({
         return (
           <section
             key={group.id}
-            className="mb-4"
+            className="mb-2"
             aria-labelledby={headingId}
           >
             <h2
@@ -106,7 +106,7 @@ function AdminNavigation({
                   aria-expanded={expanded}
                   aria-controls={listId}
                   onClick={() => toggleGroup(group.id)}
-                  className="flex min-h-11 w-full items-center justify-between rounded-xl px-3 text-xs font-semibold text-fg-3 transition-colors hover:bg-raised/60 hover:text-fg [word-break:keep-all]"
+                  className="flex min-h-11 w-full items-center justify-between rounded-xl px-3 text-sm font-semibold text-fg-2 transition-colors hover:bg-raised/60 hover:text-fg [word-break:keep-all]"
                 >
                   <span>{copy.groups[group.id]}</span>
                   <ChevronDown
@@ -150,7 +150,7 @@ function AdminNavigation({
                         )}
                       />
                     </span>
-                    <span className={cn("truncate", collapsed && "sr-only")}>
+                    <span className={cn("min-w-0 py-1 [overflow-wrap:anywhere]", collapsed && "sr-only")}>
                       {t(route.labelKey)}
                     </span>
                   </Link>
@@ -165,7 +165,7 @@ function AdminNavigation({
                 className={cn("flex min-h-11 items-center gap-3 rounded-xl border border-transparent px-3 text-sm font-medium text-fg-2 hover:border-line hover:bg-raised/60 hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent [word-break:keep-all]", collapsed && "justify-center px-0")}
               >
                 <AdminRouteIcon icon="plans" className="shrink-0" />
-                <span className={cn("truncate", collapsed && "sr-only")}>{t("admin.businessPlan.title")}</span>
+                <span className={cn("min-w-0 py-1 [overflow-wrap:anywhere]", collapsed && "sr-only")}>{t("admin.businessPlan.title")}</span>
               </a>}
               {group.id === "growth" && <a
                 href="/admin/growth/business-plan/?view=final-submission"
@@ -176,7 +176,7 @@ function AdminNavigation({
                 className={cn("flex min-h-11 items-center gap-3 rounded-xl border border-transparent px-3 text-sm font-medium text-fg-2 hover:border-line hover:bg-raised/60 hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent [word-break:keep-all]", collapsed && "justify-center px-0")}
               >
                 <AdminRouteIcon icon="plans" className="shrink-0" />
-                <span className={cn("truncate", collapsed && "sr-only")}>{t("admin.finalSubmission.title")}</span>
+                <span className={cn("min-w-0 py-1 [overflow-wrap:anywhere]", collapsed && "sr-only")}>{t("admin.finalSubmission.title")}</span>
               </a>}
               {group.id === "growth" && <a
                 href="/admin/growth/business-plan/?view=evidence-coordination"
@@ -187,7 +187,7 @@ function AdminNavigation({
                 className={cn("flex min-h-11 items-center gap-3 rounded-xl border border-transparent px-3 text-sm font-medium text-fg-2 hover:border-line hover:bg-raised/60 hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent [word-break:keep-all]", collapsed && "justify-center px-0")}
               >
                 <AdminRouteIcon icon="plans" className="shrink-0" />
-                <span className={cn("truncate", collapsed && "sr-only")}>{t("admin.evidenceCoordination.title")}</span>
+                <span className={cn("min-w-0 py-1 [overflow-wrap:anywhere]", collapsed && "sr-only")}>{t("admin.evidenceCoordination.title")}</span>
               </a>}
             </div>
           </section>
@@ -259,6 +259,7 @@ export function AdminShell({ actor, userId, children }: AdminShellProps) {
   };
 
   const production = import.meta.env.PROD;
+  const environment = production ? bt("운영", "PROD") : bt("개발", "DEV");
 
   return (
     <Dialog.Root open={mobileOpen} onOpenChange={setMobileOpen}>
@@ -355,26 +356,27 @@ export function AdminShell({ actor, userId, children }: AdminShellProps) {
       </Dialog.Portal>
 
       <div className="min-w-0">
-        <header className="sticky top-0 z-40 flex min-h-16 items-center justify-between gap-3 border-b border-line bg-panel px-4 sm:px-6">
-          <div className="flex min-w-0 items-center gap-3">
+        <header className="sticky top-0 z-40 flex min-h-16 items-center justify-between gap-2 border-b border-line bg-panel px-3 py-2 sm:px-6">
+          <div className="flex min-w-0 items-center gap-2 sm:gap-3">
             <Dialog.Trigger asChild>
-            <button
-              type="button"
-              className="inline-flex size-11 shrink-0 items-center justify-center rounded-xl border border-line bg-card text-fg-2 lg:hidden"
-              aria-label={copy.openNavigation}
-              aria-expanded={mobileOpen}
-            >
-              <Menu size={18} aria-hidden="true" />
-            </button>
+              <button
+                type="button"
+                className="inline-flex size-11 shrink-0 items-center justify-center rounded-lg border border-line bg-card text-fg-2 lg:hidden"
+                aria-label={copy.openNavigation}
+                aria-expanded={mobileOpen}
+              >
+                <Menu size={19} aria-hidden="true" />
+              </button>
             </Dialog.Trigger>
-            <div className="min-w-0">
-              <p className="truncate text-xs text-fg-3 [word-break:keep-all]">
-                {copy.breadcrumbRoot} /{" "}
+            <div className="min-w-0 [overflow-wrap:anywhere] [word-break:keep-all]">
+              <p className="flex flex-wrap items-center gap-x-2 text-xs text-fg-3">
+                <span data-admin-environment={production ? "production" : "development"} className={cn("font-bold", production ? "text-bad" : "text-good")}>
+                  {environment}
+                </span>
+                <span className="hidden sm:inline">{copy.breadcrumbRoot} /</span>
                 {group ? copy.groups[group.id] : ""}
               </p>
-              <h1 className="truncate text-base font-semibold text-fg [word-break:keep-all] sm:text-lg">
-                {t(route.labelKey)}
-              </h1>
+              <h1 className="text-base font-semibold text-fg sm:text-lg">{t(route.labelKey)}</h1>
             </div>
           </div>
 
@@ -388,24 +390,14 @@ export function AdminShell({ actor, userId, children }: AdminShellProps) {
                 {lang.toLowerCase().startsWith("ko") ? "Edge Gate 보호" : "Edge Gate Active"}
               </span>
             ) : null}
-            <span
-              className={cn(
-                "hidden rounded-full border px-2.5 py-1 text-xs font-bold tracking-wide sm:inline-flex",
-                production
-                  ? "border-bad/35 bg-bad/10 text-bad"
-                  : "border-good/35 bg-good/10 text-good",
-              )}
-            >
-              {lang.toLowerCase().startsWith("ko") ? (production ? "운영" : "개발") : (production ? "PROD" : "DEV")}
-            </span>
             <AdminQuickPalette userId={userId} />
             <Link
               href="/"
               aria-label={copy.openPublicSite}
-              className="inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-full border border-line-strong/75 bg-card/90 px-2.5 text-xs font-medium text-fg-2 transition-colors hover:border-accent/55 hover:text-fg [word-break:keep-all] md:w-auto md:px-3.5"
+              className="hidden min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-lg border border-line px-3.5 text-sm font-medium text-fg-2 transition-colors hover:border-accent/55 hover:text-fg [word-break:keep-all] md:inline-flex"
               title={copy.openPublicSite}
             >
-              <span className="hidden md:inline">{copy.publicSite}</span>
+              <span>{copy.publicSite}</span>
               <ExternalLink size={13} aria-hidden="true" />
             </Link>
           </div>
