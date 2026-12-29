@@ -18,6 +18,8 @@ export interface StudioBg3dShadowSceneEntity {
   readonly visible?: boolean;
   /** 검수된 인물 골격에만 지정한다. */
   readonly fittedCharacter?: boolean;
+  /** 애니메이션과 구성요소 동작은 캐시한 정지 경계 밖으로 이동할 수 있다. */
+  readonly animated?: boolean;
   /** Exact geometry/model bounds in the entity group's local coordinate system. */
   readonly localBounds: StudioBg3dShadowBounds | null;
 }
@@ -192,7 +194,7 @@ export function collectStudioBg3dShadowSceneBounds(
   let includedEntityCount = 0;
   let rejectedEntityCount = 0;
   let hasCharacter = false;
-  let missingBounds = false;
+  let uncertainBounds = false;
   let clamped = false;
 
   const pending = hierarchy.roots.map((id) => ({
@@ -211,7 +213,7 @@ export function collectStudioBg3dShadowSceneBounds(
     const world = transformValid ? _shadowWorldMatrix.multiplyMatrices(entry.parentWorld, local) : null;
     const effectivelyVisible = entry.ancestorsVisible && entity.visible !== false;
 
-    if (effectivelyVisible && entity.localBounds === null) missingBounds = true;
+    if (effectivelyVisible && (entity.animated || entity.localBounds === null)) uncertainBounds = true;
     if (effectivelyVisible && entity.localBounds !== null) {
       if (!world || !finiteBounds(entity.localBounds)) {
         rejectedEntityCount += 1;
@@ -286,7 +288,7 @@ export function collectStudioBg3dShadowSceneBounds(
     bounds: includedEntityCount > 0 ? freezeBounds(_shadowWorldMin, _shadowWorldMax) : null,
     includedEntityCount,
     rejectedEntityCount,
-    canFitCharacter: hasCharacter && !missingBounds && !clamped && rejectedEntityCount === 0,
+    canFitCharacter: hasCharacter && !uncertainBounds && !clamped && rejectedEntityCount === 0,
     clamped,
   });
 }

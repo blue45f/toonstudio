@@ -411,6 +411,8 @@ export function bindStudioBg3dEditorLayoutViewModel(h: StudioBg3dEditorHostBag) 
         localBounds: readStudioBg3dShadowModelLocalBounds(entry?.root),
         // armClearance는 원본과 스킨 검사를 통과한 배역의 골반 관절에만 붙는다.
         fittedCharacter: entry?.joints.some(joint => !!joint.armClearance),
+        // 일시 정지 중에도 샘플링한 프레임의 위치는 정지 모델의 경계와 다를 수 있다.
+        animated: Boolean(model.animation || model.skpInteractions?.components.length),
       };
     }),
     ...sharedCharacters.map(createStudioShared3dCharacterShadowEntity),

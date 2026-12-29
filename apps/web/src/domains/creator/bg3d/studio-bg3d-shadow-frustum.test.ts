@@ -56,6 +56,11 @@ describe("Studio BG3D dynamic directional-shadow frustum", () => {
     expect(canFit(actor, chair)).toBe(true);
     expect(canFit(actor, { ...loading, visible: false })).toBe(true);
     expect(canFit(actor, loading)).toBe(false);
+    const moving = { ...chair, animated: true };
+    expect(canFit(actor, moving)).toBe(false);
+    expect(canFit({ ...actor, animated: true })).toBe(false);
+    expect(canFit(actor, { ...moving, visible: false })).toBe(true);
+    expect(canFit(actor, { ...chair, id: "group", visible: false }, { ...moving, parentId: "group" })).toBe(true);
     expect(canFit(actor, { ...chair, position: [Number.NaN, 0, 0] })).toBe(false);
     expect(canFit(actor, { ...chair, position: [20000, 0, 0] })).toBe(false);
     expect(canFit({ ...actor, parentId: chair.id }, { ...chair, visible: false })).toBe(false);
