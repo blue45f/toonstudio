@@ -5,6 +5,7 @@ use deadpool_postgres::Transaction;
 use serde_json::{json, Value};
 use tokio_postgres::{IsolationLevel, Row};
 
+use crate::pg_rw::creator::bg3d_bundles_auth::authorize_bg3d_tx;
 use crate::pg_rw::creator::LOCK_ACTIVE_USER_FOR_SHARE_SQL;
 use crate::pg_rw::membership_operations::{enforce_owner_upload_quota_tx, UploadQuotaViolation};
 use crate::pg_rw::studio_live::{
@@ -29,6 +30,9 @@ const VIEW_FORBIDDEN_MSG: &str = "이 작품의 래스터 타일을 볼 권한�
 const CLEANUP_OWNER_MSG: &str = "직접 업로드한 미사용 래스터 타일만 정리할 수 있어요.";
 const REFERENCED_MSG: &str = "이미 팀 문서에 기록된 래스터 타일은 자동 정리할 수 없어요.";
 const IMMUTABLE_CONFLICT_MSG: &str = "내용 주소가 같은 래스터 자산의 불변 메타데이터가 달라요.";
+const SCOPED_POLICY_CHANGED_CODE: &str = "studio_scoped_policy_changed";
+const SCOPED_POLICY_CHANGED_MSG: &str =
+    "편집 배정이나 정책이 변경됐어요. 초안을 보존하고 현재 권한을 다시 확인하세요.";
 const LOGIN_REQUIRED_MSG: &str = "로그인이 필요해요.";
 const QUOTA_COUNT_MSG: &str = "작품의 래스터 타일 자산 수 한도를 넘었어요.";
 const QUOTA_BYTES_MSG: &str = "작품의 래스터 타일 저장 용량 2GiB 한도를 넘었어요.";
@@ -94,6 +98,7 @@ pub struct RasterPutInput {
     pub width: u32,
     pub height: u32,
     pub payload: Vec<u8>,
+    pub write_context: Option<Value>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -129,6 +134,10 @@ pub enum RasterRepoError {
     NotFound(&'static str),
     Forbidden(&'static str),
     Conflict(&'static str),
+    ScopedPolicyChanged {
+        message: &'static str,
+        policy_version: Option<i64>,
+    },
     PayloadTooLarge(&'static str),
     IntegrityMismatch,
     Unavailable(&'static str),
@@ -356,6 +365,14 @@ fn encode_tx_err(err: RasterRepoError) -> PgRwError {
             message: m.into(),
             details: None,
         },
+        RasterRepoError::ScopedPolicyChanged {
+            message,
+            policy_version,
+        } => PgRwError::Conflict {
+            code: Some(SCOPED_POLICY_CHANGED_CODE.into()),
+            message: message.into(),
+            details: policy_version.map(|v| json!({ "policyVersion": v })),
+        },
         RasterRepoError::PayloadTooLarge(m) => PgRwError::Conflict {
             code: Some("RASTER_QUOTA".into()),
             message: m.into(),
@@ -366,7 +383,7 @@ fn encode_tx_err(err: RasterRepoError) -> PgRwError {
     }
 }
 
-fn decode_tx_err(err: PgRwError) -> RasterRepoError {
+pub(super) fn decode_tx_err(err: PgRwError) -> RasterRepoError {
     match err {
         PgRwError::NotFound(_) => RasterRepoError::NotFound(NOT_FOUND_MSG),
         PgRwError::Forbidden(m) => {
@@ -380,7 +397,11 @@ fn decode_tx_err(err: PgRwError) -> RasterRepoError {
                 RasterRepoError::Forbidden(EDIT_FORBIDDEN_MSG)
             }
         }
-        PgRwError::Conflict { code, message, .. } => {
+        PgRwError::Conflict {
+            code,
+            message,
+            details,
+        } => {
             if code.as_deref() == Some("RASTER_QUOTA") {
                 let msg = match message.as_str() {
                     QUOTA_COUNT_MSG => QUOTA_COUNT_MSG,
@@ -391,6 +412,15 @@ fn decode_tx_err(err: PgRwError) -> RasterRepoError {
                     _ => QUOTA_BYTES_MSG,
                 };
                 RasterRepoError::PayloadTooLarge(msg)
+            } else if code.as_deref() == Some(SCOPED_POLICY_CHANGED_CODE) {
+                let policy_version = details
+                    .as_ref()
+                    .and_then(|d| d.get("policyVersion"))
+                    .and_then(Value::as_i64);
+                RasterRepoError::ScopedPolicyChanged {
+                    message: SCOPED_POLICY_CHANGED_MSG,
+                    policy_version,
+                }
             } else if message == REFERENCED_MSG {
                 RasterRepoError::Conflict(REFERENCED_MSG)
             } else {
@@ -420,12 +450,33 @@ pub fn put_raster_asset(
         let outcome = async {
             acquire_work_lock(&tx, ADVISORY_LOCK_CRDT_SQL, &input.work_id, UNAVAILABLE_MSG).await?;
             lock_actor_for_share_tx(&tx, &actor).await.map_err(encode_tx_err)?;
-            let owner_id = require_access_tx(&tx, &actor, &input.work_id, AccessOp::Edit, true)
-                .await
-                .map_err(encode_tx_err)?;
-            reject_if_role_pipeline_enabled_tx(&tx, &input.work_id)
-                .await
-                .map_err(encode_tx_err)?;
+            let owner_id = if input.write_context.is_some() {
+                // Canonical lock order already holds advisory lock + actor FOR SHARE;
+                // authorize_bg3d_tx re-enters the same advisory lock and locks work FOR UPDATE.
+                authorize_bg3d_tx(
+                    &tx,
+                    &actor,
+                    &input.work_id,
+                    true,
+                    false,
+                    input.write_context.as_ref(),
+                )
+                .await?;
+                let owner_row = tx
+                    .query_opt(SELECT_WORK_OWNER_RO_SQL, &[&input.work_id])
+                    .await
+                    .map_err(map_pg_err_rw)?
+                    .ok_or_else(|| encode_tx_err(RasterRepoError::NotFound(NOT_FOUND_MSG)))?;
+                owner_row.try_get::<_, String>(0).map_err(map_pg_err_rw)?
+            } else {
+                let owner_id = require_access_tx(&tx, &actor, &input.work_id, AccessOp::Edit, true)
+                    .await
+                    .map_err(encode_tx_err)?;
+                reject_if_role_pipeline_enabled_tx(&tx, &input.work_id)
+                    .await
+                    .map_err(encode_tx_err)?;
+                owner_id
+            };
 
             if let Some(existing_row) = tx
                 .query_opt(SELECT_RASTER_META_SQL, &[&input.work_id, &input.asset_id])

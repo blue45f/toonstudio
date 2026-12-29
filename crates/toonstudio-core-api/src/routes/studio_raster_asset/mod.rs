@@ -18,6 +18,7 @@ use bytes::Bytes;
 use serde_json::json;
 
 use crate::http_types::{HttpMethod, HttpRequest, HttpResponse, ResponseBody};
+use crate::pg_rw::creator::bg3d_bundle_chain::parse_scoped_write_context;
 use crate::pg_rw::studio_live::is_lowercase_hex_64;
 use crate::routes::creator_studio_ext::pg17_shared::{
     collapsed_segments, kw, private_no_store_json, require_actor_403, require_pg_pool,
@@ -208,6 +209,21 @@ fn map_repo_err(err: RasterRepoError) -> ApiError {
                 "message": m,
             }),
         ),
+        RasterRepoError::ScopedPolicyChanged {
+            message,
+            policy_version,
+        } => {
+            let mut body = json!({
+                "statusCode": 409,
+                "error": "Conflict",
+                "code": "studio_scoped_policy_changed",
+                "message": message,
+            });
+            if let Some(ver) = policy_version {
+                body["policyVersion"] = json!(ver);
+            }
+            ApiError::new(409, body)
+        }
         RasterRepoError::PayloadTooLarge(m) => ApiError::new(
             413,
             json!({
@@ -242,30 +258,27 @@ fn handle_put(
     }
     let (work_id, asset_id) = validate_params(raw_work_id, raw_asset_id)?;
     let parsed = parse_raster_upload_multipart(req).map_err(with_no_store_err)?;
-    if let Some(wc) = parsed.write_context {
-        let creations_empty = wc
-            .get("creations")
-            .and_then(serde_json::Value::as_array)
-            .is_some_and(Vec::is_empty);
-        let restorations_empty = wc
-            .get("restorations")
-            .and_then(serde_json::Value::as_array)
-            .is_some_and(Vec::is_empty);
-        if !creations_empty || !restorations_empty {
-            return Err(with_no_store_err(ApiError::forbidden(
-                "이 작품에 래스터 타일을 추가할 권한이 없어요.",
-            )));
+    let write_context = match parsed.write_context {
+        Some(wc) => {
+            let validated = parse_scoped_write_context(&wc)
+                .map_err(|msg| with_no_store_err(ApiError::bad_request(msg)))?;
+            let creations_empty = validated
+                .get("creations")
+                .and_then(serde_json::Value::as_array)
+                .is_some_and(Vec::is_empty);
+            let restorations_empty = validated
+                .get("restorations")
+                .and_then(serde_json::Value::as_array)
+                .is_some_and(Vec::is_empty);
+            if !creations_empty || !restorations_empty {
+                return Err(with_no_store_err(ApiError::forbidden(
+                    "이 작품에 래스터 타일을 추가할 권한이 없어요.",
+                )));
+            }
+            Some(validated)
         }
-        return Err(with_no_store_err(ApiError::new(
-            503,
-            json!({
-                "statusCode": 503,
-                "error": "Service Unavailable",
-                "code": "studio_raster_scoped_write_unavailable",
-                "message": "제한 편집(writeContext) 래스터 업로드 검증이 아직 PG17에 연결되지 않았어요.",
-            }),
-        )));
-    }
+        None => None,
+    };
     let admitted = admit_raster_payload(&parsed.file_mime, &parsed.file_bytes)
         .map_err(|msg| with_no_store_err(ApiError::bad_request(msg)))?;
     if asset_id != admitted.sha256 {
@@ -285,6 +298,7 @@ fn handle_put(
             width: admitted.width,
             height: admitted.height,
             payload: parsed.file_bytes,
+            write_context,
         },
     )
     .map_err(map_repo_err)?;
