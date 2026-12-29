@@ -4,8 +4,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { useI18n } from "@/shared/lib/i18n";
 
-import { StudioMultiObjectPanel } from "./StudioMultiObjectPanel";
-import { StudioMultiObjectLayoutManager, type Studio3DObjectInstance } from "./workspace/multi-object-layout";
+import { StudioMultiObjectPanel } from "../StudioMultiObjectPanel";
+import { StudioMultiObjectLayoutManager, type Studio3DObjectInstance } from "../workspace/multi-object-layout";
 
 beforeEach(() => useI18n.getState().setLang("ko"));
 afterEach(() => {
