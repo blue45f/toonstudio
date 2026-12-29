@@ -42,7 +42,7 @@ export function StudioTimelineTrackCopyBar({
         </select>
         <button
           type="button"
-          className="min-h-11 shrink-0 rounded-lg border border-line bg-card px-2 text-xs font-semibold text-fg disabled:opacity-50"
+          className="min-h-11 shrink-0 rounded-lg border border-line bg-card px-2 text-xs font-semibold text-fg disabled:cursor-not-allowed disabled:border-dashed disabled:bg-raised disabled:text-(--color-disabled-fg)"
           disabled={!sourceReady || !targetId}
           onClick={() => {
             if (!focusedTrackId || !targetId) return;

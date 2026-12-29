@@ -115,7 +115,7 @@ const FOCUS_ACTION_BTN_BASE = cn(
   "inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center gap-1.5 rounded-lg border px-0 sm:px-2.5",
   "text-xs font-semibold whitespace-nowrap [word-break:keep-all] tabular-nums",
   "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
-  "disabled:cursor-not-allowed disabled:opacity-45",
+  "disabled:cursor-not-allowed disabled:border-dashed disabled:border-line disabled:bg-raised disabled:text-(--color-disabled-fg)",
 );
 
 /**

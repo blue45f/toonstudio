@@ -180,6 +180,7 @@ describe("studio chrome UI", () => {
       <StudioEdgeRailButton side="left" label="페이지" icon={Folder} onClick={() => {}} />
     );
     expect(html).toContain('data-studio-edge-rail="left"');
+    expect(html).toContain("w-11 min-w-11");
     expect(html).toContain("페이지");
     expect(html).toContain("페이지 펼치기");
   });
