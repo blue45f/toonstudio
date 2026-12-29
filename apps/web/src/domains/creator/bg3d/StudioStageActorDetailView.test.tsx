@@ -100,6 +100,67 @@ describe("장면에서 인물의 세부 구도를 살펴보기", () => {
     expect(ids).toEqual(new Set(["actor"]));
   });
 
+  it("소품을 옮기거나 분리하면 해당 손의 표시만 풀고 구도 고정과 첫 복귀 위치를 유지한다", () => {
+    const { h, resolve, applied, updateCameraLens, current } = setup();
+    const actor = { id: "actor", modelId: "lead" };
+    const phone = { id: "phone", modelId: "device", parentId: actor.id, handGrip: { side: "right" as const } };
+    const switched = { ...phone, handGrip: { side: "left" as const } };
+    const initialProps: Host = { ...h, selectedCustomModel: actor, customModels: [actor, phone] };
+    const { result, rerender } = renderHook((host: Host) => {
+      const frame = useStudioBg3dCameraFrameLock("page");
+      return { frame, detail: useStageActorDetailView({ ...host, ...frame }, false, applied) };
+    }, { initialProps });
+    resolve.mockReturnValueOnce({ ok: true, original, camera: hand })
+      .mockReturnValueOnce({ ok: true, original: hand, camera: face });
+    act(() => { result.current.frame.setAssistantStep("arrange"); });
+    act(() => { result.current.detail.focus("rightHand"); });
+    act(() => { result.current.frame.setCameraFrameLocked(true); });
+    expect(result.current.detail.activeShot).toBe("rightHand");
+    rerender({ ...initialProps, customModels: [actor, switched] });
+    expect(result.current.frame.actorDetailPreview).toBeNull();
+    expect(result.current.frame.cameraFrameLocked).toBe(true);
+    expect(result.current.detail.restore?.()).toBe(false);
+    expect(updateCameraLens).toHaveBeenCalledOnce();
+    expect(current()).toEqual(hand);
+    act(() => { result.current.frame.setCameraFrameLocked(false); });
+    act(() => { result.current.detail.focus("leftHand"); });
+    expect(result.current.detail.activeShot).toBe("leftHand");
+    rerender({ ...initialProps, customModels: [actor, { id: phone.id, modelId: phone.modelId }] });
+    expect(result.current.frame.actorDetailPreview).toBeNull();
+    expect(current()).toEqual(face);
+    act(() => { expect(result.current.detail.restore?.()).toBe(true); });
+    expect(current()).toStrictEqual({ ...original, orthographicHeight: undefined });
+  });
+
+  it("확대한 팔과 손목 회전만 추적하고 손가락·반대팔 편집과 얼굴 확대를 유지한다", () => {
+    const { h, resolve, applied, updateCameraLens } = setup();
+    resolve.mockReturnValue({ ok: true, original, camera: hand });
+    const joints = ["LeftArm", "LeftForeArm", "LeftHand", "LeftHandIndex1", "RightHand"]
+      .map((name, i) => ({ key: "skin-0:joint-" + i, name: "mixamorig:" + name }));
+    const host = (changed: number): Host => {
+      const pose = { enabled: true, weight: 1, joints: joints.map(({ key }, i) => ({
+        jointKey: key, rotationOffset: i === changed ? [0.6, 0, 0, 0.8] as const : [0, 0, 0, 1] as const,
+      })) };
+      return { ...h, selectedCustomModel: { id: "actor", modelId: "lead", pose }, selectedModelJoints: joints };
+    };
+    const { result, rerender } = renderHook((props: Host) => useStageActorDetailView(props, false, applied),
+      { initialProps: host(-1) });
+    for (const index of [0, 1, 2]) {
+      act(() => { result.current.focus("leftHand"); });
+      rerender(host(3));
+      rerender(host(4));
+      expect(result.current.activeShot).toBe("leftHand");
+      rerender(host(index));
+      expect(result.current.activeShot).toBeNull();
+      rerender(host(-1));
+      expect(result.current.activeShot).toBeNull();
+    }
+    act(() => { result.current.focus("headshot"); });
+    rerender(host(2));
+    expect(result.current.activeShot).toBe("headshot");
+    expect(updateCameraLens).toHaveBeenCalledTimes(4);
+  });
+
   it.each([
     ["ko", "옆모습 보기", "옆모습", "얼굴 크게 보기", "확대 전 구도로 돌아가기"],
     ["en", "Frame side view", "Side", "Frame face", "Return to framing before zoom"],

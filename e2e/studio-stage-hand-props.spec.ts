@@ -141,7 +141,8 @@ for (const [width, height] of [[1440, 900], [375, 812]] as const) {
           await expect(point).toHaveAttribute("aria-pressed", "true");
           const canvas = editor.getByTestId("studio-bg3d-viewport").locator("canvas:visible").first();
           const original = await renderedStageSample(canvas);
-          await activate(editor.getByRole("group", { name: "선택 인물 확대" }).getByRole("button", { name: "왼손 크게 보기" }));
+          const closeUp = editor.getByRole("group", { name: "선택 인물 확대" }).getByRole("button", { name: "왼손 크게 보기" });
+          await activate(closeUp);
           const pointed = await renderedStageSample(canvas, original);
           const victory = fingers.getByTestId("unified-hand-preset-victory");
           const spread = fingers.getByTestId("unified-hand-preset-open-spread");
@@ -150,6 +151,7 @@ for (const [width, height] of [[1440, 900], [375, 812]] as const) {
           await expect(presets).toBeInViewport({ ratio: 0.99 });
           await activate(victory);
           await expect(victory).toHaveAttribute("aria-pressed", "true");
+          await expect(closeUp).toHaveAttribute("aria-pressed", "true");
           await expect(point).toHaveAttribute("aria-pressed", "false");
           const peace = await renderedStageSample(canvas);
           expect(changedArea(pointed, peace)).toBeGreaterThan(0.005);
@@ -254,8 +256,22 @@ for (const [width, height] of [[1440, 900], [375, 812]] as const) {
           await expect(right).toContainText("휴대폰");
         });
         await test.step("왼손으로 바꾸고 오른손에는 컵을 든 채 연기 포즈 적용", async () => {
+          const view = editor.getByRole("group", { name: "선택 인물 확대" });
+          const closeUp = view.getByRole("button", { name: "오른손 크게 보기" });
+          const back = editor.getByRole("button", { name: "확대 전 구도로 돌아가기" });
+          const viewport = editor.getByTestId("studio-bg3d-viewport");
+          await activate(closeUp);
+          await expect(closeUp).toHaveAttribute("aria-pressed", "true");
+          await expect(viewport).toHaveAttribute("data-stage-actor-detail", "rightHand");
+          await expect(viewport).toHaveAttribute("data-studio-bg3d-viewport-highlighted-ids", "");
           await activate(panel.getByRole("button", { name: "왼손으로 옮기기" }));
           await expect(left).toContainText("휴대폰");
+          await expect(view.getByRole("button", { pressed: true })).toHaveCount(0);
+          await expect(view.getByRole("button", { name: "왼손 크게 보기" })).toHaveAttribute("aria-current", "true");
+          await expect(viewport).toHaveAttribute("data-studio-bg3d-viewport-highlighted-ids", id);
+          await expect(back).toBeEnabled();
+          await activate(back);
+          await expect(back).toHaveCount(0);
           await expect(editor.getByRole("button", { name: "손 모양 오른손" })).toBeVisible();
           await expect(right).not.toContainText("휴대폰");
           await activate(right);
