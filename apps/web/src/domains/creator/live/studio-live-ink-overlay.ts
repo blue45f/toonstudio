@@ -163,20 +163,9 @@ function applyLiveInkTransform(context: CanvasRenderingContext2D, surface: Studi
   else context.setTransform(k, 0, 0, k, -surface.left * dpr, -surface.top * dpr);
 }
 
-const OPAQUE_HEX_RE = /^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i;
-
 function paintRoundDabs(context: CanvasRenderingContext2D, style: StudioLiveInkStrokeStyle, dabs: readonly StudioCausalInkDab[]): void {
   context.fillStyle = style.color;
-  if (style.opacity === 1 && context.globalAlpha === 1 && OPAQUE_HEX_RE.test(style.color.trim())) {
-    context.beginPath();
-    for (let i = 0; i < dabs.length; i += 1) {
-      const dab = dabs[i]!;
-      context.moveTo(dab.x + dab.radius, dab.y);
-      context.arc(dab.x, dab.y, dab.radius, 0, Math.PI * 2);
-    }
-    context.fill();
-    return;
-  }
+  // Keep source-over per dab: even opaque circles have partially covered antialiased edges.
   for (let i = 0; i < dabs.length; i += 1) {
     const dab = dabs[i]!;
     context.beginPath();

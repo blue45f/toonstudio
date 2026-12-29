@@ -701,7 +701,7 @@ describe("StudioLiveInkOverlayRenderer", () => {
     expect(recording.clearRect).not.toHaveBeenCalled();
   });
 
-  it.each([0.72, 0.9995])("batches opaque round dabs into one path and preserves per-dab fills at opacity %s", (opacity) => {
+  it.each([0.72, 0.9995])("preserves per-dab antialias compositing for opaque and opacity %s", (opacity) => {
     const opaque = recordingCanvas();
     const opaqueRenderer = new StudioLiveInkOverlayRenderer();
     opaqueRenderer.attach(opaque.canvas);
@@ -714,13 +714,9 @@ describe("StudioLiveInkOverlayRenderer", () => {
     opaqueRenderer.end();
     opaqueRenderer.setSurface({ ...SURFACE, width: 110 });
     expect(opaque.dabs.length).toBe(opaqueFirst * 2);
-    expect(opaque.stats()).toEqual({ beginPathCalls: 1, fillCalls: 1 });
-    expect(opaque.moveTos.length).toBe(opaqueFirst);
-    const replayedDab = opaque.dabs[opaqueFirst]!;
-    expect(opaque.moveTos[0]).toEqual({
-      x: rounded(replayedDab.x + replayedDab.radius),
-      y: rounded(replayedDab.y),
-    });
+    expect(opaque.stats()).toEqual({ beginPathCalls: opaqueFirst, fillCalls: opaqueFirst });
+    expect(opaque.moveTos).toHaveLength(0);
+    expect(opaque.dabs.slice(opaqueFirst)).toEqual(opaque.dabs.slice(0, opaqueFirst));
 
     const translucent = recordingCanvas();
     const translucentRenderer = new StudioLiveInkOverlayRenderer();
@@ -940,7 +936,7 @@ describe("StudioLiveInkPredictionRenderer", () => {
     expect(recording.dabs.at(-1)).toMatchObject({ x: 12, y: 10, radius: 6.75 });
   });
 
-  it.each([0.5, 0.9995])("batches opaque prediction tails and keeps per-dab fills at opacity %s", (opacity) => {
+  it.each([0.5, 0.9995])("preserves per-dab prediction compositing for opaque and opacity %s", (opacity) => {
     const opaque = recordingCanvas();
     const opaquePred = new StudioLiveInkPredictionRenderer();
     opaquePred.attach(opaque.canvas);
@@ -952,8 +948,8 @@ describe("StudioLiveInkPredictionRenderer", () => {
       samples: [{ x: 16, y: 0, pressure: 0.75 }],
     }, STYLE);
     expect(opaque.dabs.length).toBeGreaterThan(1);
-    expect(opaque.stats()).toEqual({ beginPathCalls: 1, fillCalls: 1 });
-    expect(opaque.moveTos).toHaveLength(opaque.dabs.length);
+    expect(opaque.stats()).toEqual({ beginPathCalls: opaque.dabs.length, fillCalls: opaque.dabs.length });
+    expect(opaque.moveTos).toHaveLength(0);
 
     const translucent = recordingCanvas();
     const translucentPred = new StudioLiveInkPredictionRenderer();
