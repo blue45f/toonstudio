@@ -34,21 +34,22 @@ export function StudioStageRoomDisclosure({ roomPlacement, busy, onOpen, onClose
 
   useLayoutEffect(() => {
     const panel = summary.current?.closest("details");
-    if (!panel || !simple || !expanded) return;
+    if (!panel || !expanded) return;
     function closeOnEscape(event: KeyboardEvent) {
       if (event.key !== "Escape" || event.defaultPrevented || event.isComposing
         || event.target instanceof HTMLSelectElement) return;
       event.stopPropagation();
+      // 검색어가 남아 있으면 브라우저가 먼저 지우고, 다음 Esc에서만 목록을 접는다.
       if (event.target instanceof HTMLInputElement && event.target.type === "search" && event.target.value) return;
       event.preventDefault();
       collapse(false);
     }
     panel.addEventListener("keydown", closeOnEscape);
     return () => panel.removeEventListener("keydown", closeOnEscape);
-  }, [simple, expanded, collapse]);
+  }, [expanded, collapse]);
 
   return <details className="min-w-0 rounded-xl border border-line bg-card" data-testid="stage-room-layout"
-    data-studio-shortcut-boundary="true" data-studio-escape-scope={simple && expanded ? "true" : undefined}
+    data-studio-shortcut-boundary="true" data-studio-escape-scope={expanded ? "true" : undefined}
     onToggle={event => {
       if (event.target !== event.currentTarget) return;
       const open = event.currentTarget.open;

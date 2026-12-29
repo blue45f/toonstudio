@@ -143,16 +143,19 @@ describe("간편·정밀 화면의 가구 세트", () => {
 
   it.each(["원고", "세션", "닫기"])("%s 변경 후 이전 수신을 취소하고 다른 장면에 목록을 남기지 않는다", async change => {
     const host = createHost({ importMarketplaceModelFiles: vi.fn(), beginStageImport: vi.fn() });
-    const refresh = vi.fn(), message = vi.fn();
+    const refresh = vi.fn(), message = vi.fn(), close = vi.fn();
     const drawer = (documentId: string, sessionKey: string, ready = true) => (
       <StudioBg3dProStagingDrawer axis180Locked={false} axisSide={1} onToggleAxis180Lock={vi.fn()}
-        onChangeAxisSide={vi.fn()} onGroundSnap={vi.fn()} onStatusMessage={message} onClose={vi.fn()}
+        onChangeAxisSide={vi.fn()} onGroundSnap={vi.fn()} onStatusMessage={message} onClose={close}
         targetDocumentId={documentId} targetCutIndex={0} roomPlacement={{ host, refresh, ready, sessionKey }} />
     );
     const ui = render(drawer("page", "first"));
     const { summary, apply, slider } = await classroom("장면별 소품 배치");
-    fireEvent.click(summary);
-    await waitFor(() => expect(apply.disabled).toBe(true));
+    slider.focus();
+    fireEvent.keyDown(slider, { key: "Escape" });
+    expect(close).not.toHaveBeenCalled();
+    expect(document.activeElement).toBe(summary);
+    expect(apply.disabled).toBe(true);
     fireEvent.click(summary);
     await waitFor(() => expect(apply.disabled).toBe(false));
     ui.rerender(drawer("page", "first", false));
