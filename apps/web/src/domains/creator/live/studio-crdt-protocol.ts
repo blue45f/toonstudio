@@ -1,7 +1,7 @@
 import { STUDIO_LEGACY_PIGMENT_ARCHIVE_STROKE_VERSION } from "@toonstudio/contracts/studio-legacy-pigment-archive";
 import { studioCrdtReaderMetadataKeys, validStudioCrdtReaderMetadata, studioCrdtReaderMetadata, type StudioCrdtReaderMetadata } from "./studio-crdt-reader-capability";
 import { STUDIO_BRUSH_ENGINE_PROGRAM_STROKE_VERSION } from "../../../shared/lib/studio-brush-material-program-contract";
-import { fromUint8Array, toUint8Array } from "js-base64";
+import { decodeStandardBase64, encodeStandardBase64, isStandardBase64 } from "../../../shared/lib/standard-base64";
 import { StudioScopedWriteContextSchema, type StudioScopedWriteContext } from "@toonstudio/contracts/studio-scoped-write";
 
 // v8 gates rooms that can persist renderer engine programs in stroke payload v6.
@@ -69,7 +69,6 @@ export const STUDIO_CRDT_LOCAL_MESSAGE_MAX_BYTES =
 
 const MAX_ID_LENGTH = 160;
 const MAX_SEQUENCE_DIGITS = 20;
-const BASE64_PATTERN = /^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/u;
 const SAFE_ID_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._:@/-]*$/u;
 const DECIMAL_SEQUENCE_PATTERN = /^(?:0|[1-9][0-9]*)$/u;
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/iu;
@@ -232,14 +231,14 @@ function decodeCanonicalBase64(value: unknown, maximumBytes: number): Uint8Array
     value.length === 0 ||
     value.length % 4 !== 0 ||
     value.length > Math.ceil(maximumBytes / 3) * 4 ||
-    !BASE64_PATTERN.test(value)
+    !isStandardBase64(value)
   ) {
     return null;
   }
   try {
-    const bytes = toUint8Array(value);
+    const bytes = decodeStandardBase64(value);
     if (bytes.byteLength === 0 || bytes.byteLength > maximumBytes) return null;
-    return fromUint8Array(bytes) === value ? bytes : null;
+    return bytes;
   } catch {
     return null;
   }
@@ -249,7 +248,7 @@ export function encodeStudioCrdtUpdate(update: Uint8Array): string {
   if (update.byteLength === 0 || update.byteLength > STUDIO_CRDT_UPDATE_MAX_BYTES) {
     throw new StudioCrdtProtocolError("CRDT 업데이트 크기가 허용 범위를 벗어났어요.");
   }
-  return fromUint8Array(update);
+  return encodeStandardBase64(update);
 }
 
 export function decodeStudioCrdtUpdate(value: string): Uint8Array {
@@ -265,7 +264,7 @@ export function encodeStudioCrdtStateVector(stateVector: Uint8Array): string {
   ) {
     throw new StudioCrdtProtocolError("CRDT 상태 벡터 크기가 허용 범위를 벗어났어요.");
   }
-  return fromUint8Array(stateVector);
+  return encodeStandardBase64(stateVector);
 }
 
 export function decodeStudioCrdtStateVector(value: string): Uint8Array {
@@ -281,7 +280,7 @@ export function encodeStudioCrdtSyncChunks(update: Uint8Array): string[] {
   const chunks: string[] = [];
   for (let offset = 0; offset < update.byteLength; offset += STUDIO_CRDT_SYNC_CHUNK_MAX_BYTES) {
     chunks.push(
-      fromUint8Array(update.subarray(offset, offset + STUDIO_CRDT_SYNC_CHUNK_MAX_BYTES))
+      encodeStandardBase64(update.subarray(offset, offset + STUDIO_CRDT_SYNC_CHUNK_MAX_BYTES))
     );
   }
   return chunks;

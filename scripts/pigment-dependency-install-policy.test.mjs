@@ -20,6 +20,6 @@ describe("pigment dependency install policy", () => {
   it("keeps the reviewed pigment dependencies exactly pinned", () => {
     const manifest = JSON.parse(read("package.json"));
     expect(manifest.dependencies["spectral.js"]).toBe("3.0.0");
-    expect(manifest.dependencies.colormix).toBe("3.2.0");
+    expect(manifest.devDependencies.colormix).toBe("3.2.0");
   });
 });

@@ -53,6 +53,7 @@ apps/api/src/modules/creator-marketplace/creator-marketplace-ai-recommendation-h
 apps/api/src/modules/creator-marketplace/creator-marketplace-ai-recommendation.service.test.ts
 apps/api/src/modules/creator/creator.service.error-disclosure.test.ts
 apps/api/src/modules/creator/studio-asset-upload.guard.test.ts
+apps/api/src/modules/creator/studio-base64.test.ts
 apps/api/src/modules/creator/studio-bg3d-bundle-chain.test.ts
 apps/api/src/modules/creator/studio-bg3d-bundle-reader.guard.test.ts
 apps/api/src/modules/creator/studio-bg3d-bundle.repository.integration.test.ts
@@ -188,6 +189,7 @@ apps/web/src/app/spatial-campus/campus-route-coverage.test.ts
 apps/web/src/app/studio-cross-origin-isolation.test.ts
 apps/web/src/app/studio-immersive-shell.test.ts
 apps/web/src/app/styles/layout-token-contract.contract.test.ts
+apps/web/src/app/styles/reference-visual-system.test.ts
 apps/web/src/domains/account/SettingsPage.export.test.tsx
 apps/web/src/domains/account/SettingsPage.test.tsx
 apps/web/src/domains/account/UserProfilePage.test.tsx
@@ -246,6 +248,7 @@ apps/web/src/domains/creator/StudioMobileEditingDock.test.tsx
 apps/web/src/domains/creator/StudioSelectionWorkbenchPanel.test.tsx
 apps/web/src/domains/creator/StudioWorkspaceMenu.test.tsx
 apps/web/src/domains/creator/a11y/use-studio-window-keyboard-focus.test.tsx
+apps/web/src/domains/creator/ai-training-consent/creator-ai-training-contrast.test.ts
 apps/web/src/domains/creator/ai/StudioAiLoraTrainingPanel.availability.test.tsx
 apps/web/src/domains/creator/ai/StudioAiLoraTrainingPanel.refresh.test.tsx
 apps/web/src/domains/creator/ai/StudioAiLoraTrainingPanel.scope.test.tsx
@@ -1091,6 +1094,7 @@ apps/web/src/domains/creator/hardware/StudioMobileEditingDockPeek.test.ts
 apps/web/src/domains/creator/hardware/mobile-editing-dock-boundary.test.ts
 apps/web/src/domains/creator/hardware/mobile-history-touch-gesture-host.test.ts
 apps/web/src/domains/creator/history/StudioHistoryPanel.focus-return.test.tsx
+apps/web/src/domains/creator/host-characterization-audit/host-characterization-audit.test.ts
 apps/web/src/domains/creator/hybrid-dcc/StudioHybridDccFaceModelingTools.interaction.test.tsx
 apps/web/src/domains/creator/hybrid-dcc/StudioHybridDccFaceModelingTools.test.tsx
 apps/web/src/domains/creator/hybrid-dcc/StudioHybridDccPanel.face-modeling.test.tsx
@@ -2081,6 +2085,8 @@ apps/web/src/shared/lib/__tests__/search.test.ts
 apps/web/src/shared/lib/creator-role-contract.test.ts
 apps/web/src/shared/lib/creator-role-workspace-contract.test.ts
 apps/web/src/shared/lib/pwa-file-launch-queue.test.ts
+apps/web/src/shared/lib/spectrum-editorial-tokens.test.ts
+apps/web/src/shared/lib/standard-base64.test.ts
 apps/web/src/shared/lib/theme-presets.test.ts
 apps/web/src/shared/lib/trim-trailing-slashes.test.ts
 apps/web/src/shared/navigation/drawing-intent.test.ts

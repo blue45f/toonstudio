@@ -75,10 +75,6 @@ const vite = await createServer({
       "recast-navigation",
       "recast-navigation/generators",
       "@sparkjsdev/spark",
-      "closed-chain-ik/src/core/Solver.js",
-      "closed-chain-ik/src/core/Goal.js",
-      "closed-chain-ik/src/core/Joint.js",
-      "closed-chain-ik/src/core/Link.js",
     ],
   },
   plugins: [

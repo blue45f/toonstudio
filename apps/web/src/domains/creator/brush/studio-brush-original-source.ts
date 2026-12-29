@@ -1,4 +1,4 @@
-import { fromUint8Array, toUint8Array } from "js-base64";
+import { decodeStandardBase64, encodeStandardBase64 } from "@/shared/lib/standard-base64";
 import { sha256HexPortable } from "@/shared/lib/sha256-portable";
 import { STUDIO_BRUSH_PROGRAM_MAX_BYTES } from "./studio-brush-pack-format";
 
@@ -49,7 +49,7 @@ export function createStudioBrushOriginalSource(bytes: Uint8Array, fileName: str
   const stableBytes = new Uint8Array(bytes);
   const source: StudioBrushOriginalSource = Object.freeze({ version: 1, format,
     fileName: safeName(fileName, format), encoding: "base64", byteLength: stableBytes.byteLength,
-    sha256: sha256HexPortable(stableBytes), base64: fromUint8Array(stableBytes) });
+    sha256: sha256HexPortable(stableBytes), base64: encodeStandardBase64(stableBytes) });
   verified.add(source);
   return source;
 }
@@ -78,8 +78,8 @@ export function requireStudioBrushOriginalSource(raw: unknown): StudioBrushOrigi
   }
   if (source.encoding === "base64") {
     let bytes: Uint8Array;
-    try { bytes = toUint8Array(source.base64); } catch { throw new StudioBrushOriginalSourceError(); }
-    if (bytes.byteLength !== source.byteLength || fromUint8Array(bytes) !== source.base64
+    try { bytes = decodeStandardBase64(source.base64); } catch { throw new StudioBrushOriginalSourceError(); }
+    if (bytes.byteLength !== source.byteLength || encodeStandardBase64(bytes) !== source.base64
       || sha256HexPortable(bytes) !== source.sha256) throw new StudioBrushOriginalSourceError();
   }
   const result = Object.freeze({ ...source });
@@ -96,5 +96,5 @@ export function requireEmbeddedStudioBrushOriginalSource(raw: unknown) {
 
 /** Hash detects corruption, not authorship. Returned bytes are detached. */
 export function decodeStudioBrushOriginalSource(raw: unknown): Uint8Array<ArrayBuffer> {
-  return new Uint8Array(toUint8Array(requireEmbeddedStudioBrushOriginalSource(raw).base64));
+  return new Uint8Array(decodeStandardBase64(requireEmbeddedStudioBrushOriginalSource(raw).base64));
 }
