@@ -347,7 +347,7 @@ return (
               <div
                 key={comp.id}
                 className={cn(
-                  "group flex items-center justify-between gap-2 rounded-xl border p-2 transition-colors",
+                  "group flex items-center justify-between gap-2 rounded-xl border p-2 transition-colors [contain-intrinsic-block-size:auto_4rem] [content-visibility:auto] focus-within:[content-visibility:visible]",
                   isActive
                     ? "border-accent/45 bg-accent-soft/35"
                     : "border-line/70 bg-panel/45 hover:border-line-strong hover:bg-raised/70",

@@ -176,7 +176,7 @@ export function StudioLayerTemplateDrawer({
           {layerTemplates.map((template) => layerTemplateInLanguage(bt, template)).map((tpl) => (
             <div
               key={tpl.id}
-              className="flex items-center justify-between gap-2 rounded-md border border-line/50 bg-canvas/60 px-2.5 py-1"
+              className="flex items-center justify-between gap-2 rounded-md border border-line/50 bg-canvas/60 px-2.5 py-1 [contain-intrinsic-block-size:auto_3.5rem] [content-visibility:auto] focus-within:[content-visibility:visible]"
             >
               <span className="min-w-0 truncate text-xs font-medium text-fg">{tpl.name}</span>
               <button

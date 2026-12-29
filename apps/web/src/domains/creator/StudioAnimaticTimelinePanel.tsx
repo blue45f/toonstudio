@@ -718,7 +718,7 @@ export function StudioAnimaticTimelinePanel({
                         aria-pressed={selected}
                         aria-label={`${segment.label} 선택하고 스크럽`}
                         className={cx(
-                          "relative min-h-[5.5rem] shrink-0 snap-start overflow-hidden rounded-xl border p-2 text-left transition-colors",
+                          "relative min-h-[5.5rem] shrink-0 snap-start overflow-hidden rounded-xl border p-2 text-left transition-colors [contain-intrinsic-block-size:auto_5.5rem] [content-visibility:auto]",
                           selected
                             ? "border-accent bg-accent-soft"
                             : active
@@ -1066,7 +1066,7 @@ export function StudioAnimaticTimelinePanel({
                       {selectedSegment.cues.map((cue) => (
                         <li
                           key={cue.id}
-                          className="grid gap-2 rounded-xl border border-line bg-panel/65 p-2 sm:grid-cols-[7rem_7rem_1fr_2.75rem]"
+                          className="grid gap-2 rounded-xl border border-line bg-panel/65 p-2 [contain-intrinsic-block-size:auto_4rem] [content-visibility:auto] focus-within:[content-visibility:visible] sm:grid-cols-[7rem_7rem_1fr_2.75rem]"
                         >
                           <select
                             value={cue.kind}

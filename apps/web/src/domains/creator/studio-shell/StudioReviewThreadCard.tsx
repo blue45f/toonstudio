@@ -47,7 +47,7 @@ export function ReviewThreadCard({
     <article
       data-testid={`review-thread-card-${thread.id}`}
       className={cn(
-        "rounded-xl p-3 transition-colors",
+        "rounded-xl p-3 transition-colors [contain-intrinsic-block-size:auto_7rem] [content-visibility:auto] focus-within:[content-visibility:visible]",
         thread.status === "resolved"
           ? "bg-success-soft/15"
           : thread.kind === "change-request"

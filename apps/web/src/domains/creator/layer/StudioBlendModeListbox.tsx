@@ -295,7 +295,7 @@ export function StudioBlendModeListbox({
                       onKeyDown={(event) => handleKeyDown(event, option.id)}
                       onClick={() => commit(option.id)}
                       className={cn(
-                        "flex cursor-pointer items-start justify-between gap-2 rounded-md px-2 py-1.5 text-xs text-fg transition-colors duration-150 motion-reduce:transition-none",
+                        "flex cursor-pointer items-start justify-between gap-2 rounded-md px-2 py-1.5 text-xs text-fg transition-colors duration-150 [contain-intrinsic-block-size:auto_3rem] [content-visibility:auto] motion-reduce:transition-none",
                         active && "bg-raised",
                         selected && "bg-accent-soft/45 font-semibold",
                       )}
