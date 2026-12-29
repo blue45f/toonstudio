@@ -211,6 +211,7 @@ export function assertStaticCheckoutInputContract(staticJob, repoRoot, typecheck
     `${asset}3d/environments/refined-v6/classroom_art_studio.glb`,
     `${asset}3d/environments/refined-v6/seoul_subway_platform.glb`,
     `${asset}3d/environments/refined-v6/stylized_cafe_interior.glb`,
+    `${asset}3d/environments/refined-v6/urban_neon_alley.glb`,
     `${asset}3d/environments/webtoon-v7/webtoon_rooftop_utility_platform.glb`,
     `${asset}3d/environments/webtoon-v7/webtoon_street_prop_pack.glb`,
     `${asset}3d/everyday_backpack.glb`,
@@ -237,7 +238,7 @@ export function assertStaticCheckoutInputContract(staticJob, repoRoot, typecheck
     `${asset}studio/cc0-20260906/manifest.json`,
   ];
   const stageSet = new Set(stageInputs);
-  assert.equal(stageSet.size, 249 + sceneProps.length);
+  assert.equal(stageSet.size, 250 + sceneProps.length);
   assert.ok(stageInputs.every((path) => scenePreviews.includes(path) || !path.includes("*")), "장면 모델은 개별 파일만 허용합니다.");
   const routeVisualInputs = [
     `${asset}studio/generated-backgrounds/gpt25-v1/drama/gpt25-bg-drama-boardroom-vertical-depth/background.png`,
