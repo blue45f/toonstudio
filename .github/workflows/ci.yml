@@ -191,6 +191,7 @@ jobs:
         env:
           CARGO_TARGET_DIR: ${{ runner.temp }}/core-vello-target
           CARGO_INCREMENTAL: '0'
+          CARGO_PROFILE_DEV_DEBUG: '0'
         run: |
           set -euo pipefail
           cargo +1.97.0 fmt --manifest-path crates/studio-engine-vello/Cargo.toml --check
@@ -308,7 +309,11 @@ jobs:
         run: pnpm run lint:strict
       - name: Import and dependency hygiene
         run: pnpm run quality:imports
-      - name: Secret scan
+      - name: Secret scan changed pull-request files
+        if: github.event_name == 'pull_request'
+        run: node scripts/secretlint-files.mjs --files-from="${{ steps.changed.outputs.file }}" --full-on-config
+      - name: Secret scan full repository
+        if: github.event_name != 'pull_request'
         run: pnpm run quality:secrets
       - name: Studio manual root docs match the in-app source
         run: pnpm run verify:studio-manual-docs
@@ -790,10 +795,10 @@ jobs:
         /apps/web/public/assets/3d/webtoon-scenes/sunset-books-mobile.glb
       # 캐릭터 회귀가 읽는 백팩과 실제 VRM. 머리 · 손발 · 팔 길이나 엄지 · 보조 뼈 · 다리의 휨이 다른 몸과, 직접 만든 옷을 입은 몸이다.
       STUDIO_FOUNDATION_PATHS: |-
-        /apps/web/public/assets/atelier/
         /apps/web/public/assets/studio/samples/rain-harbour-colour.webp
         /apps/web/public/assets/studio/samples/rain-letter-colour.webp
       STUDIO_CHARACTER_PATHS: |-
+        /apps/web/public/assets/atelier/
         /apps/web/public/assets/3d/everyday_backpack.glb
         /apps/web/public/vrm/Sendagaya_Shibu.vrm
         /apps/web/public/vrm/Sendagaya_Shino.vrm
@@ -919,110 +924,98 @@ jobs:
             ${{ matrix.shard == 'studio-foundation' && '/apps/web/public/assets/studio/generated-backgrounds/gpt25-v1/sf/gpt25-bg-sf-research-lab-vertical-depth/background.png' || '' }}
             ${{ matrix.shard == 'studio-foundation' && '/apps/web/public/assets/studio/generated-backgrounds/gpt25-v1/daily/gpt25-bg-daily-bedroom-night-vertical-depth/background.png' || '' }}
             ${{ matrix.shard == 'studio-foundation' && '/apps/web/public/assets/studio/generated-backgrounds/gpt25-v1/fantasy/gpt25-bg-fantasy-dragon-cliff-vertical-depth/background.png' || '' }}
-            ${{ matrix.shard == 'studio-foundation' && '/apps/web/public/assets/virtual-studio/production-v2/' || '' }}
-            ${{ matrix.shard == 'studio-foundation' && '/apps/web/public/assets/virtual-studio/living-world/' || '' }}
-            ${{ matrix.shard == 'studio-foundation' && '/apps/web/public/assets/virtual-studio/drawn-characters-v1/' || '' }}
-            ${{ matrix.shard == 'studio-foundation' && '/apps/web/public/assets/virtual-studio/ambient-audio/' || '' }}
-            ${{ matrix.shard == 'studio-foundation' && '/apps/web/public/assets/virtual-studio/npc-cast-v1/' || '' }}
-            ${{ matrix.shard == 'studio-foundation' && '/apps/web/public/assets/virtual-studio/npc-cast-v2/' || '' }}
-            ${{ matrix.shard == 'studio-foundation' && '/apps/web/public/assets/virtual-studio/npc-cast-v3/' || '' }}
-            ${{ matrix.shard == 'studio-foundation' && '/apps/web/public/assets/virtual-studio/npc-cast-v4/' || '' }}
-            ${{ matrix.shard == 'studio-foundation' && '/apps/web/public/assets/virtual-studio/characters-lpc-v1/' || '' }}
-            ${{ matrix.shard == 'studio-foundation' && '/apps/web/public/assets/virtual-studio/portraits-v1/' || '' }}
-            ${{ matrix.shard == 'studio-foundation' && '/apps/web/public/assets/virtual-studio/art-v4/' || '' }}
-            ${{ matrix.shard == 'studio-foundation' && '/apps/web/public/assets/virtual-studio/art-v4-manifest.json' || '' }}
-            ${{ matrix.shard == 'studio-foundation' && '/apps/web/public/assets/virtual-studio/style-packs/' || '' }}
-            ${{ matrix.shard == 'studio-foundation' && '/apps/web/public/assets/virtual-studio/style-packs-v5/' || '' }}
-            ${{ matrix.shard == 'studio-foundation' && '/apps/web/public/assets/virtual-studio/living-town-v6/' || '' }}
-            ${{ matrix.shard == 'studio-foundation' && '/apps/web/public/assets/virtual-studio/imagegen25-v7/' || '' }}
-            ${{ matrix.shard == 'studio-foundation' && '/apps/web/public/assets/virtual-studio/experience-v8/' || '' }}
-            ${{ matrix.shard == 'studio-foundation' && '/apps/web/public/assets/virtual-studio/cinematic-v9/' || '' }}
-            ${{ matrix.shard == 'studio-foundation' && '/apps/web/public/assets/virtual-studio/world-v2/' || '' }}
+            ${{ matrix.shard == 'studio-character' && '/apps/web/public/assets/virtual-studio/production-v2/' || '' }}
+            ${{ matrix.shard == 'studio-character' && '/apps/web/public/assets/virtual-studio/living-world/' || '' }}
+            ${{ matrix.shard == 'studio-character' && '/apps/web/public/assets/virtual-studio/drawn-characters-v1/' || '' }}
+            ${{ matrix.shard == 'studio-character' && '/apps/web/public/assets/virtual-studio/ambient-audio/' || '' }}
+            ${{ matrix.shard == 'studio-character' && '/apps/web/public/assets/virtual-studio/npc-cast-v1/' || '' }}
+            ${{ matrix.shard == 'studio-character' && '/apps/web/public/assets/virtual-studio/npc-cast-v2/' || '' }}
+            ${{ matrix.shard == 'studio-character' && '/apps/web/public/assets/virtual-studio/npc-cast-v3/' || '' }}
+            ${{ matrix.shard == 'studio-character' && '/apps/web/public/assets/virtual-studio/npc-cast-v4/' || '' }}
+            ${{ matrix.shard == 'studio-character' && '/apps/web/public/assets/virtual-studio/characters-lpc-v1/' || '' }}
+            ${{ matrix.shard == 'studio-character' && '/apps/web/public/assets/virtual-studio/portraits-v1/' || '' }}
+            ${{ matrix.shard == 'studio-character' && '/apps/web/public/assets/virtual-studio/art-v4/' || '' }}
+            ${{ matrix.shard == 'studio-character' && '/apps/web/public/assets/virtual-studio/art-v4-manifest.json' || '' }}
+            ${{ matrix.shard == 'studio-character' && '/apps/web/public/assets/virtual-studio/style-packs/' || '' }}
+            ${{ matrix.shard == 'studio-character' && '/apps/web/public/assets/virtual-studio/style-packs-v5/' || '' }}
+            ${{ matrix.shard == 'studio-character' && '/apps/web/public/assets/virtual-studio/living-town-v6/' || '' }}
+            ${{ matrix.shard == 'studio-character' && '/apps/web/public/assets/virtual-studio/imagegen25-v7/' || '' }}
+            ${{ matrix.shard == 'studio-character' && '/apps/web/public/assets/virtual-studio/experience-v8/' || '' }}
+            ${{ matrix.shard == 'studio-character' && '/apps/web/public/assets/virtual-studio/cinematic-v9/' || '' }}
+            ${{ matrix.shard == 'studio-character' && '/apps/web/public/assets/virtual-studio/world-v2/' || '' }}
             ${{ matrix.shard == 'studio-foundation' && '/apps/web/public/assets/studio/props/' || '' }}
             ${{ matrix.shard == 'studio-foundation' && '/apps/web/public/assets/studio/vibrant-sprites/' || '' }}
-            ${{ matrix.shard == 'studio-foundation' && '/apps/web/public/assets/virtual-studio/office-cast-v2/' || '' }}
-            ${{ matrix.shard == 'studio-foundation' && '/apps/web/public/assets/virtual-studio/office-cast-harbor/' || '' }}
-            ${{ matrix.shard == 'studio-foundation' && '/apps/web/public/assets/virtual-studio/office-themes-v1/' || '' }}
-            ${{ matrix.shard == 'studio-foundation' && '/apps/web/public/assets/virtual-studio/toon-office-v1/characters/' || '' }}
+            ${{ matrix.shard == 'studio-character' && '/apps/web/public/assets/virtual-studio/office-cast-v2/' || '' }}
+            ${{ matrix.shard == 'studio-character' && '/apps/web/public/assets/virtual-studio/office-cast-harbor/' || '' }}
+            ${{ matrix.shard == 'studio-character' && '/apps/web/public/assets/virtual-studio/office-themes-v1/' || '' }}
+            ${{ matrix.shard == 'studio-character' && '/apps/web/public/assets/virtual-studio/toon-office-v1/characters/' || '' }}
             ${{ matrix.shard == 'studio-foundation' && '/apps/web/public/assets/studio/illustration-20260926/' || '' }}
             ${{ matrix.shard == 'studio-foundation' && '/apps/web/public/assets/studio/bundle-renders-v1/' || '' }}
             ${{ matrix.shard == 'studio-foundation' && '/apps/web/public/assets/studio/bundle-scenes-v1/' || '' }}
-            ${{ matrix.shard == 'studio-foundation' && '/apps/web/public/assets/virtual-studio/bundle-decor-v1/' || '' }}
-            ${{ matrix.shard == 'studio-foundation' && '/apps/web/public/assets/3d/toonstudio-props/reviewed-v1/study-desk-mobile.glb' || '' }}
-            ${{ matrix.shard == 'studio-foundation' && '/apps/web/public/assets/3d/toonstudio-props/reviewed-v1/reading-lamp-mobile.glb' || '' }}
-            ${{ matrix.shard == 'studio-foundation' && '/apps/web/public/assets/3d/environments/bundle-v1/deploy-index.b90b58fd4c87e9fddb2e39a7f1cbeb75ce93f0bc19f4f1cc053ac696e55e377c.json' || '' }}
-            ${{ matrix.shard == 'studio-foundation' && '/apps/web/public/assets/3d/environments/bundle-v1/theme-packs.e855c272c15db1f75a7a398c93f01c9ce6ff27342f2b10b2707e4daf9abe3ce4.json' || '' }}
-            ${{ matrix.shard == 'studio-foundation' && '/apps/web/public/assets/virtual-studio/studio-art-v11/cast/cgi-director-idle.webp' || '' }}
-            ${{ matrix.shard == 'studio-foundation' && '/apps/web/public/assets/virtual-studio/studio-art-v11/cast/cgi-director-work.webp' || '' }}
-            ${{ matrix.shard == 'studio-foundation' && '/apps/web/public/assets/virtual-studio/studio-art-v11/cast/chief-pd-idle.webp' || '' }}
-            ${{ matrix.shard == 'studio-foundation' && '/apps/web/public/assets/virtual-studio/studio-art-v11/cast/chief-pd-work.webp' || '' }}
-            ${{ matrix.shard == 'studio-foundation' && '/apps/web/public/assets/virtual-studio/studio-art-v11/cast/colorist-idle.webp' || '' }}
-            ${{ matrix.shard == 'studio-foundation' && '/apps/web/public/assets/virtual-studio/studio-art-v11/cast/colorist-work.webp' || '' }}
-            ${{ matrix.shard == 'studio-foundation' && '/apps/web/public/assets/virtual-studio/studio-art-v11/cast/line-artist-idle.webp' || '' }}
-            ${{ matrix.shard == 'studio-foundation' && '/apps/web/public/assets/virtual-studio/studio-art-v11/cast/line-artist-work.webp' || '' }}
-            ${{ matrix.shard == 'studio-foundation' && '/apps/web/public/assets/virtual-studio/studio-art-v11/diverse-creator-cast-clean-atlas.webp' || '' }}
-            ${{ matrix.shard == 'studio-foundation' && '/apps/web/public/assets/virtual-studio/studio-art-v11/four-studio-themes-atlas.webp' || '' }}
-            ${{ matrix.shard == 'studio-foundation' && '/apps/web/public/assets/virtual-studio/studio-art-v11/themes/cyber-neon-lab.webp' || '' }}
-            ${{ matrix.shard == 'studio-foundation' && '/apps/web/public/assets/virtual-studio/studio-art-v11/themes/hanok-botanical-atelier.webp' || '' }}
-            ${{ matrix.shard == 'studio-foundation' && '/apps/web/public/assets/virtual-studio/studio-art-v11/themes/lofi-cat-storyhouse.webp' || '' }}
-            ${{ matrix.shard == 'studio-foundation' && '/apps/web/public/assets/virtual-studio/studio-art-v11/themes/seoul-editorial-hq.webp' || '' }}
-            ${{ matrix.shard == 'studio-foundation' && '/apps/web/public/assets/virtual-studio/studio-art-v12/cast/action-mocap-actor-idle.webp' || '' }}
-            ${{ matrix.shard == 'studio-foundation' && '/apps/web/public/assets/virtual-studio/studio-art-v12/cast/action-mocap-actor-work.webp' || '' }}
-            ${{ matrix.shard == 'studio-foundation' && '/apps/web/public/assets/virtual-studio/studio-art-v12/cast/sound-letterer-idle.webp' || '' }}
-            ${{ matrix.shard == 'studio-foundation' && '/apps/web/public/assets/virtual-studio/studio-art-v12/cast/sound-letterer-work.webp' || '' }}
-            ${{ matrix.shard == 'studio-foundation' && '/apps/web/public/assets/virtual-studio/studio-art-v12/cast/story-writer-idle.webp' || '' }}
-            ${{ matrix.shard == 'studio-foundation' && '/apps/web/public/assets/virtual-studio/studio-art-v12/cast/story-writer-work.webp' || '' }}
-            ${{ matrix.shard == 'studio-foundation' && '/apps/web/public/assets/virtual-studio/studio-art-v12/cast/studio-cat-mascot-idle.webp' || '' }}
-            ${{ matrix.shard == 'studio-foundation' && '/apps/web/public/assets/virtual-studio/studio-art-v12/cast/studio-cat-mascot-work.webp' || '' }}
-            ${{ matrix.shard == 'studio-foundation' && '/apps/web/public/assets/virtual-studio/studio-art-v12/genre-studio-themes-atlas.webp' || '' }}
-            ${{ matrix.shard == 'studio-foundation' && '/apps/web/public/assets/virtual-studio/studio-art-v12/specialist-cast-clean-atlas.webp' || '' }}
-            ${{ matrix.shard == 'studio-foundation' && '/apps/web/public/assets/virtual-studio/studio-art-v12/themes/brooklyn-indie-comics-loft.webp' || '' }}
-            ${{ matrix.shard == 'studio-foundation' && '/apps/web/public/assets/virtual-studio/studio-art-v12/themes/murim-bamboo-pavilion.webp' || '' }}
-            ${{ matrix.shard == 'studio-foundation' && '/apps/web/public/assets/virtual-studio/studio-art-v12/themes/romance-palace-conservatory.webp' || '' }}
-            ${{ matrix.shard == 'studio-foundation' && '/apps/web/public/assets/virtual-studio/studio-art-v12/themes/scifi-orbital-command.webp' || '' }}
-            ${{ matrix.shard == 'studio-foundation' && '/apps/web/public/assets/virtual-studio/studio-art-v13/creator-emote-and-walk-sheet.webp' || '' }}
-            ${{ matrix.shard == 'studio-foundation' && '/apps/web/public/assets/virtual-studio/studio-art-v13/emotes/celebrate-highfive.webp' || '' }}
-            ${{ matrix.shard == 'studio-foundation' && '/apps/web/public/assets/virtual-studio/studio-art-v13/emotes/coffee-cat-break.webp' || '' }}
-            ${{ matrix.shard == 'studio-foundation' && '/apps/web/public/assets/virtual-studio/studio-art-v13/emotes/crunch-flame-focus.webp' || '' }}
-            ${{ matrix.shard == 'studio-foundation' && '/apps/web/public/assets/virtual-studio/studio-art-v13/emotes/stride-walk.webp' || '' }}
-            ${{ matrix.shard == 'studio-foundation' && '/apps/web/public/assets/virtual-studio/studio-art-v13/four-more-studio-themes-atlas.webp' || '' }}
-            ${{ matrix.shard == 'studio-foundation' && '/apps/web/public/assets/virtual-studio/studio-art-v13/props/blender-hologram-stage-table.webp' || '' }}
-            ${{ matrix.shard == 'studio-foundation' && '/apps/web/public/assets/virtual-studio/studio-art-v13/props/deadline-espresso-cat-lounge.webp' || '' }}
-            ${{ matrix.shard == 'studio-foundation' && '/apps/web/public/assets/virtual-studio/studio-art-v13/props/dual-cintiq-critique-pod.webp' || '' }}
-            ${{ matrix.shard == 'studio-foundation' && '/apps/web/public/assets/virtual-studio/studio-art-v13/props/webtoon-sound-foley-booth.webp' || '' }}
-            ${{ matrix.shard == 'studio-foundation' && '/apps/web/public/assets/virtual-studio/studio-art-v13/themes/abyssal-bioluminescent-worldlab.webp' || '' }}
-            ${{ matrix.shard == 'studio-foundation' && '/apps/web/public/assets/virtual-studio/studio-art-v13/themes/dolby-sound-dubbing-studio.webp' || '' }}
-            ${{ matrix.shard == 'studio-foundation' && '/apps/web/public/assets/virtual-studio/studio-art-v13/themes/magic-academy-astral-library.webp' || '' }}
-            ${{ matrix.shard == 'studio-foundation' && '/apps/web/public/assets/virtual-studio/studio-art-v13/themes/rooftop-sunset-screening-stage.webp' || '' }}
-            ${{ matrix.shard == 'studio-foundation' && '/apps/web/public/assets/virtual-studio/studio-art-v13/webtoon-props-and-zones-atlas.webp' || '' }}
-            ${{ matrix.shard == 'studio-foundation' && '/apps/web/public/assets/virtual-studio/studio-art-v14/rooms/global-ip-pitch-boardroom.webp' || '' }}
-            ${{ matrix.shard == 'studio-foundation' && '/apps/web/public/assets/virtual-studio/studio-art-v14/rooms/recruit-interview-conservatory.webp' || '' }}
-            ${{ matrix.shard == 'studio-foundation' && '/apps/web/public/assets/virtual-studio/studio-art-v14/rooms/retro-arcade-gacha-lounge.webp' || '' }}
-            ${{ matrix.shard == 'studio-foundation' && '/apps/web/public/assets/virtual-studio/studio-art-v14/rooms/tarot-story-oracle-pavilion.webp' || '' }}
-            ${{ matrix.shard == 'studio-foundation' && '/apps/web/public/assets/virtual-studio/studio-art-v14/walk/creator-walk-down.webp' || '' }}
-            ${{ matrix.shard == 'studio-foundation' && '/apps/web/public/assets/virtual-studio/studio-art-v14/walk/creator-walk-left.webp' || '' }}
-            ${{ matrix.shard == 'studio-foundation' && '/apps/web/public/assets/virtual-studio/studio-art-v14/walk/creator-walk-right.webp' || '' }}
-            ${{ matrix.shard == 'studio-foundation' && '/apps/web/public/assets/virtual-studio/studio-art-v14/walk/creator-walk-up.webp' || '' }}
-            ${{ matrix.shard == 'studio-foundation' && '/apps/web/public/vrm/LICENSES.md' || '' }}
-            ${{ matrix.shard == 'studio-foundation' && '/apps/web/public/vrm/Sendagaya_Shino.vrm' || '' }}
-            ${{ matrix.shard == 'studio-foundation' && '/apps/web/public/vrm/Sendagaya_Shibu.vrm' || '' }}
-            ${{ matrix.shard == 'studio-foundation' && '/apps/web/public/vrm/Kate.vrm' || '' }}
-            ${{ matrix.shard == 'studio-foundation' && '/apps/web/public/vrm/Jennifer.vrm' || '' }}
-            ${{ matrix.shard == 'studio-foundation' && '/apps/web/public/vrm/Erika.vrm' || '' }}
-            ${{ matrix.shard == 'studio-foundation' && '/apps/web/public/vrm/Olivia.vrm' || '' }}
-            ${{ matrix.shard == 'studio-foundation' && '/apps/web/public/vrm/Jimmy.vrm' || '' }}
-            ${{ matrix.shard == 'studio-foundation' && '/apps/web/public/vrm/Anna.vrm' || '' }}
-            ${{ matrix.shard == 'studio-foundation' && '/apps/web/public/vrm/Cyberpal.vrm' || '' }}
-            ${{ matrix.shard == 'studio-foundation' && '/apps/web/public/vrm/AliciaSolid.vrm' || '' }}
-            ${{ matrix.shard == 'studio-foundation' && '/apps/web/public/vrm/toonstudio-hero-v1/romance-female.vrm' || '' }}
-            ${{ matrix.shard == 'studio-foundation' && '/apps/web/public/vrm/toonstudio-hero-v1/romance-male.vrm' || '' }}
-            ${{ matrix.shard == 'studio-foundation' && '/apps/web/public/vrm/toonstudio-hero-v1/academy-female.vrm' || '' }}
-            ${{ matrix.shard == 'studio-foundation' && '/apps/web/public/vrm/toonstudio-hero-v1/academy-female-blazer.vrm' || '' }}
-            ${{ matrix.shard == 'studio-foundation' && '/apps/web/public/vrm/toonstudio-hero-v1/academy-male.vrm' || '' }}
-            ${{ matrix.shard == 'studio-foundation' && '/apps/web/public/vrm/toonstudio-hero-v1/rofan-empress.vrm' || '' }}
-            ${{ matrix.shard == 'studio-foundation' && '/apps/web/public/vrm/toonstudio-hero-v1/rofan-duke.vrm' || '' }}
-            ${{ matrix.shard == 'studio-foundation' && '/apps/web/public/vrm/toonstudio-hero-v1/action-hunter.vrm' || '' }}
-            ${{ matrix.shard == 'studio-foundation' && '/apps/web/public/vrm/toonstudio-hero-v1/chibi-mascot.vrm' || '' }}
+            ${{ matrix.shard == 'studio-character' && '/apps/web/public/assets/virtual-studio/bundle-decor-v1/' || '' }}
+            ${{ matrix.shard == 'studio-character' && '/apps/web/public/assets/3d/toonstudio-props/reviewed-v1/study-desk-mobile.glb' || '' }}
+            ${{ matrix.shard == 'studio-character' && '/apps/web/public/assets/3d/toonstudio-props/reviewed-v1/reading-lamp-mobile.glb' || '' }}
+            ${{ matrix.shard == 'studio-character' && '/apps/web/public/assets/3d/environments/bundle-v1/deploy-index.b90b58fd4c87e9fddb2e39a7f1cbeb75ce93f0bc19f4f1cc053ac696e55e377c.json' || '' }}
+            ${{ matrix.shard == 'studio-character' && '/apps/web/public/assets/3d/environments/bundle-v1/theme-packs.e855c272c15db1f75a7a398c93f01c9ce6ff27342f2b10b2707e4daf9abe3ce4.json' || '' }}
+            ${{ matrix.shard == 'studio-character' && '/apps/web/public/assets/virtual-studio/studio-art-v11/cast/cgi-director-idle.webp' || '' }}
+            ${{ matrix.shard == 'studio-character' && '/apps/web/public/assets/virtual-studio/studio-art-v11/cast/cgi-director-work.webp' || '' }}
+            ${{ matrix.shard == 'studio-character' && '/apps/web/public/assets/virtual-studio/studio-art-v11/cast/chief-pd-idle.webp' || '' }}
+            ${{ matrix.shard == 'studio-character' && '/apps/web/public/assets/virtual-studio/studio-art-v11/cast/chief-pd-work.webp' || '' }}
+            ${{ matrix.shard == 'studio-character' && '/apps/web/public/assets/virtual-studio/studio-art-v11/cast/colorist-idle.webp' || '' }}
+            ${{ matrix.shard == 'studio-character' && '/apps/web/public/assets/virtual-studio/studio-art-v11/cast/colorist-work.webp' || '' }}
+            ${{ matrix.shard == 'studio-character' && '/apps/web/public/assets/virtual-studio/studio-art-v11/cast/line-artist-idle.webp' || '' }}
+            ${{ matrix.shard == 'studio-character' && '/apps/web/public/assets/virtual-studio/studio-art-v11/cast/line-artist-work.webp' || '' }}
+            ${{ matrix.shard == 'studio-character' && '/apps/web/public/assets/virtual-studio/studio-art-v11/diverse-creator-cast-clean-atlas.webp' || '' }}
+            ${{ matrix.shard == 'studio-character' && '/apps/web/public/assets/virtual-studio/studio-art-v11/four-studio-themes-atlas.webp' || '' }}
+            ${{ matrix.shard == 'studio-character' && '/apps/web/public/assets/virtual-studio/studio-art-v11/themes/cyber-neon-lab.webp' || '' }}
+            ${{ matrix.shard == 'studio-character' && '/apps/web/public/assets/virtual-studio/studio-art-v11/themes/hanok-botanical-atelier.webp' || '' }}
+            ${{ matrix.shard == 'studio-character' && '/apps/web/public/assets/virtual-studio/studio-art-v11/themes/lofi-cat-storyhouse.webp' || '' }}
+            ${{ matrix.shard == 'studio-character' && '/apps/web/public/assets/virtual-studio/studio-art-v11/themes/seoul-editorial-hq.webp' || '' }}
+            ${{ matrix.shard == 'studio-character' && '/apps/web/public/assets/virtual-studio/studio-art-v12/cast/action-mocap-actor-idle.webp' || '' }}
+            ${{ matrix.shard == 'studio-character' && '/apps/web/public/assets/virtual-studio/studio-art-v12/cast/action-mocap-actor-work.webp' || '' }}
+            ${{ matrix.shard == 'studio-character' && '/apps/web/public/assets/virtual-studio/studio-art-v12/cast/sound-letterer-idle.webp' || '' }}
+            ${{ matrix.shard == 'studio-character' && '/apps/web/public/assets/virtual-studio/studio-art-v12/cast/sound-letterer-work.webp' || '' }}
+            ${{ matrix.shard == 'studio-character' && '/apps/web/public/assets/virtual-studio/studio-art-v12/cast/story-writer-idle.webp' || '' }}
+            ${{ matrix.shard == 'studio-character' && '/apps/web/public/assets/virtual-studio/studio-art-v12/cast/story-writer-work.webp' || '' }}
+            ${{ matrix.shard == 'studio-character' && '/apps/web/public/assets/virtual-studio/studio-art-v12/cast/studio-cat-mascot-idle.webp' || '' }}
+            ${{ matrix.shard == 'studio-character' && '/apps/web/public/assets/virtual-studio/studio-art-v12/cast/studio-cat-mascot-work.webp' || '' }}
+            ${{ matrix.shard == 'studio-character' && '/apps/web/public/assets/virtual-studio/studio-art-v12/genre-studio-themes-atlas.webp' || '' }}
+            ${{ matrix.shard == 'studio-character' && '/apps/web/public/assets/virtual-studio/studio-art-v12/specialist-cast-clean-atlas.webp' || '' }}
+            ${{ matrix.shard == 'studio-character' && '/apps/web/public/assets/virtual-studio/studio-art-v12/themes/brooklyn-indie-comics-loft.webp' || '' }}
+            ${{ matrix.shard == 'studio-character' && '/apps/web/public/assets/virtual-studio/studio-art-v12/themes/murim-bamboo-pavilion.webp' || '' }}
+            ${{ matrix.shard == 'studio-character' && '/apps/web/public/assets/virtual-studio/studio-art-v12/themes/romance-palace-conservatory.webp' || '' }}
+            ${{ matrix.shard == 'studio-character' && '/apps/web/public/assets/virtual-studio/studio-art-v12/themes/scifi-orbital-command.webp' || '' }}
+            ${{ matrix.shard == 'studio-character' && '/apps/web/public/assets/virtual-studio/studio-art-v13/creator-emote-and-walk-sheet.webp' || '' }}
+            ${{ matrix.shard == 'studio-character' && '/apps/web/public/assets/virtual-studio/studio-art-v13/emotes/celebrate-highfive.webp' || '' }}
+            ${{ matrix.shard == 'studio-character' && '/apps/web/public/assets/virtual-studio/studio-art-v13/emotes/coffee-cat-break.webp' || '' }}
+            ${{ matrix.shard == 'studio-character' && '/apps/web/public/assets/virtual-studio/studio-art-v13/emotes/crunch-flame-focus.webp' || '' }}
+            ${{ matrix.shard == 'studio-character' && '/apps/web/public/assets/virtual-studio/studio-art-v13/emotes/stride-walk.webp' || '' }}
+            ${{ matrix.shard == 'studio-character' && '/apps/web/public/assets/virtual-studio/studio-art-v13/four-more-studio-themes-atlas.webp' || '' }}
+            ${{ matrix.shard == 'studio-character' && '/apps/web/public/assets/virtual-studio/studio-art-v13/props/blender-hologram-stage-table.webp' || '' }}
+            ${{ matrix.shard == 'studio-character' && '/apps/web/public/assets/virtual-studio/studio-art-v13/props/deadline-espresso-cat-lounge.webp' || '' }}
+            ${{ matrix.shard == 'studio-character' && '/apps/web/public/assets/virtual-studio/studio-art-v13/props/dual-cintiq-critique-pod.webp' || '' }}
+            ${{ matrix.shard == 'studio-character' && '/apps/web/public/assets/virtual-studio/studio-art-v13/props/webtoon-sound-foley-booth.webp' || '' }}
+            ${{ matrix.shard == 'studio-character' && '/apps/web/public/assets/virtual-studio/studio-art-v13/themes/abyssal-bioluminescent-worldlab.webp' || '' }}
+            ${{ matrix.shard == 'studio-character' && '/apps/web/public/assets/virtual-studio/studio-art-v13/themes/dolby-sound-dubbing-studio.webp' || '' }}
+            ${{ matrix.shard == 'studio-character' && '/apps/web/public/assets/virtual-studio/studio-art-v13/themes/magic-academy-astral-library.webp' || '' }}
+            ${{ matrix.shard == 'studio-character' && '/apps/web/public/assets/virtual-studio/studio-art-v13/themes/rooftop-sunset-screening-stage.webp' || '' }}
+            ${{ matrix.shard == 'studio-character' && '/apps/web/public/assets/virtual-studio/studio-art-v13/webtoon-props-and-zones-atlas.webp' || '' }}
+            ${{ matrix.shard == 'studio-character' && '/apps/web/public/assets/virtual-studio/studio-art-v14/rooms/global-ip-pitch-boardroom.webp' || '' }}
+            ${{ matrix.shard == 'studio-character' && '/apps/web/public/assets/virtual-studio/studio-art-v14/rooms/recruit-interview-conservatory.webp' || '' }}
+            ${{ matrix.shard == 'studio-character' && '/apps/web/public/assets/virtual-studio/studio-art-v14/rooms/retro-arcade-gacha-lounge.webp' || '' }}
+            ${{ matrix.shard == 'studio-character' && '/apps/web/public/assets/virtual-studio/studio-art-v14/rooms/tarot-story-oracle-pavilion.webp' || '' }}
+            ${{ matrix.shard == 'studio-character' && '/apps/web/public/assets/virtual-studio/studio-art-v14/walk/creator-walk-down.webp' || '' }}
+            ${{ matrix.shard == 'studio-character' && '/apps/web/public/assets/virtual-studio/studio-art-v14/walk/creator-walk-left.webp' || '' }}
+            ${{ matrix.shard == 'studio-character' && '/apps/web/public/assets/virtual-studio/studio-art-v14/walk/creator-walk-right.webp' || '' }}
+            ${{ matrix.shard == 'studio-character' && '/apps/web/public/assets/virtual-studio/studio-art-v14/walk/creator-walk-up.webp' || '' }}
+            ${{ matrix.shard == 'studio-character' && '/apps/web/public/vrm/LICENSES.md' || '' }}
+            ${{ matrix.shard == 'studio-character' && '/apps/web/public/vrm/Kate.vrm' || '' }}
+            ${{ matrix.shard == 'studio-character' && '/apps/web/public/vrm/Olivia.vrm' || '' }}
+            ${{ matrix.shard == 'studio-character' && '/apps/web/public/vrm/Anna.vrm' || '' }}
+            ${{ matrix.shard == 'studio-character' && '/apps/web/public/vrm/Cyberpal.vrm' || '' }}
+            ${{ matrix.shard == 'studio-character' && '/apps/web/public/vrm/toonstudio-hero-v1/academy-female.vrm' || '' }}
+            ${{ matrix.shard == 'studio-character' && '/apps/web/public/vrm/toonstudio-hero-v1/action-hunter.vrm' || '' }}
+            ${{ matrix.shard == 'studio-character' && '/apps/web/public/vrm/toonstudio-hero-v1/chibi-mascot.vrm' || '' }}
             ${{ matrix.shard == 'studio-3d' && env.STUDIO_STAGE_PATHS || '' }}
             ${{ matrix.shard == 'studio-character' && env.STUDIO_CHARACTER_PATHS || '' }}
       - name: Restore documentation inputs for product contracts
@@ -1059,6 +1052,8 @@ jobs:
         uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
         with:
           python-version: '3.12'
+          cache: 'pip'
+          cache-dependency-path: scripts/requirements-creator-bundle-verification.txt
       - name: 번들 Python 검증 의존성 설치
         if: matrix.shard == 'studio-foundation'
         run: >-
@@ -1088,72 +1083,6 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 35
     steps:
-      - name: 체크아웃 전 미사용 SDK 정리와 디스크 여유 확인
-        shell: bash
-        env:
-          TOONSTUDIO_CI_RUNNER_ENVIRONMENT: ${{ runner.environment }}
-          TOONSTUDIO_CI_RUNNER_OS: ${{ runner.os }}
-        run: |
-          set -euo pipefail
-          if [[ "${GITHUB_ACTIONS:-}" != true || "${RUNNER_ENVIRONMENT:-}" != github-hosted || "${RUNNER_OS:-}" != Linux || "${ImageOS:-}" != ubuntu24 || "${TOONSTUDIO_CI_RUNNER_ENVIRONMENT:-}" != github-hosted || "${TOONSTUDIO_CI_RUNNER_OS:-}" != Linux ]] || [[ "$(uname -s)" != Linux ]]; then
-            printf 'SDK 정리는 GitHub 호스팅 Ubuntu 24.04에서만 허용합니다.\n' >&2
-            exit 1
-          fi
-          if [[ "${GITHUB_WORKSPACE:-}" != /* ]]; then
-            printf '절대 작업공간 경로가 필요합니다.\n' >&2
-            exit 1
-          fi
-          workspace=$(cd "$GITHUB_WORKSPACE" && pwd -P)
-          for target in "$GITHUB_WORKSPACE" "$workspace" /usr/local/lib/android/sdk /usr/share/dotnet/sdk; do
-            component=$target
-            while [[ "$component" != / ]]; do
-              if test -L "$component"; then
-                printf '심볼릭 링크 경로는 정리할 수 없습니다: %s\n' "$component" >&2
-                exit 1
-              fi
-              component=${component%/*}
-              component=${component:-/}
-            done
-          done
-          for target in /usr/local/lib/android/sdk /usr/share/dotnet/sdk; do
-            if [[ "$workspace" == / || "$workspace" == "$target" || "$workspace" == "$target/"* || "$target" == "$workspace/"* ]]; then
-              printf '작업공간과 SDK 경로가 겹칩니다: %s\n' "$target" >&2
-              exit 1
-            fi
-          done
-          report_disk() {
-            local disk_usage disk_row
-            disk_usage=$(df -P -B1 "$workspace")
-            printf '%s\n' "$disk_usage"
-            df -Pi "$workspace"
-            disk_row=${disk_usage#*$'\n'}
-            if [[ "$disk_row" == "$disk_usage" ]]; then
-              printf '디스크 여유 측정 행이 없습니다.\n' >&2
-              exit 1
-            fi
-            read -r _ _ _ available_bytes _ <<< "$disk_row"
-            if [[ ! "$available_bytes" =~ ^[0-9]{1,18}$ ]]; then
-              printf '디스크 여유 바이트가 정수가 아닙니다.\n' >&2
-              exit 1
-            fi
-            available_bytes=$((10#$available_bytes))
-            for target in /usr/local/lib/android/sdk /usr/share/dotnet/sdk; do
-              if test -e "$target"; then
-                printf 'SDK 경로 있음: %s\n' "$target"
-              else
-                printf 'SDK 경로 없음: %s\n' "$target"
-              fi
-            done
-          }
-          printf 'SDK 정리 전 디스크 상태\n'
-          report_disk
-          sudo rm -rf -- /usr/local/lib/android/sdk /usr/share/dotnet/sdk
-          printf 'SDK 정리 후 디스크 상태\n'
-          report_disk
-          if (( available_bytes < 21474836480 )); then
-            printf '전체 체크아웃과 빌드에 필요한 최소 20 GiB 여유가 없습니다: %s 바이트\n' "$available_bytes" >&2
-            exit 1
-          fi
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
@@ -1656,72 +1585,6 @@ jobs:
       STUDIO_LIVE_POSTGRES_INTEGRATION_URL: postgresql://studio_review_test@127.0.0.1:5432/studio_review_integration
       ADMIN_WORKSPACE_TEST_RUNTIME_ROLE: studio_workspace_ci_runtime
     steps:
-      - name: 체크아웃 전 미사용 SDK 정리와 디스크 여유 확인
-        shell: bash
-        env:
-          TOONSTUDIO_CI_RUNNER_ENVIRONMENT: ${{ runner.environment }}
-          TOONSTUDIO_CI_RUNNER_OS: ${{ runner.os }}
-        run: |
-          set -euo pipefail
-          if [[ "${GITHUB_ACTIONS:-}" != true || "${RUNNER_ENVIRONMENT:-}" != github-hosted || "${RUNNER_OS:-}" != Linux || "${ImageOS:-}" != ubuntu24 || "${TOONSTUDIO_CI_RUNNER_ENVIRONMENT:-}" != github-hosted || "${TOONSTUDIO_CI_RUNNER_OS:-}" != Linux ]] || [[ "$(uname -s)" != Linux ]]; then
-            printf 'SDK 정리는 GitHub 호스팅 Ubuntu 24.04에서만 허용합니다.\n' >&2
-            exit 1
-          fi
-          if [[ "${GITHUB_WORKSPACE:-}" != /* ]]; then
-            printf '절대 작업공간 경로가 필요합니다.\n' >&2
-            exit 1
-          fi
-          workspace=$(cd "$GITHUB_WORKSPACE" && pwd -P)
-          for target in "$GITHUB_WORKSPACE" "$workspace" /usr/local/lib/android/sdk /usr/share/dotnet/sdk; do
-            component=$target
-            while [[ "$component" != / ]]; do
-              if test -L "$component"; then
-                printf '심볼릭 링크 경로는 정리할 수 없습니다: %s\n' "$component" >&2
-                exit 1
-              fi
-              component=${component%/*}
-              component=${component:-/}
-            done
-          done
-          for target in /usr/local/lib/android/sdk /usr/share/dotnet/sdk; do
-            if [[ "$workspace" == / || "$workspace" == "$target" || "$workspace" == "$target/"* || "$target" == "$workspace/"* ]]; then
-              printf '작업공간과 SDK 경로가 겹칩니다: %s\n' "$target" >&2
-              exit 1
-            fi
-          done
-          report_disk() {
-            local disk_usage disk_row
-            disk_usage=$(df -P -B1 "$workspace")
-            printf '%s\n' "$disk_usage"
-            df -Pi "$workspace"
-            disk_row=${disk_usage#*$'\n'}
-            if [[ "$disk_row" == "$disk_usage" ]]; then
-              printf '디스크 여유 측정 행이 없습니다.\n' >&2
-              exit 1
-            fi
-            read -r _ _ _ available_bytes _ <<< "$disk_row"
-            if [[ ! "$available_bytes" =~ ^[0-9]{1,18}$ ]]; then
-              printf '디스크 여유 바이트가 정수가 아닙니다.\n' >&2
-              exit 1
-            fi
-            available_bytes=$((10#$available_bytes))
-            for target in /usr/local/lib/android/sdk /usr/share/dotnet/sdk; do
-              if test -e "$target"; then
-                printf 'SDK 경로 있음: %s\n' "$target"
-              else
-                printf 'SDK 경로 없음: %s\n' "$target"
-              fi
-            done
-          }
-          printf 'SDK 정리 전 디스크 상태\n'
-          report_disk
-          sudo rm -rf -- /usr/local/lib/android/sdk /usr/share/dotnet/sdk
-          printf 'SDK 정리 후 디스크 상태\n'
-          report_disk
-          if (( available_bytes < 21474836480 )); then
-            printf '전체 체크아웃과 빌드에 필요한 최소 20 GiB 여유가 없습니다: %s 바이트\n' "$available_bytes" >&2
-            exit 1
-          fi
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
@@ -1764,7 +1627,19 @@ jobs:
       - run: pnpm install --frozen-lockfile --prefer-offline
       - name: Prepare an empty disposable database with real graph constraints
         run: node scripts/prepare-studio-review-test-db.mjs
+      - name: PostgreSQL 16 클라이언트 사전 설치 여부 확인
+        id: pg-client
+        shell: bash
+        run: |
+          set -euo pipefail
+          if pg_dump --version 2>/dev/null | grep -q ' 16\.'; then
+            echo "needed=false" >> "$GITHUB_OUTPUT"
+            echo "postgresql-client-16이 이미 설치되어 있어 APT 설치를 생략합니다."
+          else
+            echo "needed=true" >> "$GITHUB_OUTPUT"
+          fi
       - name: AWS Ubuntu 패키지 다운로드에 공식 HTTPS 미러 우선 사용
+        if: steps.pg-client.outputs.needed == 'true'
         shell: bash
         run: |
           set -euo pipefail
@@ -1776,6 +1651,7 @@ jobs:
             ImageOS="${ImageOS:?}" \
             "$(command -v node)" scripts/ci-ubuntu-apt-mirrors.mjs
       - name: PostgreSQL 백업·복원 클라이언트 설치
+        if: steps.pg-client.outputs.needed == 'true'
         run: sudo apt-get update && sudo apt-get install -y postgresql-client-16
       - name: Verify review production, immutable history and concurrent decisions
         run: >-

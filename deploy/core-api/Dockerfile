@@ -3,12 +3,13 @@
 FROM rust:1.97.0-bookworm@sha256:8fa55b2f3ddf97471ab6a767bfa3f37e6bad0986ba823e75fea57e2a2a5c3073 AS rust-builder
 WORKDIR /build
 # The image context can omit the workspace root. Use Thin-LTO with 4 codegen units
-# for balanced build speed and binary perf, keeping panic=unwind so http_server
-# isolates handler panics at the request boundary.
+# and 2 parallel Cargo jobs for bounded peak RAM and fast rebuilds, keeping
+# panic=unwind so http_server isolates handler panics at the request boundary.
 ENV CARGO_PROFILE_RELEASE_LTO=thin \
     CARGO_PROFILE_RELEASE_CODEGEN_UNITS=4 \
     CARGO_PROFILE_RELEASE_STRIP=true \
-    CARGO_PROFILE_RELEASE_PANIC=unwind
+    CARGO_PROFILE_RELEASE_PANIC=unwind \
+    CARGO_BUILD_JOBS=2
 
 COPY crates/toonstudio-core-api/Cargo.toml /build/crates/toonstudio-core-api/Cargo.toml
 COPY crates/toonstudio-core-api/Cargo.lock /build/crates/toonstudio-core-api/Cargo.lock
@@ -70,7 +71,6 @@ RUN --mount=type=cache,id=core-api-cargo-reg,target=/usr/local/cargo/registry \
       /build/crates/*/src \
       /build/crates/*/examples
 
-COPY data/catalog /build/catalog-data
 COPY crates /build/crates
 RUN --mount=type=cache,id=core-api-cargo-reg,target=/usr/local/cargo/registry \
     find /build/crates -name '*.rs' -exec touch {} + \
@@ -101,7 +101,7 @@ ENV NODE_ENV=production \
 COPY --from=rust-builder --chmod=0755 \
   /usr/local/bin/toonstudio-core-api-server \
   /usr/local/bin/toonstudio-core-api-server
-COPY --from=rust-builder --chown=app:app /build/catalog-data /app/catalog-data
+COPY --chown=app:app data/catalog /app/catalog-data
 COPY --chown=app:app deploy/trust /app/deploy/trust
 COPY --chown=app:app --chmod=0755 deploy/core-api/entrypoint.sh /app/deploy/core-api/entrypoint.sh
 COPY --chown=app:app RELEASE_SHA /app/RELEASE_SHA
@@ -129,7 +129,7 @@ ENV NODE_ENV=production \
 COPY --from=rust-builder --chmod=0755 \
   /usr/local/bin/toonstudio-core-api-server \
   /usr/local/bin/toonstudio-core-api-server
-COPY --from=rust-builder --chown=app:app /build/catalog-data /app/catalog-data
+COPY --chown=app:app data/catalog /app/catalog-data
 COPY --chown=app:app deploy/trust /app/deploy/trust
 COPY --chown=app:app --chmod=0755 deploy/core-api/entrypoint.sh /app/deploy/core-api/entrypoint.sh
 COPY --chown=app:app RELEASE_SHA /app/RELEASE_SHA

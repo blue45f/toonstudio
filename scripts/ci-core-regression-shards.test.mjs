@@ -49,18 +49,18 @@ test("required regression manifest remains sorted, unique and partitioned exactl
 test("장시간 명령 기록의 중복 판정과 기록 탐색·복구 회귀를 필수 foundation에서 실행한다", () => {
   const execution = executionTargetsByShard();
   const files = Object.fromEntries(SHARD_NAMES.map((name) => [name, resolveRequiredTargets(expandGlobTargets(execution[name]))]));
-  for (const target of [
-    "apps/web/src/domains/creator/studio-cuttoon-editor/runtime/history/studio-command-journal-identity.test.ts",
-    "apps/web/src/domains/creator/studio-cuttoon-editor/studio-command-journal-sequence-identity.test.ts",
-    "apps/web/src/domains/creator/studio-cuttoon-editor/studio-command-journal.test.ts",
-    "apps/web/src/domains/creator/workspace/pages-history-command-journal-client.test.ts",
-    "apps/web/src/domains/creator/live/studio-pages-history-command-journal.test.ts",
-    "apps/web/src/domains/creator/live/studio-pages-history-durable-runtime.test.ts",
-    "apps/web/src/domains/creator/live/studio-pages-history-journal-long-session.test.ts",
+  for (const [target, expectedShard] of [
+    ["apps/web/src/domains/creator/studio-cuttoon-editor/runtime/history/studio-command-journal-identity.test.ts", "studio-foundation"],
+    ["apps/web/src/domains/creator/studio-cuttoon-editor/studio-command-journal-sequence-identity.test.ts", "studio-foundation"],
+    ["apps/web/src/domains/creator/studio-cuttoon-editor/studio-command-journal.test.ts", "studio-foundation"],
+    ["apps/web/src/domains/creator/workspace/pages-history-command-journal-client.test.ts", "studio-3d"],
+    ["apps/web/src/domains/creator/live/studio-pages-history-command-journal.test.ts", "studio-foundation"],
+    ["apps/web/src/domains/creator/live/studio-pages-history-durable-runtime.test.ts", "studio-foundation"],
+    ["apps/web/src/domains/creator/live/studio-pages-history-journal-long-session.test.ts", "studio-foundation"],
   ]) {
     assert.ok(REQUIRED_VITEST_TARGETS.includes(target), `필수 명령 기록 회귀 누락: ${target}`);
-    assert.equal(shardForTarget(target), "studio-foundation", target);
-    assert.deepEqual(SHARD_NAMES.filter((owner) => files[owner].includes(target)), ["studio-foundation"], `실제 수집 누락·중복: ${target}`);
+    assert.equal(shardForTarget(target), expectedShard, target);
+    assert.deepEqual(SHARD_NAMES.filter((owner) => files[owner].includes(target)), [expectedShard], `실제 수집 누락·중복: ${target}`);
     assert.ok(!SERIAL_TEST_FILES.includes(target), `일반 shard에서 빠지는 성능 시험: ${target}`);
   }
 });
@@ -155,26 +155,28 @@ test("통합 테스트 위치를 허용하면서 경로 이탈과 명령 인자�
   }
 });
 
-test("required foundation execution includes virtual-world consent, media and compiler integration regressions", () => {
-  const foundation = executionTargetsByShard()["studio-foundation"];
-  for (const target of [
-    "apps/web/src/domains/creator/virtual-space",
-    "apps/web/src/domains/creator/review/handoff",
-    "apps/web/src/domains/creator/review/export",
-    "apps/web/src/domains/creator/review/production",
-    "apps/web/src/domains/creator/review/task-completion",
-    "apps/web/src/domains/creator/review/resolution",
-    "packages/studio-project-model/src/__tests__/review-task-role-assignment.test.ts",
-    "packages/studio-project-model/src/__tests__/world-tilemap.test.ts",
-    "apps/web/src/domains/creator/review/comment-editor-selection.test.ts",
-    "apps/web/src/domains/creator/live/huddle",
-    "apps/web/tests/vite-react-compiler-runtime-interop.test.ts",
+test("required foundation and character execution includes virtual-world consent, media and compiler integration regressions", () => {
+  const execution = executionTargetsByShard();
+  const foundation = execution["studio-foundation"];
+  const character = execution["studio-character"];
+  for (const [target, owner] of [
+    ["apps/web/src/domains/creator/virtual-space", "studio-character"],
+    ["apps/web/src/domains/creator/review/handoff", "studio-foundation"],
+    ["apps/web/src/domains/creator/review/export", "studio-foundation"],
+    ["apps/web/src/domains/creator/review/production", "studio-foundation"],
+    ["apps/web/src/domains/creator/review/task-completion", "studio-foundation"],
+    ["apps/web/src/domains/creator/review/resolution", "studio-foundation"],
+    ["packages/studio-project-model/src/__tests__/review-task-role-assignment.test.ts", "studio-foundation"],
+    ["packages/studio-project-model/src/__tests__/world-tilemap.test.ts", "studio-foundation"],
+    ["apps/web/src/domains/creator/review/comment-editor-selection.test.ts", "studio-foundation"],
+    ["apps/web/src/domains/creator/live/huddle", "studio-foundation"],
+    ["apps/web/tests/vite-react-compiler-runtime-interop.test.ts", "studio-foundation"],
   ]) {
     assert.ok(REQUIRED_VITEST_TARGETS.includes(target), `missing protected regression target: ${target}`);
-    assert.equal(shardForTarget(target), "studio-foundation", target);
-    assert.ok(targetIsCovered(target, foundation), `target must execute in foundation: ${target}`);
+    assert.equal(shardForTarget(target), owner, target);
+    assert.ok(targetIsCovered(target, execution[owner]), `target must execute in ${owner}: ${target}`);
   }
-  for (const test of [
+  for (const target of [
     "apps/web/src/domains/creator/review/handoff/studio-review-editor-host.test.ts",
     "apps/web/src/domains/creator/review/handoff/StudioReviewEditorHandoffMount.test.tsx",
     "apps/web/src/domains/creator/review/production/studio-review-production-controller.test.ts",
@@ -184,12 +186,14 @@ test("required foundation execution includes virtual-world consent, media and co
     "apps/web/src/domains/creator/review/task-completion/studio-review-task-completion-controller.test.ts",
     "apps/web/src/domains/creator/review/export/studio-review-export.test.ts",
     "apps/web/src/domains/creator/review/export/StudioReviewExport.test.tsx",
+    "apps/web/src/domains/creator/live/huddle/studio-p2p-huddle-controller.test.ts",
+    "apps/web/src/domains/creator/live/huddle/studio-p2p-huddle-events.test.ts",
+  ]) assert.ok(targetIsCovered(target, foundation), `required execution omitted ${target}`);
+  for (const target of [
     "apps/web/src/domains/creator/virtual-space/studio-virtual-space-social.test.ts",
     "apps/web/src/domains/creator/virtual-space/studio-virtual-space-world.test.ts",
     "apps/web/src/domains/creator/virtual-space/studio-virtual-space-npc-director.test.ts",
-    "apps/web/src/domains/creator/live/huddle/studio-p2p-huddle-controller.test.ts",
-    "apps/web/src/domains/creator/live/huddle/studio-p2p-huddle-events.test.ts",
-  ]) assert.ok(targetIsCovered(test, foundation), `required execution omitted ${test}`);
+  ]) assert.ok(targetIsCovered(target, character), `required character execution omitted ${target}`);
 });
 
 test("real product selectors partition into static and mandatory PostgreSQL execution without losing or duplicating a suite", () => {
@@ -688,7 +692,11 @@ test("구매 번들의 출처·저장·아카이브·장식·캐시 회귀는 re
     "apps/web/src/domains/creator/bg3d/studio-bg3d-genre-scene-pack-links.test.ts",
   ]) {
     assert.ok(REQUIRED_VITEST_TARGETS.includes(target), `필수 번들 회귀 누락: ${target}`);
-    const expected = target.includes("/bg3d/") ? "studio-3d" : "studio-foundation";
+    const expected = target.includes("/bg3d/")
+      ? "studio-3d"
+      : target.includes("/virtual-space/")
+        ? "studio-character"
+        : "studio-foundation";
     assert.deepEqual(SHARD_NAMES.filter((name) => targetIsCovered(target, execution[name])), [expected], target);
   }
 });
@@ -735,14 +743,14 @@ test("foundation 초기 sparse checkout은 전체 기본 래스터 소품 입력
   }
 });
 
-test("가상 오피스 원본·런타임·기존 시트 검증 입력은 소유 foundation shard에만 복원한다", () => {
+test("가상 오피스 원본·런타임·기존 시트 검증 입력은 소유 character shard에만 복원한다", () => {
   const execution = executionTargetsByShard();
   for (const target of [
     "apps/web/src/domains/creator/virtual-space/office2d/office2d-atlas-frames.test.ts",
     "apps/web/src/domains/creator/virtual-space/studio-virtual-space-office-environments.test.ts",
   ]) {
-    assert.equal(shardForTarget(target), "studio-foundation", target);
-    assert.deepEqual(SHARD_NAMES.filter((name) => targetIsCovered(target, execution[name])), ["studio-foundation"], target);
+    assert.equal(shardForTarget(target), "studio-character", target);
+    assert.deepEqual(SHARD_NAMES.filter((name) => targetIsCovered(target, execution[name])), ["studio-character"], target);
   }
   const workflow = readFileSync(new URL("../.github/workflows/ci.yml", import.meta.url), "utf8");
   const staticJob = workflow.slice(workflow.indexOf("\n  static:\n"), workflow.indexOf("\n  serial:\n"));
@@ -752,13 +760,13 @@ test("가상 오피스 원본·런타임·기존 시트 검증 입력은 소유 
     "/apps/web/public/assets/virtual-studio/office-themes-v1/",
     "/apps/web/public/assets/virtual-studio/toon-office-v1/characters/",
   ];
-  const declarations = [...staticJob.matchAll(/\$\{\{ matrix\.shard == 'studio-foundation' && '([^']+)' \|\| '' \}\}/gu)]
+  const declarations = [...staticJob.matchAll(/\$\{\{ matrix\.shard == 'studio-character' && '([^']+)' \|\| '' \}\}/gu)]
     .map((match) => match[1]).filter((path) => /\/(?:office-cast-v2|office-cast-harbor|office-themes-v1|toon-office-v1\/characters)\/$/u.test(path));
   assert.deepEqual(declarations.sort(), expected);
   for (const path of expected) {
     assert.equal(workflow.split(path).length - 1, 1, `${path}: 초기 조건 경로는 한 번만 선언해야 합니다.`);
     for (const shard of SHARD_NAMES) {
-      assert.equal(sparsePatterns(staticJob, { shard }).includes(path), shard === "studio-foundation", `${shard}: 오피스 원본 입력 경계 ${path}`);
+      assert.equal(sparsePatterns(staticJob, { shard }).includes(path), shard === "studio-character", `${shard}: 오피스 원본 입력 경계 ${path}`);
     }
   }
 });
@@ -868,7 +876,7 @@ test("studio-foundation 분할 실행기는 jsdom과 순수 Node 테스트를 �
   assert.ok(nodeThreads);
   assert.ok(nodeThreads.argv.includes("--pool=threads"));
   assert.ok(nodeThreads.argv.includes("--maxWorkers=4"));
-  assert.equal(jsdomCommands.length, 3);
+  assert.equal(jsdomCommands.length, 2);
   for (const jsdomCommand of jsdomCommands) {
     assert.ok(jsdomCommand.argv.includes("--pool=forks"));
     assert.ok(jsdomCommand.argv.includes("--maxWorkers=4"));

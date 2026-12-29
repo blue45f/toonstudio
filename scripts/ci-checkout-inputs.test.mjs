@@ -9,7 +9,7 @@ import { fileURLToPath } from "node:url";
 import { runInNewContext } from "node:vm";
 import { parse } from "yaml";
 import { assertTrackedDocumentInputs, fixtureGitEnvironment, sparsePatterns } from "./ci-checkout-test-helpers.mjs";
-import { executionTargetsByShard } from "./ci-core-regression-shards-impl.mjs";
+import { executionTargetsByShard, shardForTarget } from "./ci-core-regression-shards-impl.mjs";
 import { readBuildJobTargets } from "./ci-regression-registration.mjs";
 import { resolveRequiredTargets } from "./run-core-vitest.mjs";
 import { assertCompleteCoverage, parseArguments, partitionFiles } from "./typecheck-shards.mjs";
@@ -464,7 +464,8 @@ test("3D 인물 매니페스트는 공통 입력이고 실제 장면 모델과 �
 test("기반 회귀는 가상 작업실 VRM·검수 가구와 컷 불러오기 입력만 최초 체크아웃한다", async () => {
   const workflow = suiteSource("ci");
   const block = workflow.slice(workflow.indexOf("\n  static:\n"), workflow.indexOf("\n  serial:\n"));
-  const patterns = sparsePatterns(block, { shard: "studio-foundation" });
+  const patterns = sparsePatterns(block, { shard: "studio-character" });
+  const foundationPatterns = sparsePatterns(block, { shard: "studio-foundation" });
   const scene = await fs.readFile(path.join(root, "apps/web/src/domains/creator/virtual-space/three/studio-virtual-space-three-scene.ts"), "utf8");
   const legacyCatalog = scene.match(/const LEGACY_STUDIO_THREE_VRM_URLS = \[([^\]]+)\] as const/u)?.[1];
   assert(legacyCatalog, "실제 씬의 기존 VRM 카탈로그가 필요합니다.");
@@ -506,7 +507,11 @@ test("기반 회귀는 가상 작업실 VRM·검수 가구와 컷 불러오기 �
     git("config", "core.sparseCheckoutCone", "false");
     await fs.writeFile(path.join(directory, ".git/info/sparse-checkout"), `${patterns.join("\n")}\n`);
     git("read-tree", "-mu", tree);
-    for (const file of [...models, ...motionImages, "apps/web/public/vrm/LICENSES.md"]) assert((await fs.stat(path.join(directory, file))).isFile(), file);
+    for (const file of [...models, "apps/web/public/vrm/LICENSES.md"]) assert((await fs.stat(path.join(directory, file))).isFile(), file);
+    for (const file of [...motionImages, ...omitted]) await assert.rejects(fs.access(path.join(directory, file)), { code: "ENOENT" });
+    await fs.writeFile(path.join(directory, ".git/info/sparse-checkout"), `${foundationPatterns.join("\n")}\n`);
+    git("read-tree", "-mu", tree);
+    for (const file of motionImages) assert((await fs.stat(path.join(directory, file))).isFile(), file);
     for (const file of omitted) await assert.rejects(fs.access(path.join(directory, file)), { code: "ENOENT" });
   } finally {
     await fs.rm(directory, { recursive: true, force: true });
@@ -618,6 +623,7 @@ test("방 배치 전체 카탈로그는 필수 전체 체크아웃 build에서 �
   assert(!foundation.has("/apps/web/public/assets/studio/cc0-20260906/assets/polyhaven-coffee-table-round-01/coffee_table_round_01.glb"));
   const target = "apps/web/src/domains/creator/workspace/multi-object-layout.test.ts";
   const execution = executionTargetsByShard();
+  assert.equal(shardForTarget(target), "studio-3d");
   assert(readBuildJobTargets(workflow).includes(target));
   assert(Object.values(execution).every(targets => !targets.includes(target)), "필수 build 회귀의 static 중복 실행");
 });

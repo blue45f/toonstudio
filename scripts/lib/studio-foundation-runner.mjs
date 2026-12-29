@@ -9,7 +9,7 @@ const JSDOM_ENV_HEADER = /(?:^|\n)\s*(?:\/\/|\/?\*+)\s*@vitest-environment\s+jsd
 const WORKER_INCOMPATIBLE_NODE_CALL = /(?:^|[^\w.])process\.(?:chdir|exit)\s*\(/u;
 
 export const DEFAULT_FORKS_ONLY_NODE_FILES = Object.freeze([]);
-export const DEFAULT_JSDOM_BATCH_COUNT = 3;
+export const DEFAULT_JSDOM_BATCH_COUNT = 2;
 export const DEFAULT_SHARD_MAX_WORKERS = 4;
 
 /** Classify a studio-foundation test file into its safest Vitest worker pool. */
