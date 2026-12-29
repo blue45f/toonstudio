@@ -15,6 +15,7 @@ import type { StudioMainMenuItem } from "../workspace/main-menu-model";
 import type { StudioDrawingClarityAction, StudioDrawingClarityQuickAction } from "./StudioDrawingClarityMore";
 
 import "./StudioDrawingTaskActions.css";
+import "./studio-drawing-mobile-shelf.css";
 
 const cutCountTerms = [...CUT_COUNT_TERMS.ko, ...CUT_COUNT_TERMS.en].map(normalizeStudioSearchText);
 
@@ -42,9 +43,9 @@ export function StudioDrawingClarityTaskActions({ actions, filterItems, run, qui
   readonly actions: readonly StudioDrawingClarityAction[];
   readonly filterItems?: readonly StudioMainMenuItem[];
   readonly run: (action: StudioDrawingClarityAction) => void;
-  /** 분류를 고르기 전 맨 위 한 줄(검색·미리보기·공유·전체 화면). */
+  /** 원고 도구 아래에 둘 미리보기·공유·화면 설정. */
   readonly quick?: readonly StudioDrawingClarityQuickAction[];
-  /** 같은 줄 끝에 그대로 두는 기존 단추(퀵 메뉴). 자기 동작이 끝나면 시트를 닫는다. */
+  /** 엄지 메뉴가 열린 뒤에만 시트를 닫는다. */
   readonly quickNode?: ReactNode;
   readonly onQuickNode?: () => void;
   /** 문서 작업공간의 퀵모드 단추가 들어올 자리. 선택 작업 줄과 같은 id를 나눠 쓰므로 한 번에 한 곳만 그린다. */
@@ -81,6 +82,8 @@ export function StudioDrawingClarityTaskActions({ actions, filterItems, run, qui
   const requested = matchDrawingPanel(query);
   const found = needle ? actions.filter(action => action.id === requested || matches(action.label) || (action.id === "cut" && wantsCutCount)) : [];
   const filters = needle ? filterItems?.filter(item => matches(item.label)) ?? [] : [];
+  const quickMatches = needle ? quick.filter(item => matches(item.label) && !found.some(action => action.id === item.id)) : [];
+  const resultCount = found.length + filters.length + quickMatches.length;
 
   const onSearchKey = (event: KeyboardEvent<HTMLElement>) => {
     if (composing.current || event.nativeEvent.isComposing || event.nativeEvent.keyCode === 229) {
@@ -101,11 +104,20 @@ export function StudioDrawingClarityTaskActions({ actions, filterItems, run, qui
     event.preventDefault();
     if (enter && event.repeat) return;
     const buttons = Array.from(root.current?.querySelectorAll<HTMLButtonElement>(".studio-drawing-task-list button:enabled") ?? []);
-    if (enter && found.length + filters.length === 1) return buttons[0]?.click();
+    if (enter && resultCount === 1) return buttons[0]?.click();
     const index = buttons.findIndex(button => button === event.target);
     const next = event.key === "ArrowUp" ? (index === -1 ? buttons.length : index) - 1 : index + 1;
     (buttons[next] ?? input).focus();
   };
+  const quickButton = ({ icon: Icon, ...action }: StudioDrawingClarityQuickAction) => (
+    <button key={action.id} type="button" data-studio-more-quick={action.id} {...action.dataAttributes}
+      className={needle ? "studio-drawing-task-action studio-drawing-task-action-visual" : undefined}
+      aria-pressed={action.pressed} onKeyDown={needle ? onSearchKey : undefined} onClick={() => run(action)}>
+      <ActionIcon icon={Icon} glyph={action.id === "handedness" ? "hand" : undefined} size={24} />
+      <span>{action.label}</span>
+      {needle && <ArrowUpRight size={18} aria-hidden />}
+    </button>
+  );
   const actionRow = (action: StudioDrawingClarityAction) => {
     const Icon = STUDIO_DRAWING_TASK_ICONS[action.id];
     return <button key={action.id} type="button" data-studio-clarity-action={action.id}
@@ -146,23 +158,12 @@ export function StudioDrawingClarityTaskActions({ actions, filterItems, run, qui
     })}
   </nav>;
   return <div ref={root} data-studio-drawing-task-browser="true">
-    {!active && (quick.length > 0 || quickNode) ? <div role="group" aria-label={bt("자주 쓰는 작업", "Frequent actions")}
-      className="studio-drawing-task-quick-row" data-studio-more-quick-row="true">
-      {quick.map(({ icon: Icon, ...action }) => <button key={action.id} type="button" data-studio-more-quick={action.id}
-        aria-pressed={action.pressed} {...action.dataAttributes} onClick={() => run(action)}>
-        <ActionIcon icon={Icon} glyph={action.id === "handedness" ? "hand" : undefined} size={24} /><span>{action.label}</span>
-      </button>)}
-      {/* 단추의 자기 동작(휠 열기)이 끝난 다음 차례에 시트를 닫는다. 같은 누름 안에서 먼저 닫으면 단추가 사라져 자기 동작이 불리지 않는다. */}
-      {quickNode ? <span data-studio-clarity-mobile-quick-actions="true"
-        onClickCapture={() => { if (onQuickNode) window.setTimeout(onQuickNode, 0); }}>{quickNode}</span> : null}
-      {quickModeSlot ? <span data-studio-more-quick-mode="true" onClickCapture={() => { if (onQuickNode) window.setTimeout(onQuickNode, 0); }}>
-        <StudioMobileQuickModeSlot className="flex min-w-0 empty:hidden" /></span> : null}
-    </div> : null}
     {!active && <label className="studio-drawing-task-search"><ActionIcon icon={Search} />
       <input ref={search} type="search" aria-label={bt("원고 명령 검색", "Search draft commands")} style={{ minHeight: 44 }}
         onCompositionStart={() => { composing.current = true; }} onCompositionEnd={() => { composing.current = false; }}
         onBlur={() => { composing.current = false; }} onKeyDown={onSearchKey}
-        placeholder={bt("도구 또는 필터 이름 검색", "Find a tool or filter")} value={query} onChange={event => setQuery(event.target.value)} />
+        placeholder={quick.length ? bt("도구·필터·설정 검색", "Tools, filters, settings") : bt("도구 또는 필터 이름 검색", "Find a tool or filter")}
+        value={query} onChange={event => setQuery(event.target.value)} />
     </label>}
     {active ? <>
       <header className="studio-drawing-task-category-heading">
@@ -177,7 +178,8 @@ export function StudioDrawingClarityTaskActions({ actions, filterItems, run, qui
         onClick={() => run({ id: item.id, label: item.label, run: item.onSelect })}>
         <span>{item.label}{item.disabled && item.unavailableReason ? ` — ${item.unavailableReason}` : ""}</span><ArrowUpRight size={18} aria-hidden />
       </button>)}
-      {!found.length && !filters.length && <p role="status">{bt("일치하는 도구나 필터가 없어요.", "No matching tools or filters.")}</p>}
+      {quickMatches.map(quickButton)}
+      {resultCount === 0 && <p role="status">{bt("일치하는 도구나 필터가 없어요.", "No matching tools or filters.")}</p>}
     </div> : <>
       {directTools.length > 0 ? <div role="group" aria-label={bt("바로 여는 그리기 도구", "Open drawing tools")}
         className="studio-drawing-direct-tools">
@@ -193,5 +195,15 @@ export function StudioDrawingClarityTaskActions({ actions, filterItems, run, qui
         {choices}
       </details> : groups.length === 1 && choices}
     </>}
+    {/* 검색 중에도 퀵모드가 선택 작업 줄로 옮겨 가지 않도록 포털 자리를 유지한다. */}
+    {!active && (quick.length > 0 || quickNode) ? <div role="group" hidden={Boolean(needle)} aria-label={bt("자주 쓰는 작업", "Frequent actions")}
+      className="studio-drawing-task-quick-row" data-studio-more-quick-row="true">
+      {!needle && quick.map(quickButton)}
+      {/* 단추의 자기 동작(휠 열기)이 끝난 다음 차례에 시트를 닫는다. 같은 누름 안에서 먼저 닫으면 단추가 사라져 자기 동작이 불리지 않는다. */}
+      {quickNode ? <span data-studio-clarity-mobile-quick-actions="true"
+        onClickCapture={() => { if (onQuickNode) window.setTimeout(onQuickNode, 0); }}>{quickNode}</span> : null}
+      {quickModeSlot ? <span data-studio-more-quick-mode="true" onClickCapture={() => { if (onQuickNode) window.setTimeout(onQuickNode, 0); }}>
+        <StudioMobileQuickModeSlot className="flex min-w-0 empty:hidden" /></span> : null}
+    </div> : null}
   </div>;
 }

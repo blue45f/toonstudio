@@ -1,0 +1,21 @@
+/* 보조 작업과 그림 도구를 구분하고 검색 중에는 퀵모드 자리까지 함께 감춘다. */
+[data-studio-drawing-task-browser] .studio-drawing-task-quick-row {
+  margin-block: 8px;
+  padding-block: 12px;
+  border-block-start: 1px solid var(--color-line);
+}
+
+.studio-drawing-task-quick-row[hidden] {
+  display: none;
+}
+
+.studio-drawing-task-list [data-studio-more-quick][aria-pressed="true"] {
+  background: var(--color-accent-soft);
+  box-shadow: inset 0 0 0 1px var(--color-accent);
+}
+
+@media (forced-colors: active) {
+  [data-studio-drawing-task-browser] [data-studio-more-quick][aria-pressed="true"] {
+    border: 2px solid Highlight;
+  }
+}

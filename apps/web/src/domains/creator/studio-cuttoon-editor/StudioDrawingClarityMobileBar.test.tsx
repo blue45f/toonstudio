@@ -353,7 +353,7 @@ describe("웹 모바일 기본 상단", () => {
     await waitFor(() => expect(screen.queryByRole("dialog", { name: "원고 정보" })).toBeNull());
     expect(document.activeElement).toBe(trigger);
   });
-  it("더보기 맨 위 줄이 문서 작업공간의 퀵모드 자리를 맡고, 선택 작업 줄과 같은 id를 동시에 만들지 않으며, 누르면 시트를 닫는다", async () => {
+  it("더보기의 보조 작업은 검색 중에도 퀵모드 자리를 맡고, 선택 작업 줄과 같은 id를 동시에 만들지 않으며, 누르면 시트를 닫는다", async () => {
     const slotCount = () => document.querySelectorAll("#studio-document-quick-mode-slot").length;
     render(<div data-testid="selection-row"><StudioMobileQuickModeSlot /></div>);
     show();
@@ -371,6 +371,20 @@ describe("웹 모바일 기본 상단", () => {
     const quickMode = document.createElement("button");
     quickMode.type = "button"; quickMode.setAttribute("aria-label", "퀵모드"); quickMode.addEventListener("click", toggled);
     moreSlot?.append(quickMode);
+    const search = screen.getByRole("searchbox", { name: "원고 명령 검색" });
+    search.focus();
+    fireEvent.change(search, { target: { value: "전체 화면" } });
+    expect(screen.queryByRole("group", { name: "자주 쓰는 작업" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "퀵모드" })).toBeNull();
+    expect(slotCount()).toBe(1);
+    expect(document.getElementById("studio-document-quick-mode-slot")).toBe(moreSlot);
+    const result = within(screen.getByRole("dialog", { name: "원고 도구" })).getByRole("button", { name: "전체 화면 끄기" });
+    expect(result.getAttribute("aria-pressed")).toBe("true");
+    expect(result.hasAttribute("data-studio-mobile-app-mode")).toBe(true);
+    fireEvent.keyDown(search, { key: "Escape" });
+    expect(document.activeElement).toBe(search);
+    expect(within(row).getByRole("button", { name: "퀵모드" })).toBe(quickMode);
+    expect(toggled).not.toHaveBeenCalled();
     fireEvent.click(within(row).getByRole("button", { name: "퀵모드" }));
     expect(toggled).toHaveBeenCalledOnce();
     await waitFor(() => expect(screen.queryByRole("dialog", { name: "원고 도구" })).toBeNull());
@@ -378,7 +392,7 @@ describe("웹 모바일 기본 상단", () => {
     expect(slotCount()).toBe(1);
     expect(selectionRow.querySelector("#studio-document-quick-mode-slot")).not.toBeNull();
   });
-  it("더보기 맨 위 줄에서 기존 전체 화면 모드를 양방향 전환하고 현재 상태를 알린다", () => {
+  it("더보기 보조 작업에서 기존 전체 화면 모드를 양방향 전환하고 현재 상태를 알린다", () => {
     const value = session(), changed = vi.fn();
     function StatefulMode() {
       const [mobileImmersive, setMobileImmersive] = useState(true);
@@ -402,7 +416,7 @@ describe("웹 모바일 기본 상단", () => {
     expect(changed).toHaveBeenCalledTimes(2);
     expect(within(openMore().row).getByRole("button", { name: "전체 화면 끄기" }).getAttribute("aria-pressed")).toBe("true");
   });
-  it("더보기 맨 위 줄은 미리보기·공유·전체 화면·올가미·왼손 배치와 기존 엄지 메뉴 하나이고, 엄지 메뉴는 자기 동작을 실행한 뒤 시트를 닫는다", async () => {
+  it("그리기 도구 다음에 미리보기·공유·전체 화면·올가미·왼손 배치와 기존 엄지 메뉴를 두고, 엄지 메뉴는 자기 동작을 실행한 뒤 시트를 닫는다", async () => {
     const open = vi.fn();
     const label = "엄지 메뉴 · 오른쪽";
     show({ ...session(), mobileQuickActionsButton: <button type="button" aria-haspopup="menu" aria-expanded={false} onClick={open}>{label}</button> });
@@ -411,7 +425,11 @@ describe("웹 모바일 기본 상단", () => {
     expect(within(row).getAllByRole("button").map((node) => node.textContent))
       .toEqual(["미리보기", "공유", "전체 화면 끄기", "올가미로 고르기", "왼손 배치", label]);
     expect(within(row).getByRole("button", { name: "왼손 배치" }).getAttribute("aria-pressed")).toBe("false");
-    // 모든 명령 검색은 맨 위 줄이 아니라 시트 맨 끝 한 줄로, 검색어 없이도 보인다.
+    const tools = screen.getByRole("group", { name: "바로 여는 그리기 도구" });
+    const search = screen.getByRole("searchbox", { name: "원고 명령 검색" });
+    expect(search.compareDocumentPosition(tools) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(tools.compareDocumentPosition(row) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    // 모든 명령 검색은 시트 맨 끝 한 줄로, 검색어 없이도 보인다.
     const searchAll = screen.getByRole("button", { name: "모든 명령에서 찾기" });
     expect(within(row).queryByRole("button", { name: "모든 명령에서 찾기" })).toBeNull();
     expect(searchAll.closest("dialog")?.querySelector(".studio-drawing-dialog-content")?.lastElementChild).toBe(searchAll);
