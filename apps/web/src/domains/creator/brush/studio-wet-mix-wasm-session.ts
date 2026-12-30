@@ -68,17 +68,16 @@ type BaseStampParams = Omit<WetMixWasmStampParams, "jitterSeed" | "dabIndexBase"
 /**
  * 지원 조건 단일 판정:
  * - `useSpeedLoad`: Rust(dab 간격)·JS(raw pointer 간격) 불일치 방지를 위해 JS에서 계산해 전달한다.
- * - `bristleStreak > 0`: 현 ABI에 lookahead `next_dab`이 없어 원샷(`wetMixStroke`)만 진입한다.
+ * - `bristleStreak > 0`: 분할 호출 시 다음 도장을 `lookaheadNext`로 전달해 접선을 일치시킨다.
  */
 export function resolveWetMixWasmMixModel(
-  data: Uint8ClampedArray, w: number, h: number, settings: WetMixSettings, oneShot: boolean,
+  data: Uint8ClampedArray, w: number, h: number, settings: WetMixSettings, _oneShot?: boolean,
 ): WetMixWasmMixModel | null {
   if (!Number.isInteger(w) || !Number.isInteger(h) || w <= 0 || h <= 0) return null;
   if (w > MAX_U32 || h > MAX_U32 || w * h > MAX_SINGLE_ROI_PIXELS || data.length < w * h * 4) return null;
   if (clamp01(settings.strength) <= 0 || settings.radiusPx > MAX_WASM_RADIUS_PX) return null;
   if (settings.tip || clamp01(settings.perBristleColorJitter ?? 0) > 0) return null;
   if ((settings.alphaThreshold ?? 0) > 0) return null;
-  if (!oneShot && clamp01(settings.bristleStreak ?? 0) > 0) return null;
   if (settings.kubelkaMunkFast) return getPhysicalMediaBridgeRuntime() === null ? "km7" : null;
   const model = settings.mixModel ?? "lerp";
   if (model === "lerp" || model === "ryb") return model;
@@ -138,6 +137,7 @@ function flushDirtyInto(session: WetMixWasmSession, data: Uint8ClampedArray, w: 
 function stampBatch(
   session: WetMixWasmSession, batch: readonly RetouchDab[], speeds: readonly number[],
   dabIndexBase: number, wellInit: boolean, jitterSeed: number, base: BaseStampParams,
+  nextAfterBatch?: RetouchDab,
 ): void {
   const family = base.familyOil ? "oil" : "wash";
   if ((base.blur ?? 0) <= 0) {
@@ -147,18 +147,17 @@ function stampBatch(
       const cov = resolveStudioHandFeelMediaLoadV1({ speed: speeds[i]!, family }).coverageScale;
       scaled[i] = { x: d.x, y: d.y, size: d.size, strength: d.strength * cov };
     }
-    session.stampDabs(scaled, { ...base, jitterSeed, dabIndexBase, resetWellAndLoad: !wellInit });
+    session.stampDabs(scaled, { ...base, jitterSeed, dabIndexBase, resetWellAndLoad: !wellInit, lookaheadNext: nextAfterBatch });
     return;
   }
   let offset = 0, initialized = wellInit;
   while (offset < batch.length) {
     const cov = resolveStudioHandFeelMediaLoadV1({ speed: speeds[offset]!, family }).coverageScale;
     let end = offset + 1;
-    while (end < batch.length && resolveStudioHandFeelMediaLoadV1({ speed: speeds[end]!, family }).coverageScale === cov) {
-      end += 1;
-    }
+    while (end < batch.length && resolveStudioHandFeelMediaLoadV1({ speed: speeds[end]!, family }).coverageScale === cov) end += 1;
     session.stampDabs(batch.slice(offset, end), {
-      ...base, strength: base.strength * cov, jitterSeed, dabIndexBase: dabIndexBase + offset, resetWellAndLoad: !initialized,
+      ...base, strength: base.strength * cov, jitterSeed, dabIndexBase: dabIndexBase + offset,
+      resetWellAndLoad: !initialized, lookaheadNext: end < batch.length ? batch[end] : nextAfterBatch,
     });
     initialized = true;
     offset = end;
@@ -203,6 +202,7 @@ export function tryCreateWetMixWasmStrokeSession(
     const batch: RetouchDab[] = [], batchSpeeds: number[] = [];
     let scan = stamped;
     while (scan < dabs.length) {
+      if (!ended && (base.bristleStreak ?? 0) > 0 && scan + 1 >= dabs.length) break;
       const speed = speeds.at(scan, ended);
       if (speed === null) break;
       batch.push(dabs[scan]!);
@@ -210,9 +210,10 @@ export function tryCreateWetMixWasmStrokeSession(
       scan += 1;
     }
     if (batch.length === 0) return null;
+    const nextAfterBatch = !ended ? dabs[scan] : undefined;
     for (const d of batch) area.touch(d, Math.max(1, safeRadius * d.size));
     try {
-      stampBatch(session, batch, batchSpeeds, stamped, wellInit, jitterSeed, base);
+      stampBatch(session, batch, batchSpeeds, stamped, wellInit, jitterSeed, base, nextAfterBatch);
       wellInit = true;
       stamped = scan;
       flushDirtyInto(session, data, w, h);

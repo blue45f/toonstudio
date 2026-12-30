@@ -286,4 +286,51 @@ describe("wasm64-wet-mix-bridge", () => {
       }
     }
   });
+
+  it.each([
+    { label: "wasm32", path: WASM32_PATH, memory64: false },
+    { label: "memory64", path: WASM64_PATH, memory64: true },
+  ])("$label: lookaheadNext 청크 호출이 원샷과 0 LSB 일치하고 상한 초과를 거부한다", async ({ path, memory64 }) => {
+    const rt = await loadLocalRuntime(path, memory64);
+    const [w, h] = [64, 64];
+    const bg = new Uint8Array(w * h * 4).fill(180);
+    const dabs = [
+      { x: 14, y: 20, size: 1, strength: 1 },
+      { x: 24, y: 28, size: 1, strength: 0.9 },
+      { x: 36, y: 22, size: 0.95, strength: 1 },
+      { x: 46, y: 34, size: 1, strength: 0.85 },
+    ];
+    const baseParams = {
+      radiusPx: 10, hardness: 0.55, strength: 0.8, wetness: 0.6, pickup: 0.45,
+      paintR: 220, paintG: 50, paintB: 25, loadDepletion: 0.08,
+      bristleStreak: 0.35, paperGrainDepth: 0.4, blur: 0.25,
+      mixModel: "km7" as const, jitterSeed: 42, familyOil: true,
+    };
+    const once = tryCreateWetMixWasmSession(w, h, "single-roi", rt)!;
+    const chunk = tryCreateWetMixWasmSession(w, h, "single-roi", rt)!;
+    try {
+      once.uploadTile(0, 0, w, h, bg);
+      chunk.uploadTile(0, 0, w, h, bg);
+      expect(once.stampDabs(dabs, { ...baseParams, resetWellAndLoad: true })).toBe(dabs.length);
+      for (let i = 0; i < dabs.length; i += 1) {
+        const next = dabs[i + 1];
+        expect(chunk.stampDabs([dabs[i]!], {
+          ...baseParams,
+          dabIndexBase: i,
+          resetWellAndLoad: i === 0,
+          lookaheadNext: next ? { x: next.x, y: next.y } : undefined,
+        })).toBe(1);
+      }
+      const dOnce = once.readDirtyRgba();
+      const dChunk = chunk.readDirtyRgba();
+      expect(dChunk).toEqual(dOnce);
+      expect(() => chunk.stampDabs(
+        new Array(65_536).fill({ x: 1, y: 1, size: 1, strength: 1 }),
+        { ...baseParams, lookaheadNext: { x: 2, y: 2 } },
+      )).toThrow(RangeError);
+    } finally {
+      once.destroy();
+      chunk.destroy();
+    }
+  });
 });

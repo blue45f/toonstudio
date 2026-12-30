@@ -107,7 +107,7 @@ describe("studio-wet-mix-wasm-session", () => {
     const buf = new Uint8ClampedArray(64 * 64 * 4);
     const oil = studioOilWetSettings({ radiusPx: 14, stroke: "#d9480f" });
     expect(resolveWetMixWasmMixModel(buf, 64, 64, oil, true)).toBe("km7");
-    expect(resolveWetMixWasmMixModel(buf, 64, 64, oil, false)).toBeNull();
+    expect(resolveWetMixWasmMixModel(buf, 64, 64, oil, false)).toBe("km7");
 
     const base: WetMixSettings = {
       radiusPx: 12, hardness: 0.5, strength: 0.7, wetness: 0.55, pickup: 0.45,
@@ -187,11 +187,14 @@ describe("studio-wet-mix-wasm-session", () => {
     }
   });
 
-  it("bristleStreak > 0 분할 세션은 JS를 유지하고 bristleStreak === 0 분할 세션은 WASM을 사용한다", async () => {
-    const rt = await loadLocalRuntime(WASM32_PATH, false);
-    const [w, h] = [160, 120];
+  it.each([
+    { label: "wasm32", path: WASM32_PATH, memory64: false },
+    { label: "memory64", path: WASM64_PATH, memory64: true },
+  ])("$label: bristleStreak > 0 실시간 분할 세션도 WASM에 진입하고 원샷과 0 LSB·JS와 <= 1 LSB 일치한다", async ({ path, memory64 }) => {
+    const rt = await loadLocalRuntime(path, memory64);
+    const [w, h] = [192, 144];
     const base = makeCanvas(w, h);
-    const points = Array.from({ length: 16 }, (_, i) => ({ x: 16 + i * 8, y: 60 + Math.sin(i * 0.5) * 20 }));
+    const points = Array.from({ length: 24 }, (_, i) => ({ x: 16 + i * 6.5, y: 72 + Math.sin(i * 0.45) * 28 }));
 
     let createCalls = 0;
     const slot: WetMixWasmCachedSlot = {
@@ -202,32 +205,47 @@ describe("studio-wet-mix-wasm-session", () => {
       },
     };
 
-    // 1) JS 기준선
-    setCachedWetMixRuntimeSlot(null);
-    const bristleSettings = studioOilWetSettings({ radiusPx: 10, stroke: "#d9480f" });
-    const jsBristle = base.slice();
-    drive(createWetMixStrokeSession(jsBristle, w, h, bristleSettings), points, 3);
-    const noBristleSettings: WetMixSettings = {
-      radiusPx: 10, hardness: 0.5, strength: 0.72, wetness: 0.6, pickup: 0.45,
-      paintColor: { r: 210, g: 60, b: 20 }, blur: 0.35, blurJitter: 0.3, wetnessJitter: 0.25,
-      mixModel: "spectral-wgm", spectralBands: 7,
-    };
-    const jsNoBristle = base.slice();
-    drive(createWetMixStrokeSession(jsNoBristle, w, h, noBristleSettings), points, 3);
+    const cases: readonly (readonly [string, WetMixSettings])[] = [
+      ["km7+bristle=0.22+paper=0.14", studioOilWetSettings({ radiusPx: 11, stroke: "#d9480f" })],
+      ["km7+bristle=0.35+blur=0.25", {
+        ...studioOilWetSettings({ radiusPx: 11, stroke: "#d9480f" }),
+        bristleStreak: 0.35, paperGrainDepth: 0.4, loadDepletion: 0.08, blur: 0.25,
+      }],
+      ["ryb+bristle=0.3+blur=0.25", {
+        radiusPx: 11, hardness: 0.5, strength: 0.72, wetness: 0.6, pickup: 0.45,
+        paintColor: { r: 210, g: 180, b: 20 }, bristleStreak: 0.3, paperGrainDepth: 0.25,
+        blur: 0.25, mixModel: "ryb",
+      }],
+      ["lerp+bristle=0.4", {
+        radiusPx: 11, hardness: 0.55, strength: 0.75, wetness: 0.55, pickup: 0.4,
+        paintColor: { r: 40, g: 120, b: 220 }, bristleStreak: 0.4, paperGrainDepth: 0.2,
+        mixModel: "lerp",
+      }],
+    ];
 
-    // 2) WASM 슬롯 활성화 후 분할 호출 검증
-    setCachedWetMixRuntimeSlot(slot);
-    const liveBristle = base.slice();
-    drive(createWetMixStrokeSession(liveBristle, w, h, bristleSettings), points, 3);
-    expect(createCalls).toBe(0);
-    expect(liveBristle).toEqual(jsBristle);
+    for (const [name, settings] of cases) {
+      setCachedWetMixRuntimeSlot(null);
+      const jsOut = base.slice();
+      wetMixStroke(jsOut, w, h, points, settings);
 
-    const liveNoBristle = base.slice();
-    const session = createWetMixStrokeSession(liveNoBristle, w, h, noBristleSettings);
-    drive(session, points, 3);
-    expect(session.finish()).toBeNull();
-    expect(createCalls).toBe(1);
-    expect(maxLsbDiff(jsNoBristle, liveNoBristle)).toBeLessThanOrEqual(1);
+      setCachedWetMixRuntimeSlot(slot);
+      createCalls = 0;
+      const wasmOnce = base.slice();
+      wetMixStroke(wasmOnce, w, h, points, settings);
+      expect(createCalls, `${name} once`).toBe(1);
+      expect(maxLsbDiff(jsOut, wasmOnce), `${name} once vs JS`).toBeLessThanOrEqual(1);
+
+      for (const chunk of [1, 3]) {
+        createCalls = 0;
+        const wasmChunk = base.slice();
+        const session = createWetMixStrokeSession(wasmChunk, w, h, settings);
+        drive(session, points, chunk);
+        expect(session.finish()).toBeNull();
+        expect(createCalls, `${name} chunk=${chunk}`).toBe(1);
+        expect(maxLsbDiff(wasmOnce, wasmChunk), `${name} chunk=${chunk} vs wasmOnce`).toBe(0);
+        expect(maxLsbDiff(jsOut, wasmChunk), `${name} chunk=${chunk} vs JS`).toBeLessThanOrEqual(1);
+      }
+    }
   });
 
   it.each([
