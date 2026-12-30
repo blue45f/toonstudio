@@ -539,7 +539,7 @@ export function StudioExpandedToolUiStage({
           type="button" disabled={!documentGuide} className={cn(CHIP_BTN, CHIP_IDLE)}
           onClick={() => {
             if (!documentGuide) return;
-            documentGuide.select(resolvedProjectId);
+            documentGuide.select(liveCanvas?.projectId ?? resolvedProjectId);
             onCloseDrawer?.();
           }}
         >

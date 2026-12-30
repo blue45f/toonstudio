@@ -34,7 +34,8 @@ import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { isImeKeyboardEvent } from "@/shared/lib/palette-ime-guard";
 import { cn } from "@/shared/lib/utils";
 
-import { StudioToolArtwork } from "../tool-artwork/StudioToolArtwork";
+import { StudioPhoneGuideButton } from "../reader-preview/StudioPhoneGuideButton";
+import { ActionIcon } from "@/shared/components/icons/ActionIcon";
 import {
   LIGHTING_DNA_LOOKBOOK_PRESETS,
   buildLightingDnaCssAndShaderUniforms,
@@ -225,37 +226,37 @@ export function StudioCanvasPreviewAndRhythmOverlay({
   const previewLaunchers = [
     {
       id: "scroll",
-      label: bt("세로 스크롤 미리보기", "Vertical scroll preview"),
+      label: bt("세로 스크롤", "Scroll view"),
       icon: Smartphone,
-      art: "frame" as const,
+      art: "sheet" as const,
       run: handlers?.openScrollPreview,
     },
     {
       id: "reader",
-      label: bt("독자 뷰 미리보기", "Mobile reader preview"),
+      label: bt("독자 화면", "Reader view"),
       icon: BookOpenText,
-      art: "storyboard" as const,
+      art: "manual" as const,
       run: handlers?.openReaderPreview,
     },
     {
       id: "storyboard",
-      label: bt("스토리보드 그리드", "Storyboard grid"),
+      label: bt("콘티 모아보기", "Storyboard"),
       icon: LayoutGrid,
-      art: "storyboard" as const,
+      art: "panel" as const,
       run: handlers?.openStoryboardGrid,
     },
     {
       id: "continuity",
-      label: bt("마감·품질 검사", "Continuity QA"),
+      label: bt("마감 검사", "Final check"),
       icon: CheckCircle2,
-      art: "search" as const,
+      art: "review" as const,
       run: handlers?.openContinuityCheck,
     },
     {
       id: "timelapse",
       label: bt("타임랩스", "Timelapse"),
       icon: Video,
-      art: "animation" as const,
+      art: "motion" as const,
       run: handlers?.openTimelapse,
     },
   ] as const;
@@ -291,9 +292,13 @@ export function StudioCanvasPreviewAndRhythmOverlay({
         </button>
       </header>
 
-      {/* 1. 원클릭 웹툰 5대 미리보기 런처 */}
-      <section aria-label={bt("웹툰 5대 미리보기", "5 webtoon preview launchers")} className="space-y-1.5">
-        <p className="font-semibold text-fg-2">{bt("원클릭 웹툰 5대 미리보기", "One-click comic previews")}</p>
+      <StudioPhoneGuideButton onDone={() => {
+        onClose();
+        returnFocus?.()?.focus({ preventScroll: true });
+      }} />
+
+      <section aria-label={bt("웹툰 미리보기", "Webtoon previews")} className="space-y-1.5">
+        <p className="font-semibold text-fg-2">{bt("미리보기", "Previews")}</p>
         <div data-testid="studio-preview-five-launchers" className="grid grid-cols-2 gap-1.5">
           {previewLaunchers.map((item) => {
             const Icon = item.icon;
@@ -308,12 +313,11 @@ export function StudioCanvasPreviewAndRhythmOverlay({
                   item.run?.();
                   onClose();
                 }}
-                title={available ? item.label : bt("이 화면에서는 사용할 수 없어요", "Unavailable in this view")}
+                title={available ? undefined : bt("이 화면에서는 사용할 수 없어요", "Unavailable in this view")}
                 className={cn(CHIP_BTN, "justify-start px-2.5")}
               >
-                <StudioToolArtwork tool={item.art} className="[--studio-tool-art-size:18px]" />
-                <Icon className="size-3.5 shrink-0 text-accent" aria-hidden="true" />
-                <span className="truncate">{item.label}</span>
+                <ActionIcon icon={Icon} glyph={item.art} size={20} className="shrink-0" />
+                <span className="text-start">{item.label}</span>
               </button>
             );
           })}
@@ -327,8 +331,8 @@ export function StudioCanvasPreviewAndRhythmOverlay({
               }}
               className={cn(CHIP_BTN, "justify-start px-2.5")}
             >
-              <Clapperboard className="size-3.5 shrink-0 text-accent" aria-hidden="true" />
-              <span className="truncate">{bt("애니메이션 타임라인", "Timeline")}</span>
+              <ActionIcon icon={Clapperboard} glyph="animation" size={20} className="shrink-0" />
+              <span className="text-start">{bt("타임라인", "Timeline")}</span>
             </button>
           ) : null}
         </div>

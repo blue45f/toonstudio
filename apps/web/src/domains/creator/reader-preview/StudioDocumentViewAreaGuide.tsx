@@ -51,7 +51,7 @@ export default function StudioDocumentViewAreaGuide({ viewport, host, transform,
   };
   const cssTransform = `translate(${transform.offsetX}px, ${transform.offsetY}px) rotate(${transform.rotation}deg) scale(${transform.scaleX}, ${transform.scaleY})`;
   return (
-    <div className="pointer-events-none absolute inset-x-2 bottom-2 z-20 max-h-[40%] overflow-y-auto">
+    <div className="pointer-events-none absolute inset-x-2 top-2 z-20 max-h-[45%] overflow-y-auto lg:top-auto lg:bottom-2">
       <StudioWebtoonViewAreaOverlay
         canvasWidth={canvasW} canvasHeight={canvasH} scrollTop={scrollTop} panels={panels}
         maskHost={host} maskTransform={cssTransform} visible aspectRatio={settings.aspectRatio} maskOpacity={settings.maskOpacity}

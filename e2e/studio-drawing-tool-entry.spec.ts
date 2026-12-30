@@ -63,6 +63,26 @@ test.describe("첫 방문 도구 검색", () => {
 test.describe("작은 화면에서 그리기 도구 이동", () => {
   test.use({ isMobile: true, hasTouch: true, viewport: { width: 320, height: 568 } });
 
+  test("휴대폰 한 화면의 비율과 안전선을 바꾸고 원고 수정 없이 돌아온다", async ({ page }) => {
+    await page.goto("/studio/canvas?startTool=draw", { waitUntil: "domcontentloaded" });
+    await waitForCanvas(page);
+    await page.getByRole("button", { name: "모든 도구 보기", exact: true }).tap();
+    await page.locator("[data-studio-clarity-more-trigger]:visible").tap();
+    await page.locator("[data-studio-clarity-preview-btn]:visible").tap();
+    await page.locator("[data-studio-phone-guide-toggle]:visible").tap();
+    const guide = page.getByRole("toolbar", { name: "휴대폰 한 화면 보기" });
+    const margins = guide.getByRole("button", { name: "안전선" });
+    await expect(margins).toHaveAttribute("aria-pressed", "true");
+    await margins.tap();
+    const ratio = guide.getByRole("button", { name: "9:16", exact: true });
+    await ratio.tap();
+    await expect(ratio).toHaveAttribute("aria-pressed", "true");
+    await expect(margins).toHaveAttribute("aria-pressed", "false");
+    await guide.getByRole("button", { name: "휴대폰 미리보기 닫기" }).tap();
+    await expect(guide).toBeHidden();
+    await expect(page.locator("#studio-app-shell")).toHaveAttribute("data-studio-history-total-appends", "0");
+  });
+
   test("검색한 지우개와 지울 범위가 일치하고 첫 획 전에는 원고가 그대로다", async ({ page }) => {
     await page.goto("/", { waitUntil: "domcontentloaded" });
     await page.locator('button[data-mobile-tab="all-menu"]:visible').waitFor({ timeout: 45_000 });
