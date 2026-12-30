@@ -146,16 +146,11 @@ async function samplingPanel(page: Page): Promise<Locator> {
   const propertiesSurface = toolPropertiesSurface(page);
   const current = propertiesSurface.locator('[data-studio-eyedropper-panel="true"]').filter({ visible: true });
   if (await current.isVisible()) return current;
-  const shortcut = page.locator('[data-studio-mobile-selection-actions="true"] [data-studio-selection-properties-trigger="true"]');
-  if (await shortcut.isVisible()) {
-    await clickVisible(shortcut);
-    await expect(page.locator('#studio-inspector[data-studio-mobile-sheet="true"]:not([inert])'))
-      .toHaveAttribute("data-studio-inspector-primary", "properties");
-  } else {
-    await openStudioLayerNavigator(page, 30_000);
-    const properties = page.locator('[data-studio-inspector-primary-tab="properties"]').filter({ visible: true });
-    await clickVisible(properties);
-  }
+  // 모바일 선택 막대의 "속성"은 선택 항목 편집용으로 tool을 "select"로 전환한다.
+  // 그리기 도구 속성(스포이드 설정)은 현재 도구를 유지하는 탐색기 속성 탭으로 연다.
+  await openStudioLayerNavigator(page, 30_000);
+  const properties = page.locator('[data-studio-inspector-primary-tab="properties"]').filter({ visible: true });
+  await clickVisible(properties);
   const drawing = page.getByTestId("studio-inspector-context-drawing-panel").filter({ visible: true });
   await expect(drawing).toBeVisible({ timeout: 10_000 });
   const popupTrigger = drawing.locator('[data-studio-drawing-palette-icon-trigger="tool-properties"]')
