@@ -66,6 +66,14 @@ describe("확장 도구의 컷 나누기", () => {
     fireEvent.click(button);
     expect(moved.onCommitKnifeSplit).not.toHaveBeenCalled();
     expect(selected.onCommitKnifeSplit).not.toHaveBeenCalled();
+    // Undo restores the original immutable frame object, but it must not restore a discarded line.
+    rerender(<StudioExpandedKnife target={selected} />);
+    expect(button.disabled).toBe(true);
+    expect(screen.getByText(/컷이 바뀌었어요/u)).toBeTruthy();
+    fireEvent.click(button);
+    expect(selected.onCommitKnifeSplit).not.toHaveBeenCalled();
+    rerender(<StudioExpandedKnife target={moved} />);
+    expect(button.disabled).toBe(true);
     fireEvent.click(screen.getByRole("button", { name: "0°" }));
     expect(button.disabled).toBe(false);
     fireEvent.click(button);
