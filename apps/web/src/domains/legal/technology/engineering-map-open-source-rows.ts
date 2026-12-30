@@ -157,20 +157,20 @@ const APP_AND_STORAGE_ROWS: readonly EngineeringMapRow[] = [
   },
   {
     id: "yjs-automerge",
-    name: "Yjs · Automerge",
+    name: "Yjs",
     status: "live",
     link: { title: "Yjs", url: "https://docs.yjs.dev/" },
     asOf: AS_OF,
     cells: {
       role: t(
-        "여러 사람이 같은 컷을 동시에 고쳐도 충돌 없이 합쳐 주는 공동 편집 기술(CRDT). Yjs가 정본이고, Automerge는 오프라인에서 한 변경을 '제안 기록'으로 모으는 선택형 도구입니다.",
-        "Collaborative-editing technology (CRDT) that merges simultaneous edits without conflicts. Yjs is the canonical copy; Automerge only collects offline changes into an optional proposal journal.",
+        "여러 사람이 같은 컷을 동시에 고쳐도 충돌 없이 합쳐 주는 공동 편집 기술(CRDT). 실시간 정본과 오프라인 작업 브랜치 제안 저널을 모두 Yjs 하나로 처리합니다(@automerge/automerge 제거).",
+        "Collaborative-editing technology (CRDT) that merges simultaneous edits without conflicts. Yjs handles both the canonical realtime document and the offline work-branch proposal journal (@automerge/automerge removed).",
       ),
       license: same("MIT"),
       mode: t("서버·브라우저 · 지연 로드", "Server and browser · lazy"),
       note: t(
-        "ADR-0025가 'Yjs가 정본, Automerge는 선택형 오프라인 제안 저널'로 못 박았습니다. CRDT 런타임이 Studio 첫 화면 번들로 돌아오면 번들 검사가 실패합니다. 큰 래스터 이미지는 CRDT에 맞지 않아 따로 저장하는 것이 전제입니다.",
-        "ADR-0025 fixes the split: Yjs canonical, Automerge an optional offline proposal journal. The bundle check fails if the CRDT runtime returns to the Studio first-screen bundle. Large raster images do not suit CRDT and need separate storage.",
+        "2026-12-30 오프라인 브랜치 엔진도 Yjs로 통합하고 @automerge/automerge 의존성을 제거했습니다. CRDT 런타임이 Studio 첫 화면 번들로 돌아오면 번들 검사가 실패합니다. 큰 래스터 이미지는 CRDT에 맞지 않아 따로 저장하는 것이 전제입니다.",
+        "On 2026-12-30 the offline branch engine was consolidated onto Yjs and @automerge/automerge was removed. The bundle check fails if the CRDT runtime returns to the Studio first-screen bundle. Large raster images do not suit CRDT and need separate storage.",
       ),
     },
     evidence: [

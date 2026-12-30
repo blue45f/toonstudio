@@ -18,7 +18,7 @@ export type StudioOfflineBranchTargetType =
 export type StudioOfflineBranchOperationAction = "upsert" | "delete";
 
 /**
- * A semantic edit kept in an Automerge journal. The result and previous payloads live in the
+ * A semantic edit kept in an offline branch CRDT journal (Yjs). The result and previous payloads live in the
  * content-addressed OPFS store so the journal stays bounded and a projected draft can be reversed
  * back to its clean Yjs baseline after a reload.
  */
