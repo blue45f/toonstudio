@@ -36,6 +36,7 @@ import { cn } from "@/shared/lib/utils";
 
 export interface StudioPanelKnifeControlSectionProps {
   readonly frame: FrameEl;
+  readonly compact?: boolean;
   readonly panelGutter: number;
   readonly panelSplitRatio: number;
   readonly elements?: readonly El[];
@@ -55,6 +56,7 @@ function formatAngleLabel(deg: number, bt: (ko: string, en: string) => string): 
 
 export function StudioPanelKnifeControlSection({
   frame,
+  compact = false,
   panelGutter,
   panelSplitRatio,
   elements = [],
@@ -75,9 +77,9 @@ export function StudioPanelKnifeControlSection({
   const offsetRatio = Math.max(0.15, Math.min(0.85, panelSplitRatio / 100));
   const canApply = Boolean(onCommitKnifeSplit || onReplaceSplitFrames);
 
-  // 선택 프레임이 바뀌면 이전 컷 기준 드래그 초안은 무시한다.
-  const activeDragSession =
-    dragSession && dragSession.targetFrame.id === frame.id ? dragSession : null;
+  // 같은 ID라도 프레임 참조가 바뀌면 이전 위치·크기에서 그은 칼선은 적용할 수 없다.
+  const outdatedDragSession = dragSession !== null && dragSession.targetFrame !== frame;
+  const activeDragSession = outdatedDragSession ? null : dragSession;
 
   const anglePlan = planDiagonalAnglePanelSplit({
     targetFrame: frame,
@@ -107,14 +109,19 @@ export function StudioPanelKnifeControlSection({
 
   const pointerToFramePoint = (event: ReactPointerEvent<SVGSVGElement>): PanelKnifePoint => {
     const svg = svgRef.current ?? event.currentTarget;
+    // The preview uses xMidYMid meet. Its letterboxed padding is not part of the cut.
+    const matrix = svg.getScreenCTM?.();
+    if (matrix && matrix.a * matrix.d !== matrix.b * matrix.c) {
+      const point = new DOMPoint(event.clientX, event.clientY).matrixTransform(matrix.inverse());
+      return { x: Math.round(point.x * 100) / 100, y: Math.round(point.y * 100) / 100 };
+    }
     const rect = svg.getBoundingClientRect();
-    const width = rect.width > 0 ? rect.width : vbW;
-    const height = rect.height > 0 ? rect.height : vbH;
-    const rx = (event.clientX - rect.left) / width;
-    const ry = (event.clientY - rect.top) / height;
+    const width = rect.width || vbW;
+    const height = rect.height || vbH;
+    const scale = Math.min(width / vbW, height / vbH);
     return {
-      x: Math.round((vbX + rx * vbW) * 100) / 100,
-      y: Math.round((vbY + ry * vbH) * 100) / 100,
+      x: Math.round((vbX + vbW / 2 + (event.clientX - rect.left - width / 2) / scale) * 100) / 100,
+      y: Math.round((vbY + vbH / 2 + (event.clientY - rect.top - height / 2) / scale) * 100) / 100,
     };
   };
 
@@ -230,7 +237,7 @@ export function StudioPanelKnifeControlSection({
   };
 
   const handleApplySplit = (): void => {
-    if (!canApply) return;
+    if (!canApply || outdatedDragSession) return;
     if (activeDragSession) {
       const outcome = commitPanelKnifePointerSession(activeDragSession, {
         gutterPx,
@@ -263,16 +270,61 @@ export function StudioPanelKnifeControlSection({
   const hasVisibleBlade =
     Math.hypot(bladeLine[1].x - bladeLine[0].x, bladeLine[1].y - bladeLine[0].y) >= 1;
 
+  const gutterControls = (
+    <>
+      <label className="block space-y-1">
+        <span className="flex items-center justify-between text-xs text-fg-2">
+          <span>{bt("컷 여백 폭", "Gutter width")}</span>
+          <span className="tabular-nums text-fg-3">{gutterPx}px</span>
+        </span>
+        <input
+          type="range"
+          aria-label={bt("나이프 컷 여백 폭", "Gutter width for the cut knife")}
+          min={PANEL_KNIFE_MIN_GUTTER_PX}
+          max={PANEL_KNIFE_MAX_GUTTER_PX}
+          step={2}
+          value={gutterPx}
+          onChange={(event) => handleGutterChange(Number(event.target.value))}
+          className="h-11 w-full cursor-pointer accent-accent"
+        />
+      </label>
+
+      <div className="grid grid-cols-5 gap-1" role="group" aria-label={bt("나이프 여백 프리셋", "Cut knife gutter presets")}>
+        {PANEL_KNIFE_GUTTER_PRESETS_PX.map((presetPx) => {
+          const isActive = gutterPx === presetPx;
+          return (
+            <button
+              key={presetPx}
+              type="button"
+              aria-pressed={isActive}
+              onClick={() => handleGutterChange(presetPx)}
+              className={cn(
+                INTERACTIVE_BUTTON_BASE,
+                "min-w-11 px-1 text-center tabular-nums",
+                isActive
+                  ? "border-accent bg-accent-soft text-accent"
+                  : "border-line bg-panel text-fg-2 hover:bg-raised hover:text-fg",
+              )}
+            >
+              {presetPx}px
+            </button>
+          );
+        })}
+      </div>
+    </>
+  );
+
   return (
     <section
       aria-label={bt("사선·다각형 컷 분할 나이프", "Diagonal cut knife")}
-      className="space-y-3 rounded-xl border border-line/80 bg-card/60 p-2.5 [word-break:keep-all]"
+      className={cn("rounded-xl border border-line/80 bg-card/60 p-2.5 [word-break:keep-all]", compact ? "space-y-1.5" : "space-y-3")}
     >
       <div className="flex items-center justify-between gap-2">
         <div className="min-w-0">
-          <h4 className="text-xs font-bold text-fg [text-wrap:balance]">{bt("사선·다각형 컷 나이프", "Diagonal cut knife")}</h4>
+          <h4 className={compact ? "sr-only" : "text-xs font-bold text-fg [text-wrap:balance]"}>{bt("사선·다각형 컷 나이프", "Diagonal cut knife")}</h4>
           <p className="mt-0.5 text-xs text-fg-3">
-            {bt("미리보기 영역을 가로질러 드래그하거나 각도를 고르세요", "Drag across the preview or pick an angle")}
+            {compact ? bt("선을 긋거나 각도를 고르세요.", "Draw a line or pick an angle.")
+              : bt("미리보기 영역을 가로질러 드래그하거나 각도를 고르세요", "Drag across the preview or pick an angle")}
           </p>
         </div>
         <button
@@ -303,7 +355,8 @@ export function StudioPanelKnifeControlSection({
           onPointerUp={handlePointerUp}
           onPointerCancel={handlePointerCancel}
           onKeyDown={handlePadKeyDown}
-          className="h-40 w-full cursor-crosshair touch-none rounded-lg border border-line bg-canvas outline-1 -outline-offset-1 outline-line/40 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+          className={cn("w-full cursor-crosshair touch-none rounded-lg border border-line bg-canvas outline-1 -outline-offset-1 outline-line/40 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
+            compact ? "h-[clamp(6.5rem,22dvh,10rem)]" : "h-40")}
         >
           <path
             d={baseOutlinePath}
@@ -364,8 +417,8 @@ export function StudioPanelKnifeControlSection({
               : "border-warn/45 bg-warn/10 text-warn",
           )}
         >
-          <span className="min-w-0 truncate">{feedback ?? panelKnifeStatus(activePreview, bt)}</span>
-          <span className="shrink-0 font-semibold text-fg-2">{bt("여백", "Gutter")} {gutterPx}px</span>
+          <span className="min-w-0 [overflow-wrap:anywhere]">{outdatedDragSession ? bt("컷이 바뀌었어요. 새로 칼선을 긋거나 각도를 고르세요.", "The cut changed. Draw a new line or choose an angle.") : feedback ?? panelKnifeStatus(activePreview, bt)}</span>
+          {!compact && <span className="shrink-0 font-semibold text-fg-2">{bt("여백", "Gutter")} {gutterPx}px</span>}
         </div>
       </div>
 
@@ -404,50 +457,19 @@ export function StudioPanelKnifeControlSection({
         </div>
       </div>
 
-      <label className="block space-y-1">
-        <span className="flex items-center justify-between text-xs text-fg-2">
-          <span>{bt("컷 여백 폭", "Gutter width")}</span>
-          <span className="tabular-nums text-fg-3">{gutterPx}px</span>
-        </span>
-        <input
-          type="range"
-          aria-label={bt("나이프 컷 여백 폭", "Gutter width for the cut knife")}
-          min={PANEL_KNIFE_MIN_GUTTER_PX}
-          max={PANEL_KNIFE_MAX_GUTTER_PX}
-          step={2}
-          value={gutterPx}
-          onChange={(event) => handleGutterChange(Number(event.target.value))}
-          className="h-11 w-full cursor-pointer accent-accent"
-        />
-      </label>
+      {compact ? (
+        <details className="space-y-2">
+          <summary className="min-h-11 cursor-pointer content-center text-xs font-semibold text-fg-2">
+            {bt("컷 여백 바꾸기", "Change gutter")} · {gutterPx}px
+          </summary>
+          {gutterControls}
+        </details>
+      ) : gutterControls}
 
-      <div className="grid grid-cols-5 gap-1" role="group" aria-label={bt("나이프 여백 프리셋", "Cut knife gutter presets")}>
-        {PANEL_KNIFE_GUTTER_PRESETS_PX.map((presetPx) => {
-          const isActive = gutterPx === presetPx;
-          return (
-            <button
-              key={presetPx}
-              type="button"
-              aria-pressed={isActive}
-              onClick={() => handleGutterChange(presetPx)}
-              className={cn(
-                INTERACTIVE_BUTTON_BASE,
-                "min-w-11 px-1 text-center tabular-nums",
-                isActive
-                  ? "border-accent bg-accent-soft text-accent"
-                  : "border-line bg-panel text-fg-2 hover:bg-raised hover:text-fg",
-              )}
-            >
-              {presetPx}px
-            </button>
-          );
-        })}
-      </div>
-
-      <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-1.5 pt-0.5">
+      <div className={cn("grid grid-cols-[minmax(0,1fr)_auto] gap-1.5 pt-0.5", compact && "sticky bottom-0 bg-card")}>
         <button
           type="button"
-          disabled={!activePreview.valid || !canApply}
+          disabled={outdatedDragSession || !activePreview.valid || !canApply}
           onClick={handleApplySplit}
           className={cn(
             INTERACTIVE_BUTTON_BASE,
