@@ -665,6 +665,7 @@ mod tests {
             blur: 0.0, blur_jitter: 0.0, wetness_jitter: 0.0,
             km7: crate::km7::Km7Options::default(), initial_load: 1.0,
             mix_model: crate::km7::MixModel::Lerp, jitter_seed: 0, dab_index_base: 0, flags: 0,
+            has_trailing_lookahead: false,
         };
         let dabs = [16.0f32, 16.0, 1.0, 1.0];
         assert_eq!(s2.stamp_dabs_packed(&dabs, &params).unwrap(), 1);

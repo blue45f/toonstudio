@@ -26,6 +26,7 @@ const MAX_ROI_PIXELS: usize = 4_096 * 4_096;
 pub const FLAG_RESET_WELL_AND_LOAD: u32 = 1 << 0;
 pub const FLAG_USE_SPEED_LOAD: u32 = 1 << 1;
 pub const FLAG_FAMILY_OIL: u32 = 1 << 2;
+pub const FLAG_HAS_TRAILING_LOOKAHEAD: u32 = 1 << 3;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum WetMixError {
@@ -85,6 +86,7 @@ pub struct WetMixParams {
     pub jitter_seed: u32,
     pub dab_index_base: u32,
     pub flags: u32,
+    pub has_trailing_lookahead: bool,
 }
 
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
@@ -546,6 +548,9 @@ impl OilWetMixSession {
         if strength <= 0.0 || dab_count == 0 {
             return Ok(0);
         }
+        if params.has_trailing_lookahead && dab_count < 2 {
+            return Ok(0);
+        }
         self.store.ensure_roi_initialized();
 
         let use_speed_load = (params.flags & FLAG_USE_SPEED_LOAD) != 0;
@@ -571,8 +576,9 @@ impl OilWetMixSession {
             }
         };
 
+        let stamp_limit = if params.has_trailing_lookahead { dab_count - 1 } else { dab_count };
         let mut stamped = 0usize;
-        for i in 0..dab_count {
+        for i in 0..stamp_limit {
             let d = dab_at(i);
             let dab_idx = params.dab_index_base.wrapping_add(i as u32);
             let raw_scaled = safe_radius * (if d.size.is_finite() { d.size } else { 0.0 });

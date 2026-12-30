@@ -6,7 +6,7 @@
     "pathPrefix": "/assets/studio/wasm-cas"
   },
   "source": {
-    "sha256": "42a684b6362343d8459be4f71d0b713d39e4a96da25b77a264749755a1c1e26b",
+    "sha256": "0337b9b333cb1ca27d2f1aae12dbf6e930967d3c3a83e07e00e03ffa32fa9cf5",
     "roots": [
       {
         "path": "crates/Cargo.lock",
@@ -81,7 +81,7 @@
       {
         "path": "crates/studio-wasm64-wet-mix/src",
         "files": 8,
-        "sha256": "4110fe8dd8556f782e04dad3f34c7d07f037c82099e4f8e8135930f000216510"
+        "sha256": "43f62108aba7d34dfb2e5ad1cb7edb4da17a2e314623005d8f0cf60997e69448"
       },
       {
         "path": "crates/studio-wasm64-workflow-kernels/Cargo.toml",
@@ -257,14 +257,14 @@
     {
       "path": "apps/web/public/wasm/studio-wasm64-wet-mix.wasm",
       "assetName": "studio-wasm64-wet-mix.wasm",
-      "sha256": "4d1c14c5374027b52a4163beda3426959f7933dbeff2ca9ad73b17f3afc304d2",
-      "byteLength": 48687
+      "sha256": "cd2e2e3e875f8a3ee4fd997391c87cd65a665b9241fe198341ea9023f93050b6",
+      "byteLength": 48793
     },
     {
       "path": "apps/web/public/wasm/studio-wasm64-wet-mix-memory64.wasm",
       "assetName": "studio-wasm64-wet-mix-memory64.wasm",
-      "sha256": "f4630c70d4bc55cd39ad69400c059b35b777f23de813d2ecc8bec9b00ffff00a",
-      "byteLength": 50234
+      "sha256": "834b823c0f364faecfbbb7fb916b3e6dfcc4799b5bf9397d3cab756a55404799",
+      "byteLength": 50364
     },
     {
       "path": "apps/web/public/wasm/studio-wasm64-drawing-core.wasm",
