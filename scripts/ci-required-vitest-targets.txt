@@ -1942,6 +1942,7 @@ apps/web/src/domains/creator/studio-shell/StudioCanvasGestureGuidePopover.test.t
 apps/web/src/domains/creator/studio-shell/StudioIntuitiveWorkflowBar.test.tsx
 apps/web/src/domains/creator/studio-shell/StudioLocalizationPanel.triage.test.tsx
 apps/web/src/domains/creator/studio-shell/StudioMarketplaceSellerPanel.async-ownership.test.tsx
+apps/web/src/domains/creator/studio-shell/StudioMenubarStatusPlacement.test.tsx
 apps/web/src/domains/creator/studio-shell/StudioProjectAssistantPanel.test.tsx
 apps/web/src/domains/creator/studio-shell/StudioProjectCreatePage.test.tsx
 apps/web/src/domains/creator/studio-shell/StudioProjectIntegratedPage.views.test.tsx
