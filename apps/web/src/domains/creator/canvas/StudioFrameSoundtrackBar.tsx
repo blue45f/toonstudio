@@ -166,7 +166,7 @@ export function StudioFrameSoundtrackBar({
       </div>
       <p className="px-1 text-xs text-fg-2 [overflow-wrap:anywhere]">{soundtrack ? soundtrack.label : "짧은 소리를 붙이면 셀이 소리에 맞춰 넘어가요."}</p>
       <div className="mt-1 grid grid-cols-2 gap-1">
-        <label className="inline-flex min-h-11 cursor-pointer items-center justify-center rounded-lg border border-line bg-card px-2 text-sm font-semibold text-fg">
+        <label className="inline-flex min-h-11 cursor-pointer items-center justify-center rounded-lg border border-line bg-card px-2 text-sm font-semibold text-fg focus-within:outline-2 focus-within:outline-accent">
           소리 붙이기
           <input
             data-testid="frame-soundtrack-file"

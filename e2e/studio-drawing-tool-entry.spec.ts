@@ -1,5 +1,7 @@
 import { expect, type Page } from "@playwright/test";
 
+import { assembleApng } from "../apps/web/src/domains/creator/timeline/apng-encoder";
+
 import { prepareDrawingGuest } from "./fixtures/studio-drawing-guest";
 import { test } from "./fixtures/studio-durable-test";
 
@@ -60,6 +62,57 @@ test.describe("첫 방문 도구 검색", () => {
 
 test.describe("작은 화면에서 그리기 도구 이동", () => {
   test.use({ isMobile: true, hasTouch: true, viewport: { width: 320, height: 568 } });
+
+  test("움직이는 그림을 놓고 프레임을 바로 열어 정지한 장을 편집한다", async ({ page }) => {
+    await page.addInitScript(() => {
+      localStorage.setItem("toonstudio-studio-quick-start-dismissed", "1");
+      localStorage.setItem("toonstudio-studio-mobile-hint-dismissed", "1");
+      localStorage.setItem("toonstudio-studio-beta-notice-acknowledged", "2026-09-24-data-and-policy-v1");
+    });
+    await page.goto("/studio/canvas?startTool=draw", { waitUntil: "domcontentloaded" });
+    await waitForCanvas(page);
+    test.skip(!await page.evaluate(() => "ImageDecoder" in window), "이 브라우저에서는 원본 이미지로 재생합니다.");
+    const images = await page.evaluate(() => {
+      const canvas = document.createElement("canvas");
+      canvas.width = canvas.height = 160;
+      const pen = canvas.getContext("2d")!;
+      return ["#f8b04b", "#14a8ac", "#df5230"].map((color) => {
+        pen.fillStyle = color;
+        pen.fillRect(0, 0, canvas.width, canvas.height);
+        return canvas.toDataURL().split(",")[1]!;
+      });
+    });
+    const bytes = await assembleApng({
+      frames: images.map((image) => ({ png: Buffer.from(image, "base64"), delayMs: 320 })),
+      yieldToUi: () => Promise.resolve(),
+    });
+    await page.locator("[data-studio-canvas-viewport] .konvajs-content").first().drop({
+      files: [{ name: "세-장.apng", mimeType: "image/apng", buffer: Buffer.from(bytes) }],
+    });
+    const editor = page.locator("#studio-app-shell");
+    await expect(editor).toHaveAttribute("data-studio-history-total-appends", "1", { timeout: 30_000 });
+    const frames = page.getByRole("button", { name: "프레임 편집 · 3장" });
+    await expect(frames).toHaveText("프레임");
+    await frames.tap();
+    const panel = page.locator("[data-studio-frame-animation]");
+    await expect(panel.getByRole("option")).toHaveCount(3);
+    await panel.getByRole("button", { name: "현재 그림을 새 프레임으로 캡처" }).tap({ trial: true });
+    const preview = panel.getByRole("img", { name: "프레임 미리보기" });
+    const start = await preview.getAttribute("src");
+    await panel.getByRole("button", { name: "프레임 애니메이션 재생" }).tap();
+    await expect.poll(() => preview.getAttribute("src")).not.toBe(start);
+    await expect(editor).toHaveAttribute("data-studio-history-total-appends", "1");
+    await panel.getByRole("button", { name: "프레임 애니메이션 정지" }).tap();
+    await expect(panel.getByRole("option", { selected: true }).locator("img")).toHaveAttribute("src", (await preview.getAttribute("src"))!);
+    const key = panel.getByTestId("frame-drawing-role-bar").getByRole("button", { name: "키", exact: true });
+    await key.tap();
+    await expect(key).toHaveAttribute("aria-pressed", "true");
+    await panel.getByTestId("frame-soundtrack-bar").getByText("소리 붙이기", { exact: true }).tap({ trial: true });
+    await panel.getByRole("button", { name: "프레임 애니메이션 패널 닫기" }).tap();
+    await expect(panel).toBeHidden();
+    await expect(page.locator("[data-studio-thumb-arc-trigger]:visible")).toBeVisible();
+    await expect(page.locator("[data-studio-focus-proof-trigger]:visible")).toBeVisible();
+  });
 
   test.describe("영어 선택 도구", () => {
     test.use({ locale: "en-US" });
