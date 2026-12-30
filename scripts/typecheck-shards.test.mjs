@@ -1807,7 +1807,7 @@ test("tsgo Go 메모리 상한·체커 제한·워크트리 전역 락 및 run-t
   const local = { env: {}, isCi: false, totalMemoryBytes: 32 * GIB, availableMemoryBytes: 12 * GIB, cpuCount: 12 };
   const fullLocal = resolveTsgoRuntimeBudget({ ...local, scope: "full" });
   assert.deepEqual(fullLocal, {
-    gomemlimit: "4608MiB", gogc: "75", gomaxprocs: "4", checkers: 2, singleThreaded: false,
+    gomemlimit: "4608MiB", gogc: "50", gomaxprocs: "2", checkers: 1, singleThreaded: true,
     totalMb: 32 * 1024, availableMb: 12 * 1024,
   });
 
@@ -1838,6 +1838,11 @@ test("tsgo Go 메모리 상한·체커 제한·워크트리 전역 락 및 run-t
   assert.equal(customEnvBudget.gogc, "80");
   assert.equal(customEnvBudget.gomaxprocs, "3");
   assert.equal(customEnvBudget.checkers, 2);
+  assert.equal(customEnvBudget.singleThreaded, false);
+  const workstation = resolveTsgoRuntimeBudget({ ...local, totalMemoryBytes: 64 * GIB, availableMemoryBytes: 24 * GIB });
+  assert.equal(workstation.checkers, 2);
+  assert.equal(workstation.singleThreaded, false);
+  assert.equal(workstation.gomaxprocs, "4");
 
   let capturedCall = null;
   runTsgoTypecheck(
@@ -1870,7 +1875,7 @@ test("tsgo Go 메모리 상한·체커 제한·워크트리 전역 락 및 run-t
     },
   });
   assert.equal(exitDefault, 0);
-  assert.deepEqual(cliCalls[0].args, ["-p", "tsconfig.json", "--noEmit", "--checkers", "2"]);
+  assert.deepEqual(cliCalls[0].args, ["-p", "tsconfig.json", "--noEmit", "--singleThreaded"]);
   assert.equal(cliCalls[0].opts.env.GOMEMLIMIT, "4608MiB");
 
   runGuardedTsgoCli(["-p", "tsconfig.json", "--singleThreaded", "--noEmit"], {
