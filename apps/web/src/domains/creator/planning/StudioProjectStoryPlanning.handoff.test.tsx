@@ -7,6 +7,7 @@ import * as authSession from "@/domains/auth/public/session/auth-session-state";
 
 import { studioAutosaveKey } from "../studio-autosave";
 import { createStudioProjectWithInitialDocument } from "../project/project-creation";
+import { updateStudioProjectStory } from "../project/project-feature-adapters";
 import { archiveStudioProjectDocument, createStudioProjectDocument, readStudioProjectDocuments } from "../project/project-document-store";
 import { readStudioProjectLibrary } from "../project/project-library-store";
 import { StudioProjectStoryPlanning } from "./StudioProjectStoryPlanning";
@@ -55,6 +56,45 @@ function open(projectId: string) {
 }
 
 describe("회차 기획에서 기존 원고로 이어가기", () => {
+  it.each(["다음 화 초안 만들기", "여러 화 미리 짜기"])("%s 중에는 시즌 보드에서도 회차를 바꾸지 않고 취소 후 쓰던 내용을 남긴다", async action => {
+    const { project } = fixture();
+    const first = ensureStudioProjectPlanning(localStorage, project.id).plans[0];
+    if (!first) throw new Error("첫 기획이 필요해요.");
+    const saved = saveStudioEpisodePlan(localStorage, project.id, {
+      ...first, id: "plan-2", episodeId: "ep-2", episodeNumber: 2, title: "파도", characterRefs: ["lead"],
+    });
+    updateStudioProjectStory(localStorage, project.id, {
+      bible: { projectId: project.id, locations: [], facts: [], characters: [
+        { id: "lead", name: "서연", aliases: [], defaultCostumeId: null, defaultAppearanceId: null },
+      ] },
+      states: [], transitions: [],
+    });
+    open(project.id);
+    const season = within(await screen.findByRole("region", { name: "이야기 짜기" }));
+    const board = within(screen.getByRole("table", { name: "회차별 캐릭터 비트" }));
+    const cast = within(screen.getByRole("table", { name: "회차별 등장 히트맵" }));
+    const other = () => board.queryByRole("button", { name: /^2화/u });
+    const column = () => cast.queryByRole("button", { name: "2화" });
+    expect(board.getByRole("button", { name: /^2화/u })).toBeTruthy();
+    expect(cast.getByRole("button", { name: "2화" })).toBeTruthy();
+    fireEvent.change(season.getByLabelText("줄거리"), { target: { value: "파도가 편지를 덮친다." } });
+    fireEvent.change(season.getByLabelText("이번 화 목표 컷 수"), { target: { value: "12" } });
+    fireEvent.click(season.getByRole("button", { name: action }));
+    const cancel = await season.findByRole("button", { name: "취소" });
+    const list = within(season.getByRole("list", { name: "회차 목록" }));
+    expect(list.getByRole<HTMLButtonElement>("button", { name: "2화 파도" }).disabled).toBe(true);
+    expect(other()).toBeNull();
+    expect(column()).toBeNull();
+    fireEvent.click(cancel);
+    const form = within(season.getByRole("form", { name: "1화 줄거리" }));
+    expect(form.getByLabelText<HTMLTextAreaElement>("줄거리").value).toBe("파도가 편지를 덮친다.");
+    expect(form.getByLabelText<HTMLInputElement>("이번 화 목표 컷 수").value).toBe("12");
+    expect(readStudioProjectPlanning(localStorage, project.id)).toEqual(saved);
+    expect(other()).toBeTruthy();
+    fireEvent.click(cast.getByRole("button", { name: "2화" }));
+    expect(season.getByRole("form", { name: "2화 줄거리" })).toBeTruthy();
+  });
+
   it("접힌 내 대본에 저장하지 않은 목표나 본문이 있으면 이동 대신 쓰던 곳으로 안내한다", async () => {
     const { project } = fixture();
     const first = ensureStudioProjectPlanning(localStorage, project.id).plans[0];
@@ -90,6 +130,13 @@ describe("회차 기획에서 기존 원고로 이어가기", () => {
     expect(count.value).toBe("8");
     fireEvent.click(panel.getByText("목표 컷 수 저장"));
     expect(choose()).toBeTruthy();
+    fireEvent.change(count, { target: { value: "11" } });
+    fireEvent.change(panel.getByLabelText("대본"), { target: { value: "" } });
+    expect(choose()).toBeNull();
+    fireEvent.click(panel.getByText("저장한 8컷으로 되돌리기"));
+    expect(choose()).toBeTruthy();
+    expect(panel.getByLabelText<HTMLTextAreaElement>("대본").value).toBe("");
+    expect(JSON.parse(localStorage.getItem(key) ?? "null")).toMatchObject({ chapters: [{ targetCutCount: 8, body: "" }] });
     const other = JSON.stringify({ ...doc, title: "다른 탭의 대본" });
     localStorage.setItem(key, other);
     fireEvent.change(panel.getByLabelText("대본"), { target: { value: "저장에 실패한 대사도 그대로 둔다." } });

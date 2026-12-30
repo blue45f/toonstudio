@@ -400,6 +400,43 @@ describe("집중 대본 화면", () => {
       .toMatchObject([{ targetCutCount: 8 }, { targetCutCount: 8 }, { body: revised, targetCutCount: 14 }]);
   });
 
+  it.each(["다음 화 초안 만들기", "여러 화 미리 짜기"])("%s 중에는 회차 이동과 추가·삭제로 작성 중인 초안을 닫지 않는다", async action => {
+    showSequence();
+    const before = saved();
+    fireEvent.click(await screen.findByRole("button", { name: "회차 삭제" }));
+    expect(button("대본만 삭제")).toBeTruthy();
+    fireEvent.click(button(action));
+    const cancel = await screen.findByRole("button", { name: "취소" });
+    expect(screen.queryByRole("button", { name: "대본만 삭제" })).toBeNull();
+    const controls = [button(/^2화 · 서점 /u), button("회차 추가"), button("회차 삭제")];
+    for (const control of controls) {
+      expect(control.disabled).toBe(true);
+      fireEvent.click(control);
+    }
+    expect(saved()).toEqual(before);
+    fireEvent.click(cancel);
+    for (const control of controls) expect(control.disabled).toBe(false);
+    expect(saved()).toEqual(before);
+  });
+
+  it("묶음에 속하지 않은 확정 대본의 미저장 목표도 다른 회차에서 찾아서 복원한다", () => {
+    const doc = saved();
+    const fixed = { id: "fixed", episodeNumber: 2, title: "우산", body: SOURCE, targetCutCount: 8, status: "locked" };
+    localStorage.setItem(storyDevelopmentStorageKey(PROJECT), JSON.stringify({
+      ...doc, chapters: [...doc.chapters, fixed], lastEditedChapterId: fixed.id,
+    }));
+    render(<StudioStoryDevelopmentPanel projectId={PROJECT} focused onApplyBeats={vi.fn()} fromSeason={{ editingPanel: false }} />);
+    const before = saved();
+    target("");
+    fireEvent.click(button(/^1화 /u));
+    fireEvent.click(button("목표 확인 · 2화 · 우산"));
+    expect(count().value).toBe("");
+    expect(screen.queryByText("목표 컷 수 저장")).toBeNull();
+    fireEvent.click(button("저장한 8컷으로 되돌리기"));
+    expect(count().value).toBe("8");
+    expect(saved()).toEqual(before);
+  });
+
   it("같은 묶음의 회차를 오가며 저장하지 않은 목표를 각각 확인하고 복원한다", async () => {
     showSequence();
     const add = await screen.findByRole<HTMLButtonElement>("button", { name: "3편 · 24컷을 계획에 추가" });

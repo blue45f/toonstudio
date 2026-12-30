@@ -180,6 +180,7 @@ function ProjectScript({ projectId, onApplyBeats, focused = false, fromSeason, c
     throughEpisode !== undefined && throughEpisode >= nextNumber && remaining > 0 && initial.raw !== undefined
       ? { throughEpisode } : null);
   const sequencing = sequence !== null;
+  const draftingEpisode = drafting || sequencing;
   const [sequenceError, setSequenceError] = useState("");
   const [chapterNotice, setChapterNotice] = useState(() => throughEpisode !== undefined && throughEpisode < nextNumber
     ? bt(`내 대본은 ${nextNumber}화부터 이어져요. 앞 회차의 대본은 그대로예요.`,
@@ -194,7 +195,7 @@ function ProjectScript({ projectId, onApplyBeats, focused = false, fromSeason, c
   const blankPreview = initial.preview && initial.raw === null && development === initial.development;
   const hasDraftTarget = (item: StudioStoryChapter) => draftCounts.has(item.id) && Number(draftCounts.get(item.id)) !== item.targetCutCount;
   const seasonEditor = useSeasonScriptEditor(Boolean(fromSeason) && (
-    saveState !== "saved" || drafting || sequencing || adjusting || fromSeason?.editingPanel || development.chapters.some(hasDraftTarget)
+    saveState !== "saved" || draftingEpisode || adjusting || fromSeason?.editingPanel || development.chapters.some(hasDraftTarget)
   ));
   const [confirmation, setConfirmation] = useState<{
     action: ScriptPlanAction; beats: readonly StudioStoryBeat[] | undefined; count: number;
@@ -247,8 +248,9 @@ function ProjectScript({ projectId, onApplyBeats, focused = false, fromSeason, c
   const recoveryOnly = remaining === 0 && Boolean(interruptedSequence(sequenceScope(projectId, chapter.id, false)));
   const unplanned = currentBeats !== undefined && chapterCount === 0;
   const unsaved = waiting.filter(hasDraftTarget);
-  const targetChanged = unsaved.includes(chapter);
-  const nextUnsaved = unsaved.find(item => item !== chapter);
+  // 일괄 추가는 이 묶음만 검사하지만, 기획으로 돌아갈 때는 다른 회차의 입력도 보호한다.
+  const targetsToReview = fromSeason ? development.chapters.filter(hasDraftTarget) : unsaved;
+  const nextUnsaved = unsaved.find(item => item !== chapter) ?? targetsToReview.find(item => item !== chapter);
   const preferAppend = unplanned && currentPanelCount > 0;
   const insertAt = currentBeats ? chapterPanelPosition(currentBeats, development.chapters, chapter.id) : currentPanelCount;
   const beforePanel = insertAt < currentPanelCount ? insertAt + 1 : null;
@@ -258,7 +260,7 @@ function ProjectScript({ projectId, onApplyBeats, focused = false, fromSeason, c
   const available = currentBeats?.flatMap((beat, index) => canLinkPanel(beat, chapter, titles) ? [index] : []) ?? [];
   const openScriptCount = () => {
     const input = scriptCountRef.current;
-    if (!input) return;
+    if (!input) { scriptRef.current?.focus(); return; }
     const details = input.closest("details");
     if (details) details.open = true;
     setPending(null);
@@ -462,13 +464,13 @@ function ProjectScript({ projectId, onApplyBeats, focused = false, fromSeason, c
     <aside className="min-w-0">
           <div className="flex items-center justify-between gap-2">
             <b className="text-sm text-fg">{bt("회차", "Chapters")}</b>
-            <button type="button" disabled={sequencing || remaining === 0} onClick={addChapter} className={buttonClass({ variant: "quiet", size: "icon", className: "size-11" })} aria-label={bt("회차 추가", "Add chapter")}>
+            <button type="button" disabled={draftingEpisode || remaining === 0} onClick={addChapter} className={buttonClass({ variant: "quiet", size: "icon", className: "size-11" })} aria-label={bt("회차 추가", "Add chapter")}>
               <FilePlus2 size={16} aria-hidden="true" />
             </button>
           </div>
           <div className="mt-3 max-h-64 space-y-1 overflow-y-auto xl:max-h-[60dvh]">
             {development.chapters.map((item) => (
-              <button key={item.id} type="button" disabled={sequencing} onClick={() => selectChapter(item.id)} className={cn(
+              <button key={item.id} type="button" disabled={draftingEpisode} onClick={() => selectChapter(item.id)} className={cn(
                 "min-h-11 w-full rounded-xl border px-3 text-left text-xs font-bold",
                 item.id === chapter.id ? "border-accent bg-accent-soft text-accent" : "border-transparent text-fg-2 hover:bg-raised",
               )}>
@@ -490,9 +492,9 @@ function ProjectScript({ projectId, onApplyBeats, focused = false, fromSeason, c
               <option value="review">{bt("검토", "Review")}</option>
               <option value="locked">{bt("확정", "Locked")}</option>
             </select>
-            {focused && development.chapters.length === 1 ? <button type="button" onClick={addChapter} disabled={sequencing} className={buttonClass({ variant: "quiet", className: "min-h-11" })}>
+            {focused && development.chapters.length === 1 ? <button type="button" onClick={addChapter} disabled={draftingEpisode} className={buttonClass({ variant: "quiet", className: "min-h-11" })}>
               <FilePlus2 size={16} aria-hidden="true" /> {bt("회차 추가", "Add chapter")}
-            </button> : <button type="button" disabled={sequencing || development.chapters.length <= 1 || chapter.status === "locked" || saveState !== "saved"}
+            </button> : <button type="button" disabled={draftingEpisode || development.chapters.length <= 1 || chapter.status === "locked" || saveState !== "saved"}
               aria-expanded={removing === chapter} onClick={() => { setPending(null); setRemoving(removing === chapter ? null : chapter); }}
               className={buttonClass({ variant: "quiet", size: "icon", className: "size-11" })} aria-label={bt("회차 삭제", "Delete chapter")}>
               <Trash2 size={16} aria-hidden="true" />
@@ -578,7 +580,7 @@ function ProjectScript({ projectId, onApplyBeats, focused = false, fromSeason, c
           <div role="group" aria-label={bt("회차 초안과 컷 계획", "Episode drafts and panels")} className="mt-2 flex flex-wrap items-center gap-2">
             <button type="button" className={buttonClass({ variant: "outline", className: "min-h-11" })}
               aria-expanded={drafting} disabled={sequencing || remaining === 0}
-              onClick={() => { setDrafting(!drafting); setAdjusting(false); setChapterNotice(""); setPending(null); }}>
+              onClick={() => { setDrafting(!drafting); setRemoving(null); setAdjusting(false); setChapterNotice(""); setPending(null); }}>
               <FilePlus2 size={16} aria-hidden="true" />{bt("다음 화 초안 만들기", "Draft next episode")}
             </button>
             {!sequencing && <button type="button" className={buttonClass({ variant: "outline", className: "min-h-11" })}
@@ -611,10 +613,10 @@ function ProjectScript({ projectId, onApplyBeats, focused = false, fromSeason, c
               source={{ title: chapter.title, body: chapter.body, logline: development.logline, synopsis: development.synopsis, number: nextNumber }}
               onCancel={() => setDrafting(false)} onCreate={appendChapters} />
           </Suspense>}
-          {!sequencing && !drafting && otherPlan && <p className="mt-3 text-sm text-fg-2">
+          {!draftingEpisode && otherPlan && <p className="mt-3 text-sm text-fg-2">
             {bt("이 화의 기존 컷은 일괄 추가에서 제외했어요. 컷 계획에서 연결할 컷을 골라 주세요.", "This episode already has panels. Link them separately instead of adding duplicates.")}
           </p>}
-          {!sequencing && !drafting && waiting.length > 0 && <div className="mt-3 space-y-2 border-s-2 border-accent ps-3 text-sm text-fg">
+          {!draftingEpisode && waiting.length > 0 && <div className="mt-3 space-y-2 border-s-2 border-accent ps-3 text-sm text-fg">
             <p>{bt("함께 짠 회차 중 컷이 없는 대본만 회차 순서대로 넣어요. 기존 컷과 그림은 그대로예요.",
               "Add only the scripts in this group without panels, in episode order. Existing panels and artwork stay intact.")}</p>
             <details>
@@ -627,24 +629,26 @@ function ProjectScript({ projectId, onApplyBeats, focused = false, fromSeason, c
               className={buttonClass({ className: "min-h-11 h-auto whitespace-normal py-2" })} onClick={applySequence}>
               {bt(`${waiting.length}편 · ${waitingPanels}컷을 계획에 추가`, `Add ${waitingPanels} panels for ${waiting.length} episodes`)}
             </button>
-            {targetChanged && <div className="space-y-2">
-              <p>{chapter.status === "locked"
-                ? bt("확정한 회차예요. 목표 컷 수를 바꾸려면 회차 상태를 초안으로 바꿔 주세요.", "Switch this locked episode to draft to save a different target.")
-                : bt("이 회차의 바뀐 목표 컷 수를 먼저 저장해 주세요.", "Save this episode’s new target first.")}</p>
-              <button type="button" className={buttonClass({ variant: "outline", className: "min-h-11" })}
-                onClick={() => setAnalysisCount(null)}>
-                {bt(`저장한 ${chapter.targetCutCount}컷으로 되돌리기`, `Restore saved target of ${chapter.targetCutCount} panels`)}
-              </button>
-            </div>}
-            {nextUnsaved && <div className="space-y-2 [overflow-wrap:anywhere]">
-              <p>{bt(`목표 컷 수를 저장하지 않은 회차가 ${unsaved.length}편 있어요.`,
-                `Episodes with unsaved panel targets: ${unsaved.length}`)}</p>
-              <button type="button" className={buttonClass({ variant: "outline", className: "h-auto min-h-11 max-w-full whitespace-normal" })}
-                onClick={() => { selectChapter(nextUnsaved.id); requestAnimationFrame(openScriptCount); }}>
-                {bt(`목표 확인 · ${displayTitle(nextUnsaved)}`, `Review target for ${displayTitle(nextUnsaved)}`)}
-              </button>
-            </div>}
             {sequenceError && <p role="alert">{sequenceError}</p>}
+          </div>}
+          {!draftingEpisode && hasDraftTarget(chapter) && <div className="mt-3 space-y-2 text-sm text-fg">
+            {chapter.targetCutCount !== undefined && <p>{chapter.status === "locked"
+              ? bt("확정한 회차예요. 목표 컷 수를 바꾸려면 회차 상태를 초안으로 바꿔 주세요.", "Switch this locked episode to draft to save a different target.")
+              : !rawPlan.beats.length ? bt("대본을 입력하면 새 목표 컷 수를 저장할 수 있어요.", "Enter the script to save a new panel target.")
+              : bt("이 회차의 바뀐 목표 컷 수를 먼저 저장해 주세요.", "Save this episode’s new target first.")}</p>}
+            <button type="button" className={buttonClass({ variant: "outline", className: "min-h-11" })} onClick={() => setAnalysisCount(null)}>
+              {chapter.targetCutCount === undefined
+                ? bt("대본에서 계산한 컷 수로 되돌리기", "Use the automatic panel count")
+                : bt(`저장한 ${chapter.targetCutCount}컷으로 되돌리기`, `Restore saved target of ${chapter.targetCutCount} panels`)}
+            </button>
+          </div>}
+          {!draftingEpisode && nextUnsaved && <div className="mt-3 space-y-2 text-sm text-fg [overflow-wrap:anywhere]">
+            <p>{bt(`목표 컷 수를 저장하지 않은 회차가 ${targetsToReview.length}편 있어요.`,
+              `Episodes with unsaved panel targets: ${targetsToReview.length}`)}</p>
+            <button type="button" className={buttonClass({ variant: "outline", className: "h-auto min-h-11 max-w-full whitespace-normal" })}
+              onClick={() => { selectChapter(nextUnsaved.id); requestAnimationFrame(openScriptCount); }}>
+              {bt(`목표 확인 · ${titles.get(nextUnsaved.id)}`, `Review target for ${titles.get(nextUnsaved.id)}`)}
+            </button>
           </div>}
           {replan?.sequenceId && replan.sequenceId === chapter.sequenceId && undoReplan && <button type="button" onClick={undoReplan}
             className={buttonClass({ variant: "outline", className: "mt-2 min-h-11" })}>
@@ -708,10 +712,6 @@ function ProjectScript({ projectId, onApplyBeats, focused = false, fromSeason, c
               {bt("목표 컷 수 저장", "Save panel target")}
             </button>}
           </div>}
-          {analysisCount !== undefined && chapter.targetCutCount === undefined && <button type="button"
-            className={buttonClass({ variant: "outline", className: "mt-2 min-h-11" })} onClick={() => setAnalysisCount(null)}>
-            {bt("대본에서 계산한 컷 수로 되돌리기", "Use the automatic panel count")}
-          </button>}
           {!complete && <p role="alert" className="mt-2 text-sm text-fg">
             {bt("대본 뒷부분이 컷 계획에서 빠져요. 대본을 나눈 뒤 다시 시도해 주세요.",
               "The entire script does not fit the panel plan. Split the script before applying it.")}
