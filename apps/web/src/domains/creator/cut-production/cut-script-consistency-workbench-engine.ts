@@ -1,3 +1,5 @@
+import { resolveJosa } from "@/shared/lib/resolve-josa";
+
 import type { El, FrameEl, ImageEl } from "../studio-element-model";
 import {
   assertCutDimensions, clamp01, createCutRgbaBuffer, CUT_PSD_FOLDERS, parseHexRgb, resolveCharacterPalette,
@@ -66,17 +68,17 @@ export function composeScriptDraftFromTags(input: ComposeScriptDraftInput): Scri
   const genre = cleanText(input.genreKo, "드라마"); const mood = cleanText(input.moodKo, "긴장감 있는");
   const audience = cleanText(input.targetAudienceKo, "20대 독자"); const cast = resolveGenreCast(genre);
   const place = cleanText(input.worldSettingKo, cast.place);
-  const logline = cleanText(input.logline, `${cast.lead}이(가) ${place}에서 숨겨진 단서를 마주한다.`);
+  const logline = cleanText(input.logline, resolveJosa`${cast.lead}이(가) ${place}에서 숨겨진 단서를 마주한다.`);
   const cutCount = input.lengthPreset === "short" ? 4 : input.lengthPreset === "long" ? 8 : Math.max(5, fmt.recommendedCutCount);
   const beats = [
-    { shot: "와이드", emotion: mood, prop: cast.propA, action: `${place} 전경. ${mood} 공기 속에 ${cast.lead}이(가) 들어선다.`, speaker: cast.lead, line: "결국 여기까지 오고 말았네." },
-    { shot: "미디엄", emotion: "경계", prop: cast.propB, action: `${logline} ${cast.lead}이(가) ${cast.propB}를 확인한다.`, speaker: cast.lead, line: "이건 그냥 우연으로 넘길 일이 아니야." },
-    { shot: "투샷", emotion: "대치", prop: cast.propA, action: `${cast.partner}이(가) 앞을 가로막으며 시선이 맞부딪힌다.`, speaker: cast.partner, line: "여기서 멈추는 게 서로에게 좋아." },
+    { shot: "와이드", emotion: mood, prop: cast.propA, action: resolveJosa`${place} 전경. ${mood} 공기 속에 ${cast.lead}이(가) 들어선다.`, speaker: cast.lead, line: "결국 여기까지 오고 말았네." },
+    { shot: "미디엄", emotion: "경계", prop: cast.propB, action: resolveJosa`${logline} ${cast.lead}이(가) ${cast.propB}를 확인한다.`, speaker: cast.lead, line: "이건 그냥 우연으로 넘길 일이 아니야." },
+    { shot: "투샷", emotion: "대치", prop: cast.propA, action: resolveJosa`${cast.partner}이(가) 앞을 가로막으며 시선이 맞부딪힌다.`, speaker: cast.partner, line: "여기서 멈추는 게 서로에게 좋아." },
     { shot: "클로즈업", emotion: "결의", prop: cast.propB, action: `${cast.lead}의 눈빛이 흔들림 없이 굳어진다.`, speaker: cast.lead, line: "물러설 생각이었다면 시작도 안 했어." },
     { shot: "인서트", emotion: "긴장", prop: cast.propB, action: `클로즈업된 ${cast.propB} 위로 빛이 번지며 단서가 드러난다.`, speaker: "", line: "" },
-    { shot: "로우앵글", emotion: "충격", prop: cast.propA, action: `${cast.partner}이(가) 한 발 내디디며 분위기가 급변한다.`, speaker: cast.partner, line: "그 물건의 주인이 누군지 정말 몰라?" },
+    { shot: "로우앵글", emotion: "충격", prop: cast.propA, action: resolveJosa`${cast.partner}이(가) 한 발 내디디며 분위기가 급변한다.`, speaker: cast.partner, line: "그 물건의 주인이 누군지 정말 몰라?" },
     { shot: "오버숄더", emotion: "갈등", prop: cast.propA, action: `${cast.lead}의 어깨너머로 ${place} 끝자락의 그림자가 길어진다.`, speaker: cast.lead, line: "지금 들려줄 이야기가 끝까지 사실이길 바라." },
-    { shot: "클로즈업", emotion: "여운", prop: cast.propB, action: `엔딩 훅. ${cast.lead}이(가) ${cast.propB}를 쥐고 다음 장면을 응시한다.`, speaker: cast.lead, line: "진짜 게임은 이제부터야." },
+    { shot: "클로즈업", emotion: "여운", prop: cast.propB, action: resolveJosa`엔딩 훅. ${cast.lead}이(가) ${cast.propB}를 쥐고 다음 장면을 응시한다.`, speaker: cast.lead, line: "진짜 게임은 이제부터야." },
   ] as const;
   const blocks = Array.from({ length: cutCount }, (_, i) => {
     const b = beats[i] ?? beats[beats.length - 1]!;
@@ -88,8 +90,8 @@ export function composeScriptDraftFromTags(input: ComposeScriptDraftInput): Scri
     format: input.format, draftText: blocks.join("\n\n"), cutCount,
     summaryKo: `${fmt.labelKo}(${fmt.aspectRatio}) · ${genre} · ${mood} 톤 · ${audience} 대상 ${cutCount}컷 초안`,
     followUpQuestions: [
-      `${cast.lead}이(가) ${cast.propB}를 끝까지 숨기려는 개인적 이유는 무엇인가요?`,
-      `${cast.partner}와(과)의 관계는 조력자에서 대립으로 바뀌는 구도인가요, 처음부터 적대 관계인가요?`,
+      resolveJosa`${cast.lead}이(가) ${cast.propB}를 끝까지 숨기려는 개인적 이유는 무엇인가요?`,
+      resolveJosa`${cast.partner}와(과)의 관계는 조력자에서 대립으로 바뀌는 구도인가요, 처음부터 적대 관계인가요?`,
       `${audience} 독자가 마지막 [컷 ${cutCount}]에서 가장 강하게 기억할 반전 요소를 더 키울까요?`,
     ],
   };
@@ -484,6 +486,6 @@ export function recommendEmptyOrBridgeCutScenes(input: { readonly prevSummaryKo?
   return [
     { id: "empty-establishing-open", titleKo: isLeadIn ? "선행 공간 설정 컷" : "오프닝 공간 설정 컷", shotType: "wide", actionSummaryKo: anchor ? `"${anchor}" 장면이 펼쳐질 공간의 시간대와 공기를 한눈에 보여 준다.` : `${fmt.labelKo} 첫 인상을 여는 배경 전경과 주요 동선을 제시한다.`, dialogueSeedKo: tense ? "아직 아무도 눈치채지 못했다." : "오늘따라 유난히 조용한 아침이다.", reasonKo: "독자가 공간과 분위기를 즉시 파악하도록 돕는 기준 컷이에요." },
     { id: "empty-character-focus", titleKo: "인물 시선 포커스 컷", shotType: "closeup", actionSummaryKo: anchor ? `"${anchor}" 흐름에 맞춘 주인공의 표정 변화와 시선 방향을 강조한다.` : "주인공의 현재 감정을 정면 반측면 클로즈업으로 각인한다.", dialogueSeedKo: tense ? "이번엔 내가 먼저 움직인다." : "일단 직접 확인해 봐야겠어.", reasonKo: "캐릭터 몰입도와 감정선을 빠르게 끌어올리는 중심 컷이에요." },
-    { id: "empty-detail-hook", titleKo: "단서 소품 훅 컷", shotType: "insert", actionSummaryKo: anchor ? `"${anchor}"와(과) 연결되는 핵심 소품 하나를 화면 중앙에 크게 포착한다.` : "다음 컷으로 궁금증을 넘기는 소품·손동작 디테일을 강조한다.", dialogueSeedKo: "", reasonKo: "짧은 정보 밀도로 다음 컷 전환 동기를 만드는 훅 컷이에요." },
+    { id: "empty-detail-hook", titleKo: "단서 소품 훅 컷", shotType: "insert", actionSummaryKo: anchor ? `"${anchor}" 장면과 연결되는 핵심 소품 하나를 화면 중앙에 크게 포착한다.` : "다음 컷으로 궁금증을 넘기는 소품·손동작 디테일을 강조한다.", dialogueSeedKo: "", reasonKo: "짧은 정보 밀도로 다음 컷 전환 동기를 만드는 훅 컷이에요." },
   ];
 }

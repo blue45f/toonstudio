@@ -48,6 +48,24 @@ describe("cut-script-consistency-workbench-engine", () => {
     expect(draft.summaryKo).toContain("웹툰 스크롤");
   });
 
+  it("생성 대본의 이름 조사를 받침에 맞추고 작가 입력은 바꾸지 않는다", () => {
+    const draft = composeScriptDraftFromTags({
+      format: "webtoon-scroll", genreKo: "스릴러", moodKo: "긴장감", targetAudienceKo: "20대", lengthPreset: "long",
+    });
+    expect(draft.draftText).toContain("서윤이 들어선다");
+    expect(draft.draftText).toContain("태오가 앞을 가로막으며");
+    expect(draft.followUpQuestions[0]).toContain("서윤이");
+    expect(draft.followUpQuestions[1]).toContain("태오와의 관계");
+    expect([draft.draftText, ...draft.followUpQuestions].join("\n")).not.toMatch(/이\(가\)|와\(과\)/u);
+    const authored = "이름이(가) 있는 작가 메모";
+    const withInput = composeScriptDraftFromTags({
+      format: "webtoon-scroll", genreKo: "스릴러", moodKo: "긴장감", targetAudienceKo: "20대", lengthPreset: "short", logline: authored,
+    });
+    expect(withInput.draftText).toContain(authored);
+    const proposals = recommendEmptyOrBridgeCutScenes({ prevSummaryKo: "장면 ABC!", format: "webtoon-scroll" });
+    expect(proposals[2].actionSummaryKo).toContain('"장면 ABC!" 장면과 연결되는');
+  });
+
   it("지시어 재작성이 [컷 N] 구조를 보존하며 톤·길이를 결정적으로 변환한다", () => {
     const base = composeScriptDraftFromTags({
       format: "short-drama", genreKo: "로맨스", moodKo: "설렘", targetAudienceKo: "20대", lengthPreset: "medium",
