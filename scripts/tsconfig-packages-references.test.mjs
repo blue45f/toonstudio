@@ -131,3 +131,37 @@ test("tsc -b tsconfig.workspace-packages.json 빌드가 성공하고 TS 패키�
     }
   }
 });
+
+test("web-prod와 모든 web-tests-* 버킷은 동일한 web-refs 확장 및 10개 워크스페이스 references를 선언한다", () => {
+  const workspace = readJson("tsconfig.workspace-packages.json");
+  const webRefs = readJson("tsconfig.web-refs.json");
+  const excluded = new Set(["./packages/studio-engine-skia", "./packages/toonstudio-cli"]);
+  const expectedRefs = workspace.references.map((ref) => ref.path).filter((p) => !excluded.has(p));
+
+  assert.equal(webRefs.extends, "./tsconfig.json");
+  assert.equal(webRefs.compilerOptions?.disableSourceOfProjectReferenceRedirect, true);
+  assert.equal(expectedRefs.length, 10, `expected 10 workspace refs, got ${expectedRefs.length}`);
+
+  const configs = [
+    "tsconfig.web-prod.json",
+    "tsconfig.web-tests-3d.json",
+    "tsconfig.web-tests-drawing.json",
+    "tsconfig.web-tests-creator.json",
+    "tsconfig.web-tests-other.json",
+  ];
+  for (const configPath of configs) {
+    const cfg = readJson(configPath);
+    assert.equal(cfg.extends, "./tsconfig.web-refs.json", `${configPath}: extends는 ./tsconfig.web-refs.json이어야 함`);
+    assert.deepEqual(
+      (cfg.references ?? []).map((ref) => ref.path),
+      expectedRefs,
+      `${configPath}: references 목록이 tsconfig.web-prod.json 및 워크스페이스 선언 참조와 일치해야 함`,
+    );
+  }
+  const otherCfg = readJson("tsconfig.web-tests-other.json");
+  assert.notEqual(
+    otherCfg.compilerOptions?.allowJs,
+    false,
+    "tsconfig.web-tests-other.json은 allowJs=false로 덮어쓰지 않아야 함",
+  );
+});
