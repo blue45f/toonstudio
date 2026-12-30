@@ -15,10 +15,12 @@ vi.mock("react-konva/lib/ReactKonvaCore", () => ({
   Group: () => null,
   Rect: () => null,
   Text: () => null,
-  Transformer: ({ ref, keepRatio, visible, listening }: {
+  Transformer: ({ ref, keepRatio, visible, listening, anchorSize, rotateAnchorOffset }: {
     ref: Ref<HTMLDivElement>; keepRatio: boolean; visible?: boolean; listening?: boolean;
+    anchorSize: number; rotateAnchorOffset: number;
   }) => (
-    <div ref={ref} data-testid="transformer" data-keep-ratio={keepRatio} data-visible={visible} data-listening={listening} />
+    <div ref={ref} data-testid="transformer" data-keep-ratio={keepRatio} data-visible={visible} data-listening={listening}
+      data-size={anchorSize} data-rotation-gap={rotateAnchorOffset} />
   ),
 }));
 vi.mock("../studio-page-lazy-ui", () => ({ StudioDrawSelectionOverlay: () => null }));
@@ -62,6 +64,23 @@ function baseContext(): StudioCanvasSelectionDecorationsContext {
     trRef: createRef<Konva.Transformer>(),
   };
 }
+
+it("원고를 확대하거나 줄여도 손잡이 크기와 회전 여백은 입력 방식에 맞게 유지한다", () => {
+  const selected = {
+    id: "caption", type: "text" as const, text: "대사",
+    x: 16, y: 8, width: 80, fontSize: 20, fill: "#000", rotation: 0,
+  };
+  const context = { ...baseContext(), selected, elements: [selected], canvasSelectionEls: [selected] };
+  const view = render(renderStudioCanvasSelectionDecorations(context));
+  for (const effScale of [0.33, 1, 2, 4]) {
+    for (const [isMobile, hasCoarsePointer] of [[true, false], [false, true], [false, false]] as const) {
+      view.rerender(renderStudioCanvasSelectionDecorations({ ...context, effScale, isMobile, hasCoarsePointer }));
+      const handle = view.getByTestId("transformer");
+      expect(handle.dataset.size).toBe(isMobile || hasCoarsePointer ? "14" : "13");
+      expect(handle.dataset.rotationGap).toBe(isMobile || hasCoarsePointer ? "54" : "31");
+    }
+  }
+});
 
 it("그리기와 손 도구에서는 단일 객체 핸들을 떼고 선택으로 돌아오면 글자 핸들을 다시 붙인다", () => {
   const trRef = createRef<Konva.Transformer>();

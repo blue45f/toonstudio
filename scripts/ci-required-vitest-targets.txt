@@ -879,10 +879,12 @@ apps/web/src/domains/creator/brush/wet-paper/studio-wet-live-loading.test.ts
 apps/web/src/domains/creator/brush/wet-paper/studio-wet-live.test.ts
 apps/web/src/domains/creator/brush/wet-paper/studio-wet-paper-host.test.ts
 apps/web/src/domains/creator/canvas/StudioAutoActionsPanel.test.tsx
+apps/web/src/domains/creator/canvas/StudioCanvasSelectionDecorations.test.tsx
 apps/web/src/domains/creator/canvas/StudioCanvasStatusRail.test.tsx
 apps/web/src/domains/creator/canvas/StudioCanvasStickyBanners.view-workspace.test.tsx
 apps/web/src/domains/creator/canvas/StudioCanvasViewportToolLayers.print-frames.test.tsx
 apps/web/src/domains/creator/canvas/StudioCompanionRecovery.test.tsx
+apps/web/src/domains/creator/canvas/StudioDrawingPracticeGuide.test.tsx
 apps/web/src/domains/creator/canvas/StudioDrawingShortcutNoticeLayer.test.tsx
 apps/web/src/domains/creator/canvas/StudioLayerColorGroup.test.tsx
 apps/web/src/domains/creator/canvas/StudioLiveAdjustmentGroup.test.tsx

@@ -761,18 +761,18 @@ export const StudioMobileEditingDock = memo(function StudioMobileEditingDock({
                   : bt("선택한 요소를 고정해 실수로 옮기거나 고치지 않게 막아요.", "Locks the selected item so it can't be moved or changed by accident.")}
                 onClick={toggleSelectionLock}
               />
-              <StudioContextActionButton icon={Trash2} label={marqueeIds.length > 1 ? say("{count}개 삭제", "Delete {count}", { count: marqueeIds.length }) : bt("삭제", "Delete")} danger onClick={removeSelected} />
+              <StudioContextActionButton icon={Trash2} glyph="trash" label={marqueeIds.length > 1 ? say("{count}개 삭제", "Delete {count}", { count: marqueeIds.length }) : bt("삭제", "Delete")} danger onClick={removeSelected} />
               {mobileClarity ? <StudioMobileQuickModeSlot /> : null}
             </>}
           >
             {openSelectionTransform ? <StudioContextActionButton
-              icon={Maximize2} label={bt("변형", "Transform")} disabled={selectionLocked}
+              icon={Maximize2} glyph="transform" label={bt("변형", "Adjust position, size and rotation")} caption={bt("변형", "Adjust")} disabled={selectionLocked}
               title={selectionLocked ? frozenStatus4Text("studio.frozenStatus4.dock.transformLocked", "잠긴 선택 항목은 변형할 수 없어요") : bt("선택한 레이어의 위치·크기·회전", "Position, size, and rotation of the selected layer")}
               data-studio-mobile-transform="true" onClick={openSelectionTransform}
             /> : null}
             <StudioContextActionButton
               icon={SlidersHorizontal}
-              label={bt("속성", "Properties")}
+              label={bt("속성", "Details")}
               data-studio-selection-properties-trigger="true"
               onClick={() => {
                 openInspectorRoute({ primary: "properties" }, "props");
@@ -783,14 +783,13 @@ export const StudioMobileEditingDock = memo(function StudioMobileEditingDock({
                 setMobileSheet("props");
               }}
             />
-            {/* 말풍선·글자를 고른 순간에만 뜬다. 더블탭으로도 편집에 들어가지만 그건 보이지
-                않는 제스처라, 데스크톱 선택 옵션 바와 같은 자리·같은 라벨로 노출해 둔다.
-                잠기거나 검수 잠금이면 라벨이 null 로 와서 항목 자체가 사라진다. */}
+            {/* 좁은 막대에는 짧게 표시하되 읽기 도구에는 무엇을 편집하는지 알려 준다. */}
             {selectionTextEditLabel && marqueeIds.length === 0 ? (
               <StudioContextActionButton
                 icon={MessageSquareText}
+                glyph={selectionTextEditLabel === "대사 편집" ? "bubble" : "text"}
                 label={textEditAction}
-                className="whitespace-nowrap"
+                caption={bt("편집", "Edit")}
                 title={say("{action} · 요소를 더블탭해도 열려요", "{action} · You can also double-tap the item", { action: textEditAction })}
                 onClick={editSelectionText}
               />
