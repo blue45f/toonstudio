@@ -1,4 +1,13 @@
+import type { StudioBg3dAnimationPlayback } from "./studio-bg3d-scene-document";
+
 export type StudioBg3dFrameLoop = "always" | "demand";
+
+/** 0배속은 재생 상태와 현재 시점을 유지하지만 다음 자세를 계산할 필요는 없다. */
+export function isStudioBg3dAnimationAdvancing(
+  playback: Pick<StudioBg3dAnimationPlayback, "playing" | "timeScale"> | undefined,
+): boolean {
+  return playback?.playing === true && playback.timeScale !== 0;
+}
 
 interface StageCapture {
   readonly isCapturing: boolean;

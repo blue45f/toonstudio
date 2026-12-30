@@ -60,4 +60,23 @@ describe("Studio BG3D Shared Stage projection", () => {
       }],
     });
   });
+
+  it("같은 배역의 원화 연결과 놓기를 구분하고 원본·배치 키는 유지한다", () => {
+    const scene = createStudioVrmSceneDocument();
+    const held = { propNodeId: "phone", side: "left", hash: `sha256:${"c".repeat(64)}` } as const;
+    const stage = createStudioShared3dSceneSession([{ scene, elementId: "hero", heldArtwork: held }]).characters[0];
+    const released = createStudioShared3dSceneSession([{ scene, elementId: "hero", heldArtwork: null }]).characters[0];
+    if (!stage || !released) throw new Error("원본 배역이 필요합니다.");
+    expect(stage.runtimeKey).toBe(released.runtimeKey);
+    expect(stage.placementHash).toBe(released.placementHash);
+    const capture = createStudioBg3dLinkedCharacterCapture(["hero"], [stage]);
+    expect(capture?.stagePlacements[0]?.heldArtwork).toEqual(held);
+    expect(Object.isFrozen(capture?.stagePlacements[0]?.heldArtwork)).toBe(true);
+    expect(createStudioBg3dLinkedCharacterCapture(["hero"], [released])?.stagePlacements[0]?.heldArtwork).toBeNull();
+    const both = createStudioShared3dSceneSession([
+      { scene, elementId: "hero", heldArtwork: held }, { scene, elementId: "other", heldArtwork: held },
+    ]);
+    expect(both.characters).toHaveLength(1);
+    expect(both.omittedCharacterCount).toBe(1);
+  });
 });

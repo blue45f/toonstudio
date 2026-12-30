@@ -2,6 +2,8 @@ import { Euler, MathUtils, Matrix4, Quaternion, Vector3, type Object3D } from "t
 
 import type { BgCustomModelInstance } from "../workspace/background-3d-model";
 import { normalizeStudioBg3dPoseLayer, type StudioBg3dPoseLayer } from "./studio-bg3d-scene-document";
+import type { StageArtworkPlate } from "./studio-stage-artwork-grip-geometry";
+import { fitStageArtworkPlate } from "./studio-stage-artwork-plate-contact";
 import { StageConeGrip } from "./studio-stage-cone-grip";
 import type { StageGripKind } from "./studio-stage-grip-shapes";
 import {
@@ -728,6 +730,7 @@ function fitUprightGrip(rig: Rig, arm: Arm, scale: number, kept: PoseChange[], k
 /** 피벗이 바닥인 카탈로그 소품을 선택한 손에 맞춘다. 캐시와 원고의 원본은 변경하지 않는다. */
 export function planStageHandPropPose(
   root: Object3D, actor: BgCustomModelInstance, prop: BgCustomModelInstance, kind: StageGripKind, side: Side, propNormalization = 1,
+  plate?: StageArtworkPlate,
 ): readonly [BgCustomModelInstance, BgCustomModelInstance] | null {
   try {
     const rig = readStageGripRig(root);
@@ -739,9 +742,11 @@ export function planStageHandPropPose(
     if (!(scale >= 0.72 && scale <= 1.35)) return null;
     const kept = actor.pose?.joints.filter(joint => !arm.keys.has(joint.jointKey)) ?? [];
     rig.controller.applyFromRestPose({ enabled: true, weight: 1, joints: kept });
-    const { position, tilt, joints } = kind === "satchel"
+    const pose = kind === "satchel"
       ? fitSatchelGrip(rig, arm, scale, kept)
       : fitUprightGrip(rig, arm, scale, kept, kind);
+    const { position, tilt, joints } = kind === "phone" && plate
+      ? fitStageArtworkPlate(rig, arm, plate, scale, grips.phone.height, pose) : pose;
     const yaw = new Quaternion().setFromAxisAngle(up, actor.rotation[1]);
     position.multiplyScalar(actorScale).applyQuaternion(yaw).add(new Vector3(...actor.position));
     const angles = new Euler().setFromQuaternion(yaw.multiply(tilt));

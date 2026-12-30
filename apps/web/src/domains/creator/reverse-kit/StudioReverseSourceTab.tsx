@@ -29,6 +29,7 @@ import { useApp } from "@/shared/lib/store";
 interface Props {
   readonly active: boolean;
   readonly propsOnly?: boolean;
+  readonly selectionOnly?: boolean;
   readonly onPlaceProp?: PlaceReverseProp;
   readonly onSaveStamp?: (stamp: ExtractedPropResult) => Promise<void>;
   readonly initialSourceDataUrl?: string;
@@ -48,7 +49,7 @@ const PROGRESS_LABELS: Readonly<Record<string, string>> = Object.freeze({
 const DEFAULT_SIZE = { width: 512, height: 512 };
 
 export function StudioReverseSourceTab({
-  active, propsOnly, initialSourceDataUrl = "", extractDeps, poseExtractDeps, onSaveStamp, onOpenPoserHref, onPlaceProp,
+  active, propsOnly, selectionOnly, initialSourceDataUrl = "", extractDeps, poseExtractDeps, onSaveStamp, onOpenPoserHref, onPlaceProp,
 }: Props) {
   const t = useBilingual("creator.reverseKit.source");
   const user = useApp((state) => state.userId);
@@ -343,11 +344,13 @@ export function StudioReverseSourceTab({
             </label>
         )}
           </div>
-          <label className="block space-y-1">
-        <span className="font-semibold text-fg-2">{t("원고 또는 투명 PNG 선택", "Select a panel or a transparent PNG")}</span>
-            <input type="file" accept="image/png,image/jpeg,image/webp" data-testid="reverse-kit-source-file-input" onChange={(e) => void handleFileChange(e)}
-              className="min-h-11 min-w-0 max-w-full w-full rounded-lg border border-line bg-card px-2 py-2 text-xs text-fg-2" />
-          </label>
+      {!(propsOnly && selectionOnly && initialSourceDataUrl) && (
+        <label className="block space-y-1">
+          <span className="font-semibold text-fg-2">{t("원고 또는 투명 PNG 선택", "Select a panel or a transparent PNG")}</span>
+          <input type="file" accept="image/png,image/jpeg,image/webp" data-testid="reverse-kit-source-file-input" onChange={(e) => void handleFileChange(e)}
+            className="min-h-11 min-w-0 max-w-full w-full rounded-lg border border-line bg-card px-2 py-2 text-xs text-fg-2" />
+        </label>
+      )}
           <label htmlFor={rightsId} className="flex min-h-11 cursor-pointer items-center gap-2 rounded-lg border border-line bg-card px-2.5 py-2 text-xs font-medium text-fg">
             <input id={rightsId} type="checkbox" checked={rightsConfirmed} onChange={(e) => { if (!e.target.checked) clearResult(); setRightsConfirmed(e.target.checked); }}
               className="h-4 w-4 shrink-0 accent-accent" />

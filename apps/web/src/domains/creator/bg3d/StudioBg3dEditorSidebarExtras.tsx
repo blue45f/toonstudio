@@ -9,6 +9,9 @@ import { useEffect as useReactEffect, useMemo, useState as useReactState } from 
 import { readStudioBg3dEditorBindings } from "./studio-bg3d-editor-bindings";
 import * as R from "./studio-bg3d-editor-runtime-bindings";
 import { StudioBg3dSceneOutliner } from "./StudioBg3dSceneOutliner";
+import { StudioBg3dImmersivePanel } from "./StudioBg3dImmersivePanel";
+import { StudioBg3dLtPanel } from "./StudioBg3dLtPanel";
+import { StudioBg3dMeasurementPanel } from "./StudioBg3dMeasurementPanel";
 import { createStudioBg3dWorkbenchHostPorts } from "./studio-bg3d-workbench-host-ports";
 import { placeStageCatalogProp } from "./studio-stage-catalog-prop-placement";
 import { createStudioBg3dPrimitiveEditHostPorts } from "./studio-bg3d-primitive-edit-host";
@@ -28,7 +31,7 @@ export function StudioBg3dEditorSidebarExtras({ h }: { h: StudioBg3dEditorHostBa
     STUDIO_BG3D_SECTION_AXES, STUDIO_BG3D_SECTION_AXIS_LABELS, STUDIO_BG3D_SECTION_OFFSET_LIMIT,
     STUDIO_BG3D_SHOT_BATCH_PASSES, STUDIO_BG3D_SHOT_BATCH_PASS_LABELS, STUDIO_BG3D_SUN_TIME_PRESETS,
     LT_EXPORT_HEIGHTS, LT_TONE_MODE_LABELS, LT_TONE_PATTERN_LABELS, LT_TONE_TYPE_LABELS, VIEW_EDITOR_SECTIONS,
-    StudioBg3dImmersivePanel, StudioBg3dLtPanel, StudioBg3dMeasurementPanel, StudioBg3dPhysicsPanel,
+    StudioBg3dPhysicsPanel,
     StudioBg3dSharedStagePanel, StudioBg3dViewPanel, open, sharedSceneSession, sharedStageResolution,
     sharedStageSessionScopeKey, sharedCharactersLinkedToOtherBackgroundCount, recoveryScope,
     onUseAsAiMethodReference, handleOpenPrecisionModeler, documentCanvasSize, primitives, selectedIds,
@@ -241,6 +244,10 @@ export function StudioBg3dEditorSidebarExtras({ h }: { h: StudioBg3dEditorHostBa
               </section>
               <div inert={immersiveSceneActive || undefined}>
               <StudioBg3dViewPanel
+                artworkCamera={{
+                  scope: JSON.stringify([open, sharedStageSessionScopeKey, h.operation, h.cutWorkId, h.cutDocumentKey, h.cutCopy?.source.bundleId, h.cutCopy?.frameId, h.modalAssetSessionRef?.current?.epoch]),
+                  locked: Boolean(!open || h.frozenCut || h.cameraFrameLocked || h.placementActive || h.isTransforming),
+                }}
                 hidden={hideOnTab("view")}
                 babylonDiagnosticState={babylonDiagnosticState}
                 onRunBabylonDiagnostic={(backend: "webgl2" | "webgpu") => void runBabylonDiagnostic(backend)}

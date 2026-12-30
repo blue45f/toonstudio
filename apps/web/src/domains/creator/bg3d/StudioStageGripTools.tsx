@@ -8,6 +8,7 @@ import { StudioStageAddCard } from "./StudioStageAddCard";
 import { StudioStageHandOff } from "./StudioStageHandOff";
 import type { AddStageFurniture } from "./StudioStageSeatTools";
 import { canSelectStudioStageCatalogEntry } from "./studio-stage-catalog-review";
+import { isStageArtworkGripId, isStageArtworkReleaseId } from "./studio-stage-artwork-grip";
 import { STAGE_GRIP_CATALOG } from "./studio-stage-grip-catalog";
 import { createStageModelResolver, supportsStageHandGrip } from "./studio-stage-model-identity";
 import { stageToolScrollPanel } from "./useStageAssistantSheet";
@@ -26,10 +27,10 @@ import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
 
 type Side = "left" | "right";
-type Host = Pick<StudioUnifiedStageHostLike,
-  "importMarketplaceModelFiles" | "commitStageHandProp" | "commitStagePairGaze" | "open" | "readyCloneIds" | "failedCloneIds" |
+type Host = Parameters<typeof createStageModelResolver>[0] & Pick<StudioUnifiedStageHostLike,
+  "importMarketplaceModelFiles" | "commitStageHandProp" | "commitStagePairGaze" | "open" |
   "customModels" | "getCustomModels" | "physicsRuntimeSourceRef" | "selectedIds" | "selectedIdsRef" |
-  "modelLibrary" | "attachmentByStorageModelIdRef" | "genericModelClassifications" | "getSelectedCustomModel" |
+  "getSelectedCustomModel" |
   "isTransforming" | "isCapturing" | "isRestoringScene" | "isBatchRenderingShots" | "captureInFlightRef" |
   "physicsInteractionLocked" | "frozenCut" | "primitives" | "selectedCustomModel"
 > & {
@@ -60,10 +61,15 @@ function inspectGrip(h: Host, actorId: string) {
   const props = models.flatMap(model => {
     if (model.parentId && model.parentId !== actor.id || model.linkedSourceId || !model.modelId) return [];
     const info = resolve(model);
-    const entry = options.find(item => info.propAssetId === item.id && info.contentHash === "sha256:" + item.sha256);
-    if (!entry || !info.contentHash || model.parentId && !model.handGrip) return [];
-    return [{ model, modelId: model.modelId, contentHash: info.contentHash, entry,
-      locked: info.locked || h.effectivelyVisibleLayerIds?.has(model.id) === false }];
+    const { kind, contentHash, locked } = info;
+    const assetId = info.propAssetId ?? ("releaseAssetId" in info ? info.releaseAssetId : undefined);
+    if (kind !== "prop" || !assetId || !contentHash || Boolean(model.parentId) !== Boolean(model.handGrip)) return [];
+    // 원화는 현재 장면에서 검증된 개체만 조작한다. 새 소품을 추가하는 카드는 내장 목록만 쓴다.
+    const releaseOnly = !!model.handGrip && isStageArtworkReleaseId(assetId, contentHash);
+    const artwork = releaseOnly || isStageArtworkGripId(assetId, contentHash);
+    if (!artwork && !options.some(item => assetId === item.id && contentHash === "sha256:" + item.sha256)) return [];
+    return [{ model, modelId: model.modelId, contentHash, assetId, artwork, releaseOnly,
+      locked: locked || h.effectivelyVisibleLayerIds?.has(model.id) === false }];
   });
   const children = models.filter(model => model.parentId === actor.id);
   const ready = !actor.parentId && children.every(child => child.handGrip && props.some(prop => prop.model.id === child.id))
@@ -94,7 +100,7 @@ export function StudioStageGripTools({ h, actorId, handSelection, busy, onAdd }:
   const [localSide, setLocalSide] = useState<Side>("right");
   const hand = handSelection?.single ?? localSide;
   const choose = handSelection?.select ?? setLocalSide;
-  const [failedHand, setFailedHand] = useState<{ side: Side; actor: StudioStageModel } | null>(null);
+  const [failedHand, setFailedHand] = useState<{ side: Side; actor: StudioStageModel; artwork: boolean } | null>(null);
   const [passed, setPassed] = useState<{ message: string; side: Side; prop: StudioStageModel } | null>(null);
   const [look, setLook] = useState<{
     actor: StudioStageModel; actorHash: string; target: StudioStageModel; targetHash: string; side: Side; result: StagePairGazeResult;
@@ -102,7 +108,7 @@ export function StudioStageGripTools({ h, actorId, handSelection, busy, onAdd }:
   const state = inspectGrip(h, actorId);
   const held = state?.props.find(prop => prop.model.handGrip?.side === hand);
   if (passed && (held || hand !== passed.side || !state?.models.includes(passed.prop))) setPassed(null);
-  const kind = held?.model.parentId === actorId ? stageGripShape(held.entry.id)?.kind : undefined;
+  const kind = held?.model.parentId === actorId ? stageGripShape(held.assetId)?.kind : undefined;
   const canLook = !!h.commitStagePairGaze && (kind === "phone" || kind === "bouquet");
   if (failedHand && (failedHand.side !== hand || failedHand.actor !== state?.actor)) setFailedHand(null);
   if (look && (!canLook || look.side !== hand || look.actor !== state?.actor || look.target !== held?.model
@@ -119,7 +125,7 @@ export function StudioStageGripTools({ h, actorId, handSelection, busy, onAdd }:
       && hands.current && actions.current) returnToHand(hands.current, actions.current);
     return () => { current.current = null; };
   });
-  if (!state || !options.length) return null;
+  if (!state || (!options.length && !state.props.length)) return null;
   const { props, modelId, blocked, ready, poseReady } = state;
   const poseHint = poseReady ? undefined : poseHintId;
   const disabled = Boolean(busy || blocked || !ready || !poseReady);
@@ -139,6 +145,9 @@ export function StudioStageGripTools({ h, actorId, handSelection, busy, onAdd }:
   };
   const other = hand === "left" ? "right" : "left";
   const loose = props.filter(prop => !prop.model.parentId && !prop.locked);
+  const sceneProps = loose.filter(prop => !prop.artwork);
+  const drawings = loose.filter(prop => prop.artwork);
+  const artworkName = (prop: typeof props[number]) => prop.model.name?.trim() || bt("원화 소품", "Artwork prop");
   const canSwitch = !props.some(prop => prop.model.handGrip?.side === other);
   const lookLabel = kind === "phone" ? bt("휴대폰 쪽으로 고개 돌리기", "Turn head toward the phone")
     : bt("작약 꽃다발 쪽으로 고개 돌리기", "Turn head toward the peony bouquet");
@@ -170,11 +179,18 @@ export function StudioStageGripTools({ h, actorId, handSelection, busy, onAdd }:
     }
   };
   const move = (prop: typeof props[number], side: Side, release = false) => {
-    if (busy || blocked || prop.locked) return;
-    if (!release && (!ready || !readStageGripTarget(h, actorId).poseReady)) return;
-    const ok = gripStageHandProp(h, actorId, prop.model.id, prop.entry.id, side, release);
+    if (busy || blocked || prop.locked || (prop.releaseOnly && !release)) return;
+    const live = inspectGrip(h, actorId);
+    const target = live?.props.find(item => item.model.id === prop.model.id && item.modelId === prop.modelId
+      && item.assetId === prop.assetId && item.contentHash === prop.contentHash
+      && item.model.parentId === prop.model.parentId && item.model.handGrip?.side === prop.model.handGrip?.side);
+    if (!live || live.blocked || live.modelId !== modelId || live.contentHash !== state.contentHash
+      || !target || target.locked || !isStagePoseTarget(h, live.actor)
+      || !release && (!live.ready || !live.poseReady || live.props.some(item =>
+        item.model.id !== prop.model.id && item.model.handGrip?.side === side))) return;
+    const ok = gripStageHandProp(h, actorId, prop.model.id, prop.assetId, side, release);
     setLook(undefined);
-    setFailedHand(ok ? null : { side: hand, actor: state.actor });
+    setFailedHand(ok ? null : { side: hand, actor: state.actor, artwork: prop.artwork });
     if (ok && (release || side !== hand || !prop.model.handGrip)) returnFocus.current = { actorId, modelId, side };
     if (ok && side !== hand) choose(side);
   };
@@ -204,11 +220,13 @@ export function StudioStageGripTools({ h, actorId, handSelection, busy, onAdd }:
       <div ref={hands} role="group" aria-label={bt("소품을 들 손", "Holding hand")} className="grid grid-cols-2 gap-1.5">
         {(["left", "right"] as const).map(side => {
           const item = props.find(prop => prop.model.handGrip?.side === side);
-          return <button key={side} type="button" disabled={busy} aria-pressed={hand === side} aria-describedby={poseHint}
+          const caption = item && (item.artwork ? artworkName(item) : name(item.assetId));
+          return <button key={side} type="button" disabled={busy}
+            aria-label={caption ? label(side) + " " + caption : undefined} aria-pressed={hand === side} aria-describedby={poseHint}
             className={button + " aria-pressed:border-accent aria-pressed:bg-accent-soft"}
             onClick={() => { choose(side); setFailedHand(null); }}>
             {hand === side && <Check size={14} aria-hidden className="me-1 inline-block align-middle" />}
-            {label(side)}{item && <span className="block font-normal">{name(item.entry.id)}</span>}
+            {label(side)}{caption && <span className="block font-normal [overflow-wrap:anywhere]">{caption}</span>}
           </button>;
         })}
       </div>
@@ -217,9 +235,11 @@ export function StudioStageGripTools({ h, actorId, handSelection, busy, onAdd }:
           <>
             <p id={statusId} role="status" className="text-xs text-fg-2">
               {held.locked ? bt("소품의 잠금과 표시 상태를 확인하세요.", "Check the item’s lock and visibility.")
+                : held.releaseOnly ? bt("이 기기에서 원화를 확인할 수 없어 분리만 가능해요. 분리하면 소품은 제자리에 남아요.",
+                  "The original artwork could not be verified on this device. You can detach the prop and leave it in place.")
                 : lookMessage() ?? bt("인물과 함께 움직여요. 분리하면 소품은 제자리에 남아요.", "Moves with the character. Detach to leave it in place.")}
             </p>
-            <div ref={actions} className={cn("grid gap-1.5", canLook
+            <div ref={actions} className={cn("grid gap-1.5", held.releaseOnly ? "grid-cols-1" : canLook
               ? "grid-cols-2 @[270px]:grid-cols-4" : "grid-cols-[0.9fr_1.2fr_1fr]")}>
               {canLook && <button type="button" aria-label={lookLabel} title={lookLabel}
                 disabled={disabled || held.locked} aria-describedby={poseHint ?? (look || held.locked ? statusId : undefined)}
@@ -228,19 +248,19 @@ export function StudioStageGripTools({ h, actorId, handSelection, busy, onAdd }:
                 <Eye size={15} aria-hidden />
                 {bt("고개 돌리기", "Turn head")}
               </button>}
-              <button type="button" className={button} disabled={disabled || held.locked} aria-describedby={poseHint}
-                onClick={() => move(held, hand)}>{bt("다시 맞추기", "Refit")}</button>
-              <button type="button" className={button} disabled={disabled || !canSwitch || held.locked} aria-describedby={poseHint}
+              {!held.releaseOnly && <button type="button" className={button} disabled={disabled || held.locked} aria-describedby={poseHint}
+                onClick={() => move(held, hand)}>{bt("다시 맞추기", "Refit")}</button>}
+              {!held.releaseOnly && <button type="button" className={button} disabled={disabled || !canSwitch || held.locked} aria-describedby={poseHint}
                 onClick={() => move(held, other)}>
                 {other === "left" ? bt("왼손으로 옮기기", "Move to left") : bt("오른손으로 옮기기", "Move to right")}
-              </button>
+              </button>}
               <button type="button" className={button + " flex items-center justify-center gap-1"}
                 disabled={Boolean(busy || blocked || held.locked)} onClick={() => move(held, hand, true)}>
                 <Unlink2 size={14} aria-hidden className="hidden shrink-0 sm:block" />{bt("손에서 분리", "Detach from hand")}
               </button>
             </div>
-            <StudioStageHandOff key={held.model.id} h={h} actorId={actorId} propId={held.model.id}
-              assetId={held.entry.id} side={hand} disabled={disabled || held.locked}
+            {!held.releaseOnly && <StudioStageHandOff key={JSON.stringify([held.model.id, held.assetId])} h={h} actorId={actorId} propId={held.model.id}
+              assetId={held.assetId} side={hand} disabled={disabled || held.locked}
               onPassed={(message, receiver) => {
                 const prop = readStageGripTarget(h, actorId).models.find(item => item.id === held.model.id
                   && item.parentId === receiver.actorId && item.handGrip?.side === receiver.hand);
@@ -248,11 +268,20 @@ export function StudioStageGripTools({ h, actorId, handSelection, busy, onAdd }:
                 setLook(undefined);
                 setFailedHand(null);
                 returnFocus.current = { actorId, modelId, side: hand };
-              }} />
+              }} />}
           </>
         ) : (
           <>
             {passed && <p role="status" className="text-xs text-fg-2">{passed.message}</p>}
+            {drawings.length > 0 && <fieldset className="grid min-w-0 gap-1 rounded-lg border border-line bg-card p-1.5">
+              <legend className="px-1 text-xs font-semibold">{bt("원화로 만든 소품", "Props from your artwork")}</legend>
+              {drawings.map((prop, index) => <button key={prop.model.id} type="button"
+                className={button + " flex w-full flex-wrap items-center justify-between gap-1 px-2 text-left"}
+                disabled={disabled} aria-describedby={poseHint} onClick={() => move(prop, hand)}>
+                <span className="min-w-0 [overflow-wrap:anywhere]">{artworkName(prop)}{drawings.length > 1 && ` (${index + 1})`}</span>{" "}
+                <span className="font-normal">{hand === "left" ? bt("왼손에 들기", "Hold in left hand") : bt("오른손에 들기", "Hold in right hand")}</span>
+              </button>)}
+            </fieldset>}
             <div ref={actions} className="grid grid-cols-2 gap-1 @[205px]:grid-cols-3 @[285px]:grid-cols-5 @[330px]:gap-1.5">
               {options.map(entry => <StudioStageAddCard compact key={entry.id} testId={"stage-grip-" + entry.id}
                 compactLabel={compactName(entry.id)}
@@ -260,15 +289,18 @@ export function StudioStageGripTools({ h, actorId, handSelection, busy, onAdd }:
                 thumbnail={stageGripShape(entry.id)?.kind === "satchel" ? entry.thumbnailUrl : WEBTOON_STAGE_FOLDER + "/catalog/" + entry.id + ".webp"}
                 disabled={disabled || !h.importMarketplaceModelFiles} onAdd={() => add(entry)} />)}
             </div>
-            {loose.length > 0 && <details className="min-w-0 rounded-lg border border-line bg-card px-2 open:pb-1">
+            {sceneProps.length > 0 && <details className="min-w-0 rounded-lg border border-line bg-card px-2 open:pb-1">
               <summary className="min-h-11 cursor-pointer py-3 text-xs font-semibold text-fg">{bt("장면에 있는 소품 들기", "Use an item in this scene")}</summary>
-              {loose.map(prop => <button key={prop.model.id} type="button" className={button + " mb-1 w-full [overflow-wrap:anywhere]"}
-                disabled={disabled} aria-describedby={poseHint} onClick={() => move(prop, hand)}>{prop.model.name || name(prop.entry.id)}</button>)}
+              {sceneProps.map(prop => <button key={prop.model.id} type="button" className={button + " mb-1 w-full [overflow-wrap:anywhere]"}
+                disabled={disabled} aria-describedby={poseHint} onClick={() => move(prop, hand)}>{prop.model.name || name(prop.assetId)}</button>)}
             </details>}
           </>
         )}
       {failedHand && <p role="alert" className="text-xs text-fg-2">
-        {bt("손을 바꾸지 못했어요. 인물과 소품의 크기와 잠금을 확인하세요.", "Check character and prop size and lock status.")}
+        {failedHand.artwork
+          ? bt("원화 소품을 손에 맞추지 못했어요. 소품 크기와 인물의 자세를 확인하세요.",
+            "Couldn’t fit the artwork prop. Check its size and the character’s pose.")
+          : bt("손을 바꾸지 못했어요. 인물과 소품의 크기와 잠금을 확인하세요.", "Check character and prop size and lock status.")}
       </p>}
     </section>
   );

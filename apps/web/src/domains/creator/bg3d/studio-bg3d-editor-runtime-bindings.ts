@@ -548,7 +548,6 @@ export {
   applyStudioBg3dThreeWebglRenderSettings,
 } from "./studio-bg3d-three-render-settings";
 export { useStudioBg3dEngineRuntime } from "./useStudioBg3dEngineRuntime";
-export { StudioBg3dEnginePanel } from "./StudioBg3dEnginePanel";
 export {
   ADD_BUTTONS,
   BG_PANEL_TABS,
@@ -586,9 +585,6 @@ export {
 } from "./StudioBackground3DTypes";
 export { StudioBg3dActionFooter } from "./StudioBg3dActionFooter";
 export { StudioBg3dDirectionalShadowLight } from "./StudioBg3dDirectionalShadowLight";
-export { StudioBg3dImmersivePanel } from "./StudioBg3dImmersivePanel";
-export { StudioBg3dLtPanel } from "./StudioBg3dLtPanel";
-export { StudioBg3dMeasurementPanel } from "./StudioBg3dMeasurementPanel";
 export { StudioBg3dMeasurementViewport } from "./StudioBg3dMeasurementViewport";
 export {
   StudioBg3dPhysicsPanel,
@@ -640,7 +636,6 @@ export const StudioBg3dUserTemplateLibraryPanel = createLazyComponent(() =>
     StudioBg3dUserTemplateLibraryPanel: Panel,
   }) => ({ default: Panel }))
 );
-export { StudioBg3dShapesPanel } from "./StudioBg3dShapesPanel";
 export { StudioBg3dSharedCharacterSceneContent } from "./StudioBg3dSharedCharacterSceneContent";
 export { StudioBg3dSharedCharacterStatusOverlay } from "./StudioBg3dSharedCharacterStatusOverlay";
 export const StudioBg3dSharedStagePanel = createLazyComponent(() =>

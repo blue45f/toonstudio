@@ -1,5 +1,8 @@
 "use no memo";
 import type { StudioBg3dEditorHostBag } from "./studio-bg3d-editor-host-bag";
+import { translateBilingualPair } from "@/shared/lib/i18n-bilingual-copy";
+import type { BgCustomModelInstance } from "../workspace/background-3d-model";
+import { isStageHeldArtwork, stageHeldArtworkNotice } from "./studio-stage-held-artwork-edit";
 import { canEditStagePoseJoint } from "./studio-stage-grip-occupancy";
 // React Compiler 옵트아웃: 가변 호스트 백(h) 을 렌더마다 재대입해 공유하는 추출 패턴이라,
 // 컴파일러가 h 참조 동일성만 보고 JSX/계산을 캐시하면 첫 렌더에서 UI 가 영구 동결된다
@@ -8,6 +11,14 @@ import { retainSessionModelSource } from "./studio-bg3d-session-model-storage";
 import { readStudioBg3dEditorBindings } from "./studio-bg3d-editor-bindings";
 import * as R from "./studio-bg3d-editor-runtime-bindings";
 import type { StudioBg3dConstraintLayer, StudioBg3dPoseLayer, StudioGeneric3dClassification, StudioGeneric3dControlMode } from "./studio-bg3d-editor-runtime-bindings";
+
+/** 용도는 한 개체의 설정이 아니라 원본을 공유하는 모든 복제본에 적용된다. */
+export function heldPropBlocksClassification(
+  models: readonly Pick<BgCustomModelInstance, "modelId" | "handGrip">[],
+  storageId: string, classification: StudioGeneric3dClassification,
+) {
+  return classification !== "prop" && models.some(model => model.modelId === storageId && model.handGrip);
+}
 
 export function attachStudioBg3dEditorGenericHost(h: StudioBg3dEditorHostBag) {
   const {
@@ -28,6 +39,17 @@ export function attachStudioBg3dEditorGenericHost(h: StudioBg3dEditorHostBag) {
     const normalized = normalizeStudioGeneric3dClassification(classification);
     if (!normalized) return;
     const storageId = selectedCustomModel.modelId;
+    const models = h.physicsRuntimeSourceRef.current.customModels;
+    if (normalized !== "prop" && models.some(model => model.modelId === storageId && isStageHeldArtwork(h, model.id))) {
+      h.setError(stageHeldArtworkNotice());
+      return;
+    }
+    if (heldPropBlocksClassification(models, storageId, normalized)) {
+      h.setError(translateBilingualPair("StudioGeneric3dModelModePanel",
+        "이 모델을 손에 든 인물이 있어요. 먼저 손에서 소품을 분리한 뒤 용도를 바꿔 주세요.",
+        "A character is holding a copy of this model. Detach it from the hand before changing its use."));
+      return;
+    }
     const existing = attachmentByStorageModelIdRef.current.get(storageId);
     if (existing) {
       const sourceFormat =

@@ -134,6 +134,46 @@ function fixture(options: Partial<EditorOptions> = {}, modelRootCacheRef?: Param
 
 afterEach(() => { cleanup(); vi.useRealTimers(); });
 
+describe("원고 인물이 들고 있는 원화 소품의 편집 경계", () => {
+  it("다중 선택과 이전 콜백도 같은 인스턴스만 보호하고 해제 뒤 다시 편집한다", () => {
+    const refs: StudioBg3dHistoryCommandRefs = {
+      historyRef: { current: [] }, historyIndexRef: { current: -1 }, historyCommandTimelineRef: { current: null },
+    };
+    const { result, model } = fixture({}, undefined, refs);
+    const h = result.current.editor;
+    const other = { ...model, id: "같은 파일의 별도 배치" };
+    act(() => { h.replaceCanonicalDocumentState({ customModels: [model, other] }); });
+    const before = h.physicsRuntimeSourceRef.current;
+    const error = vi.fn();
+    const heldArtwork = { propNodeId: model.id, hash: "sha256:" + "b".repeat(64), side: "left" };
+    const move = h.updateCustomModelTransform;
+    Object.assign(h, { sharedCharacters: [{ elementId: "원고 배우", heldArtwork }], setError: error });
+    act(() => {
+      move(model.id, { position: [1, 2, 3] });
+      move(model.id, "scale", 0, 2);
+      h.updateCustomModelConstraints(model.id, current => ({ ...current, enabled: true }));
+      h.toggleCustomModelFlag(model.id, "visible");
+      h.reparentSceneEntity(model.id, other.id);
+      h.reparentSceneEntity(other.id, model.id);
+      expect(h.groundSelectedEntity().status).toBe("unavailable");
+      expect(h.removeSceneEntities(new Set([model.id]))).toBe(false);
+      result.current.selected.add(other.id);
+      h.duplicateSelected();
+      h.duplicateSelectedLinked();
+      h.nudgeSceneSelection("x", 1);
+      h.commitImmediateHistoryTransition([], [other], before.document);
+    });
+    expect(error).toHaveBeenCalledWith(expect.stringContaining("제자리로"));
+    expect(h.physicsRuntimeSourceRef.current).toBe(before);
+    expect(refs.historyRef.current).toHaveLength(0);
+    act(() => move(other.id, "position", 0, 3));
+    expect(h.getCustomModels()[1].position[0]).toBe(3);
+    Object.assign(h, { sharedCharacters: [{ elementId: "원고 배우", heldArtwork: null }] });
+    act(() => move(model.id, "position", 0, 2));
+    expect(h.getCustomModels()[0].position[0]).toBe(2);
+  });
+});
+
 describe("정밀 편집의 배역 배치 정리", () => {
   type Entry = Awaited<ReturnType<typeof asset>>;
   function arrangeFixture(entries: Entry[], models: BgCustomModelInstance[]) {

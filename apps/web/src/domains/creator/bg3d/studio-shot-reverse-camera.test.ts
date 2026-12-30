@@ -103,4 +103,15 @@ describe("studio-shot-reverse-camera", () => {
     expect(dutchAction.dutchRollDegrees).toBe(-10);
     expect(dutchAction.up).not.toEqual([0, 1, 0]);
   });
+
+  it("화면 아래쪽에 있는 수평선과 직접 배치한 인물의 위치를 함께 유지한다", () => {
+    const view = solveCameraFromShotObservation({
+      horizonRatio: 0.87, occupancyRatio: 0.15, subjectBase: [4, 2, -3],
+    });
+    expect(view.target).toEqual([4, 2.891, -3]);
+    expect(view.cameraHeightMeters).toBeCloseTo(2.22);
+    const horizontal = Math.hypot(view.position[0] - 4, view.position[2] + 3);
+    const horizon = 0.5 + (view.target[1] - view.position[1]) / (2 * horizontal * Math.tan(view.fovDegrees * Math.PI / 360));
+    expect(horizon).toBeCloseTo(0.87, 3);
+  });
 });

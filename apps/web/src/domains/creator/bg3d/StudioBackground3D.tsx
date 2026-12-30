@@ -92,7 +92,7 @@ function StudioBg3dEditorSession(props: StudioBackground3DProps) {
   const resumeFloorDraft = Boolean(h.initialScene && h.openedUnappliedDraft?.cast && props.floorPropDraftId
     && props.entryFloorProp?.id === props.floorPropDraftId);
   return createPortal(
-    <StageCharacterEditProvider value={{ host: h, edit: props.onEditStageCharacter }}>
+    <StageCharacterEditProvider value={{ host: h, edit: props.onEditStageCharacter, artworkHost: h }}>
       <StudioBg3dEditorModal h={h as unknown as StudioBg3dEditorModalHost}>
         {!h.initialScene && incoming?.enteringElementId && (incoming.enteringCast || incoming.castBlocked) && (
           <StudioStageCastArrival key={incoming.enteringElementId} host={h}

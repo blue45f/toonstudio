@@ -10,10 +10,11 @@ import {
 import { canSelectStudioStageCatalogEntry } from "./studio-stage-catalog-review";
 import { stageCatalogEntryForHash } from "./studio-stage-model-identity";
 import { createStudioBg3dModelAttachment } from "./studio-bg3d-model-library-loader";
+import { readStudioBg3dImageCharacterSource } from "./studio-bg3d-image-character-source";
 import { readStudioBg3dModelCacheEntry } from "./studio-bg3d-model-material-variant";
 import { StudioBg3dModelPlacementAdmissionError } from "./studio-bg3d-model-placement-admission";
 import {
-  attachmentMatchesRecord, bindModelAttachment, withStudioGeneric3dWorkflowMetadata,
+  attachmentMatchesRecord, bindModelAttachment, withStudioGeneric3dWorkflowMetadata, type StudioBg3dModelRootCacheEntry,
 } from "./studio-bg3d-model-runtime-admission";
 import {
   confirmSessionModelStorage, readSessionModelSource, rememberSessionModelSource,
@@ -24,7 +25,9 @@ import type { Bg3dModelUploadSource, Bg3dVerifiedStoredRecord } from "./bg3d-mod
 import type { StudioBg3dGlbValidationPolicy } from "./studio-bg3d-device-quality";
 import type { StudioBg3dModelImportActionsContext } from "./studio-bg3d-editor-model-import-actions";
 import type { StudioBg3dImportPlacements } from "./studio-bg3d-import-placement";
-import type { StudioBg3dCatalogMount } from "./studio-bg3d-model-metric-placement";
+import {
+  hasStudioBg3dArtworkPropSize, resolveStudioBg3dMetricPlacementScale, type StudioBg3dCatalogMount,
+} from "./studio-bg3d-model-metric-placement";
 import type { StudioBg3dModelAttachment } from "./studio-bg3d-scene-document";
 
 type BindingContext = Pick<StudioBg3dModelImportActionsContext,
@@ -109,6 +112,14 @@ export async function resolveStudioBg3dLibrarySource(
   return matched.record;
 }
 
+interface ImportBinding {
+  record: Bg3dVerifiedStoredRecord;
+  attachment: StudioBg3dModelAttachment;
+  sourceFormat: StudioGeneric3dSourceFormat;
+  mount: StudioBg3dCatalogMount | undefined;
+  existing: boolean;
+}
+
 /** 원고에는 해시당 첨부 하나만 허용된다. 현재 장면·이력과 이번 묶음을 함께 검사한 뒤에만 배치를 시작한다. */
 export async function planStudioBg3dImportBindings(args: {
   readonly ctx: BindingContext;
@@ -135,12 +146,7 @@ export async function planStudioBg3dImportBindings(args: {
         "가져오는 동안 모델 연결이나 분류가 바뀌어 추가하지 않았어요. 다시 시도해 주세요.");
     }
   };
-  const bindings: {
-    record: Bg3dVerifiedStoredRecord;
-    attachment: StudioBg3dModelAttachment;
-    sourceFormat: StudioGeneric3dSourceFormat;
-    mount: StudioBg3dCatalogMount | undefined;
-  }[] = [];
+  const bindings: ImportBinding[] = [];
 
   for (const [index, incoming] of records.entries()) {
     const sourceFormat = normalizeStudioGeneric3dSourceFormat(args.formats[index] ?? "glb") ?? "glb";
@@ -187,18 +193,24 @@ export async function planStudioBg3dImportBindings(args: {
       attachmentByStorageModelId: nextAttachmentByStorageId,
       storageModelIdByAttachmentId: nextStorageIdByAttachment,
     }, record, attachment)) sourceConflict();
-    bindings.push({ record, attachment, sourceFormat, mount });
+    bindings.push({ record, attachment, sourceFormat, mount, existing: ctx.attachmentByStorageModelIdRef.current.has(record.id) });
   }
   return { bindings, nextAttachmentByStorageId, nextStorageIdByAttachment, assertBindingsCurrent };
 }
 
-/** 이미지 캐릭터임을 파싱 후에만 알게 된 경우에도 원본과 임시 저장 상태를 함께 유지한다. */
-export function bindStudioBg3dImageCharacterScale(
-  attachments: Map<string, StudioBg3dModelAttachment>, id: string, attachment: StudioBg3dModelAttachment,
+/** 영구·임시 보관함은 같은 치수를 쓴다. 기존 소품 첨부와 사용자가 지정한 배치 높이는 유지한다. */
+export function resolveStudioBg3dImportDimensions(
+  binding: ImportBinding, cached: StudioBg3dModelRootCacheEntry, attachments: Map<string, StudioBg3dModelAttachment>,
 ) {
-  const current = attachments.get(id) ?? attachment;
-  if (current.metricPolicy === "authored-metres") return current;
-  const updated = retainSessionModelSource(current, { ...current, metricPolicy: "authored-metres" });
-  attachments.set(id, updated);
-  return updated;
+  const { record, sourceFormat } = binding;
+  const imageCharacter = Boolean(readStudioBg3dImageCharacterSource(cached.root));
+  const prop = !imageCharacter && sourceFormat === "glb" && hasStudioBg3dArtworkPropSize(cached);
+  let attachment = attachments.get(record.id) ?? binding.attachment;
+  if ((imageCharacter || (prop && !binding.existing)) && !attachment.metricPolicy) {
+    attachment = retainSessionModelSource(attachment, { ...attachment, metricPolicy: "authored-metres" });
+    attachments.set(record.id, attachment);
+  }
+  const mount: StudioBg3dCatalogMount | undefined = binding.mount ?? (imageCharacter ? "floor" : undefined);
+  const scale = resolveStudioBg3dMetricPlacementScale(sourceFormat === "skp" || imageCharacter || prop ? attachment : {}, cached);
+  return { attachment, mount, scale, imageCharacter };
 }

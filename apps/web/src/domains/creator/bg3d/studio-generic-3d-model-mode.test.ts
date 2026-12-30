@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { heldPropBlocksClassification } from "./studio-bg3d-editor-generic-host";
 
 import {
   createStudioGeneric3dGlbManifest,
@@ -16,6 +17,17 @@ import type {
   StudioBg3dGlbValidationSuccess,
 } from "./studio-bg3d-glb-validation";
 import type { StudioBg3dObjWorkerCanonicalResult } from "./studio-bg3d-obj-worker-protocol";
+
+it("같은 원본의 복제본을 손에 들고 있으면 용도를 바꿀 수 없고 분리하면 다시 바꿀 수 있다", () => {
+  const copy = { modelId: "paper" };
+  const held = { modelId: copy.modelId, handGrip: { side: "right", before: [] } } as const;
+  const models = [copy, held, { modelId: "other" }];
+  expect(heldPropBlocksClassification(models, copy.modelId, "character")).toBe(true);
+  expect(heldPropBlocksClassification(models, copy.modelId, "creature")).toBe(true);
+  expect(heldPropBlocksClassification(models, copy.modelId, "prop")).toBe(false);
+  expect(heldPropBlocksClassification(models, "other", "character")).toBe(false);
+  expect(heldPropBlocksClassification([copy, { ...held, handGrip: undefined }], copy.modelId, "character")).toBe(false);
+});
 
 function metrics(patch: Partial<StudioBg3dGlbMetrics> = {}): StudioBg3dGlbMetrics {
   return {

@@ -22,9 +22,7 @@ import {
   type StudioVrmLinkedAppearanceReadinessState,
 } from "../vrm/studio-vrm-linked-appearance-readiness";
 import { createStudioVrmLinkedAppearanceReadinessPlan } from "../vrm/studio-vrm-linked-appearance-readiness-plan";
-import {
-  scaleVrmPropRigMetrics,
-} from "../vrm/studio-vrm-prop-rig";
+import { scaleVrmPropRigMetrics } from "../vrm/studio-vrm-prop-rig";
 import {
   WARDROBE_SLOTS,
   mergeWardrobeCostumeVisibility,
@@ -41,7 +39,8 @@ import {
   type StudioVrmWardrobeSurfaceReceipt,
 } from "../vrm/StudioVrmWardrobePropsProjection";
 
-import { studioBg3dVrmAssemblyKey, studioBg3dVrmPlacementKey } from "./studio-bg3d-vrm-placement";
+import { studioBg3dVrmAssemblyKey } from "./studio-bg3d-vrm-placement";
+import { createStageVrmHeldProjection, stageVrmHeldPlacementKey, type StageVrmHeldProjectionInput, type StageVrmHeldProp } from "./studio-stage-vrm-held-prop";
 import type {
   StudioBg3dLinkedVrmPreparedState,
   StudioBg3dLinkedVrmRuntimeOwner,
@@ -135,6 +134,7 @@ function ignoreWardrobeSurfaceReceipt(
 function StudioBg3dSharedVrmReadinessGate({
   vrm,
   source,
+  held,
   identityKey,
   preparedIdentityKey,
   rigRevision,
@@ -148,6 +148,7 @@ function StudioBg3dSharedVrmReadinessGate({
 }: {
   vrm: VRM;
   source: StudioShared3dCharacterSource;
+  held: StageVrmHeldProjectionInput;
   identityKey: string;
   preparedIdentityKey: string;
   rigRevision: number;
@@ -160,6 +161,7 @@ function StudioBg3dSharedVrmReadinessGate({
   onStatus: (status: ProjectionStatus) => void;
 }) {
   const invalidate = useThree((state) => state.invalidate);
+  const [artwork] = useState(() => createStageVrmHeldProjection(invalidate));
   const [run] = useState(() => ({
     position: source.stageTransform.position,
     result: createStudioVrmLinkedAppearanceReadinessPlan(
@@ -201,12 +203,14 @@ function StudioBg3dSharedVrmReadinessGate({
     }
     return () => {
       activeRef.current = false;
+      artwork.release();
     };
-  }, [invalidate, run, vrm]);
+  }, [artwork, invalidate, run, vrm]);
 
   function finishUnavailable() {
     if (settledRef.current === "unavailable") return;
     settledRef.current = "unavailable";
+    artwork.release();
     onStatusRef.current("unavailable");
   }
 
@@ -336,18 +340,22 @@ function StudioBg3dSharedVrmReadinessGate({
         failRuntime("appearance-activation-unavailable", "원고의 표정이나 외형을 화면과 일치시킬 수 없어요.");
         return;
       }
+      // 그림이 준비되는 동안에는 매 프레임 피부를 다시 재거나 손가락을 미리 바꾸지 않는다.
+      if (drawingRef) {
+        const status = drawingRef.current?.check();
+        if (status === "unavailable") {
+          failRuntime("drawing-unavailable", "이 배우의 눈 하이라이트, 3D 펜선 또는 헤어를 표시하지 못했어요.");
+          return;
+        }
+        if (status !== "ready") return;
+      }
+      if (!artwork.check(vrm, source, held, settledRef.current === "ready")) {
+        failRuntime("held-artwork-unavailable", "원화 소품을 손에 맞출 수 없어요.");
+        return;
+      }
     } catch {
       failRuntime("appearance-activation-unavailable", "원고 캐릭터의 적용 상태를 확인하지 못했어요.");
       return;
-    }
-    // 눈 하이라이트, 펜선과 가닥이 모두 붙기 전에는 준비 완료나 캡처를 허용하지 않는다.
-    if (drawingRef) {
-      const status = drawingRef.current?.check();
-      if (status === "unavailable") {
-        failRuntime("drawing-unavailable", "이 배우의 눈 하이라이트, 3D 펜선 또는 헤어를 표시하지 못했어요.");
-        return;
-      }
-      if (status !== "ready") return;
     }
     if (settledRef.current === "ready") return;
 
@@ -370,6 +378,7 @@ function StudioBg3dSharedVrmReadinessGate({
       });
       if (snapshot?.status === "ready") {
         settledRef.current = "ready";
+        artwork.show();
         onStatusRef.current("ready");
       }
     }
@@ -393,12 +402,16 @@ function StudioBg3dSharedVrmReadinessGate({
 export function StudioBg3dSharedVrmAppearanceRuntime({
   vrm,
   source,
+  heldProp,
+  capturing,
   runtimeOwner,
   costumeMeshes,
   onStatus,
 }: {
   vrm: VRM;
   source: StudioShared3dCharacterSource;
+  heldProp?: StageVrmHeldProp;
+  capturing?: boolean;
   runtimeOwner: StudioBg3dLinkedVrmRuntimeOwner;
   costumeMeshes: StudioVrmCostumeMeshEntry[];
   onStatus: (identityKey: string, status: ProjectionStatus) => void;
@@ -407,7 +420,7 @@ export function StudioBg3dSharedVrmAppearanceRuntime({
   const renderer = useThree((state) =>
     ((state as { readonly gl?: StudioBg3dRuntimeAssetQualityInput["renderer"] }).gl ?? null));
   const identityKey = studioBg3dVrmAssemblyKey(source);
-  const placementKey = studioBg3dVrmPlacementKey(source);
+  const placementKey = stageVrmHeldPlacementKey(source, heldProp);
   const projection = source.compatibility.appearanceProjection;
   const fullySupported = projection.wardrobe.status !== "unsupported"
     && projection.handProps.status !== "unsupported";
@@ -427,7 +440,7 @@ export function StudioBg3dSharedVrmAppearanceRuntime({
   const activeMountRef = useRef<MountedAppearance | null>(null);
   const activatedAppearanceRef = useRef<MountedAppearance | null>(null);
   const onStatusRef = useRef(onStatus);
-  const sourceRef = useRef(source);
+  const sourceRef = useRef({ source, placementKey });
   const [prepared, setPrepared] = useState<MountedAppearance | null>(null);
   const [attachmentsQuarantined, setAttachmentsQuarantined] = useState(false);
   const [faceController] = useState(createStudioVrmAvatarForgeFaceController);
@@ -454,13 +467,12 @@ export function StudioBg3dSharedVrmAppearanceRuntime({
   }, [onStatus]);
 
   useLayoutEffect(() => {
-    sourceRef.current = source;
-  }, [source]);
+    sourceRef.current = { source, placementKey };
+  }, [source, placementKey]);
 
   useLayoutEffect(() => {
-    const preparedSource = sourceRef.current;
-    // The primitive is already mounted by the model owner, but an unprepared/rest or stale prior
-    // generation must never flash into the shared stage before its receipt gate is complete.
+    const { source: preparedSource, placementKey: preparedKey } = sourceRef.current;
+    // 준비되지 않은 기본 자세나 이전 세대의 캐릭터를 화면에 내보내지 않는다.
     vrm.scene.visible = false;
     activeMountRef.current = null;
     activatedAppearanceRef.current = null;
@@ -474,7 +486,7 @@ export function StudioBg3dSharedVrmAppearanceRuntime({
     };
     setPrepared(null);
     setAttachmentsQuarantined(false);
-    const report = (status: ProjectionStatus) => onStatusRef.current(studioBg3dVrmPlacementKey(preparedSource), status);
+    const report = (status: ProjectionStatus) => onStatusRef.current(preparedKey, status);
     report("loading");
     try {
       if (runtimeOwner.vrm !== vrm) throw new Error("stale-vrm-runtime-owner");
@@ -595,7 +607,7 @@ export function StudioBg3dSharedVrmAppearanceRuntime({
 
   const handleProjectionMount = useCallback((uid: string, object: Object3D, follower: Object3D | null) => {
     if (!preparedForIdentity || activeMountRef.current !== preparedForIdentity || !effectivePropRigMetrics) return;
-    const branch = sourceRef.current.compatibility.appearanceProjection.handProps;
+    const branch = sourceRef.current.source.compatibility.appearanceProjection.handProps;
     const prop = branch.status === "supported" && branch.props.find(candidate => candidate.uid === uid);
     if (!prop) return;
     // 스마트 부착물은 VRM의 형제이므로 모델을 숨길 때 별도로 함께 가린다.
@@ -658,9 +670,7 @@ export function StudioBg3dSharedVrmAppearanceRuntime({
         });
       }
       if (status === "unavailable") {
-        // A terminal generation must not leave a visibly broken rigid fallback, an ungripped prop,
-        // or procedural clothing layered over the restored authored costume. Remounting this
-        // identity is the only recovery path, so late "ready" callbacks cannot reveal it again.
+        // 뒤늦게 도착한 준비 신호가 실패한 장착물과 의상을 다시 노출하지 않게 한다.
         setAttachmentsQuarantined(true);
       }
     }
@@ -769,6 +779,7 @@ export function StudioBg3dSharedVrmAppearanceRuntime({
           key={placementKey}
           vrm={vrm}
           source={source}
+          held={{ heldProp, capturing, metrics: effectivePropRigMetrics, renderer }}
           identityKey={identityKey}
           preparedIdentityKey={preparedForIdentity.preparedIdentityKey}
           rigRevision={preparedForIdentity.rigRevision}

@@ -9,6 +9,7 @@ import {
 import { tryAdaptStudioBg3dRuntimeToDocument } from "./studio-bg3d-scene-runtime";
 import { rejectStageRecast, type StudioStageImportReplacement } from "./studio-bg3d-selected-model-replacement";
 import { collectStudioBg3dEffectivelyVisibleEntityIds, readStudioBg3dHiddenTagSet } from "./studio-bg3d-hierarchy";
+import { readStageArtworkGrip } from "./studio-stage-artwork-grip";
 import { stageBackrestSeatId } from "./studio-stage-backrest-seat";
 import { stageBodyRig } from "./studio-stage-body-rig";
 import { stageModelContentKey } from "./studio-stage-dialogue-pair";
@@ -52,15 +53,24 @@ export function planStageRecast(
   if (placements.length !== 1 || !incoming || incoming.modelId === modelId || !replacement.isCurrent(before)) {
     rejectStageRecast();
   }
-  const rootOf = (storageId: string, hash: string, character: boolean) => {
+  // 교체 직전의 첨부로 검증하되 아직 확정되지 않은 연결을 편집기에 쓰지 않는다.
+  const editingHost = {
+    ...ctx, attachmentByStorageModelIdRef: { current: attachments }, storageModelIdByAttachmentIdRef: { current: storageIds },
+  };
+  const rootOf = (storageId: string, hash: string, expected: "character" | "prop", held?: BgCustomModelInstance) => {
     const attachment = attachments.get(storageId);
-    if (!attachment || attachment.hash !== hash || storageIds.get(attachment.id) !== storageId
-      || parseStudioGeneric3dWorkflowMetadata(attachment)?.classification !== (character ? "character" : "prop")) rejectStageRecast();
+    if (!attachment || attachment.hash !== hash || storageIds.get(attachment.id) !== storageId) rejectStageRecast();
+    const classification = parseStudioGeneric3dWorkflowMetadata(attachment)?.classification;
+    if (classification !== expected) {
+      // 보관함에서 꺼낸 미분류 소품은 현재 손에 든 원화의 출처·권리·형상이 모두 맞을 때만 다시 쥔다.
+      if (classification || expected !== "prop" || !held?.handGrip || held.modelId !== storageId
+        || readStageArtworkGrip(editingHost, held)?.hash !== hash) rejectStageRecast();
+    }
     return readStageRecastRoot(ctx, storageId, attachment) ?? rejectStageRecast();
   };
   // 같은 파일을 쓰는 상대역도 체형은 다를 수 있다. 첨부를 검증한 뒤 인물별로 기준 골격을 정한다.
   const actorRoot = (id: string, hash: string, shape: BgCustomModelInstance["bodyProportions"]) => {
-    const root = rootOf(id, hash, true);
+    const root = rootOf(id, hash, "character");
     if (shape === undefined) return root;
     if (root.parent || !stageWebtoonActorForHash(hash)) rejectStageRecast();
     return stageBodyRig(root, hash, shape) ?? rejectStageRecast();
@@ -78,7 +88,7 @@ export function planStageRecast(
   for (const model of props) {
     const attachment = attachments.get(model.modelId);
     if (!attachment || !model.handGrip) rejectStageRecast();
-    rootOf(model.modelId, attachment.hash, false);
+    rootOf(model.modelId, attachment.hash, "prop", model);
   }
   const visible = collectStudioBg3dEffectivelyVisibleEntityIds(
     [...before.primitives, ...before.customModels], readStudioBg3dHiddenTagSet(before.document),
@@ -90,11 +100,11 @@ export function planStageRecast(
     const kind = stageCafeFixtureKind(hash) ?? stageBackrestSeatId(hash);
     if (!hash || !kind || kind === "linden-tea" || !visible.has(model.id)) return [];
     // 서 있는 배역은 좌판을 쓰지 않는다. 착석이 확인된 뒤에만 의자 원본과 첨부를 대조한다.
-    return [{ model, kind, get root() { return rootOf(model.modelId, hash, false); } }];
+    return [{ model, kind, get root() { return rootOf(model.modelId, hash, "prop"); } }];
   });
   const plan = planStagePoseWithProps({
     physicsRuntimeSourceRef: ctx.physicsRuntimeSourceRef, modelRootCacheRef: ctx.modelRootCacheRef,
-    backend: ctx.materialBackend, blocked: false,
+    backend: ctx.materialBackend, blocked: false, editingHost,
   }, instanceId, models => {
     const original = models.find(model => model.id === instanceId && model.modelId === modelId);
     if (!original || !jsonStructuresEqual(original.morph, previousFace)) return null;

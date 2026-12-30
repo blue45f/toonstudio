@@ -347,7 +347,10 @@ export function bindStudioBg3dEditorLayoutViewModel(h: StudioBg3dEditorHostBag) 
       readyCloneIds,
     });
   const batchCandidatesByModelId = new Map<string, BgCustomModelInstance[]>();
+  // 손에서 따로 그리는 원화는 바닥에 있는 같은 파일의 다른 복제본과 묶지 않는다.
+  const heldIds = new Set(h.sharedCharacters?.flatMap(actor => actor.heldArtwork ? [actor.heldArtwork.propNodeId] : []));
   for (const model of renderCustomModels) {
+    if (heldIds.has(model.id)) continue;
     const cacheEntry = R.readStudioBg3dModelCacheEntry(modelRootCacheRef.current, model.modelId, h.engineRuntime?.plan?.backend);
     if (
       !cacheEntry || model.billboard !== undefined || sceneBaseDocument.output.objectScope != null || activePanelTab === "models" || sceneBaseDocument.materialEditing !== undefined || !isBgObjectVisible(model) ||

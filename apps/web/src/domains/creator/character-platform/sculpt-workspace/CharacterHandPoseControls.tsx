@@ -54,8 +54,17 @@ export function CharacterHandPoseControls({ h, binding, locked }: {
   });
   const strings = { thumb: "Thumb", index: "Index", middle: "Middle", ring: "Ring", little: "Little" };
   const label = (finger: StudioVrmFingerName) => bt(STUDIO_VRM_FINGER_LABELS[finger], strings[finger]);
+  const fromStage = h.returningToStage && h.stageEditFocus === "hand-pose";
+  const items = typeof h.changeHandItem === "function" ? (
+    <CharacterHandItems hands={hands} items={h.vrmPropItems ?? []} changeHandItem={h.changeHandItem}
+      propFileFailures={h.propFileFailures} disabled={disabled} />
+  ) : null;
   return (
     <>
+      {fromStage && (items ?? <p role="status" className="text-xs leading-relaxed text-fg-2 [word-break:keep-all]">
+        {bt("손 관절을 인식하고 편집할 수 있을 때 소품이 표시돼요.",
+          "Hand props appear when hand joints are available for editing.")}
+      </p>)}
       <InspectorSection title={bt("어느 손에 적용할지", "Choose a hand")} hint={bt("카드로 고른 손 모양이 이 선택을 따라요.", "Hand cards use this selection.")}>
         <CharacterChipGroup
           label={bt("적용할 손", "Apply to")}
@@ -100,10 +109,7 @@ export function CharacterHandPoseControls({ h, binding, locked }: {
           </div>
         )}
       </InspectorSection>
-      {typeof h.changeHandItem === "function" ? (
-        <CharacterHandItems hands={hands} items={h.vrmPropItems ?? []} changeHandItem={h.changeHandItem}
-          propFileFailures={h.propFileFailures} disabled={disabled} />
-      ) : null}
+      {!fromStage && items}
       {hands.map(({ side, hand, controls }) => (
         <InspectorSection key={side} title={hand + " " + bt("손가락 하나씩", "individual fingers")}
           hint={bt("검지만 펴는 손짓처럼 손가락마다 각도가 달라야 하는 포즈를 만들어요.", "For a pointing gesture, straighten just the index finger.")}

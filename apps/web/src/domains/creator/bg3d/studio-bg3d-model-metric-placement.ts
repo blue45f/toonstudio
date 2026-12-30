@@ -5,6 +5,7 @@ import {
   StudioBg3dModelMetricPolicyError,
 } from "./studio-bg3d-model-metric-policy";
 import { Vector3, type Box3, type Object3D } from "three";
+import { readStudioBg3dArtworkPropMesh } from "./studio-bg3d-artwork-prop";
 import { measureStudioBg3dModelBounds } from "./studio-bg3d-model-bounds";
 import { translateCurrentStaticSourceText } from "@/shared/lib/i18n-bilingual-copy";
 import { attachStudioGeneric3dWorkflowMetadata, parseStudioGeneric3dWorkflowMetadata } from "../workspace/generic-3d-workflow-metadata";
@@ -21,7 +22,15 @@ import { readStudioBg3dSkpMetricImport } from "./studio-bg3d-skp-metric-provenan
 import { readStudioBg3dImageCharacterSource } from "./studio-bg3d-image-character-source";
 
 type MetricModelCache = Pick<StudioBg3dModelRootCacheEntry, "root" | "normalizationScale"> &
-  Partial<Pick<StudioBg3dModelRootCacheEntry, "genericHints">>;
+  Partial<Pick<StudioBg3dModelRootCacheEntry, "genericHints" | "animations">>;
+
+/** 파일의 표식은 단위 힌트다. 하나의 정적 메시와 실제 바닥·높이가 맞을 때만 역배율을 허용한다. */
+export function hasStudioBg3dArtworkPropSize(cached?: MetricModelCache): boolean {
+  if (!cached?.root || cached.animations?.length) return false;
+  return readStudioBg3dArtworkPropMesh(cached.root, {
+    normalizationScale: cached.normalizationScale ?? cached.root.scale.x,
+  }) !== null;
+}
 
 export function studioBg3dModelMetricPolicyMessage(): string {
   return translateCurrentStaticSourceText("domains.creator.bg3d.modelMetricPolicy", "ko", "원본 미터 치수를 문서의 배율 범위 안에서 보존할 수 없어 모델을 배치하지 않았어요.");
@@ -35,7 +44,9 @@ export async function loadStudioBg3dMetricAttachment(
   cached?: MetricModelCache,
 ): Promise<StudioBg3dModelAttachment> {
   if (existingAttachment) return attachment;
-  if (readStudioBg3dImageCharacterSource(cached?.root)) return { ...attachment, metricPolicy: "authored-metres" };
+  if (readStudioBg3dImageCharacterSource(cached?.root) || hasStudioBg3dArtworkPropSize(cached)) {
+    return { ...attachment, metricPolicy: "authored-metres" };
+  }
   let policy = readStudioBg3dSkpMetricImport(cached?.root);
   if (!policy) {
     const { getStudioBg3dAssetMetadata } = await import("./studio-bg3d-asset-metadata-store");

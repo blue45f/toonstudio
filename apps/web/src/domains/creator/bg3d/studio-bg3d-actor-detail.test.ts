@@ -1,8 +1,10 @@
-import { Box3, Group, Mesh, OrthographicCamera, PerspectiveCamera, Vector3, type Object3D } from "three";
+import { Box3, BoxGeometry, Group, Mesh, OrthographicCamera, PerspectiveCamera, Scene, Vector3, type Object3D } from "three";
 import { clone } from "three/examples/jsm/utils/SkeletonUtils.js";
 import { describe, expect, it } from "vitest";
 
+import { createStudioVrmSceneDocument } from "../vrm/studio-vrm-scene-document";
 import { createBgCustomModelInstance, type BgCustomModelInstance } from "../workspace/background-3d-model";
+import { createStudioShared3dSceneSession } from "../workspace/shared-3d-scene-bridge";
 import { createStudioBg3dThreePoseController } from "./studio-background-3d-rig";
 import { rememberStagePortraitRig } from "./studio-bg3d-portrait-framing";
 import { readStageFaceViewDirection } from "./studio-stage-face-view";
@@ -12,11 +14,13 @@ import { applyStudioBg3dViewToThreeCamera } from "./studio-bg3d-camera-applicati
 import { resolveStudioBg3dCaptureFrame } from "./studio-bg3d-capture-frame-geometry";
 import { applyStudioBg3dCaptureFrameViewOffset } from "./studio-bg3d-capture-frame-view-offset";
 import type { StudioBg3dCameraSettings } from "./studio-bg3d-scene-document";
+import { registerStudioSixPassActor } from "./studio-bg3d-six-pass-cast";
 import { loadStageActor, loadStageMesh } from "./studio-stage-actor.test-fixture";
 import { planStageHandPropPose } from "./studio-stage-hand-prop-pose";
 import { STUDIO_STAGE_VERIFIED_PROP_PACK } from "./studio-stage-mcp-prop-catalog";
 import { buildStagePoseJointOverrides, STUDIO_STAGE_ACTING_POSE_PRESETS } from "./studio-stage-pose-presets";
 import { findStageWebtoonSkin, measureStageSeatSupport } from "./studio-stage-seat-support";
+import { registerStageVrmHeldView } from "./studio-stage-vrm-details";
 
 type Host = Parameters<typeof resolveStageActorDetail>[0];
 const shots = ["figure", "sideView", "headshot", "leftHand", "rightHand"] as const;
@@ -140,6 +144,88 @@ const direction = (camera: StudioBg3dCameraSettings) =>
   new Vector3(...camera.position).sub(new Vector3(...camera.target)).normalize();
 
 describe("선택 인물 구도", () => {
+  it.each(["left", "right"] as const)("원고 배우의 %s 손과 전신·옆모습에만 든 원화를 담고 교체 중에는 구도를 유지한다", side => {
+    const held = { propNodeId: "panel-prop", hash: `sha256:${"a".repeat(64)}`, side } as const;
+    const [source] = createStudioShared3dSceneSession([{
+      elementId: "lead", scene: createStudioVrmSceneDocument(), heldArtwork: held,
+      stageTransform: { position: [0, 0, 0], rotationY: 0 },
+    }]).characters;
+    if (!source?.heldArtwork) throw new Error("원고의 손 소품이 누락됐어요.");
+    const camera = new PerspectiveCamera(), stage = new Group(), root = new Group();
+    const hips = new Group(), left = new Mesh(new BoxGeometry(0.072, 0.092, 0.045));
+    const right = left.clone(), head = new Mesh(new BoxGeometry(0.18, 0.2, 0.16));
+    const plate = new Mesh(new BoxGeometry(0.075, 0.14, 0.012)), helper = new Mesh(new BoxGeometry(50, 50, 50));
+    new Scene().add(stage, camera);
+    stage.add(root, plate, helper);
+    stage.position.set(0.8, 0.1, -1.1);
+    stage.rotation.y = 0.53;
+    root.add(hips);
+    hips.add(left, right, head);
+    left.position.set(0.32, 1.67, 0.2);
+    right.position.set(-0.32, 1.67, 0.2);
+    head.position.y = 1.57;
+    const hand = side === "left" ? left : right;
+    plate.position.copy(hand.position);
+    plate.position.y += 0.09;
+    const joints = new Map<string, Object3D>([["hips", hips], ["leftHand", left], ["rightHand", right], ["head", head]]);
+    for (const slot of ["leftUpperArm", "rightUpperArm", "leftUpperLeg", "rightUpperLeg"]) {
+      const joint = new Group();
+      joint.position.x = slot.startsWith("left") ? 0.12 : -0.12;
+      hips.add(joint);
+      joints.set(slot, joint);
+    }
+    rememberStagePortraitRig(root, { getRawBoneNode: key => joints.get(key) ?? null });
+    root.userData.studioShared3dCharacterElementId = source.elementId;
+    const releaseActor = registerStudioSixPassActor(stage, source);
+    const host = {
+      ...framing(), captureRef: { current: { camera } }, effectiveSelectedSharedCharacter: source,
+      effectiveSelectedSharedCharacterElementId: source.elementId, sharedCharacters: [source],
+      sharedCharacterStatuses: { [source.runtimeKey]: "ready" }, sharedCharacterCaptureElementIds: [source.elementId],
+    } satisfies Host;
+    const shot = side === "left" ? "leftHand" : "rightHand", opposite = side === "left" ? "rightHand" : "leftHand";
+    const other = fit(host, opposite), face = fit(host, "headshot");
+    const loading = { ok: false, reason: "loading" };
+    expect(resolveStageActorDetail(host, shot)).toEqual(loading);
+    const previous = registerStageVrmHeldView(root, { ...held, mesh: helper, isCurrent: () => true });
+    const release = registerStageVrmHeldView(root, { ...held, mesh: plate, isCurrent: () => true });
+    previous();
+    try {
+      for (const [ratio, aspect] of [[9 / 16, 1440 / 900], [4 / 5, 375 / 812]] as const) {
+        for (const detail of [shot, "figure", "sideView"] as const) {
+          const applied = fit({ ...host, ...framing(view, ratio, aspect) }, detail);
+          if (detail !== "sideView") expect(direction(view).distanceTo(direction(applied))).toBeLessThan(1e-9);
+          const lens = renderCamera(applied, ratio, aspect, 5);
+          const box = new Box3();
+          for (const mesh of [hand, plate]) {
+            for (let i = 0; i < mesh.geometry.getAttribute("position").count; i++) {
+              box.expandByPoint(mesh.getVertexPosition(i, new Vector3()).applyMatrix4(mesh.matrixWorld).project(lens));
+            }
+          }
+          const { min, max } = box;
+          expect(Math.max(Math.abs(min.x), Math.abs(min.y), Math.abs(max.x), Math.abs(max.y))).toBeLessThan(0.91);
+          expect(min.z).toBeGreaterThan(-1);
+          expect(max.z).toBeLessThan(1);
+          if (detail === shot) expect(Math.max(max.x - min.x, max.y - min.y)).toBeGreaterThan(1.1);
+        }
+      }
+      expect(fit(host, opposite)).toEqual(other);
+      expect(fit(host, "headshot")).toEqual(face);
+      const changed = { ...source, heldArtwork: { ...held, propNodeId: "other" } };
+      expect(resolveStageActorDetail({ ...host, sharedCharacters: [changed] }, shot)).toEqual({ ok: false, reason: "selection" });
+      expect(resolveStageActorDetail({ ...host, sharedCharacters: [changed], effectiveSelectedSharedCharacter: changed }, shot))
+        .toEqual(loading);
+      plate.layers.set(2);
+      expect(resolveStageActorDetail(host, shot)).toEqual({ ok: false, reason: "hidden" });
+      expect(fit(host, opposite)).toEqual(other);
+      plate.layers.set(0);
+      release();
+      expect(resolveStageActorDetail(host, shot)).toEqual(loading);
+    } finally {
+      release();
+      releaseActor?.();
+    }
+  });
+
   it("원고 인물은 눈동자가 돌아가도 얼굴을 향하고, 인물 밖의 눈이나 겹친 눈은 거절한다", () => {
     const root = new Group(), head = new Group(), neck = new Group(), leftEye = new Group(), rightEye = new Group();
     root.add(neck);

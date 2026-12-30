@@ -16,12 +16,16 @@ import { createStudioVrmVirtualFingertipProbe } from "./studio-vrm-virtual-finge
 
 import type { ResolvedPropAttachment } from "./studio-vrm-prop-rig";
 import type { VRM, VRMHumanBoneName } from "@pixiv/three-vrm";
-import type { Object3D, SkinnedMesh } from "three";
+import type { Material, Object3D, SkinnedMesh } from "three";
 
 type Digit = "Thumb" | "Index" | "Middle" | "Ring" | "Little";
 type Influence = { frame: number; local: Vector3; weight: number };
 type SkinPoint = { influences: Influence[]; pad: boolean; radius: number };
 type ContactPass = { run(): void; runUntil(deadline: number): boolean; release(): boolean };
+type ContactFrame = Pick<ResolvedPropAttachment, "bone" | "anchor" | "socketPosition" | "rotationDeg" | "scale" | "usesSmartRig">;
+
+/** 접점에서 본 판형 소품의 실제 단면. 점과 반환값의 단위는 월드 미터다. */
+export type VrmPlateSurface = (point: Vector3, thumb: boolean, result: { distance: number; padGap: number }) => void;
 
 const THUMB_JOINTS = ["Metacarpal", "Proximal", "Distal"] as const;
 const FINGER_JOINTS = ["Proximal", "Intermediate", "Distal"] as const;
@@ -54,23 +58,26 @@ export function readStudioVrmGripUnskinnedPosition(mesh: SkinnedMesh, vertex: nu
   return readStudioVrmMorphedPosition(mesh, vertex, target).applyMatrix4(mesh.bindMatrix);
 }
 
-function* digitSkin(vrm: VRM, names: VRMHumanBoneName[], frames: Object3D[], firstFrame: number, budget = MAX_POINTS): Generator<void, SkinPoint[]> {
-  const raw = names.map(name => vrm.humanoid.getRawBoneNode(name));
-  if (raw.some(bone => !bone)) return [];
-  const side = names[0]?.startsWith("right") ? "right" : "left";
+type DrawnGripVertex = { mesh: SkinnedMesh; vertex: number; frameIndices: number[] };
+
+function* drawnGripVertices(
+  vrm: VRM, side: "left" | "right", raw: (Object3D | null)[], firstFrame: number, includePalm: boolean,
+): Generator<void, DrawnGripVertex[]> {
+  const key = raw[Math.floor(raw.length / 2)];
+  if (!key || raw.some(bone => !bone)) return [];
   // 모든 손가락의 접점을 쓰는 소품은 한 번의 메시 순회로 색인한다.
   const families = (["Thumb", "Index", "Middle", "Ring", "Little"] as const).map(digit =>
     (digit === "Thumb" ? THUMB_JOINTS : FINGER_JOINTS).map(joint =>
       vrm.humanoid.getRawBoneNode(`${side}${digit}${joint}` as VRMHumanBoneName),
     ),
   );
+  // 다른 손가락과 같은 색인을 사용하되 손바닥의 가중치는 한 번만 집계한다.
+  if (includePalm) families.push([vrm.humanoid.getRawBoneNode(`${side}Hand`)]);
   const digitByBone = new Map<Object3D, number>();
   families.forEach((bones, digit) => bones.slice(firstFrame - 1).forEach(bone => {
     if (bone) digitByBone.set(bone, digit);
   }));
-  const selected: { mesh: SkinnedMesh; vertex: number; frameIndices: number[] }[] = [];
-  vrm.humanoid.update();
-  vrm.scene.updateMatrixWorld(true);
+  const selected: DrawnGripVertex[] = [];
   const meshes: SkinnedMesh[] = [];
   // 배경은 장착 중 인물 전체를 감춘다. 자식부터 살펴 실제로 숨긴 피부와 의상만 제외한다.
   for (const child of vrm.scene.children) {
@@ -85,16 +92,17 @@ function* digitSkin(vrm: VRM, names: VRMHumanBoneName[], frames: Object3D[], fir
     if (!indices || !weights) continue;
     const order = geometry.index;
     const material = mesh.material;
+    const displayed = (part?: Material) => part?.visible && !(includePalm && part.transparent && part.opacity === 0);
     const groups = Array.isArray(material)
-      ? geometry.groups.filter(group => material[group.materialIndex ?? 0]?.visible)
-      : material.visible ? [{ start: 0, count: order?.count ?? indices.count }] : [];
+      ? geometry.groups.filter(group => displayed(material[group.materialIndex ?? 0]))
+      : displayed(material) ? [{ start: 0, count: order?.count ?? indices.count }] : [];
     // Position/rotation sliders rebuild contact passes, but do not change the rig's skin membership.
     const version = (attribute: typeof indices) => "version" in attribute ? attribute.version : attribute.data.version;
-    const drawKey = [firstFrame, geometry.drawRange.start, geometry.drawRange.count, order?.version, version(indices), version(weights),
+    const drawKey = [firstFrame, includePalm, geometry.drawRange.start, geometry.drawRange.count, order?.version, version(indices), version(weights),
       ...groups.flatMap(group => [group.start, group.count])].join("/");
     let byDigit = drawnDigitIndices.get(mesh);
     if (!byDigit) { byDigit = new WeakMap(); drawnDigitIndices.set(mesh, byDigit); }
-    const previous = byDigit.get(raw[1]!);
+    const previous = byDigit.get(key);
     if (previous?.geometry === geometry && previous.skeleton === mesh.skeleton && previous.drawKey === drawKey
       && previous.skinIndex === indices && previous.skinWeight === weights && previous.order === order) {
       previous.vertices.forEach(vertex => selected.push({ mesh, vertex, frameIndices }));
@@ -126,13 +134,38 @@ function* digitSkin(vrm: VRM, names: VRMHumanBoneName[], frames: Object3D[], fir
       }
     }
     for (const [digit, bones] of families.entries()) {
-      if (!bones[1]) continue;
+      const middle = bones[Math.floor(bones.length / 2)];
+      if (!middle) continue;
       const vertices = vertexLists[digit]!;
-      byDigit.set(bones[1], { geometry, skeleton: mesh.skeleton, skinIndex: indices, skinWeight: weights, order, drawKey, vertices });
-      if (bones[1] === raw[1]) vertices.forEach(vertex => selected.push({ mesh, vertex, frameIndices }));
+      byDigit.set(middle, { geometry, skeleton: mesh.skeleton, skinIndex: indices, skinWeight: weights, order, drawKey, vertices });
+      if (middle === key) vertices.forEach(vertex => selected.push({ mesh, vertex, frameIndices }));
     }
   }
 
+  return selected;
+}
+
+/** 추정 손끝 대신 손바닥과 다섯 손가락의 현재 표시 피부를 모두 검사할 때 쓴다. */
+export function readVrmPlateGripVertices(
+  vrm: VRM, side: "left" | "right", digit: Digit | "Hand",
+): readonly Pick<DrawnGripVertex, "mesh" | "vertex">[] {
+  const joints = digit === "Thumb" ? THUMB_JOINTS : FINGER_JOINTS;
+  const raw = digit === "Hand" ? [vrm.humanoid.getRawBoneNode(`${side}Hand`)]
+    : joints.map(joint => vrm.humanoid.getRawBoneNode(`${side}${digit}${joint}` as VRMHumanBoneName));
+  const task = drawnGripVertices(vrm, side, raw, 1, true);
+  let result = task.next();
+  while (!result.done) result = task.next();
+  return result.value;
+}
+
+function* digitSkin(
+  vrm: VRM, names: VRMHumanBoneName[], frames: Object3D[], firstFrame: number, budget: number, includePalm: boolean,
+): Generator<void, SkinPoint[]> {
+  const raw = names.map(name => vrm.humanoid.getRawBoneNode(name));
+  const side = names[0]?.startsWith("right") ? "right" : "left";
+  vrm.humanoid.update();
+  vrm.scene.updateMatrixWorld(true);
+  const selected = yield* drawnGripVertices(vrm, side, raw, firstFrame, includePalm);
   const cloud: SkinPoint[] = [];
   const count = Math.min(selected.length, budget);
   const base = new Vector3();
@@ -180,18 +213,19 @@ function phalanxCapsules(frames: Object3D[], handSize: number): SkinPoint[] {
 export function createFittedDigitContactPass(
   vrm: VRM,
   side: "left" | "right",
-  resolved: ResolvedPropAttachment,
+  resolved: ContactFrame,
   handSize: number,
   locked: readonly string[],
   digit: Digit = "Thumb",
   propId?: string,
+  plate?: VrmPlateSurface,
 ): ContactPass | null {
   const handName = `${side}Hand` as const;
   const jointsForDigit = digit === "Thumb" ? THUMB_JOINTS : FINGER_JOINTS;
   const names = jointsForDigit.map(joint => `${side}${digit}${joint}` as VRMHumanBoneName);
   const mug = resolved.anchor.id === "handle-grip";
   const book = resolved.anchor.id === "cover-grip";
-  const phone = propId === "smartphone" && resolved.anchor.id === "primary";
+  const phone = !!plate || (propId === "smartphone" && resolved.anchor.id === "primary");
   const pencil = propId === "pencil";
   const microphone = propId === "mic" && resolved.anchor.id === "palm-grip";
   const thumbOnly = digit === "Thumb" && (mug || resolved.anchor.id === "palm-grip");
@@ -232,6 +266,7 @@ export function createFittedDigitContactPass(
   const center = new Vector3();
   const affine = frames.map(() => new Matrix4());
   const point = new Vector3(), sample = new Vector3();
+  const contact = { distance: 0, padGap: 0 };
   let cloud: SkinPoint[] | null = null;
   let cache: StudioVrmContactReplay | null = null;
   let invalid = false;
@@ -261,7 +296,8 @@ export function createFittedDigitContactPass(
       for (const { frame, local, weight } of skin.influences) {
         point.addScaledVector(sample.copy(local).applyMatrix4(affine[frame]!), weight);
       }
-      const distance = surfaceDistance(point) - skin.radius;
+      if (plate) plate(point, digit === "Thumb", contact);
+      const distance = (plate ? contact.distance : surfaceDistance(point)) - skin.radius;
       penetration = Math.max(penetration, -distance);
       nearest = Math.min(nearest, Math.abs(distance));
       if (slimPencil) {
@@ -273,7 +309,8 @@ export function createFittedDigitContactPass(
       }
       if (skin.pad) {
         // 엄지 끝은 앞표지, 받치는 손가락은 뒤표지에 닿게 한다.
-        const faceGap = phone ? Math.max(0, digit === "Thumb" ? Math.max(0.0107 * scale - point.z, Math.abs(point.x) - 0.025 * scale) : point.z - 0.0013 * scale)
+        const faceGap = plate ? contact.padGap
+          : phone ? Math.max(0, digit === "Thumb" ? Math.max(0.0107 * scale - point.z, Math.abs(point.x) - 0.025 * scale) : point.z - 0.0013 * scale)
           : pencil ? Math.max(0, Math.abs(point.y) - 0.0075 * scale,
             (digit === "Middle" ? point.x : point.z * contactSide) + 0.002 * scale)
           : book ? Math.max(0, 0.019 * scale - (digit === "Thumb" ? point.z : -point.z))
@@ -305,8 +342,9 @@ export function createFittedDigitContactPass(
     try {
       if (!cloud) {
         // 마이크의 가는 쪽은 새끼손가락 첫 마디까지 파고들 수 있어 세 마디를 함께 검사한다.
-        cloud = typeof vrm.humanoid.getRawBoneNode === "function" ? yield* digitSkin(vrm, names, frames, book || phone || pencil || microphone ? 1 : 2, (phone || pencil) && digit === "Thumb" ? 384 : MAX_POINTS) : [];
-        if (!cloud.length) cloud = phalanxCapsules(frames, handSize);
+        const budget = plate ? 512 : (phone || pencil) && digit === "Thumb" ? 384 : MAX_POINTS;
+        cloud = typeof vrm.humanoid.getRawBoneNode === "function" ? yield* digitSkin(vrm, names, frames, book || phone || pencil || microphone ? 1 : 2, budget, !!plate) : [];
+        if (!cloud.length && !plate) cloud = phalanxCapsules(frames, handSize);
       }
       if (!cloud.length) return;
       let best = [...input], bestScore = score(input, input);
@@ -317,7 +355,8 @@ export function createFittedDigitContactPass(
       const bend = input[5]!, middle = limits[5]!;
       const reversed = (microphone || pencil) && digit !== "Thumb" && (side === "right" ? bend < middle.hardMin : bend > middle.hardMax);
       const maxDelta = MathUtils.degToRad(48);
-      for (const stepDeg of pencil ? writingSteps : phone && digit !== "Thumb" ? [9, 4.5, 2.25, 1] : [24, 12, 6, 3, 1.5]) {
+      const steps = pencil ? writingSteps : phone && digit !== "Thumb" ? [9, 4.5, 2.25, 1] : [24, 12, 6, 3, 1.5];
+      for (const stepDeg of plate ? [...steps, 0.75, 0.375, 0.1875] : steps) {
         if (bestScore < (slimPencil ? 5e-10 : 1e-8)) break;
         const step = MathUtils.degToRad(stepDeg);
         for (const key of keys) {

@@ -29,8 +29,9 @@ import { hasDrawingPalmContact } from "./studio-stage-drawing-palm-contact";
 import { highFiveShoulder } from "./studio-stage-high-five-shoulder";
 import { useStageHandSelection } from "./useStageHandSelection";
 import { canEditStageHands, isStagePoseTarget, readStageHeldProps, stageArmSide, stageFreeArmPreset } from "./studio-stage-grip-occupancy";
-import { isStageHandProp } from "./studio-stage-grip-shapes";
-import { gripStageHandProp, type UnifiedSceneGraphNode } from "./studio-unified-scene-graph-controller";
+import { isStageArtworkGripId } from "./studio-stage-artwork-grip";
+import { isStageWearableProp } from "./studio-stage-tabletop";
+import { gripStageHandProp, isStageGripNode, isStageReleaseOnlyNode, type UnifiedSceneGraphNode } from "./studio-unified-scene-graph-controller";
 import { createStageModelResolver, supportsStageHandGrip } from "./studio-stage-model-identity";
 import { StudioStageHandProp } from "./StudioStageHandProp";
 import { Bg3dCharacterEditorLink } from "./Bg3dCharacterHandoffNotice";
@@ -94,6 +95,13 @@ interface StudioUnifiedStageCastSectionProps {
   readonly onNotice?: (message: string) => void;
 }
 
+/** 원화 소품은 착용용 소켓이 없다. 검증한 장면 개체에만 손 동작을 제공한다. */
+export function isStageCastProp(prop: UnifiedSceneGraphNode) {
+  if (prop.gripSide && isStageReleaseOnlyNode(prop)) return !prop.locked && prop.visible !== false;
+  return !!prop.propAssetId && !prop.locked && prop.visible !== false
+    && (isStageWearableProp(prop.propAssetId) || prop.kind === "prop" && prop.sourceType === "customModel" && isStageGripNode(prop));
+}
+
 /** 통합 3D 스테이지 2단계: 출연진 목록·2인 투샷 정렬·포즈/표정/신장·캐릭터 소환 섹션. */
 export function StudioUnifiedStageCastSection({
   dialoguePair,
@@ -144,7 +152,8 @@ export function StudioUnifiedStageCastSection({
   const hash = selectedCustomModel ? createStageModelResolver(h)(selectedCustomModel).contentHash : null;
   const handSelection = useStageHandSelection(h, selectedCustomModel, hash);
   const canGrip = !!h.commitStageHandProp && supportsStageHandGrip(hash);
-  const availableProps = socketProps.filter(prop => !prop.gripSide || canGrip && prop.parentId === selectedCustomModel?.id);
+  const availableProps = socketProps.filter(prop => !prop.releaseAssetId && (!prop.gripSide || canGrip && prop.parentId === selectedCustomModel?.id)
+    && (!isStageArtworkGripId(prop.propAssetId) || canGrip && isStageGripNode(prop)));
   const held = readStageHeldProps(h, selectedCustomModel?.id);
   const occupied = (["left", "right"] as const).filter(side => held[side]);
   const gripHint = controlIdPrefix + "-grip-hint";
@@ -431,9 +440,11 @@ export function StudioUnifiedStageCastSection({
                       <div className="flex flex-wrap gap-1.5">
                         {occupied.map(side => {
                           const item = held[side];
-                          const prop = availableProps.find(node => node.id === item?.id && node.gripSide === side);
-                          const asset = prop?.propAssetId;
-                          if (!item || !asset || !isStageHandProp(asset)) return (
+                          const prop = canGrip && socketProps.find(node => node.id === item?.id && node.gripSide === side
+                            && node.parentId === selectedCustomModel.id && !node.locked && node.visible !== false);
+                          const asset = prop && (isStageReleaseOnlyNode(prop) ? prop.releaseAssetId
+                            : isStageGripNode(prop) ? prop.propAssetId : undefined);
+                          if (!item || !prop || !asset) return (
                             <span key={side}>{side === "left"
                               ? bt("왼손 소품의 잠금과 표시 상태를 확인하세요.", "Check the left prop’s lock and visibility.")
                               : bt("오른손 소품의 잠금과 표시 상태를 확인하세요.", "Check the right prop’s lock and visibility.")}</span>
@@ -449,6 +460,7 @@ export function StudioUnifiedStageCastSection({
                                 }
                               }}>
                               {side === "left" ? bt("왼손 소품 분리", "Detach from left hand") : bt("오른손 소품 분리", "Detach from right hand")}
+                              {prop.releaseAssetId && <span className="block font-normal">{bt("원화 확인 전에는 분리만 가능해요.", "Detach only until the artwork is verified.")}</span>}
                             </button>
                           );
                         })}
@@ -562,7 +574,7 @@ export function StudioUnifiedStageCastSection({
                     <div className="space-y-2 border-t border-line pt-2">
                       <p className="text-xs leading-relaxed text-fg-2 [word-break:keep-all]">
                         {availableProps.length
-                          ? canGrip && availableProps.some(prop => isStageHandProp(prop.propAssetId))
+                          ? canGrip && availableProps.some(isStageGripNode)
                             ? bt("손을 골라 소품을 쥐여 주세요. 자세를 바꿔도 소품은 손을 따라가요.",
                               "Choose a hand for the prop. It follows the hand when you change the pose.")
                             : bt("소품의 위치는 저장되고 연결은 지금 편집하는 동안 유지돼요.",
@@ -570,10 +582,11 @@ export function StudioUnifiedStageCastSection({
                           : bt("배경에서 휴대폰이나 가방을 추가하면 여기에 표시돼요.", "Add a phone or bag in the scene to see it here.")}
                       </p>
                       {availableProps.map(prop => {
-                        if (canGrip && prop.propAssetId && isStageHandProp(prop.propAssetId)) return (
-                          <StudioStageHandProp key={selectedCustomModel.id + ":" + prop.id} h={h}
+                        if (canGrip && prop.propAssetId && isStageGripNode(prop)) return (
+                          <StudioStageHandProp key={JSON.stringify([selectedCustomModel.id, prop.id, prop.propAssetId])} h={h}
                             actorId={selectedCustomModel.id} propId={prop.id} assetId={prop.propAssetId}
-                            label={prop.label} busy={busy} gripSide={prop.gripSide} onChooseHand={handSelection.select} onNotice={onNotice} />
+                            label={isStageArtworkGripId(prop.propAssetId) ? bt("원화 소품", "Artwork prop") + " · " + prop.label : prop.label}
+                            busy={busy} gripSide={prop.gripSide} onChooseHand={handSelection.select} onNotice={onNotice} />
                         );
                         const linked = prop.socketBinding?.actorId === selectedCustomModel.id;
                         return (

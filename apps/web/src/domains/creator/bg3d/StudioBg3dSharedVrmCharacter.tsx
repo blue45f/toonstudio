@@ -19,7 +19,8 @@ import {
   type StudioBg3dLinkedVrmRuntimeOwner,
 } from "./studio-bg3d-shared-vrm-runtime";
 import { measureStudioBg3dSharedCharacterGroundContact, resolveCurrentAppearanceGrounding, type GroundContact } from "./studio-bg3d-vrm-ground-contact";
-import { studioBg3dVrmAssemblyKey, studioBg3dVrmPlacementKey } from "./studio-bg3d-vrm-placement";
+import { studioBg3dVrmAssemblyKey } from "./studio-bg3d-vrm-placement";
+import { stageVrmHeldPlacementKey, type StageVrmHeldProp } from "./studio-stage-vrm-held-prop";
 import { StudioBg3dSharedVrmAppearanceRuntime } from "./StudioBg3dSharedVrmAppearanceRuntime";
 import { useStudioBg3dLinkedVrmSurfacePaint } from "./useStudioBg3dLinkedVrmSurfacePaint";
 import { markStudioBg3dShadowMapDirty } from "./studio-bg3d-shadow-dirty";
@@ -33,6 +34,8 @@ import type { VRM } from "@pixiv/three-vrm";
 
 export interface StudioBg3dSharedVrmCharacterProps {
   readonly source: StudioShared3dCharacterSource;
+  readonly heldProp?: StageVrmHeldProp;
+  readonly capturing?: boolean;
   /** Changes whenever a background transform, visibility, loaded model, or physics pose changes. */
   readonly surfaceRevision: string;
   readonly onStatus: (
@@ -62,6 +65,8 @@ interface StudioBg3dSharedVrmAsset {
  */
 export default function StudioBg3dSharedVrmCharacter({
   source,
+  heldProp,
+  capturing,
   surfaceRevision,
   onStatus,
   selected = false,
@@ -162,7 +167,7 @@ export default function StudioBg3dSharedVrmCharacter({
     };
   }, [source.elementId, source.modelRuntimeKey]);
 
-  const appearanceIdentityKey = studioBg3dVrmPlacementKey(source);
+  const appearanceIdentityKey = stageVrmHeldPlacementKey(source, heldProp);
   // 실패한 외형은 장착물이 해제된 상태다. 같은 위치에서 자동 재시도하지 않고 다음 이동에서만 교체한다.
   const [recovery, setRecovery] = useState<{ generation: number; failedAt?: string }>({ generation: 0 });
   if (recovery.failedAt && recovery.failedAt !== appearanceIdentityKey) {
@@ -234,6 +239,8 @@ export default function StudioBg3dSharedVrmCharacter({
         key={`${recovery.generation}:${studioBg3dVrmAssemblyKey(source)}`}
         vrm={vrm}
         source={source}
+        heldProp={heldProp}
+        capturing={capturing}
         runtimeOwner={asset.runtimeOwner}
         costumeMeshes={asset.costumeMeshes}
         onStatus={handleAppearanceStatus}

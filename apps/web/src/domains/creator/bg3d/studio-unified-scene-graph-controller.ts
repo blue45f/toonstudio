@@ -2,6 +2,7 @@
  * 캐릭터와 3D 배경, 소품을 하나의 공간 트리로 관리하고
  * 바닥 착지 · 나란히 정렬 · 마주 보기 · 겹침 분리 · 카메라 프레이밍 · 소켓 부착을 수행한다.
  */
+import { isStageHeldArtwork } from "./studio-stage-held-artwork-edit";
 import { commitStageFormationOnHost } from "./studio-stage-formation";
 import { isStageSupportModel } from "./studio-stage-support-surface";
 import { arrangeSceneNodes, sceneArrangementOptions, type SceneArrangementOptions } from "./studio-unified-scene-layout";
@@ -20,6 +21,7 @@ import {
 } from "../scene-3d/studio-3d-multi-actor-ensemble";
 import { STUDIO_STAGE_CATALOG_PROPS, type StudioStagePropSocketSlot } from "./studio-stage-mcp-prop-catalog";
 import { isStageHandProp } from "./studio-stage-grip-shapes";
+import { isStageArtworkGripId, isStageArtworkReleaseId } from "./studio-stage-artwork-grip";
 import type { StageHandPropRequest } from "./studio-stage-hand-prop";
 import { applyStagePose } from "./studio-stage-character-controls";
 import { resolveStageHumanoidJointMap, stageEulerDegreesToQuaternion } from "./studio-stage-pose-presets";
@@ -36,6 +38,8 @@ export interface UnifiedSceneGraphNode {
   readonly sourceType: "virtual" | "primitive" | "customModel" | "sharedCharacter";
   readonly position: Vec3; readonly rotationY: number; readonly scale: Vec3; readonly halfExtents: Vec3;
   readonly locked?: boolean; readonly visible?: boolean;
+  readonly contentHash?: string | null;
+  readonly releaseAssetId?: string;
   readonly gripSide?: "left" | "right";
   readonly propAssetId?: string; readonly socketBinding?: UnifiedSceneSocketBinding; readonly childIds: readonly string[];
 }
@@ -117,6 +121,16 @@ function currentModels(host: StudioUnifiedStageHostLike) {
   return host.getCustomModels?.() ?? host.physicsRuntimeSourceRef?.current?.customModels ?? host.customModels ?? [];
 }
 
+/** 원화는 현재 장면에서 다시 확인한 해시로만 손에 연결한다. 일반 소켓의 등록 목록에는 넣지 않는다. */
+export function isStageGripNode(node: Pick<UnifiedSceneGraphNode, "propAssetId" | "contentHash">): boolean {
+  return isStageHandProp(node.propAssetId) || (!!node.contentHash && isStageArtworkGripId(node.propAssetId, node.contentHash));
+}
+
+export function isStageReleaseOnlyNode(node: UnifiedSceneGraphNode) {
+  return node.kind === "prop" && node.sourceType === "customModel" && !node.propAssetId
+    && !!node.contentHash && isStageArtworkReleaseId(node.releaseAssetId, node.contentHash);
+}
+
 /** 현재 3D 스테이지 호스트 상태를 단일 통합 씬 그래프 트리로 투영한다. */
 export function buildUnifiedSceneGraphTree(
   host: StudioUnifiedStageHostLike,
@@ -148,7 +162,7 @@ export function buildUnifiedSceneGraphTree(
     const visible = model.visible !== false && (!(host.effectivelyVisibleLayerIds instanceof Set) || host.effectivelyVisibleLayerIds.has(model.id));
     // 일반 자식의 좌표는 부모 기준이다. 아래에서 검증하는 손 소품만 별도로 처리한다.
     const unknownParent = Boolean(model.parentId) !== Boolean(model.handGrip);
-    const locked = identity.locked || kind === "environment" || !visible || unknownParent;
+    const locked = identity.locked || kind === "environment" || !visible || unknownParent || isStageHeldArtwork(host, model.id);
     const propEntry = propAssetId ? propCatalog.get(propAssetId) : undefined;
     const scale = model.scale ?? [1, 1, 1];
     const position = model.position ?? [0, 0, 0];
@@ -159,7 +173,8 @@ export function buildUnifiedSceneGraphTree(
     nodes[model.id] = {
       id: model.id, parentId, kind, label: model.name || propEntry?.labelKo || "3D 모델", sourceType: "customModel",
       position, rotationY, scale, locked, visible,
-      halfExtents: extentsFor(kind, scale, propEntry?.socketBinding?.slot), propAssetId, childIds: [],
+      halfExtents: extentsFor(kind, scale, propEntry?.socketBinding?.slot), propAssetId, contentHash: identity.contentHash, childIds: [],
+      ...("releaseAssetId" in identity && { releaseAssetId: identity.releaseAssetId }),
     };
   }
   for (const sc of shared) {
@@ -184,7 +199,8 @@ export function buildUnifiedSceneGraphTree(
     if (!model.handGrip || !model.parentId) continue;
     const prop = nodes[model.id], actor = nodes[model.parentId];
     const parent = sources.get(model.parentId);
-    if (!prop || prop.kind !== "prop" || !actor || actor.kind !== "character" || !parent || !isStageHandProp(prop.propAssetId)) {
+    if (!prop || prop.kind !== "prop" || !actor || actor.kind !== "character" || !parent
+      || !(isStageGripNode(prop) || isStageReleaseOnlyNode(prop))) {
       if (prop) nodes[prop.id] = { ...prop, locked: true };
       continue;
     }
@@ -518,7 +534,9 @@ export function gripStageHandProp(
   host: StudioUnifiedStageHostLike, actorId: string, propId: string, assetId: string, hand: "left" | "right", release = false,
   passTo?: StageHandPropRequest["passTo"],
 ) {
-  if (!host.commitStageHandProp || !isStageHandProp(assetId) || editingBlocked(host) || host.frozenCut) return false;
+  const releaseOnly = release && !passTo && isStageArtworkReleaseId(assetId);
+  if (!host.commitStageHandProp || (!isStageHandProp(assetId) && !isStageArtworkGripId(assetId) && !releaseOnly)
+    || editingBlocked(host) || host.frozenCut) return false;
   const models = currentModels(host);
   const tree = buildUnifiedSceneGraphTree(host, {}, models);
   const actor = tree.nodes[actorId], prop = tree.nodes[propId];
@@ -527,7 +545,9 @@ export function gripStageHandProp(
   const item = models.find(model => model.id === propId);
   const shown = host.customModels?.find(model => model.id === propId);
   if (actor?.sourceType !== "customModel" || actor.kind !== "character"
-    || prop?.kind !== "prop" || prop.propAssetId !== assetId || prop.locked
+    || prop?.kind !== "prop" || prop.locked
+    || (releaseOnly ? prop.releaseAssetId !== assetId || !isStageReleaseOnlyNode(prop)
+      : prop.propAssetId !== assetId || !isStageGripNode(prop))
     || (release || passTo ? prop.parentId !== actorId || prop.gripSide !== hand : actor.locked)
     || !person?.modelId || selected?.id !== actorId || person.modelId !== selected.modelId
     || host.selectedIdsRef?.current.has(actorId) === false || host.selectedCustomModel?.modelId !== selected.modelId

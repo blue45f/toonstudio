@@ -57,6 +57,8 @@ export type ReverseAssetKitTab = "extract" | "batch" | "locations" | "bundle";
 
 export interface StudioReverseAssetKitPanelProps {
   readonly propsOnly?: boolean;
+  /** 원고 선택을 인계한 장면만 입력 전환과 권리 초기화를 직접 맡는다. */
+  readonly selectionOnly?: boolean;
   readonly onPlaceProp?: PlaceReverseProp;
   readonly initialTab?: ReverseAssetKitTab;
   readonly initialSourceDataUrl?: string;
@@ -102,7 +104,7 @@ function formatBytes(bytes: number): string {
 export function StudioReverseAssetKitPanel(props: StudioReverseAssetKitPanelProps): ReactElement {
   const userId = useApp((state) => state.userId);
   const generation = useApp((state) => state.authGeneration);
-  const session = JSON.stringify([userId, generation, props.initialWorkTitle, Boolean(props.propsOnly)]);
+  const session = JSON.stringify([userId, generation, props.initialWorkTitle, Boolean(props.propsOnly), Boolean(props.selectionOnly)]);
   // 장면이나 원고에서 바로 열면 다른 작품의 포즈와 스탬프 목록은 읽지 않는다.
   return props.propsOnly ? (
     <section key={session} aria-label="원고 소품" data-testid="studio-reverse-asset-kit-panel"

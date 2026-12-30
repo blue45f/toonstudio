@@ -3,11 +3,16 @@ import {
   Bone, Box3, BoxGeometry, Float32BufferAttribute, Group, Mesh, MeshBasicMaterial,
   Skeleton, SkinnedMesh, Uint16BufferAttribute, Vector3,
 } from "three";
+import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 
+import { liftStudioImageTo3dGlb } from "../lift3d/studio-lift3d-pipeline";
+import { discImage } from "../lift3d/studio-lift3d.test-fixture";
 import { createBgCustomModelInstance, type BgCustomModelInstance } from "../workspace/background-3d-model";
 import { placeStudioBg3dImportedModel } from "./studio-bg3d-import-placement";
+import { readStudioBg3dArtworkPropMesh } from "./studio-bg3d-artwork-prop";
 import { computeStudioBg3dAutoFitScale } from "./studio-bg3d-model-scale-contract";
 import {
+  hasStudioBg3dArtworkPropSize,
   loadStudioBg3dMetricAttachment,
   measureStudioBg3dPlacementAsset,
   resolveStudioBg3dMetricPlacementScale,
@@ -50,6 +55,100 @@ function cachedModel(normalizationScale = computeStudioBg3dAutoFitScale([20, 12,
 }
 
 beforeEach(() => { metadata.get.mockReset(); });
+
+describe("원화로 만든 소품의 치수", () => {
+  it.each([0.05, 0.37, 3])("높이 %sm GLB를 새 장면에 꺼내고 다시 열어도 실측 크기와 바닥을 유지한다", async height => {
+    const built = liftStudioImageTo3dGlb(discImage(32), { subject: "prop", targetHeight: height, resolution: 32 }, { name: "단추" });
+    if (!built.ok) throw new Error(built.detail);
+    const { scene: root } = await new GLTFLoader().parseAsync(built.value.glb.bytes.buffer, "");
+    expect(readStudioBg3dArtworkPropMesh(root, "source")).toBe(root.children[0]);
+    expect(hasStudioBg3dArtworkPropSize({ root })).toBe(false);
+    const raw = measureStudioBg3dPlacementAsset(root);
+    const normalizationScale = computeStudioBg3dAutoFitScale(raw.size);
+    root.scale.setScalar(normalizationScale);
+    expect(readStudioBg3dArtworkPropMesh(root, "source")).toBeNull();
+    const cached = { root, normalizationScale };
+    const initial = attachment();
+    const source = await loadStudioBg3dMetricAttachment(initial, undefined, initial.hash, cached);
+    expect(source.metricPolicy).toBe("authored-metres");
+    expect(metadata.get).not.toHaveBeenCalled();
+    expect(await loadStudioBg3dMetricAttachment(initial, initial, initial.hash, cached)).toBe(initial);
+    const preview = scaleStudioBg3dMetricPlacementAsset({
+      modelId: "button", name: "단추", ...measureStudioBg3dPlacementAsset(root),
+    }, source, cached);
+    expect(preview.size[1]).toBeCloseTo(height, 6);
+    expect(preview.localInsertionPoint[1]).toBeCloseTo(0, 6);
+    const model = createBgCustomModelInstance("button", 0, [...preview.instanceScale]);
+    const saved = adaptStudioBg3dRuntimeToDocument({
+      primitives: [], customModels: [model], attachmentByStorageModelId: new Map([["button", source]]),
+    });
+    const restored = hydrateStudioBg3dDocumentToRuntime({
+      document: saved.document, storageModelIdByAttachmentId: new Map([[source.id, "button"]]),
+    });
+    const instance = restored.customModels[0];
+    if (!instance) throw new Error("소품을 복원하지 못했어요.");
+    const holder = new Group().add(root);
+    holder.scale.fromArray(instance.scale);
+    const measured = measureStudioBg3dPlacementAsset(holder);
+    expect(measured.size[1]).toBeCloseTo(height, 6);
+    expect(measured.localInsertionPoint[1]).toBeCloseTo(0, 6);
+    expect(root.scale.x).toBe(normalizationScale);
+  });
+
+  it("손 도구는 정적 원본 경계만 재사용하고 표식·행렬·정점이 바뀌면 다시 확인한다", () => {
+    const root = new Group();
+    const mesh = new Mesh(new BoxGeometry(0.2, 0.4, 0.1).translate(0, 0.2, 0), new MeshBasicMaterial());
+    root.add(mesh);
+    root.scale.setScalar(5);
+    const marker = { version: 1, metricPolicy: "authored-metres", heightMetres: 0.4 };
+    root.userData.toonstudioArtworkProp = marker;
+    const position = vi.spyOn(mesh, "getVertexPosition");
+    const read = () => readStudioBg3dArtworkPropMesh(root, { normalizationScale: 5, cacheOriginalBounds: true });
+    expect(read()).toBe(mesh);
+    expect(position).toHaveBeenCalled();
+    position.mockClear();
+    expect(read()).toBe(mesh);
+    expect(position).not.toHaveBeenCalled();
+    marker.heightMetres = 0.5;
+    expect(read()).toBeNull();
+    marker.heightMetres = 0.4;
+    mesh.position.y = 0.2;
+    expect(read()).toBeNull();
+    mesh.position.y = 0;
+    expect(read()).toBe(mesh);
+    position.mockClear();
+    mesh.geometry.translate(0, 0.1, 0);
+    expect(read()).toBeNull();
+    expect(position).toHaveBeenCalled();
+    position.mockRestore();
+    mesh.geometry.dispose();
+    mesh.material.dispose();
+  });
+
+  it("높이 범위와 실제 형상, 단일 메시가 일치하지 않으면 단위 표식을 적용하지 않는다", () => {
+    const root = new Group();
+    const mesh = new Mesh(new BoxGeometry(0.2, 0.4, 0.1).translate(0, 0.2, 0), new MeshBasicMaterial());
+    root.add(mesh);
+    root.scale.setScalar(5);
+    const cached = { root, normalizationScale: 5 };
+    const marker = { version: 1, metricPolicy: "authored-metres", heightMetres: 0.4 };
+    expect(hasStudioBg3dArtworkPropSize(cached)).toBe(false);
+    for (const heightMetres of [0.1, 0.049, 3.01, NaN, Infinity, "0.4"]) {
+      root.userData.toonstudioArtworkProp = { ...marker, heightMetres };
+      expect(hasStudioBg3dArtworkPropSize(cached)).toBe(false);
+    }
+    root.userData.toonstudioArtworkProp = marker;
+    expect(hasStudioBg3dArtworkPropSize(cached)).toBe(true);
+    expect(hasStudioBg3dArtworkPropSize({ root, normalizationScale: NaN })).toBe(false);
+    mesh.position.y = 1;
+    expect(hasStudioBg3dArtworkPropSize(cached)).toBe(false);
+    mesh.position.y = 0;
+    root.add(mesh.clone());
+    expect(hasStudioBg3dArtworkPropSize(cached)).toBe(false);
+    mesh.geometry.dispose();
+    mesh.material.dispose();
+  });
+});
 
 describe("스킨이 있는 상대역과 원고 인물의 축척", () => {
   it.each([1.25, 0.8])("캐시 정규화 %s배를 한 번만 반영하고 회전한 발 중앙을 바닥에 맞춘다", normalizationScale => {
