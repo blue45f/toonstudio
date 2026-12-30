@@ -162,7 +162,8 @@ test("수동 후보 편집 하네스도 전체 타입 검사를 3MiB 묶음과 1
     "정본 전체 native 검사는 수동 하네스용 JS 샤드 예산에 의존하지 않습니다.");
   assert.equal(core.needs, undefined);
   assert.ok(workflow.jobs.core.needs.includes("typecheck-coverage"));
-  assert.equal(core["timeout-minutes"], 30);
+  assert.equal(core["timeout-minutes"], 45);
+  assert.equal(required["timeout-minutes"], 30);
   assert.equal(core["continue-on-error"], undefined);
   assert.equal(required["continue-on-error"], undefined);
   assert.equal(required.if, undefined);

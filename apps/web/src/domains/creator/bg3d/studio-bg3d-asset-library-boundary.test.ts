@@ -67,6 +67,7 @@ describe("Studio BG3D asset-library ownership boundary", () => {
       "./studio-bg3d-skp-import-copy",
     ]);
     expect(imports.typeImports).toEqual([
+      "./studio-bg3d-prop-import-layout",
       "./bg3d-model-library",
       "./studio-bg3d-asset-metadata",
       "./studio-bg3d-asset-placement-catalog",

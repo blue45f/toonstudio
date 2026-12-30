@@ -243,10 +243,12 @@ export function assertStaticCheckoutInputContract(staticJob, repoRoot, typecheck
     `${asset}3d/scifi_laser_gun.glb`,
     `${asset}3d/tactical_helmet.glb`,
     `${asset}3d/wizard_hat.glb`,
+    `${asset}3d/toonstudio-props/reviewed-v1/study-desk-desktop.glb`,
+    `${asset}3d/toonstudio-props/reviewed-v1/study-desk-mobile.glb`,
     `${asset}studio/cc0-20260906/manifest.json`,
   ];
   const stageSet = new Set(stageInputs);
-  assert.equal(stageSet.size, 258 + sceneProps.length);
+  assert.equal(stageSet.size, 260 + sceneProps.length);
   // 대화 구도 시험은 actor-marks의 모든 현재 장소를 실제 GLB로 연다.
   // authored-v1은 이미 소유한 디렉터리 projection을 그대로 사용한다.
   const marksPath = "apps/web/src/domains/creator/bg3d/studio-stage-actor-marks.ts";
@@ -439,7 +441,7 @@ export function assertStaticCheckoutInputContract(staticJob, repoRoot, typecheck
     "apps/web/public/vrm/toonstudio-hero-v1/unrelated.vrm",
     "apps/web/public/assets/3d/characters/thumbnails/toonstudio-hero-v1/unrelated.png",
     "apps/web/public/assets/studio/cc0-20260906/assets/kenney-furniture/unrelated.glb",
-    "apps/web/public/assets/3d/toonstudio-props/reviewed-v1/study-desk-desktop.glb",
+    "apps/web/public/assets/3d/toonstudio-props/reviewed-v1/neighborhood-bench-desktop.glb",
     "apps/web/public/assets/3d/webtoon-scenes/unrelated-desktop.glb",
     "apps/web/public/assets/3d/webtoon-scenes/catalog/unrelated.glb",
     "apps/web/public/assets/3d/webtoon-scenes/previews/unrelated.glb",
