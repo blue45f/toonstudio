@@ -4,7 +4,7 @@ import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { MAX_STORY_PANELS } from "../story-panel-count";
 import type { StoryDirection } from "../story-continuation";
 import { referenceTargets, type ReferenceEpisode, type ReferenceMethod, type ReferenceSelection } from "./episode-reference";
-import { asStoryMotif, motifsForDirection, referenceMotifs, type ReferenceMotif } from "./reference-motifs";
+import { asStoryMotif, motifKey, motifsForDirection, referenceMotifs, type ReferenceMotif } from "./reference-motifs";
 import { MotifEvidence, StudioReferenceMotifs } from "./StudioReferenceMotifs";
 import { ReferenceCheck } from "./ReferenceCheck";
 import { referenceButton, referenceField } from "./reference-styles";
@@ -28,8 +28,8 @@ export interface ReferenceDestination {
   readonly onSuggest?: (idea: string) => void;
 }
 
-export function StudioReferencePlan({ episodes, tracked, start, count, reserved, defaultPanels, problem, settingsProblem, direction, written, ko, onPreview, onSuggest }:
-  ReferenceDestination & { readonly episodes: readonly ReferenceEpisode[]; readonly tracked?: ReferenceMotif }) {
+export function StudioReferencePlan({ episodes, tracked, payoffs, start, count, reserved, defaultPanels, problem, settingsProblem, direction, written, ko, onPreview, onSuggest }:
+  ReferenceDestination & { readonly episodes: readonly ReferenceEpisode[]; readonly tracked?: ReferenceMotif; readonly payoffs: readonly ReferenceMotif[] }) {
   const t = useBilingual("StudioEpisodeSequence");
   const manual = defaultPanels !== undefined;
   const [values, setValues] = useState(() => episodes.map(item => item.count ? String(item.count) : ""));
@@ -43,17 +43,23 @@ export function StudioReferencePlan({ episodes, tracked, start, count, reserved,
   const budgetHint = useId();
   const [inserted, setInserted] = useState(false);
   const [word, setWord] = useState("");
+  const [payoffEpisode, setPayoffEpisode] = useState<number>();
   const occupied = new Set([...reserved, ...written]);
   const motifs = useMemo(() => {
     const found = referenceMotifs(episodes);
-    if (!tracked) return found;
+    if (!tracked) return [...payoffs, ...found];
     const others = found.filter(item => item.word.toLowerCase() !== tracked.word.toLowerCase());
-    return tracked.evidence.length ? [tracked, ...others] : others;
-  }, [episodes, tracked]);
-  const selected = occupied.size < count && word ? motifsForDirection(motifs, direction).find(item => item.word === word) : undefined;
-  const motif = selected && asStoryMotif(selected);
+    return tracked.evidence.length ? [tracked, ...payoffs, ...others] : [...payoffs, ...others];
+  }, [episodes, tracked, payoffs]);
+  const selected = occupied.size < count && word ? motifsForDirection(motifs, direction).find(item => motifKey(item) === word) : undefined;
   if (word && !selected) setWord("");
-  const blocked = selected ? settingsProblem : problem;
+  const available = selected?.payoff
+    ? Array.from({ length: count }, (_, i) => i).filter(i => !occupied.has(i)).map(i => start + i) : [];
+  const target = payoffEpisode !== undefined && available.includes(payoffEpisode) ? payoffEpisode : undefined;
+  if (payoffEpisode !== undefined && target === undefined) setPayoffEpisode(undefined);
+  const motif = selected && asStoryMotif(selected, target);
+  const blocked = selected && !motif ? t("복선을 회수할 화를 골라 주세요.", "Choose the episode for the payoff.")
+    : selected ? settingsProblem : problem;
   const needsCheck = episodes.some(item => item.check);
   const free = count - reserved.size;
   const max = free * MAX_STORY_PANELS;
@@ -121,7 +127,8 @@ export function StudioReferencePlan({ episodes, tracked, start, count, reserved,
       </>}
     </>}
     <StudioReferenceMotifs episodes={episodes} motifs={motifs} occupied={occupied} direction={direction}
-      ko={ko} start={start} count={count} selected={selected} onChange={setWord} />
+      ko={ko} start={start} count={count} selected={selected} onChange={key => { setWord(key); setPayoffEpisode(undefined); }}
+      motif={motif} available={available} target={target} onTarget={setPayoffEpisode} />
     {!selected && turn && idea && (onSuggest || inserted) && <div className="space-y-2 border-s-2 border-line-strong ps-3">
       <h5 className="font-semibold">{cue[turn.cue]}</h5>
       <p className="leading-6">{idea}</p>

@@ -387,6 +387,7 @@ export function sceneReaction(opening: string, position: number, ko: boolean): s
 
 interface StoryTurnsInput {
   readonly selectedThread?: StoryThread;
+  readonly payoffAt?: number;
   readonly direction: StoryDirection;
   readonly ko: boolean;
   readonly guided: boolean;
@@ -404,7 +405,7 @@ export function storyTurns(input: StoryTurnsInput): SceneTurn[] {
   const stories = availableSubplots(direction, ko);
   const slots = Array.from<SceneTurn | undefined>({ length: count });
   if (input.selectedThread) {
-    const anchors = placeStoryThread(input.selectedThread, count, input.reserved);
+    const anchors = placeStoryThread(input.selectedThread, count, input.reserved, input.payoffAt);
     if (!anchors.size) return [];
     for (const [index, turn] of anchors) slots[index] = turn;
     return fillIntervals(slots, input, gaps, stories.filter(story => story !== input.selectedThread));

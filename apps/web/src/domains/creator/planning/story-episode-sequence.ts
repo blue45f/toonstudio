@@ -172,6 +172,8 @@ export function draftEpisodeSequence(input: EpisodeSequenceInput, prior: readonl
   const { reserved, links } = sequenceAnchors(input, events, opening);
   const turns = storyTurns({
     direction: input.direction, ko, guided, opening, count, reserved, selectedThread,
+    payoffAt: input.motif && typeof input.motif === "object" && "payoff" in input.motif
+      ? input.motif.episode - source.number : undefined,
     prior: prior.flatMap(row => [row.summary, closing(row.draft.body)]),
     clues: [source.nextOpening ?? "", location ?? "", opening, recentScript(source.body, 700), source.synopsis.slice(-300), source.logline],
   });

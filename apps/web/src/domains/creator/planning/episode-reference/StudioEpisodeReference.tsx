@@ -31,6 +31,7 @@ export function StudioEpisodeReference({ title, body, ...destination }: Props) {
   const propHint = useId();
   const [propText, setPropText] = useState("");
   const [tracked, setTracked] = useState<ReferenceMotif>();
+  const [payoffs, setPayoffs] = useState<readonly ReferenceMotif[]>([]);
   const [text, setText] = useState("");
   const [files, setFiles] = useState<readonly File[]>([]);
   const [licensed, setLicensed] = useState(false);
@@ -55,6 +56,7 @@ export function StudioEpisodeReference({ title, body, ...destination }: Props) {
 
   const reset = () => {
     setTracked(undefined);
+    setPayoffs([]);
     setTranscript(undefined);
     setEpisodes([]);
     setError("");
@@ -156,6 +158,7 @@ export function StudioEpisodeReference({ title, body, ...destination }: Props) {
         const result = readScriptReference(script, name, mode !== "current", undefined, tracker?.read);
         if ("episodes" in result) {
           setEpisodes(result.episodes);
+          setPayoffs(result.payoffs);
           setTracked(tracker?.result());
         } else setError({
           empty: t("분석할 대본을 넣어 주세요.", "Provide a script to analyze."),
@@ -298,6 +301,6 @@ export function StudioEpisodeReference({ title, body, ...destination }: Props) {
     {error && <p role="alert">{error}</p>}
     {mode === "images" && licensed && recognize && recover && transcript && <StudioRecoveredScript result={transcript}
       onOpen={recovered === null ? value => { setRecovered(value); select("recovered"); } : undefined} />}
-    {episodes.length > 0 && <StudioReferencePlan {...destination} episodes={episodes} tracked={tracked} />}
+    {episodes.length > 0 && <StudioReferencePlan {...destination} episodes={episodes} tracked={tracked} payoffs={payoffs} />}
   </section>;
 }

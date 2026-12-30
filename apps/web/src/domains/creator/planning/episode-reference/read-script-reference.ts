@@ -4,6 +4,8 @@ import { detectCliffhangerKind } from "../../storyworld/reverse-analysis/reverse
 import { buildStudioStoryAdaptationPlan, incompleteStoryPlan, MAX_STORY_CHAPTERS, MAX_STORY_SCRIPT_CHARS } from "../story-adaptation";
 import { readSubplotCues } from "../story-subplots";
 import type { ReferenceEpisode } from "./episode-reference";
+import type { ReferenceMotif } from "./reference-motifs";
+import { openPayoffs } from "./reference-payoff";
 import { panelMarker, sceneMarker } from "./script-markers";
 
 // 따옴표 주변 지문에서 추정한 화자는 복원 대본에 옮기지 않는다.
@@ -74,7 +76,7 @@ function scriptMetrics(
 
 export type ScriptReferenceResult =
   | { readonly error: "empty" | "size" | "episodes" | "empty-episode" }
-  | { readonly episodes: readonly ReferenceEpisode[] };
+  | { readonly episodes: readonly ReferenceEpisode[]; readonly payoffs: readonly ReferenceMotif[] };
 
 export function readScriptReference(
   text: string, title: string, split: boolean, onDialogue?: (index: number, position: number, text: string, speaker?: string) => void,
@@ -91,7 +93,12 @@ export function readScriptReference(
     const lines = source.rawText.split("\n");
     if (lines.length > 8000 || lines.some(line => line.length > 4096)) return { error: "size" };
   }
-  return { episodes: sources.map((source, i) => scriptMetrics(source,
+  const episodes = sources.map((source, i) => scriptMetrics(source,
     onDialogue && ((panel, line, speaker) => onDialogue(i, panel, line, speaker)),
-    onContent && ((panel, line) => onContent(i, panel, line)))) };
+    onContent && ((panel, line) => onContent(i, panel, line))));
+  // 회수 후보는 실제 컷 표식을 가진 원문 파싱에서만 찾는다. 기존 대사·분량 분석은 그대로 유지한다.
+  const lines = sources.flatMap(source => extractEpisodeLines(source).lines);
+  const firstLine = rawText.trimStart().split("\n")[0]?.trim() ?? "";
+  const numbered = split && /^(?:#{1,3}\s*)?(?:(?:제\s*)?\d{1,4}\s*(?:화|장)|(?:EP|Episode)\.?\s*\d{1,4})(?:\s*[:\-–—.]?\s*.*)?$/iu.test(firstLine);
+  return { episodes, payoffs: openPayoffs(episodes, lines, numbered) };
 }

@@ -35,10 +35,14 @@ export function readSubplotCues(text: string): readonly string[] {
 }
 
 /** 5단계 중 앞뒤 사건을 남기고, 직접 쓴 사건과 저장한 기획을 제외한 자리에만 놓는다. */
-export function placeStoryThread(story: StoryThread, count: number, reserved: ReadonlySet<number>) {
+export function placeStoryThread(story: StoryThread, count: number, reserved: ReadonlySet<number>, payoffAt?: number) {
   const slots = new Map<number, SceneTurn>();
-  const open = Array.from({ length: count }, (_, i) => i).filter(i => !reserved.has(i));
+  // 회수 위치를 지정했을 때는 다른 화로 옮기지 않는다. 한 화만 남으면 그 자리에서 바로 답을 보여 준다.
+  if (payoffAt !== undefined && (!Number.isSafeInteger(payoffAt) || payoffAt < 0 || payoffAt >= count || reserved.has(payoffAt))) return slots;
+  const length = payoffAt === undefined ? count : payoffAt + 1;
+  const open = Array.from({ length }, (_, i) => i).filter(i => !reserved.has(i));
   if (!open.length) return slots;
+  if (payoffAt !== undefined && open.length === 1) return slots.set(payoffAt, story[4]);
   const beats = [[0], [0, 4], [0, 2, 4], [0, 2, 3, 4]][open.length - 1] ?? [0, 1, 2, 3, 4];
   beats.forEach((index, i) => {
     const target = open[open.length <= 5 ? i : Math.round(i * (open.length - 1) / 4)];
