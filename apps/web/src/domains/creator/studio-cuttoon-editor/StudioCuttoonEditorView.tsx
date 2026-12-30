@@ -133,6 +133,7 @@ export function StudioCuttoonEditorView(s: StudioCuttoonEditorViewSession) {
   const documentTitleKo = title?.trim() || "현재 열린 원고";
   const { elements, groups, panelGutter, panelSplitRatio, activeSurfaceReviewLocked, timelapseCapturing } = s;
   const { splitCut } = s.studioInspectorAsideHandlers;
+  const { setTimelinePlaying, setTimelineOpen } = s;
   const frame = !s.masterEditMode && s.selected?.type === "frame"
     && (s.marqueeIds.length === 0 || (s.marqueeIds.length === 1 && s.marqueeIds[0] === s.selected.id))
     ? s.selected : null;
@@ -149,6 +150,7 @@ export function StudioCuttoonEditorView(s: StudioCuttoonEditorViewSession) {
       setCurrentPageId(pageId);
     },
     addShapedBubble,
+    openAnimationTimeline: () => { setTimelinePlaying(false); setTimelineOpen(true); },
     knife: frame ? {
       frame, panelGutter, panelSplitRatio, elements, groups,
       readOnly: activeSurfaceReviewLocked || timelapseCapturing,
@@ -158,7 +160,7 @@ export function StudioCuttoonEditorView(s: StudioCuttoonEditorViewSession) {
       },
     } : undefined,
   }), [projectId, documentTitleKo, imports, pages, pagesHistoryRef, pagesHiRef, applyAdvancedFillPreview, currentPageId, commitPages, setCurrentPageId, addShapedBubble,
-    frame, panelGutter, panelSplitRatio, elements, groups, activeSurfaceReviewLocked, timelapseCapturing, splitCut]);
+    frame, panelGutter, panelSplitRatio, elements, groups, activeSurfaceReviewLocked, timelapseCapturing, splitCut, setTimelinePlaying, setTimelineOpen]);
   const exportedStage = useMemo(() => ({ compose: composeWorkAssetPreviewPage, theme: webtoonTheme }), [composeWorkAssetPreviewPage, webtoonTheme]);
   return (
     <StudioDocumentGuideContext.Provider value={documentGuide}>

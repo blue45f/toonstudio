@@ -607,10 +607,22 @@ export function StudioExpandedToolUiStage({
     case "anim-canvas-overlay":
       return (
         <div className="space-y-3">
-          <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-line bg-card p-3">
-            <span className="text-xs font-medium text-fg tabular-nums">현재 프레임 {animFrame} / 12</span>
-            <input type="range" aria-label="애니메이션 프레임 선택" min={1} max={12} value={animFrame} onChange={(event) => setAnimFrame(event.currentTarget.valueAsNumber)} className="h-7 w-40 cursor-pointer accent-accent" />
-          </div>
+          {liveCanvas?.openAnimationTimeline && (
+            <section className="space-y-2 rounded-xl border border-line bg-card p-3">
+              <button type="button" className="min-h-11 w-full rounded-lg border border-accent/40 bg-accent/10 px-3 text-sm font-semibold text-fg hover:bg-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                onClick={() => { liveCanvas.openAnimationTimeline?.(); onCloseDrawer?.(); }}>
+                {bt("현재 원고 타임라인 열기", "Open this page’s timeline")}
+              </button>
+              <p className="text-xs leading-relaxed text-fg-2">{bt("열기만 해서는 프레임이 추가되지 않아요.", "Opening the timeline does not add frames.")}</p>
+            </section>
+          )}
+          <details className="space-y-2 rounded-xl border border-line bg-card p-3" open={liveCanvas?.openAnimationTimeline ? undefined : true}>
+            <summary className="min-h-11 cursor-pointer py-2 font-semibold text-fg">{bt("예시 애니메이션으로 연습하기", "Practice with a sample animation")}</summary>
+            <p className="text-xs text-fg-2">{bt("이 예시는 원고를 바꾸지 않아요.", "This example does not change your page.")}</p>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="text-xs font-medium text-fg tabular-nums">{bt("예시 프레임", "Sample frame")} {animFrame} / 12</span>
+              <input type="range" aria-label={bt("예시 프레임 선택", "Select a sample frame")} min={1} max={12} value={animFrame} onChange={(event) => setAnimFrame(event.currentTarget.valueAsNumber)} className="h-11 w-40 cursor-pointer accent-accent" />
+            </div>
           <div className="flex justify-center overflow-hidden rounded-xl border border-line bg-panel p-2">
             {renderModuleComponent<StudioAnimCanvasOverlayProps>(loadedModule, primaryExportName, {
               viewport: { width: 280, height: 180, zoomScale: 1 }, currentFrame: animFrame, totalFrames: 12, activeCelId: "cel-1",
@@ -620,6 +632,7 @@ export function StudioExpandedToolUiStage({
               onToggleSafeZones: setShowSafeZones, onSelectFrame: setAnimFrame,
             })}
           </div>
+          </details>
         </div>
       );
     default:
