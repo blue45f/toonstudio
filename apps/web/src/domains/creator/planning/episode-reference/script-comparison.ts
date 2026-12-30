@@ -47,10 +47,11 @@ function collectMatches(lines: Iterable<Line>, excluded: number) {
   return { matches, repeated, unmatched, excluded, ...(splits.length ? { splits } : {}) };
 }
 
-type Result = { readonly error: "script" | "count" | "numbering" | "size" } | { readonly session: ComparisonSession };
+type Result = { readonly error: "script" | "count" | "numbering" | "size" | "order" } | { readonly session: ComparisonSession };
 
 /** 이미지 처리 중에만 유지하는 대조표다. 대본에 없는 인식 문장은 보관하지 않는다. */
-export function prepareScriptComparison(text: string, count: number, recognize: boolean, recover = false): Result {
+export function prepareScriptComparison(text: string, expected: number | readonly number[], recognize: boolean, recover = false): Result {
+  const count = typeof expected === "number" ? expected : expected.length;
   if (!Number.isSafeInteger(count) || count < 1 || count > MAX_STORY_CHAPTERS) return { error: "count" };
   const entries = Array.from({ length: count }, () => ({ lines: new Map<string, Line>(), short: new Set<string>(), excluded: 0 }));
   const result = readScriptReference(text, "", true, recognize ? (i, panel, line, speaker) => {
@@ -69,6 +70,9 @@ export function prepareScriptComparison(text: string, count: number, recognize: 
   } : undefined);
   if ("error" in result) return { error: result.error === "size" ? "size" : "script" };
   if (result.episodes.length !== count) return { error: "count" };
+  if (typeof expected !== "number" && result.episodes.some((item, i) => item.script?.episodeNumber !== expected[i])) {
+    return { error: "order" };
+  }
   if (result.episodes.some(e => e.script?.marked && (e.script.numberingIssue || e.panels[0]?.number !== 1))) {
     return { error: "numbering" };
   }

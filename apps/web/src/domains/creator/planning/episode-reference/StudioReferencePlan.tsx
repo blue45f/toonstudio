@@ -105,7 +105,9 @@ export function StudioReferencePlan({ episodes, tracked, start, count, reserved,
       </li>)}
     </ol>
     {!manual && needsCheck && <ReferenceCheck checked={confirmed} onChange={setConfirmed}
-      label={t("추정치와 경계가 불분명한 컷을 확인했어요.", "I reviewed estimated counts and uncertain borders.")} />}
+      label={episodes.some(item => item.missingPages)
+        ? t("빠진 쪽 번호와 감지된 컷 수, 경계를 확인했어요.", "I reviewed the gaps in page numbering, panel counts and borders.")
+        : t("추정치와 경계가 불분명한 컷을 확인했어요.", "I reviewed estimated counts and uncertain borders.")} />}
     {tracked && <>
       <p className="text-sm leading-6 [overflow-wrap:anywhere]" role="status">{tracked.evidence.length
         ? t(`원고 ${tracked.evidence.length}편에서 ‘${tracked.word}’ 소품을 찾았어요.`, `Found “${tracked.word}” in ${tracked.evidence.length} episodes.`)
