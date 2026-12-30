@@ -181,6 +181,7 @@ export default defineConfig({
         "scripts/validate-studio-competitor-registry.test.mjs",
         "scripts/validate-studio-third-party-reuse.test.mjs",
         "scripts/vite-react-compiler-filter.test.mjs",
+        "scripts/vitest-api-legacy-decorator-detection.test.mjs",
         "deploy/cloudflare-static/edge-api-lane-router.test.mjs",
         "deploy/cloudflare-static/edge-image-negotiator.test.mjs",
       // Timing budgets and exhaustive CPU references remain mandatory in the quiet pass
