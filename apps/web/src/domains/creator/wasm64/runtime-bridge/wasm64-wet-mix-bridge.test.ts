@@ -164,6 +164,54 @@ describe("wasm64-wet-mix-bridge", () => {
   it.each([
     { label: "wasm32", path: WASM32_PATH, memory64: false },
     { label: "memory64", path: WASM64_PATH, memory64: true },
+  ])("$label: 희소 더티 합집합 구멍과 부분 타일을 변경 전에 거절한다", async ({ path, memory64 }) => {
+    const rt = await loadLocalRuntime(path, memory64);
+    const session = tryCreateWetMixWasmSession(600, 32, "sparse-tiles", rt)!;
+    const params = {
+      radiusPx: 4, hardness: 0.5, strength: 0.7, wetness: 0.55, pickup: 0.45,
+      paintR: 220, paintG: 40, paintB: 30, mixModel: "lerp" as const, jitterSeed: 17,
+    };
+    const left = new Uint8Array(256 * 32 * 4).fill(70);
+    const middle = new Uint8Array(256 * 32 * 4).fill(123);
+    const edge = new Uint8Array(88 * 32 * 4).fill(197);
+    const a = { x: 30, y: 16, size: 1, strength: 1 };
+    const b = { x: 570, y: 16, size: 1, strength: 1 };
+    try {
+      const beforeUpload = session.stats();
+      expect(() => session.uploadTile(0, 0, 255, 32, new Uint8Array(255 * 32 * 4))).toThrow(/전체 데이터/);
+      expect(() => session.uploadTile(2, 0, 87, 32, new Uint8Array(87 * 32 * 4))).toThrow(/전체 데이터/);
+      expect(() => session.uploadTile(2 ** 32, 0, 88, 32, edge)).toThrow(RangeError);
+      expect(session.stats()).toEqual(beforeUpload);
+      session.uploadTile(0, 0, 256, 32, left);
+      session.uploadTile(2, 0, 88, 32, edge);
+      const clean = session.readState();
+      expect(() => session.stampDabs([a, b], params)).toThrow(/미적재 타일/);
+      expect(session.readState()).toEqual(clean);
+      expect(session.readDirtyRgba().rgba).toBeNull();
+      expect(() => session.stampDabs([{ ...a, x: 251 }], { ...params, blur: 1 })).toThrow(/미적재 타일/);
+      expect(session.readState()).toEqual(clean);
+
+      expect(session.stampDabs([a], params)).toBe(1);
+      const pending = session.readState();
+      expect(() => session.stampDabs([b], params)).toThrow(/미적재 타일/);
+      expect(session.readState()).toEqual(pending);
+      expect(() => session.uploadTile(0, 0, 256, 32, left)).toThrow(/더티 타일/);
+      expect(session.readState()).toEqual(pending);
+
+      session.uploadTile(1, 0, 256, 32, middle);
+      expect(session.stampDabs([b], params)).toBe(1);
+      const dirty = session.readDirtyRgba();
+      const untouched = ((16 - dirty.y) * dirty.width + (300 - dirty.x)) * 4;
+      expect(Array.from(dirty.rgba!.subarray(untouched, untouched + 4))).toEqual([123, 123, 123, 123]);
+      expect(session.readDirtyRgba().rgba).toBeNull();
+    } finally {
+      session.destroy();
+    }
+  });
+
+  it.each([
+    { label: "wasm32", path: WASM32_PATH, memory64: false },
+    { label: "memory64", path: WASM64_PATH, memory64: true },
   ])("$label: lerp·km7·ryb 모든 혼색 모드에서 JS 참조 대비 maxLsb <= 1 및 더티 스킵 일치", async ({ path, memory64 }) => {
     const rt = await loadLocalRuntime(path, memory64);
     const w = 64;

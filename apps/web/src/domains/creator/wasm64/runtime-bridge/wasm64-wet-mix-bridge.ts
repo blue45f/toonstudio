@@ -3,7 +3,8 @@
  *
  * - `runtime-bridge/index.ts` 정적 재수출에 포함하지 않는다(진입 그래프 0B 증가).
  * - `memory64`에서는 `BigInt(ptr)`, `wasm32`에서는 `ptr >>> 0` + `> 0xFFFFFFFF` 사전 거부 및 4/8바이트 정렬·인덱스 변환을 강제한다.
- * - `SparseTiles` 모드 호출자는 `stampDabs` 전에 도장 반경이 덮는 모든 256×256 타일을 `uploadTile`로 미리 올려야 한다.
+ * - `SparseTiles`는 더티 영역 전체(기존 더티 영역 + 모든 도장과 흐림 패딩의 합집합)를 덮는 온전한 타일이 필요하다.
+ *   원시 WASM ABI의 미적재 픽셀 투명 처리 경로는 정본 픽셀로 사용할 수 없으므로 이 브리지에서 사전 거부한다.
  * - ADR-0018 원칙: 세션 생성 전 미준비 시에만 `null`을 반환하며, WASM 세션 진입 후 발생하는
  *   할당·경계·핸들 오류는 JS로 조용히 폴백하지 않고 예외로 드러낸다.
  */
@@ -383,6 +384,53 @@ export async function loadWetMixWasmRuntime(options: {
   return loadPromise;
 }
 
+type WetMixRect = WetMixWasmStateSnapshot["dirtyRect"];
+
+function validateDirtyRect(rect: WetMixRect, width: number, height: number): void {
+  const { x, y, width: w, height: h } = rect;
+  if (![x, y, w, h].every((n) => Number.isSafeInteger(n) && n >= 0)
+    || x + w > width || y + h > height || (w === 0) !== (h === 0)
+    || w * h > MAX_SINGLE_ROI_PIXELS) {
+    throw new RangeError("WASM 유화 혼색 더티 영역 경계 또는 픽셀 상한 위반");
+  }
+}
+
+function unionDirtyRect(a: WetMixRect, b: WetMixRect): WetMixRect {
+  if (a.width === 0 || a.height === 0) return b;
+  if (b.width === 0 || b.height === 0) return a;
+  const x = Math.min(a.x, b.x);
+  const y = Math.min(a.y, b.y);
+  return { x, y, width: Math.max(a.x + a.width, b.x + b.width) - x,
+    height: Math.max(a.y + a.height, b.y + b.height) - y };
+}
+
+function sparseStrokeBounds(
+  initial: WetMixRect, dabs: readonly WetMixWasmDabInput[], params: WetMixWasmStampParams,
+  width: number, height: number,
+): WetMixRect {
+  const f32 = Math.fround;
+  const rawRadius = f32(params.radiusPx);
+  const baseRadius = Number.isFinite(rawRadius) ? Math.min(512, Math.max(1, rawRadius)) : 1;
+  let rect = initial;
+  for (const d of dabs) {
+    const x = f32(d.x);
+    const y = f32(d.y);
+    const size = f32(d.size);
+    if (!Number.isFinite(x) || !Number.isFinite(y)) throw new RangeError("WASM 유화 혼색 도장 좌표가 유한하지 않습니다.");
+    const radius = Math.min(512, Math.max(1, f32(baseRadius * (Number.isFinite(size) ? size : 0))));
+    // Rust wet_mix_blur_radius: round(radius * 0.25), clamped to 1..128.
+    // Jitter may reduce blur, so use its maximum possible footprint for admission.
+    const blurPad = f32(params.blur ?? 0) > 0 ? Math.min(128, Math.max(1, Math.round(f32(radius * 0.25)))) : 0;
+    const r = f32(radius + blurPad);
+    const x0 = Math.min(width, Math.max(0, Math.floor(f32(x - r))));
+    const y0 = Math.min(height, Math.max(0, Math.floor(f32(y - r))));
+    const x1 = Math.min(width, Math.max(0, Math.ceil(f32(x + r))) + 1);
+    const y1 = Math.min(height, Math.max(0, Math.ceil(f32(y + r))) + 1);
+    if (x1 > x0 && y1 > y0) rect = unionDirtyRect(rect, { x: x0, y: y0, width: x1 - x0, height: y1 - y0 });
+  }
+  return rect;
+}
+
 /**
  * 상주형 유화·혼색 WASM 세션을 생성한다. 런타임 미준비 시 `null` 반환(사전 선택).
  * `explicitRuntime`이 지정되면 캐시 대신 해당 런타임을 사용한다.
@@ -422,6 +470,18 @@ export function tryCreateWetMixWasmSession(
 
   const pool = getOrCreatePool(runtime, raw);
   let disposed = false;
+  const loadedTiles = new Set<number>();
+  const assertSparseCoverage = (rect: WetMixRect) => {
+    validateDirtyRect(rect, width, height);
+    if (modeId !== 1 || !rect.width || !rect.height) return;
+    for (let ty = Math.floor(rect.y / SPARSE_TILE_DIM); ty <= Math.floor((rect.y + rect.height - 1) / SPARSE_TILE_DIM); ty += 1) {
+      for (let tx = Math.floor(rect.x / SPARSE_TILE_DIM); tx <= Math.floor((rect.x + rect.width - 1) / SPARSE_TILE_DIM); tx += 1) {
+        if (!loadedTiles.has(ty * MAX_SPARSE_TILE_AXIS + tx)) {
+          throw new Error(`WASM 유화 혼색 더티 영역 미적재 타일: (${String(tx)}, ${String(ty)})`);
+        }
+      }
+    }
+  };
   const assertAlive = () => {
     if (disposed) throw new Error("폐기된 WASM 유화 혼색 세션에 접근할 수 없습니다.");
   };
@@ -455,6 +515,28 @@ export function tryCreateWetMixWasmSession(
     isDisposed: () => disposed,
     uploadTile(tileX, tileY, tileW, tileH, rgba) {
       assertAlive();
+      if (![tileX, tileY, tileW, tileH].every((n) => Number.isSafeInteger(n) && n >= 0)
+        || tileW === 0 || tileH === 0 || tileX >= Math.ceil(width / SPARSE_TILE_DIM)
+        || tileY >= Math.ceil(height / SPARSE_TILE_DIM)
+        || tileW > width - tileX * SPARSE_TILE_DIM || tileH > height - tileY * SPARSE_TILE_DIM) {
+        throw new RangeError("WASM 유화 혼색 타일 좌표 또는 크기 경계 위반");
+      }
+      const tileKey = tileY * MAX_SPARSE_TILE_AXIS + tileX;
+      if (modeId === 1) {
+        if (tileW !== Math.min(SPARSE_TILE_DIM, width - tileX * SPARSE_TILE_DIM)
+          || tileH !== Math.min(SPARSE_TILE_DIM, height - tileY * SPARSE_TILE_DIM)) {
+          throw new RangeError("WASM 유화 혼색 희소 타일 전체 데이터 필요");
+        }
+        if (loadedTiles.has(tileKey)) {
+          const dirty = this.readState().dirtyRect;
+          validateDirtyRect(dirty, width, height);
+          if (dirty.width && dirty.height && dirty.x < (tileX + 1) * SPARSE_TILE_DIM
+            && dirty.x + dirty.width > tileX * SPARSE_TILE_DIM && dirty.y < (tileY + 1) * SPARSE_TILE_DIM
+            && dirty.y + dirty.height > tileY * SPARSE_TILE_DIM) {
+            throw new Error("WASM 유화 혼색 미수거 더티 타일 덮어쓰기 거부");
+          }
+        }
+      }
       const expected = tileW * tileH * 4;
       if (!Number.isSafeInteger(expected) || expected <= 0 || rgba.length !== expected) {
         throw new Error(`WASM 유화 혼색 타일 버퍼 크기 불일치: expected=${String(expected)}, actual=${String(rgba.length)}`);
@@ -474,6 +556,7 @@ export function tryCreateWetMixWasmSession(
         if (rc !== 0) {
           throw new Error(`WASM 유화 혼색 타일 업로드 오류 코드: ${String(rc)}`);
         }
+        if (modeId === 1) loadedTiles.add(tileKey);
       } finally {
         maybeShrinkSlot(pool, pool.uploadSlot);
       }
@@ -481,6 +564,11 @@ export function tryCreateWetMixWasmSession(
     stampDabs(dabs, params) {
       assertAlive();
       if (dabs.length === 0) return 0;
+      if (modeId === 1) {
+        const initial = this.readState().dirtyRect;
+        validateDirtyRect(initial, width, height);
+        assertSparseCoverage(sparseStrokeBounds(initial, dabs, params, width, height));
+      }
       const dabBytes = dabs.length * 16;
       const dabPtr = ensureSlot(pool, pool.dabsSlot, dabBytes, "dabs");
       const metaPtr = ensureSlot(pool, pool.metaSlot, META_BYTES, "meta");
@@ -553,6 +641,7 @@ export function tryCreateWetMixWasmSession(
       const metaPtr = ensureSlot(pool, pool.metaSlot, META_BYTES, "meta");
       const rectPtr = metaPtr + RECT_OFF;
       const state = this.readState();
+      assertSparseCoverage(state.dirtyRect);
       const needed = state.dirtyRect.width * state.dirtyRect.height * 4;
       if (needed <= 0) {
         return { x: 0, y: 0, width: 0, height: 0, rgba: null };
@@ -574,8 +663,9 @@ export function tryCreateWetMixWasmSession(
         const y = views.u32[rBase + 1]!;
         const w = views.u32[rBase + 2]!;
         const h = views.u32[rBase + 3]!;
-        if (rc === 0 || w === 0 || h === 0) {
-          return { x: 0, y: 0, width: 0, height: 0, rgba: null };
+        if (x !== state.dirtyRect.x || y !== state.dirtyRect.y
+          || w !== state.dirtyRect.width || h !== state.dirtyRect.height || rc !== w * h) {
+          throw new Error("WASM 유화 혼색 더티 영역 응답 불일치");
         }
         const byteLen = w * h * 4;
         const out = new Uint8ClampedArray(byteLen);
