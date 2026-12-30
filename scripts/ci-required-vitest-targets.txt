@@ -850,10 +850,12 @@ apps/web/src/domains/creator/brush/StudioDrawNode.impasto-relief.test.tsx
 apps/web/src/domains/creator/brush/StudioDrawNode.oil-wet-into-wet.test.tsx
 apps/web/src/domains/creator/brush/StudioDrawNode.test.tsx
 apps/web/src/domains/creator/brush/StudioDrawNode.wet-paper-environment.test.tsx
+apps/web/src/domains/creator/brush/StudioDrawOptionsBar.test.tsx
 apps/web/src/domains/creator/brush/StudioDualColorWell.test.tsx
 apps/web/src/domains/creator/brush/StudioEraserQuickPicker.test.tsx
 apps/web/src/domains/creator/brush/StudioEraserVectorControl.test.tsx
 apps/web/src/domains/creator/brush/StudioInspectorBrushEssentials.test.tsx
+apps/web/src/domains/creator/brush/StudioInspectorDrawModeControls.test.tsx
 apps/web/src/domains/creator/brush/StudioLegacyPigmentStrokeMigration.test.tsx
 apps/web/src/domains/creator/brush/StudioMaterialBrushShape.legacy.test.tsx
 apps/web/src/domains/creator/brush/StudioNativeBrushDocumentInspector.test.tsx
@@ -935,6 +937,7 @@ apps/web/src/domains/creator/brush/studio-cc0-mypaint-preset-import.test.ts
 apps/web/src/domains/creator/brush/studio-color-range-worker-runtime.test.ts
 apps/web/src/domains/creator/brush/studio-color-range.test.ts
 apps/web/src/domains/creator/brush/studio-content-aware-fill.test.ts
+apps/web/src/domains/creator/brush/studio-draw-hud.test.ts
 apps/web/src/domains/creator/brush/studio-draw-node-canvas-painters.fill-rule.test.ts
 apps/web/src/domains/creator/brush/studio-draw-node-stroke-helpers.test.ts
 apps/web/src/domains/creator/brush/studio-draw-object-transform*.test.ts
@@ -1221,9 +1224,11 @@ apps/web/src/domains/creator/cuttoon-editor/slices/useBrushSymmetrySlice.test.ts
 apps/web/src/domains/creator/cuttoon-editor/studio-artwork-prop-source.test.ts
 apps/web/src/domains/creator/cuttoon-editor/use-studio-drawing-intent.test.ts
 apps/web/src/domains/creator/cuttoon-editor/useStudioSavedClipLibrary.test.tsx
+apps/web/src/domains/creator/drawing/StudioEdgeQuickSlidersAndHoldEyedropper.test.tsx
 apps/web/src/domains/creator/drawing/__tests__/StudioIllustrationUnifiedUxPanel.test.tsx
 apps/web/src/domains/creator/drawing/__tests__/studio-illustration-benchmark-scorecard.test.ts
 apps/web/src/domains/creator/drawing/offscreen-input-pipeline/studio-offscreen-wgsl-cow-render-loop.test.ts
+apps/web/src/domains/creator/drawing/studio-hover-eyedropper-and-assist.test.ts
 apps/web/src/domains/creator/drawing/vector-erase-english.test.tsx
 apps/web/src/domains/creator/easy-comic/EasyComicPdfExportButton.test.tsx
 apps/web/src/domains/creator/easy-comic/EasyComicStudioPage.test.tsx
@@ -1831,6 +1836,7 @@ apps/web/src/domains/creator/studio-command-search.test.ts
 apps/web/src/domains/creator/studio-cuttoon-editor/StudioBetaNoticeGate.test.tsx
 apps/web/src/domains/creator/studio-cuttoon-editor/StudioCanvasPreviewAndRhythmOverlay.test.tsx
 apps/web/src/domains/creator/studio-cuttoon-editor/StudioColorWheelOverlay.test.tsx
+apps/web/src/domains/creator/studio-cuttoon-editor/StudioContextMiniDock.test.tsx
 apps/web/src/domains/creator/studio-cuttoon-editor/StudioCreativeLineartHandoffHost.test.tsx
 apps/web/src/domains/creator/studio-cuttoon-editor/StudioCuttoonEditorSessionDialogs.filter-error.test.tsx
 apps/web/src/domains/creator/studio-cuttoon-editor/StudioDrawingAppBar.test.tsx

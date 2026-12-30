@@ -996,7 +996,7 @@ export const StudioMobileEditingDock = memo(function StudioMobileEditingDock({
               <span className="size-6 rounded border border-line-strong" style={{ background: color }} aria-hidden />{bt("색상 편집 ·", "Edit color ·")}{" "}{color.toUpperCase()}
             </button> : null}
 
-            {/* 모드 전환 — 일반 브러시와 1px raw 픽셀 도구를 같은 것으로 오인하지 않게 분리한다. */}
+            {/* 모드 전환 — 일반 브러시와 격자 픽셀 도구를 같은 것으로 오인하지 않게 분리한다. */}
             <StudioMobileDrawModeSelector
               drawMode={drawMode}
               labels={{ pen: label.pen, pixel: bt("픽셀 펜", "Pixel pen"), eraser: label.eraser, shape: label.shape }}
@@ -1013,7 +1013,7 @@ export const StudioMobileEditingDock = memo(function StudioMobileEditingDock({
                   <Grid3X3 size={20} strokeWidth={2} />
                 </span>
                 <span className="min-w-0">
-                  <strong className="block text-xs font-extrabold text-fg">{bt("픽셀 펜 · 1px 고정", "Pixel pen · Always 1px")}</strong>
+                  <strong className="block text-xs font-extrabold text-fg">{bt("픽셀 펜", "Pixel pen")} · {strokeWidth}px</strong>
                   <span className="mt-1 block text-xs leading-relaxed text-fg-3">
                     {bt("격자 정렬 · 안티앨리어싱 없음 · 필압 없음 · 선 보정 없음", "Snaps to the grid. No smoothing, pressure, or line correction.")}
                   </span>
@@ -1428,9 +1428,9 @@ export const StudioMobileEditingDock = memo(function StudioMobileEditingDock({
                 label={label.pixel}
                 hintDescription={pixelModeActive
                   ? drawSettingsOpen
-                    ? bt("픽셀 펜 설정을 닫고 1px 도트 작업으로 돌아가요.", "Closes the pixel pen settings and goes back to 1px dots.")
-                    : bt("픽셀 펜은 그대로 두고 색과 불투명도 설정을 열어요.", "Keeps the pixel pen and opens its color and opacity.")
-                  : bt("안티앨리어싱, 필압, 선 보정 없이 격자에 1px 픽셀을 또렷하게 찍어요.", "Puts crisp 1px dots on the grid, with no smoothing, pressure, or correction.")}
+                    ? bt("설정을 닫고 픽셀 펜으로 계속 그려요.", "Close settings and keep drawing with the pixel pen.")
+                    : bt("픽셀 펜 굵기와 색, 불투명도를 조절해요.", "Adjust pixel pen size, color, and opacity.")
+                  : bt("격자에 맞춰 번짐 없이 또렷하게 그려요.", "Draw crisp marks that snap to the pixel grid.")}
                 hintPreview="pixel-ink"
                 hintShortcut="P"
                 active={pixelModeActive}

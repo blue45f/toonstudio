@@ -103,6 +103,25 @@ describe("StudioEdgeQuickSlidersAndHoldEyedropper (AC-002 T1 · T4 · T5 · T12)
     expect(onOpacityChange).toHaveBeenLastCalledWith(1);
   });
 
+  it("픽셀 펜의 끝값과 위로 이동한 값이 실제 최대 굵기를 넘지 않는다", () => {
+    const onStrokeWidthChange = vi.fn();
+    render(<StudioEdgeQuickSlidersAndHoldEyedropper visible pixelPen strokeWidth={63} brushOpacity={1}
+      currentColor="#112233" canvasHostRef={createRef<HTMLDivElement>()} onStrokeWidthChange={onStrokeWidthChange}
+      onOpacityChange={vi.fn()} onPickColor={vi.fn()} />);
+    const slider = screen.getByRole("slider");
+    expect(slider.getAttribute("aria-valuemax")).toBe("64");
+    fireEvent.keyDown(slider, { key: "ArrowUp" });
+    expect(onStrokeWidthChange).toHaveBeenLastCalledWith(64);
+    fireEvent.keyDown(slider, { key: "End" });
+    expect(onStrokeWidthChange).toHaveBeenLastCalledWith(64);
+    fireEvent.pointerDown(slider, { pointerId: 7, clientX: 20, clientY: 200 });
+    fireEvent.pointerMove(slider, { pointerId: 7, clientX: 20, clientY: 30 });
+    fireEvent.pointerUp(slider, { pointerId: 7, clientX: 20, clientY: 30 });
+    expect(onStrokeWidthChange).toHaveBeenLastCalledWith(64);
+    fireEvent.keyDown(slider, { key: "Home" });
+    expect(onStrokeWidthChange).toHaveBeenLastCalledWith(1);
+  });
+
   it("activates 400ms touch-hold eyedropper loupe and commits sampled color on release (T12)", () => {
     vi.useFakeTimers();
     const hostRef = createRef<HTMLDivElement>();

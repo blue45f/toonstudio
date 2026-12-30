@@ -104,7 +104,7 @@ describe("영어 화면의 휴대폰 아래 막대", () => {
     ["기본값을 모르는 붓", { brushDefaultRestore: { ...BRUSH, available: false } }, /No default/u],
     ["지우개", { drawMode: "eraser" }, /Erase up to intersection/u],
     ["켜 둔 교점 지우개", { drawMode: "eraser", eraseToIntersection: true }, /On\. Tap a freehand line/u],
-    ["픽셀 펜", { drawMode: "pixel" }, /Always 1px/u],
+    ["픽셀 펜", { drawMode: "pixel" }, /Pixel pen · [0-9]+px/u],
     ["도형", { drawMode: "shape" }, /Fill the shape|Shape/u],
   ])("%s의 설정 칸에 한글이 남지 않는다", (_name, over, words) => {
     const { container } = dock({ mobileSheet: "draw", ...over });

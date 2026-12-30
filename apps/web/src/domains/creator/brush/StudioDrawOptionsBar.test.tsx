@@ -587,7 +587,7 @@ describe("StudioDrawOptionsBar", () => {
 
   it.each([
     ["pen", "브러시 크기", "브러시 불투명도", true],
-    ["pixel", null, "픽셀 불투명도", false],
+    ["pixel", "픽셀 펜 굵기", "픽셀 불투명도", false],
     ["eraser", "지우개 크기", "지우기 강도", true],
     ["shape", "도형 선 굵기", "도형 불투명도", false],
   ] as const)(
@@ -613,10 +613,11 @@ describe("StudioDrawOptionsBar", () => {
         />
       );
 
-      if (sizeLabel) {
-        expect(screen.getByRole("slider", { name: sizeLabel })).toBeTruthy();
-      } else {
-        expect(screen.queryByRole("slider", { name: /크기|굵기/ })).toBeNull();
+      const size = screen.getByRole<HTMLInputElement>("slider", { name: sizeLabel });
+      expect(size.value).toBe("6");
+      if (drawMode === "pixel") {
+        expect([size.min, size.max]).toEqual(["1", "64"]);
+        expect(screen.getByRole("spinbutton", { name: "픽셀 펜 굵기 직접 입력" }).getAttribute("max")).toBe("64");
       }
       expect(screen.getByRole("slider", { name: opacityLabel })).toBeTruthy();
       expect(
@@ -1046,9 +1047,8 @@ describe("StudioDrawOptionsBar", () => {
         onToggleQuickShape={vi.fn()}
       />
     );
-    expect(pixelRender.container.textContent).toContain("1px 도트 펜 · 번짐 없음");
+    expect(pixelRender.container.textContent).toContain("6px 도트 펜 · 번짐 없음");
     pixelRender.unmount();
-
     const { container } = render(
       <StudioDrawOptionsBar
         drawMode="pen"
