@@ -6,7 +6,7 @@
     "pathPrefix": "/assets/studio/wasm-cas"
   },
   "source": {
-    "sha256": "65dd19cecf5712f2c0bf863d07ec86ad6b8dfc61bdc54f182a77bd733b093351",
+    "sha256": "42a684b6362343d8459be4f71d0b713d39e4a96da25b77a264749755a1c1e26b",
     "roots": [
       {
         "path": "crates/Cargo.lock",
@@ -81,7 +81,7 @@
       {
         "path": "crates/studio-wasm64-wet-mix/src",
         "files": 8,
-        "sha256": "3d1adba273ea544273c3aeabfb69983a181457c15dc3417b1dde10379ed03833"
+        "sha256": "4110fe8dd8556f782e04dad3f34c7d07f037c82099e4f8e8135930f000216510"
       },
       {
         "path": "crates/studio-wasm64-workflow-kernels/Cargo.toml",

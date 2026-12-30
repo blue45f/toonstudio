@@ -8,6 +8,9 @@ const LEN_EXTRA: [u8; 29] = [0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 2, 2, 2, 2, 3, 
 const DIST_BASE: [u16; 30] = [1, 2, 3, 4, 5, 7, 9, 13, 17, 25, 33, 49, 65, 97, 129, 193, 257, 385, 513, 769, 1025, 1537, 2049, 3073, 4097, 6145, 8193, 12289, 16385, 24577];
 const DIST_EXTRA: [u8; 30] = [0, 0, 0, 0, 1, 1, 2, 2, 3, 3, 4, 4, 5, 5, 6, 6, 7, 7, 8, 8, 9, 9, 10, 10, 11, 11, 12, 12, 13, 13];
 const CL_ORDER: [usize; 19] = [16, 17, 18, 0, 8, 7, 9, 6, 10, 5, 11, 4, 12, 3, 13, 2, 14, 1, 15];
+const MAX_HLIT_CODES: usize = 288;
+const MAX_HDIST_CODES: usize = 32;
+const MAX_DYNAMIC_CODE_LENGTHS: usize = MAX_HLIT_CODES + MAX_HDIST_CODES;
 const WINDOW_SIZE: usize = 32_768;
 const INPUT_BUF_SIZE: usize = 8_192;
 const LUT_BITS: u8 = 10;
@@ -163,6 +166,7 @@ impl HuffmanTable {
         }
         let (mut offsets, mut total) = ([0_u16; 16], 0_u16);
         for bits in 1..=15 { offsets[bits] = total; total += counts[bits]; }
+        if lengths.len() > MAX_HLIT_CODES || usize::from(total) > MAX_HLIT_CODES { return Err("huffman symbol count exceeds limit"); }
         let mut symbols = vec![0_u16; total as usize];
         for (sym, &len) in lengths.iter().enumerate() {
             if len > 0 {
@@ -223,20 +227,30 @@ fn fixed_tables() -> Result<(HuffmanTable, HuffmanTable), &'static str> {
 
 fn dynamic_tables<R: Read>(reader: &mut BitReader<R>) -> Result<(HuffmanTable, HuffmanTable), &'static str> {
     let (hlit, hdist, hclen) = (reader.read_bits(5)? as usize + 257, reader.read_bits(5)? as usize + 1, reader.read_bits(4)? as usize + 4);
+    let total = hlit + hdist;
+    if hlit > MAX_HLIT_CODES || hdist > MAX_HDIST_CODES || hclen > CL_ORDER.len() || total > MAX_DYNAMIC_CODE_LENGTHS {
+        return Err("invalid dynamic huffman header");
+    }
     let mut cl_lens = [0_u8; 19];
     for i in 0..hclen { cl_lens[CL_ORDER[i]] = reader.read_bits(3)? as u8; }
     let cl_table = HuffmanTable::build(&cl_lens)?;
-    let (total, mut lens) = (hlit + hdist, Vec::with_capacity(hlit + hdist));
-    while lens.len() < total {
-        match cl_table.decode(reader)? {
-            sym @ 0..=15 => lens.push(sym as u8),
-            16 => { let prev = *lens.last().ok_or("invalid repeat code 16")?; let rep = reader.read_bits(2)? as usize + 3; lens.resize((lens.len() + rep).min(total), prev); }
-            17 => lens.resize((lens.len() + reader.read_bits(3)? as usize + 3).min(total), 0),
-            18 => lens.resize((lens.len() + reader.read_bits(7)? as usize + 11).min(total), 0),
+    let (mut lens, mut len_count) = ([0_u8; MAX_DYNAMIC_CODE_LENGTHS], 0_usize);
+    while len_count < total {
+        let (fill, rep) = match cl_table.decode(reader)? {
+            sym @ 0..=15 => (sym as u8, 1_usize),
+            16 => {
+                if len_count == 0 { return Err("invalid repeat code 16"); }
+                (lens[len_count - 1], reader.read_bits(2)? as usize + 3)
+            }
+            17 => (0, reader.read_bits(3)? as usize + 3),
+            18 => (0, reader.read_bits(7)? as usize + 11),
             _ => return Err("invalid code length symbol"),
-        }
+        };
+        let end = len_count.checked_add(rep).map_or(total, |n| n.min(total));
+        lens[len_count..end].fill(fill);
+        len_count = end;
     }
-    Ok((HuffmanTable::build(&lens[..hlit])?, HuffmanTable::build(&lens[hlit..])?))
+    Ok((HuffmanTable::build(&lens[..hlit])?, HuffmanTable::build(&lens[hlit..total])?))
 }
 
 struct ZeroizeVecGuard<'a> { buf: &'a mut Vec<u8>, armed: bool }
@@ -750,5 +764,30 @@ mod tests {
         for chunk in [13_usize, 70, 4096] {
             assert_eq!(read_chunked(GzipStreamReader::new(Cursor::new(&gz)), chunk), payload);
         }
+    }
+
+    #[test]
+    fn dynamic_tables_are_bounded_and_handle_repeat_codes() {
+        assert_eq!(MAX_DYNAMIC_CODE_LENGTHS, 320);
+        assert!(HuffmanTable::build(&[8_u8; 289]).is_err());
+        let pack = |fields: &[(u32, u8)]| {
+            let (mut out, mut buf, mut bits) = (Vec::new(), 0_u64, 0_u8);
+            for &(v, n) in fields {
+                buf |= u64::from(v) << bits;
+                bits += n;
+                while bits >= 8 { out.push(buf as u8); buf >>= 8; bits -= 8; }
+            }
+            if bits > 0 { out.push(buf as u8); }
+            out
+        };
+        let bad = pack(&[(0, 5), (0, 5), (0, 4), (1, 3), (0, 3), (0, 3), (0, 3), (0, 1)]);
+        assert_eq!(dynamic_tables(&mut BitReader::new(Cursor::new(&bad))).err(), Some("invalid repeat code 16"));
+        let ok = pack(&[
+            (0, 5), (0, 5), (1, 4), (2, 3), (2, 3), (2, 3), (3, 3), (3, 3),
+            (0b111, 3), (0b00, 2), (3, 2), (0b01, 2), (127, 7), (0b01, 2), (97, 7),
+            (0b10, 2), (0, 3), (0b111, 3), (0b011, 3),
+        ]);
+        let (lit, _dist) = dynamic_tables(&mut BitReader::new(Cursor::new(&ok))).unwrap();
+        assert_eq!(lit.counts[8], 8);
     }
 }
