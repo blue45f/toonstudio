@@ -361,6 +361,18 @@ function searchText(value: string): string {
   return /[가-힣]/u.test(text) ? text.replace(/\s+/gu, "") : text.replace(/\s+/gu, " ");
 }
 
+function isExactProductName(product: string, normalized: string): boolean {
+  return product === normalized ||
+    (product === "csp" && ["클튜", "클립스튜디오", "clipstudio", "clip studio", "clip studio paint"].includes(normalized));
+}
+
+/** 분류 이름의 부분 일치와 혼동하지 않도록 명시적인 제품명·별칭만 판별한다. */
+export function isExactExpandedProductQuery(query: string, commands: readonly StudioExpandedEcosystemCommand[]): boolean {
+  const normalized = searchText(query);
+  return normalized !== "" && commands.some((command) =>
+    command.competitorAliases.some((entry) => isExactProductName(searchText(entry.product), normalized)));
+}
+
 /** 지금 보이는 이름과 예전 이름, 다른 앱의 별칭을 한 곳에서 찾는다. */
 export function searchExpandedEcosystemCommands(
   query: string,
@@ -389,8 +401,7 @@ export function searchExpandedEcosystemCommands(
     let aliasField: "alias" | "product" = "alias";
     for (const entry of command.competitorAliases) {
       const product = searchText(entry.product);
-      const matchesProduct = product.includes(normalized) ||
-        (product === "csp" && ["클튜", "클립스튜디오", "clipstudio", "clip studio", "clip studio paint"].includes(normalized));
+      const matchesProduct = product.includes(normalized) || isExactProductName(product, normalized);
       if (matchesProduct && 70 > bestAliasScore) {
         bestAliasScore = 70;
         aliasField = "product";

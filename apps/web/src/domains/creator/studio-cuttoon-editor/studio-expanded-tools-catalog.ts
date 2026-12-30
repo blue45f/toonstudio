@@ -6,6 +6,7 @@
  */
 import {
   STUDIO_EXPANDED_ECOSYSTEM_COMMANDS,
+  isExactExpandedProductQuery,
   searchExpandedEcosystemCommands,
   type StudioCompetitorProduct,
   type StudioExpandedCommandSearchHit,
@@ -299,7 +300,7 @@ export function filterExpandedTools(options: {
   }
 
   // 특정 앱에서 쓰던 기능을 찾을 때는 이름이 비슷한 분류 전체를 덧붙이지 않는다.
-  if (matchedCategoryIds.size > 0 && !hits.some((hit) => hit.matchedField === "product")) {
+  if (matchedCategoryIds.size > 0 && !isExactExpandedProductQuery(trimmed, source)) {
     for (const cmd of source) {
       if (matchedIds.has(cmd.id)) continue;
       const catId = resolveExpandedToolCategory(cmd);

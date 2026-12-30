@@ -58,6 +58,20 @@ describe("StudioExpandedToolsDrawer", () => {
     expect(ids("2D paint & adjust")).toEqual(ids("2D 채색·보정"));
   });
 
+  it("다른 제품명의 부분 일치가 일반 채색 분류 검색을 차단하지 않는다", () => {
+    const ids = (query: string, categoryId: "all" | "2d-painting" = "all") =>
+      filterExpandedTools({ categoryId, query }).map((card) => card.command.id);
+    const category = ids("", "2d-painting");
+    for (const query of ["paint", "2D paint & adjust", "채색"]) {
+      expect(ids(query, "2d-painting")).toHaveLength(category.length);
+      expect(ids(query)).toEqual(expect.arrayContaining(category));
+    }
+    const heavy = ids("HeavyPaint");
+    expect(heavy.length).toBeGreaterThan(0);
+    expect(heavy.length).toBeLessThan(category.length);
+    expect(ids("HEAVYPAINT")).toEqual(heavy);
+  });
+
   it("아래 화살표로 첫 결과로 이동하되 한글 조합 중에는 입력을 유지한다", () => {
     render(<StudioExpandedToolsDrawer open initialQuery="웹툰용 표시 범위" />);
     const search = screen.getByRole("searchbox");
