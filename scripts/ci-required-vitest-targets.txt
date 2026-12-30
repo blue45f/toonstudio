@@ -1315,6 +1315,7 @@ apps/web/src/domains/creator/live/studio-rejected-stroke-recovery-persistence.te
 apps/web/src/domains/creator/live/studio-restore-scene-conflict.test.ts
 apps/web/src/domains/creator/live/studio-retained-stroke-undo-durability.test.ts
 apps/web/src/domains/creator/live/studio-scoped-write-wire.test.ts
+apps/web/src/domains/creator/live/studio-ui-preferences-sqlite.test.ts
 apps/web/src/domains/creator/localization-model-sync/__tests__/localization-sync.test.tsx
 apps/web/src/domains/creator/localization-model-sync/__tests__/offline-sync-storage-boundary.test.tsx
 apps/web/src/domains/creator/manual/StudioManualPage.test.tsx
