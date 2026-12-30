@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { readFileSync } from "node:fs";
 import { STUDIO_FILTER_DIALOG_CATALOG } from "./filter/studio-filter-catalog";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -2295,4 +2296,24 @@ describe("명료한 그리기의 기존 모바일 도크 재사용", () => {
     expect(props.stableHandlers.activateCanvasTool).toHaveBeenCalledTimes(1); const update = vi.mocked(props.setMobileSheet).mock.calls[0]?.[0];
     expect(typeof update).toBe("function"); if (typeof update !== "function") throw new Error("원래 재탭 설정 명령 누락"); expect(update(null)).toBe("draw");
   });
+});
+
+// The controls are exercised above with synthetic handlers. Keep the live editor
+// projections connected as well so those tests cannot pass with an inert host.
+it("connects mobile guards and menu import feedback to both live brush panels", () => {
+  const read = (path: string) => readFileSync(new URL(path, import.meta.url), "utf8");
+  const options = read("./cuttoon-editor/slices/useOptionsBarsSlice.ts");
+  const view = read("./cuttoon-editor/slices/useEditorSurfaceRenderSlice.tsx");
+  const inspector = read("./studio-cuttoon-editor/StudioCuttoonEditorInspectorColumn.tsx");
+  expect(options).toContain("hasActiveDrawingPointerSession: () => forwardSlots.hasActiveDrawingPointerSession()");
+  expect(view).toContain("handleBrushPackImportFromMenu, brushImportFeedback,");
+  expect(view).toContain("brushDynamics, brushImportFeedback, brushManagerSheetRef");
+  expect(inspector).toContain("selectionLocked={mobileSelectionLocked} selectionReorderLocked={studioOptionsBarsSelectionModel.locked}");
+  const providerStart = inspector.indexOf("<StudioBrushImportFeedbackContext.Provider value={s.brushImportFeedback}>");
+  const providerEnd = inspector.indexOf("</StudioBrushImportFeedbackContext.Provider>");
+  for (const panel of ["<LazyStudioInspectorAside", "<StudioMobileEditingDock"]) {
+    expect(inspector.indexOf(panel)).toBeGreaterThan(providerStart);
+    expect(inspector.indexOf(panel)).toBeLessThan(providerEnd);
+  }
+  expect(providerStart).toBeGreaterThan(-1);
 });

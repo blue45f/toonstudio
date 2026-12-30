@@ -137,6 +137,7 @@ export type StudioCuttoonEditorViewSessionCore = {
   brushCatalogSession: import("../brush/StudioBrushLibrarySheet").StudioBrushCatalogSessionState | null;
   brushCursorRef: StudioReadonlyRef<StudioGroupNodeLike | null>;
   brushDynamics: import("../brush/studio-brush-dynamics-types").NormalizedStudioBrushDynamicsSettings;
+  brushImportFeedback: import("../brush/studio-brush-import-feedback").StudioBrushImportFeedbackProps;
   brushManagerSheetRef: import("react").RefObject<HTMLDivElement | null>;
   brushOpacity: number;
   brushPackImportInputRef: import("react").RefObject<HTMLInputElement | null>;
