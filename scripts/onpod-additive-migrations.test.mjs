@@ -5,8 +5,11 @@ import { createHash } from "node:crypto";
 import {
   ONPOD_MIGRATION_RESULT_PREFIX,
   buildOnpodAdditiveApplyPayload,
+  buildOnpodAdditiveApplyRustPayload,
+  buildOnpodLedgerInspectRustPayload,
   inspectAndApplyOnpodAdditiveMigrations,
   loadReviewedMigrationManifest,
+  resolveOnpodDbOpsRunner,
   runOnpodAdditiveApplyWithClient,
   runOnpodLedgerInspectWithClient,
   stripSqlCommentsAndLiterals,
@@ -372,6 +375,115 @@ describe("onpod 추가형 마이그레이션 정적 검증 및 원장/락 안전
         },
       }),
       /onpod exec 실행 실패/u,
+    );
+  });
+
+  test("TOONSTUDIO_ONPOD_DB_OPS_RUNNER=rust 는 Node fallback 없이 Rust db-ops CLI 계약으로 실행한다", async () => {
+    assert.equal(resolveOnpodDbOpsRunner(undefined), "node");
+    assert.equal(resolveOnpodDbOpsRunner(""), "node");
+    assert.equal(resolveOnpodDbOpsRunner("node"), "node");
+    assert.equal(resolveOnpodDbOpsRunner("rust"), "rust");
+    assert.throws(() => resolveOnpodDbOpsRunner("invalid"), /TOONSTUDIO_ONPOD_DB_OPS_RUNNER/u);
+
+    const manifest = loadReviewedMigrationManifest();
+    const inspectJson = JSON.parse(buildOnpodLedgerInspectRustPayload(manifest));
+    assert.equal(inspectJson.expectedHost, "toonstudio-db.db.onpod.local");
+    assert.equal(inspectJson.expectedMigrations.length, manifest.length);
+
+    const sample = manifest.find((entry) => entry.id === "0157_custom_voice");
+    const applyJson = JSON.parse(buildOnpodAdditiveApplyRustPayload({ pendingMigrations: [sample], releaseSha: SAMPLE_SHA }));
+    assert.equal(applyJson.releaseSha, SAMPLE_SHA);
+    assert.equal(applyJson.pendingMigrations[0].id, "0157_custom_voice");
+    assert.equal(applyJson.pendingMigrations[0].checksum, sample.checksum);
+
+    const calls = [];
+    const applied = await inspectAndApplyOnpodAdditiveMigrations({
+      appName: "toonstudio-api",
+      originUrl: "https://toonstudio-api.onpod.ai",
+      releaseSha: SAMPLE_SHA,
+      childEnv: { TOONSTUDIO_ONPOD_DB_OPS_RUNNER: "rust" },
+      execFileImpl: (bin, args, opts) => {
+        calls.push({ bin, args, input: opts.input });
+        if (calls.length === 1) {
+          return `${ONPOD_MIGRATION_RESULT_PREFIX}${JSON.stringify({
+            schemaVersion: 1, operation: "inspect", status: "ok", reason: null,
+            appliedCount: manifest.length - 1, durableLockCount: 0,
+            pendingIds: ["0153_studio_ai_monthly_credits_ledger"],
+            checksumDriftIds: [], incompleteIds: [], unknownRowCount: 0,
+          })}\n`;
+        }
+        return `${ONPOD_MIGRATION_RESULT_PREFIX}${JSON.stringify({
+          schemaVersion: 1, operation: "apply", status: "ok", reason: null,
+          appliedIds: ["0153_studio_ai_monthly_credits_ledger"], skippedIds: [], failedId: null, pgCode: null, lockReleased: true,
+        })}\n`;
+      },
+    });
+    assert.equal(applied.status, "applied");
+    assert.deepEqual(calls[0].args, [
+      "exec", "toonstudio-api", "--stdin", "--timeout", "45", "--",
+      "/usr/local/bin/toonstudio-core-api-server", "db-ops", "inspect-ledger",
+    ]);
+    assert.deepEqual(calls[1].args, [
+      "exec", "toonstudio-api", "--stdin", "--timeout", "120", "--",
+      "/usr/local/bin/toonstudio-core-api-server", "db-ops", "apply-additive",
+    ]);
+    assert.equal(JSON.parse(calls[0].input).expectedHost, "toonstudio-db.db.onpod.local");
+    assert.equal(JSON.parse(calls[1].input).pendingMigrations[0].id, "0153_studio_ai_monthly_credits_ledger");
+
+    await assert.rejects(
+      () => inspectAndApplyOnpodAdditiveMigrations({
+        appName: "toonstudio-api",
+        originUrl: "https://toonstudio-api.onpod.ai",
+        releaseSha: SAMPLE_SHA,
+        childEnv: { TOONSTUDIO_ONPOD_DB_OPS_RUNNER: "rust" },
+        execFileImpl: () => {
+          const err = new Error("Command failed");
+          err.status = 127;
+          err.stderr = "sh: node: not found";
+          throw err;
+        },
+      }),
+      /rust db-ops 실행 실패/u,
+    );
+    await assert.rejects(
+      () => inspectAndApplyOnpodAdditiveMigrations({
+        appName: "toonstudio-api",
+        originUrl: "https://toonstudio-api.onpod.ai",
+        releaseSha: SAMPLE_SHA,
+        childEnv: { TOONSTUDIO_ONPOD_DB_OPS_RUNNER: "bogus-secret-value" },
+        execFileImpl: () => assert.fail("invalid runner must fail before exec"),
+      }),
+      (err) => {
+        assert.match(err.message, /TOONSTUDIO_ONPOD_DB_OPS_RUNNER/u);
+        assert.equal(err.message.includes("bogus-secret-value"), false);
+        return true;
+      },
+    );
+
+    let unreleasedStep = 0;
+    await assert.rejects(
+      () => inspectAndApplyOnpodAdditiveMigrations({
+        appName: "toonstudio-api",
+        originUrl: "https://toonstudio-api.onpod.ai",
+        releaseSha: SAMPLE_SHA,
+        childEnv: { TOONSTUDIO_ONPOD_DB_OPS_RUNNER: "rust" },
+        execFileImpl: () => {
+          unreleasedStep += 1;
+          if (unreleasedStep === 1) {
+            return `${ONPOD_MIGRATION_RESULT_PREFIX}${JSON.stringify({
+              schemaVersion: 1, operation: "inspect", status: "ok", reason: null,
+              appliedCount: manifest.length - 1, durableLockCount: 0,
+              pendingIds: ["0153_studio_ai_monthly_credits_ledger"],
+              checksumDriftIds: [], incompleteIds: [], unknownRowCount: 0,
+            })}\n`;
+          }
+          return `${ONPOD_MIGRATION_RESULT_PREFIX}${JSON.stringify({
+            schemaVersion: 1, operation: "apply", status: "ok", reason: null,
+            appliedIds: ["0153_studio_ai_monthly_credits_ledger"], skippedIds: [], failedId: null, pgCode: null, lockReleased: false,
+          })}\n`;
+        },
+      }),
+      /lockReleased=false/u,
     );
   });
 });

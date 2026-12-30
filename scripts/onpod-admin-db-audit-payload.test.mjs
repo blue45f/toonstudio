@@ -6,7 +6,7 @@ import vm from "node:vm";
 
 import {
   ADMIN_BOARD_AUDIT_NAMES, ADMIN_BOARD_RELATIONS, ONPOD_ADMIN_DB_AUDIT_PREFIX,
-  buildOnpodAdminDbAuditPayload, runOnpodAdminDbAudit,
+  buildOnpodAdminDbAuditPayload, buildOnpodAdminDbAuditRustPayload, runOnpodAdminDbAudit,
 } from "./onpod-admin-db-audit-payload.mjs";
 
 const hash = (value) => createHash("sha256").update(value).digest("hex");
@@ -408,4 +408,13 @@ test("실제 생성 CJS payload도 앱 내 pg 경로만 사용하고 sentinel JS
   assert.equal(report.status, "ok"); assert.equal(processStub.exitCode, 0);
   assert.equal(output[0].includes(sensitive), false);
   assert.deepEqual(requires, ["node:module", "node:fs", "node:crypto", "node:tls"]);
+});
+
+test("Rust db-ops JSON payload는 동일한 검증 규칙과 정본 목록만 직렬화한다", () => {
+  const payload = JSON.parse(buildOnpodAdminDbAuditRustPayload({ ...options, sql: sensitive }));
+  assert.deepEqual(payload.expectedMigrations, migrations);
+  assert.deepEqual(payload.expectedRelations, ADMIN_BOARD_RELATIONS);
+  assert.deepEqual(payload.columns, ADMIN_BOARD_AUDIT_NAMES.columns);
+  assert.equal(JSON.stringify(payload).includes(sensitive), false);
+  assert.throws(() => buildOnpodAdminDbAuditRustPayload({ ...options, expectedRelations: ["user"] }));
 });

@@ -11,6 +11,7 @@ import {
   ADMIN_BOARD_RELATIONS,
   ONPOD_ADMIN_DB_AUDIT_PREFIX,
   buildOnpodAdminDbAuditPayload,
+  buildOnpodAdminDbAuditRustPayload,
 } from "./onpod-admin-db-audit-payload.mjs";
 
 export const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
@@ -266,7 +267,14 @@ export async function runOnpodAdminReadonlyAudit({
     const clean = command(spawnImpl, "git", ["status", "--porcelain"], { root, env: gitEnv });
     if (clean.status !== 0 || clean.stdout.trim() !== "") throw new Error("DIRTY_CHECKOUT");
     const expectedMigrations = readAuditManifest(root);
-    const payload = buildOnpodAdminDbAuditPayload({ expectedMigrations, expectedRelations: ADMIN_BOARD_RELATIONS });
+    const rawRunner = typeof env.TOONSTUDIO_ONPOD_DB_OPS_RUNNER === "string"
+      ? env.TOONSTUDIO_ONPOD_DB_OPS_RUNNER.trim()
+      : env.TOONSTUDIO_ONPOD_DB_OPS_RUNNER == null ? "" : "__invalid__";
+    const dbOpsRunner = rawRunner === "" ? "node" : rawRunner;
+    if (dbOpsRunner !== "node" && dbOpsRunner !== "rust") throw new Error("PAYLOAD_INVALID");
+    const payload = dbOpsRunner === "rust"
+      ? buildOnpodAdminDbAuditRustPayload({ expectedMigrations, expectedRelations: ADMIN_BOARD_RELATIONS })
+      : buildOnpodAdminDbAuditPayload({ expectedMigrations, expectedRelations: ADMIN_BOARD_RELATIONS });
     if (typeof payload !== "string" || Buffer.byteLength(payload) > 128 * 1024) throw new Error("PAYLOAD_INVALID");
     report.cloudflare = await inspectCloudflareMetadata(env, fetchImpl);
     if (typeof env.ONPOD_DEPLOY_TOKEN !== "string" || !/^opk_[^\s]{8,508}$/u.test(env.ONPOD_DEPLOY_TOKEN)) throw new Error("APP_TOKEN_UNAVAILABLE");
@@ -286,7 +294,10 @@ export async function runOnpodAdminReadonlyAudit({
     if (!freeAppVerified && !(report.allowPaidRunningApp && paidAppVerified)) {
       throw new Error(report.allowPaidRunningApp ? "APP_PLAN_UNVERIFIED" : "FREE_TIER_UNVERIFIED");
     }
-    const executed = command(spawnImpl, "onpod", ["exec", ONPOD_AUDIT_APP, "--stdin", "--timeout", "40", "--", "node", "--max-old-space-size=64", "-"], {
+    const execTarget = dbOpsRunner === "rust"
+      ? ["/usr/local/bin/toonstudio-core-api-server", "db-ops", "admin-readonly-audit"]
+      : ["node", "--max-old-space-size=64", "-"];
+    const executed = command(spawnImpl, "onpod", ["exec", ONPOD_AUDIT_APP, "--stdin", "--timeout", "40", "--", ...execTarget], {
       root, env: onpodEnv, input: payload, timeout: 60_000,
     });
     report.audit = parseOnpodAuditResult(executed.stdout, expectedMigrations);

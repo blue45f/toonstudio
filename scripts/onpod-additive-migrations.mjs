@@ -511,13 +511,35 @@ async function executeAdditiveApplyInsideContainer(config, runtime) {
   }
 }
 
-export function buildOnpodLedgerInspectPayload(manifest) {
-  const config = {
-    expectedHost: EXPECTED_INTERNAL_DB_HOST,
-    markerId: MARKER_ID,
-    ledgerBootstrapId: LEDGER_BOOTSTRAP_ID,
-    expectedMigrations: manifest.map(({ id, checksum }) => ({ id, checksum })),
+const ONPOD_DB_OPS_BIN = "/usr/local/bin/toonstudio-core-api-server";
+const inspectConfig = (manifest) => ({
+  expectedHost: EXPECTED_INTERNAL_DB_HOST, markerId: MARKER_ID, ledgerBootstrapId: LEDGER_BOOTSTRAP_ID,
+  expectedMigrations: manifest.map(({ id, checksum }) => ({ id, checksum })),
+});
+const applyConfig = ({ pendingMigrations, releaseSha }) => {
+  if (!SHA40_PATTERN.test(releaseSha || "")) {
+    throw new Error("[onpod-migrations] releaseSha는 소문자 40자리 16진수여야 합니다.");
+  }
+  return {
+    expectedHost: EXPECTED_INTERNAL_DB_HOST, releaseSha,
+    pendingMigrations: pendingMigrations.map(({ id, checksum, contents }) => ({ id, checksum, contents })),
   };
+};
+export function resolveOnpodDbOpsRunner(raw) {
+  const normalized = raw == null ? "" : String(raw).trim();
+  if (normalized === "" || normalized === "node") return "node";
+  if (normalized === "rust") return "rust";
+  throw new Error("[onpod-migrations] 지원하지 않는 TOONSTUDIO_ONPOD_DB_OPS_RUNNER 값입니다.");
+}
+export function buildOnpodLedgerInspectRustPayload(manifest) {
+  return JSON.stringify(inspectConfig(manifest));
+}
+export function buildOnpodAdditiveApplyRustPayload(options) {
+  return JSON.stringify(applyConfig(options));
+}
+
+export function buildOnpodLedgerInspectPayload(manifest) {
+  const config = inspectConfig(manifest);
   return `"use strict";\n(async () => {\nconst report = await (${executeLedgerInspectInsideContainer.toString()})(${JSON.stringify(config)}, {
   env: process.env,
   createRequire: require("node:module").createRequire,
@@ -531,15 +553,8 @@ process.exitCode = 1;
 });\n`;
 }
 
-export function buildOnpodAdditiveApplyPayload({ pendingMigrations, releaseSha }) {
-  if (!SHA40_PATTERN.test(releaseSha || "")) {
-    throw new Error("[onpod-migrations] releaseSha는 소문자 40자리 16진수여야 합니다.");
-  }
-  const config = {
-    expectedHost: EXPECTED_INTERNAL_DB_HOST,
-    releaseSha,
-    pendingMigrations: pendingMigrations.map(({ id, checksum, contents }) => ({ id, checksum, contents })),
-  };
+export function buildOnpodAdditiveApplyPayload(options) {
+  const config = applyConfig(options);
   return `"use strict";\n(async () => {\nconst report = await (${executeAdditiveApplyInsideContainer.toString()})(${JSON.stringify(config)}, {
   env: process.env,
   createRequire: require("node:module").createRequire,
@@ -554,26 +569,11 @@ process.exitCode = 1;
 }
 
 export async function runOnpodLedgerInspectWithClient(manifest, runtime) {
-  return executeLedgerInspectInsideContainer(
-    {
-      expectedHost: EXPECTED_INTERNAL_DB_HOST,
-      markerId: MARKER_ID,
-      ledgerBootstrapId: LEDGER_BOOTSTRAP_ID,
-      expectedMigrations: manifest.map(({ id, checksum }) => ({ id, checksum })),
-    },
-    runtime,
-  );
+  return executeLedgerInspectInsideContainer(inspectConfig(manifest), runtime);
 }
 
 export async function runOnpodAdditiveApplyWithClient({ pendingMigrations, releaseSha }, runtime) {
-  return executeAdditiveApplyInsideContainer(
-    {
-      expectedHost: EXPECTED_INTERNAL_DB_HOST,
-      releaseSha,
-      pendingMigrations,
-    },
-    runtime,
-  );
+  return executeAdditiveApplyInsideContainer({ expectedHost: EXPECTED_INTERNAL_DB_HOST, releaseSha, pendingMigrations }, runtime);
 }
 
 export function parseOnpodMigrationExecOutput(raw) {
@@ -640,44 +640,30 @@ function createMissingNodePgError(appName, code) {
   );
 }
 
-function execNodePayloadOnOnpod({
-  onpodBin,
-  appName,
-  payload,
-  timeoutSeconds,
-  root,
-  childEnv,
-  execFileImpl,
-}) {
+function execDbOpsOnOnpod({ onpodBin, appName, runner, subcommand, payload, timeoutSeconds, root, childEnv, execFileImpl }) {
+  const targetArgs = runner === "rust"
+    ? [ONPOD_DB_OPS_BIN, "db-ops", subcommand]
+    : ["node", "--max-old-space-size=96", "-"];
   let stdout;
   let execError = null;
   try {
-    stdout = execFileImpl(
-      onpodBin,
-      ["exec", appName, "--stdin", "--timeout", String(timeoutSeconds), "--", "node", "--max-old-space-size=96", "-"],
-      {
-        cwd: root,
-        env: childEnv,
-        input: payload,
-        encoding: "utf8",
-        maxBuffer: MAX_EXEC_OUTPUT_BYTES,
-        stdio: ["pipe", "pipe", "pipe"],
-      },
-    );
+    stdout = execFileImpl(onpodBin, ["exec", appName, "--stdin", "--timeout", String(timeoutSeconds), "--", ...targetArgs], {
+      cwd: root, env: childEnv, input: payload, encoding: "utf8",
+      maxBuffer: MAX_EXEC_OUTPUT_BYTES, stdio: ["pipe", "pipe", "pipe"],
+    });
   } catch (error) {
     execError = error;
     stdout = typeof error?.stdout === "string" ? error.stdout : "";
   }
   try {
-    const parsed = parseOnpodMigrationExecOutput(stdout);
-    return { parsed, execError };
+    return { parsed: parseOnpodMigrationExecOutput(stdout), execError };
   } catch {
-    if (isMissingContainerNodeError(execError)) {
+    if (runner === "node" && isMissingContainerNodeError(execError)) {
       throw createMissingNodePgError(appName, "NODE_RUNTIME_UNAVAILABLE");
     }
     if (execError) {
       throw new Error(
-        `[onpod-migrations] onpod exec 실행 실패: ${redactSensitiveText(execError instanceof Error ? execError.message : "CLI 오류")}`,
+        `[onpod-migrations] ${runner === "rust" ? "rust db-ops" : "onpod exec"} 실행 실패: ${redactSensitiveText(execError instanceof Error ? execError.message : "CLI 오류")}`,
         { cause: execError },
       );
     }
@@ -686,20 +672,14 @@ function execNodePayloadOnOnpod({
 }
 
 export async function inspectAndApplyOnpodAdditiveMigrations({
-  appName,
-  originUrl,
-  releaseSha,
-  childEnv,
-  root = ROOT,
-  dryRun = false,
-  appState = "running",
-  onpodBin = "onpod",
-  execFileImpl = execFileSync,
-  fetchImpl = fetch,
+  appName, originUrl, releaseSha, childEnv, root = ROOT, dryRun = false,
+  appState = "running", onpodBin = "onpod", execFileImpl = execFileSync, fetchImpl = fetch,
+  dbOpsRunner = childEnv?.TOONSTUDIO_ONPOD_DB_OPS_RUNNER ?? process.env.TOONSTUDIO_ONPOD_DB_OPS_RUNNER ?? "node",
 }) {
   if (!SHA40_PATTERN.test(releaseSha || "")) {
     throw new Error("[onpod-migrations] releaseSha는 소문자 40자리 16진수 SHA여야 합니다.");
   }
+  const runner = resolveOnpodDbOpsRunner(dbOpsRunner);
   const manifest = loadReviewedMigrationManifest(root);
   if (appState !== "running") {
     const woke = await wakeOnpodOriginIfSleeping({ originUrl, fetchImpl });
@@ -707,16 +687,10 @@ export async function inspectAndApplyOnpodAdditiveMigrations({
       throw new Error(`[onpod-migrations] ${appName} 컨테이너가 기동되지 않아 마이그레이션 점검을 중단했습니다.`);
     }
   }
-
-  const inspectPayload = buildOnpodLedgerInspectPayload(manifest);
-  const { parsed: inspect } = execNodePayloadOnOnpod({
-    onpodBin,
-    appName,
-    payload: inspectPayload,
-    timeoutSeconds: 45,
-    root,
-    childEnv,
-    execFileImpl,
+  const inspectPayload = runner === "rust" ? buildOnpodLedgerInspectRustPayload(manifest) : buildOnpodLedgerInspectPayload(manifest);
+  const { parsed: inspect } = execDbOpsOnOnpod({
+    onpodBin, appName, runner, subcommand: "inspect-ledger", payload: inspectPayload,
+    timeoutSeconds: 45, root, childEnv, execFileImpl,
   });
 
   if (inspect.status !== "ok") {
@@ -757,23 +731,20 @@ export async function inspectAndApplyOnpodAdditiveMigrations({
     };
   }
 
-  const applyPayload = buildOnpodAdditiveApplyPayload({ pendingMigrations, releaseSha });
-  const { parsed: applied } = execNodePayloadOnOnpod({
-    onpodBin,
-    appName,
-    payload: applyPayload,
-    timeoutSeconds: 120,
-    root,
-    childEnv,
-    execFileImpl,
+  const applyPayload = runner === "rust"
+    ? buildOnpodAdditiveApplyRustPayload({ pendingMigrations, releaseSha })
+    : buildOnpodAdditiveApplyPayload({ pendingMigrations, releaseSha });
+  const { parsed: applied } = execDbOpsOnOnpod({
+    onpodBin, appName, runner, subcommand: "apply-additive", payload: applyPayload,
+    timeoutSeconds: 120, root, childEnv, execFileImpl,
   });
 
-  if (applied.status !== "ok") {
+  if (applied.status !== "ok" || applied.lockReleased !== true) {
     if (applied.reason === "PG_MODULE_UNAVAILABLE") {
       throw createMissingNodePgError(appName, "PG_MODULE_UNAVAILABLE");
     }
     throw new Error(
-      `[onpod-migrations] 추가형 마이그레이션 적용 중단 (failedId=${applied.failedId ?? "none"}, reason=${applied.reason ?? "UNKNOWN"}, lockReleased=${String(applied.lockReleased)}, appliedBeforeFailure=${applied.appliedIds?.length ?? 0})`,
+      `[onpod-migrations] 추가형 마이그레이션 적용 중단 (failedId=${applied.failedId ?? "none"}, reason=${applied.reason ?? "LOCK_NOT_RELEASED"}, lockReleased=${String(applied.lockReleased)}, appliedBeforeFailure=${applied.appliedIds?.length ?? 0})`,
     );
   }
 
