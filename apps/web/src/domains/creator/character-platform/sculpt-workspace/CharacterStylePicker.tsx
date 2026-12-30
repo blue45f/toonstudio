@@ -82,7 +82,7 @@ export function CharacterStylePicker({ selected, disabled, onChoose }: {
           );
         })}
       </div>
-      <p className="text-xs leading-snug text-fg-2">
+      <p data-character-style-note="" className="text-xs leading-snug text-fg-2">
         {bt("스타일 원화예요. 만든 뒤 3D로 다듬을 수 있어요.",
           "Style artwork. Refine your character in 3D after creation.")}
       </p>
