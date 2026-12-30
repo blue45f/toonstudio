@@ -80,9 +80,10 @@ overrides:
   # 레지스트리 버전으로 잠그고 기존 보안 백포트와 CommonJS API를 유지한다.
   'minimatch@<4': 3.1.5
   'minimatch@3.1.5>brace-expansion': 5.0.12
-  # GHSA-3924-r96c-gp9w: 공유 matcher 캐시 Proto 키 가중치 우회 — 11.0.10으로 올린다.
-  'minimatch@>=4 <11': 11.0.10
-  'minimatch@>=11.0.0 <11.0.10': 11.0.10
+  # GHSA-3924-r96c-gp9w · GHSA-p9q2-3w37-w9wr(CVE-2026-162207):
+  # 공유 matcher 캐시 Proto 키 가중치 우회 및 mergeRows CPU DoS 수정판(11.0.31)으로 통일한다.
+  'minimatch@>=4 <11': 11.0.31
+  'minimatch@>=11.0.0 <11.0.25': 11.0.31
   # GHSA-mrwp-f3q8-3g9p: 다른 realm에서 생성한 민감 헤더 목록도 리다이렉트에 적용한다.
   'follow-redirects@>=1.16.0 <1.16.2': 1.16.2
   handlebars: '>=4.7.10'
@@ -125,8 +126,8 @@ overrides:
   'uuid@<11.1.1': 11.1.1
   'sharp@<0.35.5': 0.35.5
   # npm 전용 overrides 대신 실제 pnpm 의존 트리에 수정판을 적용한다.
-  # GHSA-25mm-r35j-6hgm: tar 8 수정판. 구형 Capacitor CLI와 node-gyp에 API 호환 패치를 적용한다.
-  tar: '^8.2.1'
+  # GHSA-25mm-r35j-6hgm · GHSA-h4px-73qx-fmc4(CVE-2026-161966): tar 8 수정판. 구형 Capacitor CLI와 node-gyp에 API 호환 패치를 적용한다.
+  tar: '^8.2.2'
   # 각 소비자가 요구하는 라우터 API를 유지한다. 전역 8.x 강제는 Express 4의
   # callable API와 Wrangler의 6.x pathToRegexp 반환 계약을 깨뜨린다.
   'path-to-regexp@>=0.1.0 <0.1.13': 0.1.13
