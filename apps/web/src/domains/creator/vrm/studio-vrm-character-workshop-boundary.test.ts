@@ -1,6 +1,10 @@
-import { readFileSync } from "node:fs";
+import { createHash } from "node:crypto";
+import { readFileSync, readdirSync } from "node:fs";
 
 import { describe, expect, it } from "vitest";
+
+import { CHARACTER_ROLE_LOOKS } from "../character-platform/sculpt-workspace/character-role-looks";
+import { AVATAR_FORGE_PRESETS } from "./studio-vrm-avatar-forge";
 
 const panel = readFileSync(new URL("./StudioVrmAvatarForgePanel.tsx", import.meta.url), "utf8");
 const preview = readFileSync(new URL("./StudioVrmAvatarForgePreview.tsx", import.meta.url), "utf8");
@@ -22,6 +26,21 @@ const customPartGeometry = readFileSync(new URL("./studio-vrm-custom-part-geomet
 const dialog = readFileSync(new URL("./StudioVrmPoserDialog.tsx", import.meta.url), "utf8");
 
 describe("Shaper-inspired character workshop product boundary", () => {
+  it("헤어와 배역마다 서로 다른 정사각 원화를 제공한다", () => {
+    const directory = new URL("../../../../public/brand/ink-tide/characters/", import.meta.url);
+    const files = [...AVATAR_FORGE_PRESETS, ...CHARACTER_ROLE_LOOKS].map(({ id }) => `${id}.webp`);
+    expect(readdirSync(directory).filter(name => name.endsWith(".webp")).sort()).toEqual(files.sort());
+    const digests = new Set<string>();
+    for (const name of files) {
+      const bytes = readFileSync(new URL(name, directory));
+      expect(bytes.toString("ascii", 8, 16), name).toBe("WEBPVP8 ");
+      expect(bytes.readUInt16LE(26), name).toBe(288);
+      expect(bytes.readUInt16LE(28), name).toBe(288);
+      digests.add(createHash("sha256").update(bytes).digest("hex"));
+    }
+    expect(digests.size).toBe(files.length);
+  });
+
   it("uses visual recipe previews and precise controls instead of emoji-only selection", () => {
     expect(panel).toContain("StudioVrmAvatarForgePreview");
     expect(panel).toContain("StudioVrmForgeRangeControl");

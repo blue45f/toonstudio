@@ -67,7 +67,10 @@ describe("셰이퍼 라이브러리에서 새 캐릭터 만들기", () => {
         const preset = AVATAR_FORGE_PRESETS.find(item => item.id === button.dataset.characterStyle);
         if (!preset) throw new Error("미리보기에 연결된 스타일이 없습니다.");
         visited.add(preset.id);
-        expect(button.querySelector("[data-forge-preview]")?.getAttribute("data-hair-style")).toBe(preset.state.hair.style);
+        const portrait = button.querySelector("img");
+        expect(portrait?.getAttribute("src")).toBe(`/brand/ink-tide/characters/${preset.id}.webp`);
+        expect(portrait?.getAttribute("alt")).toBe("");
+        expect(button.querySelector("[data-forge-preview]")).toBeNull();
       }
       fireEvent.click(next);
     }
@@ -77,7 +80,14 @@ describe("셰이퍼 라이브러리에서 새 캐릭터 만들기", () => {
     fireEvent.click(screen.getByRole("button", { name: "로맨스 롱" }));
     expect(style.querySelector("option:checked")?.getAttribute("value")).toBe("romance-long");
     fireEvent.change(style, { target: { value: "mint-bob" } });
-    expect(screen.getByRole("button", { name: "민트 보브" }).getAttribute("aria-pressed")).toBe("true");
+    const mint = screen.getByRole("button", { name: "민트 보브" });
+    expect(mint.getAttribute("aria-pressed")).toBe("true");
+    const portrait = mint.querySelector("img");
+    if (!portrait) throw new Error("민트 보브 원화가 없습니다.");
+    fireEvent.error(portrait);
+    expect(mint.querySelector("[data-forge-preview]")?.getAttribute("data-hair-style")).toBe("bob");
+    expect(screen.getByRole("button", { name: "골드 포니" }).querySelector("img")).not.toBeNull();
+    expect(style.querySelector("option:checked")?.getAttribute("value")).toBe("mint-bob");
     const create = await screen.findByRole("button", { name: "이 캐릭터 만들기" }, { timeout: 12000 });
     expect(screen.queryByRole("button", { name: /VRM 내보내기/ })).toBeNull();
     fireEvent.click(create);

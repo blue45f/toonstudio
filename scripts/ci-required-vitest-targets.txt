@@ -1766,7 +1766,9 @@ apps/web/src/domains/creator/vrm/StudioVrmAvatarForge.language.test.tsx
 apps/web/src/domains/creator/vrm/StudioVrmAvatarForge.rig-rebuild.test.tsx
 apps/web/src/domains/creator/vrm/StudioVrmAvatarForge.test.ts
 apps/web/src/domains/creator/vrm/StudioVrmAvatarForgeGenerateSection.test.tsx
+apps/web/src/domains/creator/vrm/StudioVrmAvatarForgePanel.test.tsx
 apps/web/src/domains/creator/vrm/StudioVrmAvatarForgePreview.test.tsx
+apps/web/src/domains/creator/vrm/StudioVrmAvatarReferenceRecommendationsPanel.test.tsx
 apps/web/src/domains/creator/vrm/StudioVrmCharacterLibraryPanel.test.tsx
 apps/web/src/domains/creator/vrm/StudioVrmGarmentRegionPicker.contacts.test.tsx
 apps/web/src/domains/creator/vrm/StudioVrmGripContactRefine.contact-targets.test.ts
@@ -1796,6 +1798,7 @@ apps/web/src/domains/creator/vrm/studio-vrm-broadcast-i18n.test.tsx
 apps/web/src/domains/creator/vrm/studio-vrm-chair-balance.test.ts
 apps/web/src/domains/creator/vrm/studio-vrm-character-library-language.test.tsx
 apps/web/src/domains/creator/vrm/studio-vrm-character-quality-closure.test.ts
+apps/web/src/domains/creator/vrm/studio-vrm-character-workshop-boundary.test.ts
 apps/web/src/domains/creator/vrm/studio-vrm-document-round-trip.integration.test.tsx
 apps/web/src/domains/creator/vrm/studio-vrm-export-hair-rest.test.ts
 apps/web/src/domains/creator/vrm/studio-vrm-face-i18n.test.tsx

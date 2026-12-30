@@ -10,6 +10,7 @@ import {
 } from "lucide-react";
 import { useEffect, useId, useRef, useState, type ChangeEvent } from "react";
 
+import { CharacterStylePortrait } from "./CharacterStylePortrait";
 import { createAvatarForgeState, type AvatarForgeState } from "./studio-vrm-avatar-forge";
 import { useAvatarForgeNames } from "./studio-vrm-avatar-forge-names-i18n";
 import { useAvatarReferenceErrorText, useAvatarReferenceText } from "./studio-vrm-avatar-reference-i18n";
@@ -450,13 +451,10 @@ export function StudioVrmAvatarReferenceRecommendationsPanel({
                     return (
                       <li key={recommendation.presetId} className="py-2.5">
                         <div className="flex items-start gap-2.5">
-                          <span className="block h-24 w-20 shrink-0 overflow-hidden rounded-xl border border-line bg-panel/70 px-1">
-                            <StudioVrmAvatarForgePreview
-                              state={previewState}
-                              variant="compact"
-                              showBody
-                              label={text("resultPreview", { name: presetName })}
-                            />
+                          <span className="block size-20 shrink-0 overflow-hidden rounded-xl border border-line bg-panel/70">
+                            <CharacterStylePortrait id={preset.id} label={text("resultPreview", { name: presetName })}>
+                              <StudioVrmAvatarForgePreview state={previewState} variant="compact" showBody label={text("resultPreview", { name: presetName })} />
+                            </CharacterStylePortrait>
                           </span>
                           <div className="min-w-0 flex-1">
                             <div className="flex items-baseline justify-between gap-2">
