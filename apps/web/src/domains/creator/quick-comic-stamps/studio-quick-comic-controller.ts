@@ -1,3 +1,4 @@
+import { translateBilingualPair } from "@/shared/lib/i18n-bilingual-copy";
 import { confirmStudioDestructiveAction } from "../workspace/destructive-action-preview";
 import { destructiveCommandText } from "../workspace/destructive-command-i18n";
 import {
@@ -8,10 +9,7 @@ import {
 } from "../workspace/destructive-editor-requests";
 import { studioPageCanvasWidth } from "../canvas/studio-page-canvas-size";
 import { comipoSeedsToPage } from "../project/page-quick-comic-seeds";
-import {
-  loadStudioComipoAssembly,
-  type StudioComipoAssemblyModule,
-} from "../studio-page-lazy-ui";
+import { loadStudioComipoAssembly } from "../studio-page-lazy-ui";
 import { hasCustomPageName, pageDisplayName } from "../studio-page-meta";
 import {
   QUICK_SAMPLE_CANVAS_H,
@@ -31,6 +29,8 @@ export interface StudioQuickComicOptions {
   pages: PageState[];
   activePage: PageState;
   activePageIndex: number;
+  currentPageIdRef: React.MutableRefObject<string>;
+  masterEditModeRef: React.MutableRefObject<boolean>;
   collaborationDocumentLocked: boolean;
   collaborationLockMessage: () => string;
   pagesHistoryRef: React.MutableRefObject<PageState[][]>;
@@ -38,9 +38,6 @@ export interface StudioQuickComicOptions {
   comipoActionBusyRef: React.MutableRefObject<boolean>;
   captureStudioMutationTicket: () => StudioEditorMutationTicket;
   canApplyStudioMutation: (ticket: StudioEditorMutationTicket) => boolean;
-  setCanvasH: (h: number) => void;
-  setBg: (bg: string) => void;
-  setBgGrad: (grad: string[] | null) => void;
   setWebtoonTheme: (theme: "soft" | "classic" | "vivid") => void;
   setCurrentTemplate: (tpl: TemplateSpec | null) => void;
   setTool: (tool: Tool) => void;
@@ -50,7 +47,7 @@ export interface StudioQuickComicOptions {
   setQuickComicOpen: (open: boolean) => void;
   setSceneSnapshotOpen: (open: boolean) => void;
   dismissQuickStart: () => void;
-  commit: (els: El[]) => boolean;
+  commit: (els: El[], page: Pick<PageState, "canvasH" | "bg" | "bgGrad">) => boolean;
   commitPages: (pages: PageState[]) => boolean;
   undo: () => void;
   announceDrawingShortcut: (msg: string) => void;
@@ -63,6 +60,8 @@ export function useStudioQuickComic(options: StudioQuickComicOptions) {
     pages,
     activePage,
     activePageIndex,
+    currentPageIdRef,
+    masterEditModeRef,
     collaborationDocumentLocked,
     collaborationLockMessage,
     pagesHistoryRef,
@@ -70,9 +69,6 @@ export function useStudioQuickComic(options: StudioQuickComicOptions) {
     comipoActionBusyRef,
     captureStudioMutationTicket,
     canApplyStudioMutation,
-    setCanvasH,
-    setBg,
-    setBgGrad,
     setWebtoonTheme,
     setCurrentTemplate,
     setTool,
@@ -111,43 +107,58 @@ export function useStudioQuickComic(options: StudioQuickComicOptions) {
     return true;
   }
 
-  async function applyQuickComicInput(input: ComipoAssemblyInput) {
+  function canReplaceComicPage() {
     if (collaborationDocumentLocked) {
       setError(collaborationLockMessage());
-      return;
+      return false;
     }
-    if (comipoActionBusyRef.current) return;
-    const quickComicRequest = studioQuickComicReplaceRequest(elements.length);
-    if (elements.length > 0 && !(await confirmStudioDestructiveAction(quickComicRequest))) {
-      return;
+    if (masterEditModeRef.current) {
+      setError(translateBilingualPair(
+        "studio.quickComic", "마스터 편집을 끝낸 뒤 일반 페이지에서 시작해 주세요.",
+        "Finish editing the master, then start on a regular page.",
+      ));
+      return false;
     }
+    if (currentPageIdRef.current !== activePage.id) {
+      setError(translateBilingualPair(
+        "studio.quickComic", "페이지가 바뀌어 적용하지 않았어요. 다시 시도해 주세요.",
+        "The page changed. Try again on the intended page.",
+      ));
+      return false;
+    }
+    return true;
+  }
 
+  function commitComicPage(page: Pick<PageState, "elements" | "canvasH">) {
+    return commit(page.elements, { canvasH: page.canvasH, bg: "#ffffff", bgGrad: null });
+  }
+
+  function showComicPage() {
+    setWebtoonTheme("soft");
+    setTool("select");
+    setMenu(null);
+    setSelectedId(null);
+    setMarqueeIds([]);
+  }
+
+  async function applyQuickComicInput(input: ComipoAssemblyInput) {
+    if (comipoActionBusyRef.current || !canReplaceComicPage()) return;
+    const quickComicRequest = studioQuickComicReplaceRequest(elements.length);
     const deferredAction = captureDeferredComipoAction();
     comipoActionBusyRef.current = true;
     try {
+      if (elements.length > 0 && !(await confirmStudioDestructiveAction(quickComicRequest))) return;
       const { assembleComipoPage } = await loadStudioComipoAssembly();
-      if (!canApplyDeferredComipoAction(deferredAction)) return;
+      if (!canApplyDeferredComipoAction(deferredAction) || !canReplaceComicPage()) return;
       const assembled = assembleComipoPage(input);
       if (!assembled?.composable) {
         setError("컷 안에 장면과 대사를 배치하지 못했어요. 이전 단계에서 구성을 조정해 주세요.");
         return;
       }
       const fitted = comipoSeedsToPage(assembled.seeds, assembled.canvasH, studioPageCanvasWidth(activePage));
-      setCanvasH(fitted.canvasH);
-      setBg("#ffffff");
-      setBgGrad(null);
-      setWebtoonTheme("soft");
+      if (!settleStudioDestructiveCommit(quickComicRequest, commitComicPage(fitted), undo)) return;
+      showComicPage();
       setCurrentTemplate(null);
-      setTool("select");
-      setMenu(null);
-      setSelectedId(null);
-      if (
-        !settleStudioDestructiveCommit(
-          quickComicRequest,
-          commit(fitted.elements),
-          undo
-        )
-      ) return;
       setQuickComicOpen(false);
       announceDrawingShortcut(
         `빠른 웹툰 완성 · ${assembled.frameCount}컷 · 말풍선 ${assembled.bubbleCount}개`
@@ -201,64 +212,44 @@ export function useStudioQuickComic(options: StudioQuickComicOptions) {
     );
   }
 
-  async function startFromExample() {
-    if (collaborationDocumentLocked) {
-      setError(collaborationLockMessage());
-      return;
-    }
-    if (comipoActionBusyRef.current) return;
-    const exampleRequest = studioStartFromExampleRequest(elements.length);
-    if (elements.length > 0 && !(await confirmStudioDestructiveAction(exampleRequest))) return;
-
-    const deferredAction = captureDeferredComipoAction();
-    comipoActionBusyRef.current = true;
-    let assembled: ReturnType<StudioComipoAssemblyModule["assembleComipoPage"]> = null;
+  async function assembleExample() {
     try {
       const { assembleComipoPage } = await loadStudioComipoAssembly();
-      if (!canApplyDeferredComipoAction(deferredAction)) return;
-      assembled = assembleComipoPage({
+      return assembleComipoPage({
         layoutId: "layout_talk_2_bubbles",
         sceneTemplateId: "confession",
         dialogueScript: "민수: 스튜디오에 오신 걸 환영해요!\n지영: 3D 캐릭터·말풍선·컷 템플릿을 바로 써 보세요.",
       });
     } catch (error) {
       console.error("Failed to load the Studio example assembler:", error);
-      if (!canApplyDeferredComipoAction(deferredAction)) return;
-      setError("고급 예시 장면을 불러오지 못해 기본 컷으로 시작했어요.");
+      return null;
+    }
+  }
+
+  async function startFromExample() {
+    if (comipoActionBusyRef.current || !canReplaceComicPage()) return;
+    const exampleRequest = studioStartFromExampleRequest(elements.length);
+    const deferredAction = captureDeferredComipoAction();
+    comipoActionBusyRef.current = true;
+    try {
+      if (elements.length > 0 && !(await confirmStudioDestructiveAction(exampleRequest))) return;
+      const assembled = await assembleExample();
+      if (!canApplyDeferredComipoAction(deferredAction) || !canReplaceComicPage()) return;
+      if (assembled && !assembled.composable) {
+        setError("예시 페이지를 조립하지 못했어요. 레이아웃을 다시 시도해 주세요.");
+        return;
+      }
+      const width = studioPageCanvasWidth(activePage);
+      const sample = assembled
+        ? comipoSeedsToPage(assembled.seeds, assembled.canvasH, width)
+        : { elements: createQuickSampleFrames(width), canvasH: QUICK_SAMPLE_CANVAS_H };
+      if (!settleStudioDestructiveCommit(exampleRequest, commitComicPage(sample), undo)) return;
+      showComicPage();
+      if (!assembled) setError("고급 예시 장면을 불러오지 못해 기본 컷으로 시작했어요.");
+      dismissQuickStart();
     } finally {
       comipoActionBusyRef.current = false;
     }
-    if (!assembled) {
-      setCanvasH(QUICK_SAMPLE_CANVAS_H);
-      setBg("#ffffff");
-      setBgGrad(null);
-      setWebtoonTheme("soft");
-      setTool("select");
-      setMenu(null);
-      setSelectedId(null);
-      settleStudioDestructiveCommit(
-        exampleRequest,
-        commit(createQuickSampleFrames(studioPageCanvasWidth(activePage))),
-        undo
-      );
-      dismissQuickStart();
-      return;
-    }
-    if (!assembled.composable) {
-      setError("예시 페이지를 조립하지 못했어요. 레이아웃을 다시 시도해 주세요.");
-      return;
-    }
-    const sample = comipoSeedsToPage(assembled.seeds, assembled.canvasH, studioPageCanvasWidth(activePage));
-
-    setCanvasH(sample.canvasH);
-    setBg("#ffffff");
-    setBgGrad(null);
-    setWebtoonTheme("soft");
-    setTool("select");
-    setMenu(null);
-    setSelectedId(null);
-    settleStudioDestructiveCommit(exampleRequest, commit(sample.elements), undo);
-    dismissQuickStart();
   }
 
   return {
