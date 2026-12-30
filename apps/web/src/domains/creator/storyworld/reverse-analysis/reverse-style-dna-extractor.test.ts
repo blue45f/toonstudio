@@ -29,6 +29,45 @@ const STYLE_SAMPLE = `
 `.trim();
 
 describe("reverse-style-dna-extractor", () => {
+  it("복원본의 8화 6컷과 10화 3컷을 따로 세고, 대사 없는 컷과 이름 없는 말풍선을 구분한다", () => {
+    const script = [
+      "8화", "1컷", "“나침반”", "2컷", "“기다려”", "3컷", "“여기야”",
+      "4컷", "“나침반”", "“기다려”", "5컷", "“여기야”", "6컷",
+      "10화", "1컷", "소현: “나침반”", "2컷", "예원: “기다려”", "3컷", "채린: “여기야”",
+    ].join("\n");
+    const report = analyzeReverseWorldview(parseEpisodeSourcesFromText(script), { projectTitle: "나침반" });
+    expect(report.directingDna.episodes).toMatchObject([
+      { episodeNumber: 8, cutCount: 6, dialogueCharCount: 18, silenceCutCount: 0, cutCountBasis: "measured" },
+      { episodeNumber: 10, cutCount: 3, dialogueCharCount: 9, silenceCutCount: 0, cutCountBasis: "measured" },
+    ]);
+    expect(report.directingDna.averageCutsPerEpisode).toBe(4.5);
+    expect(report.characters.map(item => item.name).sort()).toEqual(["소현", "예원", "채린"].sort());
+    expect(report.characters.every(item => item.episodeNumbers.join() === "10")).toBe(true);
+  });
+
+  it("장면 번호가 컷 번호와 섞여도 실제 컷만 집계하고 장면의 장소는 보존한다", () => {
+    const episodes = parseEpisodeSourcesFromText([
+      "EP. 8", "장면 8 항구 창고", "Panel 1", "Min: “Wait!”", "Scene 12", "Panel 2 “Why?”",
+      "10화", "S#9 시장 골목", "1컷 소리: 기다려!", "씬 6 대합실", "2컷 지우: 여기야?",
+    ].join("\n"));
+    const report = analyzeReverseWorldview(episodes, { projectTitle: "재회" });
+    expect(report.directingDna.episodes.map(ep => [ep.cutCount, ep.cliffhangerKind])).toEqual([
+      [2, "question"], [2, "question"],
+    ]);
+    expect(report.directingDna.cutCountBasis).toBe("measured");
+    expect(report.locations.map(item => item.name)).toEqual(expect.arrayContaining(["항구 창고", "시장 골목", "대합실"]));
+    expect(report.characters.map(item => item.name).sort()).toEqual(["Min", "소리", "지우"].sort());
+  });
+
+  it.each(["장면 1 항구\n씬 2 골목", "컷 1\n컷 3", "컷 1\n컷 1", "0컷\n1컷", "Panel 8\nPanel 9"])(
+    "장면뿐이거나 순서가 불분명하면 전체도 추정으로 남긴다 · %s",
+    raw => {
+      const report = analyzeReverseWorldview(parseEpisodeSourcesFromText("1화\n1컷\n2화\n" + raw), { projectTitle: "항구" });
+      expect(report.directingDna.episodes.map(ep => ep.cutCountBasis)).toEqual(["measured", "inferred"]);
+      expect(report.directingDna.cutCountBasis).toBe("inferred");
+    },
+  );
+
   it("캐릭터별 말투 지문·종결어미·호칭·금지어 후보를 결정적으로 계산한다", () => {
     const episodes = parseEpisodeSourcesFromText(STYLE_SAMPLE);
     const report = analyzeReverseWorldview(episodes, { projectTitle: "항구 사건" });

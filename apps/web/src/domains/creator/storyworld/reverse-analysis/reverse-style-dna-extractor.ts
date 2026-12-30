@@ -1,3 +1,4 @@
+import { panelMarker } from "../../planning/episode-reference/script-markers";
 import type { StoryworldProject } from "../studio-storyworld-causality";
 import {
   SPEECH_REGISTER_LABELS,
@@ -224,6 +225,16 @@ function buildVoiceAnalysis(
   };
 }
 
+function hasCompletePanelSequence(lines: readonly ParsedEpisodeLine[]) {
+  let expected = 1;
+  for (const line of lines) {
+    if (!panelMarker.test(line.rawText.trim())) continue;
+    if (line.cutNumber !== expected) return false;
+    expected++;
+  }
+  return expected > 1;
+}
+
 function extractDirectingDna(
   episodes: readonly EpisodeSource[],
   parsedLines: readonly ParsedEpisodeLine[],
@@ -245,7 +256,7 @@ function extractDirectingDna(
   for (const episode of sorted) {
     const epLines = parsedLines.filter((line) => line.episodeNumber === episode.episodeNumber);
     const contentLines = epLines.filter((line) => line.kind !== "blank");
-    const explicit = hasExplicitCutMarkersByEpisode.get(episode.episodeNumber) === true;
+    const explicit = hasExplicitCutMarkersByEpisode.get(episode.episodeNumber) === true && hasCompletePanelSequence(contentLines);
     if (!explicit) allExplicitCuts = false;
     const cutNumbers = new Set(contentLines.map((line) => line.cutNumber));
     const cutCount = Math.max(contentLines.length > 0 ? 1 : 0, cutNumbers.size);

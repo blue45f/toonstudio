@@ -1,3 +1,4 @@
+import { panelMarker, sceneMarker } from "../../planning/episode-reference/script-markers";
 import type { StoryworldProject } from "../studio-storyworld-causality";
 import type {
   AnalysisEvidence,
@@ -308,7 +309,23 @@ function collectPropHints(line: string): readonly string[] {
 }
 
 function stripOuterQuotes(value: string): string {
-  return value.trim().replace(/^["“「『']+|[”」』"']+$/gu, "").trim();
+  const line = value.trim();
+  if (line.startsWith("“") && line.endsWith("”")) return line.slice(1, -1).trim();
+  return line.replace(/^["“「『']+|[”」』"']+$/gu, "").trim();
+}
+
+// 장면 머리와 지문은 앞뒤 컷에 딸린다. 명시된 컷 없이 장면만 있으면 장면을 기준으로 추정한다.
+function firstPanelNumber(lines: readonly string[]) {
+  for (const line of lines) {
+    const marker = panelMarker.exec(line.trim());
+    if (marker) return Number(marker[1] ?? marker[2]);
+  }
+}
+
+function isDirectionTag(label: string) {
+  return NON_SPEAKER_LABELS.has(label.toLowerCase()) || label.startsWith("소품")
+    || /^(?:회상|현재|복귀|과거|플래시백|침묵|정적|무음|여운|flashback|silence)$/iu.test(label)
+    || collectShotTags(label).length > 0;
 }
 
 export function extractEpisodeLines(episode: EpisodeSource): {
@@ -316,7 +333,9 @@ export function extractEpisodeLines(episode: EpisodeSource): {
   readonly hasExplicitCutMarkers: boolean;
 } {
   const parsed: ParsedEpisodeLine[] = [];
-  let cutNumber = 1;
+  const rows = episode.rawText.split(/\r?\n/u);
+  const firstPanel = firstPanelNumber(rows);
+  let cutNumber = firstPanel ?? 1;
   let seenCut = false;
   let hasExplicitCutMarkers = false;
   let isFlashback = false;
@@ -329,23 +348,28 @@ export function extractEpisodeLines(episode: EpisodeSource): {
     isFlashback,
   });
 
-  episode.rawText.split(/\r?\n/u).forEach((raw, lineIndex) => {
-    const trimmed = raw.trim();
-    if (!trimmed) {
+  rows.forEach((raw, lineIndex) => {
+    const original = raw.trim();
+    if (!original) {
       parsed.push({ ...base(lineIndex, raw), kind: "blank", text: "", propHints: [], shotTags: [] });
       return;
     }
+    const panel = panelMarker.exec(original);
+    const scene = panel ? null : sceneMarker.exec(original);
+    const trimmed = panel ? (panel[3] ?? "").trim() : original;
     if (FLASHBACK_PATTERN.test(trimmed)) isFlashback = true;
+    if ((panel || scene) && /[[(（]\s*(?:현재|복귀)\s*[\])）]/u.test(trimmed)) isFlashback = false;
     const shotTags = collectShotTags(trimmed);
     const propHints = collectPropHints(trimmed);
 
-    const cutMatch = /^(?:\[\s*)?(?:컷|CUT|Cut|S#|씬|장면)\s*(\d{1,4})(?:\s*\])?(?:\s*[:\-–—.]?\s*(.*))?$/u.exec(trimmed);
-    if (cutMatch) {
+    if (panel || scene) {
       hasExplicitCutMarkers = true;
-      cutNumber = Number.parseInt(cutMatch[1] ?? "1", 10);
+      if (panel) cutNumber = Number(panel[1] ?? panel[2]);
+      else if (firstPanel === undefined) cutNumber = Number(scene?.[1]);
       seenCut = true;
-      const tail = (cutMatch[2] ?? "").trim();
-      if (/[[(（]\s*(?:현재|복귀)\s*[\])）]/u.test(trimmed)) isFlashback = false;
+    }
+    if (scene || !trimmed) {
+      const tail = (scene?.[2] ?? "").trim();
       parsed.push({
         ...base(lineIndex, raw),
         kind: "header",
@@ -362,13 +386,13 @@ export function extractEpisodeLines(episode: EpisodeSource): {
       parsed.push({ ...base(lineIndex, raw), kind: "header", text: trimmed, locationHint: (locationHeader[1] ?? "").trim(), propHints, shotTags });
       return;
     }
-    if (SILENCE_PATTERN.test(trimmed)) {
+    if (SILENCE_PATTERN.test(trimmed) && !/["“「]/u.test(trimmed)) {
       if (seenCut && !hasExplicitCutMarkers) cutNumber += 1;
       parsed.push({ ...base(lineIndex, raw), kind: "silence", text: trimmed, propHints, shotTags });
       return;
     }
     const colonDialogue = /^([가-힣A-Za-z][가-힣A-Za-z0-9\s]{0,14})\s*[:：]\s*(.+)$/u.exec(trimmed);
-    if (colonDialogue && !NON_SPEAKER_LABELS.has((colonDialogue[1] ?? "").trim().toLowerCase())) {
+    if (colonDialogue && !isDirectionTag((colonDialogue[1] ?? "").trim())) {
       seenCut = true;
       parsed.push({ ...base(lineIndex, raw), kind: "dialogue", text: stripOuterQuotes(colonDialogue[2] ?? ""), speakerName: (colonDialogue[1] ?? "").trim(), propHints, shotTags });
       return;
@@ -376,11 +400,18 @@ export function extractEpisodeLines(episode: EpisodeSource): {
     const bracketDialogue = /^\[([가-힣A-Za-z][가-힣A-Za-z0-9\s]{0,12})\]\s*(.+)$/u.exec(trimmed);
     if (bracketDialogue) {
       const candidate = (bracketDialogue[1] ?? "").trim();
-      if (!NON_SPEAKER_LABELS.has(candidate.toLowerCase()) && !candidate.startsWith("소품")) {
+      if (!isDirectionTag(candidate)) {
         seenCut = true;
         parsed.push({ ...base(lineIndex, raw), kind: "dialogue", text: stripOuterQuotes(bracketDialogue[2] ?? ""), speakerName: candidate, propHints, shotTags });
         return;
       }
+    }
+    // 복원된 한 말풍선 안에는 다른 인용문이나 220자를 넘는 대사도 들어간다.
+    const balloon = trimmed.startsWith("“") && trimmed.endsWith("”") ? trimmed.slice(1, -1).trim() : "";
+    if (balloon) {
+      seenCut = true;
+      parsed.push({ ...base(lineIndex, raw), kind: "dialogue", text: balloon, propHints, shotTags });
+      return;
     }
     const quotedMatch = /["“「]([^"”」]{1,220})["”」]/u.exec(trimmed);
     if (quotedMatch) {
@@ -391,6 +422,12 @@ export function extractEpisodeLines(episode: EpisodeSource): {
       return;
     }
     seenCut = true;
+    // 기존 ‘컷 1 항구 창고 [회상]’ 형식의 장소는 보존하되 대사와 지문을 장소로 등록하지 않는다.
+    if (panel && /^\[?\s*(?:컷|CUT)/iu.test(original) && !ACTION_PATTERN.test(trimmed) && !/[!?。.…:：]/u.test(trimmed)) {
+      const locationHint = trimmed.replace(/[[(（][^\])）]*[\])）]/gu, "").trim() || undefined;
+      parsed.push({ ...base(lineIndex, raw), kind: "header", text: trimmed, locationHint, propHints, shotTags });
+      return;
+    }
     const kind = ACTION_PATTERN.test(trimmed) || shotTags.length > 0 ? "action" : "narration";
     parsed.push({ ...base(lineIndex, raw), kind, text: trimmed, propHints, shotTags });
   });
