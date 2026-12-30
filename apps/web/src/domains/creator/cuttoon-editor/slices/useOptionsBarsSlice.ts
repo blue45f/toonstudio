@@ -171,6 +171,7 @@ export function useOptionsBarsSlice({
   const { studioBrushCatalogHandlers, editSelectedElementText } = panelHandlersSlice;
 
   const studioMobileEditingDockHandlers = useStudioStableHandlers<StudioMobileEditingDockHandlers>({
+    hasActiveDrawingPointerSession: () => forwardSlots.hasActiveDrawingPointerSession(),
     openSelectionTransform: openPixelSelectionTransform,
     openFrameAnimationForSelected: panelHandlersSlice.studioToolBeltContentHandlers.openFrameAnimationForSelected,
       activateCanvasTool: activatePrimaryCanvasTool,

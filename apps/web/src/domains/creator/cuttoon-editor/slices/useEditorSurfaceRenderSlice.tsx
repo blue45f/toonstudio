@@ -218,7 +218,7 @@ export function useEditorSurfaceRenderSlice({
     currentBrushSnapshot, brushBaselineController, activeSavedBrushId, applyStudioBrushCatalogSelection
   } = brushSymmetrySlice;
   const {
-    handleBrushPackImportFromMenu, setSymmetryType, symmetryType, setSymmetryCenterX, symmetryCenterX,
+    handleBrushPackImportFromMenu, brushImportFeedback, setSymmetryType, symmetryType, setSymmetryCenterX, symmetryCenterX,
     setSymmetryCenterY, symmetryCenterY, setSymmetryRadialCount, symmetryRadialCount, changeStudioSymmetryType,
     advancedRulers, perspectiveRulerActive, quickShapeActive, setQuickShapeActive, vanishingPoints,
     perspectiveEyeLevelY, perspectiveLockHorizon, drawingPerspectiveGuide, setDrawingPerspectiveGuide,
@@ -464,7 +464,7 @@ export function useEditorSurfaceRenderSlice({
       autoColorPlanImageSizeRef, autoColorScribbleCanvasArmed, autosaveRestoreBlockedReason, bg3dBatchRecoveryScope, bg3dDccShotMappingsRef,
       bg3dDccSourceRef, bg3dInitialDataUrl, bg3dInitialElementId, bg3dInitialScene, bg3dOpen, characterShaperOpen, bg3dSeedPrimitiveKind,
       bg3dMarketplaceModelId, bg3dSeedTemplateId, bg3dTargetBundleId, bgGrad, bgSceneGenreFilter, bgSceneSearchQuery, bgSceneSectionsFiltered, brush,
-      brushBaselineController, brushCatalogSession, brushCursorRef, brushDynamics, brushManagerSheetRef, brushOpacity, brushPackImportInputRef,
+      brushBaselineController, brushCatalogSession, brushCursorRef, brushDynamics, brushImportFeedback, brushManagerSheetRef, brushOpacity, brushPackImportInputRef,
       brushPackImporting, brushUndoButtonRef, brushUndoToastRef, bubbleAnchorPickActive, bubbleShapeActiveHandleIndex, bubbleShapeArmed, bubbleShapeDraft,
       bubbleShapeEditActive, bubbleShapeHandles, bubbleShapeSelectedPointIndex, builtinRasterBusyId, canApplyStudioMutation,
       cancelStudioPointCommentComposer, canvasGuides, applyStudioArtboardSize, canvasInteractionBlocked,

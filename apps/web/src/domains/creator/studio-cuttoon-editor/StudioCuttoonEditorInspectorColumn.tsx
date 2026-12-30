@@ -5,6 +5,7 @@
 // (탭 전환 등 커밋된 상태 변경이 화면에 반영되지 않음).
 import { SlidersHorizontal } from "lucide-react";
 import { Suspense } from "react";
+import { StudioBrushImportFeedbackContext } from "../brush/studio-brush-import-feedback";
 import { resolveStudioPaperGrainVisibleV1 } from "../brush/studio-paper-grain-visibility";
 import { hasActiveImageFilters } from "../render/studio-konva-filter-fields";
 import { useStudioInspectorCallbacks } from "./useStudioInspectorCallbacks";
@@ -415,11 +416,10 @@ export function StudioCuttoonEditorInspectorColumn(s: StudioCuttoonEditorViewSes
   const autoColorLifetime = useStudioAutoColorInspectorLifetime(inspectorAsSheet, mobileSheet === "props", () => setMobileSheet("props"));
   const { commandSearch } = autoColorLifetime;
   const inspectorCallbacks = useStudioInspectorCallbacks(s);
-  const { inspectorDockSide, inspectorHandleProps, inspectorHandleDragging } =
-    useStudioInspectorDockResize(rightResize);
+  const { inspectorDockSide, inspectorHandleProps, inspectorHandleDragging } = useStudioInspectorDockResize(rightResize);
   const bt = useBilingual("studio.workPanel");
   return (
-    <>
+    <StudioBrushImportFeedbackContext.Provider value={s.brushImportFeedback}>
         {/* 캔버스 ↔ 작업 패널 너비 스플리터(데스크톱) */}
         {visibleRightPanelOpen && (
           <StudioPanelResizeHandle handleProps={inspectorHandleProps} dragging={inspectorHandleDragging} label={bt("작업 패널 너비 조절", "Work panel width")} />
@@ -892,7 +892,7 @@ export function StudioCuttoonEditorInspectorColumn(s: StudioCuttoonEditorViewSes
           savedBrushes={savedBrushes}
           openBrushLibraryRepository={productBrushRepository}
           selected={selected}
-          selectionLocked={mobileSelectionLocked}
+          selectionLocked={mobileSelectionLocked} selectionReorderLocked={studioOptionsBarsSelectionModel.locked}
           selectionTextEditLabel={studioOptionsBarsSelectionModel.textEditLabel}
           setBrushDynamics={setBrushDynamics}
           setBrushOpacity={setBrushOpacity}
@@ -943,6 +943,6 @@ export function StudioCuttoonEditorInspectorColumn(s: StudioCuttoonEditorViewSes
             />
           </Suspense>
         ) : null}
-    </>
+    </StudioBrushImportFeedbackContext.Provider>
   );
 }
