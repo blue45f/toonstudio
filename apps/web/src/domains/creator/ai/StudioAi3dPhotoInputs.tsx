@@ -1,7 +1,7 @@
 import { ArrowLeftRight, ImagePlus, X } from "lucide-react";
-import { useEffect, useId, useRef } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 
-import { STUDIO_3D_INLINE_INPUT_MAX_BYTES } from "./studio-3d-generation-client";
+import { STUDIO_3D_INLINE_INPUT_MAX_BYTES, type Studio3dGenerationMode, type Studio3dGenerationProviderId } from "./studio-3d-generation-client";
 import { aiStatusText } from "./studio-ai-status-i18n";
 import type { Direction, PhotoState, useStudio3dPhotoInput } from "./useStudio3dPhotoInput";
 
@@ -13,6 +13,52 @@ function directionLabel(side: Direction): string {
     case "left": return aiStatusText("studio.aiStatus.gen3d.photoLeft", "왼쪽");
     case "right": return aiStatusText("studio.aiStatus.gen3d.photoRight", "오른쪽");
   }
+}
+
+export function StudioAi3dReferenceFiles({ mode, provider, files, modelFile, maxImages, disabled, onChange }: {
+  readonly mode: Studio3dGenerationMode;
+  readonly provider: Studio3dGenerationProviderId;
+  readonly files: readonly File[];
+  readonly modelFile: File | null;
+  readonly maxImages: number;
+  readonly disabled: boolean;
+  readonly onChange: (files: readonly File[]) => void;
+}) {
+  return (
+    <>
+      {mode !== "text-to-3d" ? (
+        <label key={mode} className="grid min-w-0 gap-1 text-xs font-semibold">
+          {mode === "multiview-to-3d" ? aiStatusText("studio.aiStatus.gen3d.referenceCount", { max: maxImages }, "참조 이미지 2–{max}장") : directionLabel("single")}
+          <input
+            type="file"
+            accept="image/*"
+            multiple={mode === "multiview-to-3d"}
+            disabled={disabled}
+            onChange={event => {
+              const chosen = Array.from(event.currentTarget.files ?? []);
+              if (chosen.length) onChange(chosen);
+              event.currentTarget.value = "";
+            }}
+            className="min-h-11 w-full min-w-0 rounded-lg border border-line bg-panel p-2"
+          />
+        </label>
+      ) : null}
+      {files.length > 0 || modelFile ? <div className="flex min-w-0 items-center gap-1 text-xs">
+        <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">{[...files.map(file => file.name), modelFile?.name].filter(Boolean).join(", ")}</span>
+        <button type="button" disabled={disabled} onClick={() => onChange([])}
+          className="min-h-11 min-w-11 shrink-0 rounded-lg border border-line px-2">{aiStatusText("studio.aiStatus.gen3d.clearFiles", "파일 비우기")}</button>
+      </div> : null}
+      {mode === "multiview-to-3d" && files.length > maxImages ? <p role="alert" className="text-xs text-bad">
+        {aiStatusText("studio.aiStatus.gen3d.tooManyImages", { max: maxImages }, "이 공급자는 참조 이미지를 최대 {max}장까지 받아요. 이미지를 다시 선택해 주세요.")}
+      </p> : null}
+      {mode === "multiview-to-3d" && provider === "tripo-3d" ? <p className="text-xs text-fg-3">
+        {aiStatusText("studio.aiStatus.gen3d.tripoViewOrder", "정면 → 왼쪽 → 뒷면 → 오른쪽 순서로 2–4장을 선택하세요.")}
+      </p> : null}
+      {mode === "texture-only" && provider === "meshy-3d" ? <p className="text-xs text-fg-3">
+        {aiStatusText("studio.aiStatus.gen3d.textureStyle", "재질 설명이나 참조 이미지 중 한 가지만 입력하세요.")}
+      </p> : null}
+    </>
+  );
 }
 
 function photoIssue(state: PhotoState): string | undefined {
@@ -51,19 +97,34 @@ export function StudioAi3dPhotoService({ input, disabled }: InputProps) {
   );
 }
 
-function PhotoPreview({ file, onError }: { readonly file: File; readonly onError: () => void }) {
-  const ref = useRef<HTMLImageElement>(null);
+export function PhotoPreview({ file, alt = "", onLoad, onError }: {
+  readonly file: File;
+  readonly alt?: string;
+  readonly onLoad?: (() => void) | undefined;
+  readonly onError: () => void;
+}) {
+  const [preview, setPreview] = useState<{ file: File; url: string } | null>(null);
+  const reportError = useRef(onError);
+  useEffect(() => { reportError.current = onError; }, [onError]);
   useEffect(() => {
-    if (!ref.current || typeof URL.createObjectURL !== "function") return;
-    const url = URL.createObjectURL(file);
-    ref.current.src = url;
+    let url: string;
+    try {
+      url = URL.createObjectURL(file);
+    } catch {
+      reportError.current();
+      return;
+    }
+    setPreview({ file, url });
     return () => URL.revokeObjectURL(url);
   }, [file]);
-  if (typeof URL.createObjectURL !== "function") return null;
-  return <img ref={ref} alt="" onError={onError} className="h-20 w-full min-w-0 rounded-md object-contain sm:h-24" />;
+  // 같은 이름의 파일로 바꿔도 이전 이미지의 늦은 load 이벤트를 새 파일에 적용하지 않는다.
+  if (preview?.file !== file) return null;
+  return <img src={preview.url} alt={alt} onLoad={onLoad} onError={onError} className="h-20 w-full min-w-0 rounded-md object-contain sm:h-24" />;
 }
 
-export function StudioAi3dPhotoInputs({ input, disabled }: InputProps) {
+export function StudioAi3dPhotoInputs({ input, disabled, onReplaceArtwork }: InputProps & {
+  readonly onReplaceArtwork?: (() => void) | undefined;
+}) {
   const { bytes, multi, photos, plan, surface, issue } = input;
   const help = useId();
   const quality = aiStatusText("studio.aiStatus.gen3d.photoQuality", "출력 품질");
@@ -88,7 +149,7 @@ export function StudioAi3dPhotoInputs({ input, disabled }: InputProps) {
             <div key={side} className="relative grid min-w-0 rounded-xl border border-line bg-panel hover:border-accent">
               <label className="relative grid min-h-20 min-w-0 content-center justify-items-center gap-1 rounded-xl p-1.5 text-center focus-within:outline-2 focus-within:outline-accent">
                 <span className={photo ? "grid min-h-7 w-full content-center pr-10 pl-1.5 text-left font-semibold" : "font-semibold"}>{label}</span>
-                {photo?.state === "ready" ? (
+                {photo?.state === "ready" && !onReplaceArtwork ? (
                   <PhotoPreview file={photo.file} onError={() => input.update(side, photo, "read")} />
                 ) : <ImagePlus size={20} aria-hidden="true" className="text-fg-2" />}
                 {photo ? <span className="w-full min-w-0 truncate text-fg-2" title={photo.file.name}>{photo.file.name}</span> : (
@@ -97,13 +158,17 @@ export function StudioAi3dPhotoInputs({ input, disabled }: InputProps) {
                 <input type="file" aria-label={label} aria-describedby={error ? help + " " + help + "-error" : help} required={required && !photo}
                   aria-invalid={Boolean(photo && photoIssue(photo.state))} accept="image/png,image/jpeg,image/webp"
                   className="absolute inset-0 h-full w-full min-w-0 cursor-pointer overflow-hidden opacity-0"
-                  onChange={event => { input.choose(side, event.currentTarget.files); event.currentTarget.value = ""; }} />
+                  onChange={event => {
+                    if (event.currentTarget.files?.length) onReplaceArtwork?.();
+                    input.choose(side, event.currentTarget.files);
+                    event.currentTarget.value = "";
+                  }} />
               </label>
               {photo ? (
                 <button type="button" className="absolute right-0 top-0 grid size-11 place-items-center rounded-xl text-fg-2 hover:bg-raised hover:text-fg"
                   title={aiStatusText("studio.aiStatus.gen3d.photoRemove", { side: label }, "{side} 사진 빼기")}
                   aria-label={aiStatusText("studio.aiStatus.gen3d.photoRemove", { side: label }, "{side} 사진 빼기")}
-                  onClick={() => input.remove(side)}>
+                  onClick={() => { onReplaceArtwork?.(); input.remove(side); }}>
                   <X size={16} aria-hidden="true" />
                 </button>
               ) : null}

@@ -6,8 +6,12 @@
  */
 
 import { createSecureRandomUuid } from "@/shared/lib/secure-random-id";
+import { useApp } from "@/shared/lib/store";
 
 import type { PanelImportRights } from "@toonstudio/contracts/panel-import-rights";
+
+import type { StudioArtworkSelection } from "../cuttoon-editor/studio-artwork-selection";
+import { captureStudio3dHandoffAccount } from "./studio-3d-handoff-account";
 
 export const STUDIO_AI_3D_SEED_MAX_BYTES = 10 * 1024 * 1024;
 const ACCEPTED_MIME_TYPES = new Set(["image/png", "image/jpeg", "image/webp"]);
@@ -16,23 +20,42 @@ export interface StudioAi3dSeedRequest {
   readonly id: string;
   readonly file: File;
   readonly sourceRights?: PanelImportRights;
+  readonly selectionCurrent?: () => boolean;
   readonly createdAt: number;
 }
 
 export interface PublishStudioAi3dSeedInput {
   readonly file: File;
   readonly sourceRights?: PanelImportRights;
+  readonly selectionCurrent?: () => boolean;
   readonly now?: number;
 }
 
 type StudioAi3dSeedListener = (request: StudioAi3dSeedRequest) => void;
 
-let pendingRequest: StudioAi3dSeedRequest | null = null;
-const listeners = new Set<StudioAi3dSeedListener>();
+/** 편집기의 계정·원고·페이지마다 별도 인계함을 사용한다. 원화는 직렬화하지 않는다. */
+export interface StudioAi3dSeedInbox {
+  readonly ownerId: string | null;
+  readonly scope: string;
+  readonly enabled: boolean;
+  readonly account?: ReturnType<typeof captureStudio3dHandoffAccount>;
+  readonly readSelection?: () => StudioArtworkSelection | null;
+  pending?: StudioAi3dSeedRequest;
+  discard?: () => void;
+  listeners?: Set<StudioAi3dSeedListener>;
+}
+
+const standalone: StudioAi3dSeedInbox = { ownerId: null, scope: "", enabled: true };
 
 export function publishStudioAi3dSeedRequest(
   input: PublishStudioAi3dSeedInput,
+  inbox: StudioAi3dSeedInbox = standalone,
 ): StudioAi3dSeedRequest {
+  const { userId, authGeneration } = useApp.getState();
+  if (!inbox.enabled || input.selectionCurrent?.() === false
+    || (inbox !== standalone && (inbox.ownerId !== userId || !inbox.account?.isCurrent()))) {
+    throw new Error("현재 원고와 계정을 확인한 뒤 다시 시도해 주세요.");
+  }
   const { file } = input;
   if (!(file instanceof File) || file.size <= 0 || !file.name.trim()) {
     throw new Error("비어 있지 않은 참조 이미지 파일이 필요해요.");
@@ -48,39 +71,50 @@ export function publishStudioAi3dSeedRequest(
     id: createSecureRandomUuid("이 브라우저에서는 3D 시드 전달 ID를 만들 수 없어요."),
     file,
     ...(input.sourceRights ? { sourceRights: input.sourceRights } : {}),
+    ...(input.selectionCurrent ? { selectionCurrent: input.selectionCurrent } : {}),
     createdAt: input.now ?? Date.now(),
   });
-  pendingRequest = request;
-  for (const listener of [...listeners]) {
-    listener(request);
-  }
+  inbox.discard?.();
+  const discard = () => {
+    if (inbox.pending !== request) return;
+    delete inbox.pending;
+    delete inbox.discard;
+    unsubscribe();
+  };
+  const unsubscribe = useApp.subscribe(state => {
+    if (state.authGeneration !== authGeneration || state.userId !== userId) discard();
+  });
+  inbox.pending = request;
+  inbox.discard = discard;
+  for (const listener of inbox.listeners ?? []) listener(request);
   return request;
 }
 
-export function getPendingStudioAi3dSeedRequest(): StudioAi3dSeedRequest | null {
-  return pendingRequest;
+export function getPendingStudioAi3dSeedRequest(inbox: StudioAi3dSeedInbox = standalone): StudioAi3dSeedRequest | null {
+  return inbox.pending ?? null;
 }
 
-export function consumeStudioAi3dSeedRequest(expectedId?: string): StudioAi3dSeedRequest | null {
-  if (!pendingRequest) return null;
-  if (expectedId !== undefined && pendingRequest.id !== expectedId) return null;
-  const current = pendingRequest;
-  pendingRequest = null;
-  return current;
+export function consumeStudioAi3dSeedRequest(
+  expectedId?: string, inbox: StudioAi3dSeedInbox = standalone,
+): StudioAi3dSeedRequest | null {
+  const current = inbox.pending;
+  if (!current || (expectedId !== undefined && current.id !== expectedId)) return null;
+  inbox.discard?.();
+  if (current.selectionCurrent?.() === false) return null;
+  return inbox === standalone || inbox.account?.isCurrent() ? current : null;
 }
 
 export function subscribeStudioAi3dSeedRequests(
   listener: StudioAi3dSeedListener,
+  inbox: StudioAi3dSeedInbox = standalone,
 ): () => void {
-  listeners.add(listener);
-  return () => {
-    listeners.delete(listener);
-  };
+  (inbox.listeners ??= new Set()).add(listener);
+  return () => { inbox.listeners?.delete(listener); };
 }
 
 export function clearStudioAi3dSeedRequestsForTests(): void {
-  pendingRequest = null;
-  listeners.clear();
+  standalone.discard?.();
+  standalone.listeners?.clear();
 }
 
 /**
@@ -90,18 +124,33 @@ export function clearStudioAi3dSeedRequestsForTests(): void {
 export async function saveGenerated3dModelToBg3dLibrary(
   blob: Blob,
   revisionId: string,
+  ownerId: string | undefined,
+  signal: AbortSignal,
 ): Promise<void> {
+  const account = captureStudio3dHandoffAccount();
+  function check() {
+    if (signal.aborted || !ownerId || ownerId !== account.userId || !account.isCurrent()) {
+      throw new DOMException("계정이나 원고가 바뀌어 저장을 중단했어요.", "AbortError");
+    }
+  }
+  check();
   const { saveVerifiedBg3dModelV12 } = await import("../bg3d/bg3d-model-library");
-  const fileName = `${revisionId.replace(/[^a-zA-Z0-9._-]/gu, "-")}.glb`;
-  const bytes = new Uint8Array(await blob.arrayBuffer());
+  check();
+  // 보관함이 계정을 고정하고 용량을 검사한 뒤에만 GLB를 읽는다.
   await saveVerifiedBg3dModelV12({
     file: {
-      name: fileName,
-      size: bytes.byteLength,
+      name: `${revisionId.replace(/[^a-zA-Z0-9._-]/gu, "-")}.glb`,
+      size: blob.size,
       type: "model/gltf-binary",
-      arrayBuffer: () => Promise.resolve(Uint8Array.from(bytes).buffer),
+      arrayBuffer: async () => {
+        check();
+        const bytes = await blob.arrayBuffer();
+        check();
+        return bytes;
+      },
     },
     rights: { status: "unknown", commercialUse: false, attributionRequired: false },
     ingress: { kind: "studio-generated", modelFileExport: "allowed" },
-  });
+  }, { signal });
+  check();
 }

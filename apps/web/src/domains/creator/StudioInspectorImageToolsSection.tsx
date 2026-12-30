@@ -147,8 +147,8 @@ export function StudioInspectorSelectedImageTools({
                             <>
                               <StudioRadianceExportButton src={selected.src} />
                               <StudioBgRemoveButton
-                                src={selected.src}
-                                onResult={(dataUrl) => patchEl(selected.id, { src: dataUrl })}
+                                src={selected.src} onResult={(dataUrl) => patchEl(selected.id, { src: dataUrl })}
+                                onOpenByok3d={() => { model.setMobileSheet(null); model.setMenu("aiAssist"); }}
                                 onOpenLayerLift={openStudioLayerLift}
                                 layerLiftDisabledReason={imageToolReason(studioLayerLiftDisabledReason, korean)}
                               />
