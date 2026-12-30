@@ -15,6 +15,7 @@ import { StudioCutProductionWorldviewTab } from "./StudioCutProductionWorldviewT
 import { useStudioCutAllInOneStudioActions } from "./useStudioCutAllInOneStudioActions";
 import { useStudioCutCharacterActions } from "./useStudioCutCharacterActions";
 import { useStudioCutDirectorActions } from "./useStudioCutDirectorActions";
+import { useStudioCutGlobalProActions } from "./useStudioCutGlobalProActions";
 import { useStudioCutProductionPipeline, type CutExecutionEngine, type StudioCutProductionModel } from "./useStudioCutProductionPipeline";
 import { useStudioCutWorldviewActions } from "./useStudioCutWorldviewActions";
 
@@ -40,6 +41,7 @@ export function StudioCutProductionDialog({
   const [wipePct, setWipePct] = useState(50);
   const pipe = useStudioCutProductionPipeline(model, initialTab);
   const studio = useStudioCutAllInOneStudioActions(model, pipe);
+  const globalPro = useStudioCutGlobalProActions(model, pipe);
   const director = useStudioCutDirectorActions(model, pipe);
   const character = useStudioCutCharacterActions(model, pipe);
   const worldview = useStudioCutWorldviewActions(model, pipe);
@@ -139,9 +141,9 @@ export function StudioCutProductionDialog({
           {pipe.activeTab === "serial3d" ? (
             <StudioCutProductionSerial3dTab pipe={pipe} director={director} />
           ) : pipe.activeTab === "script" ? (
-            <StudioCutProductionScriptStyleTab pipe={pipe} studio={studio} />
+            <StudioCutProductionScriptStyleTab pipe={pipe} studio={studio} globalPro={globalPro} />
           ) : pipe.activeTab === "mannequin" ? (
-            <StudioCutProductionMannequinEditorTab pipe={pipe} studio={studio} />
+            <StudioCutProductionMannequinEditorTab pipe={pipe} studio={studio} globalPro={globalPro} />
           ) : pipe.activeTab === "worldview" ? (
             <StudioCutProductionWorldviewTab pipe={pipe} worldview={worldview} />
           ) : pipe.activeTab === "character" ? (
