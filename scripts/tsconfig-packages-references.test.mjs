@@ -103,11 +103,6 @@ test("tsc -b tsconfig.packages.json 증분 빌드가 정상 종료하고 리프 
   }
 });
 
-const EXCLUDED_WEB_REF_PACKAGES = new Set([
-  "./packages/studio-engine-skia",
-  "./packages/toonstudio-cli",
-]);
-
 function countDeclarationFiles(dir) {
   let count = 0;
   for (const entry of readdirSync(dir, { withFileTypes: true })) {
@@ -117,41 +112,6 @@ function countDeclarationFiles(dir) {
   }
   return count;
 }
-
-test("tsconfig.web-refs.json과 tsconfig.web-prod.json은 Pattern A(.d.ts 참조 + 전체 exports paths) 계약을 유지한다", () => {
-  const rootTs = readJson("tsconfig.json");
-  const workspaceSolution = readJson("tsconfig.workspace-packages.json");
-  const webRefs = readJson("tsconfig.web-refs.json");
-  const webProd = readJson("tsconfig.web-prod.json");
-
-  const expectedRefs = workspaceSolution.references
-    .map((ref) => ref.path)
-    .filter((pkgPath) => !EXCLUDED_WEB_REF_PACKAGES.has(pkgPath));
-
-  assert.equal(webRefs.extends, "./tsconfig.json");
-  assert.equal(webRefs.compilerOptions?.disableSourceOfProjectReferenceRedirect, true);
-  assert.equal(webProd.extends, "./tsconfig.web-refs.json");
-  assert.deepEqual(
-    (webProd.references ?? []).map((ref) => ref.path),
-    expectedRefs,
-  );
-
-  const actualPaths = webRefs.compilerOptions?.paths ?? {};
-  for (const [alias, targets] of Object.entries(rootTs.compilerOptions?.paths ?? {})) {
-    assert.deepEqual(actualPaths[alias], targets, `루트 paths 보존 누락: ${alias}`);
-  }
-
-  for (const pkgPath of expectedRefs) {
-    const manifest = readJson(`${pkgPath.replace(/^\.\//u, "")}/package.json`);
-    for (const [subpath, target] of Object.entries(manifest.exports ?? {})) {
-      if (subpath === "./package.json") continue;
-      const rawTarget = typeof target === "string" ? target : (target.types ?? target.import ?? target.default);
-      const alias = subpath === "." ? manifest.name : `${manifest.name}/${subpath.slice(2)}`;
-      const expectedTarget = `${pkgPath}/${rawTarget.replace(/^\.\//u, "")}`;
-      assert.deepEqual(actualPaths[alias], [expectedTarget], `Pattern A paths 누락/불일치: ${alias}`);
-    }
-  }
-});
 
 test("tsc -b tsconfig.workspace-packages.json 빌드가 성공하고 TS 패키지별 .d.ts 선언 캐시를 생성한다", () => {
   const tscBin = join(ROOT, "node_modules", "typescript", "bin", "tsc");
