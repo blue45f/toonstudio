@@ -409,33 +409,37 @@ export async function runStudioOpenQuickAccessPalette({
   readonly quickAccessIntegrationRef: MutableRefObject<StudioQuickAccessIntegrationModule | null>;
   readonly quickAccessPersistenceWarningRef: MutableRefObject<boolean>;
   readonly loadStudioQuickAccessIntegration: () => Promise<StudioQuickAccessIntegrationModule>;
-  readonly showLoadedStudioQuickAccessPalette: () => void;
+  /** 검색에서 고정할 때는 팔레트를 열거나 캔버스 초점을 옮기지 않는다. */
+  readonly showLoadedStudioQuickAccessPalette?: () => void;
   readonly setQuickAccessPaletteLoading: Dispatch<SetStateAction<boolean>>;
   readonly setQuickAccessIntegration: Dispatch<SetStateAction<StudioQuickAccessIntegrationModule | null>>;
   readonly setQuickAccessState: Dispatch<SetStateAction<StudioQuickAccessState | null>>;
   readonly announceDrawingShortcut: (message: string) => void;
   readonly loadFailedMessage: string;
-}): Promise<void> {
+}): Promise<boolean> {
   const ownerScope = currentWorkspaceOwnerScope;
+  if (quickAccessOwnerScopeRef.current !== ownerScope) return false;
   if (
     quickAccessIntegration
     && quickAccessState
     && quickAccessLoadedOwnerScopeRef.current === ownerScope
   ) {
-    showLoadedStudioQuickAccessPalette();
-    return;
+    showLoadedStudioQuickAccessPalette?.();
+    return true;
   }
   const requestEpoch = ++quickAccessLoadEpochRef.current;
   setQuickAccessPaletteLoading(true);
   try {
     const runtime = await loadStudioQuickAccessIntegration();
     if (requestEpoch !== quickAccessLoadEpochRef.current || quickAccessOwnerScopeRef.current !== ownerScope) {
-      return;
+      return false;
     }
     const loadResult = await runtime.loadStudioQuickAccessState(ownerScope);
     if (requestEpoch !== quickAccessLoadEpochRef.current || quickAccessOwnerScopeRef.current !== ownerScope) {
-      return;
+      return false;
     }
+    // 읽지 못한 세트에 기본 명령을 덮어쓰지 않는다. 기존 팔레트는 세션 모드를 유지한다.
+    if (!showLoadedStudioQuickAccessPalette && loadResult.authority !== "sqlite-opfs") return false;
     quickAccessLoadedOwnerScopeRef.current = ownerScope;
     quickAccessIntegrationRef.current = runtime;
     setQuickAccessIntegration(runtime);
@@ -444,10 +448,13 @@ export async function runStudioOpenQuickAccessPalette({
       quickAccessPersistenceWarningRef.current = true;
       announceDrawingShortcut("SQLite/OPFS를 열지 못해 빠른 액세스 변경은 현재 세션에만 유지돼요");
     }
-    showLoadedStudioQuickAccessPalette();
+    showLoadedStudioQuickAccessPalette?.();
+    return true;
   } catch (error) {
     console.error("Failed to load Studio Quick Access:", error);
-    announceDrawingShortcut(loadFailedMessage);
+    if (showLoadedStudioQuickAccessPalette && requestEpoch === quickAccessLoadEpochRef.current
+      && quickAccessOwnerScopeRef.current === ownerScope) announceDrawingShortcut(loadFailedMessage);
+    return false;
   } finally {
     if (requestEpoch === quickAccessLoadEpochRef.current) {
       setQuickAccessPaletteLoading(false);

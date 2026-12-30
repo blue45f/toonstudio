@@ -273,6 +273,36 @@ describe("StudioQuickAccessPalette", () => {
     ).toBe("false");
   });
 
+  it("제거는 키를 누르고 있어도 한 번만 묻고 다시 눌러야 확정한다", () => {
+    const changed = vi.fn();
+    render(<ControlledPalette onStateChange={changed} />);
+    fireEvent.click(screen.getByRole("button", { name: "빠른 액세스 편집" }));
+    const pen = screen.getByRole("button", { name: "펜 실행" });
+    fireEvent.keyDown(pen, { key: "Delete" });
+    fireEvent.keyDown(pen, { key: "Delete", repeat: true });
+    expect(changed).not.toHaveBeenCalled();
+    expect(screen.getByRole("button", { name: "펜 세트에서 제거 확정" })).toBeTruthy();
+    fireEvent.keyDown(pen, { key: "Backspace" });
+    expect(changed).toHaveBeenCalledOnce();
+    expect(screen.queryByRole("button", { name: "펜 실행" })).toBeNull();
+  });
+
+  it("다른 세트로 옮기거나 편집을 닫으면 이전에 누른 복원이나 제거를 이어서 확인하지 않는다", () => {
+    const changed = vi.fn();
+    render(<ControlledPalette onStateChange={changed} />);
+    const options = screen.getByRole("button", { name: "빠른 액세스 편집" });
+    fireEvent.click(options);
+    fireEvent.click(screen.getByRole("button", { name: "주력 기본 명령 복원" }));
+    fireEvent.click(screen.getByRole("tab", { name: "채색" }));
+    fireEvent.click(screen.getByRole("button", { name: "채색 기본 명령 복원" }));
+    expect(changed).toHaveBeenCalledOnce();
+    fireEvent.click(screen.getByRole("button", { name: "채우기 세트에서 제거" }));
+    fireEvent.click(options);
+    fireEvent.click(options);
+    expect(screen.getByRole("button", { name: "채우기 세트에서 제거" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "채색 기본 명령 복원" })).toBeTruthy();
+  });
+
   it("uses one roving command stop and arrow-key set activation", () => {
     render(<ControlledPalette />);
 

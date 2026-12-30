@@ -16,6 +16,7 @@ import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 /** Bounded modal presentation retained for touch viewports. */
 export function StudioQuickAccessMobileSurface({
   state,
+  commandFocusRequest,
   catalog,
   descriptionId,
   surfaceRef,
@@ -44,6 +45,7 @@ export function StudioQuickAccessMobileSurface({
         aria-modal="true"
         aria-label={bt("빠른 액세스 팔레트", "Quick Access palette")}
         aria-describedby={descriptionId}
+        data-app-tooltip-exclude="true"
         data-studio-quick-access-surface="true"
         data-studio-shortcut-boundary="true"
         data-mobile="true"
@@ -73,10 +75,14 @@ export function StudioQuickAccessMobileSurface({
           <span>{bt("닫기", "Close")}</span>
         </button>
         <StudioQuickAccessPalette
+          commandFocusRequest={commandFocusRequest}
           state={state}
           catalog={catalog}
           onStateChange={onStateChange}
-          onExecute={onExecute}
+          onExecute={(commandId, setId) => {
+            onExecute(commandId, setId);
+            onClose();
+          }}
           className="h-full min-h-0 shadow-2xl"
         />
       </div>

@@ -63,6 +63,27 @@ test.describe("첫 방문 도구 검색", () => {
 test.describe("작은 화면에서 그리기 도구 이동", () => {
   test.use({ isMobile: true, hasTouch: true, viewport: { width: 320, height: 568 } });
 
+  test("검색에서 말풍선을 고정하면 그 도구로 바로 이동하고 눌렀을 때만 한 번 넣는다", async ({ page }) => {
+    await page.goto("/studio/canvas?startTool=draw", { waitUntil: "domcontentloaded" });
+    await waitForCanvas(page);
+    await page.getByRole("button", { name: "모든 도구 보기", exact: true }).tap();
+    await page.keyboard.press("F1");
+    const search = page.getByRole("dialog").getByRole("combobox").last();
+    await search.fill("말풍선 추가");
+    await page.locator('[data-studio-search-quick-pin="add-bubble"]').tap();
+    await page.getByRole("button", { name: "빠른 액세스 열기", exact: true }).tap();
+    const palette = page.locator("[data-studio-quick-access-palette]");
+    const bubble = palette.getByRole("button", { name: "말풍선 추가 실행" });
+    await expect(bubble).toBeFocused();
+    await expect(bubble).toBeInViewport({ ratio: 0.9 });
+    const shell = page.locator("#studio-app-shell");
+    await expect(shell).toHaveAttribute("data-studio-history-total-appends", "0");
+    await bubble.tap();
+    await expect(palette).toHaveCount(0);
+    await expect(shell).toHaveAttribute("data-studio-history-total-appends", "1");
+    await expect(shell).toHaveAttribute("data-studio-history-undo-depth", "1");
+  });
+
   test("휴대폰 한 화면의 비율과 안전선을 바꾸고 원고 수정 없이 돌아온다", async ({ page }) => {
     await page.goto("/studio/canvas?startTool=draw", { waitUntil: "domcontentloaded" });
     await waitForCanvas(page);

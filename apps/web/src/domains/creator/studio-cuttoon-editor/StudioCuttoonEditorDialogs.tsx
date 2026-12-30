@@ -134,6 +134,7 @@ export function StudioCuttoonEditorDialogs(s: StudioCuttoonEditorViewSession) {
       >
         <LazyStudioQuickAccessSurface
           launchPoint={s.quickAccessLaunchPoint}
+          commandFocusRequest={s.quickAccessFocusRequest}
           state={quickAccessState}
           catalog={quickAccessCatalog}
           isMobile={isMobile}

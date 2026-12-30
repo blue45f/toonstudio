@@ -328,9 +328,9 @@ export function useWorkspacePanelsSlice({ props, editorNavigationCrdtSlice, artb
   const [quickActionsPreferences, setQuickActionsPreferences] = useState<StudioQuickActionsPreferences>(() =>
     workspaceState.liveLayout.quickActions
   );
-  // CLIP STUDIO식 빠른 액세스는 방사형 퀵 메뉴와 목적이 다르다. 팔레트를 처음 열 때만
-  // 모델·명령 카탈로그를 읽고, 사용자별 로컬 키에 명령 ID/보기 설정만 저장한다.
+  // 팔레트를 열거나 검색에서 처음 고정할 때만 사용자별 빠른 액세스 설정을 읽는다.
   const [quickAccessPaletteOpen, setQuickAccessPaletteOpen] = useState(false);
+  const [quickAccessFocusRequest, setQuickAccessFocusRequest] = useState<{ readonly commandId: string } | null>(null);
   const [quickAccessLaunchPoint, setQuickAccessLaunchPoint] = useState<{ x: number; y: number } | null>(null);
   const [quickAccessPaletteLoading, setQuickAccessPaletteLoading] = useState(false);
   const [quickAccessState, setQuickAccessState] =
@@ -348,7 +348,7 @@ export function useWorkspacePanelsSlice({ props, editorNavigationCrdtSlice, artb
   quickAccessOwnerScopeRef.current = currentWorkspaceOwnerScope;
   quickAccessIntegrationRef.current = quickAccessIntegration;
   const {
-    changeStudioQuickAccessState, resetStudioQuickAccessPersonalKit,
+    changeStudioQuickAccessState, resetStudioQuickAccessPersonalKit, quickAccessSyncPending, persistStudioQuickAccessState,
   } = useStudioQuickAccessPersonalKitBridge({
     userId: studioAuthReady ? studioAuthUserId : null,
     ownerScope: currentWorkspaceOwnerScope,
@@ -371,16 +371,25 @@ export function useWorkspacePanelsSlice({ props, editorNavigationCrdtSlice, artb
     }
     return quickAccessRuntimeLoadRef.current;
   }
-  async function openStudioQuickAccessPalette(): Promise<void> {
-    await runStudioOpenQuickAccessPalette({
+  function prepareStudioQuickAccess(showPalette = false, initialCommandId?: string): Promise<boolean> {
+    return runStudioOpenQuickAccessPalette({
       currentWorkspaceOwnerScope, quickAccessIntegration, quickAccessState,
       quickAccessLoadedOwnerScopeRef, quickAccessLoadEpochRef, quickAccessOwnerScopeRef,
       quickAccessIntegrationRef, quickAccessPersistenceWarningRef,
-      loadStudioQuickAccessIntegration, showLoadedStudioQuickAccessPalette,
+      loadStudioQuickAccessIntegration,
+      ...(showPalette ? {
+        showLoadedStudioQuickAccessPalette: () => {
+          setQuickAccessFocusRequest(initialCommandId ? { commandId: initialCommandId } : null);
+          showLoadedStudioQuickAccessPalette();
+        },
+      } : {}),
       setQuickAccessPaletteLoading, setQuickAccessIntegration, setQuickAccessState,
       announceDrawingShortcut,
       loadFailedMessage: t("studio.hostStatus.quickAccessLoadFailed", "빠른 액세스를 불러오지 못했어요. 다시 시도해 주세요"),
     });
+  }
+  async function openStudioQuickAccessPalette(): Promise<void> {
+    await prepareStudioQuickAccess(true);
   }
   function toggleStudioQuickAccessPalette(): void {
     if (quickAccessPaletteOpen) {
@@ -390,12 +399,17 @@ export function useWorkspacePanelsSlice({ props, editorNavigationCrdtSlice, artb
     void openStudioQuickAccessPalette();
   }
   useEffect(() => {
+    // 이전 사용자의 첫 로드가 끝나기 전에 계정이 바뀌어도 다음 요청을 막지 않는다.
+    if (quickAccessLoadedOwnerScopeRef.current === null) setQuickAccessPaletteLoading(false);
     runStudioQuickAccessScopeResetEffect({
       quickAccessLoadedOwnerScopeRef, currentWorkspaceOwnerScope, quickAccessLoadEpochRef,
       quickAccessPersistenceWarningRef, setQuickAccessPaletteOpen, setQuickAccessPaletteLoading,
       setQuickAccessState, resetStudioQuickAccessPersonalKit,
     });
+    return () => { quickAccessLoadEpochRef.current += 1; };
   }, [currentWorkspaceOwnerScope, resetStudioQuickAccessPersonalKit]);
+  const quickAccessPinPending = !studioAuthReady || quickAccessPaletteLoading || quickAccessSyncPending
+    || (quickAccessState !== null && quickAccessLoadedOwnerScopeRef.current !== currentWorkspaceOwnerScope);
   const pagesSheetRef = useRef<HTMLDivElement>(null);
   const propsSheetRef = useRef<HTMLElement>(null);
   const drawSheetRef = useRef<HTMLDivElement>(null);
@@ -673,8 +687,10 @@ export function useWorkspacePanelsSlice({ props, editorNavigationCrdtSlice, artb
     cancelPendingMobileSheet, mobileInspectorSnap, setMobileInspectorSnap, dismissActiveMobileSheet,
     setQuickActionsOpen, quickActionsOpen, setQuickActionsAnchor, quickActionsAnchor,
     setQuickActionsPreferences, quickActionsPreferences, setQuickAccessPaletteOpen, quickAccessPaletteOpen,
-    setQuickAccessLaunchPoint, quickAccessLaunchPoint, quickAccessPaletteLoading, quickAccessState,
+    setQuickAccessLaunchPoint, quickAccessLaunchPoint, quickAccessFocusRequest, quickAccessPaletteLoading, quickAccessState,
     quickAccessIntegration, changeStudioQuickAccessState, openStudioQuickAccessPalette,
+    prepareStudioQuickAccess, persistStudioQuickAccessState, quickAccessPinPending,
+    quickAccessPinReadOnly: quickAccessPersistenceWarningRef.current,
     toggleStudioQuickAccessPalette, pagesSheetRef, propsSheetRef, drawSheetRef, brushManagerSheetRef,
     colorVisionSheetRef, mobileBrushDockButtonRef, titleInputRef, studioRootRef, mobileSheetAutofocusTargetRef,
     dismissBrushManagerToDraw, openBrushManager, changeInspectorLayout, selectInspectorRoute,

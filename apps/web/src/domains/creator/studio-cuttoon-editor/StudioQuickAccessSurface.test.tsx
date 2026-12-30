@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 
 import {
+  act,
   cleanup,
   fireEvent,
   render,
@@ -104,6 +105,43 @@ function SurfaceHarness({
 }
 
 describe("StudioQuickAccessSurface", () => {
+  it.each([true, false])("검색으로 열면 지정한 명령으로 이동만 한다 (모바일 %s)", async (isMobile) => {
+    const execute = vi.fn();
+    const change = vi.fn();
+    render(<StudioQuickAccessSurface
+      state={DEFAULT_STUDIO_QUICK_ACCESS_STATE} catalog={CATALOG} isMobile={isMobile}
+      commandFocusRequest={{ commandId: "eraser" }} onStateChange={change} onExecute={execute} onClose={() => undefined}
+    />);
+    const eraser = screen.getByRole("button", { name: "지우개 실행" });
+    await waitFor(() => expect(document.activeElement).toBe(eraser));
+    expect(eraser.querySelector("[data-icon-art='eraser']")).toBeTruthy();
+    expect(screen.queryByRole("tablist", { name: "빠른 액세스 세트" })).toBeNull();
+    expect(change).not.toHaveBeenCalled();
+    expect(execute).not.toHaveBeenCalled();
+  });
+
+  it("이미 열린 빠른 액세스에서도 같은 명령을 다시 요청하면 초점과 탭 위치를 돌려준다", async () => {
+    const execute = vi.fn();
+    const change = vi.fn();
+    const props = { state: DEFAULT_STUDIO_QUICK_ACCESS_STATE, catalog: CATALOG, isMobile: false,
+      onStateChange: change, onExecute: execute, onClose: () => undefined };
+    const view = render(<StudioQuickAccessSurface {...props} commandFocusRequest={{ commandId: "eraser" }} />);
+    const eraser = screen.getByRole("button", { name: "지우개 실행" });
+    const pen = screen.getByRole("button", { name: "펜 실행" });
+    await waitFor(() => expect(document.activeElement).toBe(eraser));
+    view.rerender(<StudioQuickAccessSurface {...props} commandFocusRequest={{ commandId: "pen" }} />);
+    await waitFor(() => expect(document.activeElement).toBe(pen));
+    expect(pen.tabIndex).toBe(0);
+    expect(eraser.tabIndex).toBe(-1);
+    fireEvent.keyDown(pen, { key: "ArrowRight" });
+    expect(document.activeElement).not.toBe(pen);
+    view.rerender(<StudioQuickAccessSurface {...props} commandFocusRequest={{ commandId: "pen" }} />);
+    await waitFor(() => expect(document.activeElement).toBe(pen));
+    expect(pen.tabIndex).toBe(0);
+    expect(change).not.toHaveBeenCalled();
+    expect(execute).not.toHaveBeenCalled();
+  });
+
   it("keeps desktop non-modal, movable, resizable, and restores launcher focus", async () => {
     render(<SurfaceHarness isMobile={false} />);
     const launcher = screen.getByRole("button", {
@@ -198,11 +236,26 @@ describe("StudioQuickAccessSurface", () => {
       "pen",
       DEFAULT_STUDIO_QUICK_ACCESS_STATE.activeSetId,
     );
+    expect(onExecute).toHaveBeenCalledOnce();
+    expect(screen.queryByRole("dialog")).toBeNull();
 
+    fireEvent.click(screen.getByRole("button", { name: "빠른 액세스 열기" }));
     fireEvent.pointerDown(screen.getByRole("button", {
       name: "빠른 액세스 닫기",
     }));
     expect(screen.queryByRole("dialog")).toBeNull();
+    expect(onExecute).toHaveBeenCalledOnce();
+  });
+
+  it("데스크톱은 도구를 연속으로 바꿀 수 있도록 팔레트를 유지한다", async () => {
+    const onExecute = vi.fn();
+    render(<SurfaceHarness isMobile={false} onExecute={onExecute} />);
+    fireEvent.click(screen.getByRole("button", { name: "빠른 액세스 열기" }));
+    for (const name of ["지우개 실행", "펜 실행"]) {
+      await act(async () => { fireEvent.click(screen.getByRole("button", { name })); });
+    }
+    expect(onExecute.mock.calls.map(([id]) => id)).toEqual(["eraser", "pen"]);
+    expect(screen.getByRole("dialog", { name: "빠른 액세스 팔레트" })).toBeTruthy();
   });
 
   it("lets inner customization consume Escape before closing the surface", () => {

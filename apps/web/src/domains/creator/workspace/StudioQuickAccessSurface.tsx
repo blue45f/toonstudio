@@ -52,6 +52,7 @@ export function StudioQuickAccessSurface(props: StudioQuickAccessSurfaceProps) {
   if (typeof document === "undefined") return null;
   const leafProps = {
     launchPoint: props.launchPoint,
+    commandFocusRequest: props.commandFocusRequest,
     state,
     catalog: catalog.map((command) => ({
       ...command,
