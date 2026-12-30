@@ -1,4 +1,5 @@
 import { Download, Square } from "lucide-react";
+import { useLayoutEffect, useRef } from "react";
 
 import {
   FRAME_ANIM_EXPORT_SCALE_PRESETS,
@@ -28,8 +29,19 @@ export function StudioFrameAnimFilmstrip({
   readonly highlightId: string | undefined;
   readonly onActiveFrameChange: (frameId: string) => void;
 }) {
+  const strip = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const list = strip.current;
+    const current = list?.querySelector<HTMLButtonElement>('[aria-selected="true"]');
+    if (!list || !current) return;
+    // 바깥 패널을 움직이지 않고 재생 중인 칸만 가로로 따라간다.
+    const viewport = list.getBoundingClientRect();
+    const frame = current.getBoundingClientRect();
+    if (frame.left < viewport.left) list.scrollLeft += frame.left - viewport.left;
+    else if (frame.right > viewport.right) list.scrollLeft += frame.right - viewport.right;
+  }, [highlightId]);
   return (
-    <div className="flex gap-1.5 overflow-x-auto pb-1" role="listbox" aria-label="프레임 목록">
+    <div ref={strip} className="flex gap-1.5 overflow-x-auto pb-1" role="listbox" aria-label="프레임 목록" aria-orientation="horizontal">
       {frames.map((frame, index) => {
         const isHighlighted = frame.id === highlightId;
         return (
@@ -37,11 +49,24 @@ export function StudioFrameAnimFilmstrip({
             <button
               type="button"
               role="option"
+              tabIndex={isHighlighted ? 0 : -1}
               aria-selected={isHighlighted}
               onClick={() => onActiveFrameChange(frame.id)}
+              onKeyDown={event => {
+                if (event.nativeEvent.isComposing || event.altKey || event.metaKey || event.ctrlKey || event.shiftKey) return;
+                const next = event.key === "Home" ? 0 : event.key === "End" ? frames.length - 1
+                  : event.key === "ArrowRight" ? index + 1 : event.key === "ArrowLeft" ? index - 1 : null;
+                if (next === null) return;
+                event.preventDefault();
+                event.stopPropagation();
+                const target = frames[next];
+                if (!target) return;
+                strip.current?.querySelectorAll<HTMLButtonElement>('[role="option"]')[next]?.focus({ preventScroll: true });
+                onActiveFrameChange(target.id);
+              }}
               title={`프레임 ${index + 1}`}
               className={cn(
-                "block size-14 overflow-hidden rounded-lg border-2 bg-card/40 transition-colors",
+                "block size-14 overflow-hidden rounded-lg border-2 bg-card/40 transition-colors focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-fg",
                 isHighlighted ? "border-accent" : "border-line hover:border-line-strong",
               )}
             >

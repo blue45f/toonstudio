@@ -6,7 +6,10 @@
  * 어니언스키닝 실제 렌더(캔버스)는 StudioPage 몫이라 이 패널은 설정값만 컨트롤한다.
  */
 import { ChevronLeft, ChevronRight, Copy, Download, Film, Ghost, Pause, Play, Trash2, X } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
+
+import { ActionIcon } from "@/shared/components/icons/ActionIcon";
+import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 
 import { downloadBlob } from "./export/studio-export";
 import {
@@ -65,6 +68,7 @@ export type { StudioFrameAnimAnchorEl, StudioFrameAnimationPanelProps };
 
 export function StudioFrameAnimationPanel({
   element,
+  children,
   title,
   onClose,
   onFramesChange,
@@ -82,17 +86,24 @@ export function StudioFrameAnimationPanel({
   const activeIndex = clampFrameIndex(frames, frameIndexOf(frames, element.activeFrameId));
   const activeFrame = frames[activeIndex];
 
-  // 재생 미리보기 상태 — activeFrameId(탐색 위치)와 별개. 재생 중엔 이 인덱스로만 미리보기를 갱신한다.
-  const [playing, setPlaying] = useState(false);
+  const bt = useBilingual("StudioFrameAnimationPanel");
+  // 재생 중에는 패널의 그림만 바꾼다. 멈추거나 썸네일을 선택할 때 탐색을 한 번만 기록한다.
   const [previewFrameId, setPreviewFrameId] = useState<string | null>(null);
+  const playing = previewFrameId !== null;
+  const previewIndex = frameIndexOf(frames, previewFrameId);
+  const highlightIndex = previewIndex < 0 ? activeIndex : previewIndex;
+  const shown = frames[highlightIndex];
+  function selectFrame(id?: string) {
+    setPreviewFrameId(null);
+    if (id && id !== activeFrame?.id && frames.some(frame => frame.id === id)) onActiveFrameChange(id);
+  }
+  const finishPlayback = useEffectEvent(selectFrame);
 
   useEffect(() => {
-    const activeFrames = element.frames ?? [];
     if (!playing) return;
+    const activeFrames = element.frames ?? [];
     if (activeFrames.length < 2) {
-      // 재생 중 프레임이 삭제되어 1장 이하로 줄면 애니메이션을 재생할 수 없다 — playing state 를
-      // 정지로 되돌리지 않으면 재생 루프만 멈춘 채 버튼은 계속 "정지"(재생 중)로 표시된다.
-      setPlaying(false);
+      setPreviewFrameId(null);
       return;
     }
     const durations = frameDurationsMs(activeFrames, fps);
@@ -101,12 +112,12 @@ export function StudioFrameAnimationPanel({
     let raf = 0;
     const tick = () => {
       const elapsed = performance.now() - start;
-      const idx = frameIndexAtElapsed(durations, elapsed, loop);
-      setPreviewFrameId(activeFrames[idx]?.id ?? null);
       if (!loop && elapsed >= total) {
-        setPlaying(false);
+        finishPlayback(activeFrames.at(-1)?.id);
         return;
       }
+      const idx = frameIndexAtElapsed(durations, elapsed, loop);
+      setPreviewFrameId(activeFrames[idx]?.id ?? null);
       raf = requestAnimationFrame(tick);
     };
     raf = requestAnimationFrame(tick);
@@ -127,21 +138,19 @@ export function StudioFrameAnimationPanel({
     return () => document.removeEventListener("keydown", onKey);
   }, [onClose]);
 
-  const highlightId = playing ? (previewFrameId ?? activeFrame?.id) : activeFrame?.id;
-  const highlightIndex = frameIndexOf(frames, highlightId);
-
+  const pauseToEdit = playing ? bt("정지하면 지금 보는 프레임을 편집할 수 있어요.", "Pause to edit the frame on screen.") : undefined;
   const atCap = frames.length >= MAX_ANIM_FRAMES;
-  const captureReason = captureDisabledReason ?? (atCap ? frozenStatus4Text("studio.frozenStatus4.frame.frameCap", { max: MAX_ANIM_FRAMES }, "프레임은 최대 {max}장까지 만들 수 있어요.") : null);
+  const captureReason = pauseToEdit ?? captureDisabledReason ?? (atCap ? frozenStatus4Text("studio.frozenStatus4.frame.frameCap", { max: MAX_ANIM_FRAMES }, "프레임은 최대 {max}장까지 만들 수 있어요.") : null);
   const playbackDisabledReason =
     frames.length < 2 ? frozenStatus4Text("studio.frozenStatus4.frame.playNeedsFrames", "재생하려면 프레임이 2장 이상 필요해요.") : undefined;
-  const previousFrameDisabledReason = activeIndex === 0 ? frozenStatus4Text("studio.frozenStatus4.frame.firstFrame", "이미 첫 번째 프레임이에요.") : undefined;
-  const duplicateFrameDisabledReason = atCap
+  const previousFrameDisabledReason = pauseToEdit ?? (activeIndex === 0 ? frozenStatus4Text("studio.frozenStatus4.frame.firstFrame", "이미 첫 번째 프레임이에요.") : undefined);
+  const duplicateFrameDisabledReason = pauseToEdit ?? (atCap
     ? frozenStatus4Text("studio.frozenStatus4.frame.frameCap", { max: MAX_ANIM_FRAMES }, "프레임은 최대 {max}장까지 만들 수 있어요.")
-    : undefined;
-  const deleteFrameDisabledReason =
-    frames.length <= 1 ? frozenStatus4Text("studio.frozenStatus4.frame.keepOneFrame", "애니메이션을 유지하려면 프레임이 최소 1장 필요해요.") : undefined;
-  const nextFrameDisabledReason =
-    activeIndex === frames.length - 1 ? frozenStatus4Text("studio.frozenStatus4.frame.lastFrame", "이미 마지막 프레임이에요.") : undefined;
+    : undefined);
+  const deleteFrameDisabledReason = pauseToEdit ?? (
+    frames.length <= 1 ? frozenStatus4Text("studio.frozenStatus4.frame.keepOneFrame", "애니메이션을 유지하려면 프레임이 최소 1장 필요해요.") : undefined);
+  const nextFrameDisabledReason = pauseToEdit ?? (
+    activeIndex === frames.length - 1 ? frozenStatus4Text("studio.frozenStatus4.frame.lastFrame", "이미 마지막 프레임이에요.") : undefined);
 
   function deleteActiveFrame() {
     if (!activeFrame) return;
@@ -252,13 +261,14 @@ export function StudioFrameAnimationPanel({
 
   return (
     <section
+      data-studio-frame-animation=""
       aria-label="프레임 애니메이션"
-      className="absolute right-3 top-3 z-40 flex max-h-[calc(100%-5rem)] w-[min(19rem,calc(100%-1.5rem))] flex-col overflow-hidden rounded-xl border border-line bg-panel/95 shadow-xl"
+      className="absolute right-3 top-3 z-40 flex max-h-[calc(100%-5rem)] w-[min(19rem,calc(100%-1.5rem))] flex-col overflow-hidden rounded-xl border border-line bg-panel shadow-xl"
     >
       {/* 헤더 */}
       <div className="flex items-center justify-between gap-2 border-b border-line/60 px-3 py-2">
         <p className="flex items-center gap-1.5 text-xs font-bold text-fg">
-          <Film size={13} className="shrink-0 text-fg-3" aria-hidden />
+          <ActionIcon icon={Film} glyph="animation" size={22} className="shrink-0" />
           프레임 애니메이션
           <span className="font-medium text-fg-3">{frames.length}장</span>
         </p>
@@ -266,7 +276,7 @@ export function StudioFrameAnimationPanel({
           type="button"
           onClick={onClose}
           aria-label="프레임 애니메이션 패널 닫기"
-          className="grid size-6 place-items-center rounded-lg border border-line text-fg-2 transition-colors hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
+          className="grid size-11 place-items-center rounded-lg border border-line text-fg-2 transition-colors hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
         >
           <X size={13} />
         </button>
@@ -278,18 +288,60 @@ export function StudioFrameAnimationPanel({
             아래 버튼으로 현재 그림을 첫 프레임으로 캡처해 애니메이션을 시작하세요.
           </p>
         )}
-        {frames.length > 0 && (
-          <StudioFrameAnimFilmstrip
-            frames={frames}
-            highlightId={highlightId}
-            onActiveFrameChange={onActiveFrameChange}
-          />
+        {shown && (
+          <div className="space-y-2">
+            <div className="relative overflow-hidden rounded-xl border border-line bg-canvas">
+              <img src={shown.src} alt={bt("프레임 미리보기", "Frame preview")} draggable={false}
+                className="h-[clamp(5rem,18dvh,10rem)] w-full object-contain" />
+              <span className="absolute bottom-1.5 right-1.5 rounded-md border border-line bg-panel px-1.5 py-0.5 text-xs font-semibold tabular-nums text-fg">
+                {highlightIndex + 1} / {frames.length}
+              </span>
+            </div>
+            <div className="grid grid-cols-2 items-stretch gap-2">
+              <StudioToolHintTarget
+                className="w-full"
+                disabled={Boolean(playbackDisabledReason)}
+                unavailableReason={playbackDisabledReason}
+                preferredSide="left"
+                hint={playing ? {
+                  id: "frame-playback-pause",
+                  title: "프레임 애니메이션 정지",
+                  description: "플립북 미리보기를 멈추고 재생헤드를 지금 보고 있는 프레임에 둬요.",
+                  preview: "frame-playback",
+                  previewVariant: "pause",
+                  tip: "정지한 프레임에서 그림이나 개별 표시 시간을 바로 다듬을 수 있어요.",
+                } : {
+                  id: "frame-playback",
+                  title: "프레임 애니메이션 재생",
+                  description: "필름스트립을 프레임별 시간과 FPS 설정에 맞춰 플립북처럼 미리 재생해요.",
+                  preview: "frame-playback",
+                  previewVariant: "play",
+                  tip: "각 프레임에 개별 시간을 입력하면 강조할 동작만 더 오래 보여줄 수 있어요.",
+                }}
+              >
+                <button
+                  type="button"
+                  aria-label={playing ? bt("프레임 애니메이션 정지", "Pause frame animation") : bt("프레임 애니메이션 재생", "Play frame animation")}
+                  onClick={() => playing ? selectFrame(shown.id) : setPreviewFrameId(frames[0]?.id ?? null)}
+                  disabled={Boolean(playbackDisabledReason)}
+                  className={cn(buttonClass({ size: "sm", variant: "solid" }), "min-h-11 w-full gap-1.5")}
+                >
+                  {playing ? <Pause size={13} /> : <Play size={13} />}
+                  {playing ? bt("정지", "Pause") : bt("재생", "Play")}
+                </button>
+              </StudioToolHintTarget>
+              <StudioToggleChip className="min-h-11" active={loop} onClick={() => onSettingsChange({ frameLoop: !loop })} title="반복 재생 켜기/끄기">
+                반복 재생
+              </StudioToggleChip>
+            </div>
+            <StudioFrameAnimFilmstrip frames={frames} highlightId={shown.id} onActiveFrameChange={selectFrame} />
+          </div>
         )}
 
         {activeFrame ? (
           <div
             role="toolbar"
-            aria-label={`선택 프레임 ${activeIndex + 1} 작업`}
+            aria-label={`선택 프레임 ${highlightIndex + 1} 작업`}
             className="grid grid-cols-4 gap-1 rounded-xl border border-line bg-card/45 p-1"
           >
             <StudioToolHintTarget
@@ -334,7 +386,7 @@ export function StudioFrameAnimationPanel({
                 disabled={Boolean(duplicateFrameDisabledReason)}
                 className="flex min-h-11 w-full flex-col items-center justify-center gap-0.5 rounded-lg text-xs font-semibold text-fg-2 transition-colors hover:bg-raised hover:text-fg disabled:opacity-35"
               >
-                <Copy size={14} aria-hidden />
+                <ActionIcon icon={Copy} glyph="duplicate" size={18} />
                 복제
               </button>
             </StudioToolHintTarget>
@@ -357,7 +409,7 @@ export function StudioFrameAnimationPanel({
                 disabled={Boolean(deleteFrameDisabledReason)}
                 className="flex min-h-11 w-full flex-col items-center justify-center gap-0.5 rounded-lg text-xs font-semibold text-bad transition-colors hover:bg-bad/10 disabled:opacity-35"
               >
-                <Trash2 size={14} aria-hidden />
+                <ActionIcon icon={Trash2} glyph="trash" size={18} />
                 삭제
               </button>
             </StudioToolHintTarget>
@@ -430,18 +482,19 @@ export function StudioFrameAnimationPanel({
                   min={16}
                   max={60000}
                   step={10}
-                  value={activeFrame.durationMs ?? ""}
+                  disabled={playing}
+                  value={shown?.durationMs ?? ""}
                   placeholder={`${Math.round(1000 / fps)}`}
                   onChange={(e) => {
                     const raw = e.target.value;
                     onFramesChange(setFrameDuration(frames, activeFrame.id, raw === "" ? null : Number(raw)));
                   }}
-                  className="w-20 rounded-md border border-line bg-canvas px-2 py-1 text-right text-xs text-fg outline-none focus:border-accent/50"
+                  className="min-h-11 w-20 rounded-md border border-line bg-canvas px-2 py-1 text-right text-xs text-fg outline-none focus:border-accent/50"
                 />
               </label>
             )}
 
-            {/* 재생 설정 + 미리보기 */}
+            {/* 재생 속도 */}
             <div className="space-y-1.5 border-t border-line/60 pt-2">
               <StudioSliderRow
                 label="재생 속도 (fps)"
@@ -452,46 +505,12 @@ export function StudioFrameAnimationPanel({
                 onChange={(next) => onSettingsChange({ frameFps: next })}
                 readout={`${fps}`}
               />
-              <div className="flex items-center justify-between gap-2">
-                <StudioToggleChip active={loop} onClick={() => onSettingsChange({ frameLoop: !loop })} title="반복 재생 켜기/끄기">
-                  반복 재생
-                </StudioToggleChip>
-                <span className="text-xs tabular-nums text-fg-3">
-                  {highlightIndex >= 0 ? highlightIndex + 1 : activeIndex + 1} / {frames.length}
-                </span>
-              </div>
-              <StudioToolHintTarget
-                className="w-full"
-                disabled={Boolean(playbackDisabledReason)}
-                unavailableReason={playbackDisabledReason}
-                preferredSide="left"
-                hint={playing ? {
-                  id: "frame-playback-pause",
-                  title: "프레임 애니메이션 정지",
-                  description: "플립북 미리보기를 멈추고 재생헤드를 지금 보고 있는 프레임에 둬요.",
-                  preview: "frame-playback",
-                  previewVariant: "pause",
-                  tip: "정지한 프레임에서 그림이나 개별 표시 시간을 바로 다듬을 수 있어요.",
-                } : {
-                  id: "frame-playback",
-                  title: "프레임 애니메이션 재생",
-                  description: "필름스트립을 프레임별 시간과 FPS 설정에 맞춰 플립북처럼 미리 재생해요.",
-                  preview: "frame-playback",
-                  previewVariant: "play",
-                  tip: "각 프레임에 개별 시간을 입력하면 강조할 동작만 더 오래 보여줄 수 있어요.",
-                }}
-              >
-                <button
-                  type="button"
-                  onClick={() => setPlaying((v) => !v)}
-                  disabled={Boolean(playbackDisabledReason)}
-                  className={cn(buttonClass({ size: "sm", variant: "outline" }), "w-full gap-1.5")}
-                >
-                  {playing ? <Pause size={13} /> : <Play size={13} />}
-                  {playing ? "정지" : "재생"}
-                </button>
-              </StudioToolHintTarget>
             </div>
+
+            {/* 소리와 함께 재생하는 도구는 미리보기와 동시에 실행하지 않는다. */}
+            {children && (playing ? (
+              <p className="text-xs text-fg-2">{pauseToEdit}</p>
+            ) : children)}
 
             {/* 어니언스키닝 */}
             <div className="space-y-1.5 border-t border-line/60 pt-2">
@@ -613,7 +632,7 @@ export function StudioFrameAnimationPanel({
                 type="button"
                 onClick={() => setExportOpen((v) => !v)}
                 aria-expanded={exportOpen}
-                className="flex w-full items-center gap-1.5 px-2.5 py-2 text-xs font-medium text-fg-2 transition-colors hover:text-fg"
+                className="flex min-h-11 w-full items-center gap-1.5 px-2.5 py-2 text-xs font-medium text-fg-2 transition-colors hover:text-fg"
               >
                 <Download size={13} className="text-accent" />
                 애니메이션 내보내기 (WebM · GIF · APNG)

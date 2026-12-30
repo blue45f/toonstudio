@@ -385,23 +385,6 @@ export const StudioCanvasModalsBody = memo(function StudioCanvasModalsBody({
       )}
       {frameAnimOpen && frameAnimEl && (
         <Suspense fallback={null}>
-          <StudioFrameDrawingRoleBar
-            frames={frameAnimEl.frames ?? []}
-            activeFrameId={frameAnimEl.activeFrameId}
-            onFramesChange={(frames) => patchEl(frameAnimEl.id, { frames })}
-          />
-          <StudioFrameSoundtrackBar
-            frames={frameAnimEl.frames ?? []}
-            fps={frameAnimEl.frameFps}
-            loop={frameAnimEl.frameLoop !== false}
-            soundtrack={frameAnimEl.frameSoundtrack}
-            onSoundtrackChange={(soundtrack) => patchEl(frameAnimEl.id, { frameSoundtrack: soundtrack ?? undefined })}
-            onActiveFrameChange={(frameId) => {
-              const frame = frameAnimEl.frames?.find((item) => item.id === frameId);
-              if (!frame) return;
-              patchElCoalesced(frameAnimEl.id, { activeFrameId: frameId, src: frame.src }, `frame-sound-${frameAnimEl.id}`);
-            }}
-          />
           <StudioFrameAnimationPanel
             element={frameAnimEl}
             title={title}
@@ -431,7 +414,25 @@ export const StudioCanvasModalsBody = memo(function StudioCanvasModalsBody({
             }}
             onionSkin={onionSkin}
             onOnionSkinChange={setOnionSkin}
-          />
+          >
+            <StudioFrameDrawingRoleBar
+              frames={frameAnimEl.frames ?? []}
+              activeFrameId={frameAnimEl.activeFrameId}
+              onFramesChange={(frames) => patchEl(frameAnimEl.id, { frames })}
+            />
+            <StudioFrameSoundtrackBar
+              frames={frameAnimEl.frames ?? []}
+              fps={frameAnimEl.frameFps}
+              loop={frameAnimEl.frameLoop !== false}
+              soundtrack={frameAnimEl.frameSoundtrack}
+              onSoundtrackChange={(soundtrack) => patchEl(frameAnimEl.id, { frameSoundtrack: soundtrack ?? undefined })}
+              onActiveFrameChange={(frameId) => {
+                const frame = frameAnimEl.frames?.find((item) => item.id === frameId);
+                if (!frame) return;
+                patchElCoalesced(frameAnimEl.id, { activeFrameId: frameId, src: frame.src }, `frame-sound-${frameAnimEl.id}`);
+              }}
+            />
+          </StudioFrameAnimationPanel>
         </Suspense>
       )}
       {timelineOpen && (

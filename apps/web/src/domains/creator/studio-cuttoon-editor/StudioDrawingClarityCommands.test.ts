@@ -15,7 +15,8 @@ describe("간단한 그리기 검색 명령의 목적지", () => {
     ["window.right-panel", "openLayers"], ["view.navigator", "openInspector"],
     ["canvas.document-settings", "openInspector"],
     ["filter.levels", "openInspector"], ["filter.tone-curve", "openInspector"],
-    ["window.collapse-side-panels", "closePanels"], ["window.command-bar", "showSavedLayout"],
+    ["animation.frame-cel", "closePanels"], ["window.collapse-side-panels", "closePanels"],
+    ["window.command-bar", "showSavedLayout"],
     ["file.project-tools", "showSavedLayout"],
   ] as const)("%s는 같은 편집기의 %s를 열고 원래 명령을 한 번 실행한다", (commandId, destination) => {
     const ui = presentation(), original = vi.fn();

@@ -151,7 +151,7 @@ export function StudioFrameSoundtrackBar({
     <section
       data-testid="frame-soundtrack-bar"
       aria-label="셀 애니메이션 소리"
-      className="absolute bottom-24 right-3 z-40 w-[min(18rem,calc(100%-1.5rem))] rounded-xl border border-line bg-panel/95 p-2 shadow-xl [word-break:keep-all]"
+      className="min-w-0 rounded-xl border border-line bg-card/45 p-2 [word-break:keep-all]"
     >
       <div className="flex items-center justify-between gap-1 px-1">
         <p className="text-xs font-semibold text-fg">셀 소리</p>
@@ -164,7 +164,7 @@ export function StudioFrameSoundtrackBar({
           </span>
         ) : null}
       </div>
-      <p className="px-1 text-xs text-fg-2">{soundtrack ? soundtrack.label : "짧은 소리를 붙이면 셀이 소리에 맞춰 넘어가요."}</p>
+      <p className="px-1 text-xs text-fg-2 [overflow-wrap:anywhere]">{soundtrack ? soundtrack.label : "짧은 소리를 붙이면 셀이 소리에 맞춰 넘어가요."}</p>
       <div className="mt-1 grid grid-cols-2 gap-1">
         <label className="inline-flex min-h-11 cursor-pointer items-center justify-center rounded-lg border border-line bg-card px-2 text-sm font-semibold text-fg">
           소리 붙이기
