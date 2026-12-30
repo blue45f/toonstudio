@@ -32,6 +32,7 @@ import {
   STUDIO_MENU_ITEM_INVENTORY,
 } from "./studio-command-catalog";
 import { STUDIO_EDIT_MENU_COMMAND_ORDER } from "./studio-edit-controls";
+import { searchStudio } from "./studio-command-search";
 import { STUDIO_QUICK_ACCESS_COMMAND_IDS } from "./studio-quick-access-integration";
 import { QUICK_ACTION_IDS } from "./studio-quick-actions";
 import {
@@ -426,6 +427,23 @@ describe("studio command catalog — terminology dictionary", () => {
   for (const entry of STUDIO_COMMAND_CATALOG) {
     registry.register(toStudioCommand(entry));
   }
+
+  it.each([
+    ["마술봉", "tool.magic-wand"],
+    ["매직완드", "tool.magic-wand"],
+    ["Magic wand", "tool.magic-wand"],
+    ["빠른 선택", "tool.quick-select"],
+    ["Quick select", "tool.quick-select"],
+    ["Quick selection", "tool.quick-select"],
+    ["선택 브러시", "tool.selection-brush"],
+    ["Selection brush", "tool.selection-brush"],
+    ["선택 해제", "select.deselect"],
+    ["선택 반전", "select.invert"],
+    ["올가미 선택", "tool.lasso"],
+  ])("F1에서 ‘%s’의 첫 명령은 %s이다", (query, commandId) => {
+    const first = searchStudio(query).sections.find(section => section.kind === "command")?.results[0];
+    expect(first?.entry.target).toEqual({ type: "command", commandId });
+  });
 
   it("resolves CSP wording to our command", () => {
     expect(registry.resolveTerminology("스포이트").map((c) => c.id)).toEqual([

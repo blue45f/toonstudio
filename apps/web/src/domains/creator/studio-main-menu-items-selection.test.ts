@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it, vi } from "vitest";
 
 import { STUDIO_COLOR_VISION_HINTS } from "./color/color-vision-coach";
+import { createStudioCommandExecutionBindings } from "./hardware/command-execution-registry";
 import { catalogShortcutIndex } from "./studio-command-catalog";
 import { buildStudioSelectToolMenuItems } from "./studio-main-menu-items-selection";
 import { resolveStudioViewShortcut } from "./studio-view-controls";
@@ -93,7 +94,10 @@ type StateOverrides = Partial<Omit<StudioMainMenuBuilderState, "edit">> & {
   edit?: Partial<StudioMainMenuEditAvailability>;
 };
 
-function buildSelectItems(overrides: StateOverrides = {}): StudioMainMenuItem[] {
+function buildSelectItems(
+  overrides: StateOverrides = {},
+  activatePixelSelectionTool: StudioMainMenuUiActions["activatePixelSelectionTool"] = vi.fn(),
+): StudioMainMenuItem[] {
   const { edit, ...rest } = overrides;
   const context: StudioMainMenuItemContext = {
     state: { ...BASE_STATE, ...rest, edit: { ...AVAILABLE_EDIT, ...edit } },
@@ -104,7 +108,7 @@ function buildSelectItems(overrides: StateOverrides = {}): StudioMainMenuItem[] 
       },
     }),
     ui: {
-      activatePixelSelectionTool: vi.fn(),
+      activatePixelSelectionTool,
       enterQuickMask: vi.fn(),
       commitQuickMask: vi.fn(),
     } as unknown as StudioMainMenuUiActions,
@@ -124,16 +128,45 @@ const TOOL_ROW_IDS = [
   "lasso",
   "poly-lasso",
   "magic-wand",
+  "quick-select",
+  "selection-brush",
   "color-range",
 ] as const;
 
 describe("select 그룹 — 픽셀 선택 행의 정직성 (D6)", () => {
-  it("래스터 대상을 확보할 수 있으면 7행 모두 활성이다", () => {
+  it("래스터 대상을 확보할 수 있으면 선택 도구 8개와 퀵 마스크가 모두 활성이다", () => {
     const items = buildSelectItems();
+    expect(items.map(item => item.id)).toEqual([...TOOL_ROW_IDS, "quick-mask"]);
     for (const id of TOOL_ROW_IDS) {
       expect(itemById(items, id).disabled, id).toBeFalsy();
     }
     expect(itemById(items, "quick-mask").disabled).toBeFalsy();
+  });
+
+  it.each([
+    ["magic-wand", "wand", "자동 선택 (마술봉)", "Magic wand"],
+    ["quick-select", "quick-select", "빠른 선택", "Quick select"],
+    ["selection-brush", "brush", "선택 브러시", "Selection brush"],
+  ] as const)("%s 메뉴와 F1이 같은 도구를 켜고 끄며 잠금 사유를 공유한다", (id, tool, label, labelEn) => {
+    const activate = vi.fn();
+    const items = buildSelectItems({}, activate);
+    const row = itemById(items, id);
+    const commandId = `tool.${id}`;
+    expect(row).toMatchObject({ commandId, label, labelEn, selectionRole: "radio", checked: false });
+    const binding = createStudioCommandExecutionBindings([{ items }]).find(item => item.commandId === commandId);
+    expect(binding?.execute).toBe(row.onSelect);
+    binding?.execute();
+    expect(activate).toHaveBeenCalledExactlyOnceWith(tool);
+
+    const armed = buildSelectItems({ pixelSelectionTool: tool, edit: { cropLayerDisabled: true } }, activate);
+    expect(armed.filter(item => item.checked).map(item => item.id)).toEqual([id]);
+    expect(itemById(armed, id).disabled).toBe(false);
+    itemById(armed, id).onSelect();
+    expect(activate.mock.calls).toEqual([[tool], [tool]]);
+
+    const locked = buildSelectItems({ edit: { cropLayerDisabled: true } });
+    const blocked = createStudioCommandExecutionBindings([{ items: locked }]).find(item => item.commandId === commandId);
+    expect(blocked).toMatchObject({ disabled: true, unavailableReason: itemById(locked, id).unavailableReason });
   });
 
   it("무장할 래스터가 없으면 레이어 그룹처럼 사유와 함께 비활성화한다", () => {

@@ -170,7 +170,10 @@ describe("영어 화면의 «기능·설정 찾기» 창", () => {
         </Command.List>
       </Command>,
     );
-    expect(container.textContent).toContain("Why: Canvas tools can't be used in a story or planning document.");
+    const reasons = container.querySelectorAll("[data-search-unavailable-reason=true]");
+    expect(reasons).toHaveLength(1);
+    expect(reasons[0]?.textContent).toBe("Canvas tools can't be used in a story or planning document.");
+    expect(container.textContent).toContain("Needs: the manuscript editor, editing text or a balloon");
     expect(container.innerHTML).not.toMatch(HANGUL);
   });
 

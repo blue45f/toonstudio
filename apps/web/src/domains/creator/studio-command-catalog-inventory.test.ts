@@ -49,6 +49,12 @@ function readSource(relative: string): string {
 }
 
 describe("s3-12 inventory — menu equivalence (the 138+ baseline)", () => {
+  it.each(["magic-wand", "quick-select", "selection-brush"])("선택 메뉴 %s는 고유한 도구 명령 하나로 연결된다", id => {
+    const path = `select/${id}`;
+    expect(STUDIO_MENU_ITEM_INVENTORY).toContain(path);
+    expect(findCatalogEntriesBySource("menu", path).map(entry => entry.id)).toEqual([`tool.${id}`]);
+  });
+
   it("the menu inventory and the catalog claim exactly the same rows", () => {
     expect(STUDIO_MENU_ITEM_INVENTORY).toHaveLength(
       STUDIO_COMMAND_SOURCES.menu.measuredCount,
