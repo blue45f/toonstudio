@@ -948,6 +948,7 @@ apps/web/src/domains/creator/brush/studio-draw-pointer-start-plan-boundary.test.
 apps/web/src/domains/creator/brush/studio-draw-ux.test.ts
 apps/web/src/domains/creator/brush/studio-drawing-library-strategy.test.ts
 apps/web/src/domains/creator/brush/studio-drawing-main-thread-harden-boundary.test.ts
+apps/web/src/domains/creator/brush/studio-drawing-palette-workspace-boundary.test.ts
 apps/web/src/domains/creator/brush/studio-drawing-pointer-transport.test.ts
 apps/web/src/domains/creator/brush/studio-dry-media-union-continuation-scratch-arena.test.ts
 apps/web/src/domains/creator/brush/studio-dry-media-union-continuation-worker-runtime.test.ts
@@ -1223,6 +1224,7 @@ apps/web/src/domains/creator/cuttoon-edit/studio-host-brush-import-feedback.test
 apps/web/src/domains/creator/cuttoon-edit/studio-host-draw-mode-restore.test.ts
 apps/web/src/domains/creator/cuttoon-edit/studio-host-helpers-edit.test.ts
 apps/web/src/domains/creator/cuttoon-edit/studio-host-publish-continuity-helpers.test.ts
+apps/web/src/domains/creator/cuttoon-edit/studio-host-workspace-layout-and-modal-helpers.test.ts
 apps/web/src/domains/creator/cuttoon-editor/slices/useBrushSymmetrySlice.test.ts
 apps/web/src/domains/creator/cuttoon-editor/studio-artwork-prop-source.test.ts
 apps/web/src/domains/creator/cuttoon-editor/use-studio-drawing-intent.test.ts
