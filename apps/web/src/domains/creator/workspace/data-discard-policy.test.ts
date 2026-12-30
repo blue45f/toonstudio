@@ -181,7 +181,11 @@ describe("V12 in-place cutover data-discard policy", () => {
     expect(palettePanel).toContain("getProductStudioPaletteSqliteRepository");
     const brandKitPanel = source("../StudioBrandKitPanel.tsx");
     expect(brandKitPanel).toContain("getProductStudioBrandKitSqliteRepository");
-    const studioPage = readStudioCuttoonEditorHostSource();
+    const studioPage = [
+      readStudioCuttoonEditorHostSource(),
+      source("../cuttoon-editor/useStudioSavedClipLibrary.ts"),
+    ].join("\n");
+    expect(studioPage).toContain("useStudioSavedClipLibrary");
     expect(studioPage).toContain("getProductStudioSavedClipSqliteRepository");
     const crdtOutbox = source("../live/studio-crdt-outbox.ts");
     expect(crdtOutbox).toContain("acquireStudioLocalDatabase");

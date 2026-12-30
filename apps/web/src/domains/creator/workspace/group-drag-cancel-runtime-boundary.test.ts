@@ -48,8 +48,8 @@ describe("Studio group drag cancellation runtime boundary", () => {
   it("consumes Escape for an active drag before drawing or selection Escape semantics run", () => {
     const start = pageSource.indexOf('} else if (e.key === "Escape") {');
     const end = pageSource.indexOf(
-      "} else if (\n        !mod",
-      start + 1,
+      "\n      } else if (",
+      start + '} else if (e.key === "Escape") {'.length,
     );
     expect(start).toBeGreaterThanOrEqual(0);
     expect(end).toBeGreaterThan(start);
