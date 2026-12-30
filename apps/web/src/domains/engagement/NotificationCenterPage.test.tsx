@@ -52,9 +52,9 @@ function cardCount(container: HTMLElement): number {
   return container.querySelectorAll("article[aria-label]").length;
 }
 
-function renderPage() {
+function renderPage(initialPath = "/notifications") {
   return render(
-    <MemoryRouter initialEntries={["/notifications"]}>
+    <MemoryRouter initialEntries={[initialPath]}>
       <NotificationCenterPage />
     </MemoryRouter>,
   );
@@ -239,6 +239,31 @@ describe("저장된 연재 예정 알림의 언어", () => {
       act(() => useI18n.setState({ lang: "ko" }));
       expect(screen.getByRole("article", { name: "My title 오늘 연재 예정" })).toBeTruthy();
       expect(screen.getByText("등록된 연재 요일 메타데이터 기준이에요. 새 회차 공개 여부는 제공 플랫폼에서 확인해 주세요.")).toBeTruthy();
+      expect(useEngagement.getState().notifications).toBe(stored);
+    } finally { act(() => useI18n.setState({ lang: previous })); }
+  });
+  it("언어를 바꾸면 현재 검색어로 연재 예정 알림을 다시 거른다", () => {
+    const previous = useI18n.getState().lang;
+    try {
+      useI18n.setState({ lang: "en" });
+      const notice: EngagementNotification = {
+        ...makeNotification(1), category: "release", sourceKey: "catalog-release:title:2026-11-05",
+        scheduledTitleName: "My title", title: "My title is scheduled for today",
+        body: "Based on the listed serialization schedule.",
+      };
+      useEngagement.getState().upsertNotifications([notice]);
+      renderPage("/notifications?q=scheduled+for+today");
+      expect(screen.getByRole("article", { name: notice.title })).toBeTruthy();
+      const stored = useEngagement.getState().notifications;
+
+      act(() => useI18n.setState({ lang: "ko" }));
+      expect(screen.queryByRole("article", { name: "My title 오늘 연재 예정" })).toBeNull();
+      expect(screen.getByTestId("notification-search-empty")).toBeTruthy();
+      expect(useEngagement.getState().notifications).toBe(stored);
+
+      act(() => useI18n.setState({ lang: "en" }));
+      expect(screen.getByRole("article", { name: notice.title })).toBeTruthy();
+      expect(screen.queryByTestId("notification-search-empty")).toBeNull();
       expect(useEngagement.getState().notifications).toBe(stored);
     } finally { act(() => useI18n.setState({ lang: previous })); }
   });
