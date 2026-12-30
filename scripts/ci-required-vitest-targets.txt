@@ -1225,9 +1225,11 @@ apps/web/src/domains/creator/generative/layered-stage-image-assets.test.ts
 apps/web/src/domains/creator/generative/layered-stage-sqlite-storage.test.ts
 apps/web/src/domains/creator/generative/layered-stage-storage-authority.test.ts
 apps/web/src/domains/creator/generative/layered-stage-storage-compatibility.test.ts
+apps/web/src/domains/creator/generative/motion-production-client.test.ts
 apps/web/src/domains/creator/generative/motion-workflow-editor.test.ts
 apps/web/src/domains/creator/generative/motion-workflow-storage.test.ts
 apps/web/src/domains/creator/generative/motion-workflow.test.ts
+apps/web/src/domains/creator/generative/studio-artifact-download.test.ts
 apps/web/src/domains/creator/generative/studio-collab-palette-recipe-bundle.test.ts
 apps/web/src/domains/creator/generative/use-layered-stage-document-handoff.test.tsx
 apps/web/src/domains/creator/generative/use-layered-stage-document-recovery.test.tsx
