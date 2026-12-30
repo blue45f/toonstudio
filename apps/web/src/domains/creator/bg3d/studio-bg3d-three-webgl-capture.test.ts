@@ -432,6 +432,31 @@ describe("Three WebGL Studio 3D capture adapter", () => {
     expect(depthTargetDispose).toHaveBeenCalledTimes(4);
   });
 
+  it("keeps submitted color and export shadows alive when the next pass throws synchronously", async () => {
+    const fence = deferred<THREE.TypedArray>(), f = fixture({ readback: fence.promise });
+    const light = new THREE.DirectionalLight();
+    const viewportMap = new THREE.WebGLRenderTarget(8, 8), outputMap = new THREE.WebGLRenderTarget(8, 8);
+    const disposeOutput = vi.spyOn(outputMap, "dispose"), disposeViewport = vi.spyOn(viewportMap, "dispose");
+    const failure = new Error("depth submission failed"); light.castShadow = true; light.shadow.map = viewportMap; f.scene.add(light);
+    vi.mocked(f.renderer.render).mockImplementation((renderedScene) => {
+      if (renderedScene === f.scene) light.shadow.map = outputMap;
+    });
+    captureDepthMock.mockImplementationOnce(() => { throw failure; });
+    const pending = f.adapter.capture({ width: 2, height: 2, includeDepth: true,
+      background: { color: "#ffffff", alpha: 1 } });
+    const rejected = expect(pending).rejects.toBe(failure); let settled = false;
+    void pending.then(() => { settled = true; }, () => { settled = true; });
+    try {
+      await new Promise(resolve => setTimeout(resolve, 0));
+      expectLiveRendererStateRestored(f);
+      expect(light.shadow.map).toBe(viewportMap);
+      expect(settled).toBe(false); expect(disposeOutput).not.toHaveBeenCalled();
+    } finally {
+      fence.resolve(f.bottomUpRgba); await rejected;
+    }
+    expect(disposeOutput).toHaveBeenCalledOnce(); expect(disposeViewport).not.toHaveBeenCalled(); viewportMap.dispose();
+  });
+
   it("restores state when the offscreen color scene pass throws before readback submission", async () => {
     const f = fixture();
     const failure = new Error("offscreen scene render failed");
