@@ -118,7 +118,13 @@ export async function sendReverseProp(
   }
 }
 
-export async function downloadReverseProp({ glb }: ReversePropModel, signal: AbortSignal) {
+export async function downloadReverseProp(
+  { glb }: ReversePropModel, rights: StudioLift3dRightsDeclaration, signal: AbortSignal,
+) {
+  signal.throwIfAborted();
+  if (rights.status !== "owned" && rights.status !== "public-domain") {
+    throw new Error("GLB 파일을 반출하려면 원화 이용 권리를 확인해 주세요.");
+  }
   const { downloadBlob } = await import("../export/studio-export");
   signal.throwIfAborted();
   downloadBlob(new Blob([glb.bytes], { type: glb.mimeType }), glb.fileName);
