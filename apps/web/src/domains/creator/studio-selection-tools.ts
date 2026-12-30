@@ -591,6 +591,19 @@ export function expandContractSelection(
       nextSubs.push({ mode: sp.mode, points: scaled });
     }
   }
+  // Inverted storage describes the excluded region. Contracting the visible
+  // selection must also exclude the image border, after all hole/brush edits.
+  // Appending stored "add" strips preserves the original combine order.
+  if (sel.invert && amount < 0) {
+    const inset = Math.min(0.45, -amount);
+    const strips = [
+      rectSelectionPolygon({ x: 0, y: 0 }, { x: inset, y: 1 }),
+      rectSelectionPolygon({ x: 1 - inset, y: 0 }, { x: 1, y: 1 }),
+      rectSelectionPolygon({ x: 0, y: 0 }, { x: 1, y: inset }),
+      rectSelectionPolygon({ x: 0, y: 1 - inset }, { x: 1, y: 1 }),
+    ];
+    for (const points of strips) nextSubs.push({ mode: "add", points });
+  }
   const next = { ...sel, subpaths: nextSubs };
   return isSelectionUsable(next) ? next : null;
 }

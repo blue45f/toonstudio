@@ -468,8 +468,25 @@ describe("selectAllPixels / expandContractSelection", () => {
     expect(selectedX(contracted)).toEqual([0.1, 0.35]);
     expect(selectedX(source)).toEqual([0.1, 0.18, 0.35, 0.41]);
     expect(buildSelectionMaskPlan(contracted, 100, 100)).toMatchObject({
-      invert: true, featherPx: 5, steps: [{ op: "fill" }, { op: "erase" }],
+      invert: true, featherPx: 5, steps: [{ op: "fill" }, { op: "erase" }, ...Array.from({ length: 4 }, () => ({ op: "fill" }))],
     });
+  });
+
+  it("반전 선택 축소는 중앙 구멍과 이미지 네 가장자리를 모두 제외한다", () => {
+    const hole = toggleSelectionInvert(addSelectionSubpath(null, "add",
+      rectSelectionPolygon({ x: 0.35, y: 0.35 }, { x: 0.65, y: 0.65 }))!);
+    const source = addBrushSubpath(hole, "add", [{ x: 0.02, y: 0.5 }], 0.15);
+    const contracted = expandContractSelection(source, -0.1);
+    expect(pointInSelection(contracted, { x: 0.5, y: 0.5 })).toBe(false);
+    for (const point of [{ x: 0.01, y: 0.5 }, { x: 0.99, y: 0.5 }, { x: 0.5, y: 0.01 }, { x: 0.5, y: 0.99 }]) {
+      expect(pointInSelection(source, point)).toBe(true);
+      expect(pointInSelection(contracted, point)).toBe(false);
+    }
+    expect(pointInSelection(contracted, { x: 0.18, y: 0.5 })).toBe(true);
+    expect(pointInSelection(contracted, { x: 0.5, y: 0.18 })).toBe(true);
+    expect(buildSelectionMaskPlan(contracted, 100, 100)?.steps.slice(-4)).toMatchObject(
+      Array.from({ length: 4 }, () => ({ op: "fill" })),
+    );
   });
 
   it("축소 — 너무 작아지면 null, 전체 선택 축소는 안쪽 박스로", () => {
