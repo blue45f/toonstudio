@@ -5,6 +5,7 @@ apps/admin-web/src/domains/console
 apps/admin-web/src/domains/operations/nestjs-quality
 apps/admin-web/src/domains/production/changes
 apps/admin-web/src/domains/workspace
+apps/admin-web/src/platform/http/admin-api.test.ts
 apps/admin-web/src/platform/http/workspace-api.test.ts
 apps/api/src/config/api-body-parser-boundary.test.ts
 apps/api/src/config/cors.test.ts
