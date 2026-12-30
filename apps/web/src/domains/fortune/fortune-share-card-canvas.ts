@@ -584,8 +584,12 @@ function drawPoster(dc: DrawContext, options: RenderFortuneShareCardOptions, dry
     ctx.clip();
     ctx.fillStyle = oklchToRgba(0.2, 0.02, 60);
     ctx.fillRect(CARD_PADDING, y, 54, 54);
-    if (avatar) {
-      ctx.drawImage(avatar, CARD_PADDING, y, 54, 54);
+    if (avatar && avatar.naturalWidth > 0 && avatar.naturalHeight > 0) {
+      // Match the DOM preview's object-fit: cover without distorting portraits.
+      const cropSide = Math.min(avatar.naturalWidth, avatar.naturalHeight);
+      const cropX = (avatar.naturalWidth - cropSide) / 2;
+      const cropY = (avatar.naturalHeight - cropSide) / 2;
+      ctx.drawImage(avatar, cropX, cropY, cropSide, cropSide, CARD_PADDING, y, 54, 54);
     } else if (character.name) {
       ctx.fillStyle = accent;
       setFont(ctx, 800, 20);

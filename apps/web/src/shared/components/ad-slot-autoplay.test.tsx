@@ -193,6 +193,39 @@ describe("useCarouselAutoplay", () => {
     }
   });
 
+  it("드래그와 호버·포커스·비가시 상태가 겹쳐도 손을 떼기 전에는 다시 시작하지 않는다", () => {
+    const { api, scrollNext } = createFakeEmbla();
+    render(<Harness emblaApi={api as unknown as UseEmblaCarouselType[1]} enabled />);
+    const container = screen.getByTestId("carousel");
+    const first = screen.getAllByRole("button")[0]!;
+
+    // Hover begins before pointerDown; the pointer subscription must remain active.
+    fireEvent.mouseEnter(container);
+    act(() => api.emit("pointerDown"));
+    fireEvent.focus(first);
+    fireEvent.mouseLeave(container);
+    fireEvent.blur(first, { relatedTarget: document.body });
+    act(() => vi.advanceTimersByTime(10_400));
+    expect(scrollNext).not.toHaveBeenCalled();
+
+    act(() => {
+      visibilityState = "hidden";
+      document.dispatchEvent(new Event("visibilitychange"));
+    });
+    act(() => {
+      visibilityState = "visible";
+      document.dispatchEvent(new Event("visibilitychange"));
+    });
+    act(() => vi.advanceTimersByTime(10_400));
+    expect(scrollNext).not.toHaveBeenCalled();
+
+    act(() => api.emit("pointerUp"));
+    act(() => vi.advanceTimersByTime(5199));
+    expect(scrollNext).not.toHaveBeenCalled();
+    act(() => vi.advanceTimersByTime(1));
+    expect(scrollNext).toHaveBeenCalledTimes(1);
+  });
+
   it("prefers-reduced-motion 실시간 변경 이벤트에 맞춰 멈추고 다시 시작한다", () => {
     const { api, scrollNext } = createFakeEmbla();
     render(<Harness emblaApi={api as unknown as UseEmblaCarouselType[1]} enabled />);

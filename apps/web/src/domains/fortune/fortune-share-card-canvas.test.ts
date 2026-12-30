@@ -41,8 +41,9 @@ function makeMockContext() {
     fillText: vi.fn((text: string) => fills.push(text)),
     measureText: vi.fn((text: string) => ({ width: text.length * 7 })),
     createLinearGradient: vi.fn(() => ({ addColorStop: vi.fn() })),
-    drawImage: vi.fn((_img: unknown, _x: number, _y: number, w: number, h: number) => {
-      drawnImages.push({ w, h });
+    drawImage: vi.fn((_img: unknown, ...args: number[]) => {
+      const [w, h] = args.slice(-2);
+      drawnImages.push({ w: w!, h: h! });
       strokes.push("drawImage");
     }),
   };
@@ -96,6 +97,8 @@ beforeEach(() => {
   });
 
   class MockImage {
+    naturalWidth = 200;
+    naturalHeight = 100;
     onload: (() => void) | null = null;
     onerror: (() => void) | null = null;
     private _crossOrigin: string | null = null;
@@ -150,6 +153,19 @@ describe("renderFortuneShareCardPng", () => {
     expect(lastMock.fills).toContain("92");
     expect(lastMock.fills).toContain("행운 컬러");
     expect(lastMock.fills).toContain("www.toonstudio.cloud/fortune");
+  });
+
+  it("가로로 긴 캐릭터 아바타를 DOM cover와 동일하게 중앙 정사각형으로 그린다", async () => {
+    await renderFortuneShareCardPng({
+      result: baseResult,
+      character: { ...baseCharacter, avatarUrl: "https://cdn.example.com/ara.png" },
+      tab: "prescription",
+      dateLabel: "2026년 12월 30일",
+    });
+
+    expect(lastMock.ctx.drawImage).toHaveBeenCalledWith(
+      expect.anything(), 50, 0, 100, 100, expect.any(Number), expect.any(Number), 54, 54,
+    );
   });
 
   it("아바타 이미지 로드에 실패해도 예외 없이 이니셜 폴백으로 그린다", async () => {
