@@ -49,21 +49,21 @@ function preview(page: PageState, frameId: string | null, patch: Partial<StudioB
 }
 
 describe("장면 복사 대상", () => {
-  it("현재 컷과 빈 컷을 구분하고 원래 장면·프레임·페이지 크기를 유지한다", () => {
+  it("현재 컷과 빈 컷을 구분하고 원래 장면·프레임·페이지 크기를 유지한다", async () => {
     const page = makePage();
     const original = structuredClone(page);
     expect(listStudioBg3dCutTargets({ page, bundleId })?.targets).toEqual([
       { frame: page.elements[2], number: 2, width: 300, height: 800 },
     ]);
-    const plan = preview(page, "other");
+    const plan = await preview(page, "other");
     expect(plan?.elements).toBe(page.elements);
     expect(plan?.groups).toBe(page.groups);
     expect(plan?.canvasH).toBe(page.canvasH);
     expect(plan?.insertion).toEqual({ cut: page.elements[2], at: 3, bindToCut: true });
     expect(plan?.render).not.toHaveProperty("cutCopy");
-    expect(preview(page, "original")).toBeNull();
-    expect(preview(page, "missing")).toBeNull();
-    expect(preview(page, "")).toBeNull();
+    expect(await preview(page, "original")).toBeNull();
+    expect(await preview(page, "missing")).toBeNull();
+    expect(await preview(page, "")).toBeNull();
     expect(page).toEqual(original);
   });
 
@@ -73,41 +73,41 @@ describe("장면 복사 대상", () => {
     ["잠긴 폴더", frame("other", 448, { groupId: "frozen" })],
     ["원고를 벗어난 컷", frame("other", 1200)],
     ["크기가 없는 컷", frame("other", 448, { height: 0 })],
-  ] as const)("%s에는 넣지 않는다", (_, target) => {
+  ] as const)("%s에는 넣지 않는다", async (_, target) => {
     const page = makePage();
     page.groups?.push({ ...createLayerGroup("frozen", "잠금"), locked: true });
     page.elements[2] = target;
-    expect(preview(page, "other")).toBeNull();
+    expect(await preview(page, "other")).toBeNull();
     expect(listStudioBg3dCutTargets({ page, bundleId })?.targets).toHaveLength(0);
   });
 
   it.each([
     { x: 50, y: 550 }, { x: 40, y: 120, frameClipId: "other", hidden: true },
     { x: 0, y: 430, noClip: true, hidden: true },
-  ])("현재 보이지 않는 그림과 컷 밖에 걸친 그림도 보존한다", fields => {
+  ])("현재 보이지 않는 그림과 컷 밖에 걸친 그림도 보존한다", async fields => {
     const page = makePage();
     page.elements.push({ id: "ink", type: "image", src: png, rotation: 0, width: 100, height: 180, ...fields });
-    expect(preview(page, "other")).toBeNull();
+    expect(await preview(page, "other")).toBeNull();
   });
 
-  it("잠긴 원본·중복 식별자·혼합 폴더·묶음 교체 뒤에는 다른 컷에도 복사하지 않는다", () => {
+  it("잠긴 원본·중복 식별자·혼합 폴더·묶음 교체 뒤에는 다른 컷에도 복사하지 않는다", async () => {
     for (const change of [{ locked: true }, { id: "original" }, { bg3dLtBundleId: "wrong" }, { src: "bg3d-lt-artifact:broken" }]) {
       const page = makePage();
       Object.assign(page.elements[1], change);
-      expect(preview(page, null)).toBeNull();
+      expect(await preview(page, null)).toBeNull();
     }
     const page = makePage();
     page.elements.push(frame("mixed", 900, { groupId: "g" }));
-    expect(preview(page, null)).toBeNull();
+    expect(await preview(page, null)).toBeNull();
   });
 
-  it("연결 해제·인물 교체·분리된 이미지·다른 페이지는 원본 갱신으로 처리하지 않는다", () => {
+  it("연결 해제·인물 교체·분리된 이미지·다른 페이지는 원본 갱신으로 처리하지 않는다", async () => {
     const page = makePage();
-    expect(preview(page, null, { sharedStageMutation: { kind: "unlink" } })).toBeNull();
-    expect(preview(page, null, { sharedStageMutation: { kind: "relink" } })).toBeNull();
-    expect(preview(page, null, { materialization: { kind: "detached-editable-composite" } })).toBeNull();
-    expect(preview(page, null, { cutCopy: { source: { page: makePage(), bundleId }, frameId: null } })).toBeNull();
-    expect(preview(page, null, { linkedCharacterCapture: {
+    expect(await preview(page, null, { sharedStageMutation: { kind: "unlink" } })).toBeNull();
+    expect(await preview(page, null, { sharedStageMutation: { kind: "relink" } })).toBeNull();
+    expect(await preview(page, null, { materialization: { kind: "detached-editable-composite" } })).toBeNull();
+    expect(await preview(page, null, { cutCopy: { source: { page: makePage(), bundleId }, frameId: null } })).toBeNull();
+    expect(await preview(page, null, { linkedCharacterCapture: {
       kind: "full-fidelity-linked-vrm-capture", elementIds: ["other"], stagePlacements: [],
     } })).toBeNull();
   });

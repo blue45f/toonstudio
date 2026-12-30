@@ -6,9 +6,9 @@ import { decodePng } from "image-js";
 import { openStudioBg3dProfessionalMode } from "../scripts/lib/studio-bg3d-ui-interactions";
 import { openStudioLayerNavigator, selectStudioLayerThroughNavigator } from "../scripts/lib/studio-shell-interactions";
 
+import { ARTWORK_PHONE_NAME, inspectPhone, paintedPhone } from "./helpers/studio-artwork-grip";
 import { openBg3dUiCamera, selectBg3dUiTask } from "./helpers/studio-bg3d-editor-ui-journey.mjs";
 import { waitForStudioPageRestored } from "./helpers/studio-editor-restore-readiness";
-import { ARTWORK_PHONE_NAME, inspectPhone, paintedPhone } from "./helpers/studio-artwork-grip";
 import { closeStageSheet, GREETING_POSE, readLinkedScene, readStageSnapshot, selectStageActor, waitForLinkedActor } from "./helpers/studio-linked-stage";
 import { checkStageCharacterDiscard } from "./helpers/studio-stage-edit-confirmations";
 import { checkStageAssistantLayout, createStudioStageJourney, openStageGoals, PREPARE, renderedStageSample, waitForStageAssistant, waitForStageInsertion } from "./helpers/studio-stage-journey";

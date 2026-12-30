@@ -99,6 +99,24 @@ test("아키텍처 검증의 기존 트리거·읽기 권한·검증 명령은 �
   }
 });
 
+test("공용 계약 타입 검사는 빈 캐시에서도 프로젝트 참조 선언을 먼저 생성한다", () => {
+  const readJson = (path) => JSON.parse(readFileSync(new URL(path, import.meta.url), "utf8"));
+  const contractPackage = readJson("../packages/contracts/package.json");
+  const contracts = readJson("../packages/contracts/tsconfig.json");
+  const projectModel = readJson("../packages/studio-project-model/tsconfig.json");
+  // CI invokes the package command directly. -p --noEmit cannot build cold referenced declarations.
+  assert.equal(contractPackage.scripts.typecheck, "tsc -b tsconfig.json --stopBuildOnErrors");
+  assert.ok(contracts.references.some(({ path }) => path === "../studio-project-model"));
+  for (const project of [contracts, projectModel]) {
+    assert.equal(project.compilerOptions.composite, true);
+    assert.equal(project.compilerOptions.declaration, true);
+    assert.equal(project.compilerOptions.emitDeclarationOnly, true);
+    assert.equal(project.compilerOptions.noEmit, undefined);
+    assert.match(project.compilerOptions.outDir, /node_modules\/\.cache\/ts-project-refs\//u);
+  }
+  assert.ok(workflow.includes("pnpm --filter @toonstudio/contracts run typecheck"));
+});
+
 test("새 concurrency 회귀는 설치 전 core 계약 검사에 연결된다", () => {
   const typecheckJob = core.match(/^ {2}typecheck:\n(?:^ {4,}.*\n|^$\n)*/mu)?.[0];
   assert.ok(typecheckJob, "설치 전 CI 계약 검사를 실행하는 typecheck 작업이 필요하다");

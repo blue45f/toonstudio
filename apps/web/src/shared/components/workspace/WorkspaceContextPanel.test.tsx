@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it } from "vitest";
 import { WorkspaceContextPanel } from "./WorkspaceContextPanel";
@@ -31,6 +31,48 @@ it("focuses search on opening and restores the invoker after React removes that 
   expect(screen.queryByRole("dialog")).toBeNull();
   expect(document.activeElement).toBe(trigger);
 });
+function simulateNativeAutofocus() {
+  Object.defineProperty(HTMLDialogElement.prototype, "showModal", {
+    configurable: true,
+    value: function (this: HTMLDialogElement) {
+      this.setAttribute("open", "");
+      // Native dialog focuses a focusable descendant before showModal returns.
+      this.querySelector<HTMLButtonElement>("header button")?.focus();
+    },
+  });
+}
+it("honors the requested search focus after native showModal focuses the header close button", () => {
+  simulateNativeAutofocus();
+  const trigger = open();
+  const input = screen.getByRole("searchbox");
+  expect(document.activeElement).toBe(input);
+  fireEvent.keyDown(input, { key: "Escape" });
+  expect(document.activeElement).toBe(trigger);
+});
+function PreviouslyFocusedChild() {
+  const ref = useRef<HTMLButtonElement>(null);
+  useLayoutEffect(() => {
+    const dialog = ref.current?.closest("dialog");
+    dialog?.setAttribute("open", "");
+    ref.current?.focus();
+    dialog?.removeAttribute("open");
+    expect(document.activeElement).toBe(ref.current);
+  }, []);
+  return <button ref={ref} type="button">기존 작업 결과</button>;
+}
+function PreviouslyFocusedFixture() {
+  const input = useRef<HTMLInputElement>(null);
+  return <WorkspaceContextPanel open title="작품 찾기" onClose={() => undefined} initialFocusRef={input}>
+    <PreviouslyFocusedChild />
+    <input ref={input} type="search" aria-label="제목" />
+  </WorkspaceContextPanel>;
+}
+it("preserves a genuinely focused child from before opening even after native autofocus", () => {
+  simulateNativeAutofocus();
+  render(<PreviouslyFocusedFixture />);
+  expect(document.activeElement).toBe(screen.getByRole("button", { name: "기존 작업 결과" }));
+});
+
 it("does not treat an IME composition Escape as a panel dismissal", () => {
   open(); fireEvent.keyDown(screen.getByRole("searchbox"), { key: "Escape", isComposing: true });
   expect(screen.getByRole("dialog", { name: "작품 찾기" })).toBeTruthy();
