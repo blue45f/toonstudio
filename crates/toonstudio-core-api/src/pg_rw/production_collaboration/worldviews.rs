@@ -70,6 +70,17 @@ JOIN public.org_worldview_work_link l ON l.worldview_id = w.id
 JOIN public.creator_work cw ON cw.id = l.work_id AND cw."userId" = $2::text AND cw."deletedAt" IS NULL
 WHERE w.organization_id = $1::text
 ORDER BY w.created_at DESC, w.id ASC"#;
+const LIST_WORLDVIEWS_BY_WORK_SQL: &str = r#"SELECT w.id::text, w.organization_id::text, w.title::text, w.summary::text,
+  w.revision, w.created_by::text,
+  to_char((w.created_at AT TIME ZONE 'UTC'), 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'),
+  to_char((w.updated_at AT TIME ZONE 'UTC'), 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'),
+  l.permission::text, m.role::text, cw."userId"::text
+FROM public.org_worldview_work_link l
+JOIN public.org_worldview w ON w.id = l.worldview_id
+JOIN public.creator_work cw ON cw.id = l.work_id AND cw."deletedAt" IS NULL
+LEFT JOIN public.production_organization_member m ON m.organization_id = w.organization_id AND m.user_id = $2::text
+WHERE l.work_id = $1::text
+ORDER BY l.linked_at ASC, w.id ASC"#;
 const SELECT_WORLDVIEW_RO_SQL: &str = r#"SELECT w.id::text, w.organization_id::text, w.title::text, w.summary::text,
   w.revision, w.created_by::text,
   to_char((w.created_at AT TIME ZONE 'UTC'), 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'),
@@ -337,6 +348,82 @@ pub fn list_worldviews(pool: &PgRwPool, actor_id: &str, org_id: &str) -> Result<
     })
 }
 
+async fn worldview_detail_payload(
+    client: &PgRwClient<'_>, worldview: Value, wv_id: &str, perm: &str,
+) -> Result<Value, PgRwError> {
+    let char_rows = client.query(LIST_CHARACTERS_SQL, &[&wv_id]).await.map_err(map_pg_err)?;
+    let characters: Vec<Value> = char_rows
+        .into_iter()
+        .map(|r| {
+            Ok(json!({
+                "id": r.try_get::<_, String>(0).map_err(decode_err)?,
+                "worldviewId": r.try_get::<_, String>(1).map_err(decode_err)?,
+                "name": r.try_get::<_, String>(2).map_err(decode_err)?,
+                "roleTitle": r.try_get::<_, String>(3).map_err(decode_err)?,
+                "faction": r.try_get::<_, String>(4).map_err(decode_err)?,
+                "description": r.try_get::<_, String>(5).map_err(decode_err)?,
+                "revision": r.try_get::<_, i32>(6).map_err(decode_err)?,
+                "createdBy": r.try_get::<_, String>(7).map_err(decode_err)?,
+                "createdAt": r.try_get::<_, String>(8).map_err(decode_err)?,
+                "updatedAt": r.try_get::<_, String>(9).map_err(decode_err)?,
+            }))
+        })
+        .collect::<Result<Vec<_>, PgRwError>>()?;
+    let link_rows = client.query(LIST_LINKS_SQL, &[&wv_id]).await.map_err(map_pg_err)?;
+    let links: Vec<Value> = link_rows
+        .into_iter()
+        .map(|r| {
+            Ok(json!({
+                "worldviewId": r.try_get::<_, String>(0).map_err(decode_err)?,
+                "workId": r.try_get::<_, String>(1).map_err(decode_err)?,
+                "workTitle": r.try_get::<_, String>(2).map_err(decode_err)?,
+                "permission": r.try_get::<_, String>(3).map_err(decode_err)?,
+                "linkedBy": r.try_get::<_, String>(4).map_err(decode_err)?,
+                "linkedAt": r.try_get::<_, String>(5).map_err(decode_err)?,
+            }))
+        })
+        .collect::<Result<Vec<_>, PgRwError>>()?;
+    let changes = load_changes_ro(client, wv_id, None).await?;
+    Ok(json!({
+        "worldview": worldview,
+        "myPermission": perm,
+        "characters": characters,
+        "links": links,
+        "changes": changes,
+    }))
+}
+
+fn work_scoped_permission(role: Option<&str>, is_owner: bool, link_perm: &str) -> Option<&'static str> {
+    resolve_worldview_permission(role, is_owner.then_some(link_perm))
+}
+
+pub fn list_worldviews_by_work(pool: &PgRwPool, actor_id: &str, work_id: &str) -> Result<Value, PgRwError> {
+    let actor = trim_bounded(actor_id, 1, 160)?;
+    let work = trim_bounded(work_id, 1, 160)?;
+    pool.with_query_client(|client| Box::pin(async move {
+        if client.query_opt(SELECT_ACTIVE_USER_RO_SQL, &[&actor]).await.map_err(map_pg_err)?.is_none() {
+            return Err(PgRwError::Forbidden(LOGIN_REQUIRED_MSG.into()));
+        }
+        let owner_row = client.query_opt(SELECT_WORK_OWNER_SQL, &[&work]).await.map_err(map_pg_err)?
+            .ok_or_else(|| PgRwError::NotFound("작품을 찾을 수 없습니다.".into()))?;
+        let owner: String = owner_row.try_get(0).map_err(decode_err)?;
+        let rows = client.query(LIST_WORLDVIEWS_BY_WORK_SQL, &[&work, &actor]).await.map_err(map_pg_err)?;
+        let mut worldviews = Vec::new();
+        for row in rows {
+            let role: Option<String> = row.try_get(9).map_err(decode_err)?;
+            let link_perm: String = row.try_get(8).map_err(decode_err)?;
+            let current_owner: String = row.try_get(10).map_err(decode_err)?;
+            let Some(perm) = work_scoped_permission(role.as_deref(), current_owner == actor, &link_perm) else { continue; };
+            let id: String = row.try_get(0).map_err(decode_err)?;
+            worldviews.push(worldview_detail_payload(&client, worldview_from_row(&row)?, &id, perm).await?);
+        }
+        if owner != actor && worldviews.is_empty() {
+            return Err(PgRwError::NotFound("작품을 찾을 수 없습니다.".into()));
+        }
+        Ok(json!({ "worldviews": worldviews }))
+    }))
+}
+
 pub fn get_worldview_detail(
     pool: &PgRwPool,
     actor_id: &str,
@@ -358,46 +445,7 @@ pub fn get_worldview_detail(
                 .map_err(map_pg_err)?
                 .ok_or_else(|| PgRwError::NotFound(WORLDVIEW_NOT_FOUND_MSG.into()))?;
             let worldview = worldview_from_row(&row)?;
-            let char_rows = client.query(LIST_CHARACTERS_SQL, &[&wv_id]).await.map_err(map_pg_err)?;
-            let characters: Vec<Value> = char_rows
-                .into_iter()
-                .map(|r| {
-                    Ok(json!({
-                        "id": r.try_get::<_, String>(0).map_err(decode_err)?,
-                        "worldviewId": r.try_get::<_, String>(1).map_err(decode_err)?,
-                        "name": r.try_get::<_, String>(2).map_err(decode_err)?,
-                        "roleTitle": r.try_get::<_, String>(3).map_err(decode_err)?,
-                        "faction": r.try_get::<_, String>(4).map_err(decode_err)?,
-                        "description": r.try_get::<_, String>(5).map_err(decode_err)?,
-                        "revision": r.try_get::<_, i32>(6).map_err(decode_err)?,
-                        "createdBy": r.try_get::<_, String>(7).map_err(decode_err)?,
-                        "createdAt": r.try_get::<_, String>(8).map_err(decode_err)?,
-                        "updatedAt": r.try_get::<_, String>(9).map_err(decode_err)?,
-                    }))
-                })
-                .collect::<Result<Vec<_>, PgRwError>>()?;
-            let link_rows = client.query(LIST_LINKS_SQL, &[&wv_id]).await.map_err(map_pg_err)?;
-            let links: Vec<Value> = link_rows
-                .into_iter()
-                .map(|r| {
-                    Ok(json!({
-                        "worldviewId": r.try_get::<_, String>(0).map_err(decode_err)?,
-                        "workId": r.try_get::<_, String>(1).map_err(decode_err)?,
-                        "workTitle": r.try_get::<_, String>(2).map_err(decode_err)?,
-                        "permission": r.try_get::<_, String>(3).map_err(decode_err)?,
-                        "linkedBy": r.try_get::<_, String>(4).map_err(decode_err)?,
-                        "linkedAt": r.try_get::<_, String>(5).map_err(decode_err)?,
-                    }))
-                })
-                .collect::<Result<Vec<_>, PgRwError>>()?;
-            let changes = load_changes_ro(&client, &wv_id, None).await?;
-            Ok(json!({
-                "worldview": worldview,
-                "myPermission": perm,
-                "characters": characters,
-                "links": links,
-                "changes": changes,
-            }))
+            worldview_detail_payload(&client, worldview, &wv_id, perm).await
         })
     })
 }
@@ -465,7 +513,7 @@ mod tests {
         SELECT_ACTIVE_USER_RO_SQL, SELECT_ORG_ROLE_SQL, SELECT_OWNED_WORK_PERM_SQL,
         SELECT_OWNED_WORK_PERMS_SQL, LIST_WORLDVIEWS_ALL_SQL, LIST_WORLDVIEWS_LINKED_SQL,
         SELECT_WORLDVIEW_RO_SQL, LIST_CHARACTERS_SQL, LIST_LINKS_SQL, LIST_CHANGES_SQL,
-        SELECT_WORK_OWNER_SQL,
+        SELECT_WORK_OWNER_SQL, LIST_WORLDVIEWS_BY_WORK_SQL,
     ];
 
     #[test]
@@ -480,6 +528,16 @@ mod tests {
             let lower = sql.to_ascii_lowercase();
             assert!(!lower.contains("password") && !lower.contains("email") && !lower.contains("token"));
         }
+    }
+
+    #[test]
+    fn work_scoped_permissions_never_grant_another_work_link() {
+        assert_eq!(work_scoped_permission(Some("guest"), false, "approve"), None);
+        assert_eq!(work_scoped_permission(None, false, "approve"), None);
+        assert_eq!(work_scoped_permission(Some("member"), false, "approve"), Some("read"));
+        assert_eq!(work_scoped_permission(Some("guest"), true, "edit"), Some("edit"));
+        assert_eq!(work_scoped_permission(Some("manager"), true, "read"), Some("edit"));
+        assert_eq!(work_scoped_permission(None, true, "invalid"), None);
     }
 
     #[test]

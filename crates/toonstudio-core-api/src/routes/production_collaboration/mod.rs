@@ -48,7 +48,7 @@ use crate::routes::CoreState;
 use crate::security_middleware::{ApiError, RequestContext};
 
 /// `/api/production/*` 중 기존 독립 모듈(`operation-policy`, `organizations/:id/sso`)을
-/// 제외한 `production-collaboration` 65개 라우트 영역만 정확히 매칭한다(`//` 병합 포함).
+/// 제외한 `production-collaboration` 66개 라우트 영역만 정확히 매칭한다(`//` 병합 포함).
 pub fn matches_path(lower_path: &str) -> bool {
     let segs: Vec<&str> = lower_path
         .split('?')

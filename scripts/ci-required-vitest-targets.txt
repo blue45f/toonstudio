@@ -1886,6 +1886,7 @@ apps/web/src/domains/creator/wasm64/runtime-bridge/studio-wasm64-production-draw
 apps/web/src/domains/creator/wasm64/runtime-bridge/wasm64-extended-suite-loader.test.ts
 apps/web/src/domains/creator/wasm64/runtime-bridge/wasm64-memory64-binary-contract.test.ts
 apps/web/src/domains/creator/wasm64/runtime-bridge/wasm64-watercolor-edge-bridge.test.ts
+apps/web/src/domains/creator/wasm64/runtime-bridge/wasm64-wet-mix-bridge.test.ts
 apps/web/src/domains/creator/wasm64/voice-lipsync-viseme-cut-rig/voice-lipsync-viseme-cut-rig.test.ts
 apps/web/src/domains/creator/work-session
 apps/web/src/domains/creator/work-session/StudioSessionEvidencePanel.test.tsx

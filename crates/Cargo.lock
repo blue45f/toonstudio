@@ -919,6 +919,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "studio-wasm64-wet-mix"
+version = "0.1.0"
+dependencies = [
+ "studio-wasm-ffi-core",
+]
+
+[[package]]
 name = "studio-wasm64-workflow-kernels"
 version = "0.1.0"
 
