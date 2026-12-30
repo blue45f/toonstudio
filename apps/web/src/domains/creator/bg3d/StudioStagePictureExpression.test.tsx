@@ -145,3 +145,23 @@ it("얼굴 검출 실패를 알리고 다시 시도해도 적용 전에는 표�
   await screen.findByRole("button", { name: "이 표정 적용" });
   expect(commit).not.toHaveBeenCalled();
 });
+
+it("그림 속 얼굴 버튼의 방향키는 사용할 수 없는 후보를 건너뛰고 순환한다", async () => {
+  read.mockResolvedValue([face, { ...face, values: {} }, target]);
+  const { commit } = await setup();
+  const first = await screen.findByRole("button", { name: /1번.*왼쪽/ });
+  const unavailable = button("2번 · 얼굴 불분명");
+  const last = screen.getByRole("button", { name: /3번.*오른쪽/ });
+  expect(unavailable.hasAttribute("disabled")).toBe(true);
+  first.focus();
+  fireEvent.keyDown(first, { key: "ArrowRight" });
+  expect(document.activeElement).toBe(last);
+  fireEvent.keyDown(last, { key: "ArrowRight" });
+  expect(document.activeElement).toBe(first);
+  fireEvent.keyDown(first, { key: "ArrowLeft" });
+  expect(document.activeElement).toBe(last);
+  expect(last.getAttribute("aria-pressed")).toBe("false");
+  fireEvent.click(last);
+  expect(last.getAttribute("aria-pressed")).toBe("true");
+  expect(commit).not.toHaveBeenCalled();
+});

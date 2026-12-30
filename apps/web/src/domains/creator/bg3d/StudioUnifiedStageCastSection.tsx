@@ -30,7 +30,6 @@ import { highFiveShoulder } from "./studio-stage-high-five-shoulder";
 import { useStageHandSelection } from "./useStageHandSelection";
 import { canEditStageHands, isStagePoseTarget, readStageHeldProps, stageArmSide, stageFreeArmPreset } from "./studio-stage-grip-occupancy";
 import { isStageArtworkGripId } from "./studio-stage-artwork-grip";
-import { isStageWearableProp } from "./studio-stage-tabletop";
 import { gripStageHandProp, isStageGripNode, isStageReleaseOnlyNode, type UnifiedSceneGraphNode } from "./studio-unified-scene-graph-controller";
 import { createStageModelResolver, supportsStageHandGrip } from "./studio-stage-model-identity";
 import { StudioStageHandProp } from "./StudioStageHandProp";
@@ -93,13 +92,6 @@ interface StudioUnifiedStageCastSectionProps {
   readonly onAttachProp?: (propModelId: string) => void;
   readonly onChooseProps?: () => void;
   readonly onNotice?: (message: string) => void;
-}
-
-/** 원화 소품은 착용용 소켓이 없다. 검증한 장면 개체에만 손 동작을 제공한다. */
-export function isStageCastProp(prop: UnifiedSceneGraphNode) {
-  if (prop.gripSide && isStageReleaseOnlyNode(prop)) return !prop.locked && prop.visible !== false;
-  return !!prop.propAssetId && !prop.locked && prop.visible !== false
-    && (isStageWearableProp(prop.propAssetId) || prop.kind === "prop" && prop.sourceType === "customModel" && isStageGripNode(prop));
 }
 
 /** 통합 3D 스테이지 2단계: 출연진 목록·2인 투샷 정렬·포즈/표정/신장·캐릭터 소환 섹션. */
