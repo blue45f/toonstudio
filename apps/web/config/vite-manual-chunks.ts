@@ -197,6 +197,7 @@ export function createStudioManualChunks(predicates: {
       || id.endsWith("/src/shared/lib/i18n-asset-loader.ts")
       || id.endsWith("/src/shared/lib/i18n-asset-manifest.ts")
       || id.endsWith("/src/shared/lib/i18n-built-in-dictionaries.ts")
+      || id.endsWith("/src/shared/i18n/generated/i18n-app-builtins.json")
       || id.endsWith("/src/shared/lib/i18n-locale-catalog.ts")
       || id.endsWith("/src/shared/lib/i18n-locale-list.ts")
       || id.endsWith("/src/shared/lib/i18n-locale-metrics.ts")
@@ -361,9 +362,6 @@ export function createStudioManualChunks(predicates: {
       // Naming the leaf keeps it one small request owned by the same importers as before.
       // Never add routers, panels, dictionaries or locale catalogs to this chunk.
       return "studio-lazy-surface-fallback";
-    }
-    if (id.endsWith("/src/domains/creator/components/StudioColorVisionHintPreview.tsx")) {
-      return "StudioColorVisionHintPreview";
     }
     if (REACT_RUNTIME_MODULE_ID.test(id)) {
       return "react-runtime";
