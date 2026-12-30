@@ -94,6 +94,7 @@
         "pnpm-lock.yaml",
         "vitest.config.ts",
         "vitest.setup.ts",
+        "vitest.setup.dom.ts",
         ".github/ci/character-merge-validation.suites.json",
         ".github/ci/select.mjs",
         ".github/actions/setup-toonstudio/action.yml"
@@ -112,6 +113,7 @@
         "pnpm-lock.yaml",
         "vitest.config.ts",
         "vitest.setup.ts",
+        "vitest.setup.dom.ts",
         ".github/ci/character-merge-validation.suites.json",
         ".github/ci/select.mjs",
         ".github/actions/setup-toonstudio/action.yml"

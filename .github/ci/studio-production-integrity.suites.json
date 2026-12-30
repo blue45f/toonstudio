@@ -97,6 +97,7 @@
       ],
       "paths": [
         "vitest.setup.ts",
+        "vitest.setup.dom.ts",
         "scripts/check-studio-bundle.mjs",
         "scripts/lib/studio-crdt-bundle-boundary*",
         "scripts/lib/repo-paths.mjs",
@@ -143,6 +144,7 @@
       ],
       "paths": [
         "vitest.setup.ts",
+        "vitest.setup.dom.ts",
         "scripts/check-studio-bundle.mjs",
         "scripts/lib/studio-crdt-bundle-boundary*",
         "scripts/lib/repo-paths.mjs",
