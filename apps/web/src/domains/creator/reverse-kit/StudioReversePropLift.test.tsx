@@ -7,7 +7,7 @@ import { downloadBlob } from "../export/studio-export";
 import { decodeStudioLift3dFile, type StudioLift3dDecodedFile } from "../lift3d/studio-lift3d-image-decode";
 import { encodeStudioLift3dUncompressedPng } from "../lift3d/studio-lift3d-sample-presets";
 import { StudioReverseAssetKitPanel } from "./StudioReverseAssetKitPanel";
-import { buildReverseProp, prepareReverseProp, sendReverseProp, type PlaceReverseProp } from "./reverse-prop-lift";
+import { buildReverseProp, downloadReverseProp, prepareReverseProp, sendReverseProp, type PlaceReverseProp } from "./reverse-prop-lift";
 import { buildConfirmedPanelImportRightsForDataUrl, extractPropWithSlimSam, type ExtractPropDeps } from "./slimsam-prop-extractor";
 import { useApp } from "@/shared/lib/store";
 
@@ -78,6 +78,10 @@ describe("원고에서 뽑은 3D 소품", () => {
     await waitFor(() => expect(next()).toHaveProperty("disabled", false));
     const commercial = screen.getByLabelText("상업적 이용 가능");
     expect(commercial).toHaveProperty("disabled", true);
+    const download = screen.getByRole("button", { name: "GLB 파일 받기" });
+    expect(download).toHaveProperty("disabled", true);
+    fireEvent.click(download);
+    expect(downloadBlob).not.toHaveBeenCalled();
     fireEvent.change(screen.getByLabelText("원화 이용 권리"), { target: { value: "owned" } });
     fireEvent.click(commercial);
     fireEvent.click(screen.getByRole("button", { name: "GLB 파일 받기" }));
@@ -140,6 +144,8 @@ describe("원고에서 뽑은 3D 소품", () => {
     const place = vi.fn<PlaceReverseProp>(async () => false);
     await expect(sendReverseProp(model, { status: "unknown", commercialUse: true }, signal, place)).rejects.toThrow(/장면/u);
     expect(place.mock.calls[0]![1]).toEqual({ status: "unknown", commercialUse: false });
+    await expect(downloadReverseProp(model, { status: "unknown", commercialUse: true }, signal)).rejects.toThrow(/권리/u);
+    expect(downloadBlob).not.toHaveBeenCalled();
   });
 
   it("방향키로 물체를 가리키고 한 번의 추론으로 다른 윤곽을 선택한다", async () => {
