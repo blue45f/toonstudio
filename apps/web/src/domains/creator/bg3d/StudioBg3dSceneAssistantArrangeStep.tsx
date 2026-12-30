@@ -1,7 +1,7 @@
 "use no memo";
 import { CircleUserRound, Copy, Cuboid, Focus, Layers3, Maximize2, Move3d, Rotate3d, Scaling, Trash2 } from "lucide-react";
 
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { StudioStageDialoguePairPicker } from "./StudioStageDialoguePairPicker";
 import type { StageDialoguePair } from "./useStageDialoguePair";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
@@ -49,6 +49,7 @@ interface SceneAssistantArrangeStepProps {
   readonly h: StudioBg3dSceneAssistantHost;
   readonly dialoguePair?: StageDialoguePair;
   readonly detail?: StageActorDetailView;
+  readonly shotIntents?: ReactNode;
   readonly floor?: StageFloorViewport;
   readonly selectedCount: number;
   readonly objectCount: number;
@@ -66,6 +67,7 @@ interface SceneAssistantArrangeStepProps {
 export function SceneAssistantArrangeStep({
   h,
   dialoguePair,
+  shotIntents,
   detail,
   floor,
   selectedCount,
@@ -258,6 +260,7 @@ export function SceneAssistantArrangeStep({
         </div>
       ) : null}
 
+      {shotIntents}
       {model && poses.length ? (
         <section {...poseAnchor} tabIndex={-1} aria-label="선택 캐릭터 빠른 연기 포즈" className="space-y-1.5">
           <div className="scene-assistant__section-title compact">

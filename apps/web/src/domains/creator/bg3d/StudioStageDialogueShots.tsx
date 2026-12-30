@@ -6,8 +6,8 @@ import { useId, useState } from "react";
 import { STUDIO_FOCUS_RING } from "../studio-panel-ui";
 import type { StudioBg3dSceneAssistantHost } from "./studio-bg3d-assistant-host";
 import {
-  resolveStageCameraShot, resolveStageCast, resolveStageDialogueSequence,
-  readPortraitReview, stageActorsReversed, stageFramingAspectRatio, type StagePortraitReview, type StageActorShot, type StageCameraHost,
+  applyStageActorFraming, resolveStageCast, resolveStageDialogueSequence,
+  stageActorsReversed, stageFramingAspectRatio, type StagePortraitReview, type StageActorShot, type StageCameraHost,
 } from "./studio-bg3d-camera-composition";
 import type { FitStudioBg3dCameraToBoundsInput } from "./studio-bg3d-camera-framing";
 import { STUDIO_BG3D_SCENE_DOCUMENT_MAX_SHOTS, type StudioBg3dCameraSettings } from "./studio-bg3d-scene-document";
@@ -38,7 +38,7 @@ type Props = {
 type Focus = "left" | "right" | "both" | "hands" | StagePortraitShot;
 type Option = [StageActorShot, string, Focus];
 
-function ShotIcon({ focus }: { focus: Focus }) {
+export function StageShotIcon({ focus }: { focus: Focus }) {
   if (focus === "hands") {
     return (
       <svg width="40" height="24" viewBox="0 0 40 24" fill="none" stroke="currentColor" aria-hidden>
@@ -166,13 +166,13 @@ export function StudioStageDialogueShots({ h, busy, onApplied, dialoguePair, rea
       }
       return;
     }
-    const shot = resolveStageCameraShot(h, subjects, choice, anchor);
-    if (!shot) {
+    const shot = applyStageActorFraming(h, subjects, choice, anchor);
+    if (shot.status === "unavailable") {
       setNotice(solo ? bt("인물이 표시되면 구도를 다시 골라 주세요.", "Choose the shot once the actor is visible.")
         : bt("두 인물이 보이는지 확인하고 조금 떨어뜨려 놓아 주세요.", "Make sure both actors are visible and spaced apart."));
       return;
     }
-    if (h.updateCameraLens(current => ({ ...current, ...shot.camera })) === false) {
+    if (shot.status === "rejected") {
       setNotice(bt("작업이 끝나면 다시 시도해 주세요.", "Try again once the current operation ends."));
       return;
     }
@@ -180,11 +180,7 @@ export function StudioStageDialogueShots({ h, busy, onApplied, dialoguePair, rea
       ? bt("얼굴과 양손의 위치를 모두 확인할 수 없어 전신으로 담았어요.", "Couldn’t locate the face and both hands. Showing the whole actor.")
       : null);
     dialoguePair?.remember();
-    onApplied({
-      view: shot.camera, anchor,
-      choice, actorKeys: subjects.pair.map(actor => actor.key), review: readPortraitReview(shot, h.readLocationAlignment),
-      aspectRatio: stageFramingAspectRatio(h),
-    });
+    onApplied(shot.framing);
   };
 
   return (
@@ -201,7 +197,7 @@ export function StudioStageDialogueShots({ h, busy, onApplied, dialoguePair, rea
               focus === "both" && "row-span-2", focus === "hands" && !solo ? "min-h-11" : "min-h-14", STUDIO_FOCUS_RING)}
             onClick={() => take(choice)}
             aria-label={action(focus, text)} title={action(focus, text)}>
-            {(solo || focus !== "hands") && <ShotIcon focus={focus} />}
+            {(solo || focus !== "hands") && <StageShotIcon focus={focus} />}
             <span className={cn("min-w-0 max-w-full", (focus === "left" || focus === "right") && "truncate")}>
               {focus === "hands" ? bt("얼굴과 손", "Face and hands") : text}
             </span>

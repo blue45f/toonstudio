@@ -432,6 +432,7 @@ apps/web/src/domains/creator/bg3d/StudioStageRoomDisclosure.test.tsx
 apps/web/src/domains/creator/bg3d/StudioStageRoomLayout.test.tsx
 apps/web/src/domains/creator/bg3d/StudioStageSeatTools.test.tsx
 apps/web/src/domains/creator/bg3d/StudioStageShotFile.test.tsx
+apps/web/src/domains/creator/bg3d/StudioStageShotIntents.test.tsx
 apps/web/src/domains/creator/bg3d/StudioStageTablePropCamera.test.tsx
 apps/web/src/domains/creator/bg3d/StudioUnifiedStageCastSection.drawing.test.tsx
 apps/web/src/domains/creator/bg3d/StudioUnifiedStageCastSection.ground.test.tsx
@@ -721,6 +722,8 @@ apps/web/src/domains/creator/bg3d/studio-stage-satchel-grip.test.ts
 apps/web/src/domains/creator/bg3d/studio-stage-scene-offset.test.ts
 apps/web/src/domains/creator/bg3d/studio-stage-scenery.test.ts
 apps/web/src/domains/creator/bg3d/studio-stage-seat-clearance.test.ts
+apps/web/src/domains/creator/bg3d/studio-stage-shot-intents.test.ts
+apps/web/src/domains/creator/bg3d/studio-stage-shot-note.test.ts
 apps/web/src/domains/creator/bg3d/studio-stage-shot-psd-credit.test.ts
 apps/web/src/domains/creator/bg3d/studio-stage-sleeve-contact.test.ts
 apps/web/src/domains/creator/bg3d/studio-stage-waist-contact.test.ts
