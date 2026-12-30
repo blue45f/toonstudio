@@ -400,7 +400,9 @@ pub fn check_runtime_role_guard(
                     || req.path.starts_with("/studio-live/")
                     || req.path == "/studio-live-collab"
                     || req.path.starts_with("/studio-live-collab/")
-                    || req.path == "/api/studio/strokes/ws")
+                    || req.path == "/api/studio/strokes/ws"
+                    || (config.legacy_api_upstream_url.is_some()
+                        && (req.path == "/socket.io" || req.path.starts_with("/socket.io/"))))
                     && matches!(
                         req.method,
                         HttpMethod::Get | HttpMethod::Options

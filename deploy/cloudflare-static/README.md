@@ -7,6 +7,7 @@ Cloudflare 배포 빌드는 별도 지정이 없으면 `VITE_CATALOG_SOURCE=stat
 Worker는 다음 동적 경로에만 먼저 실행된다.
 
 - `/api`, `/api/*`
+- `/socket.io`, `/socket.io/*` (legacy upstream only)
 - `/studio-live`, `/studio-live/*`
 - `/studio-live-collab`, `/studio-live-collab/*`
 - 정확히 한 slug를 가진 `/title/:slug`
@@ -29,7 +30,7 @@ Worker는 다음 동적 경로에만 먼저 실행된다.
 | social | `/api/community`, `/api/reviews` | `SOCIAL_API_ORIGIN` | 미설정 시 core, 명시한 설정이 잘못되면 fail closed |
 | playground | `/api/fortune`, `/api/play` | `PLAYGROUND_API_ORIGIN` | 미설정 시 core, 명시한 설정이 잘못되면 fail closed |
 | admin | `/api/admin` | `ADMIN_API_ORIGIN` | 단일 권위, 자동 failover 없음 |
-| realtime | `/studio-live`, `/studio-live-collab`, `/api/realtime`, `/api/studio-live` | `REALTIME_API_ORIGIN` | 단일 권위, WebSocket handle 그대로 전달 |
+| realtime | `/socket.io` (legacy upstream only), `/studio-live`, `/studio-live-collab`, `/api/realtime`, `/api/studio-live` | `REALTIME_API_ORIGIN` | 단일 권위, WebSocket handle 그대로 전달 |
 | large asset | Static Assets의 25 MiB 제한을 넘는 검토된 WASM/GLB 경로 | 압축 Static Assets + R2 `LARGE_ASSETS` binding | 일반 읽기는 Brotli/gzip sidecar, Range·압축 미지원은 R2, 두 계층 누락/장애 시 명시한 `LARGE_ASSET_ORIGIN`만 사용 |
 
 공개 읽기 풀은 `cf-ray + path + query`를 affinity key로 사용해 동일 요청을 안정적으로 origin에 배치한다. 첫 origin이 일시적으로 실패한 경우에만 다음 읽기 origin을 시도한다. `POST`, `PUT`, `PATCH`, `DELETE`와 기타 권위 요청은 복수 공급자에 재전송하지 않는다. 이 규칙은 무료 한도를 병렬로 활용하면서 중복 쓰기와 split-brain을 방지한다.

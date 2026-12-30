@@ -102,6 +102,24 @@ impl WsTestClient {
 }
 
 #[test]
+fn native_live_paths_stay_native_when_legacy_upstream_is_configured() {
+    let listener = std::net::TcpListener::bind("127.0.0.1:0").expect("bind unused upstream");
+    let mut cfg = base_config();
+    cfg.legacy_api_upstream_url = Some(format!("http://{}", listener.local_addr().unwrap()));
+    cfg.native_realtime_enabled = false;
+    assert!(!cfg.use_native_realtime());
+    let (_app, handle) = spawn_server(cfg);
+    for target in ["/studio-live", "/studio-live-collab"] {
+        let mut ws = WsTestClient::connect(handle.addr(), target, "http://localhost:5173")
+            .expect("native path must not tunnel to the Socket.IO upstream");
+        let open: Value = serde_json::from_str(&ws.read_text()).expect("native open frame");
+        assert_eq!(open["t"], json!("open"), "{target}");
+        drop(ws);
+    }
+    handle.shutdown();
+}
+
+#[test]
 fn ws_handshake_rejects_disallowed_origin_and_verifies_accept_and_fragmented_frames() {
     let (_app, handle) = spawn_server(base_config());
 

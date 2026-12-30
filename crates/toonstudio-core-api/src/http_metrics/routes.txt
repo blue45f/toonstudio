@@ -916,5 +916,6 @@
 /api/titles/:id/reviews
 /api/webhooks/kakao/unlink
 /api/webhooks/naver/unlink
+/socket.io
 /studio-live
 /studio-live-collab

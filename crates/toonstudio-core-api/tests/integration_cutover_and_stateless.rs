@@ -1,4 +1,4 @@
-//! C4 Cutover 통합 테스트: WebSocket `/studio-live` 터널링, `/api/health/ready` 능동 프로브,
+//! C4 Cutover 통합 테스트: WebSocket `/socket.io` 터널링, `/api/health/ready` 능동 프로브,
 //! Postgres split-brain 가드, 부분 이관 모듈 Strangler 폴스루 및 무상태 Rust 도메인 검증.
 
 #![forbid(unsafe_code)]
@@ -132,7 +132,7 @@ fn websocket_socketio_upgrade_tunnels_frames_bidirectionally() {
     let _ = client.set_read_timeout(Some(Duration::from_secs(5)));
     client
         .write_all(
-            b"GET /studio-live HTTP/1.1\r\n\
+            b"GET /socket.io HTTP/1.1\r\n\
 Host: 127.0.0.1\r\n\
 Upgrade: websocket\r\n\
 Connection: Upgrade\r\n\
@@ -169,7 +169,7 @@ X-Request-Id: ws-req-1\r\n\r\n",
     handle.shutdown();
 
     let captured = seen_req.lock().unwrap();
-    assert!(captured.starts_with("GET /studio-live HTTP/1.1\r\n"));
+    assert!(captured.starts_with("GET /socket.io HTTP/1.1\r\n"));
     let lower = captured.to_ascii_lowercase();
     assert!(lower.contains("upgrade: websocket"));
     assert!(lower.contains("connection: upgrade"));
@@ -463,7 +463,7 @@ fn outbound_keeps_ssrf_strict_while_trusted_upstream_allows_legacy_and_keepalive
                     b"HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: 16\r\nConnection: close\r\n\r\n{\"status\":\"ok!\"}",
                 );
                 let _ = s.flush();
-            } else if target.starts_with("/studio-live") {
+            } else if target.starts_with("/socket.io") {
                 let _ = s.write_all(
                     b"HTTP/1.1 401 Unauthorized\r\nContent-Type: application/json\r\nContent-Length: 18\r\nConnection: keep-alive\r\n\r\n{\"error\":\"denied\"}",
                 );
@@ -538,7 +538,7 @@ fn outbound_keeps_ssrf_strict_while_trusted_upstream_allows_legacy_and_keepalive
     let t1 = Instant::now();
     ws_sock
         .write_all(
-            b"GET /studio-live HTTP/1.1\r\n\
+            b"GET /socket.io HTTP/1.1\r\n\
 Host: 127.0.0.1\r\n\
 Upgrade: websocket\r\n\
 Connection: Upgrade\r\n\
