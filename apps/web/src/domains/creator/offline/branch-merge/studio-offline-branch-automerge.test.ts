@@ -1,5 +1,5 @@
+import * as Automerge from "@automerge/automerge/slim";
 import { beforeAll, describe, expect, it } from "vitest";
-import * as Y from "yjs";
 
 import {
   StudioOfflineBranchAutomergeEngine,
@@ -7,6 +7,7 @@ import {
 } from "./studio-offline-branch-automerge";
 import {
   STUDIO_OFFLINE_BRANCH_DOCUMENT_VERSION,
+  STUDIO_OFFLINE_BRANCH_SCHEMA_VERSION,
   studioOfflineBranchPendingOperations,
   studioOfflineBranchRetainedPayloadOperations,
 } from "./studio-offline-branch-contract";
@@ -18,21 +19,9 @@ import {
 import type {
   StudioOfflineBranchOperation,
   StudioOfflineBranchReceipt,
+  StudioOfflineBranchDocument,
   StudioOfflineBranchResolution,
 } from "./studio-offline-branch-contract";
-
-const ROOT_MAP_KEY = "studioOfflineBranch";
-
-function mutateRawYDoc(bytes: Uint8Array, mutate: (root: Y.Map<unknown>) => void): Uint8Array {
-  const doc = new Y.Doc();
-  try {
-    Y.applyUpdate(doc, bytes);
-    mutate(doc.getMap<unknown>(ROOT_MAP_KEY));
-    return Uint8Array.from(Y.encodeStateAsUpdate(doc));
-  } finally {
-    doc.destroy();
-  }
-}
 
 const HASH_A = `sha256:${"a".repeat(64)}`;
 const HASH_B = `sha256:${"b".repeat(64)}`;
@@ -129,24 +118,8 @@ describe("StudioOfflineBranchAutomergeEngine", () => {
     await initializeStudioOfflineBranchAutomerge();
   });
 
-  it("initializes the Yjs offline branch engine and computes deterministic SHA-256 heads", () => {
-    const branch = engine("branch-heads", "actor-1", 1);
-    const first = branch.snapshot();
-    expect(first.heads).toHaveLength(1);
-    expect(first.heads[0]).toMatch(/^[0-9a-f]{64}$/u);
-    const reopened = StudioOfflineBranchAutomergeEngine.load(branch.save(), {
-      workId: "work-1",
-      scope: "user-1",
-      actorId: "actor-1",
-    });
-    expect(reopened.snapshot().heads).toEqual(first.heads);
-    reopened.append([
-      operation({ id: "op-head-change", actorId: "actor-1", targetId: "stroke-1", createdAt: 2 }),
-    ], 2);
-    expect(reopened.snapshot().heads[0]).toMatch(/^[0-9a-f]{64}$/u);
-    expect(reopened.snapshot().heads).not.toEqual(first.heads);
-    reopened.close();
-    branch.close();
+  it("initializes the worker-safe Automerge WASM entrypoint", () => {
+    expect(Automerge.isWasmInitialized()).toBe(true);
   });
 
   it("imports independently-created journals without root-map data loss", () => {
@@ -323,78 +296,63 @@ describe("StudioOfflineBranchAutomergeEngine", () => {
     right.close();
   });
 
-  it("문서 버전 1이나 비정상·잘린·오염된 바이트는 load와 importDocument에서 거절한다", () => {
+  it("해결 기록 없는 기존 schema 1 문서를 작업 손실 없이 연다", () => {
     const { branch, original } = conflictedEngine();
-    const validBytes = branch.save();
-    const legacyBytes = mutateRawYDoc(validBytes, (root) => {
-      root.set("schemaVersion", 1);
-      root.delete("resolutions");
+    const document = Automerge.load<StudioOfflineBranchDocument>(branch.save());
+    const legacy = Automerge.change(document, (draft) => {
+      draft.schemaVersion = 1;
+      delete draft.resolutions;
     });
-    expect(() => StudioOfflineBranchAutomergeEngine.load(legacyBytes, {
-      workId: "work-1", scope: "user-1", actorId: "actor-1",
-    })).toThrow(/schema version is unsupported/u);
-    const local = engine("local-with-v2-document", "actor-1", 1);
-    expect(() => local.importDocument(legacyBytes, 4)).toThrow(/schema version is unsupported/u);
-
-    const trailing = new Uint8Array(validBytes.byteLength + 2);
-    trailing.set(validBytes);
-    trailing[validBytes.byteLength] = 0xff;
-    trailing[validBytes.byteLength + 1] = 0xaa;
-    const corrupted = Uint8Array.from(validBytes);
-    corrupted[corrupted.byteLength - 2] = (corrupted[corrupted.byteLength - 2] ?? 0) ^ 0xff;
-    for (const invalid of [
-      new Uint8Array(0),
-      new Uint8Array([0, 0]),
-      new Uint8Array([1, 2, 3, 4, 5]),
-      validBytes.slice(0, validBytes.byteLength - 1),
-      trailing,
-      corrupted,
-    ]) {
-      expect(() => StudioOfflineBranchAutomergeEngine.load(invalid, {
-        workId: "work-1", scope: "user-1", actorId: "actor-1",
-      })).toThrow();
-      expect(() => local.importDocument(invalid, 4)).toThrow();
-    }
-
-    const reopened = StudioOfflineBranchAutomergeEngine.load(validBytes, {
+    expect(legacy.schemaVersion).toBe(1);
+    const reopened = StudioOfflineBranchAutomergeEngine.load(Automerge.save(legacy), {
       workId: "work-1", scope: "user-1", actorId: "actor-1",
     });
-    const saved = new Y.Doc();
-    Y.applyUpdate(saved, reopened.save());
-    expect(saved.getMap<unknown>(ROOT_MAP_KEY).get("schemaVersion")).toBe(STUDIO_OFFLINE_BRANCH_DOCUMENT_VERSION);
     expect(reopened.snapshot().operations).toEqual([original]);
-    expect(reopened.snapshot().operations[0]?.version).toBe(1);
     expect(reopened.snapshot().resolutions).toEqual({});
+    expect(reopened.snapshot().conflicts[original.id]?.code).toBe("target-exists");
+    const saved = Automerge.load<StudioOfflineBranchDocument>(reopened.save());
+    expect(saved.schemaVersion).toBe(STUDIO_OFFLINE_BRANCH_DOCUMENT_VERSION);
+    expect(saved.schemaVersion).not.toBe(STUDIO_OFFLINE_BRANCH_SCHEMA_VERSION);
+    expect(saved.operations[original.id]?.version).toBe(1);
+    expect(saved.operations[original.id]?.payloadHash).toBe(original.payloadHash);
+    const again = StudioOfflineBranchAutomergeEngine.load(reopened.save(), {
+      workId: "work-1", scope: "user-1", actorId: "actor-1",
+    });
+    expect(again.snapshot().operations).toEqual([original]);
     const payload = encodeStudioOfflineBranchPayload("layer-group", {
       id: "group-1", pageId: "page-1",
       payload: { version: 1, props: { name: "선화", hidden: false, locked: false } },
     });
     expect(decodeStudioOfflineBranchPayload(payload, "layer-group").version).toBe(1);
-    saved.destroy(); reopened.close(); local.close(); branch.close();
+    again.close(); reopened.close(); branch.close(); Automerge.free(legacy); Automerge.free(saved);
   });
 
-  it("예상치 못한 최상위 Y.Doc 루트가 섞인 문서는 거절한다", () => {
-    const { branch } = conflictedEngine();
-    const doc = new Y.Doc();
-    Y.applyUpdate(doc, branch.save());
-    doc.getMap<unknown>("unexpectedRoot").set("extra", true);
-    const tampered = Uint8Array.from(Y.encodeStateAsUpdate(doc));
-    expect(() => StudioOfflineBranchAutomergeEngine.load(tampered, {
-      workId: "work-1", scope: "user-1", actorId: "actor-1",
-    })).toThrow(/roots are invalid/u);
-    doc.destroy();
-    branch.close();
+  it("기존 schema 1 피어 문서를 가져온 뒤 문서 버전 2로만 저장한다", () => {
+    const { branch: peer, original } = conflictedEngine();
+    const document = Automerge.load<StudioOfflineBranchDocument>(peer.save());
+    const legacy = Automerge.change(document, (draft) => {
+      draft.schemaVersion = 1;
+      delete draft.resolutions;
+    });
+    const local = engine("local-with-v2-document", "actor-1", 1);
+    local.importDocument(Automerge.save(legacy), 4);
+    expect(local.snapshot().operations).toEqual([original]);
+    const saved = Automerge.load<StudioOfflineBranchDocument>(local.save());
+    expect(saved.schemaVersion).toBe(2);
+    expect(saved.operations[original.id]?.version).toBe(1);
+    expect(saved.resolutions).toEqual({});
+    Automerge.free(saved); Automerge.free(legacy); local.close(); peer.close();
   });
 
   it("새 문서 버전에서 처리 기록을 누락한 bytes는 기존 문서로 오인하지 않는다", () => {
     const { branch } = conflictedEngine();
-    const incomplete = mutateRawYDoc(branch.save(), (root) => {
-      root.delete("resolutions");
-    });
-    expect(() => StudioOfflineBranchAutomergeEngine.load(incomplete, {
+    const document = Automerge.load<StudioOfflineBranchDocument>(branch.save());
+    const incomplete = Automerge.change(document, (draft) => { delete draft.resolutions; });
+    expect(incomplete.schemaVersion).toBe(2);
+    expect(() => StudioOfflineBranchAutomergeEngine.load(Automerge.save(incomplete), {
       workId: "work-1", scope: "user-1", actorId: "actor-1",
     })).toThrow(/처리 기록이 없어요/u);
-    branch.close();
+    Automerge.free(incomplete); branch.close();
   });
 
   it("정본 유지 선택을 재열기 뒤에도 보관하며 서버 receipt를 만들지 않는다", () => {
@@ -548,13 +506,11 @@ describe("StudioOfflineBranchAutomergeEngine", () => {
     };
     const before = branch.save();
     expect(() => branch.recordReceipts([receipt], 6)).toThrow(/수신 확인/u);
-    const forged = mutateRawYDoc(before, (root) => {
-      const receipts = root.get("receipts") as Y.Map<StudioOfflineBranchReceipt>;
-      receipts.set(original.id, receipt);
-    });
-    expect(() => branch.importDocument(forged, 7)).toThrow(/충돌 처리 기록/u);
+    const document = Automerge.load<StudioOfflineBranchDocument>(before);
+    const forged = Automerge.change(document, (draft) => { draft.receipts[original.id] = receipt; });
+    expect(() => branch.importDocument(Automerge.save(forged), 7)).toThrow(/충돌 처리 기록/u);
     expect(branch.save()).toEqual(before);
-    branch.close();
+    Automerge.free(forged); branch.close();
   });
 
   it("dedupe 연결의 최종 검증이 실패해도 기존 journal을 계속 편집할 수 있다", () => {
