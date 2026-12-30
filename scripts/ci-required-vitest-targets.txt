@@ -429,6 +429,7 @@ apps/web/src/domains/creator/bg3d/StudioStageCatalogShelf.review.test.tsx
 apps/web/src/domains/creator/bg3d/StudioStageGripTools.test.tsx
 apps/web/src/domains/creator/bg3d/StudioStageHandProp.test.tsx
 apps/web/src/domains/creator/bg3d/StudioStageHandSelection.test.tsx
+apps/web/src/domains/creator/bg3d/StudioStageMotionPosePicker.test.tsx
 apps/web/src/domains/creator/bg3d/StudioStagePoseLayer.test.tsx
 apps/web/src/domains/creator/bg3d/StudioStagePrivateAssets.test.tsx
 apps/web/src/domains/creator/bg3d/StudioStagePropTemplates.test.tsx
@@ -718,6 +719,7 @@ apps/web/src/domains/creator/bg3d/studio-stage-layout-catalog.test.ts
 apps/web/src/domains/creator/bg3d/studio-stage-leg-lengths.test.tsx
 apps/web/src/domains/creator/bg3d/studio-stage-mascot-pair.test.ts
 apps/web/src/domains/creator/bg3d/studio-stage-mcp-asset-packs.test.ts
+apps/web/src/domains/creator/bg3d/studio-stage-motion-pose.test.ts
 apps/web/src/domains/creator/bg3d/studio-stage-numbered-fingers.test.ts
 apps/web/src/domains/creator/bg3d/studio-stage-numbered-pose.test.ts
 apps/web/src/domains/creator/bg3d/studio-stage-pair-gaze.test.ts
@@ -1792,6 +1794,7 @@ apps/web/src/domains/creator/vrm/studio-vrm-beanie-contact.test.ts
 apps/web/src/domains/creator/vrm/studio-vrm-body-on-floor.test.ts
 apps/web/src/domains/creator/vrm/studio-vrm-body-surface.test.ts
 apps/web/src/domains/creator/vrm/studio-vrm-broadcast-i18n.test.tsx
+apps/web/src/domains/creator/vrm/studio-vrm-bvh-motion.test.ts
 apps/web/src/domains/creator/vrm/studio-vrm-chair-balance.test.ts
 apps/web/src/domains/creator/vrm/studio-vrm-character-library-language.test.tsx
 apps/web/src/domains/creator/vrm/studio-vrm-character-quality-closure.test.ts
@@ -1817,6 +1820,7 @@ apps/web/src/domains/creator/vrm/studio-vrm-linked-wardrobe-regions.test.ts
 apps/web/src/domains/creator/vrm/studio-vrm-model-facing.integration.test.tsx
 apps/web/src/domains/creator/vrm/studio-vrm-motion-clip-poses.test.ts
 apps/web/src/domains/creator/vrm/studio-vrm-motion-clips.test.tsx
+apps/web/src/domains/creator/vrm/studio-vrm-motion-moments.test.ts
 apps/web/src/domains/creator/vrm/studio-vrm-notice-i18n.test.tsx
 apps/web/src/domains/creator/vrm/studio-vrm-pencil.test.ts
 apps/web/src/domains/creator/vrm/studio-vrm-photo-pose-apply.test.ts
@@ -1852,6 +1856,7 @@ apps/web/src/domains/creator/vrm/studio-vrm-torso-silhouette-measure.test.ts
 apps/web/src/domains/creator/vrm/studio-vrm-turned-body.integration.test.tsx
 apps/web/src/domains/creator/vrm/studio-vrm-video-hand.test.ts
 apps/web/src/domains/creator/vrm/studio-vrm-viewport-hint-i18n.test.tsx
+apps/web/src/domains/creator/vrm/studio-vrm-vrma-drop-import.test.ts
 apps/web/src/domains/creator/vrm/studio-vrm-wardrobe-i18n.test.tsx
 apps/web/src/domains/creator/vrm/studio-vrm-wardrobe.test.ts
 apps/web/src/domains/creator/vrm/studio-vrm-webcam-frame.test.ts

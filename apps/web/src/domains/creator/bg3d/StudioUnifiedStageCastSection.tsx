@@ -1,6 +1,7 @@
 "use no memo";
 import { Crosshair, FlipHorizontal2, Hand, RotateCcw, Upload, UserPlus } from "lucide-react";
 
+import { StudioStageMotionPosePicker } from "./StudioStageMotionPosePicker";
 import { StudioStageActingPoses } from "./StudioStageActingPoses";
 import { useStageActingPoses } from "./useStageActingPoses";
 import { StudioStageDialoguePairPicker } from "./StudioStageDialoguePairPicker";
@@ -403,6 +404,7 @@ export function StudioUnifiedStageCastSection({
                   disabled={moving}
                   onApply={onApplyActingPose}
                 />
+                <StudioStageMotionPosePicker h={h} busy={moving} />
               </div> : null}
 
               {canPoseHands ? (

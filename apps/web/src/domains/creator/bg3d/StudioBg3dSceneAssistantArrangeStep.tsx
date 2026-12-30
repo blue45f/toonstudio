@@ -34,6 +34,7 @@ import { chooseStageAssetProfile } from "./studio-stage-asset-profile";
 import { useStageToolAnchor } from "./useStageToolAnchor";
 import { useStageHandSelection } from "./useStageHandSelection";
 import { StudioStageRecastPicker } from "./StudioStageRecastPicker";
+import { StudioStageMotionPosePicker } from "./StudioStageMotionPosePicker";
 import { StudioStageActingPoses } from "./StudioStageActingPoses";
 import { useStageActingPoses } from "./useStageActingPoses";
 
@@ -279,6 +280,7 @@ export function SceneAssistantArrangeStep({
               setUnchanged(changed ? null : model.id);
             }}
           />
+          <StudioStageMotionPosePicker h={h} busy={editBlocked} />
           {unchanged === model.id ? <p role="status" className="text-xs text-fg-2 [word-break:keep-all]">
             포즈가 바뀌지 않았어요. 현재 자세와 잠금을 확인해 주세요.
           </p> : null}
