@@ -17,7 +17,7 @@ import {
   encodeSection, encodeUleb128_32, encodeUleb128_64, encodeUtf8Name, encodeVector,
   WASM_MAGIC_AND_VERSION, WASM_MEMORY64_LIMITS_FLAG,
   WASM_OP as OP, WASM_SEC as SEC, WASM_VAL as VAL, WasmBodyBuilder,
-} from "./wasm64-raster-leb128";
+} from "../wasm64/drawing-runtime/wasm64-raster-leb128";
 
 export const WASM64_DEFAULT_TILE_SIZE_PX = 256;
 export const WASM64_SHARED_QUEUE_MAGIC = 0x54533634; // "TS64"

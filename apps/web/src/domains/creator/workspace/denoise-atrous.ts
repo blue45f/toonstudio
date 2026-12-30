@@ -88,6 +88,11 @@
  */
 
 import {
+  getStudioDenoiseWasm64Accelerator,
+  registerStudioDenoiseWasm64Accelerator,
+  type StudioDenoiseAtrousRgbaAccelerator,
+} from "../wasm64/runtime-bridge/wasm64-kernel-accelerator-slots";
+import {
   STUDIO_DENOISE_VEC4_STRIDE,
   resolveStudioDenoiseOptions,
   sanitizeStudioDenoiseFrame,
@@ -692,14 +697,11 @@ export function denoiseStudioFrame(
   return finishStudioDenoise(prepared, filtered, "cpu");
 }
 
-/** 선택적 Rust WASM64(`memory64`/`wasm32`) RGBA8 À-Trous 가속 커널 어댑터 인터페이스. */
-export interface StudioDenoiseAtrousRgbaAccelerator {
-  readonly backend: "wasm64" | "wasm32" | "js";
-  readonly atrousDenoiseStepRgba: (
-    srcRgba: Uint8Array, dstRgba: Uint8Array, width: number, height: number,
-    stepSize: number, sigmaColor: number, sigmaSpatial: number,
-  ) => number;
-}
+export {
+  getStudioDenoiseWasm64Accelerator,
+  registerStudioDenoiseWasm64Accelerator,
+  type StudioDenoiseAtrousRgbaAccelerator,
+};
 export interface StudioDenoiseAtrousRgbaOptions {
   readonly levels?: number; readonly stepSize?: number; readonly sigmaColor?: number;
   readonly sigmaSpatial?: number; readonly accelerator?: StudioDenoiseAtrousRgbaAccelerator | null;
@@ -708,15 +710,6 @@ export interface StudioDenoiseAtrousRgbaResult {
   readonly output: Uint8Array; readonly width: number; readonly height: number;
   readonly processedPixels: number; readonly levelsExecuted: number;
   readonly backend: "wasm64" | "wasm32" | "js"; readonly accelerated: boolean;
-}
-let registeredWasm64AtrousAccelerator: StudioDenoiseAtrousRgbaAccelerator | null = null;
-/** 실물 컴파일 Rust WASM64 À-Trous RGBA 가속기를 등록하거나 해제(`null`)한다. */
-export function registerStudioDenoiseWasm64Accelerator(a: StudioDenoiseAtrousRgbaAccelerator | null): void {
-  registeredWasm64AtrousAccelerator = a;
-}
-/** 현재 등록된 Rust WASM64 À-Trous RGBA 가속기를 조회한다. */
-export function getStudioDenoiseWasm64Accelerator(): StudioDenoiseAtrousRgbaAccelerator | null {
-  return registeredWasm64AtrousAccelerator;
 }
 function runAtrousRgbaFallbackStep(
   src: Uint8Array, dst: Uint8Array, w: number, h: number, step: number, sigmaC: number, sigmaS: number,
@@ -766,7 +759,7 @@ export function denoiseStudioRgbaAtrous(
   const levels = Math.max(1, Math.min(8, Math.trunc(options.levels ?? 1)));
   const baseStep = Math.max(1, Math.trunc(options.stepSize ?? 1));
   const sigmaColor = options.sigmaColor ?? 24, sigmaSpatial = options.sigmaSpatial ?? 1.8;
-  const accel = options.accelerator !== undefined ? options.accelerator : registeredWasm64AtrousAccelerator;
+  const accel = options.accelerator !== undefined ? options.accelerator : getStudioDenoiseWasm64Accelerator();
   let cur = new Uint8Array(srcRgba), nxt = new Uint8Array(expectedLen), processedPixels = 0;
   for (let i = 0; i < levels; i += 1) {
     const step = baseStep * (1 << i);

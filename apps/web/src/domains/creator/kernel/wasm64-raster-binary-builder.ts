@@ -28,7 +28,7 @@ import {
   WASM_SEC as SEC,
   WASM_VAL as VAL,
   WasmBodyBuilder,
-} from "./wasm64-raster-leb128";
+} from "../wasm64/drawing-runtime/wasm64-raster-leb128";
 
 export {
   encodeSleb128_32,
