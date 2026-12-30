@@ -58,7 +58,7 @@ import { StudioBg3dEditorViewport } from "./StudioBg3dEditorViewport";
 import { Bg3dLayoutFlag } from "./StudioBg3dLayoutFlags";
 import { StudioBg3dSelectionCamera } from "./StudioBg3dEnvironmentCameraButton";
 import type { StudioBg3dEditorHostBag } from "./studio-bg3d-editor-host-bag";
-import { StudioStageCastShelf } from "./StudioStageCastShelf";
+import { StudioStageCastShelf, StudioStagePageCast } from "./StudioStageCastShelf";
 import { StudioWebtoonStageLibrary } from "./StudioWebtoonStageLibrary";
 import { StudioStageAssistantLibrary } from "./StudioStageAssistantLibrary";
 import { StudioStageRoomDisclosure, StudioStageRoomNotice } from "./StudioStageRoomDisclosure";
@@ -94,7 +94,7 @@ interface StudioBg3dSceneAssistantWorkspaceProps {
 function ChooseStep({
   h, preview, onAddModels, cast, onCastChange, goal, showGoals, roomPicker,
   selectedSceneId, assets, busy, replacesScene, canSpawnStageCatalog,
-  onGoalChange, onSceneSelect, onAssetAdd, onLocationChanged, onBrowsePlaces,
+  onGoalChange, onSceneSelect, onAssetAdd, onArrange, onBrowsePlaces,
   onStageCatalogSpawn, onSpawnDialogueDuo, onOpenProfessional,
 }: {
   readonly h: StudioBg3dSceneAssistantHost;
@@ -112,7 +112,7 @@ function ChooseStep({
   readonly canSpawnStageCatalog: boolean;
   readonly onGoalChange: (goal: StudioBg3dAssistantGoal) => void;
   readonly onSceneSelect: (preset: StudioBg3dSceneChoice) => void;
-  readonly onLocationChanged: (first: boolean) => void;
+  readonly onArrange: (first: boolean) => void;
   readonly onBrowsePlaces: () => void;
   readonly onAssetAdd: (asset: AssistantAsset) => void;
   readonly onStageCatalogSpawn: (entry: StudioStageActorCatalogEntry) => void;
@@ -123,7 +123,7 @@ function ChooseStep({
   const [query, setQuery] = useState("");
   const [visibleCount, setVisibleCount] = useState(8);
   const places = useRef<HTMLElement>(null);
-  const change = useStudioBg3dLocationChange(h.locationChange, busy, onLocationChanged, h.initialLocation);
+  const change = useStudioBg3dLocationChange(h.locationChange, busy, onArrange, h.initialLocation);
   const available = change.fitting && goal === "background" ? assets.filter(asset => change.fits(asset.id)) : assets;
   const terms = query.trim().normalize("NFKC").toLowerCase().split(/\s+/u).filter(Boolean);
   const matches = goal === "background" && terms.length ? available.filter(asset => {
@@ -140,7 +140,7 @@ function ChooseStep({
       {showGoals && <GoalPicker goal={goal} onChange={next => { if (next !== goal) change.cancel(); onGoalChange(next); }} />}
       {roomPicker}
       <StudioStageAssistantLibrary key={goal} h={h} goal={goal} busy={busy || change.pending}
-        preview={preview} onBrowse={() => { change.cancel(); onBrowsePlaces(); }} onAdd={onAddModels} onFilePlaced={() => onLocationChanged(true)}>
+        preview={preview} onBrowse={() => { change.cancel(); onBrowsePlaces(); }} onAdd={onAddModels} onFilePlaced={() => onArrange(true)}>
         {goal === "background" && assets.length > 0 && (h.initialLocation || h.locationChange?.keepLinkedActor) ? (
           <div className="scene-assistant__section-title compact" data-has-action="true">
             <h4>{bt("장소", "Location")}</h4><Bg3dLayoutFlag flag="locationBrowser" />
@@ -154,7 +154,7 @@ function ChooseStep({
             </button>
           </div>
         ) : null}
-
+        {goal === "character" && <StudioStagePageCast h={h} busy={busy || change.pending} onArrange={() => onArrange(true)} />}
         <StudioWebtoonStageLibrary preview={preview} h={h} busy={busy || change.pending} goal={goal} onAdd={onAddModels} cast={cast} onCastChange={onCastChange} />
 
         {goal === "background" && <StudioBg3dAssistantScenePicker selectedTemplateId={selectedSceneId}
@@ -535,7 +535,7 @@ export function StudioBg3dSceneAssistantWorkspace({
         onGoalChange={next => { setGoal(next); setGoalsOpen(false); goalToggle.current?.focus({ preventScroll: true }); }}
         onSceneSelect={replaceWithScene}
         onBrowsePlaces={() => setSheetState("full")} onAssetAdd={addAsset}
-        onLocationChanged={first => { setStep("arrange"); setSheetState(first ? "half" : "peek"); }}
+        onArrange={first => { setStep("arrange"); setSheetState(first ? "half" : "peek"); }}
         onStageCatalogSpawn={(entry) => {
           void spawnCast(bt(entry.labelKo, entry.labelEn), () => spawnStageActorOnHost(h, entry), !usesStageActorOpeningView(entry));
         }}

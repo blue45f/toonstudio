@@ -13,6 +13,7 @@ import * as spawner from "./studio-stage-actor-spawner";
 import * as framing from "./useStudioStageFraming";
 import { STUDIO_STAGE_VRM_CHARACTER_CATALOG, STUDIO_STAGE_VRM_WEBTOON_CAST } from "./studio-stage-actor-catalog";
 import { StudioStageObjectPicker } from "./StudioStageObjectPicker";
+import { StudioStagePageCast } from "./StudioStageCastShelf";
 
 vi.mock("./StudioBg3dEditorViewport", () => ({
   StudioBg3dEditorViewport: () => <div />,
@@ -209,4 +210,97 @@ describe("3D 배경과 원고 인물 사이 이동", () => {
       act(() => setLang(lang));
     }
   });
+});
+
+function manuscriptCast() {
+  const scene = createStudioVrmSceneDocument();
+  const { characters } = createStudioShared3dSceneSession([
+    { elementId: "lead", label: "루미", scene },
+    { elementId: "support", label: "루미", scene },
+    { elementId: "classmate", label: "한 여름", scene },
+    { elementId: "guest", label: "Morgan", scene, locked: true },
+  ]);
+  const host = createHost({
+    cutDocumentKey: "doc", sharedStageSessionScopeKey: "stage", sharedCharacters: characters,
+    sharedCharacterCaptureElementIds: characters.map(actor => actor.elementId),
+    sharedCharacterStatuses: Object.fromEntries(characters.map(actor => [actor.runtimeKey, "ready" as const])),
+    includeSharedCharactersInCapture: true, commitSharedCharacterTransform: vi.fn(), selectSharedStageMutation: vi.fn(),
+    setSelectedSharedCharacterElementId: vi.fn(), setSelectedIds: vi.fn(),
+  });
+  return { host, characters };
+}
+
+describe("현재 장면의 원고 인물 찾기", () => {
+  it("같은 이름의 두 번째 인물을 선택해 기존 배치 화면으로 이동하고 원본과 카메라를 그대로 둔다", () => {
+    const { host, characters } = manuscriptCast();
+    const selected = vi.fn((id: string) => Object.assign(host, {
+      effectiveSelectedSharedCharacterElementId: id,
+      effectiveSelectedSharedCharacter: characters.find(actor => actor.elementId === id),
+    }));
+    Object.assign(host, { setSelectedSharedCharacterElementId: selected });
+    render(<StudioBg3dSceneAssistantWorkspace h={host} onOpenProfessional={vi.fn()} />);
+    fireEvent.click(screen.getByRole("button", { name: /인물·포즈/ }));
+    const shelf = within(screen.getByRole("region", { name: "원고 인물 배치" }));
+    expect(shelf.getByRole("button", { name: /Morgan.*잠김/ })).toHaveProperty("disabled", true);
+    const input = shelf.getByRole("searchbox", { name: "원고 인물 검색" });
+    fireEvent.change(input, { target: { value: "한여름" } });
+    expect(shelf.getAllByRole("button")).toHaveLength(1);
+    expect(shelf.getByRole("button", { name: /한 여름/ })).toBeTruthy();
+    fireEvent.change(input, { target: { value: "일치하지 않음" } });
+    fireEvent.click(shelf.getByRole("button", { name: "검색 지우기" }));
+    const person = shelf.getByRole("button", { name: "2. 루미 · 원고 인물" });
+    person.focus();
+    fireEvent.click(person, { detail: 0 });
+    expect(selected).toHaveBeenCalledExactlyOnceWith("support");
+    expect(host.setSelectedIds).toHaveBeenCalledExactlyOnceWith(new Set());
+    expect(screen.getByTestId("studio-bg3d-scene-assistant").dataset.step).toBe("arrange");
+    expect(screen.getByTestId("linked-cast-position").textContent).toContain("2. 루미 · 원고 인물");
+    expect(host.commitSharedCharacterTransform).not.toHaveBeenCalled();
+    expect(host.selectSharedStageMutation).not.toHaveBeenCalled();
+    expect(host.applyCameraPreset).not.toHaveBeenCalled();
+    expect(host.handleInsert).not.toHaveBeenCalled();
+  });
+
+  it("연결을 해제하거나 원고가 바뀌면 기존 검색어를 남기지 않고 새 연결을 만들지 않는다", () => {
+    const { host } = manuscriptCast();
+    const onArrange = vi.fn();
+    const shelf = () => <StudioStagePageCast h={host} busy={false} onArrange={onArrange} />;
+    const view = render(shelf());
+    fireEvent.change(screen.getByRole("searchbox"), { target: { value: "ｍｏｒｇａｎ" } });
+    expect(screen.getAllByRole("button")).toHaveLength(1);
+    Object.assign(host, { cutDocumentKey: "other" });
+    view.rerender(shelf());
+    expect(screen.getByRole("searchbox")).toHaveProperty("value", "");
+    Object.assign(host, { includeSharedCharactersInCapture: false, sharedCharacterCaptureElementIds: [] });
+    view.rerender(shelf());
+    expect(screen.queryByRole("region")).toBeNull();
+    expect(host.selectSharedStageMutation).not.toHaveBeenCalled();
+    expect(onArrange).not.toHaveBeenCalled();
+  });
+
+  it.each(["장면", "원고", "잠금", "원본", "준비 상태", "연결", "중복 ID", "고정 컷", "캡처", "배치 중"])(
+    "선택 직전 %s 상태가 바뀌면 다른 인물을 선택하거나 작업 화면을 닫지 않는다", change => {
+      const { host, characters } = manuscriptCast();
+      const onArrange = vi.fn();
+      render(<StudioStagePageCast h={host} busy={false} onArrange={onArrange} />);
+      const person = screen.getByRole("button", { name: "1. 루미 · 원고 인물" });
+      const actor = characters[0];
+      if (!actor) throw new Error("원고 인물이 필요합니다.");
+      if (change === "장면") Object.assign(host, { sharedStageSessionScopeKey: "another" });
+      if (change === "원고") Object.assign(host, { cutDocumentKey: "another" });
+      if (change === "잠금") Object.assign(host, { sharedCharacters: [{ ...actor, locked: true }] });
+      if (change === "원본") Object.assign(host, { sharedCharacters: [{ ...actor, runtimeKey: "replaced" }],
+        sharedCharacterStatuses: { replaced: "ready" } });
+      if (change === "준비 상태") Object.assign(host, { sharedCharacterStatuses: {} });
+      if (change === "연결") Object.assign(host, { sharedCharacterCaptureElementIds: ["support"] });
+      if (change === "중복 ID") Object.assign(host, { sharedCharacters: [actor, actor] });
+      if (change === "고정 컷") Object.assign(host, { frozenCut: true });
+      if (change === "캡처") Object.assign(host, { captureInFlightRef: { current: true } });
+      if (change === "배치 중") Object.assign(host, { placementActive: true });
+      fireEvent.click(person);
+      expect(host.setSelectedIds).not.toHaveBeenCalled();
+      expect(host.setSelectedSharedCharacterElementId).not.toHaveBeenCalled();
+      expect(onArrange).not.toHaveBeenCalled();
+    },
+  );
 });
