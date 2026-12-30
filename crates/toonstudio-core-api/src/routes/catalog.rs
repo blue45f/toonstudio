@@ -226,7 +226,7 @@ fn list_titles(
         } else if let Some(query) = q {
             let ql = query.to_ascii_lowercase();
             let matches_q = |idx: usize, t: &CatalogTitle| {
-                snap.search_haystack_lower[idx].contains(&ql)
+                snap.search_haystack(idx).contains(&ql)
                     && (contains_ascii_icase(&t.title, &ql)
                         || contains_ascii_icase(&t.author, &ql)
                         || t.tags.iter().any(|tag| contains_ascii_icase(tag, &ql)))
