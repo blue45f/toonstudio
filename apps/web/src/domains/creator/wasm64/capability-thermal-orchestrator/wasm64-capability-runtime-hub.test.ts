@@ -591,6 +591,7 @@ describe("wasm64-supergap-runtime-hub: 통합 엔드투엔드 런타임 허브",
     expect(report.wasm64Bridge.coreExportCount).toBe(WASM64_CORE_EXPECTED_EXPORTS);
     expect(report.wasm64Bridge.extendedExportCount).toBe(WASM64_EXTENDED_EXPECTED_EXPORTS);
     expect(report.wasm64Bridge.extendedFunctionExportCount).toBe(WASM64_EXTENDED_EXPECTED_C_ABI_FUNCTIONS);
+    expect(report.wasm64Bridge.extendedExportNames).toContain("wasm_apply_glow_bloom_rgba");
     expect(report.wasm64Bridge.all62ExtendedExportsAvailable).toBe(true);
 
     expect(report.offlinePwaPin.pinnerEvaluated).toBe(true);

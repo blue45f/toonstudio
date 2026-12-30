@@ -38,8 +38,9 @@ import {
 
 export const SUPER_GAP_TOTAL_CAPABILITIES = 35 as const;
 export const WASM64_CORE_EXPECTED_EXPORTS = 17 as const;
-export const WASM64_EXTENDED_EXPECTED_EXPORTS = 122 as const;
-export const WASM64_EXTENDED_EXPECTED_C_ABI_FUNCTIONS = 121 as const;
+// 현재 빌드의 EXTENDED_SUITE_EXPORTS: memory 1개와 C-ABI 함수 122개(융합 glow 포함).
+export const WASM64_EXTENDED_EXPECTED_EXPORTS = 123 as const;
+export const WASM64_EXTENDED_EXPECTED_C_ABI_FUNCTIONS = 122 as const;
 
 export type SuperGapPillarId = "A" | "B" | "C" | "D" | "E" | "F" | "G" | "H" | "I";
 
@@ -245,6 +246,7 @@ export async function inspectWasm64BridgeAvailability(
   let extendedExportCount = 0;
   let extendedFunctionExportCount = 0;
   let extendedExportNames: string[] = [];
+  let glowBloomExportReady = false;
   let wave3BridgeReady = jsFallbackParityReady;
 
   if (webAssemblySupported && input.coreWasmBytes) {
@@ -291,12 +293,13 @@ export async function inspectWasm64BridgeAvailability(
         extendedExportCount = exps.length;
         extendedExportNames = exps.map((entry) => entry.name);
         extendedFunctionExportCount = exps.filter((entry) => entry.kind === "function").length;
+        glowBloomExportReady = exps.some((entry) => entry.kind === "function" && entry.name === "wasm_apply_glow_bloom_rgba");
         const wave3Runtime = await createStudioWave3RuntimeFromBytes(extBytes, {
           wasmUrl: STUDIO_WASM64_EXTENDED_SUITE_URL,
         });
         wave3BridgeReady =
           wave3Runtime.getMetadata().backend !== "js-fallback" &&
-          extendedExportCount >= WASM64_EXTENDED_EXPECTED_EXPORTS;
+          extendedExportCount >= WASM64_EXTENDED_EXPECTED_EXPORTS && glowBloomExportReady;
         wave3Runtime.dispose();
         if (!coreBinaryInspected) {
           const coreFromExt = await createStudioWasm64HotpathFromBytes(extBytes, undefined, {
@@ -305,6 +308,9 @@ export async function inspectWasm64BridgeAvailability(
           coreAbiVersion = coreFromExt.getMetadata().abiVersion;
           coreBridgeReady = coreAbiVersion === WASM64_HOTPATH_EXPECTED_ABI;
           coreFromExt.dispose();
+        }
+        if (!glowBloomExportReady) {
+          issues.push("확장 WASM64 스위트의 융합 글로우 C-ABI 함수가 없습니다.");
         }
         if (extendedExportCount < WASM64_EXTENDED_EXPECTED_EXPORTS) {
           issues.push(
@@ -326,7 +332,7 @@ export async function inspectWasm64BridgeAvailability(
   const all62ExtendedExportsAvailable =
     extendedBinaryInspected &&
     extendedExportCount >= WASM64_EXTENDED_EXPECTED_EXPORTS &&
-    extendedFunctionExportCount >= WASM64_EXTENDED_EXPECTED_C_ABI_FUNCTIONS;
+    extendedFunctionExportCount >= WASM64_EXTENDED_EXPECTED_C_ABI_FUNCTIONS && glowBloomExportReady;
 
   return {
     cpuTier,
