@@ -186,6 +186,8 @@ describe("Studio BG3D Quad View shared single-scene", () => {
       expect((renderedScene as Scene).getObjectByName("shared-character-actor")).toBe(sharedCharacter);
       expect(renderedCamera).toBe(entry.camera);
     }
+    expect([topTrack, frontTrack, rightTrack, mainTrack].map(track => track.current.dataset.bg3dRenderedScene))
+      .toEqual(Array(4).fill(mainScene.uuid));
     expect(shadowBakes).toBe(1);
 
     // Camera-only redraws reuse the baked shadow map.
@@ -199,6 +201,8 @@ describe("Studio BG3D Quad View shared single-scene", () => {
     const removedBeforeToggle = windowRemove.mock.calls.length;
     view.rerender(renderViews(false));
     expect(renderer.clear).toHaveBeenCalledTimes(3);
+    expect([topTrack, frontTrack, rightTrack].every(track => track.current.dataset.bg3dRenderedScene === undefined)).toBe(true);
+    expect(mainTrack.current.dataset.bg3dRenderedScene).toBe(mainScene.uuid);
     expect(windowRemove.mock.calls.length - removedBeforeToggle).toBeGreaterThan(0);
     expect(sharedSceneRef.current).toBe(mainScene);
     expect(contentMounts).toBe(1);
@@ -214,6 +218,7 @@ describe("Studio BG3D Quad View shared single-scene", () => {
     const replacementScene = new Scene();
     sharedSceneRef.current = replacementScene;
     view.unmount();
+    expect(mainTrack.current.dataset.bg3dRenderedScene).toBeUndefined();
     expect(contentUnmounts).toBe(1);
     expect(sharedSceneRef.current).toBe(replacementScene);
     expect(windowRemove.mock.calls.length).toBeGreaterThanOrEqual(addedBeforeToggle);
