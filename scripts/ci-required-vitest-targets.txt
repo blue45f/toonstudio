@@ -1029,12 +1029,14 @@ apps/web/src/domains/creator/character-platform/sculpt-workspace/character-sculp
 apps/web/src/domains/creator/character-platform/sculpt-workspace/character-sculpt-catalog.test.ts
 apps/web/src/domains/creator/character-platform/sculpt-workspace/character-sculpt-cooperative-capture.test.ts
 apps/web/src/domains/creator/character-platform/sculpt-workspace/character-sculpt-cooperative-raster.test.ts
+apps/web/src/domains/creator/character-platform/sculpt-workspace/character-sculpt-custom-quality.test.tsx
 apps/web/src/domains/creator/character-platform/sculpt-workspace/character-sculpt-export.test.ts
 apps/web/src/domains/creator/character-platform/sculpt-workspace/character-sculpt-image-math.test.ts
 apps/web/src/domains/creator/character-platform/sculpt-workspace/character-sculpt-mask-scope.test.ts
 apps/web/src/domains/creator/character-platform/sculpt-workspace/character-sculpt-material-sync.test.ts
 apps/web/src/domains/creator/character-platform/sculpt-workspace/character-sculpt-psd-worker-client.test.ts
 apps/web/src/domains/creator/character-platform/sculpt-workspace/character-sculpt-semantic-psd.test.ts
+apps/web/src/domains/creator/character-platform/sculpt-workspace/character-toon-material-uniforms.test.ts
 apps/web/src/domains/creator/character-platform/sculpt-workspace/character-viewport-input-guide.test.ts
 apps/web/src/domains/creator/character-platform/sculpt-workspace/studio-character-asset-library.test.ts
 apps/web/src/domains/creator/character-platform/sculpt-workspace/studio-character-linked-cut-refresh.test.ts
