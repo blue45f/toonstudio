@@ -1,6 +1,7 @@
 import { useEffectEvent, useLayoutEffect, useMemo, useState } from "react";
 
 import type { StudioTeamVrmCutResources } from "../scene-3d/core-runtime/studio-team-vrm-cut-assets";
+import { readStudioVrmTexturePaintEnvironmentSignals } from "../vrm/StudioVrmPoserTypes";
 import type { StudioVrmSurfacePaintSettings } from "../vrm/studio-vrm-scene-document";
 import type { StudioVrmPaintPresentation } from "../vrm/studio-vrm-texture-paint-presentation";
 import type { Object3D } from "three";
@@ -32,11 +33,10 @@ export function useStudioBg3dLinkedVrmSurfacePaint(
     let presentation: StudioVrmPaintPresentation | undefined;
     async function restore(modelScene: Object3D) {
       const [{ restoreStudioVrmPaintPresentation }, { DEFAULT_STUDIO_VRM_TEXTURE_PAINT_RUNTIME_LIMITS },
-        { planStudioVrmTexturePaintDeviceTier }, { readStudioVrmTexturePaintEnvironmentSignals }] = await Promise.all([
+        { planStudioVrmTexturePaintDeviceTier }] = await Promise.all([
         import("../vrm/studio-vrm-texture-paint-presentation"),
         import("../vrm/studio-vrm-texture-paint-runtime"),
         import("../vrm/studio-vrm-texture-paint-device-tier"),
-        import("../vrm/StudioVrmPoserTypes"),
       ]);
       if (signal.aborted) return;
       const plan = planStudioVrmTexturePaintDeviceTier(readStudioVrmTexturePaintEnvironmentSignals());

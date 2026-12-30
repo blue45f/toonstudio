@@ -197,9 +197,11 @@ describe("장면 도우미에서 캐릭터 배치", () => {
     const src = "/assets/3d/webtoon-scenes/poses/sian.webp";
     expect(poses.map(button => button.querySelector("img")?.getAttribute("src"))).toEqual(Array(8).fill(src));
     const motion = within(cards()).getByTestId("stage-motion-picker");
-    fireEvent.click(within(motion).getByText("동작 파일에서 한 컷 고르기"));
+    fireEvent.click(within(motion).getByText("그림이나 동작 파일에서 자세 가져오기", { selector: "summary" }));
     expect(motion.hasAttribute("open")).toBe(true);
+    expect(within(motion).getByRole("button", { name: "그림 한 장 열기" }).hasAttribute("disabled")).toBe(false);
     expect(within(motion).getByRole("button", { name: "VRMA · BVH 열기" }).hasAttribute("disabled")).toBe(false);
+    expect(within(motion).getByLabelText("동작 파일").getAttribute("accept")).toBe(".vrma,.bvh");
     expect(gesture().textContent).toBe("대화");
     expect(gesture().getAttribute("aria-pressed")).toBe("false");
     fireEvent.click(gesture());

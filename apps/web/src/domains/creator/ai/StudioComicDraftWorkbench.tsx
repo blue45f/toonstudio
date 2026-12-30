@@ -7,7 +7,7 @@ import { abortOnStudioComicAuthScopeChange, captureStudioComicAuthScope, studioC
 import { StudioComicScriptEditor } from "./StudioComicScriptEditor";
 import { DEFAULT_STUDIO_COMIC_CREATION_SETTINGS, hydrateStudioComicCreationSettings } from "./studio-comic-creation-settings";
 import { planStudioComicDraft, type StudioComicDraftPlan } from "./studio-comic-draft-planning";
-import type { NextSceneBranchCandidate, proposeStudioComicNextBranches } from "./studio-comic-next-scene";
+import { proposeStudioComicNextBranches, type NextSceneBranchCandidate } from "./studio-comic-next-scene";
 import { parseStudioComicScript } from "./studio-comic-script-import";
 import { reviewStudioComicPanelDraft, STUDIO_COMIC_DRAFT_PANEL_LIMIT, StudioComicDraftReviewError, type StudioComicDraftApplyMode } from "./studio-comic-draft-review";
 import type { StudioAiComicDirectorSessionDocument } from "./studio-ai-comic-director-session";
@@ -95,7 +95,7 @@ export function StudioComicDraftWorkbench({ session, disabled, onChange, onApply
   const requestBranches = () => runWithAbort(async (issued, signal, auth) => {
     const worldContext = prepareWorldContext ? await prepareWorldContext(signal) : "";
     if (!mounted.current || signal.aborted || !studioComicAuthScopeIsCurrent(auth)) return;
-    const runner = proposeBranches ?? (await import("./studio-comic-next-scene")).proposeStudioComicNextBranches;
+    const runner = proposeBranches ?? proposeStudioComicNextBranches;
     const result = await runner(issued, signal, undefined, worldContext);
     if (mounted.current && !signal.aborted && studioComicAuthScopeIsCurrent(auth)) setBranchState({ issued, branches: result.branches, auth });
   }, "전개 제안을 취소했어요. 기존 컷은 보존했어요.", "Branch suggestion was cancelled. Existing panels are preserved.",

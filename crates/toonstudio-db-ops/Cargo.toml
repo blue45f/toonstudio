@@ -1,0 +1,24 @@
+[package]
+name = "toonstudio-db-ops"
+version = "0.1.0"
+edition = "2021"
+license = "MIT OR Apache-2.0"
+description = "VPC 내부 DB 점검·추가형 마이그레이션·관리자 읽기 전용 감사 CLI 크레이트"
+publish = false
+
+[lints.rust]
+unsafe_code = "forbid"
+
+[lib]
+name = "toonstudio_db_ops"
+path = "src/lib.rs"
+
+[dependencies]
+rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1.0.157"
+tokio = { version = "1", default-features = false, features = ["rt-multi-thread", "net", "time", "sync"] }
+tokio-postgres = { version = "0.7", features = ["with-serde_json-1"] }
+tokio-postgres-rustls = { version = "0.14", features = ["ring"] }
+toonstudio-crypto-tls = { path = "../toonstudio-crypto-tls" }
+url = "2"

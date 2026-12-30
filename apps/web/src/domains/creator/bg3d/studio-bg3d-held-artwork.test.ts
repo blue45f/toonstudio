@@ -229,16 +229,16 @@ describe("연결 배역이 현재 장면에서만 손에 든 원화 소품", () 
     expect(value.stages[0]?.characters[0]?.heldArtwork).toEqual(held);
   });
 
-  it("다음 컷 복제는 장면 키를 분리하고 원본의 손·첨부·배치를 건드리지 않는다", () => {
+  it("다음 컷 복제는 장면 키를 분리하고 원본의 손·첨부·배치를 건드리지 않는다", async () => {
     const { first, page, value } = savedScene();
     const before = structuredClone(page);
     const request = (prop: StudioShared3dHeldArtwork | undefined) => ({
       ...capture(prop), sharedStageMutation: { kind: "refresh" as const },
       cutCopy: { source: { page, bundleId: first.bundleId }, frameId: null },
     });
-    expect(planStudioBg3dCutCopy(page, first.anchorElementId, request(undefined))).toBeNull();
+    expect(await planStudioBg3dCutCopy(page, first.anchorElementId, request(undefined))).toBeNull();
     const switched: StudioShared3dHeldArtwork = { ...held, side: "right" };
-    const copy = planStudioBg3dCutCopy(page, first.anchorElementId, request(switched));
+    const copy = await planStudioBg3dCutCopy(page, first.anchorElementId, request(switched));
     if (!copy) throw new Error("다음 컷으로 복제할 수 없습니다.");
     const next = planStudioBg3dRealtimeMergedApply({
       ...firstInput, result: copy.render, elements: copy.elements, groups: copy.groups, shared3dStage: value,

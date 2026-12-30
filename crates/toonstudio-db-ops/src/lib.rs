@@ -1,6 +1,8 @@
 //! Node-less `rust-pg17-runtime` 컨테이너에서 VPC 내부 DB 점검·추가형 마이그레이션·관리자 읽기 전용 감사를
 //! 수행하는 fail-closed `db-ops` CLI 모듈. HTTP 서버·런타임 경로에서는 절대 호출하지 않는다.
 
+#![forbid(unsafe_code)]
+
 pub mod additive_guard;
 pub mod admin_audit;
 pub mod admin_audit_catalog;
@@ -16,16 +18,48 @@ use std::time::Duration;
 use serde::Serialize;
 use tokio::runtime::{Builder as RuntimeBuilder, Runtime};
 use tokio::task::JoinHandle;
-use tokio_postgres::{Client, NoTls};
+use tokio_postgres::config::SslMode;
+use tokio_postgres::{Client, Config as PgConfig, NoTls};
 use tokio_postgres_rustls::MakeRustlsConnect;
 use url::Url;
 
-use crate::pg_read::build_connection_config;
-use crate::pg_tls::{
+use toonstudio_crypto_tls::pg_tls::{
     build_tls_client_config, build_tls_client_config_with_observer, parse_cert_sha256_pin,
     parse_pg_dsn, redact_pg_error_text, ParsedPgDsn, PgConnectionMode, PgTlsMode,
     TlsPeerObservation,
 };
+
+const CONNECT_TIMEOUT: Duration = Duration::from_secs(5);
+
+pub fn build_connection_config(
+    parsed: &ParsedPgDsn,
+    app: &str,
+    options: Option<String>,
+) -> PgConfig {
+    let mut cfg = PgConfig::new();
+    cfg.host(&parsed.host);
+    cfg.port(parsed.port);
+    if let Some(user) = &parsed.user {
+        cfg.user(user);
+    }
+    if let Some(password) = &parsed.password {
+        cfg.password(password);
+    }
+    if let Some(dbname) = &parsed.dbname {
+        cfg.dbname(dbname);
+    }
+    cfg.application_name(app);
+    cfg.connect_timeout(CONNECT_TIMEOUT);
+    if let Some(options) = options {
+        cfg.options(&options);
+    }
+    cfg.ssl_mode(if parsed.tls_mode == PgTlsMode::Disable {
+        SslMode::Disable
+    } else {
+        SslMode::Require
+    });
+    cfg
+}
 
 pub const EXPECTED_INTERNAL_DB_HOST: &str = "toonstudio-db.db.onpod.local";
 pub const EXPECTED_INTERNAL_DB_PORT: u16 = 5432;

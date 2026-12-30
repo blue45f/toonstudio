@@ -49,6 +49,14 @@ describe("샘플 코드 검증기", () => {
     expect(bad.ok).toBe(false);
   });
 
+  it("API 호환성 검사에서만 개발용 Socket.IO 클라이언트의 실제 타입을 해석한다", () => {
+    const code = 'import { io } from "socket.io-client";\nconst client = io;\nclient.noSuchMethod();';
+    const result = verifySample("api-socket-bad", sample({ verify: "types", verifyWorkspace: "api-test", code }));
+    expect(result.ok).toBe(false);
+    expect(result.messages.some((message) => message.includes("TS2339"))).toBe(true);
+    expect(result.messages.some((message) => message.includes("TS2307"))).toBe(false);
+  });
+
   it("JSON 은 파싱하고, bash·python·rust 는 기본적으로 검증하지 않는다", () => {
     expect(verifySample("json-ok", sample({ language: "json", code: '{"a": 1}' })).ok).toBe(true);
     expect(verifySample("json-bad", sample({ language: "json", code: '{a: 1}' })).ok).toBe(false);
@@ -72,6 +80,17 @@ describe("게시된 도감 샘플 코드", () => {
       ...(item.codeEn ? [{ id: `${entry.id}-${index + 1}-en`, sample: item, code: item.codeEn }] : []),
     ]),
   );
+
+  it("API 호환성 SDK와 브라우저 네이티브 CID의 한영 샘플 네 개를 실제 타입으로 검사한다", () => {
+    const selected = targets.filter((target) => /^(?:socket-io-room-tickets-2|ipfs-content-address-verification-1)(?:-en)?$/u.test(target.id));
+    expect(selected).toHaveLength(4);
+    const failures = selected.flatMap((target) => {
+      expect(defaultVerifyMode(target.sample)).toBe("types");
+      const result = verifySample(target.id, target.sample, target.code);
+      return result.ok ? [] : [`${target.id}: ${result.messages.join(" | ")}`];
+    });
+    expect(failures).toEqual([]);
+  });
 
   it("모든 샘플은 지정한 검증(types/syntax)을 통과한다", () => {
     const failures = targets.flatMap((target) => {

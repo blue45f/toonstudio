@@ -243,12 +243,18 @@ export function assertStaticCheckoutInputContract(staticJob, repoRoot, typecheck
     `${asset}3d/scifi_laser_gun.glb`,
     `${asset}3d/tactical_helmet.glb`,
     `${asset}3d/wizard_hat.glb`,
+    "/apps/web/public/vrm/Vivi.vrm",
+    "/apps/web/public/vrm/Vita.vrm",
+    "/apps/web/public/vrm/Victoria_Rubin.vrm",
+    "/apps/web/public/vrm/Sendagaya_Shino.vrm",
+    "/apps/web/public/vrm/Sakurada_Fumiriya.vrm",
+    "/apps/web/public/vrm/Darkness_Shibu.vrm",
     `${asset}3d/toonstudio-props/reviewed-v1/study-desk-desktop.glb`,
     `${asset}3d/toonstudio-props/reviewed-v1/study-desk-mobile.glb`,
     `${asset}studio/cc0-20260906/manifest.json`,
   ];
   const stageSet = new Set(stageInputs);
-  assert.equal(stageSet.size, 260 + sceneProps.length);
+  assert.equal(stageSet.size, 266 + sceneProps.length);
   // 대화 구도 시험은 actor-marks의 모든 현재 장소를 실제 GLB로 연다.
   // authored-v1은 이미 소유한 디렉터리 projection을 그대로 사용한다.
   const marksPath = "apps/web/src/domains/creator/bg3d/studio-stage-actor-marks.ts";
@@ -411,7 +417,7 @@ export function assertStaticCheckoutInputContract(staticJob, repoRoot, typecheck
   assert.equal(existing.length, 164, "3D 번들 스냅샷 패턴과 모든 기존 shard 입력을 보존합니다.");
   assert.equal(new Set(existing.map((match) => match[2])).size, 163, "기존 공유 선언을 한 번씩 계산한 경로 수가 일치해야 합니다.");
   assert.equal(declarations.length, 164 + foundationOnly.length + sharedFoundation.length + characterOnly.length + wearableInputs.length + stageInputs.length);
-  assert.equal(new Set(declarations.map((match) => match[2])).size, 163 + foundationOnly.length + characterOnly.length + wearableInputs.length + stageSet.size - 18, "hero 9종·AliciaSolid/Erika/Rose/Sendagaya_Shibu/Avatar_Orion·3d/LICENSES.md·refined-v8/LICENSES.md·everyday_backpack.glb·study-desk-mobile.glb는 기존 검사와 공유합니다.");
+  assert.equal(new Set(declarations.map((match) => match[2])).size, 163 + foundationOnly.length + characterOnly.length + wearableInputs.length + stageSet.size - 21, "hero 9종·AliciaSolid/Erika/Rose/Sendagaya_Shibu/Avatar_Orion/Sendagaya_Shino/Sakurada_Fumiriya/Darkness_Shibu·3d/LICENSES.md·refined-v8/LICENSES.md·everyday_backpack.glb·study-desk-mobile.glb는 기존 검사와 공유합니다.");
   for (const [shard, paths] of Object.entries(owned)) {
     assert.deepEqual(declarations.filter((match) => match[1] === shard).map((match) => match[2]).sort(), [...paths].sort(), shard);
   }

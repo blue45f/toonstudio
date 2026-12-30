@@ -19,6 +19,7 @@ import {
   X,
 } from "lucide-react";
 import { useEffect, useRef, useState, type FormEvent } from "react";
+import { buildStudioLiveShareHref } from "../creator-studio-links";
 
 import {
   StudioScreenShareController,
@@ -1138,7 +1139,6 @@ export function StudioLiveCollaborationPanel({
   async function handleCopyInviteLink() {
     setInviteLinkNotice(null);
     try {
-      const { buildStudioLiveShareHref } = await import("../creator-studio-links");
       await navigator.clipboard.writeText(
         buildStudioLiveShareHref(
           workId,

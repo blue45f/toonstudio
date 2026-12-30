@@ -7,6 +7,7 @@ import { approveScenarioImageCandidate, scenarioCandidateReviewStatus, scenarioI
 import { renderStudioComicProjectCover, validateStudioComicCoverText } from "./studio-comic-cover-export";
 import type { StudioAiComicDirectorSessionDocument } from "./studio-ai-comic-director-session";
 import type { ScenarioPreviewItem } from "../workspace/scenario-layout";
+import { executeProductionCommand, getProductionProjectByWork } from "../production-hub/production-api";
 import { captureStudioComicAuthScope, studioComicAuthScopeIsCurrent } from "./studio-comic-auth-scope";
 
 const BUTTON = "min-h-11 rounded-lg border border-line bg-card px-3 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-50";
@@ -62,8 +63,7 @@ export function StudioComicCoverActions({ session, scene, referenceSignature, di
       if (!isCurrent()) return;
       setPreview({ key, dataUrl: rendered.dataUrl });
       if (!session.workId || actorId === null) return;
-      const api = await import("../production-hub/production-api");
-      const project = await api.getProductionProjectByWork(session.workId);
+      const project = await getProductionProjectByWork(session.workId);
       if (!isCurrent()) return;
       if (project.aggregate.workId !== session.workId || !project.access.edit) throw new Error(bt("이 프로젝트의 표지를 편집할 권한이 없어요.", "You cannot edit this project's cover."));
       setPreview({ key, dataUrl: rendered.dataUrl, project: {
@@ -78,9 +78,8 @@ export function StudioComicCoverActions({ session, scene, referenceSignature, di
     if (!preview?.project || preview.key !== key || disabled || pending.current || edited || status !== "approved") return;
     pending.current = true; setBusy(true); setError(null);
     try {
-      const api = await import("../production-hub/production-api");
       if (!isCurrent()) return;
-      const result = await api.executeProductionCommand(preview.project.id, preview.project.revision,
+      const result = await executeProductionCommand(preview.project.id, preview.project.revision,
         { type: "set-project-cover", coverImageUrl: preview.dataUrl }, preview.project.mutationId);
       if (!isCurrent()) return;
       if (result.aggregate.coverImageUrl !== preview.dataUrl) throw new Error(bt("저장한 표지를 확인하지 못했어요.", "Could not verify the saved cover."));
