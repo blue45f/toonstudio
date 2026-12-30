@@ -317,6 +317,11 @@ export function StudioAi3dGenerationPanel({
   const [pollResume, setPollResume] = useState(0);
   const abortRef = useRef<AbortController | null>(null);
   const pollAbortRef = useRef<AbortController | null>(null);
+  const listRequestRef = useRef<{
+    readonly client: Studio3dGenerationHttpClient;
+    readonly attempt: number;
+    readonly promise: Promise<readonly Studio3dGenerationJob[]>;
+  } | null>(null);
   const operationRef = useRef(0);
   const mountedRef = useRef(false);
   const activeJobId = job && !TERMINAL.has(job.state)
@@ -360,8 +365,13 @@ export function StudioAi3dGenerationPanel({
     mountedRef.current = true;
     let alive = true;
     const operation = operationRef.current;
-    const controller = new AbortController();
-    void client.list(controller.signal).then((items) => {
+    // StrictMode 이중 마운트에서 같은 목록 요청을 두 번 보내지 않도록 (client, attempt) 단위로 재사용한다.
+    const cached = listRequestRef.current;
+    const request = cached && cached.client === client && cached.attempt === listAttempt
+      ? cached.promise
+      : client.list();
+    listRequestRef.current = { client, attempt: listAttempt, promise: request };
+    void request.then((items) => {
       if (!alive) return;
       setHistory((current) => [...current, ...items.filter((item) => !current.some((saved) => saved.id === item.id))]);
       setListStatus("ready");
@@ -372,7 +382,6 @@ export function StudioAi3dGenerationPanel({
       alive = false;
       mountedRef.current = false;
       operationRef.current += 1;
-      controller.abort();
       abortRef.current?.abort();
       pollAbortRef.current?.abort();
     };

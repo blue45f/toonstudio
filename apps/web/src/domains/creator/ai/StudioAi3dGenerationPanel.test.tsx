@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 
+import { StrictMode } from "react";
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { useI18n } from "@/shared/lib/i18n";
@@ -583,5 +584,17 @@ describe("StudioAi3dGenerationPanel", () => {
     expect(confirm().disabled).toBe(false);
     expect(submit().disabled).toBe(true);
     await act(async () => {});
+  });
+
+  it("StrictMode 이중 마운트에서도 작업 목록 조회 요청을 한 번만 보낸다", async () => {
+    const client = new Studio3dGenerationHttpClient({ userId: "user-1", fetchImpl: vi.fn<typeof fetch>() });
+    const list = vi.spyOn(client, "list").mockResolvedValue([readyJob]);
+    render(
+      <StrictMode>
+        <StudioAi3dGenerationPanel client={client} />
+      </StrictMode>,
+    );
+    await screen.findByRole("button", { name: /텍스트 → 3D · 사용 준비 완료/u });
+    expect(list).toHaveBeenCalledTimes(1);
   });
 });
