@@ -10,6 +10,7 @@ import {
   Download,
   Copy,
   Files,
+  Film,
   Grid3X3,
   Hand,
   Layers,
@@ -173,6 +174,7 @@ export interface StudioBrushCatalogHandlers {
 
 export interface StudioMobileEditingDockHandlers {
   openSelectionTransform?: () => void;
+  openFrameAnimationForSelected?: () => void;
   activateCanvasTool: (
     tool: "select" | "draw",
     drawMode?: DrawMode
@@ -461,6 +463,7 @@ export const StudioMobileEditingDock = memo(function StudioMobileEditingDock({
     editSelectionText,
     fitCanvasToWidth,
     openBrushManager,
+    openFrameAnimationForSelected,
     openSelectionTransform,
     openInspectorRoute,
     openStudioFilter,
@@ -599,9 +602,10 @@ export const StudioMobileEditingDock = memo(function StudioMobileEditingDock({
         : brushDefaultRestoreModified
           ? bt("기본값 복원", "Restore defaults")
           : bt("기본값", "Defaults");
-  const selectedSupportsContextFilter =
-    marqueeIds.length === 0 &&
-    selected !== null;
+  const singleSelection = marqueeIds.length === 0 && selected !== null;
+  const frameCount = singleSelection && selected?.type === "image" ? selected.frames?.length ?? 0 : 0;
+  const editFrames = frameCount > 1 && !selectionLocked && !activeSurfaceReviewLocked
+    ? openFrameAnimationForSelected : undefined;
   const workspaceDockHasActiveTool =
     selectionModeActive || pixelModeActive || shapeModeActive || advancedFillActive || commentPinArmed ||
     quickActionsOpen || mobileSheet === "pages" || mobileSheet === "props" || colorVisionOpen;
@@ -794,7 +798,16 @@ export const StudioMobileEditingDock = memo(function StudioMobileEditingDock({
                 onClick={editSelectionText}
               />
             ) : null}
-            {selectedSupportsContextFilter ? (
+            {editFrames ? (
+              <StudioContextActionButton
+                icon={Film}
+                glyph="animation"
+                label={say("프레임 편집 · {count}장", "Edit animation · {count} frames", { count: frameCount })}
+                caption={bt("프레임", "Frames")}
+                onClick={editFrames}
+              />
+            ) : null}
+            {singleSelection && !(editFrames && filterUnavailableReason) ? (
               <StudioMobileFilterSelect
                 filterMutationLocked={filterMutationLocked}
                 filterPreparationBusy={filterPreparationBusy}

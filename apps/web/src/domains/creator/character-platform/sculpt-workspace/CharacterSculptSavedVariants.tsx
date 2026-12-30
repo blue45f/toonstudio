@@ -3,6 +3,7 @@ import { useEffect, useEffectEvent, useId, useRef, useState } from "react";
 import { STUDIO_FOCUS_RING } from "../../studio-panel-ui";
 
 import { createCharacterVariantRequests, type RecallSavedAppearance } from "./character-saved-appearance";
+import { characterNameMatches } from "./character-portrait-navigation";
 import type { CharacterAppearanceScope } from "../document/character-placement-session";
 import type { CharacterOutputHost } from "./character-sculpt-ui-contract";
 import type { FullVrmState } from "../../vrm/studio-vrm-poser-utils";
@@ -11,16 +12,17 @@ import type { VrmLibraryEntry } from "../../vrm/vrm-library";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
 
-export function CharacterShaperSavedVariants({ h, disabled, onRestore, query = "" }: {
+export function CharacterShaperSavedVariants({ h, disabled, onRestore, query = "", visible = true }: {
   readonly h: CharacterOutputHost;
   readonly disabled: boolean;
   readonly onRestore?: () => void;
   readonly query?: string;
+  readonly visible?: boolean;
 }) {
   const bt = useBilingual("CharacterShaperSavedVariants");
   const id = useId();
   const states: Record<string, FullVrmState> = h.savedFullStates ?? {};
-  const names = Object.keys(states).filter((name) => name.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase()));
+  const names = visible ? Object.keys(states).filter(name => characterNameMatches(name, query)) : [];
   const entries: readonly VrmLibraryEntry[] = h.libraryEntries ?? [];
   const recall: RecallSavedAppearance | undefined = h.recallAppearance;
   const [scope, setScope] = useState<"full" | CharacterAppearanceScope>("full");
@@ -125,7 +127,7 @@ export function CharacterShaperSavedVariants({ h, disabled, onRestore, query = "
       </button>)}
     </div>}
     {recall && <span id={id + "-hint"}>{hint[scope]}</span>}
-    <select id={id} value="" disabled={locked || saving} aria-describedby={recall ? id + "-hint" : undefined}
+    <select id={id} data-character-variant-select="" value="" disabled={locked || saving} aria-describedby={recall ? id + "-hint" : undefined}
       className={cn("min-h-11 w-full min-w-0 rounded border border-line bg-panel px-2 text-fg disabled:opacity-50", STUDIO_FOCUS_RING)}
       onChange={event => select(event.currentTarget.value)}>
       <option value="">{bt("변형 선택", "Choose a look")}</option>

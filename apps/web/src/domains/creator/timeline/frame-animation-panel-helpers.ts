@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import type { OnionSkinSettings, StudioAnimFrame } from "./frame-animation";
 
 // El의 구조 호환 최소 서브셋 — StudioPage.tsx의 ImageEl을 직접 import하지 않아 순환 의존을 피한다.
@@ -15,6 +16,7 @@ export interface StudioFrameAnimAnchorEl {
 
 export interface StudioFrameAnimationPanelProps {
   element: StudioFrameAnimAnchorEl;
+  children?: ReactNode;
   title: string; // work.title 상당 — 내보내기 파일명용
   onClose: () => void;
   onFramesChange: (frames: StudioAnimFrame[]) => void; // 내용 변화 — 항상 undo 1스텝

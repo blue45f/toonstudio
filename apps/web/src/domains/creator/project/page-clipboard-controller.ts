@@ -36,6 +36,7 @@ import { acrossStudioStrokes, type StudioEditorMutationTicket } from "../workspa
 import type { Tool } from "../workspace/editor-tool-model";
 import type { El, ImageEl } from "../studio-element-model";
 import {
+  canvasImageFrameFields,
   createCanvasImageElement,
   type CanvasImagePlacement,
 } from "../studio-image-placement";
@@ -484,14 +485,7 @@ export function useStudioPageClipboard({
         }),
         ...(image.isAnimatedGif ? { isAnimatedGif: true } : {}),
         name: file.name.trim() || (prepared.length > 1 ? `클립보드 이미지 ${index + 1}` : "클립보드 이미지"),
-        ...(image.frames && image.frames.length > 1
-          ? {
-              frames: image.frames,
-              frameFps: image.frameFps,
-              frameLoop: image.frameLoop,
-              activeFrameId: image.frames[0]!.id,
-            }
-          : {}),
+        ...canvasImageFrameFields(image),
       } as ImageEl));
       // Only an admitted mutation from this paste can advance another pending paste's ticket.
       // The generation cannot be inferred from unchanged element IDs (metadata/restore also changes it).

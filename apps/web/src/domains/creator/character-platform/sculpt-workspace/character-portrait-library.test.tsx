@@ -108,12 +108,46 @@ describe("캐릭터 작업실 라이브러리", () => {
     expect(name.getAttribute("value")).toBe("저녁 정류장");
   });
 
+  it("초성 검색으로 원고와 표시 이름을 함께 찾고 완성한 이름은 다른 인물과 섞지 않는다", () => {
+    const f = fixture();
+    const draft = { name: "루미의 외출", modelId: f.lumi.id, documentId: "draft" };
+    render(f.view({ entries: [draft] }));
+    fireEvent.change(search(), { target: { value: " ㄹ ㅁ " } });
+    expect(portraits()).toEqual([button("캐릭터 선택: 루미")]);
+    expect(button(draft.name)).toBeTruthy();
+    fireEvent.change(search(), { target: { value: "라면" } });
+    expect(screen.getByRole("status").textContent).toContain("일치하는 캐릭터가 없어요.");
+    fireEvent.change(search(), { target: { value: "Ｌｕｍｉ" } });
+    expect(portraits()).toEqual([button("캐릭터 선택: 루미")]);
+    expect(f.h.loadModelFromLibraryEntry).not.toHaveBeenCalled();
+  });
+
+  it("전체 검색에서도 저장한 변형을 집계하고, 초성 입력을 마친 뒤에만 결과에 초점을 옮긴다", () => {
+    const f = fixture();
+    const h = { ...f.h, savedFullStates: { "여름 방학": { modelId: f.lumi.id }, 겨울: { modelId: f.lumi.id } } };
+    const { container } = render(<CharacterShaperLibrary h={vrmPoserHostFixture(h)} binding={f.binding} assets={f.assets} onCreate={f.onCreate} />);
+    const input = search();
+    input.focus();
+    fireEvent.change(input, { target: { value: "ㅇㄹㅂㅎ" } });
+    const result = screen.getByRole("combobox", { name: "저장한 변형 열기" });
+    expect(screen.getByRole("option", { name: "여름 방학" })).toBeTruthy();
+    expect(screen.queryByRole("option", { name: "겨울" })).toBeNull();
+    expect(container.querySelector(".character-library__heading [aria-live]")?.textContent).toBe("1");
+    fireEvent.keyDown(input, { key: "ArrowDown", isComposing: true });
+    fireEvent.keyDown(input, { key: "ArrowDown", keyCode: 229 });
+    expect(document.activeElement).toBe(input);
+    fireEvent.keyDown(input, { key: "ArrowDown" });
+    expect(document.activeElement).toBe(result);
+    expect(f.h.loadModelFromLibraryEntry).not.toHaveBeenCalled();
+  });
+
   it("내 캐릭터에 저장한 변형만 남아도 빈 목록으로 잘못 안내하지 않는다", () => {
     const f = fixture();
     const h = { ...f.h, savedFullStates: { 여름방학: { modelId: f.lumi.id } } };
     render(<CharacterShaperLibrary h={vrmPoserHostFixture(h)} binding={f.binding} assets={f.assets} onCreate={f.onCreate} />);
     fireEvent.click(button("내 캐릭터"));
     expect(screen.getByRole("option", { name: "여름방학" })).toBeTruthy();
+    expect(document.querySelector(".character-library__heading [aria-live]")?.textContent).toBe("1");
     expect(screen.queryByRole("status")).toBeNull();
     fireEvent.change(search(), { target: { value: "겨울" } });
     expect(screen.getByRole("status").textContent).toContain("일치하는 캐릭터가 없어요.");

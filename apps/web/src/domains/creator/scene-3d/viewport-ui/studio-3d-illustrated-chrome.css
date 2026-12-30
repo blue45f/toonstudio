@@ -249,3 +249,15 @@
   [data-studio-bg3d-workspace] button[aria-pressed="true"] { outline: 2px solid Highlight; outline-offset: -3px; }
   .studio-3d-illustration { border-color: CanvasText; }
 }
+/* 320px에서도 원고 동작 이름과 온라인 상태의 다시 확인 버튼을 함께 보인다. */
+@media (max-width: 479px) {
+  [data-poser-page-header] {
+    padding-inline: 4px;
+    gap: 2px;
+  }
+  [data-poser-page-header] .scene-switch.more-menu__trigger[data-named] {
+    gap: 2px;
+    padding-inline: 5px;
+    font-size: 12px;
+  }
+}

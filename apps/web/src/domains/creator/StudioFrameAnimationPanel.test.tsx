@@ -87,7 +87,7 @@ describe("StudioFrameAnimationPanel motion coach", () => {
 
     expect(countTargets(singleFrame)).toBe(11);
     expect(countTargets(manyFrames)).toBe(11);
-    expect(source.match(/className="flex min-h-11 w-full/g)?.length ?? 0).toBe(4);
+    expect(source.match(/className="flex min-h-11 w-full flex-col/g)?.length ?? 0).toBe(4);
     expect(source).not.toContain("size-4 place-items-center");
   });
 

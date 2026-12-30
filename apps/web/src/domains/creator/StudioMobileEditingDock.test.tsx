@@ -42,6 +42,7 @@ interface MockDockButtonProps {
   readonly hintPreviewVariant?: string;
   readonly hintUnavailableReason?: string;
   readonly label: string;
+  readonly caption?: string;
   readonly onClick?: () => void;
   readonly onFocus?: (event: import("react").FocusEvent<HTMLButtonElement>) => void;
   readonly onPointerDown?: import("react").PointerEventHandler<HTMLButtonElement>;
@@ -53,8 +54,8 @@ const mobileInspectorPreload = vi.hoisted(() => ({ drawingSurface: vi.fn(), asse
 vi.mock("./inspector/inspector-aside-loader", () => ({ preloadStudioInspectorDrawingSurface: mobileInspectorPreload.drawingSurface }));
 vi.mock("./workspace/tool-belt-lazy-ui", () => ({ preloadStudioAssetToolPopoverBody: mobileInspectorPreload.assets }));
 vi.mock("./workspace/chrome-tool-buttons", () => ({
-  StudioContextActionButton: ({ label, disabled, onClick, title }: MockDockButtonProps) => (
-    <button type="button" disabled={disabled} onClick={onClick} title={title}>{label}</button>
+  StudioContextActionButton: ({ label, caption, disabled, onClick, title }: MockDockButtonProps) => (
+    <button type="button" aria-label={label} disabled={disabled} onClick={onClick} title={title}>{caption ?? label}</button>
   ),
   StudioDockButton: ({
     "aria-controls": ariaControls,
@@ -1469,6 +1470,34 @@ describe("StudioMobileEditingDock", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "브러시 관리 닫기" }));
     expect(stableHandlers.dismissBrushManager).toHaveBeenCalledOnce();
+  });
+
+  it("움직이는 이미지 한 개를 고르면 쓸 수 없는 필터 자리에 프레임 편집을 보여 준다", () => {
+    const openFrames = vi.fn();
+    const props = createProps({
+      isMobile: true,
+      stableHandlers: { ...createHandlers(), openFrameAnimationForSelected: openFrames },
+      selected: {
+        id: "paper-plane", type: "image",
+        frames: [{ id: "start", src: "one.png" }, { id: "end", src: "two.png" }],
+      } as StudioMobileEditingDockProps["selected"],
+      filterUnavailableReason: "애니메이션 이미지는 정적 프레임으로 만든 뒤 필터를 적용하세요.",
+    });
+    const { rerender } = render(<StudioMobileEditingDock {...props} />);
+    const actions = within(screen.getByRole("toolbar", { name: "선택 항목 빠른 작업" }));
+    expect(actions.queryByRole("button", { name: /필터/ })).toBeNull();
+    const edit = () => screen.queryByRole("button", { name: "프레임 편집 · 2장" });
+    expect(edit()?.textContent).toBe("프레임");
+    fireEvent.click(actions.getByRole("button", { name: "프레임 편집 · 2장" }));
+    expect(openFrames).toHaveBeenCalledOnce();
+    rerender(<StudioMobileEditingDock {...props} selectionLocked />);
+    expect(edit()).toBeNull();
+    rerender(<StudioMobileEditingDock {...props} activeSurfaceReviewLocked />);
+    expect(edit()).toBeNull();
+    rerender(<StudioMobileEditingDock {...props} marqueeIds={["paper-plane", "sky"]} />);
+    expect(edit()).toBeNull();
+    rerender(<StudioMobileEditingDock {...props} selected={{ id: "still", type: "image" } as StudioMobileEditingDockProps["selected"]} />);
+    expect(edit()).toBeNull();
   });
 
   it("delegates selection toolbar actions without moving controller state into the dock", () => {

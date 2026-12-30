@@ -1,4 +1,4 @@
-import { ArrowDownToLine, Download, ImageIcon, Redo2, Share2, Undo2, Upload } from "lucide-react";
+import { ArrowDownToLine, BookOpen, Download, ImageIcon, Redo2, Share2, Undo2, Upload } from "lucide-react";
 import type { ComponentProps, ReactElement, ReactNode } from "react";
 
 import { ModalStatusSlot } from "@/shared/components/modal-status-slot";
@@ -47,17 +47,24 @@ export function StudioPoserPageHeader({ chrome, titleId, engineState, saveStatus
   readonly onImportJson: () => void;
   readonly onCopyLink: () => void;
 }): ReactElement {
+  const choose = download ? undefined : chrome.onChooseDestination;
+  const Icon = download ? Download : choose ? BookOpen : ArrowDownToLine;
+  const label = download ? (isKo ? "PNG 저장" : "Save PNG")
+    : choose ? (isKo ? "원고 선택" : "Choose manuscript")
+    : (isKo ? "컷에 넣기" : "Add to cut");
+  const compactLabel = isKo ? label : download ? "PNG" : choose ? "Choose" : "Add to cut";
   return (
-    <header data-studio-mannequin-header="true" className="flex min-h-14 shrink-0 items-center gap-1 border-b border-line/70 px-2 sm:gap-2 [&_[data-testid=studio-3d-mode-switcher]]:shrink-0">
+    <header data-studio-mannequin-header="true" data-poser-page-header="" className="flex min-h-14 shrink-0 items-center gap-1 border-b border-line/70 px-2 sm:gap-2 [&_[data-testid=studio-3d-mode-switcher]]:shrink-0">
       {chrome.leading}
       <h2 id={titleId} className="sr-only">3D 데생 인형</h2>
       <span className={engineState === "ready" ? "sr-only" : undefined}><StudioMannequinEngineStatusBadge state={engineState} /></span>
       <StudioPoserSaveNotice status={saveStatus} notice={notice} />
       <ModalStatusSlot className="ml-auto flex min-w-0 items-center justify-end [&>[data-service-status-placement]]:max-h-11 [&_button]:size-11 max-sm:[&_[data-service-status-placement]>.truncate]:sr-only max-sm:[&_[data-service-status-placement]]:gap-0 max-sm:[&_[data-service-status-placement]]:pr-0 max-sm:[&_[data-service-status-placement]]:pl-1.5" />
-      <button type="button" onClick={onCapture} disabled={busy}
-        className="fx-press inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center gap-1 rounded-xl bg-accent px-2 min-[430px]:gap-2 sm:px-4 text-sm font-bold text-on-accent disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
-        {download ? <Download size={18} aria-hidden /> : <ArrowDownToLine size={18} aria-hidden />}
-        <span className="whitespace-nowrap max-[370px]:sr-only">{download ? (isKo ? "PNG 저장" : "Save PNG") : (isKo ? "컷에 넣기" : "Add to cut")}</span>
+      <button type="button" onClick={choose ?? onCapture} disabled={busy} title={label} aria-label={label} aria-haspopup={choose ? "dialog" : undefined}
+        className="fx-press inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center gap-1 rounded-xl bg-accent px-2 max-[379px]:flex-col max-[379px]:gap-0.5 max-[379px]:px-1 min-[430px]:gap-2 sm:px-4 text-sm font-bold text-on-accent disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
+        <Icon size={18} aria-hidden />
+        <span className="whitespace-nowrap text-xs min-[480px]:hidden">{compactLabel}</span>
+        <span className="hidden whitespace-nowrap min-[480px]:inline">{label}</span>
       </button>
       <MoreMenu label={isKo ? "포즈 더보기" : "More for this pose"} items={[
         ...chrome.more,

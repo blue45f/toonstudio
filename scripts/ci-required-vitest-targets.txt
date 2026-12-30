@@ -241,6 +241,8 @@ apps/web/src/domains/community/participation
 apps/web/src/domains/creator-resources/CatalogResearchPage.export.test.tsx
 apps/web/src/domains/creator-resources/CatalogResearchPage.test.tsx
 apps/web/src/domains/creator-resources/open-creation.test.ts
+apps/web/src/domains/creator/StudioFrameAnimationPanel.test.tsx
+apps/web/src/domains/creator/StudioInsertBatchPreflight.test.tsx
 apps/web/src/domains/creator/StudioInspectorBatchRenameSection.test.tsx
 apps/web/src/domains/creator/StudioInspectorBubbleAppearanceControls.test.tsx
 apps/web/src/domains/creator/StudioInspectorOrderAlignSection.test.tsx
@@ -909,6 +911,7 @@ apps/web/src/domains/creator/canvas/StudioCanvasViewportToolLayers.print-frames.
 apps/web/src/domains/creator/canvas/StudioCompanionRecovery.test.tsx
 apps/web/src/domains/creator/canvas/StudioDrawingPracticeGuide.test.tsx
 apps/web/src/domains/creator/canvas/StudioDrawingShortcutNoticeLayer.test.tsx
+apps/web/src/domains/creator/canvas/StudioFrameSoundtrackBar.test.tsx
 apps/web/src/domains/creator/canvas/StudioLayerColorGroup.test.tsx
 apps/web/src/domains/creator/canvas/StudioLiveAdjustmentGroup.test.tsx
 apps/web/src/domains/creator/canvas/StudioPixelSelectionHud.test.tsx
@@ -917,6 +920,7 @@ apps/web/src/domains/creator/canvas/StudioSceneToolPopoverBody.crowd-lt.test.tsx
 apps/web/src/domains/creator/canvas/StudioTimelineTrackCopyBar.test.tsx
 apps/web/src/domains/creator/canvas/canvas-surroundings-english.test.tsx
 apps/web/src/domains/creator/canvas/focus-lines-reach.test.tsx
+apps/web/src/domains/creator/canvas/studio-canvas-drop-import.test.ts
 apps/web/src/domains/creator/canvas/studio-canvas-guide-layers-boundary.test.ts
 apps/web/src/domains/creator/canvas/studio-canvas-image-io-boundary.test.ts
 apps/web/src/domains/creator/canvas/studio-canvas-notice-placement.test.ts
@@ -951,6 +955,7 @@ apps/web/src/domains/creator/character-platform/presets/character-part-preset-in
 apps/web/src/domains/creator/character-platform/runtime/character-pose-floor.test.ts
 apps/web/src/domains/creator/character-platform/runtime/character-pose-preset-document.test.ts
 apps/web/src/domains/creator/character-platform/sculpt-workspace/CharacterCameraLensControl.test.tsx
+apps/web/src/domains/creator/character-platform/sculpt-workspace/CharacterCreationDrawer.test.tsx
 apps/web/src/domains/creator/character-platform/sculpt-workspace/CharacterDetailView.test.tsx
 apps/web/src/domains/creator/character-platform/sculpt-workspace/CharacterFaceMatchManualPoints.test.tsx
 apps/web/src/domains/creator/character-platform/sculpt-workspace/CharacterSculptArtStyleSection.test.tsx
@@ -959,11 +964,13 @@ apps/web/src/domains/creator/character-platform/sculpt-workspace/CharacterSculpt
 apps/web/src/domains/creator/character-platform/sculpt-workspace/CharacterSculptOutputDock.progress.test.tsx
 apps/web/src/domains/creator/character-platform/sculpt-workspace/CharacterSculptOutputDock.test.tsx
 apps/web/src/domains/creator/character-platform/sculpt-workspace/CharacterSculptReferenceDrawer.test.tsx
+apps/web/src/domains/creator/character-platform/sculpt-workspace/CharacterSculptSavedVariants.test.tsx
 apps/web/src/domains/creator/character-platform/sculpt-workspace/CharacterSculptShelf.discovery.test.tsx
 apps/web/src/domains/creator/character-platform/sculpt-workspace/CharacterSculptSummaryBar.test.tsx
 apps/web/src/domains/creator/character-platform/sculpt-workspace/CharacterSlotCard.accessibility.test.tsx
 apps/web/src/domains/creator/character-platform/sculpt-workspace/StudioCharacterSculptDialog.test.tsx
 apps/web/src/domains/creator/character-platform/sculpt-workspace/character-camera-contacts.test.ts
+apps/web/src/domains/creator/character-platform/sculpt-workspace/character-portrait-library.test.tsx
 apps/web/src/domains/creator/character-platform/sculpt-workspace/character-psd-eye-highlight.test.ts
 apps/web/src/domains/creator/character-platform/sculpt-workspace/character-psd-ink-layer-capture.test.ts
 apps/web/src/domains/creator/character-platform/sculpt-workspace/character-psd-ink-layers.test.ts
@@ -1526,9 +1533,12 @@ apps/web/src/domains/creator/review/share/own-pinned-feedback.test.ts
 apps/web/src/domains/creator/review/share/pinned-feedback-notes.test.ts
 apps/web/src/domains/creator/review/task-completion
 apps/web/src/domains/creator/runtime-loopback-extensions/desktop-loopback-bridge-transport.test.ts
+apps/web/src/domains/creator/save-first/studio-project-package-import.test.ts
 apps/web/src/domains/creator/save-first/studio-project-package-roundtrip.test.ts
 apps/web/src/domains/creator/scene-3d/StudioMannequinPoserHandPose.test.tsx
+apps/web/src/domains/creator/scene-3d/StudioMannequinPoserPanel.test.tsx
 apps/web/src/domains/creator/scene-3d/StudioMannequinRotationControls.test.tsx
+apps/web/src/domains/creator/scene-3d/StudioPoserPage.test.tsx
 apps/web/src/domains/creator/scene-3d/StudioWebtoonPoseGridLabels.test.tsx
 apps/web/src/domains/creator/scene-3d/core-runtime/bg3d-six-pass
 apps/web/src/domains/creator/scene-3d/core-runtime/integration/scene3d-inplace-controller.test.ts
@@ -1616,6 +1626,7 @@ apps/web/src/domains/creator/studio-cuttoon-editor/StudioCuttoonEditorSessionDia
 apps/web/src/domains/creator/studio-cuttoon-editor/StudioDrawingAppBar.test.tsx
 apps/web/src/domains/creator/studio-cuttoon-editor/StudioDrawingClarity.test.tsx
 apps/web/src/domains/creator/studio-cuttoon-editor/StudioDrawingClarityBarLook.test.tsx
+apps/web/src/domains/creator/studio-cuttoon-editor/StudioDrawingClarityCommands.test.ts
 apps/web/src/domains/creator/studio-cuttoon-editor/StudioDrawingClarityCoreTools.test.tsx
 apps/web/src/domains/creator/studio-cuttoon-editor/StudioDrawingClarityMenuPopover.test.tsx
 apps/web/src/domains/creator/studio-cuttoon-editor/StudioDrawingClarityMobileBar.test.tsx
@@ -1656,6 +1667,7 @@ apps/web/src/domains/creator/studio-cuttoon-editor/studio-drawing-unslop-overlap
 apps/web/src/domains/creator/studio-cuttoon-editor/studio-extended-blend.test.ts
 apps/web/src/domains/creator/studio-cuttoon-editor/studio-frame-gutter-contents.test.ts
 apps/web/src/domains/creator/studio-cuttoon-editor/studio-glow.test.ts
+apps/web/src/domains/creator/studio-cuttoon-editor/studio-image-placement.test.ts
 apps/web/src/domains/creator/studio-cuttoon-editor/studio-image-trace-browser-budget.test.ts
 apps/web/src/domains/creator/studio-cuttoon-editor/studio-live-stroke-foley-bridge.test.ts
 apps/web/src/domains/creator/studio-cuttoon-editor/studio-local-database-worker-host.test.ts
@@ -1673,6 +1685,7 @@ apps/web/src/domains/creator/studio-host-architecture-ratchet.test.ts
 apps/web/src/domains/creator/studio-host-status-i18n.test.ts
 apps/web/src/domains/creator/studio-integration-closure.test.ts
 apps/web/src/domains/creator/studio-mobile-immersive.test.ts
+apps/web/src/domains/creator/studio-page-lazy-ui.test.ts
 apps/web/src/domains/creator/studio-psd-import.test.ts
 apps/web/src/domains/creator/studio-router/StudioHomeEntryRoute.test.tsx
 apps/web/src/domains/creator/studio-router/StudioRouteCollaborationGateway.test.tsx
@@ -1730,6 +1743,7 @@ apps/web/src/domains/creator/team-collab/studio-scoped-write-authority.test.ts
 apps/web/src/domains/creator/team-collab/studio-scoped-write-client.test.ts
 apps/web/src/domains/creator/template/StudioCutToolPopoverBody.test.tsx
 apps/web/src/domains/creator/timeline/StudioAnimTimelinePanel.test.tsx
+apps/web/src/domains/creator/timeline/StudioFrameAnimationPlayback.test.tsx
 apps/web/src/domains/creator/tool-artwork/StudioToolArtwork.contract.test.tsx
 apps/web/src/domains/creator/vector/studio-node-edit-pointer-ownership.test.tsx
 apps/web/src/domains/creator/virtual-space
@@ -1742,6 +1756,8 @@ apps/web/src/domains/creator/vrm/StudioVrmAvatarForge.editing.test.tsx
 apps/web/src/domains/creator/vrm/StudioVrmAvatarForge.language.test.tsx
 apps/web/src/domains/creator/vrm/StudioVrmAvatarForge.rig-rebuild.test.tsx
 apps/web/src/domains/creator/vrm/StudioVrmAvatarForge.test.ts
+apps/web/src/domains/creator/vrm/StudioVrmAvatarForgeGenerateSection.test.tsx
+apps/web/src/domains/creator/vrm/StudioVrmAvatarForgePreview.test.tsx
 apps/web/src/domains/creator/vrm/StudioVrmCharacterLibraryPanel.test.tsx
 apps/web/src/domains/creator/vrm/StudioVrmGarmentRegionPicker.contacts.test.tsx
 apps/web/src/domains/creator/vrm/StudioVrmGripContactRefine.contact-targets.test.ts

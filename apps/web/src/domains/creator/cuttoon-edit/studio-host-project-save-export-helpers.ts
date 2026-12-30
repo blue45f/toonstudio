@@ -31,7 +31,7 @@ import type { Tool } from "../workspace/editor-tool-model";
 import type { DrawEl, El, ImageEl } from "../studio-element-model";
 import type { StudioEmeresLibraryItem } from "../workspace/emeres-library";
 import { uid } from "../workspace/studio-id";
-import { createCanvasImageElement, type CanvasImagePlacement } from "../studio-image-placement";
+import { canvasImageFrameFields, createCanvasImageElement, type CanvasImagePlacement } from "../studio-image-placement";
 import type { StudioInkMlExportResult } from "../workspace/inkml-interchange";
 import { isEffectivelyHidden, type LayerGroup } from "../layer/layers";
 import type { loadStudioCanvasImageFile } from "../studio-legacy-editor-runtime-helpers";
@@ -437,7 +437,8 @@ export async function runStudioPickImageFile({
   const mutationTicket = acrossStudioStrokes(captureStudioMutationTicket());
   const insertionPlacement = nextAssetInsertionPlacement();
   try {
-    const { src, width, height, isAnimatedGif, frames, frameFps, frameLoop } = await loadImageFile(file);
+    const loaded = await loadImageFile(file);
+    const { src, width, height, isAnimatedGif } = loaded;
     const latest = resolveStudioFileImageAppend({
       ticket: mutationTicket,
       currentTicket: captureStudioMutationTicket(),
@@ -464,9 +465,7 @@ export async function runStudioPickImageFile({
         placement: insertionPlacement,
       }),
       ...(isAnimatedGif ? { isAnimatedGif: true } : {}),
-      ...(frames && frames.length > 1
-        ? { frames, frameFps, frameLoop, activeFrameId: frames[0]!.id }
-        : {}),
+      ...canvasImageFrameFields(loaded),
     };
     if (commit([...latest, image], undefined, activePage.id)) {
       setError(null);

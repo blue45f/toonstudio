@@ -2,25 +2,27 @@ import { X } from "lucide-react";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 
 import { AVATAR_FORGE_PRESETS, createAvatarForgeState } from "../../vrm/studio-vrm-avatar-forge";
+import { carryAvatarForgeVrmAuthoring } from "../../vrm/studio-vrm-avatar-forge-authoring";
+import { CharacterStylePicker } from "./CharacterStylePicker";
 
 import type { StudioVrmPoserHost } from "../../vrm/StudioVrmPoserHost";
 import type { StudioVrmModelLoading } from "../../vrm/use-studio-vrm-model-loading";
 import type { CharacterShaperBinding } from "./character-sculpt-ui-contract";
 
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
-import { useT } from "@/shared/lib/i18n";
 
 type GeneratePanel = typeof import("../../vrm/StudioVrmAvatarForgeGenerateSection")["StudioVrmAvatarForgeGenerateSection"];
 
-export function CharacterCreationDrawer({ h, binding, onClose }: {
+export function CharacterCreationDrawer({ h, binding, onClose, onCreated = onClose }: {
   readonly h: StudioVrmPoserHost;
   readonly binding: Pick<CharacterShaperBinding, "busyReason" | "compareActive">;
   readonly onClose: () => void;
+  readonly onCreated?: () => void;
 }) {
-  const t = useT();
   const bt = useBilingual("CharacterCreationDrawer");
   const [draft, setDraft] = useState(() => createAvatarForgeState(AVATAR_FORGE_PRESETS[0].id));
   const [Panel, setPanel] = useState<GeneratePanel | null>(null);
+  const [generating, setGenerating] = useState(false);
   const [loadFailed, setLoadFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const [install, setInstall] = useState<"idle" | "saving" | "error">("idle");
@@ -49,7 +51,7 @@ export function CharacterCreationDrawer({ h, binding, onClose }: {
     try {
       const selected = await saveFile(file, signal);
       if (signal.aborted) return;
-      if (selected) onClose();
+      if (selected) onCreated();
       else setInstall("error");
     } catch {
       if (!signal.aborted) setInstall("error");
@@ -62,17 +64,13 @@ export function CharacterCreationDrawer({ h, binding, onClose }: {
       <button type="button" onClick={onClose} className="grid min-h-11 min-w-11 place-items-center rounded-lg hover:bg-raised"
         aria-label={bt("캐릭터 만들기 닫기", "Close character creation")}><X size={17} aria-hidden /></button>
     </header>
-    <div className="min-h-0 flex-1 space-y-3 overflow-y-auto overscroll-contain p-4">
-      <label className="block space-y-1 text-xs font-semibold text-fg-2">
-        <span>{t("studio.character.hairParts.base", "기본 스타일")}</span>
-        <select value={draft.presetId} disabled={locked || install === "saving"} onChange={(event) => {
-          setDraft(createAvatarForgeState(event.currentTarget.value));
+    <div className="min-h-0 flex-1 space-y-3 overflow-y-auto overscroll-contain scroll-pb-20 p-4">
+      <CharacterStylePicker selected={draft.presetId ?? AVATAR_FORGE_PRESETS[0].id} disabled={locked || generating || install === "saving"}
+        onChoose={style => {
+          setDraft(current => carryAvatarForgeVrmAuthoring(createAvatarForgeState(style), current));
           setInstall("idle");
-        }} className="block min-h-11 w-full rounded-lg border border-line bg-card px-3 text-fg">
-          {AVATAR_FORGE_PRESETS.map((preset) => <option key={preset.id} value={preset.id}>{preset.label}</option>)}
-        </select>
-      </label>
-      {Panel ? <Panel state={draft} sessionKey={draft.presetId} allowDefaultPreset={false}
+        }} />
+      {Panel ? <Panel state={draft} allowDefaultPreset={false} libraryMode onGeneratingChange={setGenerating}
         disabled={locked || install === "saving"} onChange={setDraft} onGeneratedFile={installFile} />
         : loadFailed ? <div role="alert">
           <p>{bt("생성 도구를 불러오지 못했습니다.", "The creation tool could not load.")}</p>

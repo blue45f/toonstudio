@@ -36,7 +36,8 @@ function CharacterAssetThumbnail({ id }: { readonly id: string }) {
     : <UserRound size={25} aria-hidden />}</span>;
 }
 
-export function CharacterAssetLibraryControls({ assets, disabled, query, matches }: {
+export function CharacterAssetLibraryControls({ assets, disabled, query, matches, showSave = true }: {
+  readonly showSave?: boolean;
   readonly assets: CharacterAssetLibraryActions;
   readonly disabled: boolean;
   readonly query: string;
@@ -48,21 +49,21 @@ export function CharacterAssetLibraryControls({ assets, disabled, query, matches
   const saveLabel = bt("현재 외형을 새 원고로 저장", "Save this look as a new character");
   const nameLabel = bt("새 캐릭터 이름", "New character name");
   return <section aria-label={bt("저장한 3D 캐릭터", "Saved 3D characters")} aria-busy={assets.busy}>
-    <form className="character-library__save" aria-label={saveLabel} onSubmit={async event => {
+    {showSave && <form className="character-library__save" aria-label={saveLabel} onSubmit={async event => {
       event.preventDefault();
       if (!disabled && !assets.busy && name.trim() && await assets.create(name)) {
         setName(current => current === name ? "" : current);
       }
     }}>
       <span>{saveLabel}</span>
-      <input type="text" aria-label={nameLabel} placeholder={bt("원고 이름", "Name")} maxLength={80} autoComplete="off"
+      <input type="text" aria-label={nameLabel} placeholder={bt("캐릭터 이름", "Character name")} maxLength={80} autoComplete="off"
         value={name} onChange={event => setName(event.currentTarget.value)}
         onKeyDown={event => { if (event.key === "Enter" && event.nativeEvent.isComposing) event.preventDefault(); }} />
       <button type="submit" className="character-library__import" aria-label={saveLabel} title={saveLabel}
         disabled={disabled || assets.busy || !name.trim()}>
         {bt("저장", "Save")}
       </button>
-    </form>
+    </form>}
     {assets.error && <div role="alert" className="px-2 py-1 text-xs text-bad [overflow-wrap:anywhere]">{assets.error}
       <button type="button" className="block min-h-11 min-w-11 underline" disabled={assets.busy} onClick={assets.reload}>{bt("목록 다시 읽기", "Reload list")}</button>
     </div>}

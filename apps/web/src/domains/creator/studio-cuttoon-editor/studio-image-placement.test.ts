@@ -1,9 +1,26 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  canvasImageFrameFields,
   cascadeCanvasPlacementAnchor,
   createCanvasImageElement,
 } from "../studio-image-placement";
+
+describe("canvasImageFrameFields", () => {
+  const frames = [
+    { id: "a", src: "a.png", durationMs: 80 },
+    { id: "b", src: "b.png", durationMs: 250 },
+  ];
+  it("keeps exact frame timing and a non-repeating animation at the first frame", () => {
+    const decoded = { frames, frameFps: 6, frameLoop: false };
+    expect(canvasImageFrameFields(decoded)).toEqual({ ...decoded, activeFrameId: "a" });
+  });
+
+  it("does not promote still pictures to editable animations", () => {
+    expect(canvasImageFrameFields({})).toEqual({});
+    expect(canvasImageFrameFields({ frames: frames.slice(0, 1), frameFps: 12 })).toEqual({});
+  });
+});
 
 describe("createCanvasImageElement", () => {
   it("centers and scales a wide render inside the studio canvas", () => {

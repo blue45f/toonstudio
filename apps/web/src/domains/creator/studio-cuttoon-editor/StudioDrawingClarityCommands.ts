@@ -25,6 +25,8 @@ export function studioDrawingCommandDestination(id: string | undefined, ui: Stud
     case "view.navigator":
     case "filter.levels":
     case "filter.tone-curve": return ui.openInspector;
+    // 모바일 검색을 띄운 속성 시트는 캔버스의 프레임 패널을 가리고 입력도 막는다.
+    case "animation.frame-cel":
     case "window.collapse-side-panels": return ui.closePanels;
     case "window.command-bar":
     case "file.project-tools": return ui.showSavedLayout;
