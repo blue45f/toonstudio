@@ -155,7 +155,10 @@ export function addStudioPressureCurvePoint(
   ) {
     return { points: normalized, applied: false };
   }
-  if (normalized.length - 2 >= STUDIO_PRESSURE_CURVE_MAX_INTERIOR_POINTS) {
+  // Adding inside the minimum gap would merge two points during normalization and
+  // overwrite the artist's existing pressure/corner instead of inserting a new point.
+  if (normalized.length - 2 >= STUDIO_PRESSURE_CURVE_MAX_INTERIOR_POINTS
+    || normalized.some(point => Math.abs(point.input - cleanInput) < STUDIO_PRESSURE_CURVE_MIN_POINT_DISTANCE + Number.EPSILON)) {
     return { points: normalized, applied: false };
   }
   return {
