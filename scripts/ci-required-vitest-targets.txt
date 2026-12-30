@@ -1023,7 +1023,9 @@ apps/web/src/domains/creator/character-platform/sculpt-workspace/character-sculp
 apps/web/src/domains/creator/character-platform/sculpt-workspace/character-sculpt-psd-worker-client.test.ts
 apps/web/src/domains/creator/character-platform/sculpt-workspace/character-sculpt-semantic-psd.test.ts
 apps/web/src/domains/creator/character-platform/sculpt-workspace/character-viewport-input-guide.test.ts
+apps/web/src/domains/creator/character-platform/sculpt-workspace/studio-character-asset-library.test.ts
 apps/web/src/domains/creator/character-platform/sculpt-workspace/studio-character-sculpt-psd.worker.test.ts
+apps/web/src/domains/creator/character-platform/sculpt-workspace/use-studio-character-assets.test.tsx
 apps/web/src/domains/creator/character-platform/surface-ink
 apps/web/src/domains/creator/character-platform/surface-ink/use-character-surface-ink-runtime.tools.test.tsx
 apps/web/src/domains/creator/character-platform/thumbnail/character-runtime-thumbnail-store.test.tsx
