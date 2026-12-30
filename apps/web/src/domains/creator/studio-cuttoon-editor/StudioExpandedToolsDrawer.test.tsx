@@ -48,6 +48,66 @@ afterEach(() => {
 });
 
 describe("StudioExpandedToolsDrawer", () => {
+  it("앱 이름을 한글 또는 약칭으로 적어도 같은 도구만 같은 순서로 보인다", () => {
+    const ids = (query: string) => filterExpandedTools({ categoryId: "all", query }).map((card) => card.command.id);
+    const reference = ids("CSP");
+    expect(reference.length).toBeGreaterThan(0);
+    for (const query of ["클튜", "클립 스튜디오", "클립스튜디오", "Clip Studio Paint"]) {
+      expect(ids(query)).toEqual(reference);
+    }
+    expect(ids("2D paint & adjust")).toEqual(ids("2D 채색·보정"));
+  });
+
+  it("아래 화살표로 첫 결과로 이동하되 한글 조합 중에는 입력을 유지한다", () => {
+    render(<StudioExpandedToolsDrawer open initialQuery="웹툰용 표시 범위" />);
+    const search = screen.getByRole("searchbox");
+    search.focus();
+    fireEvent.keyDown(search, { key: "ArrowDown", isComposing: true });
+    fireEvent.keyDown(search, { key: "ArrowDown", keyCode: 229 });
+    expect(document.activeElement).toBe(search);
+    fireEvent.keyDown(search, { key: "ArrowDown" });
+    expect(document.activeElement).toBe(screen.getByTestId("expanded-tool-card-eco.view.webtoon-view-area"));
+  });
+
+  it("휴대폰에서 전달받은 검색어와 일치한 도구를 처음부터 보여 준다", () => {
+    render(<StudioExpandedToolsDrawer open embeddedInModal initialQuery="휴대폰 한 화면" />);
+    const search = screen.getByRole<HTMLInputElement>("searchbox");
+    expect(search.value).toBe("휴대폰 한 화면");
+    expect(screen.getByTestId("expanded-tool-card-eco.view.webtoon-view-area").textContent).toContain("휴대폰 한 화면 보기");
+    fireEvent.click(screen.getByRole("button", { name: "확장 도구 검색 닫기" }));
+    expect(screen.queryByRole("searchbox")).toBeNull();
+    expect(search.value).toBe("");
+  });
+
+  it("목록에서 작업 패널과 원고에 반영되지 않는 예시를 구분한다", () => {
+    render(<StudioExpandedToolsDrawer open initialCategory="all" />);
+    expect(screen.getByText("작업 패널")).toBeTruthy();
+    expect(screen.getByText(/예시 보기.*원고/u)).toBeTruthy();
+    const cards = screen.getAllByTestId(/^expanded-tool-card-/u);
+    expect(cards[0]?.dataset.toolStatus).toBe("ui-ready");
+    expect(cards).toHaveLength(STUDIO_EXPANDED_ECOSYSTEM_COMMANDS.length);
+    expect(cards.every((card) => card.querySelector("image[data-icon-art]"))).toBe(true);
+    const folder = screen.getByTestId("expanded-tool-card-eco.file.clip-vector-sut-import");
+    expect(folder.textContent).not.toMatch(/엔진|모듈/u);
+    expect(folder.getAttribute("aria-label")).toContain("예시");
+    expect(folder.title).not.toContain("복원을 시작");
+  });
+
+  it("열 수 없는 도구는 실행 화면을 만들거나 최근 도구로 기록하지 않는다", async () => {
+    const tool = STUDIO_EXPANDED_ECOSYSTEM_COMMANDS[0]!;
+    const onLaunchTool = vi.fn();
+    registerEcosystemLazyLoaderOverride(tool.panelLoaderId, async () => ({
+      kind: "deferred", loaderId: tool.panelLoaderId, modulePath: "", status: "planned", unavailableReason: "준비 중",
+    }));
+    render(<StudioExpandedToolsDrawer open initialCategory="all" commands={[tool]} onLaunchTool={onLaunchTool} />);
+    const button = screen.getByTestId(`expanded-tool-card-${tool.id}`);
+    fireEvent.click(button);
+    await waitFor(() => expect(button.getAttribute("aria-busy")).toBe("false"));
+    expect(onLaunchTool).not.toHaveBeenCalled();
+    expect(screen.getByTestId("expanded-tools-status").textContent).toContain("준비 중");
+    expect(screen.getByTestId("studio-expanded-tools-drawer").dataset.activeToolId).toBe("");
+  });
+
   it("확장 생태계 전체 커맨드를 6대 카테고리에 누락 없이 배정하며 금지 UI 용어가 0건이다", () => {
     expect(STUDIO_EXPANDED_TOOL_CATEGORIES).toHaveLength(6);
     const counts = countExpandedToolsByCategory(STUDIO_EXPANDED_ECOSYSTEM_COMMANDS);
@@ -73,7 +133,7 @@ describe("StudioExpandedToolsDrawer", () => {
   it("눌러도 아무 일이 없는 단축키를 카드에 붙이거나 검색 안내에 적지 않는다", () => {
     render(<StudioExpandedToolsDrawer open initialCategory="all" onClose={vi.fn()} />);
     const drawer = screen.getByTestId("studio-expanded-tools-drawer");
-    expect(drawer.textContent).toContain("다중 레이어 메쉬·퍼펫 변형");
+    expect(drawer.textContent).toContain("여러 레이어 함께 변형");
     expect(drawer.querySelectorAll("[aria-label^='단축키']")).toHaveLength(0);
     expect(drawer.textContent).not.toMatch(/Alt|단축키/u);
     expect(screen.getByTestId("expanded-tools-search-input").getAttribute("placeholder")).not.toContain("단축키");
@@ -202,9 +262,7 @@ describe("StudioExpandedToolsDrawer", () => {
       expect(onLaunchTool).toHaveBeenCalledWith(targetCmd, mockModule);
     });
     expect(importer).toHaveBeenCalledOnce();
-    expect(screen.getByTestId("expanded-tools-status").textContent).toContain(
-      targetCmd.koreanLabel,
-    );
+    expect(screen.getByTestId("expanded-tools-status").textContent).toContain("원고와 브러시 가져오기");
   });
 
   it.each(["search", "category"] as const)("%s 필터를 바꾸면 늦게 끝난 이전 도구 열기를 무시한다", async (filter) => {

@@ -1,5 +1,5 @@
 /**
- * 확장 도구 서랍 엔진 예시 실행 화면의 ko/en 문구 사전(REA 14회차).
+ * 확장 도구 서랍 예시 전용 화면의 ko/en 문구 사전(REA 14회차).
  *
  * 엔진 15종 어댑터(studio-expanded-tool-sample-adapters.ts)와 실행 화면(StudioExpandedToolRunnerHost.tsx)은 실제 엔진
  * 모듈을 예시 데이터로만 실행하고 문서에는 반영하지 않는다. 그 사실과, 실제 원고에 같은 일을 하는 도구로 잇는 카드
@@ -15,13 +15,13 @@
 import { registerI18nLocaleEntries } from "@/shared/lib/i18n";
 
 registerI18nLocaleEntries("ko", {
-  "studio.expandedToolSample.badge": "문서 반영: 아직 지원하지 않아요",
-  "studio.expandedToolSample.intro": "실제 엔진 모듈을 예시 데이터로 실행해 봐요. 결과는 여기에만 보이고 원고에는 들어가지 않아요.",
+  "studio.expandedToolSample.badge": "이 예시는 원고를 바꾸지 않아요.",
+  "studio.expandedToolSample.intro": "예시 자료로 실행하면 여기서 결과를 볼 수 있어요.",
   "studio.expandedToolSample.run": "예시로 실행해 보기",
-  "studio.expandedToolSample.mode.panel": "패널 실행 중",
-  "studio.expandedToolSample.mode.engine": "엔진 예시 실행",
-  "studio.expandedToolSample.engine.loaded": "엔진 모듈을 불러왔어요",
-  "studio.expandedToolSample.result.sample": "예시 데이터로 모듈을 실행했어요 · 문서에는 반영하지 않아요",
+  "studio.expandedToolSample.mode.panel": "작업 패널",
+  "studio.expandedToolSample.mode.engine": "예시 전용",
+  "studio.expandedToolSample.engine.loaded": "예시를 살펴보세요",
+  "studio.expandedToolSample.result.sample": "예시를 실행했어요. 원고는 그대로예요.",
   "studio.expandedToolSample.result.export": "함수를 인자 없이 실행했어요 · 문서에는 반영하지 않아요",
   "studio.expandedToolSample.result.inspect": "모듈 구조만 확인했어요 · 문서에는 반영하지 않아요",
   "studio.expandedToolSample.result.error": "예시 실행 중 오류가 났어요. 오류 내용을 확인해 주세요.",
@@ -88,13 +88,13 @@ registerI18nLocaleEntries("ko", {
 });
 
 registerI18nLocaleEntries("en", {
-  "studio.expandedToolSample.badge": "Apply to document: not supported yet",
-  "studio.expandedToolSample.intro": "Runs the real engine module on sample data. Results appear only here and never go into your manuscript.",
+  "studio.expandedToolSample.badge": "This sample leaves your work unchanged.",
+  "studio.expandedToolSample.intro": "Run the sample to see the result here.",
   "studio.expandedToolSample.run": "Try it with sample data",
-  "studio.expandedToolSample.mode.panel": "Panel running",
-  "studio.expandedToolSample.mode.engine": "Engine sample run",
-  "studio.expandedToolSample.engine.loaded": "Engine module loaded",
-  "studio.expandedToolSample.result.sample": "Ran the module on sample data · nothing is applied to your document",
+  "studio.expandedToolSample.mode.panel": "Tool panel",
+  "studio.expandedToolSample.mode.engine": "Sample only",
+  "studio.expandedToolSample.engine.loaded": "Try a sample",
+  "studio.expandedToolSample.result.sample": "Sample complete. Your work is unchanged.",
   "studio.expandedToolSample.result.export": "Ran the function without arguments · nothing is applied to your document",
   "studio.expandedToolSample.result.inspect": "Checked the module structure only · nothing is applied to your document",
   "studio.expandedToolSample.result.error": "The sample run hit an error. Check the error details below.",
