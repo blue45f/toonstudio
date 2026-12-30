@@ -119,7 +119,7 @@ describe("Avatar reference catalogue runtime loader", () => {
     const bytes = new TextEncoder().encode("{\"fixture\":true}\n");
     const runtime = await runtimeFor({ bytes, admitted: fakeEnvelope() });
     const fetchImpl = vi.fn(async (_url: RequestInfo | URL, init?: RequestInit) => {
-      expect(_url).toBe(STUDIO_VRM_AVATAR_REFERENCE_CATALOGUE_URL);
+      expect(_url).toBe(`${STUDIO_VRM_AVATAR_REFERENCE_CATALOGUE_URL}?sha256=${sha256(bytes)}`);
       expect(init).toMatchObject({
         cache: "no-cache",
         credentials: "same-origin",
@@ -146,6 +146,35 @@ describe("Avatar reference catalogue runtime loader", () => {
 
     expect(await runtime.loadStudioVrmAvatarReferenceCatalogue({ fetchImpl })).toBe(first);
     expect(fetchImpl).toHaveBeenCalledOnce();
+  });
+
+  it("uses the pinned digest on the first load instead of replaying a stale catalogue cache key", async () => {
+    const stale = new TextEncoder().encode("{\"previous\":true}\n");
+    const current = new TextEncoder().encode("{\"fixture\":true}\n");
+    const oldVersionedUrl = `${STUDIO_VRM_AVATAR_REFERENCE_CATALOGUE_URL}?sha256=${sha256(stale)}`;
+    const newVersionedUrl = `${STUDIO_VRM_AVATAR_REFERENCE_CATALOGUE_URL}?sha256=${sha256(current)}`;
+    const runtime = await runtimeFor({ bytes: current, admitted: fakeEnvelope() });
+    const cache = new Map([[STUDIO_VRM_AVATAR_REFERENCE_CATALOGUE_URL, stale], [oldVersionedUrl, stale]]);
+    const fetchImpl = vi.fn(async (url: RequestInfo | URL) => {
+      // Mimic service-worker SWR with full request URL cache matching.
+      const key = String(url);
+      const bytes = cache.get(key) ?? current;
+      cache.set(key, bytes);
+      return streamedResponse(bytes);
+    }) as typeof fetch;
+    await expect(runtime.loadStudioVrmAvatarReferenceCatalogue({ fetchImpl })).resolves.toMatchObject({ status: "ready" });
+    expect(fetchImpl).toHaveBeenCalledOnce();
+    expect(vi.mocked(fetchImpl).mock.calls[0]?.[0]).toBe(newVersionedUrl);
+    expect(cache.get(oldVersionedUrl)).toBe(stale);
+    expect(cache.get(newVersionedUrl)).toBe(current);
+    runtime.resetStudioVrmAvatarReferenceCatalogueCacheForTests();
+    const offlineFetch = vi.fn(async (url: RequestInfo | URL) => {
+      const cached = cache.get(String(url));
+      if (!cached) throw new Error("offline cache miss");
+      return streamedResponse(cached);
+    }) as typeof fetch;
+    await expect(runtime.loadStudioVrmAvatarReferenceCatalogue({ fetchImpl: offlineFetch })).resolves.toMatchObject({ status: "ready" });
+    expect(offlineFetch).toHaveBeenCalledOnce();
   });
 
   it("isolates caller abort from the shared request and the other caller", async () => {
