@@ -30,7 +30,7 @@ import { StudioCuttoonEditorChrome } from "./StudioCuttoonEditorChrome";
 import { StudioHybridDccRouteColdEntryCover } from "./StudioHybridDccRouteColdEntryCover";
 import { StudioCuttoonEditorWorkspace } from "./StudioCuttoonEditorWorkspace";
 import { StudioDocumentGuideContext, useStudioDocumentGuideControl } from "../reader-preview/StudioDocumentGuideContext";
-import { StudioLiveCanvasBridgeContext } from "./studio-live-canvas-bridge-context";
+import { StudioLiveCanvasBridgeContext, type StudioLiveCanvasBridgeValue } from "./studio-live-canvas-bridge-context";
 import { StudioDrawingClarityProvider } from "./StudioDrawingClarity";
 import { useStudioDrawingClarity } from "./StudioDrawingClarityContext";
 import {
@@ -125,7 +125,12 @@ export function StudioCuttoonEditorView(s: StudioCuttoonEditorViewSession) {
     ? `draft-session:${JSON.stringify([documentLayout.documentKey, documentLayout.instantWorkId])}`
     : "active-studio-workspace");
   const documentTitleKo = title?.trim() || "현재 열린 원고";
-  const liveCanvasBridge = useMemo(() => ({
+  const { elements, groups, panelGutter, panelSplitRatio, activeSurfaceReviewLocked, timelapseCapturing } = s;
+  const { splitCut } = s.studioInspectorAsideHandlers;
+  const frame = !s.masterEditMode && s.selected?.type === "frame"
+    && (s.marqueeIds.length === 0 || (s.marqueeIds.length === 1 && s.marqueeIds[0] === s.selected.id))
+    ? s.selected : null;
+  const liveCanvasBridge = useMemo<StudioLiveCanvasBridgeValue>(() => ({
     projectId,
     documentTitleKo,
     pages,
@@ -137,7 +142,16 @@ export function StudioCuttoonEditorView(s: StudioCuttoonEditorViewSession) {
       setCurrentPageId(pageId);
     },
     addShapedBubble,
-  }), [projectId, documentTitleKo, pages, pagesHistoryRef, pagesHiRef, applyAdvancedFillPreview, currentPageId, commitPages, setCurrentPageId, addShapedBubble]);
+    knife: frame ? {
+      frame, panelGutter, panelSplitRatio, elements, groups,
+      readOnly: activeSurfaceReviewLocked || timelapseCapturing,
+      onCommitKnifeSplit: async ({ targetFrameId, frames }) => {
+        if (targetFrameId !== frame.id || activeSurfaceReviewLocked || timelapseCapturing) return false;
+        return splitCut({ cutId: frame.id, way: { kind: "shapes", shapes: frames }, fromSelection: { pageId: currentPageId, frame } });
+      },
+    } : undefined,
+  }), [projectId, documentTitleKo, pages, pagesHistoryRef, pagesHiRef, applyAdvancedFillPreview, currentPageId, commitPages, setCurrentPageId, addShapedBubble,
+    frame, panelGutter, panelSplitRatio, elements, groups, activeSurfaceReviewLocked, timelapseCapturing, splitCut]);
   const exportedStage = useMemo(() => ({ compose: composeWorkAssetPreviewPage, theme: webtoonTheme }), [composeWorkAssetPreviewPage, webtoonTheme]);
   return (
     <StudioDocumentGuideContext.Provider value={documentGuide}>
