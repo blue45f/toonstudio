@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 
+import { applyBranchingProposal } from "../branching-ai-proposal";
+import { validateBranchingCuttoon } from "./branching-cuttoon-validate";
 import { choice, cut, graphOf, loopGraph, node, validGraph } from "./__tests__/graph-fixtures";
 import {
   canStepBack,
@@ -54,6 +56,34 @@ describe("선택지 누르기", () => {
     const state = mustStart();
     expect(chooseBranch(graph, state, "없음")).toBeNull();
     expect(state).toEqual({ nodeId: "start", visited: ["start"], trail: [] });
+  });
+
+  it("기존 결말에 AI 분기를 연결하면 원본을 보존하고 새 결말까지 읽을 수 있다", () => {
+    const extended = applyBranchingProposal(graph, {
+      forkTitle: "새 선택",
+      forkCaption: "새로운 길이 열린다.",
+      options: [
+        { choiceLabel: "왼쪽", targetTitle: "첫 결말", targetSummary: "첫 길이 끝난다." },
+        { choiceLabel: "오른쪽", targetTitle: "둘째 결말", targetSummary: "둘째 길이 끝난다." },
+      ],
+    }, "endA");
+    expect(extended).not.toBeNull();
+    if (!extended) throw new Error("분기가 추가되지 않았다");
+    expect(validateBranchingCuttoon(extended).valid).toBe(true);
+    expect(graph.nodes.find((node) => node.id === "endA")?.kind).toBe("ending");
+    expect(graph.nodes.find((node) => node.id === "endA")?.choices).toHaveLength(0);
+    const atFormerEnding = mustChoose(extended, mustChoose(extended, mustStart(extended), "c1"), "c1");
+    const formerEndingScene = readerScene(extended, atFormerEnding);
+    expect(formerEndingScene?.isEnding).toBe(false);
+    expect(formerEndingScene?.node.kind).toBe("scene");
+    expect(formerEndingScene?.choices).toHaveLength(1);
+    const fork = mustChoose(extended, atFormerEnding, formerEndingScene!.choices[0]!.id);
+    const forkScene = readerScene(extended, fork);
+    expect(forkScene?.choices).toHaveLength(2);
+    for (const option of forkScene!.choices) {
+      const end = mustChoose(extended, fork, option.id);
+      expect(readerScene(extended, end)?.isEnding).toBe(true);
+    }
   });
 
   it("결말에서는 누를 수 없다", () => {

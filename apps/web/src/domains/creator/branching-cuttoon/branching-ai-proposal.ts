@@ -227,6 +227,8 @@ export function applyBranchingProposal(
         node.id === anchorNodeId
           ? {
               ...node,
+              // A former ending becomes a traversable scene when extended.
+              kind: node.kind === "ending" ? "scene" : node.kind,
               choices: [
                 ...node.choices,
                 { id: anchorChoiceId, label: proposal.forkTitle, targetNodeId: forkNodeId },
