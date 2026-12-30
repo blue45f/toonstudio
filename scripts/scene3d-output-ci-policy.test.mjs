@@ -23,6 +23,26 @@ const manifests = [
 ];
 
 describe("Scene3D output CI inputs", () => {
+  it("실제 교실 배치 데스크톱·모바일 검사를 정기 3D 브라우저 검증에서 빠뜨리지 않는다", () => {
+    const nightly = workflow("main-full-qa-studio.yml");
+    expect(nightly.on.schedule).toContainEqual({ cron: "17 22 * * *" });
+    const job = nightly.jobs["studio-audit"];
+    const lanes = job.strategy.matrix.include;
+    const commands = lanes.flatMap((lane) => lane.commands.trim().split("\n")
+      .filter((line) => line.includes("studio-stage-room-layout.spec.ts"))
+      .map((line) => ({ lane: lane.lane, browser: lane.browsers, line })));
+    expect(commands).toEqual([{ lane: "3d-runtime-a", browser: "chromium",
+      line: "stage-room-layout|TOONSTUDIO_E2E_PREVIEW=1 PLAYWRIGHT_CHANNEL='' pnpm exec playwright test --config=config/playwright/playwright.stage-authoring.config.ts --project=chromium --workers=1 --retries=0 --trace=retain-on-failure --reporter=list e2e/studio-stage-room-layout.spec.ts" }]);
+    const config = JSON.parse(readFileSync(new URL("config/playwright/tsconfig.stage-authoring.json", repoRoot), "utf8"));
+    expect(config.files.filter((file) => file === "../../e2e/studio-stage-room-layout.spec.ts")).toHaveLength(1);
+    expect(job.needs).toBe("production-build");
+    const gate = job.steps.find((step) => step.name === "Run every gate in this lane without hiding later failures");
+    expect(gate.run).toContain("local status=${PIPESTATUS[0]}");
+    expect(gate.run).toContain('if [[ -s "$output_dir/failures.txt" ]]');
+    expect(gate.run).toContain("exit 1");
+    expect(gate["continue-on-error"]).toBeUndefined();
+  });
+
   it("Scene3D도 Core와 같은 전체 웹·API 타입 검사 명령을 사용한다", () => {
     const scene = workflow("studio-scene3d-next.yml").jobs["scene3d-contracts"];
     const core = workflow("ci.yml").jobs.typecheck;
