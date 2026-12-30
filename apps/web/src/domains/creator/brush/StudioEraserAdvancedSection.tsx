@@ -2,7 +2,6 @@
  * 고급 지우개 세부 동작 지연 드로어 (`StudioEraserQuickPicker` 내부 마운트).
  */
 import {
-  DEFAULT_STUDIO_ADVANCED_ERASER_SETTINGS,
   STUDIO_ERASER_PROFILES,
   normalizeStudioAdvancedEraserSettings,
   type StudioAdvancedEraserSettings,
@@ -15,21 +14,16 @@ import type { ReactElement } from "react";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 
 export interface StudioEraserAdvancedSectionProps {
-  readonly advancedSettings?: Partial<StudioAdvancedEraserSettings> | null;
+  readonly advancedSettings: Partial<StudioAdvancedEraserSettings>;
   readonly onAdvancedSettingsChange: (next: StudioAdvancedEraserSettings) => void;
-  /** 실제 지우기 경로에 연결되지 않은 호스트에서는 준비 중으로 표시하고 잠근다. */
-  readonly previewOnly?: boolean;
 }
 
 export function StudioEraserAdvancedSection({
   advancedSettings,
   onAdvancedSettingsChange,
-  previewOnly = false,
 }: StudioEraserAdvancedSectionProps): ReactElement {
   const bt = useBilingual("studio.eraserAdvanced");
-  const normalizedAdvanced = normalizeStudioAdvancedEraserSettings(
-    advancedSettings ?? DEFAULT_STUDIO_ADVANCED_ERASER_SETTINGS,
-  );
+  const normalizedAdvanced = normalizeStudioAdvancedEraserSettings(advancedSettings);
   const profileLabels: Record<StudioEraserResponseProfileId, readonly [string, string]> = {
     hard: ["선명 지우개", "Crisp"],
     soft: ["부드러운 지우개", "Soft"],
@@ -49,12 +43,7 @@ export function StudioEraserAdvancedSection({
           {bt(STUDIO_ERASER_PROFILES[normalizedAdvanced.profile].labelKo, profileLabels[normalizedAdvanced.profile]?.[1] ?? normalizedAdvanced.profile)}
         </span>
       </summary>
-      <fieldset disabled={previewOnly} className="space-y-2 border-t border-line/50 pt-2">
-        {previewOnly ? (
-          <p className="rounded-md border border-line/60 bg-card/45 px-2.5 py-1.5 leading-relaxed text-fg-2">
-            {bt("준비 중이에요. 지금은 이 설정을 바꿔도 지우기 동작에 적용되지 않아요.", "Coming soon. These options do not affect erasing yet.")}
-          </p>
-        ) : null}
+      <fieldset className="space-y-2 border-t border-line/50 pt-2">
         <label className="flex min-h-11 items-center justify-between gap-2">
           <span className="text-fg-2">{bt("지우개 감도 질감", "Eraser feel")}</span>
           <select

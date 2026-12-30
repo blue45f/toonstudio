@@ -96,26 +96,32 @@ describe("StudioEraserQuickPicker", () => {
     expect(title?.parentElement?.className).toContain("min-w-[5rem]");
   });
 
-  it("renders 3 SVG intersection-eraser visual mode cards and reports mode changes without breaking preset buttons", () => {
-    const onModeChange = vi.fn();
-    render(
-      <StudioEraserQuickPicker
-        selectedId="standard-eraser"
-        onSelect={vi.fn()}
-        onVectorEraserModeChange={onModeChange}
-      />,
+  it.each(["mobile", "catalog"] as const)("%s에서는 연결되지 않은 지우기 범위와 설정을 표시하지 않는다", placement => {
+    const onSelect = vi.fn();
+    const { container } = render(
+      <StudioEraserQuickPicker selectedId="standard-eraser" onSelect={onSelect} placement={placement} />,
     );
+    expect(screen.getAllByRole("button")).toHaveLength(5);
+    expect(screen.queryByRole("group", { name: /벡터 교차점 지우개 방식/u })).toBeNull();
+    expect(screen.queryByRole("button", { name: /획 전체 지우기|교점까지 지우기/u })).toBeNull();
+    expect(container.querySelector("[data-studio-eraser-advanced]")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: /^떡지우개,/u }));
+    expect(onSelect).toHaveBeenCalledExactlyOnceWith("kneaded-eraser");
+  });
 
-    const cardContainer = screen.getByTestId("studio-vector-eraser-mode-cards");
-    for (const mode of ["intersection", "touched", "whole"] as const) {
-      const btn = screen.getByTestId(`eraser-vector-mode-${mode}`);
-      const svg = btn.querySelector(`svg[data-visual-glyph="vector-eraser-${mode}"]`);
-      expect(svg?.getAttribute("aria-hidden")).toBe("true");
-    }
-
-    fireEvent.click(screen.getByTestId("eraser-vector-mode-touched"));
-    expect(onModeChange).toHaveBeenCalledWith("touched");
-    expect(within(cardContainer).getByTestId("eraser-vector-mode-touched").getAttribute("aria-pressed")).toBe("true");
+  it("실제 값과 변경 콜백을 함께 받았을 때만 세부 설정을 연다", async () => {
+    const props = { selectedId: "standard-eraser", onSelect: vi.fn() } as const;
+    const update = vi.fn();
+    const view = render(<StudioEraserQuickPicker {...props} onAdvancedSettingsChange={update} />);
+    expect(view.container.querySelector("details")).toBeNull();
+    view.rerender(<StudioEraserQuickPicker {...props} advancedSettings={{ snapToRulers: true }} />);
+    expect(view.container.querySelector("details")).toBeNull();
+    view.rerender(<StudioEraserQuickPicker {...props} advancedSettings={{ snapToRulers: true }} onAdvancedSettingsChange={update} />);
+    fireEvent.click(await screen.findByText(/지우개 세부 동작/u));
+    const snap = screen.getByRole("checkbox", { name: "자·원근자에 맞추어 지우기" });
+    fireEvent.click(snap);
+    expect(update).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ snapToRulers: false }));
+    expect(snap.matches(":checked")).toBe(true);
   });
 
   it("reports the chosen id while leaving selected state controlled by the parent", () => {

@@ -806,6 +806,8 @@ apps/web/src/domains/creator/brush/StudioDrawNode.oil-wet-into-wet.test.tsx
 apps/web/src/domains/creator/brush/StudioDrawNode.test.tsx
 apps/web/src/domains/creator/brush/StudioDrawNode.wet-paper-environment.test.tsx
 apps/web/src/domains/creator/brush/StudioDualColorWell.test.tsx
+apps/web/src/domains/creator/brush/StudioEraserQuickPicker.test.tsx
+apps/web/src/domains/creator/brush/StudioEraserVectorControl.test.tsx
 apps/web/src/domains/creator/brush/StudioInspectorBrushEssentials.test.tsx
 apps/web/src/domains/creator/brush/StudioLegacyPigmentStrokeMigration.test.tsx
 apps/web/src/domains/creator/brush/StudioMaterialBrushShape.legacy.test.tsx
