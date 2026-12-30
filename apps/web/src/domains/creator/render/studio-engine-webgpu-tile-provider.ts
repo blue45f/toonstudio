@@ -10,32 +10,13 @@
  * Canvas2D, WebGL, RGBA8 and legacy-dab fallbacks are intentionally absent.
  */
 
-import {
-  lowerStudioCanonicalBrushPlanToWebGpuDabs,
-} from "../brush/canonical-brush-webgpu-lowering";
-
-import {
-  STUDIO_ENGINE_TILE_AUTHORITY_VERSION,
-  STUDIO_ENGINE_TILE_ENCODING,
-  studioEngineRgba16FloatTileDigest,
-  studioEngineTileProviderBatchDigest,
-} from "./studio-engine-tile-authority";
-import {
-  adaptLoweredStudioCanonicalBrushWebGpuDabs,
-  packStudioEngineWebGpuBrushDabs,
-  STUDIO_ENGINE_WEBGPU_BRUSH_INSTANCE_BYTES,
-  STUDIO_ENGINE_WEBGPU_BRUSH_TEXTURE_FORMAT,
-} from "./studio-engine-webgpu-brush-runtime";
-
-import type {
-  StudioEngineTileProviderBaseTile,
-  StudioEngineTileProviderDelta,
-  StudioEngineTileProviderDeltaBatch,
-  StudioEngineTileProviderInput,
-} from "./studio-engine-tile-authority";
-import type {
-  StudioEngineWebGpuBrushPlan,
-} from "./studio-engine-webgpu-brush-runtime";
+import { lowerStudioCanonicalBrushPlanToWebGpuDabs } from "../brush/canonical-brush-webgpu-lowering";
+import { STUDIO_ENGINE_TILE_AUTHORITY_VERSION, STUDIO_ENGINE_TILE_ENCODING, studioEngineRgba16FloatTileDigest, studioEngineTileProviderBatchDigest } from "./studio-engine-tile-authority";
+import { adaptLoweredStudioCanonicalBrushWebGpuDabs, packStudioEngineWebGpuBrushDabs, STUDIO_ENGINE_WEBGPU_BRUSH_INSTANCE_BYTES, STUDIO_ENGINE_WEBGPU_BRUSH_TEXTURE_FORMAT } from "./studio-engine-webgpu-brush-runtime";
+import { DEFAULT_SPARSE_TILE_LRU_MAX_BYTES } from "@toonstudio/studio-brush-platform/sparse-tile-lru-cache";
+import { isValidSparseTileCoord, StudioWebGpuTileResidency, type StudioWebGpuResidentTile, type StudioWebGpuTileResidencyStats } from "./studio-webgpu-tile-residency";
+import type { StudioEngineTileProviderBaseTile, StudioEngineTileProviderDelta, StudioEngineTileProviderDeltaBatch, StudioEngineTileProviderInput } from "./studio-engine-tile-authority";
+import type { StudioEngineWebGpuBrushPlan } from "./studio-engine-webgpu-brush-runtime";
 
 export const STUDIO_ENGINE_WEBGPU_TILE_PROVIDER_VERSION = 1 as const;
 export const STUDIO_ENGINE_WEBGPU_TILE_SIZE = 512 as const;
@@ -314,28 +295,14 @@ function normalizeLimits(
 }
 
 function safeDestroyBuffer(buffer: GPUBuffer | null): void {
-  try {
-    buffer?.destroy();
-  } catch {
-    // A lost device has already retired the buffer.
-  }
+  try { buffer?.destroy(); } catch { /* Lost device already retired the buffer. */ }
 }
-
 function safeDestroyTexture(texture: GPUTexture | null): void {
-  try {
-    texture?.destroy();
-  } catch {
-    // A lost device has already retired the texture.
-  }
+  try { texture?.destroy(); } catch { /* Lost device already retired the texture. */ }
 }
-
 function safeDestroyDevice(device: GPUDevice, ownsDevice: boolean): void {
   if (!ownsDevice) return;
-  try {
-    device.destroy();
-  } catch {
-    // An already-lost device has no remaining ownership.
-  }
+  try { device.destroy(); } catch { /* Lost device has no remaining ownership. */ }
 }
 
 function compareTargets(left: TileSnapshot, right: TileSnapshot): number {
@@ -589,6 +556,7 @@ export class StudioEngineWebGpuTileProviderV1 {
   private readonly resources: PipelineResources;
   private readonly onDeviceLost: ((info: GPUDeviceLostInfo) => void) | undefined;
   private readonly activeSequences = new Set<number>();
+  private readonly residency: StudioWebGpuTileResidency;
   private readonly deviceLostGate: Promise<void>;
   private resolveDeviceLostGate: (() => void) | null = null;
 
@@ -608,6 +576,9 @@ export class StudioEngineWebGpuTileProviderV1 {
     this.limits = options.limits;
     this.resources = options.resources;
     this.onDeviceLost = options.onDeviceLost;
+    this.residency = new StudioWebGpuTileResidency({
+      maxBytes: Math.min(options.limits.maxStagingBytes, DEFAULT_SPARSE_TILE_LRU_MAX_BYTES),
+    });
     this.deviceLostGate = new Promise((resolve) => {
       this.resolveDeviceLostGate = resolve;
     });
@@ -649,27 +620,24 @@ export class StudioEngineWebGpuTileProviderV1 {
     return result.batch;
   }
 
+  public getResidentTile(column: number, row: number): StudioWebGpuResidentTile | undefined {
+    return isValidSparseTileCoord(column, row) ? this.residency.get(column, row) : undefined;
+  }
+
+  public residencyStats(): StudioWebGpuTileResidencyStats {
+    return this.residency.stats();
+  }
+
   public execute(
     input: StudioEngineWebGpuTileProviderRequest,
     signal?: AbortSignal,
   ): Promise<StudioEngineWebGpuTileProviderResult> {
-    if (signal?.aborted) {
-      return Promise.resolve(Object.freeze({ status: "rejected", reason: "aborted" }));
-    }
-    if (this.status === "disposed") {
-      return Promise.resolve(Object.freeze({ status: "rejected", reason: "disposed" }));
-    }
-    if (this.status === "device-lost") {
-      return Promise.resolve(Object.freeze({ status: "rejected", reason: "device-lost" }));
-    }
-    if (this.status !== "ready") {
-      return Promise.resolve(Object.freeze({ status: "rejected", reason: "runtime-failed" }));
-    }
+    if (signal?.aborted) return Promise.resolve(Object.freeze({ status: "rejected", reason: "aborted" }));
+    if (this.status === "disposed") return Promise.resolve(Object.freeze({ status: "rejected", reason: "disposed" }));
+    if (this.status === "device-lost") return Promise.resolve(Object.freeze({ status: "rejected", reason: "device-lost" }));
+    if (this.status !== "ready") return Promise.resolve(Object.freeze({ status: "rejected", reason: "runtime-failed" }));
     if (this.activeSequences.size >= this.limits.maxInFlightRequests) {
-      return Promise.resolve(Object.freeze({
-        status: "rejected",
-        reason: "gpu-backpressure",
-      }));
+      return Promise.resolve(Object.freeze({ status: "rejected", reason: "gpu-backpressure" }));
     }
 
     const snapshot = this.snapshotRequest(input);
@@ -715,6 +683,7 @@ export class StudioEngineWebGpuTileProviderV1 {
   public dispose(): void {
     if (this.status === "disposed") return;
     this.status = "disposed";
+    this.residency.dispose();
     this.resolveDeviceLostGate?.();
     this.resolveDeviceLostGate = null;
     safeDestroyDevice(this.device, this.ownsDevice);
@@ -1044,6 +1013,10 @@ export class StudioEngineWebGpuTileProviderV1 {
         throw new ProviderFailure("submission-failed");
       }
       const contentDigest = studioEngineRgba16FloatTileDigest(encoded);
+      if (isValidSparseTileCoord(target.column, target.row)) {
+        const bytes = new Uint8Array(encoded.buffer, encoded.byteOffset, encoded.byteLength);
+        this.residency.put({ tx: target.column, ty: target.row, bytes, revision: target.baseTileRevision, contentDigest, dirty: false });
+      }
       deltas.push(Object.freeze({
         index: target.index,
         tileId: target.tileId,
@@ -1121,6 +1094,7 @@ export class StudioEngineWebGpuTileProviderV1 {
     if (this.status === "disposed" || this.status === "device-lost") return;
     this.status = "device-lost";
     if (this.deviceEpoch < Number.MAX_SAFE_INTEGER) this.deviceEpoch += 1;
+    this.residency.clear();
     this.resolveDeviceLostGate?.();
     this.resolveDeviceLostGate = null;
     this.onDeviceLost?.(info);

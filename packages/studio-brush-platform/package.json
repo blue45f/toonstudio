@@ -40,6 +40,16 @@
       "import": "./src/pigment/spectral-38band-km-wgsl.ts",
       "default": "./src/pigment/spectral-38band-km-wgsl.ts"
     },
+    "./spectral-km-lut": {
+      "types": "./src/pigment/spectral-km-lut.ts",
+      "import": "./src/pigment/spectral-km-lut.ts",
+      "default": "./src/pigment/spectral-km-lut.ts"
+    },
+    "./sparse-tile-lru-cache": {
+      "types": "./src/sparse-tile-lru-cache.ts",
+      "import": "./src/sparse-tile-lru-cache.ts",
+      "default": "./src/sparse-tile-lru-cache.ts"
+    },
     "./linked-ink": {
       "types": "./src/linked-ink/linked-ink-barycentric-evaluator.ts",
       "import": "./src/linked-ink/linked-ink-barycentric-evaluator.ts",

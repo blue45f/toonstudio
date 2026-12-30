@@ -30,6 +30,13 @@ import {
   type StudioEngineWebGpuBrushSurface,
 } from "./studio-webgpu-brush-runtime-types";
 import {
+  acquireStudioWebGpuSpectralKmLut,
+  disposeStudioWebGpuSpectralKmLut,
+  probeStudioWebGpuShaderF16Capabilities,
+  type StudioWebGpuSpectralKmLutResource,
+} from "./studio-webgpu-spectral-lut-resource";
+import { selectSpectralKm7BrushShader, type SpectralKm7ShaderSelection } from "./webgpu-subgroups/webgpu-runtime-bridge";
+import {
   createWebGpuTimestampQuerySet,
   createWebGpuTimestampReadback,
   safeDestroyBuffer,
@@ -202,29 +209,16 @@ function tryRecordPresentationRenderBundle(
 }
 
 function safeDestroyTexture(texture: GPUTexture | null): void {
-  if (!texture) return;
-  try {
-    texture.destroy();
-  } catch {
-    // Lost device has already retired the resource.
-  }
+  try { texture?.destroy(); } catch { /* Lost device already retired the resource. */ }
 }
 
 function safeDestroyDevice(device: GPUDevice, owned: boolean): void {
   if (!owned) return;
-  try {
-    device.destroy();
-  } catch {
-    // Best-effort release for a dedicated device.
-  }
+  try { device.destroy(); } catch { /* Best-effort release for a dedicated device. */ }
 }
 
 function safeUnconfigure(context: GPUCanvasContext): void {
-  try {
-    context.unconfigure();
-  } catch {
-    // Detached OffscreenCanvas and lost-device implementations may already be unconfigured.
-  }
+  try { context.unconfigure(); } catch { /* Detached/lost implementations may already be unconfigured. */ }
 }
 
 function ambientGpu(explicit: GPU | null | undefined, supplied: boolean): GPU | null {
@@ -362,6 +356,7 @@ export class StudioEngineWebGpuBrushRuntime {
   private readonly onDeviceLost: ((info: GPUDeviceLostInfo) => void) | undefined;
   private readonly zeroAllocScratch: WebGpuZeroAllocHotpathScratch =
     createWebGpuZeroAllocHotpathScratch();
+  private readonly spectralKm7Selection: SpectralKm7ShaderSelection;
   private timestampQuerySet: GPUQuerySet | null;
   private timestampReadback: WebGpuTimestampReadback | null;
 
@@ -402,6 +397,10 @@ export class StudioEngineWebGpuBrushRuntime {
     this.maxSurfacePixels = options.maxSurfacePixels;
     this.maxInFlightSubmissions = options.maxInFlightSubmissions;
     this.onDeviceLost = options.onDeviceLost;
+    this.spectralKm7Selection = selectSpectralKm7BrushShader(
+      probeStudioWebGpuShaderF16Capabilities(this.device),
+      { preferredPrecision: "auto" },
+    );
     this.timestampQuerySet = createWebGpuTimestampQuerySet(this.device, options.enableTimestampQuery);
     this.timestampReadback = createWebGpuTimestampReadback(this.device, this.timestampQuerySet);
     void this.device.lost.then((info) => this.handleDeviceLost(info));
@@ -438,6 +437,17 @@ export class StudioEngineWebGpuBrushRuntime {
 
   public isPredictedScratchActive(): boolean {
     return this.predictedScratchActive;
+  }
+
+  public getSpectralKm7ShaderSelection(): SpectralKm7ShaderSelection {
+    return this.spectralKm7Selection;
+  }
+
+  public acquireSpectralKmLut(): StudioWebGpuSpectralKmLutResource {
+    return acquireStudioWebGpuSpectralKmLut(this.device, {
+      capabilities: { shaderF16: this.spectralKm7Selection.requiresF16Feature },
+      deviceEpoch: this.deviceEpoch,
+    });
   }
 
   public resize(input: {
@@ -535,28 +545,24 @@ export class StudioEngineWebGpuBrushRuntime {
     }
   }
 
+  private preflightFrame(
+    input: StudioEngineWebGpuBrushFrame,
+  ): ZeroAllocFramePackResult | Extract<StudioEngineWebGpuBrushExecutionResult, { readonly status: "rejected" }> {
+    if (this.status === "disposed") return { status: "rejected", reason: "disposed" };
+    if (this.status === "device-lost") return { status: "rejected", reason: "device-lost" };
+    if (this.status !== "ready") return { status: "rejected", reason: "runtime-failed" };
+    if (this.submissions - this.completedSubmissionSequence >= this.maxInFlightSubmissions) {
+      return { status: "rejected", reason: "gpu-backpressure" };
+    }
+    return validatePackAndFingerprintWebGpuFrameZeroAlloc(
+      input, this.maxDabs, this.width, this.height, this.zeroAllocScratch,
+    );
+  }
+
   public execute(
     input: StudioEngineWebGpuBrushFrame,
   ): Promise<StudioEngineWebGpuBrushExecutionResult> {
-    if (this.status === "disposed") {
-      return Promise.resolve({ status: "rejected", reason: "disposed" });
-    }
-    if (this.status === "device-lost") {
-      return Promise.resolve({ status: "rejected", reason: "device-lost" });
-    }
-    if (this.status !== "ready") {
-      return Promise.resolve({ status: "rejected", reason: "runtime-failed" });
-    }
-    if (this.submissions - this.completedSubmissionSequence >= this.maxInFlightSubmissions) {
-      return Promise.resolve({ status: "rejected", reason: "gpu-backpressure" });
-    }
-    const packed = validatePackAndFingerprintWebGpuFrameZeroAlloc(
-      input,
-      this.maxDabs,
-      this.width,
-      this.height,
-      this.zeroAllocScratch,
-    );
+    const packed = this.preflightFrame(input);
     if (packed.status === "rejected") return Promise.resolve(packed);
     return Promise.resolve(this.executePackedCanonical(packed));
   }
@@ -564,25 +570,7 @@ export class StudioEngineWebGpuBrushRuntime {
   public executePredictedScratch(
     input: StudioEngineWebGpuBrushFrame,
   ): Promise<StudioEngineWebGpuBrushExecutionResult> {
-    if (this.status === "disposed") {
-      return Promise.resolve({ status: "rejected", reason: "disposed" });
-    }
-    if (this.status === "device-lost") {
-      return Promise.resolve({ status: "rejected", reason: "device-lost" });
-    }
-    if (this.status !== "ready") {
-      return Promise.resolve({ status: "rejected", reason: "runtime-failed" });
-    }
-    if (this.submissions - this.completedSubmissionSequence >= this.maxInFlightSubmissions) {
-      return Promise.resolve({ status: "rejected", reason: "gpu-backpressure" });
-    }
-    const packed = validatePackAndFingerprintWebGpuFrameZeroAlloc(
-      input,
-      this.maxDabs,
-      this.width,
-      this.height,
-      this.zeroAllocScratch,
-    );
+    const packed = this.preflightFrame(input);
     if (packed.status === "rejected") return Promise.resolve(packed);
     return Promise.resolve(this.executePackedPredictedScratch(packed));
   }
@@ -1008,6 +996,7 @@ export class StudioEngineWebGpuBrushRuntime {
   }
 
   private releaseResources(): void {
+    if (this.ownsDevice) disposeStudioWebGpuSpectralKmLut(this.device);
     safeDestroyBuffer(this.instanceBuffer);
     safeDestroyTexture(this.targetTexture);
     safeDestroyTexture(this.predictedScratchCache?.texture ?? null);

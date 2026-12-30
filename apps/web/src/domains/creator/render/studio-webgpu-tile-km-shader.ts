@@ -13,6 +13,17 @@ import type {
   StudioCanonicalWebGpuAnalyticDab,
 } from "../brush/canonical-brush-webgpu-lowering";
 import type { StudioEngineWebGpuBrushPlan } from "./studio-engine-webgpu-brush-runtime";
+import type { StudioGpuFabricCapabilities } from "./studio-gpu-fabric";
+import {
+  acquireStudioWebGpuSpectralKmLut,
+  buildSpectralKmLut32WgslSnippet,
+  probeStudioWebGpuShaderF16Capabilities,
+  type StudioWebGpuSpectralKmLutResource,
+} from "./studio-webgpu-spectral-lut-resource";
+import {
+  selectSpectralKm7BrushShader,
+  type SpectralKm7ShaderSelection,
+} from "./webgpu-subgroups/webgpu-runtime-bridge";
 
 /**
  * Opt-in Display-P3 -> 선형 sRGB OKLab 등색상(`0.88 * C_max`) 소프트 색역 변환 헬퍼.
@@ -202,4 +213,57 @@ export function createStudioWebGpuTileKmComputePipeline(device: GPUDevice): GPUC
       entryPoint: "cs_tile_km_main",
     },
   });
+}
+
+/**
+ * Appends the 32³ KM basis 3D LUT bindings (`@binding(6)` texture, optional `@binding(7)` sampler
+ * when `filterable === true`) to the 16×16 tile KM compute shader.
+ */
+export function buildStudioWebGpuTileKmLutComputeShader(options: {
+  readonly filterable: boolean;
+}): string {
+  const lutSnippet = buildSpectralKmLut32WgslSnippet({
+    filterable: options.filterable,
+    textureBinding: 6,
+    samplerBinding: 7,
+  });
+  return `${STUDIO_WEBGPU_TILE_KM_COMPUTE_SHADER}\n${lutSnippet}`;
+}
+
+export interface StudioWebGpuTileKmLutPipelineBundle {
+  readonly pipeline: GPUComputePipeline;
+  readonly lut: StudioWebGpuSpectralKmLutResource;
+  readonly shaderSelection: SpectralKm7ShaderSelection;
+}
+
+/**
+ * Creates the KM tile compute pipeline bound to the per-device 32³ KM LUT and up-front
+ * `selectSpectralKm7BrushShader` precision selection (zero silent post-failure downgrade).
+ */
+export function createStudioWebGpuTileKmLutComputePipeline(
+  device: GPUDevice,
+  capabilities?: Pick<StudioGpuFabricCapabilities, "shaderF16"> | null,
+  deviceEpoch?: number,
+): StudioWebGpuTileKmLutPipelineBundle {
+  const resolvedCaps = capabilities ?? probeStudioWebGpuShaderF16Capabilities(device);
+  const shaderSelection = selectSpectralKm7BrushShader(resolvedCaps, {
+    preferredPrecision: "auto",
+  });
+  const lut = acquireStudioWebGpuSpectralKmLut(device, {
+    capabilities: resolvedCaps,
+    deviceEpoch,
+  });
+  const module = device.createShaderModule({
+    label: `Studio Engine Worker 16x16 K-M LUT tile shader (${lut.format}, ${lut.filterable ? "linear" : "nearest"})`,
+    code: buildStudioWebGpuTileKmLutComputeShader({ filterable: lut.filterable }),
+  });
+  const pipeline = device.createComputePipeline({
+    label: `Studio Engine Worker 16x16 K-M LUT tile pipeline (${shaderSelection.precisionMode})`,
+    layout: "auto",
+    compute: {
+      module,
+      entryPoint: "cs_tile_km_main",
+    },
+  });
+  return Object.freeze({ pipeline, lut, shaderSelection });
 }

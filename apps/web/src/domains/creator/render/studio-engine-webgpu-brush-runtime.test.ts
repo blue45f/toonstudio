@@ -827,4 +827,40 @@ describe("Studio Engine Worker rich WebGPU brush runtime", () => {
     ownedRuntime.dispose();
     expect(dedicated.destroyDevice).toHaveBeenCalledTimes(1);
   });
+
+  it("preserves the shared-device 32^3 KM LUT across non-owning dispose and destroys it on owning dispose", async () => {
+    const attachLutStubs = (harness: FakeGpuHarness) => {
+      const mutableDevice = harness.device as unknown as {
+        queue: { writeTexture: ReturnType<typeof vi.fn> };
+        createSampler: ReturnType<typeof vi.fn>;
+      };
+      mutableDevice.queue.writeTexture = vi.fn();
+      mutableDevice.createSampler = vi.fn((descriptor: GPUSamplerDescriptor) => ({ descriptor }));
+    };
+
+    const shared = fakeGpuHarness();
+    attachLutStubs(shared);
+    const sharedRuntimeA = await readyRuntime(shared, { ownsDevice: false });
+    const sharedRuntimeB = await readyRuntime(shared, { ownsDevice: false });
+    const sharedLutA = sharedRuntimeA.acquireSpectralKmLut();
+    const sharedLutB = sharedRuntimeB.acquireSpectralKmLut();
+    expect(sharedLutB).toBe(sharedLutA);
+
+    sharedRuntimeA.dispose();
+    expect(sharedLutA.disposed).toBe(false);
+    expect(sharedRuntimeB.acquireSpectralKmLut()).toBe(sharedLutA);
+    expect(shared.textures.find((entry) => entry.texture === sharedLutA.texture)?.destroy).not.toHaveBeenCalled();
+    sharedRuntimeB.dispose();
+    expect(sharedLutA.disposed).toBe(false);
+    sharedLutA.dispose();
+    expect(sharedLutA.disposed).toBe(true);
+
+    const dedicated = fakeGpuHarness();
+    attachLutStubs(dedicated);
+    const ownedRuntime = await readyRuntime(dedicated, { ownsDevice: true });
+    const ownedLut = ownedRuntime.acquireSpectralKmLut();
+    ownedRuntime.dispose();
+    expect(ownedLut.disposed).toBe(true);
+    expect(dedicated.textures.find((entry) => entry.texture === ownedLut.texture)?.destroy).toHaveBeenCalledTimes(1);
+  });
 });
