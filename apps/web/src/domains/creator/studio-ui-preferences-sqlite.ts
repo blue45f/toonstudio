@@ -39,6 +39,8 @@ import {
   type StudioViewportPanelMemoryState,
 } from "./studio-cuttoon-editor/runtime/studio-viewport-panel-layout";
 
+import { partitionSerialStudioFontsByFavorite } from "./lettering/bubble-preset-editor-engine";
+
 import type { StudioAsyncKeyValueStore } from "./workspace/local-database";
 import type { StudioServerAiProviderPreference } from "./workspace/server-ai-client";
 
@@ -97,6 +99,8 @@ export interface StudioUiPreferencesRepository {
   /** 참(Charm) 바에 고정한 소재 참조와 순서·펼침 상태. 소재 자체는 저장하지 않는다. */
   loadCharmBar(): Promise<StudioCharmBarState>;
   saveCharmBar(state: StudioCharmBarState): Promise<void>;
+  loadFavoriteFonts(userId: string | null): Promise<readonly string[]>;
+  saveFavoriteFonts(userId: string | null, fonts: readonly string[]): Promise<void>;
   loadEffectFavorites(): Promise<StudioEffectFavoriteState>;
   saveEffectFavorites(state: StudioEffectFavoriteState): Promise<void>;
   loadElementsRecent(): Promise<StudioElementsRecentState>;
@@ -140,6 +144,16 @@ function normalizeServerAiProvider(value: unknown): StudioServerAiProviderPrefer
     || value === "deepseek"
     ? value
     : "auto";
+}
+
+function favoriteFontsKey(userId: string | null): string {
+  return userId === null ? "favorite-fonts:guest" : `favorite-fonts:user:${encodeURIComponent(userId)}`;
+}
+
+function normalizeFavoriteFonts(value: unknown): readonly string[] {
+  if (!Array.isArray(value)) return [];
+  return partitionSerialStudioFontsByFavorite(value.filter((font): font is string => typeof font === "string"))
+    .favorites.map(({ family }) => family);
 }
 
 function assetFavoritesKey(userId: string | null): string {
@@ -229,6 +243,13 @@ export function createStudioUiPreferencesRepository(
     },
     saveCharmBar(state: StudioCharmBarState) {
       return enqueue(CHARM_BAR_KEY, JSON.stringify(normalizeStudioCharmBarState(state)));
+    },
+    async loadFavoriteFonts(userId: string | null) {
+      await writeTail;
+      return normalizeFavoriteFonts(parseJson(await store.get(favoriteFontsKey(userId))));
+    },
+    saveFavoriteFonts(userId: string | null, fonts: readonly string[]) {
+      return enqueue(favoriteFontsKey(userId), JSON.stringify(normalizeFavoriteFonts(fonts)));
     },
     async loadEffectFavorites() {
       return normalizeStudioEffectFavoriteState(parseJson(await store.get(EFFECT_FAVORITES_KEY)));

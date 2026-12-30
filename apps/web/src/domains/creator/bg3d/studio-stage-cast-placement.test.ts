@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { Box3, PerspectiveCamera, Group, Vector3 } from "three";
 import { describe, expect, it } from "vitest";
+import { DEFAULT_STAGE_BODY_PROPORTIONS } from "../contracts/studio-stage-body-proportions";
 import { getStudioBg3dBundledAssetKind, STUDIO_BG3D_ENVIRONMENT_ASSETS, STUDIO_BG3D_ENVIRONMENT_ASSETS_HERO_V1_MOBILE } from "./studio-bg3d-environment-catalog";
 import type { StudioBg3dEnvironmentCamera } from "./studio-bg3d-environment-definition";
 import { createBgCustomModelInstance } from "../workspace/background-3d-model";
@@ -14,8 +15,10 @@ import { STUDIO_STAGE_POSE_MANNEQUIN_CATALOG } from "./studio-stage-actor-catalo
 import { findStageActorSpace, importStageActors, type StudioStageSpawnerHostLike } from "./studio-stage-actor-spawner";
 import { STAGE_ACTOR_MARKS } from "./studio-stage-actor-marks";
 import { loadStageMesh } from "./studio-stage-actor.test-fixture";
+import { stageBodyRig } from "./studio-stage-body-rig";
 import { placeStageCast } from "./studio-stage-cast-placement";
 import { rememberStageModelFootprint } from "./studio-stage-model-contact";
+import { webtoonStageModel } from "./studio-stage-webtoon-scenes";
 
 const locations = STUDIO_BG3D_ENVIRONMENT_ASSETS.filter(item => getStudioBg3dBundledAssetKind(item.id) === "environment");
 type Point = readonly [number, number, number];
@@ -71,6 +74,29 @@ async function dialogueSpace(file: string, actors: DialogueActor[]) {
 }
 
 describe("두 인물의 대화 구도", () => {
+  it("다리와 머리 크기를 바꾸면 이전 요청을 거절하고 실제 발판과 키로 구도를 다시 잡는다", async () => {
+    const a = await dialogueActor(webtoonStageModel("hajun", "mobile"), 0);
+    const b = await dialogueActor(webtoonStageModel("miryeo", "mobile"), 1);
+    const { ctx, request, viewport } = await dialogueSpace("botanical_glasshouse.glb", [a, b]);
+    const before = planStageDialogueFrame(ctx, request, viewport, "webgl");
+    if (!before) throw new Error("조절 전 대화 구도가 필요합니다.");
+    const shape = { ...DEFAULT_STAGE_BODY_PROPORTIONS, legRatio: 1.14, headScale: 1.18 };
+    const live = ctx.physicsRuntimeSourceRef.current;
+    const models = [live.customModels[0], { ...a.model, bodyProportions: shape }, b.model];
+    ctx.physicsRuntimeSourceRef.current = { ...live, customModels: models };
+    expect(planStageDialogueFrame(ctx, request, viewport, "webgl")).toBeUndefined();
+    const requested = stageDialogueFrameRequest(ctx, models);
+    const after = requested && planStageDialogueFrame(ctx, requested, viewport, "webgl");
+    const rig = stageBodyRig(a.root, a.contentHash, shape);
+    if (!after || !rig) throw new Error("조절한 체형의 대화 구도를 잡지 못했습니다.");
+    const sole = (bounds: Box3, model: typeof a.model) => model.position[1] + bounds.min.y * model.scale[1];
+    const floor = sole(new Box3().setFromObject(a.root, true), before.models[1]);
+    expect(sole(new Box3().setFromObject(rig, true), after.models[1])).toBeCloseTo(floor, 5);
+    expect(after.models[1].bodyProportions).toEqual(shape);
+    expect(after.models[2]).toEqual(before.models[2]);
+    expect(after.view.target[1]).toBeGreaterThan(before.view.target[1]);
+  });
+
   it("온실에서 공방 두 배역 또는 VRM과 기록관의 동작을 유지하며 대화 구도로 옮긴다", async () => {
     for (const [first, second] of [[WORKSHOP_CAST[0], WORKSHOP_CAST[1]], ["romance-female", WORKSHOP_CAST[2]]]) {
       const actors = [await dialogueActor(first, 0), await dialogueActor(second, 1)];

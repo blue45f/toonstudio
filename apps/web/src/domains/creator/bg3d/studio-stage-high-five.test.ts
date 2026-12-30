@@ -1,7 +1,8 @@
-import { Group, Quaternion, SkinnedMesh, Vector3 } from "three";
+import { Group, Quaternion, SkinnedMesh, Vector3, type Object3D } from "three";
 import { clone } from "three/examples/jsm/utils/SkeletonUtils.js";
 import { describe, expect, it, vi } from "vitest";
 
+import { DEFAULT_STAGE_BODY_PROPORTIONS } from "../contracts/studio-stage-body-proportions";
 import { createBgCustomModelInstance, type BgCustomModelInstance } from "../workspace/background-3d-model";
 import { createStudioBg3dThreePoseController } from "./studio-background-3d-rig";
 import { applyBgCustomModelPoseUpdate } from "./studio-bg3d-custom-model-updaters";
@@ -15,6 +16,7 @@ import { DEFAULT_STUDIO_BG3D_ANIMATION_PLAYBACK, DEFAULT_STUDIO_BG3D_SCENE_DOCUM
 import { commitStageHighFive, type StageHighFiveRequest } from "./studio-stage-high-five";
 import { planStagePairedPalms, type StagePalmSide } from "./studio-stage-paired-palm";
 import { loadStageActor, reopenStageActors } from "./studio-stage-actor.test-fixture";
+import { stageBodyRig } from "./studio-stage-body-rig";
 import { stageBodyPosePatch, stageMirrorPosePatch } from "./studio-stage-character-controls";
 import { readStageHand, stageHandRig } from "./studio-stage-hand-values";
 import { STAGE_VICTORY_HAND } from "./studio-stage-illustrated-hands";
@@ -30,7 +32,7 @@ async function readActor(name: "hajun" | "miryeo", profile: "desktop" | "mobile"
     iris: name === "hajun" ? new Vector3(0.0033, 0.1157, 0.103) : new Vector3(0, 0.0893, 0.121) };
 }
 
-function probe({ root, iris }: Awaited<ReturnType<typeof readActor>>, model: BgCustomModelInstance, hand: StagePalmSide) {
+function probe({ root, iris }: { root: Object3D; iris: Vector3 }, model: BgCustomModelInstance, hand: StagePalmSide) {
   const copy = clone(root);
   const pose = createStudioBg3dThreePoseController(copy);
   // 실제 머리뼈가 중립 위치에서 회전한 양을 정면 방향과 두 홍채의 중점에 적용한다.
@@ -74,6 +76,16 @@ function probe({ root, iris }: Awaited<ReturnType<typeof readActor>>, model: BgC
   const motion = head.matrixWorld.clone().multiply(inverse);
   return { floor, normal, points, wrist, head: joint("Head"), tip: joint(prefix + "Middle4"),
     eye: eye.applyMatrix4(motion), direction: new Vector3(0, 0, 1).transformDirection(motion) };
+}
+
+function expectPalmAndGazeContact(left: ReturnType<typeof probe>, right: ReturnType<typeof probe>) {
+  const line = right.eye.clone().sub(left.eye);
+  expect(left.direction.angleTo(line)).toBeLessThan(0.001);
+  expect(right.direction.angleTo(line.negate())).toBeLessThan(0.001);
+  expect(left.normal.dot(right.normal)).toBeLessThan(-0.89);
+  let closest = Infinity;
+  for (const p of left.points) for (const q of right.points) closest = Math.min(closest, p.distanceToSquared(q));
+  expect(Math.sqrt(closest)).toBeLessThan(0.01);
 }
 
 describe("두 배역의 하이파이브", () => {
@@ -162,23 +174,60 @@ describe("두 배역의 하이파이브", () => {
       expect(shifted?.map(item => item.pose)).toEqual(result.map(item => item.pose));
       const restored = reopenStageActors(result, [a.entry, b.entry]);
       const left = probe(a, restored[0], first), right = probe(b, restored[1], second);
-      const line = right.eye.clone().sub(left.eye);
-      expect(left.direction.angleTo(line)).toBeLessThan(0.001);
-      expect(right.direction.angleTo(line.negate())).toBeLessThan(0.001);
+      expectPalmAndGazeContact(left, right);
       expect(left.floor).toBeCloseTo(0.32, 4);
       expect(right.floor).toBeCloseTo(0.32, 4);
-      expect(left.normal.dot(right.normal)).toBeLessThan(-0.89);
       expect(left.tip.y - left.wrist.y).toBeGreaterThan(0.12);
       expect(right.tip.y - right.wrist.y).toBeGreaterThan(0.12);
       expect(left.head.distanceTo(right.head)).toBeGreaterThan(0.5);
-      let closest = Infinity;
-      for (const p of left.points) for (const q of right.points) closest = Math.min(closest, p.distanceToSquared(q));
-      expect(Math.sqrt(closest)).toBeLessThan(0.01);
       expect(result[0].position[0] + result[1].position[0]).toBeCloseTo(4);
       expect(result[0].position[2] + result[1].position[2]).toBeCloseTo(-2);
     }
     expect(a.root.toJSON().object).toEqual(source);
     expect(a.model.pose).toBeUndefined();
+  });
+
+  it("원본을 공유하는 두 배역도 각자의 팔 길이와 눈높이로 손과 시선을 맞춘다", async () => {
+    const actor = await readActor("hajun", "mobile");
+    const { model, root, contentHash } = actor;
+    const source = root.toJSON().object;
+    const other = createBgCustomModelInstance(model.modelId, 1);
+    other.position[1] = model.position[1];
+    model.bodyProportions = { ...DEFAULT_STAGE_BODY_PROPORTIONS, headScale: 1.16, armRatio: 1.1 };
+    other.bodyProportions = { ...DEFAULT_STAGE_BODY_PROPORTIONS, headScale: 0.92, armRatio: 0.94 };
+    const live = { current: { customModels: [model, other], primitives: [], document: DEFAULT_STUDIO_BG3D_SCENE_DOCUMENT } };
+    const record = { id: model.modelId, contentHash: "sha256:" + "0".repeat(64) };
+    const cache = new Map([[studioBg3dModelCacheKey(model.modelId, "webgl"), {
+      root, record, runtimeVariant: studioBg3dModelRuntimeVariant("webgl"),
+    }]]);
+    const host = {
+      blocked: false, physicsRuntimeSourceRef: live, modelRootCacheRef: { current: cache },
+      commitImmediateHistoryTransition: vi.fn(),
+      replaceCanonicalDocumentState: ({ customModels }: { customModels: BgCustomModelInstance[] }) => {
+        live.current = { ...live.current, customModels };
+      },
+    };
+    const request: StageHighFiveRequest = {
+      actors: [{ id: model.id, modelId: model.modelId, hand: "right" }, { id: other.id, modelId: other.modelId, hand: "left" }],
+      center: [1, -0.5], yaw: 0.7,
+    };
+    expect(commitStageHighFive(host, request)).toBe(false);
+    expect(host.commitImmediateHistoryTransition).not.toHaveBeenCalled();
+    expect(live.current.customModels).toEqual([model, other]);
+    record.contentHash = contentHash;
+    expect(commitStageHighFive(host, request)).toBe(true);
+    const placed = reopenStageActors(live.current.customModels, [actor.entry]);
+    const [a, b] = placed.map((item, i) => {
+      expect(item.bodyProportions).toEqual([model, other][i].bodyProportions);
+      const rig = stageBodyRig(root, contentHash, item.bodyProportions);
+      if (!rig || !item.bodyProportions) throw new Error("저장한 체형을 읽지 못했습니다.");
+      const iris = actor.iris.clone().multiplyScalar(item.bodyProportions.headScale);
+      return probe({ root: rig, iris }, item, request.actors[i].hand);
+    });
+    expectPalmAndGazeContact(a, b);
+    expect(commitStageHighFive(host, request)).toBe(true);
+    expect(host.commitImmediateHistoryTransition).toHaveBeenCalledOnce();
+    expect(root.toJSON().object).toEqual(source);
   });
 
   it("같은 모델의 두 인스턴스를 한 번만 기록하고 손가락과 위치를 함께 취소·재실행한다", async () => {

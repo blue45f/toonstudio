@@ -75,6 +75,7 @@ export function CharacterCameraLensControl({ h, disabled }: {
 }) {
   const bt = useBilingual("CharacterCameraLensControl");
   const lens = useCharacterCameraLens(h, disabled);
+  const { setFocal, focalMm: currentFocalMm } = lens;
   const { keepSubjectSize, setKeepSubjectSize } = useCharacterShaperLensSettings();
   const panelId = useId();
   const numberId = useId();
@@ -103,16 +104,16 @@ export function CharacterCameraLensControl({ h, disabled }: {
   const apply = useCallback((focalMm: number) => {
     draftRef.current = null;
     setDraft(null);
-    lens.setFocal(focalMm, keepSubjectSize);
-  }, [lens.setFocal, keepSubjectSize]);
+    setFocal(focalMm, keepSubjectSize);
+  }, [setFocal, keepSubjectSize]);
   const commitDraft = useCallback(() => {
     if (discardDraftRef.current) {
       discardDraftRef.current = false;
       return;
     }
     const pending = draftRef.current;
-    if (pending !== null) apply(normalizeCharacterLensFocal(pending, lens.focalMm));
-  }, [apply, lens.focalMm]);
+    if (pending !== null) apply(normalizeCharacterLensFocal(pending, currentFocalMm));
+  }, [apply, currentFocalMm]);
 
   useEffect(() => {
     if (!showPanel) return;

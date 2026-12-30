@@ -481,8 +481,14 @@ export function StudioReverseAssetKitPanel({
       if (selectedAssets.length) {
         const latest = await listSerialReverseAssetMetadata(undefined, serialWriteDbToKvStore(serialStore));
         if (!ownsStoreCompletion()) return;
-        if (selectedAssets.some(({ metadata }) => !latest.some((record) => JSON.stringify(record) === JSON.stringify(metadata)))) {
-          throw new Error("선택한 소재의 출처 기록이 변경됐어요. 소재를 다시 선택해 주세요.");
+        const currentById = new Map(latest.map(record => [record.assetId, JSON.stringify(record)]));
+        const retained = selectedAssets.filter(({ metadata }) => currentById.get(metadata.assetId) === JSON.stringify(metadata));
+        if (retained.length !== selectedAssets.length) {
+          // Refresh the visible choices as well as the selection so a retry does not reuse stale metadata.
+          setSerialAssets(latest);
+          setSelection({ owner: stores, records: retained });
+          setBackupAck(false);
+          throw new Error("선택한 소재의 출처 기록이 변경됐어요. 변경된 소재만 다시 선택해 주세요.");
         }
       }
       const result = await bundleReverseAssetKitZip(kitInput);

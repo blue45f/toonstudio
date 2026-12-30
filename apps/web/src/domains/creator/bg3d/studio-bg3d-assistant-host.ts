@@ -73,6 +73,7 @@ export interface StudioBg3dSceneAssistantHost extends StudioBg3dAssistantReadine
   readonly changeSelectedGenericModelClassification?: StudioStageSpawnerHostLike["changeSelectedGenericModelClassification"];
   readonly addComposite?: StudioStageSpawnerHostLike["addComposite"];
   readonly commitStageFormation?: StudioStageSpawnerHostLike["commitStageFormation"];
+  readonly commitStageBodyProportions?: (request: import("./studio-stage-body-fit").StageBodyFitRequest) => boolean;
   readonly commitStageHandProp?: (request: import("./studio-stage-hand-prop").StageHandPropRequest) => boolean;
   readonly commitStageHighFive?: (request: import("./studio-stage-high-five").StageHighFiveRequest) => boolean;
   readonly commitStagePairGaze?: import("./studio-stage-pair-gaze").StagePairGazeCommand;
@@ -215,6 +216,8 @@ export function readAssistantHostSnapshot(h: StudioBg3dSceneAssistantHost): stri
     h.customModels?.length ?? 0,
     (h.customModels ?? []).map(node => [node.id, node.modelId, node.name, node.visible, node.locked,
       node.parentId, node.handGrip?.side, h.effectivelyVisibleLayerIds?.has(node.id), node.position, h.selectedIds?.has(node.id) ? node.rotation : null,
+      h.selectedIds?.has(node.id) ? node.scale : null,
+      h.selectedIds?.has(node.id) && node.bodyProportions ? JSON.stringify(node.bodyProportions) : null,
       node.modelId && h.genericModelClassifications?.get(node.modelId),
       h.readyCloneIds?.has(node.id), h.failedCloneIds?.has(node.id)].join(":")).join(","),
     h.sharedCharacterCaptureElementIds?.join(",") ?? "",

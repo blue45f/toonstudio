@@ -157,6 +157,9 @@ describe("선택 인물 구도", () => {
       root.updateMatrixWorld(true);
       const toward = new Vector3(scale * Math.sin(0.9), 0, Math.cos(0.9));
       expect(readStageFaceViewDirection(root)?.distanceTo(toward)).toBeLessThan(1e-10);
+      const towardLeft = new Vector3(scale * Math.cos(0.9), 0, -Math.sin(0.9));
+      expect(readStageFaceViewDirection(root, 90)?.distanceTo(towardLeft)).toBeLessThan(1e-10);
+      expect(readStageFaceViewDirection(root, -90)?.distanceTo(towardLeft.negate())).toBeLessThan(1e-10);
     }
     rightEye.position.copy(leftEye.position);
     root.updateMatrixWorld(true);
@@ -181,6 +184,22 @@ describe("선택 인물 구도", () => {
     const axis = direction(viewed.camera);
     const front = readStageFaceViewDirection(body);
     expect(front?.distanceTo(axis)).toBeLessThan(1e-8);
+    const left = readStageFaceViewDirection(body, 90);
+    if (!left) throw new Error("왼쪽 축을 찾지 못했어요.");
+    let previous = viewed;
+    for (const faceYaw of [30, 45, 60, 90, 135, 180, -135, -90, -60, -45, -30, 0]) {
+      const turn = resolveStageActorDetail({ ...host, ...framing(previous.camera) }, "headshot", {
+        handView: true, faceView: true, faceYaw, previous: { before: view, after: previous.camera },
+      });
+      if (!turn.ok) throw new Error(turn.reason);
+      const next = direction(turn.camera);
+      expect(turn.angleApplied).toBe(true);
+      expect(next.dot(axis)).toBeCloseTo(Math.cos(faceYaw * Math.PI / 180), 7);
+      expect(next.dot(left)).toBeCloseTo(Math.sin(faceYaw * Math.PI / 180), 7);
+      expect(head.matrixWorld.equals(before)).toBe(true);
+      previous = turn;
+    }
+    expect(direction(previous.camera).distanceTo(axis)).toBeLessThan(1e-8);
     expect(direction(view).distanceTo(axis)).toBeGreaterThan(0.2);
     for (const shot of ["figure", "headshot"] as const) {
       const normal = resolveStageActorDetail({ ...host, ...framing(viewed.camera) }, shot, {

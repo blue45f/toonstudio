@@ -2,6 +2,7 @@ import { Group, type Object3D } from "three";
 import { clone } from "three/examples/jsm/utils/SkeletonUtils.js";
 import { expect, it } from "vitest";
 
+import { DEFAULT_STAGE_BODY_PROPORTIONS } from "../contracts/studio-stage-body-proportions";
 import {
   computeAutoFitScale, createBgCustomModelInstance, measureBg3dObjectSize, type BgCustomModelInstance,
 } from "../workspace/background-3d-model";
@@ -16,6 +17,7 @@ import {
 } from "./studio-bg3d-history-command-adapter";
 import { placeStudioBg3dImportedModel } from "./studio-bg3d-import-placement";
 import { studioBg3dModelCacheKey, studioBg3dModelRuntimeVariant } from "./studio-bg3d-model-material-variant";
+import { measureStudioBg3dPlacementAsset } from "./studio-bg3d-model-metric-placement";
 import { withStudioGeneric3dWorkflowMetadata } from "./studio-bg3d-model-runtime-admission";
 import {
   normalizeStudioBg3dGlbAttachment, parseStudioBg3dSceneDocument, serializeStudioBg3dSceneDocument,
@@ -26,6 +28,7 @@ import { stageImportScene } from "./studio-bg3d-selected-model-replacement";
 import { STUDIO_STAGE_VRM_CHARACTER_CATALOG, type StudioStageActorCatalogEntry } from "./studio-stage-actor-catalog";
 import { loadStageMesh } from "./studio-stage-actor.test-fixture";
 import { measureStageBackrestSeat, planStageBackrestSeat, stageBackrestSupportsBody } from "./studio-stage-backrest-seat";
+import { stageBodyRig } from "./studio-stage-body-rig";
 import { stageCafeSeatStatus } from "./studio-stage-cafe-seating";
 import { resolveStageFaceSupport } from "./studio-stage-character-controls";
 import { stageFaceMeasurements } from "./studio-stage-face-measurements";
@@ -166,6 +169,7 @@ function changeAndReopen(source: Asset, to: Asset, guest?: Asset) {
   const result = hydrateStudioBg3dDocumentToRuntime({ document, storageModelIdByAttachmentId: storage });
   expect(result.diagnostics).toEqual([]);
   expect(result.customModels.map(model => model.morph)).toEqual(next.customModels.map(model => model.morph));
+  expect(result.customModels.map(model => model.bodyProportions)).toEqual(current.customModels.map(model => model.bodyProportions));
   expect(result.customModels[0].id).toBe(source.model.id);
   expect(result.customModels[0].modelId).toBe(to.model.modelId);
   return result.customModels;
@@ -268,6 +272,31 @@ it("의자 캐시가 비어 있어도 서 있는 배역은 교체하고 앉은 �
   expect([seated.model, chair.model]).toEqual(before);
 });
 
+function changeOnStool(a: Asset, to: Asset, chair: Asset, heightMeters?: number) {
+  const from = stageBodyRig(a.root, a.contentHash, a.model.bodyProportions);
+  if (!from) throw new Error("앉을 배역의 체형을 읽지 못했습니다.");
+  const cached = from === a.root ? a.cached : { ...a.cached, root: from, joints: collectStudioBg3dThreeJoints(from) };
+  a.model = placeStudioBg3dImportedModel({ ...a.model, pose: undefined }, cached, undefined, {
+    classification: "character", heightMeters, poseId: "chair-seated",
+  });
+  const before = seat(a.model, from);
+  chair.model = placeStudioBg3dImportedModel(chair.model, chair.cached, undefined, {
+    classification: "prop", heightMeters: before.center[1] - before.floorY,
+    position: [before.center[0], before.floorY, before.center[2]], rotationYRadians: before.rotationY,
+  });
+  const [cast] = changeAndReopen(a, to, chair);
+  const target = stageBodyRig(to.root, to.contentHash, cast.bodyProportions);
+  if (!target) throw new Error("다시 연 배역의 체형을 읽지 못했습니다.");
+  const after = seat(cast, target);
+  expect(measureStudioBg3dPlacementAsset(target).size[1] * cast.scale[1])
+    .toBeCloseTo(measureStudioBg3dPlacementAsset(from).size[1] * a.model.scale[1], 7);
+  expect(after.floorY).toBeCloseTo(before.floorY, 7);
+  expect(Math.abs(after.center[1] - before.center[1])).toBeLessThan(0.008);
+  expect(after.center[0]).toBeCloseTo(before.center[0], 7);
+  expect(after.center[2]).toBeCloseTo(before.center[2], 7);
+  return cast;
+}
+
 it("수동 표정의 적용 여부와 강도를 유지하고 착석 뒤 배역을 다시 바꿔도 같은 의자에 앉는다", async () => {
   const [source, a, to, chair] = await Promise.all([
     load(heroes[0]), load(webtoonStageModel("sian", "desktop")), load(webtoonStageModel("eunha", "mobile")),
@@ -278,21 +307,28 @@ it("수동 표정의 적용 여부와 강도를 유지하고 착석 뒤 배역�
   expect(first.morph).toEqual({ enabled: false, weight: 0.35, targets: [
     { targetKey: "mesh-0:target-1", weightOffset: 0.47 }, { targetKey: "mesh-0:target-2", weightOffset: 0.55 },
   ] });
-  a.model = placeStudioBg3dImportedModel({ ...first, pose: undefined }, a.cached, undefined, {
-    classification: "character", heightMeters: source.entry.defaultHeightMeters ?? undefined, poseId: "chair-seated",
-  });
-  const before = seat(a.model, a.root);
-  chair.model = placeStudioBg3dImportedModel(chair.model, chair.cached, undefined, {
-    classification: "prop", heightMeters: before.center[1] - before.floorY,
-    position: [before.center[0], before.floorY, before.center[2]], rotationYRadians: before.rotationY,
-  });
-  const [cast] = changeAndReopen(a, to, chair);
+  a.model = first;
+  const cast = changeOnStool(a, to, chair, source.entry.defaultHeightMeters ?? undefined);
   expect(cast.morph).toEqual(first.morph);
-  const after = seat(cast, to.root);
-  expect(after.floorY).toBeCloseTo(before.floorY, 7);
-  expect(Math.abs(after.center[1] - before.center[1])).toBeLessThan(0.008);
-  expect(after.center[0]).toBeCloseTo(before.center[0], 7);
-  expect(after.center[2]).toBeCloseTo(before.center[2], 7);
+});
+
+it("체형을 조절한 시안에서 은하로 바꾸고 다시 열어도 신장·밑창·좌판을 유지한다", async () => {
+  const [a, to, chair] = await Promise.all([
+    load(webtoonStageModel("sian", "desktop")), load(webtoonStageModel("eunha", "mobile")),
+    load(webtoonStageModel("linden-stool", "mobile")),
+  ]);
+  const shape = { headScale: 1.06, legRatio: 1.04, torsoRatio: 0.98, shoulderRatio: 1.03, armRatio: 1.04 };
+  a.model.bodyProportions = shape;
+  const cast = changeOnStool(a, to, chair, 1.7);
+  expect(cast.bodyProportions).toEqual(shape);
+  expect(to.model.bodyProportions).toBeUndefined();
+  const { ctx, current, plan } = setup(a, to, chair);
+  const before = createStudioBg3dHistorySnapshot(current);
+  const broken = new Group();
+  broken.scale.setScalar(to.cached.normalizationScale);
+  ctx.modelRootCacheRef.current.set(studioBg3dModelCacheKey(to.model.modelId, "webgl"), { ...to.cached, root: broken });
+  expect(plan).toThrow(/배역/u);
+  expect(current.customModels).toEqual(before.customModels);
 });
 
 it("수동 편집과 미지원 표정, 뒤늦게 바뀐 선택은 예산 산정과 교체에서 모두 막는다", async () => {
@@ -316,6 +352,9 @@ it("수동 편집과 미지원 표정, 뒤늦게 바뀐 선택은 예산 산정�
   }
   a.model.morph = { ...smile, enabled: false, weight: 0, targets: [...smile.targets].reverse() };
   expect(changeAndReopen(a, to)[0].morph).toEqual({ ...preset(to.root, to.file.hash, "joy"), enabled: false, weight: 0 });
+  // 일반 배역의 체형 필드가 기본 인물에 잘못 붙었다면 수치가 모두 1이어도 승계하지 않는다.
+  const unsupported = { ...a, model: { ...a.model, bodyProportions: DEFAULT_STAGE_BODY_PROPORTIONS } };
+  expect(setup(unsupported, to).plan).toThrow(/배역/u);
   const { ctx, budget, plan } = setup(a, to);
   const selected = ctx.selectedIdsRef.current;
   ctx.selectedIdsRef.current = new Set(selected);

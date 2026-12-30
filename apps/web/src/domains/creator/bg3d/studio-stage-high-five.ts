@@ -7,6 +7,7 @@ import { isFiniteVec3, isWithinWorldBounds } from "./studio-bg3d-inference-math"
 import {
   readStudioBg3dModelCacheEntry, type StudioBg3dMaterialBackend, type StudioBg3dModelCacheEntryIdentity,
 } from "./studio-bg3d-model-material-variant";
+import { stageBodyRig } from "./studio-stage-body-rig";
 import type { StageHighFiveMotion } from "./studio-stage-high-five-motion";
 import { planStagePairedPalms, type StagePalmActor, type StagePalmSide } from "./studio-stage-paired-palm";
 import { stageLiveSelectionIssue } from "./studio-stage-selection";
@@ -50,7 +51,10 @@ function readActor(h: HighFiveHost, models: readonly BgCustomModelInstance[], { 
   const constraints = model.constraints;
   if (constraints?.enabled && (constraints.aims.length || constraints.twoBoneIks.length)) return null;
   const entry = readStudioBg3dModelCacheEntry(h.modelRootCacheRef.current, modelId, h.backend);
-  return entry?.root ? { root: entry.root, model, hand, contentHash: entry.record.contentHash ?? undefined } : null;
+  if (!entry?.root) return null;
+  const contentHash = entry.record.contentHash ?? undefined;
+  const root = stageBodyRig(entry.root, contentHash, model.bodyProportions);
+  return root ? { root, model, hand, contentHash } : null;
 }
 
 function samePlacement(before: BgCustomModelInstance, after: BgCustomModelInstance) {

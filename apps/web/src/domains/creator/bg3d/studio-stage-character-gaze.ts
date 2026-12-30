@@ -66,7 +66,7 @@ type GazeFrame = NonNullable<NonNullable<ReturnType<typeof readStageActorEyeline
 /** 실측한 눈을 기준으로 목표를 찾는다. 화면에 그려진 이전 포즈와 이번에 선택한 몸 연기를 섞지 않는다. */
 function webtoonGaze(
   frame: GazeFrame, target: Vec3, joints: NonNullable<Host["selectedModelJoints"]>,
-  rotationFor: (key: string) => GazeRotation | undefined, weight: number,
+  rotationFor: (key: string) => GazeRotation | undefined, weight: number, headScale: number,
 ) {
   if (joints.length !== 65) return [];
   const named = new Map(joints.map(joint => [joint.name.replace(/^mixamorig:?/u, ""), joint]));
@@ -93,14 +93,17 @@ function webtoonGaze(
   }
   goal.sub(neck.position);
   const pivot = head.position.sub(neck.position);
-  // 홍채의 전방 깊이는 시선축 위에 있다. 가까운 목표에서도 회전량이 진동하지 않게 수직·수평 편차만 쓴다.
-  const eye = frame.offset.clone().setZ(0);
+  // 월드 눈 위치에는 이미 머리 배율이 들어 있다. 중립 자세에서 잰 홍채 변위에만 배율을 적용한다.
+  const eye = frame.offset.clone().multiplyScalar(headScale);
+  // 시선축 위의 깊이는 목표까지의 거리만 검사하고 회전은 수직·수평 편차로 푼다.
+  const depth = eye.z;
+  eye.z = 0;
   const aim = goal.clone().sub(pivot).sub(eye);
   if (aim.z < -1e-6) return [];
   let result: ReturnType<typeof buildCharacterGazeJointOverrides> = [];
   for (let i = 0; i < 6; i += 1) {
     if (!aim.toArray().every(Number.isFinite) || Math.hypot(aim.x, aim.z) < 1e-4
-      || aim.lengthSq() <= frame.offset.z ** 2) return [];
+      || aim.lengthSq() <= depth ** 2) return [];
     const angles = solveCharacterGazeTrackingAngles({
       actorHeadWorld: [0, 0, 0], actorYawRadians: 0, targetWorld: aim.toArray(),
     });
@@ -136,7 +139,9 @@ function gazeOverrides(
   const weight = pose?.enabled && pose.weight > 0 ? pose.weight : 1;
   const rotationFor = (key: string) => body.find(item => item.jointKey === key)?.rotation
     ?? pose?.joints.find(item => item.jointKey === key)?.rotationOffset;
-  if (from.webtoon) return webtoonGaze(from.webtoon, target, joints, rotationFor, weight);
+  if (from.webtoon) {
+    return webtoonGaze(from.webtoon, target, joints, rotationFor, weight, actor.model?.bodyProportions?.headScale ?? 1);
+  }
   // 월드 방향을 인물 축으로 되돌릴 때 부모의 회전과 비균일 배율도 함께 제거한다.
   const local = delta.transformDirection(from.worldToActor);
   const slots = resolveStageHumanoidJointMap(joints);

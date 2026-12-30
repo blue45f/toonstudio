@@ -39,11 +39,30 @@ describe("security advisory audit coverage", () => {
       .toThrow("Security advisory exceptions are not permitted");
   });
 
-  it("enforces Dependabot (#113, #114, #116~#119, #124, #127, #153~#157) and CodeQL (#131~#171) hardening invariants on the repository", () => {
+  it("enforces Dependabot (#113, #114, #116~#119, #124, #127, #153~#157, #181, #182) and CodeQL (#131~#171) hardening invariants on the repository", () => {
     expect(verifyCodeScanningAndDependabotHardening()).toEqual({
-      verifiedOverrides: 8,
+      verifiedOverrides: 11,
       brandFilmZodVersion: "4.6.7",
     });
+  });
+
+  it("limits temporary osv-scanner.toml exceptions to Pillow GHSA-rr9w-vmjp-9cg9 with expiry and #4007 tracking", async () => {
+    const { readFileSync } = await import("node:fs");
+    const { resolve } = await import("node:path");
+    for (const relPath of ["services/creator-inference/osv-scanner.toml", "scripts/osv-scanner.toml"]) {
+      const content = readFileSync(resolve(import.meta.dirname, "..", relPath), "utf8");
+      const activeLines = content
+        .split(/\r?\n/u)
+        .map((line) => line.trim())
+        .filter((line) => line.length > 0 && !line.startsWith("#"));
+      expect(activeLines.filter((line) => line.startsWith("[["))).toEqual(["[[IgnoredVulns]]"]);
+      expect(activeLines).not.toContainEqual(expect.stringMatching(/^ignoreUntil\s*=/u));
+      expect(activeLines).toContain('id = "GHSA-rr9w-vmjp-9cg9"');
+      expect(activeLines).toContain("effectiveUntil = 2027-01-15");
+      const reasonLine = activeLines.find((line) => line.startsWith("reason = "));
+      expect(reasonLine).toBeDefined();
+      expect(reasonLine).toContain("#4007");
+    }
   });
 
   it("loads eslint-plugin-react-compiler cleanly under zod 4.6.7 via the zod/v3 CJS compatibility shim", async () => {

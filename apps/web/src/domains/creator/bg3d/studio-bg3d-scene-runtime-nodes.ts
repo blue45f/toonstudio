@@ -16,6 +16,7 @@ import {
   type StudioBg3dRuntimeAdapterDirection,
 } from "./studio-bg3d-scene-runtime-contract";
 import { readStudioBg3dRuntimeNodeExtras } from "./studio-bg3d-runtime-organization";
+import { normalizeStageBodyProportions } from "../contracts/studio-stage-body-proportions";
 import type { BgCustomModelInstance } from "../workspace/background-3d-model";
 import type {
   BgPrimitive,
@@ -226,6 +227,10 @@ export function modelNodeFromBg3dRuntime(
     return { node: null, diagnosticCode: "invalid-custom-model" };
   }
 
+  const bodyProportions = normalizeStageBodyProportions(value.bodyProportions);
+  if (value.bodyProportions !== undefined && !bodyProportions) {
+    return { node: null, diagnosticCode: "invalid-custom-model" };
+  }
   const payloads = [
     value.materialOverride === undefined
       ? undefined
@@ -289,6 +294,7 @@ export function modelNodeFromBg3dRuntime(
       receivesShadow: true,
       parentId: value.parentId ?? null,
       ...readStudioBg3dRuntimeNodeExtras(value),
+      ...(bodyProportions ? { bodyProportions } : {}),
       ...(materialOverride ? { materialOverride } : {}),
       ...(modelTexturePaint ? { modelTexturePaint } : {}),
       ...(animation ? { animation } : {}),

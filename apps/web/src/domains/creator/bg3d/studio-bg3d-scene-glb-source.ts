@@ -126,9 +126,9 @@ function runtimeMatchesDocument(host: StudioBg3dSceneGlbExportHost, runtime: Stu
         const storageId = host.storageModelIdByAttachmentIdRef?.current.get(node.attachmentId);
         if (!model || (storageId !== undefined && storageId !== model.modelId) || (model.name ?? "GLB 모델") !== node.name
           || canonicalStudioCommandJson([model.modelTexturePaint ?? null, model.animation ?? null, model.pose ?? null, model.morph ?? null, model.constraints ?? null,
-            model.handGrip ?? null, model.stagePlacement ?? null, model.skpInteractions ?? null])
+            model.handGrip ?? null, model.stagePlacement ?? null, model.skpInteractions ?? null, model.bodyProportions ?? null])
           !== canonicalStudioCommandJson([node.modelTexturePaint ?? null, node.animation ?? null, node.pose ?? null, node.morph ?? null, node.constraints ?? null,
-            node.handGrip ?? null, node.stagePlacement ?? null, node.skpInteractions ?? null])) return false;
+            node.handGrip ?? null, node.stagePlacement ?? null, node.skpInteractions ?? null, node.bodyProportions ?? null])) return false;
       }
     } catch { return false; }
   }
