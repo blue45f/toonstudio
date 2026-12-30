@@ -47,6 +47,18 @@ describe("여러 화 전개와 대본", () => {
     },
   );
 
+  it.each([
+    [" 8컷， 181컷 ，10", 5, 9],
+    ["10\t\t10", 3, 3],
+    ["8\r\n0\r\n8\r\n", 2, 3],
+    ["=1+1, 10, 10", 0, 4],
+    ["10·10·  0 ", 8, 9],
+  ] as const)("잘못된 값은 입력칸의 줄바꿈과 공백을 기준으로 선택한다 (%s)", (text, start, end) => {
+    const rows = draftEpisodeSequence({ ...input, defaultPanels: 10 });
+    expect(previewSequenceTargets(rows, 3, text, true)).toMatchObject({ ok: false, selection: { start, end } });
+    expect(rows.map(row => row.count)).toEqual(["10", "10", "10"]);
+  });
+
   it("개수가 맞아도 표의 여러 열을 임의로 펼치지 않는다", () => {
     const rows = draftEpisodeSequence({ ...input, count: 4 });
     expect(previewSequenceTargets(rows, 4, "10\t9\r\n8\t7\r\n", true)).toEqual({

@@ -357,7 +357,8 @@ export function sequenceEntryIssue(row: SequenceEntry, ko: boolean) {
 export function previewSequenceTargets(
   rows: readonly SequenceEntry[], visible: number, input: string, ko: boolean,
 ) {
-  const fail = (message: string) => ({ ok: false as const, message });
+  const fail = (message: string, selection?: { start: number; end: number }) =>
+    ({ ok: false as const, message, ...(selection && { selection }) });
   if (!Number.isSafeInteger(visible) || visible < 1 || visible > rows.length || visible > MAX_STORY_CHAPTERS) {
     return fail(ko ? "목차의 편수를 다시 확인해 주세요." : "Check the number of episodes in the outline.");
   }
@@ -374,6 +375,7 @@ export function previewSequenceTargets(
   const next = [...rows];
   const changes: { number: number; before: string; after: string }[] = [];
   let total = 0;
+  let offset = 0;
   for (const [index, raw] of values.entries()) {
     const row = rows[index];
     if (!row) return fail(ko ? "회차를 다시 확인해 주세요." : "Check the episode list.");
@@ -381,9 +383,15 @@ export function previewSequenceTargets(
     const digits = value === "-" ? row.count : /^(\d{1,3})(?: *컷| +panels?)?$/iu.exec(value)?.[1];
     const count = Number(digits);
     const min = Math.max(1, minimumPanelCount(row.analysis.beats));
-    if (!Number.isSafeInteger(count) || count < min || count > MAX_STORY_PANELS) return fail(ko
-      ? `${row.number}화는 ${min}~${MAX_STORY_PANELS} 사이의 정수로 입력하세요.`
-      : `Episode ${row.number} needs a whole number between ${min} and ${MAX_STORY_PANELS}.`);
+    if (!Number.isSafeInteger(count) || count < min || count > MAX_STORY_PANELS) {
+      const start = offset + raw.length - raw.trimStart().length;
+      const message = ko
+        ? `${row.number}화는 ${min}~${MAX_STORY_PANELS} 사이의 정수로 입력하세요.`
+        : `Episode ${row.number} needs a whole number between ${min} and ${MAX_STORY_PANELS}.`;
+      return fail(message, { start, end: start + value.length });
+    }
+    // textarea처럼 줄바꿈을 LF로 맞췄으므로 구분자는 모두 한 자리다.
+    offset += raw.length + 1;
     const after = value === "-" ? row.count : String(count);
     const candidate = after === row.count ? row : { ...row, count: after };
     const issue = sequenceEntryIssue(candidate, ko);
