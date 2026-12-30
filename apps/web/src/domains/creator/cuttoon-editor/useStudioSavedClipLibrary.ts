@@ -3,7 +3,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { StudioClip } from "../workspace/clips";
 import type { StudioSavedClipSqliteRepository } from "../workspace/saved-clip-sqlite-repository";
 import { translateNow } from "@/shared/lib/i18n";
-import { useApp } from "@/shared/lib/store";
+import { getAuthUserId, subscribeAuthSession } from "@/platform/auth-session-bridge";
 
 type WriteResult = "durable" | "memory" | "rejected";
 type Options = {
@@ -25,22 +25,31 @@ interface Session {
 
 // 보관함은 계정 단위로 공유하되, 원고·로그인 세대가 바뀌면 이전 탭의 요청과 메모리 대체본은 폐기한다.
 export function useStudioSavedClipLibrary({ ownerId, ownerScope, documentKey, ready, open, setError }: Options) {
-  const generation = useApp((state) => state.authGeneration);
-  const userId = useApp((state) => state.userId);
-  const identity = useMemo(() => ({ ownerId, ownerScope, generation, documentKey, ready, userId }),
-    [ownerId, ownerScope, generation, documentKey, ready, userId]);
+  const [account, setAccount] = useState(() => ({ userId: getAuthUserId() }));
+  const identity = useMemo(() => ({ ownerId, ownerScope, account, documentKey, ready }),
+    [ownerId, ownerScope, account, documentKey, ready]);
   const active = useRef<Session | null>(null);
   const [snapshot, setSnapshot] = useState<{ identity: object; items: StudioClip[] } | null>(null);
 
   useLayoutEffect(() => {
+    const sync = () => {
+      const userId = getAuthUserId();
+      // 로그아웃 직후 같은 계정이 다시 연결돼도 대기 중이던 요청과 임시 보관함을 넘기지 않는다.
+      // 프로필 변경·창 전환 같은 동일 세션의 알림은 편집 중인 클립을 유지한다.
+      if (active.current && !active.current.current()) active.current = null;
+      setAccount(previous => previous.userId === userId ? previous : { userId });
+    };
+    const unsubscribe = subscribeAuthSession(sync);
+    sync();
+    return unsubscribe;
+  }, []);
+
+  useLayoutEffect(() => {
     setSnapshot(null);
-    if (!identity.ready || identity.userId !== identity.ownerId) return;
+    if (!identity.ready || identity.account.userId !== identity.ownerId || getAuthUserId() !== identity.ownerId) return;
     const session: Session = {
       identity, items: [], revision: 0, memory: false, tail: Promise.resolve(),
-      current: () => {
-        const auth = useApp.getState();
-        return active.current === session && auth.userId === identity.ownerId && auth.authGeneration === identity.generation;
-      },
+      current: () => active.current === session && getAuthUserId() === identity.ownerId,
     };
     active.current = session;
     return () => { active.current = null; };

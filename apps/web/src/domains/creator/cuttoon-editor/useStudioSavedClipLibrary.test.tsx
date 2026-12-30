@@ -6,11 +6,10 @@ import { useStudioSavedClipLibrary } from "./useStudioSavedClipLibrary";
 import type { StudioClip } from "../workspace/clips";
 import type { StudioSavedClipSqliteRepository } from "../workspace/saved-clip-sqlite-repository";
 
-const auth = vi.hoisted(() => ({ userId: "first", authGeneration: 1 }));
+import { persistSession } from "@/platform/auth-session-bridge";
+
+const login = (id: string, name?: string) => persistSession({ user: { id, name } });
 const open = vi.hoisted(() => vi.fn<(owner: string) => StudioSavedClipSqliteRepository>());
-vi.mock("@/shared/lib/store", () => ({
-  useApp: Object.assign((read: (state: typeof auth) => unknown) => read(auth), { getState: () => auth }),
-}));
 vi.mock("../workspace/saved-clip-sqlite-repository", () => ({
   getProductStudioSavedClipSqliteRepository: open,
   StudioSavedClipSqliteRepositoryError: class extends Error {},
@@ -35,12 +34,11 @@ function deferred() {
 }
 
 beforeEach(() => {
-  auth.userId = first.ownerId;
-  auth.authGeneration = 1;
+  login(first.ownerId);
   first.setError.mockClear();
   open.mockReset();
 });
-afterEach(cleanup);
+afterEach(() => { cleanup(); persistSession(null); });
 
 describe("현재 계정의 재사용 클립", () => {
   it("메뉴를 열 때만 읽고 로그인 전환 중에는 이전 목록과 늦은 응답을 표시하지 않는다", async () => {
@@ -53,8 +51,7 @@ describe("현재 계정의 재사용 클립", () => {
     expect(open).not.toHaveBeenCalled();
     view.rerender(first);
     await waitFor(() => expect(before.list).toHaveBeenCalledTimes(1));
-    auth.userId = second.ownerId;
-    auth.authGeneration++;
+    act(() => login(second.ownerId));
     view.rerender({ ...second, ready: false });
     expect(view.result.current.clips).toEqual([]);
     expect(after.list).not.toHaveBeenCalled();
@@ -89,6 +86,22 @@ describe("현재 계정의 재사용 클립", () => {
     expect(view.result.current.clips).toEqual([oldClip]);
   });
 
+  it("보관함을 열기 전에도 원고에서 선택한 소품을 저장하고 같은 계정에서 다시 읽는다", async () => {
+    const repo = repository([newClip]);
+    open.mockReturnValue(repo);
+    const view = renderHook(useStudioSavedClipLibrary, { initialProps: { ...first, open: false } });
+    await act(async () => {
+      const result = await view.result.current.commitSavedClipMutation(store => store.save(newClip), () => [newClip]);
+      expect(result).toBe("durable");
+    });
+    expect(repo.list).not.toHaveBeenCalled();
+    expect(view.result.current.clips).toEqual([newClip]);
+    expect(open).toHaveBeenCalledWith(first.ownerScope);
+    view.rerender(first);
+    await waitFor(() => expect(repo.list).toHaveBeenCalledTimes(1));
+    expect(view.result.current.clips).toEqual([newClip]);
+  });
+
   it("현재 세션에만 남긴 클립을 같은 계정으로 다시 로그인해도 넘기지 않는다", async () => {
     const repo = repository([]);
     repo.save.mockRejectedValueOnce(new Error("기기 저장 실패"));
@@ -100,9 +113,16 @@ describe("현재 계정의 재사용 클립", () => {
       expect(mode).toBe("memory");
     });
     expect(view.result.current.clips).toEqual([oldClip]);
-    auth.authGeneration++;
-    expect(view.result.current.isClipLibraryCurrent(oldClip)).toBe(false);
-    view.rerender(first);
+    const old = view.result.current;
+    act(() => login(first.ownerId, "이름 변경"));
+    expect(view.result.current.clips).toEqual([oldClip]);
+    expect(old.isClipLibraryCurrent(oldClip)).toBe(true);
+    expect(repo.list).toHaveBeenCalledTimes(1);
+    act(() => {
+      persistSession(null);
+      login(first.ownerId);
+      expect(old.isClipLibraryCurrent(oldClip)).toBe(false);
+    });
     expect(view.result.current.clips).toEqual([]);
     await waitFor(() => expect(repo.list).toHaveBeenCalledTimes(2));
   });
