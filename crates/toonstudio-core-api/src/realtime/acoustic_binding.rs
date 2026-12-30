@@ -7,7 +7,7 @@ use serde_json::{json, Value};
 
 use crate::aes_gcm::{verify_session_token, VerifiedSession};
 use crate::crypto::{base64url_decode, constant_time_eq, hmac_sha256, parse_iso8601_ms};
-use crate::realtime::sio::packet::SioPacket;
+use crate::realtime::native_wire::NativePacket;
 use crate::realtime::sink::OutboundFrame;
 use crate::realtime::ws::frame::{encode_server_frame, OpCode};
 
@@ -187,17 +187,17 @@ pub(super) fn validate_invalidation_payload(payload: &Value) -> Option<Value> {
 
 pub(super) fn build_invalidation_frame(nsp: &str, payload: &Value) -> Option<OutboundFrame> {
     let clean = validate_invalidation_payload(payload)?;
-    let pkt = SioPacket::event(
+    let pkt = NativePacket::event(
         nsp,
         None,
         STUDIO_ACOUSTIC_CONVERSATION_EVENT,
         vec![clean],
     );
-    let wire: std::sync::Arc<str> = std::sync::Arc::from(format!("4{}", pkt.encode()));
+    let wire: std::sync::Arc<str> = std::sync::Arc::from(pkt.encode_text());
     let ws_wire = Bytes::from(encode_server_frame(OpCode::Text, wire.as_bytes()));
     Some(OutboundFrame::PreencodedText {
         ws_wire,
-        sio_text: wire,
+        wire_text: wire,
     })
 }
 
@@ -385,20 +385,20 @@ impl super::hub::RealtimeHub {
         }
     }
 
-    pub fn open_eio_session(&self, eio_sid: &str, sink: crate::realtime::sink::ClientSink) {
-        self.open_eio_session_with_auth(eio_sid, sink, None);
+    pub fn open_live_session(&self, session_id: &str, sink: crate::realtime::sink::ClientSink) {
+        self.open_live_session_with_auth(session_id, sink, None);
     }
 
-    pub fn open_eio_session_with_auth(
+    pub fn open_live_session_with_auth(
         &self,
-        eio_sid: &str,
+        session_id: &str,
         sink: crate::realtime::sink::ClientSink,
         verified_session: Option<VerifiedSession>,
     ) {
         if let Ok(mut guard) = self.inner.lock() {
             guard.eio_sessions.insert(
-                eio_sid.to_string(),
-                super::hub::EioSessionState {
+                session_id.to_string(),
+                super::hub::LiveSessionState {
                     sink,
                     verified_session,
                     nsp_connections: std::collections::BTreeMap::new(),

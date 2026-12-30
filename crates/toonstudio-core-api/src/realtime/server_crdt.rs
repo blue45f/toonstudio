@@ -6,8 +6,8 @@ use serde_json::{json, Value};
 use std::sync::Arc;
 
 use super::crdt_state::extract_crdt_bytes;
-use crate::realtime::sio::packet::{SioPacket, SioPacketKind};
 use super::hub::{HubInner, RealtimeHub};
+use super::native_wire::{binary_placeholder, NativePacket};
 use super::sink::{ClientSink, OutboundFrame};
 use crate::crypto::unix_timestamp_ms;
 use crate::realtime::crdt_bridge::decode_tscr_envelope;
@@ -60,49 +60,41 @@ impl RealtimeHub {
         let members: Vec<String> = room.members.iter().cloned().collect();
 
         if let Some(diff_bytes) = reply_diff {
-            let sync_header = SioPacket {
-                kind: SioPacketKind::BinaryEvent,
-                attachments: 1,
-                nsp,
-                id: None,
-                data: Some(json!([
-                    "studio:crdt:binary:sync",
-                    {
-                        "workId": work_id,
-                        "stateVersion": state_version,
-                        "data": { "_placeholder": true, "num": 0 }
-                    }
-                ])),
-            };
-            outgoing.push((
-                sender_sink,
-                vec![OutboundFrame::BinaryEventWithAttachment {
-                    header_sio_text: sync_header.encode(),
-                    binary: diff_bytes,
-                }],
-            ));
-        } else {
-            let relay_header: Arc<str> = Arc::from(
-                SioPacket {
-                    kind: SioPacketKind::BinaryEvent,
-                    attachments: 1,
-                    nsp: nsp.clone(),
-                    id: None,
-                    data: Some(json!([
-                        event_name,
-                        {
-                            "workId": work_id,
-                            "fromConnectionId": conn_id,
-                            "stateVersion": state_version,
-                            "data": { "_placeholder": true, "num": 0 }
-                        }
-                    ])),
-                }
-                .encode(),
+            let sync_pkt = NativePacket::event(
+                &nsp,
+                None,
+                "studio:crdt:binary:sync",
+                vec![json!({
+                    "workId": work_id,
+                    "stateVersion": state_version,
+                    "data": binary_placeholder(0),
+                })],
             );
-            let head_eio = format!("4{relay_header}");
-            let head_ws = Bytes::from(encode_server_frame(OpCode::Text, head_eio.as_bytes()));
-            let bin_ws = Bytes::from(encode_server_frame(OpCode::Binary, &raw_bytes));
+            if let Ok(encoded) = sync_pkt.encode_binary_frame(&[&diff_bytes]) {
+                outgoing.push((
+                    sender_sink,
+                    vec![OutboundFrame::BinaryPacket {
+                        ws_payload: Bytes::from(encoded),
+                    }],
+                ));
+            }
+        } else {
+            let relay_pkt = NativePacket::event(
+                &nsp,
+                None,
+                event_name,
+                vec![json!({
+                    "workId": work_id,
+                    "fromConnectionId": conn_id,
+                    "stateVersion": state_version,
+                    "data": binary_placeholder(0),
+                })],
+            );
+            let relay_header: Arc<str> = Arc::from(relay_pkt.encode_text());
+            let Ok(tslv_payload) = relay_pkt.encode_binary_frame(&[&raw_bytes]) else {
+                return json!({ "ok": false, "code": "INVALID_TSCR_ENVELOPE" });
+            };
+            let ws_wire = Bytes::from(encode_server_frame(OpCode::Binary, &tslv_payload));
             let shared_bin = Bytes::from(raw_bytes);
             RealtimeHub::publish_binary_room_broadcast(
                 guard,
@@ -121,11 +113,10 @@ impl RealtimeHub {
                 if let Some(peer) = guard.connections.get(pid) {
                     outgoing.push((
                         peer.sink.clone(),
-                        vec![OutboundFrame::PreencodedBinaryEvent {
-                            head_ws: head_ws.clone(),
-                            bin_ws: bin_ws.clone(),
-                            header_sio_text: Arc::clone(&relay_header),
-                            binary: shared_bin.clone(),
+                        vec![OutboundFrame::PreencodedBinary {
+                            ws_wire: ws_wire.clone(),
+                            header_json: Arc::clone(&relay_header),
+                            payload: shared_bin.clone(),
                         }],
                     ));
                 }

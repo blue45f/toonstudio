@@ -160,11 +160,7 @@ pub(super) fn dispatch_studio(
         }
     }
     if crate::realtime::is_native_realtime_path(path, &state.config) {
-        return Ok(Some(crate::realtime::handle_polling_request_with_auth(
-            &state.realtime_hub,
-            req,
-            ctx.auth_user.clone(),
-        )));
+        return Ok(Some(crate::realtime::handle_upgrade_required_response(req)));
     }
     Ok(None)
 }

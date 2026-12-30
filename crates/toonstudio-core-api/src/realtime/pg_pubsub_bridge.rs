@@ -12,7 +12,7 @@ use crate::realtime::pg_pubsub_wire::{ClusterEnvelope, RoomBroadcastPayload};
 use crate::realtime::signal::relay::room_key_for_work;
 use crate::realtime::crdt_protocol::{STUDIO_CRDT_BINARY_REMOTE_EVENT, STUDIO_CRDT_UPDATE_EVENT};
 use crate::realtime::crdt_state::apply_remote_crdt_receipt_locked;
-use crate::realtime::sio::packet::SioPacket;
+use crate::realtime::native_wire::NativePacket;
 use crate::realtime::hub::{HubInner, RealtimeHub};
 use crate::realtime::sink::{ClientSink, OutboundFrame};
 use crate::realtime::ws::frame::{encode_server_frame, OpCode};
@@ -62,7 +62,7 @@ impl RealtimeHub {
         &self,
         eio_sid: &str,
         nsp: &str,
-        pkt: &SioPacket,
+        pkt: &NativePacket,
     ) -> Option<(String, String)> {
         let (event_name, args) = pkt.event_name_and_args()?;
         if !matches!(
@@ -122,11 +122,11 @@ impl RealtimeHub {
         room_key: &str,
         member_ids: &[String],
         except_conn_id: Option<&str>,
-        pkt: SioPacket,
+        pkt: NativePacket,
         outgoing: &mut Vec<(ClientSink, Vec<OutboundFrame>)>,
     ) {
         let nsp = pkt.nsp.clone();
-        let sio_text = pkt.encode();
+        let sio_text = pkt.encode_text();
         Self::queue_room_except(guard, member_ids, except_conn_id, pkt, outgoing);
         if let Some(ps) = guard.pg_pubsub.as_ref() {
             let env = ClusterEnvelope::room_broadcast(
@@ -151,11 +151,11 @@ impl RealtimeHub {
         room_key: &str,
         target_ids: &[String],
         except_conn_id: Option<&str>,
-        pkt: SioPacket,
+        pkt: NativePacket,
         outgoing: &mut Vec<(ClientSink, Vec<OutboundFrame>)>,
     ) {
         let nsp = pkt.nsp.clone();
-        let sio_text = pkt.encode();
+        let sio_text = pkt.encode_text();
         Self::queue_room_except(guard, target_ids, except_conn_id, pkt, outgoing);
         if let Some(ps) = guard.pg_pubsub.as_ref() {
             let env = ClusterEnvelope::room_broadcast(
@@ -214,22 +214,25 @@ impl RealtimeHub {
             None => None,
         };
         let frame = if let Some(ref raw) = decoded_binary {
-            let relay_header: Arc<str> = Arc::from(payload.sio_text.clone());
-            let head_eio = format!("4{relay_header}");
-            let head_ws = Bytes::from(encode_server_frame(OpCode::Text, head_eio.as_bytes()));
-            let bin_ws = Bytes::from(encode_server_frame(OpCode::Binary, raw));
-            OutboundFrame::PreencodedBinaryEvent {
-                head_ws,
-                bin_ws,
-                header_sio_text: relay_header,
-                binary: Bytes::from(raw.clone()),
+            let Ok(relay_pkt) = NativePacket::decode_text(&payload.sio_text) else {
+                return;
+            };
+            let relay_header: Arc<str> = Arc::from(relay_pkt.encode_text());
+            let Ok(tslv_payload) = relay_pkt.encode_binary_frame(&[raw]) else {
+                return;
+            };
+            let ws_wire = Bytes::from(encode_server_frame(OpCode::Binary, &tslv_payload));
+            OutboundFrame::PreencodedBinary {
+                ws_wire,
+                header_json: relay_header,
+                payload: Bytes::from(raw.clone()),
             }
         } else {
-            let wire: Arc<str> = Arc::from(format!("4{}", payload.sio_text));
+            let wire: Arc<str> = Arc::from(payload.sio_text.clone());
             let ws_wire = Bytes::from(encode_server_frame(OpCode::Text, wire.as_bytes()));
             OutboundFrame::PreencodedText {
                 ws_wire,
-                sio_text: wire,
+                wire_text: wire,
             }
         };
 
@@ -308,7 +311,7 @@ fn apply_remote_crdt_broadcast_locked(
     payload: &RoomBroadcastPayload,
     decoded_binary: Option<&[u8]>,
 ) {
-    let Ok(pkt) = SioPacket::decode(&payload.sio_text) else {
+    let Ok(pkt) = NativePacket::decode_text(&payload.sio_text) else {
         return;
     };
     let Some((event_name, args)) = pkt.event_name_and_args() else {

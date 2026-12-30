@@ -22,7 +22,7 @@ use crate::pg_rw::studio_project_graph::world_and_sessions::SELECT_WORK_MEMBER_R
 use crate::pg_rw::studio_project_graph::{resolve_collaboration_access, CollaborationRole};
 use crate::pg_rw::{PgRwError, PgRwPool};
 use crate::realtime::lock_leases::{LiveLockStore, LockStoreError};
-use crate::realtime::sio::packet::{SioPacket, SioPacketKind};
+use crate::realtime::native_wire::{NativePacket, NativePacketKind};
 use crate::realtime::project_space::{
     is_project_space_event, is_project_space_reauth_event, parse_subject, ProjectSpaceGrant,
     PROJECT_SPACE_ACCESS_CACHE_MS,
@@ -342,9 +342,9 @@ pub(super) fn prepare_pre_join_auth(
     hub: &RealtimeHub,
     eio_sid: &str,
     nsp: &str,
-    pkt: &SioPacket,
+    pkt: &NativePacket,
 ) -> Option<PreJoinAuthOutcome> {
-    if !matches!(pkt.kind, SioPacketKind::Event | SioPacketKind::BinaryEvent) {
+    if pkt.kind != NativePacketKind::Event {
         return None;
     }
     let (ev, args) = pkt.event_name_and_args()?;
@@ -485,12 +485,10 @@ mod tests {
     use crate::config::ServerConfig;
     use crate::pg_read::PgReadSettings;
     use crate::pg_tls::PgConnectionMode;
-    use crate::realtime::sio::packet::SioPacket;
+    use crate::realtime::native_wire::NativePacket;
     use crate::realtime::sink::ClientSink;
     use crate::routes::CoreState;
     use crate::storage::InMemoryStorage;
-    use std::collections::VecDeque;
-    use std::sync::Mutex;
 
     struct FakeAuthorizer {
         work_grant: Option<WorkJoinGrant>,
@@ -529,17 +527,16 @@ mod tests {
         verified: Option<VerifiedSession>,
         claimed_user: &str,
     ) -> (String, ClientSink) {
-        let sink = ClientSink::Polling(Arc::new(Mutex::new(VecDeque::new())));
-        hub.open_eio_session_with_auth(eio_sid, sink.clone(), verified);
-        hub.handle_sio_packet(
+        let sink = ClientSink::new_capture();
+        hub.open_live_session_with_auth(eio_sid, sink.clone(), verified);
+        hub.handle_native_packet(
             eio_sid,
-            SioPacket::connect("/studio-live", Some(json!({ "userId": claimed_user }))),
+            NativePacket::connect("/studio-live", Some(json!({ "userId": claimed_user }))),
             &[],
         );
-        let frames = sink.drain_polling_frames().expect("connect frames");
-        let conn_id = frames[0]
-            .strip_prefix('4')
-            .and_then(|s| SioPacket::decode(s).ok())
+        let frames = sink.drain_captured_texts().expect("connect frames");
+        let conn_id = NativePacket::decode_text(&frames[0])
+            .ok()
             .and_then(|p| p.data)
             .and_then(|d| d["sid"].as_str().map(str::to_string))
             .expect("sid");
@@ -547,15 +544,15 @@ mod tests {
     }
 
     fn call_ack(hub: &RealtimeHub, eio_sid: &str, sink: &ClientSink, event: &str, payload: Value) -> Value {
-        hub.handle_sio_packet(
+        hub.handle_native_packet(
             eio_sid,
-            SioPacket::event("/studio-live", Some(7), event, vec![payload]),
+            NativePacket::event("/studio-live", Some(7), event, vec![payload]),
             &[],
         );
-        let frames = sink.drain_polling_frames().expect("ack frames");
+        let frames = sink.drain_captured_texts().expect("ack frames");
         frames
             .iter()
-            .filter_map(|raw| raw.strip_prefix('4').and_then(|s| SioPacket::decode(s).ok()))
+            .filter_map(|raw| NativePacket::decode_text(raw).ok())
             .find(|p| p.id == Some(7))
             .and_then(|p| p.data)
             .and_then(|d| d.as_array().and_then(|a| a.first().cloned()))

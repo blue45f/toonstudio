@@ -337,7 +337,6 @@ const ROUTE_MATRIX: &[(HttpMethod, &str)] = &[
     (HttpMethod::Post, "/api/admin/trash/purge-expired"),
     (HttpMethod::Get, "/api/admin/business-inquiries"),
     // Non-API realtime & negative / edge routes
-    (HttpMethod::Get, "/socket.io/"),
     (HttpMethod::Get, "/studio-live/"),
     (HttpMethod::Get, "/studio-live-collab/"),
     (HttpMethod::Get, "/api/catalog/unknown"),
@@ -353,7 +352,7 @@ fn first_and_second_segment_extraction_handles_standard_and_double_slash_paths()
     assert_eq!(first_api_segment("/api/titles/123/reviews"), Some("titles"));
     assert_eq!(first_api_segment("/api/admin/me"), Some("admin"));
     assert_eq!(first_api_segment("///api//admin//me"), Some("admin"));
-    assert_eq!(first_api_segment("/socket.io/"), None);
+    assert_eq!(first_api_segment("/studio-live"), None);
     assert_eq!(first_api_segment("/api"), None);
     assert_eq!(first_api_segment("/api/"), None);
 
@@ -490,8 +489,8 @@ fn route_precedence_and_dual_mode_native_dispatch_preserve_exact_semantics() {
     }
 
     // 6. Realtime endpoints resolve natively in both modes
-    let sio = route_native_request(
-        &make_req(HttpMethod::Get, "/socket.io/", &[]),
+    let live = route_native_request(
+        &make_req(HttpMethod::Get, "/studio-live", &[]),
         &ctx,
         None,
         None,
@@ -499,9 +498,9 @@ fn route_precedence_and_dual_mode_native_dispatch_preserve_exact_semantics() {
         &state,
         true,
     )
-    .expect("sio ok")
-    .expect("sio handled");
-    assert_eq!(sio.status, 400);
+    .expect("studio-live ok")
+    .expect("studio-live handled");
+    assert_eq!(live.status, 426);
 
     let ws_http = route_native_request(
         &make_req(HttpMethod::Get, "/api/studio/strokes/ws", &[]),

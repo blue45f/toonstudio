@@ -1,8 +1,7 @@
 #![forbid(unsafe_code)]
 //! CRDT `binary-v1`/`base64-v4` 협상·동기화·업데이트 및 잠금 v2 임대 프로토콜 단위 테스트.
 
-use std::collections::VecDeque;
-use std::sync::{Arc, Mutex};
+use std::sync::Arc;
 
 use serde_json::{json, Value};
 
@@ -21,12 +20,12 @@ use crate::realtime::lock_leases::{
     dispatch_lock_lease_event_at_ms, STUDIO_LIVE_LOCK_RELEASE_EVENT,
     STUDIO_LIVE_LOCK_REQUEST_EVENT, STUDIO_LIVE_LOCK_UPDATE_EVENT,
 };
-use crate::realtime::sio::packet::{SioPacket, SioPacketKind};
+use crate::realtime::native_wire::{NativePacket, NativePacketKind};
 use crate::realtime::room_types::{
     is_valid_rfc_uuid, ParticipantCapabilities, ParticipantRole, SioHandlerAck,
 };
 use crate::realtime::hub::RealtimeHub;
-use crate::realtime::sink::ClientSink;
+use crate::realtime::sink::{ClientSink, OutboundFrame};
 use crate::realtime::ws::handshake::{base64_std_decode, base64_std_encode};
 
 const BASE_MS: u64 = 1_760_000_000_000;
@@ -39,18 +38,18 @@ struct Peer {
 
 impl Peer {
     fn connect(hub: &RealtimeHub, eio_sid: &str, user_id: &str, name: &str) -> Self {
-        let sink = ClientSink::Polling(Arc::new(Mutex::new(VecDeque::new())));
-        hub.open_eio_session(eio_sid, sink.clone());
-        hub.handle_sio_packet(
+        let sink = ClientSink::new_capture();
+        hub.open_live_session(eio_sid, sink.clone());
+        hub.handle_native_packet(
             eio_sid,
-            SioPacket::connect(
+            NativePacket::connect(
                 "/studio-live",
                 Some(json!({ "userId": user_id, "userName": name })),
             ),
             &[],
         );
-        let frames = sink.drain_polling_frames().expect("connect frames");
-        let pkt = SioPacket::decode(frames[0].strip_prefix('4').expect("eio 4")).expect("sio");
+        let frames = sink.drain_captured_texts().expect("connect frames");
+        let pkt = NativePacket::decode_text(&frames[0]).expect("native pkt");
         let conn_id = pkt.data.expect("data")["sid"]
             .as_str()
             .expect("sid")
@@ -76,9 +75,9 @@ impl Peer {
     }
 
     fn join(&self, hub: &RealtimeHub, work_id: &str) -> Value {
-        hub.handle_sio_packet(
+        hub.handle_native_packet(
             &self.eio_sid,
-            SioPacket::event(
+            NativePacket::event(
                 "/studio-live",
                 Some(1),
                 "studio:join",
@@ -86,41 +85,27 @@ impl Peer {
             ),
             &[],
         );
-        let frames = self.sink.drain_polling_frames().expect("join frames");
-        let pkt = SioPacket::decode(frames.last().expect("ack").strip_prefix('4').expect("eio 4"))
-            .expect("sio ack");
+        let frames = self.sink.drain_captured_texts().expect("join frames");
+        let pkt = NativePacket::decode_text(frames.last().expect("ack")).expect("native ack");
         pkt.data.expect("ack data")[0].clone()
     }
 
     fn drain_raw(&self) -> Vec<String> {
-        self.sink.drain_polling_frames().unwrap_or_default()
+        self.sink.drain_captured_texts().unwrap_or_default()
     }
 
     fn drain_events(&self) -> Vec<(String, Value, Vec<Vec<u8>>)> {
-        let frames = self.drain_raw();
-        let mut out = Vec::new();
-        let mut idx = 0;
-        while idx < frames.len() {
-            if let Some(rest) = frames[idx].strip_prefix('4') {
-                if let Ok(pkt) = SioPacket::decode(rest) {
-                    if let Some((ev, args)) = pkt.event_name_and_args() {
-                        let mut bins = Vec::new();
-                        if pkt.kind == SioPacketKind::BinaryEvent {
-                            for _ in 0..pkt.attachments {
-                                idx += 1;
-                                if let Some(b64) = frames.get(idx).and_then(|f| f.strip_prefix('b'))
-                                {
-                                    bins.push(base64_std_decode(b64).expect("bin b64"));
-                                }
-                            }
-                        }
-                        out.push((ev.to_string(), args.first().cloned().unwrap_or(Value::Null), bins));
-                    }
-                }
-            }
-            idx += 1;
-        }
-        out
+        self.sink.drain_captured_frames().unwrap_or_default().into_iter().filter_map(|frame| {
+            let (pkt, bins) = match frame {
+                OutboundFrame::TextPacket(txt) => (NativePacket::decode_text(&txt).ok()?, Vec::new()),
+                OutboundFrame::PreencodedText { wire_text, .. } => (NativePacket::decode_text(&wire_text).ok()?, Vec::new()),
+                OutboundFrame::PreencodedBinary { header_json, payload, .. } => (NativePacket::decode_text(&header_json).ok()?, vec![payload.to_vec()]),
+                OutboundFrame::BinaryPacket { ws_payload } => NativePacket::decode_binary(&ws_payload).ok()?,
+                OutboundFrame::RawBinary(_) => return None,
+            };
+            let (ev, args) = pkt.event_name_and_args()?;
+            Some((ev.to_string(), args.first().cloned().unwrap_or(Value::Null), bins))
+        }).collect()
     }
 
     fn crdt_at(
@@ -260,7 +245,7 @@ fn crdt_wire_select_binary_sync_update_idempotency_and_rbac_parity() {
         STUDIO_CRDT_BINARY_UPDATE_EVENT,
         json!({
             "protocolVersion": 8, "wireVersion": 1, "workId": "w-crdt",
-            "updateId": u1, "clientSequence": 1, "update": { "_placeholder": true, "num": 0 }
+            "updateId": u1, "clientSequence": 1, "update": { "_bin": 0 }
         }),
         std::slice::from_ref(&env_update),
         BASE_MS,
@@ -285,7 +270,7 @@ fn crdt_wire_select_binary_sync_update_idempotency_and_rbac_parity() {
             STUDIO_CRDT_BINARY_UPDATE_EVENT,
             json!({
                 "protocolVersion": 8, "wireVersion": 1, "workId": "w-crdt",
-                "updateId": random_uuid_v4(), "clientSequence": 1, "update": { "_placeholder": true, "num": 0 }
+                "updateId": random_uuid_v4(), "clientSequence": 1, "update": { "_bin": 0 }
             }),
             std::slice::from_ref(&env_sv),
             BASE_MS,
@@ -300,7 +285,7 @@ fn crdt_wire_select_binary_sync_update_idempotency_and_rbac_parity() {
             STUDIO_CRDT_BINARY_UPDATE_EVENT,
             json!({
                 "protocolVersion": 8, "wireVersion": 1, "workId": "w-crdt",
-                "updateId": random_uuid_v4(), "clientSequence": 1, "update": { "_placeholder": true, "num": 0 }
+                "updateId": random_uuid_v4(), "clientSequence": 1, "update": { "_bin": 0 }
             }),
             &[bad_flag],
             BASE_MS,
@@ -316,7 +301,7 @@ fn crdt_wire_select_binary_sync_update_idempotency_and_rbac_parity() {
             json!({
                 "protocolVersion": 8, "wireVersion": 1, "workId": "w-crdt",
                 "updateId": random_uuid_v4(), "clientSequence": 1,
-                "update": { "_placeholder": true, "num": 0 },
+                "update": { "_bin": 0 },
                 "writeContext": { "grantIds": ["forged"] }
             }),
             std::slice::from_ref(&env_update),
@@ -332,7 +317,7 @@ fn crdt_wire_select_binary_sync_update_idempotency_and_rbac_parity() {
             json!({
                 "protocolVersion": 8, "wireVersion": 1, "workId": "w-crdt",
                 "updateId": random_uuid_v4(), "clientSequence": 1,
-                "update": { "_placeholder": true, "num": 0 },
+                "update": { "_bin": 0 },
                 "writeContext": { "grantIds": [] }
             }),
             std::slice::from_ref(&env_update),
@@ -347,7 +332,7 @@ fn crdt_wire_select_binary_sync_update_idempotency_and_rbac_parity() {
         STUDIO_CRDT_BINARY_UPDATE_EVENT,
         json!({
             "protocolVersion": 8, "wireVersion": 1, "workId": "w-crdt",
-            "updateId": u1, "clientSequence": 1, "update": { "_placeholder": true, "num": 0 }
+            "updateId": u1, "clientSequence": 1, "update": { "_bin": 0 }
         }),
         std::slice::from_ref(&env_update),
         BASE_MS,
@@ -368,7 +353,7 @@ fn crdt_wire_select_binary_sync_update_idempotency_and_rbac_parity() {
     assert_eq!(remote_bin.1["wireVersion"], json!(1));
     assert_eq!(remote_bin.1["updateId"], json!(u1));
     assert_eq!(remote_bin.1["serverSequence"], json!("1"));
-    assert_eq!(remote_bin.1["update"], json!({ "_placeholder": true, "num": 0 }));
+    assert_eq!(remote_bin.1["update"], json!({ "_bin": 0 }));
     assert_eq!(remote_bin.2.len(), 1);
     assert_eq!(decode_tscr_envelope(&remote_bin.2[0]).expect("dec").payload, raw_update);
 
@@ -382,7 +367,7 @@ fn crdt_wire_select_binary_sync_update_idempotency_and_rbac_parity() {
         STUDIO_CRDT_BINARY_UPDATE_EVENT,
         json!({
             "protocolVersion": 8, "wireVersion": 1, "workId": "w-crdt",
-            "updateId": u1, "clientSequence": 1, "update": { "_placeholder": true, "num": 0 }
+            "updateId": u1, "clientSequence": 1, "update": { "_bin": 0 }
         }),
         std::slice::from_ref(&env_update),
         BASE_MS,
@@ -399,7 +384,7 @@ fn crdt_wire_select_binary_sync_update_idempotency_and_rbac_parity() {
             STUDIO_CRDT_BINARY_UPDATE_EVENT,
             json!({
                 "protocolVersion": 8, "wireVersion": 1, "workId": "w-crdt",
-                "updateId": u1, "clientSequence": 2, "update": { "_placeholder": true, "num": 0 }
+                "updateId": u1, "clientSequence": 2, "update": { "_bin": 0 }
             }),
             &[other_env],
             BASE_MS,
@@ -413,7 +398,7 @@ fn crdt_wire_select_binary_sync_update_idempotency_and_rbac_parity() {
         STUDIO_CRDT_BINARY_SYNC_EVENT,
         json!({
             "protocolVersion": 8, "wireVersion": 1, "workId": "w-crdt",
-            "requestId": "req-1", "stateVector": { "_placeholder": true, "num": 0 }
+            "requestId": "req-1", "stateVector": { "_bin": 0 }
         }),
         std::slice::from_ref(&env_sv),
         BASE_MS,
@@ -425,7 +410,7 @@ fn crdt_wire_select_binary_sync_update_idempotency_and_rbac_parity() {
     assert_eq!(payload["ok"], json!(true));
     assert_eq!(payload["data"]["fragmentCount"], json!(1));
     assert_eq!(payload["data"]["serverSequence"], json!("1"));
-    assert_eq!(payload["data"]["serverStateVector"], json!({ "_placeholder": true, "num": 1 }));
+    assert_eq!(payload["data"]["serverStateVector"], json!({ "_bin": 1 }));
     let diff_env = decode_tscr_envelope(&binaries[0]).expect("diff env");
     assert_eq!(diff_env.kind, TscrKind::SyncDiff);
     assert_eq!(
@@ -435,41 +420,49 @@ fn crdt_wire_select_binary_sync_update_idempotency_and_rbac_parity() {
     let sv_env = decode_tscr_envelope(&binaries[1]).expect("sv env");
     assert_eq!(sv_env.kind, TscrKind::StateVector);
 
-    // Real Socket.IO BinaryAck roundtrip over hub.handle_sio_packet (polling).
-    hub.handle_sio_packet(
+    // Real native TSLV BinaryAck roundtrip over hub.handle_native_packet.
+    hub.handle_native_packet(
         &bin_peer.eio_sid,
-        SioPacket {
-            kind: SioPacketKind::BinaryEvent,
-            attachments: 1,
+        NativePacket {
+            kind: NativePacketKind::Event,
             nsp: "/studio-live".to_string(),
             id: Some(77),
             data: Some(json!([
                 STUDIO_CRDT_BINARY_SYNC_EVENT,
                 {
                     "protocolVersion": 8, "wireVersion": 1, "workId": "w-crdt",
-                    "requestId": "req-wire", "stateVector": { "_placeholder": true, "num": 0 }
+                    "requestId": "req-wire", "stateVector": { "_bin": 0 }
                 }
             ])),
         },
         std::slice::from_ref(&env_sv),
     );
-    let raw_ack = bin_peer.drain_raw();
-    assert_eq!(raw_ack.len(), 3);
-    assert!(raw_ack[0].starts_with("462-/studio-live,77["));
-    assert!(raw_ack[1].starts_with('b') && raw_ack[2].starts_with('b'));
+    let raw_ack = bin_peer.sink.drain_captured_frames().expect("bin ack frames");
+    assert_eq!(raw_ack.len(), 1);
+    let OutboundFrame::BinaryPacket { ws_payload } = &raw_ack[0] else {
+        panic!("expected atomic TSLV BinaryPacket ack");
+    };
+    let (ack_pkt, ack_bins) = NativePacket::decode_binary(ws_payload).expect("decode TSLV ack");
+    assert_eq!(ack_pkt.kind, NativePacketKind::Ack);
+    assert_eq!(ack_pkt.nsp, "/studio-live");
+    assert_eq!(ack_pkt.id, Some(77));
+    assert_eq!(ack_bins.len(), 2);
 
-    // End-to-end handle_sio_packet binary update emits ACK and relays remote:binary:v1.
+    // End-to-end handle_native_packet binary update emits ACK and relays remote:binary:v1.
     let u2 = random_uuid_v4();
     let env2 = encode_tscr_envelope(TscrKind::Update, b"ordered-ack-first").expect("enc2");
-    hub.handle_sio_packet(
+    hub.handle_native_packet(
         &editor.eio_sid,
-        SioPacket {
-            kind: SioPacketKind::BinaryEvent, attachments: 1, nsp: "/studio-live".to_string(), id: Some(88),
-            data: Some(json!([STUDIO_CRDT_BINARY_UPDATE_EVENT, { "protocolVersion": 8, "wireVersion": 1, "workId": "w-crdt", "updateId": u2, "clientSequence": 2, "update": { "_placeholder": true, "num": 0 } }])),
+        NativePacket {
+            kind: NativePacketKind::Event, nsp: "/studio-live".to_string(), id: Some(88),
+            data: Some(json!([STUDIO_CRDT_BINARY_UPDATE_EVENT, { "protocolVersion": 8, "wireVersion": 1, "workId": "w-crdt", "updateId": u2, "clientSequence": 2, "update": { "_bin": 0 } }])),
         },
         &[env2],
     );
-    assert!(editor.drain_raw()[0].starts_with("43/studio-live,88["));
+    let editor_ack = NativePacket::decode_text(&editor.drain_raw()[0]).expect("decode update ack");
+    assert_eq!(editor_ack.kind, NativePacketKind::Ack);
+    assert_eq!(editor_ack.nsp, "/studio-live");
+    assert_eq!(editor_ack.id, Some(88));
     assert!(bin_peer.drain_events().iter().any(|(ev, d, _)| ev == STUDIO_CRDT_BINARY_REMOTE_EVENT && d["updateId"] == json!(u2)));
 
     // Multi-fragment binary sync via injected store seam.
@@ -481,7 +474,7 @@ fn crdt_wire_select_binary_sync_update_idempotency_and_rbac_parity() {
         STUDIO_CRDT_BINARY_SYNC_EVENT,
         json!({
             "protocolVersion": 8, "wireVersion": 1, "workId": "w-crdt",
-            "requestId": "req-big", "stateVector": { "_placeholder": true, "num": 0 }
+            "requestId": "req-big", "stateVector": { "_bin": 0 }
         }),
         &[env_sv],
         BASE_MS,
@@ -577,7 +570,7 @@ fn crdt_base64_fallback_and_reconnect_shared_quota() {
             json!(true)
         );
     }
-    hub.close_eio_session(&peer.eio_sid);
+    hub.close_live_session(&peer.eio_sid);
     let peer2 = Peer::connect(&hub, "e-b2-re", "u-b2", "Peer");
     let _ = peer2.join(&hub, "w-b64");
     assert_eq!(
@@ -770,7 +763,7 @@ fn lock_lease_acquire_renew_conflict_stale_release_expiry_and_disconnect() {
     );
     assert_eq!(taken["data"]["lock"]["revision"], json!("6"));
 
-    // Disconnect & leave use wall-clock unix_timestamp_ms() inside close_eio_session / handle_sio_packet.
+    // Disconnect & leave use wall-clock unix_timestamp_ms() inside close_live_session / handle_native_packet.
     let wall_now = crate::crypto::unix_timestamp_ms();
     let live_acq = alice.lock_at(
         &hub, STUDIO_LIVE_LOCK_REQUEST_EVENT,
@@ -779,7 +772,7 @@ fn lock_lease_acquire_renew_conflict_stale_release_expiry_and_disconnect() {
     );
     assert_eq!(live_acq["ok"], json!(true));
     let _ = bob.drain_events();
-    hub.close_eio_session(&alice.eio_sid);
+    hub.close_live_session(&alice.eio_sid);
     let disc_evs = bob.drain_events();
     assert!(disc_evs.iter().any(|(ev, d, _)| ev == STUDIO_LIVE_LOCK_UPDATE_EVENT && d["action"] == json!("released") && d["resourceId"] == json!("page:p2")));
 
@@ -793,7 +786,7 @@ fn lock_lease_acquire_renew_conflict_stale_release_expiry_and_disconnect() {
     );
     assert_eq!(bob_acq["ok"], json!(true));
     let _ = carol.drain_events();
-    hub.handle_sio_packet(&bob.eio_sid, SioPacket::event("/studio-live", Some(9), "studio:leave", vec![json!({ "workId": "w-lk" })]), &[]);
+    hub.handle_native_packet(&bob.eio_sid, NativePacket::event("/studio-live", Some(9), "studio:leave", vec![json!({ "workId": "w-lk" })]), &[]);
     let leave_evs = carol.drain_events();
     assert!(leave_evs.iter().any(|(ev, d, _)| ev == STUDIO_LIVE_LOCK_UPDATE_EVENT && d["action"] == json!("released") && d["resourceId"] == json!("element:p3:e1")));
 }

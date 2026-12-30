@@ -1,5 +1,5 @@
 #![forbid(unsafe_code)]
-//! 순수 Rust 실시간 스택 (RFC 6455 WebSocket, Engine.IO v4, Socket.IO v5, WebRTC 시그널 릴레이, TSCR CRDT 브리지).
+//! 순수 Rust 실시간 스택 (RFC 6455 WebSocket, 네이티브 `/studio-live` JSON/TSLV, WebRTC 시그널 릴레이, TSCR CRDT 브리지).
 
 pub mod acoustic_binding;
 pub mod crdt_bridge;
@@ -9,6 +9,8 @@ pub mod crdt_state;
 pub mod gesture_preview;
 pub mod hub;
 pub mod lock_leases;
+pub mod native_transport;
+pub mod native_wire;
 pub mod pg17_adapters;
 pub(crate) mod pg17_crdt_db_admission;
 pub mod pg17_crdt_guards;
@@ -35,7 +37,6 @@ pub mod screen_voice;
 mod server_crdt;
 pub mod signal;
 pub mod sink;
-pub mod sio;
 pub mod tscr_stroke_stream;
 pub mod ws;
 pub mod ws_strokes_session;
@@ -68,11 +69,12 @@ use studio_realtime_data_plane::RealtimeDataPlaneState;
 
 use crate::aes_gcm::VerifiedSession;
 use crate::config::ServerConfig;
-use crate::http_types::{HttpRequest, HttpResponse};
+use crate::http_types::{HttpMethod, HttpRequest, HttpResponse};
 use crate::routes::studio_strokes_tsh1::StudioStrokeTsh1Service;
 use crate::security_middleware::{apply_security_headers, ApiError};
 use hub::RealtimeHub;
-use sio::transport::{handle_eio_polling_request_with_auth, run_sio_ws_session};
+use native_transport::run_native_live_ws_session;
+use native_wire::{NATIVE_LIVE_COLLAB_PATH, NATIVE_LIVE_PATH};
 use tscr_stroke_stream::STUDIO_STROKES_WS_PATH;
 use ws::handshake::{format_ws_switching_protocols, validate_ws_upgrade_request};
 use ws_strokes_session::{run_raw_stroke_ws_session, WsStrokeSessionDeps};
@@ -88,48 +90,42 @@ fn matches_segment(path: &str, prefix: &str) -> bool {
 }
 
 pub fn is_native_realtime_path(path: &str, config: &ServerConfig) -> bool {
-    if matches_segment(path, "/studio-live")
-        || matches_segment(path, "/studio-live-collab")
-        || path == STUDIO_STROKES_WS_PATH
-    {
+    if path == STUDIO_STROKES_WS_PATH {
         return true;
     }
-    if matches_segment(path, "/socket.io") {
+    if matches_segment(path, NATIVE_LIVE_PATH) || matches_segment(path, NATIVE_LIVE_COLLAB_PATH) {
         return config.use_native_realtime();
     }
     false
 }
 
 pub fn is_native_ws_upgrade_request(req: &HttpRequest, config: &ServerConfig) -> bool {
+    if req.method != HttpMethod::Get {
+        return false;
+    }
     if !is_native_realtime_path(&req.normalized_lower_path, config) {
         return false;
     }
     ws_upgrade::has_websocket_upgrade_headers(req)
 }
 
-pub fn handle_polling_request(hub: &Arc<RealtimeHub>, req: &HttpRequest) -> HttpResponse {
-    handle_polling_request_with_auth(hub, req, None)
-}
-
-pub fn handle_polling_request_with_auth(
-    hub: &Arc<RealtimeHub>,
-    req: &HttpRequest,
-    verified_session: Option<VerifiedSession>,
-) -> HttpResponse {
-    if req.normalized_lower_path == STUDIO_STROKES_WS_PATH {
-        let mut res = HttpResponse::json(
-            426,
-            &json!({
-                "statusCode": 426,
-                "error": "Upgrade Required",
-                "message": "WebSocket upgrade is required for stroke stream",
-            }),
-        );
-        res.set_header("Upgrade", "websocket");
-        res.set_header("Cache-Control", "no-store, max-age=0");
-        return res;
-    }
-    handle_eio_polling_request_with_auth(hub, req, verified_session)
+pub fn handle_upgrade_required_response(req: &HttpRequest) -> HttpResponse {
+    let message = if req.normalized_lower_path == STUDIO_STROKES_WS_PATH {
+        "WebSocket upgrade is required for stroke stream"
+    } else {
+        "WebSocket upgrade is required for native studio-live realtime transport"
+    };
+    let mut res = HttpResponse::json(
+        426,
+        &json!({
+            "statusCode": 426,
+            "error": "Upgrade Required",
+            "message": message,
+        }),
+    );
+    res.set_header("Upgrade", "websocket");
+    res.set_header("Cache-Control", "no-store, max-age=0");
+    res
 }
 
 pub(crate) fn is_raw_stroke_websocket(req: &HttpRequest) -> bool {
@@ -269,23 +265,10 @@ pub fn handle_websocket_upgrade(
         return;
     }
 
-    let is_eio = req.query.contains_key("EIO")
-        || matches_segment(&req.normalized_lower_path, "/socket.io")
-        || req.query_first("transport") == Some("websocket");
-    let default_nsp = if matches_segment(&req.normalized_lower_path, "/studio-live-collab") {
-        "/studio-live-collab"
-    } else if matches_segment(&req.normalized_lower_path, "/studio-live") {
-        "/studio-live"
-    } else {
-        "/"
-    };
-
-    run_sio_ws_session(
+    run_native_live_ws_session(
         hub,
         stream,
         buffered_tail,
-        is_eio,
-        default_nsp,
         stop,
         Arc::clone(active_ws),
         ws_ctx.verified_session,

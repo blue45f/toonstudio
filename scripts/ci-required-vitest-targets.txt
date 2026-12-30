@@ -1326,6 +1326,7 @@ apps/web/src/domains/creator/live/studio-live-collaboration-room.test.ts
 apps/web/src/domains/creator/live/studio-live-dynamic-brush-overlay.cold-start.test.ts
 apps/web/src/domains/creator/live/studio-live-gesture-preview-studio-page-wiring.test.ts
 apps/web/src/domains/creator/live/studio-live-ink-overlay.test.ts
+apps/web/src/domains/creator/live/studio-live-native-socket.test.ts
 apps/web/src/domains/creator/live/studio-live-oil-snapshot-tiles.test.ts
 apps/web/src/domains/creator/live/studio-live-oil-underlay-paint-lifecycle.test.ts
 apps/web/src/domains/creator/live/studio-live-oil-underlay-paint.test.ts
@@ -1334,6 +1335,7 @@ apps/web/src/domains/creator/live/studio-live-p2p-reader-requirements.test.ts
 apps/web/src/domains/creator/live/studio-live-purpose-routed-transport.test.ts
 apps/web/src/domains/creator/live/studio-live-retained-media-overlay.test.ts
 apps/web/src/domains/creator/live/studio-live-socket-transport.test.ts
+apps/web/src/domains/creator/live/studio-live-socket-wire-boundary.test.ts
 apps/web/src/domains/creator/live/studio-live-stamp-overlay.test.ts
 apps/web/src/domains/creator/live/studio-live-transform-*.test.ts
 apps/web/src/domains/creator/live/studio-opfs-asset-store.test.ts

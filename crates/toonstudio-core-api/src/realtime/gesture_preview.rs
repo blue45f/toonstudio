@@ -4,7 +4,7 @@
 use serde_json::{json, Map, Value};
 
 use crate::realtime::signal::relay::room_key_for_work;
-use crate::realtime::sio::packet::SioPacket;
+use crate::realtime::native_wire::NativePacket;
 use crate::realtime::room_types::{
     ack_err, ack_ok, has_control_char, require_strict_object, utf16_len, MAX_WORK_ID_LEN,
 };
@@ -126,7 +126,7 @@ pub(crate) fn handle_gesture_preview_locked(
         .map(|r| r.members.iter().cloned().collect())
         .unwrap_or_default();
     // 웹 클라이언트 `parseStudioLiveGesturePreviewSocketRelay`는 정확히 2개 키(`connectionId`, `preview`)만 허용한다.
-    let ev = SioPacket::event(
+    let ev = NativePacket::event(
         &nsp,
         None,
         GESTURE_PREVIEW_EVENT,

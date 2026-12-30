@@ -1,10 +1,9 @@
 #![forbid(unsafe_code)]
 //! `RealtimeHub` 음향 바인딩 검증·단일 대상 무효화·다중 인스턴스 fail-closed·오류 매핑·요청 검증 테스트.
 
-use std::collections::VecDeque;
-use std::sync::{Arc, Mutex};
+use std::sync::Arc;
 
-use serde_json::{json, Value};
+use serde_json::json;
 
 use super::pg17_world_acoustic::{
     map_acoustic_pg_err, parse_positive_revision_str, verify_live_binding,
@@ -20,7 +19,7 @@ use crate::pg_rw::PgRwError;
 use crate::realtime::acoustic_binding::{
     verify_studio_live_admission_ticket, STUDIO_ACOUSTIC_CONVERSATION_EVENT,
 };
-use crate::realtime::sio::packet::SioPacket;
+use crate::realtime::native_wire::NativePacket;
 use crate::realtime::hub::RealtimeHub;
 use crate::realtime::sink::ClientSink;
 use crate::routes::CoreState;
@@ -50,10 +49,9 @@ fn sign_ticket(secret: &str, user_id: &str, sv: u64, iat_s: u64, exp_s: u64, sex
 }
 
 fn connect_sid(hub: &RealtimeHub, eio_sid: &str) -> String {
-    let payload = hub.drain_polling_payload(eio_sid).expect("connect payload");
-    let start = payload.find('{').expect("connect json");
-    let val: Value = serde_json::from_str(&payload[start..]).expect("connect json value");
-    val["sid"].as_str().expect("sid").to_string()
+    let payload = hub.drain_captured_payload_for_test(eio_sid).expect("connect payload");
+    let pkt = NativePacket::decode_text(&payload).expect("connect");
+    pkt.data.expect("connect data")["sid"].as_str().expect("sid").to_string()
 }
 
 fn err_cc(err: &ApiError) -> Option<&str> {
@@ -76,18 +74,18 @@ fn realtime_hub_verify_acoustic_binding_requires_verified_session_and_exact_iden
 
     // 1. 서명된 티켓으로 접속 + studio:join(clientInstanceId) -> 정확히 일치
     let eio_a = "eio-bind-alice";
-    hub.open_eio_session(eio_a, ClientSink::Polling(Arc::new(Mutex::new(VecDeque::new()))));
-    hub.handle_sio_packet(
+    hub.open_live_session(eio_a, ClientSink::new_capture());
+    hub.handle_native_packet(
         eio_a,
-        SioPacket::connect("/studio-live", Some(json!({ "sessionToken": ticket }))),
+        NativePacket::connect("/studio-live", Some(json!({ "sessionToken": ticket }))),
         &[],
     );
     let conn_a = connect_sid(&hub, eio_a);
     assert!(hub.verify_acoustic_binding("w1", "u-alice", 3, &conn_a, "tab-a").is_none());
 
-    hub.handle_sio_packet(
+    hub.handle_native_packet(
         eio_a,
-        SioPacket::event(
+        NativePacket::event(
             "/studio-live",
             None,
             "studio:join",
@@ -112,19 +110,19 @@ fn realtime_hub_verify_acoustic_binding_requires_verified_session_and_exact_iden
 
     // 3. 평문 sessionVersion 스푸핑 및 잘못된 sessionToken(쿠키 폴백 금지) 거부
     let eio_spoof = "eio-bind-spoof";
-    hub.open_eio_session(eio_spoof, ClientSink::Polling(Arc::new(Mutex::new(VecDeque::new()))));
-    hub.handle_sio_packet(
+    hub.open_live_session(eio_spoof, ClientSink::new_capture());
+    hub.handle_native_packet(
         eio_spoof,
-        SioPacket::connect(
+        NativePacket::connect(
             "/studio-live",
             Some(json!({ "userId": "u-alice", "sessionVersion": 3 })),
         ),
         &[],
     );
     let conn_spoof = connect_sid(&hub, eio_spoof);
-    hub.handle_sio_packet(
+    hub.handle_native_packet(
         eio_spoof,
-        SioPacket::event(
+        NativePacket::event(
             "/studio-live",
             None,
             "studio:join",
@@ -135,24 +133,24 @@ fn realtime_hub_verify_acoustic_binding_requires_verified_session_and_exact_iden
     assert!(hub.verify_acoustic_binding("w1", "u-alice", 3, &conn_spoof, "tab-a").is_none());
 
     let eio_bad_tok = "eio-bind-bad-tok";
-    hub.open_eio_session_with_auth(
+    hub.open_live_session_with_auth(
         eio_bad_tok,
-        ClientSink::Polling(Arc::new(Mutex::new(VecDeque::new()))),
+        ClientSink::new_capture(),
         Some(VerifiedSession {
             user_id: "u-alice".into(),
             session_version: 3,
             expires_at_ms: unix_timestamp_ms() + 60_000,
         }),
     );
-    hub.handle_sio_packet(
+    hub.handle_native_packet(
         eio_bad_tok,
-        SioPacket::connect("/studio-live", Some(json!({ "sessionToken": "invalid.jwt.sig" }))),
+        NativePacket::connect("/studio-live", Some(json!({ "sessionToken": "invalid.jwt.sig" }))),
         &[],
     );
     let conn_bad_tok = connect_sid(&hub, eio_bad_tok);
-    hub.handle_sio_packet(
+    hub.handle_native_packet(
         eio_bad_tok,
-        SioPacket::event(
+        NativePacket::event(
             "/studio-live",
             None,
             "studio:join",
@@ -163,16 +161,16 @@ fn realtime_hub_verify_acoustic_binding_requires_verified_session_and_exact_iden
     assert!(hub.verify_acoustic_binding("w1", "u-alice", 3, &conn_bad_tok, "tab-a").is_none());
 
     // 4. 퇴장·연결 해제 후 바인딩 소실
-    hub.handle_sio_packet(
+    hub.handle_native_packet(
         eio_a,
-        SioPacket::event("/studio-live", None, "studio:leave", vec![json!({ "workId": "w1" })]),
+        NativePacket::event("/studio-live", None, "studio:leave", vec![json!({ "workId": "w1" })]),
         &[],
     );
     assert!(hub.verify_acoustic_binding("w1", "u-alice", 3, &conn_a, "tab-a").is_none());
 
-    hub.handle_sio_packet(
+    hub.handle_native_packet(
         eio_a,
-        SioPacket::event(
+        NativePacket::event(
             "/studio-live",
             None,
             "studio:join",
@@ -181,7 +179,7 @@ fn realtime_hub_verify_acoustic_binding_requires_verified_session_and_exact_iden
         &[],
     );
     assert!(hub.verify_acoustic_binding("w1", "u-alice", 3, &conn_a, "tab-a").is_some());
-    hub.close_eio_session(eio_a);
+    hub.close_live_session(eio_a);
     assert!(hub.verify_acoustic_binding("w1", "u-alice", 3, &conn_a, "tab-a").is_none());
 }
 
@@ -189,20 +187,20 @@ fn realtime_hub_verify_acoustic_binding_requires_verified_session_and_exact_iden
 fn realtime_hub_cookie_session_works_and_expired_session_fails_closed() {
     let hub = RealtimeHub::new();
     let eio_ok = "eio-cookie-ok";
-    hub.open_eio_session_with_auth(
+    hub.open_live_session_with_auth(
         eio_ok,
-        ClientSink::Polling(Arc::new(Mutex::new(VecDeque::new()))),
+        ClientSink::new_capture(),
         Some(VerifiedSession {
             user_id: "u-cookie".into(),
             session_version: 5,
             expires_at_ms: unix_timestamp_ms() + 60_000,
         }),
     );
-    hub.handle_sio_packet(eio_ok, SioPacket::connect("/studio-live", None), &[]);
+    hub.handle_native_packet(eio_ok, NativePacket::connect("/studio-live", None), &[]);
     let conn_ok = connect_sid(&hub, eio_ok);
-    hub.handle_sio_packet(
+    hub.handle_native_packet(
         eio_ok,
-        SioPacket::event(
+        NativePacket::event(
             "/studio-live",
             None,
             "studio:join",
@@ -213,20 +211,20 @@ fn realtime_hub_cookie_session_works_and_expired_session_fails_closed() {
     assert!(hub.verify_acoustic_binding("w9", "u-cookie", 5, &conn_ok, "tab-cookie").is_some());
 
     let eio_exp = "eio-cookie-exp";
-    hub.open_eio_session_with_auth(
+    hub.open_live_session_with_auth(
         eio_exp,
-        ClientSink::Polling(Arc::new(Mutex::new(VecDeque::new()))),
+        ClientSink::new_capture(),
         Some(VerifiedSession {
             user_id: "u-cookie".into(),
             session_version: 5,
             expires_at_ms: unix_timestamp_ms().saturating_sub(1_000),
         }),
     );
-    hub.handle_sio_packet(eio_exp, SioPacket::connect("/studio-live", None), &[]);
+    hub.handle_native_packet(eio_exp, NativePacket::connect("/studio-live", None), &[]);
     let conn_exp = connect_sid(&hub, eio_exp);
-    hub.handle_sio_packet(
+    hub.handle_native_packet(
         eio_exp,
-        SioPacket::event(
+        NativePacket::event(
             "/studio-live",
             None,
             "studio:join",
@@ -242,21 +240,21 @@ fn notify_acoustic_invalidation_targets_single_connection_and_never_broadcasts()
     let hub = RealtimeHub::new();
     let eio_a = "eio-inv-a";
     let eio_b = "eio-inv-b";
-    hub.open_eio_session(eio_a, ClientSink::Polling(Arc::new(Mutex::new(VecDeque::new()))));
-    hub.open_eio_session(eio_b, ClientSink::Polling(Arc::new(Mutex::new(VecDeque::new()))));
-    hub.handle_sio_packet(eio_a, SioPacket::connect("/studio-live", Some(json!({ "userId": "ua" }))), &[]);
-    hub.handle_sio_packet(eio_b, SioPacket::connect("/studio-live", Some(json!({ "userId": "ub" }))), &[]);
+    hub.open_live_session(eio_a, ClientSink::new_capture());
+    hub.open_live_session(eio_b, ClientSink::new_capture());
+    hub.handle_native_packet(eio_a, NativePacket::connect("/studio-live", Some(json!({ "userId": "ua" }))), &[]);
+    hub.handle_native_packet(eio_b, NativePacket::connect("/studio-live", Some(json!({ "userId": "ub" }))), &[]);
     let conn_a = connect_sid(&hub, eio_a);
     let _conn_b = connect_sid(&hub, eio_b);
     for eio in [eio_a, eio_b] {
-        hub.handle_sio_packet(
+        hub.handle_native_packet(
             eio,
-            SioPacket::event("/studio-live", None, "studio:join", vec![json!({ "workId": "w-room" })]),
+            NativePacket::event("/studio-live", None, "studio:join", vec![json!({ "workId": "w-room" })]),
             &[],
         );
     }
-    let _ = hub.drain_polling_payload(eio_a);
-    let _ = hub.drain_polling_payload(eio_b);
+    let _ = hub.drain_captured_payload_for_test(eio_a);
+    let _ = hub.drain_captured_payload_for_test(eio_b);
 
     let payload = json!({
         "version": 1,
@@ -265,8 +263,8 @@ fn notify_acoustic_invalidation_targets_single_connection_and_never_broadcasts()
         "selfSessionEpoch": EPOCH_A,
     });
     assert!(hub.notify_acoustic_conversation_invalidation(&conn_a, &payload));
-    let recv_a = hub.drain_polling_payload(eio_a).expect("target payload");
-    let recv_b = hub.drain_polling_payload(eio_b).expect("b noop");
+    let recv_a = hub.drain_captured_payload_for_test(eio_a).expect("target payload");
+    let recv_b = hub.drain_captured_payload_for_test(eio_b).expect("b noop");
     assert!(recv_a.contains(STUDIO_ACOUSTIC_CONVERSATION_EVENT), "got {recv_a}");
     assert!(recv_a.contains(EPOCH_A), "got {recv_a}");
     assert!(!recv_b.contains(STUDIO_ACOUSTIC_CONVERSATION_EVENT), "leaked broadcast to peer: {recv_b}");

@@ -6,7 +6,7 @@ use serde_json::{json, Value};
 use crate::crypto::{format_iso8601_utc, unix_timestamp_ms};
 use crate::realtime::signal::relay::room_key_for_work;
 use crate::realtime::gesture_preview::{handle_gesture_preview_locked, GESTURE_PREVIEW_EVENT};
-use crate::realtime::sio::packet::SioPacket;
+use crate::realtime::native_wire::NativePacket;
 use crate::realtime::project_space::{
     dispatch_project_space_event_locked, is_project_space_event,
 };
@@ -219,7 +219,7 @@ fn emit_cleanup_ephemeral_events(
 ) {
     let room_key = room_key_for_work(work_id);
     if let Some(voice) = left_voice {
-        let ev = SioPacket::event(
+        let ev = NativePacket::event(
             nsp,
             None,
             "studio:voice:leave",
@@ -232,7 +232,7 @@ fn emit_cleanup_ephemeral_events(
         RealtimeHub::queue_room_broadcast(guard, &room_key, members, Some(conn_id), ev, outgoing);
     }
     if let Some(share) = stopped_share {
-        let ev = SioPacket::event(
+        let ev = NativePacket::event(
             nsp,
             None,
             "studio:screen:stop",
@@ -285,7 +285,7 @@ fn handle_chat_send_locked(
     }
     let sent_at = format_iso8601_utc(now_ms);
     let members = room_members(guard, &room_key);
-    let ev = SioPacket::event(
+    let ev = NativePacket::event(
         &nsp,
         None,
         "studio:chat:message",
@@ -368,7 +368,7 @@ fn handle_voice_join_locked(
                 conn.meta.voice_member = None;
             }
             let members = room_members(guard, &room_key);
-            let leave_ev = SioPacket::event(
+            let leave_ev = NativePacket::event(
                 &nsp,
                 None,
                 "studio:voice:leave",
@@ -386,7 +386,7 @@ fn handle_voice_join_locked(
     if let Some(prev) = current_voice.filter(|v| v.call_id != call_id || v.work_id != work_id) {
         let prev_room_key = room_key_for_work(&prev.work_id);
         let prev_members = room_members(guard, &prev_room_key);
-        let leave_ev = SioPacket::event(
+        let leave_ev = NativePacket::event(
             &nsp,
             None,
             "studio:voice:leave",
@@ -416,7 +416,7 @@ fn handle_voice_join_locked(
         .collect();
 
     let members = room_members(guard, &room_key);
-    let join_ev = SioPacket::event(
+    let join_ev = NativePacket::event(
         &nsp,
         None,
         "studio:voice:join",
@@ -428,7 +428,7 @@ fn handle_voice_join_locked(
     );
     RealtimeHub::queue_room_broadcast(guard, &room_key, &members, Some(conn_id), join_ev, outgoing);
 
-    let snapshot_ev = SioPacket::event(
+    let snapshot_ev = NativePacket::event(
         &nsp,
         None,
         "studio:voice:snapshot",
@@ -496,7 +496,7 @@ fn handle_voice_state_locked(
         (conn.nsp.clone(), voice.to_public_json())
     };
     let members = room_members(guard, &room_key);
-    let state_ev = SioPacket::event(&nsp, None, "studio:voice:state", vec![member_json.clone()]);
+    let state_ev = NativePacket::event(&nsp, None, "studio:voice:state", vec![member_json.clone()]);
     RealtimeHub::queue_room_broadcast(guard, &room_key, &members, Some(conn_id), state_ev, outgoing);
     ack_ok(json!({ "member": member_json }))
 }
@@ -542,7 +542,7 @@ fn handle_voice_leave_locked(
         conn.nsp.clone()
     };
     let members = room_members(guard, &room_key);
-    let leave_ev = SioPacket::event(
+    let leave_ev = NativePacket::event(
         &nsp,
         None,
         "studio:voice:leave",
