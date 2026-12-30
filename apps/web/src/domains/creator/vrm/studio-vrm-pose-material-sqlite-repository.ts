@@ -1,5 +1,6 @@
 /** V12 SQLite/OPFS authority for the engine-neutral VRM pose-material library. */
 
+import { createStudioPrivatePoseRow, StudioPoseRowConflict } from "../workspace/studio-private-pose-row";
 import { acquireStudioLocalDatabase } from "../workspace/local-database-runtime";
 import {
   EMPTY_STUDIO_POSE_MATERIAL_LIBRARY,
@@ -34,6 +35,7 @@ export class StudioVrmPoseMaterialSqliteError extends Error {
 export interface StudioVrmPoseMaterialSqliteRepository {
   readonly authority: "sqlite";
   load(): Promise<StudioPoseMaterialLibraryPayload>;
+  checkSnapshot?(): Promise<void>;
   save(payload: StudioPoseMaterialLibraryPayload): Promise<StudioPoseMaterialLibraryPayload>;
 }
 
@@ -86,7 +88,8 @@ function serializePayload(payload: StudioPoseMaterialLibraryPayload): string {
 }
 
 function unavailable(error: unknown, operation: string): never {
-  if (error instanceof StudioVrmPoseMaterialSqliteError) throw error;
+  if (error instanceof StudioVrmPoseMaterialSqliteError || error instanceof StudioPoseRowConflict
+    || (error instanceof DOMException && error.name === "AbortError")) throw error;
   throw new StudioVrmPoseMaterialSqliteError(
     "unavailable",
     `VRM pose-material SQLite ${operation} failed: ${
@@ -99,56 +102,27 @@ function unavailable(error: unknown, operation: string): never {
 export function createStudioVrmPoseMaterialSqliteRepository(
   options: StudioVrmPoseMaterialSqliteRepositoryOptions = {},
 ): StudioVrmPoseMaterialSqliteRepository {
-  const acquireDatabase = options.acquireDatabase ?? acquireStudioLocalDatabase;
-  let mutationTail: Promise<void> = Promise.resolve();
-
-  function enqueue<T>(operation: () => Promise<T>): Promise<T> {
-    const result = mutationTail.then(operation, operation);
-    mutationTail = result.then(() => undefined, () => undefined);
-    return result;
-  }
-
-  async function database(): Promise<StudioLocalDatabase> {
-    try {
-      return await acquireDatabase();
-    } catch (error) {
-      unavailable(error, "open");
-    }
-  }
-
+  const row = createStudioPrivatePoseRow(
+    options.acquireDatabase ?? acquireStudioLocalDatabase,
+    STUDIO_VRM_POSE_MATERIAL_SQLITE_NAMESPACE,
+    STUDIO_VRM_POSE_MATERIAL_SQLITE_KEY,
+  );
   return {
     authority: "sqlite",
-
     async load() {
-      await mutationTail;
       try {
-        const raw = await (await database()).kvGet(
-          STUDIO_VRM_POSE_MATERIAL_SQLITE_NAMESPACE,
-          STUDIO_VRM_POSE_MATERIAL_SQLITE_KEY,
-        );
-        return raw === null
+        return await row.load(raw => raw === null
           ? EMPTY_STUDIO_POSE_MATERIAL_LIBRARY
-          : parseCanonicalStudioVrmPoseMaterialLibrary(raw);
+          : parseCanonicalStudioVrmPoseMaterialLibrary(raw));
       } catch (error) {
         unavailable(error, "read");
       }
     },
-
+    checkSnapshot: row.checkSnapshot,
     save(payload) {
       const serialized = serializePayload(payload);
       const canonical = parseCanonicalStudioVrmPoseMaterialLibrary(serialized);
-      return enqueue(async () => {
-        try {
-          await (await database()).kvSet(
-            STUDIO_VRM_POSE_MATERIAL_SQLITE_NAMESPACE,
-            STUDIO_VRM_POSE_MATERIAL_SQLITE_KEY,
-            serialized,
-          );
-          return canonical;
-        } catch (error) {
-          unavailable(error, "write");
-        }
-      });
+      return row.save(serialized).then(() => canonical, error => unavailable(error, "write"));
     },
   };
 }

@@ -2,6 +2,7 @@
 
 import { EMPTY_STUDIO_BG3D_LT_USER_PRESET_PAYLOAD } from "../bg3d/studio-bg3d-lt-preset-library";
 import { STUDIO_BG3D_LT_PRESET_MAX_BYTES, parseStudioBg3dLtPresetPayload, serializeStudioBg3dLtPresetPayload, type StudioBg3dLtPresetPayload } from "../bg3d/studio-bg3d-lt-presets";
+import { createStudioPrivatePoseRow, StudioPoseRowConflict } from "../workspace/studio-private-pose-row";
 import { acquireStudioLocalDatabase } from "../workspace/local-database-runtime";
 
 import { STUDIO_MANNEQUIN_STATE_DOC_MAX_BYTES, parseStudioMannequinState, serializeStudioMannequinState, type StudioMannequinPersistentState } from "./studio-mannequin-poses";
@@ -63,7 +64,8 @@ function invalid(message: string, cause?: unknown): never {
 }
 
 function unavailable(operation: string, cause: unknown): never {
-  if (cause instanceof StudioSmallCreativeSqliteError) throw cause;
+  if (cause instanceof StudioSmallCreativeSqliteError || cause instanceof StudioPoseRowConflict
+    || (cause instanceof DOMException && cause.name === "AbortError")) throw cause;
   throw new StudioSmallCreativeSqliteError(
     "unavailable",
     `${operation}: ${cause instanceof Error ? cause.message : String(cause)}`,
@@ -139,43 +141,26 @@ async function openDatabase(
 export function createStudioMannequinStateSqliteRepository(
   options: StudioSmallCreativeSqliteRepositoryOptions = {},
 ): StudioMannequinStateSqliteRepository {
-  const acquireDatabase = options.acquireDatabase ?? acquireStudioLocalDatabase;
-  let mutationTail: Promise<void> = Promise.resolve();
-
+  const row = createStudioPrivatePoseRow(
+    options.acquireDatabase ?? acquireStudioLocalDatabase,
+    STUDIO_MANNEQUIN_STATE_SQLITE_NAMESPACE,
+    STUDIO_MANNEQUIN_STATE_SQLITE_KEY,
+  );
   return {
     authority: "sqlite",
-
     async load() {
-      await mutationTail;
       try {
-        const database = await openDatabase(acquireDatabase, "Mannequin SQLite open failed");
-        const raw = await database.kvGet(
-          STUDIO_MANNEQUIN_STATE_SQLITE_NAMESPACE,
-          STUDIO_MANNEQUIN_STATE_SQLITE_KEY,
-        );
-        return raw === null ? null : parseCanonicalStudioMannequinSqliteState(raw);
+        return await row.load(raw => raw === null ? null : parseCanonicalStudioMannequinSqliteState(raw));
       } catch (cause) {
         unavailable("Mannequin SQLite read failed", cause);
       }
     },
-
     save(state) {
       const canonical = serializeCanonicalMannequinState(state);
-      const result = mutationTail.then(async () => {
-        try {
-          const database = await openDatabase(acquireDatabase, "Mannequin SQLite open failed");
-          await database.kvSet(
-            STUDIO_MANNEQUIN_STATE_SQLITE_NAMESPACE,
-            STUDIO_MANNEQUIN_STATE_SQLITE_KEY,
-            canonical.raw,
-          );
-          return canonical.state;
-        } catch (cause) {
-          unavailable("Mannequin SQLite write failed", cause);
-        }
-      });
-      mutationTail = result.then(() => undefined, () => undefined);
-      return result;
+      return row.save(canonical.raw).then(
+        () => canonical.state,
+        cause => unavailable("Mannequin SQLite write failed", cause),
+      );
     },
   };
 }
@@ -226,12 +211,11 @@ export function createStudioBg3dLtPresetSqliteRepository(
   };
 }
 
-let productMannequinRepository: StudioMannequinStateSqliteRepository | null = null;
 let productBg3dLtPresetRepository: StudioBg3dLtPresetSqliteRepository | null = null;
 
 export function getProductStudioMannequinStateSqliteRepository(): StudioMannequinStateSqliteRepository {
-  productMannequinRepository ??= createStudioMannequinStateSqliteRepository();
-  return productMannequinRepository;
+  // 추출 포즈와 편집 패널의 마지막 읽기 시점은 서로 다르다.
+  return createStudioMannequinStateSqliteRepository();
 }
 
 export function getProductStudioBg3dLtPresetSqliteRepository(): StudioBg3dLtPresetSqliteRepository {

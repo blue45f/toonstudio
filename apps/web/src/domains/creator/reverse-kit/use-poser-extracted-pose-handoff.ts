@@ -35,15 +35,18 @@ import {
   type StudioMannequinPersistentState,
 } from "../scene-3d/studio-mannequin-poses";
 import type { StudioMannequinCameraRequest } from "../scene-3d/studio-mannequin-poser-panel-contract";
+import { readStudioPoseAccount, StudioPoseRowConflict } from "../workspace/studio-private-pose-row";
 import type { ExtractedPoseMetadata } from "./reverse-cut-pose-extractor";
 import {
   consumeRefPoseOverlay,
   deleteUserPosePreset,
+  isStoredUserPosePresetCurrent,
   listUserPosePresets,
   saveUserPosePreset,
   type RefPoseOverlayPayload,
   type UserPosePresetRecord,
 } from "./user-pose-preset-store";
+import { useApp } from "@/shared/lib/store";
 import { toast } from "@/shared/lib/toast-store";
 
 const VALID_EXPRESSIONS: ReadonlySet<QuickExpressionPresetId> = new Set([
@@ -92,48 +95,59 @@ export function resolveValidHandGripIds(raw: string): {
   };
 }
 
-/**
- * 추출된 3D 마네킹 관절을 로컬 SQLite 상태 저장소에 정본 형태로 기록해
- * `StudioMannequinPoserPanel` 이 마운트/재하이드레이션 시 즉시 반영하도록 돕는다.
- */
+function mergeDetectedHands(existing: StudioMannequinPersistentState["hands"], grips: ExtractedPoseMetadata["handGrips"]) {
+  if (!grips.left && !grips.right) return existing;
+  const left = grips.left && resolveHandGripQuickPreset(grips.left, "left");
+  const right = grips.right && resolveHandGripQuickPreset(grips.right, "right");
+  return canonicalizeStudioMannequinHands({
+    fingerPose: {
+      left: left?.fingerPose.left ?? existing?.fingerPose.left,
+      right: right?.fingerPose.right ?? existing?.fingerPose.right,
+    },
+    leftSplayDeg: left?.splayDeg ?? existing?.leftSplayDeg,
+    rightSplayDeg: right?.splayDeg ?? existing?.rightSplayDeg,
+  });
+}
+
+/** 읽기가 실패하면 기존 인형에 합칠 수 없다. 빈 문서로 간주해 덮어쓰지 않는다. */
 export async function persistExtractedMannequinPoseState(
   extracted: ExtractedPoseMetadata,
   bodyParams?: StudioMannequinBodyParams,
+  isCurrent: () => boolean = () => true,
 ): Promise<boolean> {
-  if (extracted.status !== "extracted" || Object.keys(extracted.mannequinJoints).length === 0) {
+  if (!isCurrent() || extracted.status !== "extracted" || !extracted.appliedJointCount || !Object.keys(extracted.mannequinJoints).length) {
     return false;
   }
   try {
     const repo = getProductStudioMannequinStateSqliteRepository();
-    const existing = await repo.load().catch(() => null);
+    const existing = await repo.load();
+    if (!isCurrent()) return false;
     const params = clampStudioMannequinBodyParams(
       bodyParams ?? existing?.params ?? STUDIO_MANNEQUIN_DEFAULT_BODY_PARAMS,
     );
+    const changes = { ...extracted.mannequinJoints };
+    if (!extracted.handGrips.left) delete changes.leftHand;
+    if (!extracted.handGrips.right) delete changes.rightHand;
+    if (!Object.keys(changes).length) return false;
     const pose = normalizeStudioMannequinPose({
-      joints: extracted.mannequinJoints,
-      pelvisOffset: extracted.pelvisOffset ?? [0, 0, 0],
+      joints: { ...existing?.pose.joints, ...changes },
+      pelvisOffset: existing?.pose.pelvisOffset ?? extracted.pelvisOffset,
     });
-    const handSpec = resolveHandGripQuickPreset(extracted.handGripId, "both");
-    const hands = canonicalizeStudioMannequinHands({
-      fingerPose: handSpec.fingerPose,
-      leftSplayDeg: handSpec.splayDeg,
-      rightSplayDeg: handSpec.splayDeg,
-    });
-    const rig = canonicalizeStudioMannequinRigState({
-      ...existing?.rig,
-      expression: extracted.expressionId,
-    });
+    const hands = mergeDetectedHands(existing?.hands, extracted.handGrips);
+    const rig = extracted.expressionDetected
+      ? canonicalizeStudioMannequinRigState({ ...existing?.rig, expression: extracted.expressionId })
+      : existing?.rig;
     const nextState: StudioMannequinPersistentState = {
       params,
       pose,
       ...(hands ? { hands } : {}),
       ...(existing?.partner ? { partner: existing.partner } : {}),
+      ...(existing?.imported ? { imported: existing.imported } : {}),
       ...(rig ? { rig } : {}),
     };
-    await repo.save(nextState);
-    return true;
-  } catch (error) {
-    void error;
+    const saved = await repo.save(nextState);
+    return !!saved && isCurrent();
+  } catch {
     return false;
   }
 }
@@ -177,7 +191,8 @@ export function usePoserExtractedPoseHandoff<
   TLensId extends string,
   TSolverId extends string,
 >(options: UsePoserExtractedPoseHandoffOptions<TLensId, TSolverId>) {
-  const [refPoseOverlay, setRefPoseOverlay] = useState<RefPoseOverlayPayload | null>(null);
+  const [account] = useState(readStudioPoseAccount);
+  const [refPoseOverlay, writeRefPoseOverlay] = useState<RefPoseOverlayPayload | null>(null);
   const [refPoseVisible, setRefPoseVisible] = useState(true);
   const [refPoseOpacity, setRefPoseOpacity] = useState(0.35);
   const [userPresets, setUserPresets] = useState<readonly UserPosePresetRecord[]>([]);
@@ -186,9 +201,32 @@ export function usePoserExtractedPoseHandoff<
 
   const optionsRef = useRef(options);
   optionsRef.current = options;
+  const mounted = useRef(false);
+  const generation = useRef(0);
+  const catalogGeneration = useRef(0);
+  const requestGuard = useCallback(() => {
+    const { userId, authGeneration } = useApp.getState();
+    return () => mounted.current && account.isCurrent()
+      && useApp.getState().userId === userId && useApp.getState().authGeneration === authGeneration;
+  }, [account]);
+  const setRefPoseOverlay = useCallback((value: RefPoseOverlayPayload | null) => {
+    generation.current++;
+    writeRefPoseOverlay(value);
+  }, []);
+  useEffect(() => {
+    mounted.current = true;
+    return () => { mounted.current = false; };
+  }, []);
 
-  const applyExtractedPose = useCallback(async (extracted: ExtractedPoseMetadata) => {
+  const applyExtractedPose = useCallback(async function apply(
+    extracted: ExtractedPoseMetadata, bodyParams?: StudioMannequinBodyParams, restoreSettings?: () => void,
+    retryPreset?: () => Promise<void>,
+  ): Promise<void> {
     const opts = optionsRef.current;
+    const token = ++generation.current;
+    const live = requestGuard();
+    const current = () => live() && generation.current === token && optionsRef.current.refPoseParam === opts.refPoseParam;
+    if (!current()) return;
     if (extracted.status !== "extracted") {
       toast(
         opts.pickLang(
@@ -200,36 +238,57 @@ export function usePoserExtractedPoseHandoff<
       return;
     }
 
-    const expressionId = resolveValidExpressionId(extracted.expressionId);
-    const grip = resolveValidHandGripIds(extracted.handGripId);
-    opts.setActiveExpression(expressionId);
-    opts.quickActionRef.current?.applyExpression(expressionId);
-    opts.setHandGripRequest((prev) => ({
-      gripId: grip.multiGripId,
-      syncAllActors: false,
-      nonce: prev.nonce + 1,
-    }));
-    opts.quickActionRef.current?.applyHandGrip(grip.quickGripId, false);
-
-    const persisted = await persistExtractedMannequinPoseState(extracted);
-    if (persisted) {
-      opts.onReloadPanel();
+    const persisted = await persistExtractedMannequinPoseState(extracted, bodyParams, current);
+    if (!current()) return;
+    if (!persisted) {
+      toast(opts.pickLang(
+        "추출한 자세를 저장하지 못해 현재 인형을 그대로 뒀어요. 저장 상태를 확인한 뒤 다시 시도해 주세요.",
+        "The extracted pose could not be saved. The current figure was kept. Check storage and try again.",
+      ), {
+        tone: "error",
+        action: { label: opts.pickLang("다시 시도", "Retry"), onAction: () => {
+          if (current()) void (retryPreset ? retryPreset() : apply(extracted, bodyParams, restoreSettings));
+        } },
+      });
+      return;
     }
+    restoreSettings?.();
+    if (extracted.expressionDetected) {
+      opts.setActiveExpression(extracted.expressionId);
+      opts.quickActionRef.current?.applyExpression(extracted.expressionId);
+    }
+    // 빠른 파지는 양손을 동시에 바꾼다. 한쪽만 감지됐거나 모양이 다르면 저장한 손별 상태만 읽는다.
+    const { left, right } = extracted.handGrips;
+    if (left && left === right) {
+      const grip = resolveValidHandGripIds(left);
+      opts.setHandGripRequest(prev => ({ gripId: grip.multiGripId, syncAllActors: false, nonce: prev.nonce + 1 }));
+      opts.quickActionRef.current?.applyHandGrip(grip.quickGripId, false);
+    }
+    opts.onReloadPanel();
 
     const percent = Math.round(extracted.overallConfidence * 100);
-    const lowNoticeKo = extracted.lowConfidenceGroups.length > 0
-      ? ` · 보정 권장: ${extracted.lowConfidenceGroups.join(", ")}`
-      : "";
+    const kept = [
+      !extracted.expressionDetected && opts.pickLang("표정", "expression"),
+      !left && opts.pickLang("왼손", "left hand"),
+      !right && opts.pickLang("오른손", "right hand"),
+    ].filter(Boolean).join(opts.pickLang("·", ", "));
+    const labels = {
+      torso: opts.pickLang("몸통", "torso"), leftArm: opts.pickLang("왼팔", "left arm"),
+      rightArm: opts.pickLang("오른팔", "right arm"), leftLeg: opts.pickLang("왼다리", "left leg"),
+      rightLeg: opts.pickLang("오른다리", "right leg"),
+    };
+    const review = extracted.lowConfidenceGroups.map(id => labels[id]).join(", ");
     toast(
       opts.pickLang(
-        `3D 포즈 자동 추출 적용됨 · 관절 ${extracted.appliedJointCount}개 · 신뢰도 ${percent}%${lowNoticeKo}`,
-        `Applied extracted 3D pose · ${extracted.appliedJointCount} joints · ${percent}% confidence`,
+        `추출한 자세를 적용했어요 · 신뢰도 ${percent}%${kept ? ` · ${kept} 유지` : ""}${review ? ` · ${review} 확인 권장` : ""}`,
+        `Applied the pose · ${percent}% confidence${kept ? ` · Kept ${kept}` : ""}${review ? ` · Check ${review}` : ""}`,
       ),
       { tone: "success", durationMs: 4_000 },
     );
-  }, []);
+  }, [requestGuard]);
 
   useEffect(() => {
+    if (!account.isCurrent()) return;
     const refPoseParam = options.refPoseParam;
     if (!refPoseParam || consumedRefPoseRef.current === refPoseParam || typeof window === "undefined") {
       return;
@@ -242,18 +301,32 @@ export function usePoserExtractedPoseHandoff<
     if (payload.extractedPose) {
       void applyExtractedPose(payload.extractedPose);
     }
-  }, [applyExtractedPose, options.refPoseParam]);
+  }, [account, applyExtractedPose, options.refPoseParam, setRefPoseOverlay]);
 
   const loadUserPresets = useCallback(async () => {
+    const live = requestGuard();
+    if (!live()) return;
+    const request = ++catalogGeneration.current;
     try {
-      setUserPresets(await listUserPosePresets());
-    } catch (error) {
-      void error;
-      setUserPresets([]);
+      const presets = await listUserPosePresets();
+      if (live() && catalogGeneration.current === request) setUserPresets(presets);
+    } catch {
+      if (!live() || catalogGeneration.current !== request) return;
+      toast(optionsRef.current.pickLang("내 포즈를 읽지 못했어요. 목록을 다시 열어 주세요.", "Could not read your poses. Reopen the list."), { tone: "error" });
     }
-  }, []);
+  }, [requestGuard]);
+
+  const reportPresetChange = useCallback(async () => {
+    toast(optionsRef.current.pickLang(
+      "다른 창에서 이 포즈를 변경하거나 삭제했어요. 최신 목록에서 다시 선택해 주세요.",
+      "This pose changed or was deleted in another window. Choose it again from the latest list.",
+    ), { tone: "error" });
+    await loadUserPresets();
+  }, [loadUserPresets]);
 
   const handleSaveUserPreset = useCallback(async () => {
+    const live = requestGuard();
+    if (!live()) return;
     const opts = optionsRef.current;
     try {
       const snapshot = opts.quickActionRef.current?.readUserPosePreset?.();
@@ -266,41 +339,69 @@ export function usePoserExtractedPoseHandoff<
         jointSolverId: opts.jointSolver,
         posePresetId: opts.activePosePresetId,
         bodyPresetId: opts.activeBodyPreset,
-        expressionId: opts.activeExpression,
+        expressionId: snapshot.expressionId ?? opts.activeExpression,
         lightingMoodId: opts.lightingMoodId,
         handGripId: opts.handGripId,
         bodyParams: { ...snapshot.params },
         pose: snapshot.pose,
+        hands: snapshot.hands,
         refOverlayHash: refPoseOverlay?.contentHash,
         extractedPose: refPoseOverlay?.extractedPose,
       });
-      setUserPresets((prev) => [saved, ...prev.filter((item) => item.id !== saved.id)]);
-      setPresetNameInput("");
+      if (!live()) return;
+      setPresetNameInput(prev => prev === presetNameInput ? "" : prev);
       toast(
         opts.pickLang(`내 포즈 프리셋 "${saved.name}"을 저장했어요.`, `Saved pose preset "${saved.name}".`),
         { tone: "success", durationMs: 3_000 },
       );
+      await loadUserPresets();
     } catch (cause) {
+      if (!live()) return;
+      if (cause instanceof StudioPoseRowConflict) return reportPresetChange();
       toast(
         cause instanceof Error ? cause.message : opts.pickLang("포즈 프리셋 저장 실패", "Failed to save pose preset"),
         { tone: "error" },
       );
     }
-  }, [presetNameInput, refPoseOverlay, userPresets.length]);
+  }, [presetNameInput, refPoseOverlay, userPresets.length, loadUserPresets, requestGuard, reportPresetChange]);
 
   const handleDeleteUserPreset = useCallback(async (presetId: string) => {
-    await deleteUserPosePreset(presetId);
-    setUserPresets((prev) => prev.filter((item) => item.id !== presetId));
-  }, []);
+    const live = requestGuard();
+    const selected = userPresets.find(preset => preset.id === presetId);
+    if (!live() || !selected) return;
+    generation.current++;
+    try {
+      await deleteUserPosePreset(presetId, undefined, selected);
+      if (live()) await loadUserPresets();
+    } catch (error) {
+      if (!live()) return;
+      if (error instanceof StudioPoseRowConflict) return reportPresetChange();
+      toast(optionsRef.current.pickLang("포즈를 삭제하지 못했어요. 다시 시도해 주세요.", "Could not delete this pose. Try again."), { tone: "error" });
+    }
+  }, [loadUserPresets, reportPresetChange, requestGuard, userPresets]);
 
-  const handleApplyUserPreset = useCallback(async (preset: UserPosePresetRecord) => {
+  const handleApplyUserPreset = useCallback(async function restore(preset: UserPosePresetRecord): Promise<void> {
     const opts = optionsRef.current;
+    const live = requestGuard();
+    if (!live()) return;
+    const token = ++generation.current;
+    const current = () => live() && generation.current === token && optionsRef.current.refPoseParam === opts.refPoseParam;
+    try {
+      const matches = await isStoredUserPosePresetCurrent(preset);
+      if (!current()) return;
+      if (!matches) return reportPresetChange();
+    } catch {
+      if (current()) toast(opts.pickLang("저장된 포즈를 확인하지 못해 현재 자세를 유지했어요.", "Could not verify the saved pose. Your current pose was kept."), { tone: "error" });
+      return;
+    }
+    const extracted = !preset.pose && preset.extractedPose?.status === "extracted" ? preset.extractedPose : null;
     const bodyId = resolveValidBodyPresetId(preset.bodyPresetId);
     const bodyParams = clampStudioMannequinBodyParams({
       ...STUDIO_MANNEQUIN_BODY_PRESETS[bodyId].params,
       ...(preset.bodyParams ?? {}),
     });
     const applyAppearance = () => {
+      if (!live() || (!extracted && !current())) return;
       if (opts.validLensIds.includes(preset.cameraLensId as TLensId)) {
         opts.setCameraLens(preset.cameraLensId as TLensId);
       }
@@ -312,11 +413,13 @@ export function usePoserExtractedPoseHandoff<
 
       opts.setActiveBodyPreset(bodyId);
       opts.setActivePosePresetId(preset.posePresetId);
-      if (!preset.pose) void opts.applyBodyRef.current?.(bodyParams, preset.posePresetId ?? undefined);
+      if (!preset.pose && !extracted) void opts.applyBodyRef.current?.(bodyParams, preset.posePresetId ?? undefined);
 
-      const expressionId = resolveValidExpressionId(preset.expressionId);
-      opts.setActiveExpression(expressionId);
-      opts.quickActionRef.current?.applyExpression(expressionId);
+      if (!extracted) {
+        const expressionId = resolveValidExpressionId(preset.expressionId);
+        opts.setActiveExpression(expressionId);
+        opts.quickActionRef.current?.applyExpression(expressionId);
+      }
 
       const lightingMoodId = resolveValidLightingMoodId(preset.lightingMoodId);
       opts.setLightingMoodRequest((prev) => ({ moodId: lightingMoodId, nonce: prev.nonce + 1 }));
@@ -324,16 +427,21 @@ export function usePoserExtractedPoseHandoff<
         resolveTimeOfDayFromLightingMood(lightingMoodId),
       );
 
-      const grip = resolveValidHandGripIds(preset.handGripId);
-      opts.setHandGripRequest((prev) => ({
-        gripId: grip.multiGripId,
-        syncAllActors: false,
-        nonce: prev.nonce + 1,
-      }));
-      opts.quickActionRef.current?.applyHandGrip(grip.quickGripId, false);
+      if (!extracted && !preset.hands) {
+        const grip = resolveValidHandGripIds(preset.handGripId);
+        opts.setHandGripRequest((prev) => ({
+          gripId: grip.multiGripId,
+          syncAllActors: false,
+          nonce: prev.nonce + 1,
+        }));
+        opts.quickActionRef.current?.applyHandGrip(grip.quickGripId, false);
+      }
     };
     if (preset.pose) {
-      const outcome = await opts.quickActionRef.current?.applyUserPosePreset?.(bodyParams, preset.pose, applyAppearance) ?? "blocked";
+      const apply = opts.quickActionRef.current?.applyUserPosePreset;
+      const outcome = await (preset.hands ? apply?.(bodyParams, preset.pose, applyAppearance, preset.hands)
+        : apply?.(bodyParams, preset.pose, applyAppearance)) ?? "blocked";
+      if (!current()) return;
       if (outcome === "blocked") {
         toast(opts.pickLang("현재 인형에 저장 포즈를 적용할 수 없어요. 준비 상태와 관절 잠금을 확인해 주세요.", "Could not restore the saved pose. Check mannequin readiness and joint locks."), { tone: "error" });
       } else if (outcome === "applied-persistence-unconfirmed") {
@@ -341,28 +449,20 @@ export function usePoserExtractedPoseHandoff<
       }
       return;
     }
-    // Existing base-preset/reference-only path.
-    applyAppearance();
+    if (extracted) await applyExtractedPose(extracted, bodyParams, applyAppearance, () => restore(preset));
+    else applyAppearance();
+  }, [applyExtractedPose, reportPresetChange, requestGuard]);
 
-    if (preset.extractedPose?.status === "extracted") {
-      void persistExtractedMannequinPoseState(
-        preset.extractedPose,
-        bodyParams,
-      ).then((persisted) => {
-        if (persisted) opts.onReloadPanel();
-      });
-    }
-  }, []);
-
+  const visible = account.isCurrent();
   return {
-    refPoseOverlay,
+    refPoseOverlay: visible ? refPoseOverlay : null,
     setRefPoseOverlay,
     refPoseVisible,
     setRefPoseVisible,
     refPoseOpacity,
     setRefPoseOpacity,
-    userPresets,
-    presetNameInput,
+    userPresets: visible ? userPresets : [],
+    presetNameInput: visible ? presetNameInput : "",
     setPresetNameInput,
     loadUserPresets,
     handleSaveUserPreset,

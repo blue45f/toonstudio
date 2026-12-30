@@ -1653,8 +1653,10 @@ apps/web/src/domains/creator/render/useStudioDecodedRasterImage.test.tsx
 apps/web/src/domains/creator/render/worker-wasm-offload/worker-wasm-offload.test.ts
 apps/web/src/domains/creator/reverse-kit/StudioReverseAssetKitPanel.test.tsx
 apps/web/src/domains/creator/reverse-kit/StudioReversePropLift.test.tsx
+apps/web/src/domains/creator/reverse-kit/reverse-cut-pose-extractor.test.ts
 apps/web/src/domains/creator/reverse-kit/reverse-kit-cross-surface-handoff.test.tsx
 apps/web/src/domains/creator/reverse-kit/slimsam-prop-extractor.test.ts
+apps/web/src/domains/creator/reverse-kit/use-poser-extracted-pose-handoff.test.tsx
 apps/web/src/domains/creator/reverse-kit/user-pose-preset-store.test.ts
 apps/web/src/domains/creator/review/capture
 apps/web/src/domains/creator/review/comment-editor-selection.test.ts
@@ -1679,8 +1681,10 @@ apps/web/src/domains/creator/scene-3d/core-runtime/specialists/specialist-orches
 apps/web/src/domains/creator/scene-3d/core-runtime/studio-adjustment-layer-plan.test.ts
 apps/web/src/domains/creator/scene-3d/core-runtime/studio-layers.test.ts
 apps/web/src/domains/creator/scene-3d/core-runtime/studio-scene3d-cut-organization.test.ts
+apps/web/src/domains/creator/scene-3d/imported-rig/studio-mannequin-imported-sqlite.test.ts
 apps/web/src/domains/creator/scene-3d/occt-wasm-streaming.test.ts
 apps/web/src/domains/creator/scene-3d/story-scene-cues.test.ts
+apps/web/src/domains/creator/scene-3d/studio-mannequin-bg3d-preset-sqlite-repository.test.ts
 apps/web/src/domains/creator/scene-3d/studio-mannequin-foot-grounding-status-text.test.ts
 apps/web/src/domains/creator/scene-3d/studio-mannequin-foot-grounding.test.ts
 apps/web/src/domains/creator/scene-3d/studio-mannequin-hand-pose-adapter.test.ts
@@ -1928,6 +1932,7 @@ apps/web/src/domains/creator/vrm/StudioVrmJointLabels.test.tsx
 apps/web/src/domains/creator/vrm/StudioVrmMotionClipLabels.test.tsx
 apps/web/src/domains/creator/vrm/StudioVrmPoseBoneOverlay.contacts.test.tsx
 apps/web/src/domains/creator/vrm/StudioVrmPoseLibraryLabels.test.tsx
+apps/web/src/domains/creator/vrm/StudioVrmPoseMaterialPanel.test.tsx
 apps/web/src/domains/creator/vrm/StudioVrmPropAttachment.capture.test.tsx
 apps/web/src/domains/creator/vrm/StudioVrmStillInk.test.tsx
 apps/web/src/domains/creator/vrm/StudioVrmWebcamDetectionStatus.test.tsx
@@ -1994,6 +1999,7 @@ apps/web/src/domains/creator/vrm/studio-vrm-pose-between-characters.integration.
 apps/web/src/domains/creator/vrm/studio-vrm-pose-floor.integration.test.tsx
 apps/web/src/domains/creator/vrm/studio-vrm-pose-floor.test.ts
 apps/web/src/domains/creator/vrm/studio-vrm-pose-history.integration.test.tsx
+apps/web/src/domains/creator/vrm/studio-vrm-pose-material-sqlite-repository.test.ts
 apps/web/src/domains/creator/vrm/studio-vrm-pose-solver-limbs.test.ts
 apps/web/src/domains/creator/vrm/studio-vrm-poser-frame-i18n.test.tsx
 apps/web/src/domains/creator/vrm/studio-vrm-preset-limbs.test.ts

@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it } from "vitest";
 
 import { openStudioLocalDatabase } from "../../workspace/local-database";
+import { studioPoseRowKey } from "../../workspace/studio-private-pose-row";
 import { createStudioMannequinStateSqliteRepository, STUDIO_MANNEQUIN_STATE_SQLITE_KEY, STUDIO_MANNEQUIN_STATE_SQLITE_NAMESPACE } from "../studio-mannequin-bg3d-preset-sqlite-repository";
 import { clampStudioMannequinFingerPose, STUDIO_MANNEQUIN_DEFAULT_BODY_PARAMS, STUDIO_MANNEQUIN_JOINT_IDS, type StudioMannequinJointId } from "../studio-mannequin-model";
 import { createStudioMannequinRestPose, parseStudioMannequinState, serializeStudioMannequinState, type StudioMannequinPersistentState } from "../studio-mannequin-poses";
@@ -47,7 +48,7 @@ async function setup() {
 }
 
 async function rawState(database: Database): Promise<string> {
-  const value = await database.kvGet(STUDIO_MANNEQUIN_STATE_SQLITE_NAMESPACE, STUDIO_MANNEQUIN_STATE_SQLITE_KEY);
+  const value = await database.kvGet(STUDIO_MANNEQUIN_STATE_SQLITE_NAMESPACE, studioPoseRowKey(STUDIO_MANNEQUIN_STATE_SQLITE_KEY));
   if (value === null) throw new Error("The real SQLite pose row is absent.");
   return value;
 }
