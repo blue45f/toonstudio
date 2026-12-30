@@ -140,10 +140,10 @@ function startProjectPreviewLoad(
   project: StudioProjectLibraryEntry,
   authUserId: string | null,
 ): ProjectPreviewLoad {
-  const previewKeys = studioProjectPreviewAutosaveKeys(storage, project, authUserId, studioAutosaveKey);
-  const browserRead = Promise.resolve({
-    keys: previewKeys,
-    payloads: previewKeys.map((key) => readStudioAutosave(storage, key)?.payload ?? null),
+  // 저장소 거부나 더 최신 문서의 읽기 거절은 미리보기의 실패 경로에서 처리한다.
+  const browserRead = Promise.resolve().then(() => {
+    const keys = studioProjectPreviewAutosaveKeys(storage, project, authUserId, studioAutosaveKey);
+    return { keys, payloads: keys.map((key) => readStudioAutosave(storage, key)?.payload ?? null) };
   });
   const browser = browserRead.then(({ payloads }) => newestCandidate(payloads));
   const opfsRows = browserRead.then(({ keys }) => readPreviewOpfsRows(keys));

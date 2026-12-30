@@ -19,6 +19,7 @@ import { cn } from "@/shared/lib/utils";
 import { useDocumentTitle } from "@/shared/seo/use-document-title";
 
 import { useAiStudioSurfaceItems } from "../ai/ai-studio-surface-items";
+import { stageContiForLayeredStage } from "../ai/studio-conti-layered-roundtrip-bridge";
 import {
   stageStudioComfyLineartGuide,
   type StudioComfyLineartGuideOrigin,
@@ -670,8 +671,6 @@ export function StudioGenerativePage() {
                 const abortTransfer = () => controller.abort();
                 signal.addEventListener("abort", abortTransfer, { once: true });
                 try {
-                  signal.throwIfAborted();
-                  const { stageContiForLayeredStage } = await import("../ai/studio-conti-layered-roundtrip-bridge");
                   signal.throwIfAborted();
                   const dataUrl = await creativeBlobDataUrl(artifact.blob, controller.signal);
                   signal.throwIfAborted();
