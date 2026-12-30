@@ -264,7 +264,7 @@ test("task-first search opens the global command palette without losing the quer
   // 비로그인 /home에는 머리 검색이 없다. 공개 머리의 검색 단추로 연다.
   await page.goto("/about/studio");
   await page.locator("header").getByRole("button", { name: /^검색 ⌘K/u }).click();
-  const search = page.getByPlaceholder(/작품 제목, 작가, 기능 명령/u);
+  const search = page.getByPlaceholder(/작품, 작가, 도구 검색/u);
   await expect(search).toBeVisible();
   await search.fill("비 오는 교실 배경");
   await expect(search).toHaveValue("비 오는 교실 배경");
