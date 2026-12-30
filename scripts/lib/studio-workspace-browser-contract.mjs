@@ -88,7 +88,10 @@ async function assertMobileWorkspaceNavigation(page, home, navigation) {
   const discover = discoveryGroup.getByRole("link", { name: /^(작품 찾기|Discover)$/u });
   await followAndReturn(discover, "/discover", "#discover-title");
 
-  await menuTrigger.click();
+  // 메뉴 항목으로 다녀오면 이전 묶음이 다시 열리므로, 뒤로 단추로 최상위 메뉴에 돌아간다.
+  await expect(menuPanel).toBeVisible(MOBILE_ROUTE_WAIT);
+  await expect(discoveryGroup).toBeVisible(MOBILE_ROUTE_WAIT);
+  await discoveryGroup.locator('[data-site-menu-back="true"]').click();
   const directory = menuPanel.getByRole("link", { name: /^(전체 기능|All tools)$/u });
   await followAndReturn(directory, "/sitemap/all", "#sitemap-directory");
 }
