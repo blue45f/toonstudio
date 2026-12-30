@@ -124,7 +124,7 @@ describe("StudioCutGlobalProDrawers", () => {
     expect(duoImg.src.startsWith("data:image/png;base64,")).toBe(true);
 
     fireEvent.click(screen.getByRole("button", { name: "2인 3D → 2D 레이어 삽입" }));
-    expect(screen.getByRole("button", { name: "2D 퍼펫 변형 삽입 (₩0)" })).toBeDisabled();
+    expect((screen.getByRole("button", { name: "2D 퍼펫 변형 삽입 (₩0)" }) as HTMLButtonElement).disabled).toBe(true);
     fireEvent.click(screen.getByRole("tab", { name: "5단계 컷 작화" }));
     fireEvent.click(screen.getByRole("button", { name: "5단계 컷 작화 실행" }));
     fireEvent.click(screen.getByRole("tab", { name: "3D 마네킹 · 보조" }));
@@ -166,9 +166,9 @@ describe("StudioCutGlobalProDrawers", () => {
       expect(updatedBubble?.type === "bubble" ? updatedBubble.text : "").toContain("Seoyeon");
       expect(updatedBubble?.type === "bubble" ? updatedBubble.text : "").toContain("Minjae");
 
-      expect(screen.getByRole("button", { name: "영역 마스크·로컬 복원 삽입 (₩0)" })).toBeDisabled();
-      expect(screen.getByRole("button", { name: "현재 작화 래스터 스마트 분할 PNG" })).toBeDisabled();
-      expect(screen.getByRole("button", { name: "현재 레이어 스냅샷 · JSON" })).toBeDisabled();
+      expect((screen.getByRole("button", { name: "영역 마스크·로컬 복원 삽입 (₩0)" }) as HTMLButtonElement).disabled).toBe(true);
+      expect((screen.getByRole("button", { name: "현재 작화 래스터 스마트 분할 PNG" }) as HTMLButtonElement).disabled).toBe(true);
+      expect((screen.getByRole("button", { name: "현재 레이어 스냅샷 · JSON" }) as HTMLButtonElement).disabled).toBe(true);
       expect(clickSpy).not.toHaveBeenCalled();
       fireEvent.click(screen.getByRole("tab", { name: "5단계 컷 작화" }));
       fireEvent.click(screen.getByRole("button", { name: "5단계 컷 작화 실행" }));
