@@ -9,7 +9,7 @@ use super::title_score;
 use crate::catalog_episodes::apply_catalog_public_cache_headers;
 use crate::catalog_store::{
     platform_coverage_indexed, serve_cached_catalog_payload, CachedCatalogPayload, CatalogSnapshot,
-    CatalogStore, CatalogTitle,
+    CatalogStore, CatalogTitle, InternedStr,
 };
 use crate::crypto::{format_iso8601_utc, unix_timestamp_ms};
 use crate::http_types::{HttpRequest, HttpResponse};
@@ -44,13 +44,13 @@ pub(super) fn split_csv(val: Option<&str>) -> Vec<String> {
 }
 
 fn union_posting_lists(
-    index: &std::collections::HashMap<String, Vec<u32>>,
+    index: &std::collections::HashMap<InternedStr, Box<[u32]>>,
     keys: &[String],
     total_titles: usize,
 ) -> Vec<u64> {
     let mut bits = vec![0_u64; total_titles.div_ceil(64)];
     for k in keys {
-        if let Some(list) = index.get(k) {
+        if let Some(list) = index.get(k.as_str()) {
             for &idx in list {
                 let i = idx as usize;
                 bits[i >> 6] |= 1_u64 << (i & 63);
@@ -88,26 +88,26 @@ fn title_matches_filter(
             return false;
         }
     }
-    if !p.types.is_empty() && !p.types.contains(&t.work_type) {
+    if !p.types.is_empty() && !p.types.iter().any(|x| x.as_str() == t.work_type.as_str()) {
         return false;
     }
-    if !p.genres.is_empty() && !t.genres.iter().any(|g| p.genres.contains(g)) {
+    if !p.genres.is_empty() && !t.genres.iter().any(|g| p.genres.iter().any(|x| x.as_str() == g.as_str())) {
         return false;
     }
-    if !p.tags.is_empty() && !t.tags.iter().any(|tag| p.tags.contains(tag)) {
+    if !p.tags.is_empty() && !t.tags.iter().any(|tag| p.tags.iter().any(|x| x.as_str() == tag.as_str())) {
         return false;
     }
-    if !p.status.is_empty() && !p.status.contains(&t.status) {
+    if !p.status.is_empty() && !p.status.iter().any(|x| x.as_str() == t.status.as_str()) {
         return false;
     }
-    if !p.ages.is_empty() && !p.ages.contains(&t.age_rating) {
+    if !p.ages.is_empty() && !p.ages.iter().any(|x| x.as_str() == t.age_rating.as_str()) {
         return false;
     }
     if !p.platforms.is_empty()
         && !t
             .availability
             .iter()
-            .any(|a| p.platforms.contains(&a.platform_id))
+            .any(|a| p.platforms.iter().any(|x| x.as_str() == a.platform_id.as_str()))
     {
         return false;
     }
@@ -137,7 +137,7 @@ fn build_candidate_mask(snap: &CatalogSnapshot, p: &SearchFilterParams) -> Optio
     if let Some(ids) = &p.ids {
         let mut bits = vec![0_u64; n.div_ceil(64)];
         for id in ids {
-            if let Some(&idx) = snap.by_id.get(id) {
+            if let Some(&idx) = snap.by_id.get(id.as_str()) {
                 bits[idx >> 6] |= 1_u64 << (idx & 63);
             }
         }
@@ -218,14 +218,14 @@ pub(super) fn resolve_detail_indices(
     original_id: &str,
 ) -> (Vec<u32>, Vec<u32>) {
     if let Ok(cache) = snap.cached_title_details.read() {
-        if let Some(entry) = cache.get(&title_ref.id) {
+        if let Some(entry) = cache.get(title_ref.id.as_str()) {
             return entry.clone();
         }
     }
     let adaptations: Vec<u32> = snap
         .adaptations_by_original
         .get(original_id)
-        .cloned()
+        .map(|s| s.to_vec())
         .unwrap_or_default();
 
     let n = snap.titles.len();
@@ -313,7 +313,7 @@ pub(super) fn resolve_detail_indices(
         if cache.len() >= 512 {
             cache.clear();
         }
-        cache.insert(title_ref.id.clone(), entry.clone());
+        cache.insert(title_ref.id.to_string(), entry.clone());
     }
     entry
 }
@@ -503,8 +503,8 @@ mod tests {
             title: format!("작품-{id}"),
             author: "작가A".into(),
             artist: None,
-            genres: genres.iter().map(|s| (*s).to_string()).collect(),
-            tags: tags.iter().map(|s| (*s).to_string()).collect(),
+            genres: genres.iter().map(|s| InternedStr::new(s)).collect(),
+            tags: tags.iter().map(|s| InternedStr::new(s)).collect(),
             synopsis: "줄거리".into(),
             cover: None,
             cover_image: None,
@@ -515,8 +515,8 @@ mod tests {
             availability: platforms
                 .iter()
                 .map(|(p, pricing)| AvailabilityEntry {
-                    platform_id: (*p).to_string(),
-                    pricing: (*pricing).to_string(),
+                    platform_id: InternedStr::new(p),
+                    pricing: InternedStr::new(pricing),
                     is_original: Some(true),
                     url: None,
                 })
@@ -529,7 +529,7 @@ mod tests {
                 ..TitleStats::default()
             },
             featured: false,
-            adapted_from: adapted_from.map(str::to_string),
+            adapted_from: adapted_from.map(InternedStr::new),
             total_episodes: None,
         }
     }
