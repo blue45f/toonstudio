@@ -61,8 +61,8 @@ async function scene(depthScale = 0.09) {
   dispose = artwork.dispose;
   const actor = await asset(webtoonStageModel("hajun", "desktop"), "actor");
   const other = await asset(webtoonStageModel("seoyun", "mobile"), "receiver");
-  const { host: source, model, record, entry } = artwork;
-  const cache = new Map<string, typeof actor | typeof entry>(source.modelRootCacheRef.current);
+  const { host: source, model, record } = artwork;
+  const cache = new Map<string, typeof actor | typeof artwork.entry>(source.modelRootCacheRef.current);
   const files = source.attachmentByStorageModelIdRef.current, ids = source.storageModelIdByAttachmentIdRef.current;
   for (const person of [actor, other]) {
     cache.set(studioBg3dModelCacheKey(person.record.id, "webgl"), person);

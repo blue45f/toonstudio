@@ -22,11 +22,13 @@ function backup(notes: string) {
   });
 }
 
-/** 장면형 학습 홈의 강좌 목록에서 첫 강좌를 연다. */
+/** 저장하거나 복구한 메모가 있는 첫 강의는 지금 이어서 배우기의 주 대상이다. */
 async function openStoryBoardFromHub(page: Page) {
-  const lessons = page.getByRole("group", { name: "강의 목록", exact: true });
-  await lessons.getByRole("link", { name: /^한 문장에서 세 컷의 이야기로/u }).click();
-  await expect(page).toHaveURL((url) => url.pathname === "/learn/lessons/story-board");
+  const resume = page.getByRole("main").getByRole("link", { name: "이어서 배우기", exact: true });
+  await expect(resume).toHaveAttribute("href", "/learn/lessons/story-board?from=first-three-panels");
+  await resume.click();
+  await expect(page).toHaveURL((url) => url.pathname === "/learn/lessons/story-board"
+    && url.searchParams.get("from") === "first-three-panels");
 }
 
 /** 쪽 머리의 학습 메뉴(지금 화면 이름이 적힌 단추)로 다른 배우기 화면에 간다. */
@@ -40,7 +42,11 @@ async function openLearningDestination(page: Page, name: string, path: string) {
   await destination.click();
   await expect(page).toHaveURL((url) => url.pathname === path);
   await expect(menu).toHaveCount(0);
-  if (path === "/learn") await expect(page.getByRole("region", { name: "강의", exact: true })).toBeVisible();
+  if (path === "/learn") {
+    await expect(page.getByRole("heading", { name: "배우기", level: 1, exact: true })).toBeVisible();
+    const lessons = page.getByRole("region", { name: "같은 경로의 다른 강의", exact: true });
+    await expect(lessons.getByRole("group", { name: "강의 목록", exact: true })).toBeVisible();
+  }
 }
 
 /** 백업·복원은 기록 화면의 '기록 보관'을 펼치면 나온다. */

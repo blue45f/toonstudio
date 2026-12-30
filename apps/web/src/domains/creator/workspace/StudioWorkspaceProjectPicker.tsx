@@ -102,8 +102,8 @@ export function StudioWorkspaceProjectPicker({ openScript, projects, selectedId,
     onFocusCapture={event => {
       const intent = pendingMove.current;
       if (!intent) return;
-      if (event.target === intent.field) restoreResultFocus();
-      else if (event.target !== firstResult()) cancelMove();
+      if (event.target.isSameNode(intent.field)) restoreResultFocus();
+      else if (!event.target.isSameNode(firstResult() ?? null)) cancelMove();
     }}
     onBlurCapture={event => {
       if (event.relatedTarget instanceof Node && !event.currentTarget.contains(event.relatedTarget)) cancelMove();

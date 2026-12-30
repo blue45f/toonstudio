@@ -1,6 +1,6 @@
 import { studioReviewPageMappingSchema } from "@toonstudio/studio-project-model";
 
-import type { verifyStudioVirtualSpaceReviewSubject } from "../../virtual-space/studio-virtual-space-review-invitation";
+import { verifyStudioVirtualSpaceReviewSubject } from "../../virtual-space/studio-virtual-space-review-invitation";
 import type { getStudioVirtualSpaceReviewPreview } from "../../virtual-space/studio-virtual-space-review-preview";
 
 import { StudioReviewEditorError, type StudioReviewEditorAuthority, type StudioReviewEditorRequest } from "./studio-review-editor-handoff";
@@ -11,8 +11,7 @@ export interface StudioReviewEditorReader {
   now(): number;
 }
 const SERVER: StudioReviewEditorReader = {
-  verify: async (subject, mode) =>
-    (await import("../../virtual-space/studio-virtual-space-review-invitation")).verifyStudioVirtualSpaceReviewSubject(subject, mode),
+  verify: async (subject, mode) => verifyStudioVirtualSpaceReviewSubject(subject, mode),
   previews: async (subject, cursor) =>
     (await import("../../virtual-space/studio-virtual-space-review-preview")).getStudioVirtualSpaceReviewPreview(subject, cursor),
   now: Date.now,

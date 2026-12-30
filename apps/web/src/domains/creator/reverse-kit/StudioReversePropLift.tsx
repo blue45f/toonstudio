@@ -1,5 +1,5 @@
 import { Box, Download, FlipHorizontal2, Loader2, SunMedium } from "lucide-react";
-import { Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 
 import type { StudioLift3dDecodedFile } from "../lift3d/studio-lift3d-image-decode";
 import { canExportStudioArtwork } from "../lift3d/studio-lift3d-prop-file";
@@ -85,6 +85,19 @@ export function StudioReversePropLift({ name, sourceDataUrl, sourceFileName, con
   const [saved, setSaved] = useState<ReversePropModel | null>(null);
   const done = saved !== null && saved === model;
 
+  const resetBody = useCallback(() => {
+    setIsolated(null);
+    setResult(null);
+    setSaved(null);
+    setError(null);
+  }, []);
+  const close = useCallback(() => {
+    setOpen(false);
+    setPrepared(null);
+    setLargest(false);
+    resetBody();
+  }, [resetBody]);
+
   useLayoutEffect(() => {
     const controller = new AbortController();
     const owner = useApp.getState();
@@ -102,7 +115,7 @@ export function StudioReversePropLift({ name, sourceDataUrl, sourceFileName, con
       controller.abort();
       unsubscribe();
     };
-  }, [confirmed, extracted, sourceDataUrl, sourceFileName]);
+  }, [close, confirmed, extracted, sourceDataUrl, sourceFileName]);
 
   useEffect(() => {
     const signal = session.current?.signal;
@@ -186,18 +199,6 @@ export function StudioReversePropLift({ name, sourceDataUrl, sourceFileName, con
   }, [open, request, t]);
 
   const canDownload = canExportStudioArtwork(rights);
-  function resetBody() {
-    setIsolated(null);
-    setResult(null);
-    setSaved(null);
-    setError(null);
-  }
-  function close() {
-    setOpen(false);
-    setPrepared(null);
-    setLargest(false);
-    resetBody();
-  }
   async function commit(kind: "save" | "download") {
     const signal = session.current?.signal;
     if (!prepared || !model || !signal || signal.aborted || pending.current || (done && kind === "save")

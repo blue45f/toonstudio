@@ -45,7 +45,9 @@ describe("large Studio epic product wiring", () => {
     expect(advancedTools).toContain("hasProviderKey || (userId !== undefined && historyOwner === userId)");
     expect(advancedTools).toContain("onClick={() => setHistoryOwner(userId)}");
     expect(panel).toContain("const historyOnly = availableProviders.length === 0");
-    expect(panel).toMatch(/const inputValid =\s*!historyOnly &&/u);
+    const inputValidation = panel.match(/const inputValid =([^;]*);/u)?.[1];
+    expect(inputValidation).toBeDefined();
+    expect(inputValidation).toMatch(/(?:^|&&)\s*!historyOnly\s*&&/u);
     expect(panel).toContain('historyOnly ? history.filter(item => item.state === "ready") : history');
     expect(advancedTools).toContain(
       "STUDIO_3D_PROVIDERS.filter((provider) => Boolean(studio3dProviderKey(aux.settings, provider)))",

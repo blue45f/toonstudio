@@ -68,10 +68,9 @@ export function StudioSequenceBudget({ budget, input, id, ko, invalid, onChange,
           {t("처음 고정으로 복원", "Restore initial locks")}
         </button>}
       </div>}
-      <div className="max-h-60 overflow-y-auto divide-y divide-line border-y border-line">
-        {episodes.map(({ row, minimum: floor, fixed: keep }, index) => <label key={row.number}
-          className="relative flex min-h-[45px] min-w-11 cursor-pointer flex-wrap items-center gap-x-2 rounded-md p-1 tabular-nums focus-within:outline-2 focus-within:-outline-offset-2 focus-within:outline-accent">
-          {/* divide-y의 1px 테두리를 제외해도 실제 체크박스 조작 영역은 44px 이상이어야 한다. */}
+      <div className="max-h-60 overflow-y-auto border-y border-line">
+        {episodes.map(({ row, minimum: floor, fixed: keep }, index) => <div key={row.number} className={index > 0 ? "border-t border-line" : undefined}>
+          <label className="relative flex min-h-11 min-w-11 cursor-pointer flex-wrap items-center gap-x-2 rounded-md p-1 tabular-nums focus-within:outline-2 focus-within:-outline-offset-2 focus-within:outline-accent">
           <input type="checkbox" className="absolute inset-0 h-full min-h-[44px] w-full cursor-pointer opacity-0" checked={keep}
             aria-label={t(`${row.number}화 컷 수 고정`, `Lock episode ${row.number}`)} onKeyDown={onKeyDown}
             onChange={() => onChange({ ...budget, episodes: episodes.map((item, i) => i === index ? { ...item, fixed: !keep } : item) })} />
@@ -82,7 +81,8 @@ export function StudioSequenceBudget({ budget, input, id, ko, invalid, onChange,
             ? episodeDisplayTitle({ title: row.draft.title, episodeNumber: row.number }, ko)
             : t(`${row.number}화`, `Episode ${row.number}`)}</span>
           <span className="ml-auto text-sm text-fg-2">{t(`${row.count || "–"}컷 · 최소 ${floor}컷`, `${row.count || "–"} panels · min ${floor}`)}</span>
-        </label>)}
+          </label>
+        </div>)}
       </div>
     </fieldset>
   </>;

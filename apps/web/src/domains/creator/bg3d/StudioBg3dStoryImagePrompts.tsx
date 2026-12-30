@@ -13,6 +13,7 @@ import {
   type StoryImagePrompt,
 } from "../scene-3d/story-scene-prompts";
 import { MAX_STORY_IMAGE_BYTES } from "../planning/story-beats/story-image-model";
+import { decodeStoryImage } from "../planning/story-beats/story-image-raster";
 import { hasStoryGalleryAccount, readStoryGalleryImage, saveStoryGalleryImage } from "../scene-3d/story-image-gallery";
 import { StudioBg3dStoryGallery } from "./StudioBg3dStoryGallery";
 import { useStoryRenderInputs } from "./useStoryRenderInputs";
@@ -187,10 +188,7 @@ export function StudioBg3dStoryImagePrompts({ cuts, index, disabled, signedIn: a
     setProgress(`0 / ${queue.length}`);
     setNotice(null);
     try {
-      const [server, raster] = await Promise.all([
-        import("../workspace/server-ai-client"),
-        import("../planning/story-beats/story-image-raster"),
-      ]);
+      const server = await import("../workspace/server-ai-client");
       if (!current()) return;
       await renders.checkQueue(queue.map((item) => item.cut), signal);
       if (!current()) return;
@@ -213,7 +211,7 @@ export function StudioBg3dStoryImagePrompts({ cuts, index, disabled, signedIn: a
           return;
         }
         const { dataUrl, userRemaining } = result.data;
-        await raster.decodeStoryImage(dataUrl, signal);
+        await decodeStoryImage(dataUrl, signal);
         if (!current()) return;
         const image: Result = { ...item, dataUrl, style, galleryId: null, sentPrompt, referenceKey: renders.keyForCut(item.cut) };
         const kept = await keep(image, signal);

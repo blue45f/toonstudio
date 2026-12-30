@@ -264,6 +264,11 @@ function currentReferenceCameraId() {
     : new URLSearchParams(window.location.search).get(BG3D_REF_CAMERA_QUERY)?.trim() || null;
 }
 
+// Only called from the Apply event; the expiry must be checked at click time, not during render.
+function isReferenceCameraReviewExpired(id: string, expiresAt: number) {
+  return id !== currentReferenceCameraId() || expiresAt <= Date.now();
+}
+
 /** 카메라 제스처 미리보기는 이력에 기록되므로 확인 전에는 원고의 구도만 그린다. */
 function ReferenceCameraReview({ id, context, disabled, hidden }: {
   readonly id: string;
@@ -300,7 +305,7 @@ function ReferenceCameraReview({ id, context, disabled, hidden }: {
   };
   const apply = () => {
     if (disabled || complete) return;
-    if (id !== currentReferenceCameraId() || handoff.expiresAt <= Date.now()) {
+    if (isReferenceCameraReviewExpired(id, handoff.expiresAt)) {
       setStatus("expired");
       return;
     }

@@ -754,6 +754,8 @@ jobs:
         run: node scripts/materialize-studio-wasm.mjs
       - name: Validate application import ratchets
         run: node scripts/validate-app-boundaries.mjs
+      - name: Build referenced studio-project-model declarations
+        run: node node_modules/typescript/bin/tsc -b packages/studio-project-model
       - name: Type-check shared contracts
         run: pnpm --filter @toonstudio/contracts run typecheck
       - name: Type-check Admin boundary

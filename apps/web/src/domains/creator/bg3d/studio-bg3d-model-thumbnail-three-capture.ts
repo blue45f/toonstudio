@@ -9,6 +9,8 @@
 
 import * as THREE from "three";
 
+import { cloneStudioBg3dThreeObject } from "../workspace/background-3d-model";
+
 import {
   STUDIO_BG3D_MODEL_THUMBNAIL_HEIGHT,
   STUDIO_BG3D_MODEL_THUMBNAIL_MAX_DIMENSION,
@@ -376,7 +378,6 @@ function applyThumbnailRendererState(
 }
 
 async function cloneCachedRoot(root: THREE.Object3D): Promise<THREE.Object3D> {
-  const { cloneStudioBg3dThreeObject } = await import("../workspace/background-3d-model");
   return cloneStudioBg3dThreeObject(root);
 }
 
