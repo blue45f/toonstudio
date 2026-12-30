@@ -2,6 +2,7 @@ import { Vector3 } from "three";
 
 import type { BgCustomModelInstance } from "../workspace/background-3d-model";
 import { parseStudioShared3dCharacterStageTransform, studioShared3dCharacterStageTransformHash } from "../workspace/shared-3d-scene-runtime";
+import { collectStudioBg3dThreeJoints } from "./studio-background-3d-rig";
 import { createStudioBg3dHistorySnapshot } from "./studio-bg3d-editor-derivations";
 import type { StudioBg3dEditorHostBag } from "./studio-bg3d-editor-host-bag";
 import type { StudioBg3dModelImportActionsContext } from "./studio-bg3d-editor-model-import-actions";
@@ -11,6 +12,7 @@ import { readStudioBg3dModelCacheEntry, type StudioBg3dMaterialBackend } from ".
 import type { StudioBg3dModelRootCacheEntry } from "./studio-bg3d-model-runtime-admission";
 import { readStageEyeAnchor } from "./studio-bg3d-portrait-framing";
 import { calculateStudioBg3dThreeWorldMatrix } from "./studio-bg3d-three-hierarchy";
+import { stageBodyRig } from "./studio-stage-body-rig";
 import { planStageDialogueActing } from "./studio-stage-dialogue-acting";
 import { STAGE_GRIP_CATALOG } from "./studio-stage-grip-catalog";
 import { planStageGuestGaze, planStagePairGaze } from "./studio-stage-guest-gaze";
@@ -70,8 +72,10 @@ function readSubject(h: Host, models: readonly BgCustomModelInstance[], { id, mo
     || h.readyCloneIds?.has(id) === false || h.failedCloneIds?.has(id) || h.effectivelyVisibleLayerIds?.has(id) === false) return null;
   const entry = readStudioBg3dModelCacheEntry(h.modelRootCacheRef.current, modelId, h.backend);
   if (!entry || entry.record.id !== modelId || entry.record.contentHash !== contentHash) return null;
-  const { root, joints, normalizationScale } = entry;
-  return { model, root, joints, contentHash, normalizationScale };
+  const root = stageBodyRig(entry.root, contentHash, model.bodyProportions);
+  if (!root) return null;
+  const joints = root === entry.root ? entry.joints : collectStudioBg3dThreeJoints(root);
+  return { model, root, joints, contentHash, normalizationScale: entry.normalizationScale };
 }
 
 type Subject = NonNullable<ReturnType<typeof readSubject>>;

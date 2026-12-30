@@ -10,9 +10,11 @@ import { tryAdaptStudioBg3dRuntimeToDocument } from "./studio-bg3d-scene-runtime
 import { rejectStageRecast, type StudioStageImportReplacement } from "./studio-bg3d-selected-model-replacement";
 import { collectStudioBg3dEffectivelyVisibleEntityIds, readStudioBg3dHiddenTagSet } from "./studio-bg3d-hierarchy";
 import { stageBackrestSeatId } from "./studio-stage-backrest-seat";
+import { stageBodyRig } from "./studio-stage-body-rig";
 import { stageModelContentKey } from "./studio-stage-dialogue-pair";
 import { matchPreviousDrawing, type DrawingHistoryHost } from "./studio-stage-drawing-history";
 import { planStagePoseWithProps } from "./studio-stage-hand-prop";
+import { stageWebtoonActorForHash } from "./studio-stage-model-identity";
 import { dressStageDrawing, recastStageActor } from "./studio-stage-recast-anchor";
 import { transferStageRecastExpression } from "./studio-stage-recast-expression";
 import { recastStageHighFive } from "./studio-stage-recast-high-five";
@@ -56,12 +58,21 @@ export function planStageRecast(
       || parseStudioGeneric3dWorkflowMetadata(attachment)?.classification !== (character ? "character" : "prop")) rejectStageRecast();
     return readStageRecastRoot(ctx, storageId, attachment) ?? rejectStageRecast();
   };
-  const from = rootOf(modelId, cast.sourceHash, true);
-  const to = rootOf(incoming.modelId, cast.targetHash, true);
+  // 같은 파일을 쓰는 상대역도 체형은 다를 수 있다. 첨부를 검증한 뒤 인물별로 기준 골격을 정한다.
+  const actorRoot = (id: string, hash: string, shape: BgCustomModelInstance["bodyProportions"]) => {
+    const root = rootOf(id, hash, true);
+    if (shape === undefined) return root;
+    if (root.parent || !stageWebtoonActorForHash(hash)) rejectStageRecast();
+    return stageBodyRig(root, hash, shape) ?? rejectStageRecast();
+  };
+  const previous = before.customModels.find(model => model.id === instanceId && model.modelId === modelId);
+  if (!previous) rejectStageRecast();
+  const from = actorRoot(modelId, cast.sourceHash, previous.bodyProportions);
+  const to = actorRoot(incoming.modelId, cast.targetHash, previous.bodyProportions);
   const names = readStageRecastNames(cast, from);
   const props = before.customModels.filter(model => model.parentId === instanceId);
   if (!names || (names.drawing && props.length)) rejectStageRecast();
-  const previousFace = before.customModels.find(model => model.id === instanceId && model.modelId === modelId)?.morph;
+  const previousFace = previous.morph;
   const nextFace = previousFace && transferStageRecastExpression(previousFace, from, cast, to);
   if (nextFace === null) rejectStageRecast();
   for (const model of props) {
@@ -101,9 +112,10 @@ export function planStageRecast(
       const pair = recastStageHighFive(
         { model: body, root: from, contentHash: cast.sourceHash, name: names.before.labelKo },
         { model: incoming, root: to, contentHash: cast.targetHash, name: label },
-        { model: other, root: rootOf(partner.modelId, partner.hash, true), contentHash: partner.hash },
+        { model: other, root: actorRoot(partner.modelId, partner.hash, other.bodyProportions), contentHash: partner.hash },
       );
-      if (!pair || !jsonStructuresEqual(other.morph, pair[1].morph)) return null;
+      if (!pair || !jsonStructuresEqual(other.morph, pair[1].morph)
+        || !jsonStructuresEqual(other.bodyProportions, pair[1].bodyProportions)) return null;
       return {
         customModels: models.map(model => model === original ? withFace(pair[0]) : model === other ? pair[1] : model),
         command: { commandId: "studio.bg3d.model.recast", label: "하이파이브 배역 바꾸기", source: "menu" as const },
@@ -144,6 +156,8 @@ export function planStageRecast(
   const expected = customModels.find(model => model.id === instanceId);
   if (selected?.kind !== "model" || selected.attachmentId !== attachments.get(incoming.modelId)?.id
     || !expected || !jsonStructuresEqual(selected.pose, expected.pose)
+    || !jsonStructuresEqual(expected.bodyProportions, previous.bodyProportions)
+    || !jsonStructuresEqual(selected.bodyProportions, previous.bodyProportions)
     || !jsonStructuresEqual(selected.morph, names.drawing ? expected.morph : nextFace)
     || !jsonStructuresEqual(document.materialEditing, before.document.materialEditing)
     || !jsonStructuresEqual(document.camera, before.document.camera)
@@ -153,6 +167,7 @@ export function planStageRecast(
   if (first) {
     const saved = document.nodes.find(node => node.id === first.id);
     if (saved?.kind !== "model" || saved.attachmentId !== attachments.get(first.modelId)?.id
+      || !jsonStructuresEqual(saved.bodyProportions, first.bodyProportions)
       || !jsonStructuresEqual(saved.pose, first.pose) || !jsonStructuresEqual(saved.morph, first.morph)) rejectStageRecast();
   }
   for (const prop of props) {

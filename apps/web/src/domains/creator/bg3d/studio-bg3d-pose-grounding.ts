@@ -102,6 +102,11 @@ function soleProbe(root: Object3D, workshopVertices?: number) {
   return cached.probe;
 }
 
+/** 원본과 체형별 기준 골격에서 같은 방식으로 포즈의 밑창을 읽는다. */
+export function stageActorUnitSoleY(root: Object3D, pose?: StudioBg3dPoseLayer) {
+  return soleProbe(root)?.unitSoleY?.(pose);
+}
+
 /** 원고의 현재 자세를 읽는다. 수평 회전과 배율을 제외하면 키를 연속으로 바꿔도 같은 밑창 측정값을 쓴다. */
 export function workshopUnitSoleY(root: Object3D, verifiedHash: string, pose?: StudioBg3dPoseLayer) {
   const vertices = workshopVertexCount(verifiedHash);

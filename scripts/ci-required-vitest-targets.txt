@@ -425,6 +425,7 @@ apps/web/src/domains/creator/bg3d/StudioStageRoomLayout.test.tsx
 apps/web/src/domains/creator/bg3d/StudioStageSeatTools.test.tsx
 apps/web/src/domains/creator/bg3d/StudioStageShotFile.test.tsx
 apps/web/src/domains/creator/bg3d/StudioStageTablePropCamera.test.tsx
+apps/web/src/domains/creator/bg3d/StudioUnifiedStageCastSection.drawing.test.tsx
 apps/web/src/domains/creator/bg3d/StudioUnifiedStageInspector.test.tsx
 apps/web/src/domains/creator/bg3d/StudioWebtoonStageLibrary.props.test.tsx
 apps/web/src/domains/creator/bg3d/StudioWebtoonWorkshopScene.test.tsx
@@ -567,6 +568,8 @@ apps/web/src/domains/creator/bg3d/studio-bg3d-placement-normal-drag.test.ts
 apps/web/src/domains/creator/bg3d/studio-bg3d-placement-output-boundary.test.ts
 apps/web/src/domains/creator/bg3d/studio-bg3d-placement-session.test.ts
 apps/web/src/domains/creator/bg3d/studio-bg3d-portrait-visibility.test.ts
+apps/web/src/domains/creator/bg3d/studio-bg3d-pose-grounding.test.ts
+apps/web/src/domains/creator/bg3d/studio-bg3d-pose-grounding.test.tsx
 apps/web/src/domains/creator/bg3d/studio-bg3d-recovery-capture.test.ts
 apps/web/src/domains/creator/bg3d/studio-bg3d-recovery-quality.integration.test.tsx
 apps/web/src/domains/creator/bg3d/studio-bg3d-recovery-quality.test.ts
@@ -661,8 +664,11 @@ apps/web/src/domains/creator/bg3d/studio-stage-actor-spawner.test.ts
 apps/web/src/domains/creator/bg3d/studio-stage-backdrop-placement.test.ts
 apps/web/src/domains/creator/bg3d/studio-stage-backdrop-replacement.test.ts
 apps/web/src/domains/creator/bg3d/studio-stage-backrest-seat.test.ts
+apps/web/src/domains/creator/bg3d/studio-stage-body-fit.test.ts
+apps/web/src/domains/creator/bg3d/studio-stage-body-height.test.ts
 apps/web/src/domains/creator/bg3d/studio-stage-body-proportions.test.ts
 apps/web/src/domains/creator/bg3d/studio-stage-body-rig.test.ts
+apps/web/src/domains/creator/bg3d/studio-stage-body-seat.test.ts
 apps/web/src/domains/creator/bg3d/studio-stage-bundled-export.test.ts
 apps/web/src/domains/creator/bg3d/studio-stage-cast-placement.test.ts
 apps/web/src/domains/creator/bg3d/studio-stage-character-controls.test.ts
@@ -680,6 +686,7 @@ apps/web/src/domains/creator/bg3d/studio-stage-grip-scale.test.ts
 apps/web/src/domains/creator/bg3d/studio-stage-hand-prop.test.ts
 apps/web/src/domains/creator/bg3d/studio-stage-hand-spacing.test.ts
 apps/web/src/domains/creator/bg3d/studio-stage-hand-view.test.ts
+apps/web/src/domains/creator/bg3d/studio-stage-high-five.test.ts
 apps/web/src/domains/creator/bg3d/studio-stage-iris-surface.test.ts
 apps/web/src/domains/creator/bg3d/studio-stage-layout-catalog.test.ts
 apps/web/src/domains/creator/bg3d/studio-stage-mascot-pair.test.ts
@@ -689,7 +696,9 @@ apps/web/src/domains/creator/bg3d/studio-stage-numbered-pose.test.ts
 apps/web/src/domains/creator/bg3d/studio-stage-pair-gaze.test.ts
 apps/web/src/domains/creator/bg3d/studio-stage-preview-crop.test.ts
 apps/web/src/domains/creator/bg3d/studio-stage-prop-rights.test.ts
+apps/web/src/domains/creator/bg3d/studio-stage-recast-expression.test.ts
 apps/web/src/domains/creator/bg3d/studio-stage-recast-seat.test.ts
+apps/web/src/domains/creator/bg3d/studio-stage-recast.test.ts
 apps/web/src/domains/creator/bg3d/studio-stage-room-placement.test.ts
 apps/web/src/domains/creator/bg3d/studio-stage-satchel-grip.test.ts
 apps/web/src/domains/creator/bg3d/studio-stage-scene-offset.test.ts

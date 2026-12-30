@@ -7,7 +7,7 @@ import { fetchBundledStageFile } from "./studio-stage-bundled-records";
 import { getLang } from "@/shared/lib/i18n";
 import { resolveBundledVrmDisplayName } from "../vrm/studio-vrm-display-name";
 import { measureStageActorGeometry, type StageHeightPurpose } from "./studio-stage-actor-height";
-import { measureStageWorkshopHeight } from "./studio-stage-workshop-height";
+import { measureStageRigHeight } from "./studio-stage-workshop-height";
 import { captureStageCastLayout, placeBundleCast, placeStageCast, readStageCastFrame, type StageCastFrameHint } from "./studio-stage-cast-placement";
 import { isStageSupportModel, stageSupportRooms, stageSupportYAt } from "./studio-stage-support-surface";
 import type { BgViewportApi } from "./studio-bg3d-camera-application";
@@ -69,6 +69,7 @@ export interface StudioStageSpawnerHostLike extends StageDialogueHost, StudioBg3
     readonly record: { readonly id: string; readonly contentHash: string; readonly byteSize: number };
   } | null;
   readonly selectedModelJoints?: readonly StageJointDescriptorLike[];
+  readonly commitStageBodyProportions?: (request: import("./studio-stage-body-fit").StageBodyFitRequest) => boolean;
   readonly beginStageImport?: () => StudioStageImportSession | null;
   readonly captureStageTemplateSwitch?: (instanceId: string, models: readonly StageSpawnSpec[]) => StudioStageTemplateSwitch | null;
   readonly importMarketplaceModelFiles?: (
@@ -703,8 +704,8 @@ export function arrangeStageDialogueOnHost(
 function measureStageActorBase(host: StudioStageSpawnerHostLike, actor: StudioStageModel, purpose: StageHeightPurpose = "display") {
   const group = host.primitiveObjectsRef?.current.get(actor.id);
   if (!group || !group.visible) return null;
-  const workshop = purpose === "arrange" ? undefined : measureStageWorkshopHeight(host, actor, group, purpose === "resize");
-  if (workshop !== undefined) return workshop;
+  const rig = purpose === "arrange" ? undefined : measureStageRigHeight(host, actor, group, purpose === "resize");
+  if (rig !== undefined) return rig;
   if (purpose === "resize" && !isStudioStageCastModel(actor, host.genericModelClassifications)) return null;
   return measureStageActorGeometry(group, actor, purpose);
 }
@@ -717,12 +718,19 @@ export function measureStageActorHeight(host: StudioStageSpawnerHostLike, actor:
 /** 세 축과 발 위치를 한 번에 갱신한다. 단상 위에서 키를 바꿔도 발을 아래층으로 내리지 않는다. */
 export function applySelectedCharacterHeightMeters(host: StudioStageSpawnerHostLike, targetHeightMeters: number): boolean {
   const selected = host.getSelectedCustomModel ? host.getSelectedCustomModel() : host.selectedCustomModel;
-  if (!selected || selected.locked || selected.visible === false || !host.updateCustomModelTransform
+  if (!selected || selected.locked || selected.visible === false
     || host.frozenCut || host.readyCloneIds?.has(selected.id) === false || host.failedCloneIds?.has(selected.id)
     || !Number.isFinite(targetHeightMeters)) return false;
   const target = Math.max(1, Math.min(2.2, targetHeightMeters));
   const measured = measureStageActorBase(host, selected, "resize");
   if (!measured) return false;
+  if ("webtoonModelId" in measured && typeof measured.webtoonModelId === "string") {
+    return host.commitStageBodyProportions?.({
+      actorId: selected.id, actorModelId: measured.webtoonModelId,
+      proportions: selected.bodyProportions ?? null, heightMeters: target,
+    }) ?? false;
+  }
+  if (!host.updateCustomModelTransform) return false;
   const factor = target / measured.height;
   const resize = (axis: 0 | 1 | 2) => Number((measured.scale[axis] * factor).toFixed(5));
   const scale: [number, number, number] = [resize(0), resize(1), resize(2)];

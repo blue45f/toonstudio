@@ -2,6 +2,7 @@ import type { BgCustomModelInstance } from "../workspace/background-3d-model";
 import { readStudioBg3dModelCacheEntry, type StudioBg3dMaterialBackend } from "./studio-bg3d-model-material-variant";
 import type { StudioBg3dModelRootCacheEntry } from "./studio-bg3d-model-runtime-admission";
 import { applyStudioBg3dSnapToTransform, isBgObjectTransformBlocked } from "./studio-bg3d-object-ops";
+import { stageBodyRig } from "./studio-stage-body-rig";
 import { groundBgCustomModelPose, stageSoleLift } from "./studio-bg3d-pose-grounding";
 import {
   DEFAULT_STUDIO_BG3D_MORPH_LAYER,
@@ -113,7 +114,10 @@ export function planBgCustomModelPoseUpdate(
   const next = applyBgCustomModelPoseUpdate(model, requested);
   if (JSON.stringify(model.pose) === JSON.stringify(next.pose)) return null;
   const cached = cache && readStudioBg3dModelCacheEntry(cache, model.modelId, backend);
-  const root = cached?.root;
+  const root = cached?.root
+    ? stageBodyRig(cached.root, cached.record?.contentHash, model.bodyProportions) ?? undefined
+    : undefined;
+  if (model.bodyProportions && !root) return null;
   // 원고를 여는 중에 밑창을 재지 못한 채 점프 표시만 지우면 원래 바닥을 잃는다.
   if (!root && stageSoleLift(model) !== stageSoleLift(next)) return null;
   const grounded = groundBgCustomModelPose(model, next, root, cached?.record?.contentHash);

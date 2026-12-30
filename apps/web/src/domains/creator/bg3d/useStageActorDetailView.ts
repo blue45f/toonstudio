@@ -66,7 +66,10 @@ function visibleHandProps(h: Host) {
 
 function detailSelection(h: Host, shot: StageActorDetailShot | undefined, slots: Slots) {
   const model = h.selectedCustomModel, source = h.effectiveSelectedSharedCharacter;
+  // 같은 키와 관절 회전에서도 체형을 바꾸면 손목이나 얼굴이 확대 영역을 벗어날 수 있다.
+  const body = model?.bodyProportions;
   return JSON.stringify([model?.id, model?.modelId, model?.position, model?.rotation, model?.scale,
+    body?.headScale ?? 1, body?.legRatio ?? 1, body?.torsoRatio ?? 1, body?.shoulderRatio ?? 1, body?.armRatio ?? 1,
     source?.elementId, source?.runtimeKey, source?.placementHash, [...(h.selectedIds ?? [])], h.transformMode,
     shot === "headshot"
       ? [visibleHandProps(h), jointTurns(h, slots, ["head", "neck", "chest", "spine", "hips"])]

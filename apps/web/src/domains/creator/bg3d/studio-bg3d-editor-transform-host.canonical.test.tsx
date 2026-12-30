@@ -21,8 +21,18 @@ import { DEFAULT_STUDIO_BG3D_SCENE_DOCUMENT, type StudioBg3dConstraintLayer } fr
 import { scheduleStudioBg3dSceneHistoryCheckpoint } from "./studio-bg3d-scene-history-checkpoint";
 import { studioBg3dModelCacheKey, studioBg3dModelRuntimeVariant } from "./studio-bg3d-model-material-variant";
 import { loadStageActor, loadStageMesh } from "./studio-stage-actor.test-fixture";
+import { DEFAULT_STAGE_BODY_PROPORTIONS } from "../contracts/studio-stage-body-proportions";
+import { createStudioBg3dThreePoseController } from "./studio-background-3d-rig";
+import { cloneStudioBg3dPoseRig } from "./studio-bg3d-pose-grounding";
+import { stageStandingHeight } from "./studio-stage-actor-height";
+import { commitStageBodyProportions } from "./studio-stage-body-fit";
+import { stageBodyRig } from "./studio-stage-body-rig";
+import { asset, cup, inspect, phone, setup } from "./studio-stage-grip.test-fixture";
 import { readStageGripRig } from "./studio-stage-grip-rig";
-import type { planStageGripRelease } from "./studio-stage-hand-prop";
+import { commitStageHandProp, type planStageGripRelease } from "./studio-stage-hand-prop";
+import { buildStagePoseJointOverrides, STUDIO_STAGE_ACTING_POSE_PRESETS } from "./studio-stage-pose-presets";
+import { findStageWebtoonSkin, measureStageWebtoonSoleY } from "./studio-stage-seat-support";
+import { webtoonStageModel } from "./studio-stage-webtoon-scenes";
 import { STUDIO_STAGE_VERIFIED_PROP_PACK } from "./studio-stage-mcp-prop-catalog";
 import type { StudioBg3dEditorHostBag } from "./studio-bg3d-editor-host-bag";
 import { useStudioBg3dCanonicalDocumentState } from "./useStudioBg3dCanonicalDocumentState";
@@ -32,13 +42,17 @@ vi.mock("./studio-bg3d-editor-runtime-bindings", async () => {
   const { applyStudioBg3dSnapToTransform, isBgObjectLocked, isBgObjectTransformBlocked } = await import("./studio-bg3d-object-ops");
   const { createStudioBg3dHistorySnapshot, studioBg3dHistoryDocumentAtView } = await import("./studio-bg3d-editor-derivations");
   const { useRef } = await import("react");
-  const { cloneBgCustomModelInstances } = await import("../workspace/background-3d-model");
+  const { cloneBgCustomModelInstances, measureBg3dObjectSize } = await import("../workspace/background-3d-model");
+  const { readStudioBg3dModelCacheEntry } = await import("./studio-bg3d-model-material-variant");
+  const { planStudioBg3dModelPlacementRecipe } = await import("./studio-bg3d-placement-recipe");
+  const { STUDIO_BG3D_SURFACE_SNAP_MAX_MULTI_INPUTS } = await import("./studio-bg3d-surface-snap");
   const { clonePrimitives } = await import("../studio-background-3d-primitives");
   const { applyOrDeferStudioBg3dHistoryCamera } = await import("./studio-bg3d-camera-history-transition");
   const { isStudioBg3dPhysicsTransientPhase } = await import("./studio-bg3d-physics-ui");
   const { canSetStudioBg3dParent } = await import("./studio-bg3d-hierarchy");
   const { calculateStudioBg3dThreeReparentTransform } = await import("./studio-bg3d-three-hierarchy");
   return { applyStudioBg3dSnapToTransform, isBgObjectLocked, isBgObjectTransformBlocked, createStudioBg3dHistorySnapshot,
+    measureBg3dObjectSize, readStudioBg3dModelCacheEntry, planStudioBg3dModelPlacementRecipe, STUDIO_BG3D_SURFACE_SNAP_MAX_MULTI_INPUTS,
     useRef, cloneBgCustomModelInstances, clonePrimitives, studioBg3dHistoryDocumentAtView, applyOrDeferStudioBg3dHistoryCamera, isStudioBg3dPhysicsTransientPhase,
     canSetStudioBg3dParent, calculateStudioBg3dThreeReparentTransform };
 });
@@ -119,6 +133,125 @@ function fixture(options: Partial<EditorOptions> = {}, modelRootCacheRef?: Param
 }
 
 afterEach(() => { cleanup(); vi.useRealTimers(); });
+
+describe("정밀 편집의 배역 배치 정리", () => {
+  type Entry = Awaited<ReturnType<typeof asset>>;
+  function arrangeFixture(entries: Entry[], models: BgCustomModelInstance[]) {
+    const refs: StudioBg3dHistoryCommandRefs = {
+      historyRef: { current: [] }, historyIndexRef: { current: -1 }, historyCommandTimelineRef: { current: null },
+    };
+    const cache = new Map(entries.map(item => [studioBg3dModelCacheKey(item.record.id, "webgl"), item]));
+    const { result } = fixture({}, { current: cache }, refs);
+    const { editor: h, selected } = result.current;
+    selected.clear();
+    for (const model of models) selected.add(model.id);
+    const error = vi.fn(), status = vi.fn();
+    h.setError = error;
+    h.setSurfaceSnapStatus = status;
+    h.readyCloneIds = new Set(selected);
+    h.attachmentByStorageModelIdRef = { current: new Map(entries.map(item => [item.record.id, item.attachment])) };
+    act(() => { h.replaceCanonicalDocumentState({ customModels: models }); });
+    const timeline = resetStudioBg3dCommandHistory(refs, createStudioBg3dHistorySnapshot(h.physicsRuntimeSourceRef.current));
+    return { h, timeline, error, status, read: () => h.physicsRuntimeSourceRef.current.customModels };
+  }
+
+  function measured(actor: Entry, model: BgCustomModelInstance) {
+    const rig = stageBodyRig(actor.root, actor.record.contentHash, model.bodyProportions);
+    const copy = rig && cloneStudioBg3dPoseRig(rig)?.copy;
+    if (!copy || !rig) throw new Error("배역의 골격을 읽지 못했어요.");
+    const group = new Group().add(copy);
+    group.position.fromArray(model.position);
+    group.rotation.set(...model.rotation);
+    group.scale.fromArray(model.scale);
+    createStudioBg3dThreePoseController(copy).applyFromRestPose(model.pose);
+    group.updateMatrixWorld(true);
+    const skin = findStageWebtoonSkin(copy);
+    if (!skin) throw new Error("신발이 있는 배역이 필요해요.");
+    return { rig, floor: measureStageWebtoonSoleY(skin), height: stageStandingHeight(rig) * model.scale[1] };
+  }
+
+  it.each([["mobile", 0.86], ["desktop", 1.16]] as const)(
+    "%s 서윤의 다리 비율 %s에서 키·방향은 그대로 두고 밑창만 접지한 뒤 한 번에 되돌린다", async (profile, legRatio) => {
+      const actor = await asset(webtoonStageModel("seoyun", profile), "actor");
+      const { model } = actor;
+      model.bodyProportions = { ...DEFAULT_STAGE_BODY_PROPORTIONS, legRatio };
+      model.position = [1.1, 1.5, -0.6];
+      model.rotation = [0, 0.78, 0];
+      model.scale.fill(2.1 / stageStandingHeight(measured(actor, model).rig));
+      const { h, read, timeline } = arrangeFixture([actor], [model]);
+      const camera = h.sceneBaseDocument.camera;
+      act(() => h.placeSelectedModelRecipe());
+      const next = read()[0];
+      expect(next.position).toEqual([model.position[0], expect.any(Number), model.position[2]]);
+      expect(next).toEqual({ ...model, position: next.position });
+      expect(measured(actor, next).floor).toBeCloseTo(0, 6);
+      expect(measured(actor, next).height).toBeCloseTo(2.1, 6);
+      expect(h.sceneBaseDocument.camera).toEqual(camera);
+      act(() => h.placeSelectedModelRecipe());
+      expect(timeline.cursor).toBe(1);
+      act(() => h.doUndo());
+      expect(read()).toEqual([model]);
+      act(() => h.doRedo());
+      expect(read()).toEqual([next]);
+    },
+  );
+
+  it("휴대폰과 컵을 쥔 두 팔은 배역을 따라가고 한 손을 잠그면 모두 제자리에 남는다", async () => {
+    const { actor, prop, host, request, original } = await setup(phone, "desktop");
+    const drink = await asset(cup, "drink");
+    host.modelRootCacheRef.current.set(studioBg3dModelCacheKey(drink.record.id, "webgl"), drink);
+    original.customModels.push(drink.model);
+    expect(commitStageHandProp(host, request)).toBe(true);
+    expect(commitStageHandProp(host, {
+      ...request, hand: "right", assetId: cup, propId: drink.model.id, propModelId: drink.record.id,
+    })).toBe(true);
+    expect(commitStageBodyProportions(host, {
+      ...request, heightMeters: 1.86,
+      proportions: { shoulderRatio: 1.12, torsoRatio: 1.02, armRatio: 1.06, legRatio: 1.14, headScale: 0.89 },
+    })).toBe(true);
+    const before = host.physicsRuntimeSourceRef.current.customModels;
+    const { h, read, error } = arrangeFixture([actor, prop, drink], before);
+    act(() => h.placeSelectedModelRecipe());
+    const [person, left, right] = read();
+    const { rig, floor } = measured(actor, person);
+    expect(floor).toBeCloseTo(0, 6);
+    expect(left).toBe(before[1]);
+    expect(right).toBe(before[2]);
+    inspect(rig, person, left, "left", phone);
+    inspect(rig, person, right, "right", cup);
+    const locked = [before[0], before[1], { ...before[2], locked: true }];
+    act(() => { h.replaceCanonicalDocumentState({ customModels: locked }); });
+    act(() => h.placeSelectedModelRecipe());
+    expect(read()).toEqual(locked);
+    expect(error).toHaveBeenLastCalledWith(expect.any(String));
+  });
+
+  it("착석·연결·미측정 배역과 잠근 모델을 건너뛰고 일반 모델만 맞춘 뒤 한 번에 취소한다", async () => {
+    const actor = await asset(webtoonStageModel("seoyun", "mobile"), "actor");
+    const pose = STUDIO_STAGE_ACTING_POSE_PRESETS.find(item => item.id === "chair-seated");
+    if (!pose) throw new Error("의자에 앉는 자세가 필요해요.");
+    const person = actor.model;
+    person.position = [-1, 0.62, 0];
+    person.bodyProportions = { ...DEFAULT_STAGE_BODY_PROPORTIONS, legRatio: 0.86 };
+    const joints = buildStagePoseJointOverrides(createStudioBg3dThreePoseController(actor.root).joints, pose)
+      .map(({ jointKey, rotation }) => ({ jointKey, rotationOffset: rotation }));
+    const models: BgCustomModelInstance[] = [
+      { ...person, id: "seated", pose: { enabled: true, weight: 1, joints } },
+      { ...person, id: "linked", linkedSourceId: "seated" },
+      { ...person, id: "loading" }, { ...person, id: "absent", modelId: "absent" },
+      { ...importedModel(), id: "locked", locked: true }, { ...importedModel(), scale: [4, 4, 4] },
+    ];
+    const { h, timeline, read, status } = arrangeFixture([actor], models);
+    h.readyCloneIds.delete("loading");
+    act(() => h.placeSelectedModelRecipe());
+    expect(read().slice(0, 5)).toEqual(models.slice(0, 5));
+    expect(read()[5]).toMatchObject({ position: [0, 1, 0], scale: [1, 1, 1] });
+    expect(status).toHaveBeenLastCalledWith(expect.objectContaining({ tone: "info", message: expect.stringContaining("1개") }));
+    expect(timeline.cursor).toBe(1);
+    act(() => h.doUndo());
+    expect(read()).toEqual(models);
+  });
+});
 
 describe("모델 변환 호스트와 실제 정본 훅의 게시 경계", () => {
   it.each([{ enabled: false, weight: 0.6 }, { enabled: true, weight: 0 }])(

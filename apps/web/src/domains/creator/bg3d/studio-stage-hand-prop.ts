@@ -11,6 +11,7 @@ import {
 import { resolveStudioBg3dMetricInstanceScale } from "./studio-bg3d-model-metric-policy";
 import { DEFAULT_STUDIO_BG3D_POSE_LAYER, normalizeStudioBg3dPoseLayer } from "./studio-bg3d-scene-document";
 import { calculateStudioBg3dThreeReparentTransform } from "./studio-bg3d-three-hierarchy";
+import { stageBodyRig } from "./studio-stage-body-rig";
 import { planStageHandPropPose, releaseStageArm } from "./studio-stage-hand-prop-pose";
 import { readStageGripRig } from "./studio-stage-grip-rig";
 import { STAGE_GRIP_CATALOG } from "./studio-stage-grip-catalog";
@@ -60,7 +61,9 @@ function editable(h: GripPlanHost, model: BgCustomModelInstance, storageId: stri
   if (!root || !(root.scale.x >= 0.001 && root.scale.x <= 1000) || root.scale.x !== root.scale.y || root.scale.x !== root.scale.z
     || entry.normalizationScale !== undefined && entry.normalizationScale !== root.scale.x
     || root.position.lengthSq() > 1e-12 || Math.abs(root.quaternion.w) < 1 - 1e-8) return null;
-  return entry;
+  if (!model.bodyProportions) return entry;
+  const rig = stageBodyRig(root, entry.record.contentHash, model.bodyProportions);
+  return rig ? { ...entry, root: rig } : null;
 }
 
 function samePlacement(before: BgCustomModelInstance, after: BgCustomModelInstance) {
@@ -92,7 +95,8 @@ export function planStageGripRelease(h: GripPlanHost, propId: string, request?: 
     request.propModelId !== prop.modelId || request.assetId !== item.id || request.hand !== held.side
   )) return null;
   const world = calculateStudioBg3dThreeReparentTransform([...live.customModels, ...live.primitives], prop.id, null);
-  const empty = releaseStageArm(person.root, actor, held);
+  const rig = stageBodyRig(person.root, person.record.contentHash, actor.bodyProportions);
+  const empty = rig && releaseStageArm(rig, actor, held);
   if (!world || !empty || !isWithinWorldBounds(world.position) || live !== h.physicsRuntimeSourceRef.current) return null;
   const free: BgCustomModelInstance = { ...prop, ...world, parentId: null, handGrip: undefined };
   return [empty, free] as const;

@@ -203,6 +203,33 @@ describe("장면에서 인물의 세부 구도를 살펴보기", () => {
     expect(current()).toStrictEqual({ ...original, orthographicHeight: undefined });
   });
 
+  it("팔 길이만 바꿔도 이전 손 확대 표시를 풀고 처음 구도로 돌아갈 수 있다", () => {
+    const { h, resolve, applied, updateCameraLens, current } = setup();
+    const host = (armRatio: number): Host => {
+      const actor = {
+        id: "actor", modelId: "lead", position: [0, 0, 0], rotation: [0, 0, 0], scale: [1, 1, 1],
+        bodyProportions: { headScale: 1, legRatio: 1, torsoRatio: 1, shoulderRatio: 1, armRatio },
+      } as const;
+      return { ...h, selectedCustomModel: actor, customModels: [actor] };
+    };
+    const { result, rerender } = renderHook((props: Host) => {
+      const frame = useStudioBg3dCameraFrameLock("page");
+      return { frame, detail: useStageActorDetailView({ ...props, ...frame }, false, applied) };
+    }, { initialProps: host(0.9) });
+    resolve.mockReturnValue({ ok: true, original, camera: hand });
+    act(() => { result.current.frame.setAssistantStep("arrange"); });
+    act(() => { result.current.detail.focus("leftHand"); });
+    rerender(host(0.9));
+    expect(result.current.detail.activeShot).toBe("leftHand");
+    rerender(host(1.12));
+    expect(result.current.frame.actorDetailPreview).toBeNull();
+    expect(result.current.detail.activeShot).toBeNull();
+    expect(updateCameraLens).toHaveBeenCalledOnce();
+    expect(current()).toEqual(hand);
+    act(() => { expect(result.current.detail.restore?.()).toBe(true); });
+    expect(current()).toStrictEqual({ ...original, orthographicHeight: undefined });
+  });
+
   it("확대한 팔과 손목 회전만 추적하고 손가락·반대팔 편집과 얼굴 확대를 유지한다", () => {
     const { h, resolve, applied, updateCameraLens } = setup();
     resolve.mockReturnValue({ ok: true, original, camera: hand });
