@@ -504,6 +504,7 @@ fn assert_resolved_natively(
 
 #[test]
 fn rust_standalone_covers_every_ledger_and_postgres_prefix_without_501_or_fallback_404() {
+    let _kmas_env = crate::graduated_support::lock_unconfigured_kmas_env();
     let expected_native: BTreeSet<&str> = NATIVE_LEDGER_PREFIXES.iter().map(|(p, _)| *p).collect();
     let covered_native: BTreeSet<&str> = NATIVE_LEDGER_ENDPOINTS.iter().map(|(p, ..)| *p).collect();
     assert_eq!(

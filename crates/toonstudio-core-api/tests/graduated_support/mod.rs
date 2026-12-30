@@ -58,6 +58,27 @@ impl Drop for EnvGuard {
     }
 }
 
+/// Catalog/KMAS readers must not overlap a test that temporarily enables a provider.
+/// Acquire the shared process lock before clearing credentials, and restore them
+/// before releasing the lock (fields are dropped in declaration order).
+pub struct KmasUnconfiguredEnv {
+    _guards: [EnvGuard; 3],
+    _lock: MutexGuard<'static, ()>,
+}
+
+pub fn lock_unconfigured_kmas_env() -> KmasUnconfiguredEnv {
+    let lock = lock_env();
+    let guards = [
+        EnvGuard::set("KMAS_PRV_KEY", None),
+        EnvGuard::set("KMAS_API_KEY", None),
+        EnvGuard::set("KMAS_KEY", None),
+    ];
+    KmasUnconfiguredEnv {
+        _guards: guards,
+        _lock: lock,
+    }
+}
+
 pub struct R2EnvBundle {
     _guards: Vec<EnvGuard>,
 }

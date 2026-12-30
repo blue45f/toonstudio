@@ -144,6 +144,7 @@ fn standalone_shared_rate_limiter_enforces_guest_token_limit_and_exempts_health(
 
 #[test]
 fn mixed_strangler_mode_avoids_double_counting_proxied_routes_and_counts_native_routes_once() {
+    let _kmas_env = crate::graduated_support::lock_unconfigured_kmas_env();
     let recorded = Arc::new(Mutex::new(Vec::new()));
     let (up_addr, up_stop, up_thread) = spawn_mock_nest_upstream(Arc::clone(&recorded));
 

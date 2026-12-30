@@ -231,6 +231,7 @@ fn pg_outage_fails_closed_for_sessions_without_clearing_cookie_and_skips_loopbac
 }
 #[test]
 fn tier1_catalog_pg_fail_soft_families_episodes_and_cover_head() {
+    let _kmas_env = crate::graduated_support::lock_unconfigured_kmas_env();
     let mut cfg = base_config();
     cfg.pg_read_settings = Some(PgReadSettings {
         dsn: format!(

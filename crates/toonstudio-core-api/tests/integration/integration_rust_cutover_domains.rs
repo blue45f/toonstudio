@@ -491,17 +491,50 @@ fn realtime_ticket_and_personal_cloud_sealed_journal_end_to_end() {
 
 #[test]
 fn r2_env_without_db_path_fails_closed_and_status_cache_control_splits_by_auth() {
-    {
-        let _env = EnvRestore::set(&[
-            ("TOONSTUDIO_RUST_DB_PATH", None),
-            ("TOONSTUDIO_RUST_DB_R2_ENDPOINT", Some("https://acct.r2.cloudflarestorage.com")),
-            ("TOONSTUDIO_RUST_DB_R2_BUCKET", Some("toonstudio-prod")),
-            ("TOONSTUDIO_RUST_DB_R2_ACCESS_KEY_ID", Some("AKIA_SAMPLE")),
-            ("TOONSTUDIO_RUST_DB_R2_SECRET_ACCESS_KEY", Some("SECRET_SAMPLE")),
-        ]);
+    // The env-mutating startup assertion must remain isolated from other tests:
+    // CoreState::try_new reads these process variables while unrelated servers boot.
+    const CHILD_MARKER: &str = "TOONSTUDIO_TEST_R2_MISSING_WAL_CHILD";
+    const CHILD_PROOF: &str = "isolated R2 missing-WAL assertion passed";
+    const CHILD_TEST: &str = "integration_rust_cutover_domains::r2_env_without_db_path_fails_closed_and_status_cache_control_splits_by_auth";
+    if std::env::var_os(CHILD_MARKER).is_some() {
+        assert!(std::env::args().any(|arg| arg == CHILD_TEST), "child marker requires exact test filter");
         assert!(RustDbStorage::open_from_env().is_err());
         assert!(CoreState::try_new(base_config()).is_err());
+        println!("{CHILD_PROOF}");
+        return;
     }
+    let mut child = Command::new(std::env::current_exe().expect("integration test executable"))
+        .args(["--exact", CHILD_TEST, "--nocapture"])
+        .env(CHILD_MARKER, "1")
+        .env_remove("TOONSTUDIO_RUST_DB_PATH")
+        .env("TOONSTUDIO_RUST_DB_R2_ENDPOINT", "https://acct.r2.cloudflarestorage.com")
+        .env("TOONSTUDIO_RUST_DB_R2_BUCKET", "toonstudio-prod")
+        .env("TOONSTUDIO_RUST_DB_R2_ACCESS_KEY_ID", "AKIA_SAMPLE")
+        .env("TOONSTUDIO_RUST_DB_R2_SECRET_ACCESS_KEY", "SECRET_SAMPLE")
+        .stdout(std::process::Stdio::piped())
+        .stderr(std::process::Stdio::piped())
+        .spawn()
+        .expect("isolated R2 startup test");
+    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(30);
+    loop {
+        match child.try_wait() {
+            Ok(Some(_)) => break,
+            Ok(None) if std::time::Instant::now() < deadline => {
+                std::thread::sleep(std::time::Duration::from_millis(10));
+            }
+            _ => {
+                let _ = child.kill();
+                let _ = child.wait();
+                panic!("isolated R2 startup test failed to exit before deadline");
+            }
+        }
+    }
+    let child = child.wait_with_output().expect("collect isolated R2 startup test");
+    assert!(
+        child.status.success() && String::from_utf8_lossy(&child.stdout).contains(CHILD_PROOF),
+        "isolated startup assertion did not complete: {}",
+        String::from_utf8_lossy(&child.stderr)
+    );
 
     let (_app, handle) = {
         let _env = EnvRestore::set(&[]);

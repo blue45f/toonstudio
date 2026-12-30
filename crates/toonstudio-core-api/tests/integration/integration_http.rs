@@ -210,6 +210,7 @@ fn auth_csrf_signup_login_session_cookie_accounts_logout() {
 
 #[test]
 fn catalog_endpoints_over_http() {
+    let _kmas_env = crate::graduated_support::lock_unconfigured_kmas_env();
     let (app, handle) = spawn_server(base_config());
     let sample_title: CatalogTitle = serde_json::from_value(json!({
         "id": "title-atelier-01",
