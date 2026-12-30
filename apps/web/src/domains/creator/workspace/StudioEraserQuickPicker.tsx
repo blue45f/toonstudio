@@ -1,21 +1,12 @@
 import { Check } from "lucide-react";
+import { Suspense, useId, type ReactElement } from "react";
 
+import type { StudioAdvancedEraserSettings } from "../brush/studio-eraser-advanced-plan";
 import { STUDIO_ERASER_PRESETS, type StudioEraserPresetId } from "../brush/studio-eraser-presets";
-import {
-  STUDIO_EASE,
-  STUDIO_FOCUS_RING,
-} from "../studio-panel-ui";
+import { VectorIntersectionEraserGlyph } from "../components/StudioVisualControlGlyphs";
+import { eraseToIntersectionLabel } from "../drawing/vector-erase-labels";
+import { STUDIO_EASE, STUDIO_FOCUS_RING } from "../studio-panel-ui";
 
-import { Suspense, useState, type ReactElement } from "react";
-
-import {
-  DEFAULT_STUDIO_ADVANCED_ERASER_SETTINGS,
-  type StudioAdvancedEraserSettings,
-} from "../brush/studio-eraser-advanced-plan";
-import {
-  VectorIntersectionEraserGlyph,
-  type VectorEraserVisualMode,
-} from "../components/StudioVisualControlGlyphs";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { lazyRetry } from "@/shared/lib/lazy-retry";
 import { cn } from "@/shared/lib/utils";
@@ -37,40 +28,53 @@ export interface StudioEraserQuickPickerProps {
   /** 선택적 고급 지우개 설정 (자 스냅 · 여러 레이어 지우기 · 부드러운/거친/다이나믹 감도). */
   advancedSettings?: Partial<StudioAdvancedEraserSettings> | null;
   onAdvancedSettingsChange?: (next: StudioAdvancedEraserSettings) => void;
-  /** 벡터 교차점 지우개 동작 모드 (교차점까지 / 닿은 부분만 / 획 전체). */
-  vectorEraserMode?: VectorEraserVisualMode;
-  onVectorEraserModeChange?: (mode: VectorEraserVisualMode) => void;
 }
 
-const VECTOR_ERASER_MODE_CARDS: readonly {
-  readonly id: VectorEraserVisualMode;
-  readonly ko: string;
-  readonly en: string;
-  readonly hintKo: string;
-  readonly hintEn: string;
-}[] = [
-  {
-    id: "intersection",
-    ko: "교차점까지 지우기",
-    en: "Erase to intersection",
-    hintKo: "삐져나온 꼬리만 컷",
-    hintEn: "Snip overhang cleanly",
-  },
-  {
-    id: "touched",
-    ko: "닿은 부분만 지우기",
-    en: "Erase touched area",
-    hintKo: "원형 범위만 부분 삭제",
-    hintEn: "Clear inside eraser circle",
-  },
-  {
-    id: "whole",
-    ko: "획 전체 지우기",
-    en: "Erase whole stroke",
-    hintKo: "스친 선 전체 제거",
-    hintEn: "Remove entire stroke",
-  },
-];
+/** 캔버스가 실제로 쓰는 지우기 방식을 표시한다. 팁과 교점 설정은 따로 바뀐다. */
+export function StudioEraserVectorControl({ active, onToggle }: {
+  readonly active: boolean;
+  readonly onToggle: () => void;
+}): ReactElement {
+  const bt = useBilingual("studio.eraserPicker");
+  const descriptionId = useId();
+  const label = eraseToIntersectionLabel(bt);
+  return (
+    <button
+      type="button"
+      aria-pressed={active}
+      aria-label={label}
+      aria-describedby={descriptionId}
+      data-studio-erase-to-intersection="true"
+      onClick={onToggle}
+      className={cn(
+        "flex min-h-12 min-w-11 w-full items-center gap-2.5 rounded-xl border p-2.5 text-start [word-break:keep-all] motion-safe:transition-colors",
+        STUDIO_FOCUS_RING,
+        active ? "border-accent/65 bg-accent-soft/40" : "border-line bg-card hover:bg-raised",
+      )}
+    >
+      <span className="w-16 shrink-0">
+        <VectorIntersectionEraserGlyph mode={active ? "intersection" : "touched"} />
+      </span>
+      <span className="min-w-0 flex-1">
+        <strong className="flex items-center justify-between gap-1 text-sm font-semibold text-fg">
+          {label}
+          <span aria-hidden="true" className={cn("flex h-5 w-9 shrink-0 items-center rounded-full p-0.5",
+            active ? "justify-end bg-accent" : "justify-start bg-fg-3")}>
+            <span className="grid size-4 place-items-center rounded-full bg-card">
+              {active && <Check size={12} strokeWidth={3} className="text-fg" />}
+            </span>
+          </span>
+        </strong>
+        <span id={descriptionId} className="mt-1 block text-xs leading-relaxed text-fg-2">
+          {active
+            ? bt("켜짐. 자유선을 누르면 교점까지 지워요. 교점이 없으면 한 획이 모두 지워져요.",
+              "On. Tap a freehand line to trim it. A stroke with no crossings is erased in full.")
+            : bt("꺼짐. 지우개가 닿은 부분만 지워요.", "Off. Erase only where the eraser touches.")}
+        </span>
+      </span>
+    </button>
+  );
+}
 
 type StudioEraserQuickOption = (typeof STUDIO_ERASER_PRESETS)[number];
 
@@ -162,21 +166,7 @@ export function StudioEraserQuickPicker({
   ariaLabel, placement,
   advancedSettings,
   onAdvancedSettingsChange,
-  vectorEraserMode,
-  onVectorEraserModeChange,
 }: StudioEraserQuickPickerProps): ReactElement {
-  const [fallbackAdvanced, setFallbackAdvanced] = useState<StudioAdvancedEraserSettings>(DEFAULT_STUDIO_ADVANCED_ERASER_SETTINGS);
-  const [fallbackVectorMode, setFallbackVectorMode] = useState<VectorEraserVisualMode>("intersection");
-  const resolvedAdvanced = advancedSettings ?? fallbackAdvanced;
-  const resolvedVectorMode = vectorEraserMode ?? fallbackVectorMode;
-  const handleAdvancedChange = (next: StudioAdvancedEraserSettings): void => {
-    if (advancedSettings === undefined) setFallbackAdvanced(next);
-    onAdvancedSettingsChange?.(next);
-  };
-  const handleVectorModeChange = (next: VectorEraserVisualMode): void => {
-    if (vectorEraserMode === undefined) setFallbackVectorMode(next);
-    onVectorEraserModeChange?.(next);
-  };
   const bt = useBilingual("studio.eraserPicker");
   const group = placement === "mobile" ? bt("모바일 지우개 종류 빠른 선택", "Mobile eraser presets")
     : placement === "catalog" ? bt("지우개 종류 선택", "Eraser presets") : bt("지우개 종류 빠른 선택", "Quick eraser presets");
@@ -259,54 +249,11 @@ export function StudioEraserQuickPicker({
         })}
       </div>
 
-      {/* 벡터 교차점 지우개 3종 시각 카드 */}
-      <div
-        role="group"
-        aria-label={bt("벡터 교차점 지우개 방식", "Vector intersection eraser mode")}
-        data-testid="studio-vector-eraser-mode-cards"
-        className="space-y-1.5 rounded-xl border border-line/70 bg-card/65 p-2.5"
-      >
-        <span className="block text-xs font-semibold text-fg-2">
-          {bt("벡터 지우개 범위", "Vector eraser behavior")}
-        </span>
-        <div className="grid grid-cols-3 gap-1.5">
-          {VECTOR_ERASER_MODE_CARDS.map((card) => {
-            const active = resolvedVectorMode === card.id;
-            return (
-              <button
-                key={card.id}
-                type="button"
-                aria-pressed={active}
-                data-testid={`eraser-vector-mode-${card.id}`}
-                onClick={() => handleVectorModeChange(card.id)}
-                className={cn(
-                  "flex min-h-11 flex-col items-stretch gap-1 rounded-lg border p-1.5 text-left transition-colors duration-150 motion-reduce:transition-none",
-                  STUDIO_FOCUS_RING,
-                  active
-                    ? "border-accent bg-accent-soft/50 text-fg"
-                    : "border-line bg-panel text-fg-2 hover:border-line-strong hover:bg-raised hover:text-fg",
-                )}
-              >
-                <VectorIntersectionEraserGlyph mode={card.id} />
-                <span className="block text-[11px] font-bold leading-tight text-fg">
-                  {bt(card.ko, card.en)}
-                </span>
-                <span className="block text-[11px] leading-tight text-fg-3">
-                  {bt(card.hintKo, card.hintEn)}
-                </span>
-              </button>
-            );
-          })}
-        </div>
-      </div>
-
-      <Suspense fallback={null}>
-        <StudioEraserAdvancedSection
-          advancedSettings={resolvedAdvanced}
-          onAdvancedSettingsChange={handleAdvancedChange}
-          previewOnly={onAdvancedSettingsChange === undefined}
-        />
-      </Suspense>
+      {advancedSettings && onAdvancedSettingsChange ? (
+        <Suspense fallback={null}>
+          <StudioEraserAdvancedSection advancedSettings={advancedSettings} onAdvancedSettingsChange={onAdvancedSettingsChange} />
+        </Suspense>
+      ) : null}
     </div>
   );
 }
