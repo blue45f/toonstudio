@@ -240,6 +240,47 @@ describe("SlimSAM 클릭 분리기", () => {
     await expect(segmenter.embed(rgba, plan)).resolves.toMatchObject({ plan });
   });
 
+  it("한 번의 추론으로 겹치지 않는 범위를 비교하고 선택한 것만 원본 크기로 복원한다", async () => {
+    const masks = logits((i, x) => (i === 0 ? x < 64 : x < 128) ? 4 : -4);
+    const provider = fakeProvider({ masks });
+    const segmenter = createStudioSlimSamPointSegmenter({
+      createProvider: () => provider,
+      loadEncoderBytes: async () => Uint8Array.of(1),
+      loadDecoderBytes: async () => Uint8Array.of(2),
+    });
+    const embedding = await segmenter.embed(rgba, plan);
+    const output = await segmenter.segment(embedding, { x: 100, y: 95 }, { compareContours: true });
+    const choices = output.contours;
+    if (!choices) throw new Error("윤곽 선택지가 필요합니다.");
+    expect(choices.options.map(choice => choice.index)).toEqual([1, 0]);
+    expect(choices.width).toBe(96);
+    expect(choices.height).toBe(64);
+    expect(choices.options[1]?.preview).toHaveLength(96 * 64);
+    expect(choices.readMask(1).every((v, i) => output.mask[i] === v)).toBe(true);
+    expect(output.mask[300 * 900 + 330]).toBe(255);
+    expect(choices.readMask(0)[300 * 900 + 330]).toBe(0);
+    expect(choices.readMask(0)[300 * 900 + 70]).toBe(255);
+    expect(() => choices.readMask(2)).toThrow("선택할 수 없는");
+    expect(provider.requests).toHaveLength(2);
+    const compact = await segmenter.segment(embedding, { x: 100, y: 95 });
+    expect(compact.contours).toBeUndefined();
+  });
+
+  it("점수가 높아도 비어 있는 후보는 건너뛰고 남은 윤곽이 하나면 선택기를 생략한다", async () => {
+    const provider = fakeProvider({ scores: [Number.NaN, 0.5, 0.9] });
+    const segmenter = createStudioSlimSamPointSegmenter({
+      createProvider: () => provider,
+      loadEncoderBytes: async () => Uint8Array.of(1),
+      loadDecoderBytes: async () => Uint8Array.of(2),
+    });
+    const embedding = await segmenter.embed(rgba, plan);
+    const output = await segmenter.segment(embedding, { x: 10, y: 56 }, { compareContours: true });
+    expect(output.score).toBeCloseTo(0.5);
+    expect(output.contours).toBeUndefined();
+    expect(output.mask[50 * 900 + 70]).toBe(255);
+    expect(provider.requests).toHaveLength(2);
+  });
+
   it("쓸 수 있는 마스크 점수가 없으면 마스크를 만들지 않는다", async () => {
     const provider = fakeProvider({ scores: [Number.NaN, Number.NaN, Number.NaN] });
     const segmenter = createStudioSlimSamPointSegmenter({

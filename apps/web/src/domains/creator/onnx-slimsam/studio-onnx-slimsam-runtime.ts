@@ -137,12 +137,13 @@ export function createStudioSlimSamClickSession(deps: StudioSlimSamClickSessionD
       source: string,
       point: { readonly x: number; readonly y: number },
       signal?: AbortSignal,
+      compareContours = false,
     ): Promise<StudioSlimSamPointMask> {
       // 이미 취소된 호출은 다른 그림의 인코딩을 밀어내지 않도록 캐시를 건드리지 않는다.
       if (signal?.aborted) throw abortError();
       const embedding = await awaitWithAbort(embeddingFor(source), signal);
       if (signal?.aborted) throw abortError();
-      return deps.segmenter().segment(embedding, point, signal ? { signal } : {});
+      return deps.segmenter().segment(embedding, point, { ...(signal && { signal }), ...(compareContours && { compareContours }) });
     },
     isPrepared(source: string): boolean {
       return cached?.source === source;
@@ -160,8 +161,9 @@ export function segmentStudioSlimSamPoint(
   source: string,
   point: { readonly x: number; readonly y: number },
   signal?: AbortSignal,
+  compareContours = false,
 ): Promise<StudioSlimSamPointMask> {
-  return session.segment(source, point, signal);
+  return session.segment(source, point, signal, compareContours);
 }
 
 /** 이 그림의 인코딩을 이미 마쳤거나 진행 중인지(안내 문구를 고르는 데 쓴다). */

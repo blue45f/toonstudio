@@ -210,8 +210,56 @@ export interface StudioSlimSamImageEmbedding {
   readonly positionalEmbeddings: Float32Array;
 }
 
+export interface StudioSlimSamContour {
+  readonly index: number;
+  readonly score: number;
+  /** 원고 비율을 유지한 축소 마스크. 사용자에게 실제 윤곽을 보여 줄 때만 쓴다. */
+  readonly preview: Uint8Array;
+}
+
+export interface StudioSlimSamContours {
+  readonly width: number;
+  readonly height: number;
+  readonly options: readonly StudioSlimSamContour[];
+  readonly readMask: (index: number) => Uint8Array;
+}
+
+function distinctContours(
+  scores: Float32Array, logits: Float32Array, plan: StudioSlimSamResizePlan,
+): StudioSlimSamContours | undefined {
+  const scale = Math.min(1, 96 / Math.max(plan.width, plan.height));
+  const width = Math.max(1, Math.round(plan.width * scale));
+  const height = Math.max(1, Math.round(plan.height * scale));
+  const options: StudioSlimSamContour[] = [];
+  const order = Array.from(scores.keys()).filter(i => Number.isFinite(scores[i])).sort((a, b) => scores[b]! - scores[a]!);
+  for (const index of order) {
+    const preview = upsampleStudioSlimSamMask(logits, index, { ...plan, width, height });
+    if (!preview.includes(255)) continue;
+    const sameShape = options.some(other => {
+      let difference = 0;
+      let union = 0;
+      for (let i = 0; i < preview.length; i++) {
+        if (other.preview[i] || preview[i]) union++;
+        if (other.preview[i] !== preview[i]) difference++;
+      }
+      return difference <= union * 0.012;
+    });
+    if (!sameShape) options.push({ index, score: scores[index]!, preview });
+  }
+  if (!options.length) return undefined;
+  // 4096² 버퍼를 후보마다 보관하지 않는다. 선택할 때만 원래 해상도로 복원한다.
+  return {
+    width, height, options,
+    readMask: (index) => {
+      if (!options.some(item => item.index === index)) throw new RangeError("선택할 수 없는 윤곽이에요.");
+      return upsampleStudioSlimSamMask(logits, index, plan);
+    },
+  };
+}
+
 /** 클릭 한 번의 결과: 원본 크기 마스크(0 또는 255), 모델이 예측한 IoU, 실제로 돈 실행 경로. */
 export interface StudioSlimSamPointMask {
+  readonly contours?: StudioSlimSamContours;
   readonly width: number;
   readonly height: number;
   readonly mask: Uint8Array;
@@ -230,7 +278,7 @@ export interface StudioSlimSamPointSegmenter {
   segment(
     embedding: StudioSlimSamImageEmbedding,
     point: { readonly x: number; readonly y: number },
-    options?: { readonly signal?: AbortSignal },
+    options?: { readonly signal?: AbortSignal; readonly compareContours?: boolean },
   ): Promise<StudioSlimSamPointMask>;
   dispose(): Promise<void>;
 }
@@ -385,11 +433,21 @@ export function createStudioSlimSamPointSegmenter(
         const best = pickStudioSlimSamMask(scores);
         if (best < 0) throw new RangeError("물체 선택 모델이 쓸 수 있는 마스크를 내지 않았어요.");
         const logits = float32Output(result.outputs, "pred_masks", STUDIO_SLIMSAM_MASK_CANDIDATES * MASK_PIXELS);
+        const contours = segmentOptions.compareContours ? distinctContours(scores, logits, embedding.plan) : undefined;
+        let mask = upsampleStudioSlimSamMask(logits, best, embedding.plan);
+        let selected = best;
+        // 가는 장식이 축소본에서 사라져도 실제 크기에 남아 있으면 여전히 첫 선택으로 쓸 수 있다.
+        const first = contours?.options[0];
+        if (contours && first && first.index !== best && !mask.includes(255)) {
+          selected = first.index;
+          mask = contours.readMask(selected);
+        }
         return Object.freeze({
           width: embedding.plan.width,
           height: embedding.plan.height,
-          mask: upsampleStudioSlimSamMask(logits, best, embedding.plan),
-          score: scores[best]!,
+          mask,
+          score: scores[selected]!,
+          ...(contours && contours.options.length > 1 && first?.index === selected && { contours }),
           executionProvider: result.receipt.activeExecutionProvider,
         });
       });

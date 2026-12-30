@@ -1416,6 +1416,8 @@ apps/web/src/domains/creator/motion-webtoon/scenario-storage-concurrency.test.ts
 apps/web/src/domains/creator/motion-webtoon/use-scenario-project.test.tsx
 apps/web/src/domains/creator/offline
 apps/web/src/domains/creator/onboarding/StudioCharacterOnboardingPage.test.tsx
+apps/web/src/domains/creator/onnx-slimsam/studio-onnx-slimsam-runtime.test.ts
+apps/web/src/domains/creator/onnx-slimsam/studio-onnx-slimsam.test.ts
 apps/web/src/domains/creator/org-worldview-3d-ecosystem/org-ledger-crypto.test.ts
 apps/web/src/domains/creator/page/StudioPageSpaceSections.test.tsx
 apps/web/src/domains/creator/page/studio-bg3d-retained-page-guard.test.ts
