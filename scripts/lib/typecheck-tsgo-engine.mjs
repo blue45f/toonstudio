@@ -143,17 +143,23 @@ export function resolveTsgoRuntimeBudget({
   const explicitProcs = env?.GOMAXPROCS ? String(env.GOMAXPROCS).trim() : "";
   const explicitCheckers = env?.TOONSTUDIO_TSGO_CHECKERS ? Number(env.TOONSTUDIO_TSGO_CHECKERS) : null;
   const tightFreeMemory = availableMb !== null && availableMb < 10240;
-  const checkers = Number.isInteger(explicitCheckers) && explicitCheckers >= 1
+  const hasExplicitCheckers = Number.isInteger(explicitCheckers) && explicitCheckers >= 1;
+  // 32GiB 이하 개발 호스트는 IDE·브라우저·Rust와 메모리를 공유한다.
+  // 전체 프로젝트의 다중 체커를 기본값으로 두지 않는다. 명시적 병렬 선택은 유지한다.
+  const serialDesktop = !isCi && totalBytes <= 32 * GIB
+    && !(hasExplicitCheckers && explicitCheckers > 1);
+  const checkers = hasExplicitCheckers
     ? explicitCheckers
-    : (isCi || (scope !== "changed-only" && !tightFreeMemory) ? 2 : 1);
+    : (serialDesktop ? 1 : (isCi || (scope !== "changed-only" && !tightFreeMemory) ? 2 : 1));
   const singleThreaded = env?.TOONSTUDIO_TSGO_SINGLE_THREADED === "1"
+    || serialDesktop
     || (!isCi && (scope === "changed-only" || (availableMb !== null && availableMb < 4096)));
-  const defaultProcs = isCi || (scope !== "changed-only" && !tightFreeMemory)
+  const defaultProcs = !serialDesktop && (isCi || (scope !== "changed-only" && !tightFreeMemory))
     ? String(Math.min(4, Math.max(2, cpuCount)))
     : "2";
   return {
     gomemlimit: explicitMem || `${computedMemMb}MiB`,
-    gogc: explicitGc || (isCi || scope !== "changed-only" ? "75" : "50"),
+    gogc: explicitGc || (!serialDesktop && (isCi || scope !== "changed-only") ? "75" : "50"),
     gomaxprocs: explicitProcs || defaultProcs,
     checkers,
     singleThreaded,
