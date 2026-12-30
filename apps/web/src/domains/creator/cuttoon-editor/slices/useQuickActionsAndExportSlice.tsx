@@ -40,6 +40,7 @@ import type {
 } from "../../workspace/main-menu-surface-contract";
 import type { MotionCutImage } from "../../export/studio-motion-export";
 import type { PsdExportEl, PsdExportResult } from "../../export/studio-psd-export";
+import { useStudioSearchQuickPin } from "../../workspace/use-studio-search-quick-pin";
 import type { StudioQuickAccessCommandMeta } from "../../studio-quick-access";
 import type { StudioQuickAccessCommandAvailability } from "../../studio-quick-access-integration";
 import { mobileBarBtn } from "../../workspace/cuttoon-editor-host-helpers";
@@ -380,6 +381,16 @@ export function useQuickActionsAndExportSlice({
     quickAccessIntegration?.buildStudioQuickAccessCommandCatalog(
       quickAccessCommandAvailability,
     ) ?? [];
+
+  useStudioSearchQuickPin(workspacePanelsSlice.currentWorkspaceOwnerScope, {
+    state: workspacePanelsSlice.quickAccessState,
+    busy: workspacePanelsSlice.quickAccessPinPending,
+    readOnly: workspacePanelsSlice.quickAccessPinReadOnly,
+    availability: quickAccessCommandAvailability,
+    catalog: quickAccessCatalog,
+    prepare: workspacePanelsSlice.prepareStudioQuickAccess,
+    persist: workspacePanelsSlice.persistStudioQuickAccessState,
+  });
 
   function executeStudioQuickAccessCommand(commandId: string): void {
     runStudioExecuteQuickAccessCommand({

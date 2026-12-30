@@ -16,6 +16,7 @@ import type {
 import type { StudioDrawingPracticeSourceState } from "../StudioDrawingPracticeBar";
 
 export type StudioCuttoonEditorViewSessionRest = {
+  quickAccessInitialCommandId?: string | null;
   quickAccessLaunchPoint?: { x: number; y: number } | null;
   saveIntentScope?: StudioSaveIntentScope | null;
   animaticWorkspace: StudioAnimaticWorkspaceDocument | null;

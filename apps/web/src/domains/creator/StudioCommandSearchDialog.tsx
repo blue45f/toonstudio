@@ -14,6 +14,7 @@ import { formatI18nTemplate, useBilingual } from "@/shared/lib/i18n-bilingual-co
 import "@/shared/components/command-palette-motion.css";
 
 import { STUDIO_ICON_SIZE, STUDIO_ICON_STROKE, studioChromeIconClass } from "./workspace/chrome-ui";
+import { StudioSearchQuickPin } from "./workspace/StudioSearchQuickPin";
 import { StudioCommandSearchBeginnerGuide } from "./planning/StudioCommandSearchBeginnerGuide";
 import { StudioCommandSearchOptionUnavailableMeta, StudioCommandSearchUnavailableCallout } from "./planning/StudioCommandSearchUnavailableGuidance";
 import {
@@ -713,6 +714,15 @@ export function StudioCommandSearchDialog({
           ) : null}
         </div>
 
+        {activeRow?.result.entry.target.type === "command" ? (
+          <StudioSearchQuickPin
+            key={activeRow.result.entry.target.commandId}
+            commandId={activeRow.result.entry.target.commandId}
+            menuDisabled={commandExecutionBindings.get(activeRow.result.entry.target.commandId)?.disabled === true}
+            label={studioCommandDisplayLabel(bt, activeRow.result.entry)}
+            onPaletteOpened={() => onClose("action")}
+          />
+        ) : null}
         <div className="flex items-center justify-between gap-2 border-t border-line px-3 py-1.5 text-xs text-fg-3">
           <span>{footerHint}</span>
           {outcome.truncated ? (

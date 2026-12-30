@@ -1,9 +1,11 @@
 // @vitest-environment jsdom
 
-import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, renderHook, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { StudioCommandSearchHost } from "../StudioCommandSearchHost";
+import { useStudioSearchQuickPin } from "../workspace/use-studio-search-quick-pin";
+import { DEFAULT_STUDIO_QUICK_ACCESS_STATE } from "../studio-quick-access";
 import {
   deferStudioCommandSearchAction,
   hasDeferredStudioCommandSearchAction,
@@ -193,4 +195,26 @@ describe("StudioCommandSearchHost 대기 호스트(간단 그리기 화면)", ()
     expect(takeDeferredStudioCommandSearchAction()).toBeNull();
     expect(screen.getAllByRole("dialog", { name: "기능·설정 찾기" })).toHaveLength(1);
   });
+});
+
+it("간단 화면에서도 검색으로 선택 삭제를 고정할 수 있고 삭제나 도움말을 실행하지 않는다", async () => {
+  const persist = vi.fn(async () => "persisted" as const), onOpenHelp = vi.fn();
+  renderHook(() => useStudioSearchQuickPin("guest", {
+    state: DEFAULT_STUDIO_QUICK_ACCESS_STATE, busy: false, readOnly: false,
+    availability: { delete: true }, catalog: [{ id: "delete", label: "선택 삭제", available: true }],
+    prepare: vi.fn(), persist,
+  }));
+  render(<StudioCommandSearchHost standby hideTrigger onOpenHelp={onOpenHelp} />);
+  pressF1();
+  const input = await screen.findByRole("combobox", {}, { timeout: 30_000 });
+  fireEvent.change(input, { target: { value: "선택 삭제" } });
+  const pin = screen.getByRole("button", { name: /선택 삭제 · 빠른 액세스에 고정/u });
+  fireEvent.click(pin);
+  await waitFor(() => expect(pin.getAttribute("aria-busy")).toBe("false"));
+  expect(persist).toHaveBeenCalledWith(expect.objectContaining({
+    sets: [expect.objectContaining({ commandIds: expect.arrayContaining(["delete"]) })],
+  }));
+  expect(onOpenHelp).not.toHaveBeenCalled();
+  expect(screen.getAllByRole("dialog")).toHaveLength(1);
+  expect(takeDeferredStudioCommandSearchAction()).toBeNull();
 });

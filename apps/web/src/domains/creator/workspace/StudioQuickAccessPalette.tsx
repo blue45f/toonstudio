@@ -1,5 +1,9 @@
 import { Check, ChevronDown, ChevronUp, Command, LayoutGrid, List, Plus, RotateCcw, Search, Settings2, X } from "lucide-react";
-import { useRef, useState, type ChangeEvent, type KeyboardEvent } from "react";
+import { useId, useMemo, useRef, useState, type ChangeEvent, type KeyboardEvent } from "react";
+import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { ActionIcon } from "@/shared/components/icons/ActionIcon";
+import { localizeQuickAccessCatalog } from "./studio-quick-access-presentation";
+import { StudioQuickAccessCommandIcon } from "./StudioQuickAccessCommandIcon";
 import { usePaletteImeGuard } from "@/shared/lib/palette-ime-guard";
 import { frozenStatus5Text } from "../status-i18n/studio-viewport-chrome-status-i18n";
 
@@ -31,6 +35,7 @@ import { cn } from "@/shared/lib/utils";
 import { nextRovingIndex, quickAccessGridColumnCount } from "./studio-quick-access-keyboard";
 
 export interface StudioQuickAccessPaletteProps {
+  readonly initialCommandId?: string | null;
   readonly state: StudioQuickAccessState;
   readonly catalog: readonly StudioQuickAccessCommandMeta[];
   readonly onStateChange: (state: StudioQuickAccessState) => void;
@@ -40,11 +45,12 @@ export interface StudioQuickAccessPaletteProps {
 
 const MAX_VISIBLE_CANDIDATES = 48;
 
-const DENSITY_LABELS: Readonly<Record<StudioQuickAccessDensity, string>> = {
-  compact: "좁게",
-  comfortable: "보통",
-  large: "넓게",
-};
+type PendingChange = { setId: string; remove?: string };
+
+function revealButton(button: HTMLButtonElement | null | undefined) {
+  button?.focus({ preventScroll: true });
+  button?.scrollIntoView?.({ block: "nearest", inline: "nearest" });
+}
 
 const commandSurfaceClass =
   "rounded-lg border border-line bg-card text-left text-fg-2 hover:border-line-strong hover:bg-raised hover:text-fg disabled:cursor-not-allowed disabled:border-line/70 disabled:bg-card/55 disabled:text-fg-3";
@@ -53,11 +59,6 @@ function densityCommandClass(density: StudioQuickAccessDensity): string {
   if (density === "compact") return "min-h-11 gap-1.5 px-2 py-1.5 text-xs";
   if (density === "large") return "min-h-14 gap-2.5 px-3 py-2.5 text-sm";
   return "min-h-11 gap-2 px-2.5 py-2 text-xs";
-}
-
-function commandAriaLabel(command: StudioQuickAccessProjectedCommand): string {
-  const suffix = command.available ? "실행" : "사용 불가";
-  return `${command.label} ${suffix}`;
 }
 
 /**
@@ -69,21 +70,30 @@ function commandAriaLabel(command: StudioQuickAccessProjectedCommand): string {
  */
 export function StudioQuickAccessPalette({
   state,
-  catalog,
+  initialCommandId,
+  catalog: sourceCatalog,
   onStateChange,
   onExecute,
   className,
 }: StudioQuickAccessPaletteProps) {
+  const bt = useBilingual("studio.quickAccess");
+  const descriptionsId = useId();
+  const catalog = useMemo(() => localizeQuickAccessCatalog(sourceCatalog, bt), [sourceCatalog, bt]);
+  const densityLabels = { compact: bt("좁게", "Compact"), comfortable: bt("보통", "Regular"), large: bt("넓게", "Roomy") };
   const current = normalizeStudioQuickAccessState(state);
   const projection = projectStudioQuickAccessSet(current, catalog);
   const activeSet = current.sets.find(({ id }) => id === current.activeSetId) ?? current.sets[0]!;
+  const setLabel = (set: typeof activeSet) => set.id === "quick-access-default" && set.name === "빠른 액세스 1"
+    ? bt(set.name, "Quick Access 1") : set.name;
+  const activeName = setLabel(activeSet);
   const [customizing, setCustomizing] = useState(false);
   const imeGuard = usePaletteImeGuard(customizing);
   const [query, setQuery] = useState("");
-  const [rovingCommandId, setRovingCommandId] = useState<string | null>(null);
+  const [rovingCommandId, setRovingCommandId] = useState<string | null>(initialCommandId ?? null);
   const [announcement, setAnnouncement] = useState("");
-  const [pendingRestoreDefaults, setPendingRestoreDefaults] = useState(false);
-  const [pendingRemoveCommandId, setPendingRemoveCommandId] = useState<string | null>(null);
+  const [pending, setPending] = useState<PendingChange | null>(null);
+  const pendingRestoreDefaults = pending?.setId === activeSet.id && !pending.remove;
+  const pendingRemoveCommandId = pending?.setId === activeSet.id ? pending.remove : undefined;
   const optionsButtonRef = useRef<HTMLButtonElement>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
   const commandListRef = useRef<HTMLUListElement>(null);
@@ -101,6 +111,7 @@ export function StudioQuickAccessPalette({
 
   function commitState(next: StudioQuickAccessState, message?: string): void {
     if (next === current) return;
+    setPending(null);
     onStateChange(next);
     if (message) setAnnouncement(message);
   }
@@ -108,7 +119,7 @@ export function StudioQuickAccessPalette({
   function activateSet(setId: string): void {
     const set = current.sets.find(({ id }) => id === setId);
     if (!set) return;
-    commitState(activateStudioQuickAccessSet(current, setId), `${set.name} 세트를 열었어요.`);
+    commitState(activateStudioQuickAccessSet(current, setId), bt(`${setLabel(set)} 세트를 열었어요.`, `Opened ${setLabel(set)}.`));
   }
 
   function changeSet(event: ChangeEvent<HTMLSelectElement>): void {
@@ -122,13 +133,13 @@ export function StudioQuickAccessPalette({
     const nextSet = current.sets[nextIndex];
     if (!nextSet) return;
     activateSet(nextSet.id);
-    setTabRefs.current[nextSet.id]?.focus({ preventScroll: true });
+    revealButton(setTabRefs.current[nextSet.id]);
   }
 
   function executeCommand(commandId: string): void {
     const plan = planStudioQuickAccessExecution(current, catalog, commandId, activeSet.id);
     if (!plan.ok) {
-      setAnnouncement("지금은 쓸 수 없는 명령이에요.");
+      setAnnouncement(bt("지금은 쓸 수 없는 명령이에요.", "This command is unavailable right now."));
       return;
     }
     if (!imeGuard.claimExecution({ closesSurface: false })) return;
@@ -166,7 +177,7 @@ export function StudioQuickAccessPalette({
     const nextId = spatialCommandId(key, commandId);
     if (!nextId) return;
     setRovingCommandId(nextId);
-    commandButtonRefs.current[nextId]?.focus({ preventScroll: true });
+    revealButton(commandButtonRefs.current[nextId]);
   }
 
   function queueCommandFocus(commandId: string | null): void {
@@ -201,11 +212,16 @@ export function StudioQuickAccessPalette({
         commandId,
         currentIndex + offset,
       ),
-      offset < 0 ? "명령을 앞으로 옮겼어요." : "명령을 뒤로 옮겼어요.",
+      offset < 0 ? bt("명령을 앞으로 옮겼어요.", "Moved earlier.") : bt("명령을 뒤로 옮겼어요.", "Moved later."),
     );
   }
 
   function removeCommand(commandId: string, label: string): void {
+    if (pendingRemoveCommandId !== commandId) {
+      setPending({ setId: activeSet.id, remove: commandId });
+      setAnnouncement(bt(`${label} 명령을 세트에서 뺄까요? 확정하려면 한 번 더 눌러 주세요.`, `Press again to remove ${label} from this set.`));
+      return;
+    }
     const commandIndex = commands.findIndex(({ id }) => id === commandId);
     const nextFocusable = commandIndex < 0
       ? null
@@ -214,7 +230,7 @@ export function StudioQuickAccessPalette({
         ?? null;
     commitState(
       removeStudioQuickAccessCommand(current, activeSet.id, commandId),
-      `${label} 명령을 세트에서 뺐어요.`,
+      bt(`${label} 명령을 세트에서 뺐어요.`, `Removed ${label} from this set.`),
     );
     queueCommandFocus(nextFocusable?.id ?? null);
   }
@@ -226,7 +242,7 @@ export function StudioQuickAccessPalette({
         activeSet.id,
         command.id,
       ),
-      `${command.label} 명령을 추가했어요.`,
+      bt(`${command.label} 명령을 추가했어요.`, `Added ${command.label}.`),
     );
     queueCommandFocus(command.id);
   }
@@ -258,7 +274,8 @@ export function StudioQuickAccessPalette({
       && (event.key === "Delete" || event.key === "Backspace")
     ) {
       event.preventDefault();
-      removeCommand(command.id, command.label);
+      event.stopPropagation();
+      if (!event.repeat && !imeGuard.shouldIgnoreKeyDown(event)) removeCommand(command.id, command.label);
       return;
     }
     if (
@@ -275,9 +292,10 @@ export function StudioQuickAccessPalette({
 
   function leaveCustomization(): void {
     if (!customizing) return;
+    setPending(null);
     setCustomizing(false);
     setQuery("");
-    setAnnouncement("빠른 액세스 편집을 마쳤어요.");
+    setAnnouncement(bt("빠른 액세스 편집을 마쳤어요.", "Finished editing Quick Access."));
     optionsButtonRef.current?.focus({ preventScroll: true });
   }
 
@@ -285,13 +303,13 @@ export function StudioQuickAccessPalette({
 
   return (
     <section
-      aria-label="빠른 액세스"
+      aria-label={bt("빠른 액세스", "Quick Access")}
       data-studio-quick-access-palette="true"
       data-display-mode={current.displayMode}
       data-density={current.density}
       data-customizing={customizing ? "true" : "false"}
       className={cn(
-        "flex w-full min-w-0 max-w-full flex-col overflow-hidden rounded-xl border border-line bg-panel text-fg [word-break:keep-all]",
+        "@container/quick flex w-full min-w-0 max-w-full flex-col overflow-hidden rounded-xl border border-line bg-panel text-fg [word-break:keep-all]",
         className,
       )}
       onKeyDownCapture={(event) => {
@@ -307,18 +325,20 @@ export function StudioQuickAccessPalette({
       >
         <div className="min-w-0">
           <h2 className="truncate text-xs font-bold text-fg">
-            빠른 액세스
+            {bt("빠른 액세스", "Quick Access")}
           </h2>
           <p className="truncate text-xs tabular-nums text-fg-3">
-            {activeSet.name} · {activeSet.commandIds.length}개
+            {current.sets.length === 1 && activeSet.id === "quick-access-default" && activeSet.name === "빠른 액세스 1"
+              ? bt(`도구 ${activeSet.commandIds.length}개`, `${activeSet.commandIds.length} tools`)
+              : bt(`${activeName} · ${activeSet.commandIds.length}개`, `${activeName} · ${activeSet.commandIds.length}`)}
           </p>
         </div>
         <button
           ref={optionsButtonRef}
           type="button"
           aria-pressed={customizing}
-          aria-label={customizing ? "빠른 액세스 편집 완료" : "빠른 액세스 편집"}
-          title={customizing ? "편집 완료" : "명령 편집"}
+          aria-label={customizing ? bt("빠른 액세스 편집 완료", "Finish editing Quick Access") : bt("빠른 액세스 편집", "Edit Quick Access")}
+          title={customizing ? bt("편집 완료", "Done") : bt("명령 편집", "Edit commands")}
           className={cn(
             "inline-flex size-11 shrink-0 items-center justify-center rounded-lg border",
             "max-lg:size-11 pointer-coarse:size-11",
@@ -336,19 +356,19 @@ export function StudioQuickAccessPalette({
             }
             setCustomizing(true);
             setQuery("");
-            setAnnouncement("빠른 액세스 편집을 시작했어요.");
+            setAnnouncement(bt("빠른 액세스 편집을 시작했어요.", "Editing Quick Access."));
           }}
         >
           {customizing
             ? <Check size={16} aria-hidden />
-            : <Settings2 size={16} aria-hidden />}
+            : <ActionIcon icon={Settings2} glyph="adjustments" size={22} />}
         </button>
       </header>
 
-      <div className="min-w-0 border-b border-line p-2">
+      {current.sets.length > 1 && <div className="min-w-0 border-b border-line p-2">
         <div
           role="tablist"
-          aria-label="빠른 액세스 세트"
+          aria-label={bt("빠른 액세스 세트", "Quick Access sets")}
           className="hidden min-w-0 gap-1 overflow-x-auto overscroll-x-contain min-[420px]:flex"
         >
           {current.sets.map((set) => {
@@ -377,15 +397,15 @@ export function StudioQuickAccessPalette({
                   moveSetFocus(event.key);
                 }}
               >
-                <span className="block max-w-32 truncate">{set.name}</span>
+                <span className="block max-w-32 truncate">{setLabel(set)}</span>
               </button>
             );
           })}
         </div>
         <label className="block min-w-0 min-[420px]:hidden">
-          <span className="sr-only">활성 빠른 액세스 세트</span>
+          <span className="sr-only">{bt("활성 빠른 액세스 세트", "Active Quick Access set")}</span>
           <select
-            aria-label="활성 빠른 액세스 세트"
+            aria-label={bt("활성 빠른 액세스 세트", "Active Quick Access set")}
             value={current.activeSetId}
             onChange={changeSet}
             className={cn(
@@ -395,23 +415,23 @@ export function StudioQuickAccessPalette({
           >
             {current.sets.map((set) => (
               <option key={set.id} value={set.id}>
-                {set.name}
+                {setLabel(set)}
               </option>
             ))}
           </select>
         </label>
-      </div>
+      </div>}
 
       <div className="flex min-w-0 items-center justify-between gap-2 border-b border-line px-2 py-1.5">
         <div
           role="group"
-          aria-label="빠른 액세스 표시 방식"
+          aria-label={bt("빠른 액세스 표시 방식", "Quick Access layout")}
           className="inline-flex shrink-0 rounded-lg border border-line bg-card p-0.5"
         >
           <button
             type="button"
             aria-pressed={displayAsTiles}
-            aria-label="타일 보기"
+            aria-label={bt("타일 보기", "Tile view")}
             className={cn(
               "inline-flex size-11 items-center justify-center rounded-md",
               STUDIO_EASE,
@@ -428,12 +448,12 @@ export function StudioQuickAccessPalette({
                 }),
               )}
           >
-            <LayoutGrid size={14} aria-hidden />
+            <ActionIcon icon={LayoutGrid} glyph="all-menu" size={20} />
           </button>
           <button
             type="button"
             aria-pressed={!displayAsTiles}
-            aria-label="목록 보기"
+            aria-label={bt("목록 보기", "List view")}
             className={cn(
               "inline-flex size-11 items-center justify-center rounded-md",
               STUDIO_EASE,
@@ -450,13 +470,13 @@ export function StudioQuickAccessPalette({
                 }),
               )}
           >
-            <List size={14} aria-hidden />
+            <ActionIcon icon={List} glyph="list" size={20} />
           </button>
         </div>
         <label className="flex min-w-0 items-center gap-1.5 text-xs text-fg-3">
-          <span className="shrink-0">간격</span>
+          <span className="shrink-0">{bt("간격", "Spacing")}</span>
           <select
-            aria-label="빠른 액세스 명령 간격"
+            aria-label={bt("빠른 액세스 명령 간격", "Quick Access spacing")}
             value={current.density}
             onChange={(event) =>
               commitState(
@@ -472,7 +492,7 @@ export function StudioQuickAccessPalette({
           >
             {STUDIO_QUICK_ACCESS_DENSITIES.map((density) => (
               <option key={density} value={density}>
-                {DENSITY_LABELS[density]}
+                {densityLabels[density]}
               </option>
             ))}
           </select>
@@ -492,10 +512,10 @@ export function StudioQuickAccessPalette({
                 ref={searchInputRef}
                 type="search"
                 role="searchbox"
-                aria-label="추가할 빠른 액세스 명령 검색"
+                aria-label={bt("추가할 빠른 액세스 명령 검색", "Search for commands to add")}
                 value={query}
                 onChange={(event) => setQuery(event.currentTarget.value)}
-                placeholder="명령 이름·단축키 검색"
+                placeholder={bt("명령 이름·단축키 검색", "Name or shortcut")}
                 className={cn(
                   "min-h-11 w-full min-w-0 rounded-lg border border-line bg-panel py-2 pl-8 pr-2 text-xs text-fg placeholder:text-fg-2",
                   STUDIO_FOCUS_RING,
@@ -504,8 +524,8 @@ export function StudioQuickAccessPalette({
             </label>
             <button
               type="button"
-              aria-label={pendingRestoreDefaults ? `${activeSet.name} 기본 명령 복원 확정, 직접 맞춘 구성이 사라져요` : `${activeSet.name} 기본 명령 복원`}
-              title={pendingRestoreDefaults ? "한 번 더 누르면 기본 명령으로 되돌려요" : "현재 세트 기본 복원"}
+              aria-label={pendingRestoreDefaults ? bt(`${activeName} 기본 명령 복원 확정, 직접 맞춘 구성이 사라져요`, `Confirm reset of ${activeName}. Your custom commands will be lost.`) : bt(`${activeName} 기본 명령 복원`, `Reset ${activeName}`)}
+              title={pendingRestoreDefaults ? bt("한 번 더 누르면 기본 명령으로 되돌려요", "Press again to restore defaults") : bt("현재 세트 기본 복원", "Reset this set")}
               className={cn(
                 pendingRestoreDefaults
                   ? "inline-flex min-h-11 shrink-0 items-center justify-center gap-1 rounded-lg border border-warning/60 bg-warning/10 px-2.5 text-xs font-semibold text-warning"
@@ -515,23 +535,23 @@ export function StudioQuickAccessPalette({
               )}
               onClick={() => {
                 if (!pendingRestoreDefaults) {
-                  setPendingRestoreDefaults(true);
-                  setAnnouncement("직접 맞춘 명령 구성이 기본값으로 바뀌어요. 확정하려면 한 번 더 눌러 주세요.");
+                  setPending({ setId: activeSet.id });
+                  setAnnouncement(bt("직접 맞춘 명령 구성이 기본값으로 바뀌어요. 확정하려면 한 번 더 눌러 주세요.", "This will replace your custom commands. Press again to confirm."));
                   return;
                 }
-                setPendingRestoreDefaults(false);
+                setPending(null);
                 commitState(
                   restoreActiveStudioQuickAccessSetDefaults(current),
-                  `${activeSet.name} 세트를 기본 명령으로 되돌렸어요.`,
+                  bt(`${activeName} 세트를 기본 명령으로 되돌렸어요.`, `Restored defaults for ${activeName}.`),
                 );
               }}
             >
-              <RotateCcw size={15} aria-hidden />
-              <span>{pendingRestoreDefaults ? "복원 확정" : "기본값으로"}</span>
+              <ActionIcon icon={RotateCcw} glyph="history" size={18} />
+              <span>{pendingRestoreDefaults ? bt("복원 확정", "Reset now") : bt("기본값으로", "Reset")}</span>
             </button>
           </div>
           <p className="mt-1.5 text-xs leading-4 text-fg-3">
-            Alt+방향키로 순서를 바꾸고 Delete로 뺄 수 있어요.
+            {bt("Alt와 방향키로 옮기고 Delete를 두 번 눌러 빼세요.", "Alt + arrows to reorder. Press Delete twice to remove.")}
           </p>
         </div>
       ) : null}
@@ -540,15 +560,18 @@ export function StudioQuickAccessPalette({
         {commands.length > 0 ? (
           <ul
             ref={commandListRef}
-            aria-label={`${activeSet.name} 명령`}
+            aria-label={bt(`${activeName} 명령`, `${activeName} commands`)}
             className={cn(
               "min-w-0",
               displayAsTiles
-                ? "grid grid-cols-2 gap-1.5 min-[520px]:grid-cols-3"
+                ? cn("grid gap-1.5", customizing
+                  ? "grid-cols-1 @[330px]/quick:grid-cols-2 @[500px]/quick:grid-cols-3"
+                  : "grid-cols-2 @[410px]/quick:grid-cols-3")
                 : "flex flex-col gap-1",
             )}
           >
             {commands.map((command, index) => {
+              const descriptionId = command.available && command.description ? `${descriptionsId}-${index}` : undefined;
               const activeRoving =
                 command.available
                 && command.id === effectiveRovingCommandId;
@@ -569,13 +592,16 @@ export function StudioQuickAccessPalette({
                     type="button"
                     disabled={!command.available}
                     tabIndex={activeRoving ? 0 : -1}
-                    aria-label={commandAriaLabel(command)}
+                    aria-label={command.available ? bt(`${command.label} 실행`, `Run ${command.label}`) : bt(`${command.label} 사용 불가`, `${command.label} unavailable`)}
                     aria-keyshortcuts={
                       customizing
                         ? "Alt+ArrowUp Alt+ArrowDown Delete"
                         : undefined
                     }
-                    title={command.description ?? command.label}
+                    aria-describedby={descriptionId}
+                    data-tooltip={command.label}
+                    data-tooltip-description={command.available ? command.description : bt("지금은 쓸 수 없어요.", "Unavailable right now.")}
+                    data-tooltip-shortcut={command.available ? command.shortcut : undefined}
                     className={cn(
                       "flex w-full min-w-0 items-center",
                       commandSurfaceClass,
@@ -587,23 +613,17 @@ export function StudioQuickAccessPalette({
                         ? "flex-col justify-center text-center"
                         : "flex-row",
                       customizing && "border-transparent bg-transparent",
+                      activeRoving && command.id === initialCommandId && !customizing && "border-accent bg-accent-soft ring-1 ring-inset ring-accent",
                     )}
                     onFocus={() => setRovingCommandId(command.id)}
                     onKeyDown={(event) =>
                       handleCommandKeyDown(event, command)}
                     onClick={() => executeCommand(command.id)}
                   >
+                    <StudioQuickAccessCommandIcon commandId={command.id} size={displayAsTiles ? 30 : 24} />
                     <span
                       className={cn(
-                        "inline-flex size-6 shrink-0 items-center justify-center rounded-md bg-raised text-fg-2",
-                        displayAsTiles && "size-7",
-                      )}
-                    >
-                      <Command size={13} aria-hidden />
-                    </span>
-                    <span
-                      className={cn(
-                        "min-w-0 flex-1 truncate font-semibold",
+                        "min-w-0 flex-1 break-words font-semibold leading-snug",
                         displayAsTiles && "w-full",
                       )}
                     >
@@ -616,20 +636,21 @@ export function StudioQuickAccessPalette({
                     ) : null}
                     {!command.available ? (
                       <span className="shrink-0 text-xs font-semibold text-warn">
-                        사용 불가
+                        {bt("사용 불가", "Unavailable")}
                       </span>
                     ) : null}
                   </button>
+                  {descriptionId && <span id={descriptionId} hidden>{command.description}</span>}
                   {customizing ? (
                     <div
                       role="group"
-                      aria-label={`${command.label} 배치 편집`}
+                      aria-label={bt(`${command.label} 배치 편집`, `Edit ${command.label} placement`)}
                       className="mt-1 grid grid-cols-3 gap-1"
                     >
                       <button
                         type="button"
                         disabled={index === 0}
-                        aria-label={`${command.label} 앞으로 이동`}
+                        aria-label={bt(`${command.label} 앞으로 이동`, `Move ${command.label} earlier`)}
                         className={cn(
                           "inline-flex min-h-11 w-full items-center justify-center rounded-md text-fg-3 hover:bg-raised hover:text-fg disabled:opacity-35",
                           STUDIO_EASE,
@@ -643,7 +664,7 @@ export function StudioQuickAccessPalette({
                       <button
                         type="button"
                         disabled={index === commands.length - 1}
-                        aria-label={`${command.label} 뒤로 이동`}
+                        aria-label={bt(`${command.label} 뒤로 이동`, `Move ${command.label} later`)}
                         className={cn(
                           "inline-flex min-h-11 w-full items-center justify-center rounded-md text-fg-3 hover:bg-raised hover:text-fg disabled:opacity-35",
                           STUDIO_EASE,
@@ -656,8 +677,8 @@ export function StudioQuickAccessPalette({
                       </button>
                       <button
                         type="button"
-                        aria-label={pendingRemoveCommandId === command.id ? `${command.label} 세트에서 제거 확정` : `${command.label} 세트에서 제거`}
-                        title={pendingRemoveCommandId === command.id ? "한 번 더 누르면 세트에서 빼요" : undefined}
+                        aria-label={pendingRemoveCommandId === command.id ? bt(`${command.label} 세트에서 제거 확정`, `Confirm removal of ${command.label}`) : bt(`${command.label} 세트에서 제거`, `Remove ${command.label} from set`)}
+                        title={pendingRemoveCommandId === command.id ? bt("한 번 더 누르면 세트에서 빼요", "Press again to remove") : undefined}
                         className={cn(
                           pendingRemoveCommandId === command.id
                             ? "inline-flex min-h-11 w-full items-center justify-center rounded-md bg-bad/10 px-1 text-xs font-semibold text-bad"
@@ -666,17 +687,9 @@ export function StudioQuickAccessPalette({
                           STUDIO_FOCUS_RING,
                           "max-lg:min-h-11 pointer-coarse:min-h-11",
                         )}
-                        onClick={() => {
-                          if (pendingRemoveCommandId !== command.id) {
-                            setPendingRemoveCommandId(command.id);
-                            setAnnouncement(`${command.label} 명령을 세트에서 뺄까요? 확정하려면 한 번 더 눌러 주세요.`);
-                            return;
-                          }
-                          setPendingRemoveCommandId(null);
-                          removeCommand(command.id, command.label);
-                        }}
+                        onClick={() => removeCommand(command.id, command.label)}
                       >
-                        {pendingRemoveCommandId === command.id ? "제거 확정" : <X size={14} aria-hidden />}
+                        {pendingRemoveCommandId === command.id ? bt("제거 확정", "Remove") : <X size={14} aria-hidden />}
                       </button>
                     </div>
                   ) : null}
@@ -692,7 +705,7 @@ export function StudioQuickAccessPalette({
             <Command size={20} aria-hidden className="text-fg-3" />
             <p className="mt-2 text-xs font-semibold text-fg">{frozenStatus5Text("studio.frozenStatus5.quick.setEmpty", "이 세트가 비어 있어요")}</p>
             <p className="mt-1 text-xs leading-4 text-fg-3">
-              편집을 열고 자주 쓰는 명령을 추가해 보세요.
+              {bt("편집을 열고 자주 쓰는 명령을 추가해 보세요.", "Choose Edit to add a command.")}
             </p>
           </div>
         )}
@@ -701,15 +714,15 @@ export function StudioQuickAccessPalette({
           <div className="mt-3 min-w-0 border-t border-line pt-2">
             <div className="flex min-w-0 items-center justify-between gap-2">
               <h3 className="truncate text-xs font-bold text-fg-2">
-                추가할 명령
+                {bt("추가할 명령", "Add commands")}
               </h3>
               <span className="shrink-0 text-xs tabular-nums text-fg-3">
-                {candidates.length}개
+                {bt(`${candidates.length}개`, String(candidates.length))}
               </span>
             </div>
             {candidates.length > 0 ? (
               <ul
-                aria-label="추가 가능한 빠른 액세스 명령"
+                aria-label={bt("추가 가능한 빠른 액세스 명령", "Available commands to add")}
                 className="mt-1.5 flex min-w-0 flex-col gap-1"
               >
                 {candidates.map((candidate) => (
@@ -717,7 +730,7 @@ export function StudioQuickAccessPalette({
                     <button
                       type="button"
                       disabled={candidate.available === false}
-                      aria-label={`${candidate.label} 세트에 추가`}
+                      aria-label={bt(`${candidate.label} 세트에 추가`, `Add ${candidate.label} to set`)}
                       className={cn(
                         "flex min-h-11 w-full min-w-0 items-center gap-2 rounded-lg border border-transparent px-2 text-left text-xs text-fg-2 hover:border-line hover:bg-raised hover:text-fg disabled:cursor-not-allowed disabled:opacity-50",
                         STUDIO_EASE,
@@ -727,10 +740,11 @@ export function StudioQuickAccessPalette({
                       onClick={() =>
                         addCommand(candidate)}
                     >
-                      <Plus size={14} aria-hidden className="shrink-0" />
+                      <StudioQuickAccessCommandIcon commandId={candidate.id} size={22} />
                       <span className="min-w-0 flex-1 truncate font-semibold">
                         {candidate.label}
                       </span>
+                      <Plus size={14} aria-hidden className="shrink-0" />
                       {candidate.shortcut ? (
                         <kbd className="max-w-20 shrink-0 truncate rounded bg-card px-1 py-0.5 font-sans text-xs text-fg-3">
                           {candidate.shortcut}
@@ -738,7 +752,7 @@ export function StudioQuickAccessPalette({
                       ) : null}
                       {candidate.available === false ? (
                         <span className="shrink-0 text-xs text-warn">
-                          사용 불가
+                          {bt("사용 불가", "Unavailable")}
                         </span>
                       ) : null}
                     </button>

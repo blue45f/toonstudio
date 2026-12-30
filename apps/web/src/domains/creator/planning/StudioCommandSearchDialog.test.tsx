@@ -8,7 +8,7 @@
  * 실제로 동작하고 보조기술에 결과가 보이는지를 본다.
  */
 
-import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, renderHook, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import {
@@ -21,6 +21,8 @@ import {
 } from "../studio-command-search";
 import { StudioCommandSearchDialog } from "../StudioCommandSearchDialog";
 import { StudioCommandSearchHost } from "../StudioCommandSearchHost";
+import { useStudioSearchQuickPin } from "../workspace/use-studio-search-quick-pin";
+import { createStudioQuickAccessSet, DEFAULT_STUDIO_QUICK_ACCESS_STATE } from "../studio-quick-access";
 
 afterEach(() => {
   cleanup();
@@ -566,5 +568,58 @@ describe("StudioCommandSearchHost", () => {
     expect(options.some((opt) => expectedVendor.test(opt.textContent ?? ""))).toBe(true);
     const closeBtn = screen.getByRole("button", { name: "검색 닫기" });
     expect(closeBtn.className).toContain("size-11");
+  });
+});
+
+describe("검색에서 명령 고정", () => {
+  it("고정은 검색을 닫거나 명령을 실행하지 않고 최근 실행 목록과 입력값을 유지한다", async () => {
+    const execute = vi.fn(), persist = vi.fn(async () => "persisted" as const);
+    installStudioCommandExecutionBindings([{ commandId: "tool.eraser", label: "지우개", execute, disabled: false }]);
+    const state = createStudioQuickAccessSet(DEFAULT_STUDIO_QUICK_ACCESS_STATE, "작화", () => "drawing");
+    renderHook(() => useStudioSearchQuickPin("guest", {
+      state, busy: false, readOnly: false, availability: { eraser: true },
+      catalog: [{ id: "eraser", label: "지우개", available: true }], prepare: vi.fn(), persist,
+    }));
+    const { onClose } = openDialog();
+    const recent = () => [...document.querySelectorAll("[data-studio-command-recent-id]")]
+      .map((node) => node.getAttribute("data-studio-command-recent-id"));
+    const before = recent();
+    const input = type("지우개");
+    const pin = screen.getByRole("button", { name: /지우개 · 빠른 액세스에 고정/u });
+    expect(pin.closest('[role="listbox"]')).toBeNull();
+    expect(pin.className).toContain("min-h-11");
+    expect(pin.className).toContain("min-w-11");
+    pin.focus();
+    fireEvent.keyDown(pin, { key: "Enter" });
+    fireEvent.click(pin);
+    await waitFor(() => expect(pin.getAttribute("aria-busy")).toBe("false"));
+    expect(persist).toHaveBeenCalledOnce();
+    expect(execute).not.toHaveBeenCalled();
+    expect(onClose).not.toHaveBeenCalled();
+    expect(input.value).toBe("지우개");
+    type("");
+    expect(recent()).toEqual(before);
+    type("가우시안 블러");
+    expect(document.querySelector("[data-studio-search-quick-pin]")).toBeNull();
+    type("지우개").focus();
+    fireEvent.keyDown(input, { key: "Enter" });
+    expect(execute).toHaveBeenCalledOnce();
+    expect(onClose).toHaveBeenCalledWith("action");
+  });
+
+  it("메뉴에서 잠긴 명령은 팔레트 후보로 남아 있어도 고정하지 않는다", () => {
+    const execute = vi.fn(), prepare = vi.fn();
+    installStudioCommandExecutionBindings([{ commandId: "tool.eraser", label: "지우개", execute, disabled: true }]);
+    renderHook(() => useStudioSearchQuickPin("guest", {
+      state: null, busy: false, readOnly: false, availability: { eraser: true },
+      catalog: [], prepare, persist: vi.fn(),
+    }));
+    openDialog({ onOpenHelp: vi.fn() });
+    type("지우개");
+    const pin = screen.getByRole("button", { name: /지금은 고정할 수 없어요/u });
+    expect(pin.getAttribute("aria-disabled")).toBe("true");
+    fireEvent.click(pin);
+    expect(prepare).not.toHaveBeenCalled();
+    expect(execute).not.toHaveBeenCalled();
   });
 });

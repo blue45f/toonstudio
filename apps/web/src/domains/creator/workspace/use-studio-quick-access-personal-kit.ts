@@ -1,5 +1,6 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
+import type { StudioQuickAccessSaveStatus } from "../studio-quick-access-integration";
 import type { StudioQuickAccessState } from "../studio-quick-access";
 import type { StudioQuickAccessIntegrationModule } from "../project/page-editor-types";
 import type { StudioServerPersonalKitSnapshot } from "../production-workflow/studio-production-server-client";
@@ -26,7 +27,7 @@ export function useStudioQuickAccessPersonalKit({
   localRevision,
   onAdoptRemote,
   onStatus,
-}: UseStudioQuickAccessPersonalKitOptions): void {
+}: UseStudioQuickAccessPersonalKitOptions): boolean {
   const moduleRef = useRef<PersonalKitModule | null>(null);
   const snapshotRef = useRef<StudioServerPersonalKitSnapshot | null>(null);
   const stateRef = useRef(state);
@@ -43,6 +44,9 @@ export function useStudioQuickAccessPersonalKit({
   statusRef.current = onStatus;
 
   const ready = userId !== null && state !== null;
+  // 첫 고정은 다른 기기의 활성 세트까지 확인한 뒤 그 세트에 적용한다.
+  const session = useMemo(() => ({ ownerScope, userId, ready }), [ownerScope, userId, ready]);
+  const [syncedSession, setSyncedSession] = useState<typeof session | null>(null);
 
   useEffect(() => {
     generationRef.current += 1;
@@ -95,10 +99,12 @@ export function useStudioQuickAccessPersonalKit({
       if (controller.signal.aborted || generationRef.current !== generation) return;
       console.warn("Studio Personal Kit Quick Access sync failed:", error);
       statusRef.current?.("Personal Kit에 연결하지 못해 이 기기의 설정을 계속 써요.");
+    }).finally(() => {
+      if (!controller.signal.aborted && generationRef.current === generation) setSyncedSession(session);
     });
 
     return () => controller.abort();
-  }, [ownerScope, ready, userId]);
+  }, [session, ready]);
 
   useEffect(() => {
     if (!ready || localRevision <= 0) return undefined;
@@ -135,6 +141,8 @@ export function useStudioQuickAccessPersonalKit({
       }
     };
   }, [localRevision, ownerScope, ready, userId]);
+
+  return ready && syncedSession !== session;
 }
 interface StudioMutableRef<T> {
   current: T;
@@ -172,25 +180,28 @@ export function useStudioQuickAccessPersonalKitBridge({
 }: UseStudioQuickAccessPersonalKitBridgeOptions): {
   readonly changeStudioQuickAccessState: (next: StudioQuickAccessState) => void;
   readonly resetStudioQuickAccessPersonalKit: () => void;
+  readonly quickAccessSyncPending: boolean;
+  readonly persistStudioQuickAccessState: (next: StudioQuickAccessState) => Promise<StudioQuickAccessSaveStatus>;
 } {
   const [localRevision, setLocalRevision] = useState(0);
-  const changeStudioQuickAccessState = useCallback((next: StudioQuickAccessState) => {
+  const persistStudioQuickAccessState = useCallback(async (next: StudioQuickAccessState): Promise<StudioQuickAccessSaveStatus> => {
     const runtime = runtimeRef.current;
-    if (!runtime) return;
+    if (!runtime || ownerScopeRef.current !== ownerScope || loadedOwnerScopeRef.current !== ownerScope) {
+      return "invalid-owner";
+    }
     setState(next);
     setLocalRevision((current) => current + 1);
-    void runtime.saveStudioQuickAccessState(ownerScope, next).then((status) => {
-      if (ownerScopeRef.current !== ownerScope) return;
-      if (status === "persisted") {
-        setPersistenceWarning(false);
-        return;
-      }
-      if (!persistenceWarningRef.current) {
-        setPersistenceWarning(true);
-        onStatus("SQLite/OPFS 저장에 실패해 빠른 액세스 변경은 현재 세션에만 유지돼요");
-      }
-    });
+    const status = await runtime.saveStudioQuickAccessState(ownerScope, next);
+    if (ownerScopeRef.current !== ownerScope) return "invalid-owner";
+    if (status === "persisted") {
+      setPersistenceWarning(false);
+    } else if (!persistenceWarningRef.current) {
+      setPersistenceWarning(true);
+      onStatus("SQLite/OPFS 저장에 실패해 빠른 액세스 변경은 현재 세션에만 유지돼요");
+    }
+    return status;
   }, [
+    loadedOwnerScopeRef,
     onStatus,
     ownerScope,
     ownerScopeRef,
@@ -199,6 +210,10 @@ export function useStudioQuickAccessPersonalKitBridge({
     setPersistenceWarning,
     setState,
   ]);
+
+  const changeStudioQuickAccessState = useCallback((next: StudioQuickAccessState) => {
+    void persistStudioQuickAccessState(next);
+  }, [persistStudioQuickAccessState]);
 
   const adoptRemote = useCallback(async (next: StudioQuickAccessState): Promise<void> => {
     const runtime = runtimeRef.current;
@@ -221,15 +236,15 @@ export function useStudioQuickAccessPersonalKitBridge({
     setState,
   ]);
 
-  useStudioQuickAccessPersonalKit({
+  const quickAccessSyncPending = useStudioQuickAccessPersonalKit({
     userId,
     ownerScope,
-    state,
+    state: loadedOwnerScopeRef.current === ownerScope ? state : null,
     localRevision,
     onAdoptRemote: adoptRemote,
     onStatus,
   });
 
   const resetStudioQuickAccessPersonalKit = useCallback(() => setLocalRevision(0), []);
-  return { changeStudioQuickAccessState, resetStudioQuickAccessPersonalKit };
+  return { changeStudioQuickAccessState, resetStudioQuickAccessPersonalKit, quickAccessSyncPending, persistStudioQuickAccessState };
 }

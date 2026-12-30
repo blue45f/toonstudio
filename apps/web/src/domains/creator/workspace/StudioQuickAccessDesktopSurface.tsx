@@ -1,3 +1,4 @@
+import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { useEffect, useState } from "react";
 
 import {
@@ -16,6 +17,7 @@ import type { StudioQuickAccessSurfaceLeafProps } from "./quick-access-surface-t
 export function StudioQuickAccessDesktopSurface({
   launchPoint,
   state,
+  initialCommandId,
   catalog,
   descriptionId,
   surfaceRef,
@@ -23,6 +25,7 @@ export function StudioQuickAccessDesktopSurface({
   onExecute,
   onClose,
 }: StudioQuickAccessSurfaceLeafProps) {
+  const bt = useBilingual("studio.quickAccess");
   const [layout, setLayout] = useState(() => positionStudioQuickAccessNearPoint(loadStudioQuickAccessFloatingLayout(), launchPoint, { width: globalThis.innerWidth || 1280, height: globalThis.innerHeight || 800 }));
   useEffect(() => {
     if (!launchPoint) return;
@@ -37,7 +40,7 @@ export function StudioQuickAccessDesktopSurface({
     <StudioFloatingSurface
       ref={surfaceRef}
       surfaceId="quick-access"
-      label="빠른 액세스 팔레트"
+      label={bt("빠른 액세스 팔레트", "Quick Access palette")}
       descriptionId={descriptionId}
       layout={layout}
       defaultLayout={DEFAULT_STUDIO_QUICK_ACCESS_FLOATING_LAYOUT}
@@ -60,9 +63,10 @@ export function StudioQuickAccessDesktopSurface({
       contentClassName="overflow-hidden"
     >
       <p id={descriptionId} className="sr-only">
-        자주 쓰는 명령을 실행하거나, 표시 방식과 명령 순서를 바꿀 수 있어요.
+        {bt("자주 쓰는 명령을 실행하거나, 표시 방식과 명령 순서를 바꿀 수 있어요.", "Run frequent commands or edit their order and display.")}
       </p>
       <StudioQuickAccessPalette
+        initialCommandId={initialCommandId}
         state={state}
         catalog={catalog}
         onStateChange={onStateChange}

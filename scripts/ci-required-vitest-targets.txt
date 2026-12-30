@@ -811,6 +811,7 @@ apps/web/src/domains/creator/brush/StudioLegacyPigmentStrokeMigration.test.tsx
 apps/web/src/domains/creator/brush/StudioMaterialBrushShape.legacy.test.tsx
 apps/web/src/domains/creator/brush/StudioNativeBrushDocumentInspector.test.tsx
 apps/web/src/domains/creator/brush/StudioPreciseNumberInput.test.tsx
+apps/web/src/domains/creator/brush/StudioQuickAccessPalette.test.tsx
 apps/web/src/domains/creator/brush/drawing-controls-english.test.tsx
 apps/web/src/domains/creator/brush/drawing-panel-english.test.tsx
 apps/web/src/domains/creator/brush/drawing-tool-dedupe-contract.test.ts
@@ -1502,6 +1503,8 @@ apps/web/src/domains/creator/panel-detect/ui/panel-import-copy.test.ts
 apps/web/src/domains/creator/panel-detect/ui/panel-import-i18n-contract.test.ts
 apps/web/src/domains/creator/panel-detect/ui/panel-import-styles.test.ts
 apps/web/src/domains/creator/panel-detect/ui/panel-import-translation-privacy.test.tsx
+apps/web/src/domains/creator/planning/StudioCommandSearchDialog.test.tsx
+apps/web/src/domains/creator/planning/StudioCommandSearchStandbyHost.test.tsx
 apps/web/src/domains/creator/planning/StudioEpisodeStoryPage.opening.test.tsx
 apps/web/src/domains/creator/planning/StudioProjectStoryPlanning.handoff.test.tsx
 apps/web/src/domains/creator/planning/StudioProjectStoryPlanning.test.tsx
@@ -1752,6 +1755,7 @@ apps/web/src/domains/creator/studio-cuttoon-editor/StudioDrawingShapeMenu.test.t
 apps/web/src/domains/creator/studio-cuttoon-editor/StudioExpandedToolUiStage.shading.test.tsx
 apps/web/src/domains/creator/studio-cuttoon-editor/StudioFloatingSurface.test.tsx
 apps/web/src/domains/creator/studio-cuttoon-editor/StudioMobileBrushTuning.test.tsx
+apps/web/src/domains/creator/studio-cuttoon-editor/StudioQuickAccessSurface.test.tsx
 apps/web/src/domains/creator/studio-cuttoon-editor/StudioQuickAccessTooltip.test.tsx
 apps/web/src/domains/creator/studio-cuttoon-editor/StudioWorkspaceMenu.applied-device.test.tsx
 apps/web/src/domains/creator/studio-cuttoon-editor/character-image-edits/StudioCharacterQuickControls.test.tsx
@@ -2038,9 +2042,11 @@ apps/web/src/domains/creator/workspace/StudioMainMenu.test.tsx
 apps/web/src/domains/creator/workspace/StudioMainMenu.viewport.test.tsx
 apps/web/src/domains/creator/workspace/StudioMobileSelectionBar.test.tsx
 apps/web/src/domains/creator/workspace/StudioNaturalTransformer.test.tsx
+apps/web/src/domains/creator/workspace/StudioQuickAccessCommandIcon.test.tsx
 apps/web/src/domains/creator/workspace/StudioReliabilityStatusRail.rejected-stroke.test.tsx
 apps/web/src/domains/creator/workspace/StudioSampleManuscriptCard.test.tsx
 apps/web/src/domains/creator/workspace/StudioScenarioAutoLayoutPanel.test.tsx
+apps/web/src/domains/creator/workspace/StudioSearchQuickPin.test.tsx
 apps/web/src/domains/creator/workspace/StudioSkewPanel.test.tsx
 apps/web/src/domains/creator/workspace/StudioStampDrawShape.test.tsx
 apps/web/src/domains/creator/workspace/StudioTiledDocWebGpuSurface.test.tsx
@@ -2244,6 +2250,7 @@ apps/web/src/domains/creator/workspace/studio-2d-review-content.test.ts
 apps/web/src/domains/creator/workspace/studio-2d-source-size.test.ts
 apps/web/src/domains/creator/workspace/studio-bubble-node-turn.test.tsx
 apps/web/src/domains/creator/workspace/studio-room-tabletop-contacts.test.ts
+apps/web/src/domains/creator/workspace/studio-search-quick-pin.test.ts
 apps/web/src/domains/creator/workspace/studio-workspace-inbox-projection.test.ts
 apps/web/src/domains/creator/workspace/studio-workspace-model.test.ts
 apps/web/src/domains/creator/workspace/studio-workspace-project-search.test.ts
