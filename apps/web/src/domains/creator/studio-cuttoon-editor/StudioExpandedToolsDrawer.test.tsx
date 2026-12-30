@@ -103,7 +103,8 @@ describe("StudioExpandedToolsDrawer", () => {
     expect(cards.every((card) => card.querySelector("image[data-icon-art]"))).toBe(true);
     const folder = screen.getByTestId("expanded-tool-card-eco.file.clip-vector-sut-import");
     expect(folder.textContent).not.toMatch(/엔진|모듈/u);
-    expect(folder.getAttribute("aria-label")).toContain("예시");
+    expect(folder.getAttribute("aria-label")).toContain("패널 열기");
+    expect(folder.getAttribute("aria-label")).not.toContain("예시");
     expect(folder.title).not.toContain("복원을 시작");
   });
 

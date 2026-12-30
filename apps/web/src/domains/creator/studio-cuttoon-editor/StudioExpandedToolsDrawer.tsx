@@ -41,6 +41,7 @@ import {
 import {
   STUDIO_EXPANDED_TOOL_CATEGORIES,
   countExpandedToolsByCategory,
+  expandedToolIsPanel,
   filterExpandedTools,
   type StudioExpandedToolCardModel,
   type StudioExpandedToolCategoryId,
@@ -289,8 +290,11 @@ export function StudioExpandedToolsDrawer({
   const sections = normalizedQuery
     ? [{ id: "matches", title: "", tools: filteredTools }]
     : [
-        { id: "panels", title: bt("작업 패널", "Tool panels"), tools: filteredTools.filter((card) => card.status === "ui-ready") },
-        { id: "samples", title: bt("예시 보기 · 원고는 바뀌지 않아요", "Samples · Your work stays unchanged"), tools: filteredTools.filter((card) => card.status === "engine-ready") },
+        { id: "panels", title: bt("작업 패널", "Tool panels"), tools: [
+          ...filteredTools.filter((card) => card.status === "ui-ready"),
+          ...filteredTools.filter((card) => card.status === "engine-ready" && expandedToolIsPanel(card)),
+        ] },
+        { id: "samples", title: bt("예시 보기 · 원고는 바뀌지 않아요", "Samples · Your work stays unchanged"), tools: filteredTools.filter((card) => card.status === "engine-ready" && !expandedToolIsPanel(card)) },
         { id: "planned", title: bt("준비 중", "Coming soon"), tools: filteredTools.filter((card) => card.status === "planned") },
       ].filter((section) => section.tools.length > 0);
 
@@ -483,7 +487,7 @@ export function StudioExpandedToolsDrawer({
                     const isBusy = loadingId === command.id;
                     const { ko, en, glyph } = expandedToolName(command);
                     const name = bt(ko, en);
-                    const kind = status === "ui-ready" ? bt("패널 열기", "Open panel")
+                    const kind = expandedToolIsPanel(card) ? bt("패널 열기", "Open panel")
                       : status === "engine-ready" ? bt("예시 보기 · 원고는 그대로", "Sample only · No edits")
                       : bt("준비 중", "Coming soon");
                     const action = isBusy ? bt("여는 중", "Opening") : kind;

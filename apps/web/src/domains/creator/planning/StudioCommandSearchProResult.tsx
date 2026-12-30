@@ -3,7 +3,7 @@ import { ChevronRight, LayoutGrid } from "lucide-react";
 import { ActionIcon } from "@/shared/components/icons/ActionIcon";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { expandedToolName } from "../shortcuts/studio-expanded-tool-names";
-import type { StudioExpandedToolCardModel } from "../studio-cuttoon-editor/studio-expanded-tools-catalog";
+import { expandedToolIsPanel, type StudioExpandedToolCardModel } from "../studio-cuttoon-editor/studio-expanded-tools-catalog";
 
 export function StudioCommandSearchProResult({ cards, onShow }: {
   readonly cards: readonly StudioExpandedToolCardModel[];
@@ -13,8 +13,8 @@ export function StudioCommandSearchProResult({ cards, onShow }: {
   const first = cards[0];
   if (!first) return null;
   const name = expandedToolName(first.command);
-  const panels = cards.filter((card) => card.status === "ui-ready").length;
-  const samples = cards.filter((card) => card.status === "engine-ready").length;
+  const panels = cards.filter(expandedToolIsPanel).length;
+  const samples = cards.filter((card) => card.status === "engine-ready" && !expandedToolIsPanel(card)).length;
   const count = [
     panels && bt(`작업 패널 ${panels}개`, `${panels} tool ${panels === 1 ? "panel" : "panels"}`),
     samples && bt(`예시 ${samples}개`, `${samples} ${samples === 1 ? "sample" : "samples"}`),

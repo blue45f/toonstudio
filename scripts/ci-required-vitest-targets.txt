@@ -1792,6 +1792,7 @@ apps/web/src/domains/creator/status-i18n/creator-status-i18n-contract.test.ts
 apps/web/src/domains/creator/status-i18n/status-dictionary-core-split-contract.test.ts
 apps/web/src/domains/creator/status-i18n/studio-brush-canvas-core-loading.test.ts
 apps/web/src/domains/creator/status-i18n/studio-brush-canvas-status-i18n.test.ts
+apps/web/src/domains/creator/status-i18n/studio-producer-error-i18n-brush.test.ts
 apps/web/src/domains/creator/status-i18n/studio-producer-error-i18n-live-raster-loader.test.ts
 apps/web/src/domains/creator/status-i18n/studio-runtime-ops-status-i18n.test.ts
 apps/web/src/domains/creator/status-i18n/studio-status-i18n-panel.test.ts
@@ -1846,6 +1847,7 @@ apps/web/src/domains/creator/studio-cuttoon-editor/StudioDrawingOptionSegments.t
 apps/web/src/domains/creator/studio-cuttoon-editor/StudioDrawingQuickErgonomicsBar.test.tsx
 apps/web/src/domains/creator/studio-cuttoon-editor/StudioDrawingShapeMenu.test.tsx
 apps/web/src/domains/creator/studio-cuttoon-editor/StudioExpandedEngineRealToolCard.test.tsx
+apps/web/src/domains/creator/studio-cuttoon-editor/StudioExpandedImportOptions.test.tsx
 apps/web/src/domains/creator/studio-cuttoon-editor/StudioExpandedKnife.test.tsx
 apps/web/src/domains/creator/studio-cuttoon-editor/StudioExpandedToolRunnerHost.test.tsx
 apps/web/src/domains/creator/studio-cuttoon-editor/StudioExpandedToolUiStage.shading.test.tsx

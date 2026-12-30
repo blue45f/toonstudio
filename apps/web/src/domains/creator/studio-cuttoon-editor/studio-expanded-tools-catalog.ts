@@ -107,6 +107,16 @@ export interface StudioExpandedToolCardModel {
   readonly matchedField: StudioExpandedCommandSearchHit["matchedField"] | "category" | null;
 }
 
+/** 실행 모듈이 예시를 제공해도 실제 도구로 이어지는 패널은 검색부터 구분한다. */
+export function expandedToolHasAction(id: StudioEcosystemLoaderId): boolean {
+  return id === "clip-vector-sut-package" || id === "colorize-mask-engine"
+    || id === "patchmatch-inpaint-engine" || id === "neural-voice-lipsync-engine";
+}
+
+export function expandedToolIsPanel(card: StudioExpandedToolCardModel): boolean {
+  return card.status === "ui-ready" || (card.status === "engine-ready" && expandedToolHasAction(card.command.panelLoaderId));
+}
+
 const LOADER_CATEGORY_OVERRIDES: Readonly<Partial<Record<StudioEcosystemLoaderId, StudioExpandedToolCategoryId>>> = {
   "vector-surgery-engine": "vector-layout",
   "panel-knife-section": "vector-layout",

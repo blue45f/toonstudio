@@ -121,6 +121,12 @@ export function StudioCuttoonEditorView(s: StudioCuttoonEditorViewSession) {
   } = s;
   const { commitPages, applyAdvancedFillPreview } = s.studioCanvasViewportHandlers;
   const { addShapedBubble } = s.studioToolBeltContentHandlers;
+  const { interchangeImportInputRef, interchangeImportBusy, psdImportBusy, collaborationDocumentLocked,
+    brushPackImportInputRef, brushPackImporting } = s;
+  const imports = useMemo(() => ({
+    artwork: { input: interchangeImportInputRef, disabled: interchangeImportBusy || psdImportBusy || collaborationDocumentLocked },
+    brushes: { input: brushPackImportInputRef, disabled: brushPackImporting },
+  }), [interchangeImportInputRef, interchangeImportBusy, psdImportBusy, collaborationDocumentLocked, brushPackImportInputRef, brushPackImporting]);
   const projectId = effectiveWorkId ?? workId ?? (documentLayout
     ? `draft-session:${JSON.stringify([documentLayout.documentKey, documentLayout.instantWorkId])}`
     : "active-studio-workspace");
@@ -133,6 +139,7 @@ export function StudioCuttoonEditorView(s: StudioCuttoonEditorViewSession) {
   const liveCanvasBridge = useMemo<StudioLiveCanvasBridgeValue>(() => ({
     projectId,
     documentTitleKo,
+    imports,
     pages,
     readPages: () => pagesHistoryRef.current[pagesHiRef.current] ?? pages,
     settlePendingFill: applyAdvancedFillPreview,
@@ -150,7 +157,7 @@ export function StudioCuttoonEditorView(s: StudioCuttoonEditorViewSession) {
         return splitCut({ cutId: frame.id, way: { kind: "shapes", shapes: frames }, fromSelection: { pageId: currentPageId, frame } });
       },
     } : undefined,
-  }), [projectId, documentTitleKo, pages, pagesHistoryRef, pagesHiRef, applyAdvancedFillPreview, currentPageId, commitPages, setCurrentPageId, addShapedBubble,
+  }), [projectId, documentTitleKo, imports, pages, pagesHistoryRef, pagesHiRef, applyAdvancedFillPreview, currentPageId, commitPages, setCurrentPageId, addShapedBubble,
     frame, panelGutter, panelSplitRatio, elements, groups, activeSurfaceReviewLocked, timelapseCapturing, splitCut]);
   const exportedStage = useMemo(() => ({ compose: composeWorkAssetPreviewPage, theme: webtoonTheme }), [composeWorkAssetPreviewPage, webtoonTheme]);
   return (

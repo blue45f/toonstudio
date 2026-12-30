@@ -6,12 +6,14 @@
 import { createContext, useContext } from "react";
 
 import type { StudioShapedBalloon } from "../lettering/studio-shaped-balloon";
+import type { StudioExpandedImportTargets } from "./StudioExpandedImportOptions";
 import type { PageState } from "../project/page-state";
 import type { StudioExpandedKnifeTarget } from "./StudioExpandedKnife";
 
 export interface StudioLiveCanvasBridgeValue {
   readonly projectId: string;
   readonly documentTitleKo: string;
+  readonly imports?: StudioExpandedImportTargets;
   readonly pages: readonly PageState[];
   /** 렌더 사이에 확정된 편집까지 포함하는 정본 페이지 읽기. */
   readonly readPages?: () => readonly PageState[];

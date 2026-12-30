@@ -153,7 +153,7 @@ export function buildStudioBrushMenuItems({
       id: "import-pack",
       commandId: "brush.import-pack",
       searchActivation: "execute",
-      label: "브러시 가져오기 (ABR · MYB · KPP)…",
+      label: "브러시 가져오기 (SUT · SUTG · ABR · MYB · KPP)…",
       icon: Upload,
       separatorAfter: true,
       onSelect: () => {
