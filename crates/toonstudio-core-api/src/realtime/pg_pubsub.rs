@@ -38,8 +38,8 @@ use crate::realtime::pg_pubsub_wire::{
     STUDIO_LIVE_POSTGRES_QUERY_TIMEOUT_MS, STUDIO_LIVE_POSTGRES_RECONNECT_DELAY_MS,
     STUDIO_LIVE_REQUIRED_NAMESPACES,
 };
-use crate::realtime::sio::acoustic_binding::AcousticCoreBinding;
-use crate::realtime::sio::server::RealtimeHub;
+use crate::realtime::acoustic_binding::AcousticCoreBinding;
+use crate::realtime::hub::RealtimeHub;
 
 const APPLICATION_NAME_POOL: &str = "toonstudio-core-api-studio-live-pool";
 const APPLICATION_NAME_LISTENER: &str = "toonstudio-core-api-studio-live-listener";

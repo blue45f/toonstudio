@@ -4,7 +4,7 @@
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
-use crate::realtime::sio::acoustic_binding::AcousticCoreBinding;
+use crate::realtime::acoustic_binding::AcousticCoreBinding;
 use crate::realtime::ws::handshake::{base64_std_decode, base64_std_encode};
 
 pub const STUDIO_LIVE_POSTGRES_ATTACHMENT_TABLE: &str = "socket_io_attachments";

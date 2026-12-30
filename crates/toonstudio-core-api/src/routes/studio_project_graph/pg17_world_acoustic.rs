@@ -27,7 +27,7 @@ use crate::pg_rw::studio_project_graph::world_and_sessions::{
     self as pg_world, ChangeAcousticDoorInput,
 };
 use crate::pg_rw::{PgRwError, PgRwPool};
-use crate::realtime::sio::acoustic_binding::{AcousticBindingLookup, AcousticCoreBinding};
+use crate::realtime::acoustic_binding::{AcousticBindingLookup, AcousticCoreBinding};
 use crate::routes::CoreState;
 use crate::security_middleware::{ApiError, RequestContext};
 

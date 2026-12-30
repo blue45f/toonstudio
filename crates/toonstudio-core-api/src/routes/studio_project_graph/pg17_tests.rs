@@ -22,8 +22,8 @@ use crate::pg_rw::studio_project_graph::reviews_and_policy::{
 };
 use crate::pg_rw::studio_project_graph::world_and_sessions::OpenAcousticSessionInput;
 use crate::realtime::sio::packet::SioPacket;
-use crate::realtime::sio::server::RealtimeHub;
-use crate::realtime::sio::sink::ClientSink;
+use crate::realtime::hub::RealtimeHub;
+use crate::realtime::sink::ClientSink;
 use crate::routes::CoreState;
 use crate::security_middleware::{ApiError, AuthSource, RequestContext};
 
