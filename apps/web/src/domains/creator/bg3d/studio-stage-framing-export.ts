@@ -55,7 +55,7 @@ export function matchesMarkedFraming(shots: readonly StudioBg3dShot[] | undefine
     && ordered.every((shot, index) => shot.id === ids[index] && hasSavedFraming(shot));
 }
 
-/** 정밀 편집에서 저장한 컷도 도우미에서 여는 것처럼 카메라와 비율만 현재 장면에 적용한다.
+/** 도우미에서 여는 것처럼 카메라·비율과 직접 기억한 두 배역의 연기만 현재 장면에 적용한다.
  * 복제본에 전체 컷 ID를 유지해 촬영 중에 선택·구도·미리보기 캐시가 지워지지 않게 한다. */
 export function projectMarkedFraming(source: StudioBg3dSceneDocument, ids: readonly string[]): StudioBg3dSceneDocument | null {
   if (!source.shots || !matchesMarkedFraming(source.shots, ids) || studioBg3dDocumentRequiresSixPassReader(source)) return null;
@@ -68,6 +68,7 @@ export function projectMarkedFraming(source: StudioBg3dSceneDocument, ids: reado
       return {
         id: shot.id, name: shot.name, camera: shot.camera,
         ...(shot.dialogue && { dialogue: shot.dialogue }),
+        ...(shot.acting && { acting: shot.acting }),
         ...(aspect !== undefined && { output: { exportAspectRatio: aspect } }),
       };
     }),

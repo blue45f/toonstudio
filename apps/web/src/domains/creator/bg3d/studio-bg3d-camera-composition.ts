@@ -22,7 +22,7 @@ import {
 import { studioSixPassActorForObject } from "./studio-bg3d-six-pass-cast";
 import { faceAndHandsBounds, portraitBounds, readStagePortraitAnchors, type StagePortraitShot } from "./studio-bg3d-portrait-framing";
 import type { StudioUnifiedStageHostLike } from "./studio-unified-stage-inspector-types";
-import type { resolveStageCameraSubjects, StageDialogueActor as Subject } from "./studio-stage-dialogue-pair";
+import type { resolveStageCameraSubjects, resolveStageCast, StageDialogueActor as Subject } from "./studio-stage-dialogue-pair";
 
 export { resolveStageCameraSubjects, resolveStageCast } from "./studio-stage-dialogue-pair";
 
@@ -238,10 +238,11 @@ function dialogueComposer(
     const subject = firstSpeaks ? a : b;
     const speaker = speakerFrame(subject, frame, firstSpeaks ? 1 : -1);
     if (!speaker) return null;
-    const bounds = composition === "handsA" || composition === "handsB"
-      ? faceAndHandsBounds(subject, speaker.lookingToward) : speaker.bounds;
+    const hands = composition === "handsA" || composition === "handsB";
+    const bounds = hands ? faceAndHandsBounds(subject, speaker.lookingToward) : speaker.bounds;
+    const held = hands && bounds ? measureHeldPortrait(h, firstSpeaks ? first : second, subject, bounds) : undefined;
     return frameShot({ ...camera, position: speaker.position, target: [0, 0, 0], fovDegrees: 30 },
-      bounds ?? subject.bounds, bounds ? 1.06 : 1.12, [subject], !bounds);
+      held?.bounds ?? bounds ?? subject.bounds, bounds ? 1.06 : 1.12, [subject], !bounds);
   };
   return { compose, firstOnLeft: frame.firstOnLeft };
 }
@@ -354,4 +355,24 @@ function fitAboveFloor(
     } else high = tilt;
   }
   return safe;
+}
+
+/** 추천과 직접 선택이 같은 촬영 정보·대사 여백·가림 검사를 사용한다. */
+export function applyStageActorFraming(
+  h: StageCameraHost & { readonly readLocationAlignment?: Parameters<typeof readPortraitReview>[1] },
+  subjects: ReturnType<typeof resolveStageCast>,
+  choice: StageActorShot,
+  anchor?: FitStudioBg3dCameraToBoundsInput["subjectAnchor"],
+) {
+  const shot = resolveStageCameraShot(h, subjects, choice, anchor);
+  if (!shot) return { status: "unavailable" } as const;
+  if (!h.updateCameraLens || h.updateCameraLens(current => ({ ...current, ...shot.camera })) === false) {
+    return { status: "rejected" } as const;
+  }
+  const framing = {
+    view: shot.camera, anchor,
+    choice, actorKeys: subjects.pair.map(actor => actor.key), review: readPortraitReview(shot, h.readLocationAlignment),
+    aspectRatio: stageFramingAspectRatio(h),
+  };
+  return { status: "applied", framing, usedFullBodyFallback: shot.usedFullBodyFallback } as const;
 }

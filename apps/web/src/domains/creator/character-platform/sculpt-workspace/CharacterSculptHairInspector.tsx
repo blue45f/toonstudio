@@ -5,6 +5,8 @@
  * 형태(길이·볼륨·모발 굵기·컬·웨이브·윤기·삐침머리·묶음 높이), 원본 헤어 감추기.
  * 머리 모양과 색은 헤어 설정에, 머리핀은 액세서리 슬롯에 저장하고 한 번씩 되돌린다.
  */
+import { useMemo, useState } from "react";
+
 import {
   avatarForgeBangStyleOptions,
   AVATAR_FORGE_HAIR_LIMITS,
@@ -24,6 +26,7 @@ import { characterSlotSelection } from "./character-sculpt-ui-model";
 import { CharacterChipGroup, CharacterColorControl } from "./CharacterSculptControls";
 import { InspectorNote, InspectorSection, InspectorToggleRow } from "./CharacterSculptInspectorParts";
 import { CharacterAccessoryEditor } from "./CharacterAccessoryEditor";
+import { FringeClearance } from "./CharacterHairSectionFit";
 import { CharacterHairCombinations } from "./CharacterHairCombinations";
 import { CharacterHairMotionControls, CharacterShaperHairAdvancedControls } from "./CharacterSculptHairAdvancedControls";
 import { HairRange, type HairSliderKey } from "./CharacterSculptHairRange";
@@ -72,7 +75,8 @@ export function CharacterShaperHairInspector({
   locked: inspectorLocked,
 }: Pick<CharacterShaperInspectorProps, "h" | "binding"> & { readonly locked: boolean }) {
   const bt = useBilingual("CharacterShaperHairInspector");
-  const locked = inspectorLocked || binding.compareActive || binding.previewEntryId != null;
+  const locked = inspectorLocked || Boolean(h.vrmCreativeReadOnly || binding.busyReason)
+    || binding.compareActive || binding.previewEntryId != null;
   const forgeState = (h.avatarForgeState ?? null) as AvatarForgeState | null;
   const hair = forgeState?.hair ?? DEFAULT_AVATAR_FORGE_STATE.hair;
   const baseColor = binding.snapshot.hairBaseColor ?? hair.baseColor;
@@ -85,6 +89,18 @@ export function CharacterShaperHairInspector({
   const replaceOriginal = binding.snapshot.hairReplaceOriginal ?? hair.replaceOriginal;
   const originalHairCount = binding.profile.originalHairMeshCount ?? 0;
   const hasCut = hair.style !== "none" && !characterSlotSelection(binding.recipe, "hair").includes(ORIGINAL_HAIR_ENTRY_ID);
+  // 같은 모델이어도 원고를 다시 열거나 배역을 바꾸면 비교 기준과 다듬던 부위를 모두 버린다.
+  const owner = useMemo(() => ({
+    document: binding.precisionEditor?.owner, cast: h.castSetup?.owner, model: binding.profile.modelId, vrm: h.vrm,
+  }), [binding.precisionEditor?.owner, h.castSetup?.owner, binding.profile.modelId, h.vrm]);
+  const initial = hasCut && !locked ? hair : null;
+  const [comparison, setComparison] = useState({ owner, key: 0, before: initial });
+  if (comparison.owner !== owner) {
+    setComparison({ owner, key: comparison.key + 1, before: initial });
+  } else if (!locked && Boolean(comparison.before) !== hasCut) {
+    setComparison({ ...comparison, before: initial });
+  }
+  const before = hasCut && comparison.owner === owner ? comparison.before : null;
   const accentMode: AvatarForgeHairAccentMode = hair.accentMode ?? "none";
   const accentColor = hair.accentColor ?? AVATAR_FORGE_DEFAULT_HAIR_ACCENT_COLOR;
   const tied = hair.backPart
@@ -94,12 +110,13 @@ export function CharacterShaperHairInspector({
     binding.commitHairParams({ [key]: value }, `헤어: ${label}`);
 
   return (
-    <div className="[word-break:keep-all] [&>details]:py-1 [&>details>div]:pb-2">
+    <div key={comparison.key} className="[word-break:keep-all] [&>details]:py-1 [&>details>div]:pb-2">
       <CharacterShaperHairAdvancedControls
         binding={binding} locked={locked} hair={hair}
         baseColor={baseColor} tipColor={tipColor}
-        hasCut={hasCut} replaceOriginal={Boolean(replaceOriginal)}
+        hasCut={hasCut} replaceOriginal={Boolean(replaceOriginal)} before={before}
       />
+      {hasCut && <FringeClearance binding={binding} locked={locked} hair={hair} before={before} />}
       {!hasCut && (
         <div className="px-3 pb-2" data-character-hair-original-note={replaceOriginal ? undefined : "true"}>
           <InspectorNote>
@@ -111,7 +128,8 @@ export function CharacterShaperHairInspector({
           </InspectorNote>
         </div>
       )}
-      <CharacterHairCombinations hair={hair} binding={binding} locked={locked} />
+      <CharacterHairCombinations hair={hair} binding={binding} locked={locked} hasCut={hasCut}
+        before={before} onRemember={() => setComparison({ ...comparison, before: hair })} />
       <CharacterAccessoryEditor h={h} binding={binding} locked={locked} hairOnly />
       {hasCut && <InspectorSection title={bt("앞머리 모양과 길이", "Bangs and fringe length")} collapsible defaultOpen={false}>
         <CharacterChipGroup
@@ -123,7 +141,9 @@ export function CharacterShaperHairInspector({
             label: option.label,
             hint: option.hint,
           }))}
-          onSelect={(id) => binding.commitHairParams({ bangStyle: id }, `헤어: 앞머리 ${id}`)}
+          onSelect={(id) => binding.commitHairParams({
+            bangStyle: id, ...(hair.frontStrandWidth !== undefined ? { frontStrandWidth: hair.frontStrandWidth } : {}),
+          }, `헤어: 앞머리 ${id}`)}
         />
         {hairSectionAdjustments(hair, "front").width && (
           <HairRange binding={binding} hair={hair} limitKey="fringe" locked={locked} onCommit={commitNumber} />

@@ -1,7 +1,7 @@
 import type * as THREE from "three";
 
 import type { VrmBoneSmoother } from "./studio-vrm-bone-smoother";
-import { turnStudioVrmRotationAround } from "./studio-vrm-pose-bake";
+import { bakeStudioVrmRuntimeBoneRotation, turnStudioVrmRotationAround } from "./studio-vrm-pose-bake";
 import type {
   BodyScale,
   FingerRotationMap,
@@ -164,7 +164,14 @@ export function stepStudioVrmActorFrame(params: {
   const expressionManager = vrm.expressionManager;
 
   if (webcamActive && trackingData) {
+    const displayedBones: VrmTrackingData["bones"] = {};
+    let displayedFingers: VrmTrackingData["displayedFingers"];
     if (humanoid) {
+      // 웹캠을 켠 채 모델을 바꾸면 이전 캐릭터 축의 회전과 새 회전을 섞지 않는다.
+      if (cache.humanoid && cache.humanoid !== humanoid) {
+        boneSmoother.reset();
+        headSmoother.reset();
+      }
       syncHumanoidCache(cache, humanoid);
       const bonesMap = trackingData.bones;
       if (cache.trackBonesRef !== bonesMap) {
@@ -193,8 +200,11 @@ export function stepStudioVrmActorFrame(params: {
         } else if (boneName === "head" || boneName === "neck") {
           bone.quaternion.copy(headSmoother.smooth(boneName, rot, deltaSeconds));
         } else {
-          bone.rotation.set(rot[0], rot[1], rot[2]);
+          bone.rotation.set(rot[0], rot[1], rot[2], "XYZ");
         }
+        // 팔과 손목의 제어축 순서가 달라도 실제 그린 회전을 기준으로 고정한다.
+        const displayed = bakeStudioVrmRuntimeBoneRotation(bone);
+        if (displayed) displayedBones[boneName] = displayed;
       }
 
       // 추적이 끊긴 몸 관절은 얼어붙지 않고 사용자 포즈로 부드럽게 복귀.
@@ -205,7 +215,7 @@ export function stepStudioVrmActorFrame(params: {
       }
 
       if (trackingData.fingers) {
-        trackingData.displayedFingers = previewHands(trackingData.fingers, boneSmoother, deltaSeconds);
+        displayedFingers = previewHands(trackingData.fingers, boneSmoother, deltaSeconds);
       }
     }
 
@@ -238,6 +248,10 @@ export function stepStudioVrmActorFrame(params: {
     if (vrm.lookAt && trackingData.lookAt) {
       applyLookAtToVrm(vrm, trackingData.lookAt);
     }
+    trackingData.displayedModel = vrm.scene.uuid;
+    trackingData.displayedBones = displayedBones;
+    trackingData.displayedFingers = displayedFingers;
+    trackingData.awaitingDisplay = undefined;
     return;
   }
 

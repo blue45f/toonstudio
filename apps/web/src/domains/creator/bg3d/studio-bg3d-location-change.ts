@@ -1,7 +1,6 @@
-import { jsonStructuresEqual } from "../contracts/studio-bg3d-scene-document-primitives";
 import type { BgCustomModelInstance } from "../workspace/background-3d-model";
 import { applyOrDeferStudioBg3dHistoryCamera } from "./studio-bg3d-camera-history-transition";
-import { isFiniteStudioBg3dNavigationView, sameStudioBg3dNavigationView } from "./studio-bg3d-camera-navigation-history";
+import { isFiniteStudioBg3dNavigationView } from "./studio-bg3d-camera-navigation-history";
 import { resolveDeviceQuality } from "./studio-bg3d-editor-derivations";
 import type { StudioBg3dLocationHost as Host } from "./studio-bg3d-location-offer";
 import { getStudioBg3dEnvironmentAsset, type StudioBg3dEnvironmentAsset } from "./studio-bg3d-environment-catalog";
@@ -15,15 +14,14 @@ import {
   combineStudioBg3dAbortSignals, studioBg3dModalOperationCoordinator,
   StudioBg3dStaleModalOperationError, type StudioBg3dModalSession,
 } from "./studio-bg3d-modal-operation-coordinator";
-import { getStoredBg3dModelV12 } from "./studio-bg3d-model-library-loader";
+import { readModelChangeRecord, savedModelChangeDocument } from "./studio-bg3d-model-change-source";
 import { deleteStudioBg3dOwnedModelCacheEntry, readStudioBg3dModelCacheEntry } from "./studio-bg3d-model-material-variant";
 import { assertStudioBg3dModelAttachmentAdmission, calculateStudioBg3dPlacedModelBytes } from "./studio-bg3d-model-placement-admission";
 import { admitAndCacheStudioBg3dModel, attachmentMatchesRecord, type StudioBg3dModelRootCacheEntry } from "./studio-bg3d-model-runtime-admission";
 import {
-  STUDIO_BG3D_SCENE_DOCUMENT_MAX_ATTACHMENTS, STUDIO_BG3D_SCENE_DOCUMENT_MAX_BYTES,
-  type StudioBg3dCameraSettings, type StudioBg3dModelAttachment,
+  STUDIO_BG3D_SCENE_DOCUMENT_MAX_ATTACHMENTS,
+  type StudioBg3dCameraSettings,
 } from "./studio-bg3d-scene-document";
-import { tryAdaptStudioBg3dRuntimeToDocument } from "./studio-bg3d-scene-runtime";
 import { commitWithStageModelBindings, firstStudioLocationLight, readIncomingActorAspect } from "./studio-bg3d-stage-import";
 import type { StudioBg3dCanonicalDocumentSnapshot } from "./useStudioBg3dCanonicalDocumentState";
 
@@ -38,45 +36,6 @@ interface Change {
   readonly session: StudioBg3dModalSession;
   readonly signal: AbortSignal;
   readonly isCurrent: () => boolean;
-}
-
-/** 장면을 저장하는 경로로 양쪽 이력을 미리 확인한다. 잘린 노드·누락된 표면이나 구도를 커밋하지 않는다. */
-function savedDocument(
-  live: StudioBg3dCanonicalDocumentSnapshot, customModels: readonly BgCustomModelInstance[],
-  attachmentByStorageModelId: ReadonlyMap<string, StudioBg3dModelAttachment>, camera: StudioBg3dCameraSettings,
-) {
-  const baseDocument = { ...live.document, camera };
-  const candidate = tryAdaptStudioBg3dRuntimeToDocument({
-    primitives: live.primitives, customModels, baseDocument, attachmentByStorageModelId,
-  });
-  if (!candidate.ok || candidate.value.diagnostics.length
-    || candidate.value.counts.emittedPrimitives !== live.primitives.length
-    || candidate.value.counts.emittedCustomModels !== customModels.length
-    || new TextEncoder().encode(candidate.value.serialized).byteLength > STUDIO_BG3D_SCENE_DOCUMENT_MAX_BYTES) return;
-  const { document } = candidate.value;
-  if (!sameStudioBg3dNavigationView(camera, document.camera)
-    || !jsonStructuresEqual(document.materialEditing, baseDocument.materialEditing)
-    || !jsonStructuresEqual(document.shots, baseDocument.shots) || !jsonStructuresEqual(document.output, baseDocument.output)) return;
-  for (const model of customModels) {
-    const node = document.nodes.find(item => item.id === model.id);
-    if (node?.kind !== "model" || node.attachmentId !== attachmentByStorageModelId.get(model.modelId)?.id) return;
-  }
-  return document;
-}
-
-/** 공유 다운로드 자체는 다른 장면도 쓸 수 있다. 취소된 호출은 응답을 기다리지 않고 장면 편집 순서를 넘긴다. */
-async function readLocationRecord(id: string, signal: AbortSignal) {
-  if (signal.aborted) throw new StudioBg3dStaleModalOperationError();
-  let revoke: (() => void) | undefined;
-  const cancelled = new Promise<never>((_, reject) => {
-    revoke = () => reject(new StudioBg3dStaleModalOperationError());
-    signal.addEventListener("abort", revoke, { once: true });
-  });
-  try {
-    return await Promise.race([getStoredBg3dModelV12(id, { signal }), cancelled]);
-  } finally {
-    if (revoke) signal.removeEventListener("abort", revoke);
-  }
 }
 
 /** 준비 중에는 원래 장면을 계속 그린다. 새 첨부·인물 이동·카메라를 한 번의 실행 취소로 묶는다. */
@@ -96,7 +55,7 @@ export async function changeStudioBg3dLocation(h: Host, change: Change): Promise
   const source = room && checkedSource(room);
   const previous = room && getStudioBg3dEnvironmentAsset(room.modelId);
   if (!isCurrent() || room && (!source || !previous || source.record.contentHash !== previous.sha256)) return false;
-  const validated = savedDocument(live, live.customModels, h.attachmentByStorageModelIdRef.current, view);
+  const validated = savedModelChangeDocument(live, live.customModels, h.attachmentByStorageModelIdRef.current, view);
   if (!validated) return false;
   const initialAspect = !room && actor && readIncomingActorAspect(h, live, view);
   const currentSource = () => h.modelRootCacheRef.current === cache && (!room || checkedSource(room) === source);
@@ -113,7 +72,7 @@ export async function changeStudioBg3dLocation(h: Host, change: Change): Promise
       const layout = contact && fitLocationToLinkedActor(room, destination, source.root, view, contact);
       const position = layout?.customModels[0]?.position;
       if (!layout || !position || position.every((v, i) => Math.abs(v - room.position[i]) < 1e-5)) return null;
-      const document = savedDocument(live, layout.customModels, h.attachmentByStorageModelIdRef.current, view);
+      const document = savedModelChangeDocument(live, layout.customModels, h.attachmentByStorageModelIdRef.current, view);
       return document ? { document, customModels: layout.customModels } : null;
     }, next => {
       if (!next || !same()) throw new StudioBg3dStaleModalOperationError();
@@ -137,7 +96,7 @@ export async function changeStudioBg3dLocation(h: Host, change: Change): Promise
       };
       try {
         assertCurrent();
-        const record = await readLocationRecord(destination.id, combined.signal);
+        const record = await readModelChangeRecord(destination.id, combined.signal);
         assertCurrent();
         if (!record || record.id !== destination.id || record.contentHash !== destination.sha256 || record.byteSize !== destination.byteSize
           || record.rights.status !== (destination.provenance.license === "CC0-1.0" ? "public-domain" : "licensed")
@@ -183,7 +142,7 @@ export async function changeStudioBg3dLocation(h: Host, change: Change): Promise
           ? { background: fitStudioStageBackdrop(live.document, studioLocationSky(previous), studioLocationSky(destination)) }
           : firstStudioLocationLight(h, live, attachment.hash);
         const snapshot = { ...live, document: { ...live.document, ...surroundings } };
-        const document = savedDocument(snapshot, layout.customModels, nextAttachmentByStorageId, layout.camera);
+        const document = savedModelChangeDocument(snapshot, layout.customModels, nextAttachmentByStorageId, layout.camera);
         if (!document) throw new Error("location-document");
         return { next, nextAttachmentByStorageId, nextStorageIdByAttachment, assertBindingsCurrent, checkBudget, document, layout };
       } finally {

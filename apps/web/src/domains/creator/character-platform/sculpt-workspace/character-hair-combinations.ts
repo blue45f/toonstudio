@@ -5,6 +5,7 @@ import {
   sanitizeAvatarForgeState,
   type AvatarForgeHairParams,
 } from "../../vrm/studio-vrm-avatar-forge";
+import { mergeAvatarForgeHair } from "../../vrm/studio-vrm-hair-sections";
 import { isUntintedOriginalHair } from "./character-sculpt-custom-quality";
 
 import type { CharacterOriginalHairColors } from "./character-sculpt-contract";
@@ -102,4 +103,30 @@ export function hairCombinationPlan(combination: HairCombination, keep?: Palette
   };
   const preview = sanitizeAvatarForgeState({ version: AVATAR_FORGE_VERSION, hair: patch }).hair;
   return { patch, preview };
+}
+
+/** 앞머리 파츠를 바꾸면 폭이 초기화되므로, 현재 폭은 명시하고 바탕 커트와 옆가닥은 건드리지 않는다. */
+export function fringeCombinationPlan({ cut }: HairCombination, hair: AvatarForgeHairParams) {
+  const patch = {
+    frontPart: cut.frontPart,
+    frontStrandWidth: hair.frontStrandWidth,
+    fringe: cut.fringe ?? AVATAR_FORGE_HAIR_STYLE_RECIPES[cut.style].fringe ?? DEFAULT_AVATAR_FORGE_STATE.hair.fringe,
+  };
+  return { patch, preview: mergeAvatarForgeHair(hair, patch) };
+}
+
+/** 기준 커트를 지금 색으로 비교하고 다시 쓴다. 원본 노출과 움직임은 현재 설정을 유지한다. */
+export function rememberedHairPlan(before: AvatarForgeHairParams, hair: AvatarForgeHairParams, fringeOnly: boolean) {
+  const { style, frontPart, sidePart, backPart, frontStrandWidth, sideStrandWidth, backStrandWidth,
+    sideLength, backLength, bangStyle, volume, length, strandWidth, fringe, curl, wave, ahoge, tailHeight } = before;
+  // 기본 앞머리는 바탕 커트에 따라 옆가닥까지 바뀌므로, 바탕이 달라졌다면 치수만 가져온다.
+  const fitOnly = fringeOnly && !frontPart && bangStyle !== hair.bangStyle;
+  const patch = fringeOnly ? {
+    ...(fitOnly ? {} : { frontPart }), frontStrandWidth, fringe,
+  } : {
+    style, frontPart, sidePart, backPart, frontStrandWidth, sideStrandWidth, backStrandWidth,
+    sideLength, backLength, bangStyle, volume, length, strandWidth, fringe, curl, wave, ahoge, tailHeight,
+    frontTint: hair.frontTint, sideTint: hair.sideTint, backTint: hair.backTint,
+  };
+  return { patch, fitOnly, preview: mergeAvatarForgeHair(hair, patch) };
 }

@@ -1,4 +1,5 @@
 import type { StudioStageScenery } from "../contracts/studio-bg3d-scene-document-constants";
+import { STAGE_CAST_PAIRS } from "../contracts/studio-stage-shot-acting";
 import type { StudioBg3dDeviceProfile } from "./studio-bg3d-device-quality";
 import type { StudioStageSkyId } from "./studio-stage-sky";
 import type { StudioStageInitialCamera } from "./studio-bg3d-stage-import";
@@ -13,16 +14,9 @@ const locations = {
 } as const;
 
 export type WebtoonStageModel = keyof typeof illustrated | keyof typeof locations | keyof typeof STAGE_COMPANIONS_BY_MODEL;
-const recommendedPairs = [
-  ["seoyun", "dojin"], ["miryeo", "hajun"], ["eunha", "taeoh"],
-  ["seoha", "yugyeom"], ["haeri", "dohun"],
-  ["hyeonju", "harim"], ["chaeon-ink", "kyohan-ink"],
-  ["hyeon", "sian"], ["dahye", "taekyung"],
-  ["hwayun", "minjun"], ["yeonhwa", "wonjae"],
-] as const;
-export type WebtoonStageActor = (typeof recommendedPairs)[number][number];
+export type WebtoonStageActor = (typeof STAGE_CAST_PAIRS)[number][number];
 export type WebtoonStageCast = readonly [left: WebtoonStageActor, right: WebtoonStageActor];
-export const WEBTOON_STAGE_CAST: readonly WebtoonStageActor[] = recommendedPairs.flat();
+export const WEBTOON_STAGE_CAST: readonly WebtoonStageActor[] = STAGE_CAST_PAIRS.flat();
 
 export function isWebtoonStageCast(cast: unknown): cast is WebtoonStageCast {
   return Array.isArray(cast) && cast.length === 2 && cast[0] !== cast[1]
@@ -32,7 +26,7 @@ export function isWebtoonStageCast(cast: unknown): cast is WebtoonStageCast {
 /** 한 자리만 고른 경우에도 장면마다 같은 상대를 배치한다. */
 export function chooseWebtoonStageActor(cast: WebtoonStageCast | null, seat: 0 | 1, actor: WebtoonStageActor): WebtoonStageCast {
   if (cast && cast.includes(actor)) return cast;
-  const pair = recommendedPairs.find(([a, b]) => actor === a || actor === b);
+  const pair = STAGE_CAST_PAIRS.find(([a, b]) => actor === a || actor === b);
   if (!pair) throw new Error("장면에 사용할 인물을 찾지 못했습니다.");
   const partner = cast?.[1 - seat] ?? (pair[0] === actor ? pair[1] : pair[0]);
   return seat === 0 ? [actor, partner] : [partner, actor];

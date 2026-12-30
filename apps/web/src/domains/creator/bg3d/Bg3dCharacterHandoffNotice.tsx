@@ -9,26 +9,31 @@ import { readPendingCharacterShaperHandoff } from "./studio-bg3d-character-hando
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
 
+type CharacterSurface = "character" | "poser";
+
 interface CharacterLinkProps {
   readonly children: ReactNode;
   readonly className?: string;
-  readonly surface?: "character" | "poser";
+  readonly testId?: string;
 }
 
 /** 새 원고로 이탈하지 않도록 작품·리믹스·초안과 원고 복귀 경로를 함께 유지한다. */
-export function Bg3dCharacterEditorLink({ children, className, surface = "character" }: CharacterLinkProps) {
+export function Bg3dCharacterEditorLink({
+  children, className, surface = "character", testId,
+}: CharacterLinkProps & { readonly surface?: CharacterSurface }) {
   const classes = cn("inline-flex min-h-11 min-w-11 items-center rounded-lg font-semibold text-accent", STUDIO_FOCUS_RING, className);
   return useInRouterContext()
-    ? <CharacterDocumentLink surface={surface} className={classes}>{children}</CharacterDocumentLink>
-    : <a href={studio2dPathname(null, surface)} className={classes}>{children}</a>;
+    ? <CharacterDocumentLink surface={surface} className={classes} testId={testId}>{children}</CharacterDocumentLink>
+    : <a href={studio2dPathname(null, surface)} className={classes} data-testid={testId}>{children}</a>;
 }
 
-function CharacterDocumentLink({ children, className, surface }: Required<CharacterLinkProps>) {
+function CharacterDocumentLink({ children, className, surface, testId }: CharacterLinkProps & { readonly surface: CharacterSurface }) {
   const location = useLocation();
   const route = parseStudioWorkspaceRoute(location);
   const next = route.valid ? studioDocumentToolNavigation(route, surface, location) : null;
   return (
-    <Link to={next?.href ?? studio2dPathname(null, surface)} replace={next?.switchTool ?? false} state={next?.state} className={className}>
+    <Link to={next?.href ?? studio2dPathname(null, surface)} replace={next?.switchTool ?? false}
+      state={next?.state} className={className} data-testid={testId}>
       {children}
     </Link>
   );

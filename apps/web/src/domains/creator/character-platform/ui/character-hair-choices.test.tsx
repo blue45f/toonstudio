@@ -12,6 +12,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { vrmPoserHostFixture } from "../runtime/__fixtures__/vrm-poser-host.test-fixture";
 import { CharacterShaperSessionSettingsProvider } from "../sculpt-workspace/CharacterSculptSessionSettingsProvider";
 import { CharacterShaperHairInspector } from "../sculpt-workspace/CharacterSculptHairInspector";
+import { createDefaultDuoSceneState } from "../sculpt-workspace/character-sculpt-duo-scene";
 import { listCharacterSlotEntries } from "../sculpt-workspace/character-sculpt-catalog";
 import { useCharacterShaperBinding } from "../sculpt-workspace/useCharacterSculptBinding";
 import { StudioVrmAvatarForgePanel } from "../../vrm/StudioVrmAvatarForgePanel";
@@ -101,6 +102,8 @@ it.each([false, true])("원본과 민머리에서는 커트가 필요한 조절�
   for (const title of ["앞머리 모양과 길이", "하이라이트·브릿지", "길이·볼륨·컬"]) {
     expect(sections).not.toContain(title);
   }
+  expect(screen.queryByRole("button", { name: "앞머리만" })).toBeNull();
+  expect(screen.queryByRole("button", { name: "앞머리 올리기" })).toBeNull();
   const toggle = screen.getByRole("switch", { name: /원본 헤어 감추기/u });
   expect(toggle.hasAttribute("disabled")).toBe(false);
   expect(toggle.getAttribute("aria-checked")).toBe(String(replaceOriginal));
@@ -175,6 +178,61 @@ it("선택한 옆머리를 없애면 앞머리로 넘어가고 올백에서는 �
     expect(screen.getByRole("slider", { name: "앞머리" }).hasAttribute("disabled")).toBe(true);
     expect(screen.getByRole("slider", { name: "옆머리 길이" }).hasAttribute("disabled")).toBe(true);
   }
+});
+
+it("같은 모델이라도 문서와 배역을 바꾸면 임시 기준을 지우고 잠금·한계값에서 편집을 막는다", () => {
+  const forge = createAvatarForgeState();
+  const host = vrmPoserHostFixture({
+    activeModelId: "seo", status: "ready", vrm: { scene: new Group() },
+    avatarForgeState: { ...forge, hair: { ...forge.hair, style: "bob", replaceOriginal: true } },
+  });
+  const { result } = renderHook(() => useCharacterShaperBinding(host, { runtimeOnly: true }));
+  const commitHairParams = vi.fn();
+  const doc = {};
+  const cast = {};
+  const inspector = (fringe: number, owner: object, role: object, readOnly = false) => (
+    <CharacterShaperHairInspector locked={false} h={{
+      ...host, vrmCreativeReadOnly: readOnly,
+      avatarForgeState: { ...forge, hair: { ...host.avatarForgeState.hair, fringe } },
+      castSetup: { owner: role, state: createDefaultDuoSceneState("seo"), update: vi.fn() },
+    }} binding={{ ...result.current, commitHairParams, precisionEditor: { owner, canContinue: true, start: () => null } }} />
+  );
+  const panel = render(inspector(0.7, doc, cast));
+  const button = (name: string) => screen.getByRole("button", { name });
+  const compare = () => fireEvent.click(screen.getByText("조절 전과 비교", { selector: "summary" }));
+  fireEvent.click(button("앞머리만"));
+  compare();
+  panel.rerender(inspector(0.2, doc, cast));
+  expect(button("앞머리 올리기").hasAttribute("disabled")).toBe(true);
+  expect(button("기준 앞머리 적용").hasAttribute("disabled")).toBe(false);
+  fireEvent.click(button("현재 커트를 기준으로"));
+  expect(button("기준 앞머리 적용").hasAttribute("disabled")).toBe(true);
+  panel.rerender(inspector(1.35, doc, cast));
+  expect(button("앞머리 내리기").hasAttribute("disabled")).toBe(true);
+  expect(button("기준 앞머리 적용").hasAttribute("disabled")).toBe(false);
+  const otherRole = {};
+  panel.rerender(inspector(0.84, doc, otherRole));
+  expect(button("전체 커트").getAttribute("aria-pressed")).toBe("true");
+  compare();
+  expect(button("기준 커트 적용").hasAttribute("disabled")).toBe(true);
+  fireEvent.click(button("앞머리만"));
+  const other = {};
+  panel.rerender(inspector(0.57, other, otherRole));
+  compare();
+  expect(button("기준 커트 적용").hasAttribute("disabled")).toBe(true);
+  const lang = useI18n.getState().lang;
+  try {
+    act(() => useI18n.setState({ lang: "en" }));
+    panel.rerender(inspector(0.79, other, otherRole, true));
+    for (const label of ["Bangs only", "Raise bangs", "Lower bangs", "Use reference cut", "Set current cut as reference"]) {
+      expect(button(label).hasAttribute("disabled")).toBe(true);
+      fireEvent.click(button(label));
+    }
+  } finally {
+    act(() => useI18n.setState({ lang }));
+  }
+  expect(commitHairParams).not.toHaveBeenCalled();
+  expect(rows.size).toBe(0);
 });
 
 async function loadHairModel() {
@@ -380,6 +438,70 @@ it("직접 바꾼 부위의 길이와 가닥 폭만 조절하고 드래그와 �
     act(() => current().binding.redo());
     await refresh();
     expect(hair()).toEqual(original);
+  } finally {
+    hook.unmount();
+    VRMUtils.deepDispose(vrm.scene);
+  }
+});
+
+it("추천 앞머리와 눈 가림 조절을 한 번씩 기록하고 조절 전 치수와 커트를 따로 복원한다", async () => {
+  const { vrm } = await loadHairModel();
+  const { hook, current, settle, inspector } = renderHairEditor(vrm);
+  try {
+    await settle();
+    act(() => current().binding.commitHairParams({
+      style: "bob", replaceOriginal: true, frontPart: "front-curtain", fringe: 0.76, frontStrandWidth: 88,
+      sidePart: "side-wave", sideLength: 112, backPart: "back-bob", backStrandWidth: 92,
+      baseColor: "#832334", tipColor: "#ee7788", frontTint: "#764335", sideTint: "#553377",
+    }, "커튼 단발"));
+    await settle();
+    const pin = listCharacterSlotEntries("accessory").find(item => item.apply.kind === "prop" && item.apply.propId === "petalHairClip");
+    if (!pin) throw new Error("동백 머리핀이 없습니다.");
+    act(() => { expect(current().binding.commit(pin).ok).toBe(true); });
+    await settle();
+    const hair = () => current().h.avatarForgeState.hair;
+    const original = hair();
+    const history = () => current().binding.history.length;
+    const start = history();
+    const panel = render(inspector(true));
+    const refresh = async () => { await settle(); panel.rerender(inspector(true)); };
+    const click = (name: string) => fireEvent.click(screen.getByRole("button", { name }));
+    fireEvent.click(angle("뒷면"));
+    click("앞머리만");
+    expect(angle("정면").getAttribute("aria-pressed")).toBe("true");
+    fireEvent.click(angle("옆면"));
+    fireEvent.click(screen.getByText("조절 전과 비교", { selector: "summary" }));
+    expect(history()).toBe(start);
+    click("시스루 뱅");
+    await refresh();
+    const selected = { ...original, frontPart: "front-see-through", fringe: 0.62 };
+    expect(hair()).toEqual(selected);
+    expect(history()).toBe(start + 1);
+    click("시스루 뱅");
+    click("앞머리 올리기");
+    await refresh();
+    expect(hair()).toEqual({ ...selected, fringe: 0.57 });
+    expect(history()).toBe(start + 2);
+    fireEvent.click(screen.getByText("앞·옆·뒷머리 조합", { selector: "summary" }));
+    click("앞머리 치수 되돌리기");
+    await refresh();
+    expect(hair()).toEqual({ ...selected, fringe: original.fringe });
+    expect(history()).toBe(start + 3);
+    click("기준 앞머리 적용");
+    await refresh();
+    expect(hair()).toEqual(original);
+    expect(history()).toBe(start + 4);
+    act(() => current().binding.undo());
+    await refresh();
+    expect(hair()).toEqual({ ...selected, fringe: original.fringe });
+    fireEvent.change(screen.getByRole("combobox", { name: "3분할 앞머리 파츠" }), { target: { value: "front-m-bang" } });
+    await refresh();
+    expect(hair()).toEqual({ ...original, frontPart: "front-m-bang" });
+    fireEvent.click(screen.getByText("앞머리 모양과 길이", { selector: "summary" }));
+    click("가르마");
+    await refresh();
+    expect(hair().frontStrandWidth).toBe(original.frontStrandWidth);
+    expect(current().h.vrmPropItems.some(item => item.propId === "petalHairClip")).toBe(true);
   } finally {
     hook.unmount();
     VRMUtils.deepDispose(vrm.scene);

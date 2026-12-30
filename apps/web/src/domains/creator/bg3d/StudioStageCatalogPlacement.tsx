@@ -2,6 +2,7 @@
 import { useRef, useState } from "react";
 
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import type { StageGenreChoice } from "./studio-stage-genre";
 import type { StudioStageActorCatalogEntry } from "./studio-stage-actor-catalog";
 import type { StudioStagePreviewSurface } from "./StudioStageScenePreview";
 import { StudioStageCatalogShelf } from "./StudioStageCatalogShelf";
@@ -20,6 +21,7 @@ export type AddStudioStageModels = (label: string, models: readonly StageSpawnSp
 interface Props {
   readonly h: StudioStageCatalogHost;
   readonly busy: boolean;
+  readonly genre?: StageGenreChoice | null;
   readonly profile: "desktop" | "mobile";
   readonly onNotice: (message: string) => void;
   readonly onSpawnProp?: (prop: StudioStageActorCatalogEntry) => Promise<boolean>;
@@ -31,7 +33,7 @@ interface Props {
 
 /** 두 편집 화면 모두 같은 묶음과 누락 기준을 사용하고, 내려받는 중 바뀐 원고에는 추가하지 않는다. */
 export function StudioStageCatalogPlacement({
-  h, busy, profile, onNotice, onSpawnProp, onSpawnBundle, placed = placedStageCatalogEntries(h), preview, browse,
+  h, busy, genre = null, profile, onNotice, onSpawnProp, onSpawnBundle, placed = placedStageCatalogEntries(h), preview, browse,
 }: Props) {
   const bt = useBilingual("StudioStageCatalogPlacement");
   const [includeExisting, setIncludeExisting] = useState(false);
@@ -101,7 +103,7 @@ export function StudioStageCatalogPlacement({
     }
   };
 
-  return <StudioStageCatalogShelf busy={busy} onItem={handleSpawnMcpAsset} onBundle={handleSpawnGenreBundle}
+  return <StudioStageCatalogShelf genre={genre} busy={busy} onItem={handleSpawnMcpAsset} onBundle={handleSpawnGenreBundle}
     profile={profile} placed={placed.map(entry => entry.id)} includeExisting={includeExisting}
     onIncludeExisting={setIncludeExisting} preview={preview} browse={browse} />;
 }

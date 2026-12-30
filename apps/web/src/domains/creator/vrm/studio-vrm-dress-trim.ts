@@ -14,8 +14,14 @@ function skinned(object: Object3D | undefined): object is SkinnedMesh {
   return !!object && "isSkinnedMesh" in object && object.isSkinnedMesh === true;
 }
 
-function piece(root: Object3D, part: string, count: number, hash: ReturnType<typeof createSha256Portable>) {
-  const mesh = root.getObjectByName("TS_HeroGar_rofan-layered-skirt_" + part);
+/** 원단과 장식의 지문을 순서대로 누적한다. 두 조각을 모두 읽은 호출자가 배포본 지문과 대조한다. */
+export function readStudioVrmSkirtPiece(
+  root: Object3D,
+  part: `${"rofan-layered-skirt" | "pleated-skirt"}_${"main" | "trim"}`,
+  count: number,
+  hash: ReturnType<typeof createSha256Portable>,
+) {
+  const mesh = root.getObjectByName("TS_HeroGar_" + part);
   if (!skinned(mesh) || !mesh.skeleton) return;
   const { attributes: { position, normal, skinIndex, skinWeight, tangent }, index, morphAttributes } = mesh.geometry;
   if (!position || !normal || !index || !skinIndex || !skinWeight || tangent
@@ -38,15 +44,15 @@ function piece(root: Object3D, part: string, count: number, hash: ReturnType<typ
   for (const a of [position.array, normal.array, index.array, influences, skinWeight.array]) {
     hash.update(new Uint8Array(a.buffer, a.byteOffset, a.byteLength));
   }
-  return { mesh, skinIndex, skinWeight };
+  return { mesh, position, skinIndex, skinWeight };
 }
 
 /** 두 겹 치마의 안감·마감·레이스가 다리를 굽혀도 같은 지점의 겉감을 따라가게 한다. */
 export function prepareStudioVrmDressTrim(root: Object3D, source: StudioVrmPortraitSource): void {
   if (studioVrmHeroFile(source) !== "rofan-empress.vrm") return;
   const hash = createSha256Portable();
-  const main = piece(root, "main", 3196, hash);
-  const trim = piece(root, "trim", 2348, hash);
+  const main = readStudioVrmSkirtPiece(root, "rofan-layered-skirt_main", 3196, hash);
+  const trim = readStudioVrmSkirtPiece(root, "rofan-layered-skirt_trim", 2348, hash);
   if (!main || !trim || !main.mesh.bindMatrix.equals(trim.mesh.bindMatrix)
     || main.mesh.skeleton.bones.some((bone, i) => trim.mesh.skeleton.bones[i] !== bone)
     || hash.finalizeHex() !== dress) return;

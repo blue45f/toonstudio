@@ -55,7 +55,22 @@ export interface StudioBg3dObjectClipboardState {
   readonly message: string | null;
   readonly error: string | null;
 }
+export type StudioBg3dPropSources = ReadonlyMap<string, import("./bg3d-model-library").Bg3dVerifiedStoredRecord>;
+export interface StudioBg3dPropSelection {
+  readonly document: StudioBg3dSceneDocument;
+  isCurrent(): boolean;
+  prepare(signal: AbortSignal): Promise<StudioBg3dPropSources>;
+}
+export interface StudioBg3dPropPlacement {
+  readonly document: StudioBg3dSceneDocument;
+  readonly label: string;
+  reportFailure?(): string;
+  isCurrent(): boolean;
+  verify(sources: StudioBg3dPropSources): void;
+}
 export interface StudioBg3dObjectClipboardActions {
+  captureSelection(): StudioBg3dPropSelection;
+  placeSelection(input: StudioBg3dPropPlacement): Promise<boolean>;
   copy(cut?: boolean): Promise<void>;
   paste(text?: string): Promise<void>;
   duplicate(): Promise<void>;

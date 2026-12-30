@@ -33,6 +33,7 @@ import {
   boundedNumber,
   hasOwn,
   isRecord,
+  jsonStructuresEqual,
   normalizedBoolean,
   normalizedColor,
   normalizedEnum,
@@ -51,6 +52,7 @@ import {
 import { normalizeStudioBg3dTexturePaint } from "./studio-bg3d-texture-paint-contract";
 import { parseStudioBg3dSkpInteractionState } from "./studio-bg3d-skp-interaction-state";
 import { normalizeStageBodyProportions } from "./studio-stage-body-proportions";
+import { isStageShotFace, type StageShotActor, type StageShotActing } from "./studio-stage-shot-acting";
 
 import type {
   StudioBg3dAimAxis,
@@ -527,6 +529,26 @@ function normalizeDialogue(value: unknown): StudioBg3dShot["dialogue"] {
   }
 }
 
+function normalizeShotActor(value: unknown): StageShotActor | null {
+  if (!isRecord(value)) return null;
+  const nodeId = normalizedId(value.nodeId), attachmentId = normalizedId(value.attachmentId);
+  if (!nodeId || !attachmentId || typeof value.hash !== "string" || !/^sha256:[a-f0-9]{64}$/u.test(value.hash)) return null;
+  const face = normalizeMorphLayer(value.face);
+  const head = normalizeQuaternion(value.head), neck = normalizeQuaternion(value.neck);
+  if (face && !isStageShotFace(face)) return null;
+  const actor = { nodeId, attachmentId, hash: value.hash, ...(face && { face }), ...(neck && { neck }), ...(head && { head }) };
+  return jsonStructuresEqual(value, actor) ? actor : null;
+}
+
+/** 배역 삭제·교체 후에도 원래 컷의 대상을 기록한다. 다시 적용할 때 두 원본을 함께 확인한다. */
+function normalizeShotActing(value: unknown): StageShotActing {
+  if (Array.isArray(value) && value.length === 2) {
+    const a = normalizeShotActor(value[0]), b = normalizeShotActor(value[1]);
+    if (a && b && a.nodeId !== b.nodeId) return [a, b];
+  }
+  throw new TypeError("구도에 저장한 두 배역의 표정과 시선이 올바르지 않아요.");
+}
+
 function normalizeShot(
   value: unknown,
   nodeIds: ReadonlySet<string>,
@@ -540,6 +562,7 @@ function normalizeShot(
     id,
     name,
     ...(dialogue ? { dialogue } : {}),
+    ...(hasOwn(value, "acting") ? { acting: normalizeShotActing(value.acting) } : {}),
     ...(hasOwn(value, "camera")
       ? { camera: normalizeShotCameraOverride(value.camera) }
       : {}),

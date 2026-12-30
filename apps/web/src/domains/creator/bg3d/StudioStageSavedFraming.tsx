@@ -11,7 +11,8 @@ import { STUDIO_BG3D_SCENE_DOCUMENT_MAX_SHOTS as MAX_SHOTS, type StudioBg3dShot 
 import type { StageActorFraming } from "./StudioStageDialogueShots";
 import { StudioStageFramingTrace } from "./StudioStageFramingTrace";
 import { StudioStageFramingExport, type StageFramingExportHost } from "./StudioStageFramingExport";
-import { createFramingCastCheck, resolveStageCast } from "./studio-stage-dialogue-pair";
+import { canRememberStageActor, createFramingCastCheck, resolveStageCast } from "./studio-stage-dialogue-pair";
+import { stageActingKeys } from "./studio-stage-framing-acting";
 import type { StageDialoguePair } from "./useStageDialoguePair";
 import { framingScope, hasSavedFraming, useStageFramingNavigation, type StageFramingSelection } from "./useStageFramingNavigation";
 import { stageFramingPreviewKey } from "./useStudioStageFramingPreviews";
@@ -20,6 +21,7 @@ import { cn } from "@/shared/lib/utils";
 
 type Props = {
   readonly h: StageFramingExportHost & Pick<StudioBg3dSceneAssistantHost, "captureCurrentFraming" | "updateCameraLens"
+    | "saveActingFraming" | "recallActingFraming"
     | "immersiveSceneActive" | "framingPreviews" | "shotThumbnails" | "ltExportAspectRatio" | "physicsRuntimeSourceRef" | "viewportApiRef"> & {
       readonly open?: boolean;
       readonly operation?: "insert" | "update";
@@ -171,7 +173,7 @@ function FramingPhotos({ h, missing, retake, blocked, beforeStart }: {
     setProgress(value => value && { ...value, stopping: true });
   };
   const linked = linkedCastReady(h);
-  const canPhotograph = createFramingCastCheck(h);
+  const canPhotograph = createFramingCastCheck(h, true);
   const ready = linked ? missing.filter(canPhotograph) : [];
   const canRetake = retake && linked && canPhotograph(retake.shot);
   const makePhotos = h.framingPreviews?.makePhotos;
@@ -197,7 +199,7 @@ function FramingPhotos({ h, missing, retake, blocked, beforeStart }: {
           // 같은 호스트에서 다음 원고가 먼저 열리면 패널이 교체되기 전에도 이전 촬영을 거절한다.
           if (active.current !== controller || controller.signal.aborted || host.open === false || framingScope(host) !== scope) return false;
           const live = host.savedShots?.find(item => item.id === shot.id);
-          if (!live || !linkedCastReady(host) || !createFramingCastCheck(host)(live)) return false;
+          if (!live || !linkedCastReady(host) || !createFramingCastCheck(host, true)(live)) return false;
           const current = savedImage(host, live);
           return current.previewKey === stageFramingPreviewKey(shot, host.ltExportAspectRatio)
             && (target ? target.shot.id === live.id && current.cache === host.framingPreviews && current.image?.url === target.url : !current.image);
@@ -244,7 +246,12 @@ function FramingPhotos({ h, missing, retake, blocked, beforeStart }: {
     </button>
   );
   const retakeButton = progress ? progress.target : retake;
+  const checkCast = createFramingCastCheck(h);
+  const needsActing = (retake?.shot.acting && !canRetake && checkCast(retake.shot))
+    || missing.some(shot => shot.acting && !canPhotograph(shot) && checkCast(shot));
   const hintText = !linked ? bt("원고 인물을 배경에 연결하고 준비가 끝나면 사진을 만들 수 있어요.", "Link the page characters and wait for them to load before taking photos.")
+    : needsActing ? bt("사진은 현재 장면에서 찍어요. 표정이나 시선이 다른 구도는 먼저 불러온 뒤 찍어 주세요.",
+      "Photos use the current scene. Recall a framing with different expressions or gaze before taking its photo.")
     : !canRetake && (retake || !ready.length) ? bt("대화 컷의 두 인물이 모두 보이도록 연결과 레이어를 확인해 주세요.",
       "Check the links and layers so both characters are visible in the dialogue shots.")
     : retake && canRetake ? bt("다시 찍으면 이 구도의 사진만 현재 장면으로 바뀌어요.", "Retaking updates only this framing photo from the current scene.")
@@ -276,9 +283,15 @@ function SavedFramingPanel({ h, selection, dialoguePair, busy, onApplied }: Prop
   const listId = useId();
   const markHint = useId();
   const keysHint = useId();
+  const actingHint = useId();
+  const [actingKeys, setActingKeys] = useState<StageDialoguePair["keys"]>();
   const [error, setError] = useState<string | null>(null);
   const shots = h.savedShots ?? [];
   const locked = busy || Boolean(h.immersiveSceneActive);
+  const pairKeys = dialoguePair?.keys;
+  const actors = dialoguePair?.cast.slots;
+  const canAct = pairKeys && actors?.length === 2 && actors.every(actor => canRememberStageActor(h, actor));
+  const pairChanged = actingKeys?.some((key, index) => pairKeys?.[index] !== key);
   const canExport = Boolean(h.exportMarkedFramingAsZip);
   const nav = useStageFramingNavigation(shots, selection, locked, canExport);
   const preview = useDialoguePreviewWait(h, dialoguePair, nav.last, locked || nav.editing);
@@ -300,6 +313,13 @@ function SavedFramingPanel({ h, selection, dialoguePair, busy, onApplied }: Prop
     preview.cancel();
     if (blocked() || nav.editing || (h.savedShots?.length ?? 0) >= MAX_SHOTS) return;
     setError(null);
+    if (actingKeys) {
+      if (!canAct || pairChanged || !h.saveActingFraming?.(actingKeys)) {
+        setError(bt("표정과 시선을 저장하지 못했어요. 두 배역의 원본과 자세, 표시·잠금 상태를 확인해 주세요.",
+          "Couldn’t save the performance. Check both original characters, their poses, visibility and locks."));
+      }
+      return;
+    }
     h.captureCurrentFraming?.();
   };
   const recall = (id?: string) => {
@@ -316,7 +336,14 @@ function SavedFramingPanel({ h, selection, dialoguePair, busy, onApplied }: Prop
       setError(null);
       return;
     }
-    if (h.updateCameraLens(live => ({ ...live, ...camera }), shot.output?.exportAspectRatio) === false) {
+    if (shot.acting) {
+      if (!h.recallActingFraming?.(id)) {
+        setError(bt("저장한 두 배역의 원본과 표시·잠금 상태를 확인해 주세요. 현재 구도와 자세를 유지했어요.",
+          "Check the two original characters, their visibility and locks. The current framing and poses were kept."));
+        return;
+      }
+      dialoguePair?.choose(stageActingKeys(shot.acting));
+    } else if (h.updateCameraLens(live => ({ ...live, ...camera }), shot.output?.exportAspectRatio) === false) {
       setError(bt("카메라 작업이 끝나면 다시 시도해 주세요.", "Try again once the camera is ready."));
       return;
     }
@@ -378,17 +405,35 @@ function SavedFramingPanel({ h, selection, dialoguePair, busy, onApplied }: Prop
         <h4 id={title} className="text-sm font-semibold text-fg">
           {bt("저장한 구도", "Saved framing")} <span className="text-xs tabular-nums text-fg-2" aria-live="polite">{shots.length}</span>
         </h4>
-        <button ref={nav.saveButton} type="button" onClick={save} disabled={locked || full || nav.editing} className={control}>
+        <button ref={nav.saveButton} type="button" onClick={save}
+          disabled={locked || full || nav.editing || Boolean(actingKeys && (!canAct || pairChanged))} className={control}>
           <BookmarkPlus size={16} aria-hidden />
           {bt("현재 구도 저장", "Save framing")}
         </button>
       </div>
+      {!nav.editing && h.saveActingFraming && h.recallActingFraming && (actingKeys || actors?.length === 2) && (
+        <div className="min-w-0 text-xs [word-break:keep-all]">
+          <label className="flex min-h-11 items-center gap-2 font-semibold text-fg">
+            <input type="checkbox" className="size-4 shrink-0 accent-accent" data-testid="stage-framing-acting"
+              checked={Boolean(actingKeys)} disabled={locked || (!actingKeys && (!canAct || full))} aria-describedby={actingHint}
+              onChange={event => { setError(null); setActingKeys(event.currentTarget.checked ? pairKeys : undefined); }} />
+            {bt("표정·시선 함께 저장", "Save expressions and gaze")}
+          </label>
+          <p id={actingHint} className="leading-relaxed text-fg-2 [overflow-wrap:anywhere]">
+            {pairChanged ? bt("두 배역이 바뀌었어요. 체크를 해제하고 다시 선택해 주세요.", "The pair changed. Clear the checkbox and select it again.")
+              : !canAct ? bt("장면의 웹툰 배역 두 명을 표시하고 잠금을 풀면 쓸 수 있어요.",
+                "Show and unlock two built-in webtoon characters to use this option.")
+              : bt("손과 몸의 자세는 그대로 두고 두 사람의 표정과 고개 방향을 기억해요.", "Remember both faces and head turns. Keep hand and body poses unchanged.")}
+          </p>
+        </div>
+      )}
       {shots.length > 0 && (
         <>
           <p id={hint} className="text-xs leading-relaxed text-fg-2 [word-break:keep-all]">
             {nav.editing && canExport ? bt("저장할 구도를 표시하세요. 목록 순으로 번호가 붙어요.", "Mark shots to save. Files follow the list order.")
               : nav.editing ? bt("차례로 넘겨 볼 구도를 골라 주세요.", "Select the shots to step through.")
               : count > 0 && nav.canStep ? bt("화살표로 표시한 구도만 넘겨 봐요.", "The arrows step through marked shots only.")
+              : shots.some(shot => shot.acting) ? bt("‘표정·시선’ 표시가 있는 구도는 두 배역의 연기도 불러와요.", "Framings marked “Expressions” also restore both performances.")
               : bt("인물과 조명은 유지하고 카메라와 삽입 비율을 불러와요.", "Restore the camera and crop. Keep the current cast and lighting.")}
           </p>
           {nav.canMark && (
@@ -443,7 +488,9 @@ function SavedFramingPanel({ h, selection, dialoguePair, busy, onApplied }: Prop
               const active = nav.last === id;
               return (
                 <button key={id} type="button" title={label} aria-label={nav.editing
-                  ? bt(label + " 구도 표시", "Mark framing for " + label) : bt(label + " 구도 불러오기", "Recall framing for " + label)}
+                  ? bt(label + " 구도 표시", "Mark framing for " + label)
+                  : shot.acting ? bt(label + " 구도와 표정·시선 불러오기", "Recall framing, expressions and gaze for " + label)
+                  : bt(label + " 구도 불러오기", "Recall framing for " + label)}
                   tabIndex={id === nav.tabStop ? 0 : -1} onFocus={event => nav.focusCard(event.currentTarget, id)}
                   onBlur={nav.blurCard} onKeyDown={event => {
                     stopEditing(event);
@@ -474,7 +521,7 @@ function SavedFramingPanel({ h, selection, dialoguePair, busy, onApplied }: Prop
                   </span>
                   <span className="flex min-h-4 max-w-full items-center gap-0.5 font-normal tabular-nums text-fg-2">
                     {active && !nav.editing && <Check size={13} className="shrink-0 text-fg" aria-hidden />}
-                    <span className="truncate">{available ? framingDetails(shot, angle) : bt("없음", "None")}</span>
+                    <span className="truncate">{!available ? bt("없음", "None") : shot.acting ? bt("표정·시선", "Expressions") : framingDetails(shot, angle)}</span>
                   </span>
                 </button>
               );
@@ -482,7 +529,9 @@ function SavedFramingPanel({ h, selection, dialoguePair, busy, onApplied }: Prop
           </div>
           {!nav.editing && canExport && cards.some(card => card.image) && (
             <p className="text-xs leading-relaxed text-fg-2 [word-break:keep-all]">
-              {bt("사진은 촬영 당시 모습이에요. PNG는 현재 장면으로 저장해요.", "Photos show the scene when taken. PNGs use the current scene.")}
+              {shots.some(shot => shot.acting)
+                ? bt("사진은 찍은 순간의 모습이에요. PNG에는 구도에 저장한 표정과 시선을 적용해요.", "Photos show the moment taken. PNGs use saved expressions and gaze.")
+                : bt("사진은 촬영 당시 모습이에요. PNG는 현재 장면으로 저장해요.", "Photos show the scene when taken. PNGs use the current scene.")}
             </p>
           )}
           {!nav.editing && <FramingPhotos key={nav.last} h={h} retake={retake} blocked={blocked} beforeStart={() => { preview.cancel(); setError(null); }}

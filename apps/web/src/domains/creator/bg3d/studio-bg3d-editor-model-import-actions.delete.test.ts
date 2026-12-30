@@ -5,7 +5,7 @@ import { createStudioBg3dCacheTestEntry, createStudioBg3dCacheTestRecord } from 
 import { studioBg3dModelCacheKey } from "./studio-bg3d-model-material-variant";
 import { DEFAULT_STUDIO_BG3D_GLB_BUDGET_PROFILES } from "./studio-bg3d-glb-validation";
 import { confirmSessionModelStorage, hasTemporaryStudioModels, rememberSessionModelSource } from "./studio-bg3d-session-model-storage";
-import { StudioBg3dPersonalMaterialSourceInUseError } from "./studio-bg3d-model-delete-receipt";
+import { StudioBg3dPersonalLibrarySourceInUseError } from "./studio-bg3d-model-delete-receipt";
 
 const runtime = vi.hoisted(() => ({
   deleteModel: vi.fn(), list: vi.fn(), preflight: vi.fn(), run: vi.fn(), commit: vi.fn(),
@@ -119,11 +119,22 @@ describe("3D model deletion feedback and convergence", () => {
   it("개인 재질 원본이면 장면과 캐시를 유지하고 먼저 재질함에서 제거해야 하는 이유를 표시한다", async () => {
     const h = harness(), entry = createStudioBg3dCacheTestEntry(createStudioBg3dCacheTestRecord("model-a"));
     h.context.modelRootCacheRef.current.set(studioBg3dModelCacheKey("model-a", "webgl"), entry);
-    runtime.deleteModel.mockRejectedValueOnce(new StudioBg3dPersonalMaterialSourceInUseError());
+    runtime.deleteModel.mockRejectedValueOnce(new StudioBg3dPersonalLibrarySourceInUseError());
     await h.actions().handleDeleteModelFromLibrary("model-a");
     expect(h.rows()).toHaveLength(2); expect(h.context.modelRootCacheRef.current.size).toBe(1);
     expect(entry.dispose).not.toHaveBeenCalled(); expect(h.context.commitSceneEntityRemoval).not.toHaveBeenCalled();
     expect(h.context.setError).toHaveBeenLastCalledWith(expect.stringContaining("개인 재질함에서 먼저 제거"));
+    expect(h.context.destructiveMutationGuardRef.current.finish).toHaveBeenCalledOnce();
+  });
+  it("소품 조합의 참조가 남으면 캐시와 원고를 지우지 않고 해결 방법을 안내한다", async () => {
+    const h = harness(), entry = createStudioBg3dCacheTestEntry(createStudioBg3dCacheTestRecord("model-a"));
+    h.context.modelRootCacheRef.current.set(studioBg3dModelCacheKey("model-a", "webgl"), entry);
+    runtime.deleteModel.mockRejectedValueOnce(new StudioBg3dPersonalLibrarySourceInUseError("propTemplates"));
+    await h.actions().handleDeleteModelFromLibrary("model-a");
+    expect(h.rows()).toHaveLength(2);
+    expect(entry.dispose).not.toHaveBeenCalled();
+    expect(h.context.commitSceneEntityRemoval).not.toHaveBeenCalled();
+    expect(h.context.setError).toHaveBeenLastCalledWith(expect.stringContaining("조합을 먼저 삭제"));
     expect(h.context.destructiveMutationGuardRef.current.finish).toHaveBeenCalledOnce();
   });
   it("라이브러리 모델 삭제는 모든 variant를 떼고 rAF·fallback에서 unique entry를 한 번씩 정리한다", async () => {

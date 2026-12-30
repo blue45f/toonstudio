@@ -28,6 +28,7 @@ import { StudioBg3dAssetNameMatchHint } from "./StudioBg3dAssetNameMatchHint";
 import { StudioBg3dAssetRightsFilterBar } from "./StudioBg3dAssetRightsFilterBar";
 import { StudioBg3dAssetCardSummary } from "./StudioBg3dAssetRightsInfo";
 import { StudioBg3dSkpImportPanel } from "./StudioBg3dSkpImportPanel";
+import type { StudioBg3dGlbImportMode } from "./studio-bg3d-prop-import-layout";
 import { listStudioBg3dAssetPlacementRecipes } from "./studio-bg3d-asset-placement-catalog";
 import { getStudioBg3dBundledProvenance } from "./studio-bg3d-asset-rights-catalog";
 import {
@@ -109,7 +110,7 @@ type StudioBg3dAssetLibraryPanelProps = {
   importProgress: { readonly completedModels: number; readonly totalModels: number } | null;
   isRestoringScene: boolean;
   deviceProfileLabel: "모바일" | "데스크톱";
-  onFileChange: (event: ChangeEvent<HTMLInputElement>, rights: StudioBg3dImportRightsWithAiUse) => void;
+  onFileChange: (event: ChangeEvent<HTMLInputElement>, rights: StudioBg3dImportRightsWithAiUse, mode?: StudioBg3dGlbImportMode) => void;
   onCancelImport: () => void;
   locationChange?: StudioBg3dLocationChange;
   onAdd: (id: string) => void;
@@ -150,6 +151,8 @@ export function StudioBg3dAssetLibraryPanel({
   const [exportingModelId, setExportingModelId] = useState<string | null>(null);
   const [downloadFeedback, setDownloadFeedback] = useState<DownloadFeedback | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const glbInput = useRef<HTMLInputElement>(null);
+  const glbMode = useRef<StudioBg3dGlbImportMode>("library");
   const searchInputRef = useRef<HTMLInputElement>(null);
   const lastCardToggleRef = useRef<HTMLButtonElement | null>(null);
   const downloadOperationRef = useRef<{ readonly controller: AbortController; readonly modelId: string; readonly revision: number } | null>(null);
@@ -216,6 +219,7 @@ export function StudioBg3dAssetLibraryPanel({
   const rightsAreComplete =
     (rightsStatus !== "licensed" || trimmedLicenseName.length > 0) &&
     (!attributionRequired || trimmedAttribution.length > 0);
+  const batchDisabled = isUploading || isRestoringScene || deletingModelId !== null || !rightsAreComplete;
   const importRights: StudioBg3dImportRightsWithAiUse = {
     status: rightsStatus,
     commercialUse: rightsStatus === "unknown" ? false : commercialUse,
@@ -338,6 +342,32 @@ export function StudioBg3dAssetLibraryPanel({
             : t("studio.bg3dPanelStatus.assetLibrary.importCancel", "가져오기 취소")
           : t("studio.bg3dPanelStatus.assetLibrary.importModels", "3D 모델 및 연결 파일 가져오기")}
       </button>
+      <fieldset disabled={batchDisabled} className="mt-2 min-w-0 rounded-xl border border-line p-2 [word-break:keep-all]">
+        <legend className="px-1 text-xs font-bold text-fg">{bt("GLB 여러 개 가져오기", "Import multiple GLBs")}</legend>
+        <p className="mb-2 text-xs leading-relaxed text-fg-2">
+          {bt("출처와 이용 권리가 같은 GLB를 최대 32개까지 선택하세요. 같은 파일은 한 번만 담아요.",
+            "Select up to 32 GLBs with the same source and usage rights. Identical files are stored once.")}
+        </p>
+        <input ref={glbInput} type="file" multiple hidden accept=".glb,model/gltf-binary"
+          aria-label={bt("보관하거나 펼쳐 놓을 GLB 선택", "Choose GLBs to store or lay out")}
+          onChange={event => {
+            if (batchDisabled || !event.currentTarget.files?.length) { event.currentTarget.value = ""; return; }
+            onFileChange(event, importRights, glbMode.current);
+            setAiGenerated("unknown"); setAiTraining("unknown");
+          }} />
+        <div className="grid grid-cols-2 gap-1.5">
+          {(["library", "spread"] as const).map(mode => (
+            <button key={mode} type="button" className={cx(CONTROL_BUTTON, "min-w-11 border-line bg-card px-1.5 text-fg hover:bg-raised")}
+              onClick={() => { glbMode.current = mode; glbInput.current?.click(); }}>
+              {mode === "library" ? bt("보관함에만 추가", "Add to library only") : bt("바닥에 펼쳐 놓기", "Lay out on floor")}
+            </button>
+          ))}
+        </div>
+        <p className="mt-2 text-xs leading-relaxed text-fg-2">
+          {bt("서로 다른 소품 2개부터 크기에 맞춰 펼쳐요. 기존 물체가 있으면 오른쪽에 놓아요. 실행 취소해도 기기 보관함에는 남아요.",
+            "Lay out two or more different props by size, to the right of any existing objects. Undo keeps the files in your device library.")}
+        </p>
+      </fieldset>
       <details className="group/bg3d-rights mt-2 rounded-xl border border-line bg-card/60 open:bg-card">
         <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 px-3 py-2 text-xs font-bold text-fg marker:content-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
           <ShieldCheck size={14} className="shrink-0 text-accent" aria-hidden />

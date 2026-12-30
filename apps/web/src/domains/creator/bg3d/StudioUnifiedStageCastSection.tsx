@@ -1,6 +1,7 @@
 "use no memo";
 import { Crosshair, FlipHorizontal2, Hand, RotateCcw, Upload, UserPlus } from "lucide-react";
 
+import { StudioStageMotionPosePicker } from "./StudioStageMotionPosePicker";
 import { StudioStageActingPoses } from "./StudioStageActingPoses";
 import { useStageActingPoses } from "./useStageActingPoses";
 import { StudioStageDialoguePairPicker } from "./StudioStageDialoguePairPicker";
@@ -32,7 +33,7 @@ import { isStageHandProp } from "./studio-stage-grip-shapes";
 import { gripStageHandProp, type UnifiedSceneGraphNode } from "./studio-unified-scene-graph-controller";
 import { createStageModelResolver, supportsStageHandGrip } from "./studio-stage-model-identity";
 import { StudioStageHandProp } from "./StudioStageHandProp";
-import { StudioSafeRouterLink } from "../scene-3d/viewport-ui/StudioSafeRouterLink";
+import { Bg3dCharacterEditorLink } from "./Bg3dCharacterHandoffNotice";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
 
@@ -53,6 +54,8 @@ import {
   type StageMorphTargetLike,
   type StudioUnifiedStageHostLike,
 } from "./studio-unified-stage-inspector-types";
+
+const CHARACTER_TOOL_CLASS = "justify-center border border-line bg-card px-2.5 py-2 text-center text-xs text-fg-2 hover:border-accent/60 hover:bg-raised hover:text-fg [word-break:keep-all]";
 
 interface StudioUnifiedStageCastSectionProps {
   readonly dialoguePair: StageDialoguePair;
@@ -401,6 +404,7 @@ export function StudioUnifiedStageCastSection({
                   disabled={moving}
                   onApply={onApplyActingPose}
                 />
+                <StudioStageMotionPosePicker h={h} busy={moving} />
               </div> : null}
 
               {canPoseHands ? (
@@ -668,23 +672,15 @@ export function StudioUnifiedStageCastSection({
         </div>
 
         <nav
-          aria-label={bt("캐릭터 작업실 바로가기", "Character workspace shortcuts")}
+          aria-label={bt("인물 제작 도구", "Character tools")}
           className="mt-2.5 grid grid-cols-2 gap-1.5"
         >
-          <StudioSafeRouterLink
-            to="/studio/character"
-            data-testid="unified-stage-link-character"
-            className="inline-flex min-h-11 items-center justify-center rounded-lg border border-line bg-card px-2.5 text-xs font-semibold text-fg-2 transition-colors hover:border-accent/60 hover:bg-raised hover:text-fg [word-break:keep-all]"
-          >
-            {bt("3D 캐릭터 작업실", "Character Workshop")}
-          </StudioSafeRouterLink>
-          <StudioSafeRouterLink
-            to="/studio/poser"
-            data-testid="unified-stage-link-poser"
-            className="inline-flex min-h-11 items-center justify-center rounded-lg border border-line bg-card px-2.5 text-xs font-semibold text-fg-2 transition-colors hover:border-accent/60 hover:bg-raised hover:text-fg [word-break:keep-all]"
-          >
-            {bt("관절 포저", "Joint Poser")}
-          </StudioSafeRouterLink>
+          <Bg3dCharacterEditorLink testId="unified-stage-link-character" className={CHARACTER_TOOL_CLASS}>
+            {bt("새 캐릭터 만들기", "Create a character")}
+          </Bg3dCharacterEditorLink>
+          <Bg3dCharacterEditorLink surface="poser" testId="unified-stage-link-poser" className={CHARACTER_TOOL_CLASS}>
+            {bt("원고 인물 포즈 편집기", "Pose editor for page characters")}
+          </Bg3dCharacterEditorLink>
         </nav>
       </section>
     </div>

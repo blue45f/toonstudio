@@ -31,7 +31,7 @@ export function readStudioBg3dClipboardScene(host: StudioBg3dObjectClipboardHost
 }
 
 export async function verifyStudioBg3dClipboardSources(document: StudioBg3dSceneDocument, signal: AbortSignal) {
-  const records = new Map<string, Awaited<ReturnType<typeof resolveBg3dModelHash>>["record"]>();
+  const records = new Map<string, NonNullable<Awaited<ReturnType<typeof resolveBg3dModelHash>>["record"]>>();
   for (const attachment of document.attachments) {
     if (signal.aborted) throw new DOMException("붙여넣기를 취소했어요.", "AbortError");
     const { record } = await resolveBg3dModelHash(attachment.hash,
@@ -52,11 +52,13 @@ export async function prepareStudioBg3dClipboardAssets(input: {
   readonly createId: () => string;
   readonly signal: AbortSignal;
   readonly isCurrent: () => boolean;
+  readonly verifySources?: import("./studio-bg3d-object-clipboard-ports").StudioBg3dPropPlacement["verify"];
 }) {
   const { host, signal } = input;
   const current = readStudioBg3dClipboardScene(host);
   const insertion = prepareStudioBg3dObjectClipboardInsertion({ destination: current.document, source: input.source, createId: input.createId });
   const records = await verifyStudioBg3dClipboardSources(insertion.incoming, signal);
+  input.verifySources?.(records);
   const attachments = new Map(host.attachments.current), storageIds = new Map(host.storageIds.current);
   const totalBytes = insertion.combined.attachments.reduce((sum, attachment) => sum + attachment.byteSize, 0);
   const cacheLease = createStudioBg3dClipboardCacheLease<StudioBg3dModelRootCacheEntry>(host.cache);

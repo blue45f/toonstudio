@@ -12,6 +12,11 @@ import { createStudioBg3dCaptureBackgroundSnapshot } from "./studio-bg3d-capture
 import { adaptStudioBg3dRuntimeToDocument } from "./studio-bg3d-scene-runtime";
 import type { StudioBg3dHistorySnapshot } from "./studio-bg3d-editor-derivations";
 import type { StudioBg3dEditorHostBag } from "./studio-bg3d-editor-host-bag";
+import { collectStudioBg3dThreeJoints } from "./studio-background-3d-rig";
+import { studioBg3dModelCacheKey, studioBg3dModelRuntimeVariant } from "./studio-bg3d-model-material-variant";
+import { loadStageActor } from "./studio-stage-actor.test-fixture";
+import { prepareStageFaceOffsets } from "./studio-stage-face-offsets";
+import { actingFixture } from "./studio-stage-framing-acting.test-fixture";
 
 function copyDestination(previewAspectRatio: number | null): StudioBg3dCutCopy {
   const page = { id: "page", canvasW: 720, canvasH: 1280, bg: "#fff", bgGrad: null, groups: [], elements: [] };
@@ -39,7 +44,8 @@ function fixture() {
     viewportApiRef: { current: { applyView, readView: () => document.camera } },
     pendingInitialCameraRef: pending,
   };
-  attachStudioBg3dEditorShotHost(host as unknown as StudioBg3dEditorHostBag);
+  const bind = () => attachStudioBg3dEditorShotHost(host as unknown as StudioBg3dEditorHostBag);
+  bind();
   const callback = host.commitAppliedShot;
   if (typeof callback !== "function") throw new Error("실제 컷 적용 callback이 연결되지 않았습니다.");
   const apply = (after: StudioBg3dSceneDocument, preserveEditingState?: boolean) => {
@@ -47,8 +53,67 @@ function fixture() {
       preserveEditingState === undefined ? undefined : { preserveEditingState }]);
     return result;
   };
-  return { document, primitives, customModels, pending, applyView, commitHistory, setters, apply, host };
+  return { document, primitives, customModels, pending, applyView, commitHistory, setters, apply, host, bind };
 }
+
+it("실제 두 배역의 연기와 카메라를 한 번에 되돌릴 수 있고 준비 중인 배역은 건드리지 않는다", async () => {
+  const f = fixture();
+  const cast = actingFixture(f.document, f.primitives);
+  const actors = await Promise.all([loadStageActor("seoyun", "mobile"), loadStageActor("kyohan-ink", "desktop")]);
+  const cache = new Map(actors.map(({ root }, i) => {
+    const id = cast.saved[i].modelId;
+    const file = cast.attachments.get(id);
+    if (!file) throw new Error("배역 첨부를 찾지 못했어요.");
+    prepareStageFaceOffsets(root, file.hash);
+    return [studioBg3dModelCacheKey(id, "webgl"), {
+      root, joints: collectStudioBg3dThreeJoints(root), runtimeVariant: studioBg3dModelRuntimeVariant("webgl"),
+      record: { id, contentHash: file.hash, byteSize: file.byteSize },
+    }] as const;
+  }));
+  const ready = new Set(cast.current.map(actor => actor.id));
+  const replace = vi.fn();
+  const bind = (customModels: BgCustomModelInstance[], document: StudioBg3dSceneDocument) => {
+    Object.assign(f.host, {
+      open: true, modelRenderer: {}, customModels, sceneBaseDocument: document, canonicalRevision: 4,
+      physicsRuntimeSourceRef: { current: { revision: 4, primitives: f.primitives, customModels, document } },
+      captureInFlightRef: { current: false }, physicsPhaseRef: { current: "idle" },
+      cameraLensGestureBeforeViewRef: { current: null }, cameraLensGestureLatestViewRef: { current: null },
+      cameraLensGestureTimerRef: { current: null }, attachmentByStorageModelIdRef: { current: cast.attachments },
+      effectivelyVisibleLayerIds: new Set(ready), readyCloneIds: ready, failedCloneIds: new Set(),
+      modelRootCacheRef: { current: cache }, replaceCanonicalDocumentState: replace,
+    });
+    f.bind();
+  };
+  bind(cast.saved, cast.documentFor(cast.saved));
+  const save = f.host.saveActingFraming;
+  if (typeof save !== "function") throw new Error("표정과 시선을 저장할 명령이 없어요.");
+  expect(Reflect.apply(save, f.host, [cast.keys])).toBe(true);
+  const stored = f.commitHistory.mock.calls[0][2];
+  const shot = stored.shots?.[0];
+  expect(shot?.acting).toEqual(cast.acting);
+  const editing = cast.documentFor(cast.current, stored);
+  Object.assign(f.host, { viewportApiRef: { current: { applyView: f.applyView, readView: () => ({ ...editing.camera, fovDegrees: 21 }) } } });
+  bind(cast.current, editing);
+  const recall = f.host.recallActingFraming;
+  if (typeof recall !== "function") throw new Error("표정과 시선을 불러올 명령이 없어요.");
+  ready.delete("second");
+  expect(Reflect.apply(recall, f.host, [shot?.id])).toBe(false);
+  expect(replace).not.toHaveBeenCalled();
+  expect(f.applyView).not.toHaveBeenCalled();
+  ready.add("second");
+  expect(Reflect.apply(recall, f.host, [shot?.id])).toBe(true);
+  expect(f.commitHistory).toHaveBeenCalledTimes(2);
+  const [, models, after, before, options] = f.commitHistory.mock.calls[1];
+  expect(before.customModels).toEqual(cast.current);
+  expect(before.document.camera.fovDegrees).toBe(21);
+  expect(options?.preserveBeforeCamera).toBe(true);
+  expect(after.camera).toMatchObject(stored.camera);
+  expect(models[0].morph).toEqual(cast.saved[0].morph);
+  expect(models[1].morph).toBeUndefined();
+  expect(models[2]).toBe(cast.current[2]);
+  expect(replace).toHaveBeenCalledExactlyOnceWith({ customModels: models, document: after });
+  expect(f.setters.setSelectedIds).not.toHaveBeenCalled();
+});
 
 describe("저장한 구도의 카메라와 삽입 비율", () => {
   function setup() {

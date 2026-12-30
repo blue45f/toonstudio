@@ -10,7 +10,7 @@ import {
 } from "../../vrm/studio-vrm-avatar-forge";
 import { expandAvatarForgeHairPartsForRender } from "../../vrm/studio-vrm-avatar-forge-hair-object";
 import { mergeAvatarForgeHair } from "../../vrm/studio-vrm-hair-sections";
-import { HAIR_COMBINATIONS, currentHairPalette, hairCombinationPlan } from "./character-hair-combinations";
+import { HAIR_COMBINATIONS, currentHairPalette, fringeCombinationPlan, hairCombinationPlan, rememberedHairPlan } from "./character-hair-combinations";
 
 const forge = createAvatarForgeState();
 const dye = {
@@ -35,6 +35,21 @@ describe.each(HAIR_COMBINATIONS)("추천 헤어 $ko", combination => {
       expect(strands.length).toBeGreaterThan(0);
       expect(strands.every(part => part.baseColor === (tint ?? preview.baseColor))).toBe(true);
     }
+  });
+
+  it("앞머리만 적용한 카드와 실제 파츠가 일치하고 옆·뒷머리와 색·가닥 폭을 유지한다", () => {
+    const current: AvatarForgeHairParams = {
+      ...previous, replaceOriginal: false, frontPart: "front-full-bang", sidePart: "side-wave",
+      backPart: "back-bob", frontStrandWidth: 93, sideLength: 101, backStrandWidth: 106,
+    };
+    const { patch, preview } = fringeCombinationPlan(combination, current);
+    const next = sanitizeAvatarForgeState({ ...forge, hair: mergeAvatarForgeHair(current, patch) });
+    expect(preview).toEqual({ ...current, frontPart: combination.cut.frontPart, fringe: hairCombinationPlan(combination).preview.fringe });
+    expect(next.hair).toEqual(preview);
+    const otherParts = (hair: AvatarForgeHairParams) =>
+      buildAvatarForgeHairParts(hair, expandAvatarForgeHairPartsForRender).filter(part => part.role !== "bang");
+    expect(otherParts(next.hair)).toEqual(otherParts(current));
+    expect(parseAvatarForgeState(JSON.stringify(serializeAvatarForgeState(next))).hair).toEqual(preview);
   });
 
   it("내 색 유지로 채색만 보존하고 커트를 바꾼다", () => {
@@ -62,4 +77,21 @@ it("원본을 염색해도 직접 정한 끝 색을 유지하고 끝 색만 골�
   expect(currentHairPalette(forge.hair, original, null, "#fbcfe8")).toMatchObject({
     baseColor: original.baseColor, tipColor: "#fbcfe8",
   });
+});
+
+it("기준 커트 복원은 이전 치수를 돌리고 지금의 색·움직임·원본 노출을 유지한다", () => {
+  const before: AvatarForgeHairParams = { ...forge.hair, style: "long", sideLength: 116, frontStrandWidth: 83 };
+  const hair: AvatarForgeHairParams = {
+    ...previous, frontPart: "front-curtain", sidePart: "side-tucked", backPart: "back-bob",
+    frontStrandWidth: 96, backLength: 84, motionDrag: 0.6, fringe: 0.52,
+  };
+  const { preview } = rememberedHairPlan(before, hair, false);
+  expect(preview).toEqual({ ...before, ...dye, motionDrag: 0.6, replaceOriginal: true });
+  expect(rememberedHairPlan(before, hair, true).preview).toEqual({
+    ...hair, frontPart: undefined, frontStrandWidth: 83, fringe: before.fringe,
+  });
+  const otherBase = { ...hair, bangStyle: "none" as const };
+  const fit = rememberedHairPlan(before, otherBase, true);
+  expect(fit.fitOnly).toBe(true);
+  expect(fit.preview).toEqual({ ...otherBase, frontStrandWidth: 83, fringe: before.fringe });
 });
