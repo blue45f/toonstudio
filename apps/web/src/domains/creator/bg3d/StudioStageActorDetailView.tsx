@@ -1,4 +1,4 @@
-import { Check, CornerUpLeft, Hand, Orbit, PersonStanding, ScanFace, ZoomIn } from "lucide-react";
+import { ArrowLeftRight, Check, ChevronLeft, ChevronRight, CornerUpLeft, Hand, Orbit, PersonStanding, ScanFace, ZoomIn } from "lucide-react";
 import { useId, useState } from "react";
 
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
@@ -14,6 +14,52 @@ const choices = [
   ["leftHand", Hand, "왼손", "Left hand"],
   ["rightHand", Hand, "오른손", "Right hand"],
 ] as const;
+
+// 얼굴 자체를 돌리지 않고 현재 표정과 기울기를 기준으로 카메라만 옮긴다.
+const bearings = [180, 135, 90, 60, 45, 30, 0, -30, -45, -60, -90, -135];
+const turnButton = "flex min-h-11 min-w-11 items-center justify-center gap-1 rounded-lg border border-line bg-card text-xs font-semibold text-fg hover:bg-raised active:bg-accent-soft disabled:opacity-60 " + STUDIO_FOCUS_RING;
+
+function FaceAngles({ yaw, disabled, onTurn }: {
+  yaw: number; disabled: boolean; onTurn: (angle: number) => void;
+}) {
+  const bt = useBilingual("StageActorDetailTools");
+  const index = bearings.indexOf(yaw);
+  const left = bearings.at(index - 1) ?? 0;
+  const right = bearings[(index + 1) % bearings.length];
+  const opposite = yaw === 0 ? 180 : yaw === 180 ? 0 : -yaw;
+  const name = (degrees: number) => {
+    if (!degrees) return bt("정면", "Front");
+    if (degrees === 180) return bt("뒷모습", "Back");
+    const side = degrees > 0 ? bt("왼쪽", "Left") : bt("오른쪽", "Right");
+    return side + " " + Math.abs(degrees) + "°";
+  };
+  const view = (angle: number) => bt("인물의 {angle} 보기", "View character · {angle}").replace("{angle}", name(angle));
+  return <div role="group" aria-label={bt("얼굴과 헤어 각도 비교", "Compare face and hair angles")}
+    className="flex min-w-0 items-center gap-1">
+    <button type="button" className={turnButton} disabled={disabled} title={view(left)} aria-label={view(left)}
+      onClick={() => onTurn(left)}>
+      <ChevronLeft size={18} aria-hidden />
+    </button>
+    <select value={yaw} disabled={disabled} aria-label={bt("인물 기준 보기 각도", "View relative to the character")}
+      className={"min-h-11 min-w-0 flex-1 cursor-pointer rounded-lg border border-line bg-card px-1 text-center text-xs font-semibold text-fg tabular-nums disabled:opacity-60 " + STUDIO_FOCUS_RING}
+      onChange={event => {
+        const next = Number(event.currentTarget.value);
+        if (bearings.includes(next) && next !== yaw) onTurn(next);
+      }}>
+      {bearings.map(angle => <option key={angle} value={angle}>{name(angle)}</option>)}
+    </select>
+    <button type="button" className={turnButton} disabled={disabled} title={view(right)} aria-label={view(right)}
+      onClick={() => onTurn(right)}>
+      <ChevronRight size={18} aria-hidden />
+    </button>
+    <button type="button" className={turnButton + " px-1.5"} disabled={disabled} title={view(opposite)}
+      aria-label={bt("반대편 보기 · {angle}", "Opposite view · {angle}").replace("{angle}", name(opposite))}
+      onClick={() => onTurn(opposite)}>
+      <ArrowLeftRight size={15} aria-hidden />
+      {opposite === 180 ? bt("뒤", "Back") : opposite === 0 ? bt("앞", "Front") : bt("좌우", "Swap")}
+    </button>
+  </div>;
+}
 
 export function StageActorDetailTools({ detail, locked, handSelection }: {
   detail: StageActorDetailView; locked: boolean; handSelection?: StageHandSelection;
@@ -31,6 +77,8 @@ export function StageActorDetailTools({ detail, locked, handSelection }: {
   const adjustable = viewedFace ? "headshot" : viewedHand;
   const alignFace = detail.activeFaceAligned ?? true;
   const aligned = viewedFace ? alignFace : alignHand;
+  const faceYaw = viewedFace ? detail.activeFaceYaw : undefined;
+  const turned = Boolean(faceYaw);
   const angleHint = adjustable && aligned && (viewedFace ? detail.faceAngleKept || detail.facePropsHidden : detail.handAngleKept) ? angleHintId : undefined;
   const hints = {
     selection: bt("화면에서 인물 한 명을 선택하세요.", "Select one character on the stage."),
@@ -51,12 +99,12 @@ export function StageActorDetailTools({ detail, locked, handSelection }: {
           : viewedFace ? bt("정면을 찾기 어려워 기존 각도로 확대했어요.", "Couldn’t find the front of the face. Kept the original angle.")
           : bt("손등을 향하기 어려워 기존 각도로 확대했어요.", "Couldn’t face the back of the hand. Zoomed in from the original angle.")}
       </p>}
-      {adjustable ? <button type="button" aria-pressed={aligned} aria-describedby={angleHint} disabled={detail.disabled}
+      {adjustable ? <button type="button" aria-pressed={aligned && !turned} aria-describedby={angleHint} disabled={detail.disabled}
         title={viewedFace ? bt("고개를 돌려도 인물의 정면에서 표정을 확인합니다.", "Face the character even after they turn their head.")
           : bt("손을 확대할 때 손등 쪽으로 카메라를 돌립니다.", "Turn toward the back of the hand when zooming in.")}
-        onClick={() => setFailed(detail.focus(adjustable, !aligned))}
+        onClick={() => setFailed(detail.focus(adjustable, turned || !aligned))}
         className={"inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center gap-1 rounded-lg px-2 text-xs font-semibold text-fg hover:bg-raised aria-pressed:bg-accent-soft disabled:opacity-60 " + STUDIO_FOCUS_RING}>
-        <span className="grid size-4 place-items-center rounded border border-current">{aligned && <Check aria-hidden size={13} />}</span>
+        <span className="grid size-4 place-items-center rounded border border-current">{aligned && !turned && <Check aria-hidden size={13} />}</span>
         {viewedFace ? bt("얼굴 정면", "Face front") : bt("손등 맞춤", "Hand angle")}
       </button> : currentView ? <span className="text-xs font-semibold text-fg">
         {bt("현재 · {view}", "Current · {view}").replace("{view}", bt(currentView[2], currentView[3]))}
@@ -94,6 +142,8 @@ export function StageActorDetailTools({ detail, locked, handSelection }: {
         </button>;
       })}
     </div>
+    {faceYaw !== undefined && <FaceAngles yaw={faceYaw} disabled={locked || detail.disabled}
+      onTurn={angle => setFailed(detail.focus("headshot", true, angle))} />}
     {(locked || failed) && <p role="status" className="text-xs leading-relaxed text-fg-2">
       {locked ? bt("구도 고정을 풀면 확대할 수 있어요.", "Unlock framing to zoom in.")
         : failed && hints[failed]}

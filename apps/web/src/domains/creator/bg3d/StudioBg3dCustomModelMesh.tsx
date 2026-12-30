@@ -13,6 +13,8 @@ import { measureStudioBg3dModelBounds } from "./studio-bg3d-model-bounds";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
 
+import { DEFAULT_STAGE_BODY_PROPORTIONS } from "../contracts/studio-stage-body-proportions";
+import { stageBodyRig } from "./studio-stage-body-rig";
 import {
   createStudioBg3dEditableThreeClone,
   sampleStudioBg3dAnimationActionAtTime,
@@ -92,8 +94,12 @@ function studioBg3dMatricesDiffer(
 export function BgCustomModelMesh({ instance, cachedRoot, contentHash, coneStandWorld, animations, selected, hideSelectionOutline, ignorePointer, capturing, lineArt, targetFps, lodBias, onSelect, onSurfacePick, onComponentInteract, onSurfacePreview, onPaintPointer, registerRef, registerAnimationTime, registerRigBake, onAnimationComplete, onCloneStatus, missingTextureState, materialRendering, children }: BgCustomModelMeshProps) {
   // 소품을 포함한 배치 그룹은 유지한다. 배역을 바꾸거나 되돌릴 때 이전 복제본이
   // 새 배역의 재질·포즈에 한 프레임이라도 연결되지 않도록 렌더 시점에 구분한다.
-  const source = useMemo(() => ({ id: instance.id, modelId: instance.modelId, root: cachedRoot, contentHash }),
-    [instance.id, instance.modelId, cachedRoot, contentHash]);
+  // 문서를 다시 읽어 수치가 같은 새 객체를 받아도 재질과 골격을 다시 복제하지 않는다.
+  const { headScale, legRatio, torsoRatio, shoulderRatio, armRatio } = instance.bodyProportions ?? DEFAULT_STAGE_BODY_PROPORTIONS;
+  const source = useMemo(() => ({
+    id: instance.id, modelId: instance.modelId, root: cachedRoot, contentHash,
+    body: { headScale, legRatio, torsoRatio, shoulderRatio, armRatio },
+  }), [instance.id, instance.modelId, cachedRoot, contentHash, headScale, legRatio, torsoRatio, shoulderRatio, armRatio]);
   const [result, setResult] = useState<{
     readonly source: typeof source;
     readonly clone: StudioBg3dEditableThreeClone | null;
@@ -153,9 +159,15 @@ export function BgCustomModelMesh({ instance, cachedRoot, contentHash, coneStand
   useEffect(() => {
     setResult(null);
     if (!source.root) return;
+    // 포즈 제어기가 체형을 반영한 기본 자세를 기억하도록 편집 복제 전에 적용한다.
+    const rig = stageBodyRig(source.root, source.contentHash, source.body);
+    if (!rig) {
+      setResult({ source, clone: null });
+      return;
+    }
     let active = true;
     let owned: StudioBg3dEditableThreeClone | undefined;
-    void createStudioBg3dEditableThreeClone(source.root).then((clone) => {
+    void createStudioBg3dEditableThreeClone(rig).then((clone) => {
       if (!active) {
         clone.dispose();
         return;
@@ -177,7 +189,7 @@ export function BgCustomModelMesh({ instance, cachedRoot, contentHash, coneStand
   const hasRigMotion = Boolean(instance.animation || instance.pose || instance.constraints?.enabled);
   const interaction = useStudioBg3dSkpInteractionRuntime(editableClone?.root, instance.skpInteractions, capturing, hasRigMotion);
   const cloneStatus = current?.clone === null || materialStatus === "failed" || interaction.status === "failed" ? "failed"
-    : materialStatus === "pending" || interaction.status === "pending" ? "pending" : "ready";
+    : !editableClone || materialStatus === "pending" || interaction.status === "pending" ? "pending" : "ready";
   const visible = isBgObjectVisible(instance);
   const showSelection = visible && selected && !hideSelectionOutline && !capturing && !lineArt;
   useLayoutEffect(() => {

@@ -502,6 +502,50 @@ for (const [width, height] of [[1440, 900], [375, 812]] as const) {
         await checkHand(false);
         await activate(editor.getByRole("button", { name: "장면 다시 실행" }));
         await checkHand(true);
+        const gelato = picker.locator("option:enabled").filter({ hasText: "토끼 젤라토" });
+        const gelatoId = await gelato.getAttribute("value");
+        const recipientId = await picker.locator("option:enabled").filter({ hasText: "서윤" }).getAttribute("value");
+        if (!gelatoId || !recipientId) throw new Error("건넬 젤라토와 받을 배역을 찾지 못했어요.");
+        await test.step("도진의 왼손에서 서윤의 오른손으로 같은 젤라토를 건네고 한 번에 되돌린다", async () => {
+          const pass = panel.getByTestId("stage-pass-prop").getByRole("button", { name: /서윤.*의 오른손에 건네기$/u });
+          await expect(pass).toBeEnabled();
+          await pass.scrollIntoViewIfNeeded();
+          await expect(pass).toBeInViewport({ ratio: 0.98 });
+          await checkStageAssistantLayout(page, info, "gelato-pass");
+          await page.screenshot({ path: info.outputPath("gelato-pass.png") });
+
+          const emptyHands = async (actorId: string) => {
+            await expect(picker).toHaveValue(actorId);
+            await expect(held(panel, true)).toHaveText("왼손");
+            await expect(held(panel, false)).toHaveText("오른손");
+            await expect(picker.locator("option:enabled")).toHaveCount(6);
+            await expect(gelato).toHaveAttribute("value", gelatoId);
+          };
+          const received = async () => {
+            await emptyHands(id);
+            const recipient = await selectActor(editor, 6, "서윤");
+            expect(recipient.id).toBe(recipientId);
+            await expect(held(recipient.panel, true)).toHaveText("왼손");
+            await expect(held(recipient.panel, false)).toContainText("토끼 젤라토");
+            await expect(gelato).toHaveAttribute("value", gelatoId);
+          };
+          const takeBack = async () => {
+            await activate(editor.getByRole("button", { name: "장면 실행 취소" }));
+            await emptyHands(recipientId);
+            const sender = await selectActor(editor, 6, "도진");
+            expect(sender.id).toBe(id);
+            await checkHand(true);
+            await expect(gelato).toHaveAttribute("value", gelatoId);
+          };
+          await activate(pass);
+          await received();
+          await held(panel, false).scrollIntoViewIfNeeded();
+          await page.screenshot({ path: info.outputPath("gelato-received.png") });
+          await takeBack();
+          await activate(editor.getByRole("button", { name: "장면 다시 실행" }));
+          await received();
+          await takeBack();
+        });
         const view = editor.getByRole("group", { name: "선택 인물 확대" });
         await activate(view.getByRole("button", { name: "왼손 크게 보기" }));
         const back = editor.getByRole("button", { name: "확대 전 구도로 돌아가기" });
@@ -550,6 +594,7 @@ for (const [width, height] of [[1440, 900], [375, 812]] as const) {
         const props = saved.scene.nodes.filter(node => node.handGrip);
         expect(props).toHaveLength(1);
         expect(props[0].name).toContain("토끼 젤라토");
+        expect(props[0].id).toBe(gelatoId);
         expect(props[0].parentId).toBe(id);
         expect(props[0].handGrip?.side).toBe("left");
         for (const name of ["별 리본 고양이", "빨간 스카프 코기"]) {
@@ -572,6 +617,7 @@ for (const [width, height] of [[1440, 900], [375, 812]] as const) {
         const actor = await selectActor(reopened, 6, "도진");
         expect(actor.id).toBe(id);
         await expect(held(actor.panel, true)).toContainText("토끼 젤라토");
+        await expect(actor.picker.locator("option:enabled").filter({ hasText: "토끼 젤라토" })).toHaveAttribute("value", gelatoId);
         await checkStageAssistantLayout(fresh, info, "walk-reopened");
         await fresh.screenshot({ path: info.outputPath("walk-reopened.png") });
         assertClean();
@@ -667,6 +713,26 @@ for (const [width, height] of [[1440, 900], [375, 812]] as const) {
         }).toBe(true);
         const face = await frameSample(canvas);
         await page.screenshot({ path: info.outputPath("face.png") });
+        const angles = editor.getByRole("group", { name: "얼굴과 헤어 각도 비교" });
+        const bearing = angles.getByRole("combobox", { name: "인물 기준 보기 각도" });
+        await expect(bearing).toHaveValue("0");
+        for (const degree of [30, 45, 60, 90, 135, 180]) {
+          await bearing.selectOption(String(degree));
+          await expect(bearing).toHaveValue(String(degree));
+          await expect.poll(async () => changedArea(face, await frameSample(canvas)), { timeout: PREPARE }).toBeGreaterThan(0.04);
+          await expect(faceAngle).toHaveAttribute("aria-pressed", "false");
+          await page.screenshot({ path: info.outputPath("face-left-" + degree + ".png") });
+          if (degree === 180) break;
+          const side = await frameSample(canvas);
+          await activate(angles.getByRole("button", { name: "반대편 보기 · 오른쪽 " + degree + "°" }));
+          await expect(bearing).toHaveValue(String(-degree));
+          await expect.poll(async () => changedArea(side, await frameSample(canvas)), { timeout: PREPARE }).toBeGreaterThan(0.05);
+          await page.screenshot({ path: info.outputPath("face-right-" + degree + ".png") });
+        }
+        await checkStageAssistantLayout(page, info, "face-angles");
+        await activate(faceAngle);
+        await expect(bearing).toHaveValue("0");
+        await expect.poll(async () => changedArea(face, await frameSample(canvas)), { timeout: PREPARE }).toBeLessThan(0.045);
         await activate(faceAngle);
         await expect(faceAngle).toHaveAttribute("aria-pressed", "false");
         await expect(faceAngle).not.toHaveAccessibleDescription(/표정을 볼 때만/u);

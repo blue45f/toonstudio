@@ -172,6 +172,7 @@ function actorSkin(h: Host, root: Object3D) {
 interface DetailOptions {
   readonly handView: boolean;
   readonly faceView?: boolean;
+  readonly faceYaw?: number;
   readonly previous?: StageDetailAngle;
 }
 
@@ -204,9 +205,9 @@ function sideViewDirection(body: Object3D) {
 function detailFit(h: Host, shot: StageActorDetailShot, body: Object3D, options?: DetailOptions) {
   const side = shot === "leftHand" ? "left" : shot === "rightHand" ? "right" : null;
   const direction = shot === "sideView" ? sideViewDirection(body)
-    : options?.faceView && shot === "headshot" ? readStageFaceViewDirection(body)
+    : options?.faceView && shot === "headshot" ? readStageFaceViewDirection(body, options.faceYaw)
     : options?.handView && side ? readStageHandViewDirection(body, side) : null;
-  if (shot === "sideView" && !direction) return "joint";
+  if ((shot === "sideView" || options?.faceYaw) && !direction) return "joint";
   return createStageActorDetailFit(h, shot === "figure" || shot === "sideView" ? 1.12 : 1.2, direction, options?.previous);
 }
 

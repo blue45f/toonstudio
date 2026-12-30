@@ -3,6 +3,7 @@ import { Vector3, type Object3D } from "three";
 import { isFiniteVec3 } from "./studio-bg3d-inference-math";
 import { readStudioBg3dModelCacheEntry } from "./studio-bg3d-model-material-variant";
 import { normalizeStudioBg3dPoseLayer, type StudioBg3dPoseLayer } from "./studio-bg3d-scene-document";
+import { stageBodyRig } from "./studio-stage-body-rig";
 import type { StudioStageModel } from "./studio-stage-dialogue-pair";
 import { createStageModelResolver, stageWebtoonActorForHash } from "./studio-stage-model-identity";
 import { stagePalmRig, type StagePalmSide } from "./studio-stage-paired-palm";
@@ -10,7 +11,10 @@ import { palmSurfaceOverlap } from "./studio-stage-palm-overlap";
 import type { StageRecastCache } from "./studio-stage-recast-target";
 import type { StudioUnifiedStageHostLike } from "./studio-unified-stage-inspector-types";
 
-type Host = StudioUnifiedStageHostLike & Partial<Pick<StageRecastCache, "modelRootCacheRef">>;
+type Host = Parameters<typeof createStageModelResolver>[0] & Pick<StudioUnifiedStageHostLike,
+  "selectedCustomModel" | "selectedModelCacheEntry" | "selectedModelJoints" | "getCustomModels"
+  | "physicsRuntimeSourceRef" | "customModels" | "effectivelyVisibleLayerIds"
+> & Partial<Pick<StageRecastCache, "modelRootCacheRef">>;
 type Rig = NonNullable<ReturnType<typeof stagePalmRig>>;
 type Actor = {
   root: Object3D;
@@ -118,7 +122,9 @@ export function hasDrawingPalmContact(h: Host) {
       || (entry.normalizationScale !== undefined && entry.normalizationScale !== entry.root.scale.y)) return;
     const pose = normalizeStudioBg3dPoseLayer(model.pose);
     if (!pose?.enabled || pose.weight !== 1) return;
-    return { root: entry.root, pose, position: new Vector3(...position), yaw: rotation[1], scale: scale[0] };
+    const root = stageBodyRig(entry.root, file.hash, model.bodyProportions);
+    if (!root) return;
+    return { root, pose, position: new Vector3(...position), yaw: rotation[1], scale: scale[0] };
   };
   const active = models.find(model => model.id === selected.id && model.modelId === id);
   const a = active && read(active);

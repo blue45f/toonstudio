@@ -1,7 +1,8 @@
 "use no memo";
-import { useId, useState } from "react";
+import { useId, useRef, useState } from "react";
 
 import { STUDIO_FOCUS_RING } from "../studio-panel-ui";
+import { StudioStageHandOff } from "./StudioStageHandOff";
 import { readStageGripTarget } from "./studio-stage-grip-occupancy";
 import { gripStageHandProp } from "./studio-unified-scene-graph-controller";
 import type { StudioUnifiedStageHostLike } from "./studio-unified-stage-inspector-types";
@@ -17,10 +18,12 @@ interface Props {
   readonly busy: boolean;
   readonly gripSide?: "left" | "right";
   readonly onChooseHand?: (hand: "left" | "right") => void;
+  readonly onNotice?: (message: string) => void;
 }
 
-export function StudioStageHandProp({ h, actorId, propId, assetId, label, busy, gripSide, onChooseHand }: Props) {
+export function StudioStageHandProp({ h, actorId, propId, assetId, label, busy, gripSide, onChooseHand, onNotice }: Props) {
   const bt = useBilingual("StudioStageHandProp");
+  const field = useRef<HTMLFieldSetElement>(null);
   const poseHintId = useId();
   const [result, setResult] = useState<"left" | "right" | "released" | "failure" | null>(null);
   const { models, poseReady } = readStageGripTarget(h, actorId);
@@ -29,7 +32,7 @@ export function StudioStageHandProp({ h, actorId, propId, assetId, label, busy, 
     model.parentId === actorId && model.id !== propId && model.handGrip);
   const disabled = busy || !h.commitStageHandProp || h.frozenCut;
   return (
-    <fieldset className="min-w-0 rounded-lg border border-line bg-panel px-2 pb-2 text-xs text-fg [word-break:keep-all]"
+    <fieldset ref={field} className="min-w-0 rounded-lg border border-line bg-panel px-2 pb-2 text-xs text-fg [word-break:keep-all]"
       aria-describedby={poseHint} disabled={disabled}>
       <legend className="max-w-full px-1 py-1 font-semibold [overflow-wrap:anywhere]">{label}</legend>
       {poseHint && <p id={poseHint} className="pb-1.5 leading-relaxed text-fg-2">
@@ -57,6 +60,12 @@ export function StudioStageHandProp({ h, actorId, propId, assetId, label, busy, 
         onClick={() => setResult(gripStageHandProp(h, actorId, propId, assetId, gripSide, true) ? "released" : "failure")}>
         {bt("손에서 분리", "Detach from hand")}
       </button>}
+      {gripSide && <StudioStageHandOff h={h} actorId={actorId} propId={propId} assetId={assetId}
+        side={gripSide} disabled={!!disabled || !poseReady} onPassed={message => {
+          // 상대에게 건네면 이 항목은 선택한 배역의 목록에서 사라진다.
+          field.current?.closest("details")?.querySelector("summary")?.focus();
+          onNotice?.(message);
+        }} />}
       {result === "failure" && <p role="alert" className="pt-1.5 text-fg-2">
         {bt("소품을 들 수 없어요. 웹툰 인물을 선택하고 소품의 크기와 잠금을 확인하세요.",
           "Choose a webtoon character, then check the prop’s size and lock status.")}

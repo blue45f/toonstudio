@@ -2,6 +2,7 @@ import { applyStudioBg3dMaterialUvTransform } from "./studio-bg3d-material-uv-ru
 /** 현재 표시 장면을 cache 소유 자원과 분리된 Three 그래프로 옮긴다. */
 import * as THREE from "three";
 import { attachStageDisplayDetails } from "./studio-stage-display-details";
+import { stageBodyRig } from "./studio-stage-body-rig";
 import { collectArcadeAtlasExportMarkers } from "./studio-arcade-panel";
 import { attachStageConeStand, shouldShowStageConeStand } from "./studio-stage-cone-stand";
 import { createStudioBg3dSkpInteractionController } from "./studio-bg3d-skp-interaction-runtime";
@@ -193,7 +194,9 @@ export async function buildStudioBg3dSceneGlbGraph(input: StudioBg3dSceneGlbGrap
       });
       if (!sourceMetadata.has(attachment.hash)) sourceMetadata.set(attachment.hash,
         await readStudioBg3dSceneGlbSourceMetadata(source.sourceBytes, attachment.hash, attachment.byteSize, node.id, signal));
-      const clone = await createStudioBg3dEditableThreeClone(source.root); disposals.push(() => clone.dispose());
+      const rig = stageBodyRig(source.root, attachment.hash, node.bodyProportions);
+      if (!rig) throw new StudioBg3dSceneGlbGraphError("model-unavailable", [node.id], "body-rig-unavailable");
+      const clone = await createStudioBg3dEditableThreeClone(rig); disposals.push(() => clone.dispose());
       if (node.skpInteractions) {
         if (node.animation || node.pose || node.constraints?.enabled) throw new StudioBg3dSceneGlbGraphError("unsupported-feature", [node.id], "skp-interaction-with-rigging");
         const interaction = createStudioBg3dSkpInteractionController(clone.root);

@@ -569,7 +569,7 @@ export function StudioUnifiedStageCastSection({
                         if (canGrip && prop.propAssetId && isStageHandProp(prop.propAssetId)) return (
                           <StudioStageHandProp key={selectedCustomModel.id + ":" + prop.id} h={h}
                             actorId={selectedCustomModel.id} propId={prop.id} assetId={prop.propAssetId}
-                            label={prop.label} busy={busy} gripSide={prop.gripSide} onChooseHand={handSelection.select} />
+                            label={prop.label} busy={busy} gripSide={prop.gripSide} onChooseHand={handSelection.select} onNotice={onNotice} />
                         );
                         const linked = prop.socketBinding?.actorId === selectedCustomModel.id;
                         return (

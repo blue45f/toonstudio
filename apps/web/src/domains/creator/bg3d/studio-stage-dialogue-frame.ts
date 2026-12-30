@@ -11,6 +11,7 @@ import type { StudioBg3dModelRootCacheEntry } from "./studio-bg3d-model-runtime-
 import type { StudioBg3dLiveSceneSnapshot } from "./studio-bg3d-scene-removal";
 import type { StudioBg3dVec3 } from "./studio-bg3d-scene-document";
 import { getStageLocationMarks } from "./studio-stage-actor-marks";
+import { stageBodyRig } from "./studio-stage-body-rig";
 import { isStageDialogueActorHash } from "./studio-stage-dialogue-acting";
 import { planStageFormationModels, type StageFormation } from "./studio-stage-formation";
 import { stageWebtoonActorForHash, stageWorkshopActorForHash } from "./studio-stage-model-identity";
@@ -72,6 +73,7 @@ function locationOf(model: BgCustomModelInstance, hash: string) {
   return {
     id: model.id, modelId: model.modelId, hash,
     position: [...model.position], rotation: [...model.rotation], scale: [...model.scale],
+    ...(model.bodyProportions ? { bodyProportions: { ...model.bodyProportions } } : {}),
   };
 }
 
@@ -170,7 +172,9 @@ export function planStageDialogueFrame(
     const rotationY = Math.atan2(there.x - here.x, there.z - here.z);
     let offset: StudioBg3dVec3;
     try {
-      const metric = measureStudioBg3dPlacementAsset(cached.root);
+      const root = stageBodyRig(cached.root, actor.hash, model.bodyProportions);
+      if (!root) return;
+      const metric = measureStudioBg3dPlacementAsset(root);
       offset = metric.localInsertionPoint;
       tallest = Math.max(tallest, metric.size[1] * model.scale[1]);
     } catch {

@@ -84,7 +84,8 @@ function readActor({ model, root, joints, contentHash }: Subject) {
     const crown = byName.get("TS_HeadCrown") ?? byName.get("TS_PortraitCrown");
     if (crown?.parentKey !== head.key) return null;
     const measured = stageWebtoonEyeOffset(contentHash);
-    if (measured) eye.copy(measured);
+    // 해시별 실측치는 원본 머리 기준이고, 정수리 관절에는 이미 배율이 반영되어 있다.
+    if (measured) eye.copy(measured).multiplyScalar(model.bodyProportions?.headScale ?? 1);
     else eye.y = (crown.restPosition[1] - head.restPosition[1]) * 0.4;
     if (!(eye.y > 0)) return null;
   }

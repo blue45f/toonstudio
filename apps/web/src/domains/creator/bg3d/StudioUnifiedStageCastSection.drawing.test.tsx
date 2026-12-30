@@ -4,6 +4,7 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { Group, MeshBasicMaterial, SphereGeometry, Vector3 } from "three";
 import { afterEach, expect, it, vi } from "vitest";
 
+import { DEFAULT_STAGE_BODY_PROPORTIONS } from "../contracts/studio-stage-body-proportions";
 import { solveStudioMannequinDuoPlacement } from "../scene-3d/studio-mannequin-duo-composition";
 import { buildStudioMannequinSpec, STUDIO_MANNEQUIN_DEFAULT_BODY_PARAMS } from "../scene-3d/studio-mannequin-model";
 import { createStudioMannequinRestPose, findStudioMannequinPosePreset } from "../scene-3d/studio-mannequin-poses";
@@ -97,6 +98,17 @@ it("인형에서 입힌 배역도 복원한 실제 손 접촉에만 단독 반�
   expect(mirror()).toHaveProperty("disabled", true);
   fireEvent.click(mirror());
   rerender(view(1));
+  expect(mirror()).toHaveProperty("disabled", true);
+  // 머리 크기만 바꾸면 접촉을 유지하지만 팔 길이가 달라지면 이전 판정을 재사용하지 않는다.
+  const shape = { ...DEFAULT_STAGE_BODY_PROPORTIONS, headScale: 1.12 };
+  models[1] = { ...second, bodyProportions: shape };
+  rerender(view());
+  expect(mirror()).toHaveProperty("disabled", true);
+  models[1] = { ...second, bodyProportions: { ...shape, armRatio: 0.9 } };
+  rerender(view());
+  expect(mirror()).toHaveProperty("disabled", false);
+  models[1] = second;
+  rerender(view());
   expect(mirror()).toHaveProperty("disabled", true);
   models[1] = { ...second, locked: true };
   rerender(view());

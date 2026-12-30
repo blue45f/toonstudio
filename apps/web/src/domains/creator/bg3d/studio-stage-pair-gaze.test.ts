@@ -2,6 +2,7 @@ import { Box3, Group, MathUtils, Object3D, PerspectiveCamera, Quaternion, Raycas
 import { clone } from "three/examples/jsm/utils/SkeletonUtils.js";
 import { describe, expect, it, vi } from "vitest";
 
+import { DEFAULT_STAGE_BODY_PROPORTIONS } from "../contracts/studio-stage-body-proportions";
 import { createStudioVrmSceneDocument } from "../vrm/studio-vrm-scene-document";
 import { computeAutoFitScale, createBgCustomModelInstance, type BgCustomModelInstance } from "../workspace/background-3d-model";
 import { createStudioShared3dSceneSession } from "../workspace/shared-3d-scene-bridge";
@@ -18,6 +19,7 @@ import { DEFAULT_STUDIO_BG3D_ANIMATION_PLAYBACK, DEFAULT_STUDIO_BG3D_SCENE_DOCUM
   normalizeStudioBg3dPoseLayer } from "./studio-bg3d-scene-document";
 import { registerStudioSixPassActor } from "./studio-bg3d-six-pass-cast";
 import { loadStageActor, loadStageMesh, reopenStageActors } from "./studio-stage-actor.test-fixture";
+import { stageBodyRig } from "./studio-stage-body-rig";
 import { dialogueActor } from "./studio-stage-dialogue.test-fixture";
 import { STAGE_GRIP_CATALOG } from "./studio-stage-grip-catalog";
 import { planStageGuestGaze } from "./studio-stage-guest-gaze";
@@ -54,16 +56,21 @@ async function actor(name: Parameters<typeof loadStageActor>[0], profile: "deskt
 type Actor = Awaited<ReturnType<typeof actor>>;
 
 /** 원고의 관절을 실제 Three 복제본에 입히고 바인드 자세에서 얼굴이 향하던 +Z 방향의 변화를 잰다. */
-function measure({ root, joints, entry }: Actor, model: BgCustomModelInstance,
+function measure({ root, joints, entry, contentHash }: Actor, model: BgCustomModelInstance,
   inspect?: (group: Group, center: Vector3, forward: Vector3) => void) {
-  const copy = clone(root);
+  const rig = stageBodyRig(root, contentHash, model.bodyProportions);
+  if (!rig) throw new Error("배역의 체형을 확인할 수 없습니다.");
+  const copy = clone(rig);
   const skin = findStageWebtoonSkin(copy);
   if (!skin) throw new Error("웹툰 스킨이 없습니다.");
   const controller = createStudioBg3dThreePoseController(copy);
   const head = joints.find(joint => joint.name.endsWith("Head"));
   if (!head) throw new Error("배역의 머리 관절이 없습니다.");
   const bone = skin.body.skeleton.bones[head.jointIndex];
-  const inverseRest = bone.matrixWorld.clone().invert().multiply(copy.matrixWorld);
+  // 원본 머리를 기준으로 변형을 재야 조절한 머리 배율이 역행렬에서 상쇄되지 않는다.
+  const rest = rig === root ? bone : findStageWebtoonSkin(root)?.body.skeleton.bones[head.jointIndex];
+  if (!rest) throw new Error("원본 머리 관절이 없습니다.");
+  const inverseRest = rest.matrixWorld.clone().invert().multiply(copy.matrixWorld);
   controller.applyFromRestPose(model.pose);
   const group = new Group();
   group.position.fromArray(model.position);
@@ -680,6 +687,24 @@ describe("공방 53관절 인물의 시선", () => {
 });
 
 describe("웹툰 두 배역의 고개 맞추기", () => {
+  it("몸통 길이와 머리 크기가 달라도 다시 연 두 배역의 실제 홍채 중심을 서로 바라본다", async () => {
+    const a = await actor("taeoh", "mobile", 0, false), b = await actor("haeri", "mobile", 1, false);
+    a.model.bodyProportions = { ...DEFAULT_STAGE_BODY_PROPORTIONS, torsoRatio: 1.08, headScale: 1.24 };
+    b.model.bodyProportions = { ...DEFAULT_STAGE_BODY_PROPORTIONS, torsoRatio: 0.94, headScale: 0.86 };
+    const { host, request, commit, live } = setup(a, b);
+    expect(commitStagePairGaze(host, request)).toBe("applied");
+    const placed = reopenStageActors(live.current.customModels, [a.entry, b.entry]);
+    const eyes = [measure(a, placed[0]), measure(b, placed[1])];
+    for (const [i, subject] of [a, b].entries()) {
+      const delta = eyes[1 - i].center.clone().sub(eyes[i].center);
+      expect(MathUtils.radToDeg(eyes[i].forward.angleTo(delta))).toBeLessThan(0.1);
+      expect(placed[i].bodyProportions).toEqual(subject.model.bodyProportions);
+      expect(collectStudioBg3dThreeJoints(subject.root)).toEqual(subject.joints);
+    }
+    expect(commitStagePairGaze(host, request)).toBe("unchanged");
+    expect(commit).toHaveBeenCalledOnce();
+  });
+
   it.each(["desktop", "mobile"] as const)("키가 다르고 한쪽만 앉은 두 사람의 얼굴을 맞추고 다른 관절과 소품을 보존한다 · %s", async profile => {
     const a = await actor("taeoh", profile, 0, true);
     const b = await actor("haeri", profile, 1, false, 0.6);
@@ -731,6 +756,7 @@ describe("웹툰 두 배역의 고개 맞추기", () => {
     for (const change of [
       { locked: true }, { linkedSourceId: "origin" }, { parentId: a.model.id }, { visible: false }, { modelId: "changed" },
       { animation: DEFAULT_STUDIO_BG3D_ANIMATION_PLAYBACK }, { scale: [1, 0, 1] },
+      { bodyProportions: { ...DEFAULT_STAGE_BODY_PROPORTIONS, headScale: 2 } },
     ] satisfies Partial<BgCustomModelInstance>[]) {
       live.current = { ...original, customModels: [a.model, { ...b.model, ...change }] };
       expect(commitStagePairGaze(host, request)).toBe("blocked");

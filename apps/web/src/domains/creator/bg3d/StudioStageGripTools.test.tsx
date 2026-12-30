@@ -4,6 +4,7 @@ import { cleanup, fireEvent, render, screen, within } from "@testing-library/rea
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { StudioStageGripTools } from "./StudioStageGripTools";
+import { StudioStageHandProp } from "./StudioStageHandProp";
 import type { AddStageFurniture } from "./StudioStageSeatTools";
 import type { StudioStageModel } from "./studio-stage-dialogue-pair";
 import type { StageHandPropRequest } from "./studio-stage-hand-prop";
@@ -39,6 +40,126 @@ function setup() {
   const props = { h, actorId: actor.id, onAdd: vi.fn<AddStageFurniture>(), busy: false };
   return { props, models, h, actor, entry, prop };
 }
+
+function passScene() {
+  const base = setup();
+  const receiver = { id: "other", modelId: "other-file", name: "서윤" };
+  const contentHash = "sha256:" + webtoonStageModel("seoyun", "mobile").sha256;
+  base.h.modelLibrary.push({ id: receiver.modelId, contentHash });
+  base.h.genericModelClassifications.set(receiver.modelId, "character");
+  base.models.push({ ...base.prop, parentId: base.actor.id, handGrip: { side: "right" } }, receiver);
+  return { ...base, receiver, contentHash };
+}
+
+describe("소품을 받을 배역과 손 선택", () => {
+  it("간편 편집에서 상대의 빈손을 한 번 눌러 건네고 보내는 배역의 손으로 초점을 돌린다", () => {
+    const { actor, prop, props, h, models, entry, receiver, contentHash } = passScene();
+    models.push({ ...prop, id: "other-phone", parentId: receiver.id, handGrip: { side: "right" } });
+    h.commitStageHandProp.mockImplementation(command => {
+      if (!command.passTo) return false;
+      models[1] = { ...models[1], parentId: command.passTo.actorId, handGrip: { side: command.passTo.hand } };
+      return true;
+    });
+    const view = render(<StudioStageGripTools {...props} />);
+    expect(screen.queryByRole("combobox")).toBeNull();
+    const pass = within(screen.getByRole("group", { name: "소품 건네기" }));
+    const used = pass.getByRole("button", { name: "서윤의 오른손에 건네기" });
+    expect(used.hasAttribute("disabled")).toBe(true);
+    fireEvent.click(used);
+    const free = pass.getByRole("button", { name: "서윤의 왼손에 건네기" });
+    expect(free.className).toContain("min-h-11");
+    expect(free.className).toContain("min-w-11");
+    free.focus();
+    fireEvent.click(free);
+    expect(h.commitStageHandProp).toHaveBeenCalledOnce();
+    expect(h.commitStageHandProp).toHaveBeenCalledWith({
+      actorId: actor.id, actorModelId: actor.modelId, propId: prop.id, propModelId: prop.modelId, assetId: entry.id, hand: "right",
+      passTo: { actorId: receiver.id, actorModelId: receiver.modelId, contentHash, senderHash: h.modelLibrary[0].contentHash, hand: "left" },
+    });
+    expect(document.activeElement).toBe(within(screen.getByRole("group", { name: "소품을 들 손" })).getByRole("button", { name: "오른손" }));
+    expect(screen.getByText("서윤의 왼손에 건넸어요.")).toBeTruthy();
+    expect(props.onAdd).not.toHaveBeenCalled();
+    expect(h.selectedIdsRef.current).toEqual(new Set([actor.id]));
+    models[1] = { ...prop, parentId: actor.id, handGrip: { side: "right" } };
+    view.rerender(<StudioStageGripTools {...props} />);
+    expect(screen.queryByText("서윤의 왼손에 건넸어요.")).toBeNull();
+  });
+
+  it.each(["손 점유", "잠금", "선택 전환", "원본 교체", "쥔 손 변경"])("입력 직전 %s 상태가 되면 다른 손에 건네지 않는다", change => {
+    const { actor, prop, props, h, models, receiver } = passScene();
+    render(<StudioStageGripTools {...props} />);
+    const hand = screen.getByRole("button", { name: "서윤의 왼손에 건네기" });
+    expect(hand.hasAttribute("disabled")).toBe(false);
+    if (change === "선택 전환") h.selectedIdsRef.current = new Set([receiver.id]);
+    if (change === "잠금") models[2] = { ...receiver, locked: true };
+    if (change === "원본 교체") models[2] = { ...receiver, modelId: actor.modelId };
+    if (change === "쥔 손 변경") models[1] = { ...models[1], handGrip: { side: "left" } };
+    if (change === "손 점유") models.push({ ...prop, id: "left", parentId: receiver.id, handGrip: { side: "left" } });
+    fireEvent.click(hand);
+    expect(h.commitStageHandProp).not.toHaveBeenCalled();
+  });
+
+  it("빈손이 없거나 숨긴 상대에게 건네지 않고 기존 분리는 그대로 허용한다", () => {
+    const { prop, props, models, receiver } = passScene();
+    models.push({ ...prop, id: "left", parentId: receiver.id, handGrip: { side: "left" } });
+    models.push({ ...prop, id: "right", parentId: receiver.id, handGrip: { side: "right" } });
+    const view = render(<StudioStageGripTools {...props} />);
+    const pass = within(screen.getByTestId("stage-pass-prop"));
+    expect(pass.getByText("받는 배역의 한 손을 먼저 비워 주세요.")).toBeTruthy();
+    expect(pass.getAllByRole("button").every(control => control.hasAttribute("disabled"))).toBe(true);
+    models[2] = { ...receiver, visible: false };
+    view.rerender(<StudioStageGripTools {...props} />);
+    expect(screen.queryByTestId("stage-pass-prop")).toBeNull();
+    expect(screen.getByRole("button", { name: "손에서 분리" }).hasAttribute("disabled")).toBe(false);
+  });
+
+  it("기존 상대가 사라지면 남은 한 사람을 받을 배역으로 다시 골라야 한다", () => {
+    const { props, h, models, receiver } = passScene();
+    models.push({ ...receiver, id: "third", name: "연우" });
+    const view = render(<StudioStageGripTools {...props} />);
+    models.splice(2, 1);
+    view.rerender(<StudioStageGripTools {...props} />);
+    expect(screen.queryByRole("button", { name: "연우의 왼손에 건네기" })).toBeNull();
+    const select = screen.getByRole("combobox", { name: "받는 배역" });
+    const option = within(select).getByRole("option", { name: "연우" });
+    fireEvent.change(select, { target: { value: option.getAttribute("value") } });
+    fireEvent.click(screen.getByRole("button", { name: "연우의 왼손에 건네기" }));
+    expect(h.commitStageHandProp).toHaveBeenCalledWith(expect.objectContaining({
+      passTo: expect.objectContaining({ actorId: "third", hand: "left" }),
+    }));
+  });
+
+  it("정밀 편집에서는 같은 이름의 배역을 구분하고 실패 후 재시도와 초점 복귀를 지원한다", () => {
+    useI18n.getState().setLang("en");
+    const { actor, prop, h, models, entry, receiver } = passScene();
+    models.push({ ...receiver, id: "second" });
+    const notice = vi.fn();
+    const editor = (busy: boolean) => <details open>
+      <summary>Props</summary>
+      <StudioStageHandProp h={h} actorId={actor.id} propId={prop.id} assetId={entry.id}
+        label="Phone" busy={busy} gripSide="right" onNotice={notice} />
+    </details>;
+    const view = render(editor(true));
+    const select = screen.getByRole("combobox", { name: "Recipient" });
+    expect(select.hasAttribute("disabled")).toBe(true);
+    view.rerender(editor(false));
+    const second = within(select).getByRole("option", { name: "서윤 (2)" });
+    fireEvent.change(select, { target: { value: second.getAttribute("value") } });
+    const pass = screen.getByRole("button", { name: "Pass to 서윤 (2)’s right hand" });
+    h.commitStageHandProp.mockReturnValueOnce(false);
+    fireEvent.click(pass);
+    expect(screen.getByRole("alert").textContent).toContain("Couldn’t pass");
+    expect(notice).not.toHaveBeenCalled();
+    pass.focus();
+    fireEvent.click(pass);
+    expect(h.commitStageHandProp).toHaveBeenLastCalledWith(expect.objectContaining({
+      passTo: expect.objectContaining({ actorId: "second", hand: "right" }),
+    }));
+    expect(document.activeElement).toBe(screen.getByText("Props"));
+    expect(notice).toHaveBeenCalledWith("Passed to 서윤 (2)’s right hand.");
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+});
 
 describe("장면 도우미에서 소품을 쥐고 다른 손으로 옮기기", () => {
   it("한 곳에서 손을 바꾸고 사진을 읽지 못해도 소품 이름과 들 손을 확인한다", () => {

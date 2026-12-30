@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it } from "vitest";
 
+import { DEFAULT_STAGE_BODY_PROPORTIONS } from "../contracts/studio-stage-body-proportions";
 import { createDefaultStudioBg3dSceneDocument, DEFAULT_STUDIO_BG3D_ANIMATION_PLAYBACK, serializeStudioBg3dSceneDocument } from "./studio-bg3d-scene-document";
 import { studioBg3dModalOperationCoordinator } from "./studio-bg3d-modal-operation-coordinator";
 import { readStudioBg3dModelCacheEntry, studioBg3dModelCacheKey, studioBg3dModelRuntimeVariant } from "./studio-bg3d-model-material-variant";
@@ -105,6 +106,28 @@ describe("현재 장면 GLB source의 읽기 권위", () => {
     if (kind === "root-transform") f.entry.root.scale.x *= 2;
     if (kind === "rights") Object.defineProperty(f.entry, "record", { value: { ...f.record, rights: { ...f.record.rights, attribution: "바뀐 권리" } } });
     rejected(() => assertStudioBg3dSceneGlbSourceCurrent(f.host, source, signal()), "source-changed");
+  });
+
+  it("원본과 배치가 같아도 체형을 바꾸면 이전 GLB를 폐기하고 현재 편집 개정의 비율만 읽는다", async () => {
+    const f = await createSceneGlbFixture();
+    const bodyProportions = { ...DEFAULT_STAGE_BODY_PROPORTIONS, shoulderRatio: 1.08 };
+    const previous = captureStudioBg3dSceneGlbSource(f.host, signal());
+    const current = { ...f.runtime.current, customModels: f.models.map(model => ({ ...model, bodyProportions })) };
+    f.runtime.current = current;
+    rejected(() => assertStudioBg3dSceneGlbSourceCurrent(f.host, previous, signal()), "source-changed");
+    rejected(() => captureStudioBg3dSceneGlbSource(f.host, signal()), "source-changed");
+    const host = { ...f.host, canonicalRevision: 7, physicsRuntimeSourceRef: { current: { ...current, revision: 7 } } };
+    const projected = captureStudioBg3dSceneGlbSource(host, signal());
+    expect(projected.document.nodes.find(node => node.kind === "model")).toMatchObject({ bodyProportions });
+    assertStudioBg3dSceneGlbSourceCurrent(host, projected, signal());
+    expect(current.document.nodes.find(node => node.kind === "model")?.bodyProportions).toBeUndefined();
+    expect(f.commit).not.toHaveBeenCalled();
+    expect(f.replace).not.toHaveBeenCalled();
+    f.refresh();
+    const saved = captureStudioBg3dSceneGlbSource(f.host, signal());
+    expect(saved.document.nodes.find(node => node.kind === "model")).toMatchObject({ bodyProportions });
+    f.runtime.current = { ...f.runtime.current, customModels: f.models };
+    rejected(() => assertStudioBg3dSceneGlbSourceCurrent(f.host, saved, signal()), "source-changed");
   });
 
   it("막 놓은 소품도 편집 개정이 같으면 현재 배치로 내보내고 문서와 기록은 그대로 둔다", async () => {

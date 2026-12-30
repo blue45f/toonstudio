@@ -5,9 +5,11 @@ import * as THREE from "three";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { StudioMToonMaterial } from "../mesh-materials/studio-mtoon-webgl-runtime";
+import { DEFAULT_STAGE_BODY_PROPORTIONS, type StageBodyProportions } from "../contracts/studio-stage-body-proportions";
 import type { StudioBg3dEditableThreeClone } from "../workspace/background-3d-model";
 import { BgCustomModelMesh } from "./StudioBg3dCustomModelMesh";
 import { beginStudioBg3dBillboardCapture } from "./studio-bg3d-billboard";
+import * as bodyRig from "./studio-stage-body-rig";
 
 type CloneFactory = typeof import("../workspace/background-3d-model")["createStudioBg3dEditableThreeClone"];
 interface FrameState { readonly clock: { readonly elapsedTime: number }; readonly camera: THREE.PerspectiveCamera; readonly size: { readonly width: number; readonly height: number } }
@@ -63,11 +65,12 @@ function body(clone: StudioBg3dEditableThreeClone): StudioMToonMaterial {
   const mesh = clone.root.children[0]; if (!(mesh instanceof THREE.Mesh) || !(mesh.material instanceof StudioMToonMaterial)) throw new Error("actual instance 재질이 없습니다.");
   return mesh.material;
 }
-function mount(root: THREE.Group, billboard?: "camera", children?: ReactNode) {
+function mount(root: THREE.Group, billboard?: "camera", children?: ReactNode, contentHash?: string) {
   const status = vi.fn(), registerRigBake = vi.fn();
   const registerRef = vi.fn<(id: string, group: THREE.Group | null) => void>();
-  const element = (cachedRoot: THREE.Group | undefined, view: { modelId?: string; selected?: boolean; hideSelectionOutline?: boolean; ignorePointer?: boolean; capturing?: boolean; lineArt?: boolean; visible?: boolean } = {}) => <BgCustomModelMesh
-    instance={{ id: "placement", modelId: view.modelId ?? "model", visible: view.visible ?? true, position: [0, 0, 0], rotation: [0, 0, 0], scale: [1, 1, 1], ...(billboard ? { billboard } : {}) }} cachedRoot={cachedRoot}
+  const element = (cachedRoot: THREE.Group | undefined, view: { modelId?: string; bodyProportions?: StageBodyProportions; selected?: boolean; hideSelectionOutline?: boolean; ignorePointer?: boolean; capturing?: boolean; lineArt?: boolean; visible?: boolean } = {}) => <BgCustomModelMesh
+    instance={{ id: "placement", modelId: view.modelId ?? "model", visible: view.visible ?? true, position: [0, 0, 0], rotation: [0, 0, 0], scale: [1, 1, 1], ...(billboard ? { billboard } : {}),
+      ...(view.bodyProportions ? { bodyProportions: view.bodyProportions } : {}) }} cachedRoot={cachedRoot} contentHash={contentHash}
     animations={[]} selected={Boolean(view.selected)} capturing={Boolean(view.capturing)} lineArt={Boolean(view.lineArt)} targetFps={30} lodBias={1} onSelect={vi.fn()} onSurfacePick={() => false}
     hideSelectionOutline={view.hideSelectionOutline} ignorePointer={view.ignorePointer}
     registerRef={registerRef} registerAnimationTime={vi.fn()} registerRigBake={registerRigBake} onAnimationComplete={vi.fn()} onCloneStatus={status}
@@ -79,6 +82,59 @@ async function finish(pending: PromiseWithResolvers<StudioBg3dEditableThreeClone
 }
 
 describe("actual BG3D component의 MToon 인스턴스 수명", () => {
+  it("체형 값이 바뀔 때만 골격을 교체하고 선택선과 소품을 새 복제본에 맞춘다", async () => {
+    const source = fixture(), shaped = source.root.clone(), hash = "sha256:" + "b".repeat(64);
+    shaped.scale.y = 1.1;
+    const shape = { ...DEFAULT_STAGE_BODY_PROPORTIONS, legRatio: 1.1 };
+    const rig = vi.spyOn(bodyRig, "stageBodyRig").mockImplementation((root, _, body) => body?.legRatio === 1.1 ? shaped : root);
+    const a = await actualClone(source.root), b = await actualClone(shaped);
+    const previous = vi.spyOn(a, "dispose"), current = vi.spyOn(b, "dispose");
+    const first = Promise.withResolvers<StudioBg3dEditableThreeClone>(), next = Promise.withResolvers<StudioBg3dEditableThreeClone>();
+    f.clone.mockReturnValueOnce(first.promise).mockReturnValueOnce(next.promise);
+    const host = mount(source.root, undefined, <span data-testid="held-prop" />, hash);
+    const prop = screen.getByTestId("held-prop");
+    await finish(first, a);
+    const apply = () => host.view.rerender(host.element(source.root, { selected: true, bodyProportions: { ...shape } }));
+    apply();
+    expect(rig).toHaveBeenLastCalledWith(source.root, hash, shape);
+    expect(f.clone).toHaveBeenLastCalledWith(shaped);
+    expect(previous).toHaveBeenCalledOnce();
+    expect(screen.queryByTestId("clone-root")).toBeNull();
+    expect(host.status).toHaveBeenLastCalledWith(["placement"], "pending");
+    apply();
+    await finish(next, b);
+    apply();
+    expect(screen.getByTestId("clone-root").getAttribute("data-object-uuid")).toBe(b.root.uuid);
+    expect(screen.getByTestId("held-prop")).toBe(prop);
+    expect(f.scene?.getObjectByProperty("isLineSegments", true)?.userData.studioBg3dSelectionHighlightFor).toBe("placement");
+    expect(host.status).toHaveBeenLastCalledWith(["placement"], "ready");
+    expect(f.clone).toHaveBeenCalledTimes(2);
+    expect(current).not.toHaveBeenCalled();
+    host.view.unmount();
+    expect(current).toHaveBeenCalledOnce();
+    expect(source.sourceDisposed).not.toHaveBeenCalled();
+    expect(source.geometryDisposed).not.toHaveBeenCalled();
+    expect(shaped.parent).toBeNull();
+  });
+
+  it("지원하지 않는 체형은 원본으로 대체하지 않고 실패를 알린 뒤 원래 체형으로 복구한다", async () => {
+    const source = fixture(), clone = await actualClone(source.root), restored = await actualClone(source.root);
+    const a = Promise.withResolvers<StudioBg3dEditableThreeClone>(), b = Promise.withResolvers<StudioBg3dEditableThreeClone>();
+    f.clone.mockReturnValueOnce(a.promise).mockReturnValueOnce(b.promise);
+    const host = mount(source.root);
+    await finish(a, clone);
+    host.view.rerender(host.element(source.root, { bodyProportions: { ...DEFAULT_STAGE_BODY_PROPORTIONS, headScale: 1.2 } }));
+    expect(host.status).toHaveBeenLastCalledWith(["placement"], "failed");
+    expect(host.registerRigBake).toHaveBeenLastCalledWith("placement", null);
+    expect(f.clone).toHaveBeenCalledOnce();
+    expect(screen.queryByTestId("clone-root")).toBeNull();
+    host.view.rerender(host.element(source.root));
+    await finish(b, restored);
+    expect(host.status).toHaveBeenLastCalledWith(["placement"], "ready");
+    expect(screen.getByTestId("clone-root").getAttribute("data-object-uuid")).toBe(restored.root.uuid);
+    expect(source.sourceDisposed).not.toHaveBeenCalled();
+  });
+
   it("정면 확인 중 가린 소품만 통과해 뒤쪽 물체와 인물을 선택하고 종료 시 소품 선택을 복원한다", async () => {
     const source = fixture(), clone = await actualClone(source.root), pending = Promise.withResolvers<StudioBg3dEditableThreeClone>();
     f.clone.mockReturnValue(pending.promise);

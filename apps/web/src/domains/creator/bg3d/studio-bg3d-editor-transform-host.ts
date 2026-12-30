@@ -11,6 +11,9 @@ import { findStageSupportY, isStageSupportModel } from "./studio-stage-support-s
 import { stageTabletopContacts } from "./studio-stage-tabletop-selection";
 import type { StudioBg3dGroundResult } from "./studio-bg3d-ground-command";
 import { commitStagePairGaze, type StagePairGazeRequest } from "./studio-stage-pair-gaze";
+import { hasDrawingPalmContact } from "./studio-stage-drawing-palm-contact";
+import { arrangeStageActor, stageArrangeActorNotice } from "./studio-stage-arrange-actor";
+import { commitStageBodyProportions } from "./studio-stage-body-fit";
 import { commitStageHandProp, planStageGripRelease, planStagePoseWithProps, type StageHandPropRequest } from "./studio-stage-hand-prop";
 import { isStageGripScaleValid, stageGripScaleRequired, stageUniformGripScale } from "./studio-stage-grip-scale";
 import { hasStageHeldProp, stageConstraintsBlockGrip } from "./studio-stage-grip-occupancy";
@@ -250,7 +253,15 @@ export function attachStudioBg3dEditorTransformHost(h: StudioBg3dEditorHostBag) 
   h.commitStageHighFive = (request: StageHighFiveRequest) => canEditRig() && commitStageHighFive(handEditContext(), request);
   h.commitStagePairGaze = (request: StagePairGazeRequest) =>
     canEditRig() ? commitStagePairGaze({ ...handEditContext(), linkedHost: h }, request) : "blocked";
-  h.commitStageHandProp = (request: StageHandPropRequest) => canEditRig() && commitStageHandProp(handEditContext(), request);
+  h.commitStageHandProp = (request: StageHandPropRequest) => canEditRig() && commitStageHandProp({ ...handEditContext(), editingHost: h }, request);
+  h.commitStageBodyProportions = request => {
+    if (!canEditRig() || stageTransformBlocked() || selectedIdsRef.current.size !== 1
+      || !selectedIdsRef.current.has(request.actorId) || hasDrawingPalmContact(h)) return false;
+    finishStageCharacterGesture(h);
+    return commitStageBodyProportions({
+      ...handEditContext(), attachmentByStorageModelIdRef: h.attachmentByStorageModelIdRef,
+    }, request);
+  };
   h.finishStageHandGesture = id => finishStageCharacterGesture(h, "hand", id);
   h.updateCustomModelPose = (id: string, update: CustomModelPoseUpdateInput, edit) => {
     if (!canEditRig() || (edit && stageTransformBlocked())) return false;
@@ -495,6 +506,9 @@ export function attachStudioBg3dEditorTransformHost(h: StudioBg3dEditorHostBag) 
       setError(frozenStatus6Text("studio.frozenStatus6.transform.physicsLocked", "물리 미리보기 중에는 장면 변형 도구를 잠가요."));
       return;
     }
+    if (!canEditRig() || stageTransformBlocked() || h.isCapturing || h.isBatchRenderingShots) return;
+    const selectedIds = selectedIdsRef.current;
+    const { primitives, customModels, document: sceneBaseDocument } = physicsRuntimeSourceRef.current;
     if (selectedIds.size === 0) {
       setError(frozenStatus6Text("studio.frozenStatus6.transform.selectCustomModel", "배치 정리할 커스텀 모델을 선택해 주세요."));
       return;
@@ -504,7 +518,7 @@ export function attachStudioBg3dEditorTransformHost(h: StudioBg3dEditorHostBag) 
       return;
     }
 
-    // Multi-select: independent per-model auto-fit → ground recipes, one history step (surface snap style).
+    // 배역과 일반 물체를 함께 고르면 각각 맞춘 뒤 한 번에 기록한다.
     const models: BgCustomModelInstance[] = [];
     for (const id of selectedIds) {
       const model = customModels.find((candidate: BgCustomModelInstance) => candidate.id === id);
@@ -519,20 +533,27 @@ export function attachStudioBg3dEditorTransformHost(h: StudioBg3dEditorHostBag) 
       return;
     }
 
-    const transformById = new Map<
-      string,
-      {
-        position: [number, number, number];
-        rotation: [number, number, number];
-        scale: [number, number, number];
-      }
-    >();
+    const transformById = new Map<string, Pick<BgCustomModelInstance, "position" | "rotation" | "scale">>();
     let successCount = 0;
+    let skippedActor = false;
     let firstFailure: string | null = null;
     for (const model of models) {
       if (transformById.size >= STUDIO_BG3D_SURFACE_SNAP_MAX_MULTI_INPUTS) break;
       if (isBgObjectTransformBlocked(model)) continue;
-      const root = R.readStudioBg3dModelCacheEntry(modelRootCacheRef.current, model.modelId, h.engineRuntime?.plan?.backend)?.root;
+      const source = R.readStudioBg3dModelCacheEntry(modelRootCacheRef.current, model.modelId, h.engineRuntime?.plan?.backend);
+      const position = arrangeStageActor(h, model, source);
+      if (position === null) {
+        skippedActor = true;
+        continue;
+      }
+      if (position) {
+        if (Math.abs(position[1] - model.position[1]) > 1e-7) {
+          transformById.set(model.id, { position, rotation: model.rotation, scale: model.scale });
+        }
+        successCount += 1;
+        continue;
+      }
+      const root = source?.root;
       const boundingSize = root
         ? measureBg3dObjectSize(root)
         : ([2, 2, 2] as [number, number, number]);
@@ -558,26 +579,23 @@ export function attachStudioBg3dEditorTransformHost(h: StudioBg3dEditorHostBag) 
     }
 
     if (successCount === 0) {
-      setError(firstFailure ?? frozenStatus6Text("studio.frozenStatus6.transform.arrangeFailed", "배치 정리를 적용할 수 없어요."));
+      setSurfaceSnapStatus(null);
+      setError(skippedActor ? stageArrangeActorNotice() : firstFailure ?? frozenStatus6Text("studio.frozenStatus6.transform.arrangeFailed", "배치 정리를 적용할 수 없어요."));
       return;
     }
 
-    const nextCustomModels = customModels.map((model: BgCustomModelInstance) => {
-      const next = transformById.get(model.id);
-      if (!next) return model;
-      return {
-        ...model,
-        position: next.position,
-        rotation: next.rotation,
-        scale: next.scale,
-      };
-    });
-    commitImmediateHistoryTransition(primitives, nextCustomModels, sceneBaseDocument);
-    setCustomModels(nextCustomModels);
+    if (transformById.size) {
+      const nextCustomModels = customModels.map(model => {
+        const next = transformById.get(model.id);
+        return next ? { ...model, ...next } : model;
+      });
+      commitImmediateHistoryTransition(primitives, nextCustomModels, sceneBaseDocument);
+      setCustomModels(nextCustomModels);
+    }
     setError(null);
     setSurfaceSnapStatus({
-      tone: "success",
-      message: `${successCount}개 배치를 정리했어요`,
+      tone: skippedActor ? "info" : "success",
+      message: `${successCount}개 배치를 정리했어요` + (skippedActor ? ". " + stageArrangeActorNotice() : ""),
     });
   }
   h.placeSelectedModelRecipe = placeSelectedModelRecipe;

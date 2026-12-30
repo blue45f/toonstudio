@@ -381,7 +381,7 @@ export function StudioUnifiedStageInspector({
   const handleApplyHeightCm = (cm: number) => {
     if (busy || !selectedCustomModel || h.physicsInteractionLocked || h.isTransforming) return;
     const changed = applySelectedCharacterHeightMeters(h, cm / 100);
-    setStageNotice(changed ? null : bt("키를 조절할 수 없어요. 인물의 선택과 잠금을 확인해 주세요.", "Check the selection and lock before resizing."));
+    setStageNotice(changed ? null : bt("키를 바꾸지 못했어요. 선택과 잠금, 손에 든 소품과 의자에 맞는 키인지 확인하세요.", "Check the selection, locks, and whether the height fits the held props and seat."));
   };
 
   const cameraDoc = h.sceneBaseDocument?.camera;

@@ -601,6 +601,7 @@ export type StudioBg3dEditorHostBag = StudioBg3dEditorPropFields & Omit<StudioBg
   commitStageHighFive: (request: StageHighFiveRequest) => boolean;
   commitStagePairGaze: import("./studio-stage-pair-gaze").StagePairGazeCommand;
   commitStageDialogueFrame: (request: import("./studio-stage-dialogue-frame").StageDialogueFrameRequest) => boolean;
+  commitStageBodyProportions: (request: import("./studio-stage-body-fit").StageBodyFitRequest) => boolean;
   commitStageHandProp: (request: StageHandPropRequest) => boolean;
   updateCustomModelPose: (id: string, update: CustomModelPoseUpdateInput, edit?: "hand-drag") => boolean;
   updateCustomModelMorph: (id: string, update: CustomModelMorphUpdateInput, edit?: "expression" | "expression-drag") => boolean;

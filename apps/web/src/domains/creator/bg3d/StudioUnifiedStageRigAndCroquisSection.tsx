@@ -23,13 +23,11 @@ import {
   resolveStageHumanoidJointMap,
   type StageJointDescriptorLike,
 } from "./studio-stage-pose-presets";
-import {
-  DEFAULT_BODY_PROPORTION_TAG_SPEC,
-  STUDIO_STAGE_PROPORTION_PRESETS,
-  evaluateBodyProportionPlan,
-  solveFootPinnedPelvisIkPose,
-  type BodyProportionTagSpec,
-} from "./studio-stage-proportion-ik-rig";
+import { evaluateBodyProportionPlan, solveFootPinnedPelvisIkPose } from "./studio-stage-proportion-ik-rig";
+import { reloadingStageBodyKey } from "./studio-stage-body-target";
+import { StudioStageBodyControls } from "./StudioStageBodyControls";
+import { measureStageLegLengths } from "./studio-stage-leg-lengths";
+import { isStagePoseTarget } from "./studio-stage-grip-occupancy";
 import {
   applyStagePose, editableStageCharacter, stageBodyPosePatch,
 } from "./studio-stage-character-controls";
@@ -67,10 +65,10 @@ export function StudioUnifiedStageRigAndCroquisSection({
   const canPose = !!(selectedCustomModel && h.updateCustomModelPose && body.size);
   const canPoseLegs = canPose && (["hips", "leftUpperLeg", "leftLowerLeg", "leftFoot", "rightUpperLeg",
     "rightLowerLeg", "rightFoot"] as const).every(slot => body.has(slot));
-  const canScale = !!(selectedCustomModel && h.updateCustomModelTransform);
+  const canAdjustBody = !!(selectedCustomModel && (h.commitStageBodyProportions || h.updateCustomModelTransform))
+    || !!reloadingStageBodyKey(h);
   const canApplyLook = Boolean(h.updateLtStyle);
 
-  const [proportionSpec, setProportionSpec] = useState<BodyProportionTagSpec>(DEFAULT_BODY_PROPORTION_TAG_SPEC);
   const [pelvisDropCm, setPelvisDropCm] = useState<number>(0);
   const [weightShiftCm, setWeightShiftCm] = useState<number>(0);
   const [torsoLeanDeg, setTorsoLeanDeg] = useState<number>(0);
@@ -89,15 +87,12 @@ export function StudioUnifiedStageRigAndCroquisSection({
   const [hairCurlDeg, setHairCurlDeg] = useState<number>(-18);
   const [activeLookId, setActiveLookId] = useState<string | null>(null);
 
-  const proportionEval = useMemo(
-    () => evaluateBodyProportionPlan(proportionSpec),
-    [proportionSpec],
-  );
+  const legRatio = selectedCustomModel?.bodyProportions?.legRatio ?? 1;
 
   const comBalance = useMemo(() => {
     const shiftM = weightShiftCm / 100;
     const leanOffsetZ = Math.sin((torsoLeanDeg * Math.PI) / 180) * 0.34;
-    const pelvisY = Math.max(0.32, proportionEval.groundedPelvisHeightM - pelvisDropCm / 100);
+    const pelvisY = Math.max(0.32, evaluateBodyProportionPlan({ legRatio }).groundedPelvisHeightM - pelvisDropCm / 100);
     return evaluatePoseCenterOfMassBalance({
       pelvis: [shiftM, pelvisY, leanOffsetZ * 0.4],
       chest: [shiftM * 1.15, pelvisY + 0.28, leanOffsetZ],
@@ -105,7 +100,7 @@ export function StudioUnifiedStageRigAndCroquisSection({
       leftFoot: [-0.13, 0, 0],
       rightFoot: [0.13, 0, 0],
     });
-  }, [pelvisDropCm, proportionEval.groundedPelvisHeightM, torsoLeanDeg, weightShiftCm]);
+  }, [legRatio, pelvisDropCm, torsoLeanDeg, weightShiftCm]);
 
   const hairBundleEval = useMemo(
     () =>
@@ -138,21 +133,16 @@ export function StudioUnifiedStageRigAndCroquisSection({
     return () => window.clearTimeout(timer);
   }, [busy, canPose, croquisState, h, selectedCustomModel, selectedModelJoints]);
 
-  const applyProportionSpecToStage = (nextSpec: BodyProportionTagSpec, labelKo?: string) => {
-    if (busy || !canScale) return;
-    setProportionSpec(nextSpec);
-    const plan = evaluateBodyProportionPlan(nextSpec);
-    if (selectedCustomModel && typeof h.updateCustomModelTransform === "function") {
-      h.updateCustomModelTransform(selectedCustomModel.id, "scale", 0, plan.rootScaleXYZ[0]);
-      h.updateCustomModelTransform(selectedCustomModel.id, "scale", 1, plan.rootScaleXYZ[1]);
-      h.updateCustomModelTransform(selectedCustomModel.id, "scale", 2, plan.rootScaleXYZ[2]);
-      if (labelKo) onNotice?.(bt(`${labelKo} 비율에 맞춰 인물 크기를 조절했어요.`, "Adjusted the character’s overall scale."));
-    }
-  };
-
   const applyFootPinnedIkToStage = (dropCm: number, shiftCm: number, leanDeg: number) => {
-    if (busy || !canPoseLegs || !selectedCustomModel) return;
+    if (busy || !canPoseLegs || !selectedCustomModel || !isStagePoseTarget(h, selectedCustomModel)) return;
+    const source = h.selectedModelCacheEntry;
+    const parent = selectedCustomModel.parentId ? h.primitiveObjectsRef?.current.get(selectedCustomModel.parentId) : undefined;
+    parent?.updateWorldMatrix(true, false);
+    const lengths = source && source.record.id === selectedCustomModel.modelId
+      ? measureStageLegLengths(body, source.root, selectedCustomModel, parent?.matrixWorld)
+      : undefined;
     const solved = solveFootPinnedPelvisIkPose(selectedModelJoints, {
+      ...lengths,
       pelvisDropMeters: dropCm / 100,
       weightShiftXMeters: shiftCm / 100,
       torsoForwardLeanDeg: leanDeg,
@@ -200,14 +190,14 @@ export function StudioUnifiedStageRigAndCroquisSection({
 
   return (
     <div className="divide-y divide-line border-t border-line" data-testid="unified-stage-rig-croquis-root">
-      {/* 1. 등신·부위 비례 태그와 양발 바닥 고정 IK */}
-      {canScale || canPoseLegs ? <details className="group" open>
-        <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 px-3.5 py-2.5 text-xs font-bold text-fg hover:bg-raised/60 [word-break:keep-all]">
+      {/* 선택한 배역의 체형과 무릎 굽힘 */}
+      {canAdjustBody || canPoseLegs ? <details className="group" open>
+        <summary className="flex min-h-11 cursor-pointer list-none flex-wrap items-center justify-between gap-2 px-3.5 py-2.5 text-xs font-bold text-fg hover:bg-raised/60 [word-break:keep-all]">
           <span className="inline-flex items-center gap-1.5">
             <Scale size={13} className="text-accent" aria-hidden />
             {bt("인물 비율과 자세", "Character proportions and pose")}
           </span>
-          <span
+          {canPoseLegs ? <span
             data-testid="unified-stage-com-badge"
             className={cn(
               "rounded-md border px-1.5 py-0.5 text-xs font-semibold tabular-nums",
@@ -218,108 +208,30 @@ export function StudioUnifiedStageRigAndCroquisSection({
                   : "border-warn/45 bg-panel text-warn",
             )}
           >
-            {comBalance.labelKo}
-          </span>
+            {bt(comBalance.labelKo, comBalance.state === "balanced" ? "Balanced" : comBalance.state === "dynamic-lean" ? "Leaning" : "Off balance")}
+          </span> : null}
         </summary>
 
         <fieldset disabled={busy} className="min-w-0 space-y-3.5 border-t border-line px-3.5 py-3">
-          {canScale ? <div>
-            <div className="mb-1.5 flex items-center justify-between text-xs">
-              <span className="font-semibold text-fg-2">
-                {bt("웹툰 체형·등신 비례 태그", "Body Proportion Tags")}
-              </span>
-              <span className="font-semibold tabular-nums text-accent">
-                {proportionEval.clampedSpec.headUnits.toFixed(1)}등신 · {proportionEval.clampedSpec.heightCm}cm
-              </span>
-            </div>
-            <div className="grid grid-cols-2 gap-1.5">
-              {STUDIO_STAGE_PROPORTION_PRESETS.map((preset) => {
-                const active = Math.abs(proportionSpec.headUnits - preset.spec.headUnits) < 0.15;
-                return (
-                  <button
-                    key={preset.id}
-                    type="button"
-                    disabled={busy}
-                    aria-pressed={active}
-                    data-testid={`unified-proportion-preset-${preset.id}`}
-                    onClick={() => applyProportionSpecToStage(preset.spec, preset.labelKo)}
-                    className={cn(
-                      "flex min-h-11 flex-col items-start justify-center rounded-lg border px-2.5 py-1.5 text-left transition-colors [word-break:keep-all]",
-                      active
-                        ? "border-accent bg-accent-soft text-accent"
-                        : "border-line bg-card text-fg-2 hover:bg-raised hover:text-fg",
-                    )}
-                  >
-                    <span className="text-xs font-semibold text-accent">{preset.badgeKo}</span>
-                    <span className="text-xs font-semibold">{preset.labelKo}</span>
-                  </button>
-                );
-              })}
-            </div>
-
-            <div className="mt-2.5 grid grid-cols-2 gap-2.5">
-              <div>
-                <label htmlFor={`${uid}-head-units`} className="flex items-center justify-between text-xs text-fg-2">
-                  <span>{bt("등신비", "Head Ratio")}</span>
-                  <span className="font-semibold tabular-nums text-fg">{proportionSpec.headUnits.toFixed(1)}</span>
-                </label>
-                <input
-                  id={`${uid}-head-units`}
-                  type="range"
-                  min={5.0}
-                  max={9.0}
-                  step={0.1}
-                  value={proportionSpec.headUnits}
-                  onChange={(e) =>
-                    applyProportionSpecToStage({
-                      ...proportionSpec,
-                      headUnits: Number(e.currentTarget.value),
-                    })
-                  }
-                  className="min-h-11 w-full accent-accent"
-                />
-              </div>
-              <div>
-                <label htmlFor={`${uid}-leg-ratio`} className="flex items-center justify-between text-xs text-fg-2">
-                  <span>{bt("다리 길이 비율", "Leg Ratio")}</span>
-                  <span className="font-semibold tabular-nums text-fg">×{proportionSpec.legRatio.toFixed(2)}</span>
-                </label>
-                <input
-                  id={`${uid}-leg-ratio`}
-                  type="range"
-                  min={0.84}
-                  max={1.24}
-                  step={0.02}
-                  value={proportionSpec.legRatio}
-                  onChange={(e) =>
-                    applyProportionSpecToStage({
-                      ...proportionSpec,
-                      legRatio: Number(e.currentTarget.value),
-                    })
-                  }
-                  className="min-h-11 w-full accent-accent"
-                />
-              </div>
-            </div>
-          </div> : null}
+          {canAdjustBody ? <StudioStageBodyControls h={h} busy={busy} onNotice={onNotice} /> : null}
 
           {canPoseLegs ? <div className="border-t border-line pt-3">
             <div className="mb-1.5 flex items-center justify-between text-xs">
               <span className="font-semibold text-fg-2">
-                {bt("양발 바닥 고정 IK (골반·체중심)", "Foot-Pinned Full-Body IK")}
+                {bt("무릎 굽힘과 무게중심", "Knees and balance")}
               </span>
               <button
                 type="button"
                 onClick={() => applyFootPinnedIkToStage(0, 0, 0)}
                 className="min-h-11 min-w-11 rounded px-1.5 text-xs font-medium text-fg-3 hover:bg-raised hover:text-fg"
               >
-                {bt("초기화", "Reset")}
+                {bt("기본 자세", "Base pose")}
               </button>
             </div>
             <div className="space-y-2">
               <div>
                 <label htmlFor={`${uid}-ik-drop`} className="flex items-center justify-between text-xs text-fg-2">
-                  <span>{bt("골반 낮추기 (무릎 자동 굽힘)", "Pelvis Squat Drop")}</span>
+                  <span>{bt("골반 낮추기", "Squat depth")}</span>
                   <span className="font-semibold tabular-nums text-fg">{pelvisDropCm}cm</span>
                 </label>
                 <input
@@ -367,7 +279,9 @@ export function StudioUnifiedStageRigAndCroquisSection({
                   />
                 </div>
               </div>
-              <p className="text-xs leading-relaxed text-fg-3 [word-break:keep-all]">{comBalance.summaryKo}</p>
+              <p className="text-xs leading-relaxed text-fg-2 [word-break:keep-all]">
+                {bt("무릎과 발목 각도를 함께 조절해요. 발 위치는 고정되지 않아요.", "Knees and ankles bend together. Feet may shift.")}
+              </p>
             </div>
           </div> : null}
         </fieldset>
