@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-import { resolveStudioActiveToolCommandId } from "./studio-active-tool-command";
-import { resolveStudioFocusActiveTool } from "./studio-shell/studio-focus-quick-controls-bridge";
+import { resolveStudioActiveToolCommandId } from "../studio-active-tool-command";
+import { resolveStudioFocusActiveTool } from "../studio-shell/studio-focus-quick-controls-bridge";
 
 const base = { tool: "select", drawMode: "pen" } as const;
 

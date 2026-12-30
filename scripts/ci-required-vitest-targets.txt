@@ -1709,6 +1709,7 @@ apps/web/src/domains/creator/shading/studio-normal-lighting-commit.test.ts
 apps/web/src/domains/creator/shading/studio-normal-lighting-history.test.tsx
 apps/web/src/domains/creator/shading/studio-normal-lighting-runtime.test.ts
 apps/web/src/domains/creator/shading/studio-normal-lighting.test.ts
+apps/web/src/domains/creator/shortcuts/studio-active-tool-command.test.ts
 apps/web/src/domains/creator/shortcuts/studio-command-shortcut.test.tsx
 apps/web/src/domains/creator/shortcuts/studio-expanded-ecosystem-commands.test.ts
 apps/web/src/domains/creator/shortcuts/studio-page-shortcut-dispatcher.lasso.test.ts
@@ -1746,7 +1747,6 @@ apps/web/src/domains/creator/storyworld/plausibility/StudioStoryPlausibilityHub.
 apps/web/src/domains/creator/storyworld/reverse-analysis/StudioReverseWorldviewPanel.test.tsx
 apps/web/src/domains/creator/storyworld/reverse-analysis/reverse-style-dna-extractor.test.ts
 apps/web/src/domains/creator/storyworld/studio-storyworld-lab.css.test.ts
-apps/web/src/domains/creator/studio-active-tool-command.test.ts
 apps/web/src/domains/creator/studio-blend-preview.test.ts
 apps/web/src/domains/creator/studio-browser-kv-authority-boundary.test.ts
 apps/web/src/domains/creator/studio-command-catalog-inventory.test.ts
