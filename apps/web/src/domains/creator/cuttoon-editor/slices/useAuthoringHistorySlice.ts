@@ -101,8 +101,8 @@ export function useAuthoringHistorySlice({
   } = editorNavigationCrdtSlice;
   const {
     elements, canvasH, canvasW, groups, animTimeline, elementById, activeElementsRef,
-    activeSurfaceReviewLockedRef, scopedCanvasBoundaryRef, webtoonTheme, setWebtoonTheme, setBg, setBgGrad,
-    setCanvasH, setSceneSnapshotOpen, studioCommentViewDocument, studioTeamCommentsWorkId
+    activeSurfaceReviewLockedRef, scopedCanvasBoundaryRef, webtoonTheme, setWebtoonTheme,
+    setSceneSnapshotOpen, studioCommentViewDocument, studioTeamCommentsWorkId
   } = artboardMacroSlice;
   const {
     setPendingSaveIntent, isMobile, propsSheetRef, titleInputRef, mobileSheetAutofocusTargetRef,
@@ -271,7 +271,7 @@ export function useAuthoringHistorySlice({
     captureDeferredComipoAction, canApplyDeferredComipoAction, applyQuickComicInput, applySceneSnapshot, startFromExample,
   } = useStudioQuickComic({
     elements, pages, activePage, activePageIndex, collaborationDocumentLocked, collaborationLockMessage, pagesHistoryRef, pagesHiRef,
-    comipoActionBusyRef, captureStudioMutationTicket, canApplyStudioMutation, setCanvasH, setBg, setBgGrad, setWebtoonTheme, setCurrentTemplate,
+    comipoActionBusyRef, captureStudioMutationTicket, canApplyStudioMutation, currentPageIdRef, masterEditModeRef, setWebtoonTheme, setCurrentTemplate,
     setTool, setMenu, setSelectedId, setMarqueeIds, setQuickComicOpen, setSceneSnapshotOpen, dismissQuickStart, commit, commitPages, undo,
     announceDrawingShortcut, setError,
   });
