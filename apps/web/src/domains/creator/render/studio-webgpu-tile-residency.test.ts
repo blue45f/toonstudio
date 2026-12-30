@@ -55,6 +55,7 @@ describe("StudioWebGpuTileResidency", () => {
           fill: entry.bytes[0] ?? -1,
           residentDuringFlush: holder.current?.has(tx, ty) ?? false,
         });
+        return true;
       },
     });
     holder.current = residency;
@@ -80,7 +81,7 @@ describe("StudioWebGpuTileResidency", () => {
   });
 
   it("pin된 타일을 LRU 퇴거에서 보호하고 모든 타일이 pin되어 있으면 조용히 버리지 않고 false를 반환한다", () => {
-    const onFlush = vi.fn();
+    const onFlush = vi.fn(() => true);
     const residency = new StudioWebGpuTileResidency({
       maxBytes: 2_000,
       onFlushDirtyTile: onFlush,
@@ -142,8 +143,11 @@ describe("StudioWebGpuTileResidency", () => {
         expect(residency.evict(tx, ty)).toBe(false); // reentrant removal is forbidden
         if (fail) {
           entry.bytes[0] = 99; // consumer receives a snapshot, not the resident buffer
+          residency.get(tx, ty)!.bytes[0] = 98;
+          residency.peek(tx, ty)!.bytes[0] = 97;
           throw new Error("synthetic flush rejection");
         }
+        return true;
       },
     });
     expect(residency.put({ tx: 0, ty: 0, bytes: original, revision: 9, contentDigest: "old", dirty: true })).toBe(true);
@@ -160,11 +164,18 @@ describe("StudioWebGpuTileResidency", () => {
     expect(residency.dispose()).toBe(true);
   });
 
-  it("거부나 비동기 결과를 동기 플러시 성공으로 기록하지 않는다", async () => {
-    for (const onFlushDirtyTile of [() => false, async () => { throw new Error("async rejection"); }]) {
+  it("명시적인 true 없는 결과를 동기 플러시 성공으로 기록하지 않는다", async () => {
+    for (const callback of [() => undefined, () => false, async () => true, async () => { throw new Error("async rejection"); }]) {
+      // Simulate untyped/JavaScript callers violating the synchronous boolean contract.
+      const onFlushDirtyTile = callback as unknown as () => boolean;
       const residency = new StudioWebGpuTileResidency({ maxBytes: 1000, onFlushDirtyTile });
       expect(residency.put({ tx: 0, ty: 0, bytes: makeBytes(1000, 3), dirty: true })).toBe(true);
       expect(residency.flushTile(0, 0)).toBe(false);
+      expect(residency.put({ tx: 1, ty: 0, bytes: makeBytes(1000, 4) })).toBe(false);
+      expect(residency.put({ tx: 0, ty: 0, bytes: makeBytes(1000, 5) })).toBe(false);
+      expect(residency.evict(0, 0)).toBe(false);
+      expect(residency.clear()).toBe(0);
+      expect(residency.peek(0, 0)?.bytes).toEqual(makeBytes(1000, 3));
       expect(residency.dispose()).toBe(false);
       await Promise.resolve();
       expect(residency.stats()).toMatchObject({ dirtyCount: 1, flushedDirtyCount: 0, disposed: false });

@@ -38,12 +38,12 @@ export interface StudioWebGpuResidentTile {
 
 export interface StudioWebGpuTileResidencyOptions {
   readonly maxBytes?: number;
-  /** Synchronous flush acknowledgement; throwing or returning without a synchronous receipt prevents removal. */
+  /** Synchronous flush acknowledgement; only an explicit synchronous true acknowledges; throwing or any other result prevents removal. */
   readonly onFlushDirtyTile?: (
     tx: number,
     ty: number,
     entry: StudioWebGpuResidentTile,
-  ) => void;
+  ) => boolean;
 }
 
 export interface StudioWebGpuTileResidencyStats extends SparseTileLruCacheStats {
@@ -85,7 +85,7 @@ export class StudioWebGpuTileResidency {
     tx: number,
     ty: number,
     entry: StudioWebGpuResidentTile,
-  ) => void;
+  ) => boolean;
   private readonly cache: SparseTileLruCache;
   private readonly meta = new Map<number, ResidentMeta>();
   private readonly pinCounts = new Map<number, number>();
@@ -103,16 +103,18 @@ export class StudioWebGpuTileResidency {
 
   get(tx: number, ty: number): StudioWebGpuResidentTile | undefined {
     const key = assertValidSparseTileCoord(tx, ty);
-    const page = this.cache.get(key);
+    const page = this.flushing ? this.cache.peek(key) : this.cache.get(key);
     if (!page) return undefined;
-    return this.materialize(tx, ty, key, page.rgba8, page.opticalMass64K, this.cache.isDirty(key));
+    return this.materialize(tx, ty, key, this.flushing ? page.rgba8.slice() : page.rgba8,
+      this.flushing ? page.opticalMass64K.slice() : page.opticalMass64K, this.cache.isDirty(key));
   }
 
   peek(tx: number, ty: number): StudioWebGpuResidentTile | undefined {
     const key = assertValidSparseTileCoord(tx, ty);
     const page = this.cache.peek(key);
     if (!page) return undefined;
-    return this.materialize(tx, ty, key, page.rgba8, page.opticalMass64K, this.cache.isDirty(key));
+    return this.materialize(tx, ty, key, this.flushing ? page.rgba8.slice() : page.rgba8,
+      this.flushing ? page.opticalMass64K.slice() : page.opticalMass64K, this.cache.isDirty(key));
   }
 
   has(tx: number, ty: number): boolean {
@@ -241,7 +243,7 @@ export class StudioWebGpuTileResidency {
       // Snapshot the bytes so a failing consumer cannot mutate the resident page passed to it.
       const entry = this.materialize(tx, ty, key, page.rgba8.slice(), page.opticalMass64K.slice(), true);
       const result: unknown = this.onFlushDirtyTile(tx, ty, entry);
-      if (result !== undefined && result !== true) {
+      if (result !== true) {
         // A thenable is not a synchronous durability acknowledgement.
         if (result && typeof (result as PromiseLike<unknown>).then === "function") void Promise.resolve(result).catch(() => {});
         return false;
