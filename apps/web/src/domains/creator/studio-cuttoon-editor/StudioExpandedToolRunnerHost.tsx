@@ -13,7 +13,7 @@ import {
   AlertTriangle,
   ArrowLeft,
   CheckCircle2,
-  Cpu,
+  ChevronDown,
   Play,
   RotateCcw,
   Compass,
@@ -30,6 +30,9 @@ import {
   type ReactNode,
 } from "react";
 
+import { ActionIcon } from "@/shared/components/icons/ActionIcon";
+import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { expandedToolName } from "../shortcuts/studio-expanded-tool-names";
 import { useT } from "@/shared/lib/i18n";
 import { cn } from "@/shared/lib/utils";
 import type { StudioExpandedEcosystemCommand } from "../shortcuts/studio-expanded-ecosystem-commands";
@@ -172,7 +175,7 @@ function resultHeading(report: LiveEngineExecutionReport, t: Translate): string 
   if (report.status === "error") return t("studio.expandedToolSample.result.error", "예시 실행 중 오류가 났어요. 오류 내용을 확인해 주세요.");
   if (report.status === "inspect-only") return t("studio.expandedToolSample.result.inspect", "모듈 구조만 확인했어요 · 문서에는 반영하지 않아요");
   if (report.input === "no-args") return t("studio.expandedToolSample.result.export", "함수를 인자 없이 실행했어요 · 문서에는 반영하지 않아요");
-  return t("studio.expandedToolSample.result.sample", "예시 데이터로 모듈을 실행했어요 · 문서에는 반영하지 않아요");
+  return t("studio.expandedToolSample.result.sample", "예시를 실행했어요. 원고는 그대로예요.");
 }
 
 const CHIP_BTN = "inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-line bg-card px-3 text-xs font-semibold text-fg-2 transition-colors hover:bg-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent";
@@ -187,6 +190,8 @@ function EngineToolStage({
   onCloseDrawer,
 }: EngineToolStageProps): ReactElement {
   const t = useT();
+  const bt = useBilingual("StudioExpandedToolRunnerHost");
+  const { glyph } = expandedToolName(command);
   const inspection = useMemo(() => inspectLoadedEcosystemModule(loadedModule), [loadedModule]);
   const sampleAdapter = getExpandedEngineSampleAdapter(command.panelLoaderId);
   const [report, setReport] = useState<LiveEngineExecutionReport | null>(null);
@@ -231,15 +236,12 @@ function EngineToolStage({
                 <span>{t(sampleAdapter.title[0], sampleAdapter.title[1])}</span>
               </div>
               <p className="text-xs leading-relaxed text-fg-2">{t(sampleAdapter.description[0], sampleAdapter.description[1])}</p>
-              <p className="text-xs leading-relaxed text-fg-3">
-                {t("studio.expandedToolSample.intro", "실제 엔진 모듈을 예시 데이터로 실행해 봐요. 결과는 여기에만 보이고 원고에는 들어가지 않아요.")}
-              </p>
             </div>
             <span
               data-testid="expanded-tool-document-apply-status"
-              className="shrink-0 rounded-md border border-line bg-panel px-2 py-1 text-xs font-medium text-fg-2"
+              className="text-xs text-fg-2"
             >
-              {t("studio.expandedToolSample.badge", "문서 반영: 아직 지원하지 않아요")}
+              {t("studio.expandedToolSample.badge", "이 예시는 원고를 바꾸지 않아요.")}
             </span>
           </div>
 
@@ -367,42 +369,19 @@ function EngineToolStage({
           </div>
         </section>
       ) : (
-        <section className="space-y-3 rounded-xl border border-line bg-card p-4">
-          <div className="flex flex-wrap items-start justify-between gap-2">
-            <div className="min-w-0 space-y-1">
-              <div className="flex items-center gap-1.5 text-xs font-semibold text-accent">
-                <Cpu className="h-4 w-4 shrink-0" aria-hidden />
-                <span>{t("studio.expandedToolSample.engine.loaded", "엔진 모듈을 불러왔어요")}</span>
-              </div>
-              <p className="text-xs leading-relaxed text-fg-2">
-                {command.competitorAliases[0]?.conceptNote ?? "동적 로드된 엔진 모듈을 바로 점검하고 실행할 수 있어요."}
-              </p>
-              <p className="text-xs leading-relaxed text-fg-3">
-                {t("studio.expandedToolSample.intro", "실제 엔진 모듈을 예시 데이터로 실행해 봐요. 결과는 여기에만 보이고 원고에는 들어가지 않아요.")}
-              </p>
-            </div>
-            <div className="flex flex-wrap items-center gap-1.5">
-              <span
-                data-testid="expanded-tool-document-apply-status"
-                className="shrink-0 rounded-md border border-line bg-panel px-2 py-1 text-xs font-medium text-fg-2"
-              >
-                {t("studio.expandedToolSample.badge", "문서 반영: 아직 지원하지 않아요")}
-              </span>
-              <span className="shrink-0 rounded-md border border-line bg-panel px-2 py-1 text-xs font-medium tabular-nums text-fg-2">
-                내보내기 {inspection.totalExports}건
-              </span>
-            </div>
+        <section className="flex flex-col items-center gap-3 rounded-xl border border-line bg-card p-5 text-center">
+          <ActionIcon icon={Compass} size={48} glyph={glyph} />
+          <div className="space-y-1">
+            <h4 className="text-sm font-semibold text-fg">{t("studio.expandedToolSample.engine.loaded", "예시를 살펴보세요")}</h4>
+            <p className="text-xs leading-relaxed text-fg-2">{t("studio.expandedToolSample.intro", "예시 자료로 실행하면 여기서 결과를 볼 수 있어요.")}</p>
+            <p className="text-xs leading-relaxed text-fg-2" data-testid="expanded-tool-document-apply-status">
+              {t("studio.expandedToolSample.badge", "이 예시는 원고를 바꾸지 않아요.")}
+            </p>
           </div>
-
-          <div className="flex flex-wrap items-center gap-2">
-            <button type="button" data-testid="expanded-tool-engine-run-sample" onClick={handleRunSample} className={RUN_BTN}>
-              <Play className="h-3.5 w-3.5" aria-hidden />
-              {t("studio.expandedToolSample.run", "예시로 실행해 보기")}
-            </button>
-            <span className="text-xs tabular-nums text-fg-3">
-              함수 {inspection.functions.length}개 · 상수 {inspection.constants.length}개
-            </span>
-          </div>
+          <button type="button" data-testid="expanded-tool-engine-run-sample" onClick={handleRunSample} className={RUN_BTN}>
+            <Play className="h-3.5 w-3.5" aria-hidden />
+            {t("studio.expandedToolSample.run", "예시로 실행해 보기")}
+          </button>
         </section>
       )}
 
@@ -449,59 +428,64 @@ function EngineToolStage({
         </section>
       ) : null}
 
-      <section className="space-y-2 rounded-xl border border-line bg-card p-3.5">
-        <div className="flex items-center justify-between gap-2">
-          <h3 className="text-xs font-semibold text-fg">실제 불러온 함수 목록</h3>
-          <span className="text-xs tabular-nums text-fg-3">{inspection.functions.length}개</span>
-        </div>
-        {inspection.functions.length === 0 ? (
-          <p className="text-xs text-fg-3">호출 가능한 함수 내보내기가 없어요.</p>
-        ) : (
-          <div className="flex flex-wrap gap-1.5">
-            {inspection.functions.slice(0, 24).map((fn) =>
-              fn.arity === 0 && !fn.name.endsWith("Error") ? (
-                <button
-                  key={fn.name}
-                  type="button"
-                  data-testid={`engine-export-fn-${fn.name}`}
-                  onClick={() => setReport(executeNamedModuleExport(loadedModule, fn.name))}
-                  className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-accent/50 bg-panel px-2.5 text-xs text-fg transition-colors hover:bg-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
-                >
-                  <Play className="h-3 w-3 shrink-0 text-accent" aria-hidden />
-                  <code className="break-all font-mono text-xs">{fn.name}</code>
-                </button>
-              ) : (
-                <span
-                  key={fn.name}
-                  className="inline-flex items-center gap-1 rounded-lg border border-line bg-panel px-2.5 py-1.5 text-xs text-fg-2"
-                >
-                  <code className="break-all font-mono text-xs text-fg">{fn.name}</code>
-                  <span className="tabular-nums text-fg-3">({fn.arity})</span>
-                </span>
-              ),
-            )}
-          </div>
-        )}
-      </section>
+      <details data-testid="expanded-tool-technical-details" className="group/tech rounded-xl border border-line bg-card">
+        <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between px-3.5 text-xs font-medium text-fg-2">
+          {bt("기술 정보", "Technical details")}
+          <ChevronDown className="h-4 w-4 group-open/tech:rotate-180" aria-hidden />
+        </summary>
+        <section className="space-y-2 border-t border-line p-3.5">
+          <h4 className="text-xs font-semibold text-fg">
+            {bt(`함수 ${inspection.functions.length}개`, `Functions (${inspection.functions.length})`)}
+          </h4>
+          {inspection.functions.length === 0 ? (
+            <p className="text-xs text-fg-3">{bt("표시할 함수가 없어요.", "No available functions.")}</p>
+          ) : (
+            <div className="flex flex-wrap gap-1.5">
+              {inspection.functions.slice(0, 24).map((fn) =>
+                fn.arity === 0 && !fn.name.endsWith("Error") ? (
+                  <button
+                    key={fn.name}
+                    type="button"
+                    data-testid={`engine-export-fn-${fn.name}`}
+                    onClick={() => setReport(executeNamedModuleExport(loadedModule, fn.name))}
+                    className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-accent/50 bg-panel px-2.5 text-xs text-fg transition-colors hover:bg-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                  >
+                    <Play className="h-3 w-3 shrink-0 text-accent" aria-hidden />
+                    <code className="break-all font-mono text-xs">{fn.name}</code>
+                  </button>
+                ) : (
+                  <span
+                    key={fn.name}
+                    className="inline-flex min-w-0 max-w-full items-center gap-1 rounded-lg border border-line bg-panel px-2.5 py-1.5 text-xs text-fg-2"
+                  >
+                    <code className="break-all font-mono text-xs text-fg">{fn.name}</code>
+                    <span className="tabular-nums text-fg-3">({fn.arity})</span>
+                  </span>
+                ),
+              )}
+            </div>
+          )}
+        </section>
 
-      {inspection.constants.length > 0 ? (
-        <details className="rounded-xl border border-line bg-card">
-          <summary className="flex min-h-11 cursor-pointer items-center justify-between px-3.5 text-xs font-semibold text-fg">
-            <span>내장 상수 · 프리셋</span>
-            <span className="rounded-md border border-line bg-panel px-2 py-0.5 text-xs tabular-nums text-fg-2">
-              {inspection.constants.length}
-            </span>
-          </summary>
-          <ul className="divide-y divide-line border-t border-line px-3.5 py-1 text-xs">
-            {inspection.constants.slice(0, 20).map((item) => (
-              <li key={item.name} className="flex flex-wrap items-center justify-between gap-2 py-2">
-                <code className="break-all font-mono text-fg">{item.name}</code>
-                <span className="text-fg-3">{item.valueSummary}</span>
-              </li>
-            ))}
-          </ul>
-        </details>
-      ) : null}
+        {inspection.constants.length > 0 ? (
+          <details className="rounded-xl border border-line bg-card">
+            <summary className="flex min-h-11 cursor-pointer items-center justify-between px-3.5 text-xs font-semibold text-fg">
+              <span>{bt("내장 상수와 프리셋", "Constants and presets")}</span>
+              <span className="rounded-md border border-line bg-panel px-2 py-0.5 text-xs tabular-nums text-fg-2">
+                {inspection.constants.length}
+              </span>
+            </summary>
+            <ul className="divide-y divide-line border-t border-line px-3.5 py-1 text-xs">
+              {inspection.constants.slice(0, 20).map((item) => (
+                <li key={item.name} className="flex flex-wrap items-center justify-between gap-2 py-2">
+                  <code className="break-all font-mono text-fg">{item.name}</code>
+                  <span className="text-fg-3">{item.valueSummary}</span>
+                </li>
+              ))}
+            </ul>
+          </details>
+        ) : null}
+      </details>
     </div>
   );
 }
@@ -516,6 +500,9 @@ export function StudioExpandedToolRunnerHost({
   onCommitSeededCanvasPages,
 }: StudioExpandedToolRunnerHostProps): ReactElement {
   const t = useT();
+  const bt = useBilingual("StudioExpandedToolRunnerHost");
+  const { ko, en } = expandedToolName(command);
+  const toolLabel = bt(ko, en);
   const resolvedProjectId = resolveActiveExpandedProjectId(projectId);
   // 알림 영역은 늘 그려 두고 글자만 바꾼다(글자와 함께 새로 붙으면 화면 읽기 프로그램이 놓치기 쉽다).
   const activity = useStudioExpandedToolLiveNotice();
@@ -555,7 +542,7 @@ export function StudioExpandedToolRunnerHost({
             className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-lg border border-line bg-card px-3 text-xs font-medium text-fg transition-[background-color,border-color,color,transform] duration-150 hover:bg-raised enabled:active:scale-[0.98] motion-reduce:transition-none motion-reduce:transform-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
           >
             <ArrowLeft className="h-4 w-4 shrink-0" aria-hidden />
-            <span>도구 목록</span>
+            <span>{bt("목록", "Back")}</span>
             <kbd className="hidden rounded border border-line bg-panel px-1 py-0.5 font-mono text-xs text-fg-2 sm:inline">
               Esc
             </kbd>
@@ -563,7 +550,7 @@ export function StudioExpandedToolRunnerHost({
 
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-1.5">
-              <h3 className="truncate text-sm font-semibold text-fg">{command.koreanLabel}</h3>
+              <h3 className="text-sm font-semibold leading-snug text-fg [overflow-wrap:anywhere]">{toolLabel}</h3>
               <span
                 className={cn(
                   "shrink-0 rounded-md border px-1.5 py-0.5 text-xs font-medium",
@@ -571,8 +558,8 @@ export function StudioExpandedToolRunnerHost({
                 )}
               >
                 {hasUiComponent
-                  ? t("studio.expandedToolSample.mode.panel", "패널 실행 중")
-                  : t("studio.expandedToolSample.mode.engine", "엔진 예시 실행")}
+                  ? t("studio.expandedToolSample.mode.panel", "작업 패널")
+                  : t("studio.expandedToolSample.mode.engine", "예시 전용")}
               </span>
             </div>
           </div>
@@ -583,7 +570,7 @@ export function StudioExpandedToolRunnerHost({
             type="button"
             data-testid="expanded-tool-runner-close"
             onClick={onCloseDrawer}
-            aria-label="확장 전문 도구 서랍 닫기"
+            aria-label={bt("확장 전문 도구 서랍 닫기", "Close expanded tools")}
             className="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-lg border border-line bg-card text-fg-2 transition-colors hover:bg-raised hover:text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
           >
             <X className="h-4 w-4" aria-hidden />
@@ -600,12 +587,12 @@ export function StudioExpandedToolRunnerHost({
           <div className="space-y-2 rounded-xl border border-line bg-card p-4 text-xs text-fg-2">
             <div className="flex items-center gap-1.5 font-semibold text-fg">
               <Wrench className="h-4 w-4 text-fg-2" aria-hidden />
-              <span>준비 중인 기능</span>
+              <span>{bt("준비 중인 기능", "Coming soon")}</span>
             </div>
             <p>{command.unavailableReason ?? loadedModule.unavailableReason}</p>
           </div>
         ) : hasUiComponent && primaryExportName ? (
-          <ToolRunnerErrorBoundary key={command.id} toolLabel={command.koreanLabel} onBack={onBack}>
+          <ToolRunnerErrorBoundary key={command.id} toolLabel={toolLabel} onBack={onBack}>
             <div data-testid="expanded-tool-ui-stage" className="min-w-0 space-y-3">
               <StudioExpandedToolUiStage
                 loaderId={command.panelLoaderId}

@@ -8,6 +8,7 @@
  */
 import { STUDIO_STANDARD_SEVEN_MENU_GROUPS, type StudioStandardSevenMenuId } from "../studio-main-menu-group-spec";
 import { STUDIO_FORBIDDEN_DEFAULT_UI_TERMS } from "../workspace/product-ia";
+import { expandedToolName } from "./studio-expanded-tool-names";
 
 import type { StudioEcosystemLoaderId } from "../studio-cuttoon-editor/studio-ecosystem-lazy-registry";
 
@@ -342,7 +343,7 @@ export const STUDIO_EXPANDED_ECOSYSTEM_COMMANDS: readonly StudioExpandedEcosyste
 
   // ── 7. 보기/도움말 (`view-help`) ───────────────────────────────────────
   cmd("eco.view.webtoon-view-area", "view-help", "스마트폰 세로 시야 미리보기 영역", "webtoon-view-area-overlay", [
-    al("CSP", ["on-screen area (webtoon)", "스마트폰 미리보기 영역", "세로 스크롤 프레임"], "독자 휴대폰 9:16·9:19.5 화면 비율로 컷 호흡과 대사 가독성 즉시 검수"),
+    al("CSP", ["on-screen area (webtoon)", "스마트폰 미리보기 영역", "세로 스크롤 프레임", "웹툰용 표시 범위", "휴대폰 미리보기", "휴대폰 화면", "모바일 미리보기", "phone preview", "phone frame", "phone screen preview"], "독자 휴대폰 9:16·9:19.5 화면 비율로 컷 호흡과 대사 가독성 즉시 검수"),
   ]),
   cmd("eco.view.companion-pairing", "view-help", "모바일 컴패니언 QR 연결", "remote-companion-pairing-engine", [
     al("CSP", ["companion mode", "컴패니언 모드", "모바일 보조 컨트롤러"], "스마트폰을 무선 퀵액세스·컬러휠·서브뷰·세로 미리보기 보조기로 페어링"),
@@ -354,37 +355,59 @@ export const STUDIO_EXPANDED_ECOSYSTEM_COMMANDS: readonly StudioExpandedEcosyste
 
 const VALID_SEVEN_MENU_IDS: ReadonlySet<string> = new Set(STUDIO_STANDARD_SEVEN_MENU_GROUPS.map((g) => g.id));
 
-/** 확장 도구 서랍에서 한국어 라벨 · 다른 앱의 이름 · 다국어 별칭으로 찾는다. */
+function searchText(value: string): string {
+  const text = value.trim().toLowerCase();
+  // 영어 단어를 이어 붙이면 'line art'가 제품명 'Linear'와 일치한다.
+  return /[가-힣]/u.test(text) ? text.replace(/\s+/gu, "") : text.replace(/\s+/gu, " ");
+}
+
+function isExactProductName(product: string, normalized: string): boolean {
+  return product === normalized ||
+    (product === "csp" && ["클튜", "클립스튜디오", "clipstudio", "clip studio", "clip studio paint"].includes(normalized));
+}
+
+/** 분류 이름의 부분 일치와 혼동하지 않도록 명시적인 제품명·별칭만 판별한다. */
+export function isExactExpandedProductQuery(query: string, commands: readonly StudioExpandedEcosystemCommand[]): boolean {
+  const normalized = searchText(query);
+  return normalized !== "" && commands.some((command) =>
+    command.competitorAliases.some((entry) => isExactProductName(searchText(entry.product), normalized)));
+}
+
+/** 지금 보이는 이름과 예전 이름, 다른 앱의 별칭을 한 곳에서 찾는다. */
 export function searchExpandedEcosystemCommands(
   query: string,
   commands: readonly StudioExpandedEcosystemCommand[] = STUDIO_EXPANDED_ECOSYSTEM_COMMANDS,
 ): readonly StudioExpandedCommandSearchHit[] {
-  const normalized = query.trim().toLowerCase();
+  const normalized = searchText(query);
   if (!normalized) return commands.map((command) => ({ command, score: 1, matchedField: "label" as const }));
 
   const hits: StudioExpandedCommandSearchHit[] = [];
   for (const command of commands) {
-    const labelLower = command.koreanLabel.toLowerCase();
+    const { ko, en } = expandedToolName(command);
+    const labels = [ko, en, command.koreanLabel].map(searchText);
     const idLower = command.id.toLowerCase();
 
-    if (labelLower === normalized) {
+    if (labels.includes(normalized)) {
       hits.push({ command, score: 100, matchedField: "label" });
       continue;
     }
-    if (labelLower.includes(normalized)) {
-      hits.push({ command, score: labelLower.startsWith(normalized) ? 90 : 80, matchedField: "label" });
+    if (labels.some((label) => label.includes(normalized))) {
+      const prefix = labels.some((label) => label.startsWith(normalized));
+      hits.push({ command, score: prefix ? 90 : 80, matchedField: "label" });
       continue;
     }
 
     let bestAliasScore = 0;
     let aliasField: "alias" | "product" = "alias";
     for (const entry of command.competitorAliases) {
-      if (entry.product.toLowerCase().includes(normalized) && 70 > bestAliasScore) {
+      const product = searchText(entry.product);
+      const matchesProduct = product.includes(normalized) || isExactProductName(product, normalized);
+      if (matchesProduct && 70 > bestAliasScore) {
         bestAliasScore = 70;
         aliasField = "product";
       }
       for (const term of entry.terms) {
-        const termLower = term.toLowerCase();
+        const termLower = searchText(term);
         if (termLower === normalized && 95 > bestAliasScore) {
           bestAliasScore = 95;
           aliasField = "alias";
@@ -393,7 +416,7 @@ export function searchExpandedEcosystemCommands(
           aliasField = "alias";
         }
       }
-      if (entry.conceptNote.toLowerCase().includes(normalized) && 55 > bestAliasScore) {
+      if (searchText(entry.conceptNote).includes(normalized) && 55 > bestAliasScore) {
         bestAliasScore = 55;
         aliasField = "alias";
       }

@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { STUDIO_STANDARD_SEVEN_MENU_GROUPS } from "../studio-main-menu-group-spec";
 import { listRegisteredEcosystemLoaderIds } from "../studio-cuttoon-editor/studio-ecosystem-lazy-registry";
+import { expandedToolName } from "./studio-expanded-tool-names";
 
 import {
   STUDIO_EXPANDED_ECOSYSTEM_COMMANDS,
@@ -13,6 +14,32 @@ import {
 } from "./studio-expanded-ecosystem-commands";
 
 describe("studio-expanded-ecosystem-commands", () => {
+  it("모든 도구를 화면 언어와 원래 이름으로 다시 찾는다", () => {
+    for (const command of STUDIO_EXPANDED_ECOSYSTEM_COMMANDS) {
+      const { ko, en } = expandedToolName(command);
+      expect(ko).toMatch(/[가-힣]/u);
+      expect(en).toMatch(/[a-z]/iu);
+      expect(en).not.toMatch(/[가-힣]/u);
+      for (const name of [ko, en, command.koreanLabel]) {
+        expect(searchExpandedEcosystemCommands(name)[0]?.command.id).toBe(command.id);
+      }
+    }
+    const csp = searchExpandedEcosystemCommands("CSP").map((hit) => hit.command.id);
+    expect(searchExpandedEcosystemCommands("클립 스튜디오").map((hit) => hit.command.id)).toEqual(csp);
+  });
+
+  it.each([
+    ["휴대폰 한 화면", "eco.view.webtoon-view-area"],
+    ["휴대폰미리보기", "eco.view.webtoon-view-area"],
+    ["웹툰용 표시 범위", "eco.view.webtoon-view-area"],
+    ["preview a phone screen", "eco.view.webtoon-view-area"],
+    ["스마트폰 세로 시야", "eco.view.webtoon-view-area"],
+    ["대사찾기와바꾸기", "eco.comic.story-find-replace"],
+    ["REFINE VECTOR LINES", "eco.comic.vector-surgery"],
+  ])("평소 쓰는 이름과 기존 이름을 모두 인식한다 (%s)", (query, id) => {
+    expect(searchExpandedEcosystemCommands(query)[0]?.command.id).toBe(id);
+  });
+
   it("Three Doors One Command 정합 검증에서 중복 ID·금지 용어·메뉴 이탈·누락 로더가 0건이다", () => {
     const loaderIds = listRegisteredEcosystemLoaderIds();
     const issues = validateExpandedEcosystemCommands(STUDIO_EXPANDED_ECOSYSTEM_COMMANDS, loaderIds);
