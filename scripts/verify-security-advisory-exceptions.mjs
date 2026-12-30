@@ -42,6 +42,9 @@ export function verifyCodeScanningAndDependabotHardening({ root = REPOSITORY_ROO
     "body-parser@>=1.0.0 <1.20.9": "1.20.9",
     "body-parser@>=2.0.0 <2.4.0": "2.4.0",
     "zod@<4.6.6": "4.6.7",
+    tar: "^8.2.2",
+    "minimatch@>=4 <11": "11.0.31",
+    "minimatch@>=11.0.0 <11.0.25": "11.0.31",
   };
   for (const [key, expected] of Object.entries(requiredOverrides)) {
     if (String(overrides[key]) !== String(expected)) {
