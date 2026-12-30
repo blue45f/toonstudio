@@ -59,6 +59,16 @@ describe("studio-pressure-curve-editor", () => {
     expect(addStudioPressureCurvePoint(points, 0.95, 0.95).applied).toBe(false);
   });
 
+  it.each([0.49, 0.5, 0.51])("기존 각진 점 근처에 새 점을 추가하지 않는다 · %s", input => {
+    const added = addStudioPressureCurvePoint(studioPressureCurvePreset("linear"), 0.5, 0.4);
+    const corner = toggleStudioPressureCurveCorner(added.points, 1);
+    const rejected = addStudioPressureCurvePoint(corner.points, input, 0.8);
+    expect(rejected.applied).toBe(false);
+    expect(rejected.points).toEqual(corner.points);
+    expect(rejected.points[1]).toEqual({ input: 0.5, output: 0.4, corner: true });
+    expect(addStudioPressureCurvePoint(corner.points, 0.52, 0.6).applied).toBe(true);
+  });
+
   it("이동은 이웃을 넘지 못하고 단조를 유지한다", () => {
     const base = addStudioPressureCurvePoint(
       studioPressureCurvePreset("linear"), 0.5, 0.5,
