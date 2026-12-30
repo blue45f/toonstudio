@@ -1486,6 +1486,7 @@ apps/web/src/domains/creator/render/studio-webgpu-advanced-live-integration.test
 apps/web/src/domains/creator/render/studio-webgpu-live-receipt-starvation.test.ts
 apps/web/src/domains/creator/render/useStudioDecodedRasterImage.test.tsx
 apps/web/src/domains/creator/render/worker-wasm-offload/worker-wasm-offload.test.ts
+apps/web/src/domains/creator/reverse-kit/StudioReverseAssetKitPanel.test.tsx
 apps/web/src/domains/creator/review/capture
 apps/web/src/domains/creator/review/comment-editor-selection.test.ts
 apps/web/src/domains/creator/review/export
