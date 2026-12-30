@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import ky from "ky";
+import { defaultHttp as ky } from "@/platform/http-client";
 import { toAppApiError } from "@/platform/api";
 
 import { createEmptyProductionWorkspace } from "./studio-production-workspace-runtime";

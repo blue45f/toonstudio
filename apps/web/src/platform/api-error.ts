@@ -1,4 +1,4 @@
-import { HTTPError, TimeoutError } from "ky";
+import { HTTPError, TimeoutError } from "@/platform/http-client";
 import { getLang, FALLBACK_CHAIN, resolveTranslationForDisplay } from "@/shared/lib/i18n-core";
 import { defineStaticSourceText, resolveUiLocale, translateBilingualPair } from "@/shared/lib/i18n-bilingual-copy";
 import { resolveJosa } from "@/shared/lib/resolve-josa";
