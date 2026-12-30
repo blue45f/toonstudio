@@ -21,6 +21,7 @@ import {
 } from "./reverse-perspective-estimator";
 import { usePoserExtractedPoseHandoff } from "./use-poser-extracted-pose-handoff";
 import { stageRefPoseOverlay, type UserPosePresetRecord } from "./user-pose-preset-store";
+import * as userPoseStore from "./user-pose-preset-store";
 
 vi.mock("../bg3d/StudioBg3dViewPanelContent", () => ({
   StudioBg3dViewPanel: () => <div data-testid="mock-bg3d-view-content" />,
@@ -214,6 +215,10 @@ describe("reverse-kit cross-surface handoffs (VARCO seedFile Â· BG3D refCamera Â
     const applyExpression = vi.fn();
     const applyLightingTimeOfDay = vi.fn();
     const applyHandGrip = vi.fn();
+    const editedPose = { joints: { leftUpperArm: [0.1, 0.2, 0.3] as const }, pelvisOffset: [0.1, 0, 0] as const };
+    const editedParams = { ...STUDIO_MANNEQUIN_BODY_PRESETS.hero.params, heightCm: 178 };
+    const readUserPosePreset = vi.fn(() => ({ params: editedParams, pose: editedPose }));
+    const applyUserPosePreset = vi.fn(async () => true);
 
     const { result } = renderHook(() => {
       const [cameraLens, setCameraLens] = useState<"manga-18mm-foreshorten" | "standard-35mm-dialogue">("standard-35mm-dialogue");
@@ -227,6 +232,8 @@ describe("reverse-kit cross-surface handoffs (VARCO seedFile Â· BG3D refCamera Â
       const [handGripRequest, setHandGripRequest] = useState<{ readonly gripId: MultiHandGripPresetId; readonly syncAllActors: boolean; readonly nonce: number }>({ gripId: "open-hand", syncAllActors: false, nonce: 0 });
       const applyBodyRef = useRef<StudioMannequinApplyBody | null>(applyBody);
       const quickActionRef = useRef<Studio3dQuickPoseHandle | null>({
+        readUserPosePreset,
+        applyUserPosePreset,
         setGizmoMode: vi.fn(),
         setPins: vi.fn(),
         selectBodyRegion: vi.fn(),
@@ -323,5 +330,16 @@ describe("reverse-kit cross-surface handoffs (VARCO seedFile Â· BG3D refCamera Â
     expect(applyExpression).toHaveBeenCalledWith("smile");
     expect(applyLightingTimeOfDay).toHaveBeenCalledWith("dusk");
     expect(applyHandGrip).toHaveBeenCalledWith("sword-hilt", false);
+
+    // Current edit must win over the original reference extraction and the base pose ID.
+    const save = vi.spyOn(userPoseStore, "saveUserPosePreset").mockImplementation(async input => ({
+      ...savedPreset, ...(input.bodyParams ? { bodyParams: input.bodyParams } : {}), ...(input.pose ? { pose: input.pose } : {}),
+    }));
+    await act(async () => { await result.current.handoff.handleSaveUserPreset(); });
+    expect(save).toHaveBeenCalledWith(expect.objectContaining({ pose: editedPose, bodyParams: editedParams }));
+    applyBody.mockClear();
+    await act(async () => { await result.current.handoff.handleApplyUserPreset(result.current.handoff.userPresets[0]!); });
+    expect(applyUserPosePreset).toHaveBeenCalledWith(editedParams, editedPose);
+    expect(applyBody).not.toHaveBeenCalled();
   });
 });

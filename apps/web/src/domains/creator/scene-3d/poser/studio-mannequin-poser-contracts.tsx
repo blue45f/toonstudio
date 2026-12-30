@@ -7,12 +7,16 @@ import type { Studio3dPoseQuickGizmoBarProps } from "../Studio3dPoseQuickGizmoBa
 import type { AnatomicalPinState, GizmoManipulationMode, HandGripQuickPresetId, QuickBodyRegionId, QuickCameraLensPresetId, QuickExpressionPresetId } from "../studio-3d-tactile-pose-controls";
 import type { StudioAsset3dMannequinPosePresetId } from "../studio-asset3d-character-lab-diorama-catalog";
 import type { StudioMannequinBodyParams } from "../studio-mannequin-model";
+import type { StudioMannequinPose } from "../studio-mannequin-poses";
 import type { StudioMannequinTimeOfDay } from "../studio-mannequin-lighting";
 import type { StudioMannequinPoserPanelContract } from "../studio-mannequin-poser-panel-contract";
 
 export type StudioMannequinApplyBody = (patch: Partial<StudioMannequinBodyParams>, presetId?: StudioAsset3dMannequinPosePresetId | (string & {})) => Promise<boolean>;
 
 export interface Studio3dQuickPoseHandle {
+  /** A ready native single mannequin only; no external model or partner substitution. */
+  readonly readUserPosePreset?: () => { readonly params: StudioMannequinBodyParams; readonly pose: StudioMannequinPose } | null;
+  readonly applyUserPosePreset?: (params: StudioMannequinBodyParams, pose: StudioMannequinPose) => Promise<boolean>;
   /** 현재 패널이 캡처한 상태만 복원할 수 있는 일회성 콘티 되돌리기. */
   readonly captureStoryboardUndo?: () => (() => Promise<boolean>) | null;
   /** undefined는 복원 대기, null은 장면에 직접 넣어야 하는 외부 모델이다. */
