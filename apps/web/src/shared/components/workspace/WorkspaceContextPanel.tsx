@@ -47,8 +47,12 @@ export function WorkspaceContextPanel({ open, title, onClose, children, initialF
       returnFocusTargetRef.current = invoker?.isConnected
         ? invoker
         : document.activeElement instanceof HTMLElement ? document.activeElement : null;
+      // Native showModal focuses a descendant itself, so inspect genuine focus before opening.
+      const before = document.activeElement;
+      const alreadyFocused = before instanceof HTMLElement && dialog.contains(before) ? before : null;
       if (nonModal) dialog.show(); else dialog.showModal();
-      if (!dialog.contains(document.activeElement)) initialFocusRef?.current?.focus();
+      const initialTarget = alreadyFocused ?? initialFocusRef?.current;
+      if (initialTarget && dialog.contains(initialTarget) && document.activeElement !== initialTarget) initialTarget.focus();
     } else if (!open) close();
     return close;
   }, [open, initialFocusRef, returnFocusRef, nonModal]);

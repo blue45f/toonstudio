@@ -71,7 +71,7 @@ export function StudioSequenceBudget({ budget, input, id, ko, invalid, onChange,
       <div className="max-h-60 overflow-y-auto border-y border-line">
         {episodes.map(({ row, minimum: floor, fixed: keep }, index) => <div key={row.number} className={index > 0 ? "border-t border-line" : undefined}>
           <label className="relative flex min-h-11 min-w-11 cursor-pointer flex-wrap items-center gap-x-2 rounded-md p-1 tabular-nums focus-within:outline-2 focus-within:-outline-offset-2 focus-within:outline-accent">
-          <input type="checkbox" className="absolute inset-0 h-full w-full cursor-pointer opacity-0" checked={keep}
+          <input type="checkbox" className="absolute inset-0 h-full min-h-[44px] w-full cursor-pointer opacity-0" checked={keep}
             aria-label={t(`${row.number}화 컷 수 고정`, `Lock episode ${row.number}`)} onKeyDown={onKeyDown}
             onChange={() => onChange({ ...budget, episodes: episodes.map((item, i) => i === index ? { ...item, fixed: !keep } : item) })} />
           <span aria-hidden="true" className="flex size-5 shrink-0 items-center justify-center rounded border border-line-strong">
