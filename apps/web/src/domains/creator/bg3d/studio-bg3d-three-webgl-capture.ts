@@ -305,37 +305,43 @@ export function createStudioBg3dThreeWebglCaptureAdapter(
       ? snapshotStudioBg3dDepthProjection(captureCamera) : undefined;
     const restoreCaptureExcludedObjects = hideStudioBg3dCaptureExcludedObjects(scene);
     let restoreBillboards = () => {};
-    let colorReadback: ReturnType<typeof captureStudioBg3dThreeWebglColor>;
+    let colorReadback: ReturnType<typeof captureStudioBg3dThreeWebglColor> | undefined;
     let depthReadback: Promise<Float32Array> | undefined;
     let normalReadback: Promise<Uint8ClampedArray> | undefined;
     let restoreCaps = () => {};
+    let failure: { readonly error: unknown } | undefined;
     try {
-      restoreBillboards = beginStudioBg3dBillboardCapture(scene, captureCamera);
-      restoreCaps = prepareStudioBg3dSectionCapsForCapture(scene, captureCamera);
-      colorReadback = captureStudioBg3dThreeWebglColor({ camera: captureCamera, renderer, request, scene });
-      if (request.includeDepth) {
-        depthReadback = captureStudioBg3dThreeDepth({
-          renderer,
-          scene,
-          camera: captureCamera,
-          width: request.width,
-          height: request.height,
-        });
+      try {
+        restoreBillboards = beginStudioBg3dBillboardCapture(scene, captureCamera);
+        restoreCaps = prepareStudioBg3dSectionCapsForCapture(scene, captureCamera);
+        colorReadback = captureStudioBg3dThreeWebglColor({ camera: captureCamera, renderer, request, scene });
+        if (request.includeDepth) {
+          depthReadback = captureStudioBg3dThreeDepth({
+            renderer,
+            scene,
+            camera: captureCamera,
+            width: request.width,
+            height: request.height,
+          });
+        }
+        if (request.includeNormals) {
+          normalReadback = captureStudioBg3dThreeNormals({ renderer, scene, camera: captureCamera,
+            width: request.width, height: request.height });
+        }
+      } finally {
+        // All GPU passes submit their readback work before their first await and restore renderer
+        // state themselves. Keep viewport-only objects hidden through both submissions, then restore
+        // their exact original visibility while the GPU fence(s) are pending.
+        try { restoreCaps(); } finally {
+          try { restoreBillboards(); } finally { restoreCaptureExcludedObjects(); }
+        }
       }
-      if (request.includeNormals) {
-        normalReadback = captureStudioBg3dThreeNormals({ renderer, scene, camera: captureCamera,
-          width: request.width, height: request.height });
-      }
-    } finally {
-      // All GPU passes submit their readback work before their first await and restore renderer
-      // state themselves. Keep viewport-only objects hidden through both submissions, then restore
-      // their exact original visibility while the GPU fence(s) are pending.
-      try { restoreCaps(); } finally {
-        try { restoreBillboards(); } finally { restoreCaptureExcludedObjects(); }
-      }
+    } catch (error) {
+      failure = { error };
     }
     // Drain every submitted copy before propagating failure; never abandon a GPU fence.
-    const results = await Promise.allSettled([colorReadback!, depthReadback, normalReadback]);
+    const results = await Promise.allSettled([colorReadback, depthReadback, normalReadback]);
+    if (failure) throw failure.error;
     const rejected = results.find((result) => result.status === "rejected");
     if (rejected?.status === "rejected") throw rejected.reason;
     const color = results[0].status === "fulfilled" ? results[0].value : undefined;
