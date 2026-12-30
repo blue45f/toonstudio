@@ -10,6 +10,7 @@ import {
   requestAdminJson,
   wonToCents,
 } from "./admin-api";
+import { api } from "./web-api";
 
 describe("admin-api platform transport", () => {
   afterEach(() => {
@@ -167,5 +168,41 @@ describe("admin-api platform transport", () => {
       expect((error as AdminApiError).message).not.toContain("127.0.0.1");
       expect((error as AdminApiError).message).not.toContain("ONPOD_DEPLOY_TOKEN");
     }
+  });
+});
+
+describe("admin web-api response lifecycle", () => {
+  afterEach(() => vi.restoreAllMocks());
+
+  it("헤더 도착 후 본문을 읽는 중 호출부 취소 신호를 유지한다", async () => {
+    const controller = new AbortController();
+    const response = new Response('{"ok":true}', { status: 200 });
+    let start!: () => void;
+    let finish!: (value: string) => void;
+    const started = new Promise<void>((resolve) => { start = resolve; });
+    vi.spyOn(response, "text").mockImplementation(() => new Promise<string>((resolve) => {
+      finish = resolve;
+      start();
+    }));
+    const fetch = vi.spyOn(globalThis, "fetch").mockResolvedValue(response);
+    const result = api.get("/admin/status", { signal: controller.signal }).catch((error: unknown) => error);
+    await started;
+    const request = fetch.mock.calls[0]?.[0];
+    try {
+      controller.abort();
+      expect(request).toBeInstanceOf(Request);
+      expect((request as Request).signal.aborted).toBe(true);
+    } finally {
+      finish('{"ok":true}');
+    }
+    await expect(result).resolves.toMatchObject({ name: "AbortError" });
+  });
+
+  it("204 및 공백 본문의 기존 계약을 유지한다", async () => {
+    vi.spyOn(globalThis, "fetch")
+      .mockResolvedValueOnce(new Response(null, { status: 204 }))
+      .mockResolvedValueOnce(new Response("  "));
+    await expect(api.get("/admin/status")).resolves.toBeUndefined();
+    await expect(api.get("/admin/status")).resolves.toBeUndefined();
   });
 });
