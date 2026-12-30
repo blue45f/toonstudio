@@ -11,7 +11,9 @@ import {
 
 import * as underpaintingColorizeModule from "../fill/StudioUnderpaintingColorizePanel";
 import { getEcosystemLazyEntry } from "./studio-ecosystem-lazy-registry";
-import { StudioExpandedToolUiStage } from "./StudioExpandedToolUiStage";
+import { readExpandedLiveWorkspace } from "./studio-expanded-tool-live-adapters";
+import { StudioLiveCanvasBridgeContext, type StudioLiveCanvasBridgeValue } from "./studio-live-canvas-bridge-context";
+import { StudioExpandedToolUiStage, type StudioExpandedToolUiStageProps } from "./StudioExpandedToolUiStage";
 
 import { useI18n } from "@/shared/lib/i18n";
 
@@ -77,9 +79,11 @@ describe("확장 도구 서랍 · 자동 음영 보조 실행", () => {
 });
 
 describe("확장 도구 서랍 · 3층 분리 A~F 자동 채색 패널", () => {
-  function renderUnderpainting(onActivity = vi.fn(), onCloseDrawer = vi.fn()) {
-    const onCommitSeededCanvasPages = vi.fn(() => true);
-    render(
+  type CommitPages = NonNullable<StudioExpandedToolUiStageProps["onCommitSeededCanvasPages"]>;
+
+  function renderUnderpainting(onCommitSeededCanvasPages?: CommitPages, canvas: StudioLiveCanvasBridgeValue | null = null) {
+    const onActivity = vi.fn();
+    const stage = (
       <StudioExpandedToolUiStage
         loaderId="underpainting-panel"
         primaryExportName="StudioUnderpaintingColorizePanel"
@@ -87,11 +91,11 @@ describe("확장 도구 서랍 · 3층 분리 A~F 자동 채색 패널", () => {
         projectId="underpainting-test"
         onBack={vi.fn()}
         onActivity={onActivity}
-        onCloseDrawer={onCloseDrawer}
-        onCommitSeededCanvasPages={onCommitSeededCanvasPages}
-      />,
+        {...(onCommitSeededCanvasPages ? { onCommitSeededCanvasPages } : {})}
+      />
     );
-    return { onActivity, onCloseDrawer, onCommitSeededCanvasPages };
+    render(<StudioLiveCanvasBridgeContext.Provider value={canvas}>{stage}</StudioLiveCanvasBridgeContext.Provider>);
+    return { onActivity, button: screen.getByTestId("underpainting-commit-canvas-btn") };
   }
 
   it("지연 레지스트리는 실동작 3층 A~F 자동 채색 패널을 동적 로드한다", () => {
@@ -102,16 +106,53 @@ describe("확장 도구 서랍 · 3층 분리 A~F 자동 채색 패널", () => {
   });
 
   it("3층 분리 레이어를 생성해 캔버스 삽입 콜백과 작업 사본에 함께 반영한다", async () => {
-    const { onActivity, onCommitSeededCanvasPages } = renderUnderpainting();
+    const commit = vi.fn<CommitPages>(() => true);
+    const { onActivity, button } = renderUnderpainting(commit);
     expect(screen.getByTestId("studio-underpainting-colorize-panel")).toBeTruthy();
     fireEvent.click(screen.getByTestId("underpainting-label-C"));
-    fireEvent.click(screen.getByTestId("underpainting-commit-canvas-btn"));
-    await waitFor(() => expect(onCommitSeededCanvasPages).toHaveBeenCalledTimes(1));
-    const firstCall = onCommitSeededCanvasPages.mock.calls[0] as unknown as
-      | [readonly { readonly elements: readonly unknown[] }[]]
-      | undefined;
-    const committedPages = firstCall?.[0];
-    expect(committedPages?.[0]?.elements.length).toBeGreaterThanOrEqual(4);
-    expect(onActivity).toHaveBeenCalled();
+    fireEvent.click(button);
+    await waitFor(() => expect(screen.getByTestId("underpainting-status").textContent).toContain("캔버스에 반영했어요"));
+    expect(commit).toHaveBeenCalledTimes(1);
+    expect(commit.mock.calls[0]?.[0][0]?.elements.length).toBeGreaterThanOrEqual(4);
+    expect(onActivity).toHaveBeenCalledTimes(1);
+    expect(readExpandedLiveWorkspace("underpainting-test").underpainting.batchWorkflowStage).toBe("completed");
+  });
+
+  it("원고에서 거절하면 완료로 기록하지 않고, 반환값 없는 기존 콜백으로도 다시 넣을 수 있다", async () => {
+    const commit = vi.fn<CommitPages>().mockReturnValueOnce(false).mockReturnValueOnce(undefined);
+    const { onActivity, button } = renderUnderpainting(commit);
+    fireEvent.click(button);
+    await waitFor(() => expect(screen.getByTestId("underpainting-status").textContent).toContain("넣지 못했어요"));
+    expect(onActivity).toHaveBeenCalledTimes(1);
+    expect(onActivity).toHaveBeenCalledWith(screen.getByTestId("underpainting-status").textContent);
+    expect(readExpandedLiveWorkspace("underpainting-test").commitHistory).toHaveLength(0);
+
+    fireEvent.click(button);
+    await waitFor(() => expect(screen.getByTestId("underpainting-status").textContent).toContain("캔버스에 반영했어요"));
+    expect(commit).toHaveBeenCalledTimes(2);
+    expect(onActivity).toHaveBeenLastCalledWith(screen.getByTestId("underpainting-status").textContent);
+    expect(readExpandedLiveWorkspace("underpainting-test").commitHistory).toHaveLength(1);
+  });
+
+  it("전문 도구 서랍에서 열린 원고가 직접 거절해도 성공으로 알리지 않는다", async () => {
+    const commitPages = vi.fn(() => false);
+    const { onActivity, button } = renderUnderpainting(undefined, {
+      projectId: "underpainting-test", documentTitleKo: "원고", currentPageId: "page-1", pages: [], commitPages,
+    });
+    fireEvent.click(button);
+    await waitFor(() => expect(onActivity).toHaveBeenCalledWith(expect.stringContaining("넣지 못했어요")));
+    expect(commitPages).toHaveBeenCalledTimes(1);
+    expect(screen.getByTestId("underpainting-status").textContent).toContain("넣지 못했어요");
+    expect(readExpandedLiveWorkspace("underpainting-test").commitHistory).toHaveLength(0);
+  });
+
+  it("캔버스 연결이 없을 때 원고 삽입은 막고 PSD 내보내기는 남긴다", () => {
+    const { onActivity, button } = renderUnderpainting();
+    expect(button.hasAttribute("disabled")).toBe(true);
+    expect(button.textContent).toContain("캔버스 연결 없음");
+    expect(screen.getByTestId("underpainting-export-psd-btn").hasAttribute("disabled")).toBe(false);
+    fireEvent.click(button);
+    expect(onActivity).not.toHaveBeenCalled();
+    expect(readExpandedLiveWorkspace("underpainting-test").commitHistory).toHaveLength(0);
   });
 });

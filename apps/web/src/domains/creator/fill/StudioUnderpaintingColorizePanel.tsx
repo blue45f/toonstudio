@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type MouseEvent, type ReactElement } from "react";
+import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { FillGapAndUnderpaintGlyph } from "../components/StudioVisualControlGlyphs";
 import { downloadBlob } from "../export/studio-export";
 import { studioLayerBlendModeLabel } from "../studio-blend-preview";
@@ -39,7 +40,7 @@ export interface StudioUnderpaintingColorizePanelProps {
   readonly activeCanvasLineartSrc?: string | null;
   readonly activeCanvasLineartLayerId?: string | null;
   readonly activeCanvasLineartLabel?: string | null;
-  readonly onCommit?: (result: UnderpaintingRunResult, job: UnderpaintingColorJob) => void | Promise<void>;
+  readonly onCommit?: (result: UnderpaintingRunResult, job: UnderpaintingColorJob) => boolean | void | Promise<boolean | void>;
   readonly onActivity?: (message: string) => void;
   readonly onCloseDrawer?: () => void;
 }
@@ -102,6 +103,7 @@ export function StudioUnderpaintingColorizePanel({
   onActivity,
   onCloseDrawer,
 }: StudioUnderpaintingColorizePanelProps): ReactElement {
+  const bt = useBilingual("StudioUnderpaintingColorizePanel");
   const demo = useMemo(() => createDefaultUnderpaintingDemoLineart(192, 192), []);
   const pendingAtMount = useMemo(() => consumeStudioUnderpaintingSyncRequest(), []);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -147,6 +149,7 @@ export function StudioUnderpaintingColorizePanel({
   });
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
   const [psdBusy, setPsdBusy] = useState(false);
+  const [commitBusy, setCommitBusy] = useState(false);
 
   const applySyncPayload = useCallback(
     (payload: UnderpaintingOpenRequestPayload) => {
@@ -252,19 +255,28 @@ export function StudioUnderpaintingColorizePanel({
   };
 
   const handleCommitToCanvas = async () => {
+    if (commitBusy) return;
     if (!onCommit) {
       setStatusMessage("캔버스 연결이 없어 원고에 넣을 수 없어요. PSD로 내보내거나 캔버스에서 다시 열어 주세요.");
       return;
     }
+    const failed = bt("레이어를 캔버스에 넣지 못했어요. 다시 시도해 주세요.", "Could not add the layers to the canvas. Please try again.");
+    setCommitBusy(true);
+    setStatusMessage("");
+    let message: string;
     try {
       buildUnderpaintingCanvasImageElements(runResult, { width: 1080, height: 1350 }, "preview-check");
-      await onCommit(runResult, currentJob);
-      const summary = `${runResult.layers.length}개 분리 레이어(${runResult.layers.map((layer) => layer.label).join(" · ")})를 캔버스에 반영했어요.`;
-      setStatusMessage(summary);
-      onActivity?.(summary);
+      const committed = await onCommit(runResult, currentJob);
+      message = committed === false
+        ? failed
+        : bt(`${runResult.layers.length}개 분리 레이어(${runResult.layers.map((layer) => layer.label).join(" · ")})를 캔버스에 반영했어요.`, `Added ${runResult.layers.length} layers to the canvas.`);
     } catch (error) {
-      setStatusMessage(error instanceof Error ? `레이어를 캔버스에 넣지 못했어요: ${error.message}` : "레이어를 캔버스에 넣지 못했어요.");
+      message = error instanceof Error && error.message ? `${failed} ${error.message}` : failed;
+    } finally {
+      setCommitBusy(false);
     }
+    setStatusMessage(message);
+    onActivity?.(message);
   };
 
   const handleExportPsd = async () => {
@@ -549,13 +561,14 @@ export function StudioUnderpaintingColorizePanel({
           type="button"
           data-testid="underpainting-commit-canvas-btn"
           onClick={() => void handleCommitToCanvas()}
-          disabled={!onCommit}
-          title={!onCommit ? "캔버스 연결이 없어 원고에 넣을 수 없어요" : undefined}
+          disabled={!onCommit || commitBusy}
+          aria-busy={commitBusy}
+          title={!onCommit ? bt("캔버스 연결이 없어 원고에 넣을 수 없어요", "Open a canvas to add layers") : undefined}
           className="min-h-11 flex-1 rounded-xl bg-accent px-4 py-2 text-xs font-semibold text-on-accent transition-transform enabled:active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50"
         >
-          {onCommit
-            ? `밑칠 ${runResult.layers.length}개 레이어(${runResult.layers.map((layer) => layer.label).join("·")}) 캔버스에 넣기`
-            : "캔버스 연결 없음 · 원고에 넣을 수 없어요"}
+          {commitBusy ? bt("밑칠을 넣는 중…", "Adding layers…") : onCommit
+            ? bt(`밑칠 ${runResult.layers.length}개 레이어 캔버스에 넣기`, `Add ${runResult.layers.length} layers to canvas`)
+            : bt("캔버스 연결 없음 · 원고에 넣을 수 없어요", "Open a canvas to add layers")}
         </button>
         <button
           type="button"
@@ -578,7 +591,7 @@ export function StudioUnderpaintingColorizePanel({
       </div>
 
       {statusMessage ? (
-        <p role="status" aria-live="polite" data-testid="underpainting-status" className="text-xs font-medium text-good">
+        <p role="status" aria-live="polite" data-testid="underpainting-status" className="text-xs font-medium text-fg-2">
           {statusMessage}
         </p>
       ) : null}

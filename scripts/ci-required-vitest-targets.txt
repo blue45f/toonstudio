@@ -1197,6 +1197,7 @@ apps/web/src/domains/creator/export/studio-psd-adjustment-graph.test.ts
 apps/web/src/domains/creator/export/studio-psd-panel-clip.test.ts
 apps/web/src/domains/creator/export/studio-save-publication-boundary.test.ts
 apps/web/src/domains/creator/export/studio-svg-panel-clip.test.ts
+apps/web/src/domains/creator/fill/StudioUnderpaintingColorizePanel.test.tsx
 apps/web/src/domains/creator/fill/fill-layer-cover.test.ts
 apps/web/src/domains/creator/fill/fill-panel-english.test.tsx
 apps/web/src/domains/creator/filter/adjustment-layer-blend.test.ts

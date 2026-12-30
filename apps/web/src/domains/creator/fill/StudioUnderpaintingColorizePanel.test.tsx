@@ -14,7 +14,7 @@ import {
   requestStudioUnderpaintingOpen,
 } from "./studio-underpainting-open-request";
 import { runThreeLayerUnderpainting, type UnderpaintingOutputLayer } from "./studio-underpainting-three-layer-engine";
-import { StudioUnderpaintingColorizePanel } from "./StudioUnderpaintingColorizePanel";
+import { StudioUnderpaintingColorizePanel, type StudioUnderpaintingColorizePanelProps } from "./StudioUnderpaintingColorizePanel";
 
 describe("3층 A~F 자동 밑색 · 명암 엔진 브리지 & 패널", () => {
   afterEach(() => {
@@ -79,6 +79,47 @@ describe("3층 A~F 자동 밑색 · 명암 엔진 브리지 & 패널", () => {
     expect(job.cutId).toBe("CUT-02");
     expect(job.propagateFromFirstCut).toBe(false);
     expect(onActivity).toHaveBeenCalled();
+  });
+
+  it("밑칠 반영을 기다리는 동안 버튼을 여러 번 눌러도 레이어가 중복으로 들어가지 않는다", async () => {
+    let complete!: (value: boolean) => void;
+    const onCommit = vi.fn(() => new Promise<boolean>((resolve) => { complete = resolve; }));
+    render(<StudioUnderpaintingColorizePanel onCommit={onCommit} />);
+    const button = screen.getByTestId("underpainting-commit-canvas-btn");
+    fireEvent.click(button);
+    fireEvent.click(button);
+    expect(onCommit).toHaveBeenCalledOnce();
+    expect(button).toHaveProperty("disabled", true);
+    expect(button.textContent).toContain("넣는 중");
+    complete(false);
+    await waitFor(() => expect(button).toHaveProperty("disabled", false));
+    expect(screen.getByTestId("underpainting-status").textContent).toContain("넣지 못했어요");
+  });
+
+  it("비동기 오류와 거절 뒤에도 같은 밑칠로 재시도하고 성공할 때만 반영을 알린다", async () => {
+    const onCommit = vi.fn<NonNullable<StudioUnderpaintingColorizePanelProps["onCommit"]>>()
+      .mockRejectedValueOnce(new Error("원고 잠김"))
+      .mockResolvedValueOnce(false)
+      .mockResolvedValueOnce(true);
+    const onActivity = vi.fn();
+    render(<StudioUnderpaintingColorizePanel onCommit={onCommit} onActivity={onActivity} />);
+    const button = screen.getByTestId("underpainting-commit-canvas-btn");
+    const status = () => screen.getByTestId("underpainting-status").textContent;
+
+    fireEvent.click(button);
+    await waitFor(() => expect(status()).toContain("원고 잠김"));
+    expect(onActivity).toHaveBeenLastCalledWith(status());
+    fireEvent.click(button);
+    await waitFor(() => expect(status()).not.toContain("원고 잠김"));
+    expect(status()).toContain("넣지 못했어요");
+    expect(onActivity).toHaveBeenLastCalledWith(status());
+    expect(onActivity).not.toHaveBeenCalledWith(expect.stringContaining("캔버스에 반영했어요"));
+
+    fireEvent.click(button);
+    await waitFor(() => expect(status()).toContain("캔버스에 반영했어요"));
+    expect(onCommit).toHaveBeenCalledTimes(3);
+    expect(onCommit.mock.calls[2]?.[1]).toEqual(onCommit.mock.calls[0]?.[1]);
+    expect(onActivity).toHaveBeenLastCalledWith(status());
   });
 
   it("실제 분리 레이어 4장을 bottom-to-top ImageEl 스택과 표준 PSD 파일로 내보낸다", async () => {

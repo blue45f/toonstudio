@@ -383,21 +383,20 @@ export function StudioExpandedToolUiStage({
         activeCanvasLineartSrc: lineartEl?.src ?? null,
         activeCanvasLineartLayerId: lineartEl?.id ?? null,
         activeCanvasLineartLabel: lineartEl?.name ?? null,
-        onCommit: async (result, job) => {
-          setWorkspace(commitUnderpaintingJob(resolvedProjectId, job));
+        onCommit: onCommitSeededCanvasPages || liveCanvas ? (result, job) => {
           const canvasPages = liveCanvas?.pages ?? [];
           const pageWidth = 1080;
           const pageHeight = targetPage?.canvasH ?? 1350;
           const imageElements = buildUnderpaintingCanvasImageElements(result, { width: pageWidth, height: pageHeight });
           const merged = mergeUnderpaintingLayersIntoPages(canvasPages, targetPage?.id, imageElements);
           const summaryKo = `3층 분리 레이어(${imageElements.length}장: 선화 Multiply + 기본색 + 음영 + 하이라이트)를 캔버스에 넣었어요.`;
-          const committedLive = onCommitSeededCanvasPages
-            ? onCommitSeededCanvasPages(merged.nextPages, summaryKo) !== false
-            : liveCanvas
-              ? liveCanvas.commitPages(merged.nextPages)
-              : false;
-          onActivity(committedLive ? summaryKo : `3층 언더페인팅 레이어(${imageElements.length}장)를 작업 사본에 저장했어요.`);
-        },
+          const committed = onCommitSeededCanvasPages
+            ? onCommitSeededCanvasPages(merged.nextPages, summaryKo)
+            : liveCanvas?.commitPages(merged.nextPages);
+          if (committed === false) return false;
+          setWorkspace(commitUnderpaintingJob(resolvedProjectId, job));
+          return true;
+        } : undefined,
         onActivity,
         ...(onCloseDrawer ? { onCloseDrawer } : {}),
       });
