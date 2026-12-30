@@ -44,9 +44,24 @@ test("workspace primary controls keep their explicit foreground colors", async (
 
   await page.goto("/membership");
   await expectReadableControl(page.getByRole("main").getByRole("link", { name: "시작", exact: true }));
-  // 듣기는 더보기의 소개 안에 있다.
+  // 현재 멤버십 소개의 오디오 가이드는 더보기에서 사용자가 직접 열어야 마운트된다.
   await openPageExtras(page);
-  await expectReadableControl(page.getByRole("button", { name: "요약 듣기", exact: true }));
+  const mediaDeck = page.getByTestId("membership-media-deck");
+  const audioTitle = "브랜드 필름·비즈니스 제휴·사업 계획·경쟁 비교·멤버십 가이드";
+  const audioGuide = mediaDeck.getByRole("button", { name: audioTitle + " (2:00)", exact: true });
+  const audio = mediaDeck.locator("audio[controls]");
+  await expect(audioGuide).toHaveAttribute("aria-pressed", "false");
+  await expect(audio).toHaveCount(0);
+  await expectReadableControl(audioGuide);
+  await audioGuide.press("Enter");
+  await expect(audioGuide).toHaveAttribute("aria-pressed", "true");
+  await expectReadableControl(audioGuide);
+  await expect(audio).toHaveAttribute("src", "/audio/notebooklm-guides/guide-atlas-brand-business.mp3");
+  await expect(audio).toHaveAttribute("preload", "none");
+  await expect(audio).toHaveJSProperty("autoplay", false);
+  await audioGuide.press("Enter");
+  await expect(audioGuide).toHaveAttribute("aria-pressed", "false");
+  await expect(audio).toHaveCount(0);
 
   await page.goto("/about/workflow");
   await expectReadableControl(page.getByRole("main").getByRole("link", { name: "연재 열기", exact: true }));
@@ -102,15 +117,29 @@ test("settings preserve preferences and require explicit valid backup replacemen
   await expect(areas.getByRole("tab", { name: "소리", exact: true })).toHaveAttribute("aria-selected", "true");
   await areas.getByRole("tab", { name: "화면", exact: true }).click();
   await expect.poll(() => new URL(page.url()).searchParams.get("view") ?? "display").toBe("display");
-  const scale = page.getByRole("radiogroup", { name: "평점 표시 단위", exact: true });
+  const disclosure = page.getByTestId("settings-rating-scale-disclosure");
+  const summary = disclosure.locator("summary").filter({ hasText: /^평점 표시 단위$/u });
+  const scale = disclosure.getByRole("radiogroup", { name: "평점 표시 단위", exact: true });
   const hundred = scale.getByRole("radio", { name: "100점", exact: true });
+  async function openRatingScale() {
+    await expect(summary).toBeVisible();
+    await expect(disclosure).toHaveJSProperty("open", false);
+    await expect(scale).toHaveCount(0);
+    await summary.press("Enter");
+    await expect(disclosure).toHaveJSProperty("open", true);
+    await expect(scale).toBeVisible();
+  }
+  await openRatingScale();
   await hundred.click();
   await expect(hundred).toBeChecked();
   await page.reload();
+  await expect(areas.getByRole("tab", { name: "화면", exact: true })).toHaveAttribute("aria-selected", "true");
+  await openRatingScale();
   await expect(hundred).toBeChecked();
   const dataTab = page.getByRole("tab", { name: "데이터", exact: true });
   await dataTab.click();
   await expect(dataTab).toHaveAttribute("aria-selected", "true");
+  await expect.poll(() => new URL(page.url()).searchParams.get("view")).toBe("data");
   await expect(page.getByRole("region", { name: "내 데이터", exact: true })).toBeVisible();
   const files = page.getByLabel("서재 백업 파일");
   const initial = await page.evaluate(() => JSON.parse(localStorage.getItem("toonstudio-store") ?? "{}").state?.ratings);
@@ -121,7 +150,10 @@ test("settings preserve preferences and require explicit valid backup replacemen
   await expect(page.getByRole("region", { name: "백업 복원 미리보기" })).toBeVisible();
   expect(await page.evaluate(() => JSON.parse(localStorage.getItem("toonstudio-store") ?? "{}").state?.ratings)).toEqual(initial);
   await page.getByRole("button", { name: "취소", exact: true }).click();
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem("toonstudio-store") ?? "{}").state?.ratings)).toEqual(initial);
   await files.setInputFiles({ name: "library.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify(backup)) });
+  await expect(page.getByRole("region", { name: "백업 복원 미리보기" })).toBeVisible();
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem("toonstudio-store") ?? "{}").state?.ratings)).toEqual(initial);
   await page.getByRole("button", { name: "기존 기록 교체 확인" }).click();
   await expect(page.locator("[data-library-import]").getByRole("status")).toContainText("복원했어요");
   await page.reload();

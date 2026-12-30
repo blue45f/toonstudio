@@ -64,6 +64,26 @@ describe("searchable workspace project picker", () => {
     expect(props.onSelect).not.toHaveBeenCalled();
   });
 
+  it("첫 프레임 이후 늦게 검색칸이 다시 초점을 얻어도 사용자의 결과 이동을 유지한다", async () => {
+    const { props } = mount({ openScript: true, projects: [work("a", "다른 작품"), work("b", "바닷가의 편지")] });
+    const search = screen.getByRole("searchbox");
+    search.focus();
+    fireEvent.change(search, { target: { value: "편지" } });
+    const letter = screen.getByRole("button", { name: /바닷가의 편지/u });
+    fireEvent.keyDown(search, { key: "ArrowDown" });
+    expect(document.activeElement).toBe(letter);
+    await new Promise<void>(resolve => requestAnimationFrame(() => resolve()));
+    search.focus(); // a late focus restore after the initial frame is complete
+    await new Promise<void>(resolve => requestAnimationFrame(() => resolve()));
+    expect(document.activeElement).toBe(letter);
+    // A genuine new pointer action must end that intent, even after the late restore.
+    fireEvent.pointerDown(search);
+    search.focus();
+    await new Promise<void>(resolve => requestAnimationFrame(() => resolve()));
+    expect(document.activeElement).toBe(search);
+    expect(props.onSelect).not.toHaveBeenCalled();
+  });
+
   it.each(["위로", "포인터", "편집", "조합", "다른 요소", "결과 변경"])(
     "아래 방향키 직후 새로운 동작이 있으면 기존 결과로 초점을 빼앗지 않는다 · %s", async action => {
       const { props, rerender } = mount({ openScript: true });

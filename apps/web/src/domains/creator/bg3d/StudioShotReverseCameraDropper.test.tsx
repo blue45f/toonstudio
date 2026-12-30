@@ -477,6 +477,23 @@ describe("간편 구도에서 원고에 카메라 맞추기", () => {
     expect(h.updateCameraLens).not.toHaveBeenCalled();
   });
 
+  it("미리보기에서 첫 Escape는 분석만 닫고 두 번째 Escape에서 도구를 접는다", async () => {
+    const h = createHost({ updateCameraLens: vi.fn(() => true), primitives: [{ id: "room" }] });
+    render(<StudioBg3dSceneAssistantWorkspace viewport={<canvas />} h={h} onOpenProfessional={vi.fn()} />);
+    const button = enter();
+    const input = await screen.findByLabelText("참고 컷 이미지");
+    mockArtwork();
+    fireEvent.change(input, { target: { files: [pngFile()] } });
+    const apply = await screen.findByTestId("shot-reverse-apply-btn");
+    fireEvent.keyDown(apply, { key: "Escape" });
+    expect(screen.queryByTestId("shot-reverse-apply-btn")).toBeNull();
+    expect(button.closest("details")?.open).toBe(true);
+    fireEvent.keyDown(button, { key: "Escape" });
+    expect(button.closest("details")?.open).toBe(false);
+    expect(document.activeElement).toBe(button);
+    expect(h.updateCameraLens).not.toHaveBeenCalled();
+  });
+
   it("선택한 원고만 읽고 레이어가 바뀌면 촬영 전 미리보기를 폐기한다", async () => {
     const source: StudioArtworkSelection = {
       ownerId: useApp.getState().userId, documentKey: "work", pageId: "page", locked: false, groups: [],

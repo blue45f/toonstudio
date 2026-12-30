@@ -161,6 +161,40 @@ describe("wasm64-wet-mix-bridge", () => {
     }
   });
 
+  it("ABI 1의 이전 캐시 동작은 실제 획 연결 전에 거절하고 probe를 폐기한다", async () => {
+    const bytes = readFileSync(WASM32_PATH);
+    const fetchImpl = async () => new Response(bytes, { headers: { "content-type": "application/wasm" } });
+    const origInstantiate = WebAssembly.instantiate;
+    const origStreaming = WebAssembly.instantiateStreaming;
+    let oldStampCalls = 0, destroyed = 0;
+    try {
+      WebAssembly.instantiateStreaming = undefined as unknown as typeof WebAssembly.instantiateStreaming;
+      WebAssembly.instantiate = (async () => {
+        const res = await origInstantiate(bytes, {});
+        const raw = res.instance.exports;
+        const destroy = raw.wasm_wet_mix_session_destroy as (handle: number) => number;
+        const fakeExports = {
+          ...raw,
+          // 이전 ABI 1은 꼬리 도장을 포함한 호출 개수를 일반 도장 개수로 처리했다.
+          wasm_wet_mix_session_stamp_dabs: (_handle: number, _ptr: number, count: number) => { oldStampCalls += 1; return count; },
+          wasm_wet_mix_session_destroy: (handle: number) => { destroyed += 1; return destroy(handle); },
+        };
+        return { instance: { exports: fakeExports } as WebAssembly.Instance, module: res.module };
+      }) as unknown as typeof WebAssembly.instantiate;
+      expect(await loadWetMixWasmRuntime({ preferMemory64: false, fetchImpl })).toBeNull();
+      expect(oldStampCalls).toBe(1);
+      expect(destroyed).toBe(1);
+      expect(tryCreateWetMixWasmSession(32, 32, "single-roi")).toBeNull();
+    } finally {
+      WebAssembly.instantiate = origInstantiate;
+      WebAssembly.instantiateStreaming = origStreaming;
+    }
+    // 새 모듈은 실제 WASM probe를 통과하고 probe 세션은 남지 않는다.
+    expect(await loadWetMixWasmRuntime({ preferMemory64: false, fetchImpl })).not.toBeNull();
+    const live = tryCreateWetMixWasmSession(32, 32, "single-roi")!;
+    try { expect(live.stats().liveSessions).toBe(1); } finally { live.destroy(); }
+  });
+
   it.each([
     { label: "wasm32", path: WASM32_PATH, memory64: false },
     { label: "memory64", path: WASM64_PATH, memory64: true },
