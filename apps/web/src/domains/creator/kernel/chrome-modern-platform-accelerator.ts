@@ -6,7 +6,7 @@
  *   어댑터는 `chrome-nextgen-adapters.ts`에서 가져와 일괄 재노출한다.
  */
 
-import { STUDIO_WEB_MEMORY64_ADDRESS_LIMIT_BYTES } from "../studio-wasm64-memory-governor";
+import { STUDIO_WEB_MEMORY64_ADDRESS_LIMIT_BYTES } from "../wasm64/core-runtime/studio-wasm64-memory-governor";
 
 import { probeWasmMemory64Capability } from "./WasmMemory64Capability";
 import {

@@ -10,7 +10,7 @@ import {
   STUDIO_WEB_MEMORY64_ADDRESS_LIMIT_BYTES,
   StudioWasmLinearMemoryRuntime,
   StudioWasm64MemoryManager,
-} from "../studio-wasm64-memory-governor";
+} from "../wasm64/core-runtime/studio-wasm64-memory-governor";
 
 function nativeHostWithoutMemory64(): typeof WebAssembly {
   return {

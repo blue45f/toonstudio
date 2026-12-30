@@ -1,7 +1,7 @@
 import {
   STUDIO_WASM64_DEFAULT_WINDOW_BYTES,
   type StudioWasmAddressType,
-} from "../studio-wasm64-memory-governor";
+} from "../wasm64/core-runtime/studio-wasm64-memory-governor";
 
 /**
  * One bounded resident mask window. Documents larger than this are expected to

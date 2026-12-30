@@ -7,7 +7,7 @@ import {
 import {
   STUDIO_WASM_PAGE_BYTES,
   StudioWasmLinearMemoryRuntime,
-} from "../studio-wasm64-memory-governor";
+} from "../wasm64/core-runtime/studio-wasm64-memory-governor";
 
 import {
   createStudioDryMediaUnionContinuationScratchArena,

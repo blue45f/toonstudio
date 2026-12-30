@@ -4,7 +4,7 @@ import {
   type StudioWasmByteViewFailureReason,
   type StudioWasmMemoryGrowFailureReason,
   StudioWasmLinearMemoryRuntime,
-} from "../studio-wasm64-memory-governor";
+} from "../wasm64/core-runtime/studio-wasm64-memory-governor";
 
 import type {
   StudioLargeDocumentWorkingSetWindow,

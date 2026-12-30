@@ -13,7 +13,7 @@ import {
   STUDIO_WASM_PAGE_BYTES,
   STUDIO_WEB_MEMORY64_ADDRESS_LIMIT_BYTES,
   type StudioWasmAddressType,
-} from "../../studio-wasm64-memory-governor";
+} from "../core-runtime/studio-wasm64-memory-governor";
 
 import {
   encodeSection,

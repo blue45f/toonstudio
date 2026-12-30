@@ -19,6 +19,7 @@ import {
   type StudioWasmSimdTier,
 } from "./studio-hardware-accelerator-probe";
 import { extractTransferableArrayBuffer } from "../wasm64/zero-copy-ipc/studio-zero-copy-buffer-pool";
+import { buildSessionOptionsForProvider } from "../wasm64/native-gpu-npu-bridge/onnx-provider-session-options";
 
 export const STUDIO_ONNX_CASCADE_LOCAL_MODEL_IDS = Object.freeze([
   "teed",
@@ -105,37 +106,6 @@ export function configureStudioOnnxWasmEnv(
     }
   }
   return Object.freeze({ simd, numThreads });
-}
-
-/** 단일 캐스케이드 프로바이더용 ONNX Runtime Web SessionOptions를 구성한다. */
-export function buildSessionOptionsForProvider(
-  provider: StudioHardwareCascadeProvider,
-): InferenceSession.SessionOptions {
-  if (provider === "webnn-npu") {
-    return {
-      executionProviders: [
-        {
-          name: "webnn",
-          deviceType: "npu",
-          powerPreference: "default",
-        },
-      ],
-      graphOptimizationLevel: "all",
-      executionMode: "sequential",
-    };
-  }
-  if (provider === "webgpu") {
-    return {
-      executionProviders: [{ name: "webgpu", validationMode: "basic" }],
-      graphOptimizationLevel: "all",
-      executionMode: "sequential",
-    };
-  }
-  return {
-    executionProviders: ["wasm"],
-    graphOptimizationLevel: "all",
-    executionMode: "sequential",
-  };
 }
 
 function summarizeProviderError(cause: unknown): string {
