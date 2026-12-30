@@ -1,5 +1,5 @@
 import { ImagePlus, ScanLine } from "lucide-react";
-import { useContext, useLayoutEffect, useRef, useState } from "react";
+import { useContext, useEffectEvent, useLayoutEffect, useRef, useState } from "react";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { useApp } from "@/shared/lib/store";
 import { StudioArtworkSelectionContext } from "../cuttoon-editor/studio-artwork-selection";
@@ -60,13 +60,15 @@ export function useStagePictureReference<T extends Point>({
     setChoice(undefined);
   }
 
+  const clearChangedSource = useEffectEvent(() => clear("changed"));
+
   useLayoutEffect(() => () => {
     request.current?.abort();
     request.current = null;
   }, []);
   useLayoutEffect(() => {
     live.current = { selection, validTarget };
-    if (source?.selectionCurrent && !source.selectionCurrent()) clear("changed");
+    if (source?.selectionCurrent && !source.selectionCurrent()) clearChangedSource();
   }, [selection, source, validTarget]);
   useLayoutEffect(() => {
     const picture = image.current;
@@ -224,13 +226,13 @@ export function useStagePictureReference<T extends Point>({
               <div key={index} aria-hidden="true" className="pointer-events-none absolute inset-0"
                 style={{ opacity: choice === undefined || choice === index ? 1 : 0.5 }}>
                 <svg className="absolute inset-0 h-full w-full overflow-visible">
-                  <line {...line} stroke="white" strokeWidth={3} />
-                  <line {...line} stroke="black" strokeWidth={1.5} />
-                  <circle cx={line.x2} cy={line.y2} r={4} fill="black" stroke="white" strokeWidth={2} />
+                  <line {...line} stroke="var(--color-on-scrim)" strokeWidth={3} />
+                  <line {...line} stroke="var(--color-reader-canvas)" strokeWidth={1.5} />
+                  <circle cx={line.x2} cy={line.y2} r={4} fill="var(--color-reader-canvas)" stroke="var(--color-on-scrim)" strokeWidth={2} />
                 </svg>
                 <span style={{ left: start }}
-                  className={"absolute -top-6 grid size-6 -translate-x-1/2 place-items-center rounded-full border-2 border-white font-bold shadow-sm "
-                    + (choice === index ? "bg-white text-black ring-2 ring-black" : "bg-black text-white")}>
+                  className={"absolute -top-6 grid size-6 -translate-x-1/2 place-items-center rounded-full border-2 border-on-scrim font-bold shadow-sm "
+                    + (choice === index ? "bg-on-scrim text-reader-canvas ring-2 ring-reader-canvas" : "bg-reader-canvas text-on-scrim")}>
                   {index + 1}
                 </span>
               </div>
@@ -257,19 +259,19 @@ export function useStagePictureReference<T extends Point>({
             ? bt("표정을 가져올 얼굴을 골라 주세요.", "Choose the face to sample.")
             : bt("자세를 가져올 사람을 골라 주세요. 번호를 바꿔 비교할 수 있어요.",
             "Choose whose pose to use. Switch numbers to compare poses.")}</p>
-          <div ref={choices} role="group" aria-label={bt("그림 속 인물", "People in the image")} className="grid grid-cols-2 gap-1"
-            onKeyDown={event => {
-              if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
-              const buttons = Array.from(event.currentTarget.querySelectorAll<HTMLButtonElement>("button:enabled"));
-              const focused = buttons.findIndex(button => button === event.target);
-              if (focused < 0) return;
-              event.preventDefault();
-              event.stopPropagation();
-              buttons[(focused + (event.key === "ArrowRight" ? 1 : -1) + buttons.length) % buttons.length]?.focus();
-            }}>
+          <div ref={choices} role="group" aria-label={bt("그림 속 인물", "People in the image")} className="grid grid-cols-2 gap-1">
             {people.map((person, index) => (
               <button key={index} type="button" className={button + " aria-pressed:border-accent aria-pressed:bg-accent-soft"}
-                aria-pressed={choice === index} disabled={disabled || !usable(person)} onClick={() => choose(index)}>
+                aria-pressed={choice === index} disabled={disabled || !usable(person)} onClick={() => choose(index)}
+                onKeyDown={event => {
+                  if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+                  const buttons = Array.from(choices.current?.querySelectorAll<HTMLButtonElement>("button:enabled") ?? []);
+                  const focused = buttons.indexOf(event.currentTarget);
+                  if (focused < 0) return;
+                  event.preventDefault();
+                  event.stopPropagation();
+                  buttons[(focused + (event.key === "ArrowRight" ? 1 : -1) + buttons.length) % buttons.length]?.focus();
+                }}>
                 {bt(`${index + 1}번`, `#${index + 1}`)} · {location(person)}
               </button>
             ))}

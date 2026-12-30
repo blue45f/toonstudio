@@ -8,8 +8,8 @@ use std::time::Duration;
 use tokio_postgres::types::ToSql;
 use tokio_postgres::{Client, Row};
 
-use crate::crypto::sha256_hex;
-use crate::pg_tls::ParsedPgDsn;
+use toonstudio_crypto_tls::crypto::sha256_hex;
+use toonstudio_crypto_tls::pg_tls::ParsedPgDsn;
 
 use super::admin_audit_catalog::{read_catalog, read_ownership};
 use super::admin_audit_schema::{
@@ -214,7 +214,7 @@ async fn execute_audit(
 
 fn build_tls_metadata(
     parsed: &ParsedPgDsn,
-    observer: Option<&std::sync::Arc<std::sync::Mutex<crate::pg_tls::TlsPeerObservation>>>,
+    observer: Option<&std::sync::Arc<std::sync::Mutex<toonstudio_crypto_tls::pg_tls::TlsPeerObservation>>>,
 ) -> AuditTls {
     let enabled = tls_enabled_for_mode(parsed.tls_mode);
     let obs = observer.and_then(|o| o.lock().ok().map(|g| g.clone()));
@@ -531,7 +531,7 @@ async fn read_ledger(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::pg_tls::{PgTlsMode, TlsPeerObservation};
+    use toonstudio_crypto_tls::pg_tls::{PgTlsMode, TlsPeerObservation};
     use std::sync::{Arc, Mutex};
 
     #[test]
@@ -543,9 +543,9 @@ mod tests {
             hostname_matches: Some(false),
             cert_observation: Some("rustls-unverified-peer".to_string()),
         }));
-        let parsed = crate::pg_tls::parse_pg_dsn(
+        let parsed = toonstudio_crypto_tls::pg_tls::parse_pg_dsn(
             "postgresql://u:p@toonstudio-db.db.onpod.local:5432/db?sslmode=no-verify",
-            crate::pg_tls::PgConnectionMode::Direct,
+            toonstudio_crypto_tls::pg_tls::PgConnectionMode::Direct,
         )
         .unwrap();
         let tls = build_tls_metadata(&parsed, Some(&obs));
@@ -561,9 +561,9 @@ mod tests {
         assert!(!tls.migration_transport_verified);
         assert_eq!(tls.cert_observation, "rustls-unverified-peer");
 
-        let disabled_parsed = crate::pg_tls::parse_pg_dsn(
+        let disabled_parsed = toonstudio_crypto_tls::pg_tls::parse_pg_dsn(
             "postgresql://u:p@127.0.0.1:5432/db?sslmode=disable",
-            crate::pg_tls::PgConnectionMode::Direct,
+            toonstudio_crypto_tls::pg_tls::PgConnectionMode::Direct,
         )
         .unwrap();
         assert_eq!(disabled_parsed.tls_mode, PgTlsMode::Disable);

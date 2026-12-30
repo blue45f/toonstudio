@@ -1,9 +1,11 @@
 import { STUDIO_CC0_DELIVERY_ROOT, studioCc0AssetUrl } from "./cc0-asset-delivery";
 import { findStudioMarketplaceCc0Asset } from "./marketplace-cc0-assets";
 
-import type {
-  StudioBg3dMarketplaceProvenance,
-  StudioBg3dSceneDocument,
+import {
+  createDefaultStudioBg3dSceneDocument,
+  normalizeStudioBg3dSceneDocument,
+  type StudioBg3dMarketplaceProvenance,
+  type StudioBg3dSceneDocument,
 } from "../bg3d/studio-bg3d-scene-document";
 
 export interface StudioMarketplaceModelImportScope {
@@ -172,9 +174,8 @@ export async function prepareStudioMarketplaceCc0ModelScene(
 ): Promise<StudioBg3dSceneDocument> {
   assertCurrent(scope);
   const asset = resolveModelSource(runtimeRef, manifestAsset);
-  const [library, documents, bytes] = await Promise.all([
+  const [library, bytes] = await Promise.all([
     import("../bg3d/bg3d-model-library"),
-    import("../bg3d/studio-bg3d-scene-document"),
     readModelBytes(asset.relativePath, asset.bytes, scope.signal),
   ]);
   assertCurrent(scope);
@@ -197,8 +198,8 @@ export async function prepareStudioMarketplaceCc0ModelScene(
       throw new Error("저장된 마켓 모델의 무결성 값이 맞지 않아요.");
     }
     const attachment = library.createStudioBg3dModelAttachment(model);
-    const scene = documents.normalizeStudioBg3dSceneDocument({
-      ...documents.createDefaultStudioBg3dSceneDocument(),
+    const scene = normalizeStudioBg3dSceneDocument({
+      ...createDefaultStudioBg3dSceneDocument(),
       attachments: [attachment],
       nodes: [{
         id: STUDIO_MARKET_CC0_MODEL_NODE_ID, name: asset.name, kind: "model", attachmentId: attachment.id,

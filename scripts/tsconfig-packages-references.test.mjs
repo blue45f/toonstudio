@@ -183,3 +183,27 @@ test("필수 CI는 캐시를 복원한 뒤 workspace 선언을 한 번 빌드하
   const workspace = new Set(readJson("tsconfig.workspace-packages.json").references.map((ref) => ref.path));
   assert.ok(leaf.every((ref) => workspace.has(ref)), "한 번의 workspace 빌드에 모든 리프가 포함되어야 합니다.");
 });
+
+test("프로젝트 참조 복합 패키지 5개의 단독 typecheck는 tsc -b로 선행 선언(.d.ts)을 자동 빌드한다", () => {
+  const compositePackages = [
+    "packages/studio-brush-platform",
+    "packages/studio-engine-registry",
+    "packages/studio-engine-skia",
+    "packages/studio-engine-vello",
+    "packages/studio-format-gateway",
+  ];
+  for (const pkgRel of compositePackages) {
+    const pkgManifest = readJson(`${pkgRel}/package.json`);
+    const typecheckScript = pkgManifest.scripts?.typecheck ?? "";
+    assert.match(
+      typecheckScript,
+      /\btsc\s+-b\b/u,
+      `${pkgRel}: 단독 typecheck는 TS6305 방지를 위해 tsc -b를 사용해야 합니다 (현재: ${typecheckScript})`,
+    );
+    assert.doesNotMatch(
+      typecheckScript,
+      /\btsc\s+-p\b/u,
+      `${pkgRel}: 단독 typecheck는 tsc -p를 사용하지 않아야 합니다 (현재: ${typecheckScript})`,
+    );
+  }
+});

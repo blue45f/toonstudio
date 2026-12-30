@@ -6,7 +6,7 @@ import { r4CreatorStatusText } from "./r4-cat1-status-i18n";
  */
 
 import { Ban, ChevronRight, HelpCircle, Play, Search, X } from "lucide-react";
-import { useCallback, useEffect, useId, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 
 import { usePaletteImeGuard } from "@/shared/lib/palette-ime-guard";
@@ -477,7 +477,8 @@ export function StudioCommandSearchDialog({
 
   // 키 처리는 JSX prop 대신 노드 리스너로 건다. `role="dialog"` 컨테이너는
   // 비인터랙티브 요소라 핸들러를 prop 으로 붙이면 a11y 규칙에 걸린다.
-  useEffect(() => {
+  // lazy 창의 DOM이 준비된 커밋부터 키를 받는다. passive effect를 기다리면 먼저 열린 화면에서 Escape가 샐 수 있다.
+  useLayoutEffect(() => {
     const node = dialogRef.current;
     if (!open || !node) return;
     // F1이 인스펙터를 연 직후에는 검색 입력보다 패널 제목이 먼저 초점을 받을 수 있다.

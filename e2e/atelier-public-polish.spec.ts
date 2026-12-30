@@ -24,6 +24,23 @@ async function openMore(page: Page, key: "Enter" | "Space" = "Enter") {
   return { trigger, list };
 }
 
+/** 보조 갈래는 기본 닫힘인 네이티브 접기 안에서 키보드로 열 수 있다. */
+async function openBranches(page: Page, key: "Enter" | "Space" = "Enter") {
+  const main = page.getByRole("main");
+  const disclosure = main.getByTestId("community-auxiliary-disclosure");
+  const summary = disclosure.locator(":scope > summary");
+  const branches = disclosure.getByRole("group", { name: "커뮤니티 갈래", exact: true });
+  await expect(disclosure).toHaveJSProperty("open", false);
+  await expect(summary).toBeVisible();
+  await expect(branches).toBeHidden();
+  await summary.focus();
+  await page.keyboard.press(key);
+  await expect(disclosure).toHaveJSProperty("open", true);
+  await expect(branches).toBeVisible();
+  await expect(branches.getByRole("link")).toHaveCount(3);
+  return { disclosure, summary, branches };
+}
+
 for (const width of [390, 1440]) {
   test(`${width}px community route keeps its current sections and real destinations usable`, async ({ page }) => {
     await page.setViewportSize({ width, height: 900 });
@@ -32,10 +49,21 @@ for (const width of [390, 1440]) {
     await page.goto("/community");
     const main = page.getByRole("main");
     await expect(main.getByRole("heading", { level: 1, name: "커뮤니티", exact: true })).toBeVisible();
-    // 첫 화면의 갈래는 셋이고 모두 실제 화면으로 간다.
-    const branches = main.getByRole("group", { name: "커뮤니티 갈래", exact: true });
+    // 기본 피드는 먼저 보이고 보조 갈래 셋은 접기를 열면 모두 실제 화면으로 간다.
+    const sections = main.getByRole("group", { name: "커뮤니티 구역 보기 전환", exact: true });
+    await expect(sections.getByRole("button")).toHaveCount(4);
+    for (const name of ["피드", "리그", "홍보", "전체"]) {
+      const button = sections.getByRole("button", { name, exact: true });
+      await expect(button).toBeVisible();
+      const target = await button.boundingBox();
+      expect(Math.min(target?.width ?? 0, target?.height ?? 0), name).toBeGreaterThanOrEqual(44);
+    }
+    const { summary, branches } = await openBranches(page);
+    const summaryBox = await summary.boundingBox();
+    expect(Math.min(summaryBox?.width ?? 0, summaryBox?.height ?? 0), "보조 갈래 접기").toBeGreaterThanOrEqual(44);
     for (const [name, href] of [["대화", "/community/cafes"], ["홍보", "/community/promote/new"], ["구인", "/collaborate"]] as const) {
       const branch = branches.getByRole("link", { name, exact: true });
+      await expect(branch).toBeVisible();
       await expect(branch).toHaveAttribute("href", href);
       const box = await branch.boundingBox();
       expect(Math.min(box?.width ?? 0, box?.height ?? 0), name).toBeGreaterThanOrEqual(44);
@@ -65,38 +93,35 @@ for (const width of [390, 1440]) {
 test("community section and guide controls remain keyboard-operable with reduced motion", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/community");
-  const views = ["대화방 · 통합 피드", "승격 리그 · 활동", "작품 홍보 · 예고편", "전체 보기"];
+  const sections = page.getByRole("main").getByRole("group", { name: "커뮤니티 구역 보기 전환", exact: true });
+  await expect(sections.getByRole("button")).toHaveCount(4);
   const league = page.getByRole("region", { name: "오픈 연재 승격 리그 및 창작자 성장 트랙", exact: true });
   const feed = page.getByRole("region", { name: "통합 커뮤니티 피드", exact: true });
   const promotion = page.getByRole("region", { name: "작품 홍보 · 예고편", exact: true });
-  const checkedViews = async () => {
-    const { trigger, list } = await openMore(page);
-    const names = await list.locator('[role="menuitemcheckbox"][aria-checked="true"]').allInnerTexts();
-    await page.keyboard.press("Escape");
-    await expect(trigger).toBeFocused();
-    return names.map((name) => name.trim()).filter((name) => views.includes(name));
+  const expectSelected = async (name: string) => {
+    await expect(sections.getByRole("button", { pressed: true })).toHaveCount(1);
+    await expect(sections.getByRole("button", { name, exact: true, pressed: true })).toBeVisible();
   };
-  // 기본 목적은 피드이며 다른 보기는 사용자가 ⋯에서 고른다.
-  expect(await checkedViews()).toEqual(["대화방 · 통합 피드"]);
+  // 기본 목적은 피드이며 구역 전환은 더보기를 열지 않고 바로 조작한다.
+  await expectSelected("피드");
   await expect(feed).toBeVisible();
   await expect(league).toBeHidden();
   await expect(promotion).toBeHidden();
 
-  for (const [name, key, visible, hidden] of [
-    ["승격 리그 · 활동", "Enter", [league], [feed, promotion]],
-    ["대화방 · 통합 피드", "Space", [feed], [league, promotion]],
-    ["작품 홍보 · 예고편", "Enter", [promotion], [league, feed]],
-    ["전체 보기", "Space", [feed, league, promotion], []],
+  for (const [name, key, view, visible, hidden] of [
+    ["리그", "Enter", "league", [league], [feed, promotion]],
+    ["피드", "Space", null, [feed], [league, promotion]],
+    ["홍보", "Enter", "promote", [promotion], [league, feed]],
+    ["전체", "Space", "all", [feed, league, promotion], []],
   ] as const) {
-    const { trigger, list } = await openMore(page, key);
-    const choice = list.getByRole("menuitemcheckbox", { name, exact: true });
+    const choice = sections.getByRole("button", { name, exact: true });
     await choice.focus();
     await page.keyboard.press(key);
-    await expect(list).toBeHidden();
-    await expect(trigger).toBeFocused();
     for (const section of visible) await expect(section).toBeVisible();
     for (const section of hidden) await expect(section).toBeHidden();
-    expect(await checkedViews(), name).toEqual([name]);
+    await expectSelected(name);
+    await expect.poll(() => new URL(page.url()).searchParams.get("view")).toBe(view);
+    await expect(choice).toBeFocused();
   }
   // 전체 보기에서도 피드를 먼저 보여 준다.
   const tops = await Promise.all([feed, league, promotion].map((section) => section.evaluate((element) => element.getBoundingClientRect().top)));
@@ -104,8 +129,22 @@ test("community section and guide controls remain keyboard-operable with reduced
   expect(tops[1]).toBeLessThan(tops[2]);
   await expect(page.locator("[data-site-shortcuts]")).toHaveCount(0);
 
-  // 갈래 타일은 접지 않고 바로 키보드로 이동할 수 있다.
-  const chat = page.getByRole("group", { name: "커뮤니티 갈래", exact: true }).getByRole("link", { name: "대화", exact: true });
+  // 더보기는 이동 메뉴로 남아 있고 Space로 열고 Escape로 닫을 수 있다.
+  const { trigger, list } = await openMore(page, "Space");
+  await expect(list.getByRole("menuitemcheckbox")).toHaveCount(0);
+  await page.keyboard.press("Escape");
+  await expect(list).toBeHidden();
+  await expect(trigger).toBeFocused();
+
+  // 갈래의 네이티브 접기는 Enter/Space를 지원하고 Escape 뒤 초점이 돌아온다.
+  const { disclosure, summary, branches } = await openBranches(page);
+  const chat = branches.getByRole("link", { name: "대화", exact: true });
+  await chat.focus();
+  await page.keyboard.press("Escape");
+  await expect(disclosure).toHaveJSProperty("open", false);
+  await expect(branches).toBeHidden();
+  await expect(summary).toBeFocused();
+  await openBranches(page, "Space");
   await chat.focus();
   await page.keyboard.press("Enter");
   await expect(page).toHaveURL(/\/community\/cafes$/u);

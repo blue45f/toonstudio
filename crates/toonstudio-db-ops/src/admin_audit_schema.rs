@@ -469,7 +469,7 @@ impl AuditReport {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::crypto::sha256_hex;
+    use toonstudio_crypto_tls::crypto::sha256_hex;
 
     #[test]
     fn enforces_canonical_audit_allowlists_and_rejects_arbitrary_sql() {

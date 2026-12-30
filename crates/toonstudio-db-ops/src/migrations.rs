@@ -7,7 +7,7 @@ use std::time::Duration;
 use serde::{Deserialize, Serialize};
 use tokio_postgres::Client;
 
-use crate::crypto::{hex_encode, random_bytes, sha256_hex};
+use toonstudio_crypto_tls::crypto::{hex_encode, random_bytes, sha256_hex};
 
 use super::additive_guard::{verify_additive_migration_sql, wrap_migration_transaction};
 use super::{
@@ -245,7 +245,7 @@ pub fn run_inspect_cli(raw_payload: &str) -> InspectReport {
 
 async fn execute_inspect(
     input: &InspectInput,
-    parsed: &crate::pg_tls::ParsedPgDsn,
+    parsed: &toonstudio_crypto_tls::pg_tls::ParsedPgDsn,
     tls_env: &super::TlsEnvConfig,
     raw_dsn: &str,
 ) -> InspectReport {
@@ -472,7 +472,7 @@ pub fn run_apply_cli(raw_payload: &str) -> ApplyReport {
 
 async fn execute_apply(
     input: &ApplyInput,
-    parsed: &crate::pg_tls::ParsedPgDsn,
+    parsed: &toonstudio_crypto_tls::pg_tls::ParsedPgDsn,
     tls_env: &super::TlsEnvConfig,
     raw_dsn: &str,
 ) -> ApplyReport {
