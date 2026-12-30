@@ -2335,6 +2335,7 @@ apps/web/tools/browser-harnesses/studio-p2p-direct-diagnostics.test.ts
 apps/web/tools/browser-harnesses/studio-vrm-harness-preset.test.ts
 deploy/cloudflare-analytics/src/index.test.ts
 deploy/cloudflare-apex-redirect/src/index.test.ts
+deploy/cloudflare-static/*.test.ts
 deploy/cloudflare-static/src/edge-cover-fallback.test.ts
 deploy/cloudflare-static/src/index.test.ts
 deploy/cloudflare-static/src/og-crawler-robots.test.ts
