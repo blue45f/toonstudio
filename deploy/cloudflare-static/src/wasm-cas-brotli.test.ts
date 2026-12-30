@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 
 import { createMemoryEdgeCache } from "../edge-cache-coalescer.mjs";
 
-import { acceptsBrotli, resetR2EdgeCacheStateForTests } from "./r2-edge-cache";
+import { acceptsBrotli, getR2InFlightBytesForTests, resetR2EdgeCacheStateForTests } from "./r2-edge-cache";
 
 import { createCloudflareStaticGateway, type CloudflareStaticEnv, type R2ObjectBodyBinding } from "./index";
 
@@ -471,5 +471,98 @@ describe("WASM CAS R2 .wasm.br 사전 압축 전달", () => {
     } finally {
       globalThis.Response = OriginalResponse;
     }
+  });
+
+  it("동시 .br 미스 합계가 24 MiB를 넘으면 스트리밍 전환하고 예외 뒤에도 예약 바이트가 0으로 복구된다", async () => {
+    resetR2EdgeCacheStateForTests();
+    const FOUR_MIB = 4 * 1024 * 1024;
+    const payload = new Uint8Array(FOUR_MIB);
+    const cache = createMemoryEdgeCache();
+    const gates: Array<() => void> = [];
+    let bodyReadStarted = 0;
+    let notifySixReading!: () => void;
+    const sixReading = new Promise<void>((resolve) => { notifySixReading = resolve; });
+    const getCounts = new Map<string, number>();
+
+    const makeGatedObject = (etag: string, shouldThrow: boolean): R2ObjectBodyBinding => {
+      let releaseBody!: () => void;
+      const bodyGate = new Promise<void>((resolve) => { releaseBody = resolve; });
+      gates.push(releaseBody);
+      const body = new ReadableStream<Uint8Array>({
+        async start(controller) {
+          bodyReadStarted += 1;
+          if (bodyReadStarted === 6) notifySixReading();
+          await bodyGate;
+          if (shouldThrow) {
+            controller.error(new Error("r2-br-stream-boom"));
+            return;
+          }
+          controller.enqueue(payload);
+          controller.close();
+        },
+      });
+      return {
+        size: FOUR_MIB,
+        httpEtag: etag,
+        body,
+        writeHttpMetadata() {},
+      };
+    };
+
+    const get = vi.fn(async (key: string) => {
+      const next = (getCounts.get(key) ?? 0) + 1;
+      getCounts.set(key, next);
+      if (key.endsWith("f".repeat(64) + ".wasm.br")) {
+        return makeGatedObject(`"boom"`, true);
+      }
+      if (key.endsWith("a".repeat(64) + ".wasm.br")) {
+        return makeR2Object(new Uint8Array([1, 2, 3]), `"recovered"`);
+      }
+      return makeGatedObject(`"${key}"`, false);
+    });
+    const env: CloudflareStaticEnv = {
+      ASSETS: { fetch: vi.fn(async () => new Response("unexpected", { status: 500 })) },
+      LARGE_ASSETS: { get, head: vi.fn(async () => null) },
+    };
+    const gateway = createCloudflareStaticGateway({ fetch: vi.fn<typeof fetch>(), cache });
+    const brReq = (hex: string) => gateway(
+      new Request(`${ORIGIN}/assets/studio/wasm-cas/${hex.repeat(64)}.wasm`, { headers: { "accept-encoding": "br" } }),
+      env,
+    );
+
+    const leaders = ["0", "1", "2", "3", "4", "5"].map((h) => brReq(h));
+    await sixReading;
+    // ReadableStream start()는 LARGE_ASSETS.get 반환 전 동기 실행되므로 6번째 예약까지 한 턴 양보한다.
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(getR2InFlightBytesForTests()).toBe(6 * FOUR_MIB);
+
+    // 7번째 키는 워터마크 도달 상태이므로 코얼레싱 없이 리더·팔로워가 각각 R2에서 스트리밍한다.
+    const seventhA = brReq("6");
+    const seventhB = brReq("6");
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(getCounts.get(`assets/studio/wasm-cas/${"6".repeat(64)}.wasm.br`)).toBe(2);
+
+    while (gates.length > 0) gates.shift()!();
+    const responses = await Promise.all([...leaders, seventhA, seventhB]);
+    for (const res of responses) {
+      expect(res.status).toBe(200);
+      expect((await res.arrayBuffer()).byteLength).toBe(FOUR_MIB);
+    }
+    expect(getR2InFlightBytesForTests()).toBe(0);
+
+    // 스트림 예외 발생 후에도 예약 바이트가 0으로 복구되어 다음 요청이 정상 코얼레싱된다.
+    const failing = brReq("f");
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    while (gates.length > 0) gates.shift()!();
+    expect((await failing).status).toBe(404);
+    expect(getR2InFlightBytesForTests()).toBe(0);
+
+    const recA = brReq("a");
+    const recB = brReq("a");
+    const [resA, resB] = await Promise.all([recA, recB]);
+    expect(resA.status).toBe(200);
+    expect(resB.status).toBe(200);
+    expect(getCounts.get(`assets/studio/wasm-cas/${"a".repeat(64)}.wasm.br`)).toBe(1);
+    expect(getR2InFlightBytesForTests()).toBe(0);
   });
 });

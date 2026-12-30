@@ -1367,6 +1367,8 @@ apps/web/src/domains/creator/motion-webtoon/ScenarioDeviceRecoveryPanel.test.tsx
 apps/web/src/domains/creator/motion-webtoon/ScenarioProjectActions.test.tsx
 apps/web/src/domains/creator/motion-webtoon/motion-dialogue-cloud-renderer.integration.test.ts
 apps/web/src/domains/creator/motion-webtoon/motion-dialogue-cloud-renderer.test.ts
+apps/web/src/domains/creator/motion-webtoon/on-device-asr/motion-webtoon-whisper-asset-fetch.test.ts
+apps/web/src/domains/creator/motion-webtoon/on-device-asr/motion-webtoon-whisper-runtime-assets.test.ts
 apps/web/src/domains/creator/motion-webtoon/scenario-batch-rights-sidecar-feedback.test.tsx
 apps/web/src/domains/creator/motion-webtoon/scenario-node-storage.test.ts
 apps/web/src/domains/creator/motion-webtoon/scenario-runtime-yield-storage.test.ts

@@ -50,6 +50,8 @@ const cliPool = cliPoolIndex >= 0
 const usesWorkerThreads = workerThreadPools.has(cliPool ?? process.env.VITEST_POOL ?? "");
 const workerHeapMb = process.env.TOONSTUDIO_VITEST_WORKER_HEAP_MB || (process.env.CI ? "1792" : "1536");
 
+const API_DECORATOR_RE = /(?:^|[\s(,])@[A-Z][A-Za-z0-9_]*\s*\(/m;
+
 export default defineConfig({
   plugins: [
     engineeringTalkCiTargetCount(root),
@@ -57,17 +59,18 @@ export default defineConfig({
       name: "api-legacy-decorators",
       enforce: "pre",
       transform(code, id) {
-        if (!id.includes("/apps/api/") || !id.endsWith(".ts") || !code.includes("@")) return null;
+        if (!id.includes("/apps/api/") || !id.endsWith(".ts") || !API_DECORATOR_RE.test(code)) return null;
         const result = ts.transpileModule(code, {
           compilerOptions: {
             target: ts.ScriptTarget.ES2022,
             module: ts.ModuleKind.ESNext,
             experimentalDecorators: true,
             emitDecoratorMetadata: true,
+            sourceMap: false,
           },
           fileName: id,
         });
-        return { code: result.outputText, map: result.sourceMapText ? JSON.parse(result.sourceMapText) : null };
+        return { code: result.outputText, map: null };
       },
     },
   ],

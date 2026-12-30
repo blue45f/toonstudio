@@ -33,6 +33,8 @@ export interface R2ResponseDecorators {
 
 /** In-isolate R2 miss coalescing byte cap so large WASM/ONNX binaries stream without isolate OOM. */
 const MAX_COALESCED_R2_BYTES = 4 * 1024 * 1024;
+/** Total in-flight buffered bytes across all coalesced R2 misses within one Worker isolate. */
+const MAX_R2_INFLIGHT_TOTAL_BYTES = 24 * 1024 * 1024;
 const MAX_R2_INFLIGHT_ENTRIES = 64;
 const MAX_MISSING_BROTLI_KEYS = 256;
 const MISSING_BROTLI_TTL_MS = 5 * 60 * 1000;
@@ -128,6 +130,7 @@ export function formatMissingAssetCacheKey(key: string, releaseSha?: string): st
 }
 
 const r2InFlight = new Map<string, Promise<R2CoalescedEntry | null>>();
+let r2InFlightBytes = 0;
 const missingBrotliKeys = createBoundedTtlKeySet({
   maxEntries: MAX_MISSING_BROTLI_KEYS,
   ttlMs: MISSING_BROTLI_TTL_MS,
@@ -167,7 +170,13 @@ function rangeNotSatisfiableResponse(objectSize: number, decorators: R2ResponseD
 /** 테스트 격리용 인아이솔레이트 캐시 상태 초기화. */
 export function resetR2EdgeCacheStateForTests(): void {
   r2InFlight.clear();
+  r2InFlightBytes = 0;
   missingBrotliKeys.clear();
+}
+
+/** 테스트 검증용 현재 인아이솔레이트 코얼레싱 예약 바이트 수. */
+export function getR2InFlightBytesForTests(): number {
+  return r2InFlightBytes;
 }
 
 function parseClosedByteRange(header: string | null): { readonly start: number; readonly end: number } | null {
@@ -459,10 +468,15 @@ async function readPrecompressedBrotliObject(
   }
 
   const startCoalesced = Boolean(
-    canCoalesce && brotliCacheKey && !r2InFlight.has(brotliCacheKey.url) && r2InFlight.size < MAX_R2_INFLIGHT_ENTRIES,
+    canCoalesce
+    && brotliCacheKey
+    && !r2InFlight.has(brotliCacheKey.url)
+    && r2InFlight.size < MAX_R2_INFLIGHT_ENTRIES
+    && r2InFlightBytes < MAX_R2_INFLIGHT_TOTAL_BYTES,
   );
   let resolveFlight: ((entry: R2CoalescedEntry | null) => void) | undefined;
   let rejectFlight: ((cause: unknown) => void) | undefined;
+  let reservedBytes = 0;
   if (startCoalesced && brotliCacheKey) {
     const flightKey = brotliCacheKey.url;
     const flight = new Promise<R2CoalescedEntry | null>((resolve, reject) => {
@@ -489,7 +503,17 @@ async function readPrecompressedBrotliObject(
       return notModifiedR2Response(headers, decorators);
     }
 
-    if (startCoalesced && edgeCache && brotliCacheKey && brObject.size <= MAX_COALESCED_R2_BYTES) {
+    if (
+      startCoalesced
+      && edgeCache
+      && brotliCacheKey
+      && Number.isSafeInteger(brObject.size)
+      && brObject.size >= 0
+      && brObject.size <= MAX_COALESCED_R2_BYTES
+      && r2InFlightBytes + brObject.size <= MAX_R2_INFLIGHT_TOTAL_BYTES
+    ) {
+      reservedBytes = brObject.size;
+      r2InFlightBytes += reservedBytes;
       const bodyBuffer = await new Response(brObject.body).arrayBuffer();
       const entry: Extract<R2CoalescedEntry, { readonly kind: "buffered" }> = {
         kind: "buffered",
@@ -515,6 +539,9 @@ async function readPrecompressedBrotliObject(
     rejectFlight?.(cause);
     throw cause;
   } finally {
+    if (reservedBytes > 0) {
+      r2InFlightBytes = Math.max(0, r2InFlightBytes - reservedBytes);
+    }
     if (startCoalesced && brotliCacheKey) {
       r2InFlight.delete(brotliCacheKey.url);
     }
@@ -574,6 +601,7 @@ export async function readR2ObjectResponse(
   let startedFlightKey: string | null = null;
   let resolveFlight: ((entry: R2CoalescedEntry | null) => void) | undefined;
   let rejectFlight: ((cause: unknown) => void) | undefined;
+  let reservedBytes = 0;
 
   try {
     if (wantsBrotli && !skipMissingBrotli) {
@@ -599,7 +627,7 @@ export async function readR2ObjectResponse(
         if (coalesced.kind === "buffered") {
           return buildCoalescedR2Response(coalesced, decorators);
         }
-      } else if (r2InFlight.size < MAX_R2_INFLIGHT_ENTRIES) {
+      } else if (r2InFlight.size < MAX_R2_INFLIGHT_ENTRIES && r2InFlightBytes < MAX_R2_INFLIGHT_TOTAL_BYTES) {
         startedFlightKey = identityCacheKey.url;
         const flight = new Promise<R2CoalescedEntry | null>((resolve, reject) => {
           resolveFlight = resolve;
@@ -681,8 +709,13 @@ export async function readR2ObjectResponse(
       && shouldPersistEntry
       && edgeCache
       && identityCacheKey
+      && Number.isSafeInteger(bufferedSize)
+      && bufferedSize >= 0
       && bufferedSize <= MAX_COALESCED_R2_BYTES
+      && r2InFlightBytes + bufferedSize <= MAX_R2_INFLIGHT_TOTAL_BYTES
     ) {
+      reservedBytes = bufferedSize;
+      r2InFlightBytes += reservedBytes;
       const bodyBuffer = await new Response((object as R2ObjectBodyBinding).body).arrayBuffer();
       const entry: Extract<R2CoalescedEntry, { readonly kind: "buffered" }> = {
         kind: "buffered",
@@ -716,6 +749,9 @@ export async function readR2ObjectResponse(
     reportError(env, request, { route: "large-asset", operation, attempt: 1, retrying: false }, cause);
     return null;
   } finally {
+    if (reservedBytes > 0) {
+      r2InFlightBytes = Math.max(0, r2InFlightBytes - reservedBytes);
+    }
     if (startedFlightKey !== null) {
       r2InFlight.delete(startedFlightKey);
     }
