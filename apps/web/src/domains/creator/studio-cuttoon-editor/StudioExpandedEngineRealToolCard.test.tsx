@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, renderHook, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { useI18n } from "@/shared/lib/i18n";
@@ -10,21 +10,27 @@ import {
   takeStudioFreeLayerEditRequest,
   type StudioFreeLayerEditOpenOutcome,
 } from "../ai/studio-free-image-layer-edit-request";
+import {
+  getStudioImageFillToolRequestSnapshot,
+  isStudioImageFillToolOpenDetail,
+  STUDIO_IMAGE_FILL_TOOL_OPEN_EVENT,
+  takeStudioImageFillToolRequest,
+} from "../ai/studio-image-fill-tools-open-request";
+import { useStudioImageToolInspectorWake } from "../inspector/useStudioImageToolInspectorWake";
 import { StudioExpandedEngineRealToolCard } from "./StudioExpandedEngineRealToolCard";
 
-// 엔진 예시 실행 위 "실제 도구" 카드(REA 14회차): PatchMatch는 그림 레이어 AI 지우기 대화 상자를 여는 기존 요청을 보내고
-// 실제로 열렸을 때만 서랍을 닫는다. 음성은 예시 시간표가 소리를 내지 않는다고 밝히고 등록된 모션 웹툰 화면을 새 탭으로 연다.
-
 const OPEN_LABEL = "선택한 그림 레이어에서 AI 지우기·채우기 열기";
+const COLOR_LABEL = "선택한 그림에서 자동 채색 힌트 열기";
 const UNSUPPORTED_REASON = "숨긴 레이어예요. 보이게 한 뒤 다시 눌러 주세요.";
 
 const requests: string[] = [];
-/** 인스펙터 대신 답할 결과. null이면 아무도 답하지 않는다(unhandled). */
+/** 닫힌 속성 패널은 직접 답하지 않는다. 이때 헤더가 요청을 받으면 opening이 된다. */
 let answer: StudioFreeLayerEditOpenOutcome | null = "opened";
 const inspectorStandIn = (event: Event) => {
-  const detail = event instanceof CustomEvent ? event.detail : null;
-  if (!isStudioFreeLayerEditOpenDetail(detail)) return;
-  requests.push(detail.mode);
+  const detail: unknown = event instanceof CustomEvent ? event.detail : null;
+  if (isStudioFreeLayerEditOpenDetail(detail)) requests.push(detail.mode);
+  else if (isStudioImageFillToolOpenDetail(detail)) requests.push(detail.tool);
+  else return;
   if (!answer) return;
   detail.outcome = answer;
   if (answer === "unsupported") detail.reason = UNSUPPORTED_REASON;
@@ -36,16 +42,75 @@ beforeEach(() => {
   requests.length = 0;
   answer = "opened";
   window.addEventListener(STUDIO_FREE_LAYER_EDIT_OPEN_EVENT, inspectorStandIn);
+  window.addEventListener(STUDIO_IMAGE_FILL_TOOL_OPEN_EVENT, inspectorStandIn);
 });
 
 afterEach(() => {
   cleanup();
   window.removeEventListener(STUDIO_FREE_LAYER_EDIT_OPEN_EVENT, inspectorStandIn);
+  window.removeEventListener(STUDIO_IMAGE_FILL_TOOL_OPEN_EVENT, inspectorStandIn);
   takeStudioFreeLayerEditRequest();
+  takeStudioImageFillToolRequest("auto-color");
   useI18n.setState({ lang: "ko" });
 });
 
 describe("StudioExpandedEngineRealToolCard", () => {
+  it("색 힌트 예시에서 직접 열기를 누르면 선택한 그림의 채우기·선화 탭을 열고 서랍을 닫는다", () => {
+    const wake = vi.fn();
+    renderHook(() => useStudioImageToolInspectorWake(wake));
+    const onCloseDrawer = vi.fn();
+    render(<StudioExpandedEngineRealToolCard loaderId="colorize-mask-engine" onCloseDrawer={onCloseDrawer} />);
+    expect(screen.getByTestId("expanded-tool-real-tool-card").getAttribute("data-real-tool")).toBe("auto-color");
+    expect(requests).toEqual([]);
+    expect(wake).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByRole("button", { name: COLOR_LABEL }));
+    expect(requests).toEqual(["auto-color"]);
+    expect(wake).toHaveBeenCalledWith({ primary: "properties", image: "fill" });
+    expect(noticeText()).toBe("선택한 그림 레이어의 자동 채색 힌트를 열었어요.");
+    expect(onCloseDrawer).toHaveBeenCalledOnce();
+  });
+
+  it.each([
+    ["colorize-mask-engine", COLOR_LABEL, "auto-color"],
+    ["patchmatch-inpaint-engine", OPEN_LABEL, "remove"],
+  ] as const)("%s에서 닫힌 속성 패널이 열기 요청을 받으면 서랍을 닫고 대기 요청을 남긴다", (loaderId, label, tool) => {
+    answer = null;
+    const wake = vi.fn();
+    renderHook(() => useStudioImageToolInspectorWake(wake));
+    const onCloseDrawer = vi.fn();
+    render(<StudioExpandedEngineRealToolCard loaderId={loaderId} onCloseDrawer={onCloseDrawer} />);
+
+    fireEvent.click(screen.getByRole("button", { name: label }));
+    expect(requests).toEqual([tool]);
+    expect(wake).toHaveBeenCalledWith({ primary: "layers" });
+    expect(noticeText()).toContain("속성 패널을 여는 중이에요.");
+    expect(onCloseDrawer).toHaveBeenCalledOnce();
+    if (tool === "auto-color") expect(takeStudioImageFillToolRequest(tool)).toBe(true);
+    else expect(takeStudioFreeLayerEditRequest()).toBe(tool);
+  });
+
+  it.each([
+    ["no-image", "캔버스에서 그림 레이어를 먼저 골라 주세요. 1분 안에 고르면 바로 열려요."],
+    ["unsupported", `이 그림에서는 쓸 수 없어요: ${UNSUPPORTED_REASON}`],
+    ["unhandled", "작업 패널(속성)을 열고 그림 레이어를 골라 주세요."],
+  ] as const)("자동 채색 힌트를 못 열면(%s) 안내를 남기고 같은 버튼으로 다시 열 수 있다", (response, message) => {
+    answer = response === "unhandled" ? null : response;
+    const onCloseDrawer = vi.fn();
+    render(<StudioExpandedEngineRealToolCard loaderId="colorize-mask-engine" onCloseDrawer={onCloseDrawer} />);
+    const open = screen.getByRole("button", { name: COLOR_LABEL });
+    fireEvent.click(open);
+    expect(noticeText()).toBe(message);
+    expect(onCloseDrawer).not.toHaveBeenCalled();
+    expect(getStudioImageFillToolRequestSnapshot()?.tool).toBe(response === "unsupported" ? undefined : "auto-color");
+
+    answer = "opened";
+    fireEvent.click(open);
+    expect(requests).toEqual(["auto-color", "auto-color"]);
+    expect(noticeText()).toBe("선택한 그림 레이어의 자동 채색 힌트를 열었어요.");
+    expect(onCloseDrawer).toHaveBeenCalledOnce();
+  });
+
   it("PatchMatch 카드는 그림 레이어 AI 지우기 대화 상자 열기를 요청하고, 열리면 서랍을 닫는다", () => {
     const onCloseDrawer = vi.fn();
     render(<StudioExpandedEngineRealToolCard loaderId="patchmatch-inpaint-engine" onCloseDrawer={onCloseDrawer} />);
@@ -129,6 +194,12 @@ describe("StudioExpandedEngineRealToolCard", () => {
 
   it("화면 언어가 영어면 안내·단추·열기 결과도 영어로 보인다", () => {
     useI18n.setState({ lang: "en" });
+    const color = render(<StudioExpandedEngineRealToolCard loaderId="colorize-mask-engine" />);
+    expect(screen.getByTestId("expanded-tool-real-tool-card").textContent).toContain("Dab colors inside the lines");
+    fireEvent.click(screen.getByRole("button", { name: "Open auto color hints for the selected image" }));
+    expect(noticeText()).toBe("Opened auto color hints for the selected image layer.");
+    color.unmount();
+
     const patchmatch = render(<StudioExpandedEngineRealToolCard loaderId="patchmatch-inpaint-engine" />);
     expect(screen.getByTestId("expanded-tool-real-tool-card").textContent).toContain(
       "\"Erase on this device\" fills from nearby texture and the image never leaves this device.",

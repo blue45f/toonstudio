@@ -218,7 +218,7 @@ export function StudioExpandedToolUiStage({
             const routed = requestStudioShadingAssistOpen("depth");
             const [noticeKey, noticeKo] = studioShadingAssistRouteNoticeKey(routed.outcome);
             onActivity(t(noticeKey, { reason: routed.reason ?? "" }, noticeKo));
-            if (routed.outcome === "opened") onCloseDrawer?.();
+            if (routed.outcome === "opened" || routed.outcome === "opening") onCloseDrawer?.();
           }}>
             {t("studio.shadingDepth.expanded.open", "선택한 그림에서 열기")}
           </button>
