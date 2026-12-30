@@ -642,7 +642,8 @@ export function useStudioVrmPoserRuntimeC(h: StudioVrmPoserAfterBroadcast) {
     const before = captureFullState();
     const after = planStudioVrmWebcamFreeze(before, trackingDataRef.current, studioVrmRotationLocks(h),
       (name) => Boolean(vrm.humanoid.getNormalizedBoneNode(name)), vrmBonesFaceBack(vrm),
-      (bones, fingerEdits) => studioVrmPoseHeightOnFloor(vrm, { bones, fingerEdits, poseTranslations: before.poseTranslations }, { floorHeight: h.rigFloorHeight }));
+      (bones, fingerEdits) => studioVrmPoseHeightOnFloor(vrm, { bones, fingerEdits, poseTranslations: before.poseTranslations }, { floorHeight: h.rigFloorHeight }),
+      vrm.scene.uuid);
     if (!after) return;
     h.setCustomYOffset(after.yOffset);
     commitStudioVrmPoseCommand(h, before, after, { releasesPins: true });

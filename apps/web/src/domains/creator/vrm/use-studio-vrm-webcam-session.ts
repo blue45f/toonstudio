@@ -12,7 +12,7 @@ import {
   type TrackingCalibration,
 } from "./studio-vrm-tracking-calibration";
 import { AdaptiveQualityController } from "./studio-vrm-tracking-quality";
-import { showsBodyInWebcamView, standsInWebcamView, withoutLockedBones, type VrmTrackingData } from "./studio-vrm-webcam-frame";
+import { queueStudioVrmWebcamFrame, showsBodyInWebcamView, standsInWebcamView, withoutLockedBones, type VrmTrackingData } from "./studio-vrm-webcam-frame";
 import {
   initFaceLandmarker,
   disposeFaceLandmarker,
@@ -486,7 +486,7 @@ export function useStudioVrmWebcamSession({
               const handVisible = Boolean(vrmData.fingers && Object.keys(vrmData.fingers).length);
               setHandDetected(handVisible);
 
-              trackingDataRef.current = vrmData;
+              trackingDataRef.current = queueStudioVrmWebcamFrame(trackingDataRef.current, vrmData);
               clearTimeout(detectionExpiry);
               if (vrmData.faceDetected || vrmData.bodyDetected || handVisible) {
                 // 영상 자체가 끊겨 다음 미검출 프레임도 오지 않으면 이전 자세와 손을 고정하지 않는다.
