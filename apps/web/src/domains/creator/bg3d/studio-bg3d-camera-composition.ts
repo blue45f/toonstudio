@@ -22,7 +22,7 @@ import {
 import { studioSixPassActorForObject } from "./studio-bg3d-six-pass-cast";
 import { faceAndHandsBounds, portraitBounds, readStagePortraitAnchors, type StagePortraitShot } from "./studio-bg3d-portrait-framing";
 import type { StudioUnifiedStageHostLike } from "./studio-unified-stage-inspector-types";
-import type { resolveStageCameraSubjects, StageDialogueActor as Subject } from "./studio-stage-dialogue-pair";
+import type { resolveStageCameraSubjects, resolveStageCast, StageDialogueActor as Subject } from "./studio-stage-dialogue-pair";
 
 export { resolveStageCameraSubjects, resolveStageCast } from "./studio-stage-dialogue-pair";
 
@@ -358,8 +358,12 @@ function fitAboveFloor(
 }
 
 /** 추천과 직접 선택이 같은 촬영 정보·대사 여백·가림 검사를 사용한다. */
-export function applyStageActorFraming(h: StageCameraHost & { readonly readLocationAlignment?: Parameters<typeof readPortraitReview>[1] }, subjects: ReturnType<typeof resolveStageCast>,
-  choice: StageActorShot, anchor?: FitStudioBg3dCameraToBoundsInput["subjectAnchor"]) {
+export function applyStageActorFraming(
+  h: StageCameraHost & { readonly readLocationAlignment?: Parameters<typeof readPortraitReview>[1] },
+  subjects: ReturnType<typeof resolveStageCast>,
+  choice: StageActorShot,
+  anchor?: FitStudioBg3dCameraToBoundsInput["subjectAnchor"],
+) {
   const shot = resolveStageCameraShot(h, subjects, choice, anchor);
   if (!shot) return { status: "unavailable" } as const;
   if (!h.updateCameraLens || h.updateCameraLens(current => ({ ...current, ...shot.camera })) === false) {

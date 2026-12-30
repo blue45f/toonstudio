@@ -107,7 +107,7 @@ function setup(count = 2) {
   runtime.get.mockImplementation(async id => records.find(record => record.id === id) ?? null);
   runtime.list.mockResolvedValue([]);
   runtime.admit.mockImplementation(async args => {
-    const i = records.indexOf(args.record);
+    const i = records.findIndex(record => record === args.record);
     const entry = entries[i];
     if (!entry) throw new Error("보관한 모델을 찾지 못했습니다.");
     args.cache.set(studioBg3dModelCacheKey(args.record.id, "webgl"), entry);
@@ -147,6 +147,7 @@ it("보관함만 추가할 때 권리 입력을 공유하고 장면 예산·이�
   const inputs = runtime.save.mock.calls[0]?.[0];
   expect(inputs).toHaveLength(2);
   for (const input of inputs ?? []) {
+    if (!("file" in input)) throw new Error("소품 파일에 이용 범위가 없습니다.");
     expect(input.rights).toMatchObject({ status: "licensed", licenseName: "CC BY 4.0", attributionRequired: true,
       attribution: "작가 · 소품 · CC BY 4.0" });
     expect(input.ingress).toEqual({ kind: "user-file", modelFileExport: "allowed" });

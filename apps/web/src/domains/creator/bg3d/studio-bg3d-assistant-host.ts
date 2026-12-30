@@ -116,6 +116,8 @@ export interface StudioBg3dSceneAssistantHost extends StudioBg3dAssistantReadine
   readonly setActorDetailPreview?: (preview: import("./studio-bg3d-actor-detail").StageActorDetailPreview | null) => void;
   readonly cameraFrameLocked?: boolean;
   readonly captureCurrentFraming?: () => void;
+  readonly saveActingFraming?: (keys: readonly [string, string]) => boolean;
+  readonly recallActingFraming?: (shotId: string) => boolean;
   readonly saveDialogueSequence?: (sequence: StageDialogueSequence) => boolean;
   readonly savedShots?: readonly StudioBg3dShot[];
   readonly outputPreview?: StudioBg3dOutputPreviewPorts;

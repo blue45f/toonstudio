@@ -646,6 +646,8 @@ export type StudioBg3dEditorHostBag = StudioBg3dEditorPropFields & Omit<StudioBg
   editShotAspect: ReturnType<typeof createStudioBg3dShotAspectCommand>;
   commitAppliedShot: (beforeDocument: StudioBg3dSceneDocument, appliedDocument: StudioBg3dSceneDocument, options?: { readonly preserveEditingState?: boolean }) => boolean;
   captureCurrentShot: () => void; captureCurrentFraming: () => void;
+  saveActingFraming: (keys: readonly [string, string]) => boolean;
+  recallActingFraming: (shotId: string) => boolean;
   saveDialogueSequence: (sequence: StageDialogueSequence) => boolean;
   applySavedShot: (shotId: string) => void; duplicateActiveShot: () => void;
   moveSavedShot: (shotId: string, targetIndex: number) => void; removeSavedShot: (shotId: string) => void;

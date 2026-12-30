@@ -170,7 +170,7 @@ export function SceneAssistantChooseStep({
                 </Bg3dCharacterEditorLink>
               </div>
             ) : null}
-            <StudioStagePrivateAssets key={goal} h={h} onTemplatePreview={() => onLocationChanged(true)} assets={assets} goal={goal} busy={busy}
+            <StudioStagePrivateAssets key={goal} h={h} onTemplatePreview={() => onArrange(true)} assets={assets} goal={goal} busy={busy}
               onAdd={onAssetAdd} onOpenProfessional={onOpenProfessional} />
           </section>
         ) : null}

@@ -42,7 +42,8 @@ function setup(hold = false) {
   };
   const cup: BgCustomModelInstance = { ...actor, id: "cup", modelId: "pottery", parentId: actor.id, handGrip: { side: "left", before: [] } };
   const ids = new Set([actor.id]);
-  const commit = vi.fn<(actorId: string, next: Partial<StudioBg3dPoseLayer>) => void>();
+  type Update = Parameters<NonNullable<StudioUnifiedStageHostLike["updateCustomModelPose"]>>[1];
+  const commit = vi.fn<(actorId: string, next: ReturnType<Update>) => void>();
   const host: StudioUnifiedStageHostLike = {
     cutDocumentKey: "page-a", selectedCustomModel: actor, customModels: hold ? [actor, cup] : [actor],
     selectedIds: ids, selectedModelJoints: standing(), genericModelClassifications: new Map([[actor.modelId, "character"]]),
