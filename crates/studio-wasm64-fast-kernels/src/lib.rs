@@ -22,6 +22,7 @@ mod free_list_validation;
 pub mod codec_and_qa_kernels;
 pub mod extended_kernels;
 pub mod extra_kernels;
+pub mod glow_bloom_blur_simd;
 pub mod inkwash_fluid_kernel;
 pub mod kernels;
 pub mod luminous_ribbon_kernel;
@@ -35,6 +36,7 @@ pub mod simd_compositor;
 mod simd_drawing_hotpath;
 mod supergap_drawing_ffi;
 pub mod supergap_drawing_kernels;
+pub mod tactile_relief_simd;
 pub mod watercolor_relief_simd;
 pub use codec_and_qa_kernels::{
     crc32_ieee_u8, png_unfilter_scanlines_u8, tile_ssd_inpaint_match_rgba, ycbcr_ssim_windowed_f32,
@@ -82,6 +84,10 @@ pub use supergap_drawing_kernels::{
     halftone_rot_screen_u8, kuwahara_ink_smooth_rgba, polyline_intersect_erase_spans_f32,
     rgba_to_cmyk_gcr_u8,
 };
+pub use glow_bloom_blur_simd::{
+    boxes_for_gauss_3_radii, glow_bloom_alpha_blur_lut_rgba, glow_bloom_alpha_blur_lut_rgba_inplace,
+};
+pub use tactile_relief_simd::{apply_tactile_relief_rgba_inplace, TactileReliefParams};
 pub use watercolor_relief_simd::{
     vivid_watercolor_edge_rgba_inplace, VividWatercolorEdgeStats,
 };

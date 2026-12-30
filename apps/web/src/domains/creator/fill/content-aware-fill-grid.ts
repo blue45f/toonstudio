@@ -277,7 +277,7 @@ export function pickBestCandidateCore(
     const patchR = Math.max(2, Math.min(8, Math.max(halfX, halfY) + 1));
     const tx = Math.min(width - 1, rect.x + halfX);
     const ty = Math.min(height - 1, rect.y + halfY);
-    const match = fastRt.tileSsdInpaintMatchRgba(work, binMask, width, height, tx, ty, patchR, Math.max(grid.tilePx * 4, 24));
+    const match = fastRt.tileSsdInpaintMatchRgba(work, binMask, width, height, tx, ty, patchR, Math.min(256, Math.max(grid.tilePx * 4, 24)));
     if (match.found) {
       const cx = Math.max(0, Math.min(width - rect.w, match.bestX - halfX));
       const cy = Math.max(0, Math.min(height - rect.h, match.bestY - halfY));

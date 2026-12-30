@@ -115,3 +115,6 @@ pub use drawing_hotpath::*;
 
 mod inkwash_fluid;
 pub use inkwash_fluid::*;
+
+mod tactile_glow_ffi;
+pub use tactile_glow_ffi::*;
