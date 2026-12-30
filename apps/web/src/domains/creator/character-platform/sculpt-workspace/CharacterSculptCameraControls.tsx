@@ -85,6 +85,8 @@ export function CharacterShaperCameraControls({ h, compact, slot, frontLight, de
   const compactDetail = detail?.compactDetail;
   const disabled = cameraLocked || h.status !== "ready" || Boolean(detail?.locked && (detail.presetId || compactDetail));
   const outfit = detail?.outfitViews;
+  // 손끝 버튼을 넣고 뺄 때 복귀 버튼의 자리에 다른 제어가 밀려 들어오지 않게 한다.
+  const detailFirst = Boolean(outfit || detail?.region === "hand");
   const slotPresets = groomPreview ? GROOM_VIEWS : outfit ?? (slot ? SLOT_CAMERA_PRESETS[slot] : undefined);
   const faceComparison = Boolean(!groomPreview && detail?.presetId && (detail.region === "face" || detail.region === "hair"));
   const hairFirst = detail?.inspectingStageCharacter && detail.region === "hair";
@@ -196,7 +198,7 @@ export function CharacterShaperCameraControls({ h, compact, slot, frontLight, de
           : "absolute left-2 top-2 z-20 max-w-[calc(100%-4rem)] flex-wrap rounded-2xl border border-line/70 bg-panel/90 px-2 py-1 shadow-sm",
       )}
     >
-      {outfit && detail ? <CharacterDetailViewButton view={detail} /> : null}
+      {detailFirst && detail ? <CharacterDetailViewButton view={detail} /> : null}
       <div
         ref={quick}
         role="group"
@@ -256,7 +258,7 @@ export function CharacterShaperCameraControls({ h, compact, slot, frontLight, de
         const hint = handHint(id);
         return hint ? <span key={id} hidden id={`${handHintId}-${id}`}>{hint}</span> : null;
       })}
-      {!outfit && detail ? <CharacterDetailViewButton view={detail} /> : null}
+      {!detailFirst && detail ? <CharacterDetailViewButton view={detail} /> : null}
       <button
         type="button"
         data-testid="shaper-front-light-toggle"
