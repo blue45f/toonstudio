@@ -1,4 +1,6 @@
 import { describe, expect, it } from "vitest";
+import { tryLayoutInsideBalloon } from "./localization-balloon-wrap-geometry";
+import { measureTextWidthPx } from "./localization-locale-profiles-and-crypto";
 import {
   ALL_LOCALIZATION_LOCALES,
   LOCALIZATION_LOCALE_PROFILES,
@@ -275,6 +277,26 @@ describe("Wave 110 — 말풍선 피팅 및 넘침 보정 솔버 (auditAndFitLoc
     expect(item.wrappedLines.length).toBeGreaterThanOrEqual(2);
     for (let i = 1; i < item.wrappedLines.length; i += 1) {
       expect("。、！？）」".indexOf(item.wrappedLines[i].charAt(0))).toBe(-1);
+    }
+  });
+
+  it("CJK 줄바꿈에서 보조 평면 한자와 이모지를 한 글자로 측정하고 보존한다", () => {
+    for (const [locale, text] of [["ko-KR", "가😀나"], ["ja-JP", "字𠮷語"]] as const) {
+      const profile = LOCALIZATION_LOCALE_PROFILES[locale];
+      const attempt = tryLayoutInsideBalloon(text, 20, 0, 25, 200, "rounded-rect", profile);
+      expect(attempt.fits).toBe(true);
+      expect(attempt.lines).toEqual(Array.from(text));
+      const report = auditAndFitLocalizedDialogueBalloons([makeBalloon({
+        balloonId: "B-unicode", cutId: "CUT-unicode", locale, translatedText: text,
+        nominalFontSizePx: 20, minReadableFontPx: 20, innerWidthPx: 25, innerHeightPx: 200,
+        balloonShape: "rounded-rect",
+      })]);
+      expect(report.results[0].severeOverflow).toBe(false);
+      expect(report.results[0].wrappedLines).toEqual(Array.from(text));
+      expect(measureTextWidthPx(text, 20, 0.1, profile)).toBeCloseTo(
+        Array.from(text).reduce((total, glyph) => total + measureTextWidthPx(glyph, 20, 0, profile), 0) + 4,
+        5,
+      );
     }
   });
 
