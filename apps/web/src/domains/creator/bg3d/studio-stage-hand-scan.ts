@@ -73,7 +73,13 @@ export async function openStageHandCamera(video: HTMLVideoElement, signal: Abort
   signal.addEventListener("abort", stop, { once: true });
   for (const track of stream.getVideoTracks()) track.addEventListener("ended", ended, { once: true });
   video.srcObject = stream;
-  await video.play();
+  try {
+    await video.play();
+  } catch (error) {
+    stop();
+    throw error;
+  }
+  if (signal.aborted) { stop(); return; }
   return stop;
 }
 
