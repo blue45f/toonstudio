@@ -896,14 +896,25 @@ export function drawStampStroke(
     total += 1;
   }
   if (total === 0) return;
-  const p0 = normalizedPressure(pressures?.[0]);
-  const dotEmitted = stampStrokeDot(context, style, points[0]!, points[1]!, p0, limit);
-  if (total === 1 || dotEmitted >= limit) return;
-  const state = beginStampWalker(points[0]!, points[1]!, p0);
-  state.stampIndex = 1;
-  state.emittedDabs = dotEmitted;
-  for (let index = 1; index < total; index += 1) {
-    walkStampSegmentCore(style, state, points[index * 2]!, points[index * 2 + 1]!, normalizedPressure(pressures?.[index]), limit, context, null);
-    if ((state.emittedDabs ?? state.stampIndex) >= limit || state.stampIndex >= limit) break;
+  // The symmetry-off replay uses this streaming path, not drawStudioStampBrushDabs.
+  // Match the live overlay's cached-tip sampling even when the Canvas2D context is reused.
+  const prevSmooth = context.imageSmoothingEnabled;
+  const prevQual = "imageSmoothingQuality" in context ? context.imageSmoothingQuality : undefined;
+  context.imageSmoothingEnabled = true;
+  if (prevQual !== undefined) context.imageSmoothingQuality = "low";
+  try {
+    const p0 = normalizedPressure(pressures?.[0]);
+    const dotEmitted = stampStrokeDot(context, style, points[0]!, points[1]!, p0, limit);
+    if (total === 1 || dotEmitted >= limit) return;
+    const state = beginStampWalker(points[0]!, points[1]!, p0);
+    state.stampIndex = 1;
+    state.emittedDabs = dotEmitted;
+    for (let index = 1; index < total; index += 1) {
+      walkStampSegmentCore(style, state, points[index * 2]!, points[index * 2 + 1]!, normalizedPressure(pressures?.[index]), limit, context, null);
+      if ((state.emittedDabs ?? state.stampIndex) >= limit || state.stampIndex >= limit) break;
+    }
+  } finally {
+    context.imageSmoothingEnabled = prevSmooth;
+    if (prevQual !== undefined) context.imageSmoothingQuality = prevQual;
   }
 }

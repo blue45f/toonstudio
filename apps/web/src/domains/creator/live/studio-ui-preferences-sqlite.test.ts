@@ -40,6 +40,18 @@ function memoryStore(initial: Readonly<Record<string, string>> = {}): {
 }
 
 describe("Studio SQLite UI preferences", () => {
+  it("normalizes and separates favorite fonts across users and the guest scope", async () => {
+    const fixture = memoryStore({ "favorite-fonts:user:broken": "not json" });
+    const repository = createStudioUiPreferencesRepository(fixture.store);
+    await expect(repository.loadFavoriteFonts("broken")).resolves.toEqual([]);
+    const pending = repository.saveFavoriteFonts("guest", ["NanumGothic", "NanumGothic", "invalid"]);
+    await expect(repository.loadFavoriteFonts("guest")).resolves.toEqual(["NanumGothic"]);
+    await pending;
+    await repository.saveFavoriteFonts(null, ["ChosunBg"]);
+    await expect(repository.loadFavoriteFonts(null)).resolves.toEqual(["ChosunBg"]);
+    await expect(repository.loadFavoriteFonts("guest")).resolves.toEqual(["NanumGothic"]);
+    await expect(repository.loadFavoriteFonts("different")).resolves.toEqual([]);
+  });
   it("round-trips normalized application settings without a browser-storage authority", async () => {
     const fixture = memoryStore();
     const repository = createStudioUiPreferencesRepository(fixture.store);

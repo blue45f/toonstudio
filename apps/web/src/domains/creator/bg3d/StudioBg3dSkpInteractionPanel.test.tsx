@@ -8,12 +8,12 @@ import { useStudioBg3dSkpInteractionRuntime } from "./useStudioBg3dSkpInteractio
 import type { StudioBg3dSkpInteractionPorts } from "./useStudioBg3dSkpInteractions";
 import { STUDIO_BG3D_SKP_NODE_SOURCE_KEY } from "./studio-bg3d-skp-node-source";
 
-const frame = vi.hoisted(() => ({ tick: null as ((state: { invalidate(): void }, delta: number) => void) | null }));
+const frame = vi.hoisted(() => ({ tick: null as ((state: { invalidate(): void }, delta: number) => void) | null, gl: {} }));
 vi.mock("@react-three/fiber", () => ({
   useFrame: (tick: NonNullable<typeof frame.tick>) => { frame.tick = tick; },
-  useThree: (select: (state: { gl: object }) => unknown) => select({ gl: {} }),
+  useThree: (select: (state: { gl: object }) => unknown) => select({ gl: frame.gl }),
 }));
-afterEach(() => { cleanup(); frame.tick = null; });
+afterEach(() => { cleanup(); frame.tick = null; frame.gl = {}; });
 
 describe("구성요소 패널 입력", () => {
   it("화면 조작·다음 상태·초기화를 실제 typed 포트로 전달하고 지원 불가 사유를 표시한다", () => {

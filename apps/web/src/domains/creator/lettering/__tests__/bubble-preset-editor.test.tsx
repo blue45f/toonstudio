@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { useI18n } from "@/shared/lib/i18n";
@@ -18,7 +18,6 @@ import {
   SERIAL_STUDIO_CANVAS_BASE_WIDTH,
   SERIAL_STUDIO_CLIP_FRAMES,
   SERIAL_STUDIO_EFFECT_TEMPLATES,
-  SERIAL_STUDIO_FAV_FONTS_STORAGE_KEY,
   SERIAL_STUDIO_MAX_HISTORY_STEPS,
   partitionSerialStudioFontsByFavorite,
   pushSerialStudioCanvasHistorySnapshot,
@@ -30,6 +29,28 @@ import { studioBubbleBody } from "../studio-bubble-body";
 import { computeBubbleShapeGeometry, sampleBubblePathDataToPolygon } from "../studio-bubble-custom-shape";
 import { makePresetBalloon, presetIllustration } from "../studio-bubble-preset-shape";
 import { StudioBubblePresetEditorPanel } from "../StudioBubblePresetEditorPanel";
+
+const fixture = vi.hoisted(() => ({
+  ownerId: null as string | null,
+  ready: true,
+  values: new Map<string, string>(),
+  failWrites: false,
+}));
+vi.mock("@/domains/auth/public/session/auth-session-store", () => ({
+  useSession: () => ({ ready: fixture.ready, data: fixture.ownerId === null ? null : { user: { id: fixture.ownerId } } }),
+}));
+vi.mock("../../studio-ui-preferences-sqlite", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("../../studio-ui-preferences-sqlite")>();
+  const repository = actual.createStudioUiPreferencesRepository({
+    get: async (key) => fixture.values.get(key) ?? null,
+    set: async (key, value) => {
+      if (fixture.failWrites) throw new Error("quota");
+      fixture.values.set(key, value);
+    },
+    delete: async (key) => { fixture.values.delete(key); },
+  });
+  return { ...actual, acquireProductStudioUiPreferencesRepository: async () => repository };
+});
 
 describe("Ggumtoon BubbleEditor Engine (ggumtoon-bubble-editor-engine)", () => {
   it("builds 66 speech bubble templates ordered [57..66, 1..56] and 3 effect templates", () => {
@@ -50,8 +71,7 @@ describe("Ggumtoon BubbleEditor Engine (ggumtoon-bubble-editor-engine)", () => {
     expect(filterSerialStudioBubbleOrEffectTemplates("bubble", "66").length).toBeGreaterThanOrEqual(1);
   });
 
-  it("provides 40 Korean webtoon fonts and toggles favorites (dreamtoon_fav_fonts)", () => {
-    expect(SERIAL_STUDIO_FAV_FONTS_STORAGE_KEY).toBe("dreamtoon_fav_fonts");
+  it("provides 40 Korean webtoon fonts and toggles favorites", () => {
     expect(SERIAL_STUDIO_BUBBLE_FONTS).toHaveLength(40);
 
     const fav1 = toggleSerialStudioFavoriteFont([], "NanumSquare");
@@ -232,12 +252,16 @@ describe("스타일을 고른 말풍선 원고", () => {
 describe("StudioBubblePresetEditorPanel", () => {
   const initialLang = useI18n.getState().lang;
   beforeEach(() => {
+    fixture.ownerId = null;
+    fixture.ready = true;
+    fixture.failWrites = false;
+    fixture.values.clear();
     useI18n.setState({ lang: "ko" });
   });
   afterEach(() => {
     cleanup();
     vi.restoreAllMocks();
-    window.localStorage.removeItem(SERIAL_STUDIO_FAV_FONTS_STORAGE_KEY);
+    window.localStorage.removeItem("dreamtoon_fav_fonts");
     useI18n.setState({ lang: initialLang });
   });
 
@@ -332,7 +356,7 @@ describe("StudioBubblePresetEditorPanel", () => {
     expect(screen.getByText("말풍선 예시 1")).toBeDefined();
   });
 
-  it("글꼴과 즐겨찾기, 프레임, 꼬리, 정렬과 복제 기록을 미리보기 안에서 바꾼다", () => {
+  it("글꼴과 즐겨찾기, 프레임, 꼬리, 정렬과 복제 기록을 미리보기 안에서 바꾼다", async () => {
     const onInsertBubble = vi.fn(() => true);
     render(<StudioBubblePresetEditorPanel onInsertBubble={onInsertBubble} />);
     const select = screen.getByRole<HTMLSelectElement>("combobox", { name: "대사 글꼴" });
@@ -342,6 +366,7 @@ describe("StudioBubblePresetEditorPanel", () => {
     fireEvent.change(select, { target: { value: "Gowun Batang" } });
     expect(screen.getByText("잠깐만!").getAttribute("font-family")).toBe("Gowun Batang");
     const toggle = screen.getByTestId("ggumtoon-toggle-fav-font-btn");
+    await waitFor(() => expect(toggle).toHaveProperty("disabled", false));
     expect(toggle.getAttribute("aria-pressed")).toBe("false");
     fireEvent.click(toggle);
     expect(toggle.getAttribute("aria-pressed")).toBe("true");
@@ -400,8 +425,9 @@ describe("StudioBubblePresetEditorPanel", () => {
     expect(onInsertBubble).not.toHaveBeenCalled();
   });
 
-  it("글꼴 별표는 직접 고른 항목만 기억하고, 저장이 막혀도 현재 창에서는 바꿀 수 있다", () => {
-    window.localStorage.setItem(SERIAL_STUDIO_FAV_FONTS_STORAGE_KEY, "bad data");
+  it("글꼴 별표는 직접 고른 항목만 기억하고, 저장이 막혀도 현재 창에서는 바꿀 수 있다", async () => {
+    window.localStorage.setItem("dreamtoon_fav_fonts", JSON.stringify(["ChosunBg"]));
+    fixture.values.set("favorite-fonts:guest", "bad data");
     const panel = render(<StudioBubblePresetEditorPanel />);
     expect(screen.queryByRole("group", { name: "즐겨찾기" })).toBeNull();
     fireEvent.change(screen.getByRole("combobox"), { target: { value: "NanumGothic" } });
@@ -410,16 +436,38 @@ describe("StudioBubblePresetEditorPanel", () => {
     if (!link) throw new Error("선택한 글꼴을 불러오지 않았습니다.");
     fireEvent.error(link);
     expect(screen.getByText(/불러오지 못해/)).toBeDefined();
+    await waitFor(() => expect(screen.getByRole("button", { name: "즐겨찾기에 추가" })).toHaveProperty("disabled", false));
     fireEvent.click(screen.getByRole("button", { name: "즐겨찾기에 추가" }));
+    await waitFor(() => expect(fixture.values.get("favorite-fonts:guest")).toBe(JSON.stringify(["NanumGothic"])));
+    expect(window.localStorage.getItem("dreamtoon_fav_fonts")).toBe(JSON.stringify(["ChosunBg"]));
     panel.unmount();
     render(<StudioBubblePresetEditorPanel />);
-    expect(screen.getByRole("group", { name: "즐겨찾기" }).textContent).toBe("나눔고딕");
+    expect((await screen.findByRole("group", { name: "즐겨찾기" })).textContent).toBe("나눔고딕");
     fireEvent.change(screen.getByRole("combobox"), { target: { value: "ChosunBg" } });
     expect(screen.getByText(/설치된 기기/)).toBeDefined();
-    vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => { throw new Error("quota"); });
+    fixture.failWrites = true;
     fireEvent.click(screen.getByRole("button", { name: "즐겨찾기에 추가" }));
-    expect(screen.getByText(/이 창에서만/)).toBeDefined();
+    expect(await screen.findByText(/이 창에서만/)).toBeDefined();
     expect(screen.getByRole("button", { name: "즐겨찾기에서 빼기" })).toHaveProperty("ariaPressed", "true");
+  });
+
+  it("계정 전환 전에 다른 소유자의 즐겨찾기를 표시하지 않는다", async () => {
+    fixture.ownerId = "one";
+    fixture.values.set("favorite-fonts:user:one", JSON.stringify(["NanumGothic"]));
+    fixture.values.set("favorite-fonts:user:two", JSON.stringify(["ChosunBg"]));
+    const panel = render(<StudioBubblePresetEditorPanel />);
+    expect((await screen.findByRole("group", { name: "즐겨찾기" })).textContent).toBe("나눔고딕");
+    fixture.ownerId = "two";
+    fixture.ready = false;
+    panel.rerender(<StudioBubblePresetEditorPanel />);
+    expect(screen.queryByRole("group", { name: "즐겨찾기" })).toBeNull();
+    fixture.ready = true;
+    panel.rerender(<StudioBubblePresetEditorPanel />);
+    expect((await screen.findByRole("group", { name: "즐겨찾기" })).textContent).not.toBe("나눔고딕");
+    expect(within(screen.getByRole("group", { name: "즐겨찾기" })).getByRole("option").getAttribute("value")).toBe("ChosunBg");
+    fixture.ownerId = null;
+    panel.rerender(<StudioBubblePresetEditorPanel />);
+    expect(screen.queryByRole("group", { name: "즐겨찾기" })).toBeNull();
   });
 
   it("대사와 글꼴, 꼬리를 그대로 넘기고 원고가 거절한 경우에만 실패를 안내한다", () => {

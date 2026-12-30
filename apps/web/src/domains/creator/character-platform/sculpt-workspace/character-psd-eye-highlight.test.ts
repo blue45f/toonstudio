@@ -98,7 +98,7 @@ describe("PSD 눈 하이라이트 — 조립", () => {
 });
 
 /** 캡처가 장면을 렌더할 때마다 오버레이가 보였는지와 다른 그리기가 홀드아웃이었는지 기록하는 가짜 렌더러. */
-function captureScene() {
+function captureScene(outline = false) {
   const face = new THREE.MeshStandardMaterial({ color: "#f0c8a8" });
   face.name = "Face_00_SKIN";
   const eye = new THREE.MeshStandardMaterial({ color: "#ffffff" });
@@ -113,6 +113,10 @@ function captureScene() {
   overlay.userData[CHARACTER_EYE_HIGHLIGHT_MARKER] = true;
   eyeMesh.add(overlay);
   root.add(faceMesh, eyeMesh);
+  if (outline) {
+    const material = Object.assign(new THREE.MeshStandardMaterial(), { isMToonMaterial: true, isOutline: true });
+    root.add(new THREE.Mesh(new THREE.BoxGeometry(), material));
+  }
   const scene = new THREE.Scene();
   scene.add(root);
   return { root, scene, face, overlay };
@@ -140,6 +144,35 @@ describe("PSD 눈 하이라이트 — 캡처", () => {
     expect(face.blending).toBe(THREE.NormalBlending);
   });
 
+  it.each([false, true])("눈 하이라이트를 일반 음영에 굽지 않는다 (외곽선: %s)", async (outline) => {
+    const { root, scene, overlay } = captureScene(outline);
+    const beauty = OPAQUE.slice();
+    beauty.set([255, 255, 255, 255], (WIDTH + 3) * 4);
+    const cleanShading = OPAQUE.slice();
+    cleanShading.set([220, 220, 220, 255], 0);
+    beauty.set([220, 220, 220, 255], 0);
+    let rendering = "";
+    const result = await captureCharacterSemanticPasses(
+      { capture: { gl: {} as THREE.WebGLRenderer, scene, camera: new THREE.PerspectiveCamera() }, vrm: { scene: root } as unknown as VRM, width: WIDTH, height: HEIGHT,
+        onProgress: ({ pass, phase }) => { if (phase === "render") rendering = pass; } },
+      { captureRgba: () => {
+        if (rendering === "beauty") return beauty.slice();
+        if (rendering === "shading") {
+          expect(overlay.visible).toBe(false);
+          return cleanShading.slice();
+        }
+        if (rendering === "eye-highlight") return HIGHLIGHT.slice();
+        return OPAQUE.slice();
+      } },
+    );
+    const highlight = result.passes.find((entry) => entry.id === "highlight")!;
+    expect(highlight.rgba[3]).toBe(255);
+    expect(highlight.rgba[(WIDTH + 3) * 4 + 3]).toBe(0);
+    expect(result.passes.find((entry) => entry.id === "beauty")?.rgba).toEqual(beauty);
+    expect(result.eyeHighlight?.rgba).toEqual(cropCharacterPsdLayer(HIGHLIGHT, WIDTH, HEIGHT)?.rgba);
+    expect(overlay.visible).toBe(true);
+  });
+
   it("오버레이가 없으면 렌더하지 않고, 보이지 않는 시점이면 레이어를 만들지 않는다", async () => {
     const { root, scene, overlay } = captureScene();
     const input = { capture: { gl: {} as THREE.WebGLRenderer, scene, camera: new THREE.PerspectiveCamera() }, vrm: { scene: root } as unknown as VRM, width: WIDTH, height: HEIGHT };
@@ -150,7 +183,7 @@ describe("PSD 눈 하이라이트 — 캡처", () => {
     let withoutOverlay = 0;
     const none = await captureCharacterSemanticPasses(input, { captureRgba: () => { withoutOverlay += 1; return OPAQUE.slice(); } });
     expect(none.eyeHighlight).toBeUndefined();
-    // 오버레이가 없으면 눈 하이라이트 렌더를 한 번 덜 한다.
-    expect(withOverlay - withoutOverlay).toBe(1);
+    // 선이 없는 모델에서 오버레이가 있으면 깨끗한 음영 기준과 전용 패스를 각각 렌더한다.
+    expect(withOverlay - withoutOverlay).toBe(2);
   });
 });

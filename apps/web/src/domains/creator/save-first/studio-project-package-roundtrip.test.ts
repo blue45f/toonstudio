@@ -89,7 +89,7 @@ const sourceDocuments: readonly StudioProjectDocumentEntry[] = Object.freeze([
     allowedWorkspaces: ["comic", "draw", "image", "localization", "review"] as const,
     width: 800,
     height: 1200,
-    dpi: null,
+    dpi: 350,
     pageCount: 3,
     createdAt: SOURCE_NOW,
     updatedAt: "2026-09-16T00:30:00.000Z",
@@ -234,6 +234,7 @@ function canonicalDocuments(documents: readonly StudioProjectDocumentEntry[]) {
       allowedWorkspaces: [...document.allowedWorkspaces],
       width: document.width,
       height: document.height,
+      dpi: document.dpi,
       pageCount: document.pageCount,
     }))
     .sort((left, right) => left.title.localeCompare(right.title));
@@ -255,6 +256,7 @@ describe("project package export → import roundtrip integrity", () => {
     // Documents: both survive, ids remapped 1:1, geometry/workspaces intact.
     expect(result.documents).toHaveLength(2);
     expect(canonicalDocuments(result.documents)).toEqual(canonicalDocuments(sourceDocuments));
+    expect(canonicalDocuments(readStudioProjectDocuments(target, result.project.id).documents)).toEqual(canonicalDocuments(sourceDocuments));
     expect(new Set(result.documents.map((document) => document.id)).size).toBe(2);
     for (const document of result.documents) {
       expect(document.projectId).toBe(result.project.id);

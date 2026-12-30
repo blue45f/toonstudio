@@ -35,6 +35,12 @@ describe("Scene3D output CI inputs", () => {
       line: "stage-room-layout|TOONSTUDIO_E2E_PREVIEW=1 PLAYWRIGHT_CHANNEL='' pnpm exec playwright test --config=config/playwright/playwright.stage-authoring.config.ts --project=chromium --workers=1 --retries=0 --trace=retain-on-failure --reporter=list e2e/studio-stage-room-layout.spec.ts" }]);
     const config = JSON.parse(readFileSync(new URL("config/playwright/tsconfig.stage-authoring.json", repoRoot), "utf8"));
     expect(config.files.filter((file) => file === "../../e2e/studio-stage-room-layout.spec.ts")).toHaveLength(1);
+    expect(config.files.filter((file) => file === "../../e2e/studio-stage-gestures.spec.ts")).toHaveLength(1);
+    const quadCommands = lanes.flatMap(lane => lane.commands.trim().split("\n")
+      .filter(line => line.includes("stage-quad-shared-scene|"))
+      .map(line => ({ lane: lane.lane, browser: lane.browsers, line })));
+    expect(quadCommands).toEqual([{ lane: "3d-runtime-a", browser: "chromium",
+      line: "stage-quad-shared-scene|TOONSTUDIO_E2E_PREVIEW=1 PLAYWRIGHT_CHANNEL='' pnpm exec playwright test --config=config/playwright/playwright.stage-authoring.config.ts --project=chromium --workers=1 --retries=0 --trace=retain-on-failure --reporter=list e2e/studio-stage-gestures.spec.ts --grep 'four-view shared scene'" }]);
     expect(job.needs).toBe("production-build");
     const gate = job.steps.find((step) => step.name === "Run every gate in this lane without hiding later failures");
     expect(gate.run).toContain("local status=${PIPESTATUS[0]}");

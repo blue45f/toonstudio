@@ -10,6 +10,9 @@ const WORKER_INCOMPATIBLE_NODE_CALL = /(?:^|[^\w.])process\.(?:chdir|exit)\s*\(/
 
 export const DEFAULT_FORKS_ONLY_NODE_FILES = Object.freeze([]);
 export const DEFAULT_JSDOM_BATCH_COUNT = 2;
+// Bound the lifetime of a jsdom Vitest process as the mandatory list grows. A fresh
+// invocation drops its transformation/module graph and worker heaps without increasing heap limits.
+export const MAX_JSDOM_FILES_PER_BATCH = 32;
 export const DEFAULT_SHARD_MAX_WORKERS = 4;
 
 /** Classify a studio-foundation test file into its safest Vitest worker pool. */
@@ -113,10 +116,12 @@ export function buildShardVitestCommands(shardName, targets, options = {}) {
     readFile,
     workerIncompatibleFiles,
   });
-  const effectiveJsdomBatchCount = jsdomBatchCount
-    ?? (shardName === "studio-foundation"
-      ? DEFAULT_JSDOM_BATCH_COUNT
-      : Math.max(1, Math.ceil(jsdomFiles.length / 200)));
+  const requestedJsdomBatchCount = jsdomBatchCount
+    ?? (shardName === "studio-foundation" ? DEFAULT_JSDOM_BATCH_COUNT : 1);
+  const effectiveJsdomBatchCount = Math.max(
+    requestedJsdomBatchCount,
+    Math.ceil(jsdomFiles.length / MAX_JSDOM_FILES_PER_BATCH),
+  );
   const jsdomBatches = splitIntoBalancedBatches(jsdomFiles, effectiveJsdomBatchCount);
   assertExactBatchCoverage(runnableFiles, [nodeThreadsFiles, nodeForksFiles, ...jsdomBatches]);
   return collectBatchCommands({ shardName, nodeThreadsFiles, nodeForksFiles, jsdomBatches, maxWorkers });
