@@ -74,7 +74,7 @@ function expectInOrder(source: string, tokens: readonly string[]): void {
 describe("Studio VRM asset runtime ownership boundary", () => {
   it("표면 보정은 포즈 편집기와 렌더러를 별도로 불러오지 않는다", () => {
     const fixtures = [
-      ["portrait-surface", ["../studio-sha256", "./studio-vrm-authoring-positions", "./studio-vrm-portrait-source", "./studio-vrm-wrist-surface", "./studio-vrm-fringe-contact", "./studio-vrm-inner-lids", "./studio-vrm-lip-contour", "./studio-vrm-tiara-contact", "./studio-vrm-blazer-surface", "./studio-vrm-shoulder-surface", "./studio-vrm-coat-hem", "./studio-vrm-dress-trim", "./studio-vrm-under-skirt", "./studio-vrm-garment-sides", "./studio-vrm-boot-contact", "./studio-vrm-sneaker-contact", "./studio-vrm-hand-contour"]],
+      ["portrait-surface", ["../studio-sha256", "./studio-vrm-authoring-positions", "./studio-vrm-portrait-source", "./studio-vrm-wrist-surface", "./studio-vrm-fringe-contact", "./studio-vrm-inner-lids", "./studio-vrm-lip-contour", "./studio-vrm-tiara-contact", "./studio-vrm-blazer-surface", "./studio-vrm-shoulder-surface", "./studio-vrm-coat-hem", "./studio-vrm-dress-trim", "./studio-vrm-pleated-waist", "./studio-vrm-under-skirt", "./studio-vrm-garment-sides", "./studio-vrm-boot-contact", "./studio-vrm-sneaker-contact", "./studio-vrm-hand-contour"]],
       ["boot-contact", ["../studio-sha256", "./studio-vrm-authoring-positions", "./studio-vrm-portrait-source"]],
       ["sneaker-contact", ["./studio-vrm-authoring-positions", "./studio-vrm-boot-contact", "./studio-vrm-portrait-source"]],
       ["hand-contour", ["../studio-sha256", "./studio-vrm-authoring-positions", "./studio-vrm-portrait-source"]],
@@ -85,6 +85,7 @@ describe("Studio VRM asset runtime ownership boundary", () => {
       ["coat-hem", ["../studio-sha256", "./studio-vrm-portrait-source"]],
       ["pleat-fold", ["three", "../studio-sha256", "./studio-vrm-portrait-source"]],
       ["dress-trim", ["../studio-sha256", "./studio-vrm-portrait-source"]],
+      ["pleated-waist", ["../studio-sha256", "./studio-vrm-dress-trim", "./studio-vrm-portrait-source"]],
       ["under-skirt", ["./studio-vrm-portrait-source"]],
       ["garment-sides", ["./studio-vrm-portrait-source"]],
       ["fringe-contact", ["../studio-sha256", "./studio-vrm-authoring-positions", "./studio-vrm-portrait-source"]],
@@ -98,6 +99,12 @@ describe("Studio VRM asset runtime ownership boundary", () => {
       expect(surface.valueImports, name).toEqual(allowed);
       expect(surface.dynamicImports, name).toEqual([]);
     }
+    // 보정은 이미 읽은 Object3D의 피부 가중치만 바꾼다. Three 런타임을 새로 로드하지 않는다.
+    const waist = moduleEdges("./studio-vrm-pleated-waist.ts");
+    expect(waist.typeImports).toEqual(["three"]);
+    expect(waist.allImports).toEqual([
+      "../studio-sha256", "./studio-vrm-dress-trim", "./studio-vrm-portrait-source", "three",
+    ]);
   });
 
   it("keeps a one-way asset runtime import without pulling the editor back into the leaf", () => {
