@@ -7,6 +7,7 @@ import { StudioPanelLoading } from "../StudioLazySurfaceFallback";
 import { frozenStatus5Text } from "../status-i18n/studio-viewport-chrome-status-i18n";
 
 import {
+  STUDIO_LIFT3D_LIMITS,
   STUDIO_LIFT3D_SUBJECTS,
   type StudioLift3dSubject,
   type StudioLift3dWarning,
@@ -275,7 +276,10 @@ export function StudioLift3dPage({ initialSubject = null }: StudioLift3dPageProp
           },
           {
             name: decoded.fileName.length > 0 ? decoded.fileName : "lift3d",
-            texture: decoded.texture,
+            // Oversized original bytes already exist for preview. Let the encoder report its
+            // omission and discard them before allocating any GLB texture payload.
+            texture: decoded.texture ?? (decoded.bytes.byteLength > STUDIO_LIFT3D_LIMITS.maxTextureBytes
+              ? { mimeType: decoded.mimeType, bytes: decoded.bytes } : null),
             unlit,
           },
         );
