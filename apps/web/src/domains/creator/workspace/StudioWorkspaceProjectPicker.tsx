@@ -1,4 +1,4 @@
-import { useId, useMemo, useRef, useState, type KeyboardEvent, type RefObject } from "react";
+import { useCallback, useEffect, useId, useMemo, useRef, useState, type KeyboardEvent, type RefObject } from "react";
 import { useNavigate } from "react-router-dom";
 import Link from "@/shared/navigation/router-link";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
@@ -26,6 +26,12 @@ export function StudioWorkspaceProjectPicker({ openScript, projects, selectedId,
   const [selectionError, setSelectionError] = useState("");
   const id = useId();
   const resultsRef = useRef<HTMLDivElement>(null);
+  const pendingFrame = useRef<number | null>(null);
+  const cancelMove = useCallback(() => {
+    if (pendingFrame.current !== null) cancelAnimationFrame(pendingFrame.current);
+    pendingFrame.current = null;
+  }, []);
+  useEffect(() => cancelMove, [cancelMove]);
   const [query, setQuery] = useState("");
   const [order, setOrder] = useState<WorkspaceProjectOrder>("recent");
   const [limit, setLimit] = useState(WORKSPACE_PROJECT_PAGE_SIZE);
@@ -50,6 +56,21 @@ export function StudioWorkspaceProjectPicker({ openScript, projects, selectedId,
     navigate(studioProjectSectionHref(current.id, "story", "script", "uiMode=focus"));
   };
   const resetQuery = () => { setQuery(""); setLimit(WORKSPACE_PROJECT_PAGE_SIZE); searchRef.current?.focus(); };
+  const enterResults = (event: KeyboardEvent<HTMLInputElement>) => {
+    if (event.key !== "ArrowDown" || event.nativeEvent.isComposing || event.altKey || event.ctrlKey || event.metaKey) return;
+    const firstResult = () => resultsRef.current?.querySelector<HTMLButtonElement>("button[data-workspace-project]");
+    const first = firstResult();
+    if (!first) return;
+    event.preventDefault();
+    const field = event.currentTarget;
+    const value = field.value;
+    first.focus();
+    // 첫 화면이 그려지는 동안 검색칸에 초점이 돌아온 경우에만 같은 결과를 한 번 더 확인한다.
+    pendingFrame.current = requestAnimationFrame(() => {
+      pendingFrame.current = null;
+      if (field.ownerDocument.activeElement === field && field.value === value && firstResult() === first) first.focus();
+    });
+  };
   const moveFocus = (event: KeyboardEvent<HTMLButtonElement>) => {
     if (event.nativeEvent.isComposing || event.altKey || event.ctrlKey || event.metaKey) return;
     const buttons = Array.from(resultsRef.current?.querySelectorAll<HTMLButtonElement>("button[data-workspace-project]") ?? []);
@@ -61,7 +82,8 @@ export function StudioWorkspaceProjectPicker({ openScript, projects, selectedId,
     event.preventDefault();
     if (next < 0) searchRef.current?.focus(); else buttons[next]?.focus();
   };
-  return <div className="workspace-project-picker" aria-busy={loading}>
+  return <div className="workspace-project-picker" aria-busy={loading} onKeyDownCapture={cancelMove}
+    onPointerDownCapture={cancelMove} onCompositionStartCapture={cancelMove} onInputCapture={cancelMove}>
     <p id={`${id}-hint`}>{openScript
       ? bt("작품을 고르면 ‘내 대본’이 열려요. 다음 화를 이어 쓰거나 여러 화의 전개와 컷 수를 정하세요.", "Choose a work to open My script. Draft the next episode or plan scripts and panel counts for several episodes.")
       : bt("이 기기에 있는 작품을 제목으로 찾아요. 선택해도 원고가 열리거나 공유 권한이 바뀌지 않아요.", "Find device works by title. Selecting a work does not open artwork or change sharing permissions.")}</p>
@@ -72,12 +94,7 @@ export function StudioWorkspaceProjectPicker({ openScript, projects, selectedId,
         <input ref={searchRef} id={`${id}-search`} type="search" value={query} disabled={blocked} maxLength={200}
           autoComplete="off" aria-describedby={`${id}-hint`} placeholder={bt("찾을 작품의 제목", "Work title")}
           onChange={(event) => { setQuery(event.target.value); setLimit(WORKSPACE_PROJECT_PAGE_SIZE); }}
-          onKeyDown={(event) => {
-            if (event.key === "ArrowDown" && !event.nativeEvent.isComposing && !event.altKey && !event.ctrlKey && !event.metaKey) {
-              const first = resultsRef.current?.querySelector<HTMLButtonElement>("button[data-workspace-project]");
-              if (first) { event.preventDefault(); first.focus(); }
-            }
-          }} />
+          onKeyDown={enterResults} />
         {query ? <button type="button" disabled={blocked} onClick={resetQuery}>{bt("지우기", "Clear")}</button> : null}
       </div>
       <label className="workspace-project-sort" htmlFor={`${id}-sort`}><span>{bt("정렬", "Sort")}</span>
