@@ -126,18 +126,20 @@ function wrapCjkKinsokuParagraph(
 ): { readonly ok: boolean; readonly lines: readonly string[]; readonly maxWidth: number } {
   const cleaned = paragraph.replace(/\s+/g, " ").trim();
   if (cleaned.length === 0) return { ok: true, lines: [""], maxWidth: 0 };
+  const glyphs = Array.from(cleaned);
+  const sliceGlyphs = (start: number, end: number) => glyphs.slice(start, end).join("");
   const lines: string[] = [];
   let lineIdx = startLineIdx;
   let cursor = 0;
   let maxWidth = 0;
 
-  while (cursor < cleaned.length) {
+  while (cursor < glyphs.length) {
     if (lineIdx >= lineWidths.length) return { ok: false, lines, maxWidth };
     const maxLineW = lineWidths[lineIdx];
     let end = cursor;
     let lastValidEnd = cursor;
-    while (end < cleaned.length) {
-      const w = measureTextWidthPx(cleaned.slice(cursor, end + 1), fontSizePx, trackingEm, profile);
+    while (end < glyphs.length) {
+      const w = measureTextWidthPx(sliceGlyphs(cursor, end + 1), fontSizePx, trackingEm, profile);
       if (w <= maxLineW + 0.01) {
         end += 1;
         lastValidEnd = end;
@@ -148,10 +150,10 @@ function wrapCjkKinsokuParagraph(
     if (lastValidEnd === cursor) return { ok: false, lines, maxWidth };
 
     let breakAt = lastValidEnd;
-    if (breakAt < cleaned.length) {
-      if (KINSOKU_LINE_START_FORBIDDEN.indexOf(cleaned.charAt(breakAt)) >= 0) {
+    if (breakAt < glyphs.length) {
+      if (KINSOKU_LINE_START_FORBIDDEN.indexOf(glyphs[breakAt]!) >= 0) {
         const pulledW = measureTextWidthPx(
-          cleaned.slice(cursor, breakAt + 1),
+          sliceGlyphs(cursor, breakAt + 1),
           fontSizePx,
           trackingEm,
           profile,
@@ -161,18 +163,18 @@ function wrapCjkKinsokuParagraph(
       }
       while (
         breakAt > cursor + 1 &&
-        KINSOKU_LINE_END_FORBIDDEN.indexOf(cleaned.charAt(breakAt - 1)) >= 0
+        KINSOKU_LINE_END_FORBIDDEN.indexOf(glyphs[breakAt - 1]!) >= 0
       ) {
         breakAt -= 1;
       }
     }
 
-    const lineText = cleaned.slice(cursor, breakAt).trim();
+    const lineText = sliceGlyphs(cursor, breakAt).trim();
     const finalW = measureTextWidthPx(lineText, fontSizePx, trackingEm, profile);
     if (finalW > maxWidth) maxWidth = finalW;
     lines.push(lineText);
     cursor = breakAt;
-    while (cursor < cleaned.length && cleaned.charAt(cursor) === " ") cursor += 1;
+    while (cursor < glyphs.length && glyphs[cursor] === " ") cursor += 1;
     lineIdx += 1;
   }
   return { ok: true, lines, maxWidth };

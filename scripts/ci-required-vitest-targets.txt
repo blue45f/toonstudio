@@ -1820,6 +1820,7 @@ apps/web/src/domains/creator/wasm64/centennial-deterministic-c2pa-archive/centen
 apps/web/src/domains/creator/wasm64/dependency-auditor/dependency-wasm64-audit.test.tsx
 apps/web/src/domains/creator/wasm64/episode-deadline-cpm-assistant-load-balancer/episode-deadline-cpm-and-assistant-load-balancer.test.ts
 apps/web/src/domains/creator/wasm64/federated-style-delta/federated-studio-style-delta.test.ts
+apps/web/src/domains/creator/wasm64/localization-expansion-budget-typeset-bridge/localization-expansion-budget-and-typeset-bridge.test.ts
 apps/web/src/domains/creator/wasm64/multiverse-branching-canon-compiler/multiverse-branching-canon-compiler.test.ts
 apps/web/src/domains/creator/wasm64/neural-brush-3dgs-provenance/neural-brush-3dgs-provenance.test.ts
 apps/web/src/domains/creator/wasm64/onnx-generative-off.test.ts
