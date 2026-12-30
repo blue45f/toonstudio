@@ -67,7 +67,7 @@ export function measurePage(
     // 나란한 칸 다음의 여백은 앞줄에서 가장 아래까지 내려온 칸을 기준으로 잰다.
     const gap = i ? Math.max(0, frame.y - bottom) : undefined;
     bottom = Math.max(bottom, frame.y + frame.height);
-    const uncertain = frame.level === "low" || frame.warnings.length > 0;
+    const uncertain = layout.level === "low" || frame.level === "low" || frame.warnings.length > 0;
     const tally = typeof ocr === "object" ? counts[i] : undefined;
     return {
       number: i + 1,

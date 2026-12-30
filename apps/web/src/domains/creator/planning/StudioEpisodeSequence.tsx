@@ -235,8 +235,10 @@ export function StudioEpisodeSequence({ source, sourceId, projectId, available, 
     if (reference && !reading) return;
     const panelTargets = reference?.targets;
     if (panelTargets && (panels || panelTargets.length !== count)) return;
+    if (reference?.rhythm && reference.rhythm.length !== count) return;
     const planned = new Map(originals.map(({ plan, script }) => [plan.episodeNumber, script] as const));
     const rows = draftEpisodeSequence({ source, count, lead, direction, events, finale, ko, planned, panelTargets, motif: reference?.motif,
+      rhythm: reference?.rhythm,
       defaultPanels: panels ? Number(panels) : undefined });
     if (rows.length !== count) {
       setError(t("회차 번호와 입력한 사건을 확인해 주세요.", "Check the episode numbers and events."));
@@ -397,7 +399,7 @@ export function StudioEpisodeSequence({ source, sourceId, projectId, available, 
           <Suspense fallback={<p role="status">{t("분석 도구 여는 중…", "Opening analysis…")}</p>}>
             <Reference key={sourceId} body={source.body} title={source.title} start={source.number} count={countOk ? count : 0}
               reserved={new Set(originals.map(item => item.plan.episodeNumber - source.number))}
-              manual={Boolean(panels)} problem={problem} settingsProblem={settingsProblem} onPreview={generate}
+              defaultPanels={panels ? Number(panels) : undefined} problem={problem} settingsProblem={settingsProblem} onPreview={generate}
               direction={direction} ko={ko} written={ideas.flatMap((line, i) => line && i < count ? [i] : [])}
               onSuggest={!ideas[0] && countOk && !shifted && !originals.some(item => item.plan.episodeNumber === source.number)
                 && events.length <= 11800 ? idea => {

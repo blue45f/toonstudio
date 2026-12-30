@@ -1,10 +1,13 @@
 import type { CliffhangerKind } from "../../storyworld/reverse-analysis/reverse-analysis-types";
 import { MAX_STORY_CHAPTERS } from "../story-adaptation";
 import { distributeExtraPanels, MAX_STORY_PANELS } from "../story-panel-count";
+import type { StoryRhythm } from "../story-rhythm";
 
 /** 이 화면을 떠나면 버린다. 원문, OCR 문장, 이미지 주소는 분석 결과에도 남기지 않는다. */
 export interface ReferencePanel {
   readonly number: number;
+  /** 빈 컷 표시와 지문이 있는 컷을 구분한다. 이미지의 글자 인식 결과로 채우지 않는다. */
+  readonly written?: boolean;
   readonly cues?: readonly string[];
   readonly dialogue?: number;
   readonly characters?: number;
@@ -68,6 +71,7 @@ export interface ReferenceEpisode {
 export type ReferenceMethod = "cycle" | "median" | "budget";
 
 export interface ReferenceSelection {
+  readonly rhythm?: readonly (StoryRhythm | undefined)[];
   readonly targets?: readonly number[];
   readonly repeat?: readonly number[];
   readonly motif?: string;

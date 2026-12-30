@@ -7,6 +7,7 @@ import {
 import { nextScriptQuote, readStoryScriptLines } from "./story-beats/story-script-parser";
 import { episodeReplyText } from "./story-episode-reply";
 import { joinedPanelNumbers, MAX_STORY_PANELS, minimumPanelCount, previewStoryPanelCount, type StoryPanelPreview } from "./story-panel-count";
+import { storyRhythmLine, type StoryRhythm } from "./story-rhythm";
 import { connectStoryProp, sceneReaction, sharedStoryProp, storyTurns } from "./story-sequence-scenes";
 import { matchSubplot, type SceneTurn } from "./story-subplots";
 import { matchNamedStudioScene, readStudioStorySceneSources } from "./studio-story-scene-source";
@@ -23,6 +24,7 @@ export interface EpisodeSequenceInput {
   /** 분석한 분량만 받는다. 번호는 저장한 기획까지 포함한 미리보기 순서다. */
   readonly panelTargets?: readonly number[];
   readonly motif?: string;
+  readonly rhythm?: readonly (StoryRhythm | undefined)[];
   readonly planned?: ReadonlyMap<number, StoryDraft>;
 }
 
@@ -100,12 +102,14 @@ function writeEpisode(
   const eventText = Array.from(event);
   const sub = event ? eventText.slice(0, 36).join("") + (eventText.length > 36 ? "…" : "") : title;
   const middle = [key === last ? "" : key, [last, key].includes(dialogue) || [last, key].includes(spoken) ? "" : spoken];
+  const mark = input.rhythm?.[index];
+  const stage = (part: StoryRhythm["scene"]) => mark?.scene === part ? storyRhythmLine(mark, ko) : "";
   // 짧은 형식은 처음부터 장면 수를 맞춘다. 작가가 쓴 대본의 장면 경계는 합치지 않는다.
   const body = input.defaultPanels === 1 ? scene(1, place, first, reaction, ...middle, last)
     : input.defaultPanels === 2 ? [scene(1, place, first, reaction), scene(2, place, ...middle, last)].join("\n\n")
     : [
-      scene(1, place, first, reaction), scene(2, title, ...middle),
-      scene(3, ko ? "마지막 순간" : "Final moment", last),
+      scene(1, place, first, reaction, stage(1)), scene(2, title, ...middle, stage(2)),
+      scene(3, ko ? "마지막 순간" : "Final moment", stage(3), last),
     ].join("\n\n");
   return {
     draft: { title: ko ? `${number}화 · ${sub}` : `Episode ${number} · ${sub}`, body },
