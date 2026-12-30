@@ -78,6 +78,7 @@ const LazyCutSignalLightsPanel = lazyRetry(
 interface ProductionEpisodeOperationsWorkspaceProps extends Pick<ProductionSurfaceProps, "roleLens" | "viewerAssignmentIds"> {
   readonly aggregate: ProductionProjectAggregate;
   readonly execute: (command: ProductionClientCommand, message: string) => Promise<void>;
+  readonly executeStrict: ProductionSurfaceProps["executeStrict"];
   readonly canEdit: boolean;
 }
 
@@ -304,12 +305,14 @@ function EpisodeOperationsCard({
 function NewEpisodeForm({
   aggregate,
   execute,
+  executeStrict,
   canEdit,
   suggestedDate,
   cadenceDays,
 }: {
   readonly aggregate: ProductionProjectAggregate;
   readonly execute: ProductionEpisodeOperationsWorkspaceProps["execute"];
+  readonly executeStrict: ProductionEpisodeOperationsWorkspaceProps["executeStrict"];
   readonly canEdit: boolean;
   readonly suggestedDate: Date;
   readonly cadenceDays?: number | null;
@@ -426,7 +429,7 @@ function NewEpisodeForm({
       {mode === "cadence" ? (
         <BatchEpisodeCadenceForm
           aggregate={aggregate}
-          execute={execute}
+          execute={executeStrict}
           canEdit={canEdit}
           suggestedDate={suggestedDate}
         />
@@ -468,6 +471,7 @@ function NewEpisodeForm({
 export function ProductionEpisodeOperationsWorkspace({
   aggregate,
   execute,
+  executeStrict,
   canEdit,
   roleLens,
   viewerAssignmentIds,
@@ -607,7 +611,7 @@ export function ProductionEpisodeOperationsWorkspace({
       {adding ? (
         <ProductionWorkspaceDialog variant="drawer" title={bt("회차 추가", "Add episode")}
           description={bt("기획 문서와 공정, 마감까지 한 번에 만들어요.", "Creates the plan, tasks and deadlines together.")} onClose={() => setAdding(false)}>
-          <NewEpisodeForm aggregate={aggregate} execute={execute} canEdit={canEdit} suggestedDate={suggestedReleaseAt(overview)} cadenceDays={overview.cadenceDays} />
+          <NewEpisodeForm aggregate={aggregate} execute={execute} executeStrict={executeStrict} canEdit={canEdit} suggestedDate={suggestedReleaseAt(overview)} cadenceDays={overview.cadenceDays} />
         </ProductionWorkspaceDialog>
       ) : null}
       {openRow ? (
