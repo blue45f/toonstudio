@@ -29,9 +29,28 @@ import type { StudioBg3dModelRootCacheEntry } from "./studio-bg3d-model-runtime-
 import type { Bg3dModelAtomicImportDispositionV12 } from "./bg3d-model-library";
 import type { StudioBg3dInplaceToolsContext } from "./studio-bg3d-inplace-tools-context";
 import { readStudioBg3dModelCacheEntry, resolveStudioBg3dMaterialBackend, studioBg3dModelCacheKey } from "./studio-bg3d-model-material-variant";
+import { measureBg3dObjectSize } from "../workspace/background-3d-model";
+import type { Object3D } from "three";
 
 function isSourceHash(value: string): value is `sha256:${string}` {
   return /^sha256:[a-f0-9]{64}$/u.test(value);
+}
+
+/** 캐시 정규화 배율이 아니라 배치된 모델의 실제 외곽 길이를 비교한다. */
+function resolveInplaceDisplayScale(
+  originalScale: readonly [number, number, number], originalRoot: Object3D, derivativeRoot: Object3D,
+): [number, number, number] {
+  // 캐시 루트는 정규화·회전·하위 변환을 포함한다. 바깥 인스턴스의 축별 배율을
+  // 반영한 가장 긴 변으로 비교하고, 균일 보정으로 기존 비균일 배율의 비율은 유지한다.
+  const displayedExtent = (root: Object3D) => Math.max(...measureBg3dObjectSize(root)
+    .map((size, axis) => size * Math.abs(originalScale[axis]!)));
+  const before = displayedExtent(originalRoot), after = displayedExtent(derivativeRoot);
+  const scale = originalScale.map(value => value * before / after) as [number, number, number];
+  if (!Number.isFinite(before) || !Number.isFinite(after) || before <= 0 || after <= 0
+    || scale.some(value => !Number.isFinite(value) || value < 0.001 || value > 1000)) {
+    throw new Scene3dInplaceError("unsupported", "원래 크기를 보존할 수 없어 모델 교체를 중단했어요.");
+  }
+  return scale;
 }
 
 /** Existing SQLite/OPFS CAS + exact-disposition compensation. No new persistence authority. */
@@ -203,20 +222,7 @@ export async function prepareStudioBg3dInplaceDerivative(
         "unsupported",
         "변형된 리깅 결과는 정적 모델에 적용할 수 없어요.",
       );
-    const beforeScale = originalEntry.root.scale.toArray();
-    const afterScale = entry.root.scale.toArray();
-    const scale = originalModel.scale.map(
-      (value, index) => (value * beforeScale[index]!) / afterScale[index]!,
-    ) as [number, number, number];
-    if (
-      scale.some(
-        (value) => !Number.isFinite(value) || value < 0.001 || value > 1000,
-      )
-    )
-      throw new Scene3dInplaceError(
-        "unsupported",
-        "원래 크기를 보존할 수 없어 모델 교체를 중단했어요.",
-      );
+    const scale = resolveInplaceDisplayScale(originalModel.scale, originalEntry.root, entry.root);
     return {
       rollback,
       async commit() {
