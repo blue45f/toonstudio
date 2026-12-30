@@ -17,6 +17,7 @@ import {
   type EvidenceBasis,
   type ReverseWorldviewReport,
 } from "./reverse-analysis-types";
+import { foreshadowPosition } from "./reverse-foreshadows";
 
 export interface StoryworldMergePatchResult {
   readonly merged: StoryworldProject;
@@ -249,6 +250,8 @@ export function buildReverseWorldviewBibleMarkdown(report: ReverseWorldviewRepor
   for (const f of report.foreshadows) {
     const statusKo = f.status === "open" ? "미회수" : f.status === "paid" ? "회수 후보" : "순서 확인";
     lines.push(`- **${f.keyword}** (${statusKo}, 추정) — 열림 [${f.openEpisodes.join(", ") || "-"}] / 회수 [${f.payoffEpisodes.join(", ") || "-"}]`);
+    const positions = f.evidence.filter(hit => hit.phase).map(foreshadowPosition);
+    if (positions.length) lines.push(`  - ${positions.join(" → ")}`);
   }
   lines.push("", "### 설정 충돌 후보");
   if (report.conflicts.length === 0) lines.push("- 감지된 충돌 후보가 없어요.");
