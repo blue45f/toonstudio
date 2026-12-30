@@ -169,8 +169,8 @@ export const GLOSSARY_MORE_DATA: readonly GlossaryTerm[] = [
       "Like a library that names books by a fingerprint of the whole text instead of the title: same fingerprint, same book; one changed letter, a different book.",
     ),
     inToonstudio: t(
-      "IPFS CID 도구(domains/integrations/ipfs-content-address.ts)는 multiformats로 raw 코덱(0x55) 단일 블록 CID를 만들고, 공개 게이트웨이에서 받은 바이트를 CID 해시와 직접 대조합니다. @helia/verified-fetch는 쓰지 않습니다. 월드 발행 정보도 SHA-256 contentHash로 브라우저가 다시 확인합니다. 큰 파일을 쪼갠 dag-pb CID와는 주소가 서로 호환되지 않습니다.",
-      "The IPFS CID tool (domains/integrations/ipfs-content-address.ts) builds raw-codec (0x55) single-block CIDs with multiformats and compares bytes fetched from a public gateway against the CID hash directly. @helia/verified-fetch is not used. World publications are likewise re-verified by the browser through a SHA-256 contentHash. A CID for a large file split into dag-pb blocks has a different, incompatible address.",
+      "IPFS CID 도구(domains/integrations/ipfs-content-address.ts)는 제로 의존성 Web Crypto SHA-256과 Base32/Base58btc 구현으로 raw 코덱(0x55) 단일 블록 CID를 만들고, 공개 게이트웨이에서 받은 바이트를 CID 해시와 직접 대조합니다. @helia/verified-fetch와 multiformats는 쓰지 않습니다. 월드 발행 정보도 SHA-256 contentHash로 브라우저가 다시 확인합니다. 큰 파일을 쪼갠 dag-pb CID와는 주소가 서로 호환되지 않습니다.",
+      "The IPFS CID tool (domains/integrations/ipfs-content-address.ts) builds raw-codec (0x55) single-block CIDs with a zero-dependency Web Crypto SHA-256 and Base32/Base58btc implementation and compares bytes fetched from a public gateway against the CID hash directly. Neither @helia/verified-fetch nor multiformats is used. World publications are likewise re-verified by the browser through a SHA-256 contentHash. A CID for a large file split into dag-pb blocks has a different, incompatible address.",
     ),
     chapters: ["content-addressing", "virtual-studio-world-authority"],
     atlasIds: ["world-authority-cas-projection"],

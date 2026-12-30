@@ -208,19 +208,19 @@ const APP_AND_STORAGE_ROWS: readonly EngineeringMapRow[] = [
   {
     id: "multiformats",
     name: "multiformats",
-    status: "live",
+    status: "retired",
     link: { title: "js-multiformats", url: "https://github.com/multiformats/js-multiformats" },
     asOf: AS_OF,
     cells: {
       role: t(
-        "파일의 '내용 지문'(CID)을 계산하고, 공개 IPFS 게이트웨이에서 받은 바이트가 같은 지문인지 직접 대조합니다. 통합 센터의 IPFS 콘텐츠 주소 패널이 씁니다.",
-        "Computes a file's content fingerprint (CID) and checks that bytes fetched from a public IPFS gateway match it. The IPFS content-address panel in the integration center uses it.",
+        "이전에는 파일의 '내용 지문'(CID) 계산·검증에 multiformats를 썼으나, 제로 의존성 Web Crypto SHA-256 · Base32/Base58btc 구현(ipfs-content-address.ts)으로 교체하고 의존성을 제거했습니다.",
+        "Previously used multiformats for content fingerprint (CID) computation and verification; replaced with a zero-dependency Web Crypto SHA-256 and Base32/Base58btc implementation (ipfs-content-address.ts) and removed the dependency.",
       ),
       license: same("Apache-2.0 OR MIT"),
-      mode: t("런타임 · 브라우저", "Runtime · browser"),
+      mode: t("제거됨 · 웹 표준 대체", "Removed · web-standard replacement"),
       note: t(
-        "Helia(@helia/verified-fetch)는 전이 의존성 보안 권고가 풀리지 않아 쓰지 않습니다. 지금은 multiformats + 게이트웨이 fetch + 해시 대조입니다. CID는 raw 단일 블록 주소라 UnixFS 주소와 호환되지 않습니다. 게이트웨이 3곳은 운영 CSP connect-src 목록에 없어 운영 브라우저에서 막힐 가능성이 큽니다(실브라우저 미검증).",
-        "Helia (@helia/verified-fetch) is not used: its transitive security advisories were unresolved. Today it is multiformats plus a gateway fetch plus a hash check. The CID is a raw single-block address and is not compatible with UnixFS addresses. The three gateways are absent from the production CSP connect-src list, so a production browser will probably block them (not verified in a real browser).",
+        "Helia(@helia/verified-fetch)는 보안 권고로 제외했고 지금은 Web Crypto SHA-256 + Base32/Base58btc + 해시 대조입니다. raw 단일 블록 주소라 UnixFS와 호환되지 않으며, 게이트웨이 3곳은 운영 CSP connect-src에 없어 막힐 가능성이 큽니다(실브라우저 미검증).",
+        "Helia (@helia/verified-fetch) is not used: its transitive security advisories were unresolved. Today it is Web Crypto SHA-256 plus Base32/Base58btc, a gateway fetch, and a hash check. The CID is a raw single-block address and is not compatible with UnixFS addresses. The three gateways are absent from the production CSP connect-src list, so a production browser will probably block them (not verified in a real browser).",
       ),
     },
     evidence: [

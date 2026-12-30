@@ -125,12 +125,12 @@ function boundedTimeout(timeoutMs: number | undefined): number {
   return Math.max(1_000, Math.min(60_000, Math.floor(timeoutMs)));
 }
 
-function responseMatchesRequestedAsset(response: Response): boolean {
+function responseMatchesRequestedAsset(response: Response, requestUrl: string): boolean {
   if (response.redirected) return false;
   if (!response.url || typeof globalThis.location === "undefined") return true;
   try {
     const requested = new URL(
-      STUDIO_VRM_AVATAR_REFERENCE_CATALOGUE_URL,
+      requestUrl,
       globalThis.location.href,
     );
     const received = new URL(response.url, globalThis.location.href);
@@ -163,6 +163,10 @@ async function loadCore(
     || !SAFE_SAME_ORIGIN_PATH.test(STUDIO_VRM_AVATAR_REFERENCE_CATALOGUE_URL)
   ) return unavailable("admission");
 
+  // 서비스 워커는 전체 요청 URL을 캐시 키로 쓴다. 정본 digest로 이전 버전 응답을
+  // 첫 요청부터 분리하되, 이미 받은 동일 버전은 오프라인에서도 그대로 읽을 수 있다.
+  const requestUrl = `${STUDIO_VRM_AVATAR_REFERENCE_CATALOGUE_URL}?sha256=${expectedSha256}`;
+
   const fetchImpl = options.fetchImpl ?? globalThis.fetch;
   if (typeof fetchImpl !== "function") return unavailable("fetch-unavailable");
 
@@ -176,7 +180,7 @@ async function loadCore(
   try {
     let response: Response;
     try {
-      response = await fetchImpl(STUDIO_VRM_AVATAR_REFERENCE_CATALOGUE_URL, {
+      response = await fetchImpl(requestUrl, {
         cache: "no-cache",
         credentials: "same-origin",
         headers: { accept: "application/json" },
@@ -189,7 +193,7 @@ async function loadCore(
       return unavailable(timedOut ? "timeout" : "network");
     }
 
-    if (!responseMatchesRequestedAsset(response)) return unavailable("redirect");
+    if (!responseMatchesRequestedAsset(response, requestUrl)) return unavailable("redirect");
     if (!response.ok) return unavailable("http", response.status);
 
     const contentEncoding = response.headers.get("content-encoding")?.trim().toLowerCase();

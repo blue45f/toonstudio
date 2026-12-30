@@ -8,7 +8,7 @@ use serde_json::{json, Map, Value};
 use crate::pg_rw::admin_nestjs_quality::canonical_json;
 use crate::pg_rw::creator::is_sha256_hex;
 use crate::pg_rw::PgRwError;
-use crate::realtime::sio::pg17_crdt_scoped_authoring::encode_uri_component;
+use crate::realtime::pg17_crdt_scoped_authoring::encode_uri_component;
 
 pub const PUBLIC_DRAFT_PROJECTION_CAPABILITY: &str = "studio-public-draft-projection.v1";
 pub const PUBLIC_DRAFT_PROJECTION_REQUIRED_CODE: &str = "studio_public_draft_projection_required";

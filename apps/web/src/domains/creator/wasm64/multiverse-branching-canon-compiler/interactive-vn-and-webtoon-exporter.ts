@@ -230,12 +230,22 @@ function detectNonFiniteNumbers(value: unknown): boolean {
   return false;
 }
 
+/** An earlier or different episode audit cannot attest the current DAG revision. */
+function auditForCurrentDag(
+  dag: MultiverseEpisodeDag,
+  audit: MultiverseWorldStateAuditReport | undefined,
+): MultiverseWorldStateAuditReport | undefined {
+  return audit?.episodeId === dag.episodeId && audit.episodeMerkleRoot === dag.episodeMerkleRoot
+    ? audit : undefined;
+}
+
 /** 멀티버스 Merkle DAG를 중복 제거 자산 테이블·선택지 오버레이·Merkle 서명이 포함된 인터랙티브 웹툰 패키지로 컴파일한다. */
 export function compileInteractiveWebtoonBundle(
   dag: MultiverseEpisodeDag,
-  auditReport?: MultiverseWorldStateAuditReport,
+  candidateAudit?: MultiverseWorldStateAuditReport,
   options?: CompileInteractiveWebtoonOptions,
 ): InteractiveWebtoonBranchPackage {
+  const auditReport = auditForCurrentDag(dag, candidateAudit);
   const placement = options?.choicePlacement ?? "bottom-sheet";
   const minHitTargetPx = Math.max(
     DEFAULT_CHOICE_HIT_TARGET_PX,
@@ -367,9 +377,10 @@ export function verifyInteractiveWebtoonBundle(bundle: InteractiveWebtoonBranchP
 /** 멀티버스 에피소드 DAG를 비주얼 노벨 스크립트와 안전 따옴표(`id["Label"]`) Mermaid 플로차트로 내보낸다. */
 export function exportMultiverseMermaidAndVnScript(
   dag: MultiverseEpisodeDag,
-  auditReport?: MultiverseWorldStateAuditReport,
+  candidateAudit?: MultiverseWorldStateAuditReport,
   options?: ExportMermaidAndVnOptions,
 ): MultiverseVnAndMermaidExport {
+  const auditReport = auditForCurrentDag(dag, candidateAudit);
   const { outgoing, incomingCount, sortedCutIds } = groupEdgesByCut(dag);
   const dedupPct = Math.round(safeFinite(dag.deduplicationMetrics.deduplicationSavingsRatio, 0) * 1000) / 10;
   const scenes: VisualNovelSceneNode[] = [];

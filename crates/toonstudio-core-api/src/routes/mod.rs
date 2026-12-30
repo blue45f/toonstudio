@@ -204,7 +204,7 @@ pub struct CoreState {
     pub research: Arc<research::ResearchState>,
     pub creator_resources: Arc<creator_resources::ResourceEngineState>,
     pub kmas: Arc<catalog_kmas::KmasCacheState>,
-    pub realtime_hub: Arc<crate::realtime::sio::server::RealtimeHub>,
+    pub realtime_hub: Arc<crate::realtime::hub::RealtimeHub>,
     pub auth_extended: Arc<auth_extended::AuthExtendedState>,
     pub commerce: Arc<commerce::CommerceState>,
     pub creator_studio: Arc<creator_studio_store::CreatorStudioState>,
@@ -281,24 +281,24 @@ impl CoreState {
             config.legacy_api_upstream_url.as_deref(),
         ));
         let realtime_hub = {
-            let hub = crate::realtime::sio::server::RealtimeHub::with_voice_enabled(
+            let hub = crate::realtime::hub::RealtimeHub::with_voice_enabled(
                 config.studio_live_voice_enabled,
             );
             hub.set_auth_session_secret(&config.auth_session_secret);
             if config.is_pg17_domain_enabled("studio-live") {
                 if let Some(pool) = pg_rw.as_ref() {
                     hub.set_lock_store(Arc::new(
-                        crate::realtime::sio::pg17_adapters::Pg17LiveLockStore::new(Arc::clone(
+                        crate::realtime::pg17_adapters::Pg17LiveLockStore::new(Arc::clone(
                             pool,
                         )),
                     ));
                     hub.set_room_authorizer(Arc::new(
-                        crate::realtime::sio::pg17_adapters::Pg17RoomAuthorizer::new(Arc::clone(
+                        crate::realtime::pg17_adapters::Pg17RoomAuthorizer::new(Arc::clone(
                             pool,
                         )),
                     ));
                     hub.set_crdt_store(Arc::new(
-                        crate::realtime::sio::pg17_crdt_store::Pg17CrdtPersistenceStore::new(
+                        crate::realtime::pg17_crdt_store::Pg17CrdtPersistenceStore::new(
                             Arc::clone(pool),
                         ),
                     ));

@@ -16,16 +16,16 @@ use crate::pg_rw::creator::works_public_draft_guard::{
 use crate::pg_rw::creator::{decode_err, map_creator_pg_error};
 use crate::pg_rw::studio_live::crdt_tx_append::extract_baseline_doc_reader_capabilities;
 use crate::pg_rw::PgRwError;
-use crate::realtime::sio::pg17_crdt_db_admission::baseline_doc::has_legacy_pigment_archives;
-use crate::realtime::sio::pg17_crdt_guards::{
+use crate::realtime::pg17_crdt_db_admission::baseline_doc::has_legacy_pigment_archives;
+use crate::realtime::pg17_crdt_guards::{
     decode_yjs_v1_strict, extract_required_reader_capabilities,
     STUDIO_LEGACY_PIGMENT_PRESERVATION_CAPABILITY,
 };
-use crate::realtime::sio::pg17_crdt_root_schema::doc_model::{MaterializedDoc, YVal};
-use crate::realtime::sio::pg17_crdt_scoped_authoring::{
+use crate::realtime::pg17_crdt_root_schema::doc_model::{MaterializedDoc, YVal};
+use crate::realtime::pg17_crdt_scoped_authoring::{
     materialize_authoring_from_crdt, read_crdt_scoped_records, CrdtScopedRecord,
 };
-use crate::realtime::sio::pg17_crdt_scoped_write::load_reference_sources_tx;
+use crate::realtime::pg17_crdt_scoped_write::load_reference_sources_tx;
 
 pub const LEGACY_ARCHIVE_INVALID_CODE: &str = "studio_legacy_pigment_archive_invalid";
 pub const LEGACY_ARCHIVE_READER_CODE: &str = "studio_legacy_pigment_archive_reader_upgrade_required";

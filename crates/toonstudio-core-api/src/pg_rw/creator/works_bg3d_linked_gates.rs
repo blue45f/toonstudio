@@ -17,9 +17,9 @@ use crate::pg_rw::creator::work_asset_contract::{
 use crate::pg_rw::creator::{decode_err, is_sha256_hex, map_creator_pg_error};
 use crate::pg_rw::studio_live::crdt_store::load_document_tx;
 use crate::pg_rw::PgRwError;
-use crate::realtime::sio::pg17_crdt_db_admission::bg3d_db::{bg3d_source_hash, snapshot_bg3d_crdt};
-use crate::realtime::sio::pg17_crdt_guards::decode_yjs_v1_strict;
-use crate::realtime::sio::pg17_crdt_root_schema::doc_model::MaterializedDoc;
+use crate::realtime::pg17_crdt_db_admission::bg3d_db::{bg3d_source_hash, snapshot_bg3d_crdt};
+use crate::realtime::pg17_crdt_guards::decode_yjs_v1_strict;
+use crate::realtime::pg17_crdt_root_schema::doc_model::MaterializedDoc;
 use crate::realtime::yjs_protocol_v1;
 
 pub const BG3D_REF_INVALID_CODE: &str = "studio_bg3d_bundle_reference_invalid";

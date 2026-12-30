@@ -188,7 +188,15 @@ for (const viewport of viewports) {
       await expect(script).not.toBeEditable();
       await editor.getByRole("button", { name: /^2화 · 사라진 열차/u }).click();
       await editor.locator("summary").filter({ hasText: "대본을 새 컷 계획으로 나누기" }).click();
-      await editor.getByRole("spinbutton", { name: "이 대본으로 만들 컷 수" }).fill("12");
+      const scriptCount = editor.getByRole("spinbutton", { name: "이 대본으로 만들 컷 수" });
+      await scriptCount.fill("12");
+      await editor.getByRole("button", { name: "목표 컷 수 저장", exact: true }).click();
+      await expect(editor.getByText("목표를 12컷으로 저장했어요. 기존 컷은 그대로예요.")).toBeVisible();
+      await page.reload({ waitUntil: "domcontentloaded" });
+      await expect(script).toHaveValue(edited);
+      await editor.locator("summary").filter({ hasText: "대본을 새 컷 계획으로 나누기" }).click();
+      await expect(scriptCount).toHaveValue("12");
+      await expect(editor.getByRole("button", { name: "자동 계산으로 저장" })).toBeEnabled();
       await editor.getByRole("button", { name: "새 컷 계획으로 교체" }).click();
       await editor.getByRole("button", { name: "확인하고 교체" }).click();
       await expect(editor.getByText("컷 계획 12컷 준비됨")).toBeVisible();

@@ -32,7 +32,7 @@ function formatBytes(bytes: number): string {
 /**
  * 콘텐츠 주소(IPFS) 도구 — 파일 내용 자체를 주소로 만드는 CID를 계산·검증하고,
  * CID로 게이트웨이에서 검증하며 가져온다. js-ipfs(개발 종료)도 @helia/verified-fetch도
- * 쓰지 않고, multiformats로 CID를 만든 뒤 공개 게이트웨이 fetch로 받은 바이트의 해시를
+ * 쓰지 않고, Web Crypto SHA-256과 Base32/Base58 구현으로 CID를 만든 뒤 공개 게이트웨이 fetch로 받은 바이트의 해시를
  * CID와 직접 대조한다(ipfs-content-address.ts 머리말 참조). 브라우저 노드로
  * 네트워크에 제공하는 기능은 없으며, CID는 무결성 주소·공유 링크로 쓴다.
  */

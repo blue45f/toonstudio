@@ -1,17 +1,61 @@
 #![forbid(unsafe_code)]
 //! 순수 Rust 실시간 스택 (RFC 6455 WebSocket, Engine.IO v4, Socket.IO v5, WebRTC 시그널 릴레이, TSCR CRDT 브리지).
 
+pub mod acoustic_binding;
 pub mod crdt_bridge;
+pub mod crdt_node_load;
+pub mod crdt_protocol;
+pub mod crdt_state;
+pub mod gesture_preview;
+pub mod hub;
+pub mod lock_leases;
+pub mod pg17_adapters;
+pub(crate) mod pg17_crdt_db_admission;
+pub mod pg17_crdt_guards;
+pub mod pg17_crdt_raster_guards;
+mod pg17_crdt_raster_schema;
+mod pg17_crdt_reader_caps;
+pub mod pg17_crdt_root_schema;
+pub(crate) mod pg17_crdt_scoped_authoring;
+mod pg17_crdt_scoped_decode;
+mod pg17_crdt_scoped_projection;
+pub(crate) mod pg17_crdt_scoped_write;
+pub mod pg17_crdt_shared3d_guards;
+pub mod pg17_crdt_store;
+mod pg17_crdt_store_scoped;
 pub mod pg_pubsub;
+mod pg_pubsub_bridge;
 mod pg_pubsub_preflight;
 mod pg_pubsub_room_rpc;
 pub mod pg_pubsub_wire;
+pub mod project_space;
+pub mod room_types;
+pub mod screen_share;
+pub mod screen_voice;
+mod server_crdt;
 pub mod signal;
+pub mod sink;
 pub mod sio;
 pub mod tscr_stroke_stream;
 pub mod ws;
+pub mod ws_strokes_session;
 pub mod ws_upgrade;
 pub mod yjs_protocol_v1;
+
+#[cfg(test)]
+mod pg17_crdt_deletion_ack_tests;
+#[cfg(test)]
+mod pg17_crdt_guards_tests;
+#[cfg(test)]
+mod pg17_crdt_raster_guards_tests;
+#[cfg(test)]
+mod pg17_crdt_scoped_write_tests;
+#[cfg(test)]
+mod room_crdt_lock_tests;
+#[cfg(test)]
+mod room_events_tests;
+#[cfg(test)]
+mod room_events_voice_space_tests;
 
 use std::collections::BTreeSet;
 use std::io::Write;
@@ -27,12 +71,11 @@ use crate::config::ServerConfig;
 use crate::http_types::{HttpRequest, HttpResponse};
 use crate::routes::studio_strokes_tsh1::StudioStrokeTsh1Service;
 use crate::security_middleware::{apply_security_headers, ApiError};
-use sio::server::RealtimeHub;
-use sio::transport::{
-    handle_eio_polling_request_with_auth, run_websocket_session_with_strokes, WsStrokeSessionDeps,
-};
+use hub::RealtimeHub;
+use sio::transport::{handle_eio_polling_request_with_auth, run_sio_ws_session};
 use tscr_stroke_stream::STUDIO_STROKES_WS_PATH;
 use ws::handshake::{format_ws_switching_protocols, validate_ws_upgrade_request};
+use ws_strokes_session::{run_raw_stroke_ws_session, WsStrokeSessionDeps};
 
 pub const MAX_NATIVE_WS_CONNECTIONS: usize = 512;
 
@@ -206,10 +249,29 @@ pub fn handle_websocket_upgrade(
     }
     crate::http_metrics::finish(101, false, 0);
 
-    let is_eio = !is_raw_tscr_ws
-        && (req.query.contains_key("EIO")
-            || matches_segment(&req.normalized_lower_path, "/socket.io")
-            || req.query_first("transport") == Some("websocket"));
+    if let Some(raw_tscr_room) = raw_tscr_room {
+        run_raw_stroke_ws_session(
+            hub,
+            stream,
+            buffered_tail,
+            stop,
+            Arc::clone(active_ws),
+            WsStrokeSessionDeps {
+                creator_state: ws_ctx.creator_state,
+                pg17_stroke_active: ws_ctx.pg17_stroke_active,
+                pg_rw: ws_ctx.pg_rw,
+                raw_tscr_room,
+                verified_session: ws_ctx.verified_session,
+                stroke_tsh1: ws_ctx.stroke_tsh1,
+                realtime_plane: ws_ctx.realtime_plane,
+            },
+        );
+        return;
+    }
+
+    let is_eio = req.query.contains_key("EIO")
+        || matches_segment(&req.normalized_lower_path, "/socket.io")
+        || req.query_first("transport") == Some("websocket");
     let default_nsp = if matches_segment(&req.normalized_lower_path, "/studio-live-collab") {
         "/studio-live-collab"
     } else if matches_segment(&req.normalized_lower_path, "/studio-live") {
@@ -218,7 +280,7 @@ pub fn handle_websocket_upgrade(
         "/"
     };
 
-    run_websocket_session_with_strokes(
+    run_sio_ws_session(
         hub,
         stream,
         buffered_tail,
@@ -226,15 +288,7 @@ pub fn handle_websocket_upgrade(
         default_nsp,
         stop,
         Arc::clone(active_ws),
-        WsStrokeSessionDeps {
-            raw_tscr_room,
-            verified_session: ws_ctx.verified_session,
-            creator_state: Some(ws_ctx.creator_state),
-            pg17_stroke_active: ws_ctx.pg17_stroke_active,
-            pg_rw: ws_ctx.pg_rw,
-            stroke_tsh1: ws_ctx.stroke_tsh1,
-            realtime_plane: ws_ctx.realtime_plane,
-        },
+        ws_ctx.verified_session,
     );
 }
 

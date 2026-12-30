@@ -9,7 +9,7 @@ use crate::http_types::{HttpRequest, HttpResponse, ResponseBody};
 use crate::outbound_http::{OutboundHttpClient, OutboundRequest};
 use crate::pg_read::PgReadPool;
 use crate::pg_rw::PgRwPool;
-use crate::realtime::sio::crdt_node_load::CrdtNodeLoadSnapshot;
+use crate::realtime::crdt_node_load::CrdtNodeLoadSnapshot;
 use crate::security_middleware::{ApiError, EDGE_ORIGIN_AUTH_HEADER};
 use crate::storage::CoreStorage;
 

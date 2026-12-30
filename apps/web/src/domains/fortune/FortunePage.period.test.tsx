@@ -73,7 +73,9 @@ vi.mock("./fortune-fx", () => ({
   CountUp: ({ value }: { value: number }) => <span>{value}</span>,
   ConfettiBurst: () => null,
 }));
-vi.mock("html-to-image", () => ({ toPng: vi.fn().mockResolvedValue("data:image/png;base64,AAA") }));
+vi.mock("./fortune-share-card-canvas", () => ({
+  renderFortuneShareCardPng: vi.fn().mockResolvedValue("data:image/png;base64,AAA"),
+}));
 vi.mock("./FortuneShareCard", async () => {
   const React = await import("react");
   return {

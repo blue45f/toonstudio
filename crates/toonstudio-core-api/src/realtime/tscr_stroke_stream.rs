@@ -10,7 +10,7 @@ use std::collections::{BTreeMap, HashMap};
 use std::sync::Mutex;
 
 use crate::realtime::crdt_bridge::{unwrap_tscr_stroke_wire, wrap_stroke_wire_in_tscr_envelope};
-use crate::realtime::sio::sink::ClientSink;
+use crate::realtime::sink::ClientSink;
 use crate::realtime::ws::frame::{encode_server_frame, OpCode};
 
 pub const STUDIO_STROKES_WS_PATH: &str = "/api/studio/strokes/ws";

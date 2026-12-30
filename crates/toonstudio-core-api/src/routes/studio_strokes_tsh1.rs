@@ -22,7 +22,7 @@ use toonstudio_rust_db::hlc_stroke_store::{HlcStrokeBatchItem, HlcStrokeWalStore
 use crate::crypto::unix_timestamp_ms;
 use crate::http_types::{HttpMethod, HttpRequest, HttpResponse};
 use crate::realtime::crdt_bridge::{wrap_stroke_wire_in_tscr_envelope, CrdtRoomState};
-use crate::realtime::sio::server::RealtimeHub;
+use crate::realtime::hub::RealtimeHub;
 use crate::security_middleware::{ApiError, RequestContext};
 
 const STROKE_API_PATH: &str = "/api/studio/strokes/tsh1";

@@ -1,4 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { BoxGeometry, Mesh, MeshBasicMaterial } from "three";
+import { measureBg3dObjectSize } from "../workspace/background-3d-model";
 import { prepareStudioBg3dInplaceDerivative } from "./studio-bg3d-inplace-storage";
 import { createStudioBg3dInplaceToolsBridge, readStudioBg3dInplaceSelection } from "./useStudioBg3dInplaceTools";
 import { digestScene3dBytes } from "../scene-3d/core-runtime/integration/scene3d-inplace-controller";
@@ -82,12 +84,15 @@ function entry(
   rec: Bg3dVerifiedStoredRecord,
   rootScale: number,
   backend: StudioBg3dMaterialBackend = "webgl",
+  rawSize = 2,
 ): StudioBg3dModelRootCacheEntry {
   const result = createStudioBg3dCacheTestEntry(rec, backend);
+  result.root.add(new Mesh(new BoxGeometry(rawSize, rawSize / 2, rawSize / 2), new MeshBasicMaterial()));
   result.root.scale.setScalar(rootScale);
   return result;
 }
-function fixture(sourceRestriction?: StudioBg3dModelSourceRestrictionV1, backend: StudioBg3dMaterialBackend = "webgl", sceneId?: string) {
+function fixture(sourceRestriction?: StudioBg3dModelSourceRestrictionV1, backend: StudioBg3dMaterialBackend = "webgl", sceneId?: string,
+  options: { derivativeRawSize?: number; instanceScale?: [number, number, number] } = {}) {
   const original = { ...record("storage-original", sourceHash), ...(sourceRestriction ? { sourceRestriction } : {}) };
   const derivative = record("storage-derived", outputHash);
   const stored = new Map([[original.id, original], [derivative.id, derivative]]);
@@ -96,7 +101,7 @@ function fixture(sourceRestriction?: StudioBg3dModelSourceRestrictionV1, backend
     return actual ? { record: actual, sourceKind: "local-library", manifestRevision: 1, catalogIdentity: null } : null;
   });
   const sourceEntry = entry(original, 1, backend);
-  const derivedEntry = entry(derivative, 0.25, backend);
+  const derivedEntry = entry(derivative, 0.25, backend, options.derivativeRawSize);
   const sourceKey = studioBg3dModelCacheKey(original.id, backend), derivedKey = studioBg3dModelCacheKey(derivative.id, backend);
   const history: StudioBg3dHistoryCommandRefs = {
     historyRef: { current: [] },
@@ -108,7 +113,7 @@ function fixture(sourceRestriction?: StudioBg3dModelSourceRestrictionV1, backend
     modelId: original.id,
     position: [2, 3, 4] as [number, number, number],
     rotation: [0, 0.2, 0] as [number, number, number],
-    scale: [2, 2, 2] as [number, number, number],
+    scale: options.instanceScale ?? [2, 2, 2] as [number, number, number],
     name: "selected",
     visible: true,
   };
@@ -364,6 +369,30 @@ describe("existing BG3D storage/history derivative bridge", () => {
     expect(() => readStudioBg3dInplaceSelection(f.context)).toThrow("원본");
     expect(seam.save).not.toHaveBeenCalled();
   });
+  it("서로 다른 정규화 배율로 이미 같은 크기인 LOD는 축별 인스턴스 배율을 유지한다", async () => {
+    const scale: [number, number, number] = [2, 5, 3];
+    const f = fixture(undefined, "webgl", undefined, { derivativeRawSize: 8, instanceScale: scale });
+    expect(measureBg3dObjectSize(f.sourceEntry.root)).toEqual([2, 1, 1]);
+    expect(measureBg3dObjectSize(f.derivedEntry.root)).toEqual([2, 1, 1]);
+    const originalModel = f.context.live.current.customModels[0]!;
+    const prepared = await f.prepare();
+    await prepared.commit();
+    expect(f.context.live.current.customModels[0]).toMatchObject({
+      modelId: f.derivative.id, scale, position: originalModel.position, rotation: originalModel.rotation,
+    });
+    expect(f.sourceEntry.root.scale.x).toBe(1);
+    expect(f.derivedEntry.root.scale.x).toBe(0.25);
+  });
+
+  it("표시 경계가 비어 있는 파생본은 원래 장면을 교체하지 않는다", async () => {
+    const f = fixture();
+    f.derivedEntry.root.clear();
+    await expect(f.prepare()).rejects.toMatchObject({ code: "unsupported" });
+    expect(f.context.live.current.customModels[0]!.modelId).toBe(f.original.id);
+    expect(f.context.cache.has(f.derivedKey)).toBe(false);
+    expect(seam.compensate).toHaveBeenCalledWith(f.disposition);
+  });
+
   it("stages privately, preserves world scale and shared instances, then supports real Undo/Redo and document round trips", async () => {
     const f = fixture();
     const prepared = await f.prepare();

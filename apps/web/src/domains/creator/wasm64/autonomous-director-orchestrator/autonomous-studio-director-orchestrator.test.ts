@@ -320,6 +320,46 @@ describe("Wave 100 — 자율 에피소드 프로덕션 디렉터 & 크로스-�
   });
 
   describe("Fail-Closed 마스터 출고 게이트키퍼 및 인증서 위변조 검출", () => {
+    it("blocks release when a passed packager omits or returns an invalid artifact list", () => {
+      for (const output of [
+        {}, { packagedSurfaces: null }, { packagedSurfaces: "vertical-webtoon-strip" },
+        { packagedSurfaces: [...RELEASE_SURFACE_TARGETS, 123] },
+        { packagedSurfaces: [...RELEASE_SURFACE_TARGETS, "unsupported-target"] },
+      ]) {
+        const report = executeProductionPipeline({
+          masterSnapshot: createSampleMasterSnapshot(),
+          stageHandlers: {
+            "multi-format-packager": () => ({ status: "passed", summaryKo: "패키저 출력", output }),
+          },
+        });
+        const gate = evaluateMasterEpisodeReleaseGate(report);
+        expect(gate.masterDecision).toBe("BLOCKED");
+        expect(gate.approvedSurfaces).toEqual([]);
+        expect(gate.blockedSurfaces).toHaveLength(RELEASE_SURFACE_TARGETS.length);
+        for (const target of RELEASE_SURFACE_TARGETS) {
+          expect(gate.surfaceEvaluations[target].missingPackagedArtifact).toBe(true);
+        }
+      }
+    });
+
+    it("approves only explicitly requested surfaces when the valid package list is partial", () => {
+      const target = "vertical-webtoon-strip" as const;
+      const report = executeProductionPipeline({
+        masterSnapshot: createSampleMasterSnapshot(),
+        stageHandlers: {
+          "multi-format-packager": () => ({ status: "passed", summaryKo: "한 서피스", output: { packagedSurfaces: [target] } }),
+        },
+      });
+      const all = evaluateMasterEpisodeReleaseGate(report);
+      expect(all.masterDecision).toBe("BLOCKED");
+      expect(all.approvedSurfaces).toEqual([target]);
+      expect(all.blockedSurfaces).toHaveLength(RELEASE_SURFACE_TARGETS.length - 1);
+      const explicit = evaluateMasterEpisodeReleaseGate(report, { targetSurfaces: [target] });
+      expect(explicit.masterDecision).toBe("APPROVED");
+      expect(explicit.approvedSurfaces).toEqual([target]);
+      expect(explicit.blockedSurfaces).toEqual([]);
+    });
+
     it("권리 BOM 실패 시 모든 상업 배포 서피스를 차단하고 masterDecision을 BLOCKED로 판정한다", () => {
       const report = executeProductionPipeline({
         masterSnapshot: createSampleMasterSnapshot(),

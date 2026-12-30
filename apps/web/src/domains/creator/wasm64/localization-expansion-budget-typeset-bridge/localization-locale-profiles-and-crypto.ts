@@ -189,6 +189,8 @@ function isCjkOrKanaCode(code: number): boolean {
   return (
     (code >= 0x3040 && code <= 0x30ff) ||
     (code >= 0x4e00 && code <= 0x9fff) ||
+    (code >= 0x20000 && code <= 0x2fa1f) ||
+    (code >= 0x30000 && code <= 0x323af) ||
     (code >= 0x3000 && code <= 0x303f) ||
     (code >= 0xff00 && code <= 0xffef)
   );
@@ -201,7 +203,7 @@ function isArabicCombiningMark(code: number): boolean {
 /** 개별 문자의 정규화 자폭(em)을 추정한다. */
 export function estimateGlyphAdvanceEm(char: string, profile: LocaleTypographyProfile): number {
   if (char.length === 0) return 0;
-  const code = char.charCodeAt(0);
+  const code = char.codePointAt(0)!;
   if (char === " " || char === "\t") {
     return profile.scriptFamily === "hangul" || profile.scriptFamily === "cjk-kana" ? 0.44 : 0.29;
   }
@@ -231,8 +233,8 @@ export function measureTextWidthPx(
   if (text.length === 0) return 0;
   let totalEm = 0;
   let visibleCount = 0;
-  for (let i = 0; i < text.length; i += 1) {
-    const adv = estimateGlyphAdvanceEm(text.charAt(i), profile);
+  for (const glyph of text) {
+    const adv = estimateGlyphAdvanceEm(glyph, profile);
     if (adv === 0) continue;
     totalEm += adv;
     visibleCount += 1;

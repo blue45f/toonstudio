@@ -18,13 +18,13 @@ use crate::realtime::pg_pubsub_wire::{
     RoomMemberQueryPayload, RoomMemberReplyPayload,
     STUDIO_LIVE_POSTGRES_LISTENER_RECONNECT_GRACE_MS,
 };
-use crate::realtime::sio::crdt_protocol::{
+use crate::realtime::crdt_protocol::{
     STUDIO_CRDT_BINARY_REMOTE_EVENT, STUDIO_CRDT_UPDATE_EVENT,
 };
-use crate::realtime::sio::crdt_state::execute_sync_locked;
+use crate::realtime::crdt_state::execute_sync_locked;
 use crate::realtime::sio::packet::{SioPacket, SioPacketKind};
-use crate::realtime::sio::server::RealtimeHub;
-use crate::realtime::sio::sink::ClientSink;
+use crate::realtime::hub::RealtimeHub;
+use crate::realtime::sink::ClientSink;
 use crate::realtime::ws::handshake::base64_std_encode;
 
 #[test]

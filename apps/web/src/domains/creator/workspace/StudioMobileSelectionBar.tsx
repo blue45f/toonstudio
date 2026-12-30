@@ -1,4 +1,4 @@
-import { Ellipsis, X } from "lucide-react";
+import { X } from "lucide-react";
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
@@ -68,10 +68,14 @@ export function StudioMobileSelectionBar({ bottom, selection, children, more, on
             if (event.key === "Enter" || event.key === " ") event.stopPropagation();
           }}
         >
-          <Ellipsis aria-hidden size={18} />
+          <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24">
+            <circle cx="4" cy="12" r="2.5" fill="var(--color-accent)" />
+            <circle cx="12" cy="12" r="2.5" fill="var(--color-cool)" />
+            <circle cx="20" cy="12" r="2.5" fill="currentColor" />
+          </svg>
           {bt("더보기", "More")}
         </button>
-        <StudioContextActionButton icon={X} label={bt("선택 해제", "Deselect")} onClick={onDeselect} />
+        <StudioContextActionButton icon={X} label={bt("선택 해제", "Done selecting")} caption={bt("해제", "Done")} onClick={onDeselect} />
       </div>
       <div
         id={panelId}

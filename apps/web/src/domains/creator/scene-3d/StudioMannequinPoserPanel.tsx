@@ -1218,7 +1218,7 @@ export function StudioMannequinPoserPanel({
     autoBalance: handleAutoBalance, setRhythm: setScapulohumeralRhythm, applyPosePreset, persist: persistState,
     canEdit: () => open && mountedRef.current && hydrationSafeForFinalFlushRef.current && persistenceStatus !== "saving"
       && !webglContextLost && !modelImporting && !modelRestoring && !capturing && !webcamActive && !handTracking && !importedModelsRef.current?.lead,
-    figure: {
+    figure: { presetEdit: { jointLocksRef, commitParams, commitPoseWithHistory },
       stateRef, loadedDocument, hydrationGenerationRef, stateRevisionRef, poseHistoryRef, poseSourceRef, morphBaseParamsRef,
       lastPosePresetId, scapulohumeralRhythm, setPoseHistorySnapshot, setLastPosePresetId,
       capturePartnerUndo: duo.capturePartnerUndo, hydrate: hydrateLoadedMannequinBase,

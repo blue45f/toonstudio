@@ -39,6 +39,7 @@ import {
 } from "./index";
 
 const TEST_SIGNING_KEY = "toonstudio-centennial-signing-key-2026-vault-seal";
+const TEST_SEAL_SIGNING = { signingKey: TEST_SIGNING_KEY, sealTimestampIso: "2026-11-28T06:45:00Z" };
 const TEST_CREATOR: C2paCreatorIdentity = {
   creatorId: "creator-han-seoyeon",
   displayNameKo: "한서연",
@@ -153,7 +154,7 @@ function sealFixture(fixture: ReturnType<typeof buildStandardEpisodeFixture>) {
     wasmRendererPin: TEST_WASM_PIN,
     rightsBom: fixture.rightsBom,
     c2paChain: fixture.chain,
-  });
+  }, TEST_SEAL_SIGNING);
 }
 
 describe("Wave 98: 순수 ES2017 암호 기본 연산 (NIST SHA-256 · RFC 4231 HMAC · CRC-32 · 정규 JSON)", () => {
@@ -437,6 +438,37 @@ describe("Wave 98: 2026↔2076↔2126 결정론적 픽셀 재생 오라클 및 1
     expect(audit.badges.bitExact2126).toBe(false);
   });
 
+  it("binds the existing signed chain to the exact sealed contents before ready status", () => {
+    const fixture = buildStandardEpisodeFixture();
+    expect(() => createSealedCentennialEpisodeArchive({
+      panels: fixture.panels, embeddedFonts: [fixture.embeddedFont],
+      iccProfile: fixture.iccProfile, wasmRendererPin: TEST_WASM_PIN,
+      rightsBom: fixture.rightsBom, c2paChain: fixture.chain,
+    }, { ...TEST_SEAL_SIGNING, signingKey: "wrong-synthetic-key" })).toThrow();
+    const original = decodeCentennialArchive(sealFixture(fixture).archiveBytes);
+    expect(auditCentennialPreservationReadiness(original, TEST_SIGNING_KEY).c2paAudit.valid).toBe(true);
+    const different = decodeCentennialArchive(sealFixture({
+      ...fixture, rightsBom: { ...fixture.rightsBom, snapshotId: "different-synthetic-snapshot" },
+    }).archiveBytes);
+    const originalLedger = original.chunks.find((chunk) => chunk.kind === "c2pa-provenance-ledger")!;
+    const asInput = (chunk: typeof originalLedger): CentennialArchiveChunkInput =>
+      ({ kind: chunk.kind, chunkId: chunk.chunkId, mediaType: chunk.mediaType, encoding: chunk.encoding, payload: chunk.payload });
+    const contents = different.chunks.filter((chunk) => chunk.kind !== "parity-ecc-block")
+      .map((chunk) => asInput(chunk.kind === "c2pa-provenance-ledger" ? originalLedger : chunk));
+    const report = auditCentennialPreservationReadiness(decodeCentennialArchive(encodeCentennialArchive(contents)), TEST_SIGNING_KEY);
+    expect(report.c2paAudit.valid).toBe(false);
+    expect(report.c2paAudit.failureReasonCode).toBe("CONTENT_MANIFEST_MISMATCH");
+    expect(report.readyForCentennialSeal).toBe(false);
+
+    const unsigned = original.chunks.filter((chunk) => chunk.kind !== "parity-ecc-block")
+      .map((chunk) => chunk.kind === "c2pa-provenance-ledger"
+        ? { ...asInput(chunk), payload: encodeUtf8Centennial(canonicalSerializeCentennial(fixture.chain)) }
+        : asInput(chunk));
+    const unsignedReport = auditCentennialPreservationReadiness(decodeCentennialArchive(encodeCentennialArchive(unsigned)), TEST_SIGNING_KEY);
+    expect(unsignedReport.c2paAudit.failureReasonCode).toBe("CONTENT_MANIFEST_MISMATCH");
+    expect(unsignedReport.readyForCentennialSeal).toBe(false);
+  });
+
   it("28. 내장 폰트 서브셋에서 대사 문자 1글자가 빠지면 보존 감사기가 fail-closed 차단한다", () => {
     const fixture = buildStandardEpisodeFixture();
     const incompleteFont = buildEmbeddedFontSubsetForText("font-atelier-gothic", "Incomplete", ["안개 너머, 2126! 약속은 남는다."]);
@@ -447,7 +479,7 @@ describe("Wave 98: 2026↔2076↔2126 결정론적 픽셀 재생 오라클 및 1
       wasmRendererPin: TEST_WASM_PIN,
       rightsBom: fixture.rightsBom,
       c2paChain: fixture.chain,
-    });
+    }, TEST_SEAL_SIGNING);
     const report = auditCentennialPreservationReadiness(decodeCentennialArchive(archiveBytes), TEST_SIGNING_KEY);
     expect(report.readyForCentennialSeal).toBe(false);
     expect(report.badges.glyphComplete).toBe(false);
@@ -471,7 +503,7 @@ describe("Wave 98: 2026↔2076↔2126 결정론적 픽셀 재생 오라클 및 1
       wasmRendererPin: TEST_WASM_PIN,
       rightsBom: blockedBom,
       c2paChain: fixture.chain,
-    });
+    }, TEST_SEAL_SIGNING);
     const report = auditCentennialPreservationReadiness(decodeCentennialArchive(archiveBytes), TEST_SIGNING_KEY);
     expect(report.readyForCentennialSeal).toBe(false);
     expect(report.rightsBomAudit.blockedAssetIds).toEqual(["bg-3d-rental-pack"]);
@@ -503,7 +535,7 @@ describe("Wave 98: 인쇄 안전 OKLCH 봉인 인증서 SVG 및 한국어 감사
     const cert = renderCentennialArchiveCertificateSvg(report);
     expect(cert.containsNaN).toBe(false);
     expect(cert.badgeCount).toBe(4);
-    expect(cert.timelineNodeCount).toBe(4);
+    expect(cert.timelineNodeCount).toBe(5);
     expect(cert.svg).toContain("SELF-CONTAINED");
     expect(cert.svg).toContain("GLYPH-COMPLETE");
     expect(cert.svg).toContain("ZERO-CLOUD-DEPS");

@@ -20,6 +20,7 @@ import {
   type ExportRightsGateResult,
 } from "../export/studio-export-rights-gate";
 import type { PanelImportRights } from "../panel-detect/panel-import-rights";
+import type { StudioPublishAiProvenance } from "../studio-publish-preflight";
 import type { SerialReverseAssetRole } from "../assets/serial-reverse-asset-store";
 import { sha256PrefixedBytes } from "./slimsam-prop-extractor";
 import type { ExtractedPropResult } from "./slimsam-prop-extractor";
@@ -38,6 +39,8 @@ export interface KitRasterAssetInput {
   readonly role: SerialReverseAssetRole;
   readonly dataUrl: string;
   readonly sourceRights?: PanelImportRights | null;
+  readonly contentHash?: `sha256:${string}`;
+  readonly aiProvenance?: StudioPublishAiProvenance;
   /** 외부 CC0/상업 영수증으로 별도 검증된 경우에만 명시 지정한다. */
   readonly licenseCode?: string;
   readonly commercialAllowed?: boolean;
@@ -321,6 +324,8 @@ export async function bundleReverseAssetKitZip(
       assetId: asset.assetId,
       name: asset.name,
       role: asset.role,
+      contentHash: asset.contentHash ?? null,
+      aiProvenance: asset.aiProvenance ?? null,
       episode: asset.episode ?? "",
       paletteHex: asset.paletteHex ?? [],
       tags: asset.tags ?? [],

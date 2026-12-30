@@ -3,6 +3,7 @@ import { Group, Image as KImage, Transformer } from "react-konva/lib/ReactKonvaC
 
 import { studioKonvaRuntime as KonvaRuntime } from "../render/studio-konva-runtime";
 import { registerStudioDrawingPracticeCaptureExclusion } from "../drawing/drawing-practice-runtime";
+import { studioTransformHandles } from "../selection/studio-transform-handles";
 
 import type {
   StudioDrawingPracticeDocument,
@@ -14,6 +15,7 @@ export interface StudioDrawingPracticeGuideProps {
   document: StudioDrawingPracticeDocument;
   sourceDataUrl: string;
   effectiveScale: number;
+  coarsePointer?: boolean;
   interactionBlocked: boolean;
   onCommitView: (patch: Partial<StudioDrawingPracticeView>) => void;
 }
@@ -23,6 +25,7 @@ export function StudioDrawingPracticeGuide({
   document,
   sourceDataUrl,
   effectiveScale,
+  coarsePointer = false,
   interactionBlocked,
   onCommitView,
 }: StudioDrawingPracticeGuideProps) {
@@ -129,8 +132,7 @@ export function StudioDrawingPracticeGuide({
           flipEnabled={false}
           keepRatio
           enabledAnchors={["top-left", "top-right", "bottom-left", "bottom-right"]}
-          anchorSize={10 / Math.max(0.1, effectiveScale)}
-          borderStrokeWidth={1.5 / Math.max(0.1, effectiveScale)}
+          {...studioTransformHandles(coarsePointer)}
           boundBoxFunc={(previous, next) => (
             Math.abs(next.width) < 24 || Math.abs(next.height) < 24 ? previous : next
           )}

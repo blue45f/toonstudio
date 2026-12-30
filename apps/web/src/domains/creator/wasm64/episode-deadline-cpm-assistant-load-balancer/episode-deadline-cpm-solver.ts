@@ -62,7 +62,8 @@ function computeCrunchWindow(
     const task = scheduledTasks[i];
     if (!task) continue;
     const overlapStart = Math.max(task.earliestStartHr, windowStartHr);
-    workInFinal24hHr += Math.max(0, task.earliestFinishHr - overlapStart);
+    const overlapEnd = Math.min(task.earliestFinishHr, windowEndHr);
+    workInFinal24hHr += Math.max(0, overlapEnd - overlapStart);
   }
 
   const roundedWork = roundClean(workInFinal24hHr);

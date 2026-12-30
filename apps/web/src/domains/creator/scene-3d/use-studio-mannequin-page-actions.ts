@@ -1,15 +1,21 @@
 import { useEffect, useImperativeHandle, useReducer, useRef, type Ref } from "react";
 
-import type { Studio3dQuickPoseHandle, StudioMannequinPoserPanelProps } from "./poser/studio-mannequin-poser-contracts";
-import type { StudioMannequinBodyParams } from "./studio-mannequin-model";
-import type { StudioMannequinPersistentState } from "./studio-mannequin-poses";
-import type { StudioPoseHistory } from "./studio-pose-history";
+import type { Studio3dQuickPoseHandle, StudioMannequinPoserPanelProps, StudioUserPosePresetApplyResult } from "./poser/studio-mannequin-poser-contracts";
+import { clampStudioMannequinBodyParams, type StudioMannequinBodyParams } from "./studio-mannequin-model";
+import { normalizeStudioMannequinPose, type StudioMannequinPersistentState, type StudioMannequinPose } from "./studio-mannequin-poses";
+import type { StudioPoseHistory, StudioMannequinPoseSemanticMeta } from "./studio-pose-history";
+import type { StudioMannequinJointLockMap } from "./studio-mannequin-kinematics";
 import type { StudioMannequinSceneHandle } from "./studio-mannequin-scene";
 
 type Cell<T> = { current: T };
 
 interface StoryboardFigure {
   readonly stateRef: Cell<StudioMannequinPersistentState>;
+  readonly presetEdit?: {
+    readonly jointLocksRef: Cell<StudioMannequinJointLockMap>;
+    readonly commitParams: (params: StudioMannequinBodyParams) => void;
+    readonly commitPoseWithHistory: (pose: StudioMannequinPose, meta: StudioMannequinPoseSemanticMeta, edit: { preservePlacement: true }) => StudioMannequinPose;
+  };
   readonly loadedDocument: Cell<number>;
   readonly hydrationGenerationRef: Cell<number>;
   readonly stateRevisionRef: Cell<number>;
@@ -48,9 +54,31 @@ function captureFigure(figure: StoryboardFigure) {
   };
 }
 
+/** Use the live edit and persistence path; never substitute a model or bypass joint locks. */
+export async function applyUserPosePreset(
+  figure: Pick<StoryboardFigure, "presetEdit" | "morphBaseParamsRef" | "setLastPosePresetId">,
+  body: StudioMannequinBodyParams,
+  savedPose: StudioMannequinPose,
+  applyAppearance: () => void,
+  persist: () => Promise<boolean>,
+): Promise<StudioUserPosePresetApplyResult> {
+  const edit = figure.presetEdit;
+  if (!edit || Object.values(edit.jointLocksRef.current).some(Boolean)) return "blocked";
+  const next = clampStudioMannequinBodyParams(body);
+  figure.morphBaseParamsRef.current = next;
+  edit.commitParams(next);
+  figure.setLastPosePresetId(null);
+  // Appearance may apply a hand-grip pose edit. Finish with the saved joints, before awaiting storage.
+  // A later storage result must never replay these operations over a newer local edit.
+  applyAppearance();
+  edit.commitPoseWithHistory(normalizeStudioMannequinPose(savedPose), {}, { preservePlacement: true });
+  try { return await persist() ? "applied" : "applied-persistence-unconfirmed"; }
+  catch { return "applied-persistence-unconfirmed"; }
+}
+
 interface MannequinPageActions {
   readonly handle?: Ref<Studio3dQuickPoseHandle>;
-  readonly controls: Omit<Studio3dQuickPoseHandle, "captureStoryboardUndo" | "readStageFigures">;
+  readonly controls: Omit<Studio3dQuickPoseHandle, "captureStoryboardUndo" | "readStageFigures" | "readUserPosePreset" | "applyUserPosePreset">;
   readonly scene: StudioMannequinSceneHandle | null;
   readonly solver: StudioMannequinPoserPanelProps["externalSolverRequest"];
   readonly autoBalance: () => void;
@@ -78,6 +106,16 @@ export function useStudioMannequinPageActions(input: MannequinPageActions) {
 
   useImperativeHandle(handle, () => ({
     ...controls,
+    readUserPosePreset: () => {
+      const state = input.figure.stateRef.current;
+      if (!scene || !input.canEdit() || state.imported || state.partner) return null;
+      return { params: { ...state.params }, pose: normalizeStudioMannequinPose(state.pose) };
+    },
+    applyUserPosePreset: async (params, pose, applyAppearance) => {
+      const state = input.figure.stateRef.current;
+      if (!scene || !input.canEdit() || state.imported || state.partner) return "blocked";
+      return applyUserPosePreset(input.figure, params, pose, applyAppearance, input.persist);
+    },
     readStageFigures: () => {
       const { figure } = input;
       if (figure.stateRef.current.imported) return null;

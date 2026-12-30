@@ -1,5 +1,5 @@
 import { CheckCircle2, Layers, Play, Plus, RotateCcw, ShieldAlert, SkipForward, Square, X } from "lucide-react";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 
 import type { PageState } from "../../project/page-state";
 import type { StudioAiAssistToolId } from "../studio-ai-assist-ux";
@@ -55,6 +55,7 @@ export interface StudioAgentLoopDrawerProps {
   readonly transport?: StudioAgentToolTransport;
   readonly receiptStore?: StudioAgentReceiptStore;
   readonly ownerKey?: string;
+  readonly isOwnerCurrent?: () => boolean;
   readonly onClose: () => void;
 }
 
@@ -84,6 +85,8 @@ const RISK_BADGE_CLASS: Readonly<Record<StudioAgentToolRiskClass, string>> = {
   "remote-billable": "bg-warn/15 text-warn",
 };
 
+const defaultOwnerIsCurrent = () => true;
+
 export function StudioAgentLoopDrawer({
   prompt,
   activeTool,
@@ -102,6 +105,7 @@ export function StudioAgentLoopDrawer({
   transport: injectedTransport,
   receiptStore: injectedReceiptStore,
   ownerKey = "guest",
+  isOwnerCurrent = defaultOwnerIsCurrent,
   onClose,
 }: StudioAgentLoopDrawerProps) {
   const buildInitialPlan = useCallback(
@@ -157,23 +161,24 @@ export function StudioAgentLoopDrawer({
   );
 
   const refreshReceiptCount = useCallback(async () => {
+    if (!isOwnerCurrent()) return;
     try {
       const items = await store.list({ ownerKey, limit: 100 });
-      setReceiptCount(items.length);
+      if (isOwnerCurrent()) setReceiptCount(items.length);
     } catch {
       // 로컬 저장소 미초기화 상태에서는 개수를 0으로 둔다.
     }
-  }, [ownerKey, store]);
+  }, [isOwnerCurrent, ownerKey, store]);
 
   useEffect(() => {
     void refreshReceiptCount();
   }, [refreshReceiptCount]);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     return () => {
       abortRef.current?.abort();
     };
-  }, []);
+  }, [isOwnerCurrent]);
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
@@ -191,7 +196,7 @@ export function StudioAgentLoopDrawer({
   const consentLabel = externalSteps[0]?.consentSummaryKo ?? "원고 요약을 선택한 AI로 보내는 데 동의해요 (학습 미사용)";
 
   const runAction = async (step: StudioAgentPlanStep, mode: "preview" | "execute") => {
-    if (busyStepId) return;
+    if (busyStepId || !isOwnerCurrent()) return;
     const controller = new AbortController();
     abortRef.current = controller;
     setBusyStepId(step.id);
@@ -202,16 +207,18 @@ export function StudioAgentLoopDrawer({
           ? await runner.previewStep(plan, step.id, controller.signal)
           : await runner.executeStep(plan, step.id, controller.signal, {
               prepare: onPrepareActivePage ? () => {
+                if (!isOwnerCurrent() || controller.signal.aborted) return false;
                 preparedActivePageRef.current = onPrepareActivePage(activePageRef.current?.id ?? null);
                 return preparedActivePageRef.current !== null;
               } : undefined,
               commit: onCommitAssembledPage ? (output) => {
-                if (controller.signal.aborted || abortRef.current !== controller) return false;
+                if (!isOwnerCurrent() || controller.signal.aborted || abortRef.current !== controller) return false;
                 const assembly = extractStoryboardResult(output);
                 return assembly !== null
                   && onCommitAssembledPage(assembly.nextPage, assembly.previousPageSnapshot) !== false;
               } : undefined,
             });
+      if (!isOwnerCurrent()) return;
       setPlan(next);
       if (abortRef.current === controller
         && mode === "execute" && step.toolName === "studio.local.assemble_storyboard_cuts") {
@@ -261,8 +268,9 @@ export function StudioAgentLoopDrawer({
   };
 
   const handleSkip = async (stepId: string) => {
-    if (busyStepId) return;
+    if (busyStepId || !isOwnerCurrent()) return;
     const next = await runner.skipStep(plan, stepId);
+    if (!isOwnerCurrent()) return;
     setPlan(next);
     void refreshReceiptCount();
   };
@@ -303,7 +311,7 @@ export function StudioAgentLoopDrawer({
   };
 
   const handleRollbackAssembledPage = () => {
-    if (!rollbackState) return;
+    if (!rollbackState || !isOwnerCurrent()) return;
     if (rollbackState.target === "canvas") {
       if (activePage?.id !== rollbackState.previousPageSnapshot.id) {
         setHandoffNoticeKo("조립한 페이지가 아닌 다른 페이지가 열려 있어요. 조립한 페이지로 이동한 뒤 되돌려 주세요.");

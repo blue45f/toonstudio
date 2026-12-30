@@ -1,5 +1,5 @@
 import { ArrowRight, Compass, ListChecks } from "lucide-react";
-import { Suspense, useState } from "react";
+import { Suspense, useCallback, useState } from "react";
 
 import type { PageState } from "../project/page-state";
 import { checkStudioGenerationPrompt } from "./generation-safety";
@@ -15,6 +15,7 @@ import {
 import { lazyRetry } from "@/shared/lib/lazy-retry";
 import { cn } from "@/shared/lib/utils";
 import { resolveJosa } from "@/shared/lib/resolve-josa";
+import { useApp } from "@/shared/lib/store";
 
 const LazyStudioAgentLoopDrawer = lazyRetry(
   () =>
@@ -46,7 +47,22 @@ export interface StudioAgentEntryPanelProps {
  * 안전 점검에서 막힌 지시는 보내지 않고 이유와 대안을 보인다.
  * 보조 버튼으로 비파괴 단계별 계획 드로어를 지연 마운트한다.
  */
-export function StudioAgentEntryPanel({
+export function StudioAgentEntryPanel(props: StudioAgentEntryPanelProps) {
+  const userId = useApp((state) => state.userId);
+  const generation = useApp((state) => state.authGeneration);
+  const sessionToken = useApp((state) => state.sessionToken);
+  // Historical default "guest" receipts have no reliable owner. Do not adopt them.
+  const ownerKey = userId ? `account:${userId}` : "device-guest:scoped";
+  const isOwnerCurrent = useCallback(() => {
+    const current = useApp.getState();
+    return current.userId === userId && current.authGeneration === generation && current.sessionToken === sessionToken;
+  }, [userId, generation, sessionToken]);
+  // Authentication changes replace the whole working surface, not just its receipt query.
+  return <StudioAgentEntryPanelScoped key={`${ownerKey}:${generation}`} {...props}
+    ownerKey={ownerKey} isOwnerCurrent={isOwnerCurrent} />;
+}
+
+function StudioAgentEntryPanelScoped({
   context,
   onOpenRoute,
   activeTool = "background",
@@ -60,7 +76,9 @@ export function StudioAgentEntryPanel({
   freeImageConfigured = false,
   freeReferenceImageConfigured = false,
   className,
-}: StudioAgentEntryPanelProps) {
+  ownerKey,
+  isOwnerCurrent,
+}: StudioAgentEntryPanelProps & { readonly ownerKey: string; readonly isOwnerCurrent: () => boolean }) {
   const [prompt, setPrompt] = useState("");
   const [chosenRouteId, setChosenRouteId] = useState<StudioAgentRouteId | null>(null);
   const [planDrawerOpen, setPlanDrawerOpen] = useState(false);
@@ -87,7 +105,7 @@ export function StudioAgentEntryPanel({
           value={prompt}
           onChange={(event) => setPrompt(event.target.value)}
           onKeyDown={(event) => {
-            if (event.key === "Enter" && !event.nativeEvent.isComposing && canOpen && target) {
+            if (event.key === "Enter" && !event.nativeEvent.isComposing && canOpen && target && isOwnerCurrent()) {
               onOpenRoute(target.route.id, prompt.trim());
             }
           }}
@@ -98,7 +116,7 @@ export function StudioAgentEntryPanel({
         <button
           type="button"
           disabled={!canOpen || !target}
-          onClick={() => target && onOpenRoute(target.route.id, prompt.trim())}
+          onClick={() => target && isOwnerCurrent() && onOpenRoute(target.route.id, prompt.trim())}
           className="inline-flex min-h-11 shrink-0 items-center gap-1 rounded-lg bg-accent px-3 text-xs font-semibold text-on-accent transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
         >
           {target ? target.route.labelKo : "보내기"}
@@ -181,6 +199,8 @@ export function StudioAgentEntryPanel({
             connectionOk={connectionOk}
             directorApi={directorApi}
             creditBalance={creditBalance}
+            ownerKey={ownerKey}
+            isOwnerCurrent={isOwnerCurrent}
             activePage={activePage}
             onPrepareActivePage={onPrepareActivePage}
             onCommitAssembledPage={onCommitAssembledPage}

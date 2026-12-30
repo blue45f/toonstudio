@@ -6,7 +6,7 @@
     "pathPrefix": "/assets/studio/wasm-cas"
   },
   "source": {
-    "sha256": "d26136f92a3c7ac32f7fd4862989e141ec5e2bd2d64f11343e4ef1fdca94d203",
+    "sha256": "4ac6c76264a6efac6831ee97b667c3c033532c86197bc8b2370771effc2892c5",
     "roots": [
       {
         "path": "crates/Cargo.lock",
@@ -60,8 +60,8 @@
       },
       {
         "path": "crates/studio-wasm64-fast-kernels/src",
-        "files": 42,
-        "sha256": "baf9be41bfcf8953df7503536ef6d3ca40f765bee49181b2216859c9a2145e71"
+        "files": 45,
+        "sha256": "b441d1e7fb7212fa49ec2a26282a2deaaa589f55ab95562dcd0b7b009a1bbf58"
       },
       {
         "path": "crates/studio-wasm64-scene3d-kernels/Cargo.toml",
@@ -136,7 +136,7 @@
       {
         "path": "scripts/build-wasm64-fast-kernels.mjs",
         "files": 1,
-        "sha256": "e1bf5469833b28224a0284c80ce165b3f0af0be63b461f1718319835ab67317f"
+        "sha256": "016a74fa61803c36533b46445e9eff8c1867d9bc66bff12e178a805b1f079ceb"
       },
       {
         "path": "scripts/build-wasm64-memory64.mjs",
@@ -206,14 +206,14 @@
     {
       "path": "apps/web/public/wasm/studio-wasm64-fast-kernels.wasm",
       "assetName": "studio-wasm64-fast-kernels.wasm",
-      "sha256": "02c31989c76af7ffc3cdc9a74c5c8a4435ec42658951bdf4d90a154dfc19a764",
-      "byteLength": 197885
+      "sha256": "340036345a355e6d108a3296e2279b1d11d1c3f482d6ca2e00bb94e481dc77e4",
+      "byteLength": 215378
     },
     {
       "path": "apps/web/public/wasm/studio-wasm64-fast-kernels-memory64.wasm",
       "assetName": "studio-wasm64-fast-kernels-memory64.wasm",
-      "sha256": "2c8175e4f318fa66cbe9724adad39822ae74632f6ba48fddc2dc78646638a7e5",
-      "byteLength": 206812
+      "sha256": "2038a901982d5b058f96a8389550d2e4d852dc14baaf7cc5d492ee037ddf3a17",
+      "byteLength": 224740
     },
     {
       "path": "apps/web/public/wasm/studio-wasm64-scene3d-kernels.wasm",

@@ -1,6 +1,7 @@
 /** 도크와 메뉴, 문맥 막대의 단추. 편집기의 뼈대는 `chrome-ui.tsx`에 있다. */
 
 import { ActionIcon } from "@/shared/components/icons/ActionIcon";
+import type { ArtworkGlyph } from "@/shared/components/icons/IconArtwork";
 import { frozenStatus5Text } from "../status-i18n/studio-viewport-chrome-status-i18n";
 import {
   forwardRef,
@@ -334,6 +335,8 @@ export function StudioDockNavButton({
 export function StudioContextActionButton({
   icon: Icon,
   label,
+  caption = label,
+  glyph,
   danger = false,
   active = false,
   className,
@@ -343,6 +346,8 @@ export function StudioContextActionButton({
 }: {
   icon: LucideIcon;
   label: string;
+  caption?: string;
+  glyph?: ArtworkGlyph;
   danger?: boolean;
   active?: boolean;
   className?: string;
@@ -350,6 +355,7 @@ export function StudioContextActionButton({
   return (
     <button
       type={type}
+      aria-label={label}
       className={cn(
         "flex min-h-11 min-w-14 shrink-0 flex-col items-center justify-center gap-0.5 rounded-xl px-2 text-xs font-semibold disabled:opacity-40",
         STUDIO_EASE,
@@ -369,16 +375,17 @@ export function StudioContextActionButton({
       }}
       {...rest}
     >
-      <Icon
-        size={STUDIO_ICON_SIZE.context}
+      <ActionIcon
+        icon={Icon}
+        glyph={glyph}
+        size={22}
         strokeWidth={STUDIO_ICON_STROKE}
-        aria-hidden
         className={cn(
           studioChromeIconClass({ tone: danger ? "danger" : "default" }),
           active && "text-on-accent"
         )}
       />
-      {label}
+      <span className="max-w-full whitespace-normal text-center leading-tight [overflow-wrap:anywhere]">{caption}</span>
     </button>
   );
 }

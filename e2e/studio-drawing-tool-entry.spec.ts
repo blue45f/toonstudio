@@ -3,14 +3,15 @@ import { expect, type Page } from "@playwright/test";
 import { prepareDrawingGuest } from "./fixtures/studio-drawing-guest";
 import { test } from "./fixtures/studio-durable-test";
 
+test.use({ locale: "ko-KR" });
 test.beforeEach(prepareDrawingGuest);
 
-test.beforeEach(async ({ page }) => {
+test.beforeEach(async ({ page, locale }) => {
   test.setTimeout(155_000);
-  await page.addInitScript(() => {
-    localStorage.setItem("toonstudio-lang", JSON.stringify({ state: { lang: "ko" }, version: 0 }));
+  await page.addInitScript((lang) => {
+    localStorage.setItem("toonstudio-lang", JSON.stringify({ state: { lang }, version: 0 }));
     sessionStorage.setItem("toonstudio-compat-dismissed", "true");
-  });
+  }, locale === "en-US" ? "en" : "ko");
 });
 
 async function waitForCanvas(page: Page) {
@@ -59,6 +60,34 @@ test.describe("첫 방문 도구 검색", () => {
 
 test.describe("작은 화면에서 그리기 도구 이동", () => {
   test.use({ isMobile: true, hasTouch: true, viewport: { width: 320, height: 568 } });
+
+  test.describe("영어 선택 도구", () => {
+    test.use({ locale: "en-US" });
+    test("말풍선의 여섯 작업이 버튼 안에 들어가고 대사를 바로 다시 편집할 수 있다", async ({ page }) => {
+      await page.goto("/studio/canvas?startTool=draw&openTool=bubble", { waitUntil: "domcontentloaded" });
+      await waitForCanvas(page);
+      const panel = page.locator('[data-studio-tool-popover="bubble-menu"]:visible');
+      await panel.locator('[data-bubble-task="style"]').tap();
+      const presets = panel.locator('[data-bubble-style="presets"]');
+      await presets.locator(":scope > summary").tap();
+      await presets.getByTestId("ggumtoon-bubble-number-search").fill("57");
+      await presets.locator(".bubble-insert").tap();
+      const editor = page.locator("textarea:focus");
+      await editor.fill("Wait for me!");
+      await page.getByTestId("studio-text-edit-commit").tap();
+      const bar = page.getByRole("toolbar", { name: "Quick actions for the selection" });
+      const actions = bar.locator(":scope > div:first-child > *");
+      await expect(actions).toHaveCount(6);
+      await page.evaluate(() => document.fonts.ready.then(() => undefined));
+      expect(await actions.evaluateAll((buttons) => buttons.filter((button) => {
+        const { width, height, x, y } = button.getBoundingClientRect();
+        return width < 44 || height < 44 || button.scrollWidth > button.clientWidth + 1
+          || !button.contains(document.elementFromPoint(x + width / 2, y + height / 2));
+      }).map((button) => button.textContent))).toEqual([]);
+      await bar.getByRole("button", { name: "Edit dialogue" }).tap();
+      await expect(editor).toHaveValue("Wait for me!");
+    });
+  });
 
   test("색상표에서 레이어·도형을 열면 색상표가 닫히고, 도형을 닫으면 더보기로 돌아온다", async ({ page }) => {
     await page.goto("/studio/canvas?startTool=draw", { waitUntil: "domcontentloaded" });

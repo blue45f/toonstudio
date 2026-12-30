@@ -1,14 +1,6 @@
-/**
- * 창작자 친화 "이야기" 표면.
- *
- * 진입 원칙 (DESIGN.md §3):
- * - production 관리 프레임(production-hub 운영 워크스페이스)과 분리된 기획 전용 표면.
- * - 진입점: /create 의 "이야기부터 시작하기" 카드, 프로젝트 홈의 "이야기" 탭.
- * - 화면 언어는 작가 말로: 시놉시스 → "이번 화 줄거리", emotionalArc → "마음의 변화".
- * - 데이터는 props 로 받는다 (스토어·영속 연결은 후속 단계; 정본은 EpisodePlan/SeasonPlan).
- */
+/** 시즌의 회차를 고르고 줄거리와 이어지는 회차 초안을 편집한다. */
 import { ArrowRight, Square, Volume2 } from "lucide-react";
-import { Suspense, lazy, useEffect, useMemo, useState } from "react";
+import { Suspense, lazy, useEffect, useMemo, useState, type ReactNode } from "react";
 import { AudioSpectrumMeter } from "@/shared/components/AudioSpectrumMeter";
 import { useI18n, useT } from "@/shared/lib/i18n";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
@@ -62,6 +54,8 @@ const LazyEpisodeSceneReferenceSection = lazy(() =>
   })),
 );
 
+type DraftMode = "single" | "sequence";
+
 export interface StudioEpisodeStoryPageProps {
   readonly season: SeasonPlan;
   readonly plans: readonly EpisodePlanWithSynopsis[];
@@ -69,6 +63,7 @@ export interface StudioEpisodeStoryPageProps {
   readonly genre?: string;
   readonly selectedEpisodeId?: string | null;
   readonly onSelectEpisode?: (episodeId: string) => void;
+  readonly renderEpisodeBoards?: (select?: (episodeId: string) => void) => ReactNode;
   readonly onSavePlan: (plan: EpisodePlanWithSynopsis) => boolean | void;
   readonly onAppendEpisode?: (source: EpisodePlanWithSynopsis, next: StoryDraft | readonly EpisodeSequenceDraft[]) => boolean;
   readonly storyboardHrefForEpisode?: (episodeId: string) => string | null;
@@ -97,6 +92,7 @@ export function StudioEpisodeStoryPage({
   genre,
   selectedEpisodeId,
   onSelectEpisode,
+  renderEpisodeBoards,
   onSavePlan,
   onAppendEpisode,
   storyboardHrefForEpisode,
@@ -107,6 +103,7 @@ export function StudioEpisodeStoryPage({
   showVisualHeaderStrip = true,
 }: StudioEpisodeStoryPageProps) {
   const t = useT();
+  const bt = useBilingual("StudioEpisodeStoryPage");
   const scopedPlans = useMemo(() => plans.filter((plan) =>
     plan.projectId === season.projectId && plan.seasonId === season.seasonId,
   ), [plans, season.projectId, season.seasonId]);
@@ -120,17 +117,17 @@ export function StudioEpisodeStoryPage({
   }, [atelierOpenSignal]);
   const [genreSkeletonOpen, setGenreSkeletonOpen] = useState(false);
   const [sceneSettingRefMounted, setSceneSettingRefMounted] = useState(false);
-  const [sequenceSource, setSequenceSource] = useState<EpisodePlanWithSynopsis | null>(null);
-  const pinned = sequenceSource?.projectId === season.projectId && sequenceSource.seasonId === season.seasonId ? sequenceSource : null;
-  const selectedId = pinned?.episodeId ?? (selectedEpisodeId !== undefined ? selectedEpisodeId : internalSelectedId);
+  const [continuation, setContinuation] = useState<{ source: EpisodePlanWithSynopsis; mode: DraftMode } | null>(null);
+  const pinned = continuation?.source.projectId === season.projectId && continuation.source.seasonId === season.seasonId ? continuation : null;
+  const selectedId = pinned?.source.episodeId ?? (selectedEpisodeId !== undefined ? selectedEpisodeId : internalSelectedId);
   const selectEpisode = (episodeId: string) => {
     setInternalSelectedId(episodeId);
     onSelectEpisode?.(episodeId);
   };
-  const selected = scopedPlans.find((plan) => plan.episodeId === selectedId) ?? pinned;
+  const selected = scopedPlans.find((plan) => plan.episodeId === selectedId) ?? pinned?.source;
   const filledCount = arc.episodes.filter((ep) => !ep.needsSynopsis).length;
 
-  return (
+  return <>
     <section aria-label="이야기 짜기" className="space-y-4 text-fg [word-break:keep-all]">
       <header className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line bg-panel px-4 py-3.5 sm:px-5">
         <div className="flex flex-wrap items-center gap-3">
@@ -223,7 +220,7 @@ export function StudioEpisodeStoryPage({
               ))}
             </ol>
           )}
-          {pinned && <p role="status" className="text-sm text-fg-2">여러 화 미리 짜기를 저장하거나 닫으면 다른 회차로 이동할 수 있어요.</p>}
+          {pinned && <p role="status" className="text-sm text-fg-2">{bt("초안을 저장하거나 닫으면 다른 회차로 이동할 수 있어요.", "Save or close the draft to switch episodes.")}</p>}
           <ol aria-label="회차 목록" className="space-y-1.5">
             {arc.episodes.map((card) => {
               const isSelected = card.episodeId === selectedId;
@@ -276,7 +273,8 @@ export function StudioEpisodeStoryPage({
               genre={genre}
               onSavePlan={onSavePlan}
               onAppendEpisode={onAppendEpisode}
-              onSequenceChange={setSequenceSource}
+              continuing={pinned?.mode ?? null}
+              setContinuing={mode => setContinuation(mode ? { source: selected, mode } : null)}
               storyboardHref={storyboardHrefForEpisode?.(selected.episodeId) ?? null}
             />
             <details
@@ -320,7 +318,8 @@ export function StudioEpisodeStoryPage({
         )}
       </div>
     </section>
-  );
+    {renderEpisodeBoards?.(pinned ? undefined : selectEpisode)}
+  </>;
 }
 
 function EpisodeSynopsisEditor({
@@ -330,7 +329,7 @@ function EpisodeSynopsisEditor({
   beats,
   genre,
   onSavePlan,
-  onAppendEpisode, onSequenceChange,
+  onAppendEpisode, continuing, setContinuing,
   storyboardHref,
 }: {
   readonly plan: EpisodePlanWithSynopsis;
@@ -340,7 +339,8 @@ function EpisodeSynopsisEditor({
   readonly genre?: string;
   readonly onSavePlan: (plan: EpisodePlanWithSynopsis) => boolean | void;
   readonly onAppendEpisode?: StudioEpisodeStoryPageProps["onAppendEpisode"];
-  readonly onSequenceChange: (plan: EpisodePlanWithSynopsis | null) => void;
+  readonly continuing: DraftMode | null;
+  readonly setContinuing: (mode: DraftMode | null) => void;
   readonly storyboardHref: string | null;
 }) {
   const bt = useBilingual("StudioEpisodeStoryPage.handoff");
@@ -359,7 +359,6 @@ function EpisodeSynopsisEditor({
   const [dismissedIds, setDismissedIds] = useState<readonly string[]>([]);
   const [pendingSeed, setPendingSeed] = useState("");
   const [speaking, setSpeaking] = useState(false);
-  const [continuing, setContinuing] = useState<"single" | "sequence" | null>(null);
 
   useEffect(() => () => {
     if (canUseSpeechSynthesis()) {
@@ -459,6 +458,11 @@ function EpisodeSynopsisEditor({
   );
 
   const canExtend = plans.includes(plan) && !cannotSave && season.status === "draft" && (!dirty || plan.status === "draft");
+  const append = (next: StoryDraft | readonly EpisodeSequenceDraft[]) => {
+    if (!canExtend || !onAppendEpisode?.(draft, next)) return false;
+    setContinuing(null);
+    return true;
+  };
   // 기획을 다시 고치는 동안에는 대본으로 이동해 입력을 잃지 않게 한다.
   const canChoosePlans = !continuing && !dirty && !cannotSave && !scriptTooLong && !pendingSeed
     && plans.includes(plan) && plan.episodeNumber > 1 && plan.synopsis?.trim()
@@ -484,10 +488,10 @@ function EpisodeSynopsisEditor({
       <div className="flex flex-wrap gap-2">
       <button type="button" aria-expanded={continuing === "single"} disabled={continuing === "sequence" || (!canExtend && !continuing)}
         className="inline-flex min-h-11 items-center rounded-lg border border-line-strong bg-card px-3.5 text-sm font-semibold text-fg disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-        onClick={() => setContinuing(open => open ? null : "single")}>
+        onClick={() => setContinuing(continuing ? null : "single")}>
         {bt("다음 화 초안 만들기", "Draft next episode")}
       </button>
-      {!continuing && <button type="button" disabled={!canExtend} onClick={() => { onSequenceChange(plan); setContinuing("sequence"); }}
+      {!continuing && <button type="button" disabled={!canExtend} onClick={() => setContinuing("sequence")}
         className="inline-flex min-h-11 items-center rounded-lg border border-line-strong bg-card px-3.5 text-sm font-semibold text-fg disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-accent">
         {bt("여러 화 미리 짜기", "Plan several episodes")}
       </button>}
@@ -497,17 +501,12 @@ function EpisodeSynopsisEditor({
       {continuing === "sequence" && <Suspense fallback={<p role="status">{bt("전개 도구를 여는 중…", "Opening the episode planner…")}</p>}>
         <LazyEpisodeSequence key={JSON.stringify([season.projectId, plan.episodeId])} projectId={season.projectId} sourceId={plan.episodeId} available={MAX_STORY_CHAPTERS}
           source={episodeContinuationSource(season, plans, draft)} season={{ saveCurrent: dirty, original: plan, season, plans }}
-          canAppend={canExtend} onCancel={() => { onSequenceChange(null); setContinuing(null); }} onCreate={rows => {
-            if (!canExtend || !onAppendEpisode(draft, rows)) return false;
-            onSequenceChange(null);
-            setContinuing(null);
-            return true;
-          }} />
+          canAppend={canExtend} onCancel={() => setContinuing(null)} onCreate={append} />
       </Suspense>}
       {continuing === "single" && <Suspense fallback={<p role="status">{bt("초안 도구를 여는 중…", "Opening draft tools…")}</p>}>
         <LazyNextEpisodeDraft source={episodeContinuationSource(season, plans, draft)}
           synopsis={{ format: episodeSynopsisDraft, saveCurrent: dirty, canAppend: canExtend }}
-          onCreate={next => canExtend && onAppendEpisode(draft, next)} onCancel={() => setContinuing(null)} />
+          onCreate={append} onCancel={() => setContinuing(null)} />
       </Suspense>}
     </div>}
     <form

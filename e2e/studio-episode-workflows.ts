@@ -249,8 +249,23 @@ export async function checkSeasonSequence(page: Page, info: TestInfo) {
   await expect(choose).toHaveAttribute("href", `${url}?uiMode=focus&view=script#episode-plans-4`);
   await page.reload({ waitUntil: "domcontentloaded" });
   await expect(first.getByRole("textbox", { name: "마무리 훅" })).toHaveValue(hook);
-  await expect(stage.getByRole("list", { name: "회차 목록" }).getByRole("button")).toHaveCount(4);
-  await stage.getByRole("list", { name: "회차 목록" }).getByRole("button", { name: /^4화/u }).click();
+  const episodes = stage.getByRole("list", { name: "회차 목록" });
+  const fourth = episodes.getByRole("button", { name: /^4화/u });
+  await expect(episodes.getByRole("button")).toHaveCount(4);
+  const target = first.getByRole("spinbutton", { name: "이번 화 목표 컷 수" });
+  const savedTarget = await target.inputValue();
+  await target.fill("12");
+  for (const [button, label] of [["다음 화 초안 만들기", "다음 화 초안"], ["여러 화 미리 짜기", "여러 화 미리 짜기"]] as const) {
+    await stage.getByRole("button", { name: button, exact: true }).click();
+    const active = stage.getByRole("region", { name: label, exact: true });
+    await expect(active).toBeVisible();
+    await expect(fourth).toBeDisabled();
+    await active.getByRole("button", { name: "취소", exact: true }).click();
+    await expect(fourth).toBeEnabled();
+    await expect(target).toHaveValue("12");
+  }
+  await target.fill(savedTarget);
+  await fourth.click();
   await choose.click();
   const editor = page.getByRole("region", { name: "내 대본" });
   await expect(editor.getByText("새 대본 · 아직 저장 전")).toBeVisible();

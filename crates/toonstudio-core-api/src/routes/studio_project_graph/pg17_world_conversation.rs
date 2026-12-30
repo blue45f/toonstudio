@@ -26,7 +26,7 @@ use crate::pg_rw::studio_project_graph::world_conversation::{
     RenewConversationInput,
 };
 use crate::pg_rw::PgRwPool;
-use crate::realtime::sio::acoustic_binding::AcousticBindingLookup;
+use crate::realtime::acoustic_binding::AcousticBindingLookup;
 use crate::routes::CoreState;
 use crate::security_middleware::{ApiError, RequestContext};
 

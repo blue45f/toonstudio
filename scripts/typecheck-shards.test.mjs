@@ -1803,6 +1803,54 @@ test("16GiB CI의 tsgo는 상속한 Go 설정과 무관하게 단일 체커와 �
   });
 });
 
+test("32GiB 로컬 tsgo의 상속 Go 환경을 안전한 예산으로 제한하고 더 작은 값은 유지한다", () => {
+  const inherited = { GOMEMLIMIT: "8GiB", GOGC: "75", GOMAXPROCS: "4" };
+  const local = { env: inherited, isCi: false, totalMemoryBytes: 32 * GIB, availableMemoryBytes: 12 * GIB, cpuCount: 12 };
+  const budget = resolveTsgoRuntimeBudget(local);
+  assert.equal(budget.gomemlimit, "4608MiB");
+  assert.equal(budget.gogc, "50");
+  assert.equal(budget.gomaxprocs, "2");
+  assert.equal(budget.singleThreaded, true);
+  assert.equal(resolveTsgoRuntimeBudget({ ...local, scope: "changed-only" }).gomemlimit, "2048MiB");
+  assert.equal(resolveTsgoRuntimeBudget({ ...local, availableMemoryBytes: 3 * GIB }).gomemlimit, "1382MiB");
+
+  for (const value of ["2GiB", "2048MiB", "2097152KiB", "2147483648B", "2147483648"]) {
+    const lower = resolveTsgoRuntimeBudget({ ...local, env: { GOMEMLIMIT: value, GOGC: "25", GOMAXPROCS: "1" } });
+    assert.equal(lower.gomemlimit, value);
+    assert.equal(lower.gogc, "25");
+    assert.equal(lower.gomaxprocs, "1");
+  }
+  for (const value of ["8GB", "8.5GiB", "off", "1TiB", "999999999999999999999999TiB"]) {
+    const invalid = resolveTsgoRuntimeBudget({ ...local, env: { GOMEMLIMIT: value, GOGC: "off", GOMAXPROCS: "0" } });
+    assert.equal(invalid.gomemlimit, "4608MiB");
+    assert.equal(invalid.gogc, "50");
+    assert.equal(invalid.gomaxprocs, "2");
+  }
+
+  const optedIn = resolveTsgoRuntimeBudget({ ...local, env: { ...inherited, TOONSTUDIO_TSGO_CHECKERS: "2" } });
+  assert.equal(optedIn.gomemlimit, "4608MiB");
+  assert.equal(optedIn.checkers, 2);
+  assert.equal(optedIn.singleThreaded, false);
+  assert.equal(optedIn.gogc, "75");
+  assert.equal(optedIn.gomaxprocs, "4");
+
+  for (const context of [{ ...local, totalMemoryBytes: 64 * GIB }, { ...local, isCi: true }]) {
+    const unchanged = resolveTsgoRuntimeBudget(context);
+    assert.equal(unchanged.gomemlimit, inherited.GOMEMLIMIT);
+    assert.equal(unchanged.gogc, inherited.GOGC);
+    assert.equal(unchanged.gomaxprocs, inherited.GOMAXPROCS);
+  }
+  runTsgoTypecheck({ project: "/tmp/example/tsconfig.json" }, {
+    executable: "/tmp/fake-tsgo", env: inherited, budget,
+    spawnSyncFn: (_exe, args, opts) => {
+      assert.ok(args.includes("--singleThreaded"));
+      assert.deepEqual(opts.env, { GOMEMLIMIT: "4608MiB", GOGC: "50", GOMAXPROCS: "2" });
+      return { status: 0 };
+    },
+  });
+  assert.deepEqual(inherited, { GOMEMLIMIT: "8GiB", GOGC: "75", GOMAXPROCS: "4" });
+});
+
 test("tsgo Go 메모리 상한·체커 제한·워크트리 전역 락 및 run-tsgo-guarded CLI 래퍼를 검증한다", () => {
   const local = { env: {}, isCi: false, totalMemoryBytes: 32 * GIB, availableMemoryBytes: 12 * GIB, cpuCount: 12 };
   const fullLocal = resolveTsgoRuntimeBudget({ ...local, scope: "full" });

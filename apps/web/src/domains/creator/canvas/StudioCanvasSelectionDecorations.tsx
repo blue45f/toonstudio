@@ -8,6 +8,7 @@ import { CANVAS_W } from "../studio-assets";
 import { elBounds } from "../workspace/element-geometry";
 import { isEffectivelyHidden, isEffectivelyLocked, type LayerGroup } from "../layer/layers";
 import { StudioDrawSelectionOverlay } from "../studio-page-lazy-ui";
+import { studioTransformHandles } from "../selection/studio-transform-handles";
 import { unionBounds } from "../selection/selection";
 import { STUDIO_GROUP_SELECTION_OVERLAY_NAME } from "../studio-selection-chrome-mirror";
 import { StudioNaturalTransformer } from "../workspace/StudioNaturalTransformer";
@@ -347,23 +348,10 @@ export function renderStudioCanvasSelectionDecorations({
             ? ["top-left", "top-right", "bottom-left", "bottom-right"]
             : ["top-left", "top-right", "bottom-left", "bottom-right", "middle-left", "middle-right", "top-center", "bottom-center"]
         }
-        // Konva 기본 파란 사각 핸들 대신 디자인 시스템(persimmon 악센트)의 라운드 핸들.
-        // 그림자를 살짝 깔아 어떤 원고 색 위에서도 핸들이 읽힌다.
-        anchorSize={11 / transformerScale}
-        anchorCornerRadius={5.5 / transformerScale}
+        {...studioTransformHandles(isMobile || hasCoarsePointer)}
         anchorStroke="oklch(0.72 0.185 42)"
-        anchorStrokeWidth={1.5 / transformerScale}
         anchorFill="oklch(0.998 0.004 85)"
         borderStroke="oklch(0.72 0.185 42 / 0.9)"
-        borderStrokeWidth={1.25 / transformerScale}
-        rotateAnchorOffset={26 / transformerScale}
-        anchorStyleFunc={(anchor: Konva.Rect) => {
-          anchor.hitStrokeWidth(22 / transformerScale);
-          anchor.shadowColor("oklch(0.08 0.01 70)");
-          anchor.shadowBlur(4 / transformerScale);
-          anchor.shadowOpacity(0.35);
-          anchor.shadowOffsetY(1 / transformerScale);
-        }}
         boundBoxFunc={(oldBox: KonvaTransformerBox, newBox: KonvaTransformerBox) => {
           const constrained = constrainStudioTransformBox(oldBox, newBox, transformerMinimumSize);
           const refs = computeStageSnapRefs(trRef.current?.getLayer()?.getAbsoluteTransform());

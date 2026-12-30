@@ -12,10 +12,12 @@ import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useSta
 
 import {
   SERIAL_ASSET_PROVENANCE_KV_NAMESPACE,
+  SERIAL_REVERSE_ASSET_ROLE_LABELS,
   listSerialReverseAssetMetadata,
   type SerialReverseAssetMetadata,
   type SerialReverseAssetWriteDatabase,
 } from "../assets/serial-reverse-asset-store";
+import { findStudioAssetCandidatesByContentIdentity, canonicalizeStudioAssetContentHash, hashStudioAssetDataUrl } from "../assets/asset-library";
 import { StudioExportRightsGateNotice } from "../export/StudioExportRightsGateNotice";
 import type { ExportRightsAuditStorage, ExportRightsGateMode } from "../export/studio-export-rights-gate";
 import { PANEL_IMPORT_RIGHTS_STATEMENT_KO } from "../panel-detect/panel-import-rights";
@@ -28,6 +30,7 @@ import {
 import {
   buildReverseAssetKitPlan,
   bundleReverseAssetKitZip,
+  type KitRasterAssetInput,
 } from "./reverse-asset-kit-bundler";
 import {
   extract3dPoseFromCutImage,
@@ -58,6 +61,7 @@ import {
 } from "./user-pose-preset-store";
 
 import { cn } from "@/shared/lib/utils";
+import { useApp } from "@/shared/lib/store";
 
 export type ReverseAssetKitTab = "extract" | "batch" | "locations" | "bundle";
 
@@ -150,24 +154,35 @@ export function StudioReverseAssetKitPanel({
 
   // 공유 저장 데이터(로케이션 · 스탬프 · 포즈 · 역자산 메타)
   // A previous store's asynchronous completion must not update a new editor context.
-  const stores = useMemo(() => ({ stampStore, locationStore, poseStore, serialStore }),
-    [stampStore, locationStore, poseStore, serialStore]);
+  const actorId = useApp((state) => state.userId);
+  const authGeneration = useApp((state) => state.authGeneration);
+  const stores = useMemo(() => ({ stampStore, locationStore, poseStore, serialStore, actorId, authGeneration }),
+    [stampStore, locationStore, poseStore, serialStore, actorId, authGeneration]);
   const activeStores = useRef<typeof stores | null>(null);
   useLayoutEffect(() => {
     activeStores.current = stores;
     return () => { if (activeStores.current === stores) activeStores.current = null; };
   }, [stores]);
-  const ownsStoreCompletion = () => activeStores.current === stores;
+  const ownsStoreCompletion = () => {
+    const auth = useApp.getState();
+    return activeStores.current === stores && auth.userId === actorId && auth.authGeneration === authGeneration;
+  };
   const [loadedStores, setLoadedStores] = useState<typeof stores | null>(null);
   const [savedStamps, setStamps] = useState<readonly ExtractedPropResult[]>([]);
   const [savedLocations, setLocations] = useState<readonly RecurringLocationRecord[]>([]);
   const [savedPoses, setPoses] = useState<readonly UserPosePresetRecord[]>([]);
-  const [savedBackgrounds, setSerialBgAssets] = useState<readonly SerialReverseAssetMetadata[]>([]);
+  const [savedSerialAssets, setSerialAssets] = useState<readonly SerialReverseAssetMetadata[]>([]);
   const storesReady = loadedStores === stores;
   const stamps = storesReady ? savedStamps : EMPTY_ASSETS;
   const locations = storesReady ? savedLocations : EMPTY_ASSETS;
   const poses = storesReady ? savedPoses : EMPTY_ASSETS;
-  const serialBgAssets = storesReady ? savedBackgrounds : EMPTY_ASSETS;
+  const serialAssets = storesReady ? savedSerialAssets : EMPTY_ASSETS;
+  const serialBgAssets = useMemo(() => serialAssets.filter((record) => record.role === "serial-bg"), [serialAssets]);
+  const libraryRecords = useMemo(() => serialAssets.filter((record) => !stamps.some((stamp) => stamp.stampId === record.assetId)), [serialAssets, stamps]);
+  const [selection, setSelection] = useState<{ readonly owner: typeof stores; readonly records: readonly { metadata: SerialReverseAssetMetadata; asset: KitRasterAssetInput }[] } | null>(null);
+  const selectedAssets = selection?.owner === stores ? selection.records : EMPTY_ASSETS;
+  const [selectingOwner, setSelectingOwner] = useState<typeof stores | null>(null);
+  const selecting = selectingOwner === stores;
 
   const serialNoticeStore = useMemo<(StudioAsyncKeyValueStore & SerialReverseAssetWriteDatabase) | undefined>(() => {
     const kv = serialWriteDbToKvStore(serialStore);
@@ -185,7 +200,9 @@ export function StudioReverseAssetKitPanel({
   const [episodeRange, setEpisodeRange] = useState("1~10화");
   const [worldviewMd, setWorldviewMd] = useState(initialWorldviewMarkdown);
   const [bundleMode, setBundleMode] = useState<ExportRightsGateMode>("commercial");
-  const [backupAck, setBackupAck] = useState(false);
+  const [acknowledgement, setAcknowledgement] = useState<{ owner: typeof stores; value: boolean } | null>(null);
+  const backupAck = acknowledgement?.owner === stores && acknowledgement.value;
+  const setBackupAck = (value: boolean) => setAcknowledgement({ owner: stores, value });
   const [bundlingOwner, setBundlingOwner] = useState<typeof stores | null>(null);
   const bundling = bundlingOwner === stores;
 
@@ -194,14 +211,14 @@ export function StudioReverseAssetKitPanel({
       listExtractedPropStamps(stampStore).catch(() => []),
       listRecurringLocations(locationStore).catch(() => []),
       listUserPosePresets(poseStore).catch(() => []),
-      listSerialReverseAssetMetadata("serial-bg", serialWriteDbToKvStore(serialStore)).catch(() => []),
+      listSerialReverseAssetMetadata(undefined, serialWriteDbToKvStore(serialStore)).catch(() => []),
     ]);
     if (!isCurrent() || activeStores.current !== stores) return;
     setLoadedStores(stores);
     setStamps(nextStamps);
     setLocations(nextLocations);
     setPoses(nextPoses);
-    setSerialBgAssets(nextBg);
+    setSerialAssets(nextBg);
   }, [locationStore, poseStore, serialStore, stampStore, stores]);
 
   useEffect(() => {
@@ -217,12 +234,13 @@ export function StudioReverseAssetKitPanel({
       mode: bundleMode,
       personalBackupAcknowledged: backupAck,
       stamps,
+      assets: selectedAssets.map(({ asset }) => asset),
       locations,
       poses: poses.map((preset) => ({ preset })),
       worldviewMarkdown: worldviewMd.trim() || null,
       auditStorage,
     }),
-    [auditStorage, backupAck, bundleMode, episodeRange, locations, poses, stamps, workTitle, worldviewMd],
+    [auditStorage, backupAck, bundleMode, episodeRange, locations, poses, selectedAssets, stamps, workTitle, worldviewMd],
   );
   const kitPlan = useMemo(() => buildReverseAssetKitPlan(kitInput), [kitInput]);
 
@@ -422,11 +440,57 @@ export function StudioReverseAssetKitPanel({
     }
   }
 
+  async function toggleKitRaster(record: SerialReverseAssetMetadata): Promise<void> {
+    if (!storesReady || !ownsStoreCompletion() || selecting || bundling) return;
+    if (selectedAssets.some(({ metadata }) => metadata.assetId === record.assetId)) {
+      setSelection({ owner: stores, records: selectedAssets.filter(({ metadata }) => metadata.assetId !== record.assetId) });
+      setBackupAck(false);
+      return;
+    }
+    setSelectingOwner(stores);
+    setErrorMsg(null);
+    try {
+      const candidates = await findStudioAssetCandidatesByContentIdentity({ assetId: record.assetId, contentHash: record.contentHash });
+      if (!ownsStoreCompletion()) return;
+      const exact = candidates.find((candidate) => candidate.id === record.assetId
+        && canonicalizeStudioAssetContentHash(candidate.contentHash) === record.contentHash);
+      if (!exact || !/^data:image\/(?:png|jpeg|webp);base64,/iu.test(exact.dataUrl)
+        || await hashStudioAssetDataUrl(exact.dataUrl) !== record.contentHash) {
+        throw new Error("소재 원본과 저장된 콘텐츠 지문이 일치하지 않아요. 키트에 넣지 않았어요.");
+      }
+      if (!ownsStoreCompletion()) return;
+      setSelection({ owner: stores, records: [...selectedAssets, {
+        metadata: record,
+        asset: { assetId: record.assetId, name: record.name, role: record.role, dataUrl: exact.dataUrl,
+          contentHash: record.contentHash, sourceRights: record.sourceRights, ...(record.aiProvenance ? { aiProvenance: record.aiProvenance } : {}),
+          episode: record.episode, paletteHex: record.palette, tags: record.tags },
+      }] });
+      setBackupAck(false);
+    } catch (cause) {
+      if (ownsStoreCompletion()) setErrorMsg(cause instanceof Error ? cause.message : "소재를 읽지 못했어요.");
+    } finally {
+      setSelectingOwner((owner) => owner === stores ? null : owner);
+    }
+  }
+
   async function handleDownloadBundle(): Promise<void> {
-    if (!storesReady || !ownsStoreCompletion() || bundling || !kitPlan.gate.canExport) return;
+    if (!storesReady || !ownsStoreCompletion() || selecting || bundling || !kitPlan.gate.canExport) return;
     setErrorMsg(null);
     setBundlingOwner(stores);
     try {
+      if (selectedAssets.length) {
+        const latest = await listSerialReverseAssetMetadata(undefined, serialWriteDbToKvStore(serialStore));
+        if (!ownsStoreCompletion()) return;
+        const currentById = new Map(latest.map(record => [record.assetId, JSON.stringify(record)]));
+        const retained = selectedAssets.filter(({ metadata }) => currentById.get(metadata.assetId) === JSON.stringify(metadata));
+        if (retained.length !== selectedAssets.length) {
+          // Refresh the visible choices as well as the selection so a retry does not reuse stale metadata.
+          setSerialAssets(latest);
+          setSelection({ owner: stores, records: retained });
+          setBackupAck(false);
+          throw new Error("선택한 소재의 출처 기록이 변경됐어요. 변경된 소재만 다시 선택해 주세요.");
+        }
+      }
       const result = await bundleReverseAssetKitZip(kitInput);
       if (!ownsStoreCompletion()) return;
       const buffer = new ArrayBuffer(result.zipBytes.byteLength);
@@ -632,6 +696,21 @@ export function StudioReverseAssetKitPanel({
               </button>
             ))}
           </div>
+          <section aria-label="키트에 포함할 저장 소재" className="rounded-lg border border-line p-2">
+            <h3 className="text-xs font-semibold">저장 소재 선택 ({selectedAssets.length}개)</h3>
+            <p className="mt-1 text-xs text-fg-2">선택한 소재만 원본 지문을 검증해 담아요. 스탬프는 기존 목록에서 포함돼요.</p>
+            <div className="mt-2 max-h-48 space-y-1 overflow-y-auto">
+              {libraryRecords.map((record) => (
+                <button key={record.assetId} type="button" aria-label={`키트 소재 ${record.name}`}
+                  aria-pressed={selectedAssets.some(({ metadata }) => metadata.assetId === record.assetId)}
+                  disabled={selecting || bundling} onClick={() => void toggleKitRaster(record)}
+                  className="min-h-11 w-full rounded-lg border border-line px-2 text-left text-xs disabled:opacity-45">
+                  {record.name} · {SERIAL_REVERSE_ASSET_ROLE_LABELS[record.role]} · {record.episode || "회차 미지정"}
+                </button>
+              ))}
+            </div>
+            {selecting ? <p role="status" className="text-xs text-fg-2">선택한 소재의 원본 지문을 확인 중이에요.</p> : null}
+          </section>
           <dl className="grid grid-cols-2 gap-x-3 gap-y-1 border-y border-line py-2 text-xs">
             <div className="flex justify-between"><dt className="text-fg-3">예상 파일 수</dt><dd className="font-semibold tabular-nums">{kitPlan.estimatedFileCount}개</dd></div>
             <div className="flex justify-between"><dt className="text-fg-3">예상 용량</dt><dd className="font-semibold tabular-nums">{formatBytes(kitPlan.estimatedBytes)}</dd></div>
@@ -649,7 +728,7 @@ export function StudioReverseAssetKitPanel({
           <button
             type="button"
             data-testid="reverse-kit-download-zip"
-            disabled={!storesReady || !kitPlan.gate.canExport || bundling}
+            disabled={!storesReady || selecting || !kitPlan.gate.canExport || bundling}
             onClick={() => void handleDownloadBundle()}
             className="inline-flex min-h-11 w-full items-center justify-center gap-1.5 rounded-lg bg-accent px-3 text-xs font-bold text-on-accent hover:bg-accent-2 disabled:cursor-not-allowed disabled:opacity-45"
           >
