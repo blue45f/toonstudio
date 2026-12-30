@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 
 import { applyStageShotActing, readStageShotActing, STAGE_HEAD, STAGE_NECK } from "../contracts/studio-stage-shot-acting";
 import {
-  applyStudioBg3dShot, duplicateStudioBg3dShot, parseStudioBg3dSceneDocument,
+  applyStudioBg3dShot, duplicateStudioBg3dShot, normalizeStudioBg3dSceneDocument, parseStudioBg3dSceneDocument,
   serializeStudioBg3dSceneDocument, type StudioBg3dSceneDocument,
 } from "./studio-bg3d-scene-document";
 import { hydrateStudioBg3dDocumentToRuntime } from "./studio-bg3d-scene-runtime";

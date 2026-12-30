@@ -2,7 +2,7 @@ import { BoxGeometry, Euler, Mesh, Vector3, WebGLRenderer } from "three";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import type { BgCustomModelInstance } from "../workspace/background-3d-model";
-import { createStudioBg3dModelAttachment, type Bg3dModelLibraryEntry, type Bg3dVerifiedStoredRecord } from "./bg3d-model-library";
+import { createStudioBg3dModelAttachment, isVerifiedBg3dModelRecord, normalizeBg3dModelRights, type Bg3dModelLibraryEntry, type Bg3dVerifiedStoredRecord } from "./bg3d-model-library";
 import * as metadata from "./studio-bg3d-asset-metadata-store";
 import { StudioBg3dDestructiveMutationGuard } from "./studio-bg3d-destructive-mutation-guard";
 import { createStudioBg3dHistorySnapshot } from "./studio-bg3d-editor-derivations";
@@ -37,12 +37,15 @@ function row(record: Bg3dVerifiedStoredRecord): Bg3dModelLibraryEntry {
 }
 
 function setup(duplicate = false) {
-  const a = { ...createStudioBg3dCacheTestRecord("local-mug"), name: "머그잔" };
+  const source = createStudioBg3dCacheTestRecord("local-mug");
+  const a = { ...source, name: "머그잔", rights: normalizeBg3dModelRights(source.rights) };
   const b: Bg3dVerifiedStoredRecord = {
     ...createStudioBg3dCacheTestRecord("local-kettle", `sha256:${"b".repeat(64)}`),
     name: "유리 주전자", rights: { status: "licensed", commercialUse: false, attributionRequired: true, attribution: "도예가", licenseName: "연습용" },
     sourceRestriction: { version: 1, modelFileExport: "service-only", origin: null, parent: null },
   };
+  expect(isVerifiedBg3dModelRecord(a)).toBe(true);
+  expect(isVerifiedBg3dModelRecord(b)).toBe(true);
   const prop: BgCustomModelInstance = {
     id: "placed-cup", modelId: a.id, name: "언니의 선물", tags: ["주방"],
     position: [4, 1, -2], rotation: [0.31, -0.6, 0.54], scale: [0.3, 0.6, 0.5],
