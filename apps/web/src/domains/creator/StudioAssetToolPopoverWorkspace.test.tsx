@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 
+import { MemoryRouter } from "react-router-dom";
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -250,6 +251,30 @@ describe("StudioAssetToolPopoverWorkspace", () => {
     expect(screen.getByRole("button", { name: "보관함 · 마켓" }).getAttribute("aria-pressed")).toBe("true");
     fireEvent.click(screen.getByRole("button", { name: "통합 탐색" }));
     expect(await screen.findByRole("searchbox", { name: "소재 통합 검색" })).toBeTruthy();
+  });
+
+  it("실제 클립 메뉴는 대표 요소가 없는 다중 선택을 저장하고 잘린 클리핑은 막는다", async () => {
+    const { StudioAssetToolPopoverBody } = await vi.importActual<typeof import("./StudioAssetToolPopoverBody")>("./StudioAssetToolPopoverBody");
+    const saveSelectionAsClip = vi.fn();
+    const image = { type: "image", src: "data:image/png;base64,AA==", width: 22, height: 20, x: 5, y: 0, rotation: 0 };
+    const elements = [{ ...image, id: "아래" }, { ...image, id: "위", clipBelow: true }];
+    function menu(marqueeIds: string[]) {
+      const { toolBelt } = createToolBelt({
+        menu: "clip", clips: [], elements, marqueeIds, activePage: { elements, groups: [] },
+        stableHandlers: { saveSelectionAsClip },
+      });
+      return <MemoryRouter><StudioAssetToolPopoverBody toolBelt={toolBelt} /></MemoryRouter>;
+    }
+    const view = render(menu(["위", "아래"]));
+    const button = screen.getByRole("button", { name: /선택을 클립으로 저장.*2개/u });
+    expect(button).toHaveProperty("disabled", false);
+    fireEvent.click(button);
+    expect(saveSelectionAsClip).toHaveBeenCalledOnce();
+    view.rerender(menu(["위"]));
+    expect(button).toHaveProperty("disabled", true);
+    expect(button.getAttribute("aria-describedby")).toBe(screen.getByRole("status").id);
+    fireEvent.click(button);
+    expect(saveSelectionAsClip).toHaveBeenCalledOnce();
   });
 
   it("falls back to the owned legacy body outside the asset menu", () => {

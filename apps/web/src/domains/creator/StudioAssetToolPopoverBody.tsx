@@ -93,8 +93,10 @@ export function StudioAssetToolPopoverBody({
     assetSortOrder,
     assetTab,
     builtinRasterBusyId,
+    activePage,
     clips,
     elements,
+    marqueeIds,
     emeresCategoryFilter,
     emeresFlatCatalog,
     emeresSearchQuery,
@@ -200,7 +202,6 @@ export function StudioAssetToolPopoverBody({
 
   const bt = useBilingual("studio.clipSelection");
   const hintId = useId();
-  const { marqueeIds = [], elements, activePage } = toolBelt;
   const clipPlan = useMemo(() => menu === "clip" && (selected || marqueeIds.length)
     ? planStudioClipSelection({ elements, groups: activePage.groups ?? [], selected, marqueeIds })
     : null, [menu, selected, marqueeIds, elements, activePage]);
