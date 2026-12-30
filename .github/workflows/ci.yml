@@ -83,6 +83,7 @@ jobs:
             /crates/studio-wasm64-drawing-core/
             /crates/studio-wasm64-fast-kernels/
             /crates/studio-wasm64-scene3d-kernels/
+            /crates/studio-wasm64-wet-mix/
             /crates/studio-wasm64-workflow-kernels/
             /crates/studio-wasm-ffi-core/
             /packages/studio-hokusai-wasm/
@@ -93,6 +94,8 @@ jobs:
             /scripts/build-wasm64-scene3d-kernels.mjs
             /scripts/build-wasm64-scene3d-kernels.test.mjs
             /scripts/lib/wasm64-scene3d-kernels-smoke.mjs
+            /scripts/build-wasm64-wet-mix.mjs
+            /scripts/build-wasm64-wet-mix.test.mjs
             /scripts/build-wasm64-workflow-kernels.mjs
             /scripts/build-wasm64-drawing-core.mjs
             /scripts/build-wasm64-extended-suite.mjs
