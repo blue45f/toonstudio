@@ -191,6 +191,84 @@ describe("분석한 회차에서 편집 가능한 대본으로", () => {
     expect(device.ocr).not.toHaveBeenCalled();
   });
 
+  it("작가가 찾은 소품은 선택해야만 빈 회차에 반영하며 다른 사건과 저장 전 편집을 지킨다", async () => {
+    await open();
+    click("여러 화 붙여넣기");
+    fill("분석할 대본", "6화\n컷 7 유리팽이집.\n8컷 예진: 거기 유리팽이를 다시 봐.\n7화\n1컷 유리팽이와 눈이 마주친다.");
+    fireEvent.click(screen.getByText("내 소품 찾기"));
+    fill("찾을 소품 이름", "유리팽이");
+    click("원고 분석하기");
+    await reportReady(2);
+    const evidence = screen.getByText("내 소품이 나온 회차와 컷").closest("details");
+    expect(evidence?.textContent).toContain("8컷");
+    expect(evidence?.textContent).not.toContain("7컷");
+    expect(evidence?.textContent).toContain("1컷");
+    expect(field("빈 회차에 이어 쓸 소재").value).toBe("");
+    expect(screen.queryByRole("list", { name: "소재별 사건 미리보기" })).toBeNull();
+    fill("회차별 사건", "첫 사건\n내가 쓴 둘째 사건\n끝");
+    expect(screen.queryByLabelText("빈 회차에 이어 쓸 소재")).toBeNull();
+    expect(screen.getByText("내 소품이 나온 회차와 컷")).toBeTruthy();
+    fill("회차별 사건", "\n내가 쓴 둘째 사건");
+    fill("빈 회차에 이어 쓸 소재", "유리팽이");
+    fill("전개 방향", "relationship");
+    expect(screen.getByRole("list", { name: "소재별 사건 미리보기" }).textContent).toContain("유리팽이를 포장");
+    click("이 소재와 분량으로 3편 미리보기");
+    expect(create).not.toHaveBeenCalled();
+    fill("회차별 대본", field("회차별 대본").value + "\n내가 더한 문장");
+    click("대본 3편 추가");
+    const drafts = create.mock.calls[0]?.[0];
+    expect(drafts?.[0]?.body).toContain("유리팽이를 포장");
+    expect(drafts?.[0]?.body).toContain("내가 더한 문장");
+    expect(drafts?.[1]?.body).toContain("내가 쓴 둘째 사건");
+    expect(JSON.stringify(drafts)).not.toContain("거기 유리팽이를 다시 봐.");
+    expect(drafts?.map(d => d.targetCutCount)).toEqual([2, 1, 2]);
+  });
+
+  it("잘못된 이름과 못 찾은 소품, 원고 변경 뒤에는 이전 제안을 쓰지 않는다", async () => {
+    await open();
+    click("여러 화 붙여넣기");
+    fill("분석할 대본", "컷 1 사진을 본다.");
+    fireEvent.click(screen.getByText("내 소품 찾기"));
+    fill("찾을 소품 이름", "사진: 잘 봐");
+    expect(button("원고 분석하기").disabled).toBe(true);
+    fill("찾을 소품 이름", "사진");
+    click("원고 분석하기");
+    await reportReady(1);
+    expect(screen.getAllByRole("option", { name: /^사진 ·/ })).toHaveLength(1);
+    fill("빈 회차에 이어 쓸 소재", "사진");
+    fill("찾을 소품 이름", "은제 도장");
+    expect(screen.queryByLabelText("빈 회차에 이어 쓸 소재")).toBeNull();
+    click("원고 분석하기");
+    await reportReady(1);
+    expect(screen.getByText(/‘은제 도장’ 소품이 나온 대목을 찾지 못했어요/)).toBeTruthy();
+    expect(screen.queryByRole("option", { name: /내 소품/ })).toBeNull();
+    click("현재 대본");
+    expect(field("찾을 소품 이름").value).toBe("");
+    expect(create).not.toHaveBeenCalled();
+  });
+
+  it("여러 장을 한 화로 묶어 대본을 복원하면서 신뢰할 수 있는 말풍선에서만 소품을 찾는다", async () => {
+    await images();
+    expect(screen.queryByLabelText("찾을 소품 이름")).toBeNull();
+    fireEvent.click(field("기기에서 말풍선 글자도 읽기"));
+    fireEvent.click(field("읽은 대사를 컷별 대본으로 정리"));
+    fireEvent.click(screen.getByText("내 소품 찾기"));
+    fill("찾을 소품 이름", "은제 도장");
+    const block = { kind: "bubble-text", textBox: { x1: 5, x2: 70, y1: 10, y2: 50 }, text: "은제\n도장을 잘 봐." };
+    const ocr = { width: 100, height: 400, bubbles: 1, skippedVertical: 0, skippedEmpty: 0 };
+    device.ocr.mockResolvedValueOnce({ ...ocr, blocks: [{ ...block, confidence: 0.25 }] })
+      .mockResolvedValueOnce({ ...ocr, blocks: [{ ...block, confidence: 0.99 }] });
+    click("원고 분석하기");
+    await reportReady(1);
+    const evidence = screen.getByText("내 소품이 나온 회차와 컷").closest("details");
+    expect(evidence?.textContent).toContain("3컷");
+    expect(evidence?.textContent).not.toContain("1컷");
+    expect(field("컷별로 정리한 대본").value).toContain("3컷\n“은제 도장을 잘 봐.”");
+    fireEvent.click(rights());
+    expect(screen.queryByText("내 소품이 나온 회차와 컷")).toBeNull();
+    expect(screen.queryByLabelText("컷별로 정리한 대본")).toBeNull();
+  });
+
   it("반복 소재의 근거를 확인하고 빈 회차에만 제안한 사건을 반영한다", async () => {
     await paste("1화\n컷 5 비가 온다.\n컷 6 나침반이 놓여 있다.\n2화\n컷 1 민아: 나침반을 잘 봐.\n컷 2 물결이 일렁인다.");
     await reportReady(2);

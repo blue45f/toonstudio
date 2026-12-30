@@ -9,7 +9,8 @@ import { episodeReplyText } from "./story-episode-reply";
 import { joinedPanelNumbers, MAX_STORY_PANELS, minimumPanelCount, previewStoryPanelCount, type StoryPanelPreview } from "./story-panel-count";
 import { storyRhythmLine, type StoryRhythm } from "./story-rhythm";
 import { connectStoryProp, sceneReaction, sharedStoryProp, storyTurns } from "./story-sequence-scenes";
-import { matchSubplot, type SceneTurn } from "./story-subplots";
+import type { SceneTurn } from "./story-subplots";
+import { selectedStoryThread, type StoryMotif } from "./story-prop-thread";
 import { matchNamedStudioScene, readStudioStorySceneSources } from "./studio-story-scene-source";
 
 export interface EpisodeSequenceInput {
@@ -23,7 +24,7 @@ export interface EpisodeSequenceInput {
   readonly defaultPanels?: number;
   /** 분석한 분량만 받는다. 번호는 저장한 기획까지 포함한 미리보기 순서다. */
   readonly panelTargets?: readonly number[];
-  readonly motif?: string;
+  readonly motif?: StoryMotif;
   readonly rhythm?: readonly (StoryRhythm | undefined)[];
   readonly planned?: ReadonlyMap<number, StoryDraft>;
 }
@@ -160,7 +161,7 @@ export function draftEpisodeSequence(input: EpisodeSequenceInput, prior: readonl
   const events = sequenceEvents(input.events);
   if (events.length > count) return [];
   let opening = storyEnding(source, true);
-  const selectedThread = input.motif ? matchSubplot(input.direction, ko, [input.motif]) : undefined;
+  const selectedThread = input.motif ? selectedStoryThread(input.motif, input.direction, ko) : undefined;
   if (input.motif && !selectedThread) return [];
   const guided = Boolean(input.events.trim() || input.finale.trim() || planned?.size);
   if (!opening && !selectedThread && !events.some(Boolean) && !input.finale.trim() && !planned?.size) return [];
