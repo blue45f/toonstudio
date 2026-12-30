@@ -86,7 +86,8 @@ test("scoped selector runs for source, transitive crates, contracts and test pol
       "crates/studio-realtime-data-plane/src/lib.rs", "crates/studio-unified-fabric/src/lib.rs",
       "crates/studio-glb-envelope/src/lib.rs", "crates/Cargo.lock", "crates/.cargo/config.toml",
       "apps/api/src/modules/production-collaboration/fixture.ts", "packages/contracts/src/fixture.ts",
-      "deploy/core-api/entrypoint.sh", "scripts/replay-api-contract-diff.mjs", "pnpm-lock.yaml",
+      "deploy/core-api/entrypoint.sh", "deploy/trust/supabase-prod-ca-2021.crt",
+      "apps/api/src/platform/database/migrations/fixture.sql", "scripts/replay-api-contract-diff.mjs", "pnpm-lock.yaml",
       "scripts/verify-core-api-integration-inventory.mjs", ".github/workflows/ci.yml",
     ]) {
       const base = f.git("rev-parse", "HEAD");

@@ -460,7 +460,8 @@ jobs:
             crates/toonstudio-core-api crates/toonstudio-rust-db crates/studio-ai-stream-gateway \
             crates/studio-crdt-sync-kernel crates/studio-llm-hybrid-store crates/studio-realtime-data-plane \
             crates/studio-unified-fabric crates/studio-glb-envelope \
-            apps/api/src/modules apps/api/package.json packages/contracts deploy/core-api \
+            apps/api/src/modules apps/api/package.json apps/api/src/platform/database/migrations \
+            packages/contracts deploy/core-api deploy/trust/supabase-prod-ca-2021.crt \
             package.json pnpm-lock.yaml scripts/replay-api-contract-diff.mjs \
             scripts/verify-core-api-integration-inventory.mjs scripts/ci-core-api-rust-gate.test.mjs \
             scripts/ci-core-gate.test.mjs .github/workflows/ci.yml > "$changed_file_path"
