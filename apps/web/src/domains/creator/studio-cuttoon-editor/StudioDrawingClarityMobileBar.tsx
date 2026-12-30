@@ -1,5 +1,5 @@
 import { ArrowLeftRight, Eye, Lasso, Maximize2, Minimize2, Scan, Share2 } from "lucide-react";
-import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { toggleStudioObjectLasso, useStudioObjectSelectShape } from "../selection/studio-object-select-shape";
@@ -57,7 +57,7 @@ export function StudioDrawingClarityMobileBar({
   onExportTrigger,
 }: {
   readonly session: StudioDrawingClarityMobileSession;
-  readonly onOpenExpandedTools: (trigger: HTMLElement) => void;
+  readonly onOpenExpandedTools: (trigger: HTMLElement, initialQuery?: string) => void;
   /** 공유 창을 닫으면 이 트리거(폰에서는 더보기)로 초점이 돌아간다. 초점만 쓰므로 단추가 아니어도 된다. */
   onOpenShare?(trigger: HTMLElement): void;
   readonly onExportTrigger?: (trigger: HTMLElement) => void;
@@ -65,6 +65,18 @@ export function StudioDrawingClarityMobileBar({
   const clarity = useStudioDrawingClarity(), bt = useBilingual("studio.drawingClarity");
   const previewCtx = useStudioDrawingPreviewContext();
   const moreRef = useRef<HTMLElement>(null);
+  const mobileProSearch = clarity?.mobileProSearch;
+  useLayoutEffect(() => {
+    if (!mobileProSearch) return;
+    // 작업 패널이 닫혀도 남는 더보기 버튼에서 같은 전문 도구 창을 연다.
+    mobileProSearch.current = (query) => {
+      const trigger = moreRef.current;
+      if (!trigger?.isConnected) return false;
+      onOpenExpandedTools(trigger, query);
+      return true;
+    };
+    return () => { mobileProSearch.current = null; };
+  }, [mobileProSearch, onOpenExpandedTools]);
   const persistedSide = s.appSettings.general.workspaceControlSide;
   const leftHanded = (persistedSide ?? s.workspaceControlSide) === "left";
   const route = parseStudioWorkspaceRoute(s.location), guideSurface = route.valid ? route.surface : null;

@@ -1767,6 +1767,7 @@ apps/web/src/domains/creator/studio-cuttoon-editor/StudioDrawingClarityMobileHel
 apps/web/src/domains/creator/studio-cuttoon-editor/StudioDrawingClarityMore.test.tsx
 apps/web/src/domains/creator/studio-cuttoon-editor/StudioDrawingClarityPaneHeading.escape.test.tsx
 apps/web/src/domains/creator/studio-cuttoon-editor/StudioDrawingClarityTaskActions.test.tsx
+apps/web/src/domains/creator/studio-cuttoon-editor/StudioDrawingClarityTaskDialog.test.tsx
 apps/web/src/domains/creator/studio-cuttoon-editor/StudioDrawingOptionSegments.test.tsx
 apps/web/src/domains/creator/studio-cuttoon-editor/StudioDrawingQuickErgonomicsBar.test.tsx
 apps/web/src/domains/creator/studio-cuttoon-editor/StudioDrawingShapeMenu.test.tsx
@@ -1776,6 +1777,7 @@ apps/web/src/domains/creator/studio-cuttoon-editor/StudioExpandedToolUiStage.sha
 apps/web/src/domains/creator/studio-cuttoon-editor/StudioExpandedToolsDrawer.test.tsx
 apps/web/src/domains/creator/studio-cuttoon-editor/StudioFloatingSurface.test.tsx
 apps/web/src/domains/creator/studio-cuttoon-editor/StudioMobileBrushTuning.test.tsx
+apps/web/src/domains/creator/studio-cuttoon-editor/StudioMobileExpandedToolsDialog.test.tsx
 apps/web/src/domains/creator/studio-cuttoon-editor/StudioQuickAccessSurface.test.tsx
 apps/web/src/domains/creator/studio-cuttoon-editor/StudioQuickAccessTooltip.test.tsx
 apps/web/src/domains/creator/studio-cuttoon-editor/StudioWorkspaceMenu.applied-device.test.tsx

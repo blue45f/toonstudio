@@ -22,6 +22,7 @@ import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { getStudioCommandExecutionBindings } from "./hardware/command-execution-registry";
 
 import { AiAssistLauncher } from "./ai/assist/AiAssistLauncher";
+import { useStudioDrawingClarity } from "./studio-cuttoon-editor/StudioDrawingClarityContext";
 import { STUDIO_ICON_SIZE, STUDIO_ICON_STROKE, studioChromeIconClass } from "./workspace/chrome-ui";
 import {
   registerStudioCommandSearchHost, studioCommandSearchHostCount, subscribeStudioCommandSearchDeferredActions,
@@ -58,7 +59,7 @@ const LazyStudioExpandedToolsDrawer = lazy(() =>
 
 export type StudioCommandSearchHostProps = Omit<
   StudioCommandSearchDialogProps,
-  "open" | "onClose" | "initialScope" | "initialQuery"
+  "open" | "onClose" | "initialScope" | "initialQuery" | "onOpenProTools"
 > & {
   /** 트리거 버튼을 숨기고 전역 단축키만 남긴다(모바일 등). */
   hideTrigger?: boolean;
@@ -121,9 +122,11 @@ export function StudioCommandSearchHost({
   ...dialogProps
 }: StudioCommandSearchHostProps) {
   const bt = useBilingual("studio.commandSearch");
+  const mobileProSearch = useStudioDrawingClarity()?.mobileProSearch;
   const hostId = useId();
   const [open, setOpen] = useState(false);
   const [expandedToolsOpen, setExpandedToolsOpen] = useState(false);
+  const [proQuery, setProQuery] = useState("");
   const [recentExpandedTool, setRecentExpandedTool] = useState<{
     readonly id: string;
     readonly koreanLabel: string;
@@ -143,10 +146,24 @@ export function StudioCommandSearchHost({
     },
     [],
   );
+  const showProSearch = useCallback((query: string) => {
+    setOpen(false);
+    setInitialQuery("");
+    if (mobileProSearch?.current?.(query)) {
+      restoreFocusRef.current = null;
+      return;
+    }
+    setProQuery(query);
+    setExpandedToolsOpen(true);
+  }, [mobileProSearch]);
   const closeExpandedTools = useCallback(() => {
     setExpandedToolsOpen(false);
+    setProQuery("");
+    const returnTo = restoreFocusRef.current;
+    restoreFocusRef.current = null;
     const restore = () => {
-      expandedToolsTriggerRef.current?.focus({ preventScroll: true });
+      const target = returnTo?.isConnected ? returnTo : expandedToolsTriggerRef.current ?? triggerRef.current;
+      target?.focus({ preventScroll: true });
     };
     if (globalThis.requestAnimationFrame) {
       globalThis.requestAnimationFrame(restore);
@@ -192,14 +209,15 @@ export function StudioCommandSearchHost({
     [standby],
   );
   useEffect(() => {
-    if (!open) return;
+    if (!open && !expandedToolsOpen) return;
     return holdStudioCommandSearchWindow(hostId);
-  }, [hostId, open]);
+  }, [expandedToolsOpen, hostId, open]);
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key !== "F1") return;
       if (event.defaultPrevented) return;
+      if (expandedToolsOpen || searchWindowHeldByOtherHost(hostId)) return;
       if (!open && yieldsToInspectorHost()) return;
       // 글자를 넣는 칸에서는 브라우저의 F1 도움말을 막지 않는다.
       if (!open && studioFocusTakesKey(event.target, event)) return;
@@ -209,13 +227,13 @@ export function StudioCommandSearchHost({
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [close, open, openSearch, yieldsToInspectorHost]);
+  }, [close, expandedToolsOpen, hostId, open, openSearch, yieldsToInspectorHost]);
 
   // 메뉴·인스펙터·모바일 도크는 도메인 채널, 전역 ⌘K / Ctrl+K 는 AppShell 브리지를
   // 사용한다. 둘 다 같은 `openSearch`로 수렴해 색인·범위·포커스 복귀 계약이 갈라지지 않는다.
   // 다른 호스트의 창이 열려 있으면 그 창이 받고, 창을 연 호스트는 양보하지 않고 열린 창으로 받는다.
   const openRequest = useEffectEvent((request: StudioCommandSearchRequest) => {
-    if (searchWindowHeldByOtherHost(hostId) || (!open && yieldsToInspectorHost())) return;
+    if (expandedToolsOpen || searchWindowHeldByOtherHost(hostId) || (!open && yieldsToInspectorHost())) return;
     openSearch(request.scope ?? "all", request.query ?? "");
   });
   const inspectPaletteCommand = useEffectEvent(
@@ -419,6 +437,7 @@ export function StudioCommandSearchHost({
             open
             initialScope={scope}
             initialQuery={initialQuery}
+            onOpenProTools={showProSearch}
             onClose={close}
           />
         </Suspense>
@@ -438,6 +457,7 @@ export function StudioCommandSearchHost({
               <Suspense fallback={null}>
                 <LazyStudioExpandedToolsDrawer
                   open
+                  initialQuery={proQuery}
                   onClose={closeExpandedTools}
                   onLaunchTool={handleLaunchExpandedTool}
                   className="relative z-10"
