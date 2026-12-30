@@ -167,8 +167,10 @@ export function StudioExpandedToolsDrawer({
 
   useLayoutEffect(() => () => { launchRequest.current = null; }, [open]);
   useLayoutEffect(() => {
-    if (open && embeddedInModal && mobileSearchOpen) searchInputRef.current?.focus();
-  }, [open, embeddedInModal, mobileSearchOpen]);
+    if (open && ((embeddedInModal && mobileSearchOpen) || (!embeddedInModal && initialQuery.trim()))) {
+      searchInputRef.current?.focus({ preventScroll: true });
+    }
+  }, [open, embeddedInModal, mobileSearchOpen, initialQuery]);
 
   useLayoutEffect(() => {
     if (!open) return;

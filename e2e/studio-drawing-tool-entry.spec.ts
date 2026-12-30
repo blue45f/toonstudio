@@ -84,6 +84,27 @@ test.describe("작은 화면에서 그리기 도구 이동", () => {
     await expect(shell).toHaveAttribute("data-studio-history-undo-depth", "1");
   });
 
+  test("검색에서 전문 도구로 이동해도 입력 초점이 남고 원고로 돌아올 때 도구 설명이 덮지 않는다", async ({ page }) => {
+    await page.goto("/studio/canvas?startTool=draw", { waitUntil: "domcontentloaded" });
+    await waitForCanvas(page);
+    await page.getByRole("button", { name: "모든 도구 보기", exact: true }).tap();
+    await page.keyboard.press("F1");
+    await page.getByRole("dialog").getByRole("combobox").last().fill("휴대폰 한 화면");
+    await page.locator("[data-studio-pro-search]").tap();
+    const input = page.getByTestId("expanded-tools-search-input");
+    await expect(input).toHaveValue("휴대폰 한 화면");
+    await expect(input).toBeFocused();
+    await expect(page.locator("dialog[open]")).toHaveCount(1);
+    await expect(page.locator("[data-studio-mobile-sheet=true]:visible")).toHaveCount(0);
+    await page.getByTestId("expanded-tool-card-eco.view.webtoon-view-area").tap();
+    await page.getByRole("button", { name: "원고에서 휴대폰 한 화면 보기" }).tap();
+    await expect(page.getByRole("toolbar", { name: "휴대폰 한 화면 보기" })).toBeVisible();
+    await expect(page.locator("dialog[open]")).toHaveCount(0);
+    await expect(page.locator("[data-studio-clarity-more-trigger]:visible")).toBeFocused();
+    await expect(page.getByRole("tooltip")).toHaveCount(0);
+    await expect(page.locator("#studio-app-shell")).toHaveAttribute("data-studio-history-total-appends", "0");
+  });
+
   test("휴대폰 한 화면의 비율과 안전선을 바꾸고 원고 수정 없이 돌아온다", async ({ page }) => {
     await page.goto("/studio/canvas?startTool=draw", { waitUntil: "domcontentloaded" });
     await waitForCanvas(page);

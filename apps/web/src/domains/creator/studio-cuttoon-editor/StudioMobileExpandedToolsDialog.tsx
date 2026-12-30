@@ -16,8 +16,9 @@ function closeNativeDialog(dialog: HTMLDialogElement): void {
   dialog.ownerDocument.dispatchEvent(new Event(STUDIO_MOBILE_EXPANDED_TOOLS_CHANGE));
 }
 
-export function StudioMobileExpandedToolsDialog({ projectId, onClose }: {
+export function StudioMobileExpandedToolsDialog({ projectId, initialQuery = "", onClose }: {
   readonly projectId: string;
+  readonly initialQuery?: string;
   readonly onClose: () => void;
 }) {
   const bt = useBilingual("StudioMobileExpandedToolsDialog");
@@ -87,7 +88,7 @@ export function StudioMobileExpandedToolsDialog({ projectId, onClose }: {
           <p id={scopeLabelId} className="shrink-0 border-b border-line bg-panel px-3 py-1 text-xs text-fg-2">
             {bt("로컬 도구 실습", "Local tool workspace")}
           </p>
-          <state.Drawer open embeddedInModal projectId={projectId} onClose={dismiss} className="h-auto min-h-0 max-w-none flex-1 border-l-0" />
+          <state.Drawer open embeddedInModal projectId={projectId} initialQuery={initialQuery} onClose={dismiss} className="h-auto min-h-0 max-w-none flex-1 border-l-0" />
         </div>
       ) : (
         <div className="flex h-full flex-col">
