@@ -149,6 +149,7 @@ test("wet-mix library runs in the existing lane only on relevant Rust inputs", (
     }
     const path = "crates/studio-wasm64-wet-mix/src/moved.rs";
     f.write(path); const beforeMove = f.commit();
+    mkdirSync(join(f.repository, "docs"), { recursive: true });
     renameSync(join(f.repository, path), join(f.repository, "docs/wet-mix-moved.rs")); f.commit();
     for (const event of ["pull_request", "push", "merge_group"]) {
       const hit = detect(f, event, beforeMove);
