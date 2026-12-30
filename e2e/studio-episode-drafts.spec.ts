@@ -6,7 +6,7 @@ import { createDefaultStudioProjectFeatureSuite, studioProjectFeatureSuiteStorag
 import { studioOfflinePreviewCapabilities } from "../scripts/lib/studio-offline-preview-fixture.mjs";
 import { openStudioMainMenu } from "../scripts/lib/studio-shell-interactions";
 
-import { checkPage, checkEpisodeSequence, checkSeasonSequence, closeNotice } from "./studio-episode-workflows";
+import { checkPage, checkEpisodeSequence, checkSeasonSequence, checkScriptPicker, checkSavedPanelTarget, closeNotice } from "./studio-episode-workflows";
 
 import type { CreatorAnalyticsResponse } from "../apps/web/src/domains/creator/analytics/types";
 import type { StudioProjectRecord } from "../apps/web/src/domains/creator/project-graph/studio-project-graph-contract";
@@ -134,6 +134,8 @@ for (const viewport of viewports) {
         return route.fulfill({ status: 403 });
       });
     });
+    test("작품 선택 창에서 최근 작품 대신 직접 고른 작품의 대본을 연다", { tag: "@episode-draft" },
+      async ({ page }, info) => checkScriptPicker(page, info));
     test("다섯 화의 대본과 컷 수를 저장하고 추가한 컷만 취소한다", { tag: "@episode-draft" },
       async ({ page }, info) => checkEpisodeSequence(page, info));
     test("시즌 기획 세 편을 내 대본에 목표 컷 수와 함께 가져온다", { tag: "@episode-draft" },
@@ -187,19 +189,7 @@ for (const viewport of viewports) {
       await expect(script).toHaveValue(previous);
       await expect(script).not.toBeEditable();
       await editor.getByRole("button", { name: /^2화 · 사라진 열차/u }).click();
-      await editor.locator("summary").filter({ hasText: "대본을 새 컷 계획으로 나누기" }).click();
-      const scriptCount = editor.getByRole("spinbutton", { name: "이 대본으로 만들 컷 수" });
-      await scriptCount.fill("12");
-      await editor.getByRole("button", { name: "목표 컷 수 저장", exact: true }).click();
-      await expect(editor.getByText("목표를 12컷으로 저장했어요. 기존 컷은 그대로예요.")).toBeVisible();
-      await page.reload({ waitUntil: "domcontentloaded" });
-      await expect(script).toHaveValue(edited);
-      await editor.locator("summary").filter({ hasText: "대본을 새 컷 계획으로 나누기" }).click();
-      await expect(scriptCount).toHaveValue("12");
-      await expect(editor.getByRole("button", { name: "자동 계산으로 저장" })).toBeEnabled();
-      await editor.getByRole("button", { name: "새 컷 계획으로 교체" }).click();
-      await editor.getByRole("button", { name: "확인하고 교체" }).click();
-      await expect(editor.getByText("컷 계획 12컷 준비됨")).toBeVisible();
+      await checkSavedPanelTarget(page, edited);
       await editor.getByRole("button", { name: "컷 수 조절", exact: true }).click();
       const adjust = editor.getByRole("region", { name: "현재 컷 계획 조절" });
       const count = adjust.getByRole("spinbutton", { name: "현재 계획의 목표 컷 수" });

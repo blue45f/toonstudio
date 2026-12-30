@@ -3,7 +3,7 @@ import { createStudioStoryDevelopmentDocument, MAX_STORY_CHAPTERS } from "./stor
 import { clueSubplots } from "./story-clue-subplots";
 import { nextChapterNumber, type StoryDirection } from "./story-continuation";
 import {
-  draftEpisodeSequence, editSequenceEntry, extendEpisodeSequence, previewEpisodeReply, replaceSequenceEvent, reviewedEpisodes, sequenceEntryIssue,
+  draftEpisodeSequence, editSequenceEntry, extendEpisodeSequence, previewEpisodeReply, previewSequenceTargets, replaceSequenceEvent, reviewedEpisodes, sequenceEntryIssue,
   type EpisodeSequenceInput,
 } from "./story-episode-sequence";
 import { MAX_STORY_PANELS } from "./story-panel-count";
@@ -20,6 +20,64 @@ const input: EpisodeSequenceInput = { source, count: 3, direction: "clue", event
 const directions: StoryDirection[] = ["clue", "relationship", "reversal"];
 
 describe("여러 화 전개와 대본", () => {
+  it.each(["10, 9, 8", "10컷·9컷·8컷", "10\t9\t8\r\n", "10\r\n9\r\n8\r\n", "10 panels，9，8"])(
+    "표에서 복사한 목표 %s를 보이는 편수만큼 적용하고 숨긴 화와 원문을 유지한다", text => {
+      const rows = draftEpisodeSequence({ ...input, count: 5, defaultPanels: 10 });
+      const preview = previewSequenceTargets(rows, 3, text, true);
+      if (!preview.ok) throw new Error(preview.message);
+      expect(preview.total).toBe(27);
+      expect(preview.changes).toEqual([
+        { number: 10, before: "10", after: "9" }, { number: 11, before: "10", after: "8" },
+      ]);
+      expect(preview.rows.map(row => row.count)).toEqual(["10", "9", "8", "10", "10"]);
+      expect(rows.map(row => row.count)).toEqual(Array(5).fill("10"));
+      for (const i of [0, 3, 4]) expect(preview.rows[i]).toBe(rows[i]);
+      for (const [i, row] of preview.rows.entries()) expect(row.draft).toBe(rows[i]?.draft);
+    },
+  );
+
+  it.each(["8,9", "8,9,10,11", "8,,10", "8\n\n10", "\t8\t10", "8\t10\t", "8,1,10", "8,-1,10",
+    "8,0,10", "8,181,10", "8,2.5,10", "8,1e1,10", "8,=SUM(A1),10", "8,10,9\n\n"])(
+    "값이 빠지거나 잘못된 %s를 일부만 적용하지 않는다", text => {
+      const rows = draftEpisodeSequence({ ...input, defaultPanels: 12 });
+      const result = previewSequenceTargets(rows, rows.length, text, true);
+      expect(result.ok).toBe(false);
+      expect(result).not.toHaveProperty("rows");
+      expect(rows.map(row => row.count)).toEqual(["12", "12", "12"]);
+    },
+  );
+
+  it("개수가 맞아도 표의 여러 열을 임의로 펼치지 않는다", () => {
+    const rows = draftEpisodeSequence({ ...input, count: 4 });
+    expect(previewSequenceTargets(rows, 4, "10\t9\r\n8\t7\r\n", true)).toEqual({
+      ok: false, message: "표에서 한 줄이나 한 열만 복사해 주세요.",
+    });
+  });
+
+  it("가져온 기획의 목표는 대시로 유지하고 새 목표를 줘도 원본에는 기록하지 않는다", () => {
+    const plan = { title: "아침", body: "서연: “더 기다려.”", episodeId: "preserved", targetCutCount: 18 };
+    const rows = draftEpisodeSequence({ ...input, planned: new Map([[10, plan]]), defaultPanels: 9 });
+    const kept = previewSequenceTargets(rows, 3, "6, -, 14", true);
+    if (!kept.ok) throw new Error(kept.message);
+    expect(kept.rows[1]).toBe(rows[1]);
+    expect(kept.total).toBe(38);
+    const changed = previewSequenceTargets(kept.rows, 3, "-, 15, -", false);
+    if (!changed.ok) throw new Error(changed.message);
+    expect(reviewedEpisodes(changed.rows, true)?.[1]).toMatchObject({ ...plan, targetCutCount: 15 });
+    expect(plan.targetCutCount).toBe(18);
+    expect(changed.rows[1]?.draft).toBe(plan);
+  });
+
+  it("100편 중 마지막 목표만 달라도 정확한 회차와 합계를 보여 준다", () => {
+    const rows = draftEpisodeSequence({ ...input, count: 100, source: { ...source, number: 1 }, defaultPanels: 9 });
+    const next = previewSequenceTargets(rows, 100, [...Array<string>(99).fill("-"), "180"].join("\n"), false);
+    if (!next.ok) throw new Error(next.message);
+    expect(next.changes).toEqual([{ number: 100, before: "9", after: "180" }]);
+    expect(next.total).toBe(1071);
+    expect(previewSequenceTargets(rows, 101, "-", false).ok).toBe(false);
+    expect(previewSequenceTargets(rows, 100, "1".repeat(4097), false).ok).toBe(false);
+  });
+
   it.each([1, 2, 3, 4, 5, 7, 9, 12, 15, 37, 99])("%i편을 순서대로 이어 쓰고 회차별 분량을 결정한다", count => {
     for (const direction of directions) {
       const rows = draftEpisodeSequence({ ...input, count, direction });

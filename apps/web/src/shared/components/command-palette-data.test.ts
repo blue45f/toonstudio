@@ -62,11 +62,13 @@ describe("메뉴와 명령 팔레트의 목적지 일치", () => {
   it("별칭을 재노출하지 않고 기존 결과의 검색어를 유지한다", () => {
     expect(new Set(PALETTE_PAGES.map((page) => page.href)).size).toBe(PALETTE_PAGES.length);
     expect(new Set(PALETTE_PAGES.map((page) => page.id)).size).toBe(PALETTE_PAGES.length);
-    // 주소 부분은 정본이다(보관함·휴지통처럼 같은 화면의 보기를 가리키는 질의 문자열만 덧붙일 수 있다).
+    // 화면의 보기만 지정한다. 검색 결과에 작품 ID나 이전 작품의 선택 상태를 넣지 않는다.
+    expect(PALETTE_PAGES.map(page => page.href).filter(href => href.includes("?")).sort()).toEqual([
+      "/home?scope=personal&panel=episode-script", "/studio?view=archived", "/studio?view=trash",
+    ]);
     for (const page of PALETTE_PAGES) {
-      const [path, query] = page.href.split("?");
+      const [path] = page.href.split("?");
       expect(canonicalSitePath(path), page.href).toBe(path);
-      if (query !== undefined) expect(query, page.href).toMatch(/^view=(?:archived|trash)$/u);
     }
   });
 
@@ -97,6 +99,8 @@ describe("메뉴와 명령 팔레트의 목적지 일치", () => {
 
   it.each([
     ["콘티 쓰기", "/studio/story-tools"], ["원고 가져오기", "/studio/import"],
+    ["여러 화 미리 짜기", "/home?scope=personal&panel=episode-script"], ["다음 회차 초안", "/home?scope=personal&panel=episode-script"],
+    ["회차별 대본", "/home?scope=personal&panel=episode-script"], ["panel count", "/home?scope=personal&panel=episode-script"],
     ["연재 관리", "/production"], ["회차 마감", "/production"], ["마감", "/production"],
     ["팀 검수", "/production"], ["작품 운영", "/production"], ["deadline", "/production"],
     ["게시 정보 파일", "/publish"], ["독자 반응", "/studio/growth"], ["연재 캘린더", "/calendar"],

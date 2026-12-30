@@ -198,6 +198,10 @@ describe("Studio user manual content", () => {
     const sequence = findManualArticle("episode-flow")?.sections.find(section => section.id === "episode-sequence");
     expect(sequence?.paragraphs.join(" ")).toContain("4화 다른 전개 보기");
     expect(sequence?.paragraphs.join(" ")).toContain("전개 변경 취소");
+    expect(searchManual("여러 화 컷 수 한 번에 입력")[0]?.id).toBe("episode-flow");
+    expect(sequence?.paragraphs.join(" ")).toContain("-, -, 14, -, -");
+    expect(sequence?.paragraphs.join(" ")).toContain("목차에 반영");
+    expect(sequence?.paragraphs.join(" ")).toContain("컷 수 일괄 변경 취소");
     expect(step("episode-flow", "episode-sequence", 4)).toContain("목표 컷 수 저장");
     expect(sequence?.note).toContain("먼저 편수를 복원");
     expect(sequence?.note).toContain("초안 복사 준비");

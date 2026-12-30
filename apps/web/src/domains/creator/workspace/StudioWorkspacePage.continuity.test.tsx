@@ -3,7 +3,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testi
 import { MemoryRouter, Route, Routes, useLocation, useNavigate } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ReactNode } from "react";
-import type { StudioProjectLibraryEntry } from "../project/project-library-reader";
+import { STUDIO_PROJECT_LIBRARY_STORAGE_KEY, type StudioProjectLibraryEntry } from "../project/project-library-reader";
 import { createStudioProject } from "../project/project-library-store";
 import { createStudioProjectDocument, trashStudioProjectDocument } from "../project/project-document-store";
 import { writeStudioExactResumeContext } from "./exact-resume-context";
@@ -46,6 +46,7 @@ function App({ entries = ["/home"] }: { entries?: string[] }) {
     <Route path="/home" element={<StudioWorkspacePage />} />
     <Route path="/team" element={<StudioWorkspacePage surface="team" />} />
     <Route path="/hub" element={<StudioWorkspacePage surface="hub" />} />
+    <Route path="/studio/p/:projectId/story" element={<div>대본 편집 화면</div>} />
   </Routes></MemoryRouter>;
 }
 function nav(name: string) { return within(screen.getByRole("navigation", { name: "주 메뉴" })).getByRole("link", { name }); }
@@ -57,6 +58,61 @@ beforeEach(() => {
 afterEach(() => { cleanup(); vi.clearAllMocks(); });
 
 describe("studio workspace continuity and safe recovery", () => {
+  const draftEntry = "/home?scope=personal&panel=episode-script";
+  const pick = () => fireEvent.click(screen.getByRole("button", { name: /작품 older\s*작품 ID: older/u }));
+  const writeProjects = (projects: StudioProjectLibraryEntry[]) => {
+    const value = JSON.stringify({ schemaVersion: 1, projects });
+    localStorage.setItem(STUDIO_PROJECT_LIBRARY_STORAGE_KEY, value);
+    return value;
+  };
+  it("집필 검색 결과에서는 최근 작품을 열지 않고 고른 작품의 내 대본으로만 이동한다", () => {
+    const before = writeProjects(state.projects);
+    render(<App entries={[draftEntry]} />);
+    expect(screen.getByTestId("location").textContent).toBe(draftEntry);
+    expect(screen.getByText(/작품을 고르면 ‘내 대본’이 열려요/u)).toBeTruthy();
+    expect(screen.queryByText(/선택해도 원고가 열리거나/u)).toBeNull();
+    pick();
+    expect(screen.getByTestId("location").textContent).toBe("/studio/p/older/story?uiMode=focus&view=script");
+    expect(localStorage.getItem(STUDIO_PROJECT_LIBRARY_STORAGE_KEY)).toBe(before);
+    fireEvent.click(screen.getByRole("button", { name: "뒤로" }));
+    expect(screen.getByTestId("location").textContent).toBe(draftEntry);
+    fireEvent.click(screen.getByRole("button", { name: /개인 작업실.*작품을 선택하지 않고/u }));
+    expect(screen.getByTestId("location").textContent).toBe("/home?scope=personal");
+  });
+  it.each(["archive", "delete", "rename", "storage"])("작품을 고르기 전에 목록이 바뀌면(%s) 다른 작품으로 넘어가지 않는다", change => {
+    writeProjects(state.projects);
+    render(<App entries={[draftEntry]} />);
+    if (change === "storage") {
+      vi.spyOn(Storage.prototype, "getItem").mockImplementationOnce(() => { throw new DOMException("읽기 실패"); });
+    } else if (change === "delete") {
+      writeProjects(state.projects.filter(item => item.id !== "older"));
+    } else {
+      writeProjects(state.projects.map(item => item.id !== "older" ? item : change === "archive"
+        ? { ...item, status: "archived" } : { ...item, title: "다른 탭에서 바꾼 제목" }));
+    }
+    try {
+      pick();
+      expect(screen.getByTestId("location").textContent).toBe(draftEntry);
+      expect(state.reload).toHaveBeenCalledOnce();
+      expect(screen.getByRole("alert").textContent).toContain("작품 목록");
+    } finally { vi.restoreAllMocks(); }
+  });
+  it.each([`${draftEntry}&project=older`, "/team?scope=personal&panel=episode-script", "/hub?scope=personal&panel=episode-script"])(
+    "개인 작업실의 집필 검색과 다른 주소에서는 작품 선택 창이나 대본을 열지 않는다 (%s)", entry => {
+      const before = writeProjects(state.projects);
+      render(<App entries={[entry]} />);
+      expect(screen.queryByText(/작품을 고르면 ‘내 대본’이 열려요/u)).toBeNull();
+      expect(screen.getByTestId("location").textContent).toBe(entry);
+      expect(localStorage.getItem(STUDIO_PROJECT_LIBRARY_STORAGE_KEY)).toBe(before);
+    },
+  );
+  it("집필할 작품이 없으면 새 작품과 회차 안내로 이어진다", () => {
+    state.projects = [];
+    render(<App entries={[draftEntry]} />);
+    expect(screen.getByRole("link", { name: "회차 기획 방법 보기" }).getAttribute("href")).toBe("/studio/manual/episode-flow#episode-sequence");
+    expect(screen.getByTestId("location").textContent).toBe(draftEntry);
+  });
+
   it("keeps the selected work on the unified home destination without leaking it into public routes", () => {
     render(<App entries={["/home?project=older"]} />);
     expect(nav("작업 홈").getAttribute("href")).toBe("/home?project=older");
