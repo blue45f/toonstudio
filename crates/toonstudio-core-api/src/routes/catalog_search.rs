@@ -84,7 +84,7 @@ fn title_matches_filter(
         }
     }
     if let Some(q_lower) = ql {
-        if !snap.search_haystack_lower[idx].contains(q_lower) {
+        if !snap.search_haystack(idx).contains(q_lower) {
             return false;
         }
     }
