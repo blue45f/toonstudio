@@ -10,16 +10,35 @@ export function selectionEdgeStrips(inset: number): SelectionPolygonSubpath[] {
     rect(0, 0, 1, inset), rect(0, 1 - inset, 1, 1)];
 }
 
-/** 생성된 네 띠 전체가 같은 순서와 좌표일 때만 경계로 인식한다. */
+/** 좌우/상하 반전과 직각 회전 후에도 같은 사각형의 순환·역순 꼭짓점을 인식한다. */
+function sameEdgeRectangle(actual: SelectionSubpath, expected: SelectionPolygonSubpath): boolean {
+  if (actual.kind === "brush" || actual.mode !== "add" || actual.points.length !== 4) return false;
+  const near = (a: SelPoint, b: SelPoint) => Math.abs(a.x - b.x) <= 1e-8 && Math.abs(a.y - b.y) <= 1e-8;
+  return [0, 1, 2, 3].some((start) => [1, -1].some((direction) =>
+    expected.points.every((point, i) => {
+      const candidate = actual.points[(start + direction * i + 4) % 4];
+      return candidate !== undefined && near(candidate, point);
+    }),
+  ));
+}
+
+/** 네 방향 띠 전체가 동일한 두께의 사각형일 때만 경계로 인식한다. */
 export function readSelectionEdgeInset(paths: readonly SelectionSubpath[], start: number): number | null {
-  const inset = paths[start]?.points[1]?.x;
-  if (inset === undefined || inset <= 0 || inset > 0.45 || start + 4 > paths.length) return null;
-  const expected = selectionEdgeStrips(inset);
-  return expected.every((strip, offset) => {
-    const actual = paths[start + offset];
-    return actual?.kind !== "brush" && actual?.mode === "add" && actual.points.length === 4 &&
-      strip.points.every((point, i) => point.x === actual.points[i]?.x && point.y === actual.points[i]?.y);
-  }) ? inset : null;
+  const group = paths.slice(start, start + 4);
+  const first = group[0];
+  if (group.length !== 4 || !first || first.kind === "brush" || first.points.length !== 4) return null;
+  const xs = first.points.map((point) => point.x);
+  const ys = first.points.map((point) => point.y);
+  const inset = Math.min(Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys));
+  if (!Number.isFinite(inset) || inset <= 0 || inset > 0.45 + 1e-8) return null;
+  const expected = selectionEdgeStrips(Math.min(0.45, inset));
+  const matched = new Set<number>();
+  for (const actual of group) {
+    const index = expected.findIndex((strip, i) => !matched.has(i) && sameEdgeRectangle(actual, strip));
+    if (index < 0) return null;
+    matched.add(index);
+  }
+  return Math.min(0.45, inset);
 }
 
 /** 일반 폴리곤의 방사형 확장·축소. 축소 중 중심을 넘는 경로는 폐기한다. */

@@ -508,6 +508,26 @@ describe("selectAllPixels / expandContractSelection", () => {
     expect(pointInSelection(restored, { x: 0.5, y: 0.5 })).toBe(false);
   });
 
+  it.each(["x", "y", "rotate"] as const)("반전 경계를 %s 변환한 뒤 재확장해도 네 가장자리가 복원된다", (transform) => {
+    const hole = toggleSelectionInvert(addSelectionSubpath(null, "add",
+      rectSelectionPolygon({ x: 0.35, y: 0.35 }, { x: 0.65, y: 0.65 }))!);
+    const contracted = expandContractSelection(hole, -0.1);
+    const transformed = transform === "rotate" ? rotateSelection(contracted, 90) : flipSelection(contracted, transform);
+    const restored = expandContractSelection(transformed, 0.1);
+    const twice = expandContractSelection(transformed, -0.1);
+    for (const point of [{ x: 0.05, y: 0.5 }, { x: 0.95, y: 0.5 }, { x: 0.5, y: 0.05 }, { x: 0.5, y: 0.95 }]) {
+      expect(pointInSelection(transformed, point)).toBe(false);
+      expect(pointInSelection(restored, point)).toBe(true);
+    }
+    for (const point of [{ x: 0.15, y: 0.5 }, { x: 0.85, y: 0.5 }, { x: 0.5, y: 0.15 }, { x: 0.5, y: 0.85 }]) {
+      expect(pointInSelection(transformed, point)).toBe(true);
+      expect(pointInSelection(twice, point)).toBe(false);
+    }
+    expect(restored?.subpaths).toHaveLength(1);
+    expect(twice?.subpaths).toHaveLength(5);
+    expect(pointInSelection(restored, { x: 0.5, y: 0.5 })).toBe(false);
+  });
+
   it("경계 축소 뒤 덮어쓴 경로도 다음 축소에서 이미지 가장자리를 제외한다", () => {
     const hole = toggleSelectionInvert(addSelectionSubpath(null, "add",
       rectSelectionPolygon({ x: 0.35, y: 0.35 }, { x: 0.65, y: 0.65 }))!);
