@@ -67,7 +67,8 @@ function pathWithin(pathname: string, prefix: string): boolean {
 export function classifyFederatedRoute(request: Request): FederatedRoute {
   const requestUrl = new URL(request.url);
   if (
-    pathWithin(requestUrl.pathname, "/studio-live")
+    pathWithin(requestUrl.pathname, "/socket.io")
+    || pathWithin(requestUrl.pathname, "/studio-live")
     || pathWithin(requestUrl.pathname, "/studio-live-collab")
     || pathWithin(requestUrl.pathname, "/api/realtime")
     || pathWithin(requestUrl.pathname, "/api/studio-live")

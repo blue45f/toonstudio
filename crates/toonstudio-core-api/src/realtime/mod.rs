@@ -89,14 +89,12 @@ fn matches_segment(path: &str, prefix: &str) -> bool {
             .is_some_and(|rest| rest.starts_with('/'))
 }
 
-pub fn is_native_realtime_path(path: &str, config: &ServerConfig) -> bool {
-    if path == STUDIO_STROKES_WS_PATH {
-        return true;
-    }
-    if matches_segment(path, NATIVE_LIVE_PATH) || matches_segment(path, NATIVE_LIVE_COLLAB_PATH) {
-        return config.use_native_realtime();
-    }
-    false
+pub fn is_native_realtime_path(path: &str, _config: &ServerConfig) -> bool {
+    // The native wire paths have always belonged to Rust, including hybrid mode.
+    // A legacy Socket.IO upstream cannot parse this protocol.
+    path == STUDIO_STROKES_WS_PATH
+        || matches_segment(path, NATIVE_LIVE_PATH)
+        || matches_segment(path, NATIVE_LIVE_COLLAB_PATH)
 }
 
 pub fn is_native_ws_upgrade_request(req: &HttpRequest, config: &ServerConfig) -> bool {

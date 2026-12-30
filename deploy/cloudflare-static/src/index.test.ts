@@ -147,6 +147,8 @@ describe("Cloudflare static gateway", () => {
     expect(wrangler.assets?.run_worker_first).toEqual([
       "/api",
       "/api/*",
+      "/socket.io",
+      "/socket.io/*",
       "/studio-live",
       "/studio-live/*",
       "/studio-live-collab",
@@ -504,6 +506,7 @@ describe("Cloudflare static gateway", () => {
       ["/api/fortune/today", "playground.example.test", "playground"],
       ["/api/play/session", "playground.example.test", "playground"],
       ["/api/admin/community/posts", "admin.example.test", "admin"],
+      ["/socket.io/", "realtime.example.test", "realtime"],
       ["/studio-live", "realtime.example.test", "realtime"],
       ["/studio-live-collab", "realtime.example.test", "realtime"],
     ] as const;
