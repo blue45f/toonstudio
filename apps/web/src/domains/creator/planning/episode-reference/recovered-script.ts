@@ -37,17 +37,20 @@ export function createScriptRecovery() {
     bubbles++;
   }
 
-  function finish(counts: readonly number[], ko = true, speakerFor?: SpeakerLookup): RecoveredScript {
+  function finish(counts: readonly number[], ko = true, speakerFor?: SpeakerLookup, numbers?: readonly number[]): RecoveredScript {
     if (issue) return { error: issue };
     if (!bubbles) return { error: "empty" };
     if (!counts.length || counts.length > MAX_STORY_CHAPTERS) return { error: "panels" };
+    if (numbers && (numbers.length !== counts.length || numbers.some((n, i) =>
+      !Number.isSafeInteger(n) || n < 1 || n > 9999 || n <= (numbers[i - 1] ?? 0)))) return { error: "panels" };
     const lines: string[] = [];
     const names = new Map<number, string>();
     let total = size, blankPanels = 0, used = 0;
     for (const [i, count] of counts.entries()) {
       if (!Number.isSafeInteger(count) || count < 1) return { error: "panels" };
       if (count > 8000) return { error: "size" };
-      const heading = ko ? `${i + 1}화` : `Ep. ${i + 1}`;
+      const episode = numbers?.[i] ?? i + 1;
+      const heading = ko ? `${episode}화` : `Ep. ${episode}`;
       total += heading.length + (i ? 1 : 0);
       lines.push(heading);
       const start = lines.length;

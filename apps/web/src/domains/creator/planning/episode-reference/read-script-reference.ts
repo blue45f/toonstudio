@@ -79,7 +79,8 @@ function scriptMetrics(
     panels,
     count: omitted ? 0 : plan?.beats.length ?? panels.length,
     check: !marked || numberingIssue,
-    script: { marked, scenes, dialogue, speakers: speakers.size, ending, omitted, numberingIssue, unnumberedCues: [...unnumberedCues] },
+    script: { episodeNumber: episode.episodeNumber, marked, scenes, dialogue, speakers: speakers.size, ending, omitted,
+      numberingIssue, unnumberedCues: [...unnumberedCues] },
   };
 }
 

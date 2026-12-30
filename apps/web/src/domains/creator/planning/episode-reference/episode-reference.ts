@@ -63,7 +63,9 @@ export interface ReferenceEpisode {
   readonly panels: readonly ReferencePanel[];
   readonly count: number;
   readonly check: boolean;
+  readonly missingPages?: boolean;
   readonly script?: {
+    readonly episodeNumber?: number;
     readonly unnumberedCues: readonly string[];
     readonly marked: boolean;
     readonly scenes: number;

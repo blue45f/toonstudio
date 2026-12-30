@@ -1,4 +1,4 @@
-import { useId, useLayoutEffect, useRef, useState } from "react";
+import { useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { PANEL_IMPORT_RIGHTS_STATEMENT_KO } from "@toonstudio/contracts/panel-import-rights";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import type { PanelDetectSensitivity } from "../../panel-detect/panel-detect-types";
@@ -14,6 +14,8 @@ import type { ComparisonSession } from "./script-comparison";
 import { referenceButton, referenceField } from "./reference-styles";
 import { StudioReferencePlan, type ReferenceDestination } from "./StudioReferencePlan";
 import { RecoveredEditor, StudioRecoveredScript } from "./StudioRecoveredScript";
+import { groupImageFiles, type PageGrouping } from "./reference-image-groups";
+import { StudioPageGroups } from "./StudioPageGroups";
 
 interface Props extends ReferenceDestination {
   readonly title: string;
@@ -21,7 +23,6 @@ interface Props extends ReferenceDestination {
 }
 
 type Input = "current" | "paste" | "images" | "recovered";
-const fileOrder = new Intl.Collator("ko", { numeric: true });
 
 export function StudioEpisodeReference({ title, body, ...destination }: Props) {
   const t = useBilingual("StudioEpisodeSequence");
@@ -38,7 +39,7 @@ export function StudioEpisodeReference({ title, body, ...destination }: Props) {
   const [transcript, setTranscript] = useState<RecoveredScript>();
   const [recovered, setRecovered] = useState<string | null>(null);
   const [compare, setCompare] = useState<"none" | "current" | "paste">("none");
-  const [combine, setCombine] = useState(true);
+  const [grouping, setGrouping] = useState<PageGrouping>("together");
   const [sensitivity, setSensitivity] = useState<PanelDetectSensitivity>("normal");
   const [episodes, setEpisodes] = useState<readonly ReferenceEpisode[]>([]);
   const [error, setError] = useState("");
@@ -74,11 +75,14 @@ export function StudioEpisodeReference({ title, body, ...destination }: Props) {
   const script = mode === "recovered" ? recovered ?? ""
     : mode === "current" || (comparing && compare === "current") ? body : text;
   const tooManyFiles = mode === "images" && files.length > MAX_STORY_CHAPTERS;
+  const pagePlan = useMemo(() => groupImageFiles(tooManyFiles ? [] : files, grouping, destination.ko),
+    [files, grouping, tooManyFiles, destination.ko]);
   const overLimit = tooManyFiles || ((mode !== "images" || comparing) && script.length > MAX_STORY_SCRIPT_CHARS);
   const canTrack = mode !== "images" || recognize;
   const prop = canTrack ? propName(propText) : "";
   const invalidProp = canTrack && Boolean(propText.trim() && !prop);
-  const ready = !invalidProp && (mode === "images" ? files.length && licensed && (!comparing || script.trim()) : script.trim());
+  const ready = !invalidProp && (mode === "images"
+    ? files.length && licensed && !("error" in pagePlan) && (!comparing || script.trim()) : script.trim());
   const analyze = async () => {
     if (task.current || overLimit || !ready) return;
     const controller = new AbortController();
@@ -90,14 +94,18 @@ export function StudioEpisodeReference({ title, body, ...destination }: Props) {
     const tracker = prop ? trackReferenceProp(prop) : undefined;
     try {
       if (mode === "images") {
+        if ("error" in pagePlan) return;
+        const { groups, numbers } = pagePlan;
         let comparison: ComparisonSession | undefined;
         if (comparing) {
           const { prepareScriptComparison } = await import("./script-comparison");
           if (signal.aborted) return;
-          const result = prepareScriptComparison(script, combine ? 1 : files.length, recognize, recover);
+          const result = prepareScriptComparison(script, numbers ?? groups.length, recognize, recover);
           if ("error" in result) {
             setError({
               script: t("대조할 대본의 회차 구분과 본문을 확인해 주세요.", "Check the episode headings and text in your comparison script."),
+              order: t(`대본도 파일과 같은 회차 순서로 적어 주세요. 선택한 원고는 ${numbers?.join(", ")}화예요.`,
+                `Use the same episode numbers in the script, in order. Selected episodes are ${numbers?.join(", ")}.`),
               count: t("이미지 묶음과 대본의 편수가 달라요. 파일을 묶는 방식이나 대본의 회차 구분을 확인해 주세요.",
                 "Image groups and script episodes differ in number. Check the grouping or the episode headings."),
               numbering: t("컷 번호를 표시할 때는 회차마다 1컷부터 차례로 쓰고 대사는 컷 번호 뒤에 적어 주세요.",
@@ -112,12 +120,12 @@ export function StudioEpisodeReference({ title, body, ...destination }: Props) {
         if (signal.aborted) return;
         try {
           const recovery = licensed && recognize && recover ? createScriptRecovery() : undefined;
-          const result = await readImageReference(files, {
+          const result = await readImageReference(groups, {
             onDialogue: recovery || tracker ? (i, panel, line) => {
               recovery?.read(i, panel, line);
               tracker?.read(i, panel, line);
             } : undefined,
-            signal, licensed, sensitivity, recognize, combine, comparison, title: t("한 화로 묶은 원고", "Pages from one episode"),
+            signal, licensed, sensitivity, recognize, comparison,
             onProgress(value) {
               if (signal.aborted) return;
               fileIndex = value.index;
@@ -127,11 +135,11 @@ export function StudioEpisodeReference({ title, body, ...destination }: Props) {
           if (!signal.aborted) {
             setEpisodes(result);
             setTracked(tracker?.result());
-            setTranscript(recovery?.finish(result.map(item => item.count), destination.ko, comparison?.speakerFor));
+            setTranscript(recovery?.finish(result.map(item => item.count), destination.ko, comparison?.speakerFor, numbers));
           }
         } catch (cause) {
           if (signal.aborted) return;
-          const name = files[fileIndex]?.name ?? "";
+          const name = groups.flatMap(group => group.files)[fileIndex]?.name ?? "";
           const issue = imageFailure(cause);
           const detail = issue === "file-too-large" || issue === "too-many-pixels"
             ? t("이 기기에서 읽기엔 이미지가 커요. 여러 장으로 나눠 주세요.", "The image is too large for this device. Split it into smaller pages.")
@@ -220,22 +228,14 @@ export function StudioEpisodeReference({ title, body, ...destination }: Props) {
               reset();
               setLicensed(false);
               setRecover(false);
-              setFiles(list.sort((a, b) => fileOrder.compare(a.name, b.name)));
+              if (list.length < 2) setGrouping("together");
+              setFiles(list);
             }} />
         </label>
         <p className="leading-6">{t("PNG, JPG, WebP · 한 장에 48MB까지 · 파일 이름의 숫자 순으로 한 장씩 읽어요.",
           "PNG, JPG, WebP · Up to 48 MB per image. Files are read in numeric filename order, one at a time.")}</p>
-        {files.length > 1 && !overLimit && <>
-          <p className="max-h-24 overflow-y-auto">{files.map(file => file.name).join(" → ")}</p>
-          <div className="flex flex-wrap gap-2">
-            <button type="button" className={referenceButton} aria-pressed={combine} onClick={() => { reset(); setCombine(true); }}>
-              {t("한 화로 이어서", "Pages of one episode")}
-            </button>
-            <button type="button" className={referenceButton} aria-pressed={!combine} onClick={() => { reset(); setCombine(false); }}>
-              {t("파일마다 한 화", "One episode per file")}
-            </button>
-          </div>
-        </>}
+        {files.length > 1 && !tooManyFiles && <StudioPageGroups mode={grouping} plan={pagePlan}
+          onChange={value => { reset(); setGrouping(value); }} />}
         <label className="block font-semibold">{t("컷 경계 감도", "Panel detection sensitivity")}
           <select className={referenceField} value={sensitivity} onChange={event => {
             const value = event.target.value;
@@ -250,7 +250,9 @@ export function StudioEpisodeReference({ title, body, ...destination }: Props) {
           onChange={value => { reset(); setRecognize(value); setRecover(false); if (!value) setPropText(""); }} />
         {recognize && <ReferenceCheck label={t("읽은 대사를 컷별 대본으로 정리", "Build a script from recognized dialogue")}
           checked={recover} onChange={value => { reset(); setRecover(value); }} />}
-        {comparing && <p className="text-sm leading-6">{combine
+        {comparing && <p className="text-sm leading-6">{grouping === "numbered"
+          ? t("파일의 회차 번호와 대본에 적은 회차 번호를 순서대로 맞춰요.", "Match the episode numbers in the files and script, in order.")
+          : grouping === "together"
           ? t("여러 장을 한 화로 이어 대본 한 편과 비교해요.", "Compare all pages as one episode with a single script.")
           : t("파일 이름의 숫자 순서와 대본의 회차 순서대로 한 편씩 비교해요.", "Compare files in numeric filename order with scripts in the order entered.")}
           {" "}{recognize

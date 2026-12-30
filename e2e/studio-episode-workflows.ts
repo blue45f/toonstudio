@@ -72,10 +72,26 @@ export async function checkReferenceSequence(page: Page, info: TestInfo) {
     ctx.fillText("Hello!", 115, 100);
     return canvas.toDataURL().slice("data:image/png;base64,".length);
   });
-  await analysis.getByLabel("원고 이미지 선택").setInputFiles({
-    name: "승강장-01.png", mimeType: "image/png", buffer: Buffer.from(png, "base64"),
-  });
+  const picker = analysis.getByLabel("원고 이미지 선택");
+  const pageFile = (name: string) => ({ name, mimeType: "image/png", buffer: Buffer.from(png, "base64") });
   const read = analysis.getByRole("button", { name: "원고 분석하기" });
+  await picker.setInputFiles(["10화-01.png", "8화-02.png", "8화-01.png"].map(pageFile));
+  await analysis.getByRole("button", { name: "파일 이름의 회차대로" }).click();
+  const order = analysis.getByRole("list", { name: "회차별 이미지 순서" });
+  await expect(order.getByRole("listitem")).toHaveCount(2);
+  await expect(order.getByRole("listitem").first()).toContainText("8화-01.png → 8화-02.png");
+  await expect(order.getByRole("listitem").last()).toContainText("10화-01.png");
+  await expect(read).toBeDisabled();
+  await analysis.getByRole("checkbox", { name: /내가 권리를 가진/ }).check();
+  await read.click();
+  await expect(analysis.getByText("분석한 원고 2편")).toBeVisible({ timeout: 45_000 });
+  await expect(analysis.getByRole("spinbutton", { name: "1번째 원고 참고할 컷 수" })).toHaveValue("6");
+  await expect(analysis.getByRole("spinbutton", { name: "2번째 원고 참고할 컷 수" })).toHaveValue("3");
+  await order.evaluate(el => el.scrollIntoView({ block: "center" }));
+  await checkPage(page, info, "파일 이름으로 회차 묶기", surface);
+  await picker.setInputFiles(pageFile("승강장-01.png"));
+  await expect(analysis.getByText("분석한 원고 2편")).toHaveCount(0);
+  await expect(analysis.getByRole("checkbox", { name: /내가 권리를 가진/ })).not.toBeChecked();
   await expect(read).toBeDisabled();
   await analysis.getByRole("combobox", { name: "이미지와 대조할 대본" }).selectOption("paste");
   await analysis.getByRole("textbox", { name: "대조할 대본 본문" }).fill("1화\n1컷 표가 떨어진다.\n2컷 지우: Hello!");
