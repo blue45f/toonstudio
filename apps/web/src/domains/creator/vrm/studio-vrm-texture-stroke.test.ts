@@ -62,6 +62,8 @@ describe("studio-vrm-texture-stroke spacing", () => {
     const coarse = planStudioVrmTextureStroke(INK, line(2, 0.2), SIZE);
     const fine = planStudioVrmTextureStroke(INK, line(11, 0.02), SIZE);
     expect(Math.abs(coarse.ops.length - fine.ops.length)).toBeLessThanOrEqual(2);
+    // UV 샘플 밀도를 속도로 해석하면 동일 경로에서 굵기와 간격이 달라진다.
+    for (const op of [...coarse.ops, ...fine.ops]) expect(op.radius).toBeCloseTo(INK.sizeTexels / 2, 8);
   });
 
   it("scales dab radius with the requested texel size", () => {

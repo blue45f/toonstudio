@@ -5,17 +5,16 @@
  * 이 walker에 샘플 하나씩 추가한다. geometry/sample 배열을 보관하거나 이미 처리한 prefix를
  * 다시 계획하지 않으며, 각 append는 새 선분 하나만 걸어 새 op suffix만 반환한다.
  *
- * stamp segment 수학은 `studio-brush-stamp-engine`의 순수 내부 walker와 의도적으로 동일하다.
+ * stamp segment 수학은 `studio-brush-stamp-engine`의 동일한 증분 planner에 직접 위임한다.
  * 이 모듈의 parity 테스트가 모든 브러시·필압·심·wrap 조합에서 batch 결과와 동등함을 고정한다.
  */
 
 import {
   beginStampWalker,
+  planStudioStampBrushDot,
+  planStudioStampBrushSegment,
   STUDIO_STAMP_BRUSH_MAX_DABS,
-  studioStampInkSpeedFactor,
   type StudioStampBrushDab,
-  type StudioStampBrushKind,
-  type StudioStampBrushStyle,
   type StudioStampWalkerState,
 } from "../brush/studio-brush-stamp-engine";
 
@@ -34,25 +33,6 @@ import {
 
 import type { StudioVrmTexturePaintOp } from "./studio-vrm-texture-paint-ops";
 import type { StudioVrmTextureSize } from "./studio-vrm-texture-uv";
-
-/**
- * `resolveStudioVrmTextureStrokeBrush`가 만드는 스타일은 항상 `spacingRatio`를 실어 오므로
- * 이 표는 손으로 조립한 스타일의 폴백일 뿐이다. 값은 studio-brush-stamp-engine 의
- * STAMP_SPACING_RATIO 와 동일하게 유지한다 — walker 가 batch planner(저장/재생 기준 규약)와
- * 다른 간격으로 걸으면 라이브 dab 위치가 재생과 어긋난다.
- */
-const STAMP_SPACING_RATIO: Readonly<Record<StudioStampBrushKind, number>> = Object.freeze({
-  airbrush: 0.12,
-  pencil: 0.24,
-  ink: 0.32,
-  watercolor: 0.09,
-  mypaint: 0.2,
-  "krita-auto": 0.15,
-  crayon: 0.16,
-  chalk: 0.14,
-  charcoal: 0.18,
-  pastel: 0.13,
-});
 
 export interface StudioVrmTextureStrokeWalkerSnapshot {
   readonly runs: number;
@@ -86,76 +66,6 @@ interface ActiveRun {
   readonly dabLimit: number;
 }
 
-function clamp01(value: number): number {
-  return Math.min(1, Math.max(0, value));
-}
-
-function pressureRadius(style: StudioStampBrushStyle, pressure: number): number {
-  const ratio =
-    clamp01(style.minSizeRatio) + (1 - clamp01(style.minSizeRatio)) * clamp01(pressure);
-  return Math.max(0.35, (style.size / 2) * ratio);
-}
-
-// 잉크 속도 감쇠는 studio-brush-stamp-engine 에서 직접 가져온다. 이 모듈은 walk 루프를 batch
-// planner 와 의도적으로 이중화하지만, 감쇠 산식까지 복사해 두었더니 획 머리 이징이 batch 쪽에만
-// 들어가면서 두 경로의 반지름이 갈렸다(패리티 테스트가 정확히 이걸 잡았다). 루프는 그대로 두고
-// 산식만 한 곳에서 읽는다.
-
-/**
- * 기존 stamp engine의 segment core와 같은 상태 전이. public Canvas API를 우회해 fake context를
- * 만들지 않고 논리 dab을 직접 방출하기 위해 이 작은 순수 루프만 독립 모듈에 둔다.
- */
-function walkIncrementalStampSegment(
-  style: StudioStampBrushStyle,
-  state: StudioStampWalkerState,
-  x: number,
-  y: number,
-  pressure: number,
-  maximumDabs: number,
-  emit: (dab: StudioStampBrushDab) => void,
-): void {
-  if (!Number.isFinite(x) || !Number.isFinite(y)) return;
-  const safePressure = Number.isFinite(pressure) ? clamp01(pressure) : 0.5;
-  const dx = x - state.lastX;
-  const dy = y - state.lastY;
-  const distance = Math.hypot(dx, dy);
-  if (!Number.isFinite(distance) || distance <= 0) return;
-  const normalizedSpeed = style.kind === "ink" ? distance / Math.max(1, style.size) : 0;
-  const baseAlpha = clamp01(style.flow) * clamp01(style.opacity);
-  let travelled = state.residual;
-  const spacingOf = (samplePressure: number): number =>
-    Math.max(
-      0.5,
-      pressureRadius(style, samplePressure)
-        * 2
-        * (style.spacingRatio ?? STAMP_SPACING_RATIO[style.kind]),
-    );
-  if (travelled === 0 && state.stampIndex > 0) {
-    travelled = spacingOf(state.lastPressure);
-  }
-  while (travelled <= distance && state.stampIndex < maximumDabs) {
-    const t = distance === 0 ? 0 : travelled / distance;
-    const px = state.lastX + dx * t;
-    const py = state.lastY + dy * t;
-    const interpolatedPressure =
-      state.lastPressure + (safePressure - state.lastPressure) * t;
-    emit({
-      x: px,
-      y: py,
-      radius: pressureRadius(style, interpolatedPressure)
-        * studioStampInkSpeedFactor(style, normalizedSpeed, state.stampIndex),
-      alpha: baseAlpha,
-      index: state.stampIndex,
-    });
-    state.stampIndex += 1;
-    travelled += spacingOf(interpolatedPressure);
-  }
-  state.residual = state.stampIndex >= maximumDabs ? 0 : travelled - distance;
-  state.lastX = x;
-  state.lastY = y;
-  state.lastPressure = safePressure;
-}
-
 function normalizedMaxDabs(value: unknown): number {
   return typeof value === "number" && Number.isFinite(value)
     ? Math.max(0, Math.min(STUDIO_STAMP_BRUSH_MAX_DABS, Math.floor(value)))
@@ -173,19 +83,6 @@ function copyOptions(
   options: StudioVrmTextureStrokePlanOptions,
 ): StudioVrmTextureStrokePlanOptions {
   return Object.freeze({ ...options });
-}
-
-function createDot(
-  brush: StudioStampBrushStyle,
-  sample: StudioVrmTextureResolvedStrokeSample,
-): StudioStampBrushDab {
-  return {
-    x: sample.point.x,
-    y: sample.point.y,
-    radius: pressureRadius(brush, sample.pressure),
-    alpha: clamp01(brush.flow) * clamp01(brush.opacity),
-    index: 0,
-  };
 }
 
 /**
@@ -265,8 +162,16 @@ export function createStudioVrmTextureStrokeWalker(
     const state = beginStampWalker(sample.point.x, sample.point.y, sample.pressure);
     activeRun = { state, dabLimit: maxDabs - dabCount };
     if (activeRun.dabLimit <= 0 || availableDabsByOpBudget() <= 0) return;
-    if (appendDab(createDot(brush as StudioStampBrushStyle, sample), suffix)) {
+    if (!brush) return;
+    const initial = planStudioStampBrushDot(brush, sample.point.x, sample.point.y, sample.pressure, activeRun.dabLimit);
+    let accepted = 0;
+    for (const dab of initial) {
+      if (!appendDab(dab, suffix)) break;
+      accepted += 1;
+    }
+    if (accepted > 0) {
       state.stampIndex = 1;
+      state.emittedDabs = accepted;
     }
   }
 
@@ -282,20 +187,14 @@ export function createStudioVrmTextureStrokeWalker(
     if (available <= 0) return;
     const maximumRunDabs = Math.min(
       activeRun.dabLimit,
-      activeRun.state.stampIndex + available,
+      (activeRun.state.emittedDabs ?? activeRun.state.stampIndex) + available,
     );
-    if (maximumRunDabs <= activeRun.state.stampIndex) return;
-    walkIncrementalStampSegment(
-      brush,
-      activeRun.state,
-      sample.point.x,
-      sample.point.y,
-      sample.pressure,
-      maximumRunDabs,
-      (dab) => {
-        appendDab(dab, suffix);
-      },
-    );
+    if (maximumRunDabs <= (activeRun.state.emittedDabs ?? activeRun.state.stampIndex)) return;
+    for (const dab of planStudioStampBrushSegment(
+      brush, activeRun.state, sample.point.x, sample.point.y, sample.pressure, maximumRunDabs,
+    )) {
+      if (!appendDab(dab, suffix)) break;
+    }
   }
 
   return Object.freeze({

@@ -7,7 +7,8 @@
  *    다른 부위(얼굴 vs 옷자락)에서는 텍셀 이동량이 몇 배씩 달라진다. 화면 간격으로 dab 을
  *    찍으면 밀도가 높은 곳은 뭉치고 낮은 곳은 끊긴다. 그래서 히트를 먼저 텍셀 좌표로 바꾼 뒤,
  *    Studio 의 기존 2D 스탬프 엔진(`studio-brush-stamp-engine`)에 **텍셀 좌표 폴리라인**을
- *    그대로 먹인다 — 브러시 종류별 간격비·필압 반응·잉크 속도 감쇠가 2D 캔버스와 동일해진다.
+ *    그대로 먹인다 — 브러시 종류별 간격비·필압 반응은 2D 캔버스와 동일하다. 시간 정보가 없는
+ *    UV 입력에서는 샘플 간 거리로 잉크 속도를 추측하지 않아 입력 분할에 무관한 간격을 유지한다.
  *
  * 2) **UV 심(seam)에서는 획을 끊는다.** 3D 상으로는 연속인 두 히트가 서로 다른 UV 아일랜드에
  *    떨어지면 텍스처 공간에서는 아틀라스를 가로지르는 긴 선분이 된다. 그대로 걸으면 관계없는
@@ -120,11 +121,12 @@ function normalizedPressure(value: unknown): number {
 export function resolveStudioVrmTextureStrokeBrush(
   style: StudioVrmTextureStrokeStyle,
 ): StudioStampBrushStyle {
-  return resolveStudioStampBrushStyle(
+  const brush = resolveStudioStampBrushStyle(
     style.kind,
     { color: style.color, size: style.sizeTexels, opacity: style.opacity },
     style.tuning ?? null,
   );
+  return brush.kind === "ink" ? { ...brush, inkVelocityFromSegment: false } : brush;
 }
 
 function worldDistance(a: StudioVrmVector3, b: StudioVrmVector3): number {
