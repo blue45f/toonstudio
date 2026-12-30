@@ -6,6 +6,12 @@
  *   기존 파일의 420줄 상한과 순환 참조 없는 단방향 의존성을 유지한다.
  */
 
+import {
+  getStudioFoleyWasm64Accelerator,
+  getStudioFoleyWasm64ResetEpoch,
+  registerStudioFoleyWasm64Accelerator,
+  type StudioFoleyFrictionWasm64Accelerator,
+} from "../wasm64/runtime-bridge/wasm64-kernel-accelerator-slots";
 import type { StudioWritingSubstrateId } from "../audio/foley-friction-profiles/studio-live-friction-voice";
 import {
   applyStudioPressureCurve,
@@ -27,21 +33,11 @@ const finiteOr = (v: unknown, fb: number): number =>
 const computeTilt01 = (tx?: number, ty?: number): number =>
   clamp01(Math.hypot(finiteOr(tx, 0), finiteOr(ty, 0)) / 70, 0);
 
-/** 선택적 Rust WASM64(`memory64`/`wasm32`) 실시간 Foley 마찰 Biquad DSP 가속기 인터페이스. */
-export interface StudioFoleyFrictionWasm64Accelerator {
-  readonly backend: "wasm64" | "wasm32" | "js";
-  readonly foleyBiquadFrictionBlock: (
-    out: Float32Array,
-    state: Float32Array,
-    sampleCount: number,
-    channels: 1 | 2,
-    strokeSpeed: number,
-    pressure: number,
-    tiltRad: number,
-    substrateRoughness: number,
-    sampleRate: number,
-  ) => number;
-}
+export {
+  getStudioFoleyWasm64Accelerator,
+  registerStudioFoleyWasm64Accelerator,
+  type StudioFoleyFrictionWasm64Accelerator,
+};
 
 export interface StudioLiveFoleyPcmBlockOptions {
   readonly channels?: 1 | 2;
@@ -60,26 +56,19 @@ export interface StudioLiveFoleyPcmBlockResult {
   readonly accelerated: boolean;
 }
 
-let registeredWasm64FoleyAccelerator: StudioFoleyFrictionWasm64Accelerator | null = null;
 let foleyWarmupPromise: Promise<StudioFoleyFrictionWasm64Accelerator | null> | null = null;
-
-/** 실물 컴파일 Rust WASM64 Foley 마찰 DSP 가속기를 등록하거나 해제(`null`)한다. */
-export function registerStudioFoleyWasm64Accelerator(
-  accelerator: StudioFoleyFrictionWasm64Accelerator | null,
-): void {
-  registeredWasm64FoleyAccelerator = accelerator;
-  if (!accelerator) foleyWarmupPromise = null;
-}
-
-/** 현재 등록된 Rust WASM64 Foley 마찰 DSP 가속기를 조회한다. */
-export function getStudioFoleyWasm64Accelerator(): StudioFoleyFrictionWasm64Accelerator | null {
-  return registeredWasm64FoleyAccelerator;
-}
+let foleyWarmupEpoch = getStudioFoleyWasm64ResetEpoch();
 
 /** 순환 import 없이 Rust WASM64 Foley 마찰 DSP 가속기를 비차단 예열한다. */
 export function ensureStudioFoleyWasm64AcceleratorReady(): Promise<StudioFoleyFrictionWasm64Accelerator | null> {
-  if (registeredWasm64FoleyAccelerator && registeredWasm64FoleyAccelerator.backend !== "js") {
-    return Promise.resolve(registeredWasm64FoleyAccelerator);
+  const registered = getStudioFoleyWasm64Accelerator();
+  if (registered && registered.backend !== "js") {
+    return Promise.resolve(registered);
+  }
+  const epoch = getStudioFoleyWasm64ResetEpoch();
+  if (foleyWarmupEpoch !== epoch) {
+    foleyWarmupPromise = null;
+    foleyWarmupEpoch = epoch;
   }
   if (!foleyWarmupPromise) {
     foleyWarmupPromise = import("../wasm64/runtime-bridge/wasm64-extended-kernels-loader")
@@ -94,7 +83,12 @@ export function ensureStudioFoleyWasm64AcceleratorReady(): Promise<StudioFoleyFr
 }
 
 function triggerFoleyBrowserWarmup(): void {
-  if (registeredWasm64FoleyAccelerator || foleyWarmupPromise) return;
+  const epoch = getStudioFoleyWasm64ResetEpoch();
+  if (foleyWarmupEpoch !== epoch) {
+    foleyWarmupPromise = null;
+    foleyWarmupEpoch = epoch;
+  }
+  if (getStudioFoleyWasm64Accelerator() || foleyWarmupPromise) return;
   const hasHttp =
     typeof fetch === "function" &&
     typeof location !== "undefined" &&
@@ -123,7 +117,7 @@ export function synthesizeLiveStrokeFoleyPcmBlock(
   const state = options.state && options.state.length === 8 ? options.state : new Float32Array(8);
   const pcm = new Float32Array(frames * channels);
   const accel =
-    options.accelerator !== undefined ? options.accelerator : registeredWasm64FoleyAccelerator;
+    options.accelerator !== undefined ? options.accelerator : getStudioFoleyWasm64Accelerator();
   if (options.accelerator === undefined && !accel) {
     triggerFoleyBrowserWarmup();
   }

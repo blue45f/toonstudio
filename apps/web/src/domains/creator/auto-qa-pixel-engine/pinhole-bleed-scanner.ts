@@ -6,55 +6,29 @@
  */
 
 import { tryWasmAutoSealPinholesAndTrimBleed, tryWasmScanPinholeAndColorBleed } from "../wasm64/runtime-bridge/studio-wasm64-natural-media-bridge";
+import type {
+  AutoRedlinePinPayload,
+  AutoSealTrimResult,
+  ColorBleedDefect,
+  PinholeBleedScanResult,
+  PinholeDefect,
+  PinholeFillReason,
+  PixelBoundingBox,
+  PixelDefectKind,
+  ResolvedPinholeBleedScanOptions,
+} from "../wasm64/runtime-bridge/pinhole-bleed-types";
 
-export type PixelDefectKind = "pinhole" | "color-bleed";
-export type PinholeFillReason = "transparent" | "pure-white" | "mixed";
-
-export interface PixelBoundingBox {
-  readonly minX: number;
-  readonly minY: number;
-  readonly maxX: number;
-  readonly maxY: number;
-  readonly width: number;
-  readonly height: number;
-}
-
-export interface AutoRedlinePinPayload {
-  readonly id: string;
-  readonly defectKind: PixelDefectKind;
-  readonly xPx: number;
-  readonly yPx: number;
-  readonly radiusPx: number;
-  readonly pixelCount: number;
-  readonly label: string;
-  readonly labelKo: string;
-  readonly labelEn: string;
-  readonly stage: "coloring";
-  readonly severity: "high" | "medium";
-}
-
-export interface PinholeDefect {
-  readonly id: string;
-  readonly centerX: number;
-  readonly centerY: number;
-  readonly pixelCount: number;
-  readonly bounds: PixelBoundingBox;
-  readonly pixelIndices: readonly number[];
-  readonly reason: PinholeFillReason;
-  readonly redlinePin: AutoRedlinePinPayload;
-}
-
-export interface ColorBleedDefect {
-  readonly id: string;
-  readonly centerX: number;
-  readonly centerY: number;
-  readonly pixelCount: number;
-  readonly protrusionPx: number;
-  readonly bounds: PixelBoundingBox;
-  readonly pixelIndices: readonly number[];
-  readonly dominantRgba: readonly [number, number, number, number];
-  readonly redlinePin: AutoRedlinePinPayload;
-}
+export type {
+  AutoRedlinePinPayload,
+  AutoSealTrimResult,
+  ColorBleedDefect,
+  PinholeBleedScanResult,
+  PinholeDefect,
+  PinholeFillReason,
+  PixelBoundingBox,
+  PixelDefectKind,
+  ResolvedPinholeBleedScanOptions,
+};
 
 export interface PinholeBleedScanOptions {
   readonly lineartAlphaThreshold?: number;
@@ -67,43 +41,6 @@ export interface PinholeBleedScanOptions {
   readonly minBleedDistancePx?: number;
   readonly maxBleedDistancePx?: number;
   readonly maxBleedContactGapPx?: number;
-}
-
-export interface ResolvedPinholeBleedScanOptions {
-  readonly lineartAlphaThreshold: number;
-  readonly lineartMaxLuminance: number;
-  readonly flatAlphaThreshold: number;
-  readonly pureWhiteLuminanceThreshold: number;
-  readonly minPinholePixels: number;
-  readonly maxPinholePixels: number;
-  readonly minBleedDistancePx: number;
-  readonly maxBleedDistancePx: number;
-  readonly maxBleedContactGapPx: number;
-}
-
-export interface PinholeBleedScanResult {
-  readonly width: number;
-  readonly height: number;
-  readonly options: ResolvedPinholeBleedScanOptions;
-  readonly lineartPixelCount: number;
-  readonly interiorPixelCount: number;
-  readonly pinholes: readonly PinholeDefect[];
-  readonly colorBleeds: readonly ColorBleedDefect[];
-  readonly totalPinholePixels: number;
-  readonly totalBleedPixels: number;
-  readonly totalDefectCount: number;
-  readonly redlinePins: readonly AutoRedlinePinPayload[];
-  readonly elapsedMs: number;
-}
-
-export interface AutoSealTrimResult {
-  readonly rgba: Uint8ClampedArray;
-  readonly sealedPinholeCount: number;
-  readonly sealedPixelCount: number;
-  readonly trimmedBleedCount: number;
-  readonly trimmedPixelCount: number;
-  readonly modifiedPixelCount: number;
-  readonly unresolvedPinholeCount: number;
 }
 
 export interface DemoCutPixelBuffers {

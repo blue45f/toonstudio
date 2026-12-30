@@ -12,20 +12,16 @@
  */
 
 import {
-  getStudioPhotoSketchWasm64Accelerator,
-  registerStudioPhotoSketchWasm64Accelerator,
-  type StudioPhotoSketchWasm64Accelerator,
-} from "../../lt-convert/studio-photo-lt-background";
-import {
   getStudioFoleyWasm64Accelerator,
-  registerStudioFoleyWasm64Accelerator,
-  type StudioFoleyFrictionWasm64Accelerator,
-} from "../../studio-cuttoon-editor/studio-live-stroke-foley-pcm-bridge";
-import {
+  getStudioPhotoSketchWasm64Accelerator,
   getStudioXpbdWasm64Accelerator,
+  registerStudioFoleyWasm64Accelerator,
+  registerStudioPhotoSketchWasm64Accelerator,
   registerStudioXpbdWasm64Accelerator,
+  type StudioFoleyFrictionWasm64Accelerator,
+  type StudioPhotoSketchWasm64Accelerator,
   type StudioXpbdDistanceWasm64Accelerator,
-} from "../../webgpu-xpbd-lighting/webgpu-xpbd-solver";
+} from "./wasm64-kernel-accelerator-slots";
 import { fetchAndInstantiateWasmUrl } from "./wasm64-cpu-tier";
 import {
   createDualAddressWidthWasmAdapter,

@@ -7,6 +7,12 @@
  */
 
 import {
+  getStudioXpbdWasm64Accelerator,
+  getStudioXpbdWasm64ResetEpoch,
+  registerStudioXpbdWasm64Accelerator,
+  type StudioXpbdDistanceWasm64Accelerator,
+} from "../wasm64/runtime-bridge/wasm64-kernel-accelerator-slots";
+import {
   DEFAULT_XPBD_CONFIG,
   auditCapsulePenetration,
   clampNum,
@@ -438,21 +444,11 @@ export function runXpbdSimulation(
   return result;
 }
 
-/** 선택적 Rust WASM64(`memory64`/`wasm32`) XPBD 의상·헤어 거리 제약 가속기 인터페이스. */
-export interface StudioXpbdDistanceWasm64Accelerator {
-  readonly backend: "wasm64" | "wasm32" | "js";
-  readonly xpbdClothDistanceStep: (
-    positions: Float32Array,
-    invMass: Float32Array,
-    edges: Uint32Array,
-    restLengths: Float32Array,
-    vertexCount: number,
-    edgeCount: number,
-    iterations: number,
-    compliance: number,
-    dt: number,
-  ) => number;
-}
+export {
+  getStudioXpbdWasm64Accelerator,
+  registerStudioXpbdWasm64Accelerator,
+  type StudioXpbdDistanceWasm64Accelerator,
+};
 
 export interface StudioXpbdDistanceAcceleratedResult {
   readonly solvedConstraints: number;
@@ -460,26 +456,19 @@ export interface StudioXpbdDistanceAcceleratedResult {
   readonly accelerated: boolean;
 }
 
-let registeredWasm64XpbdAccelerator: StudioXpbdDistanceWasm64Accelerator | null = null;
 let xpbdWarmupPromise: Promise<StudioXpbdDistanceWasm64Accelerator | null> | null = null;
-
-/** 실물 컴파일 Rust WASM64 XPBD 거리 제약 가속기를 등록하거나 해제(`null`)한다. */
-export function registerStudioXpbdWasm64Accelerator(
-  accelerator: StudioXpbdDistanceWasm64Accelerator | null,
-): void {
-  registeredWasm64XpbdAccelerator = accelerator;
-  if (!accelerator) xpbdWarmupPromise = null;
-}
-
-/** 현재 등록된 Rust WASM64 XPBD 거리 제약 가속기를 조회한다. */
-export function getStudioXpbdWasm64Accelerator(): StudioXpbdDistanceWasm64Accelerator | null {
-  return registeredWasm64XpbdAccelerator;
-}
+let xpbdWarmupEpoch = getStudioXpbdWasm64ResetEpoch();
 
 /** 순환 import 없이 Rust WASM64 XPBD 가속기를 지연 예열하고 준비된 인스턴스를 반환한다. */
 export function ensureStudioXpbdWasm64AcceleratorReady(): Promise<StudioXpbdDistanceWasm64Accelerator | null> {
-  if (registeredWasm64XpbdAccelerator && registeredWasm64XpbdAccelerator.backend !== "js") {
-    return Promise.resolve(registeredWasm64XpbdAccelerator);
+  const registered = getStudioXpbdWasm64Accelerator();
+  if (registered && registered.backend !== "js") {
+    return Promise.resolve(registered);
+  }
+  const epoch = getStudioXpbdWasm64ResetEpoch();
+  if (xpbdWarmupEpoch !== epoch) {
+    xpbdWarmupPromise = null;
+    xpbdWarmupEpoch = epoch;
   }
   if (!xpbdWarmupPromise) {
     xpbdWarmupPromise = import("../wasm64/runtime-bridge/wasm64-extended-kernels-loader")
@@ -494,7 +483,12 @@ export function ensureStudioXpbdWasm64AcceleratorReady(): Promise<StudioXpbdDist
 }
 
 function triggerXpbdBrowserWarmup(): void {
-  if (registeredWasm64XpbdAccelerator || xpbdWarmupPromise) return;
+  const epoch = getStudioXpbdWasm64ResetEpoch();
+  if (xpbdWarmupEpoch !== epoch) {
+    xpbdWarmupPromise = null;
+    xpbdWarmupEpoch = epoch;
+  }
+  if (getStudioXpbdWasm64Accelerator() || xpbdWarmupPromise) return;
   const hasHttp =
     typeof fetch === "function" &&
     typeof location !== "undefined" &&
@@ -573,7 +567,7 @@ export function solveXpbdDistanceConstraintsAccelerated(
   const compliance = options.compliance ?? 0;
   const dt = options.dt ?? 1 / 60;
   const accel =
-    options.accelerator !== undefined ? options.accelerator : registeredWasm64XpbdAccelerator;
+    options.accelerator !== undefined ? options.accelerator : getStudioXpbdWasm64Accelerator();
   if (options.accelerator === undefined && !accel) {
     triggerXpbdBrowserWarmup();
   }

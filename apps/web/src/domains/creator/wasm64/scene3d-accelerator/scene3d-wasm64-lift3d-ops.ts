@@ -5,7 +5,7 @@
  * 할당을 제거하고, 미로딩·미지원·입력 불일치 시 예외 없이 `null`을 반환한다(Fail-Closed).
  */
 
-import type { StudioLift3dDepthProfile } from "../../lift3d/studio-lift3d-contract";
+import type { StudioLift3dDepthProfile } from "./scene3d-lift3d-profile";
 
 import {
   getReadyScene3dWasmKernel,

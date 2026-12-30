@@ -15,7 +15,7 @@ import {
   getStudioDenoiseWasm64Accelerator,
   registerStudioDenoiseWasm64Accelerator,
   type StudioDenoiseAtrousRgbaAccelerator,
-} from "../../workspace/denoise-atrous";
+} from "./wasm64-kernel-accelerator-slots";
 import {
   atrousDenoiseStepRgbaJs,
   hairlineDarkRidgeBinarizeU8Js,

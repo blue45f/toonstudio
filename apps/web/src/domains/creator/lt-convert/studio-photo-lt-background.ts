@@ -17,6 +17,11 @@
  */
 
 import {
+  getStudioPhotoSketchWasm64Accelerator,
+  registerStudioPhotoSketchWasm64Accelerator,
+  type StudioPhotoSketchWasm64Accelerator,
+} from "../wasm64/runtime-bridge/wasm64-kernel-accelerator-slots";
+import {
   normalizeStudioLtConvertOptions,
   StudioLtConvertError,
   type NormalizedStudioLtConvertOptions,
@@ -302,19 +307,11 @@ export function buildStudioPhotoLtBackgroundPlacement(
   return { plan, layers };
 }
 
-/** 선택적 Rust WASM64(`memory64`/`wasm32`) 사진 스케치 그림자 제거·선화 추출 가속기 인터페이스. */
-export interface StudioPhotoSketchWasm64Accelerator {
-  readonly backend: "wasm64" | "wasm32" | "js";
-  readonly photoSketchExtractLines: (
-    srcRgba: Uint8Array,
-    dstRgba: Uint8Array,
-    width: number,
-    height: number,
-    radius: number,
-    sensitivity: number,
-    blackPoint: number,
-  ) => number;
-}
+export {
+  getStudioPhotoSketchWasm64Accelerator,
+  registerStudioPhotoSketchWasm64Accelerator,
+  type StudioPhotoSketchWasm64Accelerator,
+};
 
 export interface StudioPhotoSketchExtractOptions {
   readonly radius?: number;
@@ -330,20 +327,6 @@ export interface StudioPhotoSketchExtractResult {
   readonly inkPixels: number;
   readonly backend: "wasm64" | "wasm32" | "js";
   readonly accelerated: boolean;
-}
-
-let registeredWasm64PhotoSketchAccelerator: StudioPhotoSketchWasm64Accelerator | null = null;
-
-/** 실물 컴파일 Rust WASM64 사진 스케치 선화 추출 가속기를 등록하거나 해제(`null`)한다. */
-export function registerStudioPhotoSketchWasm64Accelerator(
-  accelerator: StudioPhotoSketchWasm64Accelerator | null,
-): void {
-  registeredWasm64PhotoSketchAccelerator = accelerator;
-}
-
-/** 현재 등록된 Rust WASM64 사진 스케치 선화 추출 가속기를 조회한다. */
-export function getStudioPhotoSketchWasm64Accelerator(): StudioPhotoSketchWasm64Accelerator | null {
-  return registeredWasm64PhotoSketchAccelerator;
 }
 
 /**
@@ -369,7 +352,7 @@ export function extractStudioPhotoSketchLineartRgba(
   const accel =
     options.accelerator !== undefined
       ? options.accelerator
-      : registeredWasm64PhotoSketchAccelerator;
+      : getStudioPhotoSketchWasm64Accelerator();
 
   if (accel) {
     const inkPixels = accel.photoSketchExtractLines(

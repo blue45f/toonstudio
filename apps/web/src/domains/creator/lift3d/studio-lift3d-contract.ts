@@ -44,8 +44,10 @@ export type StudioLift3dMaskMode = (typeof STUDIO_LIFT3D_MASK_MODES)[number];
 /** 실제로 마스크를 만든 방식(`auto` 는 해석 결과로 대체된다). */
 export type StudioLift3dResolvedMaskMode = Exclude<StudioLift3dMaskMode, "auto">;
 
-export const STUDIO_LIFT3D_DEPTH_PROFILES = ["round", "soft", "slab", "relief"] as const;
-export type StudioLift3dDepthProfile = (typeof STUDIO_LIFT3D_DEPTH_PROFILES)[number];
+export {
+  STUDIO_LIFT3D_DEPTH_PROFILES,
+  type StudioLift3dDepthProfile,
+} from "../wasm64/scene3d-accelerator/scene3d-lift3d-profile";
 
 export const STUDIO_LIFT3D_GEOMETRY_MODES = ["inflate", "relief", "parallax"] as const;
 /**
