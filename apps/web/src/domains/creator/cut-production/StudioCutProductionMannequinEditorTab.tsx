@@ -27,7 +27,10 @@ import {
   type PageFormatPresetId,
 } from "./cut-multiformat-export-and-drama-bridge";
 
+import { StudioCutMannequinProToolsDrawer } from "./StudioCutMannequinProToolsDrawer";
+
 import type { useStudioCutAllInOneStudioActions } from "./useStudioCutAllInOneStudioActions";
+import type { useStudioCutGlobalProActions } from "./useStudioCutGlobalProActions";
 import type { useStudioCutProductionPipeline } from "./useStudioCutProductionPipeline";
 
 const BTN_BASE = "min-h-11 rounded-lg border px-3 py-2 text-sm font-semibold [word-break:keep-all] transition-[background-color,border-color,transform] duration-150 enabled:active:scale-[0.98] motion-reduce:transition-none motion-reduce:transform-none focus-visible:outline-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-50";
@@ -55,9 +58,11 @@ const PSD_MODES: readonly DualModeCutPsdMode[] = ["scene-folder-separated", "mer
 export function StudioCutProductionMannequinEditorTab({
   pipe,
   studio,
+  globalPro,
 }: {
   readonly pipe: ReturnType<typeof useStudioCutProductionPipeline>;
   readonly studio: ReturnType<typeof useStudioCutAllInOneStudioActions>;
+  readonly globalPro: ReturnType<typeof useStudioCutGlobalProActions>;
 }) {
   return (
     <div className="space-y-4">
@@ -274,6 +279,7 @@ export function StudioCutProductionMannequinEditorTab({
           <img src={studio.qrInvitePreviewUrl} alt="작업 링크 QR 카드 미리보기" className="mx-auto max-h-40 rounded-lg border border-line bg-[#FAF8F3] p-1" />
         ) : null}
       </section>
+      <StudioCutMannequinProToolsDrawer pipe={pipe} pro={globalPro} />
     </div>
   );
 }

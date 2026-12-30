@@ -998,6 +998,7 @@ apps/web/src/domains/creator/contracts/studio-legacy-pigment-archive-persistence
 apps/web/src/domains/creator/contracts/studio-stage-render-credit.test.ts
 apps/web/src/domains/creator/contracts/studio-work-asset-contract.test.ts
 apps/web/src/domains/creator/creator-promo-kit/serialization-buffer-planner.test.ts
+apps/web/src/domains/creator/cut-production/StudioCutGlobalProDrawers.test.tsx
 apps/web/src/domains/creator/cut-production/StudioCutProductionCharacterTab.test.tsx
 apps/web/src/domains/creator/cut-production/StudioCutProductionDialog.test.tsx
 apps/web/src/domains/creator/cut-production/StudioCutProductionDirectorTab.test.tsx
@@ -1009,6 +1010,7 @@ apps/web/src/domains/creator/cut-production/cut-3d-to-2d-flattener.test.ts
 apps/web/src/domains/creator/cut-production/cut-character-aging-engine.test.ts
 apps/web/src/domains/creator/cut-production/cut-cloth-hair-wind-engine.test.ts
 apps/web/src/domains/creator/cut-production/cut-consistency-qa-autofix.test.ts
+apps/web/src/domains/creator/cut-production/cut-duo-3d-pose-and-surface-paint-engine.test.ts
 apps/web/src/domains/creator/cut-production/cut-editor-paper-bubble-context-engine.test.ts
 apps/web/src/domains/creator/cut-production/cut-episode-continuity-auditor.test.ts
 apps/web/src/domains/creator/cut-production/cut-era-style-transfer-engine.test.ts
@@ -1024,11 +1026,14 @@ apps/web/src/domains/creator/cut-production/cut-localization-motion-bridge.test.
 apps/web/src/domains/creator/cut-production/cut-multicolor-pin-and-style-preset-engine.test.ts
 apps/web/src/domains/creator/cut-production/cut-multiformat-export-and-drama-bridge.test.ts
 apps/web/src/domains/creator/cut-production/cut-production-psd-and-canvas-plan.test.ts
+apps/web/src/domains/creator/cut-production/cut-puppet-warp-smart-fill-lt-engine.test.ts
+apps/web/src/domains/creator/cut-production/cut-regional-inpaint-and-auto-typeset-engine.test.ts
 apps/web/src/domains/creator/cut-production/cut-rough-pose-and-scroll-coach-engine.test.ts
 apps/web/src/domains/creator/cut-production/cut-scene-director-engine.test.ts
 apps/web/src/domains/creator/cut-production/cut-script-consistency-workbench-engine.test.ts
 apps/web/src/domains/creator/cut-production/cut-season-environment-engine.test.ts
 apps/web/src/domains/creator/cut-production/cut-sketch-draft-engine.test.ts
+apps/web/src/domains/creator/cut-production/cut-smart-slice-cloak-and-timelapse-engine.test.ts
 apps/web/src/domains/creator/cut-production/cut-turnaround-wardrobe-engine.test.ts
 apps/web/src/domains/creator/cut-production/cut-voice-lipsync-timeline-engine.test.ts
 apps/web/src/domains/creator/cut-production/serial-asset-drawer-store.test.ts

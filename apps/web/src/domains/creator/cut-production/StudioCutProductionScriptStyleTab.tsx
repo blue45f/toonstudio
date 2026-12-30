@@ -10,7 +10,10 @@ import {
   type ScriptWorkbenchFormatId,
 } from "./cut-script-consistency-workbench-engine";
 
+import { StudioCutGlobalPublishDrawer } from "./StudioCutGlobalPublishDrawer";
+
 import type { useStudioCutAllInOneStudioActions } from "./useStudioCutAllInOneStudioActions";
+import type { useStudioCutGlobalProActions } from "./useStudioCutGlobalProActions";
 import type { useStudioCutProductionPipeline } from "./useStudioCutProductionPipeline";
 
 const BTN_BASE = "min-h-11 rounded-lg border px-3 py-2 text-sm font-semibold [word-break:keep-all] transition-[background-color,border-color,transform] duration-150 enabled:active:scale-[0.98] motion-reduce:transition-none motion-reduce:transform-none focus-visible:outline-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-50";
@@ -27,9 +30,11 @@ const CATEGORY_LABELS: Readonly<Record<ConsistencyAssetCategory, string>> = {
 export function StudioCutProductionScriptStyleTab({
   pipe,
   studio,
+  globalPro,
 }: {
   readonly pipe: ReturnType<typeof useStudioCutProductionPipeline>;
   readonly studio: ReturnType<typeof useStudioCutAllInOneStudioActions>;
+  readonly globalPro: ReturnType<typeof useStudioCutGlobalProActions>;
 }) {
   return (
     <div className="space-y-4">
@@ -209,6 +214,7 @@ export function StudioCutProductionScriptStyleTab({
           </ul>
         ) : null}
       </section>
+      <StudioCutGlobalPublishDrawer pipe={pipe} pro={globalPro} />
     </div>
   );
 }
