@@ -12,6 +12,11 @@ use toonstudio_core_api::storage::{CoreStorage, InMemoryStorage};
 use toonstudio_core_api::CoreApiApp;
 
 fn main() {
+    let args: Vec<String> = std::env::args().collect();
+    if args.get(1).map(String::as_str) == Some("db-ops") {
+        std::process::exit(toonstudio_core_api::db_ops::run_cli(&args[2..]));
+    }
+
     let config = match ServerConfig::from_env() {
         Ok(cfg) => cfg,
         Err(err) => {

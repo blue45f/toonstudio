@@ -456,3 +456,38 @@ test("workflow는 main 수동 실행·무료 표준 runner·단계별 secret 주
   assert.deepEqual([...secretSteps[0].matchAll(/secrets\.([A-Z_]+)/gu)].map((match) => match[1]), ["ONPOD_DEPLOY_TOKEN", "CLOUDFLARE_API_TOKEN"]);
   assert.doesNotMatch(source, /actions\/(?:cache|upload-artifact|download-artifact)|pnpm install|ONPOD_API_ENV_JSON|DATABASE_URL|\b(?:app update|app rollback|db create|attach-db)\b/u);
 });
+
+test("TOONSTUDIO_ONPOD_DB_OPS_RUNNER=rust는 순수 JSON stdin과 Rust db-ops subcommand로 실행하고 잘못된 값은 차단한다", async () => {
+  const calls = [];
+  const rustReport = dbReport();
+  rustReport.database.tls = {
+    enabled: true, authorized: false, protocol: null, peerFingerprintSha256: "d".repeat(64),
+    validFrom: null, validTo: null, hostnameMatches: null, configuredMode: "no-verify",
+    channelBindingEnforced: false, migrationTransportVerified: false,
+    limitation: "EXISTING_RUNTIME_CONNECTION_ONLY_NOT_MIGRATION_TLS_PROOF",
+    certObservation: "rustls-unverified-peer",
+  };
+  const ok = await runOnpodAdminReadonlyAudit({
+    env: environment({ TOONSTUDIO_ONPOD_DB_OPS_RUNNER: "rust" }), argv: [],
+    spawnImpl: transport({ stdout: sentinel(rustReport), onCall: (exe, args, options) => calls.push({ exe, args, options }) }),
+    fetchImpl: () => assert.fail("토큰 없는 CF 조회 금지"),
+  });
+  assert.equal(ok.status, "ok");
+  assert.equal(ok.audit.database.tls.peerFingerprintSha256, "d".repeat(64));
+  const execution = calls.find(({ args }) => args[0] === "exec");
+  assert.deepEqual(execution.args, [
+    "exec", "toonstudio-api", "--stdin", "--timeout", "40", "--",
+    "/usr/local/bin/toonstudio-core-api-server", "db-ops", "admin-readonly-audit",
+  ]);
+  const parsedInput = JSON.parse(execution.options.input);
+  assert.equal(parsedInput.expectedMigrations.length, manifest.length);
+  assert.deepEqual(parsedInput.expectedRelations, ADMIN_BOARD_RELATIONS);
+  assert.ok(!("TOONSTUDIO_ONPOD_DB_OPS_RUNNER" in execution.options.env));
+
+  const bad = await runOnpodAdminReadonlyAudit({
+    env: environment({ TOONSTUDIO_ONPOD_DB_OPS_RUNNER: "invalid" }), argv: [],
+    spawnImpl: transport({ onCall: (_, args) => assert.notEqual(args[0], "exec") }),
+  });
+  assert.equal(bad.status, "blocked");
+  assert.equal(bad.reason, "PAYLOAD_INVALID");
+});

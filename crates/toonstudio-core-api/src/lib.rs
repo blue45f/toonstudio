@@ -8,6 +8,7 @@ pub mod catalog_query_cache;
 pub mod catalog_store;
 pub mod config;
 pub mod crypto;
+pub mod db_ops;
 pub mod fortune_zodiac;
 pub mod gzip_inflate;
 pub mod http_metrics;

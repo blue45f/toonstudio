@@ -385,6 +385,10 @@ export async function runOnpodAdminDbAudit(options, runtime) {
   return collectAudit(auditConfiguration(options), runtime);
 }
 
+export function buildOnpodAdminDbAuditRustPayload(options) {
+  return JSON.stringify(auditConfiguration(options));
+}
+
 export function buildOnpodAdminDbAuditPayload(options) {
   const config = auditConfiguration(options);
   return `"use strict";\n(async () => {\nconst report = await (${collectAudit.toString()})(${JSON.stringify(config)}, {
