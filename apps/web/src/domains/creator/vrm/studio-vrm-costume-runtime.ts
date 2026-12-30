@@ -26,6 +26,12 @@ export interface StudioVrmCostumeMeshEntry {
 
 // 원본 머티리얼 색(hex)을 메시별로 1회 캡처해 둔다(틴트는 항상 원본 기준 — 중첩 누적 방지).
 const costumeBaseColorCache = new WeakMap<THREE.Material, string>();
+// 장착 순서와 옷 갈아입기에 따라 생성 헤어의 명암 기준이 달라지지 않도록 최초 표시 상태만 기억한다.
+const baseVisibility = new WeakMap<THREE.Mesh, boolean>();
+export function studioVrmCostumeBaseVisibility(mesh: THREE.Mesh): boolean {
+  return baseVisibility.get(mesh) ?? mesh.visible;
+}
+
 const isolatedCostumeMaterialMeshes = new WeakSet<THREE.Mesh>();
 const appliedCostumeColors = new WeakMap<THREE.Material, { target: string; result: number }>();
 
@@ -146,6 +152,7 @@ export function applyStudioVrmCostumeState(
   state: CostumeState,
 ) {
   for (const entry of entries) {
+    if (!baseVisibility.has(entry.mesh)) baseVisibility.set(entry.mesh, entry.mesh.visible);
     entry.mesh.visible = !state.hidden.includes(entry.key);
     const meshTarget = state.recolor[entry.key];
     const regionCount = Array.isArray(entry.mesh.material) ? entry.mesh.material.length : 1;

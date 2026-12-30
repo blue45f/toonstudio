@@ -1899,6 +1899,7 @@ apps/web/src/domains/creator/vrm/studio-vrm-chair-balance.test.ts
 apps/web/src/domains/creator/vrm/studio-vrm-character-library-language.test.tsx
 apps/web/src/domains/creator/vrm/studio-vrm-character-quality-closure.test.ts
 apps/web/src/domains/creator/vrm/studio-vrm-character-workshop-boundary.test.ts
+apps/web/src/domains/creator/vrm/studio-vrm-costume-runtime.test.ts
 apps/web/src/domains/creator/vrm/studio-vrm-document-round-trip.integration.test.tsx
 apps/web/src/domains/creator/vrm/studio-vrm-dress-trim.test.ts
 apps/web/src/domains/creator/vrm/studio-vrm-export-hair-rest.test.ts

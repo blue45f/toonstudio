@@ -24,6 +24,7 @@ import {
 } from "./studio-vrm-avatar-forge-hair-object";
 import { isStudioVrmCustomPart } from "./studio-vrm-authored-attachment";
 import { classifyMeshName } from "./studio-vrm-costume";
+import { studioVrmCostumeBaseVisibility } from "./studio-vrm-costume-runtime";
 import {
   createStudioVrmFeatheredDiscAlphaTexture,
   createStudioVrmHairPreviewMaterials,
@@ -443,7 +444,7 @@ export function StudioVrmAvatarForge({
     ? null : JSON.stringify(studioVrmHairMaterialInputs(stableHair)), [stableHair]);
   // 교체한 원래 머리도 최초 장착 때와 같은 가시성으로 읽어 첫 염색 때 명암이 바뀌지 않게 한다.
   const profile = useMemo(() => fit && profileKey !== null
-    ? sampleStudioVrmBodyMtoonProfile(vrm, mesh => HAIR_VISIBILITY_LEASES.get(mesh)?.visible ?? mesh.visible)
+    ? sampleStudioVrmBodyMtoonProfile(vrm, mesh => HAIR_VISIBILITY_LEASES.get(mesh)?.visible ?? studioVrmCostumeBaseVisibility(mesh))
     : null, [fit, profileKey, vrm]);
   const stableProfile = useStudioVrmStableSnapshot(profile, JSON.stringify(profile));
   const hairMaterials = useMemo(() => stableProfile ? createStudioVrmHairPreviewMaterials(vrm, stableProfile) : null,
