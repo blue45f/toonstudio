@@ -10,7 +10,7 @@ pub mod catalog_query_cache;
 pub mod catalog_store;
 pub mod config;
 pub use toonstudio_crypto_tls::crypto;
-pub mod db_ops;
+pub use toonstudio_db_ops as db_ops;
 pub mod fortune_zodiac;
 pub mod gzip_inflate;
 pub mod http_metrics;
