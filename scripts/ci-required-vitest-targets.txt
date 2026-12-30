@@ -1782,6 +1782,7 @@ apps/web/src/domains/creator/studio-cuttoon-editor/studio-cuttoon-stage-pointers
 apps/web/src/domains/creator/studio-cuttoon-editor/studio-cuttoon-stage-pointers-publish.test.ts
 apps/web/src/domains/creator/studio-cuttoon-editor/studio-drawing-jewel-ux.test.tsx
 apps/web/src/domains/creator/studio-cuttoon-editor/studio-drawing-unslop-overlap-regression.test.tsx
+apps/web/src/domains/creator/studio-cuttoon-editor/studio-expanded-tool-engine-samples.test.ts
 apps/web/src/domains/creator/studio-cuttoon-editor/studio-extended-blend.test.ts
 apps/web/src/domains/creator/studio-cuttoon-editor/studio-frame-gutter-contents.test.ts
 apps/web/src/domains/creator/studio-cuttoon-editor/studio-glow.test.ts

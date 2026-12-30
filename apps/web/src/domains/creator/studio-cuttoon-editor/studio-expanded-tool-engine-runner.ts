@@ -5,6 +5,11 @@
  * - 입력은 고정된 예시 데이터(또는 인자 없음)이고, 결과는 실행 화면에만 보인다. 사용자 문서·작업 사본에는 쓰지 않는다.
  * - 오버라이드 모듈은 실제 export를 리플렉션으로 안전하게 실행한다.
  */
+import type { AutoLayoutContainerSpec } from "../canvas/studio-auto-layout-grid-engine";
+import type { CompanionPairingTicket } from "../companion/studio-remote-companion-pairing";
+import type { DtcgImportResult } from "../design-platform/studio-live-component-token-bridge";
+import type { DynamicTemplateContext } from "../shortcuts/command-automation/studio-dynamic-snippets-quicklinks";
+import type { StudioLabColor } from "../workspace/lab-color";
 import type { StudioEcosystemLoaderId } from "./studio-ecosystem-lazy-registry";
 
 export interface LoadedModuleExportInfo {
@@ -205,13 +210,13 @@ const CURATED_ENGINE_PROBES: Readonly<Partial<Record<StudioEcosystemLoaderId, En
     exportName: "buildCompanionPairingQrUri",
     invoke: (fn) => ({
       qrUri: asCallable(fn)({
-        version: 1,
+        protocolVersion: 1,
         sessionId: "sample-session",
         pairingCode: "482910",
-        hostLabel: "ToonStudio",
-        relayUrl: "wss://local.invalid",
+        hostDeviceName: "ToonStudio",
+        issuedAtMs: 1_799_999_820_000,
         expiresAtMs: 1_800_000_000_000,
-      }),
+      } satisfies Omit<CompanionPairingTicket, "qrUri">),
     }),
   },
   "smart-object-runtime-engine": {
@@ -266,19 +271,30 @@ const CURATED_ENGINE_PROBES: Readonly<Partial<Record<StudioEcosystemLoaderId, En
     invoke: (fn) => asCallable(fn)({
       id: "auto-1",
       mode: "flex",
-      direction: "horizontal",
+      direction: "row",
+      x: 0,
+      y: 0,
+      widthMode: "fixed",
+      heightMode: "fixed",
       width: 320,
       height: 120,
       gap: 12,
       padding: { top: 8, right: 8, bottom: 8, left: 8 },
       children: [{ id: "c1", width: 80, height: 60 }, { id: "c2", width: 80, height: 60 }],
-    }),
+    } satisfies AutoLayoutContainerSpec),
   },
   "live-component-token-engine": {
     exportName: "exportWebtoonTokensToDtcg",
-    invoke: (fn) => asCallable(fn)({ version: 1, tokens: [] }),
+    invoke: (fn, mod) => {
+      const read = mod.importDtcgToWebtoonTokenDocument;
+      if (typeof read !== "function") throw new Error("예시 여백 설정을 읽을 수 없어요.");
+      const imported: DtcgImportResult = read({
+        gutter: { $type: "dimension", $value: "24px", $description: "컷 여백" },
+      });
+      return asCallable(fn)(imported.document);
+    },
   },
-  "recolor-artwork-engine": { exportName: "srgbToOklab", invoke: (fn) => asCallable(fn)({ r: 0.55, g: 0.42, b: 0.78 }) },
+  "recolor-artwork-engine": { exportName: "srgbToOklab", invoke: (fn) => asCallable(fn)({ r: 140, g: 107, b: 199 }) },
   "bg3d-spatial-grease-loft-engine": {
     exportName: "createCameraPlaneGuide",
     invoke: (fn) => asCallable(fn)({ id: "guide-1", origin: [0, 1.4, 0], cameraForward: [0, 0, -1] }),
@@ -298,7 +314,12 @@ const CURATED_ENGINE_PROBES: Readonly<Partial<Record<StudioEcosystemLoaderId, En
   "reference-pro-overlay-engine": { exportName: "createReferenceProOverlayDocument", invoke: (fn) => asCallable(fn)() },
   "asset-color-smart-folder-engine": {
     exportName: "deltaE2000",
-    invoke: (fn) => ({ deltaE2000: asCallable(fn)({ L: 52, a: 18, b: -12 }, { L: 56, a: 15, b: -9 }) }),
+    invoke: (fn) => ({
+      deltaE2000: asCallable(fn)(
+        { l: 52, a: 18, b: -12 } satisfies StudioLabColor,
+        { l: 56, a: 15, b: -9 } satisfies StudioLabColor,
+      ),
+    }),
   },
   "animatic-pacing-shotlist-engine": {
     exportName: "countDialogueMetrics",
@@ -319,7 +340,7 @@ const CURATED_ENGINE_PROBES: Readonly<Partial<Record<StudioEcosystemLoaderId, En
   },
   "dynamic-snippets-engine": {
     exportName: "expandDynamicTemplate",
-    invoke: (fn) => asCallable(fn)("{{episode}} · {{scene}} 컷 메모", { episode: "1화", scene: "옥상" }),
+    invoke: (fn) => asCallable(fn)("{episode} · {cut} 컷 메모", { episode: "1화", cut: "옥상" } satisfies DynamicTemplateContext),
   },
   "keyboard-triage-cycle-engine": { exportName: "createTriageInboxState", invoke: (fn) => asCallable(fn)([]) },
   "slash-script-director-engine": {
