@@ -18,8 +18,7 @@
  *    텍스처가 아니라 지오메트리로 만들고, 눈/눈썹/입 패치의 파라미터를 바꿔 델타를 굽는다.
  *    덕분에 생성 캐릭터가 눈 깜빡임 안정화·웹캠 트래킹·표정 적용 경로에 그대로 올라탄다.
  */
-import type { ArtStylePack } from "@toonstudio/studio-project-model/character-art-style";
-import { webtoonFacePatch, webtoonFaceMorph, type FacePatchParams } from "./studio-vrm-webtoon-face";
+import { webtoonFacePatch, webtoonFaceMorph, type FacePatchParams, type WebtoonStylePack } from "./studio-vrm-webtoon-face";
 import { planHairRig } from "./studio-vrm-generated-hair-rig";
 import type { AvatarForgeHairPart, AvatarForgeState } from "./studio-vrm-avatar-forge";
 import { buildGeneratedHairParts } from "./studio-vrm-avatar-forge-hair-layers";
@@ -190,7 +189,7 @@ function buildArm(
   // 어깨 안쪽에서 출발해 몸통 실루엣에 파묻히게 한다(겨드랑이 틈 방지).
   const rootX = meshLerp(0, shoulderX, 0.42);
   const stops: readonly (readonly [x: number, radius: number, skin: MeshSkinBinding])[] = [
-    [rootX, 0.038, mix(rig, "spine", upper, 0.25)],
+    [rootX, builder.closed ? 0.022 : 0.038, mix(rig, "spine", upper, builder.closed ? 0.03 : 0.25)],
     [shoulderX, 0.036, mix(rig, "spine", upper, 0.82)],
     [meshLerp(shoulderX, elbowX, 0.45), 0.031, only(rig, upper)],
     [elbowX, 0.027, mix(rig, upper, lower, 0.5)],
@@ -539,7 +538,9 @@ function facePatchPoint(
 ): MeshVec3 {
   const head = surface.fit;
   const sx = lx * params.radiusX;
-  const sy = ly * params.radiusY + params.bow * (1 - lx * lx);
+  const wing = params.wing ? Math.max(0, (lx - 0.62) / 0.38) ** 2 : 0;
+  const sy = ly * params.radiusY * (params.wing ? 1.05 + 0.55 * lx : 1)
+    + params.bow * (1 - lx * lx) + wing * head.radiusY * 0.043;
   const cos = Math.cos(params.tilt);
   const sin = Math.sin(params.tilt);
   const planarX = params.centerX + sx * cos - sy * sin;
@@ -682,7 +683,7 @@ function facePatchParams(overrides: Partial<FacePatchParams>): FacePatchParams {
 function buildFacePatches(
   rig: StudioVrmRig,
   surface: StudioVrmHeadSurface,
-  style?: ArtStylePack,
+  style?: WebtoonStylePack,
 ): {
   readonly builders: Record<FaceGroup, SurfaceBuilder>;
   readonly patches: readonly FacePatchInstance[];
@@ -1095,9 +1096,9 @@ function buildTops(rig: StudioVrmRig, state: AvatarForgeState, portrait: boolean
     [meshLerp(waistY, chestY, 0.55), 0.091, 0.071, 2.3],
     [chestY, 0.107, 0.077, 2.4],
     [shoulderY - 0.012 * h, 0.117, 0.074, 2.5],
-    [shoulderY + 0.028 * h, 0.097, 0.062, 2.4],
-    [shoulderY + 0.048 * h, 0.06, 0.05, 2.2],
-    ...(portrait ? [[shoulderY + 0.055 * h, 0.034, 0.032, 2.1] as const] : []),
+    [shoulderY + (portrait ? 0.036 : 0.028) * h, portrait ? 0.101 : 0.097, 0.062, 2.4],
+    [shoulderY + 0.048 * h, portrait ? 0.07 : 0.06, 0.05, 2.2],
+    ...(portrait ? [[shoulderY + 0.055 * h, 0.035, 0.033, 2.1] as const] : []),
   ];
 
   addLoft(
@@ -1123,7 +1124,7 @@ function buildTops(rig: StudioVrmRig, state: AvatarForgeState, portrait: boolean
     const elbowX = rig.worldRest[lower][0];
     const y = rig.worldRest[upper][1];
     const stops: readonly (readonly [x: number, radius: number, skin: MeshSkinBinding])[] = [
-      [meshLerp(0, shoulderX, portrait ? 0.42 : 0.5), portrait ? 0.044 : 0.036, mix(rig, "spine", upper, portrait ? 0.25 : 0.3)],
+      [meshLerp(0, shoulderX, portrait ? 0.42 : 0.5), portrait ? 0.027 : 0.036, mix(rig, "spine", upper, portrait ? 0.03 : 0.3)],
       [shoulderX, portrait ? 0.043 : 0.035, mix(rig, "spine", upper, 0.82)],
       [meshLerp(shoulderX, elbowX, 0.4), portrait ? 0.037 : 0.031, only(rig, upper)],
     ];
@@ -1206,11 +1207,11 @@ export function buildStudioVrmHumanoidMesh(
   meshVersion: StudioVrmGeneratedMeshVersion = STUDIO_VRM_GENERATED_MESH_VERSION,
   paletteColorSpace?: "srgb",
   scalpFit = false,
-  style?: ArtStylePack,
+  style?: WebtoonStylePack,
 ): StudioVrmHumanoidMesh {
   const rig = buildStudioVrmRig({ proportions: state.proportions, face: state.face });
 
-  const surface = headSurface(rig, state, meshVersion);
+  const surface = headSurface(rig, state, meshVersion, !!style);
 
   const body = new SurfaceBuilder(!!style);
   buildTorso(body, rig, state, meshVersion);

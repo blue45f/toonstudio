@@ -6,10 +6,23 @@ import type { StudioVrmRigHeadFit } from "./studio-vrm-humanoid-rig";
 export const STUDIO_WEBTOON_STYLES = ["kr-webtoon-romance", "kr-webtoon-action", "sd-chibi"] as const;
 export type StudioWebtoonStyleId = (typeof STUDIO_WEBTOON_STYLES)[number];
 
-export function webtoonStylePack(id: unknown): ArtStylePack | undefined {
+export const WEBTOON_EYES = ["almond", "round", "upturned", "downturned", "narrow"] as const;
+export type WebtoonEyes = (typeof WEBTOON_EYES)[number];
+export type WebtoonStylePack = ArtStylePack & { readonly eyes?: WebtoonEyes };
+
+export function webtoonStylePack(id: unknown, eyes?: unknown): WebtoonStylePack | undefined {
   const known = STUDIO_WEBTOON_STYLES.find((style) => style === id);
-  return known ? artStylePack(known) : undefined;
+  return known ? { ...artStylePack(known), eyes: WEBTOON_EYES.find((shape) => shape === eyes) } : undefined;
 }
+
+// Aperture, angle (rad), iris radius and brow lift in head-local proportions.
+const eyeShapes = {
+  almond:     { width: 1.02, height: 0.99, tilt: 0, brow: 0, iris: 1 },
+  round:      { width: 0.98, height: 1.18, tilt: -0.041, brow: 0.013, iris: 1.09 },
+  upturned:   { width: 1.04, height: 0.94, tilt: 0.145, brow: 0.036, iris: 1 },
+  downturned: { width: 0.98, height: 1.04, tilt: -0.18, brow: -0.018, iris: 1.05 },
+  narrow:     { width: 1.05, height: 0.72, tilt: 0.035, brow: -0.032, iris: 0.93 },
+} satisfies Record<WebtoonEyes, object>;
 
 /**
  * 얼굴 피처 하나의 모양. 전부 **두개골 중심 기준 얼굴 평면 좌표**(m)이며,
@@ -17,6 +30,7 @@ export function webtoonStylePack(id: unknown): ArtStylePack | undefined {
  */
 export type FacePatchParams = {
   readonly portrait?: boolean;
+  readonly wing?: boolean;
   readonly centerX: number;
   readonly centerY: number;
   readonly radiusX: number;
@@ -35,7 +49,7 @@ export type FacePatchParams = {
 
 /** All features use head-local dimensions. The lash follows the white on the curved face. */
 export function webtoonFacePatch(
-  style: ArtStylePack,
+  style: WebtoonStylePack,
   { fit: { radiusX: rx, radiusY: ry }, cheek, chin }: StudioVrmHeadSurface,
   id: StudioVrmFacePatchId,
 ): Partial<FacePatchParams> {
@@ -43,12 +57,13 @@ export function webtoonFacePatch(
   const small = style.id === "sd-chibi";
   const sharp = style.id === "kr-webtoon-action";
   const softness = Math.max(-1, Math.min(1, 2.8 * (cheek - 0.5) + 1 - chin));
-  const width = face.eyeWidthToFace * (small ? 0.88 : 1.18 + 0.08 * softness);
-  const height = width * face.eyeOpenRatio * (small ? 0.69 : 0.59 + 0.09 * softness);
-  const centerX = (small ? 0.415 : 0.44 + 0.018 * softness) * rx;
+  const shape = eyeShapes[style.eyes ?? "almond"];
+  const width = face.eyeWidthToFace * (small ? 0.88 : 1.18 + 0.08 * softness) * shape.width;
+  const height = width * face.eyeOpenRatio * (small ? 0.69 : 0.59 + 0.09 * softness) * shape.height;
+  const centerX = (small ? 0.415 : 0.434 + 0.019 * softness) * rx;
   const centerY = -(0.065 + (face.eyeLine - 0.5) * 2) * ry;
-  const eye = { portrait: true, centerX, centerY, tilt: small ? 0 : (sharp ? 0.17 : 0.07) - 0.065 * softness };
-  const iris = Math.min(width * face.irisToEye * 0.84, height * ry / rx);
+  const eye = { portrait: true, centerX, centerY, tilt: (small ? 0 : (sharp ? 0.14 : 0.07) - 0.065 * softness) + shape.tilt };
+  const iris = Math.min(width * face.irisToEye * 0.91 * shape.iris, height * ry / rx * 1.06);
   switch (id) {
     case "eye":
       return {
@@ -65,15 +80,15 @@ export function webtoonFacePatch(
       return eye;
     case "eyeline":
       return {
-        ...eye, centerY: centerY + 0.008 * ry, radiusX: width * 1.11 * rx,
-        radiusY: (small ? 0.027 : 0.021) * ry, exponent: 1.6,
+        ...eye, wing: true, centerY: centerY + 0.008 * ry, radiusX: width * 1.12 * rx,
+        radiusY: (small ? 0.028 : 0.022) * ry, exponent: 1.75,
         outset: 0.04 * rx, bow: height * 0.99 * ry,
       };
     case "brow":
       return {
-        ...eye, centerY: centerY + (height + (small ? 0.17 : 0.135)) * ry,
-        radiusX: (small ? 0.15 : 0.235) * rx, radiusY: (sharp ? 0.026 : 0.018) * ry,
-        exponent: 1.56, outset: 0.02 * rx, tilt: (sharp ? 0.17 : -0.045) - 0.09 * softness, bow: 0.039 * ry,
+        ...eye, centerY: centerY + (height + (small ? 0.17 : 0.14) + shape.brow) * ry,
+        radiusX: (small ? 0.15 : 0.245) * rx, radiusY: (sharp ? 0.028 : 0.017) * ry,
+        exponent: 1.56, outset: 0.02 * rx, tilt: (sharp ? 0.14 : -0.045) - 0.09 * softness + 0.68 * shape.tilt, bow: 0.033 * ry,
       };
     case "mouth":
       return {

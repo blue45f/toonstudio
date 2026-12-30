@@ -46,14 +46,14 @@ function paintEyes(hue: Color, sharp: boolean): Paint {
     const x = ((u % 0.5) - 0.25) / 0.23 * (u < 0.5 ? 1 : -1);
     const y = (v - 0.5) / 0.48;
     const r = Math.hypot(x, y);
-    const shine = Math.hypot(x - 0.35, y - 0.34);
+    const shine = Math.hypot(x - 0.34, y - 0.34);
     const ray = Math.cos(15 * Math.atan2(y, x) + 5 * r);
-    const pool = clamp((0.28 - y) * (sharp ? 0.8 : 1.12));
+    const pool = clamp((0.34 - y) * (sharp ? 0.96 : 1.27));
     let color = mix(dark, hue, pool * (0.76 + 0.09 * ray));
-    color = mix(color, light, clamp(1 - 7 * Math.abs(r - 0.72)) * pool * 0.76);
+    color = mix(color, light, clamp(1 - 5.5 * Math.abs(r - 0.7)) * pool * 0.9);
     color = mix(color, ink, clamp((r - 0.8) * 9) + clamp((y - 0.35) * 3) * 0.75);
     color = mix(color, ink, clamp((0.48 - Math.hypot(x, y - 0.05)) * 18));
-    color = mix(color, white, (sharp ? 0.47 : 0.87) * clamp(1 - (shine - 0.13) * 18));
+    color = mix(color, white, (sharp ? 0.67 : 1) * clamp(1 - (shine - 0.15) * 18));
     return mix(color, white, clamp(1 - (Math.hypot(x + 0.47, y + 0.51) - 0.06) * 28));
   };
 }
@@ -95,10 +95,13 @@ function paintSkin(state: AvatarForgeState, sharp: boolean): Paint {
     if (Math.sin(phi) < 0) return white;
     const dx = Math.abs(x);
     const cheek = clamp(1 - ((dx - 0.48) / 0.35) ** 2 - ((y + 0.365) / 0.18) ** 2);
-    const nose = clamp(1 - (x / 0.107) ** 2 - ((y + 0.377) / 0.082) ** 2);
+    const nose = clamp(1 - (x / 0.089) ** 2 - ((y + 0.377) / 0.073) ** 2);
+    const tip = clamp(1.75 - Math.hypot((x - 0.016) / 0.035, (y + 0.41 - x * 0.24) / 0.013));
+    const lip = clamp(1 - (x / 0.156) ** 2 - ((y + 0.595) / 0.035) ** 2);
     const shadow = clamp(1 - ((dx - 0.44) / 0.29) ** 2 - (y / 0.081) ** 2);
     let color = mix(white, rose, cheek ** 2 * (blush?.intensity ?? (sharp ? 0.05 : 0.17)));
-    color = mix(color, [0.91, 0.6, 0.58], 0.29 * nose + 0.21 * shadow);
+    color = mix(color, [0.91, 0.6, 0.58], 0.19 * nose + 0.21 * shadow + 0.32 * lip);
+    color = mix(color, [0.58, 0.24, 0.28], 0.48 * tip);
     if (specks && freckle && cheek > 0) {
       for (const [px, py] of freckles) {
         color = mix(color, freckle, specks.intensity * clamp(2 - 80 * Math.hypot(dx - px, y - py)));
@@ -135,7 +138,7 @@ function hairAtlas(state: AvatarForgeState, style: ArtStylePack) {
     const color = mix(root, tip, end * clamp((t - 0.35) / 0.65) ** 1.5);
     const strand = mix(color, ink, rootShadow + 0.2 * groove + 0.11 * clamp(Math.sin(s * 0.5)));
     const ribbon = band > 0.35 ? (0.39 + 0.61 * band) * (0.83 - 0.26 * wave) : 0;
-    const lit = mix(strand, white, shine * spec.strength * (0.1 + ribbon));
+    const lit = mix(strand, white, shine * spec.strength * (0.085 + 1.52 * ribbon));
     const step = (value: number) => Math.round(value * 63) / 63;
     return [step(lit[0]), step(lit[1]), step(lit[2])];
   });
@@ -192,7 +195,7 @@ export function paintWebtoonPortrait(
   const cloth = { outlineWidthFactor: line, shadingToonyFactor: toon };
   finish(slot.tops, {
     baseColorFactor: [1, 1, 1, 1],
-    baseColorTexture: texture("Tailoring", raster(256, 256, webtoonTop(state, style))),
+    baseColorTexture: texture("Tailoring", raster(1024, 512, webtoonTop(state, style))),
   }, { ...cloth, shadeColorFactor: sharp ? [0.015, 0.021, 0.037] : [0.53, 0.45, 0.41] });
   finish(slot.bottoms, { baseColorFactor: sharp ? [0.023, 0.035, 0.06, 1] : [0.073, 0.078, 0.123, 1] },
     { ...cloth, shadeColorFactor: [0.015, 0.019, 0.028] });

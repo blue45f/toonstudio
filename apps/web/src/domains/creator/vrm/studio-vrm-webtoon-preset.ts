@@ -6,16 +6,24 @@ import { withAvatarForgeVrmAuthoring } from "./studio-vrm-avatar-forge-authoring
 import { addStudioVrmCustomExpression, countStudioVrmEditedExpressions, type StudioVrmExpressionAuthoring } from "./studio-vrm-generate-expressions";
 import { FACE_SHAPE_PRESETS, type StudioFaceShape } from "./studio-vrm-face-shapes";
 import { STUDIO_VRM_PROPORTION_PRESETS } from "./studio-vrm-proportion-core";
-import type { StudioWebtoonStyleId } from "./studio-vrm-webtoon-face";
+import type { StudioWebtoonStyleId, WebtoonEyes } from "./studio-vrm-webtoon-face";
 
 export type StudioWebtoonOptions = {
   readonly style?: StudioWebtoonStyleId | "classic";
   readonly scale?: string;
   readonly face?: StudioFaceShape;
+  readonly eyes?: WebtoonEyes;
   readonly iris?: string;
 };
 
 const actionCast = new Set(["action-pony", "hero-crop", "wolf-rebel", "ink-twin", "pixie-sport", "androgynous-crop"]);
+const eyeShapes: Readonly<Record<string, WebtoonEyes>> = {
+  "soft-bob": "downturned", "action-pony": "upturned", "pop-twin": "round", "elegant-bun": "narrow",
+  "androgynous-crop": "downturned", "silver-senior": "narrow", "fiery-long": "upturned",
+  "mint-bob": "round", "gold-pony": "almond", "ink-twin": "upturned", "sakura-bun": "downturned",
+  "hero-crop": "narrow", "wave-diva": "upturned", "braid-scholar": "downturned", "twin-braid-village": "round",
+  "wolf-rebel": "narrow", "halfup-idol": "round", "pixie-sport": "almond",
+};
 const irisPalette: Readonly<Record<string, string>> = {
   "natural-short": "#965742", "soft-bob": "#a5714f", "romance-long": "#b481be",
   "action-pony": "#5391ac", "pop-twin": "#cb7b95", "elegant-bun": "#8c6250",
@@ -68,6 +76,7 @@ export function studioWebtoonCharacter(state: AvatarForgeState, options: StudioW
       proportions: proportions ? { ...proportions, bodyShape: state.proportions.bodyShape } : state.proportions,
     }),
     webtoonStyle: style === "classic" ? undefined : style,
+    webtoonEyes: style === "classic" ? undefined : options.eyes ?? eyeShapes[presetId ?? ""] ?? "almond",
     webtoonIris: style === "classic" ? undefined : options.iris ?? irisPalette[presetId ?? ""] ?? "#955f4d",
   };
 }

@@ -14,6 +14,7 @@ export type StudioVrmGeneratedMeshVersion = 1 | typeof STUDIO_VRM_GENERATED_MESH
 export type StudioVrmHeadSurface = {
   readonly fit: StudioVrmRigHeadFit;
   readonly version: StudioVrmGeneratedMeshVersion;
+  readonly webtoon?: boolean;
   /** 아래 절반 세로 신장(턱 길이). */
   readonly chin: number;
   /** 광대 볼륨 0~1. */
@@ -24,10 +25,12 @@ export function headSurface(
   rig: StudioVrmRig,
   state: AvatarForgeState,
   version: StudioVrmGeneratedMeshVersion = STUDIO_VRM_GENERATED_MESH_VERSION,
+  webtoon = false,
 ): StudioVrmHeadSurface {
   return {
     fit: rig.head,
     version,
+    webtoon,
     chin: meshClamp(state.face.chinLength, 0.8, 1.25),
     cheek: meshClamp(state.face.cheekVolume, 0, 1),
   };
@@ -46,6 +49,14 @@ function headLatitudeShape(
 ): { narrow: number; cheekGain: number; stretch: number } {
   const lower = meshClamp(-cosTheta, 0, 1);
   const cheekFalloff = Math.exp(-(((cosTheta + 0.18) / 0.34) ** 2));
+  if (surface.webtoon) {
+    // Keep cheek volume through the mid-face, then turn into the jaw below the nose.
+    return {
+      narrow: 1 - (0.385 - 0.12 * surface.cheek) * lower ** 2.35,
+      cheekGain: 1 + (0.015 + surface.cheek * 0.059) * cheekFalloff,
+      stretch: cosTheta < 0 ? surface.chin : 1,
+    };
+  }
   return {
     narrow: 1 - 0.42 * lower ** 1.45,
     cheekGain: 1 + surface.cheek * 0.13 * cheekFalloff,

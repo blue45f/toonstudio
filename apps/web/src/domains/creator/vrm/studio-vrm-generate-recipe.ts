@@ -1,4 +1,4 @@
-import { webtoonStylePack, type StudioWebtoonStyleId } from "./studio-vrm-webtoon-face";
+import { webtoonStylePack, type StudioWebtoonStyleId, type WebtoonEyes } from "./studio-vrm-webtoon-face";
 import { paintWebtoonPortrait } from "./studio-vrm-webtoon-materials";
 import {
   AVATAR_FORGE_PRESETS,
@@ -155,6 +155,7 @@ export type StudioVrmGenerateRecipe = {
   /** 새 생성에서 고른 두피·어깨 맞춤만 기록한다. 저장된 레시피의 출력은 변하지 않는다. */
   readonly hairFit?: "scalp";
   readonly webtoonStyle?: StudioWebtoonStyleId;
+  readonly webtoonEyes?: WebtoonEyes;
   readonly webtoonIris?: string;
   readonly presetId: string | null;
   readonly label: string;
@@ -174,6 +175,7 @@ export type StudioVrmGenerateRecipe = {
 
 export type StudioVrmGenerateRecipeInput = {
   readonly webtoonStyle?: StudioWebtoonStyleId;
+  readonly webtoonEyes?: WebtoonEyes;
   readonly webtoonIris?: string;
   readonly presetId?: string | null;
   readonly state?: unknown;
@@ -194,13 +196,16 @@ export function createStudioVrmGenerateRecipe(
   hairFit?: StudioVrmGenerateRecipe["hairFit"],
 ): StudioVrmGenerateRecipe {
   const seed = resolveStudioVrmGenerateSeed(input);
+  const style = hairFit === "scalp" && paletteColorSpace === "srgb"
+    ? webtoonStylePack(input.webtoonStyle, input.webtoonEyes) : undefined;
   return {
     version: STUDIO_VRM_GENERATE_RECIPE_VERSION,
     ...(paletteColorSpace ? { paletteColorSpace } : {}),
     ...(hairFit ? { hairFit } : {}),
-    ...(hairFit === "scalp" && paletteColorSpace === "srgb" && webtoonStylePack(input.webtoonStyle)
+    ...(style
       ? {
         webtoonStyle: input.webtoonStyle,
+        ...(style.eyes ? { webtoonEyes: style.eyes } : {}),
         ...(typeof input.webtoonIris === "string" && /^#[0-9a-f]{6}$/i.test(input.webtoonIris) ? { webtoonIris: input.webtoonIris } : {}),
       } : {}),
     presetId: seed.presetId,
@@ -426,7 +431,7 @@ export function buildStudioVrmGenerateAuthoringSnapshot(
   const { state, label } = recipe;
   // 관절 비율처럼 둘레도 여기서 굽는다. 다시 연 모델은 중립 조형 상태로 시작하므로 두 번 적용되지 않는다.
   const style = recipe.version === 2 && recipe.hairFit === "scalp" && recipe.paletteColorSpace === "srgb"
-    ? webtoonStylePack(recipe.webtoonStyle) : undefined;
+    ? webtoonStylePack(recipe.webtoonStyle, recipe.webtoonEyes) : undefined;
   const restMesh = buildStudioVrmHumanoidMesh(
     state, recipe.version, recipe.version === 1 ? undefined : recipe.paletteColorSpace,
     recipe.version === 2 && recipe.hairFit === "scalp", style,

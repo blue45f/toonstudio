@@ -10,7 +10,7 @@ import {
   createStudioVrmGenerateRecipe, exportStudioVrmFromGenerateRecipe,
 } from "./studio-vrm-generate-recipe";
 import { resolveStudioVrmProportionMetrics, STUDIO_VRM_PROPORTION_PRESETS } from "./studio-vrm-proportion-core";
-import { STUDIO_WEBTOON_STYLES } from "./studio-vrm-webtoon-face";
+import { STUDIO_WEBTOON_STYLES, WEBTOON_EYES } from "./studio-vrm-webtoon-face";
 import {
   createWebtoonCharacterDraft, editedWebtoonExpressions, studioWebtoonCharacter, type StudioWebtoonOptions,
 } from "./studio-vrm-webtoon-preset";
@@ -80,9 +80,10 @@ describe("웹툰 캐릭터 생성", () => {
     const expressions = removeStudioVrmCustomExpression(edited, "deadpan");
     const changed = withAvatarForgeVrmAuthoring(before, { expressions });
     const next = carryAvatarForgeVrmAuthoring(createAvatarForgeState("ink-twin"), changed);
-    const manual = { scale: "webtoon-7", face: "oval", iris: "#5f9e89" } as const;
+    const manual = { scale: "webtoon-7", face: "oval", eyes: "almond", iris: "#5f9e89" } as const;
     const character = studioWebtoonCharacter(next, manual);
     expect(character.webtoonStyle).toBe("kr-webtoon-action");
+    expect(character.webtoonEyes).toBe(manual.eyes);
     expect(character.webtoonIris).toBe(manual.iris);
     expect(character.state.proportions.presetId).toBe("webtoon-7");
     expect(character.state.face).toEqual(FACE_SHAPE_PRESETS.find((item) => item.id === "oval")?.face);
@@ -116,12 +117,30 @@ describe("웹툰 캐릭터 생성", () => {
     expect(studioWebtoonCharacter(original, { style: "sd-chibi" }).state.proportions.presetId).toBe("sd-chibi-3");
   });
 
+  it("changes eye geometry independently while preserving face topology and the chosen iris", () => {
+    const shapes = new Set<string>();
+    const topology = new Set<number>();
+    for (const eyes of WEBTOON_EYES) {
+      const recipe = make("mint-bob", { eyes, iris: "#5f9e89" });
+      expect(recipe.webtoonEyes).toBe(eyes);
+      expect(recipe.webtoonIris).toBe("#5f9e89");
+      const face = snapshot(recipe).meshes?.find((mesh) => mesh.name === "Face");
+      if (!face) throw new Error("Missing face");
+      const points = face.primitives.flatMap((primitive) => Array.from(primitive.positions));
+      topology.add(points.length);
+      shapes.add(JSON.stringify(points));
+    }
+    expect(topology.size).toBe(1);
+    expect(shapes.size).toBe(WEBTOON_EYES.length);
+  });
+
   it("keeps thumbnails at image zero and changes the iris texture independently of hair", () => {
     const a = make("mint-bob");
     const b = make("mint-bob", { iris: "#c18a43" });
     const initial = snapshot(a);
-    const image = initial.images![0];
-    const next = snapshot({ ...b, thumbnail: { mimeType: image.mimeType, bytes: image.bytes } });
+    const image = initial.images?.[0];
+    if (image?.mimeType !== "image/png") throw new Error("Expected a PNG portrait texture");
+    const next = snapshot({ ...b, thumbnail: { mimeType: image.mimeType, bytes: image.bytes.slice() } });
     expect(initial.meta.thumbnailImage).toBeUndefined();
     expect(next.meta.thumbnailImage).toBe(0);
     expect(next.images?.[0].name).toBe("Thumbnail");
@@ -137,6 +156,7 @@ describe("웹툰 캐릭터 생성", () => {
     const state = createAvatarForgeState("soft-bob");
     const old = createStudioVrmGenerateRecipe({ state, webtoonStyle: "sd-chibi" });
     expect(old.webtoonStyle).toBeUndefined();
+    expect(make("mint-bob", { style: "classic", eyes: "narrow" }).webtoonEyes).toBeUndefined();
     const classic = snapshot(make("soft-bob", { style: "classic" }));
     expect(classic.textures).toBeUndefined();
     expect(snapshot({ ...make("mint-bob"), version: 1 }).textures).toBeUndefined();

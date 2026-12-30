@@ -262,21 +262,30 @@ function portraitFringe(
   const span = meshClamp(Math.abs(transform.scale[0]) / rx, 0.08, 0.46);
   const drop = (transform.translation[1] - transform.scale[1] - cy) / ry;
   const offset = (transform.translation[0] - cx) / rx;
-  const swept = part.id.startsWith("bang-sweep");
-  const ends = part.id.startsWith("bang-blunt") ? 0.56 : 0.05;
   const side = Math.sign(offset);
-  const aim = meshClamp(offset + 0.53 * transform.rotation[2], -0.84, 0.84);
-  const tip = meshClamp(0.17 + drop * 0.52 - 0.036 * side + 0.057 * Math.abs(aim), -0.28, 0.64);
+  const curtain = part.id.startsWith("bang-curtain");
+  const split = part.id.startsWith("bang-split");
+  const outer = part.id.includes("outer") || part.id.includes("wisp");
+  const blunt = part.id.startsWith("bang-blunt");
+  const main = part.id === "bang-sweep-main";
+  const full = part.id === "bang-center" || part.id === "bang-left" || part.id === "bang-right";
+  const ends = blunt ? 0.66 : full ? 0.41 : 0.045;
+  const spread = curtain ? 0.37 : split ? 0.17 : full ? 0.21 : 0;
+  const curl = curtain || split ? side * (outer ? 0.056 : 0.058) : main ? 0.047 : -0.045;
+  const aim = meshClamp(offset + 0.63 * transform.rotation[2] + side * spread + (main ? 0.345 : 0), -0.89, 0.89);
+  const length = curtain || split ? (outer ? 0.15 : -0.01) * spread / 0.32 : 0;
+  const tip = meshClamp(0.19 + drop * 0.64 - 0.034 * side - length, -0.32, 0.58);
   return closedHairSurface((t) => {
     const arc = Math.sin(Math.PI * t);
-    const x = meshLerp(0.36 * offset, aim, t) - arc * (swept ? 0.14 : 0.05);
-    const width = span * (0.82 + 0.29 * arc) * (1 - t ** 3 * (1 - ends));
+    const x = meshLerp(main ? -0.25 : 0.36 * offset, aim, t) + arc * curl;
+    const width = span * (0.88 + 0.26 * arc) * (1 - t ** (main || curtain ? 1.85 : 3.5) * (1 - ends));
     const at: HairPoint = (u, inner) => {
       const edge = u * 2 - 1;
       const px = x + width * edge;
-      const py = meshLerp(0.865, tip, t) + (0.028 * edge ** 2 + 0.035 * edge * side) * t;
+      const hem = (full || blunt ? 0.017 : 0.012) * edge ** 2 + (full ? 0.044 : 0.03) * edge * side;
+      const py = meshLerp(0.865, tip, t) + hem * t;
       const surface = Math.sqrt(Math.max(0.01, 1.095 - px * px - py * py));
-      const lift = 0.058 * arc + 0.018 * (1 - edge * edge) - (inner ? 0.061 : 0);
+      const lift = (main ? 0.083 : 0.071) * arc + 0.018 * (1 - edge * edge) - (inner ? 0.048 : 0);
       return [cx + px * rx, cy + py * ry, cz + (surface + lift) * rz];
     };
     return { at, center: at(0.5, false) };

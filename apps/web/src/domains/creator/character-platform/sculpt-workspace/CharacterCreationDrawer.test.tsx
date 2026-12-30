@@ -137,12 +137,13 @@ describe("셰이퍼 라이브러리에서 새 캐릭터 만들기", () => {
     fireEvent.click(summary);
     expect(details?.open).toBe(true);
     const field = (id: string) => details?.querySelector<HTMLSelectElement>(`[data-webtoon-${id}]`);
-    const choices = { style: "kr-webtoon-action", scale: "cartoon-5", face: "oval", iris: "#5f9e89" };
+    const choices = { style: "kr-webtoon-action", scale: "cartoon-5", face: "oval", eyes: "downturned", iris: "#5f9e89" };
     for (const [key, value] of Object.entries(choices)) {
       fireEvent.change(field(key)!, { target: { value } });
     }
     fireEvent.change(field("style")!, { target: { value: "classic" } });
     expect(field("iris")).toBeNull();
+    expect(field("eyes")).toBeNull();
     fireEvent.change(field("style")!, { target: { value: choices.style } });
     fireEvent.click(await screen.findByRole("button", { name: /표정 편집/ }));
     fireEvent.click(screen.getByRole("button", { name: /윙크 커스텀 표정 추가/ }));
@@ -153,6 +154,8 @@ describe("셰이퍼 라이브러리에서 새 캐릭터 만들기", () => {
     expect(details?.open).toBe(false);
     fireEvent.click(summary);
     for (const [key, value] of Object.entries(choices)) expect(field(key)?.value).toBe(value);
+    fireEvent.click(screen.getByRole("button", { name: "추천값으로" }));
+    for (const key of Object.keys(choices)) expect(field(key)?.value).toBe("");
     expect(screen.getByRole("button", { name: /표정 편집/ }).textContent).toContain("편집 1개");
     expect(screen.getByRole("button", { name: /헤어 흔들림/ }).textContent).toContain("충돌 반경 1.50×");
     expect(context.installVrm).not.toHaveBeenCalled();

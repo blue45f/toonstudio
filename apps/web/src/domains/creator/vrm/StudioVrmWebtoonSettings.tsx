@@ -7,7 +7,7 @@ import { FACE_SHAPE_PRESETS } from "./studio-vrm-face-shapes";
 import { exportStudioVrmFromGenerateRecipe, type StudioVrmGenerateRecipe } from "./studio-vrm-generate-recipe";
 import type { StudioVrmPortraitStage } from "./studio-vrm-generate-render-thumbnail";
 import { STUDIO_VRM_PROPORTION_PRESETS } from "./studio-vrm-proportion-core";
-import { STUDIO_WEBTOON_STYLES, type StudioWebtoonStyleId } from "./studio-vrm-webtoon-face";
+import { STUDIO_WEBTOON_STYLES, WEBTOON_EYES, type StudioWebtoonStyleId, type WebtoonEyes } from "./studio-vrm-webtoon-face";
 import { recommendedWebtoonStyle, type StudioWebtoonOptions } from "./studio-vrm-webtoon-preset";
 import type { StudioVrmThumbnailExpressionOption } from "./StudioVrmGenerateThumbnailShot";
 
@@ -94,7 +94,8 @@ function WebtoonStage({ recipe, expressions, name }: PortraitProps) {
   const spin = bt("돌려 보기", "Rotate");
   return (
     <div className="space-y-2" data-webtoon-stage={status}>
-      <div className="relative mx-auto aspect-square w-full max-w-[17rem] overflow-hidden rounded-xl bg-raised">
+      <div className="relative mx-auto aspect-square w-full overflow-hidden rounded-xl bg-raised"
+        style={{ maxWidth: "clamp(6.25rem, 100dvh - var(--portrait-controls-height, 26rem), 17rem)" }}>
         <div ref={host} role="img" className="size-full cursor-grab touch-pan-y active:cursor-grabbing"
           aria-label={name + " · " + expression.label}
           onPointerDown={(event) => {
@@ -115,6 +116,27 @@ function WebtoonStage({ recipe, expressions, name }: PortraitProps) {
           </span>
         )}
       </div>
+      <div className="grid min-w-0 gap-2" data-webtoon-weight={expression.id !== "neutral"}>
+        <label className="flex min-w-0 items-center gap-2 text-xs font-medium text-fg-2">
+          <span className="shrink-0">{bt("표정 미리보기", "Expression")}</span>
+          <select data-webtoon-expression="" value={expression.id} className={field + " flex-1"}
+            onChange={(event) => { setChoice(event.currentTarget.value); setWeight(100); }}>
+            {options.map(({ text, entries }) => (
+              <optgroup key={text} label={text}>
+                {entries.map((entry) => <option key={entry.id} value={entry.id}>{entry.label}</option>)}
+              </optgroup>
+            ))}
+          </select>
+        </label>
+        {expression.id !== "neutral" && (
+          <label className="flex min-h-11 min-w-0 items-center gap-1 text-xs text-fg-2">
+            <span className="shrink-0">{bt("표정 강도", "Intensity")}</span>
+            <input type="range" min="0" max="100" step="5" value={weight} className="h-11 min-w-0 flex-1 accent-accent"
+              aria-valuetext={weight + "%"} onChange={(event) => setWeight(event.currentTarget.valueAsNumber)} />
+            <span className="w-10 shrink-0 text-right tabular-nums" aria-hidden>{weight}%</span>
+          </label>
+        )}
+      </div>
       <div className="flex min-w-0 items-center gap-2">
         <label className="flex min-h-11 min-w-0 flex-1 items-center gap-2 text-xs text-fg-2">
           <span className="shrink-0">{spin}</span>
@@ -126,25 +148,6 @@ function WebtoonStage({ recipe, expressions, name }: PortraitProps) {
           {full ? bt("얼굴 보기", "Face") : bt("전신 보기", "Full body")}
         </button>
       </div>
-      <label className="flex min-w-0 items-center gap-2 text-xs font-medium text-fg-2">
-        <span className="shrink-0">{bt("표정 미리보기", "Expression")}</span>
-        <select data-webtoon-expression="" value={expression.id} className={field + " flex-1"}
-          onChange={(event) => { setChoice(event.currentTarget.value); setWeight(100); }}>
-          {options.map(({ text, entries }) => (
-            <optgroup key={text} label={text}>
-              {entries.map((entry) => <option key={entry.id} value={entry.id}>{entry.label}</option>)}
-            </optgroup>
-          ))}
-        </select>
-      </label>
-      {expression.id !== "neutral" && (
-        <label className="flex min-h-11 items-center gap-2 text-xs text-fg-2">
-          {bt("표정 강도", "Intensity")}
-          <input type="range" min="0" max="100" step="5" value={weight} className="h-11 min-w-0 flex-1 accent-accent"
-            aria-valuetext={weight + "%"} onChange={(event) => setWeight(event.currentTarget.valueAsNumber)} />
-          <span className="w-10 text-right tabular-nums">{weight}%</span>
-        </label>
-      )}
     </div>
   );
 }
@@ -167,6 +170,11 @@ export function StudioVrmWebtoonSettings({
   };
   const automatic = bt("추천", "Auto");
   const style = recommendedWebtoonStyle(recipe.state.presetId);
+  const eyeLabels: Record<WebtoonEyes, string> = {
+    almond: bt("아몬드형", "Almond"), round: bt("동그란 눈", "Round"),
+    upturned: bt("올라간 눈", "Upturned"), downturned: bt("처진 눈", "Downturned"),
+    narrow: bt("가느다란 눈", "Narrow"),
+  };
   const irisOptions = [
     ["#955f4d", bt("밤색", "Chestnut")], ["#c18a43", bt("호박색", "Amber")],
     ["#5f9e89", bt("비취색", "Jade")], ["#578bc0", bt("바다색", "Ocean")],
@@ -210,6 +218,18 @@ export function StudioVrmWebtoonSettings({
         </label>
         {recipe.webtoonStyle && (
           <label className={label}>
+            {bt("눈매", "Eye shape")}
+            <select className={field} data-webtoon-eyes="" value={options.eyes ?? ""} onChange={(event) => {
+              const eyes = WEBTOON_EYES.find((shape) => shape === event.currentTarget.value);
+              onChange({ ...options, eyes });
+            }}>
+              <option value="">{automatic} · {eyeLabels[recipe.webtoonEyes ?? "almond"]}</option>
+              {WEBTOON_EYES.map((shape) => <option value={shape} key={shape}>{eyeLabels[shape]}</option>)}
+            </select>
+          </label>
+        )}
+        {recipe.webtoonStyle && (
+          <label className={label}>
             <span className="flex items-center gap-1.5">
               <span aria-hidden className="size-3 shrink-0 rounded-full border border-line" style={{ backgroundColor: recipe.webtoonIris }} />
               {bt("눈동자", "Eye color")}
@@ -220,6 +240,10 @@ export function StudioVrmWebtoonSettings({
               {irisOptions.map(([hex, name]) => <option key={hex} value={hex}>{name}</option>)}
             </select>
           </label>
+        )}
+        {Object.values(options).some(Boolean) && (
+          <button type="button" className="min-h-11 self-end rounded-lg text-xs font-semibold text-fg-2 underline underline-offset-4 hover:text-fg"
+            onClick={() => onChange({})}>{bt("추천값으로", "Reset look")}</button>
         )}
       </div>
       {open && <WebtoonStage {...portrait} />}
