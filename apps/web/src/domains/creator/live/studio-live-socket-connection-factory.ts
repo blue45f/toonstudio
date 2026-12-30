@@ -26,7 +26,7 @@ export {
   type StudioLiveSocketRuntimeEnvironment,
 } from "./studio-live-socket-endpoint";
 
-const SOCKET_PATH = "/socket.io";
+const SOCKET_PATH = "/studio-live";
 export const CONNECT_TIMEOUT_MS = 15_000;
 const DEFAULT_STUDIO_REALTIME_PROVIDER_ID = "cloudflare-realtime-v1";
 const STUDIO_REALTIME_PROVIDER_ID =

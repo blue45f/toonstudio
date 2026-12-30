@@ -55,6 +55,8 @@ export interface MotionWebtoonWhisperAssetFetch {
   requestedPaths(): readonly string[];
   /** 진행 중인 내려받기를 모두 끊는다. */
   abortAll(): void;
+  /** 초기화 후 메모리에 임시 보관한 JSON 바이트를 비운다. */
+  releaseMemory(): void;
 }
 
 export const MOTION_WEBTOON_WHISPER_ASSET_STALL_MS = 30_000;
@@ -248,6 +250,9 @@ export function createMotionWebtoonWhisperAssetFetch(options: MotionWebtoonWhisp
     requestedPaths: () => [...paths],
     abortAll: () => {
       for (const controller of [...inFlight]) controller.abort();
+    },
+    releaseMemory: () => {
+      memory.clear();
     },
   };
 }

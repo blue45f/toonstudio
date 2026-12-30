@@ -141,6 +141,10 @@ export function StudioUnifiedStageRigAndCroquisSection({
     const lengths = source && source.record.id === selectedCustomModel.modelId
       ? measureStageLegLengths(body, source.root, selectedCustomModel, parent?.matrixWorld)
       : undefined;
+    if (!lengths) {
+      onNotice?.(bt("실제 다리 길이를 확인하지 못해 자세를 유지했어요.", "Could not measure the actual leg lengths. The pose was left unchanged."));
+      return;
+    }
     const solved = solveFootPinnedPelvisIkPose(selectedModelJoints, {
       ...lengths,
       pelvisDropMeters: dropCm / 100,

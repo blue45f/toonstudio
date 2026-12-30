@@ -172,6 +172,7 @@ export function useOptionsBarsSlice({
 
   const studioMobileEditingDockHandlers = useStudioStableHandlers<StudioMobileEditingDockHandlers>({
     openSelectionTransform: openPixelSelectionTransform,
+    openFrameAnimationForSelected: panelHandlersSlice.studioToolBeltContentHandlers.openFrameAnimationForSelected,
       activateCanvasTool: activatePrimaryCanvasTool,
       applyBuiltInBrushPreset,
       applyBrushDefaultRestoreTransaction,

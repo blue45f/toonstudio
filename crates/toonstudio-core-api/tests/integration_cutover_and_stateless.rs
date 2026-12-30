@@ -132,7 +132,7 @@ fn websocket_socketio_upgrade_tunnels_frames_bidirectionally() {
     let _ = client.set_read_timeout(Some(Duration::from_secs(5)));
     client
         .write_all(
-            b"GET /socket.io/?EIO=4&transport=websocket HTTP/1.1\r\n\
+            b"GET /socket.io HTTP/1.1\r\n\
 Host: 127.0.0.1\r\n\
 Upgrade: websocket\r\n\
 Connection: Upgrade\r\n\
@@ -169,7 +169,7 @@ X-Request-Id: ws-req-1\r\n\r\n",
     handle.shutdown();
 
     let captured = seen_req.lock().unwrap();
-    assert!(captured.starts_with("GET /socket.io/?EIO=4&transport=websocket HTTP/1.1\r\n"));
+    assert!(captured.starts_with("GET /socket.io HTTP/1.1\r\n"));
     let lower = captured.to_ascii_lowercase();
     assert!(lower.contains("upgrade: websocket"));
     assert!(lower.contains("connection: upgrade"));
@@ -538,7 +538,7 @@ fn outbound_keeps_ssrf_strict_while_trusted_upstream_allows_legacy_and_keepalive
     let t1 = Instant::now();
     ws_sock
         .write_all(
-            b"GET /socket.io/?EIO=4&transport=websocket HTTP/1.1\r\n\
+            b"GET /socket.io HTTP/1.1\r\n\
 Host: 127.0.0.1\r\n\
 Upgrade: websocket\r\n\
 Connection: Upgrade\r\n\

@@ -22,6 +22,7 @@ pub fn is_websocket_upgrade_request(req: &HttpRequest) -> bool {
         return false;
     }
     let path = req.normalized_lower_path.as_str();
+    // Only the legacy Socket.IO path can use the upstream tunnel.
     if path != "/socket.io" && !path.starts_with("/socket.io/") {
         return false;
     }

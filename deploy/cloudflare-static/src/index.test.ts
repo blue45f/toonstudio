@@ -149,6 +149,10 @@ describe("Cloudflare static gateway", () => {
       "/api/*",
       "/socket.io",
       "/socket.io/*",
+      "/studio-live",
+      "/studio-live/*",
+      "/studio-live-collab",
+      "/studio-live-collab/*",
       "/title/*",
       "/market",
       "/market/browse",
@@ -502,7 +506,9 @@ describe("Cloudflare static gateway", () => {
       ["/api/fortune/today", "playground.example.test", "playground"],
       ["/api/play/session", "playground.example.test", "playground"],
       ["/api/admin/community/posts", "admin.example.test", "admin"],
-      ["/socket.io/?EIO=4&transport=polling", "realtime.example.test", "realtime"],
+      ["/socket.io/", "realtime.example.test", "realtime"],
+      ["/studio-live", "realtime.example.test", "realtime"],
+      ["/studio-live-collab", "realtime.example.test", "realtime"],
     ] as const;
 
     for (const [pathname, host, route] of cases) {
@@ -1664,7 +1670,7 @@ describe("Cloudflare static gateway", () => {
     const upstream = vi.fn<typeof fetch>(async () => upstreamResponse);
     const gateway = createCloudflareStaticGateway({ fetch: upstream });
     const response = await gateway(
-      new Request("https://www.toonstudio.cloud/socket.io/?EIO=4&transport=websocket", {
+      new Request("https://www.toonstudio.cloud/studio-live", {
         headers: { upgrade: "websocket" },
       }),
       environment(),
@@ -1680,7 +1686,7 @@ describe("Cloudflare static gateway", () => {
       fetch: vi.fn<typeof fetch>(async () => { throw new Error("secret upstream detail"); }),
     });
     const response = await gateway(
-      new Request("https://www.toonstudio.cloud/socket.io/?EIO=4&transport=polling"),
+      new Request("https://www.toonstudio.cloud/studio-live"),
       environment(),
     );
 

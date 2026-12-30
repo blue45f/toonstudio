@@ -199,6 +199,32 @@
   [data-character-shaper-layout="desktop"] .character-library { overflow-y: auto; overscroll-behavior: contain; }
   [data-character-shaper-layout="desktop"] .character-library__scroll { flex: none; overflow: visible; }
 }
+/* 휴대폰은 인물 위에 세 가지 동작을 두고 편집 부위는 돌아온 뒤 보여 준다. */
+[data-character-library] [data-library-actions-top] {
+  grid-template-columns: 44px repeat(2, minmax(0, 1fr));
+  gap: 4px;
+  padding: 4px 6px;
+  border-top: 0;
+}
+[data-character-library] [data-library-actions-top] button {
+  flex-direction: row;
+  min-height: 44px;
+  padding: 2px;
+}
+[data-character-library] [data-library-actions-top] button.font-semibold {
+  background: var(--color-accent-soft);
+  color: var(--color-fg);
+  border-color: var(--color-accent);
+}
+@media (orientation: portrait) and (max-height: 719px) {
+  [data-character-shaper-layout="mobile"] [data-library-open] [data-character-category-rail="mobile"],
+  [data-character-shaper-layout="mobile"] [data-library-open] [data-character-hud-compact-bar] {
+    display: none;
+  }
+  [data-character-shaper-layout="mobile"][data-character-phone-presets-active]:not([data-studio-3d-keyboard-open]) [data-library-open] [data-character-shaper-sheet="full"] {
+    min-height: min(64%, 16rem);
+  }
+}
 @media (forced-colors: active) {
   [data-character-library] .character-library__check { background: Highlight; color: HighlightText; }
 }

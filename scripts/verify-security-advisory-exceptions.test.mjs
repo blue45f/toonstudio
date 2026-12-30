@@ -1,6 +1,6 @@
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 
 import { afterEach, describe, expect, it } from "vitest";
 
@@ -46,23 +46,34 @@ describe("security advisory audit coverage", () => {
     });
   });
 
-  it("limits temporary osv-scanner.toml exceptions to Pillow GHSA-rr9w-vmjp-9cg9 with expiry and #4007 tracking", async () => {
-    const { readFileSync } = await import("node:fs");
-    const { resolve } = await import("node:path");
-    for (const relPath of ["services/creator-inference/osv-scanner.toml", "scripts/osv-scanner.toml"]) {
-      const content = readFileSync(resolve(import.meta.dirname, "..", relPath), "utf8");
-      const activeLines = content
-        .split(/\r?\n/u)
-        .map((line) => line.trim())
-        .filter((line) => line.length > 0 && !line.startsWith("#"));
-      expect(activeLines.filter((line) => line.startsWith("[["))).toEqual(["[[IgnoredVulns]]"]);
-      expect(activeLines).not.toContainEqual(expect.stringMatching(/^ignoreUntil\s*=/u));
-      expect(activeLines).toContain('id = "GHSA-rr9w-vmjp-9cg9"');
-      expect(activeLines).toContain("effectiveUntil = 2027-01-15");
-      const reasonLine = activeLines.find((line) => line.startsWith("reason = "));
-      expect(reasonLine).toBeDefined();
-      expect(reasonLine).toContain("#4007");
+  const scannerPaths = ["scripts/osv-scanner.toml", "services/creator-inference/osv-scanner.toml"];
+  function scannerFixture(relativePath, contents) {
+    const root = fixture(undefined);
+    const path = join(root, relativePath);
+    mkdirSync(dirname(path), { recursive: true });
+    writeFileSync(path, contents);
+    return root;
+  }
+
+  it.each(scannerPaths)("rejects active scanner suppressions in %s", (relativePath) => {
+    for (const contents of [
+      '[[IgnoredVulns]]\nid = "GHSA-test"\n',
+      '[["IgnoredVulns"]]\nid = "GHSA-test"\n',
+      'IgnoredVulns = [{ id = "GHSA-test" }]\n',
+      "'IgnoredVulns'.id = \"GHSA-test\"\n",
+    ]) {
+      expect(() => verifySecurityAdvisoryExceptions({ root: scannerFixture(relativePath, contents) }))
+        .toThrow(`Security advisory exceptions are not permitted: ${relativePath}.`);
     }
+  });
+
+  it.each(scannerPaths)("allows unrelated scanner settings and comments in %s", (relativePath) => {
+    const root = scannerFixture(relativePath, "# [[IgnoredVulns]]\n[PackageOverrides]\n");
+    expect(verifySecurityAdvisoryExceptions({ root })).toEqual({ ignoredGhsas: [] });
+  });
+
+  it("keeps the actual repository audit configurations unsuppressed", () => {
+    expect(verifySecurityAdvisoryExceptions()).toEqual({ ignoredGhsas: [] });
   });
 
   it("loads eslint-plugin-react-compiler cleanly under zod 4.6.7 via the zod/v3 CJS compatibility shim", async () => {

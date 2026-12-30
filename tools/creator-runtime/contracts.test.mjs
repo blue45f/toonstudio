@@ -34,3 +34,13 @@ test('missing or blocked emergency storage does not invent a ready shell',async(
 async function cacheHarness(bad=false){const stored=new Map();const cache={match:async key=>stored.get(key),delete:async key=>stored.delete(key),put:async(key,r)=>stored.set(key,r)};let calls=0;const g={Response,URL,AbortController,setTimeout,clearTimeout,location:{origin:'https://studio.test'},caches:{open:async()=>cache,delete:async()=>true},fetch:async url=>{calls++;const html=url.endsWith('.html');return new Response('test bytes',{status:bad&&url.endsWith('editor.js')?503:200,headers:{'content-type':html?'text/html':url.endsWith('.css')?'text/css':'application/javascript'}});}};vm.runInNewContext(fs.readFileSync('apps/web/public/offline-draw/cache.js','utf8'),g);return{api:g.ToonLocalCache,stored,get calls(){return calls;}};}
 test('offline shell becomes ready only after all eight validated files',async()=>{const h=await cacheHarness();await h.api.prepare();assert.equal(h.stored.size,9);assert.equal(h.calls,8);await h.api.prepare();assert.equal(h.calls,8);});
 test('failed shell asset cannot create a ready marker',async()=>{const h=await cacheHarness(true);await assert.rejects(h.api.prepare());assert.equal(h.stored.has('/offline-draw/ready-v2'),false);});
+
+test('creator runtime CI installs the exact declared FastAPI security pin with hashes', () => {
+  const declared = fs.readFileSync(new URL('../../services/creator-inference/requirements-core.txt', import.meta.url), 'utf8');
+  const locked = fs.readFileSync(new URL('../../.github/requirements/creator-runtime-test.txt', import.meta.url), 'utf8');
+  const current = [...declared.matchAll(/^fastapi==([^\s]+)\s*$/gm)];
+  const pinned = [...locked.matchAll(/^fastapi==([^\s]+) \\\n((?:    --hash=sha256:[a-f0-9]{64}(?: \\)?\n)+)/gm)];
+  assert.equal(current.length, 1, 'runtime must declare exactly one FastAPI pin');
+  assert.equal(pinned.length, 1, 'CI must hash-lock exactly one FastAPI pin');
+  assert.equal(pinned[0][1], current[0][1], 'CI must exercise the current FastAPI security pin');
+});

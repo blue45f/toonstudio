@@ -306,6 +306,11 @@ export interface StudioCharacterShaperDialogProps {
 }
 
 export interface CharacterShaperSummaryBarProps {
+  readonly libraryToggle?: {
+    readonly expanded: boolean;
+    readonly panelId: string;
+    readonly onToggle: () => void;
+  };
   readonly h: StudioVrmPoserHost;
   readonly binding: CharacterShaperBinding;
   readonly handDetail?: boolean;

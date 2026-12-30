@@ -101,6 +101,7 @@ export async function loadMotionWebtoonWhisperPipeline(hooks: MotionWebtoonWhisp
     onProgress: (loaded, total) => hooks.onDownload(loaded, total),
     onModelFilesVerified: () => hooks.onSessionStage(),
   });
+  let transformersEnv: { fetch?: (input: string | URL, init?: RequestInit) => Promise<Response> } | null = null;
   try {
     const [ort, jsepWasm, jsepMjs] = await Promise.all([
       import("onnxruntime-web/webgpu"),
@@ -112,6 +113,7 @@ export async function loadMotionWebtoonWhisperPipeline(hooks: MotionWebtoonWhisp
     // transformers import보다 먼저 넣어야 한다(모듈 평가 때 읽는다).
     (globalThis as unknown as Record<symbol, unknown>)[ORT_SYMBOL] = ort;
     const { env, pipeline, LogLevel } = await import("@huggingface/transformers");
+    transformersEnv = env;
     // transformers가 평가 중에 wasm 설정을 건드려도 우리 값으로 되돌린다.
     ort.env.wasm.wasmPaths = wasmPaths;
     ort.env.wasm.proxy = false;
@@ -133,5 +135,10 @@ export async function loadMotionWebtoonWhisperPipeline(hooks: MotionWebtoonWhisp
   } catch (cause) {
     assetFetch.abortAll();
     throw classifyLoadFailure(cause, assetFetch.failure());
+  } finally {
+    assetFetch.releaseMemory();
+    if (transformersEnv?.fetch === assetFetch.fetch) {
+      transformersEnv.fetch = () => Promise.resolve(new Response(null, { status: 404 }));
+    }
   }
 }

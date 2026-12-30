@@ -113,7 +113,9 @@ describe("CharacterShaperShelf discovery integration", () => {
     const view = render(<CharacterShaperShelf {...p} />);
     expect(cardIds()).toEqual([hair.id]);
     expect(screen.getByRole("status").textContent).toBe("검색 결과 2");
-    expect(screen.getByTestId("character-role-florist").hasAttribute("disabled")).toBe(true);
+    const florist = screen.getByTestId("character-role-florist");
+    expect(florist.hasAttribute("disabled")).toBe(true);
+    expect(florist.querySelector("img")?.getAttribute("src")).toBe("/brand/ink-tide/characters/florist.webp");
     view.rerender(<CharacterShaperShelf {...p} tag="school" />);
     expect(screen.queryByTestId("character-role-florist")).toBeNull();
     view.rerender(<CharacterShaperShelf {...p} />);

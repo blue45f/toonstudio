@@ -153,9 +153,17 @@ fn title_reviews_and_module_prefixes_fail_closed() {
         Some("auth-oauth")
     );
     assert_eq!(identify_remaining_module("/api/unknown-module"), None);
-    assert_eq!(identify_remaining_module("/socket.io/"), None);
+    assert_eq!(identify_remaining_module("/studio-live"), None);
     assert_eq!(
-        identify_remaining_module_with_mode("/socket.io/", false),
+        identify_remaining_module_with_mode("/studio-live", false),
+        None
+    );
+    assert_eq!(
+        identify_remaining_module_with_mode("/studio-live-collab", false),
+        None
+    );
+    assert_eq!(
+        identify_remaining_module_with_mode("/socket.io", false),
         Some("studio-live")
     );
     assert_eq!(
@@ -457,7 +465,7 @@ fn hybrid_mode_without_upstream_returns_501_not_migrated_yet() {
         auth_source: None,
     };
     for (target, expected_module) in [
-        ("/socket.io/", "studio-live"),
+        ("/socket.io", "studio-live"),
         (
             "/api/studio/projects/p1/scene-cards",
             "studio-project-persistence",

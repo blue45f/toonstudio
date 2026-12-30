@@ -104,6 +104,7 @@ function PaletteSwatches({ colors, compact }: { readonly colors: CharacterRecipe
 export function CharacterShaperSummaryBar({
   h,
   binding,
+  libraryToggle,
   handDetail = false,
   advanced,
   onToggleAdvanced,
@@ -134,6 +135,8 @@ export function CharacterShaperSummaryBar({
   const activeModelId: string | null = typeof h.activeModelId === "string" ? h.activeModelId : null;
   const activeEntry = entries.find((entry) => entry.id === activeModelId) ?? null;
   const modelName = activeEntry ? resolveVrmLibraryEntryDisplayName(activeEntry, locale) : null;
+  const studioTitle = t("studio.settings.tool.characterShaper", "3D 캐릭터 작업실");
+  const libraryTitle = t("studio.character.library.title", "캐릭터 라이브러리");
   const loading = h.status === "loading";
   const capturing = Boolean(h.isCapturing);
   const summary = describeCharacterRecipe(binding.recipe, binding.catalog);
@@ -445,17 +448,31 @@ export function CharacterShaperSummaryBar({
       <div className="flex min-w-0 flex-1 items-center gap-2 overflow-hidden max-[380px]:basis-full sm:gap-3">
         {!compact && <StudioToolArtwork tool="character" className="[--studio-tool-art-size:34px]" />}
         <div className={compact ? "min-w-0" : "shrink-0"}>
-          {/* 좁은 화면은 머리말 대신 지금 모델 이름을 제목 아래에 두어 제목이 잘리지 않게 한다. */}
           <h2
             id={titleId}
+            aria-label={studioTitle}
             className={cn(
               "text-[0.95rem] font-bold tracking-tight text-fg [word-break:keep-all] sm:text-base",
               compact ? "truncate" : "whitespace-nowrap",
             )}
           >
-            {t("studio.settings.tool.characterShaper", "3D 캐릭터 작업실")}
+            {compact && libraryToggle ? (
+              <button type="button" data-character-library-shortcut=""
+                className="flex min-h-11 min-w-11 max-w-full flex-col justify-center rounded-lg text-start hover:bg-accent-soft focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent"
+                aria-label={[modelName, libraryTitle].filter(Boolean).join(" · ")}
+                title={libraryTitle} aria-expanded={libraryToggle.expanded}
+                aria-controls={libraryToggle.expanded ? libraryToggle.panelId : undefined}
+                onClick={libraryToggle.onToggle}>
+                <span className="max-w-full overflow-hidden text-ellipsis">{studioTitle}</span>
+                <span data-character-shaper-model-name="true" className="flex max-w-full items-center gap-1 text-[0.75rem] font-semibold leading-tight text-accent max-[350px]:gap-0.5">
+                  <StudioToolArtwork tool="character" className="[--studio-tool-art-size:16px]" />
+                  <span className="min-w-0 truncate">{modelName ?? libraryTitle}</span>
+                  <ChevronDown size={12} aria-hidden className={cn("shrink-0", libraryToggle.expanded && "rotate-180")} />
+                </span>
+              </button>
+            ) : studioTitle}
           </h2>
-          {compact ? (
+          {compact && !libraryToggle ? (
             <p data-character-shaper-model-name="true" className="flex min-w-0 items-center gap-1 text-[0.75rem] leading-tight text-fg-3" title={modelName ?? "모델 없음"}>
               <StudioToolArtwork tool="character" className="[--studio-tool-art-size:16px]" /><span className="truncate">{modelName ?? "모델 없음"}</span>
             </p>

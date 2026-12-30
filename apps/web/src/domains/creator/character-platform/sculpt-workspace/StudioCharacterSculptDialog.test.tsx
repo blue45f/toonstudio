@@ -58,6 +58,11 @@ vi.mock("./CharacterSculptInspector", () => ({
   CharacterShaperInspector: ({ slot, hoveredEntryId }: CharacterShaperInspectorProps) =>
     <div data-testid="inspector" data-slot={slot} data-hovered={hoveredEntryId ?? ""} />,
 }));
+vi.mock("./CharacterCreationDrawer", () => ({
+  CharacterCreationDrawer: ({ onCreated }: { onCreated: () => void }) => (
+    <button type="button" onClick={onCreated}>생성 성공</button>
+  ),
+}));
 vi.mock("./CharacterSculptReferenceDrawer", () => ({
   CharacterShaperReferenceDrawer: ({ mode, onClose }: { mode: string; onClose: () => void }) => (
     <div data-testid="drawer" data-mode={mode}>
@@ -787,6 +792,50 @@ describe("StudioCharacterShaperDialog shell", () => {
     expect(screen.getAllByRole("status").some((node) => node.textContent?.includes("캡처가 끝난 뒤"))).toBe(true);
   });
 
+  it("휴대폰에서 인물 이름으로 라이브러리를 열고 부위 편집으로 돌아와도 캐릭터가 바뀌지 않는다", () => {
+    installMatchMedia(320, 568, true);
+    const binding = makeBinding();
+    const select = vi.fn().mockResolvedValue(true);
+    render(<StudioCharacterShaperDialog h={makeHost()} binding={binding}
+      assets={{ entries: [], busy: false, error: null, create: vi.fn(), select, reload: vi.fn() }} />);
+    const shortcut = screen.getByRole("button", { name: /캐릭터 라이브러리/ });
+    const sheet = screen.getByRole("region", { name: "프리셋과 정밀 조절" });
+    expect(shortcut.getAttribute("aria-expanded")).toBe("false");
+    fireEvent.click(shortcut);
+    expect(sheet.getAttribute("data-character-shaper-sheet")).toBe("full");
+    expect(shortcut.getAttribute("aria-expanded")).toBe("true");
+    const panel = document.getElementById(shortcut.getAttribute("aria-controls") ?? "");
+    expect(panel?.querySelector("[data-character-shaper-search]")).toBeTruthy();
+    fireEvent.click(shortcut);
+    expect(sheet.getAttribute("data-character-shaper-sheet")).toBe("collapsed");
+    fireEvent.click(screen.getByRole("tab", { name: "정밀 조절" }));
+    fireEvent.click(shortcut);
+    expect(screen.getByRole("tab", { name: "프리셋" }).getAttribute("aria-selected")).toBe("true");
+    fireEvent.click(categoryButton("hair"));
+    expect(shortcut.getAttribute("aria-expanded")).toBe("false");
+    expect(select).not.toHaveBeenCalled();
+    expect(binding.commit).not.toHaveBeenCalled();
+    expect(binding.commitFaceParams).not.toHaveBeenCalled();
+    expect(binding.commitHairParams).not.toHaveBeenCalled();
+  });
+
+  it("returns a successful mobile character creation to the viewport and restores focus", () => {
+    installMatchMedia(320, 568, true);
+    render(<StudioCharacterShaperDialog h={makeHost({ handleGeneratedVrmFile: vi.fn() })} binding={makeBinding()}
+      assets={{ entries: [], busy: false, error: null, create: vi.fn(), select: vi.fn(), reload: vi.fn() }} />);
+    fireEvent.click(screen.getByRole("button", { name: /캐릭터 라이브러리/ }));
+    const sheet = screen.getByRole("region", { name: "프리셋과 정밀 조절" });
+    fireEvent.click(screen.getByRole("button", { name: "캐릭터 만들기" }));
+    const drawer = screen.getByRole("region", { name: "캐릭터 만들기" });
+    const success = within(drawer).getByRole("button", { name: "생성 성공" });
+    success.focus();
+    fireEvent.click(success);
+    expect(screen.queryByRole("region", { name: "캐릭터 만들기" })).toBeNull();
+    expect(sheet.getAttribute("data-character-shaper-sheet")).toBe("collapsed");
+    expect(document.activeElement).toBe(document.querySelector("[data-character-viewport-focus]"));
+    expect(document.querySelector("[data-character-shaper-mobile-body]")?.hasAttribute("inert")).toBe(false);
+  });
+
   it("stacks viewport, horizontal rail and the bottom sheet on mobile and collapses the sheet on Escape first", () => {
     const { h } = renderDialog({ width: 390 });
     expect(dialogRoot()?.getAttribute("data-character-shaper-layout")).toBe("mobile");
@@ -933,6 +982,17 @@ describe("참조 디자인 3D 작업 공간", () => {
 describe("터치 첫 사용 조작 안내", () => {
   beforeEach(() => {
     localStorage.removeItem(CHARACTER_SHAPER_GESTURE_GUIDE_KEY);
+  });
+
+  it("참고 도구 위에는 안내가 겹치지 않고 Esc는 맨 앞 창부터 닫는다", () => {
+    renderDialog({ width: 375, coarse: true });
+    const guide = () => document.querySelector("[data-character-gesture-guide-layout]");
+    expect(guide()).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "참고 이미지 AI 추천" }));
+    expect(guide()).toBeNull();
+    fireEvent.keyDown(window, { key: "Escape" });
+    expect(screen.queryByTestId("drawer")).toBeNull();
+    expect(guide()).toBeTruthy();
   });
 
   it("세로 모바일에서 처음 한 번 실제 제스처만 안내하고, 닫은 뒤 도구 버튼으로 다시 연다", () => {

@@ -1,5 +1,6 @@
 /* eslint-disable react-refresh/only-export-components -- Pure visual-summary helpers are the preview renderer's canonical contract. */
 import { useId, type ReactNode } from "react";
+import { EYE_WHITE, MOUTH_COLOR, SKIN_BASE, SKIN_SHADE } from "./studio-vrm-humanoid-face-colors";
 import { shortHairSketch } from "./studio-vrm-short-hair-art";
 
 import {
@@ -402,7 +403,7 @@ export function StudioVrmAvatarForgePreview({
   const eyeSpacing = headWidth * 0.23;
   const shoulderHalf = 35 * safe.proportions.shoulderWidth;
   const torsoHeight = 45 * safe.proportions.torsoLength;
-  const legHeight = 48 * safe.proportions.legLength;
+  const shoulderY = 114 + (torsoHeight - 45) * 0.22;
   const svgHeightClass = variant === "hero"
     ? "h-44"
     : variant === "compact"
@@ -428,9 +429,9 @@ export function StudioVrmAvatarForgePreview({
           <stop offset="1" stopColor="var(--color-panel)" />
         </linearGradient>
         <linearGradient id={skinGradientId} x1="0.15" x2="0.85" y1="0" y2="1">
-          <stop offset="0" stopColor="var(--color-fg)" />
-          <stop offset="0.62" stopColor="var(--color-fg-2)" />
-          <stop offset="1" stopColor="var(--color-fg-3)" />
+          <stop offset="0" stopColor={SKIN_BASE} />
+          <stop offset="0.68" stopColor={SKIN_BASE} />
+          <stop offset="1" stopColor={SKIN_SHADE} />
         </linearGradient>
         <linearGradient id={hairGradientId} x1="0" x2="0.9" y1="0" y2="1">
           <stop offset="0" stopColor={safe.hair.shadowColor ?? safe.hair.baseColor} />
@@ -445,20 +446,6 @@ export function StudioVrmAvatarForgePreview({
       </defs>
 
       <rect fill={`url(#${backgroundGradientId})`} height="196" rx="18" width="156" x="2" y="2" />
-      <path d="M24 184c8-22 25-35 56-35s48 13 56 35v12H24Z" fill="var(--color-raised)" />
-      {showBody ? (
-        <g>
-          <path
-            d={`M${80 - shoulderHalf} 176c5-${torsoHeight * 0.45} 16-${torsoHeight * 0.75} 30-${torsoHeight * 0.82}l10 0c14 ${torsoHeight * 0.07} 25 ${torsoHeight * 0.37} 30 ${torsoHeight * 0.82}v20H${80 - shoulderHalf}Z`}
-            fill="var(--color-accent-soft)"
-            stroke="var(--color-line)"
-            strokeLinejoin="round"
-            strokeWidth="2"
-          />
-          <path d={`M67 143v${Math.min(18, legHeight * 0.3)}h26v-${Math.min(18, legHeight * 0.3)}Z`} fill={`url(#${skinGradientId})`} />
-        </g>
-      ) : null}
-
       {safe.hair.style !== "none" ? (
         <g
           data-forge-hair-back="true"
@@ -472,13 +459,24 @@ export function StudioVrmAvatarForgePreview({
           <HairBack style={safe.hair.style} />
         </g>
       ) : null}
+      {showBody && (
+        <g data-forge-portrait-body="true">
+          <path d="M71 90v20l-9 7 18 20 18-20-9-7V90Z" fill={SKIN_SHADE} />
+          <path
+            d={`M${headCx - shoulderHalf} 196v-${170 - shoulderY}Q${headCx - shoulderHalf} ${shoulderY + 4} 68 111L80 125 92 111Q${headCx + shoulderHalf} ${shoulderY + 4} ${headCx + shoulderHalf} ${shoulderY + 26}V196Z`}
+            fill={safe.hair.shadowColor ?? safe.hair.baseColor}
+          />
+          <path d="M68 110l12 15-10 7-8-19ZM92 110l-12 15 10 7 8-19Z" fill={EYE_WHITE} />
+          <path d="M80 125v71" stroke={safe.hair.tipColor} strokeWidth="1.8" />
+        </g>
+      )}
       <ellipse
         cx={headCx - headWidth * 0.52}
         cy={headCy + 3}
         fill={`url(#${skinGradientId})`}
         rx="5.5"
         ry="11"
-        stroke="var(--color-fg-3)"
+        stroke={SKIN_SHADE}
         strokeWidth="1.2"
       />
       <ellipse
@@ -487,7 +485,7 @@ export function StudioVrmAvatarForgePreview({
         fill={`url(#${skinGradientId})`}
         rx="5.5"
         ry="11"
-        stroke="var(--color-fg-3)"
+        stroke={SKIN_SHADE}
         strokeWidth="1.2"
       />
       <ellipse
@@ -496,19 +494,21 @@ export function StudioVrmAvatarForgePreview({
         fill={`url(#${skinGradientId})`}
         rx={headWidth / 2}
         ry={headHeight / 2}
-        stroke="var(--color-line-strong)"
+        stroke={SKIN_SHADE}
         strokeWidth="1.6"
       />
-      <g fill="var(--color-canvas)" stroke="var(--color-canvas)" strokeLinecap="round">
-        <path d={`M${headCx - eyeSpacing - 7} ${headCy - 6}q7-5 14 0`} fill="none" strokeWidth="2.1" />
-        <path d={`M${headCx + eyeSpacing - 7} ${headCy - 6}q7-5 14 0`} fill="none" strokeWidth="2.1" />
-        <ellipse cx={headCx - eyeSpacing} cy={headCy - 4.5} rx="3.2" ry="4.8" />
-        <ellipse cx={headCx + eyeSpacing} cy={headCy - 4.5} rx="3.2" ry="4.8" />
-        <circle cx={headCx - eyeSpacing - 0.8} cy={headCy - 6.2} fill="var(--color-fg)" r="0.9" stroke="none" />
-        <circle cx={headCx + eyeSpacing - 0.8} cy={headCy - 6.2} fill="var(--color-fg)" r="0.9" stroke="none" />
-      </g>
-      <path d={`M${headCx - 2} ${headCy + 5}q2 3 4 0`} fill="none" stroke="var(--color-line-strong)" strokeLinecap="round" strokeWidth="1.4" />
-      <path d={`M${headCx - 8} ${headCy + 18}q8 ${4 + safe.face.cheekVolume * 2} 16 0`} fill="none" stroke="var(--color-bad)" strokeLinecap="round" strokeWidth="1.8" />
+      {[-1, 1].map(side => (
+        <g key={side} transform={`translate(${headCx + side * eyeSpacing} ${headCy - 4})`} strokeLinecap="round">
+          <path d="M-6-7Q0-10 6-7" stroke={safe.hair.baseColor} fill="none" strokeWidth="1.8" />
+          <path d="M-7 0Q0-8 7 0Q1 9-7 0" fill={EYE_WHITE} />
+          <ellipse cy="0.6" rx="4" ry="4.7" fill={safe.hair.tipColor} />
+          <ellipse cy="-0.5" rx="2.5" ry="3.5" fill={safe.hair.shadowColor ?? safe.hair.baseColor} />
+          <path d="M-7 0Q0-8 7 0" fill="none" stroke={safe.hair.shadowColor ?? safe.hair.baseColor} strokeWidth="2.2" />
+          <circle cx="-1.6" cy="-1.6" r="1.35" fill={EYE_WHITE} />
+        </g>
+      ))}
+      <path d={`M${headCx - 2} ${headCy + 5}q2 3 4 0`} fill="none" stroke={SKIN_SHADE} strokeLinecap="round" strokeWidth="1.4" />
+      <path d={`M${headCx - 7} ${headCy + 16}q7 ${4 + safe.face.cheekVolume * 2} 14 0`} fill="none" stroke={MOUTH_COLOR} strokeLinecap="round" strokeWidth="1.7" />
       <FaceAccents state={safe} cx={headCx} cy={headCy} width={headWidth} height={headHeight} />
       {safe.hair.style !== "none" ? (
         <>
@@ -528,7 +528,7 @@ export function StudioVrmAvatarForgePreview({
             data-forge-hair-detail="true"
             fill="none"
             opacity={0.18 + safe.hair.shine * 0.34}
-            stroke="var(--color-fg)"
+            stroke={EYE_WHITE}
             strokeLinecap="round"
             strokeWidth="1.5"
           >
@@ -539,7 +539,7 @@ export function StudioVrmAvatarForgePreview({
             d="M56 37c13-16 39-19 54-1"
             fill="none"
             opacity={0.22 + safe.hair.shine * 0.4}
-            stroke="var(--color-fg)"
+            stroke={EYE_WHITE}
             strokeLinecap="round"
             strokeWidth="4"
           />

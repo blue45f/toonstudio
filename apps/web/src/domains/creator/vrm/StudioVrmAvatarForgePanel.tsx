@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 import { useId, useMemo, useRef, useState } from "react";
 
+import { CharacterStylePortrait } from "./CharacterStylePortrait";
 import {
   avatarForgeBangStyleOptions,
   AVATAR_FORGE_FACE_ACCENT_OPTIONS,
@@ -495,13 +496,10 @@ export function StudioVrmAvatarForgePanel({
                           : "border-line bg-card text-fg hover:-translate-y-0.5 hover:bg-raised"
                       }`}
                     >
-                      <span className="block h-[6.4rem] overflow-hidden border-b border-line/60 bg-panel/60 px-1 pt-1">
-                        <StudioVrmAvatarForgePreview
-                          state={preset.state}
-                          variant="card"
-                          showBody
-                          label={text("mixPreview", { name: label })}
-                        />
+                      <span className="block aspect-square w-full max-h-40 overflow-hidden border-b border-line/60 bg-panel/60">
+                        <CharacterStylePortrait id={preset.id} label={text("mixPreview", { name: label })}>
+                          <StudioVrmAvatarForgePreview state={preset.state} variant="card" showBody label={text("mixPreview", { name: label })} />
+                        </CharacterStylePortrait>
                       </span>
                       <span className="block p-2.5">
                         <span className="line-clamp-2 text-xs font-extrabold">{label}</span>

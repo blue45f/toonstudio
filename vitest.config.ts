@@ -8,6 +8,7 @@ import ts from "typescript";
 import { engineeringTalkCiTargetCount } from "./apps/web/config/vite-engineering-talk-ci-target-count";
 import { resolveVitestDatabaseTarget } from "./scripts/run-postgres-integration-tests.mjs";
 import { SERIAL_TEST_FILES } from "./vitest.serial-test-files.mjs";
+import { hasApiLegacyDecorators } from "./scripts/lib/vitest-api-legacy-decorator-detection.mjs";
 
 const root = fileURLToPath(new URL("./", import.meta.url));
 // 테스트가 실제로 존재하는 트리 목록(2026-08-21 기준 수집 루트 전부).
@@ -57,17 +58,18 @@ export default defineConfig({
       name: "api-legacy-decorators",
       enforce: "pre",
       transform(code, id) {
-        if (!id.includes("/apps/api/") || !id.endsWith(".ts") || !code.includes("@")) return null;
+        if (!id.includes("/apps/api/") || !id.endsWith(".ts") || !hasApiLegacyDecorators(code, id)) return null;
         const result = ts.transpileModule(code, {
           compilerOptions: {
             target: ts.ScriptTarget.ES2022,
             module: ts.ModuleKind.ESNext,
             experimentalDecorators: true,
             emitDecoratorMetadata: true,
+            sourceMap: false,
           },
           fileName: id,
         });
-        return { code: result.outputText, map: result.sourceMapText ? JSON.parse(result.sourceMapText) : null };
+        return { code: result.outputText, map: null };
       },
     },
   ],

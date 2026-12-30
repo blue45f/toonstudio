@@ -30,13 +30,17 @@ describe("production Studio browser configuration", () => {
     expect(configuration.VITE_STUDIO_AUTOMERGE_OFFLINE_BRANCH).toBe("true");
     expect(environment.VITE_STUDIO_AUTOMERGE_OFFLINE_BRANCH).toBe("true");
   });
-  it("keeps the custom Worker protocol separate from the Socket.IO gateway", () => {
+  it("keeps the custom Worker protocol separate from native and legacy realtime gateway paths", () => {
     expect(configuration.VITE_STUDIO_REALTIME_ORIGIN).toBe("https://realtime.toonstudio.cloud");
     expect(configuration.VITE_STUDIO_REALTIME_PROVIDER_ID).toBe("cloudflare-realtime-v1");
     expect(configuration.VITE_STUDIO_REALTIME_ORIGIN).not.toBe(configuration.VITE_STUDIO_LIVE_ORIGIN);
     const config = JSON.parse(readFileSync(new URL("../deploy/cloudflare-static/wrangler.jsonc", import.meta.url), "utf8"));
     expect(config.assets.run_worker_first).toContain("/socket.io");
     expect(config.assets.run_worker_first).toContain("/socket.io/*");
+    for (const path of ["/studio-live", "/studio-live-collab"]) {
+      expect(config.assets.run_worker_first).toContain(path);
+      expect(config.assets.run_worker_first).toContain(`${path}/*`);
+    }
   });
   it("does not infer production transport from an unconfigured development or test origin", () => {
     expect(resolveStudioLiveSocketRuntimeEndpoint({ locationOrigin: "http://127.0.0.1:5186", development: true })).toBeNull();

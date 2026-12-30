@@ -524,7 +524,7 @@ fn handle_websocket_upgrade_inner(
                 "code": "NOT_MIGRATED_YET",
                 "module": "studio-live",
                 "wave": "B/C",
-                "message": "Socket.IO upgrade requires LEGACY_API_UPSTREAM_URL.",
+                "message": "Legacy Socket.IO upgrade requires LEGACY_API_UPSTREAM_URL.",
                 "migrationLedger": "/api/health/migration-ledger",
             }),
         );

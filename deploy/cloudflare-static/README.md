@@ -7,7 +7,9 @@ Cloudflare 배포 빌드는 별도 지정이 없으면 `VITE_CATALOG_SOURCE=stat
 Worker는 다음 동적 경로에만 먼저 실행된다.
 
 - `/api`, `/api/*`
-- `/socket.io`, `/socket.io/*`
+- `/socket.io`, `/socket.io/*` (legacy upstream only)
+- `/studio-live`, `/studio-live/*`
+- `/studio-live-collab`, `/studio-live-collab/*`
 - 정확히 한 slug를 가진 `/title/:slug`
 - `/market`, `/market/browse`, 정확히 한 ID를 가진 `/market/resource/:resourceId`
 - 카탈로그 검색 Range 색인 `/assets/search/*`(R2 전용, `206 Partial Content`)
@@ -28,12 +30,23 @@ Worker는 다음 동적 경로에만 먼저 실행된다.
 | social | `/api/community`, `/api/reviews` | `SOCIAL_API_ORIGIN` | 미설정 시 core, 명시한 설정이 잘못되면 fail closed |
 | playground | `/api/fortune`, `/api/play` | `PLAYGROUND_API_ORIGIN` | 미설정 시 core, 명시한 설정이 잘못되면 fail closed |
 | admin | `/api/admin` | `ADMIN_API_ORIGIN` | 단일 권위, 자동 failover 없음 |
-| realtime | `/socket.io`, `/api/realtime`, `/api/studio-live` | `REALTIME_API_ORIGIN` | 단일 권위, WebSocket handle 그대로 전달 |
+| realtime | `/socket.io` (legacy upstream only), `/studio-live`, `/studio-live-collab`, `/api/realtime`, `/api/studio-live` | `REALTIME_API_ORIGIN` | 단일 권위, WebSocket handle 그대로 전달 |
 | large asset | Static Assets의 25 MiB 제한을 넘는 검토된 WASM/GLB 경로 | 압축 Static Assets + R2 `LARGE_ASSETS` binding | 일반 읽기는 Brotli/gzip sidecar, Range·압축 미지원은 R2, 두 계층 누락/장애 시 명시한 `LARGE_ASSET_ORIGIN`만 사용 |
 
 공개 읽기 풀은 `cf-ray + path + query`를 affinity key로 사용해 동일 요청을 안정적으로 origin에 배치한다. 첫 origin이 일시적으로 실패한 경우에만 다음 읽기 origin을 시도한다. `POST`, `PUT`, `PATCH`, `DELETE`와 기타 권위 요청은 복수 공급자에 재전송하지 않는다. 이 규칙은 무료 한도를 병렬로 활용하면서 중복 쓰기와 split-brain을 방지한다.
 
 readiness, runtime config, 관리자 경로처럼 운영 상태나 기준 권위를 나타내는 경로는 메서드가 읽기여도 공개 replica 풀에 포함하지 않는다. 공개 읽기 allowlist는 실제 API controller와 함께 검토하며, 새로운 prefix를 포괄적으로 자동 분산하지 않는다.
+
+### 실시간 네이티브 프로토콜 전환·롤백 게이트
+
+`/studio-live`·`/studio-live-collab`는 Rust 네이티브 WebSocket 경로이고, `/socket.io`는 설정된 기존 upstream에만 전달하는 별도 경로다. 경로를 분리한 것만으로 구·신 버전의 PostgreSQL 실시간 메시지 형식이 호환되지는 않는다. 같은 실시간 채널에 구 Socket.IO 형식과 새 네이티브 형식을 혼용하는 롤링 배포는 현재 지원·검증되지 않았다.
+
+- 배포 전 승인된 점검 시간과 이전 전체 버전 복원 경로를 확보한다. 새 협업 쓰기와 세션 유입을 잠시 제한하고 진행 중인 저장·발행·세션을 정리한다. 활성 구 버전 발행자·구독자가 남아 있거나 미처리 저장/메시지가 확인되면 전환을 중단한다.
+- API 실시간 노드 전체의 동일 프로토콜과 준비 상태를 확인한 뒤 Web·Edge·API 조합을 맞추고 이전 브라우저 세션은 새 버전으로 재접속하도록 한다. 저장·권한 있는 재접속, 실시간 텍스트/바이너리 변경, 채팅·음성 시그널의 정상 전달과 중복 없음이 확인되기 전에는 일반 협업 쓰기를 다시 열지 않는다.
+- 문제가 발생하면 혼합 상태를 그대로 유지하지 않는다. 새 세션 유입을 제한하고 모든 노드를 동일한 확인된 버전으로 되돌린 뒤 Web·Edge 조합, 권한, 저장 및 재접속을 다시 검증한다. 운영 데이터나 저장된 변경을 롤백 코드에 맞추어 삭제하지 않는다.
+- 무중단 롤링 배포를 허용하기 전 별도 두 노드 구·신 버전 PostgreSQL 호환 검증(양방향 텍스트/바이너리, 중복 없는 발행/수신, 동일 방·대상 권한, 저장 시퀀스와 재접속, 롤백)을 통과해야 한다. 현재의 자기 노드 제외/수신 검증은 이벤트 중복 제거를 보장하지 않으므로 양쪽 형식으로 동시 발행하지 않는다.
+
+이 절차는 배포 승인 조건의 문서화이며, 실제 혼합 버전 PostgreSQL 테스트 또는 운영 배포를 완료했다는 뜻이 아니다.
 
 ### 공개 replica 보안 경계
 

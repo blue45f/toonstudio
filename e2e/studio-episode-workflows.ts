@@ -1,6 +1,8 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, type Page, type TestInfo } from "@playwright/test";
 
+import { createStudioProject, STUDIO_PROJECT_LIBRARY_STORAGE_KEY } from "../apps/web/src/domains/creator/project/project-library-store";
+
 export async function closeNotice(page: Page) {
   const notice = page.getByRole("button", { name: "알림 닫기" });
   if (await notice.isVisible()) await notice.click();
@@ -30,6 +32,55 @@ export async function checkPage(page: Page, info: TestInfo, name: string, select
 
 const surface = '[aria-label="여러 화 미리 짜기"]';
 
+export async function checkScriptPicker(page: Page, info: TestInfo) {
+  const values = new Map<string, string>();
+  const storage = { getItem: (key: string) => values.get(key) ?? null, setItem: (key: string, value: string) => { values.set(key, value); } };
+  createStudioProject(storage, { id: "episode-letter", title: "바닷가의 편지", kind: "webtoon", createdAt: "2026-11-01T00:00:00Z" });
+  createStudioProject(storage, { id: "episode-newer", title: "오늘의 원고", kind: "webtoon", createdAt: "2026-11-02T00:00:00Z" });
+  const key = STUDIO_PROJECT_LIBRARY_STORAGE_KEY;
+  const raw = values.get(key);
+  if (!raw) throw new Error("작품 목록이 비어 있어요.");
+  await page.addInitScript(({ key, raw }) => {
+    if (window.top === window && localStorage.getItem(key) === null) localStorage.setItem(key, raw);
+  }, { key, raw });
+  await page.goto("/home?scope=personal&panel=episode-script", { waitUntil: "domcontentloaded" });
+  const guest = page.getByRole("button", { name: "로그인 없이 둘러보기", exact: true });
+  const picker = page.getByRole("dialog", { name: "대본을 쓸 작품 선택" });
+  await expect(guest.or(picker).first()).toBeVisible();
+  if (!await picker.isVisible()) await guest.click();
+  const search = picker.getByRole("searchbox", { name: "작품 제목 검색" });
+  await search.fill("편지");
+  const result = picker.getByRole("button", { name: /바닷가의 편지/u });
+  await expect(result).toBeVisible();
+  await expect(picker.getByRole("button", { name: /오늘의 원고/u })).toHaveCount(0);
+  await search.press("ArrowDown");
+  await expect(result).toBeFocused();
+  await checkPage(page, info, "대본을 쓸 작품 선택", ".workspace-project-picker");
+  await result.press("Enter");
+  await expect(page).toHaveURL(/\/studio\/p\/episode-letter\/story\?uiMode=focus&view=script$/u);
+  const editor = page.getByRole("region", { name: "내 대본" });
+  await expect(editor.getByRole("button", { name: "다음 화 초안 만들기" })).toBeEnabled();
+  await expect(editor.getByRole("button", { name: "여러 화 미리 짜기" })).toBeEnabled();
+}
+
+export async function checkSavedPanelTarget(page: Page, body: string) {
+  const editor = page.getByRole("region", { name: "내 대본" });
+  const script = editor.getByRole("textbox", { name: "대본", exact: true });
+  await editor.locator("summary").filter({ hasText: "대본을 새 컷 계획으로 나누기" }).click();
+  const scriptCount = editor.getByRole("spinbutton", { name: "이 대본으로 만들 컷 수" });
+  await scriptCount.fill("12");
+  await editor.getByRole("button", { name: "목표 컷 수 저장", exact: true }).click();
+  await expect(editor.getByText("목표를 12컷으로 저장했어요. 기존 컷은 그대로예요.")).toBeVisible();
+  await page.reload({ waitUntil: "domcontentloaded" });
+  await expect(script).toHaveValue(body);
+  await editor.locator("summary").filter({ hasText: "대본을 새 컷 계획으로 나누기" }).click();
+  await expect(scriptCount).toHaveValue("12");
+  await expect(editor.getByRole("button", { name: "자동 계산으로 저장" })).toBeEnabled();
+  await editor.getByRole("button", { name: "새 컷 계획으로 교체" }).click();
+  await editor.getByRole("button", { name: "확인하고 교체" }).click();
+  await expect(editor.getByText("컷 계획 12컷 준비됨")).toBeVisible();
+}
+
 export async function checkEpisodeSequence(page: Page, info: TestInfo) {
   await page.goto("/studio/p/episode-sequence/story?view=script&uiMode=focus", { waitUntil: "domcontentloaded" });
   const editor = page.getByRole("region", { name: "내 대본" });
@@ -57,6 +108,19 @@ export async function checkEpisodeSequence(page: Page, info: TestInfo) {
   const body = planner.getByRole("textbox", { name: "회차별 대본" });
   await expect(body).toHaveValue(/막차가 벌써 떠났어[?][\s\S]*기차표 뒤에 편지가 있다/u);
   const target = outline.getByRole("spinbutton", { name: "4화 목표 컷 수" });
+  await planner.getByRole("button", { name: "여러 화 컷 수 한 번에 입력" }).click();
+  const targets = planner.getByRole("textbox", { name: "2~6화 목표 컷 수" });
+  await expect(targets).toBeFocused();
+  await targets.fill("9\n-\n13\n10\n10");
+  await planner.getByRole("button", { name: "바뀔 컷 수 확인" }).click();
+  await expect(planner.getByText("2편 변경 예정 · 총 52컷")).toBeVisible();
+  await planner.getByRole("group", { name: "여러 화 컷 수 입력" }).evaluate(el => el.scrollIntoView({ block: "center" }));
+  await checkPage(page, info, "여러 화 컷 수 확인", surface);
+  await planner.getByRole("button", { name: "목차에 반영" }).click();
+  await expect(target).toHaveValue("13");
+  await planner.getByRole("button", { name: "컷 수 일괄 변경 취소" }).click();
+  await expect(target).toHaveValue("10");
+  await expect(planner.getByText("5편 · 총 50컷")).toBeVisible();
   await target.fill("12");
   await expect(planner.getByText("5편 · 총 52컷")).toBeVisible();
   await expect(planner.getByRole("heading", { name: "2화 대본 편집" })).toBeVisible();

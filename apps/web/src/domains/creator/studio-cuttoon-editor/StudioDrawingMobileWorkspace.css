@@ -436,6 +436,15 @@ html[data-studio-clarity-mobile="true"]:has([data-studio-mobile-selection-action
   );
 }
 
+/* 프레임 편집 창의 닫기와 캡처 위에 보기·도구 버튼이 남지 않게 한다. */
+html[data-studio-clarity-mobile="true"]:has([data-studio-frame-animation]) :is(
+  [data-studio-focus-proof-trigger],
+  [data-studio-mobile-thumb-arc]
+) {
+  visibility: hidden;
+  pointer-events: none;
+}
+
 /* 모바일 시트나 브러시 대화상자가 열리면 색상칩과 입력란을 가리는 캔버스 버튼과 배지를 숨긴다. */
 html:has(:is(
   [data-studio-mobile-sheet="true"]:not([hidden]):not([aria-hidden="true"]),

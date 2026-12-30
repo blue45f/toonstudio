@@ -5,7 +5,7 @@ use serde_json::{json, Value};
 
 use crate::crypto::format_iso8601_utc;
 use crate::realtime::signal::relay::room_key_for_work;
-use crate::realtime::sio::packet::SioPacket;
+use crate::realtime::native_wire::NativePacket;
 use crate::realtime::room_types::{
     ack_err, ack_ok, parse_bounded_identifier, parse_strict_bool, require_strict_object,
     ActiveScreenShare, MAX_CONNECTION_ID_LEN, MAX_SCREEN_SHARE_ID_LEN, MAX_SCREEN_SHARE_LABEL_LEN,
@@ -77,7 +77,7 @@ pub(crate) fn handle_screen_set_locked(
     };
     let members = room_members(guard, &room_key);
     if let Some(share) = stopped_share {
-        let stop_ev = SioPacket::event(
+        let stop_ev = NativePacket::event(
             &nsp,
             None,
             "studio:screen:stop",
@@ -90,7 +90,7 @@ pub(crate) fn handle_screen_set_locked(
         RealtimeHub::queue_room_broadcast(guard, &room_key, &members, None, stop_ev, outgoing);
     }
     let presence_ev =
-        SioPacket::event(&nsp, None, "studio:presence:update", vec![safe_participant.clone()]);
+        NativePacket::event(&nsp, None, "studio:presence:update", vec![safe_participant.clone()]);
     RealtimeHub::queue_room_broadcast(guard, &room_key, &members, None, presence_ev, outgoing);
     ack_ok(json!({ "participant": safe_participant }))
 }
@@ -142,10 +142,10 @@ pub(crate) fn handle_screen_announce_locked(
         (conn.nsp.clone(), conn.display_name.clone(), prev, safe)
     };
     let members = room_members(guard, &room_key);
-    let presence_ev = SioPacket::event(&nsp, None, "studio:presence:update", vec![safe_participant]);
+    let presence_ev = NativePacket::event(&nsp, None, "studio:presence:update", vec![safe_participant]);
     RealtimeHub::queue_room_broadcast(guard, &room_key, &members, None, presence_ev, outgoing);
     if let Some(prev) = previous_share.filter(|s| s.share_id != share_id) {
-        let stop_ev = SioPacket::event(
+        let stop_ev = NativePacket::event(
             &nsp,
             None,
             "studio:screen:stop",
@@ -157,7 +157,7 @@ pub(crate) fn handle_screen_announce_locked(
         );
         RealtimeHub::queue_room_broadcast(guard, &room_key, &members, None, stop_ev, outgoing);
     }
-    let announce_ev = SioPacket::event(
+    let announce_ev = NativePacket::event(
         &nsp,
         None,
         "studio:screen:announce",
@@ -212,7 +212,7 @@ pub(crate) fn handle_screen_request_locked(
         Ok(sender) => sender,
         Err(err) => return err,
     };
-    let ev = SioPacket::event(
+    let ev = NativePacket::event(
         &nsp,
         None,
         "studio:screen:request",
@@ -270,7 +270,7 @@ pub(crate) fn handle_screen_access_locked(
         Ok(sender) => sender,
         Err(err) => return err,
     };
-    let ev = SioPacket::event(
+    let ev = NativePacket::event(
         &nsp,
         None,
         "studio:screen:access",
@@ -345,10 +345,10 @@ pub(crate) fn handle_screen_stop_locked(
         (conn.nsp.clone(), conn.display_name.clone(), notify, safe)
     };
     let members = room_members(guard, &room_key);
-    let presence_ev = SioPacket::event(&nsp, None, "studio:presence:update", vec![safe_participant]);
+    let presence_ev = NativePacket::event(&nsp, None, "studio:presence:update", vec![safe_participant]);
     RealtimeHub::queue_room_broadcast(guard, &room_key, &members, None, presence_ev, outgoing);
     if should_notify {
-        let stop_ev = SioPacket::event(
+        let stop_ev = NativePacket::event(
             &nsp,
             None,
             "studio:screen:stop",

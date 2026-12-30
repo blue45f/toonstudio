@@ -294,4 +294,16 @@ describe("모션 웹툰 음성 인식 가상 경로 매퍼", () => {
     expect(fetchImpl).toHaveBeenCalledTimes(1);
     expect(assetFetch.requestedPaths()).toEqual([PATH.config, PATH.config, PATH.config]);
   });
+
+  it("releaseMemory는 보관한 JSON 바이트를 즉시 비우고 여러 번 호출해도 안전하다", async () => {
+    const { assetFetch, fetchImpl } = setup();
+    expect(await readBytes(await assetFetch.fetch(PATH.config))).toEqual(CONFIG);
+    expect(await readBytes(await assetFetch.fetch(PATH.config))).toEqual(CONFIG);
+    expect(fetchImpl).toHaveBeenCalledTimes(1);
+
+    assetFetch.releaseMemory();
+    assetFetch.releaseMemory();
+    expect(await readBytes(await assetFetch.fetch(PATH.config))).toEqual(CONFIG);
+    expect(fetchImpl).toHaveBeenCalledTimes(2);
+  });
 });

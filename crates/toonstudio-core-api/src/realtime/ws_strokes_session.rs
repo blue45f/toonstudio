@@ -56,9 +56,9 @@ pub fn run_raw_stroke_ws_session(
     };
     let writer_mtx = Arc::new(Mutex::new(stream));
     let mut reader = BufferedWsReader::new(read_stream, buffered_tail, true);
-    let session_id = format!("eio_{}", random_uuid_v4());
+    let session_id = format!("live_{}", random_uuid_v4());
     let ws_sink = ClientSink::WebSocket(Arc::clone(&writer_mtx));
-    hub.open_eio_session_with_auth(
+    hub.open_live_session_with_auth(
         &session_id,
         ws_sink.clone(),
         stroke_deps.verified_session.clone(),
@@ -71,7 +71,7 @@ pub fn run_raw_stroke_ws_session(
         || send_ws_text(&writer_mtx, "tssp:v1").is_err()
     {
         hub.stroke_stream.unregister_raw_ws_subscriber(&session_id);
-        hub.close_eio_session(&session_id);
+        hub.close_live_session(&session_id);
         return;
     }
 
@@ -178,7 +178,7 @@ pub fn run_raw_stroke_ws_session(
     }
 
     hub.stroke_stream.unregister_raw_ws_subscriber(&session_id);
-    hub.close_eio_session(&session_id);
+    hub.close_live_session(&session_id);
 }
 
 pub(crate) fn send_ws_text(writer_mtx: &Arc<Mutex<TcpStream>>, text: &str) -> std::io::Result<()> {

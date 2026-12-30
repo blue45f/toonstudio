@@ -207,8 +207,9 @@ function isDynamicPath(pathname: string, ogPath: boolean): boolean {
     || isCloudflareOversizedAssetPath(pathname)
     || pathname === "/api"
     || pathname.startsWith("/api/")
-    || pathname === "/socket.io"
-    || pathname.startsWith("/socket.io/");
+    || pathWithin(pathname, "/socket.io")
+    || pathWithin(pathname, "/studio-live")
+    || pathWithin(pathname, "/studio-live-collab");
 }
 
 function isWebSocketUpgrade(request: Request): boolean {
@@ -225,8 +226,9 @@ function classifyDynamicRoute(request: Request, requestUrl: URL): DynamicRoute {
     return "large-asset";
   }
   if (
-    requestUrl.pathname === "/socket.io"
-    || requestUrl.pathname.startsWith("/socket.io/")
+    pathWithin(requestUrl.pathname, "/socket.io")
+    || pathWithin(requestUrl.pathname, "/studio-live")
+    || pathWithin(requestUrl.pathname, "/studio-live-collab")
     || pathWithin(requestUrl.pathname, "/api/realtime")
     || pathWithin(requestUrl.pathname, "/api/studio-live")
   ) {

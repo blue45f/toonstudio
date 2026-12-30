@@ -168,8 +168,9 @@ export function collectChangedTypecheckTargets({
   const present = (paths) => paths.map((file) => resolve(cwd, file)).filter((absPath) => existsSync(absPath));
   const apiWebFiles = present(normalized.filter((file) => file.startsWith(API_WEB_TEST_PREFIX) && isTypeScriptSource(file)));
   for (const file of normalized) {
+    const isExcluded = EXCLUDED_SCOPED_PREFIXES.some((prefix) => file.startsWith(prefix));
     if (GLOBAL_CONFIG_PATTERN.test(file)) {
-      if (isNonTypePackageJsonOnlyChange(file, { cwd, base, staged, run })) {
+      if (isExcluded || isNonTypePackageJsonOnlyChange(file, { cwd, base, staged, run })) {
         continue;
       }
       return {
@@ -180,7 +181,7 @@ export function collectChangedTypecheckTargets({
         apiWebFiles,
       };
     }
-    if (file.endsWith(".d.ts") && !EXCLUDED_SCOPED_PREFIXES.some((prefix) => file.startsWith(prefix))) {
+    if (file.endsWith(".d.ts") && !isExcluded) {
       return {
         mode: "fallback-full",
         reason: `전역 선언 파일(${file}) 변경으로 전체 샤드 타입 검사를 실행합니다.`,

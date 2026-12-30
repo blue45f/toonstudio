@@ -1,10 +1,10 @@
 #![forbid(unsafe_code)]
 //! Socket.IO CRDT 프로토콜 `writeContext` 허용/차단 및 `Pg17` GC 소유 앵커 검증 테스트.
 
-use std::collections::{BTreeMap, BTreeSet, VecDeque};
+use std::collections::{BTreeMap, BTreeSet};
 use std::sync::{
     atomic::{AtomicUsize, Ordering},
-    Arc, Mutex,
+    Arc,
 };
 
 use serde_json::{json, Value};
@@ -14,7 +14,7 @@ use super::crdt_state::{
     CrdtApplyUpdateInput, CrdtApplyUpdateOutput, CrdtPersistenceStore, CrdtStoreError,
     CrdtSyncPayload,
 };
-use crate::realtime::sio::packet::SioPacket;
+use crate::realtime::native_wire::NativePacket;
 use super::pg17_crdt_scoped_write::assert_scoped_opaque_gc_admission;
 use super::room_types::{ParticipantCapabilities, ParticipantRole, SioHandlerAck};
 use super::hub::RealtimeHub;
@@ -75,18 +75,18 @@ impl CrdtPersistenceStore for ScopedCapableFakeStore {
 }
 
 fn connect_viewer(hub: &RealtimeHub, eio_sid: &str, user_id: &str, work_id: &str) -> String {
-    let sink = ClientSink::Polling(Arc::new(Mutex::new(VecDeque::new())));
-    hub.open_eio_session(eio_sid, sink.clone());
-    hub.handle_sio_packet(
+    let sink = ClientSink::new_capture();
+    hub.open_live_session(eio_sid, sink.clone());
+    hub.handle_native_packet(
         eio_sid,
-        SioPacket::connect(
+        NativePacket::connect(
             "/studio-live",
             Some(json!({ "userId": user_id, "userName": "Viewer" })),
         ),
         &[],
     );
-    let frames = sink.drain_polling_frames().expect("connect frames");
-    let pkt = SioPacket::decode(frames[0].strip_prefix('4').expect("eio 4")).expect("sio");
+    let frames = sink.drain_captured_texts().expect("connect frames");
+    let pkt = NativePacket::decode_text(&frames[0]).expect("native pkt");
     let conn_id = pkt.data.expect("data")["sid"]
         .as_str()
         .expect("sid")
@@ -101,9 +101,9 @@ fn connect_viewer(hub: &RealtimeHub, eio_sid: &str, user_id: &str, work_id: &str
             manage_members: false,
         },
     ));
-    hub.handle_sio_packet(
+    hub.handle_native_packet(
         eio_sid,
-        SioPacket::event(
+        NativePacket::event(
             "/studio-live",
             Some(1),
             "studio:join",
@@ -111,7 +111,7 @@ fn connect_viewer(hub: &RealtimeHub, eio_sid: &str, user_id: &str, work_id: &str
         ),
         &[],
     );
-    let _ = sink.drain_polling_frames();
+    let _ = sink.drain_captured_texts();
     conn_id
 }
 

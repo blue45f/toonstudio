@@ -12,7 +12,7 @@ import type { StudioAssetRightsMetadata } from "../../assets/asset-library";
 import { isStudioPasteScopeCurrent } from "../../studio-edit-controls";
 import { uid } from "../../workspace/studio-id";
 import {
-  type CanvasImagePlacement, cascadeCanvasPlacementAnchor, createCanvasImageElement
+  type CanvasImagePlacement, canvasImageFrameFields, cascadeCanvasPlacementAnchor, createCanvasImageElement
 } from "../../studio-image-placement";
 import {
   STUDIO_ASSET_DRAG_MIME, STUDIO_INSERT_DRAG_MIME, consumeStudioInsertDropTransfer, resolveStudioInsertTarget
@@ -324,7 +324,9 @@ export function useDocumentDropSlice({
         await runtime.placeStudioCanvasDroppedImages(plan.images, plan.rejected.length, point, {
           loadImage: (file) => loadStudioCanvasImageFile(file), isScopeCurrent,
           placeAll: (dropped) => {
-            const images = dropped.map(({ loaded, point: target }) => droppedImage(loaded.src, loaded.width, loaded.height, loaded.isAnimatedGif, undefined, target));
+            const images = dropped.map(({ loaded, point: target }) => droppedImage(
+              loaded.src, loaded.width, loaded.height, loaded.isAnimatedGif, canvasImageFrameFields(loaded), target,
+            ));
             setError(null);
             return addEl(images.at(-1)!, images.slice(0, -1));
           },

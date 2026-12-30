@@ -1,12 +1,9 @@
 #![forbid(unsafe_code)]
 //! `studio:chat:send`, `studio:gesture:preview`, `studio:screen:*` 단위 테스트.
 
-use std::collections::VecDeque;
-use std::sync::{Arc, Mutex};
-
 use serde_json::{json, Value};
 
-use crate::realtime::sio::packet::SioPacket;
+use crate::realtime::native_wire::NativePacket;
 use crate::realtime::room_types::{ParticipantCapabilities, ParticipantRole};
 use crate::realtime::screen_voice::dispatch_room_parity_event_at_ms;
 use crate::realtime::hub::RealtimeHub;
@@ -22,21 +19,20 @@ pub(super) struct TestPeer {
 
 impl TestPeer {
     pub(super) fn connect(hub: &RealtimeHub, eio_sid: &str, user_id: &str, name: &str) -> Self {
-        let sink = ClientSink::Polling(Arc::new(Mutex::new(VecDeque::new())));
-        hub.open_eio_session(eio_sid, sink.clone());
-        hub.handle_sio_packet(
+        let sink = ClientSink::new_capture();
+        hub.open_live_session(eio_sid, sink.clone());
+        hub.handle_native_packet(
             eio_sid,
-            SioPacket::connect(
+            NativePacket::connect(
                 "/studio-live",
                 Some(json!({ "userId": user_id, "userName": name })),
             ),
             &[],
         );
-        let frames = sink.drain_polling_frames().expect("connect frames");
+        let frames = sink.drain_captured_texts().expect("connect frames");
         let conn_pkt = frames
             .first()
-            .and_then(|s| s.strip_prefix('4'))
-            .and_then(|s| SioPacket::decode(s).ok())
+            .and_then(|s| NativePacket::decode_text(s).ok())
             .expect("decode connect packet");
         let conn_id = conn_pkt
             .data
@@ -65,9 +61,9 @@ impl TestPeer {
     }
 
     pub(super) fn join_work(&self, hub: &RealtimeHub, work_id: &str) {
-        hub.handle_sio_packet(
+        hub.handle_native_packet(
             &self.eio_sid,
-            SioPacket::event(
+            NativePacket::event(
                 "/studio-live",
                 Some(1),
                 "studio:join",
@@ -98,11 +94,11 @@ impl TestPeer {
     }
 
     pub(super) fn drain_events(&self) -> Vec<(String, Value)> {
-        let frames = self.sink.drain_polling_frames().unwrap_or_default();
+        let frames = self.sink.drain_captured_texts().unwrap_or_default();
         frames
             .into_iter()
             .filter_map(|raw| {
-                let pkt = SioPacket::decode(raw.strip_prefix('4')?).ok()?;
+                let pkt = NativePacket::decode_text(&raw).ok()?;
                 let (ev, args) = pkt.event_name_and_args()?;
                 Some((ev.to_string(), args.first().cloned().unwrap_or(Value::Null)))
             })
@@ -206,7 +202,7 @@ fn chat_send_enforces_rbac_validation_rate_limit_and_keeps_legacy_chat() {
     );
     assert_eq!(limited["code"], json!("rate_limited"));
 
-    hub.close_eio_session(&alice.eio_sid);
+    hub.close_live_session(&alice.eio_sid);
     let alice2 = TestPeer::connect(&hub, "e-chat-a2", "u-alice", "Alice");
     alice2.set_auth(&hub, ParticipantRole::Editor, true, true);
     alice2.join_work(&hub, "w1");
@@ -226,9 +222,9 @@ fn chat_send_enforces_rbac_validation_rate_limit_and_keeps_legacy_chat() {
     assert_eq!(after_window["ok"], json!(true));
 
     let _ = bob.drain_events();
-    hub.handle_sio_packet(
+    hub.handle_native_packet(
         &alice2.eio_sid,
-        SioPacket::event(
+        NativePacket::event(
             "/studio-live",
             None,
             "studio:chat",
@@ -441,7 +437,7 @@ fn screen_share_lifecycle_targets_self_block_stale_stop_disconnect_and_limits() 
         BASE_MS + 50,
     );
     let _ = peer.drain_events();
-    hub.close_eio_session(&host.eio_sid);
+    hub.close_live_session(&host.eio_sid);
     let disc_evs = peer.drain_events();
     assert!(disc_evs.iter().any(|(ev, p)| ev == "studio:screen:stop" && p["shareId"] == json!("sh-3")));
 

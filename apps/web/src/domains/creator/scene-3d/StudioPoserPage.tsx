@@ -725,6 +725,7 @@ export function StudioPoserPage(): ReactElement {
           externalSolverRequest={solverRequest}
           skipUnmountFlushRef={skipUnmountFlushRef}
           pageChrome={{
+            onChooseDestination: captureMode === "canvas" && !destination.href ? () => setSheet("target") : undefined,
             leading: (
               <>
                 <button type="button" data-testid="studio-poser-page-return-studio" onClick={handleClose}

@@ -151,12 +151,13 @@ describe("source-mapped spatial placement", () => {
     expect(choose).not.toHaveBeenCalled();
   });
 
-  it("renders an SVG highlight for object anchors on both placement selection and note location click", () => {
+  it("discloses page-only highlights for generic object anchors and preserves precise frame object highlights", () => {
     const { container } = setup();
     mode("object");
     fireEvent.change(screen.getByLabelText("연결할 요소"), { target: { value: "text-a" } });
     apply();
     expect(container.querySelector('svg g[data-object-id="text-a"] rect')).toBeTruthy();
+    expect(screen.getByRole("status").textContent).toContain("요소 위치 정보 없음 (페이지 범위 표시)");
 
     cleanup();
     const spatial = createStudioReviewSpatialAnchor(mapping, { kind: "object", elementId: "text-a" })!;
@@ -170,8 +171,10 @@ describe("source-mapped spatial placement", () => {
 
     fireEvent.click(screen.getByRole("button", { name: /의견 1 위치 보기/u }));
     expect(mounted.container.querySelector('svg g[data-object-id="text-a"] rect')).toBeTruthy();
+    expect(screen.getByRole("status").textContent).toContain("요소 위치 정보 없음 (페이지 범위 표시)");
 
     fireEvent.click(screen.getByRole("button", { name: /의견 2 위치 보기/u }));
     expect(mounted.container.querySelector("svg rect")?.getAttribute("x")).toBe("100");
+    expect(screen.getByRole("status").textContent).not.toContain("요소 위치 정보 없음");
   });
 });

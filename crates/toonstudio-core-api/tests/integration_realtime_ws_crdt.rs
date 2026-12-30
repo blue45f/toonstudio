@@ -1,18 +1,19 @@
 #![forbid(unsafe_code)]
-//! 순수 Rust 실시간 스택(RFC 6455 WS, Engine.IO v4, Socket.IO v5, WebRTC `studio:signal`, `TSCR` CRDT 브리지) 통합 테스트.
+//! 순수 Rust 네이티브 실시간 스택(RFC 6455 WS, `/studio-live` JSON/TSLV, WebRTC `studio:signal`, `TSCR` CRDT 브리지) 통합 테스트.
 
 mod common;
 
 use common::{base_config, spawn_server, KeepAliveClient};
-use serde_json::json;
+use serde_json::{json, Value};
 use std::io::{Read, Write};
 use std::net::TcpStream;
 use std::time::Duration;
 use toonstudio_core_api::realtime::crdt_bridge::{
     decode_tscr_envelope, encode_tscr_envelope, TscrKind, YjsStateVector, YjsSyncMessage,
 };
-use toonstudio_core_api::realtime::sio::eio::EioPacket;
-use toonstudio_core_api::realtime::sio::packet::{SioPacket, SioPacketKind};
+use toonstudio_core_api::realtime::native_wire::{
+    binary_placeholder, NativePacket, NativePacketKind,
+};
 use toonstudio_core_api::realtime::ws::frame::{
     encode_client_frame, encode_frame_with_mask, BufferedWsReader, OpCode, WsMessage,
 };
@@ -101,12 +102,30 @@ impl WsTestClient {
 }
 
 #[test]
+fn native_live_paths_stay_native_when_legacy_upstream_is_configured() {
+    let listener = std::net::TcpListener::bind("127.0.0.1:0").expect("bind unused upstream");
+    let mut cfg = base_config();
+    cfg.legacy_api_upstream_url = Some(format!("http://{}", listener.local_addr().unwrap()));
+    cfg.native_realtime_enabled = false;
+    assert!(!cfg.use_native_realtime());
+    let (_app, handle) = spawn_server(cfg);
+    for target in ["/studio-live", "/studio-live-collab"] {
+        let mut ws = WsTestClient::connect(handle.addr(), target, "http://localhost:5173")
+            .expect("native path must not tunnel to the Socket.IO upstream");
+        let open: Value = serde_json::from_str(&ws.read_text()).expect("native open frame");
+        assert_eq!(open["t"], json!("open"), "{target}");
+        drop(ws);
+    }
+    handle.shutdown();
+}
+
+#[test]
 fn ws_handshake_rejects_disallowed_origin_and_verifies_accept_and_fragmented_frames() {
     let (_app, handle) = spawn_server(base_config());
 
     let err = WsTestClient::connect(
         handle.addr(),
-        "/studio-live?EIO=4&transport=websocket",
+        "/studio-live",
         "https://evil.example",
     )
     .err()
@@ -115,20 +134,19 @@ fn ws_handshake_rejects_disallowed_origin_and_verifies_accept_and_fragmented_fra
 
     let mut ws = WsTestClient::connect(
         handle.addr(),
-        "/studio-live?EIO=4&transport=websocket",
+        "/studio-live",
         "http://localhost:5173",
     )
     .expect("allowed Origin must complete 101 Switching Protocols");
 
-    let open = ws.read_text();
-    match EioPacket::decode_text(&open).expect("decode EIO OPEN") {
-        EioPacket::Open(h) => assert!(!h.sid.is_empty()),
-        other => panic!("expected EIO OPEN, got {other:?}"),
-    }
+    let open: Value = serde_json::from_str(&ws.read_text()).expect("decode native open");
+    assert_eq!(open["t"], json!("open"));
+    assert!(!open["sid"].as_str().unwrap_or("").is_empty());
+    assert_eq!(open["pingIntervalMs"], json!(25_000));
 
-    let f1 = encode_frame_with_mask(false, OpCode::Text, b"2pr", Some([9, 8, 7, 6]));
+    let f1 = encode_frame_with_mask(false, OpCode::Text, br#"{"t":"#, Some([9, 8, 7, 6]));
     let ping = encode_client_frame(OpCode::Ping, b"hb", [4, 3, 2, 1]);
-    let f2 = encode_frame_with_mask(true, OpCode::Continuation, b"obe", Some([1, 3, 5, 7]));
+    let f2 = encode_frame_with_mask(true, OpCode::Continuation, br#""ping"}"#, Some([1, 3, 5, 7]));
     ws.stream.write_all(&f1).unwrap();
     ws.stream.write_all(&ping).unwrap();
     ws.stream.write_all(&f2).unwrap();
@@ -138,88 +156,127 @@ fn ws_handshake_rejects_disallowed_origin_and_verifies_accept_and_fragmented_fra
         ws.reader.read_message().unwrap(),
         WsMessage::Pong(b"hb".to_vec())
     );
-    assert_eq!(ws.read_text(), "3probe");
+    let pong: Value = serde_json::from_str(&ws.read_text()).expect("decode native pong");
+    assert_eq!(pong["t"], json!("pong"));
 
     handle.shutdown();
 }
 
 #[test]
-fn socketio_v5_native_rooms_locks_webrtc_signal_and_crdt_binary_sync() {
+fn native_studio_live_rooms_locks_webrtc_signal_and_atomic_tslv_crdt_sync() {
     let mut cfg = base_config();
     cfg.native_realtime_enabled = true;
     let (_app, handle) = spawn_server(cfg);
 
-    let mut peer_a = WsTestClient::connect(
-        handle.addr(),
-        "/socket.io/?EIO=4&transport=websocket",
-        "http://localhost:5173",
-    )
-    .expect("peer A connect");
+    let mut peer_a =
+        WsTestClient::connect(handle.addr(), "/studio-live", "http://localhost:5173")
+            .expect("peer A connect");
     let _open_a = peer_a.read_text();
-    peer_a.send_text(r#"40/studio-live,{"userName":"Alice"}"#);
-    let conn_a = SioPacket::decode(peer_a.read_text().strip_prefix('4').unwrap()).unwrap();
-    assert_eq!(conn_a.kind, SioPacketKind::Connect);
+    peer_a.send_text(
+        &NativePacket::connect("/studio-live", Some(json!({ "userName": "Alice" }))).encode_text(),
+    );
+    let conn_a = NativePacket::decode_text(&peer_a.read_text()).unwrap();
+    assert_eq!(conn_a.kind, NativePacketKind::Connect);
     assert_eq!(conn_a.nsp, "/studio-live");
     let sid_a = conn_a.data.unwrap()["sid"].as_str().unwrap().to_string();
 
-    let mut peer_b = WsTestClient::connect(
-        handle.addr(),
-        "/socket.io/?EIO=4&transport=websocket",
-        "http://localhost:5173",
-    )
-    .expect("peer B connect");
+    let mut peer_b =
+        WsTestClient::connect(handle.addr(), "/studio-live", "http://localhost:5173")
+            .expect("peer B connect");
     let _open_b = peer_b.read_text();
-    peer_b.send_text(r#"40/studio-live,{"userName":"Bob"}"#);
-    let conn_b = SioPacket::decode(peer_b.read_text().strip_prefix('4').unwrap()).unwrap();
+    peer_b.send_text(
+        &NativePacket::connect("/studio-live", Some(json!({ "userName": "Bob" }))).encode_text(),
+    );
+    let conn_b = NativePacket::decode_text(&peer_b.read_text()).unwrap();
     let sid_b = conn_b.data.unwrap()["sid"].as_str().unwrap().to_string();
 
-    let mut peer_c = WsTestClient::connect(
-        handle.addr(),
-        "/socket.io/?EIO=4&transport=websocket",
-        "http://localhost:5173",
-    )
-    .expect("peer C connect");
+    let mut peer_c =
+        WsTestClient::connect(handle.addr(), "/studio-live-collab", "http://localhost:5173")
+            .expect("peer C connect");
     let _open_c = peer_c.read_text();
-    peer_c.send_text(r#"40/studio-live-collab,{"userName":"Carol"}"#);
-    let sid_c = SioPacket::decode(peer_c.read_text().strip_prefix('4').unwrap())
+    peer_c.send_text(
+        &NativePacket::connect("/studio-live-collab", Some(json!({ "userName": "Carol" })))
+            .encode_text(),
+    );
+    let sid_c = NativePacket::decode_text(&peer_c.read_text())
         .unwrap()
         .data
         .unwrap()["sid"]
         .as_str()
         .unwrap()
         .to_string();
-    peer_c.send_text(r#"42/studio-live-collab,1["studio:join",{"workId":"work-other"}]"#);
+    peer_c.send_text(
+        &NativePacket::event(
+            "/studio-live-collab",
+            Some(1),
+            "studio:join",
+            vec![json!({ "workId": "work-other" })],
+        )
+        .encode_text(),
+    );
     let _ = peer_c.read_text();
 
-    peer_a.send_text(r#"42/studio-live,1["studio:join",{"workId":"work-99"}]"#);
-    let join_a = SioPacket::decode(peer_a.read_text().strip_prefix('4').unwrap()).unwrap();
+    peer_a.send_text(
+        &NativePacket::event(
+            "/studio-live",
+            Some(1),
+            "studio:join",
+            vec![json!({ "workId": "work-99" })],
+        )
+        .encode_text(),
+    );
+    let join_a = NativePacket::decode_text(&peer_a.read_text()).unwrap();
     assert_eq!(join_a.data.unwrap()[0]["ok"], json!(true));
 
-    peer_b.send_text(r#"42/studio-live,2["studio:join",{"workId":"work-99"}]"#);
-    let joined_notice = SioPacket::decode(peer_a.read_text().strip_prefix('4').unwrap()).unwrap();
+    peer_b.send_text(
+        &NativePacket::event(
+            "/studio-live",
+            Some(2),
+            "studio:join",
+            vec![json!({ "workId": "work-99" })],
+        )
+        .encode_text(),
+    );
+    let joined_notice = NativePacket::decode_text(&peer_a.read_text()).unwrap();
     assert_eq!(
         joined_notice.event_name_and_args().unwrap().0,
         "studio:peer-joined"
     );
-    let join_b = SioPacket::decode(peer_b.read_text().strip_prefix('4').unwrap()).unwrap();
+    let join_b = NativePacket::decode_text(&peer_b.read_text()).unwrap();
     assert_eq!(
         join_b.data.unwrap()[0]["peers"].as_array().unwrap().len(),
         2
     );
 
-    peer_a.send_text(r#"42/studio-live,3["studio:lock",{"workId":"work-99","cutId":"cut-1"}]"#);
+    peer_a.send_text(
+        &NativePacket::event(
+            "/studio-live",
+            Some(3),
+            "studio:lock",
+            vec![json!({ "workId": "work-99", "cutId": "cut-1" })],
+        )
+        .encode_text(),
+    );
     let _ = peer_b.read_text();
-    let ack_lock_a = SioPacket::decode(peer_a.read_text().strip_prefix('4').unwrap()).unwrap();
+    let ack_lock_a = NativePacket::decode_text(&peer_a.read_text()).unwrap();
     assert_eq!(ack_lock_a.data.unwrap()[0]["locked"], json!(true));
 
-    peer_b.send_text(r#"42/studio-live,4["studio:lock",{"workId":"work-99","cutId":"cut-1"}]"#);
-    let lock_conflict = SioPacket::decode(peer_b.read_text().strip_prefix('4').unwrap()).unwrap();
+    peer_b.send_text(
+        &NativePacket::event(
+            "/studio-live",
+            Some(4),
+            "studio:lock",
+            vec![json!({ "workId": "work-99", "cutId": "cut-1" })],
+        )
+        .encode_text(),
+    );
+    let lock_conflict = NativePacket::decode_text(&peer_b.read_text()).unwrap();
     assert_eq!(
         lock_conflict.data.unwrap()[0]["code"],
         json!("LOCK_CONFLICT")
     );
 
-    let sig_msg = SioPacket::event(
+    let sig_msg = NativePacket::event(
         "/studio-live",
         Some(5),
         "studio:signal",
@@ -232,51 +289,57 @@ fn socketio_v5_native_rooms_locks_webrtc_signal_and_crdt_binary_sync() {
             "description": { "type": "offer", "sdp": "v=0\r\no=- 1 1 IN IP4 127.0.0.1\r\n" }
         })],
     );
-    peer_a.send_text(&format!("4{}", sig_msg.encode()));
-    let relayed_sig = SioPacket::decode(peer_b.read_text().strip_prefix('4').unwrap()).unwrap();
+    peer_a.send_text(&sig_msg.encode_text());
+    let relayed_sig = NativePacket::decode_text(&peer_b.read_text()).unwrap();
     let (ev, args) = relayed_sig.event_name_and_args().unwrap();
     assert_eq!(ev, "studio:signal");
     assert_eq!(args[0]["fromConnectionId"], json!(sid_a));
     assert_eq!(args[0]["fromName"], json!("Alice"));
     let _sig_ack = peer_a.read_text();
 
-    let cross_room = SioPacket::event(
+    let cross_room = NativePacket::event(
         "/studio-live",
         Some(6),
         "studio:signal",
         vec![json!({ "workId": "work-99", "targetConnectionId": sid_c, "kind": "bye" })],
     );
-    peer_a.send_text(&format!("4{}", cross_room.encode()));
-    let cross_ack = SioPacket::decode(peer_a.read_text().strip_prefix('4').unwrap()).unwrap();
+    peer_a.send_text(&cross_room.encode_text());
+    let cross_ack = NativePacket::decode_text(&peer_a.read_text()).unwrap();
     assert_eq!(
         cross_ack.data.unwrap()[0]["code"],
         json!("SAME_ROOM_REQUIRED")
     );
 
     let tscr_update = encode_tscr_envelope(TscrKind::Update, b"brush-stroke-1").unwrap();
-    peer_a.send_text(
-        r#"451-/studio-live,7["studio:crdt:binary:update",{"workId":"work-99","data":{"_placeholder":true,"num":0}}]"#,
+    let update_pkt = NativePacket::event(
+        "/studio-live",
+        Some(7),
+        "studio:crdt:binary:update",
+        vec![json!({ "workId": "work-99", "data": binary_placeholder(0) })],
     );
-    peer_a.send_binary(&tscr_update);
-    let ack_crdt = SioPacket::decode(peer_a.read_text().strip_prefix('4').unwrap()).unwrap();
+    peer_a.send_binary(&update_pkt.encode_binary_frame(&[&tscr_update]).unwrap());
+    let ack_crdt = NativePacket::decode_text(&peer_a.read_text()).unwrap();
     assert_eq!(ack_crdt.data.unwrap()[0]["stateVersion"], json!(1));
 
-    let relay_hdr = SioPacket::decode(peer_b.read_text().strip_prefix('4').unwrap()).unwrap();
-    assert_eq!(relay_hdr.kind, SioPacketKind::BinaryEvent);
-    assert_eq!(peer_b.read_binary(), tscr_update);
+    let (relay_pkt, relay_bins) = NativePacket::decode_binary(&peer_b.read_binary()).unwrap();
+    assert_eq!(relay_pkt.kind, NativePacketKind::Event);
+    assert_eq!(relay_bins, vec![tscr_update]);
 
     let sync1 = YjsSyncMessage::SyncStep1(YjsStateVector::default().encode()).encode();
     let req_diff = encode_tscr_envelope(TscrKind::SyncDiff, &sync1).unwrap();
-    peer_b.send_text(
-        r#"451-/studio-live,8["studio:crdt:binary:sync",{"workId":"work-99","data":{"_placeholder":true,"num":0}}]"#,
+    let sync_pkt = NativePacket::event(
+        "/studio-live",
+        Some(8),
+        "studio:crdt:binary:sync",
+        vec![json!({ "workId": "work-99", "data": binary_placeholder(0) })],
     );
-    peer_b.send_binary(&req_diff);
-    let sync_hdr = SioPacket::decode(peer_b.read_text().strip_prefix('4').unwrap()).unwrap();
+    peer_b.send_binary(&sync_pkt.encode_binary_frame(&[&req_diff]).unwrap());
+    let (sync_reply, sync_bins) = NativePacket::decode_binary(&peer_b.read_binary()).unwrap();
     assert_eq!(
-        sync_hdr.event_name_and_args().unwrap().0,
+        sync_reply.event_name_and_args().unwrap().0,
         "studio:crdt:binary:sync"
     );
-    let sync_env = decode_tscr_envelope(&peer_b.read_binary()).unwrap();
+    let sync_env = decode_tscr_envelope(&sync_bins[0]).unwrap();
     assert_eq!(
         YjsSyncMessage::decode(&sync_env.payload).unwrap(),
         YjsSyncMessage::SyncStep2(b"brush-stroke-1".to_vec())
@@ -284,25 +347,9 @@ fn socketio_v5_native_rooms_locks_webrtc_signal_and_crdt_binary_sync() {
     let _sync_ack = peer_b.read_text();
 
     let mut http = KeepAliveClient::connect(handle.addr());
-    let poll_open = http.send("GET", "/socket.io/?EIO=4&transport=polling", &[], &[]);
-    assert_eq!(poll_open.status, 200);
-    let EioPacket::Open(poll_hand) = EioPacket::decode_text(&poll_open.text()).unwrap() else {
-        panic!("expected EIO OPEN over polling");
-    };
-    let post_conn = http.send(
-        "POST",
-        &format!("/socket.io/?EIO=4&transport=polling&sid={}", poll_hand.sid),
-        &[("Content-Type", "text/plain")],
-        b"40/studio-live-collab,",
-    );
-    assert_eq!(post_conn.status, 200);
-    let poll_drain = http.send(
-        "GET",
-        &format!("/socket.io/?EIO=4&transport=polling&sid={}", poll_hand.sid),
-        &[],
-        &[],
-    );
-    assert!(poll_drain.text().contains("40/studio-live-collab,"));
+    let non_ws = http.send("GET", "/studio-live", &[], &[]);
+    assert_eq!(non_ws.status, 426);
+    assert_eq!(non_ws.header("upgrade"), Some("websocket"));
 
     handle.shutdown();
 }

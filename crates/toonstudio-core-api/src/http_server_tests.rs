@@ -156,7 +156,7 @@ fn offloaded_ws_upgrades_do_not_starve_http_workers_and_reject_503_when_saturate
         s.set_read_timeout(Some(Duration::from_secs(2))).unwrap();
         s.set_write_timeout(Some(Duration::from_secs(2))).unwrap();
         let req = format!(
-            "GET /studio-live?EIO=4&transport=websocket HTTP/1.1\r\nHost: {addr}\r\nOrigin: http://localhost:5173\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==\r\nSec-WebSocket-Version: 13\r\n\r\n"
+            "GET /studio-live HTTP/1.1\r\nHost: {addr}\r\nOrigin: http://localhost:5173\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==\r\nSec-WebSocket-Version: 13\r\n\r\n"
         );
         s.write_all(req.as_bytes()).expect("write ws upgrade");
         let head = read_http_head(&mut s);
@@ -200,7 +200,7 @@ fn offloaded_ws_upgrades_do_not_starve_http_workers_and_reject_503_when_saturate
     sat_client
         .write_all(
             format!(
-                "GET /studio-live?EIO=4&transport=websocket HTTP/1.1\r\nHost: {sat_addr}\r\nOrigin: http://localhost:5173\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==\r\nSec-WebSocket-Version: 13\r\n\r\n"
+                "GET /studio-live HTTP/1.1\r\nHost: {sat_addr}\r\nOrigin: http://localhost:5173\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==\r\nSec-WebSocket-Version: 13\r\n\r\n"
             )
             .as_bytes(),
         )
@@ -250,10 +250,10 @@ fn proxy_ws_slot_counts_once_and_allows_256th_tunnel_without_double_count() {
     );
     let req = crate::http_types::HttpRequest {
         method: crate::http_types::HttpMethod::Get,
-        raw_target: "/socket.io/?EIO=4".into(),
-        path: "/socket.io/".into(),
-        normalized_lower_path: "/socket.io/".into(),
-        raw_query: "EIO=4".into(),
+        raw_target: "/studio-live".into(),
+        path: "/studio-live".into(),
+        normalized_lower_path: "/studio-live".into(),
+        raw_query: String::new(),
         query: Default::default(),
         headers: vec![
             ("upgrade".into(), "websocket".into()),

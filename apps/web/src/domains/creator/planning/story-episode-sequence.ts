@@ -6,7 +6,7 @@ import {
 } from "./story-continuation";
 import { nextScriptQuote, readStoryScriptLines } from "./story-beats/story-script-parser";
 import { episodeReplyText } from "./story-episode-reply";
-import { joinedPanelNumbers, minimumPanelCount, previewStoryPanelCount, type StoryPanelPreview } from "./story-panel-count";
+import { joinedPanelNumbers, MAX_STORY_PANELS, minimumPanelCount, previewStoryPanelCount, type StoryPanelPreview } from "./story-panel-count";
 import { connectStoryProp, sceneReaction, sharedStoryProp, storyTurns } from "./story-sequence-scenes";
 import type { SceneTurn } from "./story-subplots";
 import { matchNamedStudioScene, readStudioStorySceneSources } from "./studio-story-scene-source";
@@ -351,6 +351,49 @@ export function sequenceEntryIssue(row: SequenceEntry, ko: boolean) {
     return ko ? `목표 컷 수를 확인하세요. 최소 ${min}컷이 필요해요.` : `Check the target. At least ${min} panels are needed.`;
   }
   return "";
+}
+
+/** 옆으로 복사한 표나 한 열의 숫자를 편집 중인 회차 순서로 확인한다. 빈 칸을 건너뛰면 다음 화의 목표가 당겨진다. */
+export function previewSequenceTargets(
+  rows: readonly SequenceEntry[], visible: number, input: string, ko: boolean,
+) {
+  const fail = (message: string) => ({ ok: false as const, message });
+  if (!Number.isSafeInteger(visible) || visible < 1 || visible > rows.length || visible > MAX_STORY_CHAPTERS) {
+    return fail(ko ? "목차의 편수를 다시 확인해 주세요." : "Check the number of episodes in the outline.");
+  }
+  if (input.length > 4096) return fail(ko ? "목표 컷 수만 붙여 넣어 주세요." : "Paste just the panel counts.");
+  // 표에서 한 열을 복사하면 마지막 행 뒤에 줄바꿈이 하나 붙는다. 행과 열 구분자는 그대로 둔다.
+  const list = input.replace(/\r\n?/gu, "\n").replace(/\n$/u, "");
+  if (list.includes("\n") && /[,，·\t]/u.test(list)) return fail(ko
+    ? "표에서 한 줄이나 한 열만 복사해 주세요."
+    : "Copy just one row or one column.");
+  const values = list.split(/[,，·\n\t]/u);
+  if (values.length !== visible) return fail(ko
+    ? `${visible}편에 맞춰 ${visible}개를 입력해 주세요. 지금은 ${values.length}개예요.`
+    : `Enter one value for each of the ${visible} episodes. Found ${values.length}.`);
+  const next = [...rows];
+  const changes: { number: number; before: string; after: string }[] = [];
+  let total = 0;
+  for (const [index, raw] of values.entries()) {
+    const row = rows[index];
+    if (!row) return fail(ko ? "회차를 다시 확인해 주세요." : "Check the episode list.");
+    const value = raw.trim();
+    const digits = value === "-" ? row.count : /^(\d{1,3})(?: *컷| +panels?)?$/iu.exec(value)?.[1];
+    const count = Number(digits);
+    const min = Math.max(1, minimumPanelCount(row.analysis.beats));
+    if (!Number.isSafeInteger(count) || count < min || count > MAX_STORY_PANELS) return fail(ko
+      ? `${row.number}화는 ${min}~${MAX_STORY_PANELS} 사이의 정수로 입력하세요.`
+      : `Episode ${row.number} needs a whole number between ${min} and ${MAX_STORY_PANELS}.`);
+    const after = value === "-" ? row.count : String(count);
+    const candidate = after === row.count ? row : { ...row, count: after };
+    const issue = sequenceEntryIssue(candidate, ko);
+    if (issue) return fail(ko ? `${row.number}화 · ${issue}` : `Episode ${row.number} · ${issue}`);
+    total += count;
+    if (candidate === row) continue;
+    next[index] = candidate;
+    changes.push({ number: row.number, before: row.count, after });
+  }
+  return { ok: true as const, rows: next, changes, total };
 }
 
 export function reviewedEpisodes(rows: readonly SequenceEntry[], ko: boolean): EpisodeSequenceDraft[] | null {

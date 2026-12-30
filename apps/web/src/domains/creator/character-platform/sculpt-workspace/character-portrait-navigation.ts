@@ -1,8 +1,14 @@
 import type { KeyboardEvent } from "react";
 
+import { isChoseongQuery, matchesHangulText } from "@/shared/lib/hangul";
+
 export function characterNameMatches(name: string, query: string) {
-  const needle = query.normalize("NFKC").trim().toLowerCase();
-  return !needle || name.normalize("NFKC").toLowerCase().includes(needle);
+  const trimmed = query.trim();
+  if (!trimmed) return true;
+  const target = name.normalize("NFKC").toLowerCase();
+  // NFKC가 호환 자모를 바꾸기 전에 초성 입력만 구분한다. 완성한 이름은 그대로 찾는다.
+  if (isChoseongQuery(trimmed)) return matchesHangulText(target, trimmed);
+  return target.includes(trimmed.normalize("NFKC").toLowerCase());
 }
 
 /** 실제 열 수에 맞춰 초점만 옮긴다. 모델은 Enter나 Space로 확인할 때 불러온다. */

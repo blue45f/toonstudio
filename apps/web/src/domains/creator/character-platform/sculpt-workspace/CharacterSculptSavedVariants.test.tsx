@@ -16,20 +16,30 @@ function setup() {
     loadModelFromLibraryEntry: vi.fn(), handleLoadFullLocal: vi.fn<() => Promise<boolean>>(),
   };
   const close = vi.fn();
-  function Source({ overrides = {} }: { overrides?: Record<string, unknown> }) {
+  function Source({ overrides = {}, visible = true }: { overrides?: Record<string, unknown>; visible?: boolean }) {
     const [model, setModel] = useState({ activeModelId: "first", status: "ready" });
     return <CharacterShaperSavedVariants h={vrmPoserHostFixture({ ...host, ...model, ...overrides,
       loadModelFromLibraryEntry: (entry: { id: string }) => {
         host.loadModelFromLibraryEntry(entry);
         setModel({ activeModelId: entry.id, status: "loading" });
       },
-    })} disabled={false} onRestore={close} />;
+    })} disabled={false} visible={visible} onRestore={close} />;
   }
   const view = render(<Source />);
   const select = screen.getByRole("combobox");
   fireEvent.change(select, { target: { value: "달리기" } });
-  return { host, close, rerender: (overrides: Record<string, unknown>) => view.rerender(<Source overrides={overrides} />) };
+  return { host, close, rerender: (overrides: Record<string, unknown>, visible = true) => view.rerender(<Source overrides={overrides} visible={visible} />) };
 }
+
+it("원본 모델을 불러오던 중 검색을 지워도 선택한 외형을 한 번만 적용한다", async () => {
+  const { host, close, rerender } = setup();
+  host.handleLoadFullLocal.mockResolvedValue(true);
+  rerender({ activeModelId: "other", status: "loading" }, false);
+  await act(async () => rerender({ activeModelId: "other", status: "ready" }, false));
+  expect(host.handleLoadFullLocal).toHaveBeenCalledExactlyOnceWith("달리기");
+  expect(close).toHaveBeenCalledOnce();
+  expect(screen.queryByRole("combobox")).toBeNull();
+});
 
 it("등록된 원본을 로드하고 실제 저작 문서가 준비된 뒤 변형 적용이 끝나야 닫는다", async () => {
   const { host, close, rerender } = setup();

@@ -104,7 +104,9 @@ describe("classifyApiLane — 목적별 4-Lane 분류", () => {
       ["POST", "/api/realtime/signal"],
       ["GET", "/ws/collab/room-1"],
       ["GET", "/api/studio-live/session"],
-      ["GET", "/socket.io/?EIO=4&transport=websocket"],
+      ["GET", "/socket.io/"],
+      ["GET", "/studio-live"],
+      ["GET", "/studio-live-collab"],
     ];
 
     for (const [method, path] of paths) {

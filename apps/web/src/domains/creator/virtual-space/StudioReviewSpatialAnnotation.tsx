@@ -32,6 +32,8 @@ export function StudioReviewAnnotationLocation({ anchor, mapping }: { readonly a
     : bt("기존 의견 위치 · 페이지 연결 미확인", "Legacy note location · page mapping unverified")}</span>;
   const frameIndex = mapping?.page.frames.findIndex((frame) => frame.id === anchor.source?.frameId) ?? -1;
   const elementIndex = mapping?.page.elements.findIndex((element) => element.id === anchor.source?.elementId) ?? -1;
+  const objectPositionUnavailable = anchor.kind === "object" && mapping !== undefined && mapping.page.ordinal === anchor.source.pageOrdinal
+    && elementIndex >= 0 && !mapping.page.frames.some((frame) => frame.id === anchor.source?.elementId);
   const cutLabel = frameIndex >= 0 ? bt(`컷 ${frameIndex + 1}`, `Cut ${frameIndex + 1}`) : anchor.source.frameId ? bt("선택한 컷", "Selected cut") : null;
   const kind = anchor.kind === "panel" ? (cutLabel ?? bt("선택한 컷", "Selected cut"))
     : anchor.kind === "object" ? elementIndex >= 0 ? bt(`요소 ${elementIndex + 1}`, `Object ${elementIndex + 1}`) : bt("선택한 요소", "Selected object")
@@ -39,7 +41,8 @@ export function StudioReviewAnnotationLocation({ anchor, mapping }: { readonly a
     : anchor.kind === "region" ? (cutLabel ? `${cutLabel} · ${bt("지정 영역", "Region")}` : bt("지정 영역", "Region"))
     : bt("페이지", "Page");
   return <span>{bt(`${anchor.source.pageOrdinal + 1}페이지`, `Page ${anchor.source.pageOrdinal + 1}`)} · {kind}
-    {anchor.x !== undefined && anchor.y !== undefined ? ` (${Math.round(anchor.x)}, ${Math.round(anchor.y)} px)` : ""}</span>;
+    {anchor.x !== undefined && anchor.y !== undefined ? ` (${Math.round(anchor.x)}, ${Math.round(anchor.y)} px)` : ""}
+    {objectPositionUnavailable ? ` · ${bt("요소 위치 정보 없음 (페이지 범위 표시)", "Exact object position unavailable (page outline only)")}` : ""}</span>;
 }
 
 /** All pointer and keyboard placements lower through the same immutable source validator. */

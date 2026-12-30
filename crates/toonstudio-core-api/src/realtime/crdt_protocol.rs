@@ -32,7 +32,9 @@ pub(crate) use crate::realtime::crdt_state::{
     execute_sync_with_admission_locked, issue_join_crdt_wire_epoch_locked, map_store_error,
     sync_crdt_node_load_counts_locked, CrdtWireState,
 };
-use crate::realtime::sio::packet::{resolve_binary_placeholder, SioPacket, SioPacketKind};
+use crate::realtime::native_wire::{
+    binary_placeholder, resolve_binary_placeholder, NativePacket,
+};
 use crate::realtime::room_types::{
     ack_err, ack_ok, is_valid_rfc_uuid, parse_bounded_identifier, require_strict_object,
     utf16_len, SioHandlerAck, MAX_WORK_ID_LEN,
@@ -252,7 +254,7 @@ fn handle_binary_sync_locked(
         .map(|chunk| chunk.to_vec())
         .collect();
     let fragment_placeholders: Vec<Value> = (0..fragments.len())
-        .map(|num| json!({ "_placeholder": true, "num": num }))
+        .map(binary_placeholder)
         .collect();
     let sv_placeholder_num = fragments.len();
     let wire_bytes = diff_env.len();
@@ -271,7 +273,7 @@ fn handle_binary_sync_locked(
     data.insert("totalBytes".into(), json!(total_bytes));
     data.insert(
         "serverStateVector".into(),
-        json!({ "_placeholder": true, "num": sv_placeholder_num }),
+        binary_placeholder(sv_placeholder_num),
     );
     data.insert("serverSequence".into(), json!(sync.server_sequence.to_string()));
     if !sync.required_reader_capabilities.is_empty() {
@@ -588,7 +590,7 @@ fn broadcast_legacy_update_locked(
     }
     let room_key = room_key_for_work(work_id);
     let members = room_members(guard, &room_key);
-    let ev = SioPacket::event(&nsp, None, STUDIO_CRDT_UPDATE_EVENT, vec![Value::Object(remote)]);
+    let ev = NativePacket::event(&nsp, None, STUDIO_CRDT_UPDATE_EVENT, vec![Value::Object(remote)]);
     RealtimeHub::queue_room_broadcast(guard, &room_key, &members, Some(sender_conn_id), ev, outgoing);
 }
 
@@ -616,26 +618,24 @@ fn broadcast_binary_remote_locked(
     remote.insert("workId".into(), json!(work_id));
     remote.insert("updateId".into(), json!(applied.update_id));
     remote.insert("serverSequence".into(), json!(applied.server_sequence.to_string()));
-    remote.insert("update".into(), json!({ "_placeholder": true, "num": 0 }));
+    remote.insert("update".into(), binary_placeholder(0));
     if !applied.required_reader_capabilities.is_empty() {
         remote.insert(
             "requiredReaderCapabilities".into(),
             json!(applied.required_reader_capabilities),
         );
     }
-    let relay_header: Arc<str> = Arc::from(
-        SioPacket {
-            kind: SioPacketKind::BinaryEvent,
-            attachments: 1,
-            nsp: nsp.clone(),
-            id: None,
-            data: Some(json!([STUDIO_CRDT_BINARY_REMOTE_EVENT, Value::Object(remote)])),
-        }
-        .encode(),
+    let relay_pkt = NativePacket::event(
+        &nsp,
+        None,
+        STUDIO_CRDT_BINARY_REMOTE_EVENT,
+        vec![Value::Object(remote)],
     );
-    let head_eio = format!("4{relay_header}");
-    let head_ws = Bytes::from(encode_server_frame(OpCode::Text, head_eio.as_bytes()));
-    let bin_ws = Bytes::from(encode_server_frame(OpCode::Binary, &envelope));
+    let relay_header: Arc<str> = Arc::from(relay_pkt.encode_text());
+    let Ok(tslv_payload) = relay_pkt.encode_binary_frame(&[&envelope]) else {
+        return;
+    };
+    let ws_wire = Bytes::from(encode_server_frame(OpCode::Binary, &tslv_payload));
     let shared_bin = Bytes::from(envelope);
     RealtimeHub::publish_binary_room_broadcast(
         guard,
@@ -654,11 +654,10 @@ fn broadcast_binary_remote_locked(
         if let Some(peer) = guard.connections.get(pid) {
             outgoing.push((
                 peer.sink.clone(),
-                vec![OutboundFrame::PreencodedBinaryEvent {
-                    head_ws: head_ws.clone(),
-                    bin_ws: bin_ws.clone(),
-                    header_sio_text: Arc::clone(&relay_header),
-                    binary: shared_bin.clone(),
+                vec![OutboundFrame::PreencodedBinary {
+                    ws_wire: ws_wire.clone(),
+                    header_json: Arc::clone(&relay_header),
+                    payload: shared_bin.clone(),
                 }],
             ));
         }
