@@ -90,6 +90,7 @@ function Board({ actor }: { readonly actor: string }) {
   const dragRef = useRef<Drag | null>(null);
   const [held, setHeld] = useState<{ id: string; target: Movable } | null>(null);
   const [settled, setSettled] = useState<string | null>(null);
+  const settledTimer = useRef<number | null>(null);
   const [undo, setUndo] = useState<Undo | null>(null);
   const [said, setSaid] = useState("");
   const label = (column: Column) => bt(APPLICATION_STATUS[column], COLUMN_EN[column]);
@@ -123,10 +124,18 @@ function Board({ actor }: { readonly actor: string }) {
     return () => window.clearTimeout(timer);
   }, [undo]);
 
+  useEffect(() => () => {
+    if (settledTimer.current !== null) window.clearTimeout(settledTimer.current);
+  }, []);
+
   function place(id: string, status: Column) {
     setCards((current) => current?.map((card) => (card.id === id ? { ...card, status } : card)) ?? current);
     setSettled(id);
-    window.setTimeout(() => setSettled((value) => (value === id ? null : value)), 260);
+    if (settledTimer.current !== null) window.clearTimeout(settledTimer.current);
+    settledTimer.current = window.setTimeout(() => {
+      settledTimer.current = null;
+      setSettled((value) => (value === id ? null : value));
+    }, 260);
   }
 
   async function move(card: BoardCard, to: Movable, remember = true) {

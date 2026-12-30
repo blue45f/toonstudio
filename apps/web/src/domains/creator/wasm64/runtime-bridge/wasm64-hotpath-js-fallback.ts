@@ -429,12 +429,14 @@ export function jsApplyImpastoLightingRgba(
 
       const ndotl = Math.max(f(0), f(f(f(nx * lx) + f(ny * ly)) + f(nz * lz)));
       const ndoth = Math.max(f(0), f(f(f(nx * hx) + f(ny * hy)) + f(nz * hz)));
-      const alphaNorm = f(alphaU8 / 255);
+      // Rust 임파스토 커널의 `* INV_255` (`1.0 / 255.0`)와 같은 f32 연산으로 맞춘다.
+      const inv255 = f(1 / 255);
+      const alphaNorm = f(alphaU8 * inv255);
       const diffuseFactor = Math.max(f(0), f(ambient + f(diffuse * ndotl)));
       const specularAdd = f(f(specular * powShininessF32(ndoth, shininess)) * alphaNorm);
 
       for (let ch = 0; ch < 3; ch += 1) {
-        const base = f((output[idx + ch] ?? 0) / 255);
+        const base = f((output[idx + ch] ?? 0) * inv255);
         const lit = clampF32(f(f(base * diffuseFactor) + specularAdd), 0, 1);
         output[idx + ch] = roundToByte(f(lit * 255));
       }
