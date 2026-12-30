@@ -1,10 +1,10 @@
 import { createAdClient, type AdClient } from "@heejun/deskcloud";
-import Autoplay from "embla-carousel-autoplay";
 import useEmblaCarousel from "embla-carousel-react";
 import { ArrowUpRight, Megaphone } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 
 import { Card3D } from "./ui/card-3d";
+import { AD_AUTOPLAY_DELAY_MS, useCarouselAutoplay } from "./use-carousel-autoplay";
 
 import { useT } from "@/shared/lib/i18n";
 import { cn } from "@/shared/lib/utils";
@@ -115,16 +115,12 @@ function AdCarousel({
 }) {
   const t = useT();
   const multi = creatives.length > 1;
-  const reduceMotion =
-    typeof window !== "undefined" &&
-    window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const autoplay = useRef(
-    Autoplay({ delay: 5200, stopOnInteraction: false, stopOnMouseEnter: true, stopOnFocusIn: true })
-  );
-  const [emblaRef, emblaApi] = useEmblaCarousel(
-    { loop: multi, align: "center", containScroll: "trimSnaps" },
-    multi && !reduceMotion ? [autoplay.current] : []
-  );
+  const [emblaRef, emblaApi] = useEmblaCarousel({
+    loop: multi,
+    align: "center",
+    containScroll: "trimSnaps",
+  });
+  const autoplayHandlers = useCarouselAutoplay(emblaApi, multi, AD_AUTOPLAY_DELAY_MS);
   const [snaps, setSnaps] = useState<number[]>([]);
   const [selected, setSelected] = useState(0);
 
@@ -147,7 +143,11 @@ function AdCarousel({
   }, [emblaApi]);
 
   return (
-    <aside aria-label={t("ad.slotAriaLabel")} className={cn("flex flex-col gap-2.5", className)}>
+    <aside
+      aria-label={t("ad.slotAriaLabel")}
+      className={cn("flex flex-col gap-2.5", className)}
+      {...autoplayHandlers}
+    >
       <div className="flex items-center justify-between">
         <p className="eyebrow text-accent">{t("ad.slotLabel")}</p>
         <span

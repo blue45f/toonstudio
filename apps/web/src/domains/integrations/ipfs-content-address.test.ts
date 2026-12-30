@@ -56,10 +56,73 @@ describe("parseContentCid / extractCidText", () => {
     expect(parseContentCid(`ipfs://${HELLO_WORLD_RAW_CID}`)?.cid).toBe(HELLO_WORLD_RAW_CID);
   });
 
+  it("CIDv0(Base58btc)와 대문자 Base32 CIDv1도 정규화해 파싱한다", () => {
+    const cidV0 = "QmY7Yh4UquoXHLPFo2XbhXkhBvFoPwmQUSa92pxnxjQuPU";
+    expect(parseContentCid(cidV0)).toMatchObject({
+      cid: cidV0,
+      version: 0,
+      codecCode: 0x70,
+      codecName: "dag-pb",
+      hashCode: 0x12,
+      hashName: "sha2-256",
+    });
+    expect(parseContentCid(HELLO_WORLD_RAW_CID.toUpperCase())?.cid).toBe(HELLO_WORLD_RAW_CID);
+  });
+
   it("깨진 입력은 null이다", () => {
     expect(parseContentCid("not-a-cid")).toBeNull();
+    expect(parseContentCid("bafkreihdwdcefgh4dqkjv67uzcmw7ojee6xedzdetojuzjevtenxquvyku=")).toBeNull();
     expect(parseContentCid("")).toBeNull();
     expect(extractCidText("   ")).toBeNull();
+  });
+
+  it("엄격한 멀티베이스·Base32·Base58btc·varint·퍼센트 인코딩 위반을 거절한다", () => {
+    // 비정규 Base32 패딩 비트 (마지막 'u'=10100 → 'v'=10101)
+    expect(parseContentCid("bafkreihdwdcefgh4dqkjv67uzcmw7ojee6xedzdetojuzjevtenxquvykv")).toBeNull();
+
+    // 멀티베이스 대소문자 혼용 금지 ('b'+대문자, 'B'+소문자, 혼합)
+    expect(parseContentCid(`b${HELLO_WORLD_RAW_CID.slice(1).toUpperCase()}`)).toBeNull();
+    expect(parseContentCid(`B${HELLO_WORLD_RAW_CID.slice(1)}`)).toBeNull();
+    expect(parseContentCid(`b${HELLO_WORLD_RAW_CID.slice(1, 10).toUpperCase()}${HELLO_WORLD_RAW_CID.slice(10)}`)).toBeNull();
+
+    // 깨진 % 인코딩 게이트웨이 URL은 URIError를 던지지 않고 null을 돌려준다
+    expect(extractCidText("https://ipfs.io/ipfs/%E0%A4%A")).toBeNull();
+    expect(parseContentCid("https://ipfs.io/ipfs/%E0%A4%A")).toBeNull();
+
+    // 테스트 전용 로컬 base32lower 인코더로 비정규 varint / 53비트 초과 varint 생성
+    const encodeB32 = (bytes: Uint8Array) => {
+      const alphabet = "abcdefghijklmnopqrstuvwxyz234567";
+      let out = "";
+      let bits = 0;
+      let val = 0;
+      for (const byte of bytes) {
+        val = (val << 8) | byte;
+        bits += 8;
+        while (bits >= 5) {
+          out += alphabet[(val >>> (bits - 5)) & 31]!;
+          bits -= 5;
+        }
+      }
+      if (bits > 0) out += alphabet[(val << (5 - bits)) & 31]!;
+      return `b${out}`;
+    };
+    // 비정규 varint (codec = 0x80 0x00)
+    expect(parseContentCid(encodeB32(new Uint8Array([0x01, 0x80, 0x00, 0x12, 0x00])))).toBeNull();
+    // 53비트 초과 varint (8번째 바이트 0x10 = bit 53)
+    expect(
+      parseContentCid(
+        encodeB32(new Uint8Array([0x01, 0x80, 0x80, 0x80, 0x80, 0x80, 0x80, 0x80, 0x10, 0x12, 0x00])),
+      ),
+    ).toBeNull();
+
+    // Base58btc 금지 문자(0, O, I, l) 및 길이/접두사 위반 CIDv0
+    const cidV0 = "QmY7Yh4UquoXHLPFo2XbhXkhBvFoPwmQUSa92pxnxjQuPU";
+    for (const bad of ["0", "O", "I", "l"]) {
+      expect(parseContentCid(`${cidV0.slice(0, -1)}${bad}`)).toBeNull();
+    }
+    expect(parseContentCid(cidV0.slice(0, -1))).toBeNull();
+    expect(parseContentCid(`${cidV0}1`)).toBeNull();
+    expect(parseContentCid(`Zm${cidV0.slice(2)}`)).toBeNull();
   });
 });
 

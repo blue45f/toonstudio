@@ -308,14 +308,6 @@ export const ENGINEERING_LIBRARY_LICENSES: readonly EngineeringLibraryLicense[] 
     role: { ko: "색상 변환과 보간", en: "Color conversion and interpolation" },
   },
   {
-    name: "embla-carousel-autoplay",
-    version: "8.6.0",
-    license: "MIT",
-    url: "https://www.embla-carousel.com",
-    surface: "web",
-    role: { ko: "캐러셀 자동 재생 플러그인", en: "Carousel autoplay plugin" },
-  },
-  {
     name: "embla-carousel-react",
     version: "8.6.0",
     license: "MIT",
@@ -338,14 +330,6 @@ export const ENGINEERING_LIBRARY_LICENSES: readonly EngineeringLibraryLicense[] 
     url: "https://harfbuzz.github.io/harfbuzzjs",
     surface: "web",
     role: { ko: "식자 텍스트 셰이핑 WASM", en: "Text shaping WASM for lettering" },
-  },
-  {
-    name: "html-to-image",
-    version: "1.11.13",
-    license: "MIT",
-    url: "https://github.com/bubkoo/html-to-image#readme",
-    surface: "web",
-    role: { ko: "DOM을 이미지로 내보내기", en: "Exporting DOM to images" },
   },
   {
     name: "konva",
@@ -426,14 +410,6 @@ export const ENGINEERING_LIBRARY_LICENSES: readonly EngineeringLibraryLicense[] 
     url: "https://github.com/motiondivision/motion",
     surface: "web",
     role: { ko: "UI 애니메이션 라이브러리", en: "UI animation library" },
-  },
-  {
-    name: "multiformats",
-    version: "14.0.5",
-    license: "Apache-2.0 OR MIT",
-    url: "https://github.com/multiformats/js-multiformats#readme",
-    surface: "web",
-    role: { ko: "IPFS CID 생성·파싱과 해시 검증의 기반 라이브러리", en: "Base library for IPFS CID creation, parsing and hash verification" },
   },
   {
     name: "onnxruntime-web",

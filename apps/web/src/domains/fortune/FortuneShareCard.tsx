@@ -10,7 +10,7 @@ import { resolveAssetUrl } from "@/shared/catalog/catalog-static";
 
 
 
-// 공유/저장용 포스터 카드 — html-to-image로 PNG 캡처되는 고정폭 세로 카드.
+// 공유/저장용 포스터 카드 — 미리보기 DOM과 동일한 구성을 Canvas 2D로 PNG 저장하는 고정폭 세로 카드.
 // 운세 타입별 핵심 결과 + 하이라이트 대사 + 추천작 + 브랜딩을 한 장에 담는다.
 
 const TAB_LABEL: Record<FortuneTab, string> = {
@@ -285,7 +285,7 @@ function ShareHero({
                 }}
               >
                 <span style={{ fontSize: 11, fontWeight: 800, color: cardAccent }}>{v.roman}</span>
-                <span style={{ display: "grid", placeItems: "center", color: cardAccent, transform: card.type === "reversed" ? "rotate(180deg)" : undefined }}><TarotMotif id={v.motif} size={30} strokeWidth={1.8} /></span>
+                <span data-tarot-motif="" style={{ display: "grid", placeItems: "center", color: cardAccent, transform: card.type === "reversed" ? "rotate(180deg)" : undefined }}><TarotMotif id={v.motif} size={30} strokeWidth={1.8} /></span>
                 <span style={{ fontSize: 11, fontWeight: 800, color: ink }}>{card.name}</span>
                 <span style={{ fontSize: 11, color: sub }}>{card.type === "reversed" ? "역" : "정"}</span>
               </div>
@@ -316,7 +316,7 @@ function ShareHero({
           }}
         >
           <span style={{ fontSize: 11, fontWeight: 800, color: cardAccent }}>{v.roman}</span>
-          <span style={{ display: "grid", placeItems: "center", color: cardAccent, transform: result.card.type === "reversed" ? "rotate(180deg)" : undefined }}><TarotMotif id={v.motif} size={36} strokeWidth={1.8} /></span>
+          <span data-tarot-motif="" style={{ display: "grid", placeItems: "center", color: cardAccent, transform: result.card.type === "reversed" ? "rotate(180deg)" : undefined }}><TarotMotif id={v.motif} size={36} strokeWidth={1.8} /></span>
           <span style={{ fontSize: 13, fontWeight: 800, color: ink }}>{result.card.name}</span>
         </div>
         <div>

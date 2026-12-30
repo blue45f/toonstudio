@@ -1,18 +1,14 @@
-import { CID } from "multiformats/cid";
-import * as rawCodec from "multiformats/codecs/raw";
-import { sha256 } from "multiformats/hashes/sha2";
-
 /**
- * IPFS 콘텐츠 주소(CID) 도구 — Helia 생태계 경량축.
+ * IPFS 콘텐츠 주소(CID) 도구 — 제로 의존성 Web Crypto · Base32/Base58 구현.
  *
- * 채택 경위 (2026-10-06 실측):
+ * 채택 경위:
  * - js-ipfs는 저장소가 archived되고 README에 "DEPRECATED: superseded by
  *   Helia, 보안 수정이 제공되지 않는다"고 명시돼 있어 어떤 경우에도 넣지 않는다.
  * - 후계 Helia 생태계의 @helia/verified-fetch도 전이 의존성 보안 권고(node-forge,
- *   braces)가 아직 해소되지 않아, 실제로 닫히는 범위 — CID 생성·검증,
- *   검증 게이트웨이 가져오기, 게이트웨이 내보내기 링크 — 는 multiformats와
- *   공개 게이트웨이 fetch로 구현한다. UnixFS 파일 단위 CID 호환·브라우저 노드
- *   제공이 필요해지면 같은 자리에서 다시 검토한다.
+ *   braces)가 해소되지 않아 제외했다.
+ * - 이후 단일 호출처만 쓰던 `multiformats` 패키지도 제거하고, 실제로 닫히는 범위 —
+ *   Web Crypto `SHA-256`과 RFC 4648 Base32/Base58btc를 이용한 CIDv1(raw 0x55) 생성·검증,
+ *   CIDv0/CIDv1 파싱, 공개 게이트웨이 검증 fetch — 만 직접 구현해 의존성을 줄였다.
  *
  * 정직한 경계:
  * - 여기서 만드는 CID는 raw 코덱(0x55) 단일 블록 주소다. 바이트열 자체가
@@ -25,9 +21,132 @@ import { sha256 } from "multiformats/hashes/sha2";
  *   기존 서버 표면이 맡는다.
  */
 
-export const IPFS_RAW_CODEC_CODE = rawCodec.code; // 0x55
+export const IPFS_RAW_CODEC_CODE = 0x55;
 export const IPFS_DAG_PB_CODEC_CODE = 0x70;
-export const IPFS_SHA2_256_CODE = sha256.code; // 0x12
+export const IPFS_SHA2_256_CODE = 0x12;
+
+const BASE32_LOWER_ALPHABET = "abcdefghijklmnopqrstuvwxyz234567";
+const BASE58_BTC_ALPHABET = "123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz";
+const SHA2_256_DIGEST_LENGTH = 32;
+const CID_V0_BYTE_LENGTH = 34; // [0x12, 0x20, ...32 bytes]
+
+const BASE32_DECODE_TABLE = new Int8Array(128).fill(-1);
+for (let i = 0; i < BASE32_LOWER_ALPHABET.length; i += 1) {
+  BASE32_DECODE_TABLE[BASE32_LOWER_ALPHABET.charCodeAt(i)] = i;
+}
+
+const BASE58_DECODE_TABLE = new Int8Array(128).fill(-1);
+for (let i = 0; i < BASE58_BTC_ALPHABET.length; i += 1) {
+  BASE58_DECODE_TABLE[BASE58_BTC_ALPHABET.charCodeAt(i)] = i;
+}
+
+function encodeBase32Lower(bytes: Uint8Array): string {
+  let out = "";
+  let bits = 0;
+  let value = 0;
+  for (let i = 0; i < bytes.length; i += 1) {
+    value = (value << 8) | bytes[i]!;
+    bits += 8;
+    while (bits >= 5) {
+      out += BASE32_LOWER_ALPHABET[(value >>> (bits - 5)) & 31]!;
+      bits -= 5;
+    }
+  }
+  if (bits > 0) {
+    out += BASE32_LOWER_ALPHABET[(value << (5 - bits)) & 31]!;
+  }
+  return out;
+}
+
+function decodeBase32Lower(input: string): Uint8Array | null {
+  if (!input) return null;
+  const rem = input.length % 8;
+  // RFC 4648 unpadded base32 길이는 mod 8 기준 0, 2, 4, 5, 7만 유효하다.
+  if (rem === 1 || rem === 3 || rem === 6) return null;
+  const out = new Uint8Array(Math.floor((input.length * 5) / 8));
+  let bits = 0;
+  let value = 0;
+  let offset = 0;
+  for (let i = 0; i < input.length; i += 1) {
+    const code = input.charCodeAt(i);
+    if (code >= 128) return null;
+    const digit = BASE32_DECODE_TABLE[code]!;
+    if (digit === -1) return null;
+    value = (value << 5) | digit;
+    bits += 5;
+    if (bits >= 8) {
+      out[offset] = (value >>> (bits - 8)) & 0xff;
+      offset += 1;
+      bits -= 8;
+    }
+  }
+  // 남은 패딩 비트는 모두 0이어야 정규 인코딩이다.
+  if (bits > 0 && (value & ((1 << bits) - 1)) !== 0) return null;
+  return out;
+}
+
+function decodeBase58Btc(input: string): Uint8Array | null {
+  if (!input) return null;
+  let leadingZeros = 0;
+  while (leadingZeros < input.length && input[leadingZeros] === "1") {
+    leadingZeros += 1;
+  }
+  const bytes: number[] = [];
+  for (let i = leadingZeros; i < input.length; i += 1) {
+    const code = input.charCodeAt(i);
+    if (code >= 128) return null;
+    const digit = BASE58_DECODE_TABLE[code]!;
+    if (digit === -1) return null;
+    let carry = digit;
+    for (let j = bytes.length - 1; j >= 0; j -= 1) {
+      carry += bytes[j]! * 58;
+      bytes[j] = carry & 0xff;
+      carry >>>= 8;
+    }
+    while (carry > 0) {
+      bytes.unshift(carry & 0xff);
+      carry >>>= 8;
+    }
+  }
+  const out = new Uint8Array(leadingZeros + bytes.length);
+  out.set(bytes, leadingZeros);
+  return out;
+}
+
+function readUnsignedVarint(
+  bytes: Uint8Array,
+  startOffset: number,
+): { value: number; nextOffset: number } | null {
+  let value = 0;
+  let shift = 0;
+  let offset = startOffset;
+  while (offset < bytes.length) {
+    const byte = bytes[offset]!;
+    offset += 1;
+    // JS 안전 정수(53비트)를 넘기지 않도록 9바이트 이상 및 53비트 초과 거절
+    if (shift > 49 || (shift === 49 && byte > 0x0f)) return null;
+    const chunk = byte & 0x7f;
+    // 마지막 바이트가 0인 비정규 varint(예: 0x80 0x00)를 거절한다.
+    if ((byte & 0x80) === 0 && offset - startOffset > 1 && chunk === 0) return null;
+    value += chunk * 2 ** shift;
+    if ((byte & 0x80) === 0) {
+      return { value, nextOffset: offset };
+    }
+    shift += 7;
+  }
+  return null;
+}
+
+async function sha256Digest(bytes: Uint8Array): Promise<Uint8Array> {
+  const subtle = globalThis.crypto?.subtle;
+  if (!subtle) {
+    throw new Error("이 환경에서는 Web Crypto SHA-256을 사용할 수 없어요.");
+  }
+  // SharedArrayBuffer 등 비표준 뷰를 피하려고 ArrayBuffer 기반 복사본을 넘긴다.
+  const copy = new Uint8Array(bytes.byteLength);
+  copy.set(bytes);
+  return new Uint8Array(await subtle.digest("SHA-256", copy));
+}
 
 export const DEFAULT_IPFS_GATEWAYS: readonly string[] = [
   "https://ipfs.io",
@@ -62,36 +181,101 @@ export function extractCidText(input: string): string | null {
   if (!trimmed) return null;
   const withoutScheme = trimmed.replace(/^ipfs:\/\//iu, "");
   const gatewayMatch = /^https?:\/\/[^/]+\/ipfs\/([^/?#]+)/u.exec(withoutScheme);
-  if (gatewayMatch?.[1]) return decodeURIComponent(gatewayMatch[1]);
+  if (gatewayMatch?.[1]) {
+    try {
+      return decodeURIComponent(gatewayMatch[1]);
+    } catch {
+      return null;
+    }
+  }
   const bare = withoutScheme.split(/[/?#]/u)[0] ?? "";
   return bare || null;
 }
 
-/** CID 문자열·ipfs:// URI·게이트웨이 URL을 파싱한다. 형식이 깨졌으면 null. */
-export function parseContentCid(input: string): ParsedContentCid | null {
+interface ParsedContentCidWithDigest extends ParsedContentCid {
+  digest: Uint8Array;
+}
+
+function parseCidInternal(input: string): ParsedContentCidWithDigest | null {
   const text = extractCidText(input);
   if (!text) return null;
-  try {
-    const cid = CID.parse(text);
+
+  // CIDv0 (Base58btc "Qm...", 고정 34바이트: [0x12, 0x20, ...32바이트 해시])
+  if (text.length === 46 && text.startsWith("Qm")) {
+    const raw = decodeBase58Btc(text);
+    if (
+      !raw
+      || raw.length !== CID_V0_BYTE_LENGTH
+      || raw[0] !== IPFS_SHA2_256_CODE
+      || raw[1] !== SHA2_256_DIGEST_LENGTH
+    ) {
+      return null;
+    }
     return {
-      cid: cid.toString(),
-      version: cid.version,
-      codecCode: cid.code,
-      codecName: cid.code === IPFS_RAW_CODEC_CODE
-        ? "raw"
-        : cid.code === IPFS_DAG_PB_CODEC_CODE
-          ? "dag-pb"
-          : "unknown",
-      hashCode: cid.multihash.code,
-      hashName: cid.multihash.code === IPFS_SHA2_256_CODE
-        ? "sha2-256"
-        : cid.multihash.code === 0
-          ? "identity"
-          : "unknown",
+      cid: text,
+      version: 0,
+      codecCode: IPFS_DAG_PB_CODEC_CODE,
+      codecName: "dag-pb",
+      hashCode: IPFS_SHA2_256_CODE,
+      hashName: "sha2-256",
+      digest: raw.slice(2),
     };
-  } catch {
+  }
+
+  // CIDv1 (multibase RFC 4648 base32 lower 'b' / upper 'B' — 대소문자 혼용 금지)
+  const prefix = text[0];
+  if (prefix !== "b" && prefix !== "B") return null;
+  const body = text.slice(1);
+  if (
+    (prefix === "b" && body !== body.toLowerCase())
+    || (prefix === "B" && body !== body.toUpperCase())
+  ) {
     return null;
   }
+  const decoded = decodeBase32Lower(body.toLowerCase());
+  if (!decoded || decoded.length < 4) return null;
+
+  const version = readUnsignedVarint(decoded, 0);
+  if (!version || version.value !== 1) return null;
+  const codec = readUnsignedVarint(decoded, version.nextOffset);
+  if (!codec) return null;
+  const hashCode = readUnsignedVarint(decoded, codec.nextOffset);
+  if (!hashCode) return null;
+  const digestLength = readUnsignedVarint(decoded, hashCode.nextOffset);
+  if (!digestLength) return null;
+  if (digestLength.nextOffset + digestLength.value !== decoded.length) return null;
+
+  return {
+    cid: `b${encodeBase32Lower(decoded)}`,
+    version: 1,
+    codecCode: codec.value,
+    codecName: codec.value === IPFS_RAW_CODEC_CODE
+      ? "raw"
+      : codec.value === IPFS_DAG_PB_CODEC_CODE
+        ? "dag-pb"
+        : "unknown",
+    hashCode: hashCode.value,
+    hashName: hashCode.value === IPFS_SHA2_256_CODE
+      ? "sha2-256"
+      : hashCode.value === 0
+        ? "identity"
+        : "unknown",
+    digest: decoded.slice(digestLength.nextOffset),
+  };
+}
+
+/** CID 문자열·ipfs:// URI·게이트웨이 URL을 파싱한다. 형식이 깨졌으면 null. */
+export function parseContentCid(input: string): ParsedContentCid | null {
+  const parsed = parseCidInternal(input);
+  if (!parsed) return null;
+  return {
+    cid: parsed.cid,
+    version: parsed.version,
+    codecCode: parsed.codecCode,
+    codecName: parsed.codecName,
+    hashCode: parsed.hashCode,
+    hashName: parsed.hashName,
+  };
 }
 
 /**
@@ -99,8 +283,14 @@ export function parseContentCid(input: string): ParsedContentCid | null {
  * 서버 위치가 아니라 내용 자체가 주소다.
  */
 export async function computeContentCid(bytes: Uint8Array): Promise<string> {
-  const digest = await sha256.digest(bytes);
-  return CID.createV1(rawCodec.code, digest).toString();
+  const digest = await sha256Digest(bytes);
+  const cidBytes = new Uint8Array(4 + digest.length);
+  cidBytes[0] = 0x01;
+  cidBytes[1] = IPFS_RAW_CODEC_CODE;
+  cidBytes[2] = IPFS_SHA2_256_CODE;
+  cidBytes[3] = digest.length;
+  cidBytes.set(digest, 4);
+  return `b${encodeBase32Lower(cidBytes)}`;
 }
 
 export type ContentCidVerification =
@@ -120,16 +310,15 @@ export async function verifyContentBytes(
   bytes: Uint8Array,
   cidInput: string,
 ): Promise<ContentCidVerification> {
-  const parsed = parseContentCid(cidInput);
+  const parsed = parseCidInternal(cidInput);
   if (!parsed) return "invalid-cid";
   if (parsed.hashName !== "sha2-256") return "unsupported-hash";
   if (parsed.codecName !== "raw") return "unsupported-codec";
-  const cid = CID.parse(parsed.cid);
-  const digest = await sha256.digest(bytes);
-  const expected = cid.multihash.digest;
-  if (expected.length !== digest.digest.length) return "mismatch";
+  const digest = await sha256Digest(bytes);
+  const expected = parsed.digest;
+  if (expected.length !== digest.length) return "mismatch";
   for (let i = 0; i < expected.length; i += 1) {
-    if (expected[i] !== digest.digest[i]) return "mismatch";
+    if (expected[i] !== digest[i]) return "mismatch";
   }
   return "match";
 }
