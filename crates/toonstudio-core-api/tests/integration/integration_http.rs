@@ -233,8 +233,8 @@ fn catalog_endpoints_over_http() {
     // Cover both the initial visible section and the complete ordered results.
     titles.extend((1..42).map(|i| {
         let mut title = sample_title.clone();
-        title.id = format!("synthetic-{i}");
-        title.slug = format!("synthetic-{i}");
+        title.id = format!("synthetic-{i}").into();
+        title.slug = format!("synthetic-{i}").into();
         title
     }));
     app.state().catalog.seed_for_test(titles);

@@ -565,6 +565,9 @@ jobs:
             ${{ runner.temp }}/core-api-rust-target
           key: core-api-rust-v1-1.97-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('crates/Cargo.lock', 'crates/Cargo.toml', 'crates/toonstudio-core-api/Cargo.lock') }}
           restore-keys: core-api-rust-v1-1.97-${{ runner.os }}-${{ runner.arch }}-
+      - name: Ensure ffmpeg is available for Core API furniture image tests
+        if: steps.core-api-rust-changes.outputs.required == 'true'
+        run: command -v ffmpeg >/dev/null || (sudo apt-get update -qq && sudo apt-get install -y --no-install-recommends ffmpeg)
       - name: Core API Rust integration inventory and tests
         if: steps.core-api-rust-changes.outputs.required == 'true'
         timeout-minutes: 15
