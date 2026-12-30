@@ -1216,18 +1216,9 @@ export function StudioMannequinPoserPanel({
       copySideMirrored: handleQuickCopySide, applyHandGrip: handleQuickApplyHandGrip, applyCameraLens: handleQuickApplyLens, applyLightingTimeOfDay: handleQuickApplyTimeOfDay,
     },
     autoBalance: handleAutoBalance, setRhythm: setScapulohumeralRhythm, applyPosePreset, persist: persistState,
-    applyUserPosePreset: async (body, savedPose) => {
-      if (Object.values(jointLocksRef.current).some(Boolean)) return false;
-      const next = clampStudioMannequinBodyParams(body);
-      morphBaseParamsRef.current = next;
-      commitParams(next);
-      setLastPosePresetId(null);
-      commitPoseWithHistory(normalizeStudioMannequinPose(savedPose), {}, { preservePlacement: true });
-      return persistState();
-    },
     canEdit: () => open && mountedRef.current && hydrationSafeForFinalFlushRef.current && persistenceStatus !== "saving"
       && !webglContextLost && !modelImporting && !modelRestoring && !capturing && !webcamActive && !handTracking && !importedModelsRef.current?.lead,
-    figure: {
+    figure: { presetEdit: { jointLocksRef, commitParams, commitPoseWithHistory },
       stateRef, loadedDocument, hydrationGenerationRef, stateRevisionRef, poseHistoryRef, poseSourceRef, morphBaseParamsRef,
       lastPosePresetId, scapulohumeralRhythm, setPoseHistorySnapshot, setLastPosePresetId,
       capturePartnerUndo: duo.capturePartnerUndo, hydrate: hydrateLoadedMannequinBase,
