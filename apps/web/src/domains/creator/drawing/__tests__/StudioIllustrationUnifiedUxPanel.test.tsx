@@ -18,7 +18,7 @@ describe("StudioClipStudioUnifiedUxPanel", () => {
 
     expect(
       screen.getByRole("heading", {
-        name: /통합 드로잉 작업실 도크/,
+        name: "그리기 도구",
       }),
     ).toBeTruthy();
 
@@ -38,7 +38,7 @@ describe("StudioClipStudioUnifiedUxPanel", () => {
     expect(readout.textContent).toContain("flags=8");
   });
 
-  it("supports intermediate color 5x5 grid, approximate color 5x5 grid, and color mixing pad", () => {
+  it("타일에서 색을 골라도 팔레트에 올리기 전에는 붓에 새 물감이 묻지 않는다", () => {
     const onSelectColorHex = vi.fn();
     render(
       <StudioClipStudioUnifiedUxPanel
@@ -47,17 +47,85 @@ describe("StudioClipStudioUnifiedUxPanel", () => {
       />,
     );
 
+    const blend = screen.getByRole("button", { name: /붓에 남은 색 섞기/ });
+    expect(blend.hasAttribute("disabled")).toBe(true);
+    fireEvent.click(blend);
+    expect(onSelectColorHex).not.toHaveBeenCalled();
+
     const intermediateSwatch = screen.getByRole("button", {
       name: /^중간색 타일 13 /i,
     });
     fireEvent.click(intermediateSwatch);
     expect(onSelectColorHex).toHaveBeenCalledTimes(1);
+    expect(screen.getAllByRole("button", { name: /^근사색 타일 / })).toHaveLength(25);
+    expect(blend.hasAttribute("disabled")).toBe(true);
+    expect(blend.textContent).toContain("#8F68A8");
+    expect(screen.getByRole("button", { name: /섞은 색 쓰기/ }).textContent).toContain("#8F68A8");
+  });
 
-    const mixStrokeBtn = screen.getByRole("button", {
-      name: /혼합 스트로크 적용/,
-    });
-    fireEvent.click(mixStrokeBtn);
-    expect(screen.getByTestId("csp-mix-pad-swatch")).toBeTruthy();
+  it("붓에 남은 물감으로 연속 혼합하고 사용을 눌렀을 때만 섞은 색을 넘긴다", () => {
+    const onSelectColorHex = vi.fn();
+    render(<StudioClipStudioUnifiedUxPanel initialTab="color_palettes" onSelectColorHex={onSelectColorHex} />);
+    const add = screen.getByRole("button", { name: /선택한 색 올리기/ });
+    const blend = screen.getByRole("button", { name: /붓에 남은 색 섞기/ });
+    const pick = screen.getByRole("button", { name: /섞은 색 쓰기/ });
+
+    fireEvent.click(add);
+    expect(blend.hasAttribute("disabled")).toBe(false);
+    expect(blend.textContent).toContain("#DD4873");
+    expect(pick.textContent).toContain("#C95181");
+    expect(onSelectColorHex).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByRole("button", { name: /^중간색 타일 5 / }));
+    expect(add.textContent).toContain("#2EC4B6");
+    expect(onSelectColorHex).toHaveBeenCalledTimes(1);
+    fireEvent.click(blend);
+    expect(blend.textContent).toContain("#D74B77");
+    expect(pick.textContent).toContain("#CC507F");
+    fireEvent.click(blend);
+    expect(pick.textContent).toContain("#CE4F7E");
+    expect(onSelectColorHex).toHaveBeenCalledTimes(1);
+
+    fireEvent.click(pick);
+    expect(onSelectColorHex).toHaveBeenCalledTimes(2);
+    expect(onSelectColorHex).toHaveBeenLastCalledWith("#ce4f7e");
+    expect(add.textContent).toContain("#CE4F7E");
+    expect(blend.textContent).toContain("#D44C79");
+  });
+
+  it("탭을 오가도 혼합 색을 유지하고 선택한 색으로 다시 시작할 때는 브러시를 건드리지 않는다", () => {
+    const pick = vi.fn();
+    render(<StudioClipStudioUnifiedUxPanel initialTab="color_palettes" onSelectColorHex={pick} />);
+    const tab = screen.getByRole("tab", { name: "색 섞기" });
+    expect(screen.getAllByRole("tab")).toHaveLength(9);
+    fireEvent.click(screen.getByRole("button", { name: /선택한 색 올리기/ }));
+    fireEvent.keyDown(tab, { key: "ArrowRight" });
+    const brushTab = screen.getByRole("tab", { name: "붓과 손" });
+    expect(document.activeElement).toBe(brushTab);
+    expect(brushTab.getAttribute("aria-selected")).toBe("true");
+    fireEvent.keyDown(brushTab, { key: "Home" });
+    expect(document.activeElement).toBe(tab);
+    expect(screen.getByRole("button", { name: /섞은 색 쓰기/ }).textContent).toContain("#C95181");
+    fireEvent.click(screen.getByRole("button", { name: "선택한 색으로 시작" }));
+    expect(screen.getByRole("button", { name: /섞은 색 쓰기/ }).textContent).toContain("#FF3B5C");
+    expect(screen.getByRole("button", { name: /붓에 남은 색 섞기/ }).hasAttribute("disabled")).toBe(true);
+    expect(pick).not.toHaveBeenCalled();
+  });
+
+  it("물감을 연달아 더해도 섞은 색을 쓸 때까지 원래 색은 그대로다", () => {
+    const pick = vi.fn();
+    render(<StudioClipStudioUnifiedUxPanel initialTab="color_palettes" brushColorHex="#111827" onSelectColorHex={pick} />);
+    const apply = screen.getByRole("button", { name: /섞은 색 쓰기/ });
+    fireEvent.click(screen.getByRole("button", { name: "청록 물감 더하기" }));
+    const teal = apply.textContent;
+    expect(teal).not.toContain("#111827");
+    fireEvent.click(screen.getByRole("button", { name: "흰색 물감 더하기" }));
+    expect(apply.textContent).not.toBe(teal);
+    expect(screen.getByRole("button", { name: /선택한 색 올리기/ }).textContent).toContain("#111827");
+    expect(pick).not.toHaveBeenCalled();
+    fireEvent.click(apply);
+    expect(pick).toHaveBeenCalledOnce();
+    expect(apply.textContent).toContain(pick.mock.calls[0]![0].toUpperCase());
   });
 
   it("applies BrushPreset.bfps 14 shapes and interpolates 3D hand setup pose pad", () => {

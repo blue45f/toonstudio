@@ -1,12 +1,15 @@
 import { useMemo, useState, type ReactElement } from "react";
 
+import { Brush, Clapperboard, Command, Contrast, FileImage, Layers, Palette, Printer, Smartphone, Sun, Wand } from "lucide-react";
+import { ActionIcon } from "@/shared/components/icons/ActionIcon";
+import { StudioPaintPalette } from "./StudioPaintPalette";
+import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import {
   CSP_BRUSH_SHAPE_BFPS_PRESETS,
   applyCspBrushShapePresetToStroke,
   type CspBrushShapePresetId,
 } from "../../../../../../packages/studio-format-gateway/src/clip-compat-bfps-cscr-prmi";
 import {
-  CSP_MENUV3_THEME_TOKENS,
   evaluateCspPwglVividToonShading,
 } from "../../../../../../packages/studio-format-gateway/src/clip-compat-fto-pwui-bento-design";
 import {
@@ -20,9 +23,9 @@ import {
   resolveCspModifierKeyBehavior,
 } from "../../../../../../packages/studio-format-gateway/src/clip-compat-tomd-spws-palette-dock";
 import {
-  CSP_MIX_PALETTE_TOOLS,
   stepCspMixPaletteStroke,
   type CspMixPaletteToolId,
+  type RgbaColor01,
 } from "./studio-illustration-comprehensive-suite";
 import {
   CSP_CMYK_PRESS_INK_SPECS,
@@ -48,6 +51,15 @@ function parseHexToRgb255(hex: string): [number, number, number] {
 function rgb255ToHex(r: number, g: number, b: number): string {
   const clamp = (v: number): string => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, "0");
   return `#${clamp(r)}${clamp(g)}${clamp(b)}`;
+}
+
+function mixColor(hex: string): RgbaColor01 {
+  const [r, g, b] = parseHexToRgb255(hex);
+  return { r: r / 255, g: g / 255, b: b / 255, a: 1 };
+}
+
+function mixHex({ r, g, b }: RgbaColor01): string {
+  return rgb255ToHex(r * 255, g * 255, b * 255);
 }
 
 function buildBilinearIntermediateColorGrid(
@@ -103,22 +115,23 @@ export interface StudioClipStudioUnifiedUxPanelProps {
   readonly initialTab?: StudioCspUnifiedUxTabId;
   readonly initialWorkspacePreset?: StudioCspWorkspacePresetId;
   readonly initialThemeMode?: "dark" | "light";
+  readonly brushColorHex?: string;
   readonly onSelectColorHex?: (hex: string) => void;
   readonly onSelectBrushShapePreset?: (presetId: CspBrushShapePresetId) => void;
   readonly onExecuteCommandBarItem?: (command: string) => void;
   readonly onLaunchBentoItem?: (bentoId: string, target: string) => void;
 }
 
-const UX_TABS: readonly { readonly id: StudioCspUnifiedUxTabId; readonly labelKo: string }[] = [
-  { id: "command_dock", labelKo: "커맨드 바·도킹·수식키 (.spws/.tomd)" },
-  { id: "color_palettes", labelKo: "중간색·근사색·색 혼합 팔레트" },
-  { id: "brush_3d_hand", labelKo: "브러시 모양(.bfps)·3D 핸드 셋업" },
-  { id: "icc_audio_ailia", labelKo: "ICC CMYK 프루프·립싱크·선화 틈새" },
-  { id: "pwui_bento_3d_toon", labelKo: "위젯 레이아웃·퀵 런처·3D 툰(.fto)" },
-  { id: "cs3o_foil_shortcuts_wkbridge", labelKo: "3D 두상·금박 셰이더·단축키(870/258)·소재 연결" },
-  { id: "lippreview_scan_skshaper_filters", labelKo: "파일 미리보기·스캔 선화·세로조판·32종 필터" },
-  { id: "tgcxs_certmdul_mobile_companion", labelKo: "벡터 교차 자르기·색관리 파이프라인·모바일 보조" },
-  { id: "urml_puppet_story_anim_roku", labelKo: "손 관절 캡처·퍼핏 변형·레이어 컴프·셀 애니" },
+const UX_TABS = [
+  { id: "color_palettes", ko: "색 섞기", en: "Mix colors", icon: Palette, glyph: "palette" },
+  { id: "brush_3d_hand", ko: "붓과 손", en: "Brush & hand", icon: Brush, glyph: "brush" },
+  { id: "command_dock", ko: "도구 배치", en: "Workspace", icon: Command, glyph: "settings" },
+  { id: "icc_audio_ailia", ko: "인쇄·음성·선화", en: "Print, voice & lines", icon: Printer, glyph: "audio" },
+  { id: "pwui_bento_3d_toon", ko: "연출·서체", en: "Shading & type", icon: Wand, glyph: "text" },
+  { id: "cs3o_foil_shortcuts_wkbridge", ko: "소재·단축키", en: "Assets & shortcuts", icon: Layers, glyph: "materials" },
+  { id: "lippreview_scan_skshaper_filters", ko: "스캔·필터", en: "Scan & filters", icon: FileImage, glyph: "image" },
+  { id: "tgcxs_certmdul_mobile_companion", ko: "벡터·색 관리·모바일", en: "Vectors, color & mobile", icon: Smartphone, glyph: "phone" },
+  { id: "urml_puppet_story_anim_roku", ko: "포즈·애니메이션", en: "Pose & animate", icon: Clapperboard, glyph: "animation" },
 ] as const;
 
 const WORKSPACE_PRESETS: readonly {
@@ -144,6 +157,7 @@ export function StudioClipStudioUnifiedUxPanel({
   initialTab = "command_dock",
   initialWorkspacePreset = "presetMac_1_illustration",
   initialThemeMode = "dark",
+  brushColorHex,
   onSelectColorHex,
   onSelectBrushShapePreset,
   onExecuteCommandBarItem,
@@ -165,9 +179,13 @@ export function StudioClipStudioUnifiedUxPanel({
   const [cornerTr, setCornerTr] = useState<string>("#2ec4b6");
   const [cornerBl, setCornerBl] = useState<string>("#ffbe0b");
   const [cornerBr, setCornerBr] = useState<string>("#3a86ff");
-  const [activeColorHex, setActiveColorHex] = useState<string>("#ff3b5c");
-  const [mixToolId, setMixToolId] = useState<CspMixPaletteToolId>("mix-brush");
-  const [mixPadHex, setMixPadHex] = useState<string>("#8f68a8");
+  const [localColor, setLocalColor] = useState("#ff3b5c");
+  const activeColorHex = brushColorHex ?? localColor;
+  const bt = useBilingual("studio.paintMix");
+  const [paint, setPaint] = useState(() => {
+    const pad = mixColor(brushColorHex ?? "#8f68a8");
+    return { pad, brush: pad };
+  });
 
   const [selectedBrushPresetId, setSelectedBrushPresetId] =
     useState<CspBrushShapePresetId>("real_g_pen");
@@ -187,7 +205,6 @@ export function StudioClipStudioUnifiedUxPanel({
   const [selectedFtoFont, setSelectedFtoFont] = useState<string>("IwaAntStd-Bd");
   const [verticalBalloonMode, setVerticalBalloonMode] = useState<boolean>(true);
 
-  const activeThemeTokens = CSP_MENUV3_THEME_TOKENS[themeMode];
 
   const resolvedModifier = useMemo(
     () =>
@@ -303,29 +320,20 @@ export function StudioClipStudioUnifiedUxPanel({
   }, [activeColorHex, lightIntensityPercent, vividnessPercent, toonShadingEnabled]);
 
   const handlePickSwatch = (hex: string): void => {
-    setActiveColorHex(hex);
+    if (brushColorHex === undefined) setLocalColor(hex);
     onSelectColorHex?.(hex);
   };
 
-  const handleMixStroke = (): void => {
-    const [dr, dg, db] = parseHexToRgb255(activeColorHex);
-    const [cr, cg, cb] = parseHexToRgb255(mixPadHex);
-    const res = stepCspMixPaletteStroke({
-      toolId: mixToolId,
-      activeDrawingColor: { r: dr / 255, g: dg / 255, b: db / 255, a: 1 },
-      carriedBrushReservoirColor: { r: dr / 255, g: dg / 255, b: db / 255, a: 1 },
-      canvasSampleColor: { r: cr / 255, g: cg / 255, b: cb / 255, a: 1 },
+  const handleMixStroke = (toolId: CspMixPaletteToolId, paintHex = activeColorHex): void => {
+    const result = stepCspMixPaletteStroke({
+      toolId,
+      activeDrawingColor: mixColor(paintHex),
+      carriedBrushReservoirColor: paint.brush,
+      canvasSampleColor: paint.pad,
       pressure01: 0.8,
     });
-    const nextHex = rgb255ToHex(
-      res.nextCanvasColor.r * 255,
-      res.nextCanvasColor.g * 255,
-      res.nextCanvasColor.b * 255,
-    );
-    setMixPadHex(nextHex);
-    if (mixToolId === "mix-eyedropper") {
-      handlePickSwatch(nextHex);
-    }
+    if (toolId === "mix-eyedropper") handlePickSwatch(mixHex(result.pickedDrawingColor));
+    else setPaint({ pad: result.nextCanvasColor, brush: result.nextReservoirColor });
   };
 
   const toggleFingerLock = (finger: CspHandFingerGroup): void => {
@@ -342,54 +350,53 @@ export function StudioClipStudioUnifiedUxPanel({
 
   return (
     <section
-      aria-label="통합 드로잉 작업실 도크 및 팔레트"
+      aria-label={bt("그리기 도구", "Drawing tools")}
       style={{ colorScheme: themeMode }}
-      className="flex flex-col gap-3 rounded-lg border border-line bg-card p-3 text-xs text-fg"
+      className="flex min-w-0 flex-col gap-2 rounded-xl border border-line bg-card p-2 text-xs text-fg"
     >
-      <header className="flex flex-wrap items-center justify-between gap-2 border-b border-line pb-2">
-        <div>
-          <h2 className="text-sm font-semibold">
-            통합 드로잉 작업실 도크 &amp; 위젯 허브
-          </h2>
-          <p className="text-xs text-fg-2">
-            작업실 28팔레트 · 21커맨드바 · 수식키 · 27위젯 레이아웃 · 퀵 런처 · 5종 만화 서체 · 3D 툰 셰이딩
-          </p>
-        </div>
+      <header className="flex flex-wrap items-center justify-between gap-1">
+        <h2 className="text-sm font-semibold">{bt("그리기 도구", "Drawing tools")}</h2>
         <div className="flex items-center gap-1.5">
-          <button
-            type="button"
-            onClick={() => setThemeMode((prev) => (prev === "dark" ? "light" : "dark"))}
-            className="rounded border border-line bg-panel px-2 py-0.5 text-xs font-medium"
-          >
-            테마: {themeMode === "dark" ? `다크 (${activeThemeTokens.colorBgMain})` : `라이트 (${activeThemeTokens.colorBgMain})`}
-          </button>
-          <span className="rounded bg-accent/15 px-2 py-0.5 text-xs font-medium text-accent">
-            활성 색: {activeColorHex.toUpperCase()}
+          <span className="inline-flex items-center gap-1.5 font-mono text-xs">
+            <span className="sr-only">{bt("선택한 색", "Selected color")}</span>
+            <span aria-hidden className="size-6 rounded-full border border-line-strong"
+              style={{ backgroundColor: activeColorHex, forcedColorAdjust: "none" }} />
+            {activeColorHex.toUpperCase()}
           </span>
+          <button type="button" aria-pressed={themeMode === "dark"}
+            aria-label={bt("입력 도구 어둡게 표시", "Dark form controls")}
+            onClick={() => setThemeMode((prev) => prev === "dark" ? "light" : "dark")}
+            className="grid size-11 place-items-center rounded-xl border border-line hover:bg-raised focus-visible:outline-accent">
+            <ActionIcon icon={themeMode === "dark" ? Contrast : Sun} glyph={themeMode === "dark" ? "lightDark" : "sun"} />
+          </button>
         </div>
       </header>
 
-      <div
-        role="tablist"
-        aria-label="통합 작업실 도크 카테고리 탭"
-        className="flex flex-wrap gap-1 border-b border-line pb-2"
-      >
-        {UX_TABS.map((tab) => {
+      <div role="tablist" aria-label={bt("그리기 도구 종류", "Drawing tool categories")}
+        className="flex min-w-0 max-w-full snap-x gap-1 overflow-x-auto border-b border-line pb-1">
+        {UX_TABS.map((tab, index) => {
           const selected = activeTab === tab.id;
           return (
-            <button
-              key={tab.id}
-              type="button"
-              role="tab"
-              id={`csp-ux-tab-${tab.id}`}
-              aria-selected={selected}
-              aria-controls={`csp-ux-panel-${tab.id}`}
+            <button key={tab.id} type="button" role="tab" tabIndex={selected ? 0 : -1}
+              id={`csp-ux-tab-${tab.id}`} aria-selected={selected}
+              aria-controls={selected ? `csp-ux-panel-${tab.id}` : undefined}
               onClick={() => setActiveTab(tab.id)}
-              className={`rounded px-2.5 py-1 text-xs font-medium transition ${
-                selected ? "bg-accent text-fg" : "bg-panel text-fg hover:bg-accent/10"
-              }`}
-            >
-              {tab.labelKo}
+              onKeyDown={(event) => {
+                if (event.altKey || event.metaKey || event.ctrlKey || event.nativeEvent.isComposing) return;
+                const count = UX_TABS.length;
+                const next = { ArrowLeft: (index + count - 1) % count, ArrowRight: (index + 1) % count,
+                  Home: 0, End: count - 1 }[event.key];
+                if (next === undefined) return;
+                event.preventDefault();
+                event.stopPropagation();
+                setActiveTab(UX_TABS[next]!.id);
+                event.currentTarget.parentElement?.querySelectorAll("button")[next]?.focus();
+              }}
+              className={`inline-flex min-h-11 shrink-0 snap-start items-center gap-1 rounded-xl border px-2 text-xs font-semibold motion-safe:transition-colors focus-visible:-outline-offset-2 focus-visible:outline-accent ${
+                selected ? "border-accent bg-accent-soft text-fg" : "border-transparent text-fg-2 hover:bg-raised"
+              }`}>
+              <ActionIcon icon={tab.icon} glyph={tab.glyph} size={22} />
+              {bt(tab.ko, tab.en)}
             </button>
           );
         })}
@@ -495,93 +502,17 @@ export function StudioClipStudioUnifiedUxPanel({
       )}
 
       {activeTab === "color_palettes" && (
-        <div
-          role="tabpanel"
-          id="csp-ux-panel-color_palettes"
-          aria-labelledby="csp-ux-tab-color_palettes"
-          className="grid grid-cols-1 gap-3 md:grid-cols-3"
-        >
-          <div className="rounded border border-line bg-panel p-2">
-            <div className="mb-1.5 font-medium">중간색 팔레트 (palettekindcolorblend 4코너 5×5)</div>
-            <div className="mb-2 flex items-center justify-between gap-1 text-xs">
-              <button type="button" onClick={() => setCornerTl(activeColorHex)} className="rounded border border-line px-1.5 py-0.5">
-                좌상단={cornerTl}
-              </button>
-              <button type="button" onClick={() => setCornerTr(activeColorHex)} className="rounded border border-line px-1.5 py-0.5">
-                우상단={cornerTr}
-              </button>
-              <button type="button" onClick={() => setCornerBl(activeColorHex)} className="rounded border border-line px-1.5 py-0.5">
-                좌하단={cornerBl}
-              </button>
-              <button type="button" onClick={() => setCornerBr(activeColorHex)} className="rounded border border-line px-1.5 py-0.5">
-                우하단={cornerBr}
-              </button>
-            </div>
-            <div className="grid grid-cols-5 gap-1">
-              {intermediateGrid.map((hex, idx) => (
-                <button
-                  key={`blend-${idx}`}
-                  type="button"
-                  aria-label={`중간색 타일 ${idx + 1} ${hex}`}
-                  onClick={() => handlePickSwatch(hex)}
-                  style={{ backgroundColor: hex, forcedColorAdjust: "none" }}
-                  className="h-6 w-full rounded border border-line"
-                />
-              ))}
-            </div>
-          </div>
-
-          <div className="rounded border border-line bg-panel p-2">
-            <div className="mb-1.5 font-medium">근사색 팔레트 (palettekindcolorguide 5×5)</div>
-            <p className="mb-2 text-xs text-fg-2">
-              기준색 {activeColorHex.toUpperCase()} 중심 명도·온도 근사 그리드
-            </p>
-            <div className="grid grid-cols-5 gap-1">
-              {approximateGrid.map((hex, idx) => (
-                <button
-                  key={`approx-${idx}`}
-                  type="button"
-                  aria-label={`근사색 타일 ${idx + 1} ${hex}`}
-                  onClick={() => handlePickSwatch(hex)}
-                  style={{ backgroundColor: hex, forcedColorAdjust: "none" }}
-                  className="h-6 w-full rounded border border-line"
-                />
-              ))}
-            </div>
-          </div>
-
-          <div className="rounded border border-line bg-panel p-2">
-            <div className="mb-1.5 font-medium">색 혼합 팔레트 (MixPaletteTool.todb)</div>
-            <div className="mb-2 flex gap-1">
-              {CSP_MIX_PALETTE_TOOLS.map((tool) => (
-                <button
-                  key={tool.id}
-                  type="button"
-                  onClick={() => setMixToolId(tool.id)}
-                  className={`rounded px-2 py-0.5 text-xs ${
-                    mixToolId === tool.id ? "bg-accent text-fg" : "border border-line bg-card"
-                  }`}
-                >
-                  {tool.nameKo}
-                </button>
-              ))}
-            </div>
-            <div className="flex items-center gap-2">
-              <div
-                data-testid="csp-mix-pad-swatch"
-                style={{ backgroundColor: mixPadHex, forcedColorAdjust: "none" }}
-                className="h-10 w-16 rounded border border-line"
-              />
-              <button
-                type="button"
-                onClick={handleMixStroke}
-                className="rounded bg-accent px-2.5 py-1 text-xs font-medium text-fg"
-              >
-                혼합 스트로크 적용 ({mixPadHex.toUpperCase()})
-              </button>
-            </div>
-          </div>
-        </div>
+        <StudioPaintPalette activeColor={activeColorHex} padColor={mixHex(paint.pad)} brushColor={mixHex(paint.brush)}
+          intermediate={intermediateGrid} similar={approximateGrid} corners={[
+            { color: cornerTl, assign: setCornerTl }, { color: cornerTr, assign: setCornerTr },
+            { color: cornerBl, assign: setCornerBl }, { color: cornerBr, assign: setCornerBr },
+          ]}
+          onPick={handlePickSwatch} onMix={handleMixStroke}
+          onReset={() => {
+            const pad = mixColor(activeColorHex);
+            setPaint({ pad, brush: pad });
+          }}
+        />
       )}
 
       {activeTab === "brush_3d_hand" && (
