@@ -13,8 +13,8 @@ const configuration = parseEnv(readFileSync(new URL("../.env.production", import
 describe("production Studio browser configuration", () => {
   it("commits only the approved public browser settings, never a server credential", () => {
     expect(Object.keys(configuration).sort()).toEqual([
-      "VITE_STUDIO_AUTOMERGE_OFFLINE_BRANCH", "VITE_STUDIO_LIVE_ORIGIN",
-      "VITE_STUDIO_REALTIME_ORIGIN", "VITE_STUDIO_REALTIME_PROVIDER_ID",
+      "VITE_STUDIO_LIVE_ORIGIN", "VITE_STUDIO_REALTIME_ORIGIN",
+      "VITE_STUDIO_REALTIME_PROVIDER_ID", "VITE_STUDIO_YJS_OFFLINE_BRANCH",
     ]);
   });
   it("loads the explicit verified Render gateway into production Vite builds", () => {
@@ -25,10 +25,10 @@ describe("production Studio browser configuration", () => {
       locationOrigin: "https://www.toonstudio.cloud", development: false,
     })).toBe("https://www.toonstudio.cloud/studio-live");
   });
-  it("enables the reviewed Automerge offline proposal branch in production builds", () => {
+  it("keeps the new Yjs offline proposal branch off until explicitly enabled", () => {
     const environment = loadEnv("production", root, "VITE_STUDIO_");
-    expect(configuration.VITE_STUDIO_AUTOMERGE_OFFLINE_BRANCH).toBe("true");
-    expect(environment.VITE_STUDIO_AUTOMERGE_OFFLINE_BRANCH).toBe("true");
+    expect(configuration.VITE_STUDIO_YJS_OFFLINE_BRANCH).toBe("false");
+    expect(environment.VITE_STUDIO_YJS_OFFLINE_BRANCH).toBe("false");
   });
   it("keeps the custom Worker protocol separate from native and legacy realtime gateway paths", () => {
     expect(configuration.VITE_STUDIO_REALTIME_ORIGIN).toBe("https://realtime.toonstudio.cloud");

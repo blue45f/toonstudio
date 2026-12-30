@@ -1,8 +1,7 @@
-import { beforeAll, describe, expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 
 import { StudioCrdtDocument } from "../../live/studio-crdt-document";
 import { publishStudioCrdtSceneGraphDiff } from "../../live/studio-crdt-scene-publisher";
-import { initializeStudioOfflineBranchAutomerge } from "./studio-offline-branch-automerge";
 import { StudioOfflineBranchRuntime } from "./studio-offline-branch-runtime";
 import { MemoryStorage, runtimeOptions } from "./studio-offline-branch-runtime.test-support";
 import { planStudioOfflineSceneTransition } from "./studio-offline-branch-scene-bridge";
@@ -38,8 +37,6 @@ function insertedElements(position: (typeof insertionCases)[number]): El[] {
   }
   return next;
 }
-
-beforeAll(async () => { await initializeStudioOfflineBranchAutomerge(); });
 
 describe("오프라인 변경에서 불변 참조와 실제 참조 편집 구분", () => {
   it.each([0, 1, 2, 3])("기존 소재가 그대로면 %i번째 새 대사를 허용한다", (index) => {

@@ -377,7 +377,6 @@
   },
   "dependencies": {
     "@anthropic-ai/sdk": "1.25.0",
-    "@automerge/automerge": "3.6.0",
     "@babylonjs/core": "9.40.0",
     "@babylonjs/loaders": "9.40.0",
     "@dimforge/rapier3d-deterministic-compat": "0.21.0",

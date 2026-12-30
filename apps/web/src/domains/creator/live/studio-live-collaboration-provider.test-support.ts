@@ -210,7 +210,7 @@ const offlineAuthority = vi.hoisted(() => ({
 }));
 
 vi.mock("../offline/branch-merge/studio-offline-branch-feature", () => ({
-  studioAutomergeOfflineBranchEnabled: () => offlineAuthority.enabled,
+  studioYjsOfflineBranchEnabled: () => offlineAuthority.enabled,
 }));
 
 vi.mock("../offline/branch-merge/studio-offline-branch-runtime", () => ({

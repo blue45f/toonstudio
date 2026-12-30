@@ -8,13 +8,13 @@ import {
 } from "./engineering-license-inventory";
 
 describe("라이브러리 라이선스 현황 데이터", () => {
-  it("과거 스냅샷에서 외부 Mixbox·wasm-vips·pixi.js·embla-carousel-autoplay·html-to-image·multiformats·ky·socket.io-client를 제외한 109개를 표면별로 담는다", () => {
-    expect(ENGINEERING_LIBRARY_LICENSES).toHaveLength(109);
+  it("과거 스냅샷에서 외부 Mixbox·wasm-vips·pixi.js·embla-carousel-autoplay·html-to-image·multiformats·ky·socket.io-client·@automerge/automerge를 제외한 108개를 표면별로 담는다", () => {
+    expect(ENGINEERING_LIBRARY_LICENSES).toHaveLength(108);
     const bySurface = new Map<string, number>();
     for (const library of ENGINEERING_LIBRARY_LICENSES) {
       bySurface.set(library.surface, (bySurface.get(library.surface) ?? 0) + 1);
     }
-    expect(bySurface.get("web")).toBe(77);
+    expect(bySurface.get("web")).toBe(76);
     expect(bySurface.get("api")).toBe(22);
     expect(bySurface.get("mobile")).toBe(8);
     expect(bySurface.get("labs")).toBe(2);
@@ -65,6 +65,7 @@ describe("라이브러리 라이선스 현황 데이터", () => {
     expect(ENGINEERING_LIBRARY_LICENSES.some((library) => library.name === "wasm-vips")).toBe(false);
     expect(ENGINEERING_LIBRARY_LICENSES.some((library) => library.name === "ky")).toBe(false);
     expect(ENGINEERING_LIBRARY_LICENSES.some((library) => library.name === "socket.io-client")).toBe(false);
+    expect(ENGINEERING_LIBRARY_LICENSES.some((library) => library.name === "@automerge/automerge")).toBe(false);
   });
 });
 

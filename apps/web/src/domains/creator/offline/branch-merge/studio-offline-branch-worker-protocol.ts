@@ -1,4 +1,4 @@
-import type { CreateStudioOfflineBranchInput } from "./studio-offline-branch-automerge";
+import type { CreateStudioOfflineBranchInput } from "./studio-offline-branch-yjs";
 import type {
   StudioOfflineBranchConflict,
   StudioOfflineBranchOperation,

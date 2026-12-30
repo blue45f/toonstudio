@@ -64,7 +64,7 @@ export const ALLOWED_PUBLIC_BUILD_VARS = Object.freeze([
   "VITE_STUDIO_LIVE_ORIGIN",
   "VITE_STUDIO_REALTIME_ORIGIN",
   "VITE_STUDIO_REALTIME_PROVIDER_ID",
-  "VITE_STUDIO_AUTOMERGE_OFFLINE_BRANCH",
+  "VITE_STUDIO_YJS_OFFLINE_BRANCH",
 ]);
 
 export function isPlaceholderCredentialValue(value) {
@@ -300,10 +300,10 @@ export function buildGitHubDeploySyncPlan(rootDir, { extraSecrets = {} } = {}) {
     || infra.VITE_STUDIO_REALTIME_PROVIDER_ID
     || "cloudflare-realtime-v1"
   ).trim();
-  variables.VITE_STUDIO_AUTOMERGE_OFFLINE_BRANCH = (
-    prodTracked.VITE_STUDIO_AUTOMERGE_OFFLINE_BRANCH
-    || infra.VITE_STUDIO_AUTOMERGE_OFFLINE_BRANCH
-    || "true"
+  variables.VITE_STUDIO_YJS_OFFLINE_BRANCH = (
+    prodTracked.VITE_STUDIO_YJS_OFFLINE_BRANCH
+    || infra.VITE_STUDIO_YJS_OFFLINE_BRANCH
+    || "false"
   ).trim();
 
   // 2. 공개 브라우저 키(Kakao JS SDK)

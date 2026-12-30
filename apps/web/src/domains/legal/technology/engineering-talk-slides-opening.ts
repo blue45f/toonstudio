@@ -70,7 +70,7 @@ const OPEN_SOURCE = sourcedTable(
   [t("오픈소스", "Open source"), t("맡은 일", "Role"), t("라이선스", "License"), t("상태", "Status")],
   [
     ["react", t("React · React Router · React Compiler", "React · React Router · React Compiler"), t("모든 화면을 그리는 UI 뼈대", "The UI skeleton that draws every screen"), t("MIT", "MIT"), statusCell("live")],
-    ["yjs-automerge", t("Yjs · Automerge", "Yjs · Automerge"), t("동시 편집을 합치는 CRDT", "The CRDT that merges concurrent edits"), t("MIT", "MIT"), statusCell("live")],
+    ["yjs-automerge", t("Yjs", "Yjs"), t("동시 편집을 합치는 CRDT", "The CRDT that merges concurrent edits"), t("MIT", "MIT"), statusCell("live")],
     ["sqlite-wasm", t("SQLite WASM", "SQLite WASM"), t("브라우저 안의 작은 데이터베이스", "A small database inside the browser"), t("Apache-2.0", "Apache-2.0"), statusCell("live")],
     ["three-js", t("three.js · three-vrm · React Three Fiber", "three.js · three-vrm · React Three Fiber"), t("3D 장면과 VRM 캐릭터", "3D scenes and VRM characters"), t("MIT", "MIT"), statusCell("live")],
     ["canvaskit", t("CanvasKit (Skia)", "CanvasKit (Skia)"), t("정밀 벡터·글자 렌더(WASM)", "Precise vector and text rendering (WASM)"), t("BSD-3-Clause", "BSD-3-Clause"), statusCell("live")],
@@ -280,8 +280,8 @@ export const OPENING_SLIDES = [
     ),
     points: [],
     notes: t(
-      "왼쪽 브라우저부터 봅니다. 그림 원본과 무거운 계산은 사용자 기기에 있습니다.\n가운데 Cloudflare는 정적 화면을 직접 내주고, Worker가 먼저 받는 경로 81개만 따로 처리합니다. Durable Objects는 접속 상태, 커서, 화면 공유 신호 같은 임시 상태를 맡습니다.\n오른쪽 Core API는 Render 무료 플랜에서 권한과 원장 트랜잭션을 맡고, 원장 DB는 Supabase PostgreSQL이 현재 권위이며 Neon은 legacy로 보존합니다. 비유하면 집은 기기, 우체국은 엣지, 금고는 원장입니다. 근거는 canonical-database-topology.md입니다. 다음은 이 구조의 원칙입니다. 질문이 나오면 ‘Static-first edge gateway’ 카드를 엽니다.",
-      "Start with the browser on the left: artwork sources and heavy computation live on the user's device.\nIn the middle, Cloudflare serves the static app directly and handles only the 81 worker-first paths. Durable Objects hold transient state such as presence, cursors and screen-share signals.\nOn the right, the Core API on Render's free plan owns permissions and ledger transactions; for the ledger database, Supabase PostgreSQL is the current authority and Neon is kept as legacy. Analogy: the house is the device, the post office the edge, the vault the ledger. The basis is canonical-database-topology.md. Next, the principle behind this structure. If asked, open the ‘Static-first edge gateway’ card.",
+      "왼쪽 브라우저부터 봅니다. 그림 원본과 무거운 계산은 사용자 기기에 있습니다.\n가운데 Cloudflare는 정적 화면을 직접 내주고, Worker가 먼저 받는 경로 77개만 따로 처리합니다. Durable Objects는 접속 상태, 커서, 화면 공유 신호 같은 임시 상태를 맡습니다.\n오른쪽 Core API는 Render 무료 플랜에서 권한과 원장 트랜잭션을 맡고, 원장 DB는 Supabase PostgreSQL이 현재 권위이며 Neon은 legacy로 보존합니다. 비유하면 집은 기기, 우체국은 엣지, 금고는 원장입니다. 근거는 canonical-database-topology.md입니다. 다음은 이 구조의 원칙입니다. 질문이 나오면 ‘Static-first edge gateway’ 카드를 엽니다.",
+      "Start with the browser on the left: artwork sources and heavy computation live on the user's device.\nIn the middle, Cloudflare serves the static app directly and handles only the 77 worker-first paths. Durable Objects hold transient state such as presence, cursors and screen-share signals.\nOn the right, the Core API on Render's free plan owns permissions and ledger transactions; for the ledger database, Supabase PostgreSQL is the current authority and Neon is kept as legacy. Analogy: the house is the device, the post office the edge, the vault the ledger. The basis is canonical-database-topology.md. Next, the principle behind this structure. If asked, open the ‘Static-first edge gateway’ card.",
     ),
     chapterId: "architecture",
     evidence: [

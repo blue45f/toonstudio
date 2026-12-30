@@ -795,4 +795,4 @@ export class StudioOfflineBranchRuntime {
   }
 }
 
-export { studioAutomergeOfflineBranchEnabled } from "./studio-offline-branch-feature";
+export { studioYjsOfflineBranchEnabled } from "./studio-offline-branch-feature";

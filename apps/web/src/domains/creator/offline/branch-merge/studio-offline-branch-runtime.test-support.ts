@@ -1,5 +1,5 @@
-import { StudioOfflineBranchAutomergeEngine } from "./studio-offline-branch-automerge";
-import type { CreateStudioOfflineBranchInput, StudioOfflineBranchImportResult } from "./studio-offline-branch-automerge";
+import { StudioOfflineBranchYjsEngine } from "./studio-offline-branch-yjs";
+import type { CreateStudioOfflineBranchInput, StudioOfflineBranchImportResult } from "./studio-offline-branch-yjs";
 import type { StudioOfflineBranchConflict, StudioOfflineBranchOperation, StudioOfflineBranchReceipt, StudioOfflineBranchResolution, StudioOfflineBranchSnapshot } from "./studio-offline-branch-contract";
 import type { StudioOfflineBranchStorage } from "./studio-offline-branch-storage";
 import type { StudioOfflineBranchWorkerPort } from "./studio-offline-branch-worker-client";
@@ -67,7 +67,7 @@ export class MemoryStorage implements StudioOfflineBranchStorage {
 export class InlineWorker implements StudioOfflineBranchWorkerPort {
   failOpen = false;
   saveCalls = 0;
-  private engine: StudioOfflineBranchAutomergeEngine | null = null;
+  private engine: StudioOfflineBranchYjsEngine | null = null;
 
   async open(
     input: CreateStudioOfflineBranchInput,
@@ -76,8 +76,8 @@ export class InlineWorker implements StudioOfflineBranchWorkerPort {
     if (this.failOpen) throw new Error("Worker 복구에 실패했어요.");
     this.engine?.close();
     this.engine = bytes
-      ? StudioOfflineBranchAutomergeEngine.load(bytes, input)
-      : StudioOfflineBranchAutomergeEngine.create(input);
+      ? StudioOfflineBranchYjsEngine.load(bytes, input)
+      : StudioOfflineBranchYjsEngine.create(input);
     return this.engine.snapshot();
   }
 
@@ -136,7 +136,7 @@ export class InlineWorker implements StudioOfflineBranchWorkerPort {
     this.engine = null;
   }
 
-  private requireEngine(): StudioOfflineBranchAutomergeEngine {
+  private requireEngine(): StudioOfflineBranchYjsEngine {
     if (!this.engine) throw new Error("worker is not open");
     return this.engine;
   }

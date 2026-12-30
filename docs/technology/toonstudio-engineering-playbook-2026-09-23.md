@@ -399,7 +399,7 @@ flowchart LR
 | bounded metadata·content hash | durable backup·object storage |
 | ephemeral awareness는 별도 channel | large raster checkpoint bytes |
 
-Yjs는 shared type의 update를 병합하는 CRDT framework이며 network provider와 persistence를 강제하지 않는다. Automerge도 local-first·offline merge의 대표 라이브러리이며, ToonStudio에서는 `@automerge/automerge`가 직접 의존성으로 오프라인 작업 브랜치(`apps/web/src/domains/creator/offline/branch-merge/studio-offline-branch-automerge.ts`)의 문서 병합에 쓰인다. 기능 플래그(`VITE_STUDIO_AUTOMERGE_OFFLINE_BRANCH`)로 켜며, 실시간 룸의 구현 정본은 Yjs다.
+Yjs는 shared type의 update를 병합하는 CRDT framework이며 network provider와 persistence를 강제하지 않는다. Automerge도 local-first·offline merge의 대표 라이브러리이며, ToonStudio는 2026-12-30에 `@automerge/automerge` 의존성을 제거하고 오프라인 작업 브랜치(`apps/web/src/domains/creator/offline/branch-merge/studio-offline-branch-yjs.ts`)도 Yjs 단일 CRDT로 통합했다. 기능 플래그(`VITE_STUDIO_YJS_OFFLINE_BRANCH`)는 명시 활성화 시에만 새 오프라인 저널을 열며, 실시간 정본은 유지한다. 구형 저장 namespace와 OPFS root는 보존하되 자동 전환하지 않는다.
 
 ### 8.2 권위 분리
 

@@ -157,8 +157,8 @@ describe("studio offline branch peer bundle", () => {
     });
     const headerLength = new DataView(encoded.buffer).getUint32(0, true);
     const header = new TextDecoder().decode(encoded.subarray(4, 4 + headerLength));
-    expect(header).toContain("studio-offline-branch-peer-bundle-v3");
-    const legacyHeader = new TextEncoder().encode(header.replace("peer-bundle-v3", "peer-bundle-v2"));
+    expect(header).toContain("studio-offline-branch-peer-bundle-v4");
+    const legacyHeader = new TextEncoder().encode(header.replace("peer-bundle-v4", "peer-bundle-v3"));
     expect(legacyHeader.byteLength).toBe(headerLength);
     encoded.set(legacyHeader, 4);
     expect(() => decodeStudioOfflineBranchPeerBundle(encoded)).toThrow(/header/u);

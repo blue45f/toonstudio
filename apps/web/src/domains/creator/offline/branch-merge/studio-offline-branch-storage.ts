@@ -16,9 +16,10 @@ import {
   type StudioOfflineBranchSnapshot,
 } from "./studio-offline-branch-contract";
 
-const DATABASE_NAMESPACE = "studio-automerge-offline-branch-v1";
+// Deliberately separate from the retired Automerge database AND OPFS ownership.
+const DATABASE_NAMESPACE = "studio-yjs-offline-branch-v1";
 const DATABASE_RECORD_VERSION = 1 as const;
-const DOCUMENT_MIME = "application/vnd.toonstudio.automerge+binary";
+const DOCUMENT_MIME = "application/vnd.toonstudio.offline-branch-payload+binary";
 
 interface StoredStudioOfflineBranchDocument {
   readonly version: typeof DATABASE_RECORD_VERSION;
@@ -58,7 +59,7 @@ function documentKey(scope: string, workId: string): string {
 }
 
 function ownerKey(scope: string, workId: string): string {
-  return `offline-branch:${scope}:${workId}`;
+  return `offline-branch-yjs:${JSON.stringify([scope, workId])}`;
 }
 
 function bytesToBase64(bytes: Uint8Array): string {
@@ -131,7 +132,7 @@ function createAssetStore(
     fs: selection.fs,    compressionScope: globalThis,
     estimator: globalThis.navigator?.storage,
     mutationRunExclusive: lockManager
-      ? (task) => lockManager.request("toonstudio-offline-branch-opfs", task)
+      ? (task) => lockManager.request("toonstudio-offline-branch-yjs-opfs", task)
       : null,
   });
 }
@@ -140,7 +141,7 @@ export async function createProductStudioOfflineBranchStorage(): Promise<StudioO
   const [database, selection] = await Promise.all([
     acquireStudioLocalDatabase(),
     selectStudioOpfsFileSystem(globalThis, {
-      rootName: "toonstudio-studio-offline-branch",
+      rootName: "toonstudio-studio-offline-branch-yjs",
     }),
   ]);
   const assets = createAssetStore(selection);

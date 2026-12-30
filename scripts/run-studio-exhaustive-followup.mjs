@@ -252,9 +252,9 @@ async function freshWork(command, directory, state, env, signal) {
   requireValue(state.fullCheckout, "production 빌드 전에 전체 assets·vrm를 복원하세요.");
   const started = Date.now();
   const result = await execute("pnpm", ["run", "build:bundle"], {
-    env: { ...env, VITE_STUDIO_AUTOMERGE_OFFLINE_BRANCH: "true" }, signal, deadlineMs: state.deadlineMs,
+    env: { ...env, VITE_STUDIO_YJS_OFFLINE_BRANCH: "true" }, signal, deadlineMs: state.deadlineMs,
   });
-  state.buildAttempt = { command: ["pnpm", "run", "build:bundle"], env: { VITE_STUDIO_AUTOMERGE_OFFLINE_BRANCH: "true" },
+  state.buildAttempt = { command: ["pnpm", "run", "build:bundle"], env: { VITE_STUDIO_YJS_OFFLINE_BRANCH: "true" },
     ...result, durationMs: Date.now() - started, trackedStatusAfterBuild: git(["status", "--porcelain", "--untracked-files=no"]) };
   writeJson(join(directory, "build-attempt.json"), state.buildAttempt); save(directory, state);
   verifySource(state.provenance.sourceSha, state.sourceMode, env);

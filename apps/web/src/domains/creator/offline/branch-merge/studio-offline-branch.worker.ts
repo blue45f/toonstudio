@@ -1,7 +1,6 @@
 import {
-  StudioOfflineBranchAutomergeEngine,
-  initializeStudioOfflineBranchAutomerge,
-} from "./studio-offline-branch-automerge";
+  StudioOfflineBranchYjsEngine,
+} from "./studio-offline-branch-yjs";
 
 import type {
   StudioOfflineBranchWorkerCommand,
@@ -19,10 +18,9 @@ interface WorkerScope {
 }
 
 const scope = globalThis as unknown as WorkerScope;
-const automergeReady = initializeStudioOfflineBranchAutomerge();
-let engine: StudioOfflineBranchAutomergeEngine | null = null;
+let engine: StudioOfflineBranchYjsEngine | null = null;
 
-function requireEngine(): StudioOfflineBranchAutomergeEngine {
+function requireEngine(): StudioOfflineBranchYjsEngine {
   if (!engine) throw new Error("offline branch worker is not open");
   return engine;
 }
@@ -36,8 +34,8 @@ function execute(command: StudioOfflineBranchWorkerCommand): StudioOfflineBranch
     case "open": {
       engine?.close();
       engine = command.bytes
-        ? StudioOfflineBranchAutomergeEngine.load(command.bytes, command.input)
-        : StudioOfflineBranchAutomergeEngine.create(command.input);
+        ? StudioOfflineBranchYjsEngine.load(command.bytes, command.input)
+        : StudioOfflineBranchYjsEngine.create(command.input);
       return { kind: "opened", snapshot: engine.snapshot() };
     }
     case "append": {
@@ -82,10 +80,9 @@ function execute(command: StudioOfflineBranchWorkerCommand): StudioOfflineBranch
   }
 }
 
-async function respond(event: MessageEvent<StudioOfflineBranchWorkerCommand>): Promise<void> {
+function respond(event: MessageEvent<StudioOfflineBranchWorkerCommand>): void {
   const command = event.data;
   try {
-    await automergeReady;
     const result = execute(command);
     const response: StudioOfflineBranchWorkerResponse = {
       requestId: command.requestId,
@@ -104,5 +101,5 @@ async function respond(event: MessageEvent<StudioOfflineBranchWorkerCommand>): P
 }
 
 scope.addEventListener("message", (event) => {
-  void respond(event);
+  respond(event);
 });

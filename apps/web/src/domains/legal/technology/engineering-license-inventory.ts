@@ -44,14 +44,6 @@ export const ENGINEERING_LIBRARY_LICENSE_REVIEWED_AT = "2026-10-07";
 
 export const ENGINEERING_LIBRARY_LICENSES: readonly EngineeringLibraryLicense[] = [
   {
-    name: "@automerge/automerge",
-    version: "3.5.0",
-    license: "MIT",
-    url: "https://github.com/automerge/automerge/tree/main/javascript",
-    surface: "web",
-    role: { ko: "오프라인 작업 브랜치의 문서 병합", en: "Merging offline work-branch documents" },
-  },
-  {
     name: "@babylonjs/core",
     version: "9.19.0",
     license: "Apache-2.0",

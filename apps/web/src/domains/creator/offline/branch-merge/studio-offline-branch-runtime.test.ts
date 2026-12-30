@@ -1,4 +1,4 @@
-import { beforeAll, describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { StudioCrdtDocument } from "../../live/studio-crdt-document";
 import { reconcileStudioCrdtSceneGraphPages } from "../../live/studio-crdt-page-bridge";
@@ -6,9 +6,8 @@ import { publishStudioCrdtSceneGraphDiff } from "../../live/studio-crdt-scene-pu
 import { createStudioDeferredStrokeCommitEngine } from "../../studio-cuttoon-editor/studio-deferred-stroke-commit";
 import { createStudioCrdtTransitionPublisher } from "../../studio-cuttoon-editor/runtime/createStudioCrdtTransitionPublisher";
 import {
-  StudioOfflineBranchAutomergeEngine,
-  initializeStudioOfflineBranchAutomerge,
-} from "./studio-offline-branch-automerge";
+  StudioOfflineBranchYjsEngine,
+} from "./studio-offline-branch-yjs";
 import { StudioOfflineBranchRuntime } from "./studio-offline-branch-runtime";
 
 import type { DrawEl } from "../../studio-element-model";
@@ -16,10 +15,6 @@ import type { StudioCrdtSceneGraphRuntime } from "../../live/StudioLiveCollabora
 import type { StudioDeferredStrokeCommitEngineContext } from "../../studio-cuttoon-editor/studio-deferred-stroke-commit";
 import type { PageState } from "../../project/page-state";
 import { MemoryStorage, InlineWorker, runtimeOptions } from "./studio-offline-branch-runtime.test-support";
-
-beforeAll(async () => {
-  await initializeStudioOfflineBranchAutomerge();
-});
 
 function page(groupName = "선화", elements: DrawEl[] = []): PageState {
   return {
@@ -544,7 +539,7 @@ describe("오프라인 충돌의 사용자 선택", () => {
     expect(runtime.status.conflicts).toBe(1);
     expect(runtime.status.pendingOperations).toBe(1);
     const exportedAfterFailure = await runtime.exportPeerDocument();
-    const recovered = StudioOfflineBranchAutomergeEngine.load(exportedAfterFailure,
+    const recovered = StudioOfflineBranchYjsEngine.load(exportedAfterFailure,
       { workId: "work-1", scope: "user-1", actorId: "user-1" });
     expect(Object.keys(recovered.snapshot().resolutions ?? {})).toHaveLength(0);
     expect(recovered.snapshot().operations).toHaveLength(1);
@@ -610,7 +605,7 @@ it.each(["keep-canonical", "reapply-local"] as const)("앞선 시계의 피어 �
   const { runtime, document } = await conflictedGroupRuntime();
   const original = runtime.snapshot.operations[0];
   if (!original) throw new Error("원래 작업이 필요합니다.");
-  const peer = StudioOfflineBranchAutomergeEngine.load(await runtime.exportPeerDocument(),
+  const peer = StudioOfflineBranchYjsEngine.load(await runtime.exportPeerDocument(),
     { workId: "work-1", scope: "user-1", actorId: "user-1" });
   peer.append([{ ...original, id: "future-operation", dedupeKey: "future-edit", createdAt: 1_000_000 }], 1_000_000);
   const peerBytes = peer.save();
@@ -635,7 +630,7 @@ it("새 이전 payload를 저널 쓰기 전에 보호하고 저장 실패 뒤에
   let protectedBeforeWrite = false;
   storage.beforeSave = async (bytes) => {
     storage.beforeSave = null;
-    const candidate = StudioOfflineBranchAutomergeEngine.load(bytes,
+    const candidate = StudioOfflineBranchYjsEngine.load(bytes,
       { workId: "work-1", scope: "user-1", actorId: "user-1" });
     const selected = candidate.snapshot().resolutions?.[detail.operationId];
     const replacement = candidate.snapshot().operations.find((operation) => operation.id === selected?.replacementOperationId);
@@ -664,7 +659,7 @@ it("정상 종료는 이미 수락한 저장·내보내기 큐를 비우고 다�
   const closing = runtime.close();
   const bytes = await exporting;
   await closing;
-  const recovered = StudioOfflineBranchAutomergeEngine.load(bytes,
+  const recovered = StudioOfflineBranchYjsEngine.load(bytes,
     { workId: "work-1", scope: "user-1", actorId: "user-1" });
   expect(recovered.snapshot().operations).toHaveLength(1);
   recovered.close();
