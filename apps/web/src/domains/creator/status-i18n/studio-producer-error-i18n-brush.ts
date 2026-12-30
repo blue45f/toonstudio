@@ -41,6 +41,7 @@ import type {
   StudioBrushProgramImportError,
 } from "../brush/studio-brush-pack-import";
 import { resolveStudioGatewayError } from "./studio-producer-error-i18n-gateway";
+import { resolveStudioClipBrushFileError } from "./studio-producer-error-i18n-interchange-clip";
 
 function resolveProducerError(
   key: string,
@@ -230,6 +231,13 @@ export function resolveStudioBrushPackError(
   error: Pick<StudioBrushProgramImportError, "code" | "params">,
 ): string {
   const params = error.params;
+  if (
+    error.code === "preserveOnly"
+    && typeof params?.issueCode === "string"
+    && params.issueCode.trim() === "sut-container-unverified"
+  ) {
+    return resolveStudioClipBrushFileError();
+  }
   const gatewayText = params?.causeCode
     ? resolveStudioGatewayError(params.causeCode)
     : null;

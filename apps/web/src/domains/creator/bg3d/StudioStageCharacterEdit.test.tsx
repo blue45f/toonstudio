@@ -3,6 +3,7 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { useI18n } from "@/shared/lib/i18n";
+import type { StudioShared3dHeldArtwork } from "../contracts/studio-shared-3d-stage-collection-normalize";
 import { createStudioVrmSceneDocument } from "../contracts/studio-vrm-scene-document";
 import { createStudioShared3dSceneSession } from "../workspace/shared-3d-scene-bridge";
 import {
@@ -80,6 +81,7 @@ describe("저장한 장면의 원본 편집 버튼", () => {
     const screenView = render(draw());
     expect(screen.getByText("원고에는 아직 이전 모습이 남아 있어요.")).toBeTruthy();
     expect(screen.getByRole("button", { name: "원본 캐릭터 편집" })).toHaveProperty("disabled", true);
+    expect(screen.getByRole("button", { name: "손 포즈·소품 편집" })).toHaveProperty("disabled", true);
     expect(screen.queryByText(/먼저 인물 배치/u)).toBeNull();
     const action = screen.getByRole("button", { name: "현재 컷에 다시 적용" });
     fireEvent.click(action);
@@ -126,6 +128,7 @@ describe("저장한 장면의 원본 편집 버튼", () => {
     expect(screen.queryByRole("button")).toBeNull();
     view.rerender(draw());
     expect(screen.getByRole("status").textContent).toContain("다른 장면에도 외형과 포즈");
+    expect(screen.getByRole("status").textContent).toContain("손 소품");
     expect(read).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole("button", { name: "원본 캐릭터 편집" }));
     expect(edit).toHaveBeenCalledWith(actor);
@@ -136,18 +139,22 @@ describe("저장한 장면의 원본 편집 버튼", () => {
     useI18n.setState({ lang: "en" });
     render(draw());
     const button = screen.getByRole("button", { name: "Edit original character" });
+    const hands = screen.getByRole("button", { name: "Edit hand poses and props" });
     expect(button.getAttribute("aria-describedby")).toBe(screen.getByRole("status").id);
+    expect(hands.getAttribute("aria-describedby")).toBe(screen.getByRole("status").id);
     expect(screen.getByRole("status").textContent).toContain("other scenes");
+    expect(screen.getByRole("status").textContent).toContain("hand props");
     host.selectedIdsRef.current.add("box");
     fireEvent.click(button);
+    fireEvent.click(hands);
     expect(screen.getByRole("status").textContent).toContain("selection changed");
     expect(edit).not.toHaveBeenCalled();
   });
 
-  it("렌더 뒤에 움직인 카메라와 장면 수정을 구분해 저장되지 않은 상태를 유지한다", () => {
-    const { edit, draw, saved, readView, read } = fixture();
+  it.each(["원본 캐릭터 편집", "손 포즈·소품 편집"])("%s 직전 카메라와 장면 수정을 구분해 저장되지 않은 상태를 유지한다", name => {
+    const { edit, draw, saved, readView, read, actor } = fixture();
     render(draw());
-    const button = screen.getByRole("button");
+    const button = screen.getByRole("button", { name });
     readView.mockReturnValue({ ...saved.camera, target: [3, 1, 0] });
     fireEvent.click(button);
     expect(screen.getByRole("status").textContent).toContain("카메라");
@@ -159,23 +166,71 @@ describe("저장한 장면의 원본 편집 버튼", () => {
     expect(edit).not.toHaveBeenCalled();
     fireEvent.click(button);
     expect(edit).toHaveBeenCalledTimes(1);
+    if (name === "손 포즈·소품 편집") expect(edit).toHaveBeenCalledWith(actor, "hand-pose");
+    else expect(edit).toHaveBeenCalledWith(actor);
   });
 
-  it("다른 인물의 미적용 위치, 고정 컷, 선택 전환을 차단한다", () => {
+  it.each(["원본 캐릭터 편집", "손 포즈·소품 편집"])("%s에서 미적용 위치, 고정 컷, 선택 전환을 차단한다", name => {
     const { edit, draw, actor, guest, host } = fixture();
     host.sharedCharacters = [{ ...guest, placementHash: "sha256:moved" }, actor];
     const view = render(draw());
-    expect(screen.getByRole("button")).toHaveProperty("disabled", true);
+    expect(screen.getByRole("button", { name })).toHaveProperty("disabled", true);
     expect(screen.getByRole("status").textContent).toContain("인물 배치");
     host.sharedCharacters = [guest, actor];
     host.frozenCut = true;
     view.rerender(draw());
+    expect(screen.getByRole("button", { name })).toHaveProperty("disabled", true);
     expect(screen.getByRole("status").textContent).toContain("잠긴");
     host.frozenCut = false;
     view.rerender(draw());
     host.effectiveSelectedSharedCharacter = guest;
-    fireEvent.click(screen.getByRole("button"));
+    fireEvent.click(screen.getByRole("button", { name }));
     expect(screen.getByRole("status").textContent).toContain("선택이 바뀌");
     expect(edit).not.toHaveBeenCalled();
+  });
+
+  it.each(["원본 캐릭터 편집", "손 포즈·소품 편집"])("%s에서 다른 배역의 미적용 소품도 보호하고 저장한 연결은 그대로 둔다", name => {
+    const { actor, guest, host, draw, edit } = fixture();
+    const grip: StudioShared3dHeldArtwork = { propNodeId: "phone", hash: `sha256:${"a".repeat(64)}`, side: "right" };
+    host.sharedSceneSession = { ...host.sharedSceneSession, characters: [{ ...guest, heldArtwork: grip }, actor] };
+    host.sharedCharacters = [{ ...guest, heldArtwork: { ...grip } }, actor];
+    const view = render(draw());
+    const button = screen.getByRole("button", { name });
+    expect(button).toHaveProperty("disabled", false);
+    // 렌더 뒤 클릭 직전에 선택하지 않은 배역이 소품을 놓은 경우도 검사한다.
+    host.sharedCharacters = [{ ...guest, heldArtwork: null }, actor];
+    fireEvent.click(button);
+    expect(edit).not.toHaveBeenCalled();
+    for (const heldArtwork of [undefined, null, { ...grip, side: "left" as const }, { ...grip, propNodeId: "other" }]) {
+      host.sharedCharacters = [{ ...guest, heldArtwork }, actor];
+      view.rerender(draw());
+      expect(screen.getByRole("button", { name })).toHaveProperty("disabled", true);
+    }
+    host.sharedCharacters = [{ ...guest, heldArtwork: { ...grip } }, actor];
+    view.rerender(draw());
+    fireEvent.click(screen.getByRole("button", { name }));
+    expect(edit).toHaveBeenCalledTimes(1);
+    expect(edit.mock.calls[0]?.[0]).toBe(actor);
+    expect(host.sharedSceneSession.characters[0]?.heldArtwork).toEqual(grip);
+  });
+
+  it("손 도구를 열기 직전 상태가 달라졌거나 원고가 거절하면 선택한 배역의 작업실만 요청한다", () => {
+    const { edit, actor, guest, draw, host } = fixture();
+    const view = render(draw(guest));
+    const name = "손 포즈·소품 편집";
+    expect(screen.queryByRole("button", { name })).toBeNull();
+    view.rerender(draw());
+    const button = screen.getByRole("button", { name });
+    host.isCapturing = true;
+    fireEvent.click(button);
+    expect(edit).not.toHaveBeenCalled();
+    expect(button).toHaveProperty("disabled", true);
+    host.isCapturing = false;
+    view.rerender(draw());
+    expect(button).toHaveProperty("disabled", false);
+    edit.mockReturnValueOnce("locked");
+    fireEvent.click(button);
+    expect(edit).toHaveBeenCalledExactlyOnceWith(actor, "hand-pose");
+    expect(screen.getByRole("status").textContent).toContain("잠긴");
   });
 });

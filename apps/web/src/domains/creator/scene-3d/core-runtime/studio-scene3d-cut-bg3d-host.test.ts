@@ -81,6 +81,26 @@ function fixture() {
 }
 
 describe("실제 BG3D 컷 호스트의 모델 연결 확정 경계", () => {
+  it("원화 소품은 놓은 상태를 원고에 적용한 뒤에만 보관 컷으로 전환한다", async () => {
+    const f = fixture();
+    const character = { scene: createStudioVrmSceneDocument(), elementId: "lead" };
+    const heldArtwork = { propNodeId: "phone", hash: `sha256:${"c".repeat(64)}`, side: "right" } as const;
+    const holding = createStudioShared3dSceneSession([{ ...character, heldArtwork }]);
+    const released = createStudioShared3dSceneSession([{ ...character, heldArtwork: null }]);
+    Object.assign(f.host, { sharedCharacters: holding.characters, liveSharedSceneSession: holding });
+    const first = f.adapter.readRevision?.();
+    expect(f.adapter.blockedReason()).toContain("원화 소품");
+    expect(() => f.adapter.readSource()).toThrow(/원화 소품/u);
+    await expect(f.adapter.applySource(f.source, null, new AbortController().signal)).rejects.toThrow(/원화 소품/u);
+    Object.assign(f.host, { sharedCharacters: released.characters });
+    expect(f.adapter.readRevision?.()).not.toEqual(first);
+    expect(f.adapter.blockedReason()).toContain("원화 소품");
+    Object.assign(f.host, { liveSharedSceneSession: released });
+    expect(f.adapter.blockedReason()).toBeNull();
+    expect(f.history).not.toHaveBeenCalled();
+    expect(f.replace).not.toHaveBeenCalled();
+  });
+
   it("원본 레이어가 교체되거나 사라져도 A의 컷만 복귀하고 다른 원고·팀에는 적용하지 않는다", async () => {
     const f = fixture(), scope = `sha256:${"a".repeat(64)}`;
     const make = (id: string, label: string) => createStudioShared3dSceneSession([{ elementId: "actor", label,

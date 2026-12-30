@@ -89,6 +89,11 @@ function abortedError(signal?: AbortSignal): StudioMediaPipeVisionRuntimeError {
   );
 }
 
+/** 런타임을 내려받기 전과 초기화 대기열에서 같은 취소 사유를 전달한다. */
+export function assertStudioMediaPipeVisionActive(signal?: AbortSignal): void {
+  if (signal?.aborted) throw abortedError(signal);
+}
+
 function defaultModuleLoader(variant: StudioMediaPipeVisionWasmVariant): Promise<StudioMediaPipeVisionModule> {
   return variant === "simd"
     ? import("@mediapipe/tasks-vision")

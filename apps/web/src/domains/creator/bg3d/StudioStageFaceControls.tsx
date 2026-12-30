@@ -1,6 +1,6 @@
 "use no memo";
-import { Check } from "lucide-react";
-import { useId, useMemo, useState } from "react";
+import { Check, ImagePlus } from "lucide-react";
+import { lazy, Suspense, useId, useMemo, useRef, useState } from "react";
 
 import { STAGE_FACE_CHANNELS } from "./studio-stage-face-binding";
 import { WEBTOON_STAGE_FOLDER } from "./studio-stage-illustrated-models";
@@ -12,6 +12,8 @@ import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 
 import { applyStageFaceWeights, resolveStageFaceSupport, type StageFaceHost } from "./studio-stage-character-controls";
 import type { StageMorphTargetLike } from "./studio-unified-stage-inspector-types";
+
+const StagePictureExpression = lazy(() => import("./StudioStagePictureExpression"));
 
 interface Props {
   readonly h: StageFaceHost;
@@ -30,6 +32,8 @@ export function StudioStageFaceControls({ h, hash, busy, targets, onNotice, onCh
   const actor = h.selectedCustomModel;
   const slider = useStageCharacterSlider(actor?.id, h.finishStageFaceGesture, actor?.modelId);
   const [unavailable, setUnavailable] = useState<string>();
+  const [opened, setOpened] = useState(false);
+  const header = useRef<HTMLElement>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const support = useMemo(() => resolveStageFaceSupport(targets, hash), [targets, hash]);
   if (!actor || !h.updateCustomModelMorph || !support.keys.size) return null;
@@ -45,10 +49,11 @@ export function StudioStageFaceControls({ h, hash, busy, targets, onNotice, onCh
   const apply = (keys: ReadonlySet<string>, weights: readonly { key: string; weight: number }[], drag = false) => {
     if (busy || actor.modelId !== h.selectedCustomModel?.modelId || !applyStageFaceWeights(h, actor.id, keys, weights, drag)) {
       (onNotice ?? setNotice)(bt("표정이 바뀌지 않았어요. 현재 값과 잠금을 확인해 주세요.", "Expression unchanged. Check its current value and lock."));
-    } else {
-      setNotice(null);
-      onChange?.();
+      return false;
     }
+    setNotice(null);
+    onChange?.();
+    return true;
   };
   return (
     <div {...anchor} tabIndex={-1} className="space-y-2 border-t border-line pt-3" data-testid="unified-face-controls" role="group" aria-labelledby={uid}>
@@ -85,6 +90,35 @@ export function StudioStageFaceControls({ h, hash, busy, targets, onNotice, onCh
           );
         })}
       </div>
+      {support.fields.length > 0 && <details data-testid="stage-picture-expression" data-studio-shortcut-boundary="true"
+        data-studio-escape-scope={opened ? "true" : undefined}
+        className="min-w-0 rounded-lg border border-line bg-card text-xs text-fg [word-break:keep-all]"
+        onToggle={event => {
+          if (event.target === event.currentTarget) setOpened(event.currentTarget.open);
+        }}
+        onKeyDown={event => {
+          if (!opened || event.key !== "Escape" || event.defaultPrevented || event.nativeEvent.isComposing) return;
+          event.preventDefault();
+          event.stopPropagation();
+          event.currentTarget.open = false;
+          setOpened(false);
+          header.current?.focus();
+        }}>
+        <summary ref={header} className="flex min-h-11 cursor-pointer items-center gap-2 rounded-lg px-2.5 font-bold hover:bg-raised focus-visible:outline-accent">
+          <ImagePlus size={15} aria-hidden className="text-accent" />
+          {bt("그림에서 표정만 가져오기", "Get just the expression from artwork")}
+        </summary>
+        {opened && <Suspense fallback={<p role="status" className="px-3 pb-3">{bt("그림 도구 여는 중…", "Opening image tools…")}</p>}>
+          <StagePictureExpression h={h} busy={busy} hash={hash} fields={support.fields} apply={apply}
+            done={() => {
+              const disclosure = header.current?.closest("details");
+              if (disclosure) disclosure.open = false;
+              setOpened(false);
+              header.current?.focus({ preventScroll: true });
+              (onNotice ?? setNotice)(bt("선택한 부위에만 표정을 적용했어요.", "Applied the expression to the chosen features."));
+            }} />
+        </Suspense>}
+      </details>}
       {support.fields.length > 0 ? (
         <details data-testid="unified-asymmetric-expression-details" className="rounded-lg border border-line bg-card">
           <summary className="flex min-h-11 cursor-pointer items-center px-2.5 text-xs font-semibold text-fg-2 hover:text-fg [word-break:keep-all]">

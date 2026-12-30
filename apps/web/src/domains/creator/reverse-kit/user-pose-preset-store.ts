@@ -15,7 +15,9 @@ import {
   isStudioMannequinJointId,
   type StudioMannequinJointId,
 } from "../scene-3d/studio-mannequin-model";
-import { normalizeStudioMannequinPose, type StudioMannequinPose } from "../scene-3d/studio-mannequin-poses";
+import { canonicalizeStudioMannequinHands, normalizeStudioMannequinPose, type StudioMannequinPersistentState, type StudioMannequinPose } from "../scene-3d/studio-mannequin-poses";
+import { requireStudioAtomicKeyValueDatabase } from "../storage/studio-local-conditional-writes";
+import { readStudioPoseAccount, studioPoseRowKey, StudioPoseRowConflict } from "../workspace/studio-private-pose-row";
 import type { StudioAsyncKeyValueStore } from "../workspace/local-database";
 import type {
   ExtractedPoseMetadata,
@@ -31,28 +33,28 @@ export const REF_POSE_TTL_MS = 5 * 60 * 1_000;
 export const REF_POSE_LIMITATION_NOTICE_KO =
   "기기 안에서 MediaPipe로 3D 포즈·손·표정을 추정하고 부위별 신뢰도를 함께 표시해요. 가려진 관절이나 과장된 웹툰·애니 비율은 배경 참고 오버레이를 보며 포저에서 직접 미세 보정해 주세요.";
 
-const REF_POSE_STORAGE_PREFIX = "toonstudio:reverse-kit:ref-pose:";
+const REF_POSE_STORAGE_PREFIX = "toonstudio:reverse-kit:ref-pose";
 const UUID_PATTERN = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/iu;
 const SUPPORTED_DATA_URL_RE = /^data:image\/(?:png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/iu;
 const SHA256_PREFIX_RE = /^sha256:[0-9a-f]{64}$/iu;
 const MAX_PRESETS = 200;
 const MAX_CAS_ATTEMPTS = 4;
 
-const VALID_EXPRESSION_IDS = new Set<QuickExpressionPresetId>([
+const VALID_EXPRESSION_IDS: readonly QuickExpressionPresetId[] = [
   "calm",
   "smile",
   "angry",
   "sad",
   "surprise",
-]);
-const VALID_HAND_GRIP_IDS = new Set<HandGripQuickPresetId>([
+];
+const VALID_HAND_GRIP_IDS: readonly HandGripQuickPresetId[] = [
   "phone-grip",
   "coffee-cup",
   "sword-hilt",
   "guitar-neck",
   "fist",
   "open-hand",
-]);
+];
 const VALID_CONFIDENCE_GROUPS = new Set<PoseConfidenceGroupId>([
   "torso",
   "leftArm",
@@ -86,6 +88,7 @@ export interface UserPosePresetRecord {
   readonly handGripId: string;
   readonly bodyParams?: Readonly<Record<string, number>>;
   readonly pose?: StudioMannequinPose;
+  readonly hands?: StudioMannequinPersistentState["hands"];
   readonly refOverlayHash?: `sha256:${string}`;
   readonly extractedPose?: ExtractedPoseMetadata;
   readonly createdAt: number;
@@ -106,6 +109,7 @@ export interface SaveUserPosePresetInput {
   readonly handGripId: string;
   readonly bodyParams?: Readonly<Record<string, number>>;
   readonly pose?: StudioMannequinPose;
+  readonly hands?: StudioMannequinPersistentState["hands"];
   readonly refOverlayHash?: string;
   readonly extractedPose?: ExtractedPoseMetadata | null;
   readonly now?: () => number;
@@ -208,14 +212,15 @@ function parseExtractedPoseMetadata(value: unknown): ExtractedPoseMetadata | und
     }
     if (boneCount > 0) bones = Object.freeze(cleanBones);
   }
-  const expressionId: QuickExpressionPresetId = typeof value.expressionId === "string"
-    && VALID_EXPRESSION_IDS.has(value.expressionId as QuickExpressionPresetId)
-    ? (value.expressionId as QuickExpressionPresetId)
-    : "calm";
-  const handGripId: HandGripQuickPresetId = typeof value.handGripId === "string"
-    && VALID_HAND_GRIP_IDS.has(value.handGripId as HandGripQuickPresetId)
-    ? (value.handGripId as HandGripQuickPresetId)
-    : "open-hand";
+  const expressionId = VALID_EXPRESSION_IDS.find(id => id === value.expressionId);
+  const grip = (raw: unknown) => VALID_HAND_GRIP_IDS.find(id => id === raw);
+  const handGrips: Partial<Record<"left" | "right", HandGripQuickPresetId>> = {};
+  if (status === "extracted" && isRecord(value.handGrips)) {
+    for (const side of ["left", "right"] as const) {
+      const id = grip(value.handGrips[side]);
+      if (id) handGrips[side] = id;
+    }
+  }
   const appliedJointCount = typeof value.appliedJointCount === "number"
     && Number.isSafeInteger(value.appliedJointCount)
     && value.appliedJointCount >= 0
@@ -230,8 +235,10 @@ function parseExtractedPoseMetadata(value: unknown): ExtractedPoseMetadata | und
     mannequinJoints: Object.freeze(mannequinJoints),
     ...(pelvisOffset ? { pelvisOffset } : {}),
     ...(bones ? { bones } : {}),
-    expressionId,
-    handGripId,
+    expressionId: expressionId ?? "calm",
+    expressionDetected: status === "extracted" && value.expressionDetected === true && !!expressionId,
+    handGrips: Object.freeze(handGrips),
+    handGripId: grip(value.handGripId) ?? "open-hand",
     appliedJointCount,
   });
 }
@@ -257,6 +264,7 @@ function parsePresetRecord(value: unknown): UserPosePresetRecord | null {
   const extractedPose = parseExtractedPoseMetadata(value.extractedPose);
   const pose = isRecord(value.pose) && isRecord(value.pose.joints) && sanitizeVec3Tuple(value.pose.pelvisOffset)
     ? normalizeStudioMannequinPose(value.pose) : undefined;
+  const hands = pose ? canonicalizeStudioMannequinHands(value.hands) : undefined;
   return Object.freeze({
     id: cleanText(value.id, 80),
     name: cleanText(value.name, 80),
@@ -272,6 +280,7 @@ function parsePresetRecord(value: unknown): UserPosePresetRecord | null {
     handGripId: cleanText(value.handGripId, 40),
     ...(bodyParams ? { bodyParams } : {}),
     ...(pose ? { pose } : {}),
+    ...(hands ? { hands } : {}),
     ...(refOverlayHash ? { refOverlayHash } : {}),
     ...(extractedPose ? { extractedPose } : {}),
     createdAt,
@@ -305,30 +314,12 @@ async function withPoseStoreMutex<T>(
 
 async function defaultPoseStore(): Promise<UserPosePresetStore> {
   const { acquireStudioLocalDatabase } = await import("../workspace/local-database-runtime");
-  const database = await acquireStudioLocalDatabase();
-  const kv = database.asAsyncKeyValueStore(USER_POSE_PRESETS_KV_NAMESPACE);
-  const atomic = "kvCompareAndSet" in database && typeof database.kvCompareAndSet === "function"
-    ? database as {
-      readonly kvGet: (namespace: string, key: string) => Promise<string | null>;
-      readonly kvCompareAndSet: (
-        namespace: string,
-        key: string,
-        expected: string | null,
-        next: string | null,
-      ) => Promise<boolean>;
-    }
-    : null;
+  const database = requireStudioAtomicKeyValueDatabase(await acquireStudioLocalDatabase());
   return {
-    get: (key) => kv.get(key),
-    set: (key, value) => kv.set(key, value),
-    delete: (key) => kv.delete(key),
-    ...(atomic
-      ? {
-        kvGet: (namespace, key) => atomic.kvGet(namespace, key),
-        kvCompareAndSet: (namespace, key, expected, next) =>
-          atomic.kvCompareAndSet(namespace, key, expected, next),
-      }
-      : {}),
+    ...database.asAsyncKeyValueStore(USER_POSE_PRESETS_KV_NAMESPACE),
+    kvGet: (namespace, key) => database.kvGet(namespace, key),
+    kvCompareAndSet: (namespace, key, expected, next) =>
+      database.kvCompareAndSet(namespace, key, expected, next),
   };
 }
 
@@ -360,29 +351,32 @@ async function mutatePresetCatalog<T>(
     readonly changed: boolean;
   },
 ): Promise<T> {
+  const account = readStudioPoseAccount();
+  const key = studioPoseRowKey(USER_POSE_PRESETS_KEY, account);
   const lockKey = store ?? DEFAULT_POSE_STORE_LOCK;
   return withPoseStoreMutex(lockKey, async () => {
+    account.check();
     const target = store ?? (await defaultPoseStore());
-    const hasCas = typeof target.kvCompareAndSet === "function";
+    account.check();
     for (let attempt = 0; attempt < MAX_CAS_ATTEMPTS; attempt += 1) {
       const raw = typeof target.kvGet === "function"
-        ? await target.kvGet(USER_POSE_PRESETS_KV_NAMESPACE, USER_POSE_PRESETS_KEY)
-        : await target.get(USER_POSE_PRESETS_KEY);
+        ? await target.kvGet(USER_POSE_PRESETS_KV_NAMESPACE, key)
+        : await target.get(key);
+      account.check();
       const existing = parsePresetCatalogRaw(raw);
       const { next, result, changed } = transform(existing);
       if (!changed) return result;
       const serialized = JSON.stringify({ revision: USER_POSE_PRESETS_REVISION, records: next });
-      if (hasCas) {
-        const committed = await target.kvCompareAndSet!(
-          USER_POSE_PRESETS_KV_NAMESPACE,
-          USER_POSE_PRESETS_KEY,
-          raw,
-          serialized,
-        );
+      if (target.kvCompareAndSet) {
+        const committed = await target.kvCompareAndSet(USER_POSE_PRESETS_KV_NAMESPACE, key, raw, serialized);
+        account.check();
         if (!committed) continue;
         return result;
       }
-      await target.set(USER_POSE_PRESETS_KEY, serialized);
+      // SQLite 원자적 쓰기를 사용하지 않는 메모리 저장소는 주입된 경우에만 허용한다.
+      if (!store) throw new Error("포즈 저장소가 원자적 쓰기를 지원하지 않아요.");
+      await target.set(key, serialized);
+      account.check();
       return result;
     }
     throw new Error("다른 포즈 프리셋 저장과 겹쳤어요. 다시 시도해 주세요.");
@@ -392,10 +386,14 @@ async function mutatePresetCatalog<T>(
 export async function listUserPosePresets(
   store?: UserPosePresetStore,
 ): Promise<readonly UserPosePresetRecord[]> {
+  const account = readStudioPoseAccount();
+  const key = studioPoseRowKey(USER_POSE_PRESETS_KEY, account);
   const target = store ?? (await defaultPoseStore());
+  account.check();
   const raw = typeof target.kvGet === "function"
-    ? await target.kvGet(USER_POSE_PRESETS_KV_NAMESPACE, USER_POSE_PRESETS_KEY)
-    : await target.get(USER_POSE_PRESETS_KEY);
+    ? await target.kvGet(USER_POSE_PRESETS_KV_NAMESPACE, key)
+    : await target.get(key);
+  account.check();
   const list = parsePresetCatalogRaw(raw);
   return Object.freeze([...list].sort((a, b) => b.createdAt - a.createdAt || a.id.localeCompare(b.id)));
 }
@@ -423,13 +421,18 @@ export async function saveUserPosePreset(
     handGripId: input.handGripId,
     bodyParams: input.bodyParams,
     pose: input.pose,
+    hands: input.hands,
     refOverlayHash: input.refOverlayHash,
     extractedPose: input.extractedPose ?? undefined,
     createdAt,
   });
   if (!candidate) throw new Error("포즈 프리셋 데이터가 올바르지 않아요.");
 
+  let baseline: string | undefined;
   return mutatePresetCatalog(store, (existing) => {
+    const observed = JSON.stringify(existing.find(item => item.id === candidate.id) ?? null);
+    baseline ??= observed;
+    if (observed !== baseline) throw new StudioPoseRowConflict();
     const next = existing
       .filter((entry) => entry.id !== candidate.id)
       .concat(candidate)
@@ -439,11 +442,23 @@ export async function saveUserPosePreset(
   });
 }
 
+function matchesPreset(existing: readonly UserPosePresetRecord[], expected: UserPosePresetRecord): boolean {
+  return JSON.stringify(existing.find(item => item.id === expected.id)) === JSON.stringify(expected);
+}
+
+export async function isStoredUserPosePresetCurrent(
+  expected: UserPosePresetRecord, store?: UserPosePresetStore,
+): Promise<boolean> {
+  return matchesPreset(await listUserPosePresets(store), expected);
+}
+
 export async function deleteUserPosePreset(
   presetId: string,
   store?: UserPosePresetStore,
+  expected?: UserPosePresetRecord,
 ): Promise<boolean> {
   return mutatePresetCatalog(store, (existing) => {
+    if (expected && (expected.id !== presetId || !matchesPreset(existing, expected))) throw new StudioPoseRowConflict();
     const next = existing.filter((entry) => entry.id !== presetId);
     const changed = next.length !== existing.length;
     return { next, result: changed, changed };
@@ -451,7 +466,7 @@ export async function deleteUserPosePreset(
 }
 
 function refPoseKey(id: string): string {
-  return `${REF_POSE_STORAGE_PREFIX}${id}`;
+  return `${studioPoseRowKey(REF_POSE_STORAGE_PREFIX)}:${id}`;
 }
 
 function hasRefPoseRightsConfirmation(value: unknown): boolean {
@@ -509,10 +524,11 @@ function readRefPoseSlot(raw: string, id: string, now: number): RefPoseOverlayPa
 function pruneRefPoseSlots(now: number): void {
   const storage = window.sessionStorage;
   const staleKeys: string[] = [];
+  const prefix = refPoseKey("");
   for (let index = 0; index < storage.length; index++) {
     const key = storage.key(index);
-    if (!key?.startsWith(REF_POSE_STORAGE_PREFIX)) continue;
-    const id = key.slice(REF_POSE_STORAGE_PREFIX.length);
+    if (!key?.startsWith(prefix)) continue;
+    const id = key.slice(prefix.length);
     if (!UUID_PATTERN.test(id)) continue;
     const raw = storage.getItem(key);
     if (raw !== null && !readRefPoseSlot(raw, id, now)) staleKeys.push(key);

@@ -30,7 +30,7 @@ import { StudioCuttoonEditorChrome } from "./StudioCuttoonEditorChrome";
 import { StudioHybridDccRouteColdEntryCover } from "./StudioHybridDccRouteColdEntryCover";
 import { StudioCuttoonEditorWorkspace } from "./StudioCuttoonEditorWorkspace";
 import { StudioDocumentGuideContext, useStudioDocumentGuideControl } from "../reader-preview/StudioDocumentGuideContext";
-import { StudioLiveCanvasBridgeContext } from "./studio-live-canvas-bridge-context";
+import { StudioLiveCanvasBridgeContext, type StudioLiveCanvasBridgeValue } from "./studio-live-canvas-bridge-context";
 import { StudioDrawingClarityProvider } from "./StudioDrawingClarity";
 import { useStudioDrawingClarity } from "./StudioDrawingClarityContext";
 import {
@@ -121,13 +121,25 @@ export function StudioCuttoonEditorView(s: StudioCuttoonEditorViewSession) {
   } = s;
   const { commitPages, applyAdvancedFillPreview } = s.studioCanvasViewportHandlers;
   const { addShapedBubble } = s.studioToolBeltContentHandlers;
+  const { interchangeImportInputRef, interchangeImportBusy, psdImportBusy, collaborationDocumentLocked,
+    brushPackImportInputRef, brushPackImporting } = s;
+  const imports = useMemo(() => ({
+    artwork: { input: interchangeImportInputRef, disabled: interchangeImportBusy || psdImportBusy || collaborationDocumentLocked },
+    brushes: { input: brushPackImportInputRef, disabled: brushPackImporting },
+  }), [interchangeImportInputRef, interchangeImportBusy, psdImportBusy, collaborationDocumentLocked, brushPackImportInputRef, brushPackImporting]);
   const projectId = effectiveWorkId ?? workId ?? (documentLayout
     ? `draft-session:${JSON.stringify([documentLayout.documentKey, documentLayout.instantWorkId])}`
     : "active-studio-workspace");
   const documentTitleKo = title?.trim() || "현재 열린 원고";
-  const liveCanvasBridge = useMemo(() => ({
+  const { elements, groups, panelGutter, panelSplitRatio, activeSurfaceReviewLocked, timelapseCapturing } = s;
+  const { splitCut } = s.studioInspectorAsideHandlers;
+  const frame = !s.masterEditMode && s.selected?.type === "frame"
+    && (s.marqueeIds.length === 0 || (s.marqueeIds.length === 1 && s.marqueeIds[0] === s.selected.id))
+    ? s.selected : null;
+  const liveCanvasBridge = useMemo<StudioLiveCanvasBridgeValue>(() => ({
     projectId,
     documentTitleKo,
+    imports,
     pages,
     readPages: () => pagesHistoryRef.current[pagesHiRef.current] ?? pages,
     settlePendingFill: applyAdvancedFillPreview,
@@ -137,7 +149,16 @@ export function StudioCuttoonEditorView(s: StudioCuttoonEditorViewSession) {
       setCurrentPageId(pageId);
     },
     addShapedBubble,
-  }), [projectId, documentTitleKo, pages, pagesHistoryRef, pagesHiRef, applyAdvancedFillPreview, currentPageId, commitPages, setCurrentPageId, addShapedBubble]);
+    knife: frame ? {
+      frame, panelGutter, panelSplitRatio, elements, groups,
+      readOnly: activeSurfaceReviewLocked || timelapseCapturing,
+      onCommitKnifeSplit: async ({ targetFrameId, frames }) => {
+        if (targetFrameId !== frame.id || activeSurfaceReviewLocked || timelapseCapturing) return false;
+        return splitCut({ cutId: frame.id, way: { kind: "shapes", shapes: frames }, fromSelection: { pageId: currentPageId, frame } });
+      },
+    } : undefined,
+  }), [projectId, documentTitleKo, imports, pages, pagesHistoryRef, pagesHiRef, applyAdvancedFillPreview, currentPageId, commitPages, setCurrentPageId, addShapedBubble,
+    frame, panelGutter, panelSplitRatio, elements, groups, activeSurfaceReviewLocked, timelapseCapturing, splitCut]);
   const exportedStage = useMemo(() => ({ compose: composeWorkAssetPreviewPage, theme: webtoonTheme }), [composeWorkAssetPreviewPage, webtoonTheme]);
   return (
     <StudioDocumentGuideContext.Provider value={documentGuide}>
@@ -293,11 +314,11 @@ function StudioCuttoonEditorViewContent(s: StudioCuttoonEditorViewSession) {
     [s.masterEditMode, s.activePage.hideMaster, masterElements],
   );
   const pageOwnerKey = useMemo(
-    () => JSON.stringify([s.studioAuthUserId, s.effectiveWorkId, s.saveIntentScope, s.currentPageId]),
-    [s.studioAuthUserId, s.effectiveWorkId, s.saveIntentScope, s.currentPageId],
+    () => JSON.stringify([studioAuthUserId, effectiveWorkId, s.saveIntentScope, s.currentPageId]),
+    [studioAuthUserId, effectiveWorkId, s.saveIntentScope, s.currentPageId],
   );
   const modelBridge = useStudioGenerated3dHostBridge(
-    pageOwnerKey, studioAuthUserId ?? null, s.admittedBg3dOpen, !s.masterEditMode && s.currentPageId === activePage.id,
+    pageOwnerKey, studioAuthUserId ?? null, s.admittedBg3dOpen, !s.masterEditMode && s.currentPageId === activePage.id, s.menu === "aiAssist",
   );
   const workColorScopeId = JSON.stringify([s.studioAuthUserId, s.effectiveWorkId ?? s.workId ?? null, s.saveIntentScope]);
   const selectedBubble = s.selected?.type === "bubble"

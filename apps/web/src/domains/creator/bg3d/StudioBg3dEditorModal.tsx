@@ -20,15 +20,12 @@ import type { StudioStageSpawnerHostLike } from "./studio-stage-actor-spawner";
 import { translateCurrentStaticSourceText, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 
 import type { StudioWebXrSessionState } from "../studio-webxr-session";
-import type { Bg3dShelfStageId } from "./StudioBg3dAssetShelf";
-import { StudioBg3dEditorSidebar } from "./StudioBg3dEditorSidebar";
 import { StudioBg3dEditorViewport } from "./StudioBg3dEditorViewport";
 import { useStageActorDetailMemory } from "./useStageActorDetailView";
 import { StageDialoguePairBoundary, type StageDialogueHistory } from "./StageDialoguePairBoundary";
 import { StageHandSelectionBoundary } from "./StageHandSelectionBoundary";
 import { StudioStageFramingTraceBoundary } from "./StudioStageFramingTrace";
 import { StudioBg3dCaptureInteractionBoundary } from "./StudioBg3dCaptureInteractionBoundary";
-import { StudioBg3dProfessionalWorkspace } from "./StudioBg3dProfessionalWorkspace";
 import { notifyStudioBg3dViewportLayoutChange } from "./studio-bg3d-viewport-layout-events";
 import { StudioBg3dHeaderMenu } from "./StudioBg3dHeaderMenu";
 import { StudioStageCameraHistory } from "./StudioStageCameraHistory";
@@ -37,16 +34,12 @@ import { StudioBg3dSceneAssistantWorkspace } from "./StudioBg3dSceneAssistantWor
 import { StudioStageArrivals } from "./StudioStagePoseArrival";
 import { StudioBg3dStoryCamera } from "./StudioBg3dStoryCamera";
 import { StudioBg3dWebglRecoveryNotice } from "./StudioBg3dWebglRecoveryNotice";
-import { StudioUnifiedStageInspector } from "./StudioUnifiedStageInspector";
-import { applyStageTemplatePose, supportsStageTemplatePose } from "./studio-stage-template-pose";
-import { executeShelfEntryOnHost } from "./studio-stage-actor-spawner";
 import type { StudioBg3dEditorHostBag } from "./studio-bg3d-editor-host-bag";
 import type { StudioBg3dReadinessSnapshot } from "./studio-bg3d-readiness-state";
 import type { StudioBg3dResourceRecoveryPorts } from "./studio-bg3d-resource-recovery-host";
 import type { StudioBg3dOutputPreviewPorts } from "./studio-bg3d-output-preview";
 
-import type { StudioBg3dDetailTab, StudioBg3dSceneAssistantHost } from "./StudioBg3dSceneAssistantWorkspace";
-import { StudioBg3dSceneOutliner } from "./StudioBg3dSceneOutliner";
+import type { StudioBg3dSceneAssistantHost } from "./StudioBg3dSceneAssistantWorkspace";
 import {
   STUDIO_BG3D_CONTROL_BUTTON,
   STUDIO_BG3D_ICON_BUTTON,
@@ -86,7 +79,7 @@ import {
   type Bg3dWallCutawayConfig,
 } from "./studio-bg3d-wall-cutaway-runtime";
 import type { StudioBackground3DProps, StudioBg3dExperienceMode } from "./StudioBackground3DTypes";
-import { readStorySceneCues } from "../scene-3d/story-scene-cues";
+import { useStudioBg3dPrecisionTools } from "./useStudioBg3dPrecisionTools";
 import { StoryRenderCapture, captureStoryRender } from "./story-render-input";
 
 interface StudioBg3dShotBatchProgress {
@@ -183,41 +176,6 @@ function EditorDialog({ h, children, navigate }: StudioBg3dEditorModalProps & {
       else window.location.assign(href);
     });
   };
-  const [urlRequestedStage] = useState<string>(() => {
-    if (readStorySceneCues()) return "shot";
-    if (typeof h.initialUnifiedStage === "string" && h.initialUnifiedStage.trim()) {
-      return h.initialUnifiedStage.trim();
-    }
-    if (typeof window !== "undefined") {
-      try {
-        return new URLSearchParams(window.location.search).get("stage")?.trim() ?? "";
-      } catch {
-        return "";
-      }
-    }
-    return "";
-  });
-  const hasUrlStageRequest = ["build", "pose", "shot", "ink", "live-ink"].includes(urlRequestedStage);
-  const [experienceMode, setExperienceMode] = useState<StudioBg3dExperienceMode>(() =>
-    h.defaultExperienceMode === "pro" || hasUrlStageRequest ? "pro" : "simple",
-  );
-  const [activeUnifiedStage, setActiveUnifiedStage] = useState<Bg3dShelfStageId>(() => {
-    if (urlRequestedStage === "pose" || urlRequestedStage === "shot" || urlRequestedStage === "ink") {
-      return urlRequestedStage;
-    }
-    if (urlRequestedStage === "live-ink") return "ink";
-    return "build";
-  });
-  const [initialInspectorRequested, setInitialInspectorRequested] = useState(false);
-  // 정밀 편집에 이미 들어와 있어도 세부 도구를 부르면 간편 속성 대신 전체 속성을 연다.
-  const [detailRequest, setDetailRequest] = useState(0);
-  const openDetails = (tab: StudioBg3dDetailTab) => {
-    if (h.framingPreviews?.isCaptureOwner?.()) return;
-    setActiveUnifiedStage(({ models: "pose", view: "shot", lt: "ink", templates: "build" } as const)[tab]);
-    setInitialInspectorRequested(true);
-    setDetailRequest(value => value + 1);
-    setExperienceMode("pro");
-  };
   const [, refreshViewport] = useReducer((version: number) => version + 1, 0);
   const [liveCaptureSnapshot, setLiveCaptureSnapshot] = useState<Scene3DCaptureSnapshot | null>(null);
   const [isLiveCapturing, setIsLiveCapturing] = useState(false);
@@ -239,6 +197,12 @@ function EditorDialog({ h, children, navigate }: StudioBg3dEditorModalProps & {
     const candidate = h.activeCutIndex;
     return typeof candidate === "number" && Number.isInteger(candidate) && candidate >= 0 ? candidate : 0;
   }, [h.activeCutIndex]);
+  const targetKey = JSON.stringify([resolvedTargetDocumentId, resolvedTargetCutIndex, h.sharedStageSessionScopeKey,
+    h.operation, h.cutWorkId, h.recoveryScope?.pageId, h.recoveryScope?.elementId, h.cutCopy?.source.bundleId, h.cutCopy?.frameId]);
+  const precision = useStudioBg3dPrecisionTools(h, targetKey, isCapturing || isBatchRenderingShots);
+  const { tools, waiting, openDetails, openProfessional, openSimple, activeUnifiedStage,
+    setActiveUnifiedStage, initialInspectorRequested, detailRequest } = precision;
+  const experienceMode: StudioBg3dExperienceMode = tools ? "pro" : "simple";
   const detailMemory = useStageActorDetailMemory(h, JSON.stringify([resolvedTargetDocumentId, resolvedTargetCutIndex]));
   const [lastBakedLayer, setLastBakedLayer] = useState<BakedManuscriptCutLayer | null>(() =>
     getBakedManuscriptCutLayerForCut(resolvedTargetDocumentId, resolvedTargetCutIndex),
@@ -363,7 +327,7 @@ function EditorDialog({ h, children, navigate }: StudioBg3dEditorModalProps & {
     if (anchor) anchor.before(viewportMount);
     else viewportMount.remove();
   }, [viewportMount]);
-  useLayoutEffect(() => notifyStudioBg3dViewportLayoutChange(viewportMount), [experienceMode, viewportMount]);
+  useLayoutEffect(() => notifyStudioBg3dViewportLayoutChange(viewportMount), [experienceMode, precision.direct, viewportMount]);
   const [pendingPose, setPendingPose] = useState(false);
   const [guideOpen, setGuideOpen] = useState(false);
   const batchCancel = useRef<HTMLButtonElement>(null);
@@ -431,8 +395,6 @@ function EditorDialog({ h, children, navigate }: StudioBg3dEditorModalProps & {
   const engineReady = h.readinessState?.phase === "ready";
   const stageImportReady = engineReady && !storyBlocked && !h.cutCopy && !h.frozenCut && !h.isTransforming
     && !h.isUploadingModel && !h.placementActive && h.placementSession?.phase !== "preview" && !h.immersiveSceneActive;
-  const targetKey = JSON.stringify([resolvedTargetDocumentId, resolvedTargetCutIndex, h.sharedStageSessionScopeKey,
-    h.operation, h.cutWorkId, h.recoveryScope?.pageId, h.recoveryScope?.elementId, h.cutCopy?.source.bundleId, h.cutCopy?.frameId]);
   const roomPlacement = open && h.importMarketplaceModelFiles && h.beginStageImport ? {
     host: h, refresh: refreshViewport, ready: stageImportReady,
     readRevision: () => h.historyCommandTimelineRef?.current?.revision,
@@ -446,6 +408,76 @@ function EditorDialog({ h, children, navigate }: StudioBg3dEditorModalProps & {
     else assistant.setActivePanelTab("templates");
     openDetails("templates");
   };
+  const renderProfessional = ({
+    StudioBg3dProfessionalWorkspace, StudioBg3dSceneOutliner, StudioBg3dEditorSidebar, StudioUnifiedStageInspector,
+    executeShelfEntryOnHost, supportsStageTemplatePose, applyStageTemplatePose,
+  }: typeof import("./studio-bg3d-precision-tools")) => (
+    <StudioBg3dProfessionalWorkspace
+      cutHost={h}
+      initialInspectorRequested={initialInspectorRequested}
+      scopeKey={h.sharedStageSessionScopeKey ?? null}
+      activeStage={activeUnifiedStage}
+      onActiveStageChange={setActiveUnifiedStage}
+      captureSnapshot={liveCaptureSnapshot}
+      isLiveCapturing={isLiveCapturing}
+      onRequestLiveCapture={handleRequestLiveCapture}
+      targetDocumentId={resolvedTargetDocumentId}
+      targetCutIndex={resolvedTargetCutIndex}
+      heroCamera={{
+        position: sceneDoc.camera.position,
+        target: sceneDoc.camera.target,
+      }}
+      activeWebtoonAtmosphereId={activeWebtoonAtmosphereId}
+      onApplyWebtoonAtmosphere={handleApplyWebtoonAtmosphere}
+      wallCutawayConfig={wallCutawayConfig}
+      onWallCutawayConfigChange={setWallCutawayConfig}
+      sectionCapSummary={(h.sectionCapSummary as StudioBg3dSectionCapSummary | null | undefined) ?? null}
+      lastBakedLayer={lastBakedLayer}
+      currentCut={h.handleInsert ? { apply: h.handleInsert, disabled: insertBlocked, needsAsset: !hasContent && !h.mayApplyEmptySharedStageMutation } : undefined}
+      onBakeToManuscriptCut={saveReshoot}
+      onRestoreReshootFromBakedLayer={handleRestoreReshootFromBakedLayer}
+      onInsertShelfAsset={async (entry) => {
+        const placed = await executeShelfEntryOnHost(h, entry);
+        if (placed) refreshViewport();
+        return placed;
+      }}
+      onGroundSnap={h.groundSelectedEntity}
+      hasGroundTarget={h.hasGroundTarget}
+      onSelectReverseShot={(shot) => {
+        const applyCam = h.applyCameraPreset as ((presetId: string) => void) | undefined;
+        applyCam?.(shot.id === "reverse" ? "reverse" : "threeQuarter");
+      }}
+      supportsTemplatePose={(slot) => supportsStageTemplatePose(h, slot)}
+      roomPlacement={roomPlacement}
+      onTransferTemplatePose={({ slot }) => applyStageTemplatePose(h, slot)}
+      outliner={<StudioBg3dSceneOutliner controller={h.outlinerController} variant="dock" />}
+      viewport={viewportSlot}
+      inspector={
+        h.preferLegacySidebar === true ? (
+          <StudioBg3dEditorSidebar
+            h={h as unknown as StudioBg3dEditorHostBag}
+            experienceMode="pro"
+            onOpenPro={openProfessional}
+          />
+        ) : (
+          <StudioUnifiedStageInspector
+            key={detailRequest}
+            initialFullTabsOpen={initialInspectorRequested}
+            h={h}
+            activeStage={activeUnifiedStage}
+            onSelectStage={setActiveUnifiedStage}
+            wallCutawayConfig={wallCutawayConfig}
+            onToggleWallCutaway={() =>
+              setWallCutawayConfig({ ...wallCutawayConfig, enabled: !wallCutawayConfig.enabled })
+            }
+            activeAtmosphereId={activeWebtoonAtmosphereId}
+            onApplyAtmosphere={handleApplyWebtoonAtmosphere}
+            onBakeToManuscriptCut={insertBlocked ? undefined : h.handleInsert}
+          />
+        )
+      }
+    />
+  );
   const showCameraHistory = Boolean(experienceMode === "simple" && hasContent && h.cameraNavigation && !detailMemory.bookmark && showActions);
   return (
     <div ref={modalDialogRef} onKeyDownCapture={preventStudioBg3dInsertRepeat}
@@ -531,10 +563,7 @@ function EditorDialog({ h, children, navigate }: StudioBg3dEditorModalProps & {
                 aria-pressed={false}
                 disabled={framingCaptureOwner}
                 className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-md px-2 text-xs font-bold whitespace-nowrap text-fg-2 hover:text-fg aria-pressed:bg-accent-soft aria-pressed:text-fg sm:px-3"
-                onClick={() => {
-                  setInitialInspectorRequested(false);
-                  setExperienceMode("simple");
-                }}
+                onClick={openSimple}
               >
                 <Compass size={12} className="mr-1 hidden sm:inline" aria-hidden />
                 <span className="hidden sm:inline">장면 도우미</span>
@@ -545,7 +574,8 @@ function EditorDialog({ h, children, navigate }: StudioBg3dEditorModalProps & {
                 aria-pressed={experienceMode === "pro"}
                 disabled={framingCaptureOwner}
                 className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-md px-2 text-xs font-bold whitespace-nowrap text-fg-2 hover:text-fg aria-pressed:bg-accent-soft aria-pressed:text-fg sm:px-3"
-                onClick={() => setExperienceMode("pro")}
+                aria-busy={waiting || undefined}
+                onClick={waiting && precision.failed ? precision.retry : openProfessional}
               >
                 <SlidersHorizontal size={12} className="mr-1 hidden sm:inline" aria-hidden />
                 <span className="hidden sm:inline">정밀 편집</span>
@@ -639,6 +669,20 @@ function EditorDialog({ h, children, navigate }: StudioBg3dEditorModalProps & {
             )}
           </div>
         </header>
+        {waiting && showActions && !isCapturing && (
+          <div className="flex shrink-0 flex-wrap items-center gap-1 border-b border-line bg-card px-3 text-xs text-fg [word-break:keep-all]">
+            <p role={precision.failed ? "alert" : "status"} className="mr-auto min-w-0 flex-1 py-1">
+              {precision.failed ? bt("정밀 도구를 불러오지 못했어요.", "Could not load the precision tools.")
+                : bt("정밀 도구를 불러오고 있어요.", "Loading precision tools.")}
+            </p>
+            {precision.failed && <button type="button" className={STUDIO_BG3D_CONTROL_BUTTON} onClick={precision.retry}>
+              {bt("다시 시도", "Retry")}
+            </button>}
+            <button type="button" className={STUDIO_BG3D_CONTROL_BUTTON} onClick={openSimple}>
+              {bt("열기 취소", "Cancel opening")}
+            </button>
+          </div>
+        )}
         {experienceMode === "pro" && h.cutCopy && <p role="status"
           className="shrink-0 border-b border-line bg-card px-3 py-1.5 text-xs leading-relaxed text-fg [word-break:keep-all]">
           {bt("다른 컷을 선택했어요. 장면 도우미의 작화 적용에서 넣을 컷을 확인해 주세요.",
@@ -711,79 +755,15 @@ function EditorDialog({ h, children, navigate }: StudioBg3dEditorModalProps & {
           {open && <StudioStageArrivals host={h} empty={!hasContent} engineReady={engineReady} pendingPose={pendingPose}
             sessionRef={h.modalAssetSessionRef} onPendingChange={setPendingPose}
             targetKey={targetKey} ready={stageImportReady} />}
-          {experienceMode === "simple" ? (
+          {tools ? renderProfessional(tools) : precision.direct ? (
+            <div className="relative flex min-h-0 min-w-0 flex-1">{viewportSlot}</div>
+          ) : (
             <StudioBg3dSceneAssistantWorkspace
               pendingPose={pendingPose} detailMemory={detailMemory} roomPlacement={roomPlacement}
               h={h as unknown as StudioBg3dSceneAssistantHost}
               viewport={viewportSlot}
               onHostChange={refreshViewport}
               onOpenProfessional={openDetails}
-            />
-          ) : (
-            <StudioBg3dProfessionalWorkspace
-              cutHost={h}
-              initialInspectorRequested={initialInspectorRequested}
-              scopeKey={h.sharedStageSessionScopeKey ?? null}
-              activeStage={activeUnifiedStage}
-              onActiveStageChange={setActiveUnifiedStage}
-              captureSnapshot={liveCaptureSnapshot}
-              isLiveCapturing={isLiveCapturing}
-              onRequestLiveCapture={handleRequestLiveCapture}
-              targetDocumentId={resolvedTargetDocumentId}
-              targetCutIndex={resolvedTargetCutIndex}
-              heroCamera={{
-                position: sceneDoc.camera.position,
-                target: sceneDoc.camera.target,
-              }}
-              activeWebtoonAtmosphereId={activeWebtoonAtmosphereId}
-              onApplyWebtoonAtmosphere={handleApplyWebtoonAtmosphere}
-              wallCutawayConfig={wallCutawayConfig}
-              onWallCutawayConfigChange={setWallCutawayConfig}
-              sectionCapSummary={(h.sectionCapSummary as StudioBg3dSectionCapSummary | null | undefined) ?? null}
-              lastBakedLayer={lastBakedLayer}
-              currentCut={h.handleInsert ? { apply: h.handleInsert, disabled: insertBlocked, needsAsset: !hasContent && !h.mayApplyEmptySharedStageMutation } : undefined}
-              onBakeToManuscriptCut={saveReshoot}
-              onRestoreReshootFromBakedLayer={handleRestoreReshootFromBakedLayer}
-              onInsertShelfAsset={async (entry) => {
-                const placed = await executeShelfEntryOnHost(h, entry);
-                if (placed) refreshViewport();
-                return placed;
-              }}
-              onGroundSnap={h.groundSelectedEntity}
-              hasGroundTarget={h.hasGroundTarget}
-              onSelectReverseShot={(shot) => {
-                const applyCam = h.applyCameraPreset as ((presetId: string) => void) | undefined;
-                applyCam?.(shot.id === "reverse" ? "reverse" : "threeQuarter");
-              }}
-              supportsTemplatePose={(slot) => supportsStageTemplatePose(h, slot)}
-              roomPlacement={roomPlacement}
-              onTransferTemplatePose={({ slot }) => applyStageTemplatePose(h, slot)}
-              outliner={<StudioBg3dSceneOutliner controller={h.outlinerController} variant="dock" />}
-              viewport={viewportSlot}
-              inspector={
-                h.preferLegacySidebar === true ? (
-                  <StudioBg3dEditorSidebar
-                    h={h as unknown as StudioBg3dEditorHostBag}
-                    experienceMode="pro"
-                    onOpenPro={() => setExperienceMode("pro")}
-                  />
-                ) : (
-                  <StudioUnifiedStageInspector
-                    key={detailRequest}
-                    initialFullTabsOpen={initialInspectorRequested}
-                    h={h}
-                    activeStage={activeUnifiedStage}
-                    onSelectStage={setActiveUnifiedStage}
-                    wallCutawayConfig={wallCutawayConfig}
-                    onToggleWallCutaway={() =>
-                      setWallCutawayConfig({ ...wallCutawayConfig, enabled: !wallCutawayConfig.enabled })
-                    }
-                    activeAtmosphereId={activeWebtoonAtmosphereId}
-                    onApplyAtmosphere={handleApplyWebtoonAtmosphere}
-                    onBakeToManuscriptCut={insertBlocked ? undefined : h.handleInsert}
-                  />
-                )
-              }
             />
           )}
           </div>

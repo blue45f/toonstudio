@@ -1,11 +1,14 @@
 import { Box, ChevronDown, PenTool, ShieldCheck, Compass } from "lucide-react";
-import { useEffect, useId, useMemo, useState, type KeyboardEvent as ReactKeyboardEvent } from "react";
+import { useContext, useEffect, useId, useLayoutEffect, useMemo, useState, type KeyboardEvent as ReactKeyboardEvent } from "react";
 
 import {
   getUnifiedAiAuxSettings,
   useUnifiedAiAuxSettings,
 } from "@/shared/ai/unified-ai-settings";
-import type { StudioGeneratedModelInput } from "./studio-generated-3d-product-bridge";
+import { useApp } from "@/shared/lib/store";
+import { StudioArtworkSelectionContext } from "../cuttoon-editor/studio-artwork-selection";
+import { StudioGeneratedModelContext, type StudioGeneratedModelInput } from "./studio-generated-3d-product-bridge";
+import { StudioAi3dArtworkPreview } from "./StudioAi3dArtworkPreview";
 import { StudioAi3dSessionKey } from "./StudioAi3dSessionKey";
 import { StudioExternalModelImport } from "./StudioExternalModelImport";
 import { AiRecoveryNotice } from "@/shared/ai/AiRecoveryNotice";
@@ -26,38 +29,71 @@ import { StudioConnectedStrokeProposalPanel } from "./StudioConnectedStrokePropo
 export interface StudioAdvancedAiToolsProps {
   readonly userId?: string;
   readonly onInsertGenerated3d?: ((input: StudioGeneratedModelInput) => void) | undefined;
-  readonly onSaveGenerated3d?: (blob: Blob, revisionId: string) => Promise<void> | void;
+  readonly onSaveGenerated3d?: (blob: Blob, revisionId: string, signal: AbortSignal) => Promise<void> | void;
   readonly onEditGenerated3dTexture?: (blob: Blob, revisionId: string) => Promise<void> | void;
 }
 
 const TAB_CLASS =
   "flex min-h-12 flex-1 items-center justify-center gap-1.5 rounded-xl border px-3 text-xs font-bold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
 
-export function StudioAdvancedAiTools({
+type ToolTab = "stroke" | "three-d";
+
+export function StudioAdvancedAiTools(props: StudioAdvancedAiToolsProps) {
+  const bridge = useContext(StudioGeneratedModelContext);
+  const userId = useApp(state => state.userId);
+  const generation = useApp(state => state.authGeneration);
+  // 작업자가 열어 둔 칸은 유지하고 원화·파일·내역만 계정과 원고별로 격리한다.
+  const [active, setActive] = useState<ToolTab>("stroke");
+  const [expanded, setExpanded] = useState(false);
+  const inbox = bridge?.artwork;
+  const sameOwner = !inbox || (inbox.account?.isCurrent() && inbox.ownerId === (props.userId ?? null));
+  return <AdvancedTools key={JSON.stringify([bridge?.scope, inbox?.enabled, userId, props.userId, generation, inbox?.account?.revision])}
+    {...props} userId={sameOwner ? props.userId : undefined} active={active} setActive={setActive} expanded={expanded} setExpanded={setExpanded} />;
+}
+
+function AdvancedTools({
+  active, setActive, expanded, setExpanded,
   userId,
   onInsertGenerated3d,
   onSaveGenerated3d,
   onEditGenerated3dTexture,
-}: StudioAdvancedAiToolsProps) {
-  const [active, setActive] = useState<"stroke" | "three-d">("stroke");
-  const [expanded, setExpanded] = useState(false);
+}: StudioAdvancedAiToolsProps & {
+  readonly active: ToolTab;
+  readonly setActive: (tab: ToolTab) => void;
+  readonly expanded: boolean;
+  readonly setExpanded: (open: boolean) => void;
+}) {
   const [seedRequest, setSeedRequest] = useState<StudioAi3dSeedRequest | null>(null);
-
+  const inbox = useContext(StudioGeneratedModelContext)?.artwork;
+  const selection = useContext(StudioArtworkSelectionContext);
   useEffect(() => {
+    if (seedRequest?.selectionCurrent?.() === false) setSeedRequest(null);
+  }, [seedRequest, selection]);
+
+  useLayoutEffect(() => {
     const applySeed = (candidate: StudioAi3dSeedRequest | null) => {
       if (!candidate) return;
-      const consumed = consumeStudioAi3dSeedRequest(candidate.id);
+      const consumed = consumeStudioAi3dSeedRequest(candidate.id, inbox);
       if (!consumed) return;
+      if (inbox && (inbox.ownerId !== (userId ?? null) || inbox.ownerId !== useApp.getState().userId)) return;
       setSeedRequest(consumed);
       setActive("three-d");
       setExpanded(true);
     };
-    applySeed(getPendingStudioAi3dSeedRequest());
-    return subscribeStudioAi3dSeedRequests((request) => applySeed(request));
-  }, []);
+    applySeed(getPendingStudioAi3dSeedRequest(inbox));
+    return subscribeStudioAi3dSeedRequests(applySeed, inbox);
+  }, [inbox, setActive, setExpanded, userId]);
   const rawId = useId().replace(/:/gu, "");
-  const tabId = (tab: "stroke" | "three-d") => `studio-advanced-ai-${rawId}-tab-${tab}`;
-  const panelId = (tab: "stroke" | "three-d") => `studio-advanced-ai-${rawId}-panel-${tab}`;
+  const tabId = (tab: ToolTab) => `studio-advanced-ai-${rawId}-tab-${tab}`;
+  const panelId = (tab: ToolTab) => `studio-advanced-ai-${rawId}-panel-${tab}`;
+  const selectTab = (tab: ToolTab) => {
+    if (tab !== "three-d") setSeedRequest(null);
+    setActive(tab);
+  };
+  const removeArtwork = () => {
+    setSeedRequest(null);
+    document.getElementById(tabId("three-d"))?.focus();
+  };
   const aux = useUnifiedAiAuxSettings();
   const availableProviders = STUDIO_3D_PROVIDERS.filter((provider) => Boolean(studio3dProviderKey(aux.settings, provider)));
   const hasProviderKey = availableProviders.length > 0;
@@ -76,7 +112,7 @@ export function StudioAdvancedAiTools({
 
   const moveTab = (
     event: ReactKeyboardEvent<HTMLButtonElement>,
-    current: "stroke" | "three-d",
+    current: ToolTab,
   ) => {
     const next = event.key === "Home"
       ? "stroke"
@@ -90,14 +126,17 @@ export function StudioAdvancedAiTools({
     if (!next) return;
     event.preventDefault();
     if (next === current) return;
-    setActive(next);
+    selectTab(next);
     globalThis.requestAnimationFrame(() => document.getElementById(tabId(next))?.focus());
   };
 
   return (
     <details
       open={expanded}
-      onToggle={(event) => setExpanded(event.currentTarget.open)}
+      onToggle={(event) => {
+        if (!event.currentTarget.open) setSeedRequest(null);
+        setExpanded(event.currentTarget.open);
+      }}
       className="group shrink-0 overflow-hidden rounded-2xl border border-line-strong bg-panel/55"
       data-studio-advanced-ai-tools="true"
     >
@@ -126,7 +165,7 @@ export function StudioAdvancedAiTools({
             aria-controls={panelId("stroke")}
             aria-selected={active === "stroke"}
             tabIndex={active === "stroke" ? 0 : -1}
-            onClick={() => setActive("stroke")}
+            onClick={() => selectTab("stroke")}
             onKeyDown={(event) => moveTab(event, "stroke")}
             className={cn(
               TAB_CLASS,
@@ -146,7 +185,7 @@ export function StudioAdvancedAiTools({
             aria-controls={panelId("three-d")}
             aria-selected={active === "three-d"}
             tabIndex={active === "three-d" ? 0 : -1}
-            onClick={() => setActive("three-d")}
+            onClick={() => selectTab("three-d")}
             onKeyDown={(event) => moveTab(event, "three-d")}
             className={cn(
               TAB_CLASS,
@@ -182,7 +221,10 @@ export function StudioAdvancedAiTools({
             aria-labelledby={tabId("three-d")}
             className="grid gap-2"
           >
-            <StudioExternalModelImport onInsert={onInsertGenerated3d} />
+            {seedRequest && (!client || !hasProviderKey) && (
+              <StudioAi3dArtworkPreview key={seedRequest.id} file={seedRequest.file} onRemove={removeArtwork} />
+            )}
+            {!seedRequest && <StudioExternalModelImport onInsert={onInsertGenerated3d} />}
             {userId && <StudioAi3dSessionKey key={userId} />}
             {hasProviderKey && <p className="rounded-xl border border-warn/30 bg-warn/10 px-3 py-2 text-xs leading-relaxed text-fg-2">
               {aiStatusText("studio.aiStatus.gen3d.providerCredits", "선택한 3D 공급자의 개인 키와 크레딧으로 생성해요. Tripo Developer API 잔액과 Tripo Studio 구독 크레딧은 별도예요.")}
@@ -194,8 +236,11 @@ export function StudioAdvancedAiTools({
                 availableProviders={availableProviders}
                 seedFile={seedRequest?.file ?? null}
                 seedRequestId={seedRequest?.id ?? null}
+                selectionCurrent={seedRequest?.selectionCurrent}
+                onRemoveArtwork={removeArtwork}
+                onReplaceArtwork={() => setSeedRequest(null)}
                 onInsertArtifact={onInsertGenerated3d ? (job, blob, placement) => { if (job.artifactRevision) return onInsertGenerated3d({ blob, revisionId: job.artifactRevision.id, placement }); } : undefined}
-                onSaveArtifact={onSaveGenerated3d ? (job, blob) => job.artifactRevision && onSaveGenerated3d(blob, job.artifactRevision.id) : undefined}
+                onSaveArtifact={onSaveGenerated3d ? (job, blob, signal) => job.artifactRevision && onSaveGenerated3d(blob, job.artifactRevision.id, signal) : undefined}
                 onOpenTextureEditor={onEditGenerated3dTexture ? (job, blob) => job.artifactRevision && onEditGenerated3dTexture(blob, job.artifactRevision.id) : undefined}
               />
             ) : (

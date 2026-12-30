@@ -18,8 +18,7 @@ export const STUDIO_LIFT3D_ACCEPTED_MIME_TYPES = [
 ] as const;
 
 /**
- * 원본을 통째로 풀지 않는다. 파이프라인은 어차피 256px 격자로 내려받으므로, 디코드는
- * 그 격자를 여유 있게 덮는 크기면 충분하다 — 8000px 원고를 RGBA 로 다 펴면 256MB 다.
+ * 형상 분석에 필요한 RGBA만 이 크기로 줄인다. 원고 소품의 텍스처는 원래 해상도를 유지한다.
  */
 export const STUDIO_LIFT3D_DECODE_MAX_DIMENSION = 1600;
 
@@ -50,10 +49,10 @@ export function studioLift3dDecodeSize(
 
 export interface StudioLift3dDecodedFile {
   readonly source: StudioLift3dSourceImage;
-  /** 원본 파일 바이트 — 화면 미리보기용. 크기와 무관하게 항상 있다. */
+  /** 화면 미리보기용 바이트. 원고 소품에는 정리한 PNG만 남긴다. */
   readonly bytes: Uint8Array;
   readonly mimeType: StudioLift3dTexture["mimeType"];
-  /** GLB 에 재인코딩 없이 실을 텍스처. 한도를 넘으면 null 이고 형상만 나간다. */
+  /** 일반 업로드는 한도를 넘으면 형상만 내보낸다. 원고 소품은 텍스처가 필수다. */
   readonly texture: StudioLift3dTexture | null;
   readonly fileName: string;
   readonly naturalWidth: number;
@@ -89,57 +88,153 @@ export function studioLift3dDecodeErrorMessage(code: StudioLift3dDecodeErrorCode
   return DECODE_ERROR_MESSAGES[code];
 }
 
+interface StudioLift3dDecodeOptions {
+  /** 원고 소품으로 직접 받은 PNG는 보이는 픽셀만 새 파일에 담는다. */
+  readonly cleanPngTexture?: boolean;
+  readonly signal?: AbortSignal;
+}
+
+function decodeFailure() {
+  return new StudioLift3dDecodeError("decode-failed", DECODE_ERROR_MESSAGES["decode-failed"]);
+}
+
+function checkedDecodeSize(width: number, height: number, cleanPng: boolean) {
+  const { maxSourceDimension, maxSourcePixels, minSourceDimension } = STUDIO_LIFT3D_LIMITS;
+  if (width < minSourceDimension || height < minSourceDimension) {
+    throw new StudioLift3dDecodeError("too-small", DECODE_ERROR_MESSAGES["too-small"]);
+  }
+  if (width > maxSourceDimension || height > maxSourceDimension || width * height > maxSourcePixels) {
+    throw new StudioLift3dDecodeError("too-large", DECODE_ERROR_MESSAGES["too-large"]);
+  }
+  // 원고 소품은 원래 크기의 캔버스도 필요하므로 추출기와 같은 픽셀 예산을 지킨다.
+  if (cleanPng && width * height > 4096 * 4096) {
+    throw new StudioLift3dDecodeError("too-large", "소품 그림의 전체 픽셀 수를 4096 × 4096 이하로 줄여 주세요.");
+  }
+  const size = studioLift3dDecodeSize(width, height);
+  // 8192×30 같은 스트립은 축소하면 한 변이 8px보다 작아진다.
+  if (size.width < minSourceDimension || size.height < minSourceDimension) {
+    throw new StudioLift3dDecodeError("too-narrow", DECODE_ERROR_MESSAGES["too-narrow"]);
+  }
+  return size;
+}
+
+function checkPngLength(length: number) {
+  if (length > STUDIO_LIFT3D_LIMITS.maxTextureBytes) {
+    throw new StudioLift3dDecodeError("too-large", "소품 PNG가 16MB를 넘어요. 그림 크기를 줄여 주세요.");
+  }
+  if (length < 57) throw decodeFailure();
+}
+
+function pngDimensions(header: DataView) {
+  if (header.byteLength < 24 || header.getUint32(0) !== 0x89504e47 || header.getUint32(4) !== 0x0d0a1a0a
+    || header.getUint32(8) !== 13 || header.getUint32(12) !== 0x49484452) throw decodeFailure();
+  return { width: header.getUint32(16), height: header.getUint32(20) };
+}
+
+function clearHiddenRgb(pixels: Uint8ClampedArray) {
+  let changed = false;
+  for (let i = 0; i < pixels.length; i += 4) {
+    if (pixels[i + 3] === 0 && (pixels[i] || pixels[i + 1] || pixels[i + 2])) {
+      pixels[i] = 0;
+      pixels[i + 1] = 0;
+      pixels[i + 2] = 0;
+      changed = true;
+    }
+  }
+  return changed;
+}
+
+/** 원본 파일을 복사하지 않는다. 새 캔버스의 픽셀에서만 PNG를 만든다. */
+async function encodeCleanPng(canvas: HTMLCanvasElement, signal?: AbortSignal) {
+  signal?.throwIfAborted();
+  // 브라우저 압축 자체는 중단할 수 없어도 원고를 닫으면 표면을 즉시 놓고 결과를 버린다.
+  let cancel: (() => void) | undefined;
+  const blob = await new Promise<Blob | null>((resolve) => {
+    cancel = () => resolve(null);
+    signal?.addEventListener("abort", cancel, { once: true });
+    canvas.toBlob(resolve, "image/png");
+  }).finally(() => {
+    if (cancel) signal?.removeEventListener("abort", cancel);
+  });
+  signal?.throwIfAborted();
+  if (blob?.type !== "image/png") throw decodeFailure();
+  checkPngLength(blob.size);
+  const buffer = await blob.arrayBuffer();
+  signal?.throwIfAborted();
+  const { width, height } = pngDimensions(new DataView(buffer));
+  if (buffer.byteLength !== blob.size || width !== canvas.width || height !== canvas.height) {
+    throw decodeFailure();
+  }
+  return new Uint8Array(buffer);
+}
+
 /**
  * 파일 하나를 RGBA 원본과 텍스처 바이트로 푼다.
  *
  * 알파를 지켜야 하므로 캔버스는 `willReadFrequently` + 기본 알파 조합으로 쓰고, 배경을 칠하지
  * 않는다. 배경을 칠하면 컷아웃 PNG 의 실루엣이 그 순간 사라진다.
  */
-export async function decodeStudioLift3dFile(file: File): Promise<StudioLift3dDecodedFile> {
+export async function decodeStudioLift3dFile(
+  file: File,
+  { cleanPngTexture = false, signal }: StudioLift3dDecodeOptions = {},
+): Promise<StudioLift3dDecodedFile> {
+  signal?.throwIfAborted();
   const mimeType = studioLift3dTextureMimeType(file.type);
-  if (mimeType === null) {
+  if (mimeType === null || (cleanPngTexture && mimeType !== "image/png")) {
     throw new StudioLift3dDecodeError("unsupported-type", DECODE_ERROR_MESSAGES["unsupported-type"]);
   }
-  const bytes = new Uint8Array(await file.arrayBuffer());
 
-  let bitmap: ImageBitmap;
+  let bitmap: ImageBitmap | undefined;
+  let canvas: HTMLCanvasElement | undefined;
   try {
-    bitmap = await createImageBitmap(new Blob([bytes as BlobPart], { type: mimeType }));
-  } catch {
-    throw new StudioLift3dDecodeError("decode-failed", DECODE_ERROR_MESSAGES["decode-failed"]);
-  }
-
-  try {
-    const { maxSourceDimension, maxSourcePixels, minSourceDimension } = STUDIO_LIFT3D_LIMITS;
-    if (bitmap.width < minSourceDimension || bitmap.height < minSourceDimension) {
-      throw new StudioLift3dDecodeError("too-small", DECODE_ERROR_MESSAGES["too-small"]);
-    }
-    if (
-      bitmap.width > maxSourceDimension
-      || bitmap.height > maxSourceDimension
-      || bitmap.width * bitmap.height > maxSourcePixels
-    ) {
-      throw new StudioLift3dDecodeError("too-large", DECODE_ERROR_MESSAGES["too-large"]);
+    let pngSize: ReturnType<typeof pngDimensions> | undefined;
+    if (cleanPngTexture) {
+      checkPngLength(file.size);
+      const header = await file.slice(0, 24).arrayBuffer();
+      signal?.throwIfAborted();
+      pngSize = pngDimensions(new DataView(header));
+      checkedDecodeSize(pngSize.width, pngSize.height, true);
     }
 
-    const size = studioLift3dDecodeSize(bitmap.width, bitmap.height);
-    // 축소 뒤의 크기로 한 번 더 본다. 8192×30 같은 극단적 세로비는 원본 기준으로는 통과하지만
-    // 축소하면 한 변이 8px 밑으로 내려간다 — 그대로 넘기면 파이프라인이 "원본이 작다"는,
-    // 사용자가 올린 것과 맞지 않는 사유로 뒤늦게 거절한다.
-    if (size.width < minSourceDimension || size.height < minSourceDimension) {
-      throw new StudioLift3dDecodeError("too-narrow", DECODE_ERROR_MESSAGES["too-narrow"]);
-    }
-    const canvas = document.createElement("canvas");
+    const original = cleanPngTexture ? null : await file.arrayBuffer();
+    signal?.throwIfAborted();
+    bitmap = await createImageBitmap(original ? new Blob([original], { type: mimeType }) : file);
+    signal?.throwIfAborted();
+    const { width: naturalWidth, height: naturalHeight } = bitmap;
+    const size = checkedDecodeSize(naturalWidth, naturalHeight, cleanPngTexture);
+    // EXIF 회전으로 가로세로만 바뀐 경우는 표시 방향을 따라간다. 디코더가 축소한 그림은 거절한다.
+    if (pngSize && !(pngSize.width === naturalWidth && pngSize.height === naturalHeight)
+      && !(pngSize.width === naturalHeight && pngSize.height === naturalWidth)) throw decodeFailure();
+    canvas = document.createElement("canvas");
     canvas.width = size.width;
     canvas.height = size.height;
     const context = canvas.getContext("2d", { willReadFrequently: true });
-    if (context === null) {
-      throw new StudioLift3dDecodeError("decode-failed", DECODE_ERROR_MESSAGES["decode-failed"]);
-    }
+    if (context === null || (cleanPngTexture && typeof canvas.toBlob !== "function")) throw decodeFailure();
     context.imageSmoothingEnabled = true;
     context.imageSmoothingQuality = "high";
     context.drawImage(bitmap, 0, 0, size.width, size.height);
     const imageData = context.getImageData(0, 0, size.width, size.height);
+
+    if (cleanPngTexture) {
+      const changed = clearHiddenRgb(imageData.data);
+      if (size.width !== naturalWidth || size.height !== naturalHeight) {
+        // 형상용 축소본과 별개로 원래 해상도를 유지한다. 한 번에 최대 4MiB만 더 읽는다.
+        canvas.width = naturalWidth;
+        canvas.height = naturalHeight;
+        context.drawImage(bitmap, 0, 0);
+        for (let y = 0; y < naturalHeight; y += 128) {
+          const strip = context.getImageData(0, y, naturalWidth, Math.min(128, naturalHeight - y));
+          if (clearHiddenRgb(strip.data)) context.putImageData(strip, 0, y);
+        }
+      } else if (changed) {
+        context.putImageData(imageData, 0, 0);
+      }
+      if (context.isContextLost?.()) throw decodeFailure();
+    }
+    bitmap.close();
+    bitmap = undefined;
+    const bytes = original ? new Uint8Array(original) : await encodeCleanPng(canvas, signal);
+    signal?.throwIfAborted();
 
     return {
       source: { width: size.width, height: size.height, pixels: imageData.data },
@@ -149,10 +244,18 @@ export async function decodeStudioLift3dFile(file: File): Promise<StudioLift3dDe
         ? { mimeType, bytes }
         : null,
       fileName: file.name.replace(/\.[^.]+$/u, ""),
-      naturalWidth: bitmap.width,
-      naturalHeight: bitmap.height,
+      naturalWidth,
+      naturalHeight,
     };
+  } catch (error) {
+    signal?.throwIfAborted();
+    if (error instanceof StudioLift3dDecodeError) throw error;
+    throw decodeFailure();
   } finally {
-    bitmap.close();
+    bitmap?.close();
+    if (canvas) {
+      canvas.width = 0;
+      canvas.height = 0;
+    }
   }
 }

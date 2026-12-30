@@ -3,6 +3,7 @@ import { normalizeStudioBg3dCaptureAspectRatio } from "../contracts/studio-bg3d-
 import type { PageState } from "../project/page-state";
 import type { StudioBackground3DInsertResult } from "../scene-3d/studio-3d-insert-contract";
 import type { FrameEl } from "../studio-element-model";
+import { findStudioShared3dStageEntryByBundleId } from "../contracts/studio-shared-3d-stage-collection-eager-ops";
 import { planStudioBg3dCutPlacement } from "./studio-bg3d-cut-placement";
 import { findEmptyStudioBg3dCuts, readStudioBg3dCopySource } from "./studio-bg3d-cut-targets";
 import { planStudioBg3dNextFrame } from "./studio-bg3d-next-frame";
@@ -22,6 +23,11 @@ export function planStudioBg3dCutCopy(page: PageState, sourceId: string | undefi
   const info = readStudioBg3dCopySource(cutCopy.source);
   const captured = result.linkedCharacterCapture?.elementIds ?? [];
   if (!info || info.actors.length !== captured.length || info.actors.some(id => !captured.includes(id))) return null;
+  // 새 컷에는 이전 배치 기록이 없으므로 원본 컷을 알 때 쥔 상태 또는 명시 해제를 확인한다.
+  const original = findStudioShared3dStageEntryByBundleId(page.shared3dStage, cutCopy.source.bundleId);
+  const placements = result.linkedCharacterCapture?.stagePlacements;
+  if (original?.characters.some(actor => actor.heldArtwork
+    && placements?.find(item => item.elementId === actor.elementId)?.heldArtwork === undefined)) return null;
   const { frameId } = cutCopy;
   if (frameId !== null && (typeof frameId !== "string" || !frameId.trim())) return null;
   const size = studioPageCanvasSize(page);

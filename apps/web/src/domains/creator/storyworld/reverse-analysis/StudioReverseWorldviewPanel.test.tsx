@@ -36,6 +36,24 @@ const SAMPLE = `
 `.trim();
 
 describe("StudioReverseWorldviewPanel", () => {
+  it("타임라인에서 단서와 회수 후보의 회차와 컷을 함께 확인하고 원고는 유지한다", () => {
+    const onApplyProject = vi.fn();
+    render(<StudioReverseWorldviewPanel onApplyProject={onApplyProject} project={STORYWORLD_DEMO_PROJECT} />);
+    const text = "8화\n1컷\n소리: 편지의 주인은 누구지?\n10화\n1컷\n2컷 채린: 편지의 비밀이 드러났다.";
+    const input = screen.getByLabelText("역분석할 연재 회차 원고");
+    fireEvent.change(input, { target: { value: text } });
+    fireEvent.click(screen.getByRole("button", { name: "역분석 실행 (₩0 온디바이스)" }));
+    fireEvent.click(screen.getByRole("tab", { name: "타임라인·복선" }));
+    const evidence = screen.getByRole("list", { name: "편지 근거" });
+    expect(evidence.textContent).toContain("8화 1컷 · 단서");
+    expect(evidence.textContent).toContain("10화 2컷 · 회수 후보");
+    expect(evidence.textContent).toContain("편지의 주인은 누구지?");
+    expect(evidence.textContent).toContain("편지의 비밀이 드러났다.");
+    expect(screen.getByLabelText<HTMLTextAreaElement>("역분석할 연재 회차 원고").value).toBe(text);
+    expect(aiMock.enrich).not.toHaveBeenCalled();
+    expect(onApplyProject).not.toHaveBeenCalled();
+  });
+
   afterEach(() => {
     cleanup();
     clearAllReverseWorldviewReports();

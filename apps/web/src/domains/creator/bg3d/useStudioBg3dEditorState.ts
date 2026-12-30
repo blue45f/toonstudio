@@ -59,13 +59,14 @@ export function useStudioBg3dEditorState(props: StudioBackground3DProps, { openi
     liveSceneRef: physicsRuntimeSourceRef,
     replaceCanonicalDocumentState,
   } = useStudioBg3dCanonicalDocumentState({
+    artworkHost: h,
     initialDocument: () => canonicalSceneDocument(initialScene) ?? openingScene ?? DEFAULT_STUDIO_BG3D_SCENE_DOCUMENT,
   });
   const { sharedSceneSession, frozenCut } = useStudioBg3dCutVrmSession(sceneBaseDocument, liveSharedSceneSession, cutDocumentKey, cutTeamDocument, cutWorkId, cutWorkResources);
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const {
     commitSharedCharacterTransform,
-    commitStageFormation,
+    commitStageFormation, commitHeldArtwork,
     restoreSharedCharacterPlacement,
     effectiveSelectedSharedCharacter,
     effectiveSelectedSharedCharacterElementId,
@@ -748,7 +749,7 @@ export function useStudioBg3dEditorState(props: StudioBackground3DProps, { openi
     historyIndexRef,
     historyCommandTimelineRef,
     commitSharedCharacterTransform,
-    commitStageFormation,
+    commitStageFormation, commitHeldArtwork,
     restoreSharedCharacterPlacement,
     effectiveSelectedSharedCharacter,
     effectiveSelectedSharedCharacterElementId,

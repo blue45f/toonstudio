@@ -2,6 +2,7 @@ import { clone } from "three/examples/jsm/utils/SkeletonUtils.js";
 
 import { normalizedRotation } from "../contracts/studio-bg3d-scene-document-primitives";
 import { resolveStudio3dUploadLimitPolicy } from "../import-safety/studio-3d-upload-limit-policy";
+import { isStudioArtworkOriginal } from "../lift3d/studio-lift3d-prop-file";
 import { createBgCustomModelInstance, type BgCustomModelInstance } from "../workspace/background-3d-model";
 import type {
   StudioGeneric3dClassification,
@@ -14,7 +15,7 @@ import {
 } from "../workspace/generic-3d-workflow-metadata";
 import { createStudioBg3dThreePoseController } from "./studio-background-3d-rig";
 import { isStageHandProp } from "./studio-stage-grip-shapes";
-import type { Bg3dModelUploadSource } from "./bg3d-model-library";
+import type { Bg3dModelImportItem, Bg3dModelUploadSource } from "./bg3d-model-library";
 import type { StudioBg3dGlbValidationPolicy } from "./studio-bg3d-device-quality";
 import { applyStudioBg3dImageCharacterDefaults, readStudioBg3dImageCharacterSource } from "./studio-bg3d-image-character-source";
 import type { StudioBg3dImportFile, StudioBg3dImportPlanItem } from "./studio-bg3d-model-import";
@@ -75,7 +76,15 @@ export interface StudioBg3dImportPlacement {
   readonly gripTarget?: import("./studio-stage-hand-prop").StageGripTarget;
 }
 
-export function studioBg3dPlacementIngress(placement: StudioBg3dImportPlacement | undefined) {
+export function studioBg3dPlacementIngress(
+  placement: StudioBg3dImportPlacement | undefined,
+  file?: Bg3dModelUploadSource,
+  rights?: Bg3dModelImportItem["rights"],
+) {
+  if (placement?.source === "studio-generated" && placement.classification === "prop"
+    && isStudioArtworkOriginal(file, rights)) {
+    return { kind: "studio-generated", modelFileExport: "allowed" } as const;
+  }
   return placement?.source
     ? { kind: placement.source, modelFileExport: "unknown" } as const
     : { kind: "user-file", modelFileExport: "allowed" } as const;

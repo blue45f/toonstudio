@@ -3,6 +3,7 @@ import {
   type StudioMediaPipeVisionDelegate,
 } from "../workspace/mediapipe-vision-assets";
 import {
+  assertStudioMediaPipeVisionActive,
   loadStudioMediaPipeVisionModule,
   runStudioMediaPipeVisionTaskCreation,
   type StudioMediaPipeVisionFaceLandmarker,
@@ -15,8 +16,11 @@ const PHOTO_FACE_MODEL_URL =
 export async function createCutFaceLandmarker(
   delegate: StudioMediaPipeVisionDelegate,
   signal?: AbortSignal,
+  numFaces: 1 | 4 = 1,
 ): Promise<StudioMediaPipeVisionFaceLandmarker> {
+  assertStudioMediaPipeVisionActive(signal);
   const { variant, fileset } = await resolveStudioMediaPipeVisionWasmFileset();
+  assertStudioMediaPipeVisionActive(signal);
   const { FaceLandmarker } = await loadStudioMediaPipeVisionModule(variant);
   return runStudioMediaPipeVisionTaskCreation({
     owner: "vrm-photo-face",
@@ -25,8 +29,8 @@ export async function createCutFaceLandmarker(
       baseOptions: { modelAssetPath: PHOTO_FACE_MODEL_URL, delegate },
       runningMode: "IMAGE",
       outputFaceBlendshapes: true,
-      outputFacialTransformationMatrixes: true,
-      numFaces: 1,
+      outputFacialTransformationMatrixes: numFaces === 1,
+      numFaces,
       minFaceDetectionConfidence: 0.5,
       minFacePresenceConfidence: 0.5,
     }),

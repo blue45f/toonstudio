@@ -1,4 +1,8 @@
 import { sha256HexPortable } from "../studio-sha256";
+import {
+  parseStudioShared3dHeldArtwork,
+  type StudioShared3dHeldArtwork,
+} from "../contracts/studio-shared-3d-stage-collection-normalize";
 
 export const STUDIO_BG3D_SHARED_CHARACTER_CAPTURE_AUTHORITY_SNAPSHOT_KIND =
   "toonstudio.studio-bg3d-shared-character-capture-authority-snapshot" as const;
@@ -18,6 +22,7 @@ export type StudioBg3dSharedCharacterCaptureAuthorityCheckpoint =
 
 export interface StudioBg3dSharedCharacterCaptureIdentity {
   readonly elementId: string;
+  readonly heldArtwork?: StudioShared3dHeldArtwork | null;
   readonly runtimeKey: string;
   readonly modelRuntimeKey: string;
   readonly placementHash: `sha256:${string}`;
@@ -131,6 +136,7 @@ const IDENTITY_KEYS = Object.freeze([
   "placementHash",
   "sourceHash",
 ] as const);
+const IDENTITY_WITH_ARTWORK_KEYS = Object.freeze([...IDENTITY_KEYS, "heldArtwork"]);
 const SNAPSHOT_KEYS = Object.freeze([
   "kind",
   "version",
@@ -205,7 +211,12 @@ function safeHash(value: unknown): value is `sha256:${string}` {
 }
 
 function parseIdentity(value: unknown): StudioBg3dSharedCharacterCaptureIdentity | null {
-  if (!isPlainRecord(value) || !hasExactKeys(value, IDENTITY_KEYS)) return null;
+  if (!isPlainRecord(value)) return null;
+  const hasArtwork = Object.hasOwn(value, "heldArtwork");
+  if (!hasExactKeys(value, hasArtwork ? IDENTITY_WITH_ARTWORK_KEYS : IDENTITY_KEYS)) return null;
+  const rawHeld = hasArtwork ? value.heldArtwork : undefined;
+  const heldArtwork = rawHeld == null ? null : parseStudioShared3dHeldArtwork(rawHeld);
+  if (hasArtwork && rawHeld !== null && !heldArtwork) return null;
   const { elementId, runtimeKey, modelRuntimeKey, placementHash, sourceHash } = value;
   if (
     !safeElementId(elementId)
@@ -223,6 +234,7 @@ function parseIdentity(value: unknown): StudioBg3dSharedCharacterCaptureIdentity
     modelRuntimeKey,
     placementHash,
     sourceHash,
+    ...(hasArtwork ? { heldArtwork } : {}),
   });
 }
 
@@ -264,9 +276,14 @@ function normalizeAuthority(value: unknown): NormalizeResult {
 
   const expectedCharacters: StudioBg3dSharedCharacterCaptureIdentity[] = [];
   const expectedById = new Map<string, StudioBg3dSharedCharacterCaptureIdentity>();
+  const heldNodes = new Set<string>();
   for (const candidate of value.expectedCharacters) {
     const identity = parseIdentity(candidate);
     if (!identity) return failure("invalid-character-identity");
+    if (identity.heldArtwork) {
+      if (heldNodes.has(identity.heldArtwork.propNodeId)) return failure("duplicate-character-identity");
+      heldNodes.add(identity.heldArtwork.propNodeId);
+    }
     if (expectedById.has(identity.elementId)) {
       return failure("duplicate-character-identity");
     }

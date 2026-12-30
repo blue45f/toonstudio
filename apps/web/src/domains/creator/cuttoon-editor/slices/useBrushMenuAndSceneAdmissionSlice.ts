@@ -10,6 +10,7 @@ import {
 import { studioBrushSlotSelectionSnapshot } from "../../brush/studio-brush-selection-snapshot";
 import type { StudioBrushSlot } from "../../brush/studio-brush-slots";
 import { findStudioBrushManagerLauncher } from "../../brush/studio-brush-menu-launcher";
+import type { StudioBrushImportFeedbackProps, StudioBrushImportReport } from "../../brush/studio-brush-import-feedback";
 import { studioBg3dInsertLoader } from "../../studio-cuttoon-editor/runtime/loadStudioBg3dInsertRuntime";
 import {
   type StudioAssetFavoriteState, normalizeStudioAssetFavoriteState
@@ -213,14 +214,17 @@ export function useBrushMenuAndSceneAdmissionSlice({
     input.click();
   }
 
-  /**
-   * Menu-side import. Registers only what the mapper can actually draw and reads
-   * the parsers' unmapped/warning ledger out loud — the panel's control does the
-   * same, so neither entry point can quietly become the lenient one.
-   */
+  // 가져오기 결과는 이 편집기의 ‘내 브러시’가 열릴 때까지 유지한다.
+  const [brushImportReport, setBrushImportReport] = useState<StudioBrushImportReport | null>(null);
+  const brushImportFeedback = useMemo<StudioBrushImportFeedbackProps>(() => ({
+    report: brushImportReport,
+    onDismiss: () => setBrushImportReport((current) => current === brushImportReport ? null : current),
+  }), [brushImportReport]);
   async function handleBrushPackImportFromMenu(event: ChangeEvent<HTMLInputElement>) {
+    if (event.target.files?.[0]) setBrushImportReport(null);
     await runStudioHandleBrushPackImportFromMenu({
       event, openBrushLibraryFromMenu, announceDrawingShortcut, setError,
+      onBrushImported: setBrushImportReport,
       setBrushPackImporting, productBrushRepository, refreshSavedBrushesFromRepository,
       loadBrushPackImporter: async () => await import("../../brush/studio-brush-pack-import"),
       messages: {
@@ -598,7 +602,7 @@ export function useBrushMenuAndSceneAdmissionSlice({
   return {
     openBrushPresetBrowserFromMenu, bg3dHistoryScope, bg3dHistoryTarget, navigateStudio2dSurface,
     openBrushStudioFromMenu, openNaturalMediaBrushesFromMenu, openBrushLibraryFromMenu,
-    requestBrushPackImportFromMenu, handleBrushPackImportFromMenu, closeBuiltInBrushCatalog, applyBrushSlot,
+    requestBrushPackImportFromMenu, handleBrushPackImportFromMenu, brushImportFeedback, closeBuiltInBrushCatalog, applyBrushSlot,
     applyDynamicsPreset, drawingShortcutStateRef, symmetryType, setSymmetryType, symmetryCenterX,
     setSymmetryCenterX, symmetryCenterY, setSymmetryCenterY, symmetryRadialCount, setSymmetryRadialCount,
     changeStudioSymmetryType, setDrawingAssistPreview, drawingAssistPreviewRef, drawingAssistDocument,

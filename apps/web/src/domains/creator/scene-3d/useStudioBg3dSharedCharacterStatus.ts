@@ -1,4 +1,5 @@
 import { useLayoutEffect, useRef, useState } from "react";
+import { planStageLinkedArtwork, type StudioStageArtworkChange } from "../bg3d/studio-stage-linked-artwork";
 
 import {
   createStudioBg3dSharedStageEditorState,
@@ -66,21 +67,25 @@ export function useStudioBg3dSharedCharacterStatus(
       ));
   };
   const setStatuses = (
+    elementId: string,
     updater: (
       current: Readonly<Record<string, StudioShared3dCharacterRuntimeStatus>>,
     ) => Readonly<Record<string, StudioShared3dCharacterRuntimeStatus>>,
   ) => {
     updateState((current) => {
+      if (current.artwork.get(elementId) !== state.artwork.get(elementId)) return current;
       const statuses = updater(current.statuses);
       return statuses === current.statuses ? current : Object.freeze({ ...current, statuses });
     });
   };
   const setGroundings = (
+    elementId: string,
     updater: (
       current: Readonly<Record<string, StudioBg3dSharedCharacterGroundingResult>>,
     ) => Readonly<Record<string, StudioBg3dSharedCharacterGroundingResult>>,
   ) => {
     updateState((current) => {
+      if (current.artwork.get(elementId) !== state.artwork.get(elementId)) return current;
       const groundings = updater(current.groundings);
       return groundings === current.groundings
         ? current
@@ -113,6 +118,7 @@ export function useStudioBg3dSharedCharacterStatus(
     const stageTransform = state.placements.get(character.elementId) ?? character.stageTransform;
     return Object.freeze({
       ...character,
+      ...state.artwork.get(character.elementId),
       ...(input.frozenCut ? { locked: true } : {}),
       stageTransform,
       placementHash: studioShared3dCharacterStageTransformHash(stageTransform),
@@ -219,9 +225,33 @@ export function useStudioBg3dSharedCharacterStatus(
     });
     return true;
   };
+  const applyHeldArtwork = (change: StudioStageArtworkChange, direction: "commit" | "undo" | "redo") => {
+    const live = livePlacement.current;
+    if (!live || live.frozen || live.owner !== state.placementOwner) return false;
+    const plan = planStageLinkedArtwork(live.characters, change, direction, live.captureIds);
+    if (!plan) return false;
+    if (direction === "commit" && !recordPlacement?.(Object.freeze({ ...change, owner: live.owner }))) return false;
+    const { elementId, runtimeKey } = plan.actor;
+    const entry = Object.freeze({ heldArtwork: plan.after });
+    live.characters = live.characters.map(character => character === plan.actor ? { ...character, ...entry } : character);
+    live.captureIds = live.captureIds.filter(id => id !== elementId);
+    updateState(current => {
+      const artwork = new Map(current.artwork);
+      artwork.set(elementId, entry);
+      const statuses = { ...current.statuses, [runtimeKey]: "loading" as const };
+      const groundings = { ...current.groundings };
+      delete groundings[runtimeKey];
+      return Object.freeze({ ...current, artwork, statuses, groundings });
+    });
+    return true;
+  };
+  const commitHeldArtwork = (change: StudioStageArtworkChange) => applyHeldArtwork(change, "commit");
   const commitStageFormation = (formation: StageFormation) => applyFormation(formation, "commit");
   const restoreSharedCharacterPlacement = (change: StudioBg3dSharedPlacementChange, direction: "undo" | "redo") => {
     if (change.owner !== state.placementOwner) return "다른 장면의 인물 배치는 적용하지 않았어요.";
+    if ("heldArtwork" in change) {
+      return applyHeldArtwork(change, direction) ? null : "인물이나 손에 든 소품이 바뀌었어요. 현재 장면을 확인해 주세요.";
+    }
     if ("models" in change) {
       return applyFormation(change, direction) ? null : "인물의 원본이나 배치가 바뀌었어요. 현재 장면을 다시 확인해 주세요.";
     }
@@ -290,8 +320,9 @@ export function useStudioBg3dSharedCharacterStatus(
     runtimeKey: string,
     status: StudioShared3dCharacterRuntimeStatus,
   ) => {
-    if (!sharedCharacters.some((character) => character.runtimeKey === runtimeKey)) return;
-    setStatuses((current) => {
+    const actor = sharedCharacters.find(character => character.runtimeKey === runtimeKey);
+    if (!actor) return;
+    setStatuses(actor.elementId, (current) => {
       const next: Record<string, StudioShared3dCharacterRuntimeStatus> = {};
       for (const character of sharedCharacters) {
         const nextStatus = character.runtimeKey === runtimeKey
@@ -311,8 +342,9 @@ export function useStudioBg3dSharedCharacterStatus(
     runtimeKey: string,
     result: StudioBg3dSharedCharacterGroundingResult | null,
   ) => {
-    if (!sharedCharacters.some((character) => character.runtimeKey === runtimeKey)) return;
-    setGroundings((current) => {
+    const actor = sharedCharacters.find(character => character.runtimeKey === runtimeKey);
+    if (!actor) return;
+    setGroundings(actor.elementId, (current) => {
       const next: Record<string, StudioBg3dSharedCharacterGroundingResult> = {};
       for (const character of sharedCharacters) {
         if (character.runtimeKey === runtimeKey) {
@@ -374,6 +406,7 @@ export function useStudioBg3dSharedCharacterStatus(
   return {
     commitSharedCharacterTransform,
     commitStageFormation,
+    commitHeldArtwork,
     restoreSharedCharacterPlacement,
     effectiveSelectedSharedCharacter,
     effectiveSelectedSharedCharacterElementId,

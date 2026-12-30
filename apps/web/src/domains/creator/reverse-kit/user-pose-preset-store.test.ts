@@ -2,7 +2,10 @@
 
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { persistSession } from "@/platform/auth-session-bridge";
+import { studioPoseRowKey } from "../workspace/studio-private-pose-row";
 import { createPanelImportRights } from "../panel-detect/panel-import-rights";
+import { canonicalizeStudioMannequinHands } from "../scene-3d/studio-mannequin-poses";
 import type { StudioAsyncKeyValueStore } from "../workspace/local-database";
 import {
   REF_POSE_LIMITATION_NOTICE_KO,
@@ -10,9 +13,11 @@ import {
   USER_POSE_PRESETS_KEY,
   consumeRefPoseOverlay,
   deleteUserPosePreset,
+  isStoredUserPosePresetCurrent,
   listUserPosePresets,
   saveUserPosePreset,
   stageRefPoseOverlay,
+  type UserPosePresetStore,
 } from "./user-pose-preset-store";
 
 const VALID_PNG = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==";
@@ -28,7 +33,7 @@ function makeKvStore(): StudioAsyncKeyValueStore {
   };
 }
 
-const REF_KEY = `toonstudio:reverse-kit:ref-pose:${SAMPLE_UUID}`;
+const REF_KEY = `toonstudio:reverse-kit:ref-pose/null:${SAMPLE_UUID}`;
 
 function overlayInput() {
   return {
@@ -45,6 +50,7 @@ function overlayInput() {
 
 afterEach(() => {
   vi.restoreAllMocks();
+  persistSession(null);
   sessionStorage.clear();
   localStorage.clear();
 });
@@ -57,7 +63,71 @@ function rights() {
   });
 }
 
+const authored = {
+  id: "salute", name: "인사", note: "주연 등장", cameraLensId: "lens", cameraFovDeg: 42,
+  shotId: "bust", jointSolverId: "solver", bodyPresetId: "neutral", expressionId: "calm",
+  lightingMoodId: "morning-sun", handGripId: "open-hand", now: () => 1_000,
+};
+
 describe("user-pose-preset-store", () => {
+  it("소유자 없는 이전 목록을 보존하며 비로그인·계정별 프리셋과 사진 전달을 분리한다", async () => {
+    const store = makeKvStore();
+    const legacy = JSON.stringify({ revision: 1, records: [{ ...authored, name: "소유자 미확인" }] });
+    await store.set(USER_POSE_PRESETS_KEY, legacy);
+    expect(await listUserPosePresets(store)).toEqual([]);
+    await saveUserPosePreset({ ...authored, name: "비로그인" }, store);
+    persistSession({ user: { id: "null" } });
+    expect(await listUserPosePresets(store)).toEqual([]);
+    const first = await saveUserPosePreset(authored, store);
+    const staged = stageRefPoseOverlay(overlayInput());
+    persistSession({ user: { id: "other" } });
+    expect(await listUserPosePresets(store)).toEqual([]);
+    expect(await deleteUserPosePreset(authored.id, store)).toBe(false);
+    expect(consumeRefPoseOverlay(staged.id, 10_001)).toBeNull();
+    const second = await saveUserPosePreset({ ...authored, name: "다른 인사" }, store);
+    expect(await listUserPosePresets(store)).toEqual([second]);
+    persistSession({ user: { id: "null" } });
+    expect(await listUserPosePresets(store)).toEqual([first]);
+    expect(consumeRefPoseOverlay(staged.id, 10_002)?.name).toBe("주인공 참고");
+    persistSession(null);
+    expect((await listUserPosePresets(store)).map(item => item.name)).toEqual(["비로그인"]);
+    expect(await store.get(USER_POSE_PRESETS_KEY)).toBe(legacy);
+  });
+
+  it("다른 창이 같은 ID를 교체하면 이전 항목의 복원과 CAS 재시도 삭제를 보류한다", async () => {
+    const store = makeKvStore();
+    const first = await saveUserPosePreset(authored, store);
+    const competing: UserPosePresetStore = {
+      ...store,
+      async kvCompareAndSet(_namespace, key) {
+        expect(key).toBe(studioPoseRowKey(USER_POSE_PRESETS_KEY));
+        await saveUserPosePreset({ ...authored, name: "교체한 자세" }, store);
+        return false;
+      },
+    };
+    expect(await isStoredUserPosePresetCurrent(first, store)).toBe(true);
+    await expect(deleteUserPosePreset(first.id, competing, first)).rejects.toMatchObject({ code: "conflict" });
+    expect(await isStoredUserPosePresetCurrent(first, store)).toBe(false);
+    expect((await listUserPosePresets(store))[0]?.name).toBe("교체한 자세");
+  });
+
+  it("읽기 대기 중 사용자 전환이 있으면 같은 계정으로 돌아와도 CAS를 보내지 않는다", async () => {
+    persistSession({ user: { id: "artist" } });
+    const cas = vi.fn(async () => true);
+    const store: UserPosePresetStore = {
+      ...makeKvStore(),
+      async kvGet() {
+        persistSession(null);
+        persistSession({ user: { id: "artist" } });
+        return null;
+      },
+      kvCompareAndSet: cas,
+    };
+    await expect(saveUserPosePreset(authored, store)).rejects.toMatchObject({ name: "AbortError" });
+    await expect(listUserPosePresets(store)).rejects.toMatchObject({ name: "AbortError" });
+    expect(cas).not.toHaveBeenCalled();
+  });
+
   it("사용자 포즈 프리셋 CRUD 및 입력 정제를 수행한다", async () => {
     const store = makeKvStore();
     await expect(saveUserPosePreset({
@@ -86,11 +156,15 @@ describe("user-pose-preset-store", () => {
       handGripId: "fist",
       bodyParams: { heightCm: 178, bad: Number.NaN },
       pose: { joints: { leftUpperArm: [0.3, -0.2, 0.5] }, pelvisOffset: [0.1, 0, 0] },
+      hands: canonicalizeStudioMannequinHands({
+        fingerPose: { left: { index: [15, 25, 37] }, right: { index: [55, 74, 91] } },
+        leftSplayDeg: { index: 8 }, rightSplayDeg: { index: -9 },
+      }),
       refOverlayHash: SAMPLE_HASH,
       now: () => 1_000,
     }, store);
 
-    const catalog = await store.get(USER_POSE_PRESETS_KEY);
+    const catalog = await store.get(studioPoseRowKey(USER_POSE_PRESETS_KEY));
     expect(catalog).toContain(SAMPLE_HASH);
     expect(catalog).not.toContain("pngDataUrl");
     expect(catalog).not.toContain("sourceRights");
@@ -102,6 +176,10 @@ describe("user-pose-preset-store", () => {
     expect(listed[0]?.pose?.joints.leftUpperArm?.[1]).toBeCloseTo(-0.2);
     expect(listed[0]?.pose?.joints.leftUpperArm?.[2]).toBeCloseTo(0.5);
     expect(listed[0]?.pose?.pelvisOffset).toEqual([0.1, 0, 0]);
+    expect(listed[0]?.hands).toMatchObject({
+      fingerPose: { left: { index: [15, 25, 37] }, right: { index: [55, 74, 91] } },
+      leftSplayDeg: { index: 8 }, rightSplayDeg: { index: -9 },
+    });
     expect(listed[0]?.bodyParams).toEqual({ heightCm: 178 });
     expect(await deleteUserPosePreset("pose-1", store)).toBe(true);
     expect(await listUserPosePresets(store)).toHaveLength(0);
@@ -143,7 +221,7 @@ describe("user-pose-preset-store", () => {
       generateId: () => "223e4567-e89b-42d3-a456-426614174000",
       now: () => first.expiresAt - 1,
     });
-    const brokenKey = "toonstudio:reverse-kit:ref-pose:323e4567-e89b-42d3-a456-426614174000";
+    const brokenKey = "toonstudio:reverse-kit:ref-pose/null:323e4567-e89b-42d3-a456-426614174000";
     const otherKey = "toonstudio:reverse-kit:ref-pose:settings";
     sessionStorage.setItem(brokenKey, "{");
     sessionStorage.setItem(otherKey, "keep");
@@ -247,6 +325,8 @@ describe("user-pose-preset-store", () => {
       pelvisOffset: [0, 0.02, 0] as const,
       bones: { leftUpperArm: [0.3, -0.2, 0.5] as const },
       expressionId: "smile" as const,
+      expressionDetected: true,
+      handGrips: { right: "sword-hilt" as const },
       handGripId: "sword-hilt" as const,
       appliedJointCount: 10,
     };
@@ -268,6 +348,7 @@ describe("user-pose-preset-store", () => {
     }, store);
     expect(saved.extractedPose?.status).toBe("extracted");
     expect(saved.extractedPose?.handGripId).toBe("sword-hilt");
+    expect(saved.extractedPose?.handGrips).toEqual({ right: "sword-hilt" });
     expect(saved.extractedPose?.mannequinJoints.leftUpperArm).toEqual([0.3, -0.2, 0.5]);
 
     stageRefPoseOverlay({
@@ -284,7 +365,16 @@ describe("user-pose-preset-store", () => {
     const consumed = consumeRefPoseOverlay(SAMPLE_UUID, 30_100);
     expect(consumed?.extractedPose?.overallConfidence).toBe(0.84);
     expect(consumed?.extractedPose?.expressionId).toBe("smile");
+    expect(consumed?.extractedPose?.expressionDetected).toBe(true);
+    expect(consumed?.extractedPose?.handGrips).toEqual({ right: "sword-hilt" });
     expect(consumed?.extractedPose?.lowConfidenceGroups).toEqual(["leftLeg"]);
+    sessionStorage.setItem(REF_KEY, JSON.stringify({
+      ...consumed,
+      extractedPose: { ...extractedPose, expressionId: "unknown", handGrips: { left: "bad", unknown: "fist" } },
+    }));
+    const invalid = consumeRefPoseOverlay(SAMPLE_UUID, 30_101)?.extractedPose;
+    expect(invalid?.expressionDetected).toBe(false);
+    expect(invalid?.handGrips).toEqual({});
   });
 
   it("동시 saveUserPosePreset / deleteUserPosePreset 호출이 직렬화되어 갱신이 유실되지 않는다", async () => {

@@ -13,6 +13,7 @@ import {
   normalizeStudioBg3dSceneDocument,
   type StudioBg3dSceneDocument,
 } from "./studio-bg3d-scene-document";
+import { conflictsWithHeldArtwork, stageHeldArtworkNotice, type StageHeldArtworkHost } from "./studio-stage-held-artwork-edit";
 import { syncLinkedCloneAppearance } from "./studio-bg3d-linked-clones";
 
 export interface StudioBg3dCanonicalDocumentSnapshot {
@@ -63,6 +64,10 @@ function copyModels(values: readonly BgCustomModelInstance[]): BgCustomModelInst
  */
 export function useStudioBg3dCanonicalDocumentState(input: {
   readonly initialDocument: StudioBg3dSceneDocument | (() => StudioBg3dSceneDocument);
+  readonly artworkHost?: StageHeldArtworkHost & {
+    readonly open?: boolean;
+    readonly sceneRestoreAbortRef?: { readonly current: AbortController | null };
+  };
 }): StudioBg3dCanonicalDocumentState {
   // 첫 문서만 읽는다. 이후 복원과 장면 교체는 같은 개정 번호를 쓰는 작업 안에서 처리한다.
   const [sceneBaseDocument, setSceneBaseDocumentState] = useState(() =>
@@ -77,6 +82,7 @@ export function useStudioBg3dCanonicalDocumentState(input: {
     revision: 0,
   });
 
+  const { artworkHost } = input;
   const replaceCanonicalDocumentState = useCallback((
     mutation: StudioBg3dCanonicalDocumentMutation,
   ): StudioBg3dCanonicalDocumentSnapshot => {
@@ -115,13 +121,19 @@ export function useStudioBg3dCanonicalDocumentState(input: {
       document: nextDocument,
       revision: current.revision + 1,
     };
+    // 원고를 처음 읽어 들이는 동안에는 기존 모델을 새 문서의 배치로 교체해야 한다.
+    if (artworkHost && artworkHost.open !== false && !artworkHost.sceneRestoreAbortRef?.current
+      && conflictsWithHeldArtwork(artworkHost, current, next)) {
+      artworkHost.setError?.(stageHeldArtworkNotice());
+      return current;
+    }
     liveSceneRef.current = next;
     if (nextPrimitives !== current.primitives) setPrimitivesState(nextPrimitives);
     if (nextModels !== current.customModels) setCustomModelsState(nextModels);
     if (nextDocument !== current.document) setSceneBaseDocumentState(nextDocument);
     setCanonicalRevision(next.revision);
     return next;
-  }, []);
+  }, [artworkHost]);
 
   const setPrimitives = useCallback<Dispatch<SetStateAction<BgPrimitive[]>>>((action) => {
     const current = liveSceneRef.current.primitives;

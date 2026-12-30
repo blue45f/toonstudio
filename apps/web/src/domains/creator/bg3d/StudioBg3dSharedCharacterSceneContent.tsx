@@ -4,6 +4,7 @@ import type { Group } from "three";
 import { registerStudioBg3dPreviewCharacterGroup } from "./studio-bg3d-capture-exclusion";
 
 import type { StudioBg3dSharedCharacterGroundingResult } from "./studio-bg3d-shared-character-grounding";
+import type { StageVrmHeldProp } from "./studio-stage-vrm-held-prop";
 import type {
   StudioShared3dCharacterRuntimeStatus,
   StudioShared3dCharacterSource,
@@ -18,6 +19,8 @@ const LazyStudioBg3dSharedCharacterContactShadow = lazy(
 
 export function StudioBg3dSharedCharacterSceneContent({
   characters,
+  heldProps,
+  capturing,
   includeInCapture,
   contactShadows,
   groundingResults,
@@ -30,6 +33,8 @@ export function StudioBg3dSharedCharacterSceneContent({
   surfaceRevision,
 }: {
   characters: readonly StudioShared3dCharacterSource[];
+  heldProps?: ReadonlyMap<string, StageVrmHeldProp>;
+  capturing?: boolean;
   includeInCapture: boolean;
   contactShadows: "all" | "background" | "off";
   groundingResults: Readonly<Record<string, StudioBg3dSharedCharacterGroundingResult>>;
@@ -75,6 +80,8 @@ export function StudioBg3dSharedCharacterSceneContent({
         )}
         <LazyStudioBg3dSharedVrmCharacter
           source={source}
+          heldProp={heldProps?.get(source.elementId)}
+          capturing={capturing}
           surfaceRevision={surfaceRevision}
           selected={source.elementId === selectedElementId}
           onSelect={onSelect}

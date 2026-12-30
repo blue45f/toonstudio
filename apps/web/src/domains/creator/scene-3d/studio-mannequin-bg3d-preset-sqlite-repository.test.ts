@@ -9,6 +9,8 @@ import {
   STUDIO_BG3D_LT_PRESET_MAX_BYTES,
   type StudioBg3dLtPresetPayload,
 } from "../bg3d/studio-bg3d-lt-presets";
+import { persistSession } from "@/platform/auth-session-bridge";
+import { studioPoseRowKey } from "../workspace/studio-private-pose-row";
 import { openStudioLocalDatabase } from "../workspace/local-database";
 
 import {
@@ -84,10 +86,32 @@ function ltPayload(name = "웹툰 LT"): StudioBg3dLtPresetPayload {
 }
 
 afterEach(async () => {
+  persistSession(null);
   await Promise.all(databases.splice(0).map((database) => database.close()));
 });
 
 describe("mannequin and BG3D LT shared SQLite repositories", () => {
+  it("추출 포즈와 패널이 서로의 저장이나 다른 사용자의 인형을 덮어쓰지 않는다", async () => {
+    const database = await memoryDatabase();
+    const create = () => createStudioMannequinStateSqliteRepository({ acquireDatabase: async () => database });
+    const legacy = serializeStudioMannequinState(mannequinState(152));
+    await database.kvSet(STUDIO_MANNEQUIN_STATE_SQLITE_NAMESPACE, STUDIO_MANNEQUIN_STATE_SQLITE_KEY, legacy);
+    persistSession({ user: { id: "artist" } });
+    const panel = create(), extraction = create();
+    expect(await panel.load()).toBeNull();
+    expect(await extraction.load()).toBeNull();
+    const saved = await panel.save(mannequinState(172));
+    await expect(extraction.save(mannequinState(185))).rejects.toMatchObject({ code: "conflict" });
+    expect(await extraction.load()).toEqual(saved);
+    persistSession({ user: { id: "guest" } });
+    expect(await create().load()).toBeNull();
+    await expect(panel.save(mannequinState(165))).rejects.toMatchObject({ name: "AbortError" });
+    await create().save(mannequinState(159));
+    persistSession({ user: { id: "artist" } });
+    expect(await create().load()).toEqual(saved);
+    expect(await database.kvGet(STUDIO_MANNEQUIN_STATE_SQLITE_NAMESPACE, STUDIO_MANNEQUIN_STATE_SQLITE_KEY)).toBe(legacy);
+  });
+
   it("round-trips both authorities through real sqlite-wasm without namespace overlap", async () => {
     const database = await memoryDatabase();
     const mannequin = createStudioMannequinStateSqliteRepository({
@@ -132,7 +156,7 @@ describe("mannequin and BG3D LT shared SQLite repositories", () => {
 
     const mannequinRaw = await database.kvGet(
       STUDIO_MANNEQUIN_STATE_SQLITE_NAMESPACE,
-      STUDIO_MANNEQUIN_STATE_SQLITE_KEY,
+      studioPoseRowKey(STUDIO_MANNEQUIN_STATE_SQLITE_KEY),
     );
     const ltRaw = await database.kvGet(
       STUDIO_BG3D_LT_PRESET_SQLITE_NAMESPACE,
@@ -161,7 +185,7 @@ describe("mannequin and BG3D LT shared SQLite repositories", () => {
     for (const raw of invalidRows) {
       await database.kvSet(
         STUDIO_MANNEQUIN_STATE_SQLITE_NAMESPACE,
-        STUDIO_MANNEQUIN_STATE_SQLITE_KEY,
+        studioPoseRowKey(STUDIO_MANNEQUIN_STATE_SQLITE_KEY),
         raw,
       );
       await expect(repository.load()).rejects.toMatchObject({ code: "invalid" });
@@ -226,7 +250,7 @@ describe("mannequin and BG3D LT shared SQLite repositories", () => {
     const saved = await repository.save(duoMannequinState());
     const raw = await database.kvGet(
       STUDIO_MANNEQUIN_STATE_SQLITE_NAMESPACE,
-      STUDIO_MANNEQUIN_STATE_SQLITE_KEY,
+      studioPoseRowKey(STUDIO_MANNEQUIN_STATE_SQLITE_KEY),
     );
     expect((JSON.parse(raw!) as { version: number }).version).toBe(STUDIO_MANNEQUIN_STATE_DOC_DUO_VERSION);
     expect(raw).toBe(serializeStudioMannequinState(saved));
@@ -244,7 +268,7 @@ describe("mannequin and BG3D LT shared SQLite repositories", () => {
     const solo = await repository.save(mannequinState());
     const soloRaw = await database.kvGet(
       STUDIO_MANNEQUIN_STATE_SQLITE_NAMESPACE,
-      STUDIO_MANNEQUIN_STATE_SQLITE_KEY,
+      studioPoseRowKey(STUDIO_MANNEQUIN_STATE_SQLITE_KEY),
     );
     expect((JSON.parse(soloRaw!) as { version: number }).version).toBe(STUDIO_MANNEQUIN_STATE_DOC_VERSION);
     expect("partner" in solo).toBe(false);
@@ -279,7 +303,7 @@ describe("mannequin and BG3D LT shared SQLite repositories", () => {
     delete document.partner;
     await database.kvSet(
       STUDIO_MANNEQUIN_STATE_SQLITE_NAMESPACE,
-      STUDIO_MANNEQUIN_STATE_SQLITE_KEY,
+      studioPoseRowKey(STUDIO_MANNEQUIN_STATE_SQLITE_KEY),
       JSON.stringify(document),
     );
     await expect(repository.load()).rejects.toMatchObject({ code: "invalid" });
@@ -293,9 +317,11 @@ describe("mannequin and BG3D LT shared SQLite repositories", () => {
     let mannequinWrites = 0;
     let mannequinLatest = "";
     const mannequinDatabase = {
-      kvSet: vi.fn(async (_namespace: string, _key: string, raw: string) => {
+      kvCompareAndSet: vi.fn(async (_namespace: string, _key: string, expected: string | null, raw: string) => {
         if (++mannequinWrites === 1) await firstWriteGate;
+        expect(expected).toBe(mannequinLatest || null);
         mannequinLatest = raw;
+        return true;
       }),
     } as unknown as StudioLocalDatabase;
     const mannequin = createStudioMannequinStateSqliteRepository({
@@ -364,7 +390,7 @@ describe("mannequin and BG3D LT shared SQLite repositories", () => {
     const saved = await repository.save(authored);
     const raw = await database.kvGet(
       STUDIO_MANNEQUIN_STATE_SQLITE_NAMESPACE,
-      STUDIO_MANNEQUIN_STATE_SQLITE_KEY,
+      studioPoseRowKey(STUDIO_MANNEQUIN_STATE_SQLITE_KEY),
     );
     expect((JSON.parse(raw!) as { version: number }).version).toBe(3);
     expect(saved.rig?.expression).toBe("smile");

@@ -10,6 +10,7 @@ import {
   type StudioShared3dSceneSession,
 } from "../workspace/shared-3d-scene-bridge";
 import { findStudioShared3dStageEntryByBundleId } from "../workspace/shared-3d-stage-collection";
+import { matchesStudioShared3dStageArtwork } from "../contracts/studio-shared-3d-stage-collection-normalize";
 
 import type { StudioShared3dStageElementSource } from "../workspace/shared-3d-stage-document";
 
@@ -41,18 +42,26 @@ export function createStudioShared3dSceneSessionForStage(
     if (source?.elementId === id) return source;
   };
   const inputs: StudioShared3dCharacterInput[] = [];
+  const matchesArtwork = stage && matchesStudioShared3dStageArtwork(stage, elements);
+  let unavailable = 0;
   for (const character of stage?.characters ?? []) {
     const source = resolve(character.elementId);
+    if (character.heldArtwork && (!matchesArtwork || source?.modelRuntimeKey !== character.modelRuntimeKey)) {
+      unavailable++;
+      continue;
+    }
     if (source) inputs.push({
       elementId: source.elementId,
       label: source.label,
       locked: source.locked,
       scene: source.scene,
       stageTransform: character.placement,
+      heldArtwork: character.heldArtwork,
       stageId: stage?.id,
     });
   }
   const current = createStudioShared3dSceneSession(inputs);
+  if (unavailable) return Object.freeze({ ...current, omittedCharacterCount: current.omittedCharacterCount + unavailable });
   if (!enteringElementId) return current;
   const alreadyLinked = current.characters.some(c => c.elementId === enteringElementId);
   if (alreadyLinked) return Object.freeze({ ...current, enteringElementId });

@@ -37,6 +37,33 @@ function editor(first: PageState, extra: Partial<StudioCutSplitHost> = {}) {
 afterEach(() => setStudioColoredLayers(new Set()));
 
 describe("컷 나누기 명령", () => {
+  it("나이프를 연 뒤 같은 번호의 다른 페이지나 바뀐 컷에 이전 미리보기를 쓰지 않는다", () => {
+    if (cut.type !== "frame") throw new Error("frame fixture required");
+    const request: StudioCutSplitRequest = {
+      cutId: cut.id,
+      fromSelection: { pageId: "A", frame: cut },
+      way: { kind: "shapes", shapes: [
+        { x: 20, y: 20, width: 400, height: 100 },
+        { x: 20, y: 140, width: 400, height: 280 },
+      ] },
+    };
+    for (const changed of [page([cut], { id: "B" }), page([{ ...cut, x: 100 }])]) {
+      const target = editor(changed);
+      expect(target.split(request)).toBe(false);
+      expect(target.pages()).toHaveLength(1);
+      expect(target.select).not.toHaveBeenCalled();
+      expect(target.reportError).toHaveBeenCalledWith(expect.stringContaining("다시"));
+    }
+    const original = page();
+    const current = editor(original);
+    expect(current.split(request)).toBe(true);
+    expect(current.pages()).toHaveLength(2);
+    expect(current.pages()[0]?.[0]).toBe(original);
+    expect(current.pages()[1]?.[0]?.elements.filter(({ type }) => type === "frame")).toHaveLength(2);
+    expect(current.split(request)).toBe(false);
+    expect(current.pages()).toHaveLength(2);
+  });
+
   it("비율로 나누면 두 컷과 걸친 그림, 새 컷 폴더가 되돌리기 한 번에 들어간다", () => {
     const first = page(), { split, pages, select, reportError } = editor(first);
     expect(split()).toBe(true);

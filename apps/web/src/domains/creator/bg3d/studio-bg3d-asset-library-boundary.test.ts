@@ -54,6 +54,7 @@ describe("Studio BG3D asset-library ownership boundary", () => {
       "./StudioBg3dAssetAiUseFields",
       "./StudioBg3dAssetCardRightsActions",
       "./StudioBg3dAssetNameMatchHint",
+      "./StudioBg3dLibraryAccountNotice",
       "./StudioBg3dAssetRightsFilterBar",
       "./StudioBg3dAssetRightsInfo",
       "./StudioBg3dSkpImportPanel",
@@ -76,6 +77,9 @@ describe("Studio BG3D asset-library ownership boundary", () => {
       "./useStudioBg3dAssetRights",
     ]);
     expect(imports.dynamicImports).toEqual(["./studio-bg3d-canonical-glb-download"]);
+    const accountNotice = moduleImports("./StudioBg3dLibraryAccountNotice.tsx");
+    expect(accountNotice.valueImports).toEqual(["react", "@/shared/lib/i18n-bilingual-copy", "../workspace/local-database-readiness"]);
+    expect(accountNotice.dynamicImports).toEqual(["./studio-bg3d-libraries-sqlite-opfs-authority"]);
     const display = moduleImports("./studio-bg3d-environment-display.ts");
     expect(display.valueImports).toEqual(["./studio-bg3d-environment-catalog"]);
     expect(display.dynamicImports).toEqual([]);
@@ -158,7 +162,8 @@ describe("Studio BG3D asset-library ownership boundary", () => {
     // 저장소를 읽는 쪽은 훅과 읽기 원천뿐이며, 둘 다 지연 로딩되는 라이브러리 패널 아래에서만 쓰인다.
     expect(moduleImports("./useStudioBg3dAssetRights.ts").valueImports).toContain("./studio-bg3d-asset-rights-source");
     const sourceImports = moduleImports("./studio-bg3d-asset-rights-source.ts");
-    expect(sourceImports.valueImports).toEqual([]);
+    expect(sourceImports.valueImports).toEqual(["./studio-bg3d-library-account"]);
+    expect(moduleImports("./studio-bg3d-library-account.ts").valueImports).toEqual(["@/platform/auth-session-bridge"]);
     expect(sourceImports.dynamicImports).toEqual([
       "./studio-bg3d-libraries-sqlite-opfs-authority",
       "./bg3d-model-library",

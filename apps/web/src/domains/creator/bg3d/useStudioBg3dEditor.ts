@@ -3,6 +3,7 @@ import type { StudioBackground3DProps } from "./StudioBackground3DTypes";
 import type { StudioBg3dCanonicalDocumentSnapshot } from "./useStudioBg3dCanonicalDocumentState";
 import { canFrameIncomingCast } from "./studio-stage-linked-cast";
 import { captureStudioBg3dOpeningCamera } from "./studio-bg3d-opening-camera";
+import { blockStageHeldArtwork, conflictsWithHeldArtwork, isStageHeldArtwork, stageHeldArtworkNotice } from "./studio-stage-held-artwork-edit";
 import { captureStageTemplateSwitch } from "./studio-bg3d-template-switch-plan";
 import { trackAssistantStageImport } from "./studio-bg3d-assistant-host";
 import { canDressIncomingStageCast, readUneditedStudioStageView, type StudioStageImportCameraContext, type StudioStageImportSession } from "./studio-bg3d-stage-import";
@@ -32,7 +33,7 @@ import { useStudioBg3dDollyZoom } from "./useStudioBg3dDollyZoom";
 import { useStudioBg3dShotThumbnails } from "./useStudioBg3dShotThumbnails";
 import { useStudioStageFramingPreviews } from "./useStudioStageFramingPreviews";
 import { readStageFramingTrack } from "./studio-stage-framing-viewport";
-import { stageCaptureDisplayHold } from "./studio-bg3d-render-policy";
+import { isStudioBg3dAnimationAdvancing, stageCaptureDisplayHold } from "./studio-bg3d-render-policy";
 import { useStudioBg3dOutputPreview } from "./useStudioBg3dOutputPreview";
 import { useStudioBg3dSmartPlacement } from "./useStudioBg3dSmartPlacement";
 import { useStudioBg3dPrimitivePaintHost } from "./useStudioBg3dPrimitivePaintHost";
@@ -116,7 +117,7 @@ export function useStudioBg3dEditor(props: StudioBackground3DProps) {
   attachStudioBg3dEditorHosts(h);
   const smartPlacement = useStudioBg3dSmartPlacement({
     open: Boolean(h.open), sessionKey: currentDraftOpenKey ?? "closed", selectedIds: h.selectedIds,
-    selectionBlocked: () => Boolean(h.dollyZoom?.isActive() || h.objectClipboard?.isBusy() || h.captureInFlightRef.current || h.sceneRestoreAbortRef.current
+    selectionBlocked: () => Boolean(isStageHeldArtwork(h, h.selectedIds) || h.dollyZoom?.isActive() || h.objectClipboard?.isBusy() || h.captureInFlightRef.current || h.sceneRestoreAbortRef.current
       || h.modelImportAbortRef.current || h.destructiveMutationGuardRef.current.blocksClose || h.glbTexturePaint?.paintActive
       || h.primitiveTexturePaint?.paintActive || (h.materialEditor && h.materialEditor.mode !== "none")),
     blockedReason: h.isQuadView || h.immersiveSceneActive ? "스마트 배치는 단일 일반 뷰에서 사용할 수 있어요."
@@ -128,6 +129,7 @@ export function useStudioBg3dEditor(props: StudioBackground3DProps) {
     publishSession: h.publishPlacementSession,
     beforeBegin: () => { h.cancelSurfaceSnap(); if (h.measurementActiveRef.current) h.cancelMeasurement("스마트 배치로 전환했어요."); h.sectionAuthoring?.cancel(); },
     commit(before, after) {
+      if (conflictsWithHeldArtwork(h, before, after)) { h.setError(stageHeldArtworkNotice()); return; }
       h.commitImmediateHistoryTransition(after.primitives, after.customModels, after.document, R.createStudioBg3dHistorySnapshot(before),
         { commandId: "studio.bg3d.smart-placement", label: "선택 객체 스마트 배치", source: "canvas" });
       h.replaceCanonicalDocumentState(after); h.setRefTick((revision: number) => revision + 1);
@@ -135,7 +137,8 @@ export function useStudioBg3dEditor(props: StudioBackground3DProps) {
     setError: h.setError,
   });
   h.smartPlacement = smartPlacement.controller; h.selectedSmartPlacementPreview = smartPlacement.preview;
-  h.beginSelectedSmartPlacement = smartPlacement.beginSelection; h.smartPlacementDisabledReason = smartPlacement.disabledReason;
+  h.beginSelectedSmartPlacement = smartPlacement.beginSelection;
+  h.smartPlacementDisabledReason = isStageHeldArtwork(h, h.selectedIds) ? stageHeldArtworkNotice() : smartPlacement.disabledReason;
   h.smartPlacementViewportLabel = smartPlacement.viewportLabel;
   h.placementPointerHandlers = { onMove: h.moveCustomModelPlacement, onCommit: h.commitCustomModelPlacement,
     onCancel: () => h.cancelCustomModelPlacement("3D 배치를 취소했어요."), onRotate: h.rotateCustomModelPlacement, onScale: h.scaleCustomModelPlacement,
@@ -169,7 +172,7 @@ export function useStudioBg3dEditor(props: StudioBackground3DProps) {
   h.captureStageTemplateSwitch = (id, models) => captureStageTemplateSwitch(stageForEdit, id, models);
   h.canRecastStageFamily = (ids: readonly string[]) => {
     const live = stageForEdit();
-    return !!live && ids.every(id => !live.failedCloneIds?.has(id) && live.readyCloneIds?.has(id) !== false
+    return !!live && ids.every(id => !isStageHeldArtwork(live, id) && !live.failedCloneIds?.has(id) && live.readyCloneIds?.has(id) !== false
         && live.effectivelyVisibleLayerIds?.has(id) !== false);
   };
   R.useLayoutEffect(() => () => {
@@ -376,7 +379,7 @@ export function useStudioBg3dEditor(props: StudioBackground3DProps) {
     attachments: h.attachmentByStorageModelIdRef, storageIds: h.storageModelIdByAttachmentIdRef,
     cache: h.modelRootCacheRef.current, pending: h.modelLoadPendingRef.current, renderer: h.modelRenderer, materialBackend,
     quality: h.deviceQuality, viewport: h.viewportHostRef, scope: h.modalDialogRef, smartPlacement: h.smartPlacement,
-    isAvailable: (ownedPlacementId) => h.open && !h.isTransforming && !h.physicsInteractionLocked && !h.isRestoringScene && !h.isUploadingModel && !h.isCapturing && !h.isBatchRenderingShots
+    isAvailable: (ownedPlacementId) => h.open && !isStageHeldArtwork(h, h.selectedIds) && !h.isTransforming && !h.physicsInteractionLocked && !h.isRestoringScene && !h.isUploadingModel && !h.isCapturing && !h.isBatchRenderingShots
       && !h.captureInFlightRef.current && !h.sceneRestoreAbortRef.current && !h.modelImportAbortRef.current
       && !h.destructiveMutationGuardRef.current.blocksClose && !isStudioBg3dPhysicsTransientPhase(h.physicsPhaseRef.current)
       && canUseStudioBg3dClipboardPointerTools({
@@ -448,7 +451,7 @@ export function useStudioBg3dEditor(props: StudioBackground3DProps) {
   // 현재 세션의 사진 촬영 소유권이 정해진 뒤 화면 렌더 주기를 결정한다.
   const displayHold = stageCaptureDisplayHold(h);
   h.bg3dFrameLoop = h.immersiveSceneActive ? "always" : R.resolveStudioBg3dFrameLoop({
-    modelAnimationPlaying: h.customModels.some(model => model.animation?.playing === true),
+    modelAnimationPlaying: h.customModels.some(model => isStudioBg3dAnimationAdvancing(model.animation)),
     physicsPlaying: h.physicsPhase === "running",
     transforming: h.isTransforming,
     capturing: h.isCapturing,
@@ -521,6 +524,7 @@ export function useStudioBg3dEditor(props: StudioBackground3DProps) {
   };
 
   const applyOutlinerMutation = (action: StudioBg3dOutlinerMutationAction) => {
+    if (action.type !== "rename" && blockStageHeldArtwork(h, action.item.id)) return;
     const live = h.physicsRuntimeSourceRef.current;
     const plan = planStudioBg3dOutlinerMutation({
       snapshot: live,
@@ -548,6 +552,10 @@ export function useStudioBg3dEditor(props: StudioBackground3DProps) {
       dependencies: { createComponentId: createStudioBg3dComponentId },
     });
     if (!plan.ok) return { ok: false, reason: plan.reason };
+    if (conflictsWithHeldArtwork(h, live, plan.snapshot)) {
+      h.setError(stageHeldArtworkNotice());
+      return { ok: false, reason: "busy" };
+    }
     commitOutlinerPlan(live, plan);
     return { ok: true };
   };

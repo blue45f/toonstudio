@@ -1,4 +1,8 @@
 import type { StudioCharacterStageCast } from "../contracts/studio-character-stage-cast";
+import {
+  parseStudioShared3dHeldArtwork,
+  type StudioShared3dHeldArtwork,
+} from "../contracts/studio-shared-3d-stage-collection-normalize";
 import { isEffectivelyHidden, type LayerGroup } from "../layer/layers";
 import { sha256HexPortable } from "../studio-sha256";
 import {
@@ -48,6 +52,7 @@ export interface StudioShared3dCharacterInput {
   /** Optional Shot/Stage-local root placement. Model, pose and appearance remain source-owned. */
   readonly stageTransform?: StudioShared3dCharacterStageTransform;
   readonly stageId?: string;
+  readonly heldArtwork?: StudioShared3dHeldArtwork | null;
 }
 
 export interface StudioShared3dElementSource {
@@ -98,6 +103,7 @@ export type StudioShared3dCharacterSource = {
   readonly placementAuthority: "source-authority" | "stage-override";
   readonly stageTransform: StudioShared3dCharacterStageTransform;
   readonly stageId?: string;
+  readonly heldArtwork?: StudioShared3dHeldArtwork | null;
   readonly label: string;
   readonly scene: StudioVrmSceneDocument;
   readonly compatibility: StudioShared3dCharacterCompatibility;
@@ -266,6 +272,7 @@ export function createStudioShared3dSceneSession(
   inputs: readonly StudioShared3dCharacterInput[],
 ): StudioShared3dSceneSession {
   const seen = new Set<string>();
+  const occupied = new Set<string>();
   const characters: StudioShared3dCharacterSource[] = [];
   let validInputCount = 0;
 
@@ -276,6 +283,8 @@ export function createStudioShared3dSceneSession(
       ? null
       : parseStudioShared3dCharacterStageTransform(input.stageTransform);
     const stageId = input?.stageId === undefined ? null : safeElementId(input.stageId);
+    const rawHeld = input?.heldArtwork;
+    const heldArtwork = rawHeld == null ? rawHeld : parseStudioShared3dHeldArtwork(rawHeld);
     if (
       !elementId
       || !scene
@@ -285,11 +294,13 @@ export function createStudioShared3dSceneSession(
     ) continue;
     validInputCount += 1;
     seen.add(elementId);
+    if (rawHeld != null && (!heldArtwork || occupied.has(heldArtwork.propNodeId))) continue;
     if (characters.length >= STUDIO_SHARED_3D_MAX_CHARACTERS) continue;
     const canonicalJson = serializeStudioVrmSceneDocument(scene);
     if (!canonicalJson) continue;
     const sourceHash = sha256Text(canonicalJson);
     const modelHash = sha256Text(JSON.stringify(scene.model));
+    if (heldArtwork) occupied.add(heldArtwork.propNodeId);
     const sourceWorld = studioShared3dCharacterWorldTransform(scene);
     const stageTransform = explicitStageTransform ?? Object.freeze({
       position: sourceWorld.position,
@@ -306,6 +317,7 @@ export function createStudioShared3dSceneSession(
         ? "stage-override" as const
         : "source-authority" as const,
       stageTransform,
+      ...(heldArtwork !== undefined ? { heldArtwork } : {}),
       ...(stageId ? { stageId } : {}),
       label: safeLabel(input.label, scene.model.name || "3D 캐릭터"),
       scene,

@@ -302,6 +302,29 @@ describe("importModelFiles with a SketchUp file", () => {
     expect(placed[1]?.componentRef).toEqual({ id: `skp-${"f".repeat(16)}`, name: "방" });
   });
 
+  it.each([undefined, 0.74])("원고 소품 GLB를 다시 가져올 때 지정한 높이 %s가 있으면 우선한다", async heightMeters => {
+    const h = harness();
+    const input = file("button.glb");
+    runtime.plan.mockReturnValue({ ...planOf(), items: [{ primary: input, format: "glb", primaryPath: input.name }] });
+    const mesh = new Mesh(new BoxGeometry(0.4, 0.2, 0.1).translate(0, 0.1, 0), new MeshBasicMaterial());
+    const root = new Group().add(mesh);
+    root.userData.toonstudioArtworkProp = { version: 1, metricPolicy: "authored-metres", heightMetres: 0.2 };
+    root.scale.setScalar(5);
+    runtime.admit.mockResolvedValue({ root, normalizationScale: 5, joints: [] });
+    const requested = heightMeters === undefined ? undefined
+      : [{ classification: "prop", heightMeters, position: [2, 0.8, -1], rotationYRadians: 0.45 }] as const;
+    expect(await h.actions().importModelFiles([input], RIGHTS, undefined, undefined, requested)).toBe(true);
+    const placed = h.context.physicsRuntimeSourceRef.current.customModels[0];
+    expect(placed?.scale[1]).toBeCloseTo(heightMeters ?? 0.2, 6);
+    expect(placed?.position).toEqual(heightMeters ? [2, expect.closeTo(0.8, 6), -1] : [0, 0, 0]);
+    expect(placed?.rotation[1]).toBeCloseTo(heightMeters ? 0.45 : 0);
+    expect(h.context.attachmentByStorageModelIdRef.current.get("model-1")?.metricPolicy).toBe("authored-metres");
+    expect(h.context.commitImmediateHistoryTransition).toHaveBeenCalledOnce();
+    expect(root.scale.toArray()).toEqual([5, 5, 5]);
+    mesh.geometry.dispose();
+    mesh.material.dispose();
+  });
+
   it("추천 가구의 좌표에만 원본 미터 치수와 바닥 접점을 기록한다", async () => {
     const h = harness();
     runtime.plan.mockReturnValue(planOf({ format: "glb", primaryPath: "chair.glb" }));
@@ -370,6 +393,16 @@ describe("importModelFiles with a SketchUp file", () => {
     expect(mounted.scale).toEqual([10, 10, 10]);
     expect(mounted.position[1] + 6).toBeCloseTo(2.4);
     expect(h.context.attachmentByStorageModelIdRef.current.get("model-1")).not.toHaveProperty("metricPolicy");
+  });
+
+  it.each(["source-restriction-conflict", "rights-conflict"])("다른 출처로 이미 저장된 GLB는 원본을 쓰도록 안내한다 (%s)", async code => {
+    const h = harness();
+    runtime.plan.mockReturnValue(planOf({ format: "glb", primaryPath: "prop.glb" }));
+    runtime.importVerified.mockRejectedValueOnce(Object.assign(new Error("conflicting source"), { code }));
+    expect(await h.actions().importModelFiles([file("prop.glb")], RIGHTS)).toBe(false);
+    expect(h.context.setError).toHaveBeenLastCalledWith(expect.stringMatching(/보관함.*원본.*장면에 추가/u));
+    expect(runtime.admit).not.toHaveBeenCalled();
+    expect(runtime.persist).not.toHaveBeenCalled();
   });
 
   it("does not load or involve the SketchUp wiring for other formats", async () => {

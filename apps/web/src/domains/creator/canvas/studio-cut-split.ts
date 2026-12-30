@@ -22,9 +22,11 @@ export type StudioCutSplitWay =
 export interface StudioCutSplitRequest {
   readonly cutId: string;
   readonly way: StudioCutSplitWay;
+  /** The preview was drawn on this immutable frame. A split can retain the old id. */
+  readonly fromSelection?: { readonly pageId: string; readonly frame: FrameEl };
 }
 
-export type StudioCutSplitBlock = "missing" | "locked" | "too-small";
+export type StudioCutSplitBlock = "missing" | "changed" | "locked" | "too-small";
 
 export interface StudioCutSplit {
   readonly move: StudioPageMove;
@@ -56,11 +58,12 @@ function shapesByRatio(frame: FrameEl, { orientation, percent, gutter }: Extract
   return (stacked ? shapeA.y <= shapeB.y : shapeA.x <= shapeB.x) ? [shapeA, shapeB] : [shapeB, shapeA];
 }
 
-export function planStudioCutSplit(page: PageState, { cutId, way }: StudioCutSplitRequest, makeId: () => string = uid): StudioCutSplit | StudioCutSplitBlock {
+export function planStudioCutSplit(page: PageState, { cutId, way, fromSelection }: StudioCutSplitRequest, makeId: () => string = uid): StudioCutSplit | StudioCutSplitBlock {
   const groups = page.groups ?? [];
   const cut = page.elements.find((element): element is FrameEl & El => element.id === cutId && element.type === "frame");
   if (!cut) return "missing";
   if (isEffectivelyLocked(cut, groups)) return "locked";
+  if (fromSelection && (fromSelection.pageId !== page.id || fromSelection.frame !== cut)) return "changed";
   const shapes = way.kind === "ratio" ? shapesByRatio(cut, way) : inStudioReadingOrder(way.shapes);
   if (!shapes) return "too-small";
   const first = studioSplitPanelHalf(cut, shapes[0], cut.id), second = studioSplitPanelHalf(cut, shapes[1], makeId());
@@ -92,6 +95,7 @@ const say = (ko: string, en: string): string => translateBilingualPair("studio.c
 
 function blockCopy(reason: StudioCutSplitBlock | null): string {
   switch (reason) {
+    case "changed": return say("컷이 바뀌었어요. 나눌 위치를 다시 확인해 주세요.", "The cut changed. Check the split position again.");
     case "missing": return say("나눌 컷을 찾지 못했어요. 컷을 다시 골라 주세요.", "Couldn't find the cut to split. Select it again.");
     case "locked": return say("잠긴 컷은 나눌 수 없어요. 잠금을 풀고 다시 눌러 주세요.", "A locked cut can't be split. Unlock it and try again.");
     case "too-small": return say("간격을 빼면 한쪽 컷이 너무 작아져요. 비율이나 간격을 바꿔 보세요.", "With this gap, one side would be too small. Change the ratio or the gap.");

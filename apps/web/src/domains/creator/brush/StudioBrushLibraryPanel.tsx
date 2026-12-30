@@ -26,6 +26,7 @@ import {
 } from "lucide-react";
 import {
   useCallback,
+  useContext,
   useDeferredValue,
   useEffect,
   useRef,
@@ -79,7 +80,9 @@ import type {
   BrushVariantGroup,
 } from "./studio-brush-catalog-lifecycle";
 
-import { cx } from "@/shared/lib/cx"; import { resolveJosa } from "@/shared/lib/resolve-josa";
+import { StudioBrushImportFeedback } from "./StudioBrushImportFeedback";
+import { createStudioBrushImportReport, StudioBrushImportFeedbackContext, type StudioBrushImportReport } from "./studio-brush-import-feedback";
+import { cx } from "@/shared/lib/cx";
 
 const MAX_IMPORT_FILE_BYTES = BRUSH_SOURCE_ARCHIVE_MAX_BYTES;
 const PREVIEW_SWATCH_MIN = 10;
@@ -193,7 +196,13 @@ export function StudioBrushLibraryPanel({
   repositoryFactory = openProductBrushLibraryRepository,
 }: StudioBrushLibraryPanelProps) {
   const [error, setError] = useState<string | null>(null);
-  const [doneMsg, setDoneMsg] = useState<string | null>(null);
+  const menuImport = useContext(StudioBrushImportFeedbackContext);
+  const [localNotice, setLocalNotice] = useState<string | StudioBrushImportReport | null>(null);
+  const doneMsg = menuImport?.report ?? localNotice;
+  function setDoneMsg(next: typeof localNotice) {
+    if (menuImport?.report) menuImport.onDismiss();
+    setLocalNotice(next);
+  }
   const [shareTarget, setShareTarget] = useState<{ brush: StudioSavedBrush; trigger: HTMLButtonElement } | null>(null);
   const [creatorOpen, setCreatorOpen] = useState(false);
   const [newName, setNewName] = useState("");
@@ -604,11 +613,7 @@ export function StudioBrushLibraryPanel({
     setImporting(true);
     setRepositoryBusy(true);
     try {
-      const {
-        importAndCommitStudioBrushProgramFile,
-        studioBrushPackFormatLabel,
-        studioBrushPackImportNotes,
-      } = await import( "./studio-brush-pack-import");
+      const { importAndCommitStudioBrushProgramFile } = await import("./studio-brush-pack-import");
       const product = await productRepository();
       const committed = await importAndCommitStudioBrushProgramFile(
         file,
@@ -616,24 +621,8 @@ export function StudioBrushLibraryPanel({
         product.repository,
       );
       await refreshFromRepository(product);
-      const label = studioBrushPackFormatLabel(format);
-      const imported = committed.saved.savedCount;
-      const skipped = committed.saved.skippedDuplicateCount;
-      const onlyBrush = imported === 1 ? committed.materialized[0] : undefined;
-      const details = [product.authority === "sqlite"
-        ? onlyBrush
-          ? resolveJosa`${label} 브러시 "${onlyBrush.name}"을(를) SQLite 내 브러시에 저장했어요.`
-          : `${label}에서 브러시 ${imported}개를 SQLite 내 브러시에 저장했어요.`
-        : onlyBrush
-          ? resolveJosa`${label} 브러시 "${onlyBrush.name}"을(를) 현재 비영속 세션에 추가했어요.`
-          : `${label}에서 브러시 ${imported}개를 현재 비영속 세션에 추가했어요.`];
-      if (skipped > 0) details.push(frozenStatusText("studio.frozenStatus.brush.importSkippedDuplicates", { count: skipped }, "중복 ID {count}개는 건너뛰었어요."));
-      if (product.authority === "memory-session") {
-        details.push(frozenStatusText("studio.frozenStatus.brush.exportBeforeClose", "브라우저를 닫으면 사라지므로 필요한 브러시는 파일로 내보내 주세요."));
-      }
-      details.push(...studioBrushPackImportNotes(committed.result));
       setError(null);
-      setDoneMsg(details.join(" "));
+      setDoneMsg(createStudioBrushImportReport(committed, product.authority));
     } catch (caught) {
       if (caught instanceof BrushLibraryRepositoryError) setRepositoryError(caught);
       else setError(
@@ -826,8 +815,15 @@ export function StudioBrushLibraryPanel({
         </button>
       </div>
 
-      {error ? <p className="text-xs leading-relaxed text-bad" role="alert">{error}</p> : null}
-      {doneMsg && !error ? <p className="text-xs leading-relaxed text-good" role="status">{doneMsg}</p> : null}
+      {error ? <p className="text-xs leading-relaxed text-bad" role="alert">{error}</p>
+        : typeof doneMsg === "string" ? <p className="text-xs leading-relaxed text-good" role="status">{doneMsg}</p>
+        : doneMsg ? (
+          <StudioBrushImportFeedback key={menuImport?.report ? "menu" : "local"}
+            report={doneMsg} announced={Boolean(menuImport?.report)} onDismiss={() => setDoneMsg(null)}>
+            {doneMsg.skippedDuplicateCount > 0 && <p>{frozenStatusText("studio.frozenStatus.brush.importSkippedDuplicates", { count: doneMsg.skippedDuplicateCount }, "중복 ID {count}개는 건너뛰었어요.")}</p>}
+            {doneMsg.authority === "memory-session" && <p>{frozenStatusText("studio.frozenStatus.brush.exportBeforeClose", "브라우저를 닫으면 사라지므로 필요한 브러시는 파일로 내보내 주세요.")}</p>}
+          </StudioBrushImportFeedback>
+        ) : null}
       {shareTarget ? <StudioBrushShareDialogEntry key={shareTarget.brush.id} {...shareTarget} onClose={() => setShareTarget(null)} /> : null}
 
       <button

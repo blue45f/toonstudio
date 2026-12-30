@@ -1,7 +1,7 @@
 import { studioPageCanvasWidth } from "../canvas/studio-page-canvas-size";
 import { uid } from "../workspace/studio-id";
 import { createBlankPage } from "../workspace/pages";
-import { studioClipWorkFiles } from "../workspace/clip-work-files";
+import { CLIP_WORK_EXTENSION, hasClipExtension, studioClipWorkFiles } from "../workspace/clip-work-files";
 import { STUDIO_PROJECT_MAX_PAGES } from "../project/project-file";
 
 import { loadStudioPsdImportModule } from "./studio-document-export-loaders";
@@ -183,7 +183,9 @@ export function createStudioInterchangeImportOrchestration(
       if (controller.signal.aborted || documentImportEpochRef.current !== importEpoch) return;
       const { archiveInspectionErrorMessage } = await import("./studio-archive-inspection-error");
       if (controller.signal.aborted || documentImportEpochRef.current !== importEpoch) return;
-      const message = archiveInspectionErrorMessage(cause);
+      // 작품 파일은 페이지 파일 뒤에 골라도 검사 경로에서 .clip으로 묶인다.
+      const workSelected = clipWork?.some((item) => hasClipExtension(item, CLIP_WORK_EXTENSION));
+      const message = archiveInspectionErrorMessage(cause, workSelected ? CLIP_WORK_EXTENSION : extension);
       setInterchangeImportStatus({ tone: "bad", text: message });
       setError(message);
     } finally {

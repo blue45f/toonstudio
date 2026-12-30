@@ -6,6 +6,7 @@ import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { STUDIO_FOCUS_RING } from "../studio-panel-ui";
 import { frozenStatus5Text } from "../status-i18n/studio-viewport-chrome-status-i18n";
 import { StudioStagePropTemplates } from "./StudioStagePropTemplates";
+import { StudioBg3dLibraryAccountNotice } from "./StudioBg3dLibraryAccountNotice";
 import type { StudioBg3dSceneAssistantHost } from "./studio-bg3d-assistant-host";
 import { AssetCard, type StudioBg3dAssistantAssetItem as AssistantAsset } from "./StudioBg3dSceneAssistantChrome";
 
@@ -51,7 +52,7 @@ export function StudioStagePrivateAssets({ h, assets, goal, busy, onAdd, onOpenP
     <SlidersHorizontal size={15} aria-hidden /> {bt("전체 라이브러리 열기", "Open full library")}
   </button>;
   const templates = h && goal === "props" ? <StudioStagePropTemplates h={h} busy={busy} onPreview={onTemplatePreview} /> : null;
-  if (!assets.length) return <>{templates}<div className="scene-assistant__empty-state">
+  if (!assets.length) return <><StudioBg3dLibraryAccountNotice />{templates}<div className="scene-assistant__empty-state">
     <Box size={24} aria-hidden />
     <strong>{frozenStatus5Text("studio.frozenStatus5.bg3dAssistant.assetsEmpty", "표시할 준비된 소재가 없어요.")}</strong>
     <span>{goal === "props"
@@ -60,6 +61,7 @@ export function StudioStagePrivateAssets({ h, assets, goal, busy, onAdd, onOpenP
     {openLibrary}
   </div></>;
   return <div className="grid min-w-0 gap-2" data-testid="scene-assistant-private-assets">
+    <StudioBg3dLibraryAccountNotice />
     {templates}
     <input type="search" aria-label={label} placeholder={label} value={query} maxLength={160} disabled={busy}
       className={`min-h-11 w-full min-w-0 rounded-lg border border-line bg-card px-3 text-sm text-fg ${STUDIO_FOCUS_RING}`}

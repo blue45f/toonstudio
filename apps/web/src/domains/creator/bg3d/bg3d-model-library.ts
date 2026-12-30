@@ -52,6 +52,7 @@ import {
   type StudioBg3dRightsStatus,
 } from "./studio-bg3d-scene-document";
 
+import { loadStudioBg3dLibraryThumbnails } from "./studio-bg3d-library-thumbnails";
 import type {
   StudioBg3dLibrariesAuthority,
   StudioBg3dLibraryBlobReceipt,
@@ -1917,9 +1918,9 @@ export async function getStoredBg3dModelByHashV12(
   if (!canonicalHash) return null;
   const bundled = getStudioBg3dEnvironmentAssetByHash(canonicalHash);
   if (bundled) return loadBundledEnvironmentRecord(bundled.id, options.signal, options.executionBackend);
+  const authority = v12Authority(options);
   const bundleRecord = await loadStudioBg3dBundleThemePackRecordByHash(canonicalHash, options.signal, options.executionBackend, prepareVerifiedBg3dModelRecord);
   if (bundleRecord) return bundleRecord;
-  const authority = v12Authority(options);
   const manifest = parseV12ModelManifest(await authority.readManifest("models"));
   const record = manifest.records.find(({ contentHash }) => contentHash === canonicalHash);
   return record ? hydrateV12ModelRecord(record, authority) : null;
@@ -1944,17 +1945,16 @@ export async function resolveBg3dModelHashV12(
   const canonicalHash = canonicalizeBg3dModelHash(hash);
   if (!canonicalHash) return { record: null, deletionReceipt: null };
   throwIfBg3dOperationAborted(options.signal);
+  const authority = v12Authority(options);
   if (options.source === "local-library") {
-    return resolveStudioBg3dLocalModelHash(
-      canonicalHash, v12Authority(options), parseV12ModelManifest, hydrateV12ModelRecord,
-    );
+    return resolveStudioBg3dLocalModelHash(canonicalHash, authority, parseV12ModelManifest, hydrateV12ModelRecord);
   }
   const bundled = getStudioBg3dEnvironmentAssetByHash(canonicalHash);
   const bundledRecord = bundled ? await loadBundledEnvironmentRecord(bundled.id, options.signal, options.executionBackend)
     : await loadStudioBg3dBundleThemePackRecordByHash(canonicalHash, options.signal, options.executionBackend, prepareVerifiedBg3dModelRecord);
   if (bundledRecord) return { record: bundledRecord, deletionReceipt: null };
   return resolveStudioBg3dLocalModelHash(
-    canonicalHash, v12Authority(options), parseV12ModelManifest, hydrateV12ModelRecord,
+    canonicalHash, authority, parseV12ModelManifest, hydrateV12ModelRecord,
   );
 }
 
@@ -2156,9 +2156,9 @@ export async function getStoredBg3dModelV12(
   options: Bg3dModelV12StorageOptions & Bg3dModelDatabaseOperationOptions = {},
 ): Promise<Bg3dVerifiedStoredRecord | null> {
   if (!isSafeBg3dModelStorageId(id)) return null;
+  const authority = v12Authority(options);
   const bundled = await loadBundledEnvironmentRecord(id, options.signal, options.executionBackend);
   if (bundled) return bundled;
-  const authority = v12Authority(options);
   const manifest = parseV12ModelManifest(await authority.readManifest("models"));
   const record = manifest.records.find((candidate) => candidate.id === id);
   return record ? hydrateV12ModelRecord(record, authority) : null;
@@ -2189,12 +2189,9 @@ export async function listBg3dModelLibraryEntriesV12(
   options: Bg3dModelV12StorageOptions = {},
 ): Promise<Bg3dModelLibraryEntry[]> {
   const authority = v12Authority(options);
-  const manifest = parseV12ModelManifest(await authority.readManifest("models"));
-  const thumbnailPairs = await Promise.all(manifest.thumbnails.map(async (thumbnail) => [
-    thumbnail.id,
-    thumbnailDataUrlFromBytes(thumbnail.ref.mime, await authority.readBlob(thumbnail.ref)),
-  ] as const));
-  const thumbnails = new Map(thumbnailPairs);
+  const { manifest, thumbnails } = await loadStudioBg3dLibraryThumbnails(
+    authority, parseV12ModelManifest, thumbnailDataUrlFromBytes,
+  );
   const uploaded = [...manifest.records]
     .sort((left, right) => right.updatedAt - left.updatedAt || left.id.localeCompare(right.id))
     .map<Bg3dModelLibraryEntry>((record) => ({

@@ -554,6 +554,7 @@ function StudioCharacterShaperSurface({ outputTarget = "canvas", onInsertLtLayer
     },
     castSetup,
     returningToStage: Boolean(stageReturn),
+    stageEditFocus: stageReturn?.focus,
     stageDestinations: cast ? [] : stageDestinations,
     handlePlaceInBackground: onOpenBackground && outputTarget === "canvas" && !linkedCutCapture
       && typeof h.handleInsertForBackground === "function"

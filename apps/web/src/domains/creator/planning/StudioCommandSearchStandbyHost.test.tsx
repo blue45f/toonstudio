@@ -93,8 +93,9 @@ describe("검색에서 전문 도구로 이어가기", () => {
     expect(document.querySelector("[data-studio-pro-search]")).toBeNull();
     expect(screen.getByText(/맞는 항목이 없어요/u)).toBeTruthy();
     fireEvent.change(input, { target: { value: ".clip" } });
-    const sample = document.querySelector("[data-studio-pro-search]");
-    expect(sample?.textContent).toContain("예시");
+    const importPanel = document.querySelector("[data-studio-pro-search]");
+    expect(importPanel?.textContent).toContain("작업 패널");
+    expect(importPanel?.textContent).not.toContain("예시");
     fireEvent.click(screen.getByText(/전문 도구에서 보기/u));
     await screen.findByTestId("studio-expanded-tools-drawer");
     expect(screen.getByRole("searchbox")).toHaveProperty("value", ".clip");

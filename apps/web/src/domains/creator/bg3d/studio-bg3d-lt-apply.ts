@@ -3,6 +3,10 @@ import {
   type StudioDrawingAssistDocument,
 } from "../brush/studio-drawing-assist-document";
 import { studioPageCanvasWidth } from "../canvas/studio-page-canvas-size";
+import {
+  matchesStudioShared3dHeldArtwork,
+  parseStudioShared3dHeldArtwork,
+} from "../contracts/studio-shared-3d-stage-collection-normalize";
 import { uid } from "../workspace/studio-id";
 import { placeStudioBg3dImage, type StudioBg3dInsertion } from "./studio-bg3d-cut-placement";
 import { isEffectivelyLocked, type LayerGroup } from "../layer/layers";
@@ -359,6 +363,7 @@ export function resolveStudioBg3dCapturedCharacterPlacements(input: {
       : [];
   if (
     capturedCharacterPlacements.length !== capturedCharacterElementIds.length
+    || new Set(capturedCharacterElementIds).size !== capturedCharacterElementIds.length
     || new Set(capturedCharacterPlacements.map(({ elementId }) => elementId)).size
       !== capturedCharacterPlacements.length
     || capturedCharacterElementIds.some((elementId) =>
@@ -368,6 +373,15 @@ export function resolveStudioBg3dCapturedCharacterPlacements(input: {
       ok: false,
       message: "이 배경의 캐릭터 배치 확인 정보가 일치하지 않아 원본과 다른 배경은 바꾸지 않았어요.",
     };
+  }
+  const occupied = new Set<string>();
+  for (const placement of capturedCharacterPlacements) {
+    if (placement.heldArtwork == null) continue;
+    const held = parseStudioShared3dHeldArtwork(placement.heldArtwork);
+    if (!held || occupied.has(held.propNodeId) || !matchesStudioShared3dHeldArtwork(held, renderResult.bg3dScene)) {
+      return { ok: false, message: "원화 소품과 쥔 손이 장면에 맞지 않아요. 소품과 배역을 확인한 뒤 다시 촬영해 주세요." };
+    }
+    occupied.add(held.propNodeId);
   }
   return { ok: true, capturedCharacterElementIds, capturedCharacterPlacements };
 }
@@ -481,6 +495,16 @@ export function planStudioBg3dSharedStageMutation(input: {
   );
   const sharedStageMutationKind = requestedMutationKind
     ?? (priorTargetStage ? "refresh" : "connect");
+  // 전체 촬영은 이전 연결을 묵시적으로 복원하지 않는다. 놓은 손은 명시적으로 null을 보낸다.
+  const priorActors = currentStageCollection?.stages.find(stage => stage.background.bundleId === bundleId)?.characters;
+  if (priorActors?.some(actor => {
+    if (!actor.heldArtwork) return false;
+    const capture = capturedCharacterPlacements.find(item => item.elementId === actor.elementId);
+    return capture ? capture.heldArtwork === undefined
+      : sharedStageMutationKind === "refresh" || sharedStageMutationKind === "connect";
+  })) {
+    return { ok: false, message: "손에 든 원화 소품의 상태가 빠졌어요. 장면을 확인하고 다시 촬영해 주세요." };
+  }
   const stageMutation = sharedStageMutationKind === "unlink"
     ? priorTargetStage
       ? planStudioShared3dStageCollectionRemoval({

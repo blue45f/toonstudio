@@ -64,7 +64,7 @@ import {
   type ExpandedSampleParamValue,
   type ExpandedSampleRunReport,
 } from "./studio-expanded-tool-sample-adapters";
-import type { StudioExpandedToolCardModel } from "./studio-expanded-tools-catalog";
+import { expandedToolHasAction, type StudioExpandedToolCardModel } from "./studio-expanded-tools-catalog";
 import { useStudioExpandedToolLiveNotice } from "./use-studio-expanded-tool-live-notice";
 
 import "./studio-expanded-tool-sample-i18n";
@@ -201,6 +201,8 @@ function EngineToolStage({
   const [report, setReport] = useState<SampleReport | null>(null);
   const [params, setParams] = useState<Record<string, ExpandedSampleParamValue>>(() => ({ ...(sampleAdapter?.defaultParams ?? {}) }));
   const [hasLegacyRecord, setHasLegacyRecord] = useState(() => hasLegacyEngineSampleRecord(projectId, command.panelLoaderId));
+  // 이전 기록을 지운 직후에도 초점이 옮겨 갈 실행 버튼을 접지 않는다.
+  const [canFoldSample] = useState(() => expandedToolHasAction(command.panelLoaderId) && !hasLegacyRecord);
   const runSampleButtonRef = useRef<HTMLButtonElement | null>(null);
 
   const resultRef = useRef<HTMLElement>(null);
@@ -233,11 +235,8 @@ function EngineToolStage({
       : t("studio.expandedToolSample.legacy.cleared", "이전 기록을 지웠어요. 원고는 그대로예요."));
   };
 
-  return (
-    <div data-testid="expanded-tool-engine-stage" className="space-y-4 [word-break:keep-all]">
-      {/* 실제 원고에 같은 일을 하는 도구가 있으면 그리로 잇는다(없으면 아무것도 그리지 않는다) */}
-      <StudioExpandedEngineRealToolCard loaderId={command.panelLoaderId} onCloseDrawer={onCloseDrawer} />
-      {/* 엔진 15종: 값을 조절해 예시 데이터로 실행한다(문서에는 반영하지 않는다) */}
+  const sample = (
+    <div className="space-y-4">
       {sampleAdapter ? (
         <section
           data-testid="expanded-tool-live-adapter-panel"
@@ -496,6 +495,21 @@ function EngineToolStage({
       </details>
     </div>
   );
+  return (
+    <div data-testid="expanded-tool-engine-stage" className="space-y-4 [word-break:keep-all]">
+      <StudioExpandedEngineRealToolCard loaderId={command.panelLoaderId} onCloseDrawer={onCloseDrawer} />
+      {canFoldSample ? (
+        <details className="rounded-xl border border-line bg-panel">
+          <summary className="min-h-11 cursor-pointer rounded-xl px-3 py-3 text-sm font-semibold text-fg focus-visible:outline-accent">
+            {command.panelLoaderId === "clip-vector-sut-package"
+              ? bt("글꼴 예시 보기", "View a font example")
+              : bt("예시로 연습하기", "Practice with an example")}
+          </summary>
+          <div className="px-2 pb-2">{sample}</div>
+        </details>
+      ) : sample}
+    </div>
+  );
 }
 
 export function StudioExpandedToolRunnerHost({
@@ -532,6 +546,7 @@ export function StudioExpandedToolRunnerHost({
     !isDeferred &&
     card.status === "ui-ready" &&
     Boolean(primaryExportName && typeof loadedModule[primaryExportName] === "function");
+  const hasPanel = hasUiComponent || (!isDeferred && expandedToolHasAction(command.panelLoaderId));
 
   return (
     <div
@@ -562,10 +577,10 @@ export function StudioExpandedToolRunnerHost({
               <span
                 className={cn(
                   "shrink-0 rounded-md border px-1.5 py-0.5 text-xs font-medium",
-                  hasUiComponent ? "border-accent/50 bg-accent/10 text-accent" : "border-line bg-card text-fg-2",
+                  hasPanel ? "border-accent/50 bg-accent/10 text-accent" : "border-line bg-card text-fg-2",
                 )}
               >
-                {hasUiComponent
+                {hasPanel
                   ? t("studio.expandedToolSample.mode.panel", "작업 패널")
                   : t("studio.expandedToolSample.mode.engine", "예시 전용")}
               </span>

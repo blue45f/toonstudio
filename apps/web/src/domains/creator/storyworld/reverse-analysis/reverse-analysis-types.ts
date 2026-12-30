@@ -13,11 +13,20 @@ export type EpisodeSourceFormat =
   | "storyworld-json"
   | "dialogue-json";
 
+/** Explicit links from the structured project; never inferred from a dialogue label. */
+export interface EpisodeForeshadowLink {
+  readonly contractId: string;
+  readonly label: string;
+  readonly phase: "setup" | "payoff";
+  readonly requiredPayoffCount: number;
+}
+
 export interface EpisodeSource {
   readonly episodeNumber: number;
   readonly title: string;
   readonly rawText: string;
   readonly format?: EpisodeSourceFormat;
+  readonly foreshadowRows?: readonly { readonly lineIndex: number; readonly links: readonly EpisodeForeshadowLink[] }[];
 }
 
 export type EpisodeSourceInput = EpisodeSource;
@@ -38,6 +47,7 @@ export interface ParsedEpisodeLine {
   readonly rawText: string;
   readonly text: string;
   readonly speakerName?: string;
+  readonly foreshadowLinks?: readonly EpisodeForeshadowLink[];
   readonly locationHint?: string;
   readonly propHints: readonly string[];
   readonly shotTags: readonly string[];
@@ -88,6 +98,12 @@ export interface TimelineMilestone {
 
 export type ForeshadowStatus = "open" | "paid" | "check-needed";
 
+export interface ForeshadowEvidence extends AnalysisEvidence {
+  // 이전 보고서에는 구분과 컷 번호가 없다. 추정한 블록 번호는 기록하지 않는다.
+  readonly phase?: "setup" | "payoff";
+  readonly cutNumber?: number;
+}
+
 export interface ForeshadowCandidate {
   readonly id: string;
   readonly keyword: string;
@@ -95,7 +111,7 @@ export interface ForeshadowCandidate {
   readonly openEpisodes: readonly number[];
   readonly payoffEpisodes: readonly number[];
   readonly basis: EvidenceBasis;
-  readonly evidence: readonly AnalysisEvidence[];
+  readonly evidence: readonly ForeshadowEvidence[];
 }
 
 export type ContinuityConflictKind =

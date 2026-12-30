@@ -8,6 +8,7 @@ import { useStudioBg3dSharedCharacterStatus } from "../scene-3d/useStudioBg3dSha
 import { createStudioVrmSceneDocument } from "../vrm/studio-vrm-scene-document";
 import { createStudioBg3dHistorySnapshot, type StudioBg3dHistorySnapshot } from "./studio-bg3d-editor-derivations";
 import { attachStudioBg3dEditorSceneOpsHost } from "./studio-bg3d-editor-scene-ops-host";
+import { stageArtworkChange } from "./studio-stage-linked-artwork";
 import { applyAndCommitStudio3dGradeCommand } from "./studio-bg3d-grade-history-bridge";
 import { createStudio3dHistory } from "./studio-bg3d-grade-plates";
 import {
@@ -89,6 +90,61 @@ function setup(
 }
 
 describe("연결 인물의 주 편집기 이력", () => {
+  it("이 컷에서만 원화 소품을 쥐고 놓는다. 지연된 준비 신호와 원본 배치는 서로 덮지 않는다", () => {
+    const f = setup([start, moved]);
+    f.ready();
+    const original = f.actor();
+    const source = f.hook.result.current.sharedCharacters;
+    const stale = f.hook.result.current.updateSharedCharacterStatus;
+    const grip = { propNodeId: "card", hash: `sha256:${"2".repeat(64)}`, side: "left" } as const;
+    act(() => { expect(f.stage().commitHeldArtwork(stageArtworkChange(original, grip))).toBe(true); });
+    expect(f.actor().heldArtwork).toEqual(grip);
+    expect(f.stage().sharedCharacterStatuses[original.runtimeKey]).toBe("loading");
+    expect(f.actor().stageTransform).toEqual(start);
+    expect(f.actor().runtimeKey).toBe(original.runtimeKey);
+    expect(f.actor().scene).toBe(original.scene);
+    expect(source[0]?.heldArtwork).toBeUndefined();
+    act(() => { stale(original.runtimeKey, "ready"); });
+    expect(f.stage().sharedCharacterStatuses[original.runtimeKey]).toBe("loading");
+    const partner = f.stage().sharedCharacters[1];
+    if (!partner) throw new Error("다른 배역이 필요합니다.");
+    expect(f.stage().commitHeldArtwork(stageArtworkChange(partner, grip))).toBe(false);
+    f.ready();
+    act(() => { expect(f.move().ok).toBe(true); });
+    expect(f.actor().heldArtwork).toEqual(grip);
+    expect(f.stage().commitHeldArtwork(stageArtworkChange(original, null))).toBe(false);
+    act(() => { f.host.doUndo(); });
+    expect(f.actor().stageTransform).toEqual(start);
+    expect(f.actor().heldArtwork).toEqual(grip);
+    act(() => { f.host.doUndo(); });
+    expect(f.actor().heldArtwork).toBeUndefined();
+    act(() => { f.host.doRedo(); });
+    expect(f.actor().heldArtwork).toEqual(grip);
+    // 손 형태를 맞출 수 없는 경우에도 원본을 고치지 않고 연결을 푼다.
+    act(() => { f.stage().updateSharedCharacterStatus(original.runtimeKey, "unavailable"); });
+    act(() => { expect(f.stage().commitHeldArtwork(stageArtworkChange(f.actor(), null))).toBe(true); });
+    expect(f.actor().heldArtwork).toBeNull();
+    act(() => { f.host.doUndo(); });
+    expect(f.actor().heldArtwork).toEqual(grip);
+    act(() => { f.host.doRedo(); });
+    expect(f.actor().heldArtwork).toBeNull();
+    expect(f.live.current.customModels).toEqual([]);
+  });
+
+  it("다른 원고나 준비되지 않은 인물에 원화 소품을 붙이지 않는다", () => {
+    const f = setup();
+    const grip = { propNodeId: "card", hash: `sha256:${"d".repeat(64)}`, side: "right" } as const;
+    const change = stageArtworkChange(f.actor(), grip);
+    const draft = f.stage();
+    expect(draft.commitHeldArtwork(change)).toBe(false);
+    f.ready();
+    f.hook.rerender({ ...f.input, scopeKey: "another" });
+    f.ready();
+    expect(draft.commitHeldArtwork(change)).toBe(false);
+    expect(f.actor().heldArtwork).toBeUndefined();
+    expect(f.stage().commitHeldArtwork(stageArtworkChange(f.actor(), { ...grip, hash: "sha256:short" }))).toBe(false);
+  });
+
   it("빈 바닥을 눌러 한 명의 선택을 풀어도 연결과 배치 이력을 유지하고 다시 선택할 수 있다", () => {
     const f = setup();
     expect(f.stage().effectiveSelectedSharedCharacterElementId).toBe("hero");

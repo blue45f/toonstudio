@@ -17,7 +17,7 @@ import {
 import { studioBg3dCutArea, studioBg3dCutsOverlap, type StudioBg3dCutArea } from "./studio-bg3d-cut-overlap";
 import { planStudioBg3dCutPlacement } from "./studio-bg3d-cut-placement";
 import { readStudioBg3dLtBundle } from "./studio-bg3d-lt-layer-plan";
-import { studioBg3dPaintedBox } from "./studio-bg3d-next-frame";
+import { measureStudioBg3dNextFrame, studioBg3dPaintedBox } from "./studio-bg3d-next-frame";
 
 type PageFrame = Extract<El, { type: "frame" }>;
 type Scene = StudioBackground3DInsertResult["bg3dScene"];
@@ -109,6 +109,15 @@ export function findEmptyStudioBg3dCuts(page: PageState, selectedId?: string) {
     const bounds = free.get(frame.id);
     if (!bounds || planStudioBg3dCutPlacement(frame, elements, groups)?.at === undefined) return [];
     return [{ frame, number: index + 1, width: Math.round(bounds.right - bounds.left), height: Math.round(bounds.bottom - bounds.top) }];
+  });
+}
+
+/** 빈 컷을 고를 때와 다음 컷을 만들 때 같은 원고 경계와 캔버스 크기를 쓴다. */
+export function measureStudioBg3dNextPanel(page: PageState, anchor: El, width: number, height: number) {
+  const size = studioPageCanvasSize(page);
+  return measureStudioBg3dNextFrame({
+    elements: page.elements, groups: page.groups ?? [], anchor,
+    canvasW: size.width, canvasH: size.height, width, height,
   });
 }
 

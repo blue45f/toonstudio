@@ -7,6 +7,7 @@
  * - 라이브러리와 저장소 모듈은 SQLite/OPFS 권한을 끌어오므로 실제로 읽을 때만 동적으로 불러온다.
  */
 
+import { captureStudioBg3dLibraryAccount } from "./studio-bg3d-library-account";
 import type { StudioBg3dAssetMetadata } from "./studio-bg3d-asset-metadata";
 import type { StudioBg3dLibrariesAuthority } from "./studio-bg3d-libraries-sqlite-opfs-authority";
 import type { StudioBg3dAttachmentRights } from "./studio-bg3d-scene-document-types";
@@ -33,7 +34,10 @@ export interface StudioBg3dAssetRightsSourceOptions {
 
 async function resolveAuthority(provided: StudioBg3dLibrariesAuthority | undefined): Promise<StudioBg3dLibrariesAuthority> {
   if (provided) return provided;
-  return (await import("./studio-bg3d-libraries-sqlite-opfs-authority")).getStudioBg3dLibrariesAuthority();
+  const account = captureStudioBg3dLibraryAccount();
+  const storage = await import("./studio-bg3d-libraries-sqlite-opfs-authority");
+  account.check();
+  return storage.getStudioBg3dLibrariesAuthority();
 }
 
 /** 모델 매니페스트의 권리만 읽는다(바이너리는 읽지 않는다). 손상된 매니페스트는 던진다. */
@@ -48,20 +52,24 @@ export async function readStudioBg3dModelLibraryRights(
 export async function loadStudioBg3dAssetRightsSources(
   options: StudioBg3dAssetRightsSourceOptions = {},
 ): Promise<StudioBg3dAssetRightsSourceResult> {
+  const account = captureStudioBg3dLibraryAccount();
   const readLibrary = options.readLibraryRights ?? (() => readStudioBg3dModelLibraryRights(options.authority));
   const readMetadata = options.readMetadata ?? (async () => {
     const store = await import("./studio-bg3d-asset-metadata-store");
+    account.check();
     return store.listStudioBg3dAssetMetadata({ authority: options.authority, signal: options.signal });
   });
   const [library, metadata] = await Promise.allSettled([readLibrary(), readMetadata()]);
+  // 한쪽이 먼저 끝난 뒤 계정이 바뀌면 양쪽의 권리를 섞어 보여 주지 않는다.
+  const current = account.isCurrent();
   return Object.freeze({
-    libraryRightsById: library.status === "fulfilled" ? library.value : new Map<string, StudioBg3dAttachmentRights>(),
-    metadataByHash: metadata.status === "fulfilled"
+    libraryRightsById: current && library.status === "fulfilled" ? library.value : new Map<string, StudioBg3dAttachmentRights>(),
+    metadataByHash: current && metadata.status === "fulfilled"
       ? new Map(metadata.value.map((record) => [record.contentHash, record] as const))
       : new Map<string, StudioBg3dAssetMetadata>(),
     failed: Object.freeze({
-      library: library.status === "rejected",
-      metadata: metadata.status === "rejected",
+      library: !current || library.status === "rejected",
+      metadata: !current || metadata.status === "rejected",
     }),
   });
 }

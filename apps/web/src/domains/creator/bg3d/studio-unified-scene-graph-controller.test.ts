@@ -106,6 +106,25 @@ describe("studio-unified-scene-graph-controller", () => {
     expect(host.updateCustomModelPose).not.toHaveBeenCalled();
   });
 
+  it("원고 배우가 들고 있는 인스턴스만 자동 정렬과 다른 배우의 쥐기에서 제외한다", () => {
+    const commit = vi.fn(() => true);
+    const heldArtwork = { propNodeId: "prop-phone", hash: "sha256:" + "a".repeat(64), side: "left" };
+    const host = makeHost({ sharedCharacters: [{ ...linked, heldArtwork }], commitStageHandProp: commit });
+    const prop = host.customModels.find(model => model.id === heldArtwork.propNodeId);
+    if (!prop) throw new Error("소품 누락");
+    host.customModels.push({ ...prop, id: "other-phone" });
+    const tree = buildUnifiedSceneGraphTree(host);
+    expect(tree.nodes["prop-phone"]?.locked).toBe(true);
+    expect(tree.nodes["other-phone"]?.locked).toBe(false);
+    expect(tree.nodes["actor-a"]?.locked).toBe(false);
+    expect(gripStageHandProp(host, "actor-a", "prop-phone", phoneId, "right")).toBe(false);
+    expect(commit).not.toHaveBeenCalled();
+    expect(gripStageHandProp(host, "actor-a", "other-phone", phoneId, "right")).toBe(true);
+    expect(commit).toHaveBeenCalledOnce();
+    host.sharedCharacters = [];
+    expect(buildUnifiedSceneGraphTree(host).nodes["prop-phone"]?.locked).toBe(false);
+  });
+
   it("정밀 쥐기를 지원하지 않는 인체 리그는 기존 손 위치 맞추기를 쓴다", () => {
     const host = makeHost();
     expect(bindStagePropToCharacterSocket(host, phoneId, "actor-a", "leftHand").ok).toBe(true);

@@ -165,6 +165,36 @@ describe("StudioReverseAssetKitPanel", () => {
     sessionStorage.clear();
   });
 
+  it("장면에서 원고와 파일을 바꾸면 같은 PNG여도 이용 동의를 새로 받으며 자동 배치하지 않는다", () => {
+    const place = vi.fn(async () => true);
+    const panel = (selectionOnly: boolean, initialSourceDataUrl: string) => (
+      <StudioReverseAssetKitPanel propsOnly selectionOnly={selectionOnly} initialSourceDataUrl={initialSourceDataUrl}
+        onPlaceProp={place} />
+    );
+    const ui = render(panel(true, PNG_1PX));
+    const checkbox = () => screen.getByRole("checkbox", { name: /이용 허락을 받은/u });
+    const lift = () => screen.queryByRole("button", { name: "투명 PNG로 바로 입체화" });
+    expect(screen.queryByTestId("reverse-kit-source-file-input")).toBeNull();
+    expect(screen.getByAltText("소품 추출 원본").getAttribute("src")).toBe(PNG_1PX);
+    expect(checkbox()).toHaveProperty("checked", false);
+    expect(lift()).toBeNull();
+    fireEvent.click(checkbox());
+    expect(lift()).toBeTruthy();
+
+    ui.rerender(panel(false, PNG_1PX));
+    expect(screen.getByTestId("reverse-kit-source-file-input")).toHaveProperty("type", "file");
+    expect(checkbox()).toHaveProperty("checked", false);
+    expect(lift()).toBeNull();
+    fireEvent.click(checkbox());
+    ui.rerender(panel(true, PNG_1PX));
+    expect(checkbox()).toHaveProperty("checked", false);
+    expect(lift()).toBeNull();
+    ui.rerender(panel(true, ""));
+    expect(screen.queryByAltText("소품 추출 원본")).toBeNull();
+    expect(screen.getByTestId("reverse-kit-source-file-input")).toHaveProperty("type", "file");
+    expect(place).not.toHaveBeenCalled();
+  });
+
   it("권리 미확인 상태에서 추출을 차단하고, 확인 후 추출·스탬프 저장·포저 핸드오프를 수행한다", async () => {
     const segmentPoint = vi.fn(async () => ({
       width: 2,

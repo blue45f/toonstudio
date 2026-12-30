@@ -18,6 +18,7 @@ import {
   type StudioShared3dStageResolution,
 } from "../workspace/shared-3d-stage-document";
 import { createAvatarForgeState } from "../vrm/studio-vrm-avatar-forge";
+import { createPropInstance, serializeVrmProps } from "../vrm/studio-vrm-props";
 import { StudioLocalToolImportAuthorityContext } from "../toolchain/studio-local-tool-import-authority";
 import { useStudioMutationAuthorityRuntime } from "../studio-cuttoon-editor/runtime/useStudioMutationAuthorityRuntime";
 import type { StudioEditorMutationTicket } from "../workspace/editor-scope";
@@ -563,7 +564,7 @@ function savedPage(): PageState {
   return { id: "page", bg: "#fff", bgGrad: null, canvasH: 960, elements, shared3dStage: result.nextState };
 }
 
-async function editExtra(allowed = true, delayEditor = false) {
+async function editExtra(allowed = true, delayEditor = false, focus?: "hand-pose") {
   const page = savedPage();
   const reportError = vi.fn();
   const { result } = renderHook(() => useStudioMutationAuthorityRuntime({
@@ -587,7 +588,7 @@ async function editExtra(allowed = true, delayEditor = false) {
   const callback = ui.background.mock.lastCall?.[0].onEditStageCharacter;
   const extra = session().characters[1];
   if (!callback || !extra) throw new Error("원본 편집 명령이 필요합니다.");
-  act(() => { expect(callback(extra)).toEqual(allowed ? null : "locked"); });
+  act(() => { expect(callback(extra, focus)).toEqual(allowed ? null : "locked"); });
   return { saved, lease, extra, callback, advance, authority, reportError };
 }
 
@@ -596,6 +597,7 @@ describe("장면에서 고른 원본 캐릭터 편집", () => {
     const { saved, callback, extra, authority, reportError } = await editExtra();
     const previous = authority.captureStudioMutationTicket();
     const editor = shaper();
+    expect(editor.stageReturn?.focus).toBeUndefined();
     expect(editor.initialScene).toEqual(savedExtra);
     expect(editor.initialDataUrl).toBe(png);
     expect(editor.onOpenBackground).toBeUndefined();
@@ -620,6 +622,31 @@ describe("장면에서 고른 원본 캐릭터 편집", () => {
     expect(await editor.onInsert({ ...capture, scene: editedExtra })).toBe(false);
   });
 
+  it("손 편집은 선택한 원본만 열고 손가락과 쥔 소품을 반영한 뒤 같은 자리와 구도로 돌아온다", async () => {
+    const { saved, extra } = await editExtra(true, false, "hand-pose");
+    const editor = shaper();
+    expect(editor.stageReturn?.focus).toBe("hand-pose");
+    expect(editor.initialScene).toEqual(savedExtra);
+    expect(saved).not.toHaveBeenCalled();
+    const phone = createPropInstance("smartphone", "held-phone");
+    if (!phone) throw new Error("손에 쥘 스마트폰이 필요합니다.");
+    const held = normalizeStudioVrmSceneDocument({
+      ...savedExtra, pose: { ...savedExtra.pose, fingerOverrides: editedExtra.pose.fingerOverrides },
+      props: serializeVrmProps([phone]),
+    });
+    expect(held.props).toEqual(serializeVrmProps([phone]));
+    expect(editor.stageReturn?.check(held, savedExtra.characterDocumentId)).toBeNull();
+    await act(async () => { expect(await editor.onInsert({ ...capture, scene: held })).toBe(true); });
+    act(() => editor.onClose());
+    expect((await screen.findByTestId("stage")).getAttribute("data-selected")).toBe("extra");
+    expect(session().characters[1]?.scene).toEqual(held);
+    expect(session().characters[1]?.stageTransform).toEqual(position);
+    expect(session().characters[1]?.modelRuntimeKey).toBe(extra.modelRuntimeKey);
+    expect(session().characters[0]?.scene).toEqual(capture.scene);
+    expect(ui.background.mock.lastCall?.[0].initialScene?.camera).toEqual(scene.bg3dScene?.camera);
+    expect(saved).toHaveBeenCalledTimes(1);
+  });
+
   it("승인한 작업 이후 다른 변경이 있으면 이미 처리한 캡처로 장면을 다시 열지 않는다", async () => {
     const { saved, authority, reportError } = await editExtra();
     const editor = shaper();
@@ -639,8 +666,8 @@ describe("장면에서 고른 원본 캐릭터 편집", () => {
     expect(saved).not.toHaveBeenCalled();
   });
 
-  it("권한이 없으면 작업실로 전환하지 않는다", async () => {
-    await editExtra(false);
+  it.each(["기본", "손"])("권한이 없으면 %s 편집으로 전환하지 않는다", async mode => {
+    await editExtra(false, false, mode === "손" ? "hand-pose" : undefined);
     expect(ui.shaper).not.toHaveBeenCalled();
     expect(screen.getByTestId("stage")).toBeTruthy();
   });
@@ -664,10 +691,13 @@ describe("장면에서 고른 원본 캐릭터 편집", () => {
     expect(saved).toHaveBeenCalledTimes(1);
   });
 
-  it("같은 레이어 ID의 다른 원고로 넘어가면 이전 창의 지연 저장도 새 창의 저장도 거절한다", async () => {
-    const { advance, saved } = await editExtra();
+  it.each(["기본", "손"])("%s 편집에서 같은 레이어 ID의 다른 원고로 넘어가면 도구 요청을 넘기지 않고 양쪽 저장을 거절한다", async mode => {
+    const focus = mode === "손" ? "hand-pose" : undefined;
+    const { advance, saved } = await editExtra(true, false, focus);
     const previous = shaper();
+    expect(previous.stageReturn?.focus).toBe(focus);
     advance(false, "second-draft");
+    expect(shaper().stageReturn?.focus).toBeUndefined();
     for (const editor of [previous, shaper()]) {
       expect(editor.stageReturn?.check(editedExtra, savedExtra.characterDocumentId)).toBeTruthy();
       expect(await editor.onInsert({ ...capture, scene: editedExtra })).toBe(false);

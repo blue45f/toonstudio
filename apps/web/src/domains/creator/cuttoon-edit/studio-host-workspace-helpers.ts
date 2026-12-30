@@ -4,6 +4,7 @@ import type { StudioKonvaEventLike } from "../canvas/studio-stage-handle-types";
 
 import { STUDIO_WORK_ASSET_MAX_ASSETS_PER_WORK } from "@/shared/lib/studio-work-asset-contract";
 import { studioBrushPackFormatOf } from "../brush/studio-brush-pack-format";
+import { createStudioBrushImportReport, studioBrushImportSummary, type StudioBrushImportReport } from "../brush/studio-brush-import-feedback";
 import type { StudioLetteringEditTarget } from "../lettering/studio-pending-text-insert";
 import type { ProductBrushLibraryRepository } from "../project/page-editor-runtime-loaders";
 import type { StudioQuickAccessState } from "../studio-quick-access";
@@ -465,7 +466,7 @@ export async function runStudioOpenQuickAccessPalette({
 export async function runStudioHandleBrushPackImportFromMenu({
   event, openBrushLibraryFromMenu, announceDrawingShortcut, setError,
   setBrushPackImporting, productBrushRepository, refreshSavedBrushesFromRepository,
-  loadBrushPackImporter, messages,
+  loadBrushPackImporter, messages, onBrushImported,
 }: {
   readonly event: ChangeEvent<HTMLInputElement>;
   readonly openBrushLibraryFromMenu: () => void;
@@ -475,6 +476,7 @@ export async function runStudioHandleBrushPackImportFromMenu({
   readonly productBrushRepository: () => Promise<ProductBrushLibraryRepository>;
   readonly refreshSavedBrushesFromRepository: (product: ProductBrushLibraryRepository) => Promise<unknown>;
   readonly loadBrushPackImporter: () => Promise<typeof import("../brush/studio-brush-pack-import")>;
+  readonly onBrushImported?: (report: StudioBrushImportReport) => void;
   readonly messages: {
     readonly formatUnknown: string;
     readonly abrRedirect: string;
@@ -513,11 +515,9 @@ export async function runStudioHandleBrushPackImportFromMenu({
       return;
     }
     await refreshSavedBrushesFromRepository(product);
-    const label = importer.studioBrushPackFormatLabel(format);
-    const notes = importer.studioBrushPackImportNotes(committed.result);
-    announceDrawingShortcut(
-      `${label} 브러시 ${committed.saved.savedCount}개를 SQLite 내 브러시에 추가했어요.${notes.length > 0 ? ` ${notes.join(" ")}` : ""}`,
-    );
+    const report = createStudioBrushImportReport(committed, product.authority);
+    onBrushImported?.(report);
+    announceDrawingShortcut(studioBrushImportSummary(report));
     openBrushLibraryFromMenu();
   } catch (caught) {
     const { resolveStudioBrushPackErrorFromCause } = await import(

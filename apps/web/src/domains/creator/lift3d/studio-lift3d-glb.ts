@@ -10,6 +10,7 @@
  */
 
 import { canonicalStudioBg3dGlbFileName } from "../bg3d/studio-bg3d-canonical-glb-download";
+import { STUDIO_BG3D_ARTWORK_PROP_KEY, isStudioBg3dArtworkPropHeight } from "../bg3d/studio-bg3d-model-metric-policy";
 import {
   STUDIO_VRM_EXPORT_MIME_TYPE,
   writeStudioVrmExportGlb,
@@ -53,6 +54,8 @@ export interface StudioLift3dGlbOptions {
   readonly alphaCutoff?: number;
   /** 원화를 조명 없이 그대로 보여준다(KHR_materials_unlit, required 아님). */
   readonly unlit?: boolean;
+  /** 원화의 획과 실루엣이 함께 뒤집힌 새 메시를 만든다. */
+  readonly mirrorX?: boolean;
   readonly doubleSided?: boolean;
 }
 
@@ -96,6 +99,19 @@ function buildGlbMaterial(options: StudioLift3dGlbOptions, hasTexture: boolean) 
   } as const;
 }
 
+/** 좌우 반사 뒤 면의 감김을 돌려놓아 뒷면 제거와 장면 조명에서 같은 면이 보이게 한다. */
+function mirrorPropBuffers({ positions, normals, indices }: StudioLift3dRenderBuffers, twiceCenterX: number) {
+  for (let i = 0; i < positions.length; i += 3) {
+    positions[i] = twiceCenterX - positions[i];
+    normals[i] = -normals[i];
+  }
+  for (let i = 0; i < indices.length; i += 3) {
+    const right = indices[i + 1];
+    indices[i + 1] = indices[i + 2];
+    indices[i + 2] = right;
+  }
+}
+
 function align4(value: number): number {
   return (value + 3) & ~3;
 }
@@ -130,6 +146,8 @@ export function encodeStudioLift3dGlb(
     texture = null;
   }
 
+  // 출력 버퍼는 매번 새로 만들며 편집 메시와 UV는 변경하지 않는다.
+  if (options.mirrorX) mirrorPropBuffers(buffers, geometry.bounds.min.x + geometry.bounds.max.x);
   const { indices, normals, positions, uvs } = buffers;
   const positionBytes = positions.byteLength;
   const normalBytes = normals.byteLength;
@@ -163,11 +181,16 @@ export function encodeStudioLift3dGlb(
 
   const { min, max } = geometry.bounds;
   const material = buildGlbMaterial(options, texture !== null);
+  // 소품 전용 뒤판이 있는 메시만 표시한다. 캐릭터와 배경의 배치 단위는 유지한다.
+  const heightMetres = Math.round((max.y - min.y) * 1e6) / 1e6;
+  const extras = geometry.mode === "inflate" && geometry.propRim?.length && isStudioBg3dArtworkPropHeight(heightMetres)
+    ? { [STUDIO_BG3D_ARTWORK_PROP_KEY]: { version: 1, metricPolicy: "authored-metres", heightMetres } }
+    : undefined;
 
   const json: Record<string, unknown> = {
     asset: { version: "2.0", generator: STUDIO_LIFT3D_GLB_GENERATOR },
     scene: 0,
-    scenes: [{ name: options.name, nodes: [0] }],
+    scenes: [{ name: options.name, nodes: [0], extras }],
     nodes: [{ name: options.name, mesh: 0 }],
     meshes: [{
       name: options.name,

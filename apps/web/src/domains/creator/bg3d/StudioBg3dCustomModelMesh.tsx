@@ -22,6 +22,7 @@ import {
   type StudioBg3dEditableThreeClone,
 } from "../workspace/background-3d-model";
 import { resolveStudioBg3dAnimationSchedule } from "./studio-bg3d-animation-scheduler";
+import { isStudioBg3dAnimationAdvancing } from "./studio-bg3d-render-policy";
 import {
   isStudioBg3dAnimationOnceComplete,
   resolveStudioBg3dAnimationTime,
@@ -337,8 +338,10 @@ export function BgCustomModelMesh({ instance, cachedRoot, contentHash, coneStand
     measuredBoundsRef.current = { revision: interaction.boundsRevision, world: group.matrixWorld.clone() };
   }, [editableClone, contentHash, hasRigMotion, interaction.boundsRevision, capturing]);
   useEffect(() => {
-    if (!selectionRef.current) return;
-    selectionRef.current.invalidate();
+    // 0배속으로 전환하면 연속 렌더가 끝나므로 선택되지 않은 모델도 적용한 자세를 한 번 그린다.
+    const playback = animationRunRef.current?.playback;
+    if (!selectionRef.current && !(playback?.playing && playback.timeScale === 0)) return;
+    selectionRef.current?.invalidate();
     markStudioBg3dShadowMapDirty(renderer);
     invalidate();
   }, [editableClone, instance.animation, instance.constraints, instance.morph, instance.pose, interaction.boundsRevision, invalidate, renderer]);
@@ -349,7 +352,8 @@ export function BgCustomModelMesh({ instance, cachedRoot, contentHash, coneStand
     editableClone.updateMaterials(deltaSeconds);
     selectionRef.current?.sync(Boolean(run?.playback.playing), camera);
     // 정적 배치도 재질 애니메이션은 진행하되 포즈 계산용 월드 행렬은 읽지 않는다.
-    if (!run?.playback.playing && !constraintsRef.current?.enabled) return;
+    const advancing = isStudioBg3dAnimationAdvancing(run?.playback);
+    if (!advancing && !constraintsRef.current?.enabled) return;
     const group = groupRef.current;
     if (!group) return;
     group.updateWorldMatrix(true, false);
@@ -357,7 +361,7 @@ export function BgCustomModelMesh({ instance, cachedRoot, contentHash, coneStand
       lastConstraintWorldMatrixRef.current,
       group.matrixWorld,
     );
-    if (!run?.playback.playing) {
+    if (!run || !advancing) {
       if (rootTransformChanged && constraintsRef.current?.enabled) {
         if (run) {
           editableClone.poseController.removeAppliedPoseOffsets();

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  isStudioBg3dAnimationAdvancing,
   resolveStudioBg3dFrameLoop,
   stageCaptureDisplayHold,
   stageSoftwareFrameOwner,
@@ -20,6 +21,21 @@ const TIME_VARYING_FLAGS = [
 ] as const;
 
 describe("Studio BG3D render policy", () => {
+  it("0배속이나 일시 정지한 모델만 있을 때 쉬고 다른 재생·물리·화면 촬영은 유지한다", () => {
+    const held = Object.freeze({ playing: true, timeScale: 0 });
+    const still = [undefined, held, { playing: true, timeScale: -0 }, { playing: false, timeScale: -1 }];
+    const activity = { ...STATIC_ACTIVITY, modelAnimationPlaying: still.some(isStudioBg3dAnimationAdvancing) };
+    expect(resolveStudioBg3dFrameLoop(activity)).toBe("demand");
+    expect(resolveStudioBg3dFrameLoop({ ...activity, physicsPlaying: true })).toBe("always");
+    expect(resolveStudioBg3dFrameLoop({ ...activity, capturing: true })).toBe("always");
+    for (const timeScale of [-1, -0.1, 0.1, 1]) {
+      const mixed = [...still, { playing: true, timeScale }];
+      expect(resolveStudioBg3dFrameLoop({
+        ...activity, modelAnimationPlaying: mixed.some(isStudioBg3dAnimationAdvancing),
+      })).toBe("always");
+    }
+  });
+
   it("별도 화면을 그려야 하는 원고 적용만 요청 단위로 묶고 구도 촬영과 공유 인물 복사는 제외한다", () => {
     const insert = new AbortController();
     const scene = {

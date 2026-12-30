@@ -105,7 +105,6 @@ export function createStudioBg3dMaterialLibraryRepository(options: {
   };
 }
 
-let product: StudioBg3dMaterialLibraryRepository | null = null;
 export function getStudioBg3dMaterialLibraryRepository(): StudioBg3dMaterialLibraryRepository {
-  product ??= createStudioBg3dMaterialLibraryRepository(); return product;
+  return createStudioBg3dMaterialLibraryRepository();
 }

@@ -1,3 +1,5 @@
+import { captureStudioBg3dLibraryAccount } from "./studio-bg3d-library-account";
+
 type StudioBg3dModelLibraryModule = typeof import("./bg3d-model-library");
 
 export type Bg3dModelImportItem = import("./bg3d-model-library").Bg3dModelImportItem;
@@ -14,13 +16,14 @@ let studioBg3dModelLibraryModulePromise: Promise<StudioBg3dModelLibraryModule> |
  * when scene restoration actually encounters an attachment or the user activates the asset tab.
  */
 export function loadStudioBg3dModelLibraryModule(): Promise<StudioBg3dModelLibraryModule> {
+  const account = captureStudioBg3dLibraryAccount();
   studioBg3dModelLibraryModulePromise ??= import("./bg3d-model-library").catch(
     (cause: unknown) => {
       studioBg3dModelLibraryModulePromise = null;
       throw cause;
     }
   );
-  return studioBg3dModelLibraryModulePromise;
+  return studioBg3dModelLibraryModulePromise.then(library => { account.check(); return library; });
 }
 
 export async function admitStoredBg3dModelForRenderingV12(

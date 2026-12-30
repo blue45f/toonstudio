@@ -5,6 +5,9 @@ export const { useText: usePoseMaterialText, textNow: poseMaterialTextNow } = de
   "studio.vrmPoseMaterial.",
   {
     title: "캐릭터 공용 포즈 소재",
+    accountChanged: "계정이 바뀌어 포즈 소재를 닫았어요. 편집 중인 작업을 확인한 뒤 포저를 다시 열어 주세요.",
+    conflict: "다른 창에서 포즈 소재가 바뀌었어요. 이 탭의 목록은 저장되지 않았어요. 필요하면 JSON으로 내보낸 뒤 최신 목록을 불러오세요.",
+    reload: "최신 목록 불러오기",
     intro: "표준 55개 관절 각도만 저장해 키·체형이 다른 캐릭터에도 그대로 적용해요. 캐릭터 높이·표정·전체 방향은 저장하지 않아요.",
     name: "포즈 소재 이름",
     namePlaceholder: "소재 이름 (예: 검을 든 상체)",
@@ -43,6 +46,9 @@ export const { useText: usePoseMaterialText, textNow: poseMaterialTextNow } = de
   },
   {
     title: "Pose materials for any character",
+    accountChanged: "Pose materials closed when you switched accounts. Check your edits, then reopen the poser.",
+    conflict: "Pose materials changed in another window. This tab’s list was not saved. Export it as JSON if needed before reloading.",
+    reload: "Reload latest list",
     intro: "Only the angles of the 55 standard joints are saved, so a pose fits characters of any height or body shape. Character height (Y-Offset), expression, and overall direction are not saved.",
     name: "Pose material name",
     namePlaceholder: "Name, e.g. sword stance",

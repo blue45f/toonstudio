@@ -1,0 +1,672 @@
+diff --git a/apps/web/src/domains/creator/planning/episode-reference/StudioEpisodeReference.tsx b/apps/web/src/domains/creator/planning/episode-reference/StudioEpisodeReference.tsx
+index f6b343a6f6693c89326e5fae867b00894266e333..99c3a0fa6721edd2da45e3026aa3767068e8e175 100644
+--- a/apps/web/src/domains/creator/planning/episode-reference/StudioEpisodeReference.tsx
++++ b/apps/web/src/domains/creator/planning/episode-reference/StudioEpisodeReference.tsx
+@@ -31,6 +31,7 @@ export function StudioEpisodeReference({ title, body, ...destination }: Props) {
+   const propHint = useId();
+   const [propText, setPropText] = useState("");
+   const [tracked, setTracked] = useState<ReferenceMotif>();
++  const [payoffs, setPayoffs] = useState<readonly ReferenceMotif[]>([]);
+   const [text, setText] = useState("");
+   const [files, setFiles] = useState<readonly File[]>([]);
+   const [licensed, setLicensed] = useState(false);
+@@ -55,6 +56,7 @@ export function StudioEpisodeReference({ title, body, ...destination }: Props) {
+
+   const reset = () => {
+     setTracked(undefined);
++    setPayoffs([]);
+     setTranscript(undefined);
+     setEpisodes([]);
+     setError("");
+@@ -156,6 +158,7 @@ export function StudioEpisodeReference({ title, body, ...destination }: Props) {
+         const result = readScriptReference(script, name, mode !== "current", undefined, tracker?.read);
+         if ("episodes" in result) {
+           setEpisodes(result.episodes);
++          setPayoffs(result.payoffs);
+           setTracked(tracker?.result());
+         } else setError({
+           empty: t("분석할 대본을 넣어 주세요.", "Provide a script to analyze."),
+@@ -298,6 +301,6 @@ export function StudioEpisodeReference({ title, body, ...destination }: Props) {
+     {error && <p role="alert">{error}</p>}
+     {mode === "images" && licensed && recognize && recover && transcript && <StudioRecoveredScript result={transcript}
+       onOpen={recovered === null ? value => { setRecovered(value); select("recovered"); } : undefined} />}
+-    {episodes.length > 0 && <StudioReferencePlan {...destination} episodes={episodes} tracked={tracked} />}
++    {episodes.length > 0 && <StudioReferencePlan {...destination} episodes={episodes} tracked={tracked} payoffs={payoffs} />}
+   </section>;
+ }
+diff --git a/apps/web/src/domains/creator/planning/episode-reference/StudioReferenceMotifs.tsx b/apps/web/src/domains/creator/planning/episode-reference/StudioReferenceMotifs.tsx
+index 3dbc86cfef19d387cf909accdaf4c78c0093b954..3cbb74dd93ab21a73347d2ea4311fb35e28f0bca 100644
+--- a/apps/web/src/domains/creator/planning/episode-reference/StudioReferenceMotifs.tsx
++++ b/apps/web/src/domains/creator/planning/episode-reference/StudioReferenceMotifs.tsx
+@@ -1,9 +1,9 @@
+ import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+ import type { StoryDirection } from "../story-continuation";
+ import { placeStoryThread } from "../story-subplots";
+-import { selectedStoryThread } from "../story-prop-thread";
++import { selectedStoryThread, type StoryMotif } from "../story-prop-thread";
+ import type { ReferenceEpisode } from "./episode-reference";
+-import { asStoryMotif, motifsForDirection, type ReferenceMotif } from "./reference-motifs";
++import { motifKey, motifsForDirection, type ReferenceMotif } from "./reference-motifs";
+ import { referenceField } from "./reference-styles";
+
+ interface Props {
+@@ -15,40 +15,66 @@ interface Props {
+   readonly start: number;
+   readonly count: number;
+   readonly selected?: ReferenceMotif;
++  readonly motif?: StoryMotif;
++  readonly available: readonly number[];
++  readonly target?: number;
++  readonly onTarget: (episode: number | undefined) => void;
+   readonly onChange: (word: string) => void;
+ }
+
+-export function StudioReferenceMotifs({ episodes, motifs, occupied, direction, ko, start, count, selected, onChange }: Props) {
++export function StudioReferenceMotifs({ episodes, motifs, occupied, direction, ko, start, count, selected, onChange,
++  motif, available, target, onTarget }: Props) {
+   const t = useBilingual("StudioEpisodeSequence");
+   if (!motifs.length || !count || occupied.size >= count) return null;
+   const matches = motifsForDirection(motifs, direction);
+-  const story = selected && selectedStoryThread(asStoryMotif(selected), direction, ko);
+-  const anchors = story && placeStoryThread(story, count, occupied);
++  const story = motif && selectedStoryThread(motif, direction, ko);
++  const anchors = story && placeStoryThread(story, count, occupied, target === undefined ? undefined : target - start);
+   const labels = {
+     clue: t("단서 추적", "Follow a clue"), relationship: t("마음의 변화", "A change of heart"), reversal: t("반전", "Twist"),
+   };
+   const alternatives = (["clue", "relationship", "reversal"] as const).flatMap(key => {
+     if (key === direction) return [];
+-    const words = motifsForDirection(motifs, key).filter(item => !item.personal).slice(0, 3).map(item => item.word);
++    const words = motifsForDirection(motifs, key).filter(item => !item.personal && !item.payoff).slice(0, 3).map(item => item.word);
+     return words.length ? [`${labels[key]} · ${words.join(", ")}`] : [];
+   });
+   return <div className="min-w-0 space-y-2 border-s-2 border-line-strong ps-3">
+     {matches.length > 0 && <label className="block font-semibold">{t("빈 회차에 이어 쓸 소재", "Motif for open episodes")}
+-      <select value={selected?.word ?? ""} className={referenceField} onChange={event => onChange(event.target.value)}>
++      <select value={selected ? motifKey(selected) : ""} className={referenceField} onChange={event => onChange(event.target.value)}>
+         <option value="">{t("직접 고르지 않기", "No selected motif")}</option>
+-        {matches.map(({ word, evidence, personal }) => <option value={word} key={word}>
+-          {personal ? t(`${word} · 내 소품 · 원고 ${evidence.length}편`, `${word} · My prop · ${evidence.length} episodes`)
+-            : t(`${word} · 원고 ${evidence.length}편에서 발견`, `${word} · Found in ${evidence.length} episodes`)}
+-        </option>)}
++        {matches.map(item => {
++          const { word, evidence, personal, payoff } = item;
++          return <option value={motifKey(item)} key={motifKey(item)}>
++            {payoff ? t(`${word} · 미회수 후보`, `${word} · Possible loose end`)
++              : personal ? t(`${word} · 내 소품 · 원고 ${evidence.length}편`, `${word} · My prop · ${evidence.length} episodes`)
++                : t(`${word} · 원고 ${evidence.length}편에서 발견`, `${word} · Found in ${evidence.length} episodes`)}
++          </option>;
++        })}
+       </select>
+     </label>}
++    {!selected && matches.some(item => item.payoff) && <p className="text-sm leading-6">
++      {t("미회수 후보를 고르면 어느 화에서 답을 보여 줄지 정할 수 있어요.",
++        "Choose a possible loose end to decide when to reveal the answer.")}
++    </p>}
++    {selected?.payoff && <>
++      <p className="text-sm leading-6">{t("대본에서 답을 찾지 못한 단어예요. 첫 단서와 최근 단서를 확인한 뒤 빈 화를 골라 주세요.",
++        "No clear answer was found in this script. Review the first and latest clues and choose an open episode.")}</p>
++      <MotifEvidence episodes={episodes} motif={selected} />
++      <label className="block font-semibold">{t("복선을 회수할 화", "Payoff episode")}
++        <select className={referenceField} value={target ?? ""}
++          onChange={event => onTarget(event.target.value ? Number(event.target.value) : undefined)}>
++          <option value="">{t("빈 화 선택", "Select an open episode")}</option>
++          {available.map(n => <option key={n} value={n}>{t(`${n}화`, `Ep. ${n}`)}</option>)}
++        </select>
++      </label>
++    </>}
+     {selected && anchors && <>
+       <p className="text-sm leading-6 [overflow-wrap:anywhere]">{t(`‘${selected.word}’ 소재로 ‘${labels[direction]}’ 전개를 제안해요. 직접 쓴 사건과 선택한 기획은 그대로 둬요.`,
+         `A “${labels[direction]}” idea inspired by “${selected.word}”. Your events and selected plans stay in place.`)}</p>
+-      {!selected.personal && <MotifEvidence episodes={episodes} motif={selected} />}
++      {!selected.personal && !selected.payoff && <MotifEvidence episodes={episodes} motif={selected} />}
+       <ol className="space-y-2 leading-6 [overflow-wrap:anywhere]" aria-label={t("소재별 사건 미리보기", "Suggested story beats")}>
+         {[...anchors].map(([index, turn]) => <li key={index}>
+-          <strong>{t(`${start + index}화`, `Ep. ${start + index}`)}</strong> · {turn[1]}
++          <strong>{t(`${start + index}화`, `Ep. ${start + index}`)}</strong>
++          {start + index === target && t(" · 회수", " · Payoff")} · {turn[1]}
+         </li>)}
+       </ol>
+     </>}
+@@ -61,12 +87,14 @@ export function StudioReferenceMotifs({ episodes, motifs, occupied, direction, k
+ export function MotifEvidence({ episodes, motif }: Pick<Props, "episodes"> & { readonly motif: ReferenceMotif }) {
+   const t = useBilingual("StudioEpisodeSequence");
+   return <details>
+-    <summary className="min-h-11 cursor-pointer py-3 font-semibold leading-5">{motif.personal
+-      ? t("내 소품이 나온 회차와 컷", "Where my prop appeared")
+-      : t("소재가 나온 회차와 컷", "Where this motif appeared")}</summary>
++    <summary className="min-h-11 cursor-pointer py-3 font-semibold leading-5">{motif.payoff
++      ? t("복선을 찾은 회차와 컷", "Where this clue appeared")
++      : motif.personal ? t("내 소품이 나온 회차와 컷", "Where my prop appeared")
++        : t("소재가 나온 회차와 컷", "Where this motif appeared")}</summary>
+     <ol className="max-h-60 space-y-1 overflow-y-auto text-sm leading-6 [overflow-wrap:anywhere]">
+-      {motif.evidence.map(({ source, panels }) => <li key={source}>
+-        {source + 1}. {episodes[source]?.title}
++      {motif.evidence.map(({ source, panels, episodeNumber }) => <li key={source}>
++        {episodeNumber !== undefined ? t(`${episodeNumber}화`, `Ep. ${episodeNumber}`)
++          : motif.payoff ? t("현재 대본", "Current script") : `${source + 1}. ${episodes[source]?.title ?? ""}`}
+         <span> · {panels.length ? t(`${panels.join(", ")}컷`, `Panel numbers ${panels.join(", ")}`)
+           : t("컷 번호 없음", "No panel numbers")}</span>
+       </li>)}
+diff --git a/apps/web/src/domains/creator/planning/episode-reference/StudioReferencePayoff.test.tsx b/apps/web/src/domains/creator/planning/episode-reference/StudioReferencePayoff.test.tsx
+new file mode 100644
+index 0000000000000000000000000000000000000000..cb2910ff359fcb6f7090a838e85ca7db28d55191
+--- /dev/null
++++ b/apps/web/src/domains/creator/planning/episode-reference/StudioReferencePayoff.test.tsx
+@@ -0,0 +1,101 @@
++// @vitest-environment jsdom
++
++import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
++import { afterEach, describe, expect, it, vi } from "vitest";
++import { StudioEpisodeReference } from "./StudioEpisodeReference";
++
++const body = "8화 도착\n1컷 은우: 편지는 어디에 숨겼어?\n2컷 약속을 잊지 마.\n10화\n1컷 기차가 온다.\n2컷 약속을 지켰어.\n3컷 편지를 기다렸다.";
++const click = (name: string) => fireEvent.click(screen.getByRole("button", { name }));
++const change = (label: string, value: string) => fireEvent.change(screen.getByLabelText(label), { target: { value } });
++const choose = () => change("빈 회차에 이어 쓸 소재", "payoff:편지");
++const target = () => screen.getByRole<HTMLSelectElement>("combobox", { name: "복선을 회수할 화" });
++const beats = () => screen.getByRole("list", { name: "소재별 사건 미리보기" });
++const button = () => screen.getByRole<HTMLButtonElement>("button", { name: "이 소재와 분량으로 5편 미리보기" });
++
++function setup() {
++  const preview = vi.fn();
++  const props = {
++    title: "원작", body: "1컷 원래 대본", start: 11, count: 5, reserved: new Set([1]), written: [2],
++    ko: true, onPreview: preview, problem: "", settingsProblem: "",
++  };
++  const root = render(<StudioEpisodeReference {...props} direction="clue" />);
++  click("여러 화 붙여넣기");
++  change("분석할 대본", body);
++  click("원고 분석하기");
++  return { preview, props, root };
++}
++
++afterEach(() => {
++  cleanup();
++  vi.unstubAllGlobals();
++});
++
++describe("웹툰·대본 분석에서 고른 복선 회수", () => {
++  it("회수한 약속은 제외하고 빈 화만 제안한다. 작가가 선택할 때까지 원고나 기획을 바꾸지 않는다", () => {
++    const network = vi.fn();
++    vi.stubGlobal("fetch", network);
++    const { preview } = setup();
++    expect(screen.getByRole("option", { name: /편지 · 미회수 후보/u })).toBeDefined();
++    expect(screen.queryByRole("option", { name: /약속 · 미회수 후보/u })).toBeNull();
++    expect(screen.queryByLabelText("복선을 회수할 화")).toBeNull();
++    choose();
++    expect(button().disabled).toBe(true);
++    expect(Array.from(target().options).map(option => option.value)).toEqual(["", "11", "14", "15"]);
++    const evidence = screen.getByText("복선을 찾은 회차와 컷");
++    fireEvent.click(evidence);
++    expect(evidence.parentElement?.textContent).toContain("8화");
++    expect(evidence.parentElement?.textContent).toContain("10화");
++    expect(evidence.parentElement?.textContent).toContain("3컷");
++    change("복선을 회수할 화", "14");
++    expect(within(beats()).getAllByRole("listitem")).toHaveLength(2);
++    expect(beats().textContent).toContain("14화");
++    expect(beats().textContent).not.toContain("15화");
++    expect(beats().textContent).not.toMatch(/은우|어디에 숨겼어|기다렸다/u);
++    expect(preview).not.toHaveBeenCalled();
++    fireEvent.click(button());
++    expect(preview).toHaveBeenCalledExactlyOnceWith({
++      motif: { payoff: "편지", episode: 14 }, repeat: [2, 3], targets: [2, 0, 3, 2, 3], rhythm: undefined,
++    });
++    expect(screen.getByRole<HTMLTextAreaElement>("textbox", { name: "분석할 대본" }).value).toBe(body);
++    expect(network).not.toHaveBeenCalled();
++  });
++
++  it("사건을 쓴 화로 바뀌면 다시 선택하도록 하고 다른 원고에 이전 결말을 남기지 않는다", () => {
++    const { preview, props, root } = setup();
++    choose();
++    change("복선을 회수할 화", "15");
++    const clue = beats().textContent;
++    root.rerender(<StudioEpisodeReference {...props} direction="relationship" />);
++    expect(beats().textContent).not.toBe(clue);
++    root.rerender(<StudioEpisodeReference {...props} direction="relationship" written={[2, 4]} />);
++    expect(target().value).toBe("");
++    expect(button().disabled).toBe(true);
++    root.rerender(<StudioEpisodeReference {...props} direction="relationship" />);
++    expect(target().value).toBe("");
++    change("분석할 대본", "1화\n1컷 편지의 주인이 드러났다.");
++    click("원고 분석하기");
++    expect(screen.queryByLabelText("복선을 회수할 화")).toBeNull();
++    expect(screen.queryByRole("option", { name: /미회수 후보/u })).toBeNull();
++    expect(preview).not.toHaveBeenCalled();
++  });
++
++  it("작가가 같은 이름을 내 소품으로 찾아도 회수 후보를 별도로 선택할 수 있다", () => {
++    const { preview, props, root } = setup();
++    root.rerender(<StudioEpisodeReference {...props} defaultPanels={12} direction="clue" />);
++    fireEvent.click(screen.getByText("내 소품 찾기"));
++    change("찾을 소품 이름", "편지");
++    click("원고 분석하기");
++    expect(screen.getByRole<HTMLOptionElement>("option", { name: /편지 · 내 소품/u }).value).toBe("편지");
++    choose();
++    change("복선을 회수할 화", "11");
++    expect(within(beats()).getAllByRole("listitem")).toHaveLength(1);
++    click("이 소재로 5편 미리보기");
++    expect(preview).toHaveBeenLastCalledWith({ motif: { payoff: "편지", episode: 11 }, rhythm: undefined });
++    change("빈 회차에 이어 쓸 소재", "편지");
++    expect(screen.queryByLabelText("복선을 회수할 화")).toBeNull();
++    click("이 소재로 5편 미리보기");
++    expect(preview).toHaveBeenLastCalledWith({ motif: { prop: "편지" }, rhythm: undefined });
++    choose();
++    expect(target().value).toBe("");
++  });
++});
+diff --git a/apps/web/src/domains/creator/planning/episode-reference/StudioReferencePlan.tsx b/apps/web/src/domains/creator/planning/episode-reference/StudioReferencePlan.tsx
+index f43355d81b9845265a5193a83978844046e53629..6a78606ec4eb3ef742dffd911e82f24ba1429808 100644
+--- a/apps/web/src/domains/creator/planning/episode-reference/StudioReferencePlan.tsx
++++ b/apps/web/src/domains/creator/planning/episode-reference/StudioReferencePlan.tsx
+@@ -4,7 +4,7 @@ import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+ import { MAX_STORY_PANELS } from "../story-panel-count";
+ import type { StoryDirection } from "../story-continuation";
+ import { referenceTargets, type ReferenceEpisode, type ReferenceMethod, type ReferenceSelection } from "./episode-reference";
+-import { asStoryMotif, motifsForDirection, referenceMotifs, type ReferenceMotif } from "./reference-motifs";
++import { asStoryMotif, motifKey, motifsForDirection, referenceMotifs, type ReferenceMotif } from "./reference-motifs";
+ import { MotifEvidence, StudioReferenceMotifs } from "./StudioReferenceMotifs";
+ import { ReferenceCheck } from "./ReferenceCheck";
+ import { referenceButton, referenceField } from "./reference-styles";
+@@ -28,8 +28,8 @@ export interface ReferenceDestination {
+   readonly onSuggest?: (idea: string) => void;
+ }
+
+-export function StudioReferencePlan({ episodes, tracked, start, count, reserved, defaultPanels, problem, settingsProblem, direction, written, ko, onPreview, onSuggest }:
+-  ReferenceDestination & { readonly episodes: readonly ReferenceEpisode[]; readonly tracked?: ReferenceMotif }) {
++export function StudioReferencePlan({ episodes, tracked, payoffs, start, count, reserved, defaultPanels, problem, settingsProblem, direction, written, ko, onPreview, onSuggest }:
++  ReferenceDestination & { readonly episodes: readonly ReferenceEpisode[]; readonly tracked?: ReferenceMotif; readonly payoffs: readonly ReferenceMotif[] }) {
+   const t = useBilingual("StudioEpisodeSequence");
+   const manual = defaultPanels !== undefined;
+   const [values, setValues] = useState(() => episodes.map(item => item.count ? String(item.count) : ""));
+@@ -43,17 +43,23 @@ export function StudioReferencePlan({ episodes, tracked, start, count, reserved,
+   const budgetHint = useId();
+   const [inserted, setInserted] = useState(false);
+   const [word, setWord] = useState("");
++  const [payoffEpisode, setPayoffEpisode] = useState<number>();
+   const occupied = new Set([...reserved, ...written]);
+   const motifs = useMemo(() => {
+     const found = referenceMotifs(episodes);
+-    if (!tracked) return found;
++    if (!tracked) return [...payoffs, ...found];
+     const others = found.filter(item => item.word.toLowerCase() !== tracked.word.toLowerCase());
+-    return tracked.evidence.length ? [tracked, ...others] : others;
+-  }, [episodes, tracked]);
+-  const selected = occupied.size < count && word ? motifsForDirection(motifs, direction).find(item => item.word === word) : undefined;
+-  const motif = selected && asStoryMotif(selected);
++    return tracked.evidence.length ? [tracked, ...payoffs, ...others] : [...payoffs, ...others];
++  }, [episodes, tracked, payoffs]);
++  const selected = occupied.size < count && word ? motifsForDirection(motifs, direction).find(item => motifKey(item) === word) : undefined;
+   if (word && !selected) setWord("");
+-  const blocked = selected ? settingsProblem : problem;
++  const available = selected?.payoff
++    ? Array.from({ length: count }, (_, i) => i).filter(i => !occupied.has(i)).map(i => start + i) : [];
++  const target = payoffEpisode !== undefined && available.includes(payoffEpisode) ? payoffEpisode : undefined;
++  if (payoffEpisode !== undefined && target === undefined) setPayoffEpisode(undefined);
++  const motif = selected && asStoryMotif(selected, target);
++  const blocked = selected && !motif ? t("복선을 회수할 화를 골라 주세요.", "Choose the episode for the payoff.")
++    : selected ? settingsProblem : problem;
+   const needsCheck = episodes.some(item => item.check);
+   const free = count - reserved.size;
+   const max = free * MAX_STORY_PANELS;
+@@ -121,7 +127,8 @@ export function StudioReferencePlan({ episodes, tracked, start, count, reserved,
+       </>}
+     </>}
+     <StudioReferenceMotifs episodes={episodes} motifs={motifs} occupied={occupied} direction={direction}
+-      ko={ko} start={start} count={count} selected={selected} onChange={setWord} />
++      ko={ko} start={start} count={count} selected={selected} onChange={key => { setWord(key); setPayoffEpisode(undefined); }}
++      motif={motif} available={available} target={target} onTarget={setPayoffEpisode} />
+     {!selected && turn && idea && (onSuggest || inserted) && <div className="space-y-2 border-s-2 border-line-strong ps-3">
+       <h5 className="font-semibold">{cue[turn.cue]}</h5>
+       <p className="leading-6">{idea}</p>
+diff --git a/apps/web/src/domains/creator/planning/episode-reference/read-script-reference.ts b/apps/web/src/domains/creator/planning/episode-reference/read-script-reference.ts
+index 38a2ed6aa3309f78989a7e1847db6c07919e6dbe..8e196b5569b6e7eaaccee2f7f5f8633793d5f886 100644
+--- a/apps/web/src/domains/creator/planning/episode-reference/read-script-reference.ts
++++ b/apps/web/src/domains/creator/planning/episode-reference/read-script-reference.ts
+@@ -1,9 +1,11 @@
+-import type { EpisodeSource } from "../../storyworld/reverse-analysis/reverse-analysis-types";
++import type { EpisodeSource, ParsedEpisodeLine } from "../../storyworld/reverse-analysis/reverse-analysis-types";
+ import { extractEpisodeLines, parseEpisodeSourcesFromText } from "../../storyworld/reverse-analysis/reverse-episode-parser";
+ import { detectCliffhangerKind } from "../../storyworld/reverse-analysis/reverse-style-dna-extractor";
+ import { buildStudioStoryAdaptationPlan, incompleteStoryPlan, MAX_STORY_CHAPTERS, MAX_STORY_SCRIPT_CHARS } from "../story-adaptation";
+ import { readSubplotCues } from "../story-subplots";
+ import type { ReferenceEpisode } from "./episode-reference";
++import type { ReferenceMotif } from "./reference-motifs";
++import { openPayoffs } from "./reference-payoff";
+ import { panelMarker, sceneMarker } from "./script-markers";
+
+ // 따옴표 주변 지문에서 추정한 화자는 복원 대본에 옮기지 않는다.
+@@ -15,7 +17,8 @@ function explicitSpeaker(raw: string, name?: string) {
+ }
+
+ function scriptMetrics(
+-  episode: EpisodeSource, onDialogue?: (panel: number, text: string, speaker?: string) => void,
++  episode: EpisodeSource, lines: readonly ParsedEpisodeLine[],
++  onDialogue?: (panel: number, text: string, speaker?: string) => void,
+   onContent?: (panel: number | undefined, text: string) => void,
+ ): ReferenceEpisode {
+   const panels: { number: number; dialogue: number; characters: number; cues: string[]; written: boolean }[] = [];
+@@ -35,7 +38,6 @@ function scriptMetrics(
+     if (sceneMarker.test(line)) scenes++;
+     return marker ? marker[3] ?? "" : line;
+   });
+-  const { lines } = extractEpisodeLines({ ...episode, rawText: content.join("\n") });
+   const speakers = new Set<string>();
+   const unnumberedCues = new Set<string>();
+   let dialogue = 0;
+@@ -74,7 +76,7 @@ function scriptMetrics(
+
+ export type ScriptReferenceResult =
+   | { readonly error: "empty" | "size" | "episodes" | "empty-episode" }
+-  | { readonly episodes: readonly ReferenceEpisode[] };
++  | { readonly episodes: readonly ReferenceEpisode[]; readonly payoffs: readonly ReferenceMotif[] };
+
+ export function readScriptReference(
+   text: string, title: string, split: boolean, onDialogue?: (index: number, position: number, text: string, speaker?: string) => void,
+@@ -91,7 +93,9 @@ export function readScriptReference(
+     const lines = source.rawText.split("\n");
+     if (lines.length > 8000 || lines.some(line => line.length > 4096)) return { error: "size" };
+   }
+-  return { episodes: sources.map((source, i) => scriptMetrics(source,
++  const parsed = sources.map(source => extractEpisodeLines(source).lines);
++  const episodes = sources.map((source, i) => scriptMetrics(source, parsed[i] ?? [],
+     onDialogue && ((panel, line, speaker) => onDialogue(i, panel, line, speaker)),
+-    onContent && ((panel, line) => onContent(i, panel, line)))) };
++    onContent && ((panel, line) => onContent(i, panel, line))));
++  return { episodes, payoffs: openPayoffs(episodes, parsed.flat(), split) };
+ }
+diff --git a/apps/web/src/domains/creator/planning/episode-reference/reference-motifs.ts b/apps/web/src/domains/creator/planning/episode-reference/reference-motifs.ts
+index afad5cb3bd2c7f6edcb35115af866f6d7f3caf4f..c0f7823695511dbd696cc26a5af49fd4b935e95a 100644
+--- a/apps/web/src/domains/creator/planning/episode-reference/reference-motifs.ts
++++ b/apps/web/src/domains/creator/planning/episode-reference/reference-motifs.ts
+@@ -1,10 +1,12 @@
+ import type { StoryDirection } from "../story-continuation";
+ import { matchSubplot } from "../story-subplots";
+ import type { StoryMotif } from "../story-prop-thread";
++import type { PayoffTopic } from "../story-payoff";
+ import type { ReferenceEpisode } from "./episode-reference";
+
+ interface Occurrence {
+   readonly source: number;
++  readonly episodeNumber?: number;
+   readonly panels: readonly number[];
+ }
+
+@@ -12,6 +14,7 @@ export interface ReferenceMotif {
+   readonly word: string;
+   readonly evidence: readonly Occurrence[];
+   readonly personal?: boolean;
++  readonly payoff?: PayoffTopic;
+ }
+
+ /** ‘한 컷에 여러 번’보다 ‘여러 화에 걸쳐’ 등장한 소재를 먼저 보여 준다. */
+@@ -38,10 +41,15 @@ export function referenceMotifs(episodes: readonly ReferenceEpisode[]): readonly
+     .sort((a, b) => b.evidence.length - a.evidence.length || (b.evidence.at(-1)?.source ?? 0) - (a.evidence.at(-1)?.source ?? 0));
+ }
+
+-export function asStoryMotif(item: ReferenceMotif): StoryMotif {
++export function motifKey(item: ReferenceMotif) {
++  return item.payoff ? "payoff:" + item.payoff : item.word;
++}
++
++export function asStoryMotif(item: ReferenceMotif, episode?: number): StoryMotif | undefined {
++  if (item.payoff) return episode === undefined ? undefined : { payoff: item.payoff, episode };
+   return item.personal ? { prop: item.word } : item.word;
+ }
+
+ export function motifsForDirection(motifs: readonly ReferenceMotif[], direction: StoryDirection) {
+-  return motifs.filter(motif => motif.personal || matchSubplot(direction, true, [motif.word]));
++  return motifs.filter(motif => motif.payoff || motif.personal || matchSubplot(direction, true, [motif.word]));
+ }
+diff --git a/apps/web/src/domains/creator/planning/episode-reference/reference-payoff.test.ts b/apps/web/src/domains/creator/planning/episode-reference/reference-payoff.test.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..a7d16aa623a190b97139f76b6f5e3e6846f47d30
+--- /dev/null
++++ b/apps/web/src/domains/creator/planning/episode-reference/reference-payoff.test.ts
+@@ -0,0 +1,103 @@
++import { describe, expect, it } from "vitest";
++import { draftEpisodeSequence, reviewedEpisodes, type EpisodeSequenceInput } from "../story-episode-sequence";
++import { selectedStoryThread } from "../story-prop-thread";
++import { placeStoryThread } from "../story-subplots";
++import { readScriptReference } from "./read-script-reference";
++
++const source = { title: "10화", number: 11, body: "", synopsis: "", logline: "" };
++const input: EpisodeSequenceInput = { source, count: 5, direction: "clue", events: "", finale: "", lead: "", ko: true };
++
++function hints(text: string, split = true) {
++  const result = readScriptReference(text, "작업 중인 대본", split);
++  if ("error" in result) throw new Error(result.error);
++  return result.payoffs;
++}
++
++describe("미회수 복선으로 쓸 수 있는 단서", () => {
++  it("8화와 10화의 단서에서 대사, 화자, 제목을 떼고 처음과 최근 위치만 넘긴다", () => {
++    const text = "8화 유리산\n1컷 소희: 잘 접어 둔 편지 봤어?\n2컷 편지에 묻은 모래를 턴다.\n10화 밤\n컷 1\n[소희] 편지의 주인이 아직 안 밝혀졌어.";
++    const item = hints(text).find(item => item.payoff === "편지");
++    expect(item).toEqual({ word: "편지", payoff: "편지", evidence: [
++      { source: 0, episodeNumber: 8, panels: [1] }, { source: 1, episodeNumber: 10, panels: [1] },
++    ] });
++    expect(JSON.stringify(hints(text))).not.toMatch(/소희|유리산|모래|주인이|밤/u);
++  });
++
++  it("현재 대본과 컷 번호 없는 지문에 회차나 컷 수를 지어내지 않는다", () => {
++    expect(hints("장면 1 — 항구\n아직 약속을 못 지켰어.", false)).toEqual([
++      { word: "약속", payoff: "약속", evidence: [{ source: 0, panels: [] }] },
++    ]);
++    expect(hints("9화\n1컷 편지는?\n2컷 편지는 여기 있어.\n3컷 편지를 접는다.")[0]?.evidence)
++      .toEqual([{ source: 0, episodeNumber: 9, panels: [1, 3] }]);
++  });
++
++  it.each([
++    "8화\n1컷 약속이 있어.\n10화\n1컷 약속을 지켰어.",
++    "8화\n1컷 약속을 지켰어.\n2컷 약속을 다시 하자.",
++    "8화\n1컷 편지의 주인을 찾는다.\n2컷 편지의 주인이 드러났다.\n3컷 편지가 또 왔다.",
++    "8화\n1컷 편지의 비밀이 드러났다.",
++    "8화\n1컷 [소품: 봉인]\n2컷 반지: 예언자야?\n3컷 일기예보가 틀렸어.",
++    "8화\n1컷 약속을 했다.\n8화\n1컷 두 번째 약속.",
++    "9화\n1컷 편지가 왔다.\n8화\n1컷 편지는 어디 있지?",
++    "3화\n1컷 일기장이 있다.\n3컷 일기가 젖어 있다.",
++    "3화\n1컷 숨긴 게 있나?\n2컷 사라진 화분.",
++  ])("답이 나왔거나 순서가 불확실하거나 대상이 아닌 단서는 제외한다 · %s", text => {
++    expect(hints(text)).toEqual([]);
++  });
++});
++
++describe("복선을 회수할 회차 지정", () => {
++  it.each(["편지", "약속", "열쇠", "일기", "반지", "예언", "비밀", "봉인", "정체", "표식"] as const)(
++    "‘%s’ 단서의 단편과 연재 초안은 고른 화에서 다른 세 가지 결말을 보여 준다", payoff => {
++      for (const ko of [true, false]) {
++        const endings = new Set<string>();
++        for (const direction of ["clue", "relationship", "reversal"] as const) {
++          const motif = { payoff, episode: 13 };
++          const story = selectedStoryThread(motif, direction, ko);
++          if (!story) throw new Error(payoff);
++          endings.add(story[4][1]);
++          if (ko) expect(story[4][1]).toContain(payoff);
++          else expect(story[4][1]).toMatch(/^[A-Z]/u);
++          const rows = draftEpisodeSequence({ ...input, direction, ko, motif, defaultPanels: 3 });
++          expect(rows).toHaveLength(5);
++          expect(rows[2]?.summary).toBe(story[4][1]);
++          expect(rows.filter(row => row.summary === story[4][1])).toHaveLength(1);
++          const one = draftEpisodeSequence({ ...input, count: 1, direction, ko, motif: { payoff, episode: 11 }, defaultPanels: 1 });
++          expect(one[0]?.draft.body).toContain(story[4][1]);
++          expect(one[0]?.draft.body).not.toContain(story[0][1]);
++        }
++        expect(endings.size).toBe(3);
++      }
++    },
++  );
++
++  it.each([1, 2, 3, 4, 5, 7, 100])("%i편에서 미리 보여 준 사건과 생성한 대본이 일치한다", count => {
++    const motif = { payoff: "편지", episode: 10 + count } as const;
++    const story = selectedStoryThread(motif, "clue", true);
++    if (!story) throw new Error("편지");
++    const beats = placeStoryThread(story, count, new Set(), count - 1);
++    expect(beats.size).toBe(Math.min(5, count));
++    expect(beats.get(count - 1)).toBe(story[4]);
++    const rows = draftEpisodeSequence({ ...input, motif, count, defaultPanels: 3 });
++    expect(rows).toHaveLength(count);
++    for (const [index, turn] of beats) expect(rows[index]?.draft.body).toContain(turn[1]);
++    expect(reviewedEpisodes(rows, true)).toHaveLength(count);
++  });
++
++  it("기존 기획과 직접 쓴 사건·결말을 그대로 두고 회수 장면과 분량을 함께 배치한다", () => {
++    const saved = { episodeId: "preserved", title: "내 제목", body: "원본\n한 줄\n", targetCutCount: 15 };
++    const motif = { payoff: "편지", episode: 15 } as const;
++    const rows = draftEpisodeSequence({ ...input, events: "\n\n직접 쓴 사건", finale: "정해 둔 끝.",
++      motif, planned: new Map([[12, saved]]), panelTargets: [1, 0, 2, 12, 4] });
++    expect(rows.map(row => row.count)).toEqual(["1", "15", "2", "12", "4"]);
++    expect(rows[1]?.draft).toBe(saved);
++    expect(rows[2]?.draft.body).toContain("직접 쓴 사건");
++    expect(rows[4]?.draft.body).toContain(selectedStoryThread(motif, "clue", true)?.[4][1]);
++    expect(rows[4]?.draft.body.endsWith("정해 둔 끝.")).toBe(true);
++  });
++
++  it.each([10, 11, 12, 13.2, 16, NaN, Infinity])("사건이 있는 화나 범위 밖의 %s화로 임의 이동하지 않는다", episode => {
++    const planned = new Map([[12, { episodeId: "keep", body: "내 글", title: "이미 쓴 화" }]]);
++    expect(draftEpisodeSequence({ ...input, motif: { payoff: "편지", episode }, planned, events: "손대지 않을 사건" })).toEqual([]);
++  });
++});
+diff --git a/apps/web/src/domains/creator/planning/episode-reference/reference-payoff.ts b/apps/web/src/domains/creator/planning/episode-reference/reference-payoff.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..a1a4a8b5260f478633cd3597707857ac00afdcb0
+--- /dev/null
++++ b/apps/web/src/domains/creator/planning/episode-reference/reference-payoff.ts
+@@ -0,0 +1,39 @@
++import type { ParsedEpisodeLine } from "../../storyworld/reverse-analysis/reverse-analysis-types";
++import { extractForeshadows } from "../../storyworld/reverse-analysis/reverse-foreshadows";
++import { isPayoffTopic } from "../story-payoff";
++import type { ReferenceEpisode } from "./episode-reference";
++import type { ReferenceMotif } from "./reference-motifs";
++
++// 원고 순서와 컷 위치를 확인할 수 있는 경우에만 제안한다. 작가가 적은 문장과 제목은 전달하지 않는다.
++export function openPayoffs(
++  episodes: readonly ReferenceEpisode[], lines: readonly ParsedEpisodeLine[], showEpisodeNumbers: boolean,
++): readonly ReferenceMotif[] {
++  const index = new Map<number, number>();
++  let previous = 0;
++  for (const [i, { script }] of episodes.entries()) {
++    const number = script?.episodeNumber;
++    if (!script || script.omitted || script.numberingIssue || !number || !Number.isSafeInteger(number) || number <= previous) return [];
++    index.set(number, i);
++    previous = number;
++  }
++  const result: ReferenceMotif[] = [];
++  for (const { keyword, status, evidence } of extractForeshadows(lines)) {
++    if (status !== "open" || !isPayoffTopic(keyword)) continue;
++    const positions = new Map<number, Set<number>>();
++    for (const hit of evidence) {
++      const source = index.get(hit.episodeNumber);
++      if (source === undefined || hit.phase !== "setup") continue;
++      const panels = positions.get(source) ?? new Set<number>();
++      if (hit.cutNumber !== undefined) panels.add(hit.cutNumber);
++      positions.set(source, panels);
++    }
++    if (positions.size) result.push({
++      word: keyword, payoff: keyword,
++      evidence: Array.from(positions, ([source, panels]) => ({
++        source, panels: [...panels],
++        ...(showEpisodeNumbers ? { episodeNumber: episodes[source]?.script?.episodeNumber } : {}),
++      })),
++    });
++  }
++  return result;
++}
+diff --git a/apps/web/src/domains/creator/planning/story-episode-sequence.ts b/apps/web/src/domains/creator/planning/story-episode-sequence.ts
+index f854b111adacc6eb3dbb1a1b6546726d657e410c..d959b086bbd9da6448b1fc2170ddfa8583755560 100644
+--- a/apps/web/src/domains/creator/planning/story-episode-sequence.ts
++++ b/apps/web/src/domains/creator/planning/story-episode-sequence.ts
+@@ -172,6 +172,8 @@ export function draftEpisodeSequence(input: EpisodeSequenceInput, prior: readonl
+   const { reserved, links } = sequenceAnchors(input, events, opening);
+   const turns = storyTurns({
+     direction: input.direction, ko, guided, opening, count, reserved, selectedThread,
++    payoffAt: input.motif && typeof input.motif === "object" && "payoff" in input.motif
++      ? input.motif.episode - source.number : undefined,
+     prior: prior.flatMap(row => [row.summary, closing(row.draft.body)]),
+     clues: [source.nextOpening ?? "", location ?? "", opening, recentScript(source.body, 700), source.synopsis.slice(-300), source.logline],
+   });
+diff --git a/apps/web/src/domains/creator/planning/story-prop-thread.ts b/apps/web/src/domains/creator/planning/story-prop-thread.ts
+index 23702a0c67b73dd804d176d0c2ff4e8812a4e944..9d9d913926b02d37bf0639fb61ca490f64b44ced 100644
+--- a/apps/web/src/domains/creator/planning/story-prop-thread.ts
++++ b/apps/web/src/domains/creator/planning/story-prop-thread.ts
+@@ -1,9 +1,10 @@
+ import { resolveJosa } from "@/shared/lib/resolve-josa";
+ import type { StoryDirection } from "./story-continuation";
++import { payoffThread, type PayoffTopic } from "./story-payoff";
+ import { matchSubplot, type StoryThread } from "./story-subplots";
+
+ // 기존 목록의 소재와 작가가 직접 입력한 소품을 구분한다. 임의의 분석 문장을 대본에 넣지 않는다.
+-export type StoryMotif = string | { readonly prop: string };
++export type StoryMotif = string | { readonly prop: string } | { readonly payoff: PayoffTopic; readonly episode: number };
+
+ export function propName(raw: string) {
+   const word = raw.normalize("NFC").trim().replace(/[ \t]+/gu, " ");
+@@ -13,6 +14,10 @@ export function propName(raw: string) {
+
+ export function selectedStoryThread(motif: StoryMotif, direction: StoryDirection, ko: boolean): StoryThread | undefined {
+   if (typeof motif === "string") return matchSubplot(direction, ko, [motif]);
++  if (motif && "payoff" in motif) {
++    if (!Number.isSafeInteger(motif.episode) || motif.episode < 1) return;
++    return payoffThread(motif.payoff, direction, ko);
++  }
+   if (typeof motif?.prop !== "string") return undefined;
+   const prop = propName(motif.prop);
+   if (!prop) return undefined;
+diff --git a/apps/web/src/domains/creator/planning/story-sequence-scenes.ts b/apps/web/src/domains/creator/planning/story-sequence-scenes.ts
+index 32752f62ae46a454fb394c2aadd51b9fd5974eb9..963a94ed4553456c27f3ec146897e38a5f4fe971 100644
+--- a/apps/web/src/domains/creator/planning/story-sequence-scenes.ts
++++ b/apps/web/src/domains/creator/planning/story-sequence-scenes.ts
+@@ -387,6 +387,7 @@ export function sceneReaction(opening: string, position: number, ko: boolean): s
+
+ interface StoryTurnsInput {
+   readonly selectedThread?: StoryThread;
++  readonly payoffAt?: number;
+   readonly direction: StoryDirection;
+   readonly ko: boolean;
+   readonly guided: boolean;
+@@ -404,7 +405,7 @@ export function storyTurns(input: StoryTurnsInput): SceneTurn[] {
+   const stories = availableSubplots(direction, ko);
+   const slots = Array.from<SceneTurn | undefined>({ length: count });
+   if (input.selectedThread) {
+-    const anchors = placeStoryThread(input.selectedThread, count, input.reserved);
++    const anchors = placeStoryThread(input.selectedThread, count, input.reserved, input.payoffAt);
+     if (!anchors.size) return [];
+     for (const [index, turn] of anchors) slots[index] = turn;
+     return fillIntervals(slots, input, gaps, stories.filter(story => story !== input.selectedThread));
+diff --git a/apps/web/src/domains/creator/planning/story-subplots.ts b/apps/web/src/domains/creator/planning/story-subplots.ts
+index 37daf863ab009611d6bc366fe0d9f3dac6619414..79ef2d8679e948e7d42b75ed1c9c927c0b68bd76 100644
+--- a/apps/web/src/domains/creator/planning/story-subplots.ts
++++ b/apps/web/src/domains/creator/planning/story-subplots.ts
+@@ -35,10 +35,14 @@ export function readSubplotCues(text: string): readonly string[] {
+ }
+
+ /** 5단계 중 앞뒤 사건을 남기고, 직접 쓴 사건과 저장한 기획을 제외한 자리에만 놓는다. */
+-export function placeStoryThread(story: StoryThread, count: number, reserved: ReadonlySet<number>) {
++export function placeStoryThread(story: StoryThread, count: number, reserved: ReadonlySet<number>, payoffAt?: number) {
+   const slots = new Map<number, SceneTurn>();
+-  const open = Array.from({ length: count }, (_, i) => i).filter(i => !reserved.has(i));
++  // 회수 위치를 지정했을 때는 다른 화로 옮기지 않는다. 한 화만 남으면 그 자리에서 바로 답을 보여 준다.
++  if (payoffAt !== undefined && (!Number.isSafeInteger(payoffAt) || payoffAt < 0 || payoffAt >= count || reserved.has(payoffAt))) return slots;
++  const length = payoffAt === undefined ? count : payoffAt + 1;
++  const open = Array.from({ length }, (_, i) => i).filter(i => !reserved.has(i));
+   if (!open.length) return slots;
++  if (payoffAt !== undefined && open.length === 1) return slots.set(payoffAt, story[4]);
+   const beats = [[0], [0, 4], [0, 2, 4], [0, 2, 3, 4]][open.length - 1] ?? [0, 1, 2, 3, 4];
+   beats.forEach((index, i) => {
+     const target = open[open.length <= 5 ? i : Math.round(i * (open.length - 1) / 4)];
+diff --git a/scripts/ci-required-vitest-targets.txt b/scripts/ci-required-vitest-targets.txt
+index 2873e3c7a95ad46102af1f0d1e567212244178f8..cc6dc83f461ef21e5b3a5517e40276349626c34e 100644
+--- a/scripts/ci-required-vitest-targets.txt
++++ b/scripts/ci-required-vitest-targets.txt
+@@ -1525,9 +1525,11 @@ apps/web/src/domains/creator/planning/StudioProjectStoryPlanning.test.tsx
+ apps/web/src/domains/creator/planning/StudioStoryPanelCount.test.tsx
+ apps/web/src/domains/creator/planning/episode-reference/StudioEpisodeReference.test.tsx
+ apps/web/src/domains/creator/planning/episode-reference/StudioPageGroups.test.tsx
++apps/web/src/domains/creator/planning/episode-reference/StudioReferencePayoff.test.tsx
+ apps/web/src/domains/creator/planning/episode-reference/episode-reference.test.ts
+ apps/web/src/domains/creator/planning/episode-reference/recovered-script.test.ts
+ apps/web/src/domains/creator/planning/episode-reference/reference-image-groups.test.ts
++apps/web/src/domains/creator/planning/episode-reference/reference-payoff.test.ts
+ apps/web/src/domains/creator/planning/episode-reference/reference-prop.test.ts
+ apps/web/src/domains/creator/planning/episode-reference/reference-rhythm.test.ts
+ apps/web/src/domains/creator/planning/episode-reference/script-comparison.test.ts

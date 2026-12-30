@@ -23,6 +23,8 @@ export interface ShotReverseObservationInput {
   readonly dutchRollDegrees?: number;
   /** 기준 인물 신장 (m, 기본 1.65m) */
   readonly subjectHeightMeters?: number;
+  /** 인물을 옮기지 않고 현재 배치 위치를 기준으로 구도를 잡는다. */
+  readonly subjectBase?: readonly [number, number, number];
 }
 
 export interface ShotReversePixelAnalysisResult {
@@ -416,14 +418,18 @@ export function solveCameraFromShotObservation(
       : subjectHeightMeters;
   const desiredFill = clamp(occupancyRatio * 1.15, 0.22, 0.88);
   const rawDistance = (visibleVerticalMeters * 0.5) / (Math.tan(halfFovRad) * desiredFill);
-  const distanceMeters = roundTo(clamp(rawDistance, 1.0, 12.0), 2);
+  const desiredDistance = roundTo(clamp(rawDistance, 1.0, 12.0), 2);
 
   // 4. 3D 좌표 계산 (Z+ 정면, Y+ 상향)
-  const targetX = roundTo(-subjectOffsetX * 0.9, 3);
-  const targetZ = 0;
+  const [baseX, baseY, targetZ] = observation.subjectBase?.every(Number.isFinite) ? observation.subjectBase : [0, 0, 0];
+  const targetX = baseX + roundTo(-subjectOffsetX * 0.9, 3);
+  // 이미지에서 읽은 수평선은 바닥·상한에 닿아도 유지한다. 프리셋은 기존 거리를 쓴다.
+  const rise = Math.sin(pitchRad);
+  const limit = rise > 0 ? (targetY - 0.22) / rise : rise < 0 ? (6.8 - targetY) / -rise : Infinity;
+  const distanceMeters = meta.presetId ? desiredDistance : Math.min(desiredDistance, limit);
   const horizontalDist = distanceMeters * Math.cos(pitchRad);
-  const rawCamHeight = targetY - distanceMeters * Math.sin(pitchRad);
-  const cameraHeightMeters = roundTo(clamp(rawCamHeight, 0.22, 6.8), 2);
+  const rawCamHeight = clamp(targetY - distanceMeters * rise, 0.22, 6.8);
+  const cameraHeightMeters = baseY + (meta.presetId ? roundTo(rawCamHeight, 2) : rawCamHeight);
 
   // 로우/하이 앵글 시 입체감을 살리기 위해 살짝 3/4 측면 오프셋 부여
   const sideYawOffset = Math.abs(pitchDeg) > 12 ? 0.35 : 0.18;
@@ -432,7 +438,7 @@ export function solveCameraFromShotObservation(
     cameraHeightMeters,
     roundTo(targetZ + horizontalDist * Math.cos(sideYawOffset), 3),
   ];
-  const target: readonly [number, number, number] = [targetX, roundTo(targetY, 3), targetZ];
+  const target: readonly [number, number, number] = [targetX, baseY + roundTo(targetY, 3), targetZ];
   const up = createStudioBg3dCameraUpForDutchRoll({ position, target }, dutchRollDegrees)
     ?? ([0, 1, 0] as const);
 
