@@ -71,6 +71,25 @@ describe("복선과 회수 후보의 순서", () => {
     });
   });
 
+  it.each([
+    ["편지", "편지만은 꼭 찾아야 해", "편지는 어디에?", "편지를 돌려받았다"],
+    ["편지", "편지라도 찾아야 해", "편지가 없다", "편지를 돌려받았다"],
+    ["열쇠", "열쇠로는 무엇을 열까?", "열쇠는 어디에?", "열쇠의 정체가 드러났다"],
+    ["편지", "편지를 찾는다", "편지가 없다", "편지를 돌려받았지만 아직 읽지는 않았어"],
+    ["편지", "편지를 찾는다", "편지가 없다", "편지를 돌려받았다. “고마워”라고 말했다."],
+    ["편지", "편지를 찾는다", "편지가 없다", "편지를… 돌려받았다."],
+    ["편지", "편지를 찾는다", "편지가 없다", "편지를... 돌려받았다."],
+  ])("조사 결합과 문장 내 회수 표현을 보존한다 · %s", (term, setup, alternate, answer) => {
+    const item = find("1화\n1컷 " + setup + "\n2화\n1컷 " + answer, term);
+    expect(item).toMatchObject({ status: "paid", openEpisodes: [1], payoffEpisodes: [2] });
+    expect(find("1화\n1컷 " + alternate + "\n2화\n1컷 " + answer, term)?.status).toBe("paid");
+  });
+
+  it("인용문 주변의 발화자 이름과 서로 다른 문장의 단어는 단서로 만들지 않는다", () => {
+    expect(find("1화\n1컷 편지가 말했다. “고마워”")).toBeUndefined();
+    expect(find("1화\n1컷 소리: 편지를 찾지 못했지만 아직 노력하고 있어.")).toMatchObject({ status: "open", payoffEpisodes: [] });
+  });
+
   it("이전 보고서에 없는 회수 구분과 컷 번호는 만들어 내지 않는다", () => {
     expect(foreshadowPosition({ episodeNumber: 5, episodeTitle: "항구", quote: "편지", basis: "inferred" })).toBe("5화 · 근거");
   });

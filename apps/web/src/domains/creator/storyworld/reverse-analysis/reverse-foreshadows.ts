@@ -20,13 +20,17 @@ function specificPayoff(term: string, sentence: string) {
   return false;
 }
 
+// 단어 내부를 잘못 일치시키지 않고, 실제 조사 결합만 추가로 허용한다.
+const combinedParticle = /^(?:만(?:은|이|을|도)|(?:이)?라도|(?:으)?로(?:는|도|만|부터)|에서(?:는|도|만|부터)|에게(?:는|도|만)|한테(?:는|도|만)|(?:이)?나(?:마)?|(?:이)?든(?:지)?|까지(?:는|도|만)|부터(?:는|도|만)|조차(?:도|는)?|마저(?:도|는)?|밖에)$/u;
+const isKeywordParticle = (suffix: string) => isStoryParticle(suffix) || combinedParticle.test(suffix);
+
 function keywordOf(word: string) {
   if (keywords.has(word)) return word;
-  if (word === "일기장" || (word.startsWith("일기장") && isStoryParticle(word.slice(3)))) return "일기";
+  if (word === "일기장" || (word.startsWith("일기장") && isKeywordParticle(word.slice(3)))) return "일기";
   for (const keyword of keywords) {
     if (!word.startsWith(keyword)) continue;
     const suffix = word.slice(keyword.length);
-    if (isStoryParticle(suffix) || nounEnding.test(suffix)) return keyword;
+    if (isKeywordParticle(suffix) || nounEnding.test(suffix)) return keyword;
     if (keyword === "봉인" && /^(?:된|한|했다|했다가|되어|된다)$/u.test(suffix)) return keyword;
     if (keyword === "숨겨" && /^(?:진|져|둔|뒀다)$/u.test(suffix)) return keyword;
   }
@@ -68,6 +72,20 @@ function excerpt(sentence: string, keyword: string) {
   return clipQuote("…" + sentence.slice(index - 48));
 }
 
+/** 명시한 화자 표시는 기존 대사 본문을 쓰고, 인용문 주변의 지문은 살린다. */
+function analysisText(line: ParsedEpisodeLine, raw: string, panelDescription: string | undefined) {
+  if (line.kind !== "dialogue") return line.text;
+  const source = panelDescription ?? raw;
+  const label = /^(?:\[([^\]]+)\]|([^:：]+)[:：])/u.exec(source);
+  if (line.speakerName && (label?.[1] ?? label?.[2])?.trim() === line.speakerName) return line.text;
+  if (!/["“「]/u.test(source)) return line.text;
+  // 인용문 주변 서술은 보존하되, 파서가 추론한 발화자 이름 자체는 단서가 아니다.
+  return line.speakerName
+    ? source.replace(/([가-힣]{2,4})(?:이|가|은|는)\s*(?=말했|물었|외쳤|속삭였|중얼거렸|대답했|소리쳤|웃으며|째려보며)/gu,
+      (whole, name: string) => name === line.speakerName ? "" : whole)
+    : source;
+}
+
 // 회차 순으로 파싱한 줄을 한 번만 훑는다. 다른 문장, 등장인물 이름과 소품 목록은 근거에 섞지 않는다.
 export function extractForeshadows(lines: readonly ParsedEpisodeLine[]): readonly ForeshadowCandidate[] {
   const trails = new Map<string, Trail>();
@@ -84,8 +102,10 @@ export function extractForeshadows(lines: readonly ParsedEpisodeLine[]): readonl
     const panelDescription = panel?.[3]?.trim();
     const hasPanelDescription = !!panelDescription && !/^(?:장소|배경|INT\.|EXT\.)\s*[:：]?\s*/iu.test(panelDescription);
     if (line.kind === "blank" || line.kind === "silence" || (line.kind === "header" && !hasPanelDescription)) continue;
-    const content = line.text.normalize("NFC").replace(note, " ");
-    for (const part of content.match(/[^.!?。！？…\r\n]+[.!?。！？…]*/gu) ?? []) {
+    const content = analysisText(line, raw, panelDescription).normalize("NFC").replace(note, " ");
+    // 말줄임표는 주저함일 수 있다. 물음표는 유지하고, 대조 연결어 뒤의 별개 서술은 분리한다.
+    for (const part of (content.match(/(?:\.{2,}|[^.!?。！？\r\n])+[.!?。！？]*/gu) ?? [])
+      .flatMap(sentence => sentence.split(/(?<=[가-힣])지만(?=\s)/u))) {
       const sentence = part.trim();
       const terms = new Set<string>();
       for (const word of sentence.match(/[\p{L}\p{M}\p{N}_]+/gu) ?? []) {
