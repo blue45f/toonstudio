@@ -445,10 +445,10 @@ type ResolvedCatalogSeries = (Vec<(String, String, String)>, String, String);
 
 fn resolve_catalog_series(catalog: &CatalogStore, series_id: Option<&str>) -> Result<ResolvedCatalogSeries, ApiError> {
     let series_list: Vec<(String, String, String)> = catalog.snapshot_read(None, |snap| {
-        snap.titles.iter().filter(|t| !t.slug.trim().is_empty()).map(|t| (t.id.clone(), t.slug.clone(), t.title.clone())).collect()
+        snap.titles.iter().filter(|t| !t.slug.trim().is_empty()).map(|t| (t.id.to_string(), t.slug.to_string(), t.title.clone())).collect()
     });
     let selected = match series_id {
-        Some(target) => catalog.find_title(None, target).filter(|t| !t.slug.trim().is_empty()).map(|t| (t.id, t.slug)),
+        Some(target) => catalog.find_title(None, target).filter(|t| !t.slug.trim().is_empty()).map(|t| (t.id.to_string(), t.slug.to_string())),
         None => series_list.first().map(|(id, slug, _)| (id.clone(), slug.clone())),
     };
     let Some((selected_id, slug)) = selected else {

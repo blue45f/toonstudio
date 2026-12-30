@@ -337,16 +337,16 @@ fn handle_recommend(
     seen.extend(reads.keys().map(String::as_str));
 
     catalog.snapshot_read(config.catalog_file.as_deref(), |snap| {
-        let mut genre_w: HashMap<String, f64> = HashMap::new();
-        let mut tag_w: HashMap<String, f64> = HashMap::new();
+        let mut genre_w: HashMap<&str, f64> = HashMap::new();
+        let mut tag_w: HashMap<&str, f64> = HashMap::new();
         let (mut sum, mut rated_count) = (0.0_f64, 0usize);
         for t in &snap.titles {
-            let weight = if let Some(&r) = ratings.get(&t.id) {
+            let weight = if let Some(&r) = ratings.get(t.id.as_str()) {
                 sum += r;
                 rated_count += 1;
                 Some(r - 3.0)
             } else {
-                match reads.get(&t.id).map(String::as_str) {
+                match reads.get(t.id.as_str()).map(String::as_str) {
                     Some("done" | "reading") => Some(1.0),
                     Some("want") => Some(0.5),
                     _ => None,
@@ -354,19 +354,25 @@ fn handle_recommend(
             };
             if let Some(w) = weight {
                 for g in &t.genres {
-                    *genre_w.entry(g.clone()).or_default() += w;
+                    *genre_w.entry(g.as_str()).or_default() += w;
                 }
                 for tag in &t.tags {
-                    *tag_w.entry(tag.clone()).or_default() += w * 0.7;
+                    *tag_w.entry(tag.as_str()).or_default() += w * 0.7;
                 }
             }
         }
-        let mut top_genres: Vec<(String, f64)> =
-            genre_w.into_iter().filter(|(_, w)| *w > 0.0).collect();
+        let mut top_genres: Vec<(String, f64)> = genre_w
+            .into_iter()
+            .filter(|(_, w)| *w > 0.0)
+            .map(|(k, w)| (k.to_string(), w))
+            .collect();
         top_genres.sort_by(|a, b| b.1.total_cmp(&a.1));
         top_genres.truncate(6);
-        let mut top_tags: Vec<(String, f64)> =
-            tag_w.into_iter().filter(|(_, w)| *w > 0.0).collect();
+        let mut top_tags: Vec<(String, f64)> = tag_w
+            .into_iter()
+            .filter(|(_, w)| *w > 0.0)
+            .map(|(k, w)| (k.to_string(), w))
+            .collect();
         top_tags.sort_by(|a, b| b.1.total_cmp(&a.1));
         top_tags.truncate(6);
 
@@ -378,7 +384,7 @@ fn handle_recommend(
         let reading: Vec<&CatalogTitle> = reads
             .iter()
             .filter(|(_, s)| matches!(s.as_str(), "reading" | "want"))
-            .filter_map(|(id, _)| snap.by_id.get(id).map(|&idx| &snap.titles[idx]))
+            .filter_map(|(id, _)| snap.by_id.get(id.as_str()).map(|&idx| &snap.titles[idx]))
             .collect();
 
         let mut picked_recs: Vec<&CatalogTitle> = if genres.is_empty() {
@@ -388,7 +394,10 @@ fn handle_recommend(
                 .titles
                 .iter()
                 .filter(|t| {
-                    !seen.contains(t.id.as_str()) && t.genres.iter().any(|g| genres.contains(g))
+                    !seen.contains(t.id.as_str())
+                        && t.genres
+                            .iter()
+                            .any(|g| genres.iter().any(|x| x.as_str() == g.as_str()))
                 })
                 .collect();
             matched.sort_by(|a, b| title_score(b, "rating").total_cmp(&title_score(a, "rating")));

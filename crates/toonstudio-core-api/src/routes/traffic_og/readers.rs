@@ -87,7 +87,7 @@ fn read_catalog_author_checked(
         for &idx in idxs {
             if let Some(t) = snap.titles.get(idx as usize) {
                 works.push(json!({ "coverImage": t.cover_image }));
-                genre_set.extend(t.genres.iter().map(String::as_str));
+                genre_set.extend(t.genres.iter().map(|g| g.as_str()));
             }
         }
         let genres: Vec<String> = genre_set.into_iter().take(6).map(str::to_string).collect();
