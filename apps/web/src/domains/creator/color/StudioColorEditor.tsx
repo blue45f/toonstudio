@@ -16,6 +16,7 @@ import { normalizeHexColor } from "./color-utils";
 import { createPalette } from "./palette-library";
 import { getProductStudioPaletteSqliteRepository } from "./palette-sqlite-repository";
 import { StudioColorQuickPicker } from "./StudioColorQuickPicker";
+import { StudioScreenColorPicker } from "./StudioScreenColorPicker";
 import { StudioColorDiscPicker } from "./StudioColorDiscPicker";
 import { StudioColorSlidersPanel } from "./StudioColorSlidersPanel";
 import { StudioColorHarmoniesPanel } from "./StudioColorHarmoniesPanel";
@@ -180,7 +181,7 @@ export function StudioColorEditor({ session, onChange: publishRaw, onGestureComm
             if (["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Home", "End", "PageUp", "PageDown"].includes(event.key)) onGestureCommit();
           }}
           onBlur={(event) => {
-            if (event.relatedTarget instanceof Element && event.relatedTarget.closest('[data-studio-color-cancel]')) return;
+            if (event.relatedTarget instanceof Element && event.relatedTarget.closest('[data-studio-color-cancel], [data-studio-screen-color]')) return;
             if (event.target instanceof HTMLInputElement && ["number", "range"].includes(event.target.type)) onGestureCommit();
           }}>
           {picker === "wheel" ? <StudioColorDiscPicker value={session.color} onChange={onChange} size={compact ? 168 : 224} />
@@ -282,7 +283,7 @@ export function StudioColorEditor({ session, onChange: publishRaw, onGestureComm
           }}
           onChange={(event) => { onChange(event.currentTarget.value); setShowInvalid(false); }}
           onBlur={(event) => {
-            if (event.relatedTarget instanceof Element && event.relatedTarget.closest('[data-studio-color-cancel]')) return;
+            if (event.relatedTarget instanceof Element && event.relatedTarget.closest('[data-studio-color-cancel], [data-studio-screen-color]')) return;
             setShowInvalid(!session.valid); if (session.valid) onGestureCommit();
           }}
           onKeyDown={(event) => {
@@ -301,6 +302,7 @@ export function StudioColorEditor({ session, onChange: publishRaw, onGestureComm
       </div>
       {!session.valid ? <p id={`${id}-invalid`} role={showInvalid || error ? "alert" : undefined} className="text-xs text-warn">{bt("#RGB 또는 #RRGGBB 형식으로 입력하세요. 입력 내용은 유지돼요.", "Enter it as #RGB or #RRGGBB. What you typed is kept.")}</p> : null}
       {error && session.valid ? <p role="alert" className="text-xs text-warn">{error}</p> : null}
+      {tab === "select" ? <StudioScreenColorPicker session={session} onPick={choose} /> : null}
     </div>
     {historyStatus === "loading" && recent.length === 0 ? null : swatches(bt("최근 선택 색", "Recent colors"), recent, t("studio.brushCanvasStatus.color.swatchesRecentEmpty", "확정한 색상이 없어요. 색을 적용하면 이곳에 쌓여요."))}
     {historyStatus === "loading" ? <p role="status" className="text-xs text-fg-2">{t("studio.brushCanvasStatus.color.recentLoading", "최근 색을 불러오는 중…")}</p>
