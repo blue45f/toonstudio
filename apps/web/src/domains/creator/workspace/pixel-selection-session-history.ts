@@ -174,6 +174,14 @@ export function canUndoPixelSelectionHistory(current: PixelSelectionHistory, ele
   return owns(current, elementId) && current.past.length > 0;
 }
 
+/** The header restore action is only meaningful immediately after clearing a usable selection on this image. */
+export function canRestoreClearedPixelSelectionHistory(current: PixelSelectionHistory, elementId: unknown): boolean {
+  if (!owns(current, elementId) || current.present?.operation !== "clear" || current.present.selection !== null) return false;
+  const previous = current.past.at(-1);
+  if (!previous || previous.elementId !== elementId) return false;
+  return Boolean(previous.selection?.invert || previous.selection?.subpaths.some((path) => path.mode === "add"));
+}
+
 export function canRedoPixelSelectionHistory(current: PixelSelectionHistory, elementId: unknown): boolean {
   return owns(current, elementId) && current.future.length > 0;
 }

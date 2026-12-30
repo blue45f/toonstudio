@@ -301,7 +301,7 @@ export type StudioSelectionToolsPanelProps = {
   magneticLasso?: boolean;
   /** 자석 올가미 토글. 없으면 토글 칩이 렌더되지 않는다(하위호환). */
   onToggleMagnetic?: () => void;
-  canUndoSelection: boolean;
+  canUndoSelection: boolean; canRestoreClearedSelection?: boolean;
   canRedoSelection: boolean;
   onUndoSelection: () => void;
   onRedoSelection: () => void;
@@ -382,7 +382,7 @@ export function StudioSelectionToolsPanel({
   onToggleInvert,
   magneticLasso = false,
   onToggleMagnetic,
-  canUndoSelection,
+  canUndoSelection, canRestoreClearedSelection = false,
   canRedoSelection,
   onUndoSelection,
   onRedoSelection,
@@ -426,7 +426,6 @@ export function StudioSelectionToolsPanel({
   const [rotateAmount, setRotateAmount] = useState(15);
   const [contentScale, setContentScale] = useState(1);
   const [contentRotate, setContentRotate] = useState(15);
-
   const usable = isSelectionUsable(selection);
   const subpathCount = selection?.subpaths.length ?? 0;
   const hasTransformableBoundary = subpathCount > 0;
@@ -435,7 +434,8 @@ export function StudioSelectionToolsPanel({
   const busyUnavailableReason = busy ? frozenStatus3Text("studio.frozenStatus3.sel.busyWait", "다른 픽셀 작업을 적용하는 동안 기다려 주세요.") : undefined;
   const selectionUnavailableReason = busyUnavailableReason ?? (!usable ? frozenStatus3Text("studio.frozenStatus3.sel.selectPixelsFirst", "먼저 이미지에서 픽셀 영역을 선택하세요.") : undefined);
   const boundaryUnavailableReason = selectionUnavailableReason ?? (!hasTransformableBoundary ? frozenStatus3Text("studio.frozenStatus3.sel.noTransformableBoundary", "전체 이미지 선택에는 변형할 점선 선택 경계가 없어요.") : undefined);
-  const clearUnavailableReason = busyUnavailableReason ?? (!selection ? frozenStatus3Text("studio.frozenStatus3.sel.noSelectionToClear", "해제할 선택 영역이 없어요.") : undefined);
+  const restoreClearedSelection = !selection && canUndoSelection && canRestoreClearedSelection;
+  const clearUnavailableReason = busyUnavailableReason ?? (!selection && !restoreClearedSelection ? frozenStatus3Text("studio.frozenStatus3.sel.noSelectionToClear", "해제할 선택 영역이 없어요.") : undefined);
   const lastSubpathUnavailableReason = busyUnavailableReason ?? (!selection || subpathCount === 0 ? frozenStatus3Text("studio.frozenStatus3.sel.noSubpathToRemove", "제거할 하위 선택 영역이 없어요.") : undefined);
   const undoUnavailableReason = busyUnavailableReason ?? (!canUndoSelection ? frozenStatus3Text("studio.frozenStatus3.sel.noSelectionUndo", "되돌릴 선택 작업이 없어요.") : undefined);
   const redoUnavailableReason = busyUnavailableReason ?? (!canRedoSelection ? frozenStatus3Text("studio.frozenStatus3.sel.noSelectionRedo", "다시 적용할 선택 작업이 없어요.") : undefined);
@@ -482,20 +482,20 @@ export function StudioSelectionToolsPanel({
             </button>
           </StudioToolHintTarget>
           <StudioToolHintTarget
-            hint={selectionHintCopy(bt, SELECTION_ACTION_HINTS.clear)}
+            hint={selectionHintCopy(bt, restoreClearedSelection ? SELECTION_ACTION_HINTS.undo : SELECTION_ACTION_HINTS.clear)}
             disabled={Boolean(clearUnavailableReason)}
             unavailableReason={clearUnavailableReason}
             preferredSide="left"
           >
             <button
               type="button"
-              onClick={onClearSelection}
-              disabled={!selection || busy}
+              onClick={restoreClearedSelection ? onUndoSelection : onClearSelection}
+              disabled={Boolean(clearUnavailableReason)}
               className={buttonClass({ size: "sm", variant: "quiet" })}
-              aria-label={bt("선택 해제", "Clear selection")}
+              aria-label={restoreClearedSelection ? bt("직전 선택 복구", "Restore previous selection") : bt("선택 해제", "Clear selection")}
             >
               <RotateCcw className="size-3.5" aria-hidden />
-              {bt("해제", "Clear")}
+              {restoreClearedSelection ? bt("다시 선택", "Reselect") : bt("해제", "Clear")}
             </button>
           </StudioToolHintTarget>
         </div>
