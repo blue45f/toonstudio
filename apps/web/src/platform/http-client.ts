@@ -191,20 +191,18 @@ function isAbortLike(error: unknown): boolean {
 }
 
 function raceWithSignal<T>(promise: Promise<T>, signal: AbortSignal, onAbort?: () => void): Promise<T> {
-  if (signal.aborted) {
-    onAbort?.();
-    return Promise.reject(signal.reason);
-  }
   return new Promise<T>((resolve, reject) => {
     const abortHandler = () => {
       onAbort?.();
       reject(signal.reason);
     };
-    signal.addEventListener("abort", abortHandler, { once: true });
+    // fetch와 본문 읽기는 이미 시작됐다. 먼저 취소된 경우에도 해당 작업의 실패까지 처리한다.
     promise.then(
       (value) => { signal.removeEventListener("abort", abortHandler); resolve(value); },
       (error) => { signal.removeEventListener("abort", abortHandler); reject(error); },
     );
+    if (signal.aborted) abortHandler();
+    else signal.addEventListener("abort", abortHandler, { once: true });
   });
 }
 

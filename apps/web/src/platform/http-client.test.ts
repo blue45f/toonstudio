@@ -132,6 +132,46 @@ describe("http-client retry safety", () => {
     expect(clearTimeoutSpy).toHaveBeenCalled();
   });
 
+  it.each(["요청 직전", "응답 직후", "본문을 읽기 시작한 직후"] as const)(
+    "%s에 화면이 닫히면 호출자의 취소만 전하고 뒤늦은 실패는 처리한다",
+    async (phase) => {
+      const controller = new AbortController();
+      const cancelled = new DOMException("화면 닫기", "AbortError");
+      const lateFailure = new Error("이미 시작한 작업에서 온 실패");
+      const unhandled: unknown[] = [];
+      const onUnhandled = (error: unknown) => { if (error === lateFailure) unhandled.push(error); };
+      const response = new Response("{}");
+      vi.spyOn(response, "text").mockImplementation(async () => {
+        if (phase === "본문을 읽기 시작한 직후") controller.abort(cancelled);
+        throw lateFailure;
+      });
+      let attempts = 0;
+      const client = createHttpClient({
+        fetch: async () => {
+          attempts++;
+          if (phase === "요청 직전") throw lateFailure;
+          return response;
+        },
+        retry: 2,
+        hooks: {
+          beforeRequest: [({ request }) => request],
+          afterResponse: [() => { if (phase === "응답 직후") controller.abort(cancelled); }],
+        },
+      });
+      process.on("unhandledRejection", onUnhandled);
+      try {
+        const request = client.get("https://example.test/role", { signal: controller.signal }).json();
+        if (phase === "요청 직전") controller.abort(cancelled);
+        await expect(request).rejects.toBe(cancelled);
+        await new Promise<void>((resolve) => setImmediate(resolve));
+        expect(attempts).toBe(1);
+        expect(unhandled).toEqual([]);
+      } finally {
+        process.off("unhandledRejection", onUnhandled);
+      }
+    },
+  );
+
   it("raw Response 헤더를 받고 나서도 호출자의 다운로드 취소가 전달된다", async () => {
     const controller = new AbortController();
     const fetchMock = vi.fn<typeof fetch>().mockResolvedValue(new Response("download"));
