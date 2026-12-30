@@ -837,32 +837,26 @@ describe("StudioMobileEditingDock", () => {
     expect(quickSlot?.className).toContain("size-11");
   });
 
-  it("exposes CSP erase-to-intersection toggle in the mobile eraser draw sheet", () => {
+  it("모바일 지우개에서 캔버스가 사용하는 실제 지우기 방식 한 개만 보여 준다", () => {
     const setEraseToIntersection = vi.fn();
     const setDrawMode = vi.fn();
     const setTool = vi.fn();
     const stableHandlers = createHandlers();
-    const view = render(
-      <StudioMobileEditingDock
-        {...createProps({
-          isMobile: true,
-          tool: "draw",
-          drawMode: "eraser",
-          mobileSheet: "draw",
-          eraseToIntersection: false,
-          setEraseToIntersection,
-          setDrawMode,
-          setTool,
-          stableHandlers,
-        })}
-      />,
-    );
+    const eraserProps = createProps({
+      isMobile: true, tool: "draw", drawMode: "eraser", mobileSheet: "draw",
+      eraseToIntersection: false, setEraseToIntersection, setDrawMode, setTool, stableHandlers,
+    });
+    const view = render(<StudioMobileEditingDock {...eraserProps} />);
 
     expect(document.querySelector('[data-studio-mobile-erase-to-intersection="true"]')).toBeTruthy();
     const toggle = screen.getByRole("button", { name: "교점까지 지우기" });
     expect(toggle.getAttribute("aria-pressed")).toBe("false");
     expect(toggle.getAttribute("data-studio-erase-to-intersection")).toBe("true");
+    expect(toggle.querySelector('[data-visual-glyph="vector-eraser-touched"]')).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /획 전체 지우기/u })).toBeNull();
+    expect(screen.queryByRole("group", { name: "벡터 교차점 지우개 방식" })).toBeNull();
     toggle.click();
+    expect(toggle.getAttribute("aria-pressed")).toBe("false");
     expect(setTool).not.toHaveBeenCalled();
     expect(setDrawMode).not.toHaveBeenCalled();
     expect(stableHandlers.activateCanvasTool).not.toHaveBeenCalled();
@@ -872,26 +866,16 @@ describe("StudioMobileEditingDock", () => {
     expect(updater(false)).toBe(true);
     expect(updater(true)).toBe(false);
 
-    view.rerender(
-      <StudioMobileEditingDock
-        {...createProps({
-          isMobile: true,
-          tool: "draw",
-          drawMode: "eraser",
-          mobileSheet: "draw",
-          eraseToIntersection: true,
-          setEraseToIntersection,
-          setDrawMode,
-          setTool,
-          stableHandlers,
-        })}
-      />,
-    );
-    expect(screen.getByRole("button", { name: "교점까지 지우기" }).getAttribute("aria-pressed")).toBe(
-      "true"
-    );
+    view.rerender(<StudioMobileEditingDock {...eraserProps} eraseToIntersection />);
+    const active = screen.getByRole("button", { name: "교점까지 지우기", pressed: true });
+    expect(active.querySelector('[data-visual-glyph="vector-eraser-intersection"]')).toBeTruthy();
+    expect(screen.getByText(/교점까지 지우기를 끄면 선택한 팁/u)).toBeTruthy();
+    view.rerender(<StudioMobileEditingDock {...eraserProps} setEraseToIntersection={undefined} />);
+    expect(screen.queryByRole("button", { name: "교점까지 지우기" })).toBeNull();
+    view.rerender(<StudioMobileEditingDock {...eraserProps} eraseToIntersection={undefined} />);
+    expect(screen.queryByRole("button", { name: "교점까지 지우기" })).toBeNull();
 
-    // Pen mode must not show the scissors control.
+    // 펜으로 돌아가면 지우기 범위가 남지 않는다.
     view.rerender(
       <StudioMobileEditingDock
         {...createProps({

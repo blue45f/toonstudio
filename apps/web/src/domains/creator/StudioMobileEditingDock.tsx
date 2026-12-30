@@ -26,7 +26,6 @@ import {
   Plus,
   Redo2,
   RotateCcw,
-  Scissors,
   Search,
   SlidersHorizontal,
   Square,
@@ -67,9 +66,8 @@ import { StudioMobileFilterSelect } from "./filter/StudioMobileFilterSelect";
 import { StudioMobileDrawModeSelector } from "./studio-cuttoon-editor/StudioMobileDrawModeSelector";
 import { StudioMobileBrushQuickBridge } from "./studio-shell/StudioMobileBrushQuickBridge";
 import { triggerTactileTick } from "./studio-shell/studio-tactile-feedback";
-import { eraseToIntersectionLabel, eraseToIntersectionTip } from "./drawing/vector-erase-labels";
 import { StudioColorBlindPreviewToggle } from "./StudioColorBlindPreviewToggle";
-import { StudioEraserQuickPicker } from "./workspace/StudioEraserQuickPicker";
+import { StudioEraserQuickPicker, StudioEraserVectorControl } from "./workspace/StudioEraserQuickPicker";
 import { studioBrushDisplayName } from "./brush/studio-brush-discovery";
 import { studioEraserDisplayName, studioQuickEraserId } from "./brush/studio-eraser-presets";
 import { imageToolReason } from "./inspector/image-tool-reasons";
@@ -372,7 +370,7 @@ export const StudioMobileEditingDock = memo(function StudioMobileEditingDock({
   drawMode,
   drawShape,
   drawSheetRef,
-  eraseToIntersection = false,
+  eraseToIntersection,
   filterMutationLocked,
   filterPreparationBusy,
   filterTargetLabel,
@@ -1027,46 +1025,15 @@ export const StudioMobileEditingDock = memo(function StudioMobileEditingDock({
               </div>
             ) : null}
 
-            {drawMode === "eraser" && setEraseToIntersection ? (
-              <div
-                data-studio-mobile-erase-to-intersection="true"
-                className="mb-2.5 rounded-2xl border border-line bg-card/60 p-3"
-              >
-                <button
-                  type="button"
-                  aria-pressed={eraseToIntersection}
-                  aria-label={eraseToIntersectionLabel(bt)}
-                  data-studio-erase-to-intersection="true"
-                  onClick={() => {
+            {drawMode === "eraser" && typeof eraseToIntersection === "boolean" && setEraseToIntersection ? (
+              <div data-studio-mobile-erase-to-intersection="true" className="mb-2.5">
+                <StudioEraserVectorControl
+                  active={eraseToIntersection}
+                  onToggle={() => {
+                    triggerTactileTick();
                     setEraseToIntersection((prev) => !prev);
                   }}
-                  className={cn(
-                    "flex min-h-12 w-full items-center gap-3 rounded-xl border px-3 py-2.5 text-left transition-colors",
-                    eraseToIntersection
-                      ? "border-accent/60 bg-accent-soft/40 text-accent"
-                      : "border-line bg-card text-fg-2 hover:bg-raised"
-                  )}
-                >
-                  <span
-                    className={cn(
-                      "grid size-10 shrink-0 place-items-center rounded-xl",
-                      eraseToIntersection ? "bg-accent/15 text-accent" : "bg-raised text-fg-3"
-                    )}
-                    aria-hidden
-                  >
-                    <Scissors size={18} strokeWidth={1.9} />
-                  </span>
-                  <span className="min-w-0">
-                    <strong className="block text-xs font-extrabold text-fg">
-                      {eraseToIntersectionLabel(bt)}
-                    </strong>
-                    <span className="mt-0.5 block text-xs leading-relaxed text-fg-3">
-                      {eraseToIntersection
-                        ? bt("켜져 있어요. 자유선 위를 탭하면 교차점 사이만 지워요", "On. Tap a freehand line to erase only the part between two crossings.")
-                        : eraseToIntersectionTip(bt)}
-                    </span>
-                  </span>
-                </button>
+                />
               </div>
             ) : null}
 
@@ -1079,7 +1046,9 @@ export const StudioMobileEditingDock = memo(function StudioMobileEditingDock({
                   <div>
                     <p className="text-xs font-extrabold text-fg">{bt("지우개 종류", "Eraser presets")}</p>
                     <p className="mt-0.5 text-xs text-fg-3">
-                      {bt("한 번에 지울 양과 남는 결과를 보고 선택하세요.", "Choose a tip and compare how much ink one stroke removes.")}
+                      {eraseToIntersection && setEraseToIntersection
+                        ? bt("교점까지 지우기를 끄면 선택한 팁을 써요.", "Turn off Erase up to intersection to use the selected tip.")
+                        : bt("한 번에 지울 양과 남는 결과를 보고 선택하세요.", "Choose a tip and compare how much ink one stroke removes.")}
                     </p>
                   </div>
                 </div>

@@ -222,10 +222,9 @@ describe("StudioBrushLibrarySheet", () => {
     expect(screen.getByRole("dialog", { name: "지우개 선택" })).toBeTruthy();
     expect(screen.getByRole("group", { name: "지우개 종류 선택" })).toBeTruthy();
     expect(screen.getByRole("button", { name: /일반 지우개, 100% 지움/u })).toBeTruthy();
-    expect(
-      screen.getByRole("button", { name: /떡지우개, 38% 지움/u })
-        .getAttribute("aria-pressed"),
-    ).toBe("true");
+    expect(screen.getByRole("button", { name: /떡지우개, 38% 지움/u, pressed: true })).toBeTruthy();
+    expect(screen.queryByRole("group", { name: "벡터 교차점 지우개 방식" })).toBeNull();
+    expect(screen.queryByRole("button", { name: /획 전체 지우기|교점까지 지우기/u })).toBeNull();
     expect(screen.queryByRole("button", { name: "매끈한 펜 선택" })).toBeNull();
     expect(screen.queryByRole("group", { name: "브러시 표시 방식" })).toBeNull();
 
