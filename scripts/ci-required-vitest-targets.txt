@@ -242,7 +242,6 @@ apps/web/src/domains/creator-resources/CatalogResearchPage.export.test.tsx
 apps/web/src/domains/creator-resources/CatalogResearchPage.test.tsx
 apps/web/src/domains/creator-resources/open-creation.test.ts
 apps/web/src/domains/creator/StudioFrameAnimationPanel.test.tsx
-apps/web/src/domains/creator/StudioFrameAnimationPlayback.test.tsx
 apps/web/src/domains/creator/StudioInsertBatchPreflight.test.tsx
 apps/web/src/domains/creator/StudioInspectorBatchRenameSection.test.tsx
 apps/web/src/domains/creator/StudioInspectorBubbleAppearanceControls.test.tsx
@@ -1721,6 +1720,7 @@ apps/web/src/domains/creator/team-collab/studio-scoped-write-authority.test.ts
 apps/web/src/domains/creator/team-collab/studio-scoped-write-client.test.ts
 apps/web/src/domains/creator/template/StudioCutToolPopoverBody.test.tsx
 apps/web/src/domains/creator/timeline/StudioAnimTimelinePanel.test.tsx
+apps/web/src/domains/creator/timeline/StudioFrameAnimationPlayback.test.tsx
 apps/web/src/domains/creator/tool-artwork/StudioToolArtwork.contract.test.tsx
 apps/web/src/domains/creator/vector/studio-node-edit-pointer-ownership.test.tsx
 apps/web/src/domains/creator/virtual-space
