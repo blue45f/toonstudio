@@ -1,3 +1,5 @@
+import { studioFrameClip, traceStudioFrameClip } from "@toonstudio/studio-project-model/frame-clip";
+
 import { createPixelEditCanvas, loadPixelEditImage } from "../canvas/studio-canvas-image-io";
 import { isEffectivelyHidden, isEffectivelyLocked } from "../layer/layers";
 import { studioWorkAssetDestructiveEditReason } from "../project/work-asset-edit-guard";
@@ -99,6 +101,45 @@ function release(canvas: HTMLCanvasElement) {
   canvas.height = 0;
 }
 
+// 반전·페더 계산이 끝난 뒤 컷 경계를 한 번 더 교차한다. 컷의 경로는 원고 좌표이고 마스크는 반전 전 이미지 좌표다.
+function intersectPanel(src: Surface, mask: Surface, selection: StudioArtworkSelection, image: Extract<El, { type: "image" }>) {
+  if (image.noClip) return;
+  const panel = createStudioPanelResolver(selection.elements)(image);
+  if (!panel) return;
+  if (![image.x, image.y, image.rotation ?? 0, image.width, image.height].every(Number.isFinite)
+    || image.width <= 0 || image.height <= 0) throw new ArtworkError("unsupported");
+  const clip = studioFrameClip(panel);
+  const { ctx, canvas: { width, height } } = mask;
+  ctx.save();
+  try {
+    ctx.clearRect(0, 0, width, height);
+    ctx.globalCompositeOperation = "source-over";
+    ctx.fillStyle = "#000";
+    ctx.translate(image.flipped ? width : 0, image.flippedY ? height : 0);
+    ctx.scale((image.flipped ? -width : width) / image.width, (image.flippedY ? -height : height) / image.height);
+    ctx.rotate(-(image.rotation ?? 0) * Math.PI / 180);
+    ctx.translate(-image.x, -image.y);
+    ctx.beginPath();
+    traceStudioFrameClip(ctx, clip);
+    ctx.fill();
+  } finally {
+    ctx.restore();
+  }
+  // 경계에 걸쳐 반투명해진 바깥 색은 원고 밖으로 보내지 않는다. 선택의 페더는 컷 안에서 보존한다.
+  for (let y = 0; y < height; y += 64) {
+    const strip = ctx.getImageData(0, y, width, Math.min(64, height - y));
+    let changed = false;
+    for (let i = 3; i < strip.data.length; i += 4) {
+      if (strip.data[i] > 0 && strip.data[i] < 255) {
+        strip.data[i] = 0;
+        changed = true;
+      }
+    }
+    if (changed) ctx.putImageData(strip, 0, y);
+  }
+  src.ctx.drawImage(mask.canvas, 0, 0);
+}
+
 function maskSelection(src: Surface, selection: StudioArtworkSelection, image: Extract<El, { type: "image" }>) {
   if (!selection.pixels) return;
   const { width, height } = src.canvas;
@@ -106,19 +147,21 @@ function maskSelection(src: Surface, selection: StudioArtworkSelection, image: E
     featherScale: width / image.width, flipX: image.flipped, flipY: image.flippedY,
   });
   if (!plan) throw new ArtworkError("unsupported");
-  const buffers: HTMLCanvasElement[] = [];
+  const buffers: Surface[] = [];
   try {
     const mask = rasterizeSelectionMask(plan, (w, h) => {
       const out = surface(w, h);
-      buffers.push(out.canvas);
+      buffers.push(out);
       return out;
     });
-    if (!(mask instanceof HTMLCanvasElement)) throw new ArtworkError("render");
+    const base = buffers[0];
+    if (!base || !(mask instanceof HTMLCanvasElement)) throw new ArtworkError("render");
     src.ctx.globalCompositeOperation = "destination-in";
     src.ctx.drawImage(mask, 0, 0);
+    intersectPanel(src, base, selection, image);
     src.ctx.globalCompositeOperation = "source-over";
   } finally {
-    buffers.forEach(release);
+    buffers.forEach(buffer => release(buffer.canvas));
   }
 }
 
@@ -220,7 +263,7 @@ export async function renderStudioArtworkProp(
     check();
     const sources = selectStudioArtworkSources(selection);
     const first = sources[0];
-    // 픽셀 선택은 이미지 좌표계에서 마스킹한다. 컷에 잘리거나 그룹 효과가 있는 그림은 화면 합성 경로를 쓴다.
+    // 픽셀 선택은 이미지 좌표에서 컷과 교차한다. 레이어 전체 선택에는 기존 화면 합성 경로를 쓴다.
     const image = first?.type === "image" && sources.length === 1 && selection.ids[0] === first.id
       && (selection.pixels || (!first.groupId && !first.skewX && !first.skewY
         && (first.noClip || !createStudioPanelResolver(selection.elements)(first)))) ? first : undefined;
