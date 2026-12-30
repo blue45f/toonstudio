@@ -1839,12 +1839,19 @@ apps/web/src/domains/creator/vrm/studio-vrm-garment-detail-geometry.test.ts
 apps/web/src/domains/creator/vrm/studio-vrm-garment-joints.test.ts
 apps/web/src/domains/creator/vrm/studio-vrm-garment-sides.test.ts
 apps/web/src/domains/creator/vrm/studio-vrm-garment-skinning-fixture.test.ts
+apps/web/src/domains/creator/vrm/studio-vrm-generate-expressions.test.ts
+apps/web/src/domains/creator/vrm/studio-vrm-generate-render-thumbnail.test.ts
+apps/web/src/domains/creator/vrm/studio-vrm-generated-hair-lock-fit.test.ts
+apps/web/src/domains/creator/vrm/studio-vrm-generated-ponytail.test.ts
 apps/web/src/domains/creator/vrm/studio-vrm-ground-balance-status-text.test.ts
+apps/web/src/domains/creator/vrm/studio-vrm-hair-braid.test.ts
 apps/web/src/domains/creator/vrm/studio-vrm-hand-on-body.integration.test.tsx
 apps/web/src/domains/creator/vrm/studio-vrm-hand-on-body.test.ts
 apps/web/src/domains/creator/vrm/studio-vrm-hand-rest.test.ts
 apps/web/src/domains/creator/vrm/studio-vrm-hands-together.integration.test.tsx
 apps/web/src/domains/creator/vrm/studio-vrm-hands-together.test.ts
+apps/web/src/domains/creator/vrm/studio-vrm-humanoid-head.test.ts
+apps/web/src/domains/creator/vrm/studio-vrm-humanoid-mesh.test.ts
 apps/web/src/domains/creator/vrm/studio-vrm-i18n.test.tsx
 apps/web/src/domains/creator/vrm/studio-vrm-ik-constraints.test.ts
 apps/web/src/domains/creator/vrm/studio-vrm-joint-rotation-status-text.test.ts
@@ -1897,6 +1904,7 @@ apps/web/src/domains/creator/vrm/studio-vrm-wardrobe.test.ts
 apps/web/src/domains/creator/vrm/studio-vrm-webcam-frame.test.ts
 apps/web/src/domains/creator/vrm/studio-vrm-webcam-freeze.test.ts
 apps/web/src/domains/creator/vrm/studio-vrm-webcam-tracking.test.ts
+apps/web/src/domains/creator/vrm/studio-vrm-webtoon-draft.test.ts
 apps/web/src/domains/creator/vrm/studio-vrm-webtoon-preset-adapter.test.ts
 apps/web/src/domains/creator/vrm/studio-vrm-xpbd-skirt-attachment-boundary.test.ts
 apps/web/src/domains/creator/vrm/studio-vrm-xpbd-skirt.test.ts

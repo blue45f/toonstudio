@@ -95,25 +95,37 @@ export function canRenderStudioVrmThumbnail(): boolean {
 export type StudioVrmGenerateThumbnailOptions = {
   readonly size?: number;
   readonly background?: string;
+  readonly closeUp?: boolean;
   /** 찍을 때 걸 표정 이름(VRM 프리셋 `happy` 또는 커스텀 표정 이름). 생략하면 무표정이다. */
   readonly expression?: string;
 };
 
-/**
- * 생성 VRM 바이트(`source` 는 필요할 때만 부른다)를 정면 흉상으로 찍어 정사각형 PNG 썸네일로 만든다.
- * 그릴 수 없거나 실패하면 `null`.
- */
-export async function renderStudioVrmGenerateThumbnail(
+export type StudioVrmPortraitStage = {
+  readonly canvas: HTMLCanvasElement;
+  readonly show: (expression: string, angle: number, full: boolean, weight: number) => void;
+  readonly dispose: () => void;
+};
+
+/** A single local scene, shared by thumbnail capture and the on-demand expression viewer. */
+export async function createStudioVrmPortraitStage(
   source: () => Uint8Array,
   options: StudioVrmGenerateThumbnailOptions = {},
-): Promise<StudioVrmThumbnailImage | null> {
+  signal?: AbortSignal,
+): Promise<StudioVrmPortraitStage | null> {
   if (!canRenderStudioVrmThumbnail()) return null;
   const size = options.size ?? STUDIO_VRM_THUMBNAIL_RECOMMENDED_SIZE;
   const canvas = document.createElement("canvas");
   canvas.width = size;
   canvas.height = size;
   let renderer: THREE.WebGLRenderer | null = null;
-  let vrm: VRM | null = null;
+  let model: VRM | null = null;
+  function dispose() {
+    if (model) VRMUtils.deepDispose(model.scene);
+    renderer?.dispose();
+    renderer?.forceContextLoss();
+    model = null;
+    renderer = null;
+  }
   try {
     renderer = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true });
     renderer.setPixelRatio(1);
@@ -123,12 +135,25 @@ export async function renderStudioVrmGenerateThumbnail(
     const loader = new GLTFLoader();
     loader.register((parser) => new VRMLoaderPlugin(parser));
     const { withStudioVrmGltfLoaderCodecs } = await import("./studio-vrm-gltf-codec-runtime");
+    if (signal?.aborted) {
+      dispose();
+      return null;
+    }
     const bytes = source();
     const gltf = await withStudioVrmGltfLoaderCodecs(loader, { renderer }, () =>
       loader.parseAsync(bytes.slice().buffer as ArrayBuffer, ""),
     );
-    vrm = (gltf.userData.vrm as VRM | undefined) ?? null;
-    if (!vrm) return null;
+    const vrm = gltf.userData.vrm as VRM | undefined;
+    if (!vrm) {
+      VRMUtils.deepDispose(gltf.scene);
+      dispose();
+      return null;
+    }
+    model = vrm;
+    if (signal?.aborted) {
+      dispose();
+      return null;
+    }
 
     const scene = new THREE.Scene();
     scene.background = new THREE.Color(options.background ?? BACKGROUND);
@@ -137,10 +162,13 @@ export async function renderStudioVrmGenerateThumbnail(
     // 크기·높이는 정지 자세(T자)에서 잰다. 머리 위쪽은 팔을 내려도 같다.
     vrm.scene.updateMatrixWorld(true);
     const head = vrm.humanoid.getRawBoneNode("head");
-    if (!head) return null;
+    if (!head) {
+      dispose();
+      return null;
+    }
     const headPosition = head.getWorldPosition(new THREE.Vector3());
     const eye = vrm.lookAt ? head.localToWorld(vrm.lookAt.offsetFromHeadBone.clone()) : headPosition;
-    const bounds = new THREE.Box3().setFromObject(vrm.scene);
+    const bounds = new THREE.Box3().setFromObject(vrm.scene, true);
     const framing = studioVrmThumbnailFraming({
       top: bounds.max.y,
       headY: headPosition.y,
@@ -149,9 +177,7 @@ export async function renderStudioVrmGenerateThumbnail(
       centerZ: headPosition.z,
     });
 
-    // 팔을 A자로 내리고, 머리카락이 팔·몸 콜라이더에 밀려 자리를 잡게 1초 흘린다. 시선은 정면이고, 고른 표정이
-    // 있으면 가중치 1 로 건다(표정은 vrm.update 에서 모프에 실린다).
-    if (options.expression) vrm.expressionManager?.setValue(options.expression, 1);
+    // 팔을 내린 뒤 머리카락이 몸에 맞춰 자리를 잡도록 1초 동안 물리만 계산한다.
     vrm.humanoid.getNormalizedBoneNode("leftUpperArm")?.rotation.set(0, 0, -ARM_DROP);
     vrm.humanoid.getNormalizedBoneNode("rightUpperArm")?.rotation.set(0, 0, ARM_DROP);
     vrm.humanoid.update();
@@ -159,19 +185,50 @@ export async function renderStudioVrmGenerateThumbnail(
     for (let frame = 0; frame < SETTLE_FRAMES; frame += 1) vrm.update(1 / 60);
     vrm.scene.updateMatrixWorld(true);
     const camera = new THREE.PerspectiveCamera(framing.fov, 1, framing.near, framing.far);
-    camera.position.set(...framing.position);
-    camera.lookAt(...framing.target);
-    renderer.render(scene, camera);
+    const height = bounds.max.y - bounds.min.y;
+    const halfFov = Math.tan(framing.fov * Math.PI / 360);
+    function show(expression: string, angle: number, full: boolean, weight: number) {
+      if (!model || !renderer) return;
+      model.expressionManager?.resetValues();
+      if (expression && expression !== "neutral") model.expressionManager?.setValue(expression, weight);
+      model.update(0);
+      const [x, y, z] = framing.target;
+      const headSpan = bounds.max.y - headPosition.y;
+      const distance = full ? 0.57 * height / halfFov : (framing.position[2] - z) * (options.closeUp ? 0.71 : 1);
+      const centerY = full ? bounds.min.y + height / 2 : y + (options.closeUp ? 0.3 * headSpan : 0);
+      camera.near = distance * 0.05;
+      camera.far = distance * 4;
+      camera.updateProjectionMatrix();
+      camera.position.set(x + Math.sin(angle) * distance, full ? centerY : framing.position[1], z + Math.cos(angle) * distance);
+      camera.lookAt(x, centerY, z);
+      renderer.render(scene, camera);
+    }
+    show(options.expression ?? "neutral", 0, false, 1);
+    return { canvas, show, dispose };
+  } catch {
+    dispose();
+    return null;
+  }
+}
 
-    const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/png"));
+/**
+ * 생성 VRM 바이트(`source` 는 필요할 때만 부른다)를 정면 흉상으로 찍어 정사각형 PNG 썸네일로 만든다.
+ * 그릴 수 없거나 실패하면 `null`.
+ */
+export async function renderStudioVrmGenerateThumbnail(
+  source: () => Uint8Array,
+  options: StudioVrmGenerateThumbnailOptions = {},
+): Promise<StudioVrmThumbnailImage | null> {
+  const stage = await createStudioVrmPortraitStage(source, options);
+  if (!stage) return null;
+  try {
+    const blob = await new Promise<Blob | null>((resolve) => stage.canvas.toBlob(resolve, "image/png"));
     if (!blob) return null;
     const inspection = inspectStudioVrmThumbnailBytes(new Uint8Array(await blob.arrayBuffer()));
     return inspection.ok ? inspection.image : null;
   } catch {
     return null;
   } finally {
-    if (vrm) VRMUtils.deepDispose(vrm.scene);
-    renderer?.dispose();
-    renderer?.forceContextLoss();
+    stage.dispose();
   }
 }

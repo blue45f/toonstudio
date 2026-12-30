@@ -89,26 +89,27 @@ export function fitStudioVrmBraidLinks(
 }
 
 /** 세 가닥이 같은 길을 120도 간격으로 지나며 위·아래로 번갈아 교차한다. */
-export function braidedLinkSurface(part: AvatarForgeHairPart) {
+export function braidedLinkSurface(part: AvatarForgeHairPart, compact = false) {
   const mirror = part.id.startsWith("braid-left-") ? -1 : 1;
   const positions: number[] = [], uvs: number[] = [], indices: number[] = [];
-  // 세 가닥 합계 432삼각형이다. 위아래 두 구간은 이웃 마디 안으로 둥글게 접어 넣는다.
-  const rows = 10, columns = 8;
+  // Fold the two ends into adjacent links. Keep all three crossing strands on the lighter mesh.
+  const rows = compact ? 6 : 10, columns = compact ? 6 : 8;
+  const ends = compact ? 1 : 2;
   for (let lock = 0; lock < 3; lock++) {
     for (let row = 0; row <= rows; row++) {
-      const lip = Math.min(0, row - 2) + Math.max(0, row - rows + 2);
-      const t = (row - 2 - lip) / (rows - 4);
+      const lip = Math.min(0, row - ends) + Math.max(0, row - rows + ends);
+      const t = (row - ends - lip) / (rows - 2 * ends);
       const phase = (lock + t) * Math.PI * 2 / 3;
       const x = mirror * 0.59 * Math.cos(phase);
       const z = 0.45 * Math.sin(2 * phase);
-      const fold = Math.sqrt(1 - (lip / 2) ** 2);
+      const fold = Math.sqrt(1 - (lip / ends) ** 2);
       const girth = (1.05 - 0.1 * t) * (1 - part.taper * t ** 3);
       for (let col = 0; col <= columns; col++) {
         const u = col / columns;
         const angle = col === columns ? 0 : u * 2 * Math.PI;
         const depth = fold * (1 + 0.045 * Math.cos(4 * angle - t));
         positions.push(
-          girth * (x + 0.53 * depth * Math.cos(angle)), (0.5 - t - lip * 0.1) / 0.7,
+          girth * (x + 0.53 * depth * Math.cos(angle)), (0.5 - t - lip * (0.2 / ends)) / 0.7,
           girth * (z + 0.58 * depth * Math.sin(angle)),
         );
         uvs.push((lock + u) / 3, row / rows);

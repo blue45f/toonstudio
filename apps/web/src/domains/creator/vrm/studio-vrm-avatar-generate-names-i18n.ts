@@ -122,6 +122,10 @@ const TEMPLATES_EN: Readonly<Record<StudioVrmCustomExpressionTemplateId, WithHin
   determined: ["Determined", "Lowered brows and a closed mouth"],
   teary: ["Teary", "Drooping brows and a twisted mouth"],
   sleepy: ["Sleepy", "Heavy eyelids"],
+  strained: ["Forced smile", "A smile with downturned brows"],
+  aching: ["Choked up", "Wide eyes and a quivering lip"],
+  deadpan: ["Deadpan", "Half-closed eyes and tight lips"],
+  fuming: ["Flare up", "Flaring eyes and an open mouth"],
   laugh: ["Big laugh", "Eyes shut in a big laugh"],
 };
 const PARTS_EN: Readonly<Record<StudioVrmExpressionPart, string>> = { brow: "Brows", eye: "Eyes", mouth: "Mouth" };

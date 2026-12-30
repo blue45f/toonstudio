@@ -1,6 +1,8 @@
 import { ChevronDown, Download, SlidersHorizontal, UserPlus } from "lucide-react";
 import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
 
+import { StudioVrmWebtoonSettings } from "./StudioVrmWebtoonSettings";
+import { editedWebtoonExpressions, studioWebtoonCharacter, type StudioWebtoonOptions } from "./studio-vrm-webtoon-preset";
 import { frozenStatus5Text } from "../status-i18n/studio-viewport-chrome-status-i18n";
 import { vrmGenerateStatusText } from "../status-i18n/studio-vrm-generate-status-i18n";
 import { avatarForgeAppearanceSignature, readAvatarForgeVrmAuthoring } from "./studio-vrm-avatar-forge-authoring";
@@ -154,6 +156,8 @@ export function StudioVrmAvatarForgeGenerateSection({
   const names = useAvatarGenerateNames();
   const forgeNames = useAvatarForgeNames();
   const reasonText = useAvatarGenerateReason();
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const [portrait, setPortrait] = useState<StudioWebtoonOptions>({});
   const [generated, setGenerated] = useState<GeneratedVrm | null>(null);
   const [unavailableMessage, setUnavailableMessage] = useState<string | null>(null);
   const [generateBusy, setGenerateBusy] = useState(false);
@@ -187,6 +191,7 @@ export function StudioVrmAvatarForgeGenerateSection({
   if (seenSessionKey !== sessionKey) {
     // 렌더 중에 이전 값과 비교해 바로 비운다. 효과로 미루면 이전 캐릭터의 이름이 한 번 그려진다.
     setSeenSessionKey(sessionKey);
+    setPortrait({});
     setNameEdited(false);
     setDraft((current) => createStudioVrmGenerateExportMetaDraft({
       avatarName: "",
@@ -225,10 +230,12 @@ export function StudioVrmAvatarForgeGenerateSection({
   }, [store]);
 
   // 폼을 칠 때마다 레시피를 새로 만들면 미리보기·묶음 계산이 매번 새 상태를 받는다. 조형이 바뀔 때만 만든다.
-  const previewRecipe = useMemo(
-    () => createStudioVrmGenerateRecipe({ presetId: state.presetId, state, allowDefaultPreset }, "srgb", "scalp"),
-    [state, allowDefaultPreset],
-  );
+  const character = useMemo(() => ({
+    presetId: state.presetId,
+    allowDefaultPreset,
+    ...(libraryMode ? studioWebtoonCharacter(state, portrait) : { state }),
+  }), [state, libraryMode, portrait, allowDefaultPreset]);
+  const previewRecipe = useMemo(() => createStudioVrmGenerateRecipe(character, "srgb", "scalp"), [character]);
   // 흔들리는 가닥은 외형으로만 정해진다. 표정·흔들림만 바꿀 때는 외형 서명이 같아 다시 세우지 않는다.
   const swayAppearanceKey = avatarForgeAppearanceSignature(previewRecipe.state);
   const swayChains = useMemo(
@@ -346,9 +353,7 @@ export function StudioVrmAvatarForgeGenerateSection({
     try {
       const thumbnail = await resolveThumbnail();
       const result = await generateStudioVrmCharacter({
-        presetId: state.presetId,
-        state,
-        allowDefaultPreset,
+        ...character,
         ...(exportMeta ? { exportMeta } : { characterName: styleName }),
         ...(thumbnail ? { thumbnail } : {}),
       });
@@ -440,7 +445,7 @@ export function StudioVrmAvatarForgeGenerateSection({
   };
 
   const authoring = readAvatarForgeVrmAuthoring(state);
-  const expressionCount = countStudioVrmEditedExpressions(authoring?.expressions);
+  const expressionCount = (libraryMode ? editedWebtoonExpressions : countStudioVrmEditedExpressions)(authoring?.expressions);
   const swayPreset = matchStudioVrmHairSwayPreset(authoring?.hairSway);
   const swayGroups = countStudioVrmHairSwayScopes(authoring?.hairSway, swayChains) - (authoring?.hairSway?.global ? 1 : 0);
   // 프리셋 판정은 움직임만 보므로, 전체 충돌 반경을 바꿨다면 요약에 따로 적는다.
@@ -457,6 +462,7 @@ export function StudioVrmAvatarForgeGenerateSection({
   const skirt = authoring?.outfit?.bottoms;
   const percent = (value: number) => `${Math.round(value * 100)}%`;
   const skirtFlare = skirt ? resolveStudioVrmSkirtParam(skirt, "flare") : 0;
+  const trousers = previewRecipe.webtoonStyle === "kr-webtoon-action";
   const outfitSummary = skirt
     ? [
       text("skirt"),
@@ -465,7 +471,7 @@ export function StudioVrmAvatarForgeGenerateSection({
         : text("skirtLengthFixed"),
       ...(skirtFlare > 0 ? [text("skirtFlare", { value: percent(skirtFlare) })] : []),
     ].join(" · ")
-    : text("fittedBottom");
+    : text(trousers ? "trousers" : "fittedBottom");
   const usageSummary = [
     text("summaryPermission", { permission: names(`permission.${effectiveDraft.avatarPermission}`) }),
     names(`commercial.${effectiveDraft.commercialUsage}`),
@@ -476,10 +482,7 @@ export function StudioVrmAvatarForgeGenerateSection({
   const headUnits = formatStudioVrmHeadUnits(resolveStudioVrmProportionMetrics(previewRecipe.state.proportions).headUnits);
   const headUnitsValue = /^[\d.]+/u.exec(headUnits)?.[0];
 
-  const settings = (
-    <>
-      {/* 미리보기는 편집 중인 상태가 아니라 **실제로 생성될 상태**를 보여준다. 아무것도 고르지
-          않았을 때 기본 프리셋이 대신 들어가므로 둘이 갈릴 수 있다. 자동 썸네일도 이 그림이다. */}
+  const basicPreview = (
       <div
         data-studio-vrm-generate-preview=""
         className="grid grid-cols-[5.5rem_minmax(0,1fr)] items-center gap-3 overflow-hidden rounded-xl border border-line bg-card/70 p-2.5"
@@ -515,7 +518,17 @@ export function StudioVrmAvatarForgeGenerateSection({
           </span>
         </span>
       </div>
-
+  );
+  const settings = (
+    <>
+      {libraryMode ? (
+        <>
+          <StudioVrmWebtoonSettings open={settingsOpen} options={portrait} onChange={setPortrait}
+            disabled={disabled || generateBusy} recipe={previewRecipe} expressions={thumbnailExpressions}
+            name={styleName} />
+          <div hidden>{basicPreview}</div>
+        </>
+      ) : basicPreview}
       {previewRecipe.appliedDefaultPresetId ? (
         <p
           data-studio-vrm-generate-default-preset={previewRecipe.appliedDefaultPresetId}
@@ -565,6 +578,7 @@ export function StudioVrmAvatarForgeGenerateSection({
           <StudioVrmGenerateOutfitControls
             state={state}
             lengthAdjustable={skirtLengthAdjustable}
+            trousers={trousers}
             disabled={disabled}
             onChange={onChange}
           />
@@ -644,7 +658,7 @@ export function StudioVrmAvatarForgeGenerateSection({
       </div>}
 
       {libraryMode ? (
-        <details ref={detailsRef} className="group/settings">
+        <details ref={detailsRef} className="group/settings" onToggle={(event) => setSettingsOpen(event.currentTarget.open)}>
           <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 rounded-xl border border-line bg-card px-3 text-xs font-semibold text-fg hover:bg-raised focus-visible:outline-2 focus-visible:outline-accent [&::-webkit-details-marker]:hidden">
             <ActionIcon icon={SlidersHorizontal} size={20} className="shrink-0" />
             <span className="min-w-0 flex-1">{text("characterSettings")}</span>
