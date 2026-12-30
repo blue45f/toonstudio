@@ -1846,9 +1846,11 @@ apps/web/src/domains/creator/studio-cuttoon-editor/StudioDrawingClarityTaskDialo
 apps/web/src/domains/creator/studio-cuttoon-editor/StudioDrawingOptionSegments.test.tsx
 apps/web/src/domains/creator/studio-cuttoon-editor/StudioDrawingQuickErgonomicsBar.test.tsx
 apps/web/src/domains/creator/studio-cuttoon-editor/StudioDrawingShapeMenu.test.tsx
+apps/web/src/domains/creator/studio-cuttoon-editor/StudioExpandedBrushPreview.test.tsx
 apps/web/src/domains/creator/studio-cuttoon-editor/StudioExpandedEngineRealToolCard.test.tsx
 apps/web/src/domains/creator/studio-cuttoon-editor/StudioExpandedImportOptions.test.tsx
 apps/web/src/domains/creator/studio-cuttoon-editor/StudioExpandedKnife.test.tsx
+apps/web/src/domains/creator/studio-cuttoon-editor/StudioExpandedSamplePicture.test.tsx
 apps/web/src/domains/creator/studio-cuttoon-editor/StudioExpandedToolRunnerHost.test.tsx
 apps/web/src/domains/creator/studio-cuttoon-editor/StudioExpandedToolUiStage.shading.test.tsx
 apps/web/src/domains/creator/studio-cuttoon-editor/StudioExpandedToolsDrawer.test.tsx
@@ -1883,6 +1885,7 @@ apps/web/src/domains/creator/studio-cuttoon-editor/studio-cuttoon-stage-pointers
 apps/web/src/domains/creator/studio-cuttoon-editor/studio-drawing-jewel-ux.test.tsx
 apps/web/src/domains/creator/studio-cuttoon-editor/studio-drawing-unslop-overlap-regression.test.tsx
 apps/web/src/domains/creator/studio-cuttoon-editor/studio-expanded-tool-engine-samples.test.ts
+apps/web/src/domains/creator/studio-cuttoon-editor/studio-expanded-tool-sample-adapters.test.ts
 apps/web/src/domains/creator/studio-cuttoon-editor/studio-expanded-tool-sample-i18n.test.ts
 apps/web/src/domains/creator/studio-cuttoon-editor/studio-extended-blend.test.ts
 apps/web/src/domains/creator/studio-cuttoon-editor/studio-frame-gutter-contents.test.ts

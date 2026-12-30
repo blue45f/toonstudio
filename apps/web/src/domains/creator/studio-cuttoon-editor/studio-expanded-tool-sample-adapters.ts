@@ -75,6 +75,42 @@ const textCtrl = (key: string, labelKo: string, placeholderKo: string): Expanded
 const SAMPLE_CUT_ID = "sample-cut";
 const SAMPLE_LAYER_ID = "sample-layer";
 
+// 동적으로 불러온 모듈의 함수 이름과 인수는 각 엔진의 실제 계약으로 확인한다.
+type DrawingSampleFunctions =
+  & Pick<typeof import("../filter/studio-patchmatch-inpaint-worker"), "runPatchMatchInpaint">
+  & Pick<typeof import("../layer/studio-vector-mask-engine"), "createRectVectorMaskSubpath" | "createVectorMask" | "rasterizeVectorMaskForViewport">
+  & Pick<typeof import("../vector/studio-vector-surgery-pointer-session"), "simplifyDrawElStrokeRegion">
+  & Pick<typeof import("../vector/studio-variable-width-tool"), "applyWidthProfilePreset">
+  & Pick<typeof import("../vector/studio-planar-shape-builder"), "buildPlanarArrangement">
+  & Pick<typeof import("../screentone/studio-screentone-live-mask"), "createLiveScreentoneMaskLayer" | "renderLiveScreentoneToRgba">
+  & Pick<typeof import("../motion-webtoon/studio-live-performing-recorder"), "compilePerformingSamplesToTrack">
+  & Pick<typeof import("../companion/studio-reference-overlay"), "createDefaultClickThroughState" | "computeClickThroughCssProjection">;
+
+function sampleFunction<K extends keyof DrawingSampleFunctions>(mod: Record<string, unknown>, name: K): DrawingSampleFunctions[K] {
+  const fn = mod[name];
+  if (typeof fn !== "function") throw new TypeError(`${name} 함수를 불러오지 못했어요. 예시를 다시 열어 주세요.`);
+  return fn as DrawingSampleFunctions[K];
+}
+
+const MASK_OPERATIONS = [["union", "합치기"], ["subtract", "빼기"], ["intersect", "교차"], ["exclude", "배타"]] as const;
+const WIDTH_PRESETS = [
+  ["g-pen-taper", "G펜 테이퍼"], ["brush-calligraphy", "붓펜 캘리"],
+  ["focus-line", "만화 집중선"], ["blade-asymmetric", "칼날 비대칭"],
+] as const;
+const TONE_PATTERNS = [["circle", "원형 망점"], ["line", "평행선 톤"], ["noise", "모래 노이즈"]] as const;
+
+function selectedValue<T extends string>(value: ExpandedSampleParamValue | undefined, options: readonly (readonly [T, string])[]): T {
+  const choice = options.find(([id]) => id === value);
+  if (!choice) throw new RangeError("예시 목록에서 항목을 다시 골라 주세요.");
+  return choice[0];
+}
+
+// 일반 JSON 미리보기는 배열 앞 8바이트만 남기므로, 16×16 마스크는 행 순서로 한 픽셀당 두 자리만 담는다.
+function encodeSampleAlpha(alpha: Uint8ClampedArray): string {
+  if (alpha.length !== 16 * 16) throw new RangeError("예시 크기가 달라요. 예시를 다시 열어 주세요.");
+  return Array.from(alpha, byte => byte.toString(16).padStart(2, "0")).join("");
+}
+
 const SAMPLE_ADAPTER_ENTRIES: readonly ExpandedSampleAdapterDefinition[] = [
   {
     loaderId: "smart-object-runtime-engine",
@@ -101,7 +137,7 @@ const SAMPLE_ADAPTER_ENTRIES: readonly ExpandedSampleAdapterDefinition[] = [
     loaderId: "patchmatch-inpaint-engine",
     title: ["studio.expandedToolSample.patchmatch.title", "로컬 내용 인식 채우기 (PatchMatch)"],
     description: ["studio.expandedToolSample.patchmatch.description", "12×12 예시 그림의 빈 픽셀 2개를 정한 패치 반경과 반복 횟수로 채워 봐요."],
-    controls: [rangeCtrl("iterations", "정밀 반복 횟수", 1, 6, 1, "회"), rangeCtrl("patchRadius", "패치 반경", 1, 3, 1, "px")],
+    controls: [rangeCtrl("iterations", "단계별 반복 횟수", 1, 6, 1, "회"), rangeCtrl("patchRadius", "패치 반경", 1, 2, 1, "px")],
     defaultParams: { iterations: 2, patchRadius: 1 },
     run: (mod, params) => {
       const iterations = readNum(params, "iterations", 2);
@@ -109,97 +145,142 @@ const SAMPLE_ADAPTER_ENTRIES: readonly ExpandedSampleAdapterDefinition[] = [
       const size = 12;
       const holeMask = new Uint8Array(size * size);
       holeMask[65] = 1; holeMask[66] = 1;
-      const result = asFn(mod["runPatchMatchInpaint"])({ width: size, height: size, data: new Uint8ClampedArray(size * size * 4).fill(210) }, holeMask, undefined, { iterations, patchRadius });
-      return { invokedExportName: "runPatchMatchInpaint", result, summary: ["studio.expandedToolSample.patchmatch.summary", "12×12 예시 그림의 빈 픽셀 2개를 PatchMatch({iterations}회 · 반경 {patchRadius}px)로 채워 봤어요."], summaryValues: { iterations, patchRadius } };
+      const data = new Uint8ClampedArray(size * size * 4).fill(210);
+      data.fill(0, 65 * 4, 67 * 4);
+      let iterationsPerLevel = 0;
+      const { imageData, stats } = sampleFunction(mod, "runPatchMatchInpaint")(
+        { width: size, height: size, data }, holeMask, undefined,
+        { iterationsPerLevel: iterations, patchRadius, onProgress: event => { iterationsPerLevel = event.iteration; } },
+      );
+      return {
+        invokedExportName: "runPatchMatchInpaint",
+        result: { iterationsPerLevel, stats, filledRgba: Array.from(imageData.data.slice(65 * 4, 67 * 4)) },
+        summary: ["studio.expandedToolSample.patchmatch.summary", "12×12 예시 그림에서 빈 픽셀 2개를 채웠어요. 단계마다 반경 {patchRadius}px로 {iterations}회 반복했어요."],
+        summaryValues: { iterations: iterationsPerLevel, patchRadius: stats.patchRadius },
+      };
     },
   },
   {
     loaderId: "vector-mask-engine",
     title: ["studio.expandedToolSample.vectorMask.title", "비파괴 불리언 벡터 마스크"],
-    description: ["studio.expandedToolSample.vectorMask.description", "예시 사각형 경로에 불리언 연산 방식과 페더 값을 정해 벡터 마스크를 만들어 봐요."],
-    controls: [selectCtrl("operation", "불리언 연산", [["union", "합치기"], ["subtract", "빼기"], ["intersect", "교차"], ["exclude", "배타"]]), rangeCtrl("featherPx", "경계 페더", 0, 16, 1, "px")],
+    description: ["studio.expandedToolSample.vectorMask.description", "겹친 예시 사각형 두 개를 합치거나 빼고 페더로 경계를 조절해 보세요."],
+    controls: [selectCtrl("operation", "불리언 연산", MASK_OPERATIONS), rangeCtrl("featherPx", "경계 페더", 0, 4, 1, "px")],
     defaultParams: { operation: "union", featherPx: 2 },
     run: (mod, params) => {
-      const operation = readStr(params, "operation", "union");
+      const operation = selectedValue(params.operation, MASK_OPERATIONS);
       const featherPx = readNum(params, "featherPx", 2);
-      const subpath = asFn(mod["createRectVectorMaskSubpath"])({ id: `vmask-${SAMPLE_CUT_ID}`, x: 24, y: 24, width: 320, height: 440, operation });
-      const mask = typeof mod["createVectorMask"] === "function" ? asFn(mod["createVectorMask"])({ id: `mask-${SAMPLE_LAYER_ID}`, subpaths: [subpath], featherPx }) : subpath;
-      const bounds = typeof mod["computeVectorMaskBounds"] === "function" ? asFn(mod["computeVectorMaskBounds"])(mask) : null;
-      return { invokedExportName: typeof mod["createVectorMask"] === "function" ? "createVectorMask" : "createRectVectorMaskSubpath", result: { mask, bounds }, summary: ["studio.expandedToolSample.vectorMask.summary", "예시 사각형 경로로 불리언({operation}) 벡터 마스크(페더 {featherPx}px)를 만들어 봤어요."], summaryValues: { operation, featherPx } };
+      const rect = sampleFunction(mod, "createRectVectorMaskSubpath");
+      const mask = sampleFunction(mod, "createVectorMask")({
+        id: `mask-${SAMPLE_LAYER_ID}`, featherPx,
+        subpaths: [
+          rect({ id: "rect-a", x: 2, y: 2, width: 8, height: 8 }),
+          rect({ id: "rect-b", x: 6, y: 6, width: 8, height: 8, operation }),
+        ],
+      });
+      const { alpha } = sampleFunction(mod, "rasterizeVectorMaskForViewport")(mask, {
+        originX: 0, originY: 0, widthPx: 16, heightPx: 16, zoomScale: 1,
+      });
+      return {
+        invokedExportName: "rasterizeVectorMaskForViewport",
+        result: { operation, featherPx: mask.featherPx, alphaHex: encodeSampleAlpha(alpha) },
+        summary: ["studio.expandedToolSample.vectorMask.summary", "예시 사각형 두 개로 16×16 마스크를 만들었어요. 경계 페더는 {featherPx}px예요."],
+        summaryValues: { operation, featherPx: mask.featherPx },
+      };
     },
   },
   {
     loaderId: "vector-surgery-engine",
-    title: ["studio.expandedToolSample.vectorSurgery.title", "벡터 선 수술 7종"],
-    description: ["studio.expandedToolSample.vectorSurgery.description", "예시 선 하나에 정점 단순화(허용 오차)를 돌려 봐요. 고른 도구는 결과에 이름만 적혀요."],
-    controls: [
-      selectCtrl("toolId", "선 수술 도구 (7종)", [["simplify", "1. 정점 단순화"], ["pinch", "2. 선 집기(Pinch)"], ["width-paint", "3. 선폭 문지르기"], ["redraw", "4. 부분 다시 그리기"], ["connect", "5. 끊긴 선 연결"], ["control-point", "6. 제어점 이동"], ["trim-intersection", "7. 교차선 깎기"]]),
-      rangeCtrl("tolerancePx", "단순화 허용 오차", 1, 8, 1, "px"),
-    ],
-    defaultParams: { toolId: "simplify", tolerancePx: 2 },
+    title: ["studio.expandedToolSample.vectorSurgery.title", "벡터 선 단순화"],
+    description: ["studio.expandedToolSample.vectorSurgery.description", "허용 오차를 바꾸며 예시 선에 남는 점을 비교해 보세요."],
+    controls: [rangeCtrl("tolerancePx", "단순화 허용 오차", 1, 8, 1, "px")],
+    defaultParams: { tolerancePx: 2 },
     run: (mod, params) => {
-      const toolId = readStr(params, "toolId", "simplify");
       const tolerancePx = readNum(params, "tolerancePx", 2);
-      const specs = Array.isArray(mod["STUDIO_VECTOR_SURGERY_TOOL_SPECS"]) ? (mod["STUDIO_VECTOR_SURGERY_TOOL_SPECS"] as readonly unknown[]) : [];
-      const surgeryResult = asFn(mod["simplifyDrawElStrokeRegion"])({ id: `stroke-${SAMPLE_CUT_ID}`, type: "draw", points: [0, 0, 12, 3, 24, 1, 36, 4, 48, 0, 60, 2], strokeWidth: 3 }, { tolerancePx });
-      return { invokedExportName: "simplifyDrawElStrokeRegion", result: { activeToolId: toolId, registeredToolCount: specs.length, surgeryResult }, summary: ["studio.expandedToolSample.vectorSurgery.summary", "예시 선에 정점 단순화(오차 {tolerancePx}px)를 돌려 봤어요. 고른 도구: {toolId}"], summaryValues: { tolerancePx, toolId } };
+      const originalPoints = [0, 0, 12, 3, 24, 1, 36, 4, 48, 0, 60, 2];
+      const { stroke, removedVertices } = sampleFunction(mod, "simplifyDrawElStrokeRegion")(
+        { id: `stroke-${SAMPLE_CUT_ID}`, type: "draw", points: [...originalPoints], stroke: "currentColor", strokeWidth: 3 },
+        { wholeLine: true, tolerancePx },
+      );
+      return {
+        invokedExportName: "simplifyDrawElStrokeRegion",
+        result: { originalPoints, simplifiedPoints: stroke.points, removedVertices },
+        summary: ["studio.expandedToolSample.vectorSurgery.summary", "허용 오차 {tolerancePx}px에서 예시 선의 점 {originalCount}개 중 {remainingCount}개가 남았어요."],
+        summaryValues: { tolerancePx, removedVertices, originalCount: originalPoints.length / 2, remainingCount: stroke.points.length / 2 },
+      };
     },
   },
   {
     loaderId: "variable-width-tool-engine",
     title: ["studio.expandedToolSample.variableWidth.title", "비대칭 가변 선폭 프로필"],
-    description: ["studio.expandedToolSample.variableWidth.description", "웹툰 펜선 선폭 프리셋과 기준 선폭으로 예시 강약 프로필을 계산해 봐요. 그리는 선에는 쓰지 않아요."],
-    controls: [selectCtrl("presetId", "선폭 프로필", [["g-pen-taper", "G펜 양끝 테이퍼"], ["brush-flare", "붓펜 강약 강조"], ["comic-outline", "만화 외곽선"], ["uniform", "균일 선폭"]]), rangeCtrl("baseWidthPx", "기준 선폭", 1, 14, 1, "px")],
+    description: ["studio.expandedToolSample.variableWidth.description", "펜과 기준 선폭을 골라 예시 선의 굵기가 어떻게 달라지는지 살펴보세요."],
+    controls: [selectCtrl("presetId", "선폭 프로필", WIDTH_PRESETS), rangeCtrl("baseWidthPx", "기준 선폭", 1, 14, 1, "px")],
     defaultParams: { presetId: "g-pen-taper", baseWidthPx: 5 },
     run: (mod, params) => {
-      const presetId = readStr(params, "presetId", "g-pen-taper");
+      const presetId = selectedValue(params.presetId, WIDTH_PRESETS);
       const baseWidthPx = readNum(params, "baseWidthPx", 5);
-      const presets = Array.isArray(mod["WEBTOON_WIDTH_PROFILE_PRESETS"]) ? (mod["WEBTOON_WIDTH_PROFILE_PRESETS"] as readonly { id: string }[]) : [];
-      const chosenId = presets.some((p) => p.id === presetId) ? presetId : (presets[0]?.id ?? presetId);
-      const usesPreset = typeof mod["applyWidthProfilePreset"] === "function" && presets.length > 0;
-      const profile = usesPreset
-        ? asFn(mod["applyWidthProfilePreset"])(chosenId, baseWidthPx)
-        : asFn(mod["normalizeWidthProfile"])([{ id: "w0", t: 0, width: Math.max(1, baseWidthPx * 0.35) }, { id: "w1", t: 0.5, width: baseWidthPx }, { id: "w2", t: 1, width: Math.max(1, baseWidthPx * 0.25) }]);
-      return { invokedExportName: usesPreset ? "applyWidthProfilePreset" : "normalizeWidthProfile", result: { presetId: chosenId, baseWidthPx, samples: profile }, summary: ["studio.expandedToolSample.variableWidth.summary", "가변 선폭 프로필({presetId} · {baseWidthPx}px)을 계산해 봤어요."], summaryValues: { presetId: chosenId, baseWidthPx } };
+      const profile = sampleFunction(mod, "applyWidthProfilePreset")(presetId, baseWidthPx);
+      const samples = profile.map(({ t, leftWidthPx, rightWidthPx }) => ({ t, leftWidthPx, rightWidthPx }));
+      return {
+        invokedExportName: "applyWidthProfilePreset", result: { presetId, baseWidthPx, samples },
+        summary: ["studio.expandedToolSample.variableWidth.summary", "기준 선폭 {baseWidthPx}px로 예시 선의 좌우 폭을 계산했어요."],
+        summaryValues: { presetId, baseWidthPx },
+      };
     },
   },
   {
     loaderId: "planar-shape-builder-engine",
     title: ["studio.expandedToolSample.planarShape.title", "평면 도형 빌더"],
-    description: ["studio.expandedToolSample.planarShape.description", "겹친 예시 사각형 두 개를 틈새 닫기 거리에 맞춰 닫힌 영역으로 나눠 봐요. 합치기·빼기는 결과에 이름만 적혀요."],
-    controls: [selectCtrl("gapClosePx", "틈새 자동 닫기", [["0", "0px (엄격)"], ["2", "2px (미세)"], ["5", "5px (권장)"], ["12", "12px (넓음)"]]), selectCtrl("mode", "도형 연산", [["merge", "영역 합치기"], ["subtract", "영역 빼기"]])],
-    defaultParams: { gapClosePx: "5", mode: "merge" },
+    description: ["studio.expandedToolSample.planarShape.description", "겹친 예시 사각형 한쪽에 4px 틈이 있어요. 틈을 닫는 거리에 따라 색을 채울 수 있는 영역이 몇 개인지 확인해 보세요."],
+    controls: [selectCtrl("gapClosePx", "틈새 자동 닫기", [["0", "0px (끄기)"], ["2", "2px"], ["5", "5px"], ["12", "12px"]])],
+    defaultParams: { gapClosePx: "5" },
     run: (mod, params) => {
       const gapClosePx = Number(readStr(params, "gapClosePx", "5"));
-      const mode = readStr(params, "mode", "merge");
-      const arrangement = asFn(mod["buildPlanarArrangement"])(
+      if (gapClosePx !== 0 && gapClosePx !== 2 && gapClosePx !== 5 && gapClosePx !== 12) {
+        throw new RangeError("틈새를 닫을 거리를 목록에서 다시 골라 주세요.");
+      }
+      const arrangement = sampleFunction(mod, "buildPlanarArrangement")(
         [
           { id: "rect-a", closed: true, points: [{ x: 0, y: 0 }, { x: 80, y: 0 }, { x: 80, y: 80 }, { x: 0, y: 80 }] },
-          { id: "rect-b", closed: true, points: [{ x: 40, y: 20 }, { x: 120, y: 20 }, { x: 120, y: 100 }, { x: 40, y: 100 }] },
+          { id: "rect-b", closed: false, points: [
+            { x: 120, y: 100 }, { x: 40, y: 100 }, { x: 40, y: 20 }, { x: 120, y: 20 }, { x: 120, y: 96 },
+          ] },
         ],
         { gapClosePx },
-      ) as { faces?: readonly unknown[]; edges?: readonly unknown[] };
-      const livePaint = typeof mod["createLivePaintBucketState"] === "function" ? asFn(mod["createLivePaintBucketState"])(arrangement) : null;
-      const faceCount = arrangement.faces?.length ?? 0;
-      return { invokedExportName: "buildPlanarArrangement", result: { mode, gapClosePx, faceCount, edgeCount: arrangement.edges?.length ?? 0, livePaintReady: Boolean(livePaint) }, summary: ["studio.expandedToolSample.planarShape.summary", "겹친 예시 사각형 두 개에서 닫힌 영역 {faceCount}개를 찾았어요(틈새 닫기 {gapClosePx}px, 고른 연산: {mode})."], summaryValues: { faceCount, gapClosePx, mode } };
+      );
+      const polygons = arrangement.faces.filter(face => !face.isUnbounded)
+        .map(face => face.polygon.flatMap(({ x, y }) => [x, y]));
+      const faceCount = polygons.length;
+      return {
+        invokedExportName: "buildPlanarArrangement",
+        result: { gapClosePx, faceCount, edgeCount: arrangement.edges.length, polygons },
+        summary: ["studio.expandedToolSample.planarShape.summary", "틈새 닫기를 {gapClosePx}px로 설정해 닫힌 영역 {faceCount}개를 찾았어요."],
+        summaryValues: { faceCount, gapClosePx },
+      };
     },
   },
   {
     loaderId: "screentone-live-mask-engine",
     title: ["studio.expandedToolSample.screentone.title", "스크린톤 마스크 레이어"],
-    description: ["studio.expandedToolSample.screentone.description", "16×16 예시 선택 영역에 망점 선 수·농도·형태를 정해 톤 레이어를 만들고 모아레를 점검해 봐요."],
-    controls: [rangeCtrl("lpi", "망점 선 수", 40, 85, 5, "LPI"), rangeCtrl("densityPct", "톤 농도", 10, 80, 5, "%"), selectCtrl("spotShape", "망점 형태", [["circle", "원형 망점"], ["line", "평행선 톤"], ["noise", "모래 노이즈"]])],
+    description: ["studio.expandedToolSample.screentone.description", "예시 영역에 넣을 톤의 선 수와 농도, 무늬를 고르고 모아레 위험을 확인해 보세요."],
+    controls: [rangeCtrl("lpi", "망점 선 수", 40, 60, 5, "LPI"), rangeCtrl("densityPct", "톤 농도", 10, 80, 5, "%"), selectCtrl("spotShape", "톤 무늬", TONE_PATTERNS)],
     defaultParams: { lpi: 60, densityPct: 30, spotShape: "circle" },
     run: (mod, params) => {
-      const lpi = readNum(params, "lpi", 60);
-      const densityPct = readNum(params, "densityPct", 30);
-      const spotShape = readStr(params, "spotShape", "circle");
-      const tone = asFn(mod["createLiveScreentoneMaskLayer"])({
-        id: `tone-${SAMPLE_CUT_ID}`, name: `${lpi}LPI ${densityPct}% 톤`, spotShape, params: { frequencyLpi: lpi, density: densityPct / 100 },
-        selection: { kind: "rect", x: 0, y: 0, width: 16, height: 16, canvasWidth: 16, canvasHeight: 16, featherPx: 0 },
+      const spotShape = selectedValue(params.spotShape, TONE_PATTERNS);
+      const kind = spotShape === "line" ? "line" : spotShape === "noise" ? "sand" : "dot";
+      const tone = sampleFunction(mod, "createLiveScreentoneMaskLayer")({
+        id: `tone-${SAMPLE_CUT_ID}`,
+        params: { kind, lines: readNum(params, "lpi", 60), density: readNum(params, "densityPct", 30) },
+        selection: { kind: "rect", x: 0, y: 0, width: 16, height: 16, canvasWidth: 16, canvasHeight: 16 },
       });
-      const moire = typeof mod["analyzeLiveScreentoneMoire"] === "function" ? asFn(mod["analyzeLiveScreentoneMoire"])(tone, 1) : null;
-      return { invokedExportName: "createLiveScreentoneMaskLayer", result: { id: (tone as { id: string }).id, lpi, densityPct, spotShape, moire }, summary: ["studio.expandedToolSample.screentone.summary", "16×16 예시 선택 영역에 스크린톤({lpi}LPI · {densityPct}% · {spotShape})을 만들어 봤어요."], summaryValues: { lpi, densityPct, spotShape } };
+      const { data, moire, meanCoverage } = sampleFunction(mod, "renderLiveScreentoneToRgba")(tone);
+      const alphaHex = encodeSampleAlpha(data.filter((_, index) => index % 4 === 3));
+      const { lines: lpi, density: densityPct } = tone.layer;
+      return {
+        invokedExportName: "renderLiveScreentoneToRgba",
+        result: { id: tone.id, lpi, densityPct, spotShape, moire, meanCoverage, alphaHex },
+        summary: ["studio.expandedToolSample.screentone.summary", "16×16 예시에 {lpi}LPI, 농도 {densityPct}%로 톤을 넣었어요. 톤이 덮은 면적은 약 {coveragePct}%예요."],
+        summaryValues: { lpi, densityPct, spotShape, coveragePct: Math.round(meanCoverage * 100) },
+      };
     },
   },
   {
@@ -316,23 +397,25 @@ const SAMPLE_ADAPTER_ENTRIES: readonly ExpandedSampleAdapterDefinition[] = [
   {
     loaderId: "live-performing-recorder-engine",
     title: ["studio.expandedToolSample.performing.title", "60Hz 퍼포밍 키프레임 변환"],
-    description: ["studio.expandedToolSample.performing.description", "60Hz 예시 조작 샘플 4개를 RDP 단순화와 C1 에르미트 키프레임 트랙으로 바꿔 봐요."],
-    controls: [selectCtrl("trackKind", "녹화 채널", [["camera-pan", "카메라 패닝"], ["actor-motion", "인물 표정·움직임"], ["sfx-shake", "충격 쉐이크"]])],
+    description: ["studio.expandedToolSample.performing.description", "트랙 이름을 고르고 예시 움직임의 위치와 회전 각도를 키프레임으로 바꿔 봐요."],
+    controls: [selectCtrl("trackKind", "트랙 이름", [["camera-pan", "카메라 패닝"], ["actor-motion", "인물 움직임"], ["sfx-shake", "화면 흔들림"]])],
     defaultParams: { trackKind: "camera-pan" },
     run: (mod, params) => {
       const trackKind = readStr(params, "trackKind", "camera-pan");
       const samples = [
-        { timeSeconds: 0, values: { x: 0, y: 0, scale: 1, rotation: 0, opacity: 1 } },
-        { timeSeconds: 0.25, values: { x: 24, y: -6, scale: 1.04, rotation: 1.2, opacity: 1 } },
-        { timeSeconds: 0.6, values: { x: 64, y: -14, scale: 1.08, rotation: -0.8, opacity: 1 } },
-        { timeSeconds: 1.0, values: { x: 96, y: 0, scale: 1.02, rotation: 0, opacity: 1 } },
+        { timeSeconds: 0, values: { x: 0, y: 0, scale: 1, rotationDeg: 0, opacity: 1 } },
+        { timeSeconds: 0.25, values: { x: 24, y: -6, scale: 1.04, rotationDeg: 1.2, opacity: 1 } },
+        { timeSeconds: 0.6, values: { x: 64, y: -14, scale: 1.08, rotationDeg: -0.8, opacity: 1 } },
+        { timeSeconds: 1.0, values: { x: 96, y: 0, scale: 1.02, rotationDeg: 0, opacity: 1 } },
       ];
-      const compiles = typeof mod["compilePerformingSamplesToTrack"] === "function";
-      const track = compiles
-        ? (asFn(mod["compilePerformingSamplesToTrack"])(`${SAMPLE_CUT_ID}:${trackKind}`, samples, { sampleRateHz: 60 }) as { motionKeyframes?: readonly unknown[] })
-        : { motionKeyframes: asFn(mod["fitCubicHermiteKeyframes"])(samples) as readonly unknown[] };
-      const keyCount = Array.isArray(track.motionKeyframes) ? track.motionKeyframes.length : 0;
-      return { invokedExportName: compiles ? "compilePerformingSamplesToTrack" : "fitCubicHermiteKeyframes", result: track, summary: ["studio.expandedToolSample.performing.summary", "예시 조작 샘플을 키프레임 {keyCount}개 트랙({trackKind})으로 바꿔 봤어요."], summaryValues: { keyCount, trackKind } };
+      const track = sampleFunction(mod, "compilePerformingSamplesToTrack")(`${SAMPLE_CUT_ID}:${trackKind}`, samples, { sampleRateHz: 60 });
+      const motionKeyframes = track.motionKeyframes.map(({ atSeconds, values }) => ({ atSeconds, values }));
+      return {
+        invokedExportName: "compilePerformingSamplesToTrack",
+        result: { trackId: track.trackId, sampleRateHz: track.sampleRateHz, durationSeconds: track.durationSeconds, motionKeyframes },
+        summary: ["studio.expandedToolSample.performing.summary", "예시 움직임을 키프레임 {keyCount}개로 기록했어요."],
+        summaryValues: { keyCount: motionKeyframes.length, trackKind },
+      };
     },
   },
   {
@@ -376,16 +459,19 @@ const SAMPLE_ADAPTER_ENTRIES: readonly ExpandedSampleAdapterDefinition[] = [
       const grayscale = readBool(params, "grayscale", false);
       const clickThrough = readBool(params, "clickThrough", true);
       const doc = asFn(mod["createReferenceProOverlayDocument"])() as { version?: number };
-      const baseState = typeof mod["createDefaultClickThroughState"] === "function"
-        ? { ...(asFn(mod["createDefaultClickThroughState"])(SAMPLE_CUT_ID) as Record<string, unknown>), enabled: clickThrough, opacity, grayscaleValueCheck: grayscale }
-        : { enabled: clickThrough, opacity, grayscaleValueCheck: grayscale };
-      const projection = typeof mod["computeClickThroughCssProjection"] === "function"
-        ? asFn(mod["computeClickThroughCssProjection"])(baseState)
-        : { pointerEvents: clickThrough ? "none" : "auto", opacity, filter: grayscale ? "grayscale(100%)" : "none" };
+      const baseState = {
+        ...sampleFunction(mod, "createDefaultClickThroughState")(SAMPLE_CUT_ID),
+        enabled: clickThrough, opacity, grayscaleValueCheck: grayscale,
+      };
+      const projection = sampleFunction(mod, "computeClickThroughCssProjection")(baseState, { opacity, grayscale });
       const summary: ExpandedSampleCopy = clickThrough
         ? ["studio.expandedToolSample.referenceOverlay.summaryClickThrough", "레퍼런스 오버레이 CSS 값({opacityPct}%, 클릭 통과)을 계산해 봤어요."]
         : ["studio.expandedToolSample.referenceOverlay.summaryInteractive", "레퍼런스 오버레이 CSS 값({opacityPct}%, 조작 가능)을 계산해 봤어요."];
-      return { invokedExportName: typeof mod["computeClickThroughCssProjection"] === "function" ? "computeClickThroughCssProjection" : "createReferenceProOverlayDocument", result: { documentSchema: doc.version ?? 1, state: baseState, cssProjection: projection }, summary, summaryValues: { opacityPct: Math.round(opacity * 100) } };
+      return {
+        invokedExportName: "computeClickThroughCssProjection",
+        result: { documentSchema: doc.version ?? 1, state: baseState, cssProjection: projection },
+        summary, summaryValues: { opacityPct: Math.round(projection.opacity * 100) },
+      };
     },
   },
 ];

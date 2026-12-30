@@ -102,6 +102,17 @@ describe("확장 도구 엔진 예시 실행 문구 사전", () => {
     }
   });
 
+  it("선 단순화·영역 찾기·톤 요약은 두 언어 모두 실제 계산한 수치를 보여 준다", () => {
+    for (const dictionary of [ko, en]) {
+      const summaryFields = (tool: string) => placeholders(dictionary[`studio.expandedToolSample.${tool}.summary`] ?? "");
+      expect(summaryFields("vectorSurgery")).toEqual(["originalCount", "remainingCount", "tolerancePx"]);
+      expect(summaryFields("planarShape")).toEqual(["faceCount", "gapClosePx"]);
+      expect(summaryFields("screentone")).toEqual(["coveragePct", "densityPct", "lpi"]);
+      expect(dictionary["studio.expandedToolSample.planarShape.description"]).toContain("4px");
+      expect(dictionary["studio.expandedToolSample.vectorMask.summary"]).toContain("16×16");
+    }
+  });
+
   it("모듈을 불러오면 ko·en 사전에 그대로 등록된다", () => {
     for (const key of Object.keys(ko)) {
       expect(resolveI18nValue("ko", key), key).toBe(ko[key]);
