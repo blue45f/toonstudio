@@ -323,8 +323,11 @@ export function usePixelSelectionSlice({
   async function addDialogueBubbles(targetFrameId?: string, singleShape?: BubbleVariant) {
     await runStudioAddDialogueBubbles({
       targetFrameId, singleShape, dialogueScript, comipoActionBusyRef, captureDeferredComipoAction,
-      canApplyDeferredComipoAction, studioInsertState, commit, setDialogueScript,
+      canApplyDeferredComipoAction: (action) => canApplyDeferredComipoAction(action)
+        && masterEditModeRef.current === masterEditMode && currentPageIdRef.current === activePage.id,
+      masterEditMode, studioInsertState, commit, setDialogueScript,
       setMenu, setTool, setError,
+      masterExpansionBlockedMessage: t("studio.hostStatus.dialogueNeedsLongerCanvas", "대사를 모두 넣으려면 캔버스를 늘려야 해요. 일반 페이지에서 추가해 주세요."),
       placeFailedMessage: t("studio.hostStatus.dialoguePlaceFailed", "대사를 컷 안에 배치하지 못했어요. 대사 길이를 줄여 보세요."),
       engineLoadFailedMessage: t("studio.hostStatus.dialogueEngineLoadFailed", "대사 배치 엔진을 불러오지 못했어요. 잠시 후 다시 시도해 주세요."),
     });
