@@ -20,6 +20,16 @@ import {
   KM7_RECONSTRUCT_G,
   KM7_RECONSTRUCT_R,
 } from "./studio-webgpu-km7-spectral-mirror";
+import type { StudioGpuFabricCapabilities } from "./studio-gpu-fabric";
+import {
+  buildSpectralKmLut32WgslSnippet,
+  probeStudioWebGpuShaderF16Capabilities,
+} from "./studio-webgpu-spectral-lut-resource";
+import {
+  selectSpectralKm7BrushShader,
+  type SpectralKm7ShaderSelection,
+  type SpectralKm7ShaderSelectionOptions,
+} from "./webgpu-subgroups/webgpu-runtime-bridge";
 
 export const STUDIO_WEBGPU_KM7_WORKGROUP_SIZE = 8 as const;
 export const STUDIO_WEBGPU_KM7_TILE_SHARED_DABS = 64 as const;
@@ -640,4 +650,30 @@ export class StudioWebGpuKm7FilterComputePipeline {
     this.disposed = true;
     this.uniformBuffer.destroy();
   }
+}
+
+/**
+ * Selects the `f16` or `f32` KM7 brush compute WGSL once up-front from negotiated fabric or device
+ * capabilities (never silent post-failure downgrade).
+ */
+export function selectKm7ComputeBrushShaderForDevice(
+  device: GPUDevice | null | undefined,
+  capabilities?: Pick<StudioGpuFabricCapabilities, "shaderF16"> | null,
+  options?: SpectralKm7ShaderSelectionOptions,
+): SpectralKm7ShaderSelection {
+  const resolved = capabilities ?? probeStudioWebGpuShaderF16Capabilities(device);
+  return selectSpectralKm7BrushShader(resolved, options);
+}
+
+/**
+ * Builds the 4-op KM7 pigment filter compute WGSL extended with the 32³ KM 3D LUT bindings
+ * (`@binding(3)` texture, optional `@binding(4)` sampler when `filterable === true`).
+ */
+export function buildKm7FilterLutComputeWgsl(options: { readonly filterable: boolean }): string {
+  const lutSnippet = buildSpectralKmLut32WgslSnippet({
+    filterable: options.filterable,
+    textureBinding: 3,
+    samplerBinding: 4,
+  });
+  return `${STUDIO_WEBGPU_KM7_FILTER_COMPUTE_WGSL}\n${lutSnippet}`;
 }
