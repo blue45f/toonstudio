@@ -27,11 +27,28 @@ export function StudioWorkspaceProjectPicker({ openScript, projects, selectedId,
   const id = useId();
   const resultsRef = useRef<HTMLDivElement>(null);
   const pendingFrame = useRef<number | null>(null);
+  const pendingMove = useRef<{ field: HTMLInputElement; value: string; resultId: string; text: string | null } | null>(null);
+  const firstResult = useCallback(() => resultsRef.current?.querySelector<HTMLButtonElement>("button[data-workspace-project]"), []);
   const cancelMove = useCallback(() => {
     if (pendingFrame.current !== null) cancelAnimationFrame(pendingFrame.current);
     pendingFrame.current = null;
+    pendingMove.current = null;
   }, []);
   useEffect(() => cancelMove, [cancelMove]);
+  const restoreResultFocus = useCallback(() => {
+    if (!pendingMove.current || pendingFrame.current !== null) return;
+    pendingFrame.current = requestAnimationFrame(() => {
+      pendingFrame.current = null;
+      const intent = pendingMove.current;
+      const first = firstResult();
+      if (!intent || !intent.field.isConnected || intent.field.value !== intent.value
+        || first?.dataset.workspaceProject !== intent.resultId || first.textContent !== intent.text) {
+        cancelMove();
+        return;
+      }
+      if (intent.field.ownerDocument.activeElement === intent.field) first.focus();
+    });
+  }, [cancelMove, firstResult]);
   const [query, setQuery] = useState("");
   const [order, setOrder] = useState<WorkspaceProjectOrder>("recent");
   const [limit, setLimit] = useState(WORKSPACE_PROJECT_PAGE_SIZE);
@@ -58,18 +75,16 @@ export function StudioWorkspaceProjectPicker({ openScript, projects, selectedId,
   const resetQuery = () => { setQuery(""); setLimit(WORKSPACE_PROJECT_PAGE_SIZE); searchRef.current?.focus(); };
   const enterResults = (event: KeyboardEvent<HTMLInputElement>) => {
     if (event.key !== "ArrowDown" || event.nativeEvent.isComposing || event.altKey || event.ctrlKey || event.metaKey) return;
-    const firstResult = () => resultsRef.current?.querySelector<HTMLButtonElement>("button[data-workspace-project]");
     const first = firstResult();
-    if (!first) return;
+    const resultId = first?.dataset.workspaceProject;
+    if (!first || !resultId) return;
     event.preventDefault();
     const field = event.currentTarget;
-    const value = field.value;
+    pendingMove.current = { field, value: field.value, resultId, text: first.textContent };
     first.focus();
-    // 첫 화면이 그려지는 동안 검색칸에 초점이 돌아온 경우에만 같은 결과를 한 번 더 확인한다.
-    pendingFrame.current = requestAnimationFrame(() => {
-      pendingFrame.current = null;
-      if (field.ownerDocument.activeElement === field && field.value === value && firstResult() === first) first.focus();
-    });
+    // 초기 렌더나 모달의 늦은 초점 복원에도 같은 검색 결과를 유지한다.
+    // 다른 키·포인터·입력·조합 동작이나 다른 요소 초점은 의도를 즉시 취소한다.
+    restoreResultFocus();
   };
   const moveFocus = (event: KeyboardEvent<HTMLButtonElement>) => {
     if (event.nativeEvent.isComposing || event.altKey || event.ctrlKey || event.metaKey) return;
@@ -83,7 +98,16 @@ export function StudioWorkspaceProjectPicker({ openScript, projects, selectedId,
     if (next < 0) searchRef.current?.focus(); else buttons[next]?.focus();
   };
   return <div className="workspace-project-picker" aria-busy={loading} onKeyDownCapture={cancelMove}
-    onPointerDownCapture={cancelMove} onCompositionStartCapture={cancelMove} onInputCapture={cancelMove}>
+    onPointerDownCapture={cancelMove} onCompositionStartCapture={cancelMove} onInputCapture={cancelMove}
+    onFocusCapture={event => {
+      const intent = pendingMove.current;
+      if (!intent) return;
+      if (event.target === intent.field) restoreResultFocus();
+      else if (event.target !== firstResult()) cancelMove();
+    }}
+    onBlurCapture={event => {
+      if (event.relatedTarget instanceof Node && !event.currentTarget.contains(event.relatedTarget)) cancelMove();
+    }}>
     <p id={`${id}-hint`}>{openScript
       ? bt("작품을 고르면 ‘내 대본’이 열려요. 다음 화를 이어 쓰거나 여러 화의 전개와 컷 수를 정하세요.", "Choose a work to open My script. Draft the next episode or plan scripts and panel counts for several episodes.")
       : bt("이 기기에 있는 작품을 제목으로 찾아요. 선택해도 원고가 열리거나 공유 권한이 바뀌지 않아요.", "Find device works by title. Selecting a work does not open artwork or change sharing permissions.")}</p>
