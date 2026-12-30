@@ -27,7 +27,11 @@ fn start_standalone() -> (Arc<CoreState>, ServerHandle) {
     (state, handle)
 }
 
-/// `(prefix_key, method, concrete_endpoint, body)` — `NATIVE_LEDGER_PREFIXES` 59개 전체 매핑.
+/// `(prefix_key, method, concrete_endpoint, body)` — `NATIVE_LEDGER_PREFIXES` 전체 매핑.
+/// `/socket.io`는 하이브리드(`LEGACY_API_UPSTREAM_URL`) 전용 레거시 업스트림 접두사이므로
+/// 단독 모드에서는 아래 `LEGACY_ONLY_LEDGER_PREFIXES`에서 `404` 차단을 별도 검증하고,
+/// 네이티브 `/studio-live`·`/studio-live-collab`은 본문 루프와 하단 WS `426` 테스트에서 검증한다.
+const LEGACY_ONLY_LEDGER_PREFIXES: &[&str] = &["/socket.io"];
 const NATIVE_LEDGER_ENDPOINTS: &[(&str, &str, &str, &[u8])] = &[
     ("/studio-live", "GET", "/studio-live", b""),
     ("/studio-live-collab", "GET", "/studio-live-collab", b""),
@@ -505,11 +509,16 @@ fn assert_resolved_natively(
 #[test]
 fn rust_standalone_covers_every_ledger_and_postgres_prefix_without_501_or_fallback_404() {
     let _kmas_env = crate::graduated_support::lock_unconfigured_kmas_env();
-    let expected_native: BTreeSet<&str> = NATIVE_LEDGER_PREFIXES.iter().map(|(p, _)| *p).collect();
+    let expected_native: BTreeSet<&str> = NATIVE_LEDGER_PREFIXES
+        .iter()
+        .map(|(p, _)| *p)
+        .filter(|p| !LEGACY_ONLY_LEDGER_PREFIXES.contains(p))
+        .chain(["/studio-live", "/studio-live-collab"])
+        .collect();
     let covered_native: BTreeSet<&str> = NATIVE_LEDGER_ENDPOINTS.iter().map(|(p, ..)| *p).collect();
     assert_eq!(
         covered_native, expected_native,
-        "NATIVE_LEDGER_ENDPOINTS must cover 100% of NATIVE_LEDGER_PREFIXES"
+        "NATIVE_LEDGER_ENDPOINTS must cover 100% of standalone-native NATIVE_LEDGER_PREFIXES"
     );
 
     let expected_pg: BTreeSet<&str> = POSTGRES_OWNED_PREFIXES.iter().map(|(p, _)| *p).collect();
@@ -528,6 +537,13 @@ fn rust_standalone_covers_every_ledger_and_postgres_prefix_without_501_or_fallba
     assert_eq!(ledger_json["rustDbAuthoritative"], json!(true));
     assert_eq!(ledger_json["remainingCount"], json!(0));
 
+    for prefix in LEGACY_ONLY_LEDGER_PREFIXES {
+        let legacy_res = client.send("GET", prefix, &[], &[]);
+        assert_eq!(
+            legacy_res.status, 404,
+            "legacy-only prefix {prefix} must stay 404 in rust-standalone mode"
+        );
+    }
     for (prefix, method, endpoint, body) in NATIVE_LEDGER_ENDPOINTS {
         assert_resolved_natively(&mut client, prefix, method, endpoint, body);
     }
