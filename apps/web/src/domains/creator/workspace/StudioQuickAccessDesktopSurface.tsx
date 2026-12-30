@@ -17,7 +17,7 @@ import type { StudioQuickAccessSurfaceLeafProps } from "./quick-access-surface-t
 export function StudioQuickAccessDesktopSurface({
   launchPoint,
   state,
-  initialCommandId,
+  commandFocusRequest,
   catalog,
   descriptionId,
   surfaceRef,
@@ -66,7 +66,7 @@ export function StudioQuickAccessDesktopSurface({
         {bt("자주 쓰는 명령을 실행하거나, 표시 방식과 명령 순서를 바꿀 수 있어요.", "Run frequent commands or edit their order and display.")}
       </p>
       <StudioQuickAccessPalette
-        initialCommandId={initialCommandId}
+        commandFocusRequest={commandFocusRequest}
         state={state}
         catalog={catalog}
         onStateChange={onStateChange}

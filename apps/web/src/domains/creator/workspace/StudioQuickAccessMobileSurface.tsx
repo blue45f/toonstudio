@@ -16,7 +16,7 @@ import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 /** Bounded modal presentation retained for touch viewports. */
 export function StudioQuickAccessMobileSurface({
   state,
-  initialCommandId,
+  commandFocusRequest,
   catalog,
   descriptionId,
   surfaceRef,
@@ -75,7 +75,7 @@ export function StudioQuickAccessMobileSurface({
           <span>{bt("닫기", "Close")}</span>
         </button>
         <StudioQuickAccessPalette
-          initialCommandId={initialCommandId}
+          commandFocusRequest={commandFocusRequest}
           state={state}
           catalog={catalog}
           onStateChange={onStateChange}

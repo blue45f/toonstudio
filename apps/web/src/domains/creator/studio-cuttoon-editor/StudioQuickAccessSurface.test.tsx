@@ -110,12 +110,34 @@ describe("StudioQuickAccessSurface", () => {
     const change = vi.fn();
     render(<StudioQuickAccessSurface
       state={DEFAULT_STUDIO_QUICK_ACCESS_STATE} catalog={CATALOG} isMobile={isMobile}
-      initialCommandId="eraser" onStateChange={change} onExecute={execute} onClose={() => undefined}
+      commandFocusRequest={{ commandId: "eraser" }} onStateChange={change} onExecute={execute} onClose={() => undefined}
     />);
     const eraser = screen.getByRole("button", { name: "지우개 실행" });
     await waitFor(() => expect(document.activeElement).toBe(eraser));
     expect(eraser.querySelector("[data-icon-art='eraser']")).toBeTruthy();
     expect(screen.queryByRole("tablist", { name: "빠른 액세스 세트" })).toBeNull();
+    expect(change).not.toHaveBeenCalled();
+    expect(execute).not.toHaveBeenCalled();
+  });
+
+  it("이미 열린 빠른 액세스에서도 같은 명령을 다시 요청하면 초점과 탭 위치를 돌려준다", async () => {
+    const execute = vi.fn();
+    const change = vi.fn();
+    const props = { state: DEFAULT_STUDIO_QUICK_ACCESS_STATE, catalog: CATALOG, isMobile: false,
+      onStateChange: change, onExecute: execute, onClose: () => undefined };
+    const view = render(<StudioQuickAccessSurface {...props} commandFocusRequest={{ commandId: "eraser" }} />);
+    const eraser = screen.getByRole("button", { name: "지우개 실행" });
+    const pen = screen.getByRole("button", { name: "펜 실행" });
+    await waitFor(() => expect(document.activeElement).toBe(eraser));
+    view.rerender(<StudioQuickAccessSurface {...props} commandFocusRequest={{ commandId: "pen" }} />);
+    await waitFor(() => expect(document.activeElement).toBe(pen));
+    expect(pen.tabIndex).toBe(0);
+    expect(eraser.tabIndex).toBe(-1);
+    fireEvent.keyDown(pen, { key: "ArrowRight" });
+    expect(document.activeElement).not.toBe(pen);
+    view.rerender(<StudioQuickAccessSurface {...props} commandFocusRequest={{ commandId: "pen" }} />);
+    await waitFor(() => expect(document.activeElement).toBe(pen));
+    expect(pen.tabIndex).toBe(0);
     expect(change).not.toHaveBeenCalled();
     expect(execute).not.toHaveBeenCalled();
   });

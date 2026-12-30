@@ -1,5 +1,5 @@
 import { Check, ChevronDown, ChevronUp, Command, LayoutGrid, List, Plus, RotateCcw, Search, Settings2, X } from "lucide-react";
-import { useId, useMemo, useRef, useState, type ChangeEvent, type KeyboardEvent } from "react";
+import { useEffect, useId, useMemo, useRef, useState, type ChangeEvent, type KeyboardEvent } from "react";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { ActionIcon } from "@/shared/components/icons/ActionIcon";
 import { localizeQuickAccessCatalog } from "./studio-quick-access-presentation";
@@ -35,7 +35,7 @@ import { cn } from "@/shared/lib/utils";
 import { nextRovingIndex, quickAccessGridColumnCount } from "./studio-quick-access-keyboard";
 
 export interface StudioQuickAccessPaletteProps {
-  readonly initialCommandId?: string | null;
+  readonly commandFocusRequest?: { readonly commandId: string } | null;
   readonly state: StudioQuickAccessState;
   readonly catalog: readonly StudioQuickAccessCommandMeta[];
   readonly onStateChange: (state: StudioQuickAccessState) => void;
@@ -70,7 +70,7 @@ function densityCommandClass(density: StudioQuickAccessDensity): string {
  */
 export function StudioQuickAccessPalette({
   state,
-  initialCommandId,
+  commandFocusRequest,
   catalog: sourceCatalog,
   onStateChange,
   onExecute,
@@ -89,7 +89,7 @@ export function StudioQuickAccessPalette({
   const [customizing, setCustomizing] = useState(false);
   const imeGuard = usePaletteImeGuard(customizing);
   const [query, setQuery] = useState("");
-  const [rovingCommandId, setRovingCommandId] = useState<string | null>(initialCommandId ?? null);
+  const [rovingCommandId, setRovingCommandId] = useState<string | null>(commandFocusRequest?.commandId ?? null);
   const [announcement, setAnnouncement] = useState("");
   const [pending, setPending] = useState<PendingChange | null>(null);
   const pendingRestoreDefaults = pending?.setId === activeSet.id && !pending.remove;
@@ -104,6 +104,20 @@ export function StudioQuickAccessPalette({
   const focusableCommandIds = commands.filter(({ available }) => available).map(({ id }) => id);
   const effectiveRovingCommandId =
     rovingCommandId && focusableCommandIds.includes(rovingCommandId) ? rovingCommandId : focusableCommandIds[0] ?? null;
+  const appliedFocusRequest = useRef<typeof commandFocusRequest>(undefined);
+  const requestedCommandAvailable = focusableCommandIds.includes(commandFocusRequest?.commandId ?? "");
+  useEffect(() => {
+    if (!commandFocusRequest || !requestedCommandAvailable || appliedFocusRequest.current === commandFocusRequest) return;
+    const timer = globalThis.setTimeout(() => {
+      const button = commandButtonRefs.current[commandFocusRequest.commandId];
+      if (button?.isConnected && !button.disabled) {
+        appliedFocusRequest.current = commandFocusRequest;
+        revealButton(button);
+      }
+    }, 0);
+    return () => globalThis.clearTimeout(timer);
+  }, [commandFocusRequest, requestedCommandAvailable]);
+
   const activeCommandIds = new Set(activeSet.commandIds);
   const candidates = searchStudioQuickAccessCommands(catalog, query)
     .filter(({ id }) => !activeCommandIds.has(id))
@@ -613,7 +627,7 @@ export function StudioQuickAccessPalette({
                         ? "flex-col justify-center text-center"
                         : "flex-row",
                       customizing && "border-transparent bg-transparent",
-                      activeRoving && command.id === initialCommandId && !customizing && "border-accent bg-accent-soft ring-1 ring-inset ring-accent",
+                      activeRoving && command.id === commandFocusRequest?.commandId && !customizing && "border-accent bg-accent-soft ring-1 ring-inset ring-accent",
                     )}
                     onFocus={() => setRovingCommandId(command.id)}
                     onKeyDown={(event) =>

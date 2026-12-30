@@ -330,7 +330,7 @@ export function useWorkspacePanelsSlice({ props, editorNavigationCrdtSlice, artb
   );
   // 팔레트를 열거나 검색에서 처음 고정할 때만 사용자별 빠른 액세스 설정을 읽는다.
   const [quickAccessPaletteOpen, setQuickAccessPaletteOpen] = useState(false);
-  const [quickAccessInitialCommandId, setQuickAccessInitialCommandId] = useState<string | null>(null);
+  const [quickAccessFocusRequest, setQuickAccessFocusRequest] = useState<{ readonly commandId: string } | null>(null);
   const [quickAccessLaunchPoint, setQuickAccessLaunchPoint] = useState<{ x: number; y: number } | null>(null);
   const [quickAccessPaletteLoading, setQuickAccessPaletteLoading] = useState(false);
   const [quickAccessState, setQuickAccessState] =
@@ -379,7 +379,7 @@ export function useWorkspacePanelsSlice({ props, editorNavigationCrdtSlice, artb
       loadStudioQuickAccessIntegration,
       ...(showPalette ? {
         showLoadedStudioQuickAccessPalette: () => {
-          setQuickAccessInitialCommandId(initialCommandId ?? null);
+          setQuickAccessFocusRequest(initialCommandId ? { commandId: initialCommandId } : null);
           showLoadedStudioQuickAccessPalette();
         },
       } : {}),
@@ -687,7 +687,7 @@ export function useWorkspacePanelsSlice({ props, editorNavigationCrdtSlice, artb
     cancelPendingMobileSheet, mobileInspectorSnap, setMobileInspectorSnap, dismissActiveMobileSheet,
     setQuickActionsOpen, quickActionsOpen, setQuickActionsAnchor, quickActionsAnchor,
     setQuickActionsPreferences, quickActionsPreferences, setQuickAccessPaletteOpen, quickAccessPaletteOpen,
-    setQuickAccessLaunchPoint, quickAccessLaunchPoint, quickAccessInitialCommandId, quickAccessPaletteLoading, quickAccessState,
+    setQuickAccessLaunchPoint, quickAccessLaunchPoint, quickAccessFocusRequest, quickAccessPaletteLoading, quickAccessState,
     quickAccessIntegration, changeStudioQuickAccessState, openStudioQuickAccessPalette,
     prepareStudioQuickAccess, persistStudioQuickAccessState, quickAccessPinPending,
     quickAccessPinReadOnly: quickAccessPersistenceWarningRef.current,
