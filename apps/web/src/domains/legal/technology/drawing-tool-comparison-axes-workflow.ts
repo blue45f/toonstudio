@@ -573,7 +573,7 @@ export const DRAWING_CATEGORIES_WORKFLOW: readonly DrawingComparisonCategory[] =
           ),
           repoPaths: [
             "apps/web/src/domains/creator/wasm64/runtime-bridge/studio-wasm64-studio-bootstrap.ts",
-            "apps/web/src/domains/creator/studio-wasm64-memory-governor.ts",
+            "apps/web/src/domains/creator/wasm64/core-runtime/studio-wasm64-memory-governor.ts",
             "apps/web/src/domains/creator/render/gpu-acceleration/gpu-frame-budget-and-lru-tiles.ts",
           ],
         },

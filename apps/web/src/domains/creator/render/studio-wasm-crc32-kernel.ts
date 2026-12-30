@@ -7,7 +7,7 @@ import {
   type StudioWasmByteViewFailureReason,
   type StudioWasmMemoryGrowFailureReason,
   StudioWasmLinearMemoryRuntime,
-} from "../studio-wasm64-memory-governor";
+} from "../wasm64/core-runtime/studio-wasm64-memory-governor";
 
 /** Small payloads remain in the already-hot JS table loop to avoid copy/call overhead. */
 export const STUDIO_WASM_CRC32_MINIMUM_INPUT_BYTES = 1024 * 1024;

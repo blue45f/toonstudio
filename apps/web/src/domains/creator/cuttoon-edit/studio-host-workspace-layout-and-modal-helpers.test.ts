@@ -6,10 +6,19 @@ import {
 } from "../assets/asset-favorites";
 import {
   runCommitStudioAssetFavoriteState,
+  runStudioWorkspacePersistEffect,
   studioBrushCatalogFitsScreen,
   studioBrushCatalogOpensAsSheet,
   type StudioHostAssetFavoriteWorkspace,
 } from "./studio-host-workspace-layout-and-modal-helpers";
+
+import {
+  createStudioWorkspacePersistenceRuntime,
+  createStudioWorkspaceSqliteRepository,
+  STUDIO_WORKSPACE_SQLITE_NAMESPACE,
+} from "../project/workspace-sqlite-runtime";
+import { createStudioWorkspaceDefaultState, studioWorkspaceOwnerScope, type StudioWorkspaceState } from "../studio-workspaces";
+import { openStudioLocalDatabase } from "../workspace/local-database";
 
 const saveAssetFavoritesMock = vi.fn();
 
@@ -28,6 +37,54 @@ async function flushMicrotasks(): Promise<void> {
 describe("studio-host-workspace-layout-and-modal-helpers", () => {
   afterEach(() => {
     vi.clearAllMocks();
+  });
+
+  it("계정 복구와 팔레트 드래그가 끝난 정본 크기만 SQLite 작업공간에 기록한다", async () => {
+    const database = await openStudioLocalDatabase({ vfs: "memory" });
+    const repository = createStudioWorkspaceSqliteRepository(database.asAsyncKeyValueStore(STUDIO_WORKSPACE_SQLITE_NAMESPACE));
+    const runtime = createStudioWorkspacePersistenceRuntime({
+      userId: null, writerInstanceId: "palette-workspace-test",
+      repositoryFactory: async () => repository, channelFactory: () => null,
+    });
+    try {
+      const state = createStudioWorkspaceDefaultState(null);
+      const hydration = await runtime.hydrate({ getCurrentState: () => state, getDirtyRevision: () => 0 });
+      const ownerScope = runtime.ownerScope;
+      const persistState = vi.fn((next: StudioWorkspaceState) => runtime.save(next, ownerScope, 1));
+      const palette = { ...state.liveLayout.drawingPalettes, sizes: { "sub-tools": 52, "tool-properties": 48 } };
+      const input: Parameters<typeof runStudioWorkspacePersistEffect>[0] = {
+        currentWorkspaceOwnerScope: ownerScope,
+        workspaceRuntimeRef: { current: runtime },
+        workspacePersistence: { ownerScope, state, failure: null },
+        studioDrawingClarityBaseline: { ownerScope, source: hydration.source, state },
+        studioRootRef: { current: null },
+        leftDragging: false, rightDragging: false, drawingPaletteDragging: false, pendingExternalWorkspaceSync: null,
+        inspectorLayout: state.liveLayout.inspector, authoredDesktop: state.liveLayout.desktop,
+        authoredDrawingPalettes: palette, quickActionsPreferences: state.liveLayout.quickActions,
+        workspaceDeviceKind: null, persistState,
+      };
+      runStudioWorkspacePersistEffect({ ...input, studioDrawingClarityBaseline: null });
+      runStudioWorkspacePersistEffect({ ...input, currentWorkspaceOwnerScope: studioWorkspaceOwnerScope("other-account") });
+      runStudioWorkspacePersistEffect({ ...input, workspaceRuntimeRef: { current: null } });
+      runStudioWorkspacePersistEffect({ ...input, leftDragging: true });
+      runStudioWorkspacePersistEffect({ ...input, rightDragging: true });
+      runStudioWorkspacePersistEffect({ ...input, drawingPaletteDragging: true });
+      runStudioWorkspacePersistEffect({
+        ...input, pendingExternalWorkspaceSync: { ownerScope, authorityRevision: 1, sequence: 1, baseState: state },
+      });
+      expect(persistState).not.toHaveBeenCalled();
+      expect(await repository.load(ownerScope)).toBeNull();
+
+      runStudioWorkspacePersistEffect(input);
+      expect(persistState).toHaveBeenCalledOnce();
+      expect(await persistState.mock.results[0]?.value).toMatchObject({ authority: "sqlite-opfs", status: "persisted" });
+      const saved = await repository.load(ownerScope);
+      expect(saved?.state.liveLayout.drawingPalettes.sizes).toEqual(palette.sizes);
+      expect(saved?.state.customWorkspaces).toEqual(state.customWorkspaces);
+    } finally {
+      runtime.close();
+      await database.close();
+    }
   });
 
   it("ignores stale saveAssetFavorites rejections when a newer commit supersedes them", async () => {

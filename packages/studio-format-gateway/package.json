@@ -42,7 +42,7 @@
     }
   },
   "scripts": {
-    "typecheck": "tsc -p tsconfig.json"
+    "typecheck": "tsc -b tsconfig.json"
   },
   "dependencies": {
     "@toonstudio/studio-project-model": "workspace:*",

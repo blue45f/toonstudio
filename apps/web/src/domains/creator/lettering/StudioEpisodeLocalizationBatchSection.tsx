@@ -8,6 +8,8 @@
 import { BookMarked, Download, FileArchive, ImageDown, Loader2, Play, RotateCcw, ScanLine, Square } from "lucide-react";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 
+import { translateDialogueBatch, isStudioAiConfigured } from "../ai/studio-ai-client-lazy";
+import { loadStudioAiSessionSettings } from "../ai/studio-ai-settings";
 import type { PageState } from "../project/page-state";
 import { STUDIO_FOCUS_RING, STUDIO_TOUCH_TARGET } from "../studio-panel-ui";
 
@@ -27,6 +29,7 @@ import {
   type DialogueTranslationResultItem,
 } from "./studio-dialogue-locales";
 import { buildOcrImportDrafts, type OcrImportDraft } from "./studio-dialogue-ocr-import";
+import { scanStudioDialogueOcrSource } from "./studio-dialogue-ocr-actions";
 import { listAllPagesStudioDialogueOcrCandidates } from "./studio-dialogue-ocr-store";
 import { localeLabel } from "./studio-dialogue-translate";
 import {
@@ -224,7 +227,6 @@ export function StudioEpisodeLocalizationBatchSection({
     setOcrBusy(true);
     setOcrNotice(null);
     try {
-      const { scanStudioDialogueOcrSource } = await import("./studio-dialogue-ocr-actions");
       const scan = await scanStudioDialogueOcrSource({
         pages,
         sourceElementId: effectiveElementId,
@@ -315,10 +317,6 @@ export function StudioEpisodeLocalizationBatchSection({
   };
 
   const resolveDefaultTranslateChunk = (): EpisodeLocalizationTranslateFn => async (req) => {
-    const [{ translateDialogueBatch, isStudioAiConfigured }, { loadStudioAiSessionSettings }] = await Promise.all([
-      import("../ai/studio-ai-client-lazy"),
-      import("../ai/studio-ai-settings"),
-    ]);
     const settings = loadStudioAiSessionSettings(
       typeof window === "undefined" ? null : window.sessionStorage,
       typeof window === "undefined" ? null : window.localStorage,

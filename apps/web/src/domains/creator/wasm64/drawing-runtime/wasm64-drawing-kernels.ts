@@ -16,7 +16,7 @@ import {
   type StudioWasm64CapabilityReport,
   type StudioWasmAddressType,
   type StudioWasmLinearMemoryRuntime,
-} from "../../studio-wasm64-memory-governor";
+} from "../core-runtime/studio-wasm64-memory-governor";
 
 import {
   buildSyntheticPsdHeaderBytes,

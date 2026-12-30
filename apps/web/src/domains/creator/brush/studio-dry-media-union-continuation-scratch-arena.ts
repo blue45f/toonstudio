@@ -7,7 +7,7 @@ import type {
   Memory64CrossRealmAllocationAck,
   Memory64CrossRealmReservationToken,
 } from "../kernel/Memory64CrossRealmProtocol";
-import type { StudioWasmLinearMemoryRuntime } from "../studio-wasm64-memory-governor";
+import type { StudioWasmLinearMemoryRuntime } from "../wasm64/core-runtime/studio-wasm64-memory-governor";
 
 export const STUDIO_DRY_MEDIA_UNION_CONTINUATION_SCRATCH_SLOT_BYTE_LENGTH =
   64 * 1024;

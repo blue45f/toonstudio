@@ -1066,12 +1066,38 @@ dependencies = [
  "tokio",
  "tokio-postgres",
  "tokio-postgres-rustls",
+ "toonstudio-crypto-tls",
+ "toonstudio-db-ops",
  "toonstudio-outbound-http",
  "toonstudio-rust-db",
  "toonstudio-yjs-wire",
  "unicode-normalization",
  "url",
  "webpki-roots",
+]
+
+[[package]]
+name = "toonstudio-crypto-tls"
+version = "0.1.0"
+dependencies = [
+ "rustls",
+ "rustls-pki-types",
+ "url",
+ "webpki-roots",
+]
+
+[[package]]
+name = "toonstudio-db-ops"
+version = "0.1.0"
+dependencies = [
+ "rustls",
+ "serde",
+ "serde_json",
+ "tokio",
+ "tokio-postgres",
+ "tokio-postgres-rustls",
+ "toonstudio-crypto-tls",
+ "url",
 ]
 
 [[package]]

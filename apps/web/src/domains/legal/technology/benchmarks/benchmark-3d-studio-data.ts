@@ -146,7 +146,7 @@ export const BENCHMARK_3D_STUDIO_DATASET: BenchmarkDataset = {
       benchmarkOrigin: t("기존 브라우저 3D 툴의 50~100MB 업로드 제한을 넘기 위해 Wasm64 메모리 거버너와 로컬 첨부 계약을 설계", "Designed a Wasm64 memory governor and local attachment contract to push past typical 50–100MB web limits"),
       evidenceSummary: t("GLB/OBJ/VRM은 Wasm64/OPFS 기준 최대 1 GiB 로컬 작업셋을 지원하며, `.skp`는 힙 보호를 위해 데스크톱 최대 256 MiB(모바일 32 MiB)로 정직하게 가드합니다.", "Supports up to 1 GiB local working sets for GLB/OBJ/VRM via Wasm64/OPFS, with explicit 256 MiB desktop / 32 MiB mobile guards for `.skp`."),
       evidencePaths: [
-        "apps/web/src/domains/creator/studio-wasm64-memory-governor.ts",
+        "apps/web/src/domains/creator/wasm64/core-runtime/studio-wasm64-memory-governor.ts",
         "apps/web/src/domains/creator/bg3d/studio-bg3d-scene-document.ts",
         "apps/web/src/domains/creator/bg3d/studio-bg3d-skp-contract.ts",
       ],

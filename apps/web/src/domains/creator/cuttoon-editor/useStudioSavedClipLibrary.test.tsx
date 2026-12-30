@@ -4,15 +4,15 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { useStudioSavedClipLibrary } from "./useStudioSavedClipLibrary";
 import type { StudioClip } from "../workspace/clips";
-import type { StudioSavedClipSqliteRepository } from "../workspace/saved-clip-sqlite-repository";
+import { StudioSavedClipSqliteRepositoryError, type StudioSavedClipSqliteRepository } from "../workspace/saved-clip-sqlite-repository";
 
 import { persistSession } from "@/platform/auth-session-bridge";
 
 const login = (id: string, name?: string) => persistSession({ user: { id, name } });
 const open = vi.hoisted(() => vi.fn<(owner: string) => StudioSavedClipSqliteRepository>());
-vi.mock("../workspace/saved-clip-sqlite-repository", () => ({
+vi.mock("../workspace/saved-clip-sqlite-repository", async (importOriginal) => ({
+  ...await importOriginal<typeof import("../workspace/saved-clip-sqlite-repository")>(),
   getProductStudioSavedClipSqliteRepository: open,
-  StudioSavedClipSqliteRepositoryError: class extends Error {},
 }));
 
 const oldClip: StudioClip = { id: "shared-id", name: "앞 계정", createdAt: 1, els: [{ id: "a" }] };
@@ -102,9 +102,45 @@ describe("현재 계정의 재사용 클립", () => {
     expect(view.result.current.clips).toEqual([newClip]);
   });
 
+  it("같은 보관함의 늦은 읽기가 이미 저장된 클립을 되돌리지 않는다", async () => {
+    const delayed = deferred();
+    const repo = repository([]);
+    repo.list.mockReturnValueOnce(delayed.promise);
+    open.mockReturnValue(repo);
+    const view = renderHook(useStudioSavedClipLibrary, { initialProps: first });
+    await waitFor(() => expect(repo.list).toHaveBeenCalledOnce());
+    await act(async () => {
+      expect(await view.result.current.commitSavedClipMutation(store => store.save(newClip), () => [newClip])).toBe("durable");
+    });
+    await act(async () => delayed.release([oldClip]));
+    expect(view.result.current.clips).toEqual([newClip]);
+    expect(view.result.current.isClipLibraryCurrent(oldClip)).toBe(false);
+  });
+
+  it.each(["invalid", "limit"] as const)("%s 거절 시 메모리 대체본이나 저장 성공을 만들지 않는다", async code => {
+    const repo = repository([oldClip]);
+    const rejection = new StudioSavedClipSqliteRepositoryError(code, "보관함 검증에서 거절");
+    repo.save.mockRejectedValueOnce(rejection);
+    open.mockReturnValue(repo);
+    const view = renderHook(useStudioSavedClipLibrary, { initialProps: first });
+    await waitFor(() => expect(view.result.current.clips).toEqual([oldClip]));
+    const memory = vi.fn(() => [newClip]);
+    await act(async () => {
+      expect(await view.result.current.commitSavedClipMutation(store => store.save(newClip), memory)).toBe("rejected");
+    });
+    expect(memory).not.toHaveBeenCalled();
+    expect(view.result.current.clips).toEqual([oldClip]);
+    expect(first.setError).toHaveBeenCalledWith(rejection.message);
+    await act(async () => {
+      expect(await view.result.current.commitSavedClipMutation(store => store.save(newClip), memory)).toBe("durable");
+    });
+    expect(repo.save).toHaveBeenCalledTimes(2);
+    expect(view.result.current.clips).toEqual([newClip]);
+  });
+
   it("현재 세션에만 남긴 클립을 같은 계정으로 다시 로그인해도 넘기지 않는다", async () => {
     const repo = repository([]);
-    repo.save.mockRejectedValueOnce(new Error("기기 저장 실패"));
+    repo.save.mockRejectedValueOnce(new StudioSavedClipSqliteRepositoryError("unavailable", "기기 저장 실패"));
     open.mockReturnValue(repo);
     const view = renderHook(useStudioSavedClipLibrary, { initialProps: first });
     await waitFor(() => expect(repo.list).toHaveBeenCalledTimes(1));
@@ -113,6 +149,11 @@ describe("현재 계정의 재사용 클립", () => {
       expect(mode).toBe("memory");
     });
     expect(view.result.current.clips).toEqual([oldClip]);
+    expect(first.setError).toHaveBeenCalledWith(expect.stringMatching(/메모리.*새로고침|memory.*refresh/iu));
+    await act(async () => {
+      expect(await view.result.current.commitSavedClipMutation(store => store.save(oldClip), current => [...current])).toBe("memory");
+    });
+    expect(repo.save).toHaveBeenCalledOnce();
     const old = view.result.current;
     act(() => login(first.ownerId, "이름 변경"));
     expect(view.result.current.clips).toEqual([oldClip]);

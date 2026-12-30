@@ -457,7 +457,7 @@ jobs:
           git diff --name-only -z --no-renames "$base_sha" HEAD -- \
             .cargo Cargo.toml Cargo.lock rust-toolchain rust-toolchain.toml \
             crates/.cargo crates/Cargo.toml crates/Cargo.lock crates/rust-toolchain crates/rust-toolchain.toml \
-            crates/toonstudio-core-api crates/toonstudio-outbound-http crates/toonstudio-rust-db crates/toonstudio-yjs-wire crates/studio-ai-stream-gateway \
+            crates/toonstudio-core-api crates/toonstudio-crypto-tls crates/toonstudio-db-ops crates/toonstudio-outbound-http crates/toonstudio-rust-db crates/toonstudio-yjs-wire crates/studio-ai-stream-gateway \
             crates/studio-crdt-sync-kernel crates/studio-llm-hybrid-store crates/studio-realtime-data-plane \
             crates/studio-unified-fabric crates/studio-glb-envelope \
             apps/api/src/modules apps/api/package.json apps/api/src/platform/database/migrations \
@@ -927,6 +927,12 @@ jobs:
         /apps/web/public/assets/3d/webtoon-scenes/night-walk-mobile.glb
         /apps/web/public/assets/3d/webtoon-scenes/sunset-books-desktop.glb
         /apps/web/public/assets/3d/webtoon-scenes/sunset-books-mobile.glb
+        /apps/web/public/vrm/Sendagaya_Shino.vrm
+        /apps/web/public/vrm/Vivi.vrm
+        /apps/web/public/vrm/Vita.vrm
+        /apps/web/public/vrm/Victoria_Rubin.vrm
+        /apps/web/public/vrm/Sakurada_Fumiriya.vrm
+        /apps/web/public/vrm/Darkness_Shibu.vrm
       # 캐릭터 회귀가 읽는 백팩과 실제 VRM. 머리 · 손발 · 팔 길이나 엄지 · 보조 뼈 · 다리의 휨이 다른 몸과, 직접 만든 옷을 입은 몸이다.
       STUDIO_FOUNDATION_PATHS: |-
         /apps/web/public/assets/studio/samples/rain-harbour-colour.webp

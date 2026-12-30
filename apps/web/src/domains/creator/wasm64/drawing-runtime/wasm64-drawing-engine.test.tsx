@@ -7,7 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { useI18n } from "@/shared/lib/i18n";
 
-import { STUDIO_WASM32_ADDRESS_LIMIT_BYTES } from "../../studio-wasm64-memory-governor";
+import { STUDIO_WASM32_ADDRESS_LIMIT_BYTES } from "../core-runtime/studio-wasm64-memory-governor";
 
 import { StudioWasm64EngineHubPanel } from "./StudioWasm64EngineHubPanel";
 import {

@@ -88,9 +88,20 @@ async function assertMobileWorkspaceNavigation(page, home, navigation) {
   const discover = discoveryGroup.getByRole("link", { name: /^(작품 찾기|Discover)$/u });
   await followAndReturn(discover, "/discover", "#discover-title");
 
-  await menuTrigger.click();
+  // 브라우저 뒤로 가기는 메뉴의 묶음과 마지막 목적지 초점을 복원한다.
+  // 이미 열린 대화상자 뒤의 inert 메뉴 단추를 다시 누르지 않는다.
+  await expect(menuPanel).toBeVisible(MOBILE_ROUTE_WAIT);
+  await expect(menuTrigger).toHaveAttribute("aria-expanded", "true");
+  await expect(discoveryGroup).toBeVisible(MOBILE_ROUTE_WAIT);
+  await expect(discover).toBeFocused(MOBILE_ROUTE_WAIT);
+  await discoveryGroup.getByRole("button", { name: /^(뒤로|Back)$/u }).click();
+  await expect(discoveryGroup).toBeHidden();
+  await expect(menuPanel.locator('[data-menu-opener="discover"]').getByRole("button")).toBeFocused();
+
   const directory = menuPanel.getByRole("link", { name: /^(전체 기능|All tools)$/u });
   await followAndReturn(directory, "/sitemap/all", "#sitemap-directory");
+  await expect(menuPanel).toBeHidden();
+  await expect(menuTrigger).toHaveAttribute("aria-expanded", "false");
 }
 
 /** Public UI contract: no dev-only imports, fake document storage, or production writes. */

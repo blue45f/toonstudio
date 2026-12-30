@@ -9,6 +9,7 @@
  */
 
 import { cleanup, fireEvent, render, renderHook, screen, waitFor, within } from "@testing-library/react";
+import { useLayoutEffect } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import {
@@ -452,6 +453,23 @@ describe("StudioCommandSearchHost", () => {
     fireEvent.keyDown(origin, { key: "Escape" });
     expect(screen.queryByRole("dialog")).toBeNull();
     await waitFor(() => expect(document.activeElement).toBe(origin));
+  });
+
+  it("검색 DOM이 생긴 커밋에서 passive effect 전 Escape를 바로 받는다", () => {
+    const onClose = vi.fn();
+    function EscapeOnLayout() {
+      useLayoutEffect(() => {
+        expect(screen.getByRole("dialog")).toBeTruthy();
+        const origin = screen.getByRole("heading", { name: "전이 중인 패널" });
+        origin.focus();
+        const event = new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true });
+        origin.dispatchEvent(event);
+        expect(event.defaultPrevented).toBe(true);
+      }, []);
+      return null;
+    }
+    render(<><h2 tabIndex={-1}>전이 중인 패널</h2><StudioCommandSearchDialog open onClose={onClose} /><EscapeOnLayout /></>);
+    expect(onClose).toHaveBeenCalledOnce();
   });
 
   it("검색 밖의 별도 대화상자가 받은 Escape는 가로채지 않는다", () => {

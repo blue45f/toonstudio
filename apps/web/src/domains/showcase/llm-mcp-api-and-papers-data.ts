@@ -415,7 +415,7 @@ export const RESEARCH_PAPERS_ARCHITECTURE: readonly ResearchPaperArchitectureCar
     repoModules: [
       "apps/web/src/domains/creator/wasm64/runtime-bridge/studio-wasm64-studio-bootstrap.ts",
       "apps/web/src/domains/creator/wasm64/runtime-bridge/studio-wasm64-drawing-tools-bridge.ts",
-      "apps/web/src/domains/creator/studio-wasm64-memory-governor.ts",
+      "apps/web/src/domains/creator/wasm64/core-runtime/studio-wasm64-memory-governor.ts",
     ],
   },
   {

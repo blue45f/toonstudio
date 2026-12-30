@@ -37,6 +37,8 @@ studio-crdt-sync-kernel = { path = "../studio-crdt-sync-kernel" }
 studio-llm-hybrid-store = { path = "../studio-llm-hybrid-store" }
 studio-realtime-data-plane = { path = "../studio-realtime-data-plane" }
 studio-unified-fabric = { path = "../studio-unified-fabric" }
+toonstudio-crypto-tls = { path = "../toonstudio-crypto-tls" }
+toonstudio-db-ops = { path = "../toonstudio-db-ops" }
 toonstudio-outbound-http = { path = "../toonstudio-outbound-http" }
 toonstudio-rust-db = { path = "../toonstudio-rust-db", features = ["r2-tls"] }
 toonstudio-yjs-wire = { path = "../toonstudio-yjs-wire" }
