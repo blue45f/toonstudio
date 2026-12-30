@@ -1,8 +1,9 @@
 import { publicCatalogFetch } from "@/platform/api";
 import * as Dialog from "@radix-ui/react-dialog";
 import { playSfx } from "@/shared/fx";
+import { drawingPanelHref, paletteDrawingIntent } from "@/shared/navigation/drawing-intent";
 import { Command } from "cmdk";
-import { Search, X } from "lucide-react";
+import { Delete, Search, X } from "lucide-react";
 import { useEffect, useState, useRef, useMemo } from "react";
 
 import { CommandPaletteAiIntentSection, CommandPaletteConfirmationBanner } from "./ai-assist/CommandPaletteAiIntentSection";
@@ -10,6 +11,7 @@ import { dispatchNaturalCommandCandidate, dispatchPaletteAiIntent, dispatchPalet
 import { parseNaturalCommandIntent, type NaturalIntentActionCandidate } from "./ai-assist/natural-command-intent-parser";
 import { assistAmbiguousNaturalIntentOnDevice } from "./ai-assist/on-device-intent-assist";
 import { CommandPaletteVoiceButton } from "./CommandPaletteVoiceButton";
+import { localizePaletteStudioTools } from "./command-palette-tool-labels";
 import { localizePaletteCommands } from "./command-palette-copy-en";
 import { PALETTE_COMMANDS, PALETTE_MODE_TABS, palettePagesForLocale, PALETTE_STUDIO_TOOLS } from "./command-palette-data";
 import { CommandPaletteCommandsGroup, CommandPaletteStudioToolsGroup } from "./command-palette-competitor-ui";
@@ -78,6 +80,7 @@ export function CommandPalette({
   const t = useT();
   const bi = useBilingual("command-palette");
   const language = useI18n((state) => state.lang);
+  const studioTools = useMemo(() => localizePaletteStudioTools(PALETTE_STUDIO_TOOLS, language), [language]);
   const commands = useMemo(() => localizePaletteCommands(PALETTE_COMMANDS, language), [language]);
   const pages = useMemo(() => palettePagesForLocale(language), [language]);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -161,13 +164,13 @@ export function CommandPalette({
           enabled ? fuzzy.fuzzyRankByTexts(pool.filter((item) => !matches(item)), queryToSearch, textsOf, { limit: 6 }).map((ranked) => ranked.item) : [];
         setFuzzyExtras({
           commands: rankExtras(commands, activeMode === "all" || activeMode === "commands", (c) => matchesCommandSearch(c.title, queryToSearch, c.keywords, c.subtitle), (c) => [c.title, c.subtitle ?? "", ...(c.keywords ?? [])]),
-          tools: rankExtras(PALETTE_STUDIO_TOOLS, activeMode === "all" || activeMode === "studio", (tool) => matchesCommandSearch(tool.name, queryToSearch, tool.keywords, tool.tip, tool.competitorAliases), (tool) => [tool.name, tool.tip ?? "", ...(tool.keywords ?? []), ...(tool.competitorAliases?.map((a) => a.term) ?? [])]),
+          tools: rankExtras(studioTools, activeMode === "all" || activeMode === "studio", (tool) => matchesCommandSearch(tool.name, queryToSearch, tool.keywords, tool.tip, tool.competitorAliases), (tool) => [tool.name, tool.tip ?? "", ...(tool.keywords ?? []), ...(tool.competitorAliases?.map((a) => a.term) ?? [])]),
           pages: rankExtras(pages, activeMode === "all" || activeMode === "pages", (p) => matchesCommandSearch(p.title, queryToSearch, p.keywords, p.subtitle), (p) => [p.title, p.subtitle ?? "", ...(p.keywords ?? [])]),
         });
       })
       .catch(() => { if (alive) setFuzzyExtras(EMPTY_FUZZY_EXTRAS); });
     return () => { alive = false; };
-  }, [debouncedTrimmedQ, open, activeMode, commands, pages]);
+  }, [debouncedTrimmedQ, open, activeMode, commands, pages, studioTools]);
 
   useEffect(() => {
     if (!open || effectiveQuery || !recentKey) return;
@@ -223,16 +226,16 @@ export function CommandPalette({
   };
 
   const executeStudioTool = (toolId: string) => {
-    const tool = PALETTE_STUDIO_TOOLS.find((t) => t.id === toolId);
+    const tool = studioTools.find((t) => t.id === toolId);
     if (!tool || imeGuard.isComposingNow()) return;
 
     const currentPath = typeof window !== "undefined" ? window.location.pathname : "";
     const inStudio = currentPath === "/studio" || currentPath.startsWith("/studio/");
     const isActiveEditorCanvas =
-      currentPath.startsWith("/studio/work/")
-      || currentPath.startsWith("/studio/draft/")
-      || currentPath.startsWith("/studio/canvas")
-      || currentPath.startsWith("/studio/p/");
+      /^\/studio\/(?:canvas|comic|animation|draft\/[^/]+|p\/[^/]+\/d\/[^/]+)\/?$/u.test(currentPath)
+      || /^\/studio\/(?:work|remix)\/[^/]+(?:\/(?:canvas|comic|animation))?\/?$/u.test(currentPath);
+    const intent = paletteDrawingIntent(tool.id);
+    const destination = intent ? drawingPanelHref(intent) : (tool.actionPath ?? "/studio/canvas");
 
     if (inStudio) {
       const request = tool.studioCommandId
@@ -250,18 +253,13 @@ export function CommandPalette({
 
       if (availability.status === "executable" && request) {
         // IME·중복 Enter 가드를 실제 명령 실행보다 먼저 통과시켜 이중 실행을 차단한다.
-        if (!imeGuard.claimExecution()) return;
-        requestStudioCommandExecutionFromPalette(request);
+        if (!imeGuard.claimExecution({ closesSurface: false })) return;
+        if (!requestStudioCommandExecutionFromPalette(request)) {
+          toast(bi("도구가 아직 준비되지 않았어요.", "The tool is not ready yet."), { tone: "default" });
+          return;
+        }
+        imeGuard.markSurfaceClosing();
         toast(formatI18nTemplate(bi("스튜디오 기능 '{name}' 실행됨", "Ran studio feature '{name}'"), { name: tool.name }), { tone: "success" });
-        playSfx("tick");
-        onOpenChange(false);
-        return;
-      }
-
-      if (tool.shortcutKey && tool.shortcutKey.length === 1 && isActiveEditorCanvas) {
-        if (!imeGuard.claimExecution()) return;
-        window.dispatchEvent(new KeyboardEvent("keydown", { key: tool.shortcutKey.toLowerCase(), bubbles: true }));
-        toast(formatI18nTemplate(bi("스튜디오 도구 '{name}' 선택됨 ({key})", "Selected studio tool '{name}' ({key})"), { name: tool.name, key: tool.shortcutKey }), { tone: "info" });
         playSfx("tick");
         onOpenChange(false);
         return;
@@ -280,24 +278,27 @@ export function CommandPalette({
         return;
       }
 
-      go(tool.actionPath ?? "/studio/canvas");
+      go(destination);
       return;
     }
 
-    go(tool.actionPath ?? "/studio/canvas");
+    go(destination);
   };
 
   /** 메뉴 명령은 바로 실행하고, 설정 칸이나 지금 못 쓰는 기능은 편집기 검색으로 이어 이유까지 보여 준다. */
   const runEditorFeature = ({ id, label: koreanLabel, english }: PaletteEditorFeature) => {
-    if (imeGuard.isComposingNow() || !imeGuard.claimExecution()) return;
+    if (imeGuard.isComposingNow() || !imeGuard.claimExecution({ closesSurface: false })) return;
     // 편집기 검색 색인에는 한국어와 영어 이름만 있어, 다른 언어로 번역한 이름을 넘기면 찾지 못한다.
     const label = language === "ko" ? koreanLabel : english?.label ?? koreanLabel;
     const request = { commandId: id, label };
-    if (inspectStudioCommandExecutionFromPalette(request).status === "executable") {
-      requestStudioCommandExecutionFromPalette(request);
-    } else {
-      requestStudioCommandSearchFromAppShell({ scope: "all", query: label });
+    const accepted = (inspectStudioCommandExecutionFromPalette(request).status === "executable"
+      && requestStudioCommandExecutionFromPalette(request))
+      || requestStudioCommandSearchFromAppShell({ scope: "all", query: label });
+    if (!accepted) {
+      toast(bi("도구가 아직 준비되지 않았어요.", "The tool is not ready yet."), { tone: "default" });
+      return;
     }
+    imeGuard.markSurfaceClosing();
     playSfx("tick");
     onOpenChange(false);
   };
@@ -397,7 +398,7 @@ export function CommandPalette({
     ? rankPaletteCommands(commands, effectiveQuery)
     : [];
   const rankedStudioTools = activeMode === "all" || activeMode === "studio"
-    ? rankPaletteStudioTools(PALETTE_STUDIO_TOOLS, effectiveQuery)
+    ? rankPaletteStudioTools(studioTools, effectiveQuery)
     : [];
   const rankedPages = activeMode === "all" || activeMode === "pages"
     ? rankPalettePages(pages, effectiveQuery)
@@ -410,8 +411,8 @@ export function CommandPalette({
     : isInitialAllView
       ? rankedCommands.slice(0, 6).map((r) => r.item)
       : rankedCommands.map((r) => r.item);
-  const visibleStudioTools = fuzzySettled
-    ? [...rankedStudioTools.map((r) => r.item), ...fuzzyExtras.tools]
+  const visibleStudioTools = fuzzySettled && rankedStudioTools.length === 0
+    ? fuzzyExtras.tools
     : isInitialAllView
       ? []
       : rankedStudioTools.map((r) => r.item);
@@ -423,16 +424,17 @@ export function CommandPalette({
   // 이 탭은 스튜디오 캔버스 단축키만 보여 준다. 페이지 이동과 명령에는 받아 주는 키가 없다.
   const visibleShortcutItems = useMemo(() => {
     if (activeMode !== "shortcuts") return [];
-    const tools = PALETTE_STUDIO_TOOLS.filter((tool) => tool.shortcutKey);
+    const tools = studioTools.filter((tool) => tool.shortcutKey);
     if (!effectiveQuery) return tools;
     return tools
       .map((tool) => ({ tool, score: scoreCommandSearch(tool.name, effectiveQuery, [...tool.keywords, tool.shortcutKey, ...tool.shortcutKey.split("+")], tool.tip, tool.competitorAliases) }))
       .filter((entry) => entry.score > 0)
       .sort((a, b) => b.score - a.score)
       .map((entry) => entry.tool);
-  }, [activeMode, effectiveQuery]);
+  }, [activeMode, effectiveQuery, studioTools]);
   const toolAliasMatchById = new Map(
-    rankedStudioTools.filter((r) => r.matchedAlias).map((r) => [r.item.id, r.matchedAlias!]),
+    rankedStudioTools.flatMap(({ item, matchedAlias }) => matchedAlias && !item.name.includes(matchedAlias.term)
+      ? [[item.id, matchedAlias] as const] : []),
   );
   const parsedNaturalIntent = !matchedPrefix && activeMode === "all" && effectiveQuery.length >= 2
     ? parseNaturalCommandIntent(effectiveQuery, { limit: 3 })
@@ -470,7 +472,7 @@ export function CommandPalette({
   ]);
   // 편집기를 다 불러왔으면 편집기 기능은 못 쓰는 것이 아니라 여기서 바로 열 수 있다.
   const editorReady = studioCommandSearchBridgeListenerCount() > 0;
-  const shownCommandIds = new Set(editorReady ? visibleStudioTools.map((tool) => tool.studioCommandId) : []);
+  const shownCommandIds = new Set(visibleStudioTools.map((tool) => tool.studioCommandId));
   const visibleEditorFeatures = fuzzySettled
     ? unavailableStudioItems.filter((item) => !directTitlesSet.has(item.label) && !shownCommandIds.has(item.id))
     : [];
@@ -491,7 +493,7 @@ export function CommandPalette({
 
   let selectedItem: PaletteSelectedItem = null;
   if (activeValue.startsWith("ai-intent-")) {
-    selectedItem = resolveAiIntentPreviewItem(activeValue.slice(10), naturalIntentCandidates, PALETTE_STUDIO_TOOLS, commands, pages);
+    selectedItem = resolveAiIntentPreviewItem(activeValue.slice(10), naturalIntentCandidates, studioTools, commands, pages);
   } else if (activeValue.startsWith("title-")) {
     const titleId = activeValue.replace("title-", "");
     const found = results.find((r) => r.id === titleId) || recentTitles.find((r) => r.id === titleId);
@@ -500,7 +502,7 @@ export function CommandPalette({
     const found = commands.find((c) => c.id === activeValue);
     if (found) selectedItem = { type: "command", command: found };
   } else if (activeValue.startsWith("tool-")) {
-    const found = PALETTE_STUDIO_TOOLS.find((t) => t.id === activeValue);
+    const found = studioTools.find((t) => t.id === activeValue);
     if (found) selectedItem = { type: "studio-tool", tool: found };
   } else if (activeValue.startsWith("page-")) {
     const found = pages.find((p) => p.id === activeValue);
@@ -514,7 +516,7 @@ export function CommandPalette({
     if (activeMode === "shortcuts" && visibleShortcutItems.length > 0) {
       selectedItem = { type: "studio-tool", tool: visibleShortcutItems[0]! };
     } else if (naturalIntentTakesPriority && topNaturalIntent) {
-      selectedItem = resolveAiIntentPreviewItem(topNaturalIntent.id, naturalIntentCandidates, PALETTE_STUDIO_TOOLS, commands, pages);
+      selectedItem = resolveAiIntentPreviewItem(topNaturalIntent.id, naturalIntentCandidates, studioTools, commands, pages);
     } else if (toolsBeforeCommands && visibleStudioTools.length > 0) {
       selectedItem = { type: "studio-tool", tool: visibleStudioTools[0]! };
     } else if (results.length > 0) {
@@ -620,7 +622,7 @@ export function CommandPalette({
         <div className="command-palette-search-row flex shrink-0 items-center gap-2 border-b border-line px-3 py-2 sm:px-4">
           <Search size={18} className="text-accent shrink-0" aria-hidden="true" />
           {activePrefix && (
-            <span className="flex items-center gap-1 rounded border border-accent/40 bg-accent-soft px-1.5 py-0.5 font-mono text-xs font-semibold text-accent">
+            <span className="hidden items-center gap-1 rounded border border-accent/40 bg-accent-soft px-1.5 py-0.5 font-mono text-xs font-semibold text-accent sm:flex">
               {activePrefix}
               <span className="hidden text-xs font-normal sm:inline">
                 {activePrefix === "#" ? bi("태그", "Tags") : activeMode === "commands" ? bi("명령", "Commands") : activeMode === "titles" ? bi("작품", "Titles") : activeMode === "studio" ? bi("도구", "Tools") : bi("단축키", "Shortcuts")}
@@ -637,7 +639,7 @@ export function CommandPalette({
               setActiveValue("");
               setPendingConfirmation(null);
             }}
-            placeholder={bi("한 줄 실행 · 작품 제목, 작가, 기능 명령, 스튜디오 도구 검색...", "Run a one-line action or search titles, creators, commands and tools…")}
+            placeholder={bi("작품, 작가, 도구 검색", "Find titles, creators or tools")}
             className="h-11 min-w-0 flex-1 bg-transparent px-2.5 text-base text-fg outline-none placeholder:text-fg-3"
           />
           <CommandPaletteVoiceButton
@@ -653,7 +655,7 @@ export function CommandPalette({
               className="flex size-11 shrink-0 items-center justify-center rounded-xl text-fg-3 transition-colors hover:bg-raised hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
               title={bi("검색어 지우기", "Clear search")}
             >
-              <X size={15} aria-hidden="true" />
+              <Delete size={18} aria-hidden="true" />
             </button>
           )}
           <kbd className="hidden rounded-md border border-line bg-card px-2 py-0.5 font-mono text-xs font-medium text-fg-3 sm:block">ESC</kbd>
@@ -663,7 +665,7 @@ export function CommandPalette({
             onClick={() => { playSfx("close"); onOpenChange(false); }}
             className="grid size-11 shrink-0 place-items-center rounded-lg text-fg-3 transition-colors hover:bg-raised hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
           >
-            <X size={16} aria-hidden="true" />
+            <X size={19} aria-hidden="true" />
           </button>
         </div>
 

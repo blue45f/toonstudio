@@ -8,6 +8,7 @@ export const STUDIO_INSPECTOR_PANEL_OPEN_EVENT = "studio-inspector-panel-open";
 interface InspectorPanelOpenDetail {
   readonly editor: HTMLElement;
   readonly trigger: HTMLElement | null;
+  readonly fromSearch: boolean;
   handled: boolean;
 }
 
@@ -19,9 +20,9 @@ function isPanelOpenDetail(value: unknown): value is InspectorPanelOpenDetail {
 }
 
 /** 실제 편집기 소유자에게 열기를 요청한다. 다른 문서의 작업면에는 전달하지 않는다. */
-export function requestStudioInspectorPanelOpen(editor: HTMLElement | null, trigger: HTMLElement | null): boolean {
+export function requestStudioInspectorPanelOpen(editor: HTMLElement | null, trigger: HTMLElement | null, fromSearch = false): boolean {
   if (!editor || typeof window === "undefined") return false;
-  const detail: InspectorPanelOpenDetail = { editor, trigger, handled: false };
+  const detail: InspectorPanelOpenDetail = { editor, trigger, fromSearch, handled: false };
   window.dispatchEvent(new CustomEvent<InspectorPanelOpenDetail>(STUDIO_INSPECTOR_PANEL_OPEN_EVENT, { detail }));
   return detail.handled;
 }
@@ -78,7 +79,7 @@ export function useStudioCompactInspectorOpen(
     const onOpen = (event: Event) => {
       const detail: unknown = event instanceof CustomEvent ? event.detail : null;
       if (!isPanelOpenDetail(detail) || detail.editor !== editorRoot.current) return;
-      if (isUnpromptedBeforeFirstInput(detail.trigger)) {
+      if (!detail.fromSearch && isUnpromptedBeforeFirstInput(detail.trigger)) {
         detail.handled = true;
         return;
       }
@@ -101,15 +102,17 @@ export function openStudioInspectorRouteSurface(input: {
   readonly setSelectionReturnFocus: (value: boolean) => void;
   /** false 면 간결한 셸의 패널을 자동으로 열거나 덮어쓰지 않는다(초기 도구 복원 등 사용자 요청이 아닌 호출). */
   readonly revealCompactClarity?: boolean;
+  /** 검색 결과를 누른 화면은 새 원고가 열릴 때 이미 사라져 있다. */
+  readonly fromSearch?: boolean;
 }): void {
   const active = typeof document === "undefined" ? null : document.activeElement;
   const trigger = active instanceof HTMLElement ? active : null;
   const returnToSelection = trigger?.matches('[data-studio-selection-properties-trigger="true"]') ?? false;
   input.selectRoute(input.route);
   // 첫 입력 전 편집기가 스스로 연 요청: 경로만 골라 두고 패널·시트는 펴지 않는다.
-  if (isUnpromptedBeforeFirstInput(trigger)) return;
+  if (!input.fromSearch && isUnpromptedBeforeFirstInput(trigger)) return;
   const revealCompact = input.revealCompactClarity !== false;
-  const compactOpened = revealCompact && requestStudioInspectorPanelOpen(input.editor, trigger);
+  const compactOpened = revealCompact && requestStudioInspectorPanelOpen(input.editor, trigger, input.fromSearch);
   if (revealCompact || input.editor?.getAttribute("data-studio-drawing-clarity") !== "true") input.setRightPanelOpen(true);
   // 태블릿의 간결한 셸이 열렸으면 같은 속성 도구를 모바일 시트로 다시 열지 않는다.
   if (!compactOpened && input.mobileSheetTarget !== null) {

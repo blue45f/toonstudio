@@ -609,8 +609,8 @@ html[data-studio-clarity-mobile="true"] :is(
   }
 }
 
-/* 손잡이·설정 단추를 한 줄에 모으는 배치는 손잡이 폭이 44px 넘게 남는 360px 이상에서만. */
-@media (min-width: 360px) and (max-width: 767px) {
+/* 손잡이와 닫기 단추를 한 줄에 놓고 실제 터치 폭을 44px 이상으로 유지한다. */
+@media (min-width: 320px) and (max-width: 767px) {
   #studio-app-shell[data-studio-drawing-clarity-mobile=true] #studio-inspector [data-inspector-chrome="navigator"] {
     display: grid;
     grid-template-columns: minmax(2.75rem, 1fr) auto;
@@ -656,9 +656,6 @@ html[data-studio-clarity-mobile="true"] :is(
     white-space: nowrap;
   }
 
-  #studio-app-shell[data-studio-drawing-clarity-mobile=true] #studio-inspector [data-studio-inspector-sticky-header="true"] > [data-ai-assist-mobile-row="true"] {
-    top: 0.6875rem;
-  }
 }
 
 /* 상단 내보내기 단추: 44px 칸 안쪽에 여백을 두어 제목 단추와 붙어 보이지 않게 한다. */

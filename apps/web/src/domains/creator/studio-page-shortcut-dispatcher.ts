@@ -713,7 +713,8 @@ export function buildStudioShortcutHandler(
       }
       if (matchStudioShortcut(sc["deselect-pixels"], e)) {
         e.preventDefault();
-        deselectForEdit();
+        // A second deselect also clears the image that owns the selection history.
+        if (!e.repeat) deselectForEdit();
         return;
       }
       // 빠른 액세스 팔레트 — Q(퀵 마스크)와 충돌하지 않는 Shift+Q.

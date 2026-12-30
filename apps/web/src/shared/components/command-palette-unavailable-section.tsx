@@ -1,8 +1,9 @@
 import { Command } from "cmdk";
-import { ArrowRight, Brush } from "lucide-react";
+import { ArrowRight, BookOpen, Brush } from "lucide-react";
 
 import { formatI18nTemplate, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 
+import { ActionIcon } from "./icons/ActionIcon";
 import type { UnavailableStudioFeatureMatch } from "./unified-search";
 
 export function CommandPaletteUnavailableStudioSection({
@@ -19,67 +20,63 @@ export function CommandPaletteUnavailableStudioSection({
   const say = (item: UnavailableStudioFeatureMatch, field: keyof NonNullable<UnavailableStudioFeatureMatch["english"]>) =>
     bi(item[field], item.english?.[field] ?? item[field]);
 
+  const reason = say(items[0]!, "reason");
+  const sharedReason = items.every(item => say(item, "reason") === reason);
+  const required = say(items[0]!, "requiredMode");
+  const sharedMode = items.every(item => say(item, "requiredMode") === required);
+
   return (
     <Command.Group
       forceMount
       data-unavailable-in-document="true"
       heading={
-        <div className="px-2 py-1 text-xs font-medium text-accent">
-          {formatI18nTemplate(bi("현 문서에서 바로 사용 불가 · 원고 편집기 기능 안내 ({count})", "Not available here · Manuscript editor features ({count})"), { count: items.length })}
+        <div className="space-y-1 px-2 py-1.5 text-xs leading-relaxed text-fg-2">
+          <div className="font-semibold text-fg">
+            {formatI18nTemplate(bi("원고 편집기에서 쓰는 기능 ({count})", "In the manuscript editor ({count})"), { count: items.length })}
+          </div>
+          {sharedReason ? <p data-search-unavailable-reason="true">{reason}</p> : null}
+          {sharedMode ? <p data-search-required-mode="true" className="text-fg-3">{required}</p> : null}
         </div>
       }
     >
-      {items.map((item) => (
-        <div key={`unavailable-studio-${item.id}`} className="mb-1 overflow-hidden rounded-xl border border-accent/25 bg-accent-soft/30">
-          <Command.Item
-            forceMount
-            value={`unavailable-studio-${item.id}`}
-            onSelect={() => onNavigate(item.primaryHref, query)}
-            data-search-alternative-action="true"
-            className="flex min-h-11 cursor-pointer flex-col items-stretch gap-1.5 px-3 py-2.5 text-left text-xs transition-colors data-[selected=true]:bg-accent-soft/55"
-          >
-            <div className="flex items-center justify-between gap-2">
-              <div className="flex min-w-0 items-center gap-2">
-                <span className="flex size-6 shrink-0 items-center justify-center rounded-md border border-accent/30 bg-card text-accent">
-                  <Brush size={13} aria-hidden />
-                </span>
-                <span className="truncate text-sm font-semibold text-fg">
-                  {say(item, "label")}
-                </span>
-              </div>
-              <span className="shrink-0 rounded-full border border-line bg-card px-2 py-0.5 text-xs font-semibold text-fg-3">
-                {bi("현 문서 불가", "Not available here")}
+      {items.map((item) => {
+        const label = say(item, "label");
+        const primary = say(item, "primaryActionLabel");
+        const secondary = say(item, "secondaryActionLabel");
+        return (
+          <div key={item.id} className="flex items-center gap-1 border-t border-line py-0.5">
+            <Command.Item
+              forceMount
+              value={`unavailable-studio-${item.id}`}
+              onSelect={() => onNavigate(item.primaryHref, query)}
+              data-search-alternative-action="true"
+              title={`${label} · ${primary}`}
+              className="flex min-h-11 min-w-0 flex-1 cursor-pointer items-center gap-2 rounded-lg px-2 py-1.5 text-left transition-colors data-[selected=true]:bg-raised"
+            >
+              <ActionIcon icon={Brush} glyph={item.id.startsWith("vector.") ? "scissors" : "brush"} size={22} className="shrink-0" />
+              <span className="min-w-0 flex-1 text-xs leading-snug text-fg-2">
+                <span className="block text-sm font-semibold text-fg [overflow-wrap:anywhere]">{label}</span>
+                <span className="block truncate" title={say(item, "location")}>{say(item, "location")}</span>
+                {!sharedReason ? <span className="block" data-search-unavailable-reason="true">{say(item, "reason")}</span> : null}
+                {!sharedMode ? <span className="block" data-search-required-mode="true">{say(item, "requiredMode")}</span> : null}
+                <span className="block text-accent">{primary}</span>
               </span>
-            </div>
-            <p className="truncate text-xs text-fg-3">{say(item, "location")}</p>
-            <p
-              data-search-unavailable-reason="true"
-              className="text-xs leading-relaxed text-fg-2"
+              <ArrowRight size={15} className="shrink-0 text-accent" aria-hidden />
+            </Command.Item>
+            <Command.Item
+              forceMount
+              value={`unavailable-studio-${item.id}-secondary`}
+              aria-label={`${label}: ${secondary}`}
+              title={secondary}
+              data-search-alternative-action="true"
+              onSelect={() => onNavigate(item.secondaryHref, query)}
+              className="grid size-11 shrink-0 cursor-pointer place-items-center rounded-lg transition-colors data-[selected=true]:bg-raised"
             >
-              {bi("이유", "Why")}: {say(item, "reason")}
-            </p>
-            <p
-              data-search-required-mode="true"
-              className="text-xs font-semibold text-accent"
-            >
-              {say(item, "requiredMode")}
-            </p>
-            <span className="inline-flex items-center gap-1 pt-1 text-xs font-semibold text-accent">
-              {say(item, "primaryActionLabel")}<ArrowRight size={12} aria-hidden />
-            </span>
-          </Command.Item>
-          <Command.Item
-            forceMount
-            value={`unavailable-studio-${item.id}-secondary`}
-            aria-label={`${say(item, "label")}: ${say(item, "secondaryActionLabel")}`}
-            data-search-alternative-action="true"
-            onSelect={() => onNavigate(item.secondaryHref, query)}
-            className="flex min-h-11 cursor-pointer items-center gap-1.5 border-t border-line px-3 py-2 text-xs font-semibold text-fg-2 transition-colors data-[selected=true]:bg-raised data-[selected=true]:text-fg"
-          >
-            {say(item, "secondaryActionLabel")}<ArrowRight size={12} aria-hidden />
-          </Command.Item>
-        </div>
-      ))}
+              <ActionIcon icon={BookOpen} glyph="learn" size={22} />
+            </Command.Item>
+          </div>
+        );
+      })}
     </Command.Group>
   );
 }

@@ -63,6 +63,57 @@ test.describe("첫 방문 도구 검색", () => {
 test.describe("작은 화면에서 그리기 도구 이동", () => {
   test.use({ isMobile: true, hasTouch: true, viewport: { width: 320, height: 568 } });
 
+  test("검색한 지우개와 지울 범위가 일치하고 첫 획 전에는 원고가 그대로다", async ({ page }) => {
+    await page.goto("/", { waitUntil: "domcontentloaded" });
+    await page.locator('button[data-mobile-tab="all-menu"]:visible').waitFor({ timeout: 45_000 });
+    await page.keyboard.press("Control+k");
+    const search = page.getByRole("dialog").getByRole("combobox").last();
+    await search.fill("/지우개");
+    const tabs = page.getByRole("tablist", { name: "검색 범위" });
+    await expect(tabs.getByRole("tab")).toHaveCount(6);
+    expect(await tabs.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
+    const choices = page.getByRole("listbox");
+    await expect(choices.locator('[data-value="tool-eraser"]')).toHaveAttribute("aria-selected", "true");
+    await expect(choices.locator('[data-value="tool-import-skp"]')).toHaveCount(0);
+    await choices.locator('[data-value="tool-vector-eraser"]').tap();
+    await expect(page).toHaveURL(/openTool=vector-eraser/u);
+    await waitForCanvas(page);
+    const bar = page.locator('[data-studio-canvas-focus-bar="true"]:visible');
+    const eraser = bar.locator('[data-studio-focus-action="eraser"]');
+    await expect(eraser).toHaveAccessibleName("교점 지우개", { timeout: 20_000 });
+    await expect(eraser).toHaveAttribute("aria-pressed", "true");
+    await eraser.tap();
+    const range = page.getByRole("dialog", { name: "지울 범위" });
+    await expect(range).toBeInViewport({ ratio: 1 });
+    const panelRect = await range.boundingBox(), barRect = await bar.boundingBox();
+    if (!panelRect || !barRect) throw new Error("도구막대와 지우개 영역을 찾지 못했어요.");
+    expect(panelRect.y).toBeGreaterThanOrEqual(barRect.y + barRect.height);
+    await expect(range.getByRole("button", { name: "교점까지" })).toHaveAttribute("aria-pressed", "true");
+    await range.getByRole("button", { name: "닿은 부분만" }).tap();
+    await expect(eraser).toHaveAccessibleName("지우개");
+    await page.keyboard.press("b");
+    await expect(bar.locator('[data-studio-focus-action="pen"]')).toHaveAttribute("aria-pressed", "true");
+    await expect(page.locator("#studio-app-shell")).toHaveAttribute("data-studio-history-total-appends", "0");
+  });
+
+  test("검색으로 연 레이어 창은 집중 캔버스 설정을 바꾸지 않고 닫힌다", async ({ page }) => {
+    await page.goto("/studio/canvas?startTool=draw&openTool=layers", { waitUntil: "domcontentloaded" });
+    await waitForCanvas(page);
+    const panel = page.locator('#studio-inspector[data-studio-inspector-primary="layers"]');
+    await expect(panel).toBeVisible({ timeout: 30_000 });
+    const close = panel.getByRole("button", { name: "설정 닫기", exact: true });
+    const grip = panel.getByRole("slider", { name: /작업 패널 크기 조절/ });
+    await expect(close).toBeInViewport({ ratio: 1 });
+    const closeBox = await close.boundingBox(), gripBox = await grip.boundingBox();
+    if (!closeBox || !gripBox) throw new Error("손잡이와 닫기 단추 위치를 찾지 못했어요.");
+    expect(Math.min(closeBox.width, closeBox.height, gripBox.width, gripBox.height)).toBeGreaterThanOrEqual(44);
+    expect(Math.abs(closeBox.y - gripBox.y)).toBeLessThan(8);
+    await close.tap();
+    await expect(panel).toBeHidden();
+    await expect(page.locator("html")).toHaveAttribute("data-studio-canvas-focus-mode", "focus");
+    await expect(page.locator("#studio-app-shell")).toHaveAttribute("data-studio-history-total-appends", "0");
+  });
+
   test("움직이는 그림을 놓고 프레임을 바로 열어 정지한 장을 편집한다", async ({ page }) => {
     await page.addInitScript(() => {
       localStorage.setItem("toonstudio-studio-quick-start-dismissed", "1");

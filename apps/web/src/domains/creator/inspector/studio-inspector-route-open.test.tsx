@@ -34,6 +34,17 @@ function input(root: HTMLElement, mobileSheetTarget: StudioMobileSheet | null) {
 afterEach(() => { cleanup(); document.body.replaceChildren(); });
 
 describe("호스트 인스펙터 경로와 실제 작업면 소유자", () => {
+  it("검색에서 직접 고른 패널만 첫 입력 전에도 열고 뒤따른 자동 요청은 억제한다", () => {
+    const owner = editor(), panel = clarity();
+    renderHook(() => useStudioCompactInspectorOpen(owner.ref, true, panel));
+    const handlers = input(owner.root, "props");
+    openStudioInspectorRouteSurface({ ...handlers, fromSearch: true });
+    expect(panel.reveal).toHaveBeenCalledOnce();
+    expect(handlers.scheduleMobileSheet).not.toHaveBeenCalled();
+    openStudioInspectorRouteSurface(handlers);
+    expect(panel.reveal).toHaveBeenCalledOnce();
+  });
+
   it("간결한 셸의 layers 작업면을 열고 요청을 처리했음을 돌려준다", () => {
     const owner = editor(), panel = clarity();
     renderHook(() => useStudioCompactInspectorOpen(owner.ref, true, panel));

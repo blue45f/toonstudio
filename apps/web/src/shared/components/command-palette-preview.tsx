@@ -3,13 +3,13 @@ import {
   Compass,
   CornerDownLeft,
   History,
-  Sliders,
   Info,
   Keyboard,
   ShieldAlert,
 } from "lucide-react";
 
 import { MiniPoster } from "./rank-row";
+import { PaletteToolIcon } from "./command-palette-tool-icon";
 import { SpectrumNavIcon, type SpectrumNavDomain } from "./icons/SpectrumNavIcon";
 import { RatingInline } from "./ui/stars";
 import { CompetitorAliasChip } from "./command-palette-competitor-ui";
@@ -44,15 +44,6 @@ function paletteCommandDomain(category: string): SpectrumNavDomain {
   if (category === "audio") return "character";
   if (category === "navigation") return "3d";
   return "collab";
-}
-
-function paletteStudioToolDomain(category: string): SpectrumNavDomain {
-  const normalized = category.toLowerCase();
-  if (normalized.includes("3d") || normalized.includes("bg")) return "3d";
-  if (normalized.includes("char") || normalized.includes("pose") || normalized.includes("color")) return "character";
-  if (normalized.includes("market") || normalized.includes("text") || normalized.includes("letter")) return "market";
-  if (normalized.includes("layer") || normalized.includes("collab")) return "collab";
-  return "draw";
 }
 
 interface CommandPalettePreviewProps {
@@ -298,27 +289,22 @@ export function CommandPalettePreview({
   // 3. Studio Tool Preview
   if (selectedItem.type === "studio-tool") {
     const tool = selectedItem.tool;
-    const Icon = tool.icon;
 
     const toolCategoryLabel = STUDIO_TOOL_CATEGORY_LABELS[tool.category];
+
+    const aliases = tool.competitorAliases?.filter(alias => alias.term.toLowerCase() !== tool.name.toLowerCase())
+      .filter((alias, index, all) => all.findIndex(item => item.vendor === alias.vendor) === index)
+      .slice(0, 3) ?? [];
 
     return (
       <div className="flex h-full min-w-0 flex-col justify-between gap-5 p-5 text-fg [word-break:keep-all]">
         <div className="space-y-4">
           <div className="flex items-start gap-3">
-            <SpectrumNavIcon
-              id={tool.id}
-              domain={paletteStudioToolDomain(tool.category)}
-              fallbackIcon={Icon}
-              size={22}
-              strokeWidth={1.7}
-              badge
-              scale="lg"
-            />
+            <PaletteToolIcon tool={tool} size={36} />
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-2">
                 <span className="rounded bg-accent-soft px-1.5 py-0.5 text-xs font-semibold text-accent">
-                  {bi("스튜디오 도구", "Studio tool")}
+                  {bi(toolCategoryLabel.ko, toolCategoryLabel.en)}
                 </span>
                 {tool.shortcutKey ? (
                   <span className="rounded border border-line bg-card px-1.5 py-0.5 font-mono text-xs text-fg-2">
@@ -327,37 +313,23 @@ export function CommandPalettePreview({
                 ) : null}
               </div>
               <h3 className="mt-1 text-base font-semibold leading-snug text-fg break-keep [overflow-wrap:anywhere]">{tool.name}</h3>
-              <p className="text-xs text-fg-3">{bi(toolCategoryLabel.ko, toolCategoryLabel.en)}</p>
             </div>
           </div>
 
           <div className="border-t border-line pt-4 text-sm leading-6 text-fg-2 break-keep">
-            <p className="font-medium text-fg">{bi("도구 설명", "About this tool")}</p>
-            <p className="mt-1 text-fg-3">{tool.tip}</p>
+            <p>{tool.tip}</p>
           </div>
 
-          {tool.competitorAliases && tool.competitorAliases.length > 0 ? (
+          {aliases.length > 0 ? (
             <div className="space-y-2 border-t border-line pt-4 text-xs text-fg-2">
               <div className="font-medium text-fg-2">{bi("다른 앱에서는 이렇게 불러요", "Names in other apps")}</div>
               <div className="flex flex-wrap gap-1.5">
-                {tool.competitorAliases.slice(0, 4).map((alias) => (
+                {aliases.map((alias) => (
                   <CompetitorAliasChip key={`${alias.vendor}-${alias.term}`} alias={alias} />
                 ))}
               </div>
             </div>
           ) : null}
-
-          <div className="border-t border-line pt-4 text-sm leading-6 text-fg-2 break-keep">
-            <div className="flex items-center gap-1.5 font-medium text-fg-2">
-              <Sliders size={13} className="text-accent" />
-              <span>{bi("작업 팁", "How to use")}</span>
-            </div>
-            <p className="mt-1">
-              {tool.shortcutKey
-                ? <>{bi("스튜디오 캔버스에서", "On the studio canvas, press")} <kbd className="font-mono text-fg">{tool.shortcutKey}</kbd> {bi("키로 바로 바꾸거나 Enter로 바로 실행할 수 있어요.", "to switch to it, or press Enter to run it now.")}</>
-                : bi("Enter를 누르면 해당 스튜디오 기능으로 이동하거나 바로 실행해요.", "Press Enter to open this studio feature or run it now.")}
-            </p>
-          </div>
         </div>
 
         <button
@@ -365,7 +337,7 @@ export function CommandPalettePreview({
           onClick={onExecute}
           className="flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-accent px-4 py-2.5 text-xs font-semibold text-on-accent shrink-0 transition-colors duration-150 hover:bg-accent-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent motion-reduce:transition-none"
         >
-          <span>{bi("도구 선택 / 스튜디오 열기", "Use this tool")}</span>
+          <span>{bi("스튜디오에서 열기", "Open in Studio")}</span>
           <CornerDownLeft size={13} />
         </button>
       </div>

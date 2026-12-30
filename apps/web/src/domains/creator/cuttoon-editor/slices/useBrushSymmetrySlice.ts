@@ -15,7 +15,7 @@ import { studioBrushCatalogSelectionSnapshot } from "../../brush/studio-brush-se
 import { rememberStudioBrushSlot } from "../../brush/studio-brush-slots";
 import { findStudioBrushMenuLauncher } from "../../brush/studio-brush-menu-launcher";
 import {
-  BRUSH_PRESETS, type BrushPreset, type StudioToolOperation, resolveStudioBrushPresetDrawMode
+  BRUSH_PRESETS, type BrushPreset, type StudioToolOperation, resolveStudioBrushPresetOperation
 } from "../../brush/brush";
 import { BRUSH_DELETE_UNDO_MS } from "../../project/page-editor-runtime-contracts";
 import {
@@ -24,7 +24,7 @@ import {
 import { studioBrushCatalogOpensAsSheet } from "../../cuttoon-edit/studio-host-workspace-layout-and-modal-helpers";
 import type { PendingBrushDelete } from "../../project/page-editor-ui-contracts";
 import {
-  applyBrushPresetWithLocks, rememberRecentBrushId, rememberStudioBrushLibraryView
+  applyBrushPresetWithLocks, rememberRecentBrushId, rememberStudioBrushLibraryView, type StudioProDrawPrefs
 } from "../../workspace/draw-prefs";
 import type { StudioStabilizerMode } from "../../brush/studio-stroke-stabilizer";
 import {
@@ -52,6 +52,19 @@ export interface BrushSymmetrySliceDeps {
   readonly workspacePanelsSlice: WorkspacePanelsSlice;
   readonly filterBrushStateSlice: FilterBrushStateSlice;
   readonly forwardSlots: EditorForwardSlots;
+}
+
+export function resolveSavedBrushSelection(
+  saved: StudioBrushSnapshot,
+  locks: Pick<StudioProDrawPrefs, "sizeLocked" | "opacityLocked">,
+  current: Pick<StudioBrushSnapshot, "strokeWidth" | "brushOpacity" | "color">,
+) {
+  const operation = saved.operation ?? resolveStudioBrushPresetOperation(saved.brushId);
+  const applied = applyBrushPresetWithLocks({
+    id: saved.brushId, defaultWidth: saved.strokeWidth, defaultOpacity: saved.brushOpacity,
+  }, locks, current, { operation });
+  // 저장한 펜은 함께 기록한 색을 복원하고, 지우개는 작업 중인 전경색을 유지한다.
+  return { ...saved, ...applied, operation, color: operation === "erase" ? current.color : saved.color };
 }
 
 export function useBrushSymmetrySlice({
@@ -270,26 +283,14 @@ export function useBrushSymmetrySlice({
   useStudioMaterialBrushRequest(location.search, applySavedBrush, announceDrawingShortcut);
 
   function applySavedBrush(saved: StudioSavedBrush) {
-    // A saved paint→paint selection is explicit too. SQLite hydration can finish before
-    // React renders the state updates below, so publish the selected snapshot immediately.
-    const effectiveStrokeWidth = proDrawPrefs.sizeLocked ? strokeWidth : saved.strokeWidth;
-    const effectiveBrushOpacity = proDrawPrefs.opacityLocked ? brushOpacity : saved.brushOpacity;
-    const presetDrawMode = resolveStudioBrushPresetDrawMode(saved.brushId);
-    const resolvedDrawMode = saved.operation === "erase"
-      ? "eraser"
-      : saved.operation === "paint"
-        ? "pen"
-        : presetDrawMode;
+    // 첫 렌더 전에 SQLite 읽기가 끝나도 화면과 같은 선택값을 쓰도록 먼저 반영한다.
+    const snapshot = resolveSavedBrushSelection(saved, proDrawPrefs, currentBrushSnapshot);
     toolOperationMemoryTouchedRef.current = true;
-    currentBrushSnapshotRef.current = {
-      ...saved,
-      strokeWidth: effectiveStrokeWidth,
-      brushOpacity: effectiveBrushOpacity,
-    };
+    currentBrushSnapshotRef.current = snapshot;
     brushBaselineController.select({ kind: "saved", brush: saved });
     activatePrimaryCanvasTool(
       "draw",
-      resolvedDrawMode,
+      snapshot.operation === "erase" ? "eraser" : "pen",
       true,
     );
     prepareStudioSymmetryForBrush(saved.brushId);
@@ -303,9 +304,9 @@ export function useBrushSymmetrySlice({
       sourcePresetName: saved.sourcePresetName,
     });
     setStampTuning(saved.stampTuning);
-    if (!proDrawPrefs.sizeLocked) setStrokeWidth(saved.strokeWidth);
-    if (!proDrawPrefs.opacityLocked) setBrushOpacity(saved.brushOpacity);
-    setColor(saved.color);
+    setStrokeWidth(snapshot.strokeWidth);
+    setBrushOpacity(snapshot.brushOpacity);
+    if (snapshot.color !== color) setColor(snapshot.color);
     setStabilizer(saved.stabilizer);
     setStabilizerMode(saved.stabilizerMode);
     setPostCorrection(saved.postCorrection);

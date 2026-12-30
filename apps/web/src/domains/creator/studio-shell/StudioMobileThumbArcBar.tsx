@@ -4,6 +4,8 @@ import { useCallback, useEffect, useId, useRef, useState, useSyncExternalStore }
 import { ActionIcon } from "@/shared/components/icons/ActionIcon";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
+import { focusToolIndicator } from "./studio-focus-tool-indicators";
+import { getStudioFocusQuickControlsSnapshot, subscribeStudioFocusQuickControls } from "./studio-focus-quick-controls-bridge";
 
 import {
   getStudioCommandExecutionBindings,
@@ -126,7 +128,12 @@ export function StudioMobileThumbArcBar() {
     studioStrokeFocusActivitySnapshot,
   );
   const [expanded, setExpanded] = useState(false);
-  const [activeId, setActiveId] = useState<ThumbArcActionId>("pen");
+  const drawingTools = useSyncExternalStore(
+    subscribeStudioFocusQuickControls, getStudioFocusQuickControlsSnapshot, () => null,
+  )?.drawingTools;
+  const indicator = focusToolIndicator(drawingTools?.activeTool);
+  const vectorEraser = drawingTools?.activeTool === "eraser" && drawingTools.eraser?.intersection;
+  const toolName = vectorEraser ? bt("교점 지우개", "Vector eraser") : indicator && bt(indicator[1], indicator[2]);
   const [domSignature, setDomSignature] = useState(() => readDomAvailabilitySignature());
   const [hasMarketReturn, setHasMarketReturn] = useState(() => readHasMarketReturn());
 
@@ -168,24 +175,27 @@ export function StudioMobileThumbArcBar() {
 
   const executeSpec = useCallback(
     (spec: ThumbArcActionSpec) => {
-      const liveBinding = findEnabledBinding(bindings, spec.commandIds);
+      const current = getStudioCommandExecutionBindings();
+      const tools = getStudioFocusQuickControlsSnapshot()?.drawingTools;
+      const liveBinding = findEnabledBinding(current, spec.commandIds);
+      if (tools?.blocked && (spec.id === "pen" || spec.id === "eraser")) return;
       if (liveBinding) {
-        if (spec.id === "pen" || spec.id === "eraser" || spec.id === "bubble") {
-          setActiveId(spec.id);
-        }
         liveBinding.execute();
+        setExpanded(false);
+        return;
+      }
+      if (spec.commandIds.some(id => current.has(id))) return;
+      if (tools && (spec.id === "pen" || spec.id === "eraser")) {
+        tools.select(spec.id);
         setExpanded(false);
         return;
       }
       const button = findEnabledButton(spec.selectors);
       if (!button) return;
-      if (spec.id === "pen" || spec.id === "eraser" || spec.id === "bubble") {
-        setActiveId(spec.id);
-      }
       button.click();
       setExpanded(false);
     },
-    [bindings],
+    [],
   );
 
   const labelFor = (id: ThumbArcActionId): string => {
@@ -193,7 +203,7 @@ export function StudioMobileThumbArcBar() {
       case "pen":
         return bt("펜", "Pen");
       case "eraser":
-        return bt("지우개", "Eraser");
+        return vectorEraser ? bt("교점 지우개", "Vector eraser") : bt("지우개", "Eraser");
       case "bubble":
         return bt("말풍선", "Bubble");
       case "undo":
@@ -206,7 +216,7 @@ export function StudioMobileThumbArcBar() {
       case "pen":
         return <ActionIcon icon={PenTool} size={22} />;
       case "eraser":
-        return <ActionIcon icon={Eraser} size={22} />;
+        return <ActionIcon icon={Eraser} glyph={vectorEraser ? "scissors" : "eraser"} size={22} />;
       case "bubble":
         return <ActionIcon icon={MessageCircle} glyph="bubble" size={22} />;
       case "undo":
@@ -214,9 +224,12 @@ export function StudioMobileThumbArcBar() {
     }
   };
 
-  const availableSpecs = THUMB_ARC_SPECS.filter(
-    (spec, index) => findEnabledBinding(bindings, spec.commandIds) !== null || domSignature[index] === "1",
-  );
+  const availableSpecs = THUMB_ARC_SPECS.filter((spec, index) => {
+    const drawingAction = spec.id === "pen" || spec.id === "eraser";
+    if (drawingAction && drawingTools?.blocked) return false;
+    if (spec.commandIds.some(id => bindings.has(id))) return findEnabledBinding(bindings, spec.commandIds) !== null;
+    return (drawingAction && drawingTools !== undefined) || domSignature[index] === "1";
+  });
 
   if (availableSpecs.length === 0) return null;
 
@@ -252,14 +265,14 @@ export function StudioMobileThumbArcBar() {
             {availableSpecs.map((spec, index) => {
               const offset = arcOffsets[index] ?? { right: 0, bottom: 60 };
               const label = labelFor(spec.id);
-              const isSelected = spec.id !== "undo" && activeId === spec.id;
+              const isSelected = drawingTools?.activeTool === spec.id;
               return (
                 <button
                   key={spec.id}
                   type="button"
                   data-studio-thumb-arc-action={spec.id}
                   aria-label={label}
-                  aria-pressed={spec.id === "undo" ? undefined : isSelected}
+                  aria-pressed={spec.id === "pen" || spec.id === "eraser" ? isSelected : undefined}
                   title={label}
                   onClick={() => executeSpec(spec)}
                   style={{ right: `${offset.right}px`, bottom: `${offset.bottom}px` }}
@@ -283,7 +296,7 @@ export function StudioMobileThumbArcBar() {
           ref={triggerRef}
           type="button"
           data-studio-thumb-arc-trigger="true"
-          aria-label={toggleLabel}
+          aria-label={!expanded && toolName ? `${toolName} · ${toggleLabel}` : toggleLabel}
           aria-expanded={expanded}
           aria-controls={expanded ? menuId : undefined}
           onClick={() => setExpanded((prev) => !prev)}
@@ -298,8 +311,8 @@ export function StudioMobileThumbArcBar() {
           )}
         >
           {expanded ? <X size={18} aria-hidden="true" /> : <>
-            <ActionIcon icon={Menu} glyph="all-menu" size={22} />
-            <span>{bt("도구", "Tools")}</span>
+            <ActionIcon icon={Menu} glyph={vectorEraser ? "scissors" : indicator?.[0] ?? "all-menu"} size={22} />
+            <span>{toolName ?? bt("도구", "Tools")}</span>
           </>}
         </button>
       </div>

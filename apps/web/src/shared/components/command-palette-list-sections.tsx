@@ -7,6 +7,7 @@ import { TRENDING_TAG_EN } from "./command-palette-copy-en";
 import { PALETTE_MODE_TABS, TRENDING_TAGS, type PALETTE_STUDIO_TOOLS, type palettePagesForLocale } from "./command-palette-data";
 import type { PaletteMode } from "./command-palette-types";
 import { MiniPoster } from "./rank-row";
+import { PaletteToolIcon } from "./command-palette-tool-icon";
 import { SiteToolIcon } from "./icons/SiteToolIcon";
 import { RatingInline } from "./ui/stars";
 import type { UnifiedSearchItem } from "./unified-search";
@@ -21,6 +22,12 @@ import { formatI18nTemplate, useBilingual } from "@/shared/lib/i18n-bilingual-co
 
 const MODE_LABELS_EN: Record<PaletteMode, string> = {
   all: "All", titles: "Titles", commands: "Commands", studio: "Studio", pages: "Pages", shortcuts: "Shortcuts",
+};
+
+const COMPACT_TABS: Partial<Record<PaletteMode, readonly [string, string]>> = {
+  commands: ["명령", "Actions"],
+  studio: ["도구", "Tools"],
+  shortcuts: ["단축키", "Keys"],
 };
 
 type PaletteStudioToolItem = (typeof PALETTE_STUDIO_TOOLS)[number];
@@ -46,6 +53,9 @@ export function CommandPaletteModeTabs({
     >
       {PALETTE_MODE_TABS.map((tab) => {
         const isActive = activeMode === tab.id;
+        const label = bi(tab.label, MODE_LABELS_EN[tab.id]);
+        const compact = COMPACT_TABS[tab.id];
+        const shortLabel = compact && bi(compact[0], compact[1]);
         return (
           <button
             key={tab.id}
@@ -65,8 +75,13 @@ export function CommandPaletteModeTabs({
                 : "text-fg-2 hover:bg-raised hover:text-fg",
             )}
           >
-            <span>{bi(tab.label, MODE_LABELS_EN[tab.id])}</span>
-            {tab.prefix && <span className="font-mono text-xs opacity-60">{tab.prefix}</span>}
+            {shortLabel && shortLabel !== label ? (
+              <>
+                <span className="sm:hidden">{shortLabel}</span>
+                <span className="hidden sm:inline">{label}</span>
+              </>
+            ) : <span>{label}</span>}
+            {tab.prefix && <span className="hidden font-mono text-xs opacity-60 sm:inline">{tab.prefix}</span>}
           </button>
         );
       })}
@@ -431,7 +446,7 @@ export function CommandPaletteTailSections({
               onSelect={() => onExecuteStudioTool(tool.id)}
               className="group flex min-h-11 cursor-pointer items-center gap-3 rounded-lg px-2.5 py-2 text-sm text-fg transition-colors data-[selected=true]:bg-raised"
             >
-              <SiteToolIcon id={tool.id} domain="draw" fallbackIcon={tool.icon} size={15} strokeWidth={1.7} badge scale="sm" />
+              <PaletteToolIcon tool={tool} />
               <div className="min-w-0 flex-1">
                 <span className="font-medium text-fg break-keep">{tool.name}</span>
                 <p className="truncate text-xs text-fg-3">{tool.tip}</p>

@@ -122,6 +122,11 @@
   font-weight: 650;
 }
 
+.command-palette-results [data-unavailable-in-document] [cmdk-group-heading] {
+  position: static;
+  font-weight: 400;
+}
+
 .command-palette-results [cmdk-item] {
   min-height: 44px;
   scroll-margin-block: 3rem;
@@ -144,6 +149,26 @@
 
   .command-palette-results [cmdk-group-heading] {
     font-size: 0.75rem;
+  }
+
+  .command-palette-tabs {
+    display: grid;
+    grid-template-columns: repeat(6, minmax(44px, 1fr));
+    gap: 0;
+    padding: 0 0.25rem;
+  }
+
+  .command-palette-tabs [role="tab"] {
+    justify-content: center;
+    min-width: 44px;
+    padding-inline: 0;
+    font-size: clamp(0.75rem, 3.45vw, 0.875rem);
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  .command-palette-footer {
+    display: none;
   }
 }
 

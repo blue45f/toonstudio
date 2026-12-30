@@ -533,10 +533,11 @@ body:has(
   #studio-app-shell[data-studio-editor="true"] [data-studio-tool-rail-folded],
   #studio-app-shell[data-studio-editor="true"] [data-studio-detachable-surface="page-list"],
   #studio-app-shell[data-studio-editor="true"] [data-studio-page-list-folded],
+  /* 고정 영역은 접어도 사용자가 연 레이어 서랍과 모바일 시트는 보여 준다. */
   #studio-app-shell[data-studio-editor="true"] [data-studio-detachable-surface="inspector"],
-  #studio-app-shell[data-studio-editor="true"] #studio-inspector,
+  #studio-app-shell[data-studio-editor="true"]:not([data-studio-drawing-clarity-panel="layers"]) #studio-inspector:not([data-studio-mobile-sheet="true"]),
   #studio-app-shell[data-studio-editor="true"] #studio-inspector-aside,
-  #studio-app-shell[data-studio-editor="true"] .studio-drawing-clarity-pane,
+  #studio-app-shell[data-studio-editor="true"] .studio-drawing-clarity-pane:not(.studio-drawing-clarity-pane--inspector),
   #studio-app-shell[data-studio-editor="true"] [data-studio-inspector-folded],
   #studio-app-shell[data-studio-editor="true"] [data-studio-brush-workbench-dock="true"],
   #studio-app-shell[data-studio-editor="true"] [data-studio-draw-options-dock="true"],

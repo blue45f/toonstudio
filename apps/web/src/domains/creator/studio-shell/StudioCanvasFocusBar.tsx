@@ -1,6 +1,7 @@
 import {
   AlertTriangle,
   CheckCircle2,
+  ChevronDown,
   Clock,
   Download,
   Eraser,
@@ -41,6 +42,7 @@ import {
 import type { CvdMode } from "../studio-color-vision-model";
 import type { StudioQuickActionId } from "../studio-quick-actions";
 import { useStudioDocumentLayout } from "../studio-router/studio-document-layout-context";
+import { focusToolIndicator } from "./studio-focus-tool-indicators";
 import type { StudioSaveSyncSignalStore } from "../workspace/save-sync-signals";
 import { StudioCanvasQuickProofPopover } from "./StudioCanvasQuickProofPopover";
 import {
@@ -61,6 +63,7 @@ import {
 import {
   getStudioFocusQuickControlsSnapshot,
   subscribeStudioFocusQuickControls,
+  type StudioCanvasFocusActiveTool,
   type StudioFocusQuickBubbleVariant,
   type StudioFocusQuickPaletteSection,
 } from "./studio-focus-quick-controls-bridge";
@@ -75,7 +78,6 @@ import {
 } from "./studio-canvas-focus-save-state";
 
 export type { StudioCanvasFocusSaveState };
-type StudioCanvasFocusActiveTool = "pen" | "eraser" | "other";
 
 const LazyStudioFocusQuickPalette = lazy(() =>
   import("./StudioFocusQuickPalette").then((module) => ({
@@ -85,6 +87,8 @@ const LazyStudioFocusQuickPalette = lazy(() =>
 
 interface StudioCanvasFocusBarProps {
   readonly activeTool?: StudioCanvasFocusActiveTool;
+  readonly penDisabled?: boolean;
+  readonly eraserDisabled?: boolean;
   readonly bubbleOpen?: boolean;
   readonly undoDisabled?: boolean;
   readonly saveState?: StudioCanvasFocusSaveState;
@@ -125,7 +129,9 @@ const FOCUS_ACTION_BTN_BASE = cn(
  * 캔버스 가시 면적을 90% 이상으로 유지한다.
  */
 export function StudioCanvasFocusBar({
-  activeTool = "pen",
+  activeTool: fallbackTool,
+  penDisabled = false,
+  eraserDisabled = false,
   bubbleOpen = false,
   undoDisabled = false,
   saveState: explicitSaveState,
@@ -153,6 +159,12 @@ export function StudioCanvasFocusBar({
   onChangeColorVisionMode,
 }: StudioCanvasFocusBarProps) {
   const bt = useBilingual("studio.canvasFocus");
+  const drawingTools = useSyncExternalStore(
+    subscribeStudioFocusQuickControls,
+    getStudioFocusQuickControlsSnapshot,
+    () => null,
+  )?.drawingTools;
+  const activeTool = drawingTools?.activeTool ?? fallbackTool;
   const liveSaveState = useStudioFocusBarSaveState({
     saving,
     saveSyncStore,
@@ -161,6 +173,7 @@ export function StudioCanvasFocusBar({
   const saveState = explicitSaveState ?? (resolveLiveSaveState ? liveSaveState : "saved");
   const paletteId = useId();
   const penBtnRef = useRef<HTMLButtonElement>(null);
+  const eraserBtnRef = useRef<HTMLButtonElement>(null);
   const bubbleBtnRef = useRef<HTMLButtonElement>(null);
   const lastPaletteTriggerRef = useRef<StudioFocusQuickPaletteSection>("ink");
   const [paletteSection, setPaletteSection] = useState<StudioFocusQuickPaletteSection | null>(null);
@@ -168,9 +181,17 @@ export function StudioCanvasFocusBar({
   const [activeStrokeWidth, setActiveStrokeWidth] = useState(6);
   const [activeBubbleVariant, setActiveBubbleVariant] = useState<StudioFocusQuickBubbleVariant>("speech");
 
+  useLayoutEffect(() => {
+    setPaletteSection(section => {
+      if (section === "ink" && (activeTool !== "pen" || penDisabled || drawingTools?.blocked)) return null;
+      if (section === "eraser" && (activeTool !== "eraser" || eraserDisabled || !drawingTools?.eraser || drawingTools.blocked)) return null;
+      return section;
+    });
+  }, [activeTool, penDisabled, eraserDisabled, drawingTools?.blocked, drawingTools?.eraser]);
+
   const closePaletteAndRestoreFocus = useCallback(() => {
     setPaletteSection(null);
-    const trigger = lastPaletteTriggerRef.current === "bubble" ? bubbleBtnRef.current : penBtnRef.current;
+    const trigger = { ink: penBtnRef, bubble: bubbleBtnRef, eraser: eraserBtnRef }[lastPaletteTriggerRef.current].current;
     trigger?.focus({ preventScroll: true });
   }, []);
 
@@ -180,14 +201,14 @@ export function StudioCanvasFocusBar({
   }, []);
 
   const handlePenClick = () => {
-    if (activeTool === "pen") openPalette("ink");
+    if (activeTool === "pen" || activeTool === undefined) openPalette("ink");
     else setPaletteSection(null);
     onPen();
   };
 
   const handlePenContextMenu = (event: MouseEvent<HTMLButtonElement>) => {
     event.preventDefault();
-    openPalette("ink");
+    if (!penDisabled && !drawingTools?.blocked) openPalette("ink");
   };
 
   const handleBubbleClick = () => {
@@ -210,6 +231,8 @@ export function StudioCanvasFocusBar({
         : bt("보관됨", "Saved");
   const saveStatusHeading = bt("보관 상태", "Save status");
   const showAllToolsLabel = bt("모든 도구 보기", "Show all tools");
+  const indicator = focusToolIndicator(activeTool);
+  const currentLabel = indicator && bt(indicator[1], indicator[2]);
 
   const renderCoreAction = (actionId: StudioCanvasFocusCoreActionId) => {
     switch (actionId) {
@@ -223,6 +246,7 @@ export function StudioCanvasFocusBar({
             ref={penBtnRef}
             type="button"
             data-studio-focus-action="pen"
+            disabled={penDisabled || drawingTools?.blocked}
             aria-label={label}
             aria-pressed={active}
             aria-haspopup="dialog"
@@ -244,15 +268,23 @@ export function StudioCanvasFocusBar({
       }
       case "eraser": {
         const active = activeTool === "eraser";
-        const label = bt("지우개", "Eraser");
+        const ranges = active ? drawingTools?.eraser : undefined;
+        const label = ranges?.intersection ? bt("교점 지우개", "Vector eraser") : bt("지우개", "Eraser");
         return (
           <button
             key={actionId}
+            ref={eraserBtnRef}
             type="button"
             data-studio-focus-action="eraser"
+            disabled={eraserDisabled || drawingTools?.blocked}
             aria-label={label}
+            title={ranges ? bt("다시 눌러 지울 범위 선택", "Tap again to choose the erasing range") : label}
+            aria-haspopup={ranges ? "dialog" : undefined}
+            aria-expanded={ranges ? paletteSection === "eraser" : undefined}
+            aria-controls={paletteSection === "eraser" ? paletteId : undefined}
             aria-pressed={active}
             onClick={() => {
+              if (ranges) return openPalette("eraser");
               setPaletteSection(null);
               onEraser();
             }}
@@ -263,7 +295,7 @@ export function StudioCanvasFocusBar({
                 : "border-transparent bg-transparent text-fg-2 hover:border-line hover:bg-raised hover:text-fg",
             )}
           >
-            <ActionIcon icon={Eraser} size={20} />
+            <ActionIcon icon={Eraser} glyph={ranges?.intersection ? "scissors" : "eraser"} size={20} />
             <span className="hidden md:inline">{label}</span>
           </button>
         );
@@ -421,18 +453,21 @@ export function StudioCanvasFocusBar({
           <button
             type="button"
             data-studio-canvas-focus-toggle="show-all-tools"
-            aria-label={showAllToolsLabel}
+            data-studio-focus-current={indicator ? activeTool : undefined}
+            aria-label={currentLabel ? `${currentLabel} · ${showAllToolsLabel}` : showAllToolsLabel}
+            title={currentLabel ? `${currentLabel} · ${showAllToolsLabel}` : showAllToolsLabel}
             onClick={() => {
               setPaletteSection(null);
               onShowAllTools();
             }}
             className={cn(
               FOCUS_ACTION_BTN_BASE,
-              "border-line bg-card text-fg hover:border-line-strong hover:bg-raised",
+              indicator ? "border-accent bg-accent-soft text-accent" : "border-line bg-card text-fg hover:border-line-strong hover:bg-raised",
             )}
           >
-            <ActionIcon icon={PanelTopOpen} glyph="all-menu" size={20} />
-            <span className="hidden sm:inline">{showAllToolsLabel}</span>
+            <ActionIcon icon={PanelTopOpen} glyph={indicator?.[0] ?? "all-menu"} size={20} />
+            <span className="hidden sm:inline">{currentLabel ?? showAllToolsLabel}</span>
+            {indicator ? <ChevronDown aria-hidden="true" size={13} className="hidden shrink-0 sm:block" /> : null}
           </button>
         </div>
       </header>
@@ -502,7 +537,6 @@ export function StudioCanvasFocusHost() {
     getStudioCommandExecutionBindings,
     getStudioCommandExecutionBindings,
   );
-  const [activeTool, setActiveTool] = useState<StudioCanvasFocusActiveTool>("pen");
   const [bubbleOpen, setBubbleOpen] = useState(false);
   const [selectionState, setSelectionState] = useState<{
     readonly count: number;
@@ -579,30 +613,17 @@ export function StudioCanvasFocusHost() {
     return () => observer?.disconnect();
   }, [focusEligible, isFocusMode]);
 
-  const handlePen = useCallback(() => {
-    setActiveTool("pen");
+  const selectDrawingTool = useCallback((mode: "pen" | "eraser") => {
+    const tools = getStudioFocusQuickControlsSnapshot()?.drawingTools;
+    const binding = getStudioCommandExecutionBindings().get(`tool.${mode}`);
+    if (tools?.blocked || binding?.disabled) return;
+    if (binding) binding.execute();
+    else if (tools) tools.select(mode);
+    else if (!clickFirstMatchingSelector(mode === "pen"
+      ? ['[data-studio-rail-tool-id="pen"]', '[data-studio-primary-action="draw"]']
+      : ['[data-studio-rail-tool-id="eraser"]'])) return;
     setBubbleOpen(false);
-    const binding = bindings.get("tool.pen");
-    if (binding && !binding.disabled) {
-      binding.execute();
-      return;
-    }
-    clickFirstMatchingSelector([
-      '[data-studio-rail-tool-id="pen"]',
-      '[data-studio-primary-action="draw"]',
-    ]);
-  }, [bindings]);
-
-  const handleEraser = useCallback(() => {
-    setActiveTool("eraser");
-    setBubbleOpen(false);
-    const binding = bindings.get("tool.eraser");
-    if (binding && !binding.disabled) {
-      binding.execute();
-      return;
-    }
-    clickFirstMatchingSelector(['[data-studio-rail-tool-id="eraser"]']);
-  }, [bindings]);
+  }, []);
 
   const handleBubble = useCallback(() => {
     setBubbleOpen((open) => !open);
@@ -731,12 +752,13 @@ export function StudioCanvasFocusHost() {
       {!menubarOwnsFocusBar ? (
         <StudioCanvasFocusBar
           pinned
-          activeTool={activeTool}
+          penDisabled={bindings.get("tool.pen")?.disabled}
+          eraserDisabled={bindings.get("tool.eraser")?.disabled}
           bubbleOpen={bubbleOpen}
           undoDisabled={undoDisabled}
           saveState={saveState}
-          onPen={handlePen}
-          onEraser={handleEraser}
+          onPen={() => selectDrawingTool("pen")}
+          onEraser={() => selectDrawingTool("eraser")}
           onBubble={handleBubble}
           onUndo={handleUndo}
           onOpenSaveStatus={handleOpenSaveStatus}

@@ -46,6 +46,9 @@ export const EXISTING_TOOL_STUDIO_COMMAND_IDS: Readonly<Record<string, string>> 
   "tool-fill": "tool.fill",
   "tool-eyedropper": "tool.eyedropper",
   "tool-select": "tool.select",
+  "tool-lasso": "tool.lasso",
+  "tool-marquee": "tool.marquee-rect",
+  "tool-marquee-circle": "tool.marquee-ellipse",
   "tool-text": "insert.balloon",
   "tool-hand": "tool.hand",
   "tool-zoom": "tool.zoom",
@@ -133,7 +136,7 @@ export const COMPETITOR_PALETTE_STUDIO_TOOLS: readonly PaletteStudioTool[] = [
     icon: Eraser,
     studioCommandId: "vector.erase-to-intersection",
     actionPath: "/studio/canvas",
-    tip: "벡터 선화에서 삐져나온 끝선을 교차점까지만 한 번에 깔끔하게 잘라내요.",
+    tip: "선을 누르면 교차점까지 지워요. 교차점이 없으면 한 획이 지워져요.",
     keywords: ["벡터 지우개", "교점 지우개", "교점까지 지우기", "vector eraser", "erase up to intersection"],
     competitorAliases: [
       { vendor: "csp", term: "벡터 지우개" },
@@ -436,14 +439,14 @@ export const COMPETITOR_PALETTE_STUDIO_TOOLS: readonly PaletteStudioTool[] = [
   /* ── Procreate ──────────────────────────────────────────────────── */
   {
     id: "tool-quick-menu",
-    name: "퀵메뉴 / 빠른 도구 HUD",
+    name: "빠른 액세스",
     shortcutKey: "Shift+Q",
     category: "panel",
     icon: Compass,
     studioCommandId: "window.quick-access-palette",
     actionPath: "/studio/canvas",
-    tip: "자주 쓰는 브러시·반전·레이어 작업을 커서 근처 원형 퀵메뉴로 즉시 호출해요.",
-    keywords: ["퀵메뉴", "퀵 메뉴", "빠른 메뉴", "방사형 메뉴", "quickmenu", "quick menu", "radial menu"],
+    tip: "자주 쓰는 명령을 한곳에 모아요.",
+    keywords: ["퀵메뉴", "퀵 메뉴", "빠른 메뉴", "빠른 도구 HUD", "방사형 메뉴", "퀵 액세스", "quickmenu", "quick menu", "radial menu"],
     competitorAliases: [
       { vendor: "procreate", term: "퀵메뉴" },
       { vendor: "procreate", term: "QuickMenu" },

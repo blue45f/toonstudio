@@ -35,7 +35,7 @@ export interface EditorForwardSlots {
   };
   isStudioFilterPreparationBusy?: () => boolean;
   activateDrawToolWithProperties: (nextDrawMode?: DrawMode | undefined) => void;
-  activatePixelSelectionToolFromInspector: (kind: PixelSelectionActivationKind, intent?: "gap-repair" | undefined) => void;
+  activatePixelSelectionToolFromInspector: (kind: PixelSelectionActivationKind, intent?: "gap-repair" | "launch") => void;
   activatePrimaryCanvasTool: (nextTool: "draw" | "select", nextDrawMode?: DrawMode | undefined, selectionWillReplaceToolSnapshot?: boolean, source?: "command" | "launch") => { changed: boolean; cancelledActiveStroke: boolean; next: StudioPrimaryCanvasTool; };
   addBubble: (variant: BubbleVariant, at?: { x: number; y: number; } | undefined, editImmediately?: boolean) => void;
   addEl: (el: El, below?: readonly El[]) => boolean;

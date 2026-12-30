@@ -6,11 +6,34 @@ import { STUDIO_PIPELINE_HANDOFF_ACTIONS } from "@/shared/architecture/studio-pr
 import { HANDOFF_EN, INTENT_EN, TRENDING_TAG_EN, localizePaletteCommands } from "./command-palette-copy-en";
 import { PALETTE_COMMANDS, PALETTE_PAGES, PALETTE_STUDIO_TOOLS, TRENDING_TAGS, palettePagesForLocale } from "./command-palette-data";
 import { matchesCommandSearch, rankPaletteStudioTools } from "./command-palette-search";
+import { localizePaletteStudioTools, STUDIO_TOOL_LABELS } from "./command-palette-tool-labels";
 import { SITE_NAVIGATION_ITEMS } from "./site-navigation";
 import { SITE_TOOL_DESTINATIONS } from "./site-tool-catalog";
 import { searchSiteMenu } from "./site-menu-search";
 
 import { canonicalSitePath } from "@/shared/lib/site-route-authority";
+
+describe("검색에서 드로잉 도구 찾기", () => {
+  it("모든 도구에 고유한 ID와 그림, 영어 이름이 있고 한국어로도 다시 찾을 수 있다", () => {
+    const english = localizePaletteStudioTools(PALETTE_STUDIO_TOOLS, "en");
+    expect(Object.keys(STUDIO_TOOL_LABELS).sort()).toEqual(PALETTE_STUDIO_TOOLS.map(t => t.id).sort());
+    for (const [index, tool] of english.entries()) {
+      const korean = PALETTE_STUDIO_TOOLS[index]!;
+      expect(STUDIO_TOOL_LABELS[tool.id]?.glyph).toBeTruthy();
+      expect(tool.name + tool.tip).not.toMatch(/[가-힣]/u);
+      expect(tool.keywords).toContain(korean.name);
+      expect(tool.studioCommandId).toBe(korean.studioCommandId);
+    }
+  });
+
+  it("완성된 한글 단어는 엉뚱한 초성 일치를 빼고 초성만 입력한 검색은 유지한다", () => {
+    const ids = (query: string) => rankPaletteStudioTools(PALETTE_STUDIO_TOOLS, query).map(item => item.item.id);
+    expect(ids("지우개")[0]).toBe("tool-eraser");
+    expect(ids("지우개")).not.toContain("tool-import-skp");
+    expect(ids("ㅈㅇㄱ")).toContain("tool-eraser");
+    expect(ids("지ㅇㄱ")).toContain("tool-eraser");
+  });
+});
 
 vi.mock("@/shared/fx", () => ({
   getAudioState: () => ({ sfxEnabled: true, bgmEnabled: false, muted: false }),

@@ -1122,7 +1122,9 @@ apps/web/src/domains/creator/cuttoon-edit/studio-dialogue-shape-insertion.test.t
 apps/web/src/domains/creator/cuttoon-edit/studio-gap-drag-undo.test.ts
 apps/web/src/domains/creator/cuttoon-edit/studio-host-helpers-edit.test.ts
 apps/web/src/domains/creator/cuttoon-edit/studio-host-publish-continuity-helpers.test.ts
+apps/web/src/domains/creator/cuttoon-editor/slices/useBrushSymmetrySlice.test.ts
 apps/web/src/domains/creator/cuttoon-editor/studio-artwork-prop-source.test.ts
+apps/web/src/domains/creator/cuttoon-editor/use-studio-drawing-intent.test.ts
 apps/web/src/domains/creator/cuttoon-editor/useStudioSavedClipLibrary.test.tsx
 apps/web/src/domains/creator/drawing/__tests__/studio-illustration-benchmark-scorecard.test.ts
 apps/web/src/domains/creator/drawing/offscreen-input-pipeline/studio-offscreen-wgsl-cow-render-loop.test.ts
@@ -1297,6 +1299,7 @@ apps/web/src/domains/creator/inspector/inspector-multi-selection-boundary.test.t
 apps/web/src/domains/creator/inspector/inspector-selection-english.test.tsx
 apps/web/src/domains/creator/inspector/menubar-content-boundary.test.ts
 apps/web/src/domains/creator/inspector/start-and-publish-english.test.tsx
+apps/web/src/domains/creator/inspector/studio-inspector-route-open.test.tsx
 apps/web/src/domains/creator/layer
 apps/web/src/domains/creator/layer/studio-layer-lift-mediapipe-inference.test.ts
 apps/web/src/domains/creator/lettering/StudioBalloonPenAndTailsDrawer.test.tsx
@@ -1509,6 +1512,7 @@ apps/web/src/domains/creator/project/document-workspace.test.ts
 apps/web/src/domains/creator/project/page-autosave-runtime.test.ts
 apps/web/src/domains/creator/project/page-lazy-ui-recovery.test.ts
 apps/web/src/domains/creator/project/page-orchestration-intent-lock.test.ts
+apps/web/src/domains/creator/project/page-tool-transition-boundary.test.ts
 apps/web/src/domains/creator/project/project-creation.test.ts
 apps/web/src/domains/creator/project/project-document
 apps/web/src/domains/creator/project/project-feature-suite-store.test.ts
@@ -1646,6 +1650,8 @@ apps/web/src/domains/creator/shading/studio-normal-lighting-commit.test.ts
 apps/web/src/domains/creator/shading/studio-normal-lighting-history.test.tsx
 apps/web/src/domains/creator/shading/studio-normal-lighting-runtime.test.ts
 apps/web/src/domains/creator/shading/studio-normal-lighting.test.ts
+apps/web/src/domains/creator/shortcuts/studio-command-shortcut.test.tsx
+apps/web/src/domains/creator/shortcuts/studio-palette-tool-shortcuts.test.ts
 apps/web/src/domains/creator/shortcuts/studio-shortcut-conflict-guide.test.tsx
 apps/web/src/domains/creator/spatial-reader/StudioSpatialReaderPage.export.test.tsx
 apps/web/src/domains/creator/spatial-reader/StudioSpatialReaderPage.test.tsx
@@ -1761,6 +1767,7 @@ apps/web/src/domains/creator/studio-router/studio-route-manifest.test.ts
 apps/web/src/domains/creator/studio-router/studio-route-registry.test.ts
 apps/web/src/domains/creator/studio-shell/MobileFullEditNotice.test.tsx
 apps/web/src/domains/creator/studio-shell/StudioAssetGovernancePanel.test.tsx
+apps/web/src/domains/creator/studio-shell/StudioCanvasFocusHeldTool.test.tsx
 apps/web/src/domains/creator/studio-shell/StudioCanvasFocusMode.test.tsx
 apps/web/src/domains/creator/studio-shell/StudioCanvasGestureGuidePopover.test.tsx
 apps/web/src/domains/creator/studio-shell/StudioIntuitiveWorkflowBar.test.tsx
@@ -2311,6 +2318,9 @@ apps/web/src/shared/components/ad-slot-autoplay.test.tsx
 apps/web/src/shared/components/ad-slot.test.tsx
 apps/web/src/shared/components/atelier-surface-tactile.contract.test.ts
 apps/web/src/shared/components/command-palette-data.test.ts
+apps/web/src/shared/components/command-palette-editor-features.test.tsx
+apps/web/src/shared/components/command-palette-search.test.ts
+apps/web/src/shared/components/command-palette.test.tsx
 apps/web/src/shared/components/comments/threaded-comment-section.hash.test.tsx
 apps/web/src/shared/components/contract-review/ContractReviewChecklist.test.tsx
 apps/web/src/shared/components/contract-review/LazyContractReviewChecklist.error.test.tsx

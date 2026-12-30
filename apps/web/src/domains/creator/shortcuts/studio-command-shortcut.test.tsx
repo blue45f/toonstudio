@@ -114,6 +114,17 @@ describe("작가 설정으로 움직이는 키", () => {
 });
 
 describe("복제와 선택 해제", () => {
+  it("선택 해제 키를 길게 눌러도 같은 이미지의 선택까지 연이어 해제하지 않는다", () => {
+    const deselectForEdit = vi.fn();
+    const context = { selectedId: "image", deselectForEdit };
+    const deselect = { key: "d", code: "KeyD", metaKey: true };
+    expect(press(deselect, realKeys, context)).toBe(true);
+    expect(press({ ...deselect, repeat: true }, realKeys, context)).toBe(true);
+    expect(deselectForEdit).toHaveBeenCalledOnce();
+    expect(press(deselect, realKeys, context)).toBe(true);
+    expect(deselectForEdit).toHaveBeenCalledTimes(2);
+  });
+
   it("⌘J는 복제하고 ⌘D는 선택을 해제한다", () => {
     const duplicateSelected = vi.fn();
     const deselectForEdit = vi.fn();
