@@ -1,8 +1,7 @@
 #![forbid(unsafe_code)]
 //! 실제 HTTP 및 격리 공급자 mock 마켓 결제 검증.
 
-mod common;
-use common::{base_config, signup_and_login, KeepAliveClient};
+use crate::common::{base_config, signup_and_login, KeepAliveClient};
 use serde_json::json;
 
 #[test]
@@ -73,7 +72,7 @@ fn marketplace_paid_toss_orders_require_verified_provider_and_cancel_cannot_rest
         ("Cookie", other_cookie.as_str()),
     ];
     let catalog: serde_json::Value = serde_json::from_str(include_str!(
-        "../src/routes/creator_marketplace/starter_catalog.json"
+        "../../src/routes/creator_marketplace/starter_catalog.json"
     ))
     .unwrap();
     let release = catalog.as_array().unwrap()[0]["id"].as_str().unwrap();

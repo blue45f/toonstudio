@@ -1,9 +1,8 @@
 #![forbid(unsafe_code)]
 //! 순수 Rust 네이티브 실시간 스택(RFC 6455 WS, `/studio-live` JSON/TSLV, WebRTC `studio:signal`, `TSCR` CRDT 브리지) 통합 테스트.
 
-mod common;
 
-use common::{base_config, spawn_server, KeepAliveClient};
+use crate::common::{base_config, spawn_server, KeepAliveClient};
 use serde_json::{json, Value};
 use std::io::{Read, Write};
 use std::net::TcpStream;
@@ -356,7 +355,7 @@ fn native_studio_live_rooms_locks_webrtc_signal_and_atomic_tslv_crdt_sync() {
 
 #[test]
 fn raw_stroke_ws_greets_tssp_and_fans_out_valid_spatial_pose_without_tscr_receipts() {
-    use common::signup_and_login;
+    use crate::common::signup_and_login;
     use toonstudio_core_api::routes::creator_studio_store::{TeamMemberRecord, WorkRecord};
 
     let (app, handle) = spawn_server(base_config());

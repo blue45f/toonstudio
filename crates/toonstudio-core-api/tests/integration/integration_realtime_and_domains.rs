@@ -1,9 +1,8 @@
 #![forbid(unsafe_code)]
 //! 순수 Rust 확장 도메인(`auth/sso/oauth/password/account-merge`, `commerce`, `creator`) 엔드투엔드 통합 테스트.
 
-mod common;
 
-use common::{base_config, signup_and_login, spawn_server, KeepAliveClient};
+use crate::common::{base_config, signup_and_login, spawn_server, KeepAliveClient};
 use serde_json::json;
 use std::collections::BTreeSet;
 use toonstudio_core_api::crypto::{

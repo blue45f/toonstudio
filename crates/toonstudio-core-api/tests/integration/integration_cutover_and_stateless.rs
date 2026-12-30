@@ -3,9 +3,8 @@
 
 #![forbid(unsafe_code)]
 
-mod common;
 
-use common::{base_config, spawn_server, KeepAliveClient, TEST_SESSION_SECRET};
+use crate::common::{base_config, spawn_server, KeepAliveClient, TEST_SESSION_SECRET};
 use serde_json::json;
 use std::io::{Read, Write};
 use std::net::{SocketAddr, TcpListener, TcpStream};
@@ -313,6 +312,7 @@ fn hybrid_cutover_prevents_postgres_split_brain_and_verifies_upstream_session() 
 
 #[test]
 fn stateless_migrated_routes_roundtrip_over_http() {
+    let _kmas_env = crate::graduated_support::lock_unconfigured_kmas_env();
     let (app, handle) = spawn_server(base_config());
     let t1: CatalogTitle = serde_json::from_value(json!({
         "id": "t1", "slug": "s1", "type": "webtoon", "title": "별빛 판타지",

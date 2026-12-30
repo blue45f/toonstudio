@@ -1,7 +1,6 @@
 //! HTTP-level rollback and restart test using the real WAL, not a mock store.
 #![forbid(unsafe_code)]
-mod common;
-use common::{base_config, signup_and_login, KeepAliveClient};
+use crate::common::{base_config, signup_and_login, KeepAliveClient};
 use serde_json::json;
 use std::collections::BTreeSet;
 use std::{fs, sync::Arc};

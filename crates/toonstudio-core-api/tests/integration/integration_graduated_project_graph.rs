@@ -2,11 +2,9 @@
 //! 순수 Rust 졸업 도메인(`studio_project_graph_captures` 38개 라우트) 실TCP · Mock R2 ·
 //! PNG 정규화 · 워터마크 · ZIP · AES-256-GCM WAL 재기동 통합 테스트.
 
-mod common;
-mod graduated_support;
 
-use common::{KeepAliveClient, RawHttpResponse};
-use graduated_support::{
+use crate::common::{KeepAliveClient, RawHttpResponse};
+use crate::graduated_support::{
     build_multipart_body, canonical_sha256, csrf_hdrs, enable_test_r2_env, lock_env, login_cookie,
     make_solid_png, parse_store_zip_entries, read_wal_dir_lossy, run_capture_cycle,
     start_wal_server, temp_db_path, work_doc, EnvGuard, MockR2Outbound,

@@ -4,10 +4,9 @@
 
 #![forbid(unsafe_code)]
 
-mod common;
 
 use bytes::Bytes;
-use common::{base_config, signup_and_login, KeepAliveClient};
+use crate::common::{base_config, signup_and_login, KeepAliveClient};
 use serde_json::{json, Value};
 use std::collections::{BTreeSet, VecDeque};
 use std::fs;
@@ -25,8 +24,6 @@ use toonstudio_core_api::routes::CoreState;
 use toonstudio_core_api::rust_db_adapter::RustDbStorage;
 use toonstudio_core_api::storage::CoreStorage;
 use toonstudio_core_api::storage_types::UserRecord;
-
-static ENV_LOCK: Mutex<()> = Mutex::new(());
 
 struct EnvRestore(Vec<(String, Option<String>)>);
 impl EnvRestore {
@@ -259,7 +256,10 @@ fn education_lifecycle_sealed_restart_and_stored_zip_portfolio() {
             None,
         );
         assert_eq!(c.send("GET", "/api/education/institutions", &[], &[]).status, 403);
-        let lti = c.send("GET", "/api/education/lti/jwks", &[], &[]);
+        let lti = {
+            let _env_lock = crate::common::lock_process_env();
+            c.send("GET", "/api/education/lti/jwks", &[], &[])
+        };
         assert_eq!(lti.status, 503);
 
         let t_cookie = login_cookie(&mut c, teacher_email);
@@ -521,7 +521,7 @@ fn membership_wallet_edge_cache_paid_gate_case_sensitive_policy_and_restart() {
 
 #[test]
 fn integration_platform_catalog_confused_deputy_and_receipt_restart() {
-    let _lock = ENV_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+    let _lock = crate::common::lock_process_env();
     let slack_fixture_url = format!("{}{}", "https://hooks.slack.com/", "services/fixture/channel/token");
     let _env = EnvRestore::set(&[
         ("SLACK_WEBHOOK_URL", Some(slack_fixture_url.as_str())),
@@ -607,7 +607,7 @@ fn integration_platform_catalog_confused_deputy_and_receipt_restart() {
 
 #[test]
 fn creator_intelligence_glb_voice_stream_mesh_307_and_sealed_restart() {
-    let _lock = ENV_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+    let _lock = crate::common::lock_process_env();
     let r2_fp = format!("sha256:{}", sha256_hex(b"source=cloudflare-r2\nderived=cloudflare-r2\nexport=cloudflare-r2"));
     let _env = EnvRestore::set(&[
         ("NODE_ENV", Some("test")),

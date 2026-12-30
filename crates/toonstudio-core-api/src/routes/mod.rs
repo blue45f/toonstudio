@@ -256,17 +256,31 @@ impl CoreState {
         storage: Arc<dyn CoreStorage>,
         rust_db_backend: impl Into<String>,
     ) -> Result<Self, String> {
-        let pg_read = match config.pg_read_settings.as_ref() {
-            Some(settings) => Some(Arc::new(
-                PgReadPool::from_settings(settings).map_err(|e| e.to_string())?,
-            )),
-            None => None,
+        let has_pg = config.pg_read_settings.is_some()
+            || config.pg_rw_settings.is_some()
+            || config.pg_write_settings.is_some()
+            || matches!(
+                config.studio_live_cluster_adapter,
+                crate::config::StudioLiveClusterAdapterConfig::Postgres(_)
+            );
+        let shared_pg_runtime = if has_pg {
+            Some(crate::pg_read::build_shared_pg_runtime()?)
+        } else {
+            None
         };
-        let pg_rw = match config.pg_rw_settings.as_ref() {
-            Some(settings) => Some(Arc::new(
-                PgRwPool::from_settings(settings).map_err(|e| e.to_string())?,
+        let pg_read = match (config.pg_read_settings.as_ref(), shared_pg_runtime.as_ref()) {
+            (Some(settings), Some(rt)) => Some(Arc::new(
+                PgReadPool::from_settings_with_runtime(settings, Arc::clone(rt))
+                    .map_err(|e| e.to_string())?,
             )),
-            None => None,
+            _ => None,
+        };
+        let pg_rw = match (config.pg_rw_settings.as_ref(), shared_pg_runtime.as_ref()) {
+            (Some(settings), Some(rt)) => Some(Arc::new(
+                PgRwPool::from_settings_with_runtime(settings, Arc::clone(rt))
+                    .map_err(|e| e.to_string())?,
+            )),
+            _ => None,
         };
         if config.runtime_mode == CoreRuntimeMode::RustPg17Runtime
             && (pg_rw.is_none() || pg_read.is_none())
@@ -306,19 +320,23 @@ impl CoreState {
                 }
             }
             let hub = Arc::new(hub);
-            if let crate::config::StudioLiveClusterAdapterConfig::Postgres(ref pg_cfg) =
-                config.studio_live_cluster_adapter
+            if let (
+                crate::config::StudioLiveClusterAdapterConfig::Postgres(ref pg_cfg),
+                Some(rt),
+            ) = (&config.studio_live_cluster_adapter, shared_pg_runtime.as_ref())
             {
-                let pubsub = crate::realtime::pg_pubsub::StudioLivePgPubSub::connect_and_start(
-                    pg_cfg,
-                    Arc::downgrade(&hub),
-                )?;
+                let pubsub =
+                    crate::realtime::pg_pubsub::StudioLivePgPubSub::connect_and_start_with_runtime(
+                        pg_cfg,
+                        Arc::downgrade(&hub),
+                        Arc::clone(rt),
+                    )?;
                 hub.attach_pg_pubsub(pubsub);
             }
             hub
         };
         let state = Self {
-            journal: domain_store::Journal::new(&config)?,
+            journal: domain_store::Journal::new_with_pg_runtime(&config, shared_pg_runtime)?,
             promotions: Default::default(),
             promotion_quotas: Default::default(),
             support: Default::default(),

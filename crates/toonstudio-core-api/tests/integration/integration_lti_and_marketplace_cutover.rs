@@ -4,10 +4,9 @@
 
 #![forbid(unsafe_code)]
 
-mod common;
 
 use bytes::Bytes;
-use common::{base_config, KeepAliveClient};
+use crate::common::{base_config, KeepAliveClient};
 use serde_json::{json, Value};
 use std::collections::{BTreeSet, VecDeque};
 use std::fs;
@@ -26,7 +25,6 @@ use toonstudio_core_api::rust_db_adapter::RustDbStorage;
 use toonstudio_core_api::storage::CoreStorage;
 use toonstudio_core_api::storage_types::UserRecord;
 
-static ENV_LOCK: Mutex<()> = Mutex::new(());
 type CapturedReq = (String, String, Vec<(String, String)>, Vec<u8>);
 
 struct EnvRestore(Vec<(String, Option<String>)>);
@@ -172,7 +170,15 @@ fn full_62_module_inventory_and_standalone_capabilities_authority() {
     let prod_rows: Vec<_> =
         routes.iter().filter(|r| r["module"] == "production-collaboration").collect();
     assert_eq!(lti_rows.len(), 9);
-    assert_eq!(prod_rows.len(), 65);
+    // Work-scoped worldview read (#4630) is the 66th production-collaboration route.
+    assert_eq!(prod_rows.len(), 66);
+    assert_eq!(
+        prod_rows.iter().filter(|row| {
+            row["method"] == "GET" && row["route"] == "/api/production/works/:workId/worldviews"
+        }).count(),
+        1,
+        "work-scoped worldview GET must appear exactly once in controller inventory"
+    );
     for (module, rows) in [("education-lti", lti_rows), ("production-collaboration", prod_rows)] {
         for row in rows {
             let path = row["route"].as_str().expect("route").to_ascii_lowercase();
@@ -188,6 +194,11 @@ fn full_62_module_inventory_and_standalone_capabilities_authority() {
     let dir = std::env::temp_dir().join(format!("toon-p12-caps-{}", random_uuid_v4()));
     fs::create_dir_all(&dir).expect("mkdir");
     let (handle, mut c) = start_wal_server(&dir.join("caps.rdb"), &[], None);
+    // Exercise actual standalone HTTP dispatch, not only the prefix authority table.
+    let worldview = c.send("GET", "/api/production/works/work-target/worldviews", &[], &[]);
+    assert_eq!(worldview.status, 403);
+    assert_eq!(worldview.header("cache-control"), Some("private, no-store, max-age=0"));
+    assert_eq!(worldview.header("x-toonstudio-proxy"), None);
     let caps = c.send("GET", "/api/health/capabilities", &[], &[]);
     assert_eq!(caps.status, 200, "{}", caps.text());
     let cj = caps.json();
@@ -205,7 +216,7 @@ fn full_62_module_inventory_and_standalone_capabilities_authority() {
 
 #[test]
 fn education_lti_rs256_launch_deep_linking_ags_and_anti_takeover_over_wal() {
-    let _guard = ENV_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+    let _guard = crate::common::lock_process_env();
     let keys = node_crypto_json(
         r#"
           const c = require('node:crypto');

@@ -2,9 +2,8 @@
 
 #![forbid(unsafe_code)]
 
-mod common;
 
-use common::{base_config, signup_and_login, spawn_server, KeepAliveClient, TEST_EDGE_SECRET};
+use crate::common::{base_config, signup_and_login, spawn_server, KeepAliveClient, TEST_EDGE_SECRET};
 use serde_json::json;
 use toonstudio_core_api::catalog_store::CatalogTitle;
 use toonstudio_core_api::config::{ConfigError, ServerConfig};
@@ -211,6 +210,7 @@ fn auth_csrf_signup_login_session_cookie_accounts_logout() {
 
 #[test]
 fn catalog_endpoints_over_http() {
+    let _kmas_env = crate::graduated_support::lock_unconfigured_kmas_env();
     let (app, handle) = spawn_server(base_config());
     let sample_title: CatalogTitle = serde_json::from_value(json!({
         "id": "title-atelier-01",
@@ -688,7 +688,7 @@ fn studio_ai_sse_stream_quota_and_credits() {
     handle.shutdown();
 }
 
-fn send_raw_wire(addr: std::net::SocketAddr, wire: &[u8]) -> common::RawHttpResponse {
+fn send_raw_wire(addr: std::net::SocketAddr, wire: &[u8]) -> crate::common::RawHttpResponse {
     use std::io::{BufReader, Write};
     use std::net::TcpStream;
     let mut s = TcpStream::connect(addr).expect("connect raw wire");
@@ -696,7 +696,7 @@ fn send_raw_wire(addr: std::net::SocketAddr, wire: &[u8]) -> common::RawHttpResp
     s.flush().expect("flush wire");
     let _ = s.shutdown(std::net::Shutdown::Write);
     let mut r = BufReader::new(s);
-    common::read_http_response(&mut r, false)
+    crate::common::read_http_response(&mut r, false)
 }
 
 #[test]

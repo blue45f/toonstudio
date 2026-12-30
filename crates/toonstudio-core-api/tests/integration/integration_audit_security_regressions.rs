@@ -2,9 +2,8 @@
 
 #![forbid(unsafe_code)]
 
-mod common;
 
-use common::{base_config, KeepAliveClient};
+use crate::common::{base_config, KeepAliveClient};
 use serde_json::{json, Value};
 use std::collections::BTreeSet;
 use std::fs;

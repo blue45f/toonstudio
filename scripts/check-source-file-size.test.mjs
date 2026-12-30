@@ -324,7 +324,7 @@ test("저장소에 커밋된 기준선은 형식이 유효하고 상한 정책�
 test("Rust(crates/**/*.rs) 대상 필터는 벤더·target을 제외하고 non-vendor .rs를 포함한다", () => {
   const included = [
     "crates/studio-wasm64-fast-kernels/src/lib.rs",
-    "crates/toonstudio-core-api/tests/integration_migrated_domains.rs",
+    "crates/toonstudio-core-api/tests/integration/integration_migrated_domains.rs",
   ];
   const excluded = [
     "crates/vendor/wgpu-toon/src/lib.rs",
