@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 
 import { STUDIO_BRUSH_PACK_CATALOG_IDS } from "./studio-brush-pack-id";
 import { BRUSH_PRESETS } from "./brush";
+import { STUDIO_V6_REGISTERED_BRUSH_CATALOG_IDS, studioV6BrushCatalogId } from "./studio-brush-id";
+import { BRUSH_STUDIO_V6_RECIPE_SEEDS } from "./stroke-sandbox/brush-studio-recipe-catalog-lab";
 import {
   applyBrushPresetWithLocks,
   cycleStudioStabilizerStrength,
@@ -179,11 +181,12 @@ describe("studio pro draw prefs", () => {
     expect(prefs.favoriteBrushIds).toEqual(brushIds);
   });
 
-  it("allows every currently selectable core and procedural brush to be favorited", () => {
+  it("allows every currently selectable core, procedural, and V6 brush to be favorited", () => {
     let prefs = normalizeStudioProDrawPrefs(null);
     const everyCatalogId = [
       ...BRUSH_PRESETS.map((preset) => preset.id),
       ...STUDIO_BRUSH_PACK_CATALOG_IDS,
+      ...STUDIO_V6_REGISTERED_BRUSH_CATALOG_IDS,
     ];
     for (const brushId of everyCatalogId) {
       prefs = toggleFavoriteBrushId(prefs, brushId);
@@ -192,6 +195,24 @@ describe("studio pro draw prefs", () => {
     expect(STUDIO_FAVORITE_BRUSH_LIMIT).toBe(everyCatalogId.length);
     expect(prefs.favoriteBrushIds).toEqual(everyCatalogId);
     expect(prefs.favoriteBrushIds).toContain("gpen");
+  });
+
+  it("registers every V6 recipe identity without accepting nonexistent recipe IDs", () => {
+    const expected = BRUSH_STUDIO_V6_RECIPE_SEEDS.map((seed) => studioV6BrushCatalogId(seed.id));
+    expect(new Set(STUDIO_V6_REGISTERED_BRUSH_CATALOG_IDS)).toEqual(new Set(expected));
+
+    const brushId = expected[0]!;
+    const unknownId = "v6:not-an-actual-recipe-id";
+    let prefs = normalizeStudioProDrawPrefs({
+      favoriteBrushIds: [brushId, unknownId, brushId],
+      recentBrushIds: [brushId, unknownId, brushId],
+    });
+    expect(prefs.favoriteBrushIds).toEqual([brushId]);
+    expect(prefs.recentBrushIds).toEqual([brushId]);
+    expect(toggleFavoriteBrushId(prefs, unknownId)).toBe(prefs);
+    expect(rememberRecentBrushId(prefs, unknownId)).toBe(prefs);
+    prefs = toggleFavoriteBrushId(prefs, brushId);
+    expect(prefs.favoriteBrushIds).toEqual([]);
   });
 
   it("merges a favorite intent with the latest storage snapshot from another Studio tab", () => {

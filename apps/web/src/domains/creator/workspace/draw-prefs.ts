@@ -14,18 +14,23 @@ import {
   isStudioBrushPackCatalogId,
 } from "../brush/studio-brush-pack-id";
 import { BRUSH_PRESETS } from "../brush/brush";
+import {
+  STUDIO_V6_REGISTERED_BRUSH_CATALOG_IDS,
+  isRegisteredStudioV6BrushCatalogId,
+} from "../brush/studio-brush-id";
 
 export const STUDIO_PRO_DRAW_PREFS_KEY = "toonstudio-studio-pro-draw-prefs:v1";
 export const STUDIO_RECENT_BRUSH_LIMIT = 6;
 /**
  * A professional brush catalogue must not silently stop accepting favorites after a single
  * compact shelf is full. The shelf still projects only the first few entries; persistence keeps
- * the complete artist-curated collection. Deriving the bound from both append-only catalogues
+ * the complete artist-curated collection. Deriving the bound from the registered catalogues
  * makes every currently selectable brush favoriteable without turning malformed storage into an
  * unbounded list.
  */
 export const STUDIO_FAVORITE_BRUSH_LIMIT =
-  BRUSH_PRESETS.length + STUDIO_BRUSH_PACK_CATALOG_IDS.length;
+  BRUSH_PRESETS.length + STUDIO_BRUSH_PACK_CATALOG_IDS.length
+  + STUDIO_V6_REGISTERED_BRUSH_CATALOG_IDS.length;
 
 export interface StudioProDrawPrefsStorage {
   getItem(key: string): string | null;
@@ -64,9 +69,9 @@ export type StudioBrushLibraryViewPrefsByLane = Record<
 export interface StudioProDrawPrefs {
   sizeLocked: boolean;
   opacityLocked: boolean;
-  /** Core or procedural catalogue ids, newest first. */
+  /** Core, procedural, or registered V6 catalogue ids, newest first. */
   recentBrushIds: string[];
-  /** Core or procedural catalogue ids, artist-defined pin order. */
+  /** Core, procedural, or registered V6 catalogue ids, artist-defined pin order. */
   favoriteBrushIds: string[];
   /** Last brush-catalogue tab, search text, and tile density, per tool lane. */
   brushLibraryView: StudioBrushLibraryViewPrefsByLane;
@@ -92,7 +97,8 @@ export const DEFAULT_STUDIO_PRO_DRAW_PREFS: StudioProDrawPrefs = {
 const KNOWN_BRUSH_IDS = new Set(BRUSH_PRESETS.map((preset) => preset.id));
 
 function isKnownCatalogBrushId(value: string): boolean {
-  return KNOWN_BRUSH_IDS.has(value) || isStudioBrushPackCatalogId(value);
+  return KNOWN_BRUSH_IDS.has(value) || isStudioBrushPackCatalogId(value)
+    || isRegisteredStudioV6BrushCatalogId(value);
 }
 
 function asBool(value: unknown, fallback: boolean): boolean {
