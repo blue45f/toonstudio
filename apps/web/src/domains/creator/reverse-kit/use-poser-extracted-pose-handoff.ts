@@ -300,42 +300,51 @@ export function usePoserExtractedPoseHandoff<
       ...STUDIO_MANNEQUIN_BODY_PRESETS[bodyId].params,
       ...(preset.bodyParams ?? {}),
     });
-    if (preset.pose && !await opts.quickActionRef.current?.applyUserPosePreset?.(bodyParams, preset.pose)) {
-      toast(opts.pickLang("현재 인형에 저장 포즈를 적용할 수 없어요. 준비 상태와 관절 잠금을 확인해 주세요.", "Could not restore the saved pose. Check mannequin readiness and joint locks."), { tone: "error" });
+    const applyAppearance = () => {
+      if (opts.validLensIds.includes(preset.cameraLensId as TLensId)) {
+        opts.setCameraLens(preset.cameraLensId as TLensId);
+      }
+      if (opts.validSolverIds.includes(preset.jointSolverId as TSolverId)) {
+        opts.setJointSolver(preset.jointSolverId as TSolverId);
+      }
+      opts.setSelectedShotId(preset.shotId);
+      opts.setCameraRequest((prev) => ({ fovDeg: preset.cameraFovDeg, nonce: prev.nonce + 1 }));
+
+      opts.setActiveBodyPreset(bodyId);
+      opts.setActivePosePresetId(preset.posePresetId);
+      if (!preset.pose) void opts.applyBodyRef.current?.(bodyParams, preset.posePresetId ?? undefined);
+
+      const expressionId = resolveValidExpressionId(preset.expressionId);
+      opts.setActiveExpression(expressionId);
+      opts.quickActionRef.current?.applyExpression(expressionId);
+
+      const lightingMoodId = resolveValidLightingMoodId(preset.lightingMoodId);
+      opts.setLightingMoodRequest((prev) => ({ moodId: lightingMoodId, nonce: prev.nonce + 1 }));
+      opts.quickActionRef.current?.applyLightingTimeOfDay(
+        resolveTimeOfDayFromLightingMood(lightingMoodId),
+      );
+
+      const grip = resolveValidHandGripIds(preset.handGripId);
+      opts.setHandGripRequest((prev) => ({
+        gripId: grip.multiGripId,
+        syncAllActors: false,
+        nonce: prev.nonce + 1,
+      }));
+      opts.quickActionRef.current?.applyHandGrip(grip.quickGripId, false);
+    };
+    if (preset.pose) {
+      const outcome = await opts.quickActionRef.current?.applyUserPosePreset?.(bodyParams, preset.pose, applyAppearance) ?? "blocked";
+      if (outcome === "blocked") {
+        toast(opts.pickLang("현재 인형에 저장 포즈를 적용할 수 없어요. 준비 상태와 관절 잠금을 확인해 주세요.", "Could not restore the saved pose. Check mannequin readiness and joint locks."), { tone: "error" });
+      } else if (outcome === "applied-persistence-unconfirmed") {
+        toast(opts.pickLang("포즈를 현재 화면에 적용했지만 저장을 확인하지 못했어요. 저장 상태를 확인하고 다시 저장해 주세요.", "Pose applied locally, but saving could not be confirmed. Check the save status and try saving again."), { tone: "error" });
+      }
       return;
     }
-    if (opts.validLensIds.includes(preset.cameraLensId as TLensId)) {
-      opts.setCameraLens(preset.cameraLensId as TLensId);
-    }
-    if (opts.validSolverIds.includes(preset.jointSolverId as TSolverId)) {
-      opts.setJointSolver(preset.jointSolverId as TSolverId);
-    }
-    opts.setSelectedShotId(preset.shotId);
-    opts.setCameraRequest((prev) => ({ fovDeg: preset.cameraFovDeg, nonce: prev.nonce + 1 }));
+    // Existing base-preset/reference-only path.
+    applyAppearance();
 
-    opts.setActiveBodyPreset(bodyId);
-    opts.setActivePosePresetId(preset.posePresetId);
-    if (!preset.pose) void opts.applyBodyRef.current?.(bodyParams, preset.posePresetId ?? undefined);
-
-    const expressionId = resolveValidExpressionId(preset.expressionId);
-    opts.setActiveExpression(expressionId);
-    opts.quickActionRef.current?.applyExpression(expressionId);
-
-    const lightingMoodId = resolveValidLightingMoodId(preset.lightingMoodId);
-    opts.setLightingMoodRequest((prev) => ({ moodId: lightingMoodId, nonce: prev.nonce + 1 }));
-    opts.quickActionRef.current?.applyLightingTimeOfDay(
-      resolveTimeOfDayFromLightingMood(lightingMoodId),
-    );
-
-    const grip = resolveValidHandGripIds(preset.handGripId);
-    opts.setHandGripRequest((prev) => ({
-      gripId: grip.multiGripId,
-      syncAllActors: false,
-      nonce: prev.nonce + 1,
-    }));
-    opts.quickActionRef.current?.applyHandGrip(grip.quickGripId, false);
-
-    if (!preset.pose && preset.extractedPose?.status === "extracted") {
+    if (preset.extractedPose?.status === "extracted") {
       void persistExtractedMannequinPoseState(
         preset.extractedPose,
         bodyParams,
