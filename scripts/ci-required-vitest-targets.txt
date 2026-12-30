@@ -241,6 +241,7 @@ apps/web/src/domains/community/participation
 apps/web/src/domains/creator-resources/CatalogResearchPage.export.test.tsx
 apps/web/src/domains/creator-resources/CatalogResearchPage.test.tsx
 apps/web/src/domains/creator-resources/open-creation.test.ts
+apps/web/src/domains/creator/StudioAssetToolPopoverWorkspace.test.tsx
 apps/web/src/domains/creator/StudioFrameAnimationPanel.test.tsx
 apps/web/src/domains/creator/StudioInsertBatchPreflight.test.tsx
 apps/web/src/domains/creator/StudioInspectorBatchRenameSection.test.tsx
@@ -312,6 +313,7 @@ apps/web/src/domains/creator/anchor-consistency/ui/AnchorLabPage.export.test.tsx
 apps/web/src/domains/creator/anchor-consistency/ui/AnchorLabPage.set.test.tsx
 apps/web/src/domains/creator/animatic/studio-animatic-subtitles.redos.test.ts
 apps/web/src/domains/creator/animatic/studio-animatic-subtitles.test.ts
+apps/web/src/domains/creator/assets/StudioReverseAssetSaveBar.test.tsx
 apps/web/src/domains/creator/assets/asset-library-sqlite-opfs-product-boundary.test.ts
 apps/web/src/domains/creator/assets/cc0-mypaint-stamp-tuning.test.ts
 apps/web/src/domains/creator/assets/marketplace-catalog-open.test.ts
@@ -1120,6 +1122,7 @@ apps/web/src/domains/creator/cuttoon-edit/studio-dialogue-shape-insertion.test.t
 apps/web/src/domains/creator/cuttoon-edit/studio-gap-drag-undo.test.ts
 apps/web/src/domains/creator/cuttoon-edit/studio-host-helpers-edit.test.ts
 apps/web/src/domains/creator/cuttoon-edit/studio-host-publish-continuity-helpers.test.ts
+apps/web/src/domains/creator/cuttoon-editor/studio-artwork-prop-source.test.ts
 apps/web/src/domains/creator/drawing/__tests__/studio-illustration-benchmark-scorecard.test.ts
 apps/web/src/domains/creator/drawing/offscreen-input-pipeline/studio-offscreen-wgsl-cow-render-loop.test.ts
 apps/web/src/domains/creator/drawing/vector-erase-english.test.tsx
