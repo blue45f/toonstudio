@@ -212,10 +212,11 @@ function readPackagedSurfaces(rec: StageExecutionRecord | undefined): ReadonlySe
   const raw = rec.output["packagedSurfaces"];
   if (!Array.isArray(raw)) return null;
   const set = new Set<string>();
+  const knownSurfaces: ReadonlySet<string> = new Set(RELEASE_SURFACE_TARGETS);
   for (let i = 0; i < raw.length; i += 1) {
-    if (typeof raw[i] === "string") {
-      set.add(raw[i]);
-    }
+    const value: unknown = raw[i];
+    if (typeof value !== "string" || !knownSurfaces.has(value)) return null;
+    set.add(value);
   }
   return set;
 }
@@ -480,7 +481,7 @@ export function evaluateMasterEpisodeReleaseGate(
     }
 
     const missingPackagedArtifact =
-      packagedSurfaces !== null && !packagedSurfaces.has(target);
+      packagedSurfaces === null || !packagedSurfaces.has(target);
     if (missingPackagedArtifact) {
       blockingReasonsKo.push(`${profile.labelKo} 배포 산출물이 패키저 출력에 누락됐어요.`);
     }
