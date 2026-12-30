@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { PerspectiveCamera } from "three";
 import { captureStudioBg3dShotThumbnails, studioBg3dShotThumbnailSize, type StudioBg3dShotThumbnailCapturePorts } from "./studio-bg3d-shot-thumbnail-capture";
 import { createShotThumbnailFixture } from "./studio-bg3d-shot-thumbnail.test-fixture";
+import { actingFixture } from "./studio-stage-framing-acting.test-fixture";
 import { normalizeStudioBg3dSceneDocument, serializeStudioBg3dSceneDocument, type StudioBg3dSceneDocument } from "./studio-bg3d-scene-document";
 import { registerStudioBg3dCaptureEnvironmentAdapter } from "./studio-bg3d-capture-environment-adapter";
 import { acquireStudioBg3dCaptureEnvironmentReceipt, publishStudioBg3dCaptureEnvironment } from "./studio-bg3d-capture-environment-receipt";
@@ -58,6 +59,34 @@ function holdSubmission(r: ReturnType<typeof request>) {
 }
 
 describe("실제 카메라와 캡처 경계를 사용하는 컷 썸네일", () => {
+  it.each(["완료", "취소"] as const)("두 사람의 연기는 구도를 촬영할 때만 적용하고 %s 후에는 기존 표정·손·카메라를 복원한다", async outcome => {
+    const controller = new AbortController(), r = request(createShotThumbnailFixture(), controller.signal);
+    const { original, ports } = r.fixture;
+    const f = actingFixture(original.document, original.primitives);
+    const before = ports.replaceScene({ document: f.document, customModels: f.current });
+    const view = r.fixture.readView();
+    const inspect = vi.fn(() => {
+      const [person, partner, phone] = ports.readScene().customModels;
+      expect(person.morph).toEqual(f.saved[0].morph);
+      expect(person.pose?.joints.slice(-2)).toEqual(f.saved[0].pose?.joints);
+      expect(person.pose?.joints.slice(0, 2)).toEqual(f.current[0].pose?.joints.slice(0, 2));
+      expect(partner.morph).toBeUndefined();
+      expect(partner.pose?.joints).toEqual([]);
+      expect(phone).toEqual(f.current[2]);
+    });
+    r.fixture.setBeforeCapture(inspect);
+    if (outcome === "취소") r.fixture.setEncode(async () => { controller.abort(); return new Blob(["png"], { type: "image/png" }); });
+    const job = captureStudioBg3dShotThumbnails({ ...r.input, shotIds: [f.shot.id] });
+    if (outcome === "취소") await expect(job).rejects.toMatchObject({ name: "AbortError" });
+    else expect((await job).completed).toBe(1);
+    expect(inspect).toHaveBeenCalledOnce();
+    expect(r.artifacts).toHaveLength(outcome === "취소" ? 0 : 1);
+    expect(ports.readScene().document).toBe(before.document);
+    expect(ports.readScene().customModels).toEqual(f.current);
+    expect(r.fixture.readView()).toEqual(view);
+    expect(r.fixture.release).toHaveBeenCalledOnce();
+  });
+
   it("출력 투명도를 켜지 않아도 배경만 투명한 컷을 구분하고 다음 컷의 하늘을 복원한다", async () => {
     const r = request(), source = r.fixture.original.document;
     const document = normalizeStudioBg3dSceneDocument({

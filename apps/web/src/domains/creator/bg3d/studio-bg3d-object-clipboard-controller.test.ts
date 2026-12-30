@@ -18,10 +18,12 @@ afterEach(async () => { for (const dispose of cleanups.splice(0)) dispose(); awa
 function deferred<T>() { let resolve: (value: T) => void = () => { throw new Error("uninitialized"); };
   const promise = new Promise<T>((done) => { resolve = done; }); return { promise, resolve }; }
 
-function fixture() {
+function fixture(addChild = false) {
   const primitive: BgPrimitive = { id: "box", kind: "box", color: "#ffffff", position: [2, 0, 0], rotation: [0, 0, 0], scale: [1, 1, 1] };
-  const document = adaptStudioBg3dRuntimeToDocument({ primitives: [primitive], customModels: [], attachmentByStorageModelId: new Map(), baseDocument: createDefaultStudioBg3dSceneDocument() }).document;
-  const live: StudioBg3dObjectClipboardHost["live"] = { current: { primitives: [primitive], customModels: [], document, revision: 0 } };
+  const child: BgPrimitive = { ...primitive, id: "cup", parentId: "box", position: [0.2, 1, -0.5] };
+  const primitives = addChild ? [primitive, child, { ...primitive, id: "backdrop" }] : [primitive];
+  const document = adaptStudioBg3dRuntimeToDocument({ primitives, customModels: [], attachmentByStorageModelId: new Map(), baseDocument: createDefaultStudioBg3dSceneDocument() }).document;
+  const live: StudioBg3dObjectClipboardHost["live"] = { current: { primitives, customModels: [], document, revision: 0 } };
   const session: StudioBg3dObjectClipboardHost["session"] = { current: studioBg3dModalOperationCoordinator.beginSession() };
   const history: StudioBg3dHistoryCommandRefs = { historyRef: { current: [] }, historyIndexRef: { current: -1 }, historyCommandTimelineRef: { current: null } };
   resetStudioBg3dCommandHistory(history, createStudioBg3dHistorySnapshot(live.current));
@@ -90,6 +92,53 @@ describe("오브젝트 클립보드의 실제 명령·history·비동기 소유�
     const encoded = serializeStudioBg3dSceneDocument(f.live.current.document); expect(encoded && parseStudioBg3dSceneDocument(encoded)?.nodes).toHaveLength(2);
     expect(stepStudioBg3dCommandHistory(f.history, "undo")?.state.document).toEqual(before);
     expect(stepStudioBg3dCommandHistory(f.history, "redo")?.state.document).toEqual(f.live.current.document);
+  });
+  it("선택한 부모와 자식만 다른 컷에 한꺼번에 배치하고 한 번에 되돌린다", async () => {
+    const source = fixture(true), selection = source.actions.captureSelection();
+    expect(selection.document.nodes.map(node => node.id)).toEqual(["box", "cup"]);
+    await expect(selection.prepare(new AbortController().signal)).resolves.toEqual(new Map());
+    expect(source.writeText).not.toHaveBeenCalled();
+    expect(source.commit).not.toHaveBeenCalled();
+    const f = fixture(), before = f.live.current.document;
+    const verify = vi.fn();
+    expect(await f.actions.placeSelection({ document: selection.document, label: "소품 조합 추가", isCurrent: () => true, verify })).toBe(true);
+    expect(f.readText).not.toHaveBeenCalled();
+    expect(f.state.preview?.primitives).toHaveLength(2);
+    expect(f.live.current.document).toEqual(before);
+    f.state.preview?.ready(true);
+    expect(await f.place()).toBe(true);
+    expect(verify).toHaveBeenCalledTimes(2);
+    expect(f.commit).toHaveBeenCalledOnce();
+    expect(f.live.current.document.camera).toEqual(before.camera);
+    expect(f.live.current.document.nodes[0]).toEqual(before.nodes[0]);
+    expect(f.live.current.primitives[1]?.position).toEqual([12, 0, -4]);
+    expect(f.live.current.primitives[2]?.position).toEqual([0.2, 1, -0.5]);
+    expect(f.live.current.primitives[2]?.parentId).toBe(f.live.current.primitives[1]?.id);
+    expect(new Set(f.live.current.document.nodes.map(node => node.id)).size).toBe(3);
+    expect(stepStudioBg3dCommandHistory(f.history, "undo")?.state.document).toEqual(before);
+  });
+  it("조합을 확인하는 동안 선택이나 장면이 바뀌면 이전 원본을 저장용으로 넘기지 않는다", async () => {
+    const f = fixture(), selection = f.actions.captureSelection();
+    f.live.current = { ...f.live.current, revision: 1 };
+    expect(selection.isCurrent()).toBe(false);
+    await expect(selection.prepare(new AbortController().signal)).rejects.toThrow();
+    expect(f.verify).not.toHaveBeenCalled();
+  });
+  it("조합 배치를 취소하거나 확정 직전에 원본 사용 권리가 바뀌면 장면과 이력을 보존한다", async () => {
+    const f = fixture(), before = f.live.current.document;
+    const verify = vi.fn();
+    const placement = { document: f.actions.captureSelection().document, label: "소품 조합 추가", isCurrent: () => true, verify };
+    expect(await f.actions.placeSelection(placement)).toBe(true);
+    f.actions.cancel();
+    expect(f.state.preview).toBeNull();
+    expect(await f.actions.placeSelection(placement)).toBe(true);
+    f.state.preview?.ready(true);
+    verify.mockImplementationOnce(() => { throw new Error("권리 변경"); });
+    expect(await f.place()).toBe(false);
+    expect(f.state.preview).toBeNull();
+    expect(f.live.current.document).toEqual(before);
+    expect(f.commit).not.toHaveBeenCalled();
+    expect(f.replace).not.toHaveBeenCalled();
   });
   it("반복 배치는 매번 새로운 식별자·미리보기 준비 상태·한 번의 undo를 갖는다", async () => {
     const f = fixture(); await f.actions.duplicate(); const firstPreview = f.state.preview;

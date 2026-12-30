@@ -4,7 +4,7 @@
 import { useMediaQuery } from "@/shared/hooks/use-media-query";
 import type { StudioStagePreviewSurface } from "./StudioStageScenePreview";
 import { useStagePreviewClosed } from "./use-stage-preview-closed";
-import { ArrowLeft, ArrowRight, CircleUserRound, ImagePlus, Loader2, LockKeyhole, LockKeyholeOpen, Redo2, Undo2, Upload, UserPlus } from "lucide-react";
+import { ArrowLeft, ArrowRight, ImagePlus, Loader2, LockKeyhole, LockKeyholeOpen, Redo2, Undo2 } from "lucide-react";
 import { lazy, Suspense, useContext, useEffect, useLayoutEffect, useReducer, useRef, useState, type ReactNode } from "react";
 import { StudioGeneratedModelContext } from "../ai/studio-generated-3d-product-bridge";
 
@@ -23,6 +23,7 @@ import { StudioStageSavedFraming } from "./StudioStageSavedFraming";
 import { useStageFramingSelection } from "./useStageFramingNavigation";
 import { useStageDialoguePair } from "./useStageDialoguePair";
 import { StudioBg3dAssistantCrop } from "./StudioBg3dAssistantCrop";
+import { StudioStageShotIntents } from "./StudioStageShotIntents";
 import { StudioStageDialogueShots, type StageActorFraming } from "./StudioStageDialogueShots";
 import { webtoonStageModel, type WebtoonStageCast } from "./studio-stage-webtoon-scenes";
 import { chooseStageAssetProfile } from "./studio-stage-asset-profile";
@@ -31,46 +32,36 @@ import { findStageAlley } from "./studio-stage-location-light";
 import { StudioStageBackdropPicker } from "./StudioStageBackdropPicker";
 import { StudioBg3dAssistantFrameStep } from "./StudioBg3dAssistantFrameStep";
 import { StudioBg3dAssistantHostReadinessBanner } from "./StudioBg3dAssistantReadinessBanner";
-import { StudioBg3dAssistantScenePicker } from "./StudioBg3dAssistantScenePicker";
 import { StudioStageCharacterCapture } from "./StudioStageCharacterCapture";
-import { Bg3dCharacterEditorLink, Bg3dCharacterHandoffNotice } from "./Bg3dCharacterHandoffNotice";
-import { StudioSafeRouterLink } from "../scene-3d/viewport-ui/StudioSafeRouterLink";
-import { getStudioBg3dEnvironmentAsset } from "./studio-bg3d-environment-catalog";
-import { useStudioBg3dLocationChange } from "./useStudioBg3dLocationChange";
-import { classifyAssistantAsset, describeStudioBg3dEnvironmentUse, orderStudioBg3dEnvironmentCards } from "./studio-bg3d-environment-display";
+import { Bg3dCharacterHandoffNotice } from "./Bg3dCharacterHandoffNotice";
+import { classifyAssistantAsset } from "./studio-bg3d-environment-display";
 import { studioBg3dAssistantLocationId, type StudioBg3dSceneChoice } from "./studio-bg3d-assistant-location";
 import { fetchHeroGlbAsVerifiedFile } from "./studio-bg3d-webtoon-asset-normalizer";
-import { STUDIO_STAGE_QUICK_PROP_CATALOG, type StudioStageActorCatalogEntry } from "./studio-stage-actor-catalog";
+import { SceneAssistantChooseStep } from "./StudioBg3dSceneAssistantChooseStep";
 import { SceneAssistantArrangeStep } from "./StudioBg3dSceneAssistantArrangeStep";
 import {
-  STUDIO_BG3D_ASSISTANT_STEPS,
-  STUDIO_BG3D_ASSISTANT_TRANSFORM_LABELS,
-  nextStudioBg3dAssistantStep,
-  previousStudioBg3dAssistantStep,
-  resolveStudioBg3dAssistantInsertLineOverride,
-  studioBg3dAssistantLineSettings,
-  studioBg3dAssistantOutputSettings,
-  studioBg3dMatchedOutputStyle,
-  studioBg3dAssistantStepIndex,
-  studioBg3dAssistantStepAction as stepActionLabel,
+  STUDIO_BG3D_ASSISTANT_STEPS, STUDIO_BG3D_ASSISTANT_TRANSFORM_LABELS, nextStudioBg3dAssistantStep, previousStudioBg3dAssistantStep,
+  resolveStudioBg3dAssistantInsertLineOverride, studioBg3dAssistantLineSettings, studioBg3dAssistantOutputSettings,
+  studioBg3dMatchedOutputStyle, studioBg3dAssistantStepIndex, studioBg3dAssistantStepAction as stepActionLabel,
+  type StudioBg3dAssistantGoal, type StudioBg3dAssistantOutputStyle, type StudioBg3dAssistantStep,
 } from "./studio-bg3d-scene-assistant";
 import { StudioBg3dEditorViewport } from "./StudioBg3dEditorViewport";
-import { Bg3dLayoutFlag } from "./StudioBg3dLayoutFlags";
 import { StudioBg3dSelectionCamera } from "./StudioBg3dEnvironmentCameraButton";
 import type { StudioBg3dEditorHostBag } from "./studio-bg3d-editor-host-bag";
-import { StudioStageCastShelf } from "./StudioStageCastShelf";
-import { StudioWebtoonStageLibrary } from "./StudioWebtoonStageLibrary";
-import { StudioStageAssistantLibrary } from "./StudioStageAssistantLibrary";
+import type { StageGenreChoice } from "./studio-stage-genre";
 import { StudioStageRoomDisclosure, StudioStageRoomNotice } from "./StudioStageRoomDisclosure";
 import { useStageStatus } from "./use-stage-status";
 import type { StageRoomTarget } from "./StudioStageRoomLayout";
-import { StudioStagePrivateAssets } from "./StudioStagePrivateAssets";
-import type { AddStudioStageModels } from "./StudioStageCatalogPlacement";
 import { stageRecastFailure } from "./studio-stage-recast-target";
 import { importStageActors, spawnDialogueDuoOnHost, spawnStageActorOnHost, stagePlacementHint, usesStageActorOpeningView } from "./studio-stage-actor-spawner";
-import { AssetCard, AssistantStepper, GoalPicker, GoalToggle, SceneAssistantTouchGuide, SheetHandle, type StudioBg3dAssistantAssetItem as AssistantAsset } from "./StudioBg3dSceneAssistantChrome";
+import {
+  AssistantStepper,
+  GoalToggle,
+  SceneAssistantTouchGuide,
+  SheetHandle,
+  type StudioBg3dAssistantAssetItem as AssistantAsset,
+} from "./StudioBg3dSceneAssistantChrome";
 import { frozenStatus5Text } from "../status-i18n/studio-viewport-chrome-status-i18n";
-import type { StudioBg3dAssistantGoal, StudioBg3dAssistantOutputStyle, StudioBg3dAssistantStep } from "./studio-bg3d-scene-assistant";
 
 import "./studio-bg3d-scene-assistant.css";
 import "../scene-3d/viewport-ui/studio-3d-illustrated-chrome.css";
@@ -91,161 +82,6 @@ interface StudioBg3dSceneAssistantWorkspaceProps {
   readonly onHostChange?: () => void;
 }
 
-function ChooseStep({
-  h, preview, onAddModels, cast, onCastChange, goal, showGoals, roomPicker,
-  selectedSceneId, assets, busy, replacesScene, canSpawnStageCatalog,
-  onGoalChange, onSceneSelect, onAssetAdd, onLocationChanged, onBrowsePlaces,
-  onStageCatalogSpawn, onSpawnDialogueDuo, onOpenProfessional,
-}: {
-  readonly h: StudioBg3dSceneAssistantHost;
-  readonly onAddModels: AddStudioStageModels;
-  readonly preview: StudioStagePreviewSurface | null;
-  readonly cast: WebtoonStageCast | null;
-  readonly onCastChange: (next: WebtoonStageCast | null) => void;
-  readonly goal: StudioBg3dAssistantGoal;
-  readonly showGoals: boolean;
-  readonly roomPicker: ReactNode;
-  readonly selectedSceneId: string | null;
-  readonly assets: readonly AssistantAsset[];
-  readonly busy: boolean;
-  readonly replacesScene: boolean;
-  readonly canSpawnStageCatalog: boolean;
-  readonly onGoalChange: (goal: StudioBg3dAssistantGoal) => void;
-  readonly onSceneSelect: (preset: StudioBg3dSceneChoice) => void;
-  readonly onLocationChanged: (first: boolean) => void;
-  readonly onBrowsePlaces: () => void;
-  readonly onAssetAdd: (asset: AssistantAsset) => void;
-  readonly onStageCatalogSpawn: (entry: StudioStageActorCatalogEntry) => void;
-  readonly onSpawnDialogueDuo: () => void;
-  readonly onOpenProfessional: () => void;
-}) {
-  const bt = useBilingual("StudioBg3dSceneAssistantIllustration");
-  const [query, setQuery] = useState("");
-  const [visibleCount, setVisibleCount] = useState(8);
-  const places = useRef<HTMLElement>(null);
-  const change = useStudioBg3dLocationChange(h.locationChange, busy, onLocationChanged, h.initialLocation);
-  const available = change.fitting && goal === "background" ? assets.filter(asset => change.fits(asset.id)) : assets;
-  const terms = query.trim().normalize("NFKC").toLowerCase().split(/\s+/u).filter(Boolean);
-  const matches = goal === "background" && terms.length ? available.filter(asset => {
-    const entry = getStudioBg3dEnvironmentAsset(asset.id);
-    const text = [
-      asset.name, entry?.description, describeStudioBg3dEnvironmentUse(asset, bt),
-      entry?.detailCamera?.subject.ko, entry?.detailCamera?.subject.en, ...(entry?.tags ?? []),
-    ]
-      .join(" ").normalize("NFKC").toLowerCase();
-    return terms.every(term => text.includes(term));
-  }) : available;
-  return (
-    <div className="scene-assistant__step-body" data-step="choose">
-      {showGoals && <GoalPicker goal={goal} onChange={next => { if (next !== goal) change.cancel(); onGoalChange(next); }} />}
-      {roomPicker}
-      <StudioStageAssistantLibrary key={goal} h={h} goal={goal} busy={busy || change.pending}
-        preview={preview} onBrowse={() => { change.cancel(); onBrowsePlaces(); }} onAdd={onAddModels} onFilePlaced={() => onLocationChanged(true)}>
-        {goal === "background" && assets.length > 0 && (h.initialLocation || h.locationChange?.keepLinkedActor) ? (
-          <div className="scene-assistant__section-title compact" data-has-action="true">
-            <h4>{bt("장소", "Location")}</h4><Bg3dLayoutFlag flag="locationBrowser" />
-            <button type="button" data-stage-location-browser="" className="flex min-h-11 items-center gap-1 rounded-lg border border-line bg-card px-3 text-xs font-bold text-fg hover:bg-raised"
-              onClick={() => {
-                onBrowsePlaces();
-                places.current?.focus({ preventScroll: true });
-                places.current?.scrollIntoView?.({ block: "start" });
-              }}>
-              {bt("장소 찾기", "Find a location")}<ArrowRight size={14} aria-hidden />
-            </button>
-          </div>
-        ) : null}
-
-        <StudioWebtoonStageLibrary preview={preview} h={h} busy={busy || change.pending} goal={goal} onAdd={onAddModels} cast={cast} onCastChange={onCastChange} />
-
-        {goal === "background" && <StudioBg3dAssistantScenePicker selectedTemplateId={selectedSceneId}
-          busy={busy || change.pending} hasScene={replacesScene} onSelect={onSceneSelect} />}
-        {goal === "background" && assets.length > 0 ? (
-          <section ref={places} tabIndex={-1} aria-labelledby="scene-assistant-env-assets-title">
-            <div className="scene-assistant__section-title">
-              <h4 id="scene-assistant-env-assets-title">준비된 3D 환경 모델</h4>
-            </div>
-            {change.controls}
-            <input type="search" aria-label={bt("배경 모델 검색", "Search environment models")}
-              placeholder={bt("장소나 소품 검색", "Search by location or prop")} value={query}
-              className="mb-2 min-h-11 w-full rounded-lg border border-line bg-card px-3 text-sm text-fg"
-              onChange={event => { setQuery(event.target.value); setVisibleCount(8); }} />
-            <div className="scene-assistant__asset-grid" data-testid="scene-assistant-env-asset-grid">
-              {orderStudioBg3dEnvironmentCards(matches).slice(0, visibleCount).map((asset) => (
-                <AssetCard key={asset.id} asset={asset} replacing={change.active} fitting={change.fitting}
-                  disabled={busy || change.disabled(asset.id)}
-                  onAdd={change.active || change.fitting ? item => { void change.select(item.id, item.name); } : onAssetAdd} />
-              ))}
-            </div>
-            {matches.length === 0 && <p role="status">{change.fitting
-              ? bt("맞는 장소가 없어요. 다른 검색어나 ‘직접 놓기’를 이용해 주세요.", "No matches. Try another term or Place manually.")
-              : bt("검색한 배경이 없어요.", "No matching environments.")}</p>}
-            {matches.length > visibleCount && <button type="button"
-              className="mt-2 min-h-11 w-full rounded-lg border border-line bg-card px-3 text-sm text-fg"
-              onClick={() => setVisibleCount(count => count + 8)}>
-              {bt(`배경 더 보기 (${visibleCount}/${matches.length})`, `More environments (${visibleCount}/${matches.length})`)}
-            </button>}
-          </section>
-        ) : null}
-        {goal !== "background" ? (
-          <section aria-labelledby="scene-assistant-assets-title">
-            <div className="scene-assistant__section-title">
-              <h4 id="scene-assistant-assets-title">
-                {goal === "character" ? bt("인물·포즈 소재", "Characters and poses") : bt("바로 놓는 소품", "Quick props")}
-              </h4>
-              <span>{goal === "character" ? bt("같은 장면에 추가", "Add to scene") : bt("선택 후 화면에서 위치만 정하세요", "Select and place in the scene")}</span>
-            </div>
-            {canSpawnStageCatalog ? (
-              <div className="mb-2.5 space-y-2" data-testid="scene-assistant-unified-stage-cast">
-                {goal === "character" ? (
-                  <StudioStageCastShelf busy={busy} partner={webtoonStageModel(cast?.[0] ?? "seoyun", chooseStageAssetProfile(h))}
-                    onDialogue={onSpawnDialogueDuo} onActor={onStageCatalogSpawn} onAdd={onAddModels} />
-                ) : (
-                  <div className="grid grid-cols-2 gap-1.5">
-                    {STUDIO_STAGE_QUICK_PROP_CATALOG.filter(item => !item.besideCast).map((item) => (
-                      <button
-                        key={item.id}
-                        type="button"
-                        disabled={busy}
-                        onClick={() => onStageCatalogSpawn(item)}
-                        className="flex min-h-12 flex-col items-start justify-center rounded-lg border border-line bg-card px-2.5 py-1.5 text-left transition-colors hover:border-accent/55 hover:bg-raised disabled:opacity-45 [word-break:keep-all]"
-                      >
-                        <span className="text-xs font-semibold text-accent">{item.badgeKo}</span>
-                        <span className="text-xs font-bold text-fg">{item.labelKo}</span>
-                      </button>
-                    ))}
-                  </div>
-                )}
-              </div>
-            ) : null}
-            {goal === "character" ? (
-              <div className="scene-assistant__tool-links" role="group" aria-label={bt("인물 제작 도구", "Character tools")}>
-                <Bg3dCharacterEditorLink surface="poser">
-                  <CircleUserRound size={18} aria-hidden />
-                  <span><strong>{bt("포즈 편집기", "Pose editor")}</strong>
-                    <small>{bt("원고 인물의 표정, 포즈, 의상 조정", "Adjust the expression, pose and outfit of a page character")}</small></span>
-                  <ArrowRight size={15} aria-hidden />
-                </Bg3dCharacterEditorLink>
-                <Bg3dCharacterEditorLink>
-                  <UserPlus size={18} aria-hidden />
-                  <span><strong>{bt("새 캐릭터 만들기", "Create a character")}</strong>
-                    <small>{bt("외형을 만들고 프로젝트 소재로 재사용", "Design a character to reuse in this project")}</small></span>
-                  <ArrowRight size={15} aria-hidden />
-                </Bg3dCharacterEditorLink>
-              </div>
-            ) : null}
-            <StudioStagePrivateAssets key={goal} assets={assets} goal={goal} busy={busy}
-              onAdd={onAssetAdd} onOpenProfessional={onOpenProfessional} />
-          </section>
-        ) : null}
-      </StudioStageAssistantLibrary>
-
-      <section className="scene-assistant__handoff" aria-label="이미지에서 3D 만들기">
-        <div><Upload size={18} aria-hidden /><span><strong>이미지에서 3D 만들기</strong><small>캐릭터, 소품, 배경 이미지를 입체 장면으로 변환</small></span></div>
-        <StudioSafeRouterLink to="/studio/lift3d">이미지 선택</StudioSafeRouterLink>
-      </section>
-    </div>
-  );
-}
 export function StudioBg3dSceneAssistantWorkspace({
   h, onOpenProfessional, viewport, onHostChange, detailMemory, roomPlacement, pendingPose = false,
 }: StudioBg3dSceneAssistantWorkspaceProps) {
@@ -273,6 +109,7 @@ export function StudioBg3dSceneAssistantWorkspace({
   const [previewTarget, setPreviewTarget] = useState<HTMLDivElement | null>(null);
   const { previewClosed, setPreviewClosed, togglePreview } = useStagePreviewClosed();
   const narrow = useMediaQuery("(max-width: 1023px)");
+  const [genre, setGenre] = useState<StageGenreChoice | null>(null);
   const [cast, setCast] = useState<WebtoonStageCast | null>(null);
   const [goal, setGoal] = useState<StudioBg3dAssistantGoal>("background");
   const [goalsOpen, setGoalsOpen] = useState(false);
@@ -421,16 +258,16 @@ export function StudioBg3dSceneAssistantWorkspace({
     setSheetState("half");
   };
 
-  const addAsset = async (asset: AssistantAsset) => {
+  const addAsset = async (asset: AssistantAsset, replace?: () => Promise<boolean>) => {
     if (busy || !asset.canUse) return;
     placementRequest.current = null;
     setPlacementError(null);
     setPreparingModel(asset.name);
     try {
-      if (await h.addCustomModelToScene(asset.id)) {
+      if (await (replace ? replace() : h.addCustomModelToScene(asset.id))) {
         setStep("arrange");
         setSheetState("peek");
-      }
+      } else if (replace) setPlacementError(bt("소품을 바꾸지 못했어요. 선택과 모델 원본을 확인해 주세요.", "Couldn’t replace the prop. Check your selection and the source model."));
     } finally {
       setPreparingModel(null);
     }
@@ -478,6 +315,8 @@ export function StudioBg3dSceneAssistantWorkspace({
     if (tab === "lt") h.setLtEditorSection("line");
     onOpenProfessional(tab);
   };
+  const shotIntents = !placementActive && !actorDetail.restore && !h.frozenCut
+    ? <StudioStageShotIntents key={scope} {...cameraControls} dialoguePair={dialoguePair} onReveal={revealStage} /> : null;
   let stepContent: ReactNode;
   const canSpawnStageCatalog = typeof h.importMarketplaceModelFiles === "function" || typeof h.addComposite === "function";
   const spawnCast = async (label: string, insert: () => Promise<boolean>, autoFrame = true, errorMessage?: string) => {
@@ -519,7 +358,7 @@ export function StudioBg3dSceneAssistantWorkspace({
 
   if (step === "choose") {
     stepContent = (
-      <ChooseStep h={h} preview={preview} cast={cast} onCastChange={setCast}
+      <SceneAssistantChooseStep h={h} preview={preview} genre={genre} onGenreChange={setGenre} cast={cast} onCastChange={setCast}
         roomPicker={modalOpen && goal === "props" && roomPlacement && !placementActive ? (
           <StudioStageRoomDisclosure key={JSON.stringify([scope, roomPlacement.sessionKey])} roomPlacement={roomPlacement} busy={busy && !placingRoom}
             onOpen={() => setSheetState("full")} onPendingChange={setPlacingRoom}
@@ -535,7 +374,7 @@ export function StudioBg3dSceneAssistantWorkspace({
         onGoalChange={next => { setGoal(next); setGoalsOpen(false); goalToggle.current?.focus({ preventScroll: true }); }}
         onSceneSelect={replaceWithScene}
         onBrowsePlaces={() => setSheetState("full")} onAssetAdd={addAsset}
-        onLocationChanged={first => { setStep("arrange"); setSheetState(first ? "half" : "peek"); }}
+        onArrange={first => { setStep("arrange"); setSheetState(first ? "half" : "peek"); }}
         onStageCatalogSpawn={(entry) => {
           void spawnCast(bt(entry.labelKo, entry.labelEn), () => spawnStageActorOnHost(h, entry), !usesStageActorOpeningView(entry));
         }}
@@ -545,7 +384,7 @@ export function StudioBg3dSceneAssistantWorkspace({
   } else if (step === "arrange") {
     stepContent = (
       <SceneAssistantArrangeStep
-        h={h} dialoguePair={dialoguePair} detail={actorDetail} onFocusSelection={viewSelection}
+        h={h} dialoguePair={dialoguePair} shotIntents={shotIntents} detail={actorDetail} onFocusSelection={viewSelection}
         onFrameAll={() => { revealStage(); framing.chooseAngle(); }}
         onExpressionChange={onHostChange ?? refreshMutableHost}
         floor={previewTarget && !editor.effectiveIsQuadView && editor.mainViewTrackRef ? {
@@ -563,6 +402,7 @@ export function StudioBg3dSceneAssistantWorkspace({
       <StudioBg3dAssistantFrameStep
         lightingHost={h}
         dialogueControls={<>
+          {shotIntents}
           <StudioStageDialogueShots {...cameraControls} dialoguePair={dialoguePair} />
           <StudioStageSavedFraming {...cameraControls} dialoguePair={dialoguePair} selection={framingSelection} />
         </>}

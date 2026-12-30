@@ -11,6 +11,7 @@ import {
   STUDIO_BG3D_SHOT_NAME_MAX_LENGTH,
 } from "./studio-bg3d-scene-document-constants";
 import { normalizeDecodedCurrentDocument } from "./studio-bg3d-scene-document-core";
+import { applyStageShotActing } from "./studio-stage-shot-acting";
 import { withoutActiveShot, withoutShotEnvironment } from "./studio-bg3d-scene-document-graph";
 import {
   decodeBoundedJson,
@@ -218,6 +219,8 @@ export function applyStudioBg3dShot(
   const shot = document.shots?.find((candidate) => candidate.id === normalizedShotId);
   if (!shot) return null;
 
+  // 일괄 저장은 표시하지 않은 컷의 크기까지 계획한다. 사라진 배역은 바꾸지 않고 실제 촬영·적용 때 거절한다.
+  const acting = shot.acting && applyStageShotActing(document, shot.acting);
   const visibleByNodeId = new Map(
     shot.nodeVisibility?.map(({ nodeId, visible }) => [nodeId, visible] as const) ?? [],
   );
@@ -267,7 +270,7 @@ export function applyStudioBg3dShot(
       line: preserveOmittedShotDefaults(document.output.line, output.line, { distanceWidth: null, widthReferenceHeight: null }),
       tone: preserveOmittedShotDefaults(document.output.tone, output.tone, { distanceDensity: null, waveAmount: 0, inkStrength: 1 }),
     }, { objectScope: null }),
-    nodes: document.nodes.map((node) => {
+    nodes: (acting || document).nodes.map((node) => {
       const visible = visibleByNodeId.get(node.id);
       return visible === undefined ? node : { ...node, visible };
     }),

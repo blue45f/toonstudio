@@ -1,7 +1,8 @@
+import { getLang, type Lang } from "@/shared/lib/i18n";
 import { PLATFORMS } from "@/shared/lib/platforms";
 import type { Availability, PlatformId, Pricing, Title } from "@/shared/lib/types";
 
-import { engagementStatusText } from "./engagement-status-i18n";
+import { engagementStatusText, engagementStatusTextForLanguage } from "./engagement-status-i18n";
 
 export type EngagementNotificationCategory =
   | "release"
@@ -386,14 +387,17 @@ export function hiatusResumeNotificationForTitle(
 }
 
 /** 저장된 예정 알림은 표시 시 번역한다. 이전 버전의 한·영 문구도 보존해 지원한다. */
-export function notificationDisplayText(notification: EngagementNotification): Pick<EngagementNotification, "title" | "body"> {
+export function notificationDisplayText(
+  notification: EngagementNotification,
+  lang: Lang = getLang(),
+): Pick<EngagementNotification, "title" | "body"> {
   if (notification.category !== "release" || !notification.sourceKey.startsWith("catalog-release:")) return notification;
   const titleName = notification.scheduledTitleName
     ?? (/^(.*)(?: is scheduled for today| 오늘 연재 예정)$/u.exec(notification.title)?.[1]);
   if (titleName === undefined) return notification;
   return {
-    title: engagementStatusText("engagement.status.release.scheduledTitle", { title: titleName }, "{title} 오늘 연재 예정"),
-    body: engagementStatusText("engagement.status.release.scheduledBody", "등록된 연재 요일 메타데이터 기준이에요. 새 회차 공개 여부는 제공 플랫폼에서 확인해 주세요."),
+    title: engagementStatusTextForLanguage(lang, "engagement.status.release.scheduledTitle", { title: titleName }, "{title} 오늘 연재 예정"),
+    body: engagementStatusTextForLanguage(lang, "engagement.status.release.scheduledBody", "등록된 연재 요일 메타데이터 기준이에요. 새 회차 공개 여부는 제공 플랫폼에서 확인해 주세요."),
   };
 }
 

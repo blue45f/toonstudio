@@ -2,11 +2,51 @@ import { randomUUID } from "node:crypto";
 
 import { expect, test } from "@playwright/test";
 
+import { prepareDrawingGuest } from "./fixtures/studio-drawing-guest";
 import { checkStageAssistantLayout, createStudioStageJourney, PREPARE } from "./helpers/studio-stage-journey";
 
 test.use({
   viewport: { width: 375, height: 812 }, deviceScaleFactor: 1, hasTouch: true, isMobile: true,
   serviceWorkers: "block", locale: "ko-KR", reducedMotion: "reduce",
+});
+
+test.describe("짧은 화면에서 캐릭터 만들기", () => {
+  test.use({ viewport: { width: 320, height: 568 }, locale: "en-US", colorScheme: "dark", forcedColors: "active" });
+  test.beforeEach(prepareDrawingGuest);
+
+  test("두 줄짜리 헤어 이름을 골라도 설정과 만들기를 모두 누를 수 있다", async ({ page }, info) => {
+    test.setTimeout(300_000);
+    await page.addInitScript(() => {
+      localStorage.setItem("toonstudio-lang", JSON.stringify({ state: { lang: "en" }, version: 0 }));
+      localStorage.setItem("toonstudio-studio-quick-start-dismissed", "1");
+      localStorage.setItem("toonstudio-studio-mobile-hint-dismissed", "1");
+      sessionStorage.setItem("toonstudio-compat-dismissed", "true");
+    });
+    await page.goto("/studio/character", { waitUntil: "domcontentloaded" });
+    const studio = page.locator('[data-character-shaper="true"]:visible').first();
+    await expect(studio.locator('[data-character-category="hair"]:visible').first()).toBeEnabled({ timeout: 220_000 });
+    await studio.locator("[data-character-library-shortcut]").tap();
+    await studio.locator("[data-character-library]").getByRole("button", { name: "Create character", exact: true }).tap();
+    const drawer = page.locator("[data-character-creation-controls]");
+    await drawer.locator("select").first().selectOption("gold-pony");
+    const selected = drawer.locator('[data-character-style="gold-pony"]');
+    await expect(selected).toHaveAttribute("aria-pressed", "true");
+    await expect.poll(() => selected.locator("img").evaluate(img =>
+      img instanceof HTMLImageElement ? img.naturalWidth : 0)).toBe(288);
+    const settings = drawer.locator("[data-studio-vrm-generate] summary").first();
+    const create = drawer.locator("[data-studio-vrm-generate-submit]");
+    for (const button of [settings, create]) {
+      await expect(button).toBeInViewport({ ratio: 0.99 });
+      expect(await button.evaluate(node => {
+        const r = node.getBoundingClientRect();
+        return r.height >= 44 && [r.top + 2, r.bottom - 2].every(y =>
+          node.contains(document.elementFromPoint(r.x + r.width / 2, y)));
+      })).toBe(true);
+    }
+    await page.screenshot({ path: info.outputPath("character-style-compact.png") });
+    await settings.tap();
+    await expect(drawer.locator("[data-studio-vrm-generate-preview]")).toBeVisible();
+  });
 });
 
 for (const [width, height] of [[375, 812], [320, 568]] as const) {

@@ -11,6 +11,7 @@ import {
   type StudioStageGenreStarterBundle,
   type StudioStageVerifiedMcpAssetEntry,
 } from "./studio-stage-mcp-asset-packs";
+import { stageGenreItems, type StageGenreChoice } from "./studio-stage-genre";
 import { canSelectStudioStageCatalogEntry } from "./studio-stage-catalog-review";
 import { stageBundlePreview, stageLocationPreview, WEBTOON_STAGE_FOLDER } from "./studio-stage-illustrated-models";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
@@ -21,6 +22,7 @@ type Bundle = StudioStageGenreStarterBundle;
 
 type Props = {
   readonly busy: boolean;
+  readonly genre?: StageGenreChoice | null;
   readonly profile?: "desktop" | "mobile";
   readonly preview?: StudioStagePreviewSurface | null;
   readonly browse?: "sets" | "props";
@@ -56,16 +58,37 @@ function ShelfGroup({ title, count, children, expanded }: {
   );
 }
 
-export function StudioStageCatalogShelf({ busy, profile = "desktop", onItem, onBundle, placed, includeExisting, onIncludeExisting, preview, browse }: Props) {
+function catalogChoices(profile: "desktop" | "mobile", terms: readonly string[], genre: StageGenreChoice | null) {
+  const sets = selectableStageLocations(profile).filter(item => matches(terms, item));
+  const props = STUDIO_STAGE_CATALOG_PROPS.filter(item => matches(terms, item) && canSelectStudioStageCatalogEntry(item));
+  const bundles = STUDIO_STAGE_SELECTABLE_GENRE_STARTER_BUNDLES.filter(item => matches(terms, item));
+  const all = { sets, props, bundles };
+  if (!genre) return { ...all, outsideGenre: false };
+
+  // 묶음 이름이 검색어와 달라도 그 안의 소재는 낱개로 찾을 수 있다.
+  const featured = stageGenreItems(STUDIO_STAGE_SELECTABLE_GENRE_STARTER_BUNDLES, genre.bundles);
+  const ids = new Set([...genre.extras, ...featured.flatMap(bundle => bundle.assetIds)]);
+  const recommended = {
+    sets: sets.filter(item => ids.has(item.id)),
+    props: props.filter(item => ids.has(item.id)),
+    bundles: stageGenreItems(bundles, genre.bundles),
+  };
+  if (recommended.sets.length || recommended.props.length || recommended.bundles.length) {
+    return { ...recommended, outsideGenre: false };
+  }
+  return { ...all, outsideGenre: Boolean(sets.length || props.length || bundles.length) };
+}
+
+export function StudioStageCatalogShelf({
+  busy, genre = null, profile = "desktop", onItem, onBundle, placed, includeExisting, onIncludeExisting, preview, browse,
+}: Props) {
   const bt = useBilingual("StudioStageCatalogShelf");
   const [query, setQuery] = useState("");
   const terms = normalize(query).split(/\s+/u).filter(Boolean);
   const searching = terms.length > 0;
-  const sets = selectableStageLocations(profile).filter(item => matches(terms, item));
-  const props = STUDIO_STAGE_CATALOG_PROPS.filter(item => matches(terms, item) && canSelectStudioStageCatalogEntry(item));
+  const { sets, props, bundles, outsideGenre } = catalogChoices(profile, terms, genre);
   const surface = props.filter(item => ["deskSurface", "floorSnap"].includes(item.socketBinding?.slot ?? ""));
   const wearable = props.filter(item => !surface.includes(item));
-  const bundles = STUDIO_STAGE_SELECTABLE_GENRE_STARTER_BUNDLES.filter(item => matches(terms, item));
 
   const model = (item: Item) => {
     const socket = item.socketBinding;
@@ -106,6 +129,7 @@ export function StudioStageCatalogShelf({ busy, profile = "desktop", onItem, onB
     { id: "wearable", title: bt("착용하거나 손에 드는 소품", "Accessories and handheld items"), cards: wearable.map(model) },
   ];
   const groups = browse === "props" ? [...objects, ...spaces] : [...spaces, ...objects];
+  const expanded = genre ? groups.find(group => group.cards.length)?.id : browse ?? "locations";
   type Card = ReturnType<typeof model | typeof bundle>;
   const cards = groups.flatMap<Card>(group => group.cards);
   const count = cards.length;
@@ -139,11 +163,15 @@ export function StudioStageCatalogShelf({ busy, profile = "desktop", onItem, onB
         )}
       </div>
       <p role="status" className="text-xs leading-relaxed text-fg-2">
-        {searching
-          ? count
-            ? bt(`검색 결과 ${count}개`, `${count} results`)
-            : bt("맞는 장면이나 소품을 찾지 못했어요. 다른 이름으로 검색해 보세요.", "No matches. Try another name.")
-          : bt("묶음을 추가할 때 장면에 있는 소재는 건너뛰어요.", "Sets skip items already in the scene.")}
+        {outsideGenre
+          ? bt(`추천 항목이 없어 모든 장르에서 ${count}개를 찾았어요.`, `No genre matches. Found ${count} across all genres.`)
+          : searching
+            ? count
+              ? bt(`검색 결과 ${count}개`, `${count} results`)
+              : bt("맞는 장면이나 소품을 찾지 못했어요. 다른 이름으로 검색해 보세요.", "No matches. Try another name.")
+            : bundles.length
+              ? bt("묶음을 추가할 때 장면에 있는 소재는 건너뛰어요.", "Sets skip items already in the scene.")
+              : bt(`소재 ${count}개`, `${count} items`)}
       </p>
       {placed.length > 0 && bundles.length > 0 && (
         <label className="flex min-h-11 cursor-pointer items-center gap-2 px-2 text-xs text-fg [word-break:keep-all]">
@@ -153,7 +181,7 @@ export function StudioStageCatalogShelf({ busy, profile = "desktop", onItem, onB
         </label>
       )}
       {groups.map(({ id, title, cards: items }) => (
-        <ShelfGroup key={id} title={title} count={items.length} expanded={searching || id === (browse ?? "locations")}>
+        <ShelfGroup key={id} title={title} count={items.length} expanded={searching || id === expanded}>
           {items.map(({ id: cardId, ...card }) => <StudioStageAddCard key={cardId} {...card} disabled={busy} horizontal={items.length === 1}
             previewing={active?.id === cardId} onPreview={preview ? () => setPreviewId(cardId) : undefined} />)}
         </ShelfGroup>

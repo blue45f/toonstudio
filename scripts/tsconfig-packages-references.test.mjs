@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
@@ -100,5 +100,34 @@ test("tsc -b tsconfig.packages.json 증분 빌드가 정상 종료하고 리프 
       "tsconfig.tsbuildinfo",
     );
     assert.ok(existsSync(buildInfoPath), `tsbuildinfo 누락: ${buildInfoPath}`);
+  }
+});
+
+function countDeclarationFiles(dir) {
+  let count = 0;
+  for (const entry of readdirSync(dir, { withFileTypes: true })) {
+    const full = join(dir, entry.name);
+    if (entry.isDirectory()) count += countDeclarationFiles(full);
+    else if (full.endsWith(".d.ts")) count += 1;
+  }
+  return count;
+}
+
+test("tsc -b tsconfig.workspace-packages.json 빌드가 성공하고 TS 패키지별 .d.ts 선언 캐시를 생성한다", () => {
+  const tscBin = join(ROOT, "node_modules", "typescript", "bin", "tsc");
+  const result = spawnSync(process.execPath, [tscBin, "-b", "tsconfig.workspace-packages.json"], {
+    cwd: ROOT,
+    encoding: "utf8",
+  });
+  assert.equal(result.status, 0, `${result.stdout}\n${result.stderr}`);
+
+  const workspaceSolution = readJson("tsconfig.workspace-packages.json");
+  for (const ref of workspaceSolution.references) {
+    const pkgName = ref.path.replace(/^\.\//u, "").split("/").at(-1);
+    const cacheDir = join(ROOT, "node_modules", ".cache", "ts-project-refs", pkgName);
+    assert.ok(existsSync(join(cacheDir, "tsconfig.tsbuildinfo")), `tsbuildinfo 누락: ${pkgName}`);
+    if (ref.path !== "./packages/toonstudio-cli") {
+      assert.ok(countDeclarationFiles(cacheDir) > 0, `.d.ts 선언 누락: ${pkgName}`);
+    }
   }
 });

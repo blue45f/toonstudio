@@ -576,6 +576,7 @@ export type StudioBg3dEditorHostBag = StudioBg3dEditorPropFields & Omit<StudioBg
   modelPlacementName?: typeof import("./studio-bg3d-import-source-binding").studioBg3dPlacementName;
   publishPlacementSession: (next: StudioBg3dPlacementSessionState) => void;
   locationChange?: import("./useStudioBg3dLocationChange").StudioBg3dLocationChange;
+  readPropSwap?: () => import("./studio-stage-prop-swap-offer").StagePropSwapOffer | undefined;
   initialLocation?: import("./studio-bg3d-location-offer").StudioBg3dInitialLocation;
   readLocationAlignment?: () => import("./studio-bg3d-location-offer").StudioBg3dLocationAlignment | undefined;
   addCustomModelToScene: (modelId: string) => Promise<boolean>; applyUserTemplate: (entry: Bg3dTemplateLibraryEntry, mode?: "verified-scene") => Promise<boolean>;
@@ -645,6 +646,8 @@ export type StudioBg3dEditorHostBag = StudioBg3dEditorPropFields & Omit<StudioBg
   editShotAspect: ReturnType<typeof createStudioBg3dShotAspectCommand>;
   commitAppliedShot: (beforeDocument: StudioBg3dSceneDocument, appliedDocument: StudioBg3dSceneDocument, options?: { readonly preserveEditingState?: boolean }) => boolean;
   captureCurrentShot: () => void; captureCurrentFraming: () => void;
+  saveActingFraming: (keys: readonly [string, string]) => boolean;
+  recallActingFraming: (shotId: string) => boolean;
   saveDialogueSequence: (sequence: StageDialogueSequence) => boolean;
   applySavedShot: (shotId: string) => void; duplicateActiveShot: () => void;
   moveSavedShot: (shotId: string, targetIndex: number) => void; removeSavedShot: (shotId: string) => void;

@@ -193,6 +193,8 @@ export function useStudioBg3dEditor(props: StudioBackground3DProps) {
   };
   const actions = createStudioBg3dModelImportActions({
     stageCamera,
+    primitiveObjectsRef: h.primitiveObjectsRef,
+    isPropLayoutBlocked: () => h.cameraLensInteractionLocked() || h.cameraNavigation?.state.restoring === true,
     historyRef: h.historyRef,
     historyCommandTimelineRef: h.historyCommandTimelineRef,
     canRecastStageFamily: h.canRecastStageFamily,

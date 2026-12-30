@@ -1,7 +1,7 @@
 "use no memo";
 import { CircleUserRound, Copy, Cuboid, Focus, Layers3, Maximize2, Move3d, Rotate3d, Scaling, Trash2 } from "lucide-react";
 
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { StudioStageDialoguePairPicker } from "./StudioStageDialoguePairPicker";
 import type { StageDialoguePair } from "./useStageDialoguePair";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
@@ -22,6 +22,7 @@ import { StudioStageSeatTools, type AddStageFurniture } from "./StudioStageSeatT
 import { StudioStageActorSteps, StudioStageNudgeControls } from "./StudioStageNudgeControls";
 import { stageHeldPropNudgeIssue, stageSelectionIssue, stageSelectionNotice } from "./studio-stage-selection";
 import { readStageObjectChoices } from "./studio-stage-object-choices";
+import { StudioStagePropTemplates } from "./StudioStagePropTemplates";
 import { StudioStageObjectPicker } from "./StudioStageObjectPicker";
 import { applyStageActingPose, editableStageCharacter } from "./studio-stage-character-controls";
 import { canArrangeStudioStageCharacters, type StageSpawnSpec } from "./studio-stage-actor-spawner";
@@ -33,6 +34,7 @@ import { chooseStageAssetProfile } from "./studio-stage-asset-profile";
 import { useStageToolAnchor } from "./useStageToolAnchor";
 import { useStageHandSelection } from "./useStageHandSelection";
 import { StudioStageRecastPicker } from "./StudioStageRecastPicker";
+import { StudioStageMotionPosePicker } from "./StudioStageMotionPosePicker";
 import { StudioStageActingPoses } from "./StudioStageActingPoses";
 import { useStageActingPoses } from "./useStageActingPoses";
 
@@ -48,6 +50,7 @@ interface SceneAssistantArrangeStepProps {
   readonly h: StudioBg3dSceneAssistantHost;
   readonly dialoguePair?: StageDialoguePair;
   readonly detail?: StageActorDetailView;
+  readonly shotIntents?: ReactNode;
   readonly floor?: StageFloorViewport;
   readonly selectedCount: number;
   readonly objectCount: number;
@@ -65,6 +68,7 @@ interface SceneAssistantArrangeStepProps {
 export function SceneAssistantArrangeStep({
   h,
   dialoguePair,
+  shotIntents,
   detail,
   floor,
   selectedCount,
@@ -173,6 +177,7 @@ export function SceneAssistantArrangeStep({
           {floorControl}
         </>
       )}
+      {!placementActive && <StudioStagePropTemplates h={h} busy={movementLocked} />}
       {actor && h.commitSharedCharacterTransform && (
         <StudioStageLinkedPlacement key={actor.elementId} h={h} actor={actor} busy={movementLocked}
           selectedName={current.find(node => "linkedId" in node && node.linkedId === actor.elementId)?.name} />
@@ -256,6 +261,7 @@ export function SceneAssistantArrangeStep({
         </div>
       ) : null}
 
+      {shotIntents}
       {model && poses.length ? (
         <section {...poseAnchor} tabIndex={-1} aria-label="선택 캐릭터 빠른 연기 포즈" className="space-y-1.5">
           <div className="scene-assistant__section-title compact">
@@ -274,6 +280,7 @@ export function SceneAssistantArrangeStep({
               setUnchanged(changed ? null : model.id);
             }}
           />
+          <StudioStageMotionPosePicker h={h} busy={editBlocked} />
           {unchanged === model.id ? <p role="status" className="text-xs text-fg-2 [word-break:keep-all]">
             포즈가 바뀌지 않았어요. 현재 자세와 잠금을 확인해 주세요.
           </p> : null}

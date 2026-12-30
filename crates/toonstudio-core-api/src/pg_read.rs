@@ -3,6 +3,7 @@
 use std::fmt;
 use std::future::Future;
 use std::pin::Pin;
+use std::sync::Arc;
 use std::time::Duration;
 
 use deadpool_postgres::{Manager, ManagerConfig, Pool, RecyclingMethod};
@@ -62,7 +63,7 @@ impl fmt::Display for PgReadError {
 }
 
 pub struct PgReadPool {
-    runtime: Runtime,
+    runtime: Arc<Runtime>,
     pool: Pool,
     redaction_dsn: String,
     parsed: ParsedPgDsn,
@@ -129,8 +130,27 @@ pub(crate) fn build_connection_config(
     });
     cfg
 }
+pub(crate) fn build_shared_pg_runtime() -> Result<Arc<Runtime>, String> {
+    RuntimeBuilder::new_multi_thread()
+        .worker_threads(2)
+        .thread_name("toonstudio-pg")
+        .enable_io()
+        .enable_time()
+        .build()
+        .map(Arc::new)
+        .map_err(|e| format!("failed to build shared pg tokio runtime: {e}"))
+}
+
 impl PgReadPool {
     pub fn from_settings(settings: &PgReadSettings) -> Result<Self, PgReadError> {
+        let runtime = build_shared_pg_runtime().map_err(PgReadError::InvalidConfig)?;
+        Self::from_settings_with_runtime(settings, runtime)
+    }
+
+    pub(crate) fn from_settings_with_runtime(
+        settings: &PgReadSettings,
+        runtime: Arc<Runtime>,
+    ) -> Result<Self, PgReadError> {
         let parsed = parse_pg_dsn(&settings.dsn, settings.connection_mode)
             .map_err(PgReadError::InvalidConfig)?;
         let extra_refs: Vec<&str> = settings.extra_ca_paths.iter().map(String::as_str).collect();
@@ -140,15 +160,6 @@ impl PgReadPool {
         let pg_cfg = build_tokio_pg_config(&parsed);
         let max_size = settings.max_size.clamp(1, 10);
         let pool = build_deadpool(pg_cfg, tls_cfg, max_size, &settings.dsn)?;
-        let runtime = RuntimeBuilder::new_multi_thread()
-            .worker_threads(2)
-            .thread_name("toonstudio-pg-read")
-            .enable_io()
-            .enable_time()
-            .build()
-            .map_err(|e| {
-                PgReadError::InvalidConfig(format!("failed to build tokio runtime: {e}"))
-            })?;
         Ok(Self {
             runtime,
             pool,

@@ -131,7 +131,7 @@ function emptyRoom(h: Host, selected: ReadonlySet<string>) {
   return { live, linked, room: undefined, location: undefined };
 }
 
-function ready(h: Host) {
+export function isStudioBg3dModelChangeReady(h: Host) {
   return isStudioBg3dSceneEditReady(h) && h.isMaterialBackendCurrent() && !h.isCapturing && !h.isTransforming
     && !h.isUploadingModel && !h.isBatchRenderingShots && !h.isQuadView && !h.applyingTemplateId && !h.deletingModelId
     && !h.physicsInteractionLocked && !isStudioBg3dPhysicsTransientPhase(h.physicsPhaseRef.current)
@@ -149,7 +149,7 @@ const changing = new WeakSet<Host["physicsRuntimeSourceRef"]>();
 /** 첫 장소를 받는 중에 초기 구도가 뒤늦게 끼어들지 않게 한다. */
 export function readStudioBg3dOpeningActor(h: Host) {
   if (h.operation !== "insert" || !h.liveSharedSceneSession?.enteringElementId
-    || changing.has(h.physicsRuntimeSourceRef) || !ready(h)) return;
+    || changing.has(h.physicsRuntimeSourceRef) || !isStudioBg3dModelChangeReady(h)) return;
   return emptyRoom(h, h.selectedIdsRef.current)?.linked;
 }
 
@@ -213,7 +213,7 @@ function locationOperation(h: Host, source: LocationTarget, realign = false): St
       const cameraRevision = readStudioBg3dViewportMutationRevision(viewport);
       const ref = h.physicsRuntimeSourceRef;
       if (signal.aborted || !session || !destination || changing.has(ref) || !accepts(id)
-        || !canSelectStudioBg3dBundledAsset(id) || !ready(h)) return false;
+        || !canSelectStudioBg3dBundledAsset(id) || !isStudioBg3dModelChangeReady(h)) return false;
       const selection = h.selectedIdsRef.current;
       const currentView = viewport?.readView();
       const authority = linked && h.acquireSharedCharacterCaptureAuthority?.();
@@ -254,7 +254,7 @@ function locationOperation(h: Host, source: LocationTarget, realign = false): St
         && Boolean(h.cameraFrameLocked) === cameraLocked && h.viewportApiRef.current === viewport
         && readStudioBg3dViewportMutationRevision(viewport) === cameraRevision
         && sameView()
-        && ready(h) && accepts(id) && currentLink();
+        && isStudioBg3dModelChangeReady(h) && accepts(id) && currentLink();
       if (!isFiniteStudioBg3dNavigationView(view) || !isCurrent() || !room && !h.canAdmitSceneNodes?.(1)) return false;
       changing.add(ref);
       try {

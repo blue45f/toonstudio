@@ -54,16 +54,17 @@ pub mod traffic_analytics;
 use std::fmt;
 use std::future::Future;
 use std::pin::Pin;
+use std::sync::Arc;
 use std::time::Duration;
 
 use deadpool_postgres::Pool;
-use tokio::runtime::{Builder as RuntimeBuilder, Runtime};
+use tokio::runtime::Runtime;
 use tokio_postgres::types::ToSql;
 use tokio_postgres::{Config as PgConfig, Row};
 
 use crate::pg_read::{
-    build_connection_config, build_deadpool, is_cached_plan_error, should_cache_tx_statements,
-    PgReadSettings,
+    build_connection_config, build_deadpool, build_shared_pg_runtime, is_cached_plan_error,
+    should_cache_tx_statements, PgReadSettings,
 };
 use crate::pg_tls::{build_tls_client_config, parse_pg_dsn, redact_pg_error_text, ParsedPgDsn};
 
@@ -183,7 +184,7 @@ impl PgRwError {
 }
 
 pub struct PgRwPool {
-    runtime: Runtime,
+    runtime: Arc<Runtime>,
     pool: Pool,
     redaction_dsn: String,
     parsed: ParsedPgDsn,
@@ -408,6 +409,14 @@ async fn start_tx(
 
 impl PgRwPool {
     pub fn from_settings(settings: &PgReadSettings) -> Result<Self, PgRwError> {
+        let runtime = build_shared_pg_runtime().map_err(PgRwError::InvalidConfig)?;
+        Self::from_settings_with_runtime(settings, runtime)
+    }
+
+    pub(crate) fn from_settings_with_runtime(
+        settings: &PgReadSettings,
+        runtime: Arc<Runtime>,
+    ) -> Result<Self, PgRwError> {
         let parsed = parse_pg_dsn(&settings.dsn, settings.connection_mode)
             .map_err(PgRwError::InvalidConfig)?;
         let extra_refs: Vec<&str> = settings.extra_ca_paths.iter().map(String::as_str).collect();
@@ -418,15 +427,6 @@ impl PgRwPool {
         let max_size = settings.max_size.clamp(1, MAX_PG_RW_POOL_MAX);
         let pool = build_deadpool(pg_cfg, tls_cfg, max_size, &settings.dsn)
             .map_err(|e| PgRwError::InvalidConfig(e.to_string()))?;
-        let runtime = RuntimeBuilder::new_multi_thread()
-            .worker_threads(2)
-            .thread_name("toonstudio-pg-rw")
-            .enable_io()
-            .enable_time()
-            .build()
-            .map_err(|e| {
-                PgRwError::InvalidConfig(format!("failed to build tokio runtime: {e}"))
-            })?;
         Ok(Self {
             runtime,
             pool,
@@ -612,7 +612,7 @@ mod tests {
         assert!(!should_cache_tx_statements(true));
         assert!(!can_cache_rw_tx_statements());
 
-        let rt = RuntimeBuilder::new_multi_thread()
+        let rt = tokio::runtime::Builder::new_multi_thread()
             .worker_threads(1)
             .enable_io()
             .enable_time()

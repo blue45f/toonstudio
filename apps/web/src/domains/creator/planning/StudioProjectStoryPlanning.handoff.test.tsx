@@ -146,6 +146,34 @@ describe("회차 기획에서 기존 원고로 이어가기", () => {
     expect(localStorage.getItem(key)).toBe(other);
   });
 
+  it("세로로 붙인 다섯 화를 모두 보여 주고 잘못된 목표만 선택해 고치게 한다", async () => {
+    const { project } = fixture();
+    open(project.id);
+    const click = (name: string) => fireEvent.click(screen.getByRole("button", { name }));
+    fireEvent.click(await screen.findByRole("button", { name: "여러 화 미리 짜기" }));
+    fireEvent.click(await screen.findByRole("button", { name: "5화" }));
+    fireEvent.change(screen.getByRole("spinbutton", { name: "한 화 기본 컷 수" }), { target: { value: "10" } });
+    click("전개와 대본 미리보기");
+    click("여러 화 컷 수 한 번에 입력");
+    const field = screen.getByLabelText<HTMLTextAreaElement>("2~6화 목표 컷 수");
+    const paste = (value: string) => fireEvent.change(field, { target: { value } });
+    expect(field.rows).toBe(3);
+    paste("10\n".repeat(100));
+    expect(field.rows).toBe(6);
+    paste("9\n-\n181컷\n10\n10");
+    expect(field.rows).toBe(5);
+    click("바뀔 컷 수 확인");
+    expect(document.activeElement).toBe(field);
+    expect(field.value.slice(field.selectionStart, field.selectionEnd)).toBe("181컷");
+    expect(screen.getByRole("textbox", { description: /4화는 .*180/u })).toBe(field);
+    paste(field.value.slice(0, field.selectionStart) + "13" + field.value.slice(field.selectionEnd));
+    expect(screen.queryByRole("textbox", { description: /4화는/u })).toBeNull();
+    click("바뀔 컷 수 확인");
+    expect(screen.getByText("2편 변경 예정 · 총 52컷")).toBeTruthy();
+    click("입력 취소");
+    expect(screen.getByText("5편 · 총 50컷")).toBeTruthy();
+  });
+
   it("시즌의 목표를 한꺼번에 확인하고 취소하거나 되돌린 뒤 고른 분량만 저장한다", async () => {
     const { project } = fixture();
     const before = readStudioProjectPlanning(localStorage, project.id);
@@ -170,6 +198,8 @@ describe("회차 기획에서 기존 원고로 이어가기", () => {
     fill(field, "9,,11");
     click("바뀔 컷 수 확인");
     expect(screen.getByText(/3화는 .* 사이의 정수/u)).toBeTruthy();
+    const empty = screen.getByLabelText<HTMLTextAreaElement>(field);
+    expect([empty.selectionStart, empty.selectionEnd]).toEqual([2, 2]);
     expect(screen.queryByRole("button", { name: "목차에 반영" })).toBeNull();
     fireEvent.keyDown(screen.getByLabelText(field), { key: "Escape", isComposing: true });
     expect(screen.getByRole("button", { name: "입력 취소" })).toBeTruthy();

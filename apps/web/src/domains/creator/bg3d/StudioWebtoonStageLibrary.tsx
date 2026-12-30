@@ -23,6 +23,7 @@ import { frameStageTableProp } from "./studio-stage-table-prop-camera";
 import { STAGE_TABLE_PROPS } from "./studio-stage-table-props";
 import { stagePropIllustration } from "./StudioScenePropIllustration";
 import { STAGE_SEARCH_PROPS } from "./studio-stage-prop-search";
+import { stageGenreItems, type StageGenreChoice } from "./studio-stage-genre";
 import { StudioStagePoseTile } from "./StudioStagePoseTile";
 import { STAGE_POSE_TILES } from "./useStageActingPoses";
 import { StudioWebtoonCastPicker } from "./StudioWebtoonCastPicker";
@@ -104,6 +105,7 @@ interface Props {
     & Pick<StudioUnifiedStageHostLike, "includeSharedCharactersInCapture" | "hasPendingSharedCharacter">;
   readonly busy: boolean;
   readonly goal: StudioBg3dAssistantGoal;
+  readonly genre?: StageGenreChoice | null;
   readonly onAdd: AddWebtoonModels;
   readonly cast?: WebtoonStageCast | null;
   readonly preview?: StudioStagePreviewSurface | null;
@@ -165,7 +167,7 @@ export function StudioWebtoonStageLibrary(props: Props) {
   const template = props.goal === "background" ? catalogTemplate(props.h) : undefined;
   // 실행 취소로 장소만 달라져도 숨겨진 소품 교체 선택을 새 장소로 넘기지 않는다.
   return <WebtoonStageChoices key={JSON.stringify([props.goal, target?.id, template])} {...props}
-    target={target} template={template} preview={props.preview ?? null}
+    target={target} template={template} preview={props.preview ?? null} genre={props.genre ?? null}
     cast={isWebtoonStageCast(cast) ? cast : null}
     onCastChange={next => {
       if (props.cast === undefined) setLocalCast(next);
@@ -173,7 +175,7 @@ export function StudioWebtoonStageLibrary(props: Props) {
     }} />;
 }
 
-function WebtoonStageChoices({ h, busy, goal, onAdd, target, template, cast, onCastChange, preview }: Required<Props> & {
+function WebtoonStageChoices({ h, busy, goal, genre, onAdd, target, template, cast, onCastChange, preview }: Required<Props> & {
   readonly template: string | undefined;
   readonly target: ReturnType<typeof readStudioStageReplacementTarget>;
 }) {
@@ -233,7 +235,7 @@ function WebtoonStageChoices({ h, busy, goal, onAdd, target, template, cast, onC
     : template ? bt("현재 배경", "Current set") : null;
   const replaceId = replaceTarget?.id;
   const terms = searchTerms(query);
-  const modelsToBrowse = character ? castCards : goal === "props" && terms.length ? searchableProps : propCards;
+  const modelsToBrowse = character ? castCards : goal === "props" && (terms.length || genre) ? searchableProps : propCards;
   // 검색 입력과 미리보기 이동 때마다 배역·카메라 계획을 다시 만들지 않는다.
   const catalog = useMemo(() => (background
     ? WEBTOON_STAGE_SCENES.map(scene => {
@@ -281,13 +283,20 @@ function WebtoonStageChoices({ h, busy, goal, onAdd, target, template, cast, onC
         };
       })).filter(({ models }) => models.every(({ entry }) => canSelectStudioStageCatalogEntry(entry))),
     [anchor, background, bt, cast, character, fitting, hasActors, linked, modelsToBrowse, profile, replaceId, setting, template, withCast]);
-  const filtered = terms.length > 0 || Boolean(space);
-  const cards = filtered ? catalog.filter(item =>
+  const searching = terms.length > 0 || Boolean(space);
+  const filtered = searching || Boolean(genre);
+  const matches = searching ? catalog.filter(item =>
     (!space || item.scenery === space) && terms.every(term => item.text.includes(term))) : catalog;
+  const recommended = genre ? stageGenreItems(matches, genre[goal]) : matches;
   const offerWorkshop = background && withCast && !cast && !replacing && !awaitingCast && (!space || space === "room")
     && emptyStage(h);
   const greeting = useMemo(() => offerWorkshop ? workshopCard(bt) : null, [offerWorkshop, bt]);
-  const workshop = greeting && terms.every(term => greeting.text.includes(term)) ? greeting : null;
+  const matchedWorkshop = greeting && terms.every(term => greeting.text.includes(term)) ? greeting : null;
+  // 추천 밖의 인물이나 소품도 검색으로 바로 섞을 수 있다. 장르를 바꿔도 배역과 교체 대상은 유지한다.
+  const outsideGenre = Boolean(genre && !recommended.length && !(genre.id === "modern" && matchedWorkshop)
+    && (matches.length || matchedWorkshop));
+  const cards = outsideGenre ? matches : recommended;
+  const workshop = !genre || genre.id === "modern" || outsideGenre ? matchedWorkshop : null;
   // 추천 카드는 목록 맨 위에 두되 미리보기에서는 기존 첫 장면에서 ‘이전’으로 바로 닿게 한다.
   const previews = workshop ? [...cards, workshop] : cards;
   const resultCount = cards.length || (workshop ? 1 : 0);
@@ -429,7 +438,7 @@ function WebtoonStageChoices({ h, busy, goal, onAdd, target, template, cast, onC
         {bt("장면을 고르면 현재 배경을 교체해요. 배치한 인물과 소품은 그대로 둬요.",
           "Choosing a scene replaces the current set and keeps placed characters and props.")}
       </p>}
-      {!template && setOnly && setting === null && !filtered && (
+      {!template && setOnly && setting === null && !searching && (
         <StudioStageBackdropReplacement host={h} busy={disabled} onAdd={onAdd} />
       )}
       {!template && setOnly && (setting !== null || (h.beginStageImport && hasStudioStageSettingItems(h))) && (
@@ -568,6 +577,9 @@ function WebtoonStageChoices({ h, busy, goal, onAdd, target, template, cast, onC
           </select>
         )}
       </div>
+      {outsideGenre && <p role="status" className="text-xs leading-relaxed text-fg-2">
+        {bt("추천 항목이 없어 모든 장르에서 찾았어요.", "No genre matches. Showing results from all genres.")}
+      </p>}
       {character && pose?.[0] === "chair-seated" && (
         <p id={seatHint} role="status" className="text-xs leading-relaxed text-fg-2">
           {bt("앉는 자세만 적용돼요. 의자는 따로 놓아 주세요.", "The seated pose adds only the actor. Place a chair separately.")}
@@ -586,7 +598,7 @@ function WebtoonStageChoices({ h, busy, goal, onAdd, target, template, cast, onC
           {bt("조건에 맞는 항목이 없어요.", "No matches.")}
           <button type="button" disabled={busy} onClick={reset}
             className={cn("min-h-11 min-w-11 rounded-lg px-2 text-sm font-semibold text-fg underline underline-offset-4 hover:bg-raised", STUDIO_FOCUS_RING)}>
-            {bt("전체 목록 보기", "Show all items")}
+            {genre ? resetLabel : bt("전체 목록 보기", "Show all items")}
           </button>
         </div>
       )}

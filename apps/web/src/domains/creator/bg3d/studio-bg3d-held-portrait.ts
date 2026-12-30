@@ -36,7 +36,7 @@ function measureItem(h: StageCameraHost, object: Object3D): Item | undefined {
   return { bounds: { min: world.min.toArray(), max: world.max.toArray() }, local, inverse };
 }
 
-/** 한 명의 손 구도에서만 손목 밖으로 뻗은 소품을 포함한다. 원고의 소품 위치는 인물 기준 로컬 좌표다. */
+/** 혼자 있거나 상대와 함께 있어도, 한 명의 손을 담을 때 손목 밖으로 뻗은 소품까지 포함한다. 원고의 소품 위치는 인물 기준 로컬 좌표다. */
 export function measureHeldPortrait(
   h: StageCameraHost, actor: StageDialogueActor, { root, yaw }: { root: Object3D; yaw: number }, frame: Bounds,
 ) {

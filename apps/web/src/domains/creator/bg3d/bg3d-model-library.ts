@@ -32,7 +32,7 @@ import {
   type StudioBg3dGlbValidationExecutionBackend,
 } from "./studio-bg3d-glb-validation-worker-client";
 import { getStudioBg3dLibrariesAuthority } from "./studio-bg3d-libraries-sqlite-opfs-authority";
-import { createStudioBg3dModelDeleteReceipt, studioBg3dPersonalMaterialsUseModels } from "./studio-bg3d-model-delete-receipt";
+import { createStudioBg3dModelDeleteReceipt, studioBg3dPersonalModelUse } from "./studio-bg3d-model-delete-receipt";
 import { assertStudioBg3dModelSourceDedup, attachStudioBg3dModelSourceRestriction, readStudioBg3dModelSourceSnapshot,
   sameStudioBg3dModelRights as rightsMatch, snapshotStudioBg3dModelSourceImport, studioBg3dModelRecordForManifest as v12RecordForManifest,
   verifyStudioBg3dPreparedSourceInMutation } from "./studio-bg3d-model-source-storage";
@@ -2113,7 +2113,7 @@ export async function compensateImportedBg3dModelsIfCreationMatchesV12(
       && disposition.removedDeletions.every(({ id }) =>
         !current.deletions.some((receipt) => receipt.id === id)
       );
-    if (!matches || await studioBg3dPersonalMaterialsUseModels(authority, disposition.created)) {
+    if (!matches || await studioBg3dPersonalModelUse(authority, disposition.created)) {
       const currentRaw = serializeV12ModelManifest(current);
       return { nextRaw: currentRaw, nextRefs: v12ManifestRefs(currentRaw), result: false };
     }

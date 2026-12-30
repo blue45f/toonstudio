@@ -4,14 +4,17 @@ import { createStudioBg3dObjectClipboardDocument, parseStudioBg3dObjectClipboard
   serializeStudioBg3dObjectClipboard, strictStudioBg3dClipboardDocument } from "./studio-bg3d-object-clipboard-codec";
 import { prepareStudioBg3dClipboardAssets, publishStudioBg3dClipboardAttachments,
   readStudioBg3dClipboardScene, verifyStudioBg3dClipboardSources } from "./studio-bg3d-object-clipboard-assets";
+import { persistTemporaryStudioModels, verifyStudioModelSourceReuse } from "./studio-bg3d-session-model-storage";
+import { readStudioBg3dModelCacheEntry } from "./studio-bg3d-model-material-variant";
+import type { StudioBg3dPropPlacement, StudioBg3dPropSelection, StudioBg3dObjectClipboardHost, StudioBg3dObjectClipboardState,
+  StudioBg3dObjectClipboardActions, StudioBg3dObjectClipboardPreview } from "./studio-bg3d-object-clipboard-ports";
 import { transformStudioBg3dObjectClipboard } from "./studio-bg3d-object-clipboard-plan";
 import { createStudioBg3dHistorySnapshot } from "./studio-bg3d-editor-derivations";
 import { planStudioBg3dSceneEntityRemoval } from "./studio-bg3d-scene-removal";
 import { hydrateStudioBg3dDocumentToRuntime } from "./studio-bg3d-scene-runtime";
 import { assertStudioBg3dTemplateHydration } from "./studio-bg3d-measurement-template";
 import { combineStudioBg3dAbortSignals, studioBg3dModalOperationCoordinator } from "./studio-bg3d-modal-operation-coordinator";
-import { EMPTY_STUDIO_BG3D_OBJECT_CLIPBOARD, type StudioBg3dObjectClipboardHost, type StudioBg3dObjectClipboardState,
-  type StudioBg3dObjectClipboardActions, type StudioBg3dObjectClipboardPreview } from "./studio-bg3d-object-clipboard-ports";
+import { EMPTY_STUDIO_BG3D_OBJECT_CLIPBOARD } from "./studio-bg3d-object-clipboard-ports";
 import type { StudioBg3dPlacementMatrix, StudioBg3dSmartPlacementPort } from "./studio-bg3d-smart-placement-types";
 
 const IDENTITY: StudioBg3dPlacementMatrix = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1];
@@ -55,6 +58,33 @@ export function createStudioBg3dObjectClipboardController(
     const copied = createStudioBg3dObjectClipboardDocument({ document: scene.document, selectedIds: host.selectedIds, sources: scene.sources });
     return { ...copied, scene, session, text: serializeStudioBg3dObjectClipboard(copied.document) };
   };
+  // 개인 조합은 시스템 클립보드를 건드리지 않고 선택한 원본만 검증한다.
+  const captureSelection = (): StudioBg3dPropSelection => {
+    const copy = copySnapshot(), host = readHost(), ids = new Set(host.selectedIds), token = generation;
+    const isCurrent = () => {
+      const h = readHost();
+      return available() && !state.busy && !state.preview && token === generation
+        && h.session.current === copy.session && h.isSessionCurrent(copy.session)
+        && h.live.current.revision === copy.scene.live.revision && h.cache === host.cache && h.materialBackend === host.materialBackend
+        && h.selectedIds.size === ids.size && [...ids].every(id => h.selectedIds.has(id));
+    };
+    const models = copy.scene.live.customModels.filter(model => copy.nodeIds.has(model.id));
+    return { document: copy.document, isCurrent, async prepare(signal) {
+      if (!isCurrent() || !await persistTemporaryStudioModels(models, host.attachments.current, signal) || !isCurrent()) {
+        throw new Error("소품 원본을 저장하지 못했어요.");
+      }
+      const records = await ports.verify(copy.document, signal);
+      for (const model of models) {
+        const cached = readStudioBg3dModelCacheEntry(host.cache, model.modelId, host.materialBackend);
+        const attachment = host.attachments.current.get(model.modelId);
+        const stored = attachment && [...records.values()].find(record => record.contentHash === attachment.hash);
+        if (!cached || !stored || !await verifyStudioModelSourceReuse(cached.record, stored)) {
+          throw new Error("소품 원본이나 사용 권한을 확인할 수 없어요.");
+        }
+      }
+      return records;
+    } };
+  };
   const cut = (copy: ReturnType<typeof copySnapshot>) => {
     const host = readHost();
     if (!available() || host.session.current !== copy.session || !host.isSessionCurrent(copy.session)
@@ -92,20 +122,24 @@ export function createStudioBg3dObjectClipboardController(
     } }
   };
 
-  const paste = async (text?: string) => {
-    if (!available() || state.busy || state.preview) { update({ error: "진행 중인 배치를 마친 뒤 붙여넣어 주세요." }); return; }
+  const paste = async (text?: string, saved?: StudioBg3dPropPlacement): Promise<boolean> => {
+    if (!available() || state.busy || state.preview) { update({ error: "진행 중인 배치를 마친 뒤 붙여넣어 주세요." }); return false; }
     const host = readHost(), session = host.session.current, token = ++generation;
-    if (!session || !host.isSessionCurrent(session)) return;
+    if (!session || !host.isSessionCurrent(session)) return false;
     const operation = new AbortController(); abort = operation;
     let expectedRevision = host.live.current.revision;
     const backend = host.materialBackend, originalCache = host.cache;
+    const placementFailure = (cause: unknown) => {
+      const message = saved?.reportFailure?.();
+      failure(message ? new Error(message) : cause);
+    };
     let cacheCurrent: (() => boolean) | null = null;
     // 확정 뒤 UI 소유권을 해제해도 배치 컨트롤러의 마지막 검사는 같은 요청 ID를 사용한다.
     let requestPlacementId: string | undefined;
     const current = () => !disposed && !operation.signal.aborted && generation === token && available(requestPlacementId)
       && readHost().session.current === session && readHost().isSessionCurrent(session)
       && readHost().live.current.revision === expectedRevision && readHost().materialBackend === backend && readHost().cache === originalCache
-      && (cacheCurrent?.() ?? true);
+      && (cacheCurrent?.() ?? true) && (saved?.isCurrent() ?? true);
     update({ busy: true, error: null, message: null });
     try {
       const clipboard = text === undefined ? ports.clipboard() : null;
@@ -114,7 +148,7 @@ export function createStudioBg3dObjectClipboardController(
       const source = parseStudioBg3dObjectClipboard(content);
       if (!source) throw new Error("클립보드에 툰스튜디오 배경 오브젝트가 없어요.");
       if (!current()) throw new Error("클립보드를 읽는 동안 장면이 바뀌었어요.");
-      let prepared = await ports.prepare({ host: readHost(), source, createId: ports.createId, signal: operation.signal, isCurrent: current });
+      let prepared = await ports.prepare({ host: readHost(), source, createId: ports.createId, signal: operation.signal, isCurrent: current, verifySources: saved?.verify });
       cacheCurrent = prepared.cacheLease.current;
       if (!current()) { prepared.cacheLease.dispose(); throw new Error("모델을 준비하는 동안 장면이 바뀌었어요."); }
       releaseAssets = prepared.cacheLease.dispose;
@@ -126,12 +160,12 @@ export function createStudioBg3dObjectClipboardController(
           sources: prepared.sources, attachmentHashes: prepared.attachmentHashes, cache: prepared.cache, backend,
           bounds: prepared.bounds, worldDelta,
           ready(value, error) { if (placementId === id && current() && stamp === previewGeneration) {
-            ready = value; if (error) update({ error });
+            ready = value; if (error) update({ error: saved?.reportFailure?.() ?? error });
           } } };
       };
       update({ busy: false, preview: preview(IDENTITY), message: "면 위에서 위치를 확인한 뒤 클릭해 배치하세요. Ctrl+클릭하면 반복 배치해요. Esc로 취소해요." });
       const smart = readHost().smartPlacement;
-      const started = smart?.begin({ placementId: id, label: "붙여넣기", sourceKind: "clipboard", bounds: prepared.bounds,
+      const started = smart?.begin({ placementId: id, label: saved?.label ?? "붙여넣기", sourceKind: "clipboard", bounds: prepared.bounds,
         repeatable: true, isCurrent: current,
         preview(transform) { if (placementId === id && current()) update({ preview: preview(transform.worldDelta) }); },
         async commit(transform, options) {
@@ -141,7 +175,10 @@ export function createStudioBg3dObjectClipboardController(
             const result = await studioBg3dModalOperationCoordinator.runSceneMutation(session, async (lease) => {
               lease.throwIfRevoked();
               const combined = combineStudioBg3dAbortSignals([lease.signal, options.signal, operation.signal]);
-              try { await ports.verify(prepared.incoming, combined.signal); } finally { combined.dispose(); }
+              try {
+                const sources = await ports.verify(prepared.incoming, combined.signal);
+                saved?.verify(sources);
+              } finally { combined.dispose(); }
               lease.throwIfRevoked();
               if (!current() || options.signal.aborted) throw new Error("확정 전에 원본이나 장면이 바뀌었어요.");
               const incoming = transformStudioBg3dObjectClipboard(prepared.incoming, new THREE.Matrix4().fromArray(transform.worldDelta));
@@ -156,7 +193,7 @@ export function createStudioBg3dObjectClipboardController(
               const primitives = [...live.primitives, ...hydrated.primitives], customModels = [...live.customModels, ...hydrated.customModels];
               prepared.cacheLease.install();
               h.commitHistory(primitives, customModels, document, createStudioBg3dHistorySnapshot({ ...live, document: prepared.before.document }),
-                { commandId: "studio.bg3d.clipboard.paste", label: "배경 오브젝트 붙여넣기", source: "menu" });
+                { commandId: "studio.bg3d.clipboard.paste", label: saved?.label ?? "배경 오브젝트 붙여넣기", source: "menu" });
               publishStudioBg3dClipboardAttachments(h, prepared.attachments, prepared.storageIds);
               h.replace({ primitives, customModels, document }); prepared.cacheLease.retain(); releaseAssets = null;
               expectedRevision = h.live.current.revision;
@@ -166,17 +203,17 @@ export function createStudioBg3dObjectClipboardController(
             if (options.repeat && current() && !options.signal.aborted) {
               ready = false; previewGeneration += 1;
               try {
-                prepared = await ports.prepare({ host: readHost(), source, createId: ports.createId, signal: operation.signal, isCurrent: current });
+                prepared = await ports.prepare({ host: readHost(), source, createId: ports.createId, signal: operation.signal, isCurrent: current, verifySources: saved?.verify });
                 cacheCurrent = prepared.cacheLease.current;
                 if (!current()) { prepared.cacheLease.dispose(); throw new Error("반복 배치를 준비하는 동안 장면이 바뀌었어요."); }
                 releaseAssets = prepared.cacheLease.dispose; update({ busy: false, preview: preview(transform.worldDelta) });
-              } catch (cause) { if (generation === token && !disposed) { cancel(); failure(cause); } }
+              } catch (cause) { if (generation === token && !disposed) { cancel(); placementFailure(cause); } }
             } else {
               placementId = null; placementOwner = null; abort = null; update({ busy: false, preview: null, message: "배경 오브젝트를 붙여넣었어요." });
             }
             return true;
           } catch (cause) {
-            if (generation === token && !disposed) { cancel(); failure(cause); }
+            if (generation === token && !disposed) { cancel(); placementFailure(cause); }
             return false;
           }
         },
@@ -184,12 +221,16 @@ export function createStudioBg3dObjectClipboardController(
       });
       if (!started || !smart) { placementId = null; throw new Error("현재 화면에서 붙여넣기 배치를 시작할 수 없어요."); }
       placementOwner = smart;
+      return true;
     } catch (cause) {
       if (generation === token && !disposed) { cancel(); failure(cause); }
+      return false;
     }
   };
 
-  return { copy, paste, cancel,
+  return { copy, cancel, captureSelection,
+    async paste(text) { await paste(text); },
+    placeSelection(input) { return paste(serializeStudioBg3dObjectClipboard(input.document), input); },
     async duplicate() { try { await paste(copySnapshot().text); } catch (cause) { update({ error: cause instanceof Error ? cause.message : "선택한 오브젝트를 복제하지 못했어요." }); } },
     writeEvent(event, remove) {
       try {

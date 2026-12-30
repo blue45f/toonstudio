@@ -90,6 +90,7 @@ fn pg17_missing_pool_fails_closed_503_across_all_route_groups_without_memory_fal
     let cases: &[(HttpMethod, &str)] = &[
         (HttpMethod::Get, "/api/production/organizations"),
         (HttpMethod::Get, "/api/production/organizations/org-1/worldviews"),
+        (HttpMethod::Get, "/api/production/works/work-1/worldviews"),
         (HttpMethod::Get, "/api/production/shared-library"),
         (HttpMethod::Get, "/api/production/workspaces"),
         (HttpMethod::Get, "/api/production/projects/p-1/episodes/e-1/stage-gates"),
@@ -289,4 +290,48 @@ fn canonical_digest_and_domain_command_catalog_match_contract() {
     let sg_a = sg_digest(&json!({ "projectId": "p-1", "episodeId": "e-1", "stageId": "plan", "value": "approve" }));
     let sg_b = sg_digest(&json!({ "projectId": "p-1", "episodeId": "e-1", "stageId": "art", "value": "approve" }));
     assert_ne!(sg_a, sg_b);
+}
+
+#[test]
+fn work_worldview_read_scope_filters_other_works_and_org_roles() {
+    use super::ledger::{OrgWorldviewRecord, OrganizationMemberRecord, WorldviewWorkLinkRecord};
+    use super::worldviews_and_library::linked_worldview_rows;
+    let mut ledger = ProductionCollaborationLedger::default();
+    for (id, org) in [("wv-a", "org-a"), ("wv-b", "org-b"), ("wv-c", "org-a")] {
+        ledger.worldviews.insert(id.into(), OrgWorldviewRecord {
+            id: id.into(), organization_id: org.into(), title: id.into(), summary: String::new(),
+            revision: 0, created_by: "owner".into(), created_at: String::new(), updated_at: String::new(),
+        });
+    }
+    for (id, work, permission) in [
+        ("wv-a", "work-target", "read"),
+        ("wv-a", "work-other", "approve"),
+        ("wv-b", "work-target", "edit"),
+        ("wv-c", "work-other", "approve"),
+    ] {
+        ledger.worldview_links.entry(id.into()).or_default().push(WorldviewWorkLinkRecord {
+            worldview_id: id.into(), work_id: work.into(), permission: permission.into(),
+            linked_by: "owner".into(), linked_at: String::new(),
+        });
+    }
+    for (org, role) in [("org-a", "member"), ("org-b", "guest")] {
+        ledger.org_members.insert(format!("{org}:actor"), OrganizationMemberRecord {
+            organization_id: org.into(), user_id: "actor".into(), role: role.into(), joined_at: String::new(),
+        });
+    }
+    let permissions = |owner| linked_worldview_rows(&ledger, "actor", "work-target", owner)
+        .into_iter().map(|(wv, _, perm)| (wv.id.as_str(), perm)).collect::<Vec<_>>();
+    assert_eq!(permissions(false), vec![("wv-a", "read")]);
+    assert_eq!(permissions(true), vec![("wv-a", "read"), ("wv-b", "edit")]);
+    assert!(linked_worldview_rows(&ledger, "unrelated", "work-target", false).is_empty());
+
+    let state = make_state();
+    let ledger = Mutex::new(ledger);
+    let req = make_req(HttpMethod::Get, "/api/production/works/work-target/worldviews", vec![], b"");
+    let unauthenticated = assert_api_err(
+        super::worldviews_and_library::handle(&state, &ledger, &req, &ctx_for(None), &["works", "work-target", "worldviews"]),
+        "WAL work worldview login",
+    );
+    assert_eq!(unauthenticated.status, 403);
+    assert_private_no_store_err(&unauthenticated);
 }

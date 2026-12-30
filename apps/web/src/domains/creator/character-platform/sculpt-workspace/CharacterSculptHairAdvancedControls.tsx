@@ -25,11 +25,12 @@ type HairAdvancedControlsProps = Pick<CharacterShaperInspectorProps, "binding"> 
   readonly baseColor: string;
   readonly tipColor: string;
   readonly hasCut: boolean;
+  readonly before: AvatarForgeHairParams | null;
   readonly replaceOriginal: boolean;
 };
 
 export function CharacterShaperHairAdvancedControls({
-  binding, locked, hair, baseColor, tipColor, hasCut, replaceOriginal,
+  binding, locked, hair, baseColor, tipColor, hasCut, replaceOriginal, before,
 }: HairAdvancedControlsProps) {
   const t = useT();
   const bt = useBilingual("CharacterShaperHairAdvancedControls");
@@ -81,7 +82,8 @@ export function CharacterShaperHairAdvancedControls({
                 value={hair[partKey] ?? ""}
                 onChange={(event) => {
                   setSelected(id);
-                  commitPart({ [partKey]: event.currentTarget.value || undefined }, `헤어: ${label}`);
+                  const width = id === "front" && hasCut ? { frontStrandWidth: hair.frontStrandWidth } : {};
+                  commitPart({ ...width, [partKey]: event.currentTarget.value || undefined }, `헤어: ${label}`);
                 }}
                 className={cn("min-h-11 min-w-11 rounded-lg border border-line bg-panel px-2 text-xs text-fg", STUDIO_FOCUS_RING)}
               >
@@ -94,7 +96,7 @@ export function CharacterShaperHairAdvancedControls({
           );
         })}
       </div>
-      {section && <HairSectionFit hair={hair} binding={binding} locked={locked} section={section} />}
+      {section && <HairSectionFit hair={hair} before={before} binding={binding} locked={locked} section={section} />}
       <InspectorToggleRow
         label={t("studio.character.hairParts.tint", "부위별 색상")}
         hint={t("studio.character.hairParts.tintHint", "끄면 세 부위가 헤어 팔레트의 기본색을 따라요.")}

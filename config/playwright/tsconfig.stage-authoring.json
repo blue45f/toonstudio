@@ -22,6 +22,7 @@
     "../../e2e/studio-stage-gestures.spec.ts",
     "../../e2e/studio-stage-hand-props.spec.ts",
     "../../e2e/studio-stage-lighting.spec.ts",
+    "../../e2e/studio-stage-local-model.spec.ts",
     "../../e2e/studio-stage-pair-gaze.spec.ts",
     "../../e2e/studio-stage-room-layout.spec.ts",
     "../../e2e/studio-stage-seating.spec.ts",

@@ -1,0 +1,815 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "disableSourceOfProjectReferenceRedirect": true,
+    "paths": {
+      "@/*": [
+        "./apps/web/src/*"
+      ],
+      "canvaskit-wasm": [
+        "./apps/web/src/shared/types/vendor/canvaskit-wasm-shim.d.ts"
+      ],
+      "canvaskit-wasm/bin/canvaskit.wasm?url": [
+        "./apps/web/src/shared/types/vendor/canvaskit-wasm-url-shim.d.ts"
+      ],
+      "@toonstudio/studio-engine-skia": [
+        "./apps/web/src/shared/types/vendor/studio-engine-skia-shim.d.ts"
+      ],
+      "@toonstudio/studio-engine-skia/document-contract": [
+        "./packages/studio-engine-skia/src/document-contract.ts"
+      ],
+      "mixbox": [
+        "./apps/web/src/shared/types/vendor/mixbox.d.ts"
+      ],
+      "@toonstudio/play-core": [
+        "./packages/play-core/src/index.ts"
+      ],
+      "@toonstudio/product-tour-film": [
+        "./packages/product-tour-film/src/index.ts"
+      ],
+      "@toonstudio/studio-command-registry": [
+        "./packages/studio-command-registry/src/index.ts"
+      ],
+      "@toonstudio/studio-engine-thorvg": [
+        "./packages/studio-engine-thorvg/src/index.ts"
+      ],
+      "@toonstudio/studio-engine-thorvg/audit": [
+        "./packages/studio-engine-thorvg/src/audit.ts"
+      ],
+      "@toonstudio/studio-engine-thorvg/runtime": [
+        "./packages/studio-engine-thorvg/src/runtime.ts"
+      ],
+      "@toonstudio/studio-project-model": [
+        "./packages/studio-project-model/src/index.ts"
+      ],
+      "@toonstudio/studio-project-model/node": [
+        "./packages/studio-project-model/src/node/index.ts"
+      ],
+      "@toonstudio/studio-project-model/browser": [
+        "./packages/studio-project-model/src/browser/index.ts"
+      ],
+      "@toonstudio/studio-project-model/work-session": [
+        "./packages/studio-project-model/src/graph/work-session.ts"
+      ],
+      "@toonstudio/studio-project-model/spatial-measurement": [
+        "./packages/studio-project-model/src/ir/spatial-measurement.ts"
+      ],
+      "@toonstudio/studio-project-model/frame-clip": [
+        "./packages/studio-project-model/src/frame-clip.ts"
+      ],
+      "@toonstudio/studio-project-model/work-session-evidence": [
+        "./packages/studio-project-model/src/graph/work-session-evidence.ts"
+      ],
+      "@toonstudio/studio-project-model/world-publication": [
+        "./packages/studio-project-model/src/graph/world-publication.ts"
+      ],
+      "@toonstudio/studio-project-model/world-acoustic": [
+        "./packages/studio-project-model/src/graph/world-acoustic.ts"
+      ],
+      "@toonstudio/studio-project-model/world-conversation": [
+        "./packages/studio-project-model/src/graph/world-conversation.ts"
+      ],
+      "@toonstudio/studio-project-model/pinned-review-share": [
+        "./packages/studio-project-model/src/graph/pinned-review-share.ts"
+      ],
+      "@toonstudio/studio-project-model/review-delivery": [
+        "./packages/studio-project-model/src/graph/review-delivery.ts"
+      ],
+      "@toonstudio/studio-project-model/review-voice-note": [
+        "./packages/studio-project-model/src/graph/review-voice-note.ts"
+      ],
+      "@toonstudio/studio-project-model/recording-booth-asset": [
+        "./packages/studio-project-model/src/graph/recording-booth-asset.ts"
+      ],
+      "@toonstudio/studio-project-model/character-slots": [
+        "./packages/studio-project-model/src/character-slots/sculpt-15-slot-contract.ts"
+      ],
+      "@toonstudio/studio-project-model/character-art-style": [
+        "./packages/studio-project-model/src/character-style/index.ts"
+      ],
+      "@toonstudio/studio-project-model/character-kit": [
+        "./packages/studio-project-model/src/character-kit/index.ts"
+      ],
+      "@toonstudio/studio-project-model/digest": [
+        "./packages/studio-project-model/src/ir/digest.ts"
+      ],
+      "@toonstudio/studio-project-model/graph-ids": [
+        "./packages/studio-project-model/src/graph/ids.ts"
+      ],
+      "@toonstudio/studio-project-model/path": [
+        "./packages/studio-project-model/src/ir/path.ts"
+      ],
+      "@toonstudio/studio-project-model/path-transform": [
+        "./packages/studio-project-model/src/ir/path-transform.ts"
+      ],
+      "@toonstudio/studio-project-model/brush": [
+        "./packages/studio-project-model/src/ir/brush.ts"
+      ],
+      "@toonstudio/studio-project-model/review-source-map": [
+        "./packages/studio-project-model/src/graph/review-source-map.ts"
+      ],
+      "@toonstudio/studio-engine-registry": [
+        "./packages/studio-engine-registry/src/index.ts"
+      ],
+      "@toonstudio/studio-engine-registry/renderer-roles": [
+        "./packages/studio-engine-registry/src/renderer-roles.ts"
+      ],
+      "@toonstudio/studio-engine-registry/wgsl-variants": [
+        "./packages/studio-engine-registry/src/wgsl-variants.ts"
+      ],
+      "@toonstudio/studio-engine-registry/wesl-compile": [
+        "./packages/studio-engine-registry/src/wesl-compile.ts"
+      ],
+      "@toonstudio/studio-engine-registry/descriptor": [
+        "./packages/studio-engine-registry/src/descriptor.ts"
+      ],
+      "@toonstudio/studio-engine-registry/registry": [
+        "./packages/studio-engine-registry/src/registry.ts"
+      ],
+      "@toonstudio/studio-engine-registry/planner": [
+        "./packages/studio-engine-registry/src/planner.ts"
+      ],
+      "@toonstudio/studio-engine-registry/planner-cost-shadow": [
+        "./packages/studio-engine-registry/src/planner-cost-shadow.ts"
+      ],
+      "@toonstudio/studio-engine-registry/tournament": [
+        "./packages/studio-engine-registry/src/tournament.ts"
+      ],
+      "@toonstudio/studio-engine-registry/tournament-execution": [
+        "./packages/studio-engine-registry/src/tournament-execution.ts"
+      ],
+      "@toonstudio/studio-engine-registry/scene-fingerprint": [
+        "./packages/studio-engine-registry/src/scene-fingerprint.ts"
+      ],
+      "@toonstudio/contracts/studio-ai-credit-limit": [
+        "./packages/contracts/src/studio-ai-credit-limit.d.mts"
+      ],
+      "@toonstudio/contracts/studio-story-tool-catalog": [
+        "./packages/contracts/src/studio-story-tool-catalog.d.mts"
+      ],
+      "@toonstudio/contracts/studio-story-tool-input": [
+        "./packages/contracts/src/studio-story-tool-input.d.mts"
+      ],
+      "@toonstudio/contracts/studio-story-tool-prompts": [
+        "./packages/contracts/src/studio-story-tool-prompts.d.mts"
+      ],
+      "@toonstudio/contracts/studio-ai-comic-director-limits": [
+        "./packages/contracts/src/studio-ai-comic-director-limits.ts"
+      ],
+      "@toonstudio/contracts/studio-ai-comic-director-publication": [
+        "./packages/contracts/src/studio-ai-comic-director-publication.ts"
+      ],
+      "@toonstudio/contracts/studio-character-canon": [
+        "./packages/contracts/src/studio-character-canon.ts"
+      ],
+      "@toonstudio/contracts/studio-planning-persistence": [
+        "./packages/contracts/src/studio-planning-persistence.ts"
+      ],
+      "@toonstudio/contracts/studio-creation-persistence": [
+        "./packages/contracts/src/studio-creation-persistence.ts"
+      ],
+      "@toonstudio/contracts/studio-project-access": [
+        "./packages/contracts/src/studio-project-access.ts"
+      ],
+      "@toonstudio/contracts/admin-production-change": [
+        "./packages/contracts/src/admin-production-change.ts"
+      ],
+      "@toonstudio/contracts/admin-cloud-workboard": [
+        "./packages/contracts/src/admin-cloud-workboard.ts"
+      ],
+      "@toonstudio/contracts/studio-openrouter-free": [
+        "./packages/contracts/src/studio-openrouter-free.ts"
+      ],
+      "@toonstudio/contracts/ai-operations": [
+        "./packages/contracts/src/ai-operations.ts"
+      ],
+      "@toonstudio/contracts/business-plan": [
+        "./packages/contracts/src/business-plan.ts"
+      ],
+      "@toonstudio/contracts/customer-support": [
+        "./packages/contracts/src/customer-support.ts"
+      ],
+      "@toonstudio/contracts": [
+        "./packages/contracts/src/index.ts"
+      ],
+      "@toonstudio/contracts/avatar": [
+        "./packages/contracts/src/avatar.ts"
+      ],
+      "@toonstudio/contracts/affiliate": [
+        "./packages/contracts/src/affiliate.ts"
+      ],
+      "@toonstudio/contracts/security/csrf": [
+        "./packages/contracts/src/security/csrf.ts"
+      ],
+      "@toonstudio/contracts/production-workspace": [
+        "./packages/contracts/src/production-workspace.ts"
+      ],
+      "@toonstudio/contracts/operation-policy": [
+        "./packages/contracts/src/operation-policy.ts"
+      ],
+      "@toonstudio/contracts/creator-publication-integrity": [
+        "./packages/contracts/src/creator-publication-integrity.ts"
+      ],
+      "@toonstudio/contracts/api-helpers": [
+        "./packages/contracts/src/api-helpers.ts"
+      ],
+      "@toonstudio/contracts/recommend": [
+        "./packages/contracts/src/recommend.ts"
+      ],
+      "@toonstudio/contracts/search": [
+        "./packages/contracts/src/search.ts"
+      ],
+      "@toonstudio/contracts/types": [
+        "./packages/contracts/src/types.ts"
+      ],
+      "@toonstudio/contracts/kmas-reference": [
+        "./packages/contracts/src/kmas-reference.ts"
+      ],
+      "@toonstudio/contracts/creator-marketplace-semver": [
+        "./packages/contracts/src/creator-marketplace-semver.ts"
+      ],
+      "@toonstudio/contracts/creator-marketplace-social-namespace": [
+        "./packages/contracts/src/creator-marketplace-social-namespace.ts"
+      ],
+      "@toonstudio/contracts/public-share-policy": [
+        "./packages/contracts/src/public-share-policy.ts"
+      ],
+      "@toonstudio/contracts/rate-limit": [
+        "./packages/contracts/src/rate-limit.ts"
+      ],
+      "@toonstudio/contracts/region-settings": [
+        "./packages/contracts/src/region-settings.ts"
+      ],
+      "@toonstudio/contracts/community-ui": [
+        "./packages/contracts/src/community-ui.ts"
+      ],
+      "@toonstudio/contracts/creator-marketplace-procedural-recipes": [
+        "./packages/contracts/src/creator-marketplace-procedural-recipes.ts"
+      ],
+      "@toonstudio/contracts/creator-marketplace-official-3d-recipes": [
+        "./packages/contracts/src/creator-marketplace-official-3d-recipes.ts"
+      ],
+      "@toonstudio/contracts/creator-marketplace-ai-recommendation": [
+        "./packages/contracts/src/creator-marketplace-ai-recommendation.ts"
+      ],
+      "@toonstudio/contracts/creator-marketplace-starter-catalog": [
+        "./packages/contracts/src/creator-marketplace-starter-catalog.ts"
+      ],
+      "@toonstudio/contracts/creator-marketplace-cloud-library-contract": [
+        "./packages/contracts/src/creator-marketplace-cloud-library-contract.ts"
+      ],
+      "@toonstudio/contracts/creator-marketplace-resource-contract": [
+        "./packages/contracts/src/creator-marketplace-resource-contract.ts"
+      ],
+      "@toonstudio/contracts/creator-marketplace-resource-sorting": [
+        "./packages/contracts/src/creator-marketplace-resource-sorting.ts"
+      ],
+      "@toonstudio/contracts/creator-marketplace-social-contract": [
+        "./packages/contracts/src/creator-marketplace-social-contract.ts"
+      ],
+      "@toonstudio/contracts/creator-resource-workflow": [
+        "./packages/contracts/src/creator-resource-workflow.ts"
+      ],
+      "@toonstudio/contracts/reference-assets": [
+        "./packages/contracts/src/reference-assets.ts"
+      ],
+      "@toonstudio/contracts/studio-linked-3d-pass-asset-fence": [
+        "./packages/contracts/src/studio-linked-3d-pass-asset-fence.ts"
+      ],
+      "@toonstudio/contracts/creator-publication-contract": [
+        "./packages/contracts/src/creator-publication-contract.ts"
+      ],
+      "@toonstudio/contracts/creator-asset-contract": [
+        "./packages/contracts/src/creator-asset-contract.ts"
+      ],
+      "@toonstudio/contracts/creator-community-publication-contract": [
+        "./packages/contracts/src/creator-community-publication-contract.ts"
+      ],
+      "@toonstudio/contracts/studio-raster-asset-contract": [
+        "./packages/contracts/src/studio-raster-asset-contract.ts"
+      ],
+      "@toonstudio/contracts/branching-narrative-graph": [
+        "./packages/contracts/src/branching-narrative-graph.ts"
+      ],
+      "@toonstudio/contracts/panel-import-rights": [
+        "./packages/contracts/src/panel-import-rights.ts"
+      ],
+      "@toonstudio/contracts/studio-bundle-source-credit": [
+        "./packages/contracts/src/studio-bundle-source-credit.ts"
+      ],
+      "@toonstudio/contracts/studio-work-asset-contract": [
+        "./packages/contracts/src/studio-work-asset-contract.ts"
+      ],
+      "@toonstudio/contracts/studio-brush-material-program-contract": [
+        "./packages/contracts/src/studio-brush-material-program-contract.ts"
+      ],
+      "@toonstudio/contracts/studio-brush-r8-grain-asset-contract": [
+        "./packages/contracts/src/studio-brush-r8-grain-asset-contract.ts"
+      ],
+      "@toonstudio/contracts/studio-crdt-raster-ops": [
+        "./packages/contracts/src/studio-crdt-raster-ops.ts"
+      ],
+      "@toonstudio/contracts/studio-crdt-raster-json": [
+        "./packages/contracts/src/studio-crdt-raster-json.ts"
+      ],
+      "@toonstudio/contracts/studio-crdt-raster-compaction": [
+        "./packages/contracts/src/studio-crdt-raster-compaction.ts"
+      ],
+      "@toonstudio/contracts/studio-filter-mask-surface-contract": [
+        "./packages/contracts/src/studio-filter-mask-surface-contract.ts"
+      ],
+      "@toonstudio/contracts/studio-filter-mask-surface-spec": [
+        "./packages/contracts/src/studio-filter-mask-surface-spec.ts"
+      ],
+      "@toonstudio/contracts/studio-ink-input-contract": [
+        "./packages/contracts/src/studio-ink-input-contract.ts"
+      ],
+      "@toonstudio/contracts/studio-approved-dialogue-review": [
+        "./packages/contracts/src/studio-approved-dialogue-review.ts"
+      ],
+      "@toonstudio/contracts/studio-assist-local-macro": [
+        "./packages/contracts/src/studio-assist-local-macro.ts"
+      ],
+      "@toonstudio/contracts/studio-assist-local-script": [
+        "./packages/contracts/src/studio-assist-local-script.ts"
+      ],
+      "@toonstudio/contracts/studio-openai-assist-result": [
+        "./packages/contracts/src/studio-openai-assist-result.ts"
+      ],
+      "@toonstudio/contracts/studio-pii-redactor": [
+        "./packages/contracts/src/studio-pii-redactor.ts"
+      ],
+      "@toonstudio/contracts/studio-live-auth-ticket": [
+        "./packages/contracts/src/studio-live-auth-ticket.ts"
+      ],
+      "@toonstudio/contracts/studio-crdt-binary-envelope": [
+        "./packages/contracts/src/studio-crdt-binary-envelope.ts"
+      ],
+      "@toonstudio/contracts/studio-live-lock-resource": [
+        "./packages/contracts/src/studio-live-lock-resource.ts"
+      ],
+      "@toonstudio/contracts/studio-team-comment-live-event": [
+        "./packages/contracts/src/studio-team-comment-live-event.ts"
+      ],
+      "@toonstudio/contracts/studio-remote-reference-image-contract": [
+        "./packages/contracts/src/studio-remote-reference-image-contract.ts"
+      ],
+      "@toonstudio/contracts/studio-voice-ice-policy-contract": [
+        "./packages/contracts/src/studio-voice-ice-policy-contract.ts"
+      ],
+      "@toonstudio/contracts/collection-contract": [
+        "./packages/contracts/src/collection-contract.ts"
+      ],
+      "@toonstudio/contracts/creator-asset-platform-contract": [
+        "./packages/contracts/src/creator-asset-platform-contract.ts"
+      ],
+      "@toonstudio/contracts/revision-comparison-projection": [
+        "./packages/contracts/src/revision-comparison-projection.ts"
+      ],
+      "@toonstudio/contracts/strict-raster-image-inspector": [
+        "./packages/contracts/src/strict-raster-image-inspector.ts"
+      ],
+      "@toonstudio/contracts/creator-role-contract": [
+        "./packages/contracts/src/creator-role-contract.ts"
+      ],
+      "@toonstudio/contracts/studio-live-jam-scope": [
+        "./packages/contracts/src/studio-live-jam-scope.ts"
+      ],
+      "@toonstudio/contracts/studio-live-project-guest": [
+        "./packages/contracts/src/studio-live-project-guest.ts"
+      ],
+      "@toonstudio/contracts/studio-virtual-space-placement-contract": [
+        "./packages/contracts/src/studio-virtual-space-placement-contract.ts"
+      ],
+      "@toonstudio/contracts/studio-virtual-custom-furniture-contract": [
+        "./packages/contracts/src/studio-virtual-custom-furniture-contract.ts"
+      ],
+      "@toonstudio/contracts/taxonomy": [
+        "./packages/contracts/src/taxonomy.ts"
+      ],
+      "@toonstudio/contracts/creator-role-workspace-contract": [
+        "./packages/contracts/src/creator-role-workspace-contract.ts"
+      ],
+      "@toonstudio/contracts/studio-crdt-raster-document-contract": [
+        "./packages/contracts/src/studio-crdt-raster-document-contract.ts"
+      ],
+      "@toonstudio/contracts/studio-scoped-write": [
+        "./packages/contracts/src/studio-scoped-write.ts"
+      ],
+      "@toonstudio/contracts/studio-crdt-lettering": [
+        "./packages/contracts/src/studio-crdt-lettering.ts"
+      ],
+      "@toonstudio/contracts/studio-crdt-authoring": [
+        "./packages/contracts/src/studio-crdt-authoring.ts"
+      ],
+      "@toonstudio/contracts/studio-crdt-authoring/page-reconcile": [
+        "./packages/contracts/src/studio-crdt-authoring/page-reconcile.ts"
+      ],
+      "@toonstudio/contracts/studio-crdt-authoring/page-properties": [
+        "./packages/contracts/src/studio-crdt-authoring/page-properties.ts"
+      ],
+      "@toonstudio/contracts/studio-crdt-authoring/element-projection": [
+        "./packages/contracts/src/studio-crdt-authoring/element-projection.ts"
+      ],
+      "@toonstudio/contracts/studio-crdt-authoring/scene-element-projection": [
+        "./packages/contracts/src/studio-crdt-authoring/scene-element-projection.ts"
+      ],
+      "@toonstudio/contracts/studio-crdt-authoring/group-key": [
+        "./packages/contracts/src/studio-crdt-authoring/group-key.ts"
+      ],
+      "@toonstudio/contracts/studio-writer-room": [
+        "./packages/contracts/src/studio-writer-room.ts"
+      ],
+      "@toonstudio/contracts/studio-codec-provider-contract": [
+        "./packages/contracts/src/studio-codec-provider-contract.ts"
+      ],
+      "@toonstudio/contracts/studio-product-codec-certification": [
+        "./packages/contracts/src/studio-product-codec-certification.ts"
+      ],
+      "@toonstudio/contracts/studio-ai-provenance": [
+        "./packages/contracts/src/studio-ai-provenance.ts"
+      ],
+      "@toonstudio/contracts/sha256-portable": [
+        "./packages/contracts/src/sha256-portable.ts"
+      ],
+      "@toonstudio/contracts/creator-marketplace-cc0-starter.generated": [
+        "./packages/contracts/src/creator-marketplace-cc0-starter.generated.ts"
+      ],
+      "@toonstudio/contracts/creator-marketplace-gpt25-starter.generated": [
+        "./packages/contracts/src/creator-marketplace-gpt25-starter.generated.ts"
+      ],
+      "@toonstudio/contracts/image-attach": [
+        "./packages/contracts/src/image-attach.ts"
+      ],
+      "@toonstudio/contracts/studio-adjustment-engine-ids": [
+        "./packages/contracts/src/studio-adjustment-engine-ids.ts"
+      ],
+      "@toonstudio/contracts/studio-live-adjustment-contract": [
+        "./packages/contracts/src/studio-live-adjustment-contract.ts"
+      ],
+      "@toonstudio/contracts/studio-raster-asset-admission": [
+        "./packages/contracts/src/studio-raster-asset-admission.ts"
+      ],
+      "@toonstudio/contracts/studio-smart-filter-stack-contract": [
+        "./packages/contracts/src/studio-smart-filter-stack-contract.ts"
+      ],
+      "@toonstudio/contracts/studio-ink-envelope-attestation-contract": [
+        "./packages/contracts/src/studio-ink-envelope-attestation-contract.ts"
+      ],
+      "@toonstudio/contracts/studio-ink-envelope-webcrypto-attestation": [
+        "./packages/contracts/src/studio-ink-envelope-webcrypto-attestation.ts"
+      ],
+      "@toonstudio/contracts/production-workflow": [
+        "./packages/contracts/src/production-workflow.ts"
+      ],
+      "@toonstudio/contracts/production-organization": [
+        "./packages/contracts/src/production-organization.ts"
+      ],
+      "@toonstudio/contracts/production-shared-library": [
+        "./packages/contracts/src/production-shared-library.ts"
+      ],
+      "@toonstudio/contracts/org-worldview": [
+        "./packages/contracts/src/org-worldview.ts"
+      ],
+      "@toonstudio/contracts/organization-sso": [
+        "./packages/contracts/src/organization-sso.ts"
+      ],
+      "@toonstudio/contracts/public-https-url": [
+        "./packages/contracts/src/public-https-url.ts"
+      ],
+      "@toonstudio/contracts/production-stage-gate": [
+        "./packages/contracts/src/production-stage-gate.ts"
+      ],
+      "@toonstudio/contracts/studio-role-pipeline": [
+        "./packages/contracts/src/studio-role-pipeline.ts"
+      ],
+      "@toonstudio/contracts/studio-scoped-write-effects": [
+        "./packages/contracts/src/studio-scoped-write-effects.ts"
+      ],
+      "@toonstudio/contracts/studio-bg3d-six-pass-bundle": [
+        "./packages/contracts/src/studio-bg3d-six-pass-bundle.ts"
+      ],
+      "@toonstudio/contracts/studio-bg3d-six-pass-reference": [
+        "./packages/contracts/src/studio-bg3d-six-pass-reference.ts"
+      ],
+      "@toonstudio/contracts/studio-legacy-pigment-archive": [
+        "./packages/contracts/src/studio-legacy-pigment-archive.ts"
+      ],
+      "@toonstudio/contracts/studio-wet-paper-environment": [
+        "./packages/contracts/src/studio-wet-paper-environment.ts"
+      ],
+      "@toonstudio/contracts/studio-linked-3d-correction": [
+        "./packages/contracts/src/studio-linked-3d-correction.ts"
+      ],
+      "@toonstudio/contracts/admin-nestjs-quality": [
+        "./packages/contracts/src/admin-nestjs-quality.ts"
+      ],
+      "@toonstudio/contracts/admin-nestjs-quality-seed": [
+        "./packages/contracts/src/admin-nestjs-quality-seed.ts"
+      ],
+      "@toonstudio/contracts/admin-workspace": [
+        "./packages/contracts/src/admin-workspace/index.ts"
+      ],
+      "@toonstudio/contracts/studio-vrm-license-metadata": [
+        "./packages/contracts/src/studio-vrm-license-metadata.ts"
+      ],
+      "@toonstudio/contracts/studio-vrm-license-policy": [
+        "./packages/contracts/src/studio-vrm-license-policy.ts"
+      ],
+      "@toonstudio/contracts/studio-vrm-archive-rights": [
+        "./packages/contracts/src/studio-vrm-archive-rights.ts"
+      ],
+      "@toonstudio/contracts/studio-work-vrm-cut": [
+        "./packages/contracts/src/studio-work-vrm-cut.ts"
+      ],
+      "@toonstudio/contracts/studio-vrm-texture-paint-channel": [
+        "./packages/contracts/src/studio-vrm-texture-paint-channel.ts"
+      ],
+      "@toonstudio/contracts/studio-vrm-scene-fields": [
+        "./packages/contracts/src/studio-vrm-scene-fields.ts"
+      ],
+      "@toonstudio/contracts/studio-work-vrm-cut-scene-shape": [
+        "./packages/contracts/src/studio-work-vrm-cut-scene-shape.ts"
+      ],
+      "@toonstudio/contracts/studio-work-vrm-cut-bundled": [
+        "./packages/contracts/src/studio-work-vrm-cut-bundled.ts"
+      ],
+      "@toonstudio/contracts/studio-scene3d-cut-canonical": [
+        "./packages/contracts/src/studio-scene3d-cut-canonical.ts"
+      ],
+      "@toonstudio/contracts/studio-scene3d-document": [
+        "./packages/contracts/src/studio-scene3d-document.ts"
+      ],
+      "@toonstudio/contracts/studio-space-poll": [
+        "./packages/contracts/src/studio-space-poll.ts"
+      ],
+      "@toonstudio/contracts/studio-png-structure": [
+        "./packages/contracts/src/studio-png-structure.ts"
+      ],
+      "@toonstudio/contracts/studio-security-rbac": [
+        "./packages/contracts/src/studio-security-rbac.ts"
+      ],
+      "@toonstudio/contracts/final-submission": [
+        "./packages/contracts/src/final-submission/index.ts"
+      ],
+      "@toonstudio/contracts/layered-stage-pipeline": [
+        "./packages/contracts/src/layered-stage-pipeline.ts"
+      ],
+      "@toonstudio/contracts/scenario-node-pipeline": [
+        "./packages/contracts/src/scenario-node-pipeline.ts"
+      ],
+      "@toonstudio/contracts/studio-auto-color-layer-pair": [
+        "./packages/contracts/src/studio-auto-color-layer-pair.ts"
+      ],
+      "@toonstudio/contracts/studio-normal-lighting": [
+        "./packages/contracts/src/studio-normal-lighting.ts"
+      ],
+      "@toonstudio/contracts/studio-comic-art-styles": [
+        "./packages/contracts/src/studio-comic-art-styles.d.mts"
+      ],
+      "@toonstudio/contracts/studio-comic-world": [
+        "./packages/contracts/src/studio-comic-world.ts"
+      ],
+      "@toonstudio/contracts/custom-voice": [
+        "./packages/contracts/src/custom-voice.ts"
+      ],
+      "@toonstudio/contracts/studio-ai-transmission-policy": [
+        "./packages/contracts/src/studio-ai-transmission-policy.ts"
+      ],
+      "@toonstudio/contracts/community-participation": [
+        "./packages/contracts/src/community-participation.ts"
+      ],
+      "@toonstudio/contracts/creator-marketplace-review-attachment-contract": [
+        "./packages/contracts/src/creator-marketplace-review-attachment-contract.ts"
+      ],
+      "@toonstudio/contracts/creator-marketplace-review-photo-page": [
+        "./packages/contracts/src/creator-marketplace-review-photo-page.ts"
+      ],
+      "@toonstudio/contracts/creator-marketplace-review-curation-contract": [
+        "./packages/contracts/src/creator-marketplace-review-curation-contract.ts"
+      ],
+      "@toonstudio/contracts/classroom-conversation": [
+        "./packages/contracts/src/classroom-conversation.ts"
+      ],
+      "@toonstudio/contracts/community-attachments": [
+        "./packages/contracts/src/community-attachments.ts"
+      ],
+      "@toonstudio/contracts/creator-story-document": [
+        "./packages/contracts/src/creator-story-document.ts"
+      ],
+      "@toonstudio/contracts/studio-procedural-svg": [
+        "./packages/contracts/src/studio-procedural-svg.ts"
+      ],
+      "@toonstudio/contracts/studio-authoring-geometry": [
+        "./packages/contracts/src/studio-authoring-geometry.ts"
+      ],
+      "@toonstudio/contracts/studio-clip-run": [
+        "./packages/contracts/src/studio-clip-run.ts"
+      ],
+      "@toonstudio/contracts/studio-composite-folder": [
+        "./packages/contracts/src/studio-composite-folder.ts"
+      ],
+      "@toonstudio/contracts/studio-print-frame": [
+        "./packages/contracts/src/studio-print-frame.ts"
+      ],
+      "@toonstudio/contracts/studio-blend-mode": [
+        "./packages/contracts/src/studio-blend-mode.ts"
+      ],
+      "@toonstudio/contracts/studio-public-draft-projection": [
+        "./packages/contracts/src/studio-public-draft-projection.ts"
+      ],
+      "@toonstudio/contracts/studio-authoring-reader": [
+        "./packages/contracts/src/studio-authoring-reader.ts"
+      ],
+      "@toonstudio/contracts/admin-me": [
+        "./packages/contracts/src/admin-me.ts"
+      ],
+      "@toonstudio/contracts/admin-routes": [
+        "./packages/contracts/src/admin-routes.ts"
+      ],
+      "@toonstudio/contracts/business-inquiry": [
+        "./packages/contracts/src/business-inquiry.ts"
+      ],
+      "@toonstudio/contracts/commerce": [
+        "./packages/contracts/src/commerce.ts"
+      ],
+      "@toonstudio/contracts/business": [
+        "./packages/contracts/src/business.ts"
+      ],
+      "@toonstudio/contracts/calendar": [
+        "./packages/contracts/src/calendar.ts"
+      ],
+      "@toonstudio/contracts/catalog": [
+        "./packages/contracts/src/catalog/index.ts"
+      ],
+      "@toonstudio/contracts/catalog/author": [
+        "./packages/contracts/src/catalog/author.ts"
+      ],
+      "@toonstudio/contracts/catalog/calendar": [
+        "./packages/contracts/src/catalog/calendar.ts"
+      ],
+      "@toonstudio/contracts/catalog/catalog-store": [
+        "./packages/contracts/src/catalog/catalog-store.ts"
+      ],
+      "@toonstudio/contracts/catalog/cover-policy": [
+        "./packages/contracts/src/catalog/cover-policy.ts"
+      ],
+      "@toonstudio/contracts/catalog/explore": [
+        "./packages/contracts/src/catalog/explore.ts"
+      ],
+      "@toonstudio/contracts/catalog/home": [
+        "./packages/contracts/src/catalog/home.ts"
+      ],
+      "@toonstudio/contracts/catalog/insights": [
+        "./packages/contracts/src/catalog/insights.ts"
+      ],
+      "@toonstudio/contracts/catalog/random": [
+        "./packages/contracts/src/catalog/random.ts"
+      ],
+      "@toonstudio/contracts/catalog/ranking-service": [
+        "./packages/contracts/src/catalog/ranking-service.ts"
+      ],
+      "@toonstudio/contracts/catalog-slim": [
+        "./packages/contracts/src/catalog-slim.ts"
+      ],
+      "@toonstudio/contracts/collaboration": [
+        "./packages/contracts/src/collaboration.ts"
+      ],
+      "@toonstudio/contracts/community-governance": [
+        "./packages/contracts/src/community-governance.ts"
+      ],
+      "@toonstudio/contracts/content-graph": [
+        "./packages/contracts/src/content-graph.ts"
+      ],
+      "@toonstudio/contracts/creator-ecosystem": [
+        "./packages/contracts/src/creator-ecosystem.ts"
+      ],
+      "@toonstudio/contracts/creator-resources": [
+        "./packages/contracts/src/creator-resources.ts"
+      ],
+      "@toonstudio/contracts/creator-role": [
+        "./packages/contracts/src/creator-role.ts"
+      ],
+      "@toonstudio/contracts/creator-support": [
+        "./packages/contracts/src/creator-support.ts"
+      ],
+      "@toonstudio/contracts/derive": [
+        "./packages/contracts/src/derive.ts"
+      ],
+      "@toonstudio/contracts/estimate": [
+        "./packages/contracts/src/estimate.ts"
+      ],
+      "@toonstudio/contracts/feedback": [
+        "./packages/contracts/src/feedback.ts"
+      ],
+      "@toonstudio/contracts/fortune": [
+        "./packages/contracts/src/fortune/index.ts"
+      ],
+      "@toonstudio/contracts/infrastructure-fabric": [
+        "./packages/contracts/src/infrastructure-fabric.ts"
+      ],
+      "@toonstudio/contracts/legal-policy": [
+        "./packages/contracts/src/legal-policy.ts"
+      ],
+      "@toonstudio/contracts/membership-wallet": [
+        "./packages/contracts/src/membership-wallet.ts"
+      ],
+      "@toonstudio/contracts/platforms": [
+        "./packages/contracts/src/platforms.ts"
+      ],
+      "@toonstudio/contracts/production": [
+        "./packages/contracts/src/production/index.ts"
+      ],
+      "@toonstudio/contracts/production/scope": [
+        "./packages/contracts/src/production/scope.ts"
+      ],
+      "@toonstudio/contracts/promotion": [
+        "./packages/contracts/src/promotion.ts"
+      ],
+      "@toonstudio/contracts/public-share-path": [
+        "./packages/contracts/src/public-share-path.ts"
+      ],
+      "@toonstudio/contracts/ranking": [
+        "./packages/contracts/src/ranking.ts"
+      ],
+      "@toonstudio/contracts/reference-query-language": [
+        "./packages/contracts/src/reference-query-language.ts"
+      ],
+      "@toonstudio/contracts/search-normalization": [
+        "./packages/contracts/src/search-normalization.ts"
+      ],
+      "@toonstudio/contracts/search-pagination": [
+        "./packages/contracts/src/search-pagination.ts"
+      ],
+      "@toonstudio/contracts/studio-music": [
+        "./packages/contracts/src/studio-music.ts"
+      ],
+      "@toonstudio/contracts/supporter-payment": [
+        "./packages/contracts/src/supporter-payment.ts"
+      ],
+      "@toonstudio/contracts/title-filters": [
+        "./packages/contracts/src/title-filters.ts"
+      ],
+      "@toonstudio/studio-format-gateway": [
+        "./packages/studio-format-gateway/src/index.ts"
+      ],
+      "@toonstudio/studio-format-gateway/bounded-zip-path": [
+        "./packages/studio-format-gateway/src/bounded-zip-path.ts"
+      ],
+      "@toonstudio/studio-format-gateway/compatibility-report": [
+        "./packages/studio-format-gateway/src/compatibility-report.ts"
+      ],
+      "@toonstudio/studio-format-gateway/layered-psd-roundtrip": [
+        "./packages/studio-format-gateway/src/layered-psd-roundtrip.ts"
+      ],
+      "@toonstudio/studio-format-gateway/docx-scenario-extractor": [
+        "./packages/studio-format-gateway/src/docx-scenario-extractor.ts"
+      ],
+      "@toonstudio/studio-format-gateway/legacy-layer-name-decoder": [
+        "./packages/studio-format-gateway/src/legacy-layer-name-decoder.ts"
+      ],
+      "@toonstudio/studio-brush-platform": [
+        "./packages/studio-brush-platform/src/index.ts"
+      ],
+      "@toonstudio/studio-brush-platform/libmypaint": [
+        "./packages/studio-brush-platform/src/libmypaint.ts"
+      ],
+      "@toonstudio/studio-brush-platform/natural-media": [
+        "./packages/studio-brush-platform/src/natural-media/dip-pen-railroading-and-impasto.ts"
+      ],
+      "@toonstudio/studio-brush-platform/impasto-oil-window": [
+        "./packages/studio-brush-platform/src/natural-media/impasto-oil-window.ts"
+      ],
+      "@toonstudio/studio-brush-platform/spectral-km": [
+        "./packages/studio-brush-platform/src/pigment/spectral-38band-km.ts"
+      ],
+      "@toonstudio/studio-brush-platform/spectral-km-wgsl": [
+        "./packages/studio-brush-platform/src/pigment/spectral-38band-km-wgsl.ts"
+      ],
+      "@toonstudio/studio-brush-platform/spectral-km-lut": [
+        "./packages/studio-brush-platform/src/pigment/spectral-km-lut.ts"
+      ],
+      "@toonstudio/studio-brush-platform/sparse-tile-lru-cache": [
+        "./packages/studio-brush-platform/src/sparse-tile-lru-cache.ts"
+      ],
+      "@toonstudio/studio-brush-platform/linked-ink": [
+        "./packages/studio-brush-platform/src/linked-ink/linked-ink-barycentric-evaluator.ts"
+      ],
+      "@toonstudio/studio-brush-platform/stroke-budget": [
+        "./packages/studio-brush-platform/src/stroke-budget.ts"
+      ],
+      "@toonstudio/studio-brush-platform/compile": [
+        "./packages/studio-brush-platform/src/compile.ts"
+      ],
+      "@toonstudio/studio-brush-platform/pressure-stabilization-presets": [
+        "./packages/studio-brush-platform/src/pressure-stabilization-presets.ts"
+      ],
+      "@toonstudio/studio-engine-vello": [
+        "./packages/studio-engine-vello/src/index.ts"
+      ],
+      "@toonstudio/studio-engine-vello/node": [
+        "./packages/studio-engine-vello/src/node/index.ts"
+      ]
+    }
+  }
+}

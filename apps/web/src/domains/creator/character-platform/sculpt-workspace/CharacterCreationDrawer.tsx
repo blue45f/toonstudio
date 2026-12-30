@@ -62,10 +62,13 @@ export function CharacterCreationDrawer({ h, binding, onClose, onCreated = onClo
   return <>
     <header className="flex items-center justify-between border-b border-line px-4">
       <h3 className="font-semibold text-fg">{bt("캐릭터 만들기", "Create character")}</h3>
+      <span data-character-style-caption="" className="mr-auto hidden pl-2 text-xs text-fg-2">
+        {bt("스타일 원화", "Style art")}
+      </span>
       <button type="button" onClick={onClose} className="grid min-h-11 min-w-11 place-items-center rounded-lg hover:bg-raised"
         aria-label={bt("캐릭터 만들기 닫기", "Close character creation")}><X size={17} aria-hidden /></button>
     </header>
-    <div className="min-h-0 flex-1 space-y-3 overflow-y-auto overscroll-contain scroll-pb-20 p-4">
+    <div data-character-creation-controls="" className="min-h-0 flex-1 space-y-3 overflow-y-auto overscroll-contain scroll-pb-20 p-4">
       <CharacterStylePicker selected={draft.presetId ?? AVATAR_FORGE_PRESETS[0].id} disabled={locked || generating || install === "saving"}
         onChoose={style => {
           setDraft(current => carryAvatarForgeVrmAuthoring(createAvatarForgeState(style), current));

@@ -1,16 +1,25 @@
 //! Standalone, opt-in snapshot writer. Never promote the PostgreSQL read pool.
-use crate::pg_read::{build_connection_config, build_deadpool, PgReadSettings};
+use crate::pg_read::{
+    build_connection_config, build_deadpool, build_shared_pg_runtime, PgReadSettings,
+};
 use crate::pg_tls::{build_tls_client_config, parse_pg_dsn};
 use crate::routes::domain_store::{DomainStore, Snapshot, StoreError};
-use std::{future::Future, time::Duration};
-use tokio::runtime::{Builder, Runtime};
+use std::{future::Future, sync::Arc, time::Duration};
+use tokio::runtime::Runtime;
 
 pub(crate) struct PgWritePool {
-    runtime: Runtime,
+    runtime: Arc<Runtime>,
     pool: deadpool_postgres::Pool,
 }
 impl PgWritePool {
     pub fn open(settings: &PgReadSettings) -> Result<Self, StoreError> {
+        let runtime = build_shared_pg_runtime().map_err(|_| StoreError)?;
+        Self::open_with_runtime(settings, runtime)
+    }
+    pub(crate) fn open_with_runtime(
+        settings: &PgReadSettings,
+        runtime: Arc<Runtime>,
+    ) -> Result<Self, StoreError> {
         let parsed =
             parse_pg_dsn(&settings.dsn, settings.connection_mode).map_err(|_| StoreError)?;
         let roots: Vec<_> = settings.extra_ca_paths.iter().map(String::as_str).collect();
@@ -22,13 +31,6 @@ impl PgWritePool {
             parsed.extra_options.clone(),
         );
         let pool = build_deadpool(cfg, tls, settings.max_size.clamp(1, 10), &settings.dsn)
-            .map_err(|_| StoreError)?;
-        let runtime = Builder::new_multi_thread()
-            .worker_threads(2)
-            .thread_name("toonstudio-pg-write")
-            .enable_io()
-            .enable_time()
-            .build()
             .map_err(|_| StoreError)?;
         let writer = Self { runtime, pool };
         writer.run(|client| async move {

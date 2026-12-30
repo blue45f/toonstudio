@@ -53,6 +53,10 @@ export interface StudioBg3dSceneAssistantHost extends StudioBg3dAssistantReadine
   readonly operation?: "insert" | "update";
   readonly sharedStageSessionScopeKey?: string;
   readonly cutWorkId?: string | null;
+  readonly cutTeamDocument?: boolean;
+  readonly recoveryScope?: import("./studio-bg3d-shot-batch-plan").StudioBg3dShotBatchRecoveryScope | null;
+  readonly objectClipboard?: Pick<import("./useStudioBg3dObjectClipboard").StudioBg3dObjectClipboard,
+    "ready" | "disabled" | "busy" | "captureSelection" | "placeSelection">;
   readonly cutDocumentKey?: string | null;
   readonly frozenCut?: boolean;
   readonly selectedIdsRef?: StudioStageSpawnerHostLike["selectedIdsRef"];
@@ -112,6 +116,8 @@ export interface StudioBg3dSceneAssistantHost extends StudioBg3dAssistantReadine
   readonly setActorDetailPreview?: (preview: import("./studio-bg3d-actor-detail").StageActorDetailPreview | null) => void;
   readonly cameraFrameLocked?: boolean;
   readonly captureCurrentFraming?: () => void;
+  readonly saveActingFraming?: (keys: readonly [string, string]) => boolean;
+  readonly recallActingFraming?: (shotId: string) => boolean;
   readonly saveDialogueSequence?: (sequence: StageDialogueSequence) => boolean;
   readonly savedShots?: readonly StudioBg3dShot[];
   readonly outputPreview?: StudioBg3dOutputPreviewPorts;
@@ -147,6 +153,7 @@ export interface StudioBg3dSceneAssistantHost extends StudioBg3dAssistantReadine
   readonly sharedStageUpdateBlockedReason?: string | null;
   readonly groundSelectionDisabledReason?: string | null;
   readonly focusSelectionDisabledReason?: string | null;
+  readonly setError?: (message: string | null) => void;
   readonly error?: string | null; readonly sixPassLtInsertUnavailableReason?: string | null;
   readonly librarySaveNotice?: string | null;
   readonly addSceneTemplate: (templateId: string) => boolean;
@@ -154,6 +161,7 @@ export interface StudioBg3dSceneAssistantHost extends StudioBg3dAssistantReadine
   initialLocation?: import("./studio-bg3d-location-offer").StudioBg3dInitialLocation;
   readLocationAlignment?: () => import("./studio-bg3d-location-offer").StudioBg3dLocationAlignment | undefined;
   readonly addCustomModelToScene: (modelId: string) => Promise<boolean>;
+  readonly readPropSwap?: () => import("./studio-stage-prop-swap-offer").StagePropSwapOffer | undefined;
   readonly addPrimitive: (kind: "box" | "cylinder" | "plane" | "sphere") => void;
   readonly applyCameraPreset: (presetId: string) => void;
   readonly zoomCameraBy: (factor: number) => void;
@@ -190,7 +198,8 @@ export function readAssistantHostSnapshot(h: StudioBg3dSceneAssistantHost): stri
     selectedId ? h.attachmentByStorageModelIdRef?.current.get(selectedId)?.hash : "",
     h.selectedModelCacheEntry?.record.contentHash ?? "",
     h.open ? 1 : 0,
-    h.sharedStageSessionScopeKey, h.operation, h.cutWorkId, h.cutDocumentKey,
+    h.sharedStageSessionScopeKey, h.operation, h.cutWorkId, h.cutDocumentKey, h.cutTeamDocument,
+    h.recoveryScope?.workId, h.recoveryScope?.authUserId, h.objectClipboard?.ready, h.objectClipboard?.disabled, h.objectClipboard?.busy,
     h.frozenCut ? 1 : 0, h.cutCopy?.source.bundleId ?? "", h.cutCopy?.frameId ?? "",
     h.isCapturing ? 1 : 0,
     h.renderingThumbnail ? 1 : 0,

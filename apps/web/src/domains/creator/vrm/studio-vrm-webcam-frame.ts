@@ -2,7 +2,14 @@ import type { PoseLandmark } from "./studio-vrm-pose-solver";
 
 /** VRM 캐릭터에 적용할 뼈 회전 + 표정 가중치. */
 export interface VrmTrackingData {
+  /** 인식한 몸·머리의 XYZ 회전. 캐릭터의 정면 축을 맞추기 전 값이다. */
   bones: Record<string, readonly [number, number, number]>;
+  /** 모델의 정면과 관절별 보간을 반영한 정규화 뼈의 XYZ 회전. 빈 맵이면 그린 관절이 없다. */
+  displayedBones?: VrmTrackingData["bones"];
+  displayedModel?: string;
+  /** 다음 관측이 그리기보다 앞섰으면 마지막 표시값 한 장만 참조한다. 첫 표시 전에는 null이다. */
+  awaitingDisplay?: Pick<VrmTrackingData, "displayedModel" | "displayedBones" | "displayedFingers" | "expressions"
+    | "faceDetected" | "bodyDetected" | "standing"> | null;
   /** VRM 표정 이름 → 0-1 가중치. */
   expressions: Record<string, number>;
   /** 현재 프레임의 얼굴 검출 여부. 얼굴을 잃고 중립으로 감쇠하는 프레임은 false다. */
@@ -16,6 +23,13 @@ export interface VrmTrackingData {
   displayedFingers?: VrmTrackingData["fingers"];
   /** 미러가 반영된 도 단위 시선. lookAt 미지원 모델은 look* 표정을 사용한다. */
   lookAt?: { yawDeg: number; pitchDeg: number };
+}
+
+/** 관측과 그리기의 주기가 달라도 아직 그리지 않은 관절을 고정하지 않는다. */
+export function queueStudioVrmWebcamFrame(previous: VrmTrackingData | null, next: VrmTrackingData): VrmTrackingData {
+  if (previous?.displayedBones === undefined) return { ...next, awaitingDisplay: previous?.awaitingDisplay ?? null };
+  const { displayedModel, displayedBones, displayedFingers, expressions, faceDetected, bodyDetected, standing } = previous;
+  return { ...next, awaitingDisplay: { displayedModel, displayedBones, displayedFingers, expressions, faceDetected, bodyDetected, standing } };
 }
 
 type SeenJoints = readonly Pick<PoseLandmark, "x" | "y" | "visibility">[] | undefined;

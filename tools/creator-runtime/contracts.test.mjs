@@ -39,7 +39,7 @@ test('creator runtime CI installs the exact declared FastAPI security pin with h
   const declared = fs.readFileSync(new URL('../../services/creator-inference/requirements-core.txt', import.meta.url), 'utf8');
   const locked = fs.readFileSync(new URL('../../.github/requirements/creator-runtime-test.txt', import.meta.url), 'utf8');
   const current = [...declared.matchAll(/^fastapi==([^\s]+)\s*$/gm)];
-  const pinned = [...locked.matchAll(/^fastapi==([^\s]+) \\\n((?:    --hash=sha256:[a-f0-9]{64}(?: \\)?\n)+)/gm)];
+  const pinned = [...locked.matchAll(/^fastapi==([^\s]+) \\\n((?: {4}--hash=sha256:[a-f0-9]{64}(?: \\)?\n)+)/gm)];
   assert.equal(current.length, 1, 'runtime must declare exactly one FastAPI pin');
   assert.equal(pinned.length, 1, 'CI must hash-lock exactly one FastAPI pin');
   assert.equal(pinned[0][1], current[0][1], 'CI must exercise the current FastAPI security pin');

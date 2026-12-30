@@ -13,13 +13,13 @@ use std::task::Poll;
 use std::time::Duration;
 
 use deadpool_postgres::Pool;
-use tokio::runtime::{Builder as RuntimeBuilder, Runtime};
+use tokio::runtime::Runtime;
 use tokio::sync::{mpsc, Notify};
 use tokio_postgres::{Config as PgConfig, Notification};
 
 use crate::config::StudioLivePostgresConfig;
 use crate::crypto::{random_uuid_v4, unix_timestamp_ms};
-use crate::pg_read::{build_connection_config, build_deadpool};
+use crate::pg_read::{build_connection_config, build_deadpool, build_shared_pg_runtime};
 use crate::pg_tls::{build_tls_client_config, parse_pg_dsn, PgConnectionMode};
 pub use crate::realtime::pg_pubsub_preflight::preflight_studio_live_postgres;
 use crate::realtime::pg_pubsub_room_rpc::{
@@ -63,7 +63,7 @@ pub struct StudioLivePgPubSub {
     command_tx: mpsc::Sender<PubSubCommand>,
     shutdown_notify: Arc<Notify>,
     namespace_notify: Arc<Notify>,
-    runtime: Mutex<Option<Runtime>>,
+    runtime: Mutex<Option<Arc<Runtime>>>,
     worker_handles: Mutex<Vec<tokio::task::JoinHandle<()>>>,
 }
 
@@ -200,11 +200,13 @@ impl StudioLivePgPubSub {
         if let Ok(mut rt_guard) = self.runtime.lock() {
             if let Some(rt) = rt_guard.take() {
                 rt.block_on(async {
-                    for handle in handles {
-                        let _ = tokio::time::timeout(self.query_timeout, handle).await;
+                    for mut handle in handles {
+                        if tokio::time::timeout(self.query_timeout, &mut handle).await.is_err() {
+                            handle.abort();
+                            let _ = handle.await;
+                        }
                     }
                 });
-                rt.shutdown_timeout(Duration::from_secs(2));
             }
         }
     }
@@ -212,6 +214,15 @@ impl StudioLivePgPubSub {
     pub fn connect_and_start(
         cfg: &StudioLivePostgresConfig,
         hub_weak: Weak<RealtimeHub>,
+    ) -> Result<Arc<Self>, String> {
+        let runtime = build_shared_pg_runtime()?;
+        Self::connect_and_start_with_runtime(cfg, hub_weak, runtime)
+    }
+
+    pub fn connect_and_start_with_runtime(
+        cfg: &StudioLivePostgresConfig,
+        hub_weak: Weak<RealtimeHub>,
+        runtime: Arc<Runtime>,
     ) -> Result<Arc<Self>, String> {
         let parsed = parse_pg_dsn(&cfg.dsn, PgConnectionMode::Direct)
             .map_err(|e| bounded_redacted_pg_error(&e, &cfg.dsn))?;
@@ -230,13 +241,6 @@ impl StudioLivePgPubSub {
         );
         let pool = build_deadpool(pool_pg_cfg, tls_cfg.clone(), cfg.pool_max, &cfg.dsn)
             .map_err(|e| bounded_redacted_pg_error(&e.to_string(), &cfg.dsn))?;
-        let runtime = RuntimeBuilder::new_multi_thread()
-            .worker_threads(2)
-            .thread_name("toonstudio-pg-pubsub")
-            .enable_io()
-            .enable_time()
-            .build()
-            .map_err(|e| format!("failed to build pg pubsub runtime: {e}"))?;
 
         let query_timeout = Duration::from_millis(STUDIO_LIVE_POSTGRES_QUERY_TIMEOUT_MS);
         let mut initial_channels = BTreeSet::new();
@@ -287,7 +291,6 @@ impl StudioLivePgPubSub {
             Ok(l) => l,
             Err(err) => {
                 pool.close();
-                runtime.shutdown_timeout(Duration::from_secs(1));
                 return Err(bounded_redacted_pg_error(&err, &cfg.dsn));
             }
         };

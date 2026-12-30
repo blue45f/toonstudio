@@ -128,7 +128,9 @@ test("Core는 표준 runner에서 독립 coverage 및 단일 정본 native 전�
 
   assert.match(typecheck, /^ {4}runs-on: ubuntu-24\.04$/mu);
   assert.doesNotMatch(typecheck, /^ {4}needs:/mu);
-  assert.match(typecheck, /^ {4}timeout-minutes: 30$/mu);
+  assert.match(typecheck, /^ {4}timeout-minutes: 45$/mu);
+  assert.match(typecheck, /id: application-typecheck\n {8}timeout-minutes: 30\n/u);
+  assert.match(typecheck, /name: Core API Rust integration inventory and tests\n {8}if: steps\.core-api-rust-changes\.outputs\.required == 'true'\n {8}timeout-minutes: 15/u);
   assert.match(typecheck, /^ {6}TOONSTUDIO_TYPECHECK_ENGINE: 'tsgo'$/mu);
   assert.match(typecheck, /^ {6}TOONSTUDIO_TSGO_PINNED_STABLE: '1'$/mu);
   assert.match(typecheck, /set -euo pipefail\n {10}pnpm run typecheck\n {10}pnpm run typecheck:cloudflare-realtime\n/u);
