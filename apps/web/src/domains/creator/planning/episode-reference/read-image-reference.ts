@@ -19,6 +19,7 @@ interface ReadOptions {
   readonly combine: boolean;
   readonly title: string;
   readonly comparison?: ComparisonSession;
+  readonly onDialogue?: ComparisonSession["read"];
   readonly onProgress: (progress: ImageProgress) => void;
 }
 
@@ -51,7 +52,7 @@ async function readText(file: File, { signal, onProgress }: ReadOptions, index: 
 }
 
 export async function readImageReference(files: readonly File[], options: ReadOptions) {
-  const { signal, licensed, combine, title, onProgress, comparison } = options;
+  const { signal, licensed, combine, title, onProgress, comparison, onDialogue } = options;
   if (!licensed || !files.length || files.length > MAX_STORY_CHAPTERS) throw new RangeError("Invalid selection");
   const pages: PageAnalysis[] = [];
   let offset = 0;
@@ -63,8 +64,11 @@ export async function readImageReference(files: readonly File[], options: ReadOp
     signal.throwIfAborted();
     const read = options.recognize ? await readText(file, options, index) : undefined;
     signal.throwIfAborted();
-    const page = measurePage(file.name, layout, read, comparison &&
-      ((panel, text) => comparison.read(combine ? 0 : index, offset + panel, text)));
+    const episode = combine ? 0 : index;
+    const page = measurePage(file.name, layout, read, comparison || onDialogue ? (panel, text) => {
+      comparison?.read(episode, offset + panel, text);
+      onDialogue?.(episode, offset + panel, text);
+    } : undefined);
     pages.push(page);
     if (combine) offset += page.panels.length;
   }

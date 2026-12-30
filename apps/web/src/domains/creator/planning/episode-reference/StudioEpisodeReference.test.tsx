@@ -359,6 +359,147 @@ describe("이미지 분석 경계", () => {
     expect(cancel).toHaveBeenCalledOnce();
   });
 
+  it("대조와 복원을 한 번에 마치고, 따로 고친 대본을 재분석해도 원문과 새 화에 섞지 않는다", async () => {
+    await images();
+    fill("이미지와 대조할 대본", "paste");
+    const original = "8화\n1컷 서진: 저기 누구야?\n2컷 차가 지나간다.";
+    fill("대조할 대본 본문", original);
+    expect(screen.queryByLabelText("읽은 대사를 컷별 대본으로 정리")).toBeNull();
+    fireEvent.click(field("기기에서 말풍선 글자도 읽기"));
+    const option = field("읽은 대사를 컷별 대본으로 정리");
+    expect(option.checked).toBe(false);
+    fireEvent.click(option);
+    const ocr = { width: 100, height: 400, bubbles: 1, skippedVertical: 0, skippedEmpty: 0 };
+    device.ocr.mockResolvedValueOnce({ ...ocr, blocks: [] }).mockResolvedValueOnce({ ...ocr, blocks: [
+      { kind: "bubble-text", confidence: 0.94, textBox: { x1: 5, x2: 70, y1: 10, y2: 50 }, text: "저기\n누구야?" },
+    ] });
+    click("원고 분석하기");
+    await reportReady(1);
+    expect(device.ocr).toHaveBeenCalledTimes(2);
+    expect(screen.getByText("대본 1컷 → 이미지 3컷 · 1줄")).toBeTruthy();
+    const preview = field("컷별로 정리한 대본");
+    expect(preview.readOnly).toBe(true);
+    expect(preview.value).toBe("1화\n1컷\n2컷\n3컷\n“저기 누구야?”\n4컷");
+    click("대본 전체 선택");
+    expect([preview.selectionStart, preview.selectionEnd]).toEqual([0, preview.value.length]);
+    click("복원 대본으로 열기");
+    const corrected = preview.value.replace("“저기 누구야?”", "현우: 저기 서 있는 사람 누구야?");
+    expect(document.activeElement).toBe(field("복원 대본 본문"));
+    const copy = field("복원 대본 본문");
+    copy.setSelectionRange(0, 0);
+    click("다음 빈 컷 찾기");
+    expect(copy.selectionStart).toBe("1화\n1컷".length);
+    click("다음 빈 컷 찾기");
+    expect(copy.selectionStart).toBe("1화\n1컷\n2컷".length);
+    expect(screen.getByText(/1화 2컷 · 빈 컷 2\/3/u)).toBeTruthy();
+    expect(copy.value).toBe(preview.value);
+    fill("복원 대본 본문", corrected);
+    expect(screen.queryByText(/빈 컷 2\/3/u)).toBeNull();
+    click("여러 화 붙여넣기");
+    expect(field("분석할 대본").value).toBe(original);
+    click("복원 대본");
+    expect(field("복원 대본 본문").value).toBe(corrected);
+    click("원고 분석하기");
+    await reportReady(1);
+    expect(field("1번째 원고 참고할 컷 수").value).toBe("4");
+    expect(device.ocr).toHaveBeenCalledTimes(2);
+    click("이 분량으로 3편 미리보기");
+    expect(screen.queryByLabelText("복원 대본 본문")).toBeNull();
+    click("대본 3편 추가");
+    const drafts = create.mock.calls[0]?.[0];
+    expect(drafts?.map(d => d.targetCutCount)).toEqual([4, 4, 4]);
+    expect(JSON.stringify([drafts, localStorage, sessionStorage])).not.toMatch(/현우|서진|누구야|2\.png/u);
+  });
+
+  it("파일마다 번호를 매기고 글자를 못 읽은 회차도 빈 컷을 남긴다. 다시 열 때는 편집 중인 글을 지키고 확인한 뒤에만 지운다", async () => {
+    await images();
+    click("파일마다 한 화");
+    const enable = () => {
+      fireEvent.click(field("기기에서 말풍선 글자도 읽기"));
+      fireEvent.click(field("읽은 대사를 컷별 대본으로 정리"));
+    };
+    enable();
+    device.ocr.mockRejectedValueOnce(new Error("failed")).mockResolvedValue({
+      width: 100, height: 400, bubbles: 1, skippedVertical: 0, skippedEmpty: 0,
+      blocks: [{ kind: "bubble-text", confidence: 0.91, textBox: { x1: 3, x2: 85, y1: 110, y2: 160 }, text: "다른 원고" }],
+    });
+    click("원고 분석하기");
+    await reportReady(2);
+    expect(field("컷별로 정리한 대본").value).toBe("1화\n1컷\n2컷\n2화\n1컷\n2컷\n“다른 원고”");
+    click("복원 대본으로 열기");
+    fill("복원 대본 본문", "내가 쓰던 문장");
+    click("다음 빈 컷 찾기");
+    expect(screen.getByText("번호만 남은 컷이 없어요.")).toBeTruthy();
+    click("웹툰 이미지");
+    pick(first);
+    enable();
+    expect(button("원고 분석하기").disabled).toBe(true);
+    fireEvent.click(rights());
+    click("원고 분석하기");
+    await reportReady(1);
+    expect(screen.queryByRole("button", { name: "복원 대본으로 열기" })).toBeNull();
+    fireEvent.click(rights());
+    expect(screen.queryByLabelText("컷별로 정리한 대본")).toBeNull();
+    expect(field("읽은 대사를 컷별 대본으로 정리").checked).toBe(false);
+    click("복원 대본");
+    click("복원본 지우기");
+    click("계속 편집");
+    expect(field("복원 대본 본문").value).toBe("내가 쓰던 문장");
+    click("복원본 지우기");
+    click("복원본 버리기");
+    expect(button("현재 대본").getAttribute("aria-pressed")).toBe("true");
+    expect(screen.queryByRole("button", { name: "복원 대본" })).toBeNull();
+    expect(create).not.toHaveBeenCalled();
+  });
+
+  it.each(["분석 닫기", "계정 변경", "작품 변경"])("%s 뒤 복원 대본과 직접 고친 글을 남기지 않는다", async change => {
+    let revision = 1;
+    vi.spyOn(auth, "getAuthSessionRevision").mockImplementation(() => revision);
+    const view = await images();
+    fireEvent.click(field("기기에서 말풍선 글자도 읽기"));
+    fireEvent.click(field("읽은 대사를 컷별 대본으로 정리"));
+    device.ocr.mockResolvedValue({ width: 100, height: 400, bubbles: 1, skippedVertical: 0, skippedEmpty: 0,
+      blocks: [{ kind: "bubble-text", confidence: 0.95, textBox: { x1: 2, x2: 84, y1: 10, y2: 49 }, text: "복원검토전용" }] });
+    click("원고 분석하기");
+    await reportReady(1);
+    click("복원 대본으로 열기");
+    fill("복원 대본 본문", field("복원 대본 본문").value + "\n고친글검증");
+    if (change === "계정 변경") {
+      revision++;
+      view.rerender(<StudioEpisodeSequence {...selection} />);
+    } else if (change === "작품 변경") view.rerender(<StudioEpisodeSequence {...selection} projectId="another" />);
+    else {
+      click("분석 닫기");
+      click("웹툰·대본 분석");
+    }
+    window.dispatchEvent(new Event("pagehide"));
+    expect(screen.queryByLabelText("복원 대본 본문")).toBeNull();
+    expect(screen.queryByRole("button", { name: "복원 대본" })).toBeNull();
+    expect(JSON.stringify([localStorage, sessionStorage])).not.toMatch(/복원검토전용|고친글검증/u);
+    expect(create).not.toHaveBeenCalled();
+  });
+
+  it("두 번째 장에서 취소하면 첫 장의 대사도 버리고, 파일 변경 뒤에는 다시 선택해야 한다", async () => {
+    await images();
+    fireEvent.click(field("기기에서 말풍선 글자도 읽기"));
+    fireEvent.click(field("읽은 대사를 컷별 대본으로 정리"));
+    let finish: (value: unknown) => void = () => undefined;
+    const result = { width: 100, height: 400, bubbles: 1, skippedVertical: 0, skippedEmpty: 0,
+      blocks: [{ kind: "bubble-text", confidence: 0.9, textBox: { x1: 3, x2: 80, y1: 10, y2: 50 }, text: "취소할 문장" }] };
+    device.ocr.mockResolvedValueOnce(result).mockReturnValueOnce(new Promise(resolve => { finish = resolve; }));
+    click("원고 분석하기");
+    await waitFor(() => expect(device.ocr).toHaveBeenCalledTimes(2));
+    click("분석 취소");
+    await act(async () => { finish(result); });
+    expect(screen.getByText(/분석을 취소했어요/)).toBeTruthy();
+    expect(device.release).toHaveBeenCalledTimes(2);
+    expect(screen.queryByLabelText("컷별로 정리한 대본")).toBeNull();
+    pick(first);
+    expect(field("읽은 대사를 컷별 대본으로 정리").checked).toBe(false);
+    expect(rights().checked).toBe(false);
+    expect(JSON.stringify([localStorage, sessionStorage])).not.toContain("취소할 문장");
+  });
+
   it("여러 장의 컷 번호를 이은 뒤 같은 대사 위치만 보여 주고 선택한 분량을 가져온다", async () => {
     await images();
     fill("이미지와 대조할 대본", "paste");
@@ -373,6 +514,7 @@ describe("이미지 분석 경계", () => {
     expect(screen.getByText("대본 3컷 · 이미지 4컷 감지")).toBeTruthy();
     expect(screen.getByText("대사 1줄 연결 · 컷 번호가 다른 대사 1줄")).toBeTruthy();
     expect(screen.getByText("대본 2컷 → 이미지 3컷 · 1줄")).toBeTruthy();
+    expect(screen.queryByLabelText("컷별로 정리한 대본")).toBeNull();
     expect(field("1번째 원고 참고할 컷 수").value).toBe("4");
     click("1번째 원고 대본 3컷 참고하기");
     expect(field("1번째 원고 참고할 컷 수").value).toBe("3");
@@ -454,8 +596,11 @@ describe("이미지 분석 경계", () => {
     await images();
     device.ocr.mockRejectedValue(new Error("recognition"));
     fireEvent.click(screen.getByRole("checkbox", { name: /말풍선 글자도/ }));
+    fireEvent.click(field("읽은 대사를 컷별 대본으로 정리"));
     click("원고 분석하기");
     await reportReady(1);
+    expect(screen.getByText(/확실히 읽은 대사가 없어/)).toBeTruthy();
+    expect(screen.queryByLabelText("컷별로 정리한 대본")).toBeNull();
     expect(field("1번째 원고 참고할 컷 수").value).toBe("4");
     expect(screen.getAllByText(/글자를 읽지 못해/)).toHaveLength(2);
     expect(device.release).toHaveBeenCalledTimes(2);

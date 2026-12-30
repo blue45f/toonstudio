@@ -5,17 +5,19 @@ import type { PanelDetectSensitivity } from "../../panel-detect/panel-detect-typ
 import { MAX_STORY_CHAPTERS, MAX_STORY_SCRIPT_CHARS } from "../story-adaptation";
 import type { ReferenceEpisode } from "./episode-reference";
 import type { ImageProgress } from "./read-image-reference";
+import { createScriptRecovery, type RecoveredScript } from "./recovered-script";
 import { ReferenceCheck } from "./ReferenceCheck";
 import type { ComparisonSession } from "./script-comparison";
 import { referenceButton, referenceField } from "./reference-styles";
 import { StudioReferencePlan, type ReferenceDestination } from "./StudioReferencePlan";
+import { RecoveredEditor, StudioRecoveredScript } from "./StudioRecoveredScript";
 
 interface Props extends ReferenceDestination {
   readonly title: string;
   readonly body: string;
 }
 
-type Input = "current" | "paste" | "images";
+type Input = "current" | "paste" | "images" | "recovered";
 const fileOrder = new Intl.Collator("ko", { numeric: true });
 
 export function StudioEpisodeReference({ title, body, ...destination }: Props) {
@@ -26,6 +28,9 @@ export function StudioEpisodeReference({ title, body, ...destination }: Props) {
   const [files, setFiles] = useState<readonly File[]>([]);
   const [licensed, setLicensed] = useState(false);
   const [recognize, setRecognize] = useState(false);
+  const [recover, setRecover] = useState(false);
+  const [transcript, setTranscript] = useState<RecoveredScript>();
+  const [recovered, setRecovered] = useState<string | null>(null);
   const [compare, setCompare] = useState<"none" | "current" | "paste">("none");
   const [combine, setCombine] = useState(true);
   const [sensitivity, setSensitivity] = useState<PanelDetectSensitivity>("normal");
@@ -42,6 +47,7 @@ export function StudioEpisodeReference({ title, body, ...destination }: Props) {
   }, []);
 
   const reset = () => {
+    setTranscript(undefined);
     setEpisodes([]);
     setError("");
     setCancelled(false);
@@ -53,10 +59,12 @@ export function StudioEpisodeReference({ title, body, ...destination }: Props) {
     setFiles([]);
     setLicensed(false);
     setRecognize(false);
+    setRecover(false);
     setCompare("none");
   };
   const comparing = mode === "images" && compare !== "none";
-  const script = mode === "current" || (comparing && compare === "current") ? body : text;
+  const script = mode === "recovered" ? recovered ?? ""
+    : mode === "current" || (comparing && compare === "current") ? body : text;
   const tooManyFiles = mode === "images" && files.length > MAX_STORY_CHAPTERS;
   const overLimit = tooManyFiles || ((mode !== "images" || comparing) && script.length > MAX_STORY_SCRIPT_CHARS);
   const ready = mode === "images" ? files.length && licensed && (!comparing || script.trim()) : script.trim();
@@ -91,7 +99,9 @@ export function StudioEpisodeReference({ title, body, ...destination }: Props) {
         const { readImageReference, imageFailure } = await import("./read-image-reference");
         if (signal.aborted) return;
         try {
+          const recovery = licensed && recognize && recover ? createScriptRecovery() : undefined;
           const result = await readImageReference(files, {
+            onDialogue: recovery?.read,
             signal, licensed, sensitivity, recognize, combine, comparison, title: t("한 화로 묶은 원고", "Pages from one episode"),
             onProgress(value) {
               if (signal.aborted) return;
@@ -99,7 +109,10 @@ export function StudioEpisodeReference({ title, body, ...destination }: Props) {
               setProgress(value);
             },
           });
-          if (!signal.aborted) setEpisodes(result);
+          if (!signal.aborted) {
+            setEpisodes(result);
+            setTranscript(recovery?.finish(result.map(item => item.count), destination.ko));
+          }
         } catch (cause) {
           if (signal.aborted) return;
           const name = files[fileIndex]?.name ?? "";
@@ -114,7 +127,9 @@ export function StudioEpisodeReference({ title, body, ...destination }: Props) {
       } else {
         const { readScriptReference } = await import("./read-script-reference");
         if (signal.aborted) return;
-        const result = readScriptReference(script, mode === "current" ? title : t("붙여 넣은 대본", "Pasted script"), mode === "paste");
+        const name = mode === "current" ? title : mode === "recovered"
+          ? t("복원 대본", "Recovered script") : t("붙여 넣은 대본", "Pasted script");
+        const result = readScriptReference(script, name, mode !== "current");
         if ("episodes" in result) setEpisodes(result.episodes);
         else setError({
           empty: t("분석할 대본을 넣어 주세요.", "Provide a script to analyze."),
@@ -145,14 +160,19 @@ export function StudioEpisodeReference({ title, body, ...destination }: Props) {
   const sources = { current: t("현재 대본", "Current script"), paste: t("여러 화 붙여넣기", "Paste scripts"), images: t("웹툰 이미지", "Webtoon images") };
   return <section aria-label={t("원고 분석", "Manuscript analysis")} className="min-w-0 space-y-3 text-fg"
     onChange={event => event.stopPropagation()}>
-    <p className="leading-6">{t("이 기기에서만 분석해요. 컷 수와 직접 고른 사건만 초안에 쓰고 원본은 옮기지 않아요.",
-      "Analysis runs on this device. Drafts use only panel counts and ideas you choose. Source material stays here.")}</p>
+    <p className="leading-6">{t("이 기기에서만 분석해요. 새 화에는 고른 분량과 소재, 사건, 연출 지문을 쓸 수 있어요. 이미지에서 읽은 대사를 그대로 넣지 않아요.",
+      "Analysis stays on this device. Use the lengths, motifs, events and stage directions you choose. Recognized dialogue is not copied into new episodes.")}</p>
     <fieldset disabled={busy} className="min-w-0 space-y-2">
       <legend className="sr-only">{t("분석할 원고", "Source material")}</legend>
       <div className="flex flex-wrap gap-2">
         {(["current", "paste", "images"] as const).map(key => <button type="button" key={key} className={referenceButton}
           aria-pressed={mode === key} onClick={() => select(key)}>{sources[key]}</button>)}
+        {recovered !== null && <button type="button" className={referenceButton}
+          aria-pressed={mode === "recovered"} onClick={() => select("recovered")}>{t("복원 대본", "Recovered script")}</button>}
       </div>
+      {mode === "recovered" && recovered !== null && <RecoveredEditor value={recovered}
+        onChange={value => { reset(); setRecovered(value); }}
+        onDiscard={() => { select("current"); setRecovered(null); }} />}
       {mode === "current" && !body.trim() && <p>{t("현재 대본이 비어 있어요. 다른 대본이나 이미지를 골라 주세요.",
         "The current script is empty. Choose another script or image.")}</p>}
       {mode === "images" && <label className="block font-semibold">{t("이미지와 대조할 대본", "Compare images with")}
@@ -181,6 +201,7 @@ export function StudioEpisodeReference({ title, body, ...destination }: Props) {
               const list = Array.from(event.currentTarget.files ?? []);
               reset();
               setLicensed(false);
+              setRecover(false);
               setFiles(list.sort((a, b) => fileOrder.compare(a.name, b.name)));
             }} />
         </label>
@@ -208,7 +229,9 @@ export function StudioEpisodeReference({ title, body, ...destination }: Props) {
           </select>
         </label>
         <ReferenceCheck label={t("기기에서 말풍선 글자도 읽기", "Read bubble text on this device")} checked={recognize}
-          onChange={value => { reset(); setRecognize(value); }} />
+          onChange={value => { reset(); setRecognize(value); setRecover(false); }} />
+        {recognize && <ReferenceCheck label={t("읽은 대사를 컷별 대본으로 정리", "Build a script from recognized dialogue")}
+          checked={recover} onChange={value => { reset(); setRecover(value); }} />}
         {comparing && <p className="text-sm leading-6">{combine
           ? t("여러 장을 한 화로 이어 대본 한 편과 비교해요.", "Compare all pages as one episode with a single script.")
           : t("파일 이름의 숫자 순서와 대본의 회차 순서대로 한 편씩 비교해요.", "Compare files in numeric filename order with scripts in the order entered.")}
@@ -219,7 +242,7 @@ export function StudioEpisodeReference({ title, body, ...destination }: Props) {
         {recognize && <p className="leading-6">{t("처음엔 글자 인식 모델 약 24.5MB와 실행 파일을 받아요. 원고는 전송하지 않아요. 세로쓰기는 건너뛰어요.",
           "First use downloads about 24.5 MB of model data plus the runtime. Images stay here. Vertical text is skipped.")}</p>}
         <ReferenceCheck label={t(PANEL_IMPORT_RIGHTS_STATEMENT_KO, "I own or have permission to use these images.")}
-          checked={licensed} onChange={value => { reset(); setLicensed(value); }} />
+          checked={licensed} onChange={value => { reset(); setLicensed(value); if (!value) setRecover(false); }} />
       </>}
       {overLimit && <p role="alert">{tooManyFiles ? t(`한 번에 ${MAX_STORY_CHAPTERS}장까지 골라 주세요.`,
         `Choose up to ${MAX_STORY_CHAPTERS} images at once.`) : t("한 번에 12만 자까지 읽을 수 있어요.", "Supply up to 120,000 characters at once.")}</p>}
@@ -236,6 +259,8 @@ export function StudioEpisodeReference({ title, body, ...destination }: Props) {
     </button>}
     {cancelled && <p role="status">{t("분석을 취소했어요. 기획과 대본은 그대로예요.", "Analysis cancelled. Plans and scripts are unchanged.")}</p>}
     {error && <p role="alert">{error}</p>}
+    {mode === "images" && licensed && recognize && recover && transcript && <StudioRecoveredScript result={transcript}
+      onOpen={recovered === null ? value => { setRecovered(value); select("recovered"); } : undefined} />}
     {episodes.length > 0 && <StudioReferencePlan {...destination} episodes={episodes} />}
   </section>;
 }

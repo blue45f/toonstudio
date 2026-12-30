@@ -4,8 +4,8 @@ import { detectCliffhangerKind } from "../../storyworld/reverse-analysis/reverse
 import { buildStudioStoryAdaptationPlan, incompleteStoryPlan, MAX_STORY_CHAPTERS, MAX_STORY_SCRIPT_CHARS } from "../story-adaptation";
 import { readSubplotCues } from "../story-subplots";
 import type { ReferenceEpisode } from "./episode-reference";
+import { panelMarker } from "./script-markers";
 
-const cut = /^(?:\[\s*)?(?:(?:컷|CUT|PANEL)\s*#?(\d{1,4})|(\d{1,4})\s*컷)(?=$|[\]\s:：.\-–—])\s*\]?(?:\s*[:：.\-–—])?\s*(.*)$/iu;
 const scene = /^(?:\[\s*)?(?:장면|씬|S#|SCENE)\s*\d{1,4}(?=$|[\]\s:：.\-–—])/iu;
 
 function scriptMetrics(episode: EpisodeSource, onDialogue?: (panel: number, text: string) => void): ReferenceEpisode {
@@ -15,7 +15,7 @@ function scriptMetrics(episode: EpisodeSource, onDialogue?: (panel: number, text
   let scenes = 0;
   const content = episode.rawText.split(/\r?\n/u).map(raw => {
     const line = raw.trim();
-    const marker = cut.exec(line);
+    const marker = panelMarker.exec(line);
     if (marker) {
       const number = Number(marker[1] ?? marker[2]);
       const last = panels.at(-1);
@@ -29,7 +29,14 @@ function scriptMetrics(episode: EpisodeSource, onDialogue?: (panel: number, text
     }
     return marker ? marker[3] ?? "" : line;
   });
-  const { lines } = extractEpisodeLines({ ...episode, rawText: content.join("\n") });
+  const parsed = extractEpisodeLines({ ...episode, rawText: content.join("\n") });
+  // 온전히 큰따옴표로 묶인 말풍선은 안에 인용문이 있거나 220자를 넘어도 한 대사다.
+  const lines = parsed.lines.map(line => {
+    const raw = content[line.lineIndex] ?? "";
+    if (!raw.startsWith("“") || !raw.endsWith("”")) return line;
+    const text = raw.slice(1, -1).trim();
+    return text ? { ...line, kind: "dialogue" as const, text, speakerName: undefined } : line;
+  });
   const speakers = new Set<string>();
   const unnumberedCues = new Set<string>();
   let dialogue = 0;
