@@ -1,21 +1,14 @@
 import { useMemo, useState } from "react";
 
-import type { BubbleEl, El } from "../studio-element-model";
+import type { El } from "../studio-element-model";
 import {
   createDuoInteractionScene,
   DEFAULT_FACE_SURFACE_GUIDES,
   renderDuo3dSceneWithSurfaceGuideAndCastShadows,
   type DuoInteractionPresetId,
 } from "./cut-duo-3d-pose-and-surface-paint-engine";
-import {
-  createMannequinCamera,
-  createMannequinLight,
-  createMannequinRig,
-  renderMannequinCutCameraPreview,
-  snapMannequinRigToGround,
-} from "./cut-inline-mannequin-3d-studio-engine";
-import { stitchVerticalWebtoonStripRgba } from "./cut-multiformat-export-and-drama-bridge";
-import { buildSampleCharacterCutRgba, triggerBinaryDownload } from "./cut-production-browser-io";
+import { createMannequinLight } from "./cut-inline-mannequin-3d-studio-engine";
+import { triggerBinaryDownload } from "./cut-production-browser-io";
 import { encodeRgbaToPngDataUrl, planCutProductionKonvaCommit } from "./cut-production-psd-and-canvas-plan";
 import {
   createCutRgbaBuffer,
@@ -45,6 +38,7 @@ import {
   buildProcessTimelapseAndProvenancePackage,
   planAndSliceWebtoonStripSmart,
   SLICE_PLATFORM_PRESETS,
+  type LocalProcessProvenanceLedger,
   type ProtectedSliceRect,
   type SlicePlatformId,
 } from "./cut-smart-slice-cloak-and-timelapse-engine";
@@ -148,16 +142,36 @@ function compositeVisibleLayersRgba(layers: readonly CutProductionLayer[]): CutR
   return out;
 }
 
-function downloadRgbaPng(rgba: CutRgbaBuffer, filename: string): boolean {
+function encodeRgbaPng(rgba: CutRgbaBuffer): Uint8Array {
   const b64 = encodeRgbaToPngDataUrl(rgba).split(",")[1] ?? "";
-  if (!b64) return false;
-  try {
-    const bin = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
-    triggerBinaryDownload(bin, "image/png", filename);
-    return true;
-  } catch {
-    return false;
+  if (!b64) throw new Error("분할 PNG 변환에 실패했어요.");
+  return Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
+}
+
+function resizeCutForSlice(src: CutRgbaBuffer, width: number): CutRgbaBuffer {
+  const height = Math.max(1, Math.round(src.height * width / src.width));
+  if (height > CUT_MAX_DIMENSION_PX) throw new Error("이 작화 결과는 현재 분할 해상도 상한을 초과해요.");
+  const out = createCutRgbaBuffer(width, height);
+  for (let y = 0; y < height; y += 1) {
+    const sy = Math.min(src.height - 1, Math.floor(y * src.height / height));
+    for (let x = 0; x < width; x += 1) {
+      const sx = Math.min(src.width - 1, Math.floor(x * src.width / width));
+      const si = (sy * src.width + sx) * 4;
+      const di = (y * width + x) * 4;
+      for (let channel = 0; channel < 4; channel += 1) out.data[di + channel] = src.data[si + channel] ?? 0;
+    }
   }
+  return out;
+}
+
+/** These derivative actions have no source-lineage contract for external or AI inputs yet. */
+export function globalProSourceError(pipe: Pick<ReturnType<typeof useStudioCutProductionPipeline>, "output" | "referenceRgba" | "busy">): string | null {
+  if (pipe.busy) return "진행 중인 컷 작화가 끝날 때까지 기다려 주세요.";
+  if (!pipe.output || !pipe.output.layers.some((layer) => layer.visible && layer.opacity > 0)) return "먼저 5단계 컷 작화에서 온디바이스 결과를 만들어 주세요.";
+  if (pipe.output.usedEngine !== "local" || pipe.output.layers.some((layer) => layer.source.isServerAi) || pipe.referenceRgba) {
+    return "AI·외부 참조 원본의 권리와 출처를 유지하는 연결이 준비되지 않아 이 변형·내보내기는 지원하지 않아요.";
+  }
+  return null;
 }
 
 export function useStudioCutGlobalProActions(
@@ -179,7 +193,7 @@ export function useStudioCutGlobalProActions(
   const [ltPreviewUrl, setLtPreviewUrl] = useState<string | null>(null);
 
   const [typesetLang, setTypesetLang] = useState<AutoTypesetLang>("en");
-  const [glossaryText, setGlossaryText] = useState("서연=Seoyeon, 민재=Minjae");
+  const [glossaryText, setGlossaryText] = useState("");
   const [typesetReport, setTypesetReport] = useState<SmartTypesetEpisodeReport | null>(null);
   const [regionalSummary, setRegionalSummary] = useState<string | null>(null);
 
@@ -197,18 +211,21 @@ export function useStudioCutGlobalProActions(
     inkColor: pipe.lockedDna.styleDna.lineColorHex || DEFAULT_CUT_CHARACTER_PALETTE.inkColor,
   } : DEFAULT_CUT_CHARACTER_PALETTE), [pipe.lockedDna]);
 
-  const getWorkingRgba = (): CutRgbaBuffer => {
-    const composite = pipe.output ? compositeVisibleLayersRgba(pipe.output.layers) : null;
-    if (composite) return composite;
-    if (pipe.referenceRgba) return pipe.referenceRgba;
-    return buildSampleCharacterCutRgba(WORK_W, WORK_H, activePalette);
+  const sourceError = globalProSourceError(pipe);
+  const getWorkingRgba = (): CutRgbaBuffer | null => {
+    if (sourceError || !pipe.output) {
+      pipe.setErrorMessage(sourceError ?? "실제 작화 결과가 없어요.");
+      return null;
+    }
+    return compositeVisibleLayersRgba(pipe.output.layers);
   };
 
-  const getWorkingLineartRgba = (): CutRgbaBuffer => {
-    const line = pipe.output?.layers.find((l) => l.role === "lineart")?.rgba;
+  const getWorkingLineartRgba = (): CutRgbaBuffer | null => {
+    const src = getWorkingRgba();
+    if (!src) return null;
+    const line = pipe.output?.layers.find((l) => l.role === "lineart" && l.visible && l.opacity > 0)?.rgba;
     if (line) return line;
-    const sample = getWorkingRgba();
-    return convertRgbaToLinesAndScreentones({ rgba: sample, pattern: "dot", lpi: 55, angleDeg: 45, toneLevels: 2, inkHex: activePalette.inkColor }).lineartLayer.rgba;
+    return convertRgbaToLinesAndScreentones({ rgba: src, pattern: "dot", lpi: 55, angleDeg: 45, toneLevels: 2, inkHex: activePalette.inkColor }).lineartLayer.rgba;
   };
 
   const commitLayers = (
@@ -263,13 +280,17 @@ export function useStudioCutGlobalProActions(
   };
 
   const runPuppetWarpCommit = () => {
-    const res = applyPuppetWarpToRgba(getWorkingRgba(), PUPPET_PRESET_PINS[puppetBend], { layerName: `퍼펫 변형 (${PUPPET_QUICK_BEND_LABELS[puppetBend]})` });
+    const src = getWorkingRgba();
+    if (!src) return;
+    const res = applyPuppetWarpToRgba(src, PUPPET_PRESET_PINS[puppetBend], { layerName: `퍼펫 변형 (${PUPPET_QUICK_BEND_LABELS[puppetBend]})` });
     commitLayers([res.warpedLayer], nextId("puppet"), res.summaryKo);
   };
 
   const runGapCloseFillCommit = () => {
+    const lineartRgba = getWorkingLineartRgba();
+    if (!lineartRgba) return;
     const res = fillFromReferenceLineartWithGapClose({
-      lineartRgba: getWorkingLineartRgba(),
+      lineartRgba,
       seeds: [
         { xRatio: 0.5, yRatio: 0.24, colorHex: activePalette.skin ?? "#F6D8C6" },
         { xRatio: 0.5, yRatio: 0.54, colorHex: activePalette.primaryOutfit ?? "#355C8C" },
@@ -280,8 +301,10 @@ export function useStudioCutGlobalProActions(
   };
 
   const runLtScreentoneCommit = () => {
+    const src = getWorkingRgba();
+    if (!src) return;
     const res = convertRgbaToLinesAndScreentones({
-      rgba: getWorkingRgba(), pattern: ltPattern, lpi: ltLpi, angleDeg: 45, toneLevels: ltLevels, inkHex: activePalette.inkColor,
+      rgba: src, pattern: ltPattern, lpi: ltLpi, angleDeg: 45, toneLevels: ltLevels, inkHex: activePalette.inkColor,
     });
     if (commitLayers(res.layers, nextId("lt"), res.summaryKo)) {
       setLtPreviewUrl(encodeRgbaToPngDataUrl(res.shadowToneLayer.rgba));
@@ -290,6 +313,7 @@ export function useStudioCutGlobalProActions(
 
   const runRegionalInpaintCommit = () => {
     const src = getWorkingRgba();
+    if (!src) return;
     const plan = buildRegionalPromptMaskPlan({
       width: src.width, height: src.height,
       slots: [
@@ -306,6 +330,7 @@ export function useStudioCutGlobalProActions(
 
   const runOutpaintVerticalCommit = () => {
     const src = getWorkingRgba();
+    if (!src) return;
     const maxPadY = Math.floor((CUT_MAX_DIMENSION_PX - src.height) / 2);
     if (maxPadY < 1) {
       pipe.setErrorMessage("이미 최대 세로 해상도에 도달해 더 확장할 수 없어요.");
@@ -333,70 +358,86 @@ export function useStudioCutGlobalProActions(
   };
 
   const runSmartVerticalSlice = () => {
-    const sample = getWorkingRgba();
-    const strip = stitchVerticalWebtoonStripRgba([sample, sample, sample], 36);
-    const visibleBubbles = model.elements.filter((e): e is Extract<El, { type: "bubble" }> => e.type === "bubble" && !e.hidden);
-    const protectedRects: ProtectedSliceRect[] = visibleBubbles.length > 0
-      ? visibleBubbles.map((b: BubbleEl) => ({
-          id: b.id, x: Math.max(0, Math.round((b.x / Math.max(1, model.canvasW)) * strip.width)),
-          y: Math.max(0, Math.round((b.y / Math.max(1, model.canvasH)) * strip.height)),
-          width: Math.max(8, Math.round((b.width / Math.max(1, model.canvasW)) * strip.width)),
-          height: Math.max(8, Math.round((b.height / Math.max(1, model.canvasH)) * strip.height)),
-          kind: "bubble",
-        }))
-      : [{ id: "guard-center", x: 16, y: Math.round(strip.height * 0.45), width: strip.width - 32, height: 48, kind: "bubble" }];
-    const preset = SLICE_PLATFORM_PRESETS[slicePlatform];
-    const scaledMaxHeight = Math.max(2, Math.round(sample.width * (preset.maxSliceHeightPx / preset.targetWidthPx)));
-    const sliced = planAndSliceWebtoonStripSmart({
-      stripRgba: strip,
-      protectedRects,
-      platformId: slicePlatform,
-      maxSliceHeightOverridePx: scaledMaxHeight,
-    });
-    const slug = SLICE_FILENAME_SLUGS[slicePlatform];
-    for (const slice of sliced.slices) {
-      const part = String(slice.index + 1).padStart(2, "0");
-      if (!downloadRgbaPng(slice.rgba, `toonstudio-smart-slice-${slug}-${part}.png`)) {
-        pipe.setErrorMessage("분할 PNG 변환에 실패했어요.");
-        return;
+    const source = getWorkingRgba();
+    if (!source) return;
+    setSliceSummary(null);
+    try {
+      const preset = SLICE_PLATFORM_PRESETS[slicePlatform];
+      const strip = resizeCutForSlice(source, preset.targetWidthPx);
+      const { speechBubbleBoxes, usesFallbackDefaults, width, height } = pipe.cutContext;
+      const protectedRects: ProtectedSliceRect[] = usesFallbackDefaults ? [] : speechBubbleBoxes.map((box) => ({
+        x: Math.round(box.x * strip.width / width), y: Math.round(box.y * strip.height / height),
+        width: Math.max(1, Math.round(box.width * strip.width / width)),
+        height: Math.max(1, Math.round(box.height * strip.height / height)), kind: "bubble",
+      }));
+      // Keep the uncompressed PNG fallback within the selected size cap as well.
+      const maxRowsByPngBytes = Math.max(2, Math.floor((preset.maxFileSizeKb * 1024 - 32768) / (4 * strip.width + 1)));
+      const sliced = planAndSliceWebtoonStripSmart({
+        stripRgba: strip, protectedRects, platformId: slicePlatform,
+        maxSliceHeightOverridePx: Math.min(preset.maxSliceHeightPx, maxRowsByPngBytes),
+      });
+      if (sliced.protectedViolationsCount > 0) throw new Error("선택한 분할 규격으로는 말풍선 영역을 피할 수 없어요.");
+      const files = sliced.slices.map((slice) => ({
+        bytes: encodeRgbaPng(slice.rgba),
+        name: `toonstudio-smart-slice-${SLICE_FILENAME_SLUGS[slicePlatform]}-${String(slice.index + 1).padStart(2, "0")}.png`,
+      }));
+      if (files.some((file) => file.bytes.byteLength > preset.maxFileSizeKb * 1024)) {
+        throw new Error("선택한 규격의 PNG 파일 크기 제한을 초과해 다운로드하지 않았어요.");
       }
+      for (const file of files) triggerBinaryDownload(file.bytes, "image/png", file.name);
+      pipe.setErrorMessage(null);
+      const summary = `현재 작화 결과 1컷 ${source.width}×${source.height}px → ${strip.width}×${strip.height}px · 말풍선 미합성 · PNG ${files.length}개 다운로드 요청`;
+      setSliceSummary(summary);
+      pipe.setStatusMessage(summary);
+    } catch (error) {
+      pipe.setErrorMessage(error instanceof Error ? error.message : "분할 PNG 준비에 실패했어요.");
     }
-    const summaryKo = `현재 컷 3회 반복 예시 스트립 ${sliced.slices.length}개 모두 저장됨 · ${sliced.summaryKo}`;
-    setSliceSummary(summaryKo);
-    pipe.setStatusMessage(summaryKo);
   };
 
   const runAntiScrapingCloakCommit = () => {
+    const src = getWorkingRgba();
+    if (!src) return;
     const res = applyAntiScrapingCloakFilter({
-      rgba: getWorkingRgba(),
-      strength01: cloakStrengthPct / 100,
+      rgba: src, strength01: cloakStrengthPct / 100,
       creatorSignature: creatorSignature.trim() || "toonstudio-creator",
     });
-    if (commitLayers([res.protectedLayer], nextId("cloak"), res.summaryKo)) {
-      setCloakSummary(res.summaryKo);
+    const summary = `시각 신호 필터 적용 · PSNR ${res.psnrDb.toFixed(1)} dB (수집·학습 방지 효과 미검증)`;
+    if (commitLayers([{ ...res.protectedLayer, name: "실험적 시각 신호 필터" }], nextId("cloak"), summary)) {
+      setCloakSummary(summary);
     }
   };
 
   const exportTimelapseProvenancePackage = () => {
-    const rig = snapMannequinRigToGround(createMannequinRig({ palette: activePalette }));
-    const step1 = renderMannequinCutCameraPreview(rig, createMannequinCamera(), createMannequinLight(), 120, 160).rgba;
-    const now = new Date().toISOString();
-    const hasServerAiLineart = Boolean(pipe.output?.layers.some((l) => l.role === "lineart" && l.source.isServerAi));
-    const hasServerAiFinish = Boolean(pipe.output?.layers.some((l) => l.visible && l.source.isServerAi));
-    const pkg = buildProcessTimelapseAndProvenancePackage({
-      titleKo: pipe.output ? "작업 공정 타임랩스 · 출처 증빙" : "작업 공정 타임랩스 · 출처 증빙 (예시(샘플 기반))",
-      stages: [
-        { stageId: "s1-guide", labelKo: "1단계 구도 밑그림", rgba: step1, timestampIso: now, isServerAi: false },
-        { stageId: "s2-lineart", labelKo: "2단계 선화 정리", rgba: getWorkingLineartRgba(), timestampIso: now, isServerAi: hasServerAiLineart },
-        { stageId: "s3-finish", labelKo: "3단계 채색 마감", rgba: getWorkingRgba(), timestampIso: now, isServerAi: hasServerAiFinish },
-      ],
-    });
-    setTimelapsePreviewUrl(encodeRgbaToPngDataUrl(pkg.contactSheetRgba));
-    triggerBinaryDownload(new TextEncoder().encode(pkg.manifestJson), "application/json;charset=utf-8", `toonstudio-process-provenance-${nextId("log")}.json`);
-    pipe.setStatusMessage(pkg.summaryKo);
+    if (!getWorkingRgba() || !pipe.output) return;
+    try {
+      const capturedAt = new Date().toISOString();
+      const layers = pipe.output.layers.filter((layer) => layer.visible && layer.opacity > 0);
+      const pkg = buildProcessTimelapseAndProvenancePackage({
+        titleKo: "현재 작화 레이어 스냅샷",
+        stages: layers.map((layer) => ({
+          stageId: layer.id, labelKo: layer.name, rgba: layer.rgba, timestampIso: capturedAt, isServerAi: false,
+        })),
+      });
+      // A capture made now is not a recorded editing history or proof of human authorship.
+      const ledger = JSON.parse(pkg.manifestJson) as LocalProcessProvenanceLedger;
+      const report = {
+        reportKind: "toonstudio-layer-snapshot", formatRevision: 1, capturedAt,
+        note: "현재 작화 레이어의 스냅샷이며 실제 시간순 작업기록 또는 제작·권리 증빙이 아닙니다.",
+        layers: ledger.stages.map(({ stageId, labelKo, width, height, sha256, hashMode }) => ({
+          id: stageId, labelKo, width, height, sha256, hashMode,
+        })),
+      };
+      setTimelapsePreviewUrl(encodeRgbaToPngDataUrl(pkg.contactSheetRgba));
+      triggerBinaryDownload(new TextEncoder().encode(JSON.stringify(report, null, 2)), "application/json;charset=utf-8", `toonstudio-layer-snapshot-${nextId("log")}.json`);
+      pipe.setErrorMessage(null);
+      pipe.setStatusMessage(`현재 레이어 ${layers.length}개 스냅샷 JSON 다운로드 요청 (작업 이력·권리 증빙 아님)`);
+    } catch (error) {
+      pipe.setErrorMessage(error instanceof Error ? error.message : "레이어 스냅샷을 준비하지 못했어요.");
+    }
   };
 
   return {
+    sourceError,
     duoPreset, setDuoPreset, duoHeightDiffCm, setDuoHeightDiffCm, duoShowGuides, setDuoShowGuides, duoPreviewUrl, duoSummary,
     renderAndOptionallyCommitDuo,
     puppetBend, setPuppetBend, gapClosePx, setGapClosePx, expandTrapPx, ltPattern, setLtPattern, ltLpi, ltLevels, ltPreviewUrl,

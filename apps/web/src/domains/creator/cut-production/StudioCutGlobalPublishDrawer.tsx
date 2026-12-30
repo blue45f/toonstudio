@@ -27,14 +27,15 @@ export function StudioCutGlobalPublishDrawer({
   return (
     <details className="rounded-xl border border-line bg-card/60 p-3">
       <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 text-sm font-bold text-fg">
-        <span>4. 글로벌 로컬화 · 영역 복원/확장 · 스마트 세로 분할 · 보호 필터 · 제작 증빙</span>
+        <span>4. 언어별 식자 · 영역 복원/확장 · 스마트 세로 분할 · 시각 신호 필터 · 레이어 스냅샷</span>
         <span className="shrink-0 rounded-md border border-line bg-panel px-2 py-0.5 text-xs font-semibold text-fg-2 tabular-nums">
           {AUTO_TYPESET_LANG_LABELS[pro.typesetLang]} · {SLICE_PLATFORM_PRESETS[pro.slicePlatform].targetWidthPx}px
         </span>
       </summary>
       <div className="mt-3 space-y-4 border-t border-line pt-3">
+        {pro.sourceError ? <p className="text-xs text-fg-2">{pro.sourceError}</p> : null}
         <div className="space-y-2">
-          <h4 className="text-xs font-bold text-fg">영역 프롬프트·로컬 복원/세로 확장 · 용어집 고정 4개국어 자동 식자</h4>
+          <h4 className="text-xs font-bold text-fg">고정 영역 로컬 복원/세로 확장 · 언어별 줄맞춤과 용어 치환 (번역하지 않음)</h4>
           <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
             <label className="space-y-1 text-xs font-semibold text-fg-2">
               <span>목표 언어</span>
@@ -67,10 +68,10 @@ export function StudioCutGlobalPublishDrawer({
             <button type="button" disabled={pipe.locked} className={BTN_PRIMARY} onClick={pro.runSmartTypesetCommit}>
               말풍선 스마트 자동 식자 적용 (₩0)
             </button>
-            <button type="button" disabled={pipe.locked} className={BTN} onClick={pro.runRegionalInpaintCommit}>
+            <button type="button" disabled={pipe.locked || Boolean(pro.sourceError)} className={BTN} onClick={pro.runRegionalInpaintCommit}>
               영역 마스크·로컬 복원 삽입 (₩0)
             </button>
-            <button type="button" disabled={pipe.locked} className={BTN} onClick={pro.runOutpaintVerticalCommit}>
+            <button type="button" disabled={pipe.locked || Boolean(pro.sourceError)} className={BTN} onClick={pro.runOutpaintVerticalCommit}>
               세로 스크롤 아웃페인트 확장 (₩0)
             </button>
           </div>
@@ -83,7 +84,7 @@ export function StudioCutGlobalPublishDrawer({
         </div>
 
         <div className="space-y-2 border-t border-line pt-3">
-          <h4 className="text-xs font-bold text-fg">말풍선 회피 스마트 분할 · 무단 수집 방지 보호 필터 · 타임랩스/출처 원장</h4>
+          <h4 className="text-xs font-bold text-fg">현재 작화 래스터 분할(말풍선 미합성) · 실험적 시각 신호 · 레이어 스냅샷</h4>
           <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
             <label className="space-y-1 text-xs font-semibold text-fg-2">
               <span>세로 분할 플랫폼 규격</span>
@@ -126,20 +127,20 @@ export function StudioCutGlobalPublishDrawer({
             </label>
           </div>
           <div className="flex flex-wrap gap-2">
-            <button type="button" className={BTN} onClick={pro.runSmartVerticalSlice}>
-              말풍선 회피 스마트 분할 PNG
+            <button type="button" disabled={Boolean(pro.sourceError)} className={BTN} onClick={pro.runSmartVerticalSlice}>
+              현재 작화 래스터 스마트 분할 PNG
             </button>
-            <button type="button" disabled={pipe.locked} className={BTN} onClick={pro.runAntiScrapingCloakCommit}>
-              무단 수집 방지 보호 필터 삽입 (₩0)
+            <button type="button" disabled={pipe.locked || Boolean(pro.sourceError)} className={BTN} onClick={pro.runAntiScrapingCloakCommit}>
+              실험적 시각 신호 필터 삽입 (₩0)
             </button>
-            <button type="button" className={BTN_PRIMARY} onClick={pro.exportTimelapseProvenancePackage}>
-              공정 시트 미리보기 · 출처 원장 JSON
+            <button type="button" disabled={Boolean(pro.sourceError)} className={BTN_PRIMARY} onClick={pro.exportTimelapseProvenancePackage}>
+              현재 레이어 스냅샷 · JSON
             </button>
           </div>
           {pro.sliceSummary ? <p className="rounded-lg border border-line bg-panel px-3 py-2 text-xs text-fg-2 tabular-nums">{pro.sliceSummary}</p> : null}
           {pro.cloakSummary ? <p className="rounded-lg border border-line bg-panel px-3 py-2 text-xs text-fg-2 tabular-nums">{pro.cloakSummary}</p> : null}
           {pro.timelapsePreviewUrl ? (
-            <img src={pro.timelapsePreviewUrl} alt="제작 공정 타임랩스 콘택트 시트 미리보기" className="mx-auto max-h-36 max-w-full rounded-lg border border-line bg-[#FAF8F3] object-contain p-1" />
+            <img src={pro.timelapsePreviewUrl} alt="현재 레이어 스냅샷 시트 미리보기" className="mx-auto max-h-36 max-w-full rounded-lg border border-line bg-[#FAF8F3] object-contain p-1" />
           ) : null}
         </div>
       </div>

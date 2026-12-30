@@ -97,7 +97,8 @@ export function StudioCutMannequinProToolsDrawer({
         </div>
 
         <div className="space-y-2 border-t border-line pt-3">
-          <h4 className="text-xs font-bold text-fg">2D 퍼펫 변형 · 참조 선화 틈새 채우기 · LT 선화/스크린톤 변환</h4>
+          <h4 className="text-xs font-bold text-fg">2D 퍼펫 변형 · 틈새 채우기 · LT 선화/스크린톤 변환</h4>
+          {pro.sourceError ? <p className="text-xs text-fg-2">{pro.sourceError}</p> : null}
           <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
             <label className="space-y-1 text-xs font-semibold text-fg-2">
               <span>퍼펫 동작 프리셋</span>
@@ -146,13 +147,13 @@ export function StudioCutMannequinProToolsDrawer({
             </label>
           </div>
           <div className="flex flex-wrap gap-2">
-            <button type="button" disabled={pipe.locked} className={BTN} onClick={pro.runPuppetWarpCommit}>
+            <button type="button" disabled={pipe.locked || Boolean(pro.sourceError)} className={BTN} onClick={pro.runPuppetWarpCommit}>
               2D 퍼펫 변형 삽입 (₩0)
             </button>
-            <button type="button" disabled={pipe.locked} className={BTN} onClick={pro.runGapCloseFillCommit}>
+            <button type="button" disabled={pipe.locked || Boolean(pro.sourceError)} className={BTN} onClick={pro.runGapCloseFillCommit}>
               참조 선화 틈새 채우기 삽입 (₩0)
             </button>
-            <button type="button" disabled={pipe.locked} className={BTN_PRIMARY} onClick={pro.runLtScreentoneCommit}>
+            <button type="button" disabled={pipe.locked || Boolean(pro.sourceError)} className={BTN_PRIMARY} onClick={pro.runLtScreentoneCommit}>
               LT 선화·스크린톤 {pro.ltLevels}층 삽입 (₩0)
             </button>
           </div>
