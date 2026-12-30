@@ -3,6 +3,7 @@ import { useEffect, useEffectEvent } from "react";
 import type { Dispatch, RefObject, SetStateAction } from "react";
 
 import type { StudioBg3dModelImportActions } from "./studio-bg3d-editor-model-import-actions";
+import { fetchStudioBg3dEssentialGlbAsFile } from "./studio-bg3d-essential-pose-prop-catalog";
 import { placeStageCatalogProp, type captureStageCatalogPropCamera, type StudioCatalogPropHost } from "./studio-stage-catalog-prop-placement";
 
 interface CatalogModelSeedOptions {
@@ -48,7 +49,6 @@ export function useStudioBg3dCatalogModelSeed({
         }
         let placed: boolean;
         if (item.sceneProp) {
-          const { fetchStudioBg3dEssentialGlbAsFile } = await import("./studio-bg3d-essential-pose-prop-catalog");
           if (signal.aborted) return;
           const file = await fetchStudioBg3dEssentialGlbAsFile(item.sceneProp, fetch, signal);
           if (signal.aborted) return;

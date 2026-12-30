@@ -1,6 +1,10 @@
 import { createContext } from "react";
 import type { StudioServerFreeImageReference } from "../workspace/server-ai-client";
-import type { StudioBg3dCaptureAdapter } from "./studio-bg3d-capture-adapter";
+import {
+  captureStudioBg3dRaster,
+  getStudioBg3dCaptureSourceSize,
+  type StudioBg3dCaptureAdapter,
+} from "./studio-bg3d-capture-adapter";
 
 export const StoryRenderCapture = createContext<((signal: AbortSignal) => Promise<string>) | null>(null);
 
@@ -30,7 +34,6 @@ export async function captureStoryRender(
   background: string,
   signal: AbortSignal,
 ): Promise<string> {
-  const { captureStudioBg3dRaster, getStudioBg3dCaptureSourceSize } = await import("./studio-bg3d-capture-adapter");
   const source = getStudioBg3dCaptureSourceSize(adapter);
   const scale = Math.min(1, 1280 / Math.max(source.width, source.height));
   const width = Math.max(1, Math.round(source.width * scale));

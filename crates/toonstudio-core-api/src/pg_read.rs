@@ -8,14 +8,12 @@ use std::time::Duration;
 
 use deadpool_postgres::{Manager, ManagerConfig, Pool, RecyclingMethod};
 use tokio::runtime::{Builder as RuntimeBuilder, Runtime};
-use tokio_postgres::config::SslMode;
 use tokio_postgres::types::ToSql;
 use tokio_postgres::{Config as PgConfig, NoTls, Row};
 use tokio_postgres_rustls::MakeRustlsConnect;
 
 use crate::pg_tls::{
     build_tls_client_config, parse_pg_dsn, redact_pg_error_text, ParsedPgDsn, PgConnectionMode,
-    PgTlsMode,
 };
 
 const CONNECT_TIMEOUT: Duration = Duration::from_secs(5);
@@ -101,35 +99,7 @@ pub(crate) fn build_startup_options(parsed: &ParsedPgDsn) -> Option<String> {
 pub(crate) fn build_tokio_pg_config(parsed: &ParsedPgDsn) -> PgConfig {
     build_connection_config(parsed, APPLICATION_NAME, build_startup_options(parsed))
 }
-pub(crate) fn build_connection_config(
-    parsed: &ParsedPgDsn,
-    app: &str,
-    options: Option<String>,
-) -> PgConfig {
-    let mut cfg = PgConfig::new();
-    cfg.host(&parsed.host);
-    cfg.port(parsed.port);
-    if let Some(user) = &parsed.user {
-        cfg.user(user);
-    }
-    if let Some(password) = &parsed.password {
-        cfg.password(password);
-    }
-    if let Some(dbname) = &parsed.dbname {
-        cfg.dbname(dbname);
-    }
-    cfg.application_name(app);
-    cfg.connect_timeout(CONNECT_TIMEOUT);
-    if let Some(options) = options {
-        cfg.options(&options);
-    }
-    cfg.ssl_mode(if parsed.tls_mode == PgTlsMode::Disable {
-        SslMode::Disable
-    } else {
-        SslMode::Require
-    });
-    cfg
-}
+pub(crate) use toonstudio_db_ops::build_connection_config;
 pub(crate) fn build_shared_pg_runtime() -> Result<Arc<Runtime>, String> {
     RuntimeBuilder::new_multi_thread()
         .worker_threads(2)

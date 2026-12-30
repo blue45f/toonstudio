@@ -16,6 +16,11 @@ import {
   type ShotReverseSolvedCamera,
 } from "./studio-shot-reverse-camera";
 
+import {
+  admitStudioVrmPhotoPoseFile,
+  inspectStudioVrmPhotoPoseImage,
+  StudioVrmPhotoPoseError,
+} from "../vrm/studio-vrm-photo-pose";
 import { StudioArtworkSelectionContext } from "../cuttoon-editor/studio-artwork-selection";
 import { captureStudioArtworkValidity } from "../cuttoon-editor/studio-selected-artwork";
 import { resolveStageCameraSubjects, stageDialoguePlacementIssue, type StageDialogueHost } from "./studio-stage-dialogue-pair";
@@ -64,8 +69,6 @@ async function extractRgbaFromImageFile(file: File | string, signal: AbortSignal
   if (typeof document === "undefined") {
     throw new Error("브라우저 캔버스 환경이 아니어서 이미지를 읽을 수 없어요.");
   }
-  const { admitStudioVrmPhotoPoseFile, inspectStudioVrmPhotoPoseImage, StudioVrmPhotoPoseError } =
-    await import("../vrm/studio-vrm-photo-pose");
   signal.throwIfAborted();
   const img = new Image();
   let url: string;

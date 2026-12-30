@@ -1,5 +1,6 @@
 """실제 tar 내용·원본 보존·250 MB 실패 경계를 검사한다."""
 import importlib.util
+import hashlib
 import json
 from pathlib import Path
 import tarfile
@@ -252,7 +253,12 @@ class PreviewPackageTests(unittest.TestCase):
             "assets/recast-navigation.wasm-compat-public-AbCd1234.js",
             "assets/studio-capability-brush-surface-pack-public-AbCd1234.js",
             "assets/studio-capability-unknown-pack-AbCd1234.js",
+            "assets/StudioVirtualSpacePage-public-AbCd1234.js",
             "data/catalog/01.json",
+            "assets/StudioVirtualSpacePage-CXKX8rB7.js",
+            "assets/StoryBeatStoryAtelierWorkbench-DaA35K7G.js",
+            "assets/StudioCharacterSculpt-COSYn4E_.js",
+            "assets/useStudioVrmPoserController-BeGWsMrw.js",
         }
         supplement = {
             "assets/studio-supergap-brush-surface-pack-Cq7FWNir.js",
@@ -287,6 +293,8 @@ class PreviewPackageTests(unittest.TestCase):
             result = preview.package_preview(root, primary_archive, supplement=supplemental_archive)
             self.assertEqual(result["uncompressedBytes"], sum(map(len, base)))
             self.assertEqual(result["supplementalUncompressedBytes"], sum(map(len, supplement)))
+            self.assertEqual(result["supplementalStudioLazyFiles"], 0)
+            self.assertEqual(result["supplementalStudioExtraLazyFiles"], 0)
             for filename, expected in [(primary_archive, base), (supplemental_archive, supplement)]:
                 with tarfile.open(filename) as archive:
                     self.assertEqual(set(archive.getnames()), {"dist/" + name for name in expected})
@@ -428,6 +436,171 @@ class PreviewPackageTests(unittest.TestCase):
                     for name in expected:
                         restored[name] = archive.extractfile("dist/" + name).read()
             self.assertEqual(restored, original)
+
+    def test_budget_overflow_moves_verified_deferred_studio_chunks_without_losing_bytes(self):
+        # PR #4748 production build: these exact names are deferred Studio consumers,
+        # not the public renderer, shared vendor code, or the primary catalog fallback.
+        deferred = {
+            "assets/StoryBeatStoryAtelierWorkbench-DaA35K7G.js",
+            "assets/StudioCutProductionDialog-Z5OgrS-7.js",
+            "assets/StudioHybridDccDialog-BCvKVBlR.js",
+            "assets/studio-bg3d-precision-tools-Dw_f1dew.js",
+            "assets/revision-compare.worker-zOG1SHmN.js",
+        }
+        primary = {
+            "index.html", "offline-draw/bootstrap.js", "assets/app-AbCd1234.js",
+            "assets/useStudioVrmPoserController-AbCd1234.js",
+            "assets/StudioVirtualSpacePage-AbCd1234.js",
+            "data/catalog/00.json", "data/home.json", "data/tags.json",
+            "i18n/app/nav/ko.json", "i18n/app/nav/en.json",
+            "brand/ink-tide/scenes/scene-small.webp",
+        }
+        for name in deferred:
+            stem = name[:-12]
+            primary.add(f"{stem}-public-AbCd1234.js")
+            primary.add(f"{stem}.js")
+            primary.add(f"{stem}-AbCd123.js")
+            primary.add(f"{stem}-AbCd12345.js")
+            primary.add(f"{stem}-AbCd1234.css")
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp) / "dist"
+            original = {
+                **{name: name.encode() * 8 for name in primary},
+                **{name: name.encode() * 2 for name in deferred},
+            }
+            for name, content in original.items():
+                path = root / name
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_bytes(content)
+            main = Path(temp) / "preview.tar.gz"
+            supplemental = Path(temp) / "supplement.tar.gz"
+            limit = sum(len(original[name]) for name in primary)
+            with patch.object(preview, "MAX_PREVIEW_BYTES", limit):
+                result = preview.package_preview(root, main, supplement=supplemental)
+            self.assertEqual(result["files"], len(primary))
+            self.assertEqual(result["uncompressedBytes"], limit)
+            self.assertEqual(result["supplementalFiles"], len(deferred))
+            self.assertEqual(result["supplementalStudioLazyFiles"], len(deferred))
+            self.assertEqual(result["supplementalStudioExtraLazyFiles"], 0)
+            self.assertEqual(result["supplementalUncompressedBytes"], sum(len(original[name]) for name in deferred))
+            self.assertIn("Extract both archives into the same directory", result["restore"])
+            self.assertIn("deferred Studio", result["restore"])
+            restored_hashes = {}
+            for filename, expected in ((main, primary), (supplemental, deferred)):
+                with tarfile.open(filename) as archive:
+                    self.assertEqual(set(archive.getnames()), {"dist/" + name for name in expected})
+                    for name in expected:
+                        restored_hashes[name] = hashlib.sha256(archive.extractfile("dist/" + name).read()).hexdigest()
+            self.assertEqual(restored_hashes, {name: hashlib.sha256(content).hexdigest() for name, content in original.items()})
+            self.assertEqual({name: (root / name).read_bytes() for name in original}, original)
+            # No overflow: this new tier does not move anything. No supplement: do not silently omit.
+            with patch.object(preview, "MAX_PREVIEW_BYTES", sum(map(len, original.values()))):
+                normal = preview.package_preview(root, main, supplement=supplemental)
+                self.assertEqual(normal["supplementalStudioLazyFiles"], 0)
+                self.assertEqual(normal["files"], len(original))
+                preview.package_preview(root, main)
+                with tarfile.open(main) as archive:
+                    self.assertEqual(set(archive.getnames()), {"dist/" + name for name in original})
+            with patch.object(preview, "MAX_PREVIEW_BYTES", limit):
+                with self.assertRaisesRegex(SystemExit, "exceeds 250 MB"):
+                    preview.package_preview(root, main)
+
+    def test_second_deferred_studio_tier_runs_only_after_first_and_keeps_both_caps(self):
+        first = {
+            "assets/StoryBeatStoryAtelierWorkbench-DaA35K7G.js",
+            "assets/StudioCutProductionDialog-Z5OgrS-7.js",
+            "assets/StudioHybridDccDialog-BCvKVBlR.js",
+            "assets/studio-bg3d-precision-tools-Dw_f1dew.js",
+            "assets/revision-compare.worker-zOG1SHmN.js",
+        }
+        extra = {
+            "assets/useStudioVrmPoserController-BeGWsMrw.js",
+            "assets/StudioCharacterSculpt-COSYn4E_.js",
+            "assets/StudioVirtualSpacePage-CXKX8rB7.js",
+        }
+        primary = {"index.html", "assets/app-AbCd1234.js", "data/catalog/00.json"}
+        for name in extra:
+            stem = name[:-12]
+            primary.update({
+                f"{stem}-public-AbCd1234.js", f"{stem}.js", f"{stem}-AbCd123.js",
+                f"{stem}-AbCd12345.js", f"{stem}-AbCd1234.css",
+            })
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp) / "dist"
+            original = {
+                **{name: name.encode() * 8 for name in primary},
+                **{name: name.encode() * 2 for name in first | extra},
+            }
+            for name, content in original.items():
+                path = root / name
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_bytes(content)
+            main = Path(temp) / "preview.tar.gz"
+            supplement = Path(temp) / "supplement.tar.gz"
+            primary_limit = sum(len(original[name]) for name in primary)
+            first_limit = primary_limit + sum(len(original[name]) for name in extra)
+
+            for limit, expected_main, expected_extra in [
+                (first_limit, primary | extra, set()),
+                (primary_limit, primary, extra),
+            ]:
+                with self.subTest(limit=limit), patch.object(preview, "MAX_PREVIEW_BYTES", limit):
+                    result = preview.package_preview(root, main, supplement=supplement)
+                    self.assertEqual(result["supplementalStudioLazyFiles"], len(first))
+                    self.assertEqual(result["supplementalStudioExtraLazyFiles"], len(expected_extra))
+                    self.assertEqual(result["uncompressedBytes"], limit)
+                    self.assertLessEqual(result["supplementalUncompressedBytes"], limit)
+                    self.assertIn("Extract both archives into the same directory", result["restore"])
+                    if expected_extra:
+                        self.assertIn("VRM poser, character sculpt and virtual-space", result["restore"])
+                    hashes = {}
+                    for file, expected in ((main, expected_main), (supplement, first | expected_extra)):
+                        with tarfile.open(file) as archive:
+                            self.assertEqual(set(archive.getnames()), {"dist/" + name for name in expected})
+                            hashes.update({
+                                name: hashlib.sha256(archive.extractfile("dist/" + name).read()).hexdigest()
+                                for name in expected
+                            })
+                    self.assertEqual(hashes, {
+                        name: hashlib.sha256(content).hexdigest() for name, content in original.items()
+                    })
+                    self.assertEqual({name: (root / name).read_bytes() for name in original}, original)
+
+            previous = (main.read_bytes(), supplement.read_bytes())
+            # Primary too large, or supplemental too large: validate both before replacing either archive.
+            with patch.object(preview, "MAX_PREVIEW_BYTES", primary_limit - 1):
+                with self.assertRaisesRegex(SystemExit, "exceeds 250 MB"):
+                    preview.package_preview(root, main, supplement=supplement)
+                self.assertEqual((main.read_bytes(), supplement.read_bytes()), previous)
+            (root / next(iter(sorted(first)))).write_bytes(b"x" * (primary_limit + 1))
+            with patch.object(preview, "MAX_PREVIEW_BYTES", primary_limit):
+                with self.assertRaisesRegex(SystemExit, "exceeds 250 MB"):
+                    preview.package_preview(root, main, supplement=supplement)
+                self.assertEqual((main.read_bytes(), supplement.read_bytes()), previous)
+                with self.assertRaisesRegex(SystemExit, "exceeds 250 MB"):
+                    preview.package_preview(root, main)
+                self.assertEqual(main.read_bytes(), previous[0])
+
+    def test_deferred_studio_supplement_keeps_exact_creator_lazy_boundaries(self):
+        root = Path(__file__).resolve().parents[1] / "apps/web/src/domains/creator"
+        boundaries = {
+            "planning/StudioEpisodeStoryPage.tsx": 'import("./story-beats/StoryBeatStoryAtelierWorkbench")',
+            "planning/StudioStoryLivingSpecWorkbench.tsx": 'import("./story-beats/StoryBeatStoryAtelierWorkbench")',
+            "cut-production/StudioCutProductionLauncher.tsx": 'import("./StudioCutProductionDialog")',
+            "project/page-modal-lazy-boundaries.ts": 'import("../hybrid-dcc/StudioHybridDccDialog")',
+            "bg3d/useStudioBg3dPrecisionTools.ts": 'import("./studio-bg3d-precision-tools")',
+            "StudioCheckpointPanel.tsx": 'import("./studio-revision-compare-worker-client")',
+            "studio-revision-compare-worker-client.ts": './workspace/revision-compare.worker.ts?worker&url',
+            "studio-page-lazy-ui.ts": 'import("./character-platform/sculpt-workspace/StudioCharacterSculpt")',
+            "character-platform/sculpt-workspace/StudioCharacterSculpt.tsx": 'from "../../vrm/useStudioVrmPoserController"',
+            "vrm/StudioVrmPoser.tsx": 'from "./useStudioVrmPoserController"',
+        }
+        for path, fragment in boundaries.items():
+            with self.subTest(path=path):
+                self.assertIn(fragment, (root / path).read_text())
+        route = root.parent.parent / "app/routes/groups/creator-route-pages.ts"
+        self.assertIn('import("@/domains/creator/virtual-space/StudioVirtualSpacePage")', route.read_text())
+        self.assertEqual(preview.MAX_PREVIEW_BYTES, 250_000_000)
 
     def test_split_archives_are_both_validated_before_write(self):
         with tempfile.TemporaryDirectory() as temp:

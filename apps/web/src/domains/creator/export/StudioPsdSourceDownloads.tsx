@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { parseStudioPsdSource, type StudioPsdSource } from "./studio-psd-source";
+import { downloadStudioPsdSource, parseStudioPsdSource, type StudioPsdSource } from "./studio-psd-source";
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import { subStatusText } from "../status-i18n/studio-sub-status-i18n";
 
@@ -20,7 +20,6 @@ export function StudioPsdSourceDownloads({ pages }: {
     setBusy(true);
     setStatus(null);
     try {
-      const { downloadStudioPsdSource } = await import("./studio-psd-source");
       await downloadStudioPsdSource(source);
       setStatus(subStatusText("studio.subStatus.psd.downloaded", { name: source.name }, "{name} 원본을 내려받았어요."));
     } catch (error) {
