@@ -1,6 +1,8 @@
 import { useId } from "react";
 
 import { STUDIO_BRUSH_OPACITY_RANGE, STUDIO_BRUSH_SIZE_RANGE } from "./studio-draw-ux";
+import { StudioBrushSizePin, StudioBrushSizePinNotice } from "./StudioBrushSizePin";
+import { usePinnedBrushSizes } from "./use-pinned-brush-sizes";
 import { StudioBrushSizePresetGrid } from "../StudioBrushSizePresetGrid";
 import { StudioBrushSettingDiagram } from "./StudioBrushSettingDiagram";
 
@@ -26,14 +28,16 @@ export function StudioInspectorBrushEssentials({
 }: StudioInspectorBrushEssentialsProps) {
   const bt = useBilingual("studio.brushEssentials");
   const sizeId = useId(), opacityId = useId(), diagramHintId = useId();
+  const pins = usePinnedBrushSizes(showSize);
   const opacityPercent = Math.round(opacity * 100);
   const rangeClass = "min-h-11 w-full min-w-0 cursor-pointer accent-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
   return <section aria-label={bt("브러시 기본 설정", "Basic brush settings")} data-studio-brush-essentials="true"
     className="space-y-3 [word-break:keep-all]">
     {showSize ? <div className="space-y-1.5">
-      <div className="flex items-center justify-between gap-2">
+      <div className="flex flex-wrap items-center gap-x-2">
         <label htmlFor={sizeId} className="text-sm font-semibold text-fg">{bt("크기", "Size")}</label>
-        <output htmlFor={sizeId} className="text-sm font-semibold tabular-nums text-fg">{strokeWidth}px</output>
+        <output htmlFor={sizeId} className="me-auto text-sm font-semibold tabular-nums text-fg">{strokeWidth}px</output>
+        <StudioBrushSizePin strokeWidth={strokeWidth} pins={pins} />
       </div>
       <div className="studio-brush-setting-control">
         <StudioBrushSettingDiagram kind="size" value={strokeWidth} color={color} />
@@ -43,7 +47,9 @@ export function StudioInspectorBrushEssentials({
           onPointerUp={(event) => onSizeInteractionEnd(Number(event.currentTarget.value))}
           className={rangeClass} />
       </div>
-      <StudioBrushSizePresetGrid activeSize={strokeWidth} recentSizes={recentSizes} onCommit={onPresetCommit} />
+      <StudioBrushSizePresetGrid activeSize={strokeWidth} recentSizes={recentSizes} pinnedSizes={pins.sizes}
+        color={color} opacity={opacity} onCommit={onPresetCommit} />
+      <StudioBrushSizePinNotice pins={pins} />
     </div> : null}
     <div className="space-y-1.5">
       <div className="flex items-center justify-between gap-2">

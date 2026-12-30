@@ -797,6 +797,7 @@ apps/web/src/domains/creator/brush/StudioBrushEngineProgramControls.test.tsx
 apps/web/src/domains/creator/brush/StudioBrushLibrarySheet.test.tsx
 apps/web/src/domains/creator/brush/StudioBrushOriginalSourceActions.lifecycle.test.tsx
 apps/web/src/domains/creator/brush/StudioBrushOriginalSourceActions.test.tsx
+apps/web/src/domains/creator/brush/StudioBrushSizePins.test.tsx
 apps/web/src/domains/creator/brush/StudioBrushTray.test.tsx
 apps/web/src/domains/creator/brush/StudioBrushUnifiedMediaControls.test.tsx
 apps/web/src/domains/creator/brush/StudioColorQuickPicker.test.tsx
@@ -805,6 +806,7 @@ apps/web/src/domains/creator/brush/StudioDrawNode.oil-wet-into-wet.test.tsx
 apps/web/src/domains/creator/brush/StudioDrawNode.test.tsx
 apps/web/src/domains/creator/brush/StudioDrawNode.wet-paper-environment.test.tsx
 apps/web/src/domains/creator/brush/StudioDualColorWell.test.tsx
+apps/web/src/domains/creator/brush/StudioInspectorBrushEssentials.test.tsx
 apps/web/src/domains/creator/brush/StudioLegacyPigmentStrokeMigration.test.tsx
 apps/web/src/domains/creator/brush/StudioMaterialBrushShape.legacy.test.tsx
 apps/web/src/domains/creator/brush/StudioNativeBrushDocumentInspector.test.tsx
@@ -922,6 +924,7 @@ apps/web/src/domains/creator/brush/studio-oss-brush-kernels.test.ts
 apps/web/src/domains/creator/brush/studio-paper-texture.test.ts
 apps/web/src/domains/creator/brush/studio-pending-catalog-input.test.ts
 apps/web/src/domains/creator/brush/studio-physical-media-texture-bridge.test.ts
+apps/web/src/domains/creator/brush/studio-pinned-brush-sizes.test.ts
 apps/web/src/domains/creator/brush/studio-project-file-brush-version.test.ts
 apps/web/src/domains/creator/brush/studio-screentone-dots-incremental.test.ts
 apps/web/src/domains/creator/brush/studio-stamp-chisel-nib.test.ts

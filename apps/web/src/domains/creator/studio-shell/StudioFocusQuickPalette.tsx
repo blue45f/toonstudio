@@ -1,10 +1,14 @@
-import { X } from "lucide-react";
+import { Pin, X } from "lucide-react";
 import { useEffect, useLayoutEffect, useRef, useSyncExternalStore } from "react";
 
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
 
 import { useStudioColorWorkspace } from "../color/StudioColorWorkspaceContext";
+import { StudioBrushSizePin, StudioBrushSizePinNotice, StudioPinnedBrushSizeStrip } from "../brush/StudioBrushSizePin";
+import { STUDIO_BRUSH_SIZE_RANGE } from "../brush/studio-brush-size-range";
+import { StudioPreciseNumberInput } from "../brush/StudioPreciseNumberInput";
+import { usePinnedBrushSizes } from "../brush/use-pinned-brush-sizes";
 import { VectorIntersectionEraserGlyph } from "../components/StudioVisualControlGlyphs";
 import {
   getStudioFocusQuickControlsSnapshot,
@@ -160,7 +164,10 @@ export function StudioFocusQuickPalette({
   const eraserDisabled = owner?.drawingTools?.blocked || owner?.drawingTools?.activeTool !== "eraser" || !eraser;
 
   const canChangeColor = Boolean(owner || colorWorkspace || onSelectColor);
-  const canChangeStroke = Boolean(owner || onSelectStrokeWidth);
+  const canChangeStroke = Boolean(owner || onSelectStrokeWidth) && !owner?.drawingTools?.blocked;
+  const showSizes = section === "ink" && canChangeStroke;
+  const pins = usePinnedBrushSizes(showSizes);
+  const otherSizes = pins.sizes.filter(size => !QUICK_BRUSH_STROKES.some(preset => preset.width === size));
   const canAddBubble = Boolean(owner || onSelectBubbleVariant);
   const missingAnyControl = !canChangeColor || !canChangeStroke || !canAddBubble;
 
@@ -229,11 +236,11 @@ export function StudioFocusQuickPalette({
     colorWorkspace?.onPrimaryChange(swatch.hex);
   };
 
-  const handlePickStroke = (preset: QuickBrushStrokePreset) => {
+  const handlePickStroke = (width: number) => {
     if (!canChangeStroke) return;
     onEnsurePen();
-    onSelectStrokeWidth?.(preset.width);
-    owner?.setStrokeWidth(preset.width);
+    onSelectStrokeWidth?.(width);
+    owner?.setStrokeWidth(width);
   };
 
   const handlePickBubble = (variant: StudioFocusQuickBubbleVariant) => {
@@ -358,10 +365,18 @@ export function StudioFocusQuickPalette({
           </section>
 
           <section aria-label={bt("브러시 획 굵기", "Brush stroke weight")} className="space-y-1.5">
-            <p className="text-xs font-semibold text-fg-2">{bt("브러시 획", "Brush stroke")}</p>
+            <div className="flex flex-wrap items-center gap-1.5">
+              <p className="me-auto text-xs font-semibold text-fg-2">{bt("굵기", "Size")}</p>
+              {showSizes && <>
+                <StudioPreciseNumberInput touch className="w-[4.25rem]" suffix="px" value={resolvedStrokeWidth}
+                  label={bt("브러시 굵기 숫자", "Brush size number")} {...STUDIO_BRUSH_SIZE_RANGE} onChange={handlePickStroke} />
+                <StudioBrushSizePin pins={pins} strokeWidth={resolvedStrokeWidth} />
+              </>}
+            </div>
             <div role="group" aria-label={bt("브러시 획 3종", "Three brush strokes")} className="grid grid-cols-3 gap-1.5">
               {QUICK_BRUSH_STROKES.map((preset) => {
                 const active = resolvedStrokeWidth === preset.width;
+                const pinned = pins.sizes.includes(preset.width);
                 const label = bt(preset.labelKo, preset.labelEn);
                 return (
                   <button
@@ -369,9 +384,9 @@ export function StudioFocusQuickPalette({
                     type="button"
                     disabled={!canChangeStroke}
                     data-studio-focus-stroke-width={preset.width}
-                    aria-label={`${label} ${preset.chipLabelKo}`}
+                    aria-label={`${label} ${preset.chipLabelKo}${pinned ? bt(" · 고정됨", " · Pinned") : ""}`}
                     aria-pressed={active}
-                    onClick={() => handlePickStroke(preset)}
+                    onClick={() => handlePickStroke(preset.width)}
                     className={cn(
                       "flex min-h-11 flex-col items-center justify-center gap-0.5 rounded-xl px-1.5 py-1.5 text-xs font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-45 motion-reduce:transition-none",
                       active
@@ -388,11 +403,18 @@ export function StudioFocusQuickPalette({
                         strokeLinecap="round"
                       />
                     </svg>
-                    <span className="tabular-nums">{preset.chipLabelKo}</span>
+                    <span className="inline-flex items-center gap-1 tabular-nums">
+                      {pinned && <Pin size={12} aria-hidden className="fill-warn text-fg" />}
+                      {preset.chipLabelKo}
+                    </span>
                   </button>
                 );
               })}
             </div>
+            {showSizes && <>
+              <StudioPinnedBrushSizeStrip sizes={otherSizes} strokeWidth={resolvedStrokeWidth} onChoose={handlePickStroke} />
+              <StudioBrushSizePinNotice pins={pins} />
+            </>}
           </section>
 
           <section aria-label={bt("말풍선 모양", "Speech bubble shapes")} className="space-y-1.5">

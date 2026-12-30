@@ -1,6 +1,8 @@
 import { useState, type PointerEvent as ReactPointerEvent, type ReactElement } from "react";
 
 import { StudioBrushSizeGhost } from "../brush/StudioBrushSizeGhost";
+import { StudioBrushSizePin, StudioBrushSizePinNotice, StudioPinnedBrushSizeStrip } from "../brush/StudioBrushSizePin";
+import { usePinnedBrushSizes } from "../brush/use-pinned-brush-sizes";
 import { StudioPreciseNumberInput } from "../brush/StudioPreciseNumberInput";
 import { STUDIO_BRUSH_OPACITY_RANGE, STUDIO_BRUSH_SIZE_RANGE } from "../brush/studio-brush-size-range";
 import { StudioStrokeSwatchPreview } from "../brush/StudioStrokeSwatchPreview";
@@ -76,7 +78,8 @@ function TuningRow({
 }
 
 /** 폰 `펜` 창의 첫 화면: 지금 설정으로 그은 획, 굵기, 불투명도. 끄는 동안 원고 위에 실제 굵기를 비춘다. */
-export function StudioMobileBrushTuning({ drawMode, color, strokeWidth, brushOpacity, viewScale = 1, opacityAvailable, onStrokeWidth, onOpacity }: {
+export function StudioMobileBrushTuning({ active = true, drawMode, color, strokeWidth, brushOpacity, viewScale = 1, opacityAvailable, onStrokeWidth, onOpacity }: {
+  readonly active?: boolean;
   readonly drawMode: DrawMode;
   readonly color: string;
   readonly strokeWidth: number;
@@ -90,6 +93,8 @@ export function StudioMobileBrushTuning({ drawMode, color, strokeWidth, brushOpa
   const bt = useBilingual("studio.brushTuning");
   const [ghostY, setGhostY] = useState<number | null>(null);
   const erase = drawMode === "eraser";
+  const showPins = active && (drawMode === "pen" || erase);
+  const pins = usePinnedBrushSizes(showPins);
   const percent = Math.round(brushOpacity * 100);
   const shownOpacity = opacityAvailable ? brushOpacity : 1;
   const beginSizeDrag = (event: ReactPointerEvent<HTMLInputElement>) => {
@@ -100,9 +105,13 @@ export function StudioMobileBrushTuning({ drawMode, color, strokeWidth, brushOpa
   const endSizeDrag = () => setGhostY(null);
   return (
     <div className="mb-2.5 space-y-1.5" data-studio-mobile-brush-tuning="true">
-      {drawMode !== "shape" && (
-        <StudioStrokeSwatchPreview color={color} width={drawMode === "pixel" ? 1 : strokeWidth} opacity={shownOpacity} viewScale={viewScale} erase={erase} />
-      )}
+      {drawMode !== "shape" && <div className="flex min-w-0 items-center gap-2">
+        <StudioStrokeSwatchPreview className="min-w-0 flex-1" color={color} width={drawMode === "pixel" ? 1 : strokeWidth} opacity={shownOpacity} viewScale={viewScale} erase={erase} />
+        {showPins && pins.sizes.length > 0 && <div key={pins.sizes[0]} className="max-w-[44%] shrink-0">
+          <StudioPinnedBrushSizeStrip sizes={pins.sizes} strokeWidth={strokeWidth} onChoose={onStrokeWidth} />
+        </div>}
+        {showPins && <StudioBrushSizePin strokeWidth={strokeWidth} pins={pins} />}
+      </div>}
       {drawMode !== "pixel" ? (
         <TuningRow
           key={`${drawMode}-width`}
@@ -131,6 +140,7 @@ export function StudioMobileBrushTuning({ drawMode, color, strokeWidth, brushOpa
           onChange={(next) => onOpacity(next / 100)}
         />
       ) : null}
+      {showPins && <StudioBrushSizePinNotice pins={pins} />}
       {ghostY !== null ? (
         <StudioBrushSizeGhost centerY={ghostY} diameter={strokeWidth * viewScale} color={color} opacity={shownOpacity} erase={erase} />
       ) : null}
