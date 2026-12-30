@@ -616,6 +616,7 @@ apps/web/src/domains/creator/bg3d/studio-bg3d-room-build-host.test.tsx
 apps/web/src/domains/creator/bg3d/studio-bg3d-room-builder-cutaway.test.ts
 apps/web/src/domains/creator/bg3d/studio-bg3d-room-furniture.test.ts
 apps/web/src/domains/creator/bg3d/studio-bg3d-room-parts-canonical.test.ts
+apps/web/src/domains/creator/bg3d/studio-bg3d-runtime-asset-quality.test.ts
 apps/web/src/domains/creator/bg3d/studio-bg3d-runtime-organization.test.ts
 apps/web/src/domains/creator/bg3d/studio-bg3d-scene-document-line-output.test.ts
 apps/web/src/domains/creator/bg3d/studio-bg3d-scene-document-organization.test.ts

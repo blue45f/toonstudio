@@ -2,7 +2,7 @@ import * as THREE from "three";
 import { describe, expect, it } from "vitest";
 
 import { STUDIO_STAGE_TRIPO_SET_EXTRAS } from "./studio-stage-mcp-tripo-set-catalog-extra";
-import { applyStudioBg3dRuntimeAssetQuality } from "./studio-bg3d-runtime-asset-quality";
+import { applyStudioBg3dRuntimeAssetQuality, applyStudioRuntimeTextureSampling } from "./studio-bg3d-runtime-asset-quality";
 
 function texture(width = 8, height = 8): THREE.Texture {
   const result = new THREE.Texture();
@@ -24,6 +24,19 @@ function applyQuality(root: THREE.Object3D, qualityBudget = 1, maxAnisotropy = 8
 }
 
 describe("imported asset runtime quality", () => {
+  it("늦게 붙은 표면과 전체 모델을 같은 한도로 처리하고 재업로드하지 않는다", () => {
+    const map = texture();
+    const model = mesh(new THREE.MeshBasicMaterial({ map }));
+    const renderer = { getMaxAnisotropy: () => 32 };
+    applyStudioRuntimeTextureSampling([map], renderer);
+    expect(map.anisotropy).toBe(16);
+    const version = map.version;
+    applyStudioBg3dRuntimeAssetQuality(model, { renderer, castShadow: true, receiveShadow: true });
+    expect(map.version).toBe(version);
+    applyStudioRuntimeTextureSampling([map, map], renderer, 0.5);
+    expect(map.anisotropy).toBe(8);
+    expect(map.version).toBe(version + 1);
+  });
   it("취조실의 지나치게 반짝이는 한 장의 재질만 고치고 원본 지도와 편집값은 유지한다", () => {
     const room = STUDIO_STAGE_TRIPO_SET_EXTRAS.find(item => item.id === "tripo-stage-police-interrogation");
     if (!room) throw new Error("취조실 검증 자료를 찾지 못했어요.");

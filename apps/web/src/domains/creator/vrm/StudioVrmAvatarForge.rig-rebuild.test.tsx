@@ -40,7 +40,7 @@ function fakeRenderer(canvas: HTMLCanvasElement): never {
     setAnimationLoop: noop,
     shadowMap: { enabled: false, type: 0 },
     xr: { enabled: false, addEventListener: noop, removeEventListener: noop, setAnimationLoop: noop, isPresenting: false },
-    capabilities: {},
+    capabilities: { getMaxAnisotropy: () => 8 },
     info: { autoReset: true, reset: noop },
     outputColorSpace: "srgb",
     toneMapping: 0,
@@ -182,6 +182,23 @@ describe("StudioVrmAvatarForge after the proportion rig rebuilds the normalized 
         mesh.removeFromParent();
         mesh.geometry.dispose();
         mesh.material.dispose();
+      }
+    }
+  });
+
+  it("장착물을 추가하지 않아도 생성·광택 조절·복귀 시 모발 텍스처에 기기 품질을 적용한다", async () => {
+    const vrm = createAuthoringPoseVrm();
+    const { show, state } = await mountForge(vrm);
+    for (const shine of [state.hair.shine, 0.83, state.hair.shine]) {
+      await show({ ...state, hair: { ...state.hair, shine } });
+      const hair = attachedForgeGroups(vrm)[0]?.getObjectByName("ToonStudioAvatarForgeHair_AuthoredMerged");
+      if (!(hair instanceof THREE.Mesh) || !(hair.material instanceof THREE.ShaderMaterial)) {
+        throw new Error("모발 재질을 찾지 못했습니다.");
+      }
+      for (const key of ["map", "normalMap", "matcapTexture"]) {
+        const texture: unknown = hair.material.uniforms[key]?.value;
+        expect(texture).toBeInstanceOf(THREE.Texture);
+        expect(texture).toMatchObject({ anisotropy: 8 });
       }
     }
   });

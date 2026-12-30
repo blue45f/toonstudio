@@ -1,6 +1,7 @@
 import { createPortal, getRootState } from "@react-three/fiber";
 import { Fragment, useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
+import { applyStudioRuntimeTextureSampling } from "../bg3d/studio-bg3d-runtime-asset-quality";
 
 import {
   createStudioVrmAuthoredHairGeometry,
@@ -455,6 +456,7 @@ export function StudioVrmAvatarForge({
     void shapeKey;
     return fit ? createHairSurface(fit) : null;
   }, [fit, shapeKey]);
+  const portal = useRef<THREE.Group>(null);
   const hairObject = hairSurface?.hairObject ?? null;
   const faceObject = useMemo(() => {
     if (!fit || !faceDecoration.faceAccents?.some(accent => accent.enabled && accent.intensity > 0)) return null;
@@ -468,7 +470,12 @@ export function StudioVrmAvatarForge({
   useLayoutEffect(() => () => hairSurface?.release(), [hairSurface]);
   useLayoutEffect(() => () => hairMaterials?.dispose(), [hairMaterials]);
   useLayoutEffect(() => {
-    if (hairMaterials) hairSurface?.update(stableHair, hairParts, hairMaterials.update(stableHair));
+    if (!hairMaterials || !hairSurface) return;
+    const bundle = hairMaterials.update(stableHair);
+    // 소품을 장착할 때만 전체 모델의 필터가 바뀌면 같은 머리를 재촬영해도 빛 반사가 달라진다.
+    const view = portal.current && getRootState(portal.current);
+    if (view) applyStudioRuntimeTextureSampling(bundle.ownedTextures, view.gl);
+    hairSurface.update(stableHair, hairParts, bundle);
   }, [hairSurface, stableHair, hairParts, hairMaterials]);
   useLayoutEffect(() => fitStudioVrmTiara(vrm.scene, hairSurface?.geometry), [vrm, hairSurface]);
   useLayoutEffect(() => {
@@ -519,7 +526,6 @@ export function StudioVrmAvatarForge({
   }), [vrm, normalizedHead, hairObject, faceObject, safeState, faceController, rigRevision]);
 
   // 패널만 바뀌었을 때 같은 포털에 새 userData를 주면 R3F가 화면 전체를 다시 그린다.
-  const portal = useRef<THREE.Group>(null);
   const portalData = useMemo(() => ({
     [AVATAR_FORGE_MARKER]: true,
     [AVATAR_FORGE_HEAD_FIT]: fit,
