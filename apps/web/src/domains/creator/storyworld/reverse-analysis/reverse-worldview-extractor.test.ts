@@ -31,6 +31,56 @@ const MULTI_EPISODE_SCRIPT = `
 `.trim();
 
 describe("reverse-worldview-extractor", () => {
+  it("말풍선에 적힌 침묵과 연출 지문을 구분하고 인용부호를 한 겹만 벗긴다", () => {
+    const { lines } = extractEpisodeLines({
+      episodeNumber: 8, title: "메아리",
+      rawText: "1컷 “(침묵)”\n2컷 [지우] “내 대답은 “그래””\n3컷 클로즈업: 주먹을 쥔다.\n4컷 (침묵)",
+    });
+    expect(lines.map(line => line.kind)).toEqual(["dialogue", "dialogue", "action", "silence"]);
+    expect(lines[0]?.text).toBe("(침묵)");
+    expect(lines[1]).toMatchObject({ speakerName: "지우", text: "내 대답은 “그래”" });
+    expect(lines[2]?.speakerName).toBeUndefined();
+  });
+
+  it("컷 표기 뒤 대사와 지문을 읽되 근거에는 줄 번호와 원문을 남긴다", () => {
+    const raw = [
+      "1컷 소리: 기다려!", "[컷 2] [은우] 나침반", "CUT #3: 지우：여기야?", "Panel 4 - “어디로?”",
+      "5 컷 (정적)", "6컷", "장소: 항구 창고", "7컷 [클로즈업] 문을 밀친다.", "8컷 [소품: 나침반]",
+    ];
+    const { lines, hasExplicitCutMarkers } = extractEpisodeLines({
+      episodeNumber: 8, title: "항구", rawText: raw.join("\r\n"),
+    });
+    expect(hasExplicitCutMarkers).toBe(true);
+    expect(lines.map(line => line.cutNumber)).toEqual([1, 2, 3, 4, 5, 6, 6, 7, 8]);
+    expect(lines.map(line => line.rawText)).toEqual(raw);
+    expect(lines.map(line => line.lineIndex)).toEqual(raw.map((_, index) => index));
+    expect(lines.filter(line => line.kind === "dialogue").map(line => [line.speakerName, line.text])).toEqual([
+      ["소리", "기다려!"], ["은우", "나침반"], ["지우", "여기야?"], [undefined, "어디로?"],
+    ]);
+    expect(lines[4]?.kind).toBe("silence");
+    expect(lines[5]?.kind).toBe("header");
+    expect(lines[6]?.locationHint).toBe("항구 창고");
+    expect(lines[7]?.shotTags).toContain("CU(클로즈업)");
+    expect(lines[8]?.propHints).toEqual(["나침반"]);
+    expect(lines.filter(line => line.locationHint)).toHaveLength(1);
+  });
+
+  it("회상과 현재, 컷 머리의 장소, 긴 말풍선을 잃지 않는다", () => {
+    const dialogue = "그때 “나침반”이라고 했어. ".repeat(23).trim();
+    const { lines } = extractEpisodeLines({
+      episodeNumber: 8, title: "기억", rawText: [
+        "컷 1 항구 창고 [회상]", "1컷짜리 사진을 본다.", "컷 2 [현재]", "“" + dialogue + "”",
+        "3컷 “4컷”", "5컷까지 아무 말도 없었다.",
+      ].join("\n"),
+    });
+    expect(lines[0]).toMatchObject({ kind: "header", locationHint: "항구 창고", isFlashback: true });
+    expect(lines[1]).toMatchObject({ kind: "narration", cutNumber: 1, isFlashback: true });
+    expect(lines[2]).toMatchObject({ kind: "header", isFlashback: false, cutNumber: 2 });
+    expect(lines[3]).toMatchObject({ kind: "dialogue", text: dialogue, cutNumber: 2 });
+    expect(lines[4]).toMatchObject({ kind: "dialogue", text: "4컷", cutNumber: 3 });
+    expect(lines[5]).toMatchObject({ kind: "narration", cutNumber: 3 });
+  });
+
   it("다중 회차 스크립트·JSON·StoryworldProject 입력을 회차 배열로 파싱한다", () => {
     const fromScript = parseEpisodeSourcesFromText(MULTI_EPISODE_SCRIPT);
     expect(fromScript).toHaveLength(2);

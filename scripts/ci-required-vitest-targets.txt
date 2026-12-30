@@ -1753,6 +1753,7 @@ apps/web/src/domains/creator/storyworld/StudioStoryworldLabPage.test.tsx
 apps/web/src/domains/creator/storyworld/plausibility/StudioStoryPlausibilityHub.test.tsx
 apps/web/src/domains/creator/storyworld/reverse-analysis/StudioReverseWorldviewPanel.test.tsx
 apps/web/src/domains/creator/storyworld/reverse-analysis/reverse-style-dna-extractor.test.ts
+apps/web/src/domains/creator/storyworld/reverse-analysis/reverse-worldview-extractor.test.ts
 apps/web/src/domains/creator/storyworld/studio-storyworld-lab.css.test.ts
 apps/web/src/domains/creator/studio-blend-preview.test.ts
 apps/web/src/domains/creator/studio-browser-kv-authority-boundary.test.ts

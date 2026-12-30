@@ -4,13 +4,11 @@ import { detectCliffhangerKind } from "../../storyworld/reverse-analysis/reverse
 import { buildStudioStoryAdaptationPlan, incompleteStoryPlan, MAX_STORY_CHAPTERS, MAX_STORY_SCRIPT_CHARS } from "../story-adaptation";
 import { readSubplotCues } from "../story-subplots";
 import type { ReferenceEpisode } from "./episode-reference";
-import { panelMarker } from "./script-markers";
-
-const scene = /^(?:\[\s*)?(?:장면|씬|S#|SCENE)\s*\d{1,4}(?=$|[\]\s:：.\-–—])/iu;
+import { panelMarker, sceneMarker } from "./script-markers";
 
 // 따옴표 주변 지문에서 추정한 화자는 복원 대본에 옮기지 않는다.
 function explicitSpeaker(raw: string, name?: string) {
-  if (!name || panelMarker.test(name) || scene.test(name) || /^(?:ep|episode)\.?\s*\d/iu.test(name)) return;
+  if (!name || panelMarker.test(name) || sceneMarker.test(name) || /^(?:ep|episode)\.?\s*\d/iu.test(name)) return;
   const label = /^(?:\[([^\]]+)\]|([^:：]+)[:：])/u.exec(raw.trim());
   const prefix = (label?.[1] ?? label?.[2])?.trim();
   return prefix === name && /^[가-힣A-Za-z][가-힣A-Za-z0-9 ]{0,14}$/u.test(name) ? name : undefined;
@@ -34,20 +32,10 @@ function scriptMetrics(
       panels.push({ number, dialogue: 0, characters: 0, cues: [], written: false });
     }
     indexByLine.push(panels.length - 1);
-    if (scene.test(line)) {
-      scenes++;
-      return line.replace(/^(\[?\s*)SCENE/iu, "$1장면");
-    }
+    if (sceneMarker.test(line)) scenes++;
     return marker ? marker[3] ?? "" : line;
   });
-  const parsed = extractEpisodeLines({ ...episode, rawText: content.join("\n") });
-  // 온전히 큰따옴표로 묶인 말풍선은 안에 인용문이 있거나 220자를 넘어도 한 대사다.
-  const lines = parsed.lines.map(line => {
-    const raw = content[line.lineIndex] ?? "";
-    if (!raw.startsWith("“") || !raw.endsWith("”")) return line;
-    const text = raw.slice(1, -1).trim();
-    return text ? { ...line, kind: "dialogue" as const, text, speakerName: undefined } : line;
-  });
+  const { lines } = extractEpisodeLines({ ...episode, rawText: content.join("\n") });
   const speakers = new Set<string>();
   const unnumberedCues = new Set<string>();
   let dialogue = 0;
