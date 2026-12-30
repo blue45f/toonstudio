@@ -31,14 +31,20 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-async function scene(name: string, thickness: number) {
+const ARTWORK_CONTACT_MODELS = {
+  "toonstudio-hero-v1/academy-female-blazer": "toonstudio-hero-v1/academy-female-blazer.vrm",
+  Sendagaya_Shino: "Sendagaya_Shino.vrm",
+} as const;
+type ArtworkContactModel = keyof typeof ARTWORK_CONTACT_MODELS;
+
+async function scene(name: ArtworkContactModel, thickness: number) {
   const artwork = await createStageArtworkGripFixture(thickness);
   cleanup.push(artwork.dispose);
   const { model, host, entry } = artwork;
   const grip = readStageArtworkGrip(host, model);
   const mesh = readStudioBg3dArtworkPropMesh(entry.root, { normalizationScale: entry.root.scale.x });
   if (!grip || !mesh) throw new Error("원화 소품 검증 실패");
-  const vrm = await loadBundledCharacter(`${name}.vrm`);
+  const vrm = await loadBundledCharacter(ARTWORK_CONTACT_MODELS[name]);
   cleanup.push(() => VRMUtils.deepDispose(vrm.scene));
   vrm.update(0);
   const metrics = measureVrmPropRigMetrics(vrm);
@@ -106,7 +112,7 @@ function expectContact(gaps: Record<string, number>, label: string) {
 }
 
 describe("원화 판형 소품과 연결 인물의 손 접촉", () => {
-  it.each([
+  it.each<{ name: ArtworkContactModel; thickness: number }>([
     { name: "toonstudio-hero-v1/academy-female-blazer", thickness: 0.05 },
     { name: "toonstudio-hero-v1/academy-female-blazer", thickness: 0.09 },
     { name: "Sendagaya_Shino", thickness: 0.05 },
