@@ -1,44 +1,60 @@
 import type { SelPoint, SelectionPolygonSubpath, SelectionSubpath } from "./studio-selection-tools";
 
-/** 반전 마스크의 바깥 경계를 네 개의 순서 있는 덮어쓰기 폴리곤으로 표현한다. */
-export function selectionEdgeStrips(inset: number): SelectionPolygonSubpath[] {
+type EdgeFrame = {
+  inset: number;
+  scale: number;
+  imageAligned: boolean;
+  map: (point: SelPoint) => SelPoint;
+};
+
+const near = (a: SelPoint, b: SelPoint) => Math.abs(a.x - b.x) <= 1e-8 && Math.abs(a.y - b.y) <= 1e-8;
+const subtract = (a: SelPoint, b: SelPoint): SelPoint => ({ x: a.x - b.x, y: a.y - b.y });
+const cross = (a: SelPoint, b: SelPoint): number => a.x * b.y - a.y * b.x;
+
+/** 네 띠를 같은 이미지 경계 또는 변환된 프레임의 로컬 좌표로 만든다. */
+export function selectionEdgeStrips(
+  inset: number, map: (point: SelPoint) => SelPoint = (point) => point,
+): SelectionPolygonSubpath[] {
   const rect = (x1: number, y1: number, x2: number, y2: number): SelectionPolygonSubpath => ({
     mode: "add",
-    points: [{ x: x1, y: y1 }, { x: x2, y: y1 }, { x: x2, y: y2 }, { x: x1, y: y2 }],
+    points: [{ x: x1, y: y1 }, { x: x2, y: y1 }, { x: x2, y: y2 }, { x: x1, y: y2 }].map(map),
   });
   return [rect(0, 0, inset, 1), rect(1 - inset, 0, 1, 1),
     rect(0, 0, 1, inset), rect(0, 1 - inset, 1, 1)];
 }
 
-/** 좌우/상하 반전과 직각 회전 후에도 같은 사각형의 순환·역순 꼭짓점을 인식한다. */
-function sameEdgeRectangle(actual: SelectionSubpath, expected: SelectionPolygonSubpath): boolean {
-  if (actual.kind === "brush" || actual.mode !== "add" || actual.points.length !== 4) return false;
-  const near = (a: SelPoint, b: SelPoint) => Math.abs(a.x - b.x) <= 1e-8 && Math.abs(a.y - b.y) <= 1e-8;
-  return [0, 1, 2, 3].some((start) => [1, -1].some((direction) =>
-    expected.points.every((point, i) => {
-      const candidate = actual.points[(start + direction * i + 4) % 4];
-      return candidate !== undefined && near(candidate, point);
-    }),
-  ));
-}
-
-/** 네 방향 띠 전체가 동일한 두께의 사각형일 때만 경계로 인식한다. */
-export function readSelectionEdgeInset(paths: readonly SelectionSubpath[], start: number): number | null {
+/**
+ * 이동·스케일·회전·반전은 꼭짓점의 순서를 보존한다. 네 띠 전부를 같은
+ * 아핀 프레임으로 복원할 수 있을 때만 경계로 취급한다.
+ */
+export function readSelectionEdgeFrame(paths: readonly SelectionSubpath[], start: number): EdgeFrame | null {
   const group = paths.slice(start, start + 4);
-  const first = group[0];
-  if (group.length !== 4 || !first || first.kind === "brush" || first.points.length !== 4) return null;
-  const xs = first.points.map((point) => point.x);
-  const ys = first.points.map((point) => point.y);
-  const inset = Math.min(Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys));
+  if (group.length !== 4 || group.some((sp) => sp.kind === "brush" || sp.mode !== "add" || sp.points.length !== 4)) return null;
+  const first = group[0], second = group[1];
+  const origin = first?.points[0], inner = first?.points[1], bottom = first?.points[3], right = second?.points[1];
+  if (!origin || !inner || !bottom || !right) return null;
+  const u = subtract(right, origin), v = subtract(bottom, origin);
+  const determinant = cross(u, v);
+  if (!Number.isFinite(determinant) || Math.abs(determinant) <= 1e-8) return null;
+  const inset = cross(subtract(inner, origin), v) / determinant;
   if (!Number.isFinite(inset) || inset <= 0 || inset > 0.45 + 1e-8) return null;
-  const expected = selectionEdgeStrips(Math.min(0.45, inset));
-  const matched = new Set<number>();
-  for (const actual of group) {
-    const index = expected.findIndex((strip, i) => !matched.has(i) && sameEdgeRectangle(actual, strip));
-    if (index < 0) return null;
-    matched.add(index);
-  }
-  return Math.min(0.45, inset);
+  const map = (p: SelPoint): SelPoint => ({
+    x: origin.x + p.x * u.x + p.y * v.x,
+    y: origin.y + p.x * u.y + p.y * v.y,
+  });
+  const expected = selectionEdgeStrips(inset, map);
+  if (!expected.every((strip, i) => strip.points.every((point, j) => {
+    const actual = group[i]?.points[j];
+    return actual !== undefined && near(point, actual);
+  }))) return null;
+  const corners = [{ x: 0, y: 0 }, { x: 1, y: 0 }, { x: 1, y: 1 }, { x: 0, y: 1 }];
+  return {
+    inset: Math.min(0.45, inset),
+    // 균일 스케일은 면적의 제곱근으로 복원한다. 종횡비 보정 회전·반전은 면적을 유지한다.
+    scale: Math.sqrt(Math.abs(determinant)),
+    imageAligned: corners.every((corner) => corners.some((candidate) => near(map(corner), candidate))),
+    map,
+  };
 }
 
 /** 일반 폴리곤의 방사형 확장·축소. 축소 중 중심을 넘는 경로는 폐기한다. */

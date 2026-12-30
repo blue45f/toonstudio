@@ -528,6 +528,33 @@ describe("selectAllPixels / expandContractSelection", () => {
     expect(pointInSelection(restored, { x: 0.5, y: 0.5 })).toBe(false);
   });
 
+  it("크기를 줄인 반전 경계도 화면 거리만큼 재확장하면 띠가 사라진다", () => {
+    const hole = toggleSelectionInvert(addSelectionSubpath(null, "add",
+      rectSelectionPolygon({ x: 0.35, y: 0.35 }, { x: 0.65, y: 0.65 }))!);
+    const contracted = expandContractSelection(hole, -0.1);
+    const scaled = scaleSelection(contracted, 0.5);
+    const point = { x: 0.5, y: 0.28 };
+    expect(pointInSelection(scaled, point)).toBe(false);
+    expect(pointInSelection(expandContractSelection(scaled, 0.1), point)).toBe(true);
+    expect(expandContractSelection(scaled, 0.1)?.subpaths).toHaveLength(1);
+    expect(pointInSelection(expandContractSelection(scaled, -0.05), { x: 0.01, y: 0.5 })).toBe(false);
+  });
+
+  it("이동하거나 직각이 아닌 회전을 한 경계도 같은 거리로 재확장한다", () => {
+    const hole = toggleSelectionInvert(addSelectionSubpath(null, "add",
+      rectSelectionPolygon({ x: 0.35, y: 0.35 }, { x: 0.65, y: 0.65 }))!);
+    const contracted = expandContractSelection(hole, -0.1);
+    const moved = translateSelection(contracted, 0.05, 0);
+    const rotated = rotateSelection(contracted, 15);
+    const movedPoint = { x: 0.10, y: 0.5 };
+    const angle = Math.PI / 12;
+    const rotatedPoint = { x: 0.5 - 0.45 * Math.cos(angle), y: 0.5 - 0.45 * Math.sin(angle) };
+    expect(pointInSelection(moved, movedPoint)).toBe(false);
+    expect(pointInSelection(rotated, rotatedPoint)).toBe(false);
+    expect(pointInSelection(expandContractSelection(moved, 0.1), movedPoint)).toBe(true);
+    expect(pointInSelection(expandContractSelection(rotated, 0.1), rotatedPoint)).toBe(true);
+  });
+
   it("경계 축소 뒤 덮어쓴 경로도 다음 축소에서 이미지 가장자리를 제외한다", () => {
     const hole = toggleSelectionInvert(addSelectionSubpath(null, "add",
       rectSelectionPolygon({ x: 0.35, y: 0.35 }, { x: 0.65, y: 0.65 }))!);

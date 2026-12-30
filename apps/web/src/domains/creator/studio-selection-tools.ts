@@ -26,7 +26,7 @@
  * 모두 결정적(랜덤·Date 없음) — 마칭앤츠도 경과시간을 인자로 받는다.
  */
 
-import { readSelectionEdgeInset, resizeSelectionPolygon, selectionEdgeStrips } from "./studio-selection-resize";
+import { readSelectionEdgeFrame, resizeSelectionPolygon, selectionEdgeStrips } from "./studio-selection-resize";
 
 // ---------------------------------------------------------------------------
 // 타입·상수
@@ -565,13 +565,13 @@ export function expandContractSelection(
   for (let i = 0; i < sel.subpaths.length; i++) {
     const sp = sel.subpaths[i];
     if (!sp) continue;
-    const edgeInset = readSelectionEdgeInset(sel.subpaths, i);
-    if (edgeInset !== null) {
+    const frame = readSelectionEdgeFrame(sel.subpaths, i);
+    if (frame) {
       // 띠 자체의 중심을 이동하지 않고 이미지 안쪽 경계만 정확히 이동한다.
-      const inset = Math.min(0.45, edgeInset + (sel.invert ? -amount : amount));
-      if (inset > 1e-6) nextSubs.push(...selectionEdgeStrips(inset));
+      const inset = Math.min(0.45, frame.inset + (sel.invert ? -amount : amount) / frame.scale);
+      if (inset > 1e-6) nextSubs.push(...selectionEdgeStrips(inset, frame.map));
       i += 3;
-      trailingEdges = i === sel.subpaths.length - 1;
+      trailingEdges = frame.imageAligned && i === sel.subpaths.length - 1;
       continue;
     }
     const delta = selectionPathMode(sp.mode, sel.invert) === "add" ? amount : -amount;
