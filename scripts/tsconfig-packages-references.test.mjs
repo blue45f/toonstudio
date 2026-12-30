@@ -12,6 +12,18 @@ function readJson(relativePath) {
   return JSON.parse(readFileSync(join(ROOT, relativePath), "utf8"));
 }
 
+// CI는 캐시 복원 후 실제 workspace tsc -b를 한 번 실행한다. 그 직후에는
+// 같은 컴파일을 반복하지 않고 이미 만들어진 선언·buildinfo를 검증한다.
+function buildReferences(config) {
+  if (process.env.TOONSTUDIO_VERIFY_EXISTING_TS_REFS === "1") return;
+  const tscBin = join(ROOT, "node_modules", "typescript", "bin", "tsc");
+  const result = spawnSync(process.execPath, [tscBin, "-b", config], {
+    cwd: ROOT,
+    encoding: "utf8",
+  });
+  assert.equal(result.status, 0, `${result.stdout}\n${result.stderr}`);
+}
+
 test("tsconfig.packages.json이 독립 리프 패키지 5개를 프로젝트 참조로 구성한다", () => {
   const solution = readJson("tsconfig.packages.json");
   assert.deepEqual(solution.files, []);
@@ -81,12 +93,7 @@ test("루트 tsconfig.json은 typecheck-shards 호환을 위해 noEmit=true·inc
 });
 
 test("tsc -b tsconfig.packages.json 증분 빌드가 정상 종료하고 리프 패키지 tsbuildinfo 캐시를 생성한다", () => {
-  const tscBin = join(ROOT, "node_modules", "typescript", "bin", "tsc");
-  const result = spawnSync(process.execPath, [tscBin, "-b", "tsconfig.packages.json"], {
-    cwd: ROOT,
-    encoding: "utf8",
-  });
-  assert.equal(result.status, 0, `${result.stdout}\n${result.stderr}`);
+  buildReferences("tsconfig.packages.json");
 
   const solution = readJson("tsconfig.packages.json");
   for (const ref of solution.references) {
@@ -114,12 +121,7 @@ function countDeclarationFiles(dir) {
 }
 
 test("tsc -b tsconfig.workspace-packages.json 빌드가 성공하고 TS 패키지별 .d.ts 선언 캐시를 생성한다", () => {
-  const tscBin = join(ROOT, "node_modules", "typescript", "bin", "tsc");
-  const result = spawnSync(process.execPath, [tscBin, "-b", "tsconfig.workspace-packages.json"], {
-    cwd: ROOT,
-    encoding: "utf8",
-  });
-  assert.equal(result.status, 0, `${result.stdout}\n${result.stderr}`);
+  buildReferences("tsconfig.workspace-packages.json");
 
   const workspaceSolution = readJson("tsconfig.workspace-packages.json");
   for (const ref of workspaceSolution.references) {
@@ -164,4 +166,20 @@ test("web-prod와 모든 web-tests-* 버킷은 동일한 web-refs 확장 및 10�
     false,
     "tsconfig.web-tests-other.json은 allowJs=false로 덮어쓰지 않아야 함",
   );
+});
+
+test("필수 CI는 캐시를 복원한 뒤 workspace 선언을 한 번 빌드하고 그 출력만 검증한다", () => {
+  const workflow = readFileSync(join(ROOT, ".github/workflows/ci.yml"), "utf8");
+  const restore = workflow.indexOf("      - name: Restore TypeScript incremental state\n");
+  const build = workflow.indexOf("      - name: Build workspace project reference declarations\n");
+  const verify = workflow.indexOf("      - name: Verify built workspace reference declarations and contracts\n");
+  assert.ok(restore >= 0 && restore < build && build < verify);
+  assert.match(workflow.slice(build, verify),
+    /\n {8}run: node node_modules\/typescript\/bin\/tsc -b tsconfig\.workspace-packages\.json\n/u);
+  assert.match(workflow.slice(verify),
+    /^ {6}- name: Verify built workspace reference declarations and contracts\n {8}env:\n {10}TOONSTUDIO_VERIFY_EXISTING_TS_REFS: '1'\n {8}run: node --test scripts\/tsconfig-packages-references\.test\.mjs\n/mu);
+  assert.equal([...workflow.matchAll(/scripts\/tsconfig-packages-references\.test\.mjs/gu)].length, 1);
+  const leaf = readJson("tsconfig.packages.json").references.map((ref) => ref.path);
+  const workspace = new Set(readJson("tsconfig.workspace-packages.json").references.map((ref) => ref.path));
+  assert.ok(leaf.every((ref) => workspace.has(ref)), "한 번의 workspace 빌드에 모든 리프가 포함되어야 합니다.");
 });
