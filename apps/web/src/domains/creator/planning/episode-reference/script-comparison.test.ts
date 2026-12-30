@@ -96,6 +96,83 @@ describe("대본과 웹툰 이미지 대조", () => {
     expect(tool.report(0).dialogue).toMatchObject({ matches: [{ script: 2, image: 3, lines: 1 }], unmatched: 1 });
   });
 
+  it("같은 컷에서 이어진 두세 말풍선만 검토 후보로 보여 주고 한 줄 대조와 원문은 분리한다", () => {
+    const tool = session("1화\n1컷 소리: 나침반 기다려.\n2컷 온유: 눈앞에서 사라졌어!\n3컷 지우: 두 손을 뻗어.\n2화\n하은: 나침반 기다려.", 2);
+    tool.readGroup(0, 3, ["나침반", "기다려!"]);
+    tool.readGroup(0, 4, ["눈앞에서", "사라", "졌어"]);
+    tool.read(0, 1, "두 손을 뻗어");
+    const result = tool.report(0);
+    expect(result.dialogue).toEqual({
+      matches: [{ script: 3, image: 1, lines: 1 }], unmatched: 2, repeated: 0, excluded: 0,
+      splits: [{ script: 1, image: 3, bubbles: 2 }, { script: 2, image: 4, bubbles: 3 }],
+    });
+    expect(tool.report(1).dialogue?.splits).toBeUndefined();
+    tool.readGroup(1, 5, ["나침반", "기다려"]);
+    expect(tool.report(1)).toMatchObject({ unit: "line", dialogue: { splits: [{ script: 1, image: 5, bubbles: 2 }] } });
+    expect(JSON.stringify([result, tool])).not.toMatch(/나침반|기다려|소리|손을|사라졌어/u);
+  });
+
+  it("먼저 또는 나중에 한 말풍선이 그대로 연결되면 확정 위치만 남긴다", () => {
+    for (const early of [true, false]) {
+      const tool = session("1컷 하은: 사라진 나침반");
+      if (early) tool.read(0, 7, "사라진 나침반");
+      tool.readGroup(0, 3, ["사라진", "나침반"]);
+      if (!early) tool.read(0, 7, "사라진 나침반");
+      expect(tool.report(0).dialogue).toEqual({
+        matches: [{ script: 1, image: 7, lines: 1 }], unmatched: 0, repeated: 0, excluded: 0,
+      });
+    }
+  });
+
+  it("다른 컷이나 대본에서 반복한 대사, 따로 일치하는 말풍선, 숫자와 짧은 말은 확정하지 않는다", () => {
+    const dual = session("가을: 나침반 기다려");
+    for (const n of [3, 9]) dual.readGroup(0, n, ["나침반", "기다려"]);
+    expect(dual.report(0).dialogue?.splits).toBeUndefined();
+    const off = session("소리: 나침반 기다려", 1, false);
+    off.readGroup(0, 1, ["나침반", "기다려"]);
+    expect(off.report(0).dialogue).toBeUndefined();
+    for (const source of ["나침반 기다려\n소리: 나침반 기다려", "나침반 기다려\n소리: 나침반"]) {
+      const tool = session("소리: " + source);
+      tool.readGroup(0, 1, ["나침반", "기다려"]);
+      expect(tool.report(0).dialogue?.splits).toBeUndefined();
+    }
+    for (const parts of [["기다려"], ["나침반", "나침반"], ["기다려", "12345"], ["왜", "지금이야말로"],
+      ["나를", "봐줘"], ["나침반", "기다려", "마지막", "순간"]]) {
+      const tool = session("소리: " + parts.join(" "));
+      tool.readGroup(0, 1, parts);
+      expect(tool.report(0).dialogue?.splits).toBeUndefined();
+    }
+    const separate = session("소리: 오늘 서둘러야지.\n소리: 오늘!");
+    separate.readGroup(0, 1, ["오늘", "서둘러야지"]);
+    expect(separate.report(0).dialogue?.splits).toBeUndefined();
+    const ordered = session("소리: 나침반 기다려");
+    ordered.readGroup(0, 0, ["나침반", "기다려"]);
+    ordered.readGroup(0, 1, ["기다려", "나침반"]);
+    ordered.readGroup(0, 1, ["나침반!", "기다려"]);
+    expect(ordered.report(0).dialogue?.splits).toBeUndefined();
+  });
+
+  it("컷 경계, 건너뛴 말풍선과 불확실한 글자를 사이에 두고 잇지 않는다", () => {
+    const frame = { x: 0, y: 0, width: 100, height: 120, warnings: [], order: 1, level: "high" as const };
+    const layout = { width: 100, height: 240, level: "high" as const, undetectable: [], panels: [frame, { ...frame, y: 120, order: 2 }] };
+    const bubble = (text: string, y: number, confidence = 0.99) => ({
+      kind: "bubble-text" as const, text, confidence, textBox: { x1: 5, x2: 85, y1: y, y2: y + 25 },
+    });
+    const left = bubble("내일도", 5), right = bubble("기다려", 80);
+    const read = { width: 100, height: 240, bubbles: 2, skippedEmpty: 0, skippedVertical: 0, blocks: [left, right] };
+    function verify(input: ReadBubbles) {
+      const tool = session("세민: 내일도 기다려");
+      const page = measurePage("연습", layout, input, (n, text) => tool.read(0, n, text),
+        (n, parts) => tool.readGroup(0, n, parts));
+      expect(JSON.stringify(page)).not.toMatch(/내일도|기다려/u);
+      return tool.report(0).dialogue?.splits;
+    }
+    expect(verify(read)).toEqual([{ script: 1, image: 1, bubbles: 2 }]);
+    for (const data of [{ ...read, skippedVertical: 1 }, { ...read, skippedEmpty: 1 }, { ...read, height: 238 },
+      { ...read, blocks: [left, bubble("기다려", 140)] }, { ...read, blocks: [left, bubble("모호함", 43, 0.4), right] },
+      { ...read, blocks: [left, bubble("걸침", 108), right] }]) expect(verify(data)).toBeUndefined();
+  });
+
   it("백 편에서 같은 문장을 서로 다른 컷으로 대조한다", () => {
     const tool = session(Array.from({ length: 100 }, (_, i) => `${i + 1}화\n컷 1 소리: 거기 서!`).join("\n"), 100);
     for (let i = 0; i < 100; i++) tool.read(i, i + 1, "거기서");

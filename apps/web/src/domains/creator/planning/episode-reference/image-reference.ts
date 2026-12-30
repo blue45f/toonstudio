@@ -40,6 +40,7 @@ export interface PageAnalysis {
 
 export function measurePage(
   name: string, layout: Layout, read?: ReadBubbles | "failed", onDialogue?: (panel: number, text: string) => void,
+  onGroup?: (panel: number, bubbles: readonly string[]) => void,
 ): PageAnalysis {
   const frames = [...layout.panels].sort((a, b) => a.order - b.order);
   const counts = frames.map(() => ({ dialogue: 0, characters: 0, cues: new Set<string>() }));
@@ -48,6 +49,8 @@ export function measurePage(
   else if (read.width !== layout.width || read.height !== layout.height) ocr = "dimensions";
   else {
     let weak = 0, unplaced = 0, freeText = 0;
+    const groups = onGroup && !layout.undetectable.length && !read.skippedEmpty && !read.skippedVertical
+      ? new Map<number, string[]>() : undefined;
     for (const block of read.blocks) {
       if (block.kind !== "bubble-text") { freeText++; continue; }
       if (!Number.isFinite(block.confidence) || block.confidence > 1
@@ -55,10 +58,21 @@ export function measurePage(
       const index = locateBox(block.textBox, frames);
       const frame = frames[index], tally = counts[index];
       if (!frame || !tally) { unplaced++; continue; }
-      if (layout.level !== "low" && frame.level !== "low" && !frame.warnings.length) onDialogue?.(index + 1, block.text);
+      if (layout.level !== "low" && frame.level !== "low" && !frame.warnings.length) {
+        onDialogue?.(index + 1, block.text);
+        if (groups) {
+          const group = groups.get(index) ?? [];
+          group.push(block.text);
+          groups.set(index, group);
+        }
+      }
       tally.dialogue++;
       tally.characters += Array.from(block.text.replace(/\s/gu, "")).length;
       for (const word of readSubplotCues(block.text)) tally.cues.add(word);
+    }
+    // 위치를 모르는 말풍선이 사이에 있었을 수 있으면 그 장에서는 한 줄을 추정하지 않는다.
+    if (groups && onGroup && !weak && !unplaced) {
+      for (const [index, bubbles] of groups) if (bubbles.length > 1) onGroup(index + 1, bubbles);
     }
     ocr = { bubbles: read.bubbles, weak, unplaced, freeText, skippedEmpty: read.skippedEmpty, skippedVertical: read.skippedVertical };
   }

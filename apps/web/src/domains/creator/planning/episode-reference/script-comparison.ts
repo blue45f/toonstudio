@@ -1,38 +1,45 @@
 import { MAX_STORY_CHAPTERS } from "../story-adaptation";
-import type { ScriptComparison, ScriptPanelMatch } from "./episode-reference";
+import type { ScriptComparison, ScriptPanelMatch, SplitDialogueCandidate } from "./episode-reference";
 import { readScriptReference } from "./read-script-reference";
 
 interface Line {
   readonly script: number;
   occurrences: number;
   image?: number | "multiple";
+  split?: SplitDialogueCandidate | "multiple";
 }
 
 export interface ComparisonSession {
   read: (episode: number, panel: number, text: string) => void;
+  readGroup: (episode: number, panel: number, bubbles: readonly string[]) => void;
   report: (episode: number) => ScriptComparison;
 }
 
-/** 띄어쓰기와 양끝의 따옴표·문장부호만 무시한다. 숫자·기호만 있거나 한두 글자인 말은 단서로 쓰지 않는다. */
-function lineKey(text: string) {
+/** 띄어쓰기와 양끝의 따옴표·문장부호만 무시한다. 한 줄은 세 글자, 분리된 부분은 두 글자 이상이어야 한다. */
+function lineKey(text: string, minimum = 3) {
   const letters = Array.from(text.normalize("NFKC").toLowerCase().replace(/\s/gu, "").replace(/^[“”‘’"'「」『』]+/u, ""));
   while (/[“”‘’"'「」『』.?!…]/u.test(letters.at(-1) ?? "")) letters.pop();
   const key = letters.join("");
-  if (!/\p{L}/u.test(key) || (key.match(/[\p{L}\p{N}]/gu)?.length ?? 0) < 3) return "";
+  if (!/\p{L}/u.test(key) || (key.match(/[\p{L}\p{N}]/gu)?.length ?? 0) < minimum) return "";
   return key;
 }
 
 function collectMatches(lines: Iterable<Line>, excluded: number) {
   let repeated = 0, unmatched = 0;
   const pairs = new Map<string, ScriptPanelMatch>();
-  for (const { script, image, occurrences } of lines) {
+  const splits: SplitDialogueCandidate[] = [];
+  for (const { script, image, occurrences, split } of lines) {
     if (occurrences > 1 || image === "multiple") { repeated += occurrences; continue; }
-    if (image === undefined) { unmatched++; continue; }
+    if (image === undefined) {
+      unmatched++;
+      if (split && split !== "multiple") splits.push(split);
+      continue;
+    }
     const key = `${script}/${image}`;
     pairs.set(key, { script, image, lines: (pairs.get(key)?.lines ?? 0) + 1 });
   }
   const matches = [...pairs.values()].sort((a, b) => a.script - b.script || a.image - b.image);
-  return { matches, repeated, unmatched, excluded };
+  return { matches, repeated, unmatched, excluded, ...(splits.length ? { splits } : {}) };
 }
 
 type Result = { readonly error: "script" | "count" | "numbering" | "size" } | { readonly session: ComparisonSession };
@@ -40,12 +47,17 @@ type Result = { readonly error: "script" | "count" | "numbering" | "size" } | { 
 /** 이미지 처리 중에만 유지하는 대조표다. 대본에 없는 인식 문장은 보관하지 않는다. */
 export function prepareScriptComparison(text: string, count: number, recognize: boolean): Result {
   if (!Number.isSafeInteger(count) || count < 1 || count > MAX_STORY_CHAPTERS) return { error: "count" };
-  const entries = Array.from({ length: count }, () => ({ lines: new Map<string, Line>(), excluded: 0 }));
+  const entries = Array.from({ length: count }, () => ({ lines: new Map<string, Line>(), short: new Set<string>(), excluded: 0 }));
   const result = readScriptReference(text, "", true, recognize ? (i, panel, line) => {
     const entry = entries[i];
     if (!entry) return;
     const key = lineKey(line);
-    if (!key) { entry.excluded++; return; }
+    if (!key) {
+      const short = lineKey(line, 2);
+      if (short) entry.short.add(short);
+      entry.excluded++;
+      return;
+    }
     const prior = entry.lines.get(key);
     if (prior) prior.occurrences++;
     else entry.lines.set(key, { script: panel, occurrences: 1 });
@@ -65,6 +77,17 @@ export function prepareScriptComparison(text: string, count: number, recognize: 
       const line = entries[i]?.lines.get(lineKey(text));
       if (!line) return;
       line.image = line.image === undefined || line.image === panel ? panel : "multiple";
+    },
+    readGroup(i, panel, bubbles) {
+      if (!recognize || !Number.isSafeInteger(panel) || panel < 1 || bubbles.length < 2 || bubbles.length > 3) return;
+      const entry = entries[i];
+      if (!entry) return;
+      // 각각도 대본에 나오는 말이거나 짧은 감탄사·숫자·반복이면 한 줄로 잇지 않는다.
+      const parts = bubbles.map(text => lineKey(text, 2));
+      if (parts.some(part => !part || entry.lines.has(part) || entry.short.has(part)) || new Set(parts).size !== parts.length) return;
+      const line = entry.lines.get(lineKey(bubbles.join(" "), 6));
+      if (!line || line.occurrences !== 1 || line.image !== undefined) return;
+      line.split = line.split ? "multiple" : { script: line.script, image: panel, bubbles: bubbles.length };
     },
     report(i) {
       const entry = entries[i], source = sources[i];

@@ -14,6 +14,7 @@ interface Props {
 export function StudioScriptComparison({ episode, value, order, onCount }: Props) {
   const t = useBilingual("StudioEpisodeSequence");
   const [limit, setLimit] = useState(12);
+  const [splitLimit, setSplitLimit] = useState(8);
   const report = episode.comparison;
   if (!report) return null;
   const { count, dialogue } = report;
@@ -27,6 +28,7 @@ export function StudioScriptComparison({ episode, value, order, onCount }: Props
     : t(`대본 ${count}컷 참고하기`, `Use script count of ${count}`);
   const hasRead = episode.pages?.some(page => typeof page.ocr === "object");
   const matches = dialogue?.matches ?? [];
+  const splits = dialogue?.splits ?? [];
   const shifted = numbered ? matches.filter(pair => pair.image !== pair.script) : [];
   const ordered = numbered ? [...shifted, ...matches.filter(pair => pair.script === pair.image)] : matches;
   const lines = matches.reduce((sum, pair) => sum + pair.lines, 0);
@@ -60,8 +62,27 @@ export function StudioScriptComparison({ episode, value, order, onCount }: Props
         {(dialogue.unmatched + dialogue.excluded + dialogue.repeated > 0) && <p>{t(
           `확인할 대사 ${dialogue.unmatched}줄 · 반복 ${dialogue.repeated}줄 · 짧은 말과 숫자 등 ${dialogue.excluded}줄`,
           `${dialogue.unmatched} unmatched · ${dialogue.repeated} repeated · ${dialogue.excluded} short or numeric lines`)}</p>}
-        <p>{t("띄어쓰기와 양끝 문장부호를 뺀 대사를 비교했어요. 인식이 어렵거나 여러 말풍선으로 나눈 대사는 원고에서 확인해 주세요.",
-          "Compared dialogue ignoring spaces and surrounding punctuation. Check split bubbles and unclear text in the manuscript.")}</p>
+        {splits.length > 0 && <details open>
+          <summary className="min-h-11 cursor-pointer py-2.5 font-semibold">
+            {t(`확인할 대사 중 말풍선이 나뉜 후보 ${splits.length}줄`, `${splits.length} possible split lines to review`)}
+          </summary>
+          <p>{t("같은 컷의 말풍선 2~3개를 순서대로 이으면 대본 한 줄과 맞아요. 연결한 대사 수에서는 뺐어요. 인물과 순서를 원고에서 확인해 주세요.",
+            "Reading 2–3 bubbles from the same panel in order gives one script line. Check the speakers and order. These suggestions are excluded from confirmed matches.")}</p>
+          <ol className="divide-y divide-line tabular-nums" aria-label={t("나뉜 대사 후보", "Possible split dialogue")}>
+            {splits.slice(0, splitLimit).map(pair => <li key={pair.image} className="py-1">
+              {numbered
+                ? t(`대본 ${pair.script}컷 → 이미지 ${pair.image}컷 · 말풍선 ${pair.bubbles}개`,
+                  `Script panel ${pair.script} → Image panel ${pair.image} · ${pair.bubbles} bubbles`)
+                : t(`대본 ${pair.script}번째 대사 → 이미지 ${pair.image}컷 · 말풍선 ${pair.bubbles}개`,
+                  `Dialogue line ${pair.script} → Image panel ${pair.image} · ${pair.bubbles} bubbles`)}
+            </li>)}
+          </ol>
+          {splitLimit < splits.length && <button type="button" className={referenceButton} onClick={() => setSplitLimit(n => n + 8)}>
+            {t("나뉜 대사 더 보기", "Show more split lines")}
+          </button>}
+        </details>}
+        <p>{t("띄어쓰기와 양끝 문장부호를 뺀 뒤 비교해요. 글자가 흐리거나 여러 컷에 걸친 대사는 직접 확인해 주세요.",
+          "Spaces and surrounding punctuation are ignored. Check unclear text and dialogue across multiple panels in the manuscript.")}</p>
       </>)}
   </div>;
 }
