@@ -23,19 +23,20 @@ export interface StudioActiveToolSignals {
   readonly quickMaskArmed?: boolean;
   readonly eyedropperArmed?: boolean;
   readonly quickShapeActive?: boolean;
-  /** Armed pixel-selection surface, when one owns the pointer.
-   * "quick-select" is accepted as well; it has no catalog command and
-   * resolves to null through the lookup below, like "brush" and "wand". */
+  /** 포인터를 사용하는 픽셀 선택 도구. */
   readonly pixelSelectionTool?: SelectionToolKind | "wand" | "quick-select" | null;
 }
 
-const PIXEL_SELECTION_COMMANDS: Readonly<Record<string, string | null>> = Object.freeze({
+type PixelSelectionTool = NonNullable<StudioActiveToolSignals["pixelSelectionTool"]>;
+
+const PIXEL_SELECTION_COMMANDS: Readonly<Record<PixelSelectionTool, string>> = Object.freeze({
   rect: "tool.marquee-rect",
   ellipse: "tool.marquee-ellipse",
   lasso: "tool.lasso",
   "poly-lasso": "tool.lasso",
-  brush: null,
-  wand: null,
+  brush: "tool.selection-brush",
+  wand: "tool.magic-wand",
+  "quick-select": "tool.quick-select",
 });
 
 const DRAW_MODE_COMMANDS: Readonly<Record<DrawMode, string>> = Object.freeze({

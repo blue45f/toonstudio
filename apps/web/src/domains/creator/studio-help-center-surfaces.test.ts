@@ -118,14 +118,14 @@ describe("현재 도구 도움말", () => {
     ).toBe("tool.marquee-ellipse");
   });
 
-  it("카탈로그에 대응 명령이 없는 도구는 지어내지 않고 null 을 낸다", () => {
-    expect(
-      resolveStudioActiveToolCommandId({
-        tool: "draw",
-        drawMode: "pen",
-        pixelSelectionTool: "brush",
-      }),
-    ).toBeNull();
+  it.each([
+    ["brush", "tool.selection-brush", "선택 브러시"],
+    ["quick-select", "tool.quick-select", "빠른 선택"],
+    ["wand", "tool.magic-wand", "자동 선택 (마술봉)"],
+  ] as const)("%s를 쓰는 동안 해당 선택 도구의 도움말을 연다", (pixelSelectionTool, id, label) => {
+    const command = resolveStudioActiveToolCommandId({ tool: "select", drawMode: "pen", pixelSelectionTool });
+    expect(command).toBe(id);
+    expect(buildStudioToolHelp(id)?.label).toBe(label);
   });
 
   it("출하된 작성형 도움말을 실제 그래프에서 확인한다", () => {

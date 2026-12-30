@@ -554,7 +554,7 @@ export function useMainMenuSlice({
     quickMaskArmed,
     eyedropperArmed: eyedropperActive,
     quickShapeActive,
-    pixelSelectionTool: pixelToolGestureArmed ? (pixelTool === "quick-select" ? "wand" : pixelTool) : null,
+    pixelSelectionTool: pixelToolGestureArmed ? pixelTool : null,
   });
   // §15.3 rows whose feature shipped behind a panel and whose only door was the
   // 프로젝트 센터 sheet, the mobile-only tool belt or an inspector tab. Bundled
