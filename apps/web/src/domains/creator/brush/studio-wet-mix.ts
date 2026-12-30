@@ -51,7 +51,7 @@ import {
 } from "./studio-fluid-paint-reference";
 import { averageUnderWetMixTip, layWetMixTip, weightUnderWetMixTip } from "./studio-wet-mix-tip";
 import {
-  applyVividWatercolorEdgeRgba,
+  applyVividWatercolorEdgeRgbaInplace,
   computePerBristleColorVariant,
   computeSpeedDynamicsSpacingAndAlphaThreshold,
   getPhysicalMediaBridgeRuntime,
@@ -756,7 +756,7 @@ export function createWetMixStrokeSession(
       if (vividEdge <= 0 || dabs.length === 0) return touched;
       const whole = { x: 0, y: 0, width: w, height: h };
       beforeDab?.(whole);
-      data.set(applyVividWatercolorEdgeRgba(data, w, h, { strength01: vividEdge }).rgba);
+      applyVividWatercolorEdgeRgbaInplace(data, w, h, { strength01: vividEdge });
       return whole;
     },
   };

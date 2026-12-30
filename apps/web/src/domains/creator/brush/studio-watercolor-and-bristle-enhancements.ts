@@ -5,6 +5,7 @@
  * 5. 개별 필압 커브 (light/standard/heavy/custom)
  * 6. 정속+고속 이중 손떨림 보정 & 왼손/오른손 기울기 곡선
  */
+import { tryWasmVividWatercolorEdgeRgba } from "../wasm64/runtime-bridge/wasm64-watercolor-edge-bridge";
 import type { PressureCurvePresetId } from "./paper-wet-physics/world-paper-heightfield";
 
 const LOCAL_PRESSURE_PRESETS: Readonly<Record<PressureCurvePresetId, { readonly gamma: number; readonly lift: number }>> = {
@@ -34,31 +35,31 @@ export interface VividWatercolorEdgeResult {
   readonly edgeToInteriorContrastRatio: number;
 }
 
-/** 1. 선명 수채 경계: 마른 테두리에 채도와 농도를 보존한 선명 안료 링을 형성하고 내부 워시를 맑게 정리한다. */
-export function applyVividWatercolorEdgeRgba(
-  rgba: Uint8ClampedArray, width: number, height: number, options: VividWatercolorEdgeOptions,
-): VividWatercolorEdgeResult {
-  const out = new Uint8ClampedArray(rgba);
-  const strength = clamp01(options.strength01);
-  if (strength <= 0 || width < 3 || height < 3) {
-    return { rgba: out, vividEdgePixelCount: 0, edgeToInteriorContrastRatio: 1 };
-  }
-  const chromaBoost = clamp01(options.chromaBoost01 ?? 0.35) * strength;
-  const clarify = clamp01(options.interiorClarify01 ?? 0.22) * strength;
+function applyVividWatercolorEdgeRgbaJsInto(
+  src: Uint8ClampedArray,
+  out: Uint8ClampedArray,
+  width: number,
+  height: number,
+  strength: number,
+  chromaBoost01: number,
+  interiorClarify01: number,
+): { vividEdgePixelCount: number; edgeToInteriorContrastRatio: number } {
+  const chromaBoost = chromaBoost01 * strength;
+  const clarify = interiorClarify01 * strength;
   let [edgeCount, edgeAlphaSum, interiorCount, interiorAlphaSum] = [0, 0, 0, 0];
 
   for (let y = 1; y < height - 1; y += 1) {
     for (let x = 1; x < width - 1; x += 1) {
       const off = (y * width + x) * 4;
-      const a0 = (rgba[off + 3] ?? 0) / 255;
+      const a0 = (src[off + 3] ?? 0) / 255;
       if (a0 <= 0.02) continue;
-      const aL = (rgba[off - 1] ?? 0) / 255;
-      const aR = (rgba[off + 7] ?? 0) / 255;
-      const aT = (rgba[((y - 1) * width + x) * 4 + 3] ?? 0) / 255;
-      const aB = (rgba[((y + 1) * width + x) * 4 + 3] ?? 0) / 255;
+      const aL = (src[off - 1] ?? 0) / 255;
+      const aR = (src[off + 7] ?? 0) / 255;
+      const aT = (src[((y - 1) * width + x) * 4 + 3] ?? 0) / 255;
+      const aB = (src[((y + 1) * width + x) * 4 + 3] ?? 0) / 255;
       const minN = Math.min(aL, aR, aT, aB);
       const rimScore = clamp01(Math.max(Math.hypot(aR - aL, aB - aT) * 0.7, (a0 - minN) * 1.6));
-      let [r, g, b] = [rgba[off] ?? 0, rgba[off + 1] ?? 0, rgba[off + 2] ?? 0];
+      let [r, g, b] = [src[off] ?? 0, src[off + 1] ?? 0, src[off + 2] ?? 0];
       let nextA: number;
 
       if (rimScore > 0.16 && minN < a0 * 0.9) {
@@ -81,7 +82,77 @@ export function applyVividWatercolorEdgeRgba(
   }
   const meanEdge = edgeCount > 0 ? edgeAlphaSum / edgeCount : 0;
   const meanInterior = interiorCount > 0 ? interiorAlphaSum / interiorCount : 0;
-  return { rgba: out, vividEdgePixelCount: edgeCount, edgeToInteriorContrastRatio: meanInterior > 1e-4 ? meanEdge / meanInterior : 1 };
+  return { vividEdgePixelCount: edgeCount, edgeToInteriorContrastRatio: meanInterior > 1e-4 ? meanEdge / meanInterior : 1 };
+}
+
+/** 1. 선명 수채 경계: 마른 테두리에 채도와 농도를 보존한 선명 안료 링을 형성하고 내부 워시를 맑게 정리한다. */
+export function applyVividWatercolorEdgeRgba(
+  rgba: Uint8ClampedArray, width: number, height: number, options: VividWatercolorEdgeOptions,
+): VividWatercolorEdgeResult {
+  const strength = clamp01(options.strength01);
+  if (strength <= 0 || width < 3 || height < 3) {
+    return { rgba: new Uint8ClampedArray(rgba), vividEdgePixelCount: 0, edgeToInteriorContrastRatio: 1 };
+  }
+  const chromaBoost01 = clamp01(options.chromaBoost01 ?? 0.35);
+  const interiorClarify01 = clamp01(options.interiorClarify01 ?? 0.22);
+  const out = new Uint8ClampedArray(rgba.length);
+  const wasmStats = tryWasmVividWatercolorEdgeRgba(
+    rgba,
+    out,
+    width,
+    height,
+    strength,
+    chromaBoost01,
+    interiorClarify01,
+  );
+  if (wasmStats) {
+    const byteLen = width * height * 4;
+    if (rgba.length > byteLen) out.set(rgba.subarray(byteLen), byteLen);
+    return { rgba: out, ...wasmStats };
+  }
+  out.set(rgba);
+  const jsStats = applyVividWatercolorEdgeRgbaJsInto(
+    rgba,
+    out,
+    width,
+    height,
+    strength,
+    chromaBoost01,
+    interiorClarify01,
+  );
+  return { rgba: out, ...jsStats };
+}
+
+/** 1b. 선명 수채 경계 제자리 적용: WASM SIMD 준비 시 JS 전체 버퍼 복제 없이 `rgba`를 직접 갱신한다. */
+export function applyVividWatercolorEdgeRgbaInplace(
+  rgba: Uint8ClampedArray, width: number, height: number, options: VividWatercolorEdgeOptions,
+): { readonly vividEdgePixelCount: number; readonly edgeToInteriorContrastRatio: number } {
+  const strength = clamp01(options.strength01);
+  if (strength <= 0 || width < 3 || height < 3) {
+    return { vividEdgePixelCount: 0, edgeToInteriorContrastRatio: 1 };
+  }
+  const chromaBoost01 = clamp01(options.chromaBoost01 ?? 0.35);
+  const interiorClarify01 = clamp01(options.interiorClarify01 ?? 0.22);
+  const wasmStats = tryWasmVividWatercolorEdgeRgba(
+    rgba,
+    rgba,
+    width,
+    height,
+    strength,
+    chromaBoost01,
+    interiorClarify01,
+  );
+  if (wasmStats) return wasmStats;
+  const snapshot = new Uint8ClampedArray(rgba);
+  return applyVividWatercolorEdgeRgbaJsInto(
+    snapshot,
+    rgba,
+    width,
+    height,
+    strength,
+    chromaBoost01,
+    interiorClarify01,
+  );
 }
 
 export interface PerBristleColorJitterInput {
