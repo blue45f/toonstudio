@@ -11,7 +11,7 @@ import { editStudioBg3dShotAspect } from "./studio-bg3d-shot-aspect-authoring";
 import { studioBg3dTargetCut } from "./studio-bg3d-target-cut";
 
 /** 적용 직전에 새 원고로 다시 판단한다. 선택이 만료되면 현재 컷에 덮어쓰지 않는다. */
-export function planStudioBg3dCutCopy(page: PageState, sourceId: string | undefined, result: StudioBackground3DInsertResult) {
+export async function planStudioBg3dCutCopy(page: PageState, sourceId: string | undefined, result: StudioBackground3DInsertResult) {
   const { cutCopy, ...capture } = result;
   const { elements, groups = [] } = page;
   const source = elements.find(element => element.id === sourceId);
