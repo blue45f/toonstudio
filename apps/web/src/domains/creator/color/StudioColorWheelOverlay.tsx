@@ -11,6 +11,7 @@ import {
   isKeyboardActivatedClick,
 } from "./color-wheel-hit-test";
 import { useStudioColorWorkspace } from "./StudioColorWorkspaceContext";
+import { StudioScreenColorPicker } from "./StudioScreenColorPicker";
 import { WEBTOON_SWATCH_SECTIONS } from "./webtoon-swatch-sections";
 
 import { cx } from "@/shared/lib/cx";
@@ -455,6 +456,8 @@ export function StudioColorWheelOverlay({
           className="size-11 shrink-0 cursor-pointer rounded-xl border border-line bg-card p-1"
         />
       </div>
+
+      <StudioScreenColorPicker session={hexDraft} onPick={applyHexLive} />
 
       {/* 웹툰 전용 추천 팔레트 + 최근 사용 색상 */}
       <div className="space-y-2">

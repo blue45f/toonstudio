@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { StudioColorWheelOverlay } from "../color/StudioColorWheelOverlay";
@@ -9,10 +9,37 @@ import { useI18n } from "@/shared/lib/i18n-core";
 afterEach(() => {
   cleanup();
   vi.restoreAllMocks();
+  vi.unstubAllGlobals();
   useI18n.getState().setLang("ko");
 });
 
 describe("StudioColorWheelOverlay 좌측 레일 팝오버 & 롱프레스 원형 휠 회귀 검증", () => {
+  it("화면에서 고른 색은 한 번만 반영하고 나중에 직접 쓴 색을 덮지 않는다", async () => {
+    const first = Promise.withResolvers<{ sRGBHex: string }>();
+    const second = Promise.withResolvers<{ sRGBHex: string }>();
+    const open = vi.fn<(options: { signal: AbortSignal }) => Promise<{ sRGBHex: string }>>()
+      .mockReturnValueOnce(first.promise).mockReturnValueOnce(second.promise);
+    vi.stubGlobal("isSecureContext", true);
+    vi.stubGlobal("EyeDropper", class { open = open; });
+    const onSelect = vi.fn();
+    render(<StudioColorWheelOverlay open center={null} colors={[]} onSelect={onSelect} onClose={vi.fn()} />);
+    const pick = screen.getByRole("button", { name: "화면에서 색 가져오기" });
+    const hex = screen.getByRole("textbox", { name: "16진수 색상 코드" });
+    expect(hex).toBeInstanceOf(HTMLInputElement);
+    expect(open).not.toHaveBeenCalled();
+    fireEvent.click(pick);
+    await act(async () => first.resolve({ sRGBHex: "#49A8B7" }));
+    expect(hex instanceof HTMLInputElement && hex.value).toBe("#49a8b7");
+    expect(onSelect).toHaveBeenCalledExactlyOnceWith("#49a8b7");
+    fireEvent.click(pick);
+    fireEvent.change(hex, { target: { value: "#ad4234" } });
+    expect(open.mock.calls[1][0].signal.aborted).toBe(true);
+    await act(async () => second.resolve({ sRGBHex: "#eeeedd" }));
+    expect(hex instanceof HTMLInputElement && hex.value).toBe("#ad4234");
+    expect(onSelect).toHaveBeenCalledTimes(2);
+    expect(onSelect).toHaveBeenLastCalledWith("#ad4234");
+  });
+
   it("center가 null일 때(좌측 레일 색상 버튼 클릭) null 반환으로 캔버스를 먹통으로 만들지 않고 색상 선택 다이얼로그를 표시한다", () => {
     const onSelect = vi.fn();
     const onClose = vi.fn();
