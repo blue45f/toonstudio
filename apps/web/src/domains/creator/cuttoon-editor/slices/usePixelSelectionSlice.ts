@@ -516,9 +516,9 @@ export function usePixelSelectionSlice({
 
   // 매직완드 — 클릭 지점과 이어진(허용오차 이내) 영역을 윤곽 추적해 PixelSelection으로 변환한다.
   // studio-flood-fill의 BFS 스캔을 studio-magic-wand가 재사용하되 "칠하기" 대신 "선택"을 만든다.
-  async function runMagicWandSelect(pos: { x: number; y: number }, frame: SelectionFrame) {
-    if (pixelBusy || selected?.type !== "image") return;
-    await runMagicWandSelectOnTarget(selected, pos, frame);
+  async function runMagicWandSelect(target: ImageEl, pos: { x: number; y: number }, frame: SelectionFrame) {
+    if (pixelBusy) return;
+    await runMagicWandSelectOnTarget(target, pos, frame);
   }
 
   async function runMagicWandSelectOnTarget(
@@ -548,9 +548,9 @@ export function usePixelSelectionSlice({
   // 빠른 선택 브러시 — 문지르는 궤적을 시드로 삼아 경계를 따라 선택을 성장시킨다.
   // 스트로크 시작 시점의 선택 스냅샷(base)을 기준으로 매 스캔을 다시 커밋하므로,
   // 문지를수록(시드가 늘수록) 선택이 자라는 라이브 성장이 되고, 기록은 coalesceKey로 합쳐진다.
-  async function runQuickSelectionStroke(pos: { x: number; y: number }, frame: SelectionFrame) {
-    if (pixelBusy || selected?.type !== "image") return;
-    await runQuickSelectionStrokeStartOnTarget(selected, pos, frame);
+  async function runQuickSelectionStroke(target: ImageEl, pos: { x: number; y: number }, frame: SelectionFrame) {
+    if (pixelBusy) return;
+    await runQuickSelectionStrokeStartOnTarget(target, pos, frame);
   }
 
   async function runQuickSelectionStrokeStartOnTarget(

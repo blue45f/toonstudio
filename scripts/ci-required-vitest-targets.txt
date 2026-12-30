@@ -1690,6 +1690,7 @@ apps/web/src/domains/creator/selection/shrink-to-art.test.tsx
 apps/web/src/domains/creator/selection/studio-layers-at-point.test.ts
 apps/web/src/domains/creator/selection/studio-saved-selections-project.test.ts
 apps/web/src/domains/creator/selection/studio-selection-exact-mask.test.ts
+apps/web/src/domains/creator/selection/studio-selection-first-contact.test.tsx
 apps/web/src/domains/creator/selection/studio-selection-source-browser.test.ts
 apps/web/src/domains/creator/serial-asset-automation/serial-3d-lift-and-reshoot.test.ts
 apps/web/src/domains/creator/serial-asset-automation/serial-cut-reverse-extractor.test.ts
@@ -1781,6 +1782,7 @@ apps/web/src/domains/creator/studio-cuttoon-editor/runtime/studio-public-raster-
 apps/web/src/domains/creator/studio-cuttoon-editor/runtime/useStudioUnloadGuard.test.tsx
 apps/web/src/domains/creator/studio-cuttoon-editor/story-editor-pending-fill.test.tsx
 apps/web/src/domains/creator/studio-cuttoon-editor/studio-align-selected.test.ts
+apps/web/src/domains/creator/studio-cuttoon-editor/studio-chrome-layout.test.tsx
 apps/web/src/domains/creator/studio-cuttoon-editor/studio-chrome-ui.test.tsx
 apps/web/src/domains/creator/studio-cuttoon-editor/studio-command-journal-sequence-identity.test.ts
 apps/web/src/domains/creator/studio-cuttoon-editor/studio-command-journal.test.ts

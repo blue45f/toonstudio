@@ -166,6 +166,50 @@ describe("Adaptive Chrome Layout & Canvas Area Budget (UX-02)", () => {
   });
 
   it.each([
+    ["wand", 120],
+    ["quick-select", 60],
+  ] as const)("%s를 켜면 원고 전체 조작 대신 현재 도구의 허용 오차를 바꾼다", async (pixelTool, limit) => {
+    const setWandTolerance = vi.fn(), setQuickSelectTolerance = vi.fn(), setPixelBrushRadius = vi.fn();
+    const session = createClaritySession({
+      tool: "select", pixelTool, pixelToolArmed: true, setWandTolerance, setQuickSelectTolerance, setPixelBrushRadius,
+      wandTolerance: 32, quickSelectTolerance: 18, pixelBrushRadius: 28,
+    });
+    render(<StudioDrawingClarityProvider session={session}><StudioDrawingClarityBar session={session} /></StudioDrawingClarityProvider>);
+    const tolerance = await screen.findByRole("slider", { name: "허용 오차" });
+    expect(tolerance).toHaveProperty("max", String(limit));
+    fireEvent.change(tolerance, { target: { value: "44" } });
+    expect(pixelTool === "wand" ? setWandTolerance : setQuickSelectTolerance).toHaveBeenCalledExactlyOnceWith(44);
+    expect(pixelTool === "wand" ? setQuickSelectTolerance : setWandTolerance).not.toHaveBeenCalled();
+    const radius = screen.queryByRole("slider", { name: "반경" });
+    if (pixelTool === "quick-select") {
+      fireEvent.change(radius!, { target: { value: "12" } });
+      expect(setPixelBrushRadius).toHaveBeenCalledExactlyOnceWith(12);
+    } else {
+      expect(radius).toBeNull();
+    }
+  });
+
+  it.each([
+    ["full", "wand", "자동 선택"],
+    ["simple", "quick-select", "빠른 선택"],
+    ["focus", "poly-lasso", "다각 선택"],
+    ["simple", "brush", "선택 브러시"],
+  ])("%s 화면은 첫 입력 전에도 %s 이름과 끄는 동작을 한 자리에서 보인다", (uiDensityMode, pixelTool, name) => {
+    const activatePrimaryCanvasTool = vi.fn();
+    const session = createClaritySession({
+      uiDensityMode, tool: "select", pixelTool, pixelToolArmed: false, activatePrimaryCanvasTool,
+    });
+    render(<StudioDrawingClarityProvider session={session}><StudioDrawingClarityBar session={session} /></StudioDrawingClarityProvider>);
+    const active = screen.getByRole("button", { name: name + " 끝내기" });
+    expect(active.textContent).toContain(name);
+    expect(active.getAttribute("aria-pressed")).toBe("true");
+    expect(active.querySelector("svg")).toBeTruthy();
+    expect(document.querySelector("[data-studio-object-lasso]")).toBeNull();
+    fireEvent.click(active);
+    expect(activatePrimaryCanvasTool).toHaveBeenCalledExactlyOnceWith("select");
+  });
+
+  it.each([
     ["focus", "머리줄", '[data-studio-header-zone="actions"]'],
     ["simple", "옵션 줄", ".studio-drawing-clarity-context-row"],
     ["full", "옵션 줄", ".studio-drawing-clarity-context-row"],

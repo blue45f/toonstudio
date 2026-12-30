@@ -106,7 +106,7 @@ export async function runStudioMagicWandSelectOnTarget({
     return;
   }
   const mutationTicket = captureStudioMutationTicket();
-  const p = { x: (pos.x - frame.x) / frame.width, y: (pos.y - frame.y) / frame.height };
+  const p = canvasPointToNormalized(pos.x, pos.y, frame);
   const runId = ++pixelWandRunIdRef.current;
   pixelWandActiveRunIdRef.current = runId;
   setPixelBusy(true);
