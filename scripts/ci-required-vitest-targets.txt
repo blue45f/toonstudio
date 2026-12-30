@@ -921,6 +921,7 @@ apps/web/src/domains/creator/character-platform/pose-document/character-pose-hos
 apps/web/src/domains/creator/character-platform/presets/character-part-preset-ink.test.ts
 apps/web/src/domains/creator/character-platform/runtime/character-pose-floor.test.ts
 apps/web/src/domains/creator/character-platform/runtime/character-pose-preset-document.test.ts
+apps/web/src/domains/creator/character-platform/sculpt-workspace/CharacterCameraLensControl.test.tsx
 apps/web/src/domains/creator/character-platform/sculpt-workspace/CharacterDetailView.test.tsx
 apps/web/src/domains/creator/character-platform/sculpt-workspace/CharacterFaceMatchManualPoints.test.tsx
 apps/web/src/domains/creator/character-platform/sculpt-workspace/CharacterSculptArtStyleSection.test.tsx
