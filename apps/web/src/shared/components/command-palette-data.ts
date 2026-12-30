@@ -1,5 +1,5 @@
 import { getAudioState, setBgmEnabled, setSfxEnabled } from "@/shared/fx";
-import { SlidersHorizontal, Volume2, Music, Copy, Shuffle, Trash2, Paintbrush, Palette, Layers, Type, Eraser, MousePointer, ZoomIn, Hand, TrendingUp, Library, CalendarDays, Swords, Compass, BarChart3, Moon, Film, Store, HelpCircle, MessageSquare, Star, FileCode, Sliders, Pipette, Images } from "lucide-react";
+import { SlidersHorizontal, Volume2, Music, Copy, Shuffle, Trash2, Paintbrush, Palette, Layers, Type, Eraser, MousePointer, ZoomIn, Hand, TrendingUp, Library, CalendarDays, Swords, Compass, BarChart3, Moon, Film, Store, HelpCircle, MessageSquare, Star, FileCode, Sliders, Pipette, Images, Lasso, CircleDashed, SquareDashed } from "lucide-react";
 
 import type { PaletteCommand, PalettePage, PaletteStudioTool, PaletteMode } from "./command-palette-types";
 import { COMPETITOR_PALETTE_STUDIO_TOOLS, EXISTING_TOOL_COMPETITOR_ALIASES, EXISTING_TOOL_STUDIO_COMMAND_IDS } from "./command-palette-competitor-aliases";
@@ -243,7 +243,7 @@ const BASE_PALETTE_STUDIO_TOOLS: PaletteStudioTool[] = [
     shortcutKey: "B",
     category: "draw",
     icon: Paintbrush,
-    tip: "웹툰 선화와 드로잉의 기본이 되는 필압 감응 G펜 브러시예요.",
+    tip: "필압에 맞춰 펜선을 그어요.",
     keywords: ["펜", "브러시", "선화", "스케치", "pen", "brush", "draw"],
   },
   {
@@ -252,7 +252,7 @@ const BASE_PALETTE_STUDIO_TOOLS: PaletteStudioTool[] = [
     shortcutKey: "E",
     category: "draw",
     icon: Eraser,
-    tip: "선이나 채색 레이어의 획을 부드럽게, 또는 선명하게 지워요.",
+    tip: "지울 선 위로 문질러요.",
     keywords: ["지우개", "삭제", "지우기", "eraser", "clear"],
   },
   {
@@ -261,7 +261,7 @@ const BASE_PALETTE_STUDIO_TOOLS: PaletteStudioTool[] = [
     shortcutKey: "G",
     category: "edit",
     icon: Palette,
-    tip: "틈을 닫고 이웃한 영역을 자동으로 찾아 밑색을 채우는 버킷이에요.",
+    tip: "색을 채울 곳을 눌러요.",
     keywords: ["채우기", "페인트", "버킷", "색칠", "fill", "bucket", "paint"],
   },
   {
@@ -270,17 +270,32 @@ const BASE_PALETTE_STUDIO_TOOLS: PaletteStudioTool[] = [
     shortcutKey: "I",
     category: "edit",
     icon: Pipette,
-    tip: "캔버스나 참고 이미지의 색을 클릭해 바로 전경색으로 가져와요.",
+    tip: "그림에서 원하는 색을 찍어요.",
     keywords: ["스포이드", "색추출", "컬러픽커", "eyedropper", "picker", "sample"],
   },
   {
     id: "tool-select",
-    name: "영역 선택 (마키/올가미)",
-    shortcutKey: "M",
+    name: "대상 선택 · 이동",
+    shortcutKey: "V",
     category: "edit",
     icon: MousePointer,
-    tip: "원하는 부분을 사각형이나 자유형 올가미로 지정해 변형하거나 옮기거나 복사해요.",
-    keywords: ["선택", "영역", "마키", "올가미", "select", "marquee", "lasso"],
+    tip: "그림이나 말풍선을 골라 옮겨요.",
+    keywords: ["선택", "이동", "개체", "오브젝트", "select", "move", "object"],
+  },
+  {
+    id: "tool-lasso", name: "올가미 선택", shortcutKey: "L", category: "edit", icon: Lasso,
+    tip: "원하는 부분을 선으로 둘러싸요.",
+    keywords: ["올가미", "자유 선택", "영역 선택", "lasso", "freehand selection"],
+  },
+  {
+    id: "tool-marquee", name: "사각 선택", shortcutKey: "M", category: "edit", icon: SquareDashed,
+    tip: "모서리에서 대각선으로 끌어요.",
+    keywords: ["사각형", "마키", "영역 선택", "네모", "marquee", "rectangle", "rectangular selection"],
+  },
+  {
+    id: "tool-marquee-circle", name: "원형 선택", shortcutKey: "Shift+M", category: "edit", icon: CircleDashed,
+    tip: "캔버스를 끌어 동그랗게 선택해요.",
+    keywords: ["동그라미", "정원", "원형", "영역 선택", "원형 마키", "circle", "circular selection"],
   },
   {
     id: "tool-text",
@@ -288,7 +303,7 @@ const BASE_PALETTE_STUDIO_TOOLS: PaletteStudioTool[] = [
     shortcutKey: "T",
     category: "canvas",
     icon: Type,
-    tip: "웹툰 대사를 입력하고, 꼬리 달린 벡터 말풍선을 만들어 편집해요.",
+    tip: "말풍선 모양을 고르고 대사를 넣어요.",
     keywords: ["텍스트", "대사", "말풍선", "글자", "폰트", "text", "balloon", "bubble"],
   },
   {
@@ -297,7 +312,7 @@ const BASE_PALETTE_STUDIO_TOOLS: PaletteStudioTool[] = [
     shortcutKey: "H",
     category: "canvas",
     icon: Hand,
-    tip: "긴 세로 스크롤 웹툰 캔버스를 화면 비율 그대로 부드럽게 스크롤해요.",
+    tip: "잠깐 이동하려면 Space를 누른 채 끌어요.",
     keywords: ["손", "팬", "이동", "스크롤", "화면", "hand", "pan"],
   },
   {
@@ -306,7 +321,7 @@ const BASE_PALETTE_STUDIO_TOOLS: PaletteStudioTool[] = [
     shortcutKey: "Z",
     category: "canvas",
     icon: ZoomIn,
-    tip: "원하는 배율로 확대하거나 캔버스 전체가 보이게 맞춰요.",
+    tip: "배율을 바꾸거나 화면에 맞춰요.",
     keywords: ["줌", "확대", "축소", "돋보기", "zoom", "fit"],
   },
   {

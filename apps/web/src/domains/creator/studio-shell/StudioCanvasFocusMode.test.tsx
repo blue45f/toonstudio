@@ -475,11 +475,10 @@ describe("StudioFocusQuickPalette", () => {
       { commandId: "tool.pen", label: "펜", execute: pen, disabled: false },
     ]);
     const disposeOwner = registerStudioFocusQuickControlsOwner({
+      drawingTools: { activeTool: "pen", blocked: false, select: vi.fn() },
       color: "#16100c",
       strokeWidth: 6,
-      setColor,
-      setStrokeWidth,
-      addBubble,
+      setColor, setStrokeWidth, addBubble,
     });
 
     try {

@@ -66,7 +66,7 @@ export function findMatchedCompetitorAlias(
   if (!cleanQ || !aliases || aliases.length === 0) return null;
   const compactQ = normalizeCommandQuery(cleanQ);
   const chosungOnly = isChosungOnly(cleanQ);
-  const queryChosung = extractChosung(cleanQ);
+  const queryChosung = /[ㄱ-ㅎ]/u.test(cleanQ) ? extractChosung(cleanQ) : "";
 
   let best: PaletteCompetitorAlias | null = null;
   let bestScore = 0;
@@ -100,7 +100,7 @@ export function scoreCommandSearch(
   const cleanT = target.toLowerCase();
   const compactT = normalizeCommandQuery(target);
   const chosungOnly = isChosungOnly(cleanQ);
-  const queryChosung = extractChosung(cleanQ);
+  const queryChosung = /[ㄱ-ㅎ]/u.test(cleanQ) ? extractChosung(cleanQ) : "";
 
   let best = 0;
 

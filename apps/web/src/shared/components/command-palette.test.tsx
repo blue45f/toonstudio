@@ -63,7 +63,7 @@ describe("CommandPalette", () => {
     render(<CommandPalette open={true} onOpenChange={vi.fn()} />);
 
     expect(screen.getByRole("dialog")).toBeDefined();
-    expect(screen.getByPlaceholderText(/작품 제목, 작가, 기능 명령, 스튜디오 도구 검색/)).toBeDefined();
+    expect(screen.getByPlaceholderText("작품, 작가, 도구 검색")).toBeDefined();
 
     // 탭 확인
     expect(screen.getByRole("tab", { name: /전체/ })).toBeDefined();
@@ -154,7 +154,7 @@ describe("CommandPalette", () => {
   it("접두사(>) 입력 시 명령어 모드로 자동 전환된다", async () => {
     render(<CommandPalette open={true} onOpenChange={vi.fn()} />);
 
-    const input = screen.getByPlaceholderText(/작품 제목, 작가, 기능 명령/);
+    const input = screen.getByRole("combobox");
     await act(async () => {
       fireEvent.input(input, { target: { value: ">링크" } });
       fireEvent.change(input, { target: { value: ">링크" } });
@@ -168,7 +168,7 @@ describe("CommandPalette", () => {
   it("접두사(/) 입력 시 스튜디오 도구 모드로 자동 전환된다", async () => {
     render(<CommandPalette open={true} onOpenChange={vi.fn()} />);
 
-    const input = screen.getByPlaceholderText(/작품 제목, 작가, 기능 명령/);
+    const input = screen.getByRole("combobox");
     await act(async () => {
       fireEvent.input(input, { target: { value: "/펜" } });
       fireEvent.change(input, { target: { value: "/펜" } });

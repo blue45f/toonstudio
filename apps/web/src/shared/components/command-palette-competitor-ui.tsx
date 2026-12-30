@@ -1,3 +1,4 @@
+import { PaletteToolIcon } from "./command-palette-tool-icon";
 import { Command } from "cmdk";
 import { Compass, CornerDownLeft } from "lucide-react";
 
@@ -38,13 +39,6 @@ function commandDomain(cmd: PaletteCommand): SpectrumNavDomain {
   if (cmd.category === "navigation") return "character";
   if (cmd.category === "audio") return "3d";
   return "collab";
-}
-
-function studioToolDomain(tool: PaletteStudioTool): SpectrumNavDomain {
-  if (tool.actionPath?.includes("bg3d") || tool.actionPath?.includes("/3d")) return "3d";
-  if (tool.actionPath?.includes("characters") || tool.actionPath?.includes("poser")) return "character";
-  if (tool.actionPath?.includes("/market")) return "market";
-  return "draw";
 }
 
 export function CommandPaletteBeginnerQuickStart({
@@ -160,14 +154,10 @@ export function CommandPaletteStudioToolsGroup({
       heading={
         <div className="flex items-center justify-between px-2 py-1 text-xs font-medium text-fg-3 break-keep">
           <span>{bi("스튜디오 도구 · 기능", "Studio tools and features")}</span>
-          {aliasMatchById.size > 0 ? (
-            <span className="text-xs text-accent">{bi("다른 앱 용어 매칭 · Enter 즉시 실행", "Matched a name from another app · Enter to run")}</span>
-          ) : null}
         </div>
       }
     >
       {tools.map((tool) => {
-        const Icon = tool.icon;
         const matchedAlias = aliasMatchById.get(tool.id);
         return (
           <Command.Item
@@ -179,15 +169,15 @@ export function CommandPaletteStudioToolsGroup({
               matchedAlias ? "command-palette-alias-hit" : ""
             }`}
           >
-            <SpectrumNavIcon id={tool.id} href={tool.actionPath} domain={studioToolDomain(tool)} fallbackIcon={Icon} size={15} strokeWidth={1.7} badge scale="sm" />
+            <PaletteToolIcon tool={tool} />
             <div className="min-w-0 flex-1">
               <div className="flex flex-wrap items-center gap-1.5">
-                <span className="font-medium text-fg break-keep">{tool.name}</span>
+                <span className="font-medium text-fg break-keep [overflow-wrap:anywhere]">{tool.name}</span>
                 {matchedAlias ? (
                   <CompetitorAliasChip alias={matchedAlias} />
                 ) : null}
               </div>
-              <p className="truncate text-xs text-fg-3">{tool.tip}</p>
+              <p className="mt-0.5 line-clamp-2 text-xs leading-4 text-fg-3 break-keep [overflow-wrap:anywhere]">{tool.tip}</p>
             </div>
             {tool.shortcutKey ? (
               <kbd className="shrink-0 rounded border border-line bg-card px-1.5 py-0.5 font-mono text-xs font-semibold text-accent">

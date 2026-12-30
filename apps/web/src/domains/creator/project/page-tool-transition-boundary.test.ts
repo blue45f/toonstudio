@@ -334,7 +334,7 @@ describe("StudioPage tool transition boundary", () => {
       [
         "function applySavedBrush(",
         "function applyStudioBrushCatalogSelection(",
-        "resolveStudioBrushPresetDrawMode(saved.brushId)",
+        'snapshot.operation === "erase" ? "eraser" : "pen"',
       ],
       [
         "function applyStudioBrushCatalogSelection(",
@@ -362,6 +362,19 @@ describe("StudioPage tool transition boundary", () => {
     expect(studioPageSource).toContain(
       'selection.operation === "erase" ? "eraser" : "pen",',
     );
+  });
+
+  it("저장한 브러시를 고를 때 잠금을 반영한 값을 도구 기록과 화면에 똑같이 쓴다", () => {
+    const branch = studioPageSource.slice(
+      studioPageSource.indexOf("function applySavedBrush("),
+      studioPageSource.indexOf("function applyStudioBrushCatalogSelection("),
+    );
+    expect(branch).toContain("const snapshot = resolveSavedBrushSelection(saved, proDrawPrefs, currentBrushSnapshot);");
+    expect(branch).toContain("currentBrushSnapshotRef.current = snapshot;");
+    expect(branch).toContain("setStrokeWidth(snapshot.strokeWidth);");
+    expect(branch).toContain("setBrushOpacity(snapshot.brushOpacity);");
+    expect(branch).toContain("setColor(snapshot.color);");
+    expect(branch).not.toContain("proDrawPrefs.opacityLocked");
   });
 
   it("preserves independent paint and erase snapshots across explicit mode switches", () => {

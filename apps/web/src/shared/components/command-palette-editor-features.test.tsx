@@ -74,6 +74,55 @@ describe("원고 편집기 안에서 연 명령 검색", () => {
     else Reflect.deleteProperty(Element.prototype, "scrollIntoView");
   });
 
+  it.each(["/", "/studio/p/mock/overview", "/studio/work/demo/brush-lab"])(
+    "%s 에서 고른 지우개는 키 입력을 흉내 내지 않고 지우개로 연다",
+    async path => {
+      window.history.replaceState({}, "", path);
+      const onKey = vi.fn();
+      window.addEventListener("keydown", onKey);
+      try {
+        const onOpenChange = await searchFor("/지우개");
+        const eraser = await screen.findByRole("option", { name: /^지우개/ }, { timeout: 20_000 });
+        expect(eraser.dataset.value).toBe("tool-eraser");
+        expect(screen.queryByRole("option", { name: /SKP/ })).toBeNull();
+        fireEvent.click(eraser);
+        expect(onKey).not.toHaveBeenCalled();
+        expect(mockPush).toHaveBeenCalledExactlyOnceWith("/studio/canvas?startTool=draw&openTool=eraser");
+        expect(onOpenChange).toHaveBeenCalledExactlyOnceWith(false);
+      } finally {
+        window.removeEventListener("keydown", onKey);
+      }
+    }, 30_000,
+  );
+
+  it("열리는 중인 원고에서 새 원고로 이탈하지 않고 준비가 끝나면 같은 결과로 다시 시도한다", async () => {
+    window.history.replaceState({}, "", "/studio/p/demo/d/page");
+    const onOpenChange = await searchFor("/지우개");
+    const row = await screen.findByRole("option", { name: /^지우개/ });
+    fireEvent.click(row);
+    expect(mockPush).not.toHaveBeenCalled();
+    expect(onOpenChange).not.toHaveBeenCalled();
+    const { execute } = openEditor(["tool.eraser"]);
+    execute.mockReturnValueOnce(false);
+    fireEvent.click(row);
+    expect(onOpenChange).not.toHaveBeenCalled();
+    await act(async () => { await Promise.resolve(); });
+    fireEvent.click(row);
+    expect(execute).toHaveBeenCalledTimes(2);
+    expect(onOpenChange).toHaveBeenCalledExactlyOnceWith(false);
+    expect(mockPush).not.toHaveBeenCalled();
+  });
+
+  it("편집기 기능 실행이 거절되면 같은 이름으로 기능 위치를 보여 준다", async () => {
+    const { execute, openEditorSearch } = openEditor(["file.checkpoints"]);
+    execute.mockReturnValueOnce(false);
+    const onOpenChange = await searchFor("저장 기록");
+    fireEvent.click(await screen.findByRole("option", { name: /^저장 기록/ }, { timeout: 20_000 }));
+    expect(openEditorSearch).toHaveBeenCalledExactlyOnceWith({ scope: "all", query: expect.stringContaining("저장 기록") });
+    expect(onOpenChange).toHaveBeenCalledExactlyOnceWith(false);
+    expect(mockPush).not.toHaveBeenCalled();
+  });
+
   it("쓸 수 있는 메뉴 명령을 «불러오는 중»이라고 막지 않고 고르면 바로 실행한다", async () => {
     const { execute, openEditorSearch } = openEditor(["file.checkpoints"]);
     const onOpenChange = await searchFor("저장 기록");

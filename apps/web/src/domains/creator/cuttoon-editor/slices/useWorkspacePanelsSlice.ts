@@ -428,12 +428,12 @@ export function useWorkspacePanelsSlice({ props, editorNavigationCrdtSlice, artb
   function openInspectorRoute(
     route: StudioInspectorRoute,
     mobileSheetTarget: StudioMobileSheet | null = isMobile ? "props" : null,
-    options?: { readonly revealCompactClarity?: boolean },
+    options?: { readonly revealCompactClarity?: boolean; readonly fromSearch?: boolean },
   ) {
     openStudioInspectorRouteSurface({
       editor: studioRootRef.current, route, mobileSheetTarget, selectRoute: selectInspectorRoute,
       setRightPanelOpen: setRightPanelOpenWithOverride, scheduleMobileSheet,
-      revealCompactClarity: options?.revealCompactClarity,
+      revealCompactClarity: options?.revealCompactClarity, fromSearch: options?.fromSearch,
       setSelectionReturnFocus: (value) => { mobileInspectorSelectionReturnFocusRef.current = value; },
     });
   }

@@ -147,7 +147,7 @@ export function useMainMenuSlice({
     viewTransformSuppressed, canvasEditingGestureIsOwned
   } = canvasToolsAndExportSlice;
   const { selected, studioFilterSessionBusyReason } = companionLayerSelectionSlice;
-  const { selectedContentMutationLocked, selectedImageMutationLocked, pixelToolArmed } = commentAndPixelTargetSlice;
+  const { selectedContentMutationLocked, selectedImageMutationLocked, pixelToolGestureArmed } = commentAndPixelTargetSlice;
   const { cropArmed, smudgeArmed, dodgeBurnArmed, wetMixArmed, liquifyArmed, quickMaskArmed } = sourceHydrationSlice;
   const { commit } = pageCommitAndSharingSlice;
   const { applyMagicResizePreset, disarmAllPixelTools } = elementMutationSlice;
@@ -554,7 +554,7 @@ export function useMainMenuSlice({
     quickMaskArmed,
     eyedropperArmed: eyedropperActive,
     quickShapeActive,
-    pixelSelectionTool: pixelToolArmed ? (pixelTool === "quick-select" ? "wand" : pixelTool) : null,
+    pixelSelectionTool: pixelToolGestureArmed ? (pixelTool === "quick-select" ? "wand" : pixelTool) : null,
   });
   // §15.3 rows whose feature shipped behind a panel and whose only door was the
   // 프로젝트 센터 sheet, the mobile-only tool belt or an inspector tab. Bundled

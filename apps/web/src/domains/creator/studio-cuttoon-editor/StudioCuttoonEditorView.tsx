@@ -33,7 +33,12 @@ import { StudioDocumentGuideContext, useStudioDocumentGuideControl } from "../re
 import { StudioLiveCanvasBridgeContext } from "./studio-live-canvas-bridge-context";
 import { StudioDrawingClarityProvider } from "./StudioDrawingClarity";
 import { useStudioDrawingClarity } from "./StudioDrawingClarityContext";
-import { mountStudioFocusQuickControlsOwner, type StudioFocusQuickControlsOwnerHandle } from "../studio-shell/studio-focus-quick-controls-bridge";
+import {
+  mountStudioFocusQuickControlsOwner,
+  resolveStudioFocusActiveTool,
+  studioFocusDrawingBlocked,
+  type StudioFocusQuickControlsOwnerHandle,
+} from "../studio-shell/studio-focus-quick-controls-bridge";
 import { studioPageCanvasWidth } from "../canvas/studio-page-canvas-size";
 import type { StudioBubbleInlinePatch } from "../selection/StudioSelectionContextBar";
 import { flushRegisteredStudioPendingStrokeCommits } from "./studio-pending-stroke-commit-flusher";
@@ -331,7 +336,25 @@ function StudioCuttoonEditorViewContent(s: StudioCuttoonEditorViewSession) {
     const viewport = colorWorkspaceSessionRef.current.wrapRef.current;
     return viewport?.isConnected ? viewport.getBoundingClientRect() : null;
   }, []);
+  const focusActiveTool = resolveStudioFocusActiveTool(s);
+  const focusDrawingBlocked = studioFocusDrawingBlocked(s);
   const focusQuickControlsOwnerValue = useMemo(() => ({
+    drawingTools: {
+      activeTool: focusActiveTool,
+      blocked: focusDrawingBlocked,
+      eraser: {
+        intersection: s.eraseToIntersection,
+        setIntersection: (enabled: boolean) => {
+          const current = colorWorkspaceSessionRef.current;
+          if (studioFocusDrawingBlocked(current) || resolveStudioFocusActiveTool(current) !== "eraser") return;
+          current.setEraseToIntersection(enabled);
+        },
+      },
+      select: (mode: "pen" | "eraser") => {
+        const current = colorWorkspaceSessionRef.current;
+        if (!studioFocusDrawingBlocked(current)) current.activatePrimaryCanvasTool("draw", mode);
+      },
+    },
     color: s.color,
     strokeWidth: s.studioOptionsBarsDrawModel.strokeWidth,
     setColor: (hex: string) => colorWorkspaceSessionRef.current.studioOptionsBarsHandlers.setColor(hex),
@@ -376,6 +399,9 @@ function StudioCuttoonEditorViewContent(s: StudioCuttoonEditorViewSession) {
     bubbleReadingOrderOpen,
     onToggleBubbleReadingOrder: toggleBubbleReadingOrder,
   }), [
+    focusActiveTool,
+    focusDrawingBlocked,
+    s.eraseToIntersection,
     s.color,
     s.studioOptionsBarsDrawModel.strokeWidth,
     selectedBubbleId,
@@ -390,20 +416,16 @@ function StudioCuttoonEditorViewContent(s: StudioCuttoonEditorViewSession) {
     bubbleReadingOrderOpen,
     toggleBubbleReadingOrder,
   ]);
-  const focusQuickControlsOwnerLatestRef = useRef(focusQuickControlsOwnerValue);
-  useLayoutEffect(() => { focusQuickControlsOwnerLatestRef.current = focusQuickControlsOwnerValue; });
   const focusQuickControlsHandleRef = useRef<StudioFocusQuickControlsOwnerHandle | null>(null);
-  useEffect(() => {
-    const handle = mountStudioFocusQuickControlsOwner(focusQuickControlsOwnerLatestRef.current);
-    focusQuickControlsHandleRef.current = handle;
-    return () => {
-      if (focusQuickControlsHandleRef.current === handle) focusQuickControlsHandleRef.current = null;
-      handle.dispose();
-    };
-  }, []);
-  useEffect(() => {
-    focusQuickControlsHandleRef.current?.update(focusQuickControlsOwnerValue);
+  useLayoutEffect(() => {
+    const handle = focusQuickControlsHandleRef.current;
+    if (handle) handle.update(focusQuickControlsOwnerValue);
+    else focusQuickControlsHandleRef.current = mountStudioFocusQuickControlsOwner(focusQuickControlsOwnerValue);
   }, [focusQuickControlsOwnerValue]);
+  useLayoutEffect(() => () => {
+    focusQuickControlsHandleRef.current?.dispose();
+    focusQuickControlsHandleRef.current = null;
+  }, []);
   const handleColorWorkspacePinnedChange = useCallback((pinned: boolean) => {
     const cur = colorWorkspaceSessionRef.current;
     cur.studioLeftToolRailHandlers.commitAppSettings({ ...cur.appSettings, general: { ...cur.appSettings.general, colorPanelPinned: pinned } });

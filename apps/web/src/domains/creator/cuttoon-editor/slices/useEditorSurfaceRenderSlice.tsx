@@ -340,7 +340,7 @@ export function useEditorSurfaceRenderSlice({
     submitStudioCommentThreadReply, changeStudioCommentThreadResolution, navigateStudioCommentPinCluster,
     studioCommentSharedReplyController, advancedFillVisibleRasterCount, advancedFillReferenceLayerCount,
     advancedFillUnsupportedReason, advancedFillArmed, selectedContentMutationLocked,
-    selectedImageMutationLocked, pixelToolArmed, pixelOverlayFrame, pixelOverlaySel
+    selectedImageMutationLocked, pixelToolGestureArmed, pixelOverlayFrame, pixelOverlaySel
   } = commentAndPixelTargetSlice;
   const {
     cropArmed, panelSplitArmed, nodeEditArmed, nodeEditHandles, bubbleShapeArmed, bubbleShapeHandles,
@@ -517,7 +517,9 @@ export function useEditorSurfaceRenderSlice({
       panelSplitHint, panelSplitPreview, panelSplitRatio, paperGrainKind, paperVectorRefinementBusy, paperVectorRefinementUnavailableReason, patchEl,
       pathBooleanBusy, pendingBrushDelete, pendingBrushDeletes, pendingInterchangeImport, perspectiveEyeLevelY, perspectiveLockHorizon,
       perspectiveRulerActive, pixelArtMode, pixelBrushRadius, pixelBusy, pixelCombine, pixelDragPreview, pixelForceCircle, pixelMagneticLasso,
-      pixelOverlayFrame, pixelOverlaySel, pixelSel, pixelSelectionHistory, pixelTool, pixelToolArmed, pixelToolTargetAvailable, pointCommentComposer,
+      pixelOverlayFrame, pixelOverlaySel, pixelSel, pixelSelectionHistory, pixelTool, pixelToolTargetAvailable, pointCommentComposer,
+      // The cursor and tool indicator follow the first gesture, including automatic target selection.
+      pixelToolArmed: pixelToolGestureArmed,
       polyLassoHover, polyLassoSession, poserInitialDataUrl, poserInitialElementId, poserSeedPropId, poserVrmOpen, postCorrection, preserveCorners,
       pressureCurve, pressureMinSize, productBrushRepository, productionBibleAssetOptions, productionBibleOpen, productionInsightsOpen,
       productionInsightsResult, projectActionsOpen, projectArchiveBusy, projectArchiveImportInputRef, projectArchiveStatus, projectImportInputRef,

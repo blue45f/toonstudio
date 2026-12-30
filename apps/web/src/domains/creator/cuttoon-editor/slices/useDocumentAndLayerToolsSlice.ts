@@ -724,7 +724,7 @@ function clearSelectionForEdit() {
     activatePixelSelectionToolFromInspector(kind);
   }
 
-  function activatePixelSelectionToolFromInspector(kind: PixelSelectionActivationKind, intent?: "gap-repair"): void {
+  function activatePixelSelectionToolFromInspector(kind: PixelSelectionActivationKind, intent?: "gap-repair" | "launch"): void {
     if (pixelBusy && pixelMarqueeRasterPreparationAbortRef.current === null) {
       announceDrawingShortcut("현재 픽셀 작업을 마친 뒤 선택 도구를 바꿀 수 있어요");
       return;
@@ -734,6 +734,7 @@ function clearSelectionForEdit() {
       return;
     }
     const wasActive = isPixelSelectionActivationActive(kind) && (intent === "gap-repair") === Boolean(gapPen.targetId);
+    if (intent === "launch" && wasActive) return;
     disarmAllPixelTools();
     setTool("select");
     setMenu(null);
@@ -743,6 +744,11 @@ function clearSelectionForEdit() {
       return;
     }
     if (intent === "gap-repair" && !gapPen.arm()) return;
+    // Opening a link cannot create a raster copy. The first pointer gesture prepares it.
+    if (intent === "launch") {
+      applyPixelSelectionActivation(kind);
+      return;
+    }
     const editableRasterCount = countStudioEditableRasterTargets(elements, groups);
     if (editableRasterCount === 0) {
       void preparePixelMarqueeRasterTarget(kind);

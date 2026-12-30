@@ -1,6 +1,39 @@
 import { describe, expect, it } from "vitest";
 
-import { drawingPanelHref, matchDrawingPanel, readDrawingPanel } from "./drawing-intent";
+import { drawingPanelHref, matchDrawingPanel, paletteDrawingIntent, readDrawingIntent, readDrawingPanel } from "./drawing-intent";
+
+describe("검색에서 선택한 도구로 캔버스 열기", () => {
+  it.each([
+    ["tool-pen", "pen", "draw"],
+    ["tool-eraser", "eraser", "draw"],
+    ["tool-fill", "fill", "draw"],
+    ["tool-eyedropper", "eyedropper", "draw"],
+    ["tool-select", "select", "select"],
+    ["tool-lasso", "lasso", "select"],
+    ["tool-marquee", "rect", "select"],
+    ["tool-marquee-circle", "circle", "select"],
+    ["tool-hand", "hand", "select"],
+    ["tool-zoom", "zoom", "draw"],
+    ["tool-vector-eraser", "vector-eraser", "draw"],
+    ["tool-quick-menu", "quick-access", "draw"],
+    ["tool-layers", "layers", "draw"],
+    ["tool-work-panel", "properties", "draw"],
+    ["tool-text", "bubble", "draw"],
+  ])("%s 도구와 기본 모드가 함께 전달된다", (id, expected, start) => {
+    const intent = paletteDrawingIntent(id);
+    expect(intent).toBe(expected);
+    if (!intent) throw new Error(id);
+    const url = new URL(drawingPanelHref(intent), "https://example.test");
+    expect(url.pathname).toBe("/studio/canvas");
+    expect(url.searchParams.get("startTool")).toBe(start);
+    expect(readDrawingIntent(url.searchParams)).toBe(expected);
+    expect(readDrawingPanel(url.searchParams)).toBe(expected === "bubble" ? expected : null);
+  });
+
+  it.each(["toString", "__proto__", "tool-delete", "file.export", "tool-pen "])(
+    "%s 명령은 도구로 넘기지 않는다", id => expect(paletteDrawingIntent(id)).toBeNull(),
+  );
+});
 
 describe("원고의 삽입 도구 검색", () => {
   it.each([
@@ -25,6 +58,7 @@ describe("원고의 삽입 도구 검색", () => {
     "openTool=export", "openTool=Cut", "openTool=cut%20", "startTool=bubble", "openTool=delete"])(
     "모르는 도구나 중복 요청은 무시한다 · %s", search => {
       expect(readDrawingPanel(new URLSearchParams(search))).toBeNull();
+      expect(readDrawingIntent(new URLSearchParams(search))).toBeNull();
     },
   );
 });
