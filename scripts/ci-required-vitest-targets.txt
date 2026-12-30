@@ -242,6 +242,7 @@ apps/web/src/domains/creator-resources/CatalogResearchPage.export.test.tsx
 apps/web/src/domains/creator-resources/CatalogResearchPage.test.tsx
 apps/web/src/domains/creator-resources/open-creation.test.ts
 apps/web/src/domains/creator/StudioAssetToolPopoverWorkspace.test.tsx
+apps/web/src/domains/creator/StudioColorPopover.test.tsx
 apps/web/src/domains/creator/StudioFrameAnimationPanel.test.tsx
 apps/web/src/domains/creator/StudioInsertBatchPreflight.test.tsx
 apps/web/src/domains/creator/StudioInspectorBatchRenameSection.test.tsx
@@ -1063,9 +1064,11 @@ apps/web/src/domains/creator/color/StudioColorEditor.interaction.test.tsx
 apps/web/src/domains/creator/color/StudioColorHarmoniesPanel.test.tsx
 apps/web/src/domains/creator/color/StudioColorPopoverAdvanced.test.tsx
 apps/web/src/domains/creator/color/StudioColorProofDialog.drafts.test.tsx
+apps/web/src/domains/creator/color/StudioScreenColorPicker.test.tsx
 apps/web/src/domains/creator/color/color-range-worker-client.test.ts
 apps/web/src/domains/creator/color/palette-brand-clip-sqlite-authority-contract.test.ts
 apps/web/src/domains/creator/color/studio-color-proof.test.ts
+apps/web/src/domains/creator/color/studio-screen-color.test.ts
 apps/web/src/domains/creator/comic/StudioCharacterInlineQuickBar.test.tsx
 apps/web/src/domains/creator/components/AssetBoardShareButton.test.tsx
 apps/web/src/domains/creator/components/Studio3dLocalLimitNotice.test.tsx
