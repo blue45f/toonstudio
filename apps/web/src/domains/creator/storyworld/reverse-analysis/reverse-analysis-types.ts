@@ -88,6 +88,12 @@ export interface TimelineMilestone {
 
 export type ForeshadowStatus = "open" | "paid" | "check-needed";
 
+export interface ForeshadowEvidence extends AnalysisEvidence {
+  // 이전 보고서에는 구분과 컷 번호가 없다. 추정한 블록 번호는 기록하지 않는다.
+  readonly phase?: "setup" | "payoff";
+  readonly cutNumber?: number;
+}
+
 export interface ForeshadowCandidate {
   readonly id: string;
   readonly keyword: string;
@@ -95,7 +101,7 @@ export interface ForeshadowCandidate {
   readonly openEpisodes: readonly number[];
   readonly payoffEpisodes: readonly number[];
   readonly basis: EvidenceBasis;
-  readonly evidence: readonly AnalysisEvidence[];
+  readonly evidence: readonly ForeshadowEvidence[];
 }
 
 export type ContinuityConflictKind =
