@@ -3,7 +3,13 @@
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { EMPTY_STUDIO_SAVED_SELECTION_LIBRARY, encodeStudioSavedSelectionLibrary, STUDIO_SAVED_SELECTION_MAX_SERIALIZED_LENGTH, upsertStudioSavedSelection } from "../workspace/saved-selections";
+import {
+  EMPTY_STUDIO_SAVED_SELECTION_LIBRARY,
+  encodeStudioSavedSelectionLibrary,
+  STUDIO_SAVED_SELECTION_MAX_SERIALIZED_LENGTH,
+  type StudioSavedSelectionLibrary,
+  upsertStudioSavedSelection,
+} from "../workspace/saved-selections";
 import { StudioSelectionWorkbenchPanel } from "../StudioSelectionWorkbenchPanel";
 import { emptyPixelSelection, rectSelectionPolygon, type PixelSelection } from "../studio-selection-tools";
 
@@ -57,17 +63,85 @@ describe("selection border workbench interaction", () => {
   });
 
   it("기기 저장소 없이 작품에 선택을 저장하고 다시 연 패널에서 복원한다", () => {
-    const save = vi.fn();
+    const save = vi.fn<(library: StudioSavedSelectionLibrary) => void>();
     const commit = vi.fn();
     const view = render(<StudioSelectionWorkbenchPanel {...base} savedSelections={EMPTY_STUDIO_SAVED_SELECTION_LIBRARY} onSaveSelections={save} onCommitSelection={commit} />);
     fireEvent.click(screen.getByRole("button", { name: "현재 픽셀 선택 저장" }));
     expect(save).toHaveBeenCalledOnce();
-    const library = save.mock.calls[0]![0];
+    expect(screen.getByText("“선택 1” 선택을 이 작품에 추가했어요.")).toBeTruthy();
+    const library = save.mock.calls[0]?.[0];
+    if (!library) throw new Error("작품에 반영할 선택 목록이 없습니다.");
     view.unmount();
-    render(<StudioSelectionWorkbenchPanel {...base} savedSelections={library} onSaveSelections={save} onCommitSelection={commit} />);
+    render(<StudioSelectionWorkbenchPanel {...base} selection={null} savedSelections={library} onSaveSelections={save} onCommitSelection={commit} />);
     fireEvent.click(screen.getByRole("button", { name: "선택 1 선택 불러오기" }));
-    expect(commit).toHaveBeenCalledWith(selection, "restore-saved");
+    expect(commit).toHaveBeenCalledExactlyOnceWith(selection, "restore-saved");
     expect(screen.getByText("이 이미지 · 이 작품 · 1개")).toBeTruthy();
+  });
+
+  it("기기에만 저장한 선택은 같은 이미지에서 다시 열어 불러온다", () => {
+    const values = new Map<string, string>();
+    const storage = {
+      getItem: (key: string) => values.get(key) ?? null,
+      setItem: (key: string, value: string) => { values.set(key, value); },
+    };
+    const commit = vi.fn();
+    const props = { ...base, storage, onCommitSelection: commit };
+    const view = render(<StudioSelectionWorkbenchPanel {...props} />);
+    fireEvent.click(screen.getByRole("button", { name: "현재 픽셀 선택 저장" }));
+    expect(screen.getByText("“선택 1” 선택을 이 기기에 저장했어요.")).toBeTruthy();
+    view.unmount();
+    const other = render(<StudioSelectionWorkbenchPanel {...props} selection={null} scopeKey="other" />);
+    expect(screen.queryByRole("button", { name: "선택 1 선택 불러오기" })).toBeNull();
+    other.unmount();
+    render(<StudioSelectionWorkbenchPanel {...props} selection={null} />);
+    expect(screen.getByText("이 이미지 · 이 기기 · 1개")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "선택 1 선택 불러오기" }));
+    expect(commit).toHaveBeenCalledExactlyOnceWith(selection, "restore-saved");
+  });
+
+  it("한글 조합 확정과 키 반복은 건너뛰고 다음 Enter로 한 번만 추가한다", () => {
+    const save = vi.fn();
+    render(<StudioSelectionWorkbenchPanel {...base} onSaveSelections={save} onCommitSelection={vi.fn()} />);
+    const input = screen.getByRole("textbox", { name: "저장할 선택 이름" });
+    fireEvent.compositionStart(input);
+    fireEvent.change(input, { target: { value: "우비" } });
+    fireEvent.keyDown(input, { key: "Enter" });
+    fireEvent.compositionEnd(input);
+    fireEvent.keyDown(input, { key: "Enter" });
+    fireEvent.keyDown(input, { key: "Enter", isComposing: true });
+    fireEvent.keyDown(input, { key: "Enter", keyCode: 229 });
+    expect(save).not.toHaveBeenCalled();
+    fireEvent.keyDown(input, { key: "Enter" });
+    fireEvent.keyDown(input, { key: "Enter", repeat: true });
+    expect(save).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({
+      items: [expect.objectContaining({ name: "우비", selection })],
+    }));
+  });
+
+  it.each(["", "   "])("선택 이름이 %j이면 저장 버튼과 Enter 모두 작동하지 않는다", (value) => {
+    const save = vi.fn();
+    render(<StudioSelectionWorkbenchPanel {...base} onSaveSelections={save} onCommitSelection={vi.fn()} />);
+    const input = screen.getByRole("textbox", { name: "저장할 선택 이름" });
+    fireEvent.change(input, { target: { value } });
+    const button = screen.getByRole("button", { name: "현재 픽셀 선택 저장" });
+    expect(button).toHaveProperty("disabled", true);
+    fireEvent.keyDown(input, { key: "Enter" });
+    fireEvent.click(button);
+    expect(save).not.toHaveBeenCalled();
+    expect(screen.queryByText("저장할 선택 이름을 입력하세요.")).toBeNull();
+  });
+
+  it("작품에 추가하지 못해도 기기 저장으로 돌리지 않고 입력한 이름을 유지한다", () => {
+    const save = vi.fn(() => { throw new Error("저장 불가"); });
+    const storage = { getItem: () => null, setItem: vi.fn() };
+    render(<StudioSelectionWorkbenchPanel {...base} storage={storage} onSaveSelections={save} onCommitSelection={vi.fn()} />);
+    const input = screen.getByRole("textbox", { name: "저장할 선택 이름" });
+    fireEvent.change(input, { target: { value: "눈동자" } });
+    fireEvent.keyDown(input, { key: "Enter" });
+    expect(save).toHaveBeenCalledOnce();
+    expect(storage.setItem).not.toHaveBeenCalled();
+    expect(input).toHaveProperty("value", "눈동자");
+    expect(screen.getByText(/작품에 선택을 저장하지 못했어요/)).toBeTruthy();
   });
 
   it("submits displayed width/placement, remains independent from image source, then commits one history intent", async () => {

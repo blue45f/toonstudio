@@ -59,6 +59,7 @@ import {
 import { selectionModeCopy } from "./selection/selection-tool-copy";
 import { causeText } from "./workspace/cause-text";
 import { useT } from "@/shared/lib/i18n";
+import { createPaletteImeController } from "@/shared/lib/palette-ime-guard";
 import { cn } from "@/shared/lib/utils";
 
 import "./studio-panel-status-i18n";
@@ -168,6 +169,7 @@ export function StudioSelectionWorkbenchPanel({
   ));
   const library = onSaveSelections ? savedSelections ?? EMPTY_STUDIO_SAVED_SELECTION_LIBRARY : deviceLibrary;
   const [name, setName] = useState(() => bt("선택 1", "Selection 1"));
+  const [nameIme] = useState(createPaletteImeController);
   const [subjectThreshold, setSubjectThreshold] = useState(
     STUDIO_SELECTION_SUBJECT_THRESHOLD_DEFAULT,
   );
@@ -185,7 +187,8 @@ export function StudioSelectionWorkbenchPanel({
     abortRef.current = null;
     setSourceJob(null);
     setLibrary(readStudioSavedSelectionLibrary(resolvedStorage, scopeKey));
-  }, [resolvedStorage, scopeKey]);
+    return nameIme.reset;
+  }, [nameIme, resolvedStorage, scopeKey]);
 
   useEffect(() => {
     // A delayed result belongs to the exact source, selection and lock state it started with.
@@ -370,8 +373,9 @@ export function StudioSelectionWorkbenchPanel({
     return true;
   };
 
+  const canSaveSelection = !busy && selectionReady && name.trim().length > 0;
   const saveCurrentSelection = () => {
-    if (!selection || !selectionReady || busy) return;
+    if (!selection || !canSaveSelection) return;
     try {
       const id = makeSavedSelectionId();
       const next = upsertStudioSavedSelection(library, {
@@ -383,7 +387,10 @@ export function StudioSelectionWorkbenchPanel({
       if (!saved) {
         throw new Error(t("studio.panelStatus.selectionWorkbench.saveListAddFailed", "새 선택을 저장 목록에 추가하지 못했어요."));
       }
-      if (persistLibrary(next, say("“{name}” 선택을 이 기기에 저장했어요.", "Saved “{name}” on this device.", { name: saved.name }))) {
+      const message = onSaveSelections
+        ? say("“{name}” 선택을 이 작품에 추가했어요.", "Added “{name}” to this project.", { name: saved.name })
+        : say("“{name}” 선택을 이 기기에 저장했어요.", "Saved “{name}” on this device.", { name: saved.name });
+      if (persistLibrary(next, message)) {
         setName(say("선택 {number}", "Selection {number}", { number: next.items.length + 1 }));
       }
     } catch (error) {
@@ -615,18 +622,20 @@ export function StudioSelectionWorkbenchPanel({
             maxLength={48}
             disabled={busy}
             onChange={(event) => setName(event.currentTarget.value)}
+            onCompositionStart={nameIme.onCompositionStart}
+            onCompositionEnd={nameIme.onCompositionEnd}
+            onBlur={nameIme.reset}
             onKeyDown={(event) => {
-              if (event.key === "Enter") {
-                event.preventDefault();
-                saveCurrentSelection();
-              }
+              if (event.key !== "Enter" || event.defaultPrevented || nameIme.shouldIgnoreKeyDown(event.nativeEvent)) return;
+              event.preventDefault();
+              saveCurrentSelection();
             }}
             placeholder={bt("선택 이름", "Selection name")}
           />
           <button
             type="button"
             className="inline-flex min-h-11 items-center gap-1 rounded-md border border-accent/35 bg-accent/10 px-2.5 text-xs font-semibold text-fg transition-colors hover:bg-accent/15 disabled:cursor-not-allowed disabled:opacity-45 pointer-coarse:min-h-11"
-            disabled={busy || !selectionReady || name.trim().length === 0}
+            disabled={!canSaveSelection}
             onClick={saveCurrentSelection}
             aria-label={bt("현재 픽셀 선택 저장", "Save the current selection")}
           >
