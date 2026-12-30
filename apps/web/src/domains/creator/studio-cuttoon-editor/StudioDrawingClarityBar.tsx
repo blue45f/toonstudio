@@ -90,6 +90,7 @@ interface ExpandedToolsLaunch {
   readonly scope: string;
   readonly owner: HTMLElement;
   readonly trigger: HTMLElement;
+  readonly initialQuery: string;
 }
 
 /** 메뉴와 같은 명령 바인딩과 저장 책임을 쓰는 기본 드로잉 화면이다. */
@@ -108,7 +109,7 @@ export function StudioDrawingClarityBar({ session: s, projectUtilities }: { read
   const launch = expansion.scope === expandedScope ? expansion.launch : null;
   const pendingExpansion = useRef<AbortController | null>(null);
   useLayoutEffect(() => () => pendingExpansion.current?.abort(), [expandedScope]);
-  const openExpandedTools = (trigger: HTMLElement): void => {
+  const openExpandedTools = (trigger: HTMLElement, initialQuery = ""): void => {
     const owner = trigger.closest<HTMLElement>(EDITOR_SELECTOR);
     if (expandedScopeRef.current !== expandedScope || !owner?.isConnected) return;
     s.setMobileSheet(null);
@@ -127,7 +128,9 @@ export function StudioDrawingClarityBar({ session: s, projectUtilities }: { read
     requestAnimationFrame(() => requestAnimationFrame(() => {
       if (!pending.signal.aborted && expandedScopeRef.current === expandedScope
         && owner.isConnected && (!trigger.isConnected || trigger.closest(EDITOR_SELECTOR) === owner)) {
-        setExpansion({ scope: expandedScope, launch: { scope: expandedScope, owner, trigger } });
+        // The native dialog restores focus here. The old sheet's fallback pen would open its coach over the canvas.
+        if (initialQuery && trigger.isConnected) trigger.focus({ preventScroll: true });
+        setExpansion({ scope: expandedScope, launch: { scope: expandedScope, owner, trigger, initialQuery } });
       }
       pending.abort();
     }));
@@ -186,7 +189,7 @@ export function StudioDrawingClarityBar({ session: s, projectUtilities }: { read
     {s.isMobile && !isTablet
       ? <StudioDrawingClarityMobileBar session={s} onOpenExpandedTools={openExpandedTools} onOpenShare={openShare} onExportTrigger={rememberExportTrigger} />
       : <StudioDrawingClarityDesktopBar session={s} shareOpen={shareOpen} onOpenShare={openShare} onExportTrigger={rememberExportTrigger} />}
-    {launch ? <StudioMobileExpandedToolsDialog projectId={`mobile-expanded-tools:${launch.scope}`} onClose={() => closeExpandedTools(launch)} /> : null}
+    {launch ? <StudioMobileExpandedToolsDialog projectId={`mobile-expanded-tools:${launch.scope}`} initialQuery={launch.initialQuery} onClose={() => closeExpandedTools(launch)} /> : null}
     {clarity?.panel === "commands" ? (
       <Suspense fallback={null}><LazyStudioDrawingProjectTools session={s}>{projectUtilities}</LazyStudioDrawingProjectTools></Suspense>
     ) : s.projectActionsOpen ? <Suspense fallback={null}><div hidden>{projectUtilities}</div></Suspense> : null}

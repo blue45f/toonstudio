@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect } from "react";
+import { createContext, useContext, useEffect, type RefObject } from "react";
 
 export type StudioDrawingClarityPanel = "layers" | "brush" | "pages" | "commands";
 export type StudioExclusiveSurfaceOwner =
@@ -30,6 +30,7 @@ export interface DrawingClarityState {
   readonly presentation?: "integrated" | "app";
   readonly selectionHost?: HTMLDivElement | null;
   readonly setSelectionHost?: (host: HTMLDivElement | null) => void;
+  readonly mobileProSearch?: RefObject<((query: string) => boolean) | null>;
   readonly panel: StudioDrawingClarityPanel | null;
   readonly open: (panel: StudioDrawingClarityPanel, trigger: HTMLElement) => void;
   readonly reveal: (panel: StudioDrawingClarityPanel, trigger: HTMLElement) => void;

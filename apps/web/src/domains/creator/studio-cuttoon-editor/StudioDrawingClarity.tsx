@@ -41,6 +41,7 @@ export function StudioDrawingClarityProvider({
   readonly children: ReactNode;
 }) {
   const [selectionHost, setSelectionHost] = useState<HTMLDivElement | null>(null);
+  const mobileProSearch = useRef<((query: string) => boolean) | null>(null);
   const compactViewport = useMediaQuery("(max-width: 1279px)");
   const viewportBucket = compactViewport ? "compact" : "large";
   const [openedByBucket, setOpenedByBucket] = useState<{
@@ -171,6 +172,7 @@ export function StudioDrawingClarityProvider({
       presentation: editorPresentation,
       selectionHost,
       setSelectionHost,
+      mobileProSearch,
       panel,
       open,
       reveal,

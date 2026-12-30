@@ -16,6 +16,8 @@ import "@/shared/components/command-palette-motion.css";
 import { STUDIO_ICON_SIZE, STUDIO_ICON_STROKE, studioChromeIconClass } from "./workspace/chrome-ui";
 import { StudioSearchQuickPin } from "./workspace/StudioSearchQuickPin";
 import { StudioCommandSearchBeginnerGuide } from "./planning/StudioCommandSearchBeginnerGuide";
+import { StudioCommandSearchProResult } from "./planning/StudioCommandSearchProResult";
+import { filterExpandedTools } from "./studio-cuttoon-editor/studio-expanded-tools-catalog";
 import { StudioCommandSearchOptionUnavailableMeta, StudioCommandSearchUnavailableCallout } from "./planning/StudioCommandSearchUnavailableGuidance";
 import {
   executeStudioSearchAlternative, resolveStudioSearchEntryUnavailability,
@@ -47,6 +49,7 @@ export type StudioCommandSearchCloseReason = "dismiss" | "action";
 export interface StudioCommandSearchDialogProps {
   open: boolean;
   onClose: (reason?: StudioCommandSearchCloseReason) => void;
+  onOpenProTools?: (query: string) => void;
   /** 인스펙터 라우트로 이동. 없으면 그 행은 이동한다고 광고하지 않는다. */
   onNavigateInspector?: (
     route: StudioInspectorRoute,
@@ -223,7 +226,7 @@ function buildStageStudioSearchOutcome(
 }
 
 export function StudioCommandSearchDialog({
-  open, onClose, onNavigateInspector, onOpenTutorial, onExpandPalette, onOpenHelp,
+  open, onClose, onOpenProTools, onNavigateInspector, onOpenTutorial, onExpandPalette, onOpenHelp,
   inspectorContext, initialScope = "all", initialQuery = "",
 }: StudioCommandSearchDialogProps) {
   const titleId = useId(), inputId = useId(), listboxId = useId(), scopeGroupId = useId();
@@ -293,6 +296,16 @@ export function StudioCommandSearchDialog({
   }, [available, commandExecutionBindings, inspectorContext, listboxId, outcome]);
 
   const flat = useMemo(() => grouped.flatMap((group) => group.rows), [grouped]);
+  const proQuery = query.trim();
+  const proMatches = useMemo(() => {
+    if (!open || !onOpenProTools || (scope !== "all" && scope !== "command") || !proQuery) return [];
+    if (outcome.totalMatched && proQuery.length < 2) return [];
+    const cards = filterExpandedTools({ categoryId: "all", query: proQuery });
+    if (outcome.totalMatched && !cards.some((card) => card.matchedField === "label" || card.matchedField === "alias")) return [];
+    return cards;
+  }, [onOpenProTools, open, outcome.totalMatched, proQuery, scope]);
+  const showProMatches = useCallback(() => onOpenProTools?.(proQuery), [onOpenProTools, proQuery]);
+  const proOnly = flat.length === 0 && proMatches.length > 0;
   const activeRow = flat[activeIndex];
   const calloutRow = activeRow?.unavailability ? activeRow : flat.find((row) => row.unavailability !== null);
   const calloutGuidance = calloutRow?.unavailability ?? null;
@@ -417,6 +430,11 @@ export function StudioCommandSearchDialog({
         return;
       }
       if (event.key === "Enter") {
+        if (proOnly && document.activeElement === inputRef.current) {
+          event.preventDefault();
+          showProMatches();
+          return;
+        }
         if (event.altKey && calloutGuidance?.alternatives[0]) {
           event.preventDefault();
           runAlternative(calloutGuidance.alternatives[0]);
@@ -454,7 +472,7 @@ export function StudioCommandSearchDialog({
         first.focus();
       }
     },
-    [activate, activeIndex, calloutGuidance, flat, imeGuard, onClose, runAlternative],
+    [activate, activeIndex, calloutGuidance, flat, imeGuard, onClose, proOnly, runAlternative, showProMatches],
   );
 
   // 키 처리는 JSX prop 대신 노드 리스너로 건다. `role="dialog"` 컨테이너는
@@ -486,7 +504,7 @@ export function StudioCommandSearchDialog({
   const hasResults = flat.length > 0;
   const footerHint = hasResults
     ? formatI18nTemplate(say("↑↓ 이동 · Enter {action} · Esc 닫기"), { action: say(activeRow?.action.hint ?? "열기") })
-    : say("Esc 닫기");
+    : proOnly ? bt("Enter 전문 도구에서 보기 · Esc 닫기", "Enter View in pro tools · Esc Close") : say("Esc 닫기");
 
   return createPortal(
     <div
@@ -563,7 +581,7 @@ export function StudioCommandSearchDialog({
         </div>
 
         <p role="status" aria-live="polite" className="sr-only">
-          {emptyQuery && stage === "all"
+          {proOnly ? bt(`전문 도구에서 ${proMatches.length}개를 찾았어요.`, `Pro tools found: ${proMatches.length}.`) : emptyQuery && stage === "all"
             ? say("검색어를 입력하세요.")
             : formatI18nTemplate(say("{total}개 중 {shown}개를 보여 줘요."), { total: outcome.totalMatched, shown: outcome.totalShown })}
         </p>
@@ -590,7 +608,7 @@ export function StudioCommandSearchDialog({
                 />
               ) : null}
             </>
-          ) : outcome.sections.length === 0 ? (
+          ) : !proOnly && outcome.sections.length === 0 ? (
             <div className="px-2 py-6 text-center text-xs text-fg-3">
               <p>
                 {scopeKinds
@@ -705,6 +723,7 @@ export function StudioCommandSearchDialog({
                 );
             })}
           </div>
+          {proMatches.length > 0 && <StudioCommandSearchProResult cards={proMatches} onShow={showProMatches} />}
           {calloutRow && calloutGuidance ? (
             <StudioCommandSearchUnavailableCallout
               guidance={calloutGuidance}

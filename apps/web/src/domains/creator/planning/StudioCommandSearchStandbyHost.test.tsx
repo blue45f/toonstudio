@@ -4,6 +4,7 @@ import { act, cleanup, fireEvent, render, renderHook, screen, waitFor } from "@t
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { StudioCommandSearchHost } from "../StudioCommandSearchHost";
+import { DrawingClarityContext } from "../studio-cuttoon-editor/StudioDrawingClarityContext";
 import { useStudioSearchQuickPin } from "../workspace/use-studio-search-quick-pin";
 import { DEFAULT_STUDIO_QUICK_ACCESS_STATE } from "../studio-quick-access";
 import {
@@ -28,6 +29,77 @@ afterEach(() => {
 });
 
 const pressF1 = () => fireEvent.keyDown(window, { key: "F1" });
+
+describe("검색에서 전문 도구로 이어가기", () => {
+  it("휴대폰에서는 검색어를 기존 더보기 창으로 넘기고 별도 서랍을 띄우지 않는다", async () => {
+    const launch = vi.fn(() => true);
+    render(
+      <DrawingClarityContext.Provider value={{
+        active: true, available: true, panel: null, mobileProSearch: { current: launch },
+        open: vi.fn(), reveal: vi.fn(), close: vi.fn(), chooseSimple: vi.fn(), showSavedLayout: vi.fn(),
+      }}>
+        <StudioCommandSearchHost standby hideTrigger />
+      </DrawingClarityContext.Provider>,
+    );
+    pressF1();
+    const input = await screen.findByRole("combobox", {}, { timeout: 30_000 });
+    fireEvent.change(input, { target: { value: " 휴대폰 한 화면 " } });
+    fireEvent.click(screen.getByRole("button", { name: /휴대폰 한 화면 보기/u }));
+    expect(launch).toHaveBeenCalledExactlyOnceWith("휴대폰 한 화면");
+    expect(screen.queryByRole("combobox")).toBeNull();
+    expect(screen.queryByTestId("studio-expanded-tools-backdrop")).toBeNull();
+  });
+
+  it("Enter로 검색어를 넘기고 도구를 실행하지 않은 채 닫으면 시작점으로 돌아간다", async () => {
+    render(<><button type="button">원고로</button><StudioCommandSearchHost standby hideTrigger /></>);
+    const origin = screen.getByText("원고로");
+    origin.focus();
+    pressF1();
+    const input = await screen.findByRole("combobox", {}, { timeout: 30_000 });
+    await waitFor(() => expect(document.activeElement).toBe(input));
+    fireEvent.change(input, { target: { value: " 휴대폰 한 화면 " } });
+    const link = screen.getByRole("button", { name: /휴대폰 한 화면 보기/u });
+    expect(link.textContent).toContain("작업 패널");
+    expect(screen.queryByText(/맞는 기능을 찾지 못했어요/u)).toBeNull();
+    fireEvent.keyDown(input, { key: "Enter", isComposing: true });
+    expect(screen.queryByTestId("studio-expanded-tools-drawer")).toBeNull();
+    fireEvent.keyDown(input, { key: "Enter" });
+    const drawer = await screen.findByTestId("studio-expanded-tools-drawer");
+    const search = screen.getByRole("searchbox");
+    expect(search).toHaveProperty("value", "휴대폰 한 화면");
+    expect(document.activeElement).toBe(search);
+    expect(screen.queryByRole("combobox")).toBeNull();
+    expect(screen.getAllByRole("dialog")).toHaveLength(1);
+    expect(drawer.getAttribute("data-active-tool-id")).toBe("");
+    expect(screen.getByTestId("expanded-tool-card-eco.view.webtoon-view-area")).toBeTruthy();
+    fireEvent.keyDown(search, { key: "Escape" });
+    await waitFor(() => expect(document.activeElement).toBe(origin));
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("범위가 전체나 명령일 때만 전문 도구 결과를 표시하고 예시와 패널을 구분한다", async () => {
+    render(<StudioCommandSearchHost standby hideTrigger />);
+    pressF1();
+    const input = await screen.findByRole("combobox");
+    expect(document.querySelector("[data-studio-pro-search]")).toBeNull();
+    fireEvent.change(input, { target: { value: "휴대폰 한 화면" } });
+    for (const name of ["현재 패널", "도움말"]) {
+      fireEvent.click(screen.getByText(name));
+      expect(document.querySelector("[data-studio-pro-search]")).toBeNull();
+    }
+    fireEvent.click(screen.getByText("명령"));
+    expect(screen.getByRole("button", { name: /휴대폰 한 화면 보기/u })).toBeTruthy();
+    fireEvent.change(input, { target: { value: "검색결과없음-83XW" } });
+    expect(document.querySelector("[data-studio-pro-search]")).toBeNull();
+    expect(screen.getByText(/맞는 항목이 없어요/u)).toBeTruthy();
+    fireEvent.change(input, { target: { value: ".clip" } });
+    const sample = document.querySelector("[data-studio-pro-search]");
+    expect(sample?.textContent).toContain("예시");
+    fireEvent.click(screen.getByText(/전문 도구에서 보기/u));
+    await screen.findByTestId("studio-expanded-tools-drawer");
+    expect(screen.getByRole("searchbox")).toHaveProperty("value", ".clip");
+  });
+});
 
 describe("StudioCommandSearchHost 대기 호스트(간단 그리기 화면)", () => {
   it("화면에 아무것도 그리지 않지만 F1·⌘K 브리지를 받아 원고 명령 검색을 연다", async () => {
