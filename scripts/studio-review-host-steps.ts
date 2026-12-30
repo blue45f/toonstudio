@@ -16,6 +16,7 @@ import { createEmptyStudioPublicationAnalyticsDocument } from "../apps/web/src/d
 import { createEmptyStudioReleaseSchedule } from "../apps/web/src/domains/creator/workspace/release-schedule";
 import { buildStudioSavePayload } from "../apps/web/src/domains/creator/workspace/save-payload";
 
+import { ensureStudioFullTools } from "./lib/studio-drawing-readiness";
 import { prepareFilterMenuWorkspace } from "./lib/studio-filter-menu-workspace";
 import { openStudioLayerNavigator } from "./lib/studio-shell-interactions";
 import { openStudioProjectCenter } from "./lib/studio-verifier-entry-points";
@@ -92,7 +93,12 @@ export async function openStudioReviewHost(page: Page, origin: URL, workId: stri
   const title = STUDIO_REVIEW_HOST_TITLE;
   await page.goto(`${origin.origin}/studio?id=${workId}`, { waitUntil: "domcontentloaded" });
   console.log("Navigated to the actual Studio Host.");
-  await page.getByRole("heading", { name: title, exact: true }).waitFor({ timeout: 60_000 });
+  const heading = page.getByRole("heading", { name: title, exact: true });
+  const showAll = page.locator('[data-studio-canvas-focus-bar="true"] [data-studio-canvas-focus-toggle="show-all-tools"]:visible');
+  // The authenticated editor now opens in canvas focus mode where the title is hidden.
+  // Admit that real control only as an intermediate ready state, never as document proof.
+  await heading.or(showAll).first().waitFor({ state: "visible", timeout: 60_000 });
+  assert.equal(new URL(page.url()).searchParams.get("id"), workId, "정확한 인증 원고가 열려야 합니다.");
   const onboarding = page.getByRole("heading", { name: "나에게 맞는 작업 환경 만들기", exact: true });
   if (await onboarding.isVisible()) {
     await page.getByRole("button", { name: "나중에 설정", exact: true }).first().click();
@@ -100,7 +106,11 @@ export async function openStudioReviewHost(page: Page, origin: URL, workId: stri
   }
   const gate = page.getByRole("button", { name: "나중에 보기", exact: true });
   if (await gate.isVisible()) await gate.click();
+  await ensureStudioFullTools(page, 10_000);
+  await heading.waitFor({ state: "visible", timeout: 60_000 });
+  assert.equal(new URL(page.url()).searchParams.get("id"), workId, "정확한 인증 원고가 열려야 합니다.");
   await prepareFilterMenuWorkspace(page);
+  assert.equal(new URL(page.url()).searchParams.get("id"), workId, "도구 준비가 인증 원고를 바꾸면 안 됩니다.");
   // 원고 URL과 화면 구성을 보존한 메뉴 준비 후 레이어·속성도 실제 명령으로 연다.
   const layoutMenu = page.locator('[data-studio-clarity-more-trigger="true"]:visible').first();
   if (await layoutMenu.isVisible()) {

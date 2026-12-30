@@ -2345,6 +2345,7 @@ scripts/studio-brush-frame-budget-policy.test.ts
 scripts/studio-brush-frame-budget-profiler.test.ts
 scripts/studio-openai-credit-evaluation.test.ts
 scripts/studio-production-realtime.test.ts
+scripts/studio-review-host-steps.test.ts
 scripts/studio-review-local-storage-certificates.test.mjs
 scripts/studio-soak-workflow-plan.test.mjs
 scripts/studio-ux-entry-continuity-contract.test.ts
