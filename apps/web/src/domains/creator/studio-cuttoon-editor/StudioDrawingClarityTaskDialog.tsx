@@ -53,6 +53,12 @@ export function StudioDrawingClarityTaskDialog({ id, title, kind = "tools", retu
   }, []);
   return <dialog ref={ref} id={id} className="studio-drawing-dialog studio-drawing-task-dialog" data-studio-drawing-task={kind}
     aria-labelledby={titleId} data-studio-shortcut-boundary="true" onCancel={(event) => { event.preventDefault(); finish(); }}
+    onKeyDownCapture={(event) => {
+      // The mobile Back handler sends Escape to the focused search result.
+      // Only a committed handoff takes precedence over clearing its query.
+      if (event.key !== "Escape" || !pendingWorkspace.current || event.nativeEvent.isComposing) return;
+      event.preventDefault(); event.stopPropagation(); finish();
+    }}
     onClose={(event) => { if (!event.currentTarget.open && !finished.current) finish(); }} onKeyDown={(event) => {
       if (event.key !== "Escape") return;
       event.preventDefault(); event.stopPropagation(); finish();

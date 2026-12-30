@@ -1765,6 +1765,7 @@ apps/web/src/domains/creator/studio-cuttoon-editor/StudioDrawingClarityMobileHel
 apps/web/src/domains/creator/studio-cuttoon-editor/StudioDrawingClarityMore.test.tsx
 apps/web/src/domains/creator/studio-cuttoon-editor/StudioDrawingClarityPaneHeading.escape.test.tsx
 apps/web/src/domains/creator/studio-cuttoon-editor/StudioDrawingClarityTaskActions.test.tsx
+apps/web/src/domains/creator/studio-cuttoon-editor/StudioDrawingClarityTaskDialog.test.tsx
 apps/web/src/domains/creator/studio-cuttoon-editor/StudioDrawingOptionSegments.test.tsx
 apps/web/src/domains/creator/studio-cuttoon-editor/StudioDrawingQuickErgonomicsBar.test.tsx
 apps/web/src/domains/creator/studio-cuttoon-editor/StudioDrawingShapeMenu.test.tsx

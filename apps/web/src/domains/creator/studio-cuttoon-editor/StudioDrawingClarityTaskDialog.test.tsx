@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { getActiveServiceStatusSlot, registerModalStatusSlot } from "@/shared/lib/modal-status-slot";
 import { StudioDrawingClarityTaskDialog } from "./StudioDrawingClarityTaskDialog";
+import { StudioDrawingClarityTaskActions } from "./StudioDrawingClarityTaskActions";
 
 // close fires as a queued task in browsers. Keep it separate from close() so
 // replayed effect cleanup cannot accidentally pass with a synchronous-only mock.
@@ -46,6 +47,36 @@ function renderTask({ strict = false, opensWorkspace = false, onClose = vi.fn(),
 }
 
 describe("드로잉 목적 화면 native lifecycle", () => {
+  it("검색 중에는 Esc로 검색어를 지우고, 도구를 고른 뒤에는 검색을 닫고 전문 도구를 연다", () => {
+    const previous = window.history.state;
+    window.history.replaceState({ __studioMobileBackLayer: "modal:drawing-task:tools" }, "");
+    const back = vi.spyOn(window.history, "back").mockImplementation(() => {});
+    const run = vi.fn();
+    try {
+      render(<StudioDrawingClarityTaskDialog id="draft-search" title="원고 도구" kind="tools"
+        returnFocus={() => null} onClose={vi.fn()}>
+        {(finish) => <StudioDrawingClarityTaskActions
+          actions={[{ id: "expanded", label: "확장 전문 도구", run }]}
+          run={() => finish(run, true)} />}
+      </StudioDrawingClarityTaskDialog>);
+      const search = screen.getByRole("searchbox");
+      fireEvent.change(search, { target: { value: "전문" } });
+      fireEvent.keyDown(search, { key: "Escape" });
+      expect(search).toHaveProperty("value", "");
+      fireEvent.change(search, { target: { value: "전문" } });
+      const result = screen.getByRole("button", { name: "확장 전문 도구" });
+      fireEvent.click(result);
+      expect(back).toHaveBeenCalledTimes(1);
+      expect(run).not.toHaveBeenCalled();
+      fireEvent.keyDown(result, { key: "Escape" });
+      flushCloseEvents();
+      expect(run).toHaveBeenCalledTimes(1);
+    } finally {
+      back.mockRestore();
+      window.history.replaceState(previous, "");
+    }
+  });
+
   it("모바일 시트의 방문 기록을 닫은 뒤 3D 진입을 한 번만 실행한다", () => {
     const previous = window.history.state;
     window.history.replaceState({ __studioMobileBackLayer: "modal:drawing-task:view" }, "");
