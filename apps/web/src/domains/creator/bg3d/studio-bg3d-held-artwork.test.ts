@@ -291,6 +291,7 @@ describe("연결 배역이 현재 장면에서만 손에 든 원화 소품", () 
     const document = createStudioShared3dStageDocument({
       elements: changed, backgroundBundleId: bundleId, characterElementIds: ["lead", "friend"], hiddenByStageElementIds: [],
     });
+    if (!document) throw new Error("변경된 장면 문서가 필요합니다.");
     expect(planStudioShared3dStageCollectionUpsert({ value, stage: document, elements: changed })).toBeNull();
   });
 

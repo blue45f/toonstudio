@@ -132,7 +132,7 @@ function deferred<T>() {
 const openLabel = "원고에서 선택한 그림 사용";
 const runLabel = "이 기기에서 색과 조합 추천";
 const poseLabel = "이 사진에서 포즈도 읽기";
-const button = (name: string) => screen.getByRole("button", { name, exact: true });
+const button = (name: string) => screen.getByRole("button", { name });
 const consent = () => screen.getByRole("checkbox", { name: /직접 그렸거나/u });
 const palette = () => screen.queryByRole("region", { name: "뽑아낸 팔레트" });
 
