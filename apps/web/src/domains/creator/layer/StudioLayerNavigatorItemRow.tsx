@@ -306,7 +306,7 @@ export const StudioLayerNavigatorItemRow = memo(
       const result = stepLayerRowTouchMove(session, toTouchPoints(event.touches), {
         id: item.id, label: item.label, locked: effectivelyLocked, selected, canMergeDown: canClipBelow,
       });
-      if (result.kind === "merged") { stableHandlers.onPinchMergeItem?.(item.id); flashGesture(bt("아래 레이어와 합침", "Merged with layer below")); }
+      if (result.kind === "merged") stableHandlers.onPinchMergeItem?.(item.id);
       else if (result.kind === "opacity-changed") {
         const pct = Math.round(result.opacity * 100);
         setOpacityDraft(pct);

@@ -35,6 +35,7 @@ import {
 } from "./studio-layer-drag";
 import { StudioDraftLayersToggle } from "./StudioDraftLayersToggle";
 import { StudioLayerGroupCompositeControls } from "./StudioLayerGroupCompositeControls";
+import { planStudioLayerMergeDown, planStudioLayerMergeSelected } from "./studio-layer-merge";
 import { StudioLayerNavigatorBatchBar } from "./StudioLayerNavigatorBatchBar";
 import { StudioLayerNavigatorFilterPanel } from "./StudioLayerNavigatorFilterPanel";
 import {
@@ -346,10 +347,15 @@ export function StudioLayerNavigator({
       (!item.groupId || availableGroupById.get(item.groupId)?.hidden !== true)
   );
   const flattenVisibleFallbackNote = computeMergeGroupFallbackNote(effectivelyVisibleItems);
-  function mergeDownFallbackNote(itemId: string): string | null {
-    const index = displayItems.findIndex((item) => item.id === itemId);
-    const below = index < 0 ? undefined : displayItems[index + 1];
-    return below ? computeMergeGroupFallbackNote([below, displayItems[index]!]) : null;
+  function prepareMerge(itemId?: string) {
+    const result = itemId === undefined
+      ? planStudioLayerMergeSelected({ items, groups, selectedIds: batchSelectedIds })
+      : planStudioLayerMergeDown({ items, groups, selectedId: itemId });
+    if (!result.ok) return { reason: result.reason, key: null, note: null };
+    const { removeIds, kind } = result.plan;
+    const gate = studioLiveSelectionEditGate({ selectedIds: removeIds, ownershipByItemId: liveOwnershipByItemId }, bt);
+    const sources = removeIds.flatMap((id) => displayItemById.get(id) ?? []);
+    return { reason: gate.reason, key: JSON.stringify([kind, removeIds]), note: computeMergeGroupFallbackNote(sources) };
   }
   const { effectiveSoloLayerId, effectiveLocalHiddenIds, emptyLayerIds, activeBlendMode } = resolveStudioLayerMaintenanceView({ items: displayItems as readonly LayerMaintenanceItem[], soloLayerId, internalSoloState: soloFallback.solo, internalSoloHiddenIds: soloFallback.hiddenIds, localHiddenIds, hasExternalSolo: Boolean(onToggleLayerSolo), primarySelectedId: batchSelectedIds[0] ?? selectedIds[0] ?? null, previewedBlendMode, blendModeById, localBlendById });
   const effectiveTrashEntries = recentlyDeletedEntries ?? trashLedger.entries;
@@ -371,16 +377,17 @@ export function StudioLayerNavigator({
         ? bt("표시 레이어 병합, 표시 중인 레이어가 두 개 이상 필요해요", "Merge visible, needs two or more visible layers")
         : say("표시 레이어 {count}개 병합", "Merge visible ({count})", { count: effectivelyVisibleItems.length });
   const mergeWarning = bt("병합하면 원본 레이어를 따로 편집할 수 없어요. 확정 버튼을 한 번 더 눌러 주세요.", "After merging, the original layers can't be edited separately. Press the confirm button once more.");
-  const requestMerge = (key: string, action: StudioLayerNavigatorAction, fallbackNote: string | null) => {
-    if (!fallbackNote && pendingMergeKey !== key) {
-      setPendingMergeKey(key);
-      setDragAnnouncement(mergeWarning);
+  function requestMerge(key: string, action: StudioLayerNavigatorAction, fallbackNote: string | null, pinch = false) {
+    if (mutationDisabled) return;
+    if (pinch || (!fallbackNote && pendingMergeKey !== key)) {
+      setPendingMergeKey(fallbackNote ? null : key);
+      setDragAnnouncement(fallbackNote ?? mergeWarning);
       return;
     }
     setPendingMergeKey(null);
     onAction(action);
     setActionTarget(null);
-  };
+  }
 
   const focusTargets: FocusTarget[] = [];
   for (const node of renderedNodes) {
@@ -455,10 +462,12 @@ export function StudioLayerNavigator({
   const activeItemLockedByGroup = activeItemGroup?.locked === true && activeItem?.locked !== true;
   const activeItemEffectivelyLocked = activeItem?.locked === true || activeItemGroup?.locked === true;
   const activeItemLocallyHidden = activeItem ? effectiveLocalHiddenIds.has(activeItem.id) : false;
-  const activeItemMergeDownFallbackNote = activeItem ? mergeDownFallbackNote(activeItem.id) : null;
+  const menuMerge = activeItem || actionTargetKind === "batch" ? prepareMerge(activeItem?.id) : null;
+  const activeItemMergeDownFallbackNote = activeItem ? menuMerge?.note : null;
+  const mergePending = Boolean(menuMerge?.key && menuMerge.key === pendingMergeKey && !menuMerge.reason && !menuMerge.note);
 
   useEffect(() => {
-    void pageKey;
+    setPendingMergeKey(null);
     setSelectionAnchorId(null);
     setFocusedKey(null);
     setRenameTarget(null);
@@ -608,6 +617,7 @@ export function StudioLayerNavigator({
   }
 
   function openActionTarget(trigger: HTMLElement, target: ActionTarget, focusKey?: string) {
+    setPendingMergeKey(null);
     actionTriggerRef.current = trigger;
     actionFallbackKeyRef.current = focusKey ? actionFallbackForKey(focusKey) : null;
     setFilterOpen(false);
@@ -1049,8 +1059,15 @@ export function StudioLayerNavigator({
     onToggleItemLayerColorTint: (itemId, on) => colorStudioLayerRows(selectedIdSet.has(itemId) ? selectedIds : [itemId], on, items),
     onToggleItemMultiSelect: (itemId) => { applyItemSelection(itemId, "toggle"); },
     onPinchMergeItem: (itemId) => {
-      if (selectedIds.length >= 2 && selectedIdSet.has(itemId)) onAction({ type: "merge-selected", ids: selectedIds });
-      else onAction({ type: "merge-down", id: itemId });
+      if (mutationDisabled || actionTarget) return;
+      const key = focusTargets.find((target) => target.kind === "item" && target.entry.item.id === itemId)?.key;
+      const row = key && rowRefs.current.get(key);
+      if (!row) return;
+      const batch = selectionCount > 1 && selectedIdSet.has(itemId);
+      const merge = prepareMerge(batch ? undefined : itemId);
+      if (merge.reason || !merge.key) return setDragAnnouncement(merge.reason ?? "");
+      openActionTarget(row, batch ? { kind: "batch", id: "selection" } : { kind: "item", id: itemId }, key);
+      requestMerge(merge.key, batch ? { type: "merge-selected", ids: batchSelectedIds } : { type: "merge-down", id: itemId }, merge.note, true);
     },
     onOpenItemActionMenu: (event, itemId) => { openActionMenu(event, { kind: "item", id: itemId }); },
     onItemDragStart: (event, itemId) => beginItemLayerDrag(event, itemId),
@@ -1127,6 +1144,50 @@ export function StudioLayerNavigator({
         dragHelpId={dragHelpId}
       />
     );
+  }
+
+  function renderMergeControls() {
+    if (!menuMerge) return null;
+    const { key, reason, note } = menuMerge;
+    const label = activeItem
+      ? note ? bt("아래와 묶기, 병합 보류", "Group with below, not merged") : mergePending ? bt("아래 레이어와 병합 확정", "Merge now with the layer below") : bt("아래로 병합", "Merge down")
+      : note ? bt("선택 묶기, 병합 보류", "Group selection, not merged") : mergePending ? say("선택 레이어 {count}개 병합 확정", "Merge now: {count} selected layers", { count: batchSelectedIds.length }) : say("선택 레이어 {count}개 병합", "Merge selection ({count})", { count: batchSelectedIds.length });
+    const shortLabel = activeItem
+      ? note ? bt("아래와 묶기", "Group with below") : bt("아래로 병합", "Merge down")
+      : note ? bt("선택 묶기", "Group selection") : bt("선택 병합", "Merge selection");
+    const hint = activeItem
+      ? bt("아래 레이어와 한 장으로 구워요 (레이어 1장이 줄어요)", "Merges with the layer below into one (one layer fewer)")
+      : bt("선택한 레이어를 한 장으로 합쳐요. 원본은 따로 편집할 수 없어요.", "Merges the selected layers into one. The originals can't be edited separately afterwards.");
+    const warningControl = cn(compactControl, "border-warning/60 bg-warning/10 text-warning");
+    return <>
+      <button
+        type="button"
+        disabled={mutationDisabled || Boolean(reason)}
+        onClick={() => key && requestMerge(key, activeItem ? { type: "merge-down", id: activeItem.id } : { type: "merge-selected", ids: batchSelectedIds }, note)}
+        className={mergePending ? warningControl : compactControl}
+        title={reason ?? note ?? hint}
+        aria-label={reason ? `${label}, ${reason}` : label}
+        aria-describedby={note ? activeItem ? mergeDownFallbackNoteId : mergeFallbackNoteId : undefined}
+      >
+        <Layers3 size={13} /> {mergePending ? bt("병합 확정", "Merge now") : shortLabel}
+      </button>
+      <button
+        type="button"
+        disabled={mutationDisabled || effectivelyVisibleItems.length < 2}
+        onClick={() => requestMerge("flatten-visible", { type: "flatten-visible" }, flattenVisibleFallbackNote)}
+        className={flattenPending ? warningControl : compactControl}
+        title={flattenVisibleFallbackNote ?? flattenHint}
+        aria-label={flattenLabel}
+        aria-describedby={flattenVisibleFallbackNote ? flattenFallbackNoteId : undefined}
+      >
+        <Grid2X2 size={13} /> {flattenShortLabel}
+      </button>
+      {mergePending || flattenPending ? (
+        <p role="status" className="col-span-2 rounded-md bg-warning/10 px-2 py-1.5 text-xs leading-relaxed text-fg">{mergeWarning}</p>
+      ) : reason || note || flattenVisibleFallbackNote ? (
+        <p className="col-span-2 rounded-md bg-warning-soft/20 px-2 py-1.5 text-xs leading-relaxed text-warning">{reason ?? note ?? flattenVisibleFallbackNote}</p>
+      ) : null}
+    </>;
   }
 
   return (
@@ -1628,37 +1689,7 @@ export function StudioLayerNavigator({
               >
                 <FolderPlus size={13} /> {bt("새 그룹으로 묶기", "Put in a new group")}
               </button>
-              <button
-                type="button"
-                disabled={mutationDisabled || batchSelectedIds.length < 2}
-                onClick={() => requestMerge(`selected:${batchSelectedIds.join(",")}`, { type: "merge-selected", ids: batchSelectedIds }, batchMergeFallbackNote)}
-                className={pendingMergeKey === `selected:${batchSelectedIds.join(",")}` ? cn(compactControl, "border-warning/60 bg-warning/10 text-warning") : compactControl}
-                title={batchMergeFallbackNote ?? bt("선택한 레이어를 한 장으로 합쳐요. 원본은 따로 편집할 수 없어요.", "Merges the selected layers into one. The originals can't be edited separately afterwards.")}
-                aria-label={batchMergeFallbackNote ? bt("선택 묶기, 병합 보류", "Group selection, not merged") : pendingMergeKey === `selected:${batchSelectedIds.join(",")}` ? say("선택 레이어 {count}개 병합 확정", "Merge now: {count} selected layers", { count: batchSelectedIds.length }) : say("선택 레이어 {count}개 병합", "Merge selection ({count})", { count: batchSelectedIds.length })}
-                aria-describedby={batchMergeFallbackNote ? mergeFallbackNoteId : undefined}
-              >
-                <Layers3 size={13} /> {batchMergeFallbackNote ? bt("선택 묶기", "Group selection") : pendingMergeKey === `selected:${batchSelectedIds.join(",")}` ? bt("병합 확정", "Merge now") : bt("선택 병합", "Merge selection")}
-              </button>
-              <button
-                type="button"
-                disabled={mutationDisabled || effectivelyVisibleItems.length < 2}
-                onClick={() => requestMerge("flatten-visible", { type: "flatten-visible" }, flattenVisibleFallbackNote)}
-                className={pendingMergeKey === "flatten-visible" ? cn(compactControl, "border-warning/60 bg-warning/10 text-warning") : compactControl}
-                title={flattenVisibleFallbackNote ?? flattenHint}
-                aria-label={flattenLabel}
-                aria-describedby={flattenVisibleFallbackNote ? flattenFallbackNoteId : undefined}
-              >
-                <Grid2X2 size={13} /> {flattenShortLabel}
-              </button>
-              {batchMergeFallbackNote || flattenVisibleFallbackNote ? (
-                <p className="col-span-2 rounded-md bg-warning-soft/20 px-2 py-1.5 text-xs leading-relaxed text-warning">
-                  {batchMergeFallbackNote ?? flattenVisibleFallbackNote}
-                </p>
-              ) : pendingMergeKey ? (
-                <p role="status" className="col-span-2 rounded-md bg-warning/10 px-2 py-1.5 text-xs leading-relaxed text-fg">
-                  {mergeWarning}
-                </p>
-              ) : null}
+              {renderMergeControls()}
               <button
                 type="button"
                 disabled={mutationDisabled || batchSelectedIds.length === 0}
@@ -1821,39 +1852,7 @@ export function StudioLayerNavigator({
                   {STUDIO_LAYER_COLORS.map((color) => <option key={color} value={color}>{studioLayerColorName(bt, color)}</option>)}
                 </select>
               </label>
-              <button
-                type="button"
-                disabled={mutationDisabled || displayItems.findIndex((item) => item.id === activeItem.id) >= displayItems.length - 1}
-                onClick={() => requestMerge(`merge-down:${activeItem.id}`, { type: "merge-down", id: activeItem.id }, activeItemMergeDownFallbackNote)}
-                className={pendingMergeKey === `merge-down:${activeItem.id}` ? cn(compactControl, "border-warning/60 bg-warning/10 text-warning") : compactControl}
-                title={activeItemMergeDownFallbackNote ?? bt("아래 레이어와 한 장으로 구워요 (레이어 1장이 줄어요)", "Merges with the layer below into one (one layer fewer)")}
-                aria-label={activeItemMergeDownFallbackNote ? bt("아래와 묶기, 병합 보류", "Group with below, not merged") : pendingMergeKey === `merge-down:${activeItem.id}` ? bt("아래 레이어와 병합 확정", "Merge now with the layer below") : displayItems.findIndex((item) => item.id === activeItem.id) >= displayItems.length - 1 ? bt("아래로 병합, 맨 아래 레이어라 합칠 아래 레이어가 없어요", "Merge down, but this is the bottom layer, so there's nothing below to merge with") : bt("아래로 병합", "Merge down")}
-                aria-describedby={activeItemMergeDownFallbackNote ? mergeDownFallbackNoteId : undefined}
-              >
-                <Layers3 size={13} />
-                {activeItemMergeDownFallbackNote ? bt("아래와 묶기", "Group with below") : pendingMergeKey === `merge-down:${activeItem.id}` ? bt("병합 확정", "Merge now") : bt("아래로 병합", "Merge down")}
-              </button>
-              <button
-                type="button"
-                disabled={mutationDisabled || effectivelyVisibleItems.length < 2}
-                onClick={() => requestMerge("flatten-visible", { type: "flatten-visible" }, flattenVisibleFallbackNote)}
-                className={pendingMergeKey === "flatten-visible" ? cn(compactControl, "border-warning/60 bg-warning/10 text-warning") : compactControl}
-                title={flattenVisibleFallbackNote ?? flattenHint}
-                aria-label={flattenLabel}
-                aria-describedby={flattenVisibleFallbackNote ? flattenFallbackNoteId : undefined}
-              >
-                <Grid2X2 size={13} />
-                {flattenShortLabel}
-              </button>
-              {activeItemMergeDownFallbackNote || flattenVisibleFallbackNote ? (
-                <p className="col-span-2 rounded-md bg-warning-soft/20 px-2 py-1.5 text-xs leading-relaxed text-warning">
-                  {activeItemMergeDownFallbackNote ?? flattenVisibleFallbackNote}
-                </p>
-              ) : pendingMergeKey ? (
-                <p role="status" className="col-span-2 rounded-md bg-warning/10 px-2 py-1.5 text-xs leading-relaxed text-fg">
-                  {mergeWarning}
-                </p>
-              ) : null}
+              {renderMergeControls()}
               <button
                 type="button"
                 disabled={mutationDisabled}
