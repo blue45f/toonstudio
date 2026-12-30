@@ -16,19 +16,46 @@ const MAX_DECOMPRESSED_BYTES: usize = 64 * 1024 * 1024;
 /// 최대 16 MP RGBA PNG 스캔라인(`4096×4096` / `1024×16384` Adam7 + 필터 바이트)까지 허용하는 상한.
 pub const MAX_BOUNDED_DEFLATE_BYTES: usize = 64 * 1024 * 1024 + 32_768;
 
-const CRC32_TABLE: [u32; 256] = {
-    let (mut table, mut i) = ([0_u32; 256], 0);
+// `static` keeps the 8 KiB LUT in `.rodata` instead of materializing a stack copy per call in debug builds.
+static CRC32_TABLES: [[u32; 256]; 8] = {
+    let (mut tables, mut i) = ([[0_u32; 256]; 8], 0);
     while i < 256 {
         let (mut c, mut j) = (i as u32, 0);
         while j < 8 { c = if c & 1 != 0 { 0xedb8_8320 ^ (c >> 1) } else { c >> 1 }; j += 1; }
-        table[i] = c;
+        tables[0][i] = c;
         i += 1;
     }
-    table
+    let mut t = 1;
+    while t < 8 {
+        let mut idx = 0;
+        while idx < 256 {
+            let prev = tables[t - 1][idx];
+            tables[t][idx] = (prev >> 8) ^ tables[0][(prev & 0xff) as usize];
+            idx += 1;
+        }
+        t += 1;
+    }
+    tables
 };
 
+/// IEEE 802.3 CRC32 (slicing-by-8, 8 KiB const LUT).
 fn crc32_update(mut crc: u32, data: &[u8]) -> u32 {
-    for &b in data { crc = CRC32_TABLE[((crc ^ u32::from(b)) & 0xff) as usize] ^ (crc >> 8); }
+    let (chunks, rem) = data.as_chunks::<8>();
+    for chunk in chunks {
+        let lo = u32::from_le_bytes([chunk[0], chunk[1], chunk[2], chunk[3]]) ^ crc;
+        let hi = u32::from_le_bytes([chunk[4], chunk[5], chunk[6], chunk[7]]);
+        crc = CRC32_TABLES[7][(lo & 0xff) as usize]
+            ^ CRC32_TABLES[6][((lo >> 8) & 0xff) as usize]
+            ^ CRC32_TABLES[5][((lo >> 16) & 0xff) as usize]
+            ^ CRC32_TABLES[4][(lo >> 24) as usize]
+            ^ CRC32_TABLES[3][(hi & 0xff) as usize]
+            ^ CRC32_TABLES[2][((hi >> 8) & 0xff) as usize]
+            ^ CRC32_TABLES[1][((hi >> 16) & 0xff) as usize]
+            ^ CRC32_TABLES[0][(hi >> 24) as usize];
+    }
+    for &b in rem {
+        crc = CRC32_TABLES[0][((crc ^ u32::from(b)) & 0xff) as usize] ^ (crc >> 8);
+    }
     crc
 }
 
@@ -46,8 +73,9 @@ impl<R: Read> BitReader<R> {
     fn new(inner: R) -> Self {
         Self { inner, input: Box::new([0_u8; INPUT_BUF_SIZE]), pos: 0, len: 0, buf: 0, bits: 0, total_read: 0 }
     }
+    #[cold]
+    #[inline(never)]
     fn refill_input(&mut self) -> Result<bool, &'static str> {
-        if self.pos < self.len { return Ok(true); }
         loop {
             match self.inner.read(&mut self.input[..]) {
                 Ok(0) => { self.pos = 0; self.len = 0; return Ok(false); }
@@ -57,13 +85,23 @@ impl<R: Read> BitReader<R> {
             }
         }
     }
+    #[inline]
     fn next_byte(&mut self) -> Result<Option<u8>, &'static str> {
-        if !self.refill_input()? { return Ok(None); }
+        if self.pos >= self.len && !self.refill_input()? { return Ok(None); }
         let b = self.input[self.pos];
         self.pos += 1;
         Ok(Some(b))
     }
+    #[inline]
     fn ensure(&mut self, n: u8) -> Result<(), &'static str> {
+        if self.bits <= 32 && self.len - self.pos >= 4 {
+            let p = self.pos;
+            let word = u32::from_le_bytes([self.input[p], self.input[p + 1], self.input[p + 2], self.input[p + 3]]);
+            self.buf |= u64::from(word) << self.bits;
+            self.pos = p + 4;
+            self.bits += 32;
+            if self.bits >= n { return Ok(()); }
+        }
         while self.bits < n {
             let b = self.next_byte()?.ok_or("unexpected end of deflate stream")?;
             self.buf |= u64::from(b) << self.bits;
@@ -71,6 +109,7 @@ impl<R: Read> BitReader<R> {
         }
         Ok(())
     }
+    #[inline]
     fn read_bits(&mut self, n: u8) -> Result<u32, &'static str> {
         if n == 0 { return Ok(0); }
         self.ensure(n)?;
@@ -79,6 +118,7 @@ impl<R: Read> BitReader<R> {
         self.bits -= n;
         Ok(val)
     }
+    #[inline]
     fn align_byte(&mut self) {
         let drop = self.bits % 8;
         self.buf >>= drop;
@@ -94,7 +134,7 @@ impl<R: Read> BitReader<R> {
             copied += 1;
         }
         while copied < dst.len() {
-            if !self.refill_input()? { return Err(eof_err); }
+            if self.pos >= self.len && !self.refill_input()? { return Err(eof_err); }
             let take = (dst.len() - copied).min(self.len - self.pos);
             dst[copied..copied + take].copy_from_slice(&self.input[self.pos..self.pos + take]);
             self.pos += take;
@@ -144,6 +184,7 @@ impl HuffmanTable {
         }
         Ok(Self { lut, counts, symbols, max_bits })
     }
+    #[inline]
     fn decode<R: Read>(&self, reader: &mut BitReader<R>) -> Result<u16, &'static str> {
         if self.max_bits == 0 { return Err("empty huffman table"); }
         let _ = reader.ensure(self.max_bits.min(LUT_BITS));
@@ -254,10 +295,30 @@ impl<R: Read> GzipStreamReader<R> {
         Ok(())
     }
 
-    fn push_window(&mut self, byte: u8) {
-        self.window[self.win_pos] = byte;
-        self.win_pos = (self.win_pos + 1) & (WINDOW_SIZE - 1);
-        if self.win_filled < WINDOW_SIZE { self.win_filled += 1; }
+    #[inline]
+    fn push_window_slice(&mut self, src: &[u8]) {
+        if src.is_empty() { return; }
+        if src.len() >= WINDOW_SIZE {
+            self.window.copy_from_slice(&src[src.len() - WINDOW_SIZE..]);
+            self.win_pos = 0;
+            self.win_filled = WINDOW_SIZE;
+            return;
+        }
+        let first = (WINDOW_SIZE - self.win_pos).min(src.len());
+        self.window[self.win_pos..self.win_pos + first].copy_from_slice(&src[..first]);
+        let rest = src.len() - first;
+        if rest > 0 { self.window[..rest].copy_from_slice(&src[first..]); }
+        self.win_pos = (self.win_pos + src.len()) & (WINDOW_SIZE - 1);
+        self.win_filled = (self.win_filled + src.len()).min(WINDOW_SIZE);
+    }
+
+    #[inline]
+    fn copy_from_window(&self, dist: usize, dst: &mut [u8]) {
+        let src = (self.win_pos + WINDOW_SIZE - dist) & (WINDOW_SIZE - 1);
+        let first = (WINDOW_SIZE - src).min(dst.len());
+        dst[..first].copy_from_slice(&self.window[src..src + first]);
+        let rest = dst.len() - first;
+        if rest > 0 { dst[first..].copy_from_slice(&self.window[..rest]); }
     }
 
     fn check_and_add_out(&mut self, n: usize) -> Result<(), &'static str> {
@@ -315,17 +376,29 @@ impl<R: Read> GzipStreamReader<R> {
         Ok(())
     }
 
+    #[inline]
     fn drain_pending_copy(&mut self, dst: &mut [u8], written: &mut usize) -> Result<(), &'static str> {
         let Some((dist, mut rem)) = self.pending_copy else { return Ok(()); };
         if dist == 0 || dist > self.win_filled { return Err("invalid back-reference distance"); }
         let take = rem.min(dst.len() - *written);
         self.check_and_add_out(take)?;
-        for _ in 0..take {
-            let byte = self.window[(self.win_pos + WINDOW_SIZE - dist) & (WINDOW_SIZE - 1)];
-            dst[*written] = byte;
-            self.push_window(byte);
-            *written += 1;
+        let start = *written;
+        if dist >= take {
+            self.copy_from_window(dist, &mut dst[start..start + take]);
+        } else if dist == 1 {
+            let byte = self.window[(self.win_pos + WINDOW_SIZE - 1) & (WINDOW_SIZE - 1)];
+            dst[start..start + take].fill(byte);
+        } else {
+            self.copy_from_window(dist, &mut dst[start..start + dist]);
+            let mut filled = dist;
+            while filled < take {
+                let copy = filled.min(take - filled);
+                dst.copy_within(start..start + copy, start + filled);
+                filled += copy;
+            }
         }
+        self.push_window_slice(&dst[start..start + take]);
+        *written = start + take;
         rem -= take;
         self.pending_copy = (rem > 0).then_some((dist, rem));
         Ok(())
@@ -364,7 +437,7 @@ impl<R: Read> GzipStreamReader<R> {
                     self.check_and_add_out(take)?;
                     self.reader.read_aligned_into(&mut buf[written..written + take], "unexpected end of stored block")?;
                     self.crc = crc32_update(self.crc, &buf[written..written + take]);
-                    for &b in &buf[written..written + take] { self.push_window(b); }
+                    self.push_window_slice(&buf[written..written + take]);
                     written += take;
                     let left = remaining - take;
                     self.state = if left > 0 { StreamState::InStored { remaining: left } }
@@ -386,6 +459,7 @@ impl<R: Read> GzipStreamReader<R> {
 
     fn decode_huffman_step(&mut self, buf: &mut [u8], written: &mut usize) -> Result<bool, &'static str> {
         self.drain_pending_copy(buf, written)?;
+        let mut lit_start = *written;
         while *written < buf.len() && self.pending_copy.is_none() {
             let sym = match &self.state {
                 StreamState::InHuffman { lit, .. } => lit.decode(&mut self.reader)?,
@@ -394,12 +468,13 @@ impl<R: Read> GzipStreamReader<R> {
             match sym {
                 0..=255 => {
                     self.check_and_add_out(1)?;
-                    let b = sym as u8;
-                    buf[*written] = b;
-                    self.push_window(b);
+                    buf[*written] = sym as u8;
                     *written += 1;
                 }
-                256 => return Ok(true),
+                256 => {
+                    self.push_window_slice(&buf[lit_start..*written]);
+                    return Ok(true);
+                }
                 257..=285 => {
                     let l_idx = (sym - 257) as usize;
                     let len = LEN_BASE[l_idx] as usize + self.reader.read_bits(LEN_EXTRA[l_idx])? as usize;
@@ -409,12 +484,15 @@ impl<R: Read> GzipStreamReader<R> {
                     };
                     if d_sym >= DIST_BASE.len() { return Err("invalid distance symbol"); }
                     let dist = DIST_BASE[d_sym] as usize + self.reader.read_bits(DIST_EXTRA[d_sym])? as usize;
+                    self.push_window_slice(&buf[lit_start..*written]);
                     self.pending_copy = Some((dist, len));
                     self.drain_pending_copy(buf, written)?;
+                    lit_start = *written;
                 }
                 _ => return Err("invalid literal/length symbol"),
             }
         }
+        self.push_window_slice(&buf[lit_start..*written]);
         Ok(false)
     }
 }
@@ -648,5 +726,29 @@ mod tests {
         let mut streamed = Vec::new();
         GzipStreamReader::new(std::fs::File::open(&path).unwrap()).read_to_end(&mut streamed).unwrap();
         assert_eq!(streamed, expected);
+    }
+
+    #[test]
+    fn slicing_by_8_crc32_and_window_wrap_bulk_copies_match_reference() {
+        assert_eq!(!crc32_update(!0, b"123456789"), 0xcbf4_3926);
+        assert_eq!(!crc32_update(!0, b"toonstudio-core-api-ok\n"), 0x525a_e313);
+        let ref_crc = |data: &[u8]| data.iter().fold(!0_u32, |c, &b| CRC32_TABLES[0][((c ^ u32::from(b)) & 0xff) as usize] ^ (c >> 8));
+        let sample: Vec<u8> = (0_u8..96).map(|i| i.wrapping_mul(37).wrapping_add(11)).collect();
+        for start in 0..9 {
+            for len in 0..65 {
+                let slice = &sample[start..start + len];
+                assert_eq!(crc32_update(!0, slice), ref_crc(slice));
+            }
+        }
+        // Exercise RLE (dist=1), overlapping (dist=3), non-overlapping wrap across 32 KiB window, and caller chunk splits.
+        let mut payload = Vec::with_capacity(48_000);
+        payload.extend(std::iter::repeat_n(b'Z', 1_024));
+        payload.extend(b"ABC".repeat(2_000));
+        payload.extend((0..33_000).map(|i| b"0123456789abcdef"[i & 15]));
+        payload.extend(std::iter::repeat_n(b'Q', 512));
+        let gz = gzip_compress(&payload);
+        for chunk in [13_usize, 70, 4096] {
+            assert_eq!(read_chunked(GzipStreamReader::new(Cursor::new(&gz)), chunk), payload);
+        }
     }
 }
