@@ -62,6 +62,7 @@ import { CharacterShaperSessionSettingsProvider } from "./CharacterSculptSession
 import { StudioCharacterShaperDialog } from "./StudioCharacterSculptDialog";
 import { readStudioCharacterAssets, sceneUsesCharacterModel, type StudioCharacterAsset } from "./studio-character-asset-library";
 import { useCharacterProjectFile, withCharacterProjectFileLock } from "./use-character-project-file";
+import { useCharacterEditorExit } from "./use-character-editor-exit";
 import { useLinkedCutCapture, type LinkedCutCaptureRequest } from "./use-linked-cut-capture";
 import type { StudioCharacterCutRefreshScope } from "./studio-character-linked-cut-refresh";
 import { useStudioCharacterAssets } from "./use-studio-character-assets";
@@ -251,7 +252,10 @@ function StudioCharacterShaperSurface({ outputTarget = "canvas", onInsertLtLayer
       if (pending.current === captureScope) pending.current = null;
     }
   }, [captureScope]);
-  const h = useStudioVrmPoserController(open ? { ...props, onInsert } : props);
+  // 원고가 이미 배치를 수락한 뒤의 자동 닫기는 기존 onClose로 바로 이어 간다.
+  const exit = useRef<(() => void) | null>(null);
+  const requestClose = useCallback(() => exit.current?.(), []);
+  const h = useStudioVrmPoserController(open ? { ...props, onInsert } : props, linkedCutCapture ? undefined : requestClose);
   const models: readonly VrmLibraryEntry[] = Array.isArray(h.libraryEntries) ? h.libraryEntries : [];
   const activeModel = models.find(entry => entry.id === h.activeModelId);
   const placement = props.initialScene && sceneUsesCharacterModel(props.initialScene.model, activeModel) ? props.initialScene : undefined;
@@ -387,6 +391,10 @@ function StudioCharacterShaperSurface({ outputTarget = "canvas", onInsertLtLayer
   } });
   // 열기·저장이 도는 동안에는 라이브러리·에셋·요약 바 모델 선택·편집을 잠근다. 공유 저작 도구도 같은 바인딩을 본다.
   const binding = withCharacterProjectFileLock(controller.binding, projectFile.busyReason);
+  useCharacterEditorExit(exit, {
+    open, h, authoring: controller.authoring, scope: captureScope, account: origin, placement: initialPlacement,
+    returning: Boolean(stageReturn), switching: Boolean(assets.busy || projectFile.busyReason), onClose: props.onClose,
+  });
   // 다른 자산을 여는 일반 경로는 선택 전에 현재 문서를 저장한다. 장면 편집 도중에는 그 경로로 우회하지 않는다.
   const rejectSourceChange = () => {
     h.setError(bt("장면에서는 선택한 원본만 편집할 수 있어요. 다른 캐릭터는 작업실에서 따로 열어 주세요.",
@@ -395,14 +403,6 @@ function StudioCharacterShaperSurface({ outputTarget = "canvas", onInsertLtLayer
   };
   const refuse = () => Promise.resolve(rejectSourceChange());
   const stageControls = stageReturn ? {
-    onClose: () => {
-      if (h.isCapturing) return;
-      const current = controller.authoring.authority.getSnapshot();
-      if ((current.canUndo || current.previewDocument || h.canUndo) && !window.confirm(bt(
-        "저장하지 않은 변경을 버리고 장면으로 돌아갈까요?",
-        "Discard unsaved changes and return to the scene?"))) return;
-      props.onClose();
-    },
     loadModelFromLibraryEntry: rejectSourceChange, handleSampleLoad: rejectSourceChange,
     handleFileChange: async () => { rejectSourceChange(); }, handleGeneratedVrmFile: refuse,
     handleDeleteEntry: async () => { rejectSourceChange(); },
@@ -531,6 +531,7 @@ function StudioCharacterShaperSurface({ outputTarget = "canvas", onInsertLtLayer
     : undefined;
   const variantHost = {
     ...inputHost,
+    onClose: requestClose,
     changeHandItem, onPlaceWithProp,
     onLinkedCutPropStatus: linked.onLinkedCutPropStatus,
     propFileFailures: linked.propFileFailures,
@@ -633,7 +634,7 @@ function StudioCharacterShaperSurface({ outputTarget = "canvas", onInsertLtLayer
       <CharacterShaperMaterialSyncBridge h={h} onMaterial={onMaterial} interactive={!h.isCapturing} />
       {advanced ? (
         <>
-          <StudioVrmPoserDialog h={{ ...h, ...stageControls, onPlaceWithProp, documentLockedBonesRef: inputHost.documentLockedBonesRef,
+          <StudioVrmPoserDialog h={{ ...h, ...stageControls, onClose: requestClose, onPlaceWithProp, documentLockedBonesRef: inputHost.documentLockedBonesRef,
             handleLoadFullLocal: variantHost.handleLoadFullLocal }} />
           {advancedRoot
             ? createPortal(

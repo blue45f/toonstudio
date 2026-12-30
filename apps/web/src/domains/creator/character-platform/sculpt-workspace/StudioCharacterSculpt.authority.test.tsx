@@ -4,6 +4,9 @@ import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-libra
 import { Group } from "three";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createCharacterAuthoringDatabase } from "../runtime/__fixtures__/character-authoring-database";
+import { vrmPoserHostFixture } from "../runtime/__fixtures__/vrm-poser-host.test-fixture";
+import { getCharacterDocumentV3Repository } from "../document/character-document-repository";
+import { useStudioVrmPoserBroadcast } from "../../vrm/useStudioVrmPoserBroadcast";
 
 import { createAvatarForgeState } from "../../vrm/studio-vrm-avatar-forge";
 import { createDefaultStudioVrmSceneDocument, normalizeStudioVrmSceneDocument } from "../../contracts/studio-vrm-scene-document";
@@ -19,6 +22,7 @@ import type { CharacterPlatformWorkbenchState } from "../ui/use-character-platfo
 import type { StudioVrmPoserHost } from "../../vrm/StudioVrmPoserHost";
 
 const observed = vi.hoisted(() => ({ binding: null as CharacterShaperBinding | null, workbench: null as CharacterPlatformWorkbenchState | null,
+  onEscapeClose: undefined as (() => void) | undefined,
   host: null as CharacterOutputHost | null, loadAdvanced: vi.fn((_name: string) => true), error: vi.fn(),
   handModel: null as "right" | "both" | null, initialItems: [] as PropInstance[],
   requestStage: vi.fn<StudioVrmPoserHost["handleInsertForBackground"]>(), hasLibrary: false, idleAnimation: false,
@@ -58,7 +62,8 @@ vi.mock("../../workspace/local-database-runtime", () => ({
     if (key === "character-shaper:mounted-authority") observed.documentLoads++;
   }),
 }));
-vi.mock("../../vrm/useStudioVrmPoserController", () => ({ useStudioVrmPoserController: () => {
+vi.mock("../../vrm/useStudioVrmPoserController", () => ({ useStudioVrmPoserController: (_props: unknown, onEscapeClose?: () => void) => {
+  observed.onEscapeClose = onEscapeClose;
   const [customColors, setCustomColors] = useState<Record<string, string>>({});
   const [avatarForgeState, handleAvatarForgeChange] = useState(createAvatarForgeState);
   const dialogRef = useRef<HTMLDivElement>(null);
@@ -110,6 +115,7 @@ vi.mock("../ui/CharacterPlatformWorkbench", () => ({ CharacterPlatformWorkbench:
 
 afterEach(() => {
   cleanup();
+  observed.onEscapeClose = undefined;
   observed.binding = null; observed.host = null; observed.workbench = null; observed.rows.clear(); observed.documentLoads = 0; observed.locks.length = 0;
   observed.loadAdvanced.mockClear(); observed.error.mockClear();
   observed.handModel = null; observed.initialItems = [];
@@ -665,6 +671,60 @@ describe("실제 StudioCharacterShaper의 authority 소유", () => {
     observed.locks.length = 0;
     act(() => authority.replaceDocument(before));
     expect(observed.locks[0]).toEqual([]);
+  });
+
+  it("편집 직후 닫아도 마지막 색을 원본에 저장한 다음 닫는다", async () => {
+    const close = vi.fn();
+    render(<StudioCharacterShaper open onClose={close} onInsert={() => true} />);
+    await waitFor(() => expect(observed.workbench?.authoring.hydrated).toBe(true));
+    const id = observed.workbench?.authoring.snapshot.document.documentId;
+    if (!id) throw new Error("저장할 캐릭터가 없습니다.");
+    act(() => {
+      observed.binding?.commitColor("skin", "#123456");
+      observed.host?.onClose();
+      expect(close).not.toHaveBeenCalled();
+    });
+    await waitFor(() => expect(close).toHaveBeenCalledOnce());
+    expect((await getCharacterDocumentV3Repository().load(id))?.look.colors.skin).toBe("#123456");
+  });
+
+  it("장면 편집에서 고급 모드로 전환한 뒤 Esc로 닫아도 미저장 편집의 폐기 여부를 묻는다", async () => {
+    const close = vi.fn();
+    render(<StudioCharacterShaper open stageReturn={{ check: () => null }} onClose={close} onInsert={() => true} />);
+    await waitFor(() => expect(observed.workbench?.authoring.hydrated).toBe(true));
+    act(() => observed.binding?.commitColor("skin", "#123456"));
+    await waitFor(() => expect(observed.binding?.history.length).toBe(1));
+    fireEvent.click(screen.getByRole("button", { name: "고급 편집 열기" }));
+    const dialog = await screen.findByText("고급 편집기");
+    const keyboard = vrmPoserHostFixture({
+      open: true, onClose: close, dialogRef: { current: dialog }, closeButtonRef: { current: null },
+      vrm: null, viewportApiRef: { current: null }, captureOperationRef: { current: null },
+      texturePaintSnapshotRef: { current: null }, pendingPersistentIkCommandRef: { current: null },
+      jointIkTransactionRef: { current: null }, broadcastFocusFrameRef: { current: null },
+      broadcastCameraLeaseRef: { current: null }, broadcastMutationLockSnapshotRef: { current: null },
+      texturePaintMutationBlockedRef: { current: false }, wardrobeMutationBlockedRef: { current: false },
+      sharePoseAbortRef: { current: null }, cancelActiveTexturePaintStroke: vi.fn(),
+      persistentIkCaptureIsReady: () => false, vrmPropItems: [], fingerEdits: {},
+    });
+    function AdvancedKeyboard() {
+      useStudioVrmPoserBroadcast(keyboard, observed.onEscapeClose);
+      return null;
+    }
+    const confirm = vi.spyOn(window, "confirm").mockReturnValueOnce(false).mockReturnValueOnce(true);
+    const geometry = Object.getOwnPropertyDescriptor(document, "elementFromPoint");
+    Object.defineProperty(document, "elementFromPoint", { configurable: true, value: () => dialog });
+    try {
+      render(<AdvancedKeyboard />);
+      fireEvent.keyDown(dialog, { key: "Escape" });
+      expect(confirm).toHaveBeenCalledWith(expect.stringContaining("저장하지 않은 변경"));
+      expect(close).not.toHaveBeenCalled();
+      fireEvent.keyDown(dialog, { key: "Escape" });
+      expect(close).toHaveBeenCalledOnce();
+    } finally {
+      confirm.mockRestore();
+      if (geometry) Object.defineProperty(document, "elementFromPoint", geometry);
+      else Reflect.deleteProperty(document, "elementFromPoint");
+    }
   });
 
   it("Dialog와 Workbench가 같은 binding을 받고 고급 편집·닫기 전환에도 하나의 이력을 유지한다", async () => {

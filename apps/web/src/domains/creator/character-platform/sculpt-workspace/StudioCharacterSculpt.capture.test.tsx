@@ -23,12 +23,13 @@ const fixture = (() => {
     name, modelId, documentId: `character:00000000-0000-4000-8000-00000000000${index + 1}`,
   }));
   const saveNow = vi.fn<() => Promise<boolean>>(() => Promise.resolve(true));
-  const storage = { error: null as string | null, removed: false };
+  const storage = { error: null as string | null, removed: false, conflict: false };
   const authorities = new Map(assets.map((asset) => {
     const authority = new CharacterAuthoringAuthority({ ...fixtureDocument(modelId), documentId: asset.documentId });
     return [asset.documentId, {
       hydrated: true, saveNow, authority, get snapshot() { return authority.getSnapshot(); },
       dispatch: authority.dispatch.bind(authority), persistenceStatus: "ready",
+      get openLatest() { return storage.conflict ? async () => false : undefined; },
       get persistenceError() { return storage.error; },
     }] as const;
   }));
@@ -91,7 +92,7 @@ vi.mock("./StudioCharacterSculptDialog", () => ({
 
 afterEach(() => {
   cleanup(); fixture.storage.error = null; fixture.host.canUndo = false;
-  fixture.runtime.ready = false; fixture.storage.removed = false;
+  fixture.runtime.ready = false; fixture.storage.removed = false; fixture.storage.conflict = false;
   fixture.load.mockReset();
   fixture.host.vrmPropItems = []; fixture.host.selectedVrmPropUid = null;
   fixture.host.resetFullStateHistory.mockClear();
@@ -450,15 +451,116 @@ function savingCut(deliver: StudioVrmPoserProps["onInsert"] = () => true, check?
     model: { source: "bundled" as const, id: fixture.modelId, name: "기본 모델" } };
   const result = { scene, pngDataUrl: "data:image/png;base64,QQ==", width: 32, height: 32 };
   const place = vi.fn(deliver);
+  const close = vi.fn();
   const editor = (initialScene = scene, src = "old") => <StudioCharacterShaper open initialScene={initialScene}
-    initialDataUrl={src} onInsert={place} onClose={vi.fn()} stageReturn={check ? { check } : undefined} />;
+    initialDataUrl={src} onInsert={place} onClose={close} stageReturn={check ? { check } : undefined} />;
   fixture.saveNow.mockClear();
   const view = render(editor());
   const insert = fixture.capture.mock.lastCall?.[0].onInsert;
   if (!insert) throw new Error("촬영 요청이 필요합니다.");
-  return { authority, insert, result, place, switchActor: () => view.rerender(editor({ ...scene, characterDocumentId: second.documentId })),
+  return { authority, insert, result, place, close, switchActor: () => view.rerender(editor({ ...scene, characterDocumentId: second.documentId })),
     switchImage: () => view.rerender(editor(scene, "new")), refreshView: () => view.rerender(editor()) };
 }
+
+it("변경이 없는 연결 컷은 저장과 확인 없이 즉시 닫는다", async () => {
+  const { close } = savingCut();
+  await screen.findByRole("button", { name: "A" });
+  const confirm = vi.spyOn(window, "confirm").mockReturnValue(false);
+  fireEvent.click(screen.getByText("작업실 닫기"));
+  expect(close).toHaveBeenCalledOnce();
+  expect(confirm).not.toHaveBeenCalled();
+  expect(fixture.saveNow).not.toHaveBeenCalled();
+});
+
+it("원본을 저장하는 동안 중복 닫기를 무시하고 컷에 반영하지 않은 변경을 별도로 확인한다", async () => {
+  fixture.host.canUndo = true;
+  const { close } = savingCut();
+  await screen.findByRole("button", { name: "A" });
+  const confirm = vi.spyOn(window, "confirm").mockReturnValue(false);
+  const pending = Promise.withResolvers<boolean>();
+  fixture.saveNow.mockReturnValueOnce(pending.promise);
+  fireEvent.click(screen.getByText("작업실 닫기"));
+  fireEvent.click(screen.getByText("작업실 닫기"));
+  expect(fixture.saveNow).toHaveBeenCalledOnce();
+  expect(close).not.toHaveBeenCalled();
+  expect(confirm).not.toHaveBeenCalled();
+  await act(async () => { pending.resolve(true); });
+  expect(confirm).toHaveBeenCalledWith(expect.stringContaining("컷에 반영하지 않은 변경"));
+  expect(close).not.toHaveBeenCalled();
+});
+
+it.each(["저장 거절", "저장 예외", "원본 충돌"])("%s 상태에서는 명시적으로 폐기를 선택한 뒤에만 닫는다", async reason => {
+  fixture.host.canUndo = true;
+  fixture.storage.conflict = reason === "원본 충돌";
+  const { close, place } = savingCut();
+  await screen.findByRole("button", { name: "A" });
+  const confirm = vi.spyOn(window, "confirm").mockReturnValueOnce(false).mockReturnValueOnce(true);
+  if (reason === "저장 거절") fixture.saveNow.mockResolvedValueOnce(false).mockResolvedValueOnce(false);
+  if (reason === "저장 예외") fixture.saveNow.mockRejectedValueOnce(new Error("저장 실패")).mockRejectedValueOnce(new Error("저장 실패"));
+  const request = () => act(async () => { fireEvent.click(screen.getByText("작업실 닫기")); });
+  await request();
+  expect(confirm).toHaveBeenCalledWith(expect.stringContaining("저장하지 않은 변경"));
+  expect(close).not.toHaveBeenCalled();
+  await request();
+  expect(close).toHaveBeenCalledOnce();
+  expect(place).not.toHaveBeenCalled();
+  expect(fixture.saveNow).toHaveBeenCalledTimes(reason === "원본 충돌" ? 0 : 2);
+});
+
+it.each(["새 배역", "새 편집", "계정 변경"])("닫기 요청보다 늦은 저장 응답이 %s 화면을 닫지 않는다", async changed => {
+  fixture.host.canUndo = true;
+  const { close, authority, switchActor } = savingCut();
+  await screen.findByRole("button", { name: "A" });
+  const confirm = vi.spyOn(window, "confirm").mockReturnValue(true);
+  const pending = Promise.withResolvers<boolean>();
+  fixture.saveNow.mockReturnValueOnce(pending.promise);
+  fireEvent.click(screen.getByText("작업실 닫기"));
+  expect(fixture.saveNow).toHaveBeenCalledOnce();
+  const original = authority.getSnapshot().document;
+  try {
+    if (changed === "새 배역") switchActor();
+    if (changed === "새 편집") authority.replaceDocument({ ...original, revision: original.revision + 1 });
+    if (changed === "계정 변경") {
+      const account = useApp.getState();
+      vi.spyOn(useApp, "getState").mockReturnValue({ ...account, authGeneration: account.authGeneration + 1 });
+    }
+    await act(async () => { pending.resolve(true); });
+    expect(close).not.toHaveBeenCalled();
+    expect(confirm).not.toHaveBeenCalled();
+  } finally {
+    authority.replaceDocument(original);
+  }
+});
+
+it("카메라만 움직인 컷을 닫기 전에 원고에 반영하지 않은 구도를 확인한다", async () => {
+  fixture.runtime.ready = true;
+  const camera = createDefaultStudioVrmSceneDocument().camera;
+  Object.assign(fixture.host, { viewportApiRef: { current: { readCamera: () => ({ ...camera, fovDegrees: camera.fovDegrees + 5 }) } } });
+  try {
+    const { close } = savingCut();
+    await screen.findByRole("button", { name: "A" });
+    const confirm = vi.spyOn(window, "confirm").mockReturnValue(false);
+    fireEvent.click(screen.getByText("작업실 닫기"));
+    expect(confirm).toHaveBeenCalledWith(expect.stringContaining("컷에 반영하지 않은 변경"));
+    expect(close).not.toHaveBeenCalled();
+    expect(fixture.saveNow).not.toHaveBeenCalled();
+  } finally {
+    Reflect.deleteProperty(fixture.host, "viewportApiRef");
+  }
+});
+
+it("장면이 수락한 컷의 자동 닫기에서는 저장이나 폐기 확인을 반복하지 않는다", async () => {
+  fixture.host.canUndo = true;
+  const { close, insert, result } = savingCut(() => true, () => null);
+  await screen.findByRole("button", { name: "A" });
+  const confirm = vi.spyOn(window, "confirm").mockReturnValue(false);
+  const runtime = fixture.capture.mock.lastCall?.[0];
+  expect(await insert(result)).toBe(true);
+  runtime?.onClose();
+  expect(close).toHaveBeenCalledOnce();
+  expect(confirm).not.toHaveBeenCalled();
+  expect(fixture.saveNow).toHaveBeenCalledOnce();
+});
 
 it("캐릭터 저장 대기 중 동시 요청을 막고 저장 실패 뒤에만 같은 PNG를 다시 반영한다", async () => {
   const { insert, result, place } = savingCut();
