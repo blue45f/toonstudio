@@ -99,14 +99,16 @@ export function StudioReversePropLift({ name, sourceDataUrl, sourceFileName, con
     return () => window.clearTimeout(timer);
   }, [open, request, t]);
 
+  const canDownload = rights === "owned" || rights === "public-domain";
   async function commit(kind: "save" | "download") {
     const signal = session.current?.signal;
-    if (!prepared || !model || !signal || signal.aborted || pending.current || (done && kind === "save")) return;
+    if (!prepared || !model || !signal || signal.aborted || pending.current || (done && kind === "save")
+      || (kind === "download" && !canDownload)) return;
     pending.current = true;
     setWorking(kind);
     setError(null);
     try {
-      if (kind === "download") await prepared.engine.downloadReverseProp(model, signal);
+      if (kind === "download") await prepared.engine.downloadReverseProp(model, { status: rights, commercialUse: commercial }, signal);
       else {
         await prepared.engine.sendReverseProp(model, { status: rights, commercialUse: commercial }, signal, onPlaceProp);
         if (!signal.aborted) setSaved(model);
@@ -145,7 +147,7 @@ export function StudioReversePropLift({ name, sourceDataUrl, sourceFileName, con
       <div aria-busy={!model && !error} className="relative flex h-60 min-w-0 items-center justify-center rounded-lg bg-canvas">
         {result ? (
           <Suspense fallback={loading}>
-            <PropPreview viewControls canDownloadGlb buffers={result.model.glb.buffers} material={result.model.glb.material}
+            <PropPreview viewControls canDownloadGlb={canDownload} buffers={result.model.glb.buffers} material={result.model.glb.material}
               textureUrl={result.model.glb.metrics.textureByteLength > 0 ? extracted?.dataUrl ?? sourceDataUrl : null} />
           </Suspense>
         ) : error ? null : loading}
@@ -196,8 +198,9 @@ export function StudioReversePropLift({ name, sourceDataUrl, sourceFileName, con
         {working === "save" && <Loader2 size={16} className="animate-spin" aria-hidden />}
         {onPlaceProp ? t("장면에 놓기", "Place in scene") : t("장면 소품함에 저장", "Save to prop library")}
       </button>
+      {!canDownload && <p className="text-fg-2">{t("GLB 파일을 반출하려면 원화 이용 권리를 확인해 주세요.", "Confirm artwork rights before downloading the GLB file.")}</p>}
       <div className="flex gap-1">
-        <button type="button" className={secondary + " flex-1"} disabled={!model}
+        <button type="button" className={secondary + " flex-1"} disabled={!model || !canDownload}
           onClick={() => void commit("download")}>
           <Download size={14} aria-hidden />{t("GLB 파일 받기", "Download GLB")}
         </button>
