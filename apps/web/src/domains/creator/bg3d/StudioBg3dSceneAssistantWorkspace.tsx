@@ -258,16 +258,16 @@ export function StudioBg3dSceneAssistantWorkspace({
     setSheetState("half");
   };
 
-  const addAsset = async (asset: AssistantAsset) => {
+  const addAsset = async (asset: AssistantAsset, replace?: () => Promise<boolean>) => {
     if (busy || !asset.canUse) return;
     placementRequest.current = null;
     setPlacementError(null);
     setPreparingModel(asset.name);
     try {
-      if (await h.addCustomModelToScene(asset.id)) {
+      if (await (replace ? replace() : h.addCustomModelToScene(asset.id))) {
         setStep("arrange");
         setSheetState("peek");
-      }
+      } else if (replace) setPlacementError(bt("소품을 바꾸지 못했어요. 선택과 모델 원본을 확인해 주세요.", "Couldn’t replace the prop. Check your selection and the source model."));
     } finally {
       setPreparingModel(null);
     }

@@ -50,7 +50,7 @@ export function SceneAssistantChooseStep({
   readonly onSceneSelect: (preset: StudioBg3dSceneChoice) => void;
   readonly onArrange: (first: boolean) => void;
   readonly onBrowsePlaces: () => void;
-  readonly onAssetAdd: (asset: AssistantAsset) => void;
+  readonly onAssetAdd: (asset: AssistantAsset, replace?: () => Promise<boolean>) => void;
   readonly onStageCatalogSpawn: (entry: StudioStageActorCatalogEntry) => void;
   readonly onSpawnDialogueDuo: () => void;
   readonly onOpenProfessional: () => void;

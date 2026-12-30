@@ -429,6 +429,7 @@ apps/web/src/domains/creator/bg3d/StudioStageGripTools.test.tsx
 apps/web/src/domains/creator/bg3d/StudioStageHandProp.test.tsx
 apps/web/src/domains/creator/bg3d/StudioStageHandSelection.test.tsx
 apps/web/src/domains/creator/bg3d/StudioStagePoseLayer.test.tsx
+apps/web/src/domains/creator/bg3d/StudioStagePrivateAssets.test.tsx
 apps/web/src/domains/creator/bg3d/StudioStagePropTemplates.test.tsx
 apps/web/src/domains/creator/bg3d/StudioStageRoomDisclosure.test.tsx
 apps/web/src/domains/creator/bg3d/StudioStageRoomLayout.test.tsx
@@ -511,6 +512,8 @@ apps/web/src/domains/creator/bg3d/studio-bg3d-editor-model-import-actions.ai-use
 apps/web/src/domains/creator/bg3d/studio-bg3d-editor-model-import-actions.delete.test.ts
 apps/web/src/domains/creator/bg3d/studio-bg3d-editor-model-import-actions.mascot-pair.test.ts
 apps/web/src/domains/creator/bg3d/studio-bg3d-editor-model-import-actions.skp.test.ts
+apps/web/src/domains/creator/bg3d/studio-bg3d-editor-placement-host.local-library.test.ts
+apps/web/src/domains/creator/bg3d/studio-bg3d-editor-placement-host.material.test.ts
 apps/web/src/domains/creator/bg3d/studio-bg3d-editor-recipe-host.load-failure.test.ts
 apps/web/src/domains/creator/bg3d/studio-bg3d-editor-recipe-host.load-timeout.test.ts
 apps/web/src/domains/creator/bg3d/studio-bg3d-editor-recipe-host.test.ts
@@ -716,6 +719,7 @@ apps/web/src/domains/creator/bg3d/studio-stage-pair-gaze.test.ts
 apps/web/src/domains/creator/bg3d/studio-stage-pass-prop.test.ts
 apps/web/src/domains/creator/bg3d/studio-stage-preview-crop.test.ts
 apps/web/src/domains/creator/bg3d/studio-stage-prop-rights.test.ts
+apps/web/src/domains/creator/bg3d/studio-stage-prop-swap.test.ts
 apps/web/src/domains/creator/bg3d/studio-stage-prop-template-storage.test.ts
 apps/web/src/domains/creator/bg3d/studio-stage-recast-expression.test.ts
 apps/web/src/domains/creator/bg3d/studio-stage-recast-seat.test.ts
