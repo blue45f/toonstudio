@@ -1698,6 +1698,7 @@ apps/web/src/domains/creator/shading/studio-normal-lighting-history.test.tsx
 apps/web/src/domains/creator/shading/studio-normal-lighting-runtime.test.ts
 apps/web/src/domains/creator/shading/studio-normal-lighting.test.ts
 apps/web/src/domains/creator/shortcuts/studio-command-shortcut.test.tsx
+apps/web/src/domains/creator/shortcuts/studio-page-shortcut-dispatcher.lasso.test.ts
 apps/web/src/domains/creator/shortcuts/studio-palette-tool-shortcuts.test.ts
 apps/web/src/domains/creator/shortcuts/studio-shortcut-conflict-guide.test.tsx
 apps/web/src/domains/creator/spatial-reader/StudioSpatialReaderPage.export.test.tsx

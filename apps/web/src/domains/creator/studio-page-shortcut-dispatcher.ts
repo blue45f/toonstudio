@@ -34,6 +34,8 @@ import {
   isSelectionUsable,
   planSelectionAdjust,
   type PixelSelection,
+  type PolyLassoSession,
+  type SelPoint,
   type SelectionAdjustPlan,
   type SelectionToolKind,
 } from "./studio-selection-tools";
@@ -201,7 +203,9 @@ export interface StudioShortcutHandlerContext {
   readonly pixelTool: SelectionToolKind | "wand" | "quick-select" | null;
   readonly mergeSelectedLayers: () => void;
   readonly pointCommentComposer: object | null;
-  readonly polyLassoSessionRef: { readonly current: object | null };
+  readonly polyLassoSessionRef: { current: PolyLassoSession | null };
+  readonly setPolyLassoSession: Dispatch<SetStateAction<PolyLassoSession | null>>;
+  readonly setPolyLassoHover: Dispatch<SetStateAction<SelPoint | null>>;
   readonly puppetWarpActive: boolean;
   readonly quickMaskActive: boolean;
   readonly redo: () => void;
@@ -1040,13 +1044,21 @@ export function buildStudioShortcutHandler(
         setColor(secondaryColor);
         setSecondaryColor(color);
         announceDrawingShortcut({ code: "swapColors" });
-      } else if ((e.key === "Delete" || e.key === "Backspace") && (selectedId || marqueeIds.length > 0)) {
+      } else if (e.key === "Delete" || e.key === "Backspace") {
+        const draft = polyLassoSessionRef.current;
+        if (!draft && !selectedId && marqueeIds.length === 0) return;
         e.preventDefault();
-        if (
-          bubbleShapeArmed &&
-          selected?.type === "bubble" &&
-          bubbleShapeSelectedPointIndex !== null
-        ) {
+        // 마지막 꼭짓점이 사라진 뒤에도 누르고 있는 키가 원본 삭제로 넘어가지 않게 한다.
+        if (e.repeat && (draft || pixelTool === "poly-lasso")) return;
+        if (draft) {
+          if (draft.points.length <= 1) return clearPolyLassoDraft();
+          const next = { ...draft, points: draft.points.slice(0, -1) };
+          polyLassoSessionRef.current = next;
+          ctx.setPolyLassoSession(next);
+          ctx.setPolyLassoHover(null);
+          return;
+        }
+        if (bubbleShapeArmed && selected?.type === "bubble" && bubbleShapeSelectedPointIndex !== null) {
           const removed = removeBubbleShapePoint(
             selected.customShapePoints ?? [],
             bubbleShapeSelectedPointIndex
@@ -1198,25 +1210,13 @@ export function buildStudioShortcutHandler(
           setMarqueeIds([]);
         }
       } else if (
-        !mod &&
-        !e.altKey &&
-        !e.shiftKey &&
-        !e.repeat &&
-        e.key === "Enter" &&
-        polyLassoSessionRef.current &&
-        !(e.target instanceof HTMLElement && e.target.closest("input, textarea, select, [contenteditable=true]"))
+        e.key === "Enter" && !mod && !e.altKey && !e.shiftKey && !e.repeat &&
+        !target?.closest("input, textarea, select, [contenteditable=true]")
       ) {
-        e.preventDefault();
-        finishPolyLassoSession();
-      } else if (
-        !mod &&
-        !e.altKey &&
-        !e.shiftKey &&
-        !e.repeat &&
-        e.key === "Enter" &&
-        !(e.target instanceof HTMLElement && e.target.closest("input, textarea, select, [contenteditable=true]"))
-      ) {
-        if (enterCompleteSelectedGroup()) e.preventDefault();
+        if (polyLassoSessionRef.current) {
+          e.preventDefault();
+          finishPolyLassoSession();
+        } else if (enterCompleteSelectedGroup()) e.preventDefault();
       } else if (mod && e.altKey && (e.key === "g" || e.key === "G" || e.key === "ㅎ")) {
         // Photoshop / ClipStudio / Figma: ⌥⌘G (Alt+Cmd+G / Alt+Ctrl+G) = 클리핑 마스크 토글
         e.preventDefault();

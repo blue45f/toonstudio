@@ -257,7 +257,8 @@ export function useCanvasInsertionSlice({
   } = fillSelectionStateSlice;
   const {
     clearPaintRetouchStrokePreview, dodgeBurnActive, setDodgeBurnActive, dodgeBurnDragRef, setWetMixActive,
-    wetMixActive, wetMixDragRef, polyLassoSessionRef, clearPolyLassoDraft, commitPixelSelectionState,
+    wetMixActive, wetMixDragRef, polyLassoSessionRef, setPolyLassoSession, setPolyLassoHover,
+    clearPolyLassoDraft, commitPixelSelectionState,
     applyPixelSelectionHistoryCommand, cancelStudioRasterPreparation
   } = rasterRetouchGestureSlice;
   const {
@@ -520,7 +521,8 @@ export function useCanvasInsertionSlice({
         ? { type: "merge-selected", ids: marqueeIds } : { type: "merge-down", id: selectedId ?? "" }), mobileSheet, nodeEditTool, nudgeSelected, openPixelSelectionTransform,
       openStudioQuickActionsAtCanvasPointer, openSelectedLayerCrop, openStudioFilter, panelSplitActive, pasteStudioElementsFromClipboard, patchEl,
       pixelBusy, pixelSel, pixelSelectionDocumentHistoryOwnsLatestEditRef, pixelSelectionHistoryRef, pixelTool, pointCommentComposer,
-      polyLassoSessionRef, puppetWarpActive, quickMaskActive, redo, releaseBubbleShapePointerCapture, removeSelected, reorder, resetView,
+      polyLassoSessionRef, setPolyLassoSession, setPolyLassoHover, puppetWarpActive, quickMaskActive, redo,
+      releaseBubbleShapePointerCapture, removeSelected, reorder, resetView,
       restoreSavedStudioView, saveCurrentStudioView, saving, secondaryColor, stabilizer, selectAllForEdit, selected, selectedId, selectedIdRef,
       selectedImageMutationLocked, setActualPixelView, setBrushOpacity, setBubbleShapeEditActive, setBubbleShapeSelectedPointIndex, setCanvasOnlyMode,
       setColor, setCropRect, setDodgeBurnActive, setEyedropperActive, setFilterMaskPaintActive, setHealCloneBusy, setHealCloneTool,
