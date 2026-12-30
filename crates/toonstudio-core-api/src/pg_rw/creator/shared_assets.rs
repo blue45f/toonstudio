@@ -562,7 +562,7 @@ pub fn delete_shared_asset(pool: &PgRwPool, actor_id: &str, asset_id: &str) -> R
                 .await
                 .map_err(map_creator_pg_error)?
             else {
-                return Ok(json!({ "deleted": false }));
+                return Ok(crate::http_types::json_deleted(false));
             };
             let owner_id: String = row.try_get(0).map_err(decode_err)?;
             let report_count: i32 = row.try_get(1).map_err(decode_err)?;
@@ -598,12 +598,12 @@ pub fn delete_shared_asset(pool: &PgRwPool, actor_id: &str, asset_id: &str) -> R
                             .map_err(map_creator_pg_error)?;
                     }
                 }
-                return Ok(json!({ "deleted": true }));
+                return Ok(crate::http_types::json_deleted(true));
             }
             tx.execute(DELETE_ASSET_SQL, &[&aid])
                 .await
                 .map_err(map_creator_pg_error)?;
-            Ok(json!({ "deleted": true }))
+            Ok(crate::http_types::json_deleted(true))
         })
     })
 }
@@ -727,7 +727,7 @@ pub fn use_shared_asset(pool: &PgRwPool, actor_id: &str, asset_id: &str) -> Resu
             tx.execute(BUMP_ASSET_DOWNLOADS_SQL, &[&aid])
                 .await
                 .map_err(map_creator_pg_error)?;
-            Ok(json!({ "ok": true }))
+            Ok(crate::http_types::json_ok())
         })
     })
 }

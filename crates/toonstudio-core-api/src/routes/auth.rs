@@ -41,7 +41,7 @@ fn get_session_pg(config: &ServerConfig, pg_auth_user: Option<&PgAuthUser>) -> H
         ),
         None => {
             let mut r =
-                HttpResponse::json(200, &json!({ "authenticated": false, "user": Value::Null }));
+                HttpResponse::static_json(200, crate::http_types::JSON_UNAUTHENTICATED_BYTES);
             r.clear_cookie(session_cookie_name(config), config.is_production());
             r
         }
@@ -294,7 +294,7 @@ fn get_session(
         }
         _ => {
             let mut r =
-                HttpResponse::json(200, &json!({ "authenticated": false, "user": Value::Null }));
+                HttpResponse::static_json(200, crate::http_types::JSON_UNAUTHENTICATED_BYTES);
             r.clear_cookie(session_cookie_name(config), config.is_production());
             r
         }
@@ -317,19 +317,13 @@ fn signup(
         .trim()
         .to_ascii_lowercase();
     if !is_valid_signup_email(&email) {
-        return Err(ApiError::new(
-            400,
-            json!({ "error": "이메일 형식이 올바르지 않아요." }),
-        ));
+        return Err(ApiError::error_message(400, "이메일 형식이 올바르지 않아요."));
     }
     let Some(password) = body.get("password").and_then(Value::as_str) else {
-        return Err(ApiError::new(
-            400,
-            json!({ "error": missing_password_policy_error() }),
-        ));
+        return Err(ApiError::error_message(400, missing_password_policy_error()));
     };
     if let Some(err_msg) = password_policy_error(password) {
-        return Err(ApiError::new(400, json!({ "error": err_msg })));
+        return Err(ApiError::error_message(400, err_msg));
     }
 
     let now_ms = unix_timestamp_ms();
@@ -360,7 +354,7 @@ fn signup(
         .and_then(Value::as_str)
         .map(str::to_string);
     let password_hash = hash_password(password)
-        .map_err(|_| ApiError::new(503, json!({ "error": "보안 난수를 초기화하지 못했어요." })))?;
+        .map_err(|_| ApiError::error_message(503, "보안 난수를 초기화하지 못했어요."))?;
 
     let auto_verify = config.allow_local_auto_verify_signup;
     let user = UserRecord {
@@ -388,7 +382,7 @@ fn signup(
 
     let created = storage
         .create_user(user.clone())
-        .map_err(|e| ApiError::new(503, json!({ "error": e.to_string() })))?;
+        .map_err(|e| ApiError::error_message(503, e.to_string()))?;
     if !auto_verify && created {
         let token = random_uuid_v4();
         storage
@@ -398,7 +392,7 @@ fn signup(
                 &sha256_hex(token.as_bytes()),
                 now_ms + 30 * 60 * 1_000,
             )
-            .map_err(|e| ApiError::new(503, json!({ "error": e.to_string() })))?;
+            .map_err(|e| ApiError::error_message(503, e.to_string()))?;
     }
     Ok(HttpResponse::json(
         201,
@@ -419,32 +413,23 @@ fn verify_email(req: &HttpRequest, storage: &dyn CoreStorage) -> Result<HttpResp
         .unwrap_or("")
         .trim();
     if raw_token.is_empty() {
-        return Err(ApiError::new(
-            400,
-            json!({ "error": "만료되었거나 이미 사용된 인증 링크예요." }),
-        ));
+        return Err(ApiError::error_message(400, "만료되었거나 이미 사용된 인증 링크예요."));
     }
     let token_hash = sha256_hex(raw_token.as_bytes());
     let Some(user_id) = storage
         .consume_one_time_token("verify-email", &token_hash, unix_timestamp_ms())
-        .map_err(|e| ApiError::new(503, json!({ "error": e.to_string() })))?
+        .map_err(|e| ApiError::error_message(503, e.to_string()))?
     else {
-        return Err(ApiError::new(
-            400,
-            json!({ "error": "만료되었거나 이미 사용된 인증 링크예요." }),
-        ));
+        return Err(ApiError::error_message(400, "만료되었거나 이미 사용된 인증 링크예요."));
     };
     let now_iso = format_iso8601_utc(unix_timestamp_ms());
     let verified = storage
         .verify_user_email(&user_id, &now_iso)
-        .map_err(|e| ApiError::new(503, json!({ "error": e.to_string() })))?;
+        .map_err(|e| ApiError::error_message(503, e.to_string()))?;
     if !verified {
-        return Err(ApiError::new(
-            400,
-            json!({ "error": "만료되었거나 이미 사용된 인증 링크예요." }),
-        ));
+        return Err(ApiError::error_message(400, "만료되었거나 이미 사용된 인증 링크예요."));
     }
-    Ok(HttpResponse::json(200, &json!({ "ok": true })))
+    Ok(HttpResponse::static_json(200, crate::http_types::JSON_OK_BYTES))
 }
 
 fn login(
@@ -463,20 +448,14 @@ fn login(
         .trim()
         .to_ascii_lowercase();
     if email.is_empty() {
-        return Err(ApiError::new(
-            400,
-            json!({ "error": "이메일 또는 비밀번호를 확인해 주세요." }),
-        ));
+        return Err(ApiError::error_message(400, "이메일 또는 비밀번호를 확인해 주세요."));
     }
     let Some(password) = body
         .get("password")
         .and_then(Value::as_str)
         .filter(|candidate| is_password_verification_bounded(candidate))
     else {
-        return Err(ApiError::new(
-            400,
-            json!({ "error": "이메일 또는 비밀번호를 확인해 주세요." }),
-        ));
+        return Err(ApiError::error_message(400, "이메일 또는 비밀번호를 확인해 주세요."));
     };
 
     let user_opt = storage.find_user_by_email(&email);
@@ -561,7 +540,7 @@ fn logout(
     if let Some(principal) = &ctx.auth_user {
         let _ = storage.revoke_user_sessions(&principal.user_id);
     }
-    let mut res = HttpResponse::json(200, &json!({ "ok": true }));
+    let mut res = HttpResponse::static_json(200, crate::http_types::JSON_OK_BYTES);
     res.set_header("Cache-Control", "no-store, max-age=0");
     res.clear_cookie(session_cookie_name(config), config.is_production());
     Ok(res)
@@ -611,10 +590,7 @@ fn unlink_account(
         return Err(ApiError::unauthorized(None, "로그인이 필요해요."));
     };
     if !matches!(provider, "google" | "github" | "kakao" | "naver" | "apple") {
-        return Err(ApiError::new(
-            400,
-            json!({ "error": "지원하지 않는 제공자예요." }),
-        ));
+        return Err(ApiError::error_message(400, "지원하지 않는 제공자예요."));
     }
     if let Some(e) = ext {
         if let Some(user) = storage.find_user_by_id(&principal.user_id) {
@@ -643,7 +619,7 @@ fn unlink_account(
             if user.linked_providers.contains(provider) && storage_methods <= 1 {
                 let removed = storage
                     .force_unlink_provider(&principal.user_id, provider)
-                    .map_err(|err| ApiError::new(500, json!({ "error": err.to_string() })))?;
+                    .map_err(|err| ApiError::error_message(500, err.to_string()))?;
                 let removed_ext = e.unlink_oauth_provider(&principal.user_id, provider);
                 if removed || removed_ext {
                     let _ = storage.revoke_user_sessions(&principal.user_id);
@@ -668,7 +644,7 @@ fn unlink_account(
             crate::storage_types::StorageError::Forbidden(msg) => {
                 ApiError::unauthorized(None, &msg)
             }
-            other => ApiError::new(500, json!({ "error": other.to_string() })),
+            other => ApiError::error_message(500, other.to_string()),
         })?;
     if changed {
         if let Some(e) = ext {

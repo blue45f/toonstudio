@@ -267,7 +267,7 @@ fn delete_resume(
         ws.resumes.remove(&id);
         ws.resume_versions.retain(|v| v.resume_id != id);
         ws.resume_career_sources.remove(&id);
-        Ok(json!({ "ok": true }))
+        Ok(crate::http_types::json_ok())
     })?;
     Ok(HttpResponse::json(200, &out))
 }

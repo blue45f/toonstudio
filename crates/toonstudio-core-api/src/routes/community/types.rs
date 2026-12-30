@@ -662,7 +662,7 @@ impl CommunityAttachmentRuntime {
         now_ms: u64,
     ) -> Result<(), ApiError> {
         let mut store = self.payloads.lock().map_err(|_| {
-            ApiError::new(503, json!({ "code": "community_attachment_upload_unavailable" }))
+            ApiError::code_only(503, "community_attachment_upload_unavailable")
         })?;
         store.sweep_expired_locked(now_ms);
         let existing_len = store.entries.get(attachment_id).map_or(0, |e| e.bytes.len());
@@ -673,10 +673,7 @@ impl CommunityAttachmentRuntime {
             .map_or(0, |e| e.bytes.len());
         let next_total = store.total_bytes.saturating_sub(existing_len).saturating_add(bytes.len());
         if next_total > ATTACHMENT_RUNTIME_CACHE_MAX_BYTES {
-            return Err(ApiError::new(
-                503,
-                json!({ "code": "community_attachment_upload_unavailable" }),
-            ));
+            return Err(ApiError::code_only(503, "community_attachment_upload_unavailable"));
         }
         if expires_at_ms.is_some() {
             let cur_pending = store.pending_bytes_by_user.get(owner_user_id).copied().unwrap_or(0);

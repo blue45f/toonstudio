@@ -369,7 +369,7 @@ pub(super) fn delete_canvas_rubric_mapping(
             return Err(ApiError::not_found("Canvas 루브릭 매핑을 찾을 수 없어요."));
         }
         data.canvas_rubric_mappings.remove(mapping_id);
-        Ok(json!({ "deleted": true }))
+        Ok(crate::http_types::json_deleted(true))
     })?;
     Ok(HttpResponse::json(200, &payload))
 }

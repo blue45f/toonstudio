@@ -34,7 +34,7 @@ pub fn handle(req: &HttpRequest) -> Result<Option<HttpResponse>, ApiError> {
         return Ok(None);
     }
     let Some(cached) = resolve_cached_policy(slug) else {
-        return Err(ApiError::new(404, json!({ "error": "policy_not_found" })));
+        return Err(ApiError::error_message(404, "policy_not_found"));
     };
     let mut res = if matches_if_none_match(req, &cached.etag) {
         HttpResponse::empty(304)

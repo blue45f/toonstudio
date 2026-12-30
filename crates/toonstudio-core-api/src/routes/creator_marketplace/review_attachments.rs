@@ -381,7 +381,7 @@ pub fn handle_delete_attachment(
             storage_ref: removed_ref,
             shared_private_object: shared,
         });
-        Ok(json!({ "deleted": true }))
+        Ok(crate::http_types::json_deleted(true))
     })?;
     cleanup_retired_attachments(state, ledger, runtime, &retired);
     Ok(private_no_store_json(200, &val))

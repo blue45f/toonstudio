@@ -75,14 +75,7 @@ pub(in crate::routes) fn map_pg_rw_err(domain: &str, err: PgRwError) -> ApiError
                 ApiError::new(409, body)
             }
         }
-        PgRwError::RateLimited(m) => ApiError::new(
-            429,
-            json!({
-                "statusCode": 429,
-                "error": "Too Many Requests",
-                "message": m,
-            }),
-        ),
+        PgRwError::RateLimited(m) => ApiError::too_many_requests(m),
         PgRwError::Unavailable(_) | PgRwError::InvalidConfig(_) => database_unavailable_503(domain),
     };
     with_no_store_err(mapped)

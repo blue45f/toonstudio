@@ -228,7 +228,7 @@ pub(super) fn handle_toggle_promo(
             "PROMO_TOGGLE",
             "promo",
             Some(promo_id),
-            json!({}),
+            crate::http_types::json_empty_object(),
             &now_iso,
         );
         Ok(json!({ "ok": true, "id": promo_id }))
@@ -252,7 +252,7 @@ pub(super) fn handle_delete_promo(
             "PROMO_DELETE",
             "promo",
             Some(promo_id),
-            json!({}),
+            crate::http_types::json_empty_object(),
             &now_iso,
         );
         Ok(json!({ "ok": true, "id": promo_id }))
@@ -478,7 +478,7 @@ pub(super) fn handle_delete_announcement(
             "ANNOUNCEMENT_DELETE",
             "announcement",
             Some(ann_id),
-            json!({}),
+            crate::http_types::json_empty_object(),
             &now_iso,
         );
         Ok(json!({ "ok": true, "id": ann_id }))
@@ -570,7 +570,7 @@ pub(super) fn handle_delete_ip_rule(
             "SECURITY_IP_UNBLOCK",
             "security",
             Some(rule_id),
-            json!({}),
+            crate::http_types::json_empty_object(),
             &now_iso,
         );
         Ok(json!({ "ok": true, "id": rule_id }))

@@ -418,7 +418,7 @@ fn list_my_orders(
 ) -> Result<HttpResponse, ApiError> {
     let uid = require_user(ctx)?;
     let (mut projected, entitlements) = {
-        let guard = state.inner.read().map_err(|_| ApiError::new(500, json!({ "error": "Commerce state poisoned" })))?;
+        let guard = state.inner.read().map_err(|_| ApiError::state_poisoned("Commerce state poisoned"))?;
         let projected: Vec<ProjectedOrder> = guard.orders.values().filter(|o| o.user_id == uid).map(|o| ProjectedOrder {
             extras: OrderProjectionExtras { cancel_reason: guard.cancel_reasons.get(&o.id).cloned(), ..Default::default() },
             record: o.clone(),
@@ -465,7 +465,7 @@ fn confirm_payment(
     let mut guard = state
         .inner
         .write()
-        .map_err(|_| ApiError::new(500, json!({ "error": "Commerce state poisoned" })))?;
+        .map_err(|_| ApiError::state_poisoned("Commerce state poisoned"))?;
     let existing = guard
         .orders
         .get(order_id)
@@ -669,7 +669,7 @@ fn handle_toss_webhook(
     let mut guard = state
         .inner
         .write()
-        .map_err(|_| ApiError::new(500, json!({ "error": "Commerce state poisoned" })))?;
+        .map_err(|_| ApiError::state_poisoned("Commerce state poisoned"))?;
     let Some(existing) = guard.orders.get(order_id).cloned() else {
         return Ok(no_store_json(200, &json!({ "ok": true, "ignored": true })));
     };
@@ -689,7 +689,7 @@ fn handle_toss_webhook(
         super::commerce_payment_provider::Action::Query,
     )?;
     apply_verified_payment(&mut guard, &existing, payment)?;
-    Ok(no_store_json(200, &json!({ "ok": true })))
+    Ok(no_store_json(200, &crate::http_types::json_ok()))
 }
 
 pub(super) fn cancel_order_and_reconcile_entitlement(

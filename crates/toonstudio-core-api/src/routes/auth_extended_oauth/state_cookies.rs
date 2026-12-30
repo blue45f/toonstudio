@@ -141,7 +141,7 @@ pub(crate) fn issue_oauth_state(
     now_ms: u64,
 ) -> Result<String, ApiError> {
     let nonce_bytes = random_bytes(16)
-        .map_err(|_| ApiError::new(503, json!({ "error": "보안 상태를 생성하지 못했어요." })))?;
+        .map_err(|_| ApiError::error_message(503, "보안 상태를 생성하지 못했어요."))?;
     let nonce = hex_encode(&nonce_bytes);
     let payload = match purpose {
         OAuthStatePurpose::Login => json!({ "p": p.as_str(), "n": nonce, "t": now_ms, "m": "login" }),
@@ -200,7 +200,7 @@ pub(crate) fn read_oauth_state_context(
 
 pub(crate) fn issue_pkce_verifier() -> Result<String, ApiError> {
     let bytes = random_bytes(48)
-        .map_err(|_| ApiError::new(503, json!({ "error": "PKCE 검증값을 생성하지 못했어요." })))?;
+        .map_err(|_| ApiError::error_message(503, "PKCE 검증값을 생성하지 못했어요."))?;
     Ok(base64url_encode(&bytes))
 }
 

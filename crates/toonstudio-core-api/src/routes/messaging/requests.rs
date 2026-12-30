@@ -186,7 +186,7 @@ pub(super) fn handle_create_request(
         let message_id = random_uuid_v4();
         let msg_type = message_type_for_context(&context.context_type);
         let metadata = if msg_type == "text" {
-            json!({})
+            crate::http_types::json_empty_object()
         } else {
             json!({ "context": context })
         };
@@ -460,7 +460,7 @@ pub(super) fn handle_send_message(
             )?;
             json!({ "context": proj })
         } else {
-            json!({})
+            crate::http_types::json_empty_object()
         };
 
         let msg = MemberMessageRecord {

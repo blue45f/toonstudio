@@ -111,10 +111,7 @@ fn map_pg_rw_error(err: PgRwError) -> ApiError {
                 ApiError::new(409, body)
             }
         },
-        PgRwError::RateLimited(m) => ApiError::new(
-            429,
-            json!({ "statusCode": 429, "error": "Too Many Requests", "message": m }),
-        ),
+        PgRwError::RateLimited(m) => ApiError::too_many_requests(m),
         PgRwError::Unavailable(msg) => {
             let (code, clean) = split_coded_message(&msg);
             if code == Some(pg_mw::checkout::NATIVE_PURCHASE_DISABLED_CODE) {
@@ -207,7 +204,7 @@ fn merge_admin_policy_catalog(raw: &Value) -> Value {
         let Some(key) = item.get("key").and_then(Value::as_str) else {
             continue;
         };
-        let value = item.get("value").cloned().unwrap_or_else(|| json!({}));
+        let value = item.get("value").cloned().unwrap_or_else(crate::http_types::json_empty_object);
         active_overrides.insert(
             key.to_string(),
             PolicyOverrideRecord {

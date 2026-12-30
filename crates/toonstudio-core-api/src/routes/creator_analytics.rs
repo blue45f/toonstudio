@@ -196,7 +196,7 @@ fn map_pg_rw_error(err: PgRwError) -> ApiError {
         PgRwError::NotFound(m) => ApiError::new(404, json!({ "message": m })),
         PgRwError::BadRequest(m) => ApiError::new(400, json!({ "message": m })),
         PgRwError::Conflict { code, message, details } => ApiError::conflict(code.as_deref().unwrap_or("CONFLICT"), &message, details),
-        PgRwError::RateLimited(m) => ApiError::new(429, json!({ "statusCode": 429, "error": "Too Many Requests", "message": m })),
+        PgRwError::RateLimited(m) => ApiError::too_many_requests(m),
         PgRwError::Unavailable(msg) => { log_pg_rw_error("unavailable", &msg); database_unavailable_503("creator-analytics") }
         PgRwError::InvalidConfig(msg) => { log_pg_rw_error("invalid_config", &msg); database_unavailable_503("creator-analytics") }
     };

@@ -276,7 +276,7 @@ fn resolve_market_decision_pg(
         .map_err(|_| unavail())?;
     let cfg_val: Value = cfg_row
         .and_then(|r| r.try_get(0).ok())
-        .unwrap_or_else(|| json!({}));
+        .unwrap_or_else(crate::http_types::json_empty_object);
     let operation_mode = cfg_val
         .get("operationMode")
         .and_then(Value::as_str)

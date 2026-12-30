@@ -355,14 +355,7 @@ pub(super) fn handle_advance_job(
         return Ok(json_no_store(200, &job));
     }
     let Some(sealed_str) = sealed_opt.as_deref() else {
-        return Err(ApiError::new(
-            503,
-            json!({
-                "statusCode": 503,
-                "error": "Service Unavailable",
-                "message": "3D generation provider identity is unavailable.",
-            }),
-        ));
+        return Err(ApiError::service_unavailable_message("3D generation provider identity is unavailable."));
     };
     let identity = open_provider_identity(state, &job.id, sealed_str)?;
     let provider_id = job.request.provider.as_str();
@@ -632,14 +625,7 @@ pub(super) fn handle_cancel_job(
                 None,
             ));
         }
-        return Err(ApiError::new(
-            503,
-            json!({
-                "statusCode": 503,
-                "error": "Service Unavailable",
-                "message": "3D 공급자 작업 식별자가 없어 취소를 확인할 수 없습니다.",
-            }),
-        ));
+        return Err(ApiError::service_unavailable_message("3D 공급자 작업 식별자가 없어 취소를 확인할 수 없습니다."));
     };
 
     if !provider_supports_cancellation(&job.request.provider) {

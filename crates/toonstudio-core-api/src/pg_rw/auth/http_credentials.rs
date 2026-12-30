@@ -308,7 +308,7 @@ fn verify_email(req: &HttpRequest, state: &CoreState, ip: &str, now_ms: u64) -> 
         return Err(no_store_error(400, json!({ "error": "만료되었거나 이미 사용된 인증 링크예요." })));
     };
     grant_welcome_milestone_best_effort(pool, &verified.user_id);
-    Ok(no_store_json(200, &json!({ "ok": true })))
+    Ok(no_store_json(200, &crate::http_types::json_ok()))
 }
 
 fn resend_verification(req: &HttpRequest, state: &CoreState, ip: &str, now_ms: u64) -> Result<HttpResponse, ApiError> {
@@ -348,7 +348,7 @@ fn confirm_reset(req: &HttpRequest, state: &CoreState, ip: &str, now_ms: u64) ->
     if confirm_password_reset(pool, raw_token, password).map_err(map_pg_rw_err)?.is_none() {
         return Err(no_store_error(400, json!({ "error": "만료되었거나 이미 사용된 비밀번호 재설정 링크예요." })));
     }
-    let mut res = no_store_json(200, &json!({ "ok": true }));
+    let mut res = no_store_json(200, &crate::http_types::json_ok());
     res.clear_cookie(session_cookie_name(&state.config), state.config.is_production());
     Ok(res)
 }
@@ -380,7 +380,7 @@ fn logout(ctx: &RequestContext, state: &CoreState) -> Result<HttpResponse, ApiEr
     if let Some(principal) = &ctx.auth_user {
         revoke_user_sessions(pool, &principal.user_id).map_err(map_pg_rw_err)?;
     }
-    let mut res = no_store_json(200, &json!({ "ok": true }));
+    let mut res = no_store_json(200, &crate::http_types::json_ok());
     res.clear_cookie(session_cookie_name(&state.config), state.config.is_production());
     Ok(res)
 }
@@ -462,7 +462,7 @@ fn kakao_unlink(req: &HttpRequest, state: &CoreState) -> Result<HttpResponse, Ap
         return Err(webhook_error(400, "Invalid Kakao unlink webhook payload."));
     }
     let _ = unlink_provider_subject(pool, "kakao", &user_id, &format!("kakao:{referrer_type}"));
-    Ok(no_store_json(200, &json!({ "ok": true })))
+    Ok(no_store_json(200, &crate::http_types::json_ok()))
 }
 
 fn naver_unlink(req: &HttpRequest, state: &CoreState) -> Result<HttpResponse, ApiError> {

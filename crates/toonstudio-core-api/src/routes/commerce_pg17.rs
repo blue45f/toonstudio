@@ -184,7 +184,7 @@ fn map_pg_rw_error(err: PgRwError) -> ApiError {
                 ApiError::new(409, body)
             }
         },
-        PgRwError::RateLimited(m) => ApiError::new(429, json!({ "statusCode": 429, "error": "Too Many Requests", "message": m })),
+        PgRwError::RateLimited(m) => ApiError::too_many_requests(m),
         PgRwError::Unavailable(_) => { log_pg_rw_error("unavailable"); database_unavailable_503(DOMAIN) }
         PgRwError::InvalidConfig(_) => { log_pg_rw_error("invalid_config"); database_unavailable_503(DOMAIN) }
     };
@@ -320,7 +320,7 @@ fn get_market_quote(core: &CoreState, pool: &PgRwPool, ctx: &RequestContext, res
 
 fn create_market_order(core: &CoreState, pool: &PgRwPool, req: &HttpRequest, ctx: &RequestContext, resource_id: &str) -> Result<HttpResponse, ApiError> {
     let uid = require_uid(ctx)?;
-    let body = if req.body.is_empty() { json!({}) } else { parse_json_body(req)? };
+    let body = if req.body.is_empty() { crate::http_types::json_empty_object() } else { parse_json_body(req)? };
     let request_id = body.get("requestId").and_then(Value::as_str)
         .or_else(|| req.single_header("idempotency-key"))
         .or_else(|| body.get("idempotencyKey").and_then(Value::as_str))
@@ -579,7 +579,7 @@ fn handle_toss_webhook(core: &CoreState, pool: &PgRwPool, req: &HttpRequest) -> 
     let snap = query_toss_payment(&toss, core.outbound.as_ref(), &lookup.order_id, lookup.amount as u64, query_key)?;
     let hash = sha256_hex(&serde_json::to_vec(&body).unwrap_or_default());
     pg_commerce::apply_verified_payment(pool, &lookup.order_id, &snap, Some(&hash), &parse_event_type(&body), Some(&hash), true).map_err(map_pg_rw_error)?;
-    Ok(private_no_store_json(200, &json!({ "ok": true })))
+    Ok(private_no_store_json(200, &crate::http_types::json_ok()))
 }
 
 fn admin_update_settings(core: &CoreState, pool: &PgRwPool, req: &HttpRequest, ctx: &RequestContext, status: u16) -> Result<HttpResponse, ApiError> {

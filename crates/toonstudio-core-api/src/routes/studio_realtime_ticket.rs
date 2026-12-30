@@ -243,20 +243,14 @@ fn map_pg_rw_error(err: PgRwError) -> ApiError {
         PgRwError::Conflict { code, message, details } => {
             ApiError::conflict(code.as_deref().unwrap_or("CONFLICT"), &message, details)
         }
-        PgRwError::RateLimited(m) => ApiError::new(
-            429,
-            json!({ "statusCode": 429, "error": "Too Many Requests", "message": m }),
-        ),
+        PgRwError::RateLimited(m) => ApiError::too_many_requests(m),
         PgRwError::Unavailable(_) | PgRwError::InvalidConfig(_) => unavailable_error(),
     };
     private_no_store_err(mapped)
 }
 
 fn unavailable_error() -> ApiError {
-    private_no_store_err(ApiError::new(
-        503,
-        json!({ "statusCode": 503, "error": "Service Unavailable", "message": UNAVAILABLE_MSG }),
-    ))
+    private_no_store_err(ApiError::service_unavailable_message(UNAVAILABLE_MSG))
 }
 
 fn resolve_deployment_with_env<E: Fn(&str) -> Option<String>>(

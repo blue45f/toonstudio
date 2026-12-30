@@ -420,7 +420,7 @@ pub fn set_slot_state(pool: &PgRwPool, actor: &str, post_id: &str, slot_id: &str
             }
         }
         expire_holds(&client, &post_id).await?;
-        Ok(json!({ "ok": true }))
+        Ok(crate::http_types::json_ok())
     }))
 }
 
@@ -680,7 +680,7 @@ pub fn change_offer(pool: &PgRwPool, actor: &str, offer_id: &str, offer_action: 
         client.execute(CANCEL_OFFER_COMMITMENT_SQL, &[&offer_id]).await.map_err(map_pg_error)?;
         client.execute(REOPEN_SLOT_IF_UNHELD_SQL, &[&slot_id]).await.map_err(map_pg_error)?;
         expire_holds(&client, &post_id).await?;
-        let result = json!({ "ok": true });
+        let result = crate::http_types::json_ok();
         client.execute(INSERT_RECEIPT_SQL, &[&actor, &action_key, &mutation_id, &digest, &result]).await.map_err(map_pg_error)?;
         Ok(result)
     }))

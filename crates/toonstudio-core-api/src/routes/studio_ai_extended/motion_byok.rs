@@ -395,16 +395,7 @@ fn handle_submit(state: &CoreState, req: &HttpRequest, ctx: &RequestContext) -> 
         ));
     }
     let validated = validate_motion_request(operation, payload).map_err(|_| {
-        ApiError::new(
-            400,
-            json!({
-                "statusCode": 400,
-                "error": "Bad Request",
-                "code": "MOTION_INPUT_INVALID",
-                "message": "선택한 기능의 입력 조건을 확인해 주세요.",
-                "retryable": false,
-            }),
-        )
+        ApiError::static_json(400, r#"{"code":"MOTION_INPUT_INVALID","error":"Bad Request","message":"선택한 기능의 입력 조건을 확인해 주세요.","retryable":false,"statusCode":400}"#.as_bytes())
     })?;
 
     if validated.result_kind == MotionResultKind::Verification || validated.operation == "vibe-mv" {
@@ -501,16 +492,7 @@ fn handle_task_status(
         _ => return Err(bad_req_code("MOTION_KIND_INVALID", "영상 또는 이미지 결과를 선택해 주세요.")),
     };
     let task_id = validate_motion_resource_id_str(raw_id).map_err(|_| {
-        ApiError::new(
-            400,
-            json!({
-                "statusCode": 400,
-                "error": "Bad Request",
-                "code": "MOTION_INPUT_INVALID",
-                "message": "선택한 기능의 입력 조건을 확인해 주세요.",
-                "retryable": false,
-            }),
-        )
+        ApiError::static_json(400, r#"{"code":"MOTION_INPUT_INVALID","error":"Bad Request","message":"선택한 기능의 입력 조건을 확인해 주세요.","retryable":false,"statusCode":400}"#.as_bytes())
     })?;
     let path = format!("/openapi/v2/{kind}/result/{task_id}");
     let (resp, trace_id) = match provider_request(state, key, "GET", &path, None, None, 30_000) {

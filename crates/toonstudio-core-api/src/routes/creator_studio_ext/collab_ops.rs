@@ -208,14 +208,7 @@ pub(super) fn issue_studio_live_auth_ticket(
     }
     let now_ms = unix_timestamp_ms();
     let unavailable = || {
-        with_no_store_err(ApiError::new(
-            503,
-            json!({
-                "statusCode": 503,
-                "error": "Service Unavailable",
-                "message": "실시간 팀 연결 정보를 발급할 수 없어요.",
-            }),
-        ))
+        with_no_store_err(ApiError::service_unavailable_message("실시간 팀 연결 정보를 발급할 수 없어요."))
     };
     if principal.user_id.is_empty()
         || principal.user_id.len() > 512
@@ -505,14 +498,7 @@ pub(super) fn issue_ice_policy(
             )
     };
     if !rate_ok {
-        return Err(with_no_store_err(ApiError::new(
-            429,
-            json!({
-                "statusCode": 429,
-                "error": "Too Many Requests",
-                "message": "연결 설정 요청이 너무 많아요. 잠시 뒤 다시 시도해 주세요.",
-            }),
-        )));
+        return Err(with_no_store_err(ApiError::too_many_requests("연결 설정 요청이 너무 많아요. 잠시 뒤 다시 시도해 주세요.")));
     }
     if pg17_active {
         studio_stroke_access::require_access_for_state(state, user_id, work_id, false).map_err(

@@ -118,17 +118,14 @@ pub(in crate::routes) fn admin_delete_post(
     post_id: &str,
 ) -> Result<Value, ApiError> {
     if post_id.trim().is_empty() {
-        return Err(ApiError::new(400, json!({ "error": "postId가 필요해요." })));
+        return Err(ApiError::error_message(400, "postId가 필요해요."));
     }
     let now_ms = unix_timestamp_ms();
     run_ledger(state, ledger, false, |data| {
         let before = data.posts.len();
         data.posts.retain(|p| p.id != post_id);
         if data.posts.len() == before {
-            return Err(ApiError::new(
-                400,
-                json!({ "error": "대상 게시물을 찾을 수 없어요." }),
-            ));
+            return Err(ApiError::error_message(400, "대상 게시물을 찾을 수 없어요."));
         }
         data.post_replies.retain(|r| r.post_id != post_id);
         data.post_likes.retain(|l| l.post_id != post_id);
@@ -146,15 +143,12 @@ pub(in crate::routes) fn admin_clear_post_attachments(
     post_id: &str,
 ) -> Result<Value, ApiError> {
     if post_id.trim().is_empty() {
-        return Err(ApiError::new(400, json!({ "error": "postId가 필요해요." })));
+        return Err(ApiError::error_message(400, "postId가 필요해요."));
     }
     let now_ms = unix_timestamp_ms();
     run_ledger(state, ledger, false, |data| {
         let Some(post) = data.posts.iter_mut().find(|p| p.id == post_id) else {
-            return Err(ApiError::new(
-                400,
-                json!({ "error": "대상 게시물을 찾을 수 없어요." }),
-            ));
+            return Err(ApiError::error_message(400, "대상 게시물을 찾을 수 없어요."));
         };
         post.images.clear();
         detach_post_attachments_on_delete(data, runtime, post_id, now_ms);
@@ -229,24 +223,15 @@ pub(in crate::routes) fn admin_resolve_report(
         "resolve" => "resolved",
         "dismiss" => "dismissed",
         _ => {
-            return Err(ApiError::new(
-                400,
-                json!({ "error": "신고 처리 동작은 resolve 또는 dismiss여야 해요." }),
-            ));
+            return Err(ApiError::error_message(400, "신고 처리 동작은 resolve 또는 dismiss여야 해요."));
         }
     };
     let rest = report_id.strip_prefix("fanpost:").unwrap_or(report_id);
     let Some((post_id, reporter_id)) = rest.rsplit_once(':') else {
-        return Err(ApiError::new(
-            400,
-            json!({ "error": "신고 식별자가 올바르지 않아요." }),
-        ));
+        return Err(ApiError::error_message(400, "신고 식별자가 올바르지 않아요."));
     };
     if post_id.is_empty() || reporter_id.is_empty() {
-        return Err(ApiError::new(
-            400,
-            json!({ "error": "신고 식별자가 올바르지 않아요." }),
-        ));
+        return Err(ApiError::error_message(400, "신고 식별자가 올바르지 않아요."));
     }
     let normalized_note: String = note.unwrap_or("").trim().chars().take(500).collect();
     let now_ms = unix_timestamp_ms();
@@ -257,10 +242,7 @@ pub(in crate::routes) fn admin_resolve_report(
             .iter_mut()
             .find(|r| r.post_id == post_id && r.user_id == reporter_id)
         else {
-            return Err(ApiError::new(
-                400,
-                json!({ "error": "게시글 신고를 찾을 수 없어요." }),
-            ));
+            return Err(ApiError::error_message(400, "게시글 신고를 찾을 수 없어요."));
         };
         if rep.status != "pending" {
             return Err(ApiError::conflict(
@@ -369,27 +351,18 @@ pub(in crate::routes) fn admin_set_content_visibility(
     run_ledger(state, ledger, false, |data| match target_type {
         "fan_post" => {
             let Some(post) = data.posts.iter_mut().find(|p| p.id == target_id) else {
-                return Err(ApiError::new(
-                    400,
-                    json!({ "error": "대상 게시물을 찾을 수 없어요." }),
-                ));
+                return Err(ApiError::error_message(400, "대상 게시물을 찾을 수 없어요."));
             };
             post.hidden = hidden;
             Ok(json!({ "ok": true, "id": target_id, "hidden": hidden }))
         }
         "review" => {
             let Some(rv) = data.reviews.iter_mut().find(|r| r.id == target_id) else {
-                return Err(ApiError::new(
-                    400,
-                    json!({ "error": "대상 게시물을 찾을 수 없어요." }),
-                ));
+                return Err(ApiError::error_message(400, "대상 게시물을 찾을 수 없어요."));
             };
             rv.hidden = hidden;
             Ok(json!({ "ok": true, "id": target_id, "hidden": hidden }))
         }
-        _ => Err(ApiError::new(
-            400,
-            json!({ "error": "지원하지 않는 콘텐츠 타입이에요." }),
-        )),
+        _ => Err(ApiError::error_message(400, "지원하지 않는 콘텐츠 타입이에요.")),
     })
 }

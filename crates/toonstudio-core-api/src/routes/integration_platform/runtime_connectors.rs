@@ -249,7 +249,7 @@ fn example_input_for(provider_id: &str) -> Value {
         "google-books" => {
             json!({ "query": "나 혼자만 레벨업", "language": "ko", "maxResults": 10 })
         }
-        _ => json!({}),
+        _ => crate::http_types::json_empty_object(),
     }
 }
 

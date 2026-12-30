@@ -130,7 +130,7 @@ fn append_change(data: &mut ProductionCollaborationLedger, wv_id: &str, actor_id
     let id = format!("chg_{}", random_uuid_v4());
     data.worldview_changes.entry(wv_id.to_string()).or_default().push(WorldviewChangeRecord {
         id: id.clone(), worldview_id: wv_id.to_string(), actor_user_id: actor_id.to_string(),
-        action: action.to_string(), summary, payload: json!({}),
+        action: action.to_string(), summary, payload: crate::http_types::json_empty_object(),
         approved_by: None, approved_at: None, created_at: now_iso.to_string(),
     });
     id

@@ -315,7 +315,7 @@ pub(crate) fn create_review_comment(
     let comment_id = str_field(obj, "id")?.to_string();
     let body = str_field(obj, "body")?.to_string();
     let severity = str_field(obj, "severity")?.to_string();
-    let anchor = obj.get("anchor").cloned().unwrap_or_else(|| json!({}));
+    let anchor = obj.get("anchor").cloned().unwrap_or_else(crate::http_types::json_empty_object);
     let assignee_ids: Vec<String> = obj
         .get("assigneeIds")
         .and_then(Value::as_array)
@@ -349,7 +349,7 @@ pub(crate) fn create_review_comment(
         .entry(review_id.to_string())
         .or_default()
         .push(comment_id);
-    Ok(serde_json::to_value(comment).unwrap_or_else(|_| json!({})))
+    Ok(serde_json::to_value(comment).unwrap_or_else(|_| crate::http_types::json_empty_object()))
 }
 
 pub(crate) fn resolve_review_comment(
@@ -392,7 +392,7 @@ pub(crate) fn resolve_review_comment(
         .get(comment_id)
         .cloned()
         .ok_or_else(|| StorageError::NotFound("comment".into()))?;
-    Ok(serde_json::to_value(updated).unwrap_or_else(|_| json!({})))
+    Ok(serde_json::to_value(updated).unwrap_or_else(|_| crate::http_types::json_empty_object()))
 }
 
 pub(crate) fn reopen_review_comment(
@@ -433,5 +433,5 @@ pub(crate) fn reopen_review_comment(
         .get(comment_id)
         .cloned()
         .ok_or_else(|| StorageError::NotFound("comment".into()))?;
-    Ok(serde_json::to_value(updated).unwrap_or_else(|_| json!({})))
+    Ok(serde_json::to_value(updated).unwrap_or_else(|_| crate::http_types::json_empty_object()))
 }

@@ -179,7 +179,7 @@ pub(super) fn external_fetch_json(
     })?;
     if (300..400).contains(&res.status) { return Err(ExternalCallError { uncertain: true, code: "external_redirect_blocked".into(), external_id: None, http_status: Some(res.status), preflight_err: None }); }
     if !(200..300).contains(&res.status) { return Err(ExternalCallError { uncertain: res.status >= 500 || res.status == 429, code: format!("external_http_{}", res.status), external_id: None, http_status: Some(res.status), preflight_err: None }); }
-    if res.body.is_empty() { return Ok(json!({})); }
+    if res.body.is_empty() { return Ok(crate::http_types::json_empty_object()); }
     Ok(serde_json::from_slice(&res.body).unwrap_or_else(|_| json!({ "text": String::from_utf8_lossy(&res.body).chars().take(4_096).collect::<String>() })))
 }
 
@@ -474,7 +474,7 @@ pub(super) fn append_redirect_query(path: &str, pairs: &[(&str, &str)]) -> Strin
 }
 
 pub(super) fn encrypt_google_cred(cred: &Value, key: &[u8; 32]) -> Result<String, ApiError> {
-    let iv: [u8; 12] = random_bytes(12).ok().and_then(|b| b.try_into().ok()).ok_or_else(|| ApiError::new(503, json!({ "statusCode": 503, "code": "entropy_error" })))?;
+    let iv: [u8; 12] = random_bytes(12).ok().and_then(|b| b.try_into().ok()).ok_or_else(|| ApiError::static_json(503, br#"{"code":"entropy_error","statusCode":503}"#))?;
     let (ct, tag) = aes256_gcm_encrypt(key, &iv, &[], canonical_json_string(cred).as_bytes());
     Ok(format!("v1.{}.{}.{}", base64url_encode(&iv), base64url_encode(&tag), base64url_encode(&ct)))
 }
@@ -624,7 +624,7 @@ fn handle_google_connect(state: &CoreState, ledger: &Mutex<ProductionCollaborati
         .ok_or_else(|| ApiError::bad_request("redirectPath는 /production 안의 경로여야 해요."))?;
     let cfg = load_integration_config(state);
     if !cfg.google_configured { return Err(ApiError::bad_request("google_workspace_not_configured")); }
-    let oauth_state = base64url_encode(&random_bytes(32).map_err(|_| ApiError::new(503, json!({ "statusCode": 503, "code": "entropy_error" })))?);
+    let oauth_state = base64url_encode(&random_bytes(32).map_err(|_| ApiError::static_json(503, br#"{"code":"entropy_error","statusCode":503}"#))?);
     let (state_hash, expires_at_ms) = (sha256_prefixed(oauth_state.as_bytes()), now_ms().saturating_add(10 * 60 * 1_000));
     run_ledger(state, ledger, false, |g| {
         let now = now_ms();

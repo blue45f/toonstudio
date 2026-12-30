@@ -438,7 +438,7 @@ pub(super) fn handle_delete_campaign(
             "CAMPAIGN_DELETE",
             "campaign",
             Some(id),
-            json!({}),
+            crate::http_types::json_empty_object(),
             &now_iso,
         );
         Ok(json!({ "ok": true, "deletedId": id }))

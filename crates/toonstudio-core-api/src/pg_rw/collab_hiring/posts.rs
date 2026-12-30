@@ -451,7 +451,7 @@ pub fn update_post(
             tx.execute(UPDATE_POST_SQL, &[&post_id, &p.post_type, &p.role, &p.title, &p.pay_type, &p.work_mode, &p.details, &p.deadline_iso])
                 .await
                 .map_err(map_hiring_pg_error)?;
-            Ok(json!({ "ok": true }))
+            Ok(crate::http_types::json_ok())
         })
     })
 }
@@ -478,7 +478,7 @@ pub fn set_post_status(
                 return Err(conflict_err(Some("collab_post_expired"), POST_EXPIRED_REOPEN_MSG));
             }
             tx.execute(UPDATE_POST_STATUS_SQL, &[&post_id, &status]).await.map_err(map_hiring_pg_error)?;
-            Ok(json!({ "ok": true }))
+            Ok(crate::http_types::json_ok())
         })
     })
 }
@@ -496,7 +496,7 @@ pub fn delete_post(pool: &PgRwPool, raw_actor_id: &str, raw_post_id: &str) -> Re
             tx.execute(SOFT_DELETE_POST_SQL, &[&post_id]).await.map_err(map_hiring_pg_error)?;
             tx.execute(WITHDRAW_POST_APPLICATIONS_SQL, &[&post_id]).await.map_err(map_hiring_pg_error)?;
             tx.execute(DELETE_POST_BOOKMARKS_SQL, &[&post_id]).await.map_err(map_hiring_pg_error)?;
-            Ok(json!({ "ok": true }))
+            Ok(crate::http_types::json_ok())
         })
     })
 }
@@ -543,7 +543,7 @@ pub fn apply_to_post(
             if upserted.is_none() {
                 return Err(conflict_err(Some("collab_already_applied"), APPLY_DUPLICATE_MSG));
             }
-            Ok(json!({ "ok": true }))
+            Ok(crate::http_types::json_ok())
         })
     })
 }
@@ -588,7 +588,7 @@ pub fn withdraw_application(pool: &PgRwPool, raw_actor_id: &str, raw_post_id: &s
             if row.is_none() {
                 return Err(PgRwError::NotFound(APPLICATION_NOT_FOUND_MSG.to_string()));
             }
-            Ok(json!({ "ok": true }))
+            Ok(crate::http_types::json_ok())
         })
     })
 }
@@ -618,7 +618,7 @@ pub fn set_application_status(
             if updated.is_none() {
                 return Err(conflict_err(Some("collab_application_unavailable"), APPLICATION_UNAVAILABLE_MSG));
             }
-            Ok(json!({ "ok": true }))
+            Ok(crate::http_types::json_ok())
         })
     })
 }
@@ -633,14 +633,14 @@ pub fn set_bookmark(pool: &PgRwPool, raw_actor_id: &str, raw_post_id: &str, save
             active_user_tx(tx, &actor).await?;
             if !saved {
                 tx.execute(DELETE_BOOKMARK_SQL, &[&post_id, &actor]).await.map_err(map_hiring_pg_error)?;
-                return Ok(json!({ "ok": true }));
+                return Ok(crate::http_types::json_ok());
             }
             let post = lock_post_tx(tx, &post_id).await?;
             if post.hidden {
                 return Err(PgRwError::NotFound(BOOKMARK_NOT_FOUND_MSG.to_string()));
             }
             tx.execute(INSERT_BOOKMARK_SQL, &[&post_id, &actor]).await.map_err(map_hiring_pg_error)?;
-            Ok(json!({ "ok": true }))
+            Ok(crate::http_types::json_ok())
         })
     })
 }
@@ -666,7 +666,7 @@ pub fn create_report(pool: &PgRwPool, raw_actor_id: &str, raw_post_id: &str, raw
                 return Err(PgRwError::NotFound(POST_READ_NOT_FOUND_MSG.to_string()));
             }
             tx.execute(UPSERT_REPORT_SQL, &[&post_id, &actor, &reason]).await.map_err(map_hiring_pg_error)?;
-            Ok(json!({ "ok": true }))
+            Ok(crate::http_types::json_ok())
         })
     })
 }
@@ -708,7 +708,7 @@ pub fn moderate_post(pool: &PgRwPool, raw_actor_id: &str, raw_post_id: &str, hid
             }
             let _ = lock_post_tx(tx, &post_id).await?;
             tx.execute(UPDATE_POST_VISIBILITY_SQL, &[&post_id, &hidden]).await.map_err(map_hiring_pg_error)?;
-            Ok(json!({ "ok": true }))
+            Ok(crate::http_types::json_ok())
         })
     })
 }

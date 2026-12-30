@@ -261,7 +261,7 @@ fn post_from_row(row: &Row) -> Result<PostRow, PgRwError> {
 }
 
 fn post_to_json(row: PostRow, reply_count: usize, vote_count: usize, viewer_voted: bool) -> Value {
-    let metadata = match row.metadata { Some(v @ Value::Object(_)) => v, _ => json!({}) };
+    let metadata = match row.metadata { Some(v @ Value::Object(_)) => v, _ => crate::http_types::json_empty_object() };
     json!({
         "id": row.id, "category": normalize_category(&row.category), "title": row.title, "text": row.text,
         "tags": clean_feedback_tags(row.tags.as_ref()),
@@ -424,7 +424,7 @@ pub(crate) fn create_feedback_post_checked(pool: &PgRwPool, user_id: &str, input
     reject_nul(&input.title)?;
     reject_nul(&input.text)?;
     let tags_json = Value::Array(input.tags.into_iter().map(Value::String).collect());
-    let metadata_json = if input.metadata.is_object() { input.metadata } else { json!({}) };
+    let metadata_json = if input.metadata.is_object() { input.metadata } else { crate::http_types::json_empty_object() };
     let (id, uid) = (random_uuid_v4(), user_id.to_string());
     pool.with_rw_tx(move |tx| Box::pin(async move {
         tx.execute(INSERT_POST_SQL, &[&id, &uid, &input.category, &input.title, &input.text, &tags_json, &metadata_json])

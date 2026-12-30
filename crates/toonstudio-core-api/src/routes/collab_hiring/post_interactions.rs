@@ -103,7 +103,7 @@ pub fn apply_to_post(
             aid
         };
         sync_interview_application(ws, &app_id);
-        Ok(json!({ "ok": true }))
+        Ok(crate::http_types::json_ok())
     })?;
     Ok(Some(HttpResponse::json(201, &out)))
 }
@@ -164,7 +164,7 @@ pub fn withdraw_application(
             app.updated_at_ms = now;
         }
         apply_application_withdrawn_cascade(ws, &app_id, &id, &actor, now);
-        Ok(json!({ "ok": true }))
+        Ok(crate::http_types::json_ok())
     })?;
     Ok(Some(HttpResponse::json(200, &out)))
 }
@@ -212,7 +212,7 @@ pub fn set_application_status(
             revoke_application_rooms(ws, &app_id);
         }
         sync_interview_application(ws, &app_id);
-        Ok(json!({ "ok": true }))
+        Ok(crate::http_types::json_ok())
     })?;
     Ok(Some(HttpResponse::json(200, &out)))
 }
@@ -237,13 +237,13 @@ pub fn set_bookmark(
         let key = post_user_key(&id, &actor);
         if !saved {
             ws.collab_bookmarks.remove(&key);
-            return Ok(json!({ "ok": true }));
+            return Ok(crate::http_types::json_ok());
         }
         if lock_live_post(ws, &id)?.hidden {
             return Err(ApiError::not_found("저장할 공고를 찾을 수 없어요."));
         }
         ws.collab_bookmarks.insert(key);
-        Ok(json!({ "ok": true }))
+        Ok(crate::http_types::json_ok())
     })?;
     Ok(Some(HttpResponse::json(201, &out)))
 }
@@ -270,7 +270,7 @@ pub fn create_report(
             post_user_key(&id, &actor.id),
             CollabReportRecord { post_id: id, user_id: actor.id, reason, created_at_ms: now },
         );
-        Ok(json!({ "ok": true }))
+        Ok(crate::http_types::json_ok())
     })?;
     Ok(Some(HttpResponse::json(201, &out)))
 }

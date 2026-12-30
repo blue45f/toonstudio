@@ -453,7 +453,7 @@ pub(super) fn cancel_commerce_order_with_provider(
     let mut guard = state
         .inner
         .write()
-        .map_err(|_| ApiError::new(500, json!({ "error": "Commerce state poisoned" })))?;
+        .map_err(|_| ApiError::state_poisoned("Commerce state poisoned"))?;
     // 쓰기 잠금 획득 후 최신 주문을 재조회해 TOCTOU 경쟁을 차단한다.
     let current = guard
         .orders
@@ -580,7 +580,7 @@ pub(super) fn get_order_receipt(
         let guard = state
             .inner
             .read()
-            .map_err(|_| ApiError::new(500, json!({ "error": "Commerce state poisoned" })))?;
+            .map_err(|_| ApiError::state_poisoned("Commerce state poisoned"))?;
         guard
             .orders
             .get(order_id)
@@ -681,7 +681,7 @@ pub(super) fn buyer_cancel_order(
         let g = state
             .inner
             .read()
-            .map_err(|_| ApiError::new(500, json!({ "error": "Commerce state poisoned" })))?;
+            .map_err(|_| ApiError::state_poisoned("Commerce state poisoned"))?;
         g.orders
             .get(order_id)
             .cloned()

@@ -238,10 +238,7 @@ pub(super) fn handle_delete_generated(
         ));
     }
     if plan.delete_token.is_none() || plan.reference.object.purpose == "source" {
-        return Err(with_no_store_err(ApiError::new(
-            409,
-            json!({ "statusCode": 409, "error": "Conflict", "message": "생성물 삭제 상태가 일치하지 않아요." }),
-        )));
+        return Err(with_no_store_err(ApiError::conflict_message("생성물 삭제 상태가 일치하지 않아요.")));
     }
     storage
         .delete_object(state, &plan.reference.object.to_json())

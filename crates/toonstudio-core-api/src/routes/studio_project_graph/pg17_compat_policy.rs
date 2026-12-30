@@ -220,7 +220,7 @@ fn create_report(
     let items = parse_report_items(body.get("items")).map_err(with_no_store_err)?;
     let (summary, grade) = summarize_and_grade(&items);
     let requires_approval = grade != "A";
-    let summary_val = serde_json::to_value(&summary).unwrap_or_else(|_| json!({}));
+    let summary_val = serde_json::to_value(&summary).unwrap_or_else(|_| crate::http_types::json_empty_object());
     let items_val = serde_json::to_value(&items).unwrap_or_else(|_| json!([]));
 
     let created_id = pg_reviews::create_compatibility_report(

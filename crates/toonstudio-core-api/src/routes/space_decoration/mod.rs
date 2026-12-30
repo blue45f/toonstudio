@@ -69,10 +69,7 @@ impl Limits {
 }
 
 fn conflict(msg: &str) -> ApiError {
-    ApiError::new(
-        409,
-        json!({"statusCode":409,"error":"Conflict","message":msg}),
-    )
+    ApiError::conflict_message(msg)
 }
 
 fn district(v: &Value) -> bool {

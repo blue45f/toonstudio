@@ -349,7 +349,7 @@ pub(super) fn handle_delete_community_post(
             "COMMUNITY_POST_DELETE",
             "fan_post",
             Some(post_id),
-            json!({}),
+            crate::http_types::json_empty_object(),
             &now_iso,
         );
         Ok(json!({ "ok": true, "id": post_id }))
@@ -398,7 +398,7 @@ pub(super) fn handle_clear_community_post_attachments(
             "COMMUNITY_POST_ATTACHMENTS_CLEAR",
             "fan_post",
             Some(post_id),
-            json!({}),
+            crate::http_types::json_empty_object(),
             &now_iso,
         );
         Ok(json!({ "ok": true, "id": post_id, "imageCount": 0 }))
@@ -630,7 +630,7 @@ pub(super) fn handle_delete_banned_word(
             "BANNED_WORD_DELETE",
             "moderation",
             Some(word_id),
-            json!({}),
+            crate::http_types::json_empty_object(),
             &now_iso,
         );
         Ok(json!({ "ok": true, "id": word_id }))

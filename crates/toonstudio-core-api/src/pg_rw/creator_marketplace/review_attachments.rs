@@ -348,7 +348,7 @@ pub fn cancel_attachment(pool: &PgRwPool, scope: &ReviewAttachmentScope, user_id
         if !matches!(col::<String>(&row, 4, "x.state")?.as_str(), "deleting" | "deleted") {
             client.execute(CANCEL_ATTACHMENT_SQL, &[&id]).await.map_err(|e| map_pg_unavailable("att.cancel.upd", e))?;
         }
-        Ok(json!({ "deleted": true }))
+        Ok(crate::http_types::json_deleted(true))
     }))
 }
 

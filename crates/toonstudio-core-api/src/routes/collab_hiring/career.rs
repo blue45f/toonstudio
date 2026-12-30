@@ -20,10 +20,7 @@ use super::model::{
 };
 
 fn too_many(msg: &str) -> ApiError {
-    ApiError::new(
-        429,
-        json!({ "statusCode": 429, "error": "Too Many Requests", "message": msg }),
-    )
+    ApiError::too_many_requests(msg)
 }
 
 fn parse_opt_u32(v: Option<&Value>, max: u32) -> Result<Option<u32>, ApiError> {

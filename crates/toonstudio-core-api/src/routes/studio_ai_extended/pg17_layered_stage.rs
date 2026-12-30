@@ -165,7 +165,7 @@ fn claim_and_finalize(
     let job_id = format!("ls_{key_hash}");
     let request_hash =
         sha256_hex(serde_json::to_string(canonical_input).unwrap_or_default().as_bytes());
-    let failure_json = serde_json::to_value(&failure).unwrap_or_else(|_| json!({}));
+    let failure_json = serde_json::to_value(&failure).unwrap_or_else(|_| crate::http_types::json_empty_object());
 
     let initial_payload = json!({
         "requestId": request_id,

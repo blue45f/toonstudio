@@ -209,7 +209,7 @@ impl AccessErr {
         match self {
             Self::Api(e) => e,
             Self::Pg(e) => { log_pg_rw_error("unexpected_pg", &e.to_string()); database_unavailable_503("personal-cloud") }
-            Self::Upstream502 => ApiError::new(502, json!({ "error": UPSTREAM_ERROR_MESSAGE })),
+            Self::Upstream502 => ApiError::error_message(502, UPSTREAM_ERROR_MESSAGE),
         }
     }
 }
@@ -267,7 +267,7 @@ fn require_user_id(ctx: &RequestContext) -> Result<&str, ApiError> {
         .ok_or_else(|| ApiError::unauthorized(None, "로그인이 필요해요."))
 }
 fn map_service_error(err: CloudServiceError) -> ApiError {
-    if err.status == 502 { ApiError::new(502, json!({ "error": UPSTREAM_ERROR_MESSAGE })) }
+    if err.status == 502 { ApiError::error_message(502, UPSTREAM_ERROR_MESSAGE) }
     else { ApiError::new(err.status, json!({ "error": err.message, "code": err.code })) }
 }
 

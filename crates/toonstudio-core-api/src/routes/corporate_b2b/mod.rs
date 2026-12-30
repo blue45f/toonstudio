@@ -533,10 +533,7 @@ pub(super) fn require_admin_mutation(
         return Err(ApiError::forbidden("관리자 전용 페이지예요."));
     }
     if actor.role != "admin" {
-        return Err(ApiError::new(
-            403,
-            json!({ "error": "이 고위험 변경은 관리자만 실행할 수 있어요." }),
-        ));
+        return Err(ApiError::error_message(403, "이 고위험 변경은 관리자만 실행할 수 있어요."));
     }
     Ok(actor.id)
 }

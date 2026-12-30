@@ -245,7 +245,7 @@ pub(super) fn delete_platform(
         if !data.delete_lti_platform_cascade(platform_id) {
             return Err(ApiError::not_found("LMS 플랫폼을 찾을 수 없어요."));
         }
-        Ok(json!({ "deleted": true }))
+        Ok(crate::http_types::json_deleted(true))
     })?;
     Ok(HttpResponse::json(200, &payload))
 }

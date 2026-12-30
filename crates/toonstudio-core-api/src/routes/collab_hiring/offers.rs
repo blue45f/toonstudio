@@ -403,7 +403,7 @@ fn change_offer(
             }
         }
         expire_hiring_holds(ws, &post_id, now);
-        let result = json!({ "ok": true });
+        let result = crate::http_types::json_ok();
         ws.hiring_receipts.insert(
             receipt_key,
             HiringReceipt { actor_id: actor, action: action_key, mutation_id, request_digest: digest, result: result.clone() },

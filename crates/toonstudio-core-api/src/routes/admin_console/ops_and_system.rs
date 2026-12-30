@@ -573,7 +573,7 @@ pub(super) fn handle_get_benchmark(
             }),
             run_bench_series("config", iterations, warmup, || {
                 serde_json::to_value(state.storage.get_app_config())
-                    .unwrap_or_else(|_| json!({}))
+                    .unwrap_or_else(|_| crate::http_types::json_empty_object())
             }),
         ];
         Ok(json!({

@@ -627,7 +627,7 @@ impl RealtimeHub {
             .unwrap_or_default();
         let ev = NativePacket::event(&nsp, None, event_name, vec![Value::Object(stamped)]);
         Self::queue_room_broadcast(guard, &room_key, &members, Some(conn_id), ev, outgoing);
-        json!({ "ok": true })
+        crate::http_types::json_ok()
     }
 
     fn on_signal_locked(
@@ -674,7 +674,7 @@ impl RealtimeHub {
             let stamped = build_stamped_direct_relay_event(&relay, conn_id, &display_name);
             let ev = NativePacket::event(&nsp, None, event_name, vec![stamped]);
             Self::queue_targets_broadcast(guard, &room_key, &targets, Some(conn_id), ev, outgoing);
-            return json!({ "ok": true });
+            return crate::http_types::json_ok();
         }
 
         let sig = match validate_signal_payload(payload) {
@@ -698,7 +698,7 @@ impl RealtimeHub {
         let stamped = build_stamped_signal_event(&sig, conn_id, &display_name);
         let ev = NativePacket::event(&nsp, None, event_name, vec![stamped]);
         Self::queue_targets_broadcast(guard, &room_key, &targets, Some(conn_id), ev, outgoing);
-        json!({ "ok": true })
+        crate::http_types::json_ok()
     }
 
     pub(crate) fn queue_room_except(

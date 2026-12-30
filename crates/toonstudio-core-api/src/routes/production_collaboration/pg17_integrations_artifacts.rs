@@ -484,10 +484,7 @@ fn handle_google_connect(
         )));
     }
     let oauth_state = base64url_encode(&random_bytes(32).map_err(|_| {
-        private_no_store_err(ApiError::new(
-            503,
-            json!({ "statusCode": 503, "code": "entropy_error" }),
-        ))
+        private_no_store_err(ApiError::static_json(503, br#"{"code":"entropy_error","statusCode":503}"#))
     })?);
     let state_hash = sha256_prefixed(oauth_state.as_bytes());
     let expires_at_ms = now_ms().saturating_add(10 * 60 * 1_000);

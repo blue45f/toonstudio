@@ -165,7 +165,7 @@ fn handle_kakao(req: &HttpRequest, state: &CoreState) -> Result<HttpResponse, Ap
     // Kakao는 내부 정리 실패 시에도 200 응답을 요구한다.
     let _ = unlink_provider_subject(state, "kakao", &user_id);
 
-    let mut res = HttpResponse::json(200, &json!({ "ok": true }));
+    let mut res = HttpResponse::static_json(200, crate::http_types::JSON_OK_BYTES);
     res.set_header("Cache-Control", "no-store");
     Ok(res)
 }

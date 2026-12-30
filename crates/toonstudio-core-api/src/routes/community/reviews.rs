@@ -466,7 +466,7 @@ pub(super) fn handle_delete_review_reply(
             .iter()
             .position(|r| r.id == reply_id && r.review_id == review_id)
         else {
-            return Ok(json!({ "deleted": false, "soft": false }));
+            return Ok(crate::http_types::json_deleted_soft_false());
         };
         if data.review_replies[idx].user_id != user_id {
             return Err(ApiError::forbidden("작성자만 삭제할 수 있어요."));
@@ -490,7 +490,7 @@ pub(super) fn handle_delete_review_reply(
                 user_id: &user_id,
                 source_ref: reply_id,
                 reason: "리뷰 답글 삭제에 따른 활동 포인트 회수",
-                metadata: json!({}),
+                metadata: crate::http_types::json_empty_object(),
             },
             now_ms,
         );
