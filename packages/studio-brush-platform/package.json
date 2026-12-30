@@ -72,7 +72,7 @@
     }
   },
   "scripts": {
-    "typecheck": "tsc -p tsconfig.json",
+    "typecheck": "tsc -b tsconfig.json",
     "test": "vitest run src"
   },
   "dependencies": {
