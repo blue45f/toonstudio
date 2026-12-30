@@ -602,6 +602,45 @@ describe("studio stamp brush engine — cached tip blit footprint", () => {
     vi.unstubAllGlobals();
   });
 
+  it("samples cached pencil tips with canonical smoothing throughout direct replay and restores prior state", () => {
+    resetStudioStampDabTipCanvasCacheForTests();
+    stubRealCanvasEnvironment();
+    const { context, blits, arcs } = blitRecordingContext();
+    const samples: Array<[boolean, ImageSmoothingQuality]> = [];
+    const drawImage = context.drawImage.bind(context);
+    context.imageSmoothingEnabled = false;
+    context.imageSmoothingQuality = "high";
+    context.drawImage = ((...args: Parameters<typeof drawImage>) => {
+      samples.push([context.imageSmoothingEnabled, context.imageSmoothingQuality]);
+      drawImage(...args);
+    }) as CanvasRenderingContext2D["drawImage"];
+
+    try {
+      drawStampStroke(context, style("pencil", { color: "#25364a" }), [0, 0, 36, 5], [0.5, 0.8]);
+      expect(blits.length).toBeGreaterThan(1);
+      expect(arcs).toHaveLength(0);
+      expect(samples).toEqual(blits.map(() => [true, "low"]));
+      expect(context.imageSmoothingEnabled).toBe(false);
+      expect(context.imageSmoothingQuality).toBe("high");
+
+      // A single dab returns early; a failing drawImage must also restore both flags.
+      drawStampStroke(context, style("pencil", { color: "#25364a" }), [0, 0], [0.5]);
+      expect(samples.at(-1)).toEqual([true, "low"]);
+      expect(context.imageSmoothingEnabled).toBe(false);
+      expect(context.imageSmoothingQuality).toBe("high");
+      context.drawImage = (() => {
+        expect(context.imageSmoothingEnabled).toBe(true);
+        expect(context.imageSmoothingQuality).toBe("low");
+        throw new Error("simulated cached-tip blit failure");
+      }) as CanvasRenderingContext2D["drawImage"];
+      expect(() => drawStampStroke(context, style("pencil"), [0, 0], [0.5])).toThrow("simulated cached-tip blit failure");
+      expect(context.imageSmoothingEnabled).toBe(false);
+      expect(context.imageSmoothingQuality).toBe("high");
+    } finally {
+      resetStudioStampDabTipCanvasCacheForTests();
+    }
+  });
+
   it("blits the planned continuous radius, not the integer bake radius", () => {
     stubRealCanvasEnvironment();
     // 0.35 = pressureRadius 의 테이퍼 하한(굽는 반지름 1 로 올림 — 자연 크기면 약 2.86배).
