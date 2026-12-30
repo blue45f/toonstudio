@@ -4,13 +4,14 @@ import { expect, test, type Locator, type Page, type TestInfo } from "@playwrigh
 import { decodePng } from "image-js";
 
 import { openStudioBg3dProfessionalMode } from "../scripts/lib/studio-bg3d-ui-interactions";
-import { openStudioLayerNavigator } from "../scripts/lib/studio-shell-interactions";
+import { openStudioLayerNavigator, selectStudioLayerThroughNavigator } from "../scripts/lib/studio-shell-interactions";
 
 import { openBg3dUiCamera, selectBg3dUiTask } from "./helpers/studio-bg3d-editor-ui-journey.mjs";
 import { waitForStudioPageRestored } from "./helpers/studio-editor-restore-readiness";
-import { GREETING_POSE, readLinkedScene } from "./helpers/studio-linked-stage";
+import { ARTWORK_PHONE_NAME, inspectPhone, paintedPhone } from "./helpers/studio-artwork-grip";
+import { closeStageSheet, GREETING_POSE, readLinkedScene, readStageSnapshot, selectStageActor, waitForLinkedActor } from "./helpers/studio-linked-stage";
 import { checkStageCharacterDiscard } from "./helpers/studio-stage-edit-confirmations";
-import { checkStageAssistantLayout, createStudioStageJourney, PREPARE, renderedStageSample, waitForStageAssistant } from "./helpers/studio-stage-journey";
+import { checkStageAssistantLayout, createStudioStageJourney, openStageGoals, PREPARE, renderedStageSample, waitForStageAssistant, waitForStageInsertion } from "./helpers/studio-stage-journey";
 
 const BOX_X = 1;
 
@@ -100,6 +101,153 @@ for (const [width, height] of [[1440, 900], [375, 812]] as const) {
       viewport: { width, height }, deviceScaleFactor: 1, hasTouch: mobile, isMobile: mobile,
       serviceWorkers: "block", locale: "ko-KR", reducedMotion: "reduce",
     });
+
+    test("원고와 연결된 인물에게 휴대폰을 쥐여 한 컷에만 저장하고 다시 열어 제자리로 돌려놓는다",
+      async ({ page, context, baseURL }, info) => {
+        test.setTimeout(600_000);
+        const { prepare, diagnostics, openTool, activate, saveDraft, assertClean } = createStudioStageJourney(baseURL, mobile);
+        let current = page;
+        const requests: string[] = [];
+        context.on("request", request => {
+          if (new URL(request.url()).pathname.includes("/studio-ai/3d/")) requests.push(request.method());
+        });
+        const showTools = async (assistant: Locator) => {
+          if (await assistant.getAttribute("data-sheet-state") === "peek") {
+            await activate(button(assistant, "도구 패널 펼치기"));
+          }
+        };
+        const hand = (assistant: Locator) => assistant.locator("[data-stage-actor-artwork]");
+        const viewHand = async (assistant: Locator, label: string) => {
+          const viewport = assistant.getByTestId("studio-bg3d-viewport");
+          const tools = assistant.getByRole("group", { name: "선택 인물 확대" });
+          await activate(button(tools, "오른손 크게 보기"));
+          await expect(viewport).toHaveAttribute("data-stage-actor-detail", "rightHand");
+          await renderedStageSample(viewport.locator("canvas:visible").first(), undefined, PREPARE);
+          await checkStageAssistantLayout(current, info, label);
+          await current.screenshot({ path: info.outputPath(label + ".png") });
+          await activate(button(assistant, "확대 전 구도로 돌아가기"));
+        };
+        try {
+          await prepare(page, "/studio/draft/linked-phone-" + randomUUID() + "?workspace=draw");
+          const url = page.url();
+          await openTool(page, "vrm3d");
+          const character = page.locator('[data-character-shaper="true"]');
+          const place = character.locator('[data-character-stage-placement="' + (mobile ? "dock" : "header") + '"]');
+          await expect(place).toBeEnabled({ timeout: PREPARE });
+          await activate(character.locator('[data-character-category="pose"]'));
+          await activate(character.locator('[data-character-subslot-tabs] [data-character-slot="pose"]'));
+          await activate(character.locator('[data-character-slot-card="pose:' + GREETING_POSE + '"]'));
+          await expect(place).toBeEnabled({ timeout: PREPARE });
+          await activate(place);
+          await expect(character).toBeHidden({ timeout: PREPARE });
+          const { dialog, assistant } = await waitForLinkedActor(page, activate);
+          const phone = await test.step("원고 인물은 유지하고 작가의 그림을 14cm 소품으로 만든다", async () => {
+            await openStageGoals(assistant, activate);
+            await activate(assistant.locator('[data-scene-goal="props"]'));
+            await activate(button(assistant, "원고에서 추출"));
+            const panel = assistant.getByTestId("studio-reverse-asset-kit-panel");
+            await panel.getByTestId("reverse-kit-source-file-input").setInputFiles(await paintedPhone(page));
+            await panel.getByRole("textbox", { name: "소품 이름", exact: true }).fill(ARTWORK_PHONE_NAME);
+            await activate(panel.getByRole("checkbox", { name: /이용 허락을 받은/u }));
+            await activate(button(panel, "투명 PNG로 바로 입체화"));
+            await activate(button(panel, "얇게"));
+            const height = panel.getByLabel(/^높이/u);
+            await height.fill("14");
+            await height.blur();
+            await expect(height).toHaveValue("14");
+            await expect(panel.getByLabel(/^두께/u)).toHaveValue("9");
+            const preview = panel.getByRole("img", { name: /방향키/u });
+            await expect(preview).toBeVisible({ timeout: PREPARE });
+            const rights = panel.getByRole("combobox", { name: /원화 이용 권리/u });
+            const download = button(panel, "GLB 파일 받기");
+            const commercial = panel.getByRole("checkbox", { name: /상업적 이용 가능/u });
+            await expect(rights).toHaveValue("unknown");
+            await expect(download).toBeDisabled();
+            await rights.selectOption("owned");
+            await expect(commercial).toBeEnabled();
+            await expect(commercial).not.toBeChecked();
+            await expect(download).toBeEnabled({ timeout: PREPARE });
+            const measured = await inspectPhone(page, download, activate);
+            await activate(button(panel, "장면에 놓기"));
+            return measured;
+          });
+          await expect(assistant).toHaveAttribute("data-step", "arrange", { timeout: PREPARE });
+          await showTools(assistant);
+          const key = await selectStageActor(assistant);
+          await test.step("원고 배역의 손과 소품을 함께 되돌리고 다시 적용한다", async () => {
+            const action = hand(assistant);
+            const hold = button(action, "오른손에 쥐기");
+            const release = button(action, "제자리로 돌려놓기");
+            await expect(action).toContainText(ARTWORK_PHONE_NAME);
+            await expect(hold).toBeEnabled({ timeout: PREPARE });
+            await hold.scrollIntoViewIfNeeded();
+            await checkStageAssistantLayout(page, info, "linked-grip");
+            await page.screenshot({ path: info.outputPath("linked-grip.png") });
+            await activate(hold);
+            await expect(release).toBeVisible();
+            await expect(action).toContainText("오른손에 든 원화 소품");
+            await expect(button(assistant, "가로 +10 cm")).toBeEnabled({ timeout: PREPARE });
+            await activate(button(assistant, "장면 실행 취소"));
+            await expect(hold).toBeEnabled({ timeout: PREPARE });
+            await activate(button(assistant, "장면 다시 실행"));
+            await expect(release).toBeEnabled({ timeout: PREPARE });
+            expect(await selectStageActor(assistant)).toBe(key);
+            await viewHand(assistant, "linked-hand");
+          });
+          const primary = assistant.locator(".scene-assistant__primary");
+          for (const step of ["frame", "finish"]) {
+            await activate(primary);
+            await expect(assistant).toHaveAttribute("data-step", step);
+            await expect(primary).toBeEnabled({ timeout: PREPARE });
+          }
+          await activate(primary);
+          await waitForStageInsertion(dialog, assistant, info);
+          const saved = await readStageSnapshot(page, info, "linked-phone-saved");
+          const models = saved.snapshot.background.nodes.filter(node => node.kind === "model" && node.name.includes(ARTWORK_PHONE_NAME));
+          expect(models).toHaveLength(1);
+          const model = models[0];
+          if (!model?.attachmentId) throw new Error("휴대폰이 장면에서 사라졌습니다.");
+          expect(saved.snapshot.background.attachments.find(file => file.id === model.attachmentId)).toMatchObject({
+            hash: phone.hash, source: "local-library", metricPolicy: "authored-metres",
+            rights: { status: "owned", commercialUse: false },
+          });
+          expect(saved.snapshot.links.stages[0].characters[0]).toMatchObject({
+            elementId: saved.snapshot.actorId,
+            heldArtwork: { side: "right", propNodeId: model.id, hash: phone.hash },
+          });
+          // The shared stage owns the grip: the original VRM source never owns the artwork file.
+          expect(model.parentId ?? null).toBeNull();
+          expect(JSON.stringify(saved.snapshot.character)).not.toContain(phone.hash);
+          await saveDraft(page);
+          await page.close();
+          current = await context.newPage();
+          await prepare(current, url);
+          await waitForStudioPageRestored(current, saved.sheet);
+          await selectStudioLayerThroughNavigator(current, saved.snapshot.backgroundId);
+          await closeStageSheet(current, activate);
+          const restored = await readStageSnapshot(current, info, "linked-phone-restored");
+          expect(restored.snapshot).toEqual(saved.snapshot);
+          await openTool(current, "bg3d");
+          const reopened = (await waitForLinkedActor(current, activate)).assistant;
+          await showTools(reopened);
+          expect(await selectStageActor(reopened)).toBe(key);
+          await expect(hand(reopened)).toContainText("오른손에 든 원화 소품");
+          await viewHand(reopened, "linked-reopened");
+          await activate(button(hand(reopened), "제자리로 돌려놓기"));
+          await expect(button(hand(reopened), "오른손에 쥐기")).toBeEnabled({ timeout: PREPARE });
+          expect(await selectStageActor(reopened)).toBe(key);
+          await activate(button(reopened, "장면 실행 취소"));
+          await expect(button(hand(reopened), "제자리로 돌려놓기")).toBeEnabled({ timeout: PREPARE });
+          expect(requests).toEqual([]);
+          assertClean();
+        } catch (error) {
+          if (!current.isClosed()) await current.screenshot({ path: info.outputPath("linked-phone-failure.png") });
+          throw error;
+        } finally {
+          await info.attach("linked-diagnostics", { body: JSON.stringify(diagnostics), contentType: "application/json" });
+          if (current !== page && !current.isClosed()) await current.close();
+        }
+      });
 
     test("컷 범위를 펼치고 접어도 전신 구도와 양발이 같은 자리에 보인다", async ({ page, baseURL }, info) => {
       test.setTimeout(420_000);

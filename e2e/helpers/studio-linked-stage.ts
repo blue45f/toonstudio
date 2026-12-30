@@ -13,7 +13,8 @@ type SceneLayer = {
   hidden?: boolean;
   bg3dLtBundleId?: string;
   bg3dScene?: {
-    nodes: { id: string; name: string; kind: string; transform: { position: number[]; rotation: number[]; scale: number[] } }[];
+    nodes: { id: string; name: string; kind: string; attachmentId?: string; parentId?: string | null; transform: { position: number[]; rotation: number[]; scale: number[] } }[];
+    attachments: { id: string; hash: string; source: string; metricPolicy?: string; rights: Record<string, unknown> }[];
     background: { skyPresetId?: string; stageScenery?: string };
     output: {
       line: { enabled: boolean; depthEnabled: boolean; depthOutlineOnly: boolean; textureLineEnabled: boolean };
