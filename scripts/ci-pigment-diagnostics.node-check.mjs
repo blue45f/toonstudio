@@ -45,11 +45,15 @@ function timeoutMinutes(name, event, ref, shard) {
   return clauses.every((clause) => values.get(clause)) ? Number(enabled) : Number(fallback);
 }
 
-test("타입 작업 예산 8조합은 전체 native 30분·coverage 25분 상한을 유지한다", () => {
+test("타입 작업 예산 8조합은 native 30분·Rust 15분·coverage 25분 상한을 유지한다", () => {
+  const native = job("typecheck").split("\n      - name: Typecheck application, API and realtime worker\n")[1]?.split("\n      - name: ")[0];
+  const rust = job("typecheck").split("\n      - name: Core API Rust integration inventory and tests\n")[1]?.split("\n      - name: ")[0];
+  assert.match(native ?? "", /^ {8}timeout-minutes: 30$/mu);
+  assert.match(rust ?? "", /^ {8}timeout-minutes: 15$/mu);
   let count = 0;
   for (const event of ["workflow_dispatch", "pull_request", "push", "merge_group"]) {
     for (const ref of ["refs/heads/main", "refs/heads/codex/test"]) {
-      assert.equal(timeoutMinutes("typecheck", event, ref), 30, `${event}/${ref}/typecheck`);
+      assert.equal(timeoutMinutes("typecheck", event, ref), 45, `${event}/${ref}/typecheck`);
       assert.equal(timeoutMinutes("typecheck-coverage", event, ref), 25, `${event}/${ref}/typecheck-coverage`);
       count += 1;
     }
