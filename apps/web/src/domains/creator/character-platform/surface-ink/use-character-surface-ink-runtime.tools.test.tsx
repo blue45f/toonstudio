@@ -18,6 +18,7 @@ import type {
 } from "../../contracts/character-document/character-surface-ink-schema";
 import type { StudioVrmPoserHost } from "../../vrm/StudioVrmPoserHost";
 
+const GUEST_INK_NAMESPACE = CHARACTER_SURFACE_INK_SQLITE_NAMESPACE + "/null";
 const db = vi.hoisted(() => ({ rows: new Map<string, string>() }));
 vi.mock("../../workspace/local-database-runtime", () => ({
   acquireStudioLocalDatabase: async () => ({ asAsyncKeyValueStore: (namespace: string) => ({
@@ -123,7 +124,7 @@ function controlled(f: Fixture, document: CharacterSurfaceInkDocument, outline: 
 }
 
 async function uncontrolled(f: Fixture) {
-  db.rows.set(`${CHARACTER_SURFACE_INK_SQLITE_NAMESPACE}:${MODEL_KEY}`, JSON.stringify(f.document));
+  db.rows.set(`${GUEST_INK_NAMESPACE}:${MODEL_KEY}`, JSON.stringify(f.document));
   const hook = renderHook(() => useCharacterSurfaceInkRuntime({ h: f.h, modelKey: MODEL_KEY, revisionKey: "r1" }));
   await waitFor(() => expect(hook.result.current.strokeCount).toBe(1));
   return hook;

@@ -1033,6 +1033,7 @@ apps/web/src/domains/creator/character-platform/ui/character-document-binding.in
 apps/web/src/domains/creator/character-platform/ui/character-expression-replay.integration.test.tsx
 apps/web/src/domains/creator/character-platform/ui/character-hair-choices.test.tsx
 apps/web/src/domains/creator/character-platform/ui/character-head-mix.integration.test.tsx
+apps/web/src/domains/creator/character-platform/ui/character-platform-persistence.test.tsx
 apps/web/src/domains/creator/character-platform/ui/character-pose-intensity.test.tsx
 apps/web/src/domains/creator/character-platform/ui/character-preset-ink-actions.test.ts
 apps/web/src/domains/creator/character-platform/ui/character-role-looks.integration.test.tsx
