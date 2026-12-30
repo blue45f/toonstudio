@@ -8,7 +8,7 @@ import { nextScriptQuote, readStoryScriptLines } from "./story-beats/story-scrip
 import { episodeReplyText } from "./story-episode-reply";
 import { joinedPanelNumbers, MAX_STORY_PANELS, minimumPanelCount, previewStoryPanelCount, type StoryPanelPreview } from "./story-panel-count";
 import { connectStoryProp, sceneReaction, sharedStoryProp, storyTurns } from "./story-sequence-scenes";
-import type { SceneTurn } from "./story-subplots";
+import { matchSubplot, type SceneTurn } from "./story-subplots";
 import { matchNamedStudioScene, readStudioStorySceneSources } from "./studio-story-scene-source";
 
 export interface EpisodeSequenceInput {
@@ -22,6 +22,7 @@ export interface EpisodeSequenceInput {
   readonly defaultPanels?: number;
   /** 분석한 분량만 받는다. 번호는 저장한 기획까지 포함한 미리보기 순서다. */
   readonly panelTargets?: readonly number[];
+  readonly motif?: string;
   readonly planned?: ReadonlyMap<number, StoryDraft>;
 }
 
@@ -119,6 +120,7 @@ function sequenceAnchors(input: EpisodeSequenceInput, events: readonly string[],
   const endings = new Set<string>();
   let before = opening, start = 0;
   const addLinks = (end: number, after: string) => {
+    if (input.motif) return;
     const prop = input.ko && end > start ? sharedStoryProp(before, after) : "";
     if (!prop) return;
     for (let i = start, step = 0; i < end; step++) {
@@ -152,15 +154,17 @@ export function draftEpisodeSequence(input: EpisodeSequenceInput, prior: readonl
   const events = sequenceEvents(input.events);
   if (events.length > count) return [];
   let opening = storyEnding(source, true);
+  const selectedThread = input.motif ? matchSubplot(input.direction, ko, [input.motif]) : undefined;
+  if (input.motif && !selectedThread) return [];
   const guided = Boolean(input.events.trim() || input.finale.trim() || planned?.size);
-  if (!opening && !events.some(Boolean) && !input.finale.trim() && !planned?.size) return [];
+  if (!opening && !selectedThread && !events.some(Boolean) && !input.finale.trim() && !planned?.size) return [];
   const { speaker, location } = episodeSetting(source.body);
   const chosenLead = input.lead.trim();
   let lead = chosenLead || speaker || "";
   let place = location || (ko ? "그 자리" : "Same place");
   const { reserved, links } = sequenceAnchors(input, events, opening);
   const turns = storyTurns({
-    direction: input.direction, ko, guided, opening, count, reserved,
+    direction: input.direction, ko, guided, opening, count, reserved, selectedThread,
     prior: prior.flatMap(row => [row.summary, closing(row.draft.body)]),
     clues: [source.nextOpening ?? "", location ?? "", opening, recentScript(source.body, 700), source.synopsis.slice(-300), source.logline],
   });
@@ -198,13 +202,16 @@ export function draftEpisodeSequence(input: EpisodeSequenceInput, prior: readonl
 /** 수를 줄일 때 기존 행은 유지한다. 다시 늘리면 남겨 둔 화를 먼저 쓰고, 모자란 분량만 이어 쓴다. */
 export function extendEpisodeSequence(
   rows: readonly SequenceEntry[], count: number, options: Pick<EpisodeSequenceInput, "lead" | "direction" | "ko" | "defaultPanels">,
+  repeat?: readonly number[],
 ): readonly SequenceEntry[] {
   const last = rows.at(-1);
   if (!last || !Number.isSafeInteger(count) || count > MAX_STORY_CHAPTERS || count <= rows.length) return rows;
   const source = { ...last.draft, logline: "", synopsis: "", number: last.number + 1 };
   const opening = closing(last.draft.body);
   if (!opening) return rows;
-  const tail = draftEpisodeSequence({ ...options, source, count: count - rows.length, events: "", finale: "" }, rows);
+  const added = count - rows.length;
+  const panelTargets = repeat?.length ? Array.from({ length: added }, (_, i) => repeat[(rows.length + i) % repeat.length] ?? 0) : undefined;
+  const tail = draftEpisodeSequence({ ...options, source, count: added, panelTargets, events: "", finale: "" }, rows);
   return [...rows, ...tail];
 }
 

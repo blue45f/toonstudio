@@ -18,6 +18,32 @@ const catalog: Record<StoryDirection, readonly Subplot[]> = {
 
 const particle = /(?:으로부터|에서부터|에서도|으로는|으로|에서|에는|까지|부터|처럼|만큼|하고|이랑|랑|에|엔|이|가|을|를|으로도|로|은|는|도|만|의|와|과)$/u;
 
+const knownCues = new Set(Object.values(catalog).flatMap(stories => stories.flatMap(story => story.cues)));
+
+/** 원문 대신 연출 목록에 있는 단어만 돌려준다. 화자의 이름과 위치 추정치는 호출 쪽에서 제외한다. */
+export function readSubplotCues(text: string): readonly string[] {
+  const cues = new Set<string>();
+  for (const word of text.toLowerCase().match(/[가-힣]+|[a-z]+/gu) ?? []) {
+    const cue = knownCues.has(word) ? word : word.replace(particle, "");
+    if (knownCues.has(cue)) cues.add(cue);
+  }
+  return [...cues];
+}
+
+/** 5단계 중 앞뒤 사건을 남기고, 직접 쓴 사건과 저장한 기획을 제외한 자리에만 놓는다. */
+export function placeStoryThread(story: StoryThread, count: number, reserved: ReadonlySet<number>) {
+  const slots = new Map<number, SceneTurn>();
+  const open = Array.from({ length: count }, (_, i) => i).filter(i => !reserved.has(i));
+  if (!open.length) return slots;
+  const beats = [[0], [0, 4], [0, 2, 4], [0, 2, 3, 4]][open.length - 1] ?? [0, 1, 2, 3, 4];
+  beats.forEach((index, i) => {
+    const target = open[open.length <= 5 ? i : Math.round(i * (open.length - 1) / 4)];
+    const turn = story[index];
+    if (target !== undefined && turn) slots.set(target, turn);
+  });
+  return slots;
+}
+
 /** 앞 화에서 실제로 언급된 소재를 찾는다. ‘우산동’처럼 다른 단어의 일부는 단서로 쓰지 않는다. */
 export function matchSubplot(direction: StoryDirection, ko: boolean, clues: readonly string[]): StoryThread | undefined {
   const choices = catalog[direction];

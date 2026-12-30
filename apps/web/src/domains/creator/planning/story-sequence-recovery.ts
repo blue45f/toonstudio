@@ -15,6 +15,8 @@ export function interruptedSequence(scope: string) {
 }
 
 export interface EpisodeSequenceReview {
+  /** 편수를 더 늘릴 때 쓸 숫자만 보존한다. 참고 원고와 분석 기록은 담지 않는다. */
+  readonly repeat?: readonly number[];
   readonly rows: readonly SequenceEntry[];
   readonly snapshot: string;
   readonly originals: readonly PlanChoice[];

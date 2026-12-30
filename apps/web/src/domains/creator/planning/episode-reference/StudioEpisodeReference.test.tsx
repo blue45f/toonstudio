@@ -82,6 +82,63 @@ afterEach(() => {
 });
 
 describe("분석한 회차에서 편집 가능한 대본으로", () => {
+  it("반복 소재의 근거를 확인하고 빈 회차에만 제안한 사건을 반영한다", async () => {
+    await paste("1화\n컷 5 비가 온다.\n컷 6 나침반이 놓여 있다.\n2화\n컷 1 민아: 나침반을 잘 봐.\n컷 2 물결이 일렁인다.");
+    await reportReady(2);
+    fill("전개 방향", "clue");
+    fill("회차별 사건", "\n중간에 직접 쓴 부분");
+    fill("마지막 화의 끝 장면", "밖에서 종이 울린다.");
+    fill("빈 회차에 이어 쓸 소재", "나침반");
+    expect(screen.getByRole("option", { name: "나침반 · 원고 2편에서 발견" })).toBeTruthy();
+    const evidence = screen.getByText("소재가 나온 회차와 컷").closest("details");
+    expect(evidence?.textContent).toContain("6컷");
+    expect(evidence?.textContent).toContain("1컷");
+    const proposed = within(screen.getByRole("list", { name: "소재별 사건 미리보기" })).getAllByRole("listitem");
+    expect(proposed).toHaveLength(2);
+    expect(proposed.map(item => item.querySelector("strong")?.textContent)).toEqual(["9화", "11화"]);
+    const actions = proposed.map(item => item.textContent?.split(" · ")[1] ?? "");
+    expect(actions.every(Boolean)).toBe(true);
+    click("이 소재와 분량으로 3편 미리보기");
+    click("대본 3편 추가");
+    const drafts = create.mock.calls[0]?.[0];
+    expect(drafts?.[0]?.body).toContain(actions[0]);
+    expect(drafts?.[1]?.body).toContain("중간에 직접 쓴 부분");
+    expect(drafts?.[2]?.body).toContain(actions[1]);
+    expect(drafts?.[2]?.body.endsWith("밖에서 종이 울린다.")).toBe(true);
+    expect(JSON.stringify(drafts)).not.toContain("나침반을 잘 봐");
+  });
+
+  it("사용자가 정한 기본 분량으로도 소재를 쓰고 방향이 달라지면 근거 없는 선택을 지운다", async () => {
+    await paste("컷 1 나침반을 찾는다.");
+    await reportReady(1);
+    fill("전개 방향", "clue");
+    fill("빈 회차에 이어 쓸 소재", "나침반");
+    fill("한 화 기본 컷 수", "8");
+    expect(button("이 소재로 3편 미리보기").disabled).toBe(false);
+    fill("전개 방향", "relationship");
+    expect(screen.queryByText("이 소재로 3편 미리보기")).toBeNull();
+    fill("전개 방향", "clue");
+    expect(field("빈 회차에 이어 쓸 소재").value).toBe("");
+    fill("빈 회차에 이어 쓸 소재", "나침반");
+    click("이 소재로 3편 미리보기");
+    click("대본 3편 추가");
+    const drafts = create.mock.calls[0]?.[0];
+    expect(drafts?.map(row => row.targetCutCount)).toEqual([8, 8, 8]);
+    expect(drafts?.[0]?.body).toContain("나침반");
+  });
+
+  it("3편에서 5편으로 늘리면 작가가 고친 컷 수를 지키고 새 회차만 기존 분량으로 이어 간다", async () => {
+    await paste();
+    await reportReady(2);
+    click("이 분량으로 3편 미리보기");
+    fill("10화 목표 컷 수", "9");
+    fireEvent.click(screen.getByText(/편수 조절/));
+    fill("전체 편수", "5");
+    click("편수 적용");
+    click("대본 5편 추가");
+    expect(create.mock.calls[0]?.[0].map(draft => draft.targetCutCount)).toEqual([1, 9, 1, 2, 1]);
+  });
+
   it("선택한 사건과 분량만 반영하고 저장 실패 뒤 재시도해도 자료의 문구는 섞지 않는다", async () => {
     await open();
     click("5화");

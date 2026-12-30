@@ -5,6 +5,7 @@ import { distributeExtraPanels, MAX_STORY_PANELS } from "../story-panel-count";
 /** 이 화면을 떠나면 버린다. 원문, OCR 문장, 이미지 주소는 분석 결과에도 남기지 않는다. */
 export interface ReferencePanel {
   readonly number: number;
+  readonly cues?: readonly string[];
   readonly dialogue?: number;
   readonly characters?: number;
   readonly height?: number;
@@ -33,6 +34,7 @@ export interface ReferenceEpisode {
   readonly count: number;
   readonly check: boolean;
   readonly script?: {
+    readonly unnumberedCues: readonly string[];
     readonly marked: boolean;
     readonly scenes: number;
     readonly dialogue: number;
@@ -45,6 +47,12 @@ export interface ReferenceEpisode {
 }
 
 export type ReferenceMethod = "cycle" | "median" | "budget";
+
+export interface ReferenceSelection {
+  readonly targets?: readonly number[];
+  readonly repeat?: readonly number[];
+  readonly motif?: string;
+}
 
 export function panelPeak(panels: readonly ReferencePanel[], field: "characters" | "gap" | "height") {
   let peak: ReferencePanel | undefined;

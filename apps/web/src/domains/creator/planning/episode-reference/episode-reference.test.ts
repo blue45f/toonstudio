@@ -1,9 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { detectPanels } from "../../panel-detect/panel-detect-core";
-import { draftEpisodeSequence, reviewedEpisodes, sequenceEntryIssue, sequencePanelPreview, type EpisodeSequenceInput } from "../story-episode-sequence";
+import { draftEpisodeSequence, extendEpisodeSequence, reviewedEpisodes, sequenceEntryIssue, sequencePanelPreview, type EpisodeSequenceInput } from "../story-episode-sequence";
+import { matchSubplot, placeStoryThread, readSubplotCues } from "../story-subplots";
 import { panelPeak, referenceTargets } from "./episode-reference";
 import { combinePages, measurePage, type ReadBubbles } from "./image-reference";
 import { readScriptReference } from "./read-script-reference";
+import { motifsForDirection, referenceMotifs } from "./reference-motifs";
 
 const source = { title: "8화", number: 9, body: "장면 1 — 정류장\n하은: 누가 내 우산을 가져갔어?", synopsis: "", logline: "" };
 const input: EpisodeSequenceInput = { source, count: 5, direction: "clue", events: "", finale: "", lead: "", ko: true };
@@ -91,6 +93,87 @@ describe("이미지에서 다시 읽은 컷과 말풍선", () => {
     expect(report).toMatchObject({ count: 6, check: true });
     expect(report.panels[3]?.gap).toBeUndefined();
     expect(report.panels.at(-1)?.number).toBe(6);
+  });
+
+  it("이미지 소재는 한 컷에 분명히 들어온 말풍선의 신뢰할 수 있는 낱말만 센다", () => {
+    const read = { ...ocr, blocks: [
+      { ...bubble, text: "사진 한 장뿐이야. 사진을 잘 봐." }, { ...bubble, text: "나침반", confidence: 0.1 },
+      { ...bubble, text: "우산", textBox: { x1: 70, y1: 25, x2: 120, y2: 55 } },
+      { ...bubble, text: "열쇠", kind: "free-text" as const },
+    ] };
+    const shot = measurePage("그림", layout, read);
+    const weak = measurePage("경계 모호", { ...layout, panels: layout.panels.map(f => ({ ...f, level: "low" as const })) }, read);
+    const combined = combinePages("합친 그림", [shot, weak, shot]);
+    expect(referenceMotifs([combined])).toEqual([{ word: "사진", evidence: [{ source: 0, panels: [1, 7] }] }]);
+    expect(JSON.stringify(combined)).not.toContain("한 장뿐이야");
+  });
+});
+
+describe("여러 화에서 고른 소재로 새 전개 짜기", () => {
+  it("부른 이름과 긴 단어의 일부를 제외하고 여러 화에서 나온 소재를 먼저 제안한다", () => {
+    const raw = "4화\n컷 12 소라: 나침반을 돌려 줘.\n컷 13 사진과 나침반이 놓여 있다.\n5화\n나침반으로 길을 찾자. 우산동에 도착한다.";
+    const items = referenceMotifs(analyze(raw));
+    expect(items).toEqual([
+      { word: "나침반", evidence: [{ source: 0, panels: [12, 13] }, { source: 1, panels: [] }] },
+      { word: "사진", evidence: [{ source: 0, panels: [13] }] },
+    ]);
+    expect(motifsForDirection(items, "relationship").map(item => item.word)).toEqual(["사진"]);
+    expect(readSubplotCues("An UMBRELLA, umbrella. photograph!")).toEqual(["umbrella", "photograph"]);
+  });
+
+  it("실제로 보여 준 사건만 빈 회차에 넣고 기획·직접 쓴 사건·결말은 보존한다", () => {
+    const thread = matchSubplot("clue", true, ["나침반"]);
+    if (!thread) throw new Error("나침반 전개 누락");
+    const slots = placeStoryThread(thread, 5, new Set([1, 3]));
+    expect([...slots.keys()]).toEqual([0, 2, 4]);
+    const saved = { episodeId: "existing", title: "저장된 화", body: "저장한 원고", targetCutCount: 15 };
+    const rows = draftEpisodeSequence({ ...input, planned: new Map([[10, saved]]), events: "\n\n\n직접 쓴 사건", motif: "나침반",
+      panelTargets: [1, 0, 12, 10, 7], finale: "작가가 고른 마지막 장면" });
+    expect(rows.map(row => row.count)).toEqual(["1", "15", "12", "10", "7"]);
+    expect(rows[1]?.draft).toBe(saved);
+    expect(rows[3]?.draft.body).toContain("직접 쓴 사건");
+    expect(rows.at(-1)?.draft.body.endsWith("작가가 고른 마지막 장면")).toBe(true);
+    for (const [index, turn] of slots) {
+      expect(rows[index]?.draft.body).toContain(turn[1]);
+      expect(rows[index]?.draft.body).toContain(turn[2]);
+    }
+    expect(reviewedEpisodes(rows, true)).toHaveLength(5);
+  });
+
+  it("소재를 명시하면 빈 작품에서도 시작하고, 사전에 없는 단어는 조용히 다른 소재로 바꾸지 않는다", () => {
+    const empty = { ...input, source: { ...source, body: "" } };
+    expect(draftEpisodeSequence(empty)).toEqual([]);
+    expect(draftEpisodeSequence({ ...empty, motif: "없는소재" })).toEqual([]);
+    const rows = draftEpisodeSequence({ ...empty, motif: "나침반" });
+    expect(rows).toHaveLength(5);
+    expect(rows[0]?.draft.body).toContain("나침반");
+    expect(reviewedEpisodes(rows, true)).toHaveLength(5);
+  });
+
+  it("1~100편에서 앞뒤 순서와 직접 쓴 회차를 지킨다", () => {
+    const story = matchSubplot("clue", true, ["사진"]);
+    if (!story) throw new Error("사진 전개 누락");
+    for (let count = 1; count <= 100; count++) {
+      const reserved = new Set(Array.from({ length: count }, (_, i) => i).filter(i => i % 4 === 1));
+      const options = Array.from({ length: count }, (_, i) => i).filter(i => !reserved.has(i));
+      const selected = placeStoryThread(story, count, reserved);
+      expect(selected.size).toBe(Math.min(options.length, 5));
+      expect([...selected.keys()].every(n => options.includes(n))).toBe(true);
+      expect(selected.get(0)).toBe(story[0]);
+      const end = options.at(-1);
+      if (options.length > 1 && end !== undefined) expect(selected.get(end)).toBe(story[4]);
+    }
+    const long = draftEpisodeSequence({ ...input, count: 100, motif: "사진", defaultPanels: 8 });
+    expect(long).toHaveLength(100);
+    expect(long.at(-1)?.draft.body).toContain(story[4][1]);
+  });
+
+  it("추가한 화에서만 분량을 반복한다", () => {
+    const before = draftEpisodeSequence({ ...input, count: 3, panelTargets: [4, 1, 12] });
+    const after = extendEpisodeSequence(before, 7, input, [4, 1]);
+    expect(after.map(row => row.count)).toEqual(["4", "1", "12", "1", "4", "1", "4"]);
+    expect(after[2]).toBe(before[2]);
+    expect(reviewedEpisodes(after, true)).toHaveLength(7);
   });
 });
 

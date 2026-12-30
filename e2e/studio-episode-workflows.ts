@@ -96,16 +96,24 @@ export async function checkReferenceSequence(page: Page, info: TestInfo) {
   await expect(analysis.getByRole("list", { name: "컷별 분석" }).getByRole("listitem")).toHaveCount(3);
   await peak.evaluate(el => el.scrollIntoView({ block: "center" }));
   await checkPage(page, info, "웹툰 컷과 여백 분석", surface);
+  await planner.getByRole("combobox", { name: "전개 방향" }).selectOption("clue");
   await analysis.getByRole("button", { name: "여러 화 붙여넣기" }).click();
   await analysis.getByRole("textbox", { name: "분석할 대본", exact: true })
-    .fill("1화 원고\n컷 1 빗소리.\n컷 2 다리 위.\n컷 3 그림자가 달린다.\n2화 원고\n1컷 빗방울이 떨어진다.\n2컷 외부화자: 누구야?");
+    .fill("1화 원고\n컷 1 빗소리.\n컷 2 나침반이 흔들린다.\n컷 3 그림자가 달린다.\n2화 원고\n1컷 나침반에 빗방울이 떨어진다.\n2컷 외부화자: 누구야?");
   await read.click();
   await expect(reference).toHaveValue("3");
   await analysis.getByRole("button", { name: "2화의 빈 사건에 넣기" }).click();
   await expect(planner.getByRole("textbox", { name: "회차별 사건" })).toHaveValue(/먼저 손을 든다/u);
+  await analysis.getByRole("combobox", { name: "빈 회차에 이어 쓸 소재" }).selectOption("나침반");
+  await analysis.locator("summary", { hasText: "소재가 나온 회차와 컷" }).click();
+  const thread = analysis.getByRole("list", { name: "소재별 사건 미리보기" });
+  await expect(thread.locator("strong")).toHaveText(["3화", "4화"]);
+  const ideas = (await thread.getByRole("listitem").allTextContents()).map(text => text.replace(/^\d+화 · /u, ""));
+  await thread.evaluate(el => el.scrollIntoView({ block: "center" }));
+  await checkPage(page, info, "소재를 찾은 컷과 새 사건", surface);
   await analysis.getByRole("button", { name: "총 컷 수 나누기" }).click();
   await analysis.getByRole("spinbutton", { name: "새 대본에 쓸 총 컷 수" }).fill("24");
-  const preview = analysis.getByRole("button", { name: "이 분량으로 3편 미리보기" });
+  const preview = analysis.getByRole("button", { name: "이 소재와 분량으로 3편 미리보기" });
   await expect(analysis.getByText("새 대본 합계 24컷")).toBeVisible();
   await preview.evaluate(el => el.scrollIntoView({ block: "center" }));
   await checkPage(page, info, "분석한 분량으로 세 화 배분", surface);
@@ -113,7 +121,8 @@ export async function checkReferenceSequence(page: Page, info: TestInfo) {
   await expect(planner.getByText("3편 · 총 24컷")).toBeVisible();
   await planner.getByRole("button", { name: "초안 3개 모아 보기" }).click();
   const all = await planner.getByRole("textbox", { name: "모아 둔 초안" }).inputValue();
-  expect(all).not.toMatch(/외부화자|그림자가 달린다/u);
+  expect(all).not.toMatch(/외부화자|그림자가 달린다|나침반에 빗방울이/u);
+  for (const idea of ideas) expect(all).toContain(idea);
   expect(all).toContain("먼저 손을 든다.");
   await planner.getByRole("button", { name: "대본 3편 추가" }).click();
   await expect(editor.getByRole("button", { name: "3편 · 24컷을 계획에 추가" })).toBeVisible();
