@@ -168,6 +168,8 @@ describe("선택 인물의 체형 조절", () => {
     for (const h of [
       { ...host, selectedCustomModel: { ...actor, locked: true } }, { ...host, effectivelyVisibleLayerIds: new Set<string>() },
       { ...host, selectedIds: new Set([actor.id, "other"]) }, { ...host, failedCloneIds: new Set([actor.id]) },
+      { ...host, readyCloneIds: new Set<string>(), failedCloneIds: new Set([actor.id]) },
+      { ...host, readyCloneIds: new Set<string>(), selectedCustomModel: { ...actor, locked: true } },
     ]) {
       view.rerender(<StudioStageBodyControls h={h} busy={false} />);
       expect(screen.queryByTestId("stage-body-controls")).toBeNull();
@@ -185,7 +187,15 @@ describe("선택 인물의 체형 조절", () => {
       fireEvent.click(button);
       if (action === "체형 적용") {
         const updated = { ...actor, bodyProportions: { ...original, shoulderRatio: 1.09 } };
-        view.rerender(<StudioStageBodyControls h={{ ...host, selectedCustomModel: updated, customModels: [updated] }} busy={false} />);
+        const current = { ...host, selectedCustomModel: updated, customModels: [updated] };
+        view.rerender(<StudioStageBodyControls h={{ ...current, readyCloneIds: new Set<string>() }} busy />);
+        expect(screen.getByRole("status").textContent).toContain("체형");
+        expect(screen.queryByRole("slider")).toBeNull();
+        expect(document.activeElement).toBe(panel);
+        expect(panel.getAttribute("aria-busy")).toBe("true");
+        view.rerender(<StudioStageBodyControls h={{ ...current, readyCloneIds: new Set([actor.id]) }} busy={false} />);
+        expect(panel.getAttribute("aria-busy")).toBe("false");
+        expect(slider("어깨 너비").value).toBe("109");
       }
       expect(document.activeElement).toBe(panel);
       const reserved = vi.fn();

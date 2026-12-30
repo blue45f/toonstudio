@@ -6,23 +6,17 @@ import { cn } from "@/shared/lib/utils";
 import {
   DEFAULT_STAGE_BODY_PROPORTIONS, STAGE_BODY_PROPORTION_LIMITS, type StageBodyProportions,
 } from "../contracts/studio-stage-body-proportions";
-import { stageBodyTransformIssue } from "./studio-stage-body-rig";
-import { editableStageCharacter, type StageCharacterPoseHost } from "./studio-stage-character-controls";
-import { isStagePoseTarget } from "./studio-stage-grip-occupancy";
-import { createStageModelResolver, stageWebtoonActorForHash } from "./studio-stage-model-identity";
+import { bodyFields as fields, readBodyTarget, reloadingStageBodyKey, type StageBodyHost } from "./studio-stage-body-target";
+import { stageWebtoonActorForHash } from "./studio-stage-model-identity";
 import { evaluateBodyProportionPlan, STUDIO_STAGE_PROPORTION_PRESETS } from "./studio-stage-proportion-ik-rig";
 import { StudioStageBodyPreview } from "./StudioStageBodyPreview";
-import type { StudioUnifiedStageHostLike } from "./studio-unified-stage-inspector-types";
 
 interface Props {
-  readonly h: StageCharacterPoseHost & Pick<StudioUnifiedStageHostLike,
-    "open" | "effectivelyVisibleLayerIds" | "commitStageBodyProportions" | "frozenCut" | "isTransforming"
-    | "renderingThumbnail" | "updateCustomModelTransform">;
+  readonly h: StageBodyHost;
   readonly busy: boolean;
   readonly onNotice?: (message: string) => void;
 }
 
-const fields = ["headScale", "shoulderRatio", "torsoRatio", "armRatio", "legRatio"] as const;
 type Field = keyof StageBodyProportions;
 
 function limit(field: Field, value: number) {
@@ -41,25 +35,6 @@ const presets = STUDIO_STAGE_PROPORTION_PRESETS.map(({ id, labelKo, labelEn, spe
   },
 }));
 
-function readBodyTarget(h: Props["h"]) {
-  if (h.open === false) return null;
-  const selected = editableStageCharacter(h);
-  if (!selected || !isStagePoseTarget(h, selected) || h.effectivelyVisibleLayerIds?.has(selected.id) === false) return null;
-  const actor = h.getSelectedCustomModel?.() ?? selected;
-  if (!actor.modelId) return null;
-  const { contentHash } = createStageModelResolver(h)(actor);
-  const issue = stageBodyTransformIssue(actor);
-  const saved = actor.bodyProportions;
-  // 같은 배치의 배역 교체·키 변경·되돌리기도 이전 조절값과 섞이지 않게 한다.
-  const key = JSON.stringify([actor.id, actor.modelId, contentHash, issue, actor.scale, saved && fields.map(field => saved[field])]);
-  const cache = h.selectedModelCacheEntry;
-  const scale = actor.scale;
-  const preview = cache && cache.record.id === actor.modelId && cache.record.contentHash === contentHash
-    && cache.record.byteSize > 0 && !issue && scale
-    ? { root: cache.root, hash: cache.record.contentHash, scale: scale[1] } : null;
-  return { key, actorId: actor.id, actorModelId: actor.modelId, saved, contentHash, preview, issue };
-}
-
 function locked(h: Props["h"]) {
   return Boolean(h.frozenCut || h.physicsInteractionLocked || h.isTransforming
     || h.isCapturing || h.captureInFlightRef?.current || h.isRestoringScene || h.isBatchRenderingShots
@@ -71,8 +46,8 @@ export function StudioStageBodyControls(props: Props) {
   const id = useId();
   const panel = useRef<HTMLFieldSetElement>(null);
   const target = readBodyTarget(props.h);
-  if (!target) return null;
-  if (!props.h.commitStageBodyProportions || !stageWebtoonActorForHash(target.contentHash)) {
+  if (!target && !reloadingStageBodyKey(props.h)) return null;
+  if (target && (!props.h.commitStageBodyProportions || !stageWebtoonActorForHash(target.contentHash))) {
     return (
       <p className="text-xs leading-relaxed text-fg-2 [word-break:keep-all]">
         {props.h.updateCustomModelTransform
@@ -81,7 +56,7 @@ export function StudioStageBodyControls(props: Props) {
       </p>
     );
   }
-  if (target.issue) {
+  if (target?.issue) {
     const reason = {
       parent: bt("인물을 그룹에서 꺼낸 뒤 체형을 조절하세요.", "Ungroup this character before changing proportions."),
       linked: bt("연결된 배역은 원본 인물에서 체형을 조절하세요.", "Adjust proportions on the original character."),
@@ -95,11 +70,15 @@ export function StudioStageBodyControls(props: Props) {
     if (panel.current?.contains(document.activeElement)) panel.current.focus({ preventScroll: true });
   };
   return (
-    <fieldset ref={panel} tabIndex={-1} disabled={props.busy || locked(props.h)}
+    <fieldset ref={panel} tabIndex={-1} aria-busy={!target} disabled={!!target && (props.busy || locked(props.h))}
       className="min-w-0 space-y-2 text-xs text-fg [word-break:keep-all] focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
       aria-describedby={id + "-hint"} data-testid="stage-body-controls" data-studio-shortcut-boundary="true">
       <legend className="font-bold">{bt("체형 조절", "Body proportions")}</legend>
-      <BodyEditor key={target.key} {...props} target={target} id={id} keepFocus={keepFocus} />
+      {target ? <BodyEditor key={target.key} {...props} target={target} id={id} keepFocus={keepFocus} /> : (
+        <p id={id + "-hint"} role="status" className="py-2 text-fg-2">
+          {bt("바뀐 체형을 불러오고 있어요.", "Loading updated body proportions.")}
+        </p>
+      )}
     </fieldset>
   );
 }

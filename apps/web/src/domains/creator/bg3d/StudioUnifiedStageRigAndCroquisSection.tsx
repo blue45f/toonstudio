@@ -24,6 +24,7 @@ import {
   type StageJointDescriptorLike,
 } from "./studio-stage-pose-presets";
 import { evaluateBodyProportionPlan, solveFootPinnedPelvisIkPose } from "./studio-stage-proportion-ik-rig";
+import { reloadingStageBodyKey } from "./studio-stage-body-target";
 import { StudioStageBodyControls } from "./StudioStageBodyControls";
 import { measureStageLegLengths } from "./studio-stage-leg-lengths";
 import { isStagePoseTarget } from "./studio-stage-grip-occupancy";
@@ -64,7 +65,8 @@ export function StudioUnifiedStageRigAndCroquisSection({
   const canPose = !!(selectedCustomModel && h.updateCustomModelPose && body.size);
   const canPoseLegs = canPose && (["hips", "leftUpperLeg", "leftLowerLeg", "leftFoot", "rightUpperLeg",
     "rightLowerLeg", "rightFoot"] as const).every(slot => body.has(slot));
-  const canAdjustBody = !!(selectedCustomModel && (h.commitStageBodyProportions || h.updateCustomModelTransform));
+  const canAdjustBody = !!(selectedCustomModel && (h.commitStageBodyProportions || h.updateCustomModelTransform))
+    || !!reloadingStageBodyKey(h);
   const canApplyLook = Boolean(h.updateLtStyle);
 
   const [pelvisDropCm, setPelvisDropCm] = useState<number>(0);
