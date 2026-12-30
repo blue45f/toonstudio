@@ -22,6 +22,7 @@ import {
 } from "lucide-react";
 import {
   Component,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -38,6 +39,8 @@ import { cn } from "@/shared/lib/utils";
 import type { StudioExpandedEcosystemCommand } from "../shortcuts/studio-expanded-ecosystem-commands";
 import type { PageState } from "../project/page-state";
 import { StudioExpandedEngineRealToolCard } from "./StudioExpandedEngineRealToolCard";
+import { StudioExpandedSamplePicture } from "./StudioExpandedSamplePicture";
+import { StudioExpandedBrushPreview } from "./StudioExpandedBrushPreview";
 import { StudioExpandedToolUiStage } from "./StudioExpandedToolUiStage";
 import {
   getEcosystemLazyEntry,
@@ -154,9 +157,10 @@ interface EngineToolStageProps {
 }
 
 type Translate = ReturnType<typeof useT>;
+type SampleReport = LiveEngineExecutionReport & { readonly caption?: string };
 
 /** 예시 실행 결과를 화면 보고서로 옮긴다(요약 문구는 화면 언어로). */
-function toEngineReport(run: ExpandedSampleRunReport, t: Translate): LiveEngineExecutionReport {
+function toEngineReport(run: ExpandedSampleRunReport, t: Translate): SampleReport {
   if (run.status === "error") {
     const message = run.errorMessage ?? run.jsonPreview;
     return {
@@ -166,8 +170,8 @@ function toEngineReport(run: ExpandedSampleRunReport, t: Translate): LiveEngineE
     };
   }
   const lines: string[] = run.invokedExportName ? [t("studio.expandedToolSample.result.invoked", { name: run.invokedExportName }, "실행한 함수: {name}")] : [];
-  if (run.summary) lines.push(t(run.summary[0], run.summaryValues, run.summary[1]));
-  return { status: "ok", input: "sample", invokedExportName: run.invokedExportName, elapsedMs: run.elapsedMs, resultType: run.resultType, summaryLines: lines, jsonPreview: run.jsonPreview };
+  const caption = run.summary ? t(run.summary[0], run.summaryValues, run.summary[1]) : "";
+  return { status: "ok", input: "sample", invokedExportName: run.invokedExportName, elapsedMs: run.elapsedMs, resultType: run.resultType, caption, summaryLines: lines, jsonPreview: run.jsonPreview };
 }
 
 /** 결과 머리말. 무엇을 넣어 실행했든 문서에는 반영하지 않았다고 함께 밝힌다. */
@@ -194,10 +198,20 @@ function EngineToolStage({
   const { glyph } = expandedToolName(command);
   const inspection = useMemo(() => inspectLoadedEcosystemModule(loadedModule), [loadedModule]);
   const sampleAdapter = getExpandedEngineSampleAdapter(command.panelLoaderId);
-  const [report, setReport] = useState<LiveEngineExecutionReport | null>(null);
+  const [report, setReport] = useState<SampleReport | null>(null);
   const [params, setParams] = useState<Record<string, ExpandedSampleParamValue>>(() => ({ ...(sampleAdapter?.defaultParams ?? {}) }));
   const [hasLegacyRecord, setHasLegacyRecord] = useState(() => hasLegacyEngineSampleRecord(projectId, command.panelLoaderId));
   const runSampleButtonRef = useRef<HTMLButtonElement | null>(null);
+
+  const resultRef = useRef<HTMLElement>(null);
+  useLayoutEffect(() => {
+    if (report) resultRef.current?.scrollIntoView?.({ block: "nearest" });
+  }, [report]);
+
+  const updateParam = (key: string, value: ExpandedSampleParamValue) => {
+    setReport(null);
+    setParams((previous) => ({ ...previous, [key]: value }));
+  };
 
   const handleRunSample = () => {
     setReport(
@@ -272,8 +286,7 @@ function EngineToolStage({
                       data-testid={`live-param-${control.key}`}
                       value={String(currentValue ?? "")}
                       onChange={(event) => {
-                        const val = event.currentTarget.value;
-                        setParams((prev) => ({ ...prev, [control.key]: val }));
+                        updateParam(control.key, event.currentTarget.value);
                       }}
                       className="min-h-11 w-full rounded-lg border border-line bg-panel px-2.5 text-xs font-medium text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
                     >
@@ -306,10 +319,9 @@ function EngineToolStage({
                       step={control.step}
                       value={numericVal}
                       onChange={(event) => {
-                        const nextNum = event.currentTarget.valueAsNumber;
-                        setParams((prev) => ({ ...prev, [control.key]: nextNum }));
+                        updateParam(control.key, event.currentTarget.valueAsNumber);
                       }}
-                      className="h-6 w-full cursor-pointer accent-accent"
+                      className="h-11 w-full cursor-pointer accent-accent"
                     />
                   </label>
                 );
@@ -326,8 +338,7 @@ function EngineToolStage({
                       data-testid={`live-param-${control.key}`}
                       checked={checked}
                       onChange={(event) => {
-                        const nextChecked = event.currentTarget.checked;
-                        setParams((prev) => ({ ...prev, [control.key]: nextChecked }));
+                        updateParam(control.key, event.currentTarget.checked);
                       }}
                       className="size-4 accent-accent"
                     />
@@ -345,8 +356,7 @@ function EngineToolStage({
                     value={String(currentValue ?? "")}
                     placeholder={control.placeholderKo}
                     onChange={(event) => {
-                      const nextText = event.currentTarget.value;
-                      setParams((prev) => ({ ...prev, [control.key]: nextText }));
+                      updateParam(control.key, event.currentTarget.value);
                     }}
                     className="min-h-11 w-full rounded-lg border border-line bg-panel px-3 text-xs text-fg placeholder:text-fg-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
                   />
@@ -387,7 +397,7 @@ function EngineToolStage({
 
       {report ? (
         <section
-          aria-live="polite"
+          ref={resultRef}
           data-testid="expanded-tool-engine-result"
           data-execution-status={report.status}
           className={cn(
@@ -395,32 +405,30 @@ function EngineToolStage({
             report.status === "error" ? "border-bad/40 bg-bad/10" : "border-accent/40 bg-card",
           )}
         >
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex items-center gap-1.5 text-xs font-semibold text-fg">
-              {report.status === "error" ? (
-                <AlertTriangle className="h-4 w-4 text-bad" aria-hidden />
-              ) : (
-                <CheckCircle2 className="h-4 w-4 text-accent" aria-hidden />
-              )}
+          <div role="status" className="space-y-1 text-xs">
+            <div className="flex items-center gap-1.5 font-semibold text-fg">
+              {report.status === "error"
+                ? <AlertTriangle className="h-4 w-4 shrink-0 text-bad" aria-hidden />
+                : <CheckCircle2 className="h-4 w-4 shrink-0 text-accent" aria-hidden />}
               <span>{resultHeading(report, t)}</span>
             </div>
-            <span className="rounded border border-line bg-panel px-2 py-0.5 font-mono text-xs tabular-nums text-fg-2">
-              {report.elapsedMs.toFixed(2)} ms
-            </span>
+            {report.caption && <p className="leading-relaxed text-fg-2 [overflow-wrap:anywhere]">{report.caption}</p>}
           </div>
-
-          <ul className="space-y-1 text-xs text-fg-2">
-            {report.summaryLines.map((line, idx) => (
-              <li key={`${idx}-${line}`} className="break-words">
-                {line}
-              </li>
-            ))}
-          </ul>
-
-          <details className="rounded-lg border border-line bg-panel">
-            <summary className="flex min-h-11 cursor-pointer items-center justify-between px-3 text-xs font-medium text-fg">
-              <span>{t("studio.expandedToolSample.result.details", { type: report.resultType }, "상세 결과 보기 ({type})")}</span>
+          {report.status === "ok" && (
+            <>
+              <StudioExpandedSamplePicture loaderId={command.panelLoaderId} preview={report.jsonPreview} />
+              <StudioExpandedBrushPreview loaderId={command.panelLoaderId} preview={report.jsonPreview} />
+            </>
+          )}
+          <details className="group/result rounded-lg border border-line bg-panel">
+            <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 px-3 text-xs font-medium text-fg">
+              {report.status === "error" ? bt("오류 내용 보기", "See error details") : t("studio.expandedToolSample.result.details", "계산 결과 자세히 보기")}
+              <ChevronDown className="h-4 w-4 shrink-0 group-open/result:rotate-180" aria-hidden />
             </summary>
+            <ul className="space-y-1 px-3 pb-3 text-xs text-fg-2 [overflow-wrap:anywhere]">
+              <li className="tabular-nums">{report.elapsedMs.toFixed(2)} ms</li>
+              {report.summaryLines.map((line, idx) => <li key={idx}>{line}</li>)}
+            </ul>
             <pre className="max-h-56 overflow-auto overscroll-contain border-t border-line p-3 font-mono text-xs text-fg-2">
               {report.jsonPreview}
             </pre>

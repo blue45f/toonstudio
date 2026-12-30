@@ -142,6 +142,24 @@ describe("StudioExpandedToolRunnerHost", () => {
     }
   }, 20_000);
 
+  it.each([
+    ["colorize-mask-engine", "채색 힌트 예시", "createColorizeHintStrokeFromPoints"],
+    ["auto-layout-grid-engine", "배치 예시", "solveAutoLayoutContainer"],
+  ] as const)("%s의 실제 도형을 먼저 보여 주고 함수명과 실행 시간은 접어 둔다", async (id, label, method) => {
+    const card = getCardForLoader(id);
+    const loadedModule = await loadEcosystemModule(id);
+    render(<StudioExpandedToolRunnerHost command={card.command} card={card} loadedModule={loadedModule} onBack={vi.fn()} />);
+    fireEvent.click(screen.getByTestId("expanded-tool-engine-run-sample"));
+    const result = screen.getByTestId("expanded-tool-engine-result");
+    expect(result.querySelector("figure")?.textContent).toContain(label);
+    const details = result.querySelector("details");
+    expect(details?.open).toBe(false);
+    expect(details?.textContent).toContain(method);
+    expect(details?.textContent).toContain(" ms");
+    expect(details?.contains(result.querySelector("figure"))).toBe(false);
+    expect(result.querySelector("summary")?.textContent).not.toContain("Object");
+  });
+
   it("실제 engine-ready 모듈의 export를 검사하고 1클릭 샘플 실행 결과를 표시한다", async () => {
     const card = getCardForLoader("planned-live2d-artmesh-rig");
     const loaded = await loadEcosystemModule("planned-live2d-artmesh-rig");
@@ -314,6 +332,8 @@ describe("StudioExpandedToolRunnerHost", () => {
     expect(result.getAttribute("data-execution-status")).toBe("ok");
     expect(result.textContent).toContain("예시를 실행했어요. 원고는 그대로예요.");
     expect(result.textContent).toContain("SFX sparkle_sfx");
+    fireEvent.change(screen.getByTestId("live-param-sfxTrigger"), { target: { value: "changed" } });
+    expect(screen.queryByTestId("expanded-tool-engine-result")).toBeNull();
     expect(screen.getByTestId("studio-expanded-tool-runner").textContent).not.toMatch(CLAIMS_APPLIED);
     expect(screen.queryByTestId("expanded-tool-live-commit-badge")).toBeNull();
     expect(setItem).not.toHaveBeenCalled();
