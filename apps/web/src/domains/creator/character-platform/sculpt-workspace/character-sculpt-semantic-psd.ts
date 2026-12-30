@@ -638,7 +638,9 @@ export async function captureCharacterSemanticPasses(
   // Shading is the toon ramp alone: measured against a beauty frame without the line draws, the
   // pixels under an inner line still get their real shade and nothing becomes "shadow" for ink.
   await yieldCharacterRasterWork({ signal, assertCurrent: input.assertCurrent });
-  const shadingReference = hasLineDraws ? await render("shading", () => hideCharacterLines(lines)) : beauty;
+  // A visible eye overlay also requires a clean reference, even when the model has no lines.
+  const shadingReference = hasLineDraws || overlays.some((overlay) => overlay.visible)
+    ? await render("shading", () => hideCharacterLines(lines)) : beauty;
   const shadingReason = shadingCount === 0
     ? "MToon(툰) 재질이 없어 음영과 하이라이트를 분리하지 못했어요."
     : "빛과 그림자 차이가 없어 레이어를 만들지 않았어요.";
