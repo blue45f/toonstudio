@@ -110,10 +110,9 @@ fn traffic_analytics_og_and_strangler_proxy() {
     assert_eq!(native_org_sso.status, 403);
     let unknown_oauth_root = client.send("GET", "/api/auth/oauth/google", &[], &[]);
     assert_eq!(unknown_oauth_root.status, 404);
-    let bare_socket = client.send("GET", "/socket.io/", &[], &[]);
-    assert_eq!(bare_socket.status, 400);
-    assert_eq!(bare_socket.json()["code"], json!(0));
-    assert_eq!(bare_socket.json()["message"], json!("Transport unknown"));
+    let live_non_ws = client.send("GET", "/studio-live", &[], &[]);
+    assert_eq!(live_non_ws.status, 426);
+    assert_eq!(live_non_ws.header("upgrade"), Some("websocket"));
     drop(client);
     handle.shutdown();
 
@@ -265,10 +264,9 @@ fn developer_manifest_serves_natively_in_standalone_and_keeps_unmigrated_routes_
         &[],
     );
     assert_eq!(native_sso.status, 403);
-    let bare_socket = client.send("GET", "/socket.io/", &[], &[]);
-    assert_eq!(bare_socket.status, 400);
-    assert_eq!(bare_socket.json()["code"], json!(0));
-    assert_eq!(bare_socket.json()["message"], json!("Transport unknown"));
+    let live_non_ws = client.send("GET", "/studio-live", &[], &[]);
+    assert_eq!(live_non_ws.status, 426);
+    assert_eq!(live_non_ws.header("upgrade"), Some("websocket"));
     handle.shutdown();
 }
 

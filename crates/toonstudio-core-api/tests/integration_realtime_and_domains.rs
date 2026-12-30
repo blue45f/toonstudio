@@ -766,10 +766,9 @@ fn creator_studio_works_revisions_teams_assets_series_challenges_and_fallbacks()
             .status,
         404
     );
-    let bare_socket = client.send("GET", "/socket.io/", &[], &[]);
-    assert_eq!(bare_socket.status, 400);
-    assert_eq!(bare_socket.json()["code"], json!(0));
-    assert_eq!(bare_socket.json()["message"], json!("Transport unknown"));
+    let live_non_ws = client.send("GET", "/studio-live", &[], &[]);
+    assert_eq!(live_non_ws.status, 426);
+    assert_eq!(live_non_ws.header("upgrade"), Some("websocket"));
 
     handle.shutdown();
 }

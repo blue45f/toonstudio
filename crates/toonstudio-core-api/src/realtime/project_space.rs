@@ -11,7 +11,7 @@ use serde_json::{json, Value};
 use std::collections::{BTreeSet, HashMap, VecDeque};
 
 use crate::crypto::{format_iso8601_utc, random_uuid_v4};
-use crate::realtime::sio::packet::SioPacket;
+use crate::realtime::native_wire::NativePacket;
 use crate::realtime::room_types::{
     ack_err, ack_ok, parse_trimmed_text, require_strict_object, sliding_window_allow, utf16_len,
     MAX_CLIENT_INSTANCE_ID_LEN,
@@ -392,7 +392,7 @@ fn handle_peer_locked(
         .get(&session.room_key)
         .map(|m| m.iter().cloned().collect())
         .unwrap_or_default();
-    let ev = SioPacket::event(
+    let ev = NativePacket::event(
         &nsp,
         None,
         "studio:project-space:peer",
@@ -501,7 +501,7 @@ fn handle_chat_locked(
         .get(&session.room_key)
         .map(|m| m.iter().cloned().collect())
         .unwrap_or_default();
-    let ev = SioPacket::event(
+    let ev = NativePacket::event(
         &nsp,
         None,
         "studio:project-space:chat",

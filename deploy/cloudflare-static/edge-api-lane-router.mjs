@@ -48,7 +48,8 @@ const REALTIME_PREFIXES = Object.freeze([
   "/api/realtime",
   "/api/studio-live",
   "/ws",
-  "/socket.io",
+  "/studio-live",
+  "/studio-live-collab",
 ]);
 
 const SENSITIVE_CORE_PREFIXES = Object.freeze([

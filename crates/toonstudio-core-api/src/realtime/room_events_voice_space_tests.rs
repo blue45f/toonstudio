@@ -128,7 +128,7 @@ fn voice_respects_feature_flag_viewer_block_max_six_switch_and_disconnect_cleanu
         json!("forbidden")
     );
 
-    hub.close_eio_session(&peers[1].eio_sid);
+    hub.close_live_session(&peers[1].eio_sid);
     assert!(peers[2].drain_events().iter().any(|(ev, d)| {
         ev == "studio:voice:leave"
             && d["connectionId"] == json!(peers[1].conn_id)
@@ -391,7 +391,7 @@ fn project_space_enforces_fail_closed_auth_dedupe_replay_caps_and_cleanup() {
         json!("forbidden")
     );
 
-    hub.close_eio_session(&alice.eio_sid);
+    hub.close_live_session(&alice.eio_sid);
     let carol = TestPeer::connect(&hub, "e-ps-c", "u-ps-c", "Carol");
     grant_space(&hub, &carol, "u-ps-c", "proj-1", true, BASE_MS + 10_000 * 200);
     assert_eq!(
@@ -447,31 +447,27 @@ fn project_space_caps_chat_rooms_at_32() {
 
 #[test]
 fn join_ack_returns_active_lock_leases_and_matching_snapshot_revision() {
-    use std::collections::VecDeque;
-    use std::sync::{Arc, Mutex};
-
     use crate::crypto::random_uuid_v4;
     use crate::realtime::lock_leases::STUDIO_LIVE_LOCK_REQUEST_EVENT;
-    use crate::realtime::sio::packet::SioPacket;
+    use crate::realtime::native_wire::NativePacket;
     use crate::realtime::room_types::ParticipantCapabilities;
     use crate::realtime::sink::ClientSink;
 
     let connect = |hub: &RealtimeHub, eio_sid: &str, user_id: &str| {
-        let sink = ClientSink::Polling(Arc::new(Mutex::new(VecDeque::new())));
-        hub.open_eio_session(eio_sid, sink.clone());
-        hub.handle_sio_packet(
+        let sink = ClientSink::new_capture();
+        hub.open_live_session(eio_sid, sink.clone());
+        hub.handle_native_packet(
             eio_sid,
-            SioPacket::connect("/studio-live", Some(json!({ "userId": user_id }))),
+            NativePacket::connect("/studio-live", Some(json!({ "userId": user_id }))),
             &[],
         );
-        let conn_id = sink
-            .drain_polling_frames()
-            .expect("connect frames")[0]
-            .strip_prefix('4')
-            .and_then(|s| SioPacket::decode(s).ok())
-            .and_then(|p| p.data)
-            .and_then(|d| d["sid"].as_str().map(str::to_string))
-            .expect("sid");
+        let conn_id = NativePacket::decode_text(
+            &sink.drain_captured_texts().expect("connect frames")[0],
+        )
+        .ok()
+        .and_then(|p| p.data)
+        .and_then(|d| d["sid"].as_str().map(str::to_string))
+        .expect("sid");
         assert!(hub.set_connection_participant_auth(
             &conn_id,
             ParticipantRole::Editor,
@@ -485,14 +481,14 @@ fn join_ack_returns_active_lock_leases_and_matching_snapshot_revision() {
         sink
     };
     let call_sio_ack = |hub: &RealtimeHub, eio_sid: &str, sink: &ClientSink, id: u64, ev: &str, payload: serde_json::Value| {
-        hub.handle_sio_packet(
+        hub.handle_native_packet(
             eio_sid,
-            SioPacket::event("/studio-live", Some(id), ev, vec![payload]),
+            NativePacket::event("/studio-live", Some(id), ev, vec![payload]),
             &[],
         );
-        let raw = sink.drain_polling_frames().expect("ack frames");
+        let raw = sink.drain_captured_texts().expect("ack frames");
         raw.iter()
-            .filter_map(|f| f.strip_prefix('4').and_then(|s| SioPacket::decode(s).ok()))
+            .filter_map(|f| NativePacket::decode_text(f).ok())
             .find(|p| p.id == Some(id))
             .and_then(|p| p.data)
             .and_then(|d| d.as_array().and_then(|a| a.first().cloned()))
@@ -546,13 +542,12 @@ fn join_ack_returns_active_lock_leases_and_matching_snapshot_revision() {
 
 #[test]
 fn project_space_reauthorizes_after_cache_expiry_and_denies_when_revoked() {
-    use std::collections::VecDeque;
     use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
-    use std::sync::{Arc, Mutex};
+    use std::sync::Arc;
 
     use crate::aes_gcm::VerifiedSession;
     use crate::crypto::unix_timestamp_ms;
-    use crate::realtime::sio::packet::SioPacket;
+    use crate::realtime::native_wire::NativePacket;
     use crate::realtime::pg17_adapters::{RoomAuthorizer, WorkJoinGrant};
     use crate::realtime::project_space::PROJECT_SPACE_ACCESS_CACHE_MS;
     use crate::realtime::sink::ClientSink;
@@ -610,9 +605,9 @@ fn project_space_reauthorizes_after_cache_expiry_and_denies_when_revoked() {
     });
     hub.set_room_authorizer(auth.clone());
 
-    let sink = ClientSink::Polling(Arc::new(Mutex::new(VecDeque::new())));
+    let sink = ClientSink::new_capture();
     let future_ms = unix_timestamp_ms().saturating_add(60_000);
-    hub.open_eio_session_with_auth(
+    hub.open_live_session_with_auth(
         "e-reauth",
         sink.clone(),
         Some(VerifiedSession {
@@ -621,30 +616,29 @@ fn project_space_reauthorizes_after_cache_expiry_and_denies_when_revoked() {
             expires_at_ms: future_ms,
         }),
     );
-    hub.handle_sio_packet(
+    hub.handle_native_packet(
         "e-reauth",
-        SioPacket::connect("/studio-live", Some(json!({ "userId": "u-reauth" }))),
+        NativePacket::connect("/studio-live", Some(json!({ "userId": "u-reauth" }))),
         &[],
     );
-    let conn_id = sink
-        .drain_polling_frames()
-        .expect("connect frames")[0]
-        .strip_prefix('4')
-        .and_then(|s| SioPacket::decode(s).ok())
-        .and_then(|p| p.data)
-        .and_then(|d| d["sid"].as_str().map(str::to_string))
-        .expect("sid");
+    let conn_id = NativePacket::decode_text(
+        &sink.drain_captured_texts().expect("connect frames")[0],
+    )
+    .ok()
+    .and_then(|p| p.data)
+    .and_then(|d| d["sid"].as_str().map(str::to_string))
+    .expect("sid");
 
     let send = |ev: &str, payload: serde_json::Value| {
-        hub.handle_sio_packet(
+        hub.handle_native_packet(
             "e-reauth",
-            SioPacket::event("/studio-live", Some(7), ev, vec![payload]),
+            NativePacket::event("/studio-live", Some(7), ev, vec![payload]),
             &[],
         );
-        sink.drain_polling_frames()
+        sink.drain_captured_texts()
             .expect("ack frames")
             .iter()
-            .filter_map(|raw| raw.strip_prefix('4').and_then(|s| SioPacket::decode(s).ok()))
+            .filter_map(|raw| NativePacket::decode_text(raw).ok())
             .find(|p| p.id == Some(7))
             .and_then(|p| p.data)
             .and_then(|d| d.as_array().and_then(|a| a.first().cloned()))

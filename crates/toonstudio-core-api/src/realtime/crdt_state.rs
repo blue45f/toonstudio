@@ -26,7 +26,7 @@ use crate::realtime::crdt_protocol::{
     parse_common_binary_work_id, parse_common_legacy_work_id, STUDIO_CRDT_BINARY_SYNC_EVENT,
     STUDIO_CRDT_BINARY_UPDATE_EVENT, STUDIO_CRDT_SYNC_EVENT, STUDIO_CRDT_UPDATE_EVENT,
 };
-use crate::realtime::sio::packet::{resolve_binary_placeholder, SioPacket, SioPacketKind};
+use crate::realtime::native_wire::{resolve_binary_placeholder, NativePacket, NativePacketKind};
 use crate::realtime::room_types::ack_err;
 use crate::realtime::hub::{HubInner, RealtimeHub};
 use crate::realtime::ws::handshake::base64_std_decode;
@@ -673,10 +673,10 @@ pub(crate) enum CrdtPreAdmission {
 /// 허브 전역 뮤텍스를 기다리기 전에 대기 작업 수·백프레셔를 선제 판정해 완료 시까지 guard를 유지한다.
 pub(crate) fn pre_admit_crdt_operation(
     node_load: &CrdtNodeLoadTracker,
-    pkt: &SioPacket,
+    pkt: &NativePacket,
     now_ms: u64,
 ) -> CrdtPreAdmission {
-    if !matches!(pkt.kind, SioPacketKind::Event | SioPacketKind::BinaryEvent) {
+    if pkt.kind != NativePacketKind::Event {
         return CrdtPreAdmission::None;
     }
     let Some((event_name, args)) = pkt.event_name_and_args() else {
@@ -711,8 +711,8 @@ mod admission_tests {
     use serde_json::json;
     use std::{sync::mpsc, thread, time::Duration};
 
-    fn legacy_update_pkt(work_id: &str) -> SioPacket {
-        SioPacket::event(
+    fn legacy_update_pkt(work_id: &str) -> NativePacket {
+        NativePacket::event(
             "/studio-live",
             None,
             STUDIO_CRDT_UPDATE_EVENT,
@@ -746,7 +746,7 @@ mod admission_tests {
         for _ in 0..DEFAULT_MAX_PENDING_OPERATIONS_PER_WORK {
             let hub_bg = Arc::clone(&hub);
             workers.push(thread::spawn(move || {
-                hub_bg.handle_sio_packet("missing-sid", legacy_update_pkt("w-wait"), &[]);
+                hub_bg.handle_native_packet("missing-sid", legacy_update_pkt("w-wait"), &[]);
             }));
         }
         let mut observed = 0;

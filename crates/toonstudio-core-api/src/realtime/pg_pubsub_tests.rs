@@ -1,7 +1,6 @@
 #![forbid(unsafe_code)]
 //! PostgreSQL `LISTEN`/`NOTIFY` pub/sub 설정·채널·엔벨로프·중복제거·수명주기·fail-closed 단위 테스트.
 
-use std::collections::VecDeque;
 use std::sync::{Arc, Mutex};
 
 use serde_json::json;
@@ -26,7 +25,7 @@ use crate::realtime::pg_pubsub_wire::{
 use crate::realtime::acoustic_binding::{
     AcousticBindingLookup, AcousticCoreBinding, STUDIO_ACOUSTIC_CONVERSATION_EVENT,
 };
-use crate::realtime::sio::packet::SioPacket;
+use crate::realtime::native_wire::NativePacket;
 use crate::realtime::hub::RealtimeHub;
 use crate::realtime::sink::ClientSink;
 use crate::realtime::ws::handshake::base64_std_encode;
@@ -513,21 +512,21 @@ fn acoustic_invalidation_bind_rpc_envelopes_and_remote_delivery_stay_targeted() 
     );
 
     let hub = RealtimeHub::new();
-    hub.open_eio_session("eio-a", ClientSink::Polling(Arc::new(Mutex::new(VecDeque::new()))));
-    hub.open_eio_session("eio-b", ClientSink::Polling(Arc::new(Mutex::new(VecDeque::new()))));
-    hub.handle_sio_packet("eio-a", SioPacket::connect("/studio-live", Some(json!({ "userId": "ua" }))), &[]);
-    hub.handle_sio_packet("eio-b", SioPacket::connect("/studio-live", Some(json!({ "userId": "ub" }))), &[]);
+    hub.open_live_session("eio-a", ClientSink::new_capture());
+    hub.open_live_session("eio-b", ClientSink::new_capture());
+    hub.handle_native_packet("eio-a", NativePacket::connect("/studio-live", Some(json!({ "userId": "ua" }))), &[]);
+    hub.handle_native_packet("eio-b", NativePacket::connect("/studio-live", Some(json!({ "userId": "ub" }))), &[]);
     let conn_a = extract_sid(&hub, "eio-a");
     let _conn_b = extract_sid(&hub, "eio-b");
     for eio in ["eio-a", "eio-b"] {
-        hub.handle_sio_packet(
+        hub.handle_native_packet(
             eio,
-            SioPacket::event("/studio-live", None, "studio:join", vec![json!({ "workId": "w-1" })]),
+            NativePacket::event("/studio-live", None, "studio:join", vec![json!({ "workId": "w-1" })]),
             &[],
         );
     }
-    let _ = hub.drain_polling_payload("eio-a");
-    let _ = hub.drain_polling_payload("eio-b");
+    let _ = hub.drain_captured_payload_for_test("eio-a");
+    let _ = hub.drain_captured_payload_for_test("eio-b");
 
     let payload = json!({
         "version": 1,
@@ -537,8 +536,8 @@ fn acoustic_invalidation_bind_rpc_envelopes_and_remote_delivery_stay_targeted() 
     });
     assert!(hub.deliver_remote_acoustic_invalidation("/studio-live", &conn_a, &payload));
     assert!(!hub.deliver_remote_acoustic_invalidation("/", &conn_a, &payload));
-    let recv_a = hub.drain_polling_payload("eio-a").unwrap();
-    let recv_b = hub.drain_polling_payload("eio-b").unwrap();
+    let recv_a = hub.drain_captured_payload_for_test("eio-a").unwrap();
+    let recv_b = hub.drain_captured_payload_for_test("eio-b").unwrap();
     assert!(recv_a.contains(STUDIO_ACOUSTIC_CONVERSATION_EVENT));
     assert!(!recv_b.contains(STUDIO_ACOUSTIC_CONVERSATION_EVENT));
 
@@ -550,12 +549,12 @@ fn acoustic_invalidation_bind_rpc_envelopes_and_remote_delivery_stay_targeted() 
             target_conn_ids: None,
             binary_room_only: false,
             work_id: None,
-            sio_text: SioPacket::event("/studio-live", None, "studio:chat:message", vec![json!({"text":"remote"})]).encode(),
+            sio_text: NativePacket::event("/studio-live", None, "studio:chat:message", vec![json!({"text":"remote"})]).encode_text(),
             binary_base64: None,
         },
     );
-    assert!(!hub.drain_polling_payload("eio-a").unwrap().contains("remote"));
-    assert!(hub.drain_polling_payload("eio-b").unwrap().contains("remote"));
+    assert!(!hub.drain_captured_payload_for_test("eio-a").unwrap().contains("remote"));
+    assert!(hub.drain_captured_payload_for_test("eio-b").unwrap().contains("remote"));
 }
 
 #[test]
@@ -631,10 +630,9 @@ fn listener_grace_window_sql_has_no_ddl_and_unattached_hub_fails_closed() {
 }
 
 fn extract_sid(hub: &RealtimeHub, eio_sid: &str) -> String {
-    let payload = hub.drain_polling_payload(eio_sid).expect("connect payload");
-    let start = payload.find('{').expect("connect json");
-    let val: serde_json::Value = serde_json::from_str(&payload[start..]).expect("json");
-    val["sid"].as_str().expect("sid").to_string()
+    let payload = hub.drain_captured_payload_for_test(eio_sid).expect("connect payload");
+    let pkt = crate::realtime::native_wire::NativePacket::decode_text(&payload).expect("connect");
+    pkt.data.expect("connect data")["sid"].as_str().expect("sid").to_string()
 }
 
 #[path = "pg_pubsub_codex_tests.rs"]

@@ -13,8 +13,10 @@
     "run_worker_first": [
       "/api",
       "/api/*",
-      "/socket.io",
-      "/socket.io/*",
+      "/studio-live",
+      "/studio-live/*",
+      "/studio-live-collab",
+      "/studio-live-collab/*",
       "/title/*",
       "/market",
       "/market/browse",

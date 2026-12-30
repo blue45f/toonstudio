@@ -1,13 +1,17 @@
 /**
- * 브라우저 표준 WebSocket 기반 무의존성 Engine.IO v4 / Socket.IO v5 클라이언트.
- * Rust 코어 서버(`eio.rs`, `packet.rs`, `transport.rs`)와 동일한 프레이밍을 사용하며,
- * `auth` 값은 핸드셰이크 `40` 외의 URL 쿼리·로그·오류 메시지에 절대 포함하지 않는다.
+ * 브라우저 표준 WebSocket 기반 무의존성 네이티브 `/studio-live` 클라이언트.
+ * Rust 코어 서버(`native_wire.rs`, `native_transport.rs`)와 동일한 JSON 텍스트 +
+ * 원자적 `TSLV` 바이너리 프레이밍을 사용하며, `auth` 값은 핸드셰이크 `connect` 메시지 외의
+ * URL 쿼리·로그·오류 메시지에 절대 포함하지 않는다.
  */
 import type { StudioLiveSocketLike, StudioLiveSocketManagerLike } from "./studio-live-socket-connection-factory";
 
 const WS_CONNECTING = 0;
 const WS_OPEN = 1;
-const DEFAULT_SOCKET_PATH = "/socket.io";
+const DEFAULT_SOCKET_PATH = "/studio-live";
+const TSLV_MAGIC = [0x54, 0x53, 0x4c, 0x56] as const; // "TSLV"
+const MAX_HEADER_BYTES = 1_048_576; // 1 MiB
+const MAX_FRAME_BYTES = 16_777_216; // 16 MiB
 const DEFAULT_PING_INTERVAL_MS = 25_000;
 const DEFAULT_PING_TIMEOUT_MS = 20_000;
 const MIN_PING_INTERVAL_MS = 1_000;
@@ -19,8 +23,10 @@ const DEFAULT_ACK_TIMEOUT_MS = 35_000;
 const MAX_ERROR_MESSAGE_LENGTH = 500;
 const MAX_BINARY_ATTACHMENTS = 256;
 
+const textEncoder = new TextEncoder();
+const textDecoder = new TextDecoder("utf-8", { fatal: true });
+
 type SocketListener = (...args: unknown[]) => void;
-type BinaryChunk = ArrayBuffer | Uint8Array;
 
 export interface NativeWebSocketMessageEvent { readonly data: unknown; }
 export interface NativeWebSocketLike {
@@ -52,8 +58,16 @@ export interface StudioLiveNativeSocketOptions {
   readonly clearTimeout?: (handle: unknown) => void;
   readonly random?: () => number;
 }
-interface DecodedSioPacket { readonly kind: 0 | 1 | 2 | 3 | 4 | 5 | 6; readonly attachments: number; readonly nsp: string; readonly id: number | null; readonly data: unknown; }
-interface PendingBinaryPacket { readonly packet: DecodedSioPacket; readonly expected: number; readonly buffers: ArrayBuffer[]; }
+
+interface DecodedNativePacket {
+  readonly kind: "open" | "connect" | "disconnect" | "connect_error" | "event" | "ack" | "ping" | "pong";
+  readonly nsp: string;
+  readonly event?: string;
+  readonly ack: number | null;
+  readonly data: unknown;
+  readonly pingIntervalMs?: number;
+  readonly pingTimeoutMs?: number;
+}
 
 function isPlainObject(v: unknown): v is Record<string, unknown> {
   if (!v || typeof v !== "object" || Array.isArray(v)) return false;
@@ -67,9 +81,9 @@ function normalizeNamespace(raw: string): string {
   return !s || s === "/" ? "/" : s.startsWith("/") ? s : `/${s}`;
 }
 function normalizeSocketPath(raw: string): string {
-  const s = raw.trim();
-  if (!s || s === "/") return "/";
-  return `${s.startsWith("/") ? s : `/${s}`}${s.endsWith("/") ? "" : "/"}`;
+  const s = raw.trim().replace(/\/+$/u, "");
+  if (!s) return DEFAULT_SOCKET_PATH;
+  return s.startsWith("/") ? s : `/${s}`;
 }
 function buildWebSocketTarget(
   endpoint: string,
@@ -87,18 +101,27 @@ function buildWebSocketTarget(
   const nsp = normalizeNamespace(hasExplicitNsp ? (options.namespace ?? "/") : parsed.pathname);
   const socketPath = normalizeSocketPath(options.path);
   const wsPath = hasExplicitNsp ? `${parsed.pathname.replace(/\/+$/u, "")}${socketPath}` : socketPath;
-  return { wsUrl: `${wsProtocol}//${parsed.host}${wsPath}?EIO=4&transport=websocket`, nsp };
+  return { wsUrl: `${wsProtocol}//${parsed.host}${wsPath}`, nsp };
 }
 const viewToArrayBuffer = (view: ArrayBufferView): ArrayBuffer => {
   const copy = new Uint8Array(view.byteLength);
   copy.set(new Uint8Array(view.buffer, view.byteOffset, view.byteLength));
   return copy.buffer;
 };
+const toUint8 = (chunk: ArrayBuffer | Uint8Array): Uint8Array =>
+  chunk instanceof Uint8Array ? chunk : new Uint8Array(chunk);
 const isBlobLike = (v: unknown): v is { arrayBuffer(): Promise<ArrayBuffer> } =>
   typeof v === "object" && v !== null && typeof (v as { arrayBuffer?: unknown }).arrayBuffer === "function";
-function deconstructBinary(value: unknown, attachments: BinaryChunk[], seen: WeakSet<object>): unknown {
-  if (value instanceof ArrayBuffer) return (attachments.push(value), { _placeholder: true, num: attachments.length - 1 });
-  if (ArrayBuffer.isView(value)) return (attachments.push(new Uint8Array(value.buffer, value.byteOffset, value.byteLength)), { _placeholder: true, num: attachments.length - 1 });
+
+function deconstructBinary(value: unknown, attachments: Uint8Array[], seen: WeakSet<object>): unknown {
+  if (value instanceof ArrayBuffer) {
+    attachments.push(new Uint8Array(value));
+    return { _bin: attachments.length - 1 };
+  }
+  if (ArrayBuffer.isView(value)) {
+    attachments.push(new Uint8Array(value.buffer, value.byteOffset, value.byteLength));
+    return { _bin: attachments.length - 1 };
+  }
   if (!Array.isArray(value) && !isPlainObject(value)) return value;
   if (seen.has(value)) throw new Error("순환 참조가 포함된 실시간 페이로드는 전송할 수 없어요.");
   seen.add(value);
@@ -111,65 +134,196 @@ function deconstructBinary(value: unknown, attachments: BinaryChunk[], seen: Wea
     seen.delete(value);
   }
 }
-function reconstructBinary(value: unknown, buffers: readonly ArrayBuffer[]): { ok: true; value: unknown } | { ok: false } {
+
+function validateAndReconstructBinary(
+  value: unknown,
+  buffers: readonly ArrayBuffer[],
+  seen: boolean[],
+): { ok: true; value: unknown } | { ok: false } {
   if (Array.isArray(value)) {
     const out: unknown[] = new Array(value.length);
     for (let i = 0; i < value.length; i += 1) {
-      const r = reconstructBinary(value[i], buffers);
+      const r = validateAndReconstructBinary(value[i], buffers, seen);
       if (!r.ok) return r;
       out[i] = r.value;
     }
     return { ok: true, value: out };
   }
   if (!isPlainObject(value)) return { ok: true, value };
-  if (value._placeholder === true && typeof value.num === "number") {
-    return Number.isInteger(value.num) && value.num >= 0 && value.num < buffers.length
-      ? { ok: true, value: buffers[value.num] } : { ok: false };
+  if (Object.prototype.hasOwnProperty.call(value, "_bin")) {
+    const keys = Object.keys(value);
+    if (keys.length !== 1 || typeof value._bin !== "number") return { ok: false };
+    const idx = value._bin;
+    if (!Number.isSafeInteger(idx) || idx < 0 || idx >= buffers.length || seen[idx]) {
+      return { ok: false };
+    }
+    seen[idx] = true;
+    return { ok: true, value: buffers[idx] };
   }
   const out: Record<string, unknown> = {};
   for (const [k, v] of Object.entries(value)) {
-    const r = reconstructBinary(v, buffers);
+    const r = validateAndReconstructBinary(v, buffers, seen);
     if (!r.ok) return r;
     setOwn(out, k, r.value);
   }
   return { ok: true, value: out };
 }
-function encodeSioPacket(kind: 0 | 1 | 2 | 3, nsp: string, id: number | null, data?: unknown) {
-  const attachments: BinaryChunk[] = [];
-  const encodedData = data === undefined ? undefined : deconstructBinary(data, attachments, new WeakSet());
-  const wireKind = attachments.length > 0 ? (kind === 2 ? 5 : kind === 3 ? 6 : kind) : kind;
+
+function reconstructBinary(value: unknown, buffers: readonly ArrayBuffer[]): { ok: true; value: unknown } | { ok: false } {
+  const seen = new Array<boolean>(buffers.length).fill(false);
+  const res = validateAndReconstructBinary(value, buffers, seen);
+  if (!res.ok || seen.some((used) => !used)) return { ok: false };
+  return res;
+}
+
+function encodeTslvFrame(header: Record<string, unknown>, attachments: readonly Uint8Array[]): Uint8Array {
+  if (attachments.length > MAX_BINARY_ATTACHMENTS) {
+    throw new Error("바이너리 첨부 개수가 허용 상한을 초과했어요.");
+  }
+  const headerBytes = textEncoder.encode(JSON.stringify({ ...header, bins: attachments.map((b) => b.byteLength) }));
+  if (headerBytes.byteLength < 2 || headerBytes.byteLength > MAX_HEADER_BYTES) {
+    throw new Error("실시간 바이너리 헤더 크기가 허용 범위를 벗어났어요.");
+  }
+  let payloadLen = 0;
+  for (const bin of attachments) {
+    payloadLen += bin.byteLength;
+    if (!Number.isSafeInteger(payloadLen) || payloadLen > MAX_FRAME_BYTES) {
+      throw new Error("실시간 바이너리 프레임 크기가 허용 상한을 초과했어요.");
+    }
+  }
+  const total = 8 + headerBytes.byteLength + payloadLen;
+  if (!Number.isSafeInteger(total) || total > MAX_FRAME_BYTES) {
+    throw new Error("실시간 바이너리 프레임 크기가 허용 상한을 초과했어요.");
+  }
+  const frame = new Uint8Array(total);
+  frame.set(TSLV_MAGIC, 0);
+  new DataView(frame.buffer).setUint32(4, headerBytes.byteLength, false);
+  frame.set(headerBytes, 8);
+  let cursor = 8 + headerBytes.byteLength;
+  for (const bin of attachments) {
+    frame.set(bin, cursor);
+    cursor += bin.byteLength;
+  }
+  return frame;
+}
+
+function encodeNativePacket(
+  kind: "connect" | "disconnect" | "event" | "ack",
+  nsp: string,
+  options: { event?: string; ack?: number | null; data?: unknown } = {},
+): string | Uint8Array {
   const normalizedNsp = normalizeNamespace(nsp);
-  const header = `4${wireKind}${attachments.length > 0 ? `${attachments.length}-` : ""}${normalizedNsp !== "/" ? `${normalizedNsp},` : ""}${id !== null ? String(id) : ""}${encodedData !== undefined ? JSON.stringify(encodedData) : ""}`;
-  return { header, attachments };
+  const attachments: Uint8Array[] = [];
+  const encodedData = options.data === undefined ? undefined : deconstructBinary(options.data, attachments, new WeakSet());
+  const header: Record<string, unknown> = { t: kind, nsp: normalizedNsp };
+  if (kind === "event" && options.event) header.e = options.event;
+  if ((kind === "event" || kind === "ack") && options.ack !== null && options.ack !== undefined) {
+    header.ack = options.ack;
+  }
+  if (encodedData !== undefined) header.d = encodedData;
+  if (attachments.length > 0 && (kind === "event" || kind === "ack")) {
+    return encodeTslvFrame(header, attachments);
+  }
+  return JSON.stringify(header);
 }
-function decodeSioPacket(raw: string): DecodedSioPacket | null {
-  if (!raw) return null;
-  const kindNum = raw.charCodeAt(0) - 48;
-  if (kindNum < 0 || kindNum > 6) return null;
-  const kind = kindNum as DecodedSioPacket["kind"];
-  let rest = raw.slice(1), attachments = 0, nsp = "/", id: number | null = null;
-  if (kind === 5 || kind === 6) {
-    const dash = rest.indexOf("-");
-    if (dash <= 0 || !/^\d+$/u.test(rest.slice(0, dash))) return null;
-    attachments = Number(rest.slice(0, dash));
-    if (!Number.isSafeInteger(attachments) || attachments > MAX_BINARY_ATTACHMENTS) return null;
-    rest = rest.slice(dash + 1);
+
+function parseHeaderObject(raw: unknown, requireBinary: boolean): { packet: DecodedNativePacket; bins: number[] } | null {
+  if (!isPlainObject(raw) || typeof raw.t !== "string") return null;
+  const kind = raw.t;
+  const nsp = normalizeNamespace(typeof raw.nsp === "string" ? raw.nsp : "/");
+  if (kind === "ping" || kind === "pong") {
+    return requireBinary ? null : { packet: { kind, nsp, ack: null, data: undefined }, bins: [] };
   }
-  if (rest.startsWith("/")) {
-    const comma = rest.indexOf(",");
-    nsp = normalizeNamespace(comma === -1 ? rest : rest.slice(0, comma));
-    rest = comma === -1 ? "" : rest.slice(comma + 1);
+  if (kind === "open") {
+    if (requireBinary) return null;
+    return {
+      packet: {
+        kind: "open",
+        nsp,
+        ack: null,
+        data: raw,
+        pingIntervalMs: typeof raw.pingIntervalMs === "number" ? raw.pingIntervalMs : undefined,
+        pingTimeoutMs: typeof raw.pingTimeoutMs === "number" ? raw.pingTimeoutMs : undefined,
+      },
+      bins: [],
+    };
   }
-  const idMatch = /^\d+/u.exec(rest);
-  if (idMatch) {
-    const parsedId = Number(idMatch[0]);
-    if (!Number.isSafeInteger(parsedId)) return null;
-    id = parsedId;
-    rest = rest.slice(idMatch[0].length);
+  if (kind === "connect" || kind === "disconnect" || kind === "connect_error") {
+    if (requireBinary) return null;
+    return { packet: { kind, nsp, ack: null, data: raw.d }, bins: [] };
   }
-  if (!rest) return { kind, attachments, nsp, id, data: undefined };
-  try { return { kind, attachments, nsp, id, data: JSON.parse(rest) }; } catch { return null; }
+  if (kind !== "event" && kind !== "ack") return null;
+  const bins: number[] = [];
+  if (requireBinary) {
+    if (!Array.isArray(raw.bins) || raw.bins.length > MAX_BINARY_ATTACHMENTS) return null;
+    for (const item of raw.bins) {
+      if (typeof item !== "number" || !Number.isSafeInteger(item) || item < 0) return null;
+      bins.push(item);
+    }
+  }
+  let ack: number | null = null;
+  if (raw.ack !== undefined && raw.ack !== null) {
+    if (typeof raw.ack !== "number" || !Number.isSafeInteger(raw.ack) || raw.ack < 0) return null;
+    ack = raw.ack;
+  }
+  if (kind === "ack" && ack === null) return null;
+  if (kind === "event" && (typeof raw.e !== "string" || !raw.e)) return null;
+  return {
+    packet: {
+      kind,
+      nsp,
+      event: kind === "event" ? (raw.e as string) : undefined,
+      ack,
+      data: raw.d,
+    },
+    bins,
+  };
 }
+
+function decodeNativeText(raw: string): DecodedNativePacket | null {
+  if (!raw || raw.length > MAX_HEADER_BYTES) return null;
+  try {
+    return parseHeaderObject(JSON.parse(raw), false)?.packet ?? null;
+  } catch {
+    return null;
+  }
+}
+
+function decodeTslvBinary(buffer: ArrayBuffer): { packet: DecodedNativePacket; buffers: ArrayBuffer[] } | null {
+  const bytes = new Uint8Array(buffer);
+  if (bytes.byteLength < 8 || bytes.byteLength > MAX_FRAME_BYTES) return null;
+  for (let i = 0; i < 4; i += 1) {
+    if (bytes[i] !== TSLV_MAGIC[i]) return null;
+  }
+  const headerLen = new DataView(buffer).getUint32(4, false);
+  if (headerLen < 2 || headerLen > MAX_HEADER_BYTES) return null;
+  const payloadStart = 8 + headerLen;
+  if (payloadStart > bytes.byteLength) return null;
+  let parsedHeader: unknown;
+  try {
+    parsedHeader = JSON.parse(textDecoder.decode(bytes.subarray(8, payloadStart)));
+  } catch {
+    return null;
+  }
+  const decoded = parseHeaderObject(parsedHeader, true);
+  if (!decoded) return null;
+  let total = 0;
+  for (const len of decoded.bins) {
+    total += len;
+    if (!Number.isSafeInteger(total)) return null;
+  }
+  if (total !== bytes.byteLength - payloadStart) return null;
+  const buffers: ArrayBuffer[] = [];
+  let cursor = payloadStart;
+  for (const len of decoded.bins) {
+    buffers.push(buffer.slice(cursor, cursor + len));
+    cursor += len;
+  }
+  const resolved = reconstructBinary(decoded.packet.data, buffers);
+  if (!resolved.ok) return null;
+  return { packet: { ...decoded.packet, data: resolved.value }, buffers };
+}
+
 function sanitizeErrorMessage(message: string, auth: Record<string, unknown>): string {
   let clean = message;
   for (const [k, v] of Object.entries(auth)) {
@@ -214,26 +368,21 @@ export function createNativeStudioLiveSocket(endpoint: string, options: StudioLi
   const socketEvents = createEmitter(), managerEvents = createEmitter();
   const pendingAcks = new Map<number, { callback: SocketListener; timer: unknown }>();
   const deferredFrames: Array<{ kind: "text" | "binary"; data: unknown }> = [];
-  let ws: NativeWebSocketLike | null = null, pendingBinary: PendingBinaryPacket | null = null;
+  let ws: NativeWebSocketLike | null = null;
   let connectTimer: unknown = null, reconnectTimer: unknown = null, heartbeatTimer: unknown = null;
   let sessionGen = 0, reconnectAttempt = 0, nextAckId = 0;
   let pingIntervalMs = DEFAULT_PING_INTERVAL_MS, pingTimeoutMs = DEFAULT_PING_TIMEOUT_MS;
   let manualDisconnect = false, protocolClosed = false, awaitingBlob = false;
 
   const clearTimer = (handle: unknown) => (handle !== null ? (cancelTimeout(handle), null) : null);
-  const trySendRaw = (target: NativeWebSocketLike, data: string | BinaryChunk) => {
+  const trySendRaw = (target: NativeWebSocketLike, data: string | Uint8Array) => {
     if (target.readyState !== WS_OPEN) return false;
     try { target.send(data); return true; } catch { return false; }
-  };
-  const sendEncoded = (target: NativeWebSocketLike, packet: { header: string; attachments: BinaryChunk[] }) => {
-    if (!trySendRaw(target, packet.header)) return;
-    for (const attachment of packet.attachments) if (!trySendRaw(target, attachment)) return;
   };
   const teardown = () => {
     sessionGen += 1;
     socket.connected = false;
     ws = null;
-    pendingBinary = null;
     awaitingBlob = false;
     deferredFrames.length = 0;
     connectTimer = clearTimer(connectTimer);
@@ -270,88 +419,73 @@ export function createNativeStudioLiveSocket(endpoint: string, options: StudioLi
     const delay = Math.min(MAX_TIMER_DELAY_MS, Math.max(MIN_PING_INTERVAL_MS + MIN_PING_TIMEOUT_MS, Math.trunc(pingIntervalMs + pingTimeoutMs)));
     heartbeatTimer = scheduleTimeout(() => { if (ws === target) failTransport(target, "ping timeout"); }, delay);
   };
-  const dispatchSio = (target: NativeWebSocketLike, packet: DecodedSioPacket, buffers: readonly ArrayBuffer[]) => {
-    const resolved = buffers.length > 0 ? reconstructBinary(packet.data, buffers) : { ok: true as const, value: packet.data };
-    if (!resolved.ok) return;
-    const payload = resolved.value;
-    if (packet.kind === 0) {
+  const clamp = (value: number, min: number, max: number) =>
+    value > max ? max : value < min ? min : Math.trunc(value);
+
+  const dispatchPacket = (target: NativeWebSocketLike, packet: DecodedNativePacket) => {
+    if (packet.kind === "open") {
+      if (packet.pingIntervalMs !== undefined && Number.isFinite(packet.pingIntervalMs) && packet.pingIntervalMs > 0) {
+        pingIntervalMs = clamp(packet.pingIntervalMs, MIN_PING_INTERVAL_MS, MAX_PING_INTERVAL_MS);
+      }
+      if (packet.pingTimeoutMs !== undefined && Number.isFinite(packet.pingTimeoutMs) && packet.pingTimeoutMs > 0) {
+        pingTimeoutMs = clamp(packet.pingTimeoutMs, MIN_PING_TIMEOUT_MS, MAX_PING_TIMEOUT_MS);
+      }
+      armHeartbeat(target);
+      trySendRaw(target, encodeNativePacket("connect", nsp, { data: socket.auth }));
+      return;
+    }
+    armHeartbeat(target);
+    if (packet.kind === "ping") return void trySendRaw(target, JSON.stringify({ t: "pong" }));
+    if (packet.kind === "pong") return;
+    if (packet.nsp !== nsp) return;
+
+    const payload = packet.data;
+
+    if (packet.kind === "connect") {
       connectTimer = clearTimer(connectTimer);
       reconnectAttempt = 0;
       socket.connected = true;
       socketEvents.emit("connect");
-    } else if (packet.kind === 4 || packet.kind === 1) {
+    } else if (packet.kind === "connect_error" || packet.kind === "disconnect") {
       protocolClosed = true;
       teardown();
-      detachAndClose(target, 1000, packet.kind === 4 ? "connect error" : "server disconnect");
-      if (packet.kind === 4) socketEvents.emit("connect_error", createConnectError(payload, socket.auth));
+      detachAndClose(target, 1000, packet.kind === "connect_error" ? "connect error" : "server disconnect");
+      if (packet.kind === "connect_error") socketEvents.emit("connect_error", createConnectError(payload, socket.auth));
       else socketEvents.emit("disconnect", "io server disconnect");
-    } else if (packet.kind === 2 || packet.kind === 5) {
-      if (!Array.isArray(payload) || typeof payload[0] !== "string") return;
-      const [eventName, ...eventArgs] = payload;
-      if (packet.id !== null) {
-        const ackId = packet.id;
+    } else if (packet.kind === "event" && packet.event) {
+      const eventArgs = Array.isArray(payload) ? [...payload] : payload === undefined ? [] : [payload];
+      if (packet.ack !== null) {
+        const ackId = packet.ack;
         let sent = false;
         eventArgs.push((...ackValues: unknown[]) => {
           if (sent || !socket.connected || ws !== target || target.readyState !== WS_OPEN) return;
           sent = true;
-          sendEncoded(target, encodeSioPacket(3, nsp, ackId, ackValues));
+          try {
+            trySendRaw(target, encodeNativePacket("ack", nsp, { ack: ackId, data: ackValues }));
+          } catch {
+            // 직렬화할 수 없는 ACK 페이로드는 소켓을 유지한 채 전송만 건너뛴다.
+          }
         });
       }
-      socketEvents.emit(eventName, ...eventArgs);
-    } else if (packet.id !== null) {
-      const entry = pendingAcks.get(packet.id);
+      socketEvents.emit(packet.event, ...eventArgs);
+    } else if (packet.kind === "ack" && packet.ack !== null) {
+      const entry = pendingAcks.get(packet.ack);
       if (!entry) return;
-      pendingAcks.delete(packet.id);
+      pendingAcks.delete(packet.ack);
       cancelTimeout(entry.timer);
       entry.callback(...(Array.isArray(payload) ? payload : []));
     }
   };
+
   const handleText = (target: NativeWebSocketLike, raw: string) => {
-    if (!raw) return;
-    const tag = raw[0], rest = raw.slice(1);
-    if (tag === "0") {
-      try {
-        const open = JSON.parse(rest) as unknown;
-        if (isPlainObject(open)) {
-          if (typeof open.pingInterval === "number" && Number.isFinite(open.pingInterval) && open.pingInterval > 0) {
-            pingIntervalMs = open.pingInterval > MAX_PING_INTERVAL_MS
-              ? MAX_PING_INTERVAL_MS
-              : open.pingInterval < MIN_PING_INTERVAL_MS
-                ? MIN_PING_INTERVAL_MS
-                : Math.trunc(open.pingInterval);
-          }
-          if (typeof open.pingTimeout === "number" && Number.isFinite(open.pingTimeout) && open.pingTimeout > 0) {
-            pingTimeoutMs = open.pingTimeout > MAX_PING_TIMEOUT_MS
-              ? MAX_PING_TIMEOUT_MS
-              : open.pingTimeout < MIN_PING_TIMEOUT_MS
-                ? MIN_PING_TIMEOUT_MS
-                : Math.trunc(open.pingTimeout);
-          }
-        }
-      } catch { /* 비정상 OPEN JSON은 기본 하트비트 주기를 유지한다. */ }
-      armHeartbeat(target);
-      return void sendEncoded(target, encodeSioPacket(0, nsp, null, socket.auth));
-    }
-    armHeartbeat(target);
-    if (tag === "2") return void trySendRaw(target, `3${rest}`);
-    if (tag === "1") return failTransport(target, "transport close");
-    if (tag !== "4") return;
-    pendingBinary = null;
-    const packet = decodeSioPacket(rest);
-    if (!packet || packet.nsp !== nsp) return;
-    if ((packet.kind === 5 || packet.kind === 6) && packet.attachments > 0) {
-      pendingBinary = { packet, expected: packet.attachments, buffers: [] };
-      return;
-    }
-    dispatchSio(target, packet, []);
+    const packet = decodeNativeText(raw);
+    if (!packet) return;
+    dispatchPacket(target, packet);
   };
   const handleBinary = (target: NativeWebSocketLike, buffer: ArrayBuffer) => {
-    if (!pendingBinary) return;
-    pendingBinary.buffers.push(buffer);
-    if (pendingBinary.buffers.length < pendingBinary.expected) return;
-    const ready = pendingBinary;
-    pendingBinary = null;
-    dispatchSio(target, ready.packet, ready.buffers);
+    const decoded = decodeTslvBinary(buffer);
+    if (!decoded) return;
+    dispatchPacket(target, decoded.packet);
   };
   const processFrame = (gen: number, target: NativeWebSocketLike, kind: "text" | "binary", data: unknown) => {
     if (kind === "text" && typeof data === "string") return handleText(target, data);
@@ -369,13 +503,12 @@ export function createNativeStudioLiveSocket(endpoint: string, options: StudioLi
     };
     void data.arrayBuffer().then(
       (buf) => { if (ws === target && gen === sessionGen) { handleBinary(target, buf); resume(); } },
-      () => { if (ws === target && gen === sessionGen) { pendingBinary = null; resume(); } },
+      () => { if (ws === target && gen === sessionGen) resume(); },
     );
   };
   const openSocket = () => {
     const gen = ++sessionGen;
     protocolClosed = awaitingBlob = false;
-    pendingBinary = null;
     deferredFrames.length = 0;
     connectTimer = clearTimer(connectTimer);
     heartbeatTimer = clearTimer(heartbeatTimer);
@@ -438,7 +571,7 @@ export function createNativeStudioLiveSocket(endpoint: string, options: StudioLi
       const wasConnected = socket.connected, activeWs = ws;
       teardown();
       if (activeWs) {
-        if (wasConnected && activeWs.readyState === WS_OPEN) trySendRaw(activeWs, encodeSioPacket(1, nsp, null).header);
+        if (wasConnected && activeWs.readyState === WS_OPEN) trySendRaw(activeWs, encodeNativePacket("disconnect", nsp));
         detachAndClose(activeWs, 1000, "client disconnect");
       }
       if (wasConnected) socketEvents.emit("disconnect", "io client disconnect");
@@ -450,11 +583,11 @@ export function createNativeStudioLiveSocket(endpoint: string, options: StudioLi
       const payloadArgs = [...args];
       const ackCallback = typeof payloadArgs.at(-1) === "function" ? (payloadArgs.pop() as SocketListener) : undefined;
       const ackId = ackCallback ? nextAckId++ : null;
-      const packet = encodeSioPacket(2, nsp, ackId, [event, ...payloadArgs]);
+      const encoded = encodeNativePacket("event", nsp, { event, ack: ackId, data: payloadArgs });
       if (ackId !== null && ackCallback) {
         pendingAcks.set(ackId, { callback: ackCallback, timer: scheduleTimeout(() => pendingAcks.delete(ackId), ackTimeoutMs) });
       }
-      sendEncoded(activeWs, packet);
+      trySendRaw(activeWs, typeof encoded === "string" ? encoded : toUint8(encoded));
       return socket;
     },
   };

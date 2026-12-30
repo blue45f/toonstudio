@@ -1,7 +1,7 @@
 #![forbid(unsafe_code)]
 //! PR #4338 사후 Codex P1/P2 회귀 테스트(원격 CRDT 반영, 원격 방 멤버 검증, 수신 큐 오버플로).
 
-use std::collections::{HashMap, VecDeque};
+use std::collections::HashMap;
 use std::sync::{Arc, Mutex};
 
 use serde_json::json;
@@ -22,7 +22,7 @@ use crate::realtime::crdt_protocol::{
     STUDIO_CRDT_BINARY_REMOTE_EVENT, STUDIO_CRDT_UPDATE_EVENT,
 };
 use crate::realtime::crdt_state::execute_sync_locked;
-use crate::realtime::sio::packet::{SioPacket, SioPacketKind};
+use crate::realtime::native_wire::{NativePacket, NativePacketKind};
 use crate::realtime::hub::RealtimeHub;
 use crate::realtime::sink::ClientSink;
 use crate::realtime::ws::handshake::base64_std_encode;
@@ -30,24 +30,24 @@ use crate::realtime::ws::handshake::base64_std_encode;
 #[test]
 fn remote_crdt_updates_apply_once_and_survive_resync_without_cross_room_pollution() {
     let hub = RealtimeHub::new();
-    hub.open_eio_session("eio-b", ClientSink::Polling(Arc::new(Mutex::new(VecDeque::new()))));
-    hub.handle_sio_packet(
+    hub.open_live_session("eio-b", ClientSink::new_capture());
+    hub.handle_native_packet(
         "eio-b",
-        SioPacket::connect("/studio-live", Some(json!({ "userId": "ub" }))),
+        NativePacket::connect("/studio-live", Some(json!({ "userId": "ub" }))),
         &[],
     );
     let _conn_b = extract_sid(&hub, "eio-b");
-    hub.handle_sio_packet(
+    hub.handle_native_packet(
         "eio-b",
-        SioPacket::event("/studio-live", None, "studio:join", vec![json!({ "workId": "w-sync" })]),
+        NativePacket::event("/studio-live", None, "studio:join", vec![json!({ "workId": "w-sync" })]),
         &[],
     );
-    let _ = hub.drain_polling_payload("eio-b");
+    let _ = hub.drain_captured_payload_for_test("eio-b");
 
     // 1) 같은 updateId로 도착한 JSON + binary-v1 원격 브로드캐스트는 정확히 1회만 반영된다.
     let raw_update = vec![0u8, 0u8];
     let tscr_env = encode_tscr_envelope(TscrKind::Update, &raw_update).unwrap();
-    let json_pkt = SioPacket::event(
+    let json_pkt = NativePacket::event(
         "/studio-live",
         None,
         STUDIO_CRDT_UPDATE_EVENT,
@@ -67,13 +67,12 @@ fn remote_crdt_updates_apply_once_and_survive_resync_without_cross_room_pollutio
             target_conn_ids: None,
             binary_room_only: false,
             work_id: Some("w-sync".into()),
-            sio_text: json_pkt.encode(),
+            sio_text: json_pkt.encode_text(),
             binary_base64: None,
         },
     );
-    let bin_pkt = SioPacket {
-        kind: SioPacketKind::BinaryEvent,
-        attachments: 1,
+    let bin_pkt = NativePacket {
+        kind: NativePacketKind::Event,
         nsp: "/studio-live".into(),
         id: None,
         data: Some(json!([
@@ -84,7 +83,7 @@ fn remote_crdt_updates_apply_once_and_survive_resync_without_cross_room_pollutio
                 "workId": "w-sync",
                 "updateId": "11111111-1111-4111-8111-111111111111",
                 "serverSequence": "1",
-                "update": { "_placeholder": true, "num": 0 },
+                "update": { "_bin": 0 },
             }
         ])),
     };
@@ -96,16 +95,15 @@ fn remote_crdt_updates_apply_once_and_survive_resync_without_cross_room_pollutio
             target_conn_ids: None,
             binary_room_only: true,
             work_id: Some("w-sync".into()),
-            sio_text: bin_pkt.encode(),
+            sio_text: bin_pkt.encode_text(),
             binary_base64: Some(base64_std_encode(&tscr_env)),
         },
     );
 
     // 2) updateId 없는 구형 TSCR 바이너리 업데이트는 페이로드 해시로 중복 반영을 막는다.
     let raw_tscr_2 = encode_tscr_envelope(TscrKind::Update, &[1u8, 2u8, 3u8]).unwrap();
-    let legacy_bin = SioPacket {
-        kind: SioPacketKind::BinaryEvent,
-        attachments: 1,
+    let legacy_bin = NativePacket {
+        kind: NativePacketKind::Event,
         nsp: "/studio-live".into(),
         id: None,
         data: Some(json!([
@@ -114,7 +112,7 @@ fn remote_crdt_updates_apply_once_and_survive_resync_without_cross_room_pollutio
                 "workId": "w-sync",
                 "fromConnectionId": "remote-a",
                 "stateVersion": 2,
-                "data": { "_placeholder": true, "num": 0 },
+                "data": { "_bin": 0 },
             }
         ])),
     };
@@ -124,7 +122,7 @@ fn remote_crdt_updates_apply_once_and_survive_resync_without_cross_room_pollutio
         target_conn_ids: None,
         binary_room_only: false,
         work_id: None,
-        sio_text: legacy_bin.encode(),
+        sio_text: legacy_bin.encode_text(),
         binary_base64: Some(base64_std_encode(&raw_tscr_2)),
     };
     hub.deliver_remote_room_broadcast("/studio-live", payload_2.clone());
@@ -137,7 +135,7 @@ fn remote_crdt_updates_apply_once_and_survive_resync_without_cross_room_pollutio
         target_conn_ids: None,
         binary_room_only: false,
         work_id: Some("w-sync".into()),
-        sio_text: legacy_bin.encode(),
+        sio_text: legacy_bin.encode_text(),
         binary_base64: Some(base64_std_encode(
             &encode_tscr_envelope(TscrKind::Update, &[9u8, 9u8]).unwrap(),
         )),
@@ -195,38 +193,38 @@ fn remote_targeted_delivery_enforces_room_membership_and_rpc_roundtrip() {
 
     // 수신 노드에서도 대상 연결이 같은 방 멤버인지 재검증한다.
     let hub = RealtimeHub::new();
-    hub.open_eio_session("eio-a", ClientSink::Polling(Arc::new(Mutex::new(VecDeque::new()))));
-    hub.open_eio_session("eio-b", ClientSink::Polling(Arc::new(Mutex::new(VecDeque::new()))));
-    hub.handle_sio_packet(
+    hub.open_live_session("eio-a", ClientSink::new_capture());
+    hub.open_live_session("eio-b", ClientSink::new_capture());
+    hub.handle_native_packet(
         "eio-a",
-        SioPacket::connect("/studio-live", Some(json!({ "userId": "ua" }))),
+        NativePacket::connect("/studio-live", Some(json!({ "userId": "ua" }))),
         &[],
     );
-    hub.handle_sio_packet(
+    hub.handle_native_packet(
         "eio-b",
-        SioPacket::connect("/studio-live", Some(json!({ "userId": "ub" }))),
+        NativePacket::connect("/studio-live", Some(json!({ "userId": "ub" }))),
         &[],
     );
     let conn_a = extract_sid(&hub, "eio-a");
     let conn_b = extract_sid(&hub, "eio-b");
-    hub.handle_sio_packet(
+    hub.handle_native_packet(
         "eio-a",
-        SioPacket::event("/studio-live", None, "studio:join", vec![json!({ "workId": "w-1" })]),
+        NativePacket::event("/studio-live", None, "studio:join", vec![json!({ "workId": "w-1" })]),
         &[],
     );
-    hub.handle_sio_packet(
+    hub.handle_native_packet(
         "eio-b",
-        SioPacket::event("/studio-live", None, "studio:join", vec![json!({ "workId": "w-2" })]),
+        NativePacket::event("/studio-live", None, "studio:join", vec![json!({ "workId": "w-2" })]),
         &[],
     );
-    let _ = hub.drain_polling_payload("eio-a");
-    let _ = hub.drain_polling_payload("eio-b");
+    let _ = hub.drain_captured_payload_for_test("eio-a");
+    let _ = hub.drain_captured_payload_for_test("eio-b");
 
     assert!(hub.has_local_room_member("/studio-live", "work:w-1", &conn_a));
     assert!(!hub.has_local_room_member("/studio-live", "work:w-1", &conn_b));
     assert!(!hub.has_local_room_member("/", "work:w-1", &conn_a));
 
-    let sig_pkt = SioPacket::event(
+    let sig_pkt = NativePacket::event(
         "/studio-live",
         None,
         "studio:signal",
@@ -240,12 +238,12 @@ fn remote_targeted_delivery_enforces_room_membership_and_rpc_roundtrip() {
             target_conn_ids: Some(vec![conn_a.clone(), conn_b.clone()]),
             binary_room_only: false,
             work_id: None,
-            sio_text: sig_pkt.encode(),
+            sio_text: sig_pkt.encode_text(),
             binary_base64: None,
         },
     );
-    assert!(hub.drain_polling_payload("eio-a").unwrap().contains("studio:signal"));
-    assert!(!hub.drain_polling_payload("eio-b").unwrap().contains("studio:signal"));
+    assert!(hub.drain_captured_payload_for_test("eio-a").unwrap().contains("studio:signal"));
+    assert!(!hub.drain_captured_payload_for_test("eio-b").unwrap().contains("studio:signal"));
 }
 
 #[test]

@@ -2,7 +2,7 @@
 //!
 //! `NATIVE_LEDGER_PREFIXES`와 `POSTGRES_OWNED_PREFIXES`에 등재된 모든 도메인 접두사(100% 커버리지)와
 //! 특수 우선순위 도메인이 `501 NOT_MIGRATED_YET` 및 `404 Cannot handle route` 없이 순수 Rust 핸들러로
-//! 직접 해석되며, `/socket.io/`가 `400 Transport unknown`을, 비-WS `/api/studio/strokes/ws`가 `426`을
+//! 직접 해석되며, 비-WS `/studio-live` 및 `/api/studio/strokes/ws`가 `426`을
 //! 반환함을 실소켓 HTTP/1.1 요청으로 검증한다.
 
 #![forbid(unsafe_code)]
@@ -30,7 +30,8 @@ fn start_standalone() -> (Arc<CoreState>, ServerHandle) {
 
 /// `(prefix_key, method, concrete_endpoint, body)` — `NATIVE_LEDGER_PREFIXES` 59개 전체 매핑.
 const NATIVE_LEDGER_ENDPOINTS: &[(&str, &str, &str, &[u8])] = &[
-    ("/socket.io", "GET", "/socket.io/", b""),
+    ("/studio-live", "GET", "/studio-live", b""),
+    ("/studio-live-collab", "GET", "/studio-live-collab", b""),
     (
         "/api/studio/projects",
         "GET",
@@ -547,15 +548,10 @@ fn rust_standalone_realtime_socketio_returns_400_transport_unknown_and_non_ws_st
     let (_state, handle) = start_standalone();
     let mut client = KeepAliveClient::connect(handle.addr());
 
-    let sio = client.send("GET", "/socket.io/", &[], &[]);
-    assert_eq!(sio.status, 400);
-    assert_eq!(
-        sio.json(),
-        json!({
-            "code": 0,
-            "message": "Transport unknown",
-        })
-    );
+    let live_non_ws = client.send("GET", "/studio-live", &[], &[]);
+    assert_eq!(live_non_ws.status, 426);
+    assert_eq!(live_non_ws.header("upgrade"), Some("websocket"));
+    assert_eq!(live_non_ws.json()["statusCode"], json!(426));
 
     let strokes_non_ws = client.send("GET", "/api/studio/strokes/ws", &[], &[]);
     assert_eq!(strokes_non_ws.status, 426);

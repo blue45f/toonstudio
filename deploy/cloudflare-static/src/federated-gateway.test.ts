@@ -310,7 +310,7 @@ describe("federated Cloudflare gateway", () => {
       baseFetch: vi.fn(async () => upstreamResponse),
     });
     const response = await gateway(
-      new Request("https://www.toonstudio.cloud/socket.io/?EIO=4&transport=websocket", {
+      new Request("https://www.toonstudio.cloud/studio-live", {
         headers: { upgrade: "websocket" },
       }),
       environment(),

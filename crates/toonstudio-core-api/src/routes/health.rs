@@ -19,7 +19,7 @@ pub const MIGRATED_RUST_MODULES: [(&str, &str); 64] = [
     ("organization-sso", "/api/auth/sso/*, /api/production/organizations/:id/sso/*"),
     ("commerce", "/api/commerce/*, /api/admin/commerce/*"),
     ("creator", "/api/creator/*"),
-    ("studio-live", "/socket.io/*, /studio-live/*, /studio-live-collab/*"),
+    ("studio-live", "/studio-live/*, /studio-live-collab/*"),
     ("catalog", "/api/{config,titles,search,home,explore,tags,authors,random,calendar,insights,ranking,recommend,go,cover,kmas/references}"),
     ("studio-project-library", "/api/studio-project-library"),
     ("studio-project-graph", "/api/studio-project-graph/*"),

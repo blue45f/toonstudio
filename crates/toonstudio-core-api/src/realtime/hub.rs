@@ -15,8 +15,7 @@ use crate::realtime::signal::relay::{
     verify_same_room_delivery,
 };
 use crate::realtime::acoustic_binding::resolve_connect_verified_session;
-use crate::realtime::sio::eio::EioPacket;
-use crate::realtime::sio::packet::{normalize_nsp, SioPacket, SioPacketKind};
+use crate::realtime::native_wire::{normalize_nsp, NativePacket, NativePacketKind};
 use crate::realtime::{
     crdt_node_load::CrdtNodeLoadTracker,
     crdt_protocol::{
@@ -85,7 +84,7 @@ impl RoomState {
 #[derive(Default)]
 pub(crate) struct HubInner {
     pub(crate) connections: HashMap<String, ConnectionEntry>,
-    pub(crate) eio_sessions: HashMap<String, EioSessionState>,
+    pub(crate) eio_sessions: HashMap<String, LiveSessionState>,
     pub(crate) rooms: HashMap<String, RoomState>,
     pub(crate) auth_session_secret: Option<Arc<str>>,
     pub(crate) voice_enabled: bool,
@@ -98,7 +97,7 @@ pub(crate) struct HubInner {
     next_actor_seed: u32,
 }
 
-pub(crate) struct EioSessionState {
+pub(crate) struct LiveSessionState {
     pub(crate) sink: ClientSink,
     pub(crate) verified_session: Option<VerifiedSession>,
     pub(crate) nsp_connections: BTreeMap<String, String>,
@@ -155,13 +154,13 @@ impl RealtimeHub {
         })
     }
 
-    pub fn close_eio_session(&self, eio_sid: &str) {
+    pub fn close_live_session(&self, session_id: &str) {
         let mut outgoing: Vec<(ClientSink, Vec<OutboundFrame>)> = Vec::new();
         {
             let Ok(mut guard) = self.inner.lock() else {
                 return;
             };
-            let Some(session) = guard.eio_sessions.remove(eio_sid) else {
+            let Some(session) = guard.eio_sessions.remove(session_id) else {
                 return;
             };
             for (_, conn_id) in session.nsp_connections {
@@ -171,23 +170,20 @@ impl RealtimeHub {
         flush_outgoing(&outgoing);
     }
 
-    pub fn drain_polling_payload(&self, eio_sid: &str) -> Option<String> {
+    #[cfg(test)]
+    pub(crate) fn drain_captured_payload_for_test(&self, session_id: &str) -> Option<String> {
         let sink = {
             let guard = self.inner.lock().ok()?;
-            guard.eio_sessions.get(eio_sid)?.sink.clone()
+            guard.eio_sessions.get(session_id)?.sink.clone()
         };
-        let parts = sink.drain_polling_frames()?;
-        if parts.is_empty() {
-            Some(EioPacket::Noop.encode_text())
-        } else {
-            Some(parts.join("\x1e"))
-        }
+        let parts = sink.drain_captured_texts()?;
+        Some(parts.join("\n"))
     }
 
-    pub fn handle_sio_packet(&self, eio_sid: &str, pkt: SioPacket, binaries: &[Vec<u8>]) {
+    pub fn handle_native_packet(&self, session_id: &str, pkt: NativePacket, binaries: &[Vec<u8>]) {
         let nsp = normalize_nsp(&pkt.nsp);
-        let pre_join = prepare_pre_join_auth(self, eio_sid, &nsp, &pkt);
-        let remote_target = self.verify_remote_room_target_if_needed(eio_sid, &nsp, &pkt);
+        let pre_join = prepare_pre_join_auth(self, session_id, &nsp, &pkt);
+        let remote_target = self.verify_remote_room_target_if_needed(session_id, &nsp, &pkt);
         let (crdt_admitted, crdt_backpressured, _crdt_op_guard) =
             match pre_admit_crdt_operation(&self.node_load, &pkt, unix_timestamp_ms()) {
                 CrdtPreAdmission::None => (false, false, None),
@@ -201,21 +197,20 @@ impl RealtimeHub {
                 return;
             };
             match pkt.kind {
-                crate::realtime::sio::packet::SioPacketKind::Connect => {
-                    self.handle_connect_locked(&mut guard, eio_sid, &nsp, &pkt, &mut outgoing);
+                NativePacketKind::Connect => {
+                    self.handle_connect_locked(&mut guard, session_id, &nsp, &pkt, &mut outgoing);
                 }
-                crate::realtime::sio::packet::SioPacketKind::Disconnect => {
-                    if let Some(sess) = guard.eio_sessions.get_mut(eio_sid) {
+                NativePacketKind::Disconnect => {
+                    if let Some(sess) = guard.eio_sessions.get_mut(session_id) {
                         if let Some(conn_id) = sess.nsp_connections.remove(&nsp) {
                             Self::remove_connection_locked(&mut guard, &conn_id, &mut outgoing);
                         }
                     }
                 }
-                crate::realtime::sio::packet::SioPacketKind::Event
-                | crate::realtime::sio::packet::SioPacketKind::BinaryEvent => {
+                NativePacketKind::Event => {
                     self.handle_event_locked(
                         &mut guard,
-                        eio_sid,
+                        session_id,
                         &nsp,
                         &pkt,
                         binaries,
@@ -235,40 +230,34 @@ impl RealtimeHub {
     fn handle_connect_locked(
         &self,
         guard: &mut HubInner,
-        eio_sid: &str,
+        session_id: &str,
         nsp: &str,
-        pkt: &SioPacket,
+        pkt: &NativePacket,
         outgoing: &mut Vec<(ClientSink, Vec<OutboundFrame>)>,
     ) {
-        let Some(sess_sink) = guard.eio_sessions.get(eio_sid).map(|s| s.sink.clone()) else {
+        let Some(sess_sink) = guard.eio_sessions.get(session_id).map(|s| s.sink.clone()) else {
             return;
         };
         if !matches!(nsp, "/" | "/studio-live" | "/studio-live-collab") {
-            let err_wire = format!(
-                "4{}",
-                SioPacket::connect_error(nsp, "Invalid namespace").encode()
-            );
+            let err_wire = NativePacket::connect_error(nsp, "Invalid namespace").encode_text();
             outgoing.push((sess_sink, vec![OutboundFrame::TextPacket(err_wire)]));
             return;
         }
         if let Some(existing) = guard
             .eio_sessions
-            .get(eio_sid)
+            .get(session_id)
             .and_then(|s| s.nsp_connections.get(nsp).cloned())
         {
-            let wire = format!(
-                "4{}",
-                SioPacket::connect(nsp, Some(json!({ "sid": existing }))).encode()
-            );
+            let wire = NativePacket::connect(nsp, Some(json!({ "sid": existing }))).encode_text();
             outgoing.push((sess_sink, vec![OutboundFrame::TextPacket(wire)]));
             return;
         }
-        let conn_id = format!("sio_{}", random_uuid_v4());
+        let conn_id = format!("live_{}", random_uuid_v4());
         let verified_auth = resolve_connect_verified_session(
             pkt.data.as_ref(),
             guard
                 .eio_sessions
-                .get(eio_sid)
+                .get(session_id)
                 .and_then(|s| s.verified_session.as_ref()),
             guard.auth_session_secret.as_deref(),
             unix_timestamp_ms(),
@@ -304,7 +293,7 @@ impl RealtimeHub {
             conn_id.clone(),
             ConnectionEntry {
                 connection_id: conn_id.clone(),
-                eio_sid: eio_sid.to_string(),
+                eio_sid: session_id.to_string(),
                 nsp: nsp.to_string(),
                 user_id,
                 display_name,
@@ -317,16 +306,16 @@ impl RealtimeHub {
                 sink: sess_sink.clone(),
             },
         );
-        if let Some(sess) = guard.eio_sessions.get_mut(eio_sid) {
+        if let Some(sess) = guard.eio_sessions.get_mut(session_id) {
             sess.nsp_connections
                 .insert(nsp.to_string(), conn_id.clone());
         }
         if let Some(ps) = guard.pg_pubsub.as_ref() { ps.ensure_namespace(nsp); }
         sync_crdt_node_load_counts_locked(guard);
-        let ok_pkt = SioPacket::connect(nsp, Some(json!({ "sid": conn_id })));
+        let ok_pkt = NativePacket::connect(nsp, Some(json!({ "sid": conn_id })));
         outgoing.push((
             sess_sink,
-            vec![OutboundFrame::TextPacket(format!("4{}", ok_pkt.encode()))],
+            vec![OutboundFrame::TextPacket(ok_pkt.encode_text())],
         ));
     }
 
@@ -334,9 +323,9 @@ impl RealtimeHub {
     fn handle_event_locked(
         &self,
         guard: &mut HubInner,
-        eio_sid: &str,
+        session_id: &str,
         nsp: &str,
-        pkt: &SioPacket,
+        pkt: &NativePacket,
         binaries: &[Vec<u8>],
         pre_join: Option<PreJoinAuthOutcome>,
         verified_remote_target: Option<(String, String)>,
@@ -346,7 +335,7 @@ impl RealtimeHub {
     ) {
         let Some(conn_id) = guard
             .eio_sessions
-            .get(eio_sid)
+            .get(session_id)
             .and_then(|s| s.nsp_connections.get(nsp).cloned())
         else {
             return;
@@ -364,7 +353,7 @@ impl RealtimeHub {
                 apply_pre_join_auth_locked(guard, &conn_id, event_name, &payload, outcome)
             {
                 if let Some(ack_id) = pkt.id {
-                    outgoing.push((sender_sink, vec![OutboundFrame::TextPacket(format!("4{}", SioPacket::ack(nsp, ack_id, vec![err]).encode()))]));
+                    outgoing.push((sender_sink, vec![OutboundFrame::TextPacket(NativePacket::ack(nsp, ack_id, vec![err]).encode_text())]));
                 }
                 return;
             }
@@ -400,11 +389,19 @@ impl RealtimeHub {
         };
         if let Some(ack_id) = pkt.id {
             let frame = match ack_value {
-                SioHandlerAck::Json(val) => OutboundFrame::TextPacket(format!("4{}", SioPacket::ack(nsp, ack_id, vec![val]).encode())),
-                SioHandlerAck::Binary { attachments, payload, binaries } => OutboundFrame::BinaryPacket {
-                    header_sio_text: SioPacket { kind: SioPacketKind::BinaryAck, attachments, nsp: nsp.to_string(), id: Some(ack_id), data: Some(json!([payload])) }.encode(),
-                    binaries,
-                },
+                SioHandlerAck::Json(val) => {
+                    OutboundFrame::TextPacket(NativePacket::ack(nsp, ack_id, vec![val]).encode_text())
+                }
+                SioHandlerAck::Binary { attachments, payload, binaries } => {
+                    let refs: Vec<&[u8]> = binaries.iter().map(Vec::as_slice).collect();
+                    let encoded = (attachments == binaries.len())
+                        .then(|| NativePacket::ack(nsp, ack_id, vec![payload]).encode_binary_frame(&refs))
+                        .and_then(Result::ok);
+                    match encoded {
+                        Some(bytes) => OutboundFrame::BinaryPacket { ws_payload: Bytes::from(bytes) },
+                        None => OutboundFrame::TextPacket(NativePacket::ack(nsp, ack_id, vec![json!({ "ok": false, "code": "INTERNAL_WIRE_ERROR" })]).encode_text()),
+                    }
+                }
             };
             outgoing.push((sender_sink, vec![frame]));
         }
@@ -464,7 +461,7 @@ impl RealtimeHub {
                 })
             })
             .collect();
-        let joined_ev = SioPacket::event(
+        let joined_ev = NativePacket::event(
             &nsp,
             None,
             "studio:peer-joined",
@@ -519,7 +516,7 @@ impl RealtimeHub {
             room.cut_locks.retain(|_, owner| owner != conn_id);
             let members: Vec<String> = room.members.iter().cloned().collect();
             let room_empty = room.members.is_empty();
-            let left_ev = SioPacket::event(
+            let left_ev = NativePacket::event(
                 &nsp,
                 None,
                 "studio:peer-left",
@@ -587,7 +584,7 @@ impl RealtimeHub {
             }
         }
         let members: Vec<String> = room.members.iter().cloned().collect();
-        let ev = SioPacket::event(
+        let ev = NativePacket::event(
             &nsp,
             None,
             if acquire {
@@ -628,7 +625,7 @@ impl RealtimeHub {
             .get(&room_key)
             .map(|r| r.members.iter().cloned().collect())
             .unwrap_or_default();
-        let ev = SioPacket::event(&nsp, None, event_name, vec![Value::Object(stamped)]);
+        let ev = NativePacket::event(&nsp, None, event_name, vec![Value::Object(stamped)]);
         Self::queue_room_broadcast(guard, &room_key, &members, Some(conn_id), ev, outgoing);
         json!({ "ok": true })
     }
@@ -675,7 +672,7 @@ impl RealtimeHub {
                 }
             };
             let stamped = build_stamped_direct_relay_event(&relay, conn_id, &display_name);
-            let ev = SioPacket::event(&nsp, None, event_name, vec![stamped]);
+            let ev = NativePacket::event(&nsp, None, event_name, vec![stamped]);
             Self::queue_targets_broadcast(guard, &room_key, &targets, Some(conn_id), ev, outgoing);
             return json!({ "ok": true });
         }
@@ -699,7 +696,7 @@ impl RealtimeHub {
             Err(err) => return json!({ "ok": false, "code": err.code(), "message": err.message() }),
         };
         let stamped = build_stamped_signal_event(&sig, conn_id, &display_name);
-        let ev = SioPacket::event(&nsp, None, event_name, vec![stamped]);
+        let ev = NativePacket::event(&nsp, None, event_name, vec![stamped]);
         Self::queue_targets_broadcast(guard, &room_key, &targets, Some(conn_id), ev, outgoing);
         json!({ "ok": true })
     }
@@ -708,10 +705,10 @@ impl RealtimeHub {
         guard: &HubInner,
         member_ids: &[String],
         except_conn_id: Option<&str>,
-        pkt: SioPacket,
+        pkt: NativePacket,
         outgoing: &mut Vec<(ClientSink, Vec<OutboundFrame>)>,
     ) {
-        let wire: Arc<str> = Arc::from(format!("4{}", pkt.encode()));
+        let wire: Arc<str> = Arc::from(pkt.encode_text());
         let ws_wire = Bytes::from(encode_server_frame(OpCode::Text, wire.as_bytes()));
         for pid in member_ids {
             if except_conn_id == Some(pid.as_str()) { continue; }
@@ -720,7 +717,7 @@ impl RealtimeHub {
                     peer.sink.clone(),
                     vec![OutboundFrame::PreencodedText {
                         ws_wire: ws_wire.clone(),
-                        sio_text: Arc::clone(&wire),
+                        wire_text: Arc::clone(&wire),
                     }],
                 ));
             }
@@ -749,7 +746,7 @@ impl RealtimeHub {
                 let room_empty = room.members.is_empty();
                 release_connection_locks_locked(guard, conn_id, &conn.nsp, work_id, &members, unix_timestamp_ms(), outgoing);
                 emit_disconnect_ephemeral_cleanup_locked(guard, conn_id, &conn.nsp, &conn.display_name, work_id, conn.meta.active_screen_share.clone(), conn.meta.voice_member.clone(), &members, outgoing);
-                let left_ev = SioPacket::event(
+                let left_ev = NativePacket::event(
                     &conn.nsp,
                     None,
                     "studio:peer-left",

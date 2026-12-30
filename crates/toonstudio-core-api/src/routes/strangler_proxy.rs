@@ -27,7 +27,8 @@ const STRANGLER_PREFIXES: &[(&str, &str)] = &[];
 // These native domains are still upstream-owned in hybrid Postgres mode.
 // Match before the broad /api/admin and /api/creator legacy prefixes.
 pub const NATIVE_LEDGER_PREFIXES: &[(&str, &str)] = &[
-    ("/socket.io", "studio-live"),
+    ("/studio-live", "studio-live"),
+    ("/studio-live-collab", "studio-live"),
     ("/api/studio/projects", "studio-project-persistence"),
     ("/api/studio/shared-projects", "studio-project-persistence"),
     (
@@ -524,7 +525,7 @@ fn handle_websocket_upgrade_inner(
                 "code": "NOT_MIGRATED_YET",
                 "module": "studio-live",
                 "wave": "B/C",
-                "message": "Socket.IO upgrade requires LEGACY_API_UPSTREAM_URL.",
+                "message": "Native studio-live WebSocket upgrade requires LEGACY_API_UPSTREAM_URL.",
                 "migrationLedger": "/api/health/migration-ledger",
             }),
         );

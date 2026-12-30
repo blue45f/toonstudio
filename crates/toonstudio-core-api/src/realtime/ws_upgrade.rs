@@ -22,7 +22,12 @@ pub fn is_websocket_upgrade_request(req: &HttpRequest) -> bool {
         return false;
     }
     let path = req.normalized_lower_path.as_str();
-    if path != "/socket.io" && !path.starts_with("/socket.io/") {
+    if path != "/studio-live"
+        && !path.starts_with("/studio-live/")
+        && path != "/studio-live-collab"
+        && !path.starts_with("/studio-live-collab/")
+        && path != "/api/studio/strokes/ws"
+    {
         return false;
     }
     has_websocket_upgrade_headers(req)

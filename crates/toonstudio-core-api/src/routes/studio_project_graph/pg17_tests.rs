@@ -1,9 +1,6 @@
 #![forbid(unsafe_code)]
 //! `studio-project-graph` PG17 fail-closed · `//` 슬래시 정규화 · `scrypt` · `0083` 쿼럼 · `0116` 획 검증 테스트.
 
-use std::collections::VecDeque;
-use std::sync::{Arc, Mutex};
-
 use bytes::Bytes;
 use serde_json::{json, Value};
 
@@ -21,7 +18,7 @@ use crate::pg_rw::studio_project_graph::reviews_and_policy::{
     validate_review_comment_strokes, StudioReviewPolicyRecord, StudioReviewPolicyVote,
 };
 use crate::pg_rw::studio_project_graph::world_and_sessions::OpenAcousticSessionInput;
-use crate::realtime::sio::packet::SioPacket;
+use crate::realtime::native_wire::NativePacket;
 use crate::realtime::hub::RealtimeHub;
 use crate::realtime::sink::ClientSink;
 use crate::routes::CoreState;
@@ -295,22 +292,21 @@ fn review_comment_0116_stroke_validation_remains_strict() {
 fn realtime_hub_has_room_member_connection_checks_exact_work_user_and_conn_id() {
     let hub = RealtimeHub::new();
     let eio_sid = "eio-acoustic-test-1";
-    hub.open_eio_session(eio_sid, ClientSink::Polling(Arc::new(Mutex::new(VecDeque::new()))));
-    hub.handle_sio_packet(
+    hub.open_live_session(eio_sid, ClientSink::new_capture());
+    hub.handle_native_packet(
         eio_sid,
-        SioPacket::connect("/studio-live", Some(json!({ "userId": "u1" }))),
+        NativePacket::connect("/studio-live", Some(json!({ "userId": "u1" }))),
         &[],
     );
-    let payload = hub.drain_polling_payload(eio_sid).expect("connect payload");
-    let json_start = payload.find('{').expect("connect json");
-    let connect_json: Value = serde_json::from_str(&payload[json_start..]).expect("parse connect");
-    let conn_id = connect_json["sid"].as_str().expect("sid").to_string();
+    let payload = hub.drain_captured_payload_for_test(eio_sid).expect("connect payload");
+    let conn_pkt = NativePacket::decode_text(&payload).expect("parse connect");
+    let conn_id = conn_pkt.data.expect("connect data")["sid"].as_str().expect("sid").to_string();
 
     assert!(!hub.has_room_member_connection("w1", "u1", &conn_id));
 
-    hub.handle_sio_packet(
+    hub.handle_native_packet(
         eio_sid,
-        SioPacket::event("/studio-live", None, "studio:join", vec![json!({ "workId": "w1" })]),
+        NativePacket::event("/studio-live", None, "studio:join", vec![json!({ "workId": "w1" })]),
         &[],
     );
     assert!(hub.has_room_member_connection("w1", "u1", &conn_id));
@@ -321,7 +317,7 @@ fn realtime_hub_has_room_member_connection_checks_exact_work_user_and_conn_id() 
     assert!(!hub.has_room_member_connection("w1", "   ", &conn_id));
     assert!(!hub.has_room_member_connection("w1", "u1", ""));
 
-    hub.close_eio_session(eio_sid);
+    hub.close_live_session(eio_sid);
     assert!(!hub.has_room_member_connection("w1", "u1", &conn_id));
 }
 

@@ -222,8 +222,6 @@ mod tests {
     use super::*;
     use bytes::Bytes;
     use serde_json::json;
-    use std::collections::VecDeque;
-    use std::sync::Arc;
     use studio_crdt_sync_kernel::{
         encode_raw_tsh1_frame, encode_tshb_wire_batch, verify_and_decode_tshb_wire_batch,
         verify_and_decode_tsht_tombstone_wire, TshbBatchEntryInput, TSHB_WIRE_MAGIC,
@@ -234,11 +232,11 @@ mod tests {
     use crate::config::ServerConfig;
     use crate::crypto::unix_timestamp_ms;
     use crate::http_types::{parse_request_target, HttpMethod, HttpRequest, ResponseBody};
-    use crate::realtime::sio::packet::SioPacket;
+    use crate::realtime::native_wire::NativePacket;
     use crate::routes::{dispatch_request, CoreState};
 
     fn make_polling_sink() -> ClientSink {
-        ClientSink::Polling(Arc::new(Mutex::new(VecDeque::new())))
+        ClientSink::new_capture()
     }
 
     fn authed_req(
@@ -299,15 +297,15 @@ mod tests {
         let sink_c = make_polling_sink();
         state
             .realtime_hub
-            .open_eio_session("eio_peer_c", sink_c.clone());
-        state.realtime_hub.handle_sio_packet(
+            .open_live_session("eio_peer_c", sink_c.clone());
+        state.realtime_hub.handle_native_packet(
             "eio_peer_c",
-            SioPacket::connect("/studio-live", Some(json!({ "userId": "artist-c" }))),
+            NativePacket::connect("/studio-live", Some(json!({ "userId": "artist-c" }))),
             &[],
         );
-        state.realtime_hub.handle_sio_packet(
+        state.realtime_hub.handle_native_packet(
             "eio_peer_c",
-            SioPacket::event(
+            NativePacket::event(
                 "/studio-live",
                 Some(1),
                 "studio:join",

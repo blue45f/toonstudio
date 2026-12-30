@@ -58,9 +58,9 @@ describe("studio live socket wire ownership boundary", () => {
       moduleImports("./studio-live-socket-transport-crdt.ts"),
     ];
 
-    // The native EIO4/SIO5 WebSocket client lives in `studio-live-native-socket.ts` and the
-    // transport reaches it only through `studio-live-socket-connection-factory.ts` without
-    // pulling `socket.io-client` into the browser runtime graph.
+    // The native `/studio-live` JSON/TSLV WebSocket client lives in `studio-live-native-socket.ts`
+    // and the transport reaches it only through `studio-live-socket-connection-factory.ts` without
+    // pulling `socket.io-client` or legacy `/socket.io` / `EIO=4` paths into the runtime graph.
     const connectionFactory = moduleImports(
       "./studio-live-socket-connection-factory.ts",
     );
@@ -68,7 +68,9 @@ describe("studio live socket wire ownership boundary", () => {
 
     expect(connectionFactory.specifiers).not.toContain("socket.io-client");
     expect(connectionFactory.specifiers).toContain("./studio-live-native-socket");
+    expect(connectionFactory.source).not.toMatch(/\/socket\.io|EIO=4/);
     expect(nativeSocket.specifiers).not.toContain("socket.io-client");
+    expect(nativeSocket.source).not.toMatch(/\/socket\.io|EIO=4/);
     expect(transport.specifiers).toContain("./studio-live-socket-connection-factory");
     for (const mod of family) {
       expect(mod.specifiers).not.toContain("socket.io-client");
