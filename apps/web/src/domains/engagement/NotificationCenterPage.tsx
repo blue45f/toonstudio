@@ -304,7 +304,7 @@ export function NotificationCenterPage() {
           if (filter !== "all" && filter !== "unread" && item.category !== filter) return false;
         }
         if (needle) {
-          const display = notificationDisplayText(item);
+          const display = notificationDisplayText(item, lang);
           if (!`${display.title} ${display.body}`.toLowerCase().includes(needle)) return false;
         }
         return true;
