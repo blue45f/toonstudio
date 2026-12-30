@@ -82,6 +82,9 @@ export function useStudioBg3dObjectClipboard(host: StudioBg3dObjectClipboardHost
   return { ...current, ready, disabled: !ready || !host.isAvailable() || current.busy || current.preview !== null,
     isBusy: () => currentState.current.busy || currentState.current.preview !== null,
     selectedCount: host.selectedIds.size,
+    captureSelection: () => actions.current?.captureSelection() ?? null,
+    placeSelection: (input: import("./studio-bg3d-object-clipboard-ports").StudioBg3dPropPlacement) =>
+      actions.current?.placeSelection(input) ?? Promise.resolve(false),
     copy: () => { void actions.current?.copy(); }, cut: () => { void actions.current?.copy(true); },
     paste: () => { void actions.current?.paste(); }, duplicate: () => { void actions.current?.duplicate(); }, cancel: () => actions.current?.cancel() };
 }

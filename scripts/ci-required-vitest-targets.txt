@@ -427,6 +427,7 @@ apps/web/src/domains/creator/bg3d/StudioStageGripTools.test.tsx
 apps/web/src/domains/creator/bg3d/StudioStageHandProp.test.tsx
 apps/web/src/domains/creator/bg3d/StudioStageHandSelection.test.tsx
 apps/web/src/domains/creator/bg3d/StudioStagePoseLayer.test.tsx
+apps/web/src/domains/creator/bg3d/StudioStagePropTemplates.test.tsx
 apps/web/src/domains/creator/bg3d/StudioStageRoomDisclosure.test.tsx
 apps/web/src/domains/creator/bg3d/StudioStageRoomLayout.test.tsx
 apps/web/src/domains/creator/bg3d/StudioStageSeatTools.test.tsx
@@ -440,6 +441,7 @@ apps/web/src/domains/creator/bg3d/StudioWebtoonStageLibrary.props.test.tsx
 apps/web/src/domains/creator/bg3d/StudioWebtoonStageLibrary.test.tsx
 apps/web/src/domains/creator/bg3d/StudioWebtoonWorkshopScene.test.tsx
 apps/web/src/domains/creator/bg3d/bg3d-frame-time-store.test.tsx
+apps/web/src/domains/creator/bg3d/bg3d-model-library.test.ts
 apps/web/src/domains/creator/bg3d/studio-3d-ergonomics-and-recovery.test.tsx
 apps/web/src/domains/creator/bg3d/studio-arcade-display.test.ts
 apps/web/src/domains/creator/bg3d/studio-backpack.test.ts
@@ -710,6 +712,7 @@ apps/web/src/domains/creator/bg3d/studio-stage-pair-gaze.test.ts
 apps/web/src/domains/creator/bg3d/studio-stage-pass-prop.test.ts
 apps/web/src/domains/creator/bg3d/studio-stage-preview-crop.test.ts
 apps/web/src/domains/creator/bg3d/studio-stage-prop-rights.test.ts
+apps/web/src/domains/creator/bg3d/studio-stage-prop-template-storage.test.ts
 apps/web/src/domains/creator/bg3d/studio-stage-recast-expression.test.ts
 apps/web/src/domains/creator/bg3d/studio-stage-recast-seat.test.ts
 apps/web/src/domains/creator/bg3d/studio-stage-recast.test.ts

@@ -1,5 +1,5 @@
 import { readStudioBg3dImageCharacterSource } from "./studio-bg3d-image-character-source";
-import { StudioBg3dPersonalMaterialSourceInUseError } from "./studio-bg3d-model-delete-receipt";
+import { StudioBg3dPersonalLibrarySourceInUseError } from "./studio-bg3d-model-delete-receipt";
 import {
   StudioBg3dThreeOperationError,
   type BgCustomModelInstance,
@@ -784,7 +784,7 @@ export function createStudioBg3dModelImportActions(
         setModelLibrary((current) => current.filter((entry) => entry.id !== id));
         setModelLibraryStatus("degraded");
       }
-      setError(cause instanceof StudioBg3dPersonalMaterialSourceInUseError ? cause.message : removalPreflightFailed
+      setError(cause instanceof StudioBg3dPersonalLibrarySourceInUseError ? cause.message : removalPreflightFailed
         ? removalPreflightFailed
         : deletionCommitted
           ? "3D 모델 원본은 삭제했지만 장면 동기화를 완료하지 못했어요. 보관함을 다시 열어 상태를 확인해 주세요."

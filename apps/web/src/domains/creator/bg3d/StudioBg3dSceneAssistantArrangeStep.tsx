@@ -22,6 +22,7 @@ import { StudioStageSeatTools, type AddStageFurniture } from "./StudioStageSeatT
 import { StudioStageActorSteps, StudioStageNudgeControls } from "./StudioStageNudgeControls";
 import { stageHeldPropNudgeIssue, stageSelectionIssue, stageSelectionNotice } from "./studio-stage-selection";
 import { readStageObjectChoices } from "./studio-stage-object-choices";
+import { StudioStagePropTemplates } from "./StudioStagePropTemplates";
 import { StudioStageObjectPicker } from "./StudioStageObjectPicker";
 import { applyStageActingPose, editableStageCharacter } from "./studio-stage-character-controls";
 import { canArrangeStudioStageCharacters, type StageSpawnSpec } from "./studio-stage-actor-spawner";
@@ -173,6 +174,7 @@ export function SceneAssistantArrangeStep({
           {floorControl}
         </>
       )}
+      {!placementActive && <StudioStagePropTemplates h={h} busy={movementLocked} />}
       {actor && h.commitSharedCharacterTransform && (
         <StudioStageLinkedPlacement key={actor.elementId} h={h} actor={actor} busy={movementLocked}
           selectedName={current.find(node => "linkedId" in node && node.linkedId === actor.elementId)?.name} />

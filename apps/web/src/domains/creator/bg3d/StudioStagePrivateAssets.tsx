@@ -4,6 +4,8 @@ import { useState } from "react";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { STUDIO_FOCUS_RING } from "../studio-panel-ui";
 import { frozenStatus5Text } from "../status-i18n/studio-viewport-chrome-status-i18n";
+import { StudioStagePropTemplates } from "./StudioStagePropTemplates";
+import type { StudioBg3dSceneAssistantHost } from "./studio-bg3d-assistant-host";
 import { AssetCard, type StudioBg3dAssistantAssetItem as AssistantAsset } from "./StudioBg3dSceneAssistantChrome";
 
 const PAGE_SIZE = 8;
@@ -11,7 +13,9 @@ const CONTROL = `inline-flex min-h-11 min-w-11 items-center justify-center gap-1
 const normalize = (value: string) => value.normalize("NFKC").toLowerCase();
 
 /** 이미 가져온 라이브러리 목록의 작은 페이지만 보여 준다. 모델 원본은 기존 배치 핸들러에서만 읽는다. */
-export function StudioStagePrivateAssets({ assets, goal, busy, onAdd, onOpenProfessional }: {
+export function StudioStagePrivateAssets({ h, assets, goal, busy, onAdd, onOpenProfessional, onTemplatePreview }: {
+  readonly h?: StudioBg3dSceneAssistantHost;
+  readonly onTemplatePreview?: () => void;
   readonly assets: readonly AssistantAsset[];
   readonly goal: "character" | "props";
   readonly busy: boolean;
@@ -33,13 +37,15 @@ export function StudioStagePrivateAssets({ assets, goal, busy, onAdd, onOpenProf
   const openLibrary = <button type="button" className={CONTROL} disabled={busy} onClick={onOpenProfessional}>
     <SlidersHorizontal size={15} aria-hidden /> {bt("전체 라이브러리 열기", "Open full library")}
   </button>;
-  if (!assets.length) return <div className="scene-assistant__empty-state">
+  const templates = h && goal === "props" ? <StudioStagePropTemplates h={h} busy={busy} onPreview={onTemplatePreview} /> : null;
+  if (!assets.length) return <>{templates}<div className="scene-assistant__empty-state">
     <Box size={24} aria-hidden />
     <strong>{frozenStatus5Text("studio.frozenStatus5.bg3dAssistant.assetsEmpty", "표시할 준비된 소재가 없어요.")}</strong>
     <span>{bt("정밀 편집에서 모델을 가져오거나 전체 라이브러리를 확인할 수 있어요.", "Import models or open the full library in advanced editing.")}</span>
     {openLibrary}
-  </div>;
+  </div></>;
   return <div className="grid min-w-0 gap-2" data-testid="scene-assistant-private-assets">
+    {templates}
     <input type="search" aria-label={label} placeholder={label} value={query} maxLength={160} disabled={busy}
       className={`min-h-11 w-full min-w-0 rounded-lg border border-line bg-card px-3 text-sm text-fg ${STUDIO_FOCUS_RING}`}
       onChange={event => { setQuery(event.target.value); setPage(0); }} />

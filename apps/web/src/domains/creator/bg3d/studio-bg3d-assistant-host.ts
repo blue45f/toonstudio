@@ -53,6 +53,10 @@ export interface StudioBg3dSceneAssistantHost extends StudioBg3dAssistantReadine
   readonly operation?: "insert" | "update";
   readonly sharedStageSessionScopeKey?: string;
   readonly cutWorkId?: string | null;
+  readonly cutTeamDocument?: boolean;
+  readonly recoveryScope?: import("./studio-bg3d-shot-batch-plan").StudioBg3dShotBatchRecoveryScope | null;
+  readonly objectClipboard?: Pick<import("./useStudioBg3dObjectClipboard").StudioBg3dObjectClipboard,
+    "ready" | "disabled" | "busy" | "captureSelection" | "placeSelection">;
   readonly cutDocumentKey?: string | null;
   readonly frozenCut?: boolean;
   readonly selectedIdsRef?: StudioStageSpawnerHostLike["selectedIdsRef"];
@@ -147,6 +151,7 @@ export interface StudioBg3dSceneAssistantHost extends StudioBg3dAssistantReadine
   readonly sharedStageUpdateBlockedReason?: string | null;
   readonly groundSelectionDisabledReason?: string | null;
   readonly focusSelectionDisabledReason?: string | null;
+  readonly setError?: (message: string | null) => void;
   readonly error?: string | null; readonly sixPassLtInsertUnavailableReason?: string | null;
   readonly librarySaveNotice?: string | null;
   readonly addSceneTemplate: (templateId: string) => boolean;
@@ -190,7 +195,8 @@ export function readAssistantHostSnapshot(h: StudioBg3dSceneAssistantHost): stri
     selectedId ? h.attachmentByStorageModelIdRef?.current.get(selectedId)?.hash : "",
     h.selectedModelCacheEntry?.record.contentHash ?? "",
     h.open ? 1 : 0,
-    h.sharedStageSessionScopeKey, h.operation, h.cutWorkId, h.cutDocumentKey,
+    h.sharedStageSessionScopeKey, h.operation, h.cutWorkId, h.cutDocumentKey, h.cutTeamDocument,
+    h.recoveryScope?.workId, h.recoveryScope?.authUserId, h.objectClipboard?.ready, h.objectClipboard?.disabled, h.objectClipboard?.busy,
     h.frozenCut ? 1 : 0, h.cutCopy?.source.bundleId ?? "", h.cutCopy?.frameId ?? "",
     h.isCapturing ? 1 : 0,
     h.renderingThumbnail ? 1 : 0,
