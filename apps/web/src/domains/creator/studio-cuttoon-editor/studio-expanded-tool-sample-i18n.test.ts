@@ -119,6 +119,8 @@ describe("확장 도구 엔진 예시 실행 문구 사전", () => {
     const sideEffect = 'import "./studio-expanded-tool-sample-i18n";';
     expect(CONSUMERS.runner).toContain(sideEffect);
     expect(CONSUMERS.realToolCard).toContain(sideEffect);
+    expect(CONSUMERS.realToolCard).toContain('import "../ai/studio-ai-queue-route-i18n";');
+    expect(CONSUMERS.realToolCard).toContain('import "../ai/studio-free-image-layer-edit-i18n";');
     expect(CONSUMERS.adapters).not.toContain(sideEffect);
   });
 

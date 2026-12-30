@@ -69,6 +69,14 @@ describe("확장 도구 서랍 · 자동 음영 보조 실행", () => {
     expect(onCloseDrawer).toHaveBeenCalledTimes(1);
   });
 
+  it("속성 창을 열어 자동 명암으로 넘기는 중에도 앞을 가리는 서랍은 한 번만 닫는다", () => {
+    outcome = "opening";
+    const { onActivity, onCloseDrawer } = renderStage();
+    fireEvent.click(screen.getByRole("button", { name: "선택한 그림에서 열기" }));
+    expect(onActivity).toHaveBeenCalledTimes(1);
+    expect(onCloseDrawer).toHaveBeenCalledTimes(1);
+  });
+
   it("그림 레이어가 없으면 그 사실을 활동 기록에 남기고 서랍은 닫지 않는다", () => {
     outcome = "no-image";
     const { onActivity, onCloseDrawer } = renderStage();
