@@ -1,11 +1,10 @@
 import { parseStudioBg3dBackplateAsset, type StudioBg3dBackplateAsset } from "../contracts/studio-bg3d-scenery-settings";
-import { createStudioBg3dLibrariesAuthority, type StudioBg3dLibrariesAuthority } from "./studio-bg3d-libraries-sqlite-opfs-authority";
+import { getStudioBg3dLibrariesAuthority, type StudioBg3dLibrariesAuthority } from "./studio-bg3d-libraries-sqlite-opfs-authority";
+import { captureStudioBg3dLibraryAccount } from "./studio-bg3d-library-account";
 import { inspectStudioBg3dBackplateImage, normalizeStudioBg3dBackplateUpload } from "./studio-bg3d-backplate-image";
 
 const MAX_IMAGES = 128;
 const MAX_LIBRARY_BYTES = 256 * 1024 * 1024;
-let productAuthority: StudioBg3dLibrariesAuthority | null = null;
-function authority(): StudioBg3dLibrariesAuthority { return productAuthority ??= createStudioBg3dLibrariesAuthority(); }
 
 function parseManifest(raw: string | null): StudioBg3dBackplateAsset[] {
   if (raw === null) return [];
@@ -37,12 +36,13 @@ export async function storeStudioBg3dBackplateBytes(input: Uint8Array, options: 
   readonly expected?: StudioBg3dBackplateAsset; readonly signal?: AbortSignal; readonly authority?: StudioBg3dLibrariesAuthority;
 } = {}): Promise<StudioBg3dBackplateAsset> {
   options.signal?.throwIfAborted();
+  const authority = options.authority ?? getStudioBg3dLibrariesAuthority();
   const bytes = Uint8Array.from(input);
   const header = inspectStudioBg3dBackplateImage(bytes);
   const asset = parseStudioBg3dBackplateAsset({ ...header, hash: await hashStudioBg3dBackplateBytes(bytes), byteSize: bytes.byteLength });
   if (options.expected && JSON.stringify(asset) !== JSON.stringify(parseStudioBg3dBackplateAsset(options.expected))) throw new TypeError("복원할 배경 이미지의 해시·크기·형식이 달라요.");
   options.signal?.throwIfAborted();
-  return (options.authority ?? authority()).mutate("backplates", (raw) => parseManifest(raw).map((entry) => entry.hash), async (context) => {
+  return authority.mutate("backplates", (raw) => parseManifest(raw).map((entry) => entry.hash), async (context) => {
     const assets = parseManifest(context.currentRaw);
     const existing = assets.find((entry) => entry.hash === asset.hash);
     if (existing && JSON.stringify(existing) !== JSON.stringify(asset)) throw new TypeError("같은 배경 이미지 해시에 다른 메타데이터가 있어요.");
@@ -56,17 +56,20 @@ export async function storeStudioBg3dBackplateBytes(input: Uint8Array, options: 
 }
 
 export async function importStudioBg3dBackplate(file: Blob, signal?: AbortSignal): Promise<StudioBg3dBackplateAsset> {
+  const authority = getStudioBg3dLibrariesAuthority();
   const bytes = await normalizeStudioBg3dBackplateUpload(file, signal);
-  return storeStudioBg3dBackplateBytes(bytes, { signal });
+  return storeStudioBg3dBackplateBytes(bytes, { signal, authority });
 }
 
 export async function readStudioBg3dBackplateBytes(input: StudioBg3dBackplateAsset,
   options: { readonly authority?: StudioBg3dLibrariesAuthority; readonly signal?: AbortSignal } = {}): Promise<Uint8Array<ArrayBuffer>> {
   const asset = parseStudioBg3dBackplateAsset(input);
+  const account = captureStudioBg3dLibraryAccount();
   options.signal?.throwIfAborted();
-  const bytes = await (options.authority ?? authority()).readBlob({ hash: asset.hash, bytes: asset.byteSize, mime: asset.mime });
+  const bytes = await (options.authority ?? getStudioBg3dLibrariesAuthority()).readBlob({ hash: asset.hash, bytes: asset.byteSize, mime: asset.mime });
   options.signal?.throwIfAborted();
   await verifyStudioBg3dBackplateBytes(bytes, asset);
+  account.check();
   options.signal?.throwIfAborted();
   return Uint8Array.from(bytes);
 }

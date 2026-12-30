@@ -458,6 +458,7 @@ apps/web/src/domains/creator/bg3d/StudioWebtoonStageLibrary.test.tsx
 apps/web/src/domains/creator/bg3d/StudioWebtoonWorkshopScene.test.tsx
 apps/web/src/domains/creator/bg3d/bg3d-frame-time-store.test.tsx
 apps/web/src/domains/creator/bg3d/bg3d-model-library.test.ts
+apps/web/src/domains/creator/bg3d/bg3d-template-library.test.ts
 apps/web/src/domains/creator/bg3d/studio-3d-ergonomics-and-recovery.test.tsx
 apps/web/src/domains/creator/bg3d/studio-arcade-display.test.ts
 apps/web/src/domains/creator/bg3d/studio-backpack.test.ts
@@ -557,6 +558,7 @@ apps/web/src/domains/creator/bg3d/studio-bg3d-inplace-storage.test.ts
 apps/web/src/domains/creator/bg3d/studio-bg3d-lazy-module-boundary.test.ts
 apps/web/src/domains/creator/bg3d/studio-bg3d-lens-composition.test.ts
 apps/web/src/domains/creator/bg3d/studio-bg3d-lens-shift-pipeline.test.ts
+apps/web/src/domains/creator/bg3d/studio-bg3d-library-account.test.ts
 apps/web/src/domains/creator/bg3d/studio-bg3d-live-ink-viewport-capture.test.tsx
 apps/web/src/domains/creator/bg3d/studio-bg3d-local-light-runtime.test.ts
 apps/web/src/domains/creator/bg3d/studio-bg3d-local-lights.test.ts

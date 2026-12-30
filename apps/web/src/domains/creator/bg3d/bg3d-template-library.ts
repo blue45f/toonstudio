@@ -498,16 +498,15 @@ function loadResult(
 }
 
 /**
- * Imports the validated legacy IndexedDB library exactly once. A durable V12 manifest, including
- * an intentionally empty one, is the completion marker. Legacy rows are retained as a recovery
- * copy; later V12 deletion therefore cannot resurrect them because the marker remains present.
+ * 계정별 저장소에는 소유자가 없는 이전 IndexedDB 자료를 복사하지 않는다.
+ * 별도로 주입한 독립 저장소에서는 비어 있는 원장도 가져오기 완료 표시로 유지한다.
  */
 export async function loadBg3dTemplatesV12WithLegacyMigration(
   options: Bg3dTemplateLibraryV12Options = {},
 ): Promise<Bg3dTemplateLibraryLoadResult> {
   const authority = v12TemplateAuthority(options);
   const existingRaw = await authority.readManifest("templates");
-  if (existingRaw !== null) {
+  if (existingRaw !== null || authority.accountScoped) {
     return loadResult(parseV12TemplateManifest(existingRaw), "already-complete", 0);
   }
 

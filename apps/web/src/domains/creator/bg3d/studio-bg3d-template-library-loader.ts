@@ -1,3 +1,5 @@
+import { captureStudioBg3dLibraryAccount } from "./studio-bg3d-library-account";
+
 type StudioBg3dTemplateLibraryModule = typeof import( "./bg3d-template-library");
 
 export type Bg3dTemplateLibraryEntry =
@@ -14,13 +16,14 @@ let studioBg3dTemplateLibraryModulePromise:
  */
 export function loadStudioBg3dTemplateLibraryModule():
 Promise<StudioBg3dTemplateLibraryModule> {
+  const account = captureStudioBg3dLibraryAccount();
   studioBg3dTemplateLibraryModulePromise ??= import( "./bg3d-template-library").catch(
     (cause: unknown) => {
       studioBg3dTemplateLibraryModulePromise = null;
       throw cause;
     },
   );
-  return studioBg3dTemplateLibraryModulePromise;
+  return studioBg3dTemplateLibraryModulePromise.then(library => { account.check(); return library; });
 }
 
 export async function deleteBg3dTemplateV12(

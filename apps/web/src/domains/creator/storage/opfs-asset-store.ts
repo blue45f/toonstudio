@@ -404,7 +404,11 @@ export interface StudioOpfsSweepOptions {
   dryRun?: boolean;
 }
 
+type StudioOpfsAssetReader = Pick<StudioOpfsAssetStore, "get" | "stat">;
+
 export interface StudioOpfsAssetStore {
+  /** 쓰기 잠금 안에서만 생성해 사용한다. 색인은 한 번 읽고 각 파일의 내용 검증은 유지한다. */
+  createIndexReader?(): StudioOpfsAssetReader;
   readonly kind: StudioOpfsFileSystem["kind"];
   put(bytes: Uint8Array, options?: StudioOpfsPutOptions): Promise<StudioOpfsPutResult>;
   get(hash: string, options?: StudioOpfsGetOptions): Promise<Uint8Array | null>;
@@ -492,8 +496,49 @@ export function createStudioOpfsAssetStore(
     }
   }
 
+  function reader(load: () => Promise<StudioOpfsIndexState>): StudioOpfsAssetReader {
+    return {
+      async get(hash, getOptions = {}) {
+        const key = canonicalizeStudioOpfsContentHash(hash);
+        if (!key) return null;
+        const state = await load();
+        const entry = state.entries.get(key);
+        if (!entry) return null;
+        const stored = await fs.read(entry.path);
+        if (!stored) return null;
+        const plain = await decompressStudioOpfsBytes(stored, entry.codec, compressionScope);
+        if (plain.byteLength !== entry.bytes) {
+          throw new StudioOpfsError(
+            "INTEGRITY_FAILED",
+            "저장된 자산이 손상됐어요. 파일을 다시 가져와주세요."
+          );
+        }
+        if (getOptions.verify && (await hashOf(plain)) !== key) {
+          throw new StudioOpfsError(
+            "INTEGRITY_FAILED",
+            "저장된 자산의 내용이 원본과 달라요. 파일을 다시 가져와주세요."
+          );
+        }
+        return plain;
+      },
+
+      async stat(hash) {
+        const key = canonicalizeStudioOpfsContentHash(hash);
+        if (!key) return null;
+        const entry = (await load()).entries.get(key);
+        return entry ? { ...entry } : null;
+      },
+    };
+  }
+
   return {
     kind: fs.kind,
+    ...reader(loadIndex),
+    createIndexReader() {
+      // 일반 조회의 캐시와 분리해 탭 전환 후 받은 쓰기나 다음 목록 조회에 재사용하지 않는다.
+      let index: Promise<StudioOpfsIndexState> | undefined;
+      return reader(() => index ??= fs.read(INDEX_PATH).then(parseIndex));
+    },
 
     put(bytes, putOptions = {}) {
       return mutate(async () => {
@@ -551,41 +596,10 @@ export function createStudioOpfsAssetStore(
       });
     },
 
-    async get(hash, getOptions = {}) {
-      const key = canonicalizeStudioOpfsContentHash(hash);
-      if (!key) return null;
-      const state = await loadIndex();
-      const entry = state.entries.get(key);
-      if (!entry) return null;
-      const stored = await fs.read(entry.path);
-      if (!stored) return null;
-      const plain = await decompressStudioOpfsBytes(stored, entry.codec, compressionScope);
-      if (plain.byteLength !== entry.bytes) {
-        throw new StudioOpfsError(
-          "INTEGRITY_FAILED",
-          "저장된 자산이 손상됐어요. 파일을 다시 가져와주세요."
-        );
-      }
-      if (getOptions.verify && (await hashOf(plain)) !== key) {
-        throw new StudioOpfsError(
-          "INTEGRITY_FAILED",
-          "저장된 자산의 내용이 원본과 달라요. 파일을 다시 가져와주세요."
-        );
-      }
-      return plain;
-    },
-
     async has(hash) {
       const key = canonicalizeStudioOpfsContentHash(hash);
       if (!key) return false;
       return (await loadIndex()).entries.has(key);
-    },
-
-    async stat(hash) {
-      const key = canonicalizeStudioOpfsContentHash(hash);
-      if (!key) return null;
-      const entry = (await loadIndex()).entries.get(key);
-      return entry ? { ...entry } : null;
     },
 
     delete(hash) {
